@@ -536,6 +536,36 @@
     "en": "Two-stage gear train with efficiency per mesh"
    },
    "source": "T_in = T_out ÷ (i·η²)"
+  },
+  {
+   "id": "MB-52",
+   "test": "tests/test_mbd_control_delay.py::test_digital_pd_without_delay_matches_exact_sampled_response",
+   "category": "control",
+   "title": {
+    "zh": "数字 PD（采样 1 ms、零阶保持）对照逐拍精确解",
+    "en": "Digital PD (1 ms sampling, zero-order hold) vs exact sampled response"
+   },
+   "source": "二阶对象 + 零阶保持，逐拍矩阵指数 / Double integrator with zero-order hold, exact per-sample matrix exponential"
+  },
+  {
+   "id": "MB-53",
+   "test": "tests/test_mbd_control_delay.py::test_critical_wn_ts_with_delay",
+   "category": "control",
+   "title": {
+    "zh": "一拍延迟的临界 ωₙT_s",
+    "en": "Critical ωₙT_s with one-sample delay"
+   },
+   "source": "《多体动力学》第 31 章 ζ = 1 时 0.426 / MBD book ch. 31, 0.426 at ζ = 1"
+  },
+  {
+   "id": "MB-54",
+   "test": "tests/test_mbd_control_delay.py::test_actuator_lag_matches_exact_sampled_response",
+   "category": "control",
+   "title": {
+    "zh": "数字 PD + 执行器一阶滞后",
+    "en": "Digital PD with first-order actuator lag"
+   },
+   "source": "二阶对象 + 一阶滞后 + 零阶保持 / Double integrator with first-order lag and zero-order hold"
   }
  ]
 }

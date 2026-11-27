@@ -209,6 +209,68 @@ def _force_elements(sysm, rec):
     return out
 
 
+def _sampling_notes(sysm):
+    """采样控制器（ADR-0137，线索第 44 条）：没计延迟的提示；sensor 是同一运动副转角 / 位移的数字 PID，按初始位形的等效惯量
+    估 ωₙT_s 与“二阶对象 + 零阶保持 + n 拍延迟 + 执行器滞后”的离散闭环谱半径"""
+    from analysis.mbd.dae import control as C
+
+    ctrl = getattr(sysm, "ctrl", None)
+    if ctrl is None or not ctrl.any:
+        return [], [], []
+    msgs, items, div = [], [], []
+    no_delay = [it["c"]["id"] for it in ctrl.items] + [d.id for d in ctrl.dpids if not d.delay] + [f.id for f in ctrl.fmus if not f.delay]
+    if no_delay:
+        msgs.append("控制器 {} 没计计算延迟（连续控制器没有采样，采样控制器 delay_steps = 0）：真实控制器至少晚一拍，"
+                    "这里调稳的增益上机可能发散；给 sample_time_s、delay_steps（和执行器滞后 actuator_lag_s）核一下".format("、".join(no_delay)))
+    meas = {m["id"]: m for m in getattr(sysm, "measure_defs", [])}
+    acts = {f["id"]: f for kind, f in sysm.forces if kind == "actuator"}
+    for d in ctrl.dpids:
+        c = d.c
+        ms, a = meas.get(c["sensor"]), acts.get(c["actuator"])
+        if not ms or not a or ms["type"] not in ("joint_angle", "joint_displacement") or ms.get("joint") != a["joint"]:
+            continue
+        J = _joint_inertia(sysm, a)
+        if not J or J <= 0:
+            continue
+        sc = 180 / math.pi if ms["type"] == "joint_angle" else 1000.0      # 增益按对外单位（°、mm）给的，换成 SI
+        kp, kd = c["kp"] * sc, c.get("kd", 0.0) * sc
+        if kp <= 0:
+            continue
+        wn = math.sqrt(kp / J)
+        lag = float(c.get("actuator_lag_s") or 0.0)
+        rho = C.sampled_pd_radius(J, kp, kd, d.h, d.delay, lag)
+        it = {"controller": d.id, "sample_time_s": d.h, "delay_steps": d.delay, "actuator_lag_s": lag, "inertia": J,
+              "wn_rad_s": wn, "zeta": kd / (2 * math.sqrt(kp * J)), "wn_ts": wn * d.h, "spectral_radius": rho}
+        items.append(it)
+        if rho >= 1:
+            div.append(f"数字 PID {d.id} 按采样和延迟估算闭环会发散：ωₙT_s = {wn * d.h:.3g}（ωₙ = {wn:.4g} rad/s、T_s = {d.h:.3g} s、延迟 {d.delay} 拍），"
+                        f"离散闭环谱半径 {rho:.4g} ≥ 1（单关节近似）；减小增益或缩短采样周期")
+            msgs.append(div[-1])
+    return msgs, items, div
+
+
+def _joint_inertia(sysm, act):
+    """执行器所在运动副在初始位形的等效惯量（kg·m² 或 kg）：加单位广义力前后的相对加速度之差的倒数"""
+    try:
+        q = sysm.q0()
+        keep, _ = S.independent_rows(sysm, q, 0.0)
+        rows = S._rows(sysm, keep)
+        q = S.assemble(sysm, q, 0.0, rows)
+        qd = np.zeros(sysm.n)
+        info = sysm.joints[act["joint"]]
+        old = dict(getattr(sysm, "act", {}) or {})
+        out = []
+        for u in (0.0, 1.0):
+            sysm.act = {**{k: 0.0 for k in old}, act["id"]: u}
+            out.append(S.accel(sysm, q, qd, 0.0, rows)[0])
+        sysm.act = old
+        _, w, _, v = sysm.joint_kin(q, out[1] - out[0], info)
+        a = w if act.get("dof", "rotation") == "rotation" and info["type"] != "translational" else v
+        return 1.0 / abs(a) if abs(a) > 1e-300 else None
+    except Exception:  # noqa: BLE001 — 只是提示，算不出就不报
+        return None
+
+
 def run_model(model: dict, base_dir=None):
     sysm = M.build(model, base_dir)
     an = model["analysis"]
@@ -236,6 +298,8 @@ def run_model(model: dict, base_dir=None):
         raise
     messages = [hint] if hint else []
     stab = None
+    samp_msgs, samp_items, samp_div = _sampling_notes(sysm) if typ in ("dynamic", "static_then_dynamic") else ([], [], [])
+    messages += samp_msgs
     if typ == "kinematic":
         try:
             rec, info = S.kinematic(sysm, t_end, steps, branch=an.get("dead_point", "continue"))   # ADR-0130
@@ -247,7 +311,13 @@ def run_model(model: dict, base_dir=None):
         rec, info = S.static(sysm, load_steps=int(an.get("load_steps", 1)))
         stab = _stability(sysm, rec.q[-1], rec.t[-1])
     elif typ == "dynamic":
-        rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol)
+        try:
+            rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol)
+        except S.SolveError as exc:
+            div = samp_div
+            if div:
+                raise S.SolveError(f"{exc}。{div[0]}") from None
+            raise
     elif typ in ("linear", "static_then_linear"):
         return _run_linear(model, sysm, typ)
     else:  # static_then_dynamic
@@ -354,6 +424,8 @@ def run_model(model: dict, base_dir=None):
                                                        "newton_fail", "error_fail", "h_min", "h_max")
                        if k in info} | {"integrator": method, "rtol": rtol,
                                                                                                "atol": atol}}
+    if samp_items:
+        data["control_sampling"] = samp_items
     if stab is not None:
         verification.append(stab)
         if stab["status"] == FAIL:
@@ -527,6 +599,9 @@ def _run_linear(model, sysm, typ):
     ctrl = getattr(sysm, "ctrl", None)
     if ctrl is not None and ctrl.fmus:
         messages.append("模型里有 FMU 控制器：它是采样（离散）控制器，线性化不含它，模态和稳定性按没有这个控制器算")
+    if ctrl is not None and ctrl.dpids:
+        messages.append("数字 PID {} 在线性化里按连续、无延迟的比例 + 微分算（不含积分、采样和延迟）".format(
+            "、".join(d.id for d in ctrl.dpids)))
     lin, q, qd = L.linearize(sysm, q, qd, 0.0, inputs, outputs, an.get("modes"), xc=xc)
     rec = S.Recorder(sysm)
     keep, _ = S.independent_rows(sysm, q, 0.0)

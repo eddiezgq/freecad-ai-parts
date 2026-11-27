@@ -845,7 +845,7 @@ def ctrl_states(sysm):
     """静平衡、线性化里要随系统一起求的控制器状态下标（《多体动力学》书第 32 章线索第 47 条）：
     PID 的积分状态只有 ki ≠ 0 时才影响输出（ki = 0 时它的“导数 = 误差”不是平衡条件）；微分滤波、状态空间的状态都算"""
     ctrl = getattr(sysm, "ctrl", None)
-    if ctrl is None or not ctrl.items:
+    if ctrl is None or not (ctrl.items or ctrl.lags):
         return []
     idx = []
     for it in ctrl.items:
@@ -856,6 +856,7 @@ def ctrl_states(sysm):
                 idx.append(it["o"] + 1)
         else:
             idx += list(range(it["o"], it["o"] + it["n"]))
+    idx += [o for _tau, o in ctrl.lags.values()]          # 执行器一阶滞后（ADR-0137）：稳态时等于命令
     return idx
 
 
