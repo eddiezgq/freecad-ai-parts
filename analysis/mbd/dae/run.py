@@ -263,6 +263,12 @@ def run_model(model: dict, base_dir=None):
         # ADR-0130（线索第 31 条）：常值阻尼的实际恢复系数随碰撞速度、质量变（0.01 m/s 时近 1，10 m/s 时 0.84）
         messages.append("接触对 {} 没给恢复系数 restitution，按常值阻尼算：实际恢复系数随碰撞速度、质量变，"
                         "低速碰撞几乎不耗能、落下的零件可能停不住；知道恢复系数就给 restitution".format("、".join(const_damp)))
+    no_len = [jid for jid, j in sysm.joints.items()
+              if j.get("friction") and j["type"] == "translational" and not j["friction"].get("L")]
+    if no_len:
+        # ADR-0135（线索第 28 条）：不给导轨长度时摩擦只按横向反力，偏心推（抽屉效应）、曲柄滑块的力矩会少算
+        messages.append("移动副 {} 的摩擦没给导轨长度 guide_length_mm，没计反力矩引起的两端接触（抽屉效应），"
+                        "偏心受力时摩擦和驱动力会少算；知道导轨（滑块）接触长度就给 guide_length_mm".format("、".join(no_len)))
     tb = info.get("time_breaks") or []
     if tb:
         messages.append("按时间函数（STEP、STEP5、HAVSIN）的过渡点分段积分，必经时刻 {} 个：{}".format(

@@ -347,8 +347,13 @@ def _joint_forces(sysm, q, J, lam, rows, jids):
         ks = [pos[id(sysm.rows[r])] for r in info["rows"] if id(sysm.rows[r]) in pos]
         b = info["j"] if info["j"] >= 0 else info["i"]
         gen = -J[ks].T @ lam[ks] if ks else np.zeros(sysm.n)
-        F, _ = _gen_to_wrench(sysm, q, b, gen)
-        out[jid] = (F, None)
+        F, Nn = _gen_to_wrench(sysm, q, b, gen)
+        T = None
+        fr = info.get("friction")
+        if fr and fr.get("L"):  # ADR-0135：要反力矩（对运动副点）时才算
+            sw = A_of(sysm.rp(q, b)[1]) @ (info["sj"] if info["j"] >= 0 else info["si"])
+            T = Nn - np.cross(sw, F)
+        out[jid] = (F, T)
     return out
 
 
