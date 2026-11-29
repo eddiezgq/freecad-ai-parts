@@ -17,13 +17,29 @@ from assist.robot_case import run as _run
 STEPS = ("构型（AI 提、代码初筛）", "选件与节拍多体动力学（代码）", "三维装配、复核选件与门架有限元（代码）", "报告与 BOM（代码）")
 
 
+def case_settings(case_dir: Path) -> dict:
+    """案例目录的 gantry.json：人定的布置与构型（candidate：[轮, 构型]、chosen_by、x_support：one_side / both_sides）；没有就空"""
+    import json
+
+    p = Path(case_dir) / "gantry.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def design_argv(case_dir: Path, replay: Path | None, provider: str | None) -> list[str]:
+    """第一步 assist.robot_design 的参数；案例的 gantry.json 有人选的构型就带上（ADR-0115 44.5.7）"""
+    design = [str(case_dir / "requirement.txt"), "--screen-only", "-o", str(case_dir / "out" / "concept-result.json")]
+    g = case_settings(case_dir)
+    if g.get("candidate"):
+        design += ["--candidate", ".".join(str(x) for x in g["candidate"])] + (["--chosen-by", g["chosen_by"]] if g.get("chosen_by") else [])
+    return design + (["--replay", str(replay)] if replay else (["--provider", provider] if provider else []))
+
+
 def plan(case_dir: Path, replay: Path | None, provider: str | None) -> list[tuple[str, str, Callable[[], int]]]:
     from assist import gantry_build, gantry_cad, gantry_report, robot_design
 
     o = case_dir / "out"
     cr, br = o / "concept-result.json", o / "build-result.json"
-    design = [str(case_dir / "requirement.txt"), "--screen-only", "-o", str(cr)]
-    design += ["--replay", str(replay)] if replay else (["--provider", provider] if provider else [])
+    design = design_argv(case_dir, replay, provider)
     who = "AI（回放录制）+ 代码" if replay else "AI（真实调用）+ 代码"
     return [
         (STEPS[0], who, lambda: robot_design.main(design)),
