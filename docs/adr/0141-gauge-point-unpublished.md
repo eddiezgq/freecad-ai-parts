@@ -37,7 +37,7 @@
      `_view_ok` 也要查它（不然只补了换刀时间时会走进运动学、读不到基准点出错——#804 快移那次同样的坑）；
      `machine_model`、`kinematics` 里读 `gauge_point_mm` 的地方不改（前面拦住，走不到）；GUI 机床窗口显示“厂商没公开”。
    - 数据：斗山 DNM 4000 / 4500 / 6700（官网产品页 https://www.dn-solutions.com/eu/product/machining-center/vertical/dnm-4000.do 的规格表，
-     2026-11-29 浏览器读；同页别的型号有几行错位，不收）；马扎克 VC-Ez 20 / 16（产品页能对上的才收）。
+     2026-11-29 浏览器读；同页别的型号有几行错位，不收）；马扎克 VC-Ez 20 / 16（产品页能对上的才收；2026-11-29 规格在产品页弹窗里、电脑没连读不到，延后）。
      各轴不写 carrier（ADR-0140）、不写 `gauge_point_mm`、不写换刀时间。
    - 标准题 `tests/test_cam_machines_e2.py`：数与产品页一致；编程前报“没公开主轴端面到工作台距离、换刀时间”；
      按实机填好后开槽、钻孔、攻丝出正式程序；五轴机床不写基准点 schema 报错。记录写进 `assist/cam_verification_cases.json`。

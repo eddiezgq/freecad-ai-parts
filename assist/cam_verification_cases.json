@@ -1132,6 +1132,36 @@
     "en": "Machine simulation: a part attached to an axis without a carrier is reported, not guessed"
    },
    "source": "ADR-0140"
+  },
+  {
+   "id": "CAM-112",
+   "test": "tests/test_cam_machines_e2.py::test_dn_dnm_from_product_page",
+   "category": "kin",
+   "title": {
+    "zh": "真实机床：斗山 DNM 4000 / 4500 / 6700 按官网产品页录入，没公开的主轴端面到工作台距离不编",
+    "en": "Real machine: DN Solutions DNM 4000 / 4500 / 6700 from the official product page; the unpublished spindle-to-table distance is not invented"
+   },
+   "source": "dn-solutions.com DNM series Product Specifications, 2026-11-29"
+  },
+  {
+   "id": "CAM-113",
+   "test": "tests/test_cam_machines_e2.py::test_gauge_missing_named_then_usable",
+   "category": "must",
+   "title": {
+    "zh": "真实机床：主轴端面到工作台距离没公开时编程前报出来、不出错，按实机补上后能出正式程序",
+    "en": "Real machine: an unpublished spindle-to-table distance is reported before programming without crashing, and programs release once it is filled in"
+   },
+   "source": "ADR-0141"
+  },
+  {
+   "id": "CAM-114",
+   "test": "tests/test_cam_machines_e2.py::test_gauge_still_required_with_rotary",
+   "category": "must",
+   "title": {
+    "zh": "机床模型：五轴、车铣复合不写主轴端面基准点报错",
+    "en": "Machine model: five-axis and mill-turn machines must state the spindle gauge point"
+   },
+   "source": "ADR-0141"
   }
  ]
 }
