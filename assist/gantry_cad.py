@@ -64,6 +64,15 @@ LIMITS = ["直线模组按目录外形建成长方体（含滑台），型材槽
           "门架有限元里 X 模组只计质量、不计刚度（它的铝型材实际会帮横梁承载，变形偏大、偏保守）",
           "运动部分放在跨中（垂直变形最不利）；X 轴最大推力与 Z 轴最大惯性力同时加上（节拍里两轴不同时加速，偏保守）",
           "地脚板底面全固定（台面当刚体）"]
+LIMITS_XYZ = LIMITS[:3] + [
+    "运动部分搬到跨中、Y 伸到最远、Z 降到最低（垂直变形与扭转都最不利）；X、Y 轴最大推力与 Z 轴最大惯性力同时加上（节拍里各轴不同时加速，偏保守）",
+    ("末端点的位移由横梁跨中截面的转角推出：Y、Z 模组、竖杆当刚体（它们自己的弯曲没算，零件库没有模组型材的截面惯性矩）；"
+     "运动部分的质量放在垫块上，偏置的转动惯量没计入（扭转频率偏高）"),
+    LIMITS[4]]
+
+
+def _limits(cad: Mapping) -> list[str]:
+    return LIMITS_XYZ if cad["layout"].get("kind") == "xyz" else LIMITS
 
 
 class CadError(ValueError):
@@ -991,7 +1000,7 @@ def frame_fea(cad: Mapping, fl: Mapping, mv: Mapping, work: Path) -> dict:
     a, b = runs
     du = abs(a["u_pad_abs_mm"] - b["u_pad_abs_mm"]) / max(b["u_pad_abs_mm"], 1e-12)
     df = abs(a["freqs_hz"][0] - b["freqs_hz"][0]) / b["freqs_hz"][0]
-    return {"runs": runs, "result": b, "mesh_change": {"u_pad": round(du, 4), "f1": round(df, 4)}, "limits": LIMITS}
+    return {"runs": runs, "result": b, "mesh_change": {"u_pad": round(du, 4), "f1": round(df, 4)}, "limits": _limits(cad)}
 
 
 def judge(fea: Mapping, formula: Mapping, rep: Mapping, cond: Mapping, cyc: Mapping) -> dict:
@@ -1112,7 +1121,7 @@ def add_fea(res: dict, cond: Mapping, cycle: Mapping, out_dir: str | Path, reuse
     reuse 的指纹与这次一样就用它（标 reused），不一样就现算"""
     fp = fea_fingerprint(res)
     if reuse and reuse.get("fingerprint") == fp:
-        fr = dict(copy.deepcopy(dict(reuse)), reused=True)
+        fr = dict(copy.deepcopy(dict(reuse)), reused=True, limits=_limits(res["cad"]))
     else:
         fr = frame_fea(res["cad"], res["frame_loads"], res["moving"], Path(out_dir) / "cad")
         fr["fingerprint"] = fp

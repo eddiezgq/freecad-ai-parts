@@ -3,16 +3,22 @@
 `requirement.txt` 是需求原话：在案例 B 上加了取料区（长 1200 mm、宽 800 mm，各叠中心都在区内）、送料台侧偏 500 mm、放料最多转 90°。
 **这三个数是 Claude 定的假设值，不是调研数**（项目负责人 2026-11-26 同意先这样取、报告里标明）；改了数整条重跑。案例 B 不变，两案并排对照。
 
-现在做到 **44.5.6.2 选件与节拍多体动力学**（构型初筛回放 CI 上 Claude 的录制，不调用真实 AI；选件全是确定性计算，约 2 秒）：
+已做完整条（44.5.6.1–.4），**结论不通过**：放料定位精度 2.59 mm > ±1 mm（Y 悬臂约 1 m 把横梁扭转）。一条命令从原话跑到报告
+（构型回放 CI 上 Claude 的录制，不调用真实 AI；选件、装配、复核约 10 秒，门架有限元约 2.5 分钟）：
 
 ```bash
-python -m assist.robot_design examples/robots/sewing-loader-xyz/requirement.txt --replay tests/recordings/robot_design --screen-only -o examples/robots/sewing-loader-xyz/out/concept-result.json
-python -m assist.gantry_build examples/robots/sewing-loader-xyz/out/concept-result.json -o examples/robots/sewing-loader-xyz/out/build-result.json
+python -m assist.gantry_case examples/robots/sewing-loader-xyz --replay tests/recordings/robot_design
 ```
+
+问渠 CAD 里：AI Parts → AI 设计整机… → “载入示例：缝纫车间裁片上下料机器人（三轴加旋转）” → 开始设计（门架有限元按指纹复用本目录已算的结果）。
 
 | 文件 | 内容 |
 | --- | --- |
 | `out/concept-result.json` | AI 摘的条件（带原话引用；节拍与取放条件、取放布置各单独问一次）、AI 的问题、每轮构型与初筛、采用哪个 |
+| `out/cad-result.json` | 三维装配（干涉、取放区避让、C 轴转动）、按真实质量复核选件、门架公式与有限元、判定 |
+| `out/report.md`、`out/bom.json`、`out/bom.csv` | 设计报告（开头写结论与差多少）与 BOM |
+| `out/pair.md` | 与案例 B 并排（构型、节拍、选件、质量、变形、频率、结论）；`pair.json` 指向案例 B |
+| `out/timing.json` | 各步用时；第三步记“算完，判不通过” |
 | `out/build-result.json` | 一个节拍（从最远一叠取料，去放料点那段同时转 90°，2.96 s）的多体动力学：X、Y、Z 推力与滑台受力、C 轴力矩与转速；直线模组、转动模组与抓手的选件、重复定位精度、待确认项 |
 
 第 1 轮 AI 提了两个构型：悬臂龙门、双侧支撑龙门，都是 X–Y–Z 三轴加末端 C 轴转动、多区真空吸盘。两个都没过：取料区四个角没按顺序绕一圈
@@ -38,3 +44,7 @@ C 轴 0.92 s 内转 90° 要的转速与力矩；抓取力至少 4.84 N；重复
 录制前的几次真实运行（都如实记在 ADR-0115 44.5.6.1）：原话标题写了构型被 AI 读成自由度 4（换算的数不收，标题去掉）；
 取放距离按方向分开给，第一次列条件时 AI 没填直线距离（取放布置里加“沿长边的距离”）；取料区尺寸引用少抄一个字被退回（原话把长、宽分开写）；
 构型回答两次超过 16000 词元被截断（上限改 32000，截断的回答不再当答案用；Claude 改用流式调用）。
+
+三维装配与复核（44.5.6.3）：按真实质量与偏置，选件变成 X EGC-185（2400 mm 行程 104.6 kg）、Y EGC-80、Z EGC-50、C XM540；节拍 2.96 s 照旧通过；
+门架末端点变形 2.33 mm + 模组重复定位 0.26 mm = 2.59 mm，要求 ±1 mm，**不通过**；一阶 10.8 Hz（沿 y）。和案例 B 并排见 `out/pair.md`：
+整机 154 kg 对 46.5 kg，变形 2.33 mm 对 0.065 mm。建议改第一步 AI 提的“双侧支撑龙门”，待项目负责人定。

@@ -28,9 +28,21 @@ def plan(case_dir: Path, replay: Path | None, provider: str | None) -> list[tupl
     return [
         (STEPS[0], who, lambda: robot_design.main(design)),
         (STEPS[1], "代码", lambda: gantry_build.main([str(cr), "-o", str(br)])),
-        (STEPS[2], "代码", lambda: gantry_cad.main([str(cr), str(br), "-o", str(o)])),
+        (STEPS[2], "代码", lambda: _judged(gantry_cad.main([str(cr), str(br), "-o", str(o)]), o)),
         (STEPS[3], "代码", lambda: gantry_report.main([str(o)])),
     ]
+
+
+def _judged(rc: int, o: Path) -> int:
+    """门架有限元算完、判不通过是结论，不是没算完：照样往下出报告（报告开头写不通过、差多少）；算不了才停"""
+    import json
+
+    p = o / "cad-result.json"
+    if rc and p.exists():
+        res = json.loads(p.read_text(encoding="utf-8"))
+        if res.get("status") == "fail" and res.get("judge") and res.get("frame_fea"):
+            return 0
+    return rc
 
 
 def run(case_dir: str | Path, *, replay: str | Path | None = None, provider: str | None = None) -> dict:
@@ -42,7 +54,17 @@ def run(case_dir: str | Path, *, replay: str | Path | None = None, provider: str
     t = _run(case_dir, steps=plan(case_dir, Path(replay) if replay else None, provider),
              ai=f"回放 {replay}" if replay else f"真实调用（{provider or '缺省'}）")
     if t["status"] == "pass":
-        gantry_report.write(case_dir / "out")
+        import json
+
+        o = case_dir / "out"
+        res = json.loads((o / "cad-result.json").read_text(encoding="utf-8"))
+        t["verdict"] = res.get("status")                          # 整机结论（timing 的 status 只说各步跑没跑完）
+        if t["verdict"] == "fail":
+            for s in t["steps"]:
+                if s["step"] == STEPS[2]:
+                    s["note"] = "算完，判不通过"
+        (o / "timing.json").write_text(json.dumps(t, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        gantry_report.write(o)
     return t
 
 
@@ -58,6 +80,8 @@ def main(argv: list[str] | None = None) -> int:
     t = run(a.case_dir, replay=a.replay, provider=a.provider)
     for s in t["steps"]:
         print(f"{s['step']}：{s['seconds']:.1f} s" + ("" if not s["exit_code"] else f"（失败，退出码 {s['exit_code']}）"), file=sys.stderr)
+    if t.get("verdict"):
+        print(f"整机结论：{ {'pass': '通过', 'fail': '不通过', 'unknown': '待确认'}.get(t['verdict'], t['verdict']) }", file=sys.stderr)
     return 0 if t["status"] == "pass" else 1
 
 
