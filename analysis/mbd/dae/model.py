@@ -384,10 +384,28 @@ def _gear(f, sysm):
     a_geo, a_nom = float(np.linalg.norm(d)), m * (z1 + z2) / 2
     if abs(a_geo - a_nom) > 1e-3 * a_nom:
         raise ModelError(f"齿轮啮合 {fid}：中心距 {a_geo / MM:.4g} mm 与 m(z1+z2)/2 = {a_nom / MM:.4g} mm 不符")
-    return {"id": fid, "joint_i": f["joint_i"], "joint_j": f["joint_j"], "s": math.copysign(1.0, s), "alpha": alpha,
-            "rp1": m * z1 / 2, "rb1": m * z1 * math.cos(alpha) / 2, "rb2": m * z2 * math.cos(alpha) / 2,
-            "pb": math.pi * m * math.cos(alpha), "k": f["mesh_stiffness_n_per_mm"] / MM,
-            "c": f.get("damping_n_s_per_mm", 0.0) / MM, "b": f.get("backlash_mm", 0.0) * MM}
+    has_k, has_k1 = "mesh_stiffness_n_per_mm" in f, "single_tooth_stiffness_n_per_mm" in f
+    if has_k == has_k1:
+        raise ModelError(f"齿轮啮合 {fid}：啮合刚度 mesh_stiffness_n_per_mm（常值）与单齿刚度 single_tooth_stiffness_n_per_mm（时变）要给一个且只给一个")
+    r1, r2 = m * z1 / 2, m * z2 / 2
+    rb1, rb2, pb = r1 * math.cos(alpha), r2 * math.cos(alpha), math.pi * m * math.cos(alpha)
+    g = {"id": fid, "joint_i": f["joint_i"], "joint_j": f["joint_j"], "s": math.copysign(1.0, s), "alpha": alpha,
+         "rp1": r1, "rb1": rb1, "rb2": rb2, "pb": pb,
+         "c": f.get("damping_n_s_per_mm", 0.0) / MM, "b": f.get("backlash_mm", 0.0) * MM}
+    if has_k:
+        g["k"] = f["mesh_stiffness_n_per_mm"] / MM
+        return g
+    # ADR-0138：时变啮合刚度——一个基节内 ξ ∈ [0, ε − 1) 两对齿（2k₁），其余一对齿（k₁）
+    if "contact_ratio" in f:
+        eps, eps_src = float(f["contact_ratio"]), "given"
+    else:                                   # 标准齿高（齿顶高 = 模数，ISO 53 基本齿条）
+        L = math.sqrt((r1 + m) ** 2 - rb1 ** 2) + math.sqrt((r2 + m) ** 2 - rb2 ** 2) - (r1 + r2) * math.sin(alpha)
+        eps, eps_src = L / pb, "standard_addendum"
+    if not 1 < eps < 2:
+        raise ModelError(f"齿轮啮合 {fid}：重合度 {eps:.4g} 不在 1–2 之间，单 / 双齿交替的矩形波模型不适用")
+    g |= {"k1": f["single_tooth_stiffness_n_per_mm"] / MM, "eps": eps, "eps_src": eps_src,
+          "phase": float(f.get("mesh_phase", 0.0)), "k": eps * f["single_tooth_stiffness_n_per_mm"] / MM}
+    return g
 
 
 def _contacts(model, sysm, body, local):
