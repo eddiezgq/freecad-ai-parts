@@ -1162,6 +1162,16 @@
     "en": "Machine model: five-axis and mill-turn machines must state the spindle gauge point"
    },
    "source": "ADR-0141"
+  },
+  {
+   "id": "CAM-115",
+   "test": "tests/test_cam_machines_e2.py::test_mazak_vc_ez_from_product_page",
+   "category": "kin",
+   "title": {
+    "zh": "真实机床：马扎克 VC-Ez 16 / 20 / 26 / 32 按官网产品页规格弹窗录入（英制换毫米），没公开的快移、主轴端面到工作台距离、换刀时间不编，编程前报出来",
+    "en": "Real machine: Mazak VC-Ez 16 / 20 / 26 / 32 from the official product-page spec popups (inch to mm); unpublished rapids, spindle-to-table distance and tool change time are not invented and are reported before programming"
+   },
+   "source": "mazak.com/us-en/products/vc-ez Machine Specifications, 2026-11-29"
   }
  ]
 }

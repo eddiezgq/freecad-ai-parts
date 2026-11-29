@@ -245,3 +245,18 @@ def test_gauge_still_required_with_rotary():
     for mid in ("EX-5AX-AC", "EX-MT-CY"):
         m = M.model(mid)
         assert any("gauge_point_mm" in e for e in MM.validate({**m, "tool": {"direction": m["tool"]["direction"]}})), mid
+
+
+@pytest.mark.parametrize("mid,inch", [("MAZAK-VC-EZ-16", (30, 16.14, 20.08)), ("MAZAK-VC-EZ-20", (41.34, 20.08, 25)),
+                                      ("MAZAK-VC-EZ-26", (50, 25.98, 25)), ("MAZAK-VC-EZ-32", (64.17, 32.08, 30.12))])
+def test_mazak_vc_ez_from_product_page(mid, inch):
+    """马扎克美国官网 VC-Ez 产品页“Machine Specifications”弹窗（英制原文）：行程按 25.4 换毫米；12000 rpm、18 kW 照抄；
+    没公开快移、主轴端面到工作台距离、换刀时间、哪个轴带工作台动——都不写，编程前三项一起报出来"""
+    m = M.model(mid)
+    assert not MM.validate(m) and m["example"] is False and "mazak.com" in m["source"] and "没公开" in m["source"]
+    ax = {a["id"]: a for a in m["axes"]}
+    for k, v in zip("XYZ", inch):
+        assert ax[k]["max"] - ax[k]["min"] == pytest.approx(v * 25.4) and "rapid" not in ax[k] and "carrier" not in ax[k]
+    assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"]) == (12000, 18.0) and "gauge_point_mm" not in m["tool"]
+    with pytest.raises(M.MachineError, match="没公开快移速度、主轴端面到工作台距离、换刀时间"):
+        M.get(mid)

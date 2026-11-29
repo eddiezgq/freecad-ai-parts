@@ -1,0 +1,58 @@
+{
+ "format": "cam-machine/1",
+ "id": "MAZAK-VC-EZ-20",
+ "name": "Mazak VC-Ez 20 立式加工中心",
+ "example": false,
+ "source": "马扎克美国官网产品页 https://www.mazak.com/us-en/products/vc-ez/ 的 VC-Ez 20“Machine Specifications”弹窗（2026-11-29 用浏览器读原文，英制）：行程 X 41.34\"、Y 20.08\"、Z 25\"（按 1 in = 25.4 mm 换算为 1050.04、510.032、635 mm）；工作台 49.21\" × 19.37\"；CAT No.40；主轴最高 12000 rpm、电机 18 kW（25 HP，5 分钟额定）；刀库 30 把；数控系统 MAZATROL SmoothEz（产品页，SmoothG 选配）。按 ADR-0106 E2 的约定：X、Y、Z 零点在行程中间。产品页没公开：快移速度、主轴端面到工作台距离（不写刀具基准点，ADR-0141）、换刀时间、哪个轴带工作台动（各轴不写 carrier，ADR-0140）、传动效率、部件外形——其中快移、主轴端面到工作台距离、换刀时间按实机填好后才能编程",
+ "kind": "mill",
+ "controller": {
+  "family": "other",
+  "model": "Mazak MAZATROL SmoothEz"
+ },
+ "spindle": {
+  "max_rpm": 12000,
+  "power_kw": 18.0
+ },
+ "axes": [
+  {
+   "id": "X",
+   "type": "linear",
+   "direction": [
+    1,
+    0,
+    0
+   ],
+   "min": -525.018,
+   "max": 525.018
+  },
+  {
+   "id": "Y",
+   "type": "linear",
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "min": -255.016,
+   "max": 255.016
+  },
+  {
+   "id": "Z",
+   "type": "linear",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "min": -317.5,
+   "max": 317.5
+  }
+ ],
+ "tool": {
+  "direction": [
+   0,
+   0,
+   1
+  ]
+ }
+}
