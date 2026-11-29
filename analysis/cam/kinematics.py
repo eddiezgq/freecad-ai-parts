@@ -60,10 +60,10 @@ def _motion(ax: dict, q: float) -> np.ndarray:
 
 
 def chains(machine: dict) -> tuple[list[dict], list[dict]]:
-    """(刀具一侧, 工件一侧)，各按底座往外的顺序（即文件里的顺序）。没写 carrier 的直线轴（只有直线轴的机床，ADR-0137）direction 是刀具相对工件的方向，
+    """(刀具一侧, 工件一侧)，各按底座往外的顺序（即文件里的顺序）。没写 carrier 的直线轴（只有直线轴的机床，ADR-0140）direction 是刀具相对工件的方向，
     按刀具一侧算结果与真实结构相同"""
     axes = machine["axes"]
-    return [a for a in axes if a.get("carrier", "tool") == "tool"], [a for a in axes if a.get("carrier") == "workpiece"]   # 没写 carrier 的直线轴按刀具一侧（ADR-0137）
+    return [a for a in axes if a.get("carrier", "tool") == "tool"], [a for a in axes if a.get("carrier") == "workpiece"]   # 没写 carrier 的直线轴按刀具一侧（ADR-0140）
 
 
 def axis_ids(machine: dict) -> list[str]:

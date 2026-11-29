@@ -120,7 +120,7 @@ BROTHER = [("BROTHER-S300XD2", 300), ("BROTHER-S500XD2", 500), ("BROTHER-S700XD2
 @pytest.mark.parametrize("mid,x", BROTHER)
 def test_brother_speedio_from_spec_page(mid, x):
     """兄弟官网 S300Xd2 / S500Xd2 / S700Xd2 规格页原文：行程 X 300 / 500 / 700、Y 450、Z 300，主轴端面到工作台 180 ~ 480，
-    快移 50 × 50 × 56 m/min，12000 min⁻¹、10.1 kW，切削到切削 1.2 s；规格页没写哪个轴带工作台动——三根轴都不写 carrier（ADR-0137）"""
+    快移 50 × 50 × 56 m/min，12000 min⁻¹、10.1 kW，切削到切削 1.2 s；规格页没写哪个轴带工作台动——三根轴都不写 carrier（ADR-0140）"""
     m = M.model(mid)
     assert not MM.validate(m) and m["example"] is False and "machinetool.global.brother" in m["source"] and "没公开" in m["source"]
     ax = {a["id"]: a for a in m["axes"]}
@@ -172,7 +172,7 @@ def test_carrier_unknown_same_tool_path_as_table_moving():
 
 
 def test_carrier_still_required_with_rotary_or_channels():
-    """回转轴、五轴的直线轴、多通道机床的轴不写 carrier：schema 报错（ADR-0137 只放宽两轴车床、三轴加工中心）"""
+    """回转轴、五轴的直线轴、多通道机床的轴不写 carrier：schema 报错（ADR-0140 只放宽两轴车床、三轴加工中心）"""
     def drop(m, pick):
         return {**m, "axes": [{k: v for k, v in a.items() if k != "carrier"} if pick(a) else a for a in m["axes"]]}
 
