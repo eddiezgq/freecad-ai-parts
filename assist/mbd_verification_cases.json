@@ -466,6 +466,146 @@
     "en": "Parameter study: overshoot vs formula"
    },
    "source": "Mp = exp(−πζ/√(1−ζ²))"
+  },
+  {
+   "id": "MB-45",
+   "test": "tests/test_mbd_guide_length.py::test_drawer_two_corner_contact",
+   "category": "forces",
+   "title": {
+    "zh": "抽屉效应：偏心推的移动副两端接触",
+    "en": "Drawer effect: two-end contact of an eccentrically pushed slider"
+   },
+   "source": "a = (P − R − 2μPh/l)÷m / a = (P − R − 2μPh/l)÷m"
+  },
+  {
+   "id": "MB-46",
+   "test": "tests/test_mbd_guide_length.py::test_slider_crank_drive_torque_with_guide_moment",
+   "category": "forces",
+   "title": {
+    "zh": "曲柄滑块：导轨反力矩计入摩擦后的驱动力矩",
+    "en": "Slider-crank drive torque with guide moment in friction"
+   },
+   "source": "《多体动力学》第 20 章 mini-mbd SliderCrank / MBD book ch. 20, mini-mbd SliderCrank"
+  },
+  {
+   "id": "MB-47",
+   "test": "tests/test_mbd_guide_length.py::test_pin_length_converts_bending_moment_to_end_contacts",
+   "category": "forces",
+   "title": {
+    "zh": "销长度：弯矩换成两端接触力后的销轴摩擦",
+    "en": "Pin length: pin friction with bending moment as end contacts"
+   },
+   "source": "N = mg(1 + 2a/l)，α = μRN÷I / N = mg(1 + 2a/l), α = μRN÷I"
+  },
+  {
+   "id": "MB-48",
+   "test": "tests/test_mbd_transmission_friction.py::test_screw_and_worm_efficiencies_match_inclined_plane",
+   "category": "forces",
+   "title": {
+    "zh": "丝杠、蜗杆的正驱与反驱效率（斜面模型）",
+    "en": "Forward and back-drive efficiency of screws and worms (inclined plane)"
+   },
+   "source": "斜面模型 η = tanλ ÷ tan(λ + ρ′) / Inclined plane η = tanλ ÷ tan(λ + ρ′)"
+  },
+  {
+   "id": "MB-49",
+   "test": "tests/test_mbd_transmission_friction.py::test_trapezoidal_screw_stops_and_locks_after_power_off",
+   "category": "forces",
+   "title": {
+    "zh": "梯形丝杠断电后停转并自锁",
+    "en": "Trapezoidal screw stops and self-locks after power-off"
+   },
+   "source": "《多体动力学》第 24 章 Tr16×4 断电滑行 / MBD book ch. 24, Tr16x4 coasting"
+  },
+  {
+   "id": "MB-50",
+   "test": "tests/test_mbd_transmission_friction.py::test_ball_screw_is_back_driven_after_stopping",
+   "category": "forces",
+   "title": {
+    "zh": "滚珠丝杠停转后被负载反驱",
+    "en": "Ball screw is back-driven by the load after stopping"
+   },
+   "source": "《多体动力学》第 24 章滚珠丝杠断电滑行 / MBD book ch. 24, ball-screw coasting"
+  },
+  {
+   "id": "MB-51",
+   "test": "tests/test_mbd_transmission_friction.py::test_gear_train_mesh_efficiency_raises_input_torque",
+   "category": "forces",
+   "title": {
+    "zh": "两级齿轮每对啮合效率",
+    "en": "Two-stage gear train with efficiency per mesh"
+   },
+   "source": "T_in = T_out ÷ (i·η²)"
+  },
+  {
+   "id": "MB-52",
+   "test": "tests/test_mbd_control_delay.py::test_digital_pd_without_delay_matches_exact_sampled_response",
+   "category": "control",
+   "title": {
+    "zh": "数字 PD（采样 1 ms、零阶保持）对照逐拍精确解",
+    "en": "Digital PD (1 ms sampling, zero-order hold) vs exact sampled response"
+   },
+   "source": "二阶对象 + 零阶保持，逐拍矩阵指数 / Double integrator with zero-order hold, exact per-sample matrix exponential"
+  },
+  {
+   "id": "MB-53",
+   "test": "tests/test_mbd_control_delay.py::test_critical_wn_ts_with_delay",
+   "category": "control",
+   "title": {
+    "zh": "一拍延迟的临界 ωₙT_s",
+    "en": "Critical ωₙT_s with one-sample delay"
+   },
+   "source": "《多体动力学》第 31 章 ζ = 1 时 0.426 / MBD book ch. 31, 0.426 at ζ = 1"
+  },
+  {
+   "id": "MB-54",
+   "test": "tests/test_mbd_control_delay.py::test_actuator_lag_matches_exact_sampled_response",
+   "category": "control",
+   "title": {
+    "zh": "数字 PD + 执行器一阶滞后",
+    "en": "Digital PD with first-order actuator lag"
+   },
+   "source": "二阶对象 + 一阶滞后 + 零阶保持 / Double integrator with first-order lag and zero-order hold"
+  },
+  {
+   "id": "MB-55",
+   "test": "tests/test_mbd_gear_mesh_tv.py::test_static_transmission_error_steps_by_f_over_2k1",
+   "category": "forces",
+   "title": {
+    "zh": "直齿时变啮合刚度：静态传动误差峰峰",
+    "en": "Spur gear time-varying mesh stiffness: static transmission error"
+   },
+   "source": "F/k₁ − F/(2k₁) = F/(2k₁)"
+  },
+  {
+   "id": "MB-56",
+   "test": "tests/test_mbd_gear_mesh_tv.py::test_dynamic_transmission_error_matches_single_dof_mesh_model",
+   "category": "forces",
+   "title": {
+    "zh": "直齿时变啮合刚度：0.5 f_n 下的动态传动误差",
+    "en": "Spur gear time-varying mesh stiffness: dynamic transmission error at 0.5 f_n"
+   },
+   "source": "单自由度啮合线模型 m_e ẍ + c ẋ + k(ξ)x = F / Single-DOF mesh model m_e ẍ + c ẋ + k(ξ)x = F"
+  },
+  {
+   "id": "MB-57",
+   "test": "tests/test_mbd_integrator_rotation.py::test_fast_heavy_top_axis_error_and_energy",
+   "category": "rigid",
+   "title": {
+    "zh": "高速重陀螺规则进动的对称轴误差",
+    "en": "Fast heavy top regular precession axis error"
+   },
+   "source": "《多体动力学》第 3 章 tilt30、horiz90 / MBD book ch. 3, tilt30 and horiz90"
+  },
+  {
+   "id": "MB-58",
+   "test": "tests/test_mbd_integrator_rotation.py::test_hht_alpha_zero_is_second_order_and_energy_limit_follows_rtol",
+   "category": "implicit",
+   "title": {
+    "zh": "HHT α = 0 自由刚体的姿态误差",
+    "en": "HHT with α = 0: free rigid body attitude error"
+   },
+   "source": "精确解 exp(t ω̃) / Exact solution exp(t ω̃)"
   }
  ]
 }

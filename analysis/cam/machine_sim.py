@@ -80,7 +80,12 @@ def _side(machine: dict, attached: str) -> str:
         return "base"
     if attached == "spindle":
         return "tool"
-    return next(a["carrier"] for a in machine["axes"] if a["id"] == attached)
+    ax = next((a for a in machine["axes"] if a["id"] == attached), None)
+    if ax is None:
+        raise SimSetupError(f"部件跟着的轴 {attached!r} 机床里没有")
+    if "carrier" not in ax:
+        raise SimSetupError(f"轴 {attached} 没写带哪一侧动（厂商没公开，ADR-0140），部件跟着它没法画：按实机在机床文件里写上 carrier")
+    return ax["carrier"]
 
 
 def components(machine: dict) -> tuple[list[dict], list[str]]:

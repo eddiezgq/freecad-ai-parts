@@ -577,6 +577,16 @@
                 "exclusiveMinimum": 0,
                 "description": "转动副的销半径（摩擦力臂）"
               },
+              "pin_length_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "转动副的销（轴承）长度（可选，ADR-0135）：给了时垂直于轴的反力矩换成两端接触力，正压力 = |F⊥| + 2|M⊥|/l；不给时只按横向反力"
+              },
+              "guide_length_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "移动副的导轨接触长度（可选，ADR-0135）：给了时垂直于导轨的反力矩换成两端接触力（抽屉效应），正压力 = |F⊥| + 2|M⊥|/l，反力矩对运动副点（body_j 上）取；不给时只按横向反力"
+              },
               "preload_n": {
                 "type": "number",
                 "minimum": 0,
@@ -1188,7 +1198,7 @@
           },
           {
             "type": "object",
-            "description": "直齿外啮合（D3）：两个轴线平行的转动副，同一个支承构件；沿啮合线的弹性啮合力（含齿侧间隙、按齿距周期）",
+            "description": "直齿外啮合（D3）：两个轴线平行的转动副，同一个支承构件；沿啮合线的弹性啮合力（含齿侧间隙、按齿距周期）；刚度用常值 mesh_stiffness_n_per_mm 或单齿刚度 single_tooth_stiffness_n_per_mm（时变，ADR-0138）",
             "properties": {
               "id": {
                 "$ref": "#/$defs/id"
@@ -1222,7 +1232,25 @@
               },
               "mesh_stiffness_n_per_mm": {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "description": "常值啮合刚度（沿啮合线）；与 single_tooth_stiffness_n_per_mm 二选一"
+              },
+              "single_tooth_stiffness_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "单对齿啮合刚度 k₁（沿啮合线，可选，ADR-0138）：给了就按啮合位置切换一对 / 两对齿（k₁ / 2k₁ 矩形波），算出传动误差波动和啮合激励；与 mesh_stiffness_n_per_mm 二选一。不估（可由 ISO 6336 或有限元得到）"
+              },
+              "contact_ratio": {
+                "type": "number",
+                "exclusiveMinimum": 1,
+                "exclusiveMaximum": 2,
+                "description": "重合度 ε（可选，只在给了 single_tooth_stiffness_n_per_mm 时用）；不给时按标准齿高（齿顶高 = 模数，ISO 53 基本齿条）由齿数、模数、压力角算"
+              },
+              "mesh_phase": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 1,
+                "description": "初始啮合位置（一个基节内的比例，可选，缺省 0 = 双齿区开始）"
               },
               "damping_n_s_per_mm": {
                 "type": "number",
@@ -1245,10 +1273,21 @@
               "joint_j",
               "module_mm",
               "teeth_i",
-              "teeth_j",
-              "mesh_stiffness_n_per_mm"
+              "teeth_j"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "mesh_stiffness_n_per_mm"
+                ]
+              },
+              {
+                "required": [
+                  "single_tooth_stiffness_n_per_mm"
+                ]
+              }
+            ]
           },
           {
             "type": "object",
@@ -2027,6 +2066,21 @@
                 "type": "string",
                 "minLength": 1
               },
+              "sample_time_s": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "采样周期（可选，ADR-0137）：给了就是数字 PID——只在采样时刻读测量、算输出，输出保持到下一拍（积分按矩形、微分按后向差分）；不给是连续 PID"
+              },
+              "delay_steps": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "输出延迟拍数（可选，要同时给 sample_time_s）：第 k 拍算出的输出在第 k + n 拍才送到执行器；缺省 0（报告写明“未计计算延迟”）"
+              },
+              "actuator_lag_s": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "执行器一阶滞后时间常数 τ_a（可选）：执行器实际力 / 力矩 f 满足 τ_a·ḟ = u − f"
+              },
               "antiwindup_tracking_s": {
                 "type": "number",
                 "exclusiveMinimum": 0,
@@ -2041,7 +2095,12 @@
               "actuator",
               "kp"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "dependentRequired": {
+              "delay_steps": [
+                "sample_time_s"
+              ]
+            }
           },
           {
             "type": "object",
@@ -2164,6 +2223,16 @@
               "sample_time_s": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "delay_steps": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "输出延迟拍数（可选，ADR-0137）：第 k 拍的输出在第 k + n 拍才送到执行器；缺省 0（与原来一致，报告写明“未计计算延迟”）"
+              },
+              "actuator_lag_s": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "执行器一阶滞后时间常数 τ_a（可选，ADR-0137）"
               },
               "structural_parameters": {
                 "type": "object",
