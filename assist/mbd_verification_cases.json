@@ -466,6 +466,36 @@
     "en": "Parameter study: overshoot vs formula"
    },
    "source": "Mp = exp(−πζ/√(1−ζ²))"
+  },
+  {
+   "id": "MB-45",
+   "test": "tests/test_mbd_guide_length.py::test_drawer_two_corner_contact",
+   "category": "forces",
+   "title": {
+    "zh": "抽屉效应：偏心推的移动副两端接触",
+    "en": "Drawer effect: two-end contact of an eccentrically pushed slider"
+   },
+   "source": "a = (P − R − 2μPh/l)÷m / a = (P − R − 2μPh/l)÷m"
+  },
+  {
+   "id": "MB-46",
+   "test": "tests/test_mbd_guide_length.py::test_slider_crank_drive_torque_with_guide_moment",
+   "category": "forces",
+   "title": {
+    "zh": "曲柄滑块：导轨反力矩计入摩擦后的驱动力矩",
+    "en": "Slider-crank drive torque with guide moment in friction"
+   },
+   "source": "《多体动力学》第 20 章 mini-mbd SliderCrank / MBD book ch. 20, mini-mbd SliderCrank"
+  },
+  {
+   "id": "MB-47",
+   "test": "tests/test_mbd_guide_length.py::test_pin_length_converts_bending_moment_to_end_contacts",
+   "category": "forces",
+   "title": {
+    "zh": "销长度：弯矩换成两端接触力后的销轴摩擦",
+    "en": "Pin length: pin friction with bending moment as end contacts"
+   },
+   "source": "N = mg(1 + 2a/l)，α = μRN÷I / N = mg(1 + 2a/l), α = μRN÷I"
   }
  ]
 }

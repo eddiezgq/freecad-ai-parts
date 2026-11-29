@@ -785,6 +785,10 @@ class System:
             _, w, _, v = self.joint_kin(q, qd, info)
             h = self.joint_frame(q, info)[2]
             Nn = float(np.linalg.norm(Fr - (Fr @ h) * h)) + fr["pre"]
+            if fr.get("L"):
+                # ADR-0135：垂直于轴的反力矩由导轨（销）两端接触承受，两端各 M⊥/l
+                Tr = react[jid][1]
+                Nn += 2.0 * float(np.linalg.norm(Tr - (Tr @ h) * h)) / fr["L"]
             vel = w if info["type"] == "revolute" else v
             a = abs(vel)
             if a <= fr["vs"]:
