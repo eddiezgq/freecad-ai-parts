@@ -34,6 +34,11 @@ def design_argv(case_dir: Path, replay: Path | None, provider: str | None) -> li
     return design + (["--replay", str(replay)] if replay else (["--provider", provider] if provider else []))
 
 
+def _xs(case_dir: Path) -> list[str]:
+    x = case_settings(case_dir).get("x_support")
+    return ["--x-support", x] if x else []
+
+
 def plan(case_dir: Path, replay: Path | None, provider: str | None) -> list[tuple[str, str, Callable[[], int]]]:
     from assist import gantry_build, gantry_cad, gantry_report, robot_design
 
@@ -43,7 +48,7 @@ def plan(case_dir: Path, replay: Path | None, provider: str | None) -> list[tupl
     who = "AI（回放录制）+ 代码" if replay else "AI（真实调用）+ 代码"
     return [
         (STEPS[0], who, lambda: robot_design.main(design)),
-        (STEPS[1], "代码", lambda: gantry_build.main([str(cr), "-o", str(br)])),
+        (STEPS[1], "代码", lambda: gantry_build.main([str(cr), "-o", str(br)] + _xs(case_dir))),
         (STEPS[2], "代码", lambda: _judged(gantry_cad.main([str(cr), str(br), "-o", str(o)]), o)),
         (STEPS[3], "代码", lambda: gantry_report.main([str(o)])),
     ]

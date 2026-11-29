@@ -58,6 +58,12 @@ ASSUMPTIONS = [
 ]
 
 
+X_SUPPORTS = ("one_side", "both_sides")
+PAIR_NOTE = ("X 两边各一根同型号模组（都带电机、电子同步）：X 关节处的总反力按简支分给两边——推力、侧向力、法向力各一半，"
+             "滚转力矩变成两边法向力 ±M/距离、偏摆力矩变成两边推力 ±M/距离、俯仰力矩两边各一半；两滑台中心距 = Y 模组长"
+             "（ADR-0115 44.5.7）。反力从 X 关节原点搬到两滑台中点时按各分量绝对值的最大相加（偏保守）")
+
+
 class BuildError(ValueError):
     pass
 
@@ -217,6 +223,12 @@ def cycle(concept: Mapping, rotation_deg: float | None = None) -> dict:
 
 
 # ---------------------------------------------------------------- 多体动力学模型
+def K_build(concept: Mapping):
+    from analysis.robot import kinematics as K
+
+    return K.build(concept)
+
+
 def frame(a: Mapping) -> dict[str, np.ndarray]:
     """滑台的坐标（世界坐标单位向量）：运动方向、法向（水平轴朝上，竖直轴朝 +y）、侧向 = 法向 × 运动方向"""
     e1 = np.asarray(a["axis"], float)
@@ -225,7 +237,7 @@ def frame(a: Mapping) -> dict[str, np.ndarray]:
 
 
 def masses(concept: Mapping, picks: Mapping[str, Mapping], gripper_kg: float | None, part_kg: float,
-           part_size_mm: tuple[float, float] | None = None) -> dict:
+           part_size_mm: tuple[float, float] | None = None, pair: str | None = None) -> dict:
     """各轴运动部分上的集中质量 {关节: [(名称, kg, 位置 mm（该轴构件坐标）[, 薄板长宽 mm])]}——模块说明里的放法；缺的质量不计、写进 missing。
     有 C 轴时多一个 C 轴构件：工件按薄板（裁片长宽）算转动惯量，其余集中"""
     from analysis.robot import kinematics as K
@@ -241,7 +253,10 @@ def masses(concept: Mapping, picks: Mapping[str, Mapping], gripper_kg: float | N
         rows = []
         pk = picks.get(a["joint"]) or {}
         if pk.get("carriage_kg") is not None:
-            rows.append((f"{pk['model']} 滑台", pk["carriage_kg"], [0.0, 0.0, 0.0]))
+            if a["joint"] == pair:                       # 双侧支撑：两个 X 滑台一起动（位置先放在关节原点，三维装配后按真实位置）
+                rows.append((f"{pk['model']} 滑台 × 2", 2 * pk["carriage_kg"], [0.0, 0.0, 0.0]))
+            else:
+                rows.append((f"{pk['model']} 滑台", pk["carriage_kg"], [0.0, 0.0, 0.0]))
         elif pk:
             missing.append(f"{pk['model']} 的滑台质量厂商没给")
         if i + 1 < len(ax):
@@ -333,6 +348,24 @@ def dynamics(concept: Mapping, bodies: Mapping, cyc: Mapping, origins: Mapping |
     return r
 
 
+def split_pair(tot: Mapping, mx: Mapping, d_mm: float, r_mm) -> dict:
+    """双侧支撑的 X：每根模组（取受力大的一边）的载荷。tot 是 X 关节处总的（axis_loads 一项），mx 是反力各分量绝对值的最大（N、N·m，
+    在 X 关节原点），r_mm 是两滑台中点相对 X 关节原点的位置，d_mm 两滑台中心距（沿 y）。见 PAIR_NOTE"""
+    F = np.array([mx["fx"], mx["fy"], mx["fz"]], float)
+    M = np.array([mx["mx"], mx["my"], mx["mz"]], float)
+    r = np.abs(np.asarray(r_mm, float)) / 1000
+    Mm = M + np.array([r[1] * F[2] + r[2] * F[1], r[0] * F[2] + r[2] * F[0], r[0] * F[1] + r[1] * F[0]])   # |r × F| 各分量的上界
+    d = d_mm / 1000
+    return {**tot, "thrust_n": round(tot["thrust_n"] / 2 + Mm[2] / d, 4), "thrust_peak_raw_n": round(tot["thrust_peak_raw_n"] / 2 + Mm[2] / d, 4),
+            "thrust_rms_n": round(tot["thrust_rms_n"] / 2, 4), "force_lateral_n": round(F[1] / 2, 4),
+            "force_normal_n": round(F[2] / 2 + Mm[0] / d, 4), "moment_roll_nm": 0.0, "moment_pitch_nm": round(Mm[1] / 2, 4),
+            "moment_yaw_nm": 0.0,
+            "pair": {"qty": 2, "spacing_mm": round(d_mm, 3), "mid_offset_mm": [round(float(x), 3) for x in r_mm],
+                     "total": {k: tot[k] for k in ("thrust_n", "force_lateral_n", "force_normal_n", "moment_roll_nm", "moment_pitch_nm",
+                                                   "moment_yaw_nm")},
+                     "moment_at_mid_nm": [round(float(x), 4) for x in Mm], "note": PAIR_NOTE}}
+
+
 def axis_loads(concept: Mapping, res: Mapping) -> dict[str, dict]:
     """每个轴：推力（稳定峰值与原始峰值）、速度、滑台载荷（换到滑台坐标，绝对值最大）"""
     from analysis.robot import kinematics as K
@@ -359,6 +392,12 @@ def axis_loads(concept: Mapping, res: Mapping) -> dict[str, dict]:
                     "moment_roll_nm": round(comp(M, fr["motion"]), 4), "moment_pitch_nm": round(comp(M, fr["lateral"]), 4),
                     "moment_yaw_nm": round(comp(M, fr["normal"]), 4)}
     return out
+
+
+def reaction_max(concept: Mapping, res: Mapping, jid: str) -> dict:
+    """该轴构件在关节原点处反力各分量绝对值的最大（稳定段）"""
+    child = next(x for x in K_build(concept).joints if x.id == jid).child
+    return dict(res["data"]["reactions"][child]["max_abs_settled"])
 
 
 # ---------------------------------------------------------------- 选件
@@ -470,9 +509,24 @@ def motor_need(lib, a: Mapping, p: Mapping, ld: Mapping, cyc: Mapping) -> dict:
                     f"{rpm:.0f} rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选"}
 
 
-def build(concept: Mapping, cond: Mapping, layout=None, start: Mapping | None = None) -> dict:
+def y_length(lib, p: Mapping) -> float | None:
+    """Y 模组总长 = L1 + 行程（双侧支撑时两 X 滑台中心距）"""
+    from assist.gantry_cad import _env
+
+    if not p or not p.get("component"):
+        return None
+    L1 = _env(lib.get(p["component"])).get("length_mm")
+    return None if L1 is None else L1 + p["requirement"]["stroke_mm"]
+
+
+def build(concept: Mapping, cond: Mapping, layout=None, start: Mapping | None = None, x_support: str = "one_side",
+          pair_geom=None) -> dict:
     """选件循环。layout(picks) 给定时（三维装配后复核，assist.gantry_cad），每轮的集中质量与构件原点由它按当前选件给出：
-    返回 {"bodies", "missing", "origins"}；start 是起始选件（第一步的结果），不给时从“只有杆件与工件”开始"""
+    返回 {"bodies", "missing", "origins"}；start 是起始选件（第一步的结果），不给时从“只有杆件与工件”开始。
+    x_support="both_sides"：X 两边各一根（ADR-0115 44.5.7）；pair_geom(picks) → (两滑台中心距 mm, 中点相对 X 关节原点 mm)，
+    不给时中心距取 Y 模组总长、中点取 Y 关节原点 + Y 行程中点"""
+    if x_support not in X_SUPPORTS:
+        raise BuildError(f"x_support 只能是 {X_SUPPORTS}")
     lib = _library()
     concept = copy.deepcopy(dict(concept))
     part = cond.get("part_mass")
@@ -488,9 +542,14 @@ def build(concept: Mapping, cond: Mapping, layout=None, start: Mapping | None = 
             and isinstance(cond.get("part_width"), (int, float)) else None)
     grip = pick_gripper(lib, concept, cond, cyc["tool"]["accel_m_s2"])
     picks: dict[str, dict] = {j: dict(p) for j, p in (start or {}).items()}
+    pair = None
+    if x_support == "both_sides":
+        if len(ax) < 2 or ax[0]["dir"] != 0 or ax[1]["dir"] != 1:
+            raise BuildError("双侧支撑只做 X–Y（加 Z、C）的龙门：第一轴沿 x、第二轴沿 y")
+        pair = ax[0]["joint"]
     rounds = []
     for _ in range(MAX_ROUNDS):
-        ms = (masses(concept, picks, grip.get("mass_kg"), float(part), size if w is not None else None) if layout is None
+        ms = (masses(concept, picks, grip.get("mass_kg"), float(part), size if w is not None else None, pair) if layout is None
               else layout(picks, grip.get("mass_kg"), float(part)))
         res = dynamics(concept, ms["bodies"], cyc, ms.get("origins"))
         loads = axis_loads(concept, res)
@@ -499,6 +558,17 @@ def build(concept: Mapping, cond: Mapping, layout=None, start: Mapping | None = 
             wreq = wrist_requirement(res, w["joint"])
             new[w["joint"]] = dict(pick_wrist(lib, wreq, res, w["joint"]), requirement=wreq)
         for a in reversed(ax):                         # 末端那一轴先选（它的质量压在前面的轴上）
+            if a["joint"] == pair:                     # Y 已选好：按 Y 模组长把总反力分给两边
+                yj = ax[1]["joint"]
+                if pair_geom is not None:
+                    d_mm, r_mm = pair_geom(new)
+                else:
+                    d_mm = y_length(lib, new[yj])
+                    yo = next(j for j in K_build(concept).joints if j.id == yj).origin
+                    r_mm = [float(yo[0]), float(yo[1]) + (ax[1]["lo"] + ax[1]["hi"]) / 2, float(yo[2])]
+                if d_mm is None:
+                    raise BuildError(f"{new[yj].get('model')} 的外形长度（L1）没登记：两边 X 滑台的距离定不了")
+                loads[pair] = split_pair(loads[pair], reaction_max(concept, res, pair), d_mm, r_mm)
             new[a["joint"]] = dict(pick_axis(lib, a, requirement(a, cyc, loads[a["joint"]])),
                                    requirement=requirement(a, cyc, loads[a["joint"]]))
         new = {j: new[j] for j in [a["joint"] for a in ax] + ([w["joint"]] if w else [])}
@@ -528,6 +598,8 @@ def build(concept: Mapping, cond: Mapping, layout=None, start: Mapping | None = 
           "note": (f"一圈 {len(cyc['segments'])} 段直线动作加停留 {cyc['total_s']:g} s" + (f"，要求 ≤ {lim:g} s" if lim else "")
                    + "；各轴的速度、加速度由所选模组核（L2、L3）；停稳时间另看横梁一阶频率")}
     motors = {a["joint"]: motor_need(lib, a, picks[a["joint"]], loads[a["joint"]], cyc) for a in ax}
+    if pair:
+        motors[pair]["note"] = "两根各一台：" + motors[pair]["note"]
     open_items = [f"{j}（{p['model']}）：{c['check']} {c.get('message', '')}" for j, p in picks.items()
                   for c in p["check"]["checks"] if c["status"] == "unknown"]
     open_items += [f"抓手（{grip.get('model') or '未选'}）：{c['check']} {c.get('message', '')}" for c in grip.get("checks") or []
@@ -557,12 +629,12 @@ def build(concept: Mapping, cond: Mapping, layout=None, start: Mapping | None = 
                     "settle_window_s": d["settle_window_s"], "timestep_s": d["timestep_s"],
                     "reactions_max_abs": {b: r["max_abs_settled"] for b, r in d["reactions"].items()},
                     "series": {"t_s": r3(d["series"]["t_s"]), **keep}},
-            "moving_masses": rounds[-1]["moving_masses"], "assumptions": ASSUMPTIONS, "open_items": open_items,
-            "bom": bom(lib, concept, picks, grip),
+            "moving_masses": rounds[-1]["moving_masses"], "assumptions": ASSUMPTIONS + ([PAIR_NOTE] if pair else []), "open_items": open_items,
+            "bom": bom(lib, concept, picks, grip, pair), **({"x_support": x_support} if pair else {}),
             "cost": {"status": "unknown", "note": "零件库没有价格数据；成本要等登记了有价格的公开目录才判得了"}}
 
 
-def bom(lib, concept: Mapping, picks: Mapping, grip: Mapping) -> dict:
+def bom(lib, concept: Mapping, picks: Mapping, grip: Mapping, pair: str | None = None) -> dict:
     from analysis.robot import mjcf as RM
 
     rows = []
@@ -573,12 +645,12 @@ def bom(lib, concept: Mapping, picks: Mapping, grip: Mapping) -> dict:
                          "qty": 1, "joints": [jid], "mass_kg_each": p["mass_kg"]})
             continue
         rows.append({"component": p["component"], "role": "linear_module", "model": comp.get("model"), "vendor": comp.get("vendor"),
-                     "qty": 1, "joints": [jid], "stroke_mm": p["requirement"]["stroke_mm"], "mass_kg_each": p["mass_kg"]})
+                     "qty": 2 if jid == pair else 1, "joints": [jid], "stroke_mm": p["requirement"]["stroke_mm"], "mass_kg_each": p["mass_kg"]})
     if grip.get("component"):
         comp = lib.get(grip["component"])
         rows.append({"component": grip["component"], "role": "gripper", "model": comp.get("model"), "vendor": comp.get("vendor"),
                      "qty": 1, "joints": [], "mass_kg_each": grip.get("mass_kg")})
-    ms = [r["mass_kg_each"] for r in rows]
+    ms = [None if r["mass_kg_each"] is None else r["mass_kg_each"] * r["qty"] for r in rows]
     lm = RM.link_masses(concept)[0]
     made = [{"link": lk["id"], "shape": lk["shape"], "section": lk.get("section"), "length_mm": lk["length_mm"],
              "material": lk.get("material"), "mass_kg": None if lk["id"] not in lm else round(lm[lk["id"]], 4)}
@@ -623,13 +695,14 @@ def main(argv: list[str] | None = None) -> int:
                                  description="龙门取放机器人：节拍 → 多体动力学 → 直线模组与抓手（ADR-0115 44.5.5）")
     ap.add_argument("concept_result", type=Path, help="assist.robot_design 的结果（JSON）")
     ap.add_argument("-o", "--out", type=Path)
+    ap.add_argument("--x-support", choices=X_SUPPORTS, default="one_side", help="X 单边（默认）或两边各一根（ADR-0115 44.5.7）")
     a = ap.parse_args(argv)
     cr = json.loads(a.concept_result.read_text(encoding="utf-8"))
     if cr.get("status") != "pass":
         print("构型循环没有通过，没有可用的方案", file=sys.stderr)
         return 1
     try:
-        out = build(cr["chosen"], cr.get("conditions") or {})
+        out = build(cr["chosen"], cr.get("conditions") or {}, x_support=a.x_support)
     except BuildError as ex:
         print(f"算不了：{ex}", file=sys.stderr)
         return 1
