@@ -131,7 +131,7 @@
        "tool",
        "workpiece"
       ],
-      "description": "这个轴带着刀具一侧动还是带着工件一侧动"
+      "description": "这个轴带着刀具一侧动还是带着工件一侧动。ADR-0140：只有直线轴、没有通道的机床（两轴车床、三轴加工中心），厂商没公开哪个轴带工作台动时可以不写——这时 direction 写刀具相对工件的运动方向（与刀具一侧写法相同）；有回转轴或多通道的机床必须写"
      },
      "direction": {
       "type": "array",
@@ -174,7 +174,6 @@
     "required": [
      "id",
      "type",
-     "carrier",
      "direction"
     ],
     "additionalProperties": false,
@@ -230,6 +229,20 @@
        "required": [
         "min",
         "max"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "rotary"
+        }
+       }
+      },
+      "then": {
+       "required": [
+        "carrier"
        ]
       }
      }
@@ -585,6 +598,47 @@
     "required": [
      "tool"
     ]
+   }
+  },
+  {
+   "if": {
+    "anyOf": [
+     {
+      "properties": {
+       "axes": {
+        "contains": {
+         "properties": {
+          "type": {
+           "const": "rotary"
+          }
+         },
+         "required": [
+          "type"
+         ]
+        }
+       }
+      },
+      "required": [
+       "axes"
+      ]
+     },
+     {
+      "required": [
+       "channels"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "properties": {
+     "axes": {
+      "items": {
+       "required": [
+        "carrier"
+       ]
+      }
+     }
+    }
    }
   }
  ]
