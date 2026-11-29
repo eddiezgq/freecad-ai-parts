@@ -566,6 +566,26 @@
     "en": "Digital PD with first-order actuator lag"
    },
    "source": "二阶对象 + 一阶滞后 + 零阶保持 / Double integrator with first-order lag and zero-order hold"
+  },
+  {
+   "id": "MB-55",
+   "test": "tests/test_mbd_gear_mesh_tv.py::test_static_transmission_error_steps_by_f_over_2k1",
+   "category": "forces",
+   "title": {
+    "zh": "直齿时变啮合刚度：静态传动误差峰峰",
+    "en": "Spur gear time-varying mesh stiffness: static transmission error"
+   },
+   "source": "F/k₁ − F/(2k₁) = F/(2k₁)"
+  },
+  {
+   "id": "MB-56",
+   "test": "tests/test_mbd_gear_mesh_tv.py::test_dynamic_transmission_error_matches_single_dof_mesh_model",
+   "category": "forces",
+   "title": {
+    "zh": "直齿时变啮合刚度：0.5 f_n 下的动态传动误差",
+    "en": "Spur gear time-varying mesh stiffness: dynamic transmission error at 0.5 f_n"
+   },
+   "source": "单自由度啮合线模型 m_e ẍ + c ẋ + k(ξ)x = F / Single-DOF mesh model m_e ẍ + c ẋ + k(ξ)x = F"
   }
  ]
 }
