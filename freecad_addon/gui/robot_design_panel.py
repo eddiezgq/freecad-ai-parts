@@ -117,13 +117,17 @@ class RobotDesignPanel:
     def load_example(self, name: str = C.EXAMPLE_NAME):
         self.text.setPlainText(C.example_text(name))
         self.replay = True
+        self.example_name = name
 
     def start(self):
         statement = self.text.toPlainText().strip()
         if not statement:
             self.progress.setText(T("先写需求原话"))
             return
-        ex = C.which_example(statement) if self.replay else None
+        ex = None
+        if self.replay:                                # 两个示例原话一样时按载入的那个（B2 与 B2 双侧支撑）
+            name = getattr(self, "example_name", None)
+            ex = name if name in C.EXAMPLES and statement == C.example_text(name).strip() else C.which_example(statement)
         use_replay = ex is not None
         if use_replay:
             statement = C.example_text(ex)             # 原样（含末尾换行）：录制按示例文件原文算请求键
@@ -148,7 +152,8 @@ class RobotDesignPanel:
         def report(table, text, done, total):
             self._status = (table, text, done, total)
 
-        _in_background(lambda: C.run(statement, client, replay=use_replay, do_fea=do_fea, progress=report, fea_log=self.fea_log),
+        _in_background(lambda: C.run(statement, client, replay=use_replay, do_fea=do_fea, progress=report, fea_log=self.fea_log,
+                                     example=ex),
                        self.done)
 
     def _tick(self):

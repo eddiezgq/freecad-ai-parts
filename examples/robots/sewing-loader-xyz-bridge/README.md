@@ -12,7 +12,15 @@ B2 采用 AI 推荐的悬臂龙门，三维装配后判不通过（放料定位�
 | `chosen_by` | 项目负责人 | 写进 `out/concept-result.json` 的 `chosen_by` |
 | `x_support` | `both_sides` | X 两边各一根模组，Y 横梁两端各接一个 X 滑台（选件、装配读它；44.5.7.2 起） |
 
-现在做到 **44.5.7.3 三维装配、复核与门架有限元**（报告与面板在 .4）：
+已做完整条（44.5.7.1–.4），**结论待确认**：只算门架放料定位精度 0.40 mm ≤ ±1 mm，Y 模组自身下垂算不了。一条命令从原话跑到报告（约 3 分钟）：
+
+```bash
+python -m assist.gantry_case examples/robots/sewing-loader-xyz-bridge --replay tests/recordings/robot_design
+```
+
+问渠 CAD 里：AI 设计整机… → “载入示例：缝纫车间裁片上下料机器人（三轴加旋转，双侧支撑）” → 开始设计。报告 `out/report.md`，与悬臂并排 `out/pair.md`。
+
+分步命令：
 
 ```bash
 python -m assist.robot_design examples/robots/sewing-loader-xyz-bridge/requirement.txt --replay tests/recordings/robot_design --screen-only --candidate 2.1 --chosen-by "项目负责人（…）" -o examples/robots/sewing-loader-xyz-bridge/out/concept-result.json

@@ -124,7 +124,7 @@ def test_single_side_layout_unchanged():
 def test_saved_result_consistent():
     """保存的双侧支撑结果：装配通过、复核选件收敛；两层网格差别小、力平衡；末端变形 + 重复定位 ≤ ±1 mm（Y 模组自身弯曲没算，判待确认）"""
     res = json.loads((EX / "cad-result.json").read_text(encoding="utf-8"))
-    assert res["status"] == "pass" and res["cad"]["status"] == "pass" and res["reverify"]["status"] == "pass"
+    assert res["status"] == "unknown" and res["cad"]["status"] == "pass" and res["reverify"]["status"] == "pass"
     assert res["cad"]["layout"]["x_support"] == "both_sides"
     fe = res["frame_fea"]
     assert fe["mesh_change"]["u_pad"] < 0.05 and fe["mesh_change"]["f1"] < 0.05

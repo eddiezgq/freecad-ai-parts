@@ -33,7 +33,11 @@ GANTRY_STEPS = ("构型（AI 提、代码初筛）", "选件与节拍多体动�
                 "报告与 BOM（代码）")
 GANTRY2_CASE = ROOT / "examples" / "robots" / "sewing-loader-xyz"
 GANTRY2_NAME = "缝纫车间裁片上下料机器人（三轴加旋转）"
-EXAMPLES = {EXAMPLE_NAME: ("arm", CASE), GANTRY_NAME: ("gantry", GANTRY_CASE), GANTRY2_NAME: ("gantry", GANTRY2_CASE)}
+GANTRY3_CASE = ROOT / "examples" / "robots" / "sewing-loader-xyz-bridge"
+GANTRY3_NAME = "缝纫车间裁片上下料机器人（三轴加旋转，双侧支撑）"      # 原话与 B2 一字不差：由人选的构型与布置在案例的 gantry.json
+EXAMPLES = {EXAMPLE_NAME: ("arm", CASE), GANTRY_NAME: ("gantry", GANTRY_CASE), GANTRY2_NAME: ("gantry", GANTRY2_CASE),
+            GANTRY3_NAME: ("gantry", GANTRY3_CASE)}
+GANTRY_CASE_FILES = ("gantry.json",)          # 回放龙门示例时一起带上的案例文件（人选的构型、X 两边支撑，ADR-0115 44.5.7）
 # 这些步判“不通过”是结论（算完了），照样往下出报告；别的步不通过是没算成，停在那一步（ADR-0115 44.5.6.4）
 VERDICT_STEPS = {GANTRY_STEPS[3]}
 STATUS = {"waiting": "等待", "running": "进行中", "pass": "通过", "unknown": "待确认", "fail": "不通过", "skipped": "没做"}
@@ -122,7 +126,7 @@ def _tail(text: str, n: int = 3) -> str:
 
 def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | None = None, do_fea: bool = True,
         progress=None, reuse=None, steps: dict | None = None, clock=time.perf_counter,
-        fea_log: str | Path | None = None, kind: str | None = None) -> dict:
+        fea_log: str | Path | None = None, kind: str | None = None, example: str | None = None) -> dict:
     """依次跑各步（机械臂六步；构型全是移动关节时换成龙门的五步）。progress(步骤表, 说明, 已做, 总数) 每有变化就回调
     （步骤表是 [{step, who, status, seconds, note}]）。steps：测试替换某几步的实现（{步名: 函数(out_dir) -> (状态, 说明)}）；
     kind：测试时直接指定 "arm" / "gantry"，不指定就按 AI 采用的构型定；fea_log：本机有限元用时记录（面板显示预计用时）。
@@ -134,7 +138,9 @@ def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | N
     o = case / "out"
     (o / "cad").mkdir(parents=True, exist_ok=True)
     (case / "requirement.txt").write_text(statement, encoding="utf-8")
-    ex = which_example(statement) if replay else None
+    ex = None
+    if replay:                                   # 两个示例原话一字不差（B2 与 B2 双侧支撑）：载入的是哪个就按哪个
+        ex = example if example in EXAMPLES and statement.strip() == example_text(example).strip() else which_example(statement)
     guess = kind or (EXAMPLES[ex][0] if ex else "arm")
     if ex == EXAMPLE_NAME:
         for f in CASE_FILES:
@@ -144,8 +150,15 @@ def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | N
             shutil.copy(CASE / "out" / "thin-result.json", o / "thin-result.json")
         if reuse is None:
             reuse = example_reuse()
-    elif ex in (GANTRY_NAME, GANTRY2_NAME) and reuse is None:
-        reuse = gantry_reuse(EXAMPLES[ex][1])
+    elif ex is not None and EXAMPLES[ex][0] == "gantry":
+        for f in GANTRY_CASE_FILES:
+            if (EXAMPLES[ex][1] / f).exists():
+                shutil.copy(EXAMPLES[ex][1] / f, case / f)
+        if reuse is None:
+            reuse = gantry_reuse(EXAMPLES[ex][1])
+    from assist.gantry_case import case_settings
+
+    settings = case_settings(case)
     who0 = "AI（回放录制）+ 代码" if replay else "AI（真实调用）+ 代码"
 
     def rows(names, start=0):
@@ -173,7 +186,9 @@ def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | N
     def s_concept(_):
         model = getattr(client, "model", None) or robot_design.DEFAULT_MODEL
         after = None if (kind == "gantry" or ex == GANTRY_NAME) else screen_then_build
-        res = robot_design.design(statement, client, model=model, after_screen=after)
+        res = robot_design.design(statement, client, model=model, after_screen=after,
+                                  choice=tuple(settings["candidate"]) if settings.get("candidate") else None,
+                                  chosen_by=settings.get("chosen_by"))
         cr.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         if res.get("status") != "pass":
             miss = "；".join((res.get("missing") or []) + (res.get("rejected") or []))
@@ -257,7 +272,8 @@ def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | N
     def g_build(_):
         from assist import gantry_build
 
-        r = via_main(gantry_build.main, [str(cr), "-o", str(br)], br)
+        xs = ["--x-support", settings["x_support"]] if settings.get("x_support") else []
+        r = via_main(gantry_build.main, [str(cr), "-o", str(br)] + xs, br)
         if r[0] != "fail":
             b = _read(br)
             r = (r[0], "；".join(f"{j} 选 {p.get('model')}" for j, p in b["picks"].items())

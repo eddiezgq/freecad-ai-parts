@@ -44,6 +44,9 @@ def bom(res: Mapping, component=_lib_component) -> dict:
     grip = (res.get("build") or {}).get("gripper") or {}
     purchased, made, unknown_mass = [], [], []
     for p in cad["parts"]:
+        if p["kind"] == "module" and p.get("pair"):                 # 双侧支撑：X 的另一根，并到同一行
+            next(r for r in purchased if r["joints"] == [p["joint"]])["qty"] += 1
+            continue
         if p["kind"] == "module":
             comp = component(p["component"]) or {}
             pk = picks.get(p["joint"]) or {}
@@ -102,6 +105,10 @@ def _items(res: Mapping) -> dict:
 
 def _xyz(res: Mapping) -> bool:
     return res["cad"]["cad"]["layout"].get("kind") == "xyz"
+
+
+def _pair(res: Mapping) -> bool:
+    return res["cad"]["cad"]["layout"].get("x_support") == "both_sides"
 
 
 def _check(checks, name: str) -> Mapping:
@@ -172,12 +179,22 @@ def report(res: Mapping, b: Mapping) -> str:
     c, build, cr = res["concept"], res.get("build") or {}, res["cad"]
     cad, rv, L = cr["cad"], cr["reverify"], cr["cad"]["layout"]
     xyz = _xyz(res)
-    out = ["# 案例 B2：缝纫车间裁片上下料机器人（三轴加旋转）——设计报告" if xyz else "# 案例 B：缝纫车间裁片上下料机器人——设计报告", "",
-           ("本报告由 `python -m assist.gantry_report` 从各步结果文件生成（ADR-0115 " + ("44.5.6" if xyz else "44.5.5") + "）。"
+    pair = _pair(res)
+    title = ("# 案例 B2 双侧支撑：缝纫车间裁片上下料机器人（三轴加旋转，双侧支撑龙门）——设计报告" if pair else
+             "# 案例 B2：缝纫车间裁片上下料机器人（三轴加旋转）——设计报告" if xyz else "# 案例 B：缝纫车间裁片上下料机器人——设计报告")
+    out = [title, "",
+           ("本报告由 `python -m assist.gantry_report` 从各步结果文件生成（ADR-0115 " + ("44.5.7" if pair else "44.5.6" if xyz else "44.5.5") + "）。"
             "“来源”栏或括号里写的是数字出自哪个文件、哪一项；"
             "“待确认”表示结果里没有、或代码判不了，原因写在旁边或第 6 节。"), ""]
     if cr.get("status") == "fail":
         out += [f"**结论：不通过。** {verdict(res)}", ""]
+    elif pair:
+        d = (cr.get("judge") or {}).get("deflection") or {}
+        out += [(f"**结论：{_st(d.get('status'))}。** 放料定位精度只算门架：末端点变形 {_n(d.get('deflection_mm'), 3)} mm + 模组重复定位精度 "
+                 f"±{_n(d.get('repeatability_mm'), 2)} mm = {_n(d.get('total_mm'), 3)} mm，要求 ±{_n(d.get('limit_mm'), 1)} mm；"
+                 "Y 模组两端支撑、跨中挂 Z 的下垂算不了（零件库没有模组型材的截面惯性矩），所以不判通过（cad-result.json · judge · deflection）。"), ""]
+    if c.get("chosen_by"):
+        out += [f"> {c['chosen_note']}（concept-result.json · chosen_by）。", ""]
     if xyz:
         out += ["> 取料区 1200 × 800 mm、送料台侧偏 500 mm、放料最多转 90° 这三个数是假设值，不是调研数（项目负责人 2026-11-26 同意先这样取）。", ""]
     out += ["## 需求原话", ""]
@@ -204,6 +221,8 @@ def report(res: Mapping, b: Mapping) -> str:
     xl, xr = L["col_x_mm"]
     if xyz:
         out += ["", layout_text(cr)]
+        if pair:
+            out += ["", pair_layout_text(cr)]
     else:
         out += ["", ("布置（三维装配定的，cad-result.json · cad.layout）：门架两根立柱在 x = "
                  f"{xl:g} mm 与 {xr:g} mm（取料区、放料区外各 {_n(cr['design']['keepout_clear_mm'], 0)} mm），横梁跨度 {_n(L['span_mm'], 0)} mm；"
@@ -246,7 +265,15 @@ def report(res: Mapping, b: Mapping) -> str:
     for j, d in rv["loads_vs_step1"].items():
         rows += [[j, names[k], _n(v["step1"], 2), _n(v["cad"], 2)] for k, v in d.items() if (v["step1"] or v["cad"])]
     out += _table(["轴", "项目", "第一步", "三维装配后"], rows)
-    if xyz:
+    if pair:
+        ch = [j for j, same in rv["same_as_step1"].items() if not same]
+        px = (rv["loads"].get(L["chain"][0]["joint"]) or {}).get("pair") or {}
+        out += ["", ("X 两边各一根：表里 X 的“三维装配后”是分到一根的（X 关节处总的推力 "
+                     f"{_n((px.get('total') or {}).get('thrust_n'), 1)} N、滚转 {_n((px.get('total') or {}).get('moment_roll_nm'), 1)} N·m、"
+                     f"偏摆 {_n((px.get('total') or {}).get('moment_yaw_nm'), 1)} N·m，两滑台中心距 {_n(px.get('spacing_mm'), 0)} mm，见 reverify · loads · pair）；"
+                     "第一步的反力从方案的 X 关节原点搬到两滑台中点是按上界加的（偏保守），三维装配后 X 参考点就在中点。"
+                     + (f"{'、'.join(ch)} 的选件因此改了（见上面各轴）。" if ch else "选件不变。"))]
+    elif xyz:
         ch = [j for j, same in rv["same_as_step1"].items() if not same]
         out += ["", ("三维装配后受力变大：Y 模组悬臂挂在 X 滑台一侧、Z 模组与竖杆挂在 Y 滑台下面几百毫米，真实质量与偏置都比第一步按方案约定的大；"
                      + (f"{'、'.join(ch)} 的选件因此改了（见上面各轴）。" if ch else "选件不变。"))]
@@ -263,7 +290,12 @@ def report(res: Mapping, b: Mapping) -> str:
         out += _table(["网格 mm", "跨中变形 mm", "最大当量应力 MPa", "固有频率 Hz", "一阶方向"],
                       [[_n(x["size_mm"], 0), _n(x["u_pad_abs_mm"], 4), _n(x.get("vm_max_mpa"), 2),
                         "、".join(_n(f, 1) for f in x["freqs_hz"]), x.get("mode1_direction") or MISSING] for x in fe["runs"]])
-        if xyz:
+        if pair:
+            out += ["", (f"末端点（{_pt(r.get('tool_point_mm'))}，Y 伸到最远、Z 降到最低、在跨中）的位移 {_n(r.get('u_tool_frame_abs_mm'), 3)} mm"
+                         f"（各向 {_pt(r.get('u_tool_frame_mm'), 3)} mm）：两根横梁跨中截面各推到末端点、按 y 位置插值（前梁占 {_n(r.get('tool_share_front'), 2)}）；"
+                         f"前梁截面转角 {_pt(r.get('rotation_rad'), 6)} rad、后梁 {_pt(r.get('rotation_rear_rad'), 6)} rad。"
+                         f"公式估：前梁分得运动部分的 {_n(fo.get('front_share'), 2)}、Y 推力力偶 {_n(fo.get('couple_n'), 1)} N，末端 {_n(fo.get('tool_frame_mm'), 3)} mm。")]
+        elif xyz:
             out += ["", (f"末端点（{_pt(r.get('tool_point_mm'))}，Y 伸到最远、Z 降到最低、在跨中）的位移 {_n(r.get('u_tool_frame_abs_mm'), 3)} mm"
                          f"（各向 {_pt(r.get('u_tool_frame_mm'), 3)} mm）= 跨中垫块 {_n(r['u_pad_abs_mm'], 3)} mm + 横梁截面转角 "
                          f"{_pt(r.get('rotation_rad'), 6)} rad × 力臂；公式估：扭矩 {_n(fo.get('torque_nm'), 1)} N·m、横梁转角 {_n(fo.get('twist_beam_rad'), 6)} rad、"
@@ -344,6 +376,14 @@ def verdict(res: Mapping) -> str:
     return "见第 2 节"
 
 
+def pair_layout_text(cr: Mapping) -> str:
+    L = cr["cad"]["layout"]
+    ya, yb = L["x_rails_y"]
+    return (f"双侧支撑（案例的 gantry.json，人定）：X 模组两根，分别在 y = {_n(ya, 1)} mm 与 {_n(yb, 1)} mm（外沿与 Y 模组两端齐平，中心距 {_n(yb - ya, 0)} mm），"
+            "各挂在一根横梁下；Y 模组两端各一块连接板接两个 X 滑台；"
+            "两根横梁两端各加一根同截面的端横撑连成框，四根立柱。")
+
+
 def layout_text(cr: Mapping) -> str:
     L = cr["cad"]["layout"]
     xl, xr = L["col_x_mm"]
@@ -351,8 +391,11 @@ def layout_text(cr: Mapping) -> str:
     jy = L["chain"][1]["joint"]
     return ("布置（三维装配定的，cad-result.json · cad.layout）：门架两根立柱在 x = "
             f"{xl:g} mm 与 {xr:g} mm（取料区、放料区外各 {_n(cr['design']['keepout_clear_mm'], 0)} mm，右边让开 X 模组右端），横梁跨度 {_n(L['span_mm'], 0)} mm、"
-            f"在 y = {_n(L['x_ref_mm'][1], 1)} mm；X 模组倒挂在横梁下、滑台面离台面 {_n(L['slide_x_mm'], 1)} mm；"
-            f"Y 模组用连接板挂在 X 滑台下、沿 +y 悬臂（长 {_n(mods[jy]['length_mm'], 0)} mm）；Z 模组竖装在 L 形连接板上；"
+            + ("两根（位置见下段）；" if L.get("x_support") == "both_sides" else f"在 y = {_n(L['x_ref_mm'][1], 1)} mm；")
+            + f"X 模组倒挂在横梁下、滑台面离台面 {_n(L['slide_x_mm'], 1)} mm；"
+            + (f"Y 模组（长 {_n(mods[jy]['length_mm'], 0)} mm）两端各用一块连接板挂在两个 X 滑台下；" if L.get("x_support") == "both_sides" else
+               f"Y 模组用连接板挂在 X 滑台下、沿 +y 悬臂（长 {_n(mods[jy]['length_mm'], 0)} mm）；")
+            + "Z 模组竖装在 L 形连接板上；"
             f"竖杆用管夹装在 Z 滑台上，下端 C 轴支架、转动模组（输出朝下）、转动头板与吸盘；C 轴在竖杆前面 {_n(L['arm_offset_mm'], 1)} mm，"
             f"让转动头板转一圈（外圆半径 {_n(L['c_sweep_r_mm'], 1)} mm）随 Z 上下时从 Z 模组旁边过。"
             "取料区四角 (0, 0)–(1200, 800)，放料点 (2100, 900)，台面 z = 0。")
@@ -443,12 +486,15 @@ def _pair_col(res: Mapping, b: Mapping) -> dict:
         "构型": f"{len(ch)} 轴（" + "、".join(j["id"] for j in ch) + "）",
         "节拍 s/片": f"{_n((build.get('cycle_time') or {}).get('total_s'), 2)}（{_st((build.get('cycle_time') or {}).get('status'))}）",
         "选件（复核后）": "；".join(f"{j} {p.get('model')}" for j, p in picks.items()),
-        "外购件": f"{len(b['purchased'])} 项",
+        "X 支撑": "两边各一根（双侧支撑）" if L.get("x_support") == "both_sides" else "单边",
+        "外购件": f"{len(b['purchased'])} 项 {sum(r['qty'] for r in b['purchased'])} 件",
         "自制件": f"{len(b['made'])} 件",
         "整机质量 kg（BOM）": f"{_n(b['total_mass_kg'], 1)}（外购 {_n(b['purchased_mass_kg'], 1)} + 自制 {_n(b['made_mass_kg'], 1)}）",
         "运动部分 kg": _n(cr["moving"]["all"]["mass_kg"], 2),
         "门架跨度 mm": _n(L["span_mm"], 0),
-        "门架变形 mm": (f"末端点 {_n(fe.get('u_tool_frame_abs_mm'), 3)}（跨中 {_n(fe.get('u_pad_abs_mm'), 3)}，加横梁扭转）" if xyz
+        "门架变形 mm": (f"末端点 {_n(fe.get('u_tool_frame_abs_mm'), 3)}（前梁跨中 {_n(fe.get('u_pad_abs_mm'), 3)}）"
+                     if L.get("x_support") == "both_sides" else
+                     f"末端点 {_n(fe.get('u_tool_frame_abs_mm'), 3)}（跨中 {_n(fe.get('u_pad_abs_mm'), 3)}，加横梁扭转）" if xyz
                      else f"跨中 {_n(fe.get('u_pad_abs_mm'), 3)}"),
         "放料定位精度": f"{_n(d.get('total_mm'), 3)} mm，要求 ±{_n(d.get('limit_mm'), 1)}（{_st(d.get('status'))}）",
         "门架一阶 Hz": f"{_n((fe.get('freqs_hz') or [None])[0], 1)}（沿 {fe.get('mode1_direction') or MISSING}）",
@@ -462,9 +508,16 @@ def pair(names: tuple[str, str], cols: tuple[dict, dict], note: str | None = Non
            ("> 两边的数都从各自 `out/` 的结果文件取（`python -m assist.gantry_report` 生成），不另算。"
             "放料定位精度 = 门架在末端点的变形 + 模组重复定位精度。"), ""]
     out += _table(["项目", names[0], names[1]], [[k, cols[0][k], cols[1][k]] for k in keys])
-    out += ["", "## 口径", ""] + ([f"- {note}"] if note else []) + [
-            "- 两轴龙门的末端在横梁正下方，门架变形取跨中垫块；三轴悬臂龙门的末端离横梁约 1 m，变形取横梁跨中截面转角推到末端点（Y 伸到最远、Z 最低）。",
-            "- 两边都只算门架；直线模组只计质量、不计刚度，悬臂 Y 模组自身的弯曲没算（零件库没有模组型材的截面惯性矩），算了三轴的变形只会更大。",
+    kinds = {c["构型"].split("（")[0] + ("、两边" if c["X 支撑"].startswith("两边") else "") for c in cols}
+    rules = []
+    if any(k.startswith("2 轴") for k in kinds):
+        rules.append("两轴龙门的末端在横梁正下方，门架变形取跨中垫块。")
+    if any(not k.startswith("2 轴") and "两边" not in k for k in kinds):
+        rules.append("三轴悬臂龙门的末端离横梁约 1 m，变形取横梁跨中截面转角推到末端点（Y 伸到最远、Z 最低）。")
+    if any("两边" in k for k in kinds):
+        rules.append("双侧支撑龙门两根横梁跨中截面各推到末端点（Y 伸到最远、Z 最低），按末端点的 y 位置在两梁之间插值。")
+    out += ["", "## 口径", ""] + ([f"- {note}"] if note else []) + [f"- {r}" for r in rules] + [
+            "- 都只算门架；直线模组只计质量、不计刚度，Y 模组自身的弯曲没算（零件库没有模组型材的截面惯性矩），算了变形只会更大。",
             "- 整机质量不含电机、气路、控制器（零件库里没有）。"]
     return "\n".join(out) + "\n"
 

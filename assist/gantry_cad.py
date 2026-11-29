@@ -1264,9 +1264,10 @@ def run(concept_result: Mapping, build_result: Mapping, out_dir: str | Path, fea
 
 def _finish(res: dict) -> None:
     """总结论与待确认：装配通过、复核通过、做了有限元的话变形不是“不通过”"""
-    ok = [res["cad"]["status"] == "pass", res["reverify"]["status"] == "pass",
-          ((res.get("judge") or {}).get("deflection") or {}).get("status") != "fail"]
-    res["status"] = "pass" if all(ok) else "fail"
+    dst = ((res.get("judge") or {}).get("deflection") or {}).get("status")
+    ok = [res["cad"]["status"] == "pass", res["reverify"]["status"] == "pass", dst != "fail"]
+    # 变形缺数据判不了（如 Y 模组自身弯曲）是“待确认”，不是通过（ADR-0115 44.5.7.4）；没做有限元的照旧
+    res["status"] = "fail" if not all(ok) else "unknown" if dst == "unknown" and res.get("frame_fea") else "pass"
     res["open_items"] = _open(res, res["reverify"])
 
 
@@ -1396,7 +1397,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(summary(res), file=sys.stderr)
     (a.out / "cad-result.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return 0 if res["status"] == "pass" else 1
+    return 0 if res["status"] in ("pass", "unknown") else 1
 
 
 if __name__ == "__main__":
