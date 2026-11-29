@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -65,6 +66,9 @@ class _Fmu:
                 raise ControlError(f"控制器 {c['id']}：没有执行器 {s['actuator']}")
             self.outputs.append((s["variable"], s.get("index", 0), s["actuator"]))
         self.held = {a: 0.0 for _, _, a in self.outputs}
+        # ADR-0137：输出延迟 n 拍——第 k 拍取出的输出排队，第 k + n 拍才送到执行器
+        self.delay = int(c.get("delay_steps", 0))
+        self.queue = deque(dict(self.held) for _ in range(self.delay))
         self.f = None
 
     def _var(self, name):
@@ -125,13 +129,18 @@ class _Fmu:
             vr = [self.vars[name].valueReference]
             (self.f.setFloat64 if self.v3 else self.f.setReal)(vr, list(vals))
         self.f.doStep(t, self.h) if self.v3 else self.f.doStep(currentCommunicationPoint=t, communicationStepSize=self.h)
+        out = {}
         for name, idx, act in self.outputs:
             vr = self.vars[name].valueReference
             if self.v3:
                 vals = self.f.getFloat64([vr], nValues=self._size(name))
             else:
                 vals = self.f.getReal([vr])
-            self.held[act] = float(vals[idx])
+            out[act] = float(vals[idx])
+        if self.delay:
+            self.queue.append(out)
+            out = self.queue.popleft()
+        self.held = out
 
     def close(self):
         if self.f is not None:
@@ -143,9 +152,46 @@ class _Fmu:
             self.f = None
 
 
+class _DigitalPid:
+    """数字 PID（ADR-0137）：采样时刻读测量、算输出（积分矩形、微分后向差分或 rate_sensor），延迟 n 拍后零阶保持"""
+
+    def __init__(self, c, sp, lo, hi):
+        self.c, self.sp, self.lo, self.hi = c, sp, lo, hi
+        self.id, self.h = c["id"], float(c["sample_time_s"])
+        self.delay = int(c.get("delay_steps", 0))
+        self.integ, self.eprev = 0.0, None
+        self.queue = deque([0.0] * self.delay)
+        self.held = 0.0
+
+    def law(self, t, meas, integ=0.0, eprev=None):
+        c = self.c
+        rv, rd, _ = self.sp.jet(t)
+        e = rv - meas[c["sensor"]]
+        if c.get("rate_sensor"):
+            de = rd - meas[c["rate_sensor"]]
+        else:
+            de = 0.0 if eprev is None else (e - eprev) / self.h
+        raw = c["kp"] * e + c.get("ki", 0.0) * integ + c.get("kd", 0.0) * de
+        return e, raw, min(max(raw, self.lo), self.hi)
+
+    def step(self, t, meas):
+        e, raw, u = self.law(t, meas, self.integ, self.eprev)
+        ki = self.c.get("ki", 0.0)
+        if ki:
+            tt = float(self.c.get("antiwindup_tracking_s", PID_TRACKING_S))
+            self.integ += self.h * (e + (u - raw) / (ki * tt))
+        self.eprev = e
+        if self.delay:
+            self.queue.append(u)
+            u = self.queue.popleft()
+        self.held = u
+
+
 class Controllers:
     def __init__(self, defs, measures, actuators, base_dir=None):
-        self.items, self.fmus = [], []
+        self.items, self.fmus, self.dpids = [], [], []
+        self.lags = {}                       # (控制器, 执行器) → (时间常数, 状态下标)：ADR-0137 执行器一阶滞后
+        self.running = False                 # 动力学的采样开始后数字 PID 才按保持值输出
         self.nx = 0
         x0 = []
         acts = set(actuators)
@@ -167,6 +213,11 @@ class Controllers:
                 lo, hi = c.get("output_min", -np.inf), c.get("output_max", np.inf)
                 if lo >= hi:
                     raise ControlError(f"控制器 {cid}：output_min 要小于 output_max")
+                if c.get("delay_steps") and not c.get("sample_time_s"):
+                    raise ControlError(f"控制器 {cid}：delay_steps 要同时给采样周期 sample_time_s")
+                if c.get("sample_time_s"):
+                    self.dpids.append(_DigitalPid(c, sp, lo, hi))
+                    continue
                 it = {"c": c, "sp": sp, "o": self.nx, "lo": lo, "hi": hi, "filt": not c.get("rate_sensor")}
                 n = 1 + (1 if it["filt"] else 0)
                 x0 += [0.0] * n
@@ -193,12 +244,23 @@ class Controllers:
                 self.items.append({"c": c, "ss": (A, B, C, D), "ins": ins, "o": self.nx, "n": nxs})
                 x0 += xs0.tolist()
                 self.nx += nxs
+        for c in defs:
+            if c.get("actuator_lag_s"):
+                acts_c = [c["actuator"]] if c["type"] == "pid" else [o["actuator"] for o in c["outputs"]] if c["type"] == "fmu" \
+                    else list(c["outputs"])
+                for a in acts_c:
+                    self.lags[(c["id"], a)] = (float(c["actuator_lag_s"]), self.nx)
+                    x0.append(0.0)
+                    self.nx += 1
         self.x0 = np.array(x0)
-        self.sample = min((f.h for f in self.fmus), default=None)
+        hs = sorted({f.h for f in self.fmus} | {d.h for d in self.dpids})
+        if hs and hs[-1] - hs[0] > 1e-12 * hs[-1]:
+            raise ControlError("采样控制器（FMU、数字 PID）的采样周期要相同：" + "、".join(f"{h:g} s" for h in hs))
+        self.sample = hs[0] if hs else None
 
     @property
     def any(self):
-        return bool(self.items or self.fmus)
+        return bool(self.items or self.fmus or self.dpids)
 
     def _pid(self, it, t, meas, xc):
         c = it["c"]
@@ -216,22 +278,33 @@ class Controllers:
         u = min(max(raw, it["lo"]), it["hi"])
         return e, de, raw, u
 
-    def outputs(self, t, meas, xc):
-        out = {}
+    def _raw(self, t, meas, xc):
+        """各控制器给各执行器的命令 [(控制器, 执行器, 值)]（执行器滞后之前）"""
+        out = []
         for it in self.items:
             if "sp" in it:
                 _, _, _, u = self._pid(it, t, meas, xc)
-                a = it["c"]["actuator"]
-                out[a] = out.get(a, 0.0) + u
+                out.append((it["c"]["id"], it["c"]["actuator"], u))
             else:
                 _, _, C, D = it["ss"]
                 u = np.array([_sigval(s, t, meas) for s in it["ins"]])
                 y = C @ xc[it["o"]:it["o"] + it["n"]] + D @ u
-                for a, v in zip(it["c"]["outputs"], y, strict=True):
-                    out[a] = out.get(a, 0.0) + float(v)
+                out += [(it["c"]["id"], a, float(v)) for a, v in zip(it["c"]["outputs"], y, strict=True)]
+        for d in self.dpids:
+            # 静平衡、线性化（采样还没开始）：按无延迟的比例 + 微分（rate_sensor）算，不含积分
+            u = d.held if self.running else d.law(t, meas)[2]
+            out.append((d.id, d.c["actuator"], u))
         for f in self.fmus:
-            for a, v in f.held.items():
-                out[a] = out.get(a, 0.0) + v
+            out += [(f.id, a, v) for a, v in f.held.items()]
+        return out
+
+    def outputs(self, t, meas, xc):
+        out = {}
+        for cid, a, v in self._raw(t, meas, xc):
+            lag = self.lags.get((cid, a))
+            if lag is not None:
+                v = float(xc[lag[1]])             # 执行器一阶滞后：实际加上去的是滞后状态
+            out[a] = out.get(a, 0.0) + v
         return out
 
     def deriv(self, t, meas, xc):
@@ -252,6 +325,11 @@ class Controllers:
                 A, B, _, _ = it["ss"]
                 u = np.array([_sigval(s, t, meas) for s in it["ins"]])
                 d[it["o"]:it["o"] + it["n"]] = A @ xc[it["o"]:it["o"] + it["n"]] + B @ u
+        if self.lags:
+            for cid, a, v in self._raw(t, meas, xc):
+                lag = self.lags.get((cid, a))
+                if lag is not None:
+                    d[lag[1]] = (v - xc[lag[1]]) / lag[0]
         return d
 
     def start(self, t0, meas):
@@ -259,11 +337,45 @@ class Controllers:
         for f in self.fmus:
             f.start(t0)
             f.step(t0, meas)
+        for d in self.dpids:
+            d.step(t0, meas)
+        self.running = True
 
     def sample_at(self, t, meas):
         for f in self.fmus:
             f.step(t, meas)
+        for d in self.dpids:
+            d.step(t, meas)
 
     def close(self):
         for f in self.fmus:
             f.close()
+
+
+def sampled_pd_radius(J, kp, kd, Ts, delay=0, tau_a=0.0):
+    """单关节 J θ̈ = f（f 是命令 u 经一阶滞后 τ_a），u_k = −kp θ_k − kd ω_k，延迟 delay 拍后零阶保持：离散闭环的谱半径
+    （ADR-0137；与《多体动力学》书第 31 章 mini-mbd 的 sampled_pd_radius 同一写法）。kp、kd 用 SI（N·m/rad、N·m·s/rad）"""
+    from scipy.linalg import expm
+
+    if tau_a > 0:
+        A = np.array([[0, 1, 0], [0, 0, 1 / J], [0, 0, -1 / tau_a]])
+        B = np.array([[0], [0], [1 / tau_a]])
+    else:
+        A = np.array([[0, 1], [0, 0]])
+        B = np.array([[0], [1 / J]])
+    nx = A.shape[0]
+    E = expm(np.block([[A, B], [np.zeros((1, nx + 1))]]) * Ts)
+    Ad, Bd = E[:nx, :nx], E[:nx, nx:]
+    K = np.zeros((1, nx))
+    K[0, 0], K[0, 1] = -kp, -kd
+    if delay == 0:
+        Acl = Ad + Bd @ K
+    else:
+        N = nx + delay                       # 状态 [x_k, u_{k−1}, …, u_{k−delay}]
+        Acl = np.zeros((N, N))
+        Acl[:nx, :nx] = Ad
+        Acl[:nx, N - 1:N] = Bd
+        Acl[nx:nx + 1, :nx] = K
+        for i in range(1, delay):
+            Acl[nx + i, nx + i - 1] = 1.0
+    return float(np.max(np.abs(np.linalg.eigvals(Acl))))

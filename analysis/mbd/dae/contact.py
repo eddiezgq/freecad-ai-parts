@@ -522,14 +522,26 @@ def _vel(sysm, q, qd, b, P):
     return qd[7 * b:7 * b + 3] + np.cross(sysm.omega(q, qd, b), P - r)
 
 
-def gear_wrenches(sysm, q, qd, g, F, N):
-    """直齿外啮合：沿啮合线的弹性力，作用在节点"""
+def gear_mesh_state(sysm, q, qd, g):
+    """啮合状态：(沿啮合线的变形 δ（按基节取余）, δ̇, 当前啮合刚度, 接触齿对数)。ADR-0138 时变刚度：
+    ξ = frac(r_b1·θ₁ / p_b + phase)，ξ < ε − 1 两对齿（2k₁），否则一对齿（k₁）"""
     j1, j2 = sysm.joints[g["joint_i"]], sysm.joints[g["joint_j"]]
     a1, w1 = sysm.joint_kin(q, qd, j1)[:2]
     a2, w2 = sysm.joint_kin(q, qd, j2)[:2]
     s = g["s"]
     delta = math.remainder(g["rb1"] * a1 + s * g["rb2"] * a2, g["pb"])
     ddot = g["rb1"] * w1 + s * g["rb2"] * w2
+    if "k1" in g:
+        xi = (g["rb1"] * a1 / g["pb"] + g["phase"]) % 1.0
+        pairs = 2 if xi < g["eps"] - 1 else 1
+        return delta, ddot, pairs * g["k1"], pairs
+    return delta, ddot, g["k"], None
+
+
+def gear_wrenches(sysm, q, qd, g, F, N):
+    """直齿外啮合：沿啮合线的弹性力，作用在节点"""
+    j1, j2 = sysm.joints[g["joint_i"]], sysm.joints[g["joint_j"]]
+    delta, ddot, k, _pairs = gear_mesh_state(sysm, q, qd, g)
     h = sysm.joint_frame(q, j1)[2]
     c1 = sysm._pv(q, qd, j1["j"], j1["sj"])[0]
     c2 = sysm._pv(q, qd, j2["j"], j2["sj"])[0]
@@ -541,10 +553,10 @@ def gear_wrenches(sysm, q, qd, g, F, N):
     half = g["b"] / 2
     ca, sa = math.cos(g["alpha"]), math.sin(g["alpha"])
     if delta > half:
-        mag = g["k"] * (delta - half) + g["c"] * ddot
+        mag = k * (delta - half) + g["c"] * ddot
         lv = ca * t + sa * u
     elif delta < -half:
-        mag = g["k"] * (-delta - half) - g["c"] * ddot
+        mag = k * (-delta - half) - g["c"] * ddot
         lv = -(ca * t - sa * u)
     else:
         return 0.0

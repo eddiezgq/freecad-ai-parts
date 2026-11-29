@@ -335,6 +335,29 @@ def _run(model, setup, drives, record=True):
     anim_every = max(1, round(1 / (ANIM_HZ * dt)))
     err = 0.0
 
+    # ADR-0136：传动件摩擦——每一步按上一步的传动约束力定主动轴的 frictionloss（MuJoCo 的摩擦约束，能停住、能自锁）
+    rfr = []
+    for r in setup.get("ratio_friction") or []:
+        import mujoco as _mj
+        eid = _mj.mj_name2id(model, _mj.mjtObj.mjOBJ_EQUALITY, r["eq"])
+        dof = int(model.jnt_dofadr[_jid(model, r["inp"])])
+        rfr.append((eid, dof, float(model.dof_frictionloss[dof]), r))
+        # 摩擦约束缺省时间常数 0.02 s 太软：停转后会蠕动、该锁住的锁不住；与给定运动一样取 2 个步长，阻抗 0.99
+        model.dof_solref[dof] = [tau_c, 1]
+        model.dof_solimp[dof] = [0.99, 0.99, 0.001, 0.5, 2]
+
+    def set_friction():
+        for eid, dof, base, r in rfr:
+            tc = eq_force(model, data, eid, dof)              # 传动约束作用在主动轴上的力矩（上一步）
+            w = float(data.qvel[dof])
+            if abs(w) > 1e-6:
+                fwd = tc * w < 0                              # 约束阻碍主动轴：主动轴带着负载走（正驱）
+            else:
+                fwd = float(data.qfrc_actuator[dof]) * tc < 0   # 静止：电机顶着负载为正驱，否则看负载能不能反驱
+            t0 = abs(tc)
+            f = t0 * (1 / r["eta_f"] - 1) if fwd and r["eta_f"] > 0 else (t0 * (1 - r["eta_b"]) if not fwd else 1e9)
+            model.dof_frictionloss[dof] = base + f
+
     def set_targets(t):
         for x in ids:
             if x["d"]["mode"] == "torque":
@@ -354,6 +377,8 @@ def _run(model, setup, drives, record=True):
     for k in range(nsteps):
         t = k * dt
         set_targets(t)
+        if rfr:
+            set_friction()
         data.xfrc_applied[:] = 0
         for b, F, p in fbody:
             pw = data.xpos[b] + data.xmat[b].reshape(3, 3) @ p      # 作用点在构件坐标里：转成对质心的力矩

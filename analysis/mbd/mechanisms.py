@@ -185,6 +185,51 @@ def ratio_couplings(mid, p):
     return []
 
 
+SCREW_MIDS = ("C-SCN-LEAD", "C-WRM-WORM")                  # 螺旋传动：按斜面模型算效率（ADR-0136）
+MESH_MIDS = ("C-GER-TRAIN", "C-RED-WQR105", "C-BLT-BELT")   # 每对啮合（每根带）给效率
+
+
+def transmission_efficiency(mid, p, tr):
+    """传动件的正驱、反驱效率（ADR-0136，《多体动力学》书第 24 章线索第 36 条）。
+    tr（对外设置 transmission）：螺旋 {"friction_coefficient", "thread_angle_deg"（丝杠牙型角，Tr 30°）或
+    "pressure_angle_deg"（蜗杆法向压力角）, "pitch_diameter_mm"（丝杠中径；蜗杆用 module × diameter_factor）}；
+    齿轮系、减速器、带 {"efficiency"}（每对啮合，0–1）。
+    螺旋：λ = atan(导程 / (π d₂))，ρ′ = atan(μ / cos(β/2 或 αₙ))，η正 = tanλ / tan(λ + ρ′)，η反 = tan(λ − ρ′) / tanλ（≤ 0 自锁）。
+    返回 [{"out", "inp", "eq", "eta_f", "eta_b"}]，与 ratio_couplings 一一对应；缺参数抛 ValueError（不估）"""
+    cps = ratio_couplings(mid, p)
+    if mid in SCREW_MIDS:
+        mu = tr.get("friction_coefficient")
+        if mu is None:
+            raise ValueError("transmission 要写摩擦系数 friction_coefficient")
+        if mid == "C-SCN-LEAD":
+            if "thread_angle_deg" not in tr or "pitch_diameter_mm" not in tr:
+                raise ValueError("丝杠的 transmission 要写牙型角 thread_angle_deg 和中径 pitch_diameter_mm")
+            half = math.radians(float(tr["thread_angle_deg"])) / 2
+            lam = math.atan(p["lead_mm"] / (math.pi * float(tr["pitch_diameter_mm"])))
+        else:
+            if "pressure_angle_deg" not in tr:
+                raise ValueError("蜗杆的 transmission 要写法向压力角 pressure_angle_deg")
+            half = math.radians(float(tr["pressure_angle_deg"]))
+            lam = math.atan(p["worm_starts"] / p["diameter_factor"])
+        if not 0 <= float(mu) < 2 or not 0 <= half < math.pi / 2:
+            raise ValueError("transmission 的摩擦系数或角度超出范围")
+        rho = math.atan(float(mu) / math.cos(half))
+        eta_f = math.tan(lam) / math.tan(lam + rho) if lam + rho < math.pi / 2 else 0.0
+        eta_b = math.tan(lam - rho) / math.tan(lam)
+        effs = [(eta_f, eta_b, lam, rho)]
+    elif mid in MESH_MIDS:
+        if "efficiency" not in tr:
+            raise ValueError("齿轮系、减速器、带传动的 transmission 要写每对啮合的效率 efficiency")
+        e = float(tr["efficiency"])
+        if not 0 < e <= 1:
+            raise ValueError("efficiency 要在 0–1 之间（不含 0）")
+        effs = [(e, e, None, None)] * len(cps)
+    else:
+        raise ValueError(f"机构“{mid}”没有传动比耦合，不用 transmission")
+    return [{"out": out, "inp": inp, "eq": f"wq_r{n}", "eta_f": ef, "eta_b": eb, "lead_angle": lam, "friction_angle": rho}
+            for n, ((out, inp, _k), (ef, eb, lam, rho)) in enumerate(zip(cps, effs, strict=True))]
+
+
 def _ratio_tendons(mid, p):
     """传动比耦合写成固定肌腱 + 肌腱等式（肌腱长 = 从动 − k × 主动，保持为 0）。
     原来用关节等式 <joint polycoef>：MuJoCo 估它的正则项时按两个关节各自的逆权重相加、不乘传动比的平方，
@@ -193,7 +238,7 @@ def _ratio_tendons(mid, p):
     ten, eq = [], []
     for n, (out, inp, k) in enumerate(ratio_couplings(mid, p)):
         ten.append(f'<fixed name="ratio{n}"><joint joint="{out}" coef="1"/><joint joint="{inp}" coef="{-k!r}"/></fixed>')
-        eq.append(f'<tendon tendon1="ratio{n}" {EQ}/>')
+        eq.append(f'<tendon name="wq_r{n}" tendon1="ratio{n}" {EQ}/>')
     return ten, eq
 
 
@@ -393,6 +438,8 @@ def prepare_setup(mid, given, setup):
     q0 = float((setup.get("initial") or {}).get(drv, 0.0))
     s["initial"] = dict(initial(mid, given, q0), **{k: v for k, v in (setup.get("initial") or {}).items() if k == drv})
     s["couplings"] = couplings(mid, params(mid, given))
+    if setup.get("transmission"):
+        s["ratio_friction"] = transmission_efficiency(mid, params(mid, given), setup["transmission"])
     # 初速度：主动件的初速度 × 各关节对主动件的速比（数值求导），避免一开始约束猛拉
     w0 = 0.0
     for d in setup.get("drives") or []:
