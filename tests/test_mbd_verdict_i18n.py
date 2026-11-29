@@ -14,7 +14,7 @@ def test_verdict_notes_translate_cleanly():
     data = {"verification": [
         {"name": "能量守恒（无驱动、无阻尼、无外力时的相对漂移）", "value": None, "limit": None, "status": "unknown",
          "note": "有驱动、阻尼或外力，系统不守恒，不判"},
-        {"name": "约束残差（全部约束，含删去的冗余约束）", "value": 0.0, "limit": 1e-8, "status": "pass"},
+        {"name": "约束残差（全部约束，含删掉的冗余约束）", "value": 0.0, "limit": 1e-8, "status": "pass"},
     ]}
     lines = ST.verdict(data)
     assert lines[0].endswith("（有驱动、阻尼或外力，系统不守恒，不判）")
