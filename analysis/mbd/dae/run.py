@@ -13,6 +13,7 @@ from analysis.mbd.dae.system import A_of, B_of, E_of, G_of
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
 RESID_LIMIT_M = 1e-8        # 约束残差判据（m 或无量纲）
 ENERGY_LIMIT = 1e-6         # 保守系统能量相对漂移判据
+HHT_ENERGY_LIMIT = 1e-5     # HHT 的能量漂移下限（ADR-0139：α = 0、rtol 1e-5–1e-8 实测 2.4e-6–5.2e-6）
 
 
 def _series(rec, sysm):
@@ -287,6 +288,32 @@ def _joint_inertia(sysm, act):
         return None
 
 
+def _rotating_bodies(sysm, rec):
+    """记录里转动过（角速度 > 1e-6 rad/s）的刚体名"""
+    out = []
+    for k, b in enumerate(sysm.bodies):
+        for q, qd in zip(rec.q, rec.qd, strict=True):
+            p, pd = q[7 * k + 3:7 * k + 7], qd[7 * k + 3:7 * k + 7]
+            if 2 * np.linalg.norm(G_of(p) @ pd) > 1e-6:
+                out.append(b.name)
+                break
+    return out
+
+
+def _fast_spin(sysm, rec, info):
+    """能量核查不通过时找高速转动构件：最大角速度最高的构件，且独立坐标重选次数多（≥ 10）"""
+    rep = int(info.get("repartitions", 0) or 0)
+    if rep < 10:
+        return None
+    best = None
+    for k, b in enumerate(sysm.bodies):
+        w = max(2 * float(np.linalg.norm(G_of(q[7 * k + 3:7 * k + 7]) @ qd[7 * k + 3:7 * k + 7]))
+                for q, qd in zip(rec.q, rec.qd, strict=True))
+        if best is None or w > best["w_rad_s"]:
+            best = {"body": b.name, "w_rad_s": w, "repartitions": rep}
+    return best
+
+
 def run_model(model: dict, base_dir=None):
     sysm = M.build(model, base_dir)
     an = model["analysis"]
@@ -404,16 +431,31 @@ def run_model(model: dict, base_dir=None):
     resid = max(rec.resid) if rec.resid else 0.0
     verification = [{"key": "constraint_residual", "name": "约束残差（全部约束，含删掉的冗余约束）", "value": resid,
                      "limit": RESID_LIMIT_M, "status": PASS if resid <= RESID_LIMIT_M else FAIL}]
+    hht_alpha = float(an.get("hht_alpha", -0.1)) if method == "HHT" else None
+    rotating = _rotating_bodies(sysm, rec)
+    if hht_alpha is not None and hht_alpha < 0 and rotating and typ in ("dynamic", "static_then_dynamic"):
+        # 线索第 10 条（ADR-0139）：α ≠ 0 与转动构件（欧拉参数）合在一起时 HHT 掉到一阶，动能按步长成比例地被阻尼掉
+        messages.append(f"HHT（α = {hht_alpha:g}）在有转动构件时精度只有一阶：构件 {'、'.join(rotating)} 的姿态误差与步长成正比，"
+                        "动能会被数值阻尼慢慢吃掉（自由刚体 10 s 缺省容差约错 15°、动能少 4 %）；"
+                        "不是硬系统就用缺省积分器，必须用 HHT 时把 hht_alpha 设为 0 或把 rtol 收紧两个量级")
     if typ in ("dynamic", "static_then_dynamic"):
         if _conservative(sysm):
             tot = [k + p for k, p in zip(energy["kinetic_j"], energy["potential_j"], strict=True)]
             scale = max(max(abs(x) for x in energy["kinetic_j"]), abs(tot[0]), 1e-12)
             drift = max(abs(x - tot[0]) for x in tot) / scale
+            # 能量核查限值随积分器精度档（线索第 10 条）：HHT 每步把速度投影回约束，α = 0 时漂移停在 2e-6–5e-6，与 rtol 无关
+            lim = max(HHT_ENERGY_LIMIT, 10 * rtol) if hht_alpha is not None else ENERGY_LIMIT
             verification.append({"key": "energy_drift", "name": "能量守恒（无驱动、无阻尼、无外力时的相对漂移）", "value": drift,
-                                 "limit": ENERGY_LIMIT, "status": PASS if drift <= ENERGY_LIMIT else FAIL})
-            if drift > ENERGY_LIMIT:            # 线索第 16 条：能量核查不通过时原来结果仍标“完成”，看不出不可信
-                messages.append(f"能量核查不通过：守恒系统的总能量相对漂移 {drift:.3g}（限值 {ENERGY_LIMIT:.0e}），积分结果不可信。"
+                                 "limit": lim, "status": PASS if drift <= lim else FAIL})
+            if drift > lim:            # 线索第 16 条：能量核查不通过时原来结果仍标“完成”，看不出不可信
+                messages.append(f"能量核查不通过：守恒系统的总能量相对漂移 {drift:.3g}（限值 {lim:.0e}），积分结果不可信。"
                                 "请收紧 rtol、增加输出步数，或检查高速转动、很硬的力元")
+                fast = _fast_spin(sysm, rec, info)
+                if fast:
+                    # 线索第 2 条（ADR-0139）：高速转动构件每转半弧度重选一次独立坐标，重选处会引入跳变
+                    messages.append(f"原因多半是高速转动构件 {fast['body']}（最大 {fast['w_rad_s']:.4g} rad/s）：积分每转 0.5 rad 重选一次"
+                                    f"独立坐标，这次重选了 {fast['repartitions']} 次，重选处的误差会累积成章动、能量漂移。"
+                                    "把 rtol 收紧到 1e-10 以下、增加输出步数，或改用 HHT（hht_alpha = 0）")
         else:
             verification.append({"key": "energy_drift", "name": "能量守恒", "value": None, "limit": ENERGY_LIMIT,
                                  "status": UNKNOWN, "note": "有驱动、阻尼或外力，系统不守恒，不判"})

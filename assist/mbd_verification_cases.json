@@ -586,6 +586,26 @@
     "en": "Spur gear time-varying mesh stiffness: dynamic transmission error at 0.5 f_n"
    },
    "source": "单自由度啮合线模型 m_e ẍ + c ẋ + k(ξ)x = F / Single-DOF mesh model m_e ẍ + c ẋ + k(ξ)x = F"
+  },
+  {
+   "id": "MB-57",
+   "test": "tests/test_mbd_integrator_rotation.py::test_fast_heavy_top_axis_error_and_energy",
+   "category": "rigid",
+   "title": {
+    "zh": "高速重陀螺规则进动的对称轴误差",
+    "en": "Fast heavy top regular precession axis error"
+   },
+   "source": "《多体动力学》第 3 章 tilt30、horiz90 / MBD book ch. 3, tilt30 and horiz90"
+  },
+  {
+   "id": "MB-58",
+   "test": "tests/test_mbd_integrator_rotation.py::test_hht_alpha_zero_is_second_order_and_energy_limit_follows_rtol",
+   "category": "implicit",
+   "title": {
+    "zh": "HHT α = 0 自由刚体的姿态误差",
+    "en": "HHT with α = 0: free rigid body attitude error"
+   },
+   "source": "精确解 exp(t ω̃) / Exact solution exp(t ω̃)"
   }
  ]
 }
