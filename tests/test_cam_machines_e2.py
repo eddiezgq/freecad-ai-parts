@@ -260,3 +260,43 @@ def test_mazak_vc_ez_from_product_page(mid, inch):
     assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"]) == (12000, 18.0) and "gauge_point_mm" not in m["tool"]
     with pytest.raises(M.MachineError, match="没公开快移速度、主轴端面到工作台距离、换刀时间"):
         M.get(mid)
+
+
+HAAS_MORE = [   # 哈斯官网规格页原文（2026-11-29 浏览器读）：行程、主轴端面到工作台最大值、快移 ipm、转速、功率、切削到切削换刀时间
+    ("HAAS-DT-1", (508, 406, 394), 546, 2400, 10000, 11.2, 2.00),
+    ("HAAS-DT-2", (711, 406, 394), 546, 2400, 10000, 11.2, 2.00),
+    ("HAAS-DM-1", (508, 406, 394), 546, 2400, 10000, 11.2, 2.00),
+    ("HAAS-DM-2", (711, 406, 394), 546, 2400, 10000, 11.2, 2.00),
+    ("HAAS-VF-2SS", (762, 406, 508), 610, 1400, 12000, 22.4, 2.40),
+    ("HAAS-VF-3SS", (1016, 508, 635), 742, 1400, 12000, 22.4, 2.40),
+    ("HAAS-VF-5-40", (1270, 660, 635), 742, 710, 8100, 22.4, 4.50),
+    ("HAAS-VF-6-40", (1626, 813, 762), 864, 600, 8100, 22.4, 3.60),
+    ("HAAS-VF-7-40", (2134, 813, 762), 864, 600, 8100, 22.4, 3.60),
+    ("HAAS-MINIMILL", (406, 356, 381), 483, 800, 8000, 7.5, 5.00)]
+
+
+@pytest.mark.parametrize("mid,travel,nose_max,ipm,rpm,kw,tc", HAAS_MORE)
+def test_haas_more_from_spec_pages(mid, travel, nose_max, ipm, rpm, kw, tc):
+    """快移按 ipm × 25.4 换成 mm/min；主轴端面基准点 = 主轴端面到工作台最大值 − Z 行程一半（ADR-0106 E2）；换刀取切削到切削"""
+    m = M.model(mid)
+    assert not MM.validate(m) and m["example"] is False and "haascnc.com" in m["source"] and not M._missing(m)
+    ax = {a["id"]: a for a in m["axes"]}
+    assert tuple(ax[k]["max"] - ax[k]["min"] for k in "XYZ") == travel
+    assert all(ax[k]["rapid"] == pytest.approx(ipm * 25.4) and "carrier" not in ax[k] for k in "XYZ")
+    assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"], m["tool_change_s"]) == (rpm, kw, tc)
+    assert m["tool"]["gauge_point_mm"][2] == pytest.approx(nose_max - travel[2] / 2)
+    record_verdict(("真实机床：哈斯钻攻中心、高速、大行程立加按官网规格页录入", "real machine: Haas drill-tap, Super Speed and large VF mills entered from official spec pages"),
+                   "pass", "pass")
+
+
+@pytest.mark.parametrize("mid", ["HAAS-DT-1", "HAAS-VF-6-40", "HAAS-MINIMILL"])
+def test_haas_more_mill_program_releases(mid):
+    """规格页数全：直接能编程——开槽、钻孔、攻丝出正式程序"""
+    from tests import test_cam_post_q5 as Q5
+
+    r = cam.run({"mode": "program", "machine": mid, "program": Q5._mill_prog(), "stock": {"box": [0, 0, 100, 60], "height": 40},
+                 "machine_sim": Q5.MSIM_MILL, "post": "fanuc"})
+    p = r["data"]["programs"][0]
+    assert r["status"] == "ok" and p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+    record_verdict(("真实机床：哈斯 DT-1 / VF-6/40 / Mini Mill 开槽、钻孔、攻丝出正式程序", "real machine: Haas DT-1 / VF-6/40 / Mini Mill slot, drill and tap programs released"),
+                   "pass", "pass")
