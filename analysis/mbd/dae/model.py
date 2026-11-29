@@ -162,9 +162,15 @@ def build(model: dict, base_dir=None) -> System:
             sc = DEG if typ == "revolute" else MM
             if typ == "revolute" and "pin_radius_mm" not in fr:
                 raise ModelError(f"转动副 {jid} 的摩擦要写销半径 pin_radius_mm")
+            if typ == "revolute" and "guide_length_mm" in fr:
+                raise ModelError(f"转动副 {jid} 的摩擦写了 guide_length_mm（导轨长度只用于移动副；转动副写销长度 pin_length_mm）")
+            if typ == "translational" and "pin_length_mm" in fr:
+                raise ModelError(f"移动副 {jid} 的摩擦写了 pin_length_mm（销长度只用于转动副；移动副写导轨长度 guide_length_mm）")
+            ln = fr.get("guide_length_mm") if typ == "translational" else fr.get("pin_length_mm")
             info["friction"] = {"ms": fr["mu_static"], "md": fr["mu_dynamic"], "vs": fr["stiction_speed"] * sc,
                                 "vt": fr["transition_speed"] * sc, "R": fr.get("pin_radius_mm", 0.0) * MM,
-                                "pre": float(fr.get("preload_n", 0.0))}
+                                "pre": float(fr.get("preload_n", 0.0)),
+                                "L": float(ln) * MM if ln is not None else None}
         if "initial_speed" in jt:
             if typ not in ("revolute", "translational", "cylindrical"):
                 raise ModelError(f"运动副 {jid}：只有转动、移动、圆柱副能给初速度")
