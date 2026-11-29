@@ -14,6 +14,9 @@
   payloads: [{"body", "mass_kg", "pos_mm"}]、forces: [{"body", "force_n": [x, y, z], "pos_mm"}]
   force_solver: "inverse"（缺省，全给定运动的开链用精确逆动力学）或 "soft"（照旧取软约束的力，录制回放用）
   armature: {关节: kg·m²}  驱动侧惯量 (J_m + J_in)·i²，折算到关节上（ADR-0134）
+  transmission: 传动件摩擦（常用机构的丝杠、蜗杆、齿轮系、减速器、带，ADR-0136）：
+    丝杠 {"friction_coefficient", "thread_angle_deg", "pitch_diameter_mm"}、蜗杆 {"friction_coefficient", "pressure_angle_deg"}、
+    齿轮系 / 减速器 / 带 {"efficiency"}（每对啮合）；摩擦力矩随传动力变，正驱、反驱效率不同，反驱效率 ≤ 0 时自锁
   reactions: [构件名]  要输出关节反力的构件（父构件作用在它上的力与力矩，世界坐标，力矩对它的关节中心）
 
 结果 data：
@@ -113,6 +116,8 @@ def _internal(setup: Mapping, slides: set[str]) -> dict:
         s["friction"] = dict(setup["friction"])
     if setup.get("armature"):
         s["armature"] = {j: float(v) for j, v in setup["armature"].items()}
+    if setup.get("transmission"):
+        s["transmission"] = dict(setup["transmission"])
     return s
 
 
@@ -236,6 +241,20 @@ def run(setup: dict) -> dict:
         if devs:
             data["coupling_max_dev"] = devs
     messages, lims = [], list(LIMITATIONS)
+    if mid is not None and mechanisms.ratio_couplings(mid, mechanisms.params(mid, (setup.get("model") or {}).get("params"))):
+        rf = internal.get("ratio_friction")
+        if rf:
+            # ADR-0136（线索第 36 条）：正驱、反驱效率与是否自锁
+            data["transmission"] = [{"driver": r["inp"], "follower": r["out"], "efficiency_forward": round(r["eta_f"], 6),
+                                     "efficiency_back": round(r["eta_b"], 6), "self_locking": r["eta_b"] <= 0,
+                                     **({"lead_angle_deg": round(math.degrees(r["lead_angle"]), 6),
+                                         "friction_angle_deg": round(math.degrees(r["friction_angle"]), 6)}
+                                        if r["lead_angle"] is not None else {})} for r in rf]
+            lims.append("传动件摩擦按斜面模型（螺旋）或每对啮合的常值效率（齿轮、带）算，摩擦力矩与传动力成正比，"
+                        "放在主动轴上；不计搅油、密封等与载荷无关的损失")
+        else:
+            messages.append("传动件按无损可逆算（效率 1、负载能反驱）：没给 transmission（丝杠、蜗杆给摩擦系数和牙型角 / 压力角，"
+                            "齿轮、带给每对啮合效率），驱动力矩偏小、断电后会被负载倒拖")
     if mid in mechanisms.LOOP_MIDS:
         given = (setup.get("model") or {}).get("params")
         names = [j for j in ("crank", "coupler", "rocker", "rod", "slider") if "q." + j in ch]

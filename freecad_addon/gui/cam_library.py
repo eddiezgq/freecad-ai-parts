@@ -457,7 +457,7 @@ def machine_text(m: dict) -> str:
     for a in m.get("axes") or []:
         unit = "°" if a["type"] == "rotary" else "mm"
         lines.append(T("{} 轴（{}，{}）：{} ~ {} {}，快移 {}").format(
-            a["id"], T("直线轴") if a["type"] == "linear" else T("回转轴"), T("带刀具动") if a.get("carrier") == "tool" else T("带工件动"),
+            a["id"], T("直线轴") if a["type"] == "linear" else T("回转轴"), {"tool": T("带刀具动"), "workpiece": T("带工件动")}.get(a.get("carrier"), T("带哪一侧动厂商没公开")),
             _fmt(a.get("min")) or "—", _fmt(a.get("max")) or "—", unit, _fmt(a.get("rapid")) or "—"))
     lines.append(T("来源：{}").format(m.get("source", "—")))
     return "\n".join(lines)

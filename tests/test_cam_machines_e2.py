@@ -112,3 +112,85 @@ def test_mazak_missing_rapid_named_then_usable(tmp_path, monkeypatch):
     assert cam.run(req)["status"] == "ok"
     record_verdict(("真实机床：快移没公开时编程前报出来，不出错", "real machine: unpublished rapid traverse is reported before programming instead of crashing"),
                    "error", "error")
+
+
+BROTHER = [("BROTHER-S300XD2", 300), ("BROTHER-S500XD2", 500), ("BROTHER-S700XD2", 700)]
+
+
+@pytest.mark.parametrize("mid,x", BROTHER)
+def test_brother_speedio_from_spec_page(mid, x):
+    """兄弟官网 S300Xd2 / S500Xd2 / S700Xd2 规格页原文：行程 X 300 / 500 / 700、Y 450、Z 300，主轴端面到工作台 180 ~ 480，
+    快移 50 × 50 × 56 m/min，12000 min⁻¹、10.1 kW，切削到切削 1.2 s；规格页没写哪个轴带工作台动——三根轴都不写 carrier（ADR-0140）"""
+    m = M.model(mid)
+    assert not MM.validate(m) and m["example"] is False and "machinetool.global.brother" in m["source"] and "没公开" in m["source"]
+    ax = {a["id"]: a for a in m["axes"]}
+    assert [ax[k]["max"] - ax[k]["min"] for k in "XYZ"] == [x, 450, 300]
+    assert [ax[k]["rapid"] for k in "XYZ"] == [50000, 50000, 56000]
+    assert all("carrier" not in a for a in m["axes"])
+    assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"], m["tool_change_s"]) == (12000, 10.1, 1.2)
+    assert m["tool"]["gauge_point_mm"][2] == 480 - 150
+    record_verdict(("真实机床：兄弟 SPEEDIO 按官网规格页录入，没公开哪个轴带工作台动就不写",
+                    "real machine: Brother SPEEDIO entered from the official spec page; which axis moves the table is left out as unpublished"),
+                   "pass", "pass")
+
+
+def test_brother_mill_program_releases():
+    """carrier 不写不算缺数：开槽、钻孔、攻丝直接出正式程序。BT30 小机床 Z 只有 300、主轴端面到工作台最近 180：
+    VF-2 那套装夹（工件零点离台面 40、刀长 120 ~ 140）刀够不到工件底下（Z −155，报出来、不出程序）；
+    工件垫高到离台面 140（平口钳上）就能出"""
+    from tests import test_cam_post_q5 as Q5
+
+    def run(z0):
+        r = cam.run({"mode": "program", "machine": "BROTHER-S500XD2", "program": Q5._mill_prog(), "stock": {"box": [0, 0, 100, 60], "height": 40},
+                     "machine_sim": {**Q5.MSIM_MILL, "work_offset_mm": [0, 0, z0]}, "post": "fanuc"})
+        return r, r["data"]["programs"][0]
+
+    r, p = run(40)
+    assert p["release"] is None and any("Z" in c["text"] and "超出行程" in c["text"] for c in p["checks"] if c["level"] == "error")
+    r, p = run(140)
+    assert r["status"] == "ok" and p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+
+
+def test_carrier_unknown_same_tool_path_as_table_moving():
+    """只有直线轴时，X、Y 写成工作台带工件（carrier workpiece、direction 取反）与不写 carrier，刀尖在工件坐标里处处相同"""
+    import itertools
+
+    from analysis.cam import kinematics as K
+
+    m = M.model("BROTHER-S500XD2")
+    table = {**m, "axes": [{**a, "carrier": "workpiece", "direction": [-c for c in a["direction"]]} if a["id"] in "XY"
+                           else {**a, "carrier": "tool"} for a in m["axes"]]}
+    assert not MM.validate(table)
+    for q in itertools.product((-250, 0, 137.5), (-225, 40), (-150, 0, 150)):
+        qq = dict(zip("XYZ", q))
+        for L in (0.0, 120.0):
+            a, b = K.forward(m, qq, L), K.forward(table, qq, L)
+            assert a[0] == pytest.approx(b[0]) and a[1] == pytest.approx(b[1])
+    record_verdict(("机床模型：三轴机床不写哪个轴带工作台动，刀尖位置与工作台带工件的写法一致",
+                    "machine model: a three-axis machine without axis carriers gives the same tool tip as the table-moving description"),
+                   "pass", "pass")
+
+
+def test_carrier_still_required_with_rotary_or_channels():
+    """回转轴、五轴的直线轴、多通道机床的轴不写 carrier：schema 报错（ADR-0140 只放宽两轴车床、三轴加工中心）"""
+    def drop(m, pick):
+        return {**m, "axes": [{k: v for k, v in a.items() if k != "carrier"} if pick(a) else a for a in m["axes"]]}
+
+    five = M.model("EX-5AX-AC")
+    assert any("carrier" in e for e in MM.validate(drop(five, lambda a: a["type"] == "rotary")))
+    assert any("carrier" in e for e in MM.validate(drop(five, lambda a: a["id"] == "X")))
+    tt = M.model("EX-MT-TT")
+    assert any("carrier" in e for e in MM.validate(drop(tt, lambda a: a["type"] == "linear")))
+    assert not MM.validate(drop(M.model("HAAS-VF-2"), lambda a: True))
+
+
+def test_component_on_axis_without_carrier_reported():
+    """碰撞部件跟着一根没写 carrier 的轴：整机仿真报出来，不猜工作台还是立柱在动"""
+    from analysis.cam import machine_sim as MS
+
+    m = {**M.model("BROTHER-S500XD2"), "components": [{"id": "table", "name": "工作台", "attached_to": "Y", "box_mm": [-400, -225, -60, 400, 225, 0]}]}
+    assert not MM.validate(m)
+    with pytest.raises(MS.SimSetupError, match="没写带哪一侧动"):
+        MS.components(m)
+    record_verdict(("整机仿真：部件跟着没写带哪一侧动的轴时报出来", "machine simulation: a part attached to an axis without a carrier is reported"),
+                   "error", "error")

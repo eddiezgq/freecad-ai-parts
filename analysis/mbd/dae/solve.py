@@ -347,8 +347,13 @@ def _joint_forces(sysm, q, J, lam, rows, jids):
         ks = [pos[id(sysm.rows[r])] for r in info["rows"] if id(sysm.rows[r]) in pos]
         b = info["j"] if info["j"] >= 0 else info["i"]
         gen = -J[ks].T @ lam[ks] if ks else np.zeros(sysm.n)
-        F, _ = _gen_to_wrench(sysm, q, b, gen)
-        out[jid] = (F, None)
+        F, Nn = _gen_to_wrench(sysm, q, b, gen)
+        T = None
+        fr = info.get("friction")
+        if fr and fr.get("L"):  # ADR-0135：要反力矩（对运动副点）时才算
+            sw = A_of(sysm.rp(q, b)[1]) @ (info["sj"] if info["j"] >= 0 else info["si"])
+            T = Nn - np.cross(sw, F)
+        out[jid] = (F, T)
     return out
 
 
@@ -840,7 +845,7 @@ def ctrl_states(sysm):
     """静平衡、线性化里要随系统一起求的控制器状态下标（《多体动力学》书第 32 章线索第 47 条）：
     PID 的积分状态只有 ki ≠ 0 时才影响输出（ki = 0 时它的“导数 = 误差”不是平衡条件）；微分滤波、状态空间的状态都算"""
     ctrl = getattr(sysm, "ctrl", None)
-    if ctrl is None or not ctrl.items:
+    if ctrl is None or not (ctrl.items or ctrl.lags):
         return []
     idx = []
     for it in ctrl.items:
@@ -851,6 +856,7 @@ def ctrl_states(sysm):
                 idx.append(it["o"] + 1)
         else:
             idx += list(range(it["o"], it["o"] + it["n"]))
+    idx += [o for _tau, o in ctrl.lags.values()]          # 执行器一阶滞后（ADR-0137）：稳态时等于命令
     return idx
 
 
