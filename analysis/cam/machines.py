@@ -114,6 +114,8 @@ def model(machine_id: str, env=None) -> dict:
 
 
 def _view_ok(v: dict) -> bool:
+    if v["kind"] in ("mill", "mill_turn") and "gauge_point_mm" not in (v["model"].get("tool") or {}):
+        return False                       # 没写刀具基准点（ADR-0141）：编程前报出来，不进运动学
     return (MM.is_three_axis(v["model"]) or MM.is_three_plus_two(v["model"]) or MM.is_mill_turn(v["model"])) \
         and all(k in v for k in VIEW_NEED[v["kind"]]) \
         and all(a in v["rapid"] for a in ("xyz" if v["kind"] == "mill" else "xz"))   # 快移缺一个轴也算没填（不然算用时会出错）
@@ -127,6 +129,8 @@ def _missing(m: dict) -> list[str]:
         out.append("轴行程（各轴零点、上下限）")
     if any("rapid" not in a for a in lin):
         out.append("快移速度")
+    if m["kind"] in ("mill", "mill_turn") and "gauge_point_mm" not in (m.get("tool") or {}):
+        out.append("主轴端面到工作台距离")      # 刀具基准点（ADR-0141）
     if m["kind"] in ("lathe", "mill_turn") and "lathe_home_mm" not in m:
         out.append("换刀点")
     if "tool_change_s" not in m:

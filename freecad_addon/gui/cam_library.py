@@ -451,6 +451,9 @@ def machine_text(m: dict) -> str:
                                               (m.get("controller") or {}).get("family", "—"), (m.get("controller") or {}).get("model", "")),
              T("主轴：最高 {} r/min，功率 {} kW").format(_fmt(sp.get("max_rpm")) or "—", _fmt(sp.get("power_kw")) or "—"),
              T("换刀时间：{} s").format(_fmt(m.get("tool_change_s")) or "—")]
+    if m["kind"] in ("mill", "mill_turn"):
+        gp = (m.get("tool") or {}).get("gauge_point_mm")
+        lines.append(T("主轴端面基准点：{}").format(" / ".join(_fmt(c) for c in gp) if gp else T("厂商没公开")))
     if m["kind"] in ("lathe", "mill_turn"):
         hm = m.get("lathe_home_mm") or [None, None]
         lines.append(T("换刀点：X{}（直径）Z{}").format(_fmt(hm[0]) or "—", _fmt(hm[1]) or "—"))

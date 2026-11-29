@@ -194,3 +194,69 @@ def test_component_on_axis_without_carrier_reported():
         MS.components(m)
     record_verdict(("整机仿真：部件跟着没写带哪一侧动的轴时报出来", "machine simulation: a part attached to an axis without a carrier is reported"),
                    "error", "error")
+
+
+@pytest.mark.parametrize("mid,vals", [
+    ("DN-DNM-4000", ((520, 400, 480), (48000, 48000, 48000), 12000, 18.5, 117.0)),
+    ("DN-DNM-4500", ((800, 450, 510), (36000, 36000, 30000), 15000, 18.5, 117.8)),
+    ("DN-DNM-6700", ((1300, 670, 625), (36000, 36000, 30000), 8000, 18.5, 117.8))])
+def test_dn_dnm_from_product_page(mid, vals):
+    """斗山官网 DNM 系列产品页规格表原文：行程、快移、主轴转速 / 功率 / 扭矩照抄；没公开主轴端面到工作台距离、换刀时间、哪个轴带工作台动——都不写"""
+    spans, rapids, rpm, kw, tq = vals
+    m = M.model(mid)
+    assert not MM.validate(m) and m["example"] is False and "dn-solutions.com" in m["source"] and "没公开" in m["source"]
+    ax = {a["id"]: a for a in m["axes"]}
+    assert tuple(ax[k]["max"] - ax[k]["min"] for k in "XYZ") == spans and tuple(ax[k]["rapid"] for k in "XYZ") == rapids
+    assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"], m["spindle"]["torque_n_m"]) == (rpm, kw, tq)
+    assert "gauge_point_mm" not in m["tool"] and "tool_change_s" not in m and all("carrier" not in a for a in m["axes"])
+    record_verdict(("真实机床：斗山 DNM 按官网产品页录入，没公开的主轴端面到工作台距离不编",
+                    "real machine: DN Solutions DNM entered from the official product page; the unpublished spindle-to-table distance is not invented"),
+                   "pass", "pass")
+
+
+def test_gauge_missing_named_then_usable(tmp_path, monkeypatch):
+    """没写主轴端面基准点：编程前报“没公开主轴端面到工作台距离、换刀时间”；只补换刀时间仍报基准点（不走进运动学出错）；
+    按实机补上（端面在 Z0 时离台面 400）后开槽、钻孔、攻丝出正式程序"""
+    from tests import test_cam_post_q5 as Q5
+
+    monkeypatch.setenv("FAP_MACHINES_DIR", str(tmp_path / "m"))
+    req = {"mode": "program", "machine": "DN-DNM-4500", "program": Q5._mill_prog(), "stock": {"box": [0, 0, 100, 60], "height": 40},
+           "machine_sim": Q5.MSIM_MILL, "post": "fanuc"}
+    with pytest.raises(M.MachineError, match="没公开主轴端面到工作台距离、换刀时间"):
+        M.get("DN-DNM-4500")
+    m = {k: v for k, v in M.model("DN-DNM-4500").items() if not k.startswith("_")}
+    M.save_model({**m, "tool_change_s": 2.0, "source": m["source"] + "；换刀时间：车间实测（测试）"})
+    with pytest.raises(M.MachineError, match="没公开主轴端面到工作台距离"):
+        M.get("DN-DNM-4500")
+    r = cam.run(req)
+    assert r["status"] == "failed" and "主轴端面到工作台距离" in r["messages"][0]
+    M.save_model({**m, "tool_change_s": 2.0, "tool": {**m["tool"], "gauge_point_mm": [0, 0, 400.0]},
+                  "source": m["source"] + "；换刀时间、主轴端面到工作台距离：车间实测（测试）"})
+    r = cam.run(req)
+    p = r["data"]["programs"][0]
+    assert r["status"] == "ok" and p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+    record_verdict(("真实机床：主轴端面到工作台距离没公开时编程前报出来，按实机补上后能编程",
+                    "real machine: an unpublished spindle-to-table distance is reported before programming and works once filled in"),
+                   "error", "error")
+
+
+def test_gauge_still_required_with_rotary():
+    """五轴、车铣复合（有回转轴）不写主轴端面基准点：schema 报错"""
+    for mid in ("EX-5AX-AC", "EX-MT-CY"):
+        m = M.model(mid)
+        assert any("gauge_point_mm" in e for e in MM.validate({**m, "tool": {"direction": m["tool"]["direction"]}})), mid
+
+
+@pytest.mark.parametrize("mid,inch", [("MAZAK-VC-EZ-16", (30, 16.14, 20.08)), ("MAZAK-VC-EZ-20", (41.34, 20.08, 25)),
+                                      ("MAZAK-VC-EZ-26", (50, 25.98, 25)), ("MAZAK-VC-EZ-32", (64.17, 32.08, 30.12))])
+def test_mazak_vc_ez_from_product_page(mid, inch):
+    """马扎克美国官网 VC-Ez 产品页“Machine Specifications”弹窗（英制原文）：行程按 25.4 换毫米；12000 rpm、18 kW 照抄；
+    没公开快移、主轴端面到工作台距离、换刀时间、哪个轴带工作台动——都不写，编程前三项一起报出来"""
+    m = M.model(mid)
+    assert not MM.validate(m) and m["example"] is False and "mazak.com" in m["source"] and "没公开" in m["source"]
+    ax = {a["id"]: a for a in m["axes"]}
+    for k, v in zip("XYZ", inch):
+        assert ax[k]["max"] - ax[k]["min"] == pytest.approx(v * 25.4) and "rapid" not in ax[k] and "carrier" not in ax[k]
+    assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"]) == (12000, 18.0) and "gauge_point_mm" not in m["tool"]
+    with pytest.raises(M.MachineError, match="没公开快移速度、主轴端面到工作台距离、换刀时间"):
+        M.get(mid)
