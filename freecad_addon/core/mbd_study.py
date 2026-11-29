@@ -195,5 +195,6 @@ def verdict(data) -> list[str]:
         lines.append(f"{v['name']}：{names.get(v['status'], v['status'])}"
                      + (f"（{val:.3g}" + (f"，限值 {v['limit']:.3g}）" if v.get("limit") is not None else "）")
                         if isinstance(val, (int, float)) else "")
-                     + (f"——{v['note']}" if v["status"] != "pass" and v.get("note") else ""))
+                     # 说明放括号里：英文界面按句翻得到（原来用“——”接，整行对不上表，夹着中文，2026-11-29 本机验证）
+                     + (f"（{v['note']}）" if v["status"] != "pass" and v.get("note") else ""))
     return lines

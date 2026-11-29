@@ -138,6 +138,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l3.addWidget(self.curve)
         self.plot = self._make_plot()
         if self.plot is not None:
+            self.plot.setMinimumHeight(220)
             l3.addWidget(self.plot, 1)
         self.modes = QtWidgets.QTableWidget(0, 3)
         self.modes.setHorizontalHeaderLabels(["阶", "固有频率 Hz", "阻尼比"])
@@ -159,7 +160,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.status = _TrLabel("先选装配体：用当前文档的，或导入 STEP。")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
-        self.setWidget(w)
+        # 内容多（核查结论、曲线、模态表）时整页滚动，不把上面的设置行挤扁（2026-11-29 本机验证发现分析、积分器、时长几行叠在一起）
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        scroll.setWidget(w)
+        self.setWidget(scroll)
         self._set_anim(False)
         _localize(self)
 
