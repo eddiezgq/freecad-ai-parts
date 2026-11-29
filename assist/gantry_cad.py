@@ -57,6 +57,7 @@ MATERIAL = "6061-T6"
 E_MPA = 68900.0                  # analysis/common/materials.yaml 的 6061-T6
 FEA_MESH_MM = (20.0, 15.0)       # 门架 2.4 m 长、壁厚 6 mm：20 mm（约 6 万个节点）与 15 mm（约 11 万个）两层对照；
 FEA_MESH_XYZ_MM = (25.0, 20.0)   # 案例 B2 门架跨度 3.2 m：15 mm 约 15 万个节点、估计要 7.8 GB 内存（2026-11-26 实算），超过本机 7 GB
+FEA_MESH_PAIR_MM = (35.0, 30.0)  # 双侧支撑：两根 3 m 横梁、两端横撑、四根立柱；25 mm 约 13 万个节点要 6.6 GB（2026-11-28 实算），超过本机，取 35 / 30 mm
 TIME_LIMIT_S = 3000              # 12 mm 约 16 万个节点、求解器估计要 9.7 GB 内存，超过本机 7 GB
 N_MODES = 4
 LIMITS = ["直线模组按目录外形建成长方体（含滑台），型材槽、端盖、电机没建；本体重心取外形中心",
@@ -71,7 +72,16 @@ LIMITS_XYZ = LIMITS[:3] + [
     LIMITS[4]]
 
 
+LIMITS_PAIR = LIMITS[:3] + [
+    "运动部分搬到跨中、Y 伸到最远（前梁分得最多）、Z 降到最低；X、Y 轴最大推力与 Z 轴最大惯性力同时加上（偏保守）",
+    ("末端点的位移：两根横梁跨中截面各当刚体推到末端点，再按末端点的 y 位置在两梁之间线性插值；Y、Z 模组、竖杆当刚体"
+     "（它们自己的弯曲没算，零件库没有模组型材的截面惯性矩）；运动部分质量按杠杆分在两块垫块上"),
+    "四块地脚板底面全固定（台面当刚体）；网格 35 / 30 mm（两根横梁、四根立柱，更细的网格超过本机内存）"]
+
+
 def _limits(cad: Mapping) -> list[str]:
+    if cad["layout"].get("x_support") == "both_sides":
+        return LIMITS_PAIR
     return LIMITS_XYZ if cad["layout"].get("kind") == "xyz" else LIMITS
 
 
@@ -127,13 +137,16 @@ def _env(comp: Mapping) -> dict:
 
 
 # ---------------------------------------------------------------- 布置
-def layout(concept: Mapping, cond: Mapping, picks: Mapping, lib) -> dict:
+def layout(concept: Mapping, cond: Mapping, picks: Mapping, lib, x_support: str = "one_side") -> dict:
     """各零件的位置（mm，方案坐标系，零位）与两个构件的参考点；只算数，不建实体"""
     from analysis.robot import kinematics as K
 
     ax = GB.axes(concept)
     if [a["dir"] for a in ax] == [0, 1, 2]:
-        return layout_xyz(concept, cond, picks, lib)
+        L = layout_xyz(concept, cond, picks, lib)
+        return _pair_layout(L) if x_support == "both_sides" else L
+    if x_support != "one_side":
+        raise CadError("双侧支撑只做三轴龙门（X–Y–Z，末端 C 轴）")
     if len(ax) != 2 or ax[0]["dir"] != 0 or ax[1]["dir"] != 2:
         raise CadError("三维装配只做 X（水平，沿 x）– Z（竖直）两轴龙门，或 X–Y–Z 三轴龙门（末端可加 C 轴）")
     if GB.wrist(concept) is not None:
@@ -379,11 +392,12 @@ def interferences(parts: list[dict], L: Mapping) -> tuple[list[dict], list[dict]
     return hits, keep
 
 
-def assemble(concept: Mapping, cond: Mapping, picks: Mapping, lib, out_dir: str | Path | None = None) -> dict:
+def assemble(concept: Mapping, cond: Mapping, picks: Mapping, lib, out_dir: str | Path | None = None,
+             x_support: str = "one_side") -> dict:
     """建实体、算质量与重心、查干涉；out_dir 给定时写 assembly.step（零位）"""
     from analysis.fea.geometry import _LOCK, _gmsh
 
-    L = layout(concept, cond, picks, lib)
+    L = layout(concept, cond, picks, lib, x_support)
     with _LOCK:
         gm = _gmsh()
         gm.clear()
@@ -605,20 +619,66 @@ def layout_xyz(concept: Mapping, cond: Mapping, picks: Mapping, lib) -> dict:
     }
 
 
+def _pair_layout(L: dict) -> dict:
+    """双侧支撑（ADR-0115 44.5.7.3）：在单边布置上改——X 模组两根，分别在 Y 模组两端正上方（外沿与 Y 模组两端齐平）；
+    Y 模组两端各一块连接板接两个 X 滑台；两根横梁、四根立柱（都在取放区外）；X 参考点放在两滑台中点（反力不用搬）"""
+    D = DESIGN
+    jx, jy = L["chain"][0]["joint"], L["chain"][1]["joint"]
+    mx, my = L["modules"][jx]["box"], L["modules"][jy]["box"]
+    Bx = mx[1][1] - mx[0][1]
+    ya, yb = my[0][1] + Bx / 2, my[1][1] - Bx / 2
+    zsx = L["slide_x_mm"]
+    ox = L["c_axis_xy"][0]
+    zb, cw = L["beam_bottom_mm"], D["col_w_mm"]
+    xl, xr = L["col_x_mm"]
+
+    def at(y, box):
+        return [[box[0][0], y - (box[1][1] - box[0][1]) / 2, box[0][2]], [box[1][0], y + (box[1][1] - box[0][1]) / 2, box[1][2]]]
+    L = dict(L, x_support="both_sides", x_rails_y=[ya, yb], x_ref_mm=[ox, (ya + yb) / 2, zsx])
+    L["refs_mm"] = dict(L["refs_mm"], **{jx: L["x_ref_mm"]})
+    L["modules"] = dict(L["modules"], **{jx: dict(L["modules"][jx], box=at(ya, mx))})
+    L["x_module_b"] = dict(L["modules"][jx], box=at(yb, mx))
+    L["adapter"], L["adapter_b"] = at(ya, L["adapter"]), at(yb, L["adapter"])
+    L["beam"], L["beam_b"] = at(ya, L["beam"]), at(yb, L["beam"])
+    L["columns"] = [[[x - cw / 2, y - cw / 2, D["foot_t_mm"]], [x + cw / 2, y + cw / 2, zb]] for y in (ya, yb) for x in (xl, xr)]
+    L["feet"] = [[[x - D["foot_mm"] / 2, y - D["foot_mm"] / 2, 0.0], [x + D["foot_mm"] / 2, y + D["foot_mm"] / 2, D["foot_t_mm"]]]
+                 for y in (ya, yb) for x in (xl, xr)]
+    bw, bh = D["beam_w_mm"], D["beam_h_mm"]                    # 两端横撑：同截面矩形管，把两根横梁连成一个框（不然两个门架只靠 Y 模组相连）
+    L["ties"] = [[[x - bw / 2, ya + bw / 2, zb], [x + bw / 2, yb - bw / 2, zb + bh]] for x in (xl, xr)]
+    return L
+
+
 def _solids_xyz(L: Mapping) -> list[dict]:
     from assist import robot_cad as RC
 
     occ, D = _occ(), {**DESIGN, **DESIGN_XYZ}
     jx, jy, jz, jc = (c["joint"] for c in L["chain"])
-    parts = [{"name": "横梁（矩形管）", "kind": "frame", "body": "base", "tag": _tube_rect(*L["beam"], D["beam_wall_mm"], 0), "material": MATERIAL}]
+    pair = L.get("x_support") == "both_sides"
+    parts = [{"name": "横梁（矩形管）" + ("后" if pair else ""), "kind": "frame", "body": "base",
+              "tag": _tube_rect(*L["beam"], D["beam_wall_mm"], 0), "material": MATERIAL}]
+    if pair:
+        parts.append({"name": "横梁（矩形管）前", "kind": "frame", "body": "base", "tag": _tube_rect(*L["beam_b"], D["beam_wall_mm"], 0),
+                      "material": MATERIAL})
+    if pair:
+        for k, tb in enumerate(L["ties"]):
+            parts.append({"name": f"端横撑（矩形管）{'左右'[k]}", "kind": "frame", "body": "base", "tag": _tube_rect(*tb, D["beam_wall_mm"], 1),
+                          "material": MATERIAL})
+    names = ["左后", "右后", "左前", "右前"] if pair else ["左", "右"]
     for k, (c, f) in enumerate(zip(L["columns"], L["feet"], strict=True)):
-        parts.append({"name": f"立柱与地脚板 {'左右'[k]}", "kind": "frame", "body": "base",
+        parts.append({"name": f"立柱与地脚板 {names[k]}", "kind": "frame", "body": "base",
                       "tag": _fuse([_tube_rect(*c, D["col_wall_mm"], 2), _box(*f)]), "material": MATERIAL})
     for jid, body in ((jx, "base"), (jy, "x"), (jz, "y")):
         mo = L["modules"][jid]
         parts.append({"name": f"{jid} 直线模组 {mo['model']}（外形）", "kind": "module", "body": body, "tag": _box(*mo["box"]),
                       "component": mo["component"], "joint": jid})
-    parts.append({"name": "Y 模组连接板", "kind": "made", "body": "x", "tag": _box(*L["adapter"]), "material": MATERIAL})
+    if pair:
+        mo = L["x_module_b"]
+        parts.append({"name": f"{jx} 直线模组 {mo['model']}（外形，前边一根）", "kind": "module", "body": "base", "tag": _box(*mo["box"]),
+                      "component": mo["component"], "joint": jx, "pair": True})
+    parts.append({"name": "Y 模组连接板" + ("（后）" if pair else ""), "kind": "made", "body": "x", "tag": _box(*L["adapter"]),
+                  "material": MATERIAL})
+    if pair:
+        parts.append({"name": "Y 模组连接板（前）", "kind": "made", "body": "x", "tag": _box(*L["adapter_b"]), "material": MATERIAL})
     br = _fuse([_box(*L["bracket"]["top"]), _box(*L["bracket"]["web"])])
     occ.synchronize()
     web = L["bracket"]["web"]
@@ -670,7 +730,11 @@ def _bodies_xyz(cad: Mapping, picks: Mapping, part_kg: float, gripper_kg: float 
     missing = []
     for c in L["chain"][:3]:
         p = picks[c["joint"]]
-        if p.get("carriage_kg") is not None:
+        if p.get("carriage_kg") is not None and c["joint"] == L["chain"][0]["joint"] and L.get("x_support") == "both_sides":
+            ref = np.asarray(L["refs_mm"][c["joint"]])
+            for side, y in zip(("后", "前"), L["x_rails_y"], strict=True):
+                rows[c["joint"]].append((f"{p['model']} 滑台（{side}）", p["carriage_kg"], [0.0, y - ref[1], 0.0]))
+        elif p.get("carriage_kg") is not None:
             rows[c["joint"]].append((f"{p['model']} 滑台", p["carriage_kg"], [0.0, 0.0, 0.0]))
         else:
             missing.append(f"{p['model']} 的滑台质量厂商没给")
@@ -787,8 +851,9 @@ def frame_loads(cad: Mapping, picks: Mapping, mv: Mapping, loads: Mapping) -> di
         _m, c_all = comb([jx, jy, jz, jc])
         _m_y, c_y = comb([jy, jz, jc])
         m_z, c_z = comb([jz, jc])
-        return {"x_module_static_kg": picks[jx].get("body_kg") or 0.0, "moving_kg": mv["all"]["mass_kg"],
-                "thrust_x_n": loads[jx]["thrust_n"], "thrust_y_n": loads[jy]["thrust_n"],
+        pair = (loads[jx].get("pair") or {}).get("total")              # 双侧支撑：门架上加的是两根的总的
+        return {"x_module_static_kg": (picks[jx].get("body_kg") or 0.0) * (2 if pair else 1), "moving_kg": mv["all"]["mass_kg"],
+                "thrust_x_n": (pair or loads[jx])["thrust_n"], "thrust_y_n": loads[jy]["thrust_n"],
                 "inertia_z_n": max(loads[jz]["thrust_n"] - m_z * G, 0.0),
                 "cog_all_worst_mm": c_all, "cog_y_worst_mm": c_y, "cog_z_worst_mm": c_z,
                 "tool_worst_mm": (np.asarray(L["tool0_mm"]) + sh[jc]).tolist()}
@@ -822,6 +887,8 @@ def frame_formula(cad: Mapping, fl: Mapping) -> dict:
     fs = math.sqrt(2 * 3 * E_MPA * Ic / hc ** 3 * 1000 / m_top) / (2 * math.pi)
     Iz = (h * b ** 3 - (h - 2 * t) * (b - 2 * t) ** 3) / 12                 # 横梁绕竖直轴（水平方向弯曲）
     fl_ = math.sqrt(48 * E_MPA * Iz / span ** 3 * 1000 / m_eff) / (2 * math.pi)
+    if L.get("x_support") == "both_sides":
+        return _formula_pair(cad, fl, span, b, h, t, Ib, Ic, hc, Iz)
     if L.get("kind") == "xyz":
         return _formula_xyz(L, fl, span, b, h, t, Ib, Ic, hc, sag, sway, f1, fs, fl_, Iz)
     return {"span_mm": round(span, 2), "beam_I_mm4": round(Ib, 0), "column_I_mm4": round(Ic, 0), "column_h_mm": round(hc, 2),
@@ -866,6 +933,42 @@ def _formula_xyz(L, fl, span, b, h, t, Ib, Ic, hc, sag, sway, f1, fs, fl_, Iz) -
                          "侧摆频率：(1/2π)√(2·3EI/h³ / (柱顶以上全部质量 + 33/140·立柱))（两根悬臂立柱，质量当集中在柱顶，不计偏心）"]}
 
 
+def _formula_pair(cad, fl, span, b, h, t, Ib, Ic, hc, Iz) -> dict:
+    """双侧支撑（两根横梁、四根立柱）：运动部分的重量与 Z 惯性力按杠杆分给两根横梁（Y 伸到最远时前梁分得最多），
+    Y 推力在横梁下面的力臂造成的力偶也变成两梁的一加一减；横梁按两端简支；X、Y 推力由四根悬臂立柱分担。
+    末端点（只算门架）= 前梁跨中垂直 + 两个方向侧移（同号相加）；Y 模组当刚体（它自己的弯曲没算）"""
+    L, D = cad["layout"], DESIGN
+    ya, yb = L["x_rails_y"]
+    zc = L["beam_bottom_mm"] + D["beam_h_mm"] / 2
+    ca, cy = fl["cog_all_worst_mm"], fl["cog_y_worst_mm"]
+    tt = min(max((ca[1] - ya) / (yb - ya), 0.0), 1.0)
+    couple = fl["thrust_y_n"] * abs(zc - cy[2]) / (yb - ya)                    # N
+    P = (fl["moving_kg"] * G + fl["inertia_z_n"]) * tt + couple
+    beam_kg = next(p["mass_kg"] for p in cad["parts"] if p["name"].startswith("横梁"))
+    q = (beam_kg + fl["x_module_static_kg"] / 2) * G / span
+    sag = 5 * q * span ** 4 / (384 * E_MPA * Ib) + P * span ** 3 / (48 * E_MPA * Ib)
+    sway = fl["thrust_x_n"] * hc ** 3 / (4 * 3 * E_MPA * Ic)
+    sway_y = fl["thrust_y_n"] * hc ** 3 / (4 * 3 * E_MPA * Ic)
+    k = 48 * E_MPA * Ib / span ** 3 * 1000
+    m_eff = fl["moving_kg"] * tt + 17 / 35 * (beam_kg + fl["x_module_static_kg"] / 2)
+    f1 = math.sqrt(k / m_eff) / (2 * math.pi)
+    fl_ = math.sqrt(48 * E_MPA * Iz / span ** 3 * 1000 / m_eff) / (2 * math.pi)
+    cols = sum(p["mass_kg"] for p in cad["parts"] if p["name"].startswith("立柱"))
+    m_top = 2 * beam_kg + fl["x_module_static_kg"] + fl["moving_kg"] + 33 / 140 * cols
+    fs = math.sqrt(4 * 3 * E_MPA * Ic / hc ** 3 * 1000 / m_top) / (2 * math.pi)
+    tool = sag + sway + sway_y
+    return {"span_mm": round(span, 2), "beam_I_mm4": round(Ib, 0), "column_I_mm4": round(Ic, 0), "column_h_mm": round(hc, 2),
+            "rails_y_mm": [round(ya, 2), round(yb, 2)], "front_share": round(tt, 4), "couple_n": round(couple, 3),
+            "sag_mm": round(sag, 4), "sway_mm": round(sway, 4), "sway_y_mm": round(sway_y, 4), "deflection_mm": round(math.hypot(sag, sway), 4),
+            "beam_I_lateral_mm4": round(Iz, 0), "tool_frame_mm": round(tool, 4),
+            "f1_vertical_hz": round(f1, 2), "f1_sway_hz": round(fs, 2), "f1_lateral_hz": round(fl_, 2),
+            "formulas": ["前梁分得的：(运动部分重量 + Z 惯性力) × 杠杆比 + Y 推力 × 力臂 / 两梁距离",
+                         "垂直：5qL⁴/(384EI) + PL³/(48EI)（简支；q 含横梁与一根 X 模组）", "侧移：F·h³/(4·3EI)（四根悬臂立柱，沿 x、沿 y 各算）",
+                         "末端点（只算门架）：前梁垂直 + 两个方向侧移，同号相加",
+                         "竖直、横梁水平弯曲频率：瑞利法（简支梁 + 前梁分得的运动质量）",
+                         "侧摆频率：(1/2π)√(4·3EI/h³ / (柱顶以上全部质量 + 33/140·立柱))"]}
+
+
 def frame_step(cad: Mapping, path: Path) -> dict:
     """门架一个实体（横梁 + 立柱 + 地脚板 + 跨中垫块）写成 STEP，返回面编号要用的位置"""
     from analysis.fea.geometry import _LOCK, _gmsh
@@ -873,22 +976,25 @@ def frame_step(cad: Mapping, path: Path) -> dict:
     L, D = cad["layout"], DESIGN
     xm = sum(L["col_x_mm"]) / 2
     zb = L["beam_bottom_mm"]
-    y0 = L["x_ref_mm"][1]
+    pair = L.get("x_support") == "both_sides"
+    ys = L["x_rails_y"] if pair else [L["x_ref_mm"][1]]
     px, py, pt = D["pad_mm"]
-    pad = [[xm - px / 2, y0 - py / 2, zb - pt], [xm + px / 2, y0 + py / 2, zb]]
+    pads = [[[xm - px / 2, y0 - py / 2, zb - pt], [xm + px / 2, y0 + py / 2, zb]] for y0 in ys]
+    pad = pads[-1]                                                             # 双侧支撑：前梁（Y 伸到最远时受力最大）
     with _LOCK:
         gm = _gmsh()
         gm.clear()
         gm.model.add("frame")
-        tags = [_tube_rect(*L["beam"], D["beam_wall_mm"], 0)]
+        tags = [_tube_rect(*L["beam"], D["beam_wall_mm"], 0)] + ([_tube_rect(*L["beam_b"], D["beam_wall_mm"], 0)] if pair else [])
+        tags += [_tube_rect(*tb, D["beam_wall_mm"], 1) for tb in L.get("ties") or []]
         for c, f in zip(L["columns"], L["feet"], strict=True):
             tags += [_tube_rect(*c, D["col_wall_mm"], 2), _box(*f)]
-        tags.append(_box(*pad))
+        tags += [_box(*q) for q in pads]
         _fuse(tags)
         _occ().synchronize()
         gm.write(str(path))
         gm.clear()
-    return {"pad": pad, "zb": zb, "x_mid": xm}
+    return {"pad": pad, "zb": zb, "x_mid": xm, **({"pads": pads} if pair else {})}
 
 
 def frame_study(cad: Mapping, fl: Mapping, mv: Mapping, step: str, geo: Mapping, size_mm: float) -> dict:
@@ -904,7 +1010,8 @@ def frame_study(cad: Mapping, fl: Mapping, mv: Mapping, step: str, geo: Mapping,
     cw = DESIGN["col_w_mm"]
     beam_bottom = plane(geo["zb"], lambda bb: bb[0] >= xl + cw / 2 - 1 and bb[3] <= xr - cw / 2 + 1)
     pad_bottom = plane(geo["pad"][0][2], lambda bb: True)
-    if len(feet) != 2 or not beam_bottom or len(pad_bottom) != 1:
+    pair = L.get("x_support") == "both_sides"
+    if len(feet) != (4 if pair else 2) or not beam_bottom or len(pad_bottom) != (2 if pair else 1):
         raise CadError(f"门架的面没找全（地脚 {len(feet)}、横梁底 {len(beam_bottom)}、垫块 {len(pad_bottom)}）")
     dx = geo["x_mid"] - L["x_ref_mm"][0]                                    # 运动部分搬到跨中
     base = [{"type": "gravity", "body": "frame", "acceleration_m_s2": [0, 0, -G]},
@@ -913,7 +1020,9 @@ def frame_study(cad: Mapping, fl: Mapping, mv: Mapping, step: str, geo: Mapping,
             {"type": "mass", "body": "frame", "faces": pad_bottom, "mass_kg": round(fl["moving_kg"], 4),
              "label": "运动部分（跨中）"}]
     probes = [{"id": "pad", "point_mm": [geo["x_mid"], L["x_ref_mm"][1], geo["pad"][0][2]]}]
-    if L.get("kind") == "xyz":
+    if pair:
+        base, probes = _loads_pair(L, fl, geo, faces, pad_bottom, beam_bottom, dx)
+    elif L.get("kind") == "xyz":
         extra, more = _loads_xyz(L, fl, geo, pad_bottom, dx)
         base += extra
         probes += more
@@ -938,11 +1047,16 @@ def frame_study(cad: Mapping, fl: Mapping, mv: Mapping, step: str, geo: Mapping,
         raise CadError("门架有限元没算成：" + "；".join(r.get("messages") or []))
     s, m, m1 = r["data"]["steps"]
     em = m1.get("effective_mass_fraction") or {}
-    u = s["probes"][0]["u_mm"]
+    u = next(p for p in s["probes"] if p["id"] == "pad")["u_mm"]
     notes = ["固定：两块地脚板底面", ("加载：重力；X 模组本体质量分在横梁底面；运动部分质量放在跨中垫块；"
                                       "X 轴最大推力的反作用加在 X 运动部分重心、Z 轴最大惯性力（推力减重量）加在 Z 运动部分重心（都搬到跨中）")]
     extra_out = {}
-    if L.get("kind") == "xyz":
+    if pair:
+        notes = ["固定：四块地脚板底面",
+                 ("加载：重力；两根 X 模组本体质量分在两根横梁底面；运动部分质量按杠杆分在两根横梁跨中的垫块（Y 伸到最远、前梁分得多）；"
+                  "X、Y 轴最大推力的反作用、Z 轴最大惯性力（推力减重量）加在各自运动部分的重心，由两块垫块一起承受（都搬到跨中）")]
+        extra_out = _tool_pair(L, fl, geo, s["probes"], dx)
+    elif L.get("kind") == "xyz":
         notes[1] = ("加载：重力；X 模组本体质量分在横梁底面；运动部分质量放在跨中垫块，它的重量偏在横梁前面造成的扭矩另加（力偶）；"
                     "X、Y 轴最大推力的反作用、Z 轴最大惯性力（推力减重量）加在各自运动部分的重心（Y 伸到最远、Z 降到最低、都搬到跨中）")
         extra_out = _tool_from_probes(L, fl, geo, s["probes"], dx)
@@ -952,6 +1066,53 @@ def frame_study(cad: Mapping, fl: Mapping, mv: Mapping, step: str, geo: Mapping,
             "balance": s.get("balance"), "freqs_hz": [f["hz"] for f in m["freqs"]],
             "mode1_effective_mass": em, "mode1_direction": max(em, key=em.get) if em else None,
             "elements": (r["data"].get("mesh") or {}).get("elements")}
+
+
+def _loads_pair(L: Mapping, fl: Mapping, geo: Mapping, faces: list, pad_bottom: list, beam_bottom: list, dx: float) -> tuple[list, list]:
+    ya, yb = L["x_rails_y"]
+
+    def side(fid):
+        f = next(x for x in faces if x["id"] == fid)
+        return 0 if abs(f["center"][1] - ya) < abs(f["center"][1] - yb) else 1
+    pf = [[f for f in pad_bottom if side(f) == k] for k in (0, 1)]
+    if any(len(x) != 1 for x in pf):
+        raise CadError("两根横梁的垫块面没分清")
+    sh = np.array([dx, 0.0, 0.0])
+    ca, cy, cz = (np.asarray(fl[k]) + sh for k in ("cog_all_worst_mm", "cog_y_worst_mm", "cog_z_worst_mm"))
+    tt = min(max((ca[1] - ya) / (yb - ya), 0.0), 1.0)
+    m = fl["moving_kg"]
+
+    def r(v):
+        return [round(float(x), 3) for x in v]
+    loads = [{"type": "gravity", "body": "frame", "acceleration_m_s2": [0, 0, -G]},
+             {"type": "mass", "body": "frame", "faces": beam_bottom, "mass_kg": round(fl["x_module_static_kg"], 4), "label": "两根 X 模组本体"},
+             {"type": "mass", "body": "frame", "faces": pf[0], "mass_kg": round(m * (1 - tt), 4), "label": "运动部分（后梁分得的）"},
+             {"type": "mass", "body": "frame", "faces": pf[1], "mass_kg": round(m * tt, 4), "label": "运动部分（前梁分得的）"},
+             {"type": "remote_load", "body": "frame", "faces": pad_bottom, "point_mm": r(ca), "force_n": [round(fl["thrust_x_n"], 3), 0.0, 0.0]},
+             {"type": "remote_load", "body": "frame", "faces": pad_bottom, "point_mm": r(cy), "force_n": [0.0, round(fl["thrust_y_n"], 3), 0.0]},
+             {"type": "remote_load", "body": "frame", "faces": pad_bottom, "point_mm": r(cz), "force_n": [0.0, 0.0, -round(fl["inertia_z_n"], 3)]}]
+    probes = []
+    zb, xm, d = geo["zb"], geo["x_mid"], PROBE_OFFSET_MM
+    for tag, y0, pad in (("_a", ya, geo["pads"][0]), ("", yb, geo["pads"][1])):          # 前梁的测点不带后缀（同单边）
+        probes += [{"id": "pad" + tag, "point_mm": [xm, y0, pad[0][2]]}, {"id": "yp" + tag, "point_mm": [xm, y0 + d, zb]},
+                   {"id": "ym" + tag, "point_mm": [xm, y0 - d, zb]}, {"id": "xp" + tag, "point_mm": [xm + 2 * d, y0, zb]},
+                   {"id": "xm" + tag, "point_mm": [xm - 2 * d, y0, zb]}]
+    return loads, probes
+
+
+def _tool_pair(L: Mapping, fl: Mapping, geo: Mapping, probes: list, dx: float) -> dict:
+    """两根横梁各按跨中截面当刚体推到末端点，再按末端点的 y 位置在两梁之间线性插值（Y 模组当刚体）"""
+    ya, yb = L["x_rails_y"]
+    out = {}
+    for tag, y0, pad in (("_a", ya, geo["pads"][0]), ("", yb, geo["pads"][1])):
+        pr = [dict(p, id=p["id"][: -len(tag)] if tag else p["id"]) for p in probes if (p["id"].endswith(tag) if tag else not p["id"].endswith("_a"))]
+        out[tag] = _tool_from_probes({"x_ref_mm": [0, y0, 0]}, fl, dict(geo, pad=pad), pr, dx)
+    tool = np.asarray(out[""]["tool_point_mm"])
+    s = min(max((tool[1] - ya) / (yb - ya), 0.0), 1.0)
+    ut = (1 - s) * np.asarray(out["_a"]["u_tool_frame_mm"]) + s * np.asarray(out[""]["u_tool_frame_mm"])
+    return {"rotation_rad": out[""]["rotation_rad"], "rotation_rear_rad": out["_a"]["rotation_rad"],
+            "u_tool_frame_mm": [round(float(x), 5) for x in ut], "u_tool_frame_abs_mm": round(float(np.linalg.norm(ut)), 5),
+            "tool_point_mm": out[""]["tool_point_mm"], "tool_share_front": round(s, 4)}
 
 
 def _loads_xyz(L: Mapping, fl: Mapping, geo: Mapping, pad_bottom: list, dx: float) -> tuple[list, list]:
@@ -988,6 +1149,8 @@ def _tool_from_probes(L: Mapping, fl: Mapping, geo: Mapping, probes: list, dx: f
 
 
 def _mesh(cad: Mapping) -> tuple[float, float]:
+    if cad["layout"].get("x_support") == "both_sides":
+        return FEA_MESH_PAIR_MM
     return FEA_MESH_XYZ_MM if cad["layout"].get("kind") == "xyz" else FEA_MESH_MM
 
 
@@ -1012,13 +1175,19 @@ def judge(fea: Mapping, formula: Mapping, rep: Mapping, cond: Mapping, cyc: Mapp
     if xyz and isinstance(tol, (int, float)) and worst is not None:
         ut = fea["result"]["u_tool_frame_abs_mm"]
         tot = ut + worst
+        pair = "tool_share_front" in fea["result"]
         d = {"status": "fail" if tot > tol + 1e-9 else "unknown", "deflection_mm": ut, "repeatability_mm": worst, "total_mm": round(tot, 4),
-             "limit_mm": tol, "u_pad_mm": u, "missing": ["Y 模组（悬臂）、Z 模组与竖杆自身的弯曲：零件库没有模组型材的截面惯性矩"],
-             "note": f"只算门架：末端点（Y 伸到最远、Z 降到最低、在跨中）的位移 {ut:.3g} mm（跨中垫块 {u:.3g} mm，加横梁截面转角 × 力臂）"
-                     f"+ 模组重复定位精度 ±{worst:g} mm = {tot:.3g} mm，要求 ±{tol:g} mm；公式估 {formula['tool_frame_mm']:.3g} mm"
-                     "（扭转按闭口薄壁管的布雷特公式，没计截面畸变与地脚板的柔度，比有限元小）。"
+             "limit_mm": tol, "u_pad_mm": u,
+             "missing": ["Y 模组（两端支撑）、Z 模组与竖杆自身的弯曲：零件库没有模组型材的截面惯性矩" if pair else
+                         "Y 模组（悬臂）、Z 模组与竖杆自身的弯曲：零件库没有模组型材的截面惯性矩"],
+             "note": (f"只算门架：末端点（Y 伸到最远、Z 降到最低、在跨中）的位移 {ut:.3g} mm（两根横梁跨中截面各推到末端点、按 y 位置插值；"
+                      f"前梁垫块 {u:.3g} mm）" if pair else
+                      f"只算门架：末端点（Y 伸到最远、Z 降到最低、在跨中）的位移 {ut:.3g} mm（跨中垫块 {u:.3g} mm，加横梁截面转角 × 力臂）")
+                     + f"+ 模组重复定位精度 ±{worst:g} mm = {tot:.3g} mm，要求 ±{tol:g} mm；公式估 {formula['tool_frame_mm']:.3g} mm"
+                     + ("（前梁垂直加两个方向侧移）。" if pair else "（扭转按闭口薄壁管的布雷特公式，没计截面畸变与地脚板的柔度，比有限元小）。")
                      + ("已超出：再加模组自身的弯曲只会更大，判不通过" if tot > tol + 1e-9 else
-                        "Y 模组悬臂自身的下垂没算：零件库没有费斯托模组型材的截面惯性矩，判待确认")}
+                        ("Y 模组两端支撑、跨中挂 Z 的下垂没算" if pair else "Y 模组悬臂自身的下垂没算")
+                        + "：零件库没有费斯托模组型材的截面惯性矩，判待确认")}
     elif not isinstance(tol, (int, float)) or worst is None:
         d = {"status": "unknown", "note": "需求没给定位精度或模组重复定位精度缺数据"}
     else:
@@ -1054,25 +1223,30 @@ def run(concept_result: Mapping, build_result: Mapping, out_dir: str | Path, fea
     if gcomp is None:
         raise CadError("第一步没有选定抓手")
     genv = _env(gcomp)
+    xs = build_result.get("x_support") or "one_side"
     cache: dict = {}
 
     def lay(picks, grip_kg, part_kg):
         pk = dict(picks, _gripper={"envelope": genv})
         key = json.dumps({j: p.get("component") for j, p in picks.items()}, sort_keys=True)
         if key not in cache:
-            cache[key] = assemble(concept, cond, pk, lib)
+            cache[key] = assemble(concept, cond, pk, lib, x_support=xs)
         cad = cache[key]
         b = bodies(cad, picks, part_kg, grip_kg)
         cache["last"] = (cad, b, picks)
         return b
 
     start = {j: p for j, p in build_result["picks"].items()}
-    out = GB.build(concept, cond, layout=lay, start=start)
+    def pair_geom(_new):                                 # 两 X 滑台中心距取当前装配；X 参考点就在两滑台中点
+        ry = cache["last"][0]["layout"]["x_rails_y"]
+        return ry[1] - ry[0], [0.0, 0.0, 0.0]
+
+    out = GB.build(concept, cond, layout=lay, start=start, x_support=xs, pair_geom=pair_geom if xs == "both_sides" else None)
     if out["status"] == "fail" and not out.get("loads"):
         return {"format": FORMAT, "status": "fail", "note": out.get("note"), "reverify": out}
     picks = out["picks"]
     out_dir = Path(out_dir)
-    cad = assemble(concept, cond, dict(picks, _gripper={"envelope": genv}), lib, out_dir / "cad")
+    cad = assemble(concept, cond, dict(picks, _gripper={"envelope": genv}), lib, out_dir / "cad", x_support=xs)
     b = bodies(cad, picks, float(cond["part_mass"]), gp.get("mass_kg"))
     mv = moving(cad, b)
     fl = frame_loads(cad, picks, mv, out["loads"])
@@ -1158,7 +1332,13 @@ def _open(res: Mapping, out: Mapping) -> list[str]:
     items.append(f"立柱在 x = {xl:g} mm 与 {xr:g} mm（门架跨度 {L['span_mm']:g} mm）：落脚处要有与台面同高、能打螺栓的安装面；"
                  "裁床与送料台之间、立柱旁边的通道位置没有资料，要现场核")
     items.append("X 模组装在横梁下面用的安装件（型材连接件、滑块螺母）、电机与电机套件的外形没建")
-    if L.get("kind") == "xyz":
+    pair = L.get("x_support") == "both_sides"
+    if pair:
+        ya, yb = L["x_rails_y"]
+        items.append(f"Y 模组两端架在两个 X 滑台上（中心距 {yb - ya:.1f} mm），跨中挂 Z 的下垂没算："
+                     "零件库没有费斯托模组型材的截面惯性矩（目录里有，要登记后才能算）")
+        items.append("两根 X 模组都带电机、电子同步：同步控制与两边不同步时的别劲没算；零件库没有从动导轨的数据，没考虑一边从动")
+    elif L.get("kind") == "xyz":
         items.append(f"Y 模组悬臂伸出 {L['modules'][L['chain'][1]['joint']]['length_mm']:g} mm，自身的下垂与扭转没算："
                      "零件库没有费斯托模组型材的截面惯性矩（目录里有，要登记后才能算）")
         items.append("真空气路过 C 轴：要旋转接头或随转的软管（C 轴行程 ±100°，软管也行），没建；吸盘接在转动头板下面")
@@ -1166,7 +1346,9 @@ def _open(res: Mapping, out: Mapping) -> list[str]:
                      f"{L['c_sweep_r_mm']:.1f} mm）随 Z 上下时从 Z 模组旁边过，竖杆在 C 轴后面 {L['arm_offset_mm']:.1f} mm，由 C 轴支架上板搭过去")
         items.append("转动模组用侧面安装面接 C 轴支架（螺钉孔没建）；转动头板用输出舵盘的 8 个孔")
     j = (res.get("judge") or {}).get("frequency") or {}
-    if j.get("f1_direction") == "y" and L.get("kind") == "xyz":
+    if j.get("f1_direction") == "y" and pair:
+        items.append(f"门架一阶 {j['f1_hz']:.3g} Hz 主要沿 y：两根横梁一起沿 y 摆（四根立柱侧摆）；要停得更快可在立柱之间加斜撑——这一版没改")
+    elif j.get("f1_direction") == "y" and L.get("kind") == "xyz":
         items.append(f"门架一阶 {j['f1_hz']:.3g} Hz 主要沿 y（垂直于横梁的水平方向）：Y 悬臂在前面，可把横梁加宽或在立柱后面加斜撑——这一版没改")
     elif j.get("f1_direction") == "y":
         items.append(f"门架一阶 {j['f1_hz']:.3g} Hz 是横梁沿 y 的水平弯曲（横梁宽 {DESIGN['beam_w_mm']:g} mm，为让 Z 模组贴着 X 模组背后上下，"
