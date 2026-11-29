@@ -288,18 +288,6 @@ def _joint_inertia(sysm, act):
         return None
 
 
-def _rotating_bodies(sysm, rec):
-    """记录里转动过（角速度 > 1e-6 rad/s）的刚体名"""
-    out = []
-    for k, b in enumerate(sysm.bodies):
-        for q, qd in zip(rec.q, rec.qd, strict=True):
-            p, pd = q[7 * k + 3:7 * k + 7], qd[7 * k + 3:7 * k + 7]
-            if 2 * np.linalg.norm(G_of(p) @ pd) > 1e-6:
-                out.append(b.name)
-                break
-    return out
-
-
 def _fast_spin(sysm, rec, info):
     """能量核查不通过时找高速转动构件：最大角速度最高的构件，且独立坐标重选次数多（≥ 10）"""
     rep = int(info.get("repartitions", 0) or 0)
@@ -432,12 +420,6 @@ def run_model(model: dict, base_dir=None):
     verification = [{"key": "constraint_residual", "name": "约束残差（全部约束，含删掉的冗余约束）", "value": resid,
                      "limit": RESID_LIMIT_M, "status": PASS if resid <= RESID_LIMIT_M else FAIL}]
     hht_alpha = float(an.get("hht_alpha", -0.1)) if method == "HHT" else None
-    rotating = _rotating_bodies(sysm, rec)
-    if hht_alpha is not None and hht_alpha < 0 and rotating and typ in ("dynamic", "static_then_dynamic"):
-        # 线索第 10 条（ADR-0139）：α ≠ 0 与转动构件（欧拉参数）合在一起时 HHT 掉到一阶，动能按步长成比例地被阻尼掉
-        messages.append(f"HHT（α = {hht_alpha:g}）在有转动构件时精度只有一阶：构件 {'、'.join(rotating)} 的姿态误差与步长成正比，"
-                        "动能会被数值阻尼慢慢吃掉（自由刚体 10 s 缺省容差约错 15°、动能少 4 %）；"
-                        "不是硬系统就用缺省积分器，必须用 HHT 时把 hht_alpha 设为 0 或把 rtol 收紧两个量级")
     if typ in ("dynamic", "static_then_dynamic"):
         if _conservative(sysm):
             tot = [k + p for k, p in zip(energy["kinetic_j"], energy["potential_j"], strict=True)]

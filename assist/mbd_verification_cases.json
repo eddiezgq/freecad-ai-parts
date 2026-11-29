@@ -606,6 +606,16 @@
     "en": "HHT with α = 0: free rigid body attitude error"
    },
    "source": "精确解 exp(t ω̃) / Exact solution exp(t ω̃)"
+  },
+  {
+   "id": "MB-59",
+   "test": "tests/test_mbd_integrator_rotation.py::test_hht_default_alpha_is_second_order_on_rotating_body",
+   "category": "implicit",
+   "title": {
+    "zh": "HHT 缺省 α 在转动构件上的二阶精度",
+    "en": "HHT with default α: second-order accuracy on a rotating body"
+   },
+   "source": "精确解 exp(t ω̃) / Exact solution exp(t ω̃)"
   }
  ]
 }
