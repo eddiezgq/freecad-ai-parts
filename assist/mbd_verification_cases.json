@@ -496,6 +496,46 @@
     "en": "Pin length: pin friction with bending moment as end contacts"
    },
    "source": "N = mg(1 + 2a/l)，α = μRN÷I / N = mg(1 + 2a/l), α = μRN÷I"
+  },
+  {
+   "id": "MB-48",
+   "test": "tests/test_mbd_transmission_friction.py::test_screw_and_worm_efficiencies_match_inclined_plane",
+   "category": "forces",
+   "title": {
+    "zh": "丝杠、蜗杆的正驱与反驱效率（斜面模型）",
+    "en": "Forward and back-drive efficiency of screws and worms (inclined plane)"
+   },
+   "source": "斜面模型 η = tanλ ÷ tan(λ + ρ′) / Inclined plane η = tanλ ÷ tan(λ + ρ′)"
+  },
+  {
+   "id": "MB-49",
+   "test": "tests/test_mbd_transmission_friction.py::test_trapezoidal_screw_stops_and_locks_after_power_off",
+   "category": "forces",
+   "title": {
+    "zh": "梯形丝杠断电后停转并自锁",
+    "en": "Trapezoidal screw stops and self-locks after power-off"
+   },
+   "source": "《多体动力学》第 24 章 Tr16×4 断电滑行 / MBD book ch. 24, Tr16x4 coasting"
+  },
+  {
+   "id": "MB-50",
+   "test": "tests/test_mbd_transmission_friction.py::test_ball_screw_is_back_driven_after_stopping",
+   "category": "forces",
+   "title": {
+    "zh": "滚珠丝杠停转后被负载反驱",
+    "en": "Ball screw is back-driven by the load after stopping"
+   },
+   "source": "《多体动力学》第 24 章滚珠丝杠断电滑行 / MBD book ch. 24, ball-screw coasting"
+  },
+  {
+   "id": "MB-51",
+   "test": "tests/test_mbd_transmission_friction.py::test_gear_train_mesh_efficiency_raises_input_torque",
+   "category": "forces",
+   "title": {
+    "zh": "两级齿轮每对啮合效率",
+    "en": "Two-stage gear train with efficiency per mesh"
+   },
+   "source": "T_in = T_out ÷ (i·η²)"
   }
  ]
 }
