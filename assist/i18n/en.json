@@ -2115,6 +2115,8 @@
 "回转轴": "rotary",
 "带刀具动": "moves the tool",
 "带工件动": "moves the workpiece",
+"带哪一侧动厂商没公开": "which side it moves not published by the maker",
+"轴 {} 没写带哪一侧动（厂商没公开，ADR-0140），部件跟着它没法画：按实机在机床文件里写上 carrier": "axis {} has no carrier (not published by the maker, ADR-0140), so a part attached to it cannot be drawn: add the carrier to the machine file from the real machine",
 "{}后处理配置不符合 cam-post/1：": "{}post configuration does not conform to cam-post/1: ",
 "{}：内冷的 M 代码各厂不同，请把它写进 tool_change 的换刀后动作，coolant 写 flood 或 off": "{}: through-spindle coolant M codes differ by maker; put it in the tool_change after actions and set coolant to flood or off",
 "{}：广数后处理只有车床": "{}: the GSK post is for lathes only",
