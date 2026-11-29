@@ -269,12 +269,11 @@
      },
      "minItems": 3,
      "maxItems": 3,
-     "description": "主轴端面基准点（刀长从这里量）的机床坐标"
+     "description": "主轴端面基准点（刀长从这里量）的机床坐标。ADR-0141：只有直线轴、单通道的加工中心，厂商没公开主轴端面到工作台的距离时可以不写——编程前报“没公开”，按实机填好后才能编程；有回转轴或多通道的机床必须写"
     }
    },
    "required": [
-    "direction",
-    "gauge_point_mm"
+    "direction"
    ],
    "additionalProperties": false
   },
@@ -637,6 +636,45 @@
         "carrier"
        ]
       }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "anyOf": [
+     {
+      "properties": {
+       "axes": {
+        "contains": {
+         "properties": {
+          "type": {
+           "const": "rotary"
+          }
+         },
+         "required": [
+          "type"
+         ]
+        }
+       }
+      },
+      "required": [
+       "axes"
+      ]
+     },
+     {
+      "required": [
+       "channels"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "properties": {
+     "tool": {
+      "required": [
+       "gauge_point_mm"
+      ]
      }
     }
    }
