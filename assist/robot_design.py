@@ -304,10 +304,12 @@ def feedback(evs: list[dict]) -> str:
 
 
 def design(statement: str, client, *, model: str = DEFAULT_MODEL, max_rounds: int = MAX_ROUNDS, progress=None,
-           after_screen=None) -> dict:
+           after_screen=None, choice: tuple[int, int] | None = None, chosen_by: str | None = None) -> dict:
     """原话 → 条件 → 最多 max_rounds 轮构型与初筛。返回全部记录。
     after_screen(构型, 条件) → {"ok", "items", "summary"}：初筛通过、采用的构型再做选件与装配校核（ADR-0115 44.3 之二）；
-    不通过就把没通过的项交回 AI，与初筛共用轮数"""
+    不通过就把没通过的项交回 AI，与初筛共用轮数。
+    choice=(轮, 构型)：由人选构型（ADR-0115 44.5.7）——必须是有构型通过初筛的那一轮、且这个构型初筛通过，否则 status=bad_choice；
+    chosen_by 写进结果（谁选的）"""
     def say(text):
         if progress is not None:
             progress(text, None, None)
@@ -368,6 +370,12 @@ def design(statement: str, client, *, model: str = DEFAULT_MODEL, max_rounds: in
         if ok:
             rec = prop.get("recommend")
             pick = rec if isinstance(rec, int) and rec in ok else ok[0]
+            if choice is not None:
+                if choice[0] != k or choice[1] not in ok:
+                    out.update(status="bad_choice",
+                               chosen_note=f"人选的第 {choice[0]} 轮构型 {choice[1]} 不可用：第 {k} 轮初筛通过的是构型 {ok}")
+                    return out
+                pick = choice[1]
             if after_screen is not None:
                 say(f"第 {k} 轮：构型 {pick} 选件与装配校核")
                 bc = after_screen(cands[pick], cond)
@@ -377,8 +385,11 @@ def design(statement: str, client, *, model: str = DEFAULT_MODEL, max_rounds: in
                                        + "\n".join(f"- [不通过] {x}" for x in bc["items"])
                                        + (f"\n选件与模组外形：{bc['summary']}" if bc.get("summary") else ""))
                     continue
-            out.update(status="pass", chosen_round=k, chosen_candidate=pick, chosen=cands[pick],
-                       chosen_note="" if pick == rec else f"AI 推荐的构型 {rec} 没通过初筛，采用第一个通过的构型 {pick}")
+            note = ("" if pick == rec else f"AI 推荐的构型 {rec} 没通过初筛，采用第一个通过的构型 {pick}") if choice is None else \
+                (f"由人选（{chosen_by or '人'}）：第 {k} 轮构型 {pick}" + ("" if pick == rec else f"，不是 AI 推荐的构型 {rec}"))
+            out.update(status="pass", chosen_round=k, chosen_candidate=pick, chosen=cands[pick], chosen_note=note)
+            if choice is not None:
+                out["chosen_by"] = chosen_by or "人"
             return out
     out["status"] = "stuck"
     return out
@@ -393,7 +404,16 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--record", action="store_true")
     ap.add_argument("--provider", choices=("claude", "deepseek"))
     ap.add_argument("--screen-only", action="store_true", help="只做初筛，不做选件与装配校核")
+    ap.add_argument("--candidate", help="由人选构型：轮.构型，如 2.1（第 2 轮构型 1）；不给就按 AI 推荐")
+    ap.add_argument("--chosen-by", help="谁选的（写进结果），和 --candidate 一起用")
     a = ap.parse_args(argv)
+    choice = None
+    if a.candidate:
+        try:
+            r_, c_ = (int(x) for x in a.candidate.split("."))
+        except ValueError:
+            ap.error("--candidate 写成 轮.构型，如 2.1")
+        choice = (r_, c_)
     if a.record:
         from assist.llm import GatewayClient
 
@@ -408,11 +428,13 @@ def main(argv: list[str] | None = None) -> int:
         from assist.robot_build import build_check
 
         after = build_check
-    res = design(a.statement.read_text(encoding="utf-8"), client, model=model, after_screen=after)
+    res = design(a.statement.read_text(encoding="utf-8"), client, model=model, after_screen=after, choice=choice,
+                 chosen_by=a.chosen_by)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"结论：{res['status']}；{len(res['rounds'])} 轮", file=sys.stderr)
+    print(f"结论：{res['status']}；{len(res['rounds'])} 轮" + (f"；{res['chosen_note']}" if res.get("status") == "bad_choice" else ""),
+          file=sys.stderr)
     for q in res.get("missing", []) + res.get("rejected", []):
         print(f"  缺 / 退回：{q}", file=sys.stderr)
     for k, rd in enumerate(res["rounds"], 1):
