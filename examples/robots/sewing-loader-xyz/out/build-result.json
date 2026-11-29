@@ -816,11 +816,11 @@
      {
       "check": "S1",
       "status": "pass",
-      "message": "峰值力矩 × 安全系数 ≤ 堵转力矩：需要 0.0564 N·m，能力 10.6 N·m",
-      "measured": 0.0564,
+      "message": "峰值力矩 × 安全系数 ≤ 堵转力矩：需要 0.0516 N·m，能力 10.6 N·m",
+      "measured": 0.05159999999999999,
       "limit": 10.6,
       "unit": "N·m",
-      "margin_ratio": 0.9946792452830189
+      "margin_ratio": 0.995132075471698
      },
      {
       "check": "S2",
@@ -850,10 +850,10 @@
    "requirement": {
     "safety_factor": 1.2,
     "output_torque_cont_nm": 0.024,
-    "output_torque_peak_nm": 0.047,
+    "output_torque_peak_nm": 0.043,
     "output_speed_rpm": 21.767,
     "load_inertia_kgm2": 0.004337,
-    "statement": "动力学结果：关节 j4_c 峰值 0.0 N·m、均方根 0.0 N·m、最高 21.8 rpm"
+    "statement": "动力学结果：关节 j4_c 峰值 0.0 N·m、均方根 0.0 N·m、最高 21.8 rpm（峰值、转速剔除加速度突变后 8 ms 内的软约束过冲）"
    }
   }
  },
@@ -1031,6 +1031,7 @@
     "peak_settled": 157.72736811119805,
     "speed_max": 3047.3865063660837,
     "unit_speed": "mm/s",
+    "speed_max_raw": 3047.3865063660837,
     "power_peak_w": 525.1322946910436,
     "power_mean_w": -0.08870533872082562,
     "inertia_max_kgm2": 11.907
@@ -1044,6 +1045,7 @@
     "peak_settled": 21.839872768477775,
     "speed_max": 1306.0227884428339,
     "unit_speed": "mm/s",
+    "speed_max_raw": 1306.0227884428339,
     "power_peak_w": 31.162693596282253,
     "power_mean_w": -0.005264001473273716,
     "inertia_max_kgm2": 3.8470000000000004
@@ -1057,6 +1059,7 @@
     "peak_settled": 16.015055201070634,
     "speed_max": 725.7773815254573,
     "unit_speed": "mm/s",
+    "speed_max_raw": 725.7773815254573,
     "power_peak_w": 11.963147223791948,
     "power_mean_w": -0.002353065524124585,
     "inertia_max_kgm2": 0.7322000000000001
@@ -1070,6 +1073,7 @@
     "peak_settled": 0.04296998473112824,
     "speed_max": 21.767046474233826,
     "unit_speed": "rpm",
+    "speed_max_raw": 21.767046474233826,
     "power_peak_w": 0.10701076099061227,
     "power_mean_w": -1.8076301964335668e-05,
     "inertia_max_kgm2": 0.004336705333333385

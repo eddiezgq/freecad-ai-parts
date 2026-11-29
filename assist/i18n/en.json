@@ -3295,6 +3295,8 @@
 "没勾“做门架有限元”：放料定位精度待确认": "“Run FEA” not ticked: placing accuracy is pending",
 "直线模组与吸盘灰色、自制件铝色，门架按有限元结论着色": "linear modules and suction cup grey, made parts aluminium, frame coloured by the FEA verdict",
 "缝纫车间裁片上下料机器人": "Sewing-room cut-piece loader",
+"缝纫车间裁片上下料机器人（三轴加旋转）": "Sewing-room cut-piece loader (three axes plus rotation)",
+"算完，判不通过": "Computed; judged a fail",
 "节拍": "Cycle time",
 "跨中变形 {} mm，一阶 {} Hz": "Mid-span deflection {} mm, first mode {} Hz",
 "选件与节拍多体动力学（代码）": "Selection and cycle multibody dynamics (code)",

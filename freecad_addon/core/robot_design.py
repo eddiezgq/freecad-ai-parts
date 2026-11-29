@@ -31,7 +31,11 @@ GANTRY_CASE = ROOT / "examples" / "robots" / "sewing-loader"
 GANTRY_NAME = "缝纫车间裁片上下料机器人"
 GANTRY_STEPS = ("构型（AI 提、代码初筛）", "选件与节拍多体动力学（代码）", "三维装配与复核选件（代码）", "门架有限元（代码）",
                 "报告与 BOM（代码）")
-EXAMPLES = {EXAMPLE_NAME: ("arm", CASE), GANTRY_NAME: ("gantry", GANTRY_CASE)}
+GANTRY2_CASE = ROOT / "examples" / "robots" / "sewing-loader-xyz"
+GANTRY2_NAME = "缝纫车间裁片上下料机器人（三轴加旋转）"
+EXAMPLES = {EXAMPLE_NAME: ("arm", CASE), GANTRY_NAME: ("gantry", GANTRY_CASE), GANTRY2_NAME: ("gantry", GANTRY2_CASE)}
+# 这些步判“不通过”是结论（算完了），照样往下出报告；别的步不通过是没算成，停在那一步（ADR-0115 44.5.6.4）
+VERDICT_STEPS = {GANTRY_STEPS[3]}
 STATUS = {"waiting": "等待", "running": "进行中", "pass": "通过", "unknown": "待确认", "fail": "不通过", "skipped": "没做"}
 COLORS = {"pass": "#1b7f3b", "unknown": "#a26b00", "fail": "#b3261e", "skipped": "#a26b00", "running": "#1f5fbf", "waiting": "#777"}
 # 报告的哪几节放进哪个页签（报告的二级、三级标题）
@@ -70,8 +74,10 @@ def is_example(statement: str) -> bool:
 
 
 def is_gantry(concept) -> bool:
-    """构型的关节全是移动关节：走龙门的步骤（案例 B）"""
+    """构型的关节全是移动关节（案例 B），或移动关节后面只跟一个末端转动关节（案例 B2 的 C 轴）：走龙门的步骤"""
     js = (concept or {}).get("joints") or []
+    if js and js[-1].get("type") == "revolute" and len(js) > 1:
+        js = js[:-1]
     return bool(js) and all(j.get("type") == "prismatic" for j in js)
 
 
@@ -93,9 +99,9 @@ def example_reuse() -> dict:
     return {i["fingerprint"]: i for i in json.loads(p.read_text(encoding="utf-8"))["items"] if i.get("fingerprint")}
 
 
-def gantry_reuse() -> dict | None:
-    """案例 B 已算的门架有限元（带指纹）"""
-    p = GANTRY_CASE / "out" / "cad-result.json"
+def gantry_reuse(case: Path = GANTRY_CASE) -> dict | None:
+    """龙门示例（案例 B、B2）已算的门架有限元（带指纹）"""
+    p = case / "out" / "cad-result.json"
     if not p.exists():
         return None
     return json.loads(p.read_text(encoding="utf-8")).get("frame_fea")
@@ -138,8 +144,8 @@ def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | N
             shutil.copy(CASE / "out" / "thin-result.json", o / "thin-result.json")
         if reuse is None:
             reuse = example_reuse()
-    elif ex == GANTRY_NAME and reuse is None:
-        reuse = gantry_reuse()
+    elif ex in (GANTRY_NAME, GANTRY2_NAME) and reuse is None:
+        reuse = gantry_reuse(EXAMPLES[ex][1])
     who0 = "AI（回放录制）+ 代码" if replay else "AI（真实调用）+ 代码"
 
     def rows(names, start=0):
@@ -312,12 +318,13 @@ def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | N
             st, note = "fail", f"{type(exc).__name__}：{exc}"
         row.update(status=st, seconds=round(clock() - t0, 1), note=note)
         timing["steps"].append({"step": name, "who": row["who"], "seconds": row["seconds"], "exit_code": int(st == "fail")}
-                               | ({"note": note} if st == "skipped" else {}))
+                               | ({"note": note} if st == "skipped" else {})
+                               | ({"note": "算完，判不通过"} if st == "fail" and name in VERDICT_STEPS else {}))
         if k == 0 and st != "fail":                    # 构型定了：后面按机械臂还是龙门的步骤走
             names = GANTRY_STEPS if state["kind"] == "gantry" else STEPS
             if [r["step"] for r in table[1:]] != list(names[1:]):
                 table[1:] = rows(names, 1)
-        if st == "fail":
+        if st == "fail" and name not in VERDICT_STEPS:
             stopped = name
             timing["status"] = "fail"
             timing["stopped_at"] = name
@@ -334,7 +341,7 @@ def run(statement: str, client, *, replay: bool = False, out_dir: str | Path | N
         else:
             robot_report.write(o)
     sts = {r["status"] for r in table}
-    status = "fail" if stopped else "unknown" if sts & {"unknown", "skipped"} else "pass"
+    status = "fail" if stopped or "fail" in sts else "unknown" if sts & {"unknown", "skipped"} else "pass"
     return {"out_dir": str(case), "steps": table, "status": status, "stopped_at": stopped, "replay": replay, "do_fea": do_fea,
             "kind": state["kind"]}
 

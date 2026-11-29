@@ -49,7 +49,8 @@ def test_bundle_contents(built):
                 "tests/recordings/joint_design/loads.json",
                 # AI 设计整机两个示例：原话、录制与已算结果（门架有限元按指纹复用），回放不调用 AI（ADR-0115 44.5.5 第三步）
                 "examples/robots/teaching-arm/requirement.txt", "examples/robots/teaching-arm/out/fea-result.json",
-                "examples/robots/sewing-loader/requirement.txt", "examples/robots/sewing-loader/out/cad-result.json"):
+                "examples/robots/sewing-loader/requirement.txt", "examples/robots/sewing-loader/out/cad-result.json",
+                "examples/robots/sewing-loader-xyz/requirement.txt", "examples/robots/sewing-loader-xyz/out/cad-result.json"):
         assert (dest / rel).exists(), rel
     assert any((dest / "data/library").glob("*/*.json"))
     assert not list(dest.rglob("__pycache__"))
