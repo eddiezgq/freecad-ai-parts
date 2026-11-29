@@ -233,7 +233,7 @@ def channel_model(model: dict, cid: int = 1) -> dict:
     known = {a["id"]: a for a in model["axes"]}
     for c in chs:
         for a in c["axes"]:
-            if a not in known or known[a]["type"] != "linear" or known[a]["carrier"] != "tool":
+            if a not in known or known[a]["type"] != "linear" or known[a].get("carrier") != "tool":
                 raise MachineError(f"机床 {model['id']} 通道 {c['id']} 的轴 {a} 要是刀具一侧的直线轴（ADR-0123）")
     other = {a for c in chs if c["id"] != cid for a in c["axes"]}
     names = {}
@@ -245,7 +245,7 @@ def channel_model(model: dict, cid: int = 1) -> dict:
         raise MachineError(f"机床 {model['id']} 通道 {cid} 有两根同方向的轴")
     axes = []
     for a in model["axes"]:
-        if a["id"] in other or (a["carrier"] == "tool" and a["type"] == "linear" and a["id"] not in names):
+        if a["id"] in other or (a.get("carrier") == "tool" and a["type"] == "linear" and a["id"] not in names):
             continue
         axes.append({**a, "id": names.get(a["id"], a["id"])})
     comps = [{**c, "attached_to": names.get(c["attached_to"], c["attached_to"])} for c in model.get("components") or []

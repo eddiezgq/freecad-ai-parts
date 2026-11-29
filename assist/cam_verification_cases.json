@@ -1082,6 +1082,56 @@
     "en": "Real machine: unpublished rapid traverse is reported before programming instead of crashing"
    },
    "source": "ADR-0106 E2"
+  },
+  {
+   "id": "CAM-107",
+   "test": "tests/test_cam_machines_e2.py::test_brother_speedio_from_spec_page",
+   "category": "kin",
+   "title": {
+    "zh": "真实机床：兄弟 SPEEDIO S300Xd2 / S500Xd2 / S700Xd2 按官网规格页录入，没公开哪个轴带工作台动就不写",
+    "en": "Real machine: Brother SPEEDIO S300Xd2 / S500Xd2 / S700Xd2 from the official spec page; which axis moves the table is left out as unpublished"
+   },
+   "source": "machinetool.global.brother S300Xd2/S500Xd2/S700Xd2 specifications, 2026-11-28"
+  },
+  {
+   "id": "CAM-108",
+   "test": "tests/test_cam_machines_e2.py::test_brother_mill_program_releases",
+   "category": "kin",
+   "title": {
+    "zh": "真实机床：兄弟 S500Xd2 不写 carrier 也能出正式程序；工件太低刀够不到时报超程",
+    "en": "Real machine: Brother S500Xd2 releases programs without carriers; a workpiece set too low is reported as over-travel"
+   },
+   "source": "ADR-0137"
+  },
+  {
+   "id": "CAM-109",
+   "test": "tests/test_cam_machines_e2.py::test_carrier_unknown_same_tool_path_as_table_moving",
+   "category": "kin",
+   "title": {
+    "zh": "机床模型：三轴机床不写哪个轴带工作台动，刀尖位置与工作台带工件的写法处处相同",
+    "en": "Machine model: a three-axis machine without axis carriers gives the same tool tip everywhere as the table-moving description"
+   },
+   "source": "ADR-0137, ISO 841"
+  },
+  {
+   "id": "CAM-110",
+   "test": "tests/test_cam_machines_e2.py::test_carrier_still_required_with_rotary_or_channels",
+   "category": "must",
+   "title": {
+    "zh": "机床模型：回转轴、五轴、多通道机床的轴不写 carrier 报错",
+    "en": "Machine model: rotary, five-axis and multi-channel machines must state every axis carrier"
+   },
+   "source": "ADR-0137"
+  },
+  {
+   "id": "CAM-111",
+   "test": "tests/test_cam_machines_e2.py::test_component_on_axis_without_carrier_reported",
+   "category": "must",
+   "title": {
+    "zh": "整机仿真：部件跟着没写带哪一侧动的轴时报出来，不猜",
+    "en": "Machine simulation: a part attached to an axis without a carrier is reported, not guessed"
+   },
+   "source": "ADR-0137"
   }
  ]
 }
