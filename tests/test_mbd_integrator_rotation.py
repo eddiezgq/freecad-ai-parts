@@ -90,15 +90,23 @@ def att_err(data):
     return float(np.arccos(np.clip((np.trace(Rr.T @ Rex) - 1) / 2, -1, 1)))
 
 
-def test_hht_alpha_on_rotating_body_is_reported_first_order():
-    data, msgs = R.run_model(free(1e-6, -0.1))
-    assert att_err(data) > 1e-2                         # 一阶：缺省容差 10 s 后错得多（书：15°）
-    assert any("在有转动构件时精度只有一阶" in m for m in msgs)
+def test_hht_default_alpha_is_second_order_on_rotating_body():
+    """ADR-0140：欧拉参数质量阵加 k·p pᵀ 以后，缺省 α = −0.1 也是二阶（原来一阶，10 s 错 15°）"""
+    errs, steps = [], []
+    for rtol in (1e-5, 1e-6, 1e-7):
+        data, _msgs = R.run_model(free(rtol, -0.1))
+        errs.append(att_err(data))
+        steps.append(data["solver"]["steps"])
+    order = math.log(errs[0] / errs[-1]) / math.log(steps[-1] / steps[0])
+    record(("HHT 缺省 α 自由刚体 10 s 姿态误差（rtol 1e-6）", "HHT default alpha free rigid body attitude error (rtol 1e-6)"),
+           errs[1], 0.0, tol=1e-3, rel=False, unit="rad", formula="精确解 exp(t ω̃)")
+    assert errs[1] <= 1e-3
+    assert order >= 1.8, (errs, steps)
 
 
 def test_hht_alpha_zero_is_second_order_and_energy_limit_follows_rtol():
     e5 = att_err(R.run_model(free(1e-5, 0.0))[0])
-    data, msgs = R.run_model(free(1e-7, 0.0))
+    data, _msgs = R.run_model(free(1e-7, 0.0))
     e7 = att_err(data)
     record(("HHT α = 0 自由刚体 10 s 姿态误差（rtol 1e-7）", "HHT alpha 0 free rigid body attitude error (rtol 1e-7)"),
            e7, 0.0, tol=1e-3, rel=False, unit="rad", formula="精确解 exp(t ω̃)")
@@ -106,4 +114,3 @@ def test_hht_alpha_zero_is_second_order_and_energy_limit_follows_rtol():
     ver = {v["key"]: v for v in data["verification"]}
     assert ver["energy_drift"]["limit"] == pytest.approx(1e-5)      # HHT 的精度档（DOP853 是 1e-6）
     assert ver["energy_drift"]["status"] == "pass"
-    assert not any("精度只有一阶" in m for m in msgs)
