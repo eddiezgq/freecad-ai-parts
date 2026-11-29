@@ -76,7 +76,6 @@
 "HHT 的 α 要在 −⅓ 到 0 之间": "HHT α must be between −⅓ and 0",
 "HHT 隐式积分": "HHT implicit integration",
 "HHT 隐式（硬系统）": "HHT implicit (stiff systems)",
-"HHT（α = {}）在有转动构件时精度只有一阶：构件 {} 的姿态误差与步长成正比，动能会被数值阻尼慢慢吃掉（自由刚体 10 s 缺省容差约错 15°、动能少 4 %）；不是硬系统就用缺省积分器，必须用 HHT 时把 hht_alpha 设为 0 或把 rtol 收紧两个量级": "HHT (α = {}) is only first-order accurate with rotating bodies: the attitude error of bodies {} grows in proportion to the step size and numerical damping slowly eats the kinetic energy (a free rigid body is off by about 15° with 4 % less kinetic energy after 10 s at default tolerances); use the default integrator unless the system is stiff, and if HHT is required set hht_alpha to 0 or tighten rtol by two orders of magnitude",
 "IMPACT 要 k ≥ 0、e > 0、cmax ≥ 0、d > 0": "IMPACT needs k ≥ 0, e > 0, cmax ≥ 0, d > 0",
 "PDF：{}": "PDF: {}",
 "STEP 文件": "STEP file",

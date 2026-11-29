@@ -71,8 +71,29 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         if ctrl is not None:
             sysm.act = ctrl.outputs(t, sysm.measures(q_, qd_), xc)
 
+    # ADR-0140：欧拉参数的质量阵 4GᵀJG 在 p 方向奇异，α ≠ 0 时 HHT 掉到一阶（线索第 10 条）。每个刚体加 k·p pᵀ（k = 4·tr(J)/3，
+    # 与切向特征值同一量级），力项同时减 k·p(ṗᵀṗ)：在约束 pᵀp = 1（加速度层 pᵀp̈ = −ṗᵀṗ）上与原方程完全相同，
+    # 多出来的只沿 p 方向、由归一约束的乘子吸收；质量阵不再奇异，α 加权就回到二阶。
+    nb = sysm.nb
+    kreg = [4.0 * float(np.trace(Jb)) / 3.0 for Jb in sysm.Jbody]
+
+    def Mh(q_):
+        M = sysm.mass(q_).copy()
+        for k in range(nb):
+            sl = slice(7 * k + 3, 7 * k + 7)
+            p = q_[sl]
+            M[sl, sl] += kreg[k] * np.outer(p, p)
+        return M
+
+    def Qh(q_, qd_, t):
+        Qv = sysm.Q(q_, qd_, t).copy()
+        for k in range(nb):
+            sl = slice(7 * k + 3, 7 * k + 7)
+            Qv[sl] -= kreg[k] * q_[sl] * float(qd_[sl] @ qd_[sl])
+        return Qv
+
     def Qtot(q_, qd_, t, lam, J):
-        Qv = sysm.Q(q_, qd_, t)
+        Qv = Qh(q_, qd_, t)
         if jids:
             react = S._joint_forces(sysm, q_, J, lam, rows, jids)
             Fx, Nx = sysm.friction_wrenches(q_, qd_, react)
@@ -85,14 +106,14 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         if ctrl is not None and xstate["x"] is not None:
             set_act(t, q_, qd_, xstate["x"])
         J = sysm.jac(q_, t, rows)
-        return c_a * (sysm.mass(q_) @ a) + J.T @ lam - Qtot(q_, qd_, t, lam, J)
+        return c_a * (Mh(q_) @ a) + J.T @ lam - Qtot(q_, qd_, t, lam, J)
 
     groups = color_groups(sysm, ctrl)
 
     def pieces(q_, qd_, t, a, lam):
         """g 对 q、q̇ 的差分导数：按构件耦合分组（E2），同组构件一起扰动，各行按耦合关系认领"""
         stats["jacobians"] += 1
-        return (sysm.mass(q_),) + grouped_fd(lambda qq, vv: g(qq, vv, t, a, lam), q_, qd_, groups)
+        return (Mh(q_),) + grouped_fd(lambda qq, vv: g(qq, vv, t, a, lam), q_, qd_, groups)
 
     def kkt_factor(Mm, gq, gqd, J, h):
         stats["factorizations"] += 1
@@ -105,7 +126,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         r = sysm.nu(q_, t, rows) - J @ qd_
         if np.max(np.abs(r), initial=0.0) < 1e-14:
             return qd_
-        K = np.block([[sysm.mass(q_), J.T], [J, np.zeros((m, m))]])
+        K = np.block([[Mh(q_), J.T], [J, np.zeros((m, m))]])
         try:
             x = S.factor(K)(np.concatenate([np.zeros(n), r]))
         except (np.linalg.LinAlgError, ValueError, RuntimeError):
@@ -123,7 +144,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
     a, lam = S.accel(sysm, q, qd, t0, rows)
     rec.add(float(t0), q, qd, a, keep, lam)
     rec.ctrl.append(dict(getattr(sysm, "act", {})))
-    f_n = -(sysm.mass(q) @ a)                     # t0 上 M a + f = 0
+    f_n = -(Mh(q) @ a)                     # t0 上 M a + f = 0
     t = t0
     k = 1
     h_free = min(times[1] - times[0], 1e-3) if steps else t_end     # 不受输出点截短的步长
@@ -191,7 +212,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
                     xc_pred = xc_trap(q1, qd1, xc_pred)
                 set_act(t1, q1, qd1, xc_pred)
                 J1 = sysm.jac(q1, t1, rows)
-                r1 = c_a * (sysm.mass(q1) @ a1) + J1.T @ lam1 - Qtot(q1, qd1, t1, lam1, J1) - c_f * f_n
+                r1 = c_a * (Mh(q1) @ a1) + J1.T @ lam1 - Qtot(q1, qd1, t1, lam1, J1) - c_f * f_n
                 r2 = sysm.phi(q1, t1, rows) / (beta * h * h)
                 if not (np.all(np.isfinite(r1)) and np.all(np.isfinite(r2))):
                     last_fail.update(why="力或约束算出 NaN", it=it)
@@ -251,7 +272,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         if nxc:
             xc = xc_trap(q1, qd1, xc_pred)
         qd1 = project_velocity(q1, qd1, t1)
-        f_n = c_f * f_n - c_a * (sysm.mass(q1) @ a1)
+        f_n = c_f * f_n - c_a * (Mh(q1) @ a1)
         q, qd, a, lam, t = q1, qd1, a1, lam1, t1
         if slow and not fresh:
             cache = None

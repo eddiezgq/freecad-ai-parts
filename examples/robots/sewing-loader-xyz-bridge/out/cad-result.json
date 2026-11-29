@@ -1,0 +1,2638 @@
+{
+ "format": "gantry-cad/1",
+ "design": {
+  "keepout_clear_mm": 50.0,
+  "stack_clear_mm": 20.0,
+  "beam_w_mm": 80.0,
+  "beam_h_mm": 160.0,
+  "beam_wall_mm": 6.0,
+  "col_w_mm": 100.0,
+  "col_wall_mm": 6.0,
+  "foot_mm": 160.0,
+  "foot_t_mm": 12.0,
+  "plate_mm": 10.0,
+  "web_mm": 10.0,
+  "bracket_w_mm": 60.0,
+  "bracket_fillet_mm": 5.0,
+  "z_top_gap_mm": 8.0,
+  "clamp_back_mm": 20.0,
+  "clamp_front_mm": 10.0,
+  "clamp_w_mm": 50.0,
+  "clamp_h_mm": 40.0,
+  "seat_h_mm": 20.0,
+  "seat_hole_mm": 8.0,
+  "pad_mm": [
+   100.0,
+   60.0,
+   2.0
+  ],
+  "arm_wall_mm": 4.0,
+  "adapter_x_mm": 160.0,
+  "c_gap_mm": 3.0,
+  "c_bracket_t_mm": 8.0,
+  "c_bracket_w_mm": 60.0,
+  "c_side_clear_mm": 5.0,
+  "c_sweep_clear_mm": 10.0,
+  "boss_pocket_mm": [
+   11.0,
+   6.0
+  ]
+ },
+ "cad": {
+  "status": "pass",
+  "layout": {
+   "kind": "xyz",
+   "axes": [
+    {
+     "joint": "j1_x",
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "dir": 0,
+     "lo": 0,
+     "hi": 2400,
+     "transmission": "belt_linear"
+    },
+    {
+     "joint": "j2_y",
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "dir": 1,
+     "lo": 0,
+     "hi": 1000,
+     "transmission": "belt_linear"
+    },
+    {
+     "joint": "j3_z",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "dir": 2,
+     "lo": -50,
+     "hi": 250,
+     "transmission": "belt_linear"
+    }
+   ],
+   "tool0_mm": [
+    0.0,
+    0.0,
+    50.0
+   ],
+   "slide_x_mm": 679.5,
+   "slide_y_mm": 593.0,
+   "zc0_mm": 247.5,
+   "y_slide_z_mm": -88.102,
+   "x_ref_mm": [
+    0.0,
+    430.648,
+    679.5
+   ],
+   "refs_mm": {
+    "j1_x": [
+     0.0,
+     430.648,
+     679.5
+    ],
+    "j2_y": [
+     0.0,
+     -69.352,
+     593.0
+    ],
+    "j3_z": [
+     0.0,
+     -88.102,
+     247.5
+    ],
+    "j4_c": [
+     0.0,
+     0.0,
+     70.0
+    ]
+   },
+   "c_axis_xy": [
+    0.0,
+    0.0
+   ],
+   "chain": [
+    {
+     "body": "x",
+     "joint": "j1_x",
+     "dir": 0,
+     "lo": 0,
+     "hi": 2400
+    },
+    {
+     "body": "y",
+     "joint": "j2_y",
+     "dir": 1,
+     "lo": 0,
+     "hi": 1000
+    },
+    {
+     "body": "z",
+     "joint": "j3_z",
+     "dir": 2,
+     "lo": -50,
+     "hi": 250
+    },
+    {
+     "body": "c",
+     "joint": "j4_c",
+     "dir": "rot",
+     "lo": -100,
+     "hi": 100
+    }
+   ],
+   "modules": {
+    "j1_x": {
+     "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+     "model": "EGC-80-TB-KF-GK",
+     "box": [
+      [
+       -143.0,
+       -212.352,
+       679.5
+      ],
+      [
+       2543.0,
+       -130.352,
+       756.0
+      ]
+     ],
+     "length_mm": 2686
+    },
+    "j2_y": {
+     "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+     "model": "EGC-80-TB-KF-GK",
+     "box": [
+      [
+       -41.0,
+       -212.352,
+       593.0
+      ],
+      [
+       41.0,
+       1073.648,
+       669.5
+      ]
+     ],
+     "length_mm": 1286
+    },
+    "j3_z": {
+     "component": "linear_module.festo-se-co-kg.egc-50-tb-kf-gk",
+     "model": "EGC-50-TB-KF-GK",
+     "box": [
+      [
+       -24.0,
+       -130.602,
+       120.0
+      ],
+      [
+       24.0,
+       -88.102,
+       575.0
+      ]
+     ],
+     "length_mm": 455
+    }
+   },
+   "actuator": {
+    "joint": "j4_c",
+    "component": "smart_actuator.robotis.xm540-w270",
+    "model": "XM540-W270",
+    "horn_z_mm": 70.0,
+    "top_z_mm": 119.0,
+    "side_x_mm": 16.75
+   },
+   "adapter": [
+    [
+     -80.0,
+     -212.352,
+     669.5
+    ],
+    [
+     80.0,
+     -130.352,
+     679.5
+    ]
+   ],
+   "beam": [
+    [
+     -450.0,
+     -211.352,
+     756.0
+    ],
+    [
+     2643.0,
+     -131.352,
+     916.0
+    ]
+   ],
+   "columns": [
+    [
+     [
+      -450.0,
+      -221.352,
+      12.0
+     ],
+     [
+      -350.0,
+      -121.352,
+      756.0
+     ]
+    ],
+    [
+     [
+      2543.0,
+      -221.352,
+      12.0
+     ],
+     [
+      2643.0,
+      -121.352,
+      756.0
+     ]
+    ],
+    [
+     [
+      -450.0,
+      982.648,
+      12.0
+     ],
+     [
+      -350.0,
+      1082.648,
+      756.0
+     ]
+    ],
+    [
+     [
+      2543.0,
+      982.648,
+      12.0
+     ],
+     [
+      2643.0,
+      1082.648,
+      756.0
+     ]
+    ]
+   ],
+   "feet": [
+    [
+     [
+      -480.0,
+      -251.352,
+      0.0
+     ],
+     [
+      -320.0,
+      -91.352,
+      12.0
+     ]
+    ],
+    [
+     [
+      2513.0,
+      -251.352,
+      0.0
+     ],
+     [
+      2673.0,
+      -91.352,
+      12.0
+     ]
+    ],
+    [
+     [
+      -480.0,
+      952.648,
+      0.0
+     ],
+     [
+      -320.0,
+      1112.648,
+      12.0
+     ]
+    ],
+    [
+     [
+      2513.0,
+      952.648,
+      0.0
+     ],
+     [
+      2673.0,
+      1112.648,
+      12.0
+     ]
+    ]
+   ],
+   "bracket": {
+    "top": [
+     [
+      -30.0,
+      -140.602,
+      583.0
+     ],
+     [
+      30.0,
+      1.898,
+      593.0
+     ]
+    ],
+    "web": [
+     [
+      -30.0,
+      -140.602,
+      120.0
+     ],
+     [
+      30.0,
+      -130.602,
+      583.0
+     ]
+    ]
+   },
+   "clamp": [
+    [
+     -25.0,
+     -88.102,
+     227.5
+    ],
+    [
+     25.0,
+     1.898,
+     267.5
+    ]
+   ],
+   "arm": {
+    "box": [
+     [
+      -20.0,
+      -68.102,
+      130.0
+     ],
+     [
+      20.0,
+      -8.102,
+      267.5
+     ]
+    ],
+    "wall_mm": 4.0
+   },
+   "arm_offset_mm": 38.102,
+   "c_sweep_r_mm": 78.102,
+   "c_bracket": {
+    "top": [
+     [
+      -20.0,
+      -68.102,
+      122.0
+     ],
+     [
+      24.75,
+      30.0,
+      130.0
+     ]
+    ],
+    "side": [
+     [
+      16.75,
+      -30.0,
+      75.0
+     ],
+     [
+      24.75,
+      30.0,
+      122.0
+     ]
+    ]
+   },
+   "head": {
+    "box": [
+     [
+      -50.0,
+      -60.0,
+      60.0
+     ],
+     [
+      50.0,
+      60.0,
+      70.0
+     ]
+    ],
+    "material": "7075-T6"
+   },
+   "cup": {
+    "z0": 50.0,
+    "z1": 60.0,
+    "r": 9.25
+   },
+   "keepouts": [
+    {
+     "name": "取料区（几叠裁片）",
+     "box": [
+      [
+       -300.0,
+       -300.0,
+       0.0
+      ],
+      [
+       1500.0,
+       1100.0,
+       100.0
+      ]
+     ]
+    },
+    {
+     "name": "放料区",
+     "box": [
+      [
+       1800.0,
+       600.0,
+       0.0
+      ],
+      [
+       2400.0,
+       1200.0,
+       100.0
+      ]
+     ]
+    }
+   ],
+   "span_mm": 2993.0,
+   "col_x_mm": [
+    -400.0,
+    2593.0
+   ],
+   "beam_bottom_mm": 756.0,
+   "part_size_mm": [
+    600.0,
+    400.0
+   ],
+   "concept_slide_x_mm": 750.0,
+   "x_support": "both_sides",
+   "x_rails_y": [
+    -171.352,
+    1032.648
+   ],
+   "x_module_b": {
+    "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+    "model": "EGC-80-TB-KF-GK",
+    "box": [
+     [
+      -143.0,
+      991.648,
+      679.5
+     ],
+     [
+      2543.0,
+      1073.648,
+      756.0
+     ]
+    ],
+    "length_mm": 2686
+   },
+   "adapter_b": [
+    [
+     -80.0,
+     991.648,
+     669.5
+    ],
+    [
+     80.0,
+     1073.648,
+     679.5
+    ]
+   ],
+   "beam_b": [
+    [
+     -450.0,
+     992.648,
+     756.0
+    ],
+    [
+     2643.0,
+     1072.648,
+     916.0
+    ]
+   ],
+   "ties": [
+    [
+     [
+      -440.0,
+      -131.352,
+      756.0
+     ],
+     [
+      -360.0,
+      992.648,
+      916.0
+     ]
+    ],
+    [
+     [
+      2553.0,
+      -131.352,
+      756.0
+     ],
+     [
+      2633.0,
+      992.648,
+      916.0
+     ]
+    ]
+   ]
+  },
+  "parts": [
+   {
+    "name": "横梁（矩形管）后",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 8462448.0,
+    "cog_mm": [
+     1096.5,
+     -171.352,
+     836.0
+    ],
+    "mass_kg": 22.8486
+   },
+   {
+    "name": "横梁（矩形管）前",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 8462448.0,
+    "cog_mm": [
+     1096.5,
+     1032.648,
+     836.0
+    ],
+    "mass_kg": 22.8486
+   },
+   {
+    "name": "端横撑（矩形管）左",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 3075264.0,
+    "cog_mm": [
+     -400.0,
+     430.648,
+     836.0
+    ],
+    "mass_kg": 8.3032
+   },
+   {
+    "name": "端横撑（矩形管）右",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 3075264.0,
+    "cog_mm": [
+     2593.0,
+     430.648,
+     836.0
+    ],
+    "mass_kg": 8.3032
+   },
+   {
+    "name": "立柱与地脚板 左后",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 1985664.0,
+    "cog_mm": [
+     -400.0,
+     -171.352,
+     325.52
+    ],
+    "mass_kg": 5.3613
+   },
+   {
+    "name": "立柱与地脚板 右后",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 1985664.0,
+    "cog_mm": [
+     2593.0,
+     -171.352,
+     325.52
+    ],
+    "mass_kg": 5.3613
+   },
+   {
+    "name": "立柱与地脚板 左前",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 1985664.0,
+    "cog_mm": [
+     -400.0,
+     1032.648,
+     325.52
+    ],
+    "mass_kg": 5.3613
+   },
+   {
+    "name": "立柱与地脚板 右前",
+    "kind": "frame",
+    "body": "base",
+    "material": "6061-T6",
+    "volume_mm3": 1985664.0,
+    "cog_mm": [
+     2593.0,
+     1032.648,
+     325.52
+    ],
+    "mass_kg": 5.3613
+   },
+   {
+    "name": "j1_x 直线模组 EGC-80-TB-KF-GK（外形）",
+    "kind": "module",
+    "body": "base",
+    "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+    "joint": "j1_x",
+    "volume_mm3": 16849278.0,
+    "cog_mm": [
+     1200.0,
+     -171.352,
+     717.75
+    ]
+   },
+   {
+    "name": "j2_y 直线模组 EGC-80-TB-KF-GK（外形）",
+    "kind": "module",
+    "body": "x",
+    "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+    "joint": "j2_y",
+    "volume_mm3": 8067078.0,
+    "cog_mm": [
+     0.0,
+     430.648,
+     631.25
+    ]
+   },
+   {
+    "name": "j3_z 直线模组 EGC-50-TB-KF-GK（外形）",
+    "kind": "module",
+    "body": "y",
+    "component": "linear_module.festo-se-co-kg.egc-50-tb-kf-gk",
+    "joint": "j3_z",
+    "volume_mm3": 928200.0,
+    "cog_mm": [
+     0.0,
+     -109.352,
+     347.5
+    ]
+   },
+   {
+    "name": "j1_x 直线模组 EGC-80-TB-KF-GK（外形，前边一根）",
+    "kind": "module",
+    "body": "base",
+    "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+    "joint": "j1_x",
+    "pair": true,
+    "volume_mm3": 16849278.0,
+    "cog_mm": [
+     1200.0,
+     1032.648,
+     717.75
+    ]
+   },
+   {
+    "name": "Y 模组连接板（后）",
+    "kind": "made",
+    "body": "x",
+    "material": "6061-T6",
+    "volume_mm3": 131200.0,
+    "cog_mm": [
+     -0.0,
+     -171.352,
+     674.5
+    ],
+    "mass_kg": 0.3542
+   },
+   {
+    "name": "Y 模组连接板（前）",
+    "kind": "made",
+    "body": "x",
+    "material": "6061-T6",
+    "volume_mm3": 131200.0,
+    "cog_mm": [
+     -0.0,
+     1032.648,
+     674.5
+    ],
+    "mass_kg": 0.3542
+   },
+   {
+    "name": "Z 轴连接板（L 形）",
+    "kind": "made",
+    "body": "y",
+    "material": "6061-T6",
+    "volume_mm3": 363621.9,
+    "cog_mm": [
+     0.0,
+     -120.019,
+     407.313
+    ],
+    "mass_kg": 0.9818
+   },
+   {
+    "name": "管夹",
+    "kind": "made",
+    "body": "z",
+    "material": "6061-T6",
+    "volume_mm3": 84000.0,
+    "cog_mm": [
+     0.0,
+     -48.817,
+     247.5
+    ],
+    "mass_kg": 0.2268
+   },
+   {
+    "name": "竖杆 40×60×4 矩形管（长 137.5 mm）",
+    "kind": "made",
+    "body": "z",
+    "material": "6061-T6",
+    "length_mm": 137.5,
+    "tool": true,
+    "volume_mm3": 101200.0,
+    "cog_mm": [
+     0.0,
+     -38.102,
+     198.75
+    ],
+    "mass_kg": 0.2732
+   },
+   {
+    "name": "C 轴支架（L 形）",
+    "kind": "made",
+    "body": "z",
+    "material": "6061-T6",
+    "tool": true,
+    "volume_mm3": 57680.7,
+    "cog_mm": [
+     9.562,
+     -11.6,
+     115.244
+    ],
+    "mass_kg": 0.1557
+   },
+   {
+    "name": "j4_c 转动模组 XM540-W270（外形）",
+    "kind": "actuator",
+    "body": "z",
+    "component": "smart_actuator.robotis.xm540-w270",
+    "joint": "j4_c",
+    "tool": true,
+    "volume_mm3": 135026.4,
+    "cog_mm": [
+     0.0,
+     0.0,
+     94.415
+    ]
+   },
+   {
+    "name": "转动头板",
+    "kind": "made",
+    "body": "c",
+    "material": "7075-T6",
+    "tool": true,
+    "volume_mm3": 118521.3,
+    "cog_mm": [
+     0.0,
+     -0.0,
+     65.0
+    ],
+    "mass_kg": 0.333
+   },
+   {
+    "name": "吸盘（外形）",
+    "kind": "gripper",
+    "body": "c",
+    "tool": true,
+    "volume_mm3": 2688.0,
+    "cog_mm": [
+     0.0,
+     -0.0,
+     55.0
+    ]
+   }
+  ],
+  "interferences": [],
+  "keepout_hits": [],
+  "step": "assembly.step"
+ },
+ "moving": {
+  "j1_x": {
+   "mass_kg": 10.5284,
+   "cog_mm": [
+    0.0,
+    430.65,
+    639.84
+   ]
+  },
+  "j2_y": {
+   "mass_kg": 2.6618,
+   "cog_mm": [
+    0.0,
+    -103.97,
+    426.75
+   ]
+  },
+  "j3_z": {
+   "mass_kg": 0.9507,
+   "cog_mm": [
+    1.57,
+    -36.54,
+    185.26
+   ]
+  },
+  "j4_c": {
+   "mass_kg": 0.433,
+   "cog_mm": [
+    0.0,
+    0.0,
+    61.54
+   ]
+  },
+  "all": {
+   "mass_kg": 14.5739,
+   "cog_mm": [
+    0.1,
+    289.73,
+    554.09
+   ]
+  }
+ },
+ "reverify": {
+  "status": "pass",
+  "rounds": [
+   {
+    "moving_masses": {
+     "j1_x": [
+      [
+       "EGC-120-TB-KF-GK 滑台（后）",
+       2.18
+      ],
+      [
+       "EGC-120-TB-KF-GK 滑台（前）",
+       2.18
+      ],
+      [
+       "EGC-70-TB-KF-GK 本体（不含滑台）",
+       5.88
+      ],
+      [
+       "Y 模组连接板（后）",
+       0.5184
+      ],
+      [
+       "Y 模组连接板（前）",
+       0.5184
+      ]
+     ],
+     "j2_y": [
+      [
+       "EGC-70-TB-KF-GK 滑台",
+       0.37
+      ],
+      [
+       "EGC-50-TB-KF-GK 本体（不含滑台）",
+       1.06
+      ],
+      [
+       "Z 轴连接板（L 形）",
+       0.9818
+      ]
+     ],
+     "j3_z": [
+      [
+       "EGC-50-TB-KF-GK 滑台",
+       0.13
+      ],
+      [
+       "管夹",
+       0.2268
+      ],
+      [
+       "竖杆 40×60×4 矩形管（长 137.5 mm）",
+       0.2732
+      ],
+      [
+       "C 轴支架（L 形）",
+       0.1557
+      ],
+      [
+       "XM540-W270 转动模组",
+       0.165
+      ]
+     ],
+     "j4_c": [
+      [
+       "转动头板",
+       0.333
+      ],
+      [
+       "工件（单片）",
+       0.1
+      ]
+     ]
+    },
+    "loads": {
+     "j1_x": {
+      "thrust_n": 122.5531,
+      "thrust_peak_raw_n": 132.8467,
+      "thrust_rms_n": 54.6949,
+      "speed_mm_s": 3047.387,
+      "force_lateral_n": 10.7738,
+      "force_normal_n": 105.8269,
+      "moment_roll_nm": 0.0,
+      "moment_pitch_nm": 9.8271,
+      "moment_yaw_nm": 0.0,
+      "pair": {
+       "qty": 2,
+       "spacing_mm": 1126.0,
+       "mid_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "total": {
+        "thrust_n": 199.6569,
+        "force_lateral_n": 21.5475,
+        "force_normal_n": 164.5502,
+        "moment_roll_nm": 26.5194,
+        "moment_pitch_nm": 19.6542,
+        "moment_yaw_nm": 25.588
+       },
+       "moment_at_mid_nm": [
+        26.5194,
+        19.6542,
+        25.588
+       ],
+       "note": "X 两边各一根同型号模组（都带电机、电子同步）：X 关节处的总反力按简支分给两边——推力、侧向力、法向力各一半，滚转力矩变成两边法向力 ±M/距离、偏摆力矩变成两边推力 ±M/距离、俯仰力矩两边各一半；两滑台中心距 = Y 模组长（ADR-0115 44.5.7）。反力从 X 关节原点搬到两滑台中点时按各分量绝对值的最大相加（偏保守）"
+      }
+     },
+     "j2_y": {
+      "thrust_n": 21.5475,
+      "thrust_peak_raw_n": 23.7693,
+      "thrust_rms_n": 11.8056,
+      "speed_mm_s": 1306.023,
+      "force_lateral_n": 50.2775,
+      "force_normal_n": 53.9248,
+      "moment_roll_nm": 12.5936,
+      "moment_pitch_nm": 5.6944,
+      "moment_yaw_nm": 0.461
+     },
+     "j3_z": {
+      "thrust_n": 30.265,
+      "thrust_peak_raw_n": 31.9853,
+      "thrust_rms_n": 15.0965,
+      "speed_mm_s": 725.777,
+      "force_lateral_n": 18.3293,
+      "force_normal_n": 7.8554,
+      "moment_roll_nm": 1.1032,
+      "moment_pitch_nm": 1.9065,
+      "moment_yaw_nm": 1.8651
+     }
+    },
+    "picks": {
+     "j1_x": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+     "j2_y": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+     "j3_z": "linear_module.festo-se-co-kg.egc-50-tb-kf-gk",
+     "j4_c": "smart_actuator.robotis.xm540-w270"
+    }
+   },
+   {
+    "moving_masses": {
+     "j1_x": [
+      [
+       "EGC-80-TB-KF-GK 滑台（后）",
+       0.62
+      ],
+      [
+       "EGC-80-TB-KF-GK 滑台（前）",
+       0.62
+      ],
+      [
+       "EGC-80-TB-KF-GK 本体（不含滑台）",
+       8.58
+      ],
+      [
+       "Y 模组连接板（后）",
+       0.3542
+      ],
+      [
+       "Y 模组连接板（前）",
+       0.3542
+      ]
+     ],
+     "j2_y": [
+      [
+       "EGC-80-TB-KF-GK 滑台",
+       0.62
+      ],
+      [
+       "EGC-50-TB-KF-GK 本体（不含滑台）",
+       1.06
+      ],
+      [
+       "Z 轴连接板（L 形）",
+       0.9818
+      ]
+     ],
+     "j3_z": [
+      [
+       "EGC-50-TB-KF-GK 滑台",
+       0.13
+      ],
+      [
+       "管夹",
+       0.2268
+      ],
+      [
+       "竖杆 40×60×4 矩形管（长 137.5 mm）",
+       0.2732
+      ],
+      [
+       "C 轴支架（L 形）",
+       0.1557
+      ],
+      [
+       "XM540-W270 转动模组",
+       0.165
+      ]
+     ],
+     "j4_c": [
+      [
+       "转动头板",
+       0.333
+      ],
+      [
+       "工件（单片）",
+       0.1
+      ]
+     ]
+    },
+    "loads": {
+     "j1_x": {
+      "thrust_n": 119.1544,
+      "thrust_peak_raw_n": 129.1076,
+      "thrust_rms_n": 52.8863,
+      "speed_mm_s": 3047.387,
+      "force_lateral_n": 11.4834,
+      "force_normal_n": 102.875,
+      "moment_roll_nm": 0.0,
+      "moment_pitch_nm": 11.3799,
+      "moment_yaw_nm": 0.0,
+      "pair": {
+       "qty": 2,
+       "spacing_mm": 1204.0,
+       "mid_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "total": {
+        "thrust_n": 193.0547,
+        "force_lateral_n": 22.9668,
+        "force_normal_n": 159.6609,
+        "moment_roll_nm": 27.7456,
+        "moment_pitch_nm": 22.7599,
+        "moment_yaw_nm": 27.243
+       },
+       "moment_at_mid_nm": [
+        27.7456,
+        22.7599,
+        27.243
+       ],
+       "note": "X 两边各一根同型号模组（都带电机、电子同步）：X 关节处的总反力按简支分给两边——推力、侧向力、法向力各一半，滚转力矩变成两边法向力 ±M/距离、偏摆力矩变成两边推力 ±M/距离、俯仰力矩两边各一半；两滑台中心距 = Y 模组长（ADR-0115 44.5.7）。反力从 X 关节原点搬到两滑台中点时按各分量绝对值的最大相加（偏保守）"
+      }
+     },
+     "j2_y": {
+      "thrust_n": 22.9668,
+      "thrust_peak_raw_n": 25.3349,
+      "thrust_rms_n": 12.5833,
+      "speed_mm_s": 1306.023,
+      "force_lateral_n": 53.5892,
+      "force_normal_n": 56.3773,
+      "moment_roll_nm": 12.5936,
+      "moment_pitch_nm": 5.6944,
+      "moment_yaw_nm": 0.461
+     },
+     "j3_z": {
+      "thrust_n": 30.265,
+      "thrust_peak_raw_n": 31.9853,
+      "thrust_rms_n": 15.0965,
+      "speed_mm_s": 725.777,
+      "force_lateral_n": 18.3293,
+      "force_normal_n": 7.8554,
+      "moment_roll_nm": 1.1032,
+      "moment_pitch_nm": 1.9065,
+      "moment_yaw_nm": 1.8651
+     }
+    },
+    "picks": {
+     "j1_x": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+     "j2_y": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+     "j3_z": "linear_module.festo-se-co-kg.egc-50-tb-kf-gk",
+     "j4_c": "smart_actuator.robotis.xm540-w270"
+    }
+   }
+  ],
+  "loads": {
+   "j1_x": {
+    "thrust_n": 119.1544,
+    "thrust_peak_raw_n": 129.1076,
+    "thrust_rms_n": 52.8863,
+    "speed_mm_s": 3047.387,
+    "force_lateral_n": 11.4834,
+    "force_normal_n": 102.875,
+    "moment_roll_nm": 0.0,
+    "moment_pitch_nm": 11.3799,
+    "moment_yaw_nm": 0.0,
+    "pair": {
+     "qty": 2,
+     "spacing_mm": 1204.0,
+     "mid_offset_mm": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "total": {
+      "thrust_n": 193.0547,
+      "force_lateral_n": 22.9668,
+      "force_normal_n": 159.6609,
+      "moment_roll_nm": 27.7456,
+      "moment_pitch_nm": 22.7599,
+      "moment_yaw_nm": 27.243
+     },
+     "moment_at_mid_nm": [
+      27.7456,
+      22.7599,
+      27.243
+     ],
+     "note": "X 两边各一根同型号模组（都带电机、电子同步）：X 关节处的总反力按简支分给两边——推力、侧向力、法向力各一半，滚转力矩变成两边法向力 ±M/距离、偏摆力矩变成两边推力 ±M/距离、俯仰力矩两边各一半；两滑台中心距 = Y 模组长（ADR-0115 44.5.7）。反力从 X 关节原点搬到两滑台中点时按各分量绝对值的最大相加（偏保守）"
+    }
+   },
+   "j2_y": {
+    "thrust_n": 22.9668,
+    "thrust_peak_raw_n": 25.3349,
+    "thrust_rms_n": 12.5833,
+    "speed_mm_s": 1306.023,
+    "force_lateral_n": 53.5892,
+    "force_normal_n": 56.3773,
+    "moment_roll_nm": 12.5936,
+    "moment_pitch_nm": 5.6944,
+    "moment_yaw_nm": 0.461
+   },
+   "j3_z": {
+    "thrust_n": 30.265,
+    "thrust_peak_raw_n": 31.9853,
+    "thrust_rms_n": 15.0965,
+    "speed_mm_s": 725.777,
+    "force_lateral_n": 18.3293,
+    "force_normal_n": 7.8554,
+    "moment_roll_nm": 1.1032,
+    "moment_pitch_nm": 1.9065,
+    "moment_yaw_nm": 1.8651
+   }
+  },
+  "picks": {
+   "j1_x": {
+    "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+    "model": "EGC-80-TB-KF-GK",
+    "mass_kg": 17.88,
+    "carriage_kg": 0.62,
+    "body_kg": 17.26,
+    "checks": [
+     {
+      "check": "L1",
+      "status": "pass",
+      "message": "行程 ≤ 最大工作行程（订货时任选）：需要 2400 mm，能力 8500 mm"
+     },
+     {
+      "check": "L2",
+      "status": "pass",
+      "message": "最高速度（厂商：目录表格 70–185 合并为一格 5）：需要 3.043 m/s，能力 5 m/s"
+     },
+     {
+      "check": "L3",
+      "status": "pass",
+      "message": "最大加速度：需要 13.23 m/s²，能力 50 m/s²"
+     },
+     {
+      "check": "L4",
+      "status": "pass",
+      "message": "推力 × 安全系数 ≤ 最大推力：需要 143 N，能力 350 N"
+     },
+     {
+      "check": "L5",
+      "status": "pass",
+      "message": "载荷比较系数 fv = Σ 载荷 × 安全系数 / 允许值 = 0.186（侧向力 Fy 13.8/3050 N，法向力 Fz 123/3050 N，俯仰力矩 My 13.7/97 N·m）≤ 1（厂商：参考寿命 5000 km 下的最大允许值（动态；几项同时作用时还要满足载荷比较系数 fv ≤ 1）；标准滑台 GK/GP）"
+     },
+     {
+      "check": "L6",
+      "status": "not_applicable",
+      "message": "重复定位精度 ±0.08 mm（只报数，整机合成）"
+     }
+    ]
+   },
+   "j2_y": {
+    "component": "linear_module.festo-se-co-kg.egc-80-tb-kf-gk",
+    "model": "EGC-80-TB-KF-GK",
+    "mass_kg": 9.2,
+    "carriage_kg": 0.62,
+    "body_kg": 8.58,
+    "checks": [
+     {
+      "check": "L1",
+      "status": "pass",
+      "message": "行程 ≤ 最大工作行程（订货时任选）：需要 1000 mm，能力 8500 mm"
+     },
+     {
+      "check": "L2",
+      "status": "pass",
+      "message": "最高速度（厂商：目录表格 70–185 合并为一格 5）：需要 1.304 m/s，能力 5 m/s"
+     },
+     {
+      "check": "L3",
+      "status": "pass",
+      "message": "最大加速度：需要 5.671 m/s²，能力 50 m/s²"
+     },
+     {
+      "check": "L4",
+      "status": "pass",
+      "message": "推力 × 安全系数 ≤ 最大推力：需要 27.56 N，能力 350 N"
+     },
+     {
+      "check": "L5",
+      "status": "pass",
+      "message": "载荷比较系数 fv = Σ 载荷 × 安全系数 / 允许值 = 0.539（侧向力 Fy 64.3/3050 N，法向力 Fz 67.7/3050 N，滚转力矩 Mx 15.1/36 N·m，俯仰力矩 My 6.83/97 N·m，偏摆力矩 Mz 0.553/97 N·m）≤ 1（厂商：参考寿命 5000 km 下的最大允许值（动态；几项同时作用时还要满足载荷比较系数 fv ≤ 1）；标准滑台 GK/GP）"
+     },
+     {
+      "check": "L6",
+      "status": "not_applicable",
+      "message": "重复定位精度 ±0.08 mm（只报数，整机合成）"
+     }
+    ]
+   },
+   "j3_z": {
+    "component": "linear_module.festo-se-co-kg.egc-50-tb-kf-gk",
+    "model": "EGC-50-TB-KF-GK",
+    "mass_kg": 1.19,
+    "carriage_kg": 0.13,
+    "body_kg": 1.06,
+    "checks": [
+     {
+      "check": "L1",
+      "status": "pass",
+      "message": "行程 ≤ 最大工作行程（订货时任选）：需要 300 mm，能力 1900 mm"
+     },
+     {
+      "check": "L2",
+      "status": "pass",
+      "message": "最高速度（厂商：目录表格 70–185 合并为一格 5）：需要 0.7222 m/s，能力 3 m/s"
+     },
+     {
+      "check": "L3",
+      "status": "pass",
+      "message": "最大加速度：需要 12.04 m/s²，能力 50 m/s²"
+     },
+     {
+      "check": "L4",
+      "status": "pass",
+      "message": "推力 × 安全系数 ≤ 最大推力：需要 36.32 N，能力 50 N"
+     },
+     {
+      "check": "L5",
+      "status": "pass",
+      "message": "载荷比较系数 fv = Σ 载荷 × 安全系数 / 允许值 = 0.879（侧向力 Fy 22/650 N，法向力 Fz 9.43/650 N，滚转力矩 Mx 1.32/3.5 N·m，俯仰力矩 My 2.29/10 N·m，偏摆力矩 Mz 2.24/10 N·m）≤ 1（厂商：参考寿命 5000 km 下的最大允许值（动态；几项同时作用时还要满足载荷比较系数 fv ≤ 1）；标准滑台 GK/GP）"
+     },
+     {
+      "check": "L6",
+      "status": "not_applicable",
+      "message": "重复定位精度 ±0.08 mm（只报数，整机合成）"
+     }
+    ]
+   },
+   "j4_c": {
+    "component": "smart_actuator.robotis.xm540-w270",
+    "model": "XM540-W270",
+    "mass_kg": 0.165,
+    "carriage_kg": null,
+    "body_kg": null,
+    "checks": [
+     {
+      "check": "S1",
+      "status": "pass",
+      "message": "峰值力矩 × 安全系数 ≤ 堵转力矩：需要 0.0516 N·m，能力 10.6 N·m"
+     },
+     {
+      "check": "S2",
+      "status": "unknown",
+      "message": "厂商没给连续额定力矩（堵转力矩不能当连续值用），连续力矩判待确认；连续需求 × 安全系数 0.0288 N·m，是堵转力矩的 0%"
+     },
+     {
+      "check": "S3",
+      "status": "pass",
+      "message": "动作过程 613 个工作点里最紧的一点（0.0249 N·m）：转速 ≤ n₀(1 − T·SF/Tₛ)：需要 21.7 rpm，能力 29.9 rpm"
+     },
+     {
+      "check": "S4",
+      "status": "not_applicable",
+      "message": "回差 15 arcmin（只报数，整机合成重复定位精度）"
+     }
+    ]
+   }
+  },
+  "same_as_step1": {
+   "j1_x": false,
+   "j2_y": false,
+   "j3_z": true,
+   "j4_c": true
+  },
+  "loads_vs_step1": {
+   "j1_x": {
+    "thrust_n": {
+     "step1": 358.3861,
+     "cad": 119.1544
+    },
+    "force_lateral_n": {
+     "step1": 10.9199,
+     "cad": 11.4834
+    },
+    "force_normal_n": {
+     "step1": 282.6168,
+     "cad": 102.875
+    },
+    "moment_roll_nm": {
+     "step1": 0.0,
+     "cad": 0.0
+    },
+    "moment_pitch_nm": {
+     "step1": 2.2935,
+     "cad": 11.3799
+    },
+    "moment_yaw_nm": {
+     "step1": 0.0,
+     "cad": 0.0
+    }
+   },
+   "j2_y": {
+    "thrust_n": {
+     "step1": 21.8399,
+     "cad": 22.9668
+    },
+    "force_lateral_n": {
+     "step1": 50.9597,
+     "cad": 53.5892
+    },
+    "force_normal_n": {
+     "step1": 46.5712,
+     "cad": 56.3773
+    },
+    "moment_roll_nm": {
+     "step1": 4.5871,
+     "cad": 12.5936
+    },
+    "moment_pitch_nm": {
+     "step1": 1.9659,
+     "cad": 5.6944
+    },
+    "moment_yaw_nm": {
+     "step1": 0.043,
+     "cad": 0.461
+    }
+   },
+   "j3_z": {
+    "thrust_n": {
+     "step1": 16.0151,
+     "cad": 30.265
+    },
+    "force_lateral_n": {
+     "step1": 9.6992,
+     "cad": 18.3293
+    },
+    "force_normal_n": {
+     "step1": 4.1568,
+     "cad": 7.8554
+    },
+    "moment_roll_nm": {
+     "step1": 0.043,
+     "cad": 1.1032
+    },
+    "moment_pitch_nm": {
+     "step1": 2.2984,
+     "cad": 1.9065
+    },
+    "moment_yaw_nm": {
+     "step1": 5.363,
+     "cad": 1.8651
+    }
+   }
+  },
+  "cycle_time": {
+   "status": "pass",
+   "total_s": 2.96,
+   "limit_s": 3.0,
+   "note": "一圈 6 段直线动作加停留 2.96 s，要求 ≤ 3 s；各轴的速度、加速度由所选模组核（L2、L3）；停稳时间另看横梁一阶频率"
+  },
+  "repeatability": {
+   "rows": [
+    {
+     "joint": "j1_x",
+     "model": "EGC-80-TB-KF-GK",
+     "repeatability_mm": 0.08
+    },
+    {
+     "joint": "j2_y",
+     "model": "EGC-80-TB-KF-GK",
+     "repeatability_mm": 0.08
+    },
+    {
+     "joint": "j3_z",
+     "model": "EGC-50-TB-KF-GK",
+     "repeatability_mm": 0.08
+    }
+   ],
+   "worst_mm": 0.24,
+   "target_mm": 1.0,
+   "status": "pass",
+   "note": "各轴重复定位精度最坏相加 ±0.24 mm，要求 ±1 mm（只含直线模组本身；横梁变形与振动在有限元那一步，抓手放料偏差没有公开数据）；C 轴 j4_c 在工具点的轴线上，转角误差不影响放料位置（裁片转角精度需求没给）"
+  },
+  "motors": {
+   "j1_x": {
+    "status": "unknown",
+    "lead_mm": 90,
+    "torque_nm": 2.0481,
+    "speed_rpm": 2029.0,
+    "note": "两根各一台：电机轴上要 2.05 N·m（推力 × 安全系数 1.2 × 每转行程 90 mm / 2π，传动效率厂商没给、未计）、2029 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选"
+   },
+   "j2_y": {
+    "status": "unknown",
+    "lead_mm": 90,
+    "torque_nm": 0.3948,
+    "speed_rpm": 869.5,
+    "note": "电机轴上要 0.395 N·m（推力 × 安全系数 1.2 × 每转行程 90 mm / 2π，传动效率厂商没给、未计）、870 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选"
+   },
+   "j3_z": {
+    "status": "unknown",
+    "lead_mm": 58,
+    "torque_nm": 0.3353,
+    "speed_rpm": 747.1,
+    "note": "电机轴上要 0.335 N·m（推力 × 安全系数 1.2 × 每转行程 58 mm / 2π，传动效率厂商没给、未计）、747 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选"
+   }
+  },
+  "moving_masses": {
+   "j1_x": [
+    [
+     "EGC-80-TB-KF-GK 滑台（后）",
+     0.62
+    ],
+    [
+     "EGC-80-TB-KF-GK 滑台（前）",
+     0.62
+    ],
+    [
+     "EGC-80-TB-KF-GK 本体（不含滑台）",
+     8.58
+    ],
+    [
+     "Y 模组连接板（后）",
+     0.3542
+    ],
+    [
+     "Y 模组连接板（前）",
+     0.3542
+    ]
+   ],
+   "j2_y": [
+    [
+     "EGC-80-TB-KF-GK 滑台",
+     0.62
+    ],
+    [
+     "EGC-50-TB-KF-GK 本体（不含滑台）",
+     1.06
+    ],
+    [
+     "Z 轴连接板（L 形）",
+     0.9818
+    ]
+   ],
+   "j3_z": [
+    [
+     "EGC-50-TB-KF-GK 滑台",
+     0.13
+    ],
+    [
+     "管夹",
+     0.2268
+    ],
+    [
+     "竖杆 40×60×4 矩形管（长 137.5 mm）",
+     0.2732
+    ],
+    [
+     "C 轴支架（L 形）",
+     0.1557
+    ],
+    [
+     "XM540-W270 转动模组",
+     0.165
+    ]
+   ],
+   "j4_c": [
+    [
+     "转动头板",
+     0.333
+    ],
+    [
+     "工件（单片）",
+     0.1
+    ]
+   ]
+  },
+  "mbd": {
+   "drives": [
+    {
+     "joint": "j1_x",
+     "kind": "path",
+     "unit_force": "N",
+     "peak": 212.96108394695284,
+     "rms": 105.77262203124448,
+     "peak_settled": 193.05474847699952,
+     "speed_max": 3047.386506366326,
+     "unit_speed": "mm/s",
+     "speed_max_raw": 3047.386506366326,
+     "power_peak_w": 642.750109147062,
+     "power_mean_w": -0.10857333669268614,
+     "inertia_max_kgm2": 14.573900000000002
+    },
+    {
+     "joint": "j2_y",
+     "kind": "path",
+     "unit_force": "N",
+     "peak": 25.334940205162603,
+     "rms": 12.583252323983032,
+     "peak_settled": 22.966780682317864,
+     "speed_max": 1306.0227884441372,
+     "unit_speed": "mm/s",
+     "speed_max_raw": 1306.0227884441372,
+     "power_peak_w": 32.77064646266755,
+     "power_mean_w": -0.005535616954448525,
+     "inertia_max_kgm2": 4.0455000000000005
+    },
+    {
+     "joint": "j3_z",
+     "kind": "path",
+     "unit_force": "N",
+     "peak": 31.985270290280173,
+     "rms": 15.096514593630902,
+     "peak_settled": 30.264998472714332,
+     "speed_max": 725.777381523686,
+     "unit_speed": "mm/s",
+     "speed_max_raw": 725.777381523686,
+     "power_peak_w": 22.607766750455134,
+     "power_mean_w": -0.004446786382475664,
+     "inertia_max_kgm2": 1.3837000000000002
+    },
+    {
+     "joint": "j4_c",
+     "kind": "path",
+     "unit_force": "N·m",
+     "peak": 0.04740026325716547,
+     "rms": 0.023542564773622127,
+     "peak_settled": 0.04296956857656929,
+     "speed_max": 21.767046474030025,
+     "unit_speed": "rpm",
+     "speed_max_raw": 21.767046474030025,
+     "power_peak_w": 0.10700972461776825,
+     "power_mean_w": -1.8076051338408603e-05,
+     "inertia_max_kgm2": 0.004336663333333383
+    }
+   ],
+   "tracking_error_mm": 0.610205,
+   "settle_window_s": 0.008,
+   "reactions_max_abs": {
+    "y_beam": {
+     "fx": 193.05474847699952,
+     "fy": 22.966780682317868,
+     "fz": 159.66086047271435,
+     "mx": 27.745602138073572,
+     "my": 22.75989330570603,
+     "mz": 27.243005596562153
+    },
+    "z_housing": {
+     "fx": 53.58915492515398,
+     "fy": 22.966780682317868,
+     "fz": 56.377256472714336,
+     "mx": 5.69435910057273,
+     "my": 12.593614672895562,
+     "mz": 0.4610470900699486
+    },
+    "z_slide": {
+     "fx": 18.329332262992352,
+     "fy": 7.855428112748296,
+     "fz": 30.264998472714332,
+     "mx": 1.9065438828165924,
+     "my": 1.8650541688542939,
+     "mz": 1.103234788946593
+    }
+   }
+  },
+  "open_items": [
+   "j4_c（XM540-W270）：S2 厂商没给连续额定力矩（堵转力矩不能当连续值用），连续力矩判待确认；连续需求 × 安全系数 0.0288 N·m，是堵转力矩的 0%",
+   "抓手（SPF 15）：G2 厂商没写适用材料，伤不伤工件、透气工件漏不漏气判待确认",
+   "抓手（SPF 15）：G3 一次只取一片（分层）可靠不可靠，没有公开数据，判待确认",
+   "质量没计入：抓手质量厂商没给（未计入运动质量）",
+   "电机（j1_x）：两根各一台：电机轴上要 2.05 N·m（推力 × 安全系数 1.2 × 每转行程 90 mm / 2π，传动效率厂商没给、未计）、2029 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选",
+   "电机（j2_y）：电机轴上要 0.395 N·m（推力 × 安全系数 1.2 × 每转行程 90 mm / 2π，传动效率厂商没给、未计）、870 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选",
+   "电机（j3_z）：电机轴上要 0.335 N·m（推力 × 安全系数 1.2 × 每转行程 58 mm / 2π，传动效率厂商没给、未计）、747 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选",
+   "竖直轴断电会下滑：要带抱闸的电机（库里没有电机，未选）"
+  ]
+ },
+ "frame_loads": {
+  "x_module_static_kg": 34.52,
+  "moving_kg": 14.5739,
+  "thrust_x_n": 193.0547,
+  "thrust_y_n": 22.9668,
+  "inertia_z_n": 16.6909,
+  "cog_all_worst_mm": [
+   0.102,
+   567.319,
+   549.34
+  ],
+  "cog_y_worst_mm": [
+   0.368,
+   923.004,
+   313.805
+  ],
+  "cog_z_worst_mm": [
+   1.076,
+   974.893,
+   96.544
+  ],
+  "tool_worst_mm": [
+   0.0,
+   1000.0,
+   0.0
+  ]
+ },
+ "frame_formula": {
+  "span_mm": 2993.0,
+  "beam_I_mm4": 8936512.0,
+  "column_I_mm4": 3335872.0,
+  "column_h_mm": 756.0,
+  "rails_y_mm": [
+   -171.35,
+   1032.65
+  ],
+  "front_share": 0.6135,
+  "couple_n": 9.961,
+  "sag_mm": 0.321,
+  "sway_mm": 0.0302,
+  "sway_y_mm": 0.0036,
+  "deflection_mm": 0.3224,
+  "beam_I_lateral_mm4": 2948672.0,
+  "tool_frame_mm": 0.3548,
+  "f1_vertical_hz": 31.34,
+  "f1_sway_hz": 40.24,
+  "f1_lateral_hz": 18.0,
+  "formulas": [
+   "前梁分得的：(运动部分重量 + Z 惯性力) × 杠杆比 + Y 推力 × 力臂 / 两梁距离",
+   "垂直：5qL⁴/(384EI) + PL³/(48EI)（简支；q 含横梁与一根 X 模组）",
+   "侧移：F·h³/(4·3EI)（四根悬臂立柱，沿 x、沿 y 各算）",
+   "末端点（只算门架）：前梁垂直 + 两个方向侧移，同号相加",
+   "竖直、横梁水平弯曲频率：瑞利法（简支梁 + 前梁分得的运动质量）",
+   "侧摆频率：(1/2π)√(4·3EI/h³ / (柱顶以上全部质量 + 33/140·立柱))"
+  ]
+ },
+ "status": "pass",
+ "open_items": [
+  "j4_c（XM540-W270）：S2 厂商没给连续额定力矩（堵转力矩不能当连续值用），连续力矩判待确认；连续需求 × 安全系数 0.0288 N·m，是堵转力矩的 0%",
+  "抓手（SPF 15）：G2 厂商没写适用材料，伤不伤工件、透气工件漏不漏气判待确认",
+  "抓手（SPF 15）：G3 一次只取一片（分层）可靠不可靠，没有公开数据，判待确认",
+  "质量没计入：抓手质量厂商没给（未计入运动质量）",
+  "电机（j1_x）：两根各一台：电机轴上要 2.05 N·m（推力 × 安全系数 1.2 × 每转行程 90 mm / 2π，传动效率厂商没给、未计）、2029 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选",
+  "电机（j2_y）：电机轴上要 0.395 N·m（推力 × 安全系数 1.2 × 每转行程 90 mm / 2π，传动效率厂商没给、未计）、870 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选",
+  "电机（j3_z）：电机轴上要 0.335 N·m（推力 × 安全系数 1.2 × 每转行程 58 mm / 2π，传动效率厂商没给、未计）、747 rpm；零件库里没有配费斯托模组的电机与电机套件，电机没选",
+  "竖直轴断电会下滑：要带抱闸的电机（库里没有电机，未选）",
+  "X 滑台面高 679.5 mm（方案的关节原点 750 mm）：为让 Z 模组下端高出一叠裁片，X 模组的安装高度由三维装配定，末端点的运动不变",
+  "立柱在 x = -400 mm 与 2593 mm（门架跨度 2993 mm）：落脚处要有与台面同高、能打螺栓的安装面；裁床与送料台之间、立柱旁边的通道位置没有资料，要现场核",
+  "X 模组装在横梁下面用的安装件（型材连接件、滑块螺母）、电机与电机套件的外形没建",
+  "Y 模组两端架在两个 X 滑台上（中心距 1204.0 mm），跨中挂 Z 的下垂没算：零件库没有费斯托模组型材的截面惯性矩（目录里有，要登记后才能算）",
+  "两根 X 模组都带电机、电子同步：同步控制与两边不同步时的别劲没算；零件库没有从动导轨的数据，没考虑一边从动",
+  "门架一阶 26.1 Hz 主要沿 y：两根横梁一起沿 y 摆（四根立柱侧摆）；要停得更快可在立柱之间加斜撑——这一版没改"
+ ],
+ "frame_fea": {
+  "runs": [
+   {
+    "rotation_rad": [
+     6.47e-06,
+     -1.683e-05,
+     3.23e-06
+    ],
+    "rotation_rear_rad": [
+     -6.13e-06,
+     -4.95e-06,
+     2.75e-06
+    ],
+    "u_tool_frame_mm": [
+     0.04105,
+     0.02342,
+     -0.14847
+    ],
+    "u_tool_frame_abs_mm": 0.15581,
+    "tool_point_mm": [
+     1096.5,
+     1000.0,
+     0.0
+    ],
+    "tool_share_front": 0.9729,
+    "study": {
+     "format": "fea-study/1",
+     "name": "gantry-frame",
+     "supports": [
+      {
+       "type": "fixed",
+       "body": "frame",
+       "faces": [
+        67,
+        92,
+        110,
+        111
+       ]
+      }
+     ],
+     "loads": [
+      {
+       "type": "gravity",
+       "body": "frame",
+       "acceleration_m_s2": [
+        0,
+        0,
+        -9.81
+       ]
+      },
+      {
+       "type": "mass",
+       "body": "frame",
+       "faces": [
+        11,
+        79
+       ],
+       "mass_kg": 34.52,
+       "label": "两根 X 模组本体"
+      },
+      {
+       "type": "mass",
+       "body": "frame",
+       "faces": [
+        53
+       ],
+       "mass_kg": 5.6326,
+       "label": "运动部分（后梁分得的）"
+      },
+      {
+       "type": "mass",
+       "body": "frame",
+       "faces": [
+        105
+       ],
+       "mass_kg": 8.9413,
+       "label": "运动部分（前梁分得的）"
+      },
+      {
+       "type": "remote_load",
+       "body": "frame",
+       "faces": [
+        53,
+        105
+       ],
+       "point_mm": [
+        1096.602,
+        567.319,
+        549.34
+       ],
+       "force_n": [
+        193.055,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "type": "remote_load",
+       "body": "frame",
+       "faces": [
+        53,
+        105
+       ],
+       "point_mm": [
+        1096.868,
+        923.004,
+        313.805
+       ],
+       "force_n": [
+        0.0,
+        22.967,
+        0.0
+       ]
+      },
+      {
+       "type": "remote_load",
+       "body": "frame",
+       "faces": [
+        53,
+        105
+       ],
+       "point_mm": [
+        1097.576,
+        974.893,
+        96.544
+       ],
+       "force_n": [
+        0.0,
+        0.0,
+        -16.691
+       ]
+      }
+     ],
+     "steps": [
+      {
+       "id": "s",
+       "type": "static"
+      },
+      {
+       "id": "m",
+       "type": "modal",
+       "n_modes": 4
+      },
+      {
+       "id": "m1",
+       "type": "modal",
+       "n_modes": 1
+      }
+     ],
+     "mesh": {
+      "size_mm": 35.0
+     },
+     "checks": {
+      "convergence": false
+     },
+     "time_limit_s": 3000,
+     "probes": [
+      {
+       "id": "pad_a",
+       "point_mm": [
+        1096.5,
+        -171.352,
+        754.0
+       ]
+      },
+      {
+       "id": "yp_a",
+       "point_mm": [
+        1096.5,
+        -136.352,
+        756.0
+       ]
+      },
+      {
+       "id": "ym_a",
+       "point_mm": [
+        1096.5,
+        -206.352,
+        756.0
+       ]
+      },
+      {
+       "id": "xp_a",
+       "point_mm": [
+        1166.5,
+        -171.352,
+        756.0
+       ]
+      },
+      {
+       "id": "xm_a",
+       "point_mm": [
+        1026.5,
+        -171.352,
+        756.0
+       ]
+      },
+      {
+       "id": "pad",
+       "point_mm": [
+        1096.5,
+        1032.648,
+        754.0
+       ]
+      },
+      {
+       "id": "yp",
+       "point_mm": [
+        1096.5,
+        1067.648,
+        756.0
+       ]
+      },
+      {
+       "id": "ym",
+       "point_mm": [
+        1096.5,
+        997.6479999999999,
+        756.0
+       ]
+      },
+      {
+       "id": "xp",
+       "point_mm": [
+        1166.5,
+        1032.648,
+        756.0
+       ]
+      },
+      {
+       "id": "xm",
+       "point_mm": [
+        1026.5,
+        1032.648,
+        756.0
+       ]
+      }
+     ],
+     "provenance": {
+      "drafted_by": "human",
+      "confirmed_by_human": true
+     }
+    },
+    "notes": [
+     "固定：四块地脚板底面",
+     "加载：重力；两根 X 模组本体质量分在两根横梁底面；运动部分质量按杠杆分在两根横梁跨中的垫块（Y 伸到最远、前梁分得多）；X、Y 轴最大推力的反作用、Z 轴最大惯性力（推力减重量）加在各自运动部分的重心，由两块垫块一起承受（都搬到跨中）"
+    ],
+    "size_mm": 35.0,
+    "u_pad_mm": [
+     0.02914,
+     0.019,
+     -0.14843
+    ],
+    "u_pad_abs_mm": 0.15245,
+    "u_max_mm": 0.152889,
+    "vm_max_mpa": 12.901,
+    "balance": {
+     "available": true,
+     "applied_n": [
+      193.055,
+      22.967,
+      -1320.513732
+     ],
+     "reaction_n": [
+      -193.055304,
+      -22.967005,
+      1320.513531
+     ],
+     "force_error_ratio": 2.731518498913517e-07,
+     "moment_error_ratio": 5.244685308818393e-07
+    },
+    "freqs_hz": [
+     26.2278,
+     28.9,
+     46.0493,
+     48.4056
+    ],
+    "mode1_effective_mass": {
+     "x": 1e-06,
+     "y": 0.651462,
+     "z": 1.6e-05
+    },
+    "mode1_direction": "y",
+    "elements": null
+   },
+   {
+    "rotation_rad": [
+     6.13e-06,
+     -1.591e-05,
+     3.22e-06
+    ],
+    "rotation_rear_rad": [
+     -6.24e-06,
+     -5.09e-06,
+     2.75e-06
+    ],
+    "u_tool_frame_mm": [
+     0.04062,
+     0.02327,
+     -0.14928
+    ],
+    "u_tool_frame_abs_mm": 0.15645,
+    "tool_point_mm": [
+     1096.5,
+     1000.0,
+     0.0
+    ],
+    "tool_share_front": 0.9729,
+    "study": {
+     "format": "fea-study/1",
+     "name": "gantry-frame",
+     "supports": [
+      {
+       "type": "fixed",
+       "body": "frame",
+       "faces": [
+        67,
+        92,
+        110,
+        111
+       ]
+      }
+     ],
+     "loads": [
+      {
+       "type": "gravity",
+       "body": "frame",
+       "acceleration_m_s2": [
+        0,
+        0,
+        -9.81
+       ]
+      },
+      {
+       "type": "mass",
+       "body": "frame",
+       "faces": [
+        11,
+        79
+       ],
+       "mass_kg": 34.52,
+       "label": "两根 X 模组本体"
+      },
+      {
+       "type": "mass",
+       "body": "frame",
+       "faces": [
+        53
+       ],
+       "mass_kg": 5.6326,
+       "label": "运动部分（后梁分得的）"
+      },
+      {
+       "type": "mass",
+       "body": "frame",
+       "faces": [
+        105
+       ],
+       "mass_kg": 8.9413,
+       "label": "运动部分（前梁分得的）"
+      },
+      {
+       "type": "remote_load",
+       "body": "frame",
+       "faces": [
+        53,
+        105
+       ],
+       "point_mm": [
+        1096.602,
+        567.319,
+        549.34
+       ],
+       "force_n": [
+        193.055,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "type": "remote_load",
+       "body": "frame",
+       "faces": [
+        53,
+        105
+       ],
+       "point_mm": [
+        1096.868,
+        923.004,
+        313.805
+       ],
+       "force_n": [
+        0.0,
+        22.967,
+        0.0
+       ]
+      },
+      {
+       "type": "remote_load",
+       "body": "frame",
+       "faces": [
+        53,
+        105
+       ],
+       "point_mm": [
+        1097.576,
+        974.893,
+        96.544
+       ],
+       "force_n": [
+        0.0,
+        0.0,
+        -16.691
+       ]
+      }
+     ],
+     "steps": [
+      {
+       "id": "s",
+       "type": "static"
+      },
+      {
+       "id": "m",
+       "type": "modal",
+       "n_modes": 4
+      },
+      {
+       "id": "m1",
+       "type": "modal",
+       "n_modes": 1
+      }
+     ],
+     "mesh": {
+      "size_mm": 30.0
+     },
+     "checks": {
+      "convergence": false
+     },
+     "time_limit_s": 3000,
+     "probes": [
+      {
+       "id": "pad_a",
+       "point_mm": [
+        1096.5,
+        -171.352,
+        754.0
+       ]
+      },
+      {
+       "id": "yp_a",
+       "point_mm": [
+        1096.5,
+        -136.352,
+        756.0
+       ]
+      },
+      {
+       "id": "ym_a",
+       "point_mm": [
+        1096.5,
+        -206.352,
+        756.0
+       ]
+      },
+      {
+       "id": "xp_a",
+       "point_mm": [
+        1166.5,
+        -171.352,
+        756.0
+       ]
+      },
+      {
+       "id": "xm_a",
+       "point_mm": [
+        1026.5,
+        -171.352,
+        756.0
+       ]
+      },
+      {
+       "id": "pad",
+       "point_mm": [
+        1096.5,
+        1032.648,
+        754.0
+       ]
+      },
+      {
+       "id": "yp",
+       "point_mm": [
+        1096.5,
+        1067.648,
+        756.0
+       ]
+      },
+      {
+       "id": "ym",
+       "point_mm": [
+        1096.5,
+        997.6479999999999,
+        756.0
+       ]
+      },
+      {
+       "id": "xp",
+       "point_mm": [
+        1166.5,
+        1032.648,
+        756.0
+       ]
+      },
+      {
+       "id": "xm",
+       "point_mm": [
+        1026.5,
+        1032.648,
+        756.0
+       ]
+      }
+     ],
+     "provenance": {
+      "drafted_by": "human",
+      "confirmed_by_human": true
+     }
+    },
+    "notes": [
+     "固定：四块地脚板底面",
+     "加载：重力；两根 X 模组本体质量分在两根横梁底面；运动部分质量按杠杆分在两根横梁跨中的垫块（Y 伸到最远、前梁分得多）；X、Y 轴最大推力的反作用、Z 轴最大惯性力（推力减重量）加在各自运动部分的重心，由两块垫块一起承受（都搬到跨中）"
+    ],
+    "size_mm": 30.0,
+    "u_pad_mm": [
+     0.02938,
+     0.0191,
+     -0.14925
+    ],
+    "u_pad_abs_mm": 0.15331,
+    "u_max_mm": 0.153794,
+    "vm_max_mpa": 8.99,
+    "balance": {
+     "available": true,
+     "applied_n": [
+      193.055,
+      22.967,
+      -1320.513732
+     ],
+     "reaction_n": [
+      -193.054972,
+      -22.967093,
+      1320.514106
+     ],
+     "force_error_ratio": 2.895673356263106e-07,
+     "moment_error_ratio": 3.9057491134934774e-07
+    },
+    "freqs_hz": [
+     26.0556,
+     28.7902,
+     45.9134,
+     48.2639
+    ],
+    "mode1_effective_mass": {
+     "x": 0.0,
+     "y": 0.658447,
+     "z": 9e-06
+    },
+    "mode1_direction": "y",
+    "elements": null
+   }
+  ],
+  "result": {
+   "rotation_rad": [
+    6.13e-06,
+    -1.591e-05,
+    3.22e-06
+   ],
+   "rotation_rear_rad": [
+    -6.24e-06,
+    -5.09e-06,
+    2.75e-06
+   ],
+   "u_tool_frame_mm": [
+    0.04062,
+    0.02327,
+    -0.14928
+   ],
+   "u_tool_frame_abs_mm": 0.15645,
+   "tool_point_mm": [
+    1096.5,
+    1000.0,
+    0.0
+   ],
+   "tool_share_front": 0.9729,
+   "study": {
+    "format": "fea-study/1",
+    "name": "gantry-frame",
+    "supports": [
+     {
+      "type": "fixed",
+      "body": "frame",
+      "faces": [
+       67,
+       92,
+       110,
+       111
+      ]
+     }
+    ],
+    "loads": [
+     {
+      "type": "gravity",
+      "body": "frame",
+      "acceleration_m_s2": [
+       0,
+       0,
+       -9.81
+      ]
+     },
+     {
+      "type": "mass",
+      "body": "frame",
+      "faces": [
+       11,
+       79
+      ],
+      "mass_kg": 34.52,
+      "label": "两根 X 模组本体"
+     },
+     {
+      "type": "mass",
+      "body": "frame",
+      "faces": [
+       53
+      ],
+      "mass_kg": 5.6326,
+      "label": "运动部分（后梁分得的）"
+     },
+     {
+      "type": "mass",
+      "body": "frame",
+      "faces": [
+       105
+      ],
+      "mass_kg": 8.9413,
+      "label": "运动部分（前梁分得的）"
+     },
+     {
+      "type": "remote_load",
+      "body": "frame",
+      "faces": [
+       53,
+       105
+      ],
+      "point_mm": [
+       1096.602,
+       567.319,
+       549.34
+      ],
+      "force_n": [
+       193.055,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "type": "remote_load",
+      "body": "frame",
+      "faces": [
+       53,
+       105
+      ],
+      "point_mm": [
+       1096.868,
+       923.004,
+       313.805
+      ],
+      "force_n": [
+       0.0,
+       22.967,
+       0.0
+      ]
+     },
+     {
+      "type": "remote_load",
+      "body": "frame",
+      "faces": [
+       53,
+       105
+      ],
+      "point_mm": [
+       1097.576,
+       974.893,
+       96.544
+      ],
+      "force_n": [
+       0.0,
+       0.0,
+       -16.691
+      ]
+     }
+    ],
+    "steps": [
+     {
+      "id": "s",
+      "type": "static"
+     },
+     {
+      "id": "m",
+      "type": "modal",
+      "n_modes": 4
+     },
+     {
+      "id": "m1",
+      "type": "modal",
+      "n_modes": 1
+     }
+    ],
+    "mesh": {
+     "size_mm": 30.0
+    },
+    "checks": {
+     "convergence": false
+    },
+    "time_limit_s": 3000,
+    "probes": [
+     {
+      "id": "pad_a",
+      "point_mm": [
+       1096.5,
+       -171.352,
+       754.0
+      ]
+     },
+     {
+      "id": "yp_a",
+      "point_mm": [
+       1096.5,
+       -136.352,
+       756.0
+      ]
+     },
+     {
+      "id": "ym_a",
+      "point_mm": [
+       1096.5,
+       -206.352,
+       756.0
+      ]
+     },
+     {
+      "id": "xp_a",
+      "point_mm": [
+       1166.5,
+       -171.352,
+       756.0
+      ]
+     },
+     {
+      "id": "xm_a",
+      "point_mm": [
+       1026.5,
+       -171.352,
+       756.0
+      ]
+     },
+     {
+      "id": "pad",
+      "point_mm": [
+       1096.5,
+       1032.648,
+       754.0
+      ]
+     },
+     {
+      "id": "yp",
+      "point_mm": [
+       1096.5,
+       1067.648,
+       756.0
+      ]
+     },
+     {
+      "id": "ym",
+      "point_mm": [
+       1096.5,
+       997.6479999999999,
+       756.0
+      ]
+     },
+     {
+      "id": "xp",
+      "point_mm": [
+       1166.5,
+       1032.648,
+       756.0
+      ]
+     },
+     {
+      "id": "xm",
+      "point_mm": [
+       1026.5,
+       1032.648,
+       756.0
+      ]
+     }
+    ],
+    "provenance": {
+     "drafted_by": "human",
+     "confirmed_by_human": true
+    }
+   },
+   "notes": [
+    "固定：四块地脚板底面",
+    "加载：重力；两根 X 模组本体质量分在两根横梁底面；运动部分质量按杠杆分在两根横梁跨中的垫块（Y 伸到最远、前梁分得多）；X、Y 轴最大推力的反作用、Z 轴最大惯性力（推力减重量）加在各自运动部分的重心，由两块垫块一起承受（都搬到跨中）"
+   ],
+   "size_mm": 30.0,
+   "u_pad_mm": [
+    0.02938,
+    0.0191,
+    -0.14925
+   ],
+   "u_pad_abs_mm": 0.15331,
+   "u_max_mm": 0.153794,
+   "vm_max_mpa": 8.99,
+   "balance": {
+    "available": true,
+    "applied_n": [
+     193.055,
+     22.967,
+     -1320.513732
+    ],
+    "reaction_n": [
+     -193.054972,
+     -22.967093,
+     1320.514106
+    ],
+    "force_error_ratio": 2.895673356263106e-07,
+    "moment_error_ratio": 3.9057491134934774e-07
+   },
+   "freqs_hz": [
+    26.0556,
+    28.7902,
+    45.9134,
+    48.2639
+   ],
+   "mode1_effective_mass": {
+    "x": 0.0,
+    "y": 0.658447,
+    "z": 9e-06
+   },
+   "mode1_direction": "y",
+   "elements": null
+  },
+  "mesh_change": {
+   "u_pad": 0.0056,
+   "f1": 0.0066
+  },
+  "limits": [
+   "直线模组按目录外形建成长方体（含滑台），型材槽、端盖、电机没建；本体重心取外形中心",
+   "螺钉孔、型材连接件（模组装在横梁上的安装件）没建：门架当一个焊接整体算，连接处的柔度没计入，固有频率偏高",
+   "门架有限元里 X 模组只计质量、不计刚度（它的铝型材实际会帮横梁承载，变形偏大、偏保守）",
+   "运动部分搬到跨中、Y 伸到最远（前梁分得最多）、Z 降到最低；X、Y 轴最大推力与 Z 轴最大惯性力同时加上（偏保守）",
+   "末端点的位移：两根横梁跨中截面各当刚体推到末端点，再按末端点的 y 位置在两梁之间线性插值；Y、Z 模组、竖杆当刚体（它们自己的弯曲没算，零件库没有模组型材的截面惯性矩）；运动部分质量按杠杆分在两块垫块上",
+   "四块地脚板底面全固定（台面当刚体）；网格 35 / 30 mm（两根横梁、四根立柱，更细的网格超过本机内存）"
+  ],
+  "fingerprint": "de69685ea0b27c4fb2cc6c41443669a4d5d1d9ae8e25ca5b51a7f084593220e1"
+ },
+ "judge": {
+  "deflection": {
+   "status": "unknown",
+   "deflection_mm": 0.15645,
+   "repeatability_mm": 0.24,
+   "total_mm": 0.3964,
+   "limit_mm": 1.0,
+   "u_pad_mm": 0.15331,
+   "missing": [
+    "Y 模组（两端支撑）、Z 模组与竖杆自身的弯曲：零件库没有模组型材的截面惯性矩"
+   ],
+   "note": "只算门架：末端点（Y 伸到最远、Z 降到最低、在跨中）的位移 0.156 mm（两根横梁跨中截面各推到末端点、按 y 位置插值；前梁垫块 0.153 mm）+ 模组重复定位精度 ±0.24 mm = 0.396 mm，要求 ±1 mm；公式估 0.355 mm（前梁垂直加两个方向侧移）。Y 模组两端支撑、跨中挂 Z 的下垂没算：零件库没有费斯托模组型材的截面惯性矩，判待确认"
+  },
+  "frequency": {
+   "status": "report",
+   "f1_hz": 26.0556,
+   "f1_direction": "y",
+   "freqs_hz": [
+    26.0556,
+    28.7902,
+    45.9134,
+    48.2639
+   ],
+   "f1_formula_vertical_hz": 31.34,
+   "f1_formula_sway_hz": 40.24,
+   "f1_formula_lateral_hz": 18.0,
+   "note": "门架一阶固有频率 26.1 Hz，主要沿垂直于横梁的水平方向（y）摆（有效质量占 66%）（公式：横梁水平弯曲 18 Hz、立柱侧摆 40.2 Hz、跨中竖直 31.3 Hz）；放料前停留 0.08 s 里振 2 个周期。没有公开的判定值，只报数；阻尼没有数据，余振多久衰减到 ±0.1 mm 以内算不了"
+  }
+ }
+}
