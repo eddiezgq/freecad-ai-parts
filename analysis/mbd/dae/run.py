@@ -77,12 +77,16 @@ def _series(rec, sysm):
     for kind, f in s.forces:
         if kind not in ("contact", "gear"):
             continue
-        from analysis.mbd.dae.contact import contact_wrenches, gear_wrenches
-        normal, fric, npts = [], [], []
+        from analysis.mbd.dae.contact import contact_wrenches, gear_mesh_state, gear_wrenches
+        normal, fric, npts, te, kk, pairs = [], [], [], [], [], []
         for q, qd in zip(rec.q, rec.qd, strict=True):
             F, N = np.zeros((s.nb, 3)), np.zeros((s.nb, 3))
             if kind == "gear":
                 normal.append(gear_wrenches(s, q, qd, f, F, N))
+                dl, _dd, k, pr = gear_mesh_state(s, q, qd, f)
+                te.append(dl * 1e6)                             # μm
+                kk.append(k * 1e-3)                            # N/mm
+                pairs.append(pr if normal[-1] > 0 else 0)
                 continue
             pts = contact_wrenches(s, q, qd, f, F, N)
             normal.append(sum(p[1] for p in pts))
@@ -92,6 +96,18 @@ def _series(rec, sysm):
                          "peak_n": max(normal) if normal else None}
         if kind == "contact":
             cont[f["id"]] |= {"friction_force_n": fric, "points": npts}
+        elif te:
+            # ADR-0138：传动误差（沿啮合线的变形，按基节取余）、啮合刚度、接触齿对数；峰峰与啮合频率取后半段
+            late = slice(len(te) // 2, None)
+            g = {"transmission_error_um": te, "mesh_stiffness_n_per_mm": kk, "te_pp_um": float(np.ptp(te[late])),
+                 "separated": bool(any(n <= 0 for n in normal[late]))}
+            if "k1" in f:
+                g |= {"teeth_in_contact": pairs, "contact_ratio": f["eps"], "contact_ratio_source": f["eps_src"]}
+            j1 = s.joints[f["joint_i"]]
+            w = [s.joint_kin(q, qd, j1)[1] for q, qd in list(zip(rec.q, rec.qd, strict=True))[late]]
+            if w:                                          # f_m = |ω₁|·z₁/(2π) = |ω₁|·r_b1/p_b
+                g["mesh_frequency_hz"] = float(abs(np.mean(w)) * f["rb1"] / f["pb"])
+            cont[f["id"]] |= g
     flex = {}
     for k, bd in enumerate(s.bodies):
         if bd.flex is None:
@@ -339,6 +355,11 @@ def run_model(model: dict, base_dir=None):
         # ADR-0135（线索第 28 条）：不给导轨长度时摩擦只按横向反力，偏心推（抽屉效应）、曲柄滑块的力矩会少算
         messages.append("移动副 {} 的摩擦没给导轨长度 guide_length_mm，没计反力矩引起的两端接触（抽屉效应），"
                         "偏心受力时摩擦和驱动力会少算；知道导轨（滑块）接触长度就给 guide_length_mm".format("、".join(no_len)))
+    const_g = [f["id"] for kind, f in sysm.forces if kind == "gear" and "k1" not in f]
+    if const_g:
+        # ADR-0138（线索第 34 条）：常值啮合刚度没有单 / 双齿交替
+        messages.append("齿轮啮合 {} 用常值刚度：没有单 / 双齿交替，算不出啮合激励和传动误差波动（齿轮箱振动、噪声、拍齿）；"
+                        "知道单齿刚度就给 single_tooth_stiffness_n_per_mm".format("、".join(const_g)))
     tb = info.get("time_breaks") or []
     if tb:
         messages.append("按时间函数（STEP、STEP5、HAVSIN）的过渡点分段积分，必经时刻 {} 个：{}".format(
