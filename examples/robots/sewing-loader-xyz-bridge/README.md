@@ -12,7 +12,7 @@ B2 采用 AI 推荐的悬臂龙门，三维装配后判不通过（放料定位�
 | `chosen_by` | 项目负责人 | 写进 `out/concept-result.json` 的 `chosen_by` |
 | `x_support` | `both_sides` | X 两边各一根模组，Y 横梁两端各接一个 X 滑台（选件、装配读它；44.5.7.2 起） |
 
-现在做到 **44.5.7.2 选件与节拍**（人选构型 → X 两边各一根的选件）：
+现在做到 **44.5.7.3 三维装配、复核与门架有限元**（报告与面板在 .4）：
 
 ```bash
 python -m assist.robot_design examples/robots/sewing-loader-xyz-bridge/requirement.txt --replay tests/recordings/robot_design --screen-only --candidate 2.1 --chosen-by "项目负责人（…）" -o examples/robots/sewing-loader-xyz-bridge/out/concept-result.json
@@ -27,3 +27,11 @@ python -m assist.gantry_build examples/robots/sewing-loader-xyz-bridge/out/conce
 选件（`out/build-result.json`）：X EGC-120 × 2（每根 46.5 kg）、Y EGC-70、Z EGC-50、C XM540；节拍 2.96 s，重复定位 ±0.24 mm。
 两 X 滑台中心距取 Y 模组总长 1246 mm；X 总反力按简支分给两边（每根推力 358 N、法向力 283 N，滚转、偏摆为 0）。
 这一步反力从方案的 X 关节原点搬到两滑台中点是按绝对值上界加的（偏保守），三维装配后在真实中点复核。
+
+三维装配与复核（44.5.7.3，`out/cad-result.json`）：按真实装配复核后选件变轻——X EGC-80 × 2、Y EGC-80、Z EGC-50、C XM540；
+两根横梁两端加端横撑连成框、四根立柱；运动部分 14.6 kg。门架末端点变形 0.156 mm + 重复定位 0.24 = **0.40 mm ≤ ±1 mm**
+（悬臂 B2 是 2.59 mm，不通过）；一阶 26.1 Hz（B2 10.8 Hz）。Y 模组两端支撑的下垂算不了（零件库没有型材截面惯性矩），所以整机判待确认、不判通过。
+
+```bash
+python -m assist.gantry_cad examples/robots/sewing-loader-xyz-bridge/out/concept-result.json examples/robots/sewing-loader-xyz-bridge/out/build-result.json -o examples/robots/sewing-loader-xyz-bridge/out
+```

@@ -119,3 +119,18 @@ def test_single_side_layout_unchanged():
     b2 = ROOT / "examples" / "robots" / "sewing-loader-xyz" / "out" / "cad-result.json"
     res = json.loads(b2.read_text(encoding="utf-8"))
     assert "x_support" not in res["cad"]["layout"] and C.fea_fingerprint(res) == res["frame_fea"]["fingerprint"]
+
+
+def test_saved_result_consistent():
+    """保存的双侧支撑结果：装配通过、复核选件收敛；两层网格差别小、力平衡；末端变形 + 重复定位 ≤ ±1 mm（Y 模组自身弯曲没算，判待确认）"""
+    res = json.loads((EX / "cad-result.json").read_text(encoding="utf-8"))
+    assert res["status"] == "pass" and res["cad"]["status"] == "pass" and res["reverify"]["status"] == "pass"
+    assert res["cad"]["layout"]["x_support"] == "both_sides"
+    fe = res["frame_fea"]
+    assert fe["mesh_change"]["u_pad"] < 0.05 and fe["mesh_change"]["f1"] < 0.05
+    assert abs(fe["result"]["balance"]["force_error_ratio"]) < 1e-3
+    assert fe["fingerprint"] == C.fea_fingerprint(res) and fe["limits"] == C.LIMITS_PAIR
+    d = res["judge"]["deflection"]
+    assert d["status"] == "unknown" and d["total_mm"] <= d["limit_mm"] and "两端支撑" in d["missing"][0]
+    assert res["reverify"]["loads"]["j1_x"]["pair"]["qty"] == 2
+    assert res["frame_loads"]["thrust_x_n"] == res["reverify"]["loads"]["j1_x"]["pair"]["total"]["thrust_n"]
