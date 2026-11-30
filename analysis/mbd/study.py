@@ -223,6 +223,8 @@ def run(study: dict, base_dir=None) -> dict:
                          options={"maxfev": nmax, "xatol": 1e-4, "fatol": 1e-10, "initial_simplex": _simplex(u0)})
             except _Stop:
                 pass
+        elif algo == "slsqp":
+            _slsqp(study, vs, names, opt, nmax, evals, base_dir)
         else:
             try:
                 import optuna
@@ -254,8 +256,93 @@ def run(study: dict, base_dir=None) -> dict:
             # 线索第 85 条：Nelder–Mead 用满评估上限、最优点出现在最后几次时多半还没收敛
             notes.append(f"Nelder–Mead 用满了评估上限 {nmax} 次，最优点出现在第 {k + 1} 次（最后几次），多半还没收敛："
                          "加大 max_evaluations 再算，或换起点核对")
+    si = study.pop("_slsqp_info", None)
+    if si is not None:
+        notes.append(f"SLSQP（ADR-0146）：梯度用中心差分（相对步长 {FD_REL:g}）；仿真 {si['function']} 次求函数值、"
+                     f"{si['gradient']} 次求梯度；" + ("已收敛" if si["success"] else f"没收敛：{si['message']}"))
+        if study["model"].get("contacts") or any(j.get("friction") for j in study["model"].get("joints") or []):
+            notes.append("模型里有接触或摩擦，目标、约束可能不光滑，差分梯度可能不可靠：建议用 Nelder–Mead 或 TPE 对照")
     return {"name": study["name"], "method": method, "evaluations": evals, "best": best, "notes": notes,
             "n_failed": sum(1 for e in evals if e["metrics"] is None), "elapsed_s": time.time() - t0}
+
+
+FD_REL = 1e-4          # ADR-0146：中心差分的相对步长（按变量区间宽度）
+
+
+def _slsqp(study, vs, names, opt, nmax, evals, base_dir):
+    """ADR-0146（书线索第 85 条）：SLSQP，变量归一到 [0, 1]，约束直接进算法（g ≥ 0），梯度用中心差分。
+    同一点只算一次；评估次数（含梯度用的）不超过 nmax。结果在 study 的 _slsqp_info 里给 run() 写说明"""
+    import numpy as np
+    from scipy.optimize import minimize
+
+    cache, info = {}, {"function": 0, "gradient": 0, "message": "", "success": False}
+    mode = ["function"]
+
+    def ev_at(u):
+        u = np.clip(np.asarray(u, float), 0.0, 1.0)
+        key = tuple(np.round(u, 12))
+        if key not in cache:
+            if len(evals) >= nmax:
+                raise _Stop
+            x = {n_: _scale(v, float(ui)) for n_, v, ui in zip(names, vs, u, strict=True)}
+            ev = evaluate(study, x, base_dir)
+            evals.append(ev)
+            info[mode[0]] += 1
+            cache[key] = ev
+        return cache[key]
+
+    obj = study["objective"]
+    cons = study.get("constraints") or []
+    x0 = opt.get("x0") or {}
+    u0 = np.array([min(max(_unscale(v, x0[v["name"]]), 0.0), 1.0) if v["name"] in x0 else 0.5 for v in vs])
+    first = ev_at(u0)
+    if first["metrics"] is None:
+        raise StudyError(f"起点算不出来：{first['error']}")
+    f_scale = max(abs(first["metrics"][obj["metric"]]), 1e-12)
+
+    def fval(ev):
+        if ev["metrics"] is None:
+            raise StudyError(f"SLSQP 求值失败：{ev['error']}（梯度法要每一点都算得出，换 Nelder–Mead 或 TPE）")
+        v = ev["metrics"][obj["metric"]] / f_scale
+        return -v if obj.get("sense") == "maximize" else v
+
+    def gvals(ev):
+        fval(ev)
+        out = []
+        for c in cons:
+            m = ev["metrics"][c["metric"]]
+            scale = max(abs(c.get("max", c.get("min", 1.0))), 1e-12)
+            if "max" in c:
+                out.append((c["max"] - m) / scale)
+            if "min" in c:
+                out.append((m - c["min"]) / scale)
+        return np.array(out)
+
+    def grad(fun):
+        def g(u):
+            mode[0] = "gradient"
+            try:
+                u = np.asarray(u, float)
+                cols = []
+                for k in range(len(u)):
+                    up, dn = u.copy(), u.copy()
+                    up[k], dn[k] = min(1.0, u[k] + FD_REL), max(0.0, u[k] - FD_REL)
+                    cols.append((fun(ev_at(up)) - fun(ev_at(dn))) / (up[k] - dn[k]))
+                return np.array(cols).T
+            finally:
+                mode[0] = "function"
+        return g
+
+    constraints = []
+    if cons:
+        constraints = [{"type": "ineq", "fun": lambda u: gvals(ev_at(u)), "jac": grad(gvals)}]
+    try:
+        res = minimize(lambda u: fval(ev_at(u)), u0, method="SLSQP", jac=grad(fval), bounds=[(0, 1)] * len(vs),
+                       constraints=constraints, options={"maxiter": 100, "ftol": 1e-10})
+        info.update(message=str(res.message), success=bool(res.success))
+    except _Stop:
+        info["message"] = f"用满评估上限 {nmax} 次"
+    study["_slsqp_info"] = info
 
 
 def algo_of(study):
