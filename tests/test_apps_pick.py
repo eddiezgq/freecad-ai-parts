@@ -10,7 +10,7 @@ def _cand(name, overall, mass, checks=()):
 
 
 def _mass(system):
-    return system["m"] if "m" in system else None
+    return system.get("m")
 
 
 def test_pass_before_warn_and_lightest_within():
