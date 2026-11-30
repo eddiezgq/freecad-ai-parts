@@ -10,7 +10,7 @@
     工业伺服三件套——引擎选型（engine.compose），在没有“不通过”、电机与减速器都有样本质量的组合里取电机 + 减速器最轻的，
     同样轻时优先方案里写的减速比；一体化关节模组——engine.smart_actuator 逐个校验，取没有“不通过”里最轻的。
     两条链取装在臂上的质量轻的（伺服链的驱动器不在臂上，不计），另一条并列在报告里。
-  5 模组质量回代到第 1 步，重复到选型不再变（最多 MAX_ROUNDS 轮）。
+  5 模组组从末端到根部逐个选，选好一个就把模组质量带给下一个（assist/select_order.py），一遍选完、再一遍确认不变（最多 MAX_ROUNDS 遍）。
   6 重复定位精度：位置测量分辨率一项，在水平伸直姿态上逐关节最坏相加，与需求比（repeatability()）。
   8 装不装得下：关节转角与 U 形支架、共线轴转、关节距（analysis/robot/fit.py）。
   7 杆件：强度（对屈服与弯曲疲劳的安全系数，安全系数要求同选件）与末端下垂（只计杆件），analysis/robot/links.py。
@@ -238,28 +238,51 @@ def build(concept: Mapping, payload_kg: float, *, base: Mapping | None = None, m
     dt = duty(concept, move_s)
     gs = groups(concept)
     ratio = {g: next((j.get("ratio") for j in concept["joints"] if j["id"] == js[0]), None) for g, js in gs.items()}
-    mods: dict[str, float] = {}
+    # 问渠 CAD 0.6 细则第 8 项（书第 41 章线索第 70 条）：模组组从末端到根部逐个选，选好一个就把它的质量带给下一个，
+    # 一遍选完、再一遍确认（原来每轮所有组同时按上一轮的质量重选，远端质量要一轮轮传到根部）
+    from analysis.robot import kinematics as K
+    from assist import select_order
+
+    order = select_order.distal_first(gs, [j.id for j in K.chain(K.build(concept))])
+    cache: dict = {}
+    picks: dict = {}
+
+    def joint_mods(gm: Mapping) -> dict[str, float]:
+        return {j: gm[g] for g, js in gs.items() if g in gm for j in js}
+
+    def dyn(gm: Mapping) -> dict:
+        key = tuple(sorted(joint_mods(gm).items()))
+        if key not in cache:
+            cache[key] = dynamics(concept, payload_kg, dict(key), dt)
+        return cache[key]
+
+    def requirement(gm, g):
+        res = dyn(gm)
+        req = group_requirement(res, gs[g], base)
+        req["id"] = f"group-{g}"
+        return req, res
+
+    def pick_group(g, rr):
+        req, res = rr
+        picks[g] = dict(choose(lib, req, ratio[g], operating_points(res, gs[g])), joints=gs[g], requirement=req)
+        comps = picks[g]["components"]
+        return (tuple(comps) if comps else None), picks[g]["module_mass_kg"]
+
+    seq = select_order.sequential(order, requirement, pick_group, max_passes=MAX_ROUNDS)
     rounds = []
-    for k in range(1, MAX_ROUNDS + 1):
-        res = dynamics(concept, payload_kg, mods, dt)
-        picks = {}
-        for g, js in gs.items():
-            req = group_requirement(res, js, base)
-            req["id"] = f"group-{g}"
-            picks[g] = dict(choose(lib, req, ratio[g], operating_points(res, js)), joints=js, requirement=req)
-        rounds.append({"module_masses_kg": dict(mods), "drives": res["data"]["drives"],
-                       "static": res["data"].get("static"),
-                       "picks": {g: p["components"] for g, p in picks.items()}})
-        if any(p["components"] is None for p in picks.values()):
-            return {"status": "fail", "rounds": rounds, "picks": picks, "duty": dt,
-                    "note": "有模组组两条链都选不出带质量数据的零件：" + "、".join(g for g, p in picks.items() if p["components"] is None)}
-        new = {j: picks[g]["module_mass_kg"] for g, js in gs.items() for j in js}
-        if new == mods and len(rounds) >= 2 and rounds[-1]["picks"] == rounds[-2]["picks"]:
-            break                                       # 质量与选型都不再变（同样重的型号会因载荷变化换来换去，要等它稳定）
-        mods = new
-    else:
+    for p in seq["passes"]:
+        r0 = dyn(p["masses_kg"])
+        rounds.append({"module_masses_kg": joint_mods(p["masses_kg"]), "drives": r0["data"]["drives"],
+                       "static": r0["data"].get("static"), "order": list(order),
+                       "picks": {g: (list(c) if c else None) for g, c in p["picks"].items()}})
+    if seq["status"] == "fail":
         return {"status": "fail", "rounds": rounds, "picks": picks, "duty": dt,
-                "note": f"{MAX_ROUNDS} 轮后选型仍在变"}
+                "note": f"有模组组两条链都选不出带质量数据的零件：{seq['failed']}"}
+    if seq["status"] != "pass":
+        return {"status": "fail", "rounds": rounds, "picks": picks, "duty": dt,
+                "note": f"{MAX_ROUNDS} 遍后选型仍在变"}
+    mods = joint_mods(seq["masses_kg"])
+    res = dyn(seq["masses_kg"])
     open_items = [f"模组组 {g}（{p['chain']}）：{c['check']} {c.get('message', '')}" for g, p in picks.items()
                   for c in p["report"]["checks"] if c["status"] == "unknown"]
     return {"status": "pass", "rounds": rounds, "picks": picks, "duty": dt, "result": res,

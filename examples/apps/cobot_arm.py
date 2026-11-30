@@ -265,40 +265,62 @@ def main(argv=None):
     out = {"modules": {}}
     joints = ("j1", "j2", "j3", "j4", "j5", "j6")
 
-    def dyn_and_select(mods, link_mass):
-        """一轮：六个关节的动力学（mods：各关节模组质量，第一轮全 0）→ 选型。返回 {关节: (需求, 方案, 报告, 候选数)}"""
+    def make_select(link_mass):
+        """一种几何（结构质量）下的动力学与选型。问渠 CAD 0.6 细则第 8 项（书第 41 章线索第 70 条）：从 j6 到 j1 逐个选，
+        每选好一个就把它的模组质量带给下一个（assist/select_order.py），一遍选完、再一遍确认；原来每轮六个关节同时按上一轮的
+        质量重选，远端质量要一轮轮传到根部。返回 (requirement, choose, sims)：sims(质量表) 给最后的各段动力学结果"""
         from analysis import mbd
 
-        res = {}
-        jm = [mods.get("j3", 0.0), mods.get("j4", 0.0) + mods.get("j5", 0.0) + mods.get("j6", 0.0)]
-        arm = {"kind": "arm", "base_height_mm": D1, "links": [{"length_mm": A2, "mass_kg": link_mass["upper"]},
-                                                             {"length_mm": A3, "mass_kg": link_mass["fore"]}],
-               "joint_masses_kg": [0.0, jm[0]], "payload_kg": 5 + link_mass["wrist"] + jm[1]}
-        r = analysis.run("mbd", {"model": arm, "duration_s": 1.4, "sample_hz": 100, "drives": [
-            {"joint": "j1", **MOVE}, {"joint": "j2", **MOVE}, {"joint": "j3", **dict(MOVE, to=90)}]})
-        res["j1"] = res["j2"] = res["j3"] = r
-        # 线索第 5 条：肩、肘再算一遍从水平往上抬（j2 +90°、j3 −90°），需求取两个方向的包络
-        r_up = analysis.run("mbd", {"model": arm, "duration_s": 1.4, "sample_hz": 100, "drives": [
-            {"joint": "j1", **MOVE}, {"joint": "j2", **dict(MOVE, to=90)}, {"joint": "j3", **MOVE}]})
-        w = analysis.run("mbd", {"model": {"kind": "arm", "base_height_mm": 0,
-                                           "links": [{"length_mm": 99.7 + 99.6, "mass_kg": max(link_mass["wrist"], 1e-3)}],
-                                           "joint_masses_kg": [0.0], "payload_kg": 5 + mods.get("j5", 0.0) + mods.get("j6", 0.0)},
-                                 "duration_s": 1.4, "sample_hz": 100, "drives": [{"joint": "j2", **MOVE}, {"joint": "j1", "kind": "hold"}]})
-        w5 = analysis.run("mbd", {"model": {"kind": "arm", "base_height_mm": 0, "links": [{"length_mm": 99.6, "mass_kg": 1e-3}],
-                                            "joint_masses_kg": [0.0], "payload_kg": 5 + mods.get("j6", 0.0)},
-                                  "duration_s": 1.4, "sample_hz": 100, "drives": [{"joint": "j2", **MOVE}, {"joint": "j1", "kind": "hold"}]})
-        w6 = analysis.run("mbd", J6_SETUP)
-        # j1 输出轴承的载荷：整臂重力矩当倾覆力矩、j1 以上的全部重量当轴向力（ADR-0094 第二版：选型时就查寿命）
-        g = r["data"]["static"]["gravity_torque_nm"]["j2"]
-        w_up = (link_mass["base"] + link_mass["upper"] + link_mass["fore"] + link_mass["wrist"]
-                + sum(mods.get(k, 0.0) for k in ("j2", "j3", "j4", "j5", "j6")) + 5.0) * 9.81
-        picks = {}
-        for j, rr, jj in (("j1", r, "j1"), ("j2", r, "j2"), ("j3", r, "j3"), ("j4", w, "j2"), ("j5", w5, "j2"), ("j6", w6, "j1")):
+        cache = {}
+
+        def sim(key, setup):
+            if key not in cache:
+                cache[key] = analysis.run("mbd", setup)
+            return cache[key]
+
+        def arm_model(mods):
+            jm = [mods.get("j3", 0.0), mods.get("j4", 0.0) + mods.get("j5", 0.0) + mods.get("j6", 0.0)]
+            return {"kind": "arm", "base_height_mm": D1, "links": [{"length_mm": A2, "mass_kg": link_mass["upper"]},
+                                                                  {"length_mm": A3, "mass_kg": link_mass["fore"]}],
+                    "joint_masses_kg": [0.0, jm[0]], "payload_kg": 5 + link_mass["wrist"] + jm[1]}
+
+        def sims(mods):
+            arm = arm_model(mods)
+            k = tuple(round(mods.get(j, 0.0), 9) for j in ("j3", "j4", "j5", "j6"))
+            r = sim(("arm",) + k, {"model": arm, "duration_s": 1.4, "sample_hz": 100, "drives": [
+                {"joint": "j1", **MOVE}, {"joint": "j2", **MOVE}, {"joint": "j3", **dict(MOVE, to=90)}]})
+            # 线索第 5 条：肩、肘再算一遍从水平往上抬（j2 +90°、j3 −90°），需求取两个方向的包络
+            r_up = sim(("up",) + k, {"model": arm, "duration_s": 1.4, "sample_hz": 100, "drives": [
+                {"joint": "j1", **MOVE}, {"joint": "j2", **dict(MOVE, to=90)}, {"joint": "j3", **MOVE}]})
+            w = sim(("j4",) + k[2:], {"model": {"kind": "arm", "base_height_mm": 0,
+                                               "links": [{"length_mm": 99.7 + 99.6, "mass_kg": max(link_mass["wrist"], 1e-3)}],
+                                               "joint_masses_kg": [0.0], "payload_kg": 5 + mods.get("j5", 0.0) + mods.get("j6", 0.0)},
+                                     "duration_s": 1.4, "sample_hz": 100, "drives": [{"joint": "j2", **MOVE}, {"joint": "j1", "kind": "hold"}]})
+            w5 = sim(("j5",) + k[3:], {"model": {"kind": "arm", "base_height_mm": 0, "links": [{"length_mm": 99.6, "mass_kg": 1e-3}],
+                                                "joint_masses_kg": [0.0], "payload_kg": 5 + mods.get("j6", 0.0)},
+                                      "duration_s": 1.4, "sample_hz": 100, "drives": [{"joint": "j2", **MOVE}, {"joint": "j1", "kind": "hold"}]})
+            w6 = sim(("j6",), J6_SETUP)
+            return {"arm": r, "arm_up": r_up, "j4": w, "j5": w5, "j6": w6}
+
+        def requirement(mods, j):
+            s = sims(mods)
+            rr, jj = {"j1": (s["arm"], "j1"), "j2": (s["arm"], "j2"), "j3": (s["arm"], "j3"),
+                      "j4": (s["j4"], "j2"), "j5": (s["j5"], "j2"), "j6": (s["j6"], "j1")}[j]
             down = mbd.requirement(rr, jj, base=BASE_CFG)
             reqs = [down]
             if j in ("j2", "j3"):
                 # 两个方向取包络；包络零件库供不了时如实标出，按只满足往下放的组合继续（书第 40 章：往上抬时肩关节 C4 超额定）
-                reqs = [C.envelope({"往下放": down, "往上抬": mbd.requirement(r_up, jj, base=BASE_CFG)}), down]
+                reqs = [C.envelope({"往下放": down, "往上抬": mbd.requirement(s["arm_up"], jj, base=BASE_CFG)}), down]
+            # j1 输出轴承的载荷：整臂重力矩当倾覆力矩、j1 以上的全部重量当轴向力（ADR-0094 第二版：选型时就查寿命）
+            g = s["arm"]["data"]["static"]["gravity_torque_nm"]["j2"]
+            w_up = (link_mass["base"] + link_mass["upper"] + link_mass["fore"] + link_mass["wrist"]
+                    + sum(mods.get(k, 0.0) for k in ("j2", "j3", "j4", "j5", "j6")) + 5.0) * 9.81
+            return reqs, down, g, w_up
+
+        picks = {}
+
+        def choose(j, rq):
+            reqs, down, g, w_up = rq
             for k, req in enumerate(reqs):
                 req["id"] = f"arm-{j}" + ("-down" if k else "")
                 cands = C.compose(req, top=30)
@@ -310,33 +332,41 @@ def main(argv=None):
                     break
             best, rule = C.pick(ok, mass=module_mass) if ok else ((cands[0] if cands else None), "")
             picks[j] = (req, best, len(cands), len(reqs) > 1 and req is down, rule)
-        return picks, {"arm": r, "arm_up": r_up, "j4": w, "j5": w5, "j6": w6}
+            m = module_mass(best.system) if best else None
+            return (tuple(c["component"] for c in best.system["components"]) if m is not None else None), m
 
-    # 1–2 两轮动力学与选型（第一轮模组质量为 0、结构质量按第一版几何；第二轮带上第一轮选出的模组质量）
+        return requirement, choose, sims, picks
+
+    # 1–2 动力学与选型：每种几何下从 j6 到 j1 逐个选（一遍 + 确认）；壳体内径随选型变，几何变了再来一次
     def dyn():
         from analysis.common import materials
+        from assist import select_order
+
         rho = materials.get("6061-T6")["density_kg_m3"] * 1e-9                  # kg/mm³
         od = {"j2": 138.0, "j3": 107.0, "j4": 85.0, "j5": 85.0}                 # 第一轮几何的壳体内径（之后按选型更新）
-        mods = {}
-        for rnd in (1, 2, 3, 4):
+        rnd = 0
+        for _geo in (1, 2, 3, 4):
             paths, _ys = arm_steps(run.out, od)                                  # 结构质量随壳体尺寸变
             link_mass = {k: volume_mm3(p) * rho for k, p in paths.items()}
-            picks, res = dyn_and_select(mods, link_mass)
-            new = {j: module_mass(p[1].system) if p[1] else None for j, p in picks.items()}
-            if None in new.values():
+            requirement, choose, sims, picks = make_select(link_mass)
+            seq = select_order.sequential(("j6", "j5", "j4", "j3", "j2", "j1"), requirement, choose)
+            rnd += len(seq["passes"])
+            if seq["status"] != "pass":
                 # 线索第 67 条（问渠 CAD 0.5 细则 A5-18）：原来一律写“选不出带质量数据的组合”，其实多半是零件库里没有能承受的组合
-                run.add("动力学与选型", "fail", f"第 {rnd} 轮有关节选不出组合：" + "；".join(
-                    _no_pick_reason(j, picks[j]) for j, v in new.items() if v is None))
+                j = seq["failed"]
+                run.add("动力学与选型", "fail", f"第 {rnd} 遍有关节选不出组合：" + (
+                    _no_pick_reason(j, picks[j]) if j else "选型来回变、没有收敛"))
                 return
+            mods = seq["masses_kg"]
             od_new = {j: reducer_od(picks[j][1].system) for j in ("j2", "j3", "j4", "j5")}
-            same = all(abs(new[j] - mods.get(j, -1)) < 1e-9 for j in joints) and od_new == od
-            mods, od = new, od_new
-            if same:
+            if od_new == od:
                 break
+            od = od_new
+        res = sims(mods)
         out.update(picks=picks, res=res, mods=mods, link_mass=link_mass, rounds=rnd)
         d = {x["joint"]: x for x in res["arm"]["data"]["drives"]}
         g = res["arm"]["data"]["static"]["gravity_torque_nm"]
-        run.add("动力学", "ok", f"{rnd} 轮收敛（模组质量随选型更新）：j1 峰值 {d['j1']['peak']:.1f} N·m；肩 j2 峰值 {d['j2']['peak']:.1f} N·m、"
+        run.add("动力学", "ok", f"从 j6 到 j1 逐个选，{rnd} 遍收敛（含确认；模组质量随选型更新）：j1 峰值 {d['j1']['peak']:.1f} N·m；肩 j2 峰值 {d['j2']['peak']:.1f} N·m、"
                 f"水平伸直重力矩 {g['j2']:.1f} N·m；肘 j3 峰值 {d['j3']['peak']:.1f} N·m；"
                 f"结构质量（铝，按最后一轮几何）底座 {link_mass['base']:.2f}、大臂 {link_mass['upper']:.2f}、小臂 {link_mass['fore']:.2f}、"
                 f"腕部 {link_mass['wrist']:.2f} kg", gravity=g, link_mass_kg=link_mass)
