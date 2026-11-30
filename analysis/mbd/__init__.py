@@ -305,8 +305,6 @@ def run(setup: dict) -> dict:
                             "不是真实的撞击力，不可信；每次啮合的冲量 J·Δω ≈ {:.4g} N·m·s（可用）。"
                             "要撞击力请改用接触模型（DAE 内核的 contacts）".format(
                                 ri["peak_n_m"], ri["tau_s"] * 1000, ri["impulse_n_m_s"]))
-
-
     if mj_note:
         messages.append(mj_note)
     if mid in mechanisms.LOOP_MIDS and not setup.get("payloads"):
