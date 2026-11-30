@@ -2121,7 +2121,6 @@
 "{}：广数后处理只有车床": "{}: the GSK post is for lathes only",
 "{}：西门子的固定循环（CYCLE81 / 95 等）还没做；请关掉 cycles": "{}: Siemens cycles (CYCLE81 / 95 etc.) are not done yet; switch cycles off",
 "{}：西门子的子程序要单独存文件，还没做；请关掉 subprograms": "{}: Siemens subprograms need separate files and are not done yet; switch subprograms off",
-"{}：西门子的换刀前后动作还没做（仿真按 ISO 写法读）；请先不写": "{}: Siemens tool change actions are not done yet (the simulation reads ISO code); leave them out for now",
 "{}：读不了后处理配置：{}": "{}: cannot read the post configuration: {}",
 "子程序 O{} 找不到": "Subprogram O{} not found",
 "程序号 {} 超过 {} 位": "Program number {} has more than {} digits",
@@ -3490,5 +3489,6 @@
 "连杆 end_b": "Link end_b",
 "连杆 {}": "Link {}",
 "连杆": "Link",
-"两侧孔组照抄 {} 的 {}、{}；内距取两个法兰面的距离 {} mm": "Both side hole groups copy {}'s {} and {}; the inner width is the distance between the two flange faces, {} mm"
+"两侧孔组照抄 {} 的 {}、{}；内距取两个法兰面的距离 {} mm": "Both side hole groups copy {}'s {} and {}; the inner width is the distance between the two flange faces, {} mm",
+"{}西门子换刀前后动作 {} 读不懂：只能写 G0 SUPA Z0、单独的 M 代码、或 G0 / G1 X Y Z 直线（工件坐标，G1 可带 F）": "{}Siemens tool change action {} cannot be read back: only G0 SUPA Z0, a single M code, or a G0 / G1 X Y Z line (work coordinates, G1 may carry F) are allowed"
 }

@@ -1192,6 +1192,26 @@
     "en": "Real machine: Haas DT-1, VF-6/40 and Mini Mill spec pages are complete; slot, drill and tap programs are released directly"
    },
    "source": "haascnc.com spec pages, 2026-11-29"
+  },
+  {
+   "id": "CAM-120",
+   "test": "tests/test_cam_siemens_actions.py::test_siemens_tool_change_actions_mill_and_lathe",
+   "category": "must",
+   "title": {
+    "zh": "西门子：换刀前后动作（G0 SUPA Z0、M 代码、直线）进整机仿真，车、铣正式程序能出、回读一致",
+    "en": "Siemens: tool-change actions (G0 SUPA Z0, M codes, lines) go through machine simulation; lathe and mill programs output and read back identically"
+   },
+   "source": "ADR-0106 F2"
+  },
+  {
+   "id": "CAM-121",
+   "test": "tests/test_cam_siemens_actions.py::test_siemens_unreadable_action_is_rejected",
+   "category": "must",
+   "title": {
+    "zh": "西门子：换刀前后动作写了回读认不得的写法，配置不列出、点名哪一条",
+    "en": "Siemens: tool-change actions that read-back cannot parse reject the config and name the action"
+   },
+   "source": "ADR-0106 F2"
   }
  ]
 }

@@ -118,8 +118,8 @@ def check(cfg: dict, where: str = "") -> dict:
                 raise PostConfigError(f"{where}：{exc}") from exc
     if fam == "siemens":
         tc = cfg.get("tool_change") or {}
-        if tc.get("before") or tc.get("after"):
-            raise PostConfigError(f"{where}：西门子的换刀前后动作还没做（仿真按 ISO 写法读）；请先不写")
+        for a in (tc.get("before") or []) + (tc.get("after") or []):
+            sie_action_iso(a, where)           # 只收回读认得的写法（ADR-0106 F2）
         if cfg.get("subprograms"):
             raise PostConfigError(f"{where}：西门子的子程序要单独存文件，还没做；请关掉 subprograms")
         if (cfg.get("cycles") or {}).get("drill") or (cfg.get("cycles") or {}).get("turn"):
@@ -412,6 +412,24 @@ def _actions(lines, cfg, key):
     return out
 
 
+_SIE_NUM = r"[-+]?\d+(?:\.\d*)?"
+
+
+def sie_action_iso(action: str, where: str = "") -> list[str]:
+    """西门子的一条换刀前后动作 → ISO 写法（进整机仿真；ADR-0106 F2）。只收回读认得的三种：
+    G0 SUPA Z0（回机床 Z 零点，同程序结尾的写法）、单独的 M 代码、G0 / G1 X Y Z 直线（工件坐标，G1 可带 F）"""
+    s = " ".join(action.split())
+    if s in ("G0 SUPA Z0", "G0 SUPA Z0 D0"):
+        return ["G91 G28 Z0.0", "G90"]
+    if re.fullmatch(r"M\d+", s):
+        return [f"M{int(s[1:]):02d}"]
+    m = re.fullmatch(rf"(G[01])((?: [XYZ]{_SIE_NUM})+)( F{_SIE_NUM})?", s)
+    if m and not (m.group(1) == "G0" and m.group(3)):
+        return [("G00" if m.group(1) == "G0" else "G01") + m.group(2) + (m.group(3) or "")]
+    raise PostConfigError(f"{where + '：' if where else ''}西门子换刀前后动作 {action!r} 读不懂：只能写 G0 SUPA Z0、单独的 M 代码、"
+                          "或 G0 / G1 X Y Z 直线（工件坐标，G1 可带 F）")
+
+
 def tool_change_actions(gcode: str, cfg: dict, lathe: bool) -> str:
     """仿真用的程序（post.post 写的 FANUC 写法）里加上配置的换刀前后动作和选择停：这些动作会动机床（如 G91 G28 Z0），
     要和正式程序一样进整机仿真，回读才对得上（ADR-0106 Q5a）"""
@@ -422,6 +440,10 @@ def tool_change_actions(gcode: str, cfg: dict, lathe: bool) -> str:
         tc = cfg["tool_change"]
         cfg = {**cfg, "family": "fanuc", "tool_change": {**tc, "before": [x for a in tc["before"] for x in klartext.action_iso(a)],
                                                          "after": [x for a in tc["after"] for x in klartext.action_iso(a)]}}
+    elif cfg["family"] == "siemens":                 # 西门子的动作换成 ISO 再进仿真（ADR-0106 F2）
+        tc = cfg["tool_change"]
+        cfg = {**cfg, "family": "fanuc", "tool_change": {**tc, "before": [x for a in tc["before"] for x in sie_action_iso(a)],
+                                                         "after": [x for a in tc["after"] for x in sie_action_iso(a)]}}
     return "\n".join(_actions(lines, cfg, "iso_" + ("lathe" if lathe else "mill"))) + "\n"
 
 
