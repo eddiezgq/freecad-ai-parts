@@ -45,7 +45,8 @@ def test_browse_filter_detail_and_place(gui):
     host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
     dock = LibraryBrowser(host=host)
     try:
-        dock.category.setCurrentIndex(dock.category.findData("reducer"))
+        assert dock.node_key() == "components" and len(dock._rows) == len(REAL.all())   # 打开时选中“零部件”，列出全部
+        assert dock.select_node("reducer") and dock.current_category == "reducer"
         dock.text.setText("csf 25")
         assert [r.model for r in dock._rows] == ["CSF-25-100-2UH"]
         dock.table.selectRow(0)
@@ -1144,7 +1145,7 @@ def test_completeness_in_browser(gui, tmp_path):
     host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
     dock = LibraryBrowser(host=host)
     try:
-        dock.category.setCurrentIndex(dock.category.findData("reducer"))
+        assert dock.select_node("reducer")
         dock.text.setText("csf 14 100")
         dock.table.selectRow(0)
         html = dock.detail.toHtml()

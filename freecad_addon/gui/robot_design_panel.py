@@ -49,14 +49,14 @@ class RobotDesignPanel:
         self.go.clicked.connect(self.start)
         self.go.setDefault(True)
         row.addWidget(self.go)
-        self.examples = {}
+        row.addWidget(QtWidgets.QLabel(T("示例：")))
+        self.example_box = QtWidgets.QComboBox()          # 示例一个一行，多了也不把面板撑宽
+        self.example_box.addItem(T("选一个示例…"), None)
         for name in C.EXAMPLES:
-            b = QtWidgets.QPushButton(T("载入示例：") + T(name))
-            b.clicked.connect(lambda _=False, n=name: self.load_example(n))
-            row.addWidget(b)
-            self.examples[name] = b
-        self.example = self.examples[C.EXAMPLE_NAME]
-        row.addStretch(1)
+            self.example_box.addItem(T(name), name)
+        self.example_box.setToolTip(T("选中就把示例的需求原话填进上面，再点“开始设计”回放（不调用 AI）"))
+        self.example_box.activated.connect(lambda i: self._example_chosen(i))
+        row.addWidget(self.example_box, 1)
         lay.addLayout(row)
         self.do_fea = QtWidgets.QCheckBox(T("做有限元（机械臂：支架；龙门：门架）"))
         self.do_fea.setChecked(True)
@@ -114,6 +114,19 @@ class RobotDesignPanel:
 
     # ------------------------------------------------------------ 动作
 
+    def _example_chosen(self, index: int) -> None:
+        name = self.example_box.itemData(index)
+        if name is not None:
+            self.load_example(name)
+
+    def choose_example(self, name: str) -> None:
+        """按示例名在下拉里选中并载入（与人在下拉里选一样）"""
+        i = self.example_box.findData(name)
+        if i < 0:
+            raise KeyError(name)
+        self.example_box.setCurrentIndex(i)
+        self._example_chosen(i)
+
     def load_example(self, name: str = C.EXAMPLE_NAME):
         self.text.setPlainText(C.example_text(name))
         self.replay = True
@@ -134,7 +147,7 @@ class RobotDesignPanel:
         try:
             client = C.example_client() if use_replay else self.client_factory()
         except Exception as exc:  # noqa: BLE001 — 显示给人
-            self.progress.setText(T(f"没有开始：{exc}（没有密钥时可以“载入示例”回放录制）"))
+            self.progress.setText(T(f"没有开始：{exc}（没有密钥时可以在“示例”下拉里选一个回放录制）"))
             return
         self.go.setEnabled(False)
         self.ok.setEnabled(False)
