@@ -291,6 +291,16 @@ def run(setup: dict) -> dict:
         messages.append("步长减半对照：步长 {:.3g} ms → {:.3g} ms，驱动峰值、均方根最大变化 {:.2%}（{}）".format(
             sc["timestep_s"] * 1000, sc["half_timestep_s"] * 1000, sc["max_rel_change"],
             "步长够细" if sc["status"] == "pass" else f"超过 {STEP_CHECK_REL:.0%}，请减小 timestep_s 再算"))
+
+
+    if mid == "C-RAT-RATCHET":
+        ri = _ratchet_impacts((setup.get("model") or {}).get("params"), internal, ch, summ)
+        if ri:
+            data["ratchet_impacts"] = ri
+            messages.append("棘轮每次啮合是速度跳变（碰撞）：棘轮的耦合力矩峰值 {:.3g} N·m 由给定运动约束的时间常数（约 {:.3g} ms）决定，"
+                            "不是真实的撞击力，不可信；每次啮合的冲量 J·Δω ≈ {:.4g} N·m·s（可用）。"
+                            "要撞击力请改用接触模型（DAE 内核的 contacts）".format(
+                                ri["peak_n_m"], ri["tau_s"] * 1000, ri["impulse_n_m_s"]))
     if mid in mechanisms.LOOP_MIDS and not setup.get("payloads"):
         # 线索第 72 条：单自由度闭环机构的等效惯量按 J(θ) = 2T/θ̇² 一转统计（原来取锁住其他关节的对角元，平缝机偏大 4.8 倍）
         ji = mechanisms.loop_inertia(mid, (setup.get("model") or {}).get("params"))
@@ -383,6 +393,37 @@ def _step_check(spec, internal, summ):
     worst = max((r["rel_change"] for r in rows), default=0.0)
     return {"timestep_s": h, "half_timestep_s": h / 2, "items": rows, "max_rel_change": worst,
             "status": "pass" if worst <= STEP_CHECK_REL else "fail"}
+
+
+def _ratchet_impacts(params, internal, ch, summ):
+    """《多体动力学》书线索第 40 条（问渠 CAD 0.5 细则 A3-13）：棘爪推到棘齿的那一刻棘轮转速从 0 跳到 ψ′(θ)·ω（碰撞），
+    MuJoCo 的给定运动约束把它摊在约束时间常数里，耦合力矩峰值（0.269 N·m）在 0.2 / 0.1 / 0.05 ms 步长下几乎不变，
+    不是撞击力；冲量与 J·Δω 只差几个百分点。报峰值不可信，冲量按 J·Δω 给出（可用）"""
+    import numpy as np
+
+    from analysis.mbd import core, mechanisms
+
+    d = next((x for x in internal.get("drives") or [] if x["joint"] == "crank" and x["kind"] == "speed"), None)
+    if d is None or not d["value"] or "drive.wheel" not in ch:
+        return None
+    p = {**mechanisms.DEFAULTS["C-RAT-RATCHET"], **(params or {})}
+    sw, pitch = math.radians(p["swing_deg"]), 2 * math.pi / int(p["teeth"])
+    idle = sw - pitch
+    if not 0 < idle < sw:
+        return None
+    f_e = math.acos(1 - 2 * idle / sw)                  # 啮合时的曲柄转角（一转里）
+    w = abs(float(d["value"]))
+    tau = core.tau_of(float(summ["timestep_s"]))
+    if "inertia.wheel" not in ch:
+        return None
+    J = float(np.median(np.asarray(ch["inertia.wheel"])))
+    dw = sw / 2 * math.sin(f_e) * w                     # 啮合瞬间棘轮转速的跳变 ψ′(θ_e)·ω
+    turns = float(ch["t"][-1]) * w / (2 * math.pi)
+    n = int(turns) + (1 if turns - int(turns) > f_e / (2 * math.pi) else 0)
+    peak = float(np.max(np.abs(np.asarray(ch["drive.wheel"]))))
+    peak = max(peak, next((float(x["peak"]) for x in summ.get("drives") or [] if x["joint"] == "wheel"), 0.0))
+    return {"engagements": n, "impulse_n_m_s": J * dw, "speed_jump_rad_s": dw, "inertia_kg_m2": J, "peak_n_m": peak,
+            "tau_s": tau, "engage_crank_deg": math.degrees(f_e), "note": "峰值由约束时间常数决定、不可信；冲量 = J·Δω 可用"}
 
 
 TRACK_DEG = 1.0           # 给定运动的跟踪误差超过它要提示（线索第 71 条）
