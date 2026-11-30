@@ -797,15 +797,14 @@ FILLED_MIN = 1e-2       # °/s 或 mm/s：补出来的运动副初速度小于�
 
 def _initial_joint_speeds(sysm, q, qd, joints):
     """t = 0 各运动副的相对初速度（j 相对 i、沿轴：转动副 °/s，移动副 mm/s）写进 joints[jid]["initial_speed"]。
-    模型里给了任何初速度时，返回没写初速度、补出来不为 0 的运动副 [(jid, 值, 单位)]"""
+    给的初速度条件定不死全部初速度时，返回没写初速度、补出来不为 0 的运动副 [(jid, 值, 单位)]"""
     def wv(b):
         if b < 0:
             return np.zeros(3), np.zeros(3)
         p = sysm.rp(q, b)[1]
         return qd[7 * b:7 * b + 3], 2 * E_of(p) @ qd[7 * b + 3:7 * b + 7]
 
-    any_given = any(b.v0_given or b.w0_given for b in sysm.bodies) or any(
-        "initial_speed" in info for info in sysm.joints.values())
+    any_given = getattr(sysm, "init_velocity_underdetermined", False)   # 给的条件定不死初速度时才是“补出来的”
     filled = []
     for jid, info in sysm.joints.items():
         typ = info.get("type")

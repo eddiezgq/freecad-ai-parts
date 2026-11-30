@@ -261,6 +261,9 @@ def initial_velocity(sysm: System, q, t, rows):
         nu = np.concatenate([nu, extra_v])
     W = sysm.mass(q)
     sysm.init_velocity_notes = []
+    # 线索第 62 条：给了的速度条件加上运动副，够不够把初速度定死；不够时没写的由“动能最小”补出来（run_model 报出）
+    Jall = np.vstack([J] + ([np.array([g[0] for g in given])] if given else []))
+    sysm.init_velocity_underdetermined = bool((given or extra_J) and np.linalg.matrix_rank(Jall) < sysm.n)
     if given:
         Jg = np.vstack([J, np.array([g[0] for g in given])])
         ng = np.concatenate([nu, [g[1] for g in given]])
