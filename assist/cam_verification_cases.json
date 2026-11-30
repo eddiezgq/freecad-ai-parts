@@ -1192,6 +1192,26 @@
     "en": "Real machine: Haas DT-1, VF-6/40 and Mini Mill spec pages are complete; slot, drill and tap programs are released directly"
    },
    "source": "haascnc.com spec pages, 2026-11-29"
+  },
+  {
+   "id": "CAM-125",
+   "test": "tests/test_cam_num_subprograms.py::test_num_subprograms_mill_and_lathe",
+   "category": "must",
+   "title": {
+    "zh": "NUM 子程序：G77 N起 N止，程序段放在 M02 之后（手册 §5.15.1），车、铣能出、回读一致",
+    "en": "NUM subroutines: G77 N.. N.. with the blocks after M02 (manual §5.15.1); lathe and mill programs output and read back identically"
+   },
+   "source": "NUM Flexium Programming Manual M00018EN-03 §5.15.1, §3.3.1"
+  },
+  {
+   "id": "CAM-126",
+   "test": "tests/test_cam_num_subprograms.py::test_num_g77_to_missing_block_is_refused",
+   "category": "must",
+   "title": {
+    "zh": "NUM 子程序：G77 调的段在 M02 之后找不到，回读不认",
+    "en": "NUM subroutines: a G77 call whose blocks are not found after M02 is refused at read-back"
+   },
+   "source": "NUM Flexium Programming Manual M00018EN-03 §5.15.1, §3.3.1"
   }
  ]
 }
