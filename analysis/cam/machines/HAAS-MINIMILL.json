@@ -1,0 +1,67 @@
+{
+ "format": "cam-machine/1",
+ "id": "HAAS-MINIMILL",
+ "name": "Haas Mini Mill 小型立式加工中心",
+ "example": false,
+ "source": "厂商公开规格页 https://haascnc.com/machines/vertical-mills/mini-mills/models/minimill（2026-11-29 用浏览器读哈斯官网规格数据原文）：行程 X 406 mm、Y 356 mm、Z 381 mm；主轴端面到工作台 102 ~ 483 mm；快移 X、Y、Z 800 ipm（800 × 25.4 = 20320 mm/min）；主轴最高 8000 r/min、最大功率 7.5 kW（10 hp）、最大扭矩 61 N·m @ 500 r/min；换刀 刀到刀 4.20 s、切削到切削 5.00 s（这里取 5.00）。按 ADR-0106 E2 的约定放：机床坐标原点在工作台面中心，X、Y 零点在行程中间（±203、±178），Z 零点在行程中间（−190.5 ~ 190.5），主轴端面在 Z0 时离工作台 483 − 190.5 = 292.5 mm——按实际装夹改；规格页没公开：哪个轴带工作台动（各轴不写 carrier，ADR-0140；direction 是刀具相对工件的方向）、传动效率、部件外形",
+ "kind": "mill",
+ "controller": {
+  "family": "other",
+  "model": "Haas Control"
+ },
+ "spindle": {
+  "max_rpm": 8000,
+  "power_kw": 7.5
+ },
+ "axes": [
+  {
+   "id": "X",
+   "type": "linear",
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "min": -203.0,
+   "max": 203.0,
+   "rapid": 20320.0
+  },
+  {
+   "id": "Y",
+   "type": "linear",
+   "direction": [
+    0,
+    -1,
+    0
+   ],
+   "min": -178.0,
+   "max": 178.0,
+   "rapid": 20320.0
+  },
+  {
+   "id": "Z",
+   "type": "linear",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "min": -190.5,
+   "max": 190.5,
+   "rapid": 20320.0
+  }
+ ],
+ "tool": {
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "gauge_point_mm": [
+   0,
+   0,
+   292.5
+  ]
+ },
+ "tool_change_s": 5.0
+}

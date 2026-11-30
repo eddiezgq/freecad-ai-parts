@@ -1,0 +1,67 @@
+{
+ "format": "cam-machine/1",
+ "id": "HAAS-VF-2SS",
+ "name": "Haas VF-2SS 高速立式加工中心",
+ "example": false,
+ "source": "厂商公开规格页 https://haascnc.com/machines/vertical-mills/vf-series/models/small/vf-2ss（2026-11-29 用浏览器读哈斯官网规格数据原文）：行程 X 762 mm、Y 406 mm、Z 508 mm；主轴端面到工作台 102 ~ 610 mm；快移 X、Y、Z 1400 ipm（1400 × 25.4 = 35560 mm/min）；主轴最高 12000 r/min、最大功率 22.4 kW（30 hp）、最大扭矩 122 N·m @ 2000 r/min；换刀 刀到刀 1.80 s、切削到切削 2.40 s（这里取 2.40）；30+1 侧挂刀库。按 ADR-0106 E2 的约定放：机床坐标原点在工作台面中心，X、Y 零点在行程中间（±381、±203），Z 零点在行程中间（−254 ~ 254），主轴端面在 Z0 时离工作台 610 − 254 = 356 mm——按实际装夹改；规格页没公开：哪个轴带工作台动（各轴不写 carrier，ADR-0140；direction 是刀具相对工件的方向）、传动效率、部件外形",
+ "kind": "mill",
+ "controller": {
+  "family": "other",
+  "model": "Haas Control"
+ },
+ "spindle": {
+  "max_rpm": 12000,
+  "power_kw": 22.4
+ },
+ "axes": [
+  {
+   "id": "X",
+   "type": "linear",
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "min": -381.0,
+   "max": 381.0,
+   "rapid": 35560.0
+  },
+  {
+   "id": "Y",
+   "type": "linear",
+   "direction": [
+    0,
+    -1,
+    0
+   ],
+   "min": -203.0,
+   "max": 203.0,
+   "rapid": 35560.0
+  },
+  {
+   "id": "Z",
+   "type": "linear",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "min": -254.0,
+   "max": 254.0,
+   "rapid": 35560.0
+  }
+ ],
+ "tool": {
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "gauge_point_mm": [
+   0,
+   0,
+   356
+  ]
+ },
+ "tool_change_s": 2.4
+}

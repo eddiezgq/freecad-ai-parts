@@ -1172,6 +1172,26 @@
     "en": "Real machine: Mazak VC-Ez 16 / 20 / 26 / 32 from the official product-page spec popups (inch to mm); unpublished rapids, spindle-to-table distance and tool change time are not invented and are reported before programming"
    },
    "source": "mazak.com/us-en/products/vc-ez Machine Specifications, 2026-11-29"
+  },
+  {
+   "id": "CAM-116",
+   "test": "tests/test_cam_machines_e2.py::test_haas_more_from_spec_pages",
+   "category": "kin",
+   "title": {
+    "zh": "真实机床：哈斯 DT-1 / DT-2 / DM-1 / DM-2 钻攻中心、VF-2SS / VF-3SS 高速、VF-5/40 / 6/40 / 7/40、Mini Mill 按官网规格页录入（快移 ipm × 25.4，基准点 = 主轴端面到工作台最大值 − Z 行程一半）",
+    "en": "Real machine: Haas DT-1 / DT-2 / DM-1 / DM-2 drill-tap, VF-2SS / VF-3SS Super Speed, VF-5/40 / 6/40 / 7/40 and Mini Mill from the official spec pages (rapids ipm × 25.4; gauge point = max spindle nose to table − half Z travel)"
+   },
+   "source": "haascnc.com spec pages, 2026-11-29"
+  },
+  {
+   "id": "CAM-117",
+   "test": "tests/test_cam_machines_e2.py::test_haas_more_mill_program_releases",
+   "category": "kin",
+   "title": {
+    "zh": "真实机床：哈斯 DT-1、VF-6/40、Mini Mill 规格页数全，开槽、钻孔、攻丝直接出正式程序",
+    "en": "Real machine: Haas DT-1, VF-6/40 and Mini Mill spec pages are complete; slot, drill and tap programs are released directly"
+   },
+   "source": "haascnc.com spec pages, 2026-11-29"
   }
  ]
 }
