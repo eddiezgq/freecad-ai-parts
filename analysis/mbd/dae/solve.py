@@ -398,7 +398,7 @@ def _stick_required(sysm, q, qd, solve, Q0, gam):
 
     def rel(info, qq, vv):
         _, w, _, v = sysm.joint_kin(qq, vv, info)
-        return w if info["type"] == "revolute" else v
+        return w if info["type"] in ("revolute", "screw") else v
 
     def required(jid, info, F, N):
         fr = info["friction"]

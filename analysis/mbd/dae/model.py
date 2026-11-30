@@ -19,6 +19,9 @@ N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "
 BASIC = ("point_on_plane", "point_on_line", "planar", "parallel_axes")
 
 
+THREAD_STICK_RAD_S = 0.01      # 螺纹摩擦的静摩擦带（相对转速 rad/s，ADR-0144 第二步）
+
+
 class ModelError(ValueError):
     pass
 
@@ -153,6 +156,14 @@ def build(model: dict, base_dir=None) -> System:
                 # ADR-0144：轴向位移 = 导程 × 转角 / 2π
                 lead = float(jt["lead_mm"]) * MM
                 info["lead"] = lead
+                tf = jt.get("thread_friction")
+                if tf is not None:
+                    # ADR-0144 第二步：螺纹摩擦按斜面模型，锁住用 stick_slip（ADR-0145）
+                    d2 = float(tf["pitch_diameter_mm"]) * MM
+                    lam = math.atan(abs(lead) / (math.pi * d2))
+                    rho = math.atan(float(tf["friction_coefficient"]) / math.cos(math.radians(float(tf["thread_angle_deg"])) / 2))
+                    info["friction"] = {"thread": {"lam": lam, "rho": rho, "r": d2 / 2, "lead": lead}, "law": "stick_slip",
+                                        "vs": THREAD_STICK_RAD_S, "ms": 0.0, "md": 0.0, "pre": 0.0, "R": 1.0, "L": None}
                 add("couple", "导程", parts=((1.0, coord(i, j, si, sj, f, gg, h, "trans", ni, nj)),
                                             (-lead / (2 * math.pi), coord(i, j, si, sj, f, gg, h, "rot", ni, nj))))
             if typ == "translational":
@@ -311,7 +322,7 @@ def build(model: dict, base_dir=None) -> System:
             if mdef["joint"] not in sysm.joints:
                 raise ModelError(f"测量量 {mdef['id']}：没有运动副 {mdef['joint']}")
             jt = sysm.joints[mdef["joint"]]["type"]
-            if jt not in ("revolute", "translational", "cylindrical"):
+            if jt not in ("revolute", "translational", "cylindrical", "screw"):
                 raise ModelError(f"测量量 {mdef['id']}：{jt} 副没有转角 / 位移")
             sysm.measure_defs.append(dict(mdef))
         else:

@@ -425,6 +425,22 @@ def _fast_spin(sysm, rec, info):
     return best
 
 
+def _thread_notes(sysm) -> list[str]:
+    """ADR-0144 第二步：螺旋副的螺纹摩擦——导程角、当量摩擦角、正驱 / 反驱效率与是否自锁；传动比约束的效率这一版还没计入"""
+    out = []
+    for jid, info in sysm.joints.items():
+        th = (info.get("friction") or {}).get("thread")
+        if th:
+            lam, rho = th["lam"], th["rho"]
+            ef, eb = math.tan(lam) / math.tan(lam + rho), math.tan(lam - rho) / math.tan(lam)
+            out.append(f"螺旋副 {jid}：导程角 {math.degrees(lam):.4g}°、当量摩擦角 {math.degrees(rho):.4g}°，正驱效率 {ef:.4g}、"
+                       f"反驱效率 {eb:.4g}" + ("——自锁（负载推不动丝杠）" if eb <= 0 else "——不自锁，负载能倒拖"))
+    eff = [cid for cid, c in (getattr(sysm, "couplers", None) or {}).items() if c.get("efficiency") is not None]
+    if eff:
+        out.append(f"传动比约束 {'、'.join(eff)} 写了效率，这一版还没计入（按无损算）")
+    return out
+
+
 def _creep_summary(sysm, rec) -> list[str]:
     """ADR-0145（书线索第 30 条）：正则化摩擦在速度为 0 时摩擦也为 0，本该静止的运动副会慢慢蠕滑。
     后一半时间里相对速度一直在静摩擦区（< stiction_speed）却仍在动的，报出蠕滑速度与累计滑移，并说明蠕滑公式"""
@@ -505,6 +521,7 @@ def run_model(model: dict, base_dir=None):
             raise S.SolveError(f"{exc}。{hint}") from None
         raise
     messages = ([hint] if hint else []) + adv_msgs
+    messages += _thread_notes(sysm)
     stab = None
     samp_msgs, samp_items, samp_div = _sampling_notes(sysm, t_end / max(steps, 1)) if typ in ("dynamic", "static_then_dynamic") else ([], [], [])
     messages += samp_msgs
