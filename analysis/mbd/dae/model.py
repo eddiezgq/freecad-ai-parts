@@ -7,13 +7,13 @@ import math
 import numpy as np
 
 from analysis.mbd.dae.expr import ExprError, Spline
-from analysis.mbd.dae.system import Body, Row, System, fn_of, frame_from_axis
+from analysis.mbd.dae.system import Body, Coord, Row, System, fn_of, frame_from_axis
 
 MM = 1e-3
 DEG = math.pi / 180
 RPM = 2 * math.pi / 60
 
-N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "universal": 4, "fixed": 6}
+N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "universal": 4, "fixed": 6, "screw": 5}
 
 
 class ModelError(ValueError):
@@ -94,6 +94,13 @@ def build(model: dict, base_dir=None) -> System:
     mnames = [m["id"] for m in model.get("measures") or []]
 
     ids = set()
+    def coord(i, j, si, sj, f, g, h, kind, ni=None, nj=None):
+        """运动副的相对位移（ADR-0144）"""
+        if kind == "trans":
+            return Coord("trans", (Row("dot2", i, j, a_i=h, s_i=si, s_j=sj, node_i=ni, node_j=nj),))
+        return Coord("rot", (Row("dot1", i, j, a_i=f, a_j=f, node_i=ni, node_j=nj),
+                             Row("dot1", i, j, a_i=g, a_j=f, node_i=ni, node_j=nj)))
+
     for jt in model.get("joints") or []:
         jid = jt["id"]
         if jid in ids:
@@ -128,7 +135,7 @@ def build(model: dict, base_dir=None) -> System:
         if typ in ("spherical", "universal", "fixed") or (typ == "revolute" and clear is None):
             for c in range(3):
                 add("sph", "xyz"[c], s_i=si, s_j=sj, k=c)
-        if typ in ("revolute", "cylindrical", "translational", "fixed"):
+        if typ in ("revolute", "cylindrical", "translational", "fixed", "screw"):
             # 《多体动力学》书线索第 58 条（问渠 CAD 0.3.9 细则）：零向量轴原来抛数值库的“array must not contain infs or NaNs”
             f, gg, h = frame_from_axis(_unit(jt["axis"], f"运动副 {jid} 的轴")) if typ != "fixed" else frame_from_axis([0, 0, 1])
             info.update(f=f, g=gg, h=h)
@@ -136,9 +143,15 @@ def build(model: dict, base_dir=None) -> System:
             add("dot1", "g_i·h_j", a_i=gg, a_j=h)
             if typ == "fixed":
                 add("dot1", "h_i·f_j", a_i=h, a_j=f)
-            if typ in ("cylindrical", "translational"):
+            if typ in ("cylindrical", "translational", "screw"):
                 add("dot2", "f_i·d", a_i=f, s_i=si, s_j=sj)
                 add("dot2", "g_i·d", a_i=gg, s_i=si, s_j=sj)
+            if typ == "screw":
+                # ADR-0144：轴向位移 = 导程 × 转角 / 2π
+                lead = float(jt["lead_mm"]) * MM
+                info["lead"] = lead
+                add("couple", "导程", parts=((1.0, coord(i, j, si, sj, f, gg, h, "trans", ni, nj)),
+                                            (-lead / (2 * math.pi), coord(i, j, si, sj, f, gg, h, "rot", ni, nj))))
             if typ == "translational":
                 add("dot1", "f_i·g_j", a_i=f, a_j=gg)
             if typ == "revolute" and clear is not None:
@@ -176,6 +189,7 @@ def build(model: dict, base_dir=None) -> System:
                 raise ModelError(f"运动副 {jid}：只有转动、移动、圆柱副能给初速度")
             info["initial_speed"] = float(jt["initial_speed"])
         sysm.joints[jid] = info
+    _couplers(model, sysm, coord)
 
     mids = set()
     for mo in model.get("motions") or []:
@@ -187,7 +201,8 @@ def build(model: dict, base_dir=None) -> System:
             raise ModelError(f"驱动 {mid}：没有运动副 {mo['joint']}")
         jinfo = sysm.joints[mo["joint"]]
         dof, typ = mo["dof"], jinfo["type"]
-        ok = {"revolute": {"rotation"}, "translational": {"translation"}, "cylindrical": {"rotation", "translation"}}
+        ok = {"revolute": {"rotation"}, "translational": {"translation"}, "cylindrical": {"rotation", "translation"},
+              "screw": {"rotation", "translation"}}
         if dof not in ok.get(typ, set()):
             raise ModelError(f"驱动 {mid}：{typ} 副不能加 {dof} 驱动")
         scale = DEG if dof == "rotation" else MM
@@ -535,6 +550,37 @@ def _node(bodies, b, P, where):
                      f"（界面节点：{[np.round(fx.nodes_world0[n] / MM, 6).tolist() for n in fx.interface]}）")
 
 
+def _couplers(model, sysm: System, coord) -> None:
+    """传动比约束（ADR-0144）：Δq_j = ratio·Δq_i，转动按 °、移动按 mm（内部换成 rad、m）"""
+    sysm.couplers = {}
+    unit = {"rotation": DEG, "translation": MM}
+    for cp in model.get("couplers") or []:
+        cid = cp["id"]
+        if cid in sysm.joints or cid in sysm.couplers:
+            raise ModelError(f"传动比约束 id 重复：{cid}")
+        ends = []
+        for side in ("i", "j"):
+            jid = cp[f"joint_{side}"]
+            info = sysm.joints.get(jid)
+            if info is None:
+                raise ModelError(f"传动比约束 {cid}：没有运动副 {jid}")
+            typ = info["type"]
+            dof = cp.get(f"dof_{side}") or {"revolute": "rotation", "translational": "translation"}.get(typ)
+            allowed = {"revolute": {"rotation"}, "translational": {"translation"}, "cylindrical": {"rotation", "translation"},
+                       "screw": {"rotation"}}.get(typ, set())
+            if dof is None or dof not in allowed:
+                raise ModelError(f"传动比约束 {cid}：{typ} 副{'要写 dof_' + side if dof is None else '不能取 ' + dof}")
+            crd = coord(info["i"], info["j"], info["si"], info["sj"], info["f"], info["g"], info["h"],
+                        "rot" if dof == "rotation" else "trans", info["node_i"], info["node_j"])
+            ends.append((crd, unit[dof]))
+        (ci, ui), (cj, uj) = ends
+        r = float(cp["ratio"]) * uj / ui
+        row = Row("couple", -1, -1, joint=cid, label=f"{cid} 传动比", parts=((1.0, cj), (-r, ci)))
+        sysm.rows.append(row)
+        sysm.couplers[cid] = {"row": len(sysm.rows) - 1, "ratio": r, "efficiency": cp.get("efficiency"),
+                              "joint_i": cp["joint_i"], "joint_j": cp["joint_j"]}
+
+
 def grubler(sysm: System) -> int:
     """空间自由度粗算（Grübler–Kutzbach）：6 × 构件数 + 模态数 − Σ 运动副约束数 − 驱动数"""
-    return 6 * sysm.nb + sum(b.flex.nm for b in sysm.bodies if b.flex is not None) - sum(N_ROWS[j["type"]] for j in sysm.joints.values()) - len(sysm.motions)
+    return 6 * sysm.nb + sum(b.flex.nm for b in sysm.bodies if b.flex is not None) - sum(N_ROWS[j["type"]] for j in sysm.joints.values()) - len(sysm.motions) - len(getattr(sysm, "couplers", {}))

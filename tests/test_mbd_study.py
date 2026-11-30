@@ -161,3 +161,26 @@ def test_nelder_mead_out_of_budget_is_flagged():
     k = next(i for i, e in enumerate(res["evaluations"]) if e is res["best"][0])
     flagged = any(n.startswith("Nelder–Mead 用满了评估上限 4 次") for n in res["notes"])
     assert flagged == (k >= 1)
+
+
+def test_slsqp_finds_zeta_half_with_few_runs():
+    """ADR-0146（书线索第 85 条）：SLSQP 带差分梯度，内部最优点 ζ = 0.5"""
+    res = SY.run(study("optimize", optimizer={"algorithm": "slsqp", "max_evaluations": 40},
+                       model_kw={"end": 1.0, "steps": 150}))
+    best = res["best"][0]
+    assert zeta_of(best["variables"]["kd"]) == pytest.approx(0.5, rel=2e-2)
+    assert len(res["evaluations"]) <= 40 and res["n_failed"] == 0
+    note = next(n for n in res["notes"] if n.startswith("SLSQP"))
+    assert "中心差分" in note and "已收敛" in note
+
+
+def test_slsqp_lands_on_the_active_constraint():
+    """超调 ≤ 2 %：约束直接进算法，最优点在 ζ = 0.7797 的约束边界上；比 Nelder–Mead 30 次用得少"""
+    s = study("optimize", optimizer={"algorithm": "slsqp", "max_evaluations": 30},
+              constraints=[{"metric": "peak", "max": REF * 1.02}], model_kw={"end": 0.8, "steps": 400})
+    res = SY.run(s)
+    z_b = -math.log(0.02) / math.sqrt(math.pi ** 2 + math.log(0.02) ** 2)
+    best = res["best"][0]
+    assert best["feasible"] and zeta_of(best["variables"]["kd"]) == pytest.approx(z_b, rel=2e-2)
+    assert len(res["evaluations"]) < 30
+    assert any("约束" in n and "起作用" in n for n in res["notes"]) or any("peak" in n for n in res["notes"])
