@@ -77,7 +77,16 @@ def info(model):
     for k in range(model.nkey):
         if (mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_KEY, k) or "") == "home":
             home = {jn["name"]: float(model.key_qpos[k][model.jnt_qposadr[_jid(model, jn["name"])]]) for jn in joints}
-    return {"bodies": bodies, "joints": joints, "sites": [s for s in sites if s], "home": home,
+    # 线索第 60 条：关键帧（名为 home 的，没有就取唯一的一个）里的初速度 qvel 原来不读
+    kk = next((k for k in range(model.nkey) if (mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_KEY, k) or "") == "home"),
+              0 if model.nkey == 1 else None)
+    home_qd = None
+    if kk is not None:
+        home_qd = {jn["name"]: float(model.key_qvel[kk][model.jnt_dofadr[_jid(model, jn["name"])]]) for jn in joints}
+        home_qd = {k: v for k, v in home_qd.items() if v != 0.0} or None
+        if home is None and model.nkey == 1:
+            home = {jn["name"]: float(model.key_qpos[kk][model.jnt_qposadr[_jid(model, jn["name"])]]) for jn in joints}
+    return {"bodies": bodies, "joints": joints, "sites": [s for s in sites if s], "home": home, "home_qd": home_qd,
             "total_mass_kg": round(float(sum(model.body_mass[1:])), 4), "equalities": int(model.neq)}
 
 
@@ -162,7 +171,11 @@ def build(spec, setup):
     import mujoco
     for a in list(spec.actuators):
         spec.delete(a)
-    spec.option.gravity = [0, 0, -9.81] if setup.get("gravity", True) else [0, 0, 0]
+    if not setup.get("gravity", True):
+        spec.option.gravity = [0, 0, 0]
+    elif not setup.get("model_gravity"):
+        spec.option.gravity = [0, 0, -9.81]
+    # model_gravity（kind: mjcf，线索第 60 条）：保留用户模型自己的 option gravity，原来一律改写成 (0, 0, −9.81)
     spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     if not setup.get("contact"):
         spec.option.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT       # 机构、机械臂：默认不算碰撞
@@ -255,6 +268,9 @@ def _initial(model, data, setup, drives):
     home = info(model)["home"] or {}
     for name, v in list(home.items()) + list((setup.get("initial") or {}).items()):
         data.qpos[model.jnt_qposadr[_jid(model, name)]] = float(v)
+    if setup.get("model_gravity"):          # kind: mjcf（线索第 60 条）：关键帧的初速度也读入
+        for name, v in (info(model)["home_qd"] or {}).items():
+            data.qvel[model.jnt_dofadr[_jid(model, name)]] = float(v)
     mujoco.mj_forward(model, data)
 
 
