@@ -42,7 +42,10 @@ LABELS = {"crank": "曲柄", "coupler": "连杆", "rocker": "摇杆", "rod": "�
 
 
 # 没有缺省值的可选参数（不给就不核查、判 unknown——不编造参数）
-OPTIONAL = {"C-BLT-BELT": ("initial_tension_n", "mu", "ea_n")}
+OPTIONAL = {"C-BLT-BELT": ("initial_tension_n", "mu", "ea_n"),
+            # ADR-0147（线索第 39 条）：运动规律（缺省 harmonic，与零件库 CAD 一致）、从动件弹簧（N/m）与 s = 0 时的预压力（N）
+            "C-CAM-DISC": ("cam_law", "follower_spring_n_per_m", "follower_preload_n")}
+TEXT_PARAMS = {"cam_law"}
 
 
 def params(mid, given=None):
@@ -52,7 +55,12 @@ def params(mid, given=None):
     opt = OPTIONAL.get(mid, ())
     for k, v in (given or {}).items():
         if (k in p or k in opt) and v not in (None, ""):
-            p[k] = float(v)
+            p[k] = str(v) if k in TEXT_PARAMS else float(v)
+    if "cam_law" in p:
+        from analysis.mbd import cam as CAM
+
+        if p["cam_law"] not in CAM.LAWS:
+            raise ValueError(f"凸轮运动规律 cam_law 只能是 {'、'.join(CAM.LAWS)}，不是“{p['cam_law']}”")
     return p
 
 
@@ -109,7 +117,17 @@ def slider_crank_x(p, th):
     return r * math.cos(th) + math.sqrt(l * l - s * s)
 
 
+def cam_law(p):
+    """ADR-0147：给了 cam_law 时按 analysis.mbd.cam 的运动规律；缺省简谐（与零件库 CAD 的轮廓一致）"""
+    from analysis.mbd import cam as CAM
+
+    r1, d1, r2 = p["rise_deg"], p["far_dwell_deg"], p["return_deg"]
+    return CAM.Cam(p.get("cam_law", "harmonic"), p["base_radius_m"], p["roller_radius_m"], p["lift_m"], (r1, d1, r2, 360 - r1 - d1 - r2))
+
+
 def cam_lift(p, phi_deg):
+    if p.get("cam_law", "harmonic") != "harmonic":
+        return cam_law(p).motion(math.radians(phi_deg))[0]
     h, r1, d1, r2 = p["lift_m"], p["rise_deg"], p["far_dwell_deg"], p["return_deg"]
     f = phi_deg % 360
     if f < r1:
@@ -339,7 +357,9 @@ def mjcf(mid, given=None, loop_tau_s=None, timestep_s=None):
     elif mid == "C-CAM-DISC":
         r0, rr, h, t = (p[k] for k in ("base_radius_m", "roller_radius_m", "lift_m", "thickness_m"))
         body.append(f'<body name="cam"><joint name="cam" {HINGE_Y}/>{_disc(r0 + h / 2, t, BLUE)}</body>')
-        body.append(f'<body name="follower" pos="0 0 {r0 + rr}"><joint name="follower" type="slide" axis="0 0 1"/>'
+        k_f, f0 = float(p.get("follower_spring_n_per_m", 0.0)), float(p.get("follower_preload_n", 0.0))
+        spring = f' stiffness="{k_f}" springref="{-f0 / k_f}"' if k_f > 0 else ""
+        body.append(f'<body name="follower" pos="0 0 {r0 + rr}"><joint name="follower" type="slide" axis="0 0 1"{spring}/>'
                     f'<geom type="cylinder" euler="90 0 0" size="{rr} {t * 0.45}" density="{RHO}" rgba="{YEL}"/>'
                     f'<geom type="box" pos="0 0 {rr + 0.04}" size="0.006 {t * 0.45} 0.04" density="{RHO}" rgba="{GREY}"/></body>')
     elif mid in ("C-GER-TRAIN", "C-RED-WQR105"):

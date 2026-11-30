@@ -411,6 +411,8 @@ def run(setup: dict) -> dict:
             data["cartesian_line"] = cart
             messages.append(f"末端直线 {cart['distance_mm']:.4g} mm、转 {cart['rotation_deg']:.3g}°（阻尼最小二乘 λ = {cart['damping']:g}）："
                             f"关节速度峰值 {cart['qd_max_rad_s']:.3g} rad/s（{cart['qd_max_joint']}），末端位置偏差最大 {cart['tool_error_max_mm']:.3g} mm")
+    if mid == "C-CAM-DISC":
+        messages += _cam_check(setup, internal, ch, data)
     if mid == "C-BLT-BELT":
         # 线索第 38 条：带传动按主动轮力矩峰值核打滑、给出轴上拉力；没给初拉力、摩擦系数判 unknown
         bc = mechanisms.belt_check((setup.get("model") or {}).get("params"), float(abs(ch["drive.pulley1"]).max()))
@@ -609,6 +611,42 @@ def _drive_speed_max(internal, driver):
                 w = max(w, 2 * abs(g["to"] - q0) / max(g["t1"] - g["t0"], 1e-9))
                 q0 = g["to"]
     return w
+
+
+def _cam_check(setup, internal, ch, data) -> list[str]:
+    """ADR-0147（线索第 39 条）：盘形凸轮的跳动转速与接触力为负（从动件脱离）的提示"""
+    import mujoco
+    import numpy as np
+
+    from analysis.mbd import mechanisms
+
+    given = (setup.get("model") or {}).get("params")
+    p = mechanisms.params("C-CAM-DISC", given)
+    cm = mechanisms.cam_law(p)
+    mdl = mujoco.MjModel.from_xml_string(mechanisms.mjcf("C-CAM-DISC", given))
+    b = mujoco.mj_name2id(mdl, mujoco.mjtObj.mjOBJ_BODY, "follower")
+    m = float(mdl.body_subtreemass[b])
+    k, f0 = float(p.get("follower_spring_n_per_m", 0.0)), float(p.get("follower_preload_n", 0.0))
+    g = 9.81 if internal.get("gravity", True) else 0.0
+    wj = cm.jump_speed(m, k, f0, g)
+    law = p.get("cam_law", "harmonic")
+    out = []
+    force = np.asarray(ch["drive.follower"], float)
+    neg = force < 0
+    data["cam"] = {"law": law, "follower_mass_kg": round(m, 6), "jump_speed_rad_s": round(wj, 4) if math.isfinite(wj) else None,
+                   "jump_speed_rpm": round(wj * RPM, 2) if math.isfinite(wj) else None,
+                   "contact_force_min_n": float(force.min()), "contact_negative_fraction": float(neg.mean())}
+    hold = "弹簧" + ("与重力" if g else "") if k > 0 else ("只靠重力" if g else "没有弹簧也没有重力")
+    if neg.any():
+        out.append(f"凸轮与从动件之间的接触力有 {neg.mean():.0%} 的时间为负（最小 {force.min():.3g} N）：实际会脱离、落回时冲击。"
+                   f"{hold}保持接触时跳动转速 {wj:.4g} rad/s（{wj * RPM:.4g} rpm）；需要从动件弹簧（follower_spring_n_per_m、"
+                   "follower_preload_n）或形封闭")
+    else:
+        out.append(f"凸轮跳动转速 {wj:.4g} rad/s（{wj * RPM:.4g} rpm，{hold}保持接触）；超过它从动件会脱离轮廓")
+    if law == "harmonic":
+        out.append("凸轮用简谐规律（零件库缺省，与库里的 CAD 轮廓一致）：升、回程与停歇的分界处加速度跳变（冲击）。"
+                   "高速时改用 cam_law = cycloidal 或 polynomial_345（CAD 轮廓要随之重生成）")
+    return out
 
 
 def requirement(res: Mapping, joint: str, *, base: Mapping | None = None) -> dict:
