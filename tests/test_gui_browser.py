@@ -1154,3 +1154,45 @@ def test_completeness_in_browser(gui, tmp_path):
         assert Path(out).is_file() and "完整度报告" in dock.status.text()
     finally:
         dock.close()
+
+
+@pytest.mark.freecad
+def test_generate_structural_part_from_the_tree(gui):
+    """ADR-0142 第 2 步：结构件节点显示“按尺寸生成”；对话框按执行器填好，生成的 U 型支架放进文档，实体带孔"""
+    import FreeCAD
+
+    from freecad_addon.gui.browser import LibraryBrowser
+    from freecad_addon.gui.host import ToolsHost
+    from freecad_addon.gui.structural_dialog import StructuralDialog
+
+    xm = "smart_actuator.robotis.xm540-w270"
+    host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
+    dock = LibraryBrowser(host=host)
+    try:
+        assert not dock.generate_button.isVisible() or dock.generator_kind() is None
+        assert dock.select_node("st_u_bracket") and dock.generator_kind() == "u_bracket"
+        assert not dock.generate_button.isHidden()
+        item = dock.tree.currentItem()
+        assert "按尺寸生成" in item.text(0)
+        dlg = StructuralDialog("u_bracket", REAL.all())
+        dlg.actuator.setCurrentIndex(dlg.actuator.findData(xm))
+        assert not dlg.dims["inner_width_mm"].isEnabled() and not dlg.groups["side_a"].isEnabled()
+        dlg.groups["base"].set_value("mate", mate=f"{xm}.mount_bottom")
+        args = dlg.build_args()
+        assert args["for_actuator"] == xm and "side_a" not in args["holes"]
+        assert dock.generate(args) == "bracket"
+        _pump_until(gui, lambda: "已生成" in dock.status.text() or "没有生成" in dock.status.text())
+        assert "已生成并放入 bracket" in dock.status.text(), dock.status.text()
+        doc = FreeCAD.getDocument("FapLayout")
+        obj = next(o for o in doc.Objects if o.Name.startswith("bracket") and hasattr(o, "Shape") and o.Shape.Solids)
+        assert obj.Shape.BoundBox.XLength == pytest.approx(55.0, abs=1e-6)            # 内距 49 + 2 × 板厚 3
+        cid = next(i["component"] for i in host.layout["instances"] if i["instance"] == "bracket")
+        assert host.lookup(cid)["params"]["inner_width_mm"]["value"] == 49.0           # 存方案时找得到生成件
+        # 尺寸不合格：给出原因，不生成
+        bad = dict(args, dimensions=dict(args["dimensions"], width_mm=20))
+        dock.generate(bad)
+        _pump_until(gui, lambda: "没有生成" in dock.status.text())
+        assert "离板边不到 3 mm" in dock.status.text()
+    finally:
+        dock.close()
+        dock.deleteLater()

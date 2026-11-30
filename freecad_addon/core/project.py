@@ -4,7 +4,8 @@
 - requirement：需求（可为 None）
 - layout：{instances: [{instance, component, position_mm, rotation: {axis, angle_deg}}], connections: [{a, b, roll_deg, offset_mm}]}
 - check：最近一次校验 {overall, mode, checks}
-- components：所用组件数据的快照 {id: 组件}（只供查看，恢复时以组件库为准）
+- components：所用组件数据的快照 {id: 组件}（只供查看，恢复时以组件库为准；生成件——转接件、结构件——不在组件库里，
+  恢复时由快照重新登记，ADR-0142 第 2 步）
 - library、saved_at
 """
 
@@ -12,6 +13,8 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
+
+from kb.library import WITH_GENERATED_PREFIXES
 
 FORMAT = "fap-project/1"
 
@@ -63,11 +66,18 @@ def loads(text: str) -> dict:
 
 def rebuild_calls(rec: Mapping, lookup: Callable[[str], dict | None]) -> tuple[list[tuple[str, dict]], list[str]]:
     """由记录得出重建场景的工具调用序列：先按记录的位姿放置每个实例，再按顺序连接。
-    组件库中缺的组件报告在第二个返回值中，相关实例与连接跳过（不用快照替代）。"""
+    组件库中缺的组件报告在第二个返回值中，相关实例与连接跳过（不用快照替代）；
+    生成件不在组件库里，有快照时先用 restore_generated 重新登记（服务端重算核对）。"""
     calls, missing = [], []
-    present = set()
+    present, restored = set(), set()
+    snaps = rec.get("components") or {}
     for i in rec["layout"].get("instances", []):
-        if lookup(i["component"]) is None:
+        cid = i["component"]
+        if lookup(cid) is None and cid.startswith(WITH_GENERATED_PREFIXES) and isinstance(snaps.get(cid), Mapping):
+            if cid not in restored:
+                calls.append(("restore_generated", {"component": snaps[cid]}))
+                restored.add(cid)
+        elif lookup(cid) is None:
             missing.append(f"组件库中没有 {i['component']}（实例 {i['instance']}），未恢复")
             continue
         present.add(i["instance"])

@@ -48,11 +48,16 @@ class ToolsHost:
         self.proposal_handlers: list[Callable[[dict], None]] = []  # 有新提案时通知（ADR-0049 第 4 条）
         self.settle_handlers: list[Callable[[dict, str], None]] = []  # 提案被接受或拒绝时通知
         self.pending: dict | None = None  # 尚未处理的提案
+        self.generated: dict[str, dict] = {}  # 本会话生成或恢复的生成件（结构件等），不在组件库里（ADR-0142 第 2 步）
 
     def library(self):
         if self._lib is None:
             self._lib = self._factory()
         return self._lib
+
+    def lookup(self, cid: str) -> dict | None:
+        """按 id 取组件：组件库优先，其次本会话的生成件（存方案、恢复方案用）"""
+        return self.library().get(cid) or self.generated.get(cid)
 
     def call(self, name: str, args: dict, source: str = "user"):
         """调用工具；成功后通知监听者 fn(工具名, {args, source, result})。source 标明来自用户还是 AI（ADR-0042）。
@@ -64,6 +69,11 @@ class ToolsHost:
             info = {"args": args, "source": source, "result": _parse(out)}
             if isinstance((info["result"] or {}).get("layout"), dict):
                 self.layout = info["result"]["layout"]
+            if name == "generate_structural" and isinstance((info["result"] or {}).get("component"), dict):
+                comp = info["result"]["component"]
+                self.generated[comp["id"]] = comp
+            if name == "restore_generated":
+                self.generated[args["component"]["id"]] = args["component"]
             for fn in list(self.listeners):
                 fn(name, info)
         return out

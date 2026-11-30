@@ -49,8 +49,28 @@ def bore_solid(comp: dict, bore) -> Part.Shape:
     return Part.makeCylinder(bore.diameter / 2, length + extra, start, vec(bore.axis))
 
 
+def _primitive(p: dict, extra: float = 0.0) -> Part.Shape:
+    if p["shape"] == "box":
+        return Part.makeBox(*p["size_mm"], vec(p["min_mm"]))
+    return Part.makeCylinder(p["radius_mm"], p["length_mm"] + extra, vec(p["base_mm"]), vec(p["dir"]))
+
+
+def structural_shape(comp: dict) -> Part.Shape:
+    """结构件（ADR-0142 第 2 步）：照 engine.structural.solid 的描述造实体——板相加、孔相减。
+    孔的切除体从端口面外 MARGIN 起，穿过板厚再多 MARGIN。"""
+    from engine.structural import MARGIN_MM, solid
+
+    d = solid(comp)
+    shape = _fuse([_primitive(p) for p in d["add"]])
+    for c in d["cut"]:
+        shape = shape.cut(_primitive(c, 2 * MARGIN_MM))
+    return shape.removeSplitter()
+
+
 def component_shape(comp: dict) -> Part.Shape:
-    """组件坐标系中的包络实体（已减去孔）。"""
+    """组件坐标系中的包络实体（已减去孔）；结构件按参数造出真实形状。"""
+    if comp.get("category") == "structural":
+        return structural_shape(comp)
     shape = _fuse([part_solid(p) for p in parts(comp)])
     for b in bores(comp):
         shape = shape.cut(bore_solid(comp, b))

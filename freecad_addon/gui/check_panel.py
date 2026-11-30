@@ -142,7 +142,7 @@ class CheckPanel(QtWidgets.QDockWidget):
     def recheck(self) -> dict:
         self._show_requirement()
         try:
-            self.result = live_check.check(self.layout_state, self.host.library().get, self.requirement)
+            self.result = live_check.check(self.layout_state, self.host.lookup, self.requirement)
         except Exception as exc:  # noqa: BLE001 — 数据不全时如实显示，不中断界面
             self.result = {"mode": "error", "overall": "unknown", "checks": [], "notes": [f"无法校验：{exc}"],
                            "ports": {}, "instances": {}}
@@ -172,7 +172,7 @@ class CheckPanel(QtWidgets.QDockWidget):
             return False
         import datetime
 
-        rec = project.record(self.layout_state, self.requirement, self.result, self.host.library().get,
+        rec = project.record(self.layout_state, self.requirement, self.result, self.host.lookup,
                              self.host.note, datetime.datetime.now().astimezone().isoformat(timespec="seconds"))
         project_doc.write(doc, project.dumps(rec))
         return True
@@ -193,7 +193,7 @@ class CheckPanel(QtWidgets.QDockWidget):
             rec = project.loads(text)
         except project.ProjectError as exc:
             return str(exc)
-        calls, missing = project.rebuild_calls(rec, self.host.library().get)
+        calls, missing = project.rebuild_calls(rec, self.host.lookup)
         snapshot.set_target(doc.Name)
         seq = project.clear_calls(self.layout_state) + calls
         self.requirement = rec.get("requirement")
@@ -258,7 +258,7 @@ class CheckPanel(QtWidgets.QDockWidget):
         p = self.host.settle("rejected")
         if p is None:
             return False
-        calls, missing = project.rebuild_calls({"layout": p["before"]}, self.host.library().get)
+        calls, missing = project.rebuild_calls({"layout": p["before"]}, self.host.lookup)
         seq = project.clear_calls(self.host.layout) + calls
 
         def work() -> None:
