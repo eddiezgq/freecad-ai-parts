@@ -41,6 +41,10 @@ def test_cobot_joint():
     assert "（手算 11.4）" in s["动力学：腕关节 j4"]["summary"] and "CSF-17" in s["选型 j4"]["summary"]  # 腕关节（ADR-0062）
     assert s["数字孪生：减速器"]["status"] == "ok" and "剩余约" in s["数字孪生：减速器"]["summary"]  # 额定寿命 11-15 按样本补录（ADR-0094）
     assert s["发布到工厂"]["status"] == "skip"
+    # 0.5（线索第 7 条）：估计质量各加 20 % 重新校验，结论翻转时写“对 X 敏感”
+    sens = s["选型：余量灵敏度"]
+    assert sens["status"] in ("ok", "unknown") and len(sens["data"]["rows"]) == 3
+    assert sens["status"] == "ok" or "敏感" in sens["summary"]
 
 
 def test_scara():

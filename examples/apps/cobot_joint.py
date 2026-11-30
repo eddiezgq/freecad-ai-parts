@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import math
 
 import analysis
@@ -52,6 +53,27 @@ ASSEMBLY = [["总装 Final assembly", 40], ["跑合试验 Run-in test", 20], ["�
 
 
 ZH = {"pass": "通过", "fail": "不通过", "warn": "警告", "unknown": "待确认", "not_applicable": "不适用"}
+
+
+
+
+
+def _lightest(cands):
+    """候选里外购件总质量最轻的一组（引擎排序在前的不一定最轻；协作臂在意重量）。缺质量数据的不比。"""
+    from engine import export
+
+    rows = []
+    for c in cands:
+        m = export.bom_json(c.system, C.library().get)["total_mass_kg"]
+        if m is not None:
+            rows.append((m, "、".join(x["component"].split(".")[-1].upper() for x in c.system["components"])))
+    if len(rows) < 2:
+        return None
+    m, names = min(rows)
+    return f"{names}（{m:g} kg）"
+
+
+MASS_UNCERT = 0.20      # 估计质量的不确定度（线索第 7 条：书里杆质量 +20 % 就翻转结论）
 
 
 def main(argv=None):
@@ -162,6 +184,48 @@ def main(argv=None):
             req = used
             out[j] = {"req": req, "system": best.system, "report": best.report}
     run.guard("选型", select)
+
+    def sensitivity():
+        """《多体动力学》书第 40 章线索第 7 条（问渠 CAD 0.5 细则 A5-16）：大臂、小臂、负载的质量都是估的（UR5e 公开数据、
+        样本质量），余量小时原来不提示——“往上抬”不计驱动侧惯量时 C4 余量 2.5 %，杆质量 +20 % 任一项都使 C4 不通过，报告仍写通过。
+        这里每个估计质量加 MASS_UNCERT，重算两个方向、用同一组零件重新校验，余量比这个变化小就写“对 X 敏感”"""
+        from analysis import mbd
+
+        if "j2" not in out or out.get("arm") is None:
+            run.add("选型：余量灵敏度", "skip", "肩 j2 没选出组合")
+            return
+        rid = out["j2"]["req"].get("id", "")
+        arm0 = out["arm"]
+        if rid.endswith("-plain"):              # 按原来的工况（不挂肘部模组、只往下放）选的：灵敏度也按这个工况
+            arm0 = {k_: v for k_, v in arm0.items() if k_ != "joint_masses_kg"}
+        both = not rid.endswith(("-plain", "-down"))
+        items = {"大臂质量": ("links", 0), "小臂质量": ("links", 1), "末端负载": ("payload_kg", None)}
+        rows, sens = [], []
+        for name, (key, k) in items.items():
+            arm = copy.deepcopy(arm0)
+            if k is None:
+                arm[key] *= 1 + MASS_UNCERT
+            else:
+                arm[key][k]["mass_kg"] *= 1 + MASS_UNCERT
+            dn, up = (analysis.run("mbd", {"model": arm, "duration_s": 1.4, "sample_hz": 100, "drives": dr})
+                      for dr in out["drives"])
+            req = mbd.requirement(dn, "j2", base=base)
+            if both:
+                req = C.envelope({"往下放": req, "往上抬": mbd.requirement(up, "j2", base=base)})
+            sysm = copy.deepcopy(out["j2"]["system"])
+            sysm["requirement"] = dict(sysm.get("requirement") or {}, **{k_: req[k_] for k_ in (
+                "output_torque_cont_nm", "output_torque_peak_nm", "output_speed_rpm", "load_inertia_kgm2") if k_ in req})
+            rep = C.verify(sysm)
+            rows.append({"item": name, "overall": rep["overall"], "torque_cont_nm": req["output_torque_cont_nm"],
+                         "torque_peak_nm": req["output_torque_peak_nm"]})
+            if rep["overall"] != out["j2"]["report"]["overall"]:
+                sens.append(f"{name} +{MASS_UNCERT:.0%} 时总体由 {out['j2']['report']['overall']} 变成 {rep['overall']}")
+        if sens:
+            run.add("选型：余量灵敏度", "unknown", "肩 j2 选出的组合对质量估计敏感：" + "；".join(sens)
+                    + f"。大臂、小臂、负载质量是估的（不确定度按 ±{MASS_UNCERT:.0%} 算），结论要等质量核实", rows=rows)
+        else:
+            run.add("选型：余量灵敏度", "ok", f"大臂、小臂、负载质量各加 {MASS_UNCERT:.0%}，肩 j2 的结论不变", rows=rows)
+    run.guard("选型：余量灵敏度", sensitivity)
 
     def drive_inertia():
         """线索第 4 条（ADR-0134）：选出组合后，电机转子与减速器输入侧惯量折到输出端 J_d = (J_m + J_in)·i²，作为关节的附加惯量
