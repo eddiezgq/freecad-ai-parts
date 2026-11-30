@@ -1,5 +1,5 @@
 {
-  "why": "连杆两端端口要是法兰",
+  "why": "连杆两端端口要是法兰或安装面（孔组是分度圆还是矩形 4 孔决定类型），不能是孔",
   "instance": {
     "id": "structural.fap-generated.lk-100x24x3-114a1c",
     "category": "structural",
@@ -131,7 +131,7 @@
       },
       {
         "id": "end_b",
-        "type": "mechanical.mount_face",
+        "type": "mechanical.cyl_female",
         "dir": "bidir",
         "motion": "stationary",
         "frame": {

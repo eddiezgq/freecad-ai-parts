@@ -42,23 +42,23 @@
     {
       "if": {"properties": {"params": {"properties": {"structural_kind": {"properties": {"value": {"const": "link"}}}}, "required": ["structural_kind"]}}},
       "then": {"properties": {"ports": {"maxItems": 2, "allOf": [
-        {"contains": {"properties": {"id": {"const": "end_a"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "一端孔组"},
-        {"contains": {"properties": {"id": {"const": "end_b"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "另一端孔组"}
+        {"contains": {"properties": {"id": {"const": "end_a"}, "type": {"enum": ["mechanical.flange", "mechanical.mount_face"]}}, "required": ["id", "type"]}, "description": "一端孔组"},
+        {"contains": {"properties": {"id": {"const": "end_b"}, "type": {"enum": ["mechanical.flange", "mechanical.mount_face"]}}, "required": ["id", "type"]}, "description": "另一端孔组"}
       ]}}}
     },
     {
       "if": {"properties": {"params": {"properties": {"structural_kind": {"properties": {"value": {"const": "u_bracket"}}}}, "required": ["structural_kind"]}}},
       "then": {"properties": {"ports": {"minItems": 3, "allOf": [
-        {"contains": {"properties": {"id": {"const": "side_a"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "一侧板孔组"},
-        {"contains": {"properties": {"id": {"const": "side_b"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "另一侧板孔组"},
-        {"contains": {"properties": {"id": {"const": "base"}, "type": {"const": "mechanical.mount_face"}}, "required": ["id", "type"]}, "description": "底面安装孔"}
+        {"contains": {"properties": {"id": {"const": "side_a"}, "type": {"enum": ["mechanical.flange", "mechanical.mount_face"]}}, "required": ["id", "type"]}, "description": "一侧板孔组"},
+        {"contains": {"properties": {"id": {"const": "side_b"}, "type": {"enum": ["mechanical.flange", "mechanical.mount_face"]}}, "required": ["id", "type"]}, "description": "另一侧板孔组"},
+        {"contains": {"properties": {"id": {"const": "base"}, "type": {"enum": ["mechanical.flange", "mechanical.mount_face"]}}, "required": ["id", "type"]}, "description": "底面安装孔"}
       ]}}}
     },
     {
       "if": {"properties": {"params": {"properties": {"structural_kind": {"properties": {"value": {"const": "flange_plate"}}}}, "required": ["structural_kind"]}}},
       "then": {"properties": {"ports": {"maxItems": 2, "allOf": [
-        {"contains": {"properties": {"id": {"const": "face_a"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "一面孔组"},
-        {"contains": {"properties": {"id": {"const": "face_b"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "另一面孔组"}
+        {"contains": {"properties": {"id": {"const": "face_a"}, "type": {"enum": ["mechanical.flange", "mechanical.mount_face"]}}, "required": ["id", "type"]}, "description": "一面孔组"},
+        {"contains": {"properties": {"id": {"const": "face_b"}, "type": {"enum": ["mechanical.flange", "mechanical.mount_face"]}}, "required": ["id", "type"]}, "description": "另一面孔组"}
       ]}}}
     }
   ]
