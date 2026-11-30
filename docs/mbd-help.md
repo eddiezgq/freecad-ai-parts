@@ -69,7 +69,7 @@
 | 驱动 | `motions` | 匀速或位移函数 |
 | 力元 | `forces` | 力与力矩（恒定或函数，函数里可用 IMPACT、SPLINE）、弹簧阻尼、扭簧、衬套、梁、齿轮啮合 `gear_mesh`、执行器 `actuator` |
 | 接触 | `geometries`、`contacts` | 球、平面、圆柱、曲线、网格；IMPACT 型法向力 + 光滑摩擦 |
-| 控制 | `controllers` | PID、状态空间、FMU（FMI 2.0 / 3.0 Co-Simulation） |
+| 控制 | `controllers` | PID、状态空间、FMU（FMI 2.0 / 3.0 Co-Simulation）。**PID 增益按测量量的单位计**：转角测量是 N·m/°（不是 N·m/rad），位移测量是 N/mm；按国际单位填会大 57.3 倍（或 1000 倍），算完会提示 |
 | 测量与输出 | `measures`、`requests` | 测量量供控制器和研究用；输出点给位置速度 |
 | 分析 | `analysis` | 运动学、动力学、静平衡、先静后动、线性化、先静平衡再线性化；动力学可选积分器（见下） |
 
