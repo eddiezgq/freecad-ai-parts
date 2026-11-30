@@ -173,6 +173,10 @@ def run(setup: dict) -> dict:
         spec, mid = _spec(setup.get("model") or {})
         slides = _slide_joints(spec)
         internal = _internal(setup, slides)
+        mj_note = None
+        if (setup.get("model") or {}).get("kind") == "mjcf":
+            internal["model_gravity"] = True
+            mj_note = _mjcf_note(spec, setup)
         # 线索第 19 条：全给定运动的开链用精确逆动力学（core 缺省不开，joint_loads 照旧）；force_solver = "soft" 时照旧用软约束的值
         internal["exact_inverse"] = setup.get("force_solver", "inverse") != "soft"
         loop_tau = None
@@ -301,6 +305,10 @@ def run(setup: dict) -> dict:
                             "不是真实的撞击力，不可信；每次啮合的冲量 J·Δω ≈ {:.4g} N·m·s（可用）。"
                             "要撞击力请改用接触模型（DAE 内核的 contacts）".format(
                                 ri["peak_n_m"], ri["tau_s"] * 1000, ri["impulse_n_m_s"]))
+
+
+    if mj_note:
+        messages.append(mj_note)
     if mid in mechanisms.LOOP_MIDS and not setup.get("payloads"):
         # 线索第 72 条：单自由度闭环机构的等效惯量按 J(θ) = 2T/θ̇² 一转统计（原来取锁住其他关节的对角元，平缝机偏大 4.8 倍）
         ji = mechanisms.loop_inertia(mid, (setup.get("model") or {}).get("params"))
@@ -424,6 +432,21 @@ def _ratchet_impacts(params, internal, ch, summ):
     peak = max(peak, next((float(x["peak"]) for x in summ.get("drives") or [] if x["joint"] == "wheel"), 0.0))
     return {"engagements": n, "impulse_n_m_s": J * dw, "speed_jump_rad_s": dw, "inertia_kg_m2": J, "peak_n_m": peak,
             "tau_s": tau, "engage_crank_deg": math.degrees(f_e), "note": "峰值由约束时间常数决定、不可信；冲量 = J·Δω 可用"}
+
+
+def _mjcf_note(spec, setup):
+    """kind: mjcf（《多体动力学》书线索第 60 条，问渠 CAD 0.5 细则 A4-14）：原来一律把重力改写成 (0, 0, −9.81)、不读关键帧速度，
+    书里转换的双摆（重力沿 −y、关键帧给 j1 初速度）在问渠里不动。现在保留模型自己的重力、读入关键帧速度，并说明"""
+    g = [float(x) for x in spec.option.gravity]
+    parts = []
+    if not setup.get("gravity", True):
+        parts.append("按设置关掉了重力（gravity = false）")
+    else:
+        parts.append("用模型自己的重力 ({:.4g}, {:.4g}, {:.4g}) m/s²".format(*g))
+    keys = list(spec.keys)
+    if keys:
+        parts.append("读入关键帧的初始位置和初速度")
+    return "MJCF 模型：" + "，".join(parts)
 
 
 TRACK_DEG = 1.0           # 给定运动的跟踪误差超过它要提示（线索第 71 条）

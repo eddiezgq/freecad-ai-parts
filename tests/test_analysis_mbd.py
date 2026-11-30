@@ -225,3 +225,29 @@ def test_ratchet_engagement_flagged_as_impact():
     assert ri["speed_jump_rad_s"] == pytest.approx(sw / 2 * math.sin(math.radians(60)) * 2 * math.pi)
     assert ri["impulse_n_m_s"] == pytest.approx(ri["inertia_kg_m2"] * ri["speed_jump_rad_s"])
     assert any(m.startswith("棘轮每次啮合是速度跳变") for m in r["messages"])
+
+
+DP_XML = ('<mujoco><option gravity="0 -9.81 0" timestep="0.0002"/><worldbody>'
+          '<body name="b1"><joint name="j1" type="hinge" axis="0 0 1"/><geom type="capsule" fromto="0 0 0 0.2 0 0" size="0.01" mass="1"/>'
+          '<body name="b2" pos="0.2 0 0"><joint name="j2" type="hinge" axis="0 0 1"/>'
+          '<geom type="capsule" fromto="0 0 0 0.2 0 0" size="0.01" mass="1"/></body></body></worldbody>'
+          '<keyframe><key qpos="0 0" qvel="-0.5236 0"/></keyframe></mujoco>')
+
+
+def test_mjcf_keeps_model_gravity_and_keyframe_velocity():
+    """《多体动力学》书线索第 60 条（问渠 CAD 0.5 细则 A4-14）：kind: mjcf 原来把重力改写成 (0, 0, −9.81)、不读关键帧速度，
+    重力沿 −y、转轴 z 的双摆不动。现在保留模型自己的重力、读入关键帧 qvel，与 MuJoCo 直接加载同一文件一致"""
+    import mujoco
+
+    _s, ch, _ = core.simulate(core.load_spec(xml=DP_XML), {"duration_s": 1.0, "drives": [], "sample_hz": 100,
+                                                           "model_gravity": True, "gravity": True})
+    m = mujoco.MjModel.from_xml_string(DP_XML)
+    d = mujoco.MjData(m)
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    while d.time < 1.0 - 1e-9:
+        mujoco.mj_step(m, d)
+    assert ch["q.j1"][1] < 0                                           # 关键帧初速度 −0.5236 rad/s 用上了
+    assert ch["q.j1"][-1] == pytest.approx(d.qpos[0], abs=0.02)
+    assert ch["q.j2"][-1] == pytest.approx(d.qpos[1], abs=0.02)
+    r = mbd.run({"model": {"kind": "mjcf", "xml": DP_XML}, "duration_s": 0.1, "drives": []})
+    assert any("用模型自己的重力 (0, -9.81, 0)" in x for x in r["messages"]), r["messages"]
