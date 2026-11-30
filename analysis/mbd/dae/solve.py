@@ -630,7 +630,7 @@ def kinematic(sysm: System, t_end, steps, branch="continue"):
     ts = np.linspace(0.0, t_end, steps + 1)
     jids = _friction_joints(sysm)
     q_prev, qd, det_prev, dead = None, None, None, []
-    stopped = None
+    stopped, sig = None, []
     for n, t in enumerate(ts):
         if branch == "continue" and n >= 2:
             guess = q + (q - q_prev)                         # 割线外推（= 速度外推，采样点落在死点上也有定义）
@@ -659,6 +659,7 @@ def kinematic(sysm: System, t_end, steps, branch="continue"):
             dead.append({"t_s": tc, "joints": _singular_joints(sysm, q, t, rows), "collinear": _collinear(sysm, q)})
         if det != 0.0:
             det_prev = det
+        sig.append(float(sv[-1] / sv[0]))
         if sv[-1] < KIN_SINGULAR * sv[0] and q_prev is not None:
             qd = (q - q_prev) / (t - ts[n - 1])              # 正好落在死点上：速度由运动副定不了，用相邻两点差分
             qdd = np.linalg.lstsq(J, sysm.gamma(q, qd, t, rows), rcond=None)[0]
@@ -672,7 +673,16 @@ def kinematic(sysm: System, t_end, steps, branch="continue"):
             if jids:
                 lam = _kinematic_friction(sysm, q, qd, t, J, rows, jids, rhs0, lam)
         rec.add(float(t), q, qd, qdd, keep, lam)
-    info = {"dof": 0, "redundant": [sysm.rows[k].label for k in drop], "dead_points": dead, "branch": branch}
+    on_dead = [n for n in range(1, len(sig) - 1) if sig[n] < KIN_ON_DEAD * min(sig[n - 1], sig[n + 1])]
+    for n in on_dead:
+        # 线索第 15 条（问渠 CAD 0.5）：采样点正好落在死点上，速度由运动副定不了（0/0）；原来解出来接近 0（滑块驱动的曲柄
+        # 在死点那一刻 3e-11，前后都是 ±7.43 rad/s）。用前后两点的中心差分
+        rec.qd[n] = (rec.q[n + 1] - rec.q[n - 1]) / (rec.t[n + 1] - rec.t[n - 1])
+    info = {"dof": 0, "redundant": [sysm.rows[k].label for k in drop], "dead_points": dead, "branch": branch,
+            "sigma_rel": sig, "on_dead_samples": [rec.t[n] for n in on_dead]}
+    lim = _limit_trend(rec.t, sig, dead)
+    if lim:
+        info["near_limit"] = lim
     if stopped:
         info["stopped"] = stopped
     # 线索第 75 条：每个输出步驱动转得太多时，牛顿迭代可能“接上”了相隔整圈的位形（误报死点、曲线失真），算完也要提示
@@ -742,7 +752,23 @@ def _max_rot_deg(sysm, qa, qb):
     return w
 
 
-KIN_SINGULAR = 1e-10     # 运动学雅可比最小 / 最大奇异值低于它：采样点正好落在死点上
+KIN_SINGULAR = 1e-10     # 运动学雅可比最小 / 最大奇异值低于它：解不了线性方程，用相邻两点差分
+KIN_ON_DEAD = 1e-3       # 某个采样点的奇异值比不到前后两点的这个倍数：采样点正好落在死点上（线索第 15 条）
+KIN_NEAR_LIMIT = 1e-2    # 算到最后奇异值比低于它且还在往 0 走（不变号）：接近极限位置（线索第 15 条）
+
+
+def _limit_trend(ts, sig, dead):
+    """线索第 15 条（问渠 CAD 0.5）：非 Grashof 四杆推向极限位置时，摇杆角速度按 Δ^(−1/2) 放大（离极限 1e-6 s 时是曲柄的 527 倍），
+    原来没有提示，再往前就是“装配不上”。极限位置处雅可比最小奇异值按 √Δt 趋零（σ² 随时间线性减小），死点处是线性过零并变号。
+    算到最后 σ 比已经很小、还在减小且最后一段没经过死点：按 σ² 线性外推估计到极限位置的时刻。返回 {t_s, sigma_rel, t_limit_s} 或 None"""
+    if len(sig) < 3 or sig[-1] >= KIN_NEAR_LIMIT or not (sig[-1] < sig[-2] < sig[-3]):
+        return None
+    if dead and dead[-1]["t_s"] >= ts[-3]:
+        return None
+    s1, s2 = sig[-2] ** 2, sig[-1] ** 2
+    t1, t2 = ts[-2], ts[-1]
+    t_lim = t2 + s2 * (t2 - t1) / (s1 - s2) if s1 > s2 else None
+    return {"t_s": float(t2), "sigma_rel": float(sig[-1]), "t_limit_s": None if t_lim is None else float(t_lim)}
 
 
 def _collinear(sysm, q):

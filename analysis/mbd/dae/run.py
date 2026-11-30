@@ -389,6 +389,20 @@ def run_model(model: dict, base_dir=None):
         dp = info["dead_points"]
         messages.append("经过死点 {} 次（雅可比奇异；缺省让原动件推着越过死点继续往前走）：{}".format(
             len(dp), "；".join(_dead_txt(x) for x in dp[:12]) + ("……" if len(dp) > 12 else "")))
+    if typ == "kinematic" and info.get("on_dead_samples"):
+        # 线索第 15 条（问渠 CAD 0.5）：采样点正好落在死点上，那一刻速度由运动副定不了
+        od = info["on_dead_samples"]
+        messages.append("有 {} 个输出时刻正好落在死点上（{}）：那一刻速度由运动副定不了，按前后两点的中心差分给出；"
+                        "原动件经过死点时从动件速度方向会突变，逆动力学的驱动力会出现与步长有关的尖峰".format(
+                            len(od), "、".join(f"{x:.6g} s" for x in od[:12]) + ("……" if len(od) > 12 else "")))
+    if typ == "kinematic" and info.get("near_limit"):
+        # 线索第 15 条（问渠 CAD 0.5）：推向极限位置时从动件速度按 Δt^(−1/2) 放大，原来没有提示
+        nl = info["near_limit"]
+        tl = nl["t_limit_s"]
+        messages.append("接近极限位置：算到 t = {} s 时雅可比最小奇异值只有最大值的 {}，还在按平方根趋零（不是死点）{}。"
+                        "从动件速度、加速度会急剧放大，再往前机构走不下去；请检查驱动行程是否超出机构的运动范围".format(
+                            f"{nl['t_s']:.6g}", f"{nl['sigma_rel']:.2g}",
+                            "" if tl is None else f"，按趋势约 t = {tl:.6g} s 到极限位置"))
     messages += getattr(sysm, "init_velocity_notes", [])
     if info.get("redundant"):
         messages.append("删掉了 {} 条冗余约束（反力里这些方向的分量不唯一，标为不完整）：{}".format(
@@ -471,6 +485,8 @@ def run_model(model: dict, base_dir=None):
                                                                                                "atol": atol}}
     if samp_items:
         data["control_sampling"] = samp_items
+    if typ == "kinematic" and info.get("sigma_rel"):
+        data["jacobian_sigma_rel"] = info["sigma_rel"]     # 线索第 15 条：每个输出时刻雅可比最小 / 最大奇异值
     if stab is not None:
         verification.append(stab)
         if stab["status"] == FAIL:
