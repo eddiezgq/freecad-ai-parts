@@ -1,5 +1,5 @@
 {
-  "why": "U 型支架：两侧板孔组照抄执行器输出、惰轮法兰，底面矩形孔",
+  "why": "U 型支架：两侧板孔组照抄执行器输出、惰轮法兰，底面矩形孔；输出侧中心孔让开凸台（ADR-0142 第 7 节）",
   "instance": {
     "id": "structural.fap-generated.ub-49x40x32x3-38ad3c",
     "category": "structural",
@@ -85,7 +85,7 @@
             40.0
           ],
           "axis": [
-            -1.0,
+            1.0,
             0.0,
             0.0
           ]
@@ -135,6 +135,15 @@
             "method": "computed",
             "confidence": 1.0,
             "reviewed": false
+          },
+          "center_hole_diameter_mm": {
+            "value": 11.0,
+            "source": {
+              "formula": "= XM540-W270 包络里与 output_flange 同轴、伸出法兰面的圆柱（boss）直径 10 mm + 1 mm 间隙"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
           }
         }
       },
@@ -150,7 +159,7 @@
             40.0
           ],
           "axis": [
-            1.0,
+            -1.0,
             0.0,
             0.0
           ]
@@ -217,7 +226,7 @@
           "axis": [
             0.0,
             0.0,
-            -1.0
+            1.0
           ]
         },
         "spec": {
