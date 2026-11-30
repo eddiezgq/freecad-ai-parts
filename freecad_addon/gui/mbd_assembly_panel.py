@@ -13,6 +13,7 @@ from PySide import QtCore, QtWidgets
 
 from analysis.mbd import mates as MT
 from assist.i18n import tr as T
+from assist.i18n import tr_block
 from freecad_addon.core import mbd_study as ST
 
 
@@ -24,7 +25,7 @@ class _TrLabel(QtWidgets.QLabel):
         self.setText(text)
 
     def setText(self, text):
-        super().setText(T(text))
+        super().setText(tr_block(text))          # 多条消息用换行拼起来：逐行翻（整段对不上表会退成逐词替换，中英夹杂）
 
 
 def _localize(root):
