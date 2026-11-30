@@ -1,0 +1,245 @@
+{
+  "why": "U 型支架缺底面安装孔端口",
+  "instance": {
+    "id": "structural.fap-generated.ub-49x40x32x3-38ad3c",
+    "category": "structural",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "UB-49x40x32x3-38ad3c",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "structural_kind": {
+        "value": "u_bracket",
+        "source": {
+          "formula": "人选的种类：U 型支架"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "material": {
+        "value": "aluminum_alloy",
+        "source": {
+          "formula": "人选的材料：铝合金"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "inner_width_mm": {
+        "value": 49.0,
+        "source": {
+          "formula": "= XM540-W270 output_flange 与 idler_flange 的法兰面距离；两侧板内距"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "height_mm": {
+        "value": 40.0,
+        "source": {
+          "formula": "人给的底面到侧板孔心高"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 32.0,
+        "source": {
+          "formula": "人给的板宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thickness_mm": {
+        "value": 3.0,
+        "source": {
+          "formula": "人给的板厚"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "mass_kg": {
+        "value": 0.04066,
+        "source": {
+          "formula": "铝合金 2700 kg/m³ × 体积 15060 mm³（板减孔，螺纹孔按公称直径）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    },
+    "ports": [
+      {
+        "id": "side_a",
+        "type": "mechanical.flange",
+        "dir": "bidir",
+        "motion": "rotating",
+        "frame": {
+          "origin_mm": [
+            24.5,
+            0.0,
+            40.0
+          ],
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "spec": {
+          "hole_count": {
+            "value": 8,
+            "source": {
+              "formula": "XM540-W270 output_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "pcd_mm": {
+            "value": 22.0,
+            "source": {
+              "formula": "XM540-W270 output_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_angle_offset_deg": {
+            "value": 0.0,
+            "source": {
+              "formula": "XM540-W270 output_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_kind": {
+            "value": "through",
+            "source": {
+              "formula": "XM540-W270 output_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_diameter_mm": {
+            "value": 2.9,
+            "source": {
+              "formula": "XM540-W270 output_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      },
+      {
+        "id": "side_b",
+        "type": "mechanical.flange",
+        "dir": "bidir",
+        "motion": "rotating",
+        "frame": {
+          "origin_mm": [
+            -24.5,
+            0.0,
+            40.0
+          ],
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "spec": {
+          "hole_count": {
+            "value": 8,
+            "source": {
+              "formula": "XM540-W270 idler_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "pcd_mm": {
+            "value": 22.0,
+            "source": {
+              "formula": "XM540-W270 idler_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_angle_offset_deg": {
+            "value": 0.0,
+            "source": {
+              "formula": "XM540-W270 idler_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_kind": {
+            "value": "through",
+            "source": {
+              "formula": "XM540-W270 idler_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_diameter_mm": {
+            "value": 2.9,
+            "source": {
+              "formula": "XM540-W270 idler_flange为 M2.5 螺纹孔，开 ISO 273 中等系列间隙孔 Ø2.9"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 56.0,
+            "source": {
+              "formula": "= 孔心高 + 半个板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 55.0,
+            "source": {
+              "formula": "= 内距 + 2 × 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 32.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "bracket"
+        }
+      ]
+    },
+    "note": "按尺寸生成的设计件（ADR-0142 第 2 步），须加工；加工前按图纸复核尺寸与孔位"
+  }
+}

@@ -201,7 +201,42 @@
               "id": "parametric",
               "name": "连杆、支架、法兰",
               "name_en": "Links, brackets, flanges",
-              "note": "第 2 步按尺寸生成"
+              "note": "按尺寸当场生成，不存公共库（ADR-0142 第 2 步）",
+              "children": [
+                {
+                  "id": "st_link",
+                  "name": "连杆",
+                  "name_en": "Links",
+                  "match": {
+                    "category": "structural",
+                    "params": {
+                      "structural_kind": "link"
+                    }
+                  }
+                },
+                {
+                  "id": "st_u_bracket",
+                  "name": "U 型支架",
+                  "name_en": "U-brackets",
+                  "match": {
+                    "category": "structural",
+                    "params": {
+                      "structural_kind": "u_bracket"
+                    }
+                  }
+                },
+                {
+                  "id": "st_flange_plate",
+                  "name": "法兰盘",
+                  "name_en": "Flange plates",
+                  "match": {
+                    "category": "structural",
+                    "params": {
+                      "structural_kind": "flange_plate"
+                    }
+                  }
+                }
+              ]
             },
             {
               "id": "fastener",
