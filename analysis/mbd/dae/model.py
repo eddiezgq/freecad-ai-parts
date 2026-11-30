@@ -203,7 +203,8 @@ def build(model: dict, base_dir=None) -> System:
             info["friction"] = {"ms": fr["mu_static"], "md": fr["mu_dynamic"], "vs": fr["stiction_speed"] * sc,
                                 "vt": fr["transition_speed"] * sc, "R": fr.get("pin_radius_mm", 0.0) * MM,
                                 "pre": float(fr.get("preload_n", 0.0)),
-                                "L": float(ln) * MM if ln is not None else None}
+                                "L": float(ln) * MM if ln is not None else None,
+                                "law": fr.get("law", "regularized")}
         if "initial_speed" in jt:
             if typ not in ("revolute", "translational", "cylindrical"):
                 raise ModelError(f"运动副 {jid}：只有转动、移动、圆柱副能给初速度")

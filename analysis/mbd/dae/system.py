@@ -812,8 +812,10 @@ class System:
             self._nlb_cache = cache
         return cache[1]
 
-    def friction_wrenches(self, q, qd, react):
-        """运动副摩擦（D2）：react = {joint: (F_on_j, T_on_j about joint point)} 来自上一次迭代的约束力"""
+    def friction_wrenches(self, q, qd, react, required=None):
+        """运动副摩擦（D2）：react = {joint: (F_on_j, T_on_j about joint point)} 来自上一次迭代的约束力。
+        required(jid, info, F, N)：stick_slip 摩擦律（ADR-0145）在速度带内要的“保持不动所需的摩擦”（求解器给）；
+        不给时（运动学分析、HHT）按正则化摩擦算"""
         F = np.zeros((self.nb, 3))
         N = np.zeros((self.nb, 3))
         for jid, info in self.joints.items():
@@ -830,22 +832,37 @@ class System:
                 Nn += 2.0 * float(np.linalg.norm(Tr - (Tr @ h) * h)) / fr["L"]
             vel = w if info["type"] == "revolute" else v
             a = abs(vel)
-            if a <= fr["vs"]:
-                mu = fr["ms"] * _smooth(a / fr["vs"])
-            elif a < fr["vt"]:
-                mu = fr["ms"] + (fr["md"] - fr["ms"]) * _smooth((a - fr["vs"]) / (fr["vt"] - fr["vs"]))
+            stick = fr.get("law") == "stick_slip" and required is not None
+            if stick and a < fr["vs"]:
+                # ADR-0145：Karnopp——所需的摩擦不超过 μs·N 就锁住，否则按动摩擦朝阻止将要发生的运动的方向
+                need = required(jid, info, F, N)
+                mag = need if abs(need) <= fr["ms"] * Nn else math.copysign(fr["md"] * Nn, need)
+                info["_stuck"] = abs(need) <= fr["ms"] * Nn
+            elif stick:
+                mag = -math.copysign(fr["md"] * Nn, vel)
+                info["_stuck"] = False
             else:
-                mu = fr["md"]
-            mag = -math.copysign(mu * Nn, vel) if vel != 0 else 0.0
-            if info["type"] == "revolute":
-                Tq = mag * fr["R"] * h
-                self._add(F, N, q, info["j"], None, T=Tq)
-                self._add(F, N, q, info["i"], None, T=-Tq)
-            else:
-                Pj = self._pv(q, qd, info["j"], info["sj"])[0]
-                self._add(F, N, q, info["j"], mag * h, Pj)
-                self._add(F, N, q, info["i"], -mag * h, Pj)
+                if a <= fr["vs"]:
+                    mu = fr["ms"] * _smooth(a / fr["vs"])
+                elif a < fr["vt"]:
+                    mu = fr["ms"] + (fr["md"] - fr["ms"]) * _smooth((a - fr["vs"]) / (fr["vt"] - fr["vs"]))
+                else:
+                    mu = fr["md"]
+                mag = -math.copysign(mu * Nn, vel) if vel != 0 else 0.0
+            self._apply_friction(F, N, q, qd, info, fr, mag)
         return F, N
+
+    def _apply_friction(self, F, N, q, qd, info, fr, mag):
+        """沿运动副加摩擦（转动副为力矩 mag·R，移动副为力 mag），作用在 j 上、反作用在 i 上"""
+        h = self.joint_frame(q, info)[2]
+        if info["type"] == "revolute":
+            Tq = mag * fr["R"] * h
+            self._add(F, N, q, info["j"], None, T=Tq)
+            self._add(F, N, q, info["i"], None, T=-Tq)
+        else:
+            Pj = self._pv(q, qd, info["j"], info["sj"])[0]
+            self._add(F, N, q, info["j"], mag * h, Pj)
+            self._add(F, N, q, info["i"], -mag * h, Pj)
 
     def _pv(self, q, qd, b, s):
         if b < 0:
