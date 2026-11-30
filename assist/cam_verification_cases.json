@@ -1352,6 +1352,36 @@
     "en": "Standard-part trial names the reason when nothing is output"
    },
    "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-134",
+   "test": "tests/test_cam_twin_live.py::test_sub_side_transform_geometry",
+   "category": "must",
+   "title": {
+    "zh": "副主轴坐标换算：模型点换算后落回机床位置不变（ISO 与同向两种）",
+    "en": "Sub-spindle conversion: a model point lands at the same machine position (ISO and same-direction C)"
+   },
+   "source": "ADR-0151"
+  },
+  {
+   "id": "CAM-135",
+   "test": "tests/test_cam_twin_live.py::test_twin_live_keyway_on_sub_side",
+   "category": "must",
+   "title": {
+    "zh": "双主轴背面键槽：C 角换算、回读一致、去料与积分值一致",
+    "en": "Twin spindle back keyway: C converted, read-back matches, removed volume matches the integral"
+   },
+   "source": "ADR-0151"
+  },
+  {
+   "id": "CAM-136",
+   "test": "tests/test_cam_twin_live.py::test_sub_side_live_refusals",
+   "category": "must",
+   "title": {
+    "zh": "背面动力刀：缺刀、没有副主轴 C 轴、两个刀架、西门子都拒出并写明",
+    "en": "Back live tools: missing tools, no sub-spindle C axis, two turrets and Siemens are refused with the reason"
+   },
+   "source": "ADR-0151"
   }
  ]
 }

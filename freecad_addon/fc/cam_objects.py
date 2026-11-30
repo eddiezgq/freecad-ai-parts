@@ -357,6 +357,9 @@ def _back_tools(job) -> dict:
         if s.Side != "left":
             continue
         for o in ops(s):
+            if o.OpKind in LIVE_KINDS:                # 背面动力刀（ADR-0151）：工序里的刀号就是朝副主轴（或径向）的那把，原样用
+                out[str(o.ToolNumber)] = o.ToolNumber
+                continue
             base = TURN_TOOL_N.get(o.OpKind)
             if base is None:
                 continue

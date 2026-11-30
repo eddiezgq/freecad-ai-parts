@@ -129,6 +129,7 @@ def _lathe(prog, machine, sim_res, post, dialect):
             from analysis.cam import post as _post
 
             fnd = _fmt()["feed"] if _fmt()["feed"] is not None else 1
+            hx, hz = op.get("home_xz") or home   # 副主轴一侧：换刀点按副主轴坐标（Z 反向，ADR-0151）
             if sie:
                 L += _post.millturn_lines_siemens(op, (hx, hz), mt, nd=_fmt()["coord"], fnd=fnd, cm=_semi)
             else:
@@ -248,6 +249,8 @@ def render_twin(prog_r: dict, prog_l: dict, twin: dict, machine: dict, controlle
     cfg = postcfg.resolved(post["cfg"])
     if cfg["family"] not in ("fanuc", "siemens"):
         raise ReleaseError("双主轴程序只出 FANUC、西门子（ADR-0106 C4b）")
+    if any(op.get("interp") for op in prog_l["ops"]) and cfg["family"] == "siemens":
+        raise ReleaseError("西门子：副主轴上做 TRANSMIT / TRACYL 用第几组变换由机床数据定，背面的动力刀工序还没做（ADR-0151）")
     tw = cfg.get("twin") or {}
     miss = [k for k in TWIN_KEYS if not tw.get(k)]
     if miss:
@@ -258,11 +261,43 @@ def render_twin(prog_r: dict, prog_l: dict, twin: dict, machine: dict, controlle
     part = [op for op in prog_r["ops"] if op.get("part")]
     home = machine.get("home") or (machine.get("model") or machine).get("lathe_home_mm")
     common = {"axis": twin["axis"], "home": twin["home"]}
+    s = twin.get("sub_c_sign")
     ops_l = [{**op, "home_xz": (home[0], -home[1]), "moves": [{**mv, "z": -mv["z"]} if "z" in mv else mv for mv in op["moves"]]}
-             for op in prog_l["ops"]]
+             for op in sub_live_ops(prog_l["ops"], s)]
     ops = [*ops_r, {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"]}, *part,
            {"twin": "out", **common}, {"twin": "sub", **common, "z0": twin["z0"]}, *ops_l, {"twin": "main", **common}]
     return render({**prog_r, "ops": ops, "cycles": prog_r.get("cycles")}, machine, controller, sim_res)
+
+
+def _wrap360(a: float) -> float:
+    a = math.fmod(a, 360.0)
+    return a + 360.0 if a < -1e-9 else (0.0 if abs(a) < 1e-9 or abs(a - 360.0) < 1e-9 else a)
+
+
+def sub_live_ops(ops: list, s: int | None) -> list:
+    """副主轴一侧（背面）的动力刀工序换到副主轴自己的坐标（ADR-0151）：仿真是调头坐标（C′、y′），副主轴上 C = s·(C′ + 180°)、Y = −y′；
+    极坐标插补 (x, c) → (−x, −s·c)。s = +1：副主轴 C 正向与主主轴相反（ISO 841，各主轴绕自己指向刀的 Z 轴右手转）；−1：与主主轴同向。
+    只改铣削工序（interp），车削工序原样；没有铣削工序时 s 可以是 None"""
+    out = []
+    for op in ops:
+        it = op.get("interp")
+        if not it:
+            out.append(op)
+            continue
+        if s not in (1, -1):
+            raise ReleaseError("副主轴没有 C 轴（机床文件 sub_spindle.c_axis），背面的动力刀工序不出（ADR-0151）")
+        if it == "polar":
+            mv = [{**m, "x": -m["x"], "c": -s * m["c"]} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+            out.append({**op, "moves": mv})
+        elif "index" in it:
+            mv = [{**m, "y": -m["y"]} if m.get("t") in ("rapid", "feed") and "y" in m else m for m in op["moves"]]
+            out.append({**op, "interp": {**it, "index": _wrap360(s * (float(it["index"]) + 180.0))}, "moves": mv})
+        else:                                     # 圆柱插补：C 是角度；整道工序平移同一个 ±180°，不跨 0 / 360 跳
+            cs = [m["c"] for m in op["moves"] if m.get("t") in ("rapid", "feed")]
+            sh = -180.0 if cs and max(cs) >= 180.0 else 180.0
+            mv = [{**m, "c": s * (m["c"] + sh)} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+            out.append({**op, "moves": mv})
+    return out
 
 
 CH_TWIN_KEYS = ("sync_on", "sync_off", "sub_clamp", "sub_unclamp", "sub_offset")
