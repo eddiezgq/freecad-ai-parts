@@ -21,7 +21,7 @@ import re
 
 # 手册 §5.1.1（G）、§5.1.2（M）里有、问渠CAM 会写的代码：代码 → 章节
 CODES_G = {"0": "5.6", "1": "5.7.1", "17": "5.4", "18": "5.4", "38": "5.13.2", "40": "5.11.4", "52": "5.16", "54": "5.16",
-           "71": "5.1.1", "80": "5.12.2", "84": "5.12.7", "90": "5.3", "92": "5.5.4", "94": "5.10", "95": "5.10", "96": "5.5.3",
+           "71": "5.1.1", "77": "5.15.1", "80": "5.12.2", "84": "5.12.7", "90": "5.3", "92": "5.5.4", "94": "5.10", "95": "5.10", "96": "5.5.3",
            "97": "5.5.2"}
 CODES_G_LATHE = {"20": "5.18.1", "21": "5.18.3", "22": "5.18.4", "19": "5.4"}   # 车床 C 轴坐标（ADR-0128）；C 分度 + Y 轴铣（ADR-0132）
 CODES_M = {"0": "5.1.2", "1": "5.1.2", "2": "3.3.1", "3": "5.5.1", "4": "5.5.1", "5": "5.5.1", "6": "5.11.1", "7": "5.1.2",
@@ -329,8 +329,84 @@ def to_num(text: str, lathe: bool) -> str:
     return "\n".join(out) + "\n"
 
 
+_TC = re.compile(r"^T\d+ D\d+ M06$")
+_LABEL0 = 9001
+
+
+def _strip_tag(line: str):
+    m = re.search(r"\s*\(#L\d+\)$", line)
+    return (line[: m.start()], m.group(0)) if m else (line, "")
+
+
+def to_subroutines(text: str) -> str:
+    """每道工序一个子程序（§5.15.1 G77 N.. N..，可放在 M02 之后）：主程序按顺序 G77 N起 N止，M02 之后放各道工序的程序段，
+    段首、段尾带段号（配置开了顺序号就用现成的，没开就从 N9001 起编）。工序从换刀那一段（连同前面的注释）算起"""
+    lines = text.rstrip("\n").split("\n")
+    end = next((i for i in range(len(lines) - 1, -1, -1) if _split(lines[i])[1] == "M02"), None)
+    starts = []
+    for i, ln in enumerate(lines[:end]):
+        if _TC.match(_split(ln)[1]):
+            j = i
+            while j > 0 and _is_comment(_split(lines[j - 1])[1]) and lines[j - 1].strip():
+                j -= 1
+            starts.append(j)
+    if end is None or not starts:
+        return text
+    used = {int(m.group(1)) for ln in lines if (m := re.match(r"^N(\d+)\s", ln.strip()))}
+    nxt = max([_LABEL0 - 1, *used]) + 1
+
+    def label(k):
+        nonlocal nxt
+        pre, body, tail = _split(chunk[k])
+        if pre:
+            return int(pre.strip()[1:])
+        n = nxt
+        nxt += 1
+        chunk[k] = f"N{n} {body}{tail}"
+        return n
+
+    main, subs = list(lines[:starts[0]]), []
+    for s0, e0 in zip(starts, starts[1:] + [end], strict=True):
+        chunk = list(lines[s0:e0])
+        idx = [k for k, ln in enumerate(chunk) if not _is_comment(_split(ln)[1])]
+        if not idx:
+            main += chunk
+            continue
+        a = label(idx[0])
+        b = label(idx[-1]) if idx[-1] != idx[0] else a
+        main.append(f"G77 N{a} N{b}" if a != b else f"G77 N{a}")
+        subs += chunk
+    return "\n".join(main + lines[end:] + subs) + "\n"
+
+
+def from_subroutines(text: str) -> str:
+    """回读前：G77 N起 N止 换成 M02 之后那一段的内容（to_subroutines 的逆），M02 之后的段删掉；原程序行号（#L）跟着各行"""
+    lines = text.rstrip("\n").split("\n")
+    end = next((i for i, ln in enumerate(lines) if _split(_strip_tag(ln)[0])[1] == "M02"), None)
+    if end is None or not any(re.fullmatch(r"G77 N\d+(?: N\d+)?", _split(_strip_tag(ln)[0])[1]) for ln in lines[:end]):
+        return text
+    after = lines[end + 1:]
+    where = {}
+    for k, ln in enumerate(after):
+        pre = _split(_strip_tag(ln)[0])[0]
+        if pre:
+            where.setdefault(int(pre.strip()[1:]), k)            # 跳转从程序开头找第一处（§3.3.1）
+    out = []
+    for ln in lines[:end + 1]:
+        m = re.fullmatch(r"G77 N(\d+)(?: N(\d+))?", _split(_strip_tag(ln)[0])[1])
+        if not m:
+            out.append(ln)
+            continue
+        a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+        if a not in where or b not in where or where[b] < where[a]:
+            raise NumError(f"G77 N{a} N{b} 在 M02 之后找不到这一段（§5.15.1）")
+        out += after[where[a]:where[b] + 1]
+    return "\n".join(out) + "\n"
+
+
 def to_fanuc(text: str, lathe: bool) -> str:
     """回读前：NUM 写法 → FANUC 写法（to_num 的逆）"""
+    text = from_subroutines(text)
     lines = text.rstrip("\n").split("\n")
     out, i, gline_done, want_h, limit = [], 0, False, None, None
     st, trafo = {}, None
