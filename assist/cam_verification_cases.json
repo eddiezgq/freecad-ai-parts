@@ -1212,6 +1212,26 @@
     "en": "Siemens: tool-change actions that read-back cannot parse reject the config and name the action"
    },
    "source": "ADR-0106 F2"
+  },
+  {
+   "id": "CAM-123",
+   "test": "tests/test_cam_siemens_cycles.py::test_siemens_drill_cycles_release_and_read_back",
+   "category": "must",
+   "title": {
+    "zh": "西门子钻孔循环：CYCLE81 / CYCLE83 按手册参数表写，回读成 G81 / G83 与仿真一致",
+    "en": "Siemens drilling cycles: CYCLE81 / CYCLE83 written per the manual's parameter tables; read back as G81 / G83 matching the simulation"
+   },
+   "source": "SINUMERIK 840D sl / 828D Job Planning 08/2018 §20.1.21, §20.1.23; Milling Operating Manual 07/2021 §11.2.5"
+  },
+  {
+   "id": "CAM-124",
+   "test": "tests/test_cam_siemens_cycles.py::test_siemens_foreign_cycle_parameters_are_not_guessed",
+   "category": "must",
+   "title": {
+    "zh": "西门子钻孔循环：不是问渠写的参数回读不认",
+    "en": "Siemens drilling cycles: parameters not written by WenQuest are not guessed at read-back"
+   },
+   "source": "SINUMERIK 840D sl / 828D Job Planning 08/2018 §20.1.21, §20.1.23; Milling Operating Manual 07/2021 §11.2.5"
   }
  ]
 }

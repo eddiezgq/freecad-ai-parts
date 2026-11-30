@@ -161,6 +161,10 @@ def _release(setup, mach, prog, out):
     if prog.get("cycles") and ctl in ("fanuc", "gsk") and any(op.get("cycles") for op in prog["ops"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了固定循环（G71 / G70 / G76）：仿真按问渠的展开规则走，数控系统实际的分层、退刀可能略有不同，首件单段确认"})
+    if re.search(r"^CYCLE83\(", rel["text"], re.MULTILINE):
+        out["checks"].append({"line": None, "level": "warn",
+                              "text": "程序里用了西门子深孔钻循环 CYCLE83：按手册最后两刀平均分（仿真按每刀 Q、最后剩多少钻多少算），"
+                                      "孔位、孔深、退刀平面相同，只是中间的啄钻点不同；首件单段确认"})
     if re.search(r"\bG8[13]\b|CYCL DEF 200", rel["text"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了钻孔循环：仿真按啄钻每次退到 R 平面、再快移到上次深度上方 0.5 mm 算，"
