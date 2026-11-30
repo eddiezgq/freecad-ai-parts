@@ -422,6 +422,30 @@ class RestoreProjectCommand:
         return FreeCAD.ActiveDocument is not None
 
 
+class JointPanelCommand:
+    """关节（ADR-0142 第 7 节四）：每个关节一个滑块；全部回零；指定基座；选中接口“转 90°”。"""
+
+    def GetResources(self):
+        return {"MenuText": T("关节"), "ToolTip": T("拖滑块转关节执行器（舵盘接上东西后出现）；指定基座；选中一个已连接的接口转 90°")}
+
+    def Activated(self):
+        from PySide import QtCore
+
+        from freecad_addon.gui.joint_panel import JointPanel
+
+        dock = _state.get("joints")
+        if dock is None:
+            dock = JointPanel(parent=_main_window())
+            _check_panel()  # 转完的结论显示在校验窗口
+            _main_window().addDockWidget(QtCore.Qt.RightDockWidgetArea, dock)
+            _state["joints"] = dock
+        dock.show()
+        dock.raise_()
+
+    def IsActive(self):
+        return True
+
+
 class ConnectPortsCommand:
     """连接接口（ADR-0048）：选两个接口标记，按端口坐标系对接；与 AI 用同一个 connect_ports。"""
 
@@ -577,6 +601,7 @@ class AiPartsWorkbench(FreeCADGui.Workbench):
         FreeCADGui.addCommand("FAP_Cfd", CfdCommand())
         FreeCADGui.addCommand("FAP_Publish", PublishCommand())
         FreeCADGui.addCommand("FAP_Connect", ConnectPortsCommand())
+        FreeCADGui.addCommand("FAP_Joints", JointPanelCommand())
         FreeCADGui.addCommand("FAP_Checks", CheckPanelCommand())
         FreeCADGui.addCommand("FAP_Restore", RestoreProjectCommand())
         FreeCADGui.addCommand("FAP_Bridge", BridgeCommand())
@@ -585,7 +610,7 @@ class AiPartsWorkbench(FreeCADGui.Workbench):
         FreeCADGui.addCommand("FAP_FirstRun", FirstRunCommand())
         FreeCADGui.addCommand("FAP_License", LicenseCommand())
         FreeCADGui.addCommand("FAP_Help", HelpCommand())
-        tools = ["FAP_ChatPanel", "FAP_Selection", "FAP_Browser", "FAP_Connect", "FAP_Checks", "FAP_Bom",
+        tools = ["FAP_ChatPanel", "FAP_Selection", "FAP_Browser", "FAP_Connect", "FAP_Joints", "FAP_Checks", "FAP_Bom",
                  "FAP_Restore", "FAP_Bridge", "FAP_Record", "FAP_AiDesign"]
         self.appendToolbar("AI Parts", tools)
         self.appendMenu("AI Parts", [*[t for t in tools if t != "FAP_AiDesign"], "FAP_Enterprise", "FAP_NewPart", "FAP_AiDesign", "FAP_RobotDesign", "FAP_Analyses", "FAP_Mbd", "FAP_MbdAssembly", "FAP_Fea", "FAP_Optimize", "FAP_Topo", "FAP_Cam", "FAP_Cfd", "FAP_Twin", "FAP_Publish", "FAP_RecordVideo", "FAP_FirstRun", "FAP_License", "FAP_Help"])

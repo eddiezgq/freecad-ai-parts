@@ -14,6 +14,7 @@ from engine.values import nominal, text
 _PORT_TYPES = Path(__file__).resolve().parent.parent / "schema" / "port-types"
 CYL = {"mechanical.cyl_male", "mechanical.cyl_female"}
 FLANGE = {"mechanical.flange"}
+MOUNT = {"mechanical.mount_face"}
 DIAMETER_TOL_MM = 1e-6  # 名义直径“相等”
 PCD_TOL_MM = 0.05  # 分度圆直径允许偏差（实施细则 C3）
 
@@ -24,15 +25,23 @@ def connects_to(port_type: str) -> frozenset[str]:
     return frozenset(data.get("x-connects-to", []))
 
 
-def _pair_ok(a: dict, b: dict) -> tuple[bool, str]:
+def _pair_ok(a: dict, b: dict, rigid: bool = False) -> tuple[bool, str]:
+    """rigid：一边是结构件（刚体，“转动”“固定”随对方），不比运动方式（ADR-0142 第 7 节五）"""
     if b["type"] not in connects_to(a["type"]):
         return False, f"端口类型 {a['type']} 不能连接 {b['type']}"
     dirs = {a["dir"], b["dir"]}
     if "bidir" not in dirs and dirs != {"in", "out"}:
         return False, f"方向不匹配（{a['dir']} 与 {b['dir']}）"
+    if rigid:
+        return True, "类型、方向匹配（一边是结构件，不比运动方式）"
     if a.get("motion") != b.get("motion"):
         return False, f"运动方式不同（{a.get('motion')} 与 {b.get('motion')}）"
     return True, "类型、方向、运动方式匹配"
+
+
+def rigid(system: System, a: PortRef, b: PortRef) -> bool:
+    """连接的一边是结构件"""
+    return any(system.instances[r.instance].get("category") == "structural" for r in (a, b))
 
 
 def c1(system: System) -> CheckResult:
@@ -41,7 +50,7 @@ def c1(system: System) -> CheckResult:
         return not_applicable("C1", "系统中没有连接")
     res = CheckResult("C1")
     for a, b in system.connections:
-        ok, msg = _pair_ok(system.port(a), system.port(b))
+        ok, msg = _pair_ok(system.port(a), system.port(b), rigid(system, a, b))
         res.findings.append(Finding(PASS if ok else FAIL, f"{a} — {b}：{msg}", [str(a), str(b)]))
     return res
 
@@ -51,7 +60,7 @@ def _compatible_links(system: System, types: set[str]) -> list[tuple[PortRef, Po
     out = []
     for a, b in system.connections:
         pa, pb = system.port(a), system.port(b)
-        if pa["type"] in types and pb["type"] in types and _pair_ok(pa, pb)[0]:
+        if pa["type"] in types and pb["type"] in types and _pair_ok(pa, pb, rigid(system, a, b))[0]:
             out.append((a, b))
     return out
 
@@ -197,11 +206,55 @@ def c3_link(system: System, a: PortRef, b: PortRef) -> list[Finding]:
     return out
 
 
+def _mount_holes(spec: dict) -> dict:
+    """安装面没有 hole_kind 字段：写了螺纹算螺纹孔，写了孔径算通孔"""
+    kind = "threaded" if spec.get("thread") else ("through" if spec.get("hole_diameter_mm") else None)
+    return {**spec, "hole_kind": {"value": kind}} if kind else spec
+
+
+def c3_mount_link(system: System, a: PortRef, b: PortRef) -> list[Finding]:
+    """一个安装面（矩形孔位）连接：孔数、两向孔距（两向对调也算对上）、孔径（ISO 273），ADR-0142 第 7 节五。"""
+    ports = [str(a), str(b)]
+    pa, pb = system.port(a)["spec"], system.port(b)["spec"]
+    out: list[Finding] = []
+    ka, kb = text(pa.get("pattern")), text(pb.get("pattern"))
+    if ka is None or kb is None:
+        return [Finding(UNKNOWN, "缺少孔位形式", ports)]
+    if ka != kb:
+        return [Finding(FAIL, f"孔位形式不同（{ka} 与 {kb}）", ports)]
+    na, nb = nominal(pa.get("hole_count")), nominal(pb.get("hole_count"))
+    if na is None or nb is None:
+        out.append(Finding(UNKNOWN, "缺少孔数", ports))
+    elif na != nb:
+        out.append(Finding(FAIL, f"孔数 {na:g} ≠ {nb:g}", ports))
+    else:
+        out.append(Finding(PASS, f"孔数 {na:g} 相等", ports))
+    xa, ya = nominal(pa.get("pitch_x_mm")), nominal(pa.get("pitch_y_mm"))
+    xb, yb = nominal(pb.get("pitch_x_mm")), nominal(pb.get("pitch_y_mm"))
+    if ka != "rect":
+        out.append(Finding(UNKNOWN, f"孔位形式 {ka} 还不会比对孔距，请人工核对", ports))
+    elif None in (xa, ya, xb, yb):
+        out.append(Finding(UNKNOWN, "缺少孔距", ports))
+    else:
+        same = abs(xa - xb) <= PCD_TOL_MM + 1e-9 and abs(ya - yb) <= PCD_TOL_MM + 1e-9
+        swap = abs(xa - yb) <= PCD_TOL_MM + 1e-9 and abs(ya - xb) <= PCD_TOL_MM + 1e-9
+        if same or swap:
+            out.append(Finding(PASS, f"孔距 {xa:g} × {ya:g} mm 一致" + ("（两向对调）" if swap and not same else ""),
+                               ports))
+        else:
+            out.append(Finding(FAIL, f"孔距 {xa:g} × {ya:g} mm 与 {xb:g} × {yb:g} mm 对不上（容差 {PCD_TOL_MM} mm）",
+                               ports))
+    out.append(_holes(a, _mount_holes(pa), b, _mount_holes(pb)))
+    return out
+
+
 def c3(system: System) -> CheckResult:
-    """法兰配合：分度圆、孔数、孔径（ISO 273 中等系列）、止口。"""
+    """法兰配合：分度圆、孔数、孔径（ISO 273 中等系列）、止口；安装面：孔数、孔距、孔径（ADR-0142 第 7 节五）。"""
     res = CheckResult("C3")
     for a, b in _compatible_links(system, FLANGE):
         res.findings += c3_link(system, a, b)
+    for a, b in _compatible_links(system, MOUNT):
+        res.findings += c3_mount_link(system, a, b)
     missing = _missing_link(system, ("motor", "mount_flange"), ("reducer", "motor_flange"), FLANGE,
                             "电机法兰到减速器电机法兰的连接")
     if missing:

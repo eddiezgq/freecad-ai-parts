@@ -2,7 +2,9 @@
 
 记录格式 fap-project/1：
 - requirement：需求（可为 None）
-- layout：{instances: [{instance, component, position_mm, rotation: {axis, angle_deg}}], connections: [{a, b, roll_deg, offset_mm}]}
+- layout：{instances: [{instance, component, position_mm, rotation: {axis, angle_deg}}], connections: [{a, b, roll_deg, offset_mm}],
+  ground（人指定的基座，可缺）, joints（不为 0 的关节角 {实例: 度}，可缺）}（ADR-0142 第 7 节六）；
+  instances 按放进来的先后排，重新打开时默认基座（第一个放进来的）不变
 - check：最近一次校验 {overall, mode, checks}
 - components：所用组件数据的快照 {id: 组件}（只供查看，恢复时以组件库为准；生成件——转接件、结构件——不在组件库里，
   恢复时由快照重新登记，ADR-0142 第 2 步）
@@ -32,7 +34,16 @@ def _layout(layout: Mapping) -> dict:
              for i in layout.get("instances", [])]
     conns = [{"a": c["a"], "b": c["b"], "roll_deg": c.get("roll_deg", 0.0), "offset_mm": c.get("offset_mm", 0.0)}
              for c in layout.get("connections", [])]
-    return {"instances": insts, "connections": conns}
+    order = {n: i for i, n in enumerate(layout.get("order") or [])}
+    if order:                                   # 按放进来的先后记：重新打开时默认基座（第一个）不变
+        insts.sort(key=lambda i: order.get(i["instance"], len(order)))
+    out = {"instances": insts, "connections": conns}
+    if layout.get("ground_by_user") and layout.get("ground"):
+        out["ground"] = layout["ground"]
+    joints = {k: float(v) for k, v in (layout.get("joints") or {}).items() if float(v)}
+    if joints:
+        out["joints"] = joints
+    return out
 
 
 def record(layout: Mapping, requirement: Mapping | None, check: Mapping | None,
@@ -65,7 +76,8 @@ def loads(text: str) -> dict:
 
 
 def rebuild_calls(rec: Mapping, lookup: Callable[[str], dict | None]) -> tuple[list[tuple[str, dict]], list[str]]:
-    """由记录得出重建场景的工具调用序列：先按记录的位姿放置每个实例，再按顺序连接。
+    """由记录得出重建场景的工具调用序列：先按记录的位姿放置每个实例，再按顺序连接（位置已对上的只登记、不挪，
+    keep_pose），最后登记基座和关节角（不挪，ADR-0142 第 7 节六）。
     组件库中缺的组件报告在第二个返回值中，相关实例与连接跳过（不用快照替代）；
     生成件不在组件库里，有快照时先用 restore_generated 重新登记（服务端重算核对）。"""
     calls, missing = [], []
@@ -89,7 +101,13 @@ def rebuild_calls(rec: Mapping, lookup: Callable[[str], dict | None]) -> tuple[l
     for c in rec["layout"].get("connections", []):
         if c["a"].split(".", 1)[0] in present and c["b"].split(".", 1)[0] in present:
             calls.append(("connect_ports", {"a": c["a"], "b": c["b"], "roll_deg": c.get("roll_deg", 0.0),
-                                            "offset_mm": c.get("offset_mm", 0.0)}))
+                                            "offset_mm": c.get("offset_mm", 0.0), "keep_pose": True}))
+    ground = rec["layout"].get("ground")
+    if ground in present:
+        calls.append(("set_ground", {"instance": ground}))
+    for inst, deg in sorted((rec["layout"].get("joints") or {}).items()):
+        if inst in present:
+            calls.append(("set_joint", {"instance": inst, "angle_deg": float(deg), "move": False}))
     return calls, missing
 
 

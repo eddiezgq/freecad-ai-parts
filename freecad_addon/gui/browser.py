@@ -1,4 +1,5 @@
-"""库浏览器（ADR-0048 第 3 条；分类树 ADR-0142）：在 FreeCAD 中按分类树、文字、参数范围搜零件，看参数出处与复核状态，放入布局。
+"""库浏览器（ADR-0048 第 3 条；分类树 ADR-0142）：在 FreeCAD 中按分类树、文字、参数范围搜零件，看参数出处与复核状态，放入布局；
+接到 3D 视图里选中的接口上，或拖到接口标记上松手（ADR-0142 第 7 节一，经 attach_component）。
 
 筛选与详情的整理在 core/browser.py、分类树在 kb/taxonomy.py（纯函数）；“放入布局”经共用工具宿主调用 place_component，
 与 AI 走同一套工具。
@@ -14,9 +15,28 @@ from assist.i18n import lang
 from assist.i18n import tr as T
 from freecad_addon.core import browser as core
 from freecad_addon.core import structural_form
+from freecad_addon.gui import view_drop
 from freecad_addon.gui.host import ToolsHost, _parse, get_host
 from freecad_addon.gui.structural_dialog import StructuralDialog
 from kb import completeness, taxonomy
+
+
+class _DragTable(QtWidgets.QTableWidget):
+    """零件列表：拖出去的是组件 id（view_drop.MIME），拖到 3D 视图上松手"""
+
+    def __init__(self, ids):
+        super().__init__(0, 3)
+        self._ids = ids
+        self.setDragEnabled(True)
+        self.setDragDropMode(QtWidgets.QAbstractItemView.DragOnly)
+
+    def startDrag(self, actions) -> None:
+        cid = self._ids()
+        if not cid:
+            return
+        drag = QtGui.QDrag(self)
+        drag.setMimeData(view_drop.mime(cid))
+        drag.exec_(QtCore.Qt.CopyAction)
 
 
 class LibraryBrowser(QtWidgets.QDockWidget):
@@ -28,6 +48,8 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.setObjectName("FapLibraryBrowser")
         self.host = host or get_host()
         self.instances: set[str] = set()  # 场景中已有的实例名（人或 AI 放入的都算）
+        self.drop_error: str | None = None  # 3D 视图装不上拖放时的原因（按钮照样能用）
+        self.drop_filters: list = []        # 装在各 3D 视图上的拖放过滤器
         self.host.listeners.append(self._on_scene)
 
         body = QtWidgets.QWidget()
@@ -46,13 +68,16 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         rng = QtWidgets.QHBoxLayout()
         for w in (self.param, self.lo, self.hi):
             rng.addWidget(w)
-        self.table = QtWidgets.QTableWidget(0, 3)
+        self.table = _DragTable(lambda: self.selected().id if self.selected() else None)
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.detail = QtWidgets.QTextBrowser()
         self.place_button = QtWidgets.QPushButton(T("放入布局"))
+        self.attach_button = QtWidgets.QPushButton(T("接到选中的接口"))
+        self.attach_button.setToolTip(T("先在 3D 视图里选一个空着的接口标记，再点这里：程序挑配得上的接口接好，不用输坐标；"
+                                        "也可以把零件直接拖到接口标记上松手"))
         self.report_button = QtWidgets.QPushButton(T("完整度报告…"))
         self.generate_button = QtWidgets.QPushButton(T("按尺寸生成…"))
         self.generate_button.setToolTip(T("连杆、U 型支架、法兰盘按你给的尺寸当场生成，带端口，放进文档（ADR-0142 第 2 步）"))
@@ -69,6 +94,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         buttons = QtWidgets.QHBoxLayout()
         buttons.addWidget(self.generate_button)
         buttons.addWidget(self.place_button)
+        buttons.addWidget(self.attach_button)
         buttons.addWidget(self.report_button)
         lay.addLayout(buttons)
         lay.addWidget(self.status)
@@ -80,6 +106,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.param.currentIndexChanged.connect(lambda *_: self.refresh())
         self.table.itemSelectionChanged.connect(self._show_detail)
         self.place_button.clicked.connect(lambda *_: self.place_selected())
+        self.attach_button.clicked.connect(lambda *_: self.attach_selected())
         self.report_button.clicked.connect(lambda *_: self.export_report())
         self.placed.connect(self._placed, QtCore.Qt.QueuedConnection)
         self.generate_button.clicked.connect(lambda *_: self.open_generator())
@@ -87,6 +114,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self._rows: list[core.Row] = []
         self._outline: list[taxonomy.Node] = []
         self.reload_tree()
+        self.install_drop()
 
     # ------------------------------------------------------------ 分类树
 
@@ -202,6 +230,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
     def _show_detail(self) -> None:
         row = self.selected()
         self.place_button.setEnabled(row is not None)
+        self.attach_button.setEnabled(row is not None)
         if row is None:
             self.detail.setHtml(T("<p style='color:#666'>选一个组件查看参数出处与复核状态。</p>"))
             return
@@ -246,11 +275,64 @@ class LibraryBrowser(QtWidgets.QDockWidget):
     def _placed(self, item) -> None:
         inst, out = item
         self.place_button.setEnabled(self.selected() is not None)
+        self.attach_button.setEnabled(self.selected() is not None)
         if isinstance(out, Exception) or out.is_error:
             text = str(out) if isinstance(out, Exception) else "；".join(out.texts)
             self.status.setText(T(f"没有放入 {inst}：{text}"))
+        elif inst == "attach":
+            r = _parse(out) or {}
+            also = r.get("connected", [])[1:]
+            self.status.setText(T(f"已放入 {r.get('instance')}，接在 {r.get('to')}；{T(r.get('reason', ''))}")
+                                + (T(f"；顺带接上 {'、'.join(also)}") if also else ""))
         else:
             self.status.setText(T(f"已放入 {inst}（显示在 FapLayout 文档中）"))
+        self.install_drop()
+
+    # ------------------------------------------------------------ 按端口对接（ADR-0142 第 7 节一）
+
+    @staticmethod
+    def selected_port() -> str | None:
+        """3D 视图里选中的那一个接口标记；没选或选了不止一个时 None"""
+        try:
+            from freecad_addon.gui.check_panel import PortConnector
+
+            refs = PortConnector.selected_refs()
+        except ImportError:
+            return None
+        return refs[0] if len(refs) == 1 else None
+
+    def attach(self, component_id: str, to: str) -> None:
+        """把组件接到 to（“实例.端口”）上；结果写在状态行"""
+        self.attach_button.setEnabled(False)
+        self.status.setText(T(f"正在接到 {to} …"))
+        self.host.call_in_background("attach_component", {"component_id": component_id, "to": to},
+                                     lambda out: self.placed.emit(("attach", out)))
+
+    def attach_selected(self, to: str | None = None) -> bool:
+        row = self.selected()
+        to = to or self.selected_port()
+        if row is None or to is None:
+            self.status.setText(T("先在列表里选一个零件，再在 3D 视图里选一个空着的接口标记"))
+            return False
+        self.attach(row.id, to)
+        return True
+
+    def drop(self, component_id: str, ref: str | None) -> None:
+        """从列表拖到 3D 视图上松手：落在接口标记上就接上，别处就只放进文档"""
+        if ref:
+            self.attach(component_id, ref)
+            return
+        comp = self.host.lookup(component_id) or {}
+        inst = core.instance_name_for(comp, self.instances)
+        self.status.setText(T(f"正在放入 {inst} …"))
+        self.host.call_in_background("place_component", {"instance": inst, "component_id": component_id},
+                                     lambda out: self.placed.emit((inst, out)))
+
+    def install_drop(self) -> None:
+        try:
+            self.drop_filters = view_drop.install(self.drop)
+        except Exception as exc:  # noqa: BLE001 —— 没有 3D 视图（或 FreeCAD 版本取不到）时只是不能拖放，按钮照样能用
+            self.drop_error = str(exc)
 
     # ------------------------------------------------------------ 按尺寸生成结构件（ADR-0142 第 2 步）
 
@@ -261,10 +343,10 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         dlg = StructuralDialog(kind, self.host.library().all(), self)
         if dlg.exec() != QtWidgets.QDialog.Accepted or dlg.args is None:
             return None
-        return self.generate(dlg.args)
+        return self.generate(dlg.args, self.selected_port())
 
-    def generate(self, args: dict) -> str:
-        """生成结构件，再放进布局；返回要放的实例名。完成后 status 显示结果"""
+    def generate(self, args: dict, to: str | None = None) -> str:
+        """生成结构件，再放进布局；to 给了（3D 视图里选着一个接口）就接到它上面。返回要放的实例名"""
         inst = core.instance_name(args["kind"], self.instances)
         self.generate_button.setEnabled(False)
         self.status.setText(T(f"正在生成 {inst} …"))
@@ -274,6 +356,10 @@ class LibraryBrowser(QtWidgets.QDockWidget):
                 self.generated.emit((inst, out))
                 return
             cid = (_parse(out) or {}).get("component", {}).get("id")
+            if to:
+                self.host.call_in_background("attach_component", {"component_id": cid, "to": to, "instance": inst},
+                                             lambda placed: self.generated.emit((inst, placed)))
+                return
             self.host.call_in_background("place_component", {"instance": inst, "component_id": cid},
                                          lambda placed: self.generated.emit((inst, placed)))
 
@@ -287,7 +373,10 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             text = str(out) if isinstance(out, Exception) else "；".join(out.texts)
             self.status.setText(T(f"没有生成 {inst}：{text}"))
         else:
-            self.status.setText(T(f"已生成并放入 {inst}（显示在 FapLayout 文档中）"))
+            r = _parse(out) or {}
+            where = T(f"，接在 {r['to']}") if r.get("to") else ""
+            self.status.setText(T(f"已生成并放入 {inst}（显示在 FapLayout 文档中）") + where)
+        self.install_drop()
 
     def closeEvent(self, event) -> None:
         if self._on_scene in self.host.listeners:

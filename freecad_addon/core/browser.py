@@ -172,12 +172,25 @@ def detail(comp: Mapping) -> dict:
 
 
 def instance_name(category: str, existing: Iterable[str]) -> str:
-    """按品类自动编号：第一个用基名（motor），其后 motor2、motor3……"""
-    base = INSTANCE_BASE.get(category, category)
+    """按品类自动编号：第一个用基名（motor），其后 motor2、motor3……；关节执行器 j1、j2……（ADR-0142 第 7 节）"""
     taken = set(existing)
+    if category == "smart_actuator":
+        n = 1
+        while f"j{n}" in taken:
+            n += 1
+        return f"j{n}"
+    base = INSTANCE_BASE.get(category, category)
     if base not in taken:
         return base
     n = 2
     while f"{base}{n}" in taken:
         n += 1
     return f"{base}{n}"
+
+
+def instance_name_for(comp: dict, existing: Iterable[str]) -> str:
+    """按组件取实例名：结构件按种类（link、bracket、flange），其他按品类"""
+    if comp.get("category") == "structural":
+        kind = ((comp.get("params") or {}).get("structural_kind") or {}).get("value", "structural")
+        return instance_name(kind, existing)
+    return instance_name(comp.get("category", ""), existing)

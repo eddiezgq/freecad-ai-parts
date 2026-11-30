@@ -1188,7 +1188,8 @@ def test_generate_structural_part_from_the_tree(gui):
         _pump_until(gui, lambda: "已生成" in dock.status.text() or "没有生成" in dock.status.text())
         assert "已生成并放入 bracket" in dock.status.text(), dock.status.text()
         doc = FreeCAD.getDocument("FapLayout")
-        obj = next(o for o in doc.Objects if o.Name.startswith("bracket") and hasattr(o, "Shape") and o.Shape.Solids)
+        obj = next(o for o in doc.Objects if getattr(o, "FapInstance", None) == "bracket"       # 零件本身（组、接口标记不算）
+                   and getattr(o, "FapComponent", None))
         assert obj.Shape.BoundBox.XLength == pytest.approx(55.0, abs=1e-6)            # 内距 49 + 2 × 板厚 3
         cid = next(i["component"] for i in host.layout["instances"] if i["instance"] == "bracket")
         assert host.lookup(cid)["params"]["inner_width_mm"]["value"] == 49.0           # 存方案时找得到生成件
@@ -1200,3 +1201,82 @@ def test_generate_structural_part_from_the_tree(gui):
     finally:
         dock.close()
         dock.deleteLater()
+
+
+@pytest.mark.freecad
+def test_attach_to_selected_port_and_turn_joint(gui):
+    """ADR-0142 第 3 步：选中接口标记 → “接到选中的接口”；生成的 U 型支架接上后惰轮侧自动连上；
+    “关节”窗口拖滑块，3D 视图里零件跟着转；拖到接口标记上松手同样接上"""
+    import FreeCAD
+    import FreeCADGui
+    from PySide import QtCore, QtGui
+
+    from freecad_addon.gui import view_drop
+    from freecad_addon.gui.browser import LibraryBrowser
+    from freecad_addon.gui.host import ToolsHost
+    from freecad_addon.gui.joint_panel import JointPanel
+
+    xm = "smart_actuator.robotis.xm540-w270"
+    host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
+    dock, joints = LibraryBrowser(host=host), JointPanel(host=host)
+    try:
+        dock.drop(xm, None)                                                              # 拖到空白处：只放进文档
+        _pump_until(gui, lambda: "已放入" in dock.status.text() or "没有放入" in dock.status.text())
+        assert "已放入 j1" in dock.status.text(), dock.status.text()
+        assert dock.attach_selected() is False and "选一个零件" in dock.status.text()     # 没选零件、没选接口
+        dock.text.setText("xm540-w270")
+        dock.select_node("components")
+        dock.table.selectRow(0)
+        assert dock.selected().id == xm
+        # 按尺寸生成支架时 3D 视图里选着 j1.output_flange：生成后直接接上，惰轮那侧自动连上
+        args = {"kind": "u_bracket", "dimensions": {"height_mm": 55, "width_mm": 32, "thickness_mm": 3},
+                "holes": {"base": {"mate": f"{xm}.mount_bottom"}}, "material": "aluminum_alloy", "for_actuator": xm}
+        assert dock.generate(args, "j1.output_flange") == "bracket"
+        _pump_until(gui, lambda: "已生成" in dock.status.text() or "没有生成" in dock.status.text())
+        assert "接在 j1.output_flange" in dock.status.text(), dock.status.text()
+        conns = {frozenset((c["a"], c["b"])) for c in host.layout["connections"]}
+        assert frozenset(("j1.idler_flange", "bracket.side_b")) in conns
+        # 选中接口标记 → “接到选中的接口”
+        doc = FreeCAD.getDocument("FapLayout")
+        mark = next(o for o in doc.Objects if getattr(o, "FapPort", None) == "base" and o.FapInstance == "bracket")
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(mark)
+        assert dock.selected_port() == "bracket.base"
+        assert dock.attach_selected() is True
+        _pump_until(gui, lambda: "已放入" in dock.status.text() or "没有放入" in dock.status.text())
+        assert "已放入 j2，接在 bracket.base" in dock.status.text() and "mount_bottom" in dock.status.text()
+        # “关节”窗口：j1 出现（舵盘接了支架）；转 j1，支架和 j2 跟着转，3D 视图里的位置跟着变
+        _pump_until(gui, lambda: "j1" in joints.rows)
+        def j2_at():                    # 同步时 3D 视图里的对象会重建，每次重新找
+            d = FreeCAD.getDocument("FapLayout")
+            o = next(o for o in d.Objects if getattr(o, "FapInstance", None) == "j2" and not getattr(o, "FapPort", None)
+                     and hasattr(o, "Shape"))
+            return FreeCAD.Vector(o.Shape.BoundBox.Center)                          # 位姿做在形状里
+
+        before = j2_at()
+        joints.set_joint("j1", 90.0)
+        _pump_until(gui, lambda: "已把 j1 转到 90°" in joints.status.text() or "没有" in joints.status.text())
+        assert "已把 j1 转到 90°" in joints.status.text(), joints.status.text()
+        _pump_until(gui, lambda: (j2_at() - before).Length > 1.0)
+        assert joints.rows["j1"].spin.value() == 90.0
+        joints.zero_all()
+        _pump_until(gui, lambda: (j2_at() - before).Length < 1e-6)
+        assert joints.ground.currentData() == "j1"                                       # 默认基座：第一个放进来的
+        # 拖到接口标记上松手：同样接上（直接调拖放过滤器，模拟松手）
+        filters = dock.drop_filters
+        assert filters, dock.drop_error                                                  # 布局文档的 3D 视图装上了拖放
+        dock.drop(xm, "j2.output_flange")
+        _pump_until(gui, lambda: "接在 j2.output_flange" in dock.status.text() or "没有放入" in dock.status.text())
+        assert "已放入 j3，接在 j2.output_flange" in dock.status.text(), dock.status.text()
+        md = view_drop.mime(xm)
+        ev = QtGui.QDropEvent(QtCore.QPointF(2, 2), QtCore.Qt.CopyAction, md, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier)
+        for f in filters:
+            assert f.eventFilter(f.parent(), ev) is True                                  # 落在空白处：只放进文档
+        _pump_until(gui, lambda: "已放入 j4" in dock.status.text() or "没有放入" in dock.status.text())
+        assert "已放入 j4（显示在 FapLayout 文档中）" in dock.status.text(), dock.status.text()
+    finally:
+        for d in (dock, joints):
+            d.close()
+            d.deleteLater()
+        if "FapLayout" in FreeCAD.listDocuments():
+            FreeCAD.closeDocument("FapLayout")

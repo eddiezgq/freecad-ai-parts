@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from engine.checks_electrical import c9_link, c10_encoder_link
-from engine.checks_interface import _pair_ok, c2_link, c3_link
+from engine.checks_interface import _pair_ok, c2_link, c3_link, c3_mount_link, rigid
 from engine.result import FAIL, NA, PASS, Finding, worst
 from engine.system import PortRef, load_system
 from engine.values import items
@@ -25,7 +25,7 @@ def check_link(comp_a: dict, port_a: str, comp_b: dict, port_b: str) -> dict:
     )
     a, b = PortRef("a", port_a), PortRef("b", port_b)
     pa, pb = system.port(a), system.port(b)
-    ok, msg = _pair_ok(pa, pb)
+    ok, msg = _pair_ok(pa, pb, rigid(system, a, b))
     findings = [Finding(PASS if ok else FAIL, f"C1：{msg}", [str(a), str(b)])]
     if ok:
         t = pa["type"]
@@ -33,6 +33,8 @@ def check_link(comp_a: dict, port_a: str, comp_b: dict, port_b: str) -> dict:
             findings += c2_link(system, a, b)
         elif t == "mechanical.flange":
             findings += c3_link(system, a, b)
+        elif t == "mechanical.mount_face":
+            findings += c3_mount_link(system, a, b)
         elif t == "electrical.motor_power":
             out, pin = (a, b) if pa["dir"] == "out" else (b, a)
             findings += c9_link(system, out, pin)
