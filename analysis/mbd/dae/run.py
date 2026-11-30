@@ -727,6 +727,7 @@ def _drive_continuity(sysm, t_end):
         if vmax > lim:
             out.append("驱动 {}（运动副 {}）的最大速度 {:.4g}{}/s，超出一般机械的量级（{:.0e}{}/s）：请检查函数和单位"
                        "（转角按度、位移按 mm、时间按 s）".format(mid, mo["joint"], vmax, unit, lim, unit))
+    return out
 
 
 G_MM = 9810.0             # mm/s²
