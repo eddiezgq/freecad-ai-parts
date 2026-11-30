@@ -251,3 +251,10 @@ def test_mjcf_keeps_model_gravity_and_keyframe_velocity():
     assert ch["q.j2"][-1] == pytest.approx(d.qpos[1], abs=0.02)
     r = mbd.run({"model": {"kind": "mjcf", "xml": DP_XML}, "duration_s": 0.1, "drives": []})
     assert any("用模型自己的重力 (0, -9.81, 0)" in x for x in r["messages"]), r["messages"]
+
+
+def test_requirement_states_rms_window():
+    """《多体动力学》书线索第 20 条（问渠 CAD 0.5 细则 A6-24）：均方根的时间窗就是仿真时长，需求说明里写明"""
+    res = mbd.run({"model": ARM, "duration_s": 1.4, "drives": [{"joint": "j2", "kind": "move", "to": 30, "t0_s": 0.2, "t1_s": 1.2}]})
+    req = mbd.requirement(res, "j2")
+    assert "均方根按 0–1.4 s（整段仿真时长）计" in req["statement"], req["statement"]
