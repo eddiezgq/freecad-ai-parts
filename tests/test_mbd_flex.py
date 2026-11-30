@@ -88,7 +88,8 @@ def test_cantilever_tip_deflection_under_own_weight():
 
 def test_flexible_pendulum_conserves_energy():
     data, _ = R.run_model(model([{"id": "rod", "flex": rod(d=4.0, elements=12, fim=4, keep_modes=4)}], [pin()],
-                                {"type": "dynamic", "end_time_s": 0.3, "output_steps": 20, "rtol": 1e-8, "atol": 1e-11},
+                                {"type": "dynamic", "end_time_s": 0.3, "output_steps": 20, "rtol": 1e-8, "atol": 1e-11,
+                                 "integrator": "DOP853"},          # 0.5 起不写积分器时柔性体按建议用 HHT（线索第 50 条）
                                 gravity=(0, 0, -G * 1000)))
     v = next(x for x in data["verification"] if x["key"] == "energy_drift")
     assert v["status"] == "pass" and v["value"] < 1e-7

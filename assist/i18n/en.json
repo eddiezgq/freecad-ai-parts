@@ -3361,5 +3361,15 @@
 "选一个示例…": "Choose an example…",
 "选中就把示例的需求原话填进上面，再点“开始设计”回放（不调用 AI）": "Choosing one fills in the example's requirement above; then click “Start design” to replay it (no AI call)",
 "没有开始：{}（没有密钥时可以在“示例”下拉里选一个回放录制）": "Not started: {} (without a key, choose an example from the “Example” list to replay a recording)",
-"没写初速度的运动副，初速度按与运动副、给定初速度相容并且动能最小补全（不是 0）：{}。每个运动副 t = 0 的初速度见结果里运动副的 initial_speed；导出到别的软件时请把这些值显式写上": "Joints without an initial speed were filled with the minimum-kinetic-energy values compatible with the joints and the given initial speeds (not 0): {}. Each joint's speed at t = 0 is in its initial_speed in the results; write these values explicitly when exporting to other software"
+"没写初速度的运动副，初速度按与运动副、给定初速度相容并且动能最小补全（不是 0）：{}。每个运动副 t = 0 的初速度见结果里运动副的 initial_speed；导出到别的软件时请把这些值显式写上": "Joints without an initial speed were filled with the minimum-kinetic-energy values compatible with the joints and the given initial speeds (not 0): {}. Each joint's speed at t = 0 is in its initial_speed in the results; write these values explicitly when exporting to other software",
+"{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动，积分误差和能量漂移会放大，建议输出点加到 {} 个以上": "{} is {:.4g} rad/s, turning {:.3g} rad per output interval: fast rotation amplifies integration error and energy drift; use at least {} output steps",
+"构件 {} 的初角速度": "the initial angular velocity of body {}",
+"没有柔性构件和梁元件，用显式积分；": "No flexible bodies or beam elements, so explicit integration is used; ",
+"驱动 {} 的转速": "the speed of drive {}",
+"（HHT 对高速转动误差大）": " (HHT is inaccurate for fast rotation)",
+"，容差收紧到 1e-10（HHT 对高速转动误差大，不要用）": ", with the tolerance tightened to 1e-10 (HHT is inaccurate for fast rotation; do not use it)",
+"；另外": "; also ",
+"{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动用 HHT 误差大、能量漂移大；建议改用 DOP853、rtol 1e-10，输出点加到 {} 个以上": "{} is {:.4g} rad/s, turning {:.3g} rad per output interval: HHT has large errors and energy drift for fast rotation; use DOP853 with rtol 1e-10 and at least {} output steps",
+"{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动，建议输出点加到 {} 个以上、rtol 收紧到 1e-10": "{} is {:.4g} rad/s, turning {:.3g} rad per output interval: fast rotation; use at least {} output steps and tighten rtol to 1e-10",
+"模型没写积分器，按模型选了 {}（rtol {:.0e}）：{}": "The model names no integrator; chose {} (rtol {:.0e}) from its contents: {}"
 }
