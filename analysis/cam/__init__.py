@@ -148,6 +148,12 @@ def _release(setup, mach, prog, out):
     ctl = setup.get("post")
     if not ctl:
         return
+    errs = [c for c in out["checks"] if c["level"] == "error"]
+    if errs:                                      # 安全底线第 1 条：“有一项不通过”不出程序（ADR-0104），工艺检查的错误也算
+        out["release"] = None
+        out["checks"].append({"line": None, "level": "error",
+                              "text": f"正式程序没有输出：检查有 {len(errs)} 项错误（ADR-0104 安全底线第 1 条），改好再算"})
+        return
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
         back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach))
@@ -161,6 +167,10 @@ def _release(setup, mach, prog, out):
     if prog.get("cycles") and ctl in ("fanuc", "gsk") and any(op.get("cycles") for op in prog["ops"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了固定循环（G71 / G70 / G76）：仿真按问渠的展开规则走，数控系统实际的分层、退刀可能略有不同，首件单段确认"})
+    if re.search(r"^CYCLE83\(", rel["text"], re.MULTILINE):
+        out["checks"].append({"line": None, "level": "warn",
+                              "text": "程序里用了西门子深孔钻循环 CYCLE83：按手册最后两刀平均分（仿真按每刀 Q、最后剩多少钻多少算），"
+                                      "孔位、孔深、退刀平面相同，只是中间的啄钻点不同；首件单段确认"})
     if re.search(r"\bG8[13]\b|CYCL DEF 200", rel["text"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了钻孔循环：仿真按啄钻每次退到 R 平面、再快移到上次深度上方 0.5 mm 算，"
@@ -968,8 +978,8 @@ def _turn(setup, mach):
     twin, twin_progs, twin_parsed, mach2 = None, [], [], None
     sub = MM.sub_spindle(mach["model"])
     if sub and setup.get("parting") and len(ctx["sides"]) == 2:     # 双主轴：副主轴接料、背面加工（ADR-0106 C4b）
-        if (setup.get("live_ops") or {}).get("left") or (setup.get("live_ops") or {}).get("right"):
-            raise SetupError("双主轴接料带动力刀工序还没做（ADR-0106 C4b）")
+        if (setup.get("live_ops") or {}).get("left"):     # 主主轴一侧（右端）的动力刀工序可以（ADR-0106 F4）
+            raise SetupError("双主轴：副主轴一侧（背面）的动力刀工序还没做（C 轴、Z 反向，ADR-0106 F4）；主主轴一侧（右端）的可以")
         twin = twin_grip(ctx, mach, setup)
         ctx["sides"][1]["title"] = "左端（副主轴背面加工）"
         chs = MM.channels(M.model(mach["id"]))
@@ -1088,7 +1098,14 @@ def _turn(setup, mach):
         clamp: dict = {}
         live = (setup.get("live_ops") or {}).get(side) or []
         if live:                                 # 车铣中心：车削之后接动力刀工序，整段按车铣算（ADR-0106 C2b 界面）
-            _live_join(setup, mach, prog, live, stock, tools_sim, _with_chuck(setup, slen, reach, checks, stock_d, clamp, mach), out)
+            cs = _with_chuck(setup, slen, reach, checks, stock_d, clamp, mach)
+            if twin:                             # 双主轴（ADR-0106 F4）：右端连铣削一起仿真，正式程序在接料后合成一个，这里不单独出
+                cs = {**cs, "post": None}
+            _live_join(setup, mach, prog, live, stock, tools_sim, cs, out)
+            if twin:
+                _twin_transfer_checks(setup, mach, twin, prog, parsed, _with_chuck(setup, slen, reach, [], stock_d, None, mach), out)
+                twin_progs.append({**prog, "ops": _with_live(prog["ops"], live)})
+                twin_parsed.append(parsed)
         else:
             if twin and side == "left":
                 if back_missing:
@@ -1393,11 +1410,16 @@ def _dexel_mill(parsed, box, top, stock, tools):
     return {"issues": issues, "ap_max": 0.0, "h": h, "removed_mm3": r["removed"], "ae": {}}
 
 
+def _with_live(ops, live):
+    """车削工序 + 动力刀工序：铣削排在切断之前（切断了工件就掉了），其余车削工序之后"""
+    return [*[o for o in ops if not o.get("part")], *live, *[o for o in ops if o.get("part")]]
+
+
 def _live_join(setup, mach, prog, live, stock, tools_sim, chuck_setup, out):
     """车削程序 + 动力刀工序 → 车铣程序（_millturn 算铣削去料、整机仿真、出程序）；车削的比对、残留、功率留在 out 里"""
     if mach["kind"] != "mill_turn":
         raise SetupError(f"{mach['name']} 不是车铣中心，不能加动力刀工序")
-    comb = {**prog, "ops": [*prog["ops"], *live]}
+    comb = {**prog, "ops": _with_live(prog["ops"], live)}
     mt_setup = {**chuck_setup, "program": comb, "stock": stock, "turn_tools": {str(k): v for k, v in tools_sim.items()}}
     (mo,), _ = _millturn(mt_setup, mach)
     have = {c["text"] for c in out["checks"]}

@@ -79,8 +79,6 @@ def check(cfg: dict, where: str = "") -> dict:
             raise PostConfigError(f"{w}NUM 的写法已按官方编程手册固定（ADR-0127），不收 dialect")
         if (cfg.get("cycles") or {}).get("turn") or (cfg.get("cycles") or {}).get("drill"):
             raise PostConfigError(f"{w}NUM 的 G70 / G71 是英制 / 公制，固定循环的参数另有一套（ER、EH……），请关掉 cycles（ADR-0127）")
-        if cfg.get("subprograms"):
-            raise PostConfigError(f"{w}NUM 的子程序（G77 H）还没做，请关掉 subprograms（ADR-0127）")
         if (cfg.get("millturn") or {}).get("b_tool_comp") or cfg.get("twin") or cfg.get("channels"):
             raise PostConfigError(f"{w}NUM 的 B 轴车铣、双主轴、多通道还没做（ADR-0128；端面、圆柱面车铣可以）")
     if dl and fam not in ISO:
@@ -90,8 +88,9 @@ def check(cfg: dict, where: str = "") -> dict:
     for key, v in dl.items():
         if key in ("sources", "turn_cycles", "codes"):
             continue
+        allowed = set(_TAP_PH) if key == "tap" else set(_PH)       # 攻丝模板的占位符另一套（ADR-0143）
         for t in (v if isinstance(v, list) else [v]):
-            bad = set(re.findall(r"\{([a-z]+)\}", t)) - set(_PH)
+            bad = set(re.findall(r"\{([a-z]+)\}", t)) - allowed
             if bad:
                 raise PostConfigError(f"{where + '：' if where else ''}dialect.{key} 里有不认识的占位符 {', '.join(sorted(bad))}")
     if dl:
@@ -118,12 +117,12 @@ def check(cfg: dict, where: str = "") -> dict:
                 raise PostConfigError(f"{where}：{exc}") from exc
     if fam == "siemens":
         tc = cfg.get("tool_change") or {}
-        if tc.get("before") or tc.get("after"):
-            raise PostConfigError(f"{where}：西门子的换刀前后动作还没做（仿真按 ISO 写法读）；请先不写")
+        for a in (tc.get("before") or []) + (tc.get("after") or []):
+            sie_action_iso(a, where)           # 只收回读认得的写法（ADR-0106 F2）
         if cfg.get("subprograms"):
             raise PostConfigError(f"{where}：西门子的子程序要单独存文件，还没做；请关掉 subprograms")
-        if (cfg.get("cycles") or {}).get("drill") or (cfg.get("cycles") or {}).get("turn"):
-            raise PostConfigError(f"{where}：西门子的固定循环（CYCLE81 / 95 等）还没做；请关掉 cycles")
+        if (cfg.get("cycles") or {}).get("turn"):     # 钻孔循环 CYCLE81 / 83 已做（ADR-0106 F2）；车削 CYCLE95 / 952 要另写轮廓子程序
+            raise PostConfigError(f"{where}：西门子的车削循环（CYCLE95 / 952）还没做；请关掉 cycles.turn（钻孔循环 cycles.drill 可以开）")
     if cfg.get("coolant") == "through":
         raise PostConfigError(f"{where}：内冷的 M 代码各厂不同，请把它写进 tool_change 的换刀后动作，coolant 写 flood 或 off")
     if fam == "gsk" and "mill" in cfg["kinds"]:
@@ -198,6 +197,7 @@ def resolved(cfg: dict) -> dict:
 # ---------------------------------------------------------------- 写法差别（ADR-0124）
 _NUM = r"-?\d+(?:\.\d*)?"
 _PH = {"n": r"\d+", "nn": r"\d{2}", "o": r"\d+", "oo": r"\d{2}", "s": r"\d+", "r": _NUM, "d": _NUM, "rpm": r"\d+", "number": r"\d+"}
+_TAP_PH = {"x": _NUM, "y": _NUM, "z": _NUM, "r": _NUM, "s": r"\d+", "p": r"\d+\.\d*"}   # 攻丝模板（ADR-0143）
 _KEY = {"nn": "n", "oo": "o"}                # 两位写法与一位写法是同一个数
 
 
@@ -296,11 +296,63 @@ def apply_dialect(lines: list, cfg: dict, lathe: bool) -> list:
     return out
 
 
+def fill_tap(t: str, v: dict) -> str:
+    """整段攻丝模板的一行（ADR-0143）：{x} {y} {z} {r} {s} {p} 换成已经按位数写好的数"""
+    return re.sub(r"\{([a-z]+)\}", lambda m: v[m.group(1)], t)
+
+
+def _tap_re(t: str) -> re.Pattern:
+    out, pos, seen = "", 0, set()
+    for m in re.finditer(r"\{([a-z]+)\}", t):
+        k = m.group(1)
+        out += re.escape(t[pos:m.start()]) + (f"(?P={k})" if k in seen else f"(?P<{k}>{_TAP_PH[k]})")
+        seen.add(k)
+        pos = m.end()
+    return re.compile("^" + out + re.escape(t[pos:]) + "$")
+
+
+def _undo_tap(lines: list, tpl: list) -> list:
+    """整段攻丝模板换回 FANUC 的三行：M29 S / G98 G84 X Y Z R F（每分 = 螺距 × 转速）/ G80；原程序行号（#L）跟着各行"""
+    rxs = [_tap_re(t) for t in tpl]
+    out, i = [], 0
+    while i < len(lines):
+        parts = []
+        for k, rx in enumerate(rxs):
+            if i + k >= len(lines):
+                break
+            raw = lines[i + k].strip()
+            mt = re.search(r"\s*\(#L\d+\)$", raw)
+            pre, body = _split_n(raw[: len(raw) - len(mt.group(0))] if mt else raw)
+            m = rx.match(body)
+            if not m:
+                break
+            parts.append((pre, m.groupdict(), mt.group(0) if mt else ""))
+        if len(parts) < len(rxs):
+            out.append(lines[i])
+            i += 1
+            continue
+        v = {}
+        for _p, d, _t in parts:
+            v.update(d)
+        if not all(k in v for k in ("x", "y", "z", "r", "s", "p")):
+            raise PostConfigError("攻丝模板（dialect.tap）要有 {x} {y} {z} {r} {s} {p}（ADR-0143）")
+        f = float(v["p"]) * int(v["s"])
+        tails = [t for _p, _d, t in parts]
+        k84 = next((k for k, t in enumerate(tpl) if re.search(r"\bG84\b", t)), 0)
+        k80 = next((k for k, t in enumerate(tpl) if re.search(r"\bG80\b", t)), len(tpl) - 1)
+        out += [f"{parts[0][0]}M29 S{v['s']}{tails[0]}", f"G98 G84 X{v['x']} Y{v['y']} Z{v['z']} R{v['r']} F{f:g}{tails[k84]}",
+                f"G80{tails[k80]}"]
+        i += len(rxs)
+    return out
+
+
 def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
     """回读前：这家的写法换回 FANUC 写法（apply_dialect 的逆）"""
     from analysis.cam.post import num
 
     dl = cfg.get("dialect") or {}
+    if dl.get("tap") and not lathe:            # 整段攻丝模板（ADR-0143）先换回 FANUC 三行
+        text = "\n".join(_undo_tap(text.split("\n"), dl["tap"]))
     rules = _rules(dl, lathe)
     if not rules:
         return text
@@ -412,6 +464,24 @@ def _actions(lines, cfg, key):
     return out
 
 
+_SIE_NUM = r"[-+]?\d+(?:\.\d*)?"
+
+
+def sie_action_iso(action: str, where: str = "") -> list[str]:
+    """西门子的一条换刀前后动作 → ISO 写法（进整机仿真；ADR-0106 F2）。只收回读认得的三种：
+    G0 SUPA Z0（回机床 Z 零点，同程序结尾的写法）、单独的 M 代码、G0 / G1 X Y Z 直线（工件坐标，G1 可带 F）"""
+    s = " ".join(action.split())
+    if s in ("G0 SUPA Z0", "G0 SUPA Z0 D0"):
+        return ["G91 G28 Z0.0", "G90"]
+    if re.fullmatch(r"M\d+", s):
+        return [f"M{int(s[1:]):02d}"]
+    m = re.fullmatch(rf"(G[01])((?: [XYZ]{_SIE_NUM})+)( F{_SIE_NUM})?", s)
+    if m and not (m.group(1) == "G0" and m.group(3)):
+        return [("G00" if m.group(1) == "G0" else "G01") + m.group(2) + (m.group(3) or "")]
+    raise PostConfigError(f"{where + '：' if where else ''}西门子换刀前后动作 {action!r} 读不懂：只能写 G0 SUPA Z0、单独的 M 代码、"
+                          "或 G0 / G1 X Y Z 直线（工件坐标，G1 可带 F）")
+
+
 def tool_change_actions(gcode: str, cfg: dict, lathe: bool) -> str:
     """仿真用的程序（post.post 写的 FANUC 写法）里加上配置的换刀前后动作和选择停：这些动作会动机床（如 G91 G28 Z0），
     要和正式程序一样进整机仿真，回读才对得上（ADR-0106 Q5a）"""
@@ -422,6 +492,10 @@ def tool_change_actions(gcode: str, cfg: dict, lathe: bool) -> str:
         tc = cfg["tool_change"]
         cfg = {**cfg, "family": "fanuc", "tool_change": {**tc, "before": [x for a in tc["before"] for x in klartext.action_iso(a)],
                                                          "after": [x for a in tc["after"] for x in klartext.action_iso(a)]}}
+    elif cfg["family"] == "siemens":                 # 西门子的动作换成 ISO 再进仿真（ADR-0106 F2）
+        tc = cfg["tool_change"]
+        cfg = {**cfg, "family": "fanuc", "tool_change": {**tc, "before": [x for a in tc["before"] for x in sie_action_iso(a)],
+                                                         "after": [x for a in tc["after"] for x in sie_action_iso(a)]}}
     return "\n".join(_actions(lines, cfg, "iso_" + ("lathe" if lathe else "mill"))) + "\n"
 
 

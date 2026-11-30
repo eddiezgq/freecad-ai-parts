@@ -389,6 +389,48 @@ def _tilt(op) -> list[str]:
     return ["G91 G28 Z0.0", "G90", f"G68.2 X{num(o[0])} Y{num(o[1])} Z{num(o[2])} I{num(i, 4)} J{num(j, 4)} K{num(k, 4)}", "G53.1"]
 
 
+# 西门子钻孔循环的写法（《SINUMERIK 840D sl / 828D Job Planning》08/2018 第 20.1.21、20.1.23 节参数表；
+# 《Milling Operating Manual》07/2021 第 11.2.5 节动作）。RFP = R 平面、SDIS = 0（R 平面就是 FANUC 的 R 点），RTP = 安全高度（同 G98）；
+# _DMODE = 1（循环内 G17）。CYCLE83：VARI = 1 排屑（每刀退到 RFP + SDIS），FDPR = Q（第一刀，相对 RFP），_DAM = 100 %（每刀一样深），
+# _DIS1 = 0.5（重新接近留 0.5 mm，同问渠仿真），FRF = 1（第一刀不降速）。_AMODE 各位见手册：
+# CYCLE81 = 12（孔深绝对、停留按秒）；CYCLE83 = 2211112（孔深绝对、三个停留按秒、第一刀深增量、递减按百分比、V3 手动、FRF 按系数）
+_SIE81_AMODE, _SIE83_AMODE = 12, 2211112
+
+
+def _sie_drill(mv) -> str:
+    sf, r, z, q = mv.get("safe", 5.0), mv["r"], mv["z"], mv.get("q") or 0.0
+    if q <= 0:
+        return f"CYCLE81({num(sf)},{num(r)},0,{num(z)},,0,0,1,{_SIE81_AMODE})"
+    return f"CYCLE83({num(sf)},{num(r)},0,{num(z)},,,{num(q)},100,0,0,1,1,0,{num(q)},0,0,0.5,0,1,{_SIE83_AMODE})"
+
+
+def _sie_drill_back(name: str, a: list, xyz: list, f, line: str) -> str:
+    """回读：问渠写的 CYCLE81 / CYCLE83 → FANUC G98 G81 / G83（ADR-0106 F2）。参数与 _sie_drill 写的不一样就不认（别人的写法不猜），
+    RTP 要等于循环前刀所在的 Z（同 G98 回初始平面）"""
+    def v(i):
+        try:
+            return float(a[i])
+        except (IndexError, ValueError):
+            raise ReleaseError(f"{name} 回读只认问渠写的参数：{line}") from None
+    n = 9 if name == "CYCLE81" else 20
+    if len(a) != n or None in xyz[:2] or f is None:
+        raise ReleaseError(f"{name} 回读只认问渠写的参数（{n} 个）、循环前要有 X、Y 定位和 F：{line}")
+    rtp, rfp, sdis, dp = v(0), v(1), v(2), v(3)
+    if xyz[2] is None or abs(xyz[2] - rtp) > 5e-4:
+        raise ReleaseError(f"{name} 的退回平面 {rtp:g} 要等于循环前刀所在的 Z（同 G98）：{line}")
+    head = f"G98 {{}} X{xyz[0]:g} Y{xyz[1]:g} Z{dp:g} R{rfp + sdis:g}"
+    if name == "CYCLE81":
+        if a[4] != "" or v(5) != 0 or a[6:] != ["0", "1", str(_SIE81_AMODE)]:
+            raise ReleaseError(f"CYCLE81 回读只认问渠写的参数：{line}")
+        return head.format("G81") + f" F{f:g}"
+    q = v(6)
+    fixed = {4: "", 5: "", 7: "100", 8: "0", 9: "0", 10: "1", 11: "1", 12: "0", 14: "0", 15: "0", 16: "0.5", 17: "0", 18: "1",
+             19: str(_SIE83_AMODE)}
+    if any(a[i] != t for i, t in fixed.items()) or abs(v(13) - q) > 5e-4 or abs(sdis) > 0:
+        raise ReleaseError(f"CYCLE83 回读只认问渠写的参数：{line}")
+    return head.format("G83") + f" Q{q:g} F{f:g}"
+
+
 def _sie_tilt(op) -> list[str]:
     """西门子倾斜面（ADR-0106 C2a）：CYCLE800(_FR, _TC, _ST, _MODE, _X0, _Y0, _Z0, _A, _B, _C, _X1, _Y1, _Z1, _DIR, _FR_I, _DMODE)。
     _FR = 1 先退 Z；_TC = "" 用机床当前的回转数据组；_ST = 0 新平面；_MODE = 57 逐轴旋转、顺序 X、Y、Z（内旋）；
@@ -504,6 +546,14 @@ def _mill(prog, machine, sim_res, post, dialect):
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         mode, last_f = None, None
         for mv in mvs:
+            if mv["t"] == "drill" and sie:            # 西门子钻孔循环（ADR-0106 F2）：先定位，再调 CYCLE81 / CYCLE83（非模态，一孔一次）
+                sf = mv.get("safe", 5.0)
+                if abs(pos["z"] - sf) > 5e-4:
+                    L.append(f"G0 Z{num(sf)}")
+                L += [f"G0 X{num(mv['x'])} Y{num(mv['y'])}", f"F{fnum(mv['f'], 1)}", _sie_drill(mv)]
+                pos = {"x": mv["x"], "y": mv["y"], "z": sf}
+                mode, last_f = None, None
+                continue
             if mv["t"] == "drill":                    # 钻孔循环（配置打开，ISO 家族）：G98 回初始平面，一孔一段，G80 取消
                 sf = mv.get("safe", 5.0)
                 if abs(pos["z"] - sf) > 5e-4:
@@ -523,6 +573,9 @@ def _mill(prog, machine, sim_res, post, dialect):
                     L += [f"G0 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"G0 X{num(x)} Y{num(y)}", f"G0 Z{num(mv['r'])}", "SPOS=0",
                           f"G331 Z{num(mv['z'])} K{num(mv['pitch'], 4)} S{round(rpm)}", f"G332 Z{num(mv['r'])} K{num(mv['pitch'], 4)}",
                           f"G0 Z{num(sf)}", f"S{round(rpm)} M3"]
+                elif _fmt().get("tap"):               # 整段攻丝模板（ADR-0143）：用孔的原数据填，螺距不从每分进给倒算
+                    v = {"x": num(x), "y": num(y), "z": num(mv["z"]), "r": num(mv["r"]), "s": str(round(rpm)), "p": num(mv["pitch"], 4)}
+                    L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else ""] + [postcfg.fill_tap(t, v) for t in _fmt()["tap"]]
                 else:
                     L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"M29 S{round(rpm)}",
                           f"G98 G84 X{num(x)} Y{num(y)} Z{num(mv['z'])} R{num(mv['r'])} F{fnum(mv['pitch'] * rpm, 1)}", "G80"]
@@ -679,8 +732,8 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     dialect = "fanuc" if fam in ("hnc", "fagor", "num") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
-                    "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"] and fam != "siemens",
-                    "millturn": cfg.get("millturn"), "twin": cfg.get("twin")})
+                    "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
+                    "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "tap": (cfg.get("dialect") or {}).get("tap")})
     if fam == "gsk" and any(op.get("simul5") for op in prog.get("ops") or []):
         _FMT.reset(tok)
         raise ReleaseError("广数系统没有刀尖跟随（RTCP），五轴联动程序不输出（ADR-0106 C3a）")
@@ -698,8 +751,10 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
             own = tc["before"] + tc["after"] + [ln for k in ("live_on", "live_off", "c_on", "c_off") for ln in mt.get(k, [])]
             fagor.check_codes(text, kind == "lathe", re.findall(r"\bM(\d+)", " ".join(own)))   # 配置里的 M 代码也认（ADR-0131）
         elif fam == "num":                           # ADR-0127：同发格的做法，换成 NUM 写法、查手册代码表
-            text = postcfg.finish(text, {**cfg, "family": "fanuc"}, kind == "lathe", int(prog.get("number", 1)))
+            text = postcfg.finish(text, {**cfg, "family": "fanuc", "subprograms": False}, kind == "lathe", int(prog.get("number", 1)))
             text = numcnc.to_num(text, kind == "lathe")
+            if cfg["subprograms"]:                   # 每道工序一个子程序：G77 N起 N止，段放在 M02 之后（§5.15.1；ADR-0106 F3）
+                text = numcnc.to_subroutines(text)
             tc, mt = cfg["tool_change"], cfg.get("millturn") or {}
             own = tc["before"] + tc["after"] + [ln for k in ("live_on", "live_off", "c_on", "c_off") for ln in mt.get(k, [])]
             numcnc.check_codes(text, kind == "lathe", re.findall(r"\bM(\d+)", " ".join(own)))   # 配置里的 M 代码也认（ADR-0128）
@@ -755,6 +810,7 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> 
     trafo = None
     rtcp, cur_tool = False, 0
     spd = 0.0
+    cur_xy, cur_f = [None, None, None], None          # 钻孔循环回读要用：当前 X、Y、Z（工件坐标）、进给
     mark, prev = len(out), 0
     for i, raw in enumerate(text.splitlines(), 1):
         if tags:
@@ -766,6 +822,15 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> 
         ws = line.split()
         spd = next((float(w[1:]) for w in ws if w.startswith("S") and w[1:].replace(".", "").isdigit()), spd)
         cur_tool = next((int(w[1:]) for w in ws if w.startswith("T") and w[1:].isdigit()), cur_tool)
+        if not line.startswith("CYCLE") and "SUPA" not in line:
+            for w in ws:
+                if re.fullmatch(r"[XYZF][-+]?\d+(?:\.\d*)?", w):
+                    if w[0] == "F":
+                        cur_f = float(w[1:])
+                    else:
+                        cur_xy["XYZ".index(w[0])] = float(w[1:])
+        if "SUPA" in line:
+            cur_xy[2] = None
         if ws[0] in ("G331", "G332"):             # 西门子刚性攻丝 → 进给直线（回读只比路径；进给 = 螺距 × 转速）
             kk = next(float(w[1:]) for w in ws if w.startswith("K"))
             out.append(" ".join(["G01"] + [w for w in ws[1:] if w[0] in "XYZ"] + [f"F{kk * spd:g}"]))
@@ -784,6 +849,11 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> 
             if args[0] == "1":
                 out += ["G91 G28 Z0.0", "G90"]
             out += [f"G68.2 X{v[4]:g} Y{v[5]:g} Z{v[6]:g} I{i:.9f} J{j:.9f} K{k:.9f}", "G53.1"]
+            continue
+        mcy = re.fullmatch(r"(CYCLE8[13])\((.*)\)", line)
+        if mcy:                                  # 西门子钻孔循环（ADR-0106 F2）→ FANUC G98 G81 / G83（只认问渠写的那种参数，别的不猜）
+            out.append(_sie_drill_back(mcy.group(1), [x.strip() for x in mcy.group(2).split(",")], cur_xy, cur_f, line))
+            out.append("G80")
             continue
         if line == "TRANSMIT":                   # 车铣（ADR-0106 C2b）：端面、圆柱面变换 → FANUC G12.1 / G7.1；坐标在下面换
             trafo = ("transmit", None)
