@@ -945,13 +945,13 @@
   },
   {
    "id": "CAM-93",
-   "test": "tests/test_cam_post_mitsubishi.py::test_mitsubishi_mill_slot_and_drill_release_tapping_refused",
+   "test": "tests/test_cam_post_mitsubishi.py::test_mitsubishi_mill_slot_drill_and_tap_release",
    "category": "must",
    "title": {
-    "zh": "三菱加工中心：开槽、钻孔能出；攻丝 F 单位随参数变，带攻丝的程序不出、点名 G84",
-    "en": "Mitsubishi machining center: slot and drill programs output; tapping refused and G84 named (F unit depends on parameters)"
+    "zh": "三菱加工中心：开槽、钻孔、攻丝都能出；攻丝按手册 13.1.4 与参数无关的写法（G95、F 螺距带小数点、,R1 选同步），回读一致",
+    "en": "Mitsubishi machining center: slot, drill and tap programs output; tapping uses the parameter-independent form of manual 13.1.4 (G95, F pitch with decimal point, ,R1 synchronous), read-back matches"
    },
-   "source": "Mitsubishi M800V/M80V Programming Manual (Machining Center System) IB-1501621, 3.4.2, 12.2, 13.1.4"
+   "source": "Mitsubishi M800V/M80V Programming Manual (Machining Center System) IB-1501621, 3.4.2, 12.2, 13.1.4; ADR-0143"
   },
   {
    "id": "CAM-94",
@@ -1192,6 +1192,26 @@
     "en": "Real machine: Haas DT-1, VF-6/40 and Mini Mill spec pages are complete; slot, drill and tap programs are released directly"
    },
    "source": "haascnc.com spec pages, 2026-11-29"
+  },
+  {
+   "id": "CAM-118",
+   "test": "tests/test_cam_tap_template.py::test_unknown_placeholder_in_tap_template_is_rejected",
+   "category": "must",
+   "title": {
+    "zh": "攻丝整段模板：写了不认识的占位符，配置不列出、点名哪一项",
+    "en": "Tap template: an unknown placeholder rejects the config and names the item"
+   },
+   "source": "ADR-0143"
+  },
+  {
+   "id": "CAM-119",
+   "test": "tests/test_cam_tap_template.py::test_tap_template_round_trip_keeps_line_numbers",
+   "category": "must",
+   "title": {
+    "zh": "攻丝整段模板：按孔的原数据写，回读换回 FANUC 的 M29 / G84（F = 螺距 × 转速）/ G80，原程序行号对得上",
+    "en": "Tap template: written from the hole data; read back as FANUC M29 / G84 (F = pitch × speed) / G80 with matching program line numbers"
+   },
+   "source": "ADR-0143"
   }
  ]
 }

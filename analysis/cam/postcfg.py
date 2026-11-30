@@ -90,8 +90,9 @@ def check(cfg: dict, where: str = "") -> dict:
     for key, v in dl.items():
         if key in ("sources", "turn_cycles", "codes"):
             continue
+        allowed = set(_TAP_PH) if key == "tap" else set(_PH)       # 攻丝模板的占位符另一套（ADR-0143）
         for t in (v if isinstance(v, list) else [v]):
-            bad = set(re.findall(r"\{([a-z]+)\}", t)) - set(_PH)
+            bad = set(re.findall(r"\{([a-z]+)\}", t)) - allowed
             if bad:
                 raise PostConfigError(f"{where + '：' if where else ''}dialect.{key} 里有不认识的占位符 {', '.join(sorted(bad))}")
     if dl:
@@ -198,6 +199,7 @@ def resolved(cfg: dict) -> dict:
 # ---------------------------------------------------------------- 写法差别（ADR-0124）
 _NUM = r"-?\d+(?:\.\d*)?"
 _PH = {"n": r"\d+", "nn": r"\d{2}", "o": r"\d+", "oo": r"\d{2}", "s": r"\d+", "r": _NUM, "d": _NUM, "rpm": r"\d+", "number": r"\d+"}
+_TAP_PH = {"x": _NUM, "y": _NUM, "z": _NUM, "r": _NUM, "s": r"\d+", "p": r"\d+\.\d*"}   # 攻丝模板（ADR-0143）
 _KEY = {"nn": "n", "oo": "o"}                # 两位写法与一位写法是同一个数
 
 
@@ -296,11 +298,63 @@ def apply_dialect(lines: list, cfg: dict, lathe: bool) -> list:
     return out
 
 
+def fill_tap(t: str, v: dict) -> str:
+    """整段攻丝模板的一行（ADR-0143）：{x} {y} {z} {r} {s} {p} 换成已经按位数写好的数"""
+    return re.sub(r"\{([a-z]+)\}", lambda m: v[m.group(1)], t)
+
+
+def _tap_re(t: str) -> re.Pattern:
+    out, pos, seen = "", 0, set()
+    for m in re.finditer(r"\{([a-z]+)\}", t):
+        k = m.group(1)
+        out += re.escape(t[pos:m.start()]) + (f"(?P={k})" if k in seen else f"(?P<{k}>{_TAP_PH[k]})")
+        seen.add(k)
+        pos = m.end()
+    return re.compile("^" + out + re.escape(t[pos:]) + "$")
+
+
+def _undo_tap(lines: list, tpl: list) -> list:
+    """整段攻丝模板换回 FANUC 的三行：M29 S / G98 G84 X Y Z R F（每分 = 螺距 × 转速）/ G80；原程序行号（#L）跟着各行"""
+    rxs = [_tap_re(t) for t in tpl]
+    out, i = [], 0
+    while i < len(lines):
+        parts = []
+        for k, rx in enumerate(rxs):
+            if i + k >= len(lines):
+                break
+            raw = lines[i + k].strip()
+            mt = re.search(r"\s*\(#L\d+\)$", raw)
+            pre, body = _split_n(raw[: len(raw) - len(mt.group(0))] if mt else raw)
+            m = rx.match(body)
+            if not m:
+                break
+            parts.append((pre, m.groupdict(), mt.group(0) if mt else ""))
+        if len(parts) < len(rxs):
+            out.append(lines[i])
+            i += 1
+            continue
+        v = {}
+        for _p, d, _t in parts:
+            v.update(d)
+        if not all(k in v for k in ("x", "y", "z", "r", "s", "p")):
+            raise PostConfigError("攻丝模板（dialect.tap）要有 {x} {y} {z} {r} {s} {p}（ADR-0143）")
+        f = float(v["p"]) * int(v["s"])
+        tails = [t for _p, _d, t in parts]
+        k84 = next((k for k, t in enumerate(tpl) if re.search(r"\bG84\b", t)), 0)
+        k80 = next((k for k, t in enumerate(tpl) if re.search(r"\bG80\b", t)), len(tpl) - 1)
+        out += [f"{parts[0][0]}M29 S{v['s']}{tails[0]}", f"G98 G84 X{v['x']} Y{v['y']} Z{v['z']} R{v['r']} F{f:g}{tails[k84]}",
+                f"G80{tails[k80]}"]
+        i += len(rxs)
+    return out
+
+
 def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
     """回读前：这家的写法换回 FANUC 写法（apply_dialect 的逆）"""
     from analysis.cam.post import num
 
     dl = cfg.get("dialect") or {}
+    if dl.get("tap") and not lathe:            # 整段攻丝模板（ADR-0143）先换回 FANUC 三行
+        text = "\n".join(_undo_tap(text.split("\n"), dl["tap"]))
     rules = _rules(dl, lathe)
     if not rules:
         return text

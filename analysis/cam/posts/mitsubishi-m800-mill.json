@@ -6,7 +6,7 @@
  "kinds": [
   "mill"
  ],
- "source": "按三菱电机官网《M800V/M80V Series Programming Manual (Machining Center System)》（IB-1501621）写（ADR-0106 E3）。换刀 T01 M06、G43 Z H 长度补偿同手册 12.2 的例子；攻丝 G84 不收：同步攻丝的 F 是每转还是每分由参数 #1292、#1268 定（13.1.4），随机床变，带攻丝的程序不出；冷却等 M 代码由机床厂定，按机床说明书写进换刀后动作",
+ "source": "按三菱电机官网《M800V/M80V Series Programming Manual (Machining Center System)》（IB-1501621）写（ADR-0106 E3）。换刀 T01 M06、G43 Z H 长度补偿同手册 12.2 的例子；攻丝按 13.1.4 与参数无关的写法（ADR-0143）：G95 模态下同步攻丝的 F 一律是每转进给，F 带小数点单位也不随 #1271 变，`,R1` 直接选同步攻丝——写成 G95 / G98 G84 … F螺距 S转速 ,R1 / G80 / G94；冷却等 M 代码由机床厂定，按机床说明书写进换刀后动作",
  "coolant": "off",
  "dialect": {
   "codes": {
@@ -157,6 +157,7 @@
     "81",
     "82",
     "83",
+    "84",
     "84.5",
     "84.6",
     "84.8",
@@ -217,9 +218,22 @@
     "item": "codes",
     "doc": "Mitsubishi Electric M800V/M80V Series Programming Manual (Machining Center System) IB-1501621",
     "version": "三菱电机 FA 官网手册下载页，2026-11-24 下载",
-    "section": "3.4.2 G Code Lists（G84 除外，见 13.1.4 Speed command of synchronous tapping）；9.1 Miscellaneous Functions；12.2 例 N1 G91 G28 Z0 T01 M06（M06）",
+    "section": "3.4.2 G Code Lists；13.1.4 Tapping Cycle; G84；9.1 Miscellaneous Functions；12.2 例 N1 G91 G28 Z0 T01 M06（M06）",
+    "url": "https://www.mitsubishielectric.com/dl/fa/document/manual/cnc/ib1501621(eng)/ib1501621-1501622engm.pdf"
+   },
+   {
+    "item": "tap",
+    "doc": "Mitsubishi Electric M800V/M80V Series Programming Manual (Machining Center System) IB-1501621-M",
+    "version": "三菱电机 FA 官网手册下载页，2026-11-30 下载",
+    "section": "13.1.4 Tapping Cycle; G84：命令格式（,R 同步 / 非同步选择，S 转速）、Speed command of synchronous tapping（#1292/bit1、#1268/bit2 三种组合下 G95 模态均为每转进给；#1271/bit2 带小数点 F1. = 1 mm/rev；#1268/bit2 = 1 时攻丝模态中途切 G94 / G95 报 P184）、例 N3 G84 X-50. Y-50. Z-100. R-50. F2. S1000. ,R1",
     "url": "https://www.mitsubishielectric.com/dl/fa/document/manual/cnc/ib1501621(eng)/ib1501621-1501622engm.pdf"
    }
+  ],
+  "tap": [
+   "G95",
+   "G98 G84 X{x} Y{y} Z{z} R{r} F{p} S{s} ,R1",
+   "G80",
+   "G94"
   ]
  }
 }
