@@ -244,8 +244,48 @@ def run(study: dict, base_dir=None) -> dict:
     if study.get("objective") and ok:
         sgn = -1 if study["objective"].get("sense") == "maximize" else 1
         best = sorted(ok, key=lambda e: sgn * e["metrics"][study["objective"]["metric"]])[:5]
-    return {"name": study["name"], "method": method, "evaluations": evals, "best": best,
+    notes = []
+    if best:
+        notes += _active_bounds(study, best[0])
+    if method == "optimize" and algo_of(study) == "nelder_mead" and best:
+        nmax = min((study.get("optimizer") or {}).get("max_evaluations", 60), MAX_EVAL)
+        k = next(i for i, e in enumerate(evals) if e is best[0])
+        if len(evals) >= nmax and k >= len(evals) - max(3, len(evals) // 10):
+            # 线索第 85 条：Nelder–Mead 用满评估上限、最优点出现在最后几次时多半还没收敛
+            notes.append(f"Nelder–Mead 用满了评估上限 {nmax} 次，最优点出现在第 {k + 1} 次（最后几次），多半还没收敛："
+                         "加大 max_evaluations 再算，或换起点核对")
+    return {"name": study["name"], "method": method, "evaluations": evals, "best": best, "notes": notes,
             "n_failed": sum(1 for e in evals if e["metrics"] is None), "elapsed_s": time.time() - t0}
+
+
+def algo_of(study):
+    return (study.get("optimizer") or {}).get("algorithm", "nelder_mead")
+
+
+BOUND_REL = 1e-3       # 变量离上下界不到范围的这个比例：在界上
+ACTIVE_REL = 1e-3      # 约束余量不到限值的这个比例：约束起作用
+
+
+def _active_bounds(study, ev):
+    """《多体动力学》书第 45 章线索第 86 条（问渠 CAD 0.5 细则 A6-22）：最优点 kp = 2.0 正是变量上限、峰值 10.19989° 贴着约束 10.2°，
+    结果只列变量与指标。这里标出在界上的变量、起作用的约束和余量，提示考虑放宽范围"""
+    out = []
+    for v in study["variables"]:
+        x = float(ev["variables"][v["name"]])
+        span = float(v["high"]) - float(v["low"])
+        for side, b in (("下界", v["low"]), ("上界", v["high"])):
+            if span > 0 and abs(x - float(b)) <= BOUND_REL * span:
+                out.append(f"最优点的变量 {v['name']} = {x:.6g} 在{side}（{float(b):g}）上：真正的最优可能在范围外，考虑放宽范围")
+    for c in study.get("constraints") or []:
+        m = ev["metrics"][c["metric"]]
+        for key, txt in (("max", "上限"), ("min", "下限")):
+            if key in c:
+                lim = float(c[key])
+                gap = (lim - m) if key == "max" else (m - lim)
+                if gap >= 0 and gap <= ACTIVE_REL * max(abs(lim), 1e-12):
+                    out.append(f"约束 {c['metric']} 起作用：最优点 {m:.6g}，{txt} {lim:g}，余量 {gap:.3g}——"
+                               "结论受这条约束限制，放宽它目标还能更好")
+    return out
 
 
 class _Stop(Exception):
