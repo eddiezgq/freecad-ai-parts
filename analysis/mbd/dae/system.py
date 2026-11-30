@@ -131,7 +131,7 @@ class Body:
 
 @dataclass
 class Row:
-    """一条约束方程。kind：sph（取第 k 个分量）、dot1、dot2、norm、rdrive、tdrive。"""
+    """一条约束方程。kind：sph（取第 k 个分量）、dot1、dot2、norm、rdrive、tdrive、couple（ADR-0144：Σ coef·广义坐标 − c）。"""
     kind: str
     i: int                         # 构件下标；−1 是地面
     j: int
@@ -147,6 +147,30 @@ class Row:
     label: str = ""
     node_i: int | None = None      # D6：挂在柔性构件的哪个界面节点上（点、方向随节点变形）
     node_j: int | None = None
+    parts: tuple = ()              # couple：((coef, Coord), …)
+
+
+class Coord:
+    """运动副的相对位移（ADR-0144）：转动取 atan2(f_j·g_i, f_j·f_i)（离上一次求值最近的一支，可多圈），移动取 h_i·d"""
+
+    def __init__(self, kind: str, rows: tuple):
+        self.kind, self.rows, self.last = kind, rows, 0.0
+
+    def jet(self, sysm, rs, ps, tj) -> Jet:
+        if self.kind == "trans":
+            return sysm._row_jet(self.rows[0], rs, ps, tj)
+        x, y = (sysm._row_jet(r, rs, ps, tj) for r in self.rows)
+        r2 = x.v * x.v + y.v * y.v
+        raw = math.atan2(y.v, x.v)
+        v = self.last + (raw - self.last + math.pi) % (2 * math.pi) - math.pi
+        self.last = v
+        w = x.v * y.d - y.v * x.d
+        d = w / r2
+        dd = (x.v * y.dd - y.v * x.dd) / r2 - 2 * w * (x.v * x.d + y.v * y.d) / r2 ** 2
+        return Jet(v, d, dd)
+
+    def grad_rows(self):
+        return self.rows
 
 
 class System:
@@ -258,6 +282,12 @@ class System:
             th = row.fn(tj)
             c, s = _jcos(th), _jsin(th)
             return fj.dot(gi) * c - fj.dot(fi) * s
+        if k == "couple":
+            out = Jet(-row.c, 0.0, 0.0)
+            for coef, crd in row.parts:
+                j_ = crd.jet(self, rs, ps, tj)
+                out = Jet(out.v + coef * j_.v, out.d + coef * j_.d, out.dd + coef * j_.dd)
+            return out
         raise ValueError(k)
 
     def phi_jets(self, q, qd, t, td, rows=None):
@@ -537,6 +567,15 @@ class System:
                 add_vec(n_, row.j, row.a_j, nj, c * gi - s_ * fi)
                 add_vec(n_, row.i, row.b_i, ni, c * fj)
                 add_vec(n_, row.i, row.a_i, ni, -s_ * fj)
+            elif k == "couple":
+                for coef, crd in row.parts:
+                    g = self._jac_rows(q, t, list(crd.rows))
+                    if crd.kind == "trans":
+                        Jm[n_] += coef * g[0]
+                    else:
+                        x = wvec(crd.rows[0].i, crd.rows[0].a_i, None) @ wvec(crd.rows[0].j, crd.rows[0].a_j, None)
+                        y = wvec(crd.rows[1].i, crd.rows[1].a_i, None) @ wvec(crd.rows[1].j, crd.rows[1].a_j, None)
+                        Jm[n_] += coef * (x * g[1] - y * g[0]) / (x * x + y * y)
         return Jm
 
     def _point(self, q, b, s):
