@@ -1173,10 +1173,14 @@ def test_generate_structural_part_from_the_tree(gui):
         assert dock.select_node("st_u_bracket") and dock.generator_kind() == "u_bracket"
         assert not dock.generate_button.isHidden()
         item = dock.tree.currentItem()
-        assert "按尺寸生成" in item.text(0)
+        assert "按尺寸生成" in item.text(0) and "按尺寸生成" in item.parent().text(0)   # 上级“连杆、支架、法兰”也不算“还没有”
         dlg = StructuralDialog("u_bracket", REAL.all())
         dlg.actuator.setCurrentIndex(dlg.actuator.findData(xm))
-        assert not dlg.dims["inner_width_mm"].isEnabled() and not dlg.groups["side_a"].isEnabled()
+        assert not dlg.dims["inner_width_mm"].isEnabled() and dlg.dims["inner_width_mm"].text() == "49"
+        assert dlg.groups["side_a"].isHidden() and not dlg.copied.isHidden() and "output_flange" in dlg.copied.text()
+        dlg.actuator.setCurrentIndex(0)                                                 # 换回自己填：内距还原
+        assert dlg.dims["inner_width_mm"].text() == "50" and not dlg.groups["side_a"].isHidden()
+        dlg.actuator.setCurrentIndex(dlg.actuator.findData(xm))
         dlg.groups["base"].set_value("mate", mate=f"{xm}.mount_bottom")
         args = dlg.build_args()
         assert args["for_actuator"] == xm and "side_a" not in args["holes"]

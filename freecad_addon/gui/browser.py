@@ -102,7 +102,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             name = node.name_en if en and not node.auto else node.name      # 厂商、系列节点用原名
             if node.ids:
                 label = f"{name} ({len(node.ids)})"
-            elif node.category == "structural":                             # 结构件不存库，按尺寸当场生成
+            elif _generated_here(node):                                    # 结构件不存库，按尺寸当场生成
                 label = T(f"{name}（按尺寸生成）")
             else:
                 label = T(f"{name}（还没有）")
@@ -110,7 +110,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             item.setData(0, QtCore.Qt.UserRole, node.key)
             if node.note and not en:                                        # 说明是树文件里的中文，英文界面不显示
                 item.setToolTip(0, node.note)
-            if node.empty and node.category != "structural":
+            if node.empty and not _generated_here(node):
                 item.setForeground(0, QtWidgets.QApplication.palette().brush(QtGui.QPalette.Disabled, QtGui.QPalette.Text))
             for c in node.children:
                 add(item, c)
@@ -293,6 +293,13 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         if self._on_scene in self.host.listeners:
             self.host.listeners.remove(self._on_scene)
         super().closeEvent(event)
+
+
+def _generated_here(node: taxonomy.Node) -> bool:
+    """结构件节点（及只含结构件的上级节点）：零件按尺寸当场生成，不存库，不算“还没有”"""
+    if node.category == "structural":
+        return True
+    return bool(node.children) and node.category is None and all(_generated_here(c) for c in node.children)
 
 
 def render_detail(d: dict) -> str:

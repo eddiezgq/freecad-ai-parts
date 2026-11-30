@@ -7,6 +7,7 @@ from __future__ import annotations
 from PySide import QtWidgets
 
 from assist.i18n import tr as T
+from engine import structural as S
 from freecad_addon.core import structural_form as F
 
 
@@ -66,6 +67,7 @@ class StructuralDialog(QtWidgets.QDialog):
     def __init__(self, kind: str, components: list[dict], parent=None):
         super().__init__(parent)
         self.kind = kind
+        self._components = {c["id"]: c for c in components}
         self.setWindowTitle(T({"link": "生成连杆", "u_bracket": "生成 U 型支架", "flange_plate": "生成法兰盘"}[kind]))
         lay = QtWidgets.QVBoxLayout(self)
         form = QtWidgets.QFormLayout()
@@ -92,6 +94,10 @@ class StructuralDialog(QtWidgets.QDialog):
             form.addRow("", self.opposite)
         lay.addLayout(form)
         mates = F.mates(components)
+        self.copied = QtWidgets.QLabel("")                  # 按执行器生成时：两侧孔组照抄哪两个法兰
+        self.copied.setWordWrap(True)
+        self.copied.setVisible(False)
+        lay.addWidget(self.copied)
         self.groups: dict[str, HoleGroup] = {}
         for pid, label in F.PORTS[kind]:
             g = HoleGroup(label, mates)
@@ -109,12 +115,27 @@ class StructuralDialog(QtWidgets.QDialog):
         if self.actuator is not None:
             self.actuator.currentIndexChanged.connect(lambda *_: self._actuator_changed())
         self.args: dict | None = None
+        self._own_inner: str | None = None                  # 选执行器前人填的内距，换回“不按执行器”时还原
 
     def _actuator_changed(self) -> None:
-        on = self.actuator.currentData() is None
-        self.dims["inner_width_mm"].setEnabled(on)
+        cid = self.actuator.currentData()
+        own = cid is None
+        inner = self.dims["inner_width_mm"]
+        inner.setEnabled(own)
         for pid in ("side_a", "side_b"):
-            self.groups[pid].setEnabled(on)
+            self.groups[pid].setVisible(own)
+        self.copied.setVisible(not own)
+        if own:
+            if self._own_inner is not None:
+                inner.setText(self._own_inner)
+                self._own_inner = None
+            return
+        a, b, dist = S.coaxial_flanges(self._components[cid])
+        if self._own_inner is None:
+            self._own_inner = inner.text()
+        inner.setText(f"{dist:g}")
+        model = self._components[cid].get("model", cid)
+        self.copied.setText(T(f"两侧孔组照抄 {model} 的 {a['id']}、{b['id']}；内距取两个法兰面的距离 {dist:g} mm"))
 
     def build_args(self) -> dict:
         """表单 → generate_structural 入参；填得不对时抛 FormError"""
