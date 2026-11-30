@@ -111,7 +111,9 @@ def test_stiff_flexible_pendulum_is_fast():
     d2, _ = run_model(_hht(m), FIX)
     t_hht = time.time() - t0
     t0 = time.time()
-    d1, _ = run_model(copy.deepcopy(m), FIX)
+    m_dop = copy.deepcopy(m)
+    m_dop["analysis"]["integrator"] = "DOP853"       # 0.5 起不写积分器时柔性体按建议用 HHT（线索第 50 条）：这里比的就是 DOP853
+    d1, _ = run_model(m_dop, FIX)
     t_dop = time.time() - t0
     err, scale = _cm_diff(d1, d2)
     record(("硬柔性摆：HHT 与 DOP853 最大位置差/幅度", "Stiff flex pendulum: HHT vs DOP853 max diff/range"),
