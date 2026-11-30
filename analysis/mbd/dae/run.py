@@ -381,12 +381,35 @@ def run_model(model: dict, base_dir=None):
     typ = an["type"]
     steps = int(an.get("output_steps", 100))
     t_end = float(an.get("end_time_s", 1.0))
-    method = an.get("integrator", "DOP853")
-    rtol, atol = float(an.get("rtol", 1e-8)), float(an.get("atol", 1e-10))
+    from analysis.mbd.dae import advise
+
+    adv_msgs = []
+    if an.get("integrator"):
+        method = an["integrator"]
+        rtol, atol = float(an.get("rtol", 1e-8)), float(an.get("atol", 1e-10))
+        fs = advise.fast_spin(model) if typ in advise.DYNAMIC else None
+        if fs and method == "HHT":
+            # 线索第 3 条（问渠 CAD 0.5 细则 A2-6）：HHT（缺省 rtol 1e-6）对高速转动误差大，tilt30 轴向误差 0.36 rad
+            adv_msgs.append("{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动用 HHT 误差大、能量漂移大；"
+                            "建议改用 DOP853、rtol 1e-10，输出点加到 {} 个以上".format(
+                                fs["what"], fs["w_rad_s"], fs["per_step_rad"], fs["steps_needed"]))
+        elif fs:
+            adv_msgs.append("{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动，建议输出点加到 {} 个以上、rtol 收紧到 1e-10".format(
+                fs["what"], fs["w_rad_s"], fs["per_step_rad"], fs["steps_needed"]))
+    else:
+        # 线索第 50 条（问渠 CAD 0.5 细则 A2-7）：直接调 run_model 不写积分器时原来一律 DOP853，
+        # 大变形梁算例十几分钟算不完；现在与界面一样按模型选，并说明选了什么、为什么
+        sug = advise.suggest(model)
+        method = sug.get("integrator", "DOP853")
+        rtol = float(an.get("rtol", sug.get("rtol", 1e-8)))
+        atol = float(an.get("atol", sug.get("atol", 1e-10)))
+        if sug and (method != "DOP853" or rtol != 1e-8):      # 和原来的缺省一样（DOP853、1e-8）就不啰嗦
+            adv_msgs.append("模型没写积分器，按模型选了 {}（rtol {:.0e}）：{}".format(method, rtol, sug["reason"]))
     if method == "HHT":                     # ADR-0098：二阶隐式，缺省容差放宽到它的精度档
         from analysis.mbd.dae import hht
 
-        rtol, atol = float(an.get("rtol", 1e-6)), float(an.get("atol", 1e-9))
+        if an.get("integrator"):
+            rtol, atol = float(an.get("rtol", 1e-6)), float(an.get("atol", 1e-9))
 
         def dyn(sysm_, t_end_, steps_, **kw):
             kw.pop("method")
@@ -400,7 +423,7 @@ def run_model(model: dict, base_dir=None):
         if hint:
             raise S.SolveError(f"{exc}。{hint}") from None
         raise
-    messages = [hint] if hint else []
+    messages = ([hint] if hint else []) + adv_msgs
     stab = None
     samp_msgs, samp_items, samp_div = _sampling_notes(sysm, t_end / max(steps, 1)) if typ in ("dynamic", "static_then_dynamic") else ([], [], [])
     messages += samp_msgs
