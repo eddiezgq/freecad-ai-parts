@@ -422,6 +422,10 @@ def run_model(model: dict, base_dir=None):
         if bad:
             messages.append("这些运动副的反力不唯一（有 {} 组自平衡力系可以叠加上去，取决于装配误差和刚度，刚体模型定不了）：{}。"
                             "要可信的反力，把冗余的连接写成衬套并给刚度、装配公差".format(len(stress), "、".join(bad)))
+            ind = S.indeterminate(sysm, np.asarray(rec.q[0]), float(rec.t[0]))
+            for jid, dirs in ind["joints"].items():
+                joints[jid]["indeterminate"] = dirs
+            messages += _indeterminate_txt(sysm, ind, info.get("redundant", []))
     fe = _force_elements(sysm, rec)
     rigid_pairs = {frozenset((j["i"], j["j"])) for j in sysm.joints.values()}
     both = [f["id"] for kind, f in sysm.forces if kind in ("bushing", "beam") and frozenset((f["i"], f["j"])) in rigid_pairs]
@@ -527,6 +531,48 @@ def _spin_stiffening(model, sysm, rec, messages):
             messages.append("柔性梁“{}”转得快：最大角速度 {:.3g} rad/s，是它悬臂第一阶弯曲频率 {:.3g} rad/s 的 {:.2f} 倍"
                             "（超过 {}）。模态柔性梁（beam）不计几何刚化（离心力使梁变硬），变形会算大、频率会算低；"
                             "请改用大变形梁 nonlinear_beam".format(b["id"], w, w1, w / w1, SPIN_RATIO))
+
+
+def _dirs_txt(dirs, vert):
+    """["Fx", "Fz", "Tx", "Ty"] → “沿 x、z（竖直）的力，绕 x、y 的力矩”"""
+    def ax(a):
+        return a + ("（竖直）" if a == vert else "")
+    f = [ax(d[1]) for d in dirs if d[0] == "F"]
+    m = [ax(d[1]) for d in dirs if d[0] == "T"]
+    parts = (["沿 {} 的力".format("、".join(f))] if f else []) + (["绕 {} 的力矩".format("、".join(m))] if m else [])
+    return "，".join(parts)
+
+
+def _indeterminate_txt(sysm, ind, dropped):
+    """《多体动力学》书第 8 章线索第 18、81 条（问渠 CAD 0.5 细则 A1-2）：原来只说“删掉 R4 z、R4 f_i·h_j……”（内部记号）、
+    整个运动副“不完整”，看不出哪个方向的力是任意分配的。现在按方向说，平面机构分平面外 / 平面内，并给更合适的写法"""
+    g = np.asarray(sysm.g, float)
+    vert = "xyz"[int(np.argmax(np.abs(g)))] if np.linalg.norm(g) > 0 and np.max(np.abs(g)) > 0.99 * np.linalg.norm(g) else None
+    groups = {}
+    for jid, dirs in ind["joints"].items():
+        groups.setdefault(tuple(dirs), []).append(jid)
+    body = "；".join("{}：{}".format("、".join(js), _dirs_txt(list(d), vert)) for d, js in groups.items())
+    plane = ""
+    if ind.get("plane_normal") is not None:
+        if ind["in_plane"]:
+            plane = "转动副轴线都平行：其中平面外 {} 组、平面内 {} 组（平面内的反力也有不唯一的）。".format(
+                ind["out_of_plane"], ind["in_plane"])
+        else:
+            plane = ("{} 组全在平面外（平面机构用空间运动副写成的重复限制：平面外的力、力矩不唯一，"
+                     "平面内的运动和反力不受影响）。".format(ind["out_of_plane"]))
+    pairs = {}
+    for jid, info in sysm.joints.items():
+        pairs.setdefault(frozenset((info["i"], info["j"])), []).append(jid)
+    twin = [js for js in pairs.values() if len(js) > 1]
+    if twin:
+        hint = ("同一对构件之间有几个运动副（{}，例如两个合页）：写成一个转动副 + 一个球铰，或两个球铰加转角约束，冗余会少，"
+                "要各自的真实受力就写成衬套并给刚度".format("、".join("、".join(js) for js in twin)))
+    elif ind.get("plane_normal") is not None and not ind["in_plane"]:
+        hint = "只关心平面内的结果可以不管，要平面外的受力，把闭环里的转动副换掉一两个（例如一个球铰 + 一个万向副）消去重复限制"
+    else:
+        hint = "要可信的反力，把冗余的连接写成衬套并给刚度、装配公差"
+    drop = "删掉的约束行（{}）只是挑独立约束的一种取法，换一种取法这些方向在各运动副之间的分配会变，对构件的总作用不变。".format("、".join(dropped)) if dropped else ""
+    return [x for x in (f"反力不唯一的方向（其余方向唯一、可信）：{body}。", plane, drop, hint) if x]
 
 
 def _dead_txt(x):

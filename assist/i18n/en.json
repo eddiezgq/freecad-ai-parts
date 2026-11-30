@@ -3315,5 +3315,15 @@
 "；龙门门架现算约 3 分钟。不勾时强度、变形判待确认，不算通过。": "; computing a gantry frame takes about 3 minutes. If unticked, strength and deflection are pending, not passed.",
 "有 {} 个输出时刻正好落在死点上（{}）：那一刻速度由运动副定不了，按前后两点的中心差分给出；原动件经过死点时从动件速度方向会突变，逆动力学的驱动力会出现与步长有关的尖峰": "{} output times fall exactly on a dead point ({}): the velocity there is not determined by the joints, so it is given by a central difference of the neighbouring points; when the driver passes a dead point the follower's velocity direction can jump, and inverse-dynamics driving forces show step-size-dependent spikes",
 "接近极限位置：算到 t = {} s 时雅可比最小奇异值只有最大值的 {}，还在按平方根趋零（不是死点）{}。从动件速度、加速度会急剧放大，再往前机构走不下去；请检查驱动行程是否超出机构的运动范围": "Approaching a limit position: at t = {} s the smallest singular value of the Jacobian is only {} of the largest and is still going to zero like a square root (not a dead point){}. Follower velocity and acceleration grow sharply and the mechanism cannot go much further; check whether the drive stroke exceeds the mechanism's range of motion",
-"，按趋势约 t = {} s 到极限位置": ", reaching the limit position at about t = {} s by the trend"
+"，按趋势约 t = {} s 到极限位置": ", reaching the limit position at about t = {} s by the trend",
+"沿 {} 的力": "force along {}",
+"绕 {} 的力矩": "moment about {}",
+"（竖直）": " (vertical)",
+"转动副轴线都平行：其中平面外 {} 组、平面内 {} 组（平面内的反力也有不唯一的）。": "All revolute axes are parallel: {} out-of-plane and {} in-plane sets (some in-plane reactions are not unique either).",
+"{} 组全在平面外（平面机构用空间运动副写成的重复限制：平面外的力、力矩不唯一，平面内的运动和反力不受影响）。": "All {} sets are out of plane (a planar mechanism written with spatial joints repeats restraints: out-of-plane forces and moments are not unique; in-plane motion and reactions are unaffected).",
+"同一对构件之间有几个运动副（{}，例如两个合页）：写成一个转动副 + 一个球铰，或两个球铰加转角约束，冗余会少，要各自的真实受力就写成衬套并给刚度": "Several joints connect the same pair of bodies ({}, e.g. two hinges): write them as one revolute + one spherical joint, or two spherical joints plus a rotation constraint, to reduce redundancy; for each joint's real load, model them as bushings with stiffness",
+"只关心平面内的结果可以不管，要平面外的受力，把闭环里的转动副换掉一两个（例如一个球铰 + 一个万向副）消去重复限制": "If only in-plane results matter this can be ignored; for out-of-plane loads, replace one or two revolute joints in the loop (e.g. one spherical + one universal joint) to remove the repeated restraints",
+"要可信的反力，把冗余的连接写成衬套并给刚度、装配公差": "For trustworthy reactions, model the redundant connections as bushings with stiffness and assembly tolerance",
+"删掉的约束行（{}）只是挑独立约束的一种取法，换一种取法这些方向在各运动副之间的分配会变，对构件的总作用不变。": "The dropped constraint rows ({}) are just one choice of independent constraints; another choice changes how these directions are shared among the joints, not their total effect on the body.",
+"反力不唯一的方向（其余方向唯一、可信）：{}。": "Directions with non-unique reactions (all other directions are unique and trustworthy): {}."
 }
