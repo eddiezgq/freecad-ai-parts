@@ -212,3 +212,16 @@ def test_timestep_and_step_check():
     sc = r2["data"]["step_check"]
     assert sc["half_timestep_s"] == pytest.approx(0.0005) and sc["items"]
     assert any(m.startswith("步长减半对照") for m in r2["messages"])
+
+
+def test_ratchet_engagement_flagged_as_impact():
+    """《多体动力学》书线索第 40 条（问渠 CAD 0.5 细则 A3-13）：棘轮啮合是速度跳变，峰值由约束时间常数决定；
+    结果标“峰值不可信”，冲量按 J·Δω 给出"""
+    r = mbd.run({"model": {"kind": "mechanism", "id": "C-RAT-RATCHET"}, "duration_s": 2.0, "gravity": False,
+                 "drives": [{"joint": "crank", "kind": "speed", "value": 60}]})
+    ri = r["data"]["ratchet_impacts"]
+    assert ri["engagements"] == 2 and ri["engage_crank_deg"] == pytest.approx(60.0)
+    sw = math.radians(40)
+    assert ri["speed_jump_rad_s"] == pytest.approx(sw / 2 * math.sin(math.radians(60)) * 2 * math.pi)
+    assert ri["impulse_n_m_s"] == pytest.approx(ri["inertia_kg_m2"] * ri["speed_jump_rad_s"])
+    assert any(m.startswith("棘轮每次啮合是速度跳变") for m in r["messages"])
