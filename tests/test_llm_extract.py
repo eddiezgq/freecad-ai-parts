@@ -78,6 +78,13 @@ def test_targets_cover_category_schema(category):
         assert (f"params/{name}" in tmap) == (lx._is_param_value(sub) and not sub.get("x-manual-only")), name
     for key in cat.get("x-key-fields", []):
         assert tmap[f"params/{key}"][0].key
+    for rule in cat["properties"].get("ports", {}).get("allOf", []):           # 端口字段同理（ADR-0142 第 7 节）
+        props = rule["contains"]["properties"]
+        for ptype in props["type"].get("enum") or [props["type"]["const"]]:
+            spec = json.loads((lx.SCHEMA_DIR / "port-types" / f"{ptype}.schema.json").read_text(encoding="utf-8"))
+            for name, sub in spec["properties"]["spec"]["properties"].items():
+                if sub.get("x-manual-only"):
+                    assert f"ports/{props['id']['const']}/{name}" not in tmap, name
     assert {t for t in tmap if t.startswith("dims/")} == {f"dims/{d}" for d in lx.CATEGORY_DIMS[category]}
     pattern = json.loads((lx.SCHEMA_DIR / "extraction.schema.json").read_text(encoding="utf-8"))
     pattern = pattern["$defs"]["target"]["pattern"]
@@ -680,3 +687,25 @@ def test_targets_skip_params_that_are_not_param_values():
     assert not _is_param_value({"type": "object", "properties": {"points": {"type": "array"}}})
     assert "params/efficiency_curve" not in targets("reducer")
     assert "params/efficiency_ratio" in targets("reducer")
+
+
+def test_manual_only_port_fields_are_not_targets(monkeypatch):
+    """端口字段标了 x-manual-only 的不进抽取目标与提示词（ADR-0094 推广到端口，ADR-0142 第 7 节）"""
+    real = lx._load_schema
+
+    def patched(rel):
+        data = real(rel)
+        if rel == "port-types/mechanical.flange.schema.json":
+            data = json.loads(json.dumps(data))
+            data["properties"]["spec"]["properties"]["pcd_mm"]["x-manual-only"] = True
+        return data
+
+    monkeypatch.setattr(lx, "_load_schema", patched)
+    targets.cache_clear()
+    try:
+        tmap = targets("reducer")
+    finally:
+        targets.cache_clear()                                    # 不让改过的结果留给别的测试
+        monkeypatch.undo()
+    assert not any(t.endswith("/pcd_mm") for t in tmap)
+    assert any(t.endswith("/hole_count") for t in tmap)
