@@ -1208,6 +1208,56 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
             ctrl.close()
 
 
+CONTACT_SUB = 4      # 每个积分内部步里看接触力的点数（含步末）
+
+
+def _scan_contacts(sysm, contacts, sol, state, full_state, dep, ind):
+    """《多体动力学》书第 21 章线索第 32 条（问渠 CAD 0.5 细则 A3-11）：接触力原来只在输出点采样，弹跳球 2 s、4000 个输出点
+    只有 11 个落在接触中，报最大接触力 657 N，真实峰值 2326 N。这里沿积分器接受的内部步（稠密输出）每步看 CONTACT_SUB 个点，
+    记每个接触对的峰值力和时刻，按“力从 0 变正到回到 0”记碰撞事件（起止时刻、峰值、冲量）"""
+    from analysis.mbd.dae.contact import contact_wrenches
+
+    ts = getattr(sol.sol, "ts", None)
+    if ts is None or len(ts) < 2:
+        return
+    keep_q = state["q"].copy()
+    try:
+        for a, b in itertools.pairwise(ts):
+            for m in range(1, CONTACT_SUB + 1):
+                t = float(a + (b - a) * m / CONTACT_SUB)
+                try:
+                    q, qd, _, _ = full_state(t, sol.sol(t), dep, ind, need_acc=False)
+                except (SolveError, np.linalg.LinAlgError, ValueError, FloatingPointError):
+                    continue
+                for f in contacts:
+                    F, N = np.zeros((sysm.nb, 3)), np.zeros((sysm.nb, 3))
+                    fn = float(sum(p[1] for p in contact_wrenches(sysm, q, qd, f, F, N)))
+                    _contact_event(sysm.contact_scan[f["id"]], t, fn)
+    finally:
+        state["q"] = keep_q
+
+
+def _contact_event(c, t, fn):
+    if fn > c["peak_n"]:
+        c["peak_n"], c["t_peak_s"] = fn, t
+    last = c["last"]
+    if fn > 0:
+        if c["cur"] is None:
+            c["cur"] = {"t_start_s": t, "t_end_s": None, "peak_n": 0.0, "impulse_n_s": 0.0}
+        e = c["cur"]
+        if last is not None:
+            e["impulse_n_s"] += 0.5 * (last[1] + fn) * (t - last[0])
+        e["peak_n"] = max(e["peak_n"], fn)
+    elif c["cur"] is not None:
+        e = c["cur"]
+        if last is not None:
+            e["impulse_n_s"] += 0.5 * last[1] * (t - last[0])
+        e["t_end_s"] = t
+        c["events"].append(e)
+        c["cur"] = None
+    c["last"] = (t, fn)
+
+
 def _dynamic_loop(v):
     """dynamic 的积分循环（拆出来是为了 FMU 用 try/finally 关掉）"""
     sysm, rec, rows, keep, drop, steps, times, method, rtol, atol, stats, state = (
@@ -1217,6 +1267,10 @@ def _dynamic_loop(v):
     t0, h_s, n_s, next_s = v["t0"], v["h_s"], v["n_s"], v["next_s"]
     breaks, must = v["breaks"], v["stats"]["time_breaks"]
     dt_out = float(times[1] - times[0]) if len(times) > 1 else 1.0
+    contacts = [f for kind, f in sysm.forces if kind == "contact"]
+    if contacts:
+        sysm.contact_scan = {f["id"]: {"peak_n": 0.0, "t_peak_s": None, "events": [], "cur": None, "last": None}
+                             for f in contacts}
     while k < steps:
         dep, ind = partition(q_cur, t_cur)
         stats["segments"] += 1
@@ -1310,6 +1364,8 @@ def _dynamic_loop(v):
             raise SolveError(f"t = {t_to:.6g} s 附近，构件在一个输出间隔里转过约 {rot:.3g} rad，"
                              "从上一个输出点接不上（约束投影不收敛）。请加密输出点（output_steps）")
 
+        if contacts:
+            _scan_contacts(sysm, contacts, sol, state, full_state, dep, ind)
         for n_, tt in enumerate(sol.t):
             qq, qqd, qqdd, lam = walk(tt, sol.y[:, n_])
             rec.add(float(tt), qq, qqd, qqdd, keep, lam)

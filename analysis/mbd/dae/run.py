@@ -196,6 +196,57 @@ def _conservative(sysm) -> bool:
     return True
 
 
+CONTACT_PEAK_GAP = 1.05      # 内部步上的峰值超过输出点上的最大值这么多倍：峰值在输出点之间
+MULTI_OVERLAP = 0.0          # 两个接触对的碰撞事件时间上重叠（且共用一个构件）：多点冲击
+
+
+def _contact_summary(sysm, cont, dt_out):
+    """线索第 32、33 条（问渠 CAD 0.5 细则 A3-11、A3-12）：把积分内部步上记到的接触峰值、碰撞事件并进结果；
+    峰值在输出点之间、接触时间短于输出间隔时提示；两个以上接触对同时受力（共用构件）时记为多点冲击，提示结果对刚度敏感"""
+    scan = getattr(sysm, "contact_scan", None)
+    if not scan:
+        return []
+    out, ev_all = [], []
+    fdef = {f["id"]: f for kind, f in sysm.forces if kind == "contact"}
+    for cid, c in scan.items():
+        if c["cur"] is not None:                       # 算到最后还在接触
+            c["events"].append(c["cur"] | {"t_end_s": None})
+            c["cur"] = None
+        row = cont.get(cid)
+        if row is None:
+            continue
+        sampled = row.get("peak_n") or 0.0
+        row["peak_n"] = max(sampled, c["peak_n"])
+        row["peak_sampled_n"] = sampled
+        row["t_peak_s"] = c["t_peak_s"]
+        row["impacts"] = c["events"]
+        if c["peak_n"] > CONTACT_PEAK_GAP * max(sampled, 1e-12) and c["peak_n"] > 0:
+            short = [e for e in c["events"] if e["t_end_s"] is not None and e["t_end_s"] - e["t_start_s"] < dt_out]
+            out.append("接触 {} 的峰值力 {:.4g} N（t ≈ {:.6g} s）在输出点之间，输出点上最大只有 {:.4g} N。已按积分内部步记下峰值、"
+                       "每次碰撞的起止时刻和冲量（结果里接触的 impacts）".format(cid, c["peak_n"], c["t_peak_s"], sampled))
+            if short:
+                out.append(f"接触 {cid} 有 {len(short)} 次碰撞的接触时间短于输出间隔 {dt_out:.3g} s，曲线上看不全")
+        f = fdef[cid]
+        bodies = {f["ga"].body, f["gb"].body} - {-1}
+        ev_all += [(cid, bodies, e) for e in c["events"]]
+    seen = set()
+    for i, (ca, ba, ea) in enumerate(ev_all):
+        for cb, bb, eb in ev_all[i + 1:]:
+            if ca == cb or not (ba & bb):
+                continue
+            ta1 = ea["t_end_s"] if ea["t_end_s"] is not None else math.inf
+            tb1 = eb["t_end_s"] if eb["t_end_s"] is not None else math.inf
+            if min(ta1, tb1) - max(ea["t_start_s"], eb["t_start_s"]) > MULTI_OVERLAP:
+                key = tuple(sorted((ca, cb)))
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append("多点冲击（{}、{}）：t ≈ {:.6g} s 起两个接触对同时受力、共用一个构件。刚体碰撞这时结果由两处接触刚度之比决定，"
+                           "对刚度很敏感；接触刚度请按材料和几何（Hertz）给，或把刚度改一改看结论变不变".format(
+                               key[0], key[1], max(ea["t_start_s"], eb["t_start_s"])))
+    return out
+
+
 def _force_elements(sysm, rec):
     """弹簧、衬套、扭簧作用在 body_j 上的力（地面系，N）和对连接点的力矩（N·m）（线索第 26 条：原来衬套力不输出）。
     做法：只留这一个力元、重力置零，调用同一个 body_wrenches（不另写一份力元公式）"""
@@ -434,6 +485,7 @@ def run_model(model: dict, base_dir=None):
         messages.append("运动副近冗余：{} 这组约束的奇异值只有最大值的 {:.2g}（制造误差级），按冗余处理；"
                         "被删约束在运动中实际拉开多少，见“约束残差（全部约束）”核查".format("、".join(nr["joints"]), nr["sigma_rel"]))
     bodies, joints, motions, reqs, energy, meas, cont = _series(rec, sysm)
+    messages += _contact_summary(sysm, cont, t_end / max(steps, 1))
     stress = None
     if joints and rec.q:
         # 线索第 26 条：“完整”按全部约束的左零空间判每个运动副的反力是否唯一，报自平衡力系
