@@ -414,6 +414,24 @@ def _run(model, setup, drives, record=True):
     return rec, err
 
 
+def cycle_stats(t, tau, vel, window, w=None) -> dict:
+    """工作周期 [t0, t1] 内的均方根、平均功率、正负功（问渠 CAD 0.6 细则第 5 项）。w：各点的时间权重（缺省按梯形）"""
+    t0, t1 = window
+    t, tau, vel = (np.asarray(x, float) for x in (t, tau, vel))
+    m = (t >= t0 - 1e-9) & (t <= t1 + 1e-9)
+    if m.sum() < 2:
+        raise SetupError("工作周期内的记录点太少：把 sample_hz 调高")
+    if w is None:
+        tm = t[m]
+        ww = np.gradient(tm)
+    else:
+        ww = np.asarray(w, float)[m]
+    p = tau[m] * vel[m]
+    return {"t0_s": float(t0), "t1_s": float(t1), "period_s": float(t1 - t0),
+            "rms": float(np.sqrt(np.sum(ww * tau[m] ** 2) / np.sum(ww))), "power_mean_w": float(np.sum(ww * p) / np.sum(ww)),
+            "work_positive_j": float(np.sum(ww * np.maximum(p, 0.0))), "work_negative_j": float(np.sum(ww * np.minimum(p, 0.0)))}
+
+
 def simulate(spec, setup):
     """返回 (汇总, 曲线通道 {名: 数组}, 动画 {bodies, t, pos, quat})"""
     import time as _t
@@ -453,6 +471,11 @@ def simulate(spec, setup):
         for j, v in exact["series"].items():
             ch["drive." + j] = v
         summ["exact_inverse"] = {"grid_s": exact["grid_s"]}
+    if setup.get("cycle"):
+        for dd in summ["drives"]:
+            j = dd["joint"]
+            dd["cycle"] = (exact["cycle"][j] if exact else
+                           cycle_stats(ch["t"], ch["drive." + j], ch["qd." + j], setup["cycle"]))
     for name, v in ch.items():
         if name != "t":
             i = int(np.argmax(np.abs(v)))
@@ -506,11 +529,13 @@ def _exact_inverse(model, drives, setup, ch):
                                   "rms": float(np.sqrt(np.sum(w * tau[:, i] ** 2) / np.sum(w))),
                                   "speed_max": float(np.max(np.abs(vel[:, i]))), "power_peak": float(np.max(np.abs(p))),
                                   "power_mean": float(np.sum(w * p) / np.sum(w))}
+    cyc = ({x["d"]["joint"]: cycle_stats(grid, tau[:, i], vel[:, i], setup["cycle"], w) for i, x in enumerate(ids)}
+           if setup.get("cycle") else None)
     ts = np.asarray(ch["t"], float)
     st = np.array([state(min(max(t, 0.0), dur))[0] for t in ts])
     for i, x in enumerate(ids):
         series[x["d"]["joint"]] = st[:, i]
-    return {"stats": stats, "series": series, "grid_s": h}
+    return {"stats": stats, "series": series, "grid_s": h, "cycle": cyc}
 
 
 SETTLE_TAUS = 8.0              # 加速度突变后跳过几个约束时间常数再取“稳定峰值”
