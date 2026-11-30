@@ -387,7 +387,7 @@ def export_system(library: Library, system: dict, *, format: str = "bom_csv") ->
         except ValueError as exc:
             raise ToolInputError(str(exc)) from exc
         return {"filename": f"{sid}.urdf", "media_type": "application/xml", "content": text,
-                "overall": report["overall"]}
+                "overall": report["overall"], "note": export.URDF_DYNAMICS_NOTE}
     content = export.system_json(system, library.get, report)
     json.dumps(content, allow_nan=False)  # 确保是合法 JSON
     return {"filename": f"{sid}.json", "media_type": "application/json", "content": content,

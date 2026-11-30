@@ -104,6 +104,9 @@ def _xml_text(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("--", "- -")
 
 
+URDF_DYNAMICS_NOTE = "URDF 仅用于几何与装配，不能直接做动力学：零件库没有整件惯量张量，连杆都没写惯性参数（文件头列出）"
+
+
 def urdf(system: dict, resolve: Callable[[str], dict | None]) -> str:
     """由带 layout 的系统生成 URDF。缺布局、缺位姿、缺包络尺寸或没有唯一的带输出法兰的减速器时抛出 ValueError。"""
     from engine.system import load_system
@@ -126,8 +129,15 @@ def urdf(system: dict, resolve: Callable[[str], dict | None]) -> str:
     if out_port is None:
         raise ValueError("导出 URDF 需要恰好一个带输出法兰（output_flange）的减速器，作为输出关节")
 
+    # 《多体动力学》书线索第 61 条（问渠 CAD 0.5 细则 A4-15）：不编惯量，但要说清楚——MuJoCo 加载运动连杆没有 inertial 的
+    # URDF 会报“mass and inertia of moving bodies must be larger than mjMINVAL”。零件库只有整件质量、没有整件惯量张量，
+    # 所以每个连杆都不写 inertial，文件头列出这些连杆，写明只用于几何与装配
+    no_inertia = chain + ["output"]
     lines = ['<?xml version="1.0"?>',
              '<!-- 由 freecad-ai-parts 生成（ADR-0035）：长度单位 m，角度单位 rad；未写 inertial（无整件惯性数据） -->',
+             ("<!-- 仅用于几何与装配，不能直接做动力学：零件库没有整件惯量张量（只有整件质量，写在各连杆的注释里），"
+              f"这些连杆没写惯性参数：{', '.join(no_inertia)}。要做动力学，请在问渠多体动力学里建模，"
+              "或自己补上惯性参数（并注明出处） -->"),
              f'<robot name="{system["id"]}">', '  <link name="base"/>']
     for name in chain:
         comp = sys_.instances[name]

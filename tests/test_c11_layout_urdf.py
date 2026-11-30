@@ -231,3 +231,17 @@ def test_urdf_rejects_reserved_instance_names(name):
     s = json.loads(json.dumps(s).replace('"motor', f'"{name}'))
     with pytest.raises(ValueError, match="固定连杆名"):
         urdf(s, LIB.get)
+
+
+def test_urdf_header_lists_links_without_inertia():
+    """《多体动力学》书线索第 61 条（问渠 CAD 0.5 细则 A4-15）：不编惯量；文件头写明只用于几何与装配、列出没写惯性参数的连杆，
+    导出工具的结果里也带这句说明"""
+    s = with_layout(BASE)
+    text = urdf(s, LIB.get)
+    head = text.split("<robot", 1)[0]
+    assert "仅用于几何与装配，不能直接做动力学" in head
+    for link in ("motor", "reducer", "output"):
+        assert link in head.split("这些连杆没写惯性参数：", 1)[1].split("。", 1)[0]
+    assert "<inertial" not in text
+    out = tools.export_system(LIB, s, format="urdf")
+    assert "仅用于几何与装配" in out["note"]
