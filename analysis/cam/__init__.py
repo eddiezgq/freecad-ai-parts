@@ -835,6 +835,31 @@ def _mirror_z(text: str) -> str:
     return "\n".join(re.sub(r"Z(-?\d+(?:\.\d*)?)", flip, ln) if not ln.lstrip().startswith("(") else ln for ln in text.split("\n"))
 
 
+def sub_c_sign(raw: dict) -> int:
+    """副主轴 C 轴的正向（ADR-0151）：+1 与主主轴 C 轴相反（ISO 841，各绕自己指向刀的 Z 轴右手转），−1 同向；
+    机床文件没写副主轴 C 轴、或不沿 Z → SetupError"""
+    sp = raw.get("sub_spindle") or {}
+    axes = {a["id"]: a for a in raw.get("axes") or []}
+    cid = sp.get("c_axis")
+    if not cid or cid not in axes:
+        raise SetupError("双主轴：机床文件没写副主轴的 C 轴（sub_spindle.c_axis），背面的动力刀工序做不了（ADR-0151）")
+    sub_axes = {sp.get("axis"), cid}
+    main = next((a for a in axes.values() if a["type"] == "rotary" and a["id"] not in sub_axes
+                 and abs(abs(float(a["direction"][2])) - 1.0) < 1e-9), None)
+    dz = float(axes[cid]["direction"][2])
+    if main is None or abs(abs(dz) - 1.0) > 1e-9:
+        raise SetupError("双主轴：主主轴、副主轴的 C 轴都要沿 Z（ADR-0151）")
+    return 1 if dz * float(main["direction"][2]) < 0 else -1
+
+
+def _sub_side_gcode(setup, mach, twin, pl, lf) -> str:
+    """回读比对用的背面仿真程序：有动力刀工序时，铣削按副主轴坐标换算过（与正式程序同一个换算，ADR-0151），车削原样"""
+    if not any(op.get("interp") for op in pl["ops"]):
+        return lf["gcode"]
+    mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
+    return _sim_gcode({**pl, "ops": postproc.sub_live_ops(pl["ops"], twin.get("sub_c_sign"))}, mb, sb)
+
+
 def _twin_finish(setup, mach, twin, progs_in, outs):
     """双主轴：两段合成一个正式程序，回读与两段仿真刀路逐段一致；副主轴一侧整机仿真没做完（C4b-2）之前不出"""
     (pr, pl), (r, lf) = progs_in, outs
@@ -855,7 +880,7 @@ def _twin_finish(setup, mach, twin, progs_in, outs):
     try:
         rel = postproc.render_twin(pr, pl, twin, mach, ctl, sim_res)
         back = [m for m in sim.parse(postproc.to_fanuc(rel["text"], ctl, True), mach)["moves"] if not m.get("home")]
-        want = [m for g in (r["gcode"], _mirror_z(lf["gcode"])) for m in sim.parse(g, mach)["moves"] if not m.get("home")]
+        want = [m for g in (r["gcode"], _mirror_z(_sub_side_gcode(setup, mach, twin, pl, lf))) for m in sim.parse(g, mach)["moves"] if not m.get("home")]
         if len(back) != len(want) or any(x["t"] != y["t"] or max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) >= 1e-3
                                           for x, y in zip(back, want, strict=True)):
             raise postproc.ReleaseError("双主轴程序回读后与两段仿真刀路不一致，不输出")
@@ -978,11 +1003,13 @@ def _turn(setup, mach):
     twin, twin_progs, twin_parsed, mach2 = None, [], [], None
     sub = MM.sub_spindle(mach["model"])
     if sub and setup.get("parting") and len(ctx["sides"]) == 2:     # 双主轴：副主轴接料、背面加工（ADR-0106 C4b）
-        if (setup.get("live_ops") or {}).get("left"):     # 主主轴一侧（右端）的动力刀工序可以（ADR-0106 F4）
-            raise SetupError("双主轴：副主轴一侧（背面）的动力刀工序还没做（C 轴、Z 反向，ADR-0106 F4）；主主轴一侧（右端）的可以")
         twin = twin_grip(ctx, mach, setup)
         ctx["sides"][1]["title"] = "左端（副主轴背面加工）"
         chs = MM.channels(M.model(mach["id"]))
+        if chs and (setup.get("live_ops") or {}).get("left"):
+            raise SetupError("双主轴两个刀架：背面由下刀架做，下刀架的动力刀还没做（ADR-0151 只做了一个刀架）")
+        if (setup.get("live_ops") or {}).get("left"):     # 副主轴一侧（背面）的动力刀工序（ADR-0151）：C 角按副主轴 C 轴的方向换算
+            twin["sub_c_sign"] = sub_c_sign(M.model(mach["id"]))
         if chs:                                   # 两个刀架（ADR-0106 C4c）：背面由干副主轴的那个通道做
             c_sub = next((c["id"] for c in chs if c["spindle"] == "sub"), None)
             if c_sub is None or not any(c["spindle"] == "main" for c in chs):
@@ -1035,9 +1062,12 @@ def _turn(setup, mach):
                     last = next(m_ for m_ in reversed(mv) if m_["t"] in ("rapid", "feed"))
                     op["moves"] = [*mv[:i0], {"t": "rapid", "x": hx_, "z": mv[i0]["z"]}, *mv[i0:], {"t": "rapid", "x": hx_, "z": last["z"]}]
         back_missing, nmap = [], {}
-        if twin and side == "left":                     # 背面工序换成朝副主轴的刀（ADR-0106 C4b-2）
+        live = (setup.get("live_ops") or {}).get(side) or []
+        if twin and side == "left":                     # 背面工序换成朝副主轴的刀（ADR-0106 C4b-2）；动力刀也一样（ADR-0151）
             bt = {int(k): int(v) for k, v in (setup.get("back_tools") or {}).items()}
-            back_missing = sorted({op["tool"]["n"] for op in prog["ops"]} - set(bt))
+            back_missing = sorted({op["tool"]["n"] for op in [*prog["ops"], *live]} - set(bt))
+            if not back_missing and live:
+                live = [{**op, "tool": {**op["tool"], "n": bt[int(op["tool"]["n"])], "offset": bt[int(op["tool"]["n"])]}} for op in live]
             if not back_missing:
                 for op in prog["ops"]:
                     n0 = op["tool"]["n"]
@@ -1096,8 +1126,20 @@ def _turn(setup, mach):
         if setup_b is not setup:
             out["turn_b_deg"] = setup_b["turn_b_deg"]
         clamp: dict = {}
-        live = (setup.get("live_ops") or {}).get(side) or []
-        if live:                                 # 车铣中心：车削之后接动力刀工序，整段按车铣算（ADR-0106 C2b 界面）
+        if live and twin and side == "left":     # 副主轴一侧（背面）的动力刀（ADR-0151）：整段在 Z 镜像的机床上按调头坐标算，正式程序合成后出
+            if back_missing:
+                miss = "、".join(f"T{n}" for n in back_missing)
+                checks.append({"line": None, "level": "error",
+                               "text": f"背面加工要用刀片朝副主轴的刀：设置里写 back_tools（原刀号对应朝副主轴的刀号），缺 {miss}（ADR-0106 C4b-2）"})
+            else:
+                mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
+                _live_join(setup, mb, prog, live, stock, tools_sim, {**sb, "post": None}, out)
+                out["checks"].append({"line": None, "level": "warn",
+                                      "text": "背面铣削的 C 角按交接时主副主轴同相位、副主轴 C 轴按机床文件的方向换算（ADR-0151）："
+                                              "首件核对背面特征与正面特征的相对角度"})
+            twin_progs.append({**prog, "ops": _with_live(prog["ops"], live)})
+            twin_parsed.append(parsed)
+        elif live:                               # 车铣中心：车削之后接动力刀工序，整段按车铣算（ADR-0106 C2b 界面）
             cs = _with_chuck(setup, slen, reach, checks, stock_d, clamp, mach)
             if twin:                             # 双主轴（ADR-0106 F4）：右端连铣削一起仿真，正式程序在接料后合成一个，这里不单独出
                 cs = {**cs, "post": None}

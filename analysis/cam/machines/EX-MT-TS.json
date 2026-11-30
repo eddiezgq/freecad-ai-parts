@@ -88,6 +88,23 @@
    ],
    "continuous": true,
    "rapid": 36000.0
+  },
+  {
+   "id": "C2",
+   "type": "rotary",
+   "carrier": "workpiece",
+   "direction": [
+    0,
+    0,
+    -1
+   ],
+   "point_mm": [
+    0,
+    0,
+    0
+   ],
+   "continuous": true,
+   "rapid": 36000.0
   }
  ],
  "tool": {
@@ -180,6 +197,7 @@
   "grip_mm": [
    10.0,
    30.0
-  ]
+  ],
+  "c_axis": "C2"
  }
 }

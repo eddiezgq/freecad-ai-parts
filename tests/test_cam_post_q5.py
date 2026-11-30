@@ -9,26 +9,13 @@ import re
 import pytest
 
 from analysis import cam
-from analysis.cam import postcfg, postproc
+from analysis.cam import postcfg, postproc, posttrial
 from tests.verification import record_verdict
 
-TURN = {"mode": "turn", "machine": "EX-LATHE", "segments": [[30, 40], [40, 60]], "chamfer_mm": 1, "cycles": True,
-        "grooves": [{"z": -18, "width": 4, "d": 21}], "threads": [{"z_start": 0, "z_end": -16, "d": 24, "pitch": 1.5}],
-        "machine_sim": {"tools": {}}}
-MSIM_MILL = {"work_offset_mm": [0, 0, 40], "tools": {"1": {"tool": "EM10", "length_mm": 120}, "4": {"tool": "DR8.5", "length_mm": 140},
-                                                       "5": {"tool": "TAP-M10", "length_mm": 130}}}
-
-
-def _mill_prog():
-    slot = [{"t": "rapid", "x": 30, "y": 30, "z": 5}, {"t": "feed", "x": 30, "y": 30, "z": -3, "f": 200.0},
-            {"t": "feed", "x": 70.12345, "y": 30, "z": -3, "f": 600.126}, {"t": "rapid", "x": 70.12345, "y": 30, "z": 5}]
-    holes = [(20, 45), (80, 45)]
-    drill = [{"t": "drill", "x": x, "y": y, "z": -20.0, "r": 2.0, "f": 300.0, "q": q, "safe": 5.0} for (x, y), q in zip(holes, (0.0, 6.0), strict=True)]
-    tap = [{"t": "tap", "x": x, "y": y, "z": -15.0, "r": 3.0, "pitch": 1.5, "safe": 5.0} for x, y in holes]
-    return {"number": 6001, "title": "后处理开关", "ops": [
-        {"tool": {"n": 1, "d": 10.0, "kind": "endmill"}, "spindle": {"rpm": 4000}, "safe": 5.0, "title": "开槽", "moves": slot},
-        {"tool": {"n": 4, "d": 8.5, "kind": "drill"}, "spindle": {"rpm": 2200}, "safe": 5.0, "title": "钻孔", "moves": drill},
-        {"tool": {"n": 5, "d": 10.0, "kind": "tap", "pitch": 1.5}, "spindle": {"rpm": 400}, "safe": 5.0, "title": "攻丝", "moves": tap}]}
+# 标准零件与后处理配置窗口的“试一下”同一份（ADR-0150）
+TURN = posttrial.TURN
+MSIM_MILL = posttrial.MSIM_MILL
+_mill_prog = posttrial.mill_program
 
 
 def _mill(post):

@@ -1302,6 +1302,86 @@
     "en": "Mill-turn merge: milling is placed before parting"
    },
    "source": "ADR-0106 F4"
+  },
+  {
+   "id": "CAM-129",
+   "test": "tests/test_cam_post_window.py::test_copy_drops_verification_and_keeps_dialect",
+   "category": "must",
+   "title": {
+    "zh": "复制内置后处理配置：去掉实机验证与核对记录，写法差别照抄",
+    "en": "Copying a built-in post configuration drops verification and check records and keeps the dialect"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-130",
+   "test": "tests/test_cam_post_window.py::test_save_lists_and_releases",
+   "category": "must",
+   "title": {
+    "zh": "窗口存的后处理配置出现在列表里，标准零件能出程序",
+    "en": "A post configuration saved from the window is listed and releases the standard parts"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-131",
+   "test": "tests/test_cam_post_window.py::test_bad_config_refused_and_not_written",
+   "category": "must",
+   "title": {
+    "zh": "不合格的后处理配置拒存，不写文件",
+    "en": "An invalid post configuration is refused and no file is written"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-132",
+   "test": "tests/test_cam_post_window.py::test_builtin_id_refused",
+   "category": "must",
+   "title": {
+    "zh": "窗口里不许用内置配置的编号",
+    "en": "The window refuses a built-in configuration ID"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-133",
+   "test": "tests/test_cam_post_window.py::test_trial_names_refusal_reason",
+   "category": "must",
+   "title": {
+    "zh": "标准零件试出：不出时写明原因",
+    "en": "Standard-part trial names the reason when nothing is output"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-134",
+   "test": "tests/test_cam_twin_live.py::test_sub_side_transform_geometry",
+   "category": "must",
+   "title": {
+    "zh": "副主轴坐标换算：模型点换算后落回机床位置不变（ISO 与同向两种）",
+    "en": "Sub-spindle conversion: a model point lands at the same machine position (ISO and same-direction C)"
+   },
+   "source": "ADR-0151"
+  },
+  {
+   "id": "CAM-135",
+   "test": "tests/test_cam_twin_live.py::test_twin_live_keyway_on_sub_side",
+   "category": "must",
+   "title": {
+    "zh": "双主轴背面键槽：C 角换算、回读一致、去料与积分值一致",
+    "en": "Twin spindle back keyway: C converted, read-back matches, removed volume matches the integral"
+   },
+   "source": "ADR-0151"
+  },
+  {
+   "id": "CAM-136",
+   "test": "tests/test_cam_twin_live.py::test_sub_side_live_refusals",
+   "category": "must",
+   "title": {
+    "zh": "背面动力刀：缺刀、没有副主轴 C 轴、两个刀架、西门子都拒出并写明",
+    "en": "Back live tools: missing tools, no sub-spindle C axis, two turrets and Siemens are refused with the reason"
+   },
+   "source": "ADR-0151"
   }
  ]
 }
