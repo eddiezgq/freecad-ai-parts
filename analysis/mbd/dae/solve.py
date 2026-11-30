@@ -300,8 +300,11 @@ INIT_W_TOL = 1e-6
 INIT_W_REG = 1e-9      # 没给的分量上的动能权（相对），只为解唯一
 
 
-def _fmt3(x):
-    return "(" + ", ".join(f"{float(c):.4g}" for c in x) + ")"
+def _fmt3(x, floor=1e-6):
+    """三个分量；绝对值不到 floor（mm/s、°/s）或比最大分量小 1e-9 倍的写成 0（线索第 59 条：原来报“1.164e-12 mm/s”这类数值噪声）"""
+    x = np.asarray(x, float)
+    m = float(np.max(np.abs(x), initial=0.0))
+    return "(" + ", ".join("0" if abs(c) <= max(floor, 1e-9 * m) else f"{float(c):.4g}" for c in x) + ")"
 
 
 def _weighted_projection(W, A, b, x0):
