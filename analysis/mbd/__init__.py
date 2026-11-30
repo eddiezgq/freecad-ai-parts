@@ -17,10 +17,13 @@
   transmission: 传动件摩擦（常用机构的丝杠、蜗杆、齿轮系、减速器、带，ADR-0136）：
     丝杠 {"friction_coefficient", "thread_angle_deg", "pitch_diameter_mm"}、蜗杆 {"friction_coefficient", "pressure_angle_deg"}、
     齿轮系 / 减速器 / 带 {"efficiency"}（每对啮合）；摩擦力矩随传动力变，正驱、反驱效率不同，反驱效率 ≤ 0 时自锁
+  duty_cycle: {"period_s", "t0_s"（缺省 0）}  工作周期（问渠 CAD 0.6 细则第 5 项，线索第 20 条）：各段运动、停留用 path 驱动写出，
+    均方根、平均功率、正负功按 [t0, t0 + period] 这一个周期算，选型需求的连续扭矩取周期均方根；周期要落在仿真时长内
   reactions: [构件名]  要输出关节反力的构件（父构件作用在它上的力与力矩，世界坐标，力矩对它的关节中心）
 
 结果 data：
-  drives: 每个驱动的峰值、均方根（N·m 或 N）、稳定峰值 peak_settled（去掉加速度突变后 settle_window_s 内的软约束过冲）、最高转速（rpm 或 mm/s）、峰值与平均功率（W）、最大等效惯量（kg·m²）
+  drives: 每个驱动的峰值、均方根（N·m 或 N）、给了 duty_cycle 时的 cycle {t0_s, t1_s, period_s, rms, power_mean_w,
+          work_positive_j, work_negative_j（负功：负载倒拖电机、可回馈的能量）}、稳定峰值 peak_settled（去掉加速度突变后 settle_window_s 内的软约束过冲）、最高转速（rpm 或 mm/s）、峰值与平均功率（W）、最大等效惯量（kg·m²）
   series: 时间与各驱动关节的位置、速度、驱动力矩（按 sample_hz 记录）
   static: 机械臂初始姿态的重力矩（几何算法，与动力学求解独立，用于核对）
   reactions: {构件: {"force_n": {x, y, z}, "moment_nm": {x, y, z}（按 series 的时间点）, "max_abs": {fx…mz}（全部计算点）, "max_abs_settled"（同 peak_settled）}}
@@ -118,6 +121,14 @@ def _internal(setup: Mapping, slides: set[str]) -> dict:
         s["armature"] = {j: float(v) for j, v in setup["armature"].items()}
     if setup.get("transmission"):
         s["transmission"] = dict(setup["transmission"])
+    if setup.get("duty_cycle"):
+        dc = setup["duty_cycle"]
+        t0, period = float(dc.get("t0_s", 0)), float(dc["period_s"])
+        if period <= 0 or t0 < 0:
+            raise SetupError("duty_cycle 的周期要大于 0、起点不能为负")
+        if t0 + period > s["duration_s"] + 1e-9:
+            raise SetupError(f"工作周期 {t0:g}–{t0 + period:g} s 超出仿真时长 {s['duration_s']:g} s")
+        s["cycle"] = (t0, t0 + period)
     if setup.get("timestep_s"):
         # 线索第 25 条（问渠 CAD 0.5 细则 A2-10）：原来对外不接受步长，做不了步长核查
         s["dt"] = float(setup["timestep_s"])
@@ -206,7 +217,8 @@ def run(setup: dict) -> dict:
             "speed_max": d["speed_max"] * (1000 if slide else RPM), "unit_speed": "mm/s" if slide else "rpm",
             **({"speed_max_raw": d["speed_max_raw"] * (1000 if slide else RPM)} if "speed_max_raw" in d else {}),
             "power_peak_w": d["power_peak"], "power_mean_w": d["power_mean"], "inertia_max_kgm2": d["inertia_max"],
-            **({"peak_at_s": d["peak_at_s"]} if "peak_at_s" in d else {})})
+            **({"peak_at_s": d["peak_at_s"]} if "peak_at_s" in d else {}),
+            **({"cycle": d["cycle"]} if "cycle" in d else {})})
         k = 1000 if slide else 180 / math.pi
         series[j] = {"q": _downsample(ch["q." + j] * k), "speed": _downsample(ch["qd." + j] * (1000 if slide else RPM)),
                      "drive": _downsample(ch["drive." + j])}
@@ -540,16 +552,22 @@ def requirement(res: Mapping, joint: str, *, base: Mapping | None = None) -> dic
     # 线索第 9 条：峰值取剔除加速度突变（含匀速驱动的起步）后软约束过冲的稳定峰值；转速同样剔除（speed_max 已剔除）
     peak = d["peak_settled"] if d.get("peak_settled") is not None else d["peak"]
     win = (res.get("data") or {}).get("settle_window_s")
-    req.update({"output_torque_cont_nm": round(d["rms"], 3), "output_torque_peak_nm": round(peak, 3),
+    cyc = d.get("cycle")
+    rms = cyc["rms"] if cyc else d["rms"]
+    req.update({"output_torque_cont_nm": round(rms, 3), "output_torque_peak_nm": round(peak, 3),
                 "output_speed_rpm": round(d["speed_max"], 3), "load_inertia_kgm2": round(d["inertia_max_kgm2"], 6)})
     note = f"（峰值、转速剔除加速度突变后 {win * 1000:.3g} ms 内的软约束过冲）" if win and peak < d["peak"] else ""
     # 线索第 20 条（问渠 CAD 0.5 细则 A6-24）：均方根的时间窗就是仿真时长（同一运动 1.4 → 3.0 s，j2 均方根 66.3 → 51.6 N·m），
-    # 原来需求说明不写；工作周期输入放 B 组
-    ts = ((res.get("data") or {}).get("series") or {}).get("t_s") or []
-    dur = float(ts[-1] - ts[0]) if len(ts) > 1 else (res.get("setup") or {}).get("duration_s")
-    wtxt = (f"；均方根按 0–{dur:.3g} s（整段仿真时长）计，不是按工作周期——时长不同、停留时间不同均方根都会变"
-            if dur else "")
-    req.setdefault("statement", f"动力学结果：关节 {joint} 峰值 {peak:.1f} N·m、均方根 {d['rms']:.1f} N·m、"
+    # 原来需求说明不写。0.6 细则第 5 项：给了工作周期时按周期算，并写出周期内的平均功率与负功
+    if cyc:
+        wtxt = (f"；均方根按工作周期 {cyc['t0_s']:.4g}–{cyc['t1_s']:.4g} s（周期 {cyc['period_s']:.4g} s）计，"
+                f"周期内平均功率 {cyc['power_mean_w']:.3g} W、负功 {cyc['work_negative_j']:.3g} J")
+    else:
+        ts = ((res.get("data") or {}).get("series") or {}).get("t_s") or []
+        dur = float(ts[-1] - ts[0]) if len(ts) > 1 else (res.get("setup") or {}).get("duration_s")
+        wtxt = (f"；均方根按 0–{dur:.3g} s（整段仿真时长）计，不是按工作周期——时长不同、停留时间不同均方根都会变"
+                "（要按工作周期算，设置里给 duty_cycle）" if dur else "")
+    req.setdefault("statement", f"动力学结果：关节 {joint} 峰值 {peak:.1f} N·m、均方根 {rms:.1f} N·m、"
                                 f"最高 {d['speed_max']:.1f} rpm{note}{wtxt}")
     return req
 
