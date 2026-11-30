@@ -1,0 +1,16 @@
+{
+ "why": "节点 id 含大写和横线",
+ "instance": {
+  "format": "taxonomy/1",
+  "id": "robot",
+  "name": "机器人库（测试样例）",
+  "name_en": "Robot library (test sample)",
+  "nodes": [
+   {
+    "id": "Linear-Module",
+    "name": "甲",
+    "name_en": "A"
+   }
+  ]
+ }
+}

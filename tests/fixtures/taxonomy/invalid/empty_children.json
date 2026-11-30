@@ -1,0 +1,17 @@
+{
+ "why": "children 是空数组",
+ "instance": {
+  "format": "taxonomy/1",
+  "id": "robot",
+  "name": "机器人库（测试样例）",
+  "name_en": "Robot library (test sample)",
+  "nodes": [
+   {
+    "id": "a",
+    "name": "甲",
+    "name_en": "A",
+    "children": []
+   }
+  ]
+ }
+}

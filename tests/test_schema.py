@@ -125,6 +125,7 @@ TOP_LEVEL = {
     "cam-post": "cam-post.schema.json",            # ADR-0109
     "cam-holder": "cam-holder.schema.json",        # ADR-0112
     "robot-concept": "robot-concept.schema.json",  # ADR-0116
+    "taxonomy": "taxonomy.schema.json",            # ADR-0142
 }
 
 
