@@ -54,21 +54,6 @@ ASSEMBLY = [["总装 Final assembly", 40], ["跑合试验 Run-in test", 20], ["�
 ZH = {"pass": "通过", "fail": "不通过", "warn": "警告", "unknown": "待确认", "not_applicable": "不适用"}
 
 
-def _lightest(cands):
-    """候选里外购件总质量最轻的一组（引擎排序在前的不一定最轻；协作臂在意重量）。缺质量数据的不比。"""
-    from engine import export
-
-    rows = []
-    for c in cands:
-        m = export.bom_json(c.system, C.library().get)["total_mass_kg"]
-        if m is not None:
-            rows.append((m, "、".join(x["component"].split(".")[-1].upper() for x in c.system["components"])))
-    if len(rows) < 2:
-        return None
-    m, names = min(rows)
-    return f"{names}（{m:g} kg）"
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--hub")
@@ -166,14 +151,13 @@ def main(argv=None):
             if not cands:
                 run.add(f"选型 {j}", "fail", "零件库里没有能满足的组合")
                 continue
-            best = cands[0]
+            best, rule = C.pick(cands)                        # 统一取法（线索第 74 条：原来取引擎排第一的，报告写着更轻的却没选）
             names = "、".join(c["component"].split(".")[-1].upper() for c in best.system["components"])
-            light = _lightest(cands)
             used = down if note else req
             run.add(f"选型 {j}", "fail" if note else "ok" if best.report["overall"] == "pass" else "unknown",
                     note + f"需求 连续 {used['output_torque_cont_nm']:.1f} / 峰值 {used['output_torque_peak_nm']:.1f} N·m、"
                     f"{used['output_speed_rpm']:.1f} rpm → "
-                    f"{names}；{C.checks_text(best.report)}；共 {len(cands)} 个候选" + (f"，外购件最轻的是 {light}" if light else ""),
+                    f"{names}；{C.checks_text(best.report)}；{rule}",
                     requirement=used, envelope=req, system=best.system, report=best.report)
             req = used
             out[j] = {"req": req, "system": best.system, "report": best.report}

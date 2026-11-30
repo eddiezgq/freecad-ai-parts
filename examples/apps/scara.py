@@ -72,16 +72,16 @@ def main(argv=None):
         for j in ("j2", "j3"):
             req = mbd.requirement(out["mbd"], j, base=base)
             req["id"] = f"scara-{j}"
-            cands = C.compose(req)
+            cands = C.compose(req, top=20)
             if not cands:
                 run.add(f"选型 {j}", "fail", f"零件库里没有能满足的组合（需求 峰值 {req['output_torque_peak_nm']:.1f} N·m、"
                         f"{req['output_speed_rpm']:.0f} rpm）", requirement=req)
                 continue
-            best = cands[0]
+            best, rule = C.pick(cands)                        # 统一取法（线索第 74 条）
             names = "、".join(c["component"].split(".")[-1].upper() for c in best.system["components"])
             run.add(f"选型 {j}", "ok" if best.report["overall"] == "pass" else "unknown",
                     f"连续 {req['output_torque_cont_nm']:.1f} / 峰值 {req['output_torque_peak_nm']:.1f} N·m、{req['output_speed_rpm']:.0f} rpm → {names}；"
-                    f"{C.checks_text(best.report)}", requirement=req, system=best.system, report=best.report)
+                    f"{C.checks_text(best.report)}；{rule}", requirement=req, system=best.system, report=best.report)
             out[j] = {"req": req, "system": best.system, "report": best.report}
     run.guard("选型", select)
 
