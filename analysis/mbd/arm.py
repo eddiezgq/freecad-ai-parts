@@ -25,12 +25,21 @@ def _num(x, name: str, *, positive: bool = False) -> float:
 
 
 def joint_names(spec: Mapping) -> list[str]:
+    if "dh" in spec or "poe" in spec:
+        from analysis.mbd import arm_dh
+
+        return arm_dh.joint_names(spec)
     return [f"j{i}" for i in range(1, len(spec["links"]) + 2)]
 
 
 def mjcf(spec: Mapping) -> str:
     """spec：{"base_height_mm", "links": [{"length_mm", "mass_kg"}], "joint_masses_kg": [...], "payload_kg"}。
     links 为 j2 之后的各杆（大臂、小臂……），至少 1 根；joint_masses_kg 对应 j2、j3 …（j1 的模组在底座上，不影响关节力矩）。"""
+    if "dh" in spec or "poe" in spec:
+        # 问渠 CAD 0.6 细则第 6 项（书线索第 42 条）：按 DH / POE 描述的臂，见 analysis/mbd/arm_dh.py
+        from analysis.mbd import arm_dh
+
+        return arm_dh.mjcf(spec)
     links = spec.get("links")
     if not isinstance(links, list) or not 1 <= len(links) <= 5:
         raise ArmError("links 须为 1–5 根杆")
