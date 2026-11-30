@@ -543,8 +543,14 @@ def requirement(res: Mapping, joint: str, *, base: Mapping | None = None) -> dic
     req.update({"output_torque_cont_nm": round(d["rms"], 3), "output_torque_peak_nm": round(peak, 3),
                 "output_speed_rpm": round(d["speed_max"], 3), "load_inertia_kgm2": round(d["inertia_max_kgm2"], 6)})
     note = f"（峰值、转速剔除加速度突变后 {win * 1000:.3g} ms 内的软约束过冲）" if win and peak < d["peak"] else ""
+    # 线索第 20 条（问渠 CAD 0.5 细则 A6-24）：均方根的时间窗就是仿真时长（同一运动 1.4 → 3.0 s，j2 均方根 66.3 → 51.6 N·m），
+    # 原来需求说明不写；工作周期输入放 B 组
+    ts = ((res.get("data") or {}).get("series") or {}).get("t_s") or []
+    dur = float(ts[-1] - ts[0]) if len(ts) > 1 else (res.get("setup") or {}).get("duration_s")
+    wtxt = (f"；均方根按 0–{dur:.3g} s（整段仿真时长）计，不是按工作周期——时长不同、停留时间不同均方根都会变"
+            if dur else "")
     req.setdefault("statement", f"动力学结果：关节 {joint} 峰值 {peak:.1f} N·m、均方根 {d['rms']:.1f} N·m、"
-                                f"最高 {d['speed_max']:.1f} rpm{note}")
+                                f"最高 {d['speed_max']:.1f} rpm{note}{wtxt}")
     return req
 
 
