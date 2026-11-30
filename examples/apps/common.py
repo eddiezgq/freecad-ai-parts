@@ -269,6 +269,57 @@ def compose(requirement: dict, top: int = 3) -> list:
     return compose_chain(requirement, list(library().all()), top_n=top, include_unknown=True)
 
 
+def outsourced_mass(system: dict) -> float | None:
+    """外购件（电机、减速器、驱动器……）总质量（kg，按 BOM）；缺任何一项的质量返回 None（不估）"""
+    from engine import export
+
+    return export.bom_json(system, library().get)["total_mass_kg"]
+
+
+def pick(cands: list, mass=outsourced_mass) -> tuple:
+    """选型取法（《多体动力学》书第 40 章线索第 68、74 条，问渠 CAD 0.5 细则 A5-20、A5-21）：所有演练统一——
+    先在全部校验通过（pass）的候选里取外购件最轻的；没有 pass 才退到带警告（warn）的里取最轻的，再没有才取待确认（unknown）的；
+    缺质量数据的排在有质量的后面（按引擎排序）。原来协作臂“非 fail 里取最轻”（带警告的被选上、没说），
+    关节演练取引擎排第一的（报告里写着更轻的却没选）。返回 (候选, 取法说明)；没有候选返回 (None, "")"""
+    if not cands:
+        return None, ""
+    for status, label in (("pass", "全部校验通过的"), ("warn", "带警告的"), ("unknown", "待确认的")):
+        group = [c for c in cands if c.report["overall"] == status]
+        if not group:
+            continue
+        with_m = [(mass(c.system), k, c) for k, c in enumerate(group)]
+        has = [x for x in with_m if x[0] is not None]
+        best = min(has, key=lambda x: (x[0], x[1]))[2] if has else group[0]
+        n_ok = sum(c.report["overall"] == "pass" for c in cands)
+        txt = (f"取法：{label}候选里取外购件最轻的（{len(cands)} 个候选，全部通过 {n_ok} 个）" if has
+               else f"取法：{label}候选都缺质量数据，取引擎排第一的（{len(cands)} 个候选）")
+        if status != "pass":
+            txt += "；没有全部校验通过的候选" + warn_measures(best)
+        return best, txt
+    return cands[0], f"取法：候选都不通过，取引擎排第一的（{len(cands)} 个候选）"
+
+
+def warn_measures(cand) -> str:
+    """带警告的组合要附的措施（线索第 68 条）：C6（电机峰值经减速后超过减速器瞬间允许最大）给驱动器扭矩限幅"""
+    out = []
+    for c in cand.report["checks"]:
+        if c["status"] != "warn":
+            continue
+        if c["check"] == "C6":
+            f = next((x for x in c.get("findings") or [] if x.get("measured") and x.get("limit")), None)
+            motor = next((x["component"] for x in cand.system["components"] if x["instance"] == "motor"), None)
+            pk = ((library().get(motor) or {}).get("params") or {}).get("peak_torque_nm") if motor else None
+            pk = pk.get("value") if isinstance(pk, dict) else None
+            if f and pk:
+                out.append(f"C6 警告的措施：驱动器把电机扭矩限到 {pk * f['limit'] / f['measured']:.3g} N·m 以下"
+                           f"（经减速后不超过减速器瞬间允许最大 {f['limit']:.4g} N·m）")
+            else:
+                out.append("C6 警告的措施：驱动器要设扭矩限幅，使经减速后的峰值不超过减速器瞬间允许最大")
+        else:
+            out.append(f"{c['check']} 警告：{c.get('message', '')[:60]}")
+    return ("；" + "；".join(out)) if out else ""
+
+
 def verify(system: dict) -> dict:
     from engine import validate
 

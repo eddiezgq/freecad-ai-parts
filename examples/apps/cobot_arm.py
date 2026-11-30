@@ -71,6 +71,29 @@ def module_mass(system):
     return None if any(x is None for x in m) else sum(m)
 
 
+def _no_pick_reason(j, pick):
+    """关节 j 没选出组合的原因：候选为 0（写出需求、零件库能给的最大值和缺口）还是候选都缺质量数据"""
+    req, n = pick[0], pick[2]
+    need = (f"需求 峰值 {req['output_torque_peak_nm']:.4g} / 连续 {req['output_torque_cont_nm']:.4g} N·m、"
+            f"{req['output_speed_rpm']:.4g} rpm")
+    if n == 0:
+        reds = [c for c in C.library().all() if c.get("category") == "reducer"]
+        pk = [v for v in (_pv(c, "repeated_peak_torque_nm") for c in reds) if v is not None]
+        rt = [v for v in (_pv(c, "rated_torque_nm") for c in reds) if v is not None]
+        lib = []
+        if pk:
+            m = max(pk)
+            lib.append(f"零件库减速器启停允许峰值扭矩最大 {m:.4g} N·m" + (f"（差 {req['output_torque_peak_nm'] - m:.3g} N·m）"
+                                                                      if req["output_torque_peak_nm"] > m else ""))
+        if rt:
+            m = max(rt)
+            sf_t = req["output_torque_cont_nm"] * req.get("safety_factor", 1.2)
+            lib.append(f"额定扭矩最大 {m:.4g} N·m" + (f"（含安全系数的连续扭矩 {sf_t:.4g}，差 {sf_t - m:.3g} N·m）" if sf_t > m else ""))
+        return (f"{j} 零件库里没有能满足的组合（{need}" + ("；" + "，".join(lib) if lib else "")
+                + "；也可能是电机侧扭矩、转速不够，见引擎的逐项校验）")
+    return f"{j} 有 {n} 个候选，但都缺电机或减速器的样本质量（或没通过输出轴承寿命），没法按质量选（{need}）"
+
+
 def reducer_od(system):
     for p in (_comp(system, "reducer").get("envelope") or {}).get("parts", []):
         d = (p.get("diameter_mm") or {}).get("value")
@@ -279,14 +302,14 @@ def main(argv=None):
             for k, req in enumerate(reqs):
                 req["id"] = f"arm-{j}" + ("-down" if k else "")
                 cands = C.compose(req, top=30)
-                # 协作臂在意重量：在没有“不通过”的候选里取外购件最轻、且电机与减速器都有样本质量的
+                # 协作臂在意重量：电机与减速器都有样本质量的里，按统一取法选（C.pick：先 pass 后 warn，各取最轻，线索第 68、74 条）
                 ok = [c for c in cands if c.report["overall"] != "fail" and module_mass(c.system) is not None]
                 if j == "j1":                                               # 选型引擎不查输出轴承寿命：这里补上
                     ok = [c for c in ok if (bearing_life(_comp(c.system, "reducer"), 0.0, w_up, g, *DUTY) or (0,))[0] >= BEARING_LIFE_H]
                 if ok:
                     break
-            best = min(ok, key=lambda c: module_mass(c.system)) if ok else (cands[0] if cands else None)
-            picks[j] = (req, best, len(cands), len(reqs) > 1 and req is down)
+            best, rule = C.pick(ok, mass=module_mass) if ok else ((cands[0] if cands else None), "")
+            picks[j] = (req, best, len(cands), len(reqs) > 1 and req is down, rule)
         return picks, {"arm": r, "arm_up": r_up, "j4": w, "j5": w5, "j6": w6}
 
     # 1–2 两轮动力学与选型（第一轮模组质量为 0、结构质量按第一版几何；第二轮带上第一轮选出的模组质量）
@@ -301,7 +324,9 @@ def main(argv=None):
             picks, res = dyn_and_select(mods, link_mass)
             new = {j: module_mass(p[1].system) if p[1] else None for j, p in picks.items()}
             if None in new.values():
-                run.add("动力学与选型", "fail", f"第 {rnd} 轮有关节选不出带质量数据的组合：{[j for j, v in new.items() if v is None]}")
+                # 线索第 67 条（问渠 CAD 0.5 细则 A5-18）：原来一律写“选不出带质量数据的组合”，其实多半是零件库里没有能承受的组合
+                run.add("动力学与选型", "fail", f"第 {rnd} 轮有关节选不出组合：" + "；".join(
+                    _no_pick_reason(j, picks[j]) for j, v in new.items() if v is None))
                 return
             od_new = {j: reducer_od(picks[j][1].system) for j in ("j2", "j3", "j4", "j5")}
             same = all(abs(new[j] - mods.get(j, -1)) < 1e-9 for j in joints) and od_new == od
@@ -316,12 +341,12 @@ def main(argv=None):
                 f"结构质量（铝，按最后一轮几何）底座 {link_mass['base']:.2f}、大臂 {link_mass['upper']:.2f}、小臂 {link_mass['fore']:.2f}、"
                 f"腕部 {link_mass['wrist']:.2f} kg", gravity=g, link_mass_kg=link_mass)
         for j in joints:
-            req, best, n, fallback = picks[j]
+            req, best, n, fallback, rule = picks[j]
             names = "、".join(c["component"].split(".")[-1].upper() for c in best.system["components"])
             run.add(f"选型 {j}", "fail" if fallback else "ok" if best.report["overall"] == "pass" else "unknown",
                     ("两个方向的包络零件库里没有能满足的组合（往上抬不满足）；下面按只满足往下放的组合继续——" if fallback else "")
                     + f"需求 连续 {req['output_torque_cont_nm']:.2f} / 峰值 {req['output_torque_peak_nm']:.2f} N·m、{req['output_speed_rpm']:.1f} rpm → "
-                    f"{names}（电机 + 减速器 {mods[j]:.2f} kg）；{C.checks_text(best.report)}；{n} 个候选里取外购件最轻的",
+                    f"{names}（电机 + 减速器 {mods[j]:.2f} kg）；{C.checks_text(best.report)}；{rule or f'{n} 个候选'}",
                     requirement=req, system=best.system, report=best.report)
     run.guard("动力学", dyn)
     if "picks" not in out:
