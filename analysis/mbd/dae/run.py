@@ -510,8 +510,13 @@ def run_model(model: dict, base_dir=None):
     flex = bodies.pop("_flex")
     act = bodies.pop("_act", {})
     resid = max(rec.resid) if rec.resid else 0.0
+    mag = _magnitude_check(model)
     verification = [{"key": "constraint_residual", "name": "约束残差（全部约束，含删掉的冗余约束）", "value": resid,
                      "limit": RESID_LIMIT_M, "status": PASS if resid <= RESID_LIMIT_M else FAIL}]
+    verification.append({"key": "magnitude", "name": "量级检查（重力、长度单位、铰点位置、惯量）", "value": None, "count": len(mag),
+                         "status": UNKNOWN if mag else PASS,
+                         "note": "量级可疑，见消息；确认模型没写错之前结果不判" if mag else ""})
+    messages += mag
     hht_alpha = float(an.get("hht_alpha", -0.1)) if method == "HHT" else None
     if typ in ("dynamic", "static_then_dynamic"):
         if _conservative(sysm):
@@ -722,6 +727,57 @@ def _drive_continuity(sysm, t_end):
         if vmax > lim:
             out.append("驱动 {}（运动副 {}）的最大速度 {:.4g}{}/s，超出一般机械的量级（{:.0e}{}/s）：请检查函数和单位"
                        "（转角按度、位移按 mm、时间按 s）".format(mid, mo["joint"], vmax, unit, lim, unit))
+
+
+G_MM = 9810.0             # mm/s²
+MAG_G_REL = 0.05          # 重力模长偏离 9810 mm/s² 超过它
+MAG_RANGE = 50.0          # 质心坐标范围 / 运动副点坐标范围超出 [1/50, 50]
+MAG_FAR = 10.0            # 运动副点离两侧构件质心的距离超过各运动副这一距离中位数的倍数
+MAG_GYR = 10.0            # 回转半径超过模型尺度的倍数
+
+
+def _magnitude_check(model):
+    """《多体动力学》书第 37 章线索第 57 条（问渠 CAD 0.5 细则 A1-5）：四种量级错误原来都能算完、三项核查全 pass——
+    重力按 m/s² 填成 [0, −9.81, 0]；质心按 m 填而运动副点仍是 mm；铰点多写一个 0；惯量按 kg·mm² 填（×1e6）。
+    这里在建模时比量级，可疑就写一条消息，核查结果判“不判”。没有几何时回转半径与模型尺度比（有几何的“包络半对角线”比对未做）"""
+    out = []
+    g = float(np.linalg.norm(model.get("gravity_mm_s2") or [0, 0, 0]))
+    if g > 0 and abs(g / G_MM - 1) > MAG_G_REL:
+        out.append(f"重力模长 {g:.4g} mm/s²，偏离 9810 mm/s² 超过 {MAG_G_REL:.0%}：gravity_mm_s2 的单位是 mm/s²"
+                   "（按 m/s² 填成 9.81 了？）；确实要别的重力就忽略这条")
+    bodies = {b["id"]: b for b in model.get("bodies") or [] if "cm_mm" in b}
+    cms = np.array([b["cm_mm"] for b in bodies.values()], float).reshape(-1, 3)
+    pts = np.array([j["point_mm"] for j in model.get("joints") or [] if "point_mm" in j], float).reshape(-1, 3)
+    rc = float(np.max(np.ptp(cms, axis=0))) if len(cms) > 1 else 0.0
+    rp = float(np.max(np.ptp(pts, axis=0))) if len(pts) > 1 else 0.0
+    if rc > 0 and rp > 0 and not 1 / MAG_RANGE <= rc / rp <= MAG_RANGE:
+        out.append(f"质心坐标的范围 {rc:.4g} mm 与运动副点坐标的范围 {rp:.4g} mm 差了 {max(rc / rp, rp / rc):.3g} 倍："
+                   "cm_mm、point_mm 都按 mm 填（是不是有一种按 m 填了？）")
+    far = []
+    for j in model.get("joints") or []:
+        if "point_mm" not in j:
+            continue
+        ds = [float(np.linalg.norm(np.subtract(j["point_mm"], bodies[b]["cm_mm"])))
+              for b in (j.get("body_i"), j.get("body_j")) if b in bodies]
+        if ds:
+            far.append((j["id"], min(ds)))
+    if len(far) >= 3:
+        med = float(np.median([d for _, d in far]))
+        for jid, d in far:
+            if d > MAG_FAR * max(med, 1.0):
+                out.append(f"运动副 {jid} 的点离两侧构件质心 {d:.4g} mm，是各运动副这一距离中位数（{med:.4g} mm）的 "
+                           f"{d / max(med, 1.0):.3g} 倍：检查 point_mm 是否多写或少写了一个 0")
+    scale = max(rc, rp, float(np.median([d for _, d in far])) if far else 0.0)
+    if scale > 0:
+        for bid, b in bodies.items():
+            it, m = b.get("inertia_kg_m2"), b.get("mass_kg")
+            if not it or not m:
+                continue
+            imax = max(float(it.get(k, 0.0)) for k in ("ixx", "iyy", "izz"))
+            rg = math.sqrt(max(imax, 0.0) / float(m)) * 1000.0
+            if rg > MAG_GYR * scale:
+                out.append(f"构件 {bid} 的回转半径 {rg:.4g} mm，是模型尺度（{scale:.4g} mm）的 {rg / scale:.3g} 倍："
+                           "inertia_kg_m2 的单位是 kg·m²（按 kg·mm² 填了？）")
     return out
 
 
