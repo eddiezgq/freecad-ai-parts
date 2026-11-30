@@ -448,6 +448,7 @@ def run_model(model: dict, base_dir=None):
         # ADR-0138（线索第 34 条）：常值啮合刚度没有单 / 双齿交替
         messages.append("齿轮啮合 {} 用常值刚度：没有单 / 双齿交替，算不出啮合激励和传动误差波动（齿轮箱振动、噪声、拍齿）；"
                         "知道单齿刚度就给 single_tooth_stiffness_n_per_mm".format("、".join(const_g)))
+    messages += _drive_continuity(sysm, t_end)
     tb = info.get("time_breaks") or []
     if tb:
         messages.append("按时间函数（STEP、STEP5、HAVSIN）的过渡点分段积分，必经时刻 {} 个：{}".format(
@@ -647,6 +648,81 @@ def _indeterminate_txt(sysm, ind, dropped):
         hint = "要可信的反力，把冗余的连接写成衬套并给刚度、装配公差"
     drop = "删掉的约束行（{}）只是挑独立约束的一种取法，换一种取法这些方向在各运动副之间的分配会变，对构件的总作用不变。".format("、".join(dropped)) if dropped else ""
     return [x for x in (f"反力不唯一的方向（其余方向唯一、可信）：{body}。", plane, drop, hint) if x]
+
+
+DRIVE_SAMPLES = 4000       # 驱动函数在分析时长上的采样点数（线索第 53 条）
+DRIVE_JUMP_REL = 1e-3      # 跳变量比函数在这一级导数上的量级小于它就不算跳变
+DRIVE_SPEED_MAX = {"rotation": 1e5, "translation": 1e4}   # °/s（约 16700 rpm）、mm/s（10 m/s）：超过就提示检查量级
+
+
+def _drive_continuity(sysm, t_end):
+    """《多体动力学》书第 31 章线索第 53 条（问渠 CAD 0.5 细则 A1-4）：驱动规律原来不查连续性和量级——
+    根部转角驱动 −30·min(max((t − 0.5)/0.0001, 0), 1) 度（0.1 ms 内转 30°）照算，驱动力矩峰值 2.1e6 N·m、无提示。
+    这里在分析时长上采样驱动的射流（位移、速度、加速度），相邻两点之间与按下一级导数积分的预测对不上的区间再二分，
+    区间缩到 1e-9 s 跳变还在就是不连续：位移、速度不连续是警告（驱动力有与步长有关的尖峰），加速度不连续是提示。
+    另报驱动最大速度超出一般机械量级（多半是单位或函数写错）"""
+    from analysis.mbd.dae.expr import Jet
+
+    out = []
+    if not sysm.motions or t_end <= 0:
+        return out
+    ts = np.linspace(0.0, t_end, DRIVE_SAMPLES + 1)
+    for mid, mo in sysm.motions.items():
+        fn = sysm.rows[mo["row"]].fn
+        rot = mo["dof"] == "rotation"
+        conv, unit = (math.degrees, "°") if rot else ((lambda x: x * 1e3), " mm")
+
+        def jet(t, fn=fn):
+            j = fn(Jet(t, 1.0, 0.0))
+            return j.v, j.d, j.dd
+
+        js = np.array([jet(float(t)) for t in ts])
+        scale = [max(float(np.max(np.abs(js[:, k]))), 1e-12) for k in range(3)]
+
+        def gap(a, b, lvl, jet=jet, scale=scale):
+            """[a, b] 上第 lvl 级（0 位移、1 速度、2 加速度）与下一级积分预测之差，按该级量级归一"""
+            ja, jb = jet(a), jet(b)
+            if lvl < 2:
+                pred = 0.5 * (ja[lvl + 1] + jb[lvl + 1]) * (b - a)
+                return abs(jb[lvl] - ja[lvl] - pred) / scale[lvl], ja[lvl], jb[lvl]
+            return abs(jb[2] - ja[2]) / scale[2], ja[2], jb[2]
+
+        dt = np.diff(ts)
+        coarse = [np.abs(np.diff(js[:, 0]) - 0.5 * (js[1:, 1] + js[:-1, 1]) * dt) / scale[0],
+                  np.abs(np.diff(js[:, 1]) - 0.5 * (js[1:, 2] + js[:-1, 2]) * dt) / scale[1],
+                  np.abs(np.diff(js[:, 2])) / scale[2]]
+        found = {0: [], 1: [], 2: []}
+        for lvl in (0, 1, 2):
+            thr = DRIVE_JUMP_REL if lvl < 2 else 0.05
+            for n in np.nonzero(coarse[lvl] > thr)[0][:50]:
+                a, b = float(ts[n]), float(ts[n + 1])
+                for _ in range(60):                      # 二分：真跳变缩到很小的区间还在
+                    m = 0.5 * (a + b)
+                    a, b = (a, m) if gap(a, m, lvl)[0] >= gap(m, b, lvl)[0] else (m, b)
+                    if b - a < 1e-9:
+                        break
+                g, va, vb = gap(a, b, lvl)
+                if g > thr and (not found[lvl] or abs(found[lvl][-1][0] - a) > 1e-6):
+                    found[lvl].append((0.5 * (a + b), va, vb))
+        names = {0: "位移", 1: "速度", 2: "加速度"}
+        units = {0: unit, 1: unit + "/s", 2: unit + "/s²"}
+        for lvl in (0, 1):
+            if found[lvl]:
+                pts = "、".join(f"t ≈ {t:.6g} s（{conv(a) or 0.0:.4g} → {conv(b) or 0.0:.4g}{units[lvl]}）"
+                               for t, a, b in found[lvl][:6]) + ("……" if len(found[lvl]) > 6 else "")
+                out.append("驱动 {}（运动副 {}）的{}不连续 {} 处：{}。驱动力、反力在这些时刻会有与步长有关的尖峰（不是真实载荷）；"
+                           "请改用位移、速度都连续的规律（例如 STEP5、HAVSIN 过渡，或给足过渡时间）".format(
+                               mid, mo["joint"], names[lvl], len(found[lvl]), pts))
+        if found[2]:
+            pts = "、".join(f"{t:.6g} s" for t, _, _ in found[2][:6]) + ("……" if len(found[2]) > 6 else "")
+            out.append("驱动 {}（运动副 {}）的加速度不连续 {} 处（{}）：驱动力在这些时刻跳变；"
+                       "要平顺就用加速度也连续的规律（例如 STEP5）".format(mid, mo["joint"], len(found[2]), pts))
+        vmax = conv(scale[1])
+        lim = DRIVE_SPEED_MAX["rotation" if rot else "translation"]
+        if vmax > lim:
+            out.append("驱动 {}（运动副 {}）的最大速度 {:.4g}{}/s，超出一般机械的量级（{:.0e}{}/s）：请检查函数和单位"
+                       "（转角按度、位移按 mm、时间按 s）".format(mid, mo["joint"], vmax, unit, lim, unit))
+    return out
 
 
 def _dead_txt(x):

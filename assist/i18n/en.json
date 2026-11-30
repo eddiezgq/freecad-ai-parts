@@ -3329,5 +3329,12 @@
 "PID {} 的增益可能过大：K_d·Δt/J = {}（Δt 取输出间隔 {} s，等效惯量 {}），按这个周期做数字控制必然发散。增益的单位是 {}（按测量量的单位），是不是把 N·m/rad（或 N/m）的增益直接填进来了？": "PID {}: the gains may be too large: K_d·Δt/J = {} (Δt is the output interval {} s, equivalent inertia {}); a digital controller at this period would certainly diverge. Gains are in {} (the measured quantity's unit) — were gains in N·m/rad (or N/m) entered directly?",
 "多点冲击（{}、{}）：t ≈ {:.6g} s 起两个接触对同时受力、共用一个构件。刚体碰撞这时结果由两处接触刚度之比决定，对刚度很敏感；接触刚度请按材料和几何（Hertz）给，或把刚度改一改看结论变不变": "Multi-point impact ({}, {}): from t ≈ {:.6g} s two contact pairs sharing a body are loaded at once. The rigid-body result is then set by the ratio of the two contact stiffnesses and is very sensitive to them; give contact stiffness from material and geometry (Hertz), or vary it to see whether the conclusion changes",
 "接触 {} 的峰值力 {:.4g} N（t ≈ {:.6g} s）在输出点之间，输出点上最大只有 {:.4g} N。已按积分内部步记下峰值、每次碰撞的起止时刻和冲量（结果里接触的 impacts）": "Contact {}: the peak force {:.4g} N (t ≈ {:.6g} s) lies between output points, where the largest value is only {:.4g} N. The peak, each impact's start and end times and impulse were recorded on the integrator's internal steps (impacts in the contact results)",
-"接触 {} 有 {} 次碰撞的接触时间短于输出间隔 {} s，曲线上看不全": "Contact {}: {} impacts last less than the output interval {} s and are not fully visible in the curves"
+"接触 {} 有 {} 次碰撞的接触时间短于输出间隔 {} s，曲线上看不全": "Contact {}: {} impacts last less than the output interval {} s and are not fully visible in the curves",
+"驱动 {}（运动副 {}）的{}不连续 {} 处：{}。驱动力、反力在这些时刻会有与步长有关的尖峰（不是真实载荷）；请改用位移、速度都连续的规律（例如 STEP5、HAVSIN 过渡，或给足过渡时间）": "Drive {} (joint {}): {} is discontinuous at {} points: {}. Drive forces and reactions show step-size-dependent spikes at these times (not real loads); use a law whose displacement and velocity are both continuous (e.g. a STEP5 or HAVSIN transition, or a longer transition time)",
+"驱动 {}（运动副 {}）的加速度不连续 {} 处（{}）：驱动力在这些时刻跳变；要平顺就用加速度也连续的规律（例如 STEP5）": "Drive {} (joint {}): acceleration is discontinuous at {} points ({}): the drive force jumps at these times; for smooth motion use a law with continuous acceleration too (e.g. STEP5)",
+"驱动 {}（运动副 {}）的最大速度 {:.4g}{}/s，超出一般机械的量级（{:.0e}{}/s）：请检查函数和单位（转角按度、位移按 mm、时间按 s）": "Drive {} (joint {}): maximum speed {:.4g}{}/s exceeds the usual range for machinery ({:.0e}{}/s): check the function and units (angles in degrees, displacements in mm, time in s)",
+"t ≈ {} s（{} → {}{}）": "t ≈ {} s ({} → {}{})",
+"位移": "displacement",
+"速度": "velocity",
+"加速度": "acceleration"
 }
