@@ -94,7 +94,8 @@
         },
         "center_hole_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
-          "description": "法兰中心通孔直径：让开对面伸出法兰面的凸台、轴端（ADR-0142 第 7 节）；不定位，定位看止口"
+          "description": "法兰中心通孔直径：让开对面伸出法兰面的凸台、轴端（ADR-0142 第 7 节）；不定位，定位看止口。设计件按对接件算出，不从规格书抽取",
+          "x-manual-only": true
         },
         "pilot_kind": {
           "allOf": [
