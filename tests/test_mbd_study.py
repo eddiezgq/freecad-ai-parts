@@ -133,3 +133,31 @@ def test_unbalance_reaction_to_fatigue_matches_hand_count():
     assert d["damage_per_block"] == pytest.approx(revs / n, rel=1e-6)
     assert d["life_hours"] == pytest.approx(n / revs * (revs * 60 / rpm) / 3600, rel=1e-6)
     copy.deepcopy(d)
+
+
+# ---- 问渠 CAD 0.5 细则 A6-22、A6-23（《多体动力学》书第 45 章线索第 85、86 条）
+
+
+def test_best_on_variable_bound_is_flagged():
+    # ζ 只在 0.1–0.3 之间：ISE 在 ζ < 0.5 时单调减，最优落在上界
+    res = SY.run(study("grid", var_kw={"levels": 3, "low": kd_of(0.1), "high": kd_of(0.3)}, model_kw={"end": 0.6, "steps": 200}))
+    assert any(n.startswith("最优点的变量 kd") and "上界" in n for n in res["notes"]), res["notes"]
+
+
+def test_active_constraint_is_flagged():
+    s = study("optimize", optimizer={"algorithm": "nelder_mead", "max_evaluations": 30},
+              constraints=[{"metric": "peak", "max": REF * 1.02}], model_kw={"end": 0.8, "steps": 400})
+    res = SY.run(s)
+    gap = REF * 1.02 - res["best"][0]["metrics"]["peak"]
+    if gap <= SY.ACTIVE_REL * REF * 1.02:
+        assert any(n.startswith("约束 peak 起作用") for n in res["notes"]), res["notes"]
+    else:
+        assert not any(n.startswith("约束 peak 起作用") for n in res["notes"])
+
+
+def test_nelder_mead_out_of_budget_is_flagged():
+    res = SY.run(study("optimize", optimizer={"algorithm": "nelder_mead", "max_evaluations": 4},
+                       model_kw={"end": 0.6, "steps": 100}))
+    k = next(i for i, e in enumerate(res["evaluations"]) if e is res["best"][0])
+    flagged = any(n.startswith("Nelder–Mead 用满了评估上限 4 次") for n in res["notes"])
+    assert flagged == (k >= 1)

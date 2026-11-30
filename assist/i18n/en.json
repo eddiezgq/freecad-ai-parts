@@ -3342,5 +3342,12 @@
 "运动副 {} 的点离两侧构件质心 {} mm，是各运动副这一距离中位数（{} mm）的 {} 倍：检查 point_mm 是否多写或少写了一个 0": "Joint {}: its point is {} mm from the centres of mass of its bodies, against a median of {} mm over all joints ({} times): check point_mm for an extra or missing 0",
 "重力模长 {} mm/s²，偏离 9810 mm/s² 超过 {}：gravity_mm_s2 的单位是 mm/s²（按 m/s² 填成 9.81 了？）；确实要别的重力就忽略这条": "Gravity magnitude {} mm/s² differs from 9810 mm/s² by more than {}: gravity_mm_s2 is in mm/s² (entered 9.81 as m/s²?); ignore this if another gravity is intended",
 "量级可疑，见消息；确认模型没写错之前结果不判": "magnitudes look suspicious, see the messages; not judged until the model is confirmed",
-"量级检查（重力、长度单位、铰点位置、惯量）": "Magnitude check (gravity, length units, joint positions, inertia)"
+"量级检查（重力、长度单位、铰点位置、惯量）": "Magnitude check (gravity, length units, joint positions, inertia)",
+"Nelder–Mead 用满了评估上限 {} 次，最优点出现在第 {} 次（最后几次），多半还没收敛：加大 max_evaluations 再算，或换起点核对": "Nelder–Mead used up its limit of {} evaluations and the best point came at evaluation {} (among the last few), so it has probably not converged: raise max_evaluations or check from another start",
+"上界": "upper bound",
+"下界": "lower bound",
+"上限": "upper limit",
+"下限": "lower limit",
+"最优点的变量 {} = {} 在{}（{}）上：真正的最优可能在范围外，考虑放宽范围": "At the best point variable {} = {} is on the {} ({}): the true optimum may lie outside the range; consider widening it",
+"约束 {} 起作用：最优点 {}，{} {}，余量 {}——结论受这条约束限制，放宽它目标还能更好": "Constraint {} is active: best point {}, {} {}, margin {} — the result is limited by this constraint and would improve if it were relaxed"
 }
