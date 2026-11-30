@@ -1192,6 +1192,16 @@
     "en": "Real machine: Haas DT-1, VF-6/40 and Mini Mill spec pages are complete; slot, drill and tap programs are released directly"
    },
    "source": "haascnc.com spec pages, 2026-11-29"
+  },
+  {
+   "id": "CAM-122",
+   "test": "tests/test_cam_release_gate.py::test_process_error_blocks_release",
+   "category": "must",
+   "title": {
+    "zh": "安全底线：整机仿真通过但工艺检查有错误（快移切进工件），正式程序不出",
+    "en": "Safety baseline: machine simulation passes but a process check fails (rapid into the workpiece) — no released program"
+   },
+   "source": "ADR-0104 §4 rule 1; ADR-0106 F1"
   }
  ]
 }

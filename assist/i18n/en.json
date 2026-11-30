@@ -3490,5 +3490,6 @@
 "连杆 end_b": "Link end_b",
 "连杆 {}": "Link {}",
 "连杆": "Link",
-"两侧孔组照抄 {} 的 {}、{}；内距取两个法兰面的距离 {} mm": "Both side hole groups copy {}'s {} and {}; the inner width is the distance between the two flange faces, {} mm"
+"两侧孔组照抄 {} 的 {}、{}；内距取两个法兰面的距离 {} mm": "Both side hole groups copy {}'s {} and {}; the inner width is the distance between the two flange faces, {} mm",
+"正式程序没有输出：检查有 {} 项错误（ADR-0104 安全底线第 1 条），改好再算": "No released program: the checks found {} error(s) (ADR-0104 safety baseline rule 1); fix them and recompute"
 }
