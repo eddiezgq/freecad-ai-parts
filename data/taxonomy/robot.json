@@ -1,0 +1,331 @@
+{
+  "format": "taxonomy/1",
+  "id": "robot",
+  "name": "机器人库",
+  "name_en": "Robot library",
+  "note": "ADR-0142：搭建机器人用的分类树。叶节点下面按厂商、系列、型号自动分；空位表示以后会有。",
+  "nodes": [
+    {
+      "id": "components",
+      "name": "零部件",
+      "name_en": "Components",
+      "children": [
+        {
+          "id": "actuator",
+          "name": "关节执行器（一体化关节模组、舵机）",
+          "name_en": "Joint actuators (integrated modules, servos)",
+          "match": {
+            "category": "smart_actuator"
+          }
+        },
+        {
+          "id": "motor",
+          "name": "电机",
+          "name_en": "Motors",
+          "children": [
+            {
+              "id": "servo_motor",
+              "name": "伺服电机",
+              "name_en": "Servo motors",
+              "match": {
+                "category": "servo_motor"
+              }
+            },
+            {
+              "id": "stepper_motor",
+              "name": "步进电机",
+              "name_en": "Stepper motors",
+              "match": {
+                "category": "stepper_motor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "reducer",
+          "name": "减速器",
+          "name_en": "Reducers",
+          "match": {
+            "category": "reducer"
+          }
+        },
+        {
+          "id": "drive",
+          "name": "驱动器",
+          "name_en": "Drives",
+          "match": {
+            "category": "drive"
+          }
+        },
+        {
+          "id": "bearing",
+          "name": "轴承",
+          "name_en": "Bearings",
+          "match": {
+            "category": "bearing"
+          }
+        },
+        {
+          "id": "linear_module",
+          "name": "直线模组",
+          "name_en": "Linear modules",
+          "children": [
+            {
+              "id": "lm_ballscrew",
+              "name": "丝杠",
+              "name_en": "Ball screw",
+              "match": {
+                "category": "linear_module",
+                "params": {
+                  "drive_type": "ballscrew"
+                }
+              }
+            },
+            {
+              "id": "lm_belt",
+              "name": "同步带",
+              "name_en": "Toothed belt",
+              "match": {
+                "category": "linear_module",
+                "params": {
+                  "drive_type": "belt"
+                }
+              }
+            },
+            {
+              "id": "lm_linear_motor",
+              "name": "直线电机",
+              "name_en": "Linear motor",
+              "match": {
+                "category": "linear_module",
+                "params": {
+                  "drive_type": "linear_motor"
+                }
+              }
+            },
+            {
+              "id": "lm_rack_pinion",
+              "name": "齿轮齿条",
+              "name_en": "Rack and pinion",
+              "match": {
+                "category": "linear_module",
+                "params": {
+                  "drive_type": "rack_pinion"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_effector",
+          "name": "末端执行器",
+          "name_en": "End effectors",
+          "children": [
+            {
+              "id": "ee_suction_cup",
+              "name": "吸盘",
+              "name_en": "Suction cups",
+              "match": {
+                "category": "gripper",
+                "params": {
+                  "gripper_type": "suction_cup"
+                }
+              }
+            },
+            {
+              "id": "ee_area_vacuum",
+              "name": "面吸盘",
+              "name_en": "Area vacuum grippers",
+              "match": {
+                "category": "gripper",
+                "params": {
+                  "gripper_type": "area_vacuum"
+                }
+              }
+            },
+            {
+              "id": "ee_needle",
+              "name": "针式抓手",
+              "name_en": "Needle grippers",
+              "match": {
+                "category": "gripper",
+                "params": {
+                  "gripper_type": "needle"
+                }
+              }
+            },
+            {
+              "id": "ee_finger",
+              "name": "夹爪",
+              "name_en": "Finger grippers",
+              "match": {
+                "category": "gripper",
+                "params": {
+                  "gripper_type": "finger"
+                }
+              }
+            },
+            {
+              "id": "ee_other",
+              "name": "其他抓手",
+              "name_en": "Other grippers",
+              "match": {
+                "category": "gripper",
+                "params": {
+                  "gripper_type": "other"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "sensor",
+          "name": "传感器",
+          "name_en": "Sensors",
+          "note": "相机、力传感器、编码器；还没有"
+        },
+        {
+          "id": "structural",
+          "name": "结构件",
+          "name_en": "Structural parts",
+          "children": [
+            {
+              "id": "adapter",
+              "name": "转接件",
+              "name_en": "Adapters",
+              "match": {
+                "category": "adapter"
+              }
+            },
+            {
+              "id": "parametric",
+              "name": "连杆、支架、法兰",
+              "name_en": "Links, brackets, flanges",
+              "note": "第 2 步按尺寸生成"
+            },
+            {
+              "id": "fastener",
+              "name": "紧固件",
+              "name_en": "Fasteners",
+              "match": {
+                "category": "fastener"
+              }
+            }
+          ]
+        },
+        {
+          "id": "enterprise",
+          "name": "企业自制件、外购件",
+          "name_en": "In-house and purchased parts",
+          "children": [
+            {
+              "id": "custom_part",
+              "name": "自制件",
+              "name_en": "In-house parts",
+              "match": {
+                "category": "custom_part"
+              }
+            },
+            {
+              "id": "purchased_part",
+              "name": "外购件",
+              "name_en": "Purchased parts",
+              "match": {
+                "category": "purchased_part"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "templates",
+      "name": "整机模板",
+      "name_en": "Robot templates",
+      "note": "第 4 步导入开源整机模板",
+      "children": [
+        {
+          "id": "arm",
+          "name": "机械臂",
+          "name_en": "Arms",
+          "children": [
+            {
+              "id": "arm_industrial",
+              "name": "工业臂",
+              "name_en": "Industrial arms",
+              "note": "第 4 步导入开源整机模板"
+            },
+            {
+              "id": "arm_cobot",
+              "name": "协作臂",
+              "name_en": "Collaborative arms",
+              "note": "第 4 步导入开源整机模板"
+            },
+            {
+              "id": "arm_desktop",
+              "name": "桌面、教学臂",
+              "name_en": "Desktop and educational arms",
+              "note": "第 4 步导入开源整机模板"
+            }
+          ]
+        },
+        {
+          "id": "dual_arm",
+          "name": "双臂",
+          "name_en": "Dual arms",
+          "note": "第 4 步导入开源整机模板"
+        },
+        {
+          "id": "mobile",
+          "name": "移动机器人",
+          "name_en": "Mobile robots",
+          "children": [
+            {
+              "id": "mobile_base",
+              "name": "轮式底盘",
+              "name_en": "Wheeled bases",
+              "note": "第 4 步导入开源整机模板"
+            },
+            {
+              "id": "mobile_manipulator",
+              "name": "移动操作",
+              "name_en": "Mobile manipulators",
+              "note": "第 4 步导入开源整机模板"
+            }
+          ]
+        },
+        {
+          "id": "legged",
+          "name": "足式",
+          "name_en": "Legged robots",
+          "children": [
+            {
+              "id": "quadruped",
+              "name": "四足",
+              "name_en": "Quadrupeds",
+              "note": "第 4 步导入开源整机模板"
+            },
+            {
+              "id": "biped",
+              "name": "双足",
+              "name_en": "Bipeds",
+              "note": "第 4 步导入开源整机模板"
+            },
+            {
+              "id": "humanoid",
+              "name": "人形",
+              "name_en": "Humanoids",
+              "note": "第 4 步导入开源整机模板"
+            }
+          ]
+        },
+        {
+          "id": "drone",
+          "name": "无人机",
+          "name_en": "Drones",
+          "note": "第 4 步导入开源整机模板"
+        }
+      ]
+    }
+  ]
+}

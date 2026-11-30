@@ -2358,7 +2358,6 @@
 "不能生成 BOM：{}": "Cannot make the BOM: {}",
 "定制要求（订货时提供给厂商）：\n": "Custom requirements (give these to the vendor when ordering):\n",
 "不能导出：{}": "Cannot export: {}",
-"全部品类": "All categories",
 "<p>{} · <code>{}</code><br>来源：{} · 已复核 {} · 许可 {}</p>": "<p>{} · <code>{}</code><br>Source: {} · reviewed {} · licence {}</p>",
 "<h4>参数</h4>": "<h4>Parameters</h4>",
 "<h4>端口</h4>": "<h4>Ports</h4>",
@@ -3349,5 +3348,17 @@
 "上限": "upper limit",
 "下限": "lower limit",
 "最优点的变量 {} = {} 在{}（{}）上：真正的最优可能在范围外，考虑放宽范围": "At the best point variable {} = {} is on the {} ({}): the true optimum may lie outside the range; consider widening it",
-"约束 {} 起作用：最优点 {}，{} {}，余量 {}——结论受这条约束限制，放宽它目标还能更好": "Constraint {} is active: best point {}, {} {}, margin {} — the result is limited by this constraint and would improve if it were relaxed"
+"约束 {} 起作用：最优点 {}，{} {}，余量 {}——结论受这条约束限制，放宽它目标还能更好": "Constraint {} is active: best point {}, {} {}, margin {} — the result is limited by this constraint and would improve if it were relaxed",
+"型式": "Type",
+"堵转扭矩": "Stall torque",
+"最大推力": "Max thrust",
+"最大行程": "Max stroke",
+"直线模组": "Linear module",
+"空载转速": "No-load speed",
+"{}（还没有）": "{} (none yet)",
+"分类树：点一个分类，下面列出它包含的零件；灰色的分类还没有零件": "Category tree: click a category to list the parts in it; greyed categories have no parts yet",
+"示例：": "Example:",
+"选一个示例…": "Choose an example…",
+"选中就把示例的需求原话填进上面，再点“开始设计”回放（不调用 AI）": "Choosing one fills in the example's requirement above; then click “Start design” to replay it (no AI call)",
+"没有开始：{}（没有密钥时可以在“示例”下拉里选一个回放录制）": "Not started: {} (without a key, choose an example from the “Example” list to replay a recording)"
 }

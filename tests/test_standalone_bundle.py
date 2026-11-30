@@ -53,7 +53,7 @@ def test_bundle_contents(built):
                 "examples/robots/sewing-loader-xyz/requirement.txt", "examples/robots/sewing-loader-xyz/out/cad-result.json",
                 "examples/robots/sewing-loader-xyz-bridge/gantry.json", "examples/robots/sewing-loader-xyz-bridge/out/cad-result.json"):
         assert (dest / rel).exists(), rel
-    assert any((dest / "data/library").glob("*/*.json"))
+    assert any((dest / "data/library").glob("*/*.json")) and (dest / "data/taxonomy/robot.json").exists()   # 分类树（ADR-0142）
     assert not list(dest.rglob("__pycache__"))
     assert not (dest / "data/raw").exists() and not (dest / "factory").exists()
 

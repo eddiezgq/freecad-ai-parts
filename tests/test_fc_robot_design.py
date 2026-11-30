@@ -198,7 +198,7 @@ def test_start_without_a_key_says_why(gui, lib, monkeypatch):
     p = P.RobotDesignPanel(lib, None, client_factory=no_key)
     p.text.setPlainText("一台三轴臂")
     p.start()
-    assert "没有开始" in p.progress.text() and "载入示例" in p.progress.text() and p.go.isEnabled()
+    assert "没有开始" in p.progress.text() and "“示例”下拉" in p.progress.text() and p.go.isEnabled()
 
 
 def test_steps_table_and_progress_update_while_running(gui, lib, monkeypatch):
@@ -269,8 +269,10 @@ def test_panel_gantry_example(gui, gcase, lib, tmp_path):
     from freecad_addon.gui.robot_design_panel import RobotDesignPanel
 
     p = RobotDesignPanel(lib, None, client_factory=lambda: None, fea_log=tmp_path / "fea.json")
-    assert set(p.examples) == set(C.EXAMPLES)
-    p.examples[C.GANTRY_NAME].click()
+    box = p.example_box
+    assert [box.itemData(i) for i in range(1, box.count())] == list(C.EXAMPLES) and box.itemData(0) is None   # 下拉：先是“选一个示例…”
+    p.choose_example(C.GANTRY_NAME)
+    assert box.currentData() == C.GANTRY_NAME
     assert "1500 mm" in p.text.toPlainText() and p.replay
     table = [{"step": s, "who": "代码", "status": "pass", "seconds": 1.0, "note": ""} for s in C.GANTRY_STEPS]
     p.done({"out_dir": str(gcase), "steps": table, "status": "pass", "stopped_at": None, "replay": True, "do_fea": True,

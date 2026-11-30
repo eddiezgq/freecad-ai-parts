@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # 运行时要的全部内容（相对仓库根）。data/raw、数据库、数字工厂、开发脚本不进包。
 PACKAGES = ("freecad_addon", "engine", "kb", "analysis", "assist", "mcp_server", "llm_gateway", "ingest", "licensing")
-DATA = ("schema", "data/library", "data/sources.yaml", "tests/golden", "tests/recordings/requirement",
+DATA = ("schema", "data/library", "data/taxonomy", "data/sources.yaml", "tests/golden", "tests/recordings/requirement",
         "tests/recordings/design", "examples/ai-design/ls-upper-shaft/requirement.txt",   # AI 设计零件的示例与回放（ADR-0100 42.4）
         "tests/recordings/joint_design", "examples/ai-design/cobot-j2/requirement.txt",    # 关节空心轴的示例与回放（42.5 第 7 步）
         "examples/robots", "tests/recordings/robot_design",   # AI 设计整机三个示例（机械臂、两个龙门）的案例与回放（ADR-0115 44.5.5 第三步）

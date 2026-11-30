@@ -1,21 +1,20 @@
-"""库浏览器（ADR-0048 第 3 条）：在 FreeCAD 中按品类、文字、参数范围搜零件，看参数出处与复核状态，放入布局。
+"""库浏览器（ADR-0048 第 3 条；分类树 ADR-0142）：在 FreeCAD 中按分类树、文字、参数范围搜零件，看参数出处与复核状态，放入布局。
 
-筛选与详情的整理在 core/browser.py（纯函数）；“放入布局”经共用工具宿主调用 place_component，与 AI 走同一套工具。
+筛选与详情的整理在 core/browser.py、分类树在 kb/taxonomy.py（纯函数）；“放入布局”经共用工具宿主调用 place_component，
+与 AI 走同一套工具。
 """
 
 from __future__ import annotations
 
 import html
 
-from PySide import QtCore, QtWidgets
+from PySide import QtCore, QtGui, QtWidgets
 
 from assist.i18n import lang
 from assist.i18n import tr as T
 from freecad_addon.core import browser as core
 from freecad_addon.gui.host import ToolsHost, get_host
-from kb import completeness
-
-ALL = "全部品类"
+from kb import completeness, taxonomy
 
 
 class LibraryBrowser(QtWidgets.QDockWidget):
@@ -32,10 +31,9 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         lay = QtWidgets.QVBoxLayout(body)
         self.header = QtWidgets.QLabel(T(self.host.note))
         self.header.setWordWrap(True)
-        self.category = QtWidgets.QComboBox()
-        self.category.addItem(T(ALL), None)
-        for key, name in core.CATEGORIES.items():
-            self.category.addItem(T(name), key)
+        self.tree = QtWidgets.QTreeWidget()
+        self.tree.setHeaderHidden(True)
+        self.tree.setToolTip(T("分类树：点一个分类，下面列出它包含的零件；灰色的分类还没有零件"))
         self.text = QtWidgets.QLineEdit()
         self.text.setPlaceholderText(T("型号或厂商，如 csf 25、sgm7j"))
         self.param = QtWidgets.QComboBox()
@@ -56,8 +54,9 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.report_button.setToolTip(T("全库每个零件缺哪些数据、缺了哪些校验会待确认、先补哪个；导出 Excel（ADR-0099）"))
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
-        for w in (self.header, self.category, self.text):
-            lay.addWidget(w)
+        lay.addWidget(self.header)
+        lay.addWidget(self.tree, 3)
+        lay.addWidget(self.text)
         lay.addLayout(rng)
         lay.addWidget(self.table, 2)
         lay.addWidget(self.detail, 3)
@@ -68,7 +67,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         lay.addWidget(self.status)
         self.setWidget(body)
 
-        self.category.currentIndexChanged.connect(lambda *_: self._category_changed())
+        self.tree.itemSelectionChanged.connect(lambda *_: self._category_changed())
         for w in (self.text, self.lo, self.hi):
             w.textChanged.connect(lambda *_: self.refresh())
         self.param.currentIndexChanged.connect(lambda *_: self.refresh())
@@ -77,12 +76,67 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.report_button.clicked.connect(lambda *_: self.export_report())
         self.placed.connect(self._placed, QtCore.Qt.QueuedConnection)
         self._rows: list[core.Row] = []
-        self._category_changed()
+        self._outline: list[taxonomy.Node] = []
+        self.reload_tree()
+
+    # ------------------------------------------------------------ 分类树
+
+    def reload_tree(self) -> None:
+        """按当前的库重建分类树（企业库换了、导入了新零件后调用）；尽量保持原来选中的节点"""
+        keep = self.node_key()
+        self._outline = taxonomy.outline(taxonomy.load(), self.host.library().all())
+        self.tree.blockSignals(True)
+        self.tree.clear()
+        en = lang() != "zh"
+
+        def add(parent, node: taxonomy.Node):
+            name = node.name_en if en and not node.auto else node.name      # 厂商、系列节点用原名
+            label = f"{name} ({len(node.ids)})" if node.ids else T(f"{name}（还没有）")
+            item = QtWidgets.QTreeWidgetItem(parent, [label])
+            item.setData(0, QtCore.Qt.UserRole, node.key)
+            if node.note and not en:                                        # 说明是树文件里的中文，英文界面不显示
+                item.setToolTip(0, node.note)
+            if node.empty:
+                item.setForeground(0, QtWidgets.QApplication.palette().brush(QtGui.QPalette.Disabled, QtGui.QPalette.Text))
+            for c in node.children:
+                add(item, c)
+            return item
+
+        for node in self._outline:
+            add(self.tree, node).setExpanded(True)
+        self.tree.blockSignals(False)
+        self.select_node(keep or self._outline[0].key)
+
+    def node_key(self) -> str | None:
+        items = self.tree.selectedItems()
+        return items[0].data(0, QtCore.Qt.UserRole) if items else None
+
+    def node(self) -> taxonomy.Node | None:
+        key = self.node_key()
+        return taxonomy.find(self._outline, key) if key else None
+
+    def select_node(self, key: str) -> bool:
+        """选中分类树里的一个节点（树节点 id，或“叶节点 id/厂商”）；找不到时返回 False"""
+        it = QtWidgets.QTreeWidgetItemIterator(self.tree)
+        while it.value():
+            item = it.value()
+            if item.data(0, QtCore.Qt.UserRole) == key:
+                self.tree.setCurrentItem(item)          # 选中变了会经 itemSelectionChanged 刷新列表
+                item.setSelected(True)
+                self._category_changed()
+                return True
+            it += 1
+        return False
 
     # ------------------------------------------------------------ 列表
 
+    @property
+    def current_category(self) -> str | None:
+        node = self.node()
+        return node.category if node else None
+
     def _category_changed(self) -> None:
-        cat = self.category.currentData()
+        cat = self.current_category
         self.param.blockSignals(True)
         self.param.clear()
         self.param.addItem(T("按参数范围（不限）"), None)
@@ -100,10 +154,12 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             return None
 
     def refresh(self) -> None:
-        cat, path = self.category.currentData(), self.param.currentData()
+        node = self.node()
+        cat, path = self.current_category, self.param.currentData()
         lo, hi = self._num(self.lo.text()), self._num(self.hi.text())
         ranges = {path: (lo, hi)} if path and (lo is not None or hi is not None) else None
-        self._rows = core.rows(self.host.library().all(), cat, self.text.text(), ranges)
+        self._rows = core.rows(self.host.library().all(), cat, self.text.text(), ranges,
+                               only=node.ids if node is not None else None)
         labels = [label for label, _ in core.KEY_FIELDS.get(cat or "", [])]
         heads = ["厂商", "型号"] + (labels if cat else ["品类"])
         self.table.setColumnCount(len(heads))

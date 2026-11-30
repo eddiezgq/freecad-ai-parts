@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 CATEGORIES = {"servo_motor": "电机", "reducer": "减速器", "drive": "驱动器", "bearing": "轴承", "adapter": "转接件",
               "custom_part": "自制件", "purchased_part": "外购件", "stepper_motor": "步进电机",
-              "smart_actuator": "关节模组"}
+              "smart_actuator": "关节模组", "linear_module": "直线模组", "gripper": "抓手", "fastener": "紧固件"}
 INSTANCE_BASE = {"servo_motor": "motor", "reducer": "reducer", "drive": "drive", "bearing": "bearing",
                  "adapter": "adapter"}
 
@@ -27,6 +27,11 @@ KEY_FIELDS: dict[str, list[tuple[str, str]]] = {
     "bearing": [("内径", "ports/inner/diameter_mm"), ("外径", "ports/outer/diameter_mm"),
                 ("宽度", "params/width_mm")],
     "adapter": [],
+    "smart_actuator": [("堵转扭矩", "params/stall_torque_nm"), ("空载转速", "params/no_load_speed_rpm"),
+                       ("质量", "params/mass_kg")],
+    "linear_module": [("最大行程", "params/max_stroke_mm"), ("最大推力", "params/max_thrust_n"),
+                      ("重复定位精度", "params/repeatability_mm"), ("质量", "params/mass_kg")],
+    "gripper": [("型式", "params/gripper_type"), ("质量", "params/mass_kg")],
 }
 
 UNITS = (("_kgm2", "kg·m²"), ("_nm_per_arcmin", "N·m/arcmin"), ("_nm_per_a", "N·m/A"), ("_nm", "N·m"),
@@ -112,14 +117,18 @@ class Row:
 
 
 def rows(components: Iterable[Mapping], category: str | None = None, text: str = "",
-         ranges: Mapping[str, tuple[float | None, float | None]] | None = None) -> list[Row]:
-    """筛选：品类相同；文字出现在 id、厂商或型号中（不分大小写）；每个范围条件的参数落在 [lo, hi] 内。
-    参数缺失或不是数的组件，在有该参数的范围条件时不显示。"""
+         ranges: Mapping[str, tuple[float | None, float | None]] | None = None,
+         only: Iterable[str] | None = None) -> list[Row]:
+    """筛选：品类相同；只要分类树节点下的（only 给零件 id）；文字出现在 id、厂商或型号中（不分大小写）；
+    每个范围条件的参数落在 [lo, hi] 内。参数缺失或不是数的组件，在有该参数的范围条件时不显示。"""
     words = text.casefold().split()
+    keep = None if only is None else set(only)
     out = []
     for comp in components:
         cat = comp.get("category", "")
         if category and cat != category:
+            continue
+        if keep is not None and comp.get("id") not in keep:
             continue
         hay = " ".join(str(comp.get(k, "")) for k in ("id", "vendor", "model")).casefold()
         if any(w not in hay for w in words):
