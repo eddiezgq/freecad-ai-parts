@@ -30,6 +30,7 @@ class _Chain:
     def __init__(self, system: System):
         self.req = system.requirement
         self.eta_note = ""
+        self.eta_miss = None              # 效率曲线查不到的原因（线索第 73 条）
         self.motor = system.one("servo_motor")
         self.reducer = system.one("reducer")
         self.many = system.too_many("servo_motor", "reducer")
@@ -48,6 +49,8 @@ class _Chain:
                 hit = efficiency.lookup(curve, n_in, self.req.get("ambient_temp_c"))
                 if hit:
                     self.eta_lo, self.eta_hi, self.eta_note = hit
+                else:
+                    self.eta_miss = efficiency.out_of_range(curve, n_in, self.req.get("ambient_temp_c"))
         self.motor_port = f"{self.motor}.shaft" if self.motor else None
         self.reducer_port = f"{self.reducer}.input_bore" if self.reducer else None
 
@@ -65,7 +68,8 @@ def _le(name: str, measured: float | None, limit: float | None, unit: str, ports
         missing: str, fail_status: str = FAIL) -> Finding:
     """measured ≤ limit 为 pass；任一缺失为 unknown。"""
     if measured is None or limit is None:
-        return Finding(UNKNOWN, f"{what}：缺少{missing}", ports)
+        why = missing if missing.startswith(("所需输入转速", "环境温度")) else f"缺少{missing}"   # 线索第 73 条：说真实原因
+        return Finding(UNKNOWN, f"{what}：{why}", ports)
     ok = measured <= limit * (1 + 1e-12)
     sign = "≤" if ok else ">"
     shown = {"N*m": " N·m", "rpm": " rpm", "1": ""}.get(unit, f" {unit}")
@@ -84,7 +88,7 @@ def c4(system: System) -> CheckResult:
     res = CheckResult("C4")
     if ch.motor:
         motor_side = t / (ch.i * ch.eta_lo) if ch.i and ch.eta_lo else None
-        missing = "减速比或效率" if motor_side is None else "电机额定扭矩"
+        missing = (ch.eta_miss or "减速比或效率") if motor_side is None else "电机额定扭矩"
         res.findings.append(_le("电机额定扭矩", motor_side, ch.m("rated_torque_nm"), "N*m", ch.ports,
                                 _with_note("连续扭矩折算到电机侧", ch), missing))
     if ch.reducer:
@@ -106,7 +110,7 @@ def c5(system: System) -> CheckResult:
     res = CheckResult("C5")
     if ch.motor:
         motor_side = t / (ch.i * ch.eta_lo) if ch.i and ch.eta_lo else None
-        missing = "减速比或效率" if motor_side is None else "电机峰值扭矩"
+        missing = (ch.eta_miss or "减速比或效率") if motor_side is None else "电机峰值扭矩"
         res.findings.append(_le("电机峰值扭矩", motor_side, ch.m("peak_torque_nm"), "N*m", ch.ports,
                                 _with_note("峰值扭矩折算到电机侧", ch), missing))
     if ch.reducer:

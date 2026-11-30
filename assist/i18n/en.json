@@ -2780,9 +2780,6 @@
 "私有编码器协议缺少厂商信息": "Proprietary encoder protocol without vendor information",
 "私有编码器协议，厂商一致（{}）": "Proprietary encoder protocol, same vendor ({})",
 "私有编码器协议厂商不同：电机 {}，驱动器 {}": "Proprietary encoder protocol, different vendors: motor {}, drive {}",
-"效率按曲线取（ADR-0047）：{} rpm 曲线": "efficiency from the curve (ADR-0047): {} rpm curve",
-"{}，需求未给环境温度，取最低 {}": "{}; no ambient temperature in the requirement, lowest value {} used",
-"{}，环境温度 {} °C，取 {}": "{}; ambient {} °C, {} used",
 "C1：{}": "C1: {}",
 "{} 的连接只判类型与方向，其余在系统校验或布局中处理": "For {} connections only type and direction are checked; the rest is handled in the system checks or the layout",
 "总线协议交集：{}": "Common fieldbus protocols: {}",
@@ -2797,7 +2794,6 @@
 "实例 {} 的位姿不合法：{}": "Invalid pose for instance {}: {}",
 "{}（{}；未计轻载效率补偿系数）": "{} ({}; light-load efficiency compensation not included)",
 "电机峰值扭矩经减速后 {} N·m > 减速器瞬间允许最大 {} N·m，须在驱动器设置扭矩限幅{}": "Motor peak torque through the reducer {} N·m > reducer momentary maximum {} N·m; set a torque limit in the drive{}",
-"{}：缺少{}": "{}: {} missing",
 "系统中没有电机和减速器": "The system has no motor and reducer",
 "减速比或效率": "ratio or efficiency",
 "电机额定扭矩": "Motor rated torque",
@@ -3377,5 +3373,12 @@
 "输出点太少，不判": "too few output points; not judged",
 "运动副摩擦": "joint friction",
 "间隙副": "clearance joints",
-"HHT 的数值阻尼（α = {}，专门耗掉高频能量）": "HHT numerical damping (α = {}, which deliberately removes high-frequency energy)"
+"HHT 的数值阻尼（α = {}，专门耗掉高频能量）": "HHT numerical damping (α = {}, which deliberately removes high-frequency energy)",
+"环境温度": "ambient temperature",
+"所需输入转速 {} rpm 超出效率曲线范围（最高 {} rpm），查不到效率": "the required input speed {} rpm is beyond the efficiency curves (highest {} rpm); no efficiency found",
+"效率按曲线取（ADR-0047）：{} rpm 曲线，{}": "efficiency taken from the curves (ADR-0047): {} rpm curve, {}",
+"环境温度 {} °C 超出效率曲线的温度范围（{}–{} °C），查不到效率": "ambient temperature {} °C is outside the curves' temperature range ({}–{} °C); no efficiency found",
+"环境温度 {} °C，取 {}": "ambient {} °C, taking {}",
+"需求未给环境温度，取最低 {}": "no ambient temperature in the requirement, taking the lowest {}",
+"；所需输入转速 {} rpm 离曲线转速不到 {}，结论对转速敏感：按 {} rpm 曲线效率是 {}": "; the required input speed {} rpm is within {} of a curve speed, so the conclusion is speed-sensitive: on the {} rpm curve the efficiency is {}"
 }
