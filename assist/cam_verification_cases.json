@@ -1252,6 +1252,16 @@
     "en": "Siemens drilling cycles: parameters not written by WenQuest are not guessed at read-back"
    },
    "source": "SINUMERIK 840D sl / 828D Job Planning 08/2018 §20.1.21, §20.1.23; Milling Operating Manual 07/2021 §11.2.5"
+  },
+  {
+   "id": "CAM-122",
+   "test": "tests/test_cam_release_gate.py::test_process_error_blocks_release",
+   "category": "must",
+   "title": {
+    "zh": "安全底线：整机仿真通过但工艺检查有错误（快移切进工件），正式程序不出",
+    "en": "Safety baseline: machine simulation passes but a process check fails (rapid into the workpiece) — no released program"
+   },
+   "source": "ADR-0104 §4 rule 1; ADR-0106 F1"
   }
  ]
 }

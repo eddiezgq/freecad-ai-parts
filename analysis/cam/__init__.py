@@ -148,6 +148,12 @@ def _release(setup, mach, prog, out):
     ctl = setup.get("post")
     if not ctl:
         return
+    errs = [c for c in out["checks"] if c["level"] == "error"]
+    if errs:                                      # 安全底线第 1 条：“有一项不通过”不出程序（ADR-0104），工艺检查的错误也算
+        out["release"] = None
+        out["checks"].append({"line": None, "level": "error",
+                              "text": f"正式程序没有输出：检查有 {len(errs)} 项错误（ADR-0104 安全底线第 1 条），改好再算"})
+        return
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
         back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach))

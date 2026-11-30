@@ -137,7 +137,7 @@ Tick "Deviation" to colour the finished stock by its deviation from the part mod
 
 # Reading the checks
 
-- **Error (red)**: collisions, overtravel, overcut, rapid moves into the stock, spindle speed over the limit, threading in constant surface speed, milling depth of cut over the tool catalogue, tapping without a core hole or with a feed that does not match the pitch, a thread insert of the wrong form… With a machine simulation error, no program is output.
+- **Error (red)**: collisions, overtravel, overcut, rapid moves into the stock, spindle speed over the limit, threading in constant surface speed, milling depth of cut over the tool catalogue, tapping without a core hole or with a feed that does not match the pitch, a thread insert of the wrong form… With any error (from the machine simulation or from a process check), no program is output.
 - **Warning (amber)**: post processor not yet verified on a real machine, cutting power close to the main motor power, etc.
 - **Unknown (grey)**: not checked for lack of data, e.g. turning-tool head shapes, holders without an ISO 5608 code or tip offset, missing tool lengths, imported tool paths without a target shape. They do not block the output, but you should know about them.
 - **Post configurations**: five are built in — FANUC, Siemens, GSK (lathe), Huazhong HNC-8 and Heidenhain TNC (milling, conversational). Your shop's own style goes into a

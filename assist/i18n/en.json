@@ -3497,5 +3497,6 @@
 "CYCLE83 回读只认问渠写的参数：{}": "CYCLE83 read-back only accepts the parameters WenQuest writes: {}",
 "{} 回读只认问渠写的参数（{} 个）、循环前要有 X、Y 定位和 F：{}": "{} read-back only accepts the parameters WenQuest writes ({} of them), with an X, Y position and F before the cycle: {}",
 "{} 回读只认问渠写的参数：{}": "{} read-back only accepts the parameters WenQuest writes: {}",
-"{} 的退回平面 {} 要等于循环前刀所在的 Z（同 G98）：{}": "{}: the retraction plane {} must equal the tool Z before the cycle (as G98): {}"
+"{} 的退回平面 {} 要等于循环前刀所在的 Z（同 G98）：{}": "{}: the retraction plane {} must equal the tool Z before the cycle (as G98): {}",
+"正式程序没有输出：检查有 {} 项错误（ADR-0104 安全底线第 1 条），改好再算": "No released program: the checks found {} error(s) (ADR-0104 safety baseline rule 1); fix them and recompute"
 }

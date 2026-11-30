@@ -141,8 +141,10 @@ def test_num_cylinder_feed_scaled_to_tool_radius(tmp_path, monkeypatch):
 
 def test_num_mill_turn_refusals(tmp_path, monkeypatch):
     """不出：G22 里 G01 段 X、C 同变；进 G22 前 C 不知道；车铣块外 C 参与切削（ADR-0132）；B 轴车铣配置；内置配置没写车铣 M 代码"""
-    mv = [{"t": "rapid", "x": 60, "c": 0, "z": -10}, {"t": "feed", "x": 44, "c": 30, "z": -10, "f": 100}]
+    mv = [{"t": "rapid", "x": 60, "c": 0, "z": -10}, {"t": "feed", "x": 44, "c": 30, "z": -10, "f": 100},
+          {"t": "rapid", "x": 60, "c": 30, "z": -10}]                        # 径向退出：程序本身没有别的错误，只看 NUM 拒出的原因
     p = _run_nmt(tmp_path, monkeypatch, mv)
+    assert not [c for c in p["checks"] if c["level"] == "error" and "正式程序没有输出" not in c["text"]]
     assert p["release"] is None and any("X、C 都变" in c["text"] for c in p["checks"])
     with pytest.raises(num.NumError, match="C 的位置不知道"):
         num.to_num("O1001\nG21 G18 G40 G97 G99\nG07.1 C25.0\nG00 X60.0 Z-10.0\n", True)
