@@ -554,6 +554,71 @@ def self_stress(sysm: System, q, t, rel_tol=1e-8):
     return unique, systems
 
 
+STRESS_DIR = 0.2        # 某方向的自平衡分量超过本运动副最大分量的这个比例：这个方向的反力不唯一（线索第 18、81 条）
+_AX = "xyz"
+
+
+def indeterminate(sysm: System, q, t, rel_tol=1e-8):
+    """反力不唯一的方向（《多体动力学》书第 8 章线索第 18、81 条，问渠 CAD 0.5 细则 A1-2）。
+    原来只报“删掉 R4 z、R4 f_i·h_j、R4 g_i·h_j”（内部记号）和整副“不完整”，看不出是哪个方向的力被任意分配。
+    这里取全部约束雅可比左零空间的正交基，把每个基向量折成各运动副处的力和力矩（地面系），
+    按“投影到左零空间后的模长”判各分量——与基怎么取无关。平面机构（转动副轴线都平行）再分出平面外、平面内各几组。
+    返回 {"joints": {jid: ["Fz", "Tx", ...]}, "count": 组数, "plane_normal": [..] 或 None, "out_of_plane": n, "in_plane": n}"""
+    rows = list(sysm.rows)
+    J = sysm.jac(q, t, rows)
+    out = {"joints": {}, "count": 0, "plane_normal": None, "out_of_plane": None, "in_plane": None}
+    if J.shape[0] == 0:
+        return out
+    U, sv, _ = np.linalg.svd(J, full_matrices=True)
+    tol = max(J.shape) * np.finfo(float).eps * max(sv[0], 1.0) * 1e3
+    Y = U[:, int(np.sum(sv > tol)):]
+    out["count"] = Y.shape[1]
+    if Y.shape[1] == 0:
+        return out
+    idx = {id(r): k for k, r in enumerate(rows)}
+    blocks = {}
+    for jid, info in sysm.joints.items():
+        ks = [idx[id(sysm.rows[r])] for r in info["rows"]]
+        jb = info["j"] if info["j"] >= 0 else info["i"]
+        s_ = info["sj"] if info["j"] >= 0 else info["si"]
+        sw = A_of(sysm.rp(q, jb)[1]) @ s_
+        W = np.zeros((6, Y.shape[1]))
+        for c in range(Y.shape[1]):
+            gen = -J[ks].T @ Y[ks, c] if ks else np.zeros(sysm.n)
+            F, Nn = _gen_to_wrench(sysm, q, jb, gen)
+            W[:, c] = np.r_[F, Nn - np.cross(sw, F)]
+        blocks[jid] = W
+    scale = max((float(np.max(np.linalg.norm(W, axis=1))) for W in blocks.values()), default=0.0) or 1.0
+    for jid, W in blocks.items():
+        nrm = np.linalg.norm(W, axis=1)
+        if nrm.max() <= rel_tol * scale:
+            continue
+        out["joints"][jid] = [("F" if k < 3 else "T") + _AX[k % 3] for k in range(6) if nrm[k] > STRESS_DIR * nrm.max()]
+    n = _plane_normal(sysm, q)
+    if n is not None:
+        P_in = np.eye(3) - np.outer(n, n)
+        rows_in = [np.r_[P_in @ W[:3, :], (n @ W[3:, :])[None, :]] for W in blocks.values()]
+        r_in = int(np.linalg.matrix_rank(np.vstack(rows_in), tol=1e-8 * scale)) if rows_in else 0
+        out |= {"plane_normal": n.tolist(), "in_plane": r_in, "out_of_plane": Y.shape[1] - r_in}
+    return out
+
+
+def _plane_normal(sysm, q):
+    """转动副轴线都平行（平面机构用空间副写成）时返回轴线方向（地面系单位向量），否则 None"""
+    axes = []
+    for info in sysm.joints.values():
+        if info.get("type") != "revolute" or info.get("h") is None:
+            return None
+        b = info["i"]
+        a = np.asarray(info["h"], float) if b < 0 else A_of(sysm.rp(q, b)[1]) @ np.asarray(info["h"], float)
+        axes.append(a / np.linalg.norm(a))
+    if len(axes) < 2 or any(np.linalg.norm(np.cross(axes[0], a)) > 1e-9 for a in axes[1:]):
+        return None
+    n = axes[0]
+    k = int(np.argmax(np.abs(n)))
+    return n * np.sign(n[k])
+
+
 def _gen_to_wrench(sysm, q, b, gen):
     F = gen[7 * b:7 * b + 3]
     Qp = gen[7 * b + 3:7 * b + 7]
