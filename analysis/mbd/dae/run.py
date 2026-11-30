@@ -425,6 +425,31 @@ def _fast_spin(sysm, rec, info):
     return best
 
 
+def _creep_summary(sysm, rec) -> list[str]:
+    """ADR-0145（书线索第 30 条）：正则化摩擦在速度为 0 时摩擦也为 0，本该静止的运动副会慢慢蠕滑。
+    后一半时间里相对速度一直在静摩擦区（< stiction_speed）却仍在动的，报出蠕滑速度与累计滑移，并说明蠕滑公式"""
+    out = []
+    if not rec.q or len(rec.q) < 4:
+        return out
+    half = len(rec.q) // 2
+    for jid, info in sysm.joints.items():
+        fr = info.get("friction")
+        if not fr or fr.get("law") == "stick_slip":
+            continue
+        rot = info["type"] == "revolute"
+        ks = [sysm.joint_kin(np.asarray(q), np.asarray(qd), info) for q, qd in zip(rec.q, rec.qd, strict=True)]
+        vel = np.array([k[1] if rot else k[3] for k in ks])
+        pos = np.array([k[0] if rot else k[2] for k in ks])
+        late = np.abs(vel[half:])
+        if late.max() >= fr["vs"] or late.max() < 1e-3 * fr["vs"]:
+            continue
+        sc, u = (180 / math.pi, "°") if rot else (1000.0, "mm")
+        out.append(f"运动副 {jid} 在静摩擦区里蠕滑：后一半时间相对速度 {np.mean(late) * sc:.3g} {u}/s（静摩擦过渡速度 {fr['vs'] * sc:.3g} {u}/s），"
+                   f"全程累计滑移 {abs(pos[-1] - pos[0]) * sc:.3g} {u}。正则化摩擦在速度为 0 时摩擦为 0，蠕滑速度约为"
+                   f"“把静摩擦要承担的力按 μ 随速度线性升到 μs 反推出的速度”，不能真正静止；要静止请用 friction.law = stick_slip（ADR-0145）")
+    return out
+
+
 def run_model(model: dict, base_dir=None):
     sysm = M.build(model, base_dir)
     an = model["analysis"]
@@ -455,6 +480,12 @@ def run_model(model: dict, base_dir=None):
         atol = float(an.get("atol", sug.get("atol", 1e-10)))
         if sug and (method != "DOP853" or rtol != 1e-8):      # 和原来的缺省一样（DOP853、1e-8）就不啰嗦
             adv_msgs.append("模型没写积分器，按模型选了 {}（rtol {:.0e}）：{}".format(method, rtol, sug["reason"]))
+    stick = [jid for jid, info in sysm.joints.items() if (info.get("friction") or {}).get("law") == "stick_slip"]
+    if stick and method == "HHT" and typ in advise.DYNAMIC:
+        if an.get("integrator"):
+            raise M.ModelError(f"运动副 {'、'.join(stick)} 用了 stick_slip 摩擦律（ADR-0145），HHT 积分器还不支持，请改用 DOP853 或 Radau")
+        method = "DOP853"                   # 自动选的 HHT 换成 DOP853，并说明
+        adv_msgs.append(f"运动副 {'、'.join(stick)} 用了 stick_slip 摩擦律，HHT 还不支持，改用 DOP853")
     if method == "HHT":                     # ADR-0098：二阶隐式，缺省容差放宽到它的精度档
         from analysis.mbd.dae import hht
 
@@ -560,6 +591,7 @@ def run_model(model: dict, base_dir=None):
                         "被删约束在运动中实际拉开多少，见“约束残差（全部约束）”核查".format("、".join(nr["joints"]), nr["sigma_rel"]))
     bodies, joints, motions, reqs, energy, meas, cont = _series(rec, sysm)
     messages += _contact_summary(sysm, cont, t_end / max(steps, 1))
+    messages += _creep_summary(sysm, rec)
 
 
     if joints and rec.q:

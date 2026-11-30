@@ -384,6 +384,39 @@ def accel(sysm: System, q, qd, t, rows, J=None):
     return x[:sysm.n], x[sysm.n:]
 
 
+STICK_RATE = 200.0          # ADR-0145：锁住时把残余相对速度拉回 0 的速率（1/s）
+
+
+def _has_stick(sysm, jids):
+    return any(sysm.joints[j]["friction"].get("law") == "stick_slip" for j in jids)
+
+
+def _stick_required(sysm, q, qd, solve, Q0, gam):
+    """stick_slip（ADR-0145）：让运动副相对加速度 = −STICK_RATE·相对速度所需的摩擦（转动副按摩擦力，即力矩 / 销半径）。
+    相对加速度是 q̈ 的线性函数加上与 q̈ 无关的项（标架随构件转的那部分，用沿 q̇ 的差分取）"""
+    n, zeros = sysm.n, np.zeros(len(gam))
+
+    def rel(info, qq, vv):
+        _, w, _, v = sysm.joint_kin(qq, vv, info)
+        return w if info["type"] == "revolute" else v
+
+    def required(jid, info, F, N):
+        fr = info["friction"]
+        x0 = solve(np.concatenate([Q0 + sysm.Q_extra(q, qd, F, N), gam]))[:n]
+        Fu, Nu = np.zeros_like(F), np.zeros_like(N)
+        sysm._apply_friction(Fu, Nu, q, qd, info, fr, 1.0)
+        xu = solve(np.concatenate([sysm.Q_extra(q, qd, Fu, Nu), zeros]))[:n]
+        v = rel(info, q, qd)
+        eps = 1e-7
+        drift = (rel(info, q + eps * qd, qd) - v) / eps
+        a0, au = rel(info, q, x0) + drift, rel(info, q, xu)
+        if abs(au) < 1e-300:
+            return 0.0
+        return (-STICK_RATE * v - a0) / au
+
+    return required
+
+
 def _friction_fixed_point(sysm, q, qd, t, J, rows, jids, Q0, gam, solve, x):
     """摩擦力随约束反力变：不动点 x = g(x)（反力 → 摩擦 → 反力）。
 
@@ -393,9 +426,11 @@ def _friction_fixed_point(sysm, q, qd, t, J, rows, jids, Q0, gam, solve, x):
     加速后仍不收敛时看普通迭代估出的增益——≥ 1 是没有解（自锁），报“可能自锁”；< 1 记进 sysm.friction_log，
     由 run_model 报“摩擦迭代不收敛”。
     """
+    req = _stick_required(sysm, q, qd, solve, Q0, gam) if _has_stick(sysm, jids) else None
+
     def g(x_):
         react = _joint_forces(sysm, q, J, x_[sysm.n:], rows, jids)
-        Fx, Nx = sysm.friction_wrenches(q, qd, react)
+        Fx, Nx = sysm.friction_wrenches(q, qd, react, required=req)
         return solve(np.concatenate([Q0 + sysm.Q_extra(q, qd, Fx, Nx), gam])), react
 
     return _fp_iterate(sysm, t, g, x, "_friction_x")
