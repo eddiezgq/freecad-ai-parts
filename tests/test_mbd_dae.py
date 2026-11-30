@@ -311,3 +311,13 @@ def test_run_through_analysis_registry_without_mujoco_requirement():
     assert analysis.get("mbd").needs({"model": _slider_crank()}) == ["numpy", "scipy"]
     bad = analysis.run("mbd", {"model": {**_slider_crank(), "analysis": {"type": "dynamic", "end_time_s": 1}}})
     assert bad["status"] == "failed" and "运动学" in bad["messages"][0]
+
+
+def test_andrews_work_balance():
+    """《多体动力学》书第 32 章线索第 51 条（问渠 CAD 0.5 细则 A2-8）：有恒力矩和弹簧时能量核查原来判 unknown；
+    现在按动能定理（动能变化 = 外力和驱动做的功）判，Andrews 机构 0.03 s 通过"""
+    from analysis.mbd.dae.run import run_model
+
+    data, _ = run_model(andrews.model(steps=300, rtol=1e-10, atol=1e-12))
+    ev = next(v for v in data["verification"] if v["key"] == "energy_drift")
+    assert ev["status"] == "pass" and ev["value"] < 1e-5, ev

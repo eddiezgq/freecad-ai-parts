@@ -935,7 +935,6 @@
 "有限元强度 · 固有频率": "FEA strength · natural frequencies",
 "有限元辅助几何": "FEA helper geometry",
 "有限元：{}": "FEA: {}",
-"有驱动、阻尼或外力，系统不守恒，不判": "There are drives, damping or external forces; the system is not conservative, not judged",
 "未定": "not set",
 "未知": "unknown",
 "未知（不在 git 仓库里）": "unknown (not in a git repository)",
@@ -1371,7 +1370,6 @@
 "网格误差估计 {}（≤ {}）": "Estimated mesh error {} (≤ {})",
 "网格误差估计 {}，大于 {}：再加密网格": "Estimated mesh error {}, more than {}: refine the mesh further",
 "网格质量": "Mesh quality",
-"能量守恒": "Energy conservation",
 "能量守恒（无驱动、无阻尼、无外力时的相对漂移）": "Energy conservation (relative drift with no drives, damping or external forces)",
 "能量核查不通过：守恒系统的总能量相对漂移 {}（限值 {}），积分结果不可信。请收紧 rtol、增加输出步数，或检查高速转动、很硬的力元": "Energy check failed: the total energy of this conservative system drifted by {} (limit {}); the integration result is not reliable. Tighten rtol, add output steps, or check fast rotation and very stiff force elements",
 "自制件": "Custom part",
@@ -3371,5 +3369,13 @@
 "；另外": "; also ",
 "{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动用 HHT 误差大、能量漂移大；建议改用 DOP853、rtol 1e-10，输出点加到 {} 个以上": "{} is {:.4g} rad/s, turning {:.3g} rad per output interval: HHT has large errors and energy drift for fast rotation; use DOP853 with rtol 1e-10 and at least {} output steps",
 "{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动，建议输出点加到 {} 个以上、rtol 收紧到 1e-10": "{} is {:.4g} rad/s, turning {:.3g} rad per output interval: fast rotation; use at least {} output steps and tighten rtol to 1e-10",
-"模型没写积分器，按模型选了 {}（rtol {:.0e}）：{}": "The model names no integrator; chose {} (rtol {:.0e}) from its contents: {}"
+"模型没写积分器，按模型选了 {}（rtol {:.0e}）：{}": "The model names no integrator; chose {} (rtol {:.0e}) from its contents: {}",
+"功能平衡（动能变化 = 外力和驱动做的功）": "Work–energy balance (change in kinetic energy = work of external forces and drives)",
+"动能变化与做功对不上：积分结果可能不可信，或输出点太稀（功按输出点积分）；可加密输出点、收紧 rtol": "the change in kinetic energy does not match the work done: the integration may be unreliable, or the output points are too sparse (work is integrated over output points); use more output steps or a tighter rtol",
+"有{}，它们做的功没单独算，不判": "has {}, whose work is not computed separately; not judged",
+"柔性构件": "flexible bodies",
+"输出点太少，不判": "too few output points; not judged",
+"运动副摩擦": "joint friction",
+"间隙副": "clearance joints",
+"HHT 的数值阻尼（α = {}，专门耗掉高频能量）": "HHT numerical damping (α = {}, which deliberately removes high-frequency energy)"
 }

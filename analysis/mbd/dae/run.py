@@ -247,6 +247,54 @@ def _contact_summary(sysm, cont, dt_out):
     return out
 
 
+WORK_LIMIT = 1e-3     # 功能平衡的相对误差限（功按输出点用端点修正的梯形公式积分，输出点稀时偏大）
+
+
+def _work_balance(sysm, rec):
+    """《多体动力学》书第 32 章线索第 51 条（问渠 CAD 0.5 细则 A2-8）：有外力、驱动、阻尼时能量核查原来直接判 unknown
+    （Andrews 机构有恒力矩和弹簧就不判）。改按动能定理核查：动能的变化 = 外力（含重力、弹簧、阻尼、力元）和驱动做的功
+    （理想约束不做功）。功按输出点上的功率 Q·q̇ + Σ 驱动力 × 驱动速度积分（端点修正的梯形公式）。
+    运动副摩擦、接触、间隙的力不在 Q 里（另算），有这些时仍判 unknown 并写明原因"""
+    from analysis.mbd.dae.expr import Jet
+
+    name = "功能平衡（动能变化 = 外力和驱动做的功）"
+    why = []
+    if any(info.get("friction") for info in sysm.joints.values()):
+        why.append("运动副摩擦")
+    kinds = {kind for kind, _ in sysm.forces}
+    for k, txt in (("contact", "接触"), ("clearance", "间隙副"), ("nlbeam", "大变形梁")):
+        if k in kinds:
+            why.append(txt)
+    if any(b.flex is not None for b in sysm.bodies):
+        why.append("柔性构件")
+    if getattr(getattr(sysm, "ctrl", None), "items", None):
+        why.append("控制器")
+    if why or len(rec.t) < 2:
+        return {"key": "energy_drift", "name": name, "value": None, "limit": WORK_LIMIT, "status": UNKNOWN,
+                "note": "有{}，它们做的功没单独算，不判".format("、".join(why)) if why else "输出点太少，不判"}
+    T, P = [], []
+    for t, q, qd, mot in zip(rec.t, rec.q, rec.qd, rec.motion, strict=True):
+        q, qd = np.asarray(q), np.asarray(qd)
+        T.append(0.5 * float(qd @ sysm.mass(q) @ qd))
+        p = float(sysm.Q(q, qd, t) @ qd)
+        for mid, mo in sysm.motions.items():
+            p += float(mot.get(mid, 0.0)) * sysm.rows[mo["row"]].fn(Jet(float(t), 1.0, 0.0)).d
+        P.append(p)
+    T, P, ts = np.array(T), np.array(P), np.array(rec.t, float)
+    W = np.concatenate([[0.0], np.cumsum(0.5 * (P[1:] + P[:-1]) * np.diff(ts))])
+    if len(ts) >= 3 and np.allclose(np.diff(ts), ts[1] - ts[0], rtol=1e-9):
+        # 端点修正的梯形公式（误差 −h²/12·(P′(t) − P′(0))，P′ 用二阶差分）：输出点稀时也到 h⁴ 级
+        h = float(ts[1] - ts[0])
+        dP = np.gradient(P, h, edge_order=2)
+        W -= h * h / 12.0 * (dP - dP[0])
+    Wabs = np.concatenate([[0.0], np.cumsum(0.5 * (np.abs(P[1:]) + np.abs(P[:-1])) * np.diff(ts))])
+    scale = max(float(np.max(np.abs(T))), float(Wabs[-1]), 1e-12)
+    err = float(np.max(np.abs(T - T[0] - W))) / scale
+    return {"key": "energy_drift", "name": name, "value": err, "limit": WORK_LIMIT, "status": PASS if err <= WORK_LIMIT else FAIL,
+            "work_j": float(W[-1]), "kinetic_change_j": float(T[-1] - T[0]),
+            "note": "" if err <= WORK_LIMIT else "动能变化与做功对不上：积分结果可能不可信，或输出点太稀（功按输出点积分）；可加密输出点、收紧 rtol"}
+
+
 def _force_elements(sysm, rec):
     """弹簧、衬套、扭簧作用在 body_j 上的力（地面系，N）和对连接点的力矩（N·m）（线索第 26 条：原来衬套力不输出）。
     做法：只留这一个力元、重力置零，调用同一个 body_wrenches（不另写一份力元公式）"""
@@ -570,8 +618,7 @@ def run_model(model: dict, base_dir=None):
                                     f"独立坐标，这次重选了 {fast['repartitions']} 次，重选处的误差会累积成章动、能量漂移。"
                                     "把 rtol 收紧到 1e-10 以下、增加输出步数，或改用 HHT（hht_alpha = 0）")
         else:
-            verification.append({"key": "energy_drift", "name": "能量守恒", "value": None, "limit": ENERGY_LIMIT,
-                                 "status": UNKNOWN, "note": "有驱动、阻尼或外力，系统不守恒，不判"})
+            verification.append(_work_balance(sysm, rec))
     if typ in ("dynamic", "static_then_dynamic"):
         _spin_stiffening(model, sysm, rec, messages)
     if info.get("stopped"):                         # 线索第 14、75 条：没算完要标出来
