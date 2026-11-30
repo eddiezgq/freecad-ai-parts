@@ -76,7 +76,8 @@ def test_damped_spring_mass_matches_closed_form():
     ref = np.array([10 + damped(t, -10, k * 1000, c * 1000, m) for t in data["times_s"]])
     record(("位移与闭式解的最大差", "max displacement difference from closed form"), float(np.max(np.abs(z - ref))), 0.0, tol=1e-6, rel=False, unit="mm", formula="欠阻尼单自由度自由振动闭式解")
     assert np.max(np.abs(z - ref)) < 1e-6
-    assert ver(data, "energy_drift")["status"] == "unknown"
+    # 0.5 起有阻尼时按动能定理核查（线索第 51 条），原来判 unknown
+    assert ver(data, "energy_drift")["status"] == "pass"
 
 
 def test_force_expression_can_use_measure():

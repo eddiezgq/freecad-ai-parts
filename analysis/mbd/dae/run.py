@@ -250,7 +250,7 @@ def _contact_summary(sysm, cont, dt_out):
 WORK_LIMIT = 1e-3     # 功能平衡的相对误差限（功按输出点用端点修正的梯形公式积分，输出点稀时偏大）
 
 
-def _work_balance(sysm, rec):
+def _work_balance(sysm, rec, hht_alpha=None):
     """《多体动力学》书第 32 章线索第 51 条（问渠 CAD 0.5 细则 A2-8）：有外力、驱动、阻尼时能量核查原来直接判 unknown
     （Andrews 机构有恒力矩和弹簧就不判）。改按动能定理核查：动能的变化 = 外力（含重力、弹簧、阻尼、力元）和驱动做的功
     （理想约束不做功）。功按输出点上的功率 Q·q̇ + Σ 驱动力 × 驱动速度积分（端点修正的梯形公式）。
@@ -267,6 +267,8 @@ def _work_balance(sysm, rec):
             why.append(txt)
     if any(b.flex is not None for b in sysm.bodies):
         why.append("柔性构件")
+    if hht_alpha:
+        why.append(f"HHT 的数值阻尼（α = {hht_alpha:g}，专门耗掉高频能量）")
     if getattr(getattr(sysm, "ctrl", None), "items", None):
         why.append("控制器")
     if why or len(rec.t) < 2:
@@ -618,7 +620,7 @@ def run_model(model: dict, base_dir=None):
                                     f"独立坐标，这次重选了 {fast['repartitions']} 次，重选处的误差会累积成章动、能量漂移。"
                                     "把 rtol 收紧到 1e-10 以下、增加输出步数，或改用 HHT（hht_alpha = 0）")
         else:
-            verification.append(_work_balance(sysm, rec))
+            verification.append(_work_balance(sysm, rec, hht_alpha))
     if typ in ("dynamic", "static_then_dynamic"):
         _spin_stiffening(model, sysm, rec, messages)
     if info.get("stopped"):                         # 线索第 14、75 条：没算完要标出来
