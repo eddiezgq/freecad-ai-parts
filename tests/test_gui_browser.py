@@ -1188,7 +1188,8 @@ def test_generate_structural_part_from_the_tree(gui):
         _pump_until(gui, lambda: "已生成" in dock.status.text() or "没有生成" in dock.status.text())
         assert "已生成并放入 bracket" in dock.status.text(), dock.status.text()
         doc = FreeCAD.getDocument("FapLayout")
-        obj = next(o for o in doc.Objects if o.Name.startswith("bracket") and hasattr(o, "Shape") and o.Shape.Solids)
+        obj = next(o for o in doc.Objects if getattr(o, "FapInstance", None) == "bracket"       # 零件本身（组、接口标记不算）
+                   and getattr(o, "FapComponent", None))
         assert obj.Shape.BoundBox.XLength == pytest.approx(55.0, abs=1e-6)            # 内距 49 + 2 × 板厚 3
         cid = next(i["component"] for i in host.layout["instances"] if i["instance"] == "bracket")
         assert host.lookup(cid)["params"]["inner_width_mm"]["value"] == 49.0           # 存方案时找得到生成件

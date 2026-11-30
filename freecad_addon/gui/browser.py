@@ -330,7 +330,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
 
     def install_drop(self) -> None:
         try:
-            self.drop_filters += view_drop.install(self.drop)
+            self.drop_filters = view_drop.install(self.drop)
         except Exception as exc:  # noqa: BLE001 —— 没有 3D 视图（或 FreeCAD 版本取不到）时只是不能拖放，按钮照样能用
             self.drop_error = str(exc)
 

@@ -10,6 +10,8 @@ from collections.abc import Callable
 from PySide import QtCore
 
 MIME = "application/x-fap-component"
+_target: list = [None]          # 当前接收拖放的回调（零件库窗口关掉重开后换成新窗口的）
+FILTERS: list = []              # 已装上的过滤器
 
 
 def mime(component_id: str) -> QtCore.QMimeData:
@@ -39,12 +41,11 @@ def port_at(view, x: int, y: int, height: int) -> str | None:
 
 
 class DropFilter(QtCore.QObject):
-    """装在 3D 视图的绘图窗口上；on_drop(组件 id, 接口或 None)"""
+    """装在 3D 视图的绘图窗口上；松手时调用当前登记的回调 (组件 id, 接口或 None)"""
 
-    def __init__(self, view, on_drop: Callable[[str, str | None], None], parent=None):
+    def __init__(self, view, parent=None):
         super().__init__(parent)
         self.view = view
-        self.on_drop = on_drop
 
     def eventFilter(self, obj, event) -> bool:
         kind = event.type()
@@ -60,17 +61,19 @@ class DropFilter(QtCore.QObject):
             pos = event.pos()
             ref = port_at(self.view, pos.x(), pos.y(), obj.height())
             event.acceptProposedAction()
-            self.on_drop(cid, ref)
+            if _target[0] is not None:
+                _target[0](cid, ref)
             return True
         return False
 
 
 def install(on_drop: Callable[[str, str | None], None]) -> list[DropFilter]:
-    """给当前打开的每个 3D 视图装上拖放；已装过的不重复装。返回装上的过滤器"""
+    """登记 on_drop 为当前回调，并给当前打开的每个 3D 视图装上拖放（已装过的不重复装）。返回全部过滤器"""
     import FreeCAD
     import FreeCADGui
 
-    out = []
+    _target[0] = on_drop
+    FILTERS[:] = [f for f in FILTERS if _alive(f)]              # 文档关掉后视图没了，过滤器跟着作废
     for name in FreeCAD.listDocuments():
         gdoc = FreeCADGui.getDocument(name)
         for view in gdoc.mdiViewsOfType("Gui::View3DInventor"):
@@ -81,8 +84,15 @@ def install(on_drop: Callable[[str, str | None], None]) -> list[DropFilter]:
             if widget is None or widget.property("fapDrop"):
                 continue
             widget.setAcceptDrops(True)
-            f = DropFilter(view, on_drop, widget)
+            f = DropFilter(view, widget)
             widget.installEventFilter(f)
             widget.setProperty("fapDrop", True)
-            out.append(f)
-    return out
+            FILTERS.append(f)
+    return list(FILTERS)
+
+
+def _alive(f: DropFilter) -> bool:
+    try:
+        return f.parent() is not None
+    except RuntimeError:                                      # Qt 对象已删除
+        return False
