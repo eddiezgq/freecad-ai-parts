@@ -27,6 +27,8 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "freecad_addon/core/ai_design.py", ROOT / "freecad_addon/gui/ai_design_panel.py",
                   ROOT / "freecad_addon/fc/ai_design_doc.py", ROOT / "assist/shaft_design.py", ROOT / "assist/shaft_model.py",
                   ROOT / "assist/design.py",
+                  # 机器人库：按尺寸生成结构件（ADR-0142 第 2 步）
+                  ROOT / "freecad_addon/core/structural_form.py", ROOT / "freecad_addon/gui/structural_dialog.py",
                   # 问渠 CAD「AI 设计整机」（ADR-0115 44.4）
                   ROOT / "freecad_addon/core/robot_design.py", ROOT / "freecad_addon/gui/robot_design_panel.py",
                   ROOT / "freecad_addon/fc/robot_doc.py",
@@ -44,7 +46,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                                                                    "swap", "fill", "library_choice", "new_part", "spec_import", "project")],
                   *[ROOT / f"engine/{n}.py" for n in ("checks_electrical", "checks_interface", "checks_performance", "efficiency", "link",
                                                        "system", "requirement_parse", "smart_actuator", "geometry", "adapters", "explain",
-                                                       "result", "custom")],
+                                                       "result", "custom", "structural")],
                   ROOT / "kb/completeness.py"])
 
 EXTRA = {"零件的温度场、热应力（本机 CalculiX）；按 FEM 分析的计算结果和载荷谱算疲劳寿命。强度、固有频率请在 FEM 工作台里“一句话起草 / 计算并核查 / 出报告”"}

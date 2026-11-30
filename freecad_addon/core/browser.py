@@ -12,9 +12,10 @@ from dataclasses import dataclass, field
 
 CATEGORIES = {"servo_motor": "电机", "reducer": "减速器", "drive": "驱动器", "bearing": "轴承", "adapter": "转接件",
               "custom_part": "自制件", "purchased_part": "外购件", "stepper_motor": "步进电机",
-              "smart_actuator": "关节模组", "linear_module": "直线模组", "gripper": "抓手", "fastener": "紧固件"}
+              "smart_actuator": "关节模组", "linear_module": "直线模组", "gripper": "抓手", "fastener": "紧固件",
+              "structural": "结构件"}
 INSTANCE_BASE = {"servo_motor": "motor", "reducer": "reducer", "drive": "drive", "bearing": "bearing",
-                 "adapter": "adapter"}
+                 "adapter": "adapter", "link": "link", "u_bracket": "bracket", "flange_plate": "flange"}
 
 # 列表中显示的主要参数：(标签, 路径)；路径为 params/<名> 或 ports/<端口>/<名>
 KEY_FIELDS: dict[str, list[tuple[str, str]]] = {

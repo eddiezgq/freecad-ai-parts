@@ -13,12 +13,15 @@ from PySide import QtCore, QtGui, QtWidgets
 from assist.i18n import lang
 from assist.i18n import tr as T
 from freecad_addon.core import browser as core
-from freecad_addon.gui.host import ToolsHost, get_host
+from freecad_addon.core import structural_form
+from freecad_addon.gui.host import ToolsHost, _parse, get_host
+from freecad_addon.gui.structural_dialog import StructuralDialog
 from kb import completeness, taxonomy
 
 
 class LibraryBrowser(QtWidgets.QDockWidget):
     placed = QtCore.Signal(object)  # 后台线程中工具调用完成后，排队回到界面线程
+    generated = QtCore.Signal(object)  # 结构件生成完成（ADR-0142 第 2 步），同上
 
     def __init__(self, parent: QtWidgets.QWidget | None = None, host: ToolsHost | None = None):
         super().__init__(T("AI Parts 零件库"), parent)
@@ -51,6 +54,9 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.detail = QtWidgets.QTextBrowser()
         self.place_button = QtWidgets.QPushButton(T("放入布局"))
         self.report_button = QtWidgets.QPushButton(T("完整度报告…"))
+        self.generate_button = QtWidgets.QPushButton(T("按尺寸生成…"))
+        self.generate_button.setToolTip(T("连杆、U 型支架、法兰盘按你给的尺寸当场生成，带端口，放进文档（ADR-0142 第 2 步）"))
+        self.generate_button.setVisible(False)
         self.report_button.setToolTip(T("全库每个零件缺哪些数据、缺了哪些校验会待确认、先补哪个；导出 Excel（ADR-0099）"))
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
@@ -61,6 +67,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         lay.addWidget(self.table, 2)
         lay.addWidget(self.detail, 3)
         buttons = QtWidgets.QHBoxLayout()
+        buttons.addWidget(self.generate_button)
         buttons.addWidget(self.place_button)
         buttons.addWidget(self.report_button)
         lay.addLayout(buttons)
@@ -75,6 +82,8 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.place_button.clicked.connect(lambda *_: self.place_selected())
         self.report_button.clicked.connect(lambda *_: self.export_report())
         self.placed.connect(self._placed, QtCore.Qt.QueuedConnection)
+        self.generate_button.clicked.connect(lambda *_: self.open_generator())
+        self.generated.connect(self._generated, QtCore.Qt.QueuedConnection)
         self._rows: list[core.Row] = []
         self._outline: list[taxonomy.Node] = []
         self.reload_tree()
@@ -91,12 +100,17 @@ class LibraryBrowser(QtWidgets.QDockWidget):
 
         def add(parent, node: taxonomy.Node):
             name = node.name_en if en and not node.auto else node.name      # 厂商、系列节点用原名
-            label = f"{name} ({len(node.ids)})" if node.ids else T(f"{name}（还没有）")
+            if node.ids:
+                label = f"{name} ({len(node.ids)})"
+            elif _generated_here(node):                                    # 结构件不存库，按尺寸当场生成
+                label = T(f"{name}（按尺寸生成）")
+            else:
+                label = T(f"{name}（还没有）")
             item = QtWidgets.QTreeWidgetItem(parent, [label])
             item.setData(0, QtCore.Qt.UserRole, node.key)
             if node.note and not en:                                        # 说明是树文件里的中文，英文界面不显示
                 item.setToolTip(0, node.note)
-            if node.empty:
+            if node.empty and not _generated_here(node):
                 item.setForeground(0, QtWidgets.QApplication.palette().brush(QtGui.QPalette.Disabled, QtGui.QPalette.Text))
             for c in node.children:
                 add(item, c)
@@ -135,8 +149,14 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         node = self.node()
         return node.category if node else None
 
+    def generator_kind(self) -> str | None:
+        """选中的是结构件节点时，返回要生成的种类（link / u_bracket / flange_plate）"""
+        key = self.node_key()
+        return structural_form.KINDS.get(key.split("/", 1)[0]) if key else None
+
     def _category_changed(self) -> None:
         cat = self.current_category
+        self.generate_button.setVisible(self.generator_kind() is not None)
         self.param.blockSignals(True)
         self.param.clear()
         self.param.addItem(T("按参数范围（不限）"), None)
@@ -232,10 +252,54 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         else:
             self.status.setText(T(f"已放入 {inst}（显示在 FapLayout 文档中）"))
 
+    # ------------------------------------------------------------ 按尺寸生成结构件（ADR-0142 第 2 步）
+
+    def open_generator(self) -> str | None:
+        kind = self.generator_kind()
+        if kind is None:
+            return None
+        dlg = StructuralDialog(kind, self.host.library().all(), self)
+        if dlg.exec() != QtWidgets.QDialog.Accepted or dlg.args is None:
+            return None
+        return self.generate(dlg.args)
+
+    def generate(self, args: dict) -> str:
+        """生成结构件，再放进布局；返回要放的实例名。完成后 status 显示结果"""
+        inst = core.instance_name(args["kind"], self.instances)
+        self.generate_button.setEnabled(False)
+        self.status.setText(T(f"正在生成 {inst} …"))
+
+        def done(out):
+            if isinstance(out, Exception) or out.is_error:
+                self.generated.emit((inst, out))
+                return
+            cid = (_parse(out) or {}).get("component", {}).get("id")
+            self.host.call_in_background("place_component", {"instance": inst, "component_id": cid},
+                                         lambda placed: self.generated.emit((inst, placed)))
+
+        self.host.call_in_background("generate_structural", args, done)
+        return inst
+
+    def _generated(self, item) -> None:
+        inst, out = item
+        self.generate_button.setEnabled(True)
+        if isinstance(out, Exception) or out.is_error:
+            text = str(out) if isinstance(out, Exception) else "；".join(out.texts)
+            self.status.setText(T(f"没有生成 {inst}：{text}"))
+        else:
+            self.status.setText(T(f"已生成并放入 {inst}（显示在 FapLayout 文档中）"))
+
     def closeEvent(self, event) -> None:
         if self._on_scene in self.host.listeners:
             self.host.listeners.remove(self._on_scene)
         super().closeEvent(event)
+
+
+def _generated_here(node: taxonomy.Node) -> bool:
+    """结构件节点（及只含结构件的上级节点）：零件按尺寸当场生成，不存库，不算“还没有”"""
+    if node.category == "structural":
+        return True
+    return bool(node.children) and node.category is None and all(_generated_here(c) for c in node.children)
 
 
 def render_detail(d: dict) -> str:

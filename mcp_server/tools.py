@@ -10,7 +10,7 @@ from typing import Any
 
 from engine.values import bounds
 from ingest.llm_extract import CATEGORIES, targets
-from kb.library import Library
+from kb.library import WITH_GENERATED_PREFIXES, Library
 
 SEARCH_LIMIT_MAX = 200
 
@@ -463,3 +463,108 @@ def fea_report(study: dict, out_path: str, result: dict | None = None, number: s
         req = R.build_request(result)
         out["explain_request"] = {"instructions": req["system"], "facts": req["user"], "schema": R.TOOL_SCHEMA}
     return out
+
+
+# ---------------------------------------------------------------- 结构件（ADR-0142 第 2 步）
+
+STRUCTURAL_PORTS = {"link": ("end_a", "end_b"), "u_bracket": ("side_a", "side_b", "base"),
+                    "flange_plate": ("face_a", "face_b")}
+
+
+def _holes_arg(library: Library, name: str, spec: Any):
+    """孔组入参：{pcd_mm, count, diameter_mm | thread, offset_deg}、{pitch_x_mm, pitch_y_mm, diameter_mm | thread}，
+    或 {mate: "组件 id 端口 id"}（照对面端口开孔，ADR-0041 同一规则）"""
+    from engine import structural as S
+
+    if not isinstance(spec, dict):
+        raise ToolInputError(f"孔组 {name} 要写成对象")
+    try:
+        if "mate" in spec:
+            cid, _, pid = str(spec["mate"]).rpartition(".")
+            comp = library.get(cid) if cid else None
+            port = next((p for p in (comp or {}).get("ports", []) if p.get("id") == pid), None)
+            if port is None:
+                raise ToolInputError(f"孔组 {name}：找不到端口 {spec['mate']}（写成 组件id.端口id）")
+            return S.mating(port, f"{comp.get('model', cid)} {pid}")
+        hole = {k: spec[k] for k in ("diameter_mm", "thread") if spec.get(k) is not None}
+        if "pcd_mm" in spec:
+            return S.circle(spec["pcd_mm"], spec.get("count", 0), offset_deg=spec.get("offset_deg", 0.0), **hole)
+        if "pitch_x_mm" in spec:
+            return S.rect(spec["pitch_x_mm"], spec.get("pitch_y_mm", 0), **hole)
+    except S.StructuralError as exc:
+        raise ToolInputError(f"孔组 {name}：{exc}") from exc
+    raise ToolInputError(f"孔组 {name} 要给 pcd_mm（分度圆）、pitch_x_mm（矩形）或 mate（照对面端口）")
+
+
+def generate_structural(library: Library, kind: str, dimensions: dict, holes: dict | None = None, *,
+                        material: str = "aluminum_alloy", for_actuator: str | None = None,
+                        end_b_opposite: bool = False) -> dict:
+    """按尺寸生成结构件并登记到本会话（之后 place_component 能按 id 放）；返回组件"""
+    from engine import structural as S
+
+    if kind not in STRUCTURAL_PORTS:
+        raise ToolInputError(f"kind 只能是 {'、'.join(STRUCTURAL_PORTS)}")
+    holes = dict(holes or {})
+    d = dict(dimensions or {})
+    need = {"link": ("length_mm", "width_mm", "thickness_mm"),
+            "u_bracket": ("height_mm", "width_mm", "thickness_mm") + (() if for_actuator else ("inner_width_mm",)),
+            "flange_plate": ("diameter_mm", "thickness_mm")}[kind]
+    missing = [k for k in need if d.get(k) is None]
+    ports = [p for p in STRUCTURAL_PORTS[kind] if not (for_actuator and p.startswith("side_"))]
+    missing += [f"holes.{p}" for p in ports if p not in holes]
+    if missing:
+        raise ToolInputError(f"缺少 {'、'.join(missing)}")
+    h = {p: _holes_arg(library, p, holes[p]) for p in ports}
+    try:
+        if kind == "link":
+            comp = S.link(d["length_mm"], d["width_mm"], d["thickness_mm"], h["end_a"], h["end_b"],
+                          end_b_opposite=end_b_opposite, material=material)
+        elif kind == "flange_plate":
+            comp = S.flange_plate(d["diameter_mm"], d["thickness_mm"], h["face_a"], h["face_b"], material=material)
+        elif for_actuator:
+            act = library.get(for_actuator)
+            if act is None:
+                raise ToolInputError(f"组件库里没有 {for_actuator}")
+            comp = S.u_bracket_for(act, d["height_mm"], d["width_mm"], d["thickness_mm"], h["base"], material=material)
+        else:
+            comp = S.u_bracket(d["inner_width_mm"], d["height_mm"], d["width_mm"], d["thickness_mm"],
+                               h["side_a"], h["side_b"], h["base"], material=material)
+    except S.StructuralError as exc:
+        raise ToolInputError(str(exc)) from exc
+    _register(library, comp)
+    return {"component": comp}
+
+
+def _register(library: Library, comp: dict) -> None:
+    register = getattr(library, "register", None)
+    if register is None:
+        raise ToolInputError("当前组件库不能登记生成件")
+    try:
+        register(comp)
+    except ValueError as exc:
+        raise ToolInputError(str(exc)) from exc
+
+
+def restore_generated(library: Library, component: dict) -> dict:
+    """打开文档时把方案里存的生成件（转接件、结构件）重新登记到本会话。只认生成件；
+    结构件按自己的参数与端口重算体积、质量，对不上的不登记（防止文档里的数被改过）。"""
+    from engine import structural as S
+    from kb.validation import errors
+
+    cid = str((component or {}).get("id", ""))
+    if not cid.startswith(WITH_GENERATED_PREFIXES):
+        raise ToolInputError(f"只能恢复生成件（id 以 {'、'.join(WITH_GENERATED_PREFIXES)} 开头）：{cid}")
+    bad = errors("component.schema.json", component)
+    if bad:
+        raise ToolInputError(f"{cid} 不合格：{'；'.join(bad[:3])}")
+    if component["category"] == "structural":
+        try:
+            vol = S.volume_mm3(component)
+        except (S.StructuralError, KeyError, TypeError, ValueError) as exc:
+            raise ToolInputError(f"{cid} 造不出实体：{exc}") from exc
+        mat = component["params"]["material"]["value"]
+        want = round(S.DENSITY_KG_M3[mat] * vol * 1e-9, 5)
+        if abs(component["params"]["mass_kg"]["value"] - want) > 1e-5:
+            raise ToolInputError(f"{cid} 的质量与按尺寸重算的 {want} kg 对不上，不恢复")
+    _register(library, component)
+    return {"restored": cid}

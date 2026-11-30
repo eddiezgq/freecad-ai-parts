@@ -65,7 +65,7 @@ class BomPanel(QtWidgets.QDockWidget):
 
     def refresh(self) -> dict:
         try:
-            self.result = bom_view.bom(self.layout_state, self.host.library().get)
+            self.result = bom_view.bom(self.layout_state, self.host.lookup)
             self.status.setText("")
         except Exception as exc:  # noqa: BLE001 — 显示给用户
             self.result = {"rows": [], "total_mass_kg": None, "count": 0, "custom_requirements": []}
@@ -88,7 +88,7 @@ class BomPanel(QtWidgets.QDockWidget):
     def export(self, fmt: str, path: str | None = None) -> str | None:
         """导出到 path；不给 path 时弹出保存对话框。返回写入的路径。"""
         try:
-            name, text = bom_view.export_text(self.layout_state, self.host.library().get, fmt)
+            name, text = bom_view.export_text(self.layout_state, self.host.lookup, fmt)
         except Exception as exc:  # noqa: BLE001 — 显示给用户
             self.status.setText(T(f"不能导出：{exc}"))
             return None

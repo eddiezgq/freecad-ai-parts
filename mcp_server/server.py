@@ -238,6 +238,35 @@ def create_server(library_factory: Callable[[], Library] = default_library,
 
     @mcp.tool
     @_guard
+    def generate_structural(
+        kind: Annotated[str, Field(description="link（连杆）/ u_bracket（U 型支架）/ flange_plate（法兰盘）")],
+        dimensions: Annotated[dict, Field(description="mm：连杆 length_mm（两端孔心距）、width_mm、thickness_mm；"
+                                                      "U 型支架 inner_width_mm（按执行器生成时省略）、height_mm（底面到侧板孔心）、width_mm、thickness_mm；"
+                                                      "法兰盘 diameter_mm、thickness_mm")],
+        holes: Annotated[dict | None, Field(description="每个端口的孔组：连杆 end_a、end_b；U 型支架 side_a、side_b、base"
+                                                        "（按执行器生成时只给 base）；法兰盘 face_a、face_b。每组写 "
+                                                        "{pcd_mm, count, diameter_mm 或 thread, offset_deg}（分度圆）、"
+                                                        "{pitch_x_mm, pitch_y_mm, diameter_mm 或 thread}（矩形 4 孔）"
+                                                        "或 {mate: \"组件id.端口id\"}（照对面端口开孔）")] = None,
+        material: Annotated[str, Field(description="aluminum_alloy（铝合金）或 steel（钢）")] = "aluminum_alloy",
+        for_actuator: Annotated[str | None, Field(description="U 型支架：按这个执行器的输出与惰轮法兰定内距和两侧孔组")] = None,
+        end_b_opposite: Annotated[bool, Field(description="连杆：end_b 孔组在对面")] = False,
+    ) -> dict:
+        """按尺寸生成结构件（ADR-0142 第 2 步），登记到本会话，之后用 place_component 按返回的 id 放进布局。
+        尺寸不合格（孔离板边不到 3 mm、两组孔相碰等）或对面端口缺数据时返回原因，不猜尺寸。"""
+        return tools.generate_structural(lib(), kind, dimensions, holes, material=material,
+                                         for_actuator=for_actuator, end_b_opposite=end_b_opposite)
+
+    @mcp.tool
+    @_guard
+    def restore_generated(
+        component: Annotated[dict, Field(description="方案记录里存的生成件（转接件或结构件）")],
+    ) -> dict:
+        """打开文档时把方案里的生成件重新登记到本会话，之后才能按 id 放回布局。"""
+        return tools.restore_generated(lib(), component)
+
+    @mcp.tool
+    @_guard
     def place_component(
         instance: Annotated[str, Field(description="实例名，如 motor、reducer、drive（小写字母开头）")],
         component_id: Annotated[str | None, Field(description="组件 id；新实例必填，移动已有实例时可省略")] = None,
