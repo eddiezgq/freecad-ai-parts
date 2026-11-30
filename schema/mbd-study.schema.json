@@ -30,7 +30,7 @@
     "optimizer": {
       "type": "object",
       "properties": {
-        "algorithm": {"enum": ["nelder_mead", "tpe"]},
+        "algorithm": {"enum": ["nelder_mead", "tpe", "slsqp"], "description": "slsqp（ADR-0146）：带梯度的序列二次规划，梯度用中心差分（相对步长 1e-4，每个变量两次仿真），约束直接进算法；只适合目标、约束随变量光滑变化的模型"},
         "max_evaluations": {"type": "integer", "minimum": 3, "maximum": 300},
         "x0": {"type": "object", "additionalProperties": {"type": "number"}, "description": "起点（变量名 → 值），缺省区间中点"}
       },
