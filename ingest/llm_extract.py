@@ -130,6 +130,8 @@ def targets(category: str) -> dict[str, tuple[Target, tuple[str, ...]]]:
         for ptype in types:
             spec = _load_schema(f"port-types/{ptype}.schema.json")["properties"]["spec"]["properties"]
             for name, sub in spec.items():
+                if sub.get("x-manual-only"):
+                    continue  # 端口字段同参数：不由模型从规格书抽取（ADR-0094；如设计件按对接件算的中心孔，ADR-0142 第 7 节）
                 tgt = f"ports/{pid}/{name}"
                 ref = f"{ID_BASE}port-types/{ptype}.schema.json#/properties/spec/properties/{name}"
                 if tgt in out:  # 端口允许多种类型时，同名字段符合任一类型即可
