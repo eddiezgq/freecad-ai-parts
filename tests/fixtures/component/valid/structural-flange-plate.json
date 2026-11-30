@@ -1,0 +1,218 @@
+{
+  "why": "法兰盘：两面各一组孔",
+  "instance": {
+    "id": "structural.fap-generated.fp-44x5-7fbd29",
+    "category": "structural",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "FP-44x5-7fbd29",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "structural_kind": {
+        "value": "flange_plate",
+        "source": {
+          "formula": "人选的种类：法兰盘"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "material": {
+        "value": "aluminum_alloy",
+        "source": {
+          "formula": "人选的材料：铝合金"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "diameter_mm": {
+        "value": 44.0,
+        "source": {
+          "formula": "人给的外径"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thickness_mm": {
+        "value": 5.0,
+        "source": {
+          "formula": "人给的板厚"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "mass_kg": {
+        "value": 0.01943,
+        "source": {
+          "formula": "铝合金 2700 kg/m³ × 体积 7197 mm³（板减孔，螺纹孔按公称直径）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    },
+    "ports": [
+      {
+        "id": "face_a",
+        "type": "mechanical.flange",
+        "dir": "bidir",
+        "motion": "rotating",
+        "frame": {
+          "origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        },
+        "spec": {
+          "hole_count": {
+            "value": 8,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "pcd_mm": {
+            "value": 22.0,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_angle_offset_deg": {
+            "value": 0.0,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_kind": {
+            "value": "through",
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_diameter_mm": {
+            "value": 2.9,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      },
+      {
+        "id": "face_b",
+        "type": "mechanical.flange",
+        "dir": "bidir",
+        "motion": "rotating",
+        "frame": {
+          "origin_mm": [
+            0.0,
+            0.0,
+            5.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "spec": {
+          "hole_count": {
+            "value": 4,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "pcd_mm": {
+            "value": 34.0,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_angle_offset_deg": {
+            "value": 22.5,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_kind": {
+            "value": "threaded",
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "thread": {
+            "value": "M3",
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "cylinder",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 5.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "diameter_mm": {
+            "value": 44.0,
+            "source": {
+              "formula": "= 外径"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    },
+    "note": "按尺寸生成的设计件（ADR-0142 第 2 步），须加工；加工前按图纸复核尺寸与孔位"
+  }
+}

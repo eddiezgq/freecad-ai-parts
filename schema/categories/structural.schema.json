@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/categories/structural.schema.json",
+  "title": "品类：结构件（structural）",
+  "description": "由 component.schema.json 按 category 引用（ADR-0142 第 2 步）。约束该品类的参数名（只允许列出的参数）和每种结构件必须具备的端口；接口数据只放在端口里（ADR-0014）。x-key-fields 列出关键参数：缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 结构件是人搭机器人时用的连杆、U 型支架、法兰盘，按人给的尺寸由 engine/structural.py 当场生成（参数 method = computed），不存公共库；与电机、减速器之间按端口自动配的转接件（adapter，ADR-0041）分开。",
+  "x-key-fields": [
+    "structural_kind",
+    "mass_kg"
+  ],
+  "properties": {
+    "params": {
+      "type": "object",
+      "properties": {
+        "structural_kind": {
+          "allOf": [
+            {"$ref": "../common/param-value.schema.json#/$defs/string"},
+            {"properties": {"value": {"enum": ["link", "u_bracket", "flange_plate"]}}}
+          ],
+          "description": "种类：连杆、U 型支架、法兰盘"
+        },
+        "material": {
+          "allOf": [
+            {"$ref": "../common/param-value.schema.json#/$defs/string"},
+            {"properties": {"value": {"enum": ["aluminum_alloy", "steel"]}}}
+          ],
+          "description": "材料：铝合金、钢"
+        },
+        "mass_kg": {"$ref": "../common/param-value.schema.json#/$defs/number", "description": "质量"},
+        "length_mm": {"$ref": "../common/param-value.schema.json#/$defs/number", "description": "连杆：两端孔组中心距"},
+        "width_mm": {"$ref": "../common/param-value.schema.json#/$defs/number", "description": "板宽（连杆、U 型支架）"},
+        "thickness_mm": {"$ref": "../common/param-value.schema.json#/$defs/number", "description": "板厚"},
+        "inner_width_mm": {"$ref": "../common/param-value.schema.json#/$defs/number", "description": "U 型支架：两侧板内面距离"},
+        "height_mm": {"$ref": "../common/param-value.schema.json#/$defs/number", "description": "U 型支架：底面到侧板孔组中心的高度"},
+        "diameter_mm": {"$ref": "../common/param-value.schema.json#/$defs/number", "description": "法兰盘：外径"}
+      },
+      "additionalProperties": false
+    },
+    "ports": {"minItems": 2, "maxItems": 3}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"params": {"properties": {"structural_kind": {"properties": {"value": {"const": "link"}}}}, "required": ["structural_kind"]}}},
+      "then": {"properties": {"ports": {"maxItems": 2, "allOf": [
+        {"contains": {"properties": {"id": {"const": "end_a"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "一端孔组"},
+        {"contains": {"properties": {"id": {"const": "end_b"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "另一端孔组"}
+      ]}}}
+    },
+    {
+      "if": {"properties": {"params": {"properties": {"structural_kind": {"properties": {"value": {"const": "u_bracket"}}}}, "required": ["structural_kind"]}}},
+      "then": {"properties": {"ports": {"minItems": 3, "allOf": [
+        {"contains": {"properties": {"id": {"const": "side_a"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "一侧板孔组"},
+        {"contains": {"properties": {"id": {"const": "side_b"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "另一侧板孔组"},
+        {"contains": {"properties": {"id": {"const": "base"}, "type": {"const": "mechanical.mount_face"}}, "required": ["id", "type"]}, "description": "底面安装孔"}
+      ]}}}
+    },
+    {
+      "if": {"properties": {"params": {"properties": {"structural_kind": {"properties": {"value": {"const": "flange_plate"}}}}, "required": ["structural_kind"]}}},
+      "then": {"properties": {"ports": {"maxItems": 2, "allOf": [
+        {"contains": {"properties": {"id": {"const": "face_a"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "一面孔组"},
+        {"contains": {"properties": {"id": {"const": "face_b"}, "type": {"const": "mechanical.flange"}}, "required": ["id", "type"]}, "description": "另一面孔组"}
+      ]}}}
+    }
+  ]
+}

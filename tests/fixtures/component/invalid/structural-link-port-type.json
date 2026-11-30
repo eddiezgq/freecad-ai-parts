@@ -1,0 +1,236 @@
+{
+  "why": "连杆两端端口要是法兰",
+  "instance": {
+    "id": "structural.fap-generated.lk-100x24x3-114a1c",
+    "category": "structural",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "LK-100x24x3-114a1c",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "structural_kind": {
+        "value": "link",
+        "source": {
+          "formula": "人选的种类：连杆"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "material": {
+        "value": "aluminum_alloy",
+        "source": {
+          "formula": "人选的材料：铝合金"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "length_mm": {
+        "value": 100.0,
+        "source": {
+          "formula": "人给的两端孔组中心距"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 24.0,
+        "source": {
+          "formula": "人给的板宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thickness_mm": {
+        "value": 3.0,
+        "source": {
+          "formula": "人给的板厚"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "mass_kg": {
+        "value": 0.02366,
+        "source": {
+          "formula": "铝合金 2700 kg/m³ × 体积 8764 mm³（板减孔，螺纹孔按公称直径）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    },
+    "ports": [
+      {
+        "id": "end_a",
+        "type": "mechanical.flange",
+        "dir": "bidir",
+        "motion": "rotating",
+        "frame": {
+          "origin_mm": [
+            -50.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        },
+        "spec": {
+          "hole_count": {
+            "value": 4,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "pcd_mm": {
+            "value": 12.0,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_angle_offset_deg": {
+            "value": 0.0,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_kind": {
+            "value": "through",
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_diameter_mm": {
+            "value": 2.9,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      },
+      {
+        "id": "end_b",
+        "type": "mechanical.mount_face",
+        "dir": "bidir",
+        "motion": "stationary",
+        "frame": {
+          "origin_mm": [
+            50.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        },
+        "spec": {
+          "pattern": {
+            "value": "rect",
+            "source": {
+              "formula": "x"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "pitch_x_mm": {
+            "value": 12.0,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "pitch_y_mm": {
+            "value": 12.0,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "hole_count": {
+            "value": 4,
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "thread": {
+            "value": "M3",
+            "source": {
+              "formula": "人给的孔组"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 3.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 124.0,
+            "source": {
+              "formula": "= 孔心距 + 板宽（两端各伸出半个板宽）"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 24.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    },
+    "note": "按尺寸生成的设计件（ADR-0142 第 2 步），须加工；加工前按图纸复核尺寸与孔位"
+  }
+}
