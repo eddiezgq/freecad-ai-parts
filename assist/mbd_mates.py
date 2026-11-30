@@ -37,8 +37,10 @@ def build_request(parts: list[dict], found: dict, *, model: str = DEFAULT_MODEL,
     clist = "\n".join(f"- {c['id']}：{c['part1']} ↔ {c['part2']}，{c['type']}"
                       + (f"（备选 {'、'.join(c['alternatives'])}）" if c["alternatives"] else "")
                       + f"；证据：{c['evidence']}" for c in found["candidates"])
+    rlist = "\n".join(f"- {c['id']}：{c['part1']} ↔ {c['part2']}，{c['type']}；{c['evidence']}" for c in found.get("review") or [])
     user = (f"零件：\n{plist}\n\n候选运动副：\n{clist or '（没有）'}\n\n"
-            f"没连上任何候选的零件：{'、'.join(found['unconnected']) or '无'}\n"
+            + (f"待核对（超出识别容差，不在候选里，人确认后才建；请在说明里提醒）：\n{rlist}\n\n" if rlist else "")
+            + f"没连上任何候选的零件：{'、'.join(found['unconnected']) or '无'}\n"
             + (f"\n使用者说明：{note.strip()}\n" if note.strip() else ""))
     return {"model": model, "prompt_version": PROMPT_VERSION, "system": SYSTEM_PROMPT, "user": user,
             "tool": {"name": TOOL_NAME, "description": "提交运动副草稿", "input_schema": TOOL_SCHEMA}}
@@ -54,6 +56,11 @@ class FakeClient:
         return {"id": "fake", "tool_input": copy.deepcopy(self.tool_input), "simulated": True}
 
 
+def review_notes(found: dict) -> list[str]:
+    """问渠 CAD 0.6 细则第 7 项（线索第 64、65 条）：待核对的候选不自动收下，但要在草稿里出现、写出偏差，由人确认"""
+    return [f"待核对 {c['id']}（{c['part1']}–{c['part2']}，{c['type']}）：{c['evidence']}；确认后再建" for c in found.get("review") or []]
+
+
 def rule_draft(parts: list[dict], found: dict) -> dict:
     from assist.mbd_report import JOINT_ZH
 
@@ -62,7 +69,7 @@ def rule_draft(parts: list[dict], found: dict) -> dict:
             "accept": [{"id": c["id"], "type": c["type"],
                         "name": f"{JOINT_ZH.get(c['type'], c['type'])}副：{label.get(c['part1'], c['part1'])}–{label.get(c['part2'], c['part2'])}"}
                        for c in found["candidates"]],
-            "notes": [], "by": "规则（没有用 AI）", "explanation": "全部候选按几何规则收下；机架取体积最大的零件"}
+            "notes": review_notes(found), "by": "规则（没有用 AI）", "explanation": "全部候选按几何规则收下；机架取体积最大的零件"}
 
 
 def draft(parts: list[dict], found: dict, client=None, *, note: str = "", model: str = DEFAULT_MODEL) -> dict:
@@ -97,6 +104,7 @@ def draft(parts: list[dict], found: dict, client=None, *, note: str = "", model:
         else:
             notes.append(f"AI 没对 {cid} 表态，按规则收下")
             accept.append({"id": cid, "type": c["type"], "name": cid})
+    notes += review_notes(found)
     ground = ti.get("ground")
     if ground not in pids:
         notes.append(f"AI 选的机架 {ground} 不是装配里的零件，按体积最大的零件起草")
