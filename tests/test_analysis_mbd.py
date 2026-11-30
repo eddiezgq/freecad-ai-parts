@@ -197,3 +197,18 @@ def test_gantry_path_thrust_and_slide_loads_match_hand_calc():
     assert bad["status"] != "ok" and "重叠" in bad["messages"][0]
     bad = analysis.run("mbd", {"model": {"kind": "mjcf", "xml": xml}, "reactions": ["nope"]})
     assert bad["status"] != "ok" and "nope" in bad["messages"][0]
+
+
+def test_timestep_and_step_check():
+    """《多体动力学》书线索第 25 条（问渠 CAD 0.5 细则 A2-10）：MuJoCo 路线接受 timestep_s，并给步长减半对照；
+    tracking_error 写明只是给定运动关节的离散跟踪误差"""
+    base = {"model": ARM, "duration_s": 0.3, "gravity": True,
+            "drives": [{"joint": "j2", "kind": "move", "to": 30, "t0_s": 0.0, "t1_s": 0.3}]}
+    r1 = mbd.run(base | {"timestep_s": 0.001})
+    assert r1["status"] == "ok", r1
+    assert r1["data"]["timestep_s"] == pytest.approx(0.001)
+    assert "离散跟踪误差" in r1["data"]["tracking_error_note"]
+    r2 = mbd.run(base | {"timestep_s": 0.001, "step_check": True})
+    sc = r2["data"]["step_check"]
+    assert sc["half_timestep_s"] == pytest.approx(0.0005) and sc["items"]
+    assert any(m.startswith("步长减半对照") for m in r2["messages"])
