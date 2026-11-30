@@ -49,6 +49,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.host = host or get_host()
         self.instances: set[str] = set()  # 场景中已有的实例名（人或 AI 放入的都算）
         self.drop_error: str | None = None  # 3D 视图装不上拖放时的原因（按钮照样能用）
+        self.drop_filters: list = []        # 装在各 3D 视图上的拖放过滤器
         self.host.listeners.append(self._on_scene)
 
         body = QtWidgets.QWidget()
@@ -329,7 +330,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
 
     def install_drop(self) -> None:
         try:
-            view_drop.install(self.drop)
+            self.drop_filters += view_drop.install(self.drop)
         except Exception as exc:  # noqa: BLE001 —— 没有 3D 视图（或 FreeCAD 版本取不到）时只是不能拖放，按钮照样能用
             self.drop_error = str(exc)
 

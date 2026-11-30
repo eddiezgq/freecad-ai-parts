@@ -1262,7 +1262,8 @@ def test_attach_to_selected_port_and_turn_joint(gui):
         _pump_until(gui, lambda: (j2_at() - before).Length < 1e-6)
         assert joints.ground.currentData() == "j1"                                       # 默认基座：第一个放进来的
         # 拖到接口标记上松手：同样接上（直接调拖放过滤器，模拟松手）
-        filters = view_drop.install(dock.drop) or []
+        filters = dock.drop_filters
+        assert filters, dock.drop_error                                                  # 布局文档的 3D 视图装上了拖放
         dock.drop(xm, "j2.output_flange")
         _pump_until(gui, lambda: "接在 j2.output_flange" in dock.status.text() or "没有放入" in dock.status.text())
         assert "已放入 j3，接在 j2.output_flange" in dock.status.text(), dock.status.text()
