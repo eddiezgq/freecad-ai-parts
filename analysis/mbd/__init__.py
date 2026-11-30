@@ -108,6 +108,8 @@ def _internal(setup: Mapping, slides: set[str]) -> dict:
                 for g in d.get("segments") or []]})
         elif k in ("hold", "torque"):
             drives.append({"joint": j, "kind": k, **({"value": float(d["value"])} if k == "torque" else {})})
+        elif k == "table":
+            drives.append({"joint": j, "kind": "table", "t": [float(x) for x in d["t_s"]], "q": [ang(j, v) for v in d["q"]]})
         else:
             raise SetupError(f"不认识的驱动方式：{k!r}")
     s["drives"] = drives
@@ -174,13 +176,71 @@ def _run_model(setup: Mapping) -> dict:
                                "version": scipy.__version__}, elapsed_s=time.time() - t0)
 
 
+def _cartesian(setup: dict) -> tuple[dict, dict | None]:
+    """ADR-0148：DH / POE 臂的末端直线驱动 {"kind": "cartesian_line", "to": {...}, "t0_s", "t1_s", "damping"?}
+    → 各关节的轨迹表（阻尼最小二乘逐步解出）；返回改写后的设置与路径摘要"""
+    import numpy as np
+
+    from analysis.mbd import arm, arm_dh
+
+    model = setup.get("model") or {}
+    lines = [d for d in setup.get("drives") or [] if d.get("kind") == "cartesian_line"]
+    if not lines:
+        return setup, None
+    if model.get("kind") != "arm" or not ("dh" in model or "poe" in model):
+        raise SetupError("末端直线 cartesian_line 只用于按 DH / POE 描述的臂")
+    if len(lines) > 1:
+        raise SetupError("一次只能有一段末端直线")
+    d = lines[0]
+    names = arm.joint_names(model)
+    init = setup.get("initial") or {}
+    q0 = np.radians([float(init.get(j, 0.0)) for j in names])
+    t0, t1 = float(d.get("t0_s", 0.0)), float(d["t1_s"])
+    tr = arm_dh.track_line(model, q0, d.get("to") or {}, t1 - t0, damping=float(d.get("damping", 0.1)))
+    drives = [x for x in setup.get("drives") or [] if x.get("kind") != "cartesian_line" and x.get("joint") not in names]
+    for k, j in enumerate(names):
+        drives.append({"joint": j, "kind": "table", "t_s": (tr["t_s"] + t0).tolist(), "q": np.degrees(tr["q_rad"][:, k]).tolist()})
+    summary = {k: tr[k] for k in ("qd_max_rad_s", "qd_max_joint", "tool_error_max_mm", "distance_mm", "rotation_deg", "sigma_min", "damping")}
+    return dict(setup, drives=drives), summary
+
+
+def _arm_kinematics(model, series, names) -> tuple[dict, list[str]]:
+    """ADR-0148：沿运动的工具点雅可比最小奇异值、可操作度与奇异提示"""
+    import numpy as np
+
+    from analysis.mbd import arm_dh
+
+    ts = series.get("t_s") or []
+    worst = None
+    manip = []
+    for k, t in enumerate(ts):
+        q = np.radians([series[j]["q"][k] for j in names])
+        s = arm_dh.singularity(model, q)
+        manip.append(s["manipulability"])
+        if worst is None or s["sigma_rel"] < worst[1]["sigma_rel"]:
+            worst = (t, s, q)
+    if worst is None:
+        return {}, []
+    t, s, q = worst
+    out = {"sigma_min": s["sigma_min"], "sigma_rel_min": s["sigma_rel"], "at_s": float(t),
+           "manipulability_min": min(m for m in manip if m is not None) if any(m is not None for m in manip) else None,
+           "pose_deg": {j: float(np.degrees(x)) for j, x in zip(names, q, strict=True)}, "kind": s["kind"]}
+    msgs = []
+    if s["kind"]:
+        msgs.append(f"运动中接近奇异：t ≈ {t:.3g} s，工具点雅可比最小奇异值只有最大值的 {s['sigma_rel']:.2g}（{s['kind']}）。"
+                    "这附近关节速度会很大，末端走直线时请用阻尼最小二乘（cartesian_line 的 damping）或绕开这个姿态")
+    return out, msgs
+
+
 def run(setup: dict) -> dict:
     if _is_model(setup):
         return _run_model(setup)
     from analysis.mbd import core, mechanisms
 
     t0 = time.time()
+    cart = None
     try:
+        setup, cart = _cartesian(setup)
         spec, mid = _spec(setup.get("model") or {})
         slides = _slide_joints(spec)
         internal = _internal(setup, slides)
@@ -340,6 +400,17 @@ def run(setup: dict) -> dict:
         messages.append(f"一转时间只有给定运动约束时间常数的 {dae_ratio:.3g} 倍（小于 {mechanisms.DAE_RATIO:g}），MuJoCo 软约束跟不上，驱动力矩可能偏差"
                         "超过 1 %；这次因为有附加负载、外力、摩擦、反力输出或非匀速驱动没有改用 DAE 内核，"
                         "要精确值请用 model 格式（DAE 内核）")
+    model = setup.get("model") or {}
+    if model.get("kind") == "arm" and ("dh" in model or "poe" in model):
+        from analysis.mbd import arm
+
+        kin, kmsgs = _arm_kinematics(model, series, arm.joint_names(model))
+        data["kinematics"] = kin
+        messages += kmsgs
+        if cart:
+            data["cartesian_line"] = cart
+            messages.append(f"末端直线 {cart['distance_mm']:.4g} mm、转 {cart['rotation_deg']:.3g}°（阻尼最小二乘 λ = {cart['damping']:g}）："
+                            f"关节速度峰值 {cart['qd_max_rad_s']:.3g} rad/s（{cart['qd_max_joint']}），末端位置偏差最大 {cart['tool_error_max_mm']:.3g} mm")
     if mid == "C-BLT-BELT":
         # 线索第 38 条：带传动按主动轮力矩峰值核打滑、给出轴上拉力；没给初拉力、摩擦系数判 unknown
         bc = mechanisms.belt_check((setup.get("model") or {}).get("params"), float(abs(ch["drive.pulley1"]).max()))
@@ -569,6 +640,30 @@ def requirement(res: Mapping, joint: str, *, base: Mapping | None = None) -> dic
                 "（要按工作周期算，设置里给 duty_cycle）" if dur else "")
     req.setdefault("statement", f"动力学结果：关节 {joint} 峰值 {peak:.1f} N·m、均方根 {rms:.1f} N·m、"
                                 f"最高 {d['speed_max']:.1f} rpm{note}{wtxt}")
+    return req
+
+
+def tool_requirement(res: Mapping, joint: str, *, force_n: float = 0.0, speed_mm_s: float = 0.0,
+                     base: Mapping | None = None) -> dict:
+    """ADR-0148 第 4 条：DH / POE 臂由末端力、末端速度换算关节需求（最不利方向、沿运动取包络），与动力学需求逐项取大"""
+    import numpy as np
+
+    from analysis.mbd import arm, arm_dh
+
+    model = (res.get("setup") or {}).get("model") or {}
+    if not ("dh" in model or "poe" in model):
+        raise SetupError("末端需求换算只用于按 DH / POE 描述的臂")
+    names = arm.joint_names(model)
+    s = (res.get("data") or {}).get("series") or {}
+    qs = [np.radians([s[j]["q"][k] for j in names]) for k in range(len(s.get("t_s") or []))]
+    env = arm_dh.tool_envelope(model, qs, force_n, speed_mm_s)[joint]
+    req = requirement(res, joint, base=base)
+    tau_dyn, rpm_dyn = req["output_torque_peak_nm"], req["output_speed_rpm"]
+    req["output_torque_peak_nm"] = round(tau_dyn + env[0], 3)
+    req["output_torque_cont_nm"] = round(req["output_torque_cont_nm"] + env[0], 3)
+    req["output_speed_rpm"] = round(max(rpm_dyn, env[1]), 3)
+    req["statement"] += (f"；末端力 {force_n:g} N（最不利方向）折算到 {joint} {env[0]:.3g} N·m，已加到峰值与连续扭矩上"
+                         + (f"；末端速度 {speed_mm_s:g} mm/s 要 {joint} {env[1]:.3g} rpm" if speed_mm_s else ""))
     return req
 
 

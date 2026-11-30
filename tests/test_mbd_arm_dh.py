@@ -113,3 +113,53 @@ def test_bad_descriptions_are_reported():
     r = analysis.run("mbd", {"model": dict(ur(), links=[{"mass_kg": 1.0}]), "duration_s": 0.1,
                              "drives": [{"joint": "j1", "kind": "hold"}]})
     assert r["status"] == "failed"
+
+
+# ---------------------------------------------------------------- 雅可比、奇异、末端直线、末端需求（线索第 43 条）
+QA = [0.3, -1.3, 1.6, -1.8, 0.25, 0.4]
+
+
+def _qb():
+    qb = list(QA)
+    qb[4], qb[3] = -0.25, -1.6
+    return qb
+
+
+@pytest.mark.parametrize(("lam", "qd", "err"), [(0.0, 22.2684, 0.4701), (0.1, 1.21557, 10.9989)])
+def test_line_through_wrist_singularity_matches_the_book(lam, qd, err):
+    """书第 29 章：69.2 mm、转 30.8°、2 s；伪逆关节速度冲到 22.3 rad/s，阻尼最小二乘 λ = 0.1 时 1.22 rad/s、末端偏差 11.0 mm"""
+    r = A.track_line(ur(), np.array(QA), {"pose_of_deg": np.degrees(_qb()).tolist()}, 2.0, damping=lam)
+    assert r["distance_mm"] == pytest.approx(69.200, abs=1e-3) and r["rotation_deg"] == pytest.approx(30.810, abs=1e-3)
+    assert r["qd_max_rad_s"] == pytest.approx(qd, rel=1e-4) and r["tool_error_max_mm"] == pytest.approx(err, rel=1e-4)
+
+
+def test_singularity_classes():
+    assert "腕奇异" in A.singularity(ur(), np.array([0.3, -1.3, 1.6, -1.8, 0.0, 0.4]))["kind"]
+    assert "肘奇异" in A.singularity(ur(), np.array([0.3, -1.3, 0.0, -1.8, 0.7, 0.4]))["kind"]
+    assert A.singularity(ur(), np.array(QA))["kind"] is None
+
+
+def test_cartesian_line_runs_and_reports():
+    init = {f"j{k + 1}": math.degrees(v) for k, v in enumerate(QA)}
+    r = analysis.run("mbd", {"model": ur(), "duration_s": 2.2, "sample_hz": 200, "initial": init,
+                             "drives": [{"kind": "cartesian_line", "to": {"pose_of_deg": np.degrees(_qb()).tolist()},
+                                         "t0_s": 0.1, "t1_s": 2.1, "damping": 0.1}]})
+    assert r["status"] == "ok", r.get("messages")
+    cl = r["data"]["cartesian_line"]
+    assert cl["qd_max_rad_s"] == pytest.approx(1.21557, rel=1e-4)
+    kin = r["data"]["kinematics"]
+    assert kin["sigma_rel_min"] < 0.02 and "腕奇异" in kin["kind"]
+    assert any("接近奇异" in m for m in r["messages"]) and any("末端直线" in m for m in r["messages"])
+
+
+def test_tool_force_adds_jacobian_transpose_torque():
+    from analysis import mbd
+
+    init = {f"j{k + 1}": math.degrees(v) for k, v in enumerate(QA)}
+    r = analysis.run("mbd", {"model": ur(), "duration_s": 0.2, "sample_hz": 100, "initial": init,
+                             "drives": [{"joint": f"j{k}", "kind": "hold"} for k in range(1, 7)]})
+    base = mbd.requirement(r, "j2")
+    req = mbd.tool_requirement(r, "j2", force_n=50.0)
+    lever = np.linalg.norm(A.jacobian(ur(), np.array(QA))[:3, 1])          # 静止：沿运动每一点相同
+    assert req["output_torque_peak_nm"] == pytest.approx(base["output_torque_peak_nm"] + 50.0 * lever, abs=2e-3)
+    assert "末端力 50 N" in req["statement"]

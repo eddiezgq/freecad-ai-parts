@@ -119,6 +119,22 @@ def profile(d, q0):
         a, f = float(d.get("amp", 0)), float(d.get("freq", 1))
         w = 2 * math.pi * f
         return lambda t: (q0 + a * math.sin(w * t), a * w * math.cos(w * t))
+    if k == "table":
+        # ADR-0148：末端直线路径解出的关节轨迹（时间—角度表，三次样条；表外保持端值）
+        from scipy.interpolate import CubicSpline
+
+        ts, qs = np.asarray(d["t"], float), np.asarray(d["q"], float)
+        if len(ts) < 2 or np.any(np.diff(ts) <= 0):
+            raise SetupError("关节“{}”的轨迹表时间要递增、至少 2 个点".format(d["joint"]))
+        sp = CubicSpline(ts, qs, bc_type="clamped")
+
+        def ft(t):
+            if t <= ts[0]:
+                return float(qs[0]), 0.0
+            if t >= ts[-1]:
+                return float(qs[-1]), 0.0
+            return float(sp(t)), float(sp(t, 1))
+        return ft
     if k == "path":
         segs = list(d.get("segments") or [])
         if not segs:
