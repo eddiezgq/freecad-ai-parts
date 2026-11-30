@@ -26,6 +26,7 @@ def gui():
 def homes(tmp_path, monkeypatch):
     monkeypatch.setenv("FAP_TOOLS", str(tmp_path / "tools"))
     monkeypatch.setenv("FAP_MACHINES_DIR", str(tmp_path / "machines"))
+    monkeypatch.setenv("FAP_POSTS", str(tmp_path / "posts"))
     return tmp_path
 
 
@@ -124,3 +125,26 @@ def test_real_machine_fill_home_and_tool_change(gui, homes):
     assert dlg.save(), dlg.status.text()
     v = M.get("HAAS-ST-10Y")
     assert v["home"] == [250.0, -50.0] and v["tool_change_s"] == 0.5 and v["max_rpm"] == 6000
+
+
+def test_post_window(gui, homes):
+    """ADR-0150：内置只读；复制后改顺序号、换刀前动作，存前核对；坏的拒存；试出；删除"""
+    from analysis.cam import postproc
+    from freecad_addon.gui import cam_library as L
+
+    dlg = L.PostDialog()
+    dlg._reload("fanuc")
+    assert not dlg.btn_save.isEnabled() and "内置" in dlg.status.text()
+    assert dlg.copy("shop-fanuc", "车间 FANUC") and dlg.cur["id"] == "shop-fanuc" and dlg.btn_save.isEnabled()
+    assert "verified" not in dlg.cur and (homes / "posts" / "shop-fanuc.json").exists()
+    dlg.w["sequence.enabled"].setChecked(True)
+    dlg.w["tool_change.before"].setPlainText("G91 G28 Z0\nG90")
+    assert dlg.save(), dlg.status.text()
+    c = json.loads((homes / "posts" / "shop-fanuc.json").read_text(encoding="utf-8"))
+    assert c["sequence"]["enabled"] is True and c["tool_change"]["before"] == ["G91 G28 Z0", "G90"]
+    assert "shop-fanuc" in postproc.posts()
+    assert dlg.trial().count("能出") == 2
+    dlg.w["tool_change.before"].setPlainText("m09 (小写)")
+    assert not dlg.save() and "tool_change" in dlg.status.text()
+    assert dlg.delete() and not (homes / "posts" / "shop-fanuc.json").exists()
+    dlg.close()

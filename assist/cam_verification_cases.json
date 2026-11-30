@@ -1302,6 +1302,56 @@
     "en": "Mill-turn merge: milling is placed before parting"
    },
    "source": "ADR-0106 F4"
+  },
+  {
+   "id": "CAM-129",
+   "test": "tests/test_cam_post_window.py::test_copy_drops_verification_and_keeps_dialect",
+   "category": "must",
+   "title": {
+    "zh": "复制内置后处理配置：去掉实机验证与核对记录，写法差别照抄",
+    "en": "Copying a built-in post configuration drops verification and check records and keeps the dialect"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-130",
+   "test": "tests/test_cam_post_window.py::test_save_lists_and_releases",
+   "category": "must",
+   "title": {
+    "zh": "窗口存的后处理配置出现在列表里，标准零件能出程序",
+    "en": "A post configuration saved from the window is listed and releases the standard parts"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-131",
+   "test": "tests/test_cam_post_window.py::test_bad_config_refused_and_not_written",
+   "category": "must",
+   "title": {
+    "zh": "不合格的后处理配置拒存，不写文件",
+    "en": "An invalid post configuration is refused and no file is written"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-132",
+   "test": "tests/test_cam_post_window.py::test_builtin_id_refused",
+   "category": "must",
+   "title": {
+    "zh": "窗口里不许用内置配置的编号",
+    "en": "The window refuses a built-in configuration ID"
+   },
+   "source": "ADR-0150"
+  },
+  {
+   "id": "CAM-133",
+   "test": "tests/test_cam_post_window.py::test_trial_names_refusal_reason",
+   "category": "must",
+   "title": {
+    "zh": "标准零件试出：不出时写明原因",
+    "en": "Standard-part trial names the reason when nothing is output"
+   },
+   "source": "ADR-0150"
   }
  ]
 }

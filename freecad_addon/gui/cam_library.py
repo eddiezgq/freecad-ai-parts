@@ -3,6 +3,7 @@
 - 刀具库：选库（示例库只读 + 用户文件夹里的库）；左边刀具表（按种类筛、按 id / 名称搜），右边分页编辑 cam-tool/1 的字段；
   新建（按种类给空模板）、复制、删除、导入 FreeCAD 刀具表（.fctl）；保存前核对（analysis.cam.tools.save），不合格不存、写明哪一项。
   空的格子不写进文件（不写 0）。
+- 后处理配置（ADR-0150）：内置只读；“复制为我的配置”后改常用项，保存前核对（analysis.cam.postcfg.save_post），可用标准零件试出。
 - 机床：列出示例与用户机床，看参数，在三维视图里画部件外形（各轴在 0 位）；“复制为我的机床”后改名称、来源、行程、快移、转速、功率、
   换刀时间，保存前核对（analysis.cam.machines.save_model）。
 """
@@ -17,6 +18,7 @@ import FreeCADGui
 from PySide import QtCore, QtWidgets
 
 from analysis.cam import machines as M
+from analysis.cam import postcfg as PC
 from analysis.cam import tools as TL
 from assist.i18n import tr as T
 
@@ -656,6 +658,211 @@ class MachineDialog(QtWidgets.QDialog):
             FreeCADGui.SendMsgToActiveView("ViewFit")
 
 
+class PostDialog(QtWidgets.QDialog):
+    """后处理配置窗口（ADR-0150）：内置只读，“复制为我的配置”后改常用项；写法差别、车铣、双主轴、多通道只显示，改配置文件"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent or _mw())
+        self.setWindowTitle(T("后处理配置"))
+        self.resize(980, 640)
+        self.cur, self.ids = None, []
+        lay = QtWidgets.QHBoxLayout(self)
+        left = QtWidgets.QVBoxLayout()
+        self.list = QtWidgets.QListWidget()
+        self.list.currentRowChanged.connect(self._select)
+        left.addWidget(self.list, 1)
+        self.bad = QtWidgets.QLabel("")
+        self.bad.setWordWrap(True)
+        left.addWidget(self.bad)
+        for text, fn in ((T("复制为我的配置…"), self.copy), (T("删除我的配置"), self.delete),
+                         (T("用标准零件试一下"), self.trial), (T("打开配置文件夹"), self.open_dir)):
+            b = QtWidgets.QPushButton(text)
+            b.clicked.connect(lambda _=False, f=fn: f())
+            left.addWidget(b)
+        lay.addLayout(left, 1)
+        right = QtWidgets.QVBoxLayout()
+        self.info = QtWidgets.QPlainTextEdit()
+        self.info.setReadOnly(True)
+        right.addWidget(self.info, 1)
+        self.form_box = QtWidgets.QGroupBox(T("常用项（只有自己的配置能改；空的格子用家族缺省）"))
+        self.form = QtWidgets.QFormLayout(self.form_box)
+        self.w = {}
+        for key, label in (("name", "名称"), ("source", "来源（机床说明书哪一册哪一页）"), ("program.number_digits", "程序号位数"),
+                           ("sequence.start", "顺序号起始"), ("sequence.step", "顺序号步长"), ("decimals.coord", "坐标小数位"),
+                           ("decimals.feed", "进给小数位")):
+            self.w[key] = QtWidgets.QLineEdit()
+            self.form.addRow(T(label), self.w[key])
+        for key, label, items in (("program.end", "程序结束", ("M30", "M02")), ("comments", "注释", ("ascii", "utf8", "none")),
+                                  ("coolant", "冷却", ("flood", "mist", "off"))):
+            self.w[key] = QtWidgets.QComboBox()
+            self.w[key].addItems(list(items))
+            self.form.addRow(T(label), self.w[key])
+        for key, label in (("program.percent", "程序前后写 %"), ("sequence.enabled", "写顺序号 N"), ("tool_change.optional_stop", "工序之间写 M01 选择停"),
+                           ("cycles.drill", "钻孔用固定循环"), ("cycles.turn", "车削用固定循环"), ("subprograms", "每道工序写成子程序")):
+            self.w[key] = QtWidgets.QCheckBox(T(label))
+            self.form.addRow("", self.w[key])
+        for key, label in (("tool_change.before", "换刀前动作（每行一条）"), ("tool_change.after", "换刀后动作（每行一条）")):
+            self.w[key] = QtWidgets.QPlainTextEdit()
+            self.w[key].setMaximumHeight(60)
+            self.form.addRow(T(label), self.w[key])
+        right.addWidget(self.form_box, 2)
+        self.status = QtWidgets.QLabel("")
+        self.status.setWordWrap(True)
+        right.addWidget(self.status)
+        row = QtWidgets.QHBoxLayout()
+        row.addStretch(1)
+        self.btn_save = QtWidgets.QPushButton(T("保存"))
+        self.btn_save.clicked.connect(lambda _=False: self.save())
+        close = QtWidgets.QPushButton(T("关闭"))
+        close.clicked.connect(self.accept)
+        row.addWidget(self.btn_save)
+        row.addWidget(close)
+        right.addLayout(row)
+        lay.addLayout(right, 2)
+        self._reload()
+
+    def _reload(self, select: str | None = None):
+        self.cfgs = PC.configs()
+        self.ids = list(self.cfgs)
+        self.list.blockSignals(True)
+        self.list.clear()
+        for k in self.ids:
+            c = self.cfgs[k]
+            self.list.addItem(c["name"] + (T("（内置）") if c.get("_builtin") else ""))
+        self.list.blockSignals(False)
+        bad = PC.problems()
+        self.bad.setText((T("这些配置文件不合格，没列进来：") + "\n" + "\n".join(bad)) if bad else "")
+        i = self.ids.index(select) if select in self.ids else 0
+        self.list.setCurrentRow(i)
+        self._select(i)
+
+    def _select(self, i: int):
+        if i < 0 or i >= len(self.ids):
+            return
+        self.cur = copy.deepcopy(self.cfgs[self.ids[i]])
+        self.info.setPlainText(T(PC.summary(self.cur)) + ("" if self.cur.get("_builtin") else "\n" + T("文件：{}").format(self.cur.get("_path", ""))))
+        r = PC.resolved(self.cur)
+        for key, w in self.w.items():
+            a, _, b = key.partition(".")
+            v = (self.cur.get(a) or {}).get(b) if b else self.cur.get(a)
+            dv = (r.get(a) or {}).get(b) if b else r.get(a)
+            if isinstance(w, QtWidgets.QCheckBox):
+                w.setChecked(bool(dv))
+            elif isinstance(w, QtWidgets.QComboBox):
+                w.setCurrentIndex(max(0, w.findText(str(dv))))
+            elif isinstance(w, QtWidgets.QPlainTextEdit):
+                w.setPlainText("\n".join(dv or []))
+            else:
+                w.setText("" if v is None else str(v))
+        mine = not self.cur.get("_builtin")
+        self.form_box.setEnabled(mine)
+        self.btn_save.setEnabled(mine)
+        self.status.setText("" if mine else T("内置配置只读：要改先“复制为我的配置”"))
+
+    def form_cfg(self) -> dict:
+        c = {k: v for k, v in copy.deepcopy(self.cur).items() if not k.startswith("_")}
+        for key, w in self.w.items():
+            a, _, b = key.partition(".")
+            if isinstance(w, QtWidgets.QCheckBox):
+                v = w.isChecked()
+            elif isinstance(w, QtWidgets.QComboBox):
+                v = w.currentText()
+            elif isinstance(w, QtWidgets.QPlainTextEdit):
+                v = [ln.strip() for ln in w.toPlainText().splitlines() if ln.strip()]
+            else:
+                t = w.text().strip()
+                v = t if key in ("name", "source") else (int(_num(t)) if _num(t) is not None else None)
+            if b:
+                d = c.setdefault(a, {})
+                if v is None:
+                    d.pop(b, None)
+                else:
+                    d[b] = v
+                if not d:
+                    c.pop(a)
+            elif v is None or v == "":
+                if key not in ("name", "source"):             # 名称、来源是必填的：空着就保留原来的
+                    c.pop(a, None)
+            else:
+                c[a] = v
+        return c
+
+    def save(self) -> bool:
+        try:
+            c = self.form_cfg()
+            p = PC.save_post(c)
+        except (PC.PostConfigError, ValueError) as exc:
+            self.status.setText(str(exc))
+            return False
+        self._reload(c["id"])
+        self.status.setText(T("已保存：{}").format(p))
+        return True
+
+    def copy(self, new_id: str | None = None, name: str | None = None) -> bool:
+        if self.cur is None:
+            return False
+        if new_id is None:
+            new_id, ok = QtWidgets.QInputDialog.getText(self, T("复制为我的配置"), T("配置编号（字母、数字、. - _）"))
+            if not ok or not new_id.strip():
+                return False
+            name, ok = QtWidgets.QInputDialog.getText(self, T("复制为我的配置"), T("配置名称（作业面板“数控系统”里显示）"))
+            if not ok:
+                return False
+        try:
+            p = PC.save_post(PC.copy_post(self.cur["id"], new_id.strip(), (name or new_id).strip()))
+        except PC.PostConfigError as exc:
+            self.status.setText(str(exc))
+            return False
+        self._reload(new_id.strip())
+        self.status.setText(T("已复制到 {}：按机床说明书改好后保存，再用标准零件试一下").format(p))
+        return True
+
+    def delete(self) -> bool:
+        if self.cur is None or self.cur.get("_builtin"):
+            self.status.setText(T("内置配置删不了"))
+            return False
+        try:
+            PC.delete_post(self.cur["id"])
+        except PC.PostConfigError as exc:
+            self.status.setText(str(exc))
+            return False
+        self._reload()
+        return True
+
+    def trial(self) -> str:
+        if self.cur is None:
+            return ""
+        from analysis.cam import posttrial
+
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+        try:
+            txt = posttrial.trial_text(posttrial.trial(self.cur["id"]))
+        except Exception as exc:  # noqa: BLE001 —— 试出算不下去也要写明，不让窗口崩
+            txt = T("试出失败：{}").format(exc)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        self.info.setPlainText(T(PC.summary(self.cur)) + "\n\n" + T("用标准零件试出（已保存的配置）：") + "\n" + T(txt))
+        return txt
+
+    def open_dir(self):
+        from PySide import QtGui
+
+        d = PC.user_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(d)))
+
+
+class PostCommand:
+    def GetResources(self):
+        return {"MenuText": T("后处理配置…"), "ToolTip": T("看后处理配置；复制为自己的配置后改程序号、顺序号、换刀前后动作、冷却、固定循环、子程序；保存前核对，可用标准零件试出")}
+
+    def Activated(self):
+        PostDialog().exec_()
+
+    def IsActive(self):
+        return True
+
+
 class ToolLibraryCommand:
     def GetResources(self):
         return {"MenuText": T("刀具库…"), "ToolTip": T("看、改刀具库：新建、复制、删除刀具，导入 FreeCAD 刀具表；保存前按刀具库格式核对")}
@@ -681,6 +888,7 @@ class MachineCommand:
 def register() -> None:
     FreeCADGui.addCommand("FAP_CamTools", ToolLibraryCommand())
     FreeCADGui.addCommand("FAP_CamMachines", MachineCommand())
+    FreeCADGui.addCommand("FAP_CamPosts", PostCommand())
 
 
 def library_choices() -> list[tuple[str, str]]:

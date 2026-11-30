@@ -180,6 +180,69 @@ def problems(env=None) -> list[str]:
     return [e for _p, c, e in _user(env) if c is None]
 
 
+# ---------------------------------------------------------------- 后处理配置窗口（ADR-0150）
+def copy_post(post_id: str, new_id: str, name: str, env=None) -> dict:
+    """复制一份配置做成自己的：改 id、名称；实机验证与核对记录是原配置的，去掉；写法差别、车铣、双主轴、多通道照抄（带出处）"""
+    import copy as _copy
+
+    allc = configs(env)
+    if post_id not in allc:
+        raise PostConfigError(f"没有后处理配置 {post_id}")
+    c = {k: v for k, v in _copy.deepcopy(allc[post_id]).items() if not k.startswith("_") and k not in ("verified", "checks")}
+    c.update({"id": new_id, "name": name, "source": f"由 {post_id} 复制，待按机床说明书核对"})
+    return c
+
+
+def save_post(cfg: dict, env=None) -> Path:
+    """核对后存到用户后处理文件夹（不合格不存，写明哪一项）；编号不能与内置配置相同（窗口里不许盖掉内置的）"""
+    c = {k: v for k, v in cfg.items() if not k.startswith("_")}
+    check(c, c.get("id", ""))
+    if c["id"] in {load(p)["id"] for p in BUILTIN.glob("*.json")}:
+        raise PostConfigError(f"编号 {c['id']} 是内置配置的，换一个编号（例如加上车间或机床名）")
+    d = user_dir(env)
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{c['id']}.json"
+    p.write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return p
+
+
+def delete_post(post_id: str, env=None) -> Path:
+    """删掉自己的配置文件（内置的删不了）"""
+    for p, c, _e in _user(env):
+        if c is not None and c["id"] == post_id:
+            p.unlink()
+            return p
+    raise PostConfigError(f"{post_id} 不是你自己的配置，删不了")
+
+
+_FAM_CN = {"fanuc": "FANUC 系", "siemens": "西门子", "heidenhain": "海德汉", "gsk": "广州数控", "hnc": "华中数控", "fagor": "发格", "num": "NUM",
+           "okuma": "大隈"}
+_KIND_CN = {"lathe": "车", "mill": "铣"}
+
+
+def summary(cfg: dict) -> str:
+    """窗口上半的说明文字：家族、机床类型、来源、实机验证、核对记录、写法差别（带出处）、车铣 / 双主轴 / 多通道有没有写"""
+    out = [f"{cfg['name']}（{cfg['id']}）",
+           f"数控系统家族：{_FAM_CN.get(cfg['family'], cfg['family'])}；机床：{'、'.join(_KIND_CN[k] for k in cfg['kinds'])}",
+           f"来源：{cfg.get('source') or '（没写）'}"]
+    v = cfg.get("verified")
+    out.append(f"实机验证：{v['date']} {v['machine']}（{v['by']}）" if v else "实机验证：没有（程序头写“未经实机验证”）")
+    for c in cfg.get("checks") or []:
+        out.append(f"核对记录 {c['level']}：{c['tool']}，{c['date']}（{c['by']}）")
+    dl = cfg.get("dialect") or {}
+    if dl:
+        src = {x["item"]: f"{x['doc']} {x['section']}" for x in dl.get("sources") or []}
+        out.append("写法差别（按手册，改配置文件）：")
+        for k, val in dl.items():
+            if k == "sources":
+                continue
+            txt = " / ".join(val) if isinstance(val, list) else (json.dumps(val, ensure_ascii=False) if isinstance(val, dict) else str(val))
+            out.append(f"  {k}：{txt[:120]}" + (f"　出处：{src[k][:80]}" if src.get(k) else ""))
+    for sec, cn in (("millturn", "车铣程序行"), ("twin", "双主轴交接"), ("channels", "多通道等待")):
+        out.append(f"{cn}：{'写了（改配置文件）' if cfg.get(sec) else '没写（这类程序不出）'}")
+    return "\n".join(out)
+
+
 def resolved(cfg: dict) -> dict:
     """配置 + 家族缺省（逐项合并）；dialect.turn_cycles = none 时不用车削复合循环"""
     base = DEFAULTS[cfg["family"]]
