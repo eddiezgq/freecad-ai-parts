@@ -56,23 +56,6 @@ ZH = {"pass": "通过", "fail": "不通过", "warn": "警告", "unknown": "待�
 
 
 
-
-
-def _lightest(cands):
-    """候选里外购件总质量最轻的一组（引擎排序在前的不一定最轻；协作臂在意重量）。缺质量数据的不比。"""
-    from engine import export
-
-    rows = []
-    for c in cands:
-        m = export.bom_json(c.system, C.library().get)["total_mass_kg"]
-        if m is not None:
-            rows.append((m, "、".join(x["component"].split(".")[-1].upper() for x in c.system["components"])))
-    if len(rows) < 2:
-        return None
-    m, names = min(rows)
-    return f"{names}（{m:g} kg）"
-
-
 MASS_UNCERT = 0.20      # 估计质量的不确定度（线索第 7 条：书里杆质量 +20 % 就翻转结论）
 
 
