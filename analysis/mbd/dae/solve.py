@@ -261,6 +261,9 @@ def initial_velocity(sysm: System, q, t, rows):
         nu = np.concatenate([nu, extra_v])
     W = sysm.mass(q)
     sysm.init_velocity_notes = []
+    # 线索第 62 条：给了的速度条件加上运动副，够不够把初速度定死；不够时没写的由“动能最小”补出来（run_model 报出）
+    Jall = np.vstack([J] + ([np.array([g[0] for g in given])] if given else []))
+    sysm.init_velocity_underdetermined = bool((given or extra_J) and np.linalg.matrix_rank(Jall) < sysm.n)
     if given:
         Jg = np.vstack([J, np.array([g[0] for g in given])])
         ng = np.concatenate([nu, [g[1] for g in given]])
@@ -300,8 +303,11 @@ INIT_W_TOL = 1e-6
 INIT_W_REG = 1e-9      # 没给的分量上的动能权（相对），只为解唯一
 
 
-def _fmt3(x):
-    return "(" + ", ".join(f"{float(c):.4g}" for c in x) + ")"
+def _fmt3(x, floor=1e-6):
+    """三个分量；绝对值不到 floor（mm/s、°/s）或比最大分量小 1e-9 倍的写成 0（线索第 59 条：原来报“1.164e-12 mm/s”这类数值噪声）"""
+    x = np.asarray(x, float)
+    m = float(np.max(np.abs(x), initial=0.0))
+    return "(" + ", ".join("0" if abs(c) <= max(floor, 1e-9 * m) else f"{float(c):.4g}" for c in x) + ")"
 
 
 def _weighted_projection(W, A, b, x0):

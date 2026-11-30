@@ -3360,5 +3360,6 @@
 "示例：": "Example:",
 "选一个示例…": "Choose an example…",
 "选中就把示例的需求原话填进上面，再点“开始设计”回放（不调用 AI）": "Choosing one fills in the example's requirement above; then click “Start design” to replay it (no AI call)",
-"没有开始：{}（没有密钥时可以在“示例”下拉里选一个回放录制）": "Not started: {} (without a key, choose an example from the “Example” list to replay a recording)"
+"没有开始：{}（没有密钥时可以在“示例”下拉里选一个回放录制）": "Not started: {} (without a key, choose an example from the “Example” list to replay a recording)",
+"没写初速度的运动副，初速度按与运动副、给定初速度相容并且动能最小补全（不是 0）：{}。每个运动副 t = 0 的初速度见结果里运动副的 initial_speed；导出到别的软件时请把这些值显式写上": "Joints without an initial speed were filled with the minimum-kinetic-energy values compatible with the joints and the given initial speeds (not 0): {}. Each joint's speed at t = 0 is in its initial_speed in the results; write these values explicitly when exporting to other software"
 }

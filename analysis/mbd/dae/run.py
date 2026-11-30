@@ -487,6 +487,16 @@ def run_model(model: dict, base_dir=None):
                         "被删约束在运动中实际拉开多少，见“约束残差（全部约束）”核查".format("、".join(nr["joints"]), nr["sigma_rel"]))
     bodies, joints, motions, reqs, energy, meas, cont = _series(rec, sysm)
     messages += _contact_summary(sysm, cont, t_end / max(steps, 1))
+
+
+    if joints and rec.q:
+        filled = _initial_joint_speeds(sysm, np.asarray(rec.q[0]), np.asarray(rec.qd[0]), joints)
+        if filled:
+            # 线索第 62 条（问渠 CAD 0.5 细则 A1-3）：没写的运动副初速度由程序补成与约束相容的值，原来不说，
+            # 别的软件（MJCF 关键帧没写的 qvel 为 0）读同一模型会得到不同的初始状态
+            messages.append("没写初速度的运动副，初速度按与运动副、给定初速度相容并且动能最小补全（不是 0）：{}。"
+                            "每个运动副 t = 0 的初速度见结果里运动副的 initial_speed；导出到别的软件时请把这些值显式写上".format(
+                                "、".join(f"{j} {v:+.4g}{u}" for j, v, u in filled)))
     stress = None
     if joints and rec.q:
         # 线索第 26 条：“完整”按全部约束的左零空间判每个运动副的反力是否唯一，报自平衡力系
@@ -780,6 +790,40 @@ def _magnitude_check(model):
                 out.append(f"构件 {bid} 的回转半径 {rg:.4g} mm，是模型尺度（{scale:.4g} mm）的 {rg / scale:.3g} 倍："
                            "inertia_kg_m2 的单位是 kg·m²（按 kg·mm² 填了？）")
     return out
+
+
+FILLED_MIN = 1e-2       # °/s 或 mm/s：补出来的运动副初速度小于它当 0（投影的数值噪声），不报
+
+
+def _initial_joint_speeds(sysm, q, qd, joints):
+    """t = 0 各运动副的相对初速度（j 相对 i、沿轴：转动副 °/s，移动副 mm/s）写进 joints[jid]["initial_speed"]。
+    给的初速度条件定不死全部初速度时，返回没写初速度、补出来不为 0 的运动副 [(jid, 值, 单位)]"""
+    def wv(b):
+        if b < 0:
+            return np.zeros(3), np.zeros(3)
+        p = sysm.rp(q, b)[1]
+        return qd[7 * b:7 * b + 3], 2 * E_of(p) @ qd[7 * b + 3:7 * b + 7]
+
+    any_given = getattr(sysm, "init_velocity_underdetermined", False)   # 给的条件定不死初速度时才是“补出来的”
+    filled = []
+    for jid, info in sysm.joints.items():
+        typ = info.get("type")
+        if typ not in ("revolute", "translational", "cylindrical") or jid not in joints or info.get("h") is None:
+            continue
+        i, j = info["i"], info["j"]
+        h = info["h"] if i < 0 else A_of(sysm.rp(q, i)[1]) @ info["h"]
+        (vi, wi), (vj, wj) = wv(i), wv(j)
+        if typ == "revolute":
+            val, unit = math.degrees(float(h @ (wj - wi))), "°/s"
+        else:
+            def pv(b, v, w, s_):
+                return v + np.cross(w, A_of(sysm.rp(q, b)[1]) @ s_) if b >= 0 else np.zeros(3)
+            val, unit = float(h @ (pv(j, vj, wj, info["sj"]) - pv(i, vi, wi, info["si"]))) * 1e3, "mm/s"
+        given = "initial_speed" in info
+        joints[jid]["initial_speed"] = {"value": val, "unit": unit, "given": given}
+        if any_given and not given and abs(val) > FILLED_MIN:
+            filled.append((jid, val, unit))
+    return filled
 
 
 def _dead_txt(x):
