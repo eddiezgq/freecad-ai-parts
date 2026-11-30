@@ -1,0 +1,19 @@
+{
+ "why": "match 的品类不在组件品类里",
+ "instance": {
+  "format": "taxonomy/1",
+  "id": "robot",
+  "name": "机器人库（测试样例）",
+  "name_en": "Robot library (test sample)",
+  "nodes": [
+   {
+    "id": "a",
+    "name": "甲",
+    "name_en": "A",
+    "match": {
+     "category": "robot_arm"
+    }
+   }
+  ]
+ }
+}

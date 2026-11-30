@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/taxonomy.schema.json",
+  "title": "零件库分类树",
+  "description": "ADR-0142：零件库浏览与搭建用的分类树。叶节点可带 match（品类 + 可选参数值）决定哪些零件挂在这里；叶节点下面由代码按厂商、系列、型号自动往下分。既无 match 也无子节点的节点是“还没有”的空位。节点 id 全树唯一、match 的参数名与值在品类 schema 里有声明、每个零件正好落在一个叶节点等 schema 表达不了的检查在 kb/taxonomy.py。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "name",
+    "name_en",
+    "nodes"
+  ],
+  "properties": {
+    "format": {
+      "const": "taxonomy/1"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "scalar": {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "name_en"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name_en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "category"
+          ],
+          "description": "挂在这个叶节点的零件：品类相同，且 params 里列的每个参数的值等于给的值（给数组时等于其中之一）",
+          "properties": {
+            "category": {
+              "$ref": "component.schema.json#/properties/category"
+            },
+            "params": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/scalar"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/$defs/scalar"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "match",
+          "children"
+        ]
+      }
+    }
+  }
+}

@@ -23,6 +23,7 @@
 | `mbd-model.schema.json` | 多体动力学模型：构件、运动副、驱动、力元、测量、分析；见 [ADR-0097](../docs/adr/0097-mbd-industrial.md) | M39 D1 |
 | `cam-machine.schema.json` | 数控机床模型：轴链、回转中心、行程、数控系统与功能、碰撞部件；后处理与整机仿真共用；见 [ADR-0105](../docs/adr/0105-cam-machine-and-tool-formats.md) | M43 |
 | `robot-concept.schema.json` | 整机方案：还没选件的机器人构型（杆件、关节树、传动、末端、典型动作、要够得着的点）；见 [ADR-0116](../docs/adr/0116-robot-concept-format.md) | M44 |
+| `taxonomy.schema.json` | 零件库分类树：节点、叶节点按品类与参数值挂零件、空位；见 [ADR-0142](../docs/adr/0142-robot-library-tree.md) | M48 |
 | `cam-tool.schema.json` | 刀具库：刀具几何、刀柄外形、刀片、推荐切削参数与出处；见 ADR-0105 | M43 |
 
 ## 约定

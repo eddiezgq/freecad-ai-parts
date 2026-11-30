@@ -1,0 +1,57 @@
+{
+ "why": "合法：分组节点、带参数的叶节点、数组参数值、空位",
+ "instance": {
+  "format": "taxonomy/1",
+  "id": "robot",
+  "name": "机器人库（测试样例）",
+  "name_en": "Robot library (test sample)",
+  "nodes": [
+   {
+    "id": "components",
+    "name": "零部件",
+    "name_en": "Components",
+    "children": [
+     {
+      "id": "suction",
+      "name": "吸盘",
+      "name_en": "Suction cups",
+      "match": {
+       "category": "gripper",
+       "params": {
+        "gripper_type": "suction_cup"
+       }
+      }
+     },
+     {
+      "id": "module",
+      "name": "直线模组",
+      "name_en": "Linear modules",
+      "match": {
+       "category": "linear_module",
+       "params": {
+        "drive_type": [
+         "ballscrew",
+         "belt"
+        ]
+       }
+      }
+     },
+     {
+      "id": "reducer",
+      "name": "减速器",
+      "name_en": "Reducers",
+      "match": {
+       "category": "reducer"
+      }
+     }
+    ]
+   },
+   {
+    "id": "templates",
+    "name": "整机模板",
+    "name_en": "Robot templates",
+    "note": "第 4 步导入"
+   }
+  ]
+ }
+}
