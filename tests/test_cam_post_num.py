@@ -212,12 +212,17 @@ def test_code_outside_manual_table_refused(tmp_path, monkeypatch):
     ({"dialect": {"tool_call_lathe": "T{n}", "sources": [{"item": "tool_call_lathe", "doc": "x", "version": "x", "section": "x"}]}}, "不收 dialect"),
     ({"cycles": {"drill": False, "turn": True}}, "G70 / G71"),
     ({"cycles": {"drill": True, "turn": False}}, "G70 / G71"),
-    ({"subprograms": True}, "子程序"),
 ])
 def test_bad_num_configs_named(extra, msg):
     cfg = {"format": "cam-post/1", "id": "n", "name": "n", "family": "num", "kinds": ["lathe", "mill"], "source": "t", **extra}
     with pytest.raises(postcfg.PostConfigError, match=msg):
         postcfg.check(cfg, "t")
+
+
+def test_num_subprograms_config_accepted():
+    """子程序按 §5.15.1 G77 N起 N止 做了（ADR-0106 F3，以前拒收）：配置通过；出程序、回读见 test_cam_num_subprograms"""
+    cfg = {"format": "cam-post/1", "id": "n", "name": "n", "family": "num", "kinds": ["lathe", "mill"], "source": "t", "subprograms": True}
+    assert postcfg.check(cfg, "t")["subprograms"] is True
 
 
 def test_progdiff_recognises_num():
