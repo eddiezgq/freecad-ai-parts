@@ -1282,6 +1282,26 @@
     "en": "NUM subroutines: a G77 call whose blocks are not found after M02 is refused at read-back"
    },
    "source": "NUM Flexium Programming Manual M00018EN-03 §5.15.1, §3.3.1"
+  },
+  {
+   "id": "CAM-127",
+   "test": "tests/test_cam_twin_live.py::test_twin_with_live_keyway_on_main_side",
+   "category": "kin",
+   "title": {
+    "zh": "双主轴：主主轴一侧车完铣键槽，再接料、切断、背面车削，一个程序；去料与积分值一致",
+    "en": "Twin spindle: keyway milled on the main-spindle side before transfer, parting and back turning in one program; removed volume matches the integral"
+   },
+   "source": "ADR-0106 F4"
+  },
+  {
+   "id": "CAM-128",
+   "test": "tests/test_cam_twin_live.py::test_live_ops_before_parting",
+   "category": "must",
+   "title": {
+    "zh": "车铣工序合并：铣削排在切断之前",
+    "en": "Mill-turn merge: milling is placed before parting"
+   },
+   "source": "ADR-0106 F4"
   }
  ]
 }

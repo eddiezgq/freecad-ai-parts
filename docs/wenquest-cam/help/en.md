@@ -236,7 +236,7 @@ operations get tool numbers 10 above the same kind on the right end (T11 for bac
 Switching back to an ordinary machine or turning parting off restores the names and numbers (ones you changed yourself are left alone).
 Machine simulation also checks three things: whether the sub-spindle sweeps into the tool waiting at the tool-change point when it moves in and when it retracts with the part;
 whether the sub-spindle chuck is in the way of the parting tool (the parting tool moves along Z at the tool-change X first, then down, and retracts in X first);
-and back working, simulated by mirroring the whole machine in Z (sub-spindle chuck and turret travel converted). The release program is output only when all pass and it reads back correctly.
+and back working, simulated by mirroring the whole machine in Z (sub-spindle chuck and turret travel converted). The release program is output only when all pass and it reads back correctly. Live-tool operations (keyways, face slots, flat slots) can be added on the right end (main-spindle side); they are milled before the transfer and parting, in the same program. Live-tool operations on the back (sub-spindle side) are not done yet and are reported as an error.
 **Two turrets** (e.g. the example EX-MT-TT, whose machine file has `channels`): the upper turret (channel 1) turns the right end on the main spindle while the lower turret (channel 2)
 turns the back of the previous part on the sub-spindle; the transfer happens only when both are done (wait points). Two programs are output; the wait instructions come from the post
 configuration `channels` (e.g. FANUC `M{n}`, Siemens `WAITM({n},1,2)`, numbered from `wait_first`; without it no programs are output). The channel 2 program waits for the transfer first,
