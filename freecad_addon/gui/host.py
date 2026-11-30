@@ -106,7 +106,8 @@ class ToolsHost:
         threading.Thread(target=work, name=f"fap-{name}", daemon=True).start()
 
 
-SCENE_TOOLS = {"place_component", "connect_ports"}  # 返回结果中带当前布局（layout）的工具
+SCENE_TOOLS = {"place_component", "connect_ports", "attach_component", "set_joint", "set_ground",
+               "turn_connection"}  # 返回结果中带当前布局（layout）的工具
 
 
 def _parse(out) -> dict | None:

@@ -55,6 +55,9 @@ def test_solid_volume_bbox_and_holes(name):
         cuts = [c for c in S.solid(comp)["cut"] if c["port"] == port["id"]]
         assert len(cuts) == holes.count
         o, a = port["frame"]["origin_mm"], port["frame"]["axis"]
+        # 端口轴向指向本件实体（ADR-0142 第 6 节更正）：孔组中心沿轴向进去半个板厚是实体
+        assert shape.isInside(FreeCAD.Vector(*[o[k] + a[k] * t / 2 for k in range(3)]), 1e-6, True), port["id"]
+        assert not shape.isInside(FreeCAD.Vector(*[o[k] - a[k] * t / 2 for k in range(3)]), 1e-6, True), port["id"]
         for c in cuts:
             centre = [c["base_mm"][k] + c["dir"][k] * S.MARGIN_MM for k in range(3)]          # 孔心在端口面上
             assert abs(sum((centre[k] - o[k]) * a[k] for k in range(3))) < 1e-9             # 与端口同一平面

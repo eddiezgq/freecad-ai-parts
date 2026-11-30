@@ -205,9 +205,12 @@ def _show(scene: Scene, fit: bool):
     return gui, v
 
 
-def sync(scene: Scene) -> dict:
-    """gui 后端：把场景显示在用户的 FreeCAD 中（ADR-0036），等轴测视角并适配。"""
+def sync(scene: Scene, keep_view: bool = False) -> dict:
+    """gui 后端：把场景显示在用户的 FreeCAD 中（ADR-0036），等轴测视角并适配；
+    keep_view 时不动视角（转关节、转连接时人正看着，ADR-0142 第 7 节四）。"""
     gui, v = show(scene, fit=False)
+    if keep_view:
+        return {"document": _target["name"], "instances": sorted(scene.instances)}
     v.viewIsometric()
     gui.updateGui()
     v.fitAll()

@@ -44,8 +44,8 @@ def test_link_ports_holes_envelope_and_mass():
     lk = S.link(100, 24, 3, S.circle(12, 4, diameter_mm=2.9), S.circle(12, 4, thread="M3"))
     assert errors("component.schema.json", lk) == []
     a, b = _port(lk, "end_a"), _port(lk, "end_b")
-    assert a["frame"] == {"origin_mm": [-50.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]}
-    assert b["frame"] == {"origin_mm": [50.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]}
+    assert a["frame"] == {"origin_mm": [-50.0, 0.0, 0.0], "axis": [0.0, 0.0, 1.0]}
+    assert b["frame"] == {"origin_mm": [50.0, 0.0, 0.0], "axis": [0.0, 0.0, 1.0]}
     assert (a["motion"], b["motion"]) == ("rotating", "stationary")
     assert _spec(a) == {"hole_count": 4, "pcd_mm": 12.0, "hole_angle_offset_deg": 0.0, "hole_kind": "through",
                         "hole_diameter_mm": 2.9}
@@ -62,7 +62,7 @@ def test_link_ports_holes_envelope_and_mass():
 def test_link_end_b_on_the_opposite_face():
     lk = S.link(80, 24, 4, S.circle(12, 4, diameter_mm=2.9), S.circle(12, 4, diameter_mm=2.9), end_b_opposite=True,
                 material="steel")
-    assert _port(lk, "end_b")["frame"] == {"origin_mm": [40.0, 0.0, 4.0], "axis": [0.0, 0.0, 1.0]}
+    assert _port(lk, "end_b")["frame"] == {"origin_mm": [40.0, 0.0, 4.0], "axis": [0.0, 0.0, -1.0]}
     assert _centers(lk, "end_b")[0][2] == 4.0                       # 孔从对面进板
     assert _v(lk, "mass_kg") == pytest.approx(7850 * (104 * 24 * 4 - 8 * A * 4) * 1e-9, abs=1e-5)
 
@@ -73,30 +73,37 @@ def test_u_bracket_for_xm540_copies_both_horns():
     assert errors("component.schema.json", ub) == []
     assert _v(ub, "inner_width_mm") == 49.0                         # 输出法兰 z = 0、惰轮法兰 z = −49
     sa, sb, bs = _port(ub, "side_a"), _port(ub, "side_b"), _port(ub, "base")
-    assert sa["frame"] == {"origin_mm": [24.5, 0.0, 40.0], "axis": [-1.0, 0.0, 0.0]}
-    assert sb["frame"] == {"origin_mm": [-24.5, 0.0, 40.0], "axis": [1.0, 0.0, 0.0]}
-    assert bs["frame"] == {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]}
+    assert sa["frame"] == {"origin_mm": [24.5, 0.0, 40.0], "axis": [1.0, 0.0, 0.0]}
+    assert sb["frame"] == {"origin_mm": [-24.5, 0.0, 40.0], "axis": [-1.0, 0.0, 0.0]}
+    assert bs["frame"] == {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, 1.0]}
     for p in (sa, sb):                                               # 舵盘 8 × M2.5 螺纹孔 → 8 × Ø2.9 间隙孔
-        assert _spec(p) == {"hole_count": 8, "pcd_mm": 22.0, "hole_angle_offset_deg": 0.0, "hole_kind": "through",
-                            "hole_diameter_mm": 2.9}
+        want = {"hole_count": 8, "pcd_mm": 22.0, "hole_angle_offset_deg": 0.0, "hole_kind": "through",
+                "hole_diameter_mm": 2.9}
+        if p is sa:                                                  # 输出侧让开 Ø10 凸台：中心孔 Ø11（第 7 节）
+            want["center_hole_diameter_mm"] = 11.0
+            assert "boss Ø10 + 1 mm" in p["spec"]["center_hole_diameter_mm"]["source"]["formula"]
+        assert _spec(p) == want
         assert p["motion"] == "rotating"
         assert "ISO 273" in p["spec"]["hole_diameter_mm"]["source"]["formula"]
     assert _spec(bs) == {"hole_count": 4, "pattern": "rect", "pitch_x_mm": 20.0, "pitch_y_mm": 16.0, "hole_diameter_mm": 2.9}
     assert bs["motion"] == "stationary"
     c = _centers(ub, "side_a")                                       # 侧板孔在 x = 24.5 面上，分度圆 22 绕 (z = 40, y = 0)
+    assert (24.5, 0.0, 40.0) in c                                    # 中心孔
+    c.remove((24.5, 0.0, 40.0))
     assert all(x == 24.5 and math.hypot(z - 40, y) == pytest.approx(11) for x, y, z in c) and len(c) == 8
+    assert len(_centers(ub, "side_b")) == 8                          # 惰轮侧没有凸台，不开中心孔
     assert _centers(ub, "base") == sorted([(-10.0, -8.0, 0.0), (10.0, -8.0, 0.0), (10.0, 8.0, 0.0), (-10.0, 8.0, 0.0)])
     env = ub["envelope"]["parts"][0]
     assert (env["width_mm"]["value"], env["height_mm"]["value"], env["length_mm"]["value"]) == (55, 32, 56)
-    vol = 55 * 32 * 3 + 2 * 3 * 32 * 53 - 20 * A * 3
+    vol = 55 * 32 * 3 + 2 * 3 * 32 * 53 - 20 * A * 3 - math.pi * 5.5 ** 2 * 3
     assert S.volume_mm3(ub) == pytest.approx(vol)
 
 
 def test_flange_plate():
     fp = S.flange_plate(44, 5, S.circle(22, 8, diameter_mm=2.9), S.circle(34, 4, thread="M3", offset_deg=22.5))
     assert errors("component.schema.json", fp) == []
-    assert _port(fp, "face_a")["frame"] == {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]}
-    assert _port(fp, "face_b")["frame"] == {"origin_mm": [0.0, 0.0, 5.0], "axis": [0.0, 0.0, 1.0]}
+    assert _port(fp, "face_a")["frame"] == {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, 1.0]}
+    assert _port(fp, "face_b")["frame"] == {"origin_mm": [0.0, 0.0, 5.0], "axis": [0.0, 0.0, -1.0]}
     first = _centers(fp, "face_b")
     assert any(x == pytest.approx(17 * math.cos(math.radians(22.5))) and y == pytest.approx(17 * math.sin(math.radians(22.5)))
                for x, y, _ in first)
@@ -148,3 +155,23 @@ def test_generated_parts_land_in_the_structural_leaves():
              S.flange_plate(44, 5, S.circle(22, 8, diameter_mm=2.9), S.circle(34, 4, thread="M3", offset_deg=22.5))]
     groups = T.classify(tree, parts)
     assert [len(groups[k]) for k in ("st_link", "st_u_bracket", "st_flange_plate")] == [1, 1, 1]
+
+
+def test_center_hole_rules():
+    """第 7 节：照对接端口开孔时让开对面凸台；人给的中心孔与螺栓孔太近时拒绝；法兰盘两面共用一个中心孔"""
+    out = S.mating(_port(XM540, "output_flange"), "XM540 输出", XM540)
+    assert out.center_d == 11.0
+    assert S.mating(_port(XM540, "output_flange"), "XM540 输出").center_d is None     # 不给零件就不判
+    assert S.mating(_port(XM540, "idler_flange"), "XM540 惰轮", XM540).center_d is None
+    assert S.protrusion(XM540, _port(XM540, "mount_bottom")) is None                  # 不沿 z 轴的端口不判
+    with pytest.raises(S.StructuralError, match="中心孔 Ø16 离螺栓孔不到 2 mm"):
+        S.flange_plate(50, 5, S.Holes("circle", 8, "through", 2.9, pcd_mm=22, center_d=16),
+                       S.circle(34, 4, thread="M3"))
+    fp = S.flange_plate(50, 5, out, S.circle(36, 4, thread="M3"))
+    assert _spec(_port(fp, "face_a"))["center_hole_diameter_mm"] == 11.0
+    assert _spec(_port(fp, "face_b"))["center_hole_diameter_mm"] == 11.0              # 同一个通孔
+    centre = [c for c in S.solid(fp)["cut"] if c["port"] == "center"]
+    assert len(centre) == 1 and centre[0]["radius_mm"] == 5.5
+    assert errors("component.schema.json", fp) == []
+    plate = math.pi * 25 ** 2 * 5 - 8 * math.pi * 1.45 ** 2 * 5 - 4 * math.pi * 1.5 ** 2 * 5 - math.pi * 5.5 ** 2 * 5
+    assert S.volume_mm3(fp) == pytest.approx(plate)

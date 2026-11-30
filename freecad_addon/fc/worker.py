@@ -32,7 +32,7 @@ def handle(req: dict) -> dict:
         if method == "sync":
             from freecad_addon.fc.snapshot import sync
 
-            return {"id": rid, "result": sync(Scene.from_dict(params["scene"]))}
+            return {"id": rid, "result": sync(Scene.from_dict(params["scene"]), bool(params.get("keep_view")))}
         if method == "snapshot":
             from freecad_addon.fc.snapshot import snapshot
 

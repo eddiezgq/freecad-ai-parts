@@ -38,6 +38,12 @@ def test_form_to_tool_args_and_generate():
     assert link["holes"] == {"end_a": {"pcd_mm": 12.0, "count": 4, "offset_deg": 0.0, "diameter_mm": 2.9},
                              "end_b": {"pitch_x_mm": 8.0, "pitch_y_mm": 8.0, "thread": "M3"}}
     assert link["end_b_opposite"] is True and link["material"] == "steel"
+    fp = F.tool_args("flange_plate", {"diameter_mm": "50", "thickness_mm": "5"},
+                     {"face_a": ("circle", {"pcd": "22", "count": "8", "hole": "2.9", "center": "11"}),
+                      "face_b": ("circle", {"pcd": "36", "count": "4", "hole": "M3", "center": " "})})
+    assert fp["holes"]["face_a"]["center_hole_mm"] == 11.0 and "center_hole_mm" not in fp["holes"]["face_b"]
+    comp = tools.generate_structural(WithGenerated(LIB), **fp)["component"]
+    assert comp["ports"][0]["spec"]["center_hole_diameter_mm"]["value"] == 11.0
 
 
 @pytest.mark.parametrize(("kind", "dims", "holes", "why"), [

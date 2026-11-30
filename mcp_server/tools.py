@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -472,8 +473,8 @@ STRUCTURAL_PORTS = {"link": ("end_a", "end_b"), "u_bracket": ("side_a", "side_b"
 
 
 def _holes_arg(library: Library, name: str, spec: Any):
-    """孔组入参：{pcd_mm, count, diameter_mm | thread, offset_deg}、{pitch_x_mm, pitch_y_mm, diameter_mm | thread}，
-    或 {mate: "组件 id 端口 id"}（照对面端口开孔，ADR-0041 同一规则）"""
+    """孔组入参：{pcd_mm, count, diameter_mm | thread, offset_deg, center_hole_mm}、{pitch_x_mm, pitch_y_mm, diameter_mm | thread}，
+    或 {mate: "组件 id 端口 id"}（照对面端口开孔，ADR-0041 同一规则；对面有凸台时开中心孔，ADR-0142 第 7 节）"""
     from engine import structural as S
 
     if not isinstance(spec, dict):
@@ -485,10 +486,13 @@ def _holes_arg(library: Library, name: str, spec: Any):
             port = next((p for p in (comp or {}).get("ports", []) if p.get("id") == pid), None)
             if port is None:
                 raise ToolInputError(f"孔组 {name}：找不到端口 {spec['mate']}（写成 组件id.端口id）")
-            return S.mating(port, f"{comp.get('model', cid)} {pid}")
+            return S.mating(port, f"{comp.get('model', cid)} {pid}", comp)
         hole = {k: spec[k] for k in ("diameter_mm", "thread") if spec.get(k) is not None}
         if "pcd_mm" in spec:
-            return S.circle(spec["pcd_mm"], spec.get("count", 0), offset_deg=spec.get("offset_deg", 0.0), **hole)
+            h = S.circle(spec["pcd_mm"], spec.get("count", 0), offset_deg=spec.get("offset_deg", 0.0), **hole)
+            if spec.get("center_hole_mm") is not None:
+                h = replace(h, center_d=float(spec["center_hole_mm"]), center_source="人给的中心孔径")
+            return h
         if "pitch_x_mm" in spec:
             return S.rect(spec["pitch_x_mm"], spec.get("pitch_y_mm", 0), **hole)
     except S.StructuralError as exc:

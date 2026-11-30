@@ -29,6 +29,8 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "assist/design.py",
                   # 机器人库：按尺寸生成结构件（ADR-0142 第 2 步）
                   ROOT / "freecad_addon/core/structural_form.py", ROOT / "freecad_addon/gui/structural_dialog.py",
+                  # 机器人库：按端口对接、关节（ADR-0142 第 3 步）
+                  ROOT / "freecad_addon/core/attach.py", ROOT / "freecad_addon/gui/joint_panel.py",
                   # 问渠 CAD「AI 设计整机」（ADR-0115 44.4）
                   ROOT / "freecad_addon/core/robot_design.py", ROOT / "freecad_addon/gui/robot_design_panel.py",
                   ROOT / "freecad_addon/fc/robot_doc.py",
