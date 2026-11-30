@@ -118,6 +118,9 @@ def _internal(setup: Mapping, slides: set[str]) -> dict:
         s["armature"] = {j: float(v) for j, v in setup["armature"].items()}
     if setup.get("transmission"):
         s["transmission"] = dict(setup["transmission"])
+    if setup.get("timestep_s"):
+        # 线索第 25 条（问渠 CAD 0.5 细则 A2-10）：原来对外不接受步长，做不了步长核查
+        s["dt"] = float(setup["timestep_s"])
     return s
 
 
@@ -181,6 +184,7 @@ def run(setup: dict) -> dict:
                 loop_tau, h = mechanisms.loop_tau(mid, given, _drive_speed_max(internal, mechanisms.DRIVER[mid]))
                 spec = core.load_spec(xml=mechanisms.mjcf(mid, given, loop_tau_s=loop_tau, timestep_s=h))
                 internal["dt"] = min(float(internal.get("dt") or h), h)
+        spec0 = spec.copy() if setup.get("step_check") else None      # simulate 会往 spec 里加约束，对照要用干净的
         summ, ch, _anim = core.simulate(spec, internal)
         dae, dae_ratio = None, None
         if mid is not None:
@@ -213,7 +217,10 @@ def run(setup: dict) -> dict:
         series[drv].update(dae["series"])
         series["t_s"] = dae["series_t"]
     data = {"drives": drives, "series": series, "tracking_error": summ["tracking_error_max"],
+            "tracking_error_note": "只是给定运动关节的离散跟踪误差（rad）：不含闭环软约束的拉开量，也不说明驱动力矩准不准",
             "timestep_s": summ["timestep_s"], "settle_window_s": summ["settle_window_s"]}
+    if setup.get("step_check"):
+        data["step_check"] = _step_check(spec0, internal, summ)
     reactions, keep = {}, core.settled_mask(ch["t"], internal.get("drives") or [], summ["timestep_s"])
     for b in setup.get("reactions") or []:
         if f"rf.{b}.x" not in ch:
@@ -279,6 +286,11 @@ def run(setup: dict) -> dict:
                     f"{dae_ratio:.3g} 倍，MuJoCo 软约束跟不上）；动画和其余关节的运动仍来自 MuJoCo")
     else:
         messages += _loop_checks(mid, internal, data, setup)
+    sc = data.get("step_check")
+    if sc:
+        messages.append("步长减半对照：步长 {:.3g} ms → {:.3g} ms，驱动峰值、均方根最大变化 {:.2%}（{}）".format(
+            sc["timestep_s"] * 1000, sc["half_timestep_s"] * 1000, sc["max_rel_change"],
+            "步长够细" if sc["status"] == "pass" else f"超过 {STEP_CHECK_REL:.0%}，请减小 timestep_s 再算"))
     if mid in mechanisms.LOOP_MIDS and not setup.get("payloads"):
         # 线索第 72 条：单自由度闭环机构的等效惯量按 J(θ) = 2T/θ̇² 一转统计（原来取锁住其他关节的对角元，平缝机偏大 4.8 倍）
         ji = mechanisms.loop_inertia(mid, (setup.get("model") or {}).get("params"))
@@ -351,6 +363,26 @@ def _energy_balance(ch, summ, setup):
     rel = err / scale if scale > 0 else 0.0
     return {"status": "pass" if rel <= ENERGY_REL or err <= ENERGY_ABS_J else "fail", "rel_error": round(rel, 6), "limit": ENERGY_REL,
             "work_in_j": round(float(w[-1]), 9), "energy_gain_j": round(float(de[-1]), 9)}
+
+
+STEP_CHECK_REL = 0.01     # 步长减半后驱动峰值、均方根变化超过它：步长不够细
+
+
+def _step_check(spec, internal, summ):
+    """步长减半对照（线索第 25 条，问渠 CAD 0.5 细则 A2-10）：同一设置用一半步长再算一次，比各驱动的峰值、均方根"""
+    from analysis.mbd import core
+
+    h = float(summ["timestep_s"])
+    s2, _, _ = core.simulate(spec, {**internal, "dt": h / 2})
+    rows = []
+    for a, b in zip(summ["drives"], s2["drives"], strict=True):
+        for k in ("peak", "rms"):
+            x, y = float(a[k]), float(b[k])
+            rel = abs(x - y) / max(abs(y), 1e-12)
+            rows.append({"joint": a["joint"], "quantity": k, "value": x, "half_step_value": y, "rel_change": rel})
+    worst = max((r["rel_change"] for r in rows), default=0.0)
+    return {"timestep_s": h, "half_timestep_s": h / 2, "items": rows, "max_rel_change": worst,
+            "status": "pass" if worst <= STEP_CHECK_REL else "fail"}
 
 
 TRACK_DEG = 1.0           # 给定运动的跟踪误差超过它要提示（线索第 71 条）
