@@ -226,7 +226,10 @@ def _force_elements(sysm, rec):
     return out
 
 
-def _sampling_notes(sysm):
+PID_KD_RATIO = 2.0       # K_d·Δt/J 超过它：增益可能按错的单位填了（线索第 45 条）
+
+
+def _sampling_notes(sysm, dt_out=0.0):
     """采样控制器（ADR-0137，线索第 44 条）：没计延迟的提示；sensor 是同一运动副转角 / 位移的数字 PID，按初始位形的等效惯量
     估 ωₙT_s 与“二阶对象 + 零阶保持 + n 拍延迟 + 执行器滞后”的离散闭环谱半径"""
     from analysis.mbd.dae import control as C
@@ -241,6 +244,25 @@ def _sampling_notes(sysm):
                     "这里调稳的增益上机可能发散；给 sample_time_s、delay_steps（和执行器滞后 actuator_lag_s）核一下".format("、".join(no_delay)))
     meas = {m["id"]: m for m in getattr(sysm, "measure_defs", [])}
     acts = {f["id"]: f for kind, f in sysm.forces if kind == "actuator"}
+    for it_ in ctrl.items:
+        # 《多体动力学》书第 44 章线索第 45 条（问渠 CAD 0.5 细则 A2-9）：PID 增益按测量量的单位（N·m/°、N/mm）计，
+        # 把 N·m/rad 的增益直接填进去（放大 57.3 倍）连续仿真照样稳、不报错。按“输出间隔当采样周期”估 K_d·T/J，
+        # 超过 2 时数字实现必然发散，多半是单位填错
+        c = it_["c"]
+        ms, a = meas.get(c.get("sensor")), acts.get(c.get("actuator"))
+        if not ms or not a or ms["type"] not in ("joint_angle", "joint_displacement") or ms.get("joint") != a["joint"] or dt_out <= 0:
+            continue
+        J = _joint_inertia(sysm, a)
+        if not J or J <= 0:
+            continue
+        sc = 180 / math.pi if ms["type"] == "joint_angle" else 1000.0
+        kd = c.get("kd", 0.0) * sc
+        r = kd * dt_out / J
+        if r > PID_KD_RATIO:
+            u = "N·m/°" if ms["type"] == "joint_angle" else "N/mm"
+            msgs.append(f"PID {c['id']} 的增益可能过大：K_d·Δt/J = {r:.3g}（Δt 取输出间隔 {dt_out:.3g} s，等效惯量 {J:.4g}），"
+                        f"按这个周期做数字控制必然发散。增益的单位是 {u}（按测量量的单位），"
+                        "是不是把 N·m/rad（或 N/m）的增益直接填进来了？")
     for d in ctrl.dpids:
         c = d.c
         ms, a = meas.get(c["sensor"]), acts.get(c["actuator"])
@@ -329,7 +351,7 @@ def run_model(model: dict, base_dir=None):
         raise
     messages = [hint] if hint else []
     stab = None
-    samp_msgs, samp_items, samp_div = _sampling_notes(sysm) if typ in ("dynamic", "static_then_dynamic") else ([], [], [])
+    samp_msgs, samp_items, samp_div = _sampling_notes(sysm, t_end / max(steps, 1)) if typ in ("dynamic", "static_then_dynamic") else ([], [], [])
     messages += samp_msgs
     if typ == "kinematic":
         try:

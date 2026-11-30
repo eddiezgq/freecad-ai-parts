@@ -3325,5 +3325,6 @@
 "只关心平面内的结果可以不管，要平面外的受力，把闭环里的转动副换掉一两个（例如一个球铰 + 一个万向副）消去重复限制": "If only in-plane results matter this can be ignored; for out-of-plane loads, replace one or two revolute joints in the loop (e.g. one spherical + one universal joint) to remove the repeated restraints",
 "要可信的反力，把冗余的连接写成衬套并给刚度、装配公差": "For trustworthy reactions, model the redundant connections as bushings with stiffness and assembly tolerance",
 "删掉的约束行（{}）只是挑独立约束的一种取法，换一种取法这些方向在各运动副之间的分配会变，对构件的总作用不变。": "The dropped constraint rows ({}) are just one choice of independent constraints; another choice changes how these directions are shared among the joints, not their total effect on the body.",
-"反力不唯一的方向（其余方向唯一、可信）：{}。": "Directions with non-unique reactions (all other directions are unique and trustworthy): {}."
+"反力不唯一的方向（其余方向唯一、可信）：{}。": "Directions with non-unique reactions (all other directions are unique and trustworthy): {}.",
+"PID {} 的增益可能过大：K_d·Δt/J = {}（Δt 取输出间隔 {} s，等效惯量 {}），按这个周期做数字控制必然发散。增益的单位是 {}（按测量量的单位），是不是把 N·m/rad（或 N/m）的增益直接填进来了？": "PID {}: the gains may be too large: K_d·Δt/J = {} (Δt is the output interval {} s, equivalent inertia {}); a digital controller at this period would certainly diverge. Gains are in {} (the measured quantity's unit) — were gains in N·m/rad (or N/m) entered directly?"
 }
