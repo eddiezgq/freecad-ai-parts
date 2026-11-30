@@ -606,6 +606,8 @@
 "外形 {} 直径": "outer diameter of {}",
 "外来刀路": "Imported tool path",
 "外来刀路没有目标形状，过切 / 残留没有比对（看仿真结果确认）": "Imported tool paths have no target shape; overcut / leftover material was not compared (check the simulation result)",
+"垂直副 {} 的 axis_i、axis_j 在 t = 0 时要垂直": "Perpendicular-axes joint {}: axis_i and axis_j must be perpendicular at t = 0",
+"运动副 {} 的 axis": "axis of joint {}",
 "外购件数据出处（{}）": "Purchased-part data source ({})",
 "外载与支承反力不平衡：模型或求解有问题，结果不能用": "External loads and support reactions do not balance: the model or the solution is wrong and the results cannot be used",
 "外载与支承反力相抵": "External loads are balanced by the support reactions",
