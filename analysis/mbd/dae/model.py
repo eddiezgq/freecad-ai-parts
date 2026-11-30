@@ -13,7 +13,10 @@ MM = 1e-3
 DEG = math.pi / 180
 RPM = 2 * math.pi / 60
 
-N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "universal": 4, "fixed": 6, "screw": 5}
+N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "universal": 4, "fixed": 6, "screw": 5,
+          # ADR-0149（问渠 CAD 0.6 细则第 1 项，书线索第 12 条）：五种基本副
+          "point_on_plane": 1, "point_on_line": 2, "planar": 3, "parallel_axes": 2, "perpendicular_axes": 1}
+BASIC = ("point_on_plane", "point_on_line", "planar", "parallel_axes")
 
 
 class ModelError(ValueError):
@@ -166,6 +169,23 @@ def build(model: dict, base_dir=None) -> System:
             ai, aj = _unit(jt["axis_i"], f"{jid}.axis_i"), _unit(jt["axis_j"], f"{jid}.axis_j")
             if abs(ai @ aj) > 1e-6:
                 raise ModelError(f"万向副 {jid} 的两个十字轴要垂直")
+            add("dot1", "a_i·a_j", a_i=ai, a_j=aj)
+        if typ in BASIC:
+            # ADR-0149：h 为 axis（平面法向 / 直线方向 / 轴向），f、g 与它正交
+            f, gg, h = frame_from_axis(_unit(jt.get("axis"), f"运动副 {jid} 的 axis"))
+            info.update(f=f, g=gg, h=h)
+            if typ in ("planar", "parallel_axes"):
+                add("dot1", "f_i·h_j", a_i=f, a_j=h)
+                add("dot1", "g_i·h_j", a_i=gg, a_j=h)
+            if typ in ("point_on_plane", "planar"):
+                add("dot2", "h_i·d", a_i=h, s_i=si, s_j=sj)
+            if typ == "point_on_line":
+                add("dot2", "f_i·d", a_i=f, s_i=si, s_j=sj)
+                add("dot2", "g_i·d", a_i=gg, s_i=si, s_j=sj)
+        if typ == "perpendicular_axes":
+            ai, aj = _unit(jt.get("axis_i"), f"{jid}.axis_i"), _unit(jt.get("axis_j"), f"{jid}.axis_j")
+            if abs(ai @ aj) > 1e-6:
+                raise ModelError(f"垂直副 {jid} 的 axis_i、axis_j 在 t = 0 时要垂直")
             add("dot1", "a_i·a_j", a_i=ai, a_j=aj)
         info["rows"] = list(range(start, len(sysm.rows)))
         fr = jt.get("friction")

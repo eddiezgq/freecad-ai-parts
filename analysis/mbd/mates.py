@@ -226,7 +226,8 @@ def bolted_candidates(parts: list[dict], taken: set) -> list[dict]:
     return out
 
 
-DOF_OF = {"fixed": 0, "revolute": 1, "translational": 1, "cylindrical": 2, "spherical": 3, "universal": 2, "planar": 3}
+DOF_OF = {"fixed": 0, "revolute": 1, "translational": 1, "cylindrical": 2, "spherical": 3, "universal": 2, "planar": 3,
+          "point_on_plane": 5, "point_on_line": 4, "parallel_axes": 4, "perpendicular_axes": 5}         # ADR-0149
 
 
 def mobility(parts: list[dict], found: dict) -> dict:
