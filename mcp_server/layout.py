@@ -15,9 +15,11 @@ import threading
 from collections.abc import Callable
 from typing import Any, Protocol
 
+from freecad_addon.core import attach as A
+from freecad_addon.core.browser import instance_name_for
 from freecad_addon.core.geometry import LayoutError, bbox
 from freecad_addon.core.pose import Pose, quat_axis_angle
-from freecad_addon.core.scene import Scene
+from freecad_addon.core.scene import Scene, split_ref
 from freecad_addon.fc.client import VIEW_NAMES, GuiBridgeClient, HeadlessWorker, WorkerError
 from mcp_server.tools import ToolInputError
 
@@ -106,7 +108,10 @@ class LayoutSession:
                 item["bbox_mm"] = None  # 包络缺尺寸
             item["group"] = sorted(self.scene.group(n))
             instances.append(item)
-        return {"instances": instances, "connections": [c.to_dict() for c in self.scene.connections]}
+        joints = {n: self.scene.joints.get(n, 0.0) for n in self.scene.joints_list()}
+        return {"instances": instances, "connections": [c.to_dict() for c in self.scene.connections],
+                "ground": self.scene.ground, "ground_by_user": self.scene.ground_name in self.scene.instances,
+                "order": [n for n in self.scene.order if n in self.scene.instances], "joints": joints}
 
     def layout_for(self, system: dict) -> dict:
         """把当前场景中属于该系统的实例位姿写成系统的 layout（ADR-0034）；实例的组件须与系统一致。"""
@@ -130,14 +135,14 @@ class LayoutSession:
             raise ToolInputError("use_layout 须为 true / false")
         return {**system, "layout": self.layout_for(system)} if use_layout else system
 
-    def _synced(self, result: dict) -> dict:
+    def _synced(self, result: dict, keep_view: bool = False) -> dict:
         """gui 后端：布局变化后让 FreeCAD 同步显示；失败不影响工具结果，只在 view 中注明（ADR-0036）。"""
         self._ensure_backend()
         if self._backend is None or not getattr(self._backend, "syncs_view", False):
             return result
         try:
             if self.scene.instances:
-                self._backend.call("sync", {"scene": self.scene.to_dict()})
+                self._backend.call("sync", {"scene": self.scene.to_dict(), "keep_view": keep_view})
             result["view"] = "已同步到 FreeCAD"
         except WorkerError as exc:
             result["view"] = f"未同步到 FreeCAD：{exc}"
@@ -200,13 +205,106 @@ class LayoutSession:
                 raise ToolInputError(str(exc)) from exc
             return self._synced({**out, "layout": self.state()})
 
-    def connect(self, a: str, b: str, roll_deg: Any = 0.0, offset_mm: Any = 0.0) -> dict:
+    def connect(self, a: str, b: str, roll_deg: Any = 0.0, offset_mm: Any = 0.0, keep_pose: bool = False) -> dict:
+        if not isinstance(keep_pose, bool):
+            raise ToolInputError("keep_pose 须为 true / false")
         with self._lock:
             try:
-                out = self.scene.connect(a, b, _num(roll_deg, "roll_deg"), _num(offset_mm, "offset_mm"))
+                out = self.scene.connect(a, b, _num(roll_deg, "roll_deg"), _num(offset_mm, "offset_mm"), keep_pose)
             except LayoutError as exc:
                 raise ToolInputError(str(exc)) from exc
             return self._synced({**out, "layout": self.state()})
+
+    # ------------------------------------------------------------ 机器人库第 3 步（ADR-0142 第 7 节）
+
+    def _free(self, ref: str) -> None:
+        for c in self.scene.connections:
+            if ref in (c.a, c.b):
+                raise ToolInputError(f"{ref} 已与 {c.b if ref == c.a else c.a} 连接，选一个空着的接口")
+
+    def attach(self, component_id: str, to: str, port: str | None = None, instance: str | None = None) -> dict:
+        """把零件放进文档并接到空端口 to 上；用哪个端口按规则挑；新零件别的端口正好对上别处的空端口时一并连上"""
+        with self._lock:
+            comp = self._library().get(component_id)
+            if comp is None:
+                raise ToolInputError(f"组件不存在：{component_id}")
+            try:
+                tinst, tport = split_ref(to)
+                target = self.scene.component(tinst)
+                self._free(to)
+                pick, cands = A.choose(target, tport, comp, port)
+                name = instance or instance_name_for(comp, self.scene.instances)
+                if name in self.scene.instances:
+                    raise ToolInputError(f"实例 {name} 已存在，换个名字")
+                self.scene.place(name, comp)
+                try:
+                    out = self.scene.connect(to, f"{name}.{pick.port}")
+                except LayoutError:
+                    self.scene.remove(name)
+                    raise
+                also = self._connect_aligned(name)
+            except LayoutError as exc:
+                raise ToolInputError(str(exc)) from exc
+            return self._synced({"instance": name, "port": pick.port, "to": to, "reason": A.explain(pick, cands),
+                                 "choices": [c.to_dict() for c in cands], "connected": [f"{to} ↔ {name}.{pick.port}"]
+                                 + also, "moved": out.get("moved", []), "layout": self.state()})
+
+    def _connect_aligned(self, name: str) -> list[str]:
+        """name 的空端口与场景里别的空端口正好对上时一并连上（例：U 型支架接上输出后惰轮那侧）"""
+        used = {r for c in self.scene.connections for r in (c.a, c.b)}
+        comp = self.scene.component(name)
+        done = []
+        for p in comp.get("ports", []):
+            mine = f"{name}.{p['id']}"
+            if mine in used or "frame" not in p:
+                continue
+            for other, v in self.scene.instances.items():
+                if other == name:
+                    continue
+                for q in v["component"].get("ports", []):
+                    ref = f"{other}.{q['id']}"
+                    if ref in used or "frame" not in q:
+                        continue
+                    try:
+                        if not self.scene.aligned(ref, mine):
+                            continue
+                        self.scene.connect(ref, mine)
+                    except LayoutError:
+                        continue
+                    used |= {ref, mine}
+                    done.append(f"{ref} ↔ {mine}")
+                    break
+                if mine in used:
+                    break
+        return done
+
+    def set_joint(self, instance: str, angle_deg: Any, move: bool = True) -> dict:
+        if not isinstance(move, bool):
+            raise ToolInputError("move 须为 true / false")
+        deg = _num(angle_deg, "angle_deg")
+        with self._lock:
+            try:
+                out = self.scene.set_joint(instance, deg, move)
+            except LayoutError as exc:
+                raise ToolInputError(str(exc)) from exc
+            return self._synced({**out, "layout": self.state()}, keep_view=True)
+
+    def set_ground(self, instance: str) -> dict:
+        with self._lock:
+            try:
+                out = self.scene.set_ground(instance)
+            except LayoutError as exc:
+                raise ToolInputError(str(exc)) from exc
+            return {**out, "layout": self.state()}
+
+    def turn(self, a: str, b: str, angle_deg: Any) -> dict:
+        deg = _num(angle_deg, "angle_deg")
+        with self._lock:
+            try:
+                out = self.scene.turn(a, b, deg)
+            except LayoutError as exc:
+                raise ToolInputError(str(exc)) from exc
+            return self._synced({**out, "layout": self.state()}, keep_view=True)
 
     def interference(self, threshold_mm3: Any = DEFAULT_THRESHOLD_MM3) -> dict:
         thr = _num(threshold_mm3, "threshold_mm3")

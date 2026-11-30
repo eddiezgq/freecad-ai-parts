@@ -21,12 +21,13 @@ class HoleGroup(QtWidgets.QGroupBox):
         for key, text in F.PATTERNS:
             self.pattern.addItem(T(text), key)
         self.fields: dict[str, QtWidgets.QLineEdit] = {}
-        self.rows: dict[str, list[str]] = {"circle": ["pcd", "count", "hole", "offset"],
+        self.rows: dict[str, list[str]] = {"circle": ["pcd", "count", "hole", "offset", "center"],
                                             "rect": ["pitch_x", "pitch_y", "hole"], "mate": []}
         lay.addRow(T("孔位"), self.pattern)
         for key, text, hint in (("pcd", "分度圆（mm）", "22"), ("count", "孔数", "8"),
                                 ("pitch_x", "孔距 x（mm）", "20"), ("pitch_y", "孔距 y（mm）", "16"),
-                                ("hole", "孔径（mm）或螺纹", "2.9 或 M3"), ("offset", "第一个孔的角度（度）", "0")):
+                                ("hole", "孔径（mm）或螺纹", "2.9 或 M3"), ("offset", "第一个孔的角度（度）", "0"),
+                                ("center", "中心孔径（mm）", "可不填")):
             w = QtWidgets.QLineEdit()
             w.setPlaceholderText(T(hint))
             self.fields[key] = w

@@ -245,9 +245,10 @@ def create_server(library_factory: Callable[[], Library] = default_library,
                                                       "法兰盘 diameter_mm、thickness_mm")],
         holes: Annotated[dict | None, Field(description="每个端口的孔组：连杆 end_a、end_b；U 型支架 side_a、side_b、base"
                                                         "（按执行器生成时只给 base）；法兰盘 face_a、face_b。每组写 "
-                                                        "{pcd_mm, count, diameter_mm 或 thread, offset_deg}（分度圆）、"
+                                                        "{pcd_mm, count, diameter_mm 或 thread, offset_deg, center_hole_mm}（分度圆；"
+                                                        "center_hole_mm 中心孔径，可不给）、"
                                                         "{pitch_x_mm, pitch_y_mm, diameter_mm 或 thread}（矩形 4 孔）"
-                                                        "或 {mate: \"组件id.端口id\"}（照对面端口开孔）")] = None,
+                                                        "或 {mate: \"组件id.端口id\"}（照对面端口开孔；对面有凸台时自动开中心孔）")] = None,
         material: Annotated[str, Field(description="aluminum_alloy（铝合金）或 steel（钢）")] = "aluminum_alloy",
         for_actuator: Annotated[str | None, Field(description="U 型支架：按这个执行器的输出与惰轮法兰定内距和两侧孔组")] = None,
         end_b_opposite: Annotated[bool, Field(description="连杆：end_b 孔组在对面")] = False,
@@ -285,10 +286,53 @@ def create_server(library_factory: Callable[[], Library] = default_library,
         b: Annotated[str, Field(description="被移动的端口，如 reducer.motor_flange；其所在刚性组整体移动")],
         roll_deg: Annotated[float, Field(description="绕配合轴的转角，度")] = 0.0,
         offset_mm: Annotated[float, Field(description="仅圆柱配合：沿轴向平移被移动件，mm")] = 0.0,
+        keep_pose: Annotated[bool, Field(description="两端口已经对上时只登记、不挪（重新打开方案时用）")] = False,
     ) -> dict:
         """按端口坐标系对齐两个机械端口：法兰、安装面原点重合；轴与孔同轴（插入深度按数据，未知时提示）。
-        两端已在同一刚性组时只核对对齐。电气、信号端口不参与布局。"""
-        return session.connect(a, b, roll_deg, offset_mm)
+        两个结构件面贴面（轴向相反）。两端已在同一刚性组时只核对对齐。电气、信号端口不参与布局。"""
+        return session.connect(a, b, roll_deg, offset_mm, keep_pose)
+
+    @mcp.tool
+    @_guard
+    def attach_component(
+        component_id: Annotated[str, Field(description="要放进来的组件 id（库里的，或 generate_structural 生成的）")],
+        to: Annotated[str, Field(description="场景里一个空着的机械端口，写成 实例.端口，如 j1.output_flange；它不动")],
+        port: Annotated[str | None, Field(description="新零件上用哪个端口；不给时按类型、单个连接判定、数据顺序挑")] = None,
+        instance: Annotated[str | None, Field(description="实例名；不给时自动取（执行器 j1、j2…，支架 bracket…）")] = None,
+    ) -> dict:
+        """把零件放进布局并按端口接到 to 上（ADR-0142 第 7 节）：不用给坐标。返回用了哪个端口和理由、
+        其他能接的端口；新零件别的端口正好对上别处空端口的一并连上（如 U 型支架的惰轮那侧）。"""
+        return session.attach(component_id, to, port, instance)
+
+    @mcp.tool
+    @_guard
+    def set_joint(
+        instance: Annotated[str, Field(description="关节执行器实例，如 j2")],
+        angle_deg: Annotated[float, Field(description="关节角，度；从接上时算起，正方向按输出法兰轴向右手定则")],
+        move: Annotated[bool, Field(description="false 时只登记角度、不挪（重新打开方案时用）")] = True,
+    ) -> dict:
+        """转关节：把接在执行器输出（和惰轮）舵盘上的那一侧绕输出轴转到给定角度；基座在那一侧时反过来转执行器这一侧。
+        两侧被别的零件连成一体时不转并说明。"""
+        return session.set_joint(instance, angle_deg, move)
+
+    @mcp.tool
+    @_guard
+    def set_ground(
+        instance: Annotated[str, Field(description="当基座的实例：转关节、转连接时它不动")],
+    ) -> dict:
+        """指定基座；默认是第一个放进来的零件。"""
+        return session.set_ground(instance)
+
+    @mcp.tool
+    @_guard
+    def turn_connection(
+        a: Annotated[str, Field(description="已连接的一对端口之一，写成 实例.端口；转轴取它的轴向")],
+        b: Annotated[str, Field(description="另一个端口")],
+        angle_deg: Annotated[float, Field(description="转角，度（右手定则）")],
+    ) -> dict:
+        """绕这一对端口的轴，把不含基座的那一侧整体转一个角度（如安装面孔位横竖颠倒时转 90°）。
+        孔的转角对不对不判，转完请看图核对。"""
+        return session.turn(a, b, angle_deg)
 
     @mcp.tool
     @_guard

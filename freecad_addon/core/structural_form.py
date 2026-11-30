@@ -76,7 +76,7 @@ def _num(text: str, what: str) -> float:
 
 
 def hole_arg(pattern: str, fields: Mapping[str, str], what: str) -> dict:
-    """一个端口的孔组入参。fields：pcd、count、pitch_x、pitch_y、hole（孔径数字或螺纹如 M3）、offset、mate"""
+    """一个端口的孔组入参。fields：pcd、count、pitch_x、pitch_y、hole（孔径数字或螺纹如 M3）、offset、center（中心孔径，可空）、mate"""
     if pattern == "mate":
         if not fields.get("mate"):
             raise FormError(f"{what}：选一个对接端口")
@@ -86,9 +86,12 @@ def hole_arg(pattern: str, fields: Mapping[str, str], what: str) -> dict:
         raise FormError(f"{what}：填孔径（如 2.9）或螺纹（如 M3）")
     h = {"thread": hole.upper()} if hole[:1] in "Mm" else {"diameter_mm": _num(hole, f"{what}孔径")}
     if pattern == "circle":
-        return {"pcd_mm": _num(fields.get("pcd", ""), f"{what}分度圆"),
-                "count": int(_num(fields.get("count", ""), f"{what}孔数")),
-                "offset_deg": _num(fields.get("offset", "0") or "0", f"{what}角度"), **h}
+        out = {"pcd_mm": _num(fields.get("pcd", ""), f"{what}分度圆"),
+               "count": int(_num(fields.get("count", ""), f"{what}孔数")),
+               "offset_deg": _num(fields.get("offset", "0") or "0", f"{what}角度"), **h}
+        if str(fields.get("center", "")).strip():                       # 中心孔可不填（ADR-0142 第 7 节七）
+            out["center_hole_mm"] = _num(fields["center"], f"{what}中心孔径")
+        return out
     if pattern == "rect":
         return {"pitch_x_mm": _num(fields.get("pitch_x", ""), f"{what}孔距 x"),
                 "pitch_y_mm": _num(fields.get("pitch_y", ""), f"{what}孔距 y"), **h}

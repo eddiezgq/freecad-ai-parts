@@ -6,6 +6,8 @@
 - 圆柱配合（cyl_male↔cyl_female）：同轴；只有圆柱配合时孔口放在“轴端 − 插入深度”处，
   插入深度取轴的 usable_length_mm 与孔的 depth_mm 中较小的一个，都缺时为 0 并提示；offset_mm 沿轴向平移
 - connect(a, b) 移动 b 所在的刚性组；a、b 已在同一组时不移动，只核对对齐并给出偏差
+- 两个结构件（structural）面贴面：端口都指向各自实体，轴向相反（ADR-0142 第 7 节二）
+- 基座、转一下、关节（ADR-0142 第 7 节三、四）：turn、set_joint 绕配合轴转不含基座的那一侧；闭环时不转
 """
 
 from __future__ import annotations
@@ -57,9 +59,11 @@ class Connection:
     kind: str
     roll_deg: float = 0.0
     offset_mm: float = 0.0
+    opposed: bool = False        # 两个结构件面贴面：轴向相反
 
     def to_dict(self) -> dict:
-        return {"a": self.a, "b": self.b, "kind": self.kind, "roll_deg": self.roll_deg, "offset_mm": self.offset_mm}
+        d = {"a": self.a, "b": self.b, "kind": self.kind, "roll_deg": self.roll_deg, "offset_mm": self.offset_mm}
+        return {**d, "opposed": True} if self.opposed else d
 
 
 def _engagement(male: Port, female: Port) -> tuple[float, str | None]:
@@ -75,6 +79,9 @@ class Scene:
         self.tol_deg = tol_deg
         self.instances: dict[str, dict] = {}  # 名称 → {"component": 组件, "pose": Pose}
         self.connections: list[Connection] = []
+        self.order: list[str] = []            # 放进来的先后（默认基座是第一个）
+        self.ground_name: str | None = None   # 人指定的基座
+        self.joints: dict[str, float] = {}    # 关节实例 → 当前角度（度，从接上时算起）
 
     # ------------------------------------------------------------ 查询
 
@@ -92,6 +99,13 @@ class Scene:
         p = port(self.component(inst), pid)
         pose = self.pose(inst)
         return p, pose.apply(p.origin), pose.apply_dir(p.axis)
+
+    @property
+    def ground(self) -> str | None:
+        """转关节、转连接时不动的那一件：人指定的，否则第一个放进来的"""
+        if self.ground_name in self.instances:
+            return self.ground_name
+        return next((n for n in self.order if n in self.instances), None)
 
     def group(self, instance: str, connections: list[Connection] | None = None) -> set[str]:
         """经配合连在一起的实例（刚性组）。"""
@@ -120,6 +134,7 @@ class Scene:
             if not INSTANCE_RE.fullmatch(instance):
                 raise LayoutError(f"实例名 {instance!r} 须为小写字母开头，只含小写字母、数字与下划线（同系统 schema）")
             self.instances[instance] = {"component": copy.deepcopy(component), "pose": pose}
+            self.order.append(instance)
             return {"instance": instance, "moved": [instance]}
         if component is not None and component.get("id") != self.component(instance).get("id"):
             raise LayoutError(f"实例 {instance} 已是 {self.component(instance).get('id')}，换组件须先删除")
@@ -132,12 +147,30 @@ class Scene:
     def remove(self, instance: str) -> dict:
         self.component(instance)
         del self.instances[instance]
+        self.order = [n for n in self.order if n != instance]
+        self.joints.pop(instance, None)
+        if self.ground_name == instance:
+            self.ground_name = None
         dropped = [c.to_dict() for c in self.connections if instance in (split_ref(c.a)[0], split_ref(c.b)[0])]
         self.connections = [c for c in self.connections
                             if instance not in (split_ref(c.a)[0], split_ref(c.b)[0])]
         return {"removed": instance, "dropped_connections": dropped}
 
-    def connect(self, a: str, b: str, roll_deg: float = 0.0, offset_mm: float = 0.0) -> dict:
+    def opposed(self, a: str, b: str) -> bool:
+        """两个结构件面贴面时轴向相反（ADR-0142 第 7 节二）"""
+        return all(self.component(split_ref(r)[0]).get("category") == "structural" for r in (a, b))
+
+    def aligned(self, a: str, b: str) -> bool:
+        """两端口已经对上（面配合原点重合、圆柱配合同轴；轴向按约定），不挪动就能连"""
+        pa, oa, aa = self.port_world(a)
+        pb, ob, ab = self.port_world(b)
+        kind = mate_kind(pa.type, pb.type)
+        want = scale(aa, -1.0) if kind == "face" and self.opposed(a, b) else aa
+        dev = norm(sub(ob, oa)) if kind == "face" else distance_to_line(ob, oa, aa)
+        return dev <= self.tol_mm and angle_deg(want, ab) <= self.tol_deg
+
+    def connect(self, a: str, b: str, roll_deg: float = 0.0, offset_mm: float = 0.0, keep_pose: bool = False) -> dict:
+        """keep_pose：两端口已经对上时只登记、不挪（重新打开方案时用，ADR-0142 第 7 节六）"""
         ia, ib = split_ref(a)[0], split_ref(b)[0]
         if ia == ib:
             raise LayoutError("不能连接同一实例的两个端口")
@@ -153,10 +186,16 @@ class Scene:
         if kind == "face" and offset_mm:
             raise LayoutError("面配合不支持 offset_mm（原点须重合）")
         result: dict = {"a": a, "b": b, "kind": kind}
-        conn = Connection(a, b, kind, float(roll_deg), float(offset_mm))
+        conn = Connection(a, b, kind, float(roll_deg), float(offset_mm), kind == "face" and self.opposed(a, b))
+
+        if keep_pose and ib not in self.group(ia):
+            if kind == "face" and self.aligned(a, b):
+                self.connections.append(conn)
+                return {**result, "moved": [], "kept": True}
+            result["note"] = "记录的位置与配合对不上，已按配合重新放"
 
         if ib not in self.group(ia):
-            result.update(self._mate(a, b, kind, roll_deg, offset_mm, sorted(self.group(ib))))
+            result.update(self._mate(a, b, kind, roll_deg, offset_mm, sorted(self.group(ib)), conn.opposed))
             self.connections.append(conn)
             return result
 
@@ -183,18 +222,19 @@ class Scene:
 
         if roll_deg or offset_mm:
             raise LayoutError(f"{ia} 与 {ib} 已在同一刚性组，不能再用 roll_deg、offset_mm 调整")
-        result.update(moved=[], check=self._check(a, b, kind))
+        result.update(moved=[], check=self._check(a, b, kind, conn.opposed))
         self.connections.append(conn)
         return result
 
-    def _mate(self, a: str, b: str, kind: str, roll_deg: float, offset_mm: float, movable: list[str]) -> dict:
-        """把 movable（含 b 的实例）整体移到与 a 配合的位置。"""
+    def _mate(self, a: str, b: str, kind: str, roll_deg: float, offset_mm: float, movable: list[str],
+              opposed: bool = False) -> dict:
+        """把 movable（含 b 的实例）整体移到与 a 配合的位置；opposed 时 b 的轴向与 a 相反（面贴面）。"""
         pa, oa, aa = self.port_world(a)
         pb, _, _ = self.port_world(b)
         ib = split_ref(b)[0]
         out: dict = {}
         rot = quat_axis_angle(aa, roll_deg) if roll_deg else (1.0, 0.0, 0.0, 0.0)
-        r = Pose(rot).compose(Pose(shortest_arc(pb.axis, aa)))
+        r = Pose(rot).compose(Pose(shortest_arc(pb.axis, scale(aa, -1.0) if opposed else aa)))
         target_origin = oa
         if kind == "cylinder":
             male, female = (pa, pb) if pa.type == "mechanical.cyl_male" else (pb, pa)
@@ -212,11 +252,11 @@ class Scene:
         out["moved"] = movable
         return out
 
-    def _check(self, a: str, b: str, kind: str) -> dict:
+    def _check(self, a: str, b: str, kind: str, opposed: bool = False) -> dict:
         """核对已在同一刚性组的两端口是否对齐；超出容差则报错。"""
         pa, oa, aa = self.port_world(a)
         _, ob, ab = self.port_world(b)
-        ang = angle_deg(aa, ab)
+        ang = angle_deg(scale(aa, -1.0) if opposed else aa, ab)
         dev = norm(sub(ob, oa)) if kind == "face" else distance_to_line(ob, oa, aa)
         check = {"position_deviation_mm": round(dev, 6), "angle_deviation_deg": round(ang, 6)}
         if kind == "cylinder":
@@ -228,6 +268,83 @@ class Scene:
                               f"角度偏差 {ang:.4f}°（容差 {self.tol_mm} mm、{self.tol_deg}°）")
         return check
 
+    # ------------------------------------------------------------ 基座、转一下、关节（ADR-0142 第 7 节）
+
+    def set_ground(self, instance: str) -> dict:
+        self.component(instance)
+        self.ground_name = instance
+        return {"ground": instance}
+
+    def _rotate(self, names: set[str] | list[str], axis: tuple, origin: tuple, deg: float) -> None:
+        """把 names 里的实例整体绕过 origin 的 axis 转 deg 度"""
+        r = Pose(quat_axis_angle(axis, deg))
+        delta = Pose(r.rotation, sub(origin, r.apply(origin)))
+        for n in names:
+            self.instances[n]["pose"] = delta.compose(self.instances[n]["pose"])
+
+    def _split(self, cut: list[Connection], near: str, far: list[str]) -> tuple[set[str], set[str]]:
+        """去掉 cut 这几条连接后：near 所在的一侧、far 各件所在的一侧；两侧还连着（闭环）时报错"""
+        rest = [c for c in self.connections if c not in cut]
+        side_near = self.group(near, rest)
+        side_far: set[str] = set()
+        for f in far:
+            side_far |= self.group(f, rest)
+        locked = sorted(side_near & side_far)
+        if locked:
+            raise LayoutError(f"两侧被别的零件连成一体（闭环），转不动：{'、'.join(locked)} 两边都连着")
+        return side_near, side_far
+
+    def _turn_sides(self, near: set[str], far: set[str], axis: tuple, origin: tuple, deg: float) -> list[str]:
+        """far 一侧绕轴转 deg；基座在 far 一侧时改为 near 一侧转 −deg。返回动了的实例"""
+        if self.ground in far:
+            self._rotate(near, axis, origin, -deg)
+            return sorted(near)
+        self._rotate(far, axis, origin, deg)
+        return sorted(far)
+
+    def turn(self, a: str, b: str, deg: float) -> dict:
+        """绕 a、b 这一对已连端口的轴，把不含基座的那一侧转 deg 度（右手定则，轴取 a 的轴向）"""
+        conn = next((c for c in self.connections if {c.a, c.b} == {a, b}), None)
+        if conn is None:
+            raise LayoutError(f"{a} 与 {b} 没有连接")
+        _, oa, aa = self.port_world(conn.a)
+        if conn.a != a:                                   # 按调用者给的 a 的轴向
+            _, oa, aa = self.port_world(a)
+        near, far = self._split([conn], split_ref(a)[0], [split_ref(b)[0]])
+        moved = self._turn_sides(near, far, aa, oa, float(deg))
+        return {"a": a, "b": b, "angle_deg": float(deg), "moved": moved}
+
+    def joint_ports(self, instance: str) -> list[str]:
+        """关节执行器上接了东西的转动端口（输出在前）；不是关节时为空"""
+        comp = self.component(instance)
+        if comp.get("category") != "smart_actuator":
+            return []
+        used = {r for c in self.connections for r in (c.a, c.b)}
+        ports = [p for p in comp.get("ports", []) if p.get("motion") == "rotating" and p.get("type") in FACE
+                 and "frame" in p]
+        ports.sort(key=lambda p: p.get("dir") != "out")
+        return [f"{instance}.{p['id']}" for p in ports if f"{instance}.{p['id']}" in used]
+
+    def joints_list(self) -> list[str]:
+        return [n for n in self.order if n in self.instances and self.joint_ports(n)]
+
+    def set_joint(self, instance: str, angle_deg: float, move: bool = True) -> dict:
+        """关节转到 angle_deg（从接上时算起，正方向按输出法兰轴向右手定则）。
+        move 为 False 时只登记角度、不挪（重新打开方案时，位置已按记录放好）"""
+        refs = self.joint_ports(instance)
+        if not refs:
+            raise LayoutError(f"{instance} 不是关节：只有关节执行器的输出（或惰轮）舵盘接了东西才能转")
+        delta = float(angle_deg) - self.joints.get(instance, 0.0)
+        moved: list[str] = []
+        if move and abs(delta) > 1e-12:
+            cut = [c for c in self.connections if c.a in refs or c.b in refs]
+            partners = [split_ref(c.b if c.a in refs else c.a)[0] for c in cut]
+            near, far = self._split(cut, instance, partners)
+            _, origin, axis = self.port_world(refs[0])
+            moved = self._turn_sides(near, far, axis, origin, delta)
+        self.joints[instance] = float(angle_deg)
+        return {"joint": instance, "angle_deg": float(angle_deg), "moved": moved}
+
     # ------------------------------------------------------------ 序列化
 
     def to_dict(self) -> dict:
@@ -236,6 +353,9 @@ class Scene:
             "instances": [{"instance": n, "component": v["component"], "pose": v["pose"].to_dict()}
                           for n, v in sorted(self.instances.items())],
             "connections": [c.to_dict() for c in self.connections],
+            "order": [n for n in self.order if n in self.instances],
+            "ground": self.ground,
+            "joints": dict(self.joints),
         }
 
     @staticmethod
@@ -244,6 +364,10 @@ class Scene:
         s = Scene(tol.get("position_mm", TOL_MM), tol.get("angle_deg", TOL_DEG))
         for item in d.get("instances", []):
             s.instances[item["instance"]] = {"component": item["component"], "pose": Pose.from_dict(item["pose"])}
-        s.connections = [Connection(c["a"], c["b"], c["kind"], c.get("roll_deg", 0.0), c.get("offset_mm", 0.0))
+        s.connections = [Connection(c["a"], c["b"], c["kind"], c.get("roll_deg", 0.0), c.get("offset_mm", 0.0),
+                                    bool(c.get("opposed", False)))
                          for c in d.get("connections", [])]
+        s.order = [n for n in d.get("order", sorted(s.instances)) if n in s.instances]
+        s.ground_name = d.get("ground")
+        s.joints = {k: float(v) for k, v in (d.get("joints") or {}).items()}
         return s
