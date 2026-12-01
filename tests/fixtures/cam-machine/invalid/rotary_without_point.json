@@ -1,24 +1,24 @@
 {
- "why": "回转轴要写转轴上的一点",
+ "why": "车铣中心的回转轴要写转轴上的一点（ADR-0153：只有加工中心可以先不写）",
  "instance": {
   "format": "cam-machine/1",
-  "id": "EX-5AX-AC",
-  "name": "示例摇篮式五轴加工中心 AC（虚构）",
+  "id": "EX-MT-CY",
+  "name": "示例车铣中心 C/Y 轴动力刀（虚构）",
   "example": true,
   "source": "虚构示例",
-  "kind": "mill",
+  "kind": "mill_turn",
   "controller": {
-   "family": "siemens",
-   "model": "840D sl"
+   "family": "fanuc",
+   "model": "0i-TF Plus"
   },
   "features": {
-   "rtcp": true,
-   "tilted_plane": true
+   "polar_interpolation": true,
+   "cylindrical_interpolation": true
   },
   "spindle": {
-   "max_rpm": 12000,
+   "max_rpm": 5000,
    "power_kw": 15.0,
-   "efficiency": 0.85
+   "efficiency": 0.8
   },
   "axes": [
    {
@@ -30,9 +30,10 @@
      0,
      0
     ],
-    "min": -300.0,
-    "max": 300.0,
-    "rapid": 30000.0
+    "min": -5.0,
+    "max": 400.0,
+    "rapid": 24000.0,
+    "diameter_mode": true
    },
    {
     "id": "Y",
@@ -43,9 +44,9 @@
      1,
      0
     ],
-    "min": -250.0,
-    "max": 250.0,
-    "rapid": 30000.0
+    "min": -50.0,
+    "max": 50.0,
+    "rapid": 10000.0
    },
    {
     "id": "Z",
@@ -56,22 +57,9 @@
      0,
      1
     ],
-    "min": -350.0,
-    "max": 150.0,
+    "min": -500.0,
+    "max": 500.0,
     "rapid": 30000.0
-   },
-   {
-    "id": "A",
-    "type": "rotary",
-    "carrier": "workpiece",
-    "direction": [
-     1,
-     0,
-     0
-    ],
-    "min": -120.0,
-    "max": 30.0,
-    "rapid": 5400.0
    },
    {
     "id": "C",
@@ -82,59 +70,110 @@
      0,
      1
     ],
-    "point_mm": [
-     0,
-     0,
-     0
-    ],
     "continuous": true,
-    "rapid": 10800.0
+    "rapid": 36000.0
    }
   ],
   "tool": {
    "direction": [
+    1,
     0,
-    0,
-    1
+    0
    ],
    "gauge_point_mm": [
     0,
     0,
-    400.0
+    0
    ]
   },
-  "tool_change_s": 5.0,
-  "components": [
-   {
-    "id": "cradle",
-    "name": "摇篮",
-    "attached_to": "A",
-    "box_mm": [
-     -250,
-     -200,
-     -160,
-     250,
-     200,
-     -60
+  "live_tools": {
+   "axial": {
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "gauge_point_mm": [
+     0,
+     0,
+     0
     ]
    },
+   "radial": {
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "gauge_point_mm": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "lathe_home_mm": [
+   250.0,
+   150.0
+  ],
+  "tool_change_s": 1.0,
+  "components": [
    {
-    "id": "rotary-table",
-    "name": "回转工作台",
+    "id": "chuck",
+    "name": "卡盘",
     "attached_to": "C",
     "cylinder_mm": {
      "p0": [
       0,
       0,
-      -60
+      -80
      ],
      "p1": [
       0,
       0,
       0
      ],
-     "r": 160
+     "r": 105
     }
+   },
+   {
+    "id": "headstock",
+    "name": "主轴箱",
+    "attached_to": "base",
+    "box_mm": [
+     -160,
+     -160,
+     -420,
+     160,
+     200,
+     -100
+    ]
+   },
+   {
+    "id": "bed",
+    "name": "床身",
+    "attached_to": "base",
+    "box_mm": [
+     -260,
+     -420,
+     -440,
+     620,
+     -260,
+     820
+    ]
+   },
+   {
+    "id": "turret",
+    "name": "刀塔",
+    "attached_to": "spindle",
+    "box_mm": [
+     150,
+     -90,
+     -60,
+     330,
+     90,
+     60
+    ]
    }
   ]
  }
