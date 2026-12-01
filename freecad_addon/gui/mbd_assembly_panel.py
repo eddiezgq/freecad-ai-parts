@@ -49,6 +49,7 @@ def _localize(root):
 
 class MbdAssemblyPanel(QtWidgets.QDockWidget):
     done = QtCore.Signal(object)
+    drafted = QtCore.Signal(object)                   # 一句话起草（问渠 CAD 0.7 第 5 项）的结果
 
     def __init__(self, parent=None, client_factory=None):
         super().__init__("装配体多体动力学", parent)
@@ -59,6 +60,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.objs, self.parts, self.found, self.draft = [], [], None, None
         self.model, self.data, self.animator = None, None, None
         self.model_file, self.model_dir = None, None         # 打开的模型文件（ADR-0102 第 5 步）
+        self.pending_draft, self.draft_provenance = None, None   # 一句话起草：待确认的草稿、确认后的出处
         self.busy = False
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
@@ -76,6 +78,16 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         row.addWidget(self.import_step)
         row.addWidget(self.open_model)
         row.addWidget(self.use_ai)
+        l1.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        self.draft_btn = QtWidgets.QPushButton("用一句话起草…")
+        self.draft_btn.setToolTip("写一句话（机构、尺寸、质量、转速、方向、算多久），AI 选机构模板、抽参数，程序逐项对原话核对后建模型；"
+                                  "现有模板：双摆、铰链四杆、曲柄滑块")
+        self.draft_ok = QtWidgets.QPushButton("确认草稿…")
+        self.draft_ok.setEnabled(False)
+        row.addWidget(self.draft_btn)
+        row.addWidget(self.draft_ok)
+        row.addStretch(1)
         l1.addLayout(row)
         self.cands = QtWidgets.QTableWidget(0, 5)
         self.cands.setHorizontalHeaderLabels(["收", "名称", "类型", "零件", "几何证据"])
@@ -176,6 +188,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.use_doc.clicked.connect(lambda *_: self.load_document())
         self.import_step.clicked.connect(lambda *_: self._pick_step())
         self.open_model.clicked.connect(lambda *_: self._pick_model())
+        self.draft_btn.clicked.connect(lambda *_: self._ask_draft())
+        self.draft_ok.clicked.connect(lambda *_: self._ask_confirm_draft())
+        self.drafted.connect(self._drafted, QtCore.Qt.QueuedConnection)
         self.build_btn.clicked.connect(lambda *_: self.confirm())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.curve.currentIndexChanged.connect(lambda *_: self._draw())
@@ -234,9 +249,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if not isinstance(model, dict) or model.get("format") != "mbd-model/1":
             self.status.setText("这不是多体动力学模型文件（format 要是 mbd-model/1）")
             return False
+        self.draft_provenance = None
+        return self._use_model(model, Path(path).parent)
+
+    def _use_model(self, model, base_dir) -> bool:
+        """模型文件或确认过的草稿 → 窗口（分析设置照模型填好）"""
         self.restore()
         self.doc, self.assembly, self.animator, self.data = None, None, None, None
-        self.model_file, self.model_dir = model, Path(path).parent
+        self.model_file, self.model_dir = model, base_dir
         self.model = model
         an = model.get("analysis") or {}
         self.kind.setCurrentIndex(max(self.kind.findData(an.get("type", "dynamic")), 0))
@@ -252,6 +272,96 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self._set_anim(False)
         self.status.setText(f"已打开模型文件 {model.get('name', '')}：{len(model.get('bodies', []))} 个构件、"
                             f"{len(model.get('joints', []))} 个运动副。分析设置可以改，点“计算”。")
+        return True
+
+    # ---------------------------------------------------------------- 一句话起草（问渠 CAD 0.7 第 5 项，线索第 77 条）
+    def _ask_draft(self):
+        text, ok = QtWidgets.QInputDialog.getMultiLineText(
+            self, T("用一句话起草"), T("机构、尺寸、质量或密度、转速和转向、重力方向、算多久（原话没说的会追问，不猜）："))
+        if ok and text.strip():
+            self.start_draft(text)
+
+    def start_draft(self, statement: str) -> bool:
+        """后台起草；结果经 drafted 信号回到界面线程"""
+        from assist import mbd_edition
+
+        if self.busy:
+            return False
+        if not statement.strip():
+            self.status.setText("先写一句话：机构、尺寸、质量、转速、方向、算多久")
+            return False
+        try:
+            mbd_edition.gate(feature="AI 一句话起草")
+        except mbd_edition.NeedsPro as exc:
+            self.status.setText(str(exc))
+            return False
+        client = self.client_factory() if self.client_factory else None
+        if client is None:
+            self.status.setText("一句话起草要用 AI：先在“设置 AI 密钥…”里填密钥")
+            return False
+        self.busy = True
+        self.draft_btn.setEnabled(False)
+        self.draft_ok.setEnabled(False)
+        self.status.setText("AI 正在起草，程序随后逐项对原话核对 …")
+
+        def work():
+            from assist import mbd_draft as MD
+
+            try:
+                out = MD.draft(statement, client, model=getattr(client, "model", None) or MD.DEFAULT_MODEL)
+            except Exception as exc:  # noqa: BLE001 — 交给界面显示
+                out = {"error": str(exc)}
+            self.drafted.emit(out)
+
+        threading.Thread(target=work, name="fap-mbd-draft", daemon=True).start()
+        return True
+
+    def _drafted(self, d):
+        from assist import mbd_draft as MD
+
+        self.busy = False
+        self.draft_btn.setEnabled(True)
+        if d.get("error"):
+            self.status.setText(f"起草没成功：{d['error']}")
+            return
+        self.pending_draft = d
+        ok = d.get("model") is not None and all(r["code"] == "C6" for r in d.get("rejected", []))
+        self.draft_ok.setEnabled(ok)
+        tail = ("核对通过的参数已建成模型，看过依据、推导和追问后点“确认草稿…”。" if ok
+                else "有参数没通过原话核对，改一下原话再起草。")
+        self.status.setText(MD.summary(d) + "\n" + tail)
+
+    def _ask_confirm_draft(self):
+        d = self.pending_draft
+        if not d:
+            return
+        handled = True
+        if d.get("questions"):
+            handled = QtWidgets.QMessageBox.question(
+                self, T("确认草稿"), T("还有追问：") + "\n" + "\n".join(d["questions"]) + "\n" + T("都处理过了（判断不影响模型）？")
+            ) == QtWidgets.QMessageBox.Yes
+            if not handled:
+                return
+        by, ok = QtWidgets.QInputDialog.getText(self, T("确认草稿"), T("确认人："))
+        if ok:
+            self.confirm_draft(by, questions_handled=handled)
+
+    def confirm_draft(self, by: str, *, questions_handled: bool = False) -> bool:
+        """工程师确认草稿 → 模型放进窗口（可以改分析设置、计算、出报告）；出处留在 draft_provenance"""
+        from assist import mbd_draft as MD
+
+        if not self.pending_draft:
+            return False
+        try:
+            c = MD.confirm(self.pending_draft, by, questions_handled=questions_handled)
+        except MD.ConfirmRefused as exc:
+            self.status.setText(f"没有确认：{exc}")
+            return False
+        self._use_model(c["model"], None)
+        self.draft_provenance, self.pending_draft = c["provenance"], None
+        self.draft_ok.setEnabled(False)
+        self.status.setText(f"已按草稿建好模型“{c['model']['name']}”（AI 起草，{c['provenance']['confirmed_by']} 确认）。"
+                            "分析设置可以改，点“计算”。")
         return True
 
     def _pick_step(self):
