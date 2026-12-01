@@ -1522,6 +1522,66 @@
     "en": "Machine view, lathe (FreeCAD): for both setups of the stepped shaft the drawn tool tip maps onto the tool-side tip; the flipped setup is a 180° turn, not a mirror"
    },
    "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-151",
+   "test": "tests/test_cam_umc.py::test_missing_rotary_center_reported_before_programming",
+   "category": "must",
+   "title": {
+    "zh": "真实五轴机床（哈斯 UMC-500 / 750 / 1000）没填回转中心：编程前报出来（不取 0、不取示例值）",
+    "en": "Real 5-axis machines (Haas UMC-500 / 750 / 1000) without rotary centres: reported before programming (never 0 or an example value)"
+   },
+   "source": "ADR-0153"
+  },
+  {
+   "id": "CAM-152",
+   "test": "tests/test_cam_umc.py::test_wrong_center_rejected_on_save",
+   "category": "must",
+   "title": {
+    "zh": "回转中心填错正负号、英制没换成 mm：保存时报“不在行程内”",
+    "en": "Rotary centre with the wrong sign or left in inches: rejected on save as outside the travel"
+   },
+   "source": "ADR-0153"
+  },
+  {
+   "id": "CAM-153",
+   "test": "tests/test_cam_umc.py::test_five_axis_cone_release_haas",
+   "category": "post",
+   "title": {
+    "zh": "哈斯 UMC-750 填好回转中心后，五轴圆锥台出哈斯写法的各轴位置程序，回读与刀位一致（< 0.01 mm）",
+    "en": "Haas UMC-750 with rotary centres filled: the 5-axis cone gives a Haas program in machine-axis positions that reads back onto the tool positions (< 0.01 mm)"
+   },
+   "source": "ADR-0153"
+  },
+  {
+   "id": "CAM-154",
+   "test": "tests/test_cam_umc.py::test_center_error_shifts_output_as_kinematics_says",
+   "category": "kin",
+   "title": {
+    "zh": "回转中心差 0.1 mm：刀尖偏差逐点等于 |(I − R) d|，最大不超过 0.2 mm",
+    "en": "Rotary centre off by 0.1 mm: tool-tip error at every point equals |(I − R) d|, at most 0.2 mm"
+   },
+   "source": "ADR-0153"
+  },
+  {
+   "id": "CAM-155",
+   "test": "tests/test_cam_umc.py::test_three_plus_two_tilted_face",
+   "category": "kin",
+   "title": {
+    "zh": "哈斯 UMC-750 3+2：B 转 30° 在斜面上铣一圈，回读刀位与刀路一致",
+    "en": "Haas UMC-750 3+2: a loop on a face tilted by B 30° reads back onto the toolpath"
+   },
+   "source": "ADR-0153"
+  },
+  {
+   "id": "CAM-156",
+   "test": "tests/test_cam_umc.py::test_machine_view_runs_without_components",
+   "category": "kin",
+   "title": {
+    "zh": "整机画面·真实五轴机床：没有部件外形时只画刀具与工件，整段不超程",
+    "en": "Machine view, real 5-axis machine: with no published component shapes only the tool and workpiece are drawn; no overtravel"
+   },
+   "source": "ADR-0153"
   }
  ]
 }

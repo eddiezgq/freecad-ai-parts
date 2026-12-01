@@ -464,6 +464,10 @@ def machine_text(m: dict) -> str:
         lines.append(T("{} 轴（{}，{}）：{} ~ {} {}，快移 {}").format(
             a["id"], T("直线轴") if a["type"] == "linear" else T("回转轴"), {"tool": T("带刀具动"), "workpiece": T("带工件动")}.get(a.get("carrier"), T("带哪一侧动厂商没公开")),
             _fmt(a.get("min")) or "—", _fmt(a.get("max")) or "—", unit, _fmt(a.get("rapid")) or "—"))
+        if a["type"] == "rotary":
+            pt = a.get("point_mm")
+            lines.append(T("    回转中心：{}").format(" / ".join(_fmt(c) for c in pt) if pt else
+                                                   T("厂家没公开——按本机数控系统里的出厂实测值填（哈斯 UMC：设置 255、256、257）")))
     lines.append(T("来源：{}").format(m.get("source", "—")))
     return "\n".join(lines)
 
@@ -524,7 +528,10 @@ class MachineDialog(QtWidgets.QDialog):
         right.addWidget(self.info, 3)
         self.form_box = QtWidgets.QGroupBox(T("改参数（只有自己的机床能改）"))
         self.form = QtWidgets.QFormLayout(self.form_box)
-        right.addWidget(self.form_box, 1)
+        scroll = QtWidgets.QScrollArea()                  # 五轴机床要填的格子多（ADR-0153 回转中心），放进滚动区
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.form_box)
+        right.addWidget(scroll, 2)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         right.addWidget(self.status)
@@ -573,9 +580,13 @@ class MachineDialog(QtWidgets.QDialog):
                 self._add("home.x", T("换刀点 X（直径）mm"), _fmt(hm[0]))
                 self._add("home.z", T("换刀点 Z mm"), _fmt(hm[1]))
             for ax in self.cur.get("axes") or []:
-                for k in ("min", "max", "rapid"):
+                for k in ("rapid",) if ax.get("continuous") else ("min", "max", "rapid"):     # 连续回转的轴没有行程
                     self._add(f"axis.{ax['id']}.{k}", f"{ax['id']} " + {"min": T("行程下限"), "max": T("行程上限"), "rapid": T("快移")}[k],
                               _fmt(ax.get(k)))
+                if ax["type"] == "rotary":                   # 回转中心（ADR-0153：厂家不公开，按数控系统里的值填；沿轴向那一格可空）
+                    pt = ax.get("point_mm") or [None, None, None]
+                    for k, c in enumerate("XYZ"):
+                        self._add(f"center.{ax['id']}.{k}", T("{} 轴回转中心 {} mm").format(ax["id"], c), _fmt(pt[k]))
         self.form_box.setEnabled(mine)
         self.btn_save.setEnabled(mine)
         self.status.setText("" if mine else T("示例机床是虚构的：要改先“复制为我的机床”"))
@@ -593,7 +604,7 @@ class MachineDialog(QtWidgets.QDialog):
                 if txt:
                     m[key] = txt
                 continue
-            if key in ("home.x", "home.z"):
+            if key in ("home.x", "home.z") or key.startswith("center."):     # 换刀点、回转中心在下面单独写回
                 continue
             if key.startswith("axis."):
                 _, aid, k = key.split(".")
@@ -616,6 +627,7 @@ class MachineDialog(QtWidgets.QDialog):
                 m.pop(a, None)
             else:
                 m[a] = float(v)
+        M.fill_centers(m, {k: _num(e.text().strip()) for k, e in self.fields.items() if k.startswith("center.")})
         if "home.x" in self.fields:
             hx, hz = _num(self.fields["home.x"].text().strip()), _num(self.fields["home.z"].text().strip())
             if hx is None or hz is None:

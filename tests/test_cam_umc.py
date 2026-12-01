@@ -1,0 +1,194 @@
+"""问渠CAM 真实五轴机床（ADR-0153）：哈斯 UMC-500 / 750 / 1000。
+
+回转中心厂家不公开（出厂实测，存在数控系统设置 255、256、257 里）：机床文件不写，编程前报出来；在“机床…”窗口按本机值填好后能编程。
+标准题里的回转中心是假设值（X −381、Y −254、Z −700，只用于测试，不是哪台真机床的值）。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from analysis import cam
+from analysis.cam import kinematics as K
+from analysis.cam import machine_model as MM
+from analysis.cam import machines as M
+from analysis.cam import postproc, sim
+from analysis.cam.machine_view import MachineView
+from tests.test_cam_fiveaxis_c3a import _prog
+from tests.verification import record_verdict
+
+ROOT = Path(__file__).resolve().parents[1]
+MRZP = [-381.0, -254.0, -700.0]           # 假设的回转中心（测试用）
+OFF, L = [-381.0, -254.0, -610.0], 150.0  # 工件零点放在台面中心（UMC-750 台面在 B0 时 Z −610）、刀长
+
+SPEC = {   # id: (X, Y, Z 行程, 快移 mm/min 或 None, 换刀 s 或 None, 回转轴快移 °/min 或 None)
+    "HAAS-UMC-500": (610, 406, 406, None, None, None),
+    "HAAS-UMC-750": (762, 508, 508, 22900, 3.6, 3000),
+    "HAAS-UMC-1000": (1016, 635, 635, None, None, None),
+}
+
+
+def _mine(tmp_path, monkeypatch, center=MRZP, mid="MY-UMC"):
+    monkeypatch.setenv("FAP_MACHINES_DIR", str(tmp_path))
+    m = M.copy_model("HAAS-UMC-750", mid, "我的 UMC-750")
+    for a in m["axes"]:
+        if a["type"] == "rotary":
+            a["point_mm"] = list(center)
+    M.save_model(m)
+    return mid
+
+
+def _run(mid, prog, post="haas-mill"):
+    st = {"mode": "program", "machine": mid, "program": prog, "stock": {"box": [-90, -90, 90, 90], "height": 30}, "post": post,
+          "machine_sim": {"work_offset_mm": OFF, "tools": {"1": {"tool": "EM10", "length_mm": L}}}}
+    r = cam.run(st)
+    assert r["status"] == "ok", r["messages"]
+    return r["data"]["programs"][0]
+
+
+@pytest.mark.parametrize("mid", sorted(SPEC))
+def test_umc_files_match_sources(mid):
+    """行程、B 轴 −35° ~ 120°、C 轴连续、主轴 8100 r/min / 22.4 kW 与来源一致；哈斯机床坐标（回零为 0、行程在负方向）；
+    B 平行 Y、C 平行 Z，都带工件动；不写回转中心、不写刀尖跟随；没公开的数不写"""
+    m = M.model(mid)
+    x, y, z, rapid, tc, rrap = SPEC[mid]
+    ax = {a["id"]: a for a in m["axes"]}
+    for k, n in zip("XYZ", (x, y, z)):
+        assert (ax[k]["min"], ax[k]["max"], ax[k]["carrier"]) == (-float(n), 0.0, "tool")
+        assert ax[k].get("rapid") == (float(rapid) if rapid else None)
+    assert (ax["B"]["min"], ax["B"]["max"]) == (-35.0, 120.0) and ax["C"].get("continuous") is True
+    assert ax["B"]["direction"] == [0, -1, 0] and ax["C"]["direction"] == [0, 0, -1]
+    assert all(ax[k]["carrier"] == "workpiece" and "point_mm" not in ax[k] for k in "BC")
+    assert ax["B"].get("rapid") == (float(rrap) if rrap else None)
+    assert m["spindle"] == {"max_rpm": 8100, "power_kw": 22.4} and m["tool"]["gauge_point_mm"] == [0.0, 0.0, 0.0]
+    assert m.get("tool_change_s") == tc and not (m.get("features") or {}) and not m.get("components") and not m.get("example")
+    assert "255" in m["source"] and "ADR-0153" in m["source"]
+    assert MM.is_three_plus_two(m)
+
+
+@pytest.mark.parametrize("mid", sorted(SPEC))
+def test_missing_rotary_center_reported_before_programming(mid):
+    with pytest.raises(M.MachineError) as e:
+        M.get(mid)
+    assert "回转中心" in str(e.value) and "255" in str(e.value)
+    if SPEC[mid][3] is None:
+        assert "快移" in str(e.value) and "换刀时间" in str(e.value)
+    record_verdict((f"{mid} 没填回转中心：编程前报出来", f"{mid} without rotary centres: reported before programming"), "fail", "fail")
+
+
+@pytest.mark.parametrize("center,msg", [([381.0, -254.0, -700.0], "不在 X 轴行程"),           # 正负号写反
+                                        ([-381.0, -10000.0, -700.0], "不在 Y 轴行程"),        # 英制按 mm 当了（或者多写了 0）
+                                        ([-381.0, -254.0, 27.6], "不在主轴下方")])
+def test_wrong_center_rejected_on_save(tmp_path, monkeypatch, center, msg):
+    monkeypatch.setenv("FAP_MACHINES_DIR", str(tmp_path))
+    m = M.copy_model("HAAS-UMC-750", "MY-UMC", "我的 UMC-750")
+    for a in m["axes"]:
+        if a["type"] == "rotary":
+            a["point_mm"] = list(center)
+    with pytest.raises(M.MachineError) as e:
+        M.save_model(m)
+    assert msg in str(e.value) and "25.4" in str(e.value)
+
+
+def test_window_center_fields_fill_along_axis():
+    """“机床…”窗口只填 B 的 X、Z 和 C 的 X、Y（哈斯设置 255、257、256）：沿轴向那一格从另一根回转轴补齐；垂直的两格缺一格就不写"""
+    m = M.model("HAAS-UMC-750")
+    vals = {"center.B.0": -381.0, "center.B.1": None, "center.B.2": -700.0, "center.C.0": -381.0, "center.C.1": -254.0, "center.C.2": None}
+    M.fill_centers(m, vals)
+    ax = {a["id"]: a for a in m["axes"]}
+    assert ax["B"]["point_mm"] == [-381.0, -254.0, -700.0] and ax["C"]["point_mm"] == [-381.0, -254.0, -700.0]
+    M.fill_centers(m, {**vals, "center.C.1": None})
+    assert "point_mm" not in {a["id"]: a for a in m["axes"]}["C"]
+
+
+def test_five_axis_cone_release_haas(tmp_path, monkeypatch):
+    """填好回转中心后，五轴圆锥台（四分之一圈）出哈斯写法的正式程序：写各轴位置 X Y Z B C，没有 G234；
+    回读按正解换回工件坐标与刀位一致（< 0.01 mm）；整机仿真通过，并说明部件外形没公开、没查"""
+    mid = _mine(tmp_path, monkeypatch)
+    prog, tips, _axes = _prog(a1=90.0, n=30)
+    p = _run(mid, prog)
+    assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+    t = p["release"]["text"]
+    assert "Haas mill" in t and "G234" not in t and "G43.4" not in t and " B" in t and " C" in t
+    assert "NON-RTCP T1 L150.000 WORK ZERO X-381 Y-254 Z-610" in t
+    assert p["machine_sim"]["status"] == "pass"
+    assert any("部件外形厂家没公开" in c["text"] for c in p["checks"])
+    mach = {**M.get(mid), "nonrtcp": {1: {"L": L, "off": OFF}}}
+    back = sim.parse(postproc.to_fanuc(t, "haas-mill", False), mach)
+    pts = np.array([m["b"] for m in back["moves"] if m["t"] == "feed"])
+    worst = max(float(np.min(np.linalg.norm(pts - tp, axis=1))) for tp in tips)
+    assert worst < 0.01
+    record_verdict(("哈斯 UMC-750 五轴圆锥台：回读与刀位一致", "Haas UMC-750 5-axis cone: read-back matches tool positions"),
+                   "pass" if worst < 0.01 else "fail", "pass")
+
+
+def test_center_error_shifts_output_as_kinematics_says(tmp_path, monkeypatch):
+    """回转中心差 0.1 mm（X 方向）：拿差了的机床回读正确机床出的程序，刀尖偏差逐点等于 |(I − R) d|（R 是该点 B、C 合成的转动），
+    不大于 0.2 mm；B、C 都为 0 的点不偏。说明回转中心必须按本机值填"""
+    mid = _mine(tmp_path, monkeypatch)
+    prog, _tips, _axes = _prog(a1=90.0, n=30)
+    t = _run(mid, prog)["release"]["text"]
+    good = M.get(mid)["model"]
+    bad = json.loads(json.dumps(good))
+    d = np.array([0.1, 0.0, 0.0])
+    for a in bad["axes"]:
+        if a["type"] == "rotary":
+            a["point_mm"] = (np.asarray(a["point_mm"]) + d).tolist()
+    q, n = {}, 0
+    for line in t.splitlines():                       # 程序里的机床各轴位置（模态）
+        w = line.split()
+        q.update({x[0]: float(x[1:]) for x in w if x[:1] in "XYZBC" and x[1:2] in "-.0123456789"})
+        if not any(x[:1] in "XYZBC" for x in w) or len(q) < 5 or line.startswith("("):
+            continue
+        tip_good = K.forward(good, q, L)[0]
+        tip_bad = K.forward(bad, q, L)[0]
+        R = K.relative(good, {"B": q["B"], "C": q["C"]})[:3, :3]
+        err = float(np.linalg.norm(tip_bad - tip_good))
+        assert err <= 0.2 + 1e-9
+        assert abs(err - float(np.linalg.norm((np.eye(3) - R) @ d))) < 1e-6
+        n += 1
+    assert n > 10
+
+
+def test_three_plus_two_tilted_face(tmp_path, monkeypatch):
+    """3+2：B 转 30° 后在斜面上铣一圈——程序写 B30. 定位、直线轴按逆解，回读刀位与刀路一致"""
+    mid = _mine(tmp_path, monkeypatch)
+    import math
+
+    c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
+    ax = [-s, 0.0, c]
+    pts = [[x, y, 0.0] for x, y in ((-20, -20), (20, -20), (20, 20), (-20, 20), (-20, -20))]
+    mv = [{"t": "rapid", "x": pts[0][0], "y": pts[0][1], "z": 10.0, "axis": ax}]
+    mv += [{"t": "feed", "x": p[0], "y": p[1], "z": p[2], "axis": ax, "f": 500.0} for p in pts]
+    mv += [{"t": "rapid", "x": pts[-1][0], "y": pts[-1][1], "z": 10.0, "axis": ax}]
+    prog = {"number": 7102, "title": "斜面一圈", "ops": [{"tool": {"n": 1, "d": 10, "kind": "endmill"}, "spindle": {"rpm": 6000},
+                                                          "safe": 10.0, "title": "斜面", "simul5": True, "moves": mv}]}
+    p = _run(mid, prog)
+    assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+    t = p["release"]["text"]
+    assert any(abs(abs(float(w[1:])) - 30.0) < 1e-6 for line in t.splitlines() for w in line.split() if w.startswith("B") and w[1:2] in "-0123456789")
+    back = sim.parse(postproc.to_fanuc(t, "haas-mill", False), {**M.get(mid), "nonrtcp": {1: {"L": L, "off": OFF}}})
+    got = np.array([m["b"] for m in back["moves"] if m["t"] == "feed"])
+    for q in pts:
+        assert float(np.min(np.linalg.norm(got - np.asarray(q), axis=1))) < 0.01
+
+
+def test_machine_view_runs_without_components(tmp_path, monkeypatch):
+    """整机画面：真实机床没有部件外形——只画刀具与工件；每个采样点刀具一侧刀尖与工件一侧刀尖在机床坐标里重合，整段不超程"""
+    mid = _mine(tmp_path, monkeypatch)
+    prog, _tips, _axes = _prog(a1=90.0, n=30)
+    p = _run(mid, prog)
+    mi = p["replay_in"]["machine"]
+    from analysis.cam import replay as R
+
+    rp = R.Replay(p["gcode"], M.get(mid), p["replay_in"], p["checks"])
+    mv = MachineView(mi["model"], rp.parsed, mi["cfg"], mi["stock"])
+    assert mv.components == [] and mv._known
+    lim = {a["id"]: a for a in mi["model"]["axes"]}
+    for i in mv._known:
+        q = mv.q_at(i, 1.0)
+        for k in "XYZB":
+            assert lim[k]["min"] - 1e-6 <= q[k] <= lim[k]["max"] + 1e-6
