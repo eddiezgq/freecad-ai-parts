@@ -115,6 +115,10 @@ Tick "Deviation" to colour the finished stock by its deviation from the part mod
 
 ![Deviation: an end mill cannot reach the sharp pocket corners (blue)](img/en-deviation.png)
 
+**Machine view** (milling: 3-axis, 3+2 tilted planes, simultaneous 5-axis): tick "Machine view" in the replay window and the whole machine moves with the program — how the table tilts and turns, how the spindle head travels; fixtures, in-process stock and the part move with the table, and the tool is drawn from the tool library with cutter, shank and holder. What is drawn is exactly what the machine simulation uses for its collision checks: the same machine file, the same simulation settings, and the axis positions are the ones the simulation solved (a standard case checks that the tool tip computed from both sides coincides in machine coordinates). A line of axis readouts turns orange within 5% of a travel limit and red beyond it; jump to a collision error and the machine part or fixture that was hit turns red, with "Hit: …" after the readout. Part and tool paths in the document are hidden while the view is on and restored when it is switched off. Lathes, mill-turn and twin-spindle machines are not done yet. The bed, column, spindle head and other parts of the example machines are fictional, for demonstration only; put your own machine's parts into its machine file and they are both drawn and checked.
+
+![Machine view: 5-axis cone, cradle at −15°, the side of the tool against the cone](img/en-machine.png)
+
 # Machines and tools
 
 - **Tool library window** ("WenQuest CAM" menu → "Tool library…"): view and edit tool libraries. The example library is fictional and read-only; start with "New tool library" or "Save as". A new tool gets an empty template for its kind; insert and holder, cutting data (one row per material group) and source (catalogue and page) are on separate tabs, and empty cells are not written. FreeCAD tool tables can be imported. The library is checked against the format before saving; if something is wrong it is not saved and the field is named. The library then appears in the job panel's "Tool library" list.

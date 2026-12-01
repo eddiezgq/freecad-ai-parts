@@ -109,6 +109,58 @@
  "tool_change_s": 5.0,
  "components": [
   {
+   "id": "bed",
+   "name": "床身",
+   "attached_to": "base",
+   "box_mm": [
+    -450,
+    -400,
+    -560,
+    450,
+    900,
+    -330
+   ]
+  },
+  {
+   "id": "support-l",
+   "name": "左支架",
+   "attached_to": "base",
+   "box_mm": [
+    -330,
+    -120,
+    -330,
+    -270,
+    120,
+    -40
+   ]
+  },
+  {
+   "id": "support-r",
+   "name": "右支架",
+   "attached_to": "base",
+   "box_mm": [
+    270,
+    -120,
+    -330,
+    330,
+    120,
+    -40
+   ]
+  },
+  {
+   "id": "column",
+   "name": "立柱",
+   "attached_to": "base",
+   "box_mm": [
+    -300,
+    700,
+    -330,
+    300,
+    900,
+    1100
+   ]
+  },
+  {
    "id": "cradle",
    "name": "摇篮",
    "attached_to": "A",
@@ -138,6 +190,37 @@
     ],
     "r": 160
    }
+  },
+  {
+   "id": "spindle-nose",
+   "name": "主轴端",
+   "attached_to": "spindle",
+   "cylinder_mm": {
+    "p0": [
+     0,
+     0,
+     400
+    ],
+    "p1": [
+     0,
+     0,
+     520
+    ],
+    "r": 70
+   }
+  },
+  {
+   "id": "head",
+   "name": "主轴头",
+   "attached_to": "spindle",
+   "box_mm": [
+    -150,
+    -150,
+    520,
+    150,
+    250,
+    900
+   ]
   }
  ]
 }

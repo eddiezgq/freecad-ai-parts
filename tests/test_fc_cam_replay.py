@@ -219,3 +219,77 @@ def test_mill_turn_replay_shows_live_tool(gui, tmp_path, monkeypatch):
         dock.close()
     finally:
         App.closeDocument(doc.Name)
+
+
+def test_machine_motion_replay_clash_turns_red(gui):
+    """整机运动回放（ADR-0152）：铣块撞钳口——勾“整机”，跳到撞钳口那一段，钳口标红、轴读数有 X Y Z；
+    零件、刀路这些文档对象藏起来，关掉“整机”还原"""
+    import FreeCAD as App
+    import FreeCADGui
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_replay
+
+    doc = App.newDocument("cammachine")
+    try:
+        m, job = _mill_job(doc, profile=True)
+        CO.calculate(job)
+        doc.recompute()
+        FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+        dock = cam_replay.open_for(job)
+        assert dock.mach.isEnabled()
+        dock.mach.setChecked(True)
+        gui.processEvents()
+        assert not m.ViewObject.Visibility
+        ev = next(e for e in dock.rp.events if "钳口" in e["text"])
+        dock.goto_frame(ev["i"])
+        st = dock.machine_state()
+        assert any("钳口" in x for x in st["red"]), st
+        assert [r["id"] for r in st["readout"]][:3] == ["X", "Y", "Z"]
+        assert "钳口" in dock.axes_label.text()
+        dock.mach.setChecked(False)
+        gui.processEvents()
+        assert m.ViewObject.Visibility and dock.machine_state() is not None
+        dock.close()
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def test_machine_motion_replay_five_axis_cone(gui):
+    """五轴圆锥台（例子 3 的 NAS 979 圆锥台，示例摇篮式 EX-5AX-AC）：整机画面里八个机床部件；每一帧轴值就是整机仿真逆解的那一组，
+    A 跟着锥面转、不超程、没有部件标红"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_replay
+    from freecad_addon.gui import cam_tree_panels as P
+    from tests.test_fc_cam_5axis import _frustum
+
+    doc = App.newDocument("cammachine5")
+    try:
+        m = doc.addObject("Part::Feature", "Cone")
+        m.Shape = _frustum()
+        doc.recompute()
+        job = CO.new_job(doc, m, "mill", machine="EX-5AX-AC", post="fanuc")
+        job.ToolLengths = json.dumps({"EM10": 120})
+        face = next(f"Face{i + 1}" for i, f in enumerate(m.Shape.Faces) if f.Surface.__class__.__name__ == "Cone")
+        op = P.FiveOpCommand("swarf5").run(m, [face])
+        CO.confirm(op)
+        r = CO.calculate(job)
+        assert r["data"]["programs"][0]["release"] is not None
+        dock = cam_replay.open_for(job)
+        dock.mach.setChecked(True)
+        gui.processEvents()
+        assert len(dock._comp) == 8
+        cut = [f for f in dock.rp.frames if not f["rapid"] and not f["home"]]
+        a_vals = []
+        for f in cut[:: max(1, len(cut) // 12)]:
+            dock.goto_frame(f["i"])
+            st = dock.machine_state()
+            assert st["q"] == dock.mv.q_at(f["i"], 1.0)
+            assert all(x["state"] != "over" for x in st["readout"]) and not st["red"]
+            a_vals.append(st["q"]["A"])
+        assert max(abs(a) for a in a_vals) > 10.0
+        dock.close()
+    finally:
+        App.closeDocument(doc.Name)
