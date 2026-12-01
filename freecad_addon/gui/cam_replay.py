@@ -120,7 +120,7 @@ class ReplayDock:
         self.dev.setToolTip(T("在制毛坯按与零件的偏差上色：过切红、合格绿、残留蓝"))
         self.dev.toggled.connect(self._toggle_dev)
         row.addWidget(self.dev)
-        self.mach = QtWidgets.QCheckBox(T("整机"))
+        self.mach = QtWidgets.QCheckBox(T("整机画面"))
         self.mach.setToolTip(T("整台机床跟着程序动：工作台怎么转、主轴头怎么走、哪个部件撞了，看得见（画的就是整机仿真查碰撞的那一套）"))
         self.mach.toggled.connect(self._toggle_machine)
         row.addWidget(self.mach)

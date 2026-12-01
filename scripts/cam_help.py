@@ -262,7 +262,14 @@ def shot_machine(mw, path: Path) -> None:
     job.ToolLengths = _json.dumps({"EM10": 120})
     face = next(f"Face{i + 1}" for i, f in enumerate(m.Shape.Faces) if f.Surface.__class__.__name__ == "Cone")
     CO.confirm(P.FiveOpCommand("swarf5").run(m, [face]))
-    CO.calculate(job)
+    from assist import cam_edition
+
+    keep = cam_edition.pro_allowed
+    cam_edition.pro_allowed = lambda: True        # 截图进程没有授权；五轴是专业版的功能，截这一张时按专业版算
+    try:
+        CO.calculate(job)
+    finally:
+        cam_edition.pro_allowed = keep
     doc.recompute()
     _hide_report(mw)
     dock = cam_replay.open_for(job)
