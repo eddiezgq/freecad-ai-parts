@@ -65,6 +65,7 @@ analysis = ["common/*.yaml", "shaft/*.yaml", "cam/*.json", "cam/machines/*.json"
 testpaths = ["tests"]
 markers = [
     "freecad: 需要 FreeCAD；未安装时跳过，CI 的 freecad 作业中（FAP_REQUIRE_FREECAD=1）不得跳过（ADR-0032）",
+    "book: 书题回归（测试文件写了“线索第 N 条”，conftest 自动打；tools/book_regress.py，线索第 89 条）",
 ]
 
 [tool.ruff]
