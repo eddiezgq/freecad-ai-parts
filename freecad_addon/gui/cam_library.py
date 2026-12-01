@@ -520,7 +520,8 @@ class MachineDialog(QtWidgets.QDialog):
         right = QtWidgets.QVBoxLayout()
         self.info = QtWidgets.QPlainTextEdit()
         self.info.setReadOnly(True)
-        right.addWidget(self.info, 1)
+        self.info.setMinimumHeight(220)                  # 说明和试出结果要看得全（2026-11-30 走查：原来只露四行）
+        right.addWidget(self.info, 3)
         self.form_box = QtWidgets.QGroupBox(T("改参数（只有自己的机床能改）"))
         self.form = QtWidgets.QFormLayout(self.form_box)
         right.addWidget(self.form_box, 1)
@@ -683,7 +684,8 @@ class PostDialog(QtWidgets.QDialog):
         right = QtWidgets.QVBoxLayout()
         self.info = QtWidgets.QPlainTextEdit()
         self.info.setReadOnly(True)
-        right.addWidget(self.info, 1)
+        self.info.setMinimumHeight(220)                  # 说明和试出结果要看得全（2026-11-30 走查：原来只露四行）
+        right.addWidget(self.info, 3)
         self.form_box = QtWidgets.QGroupBox(T("常用项（只有自己的配置能改；空的格子用家族缺省）"))
         self.form = QtWidgets.QFormLayout(self.form_box)
         self.w = {}
@@ -705,7 +707,10 @@ class PostDialog(QtWidgets.QDialog):
             self.w[key] = QtWidgets.QPlainTextEdit()
             self.w[key].setMaximumHeight(60)
             self.form.addRow(T(label), self.w[key])
-        right.addWidget(self.form_box, 2)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.form_box)
+        right.addWidget(scroll, 4)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         right.addWidget(self.status)

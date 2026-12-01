@@ -141,7 +141,7 @@ Tick "Deviation" to colour the finished stock by its deviation from the part mod
 - **Error (red)**: collisions, overtravel, overcut, rapid moves into the stock, spindle speed over the limit, threading in constant surface speed, milling depth of cut over the tool catalogue, tapping without a core hole or with a feed that does not match the pitch, a thread insert of the wrong form… With any error (from the machine simulation or from a process check), no program is output.
 - **Warning (amber)**: post processor not yet verified on a real machine, cutting power close to the main motor power, etc.
 - **Unknown (grey)**: not checked for lack of data, e.g. turning-tool head shapes, holders without an ISO 5608 code or tip offset, missing tool lengths, imported tool paths without a target shape. They do not block the output, but you should know about them.
-- **Post configurations**: five are built in — FANUC, Siemens, GSK (lathe), Huazhong HNC-8 and Heidenhain TNC (milling, conversational). Your shop's own style goes into a
+- **Post configurations**: thirteen are built in — FANUC, Siemens, GSK (lathe), Huazhong HNC-8, Heidenhain TNC (milling, conversational), Haas (lathe, mill), KND (lathe, mill), Mitsubishi (lathe, mill), Fagor and NUM; the free edition outputs FANUC only, the others are marked "(Pro)" in the Controller list. Your shop's own style goes into a
   configuration file (JSON, format cam-post/1) in `<user folder>\.freecad-ai-parts\posts\`; it then appears in the job panel's "CNC control" list.
   Switches: program number digits, % before and after, M30 or M02, sequence numbers (start, step), coordinate and feed decimals,
   comments (English, Chinese, none), tool change actions before and after (e.g. `G91 G28 Z0`), M01 between operations, coolant (M08, M07, off),
@@ -212,7 +212,11 @@ operation's reason). The path wireframe shows short lines along the tool axis; c
 When a swarf face is a twisted ruled surface (the normal turns along each ruling, as on an S-shaped thin wall), a cylindrical flank cannot fit it exactly: the tool is
 offset along the normal at mid-height of each ruling, and positions that would gouge the surface are pushed out, so nothing is overcut at the cost of a little
 leftover material there (the operation's reason gives the maximum, about 0.15 mm on the S test piece) for a later rest pass or ball-end multi-axis finishing.
-Example: `examples/wenquest-cam/03-cone-5axis` (runs without FreeCAD).
+Example (Pro): use `examples\03-cone-5axis\cone.step` in the installation folder (simplified NAS 979 cone frustum on a base plate).
+1. Open `cone.step`, select the part and click "New milling job"; in the job panel choose the example trunnion 5-axis machine EX-5AX-AC and enter the tool length `EM10=120`.
+2. Click the cone face in the 3D view, then "New operation" → "5-axis swarf (ruled face)": it picks the Ø10 flat end mill (22 mm flutes cover the 15.5 mm rulings); the tool-path wireframe shows short lines along the tool axis.
+3. Double-click the operation and press "OK" to confirm, double-click the job and press "Calculate and check": a FANUC `G43.4` program comes out; switch the controller to Siemens and calculate again for a `TRAORI` program.
+In the source repository the same frustum can be calculated without the GUI: `python examples/wenquest-cam/03-cone-5axis/build.py` (the `.nc` and `.mpf` files in the folder come from it).
 
 # Mill-turn
 
