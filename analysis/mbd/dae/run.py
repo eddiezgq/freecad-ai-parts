@@ -520,7 +520,7 @@ def run_model(model: dict, base_dir=None):
         if hint:
             raise S.SolveError(f"{exc}。{hint}") from None
         raise
-    messages = ([hint] if hint else []) + adv_msgs
+    messages = ([hint] if hint else []) + adv_msgs + list(getattr(sysm, "build_notes", []))
     messages += _thread_notes(sysm)
     stab = None
     samp_msgs, samp_items, samp_div = _sampling_notes(sysm, t_end / max(steps, 1)) if typ in ("dynamic", "static_then_dynamic") else ([], [], [])
