@@ -21,9 +21,9 @@ DIMENSIONS = {
     "flange_plate": [("diameter_mm", "外径（mm）", 50.0), ("thickness_mm", "板厚（mm）", 5.0)],
 }
 PORTS = {
-    "link": [("end_a", "一端孔组"), ("end_b", "另一端孔组")],
+    "link": [("end_a", "A 端孔组（左端）"), ("end_b", "B 端孔组（右端）")],
     "u_bracket": [("side_a", "侧板孔组（接输出舵盘）"), ("side_b", "侧板孔组（接惰轮舵盘）"), ("base", "底面安装孔")],
-    "flange_plate": [("face_a", "一面孔组"), ("face_b", "另一面孔组")],
+    "flange_plate": [("face_a", "底面孔组（下面，例如固定到桌面）"), ("face_b", "顶面孔组（上面，例如接舵机）")],
 }
 MATERIALS = [("aluminum_alloy", "铝合金"), ("steel", "钢")]
 PATTERNS = [("circle", "分度圆"), ("rect", "矩形 4 孔"), ("mate", "照对接端口")]
