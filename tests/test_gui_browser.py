@@ -1363,3 +1363,65 @@ def test_robot_templates_browse_download_and_turn(gui, tmp_path):
             d.close()
             d.deleteLater()
         FreeCAD.closeDocument(doc.Name)
+
+
+@pytest.mark.freecad
+def test_template_joint_swap_verdict_follows_the_actuator(gui, tmp_path):
+    """ADR-0142 第 9 节：模板关节“换件”，结论跟着换上的模组变；转关节后按新姿态重判；换回原样"""
+    pytest.importorskip("mujoco")
+    import FreeCAD
+
+    from freecad_addon.core.template_model import TemplateModel
+    from freecad_addon.fc import template_doc
+    from freecad_addon.gui.host import ToolsHost
+    from freecad_addon.gui.joint_panel import JointPanel
+    from freecad_addon.gui.template_swap import SwapDialog, actuators
+    from tests.test_template_load import ARM2, SHOULDER
+
+    host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
+    joints = JointPanel(host=host)
+    p = tmp_path / "arm2.xml"
+    p.write_text(ARM2, encoding="utf-8")
+    model = TemplateModel(p)
+    doc = FreeCAD.newDocument("TplSwapGui")
+    try:
+        g = template_doc.place(model, "Arm2", doc)
+        joints.refresh_templates((doc.Name, g))
+        assert set(joints.tpl_swap_buttons) == {"shoulder", "elbow"}
+        joints.set_template_joint("shoulder", 0.0)
+        # 对话框：列出库里全部关节模组，当场判
+        dlg = SwapDialog(model, "shoulder", REAL.all())
+        assert dlg.table.rowCount() == len(actuators(REAL.all())) >= 30
+        assert f"{SHOULDER:.3g}" in dlg.need_label.text()
+        dlg.select("smart_actuator.robotis.xm430-w350")
+        assert "S1 不通过" in dlg.detail.text() and "开源模型" in dlg.detail.text()
+        verdicts = {dlg.comps[i]["id"]: dlg.table.item(i, 3).text() for i in range(dlg.table.rowCount())}
+        assert verdicts["smart_actuator.robotis.xm430-w350"] == "不通过"
+        assert verdicts["smart_actuator.robotis.xm540-w270"] == "待确认"
+        dlg.deleteLater()
+        # 换上：堵转 4.1 N·m < 5.2 × 1.2 → 不通过
+        r = joints.swap_joint("shoulder", "smart_actuator.robotis.xm430-w350")
+        assert r["overall"] == "fail" and "换成 XM430-W350：不通过" in joints.tpl_verdicts["shoulder"].text()
+        assert "3D 里不放" in joints.status.text()                   # 库里没登记 XM430 输出端口位置：不编
+        assert not [x for x in doc.Objects if getattr(x, "FapJoint", None)]
+        assert not joints.tpl_verdicts["shoulder"].isHidden()
+        # 换成 XM540-W270：峰值通过，连续额定厂商没给 → 待确认
+        r = joints.swap_joint("shoulder", "smart_actuator.robotis.xm540-w270")
+        assert r["overall"] == "unknown" and next(c for c in r["checks"] if c["check"] == "S1")["status"] == "pass"
+        assert "待确认" in joints.tpl_verdicts["shoulder"].text()
+        assert template_doc.swaps(doc, g) == {"shoulder": "smart_actuator.robotis.xm540-w270"}
+        assert len([x for x in doc.Objects if getattr(x, "FapJoint", None)]) == 1    # XM540 有输出端口位置：放进 3D
+        # 末端负载 3 kg：峰值 5.2 + 9.81 × 3 × 0.45 ≈ 18.4 N·m，乘 1.2 超过 10.6 → 不通过
+        r = joints.swap_joint("shoulder", "smart_actuator.robotis.xm540-w270", payload_kg=3.0)
+        assert r["overall"] == "fail"
+        # 转关节：连续需求按新姿态重判
+        before = template_doc.record(doc, g, "shoulder")["result"]["need"]["cont_nm"]
+        joints.set_template_joint("shoulder", -90.0)
+        after = template_doc.record(doc, g, "shoulder")["result"]["need"]["cont_nm"]
+        assert before > after
+        assert joints.unswap_joint("shoulder") and joints.tpl_verdicts["shoulder"].isHidden()
+        assert "已换回原样" in joints.status.text()
+    finally:
+        joints.close()
+        joints.deleteLater()
+        FreeCAD.closeDocument(doc.Name)
