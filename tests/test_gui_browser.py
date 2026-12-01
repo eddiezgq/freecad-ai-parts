@@ -1281,6 +1281,19 @@ def test_attach_to_selected_port_and_turn_joint(gui):
             assert f.eventFilter(f.parent(), ev) is True                                  # 落在空白处：只放进文档
         _pump_until(gui, lambda: "已放入 j4" in dock.status.text() or "没有放入" in dock.status.text())
         assert "已放入 j4（显示在 FapLayout 文档中）" in dock.status.text(), dock.status.text()
+        # 接错了就删：在 3D 视图里点一下零件（或它的接口标记），“删除选中的零件”，连接一起断开
+        doc = FreeCAD.getDocument("FapLayout")
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(next(o for o in doc.Objects if getattr(o, "FapInstance", None) == "j3"
+                                               and getattr(o, "FapPort", None) == "mount_bottom"))
+        assert dock.selected_instance() == "j3"
+        n = sum(1 for c in host.layout["connections"] if c["a"].startswith("j3.") or c["b"].startswith("j3."))
+        assert n >= 1
+        assert dock.remove_selected() is True
+        _pump_until(gui, lambda: "已删除" in dock.status.text() or "没有放入" in dock.status.text())
+        assert f"已删除 j3，断开 {n} 处连接" in dock.status.text(), dock.status.text()
+        assert "j3" not in {i["instance"] for i in host.layout["instances"]}
+        assert not any("j3." in c["a"] or "j3." in c["b"] for c in host.layout["connections"])
     finally:
         for d in (dock, joints):
             d.close()

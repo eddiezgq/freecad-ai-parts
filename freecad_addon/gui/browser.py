@@ -78,6 +78,8 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.attach_button = QtWidgets.QPushButton(T("接到选中的接口"))
         self.attach_button.setToolTip(T("先在 3D 视图里选一个空着的接口标记，再点这里：程序挑配得上的接口接好，不用输坐标；"
                                         "也可以把零件直接拖到接口标记上松手"))
+        self.remove_button = QtWidgets.QPushButton(T("删除选中的零件"))
+        self.remove_button.setToolTip(T("在 3D 视图里点一下要删的零件（或它的接口标记），再点这里：零件和它的连接一起删掉；接错了就删了重接"))
         self.report_button = QtWidgets.QPushButton(T("完整度报告…"))
         self.generate_button = QtWidgets.QPushButton(T("按尺寸生成…"))
         self.generate_button.setToolTip(T("连杆、U 型支架、法兰盘按你给的尺寸当场生成，带端口，放进文档（ADR-0142 第 2 步）"))
@@ -94,6 +96,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         buttons.addWidget(self.generate_button)
         buttons.addWidget(self.place_button)
         buttons.addWidget(self.attach_button)
+        buttons.addWidget(self.remove_button)
         buttons.addWidget(self.report_button)
         lay.addLayout(buttons)
         lay.addWidget(self.status)
@@ -109,6 +112,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.place_button.clicked.connect(lambda *_: self.place_selected())
         self.attach_button.clicked.connect(lambda *_: self.attach_selected())
         self.report_button.clicked.connect(lambda *_: self.export_report())
+        self.remove_button.clicked.connect(lambda *_: self.remove_selected())
         self.placed.connect(self._placed, QtCore.Qt.QueuedConnection)
         self.generate_button.clicked.connect(lambda *_: self.open_generator())
         self.generated.connect(self._generated, QtCore.Qt.QueuedConnection)
@@ -284,6 +288,10 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         if isinstance(out, Exception) or out.is_error:
             text = str(out) if isinstance(out, Exception) else "；".join(out.texts)
             self.status.setText(T(f"没有放入 {inst}：{text}"))
+        elif inst == "remove":
+            r = _parse(out) or {}
+            n = len(r.get("dropped_connections", []))
+            self.status.setText(T(f"已删除 {r.get('removed')}") + (T(f"，断开 {n} 处连接") if n else ""))
         elif inst == "attach":
             r = _parse(out) or {}
             also = r.get("connected", [])[1:]
@@ -320,6 +328,27 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             self.status.setText(T("先在列表里选一个零件，再在 3D 视图里选一个空着的接口标记"))
             return False
         self.attach(row.id, to)
+        return True
+
+    @staticmethod
+    def selected_instance() -> str | None:
+        """3D 视图里选中的零件（选零件本身或它的接口标记都算）；没选或选了不止一个零件时 None"""
+        try:
+            import FreeCADGui
+        except ImportError:
+            return None
+        names = {o.FapInstance for o in FreeCADGui.Selection.getSelection() if getattr(o, "FapInstance", None)}
+        return names.pop() if len(names) == 1 else None
+
+    def remove_selected(self, instance: str | None = None) -> bool:
+        """删除 3D 视图里选中的零件，连同它的连接（place_component 的 remove）"""
+        inst = instance or self.selected_instance()
+        if inst is None:
+            self.status.setText(T("先在 3D 视图里点一下要删的零件"))
+            return False
+        self.status.setText(T(f"正在删除 {inst} …"))
+        self.host.call_in_background("place_component", {"instance": inst, "remove": True},
+                                     lambda out: self.placed.emit(("remove", out)))
         return True
 
     def drop(self, component_id: str, ref: str | None) -> None:
