@@ -121,6 +121,10 @@ def test_five_axis_cone_release_haas_g234(tmp_path, monkeypatch):
     assert lines[k - 1].startswith("G00 B") and " C" in lines[k - 1] and "G49" in lines[k + 1:]
     assert p["machine_sim"]["status"] == "unknown"           # 只有开 G234 后从机床 Z 原点到第一个刀位那一段没逐点查（数控系统走）
     assert [c["text"] for c in p["checks"] if c["level"] == "unknown" and "刀尖跟随" in c["text"]]
+    # 厂家没公开部件外形：碰床身、转台、主轴头没查，整机仿真报未知（不当“通过”，书稿附录 F.26.3 第 4 条、M49 P0-4）；没有错误
+    assert [c["text"] for c in p["checks"] if c["level"] == "error"] == []
+    assert "机床文件没写部件（主轴头、工作台或转台、床身）：刀具、刀柄碰机床部件，主轴头碰工件、夹具、毛坯都没查" in [
+        c["text"] for c in p["checks"] if c["level"] == "unknown"]
     assert any("部件外形厂家没公开" in c["text"] for c in p["checks"])
     back = sim.parse(postproc.to_fanuc(t, "haas-mill", False), M.get(mid))
     pts = np.array([m["b"] for m in back["moves"] if m["t"] == "feed"])
