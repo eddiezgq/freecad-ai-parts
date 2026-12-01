@@ -825,6 +825,9 @@ class System:
             Fr = react[jid][0]
             _, w, _, v = self.joint_kin(q, qd, info)
             h = self.joint_frame(q, info)[2]
+            if fr.get("thread"):
+                self._thread_friction(F, N, q, qd, jid, info, fr, Fr, h, w, v, required)
+                continue
             Nn = float(np.linalg.norm(Fr - (Fr @ h) * h)) + fr["pre"]
             if fr.get("L"):
                 # ADR-0135：垂直于轴的反力矩由导轨（销）两端接触承受，两端各 M⊥/l
@@ -852,10 +855,37 @@ class System:
             self._apply_friction(F, N, q, qd, info, fr, mag)
         return F, N
 
+    @staticmethod
+    def thread_extra(th, axial, forward):
+        """螺纹摩擦力矩的大小（N·m）：正驱 A·r·(tan(λ+ρ′) − tanλ)，反驱 A·r·(tanλ − tan(λ−ρ′))（斜面模型，ADR-0136 的公式）"""
+        lam, rho, r = th["lam"], th["rho"], th["r"]
+        a = abs(axial) * r
+        return a * (math.tan(lam + rho) - math.tan(lam)) if forward else a * (math.tan(lam) - math.tan(lam - rho))
+
+    def _thread_friction(self, F, N, q, qd, jid, info, fr, Fr, h, w, v, required):
+        """螺旋副的螺纹摩擦（ADR-0144 第二步）：约束本身无损地传 A·r·tanλ，摩擦在这之上加（正驱）或减（反驱），
+        方向与相对转动相反。正驱 / 反驱看螺纹轴向力对螺母做正功还是负功；转速在静摩擦带内时用 stick_slip 的“所需摩擦”判锁不锁：
+        将要发生的运动是反驱时，上限是反驱摩擦（η反 ≤ 0 时它不小于载荷能倒拖的力矩，所以自锁）"""
+        th = fr["thread"]
+        axial = float(Fr @ h)
+        p = th["lead"] / (2 * math.pi)
+        if abs(w) < fr["vs"] and required is not None:
+            need = required(jid, info, F, N)
+            w_imp = -math.copysign(1.0, need) if need else 0.0
+            forward = axial * p * w_imp > 0
+            lim = self.thread_extra(th, axial, forward)
+            mag = need if abs(need) <= lim else math.copysign(lim, need)
+            info["_stuck"] = abs(need) <= lim
+        else:
+            forward = axial * v > 0
+            mag = -math.copysign(self.thread_extra(th, axial, forward), w) if w != 0 else 0.0
+            info["_stuck"] = False
+        self._apply_friction(F, N, q, qd, info, fr, mag)
+
     def _apply_friction(self, F, N, q, qd, info, fr, mag):
         """沿运动副加摩擦（转动副为力矩 mag·R，移动副为力 mag），作用在 j 上、反作用在 i 上"""
         h = self.joint_frame(q, info)[2]
-        if info["type"] == "revolute":
+        if info["type"] in ("revolute", "screw"):
             Tq = mag * fr["R"] * h
             self._add(F, N, q, info["j"], None, T=Tq)
             self._add(F, N, q, info["i"], None, T=-Tq)

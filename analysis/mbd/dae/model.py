@@ -19,6 +19,9 @@ N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "
 BASIC = ("point_on_plane", "point_on_line", "planar", "parallel_axes")
 
 
+THREAD_STICK_RAD_S = 0.01      # 螺纹摩擦的静摩擦带（相对转速 rad/s，ADR-0144 第二步）
+
+
 class ModelError(ValueError):
     pass
 
@@ -73,6 +76,7 @@ def build(model: dict, base_dir=None) -> System:
                            w0=_v(b.get("w0_deg_s", [0, 0, 0]), "w0_deg_s") * DEG,
                            v0_given="v0_mm_s" in b, w0_given="w0_deg_s" in b))
     sysm = System(bodies, g)
+    sysm.build_notes = []                       # 建模时的提示（凸轮压力角、点表精度等），由 run_model 报出
     idx = {b.name: k for k, b in enumerate(bodies)}
     idx["ground"] = -1
 
@@ -153,6 +157,14 @@ def build(model: dict, base_dir=None) -> System:
                 # ADR-0144：轴向位移 = 导程 × 转角 / 2π
                 lead = float(jt["lead_mm"]) * MM
                 info["lead"] = lead
+                tf = jt.get("thread_friction")
+                if tf is not None:
+                    # ADR-0144 第二步：螺纹摩擦按斜面模型，锁住用 stick_slip（ADR-0145）
+                    d2 = float(tf["pitch_diameter_mm"]) * MM
+                    lam = math.atan(abs(lead) / (math.pi * d2))
+                    rho = math.atan(float(tf["friction_coefficient"]) / math.cos(math.radians(float(tf["thread_angle_deg"])) / 2))
+                    info["friction"] = {"thread": {"lam": lam, "rho": rho, "r": d2 / 2, "lead": lead}, "law": "stick_slip",
+                                        "vs": THREAD_STICK_RAD_S, "ms": 0.0, "md": 0.0, "pre": 0.0, "R": 1.0, "L": None}
                 add("couple", "导程", parts=((1.0, coord(i, j, si, sj, f, gg, h, "trans", ni, nj)),
                                             (-lead / (2 * math.pi), coord(i, j, si, sj, f, gg, h, "rot", ni, nj))))
             if typ == "translational":
@@ -311,7 +323,7 @@ def build(model: dict, base_dir=None) -> System:
             if mdef["joint"] not in sysm.joints:
                 raise ModelError(f"测量量 {mdef['id']}：没有运动副 {mdef['joint']}")
             jt = sysm.joints[mdef["joint"]]["type"]
-            if jt not in ("revolute", "translational", "cylindrical"):
+            if jt not in ("revolute", "translational", "cylindrical", "screw"):
                 raise ModelError(f"测量量 {mdef['id']}：{jt} 副没有转角 / 位移")
             sysm.measure_defs.append(dict(mdef))
         else:
@@ -468,6 +480,24 @@ def _contacts(model, sysm, body, local):
             elif t == "curve":
                 geos[gid] = C.Curve(gid, b, L("origin_mm"), g["normal"], g["x_axis"], np.asarray(g["points_mm"], float) * MM,
                                     g.get("closed", True), g.get("method", "cubic"))
+                sysm.build_notes += _curve_accuracy_note(g, model)
+            elif t == "cam":
+                # ADR-0147（线索第 35 条）：由运动规律生成实际轮廓的密点，当闭合三次样条曲线用；报压力角、曲率半径
+                from analysis.mbd import cam as CAM
+
+                try:
+                    cm = CAM.Cam(g["law"], g["base_radius_mm"] * MM, g["roller_radius_mm"] * MM, g["lift_mm"] * MM, g["segments_deg"])
+                except ValueError as exc:
+                    raise ModelError(f"凸轮 {gid}：{exc}") from exc
+                geos[gid] = C.Curve(gid, b, L("origin_mm"), g["normal"], g["x_axis"],
+                                    cm.profile(int(g.get("points", 1440)), g.get("turn", "ccw")), True, "cubic")
+                sm = cm.summary()
+                sysm.build_notes.append(
+                    f"凸轮 {gid}（{g['law']}）：最大压力角 {sm['pressure_angle_max_deg']:.1f}°（凸轮转角 {sm['pressure_angle_at_deg']:.0f}°），"
+                    f"理论轮廓最小曲率半径 {sm['pitch_radius_min_m'] / MM:.2f} mm" + (
+                        f"——不大于滚子半径 {g['roller_radius_mm']:g} mm，轮廓会根切（运动失真）：加大基圆或减小滚子" if sm["undercut"] else ""))
+                if g["law"] == "harmonic":
+                    sysm.build_notes.append(f"凸轮 {gid} 用简谐规律：升、回程与停歇的分界处加速度跳变（冲击），高速时建议摆线或 3-4-5 多项式")
             else:
                 v = np.asarray(g["vertices_mm"], float) * MM
                 v = v if b < 0 else v - sysm.bodies[b].r0
@@ -600,6 +630,23 @@ def _couplers(model, sysm: System, coord) -> None:
         sysm.rows.append(row)
         sysm.couplers[cid] = {"row": len(sysm.rows) - 1, "ratio": r, "efficiency": cp.get("efficiency"),
                               "joint_i": cp["joint_i"], "joint_j": cp["joint_j"]}
+def _curve_accuracy_note(g, model) -> list[str]:
+    """点表曲线做凸轮时（有圆柱 / 球滚子与它接触），估从动件加速度误差、提示所需点数（ADR-0147，线索第 35 条）"""
+    from analysis.mbd import cam as CAM
+
+    rollers = []
+    for c in model.get("contacts") or []:
+        other = c["geometry_j"] if c["geometry_i"] == g["id"] else c["geometry_i"] if c["geometry_j"] == g["id"] else None
+        og = next((x for x in model.get("geometries") or [] if x["id"] == other), None)
+        if og is not None and og["type"] in ("cylinder", "sphere"):
+            rollers.append(og["radius_mm"])
+    if not rollers or g.get("method", "cubic") != "cubic" or len(g["points_mm"]) < 8:
+        return []
+    est = CAM.spline_accuracy(np.asarray(g["points_mm"], float) * MM, rollers[0] * MM)
+    if est["accel_error_rel"] < 0.002:
+        return []
+    return [(f"曲线 {g['id']} 只有 {est['n']} 个点：从动件加速度（接触力）误差约 {est['accel_error_rel']:.1%}（样条曲率误差 ~ 1/N²）；"
+            f"要 1 % 以内约需 {est['points_needed']} 个点，最好由运动规律生成（geometries 的 cam 类型）")]
 
 
 def grubler(sysm: System) -> int:
