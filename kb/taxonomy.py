@@ -3,7 +3,8 @@
 - load：读 data/taxonomy/<id>.json，按 schema 校验，再做 schema 表达不了的核对（check），有错就报
 - check：节点 id 全树唯一；match 的品类有品类 schema 时，参数名在那个品类里有声明、值在它的枚举里
 - classify：每个零件落在哪个叶节点；落不进的进“未归类”，落进两个的报错（树写错了）
-- outline：浏览用的树——树文件里的节点，叶节点下面按厂商、系列、型号自动往下分，每个节点带零件个数
+- outline：浏览用的树——树文件里的节点，叶节点下面按厂商、系列、型号自动往下分，每个节点带零件个数；
+  整机模板的叶节点（template_type）挂开源整机模板（ADR-0142 第 8 节），同样按厂商往下分
 """
 
 from __future__ import annotations
@@ -35,6 +36,10 @@ def leaves(tree: Mapping) -> list[Mapping]:
     return [node for node, _ in walk(tree["nodes"]) if "match" in node]
 
 
+def template_leaves(tree: Mapping) -> list[Mapping]:
+    return [node for node, _ in walk(tree["nodes"]) if "template_type" in node]
+
+
 def _category_params(category: str) -> dict | None:
     """品类 schema 里声明的参数：{参数名: 枚举值列表或 None}；没有品类 schema 时返回 None（不核参数）"""
     path = SCHEMA_DIR / "categories" / f"{category}.schema.json"
@@ -52,12 +57,16 @@ def _category_params(category: str) -> dict | None:
 
 def check(tree: Mapping) -> list[str]:
     """schema 表达不了的核对；返回问题清单，空表示没问题"""
-    problems, seen = [], set()
+    problems, seen, types = [], set(), set()
     for node, _ in walk(tree["nodes"]):
         nid = node["id"]
         if nid in seen or nid == UNCLASSIFIED:
             problems.append(f"节点 id 重复或用了保留名：{nid}")
         seen.add(nid)
+        if "template_type" in node:
+            if node["template_type"] in types:
+                problems.append(f"{nid}：模板类型 {node['template_type']} 已挂在别的叶节点")
+            types.add(node["template_type"])
         match = node.get("match")
         if not match:
             continue
@@ -143,9 +152,12 @@ def _group(key: str, comps: list[Mapping], category: str) -> list[Node]:
     return out
 
 
-def outline(tree: Mapping, components: Iterable[Mapping]) -> list[Node]:
-    """浏览用的树；有未归类的零件时最后加一个“未归类”节点"""
+def outline(tree: Mapping, components: Iterable[Mapping], templates: Iterable[Mapping] = ()) -> list[Node]:
+    """浏览用的树；有未归类的零件时最后加一个“未归类”节点。templates：kb.templates.templates() 的结果"""
     groups = classify(tree, components)
+    tpl: dict[str, list[Mapping]] = {}
+    for t in templates:
+        tpl.setdefault(t["template_type"], []).append(t)
 
     def build(node: Mapping) -> Node:
         n = Node(node["id"], node["name"], node["name_en"], node.get("note", ""))
@@ -154,6 +166,11 @@ def outline(tree: Mapping, components: Iterable[Mapping]) -> list[Node]:
             n.category = node["match"]["category"]
             n.ids = [c["id"] for c in comps]
             n.children = _group(n.key, comps, n.category)
+        elif "template_type" in node:
+            ts = sorted(tpl.get(node["template_type"], []), key=lambda t: (t["vendor"], t["name_en"]))
+            n.category = "robot_template"
+            n.ids = [t["id"] for t in ts]
+            n.children = _group(n.key, ts, n.category)
         else:
             n.children = [build(c) for c in node.get("children", [])]
             n.ids = [i for c in n.children for i in c.ids]

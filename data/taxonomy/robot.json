@@ -277,7 +277,7 @@
       "id": "templates",
       "name": "整机模板",
       "name_en": "Robot templates",
-      "note": "第 4 步导入开源整机模板",
+      "note": "开源整机模板（ADR-0142 第 8 节）：来源、许可证见各条详情",
       "children": [
         {
           "id": "arm",
@@ -288,19 +288,22 @@
               "id": "arm_industrial",
               "name": "工业臂",
               "name_en": "Industrial arms",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "arm_industrial"
             },
             {
               "id": "arm_cobot",
               "name": "协作臂",
               "name_en": "Collaborative arms",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "arm_cobot"
             },
             {
               "id": "arm_desktop",
               "name": "桌面、教学臂",
               "name_en": "Desktop and educational arms",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "arm_desktop"
             }
           ]
         },
@@ -308,7 +311,8 @@
           "id": "dual_arm",
           "name": "双臂",
           "name_en": "Dual arms",
-          "note": "第 4 步导入开源整机模板"
+          "note": "第 4 步导入开源整机模板",
+          "template_type": "dual_arm"
         },
         {
           "id": "mobile",
@@ -319,13 +323,15 @@
               "id": "mobile_base",
               "name": "轮式底盘",
               "name_en": "Wheeled bases",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "mobile_base"
             },
             {
               "id": "mobile_manipulator",
               "name": "移动操作",
               "name_en": "Mobile manipulators",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "mobile_manipulator"
             }
           ]
         },
@@ -338,19 +344,22 @@
               "id": "quadruped",
               "name": "四足",
               "name_en": "Quadrupeds",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "quadruped"
             },
             {
               "id": "biped",
               "name": "双足",
               "name_en": "Bipeds",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "biped"
             },
             {
               "id": "humanoid",
               "name": "人形",
               "name_en": "Humanoids",
-              "note": "第 4 步导入开源整机模板"
+              "note": "第 4 步导入开源整机模板",
+              "template_type": "humanoid"
             }
           ]
         },
@@ -358,7 +367,14 @@
           "id": "drone",
           "name": "无人机",
           "name_en": "Drones",
-          "note": "第 4 步导入开源整机模板"
+          "note": "第 4 步导入开源整机模板",
+          "template_type": "drone"
+        },
+        {
+          "id": "hands",
+          "name": "手与夹爪",
+          "name_en": "Hands and grippers",
+          "template_type": "hand"
         }
       ]
     }

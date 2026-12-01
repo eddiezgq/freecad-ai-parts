@@ -356,3 +356,26 @@ sources:
         version: 网站生成的数据表（2026-07-16 生成），以 SHA-256 标识（2026-11-25 登记）
         url: https://pimmedia.schmalz.com/MAM_Library/Dokumente/Datenblatt_Produktfamilie/0_/051/05137/Datasheet_Flat%20Suction%20Cups%20SPF_en-EN.pdf
         sha256: "3a68ad764ca487ad765eaa07f614ade5de83d7913492539ebe5a49f472f89606"
+  - id: mujoco-menagerie
+    vendor: Google DeepMind（MuJoCo Menagerie）
+    url: https://github.com/google-deepmind/mujoco_menagerie
+    terms_url: https://github.com/google-deepmind/mujoco_menagerie/blob/main/README.md
+    categories: [robot_template]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      2026-11-30 查（ADR-0142 第 8 节）：仓库按模型分文件夹，每个文件夹有自己的 LICENSE（多为 Apache-2.0、BSD、MIT）。
+      问渠零件库（wenquest 仓库 library/catalog/B，2026-09-30 起）已按固定提交 4d038b3feae26ec82b46a4d586379114012a8ac7
+      逐个识别许可证与署名；本库的模板索引只收 MIT、BSD、Apache 许可的，只存来源、许可证、署名与由模型算出的自由度，
+      不存模型文件（ADR-0092）；模型由用户在本机按固定提交下载，随模型文件夹带上 LICENSE。
+  - id: robot-descriptions
+    vendor: robot_descriptions（Stéphane Caron 等维护的开源机器人描述登记）
+    url: https://github.com/robot-descriptions/robot_descriptions.py
+    terms_url: https://github.com/robot-descriptions/robot_descriptions.py/blob/main/LICENSE
+    categories: [robot_template]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      2026-11-30 查（ADR-0142 第 8 节）：登记本身是 Apache-2.0；每个模型在各自的原仓库，许可证以原仓库为准。
+      问渠零件库已按 robot_descriptions 的登记与原仓库 LICENSE 逐个核对，记下原仓库固定提交（4 个写成标签或分支名的，
+      导入时换成 git ls-remote 查到的提交号）；本库只收 MIT、BSD、Apache 的，只存来源、许可证、署名与自由度，不存模型文件。

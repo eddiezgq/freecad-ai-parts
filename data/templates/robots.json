@@ -1,0 +1,2067 @@
+{
+ "format": "robot-templates/1",
+ "catalog": {
+  "repo": "https://github.com/eddiezgq/wenquest",
+  "commit": "132db9f7e397bbfb9547d7e61a3399ac5a6de6a0",
+  "path": "library/catalog/B"
+ },
+ "templates": [
+  {
+   "id": "tpl_b_arm_aloha",
+   "name": "ALOHA 双臂机器人",
+   "name_en": "ALOHA",
+   "vendor": "Trossen Robotics",
+   "template_type": "dual_arm",
+   "dof": 16,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "aloha/aloha.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· aloha；BSD-3-Clause；Copyright (c) 2023, Trossen Robotics",
+    "catalog_entry": "B-ARM-ALOHA"
+   }
+  },
+  {
+   "id": "tpl_b_arm_arxl5",
+   "name": "ARX L5 机械臂",
+   "name_en": "ARX L5",
+   "vendor": "ARX",
+   "template_type": "arm_desktop",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "arx_l5/arx_l5.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· arx_l5；BSD-3-Clause；BSD 3-Clause License",
+    "catalog_entry": "B-ARM-ARXL5"
+   }
+  },
+  {
+   "id": "tpl_b_arm_baxter",
+   "name": "Rethink Robotics Baxter 双臂机器人",
+   "name_en": "Rethink Robotics Baxter",
+   "vendor": "Rethink Robotics",
+   "template_type": "dual_arm",
+   "dof": 15,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/RethinkRobotics/baxter_common",
+    "commit": "6c4b0f375fe4e356a3b12df26ef7c0d5e58df86e",
+    "model_path": "baxter_description/urdf/baxter.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "Baxter（Rethink Robotics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-BAXTER"
+   }
+  },
+  {
+   "id": "tpl_b_arm_dynamixel2r",
+   "name": "Dynamixel 2R 机械臂",
+   "name_en": "Dynamixel 2R",
+   "vendor": "Open-source community",
+   "template_type": "arm_desktop",
+   "dof": 2,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "dynamixel_2r/dynamixel_2r.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· dynamixel_2r；MIT；Copyright (c) <2024-2099> Marc Duclusaud and Grégoire Passault",
+    "catalog_entry": "B-ARM-DYNAMIXEL2R"
+   }
+  },
+  {
+   "id": "tpl_b_arm_edo",
+   "name": "Comau e.DO 机械臂",
+   "name_en": "Comau e.DO",
+   "vendor": "Comau",
+   "template_type": "arm_desktop",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/ianathompson/eDO_description",
+    "commit": "17b3f92f834746106d6a4befaab8eeab3ac248e6",
+    "model_path": "robots/edo_sim.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "e.DO（Comau）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-EDO"
+   }
+  },
+  {
+   "id": "tpl_b_arm_enlightl",
+   "name": "Flexiv Robotics Enlight-L 机械臂",
+   "name_en": "Flexiv Robotics Enlight-L",
+   "vendor": "Flexiv Robotics",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/flexivrobotics/flexiv_description",
+    "commit": "f33331a7f75b9a25ec903674595ddfebbe1fb998",
+    "model_path": "urdf/flexiv.urdf.xacro",
+    "license": "Apache-2.0",
+    "attribution": "Enlight-L（Flexiv Robotics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-ENLIGHTL"
+   }
+  },
+  {
+   "id": "tpl_b_arm_flexivrizon4",
+   "name": "Flexiv Robotics Rizon4 机械臂",
+   "name_en": "Flexiv Robotics Rizon4",
+   "vendor": "Flexiv Robotics",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "flexiv_rizon4/flexiv_rizon4.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· flexiv_rizon4；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-FLEXIVRIZON4"
+   }
+  },
+  {
+   "id": "tpl_b_arm_flexivrizon4s",
+   "name": "Flexiv Robotics Rizon4S 机械臂",
+   "name_en": "Flexiv Robotics Rizon4S",
+   "vendor": "Flexiv Robotics",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "flexiv_rizon4s/flexiv_rizon4s.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· flexiv_rizon4s；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-FLEXIVRIZON4S"
+   }
+  },
+  {
+   "id": "tpl_b_arm_fr3",
+   "name": "Franka Robotics FR3 机械臂",
+   "name_en": "Franka Robotics FR3",
+   "vendor": "Franka Robotics",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "franka_fr3/fr3.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· franka_fr3；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-FR3"
+   }
+  },
+  {
+   "id": "tpl_b_arm_fr3v2",
+   "name": "Franka Robotics FR3 v2 机械臂",
+   "name_en": "Franka Robotics FR3 v2",
+   "vendor": "Franka Robotics",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "franka_fr3_v2/fr3v2.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· franka_fr3_v2；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-FR3V2"
+   }
+  },
+  {
+   "id": "tpl_b_arm_gen2",
+   "name": "Kinova Gen2 机械臂",
+   "name_en": "Kinova Gen2",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Gepetto/example-robot-data",
+    "commit": "d0d9098d752014aec3725b07766962acf06c5418",
+    "model_path": "robots/kinova_description/robots/kinova.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "Gen2（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-GEN2"
+   }
+  },
+  {
+   "id": "tpl_b_arm_gen3",
+   "name": "Kinova Gen3 机械臂",
+   "name_en": "Kinova Gen3",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "kinova_gen3/gen3.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· kinova_gen3；BSD-3-Clause；Copyright (c) 2018, Kinova inc.",
+    "catalog_entry": "B-ARM-GEN3"
+   }
+  },
+  {
+   "id": "tpl_b_arm_gen3lite",
+   "name": "Kinova Gen3 Lite 机械臂",
+   "name_en": "Kinova Gen3 Lite",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Kinovarobotics/ros2_kortex",
+    "commit": "ca433b079d672100cb1d42ee27049da548c08e2c",
+    "model_path": "kortex_description/robots/gen3_lite_gen3_lite_2f.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "Gen3 Lite（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-GEN3LITE"
+   }
+  },
+  {
+   "id": "tpl_b_arm_iiwa14",
+   "name": "KUKA LBR iiwa 14 机械臂",
+   "name_en": "KUKA LBR iiwa 14",
+   "vendor": "KUKA",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "kuka_iiwa_14/iiwa14.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· kuka_iiwa_14；BSD-3-Clause；All components of Drake are licensed under the BSD 3-Clause License",
+    "catalog_entry": "B-ARM-IIWA14"
+   }
+  },
+  {
+   "id": "tpl_b_arm_iiwa7",
+   "name": "KUKA iiwa 7 机械臂",
+   "name_en": "KUKA iiwa 7",
+   "vendor": "KUKA",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/facebookresearch/differentiable-robot-model",
+    "commit": "d7bd1b3b8ef1d6dabe9b68474a622185c510e112",
+    "model_path": "diff_robot_data/kuka_iiwa/urdf/iiwa7.urdf",
+    "license": "MIT",
+    "attribution": "iiwa 7（KUKA）；经 robot_descriptions 登记；MIT",
+    "catalog_entry": "B-ARM-IIWA7"
+   }
+  },
+  {
+   "id": "tpl_b_arm_jaco2j2n4s300",
+   "name": "Kinova Jaco2 j2n4s300 机械臂",
+   "name_en": "Kinova Jaco2 j2n4s300",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 10,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Kinovarobotics/kinova-ros",
+    "commit": "924781d3dfe241b2b94b3c72a804b80d3658cf02",
+    "model_path": "kinova_description/urdf/j2n4s300_standalone.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "Jaco2 j2n4s300（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-JACO2J2N4S300"
+   }
+  },
+  {
+   "id": "tpl_b_arm_jaco2j2n6s200",
+   "name": "Kinova Jaco2 j2n6s200 机械臂",
+   "name_en": "Kinova Jaco2 j2n6s200",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 10,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Kinovarobotics/kinova-ros",
+    "commit": "924781d3dfe241b2b94b3c72a804b80d3658cf02",
+    "model_path": "kinova_description/urdf/j2n6s200_standalone.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "Jaco2 j2n6s200（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-JACO2J2N6S200"
+   }
+  },
+  {
+   "id": "tpl_b_arm_jaco2j2n6s300",
+   "name": "Kinova Jaco2 j2n6s300 机械臂",
+   "name_en": "Kinova Jaco2 j2n6s300",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 12,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Kinovarobotics/kinova-ros",
+    "commit": "924781d3dfe241b2b94b3c72a804b80d3658cf02",
+    "model_path": "kinova_description/urdf/j2n6s300_standalone.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "Jaco2 j2n6s300（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-JACO2J2N6S300"
+   }
+  },
+  {
+   "id": "tpl_b_arm_jaco2j2n7s300",
+   "name": "Kinova Jaco2 j2n7s300 机械臂",
+   "name_en": "Kinova Jaco2 j2n7s300",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 13,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Kinovarobotics/kinova-ros",
+    "commit": "924781d3dfe241b2b94b3c72a804b80d3658cf02",
+    "model_path": "kinova_description/urdf/j2n7s300_standalone.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "Jaco2 j2n7s300（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-JACO2J2N7S300"
+   }
+  },
+  {
+   "id": "tpl_b_arm_jaco2j2s6s200",
+   "name": "Kinova Jaco2 j2s6s200 机械臂",
+   "name_en": "Kinova Jaco2 j2s6s200",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 10,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Kinovarobotics/kinova-ros",
+    "commit": "924781d3dfe241b2b94b3c72a804b80d3658cf02",
+    "model_path": "kinova_description/urdf/j2s6s200_standalone.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "Jaco2 j2s6s200（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-JACO2J2S6S200"
+   }
+  },
+  {
+   "id": "tpl_b_arm_jaco2j2s7s300",
+   "name": "Kinova Jaco2 j2s7s300 机械臂",
+   "name_en": "Kinova Jaco2 j2s7s300",
+   "vendor": "Kinova",
+   "template_type": "arm_cobot",
+   "dof": 13,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Kinovarobotics/kinova-ros",
+    "commit": "924781d3dfe241b2b94b3c72a804b80d3658cf02",
+    "model_path": "kinova_description/urdf/j2s7s300_standalone.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "Jaco2 j2s7s300（Kinova）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-JACO2J2S7S300"
+   }
+  },
+  {
+   "id": "tpl_b_arm_lite6",
+   "name": "Lite 6 机械臂",
+   "name_en": "Lite 6",
+   "vendor": "UFACTORY",
+   "template_type": "arm_desktop",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "ufactory_lite6/lite6.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· ufactory_lite6；BSD-3-Clause；Copyright (c) 2018, UFACTORY Inc.",
+    "catalog_entry": "B-ARM-LITE6"
+   }
+  },
+  {
+   "id": "tpl_b_arm_lowcostrobotarm",
+   "name": "Low-Cost Robot Arm 机械臂",
+   "name_en": "Low-Cost Robot Arm",
+   "vendor": "Open-source community",
+   "template_type": "arm_desktop",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "low_cost_robot_arm/low_cost_robot_arm.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· low_cost_robot_arm；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-LOWCOSTROBOTARM"
+   }
+  },
+  {
+   "id": "tpl_b_arm_m710ic",
+   "name": "Fanuc M-710iC 机械臂",
+   "name_en": "Fanuc M-710iC",
+   "vendor": "FANUC",
+   "template_type": "arm_industrial",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/robot-descriptions/fanuc_m710ic_description",
+    "commit": "d12af44559cd7e46f7afd513237f159f82f8402e",
+    "model_path": "urdf/m710ic70.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "M-710iC（Fanuc）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-M710IC"
+   }
+  },
+  {
+   "id": "tpl_b_arm_micocore",
+   "name": "Flexiv Robotics MICO-Core 双臂机器人",
+   "name_en": "Flexiv Robotics MICO-Core",
+   "vendor": "Flexiv Robotics",
+   "template_type": "dual_arm",
+   "dof": 14,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/flexivrobotics/flexiv_description",
+    "commit": "f33331a7f75b9a25ec903674595ddfebbe1fb998",
+    "model_path": "urdf/flexiv.urdf.xacro",
+    "license": "Apache-2.0",
+    "attribution": "MICO-Core（Flexiv Robotics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-MICOCORE"
+   }
+  },
+  {
+   "id": "tpl_b_arm_omxf",
+   "name": "ROBOTIS OMX-F 机械臂",
+   "name_en": "ROBOTIS OMX-F",
+   "vendor": "ROBOTIS",
+   "template_type": "arm_desktop",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/ROBOTIS-GIT/open_manipulator",
+    "commit": "bc555a9c41ebd7493dc945ddabc43fc649681b62",
+    "model_path": "open_manipulator_description/urdf/omx_f/omx_f.urdf",
+    "license": "Apache-2.0",
+    "attribution": "OMX-F（ROBOTIS）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-OMXF"
+   }
+  },
+  {
+   "id": "tpl_b_arm_omxl",
+   "name": "ROBOTIS OMX-L 机械臂",
+   "name_en": "ROBOTIS OMX-L",
+   "vendor": "ROBOTIS",
+   "template_type": "arm_desktop",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/ROBOTIS-GIT/open_manipulator",
+    "commit": "bc555a9c41ebd7493dc945ddabc43fc649681b62",
+    "model_path": "open_manipulator_description/urdf/omx_l/omx_l.urdf",
+    "license": "Apache-2.0",
+    "attribution": "OMX-L（ROBOTIS）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-OMXL"
+   }
+  },
+  {
+   "id": "tpl_b_arm_omy3m",
+   "name": "ROBOTIS OMY-3M 机械臂",
+   "name_en": "ROBOTIS OMY-3M",
+   "vendor": "ROBOTIS",
+   "template_type": "arm_cobot",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "robotis_omy_3m/omy_3m.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· robotis_omy_3m；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-OMY3M"
+   }
+  },
+  {
+   "id": "tpl_b_arm_omyf3m",
+   "name": "ROBOTIS OMY-F3M 机械臂",
+   "name_en": "ROBOTIS OMY-F3M",
+   "vendor": "ROBOTIS",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/ROBOTIS-GIT/open_manipulator",
+    "commit": "bc555a9c41ebd7493dc945ddabc43fc649681b62",
+    "model_path": "open_manipulator_description/urdf/omy_f3m/omy_f3m.urdf",
+    "license": "Apache-2.0",
+    "attribution": "OMY-F3M（ROBOTIS）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-OMYF3M"
+   }
+  },
+  {
+   "id": "tpl_b_arm_omyl100",
+   "name": "ROBOTIS OMY-L100 机械臂",
+   "name_en": "ROBOTIS OMY-L100",
+   "vendor": "ROBOTIS",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/ROBOTIS-GIT/open_manipulator",
+    "commit": "bc555a9c41ebd7493dc945ddabc43fc649681b62",
+    "model_path": "open_manipulator_description/urdf/omy_l100/omy_l100.urdf",
+    "license": "Apache-2.0",
+    "attribution": "OMY-L100（ROBOTIS）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-OMYL100"
+   }
+  },
+  {
+   "id": "tpl_b_arm_openarmv1",
+   "name": "Enactic OpenArm v1 双臂机器人",
+   "name_en": "Enactic OpenArm v1",
+   "vendor": "Enactic",
+   "template_type": "dual_arm",
+   "dof": 16,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/enactic/openarm_description",
+    "commit": "1daa95b71565a6696242013a42c4d3af689cbdb3",
+    "model_path": "assets/robot/openarm_v1.0/urdf/openarm_v10.urdf.xacro",
+    "license": "Apache-2.0",
+    "attribution": "OpenArm v1（Enactic）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-OPENARMV1"
+   }
+  },
+  {
+   "id": "tpl_b_arm_openarmv2",
+   "name": "Enactic OpenArm v2 双臂机器人",
+   "name_en": "Enactic OpenArm v2",
+   "vendor": "Enactic",
+   "template_type": "dual_arm",
+   "dof": 16,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/enactic/openarm_description",
+    "commit": "1daa95b71565a6696242013a42c4d3af689cbdb3",
+    "model_path": "assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro",
+    "license": "Apache-2.0",
+    "attribution": "OpenArm v2（Enactic）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-OPENARMV2"
+   }
+  },
+  {
+   "id": "tpl_b_arm_openmanipulatorx",
+   "name": "ROBOTIS OpenMANIPULATOR-X 机械臂",
+   "name_en": "ROBOTIS OpenMANIPULATOR-X",
+   "vendor": "ROBOTIS",
+   "template_type": "arm_desktop",
+   "dof": 5,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/ROBOTIS-GIT/open_manipulator",
+    "commit": "bc555a9c41ebd7493dc945ddabc43fc649681b62",
+    "model_path": "open_manipulator_description/urdf/open_manipulator_x/open_manipulator_x.urdf",
+    "license": "Apache-2.0",
+    "attribution": "OpenMANIPULATOR-X（ROBOTIS）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-OPENMANIPULATORX"
+   }
+  },
+  {
+   "id": "tpl_b_arm_panda",
+   "name": "Franka Emika Panda 机械臂",
+   "name_en": "Franka Emika Panda",
+   "vendor": "Franka Robotics",
+   "template_type": "arm_cobot",
+   "dof": 9,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "franka_emika_panda/panda.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· franka_emika_panda；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-PANDA"
+   }
+  },
+  {
+   "id": "tpl_b_arm_piper",
+   "name": "AgileX PiPER 机械臂",
+   "name_en": "AgileX PiPER",
+   "vendor": "AgileX Robotics",
+   "template_type": "arm_desktop",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "agilex_piper/piper.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· agilex_piper；MIT；MIT License",
+    "catalog_entry": "B-ARM-PIPER"
+   }
+  },
+  {
+   "id": "tpl_b_arm_r1pro",
+   "name": "Galaxea AI R1 Pro 双臂机器人",
+   "name_en": "Galaxea AI R1 Pro",
+   "vendor": "Galaxea AI",
+   "template_type": "mobile_manipulator",
+   "dof": 22,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/OpenGalaxea/GalaxeaManipSim",
+    "commit": "abe7f5161eeaa150e6eaffdf443af5df7f23f356",
+    "model_path": "galaxea_sim/assets/r1_pro/robot.urdf",
+    "license": "Apache-2.0",
+    "attribution": "R1 Pro（Galaxea AI）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-R1PRO"
+   }
+  },
+  {
+   "id": "tpl_b_arm_rizon10",
+   "name": "Flexiv Robotics Rizon10 机械臂",
+   "name_en": "Flexiv Robotics Rizon10",
+   "vendor": "Flexiv Robotics",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/flexivrobotics/flexiv_description",
+    "commit": "f33331a7f75b9a25ec903674595ddfebbe1fb998",
+    "model_path": "urdf/flexiv.urdf.xacro",
+    "license": "Apache-2.0",
+    "attribution": "Rizon10（Flexiv Robotics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-ARM-RIZON10"
+   }
+  },
+  {
+   "id": "tpl_b_arm_sawyer",
+   "name": "Rethink Robotics Sawyer 机械臂",
+   "name_en": "Rethink Robotics Sawyer",
+   "vendor": "Rethink Robotics",
+   "template_type": "arm_cobot",
+   "dof": 7,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "rethink_robotics_sawyer/sawyer.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· rethink_robotics_sawyer；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-SAWYER"
+   }
+  },
+  {
+   "id": "tpl_b_arm_seeedrebotdevarm",
+   "name": "Seeed Studio reBot DevArm 机械臂",
+   "name_en": "Seeed Studio reBot DevArm",
+   "vendor": "Seeed Studio",
+   "template_type": "arm_desktop",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "seeed_rebot_devarm/seeed_rebot_devarm.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· seeed_rebot_devarm；MIT；MIT License",
+    "catalog_entry": "B-ARM-SEEEDREBOTDEVARM"
+   }
+  },
+  {
+   "id": "tpl_b_arm_so101",
+   "name": "The Robot Studio SO101 机械臂",
+   "name_en": "The Robot Studio SO101",
+   "vendor": "The Robot Studio",
+   "template_type": "arm_desktop",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "robotstudio_so101/so101.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· robotstudio_so101；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-SO101"
+   }
+  },
+  {
+   "id": "tpl_b_arm_soarm100",
+   "name": "Standard Open Arm-100 5DOF - Version 1.3 机械臂",
+   "name_en": "Standard Open Arm-100 5DOF - Version 1.3",
+   "vendor": "The Robot Studio",
+   "template_type": "arm_desktop",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "trs_so_arm100/so_arm100.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· trs_so_arm100；Apache-2.0；Apache License",
+    "catalog_entry": "B-ARM-SOARM100"
+   }
+  },
+  {
+   "id": "tpl_b_arm_ur10e",
+   "name": "Universal Robots UR10e 机械臂",
+   "name_en": "Universal Robots UR10e",
+   "vendor": "Universal Robots",
+   "template_type": "arm_cobot",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "universal_robots_ur10e/ur10e.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· universal_robots_ur10e；BSD-3-Clause；Copyright 2018 ROS Industrial Consortium",
+    "catalog_entry": "B-ARM-UR10E"
+   }
+  },
+  {
+   "id": "tpl_b_arm_ur5e",
+   "name": "Universal Robots UR5e 机械臂",
+   "name_en": "Universal Robots UR5e",
+   "vendor": "Universal Robots",
+   "template_type": "arm_cobot",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "universal_robots_ur5e/ur5e.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· universal_robots_ur5e；BSD-3-Clause；Copyright 2018 ROS Industrial Consortium",
+    "catalog_entry": "B-ARM-UR5E"
+   }
+  },
+  {
+   "id": "tpl_b_arm_vx300s",
+   "name": "ViperX 300 6DOF 机械臂",
+   "name_en": "ViperX 300 6DOF",
+   "vendor": "Trossen Robotics",
+   "template_type": "arm_desktop",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "trossen_vx300s/vx300s.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· trossen_vx300s；BSD-3-Clause；Copyright (c) 2023, Trossen Robotics",
+    "catalog_entry": "B-ARM-VX300S"
+   }
+  },
+  {
+   "id": "tpl_b_arm_wx250s",
+   "name": "WidowX 250 6DOF 机械臂",
+   "name_en": "WidowX 250 6DOF",
+   "vendor": "Trossen Robotics",
+   "template_type": "arm_desktop",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "trossen_wx250s/wx250s.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· trossen_wx250s；BSD-3-Clause；Copyright (c) 2023, Trossen Robotics",
+    "catalog_entry": "B-ARM-WX250S"
+   }
+  },
+  {
+   "id": "tpl_b_arm_wxaifollower",
+   "name": "Trossen WXAI 机械臂",
+   "name_en": "Trossen WXAI",
+   "vendor": "Trossen Robotics",
+   "template_type": "arm_desktop",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "trossen_wxai/wxai_follower.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· trossen_wxai；BSD-3-Clause；BSD 3-Clause License",
+    "catalog_entry": "B-ARM-WXAIFOLLOWER"
+   }
+  },
+  {
+   "id": "tpl_b_arm_xarm6",
+   "name": "UFACTORY xArm6 机械臂",
+   "name_en": "UFACTORY xArm6",
+   "vendor": "UFACTORY",
+   "template_type": "arm_cobot",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/xArm-Developer/xarm_ros2",
+    "commit": "5bb832f72ca665f1236a9d8ed1c3a82f308db489",
+    "model_path": "xarm_description/urdf/xarm_device.urdf.xacro",
+    "license": "BSD-3-Clause",
+    "attribution": "xArm6（UFACTORY）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-ARM-XARM6"
+   }
+  },
+  {
+   "id": "tpl_b_arm_xarm7",
+   "name": "xArm7 机械臂",
+   "name_en": "xArm7",
+   "vendor": "UFACTORY",
+   "template_type": "arm_cobot",
+   "dof": 13,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "ufactory_xarm7/xarm7.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· ufactory_xarm7；BSD-3-Clause；Copyright (c) 2018, UFACTORY Inc.",
+    "catalog_entry": "B-ARM-XARM7"
+   }
+  },
+  {
+   "id": "tpl_b_arm_yam",
+   "name": "Yet Another Manipulator (YAM) 机械臂",
+   "name_en": "Yet Another Manipulator (YAM)",
+   "vendor": "I2RT",
+   "template_type": "arm_desktop",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "i2rt_yam/yam.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· i2rt_yam；MIT；MIT License",
+    "catalog_entry": "B-ARM-YAM"
+   }
+  },
+  {
+   "id": "tpl_b_arm_z1",
+   "name": "Unitree Z1 机械臂",
+   "name_en": "Unitree Z1",
+   "vendor": "Unitree Robotics",
+   "template_type": "arm_cobot",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "unitree_z1/z1.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· unitree_z1；BSD-3-Clause；BSD 3-Clause License",
+    "catalog_entry": "B-ARM-Z1"
+   }
+  },
+  {
+   "id": "tpl_b_eef_abilityhand",
+   "name": "PSYONIC, Inc. Ability Hand 末端执行器",
+   "name_en": "PSYONIC, Inc. Ability Hand",
+   "vendor": "PSYONIC",
+   "template_type": "hand",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/psyonicinc/ability-hand-api",
+    "commit": "89407424edfc22faceaedcd7c3ea2b7947cbbb2c",
+    "model_path": "URDF/ability_hand_left_large.urdf",
+    "license": "MIT",
+    "attribution": "Ability Hand（PSYONIC, Inc.）；经 robot_descriptions 登记；MIT",
+    "catalog_entry": "B-EEF-ABILITYHAND"
+   }
+  },
+  {
+   "id": "tpl_b_eef_frankaemikapanda",
+   "name": "Panda Gripper 末端执行器",
+   "name_en": "Panda Gripper",
+   "vendor": "Franka Robotics",
+   "template_type": "hand",
+   "dof": 2,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "franka_emika_panda/hand.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· franka_emika_panda；Apache-2.0；Apache License",
+    "catalog_entry": "B-EEF-FRANKAEMIKAPANDA"
+   }
+  },
+  {
+   "id": "tpl_b_eef_leaphand",
+   "name": "Leap Hand 末端执行器",
+   "name_en": "Leap Hand",
+   "vendor": "Open-source community",
+   "template_type": "hand",
+   "dof": 16,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "leap_hand/left_hand.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· leap_hand；MIT；Copyright 2023 Ananye Agarwal",
+    "catalog_entry": "B-EEF-LEAPHAND"
+   }
+  },
+  {
+   "id": "tpl_b_eef_robotiq2f85",
+   "name": "Robotiq 2F-85 末端执行器",
+   "name_en": "Robotiq 2F-85",
+   "vendor": "Robotiq",
+   "template_type": "hand",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "robotiq_2f85/2f85.xml",
+    "license": "BSD-2-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· robotiq_2f85；BSD-2-Clause；Copyright (c) 2013, ROS-Industrial",
+    "catalog_entry": "B-EEF-ROBOTIQ2F85"
+   }
+  },
+  {
+   "id": "tpl_b_eef_robotiq2f85v4",
+   "name": "Robotiq 2F-85 v4 末端执行器",
+   "name_en": "Robotiq 2F-85 v4",
+   "vendor": "Robotiq",
+   "template_type": "hand",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "robotiq_2f85_v4/2f85.xml",
+    "license": "BSD-2-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· robotiq_2f85_v4；BSD-2-Clause；Copyright (c) 2013, ROS-Industrial",
+    "catalog_entry": "B-EEF-ROBOTIQ2F85V4"
+   }
+  },
+  {
+   "id": "tpl_b_eef_shadowdexee",
+   "name": "Shadow DEX-EE Hand 末端执行器",
+   "name_en": "Shadow DEX-EE Hand",
+   "vendor": "Shadow Robot",
+   "template_type": "hand",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "shadow_dexee/shadow_dexee.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· shadow_dexee；Apache-2.0；Apache License",
+    "catalog_entry": "B-EEF-SHADOWDEXEE"
+   }
+  },
+  {
+   "id": "tpl_b_eef_shadowhand",
+   "name": "Shadow Hand E3M5 末端执行器",
+   "name_en": "Shadow Hand E3M5",
+   "vendor": "Shadow Robot",
+   "template_type": "hand",
+   "dof": 24,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "shadow_hand/left_hand.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· shadow_hand；Apache-2.0；Apache License",
+    "catalog_entry": "B-EEF-SHADOWHAND"
+   }
+  },
+  {
+   "id": "tpl_b_eef_sharpawave",
+   "name": "Sharpa Wave 末端执行器",
+   "name_en": "Sharpa Wave",
+   "vendor": "Sharpa",
+   "template_type": "hand",
+   "dof": 22,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "sharpa_wave/left_hand.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· sharpa_wave；Apache-2.0；Apache License",
+    "catalog_entry": "B-EEF-SHARPAWAVE"
+   }
+  },
+  {
+   "id": "tpl_b_eef_tetheriaaerohandopen",
+   "name": "Tetheria Aero Hand Open 末端执行器",
+   "name_en": "Tetheria Aero Hand Open",
+   "vendor": "Tetheria",
+   "template_type": "hand",
+   "dof": 16,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "tetheria_aero_hand_open/right_hand.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· tetheria_aero_hand_open；Apache-2.0；Apache License",
+    "catalog_entry": "B-EEF-TETHERIAAEROHANDOPEN"
+   }
+  },
+  {
+   "id": "tpl_b_eef_ufactoryxarm7",
+   "name": "xarm7 Gripper 末端执行器",
+   "name_en": "xarm7 Gripper",
+   "vendor": "UFACTORY",
+   "template_type": "hand",
+   "dof": 6,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "ufactory_xarm7/hand.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· ufactory_xarm7；BSD-3-Clause；Copyright (c) 2018, UFACTORY Inc.",
+    "catalog_entry": "B-EEF-UFACTORYXARM7"
+   }
+  },
+  {
+   "id": "tpl_b_eef_umigripper",
+   "name": "UMI-Gripper 末端执行器",
+   "name_en": "UMI-Gripper",
+   "vendor": "Open-source community",
+   "template_type": "hand",
+   "dof": 8,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "umi_gripper/umi_gripper.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· umi_gripper；MIT；MIT License",
+    "catalog_entry": "B-EEF-UMIGRIPPER"
+   }
+  },
+  {
+   "id": "tpl_b_eef_wonikallegro",
+   "name": "Allegro Hand V3 末端执行器",
+   "name_en": "Allegro Hand V3",
+   "vendor": "Wonik Robotics",
+   "template_type": "hand",
+   "dof": 16,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "wonik_allegro/left_hand.xml",
+    "license": "BSD-2-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· wonik_allegro；BSD-2-Clause；Copyright (c) 2016, SimLab",
+    "catalog_entry": "B-EEF-WONIKALLEGRO"
+   }
+  },
+  {
+   "id": "tpl_b_hum_adamlite",
+   "name": "PNDbotics Adam_lite 人形机器人",
+   "name_en": "PNDbotics Adam_lite",
+   "vendor": "PNDbotics",
+   "template_type": "humanoid",
+   "dof": 25,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "pndbotics_adam_lite/adam_lite.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· pndbotics_adam_lite；MIT；MIT License",
+    "catalog_entry": "B-HUM-ADAMLITE"
+   }
+  },
+  {
+   "id": "tpl_b_hum_apptronikapollo",
+   "name": "Apptronik Apollo 人形机器人",
+   "name_en": "Apptronik Apollo",
+   "vendor": "Apptronik",
+   "template_type": "humanoid",
+   "dof": 32,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "apptronik_apollo/apptronik_apollo.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· apptronik_apollo；Apache-2.0；Apache License",
+    "catalog_entry": "B-HUM-APPTRONIKAPOLLO"
+   }
+  },
+  {
+   "id": "tpl_b_hum_atlasdrcv3",
+   "name": "Boston Dynamics Atlas DRC (v3) 人形机器人",
+   "name_en": "Boston Dynamics Atlas DRC (v3)",
+   "vendor": "Boston Dynamics",
+   "template_type": "humanoid",
+   "dof": 30,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/RobotLocomotion/drake",
+    "commit": "7abea0556ede980a5077fe1a8cfbae59b57c7c27",
+    "model_path": "examples/atlas/urdf/atlas_convex_hull.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "Atlas DRC (v3)（Boston Dynamics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-HUM-ATLASDRCV3"
+   }
+  },
+  {
+   "id": "tpl_b_hum_atlasv4",
+   "name": "Boston Dynamics Atlas v4 人形机器人",
+   "name_en": "Boston Dynamics Atlas v4",
+   "vendor": "Boston Dynamics",
+   "template_type": "humanoid",
+   "dof": 30,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/openai/roboschool",
+    "commit": "c8ee2812207ef620af618b065eca3bde10f5823c",
+    "model_path": "roboschool/models_robot/atlas_description/urdf/atlas_v4_with_multisense.urdf",
+    "license": "MIT",
+    "attribution": "Atlas v4（Boston Dynamics）；经 robot_descriptions 登记；MIT",
+    "catalog_entry": "B-HUM-ATLASV4"
+   }
+  },
+  {
+   "id": "tpl_b_hum_berkeleyhumanoid",
+   "name": "Berkeley Humanoid 人形机器人",
+   "name_en": "Berkeley Humanoid",
+   "vendor": "Open-source community",
+   "template_type": "humanoid",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "berkeley_humanoid/berkeley_humanoid.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· berkeley_humanoid；BSD-3-Clause；Copyright (c) 2024 Hybrid Robotics",
+    "catalog_entry": "B-HUM-BERKELEYHUMANOID"
+   }
+  },
+  {
+   "id": "tpl_b_hum_draco3",
+   "name": "Apptronik Draco3 人形机器人",
+   "name_en": "Apptronik Draco3",
+   "vendor": "Apptronik",
+   "template_type": "humanoid",
+   "dof": 27,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/shbang91/draco3_description",
+    "commit": "5afd19733d7b3e9f1135ba93e0aad90ed1a24cc7",
+    "model_path": "urdf/draco3.urdf",
+    "license": "BSD-2-Clause",
+    "attribution": "Draco3（Apptronik）；经 robot_descriptions 登记；BSD-2-Clause",
+    "catalog_entry": "B-HUM-DRACO3"
+   }
+  },
+  {
+   "id": "tpl_b_hum_elf2",
+   "name": "BXI Robotics Elf2 人形机器人",
+   "name_en": "BXI Robotics Elf2",
+   "vendor": "BXI Robotics",
+   "template_type": "humanoid",
+   "dof": 25,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/bxirobotics/robot_models",
+    "commit": "eabe24ce937f8e633077a163b883e92e8996c36e",
+    "model_path": "elf2_dof25/urdf/elf2_dof25.urdf",
+    "license": "Apache-2.0",
+    "attribution": "Elf2（BXI Robotics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-HUM-ELF2"
+   }
+  },
+  {
+   "id": "tpl_b_hum_ergocub",
+   "name": "IIT ergoCub 人形机器人",
+   "name_en": "IIT ergoCub",
+   "vendor": "IIT",
+   "template_type": "humanoid",
+   "dof": 57,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/icub-tech-iit/ergocub-software",
+    "commit": "02be14c202787c7b9a6108c898b7c2347f64177f",
+    "model_path": "urdf/ergoCub/robots/ergoCubSN002/model.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "ergoCub（IIT）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-HUM-ERGOCUB"
+   }
+  },
+  {
+   "id": "tpl_b_hum_g1",
+   "name": "Unitree G1 人形机器人",
+   "name_en": "Unitree G1",
+   "vendor": "Unitree Robotics",
+   "template_type": "humanoid",
+   "dof": 29,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "unitree_g1/g1.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· unitree_g1；BSD-3-Clause；Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. (\"Unitree Robotics\")",
+    "catalog_entry": "B-HUM-G1"
+   }
+  },
+  {
+   "id": "tpl_b_hum_h1",
+   "name": "Unitree H1 人形机器人",
+   "name_en": "Unitree H1",
+   "vendor": "Unitree Robotics",
+   "template_type": "humanoid",
+   "dof": 19,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "unitree_h1/h1.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· unitree_h1；BSD-3-Clause；Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. (\"Unitree Robotics\")",
+    "catalog_entry": "B-HUM-H1"
+   }
+  },
+  {
+   "id": "tpl_b_hum_h12",
+   "name": "UNITREE Robotics H1_2 人形机器人",
+   "name_en": "UNITREE Robotics H1_2",
+   "vendor": "Unitree Robotics",
+   "template_type": "humanoid",
+   "dof": 39,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/unitreerobotics/unitree_ros",
+    "commit": "267182b8521c8d6a631bab1fe63836873237a525",
+    "model_path": "robots/h1_2_description/h1_2.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "H1_2（UNITREE Robotics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-HUM-H12"
+   }
+  },
+  {
+   "id": "tpl_b_hum_jvrc1",
+   "name": "AIST JVRC-1 人形机器人",
+   "name_en": "AIST JVRC-1",
+   "vendor": "AIST",
+   "template_type": "humanoid",
+   "dof": 34,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/jrl-umi3218/jvrc_description",
+    "commit": "9ff8efbc7043459a8f0892662bd030d8020fb682",
+    "model_path": "urdf/jvrc1.urdf",
+    "license": "BSD-2-Clause",
+    "attribution": "JVRC-1（AIST）；经 robot_descriptions 登记；BSD-2-Clause",
+    "catalog_entry": "B-HUM-JVRC1"
+   }
+  },
+  {
+   "id": "tpl_b_hum_luna",
+   "name": "LimX Dynamics Luna 人形机器人",
+   "name_en": "LimX Dynamics Luna",
+   "vendor": "LimX Dynamics",
+   "template_type": "humanoid",
+   "dof": 27,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/limxdynamics/luna-description",
+    "commit": "21608d34151fdedfd3c2b6fc03d1e2ba22e503a1",
+    "model_path": "HU_L04_description/urdf/HU_L04_01.urdf",
+    "license": "Apache-2.0",
+    "attribution": "Luna（LimX Dynamics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-HUM-LUNA"
+   }
+  },
+  {
+   "id": "tpl_b_hum_n1",
+   "name": "Fourier N1 人形机器人",
+   "name_en": "Fourier N1",
+   "vendor": "Fourier",
+   "template_type": "humanoid",
+   "dof": 23,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "fourier_n1/n1.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· fourier_n1；Apache-2.0；Apache License",
+    "catalog_entry": "B-HUM-N1"
+   }
+  },
+  {
+   "id": "tpl_b_hum_oli",
+   "name": "LimX Dynamics Oli 人形机器人",
+   "name_en": "LimX Dynamics Oli",
+   "vendor": "LimX Dynamics",
+   "template_type": "humanoid",
+   "dof": 31,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/limxdynamics/humanoid-description",
+    "commit": "97b2174054103f9f7085ec1e3533972e4d0f2a50",
+    "model_path": "HU_D04_description/urdf/HU_D04_01.urdf",
+    "license": "Apache-2.0",
+    "attribution": "Oli（LimX Dynamics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-HUM-OLI"
+   }
+  },
+  {
+   "id": "tpl_b_hum_op3",
+   "name": "Robotis OP3 人形机器人",
+   "name_en": "Robotis OP3",
+   "vendor": "ROBOTIS",
+   "template_type": "humanoid",
+   "dof": 20,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "robotis_op3/op3.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· robotis_op3；Apache-2.0；Apache License",
+    "catalog_entry": "B-HUM-OP3"
+   }
+  },
+  {
+   "id": "tpl_b_hum_sigmaban",
+   "name": "Rhoban SigmaBan 人形机器人",
+   "name_en": "Rhoban SigmaBan",
+   "vendor": "Rhoban",
+   "template_type": "humanoid",
+   "dof": 20,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Rhoban/sigmaban_urdf",
+    "commit": "d5d023fd35800d00d7647000bce8602617a4960d",
+    "model_path": "robot.urdf",
+    "license": "MIT",
+    "attribution": "SigmaBan（Rhoban）；经 robot_descriptions 登记；MIT",
+    "catalog_entry": "B-HUM-SIGMABAN"
+   }
+  },
+  {
+   "id": "tpl_b_hum_simplehumanoid",
+   "name": "Simple Humanoid 人形机器人",
+   "name_en": "Simple Humanoid",
+   "vendor": "Open-source community",
+   "template_type": "humanoid",
+   "dof": 29,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/laas/simple_humanoid_description",
+    "commit": "4e859aed7df3c29954c9cca2a1ecb94069f7cfce",
+    "model_path": "urdf/simple_humanoid.urdf",
+    "license": "BSD-2-Clause",
+    "attribution": "Simple Humanoid（开源社区）；经 robot_descriptions 登记；BSD-2-Clause",
+    "catalog_entry": "B-HUM-SIMPLEHUMANOID"
+   }
+  },
+  {
+   "id": "tpl_b_hum_t1",
+   "name": "Booster T1 人形机器人",
+   "name_en": "Booster T1",
+   "vendor": "Booster Robotics",
+   "template_type": "humanoid",
+   "dof": 23,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "booster_t1/t1.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· booster_t1；Apache-2.0；Apache License",
+    "catalog_entry": "B-HUM-T1"
+   }
+  },
+  {
+   "id": "tpl_b_hum_talos",
+   "name": "TALOS 人形机器人",
+   "name_en": "TALOS",
+   "vendor": "PAL Robotics",
+   "template_type": "humanoid",
+   "dof": 44,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "pal_talos/talos.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· pal_talos；Apache-2.0；Apache License",
+    "catalog_entry": "B-HUM-TALOS"
+   }
+  },
+  {
+   "id": "tpl_b_hum_toddlerbot2xc",
+   "name": "ToddlerBot 2XC 人形机器人",
+   "name_en": "ToddlerBot 2XC",
+   "vendor": "Open-source community",
+   "template_type": "humanoid",
+   "dof": 44,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "toddlerbot_2xc/toddlerbot_2xc.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· toddlerbot_2xc；MIT；MIT License",
+    "catalog_entry": "B-HUM-TODDLERBOT2XC"
+   }
+  },
+  {
+   "id": "tpl_b_hum_toddlerbot2xm",
+   "name": "ToddlerBot 2XM 人形机器人",
+   "name_en": "ToddlerBot 2XM",
+   "vendor": "Open-source community",
+   "template_type": "humanoid",
+   "dof": 44,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "toddlerbot_2xm/toddlerbot_2xm.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· toddlerbot_2xm；MIT；MIT License",
+    "catalog_entry": "B-HUM-TODDLERBOT2XM"
+   }
+  },
+  {
+   "id": "tpl_b_leg_a1",
+   "name": "Unitree A1 四足机器人",
+   "name_en": "Unitree A1",
+   "vendor": "Unitree Robotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "unitree_a1/a1.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· unitree_a1；BSD-3-Clause；BSD 3-Clause License",
+    "catalog_entry": "B-LEG-A1"
+   }
+  },
+  {
+   "id": "tpl_b_leg_aliengo",
+   "name": "UNITREE Robotics Aliengo 四足机器人",
+   "name_en": "UNITREE Robotics Aliengo",
+   "vendor": "Unitree Robotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/unitreerobotics/unitree_ros",
+    "commit": "267182b8521c8d6a631bab1fe63836873237a525",
+    "model_path": "robots/aliengo_description/urdf/aliengo.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "Aliengo（UNITREE Robotics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-LEG-ALIENGO"
+   }
+  },
+  {
+   "id": "tpl_b_leg_anymalb",
+   "name": "ANYmal B 四足机器人",
+   "name_en": "ANYmal B",
+   "vendor": "ANYbotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "anybotics_anymal_b/anymal_b.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· anybotics_anymal_b；BSD-3-Clause；Copyright 2019, ANYbotics AG.",
+    "catalog_entry": "B-LEG-ANYMALB"
+   }
+  },
+  {
+   "id": "tpl_b_leg_anymalc",
+   "name": "ANYmal C 四足机器人",
+   "name_en": "ANYmal C",
+   "vendor": "ANYbotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "anybotics_anymal_c/anymal_c.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· anybotics_anymal_c；BSD-3-Clause；Copyright 2020, ANYbotics AG.",
+    "catalog_entry": "B-LEG-ANYMALC"
+   }
+  },
+  {
+   "id": "tpl_b_leg_anymald",
+   "name": "ANYbotics ANYmal D 四足机器人",
+   "name_en": "ANYbotics ANYmal D",
+   "vendor": "ANYbotics",
+   "template_type": "quadruped",
+   "dof": 14,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/ANYbotics/anymal_d_simple_description",
+    "commit": "6adc14720aab583613975e5a9d6d4fa3cfcdd081",
+    "model_path": "urdf/anymal.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "ANYmal D（ANYbotics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-LEG-ANYMALD"
+   }
+  },
+  {
+   "id": "tpl_b_leg_b1",
+   "name": "UNITREE Robotics B1 四足机器人",
+   "name_en": "UNITREE Robotics B1",
+   "vendor": "Unitree Robotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/unitreerobotics/unitree_ros",
+    "commit": "267182b8521c8d6a631bab1fe63836873237a525",
+    "model_path": "robots/b1_description/xacro/b1.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "B1（UNITREE Robotics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-LEG-B1"
+   }
+  },
+  {
+   "id": "tpl_b_leg_b2",
+   "name": "UNITREE Robotics B2 四足机器人",
+   "name_en": "UNITREE Robotics B2",
+   "vendor": "Unitree Robotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/unitreerobotics/unitree_ros",
+    "commit": "267182b8521c8d6a631bab1fe63836873237a525",
+    "model_path": "robots/b2_description/urdf/b2_description.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "B2（UNITREE Robotics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-LEG-B2"
+   }
+  },
+  {
+   "id": "tpl_b_leg_barkourv0",
+   "name": "Google Barkour v0 四足机器人",
+   "name_en": "Google Barkour v0",
+   "vendor": "Google",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "google_barkour_v0/barkour_v0.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· google_barkour_v0；Apache-2.0；Apache License",
+    "catalog_entry": "B-LEG-BARKOURV0"
+   }
+  },
+  {
+   "id": "tpl_b_leg_barkourvb",
+   "name": "Google Barkour vB 四足机器人",
+   "name_en": "Google Barkour vB",
+   "vendor": "Google",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "google_barkour_vb/barkour_vb.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· google_barkour_vb；Apache-2.0；Apache License",
+    "catalog_entry": "B-LEG-BARKOURVB"
+   }
+  },
+  {
+   "id": "tpl_b_leg_bolt",
+   "name": "ODRI Bolt 双足机器人",
+   "name_en": "ODRI Bolt",
+   "vendor": "ODRI",
+   "template_type": "biped",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Gepetto/example-robot-data",
+    "commit": "d0d9098d752014aec3725b07766962acf06c5418",
+    "model_path": "robots/bolt_description/robots/bolt.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "Bolt（ODRI）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-LEG-BOLT"
+   }
+  },
+  {
+   "id": "tpl_b_leg_cassie",
+   "name": "Agility Cassie 双足机器人",
+   "name_en": "Agility Cassie",
+   "vendor": "Agility Robotics",
+   "template_type": "biped",
+   "dof": 20,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "agility_cassie/cassie.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· agility_cassie；MIT；Copyright (c) 2022 Agility Robotics",
+    "catalog_entry": "B-LEG-CASSIE"
+   }
+  },
+  {
+   "id": "tpl_b_leg_go1",
+   "name": "Unitree Go1 四足机器人",
+   "name_en": "Unitree Go1",
+   "vendor": "Unitree Robotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "unitree_go1/go1.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· unitree_go1；BSD-3-Clause；BSD 3-Clause License",
+    "catalog_entry": "B-LEG-GO1"
+   }
+  },
+  {
+   "id": "tpl_b_leg_go2",
+   "name": "Unitree Go2 四足机器人",
+   "name_en": "Unitree Go2",
+   "vendor": "Unitree Robotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "unitree_go2/go2.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· unitree_go2；BSD-3-Clause；Copyright (c) 2016-2022 HangZhou YuShu TECHNOLOGY CO.,LTD. (\"Unitree Robotics\")",
+    "catalog_entry": "B-LEG-GO2"
+   }
+  },
+  {
+   "id": "tpl_b_leg_laikago",
+   "name": "UNITREE Robotics Laikago 四足机器人",
+   "name_en": "UNITREE Robotics Laikago",
+   "vendor": "Unitree Robotics",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/unitreerobotics/unitree_mujoco",
+    "commit": "f3300ff1bf0ab9efbea0162717353480d9b05d73",
+    "model_path": "data/laikago/urdf/laikago.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "Laikago（UNITREE Robotics）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-LEG-LAIKAGO"
+   }
+  },
+  {
+   "id": "tpl_b_leg_rhea",
+   "name": "Gabrael Levine Rhea 双足机器人",
+   "name_en": "Gabrael Levine Rhea",
+   "vendor": "Open-source community",
+   "template_type": "biped",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/G-Levine/rhea_description",
+    "commit": "1dc0f1abcf51b5d8a8f7ff8a548399ff0df1414f",
+    "model_path": "urdf/rhea.urdf",
+    "license": "Apache-2.0",
+    "attribution": "Rhea（Gabrael Levine）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-LEG-RHEA"
+   }
+  },
+  {
+   "id": "tpl_b_leg_solo",
+   "name": "ODRI Solo 四足机器人",
+   "name_en": "ODRI Solo",
+   "vendor": "ODRI",
+   "template_type": "quadruped",
+   "dof": 12,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/Gepetto/example-robot-data",
+    "commit": "d0d9098d752014aec3725b07766962acf06c5418",
+    "model_path": "robots/solo_description/robots/solo12.urdf",
+    "license": "BSD-3-Clause",
+    "attribution": "Solo（ODRI）；经 robot_descriptions 登记；BSD-3-Clause",
+    "catalog_entry": "B-LEG-SOLO"
+   }
+  },
+  {
+   "id": "tpl_b_leg_spotarm",
+   "name": "Boston Dynamics Spot 四足机器人",
+   "name_en": "Boston Dynamics Spot",
+   "vendor": "Boston Dynamics",
+   "template_type": "quadruped",
+   "dof": 19,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "boston_dynamics_spot/spot_arm.xml",
+    "license": "BSD-3-Clause",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· boston_dynamics_spot；BSD-3-Clause；BSD 3-Clause License",
+    "catalog_entry": "B-LEG-SPOTARM"
+   }
+  },
+  {
+   "id": "tpl_b_leg_upkie",
+   "name": "Upkie Project Upkie 双足机器人",
+   "name_en": "Upkie Project Upkie",
+   "vendor": "Open-source community",
+   "template_type": "biped",
+   "dof": 6,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/upkie/upkie_description",
+    "commit": "19a91ce69cab6742c613cab104986e3f8a18d6a5",
+    "model_path": "urdf/upkie.urdf",
+    "license": "Apache-2.0",
+    "attribution": "Upkie（Upkie Project）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-LEG-UPKIE"
+   }
+  },
+  {
+   "id": "tpl_b_leg_wlp311d",
+   "name": "LimX Dynamics WL P311D 四足机器人",
+   "name_en": "LimX Dynamics WL P311D",
+   "vendor": "LimX Dynamics",
+   "template_type": "quadruped",
+   "dof": 16,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/limxdynamics/robot-description",
+    "commit": "a097533372a08298d45af391cbdfc2fd2dc3da6f",
+    "model_path": "wheellegged/WL_P311D/urdf/robot.urdf",
+    "license": "Apache-2.0",
+    "attribution": "WL P311D（LimX Dynamics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-LEG-WLP311D"
+   }
+  },
+  {
+   "id": "tpl_b_leg_wlp311e",
+   "name": "LimX Dynamics WL P311E 四足机器人",
+   "name_en": "LimX Dynamics WL P311E",
+   "vendor": "LimX Dynamics",
+   "template_type": "quadruped",
+   "dof": 16,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/limxdynamics/robot-description",
+    "commit": "a097533372a08298d45af391cbdfc2fd2dc3da6f",
+    "model_path": "wheellegged/WL_P311E/urdf/robot.urdf",
+    "license": "Apache-2.0",
+    "attribution": "WL P311E（LimX Dynamics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-LEG-WLP311E"
+   }
+  },
+  {
+   "id": "tpl_b_man_bambot",
+   "name": "Tim Qian BamBot 移动操作机器人",
+   "name_en": "Tim Qian BamBot",
+   "vendor": "Open-source community",
+   "template_type": "mobile_manipulator",
+   "dof": 15,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/timqian/bambot",
+    "commit": "04d902653794f9f72eeabb09ec90a9af8e397c5b",
+    "model_path": "website/public/URDF/bambot_v0.urdf",
+    "license": "Apache-2.0",
+    "attribution": "BamBot（Tim Qian）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-MAN-BAMBOT"
+   }
+  },
+  {
+   "id": "tpl_b_man_fetch",
+   "name": "Fetch Robotics Fetch 移动操作机器人",
+   "name_en": "Fetch Robotics Fetch",
+   "vendor": "Fetch Robotics",
+   "template_type": "mobile_manipulator",
+   "dof": 14,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/openai/roboschool",
+    "commit": "c8ee2812207ef620af618b065eca3bde10f5823c",
+    "model_path": "roboschool/models_robot/fetch_description/robots/fetch.urdf",
+    "license": "MIT",
+    "attribution": "Fetch（Fetch Robotics）；经 robot_descriptions 登记；MIT",
+    "catalog_entry": "B-MAN-FETCH"
+   }
+  },
+  {
+   "id": "tpl_b_man_googlerobot",
+   "name": "Google Robot 移动操作机器人",
+   "name_en": "Google Robot",
+   "vendor": "Google",
+   "template_type": "mobile_manipulator",
+   "dof": 9,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "google_robot/robot.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· google_robot；Apache-2.0；Apache License",
+    "catalog_entry": "B-MAN-GOOGLEROBOT"
+   }
+  },
+  {
+   "id": "tpl_b_man_hellorobotstretch3",
+   "name": "Hello Robot Stretch 3 移动操作机器人",
+   "name_en": "Hello Robot Stretch 3",
+   "vendor": "Hello Robot",
+   "template_type": "mobile_manipulator",
+   "dof": 20,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "hello_robot_stretch_3/stretch.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· hello_robot_stretch_3；Apache-2.0；Apache License",
+    "catalog_entry": "B-MAN-HELLOROBOTSTRETCH3"
+   }
+  },
+  {
+   "id": "tpl_b_man_hsrb",
+   "name": "Toyota Motor Corporation HSR-B 移动操作机器人",
+   "name_en": "Toyota Motor Corporation HSR-B",
+   "vendor": "Toyota",
+   "template_type": "mobile_manipulator",
+   "dof": 22,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/hsr-project/hsrb_common",
+    "commit": "5ad6946064b6031a2dd90be926e4d9b77f84d785",
+    "model_path": "hsrb_description/robots/hsrb4s.urdf.xacro",
+    "license": "BSD-3-Clause-Clear",
+    "attribution": "HSR-B（Toyota Motor Corporation）；经 robot_descriptions 登记；BSD-3-Clause-Clear",
+    "catalog_entry": "B-MAN-HSRB"
+   }
+  },
+  {
+   "id": "tpl_b_man_hsrc",
+   "name": "Toyota Motor Corporation HSR-C 移动操作机器人",
+   "name_en": "Toyota Motor Corporation HSR-C",
+   "vendor": "Toyota",
+   "template_type": "mobile_manipulator",
+   "dof": 22,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/hsr-project/hsrb_common",
+    "commit": "5ad6946064b6031a2dd90be926e4d9b77f84d785",
+    "model_path": "hsrc_description/robots/hsrc1s.urdf.xacro",
+    "license": "BSD-3-Clause-Clear",
+    "attribution": "HSR-C（Toyota Motor Corporation）；经 robot_descriptions 登记；BSD-3-Clause-Clear",
+    "catalog_entry": "B-MAN-HSRC"
+   }
+  },
+  {
+   "id": "tpl_b_man_pepper",
+   "name": "SoftBank Robotics Pepper 移动操作机器人",
+   "name_en": "SoftBank Robotics Pepper",
+   "vendor": "SoftBank Robotics",
+   "template_type": "mobile_manipulator",
+   "dof": 17,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/jrl-umi3218/pepper_description",
+    "commit": "cd9715bb5df7ad57445d953db7b1924255305944",
+    "model_path": "urdf/pepper.urdf",
+    "license": "BSD-2-Clause",
+    "attribution": "Pepper（SoftBank Robotics）；经 robot_descriptions 登记；BSD-2-Clause",
+    "catalog_entry": "B-MAN-PEPPER"
+   }
+  },
+  {
+   "id": "tpl_b_man_rby1a12",
+   "name": "Rainbow Robotics RBY1 移动操作机器人",
+   "name_en": "Rainbow Robotics RBY1",
+   "vendor": "Rainbow Robotics",
+   "template_type": "mobile_manipulator",
+   "dof": 28,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "rainbow_robotics_rby1/rby1a_1.2.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· rainbow_robotics_rby1；Apache-2.0；Apache License",
+    "catalog_entry": "B-MAN-RBY1A12"
+   }
+  },
+  {
+   "id": "tpl_b_man_reachy",
+   "name": "Pollen Robotics Reachy 移动操作机器人",
+   "name_en": "Pollen Robotics Reachy",
+   "vendor": "Pollen Robotics",
+   "template_type": "dual_arm",
+   "dof": 21,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/aubrune/reachy_description",
+    "commit": "ce171a0aac7f665e88e99395690e773adb096f67",
+    "model_path": "reachy.URDF",
+    "license": "Apache-2.0",
+    "attribution": "Reachy（Pollen Robotics）；经 robot_descriptions 登记；Apache-2.0",
+    "catalog_entry": "B-MAN-REACHY"
+   }
+  },
+  {
+   "id": "tpl_b_man_stretch",
+   "name": "Hello Robot Stretch 2 移动操作机器人",
+   "name_en": "Hello Robot Stretch 2",
+   "vendor": "Hello Robot",
+   "template_type": "mobile_manipulator",
+   "dof": 17,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "hello_robot_stretch/stretch.xml",
+    "license": "BSD-3-Clause-Clear",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· hello_robot_stretch；BSD-3-Clause-Clear；The Clear BSD License",
+    "catalog_entry": "B-MAN-STRETCH"
+   }
+  },
+  {
+   "id": "tpl_b_man_stretch4",
+   "name": "Hello Robot Stretch 4 移动操作机器人",
+   "name_en": "Hello Robot Stretch 4",
+   "vendor": "Hello Robot",
+   "template_type": "mobile_manipulator",
+   "dof": 13,
+   "source": {
+    "origin": "robot_descriptions",
+    "repo": "https://github.com/hello-robot/stretch4_urdf",
+    "commit": "7b35e66a3d7e3863c7188e46e98c196dcdab2609",
+    "model_path": "stretch4_urdf/SE4.xacro",
+    "license": "BSD-3-Clause-Clear",
+    "attribution": "Stretch 4（Hello Robot）；经 robot_descriptions 登记；BSD-3-Clause-Clear",
+    "catalog_entry": "B-MAN-STRETCH4"
+   }
+  },
+  {
+   "id": "tpl_b_man_tiago",
+   "name": "TIAGo 移动操作机器人",
+   "name_en": "TIAGo",
+   "vendor": "PAL Robotics",
+   "template_type": "mobile_manipulator",
+   "dof": 22,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "pal_tiago/tiago.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· pal_tiago；Apache-2.0；Apache License",
+    "catalog_entry": "B-MAN-TIAGO"
+   }
+  },
+  {
+   "id": "tpl_b_man_tiagodual",
+   "name": "TIAGo++ 移动操作机器人",
+   "name_en": "TIAGo++",
+   "vendor": "PAL Robotics",
+   "template_type": "mobile_manipulator",
+   "dof": 25,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "pal_tiago_dual/tiago_dual.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· pal_tiago_dual；Apache-2.0；Apache License",
+    "catalog_entry": "B-MAN-TIAGODUAL"
+   }
+  },
+  {
+   "id": "tpl_b_man_tidybot",
+   "name": "Stanford TidyBot 移动操作机器人",
+   "name_en": "Stanford TidyBot",
+   "vendor": "Open-source community",
+   "template_type": "mobile_manipulator",
+   "dof": 18,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "stanford_tidybot/tidybot.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· stanford_tidybot；MIT；MIT License",
+    "catalog_entry": "B-MAN-TIDYBOT"
+   }
+  },
+  {
+   "id": "tpl_b_mob_robotsoccerkit",
+   "name": "Robot soccer kit omnidirectional 移动机器人",
+   "name_en": "Robot soccer kit omnidirectional",
+   "vendor": "Rhoban",
+   "template_type": "mobile_base",
+   "dof": 64,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "robot_soccer_kit/robot_soccer_kit.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· robot_soccer_kit；MIT；Copyright 2019-2099 Rhoban Team <Grégoire Passault>",
+    "catalog_entry": "B-MOB-ROBOTSOCCERKIT"
+   }
+  },
+  {
+   "id": "tpl_b_uav_cf2",
+   "name": "Bitcraze Crazyflie 2 无人机",
+   "name_en": "Bitcraze Crazyflie 2",
+   "vendor": "Bitcraze",
+   "template_type": "drone",
+   "dof": 0,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "bitcraze_crazyflie_2/cf2.xml",
+    "license": "MIT",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· bitcraze_crazyflie_2；MIT；The MIT License (MIT)",
+    "catalog_entry": "B-UAV-CF2"
+   }
+  },
+  {
+   "id": "tpl_b_uav_x2",
+   "name": "Skydio X2 无人机",
+   "name_en": "Skydio X2",
+   "vendor": "Skydio",
+   "template_type": "drone",
+   "dof": 0,
+   "source": {
+    "origin": "menagerie",
+    "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+    "commit": "4d038b3feae26ec82b46a4d586379114012a8ac7",
+    "model_path": "skydio_x2/x2.xml",
+    "license": "Apache-2.0",
+    "attribution": "MuJoCo Menagerie（Google DeepMind）· skydio_x2；Apache-2.0；Apache License",
+    "catalog_entry": "B-UAV-X2"
+   }
+  }
+ ]
+}
