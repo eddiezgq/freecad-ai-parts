@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/taxonomy.schema.json",
   "title": "零件库分类树",
-  "description": "ADR-0142：零件库浏览与搭建用的分类树。叶节点可带 match（品类 + 可选参数值）决定哪些零件挂在这里；叶节点下面由代码按厂商、系列、型号自动往下分。既无 match 也无子节点的节点是“还没有”的空位。节点 id 全树唯一、match 的参数名与值在品类 schema 里有声明、每个零件正好落在一个叶节点等 schema 表达不了的检查在 kb/taxonomy.py。",
+  "description": "ADR-0142：零件库浏览与搭建用的分类树。叶节点可带 match（品类 + 可选参数值）决定哪些零件挂在这里；叶节点下面由代码按厂商、系列、型号自动往下分。整机模板的叶节点用 template_type 挂模板。既无 match、template_type 也无子节点的节点是“还没有”的空位。节点 id 全树唯一、match 的参数名与值在品类 schema 里有声明、每个零件正好落在一个叶节点等 schema 表达不了的检查在 kb/taxonomy.py。",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -116,12 +116,32 @@
           "items": {
             "$ref": "#/$defs/node"
           }
+        },
+        "template_type": {
+          "$ref": "robot-template.schema.json#/$defs/template_type",
+          "description": "整机模板叶节点：挂这个类型的开源整机模板（ADR-0142 第 8 节）；与 match、children 互斥"
         }
       },
       "not": {
-        "required": [
-          "match",
-          "children"
+        "anyOf": [
+          {
+            "required": [
+              "match",
+              "children"
+            ]
+          },
+          {
+            "required": [
+              "template_type",
+              "children"
+            ]
+          },
+          {
+            "required": [
+              "match",
+              "template_type"
+            ]
+          }
         ]
       }
     }

@@ -1,0 +1,30 @@
+{
+ "why": "不合法：只写分支名，没固定提交",
+ "instance": {
+  "format": "robot-templates/1",
+  "catalog": {
+   "repo": "https://github.com/eddiezgq/wenquest",
+   "commit": "132db9f7e397bbfb9547d7e61a3399ac5a6de6a0",
+   "path": "library/catalog/B"
+  },
+  "templates": [
+   {
+    "id": "tpl_b_arm_ur5e",
+    "name": "Universal Robots UR5e 机械臂",
+    "name_en": "Universal Robots UR5e",
+    "vendor": "Universal Robots",
+    "template_type": "arm_cobot",
+    "dof": 6,
+    "source": {
+     "origin": "menagerie",
+     "repo": "https://github.com/google-deepmind/mujoco_menagerie",
+     "commit": "main",
+     "model_path": "universal_robots_ur5e/ur5e.xml",
+     "license": "BSD-3-Clause",
+     "attribution": "MuJoCo Menagerie（Google DeepMind）· universal_robots_ur5e；BSD-3-Clause",
+     "catalog_entry": "B-ARM-UR5E"
+    }
+   }
+  ]
+ }
+}
