@@ -4,6 +4,8 @@
 时间轴（检查清单里带行号的问题在时间轴上标红，点一下跳过去）、事件列表。视图里画：刀具（铣刀圆柱 / 车刀刀尖小球）、
 当前这一段（红线）、在制毛坯（铣：高度场网格；车：回转面）。算完以后还能切到“色差”：在制毛坯按与零件的偏差上色（过切红、
 合格绿、残留蓝），旁边一条色标。点视图里工序的刀路，程序窗口跳到最近的那一行。
+勾“整机”（ADR-0152）：整台机床跟着程序动——机床部件、夹具、在制毛坯与零件、刀具（刃、杆、柄）按整机仿真逆解的各轴位置画，
+画的就是查碰撞的那一套；下面一行轴读数（近行程头黄、超程红），这一段撞到的部件标红。
 """
 
 from __future__ import annotations
@@ -81,6 +83,9 @@ class ReplayDock:
         self.frame = -1
         self.mode = "stock"                         # stock / deviation
         self._root = None
+        self.mv = None                              # 整机运动回放（ADR-0152）
+        self._mroot = None
+        self._hidden: list = []
         self._last_mesh = None
         self.dock = QtWidgets.QDockWidget(T("回放与程序"))
         self.dock.setObjectName("WqCamReplay")
@@ -115,11 +120,19 @@ class ReplayDock:
         self.dev.setToolTip(T("在制毛坯按与零件的偏差上色：过切红、合格绿、残留蓝"))
         self.dev.toggled.connect(self._toggle_dev)
         row.addWidget(self.dev)
+        self.mach = QtWidgets.QCheckBox(T("整机"))
+        self.mach.setToolTip(T("整台机床跟着程序动：工作台怎么转、主轴头怎么走、哪个部件撞了，看得见（画的就是整机仿真查碰撞的那一套）"))
+        self.mach.toggled.connect(self._toggle_machine)
+        row.addWidget(self.mach)
         right.addLayout(row)
         self.timeline = Timeline(self)
         right.addWidget(self.timeline.w)
         self.time_label = QtWidgets.QLabel()
         right.addWidget(self.time_label)
+        self.axes_label = QtWidgets.QLabel()
+        self.axes_label.setTextFormat(QtCore.Qt.RichText)
+        self.axes_label.setVisible(False)
+        right.addWidget(self.axes_label)
         self.legend = QtWidgets.QLabel()
         self.legend.setVisible(False)
         right.addWidget(self.legend)
@@ -146,6 +159,17 @@ class ReplayDock:
         mach = machines.get(self.job.Machine)
         self.side = it.get("side", "")
         self.rp = R.Replay(it.get("gcode"), mach, it["replay_in"], it.get("checks"))
+        self._machine_off()
+        self.mv = None
+        self._m_in = it["replay_in"].get("machine")
+        if self.job.Kind == "turn":
+            self.mach.setEnabled(False)
+            self.mach.setToolTip(T("车床、车铣、双主轴的整机画面还没做（ADR-0152 第二步）"))
+        elif not self._m_in:
+            self.mach.setEnabled(False)
+            self.mach.setToolTip(T("这次计算没有整机仿真的数据：在作业面板里重新“计算并检查”一次"))
+        else:
+            self.mach.setEnabled(True)
         self.code.setPlainText(self.rp.gcode)
         self.events.clear()
         for e in self.rp.events:
@@ -312,7 +336,10 @@ class ReplayDock:
         self._tool_cyl = coin.SoCylinder()
         for n in (self._tool_xf, tm, self._tool_shape_xf, self._tool_cyl):
             tool.addChild(n)
-        self._moving.addChild(tool)
+        self._tool_sw = coin.SoSwitch()               # 整机画面里刀具按刀具库画，这个简图藏起来
+        self._tool_sw.whichChild = coin.SO_SWITCH_ALL
+        self._tool_sw.addChild(tool)
+        self._moving.addChild(self._tool_sw)
         view.getSceneGraph().addChild(root)
         self._root = root
         return root
@@ -364,6 +391,8 @@ class ReplayDock:
         if n != self.frame:
             self.frame = n
             self._draw_stock(n)
+        if self._mroot is not None:
+            self._draw_machine(i, s)
 
     def _draw_stock(self, n):
         from analysis.cam import replay as R
@@ -456,8 +485,179 @@ class ReplayDock:
         self.legend.setText(T("色差：红 = 过切（最多 {:.3f} mm），绿 = 公差 ±{:g} mm 内，蓝 = 残留（最多 {:.3f} mm）")
                             .format(res["over_max"], res["tol"], res["under_max"]))
 
+    # ---- 整机（ADR-0152）
+    def machine_view(self):
+        """整机运动回放的计算对象（第一次用时按回放里存的机床模型、仿真设置、毛坯逆解一遍）"""
+        if self.mv is None and self._m_in:
+            from pathlib import Path
+
+            from PySide import QtCore, QtWidgets
+
+            from analysis.cam.machine_view import MachineView
+
+            m = dict(self._m_in["model"])
+            if self._m_in.get("dir") and Path(self._m_in["dir"]).is_dir():
+                m["_dir"] = self._m_in["dir"]
+            QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+            try:
+                self.mv = MachineView(m, self.rp.parsed, self._m_in["cfg"], self._m_in.get("stock"))
+            finally:
+                QtWidgets.QApplication.restoreOverrideCursor()
+        return self.mv
+
+    def _toggle_machine(self, on):
+        if on:
+            self._machine_on()
+        else:
+            self._machine_off()
+        if self.rp:
+            self.frame = -1
+            self.seek(self.t)
+
+    def _machine_on(self):
+        coin = _coin()
+        if self._mroot is not None or self._scene() is None or self.machine_view() is None:
+            return
+        mv = self.mv
+        sg = self._view.getSceneGraph()
+        sg.removeChild(self._root)
+        mroot = coin.SoSeparator()
+        mroot.setName("WqCamMachine")
+        self._comp = {}
+        for c in mv.components:                     # 机床部件：每个一个位姿
+            sep = coin.SoSeparator()
+            xf = coin.SoMatrixTransform()
+            mat = coin.SoMaterial()
+            col = MACHINE_COLORS["static" if c["side"] == "base" else c["side"]]
+            mat.diffuseColor = col
+            if c["side"] == "base":
+                mat.transparency = 0.55
+            sep.addChild(xf)
+            sep.addChild(mat)
+            sep.addChild(_shape_node(c["shape"]))
+            mroot.addChild(sep)
+            self._comp[c["id"]] = (xf, mat, col, c["name"])
+        # 工件一侧：夹具（程序坐标）、在制毛坯与零件（模型坐标 → 程序坐标）
+        work = coin.SoSeparator()
+        self._work_xf = coin.SoMatrixTransform()
+        work.addChild(self._work_xf)
+        self._fix = {}
+        for fx in mv.fixtures:
+            sep = coin.SoSeparator()
+            mat = coin.SoMaterial()
+            mat.diffuseColor = MACHINE_COLORS["fixture"]
+            sep.addChild(mat)
+            sep.addChild(_shape_node(fx["shape"]))
+            work.addChild(sep)
+            self._fix[fx["id"]] = (mat, fx["name"])
+        m2p = coin.SoTransform()
+        z0 = CO.to_model(self.job, self.side, 0.0, 0.0, 0.0)
+        m2p.translation.setValue(-z0[0], -z0[1], -z0[2])
+        work.addChild(m2p)
+        work.addChild(self._root)
+        part = _part_node(self.job)
+        if part is not None:
+            work.addChild(part)
+        mroot.addChild(work)
+        # 刀具一侧：刀具各部分（零位、机床坐标）
+        tool = coin.SoSeparator()
+        self._tool_mxf = coin.SoMatrixTransform()
+        self._tool_parts = coin.SoSeparator()
+        tool.addChild(self._tool_mxf)
+        tool.addChild(self._tool_parts)
+        mroot.addChild(tool)
+        self._focus = coin.SoGroup()                 # 视角对准工作台和主轴一带（床身、立柱不算，否则零件太小）
+        self._focus.ref()
+        for cid, (xf, _m, _c, _n) in self._comp.items():
+            side = next(c["side"] for c in mv.components if c["id"] == cid)
+            if side != "base":
+                g = coin.SoSeparator()
+                g.addChild(xf)
+                g.addChild(_shape_node(next(c["shape"] for c in mv.components if c["id"] == cid)))
+                self._focus.addChild(g)
+        self._focus.addChild(work)
+        self._focus.addChild(tool)
+        self._tool_no = None
+        self._tool_sw.whichChild = coin.SO_SWITCH_NONE
+        sg.addChild(mroot)
+        self._mroot = mroot
+        self._hidden = [o for o in self.job.Document.Objects if getattr(o, "ViewObject", None) is not None and o.ViewObject.Visibility]
+        for o in self._hidden:
+            o.ViewObject.Visibility = False
+        self.axes_label.setVisible(True)
+        self._fit_later = True
+
+    def _machine_off(self):
+        coin = _coin()
+        if self._mroot is None:
+            return
+        sg = self._view.getSceneGraph()
+        sg.removeChild(self._mroot)
+        sg.addChild(self._root)
+        self._mroot = None
+        if getattr(self, "_focus", None) is not None:
+            self._focus.unref()
+            self._focus = None
+        self._tool_sw.whichChild = coin.SO_SWITCH_ALL
+        for o in self._hidden:
+            try:
+                o.ViewObject.Visibility = True
+            except Exception as exc:  # noqa: BLE001  对象已经删了
+                FreeCAD.Console.PrintLog(f"问渠CAM 回放：还原显示 {exc}\n")
+        self._hidden = []
+        self.axes_label.setVisible(False)
+
+    def machine_state(self):
+        """当前帧的轴读数和标红的部件（测试、截图用）"""
+        return getattr(self, "_mstate", None)
+
+    def _draw_machine(self, i, s):
+        mv = self.mv
+        f = self.rp.frames[i]
+        q = mv.q_at(i, s)
+        P = mv.poses(q)
+        for cid, (xf, _mat, _col, _name) in self._comp.items():
+            xf.matrix.setValue(_sbm(P["components"][cid]))
+        self._work_xf.matrix.setValue(_sbm(P["work"]))
+        self._tool_mxf.matrix.setValue(_sbm(P["tool"]))
+        if f["tool"] != self._tool_no:
+            self._tool_no = f["tool"]
+            self._tool_parts.removeAllChildren()
+            for pt in mv.tool_parts(f["tool"]):
+                sep = coin_sep_cyl(pt)
+                self._tool_parts.addChild(sep)
+        # 这一段的碰撞错误：撞到的机床部件、夹具标红（按检查文字里的名字）
+        errs = [e["text"] for e in self.rp.events if e["i"] == i and e["level"] == "error"]
+        red = []
+        for _xf, mat, col, name in self._comp.values():
+            hit = any(f"的{name}" in t or f"碰到{name}" in t for t in errs)
+            mat.diffuseColor = MACHINE_COLORS["hit"] if hit else col
+            if hit:
+                red.append(name)
+        for mat, name in self._fix.values():
+            hit = any(f"“{name}”" in t for t in errs)
+            mat.diffuseColor = MACHINE_COLORS["hit"] if hit else MACHINE_COLORS["fixture"]
+            if hit:
+                red.append(name)
+        rd = mv.readout(q)
+        cols = {"ok": "#263238", "near": "#ef6c00", "over": "#c62828"}
+        self.axes_label.setText("&nbsp;&nbsp;".join(
+            f"<span style='color:{cols[r['state']]}'><b>{r['id']}</b> {r['value']:.3f}{'°' if r['unit'] == '°' else ''}</span>" for r in rd)
+            + (("&nbsp;&nbsp;<span style='color:#c62828'>" + T("撞到：") + "、".join(T(x) for x in red) + "</span>") if red else ""))
+        self._mstate = {"q": q, "readout": rd, "red": red}
+        if getattr(self, "_fit_later", False):
+            self._fit_later = False
+            try:
+                self._view.viewIsometric()
+                cam = self._view.getCameraNode()
+                vp = self._view.getViewer().getSoRenderManager().getViewportRegion()
+                cam.viewAll(self._focus, vp, 1.15)
+            except Exception as exc:  # noqa: BLE001
+                FreeCAD.Console.PrintLog(f"问渠CAM 回放：视角 {exc}\n")
+
     def close(self):
         self.pause()
+        self._machine_off()
         if self._root is not None:
             try:
                 self._view.getSceneGraph().removeChild(self._root)
@@ -465,6 +665,98 @@ class ReplayDock:
                 FreeCAD.Console.PrintLog(f"问渠CAM 回放：清理视图 {exc}\n")
             self._root = None
         self.dock.close()
+
+
+MACHINE_COLORS = {"static": (0.55, 0.60, 0.66), "workpiece": (0.30, 0.50, 0.75), "tool": (0.80, 0.80, 0.82),
+                  "fixture": (0.45, 0.45, 0.35), "hit": (0.90, 0.10, 0.10), "cutter": (0.95, 0.75, 0.20),
+                  "shank": (0.75, 0.75, 0.78), "holder": (0.40, 0.42, 0.48)}
+
+
+def _sbm(T):
+    """4×4（列向量约定）→ coin 的 SbMatrix（行向量约定，所以转置）"""
+    coin = _coin()
+    return coin.SbMatrix(*[float(x) for x in np.asarray(T, float).T.ravel()])
+
+
+def _cyl_node(p0, p1, r):
+    """两端圆心 p0、p1，半径 r 的圆柱（coin 的圆柱沿 Y、中心在原点）"""
+    coin = _coin()
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    u = p1 - p0
+    L = float(np.linalg.norm(u))
+    sep = coin.SoSeparator()
+    xf = coin.SoTransform()
+    xf.translation.setValue(*map(float, (p0 + p1) / 2))
+    if L > 1e-9:
+        xf.rotation.setValue(coin.SbRotation(coin.SbVec3f(0, 1, 0), coin.SbVec3f(*map(float, u / L))))
+    cyl = coin.SoCylinder()
+    cyl.radius = float(r)
+    cyl.height = max(L, 1e-3)
+    sep.addChild(xf)
+    sep.addChild(cyl)
+    return sep
+
+
+def _shape_node(spec):
+    """machine_view.shape_spec 的形状 → coin 节点"""
+    coin = _coin()
+    if spec["type"] == "cylinder":
+        return _cyl_node(spec["p0"], spec["p1"], spec["r"])
+    sep = coin.SoSeparator()
+    if spec["type"] == "box":
+        M = np.eye(4)
+        M[:3, :3] = np.asarray(spec["R"], float)
+        M[:3, 3] = np.asarray(spec["center"], float)
+        xf = coin.SoMatrixTransform()
+        xf.matrix.setValue(_sbm(M))
+        cube = coin.SoCube()
+        h = [2 * float(v) for v in spec["half"]]
+        cube.width, cube.height, cube.depth = h
+        sep.addChild(xf)
+        sep.addChild(cube)
+        return sep
+    tris = np.asarray(spec["tris"], float).reshape(-1, 3)
+    co = coin.SoCoordinate3()
+    co.point.setValues(0, len(tris), [tuple(map(float, p)) for p in tris])
+    fs = coin.SoFaceSet()
+    fs.numVertices.setValues(0, len(tris) // 3, [3] * (len(tris) // 3))
+    sep.addChild(co)
+    sep.addChild(fs)
+    return sep
+
+
+def coin_sep_cyl(pt):
+    """刀具的一部分（刃部、刀杆、刀柄）"""
+    coin = _coin()
+    sep = coin.SoSeparator()
+    mat = coin.SoMaterial()
+    mat.diffuseColor = MACHINE_COLORS.get(pt["part"], MACHINE_COLORS["tool"])
+    sep.addChild(mat)
+    sep.addChild(_cyl_node(pt["p0"], pt["p1"], pt["r"]))
+    return sep
+
+
+def _part_node(job):
+    """零件模型（模型坐标）的半透明网格，整机画面里跟着工件一起动"""
+    coin = _coin()
+    m = getattr(job, "Model", None)
+    if m is None or not hasattr(m, "Shape") or m.Shape.isNull():
+        return None
+    v, t = m.Shape.tessellate(0.5)
+    if not t:
+        return None
+    sep = coin.SoSeparator()
+    mat = coin.SoMaterial()
+    mat.diffuseColor = (0.62, 0.66, 0.72)
+    mat.transparency = 0.7
+    co = coin.SoCoordinate3()
+    co.point.setValues(0, len(v), [(p.x, p.y, p.z) for p in v])
+    fs = coin.SoIndexedFaceSet()
+    idx = [k for tri in t for k in (*tri, -1)]
+    fs.coordIndex.setValues(0, len(idx), idx)
+    for n in (mat, co, fs):
+        sep.addChild(n)
+    return sep
 
 
 def _dev_color(d, tol):

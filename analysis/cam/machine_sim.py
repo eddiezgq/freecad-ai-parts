@@ -190,8 +190,11 @@ def _samples(a, b, step):
     return [a + (b - a) * (i / n) for i in range(n + 1)]
 
 
-def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode: str = "") -> dict:
-    """parsed 来自 sim.parse；stock 同 sim.simulate_mill 的毛坯，另可给 "height"（毛坯高度，没给就不查主轴头碰毛坯外形）"""
+def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode: str = "",
+        trace: list | None = None, collisions: bool = True) -> dict:
+    """parsed 来自 sim.parse；stock 同 sim.simulate_mill 的毛坯，另可给 "height"（毛坯高度，没给就不查主轴头碰毛坯外形）。
+    trace：给一个列表时，每个采样点记 (第几段, 段内比例 0–1, 各轴位置)，整机运动回放用（ADR-0152）；不改结论和指纹。
+    collisions=False：只逆解、不查碰撞（回放画面用，快）"""
     lathe = machine["kind"] in ("lathe", "mill_turn")
     off = np.asarray(cfg.get("work_offset_mm") or [0, 0, 0], float)
     margin = float(cfg.get("clearance_mm", 1.0))
@@ -225,7 +228,7 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
     approach = millturn = False
     bhead = lathe and _b_head(machine)
     live_pre = _live_by_tool(machine, parsed)
-    for mv in parsed["moves"]:
+    for mi, mv in enumerate(parsed["moves"]):
         if mv.get("home"):
             continue
         if mv.get("approach"):                   # 倾斜后机床 Z 还在原点的那几段：位置由数控系统的倾斜面功能定，不按工件坐标逆解
@@ -279,6 +282,10 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
                 report(("reach",), mv["line"], f"机床走不到：{exc}")
                 break
             prefer = q
+            if trace is not None:
+                trace.append((mi, jj / max(len(pts) - 1, 1), dict(q)))
+            if not collisions:
+                continue
             Tt = _prefix_pose(mach_u, "spindle", q)
             Tw = np.eye(4)
             for a in K.chains(mach_u)[1]:

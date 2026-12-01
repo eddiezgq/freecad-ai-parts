@@ -3647,5 +3647,14 @@
 "模型里有接触或摩擦，目标、约束可能不光滑，差分梯度可能不可靠：建议用 Nelder–Mead 或 TPE 对照": "The model has contact or friction, so the objective and constraints may not be smooth and finite-difference gradients may be unreliable: cross-check with Nelder–Mead or TPE",
 "没收敛：{}": "did not converge: {}",
 "用满评估上限 {} 次": "used the full budget of {} evaluations",
-"起点算不出来：{}": "The starting point could not be solved: {}"
+"起点算不出来：{}": "The starting point could not be solved: {}",
+"不认得的形状 {}": "unrecognized shape {}",
+"撞到：": "Hit: ",
+"整台机床跟着程序动：工作台怎么转、主轴头怎么走、哪个部件撞了，看得见（画的就是整机仿真查碰撞的那一套）": "The whole machine moves with the program: see how the table turns, how the head travels and which part collides (what is drawn is exactly what the machine simulation checks for collisions)",
+"的{}": " {}",
+"碰到{}": "hit {}",
+"车床、车铣、双主轴的整机画面还没做（ADR-0152 第二步）": "The machine view for lathes, mill-turn and twin-spindle machines is not done yet (ADR-0152 step 2)",
+"这次计算没有整机仿真的数据：在作业面板里重新“计算并检查”一次": "This calculation has no machine-simulation data: press \"Calculate and check\" again in the job panel",
+"问渠CAM 回放：视角 {}\n": "WenQuest CAM replay: view {}\n",
+"问渠CAM 回放：还原显示 {}\n": "WenQuest CAM replay: restoring visibility {}\n"
 }

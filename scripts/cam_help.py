@@ -4,7 +4,8 @@
 
 - 截图：每种语言起一个 FreeCAD（xvfb 下），按问渠CAM 版（FAP_EDITION=cam）注册工作台，用加工树界面（ADR-0106 Q1）截七张：
   车削例子算完（作业面板 + 视图里的刀路）；工序面板 vc 超范围变红；铣削例子算完（加工树）；
-  铣削例子新建“铣外轮廓”、撞平口钳（检查清单）；回放跳到撞钳口的那一段；去掉外轮廓后的色差图；授权窗口。
+  铣削例子新建“铣外轮廓”、撞平口钳（检查清单）；回放跳到撞钳口的那一段；去掉外轮廓后的色差图；授权窗口；
+  五轴圆锥台的整机运动回放（ADR-0152，摇篮转着、刀具在锥面上）。
   存到 docs/wenquest-cam/help/img/<zh|en>-*.png。截图进程里没有授权：免费版就能做这些。
 - 手册：help/zh.md、help/en.md → pandoc → Word（临时）→ LibreOffice → PDF，输出 docs/wenquest-cam/help/ 下的
   问渠CAM用户手册.pdf、WenQuest-CAM-User-Guide.pdf（随安装包放进 docs\\）。
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HELP = ROOT / "docs/wenquest-cam/help"
 EX = ROOT / "examples/wenquest-cam"
 PDF_NAME = {"zh": "问渠CAM用户手册", "en": "WenQuest-CAM-User-Guide"}
-SHOTS = ("turn", "op", "mill", "clash", "replay", "deviation", "license")
+SHOTS = ("turn", "op", "mill", "clash", "replay", "deviation", "license", "machine")
 
 
 def _pump(sec: float) -> None:
@@ -217,6 +218,8 @@ def shots(lang: str, out: Path) -> None:
     dlg.show()
     QtCore.QTimer.singleShot(1500, lambda: (_save(dlg, out / f"{lang}-license.png"), dlg.close()))
     _pump(3.0)
+    # 7b 整机运动回放（ADR-0152）：五轴圆锥台在示例摇篮式五轴上，回放到一半
+    shot_machine(mw, out / f"{lang}-machine.png")
     # 8 刀具库窗口、机床窗口（ADR-0106 Q4a）
     from freecad_addon.gui import cam_library
 
@@ -234,6 +237,44 @@ def shots(lang: str, out: Path) -> None:
     _pump(0.8)
     _save(md, out / f"{lang}-machines.png")
     md.close()
+
+
+def shot_machine(mw, path: Path) -> None:
+    """五轴圆锥台（NAS 979 简化）建侧刃铣、算完，回放勾“整机”，跳到切削的一半截图"""
+    import json as _json
+
+    import FreeCAD
+    import FreeCADGui
+    from PySide import QtCore
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_replay
+    from freecad_addon.gui import cam_tree_panels as P
+
+    sys.path.insert(0, str(EX))
+    import build_examples as B
+
+    doc = FreeCAD.newDocument("Cone")
+    m = doc.addObject("Part::Feature", "Cone")
+    m.Shape = B.cone()
+    doc.recompute()
+    job = CO.new_job(doc, m, "mill", machine="EX-5AX-AC", post="fanuc")
+    job.ToolLengths = _json.dumps({"EM10": 120})
+    face = next(f"Face{i + 1}" for i, f in enumerate(m.Shape.Faces) if f.Surface.__class__.__name__ == "Cone")
+    CO.confirm(P.FiveOpCommand("swarf5").run(m, [face]))
+    CO.calculate(job)
+    doc.recompute()
+    _hide_report(mw)
+    dock = cam_replay.open_for(job)
+    mw.resizeDocks([dock.dock], [260], QtCore.Qt.Vertical)
+    dock.mach.setChecked(True)
+    _pump(0.5)
+    cut = [f for f in dock.rp.frames if not f["rapid"] and not f["home"]]
+    dock.goto_frame(cut[len(cut) * 45 // 100]["i"])
+    FreeCADGui.Selection.clearSelection()
+    _save(mw, path)
+    dock.close()
+    FreeCAD.closeDocument(doc.Name)
 
 
 def build_docs(out_dir: Path) -> list[Path]:
