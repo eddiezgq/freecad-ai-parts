@@ -179,7 +179,7 @@ def finish(res: dict, extra: list[dict]) -> dict:
     """把高度图那一步（heightmap_hook）查出的问题并进结果，重定结论"""
     keep = ("line", "level", "text")
     res["checks"] = res["checks"] + [{k: c[k] for k in keep} for c in extra]
-    lv = {c["level"] for c in res["checks"]}
+    lv = {c["level"] for c in res["checks"]} - {"info"}            # 说明（info）不影响结论
     res["status"] = "error" if "error" in lv else "unknown" if lv else "pass"
     return res
 
@@ -201,6 +201,9 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
     step = float(cfg.get("step_mm", 5.0))
     comps, notes = components(machine)
     checks = [{"line": None, "level": "unknown", "text": n} for n in notes]
+    if not machine.get("components") and machine.get("kind") == "mill" and not machine.get("example"):
+        checks.append({"line": None, "level": "info",
+                       "text": "这台机床的部件外形厂家没公开：整机画面没画、碰撞没查床身和转台，只查了刀具、刀柄与工件、夹具（ADR-0153）"})
     fixtures = []
     for fx in cfg.get("fixtures") or []:
         s = CL.shape(fx)
@@ -332,7 +335,7 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
         lines = c.pop("lines", None)
         if lines and len(lines) > 1:
             c["text"] += f"；同样的问题共 {len(lines)} 行"
-    status = "error" if any(c["level"] == "error" for c in checks) else "unknown" if checks else "pass"
+    status = "error" if any(c["level"] == "error" for c in checks) else "unknown" if any(c["level"] != "info" for c in checks) else "pass"
     tool_fp = {str(k): {"tool": v["tool"], "L": v["L"]} for k, v in specs.items()}
     return {"status": status, "checks": checks, "samples": n,
             "tool_d": {t: v["tool"].get("diameter_mm") for t, v in specs.items()},

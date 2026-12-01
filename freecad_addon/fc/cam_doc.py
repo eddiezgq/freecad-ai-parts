@@ -319,43 +319,121 @@ TAP_DRILL = {2.5: (3, 0.5), 3.3: (4, 0.7), 4.2: (5, 0.8), 5.0: (6, 1.0), 6.8: (8
              10.2: (12, 1.75), 12.0: (14, 2.0), 14.0: (16, 2.0), 17.5: (20, 2.5)}
 
 
-def mill_holes(shape) -> list[dict]:
-    """铣削件上沿 Z 的孔（ADR-0106 Q3b 孔特征识别）：按孔轴（x, y）把内圆柱面、圆锥面归成一个孔，
-    → [{"x", "y", "d", "z_top", "z_bottom", "through", "cbore": {"d", "depth"} | None, "csink": {"d", "angle"} | None,
-        "tip": 钻尖锥（盲孔底）, "thread": {"d", "pitch", "guess": True} | None}]（Z 是模型坐标）。
-    - 主孔：最小直径的圆柱面；孔口 z_top 是这个孔最上面一个面的顶；通孔：主孔底到零件最低处；
-    - 沉孔：比主孔大、底在主孔顶的圆柱面；锪孔口：开口朝上的圆锥面（孔口直径、锥角）；
-    - 螺纹孔：主孔直径正好是粗牙螺纹的攻丝底孔（TAP_DRILL）时**推测**为螺纹孔，标 guess，要人确认（模型上一般不画螺纹）。"""
-    zmin = shape.BoundBox.ZMin
+FULL_TURN_TOL = 1e-4   # 孔面绕轴的张角之和与 2π 的容差（rad）：不足整圈的凹圆柱是转角圆角，不是孔（书第 30 章 30-①）
+END_PROBE = 0.01       # 判断孔端开口：沿孔轴在孔两端外侧 0.01 mm 处取点，点不在实体里 = 这一端开口（30-②）
+
+
+def _hole_groups(shape) -> list[dict]:
+    """凹的圆柱面、圆锥面按孔轴（方向 + 轴线位置）归组，只留绕轴整圈的（同一半径的圆柱面张角之和 ≥ 2π；OCC 整圆柱
+    一个面张角就是 2π，被接缝分开时各占一部分）。→ [{"axis": (ax, ay, az), "c": 轴上一点, "cyl": [(d, 面号, 面)], "cone": [(面号, 面)]}]"""
     groups: dict = {}
-    for f in shape.Faces:
+    for i, f in enumerate(shape.Faces):
         sf = f.Surface
         kind = type(sf).__name__
-        if kind not in ("Cylinder", "Cone") or abs(abs(sf.Axis.z) - 1) > 1e-6:
+        if kind not in ("Cylinder", "Cone"):
             continue
+        a = sf.Axis
+        a = a * (1.0 / a.Length)
+        if next(v for v in (a.x, a.y, a.z) if abs(v) > 1e-6) < 0:   # 轴向取正：同一轴线上正反两个方向的面归到一起
+            a = a * -1.0
         c = sf.Center if kind == "Cylinder" else sf.Apex
         u = (f.ParameterRange[0] + f.ParameterRange[1]) / 2
         v = (f.ParameterRange[2] + f.ParameterRange[3]) / 2
         p, n = f.valueAt(u, v), f.normalAt(u, v)
-        if (p.x - c.x) * n.x + (p.y - c.y) * n.y >= 0:          # 法向背着轴线：外圆柱面（凸台），不是孔
+        q = p - c
+        radial = q - a * q.dot(a)
+        if radial.dot(n) >= 0:                                    # 法向背着轴线：外圆柱面（凸台），不是孔
             continue
-        key = (round(c.x, 3), round(c.y, 3))
-        bb = f.BoundBox
+        c0 = c - a * c.dot(a)                                     # 轴线上离原点最近的点：同一轴线的面这一点相同
+        key = (round(a.x, 4), round(a.y, 4), round(a.z, 4), round(c0.x, 3), round(c0.y, 3), round(c0.z, 3))
+        g = groups.setdefault(key, {"axis": (a.x, a.y, a.z), "c": c0, "cyl": [], "cone": []})
+        span = f.ParameterRange[1] - f.ParameterRange[0]
         if kind == "Cylinder":
-            groups.setdefault(key, {"cyl": [], "cone": []})["cyl"].append((2 * sf.Radius, bb.ZMin, bb.ZMax))
+            g["cyl"].append((2 * sf.Radius, i, f, span))
         else:
+            g["cone"].append((i, f, span))
+    out = []
+    for key, g in sorted(groups.items(), key=lambda kv: kv[0]):
+        turn: dict = {}
+        for d, _i, _f, span in g["cyl"]:
+            r = round(d, 4)
+            turn[r] = turn.get(r, 0.0) + span
+        full = {r for r, s in turn.items() if s >= 2 * math.pi - FULL_TURN_TOL}
+        cyl = [(d, i, f) for d, i, f, _s in g["cyl"] if round(d, 4) in full]
+        if not cyl:
+            continue                                               # 没有整圈的圆柱面：转角圆角之类，不是孔
+        cone = [(i, f) for i, f, span in g["cone"] if span >= 2 * math.pi - FULL_TURN_TOL]
+        out.append({"axis": g["axis"], "c": g["c"], "cyl": cyl, "cone": cone})
+    return out
+
+
+def _axis_name(a) -> str:
+    """沿坐标轴时 "X" / "Y" / "Z"，斜的为空串"""
+    for k, v in zip("XYZ", a, strict=True):
+        if abs(abs(v) - 1) < 1e-6:
+            return k
+    return ""
+
+
+def side_holes(shape) -> list[dict]:
+    """轴线不沿 Z 的孔（30-③）：当前（+Z）装夹做不了，只报出来，不编程。
+    → [{"axis": "X" | "Y" | ""（斜的）, "dir": [ax, ay, az], "point": 轴线上一点, "d": 最小整圈圆柱的直径}]"""
+    out = []
+    for g in _hole_groups(shape):
+        if abs(abs(g["axis"][2]) - 1) <= 1e-6:
+            continue
+        lo = min(g["cyl"], key=lambda t: t[0])
+        f = lo[2]
+        cb = f.BoundBox.Center
+        out.append({"axis": _axis_name(g["axis"]), "dir": [round(v, 6) for v in g["axis"]],
+                    "point": [round(cb.x, 4), round(cb.y, 4), round(cb.z, 4)], "d": round(lo[0], 4)})
+    return out
+
+
+def mill_holes(shape) -> list[dict]:
+    """铣削件上沿 Z 的孔（ADR-0106 Q3b 孔特征识别）：按孔轴（x, y）把内圆柱面、圆锥面归成一个孔，
+    → [{"x", "y", "d", "z_top", "z_bottom", "through", "open_ends", "approach", "faces",
+        "cbore": {"d", "depth"} | None, "csink": {"d", "angle"} | None,
+        "tip": 钻尖锥（盲孔底）, "thread": {"d", "pitch", "guess": True} | None}]（Z 是模型坐标）。
+    - 孔面要绕轴整圈（30-①）：型腔竖直转角的圆角（张角 90°）不是孔；
+    - 主孔：最小直径的圆柱面；z_top / z_bottom 是几何上的顶、底（主孔底；孔口在哪一端看 open_ends）；
+    - 开口（30-②）：沿孔轴在这个孔所有面的最高处之上、最低处之下各取一点，不在实体里的那一端开口：
+      open_ends ⊆ ["+Z", "-Z"]；两端都开口是通孔（through）；approach 是进刀方向（"+Z" 从顶面、"-Z" 从底面、都不开口为 None）；
+    - faces：主孔圆柱面的面名（FreeCAD 钻孔按面点选用）；
+    - 沉孔：比主孔大、底在主孔顶的圆柱面；锪孔口：开口朝上的圆锥面（孔口直径、锥角）；
+    - 螺纹孔：主孔直径正好是粗牙螺纹的攻丝底孔（TAP_DRILL）时**推测**为螺纹孔，标 guess，要人确认（模型上一般不画螺纹）。
+    轴线不沿 Z 的孔不在这张表里，见 side_holes。"""
+    import FreeCAD
+
+    out = []
+    for gr in _hole_groups(shape):
+        if abs(abs(gr["axis"][2]) - 1) > 1e-6:
+            continue
+        x, y = round(gr["c"].x, 3), round(gr["c"].y, 3)
+        g = {"cyl": [], "cone": []}
+        for d, _i, f in gr["cyl"]:
+            g["cyl"].append((d, f.BoundBox.ZMin, f.BoundBox.ZMax))
+        for _i, f in gr["cone"]:
+            sf = f.Surface
+            c = sf.Apex
+            u = (f.ParameterRange[0] + f.ParameterRange[1]) / 2
             r_lo = math.hypot(f.valueAt(u, f.ParameterRange[2]).x - c.x, f.valueAt(u, f.ParameterRange[2]).y - c.y)
             r_hi = math.hypot(f.valueAt(u, f.ParameterRange[3]).x - c.x, f.valueAt(u, f.ParameterRange[3]).y - c.y)
             z_lo, z_hi = f.valueAt(u, f.ParameterRange[2]).z, f.valueAt(u, f.ParameterRange[3]).z
             (ra, za), (rb, zb) = sorted([(r_lo, z_lo), (r_hi, z_hi)], key=lambda t: t[1])   # a 在下、b 在上
-            groups.setdefault(key, {"cyl": [], "cone": []})["cone"].append({"r_bot": ra, "z_bot": za, "r_top": rb, "z_top": zb})
-    out = []
-    for (x, y), g in sorted(groups.items()):
-        if not g["cyl"]:
-            continue
+            g["cone"].append({"r_bot": ra, "z_bot": za, "r_top": rb, "z_top": zb})
         d, zb, zt = min(g["cyl"])
+        z_lo = min([c[1] for c in g["cyl"]] + [c["z_bot"] for c in g["cone"]])
+        z_hi = max([c[2] for c in g["cyl"]] + [c["z_top"] for c in g["cone"]])
+        ends = []
+        if not shape.isInside(FreeCAD.Vector(x, y, z_hi + END_PROBE), 1e-7, True):
+            ends.append("+Z")
+        if not shape.isInside(FreeCAD.Vector(x, y, z_lo - END_PROBE), 1e-7, True):
+            ends.append("-Z")
         h = {"x": x, "y": y, "d": round(d, 4), "z_bottom": zb, "z_top": max(t for _, _, t in g["cyl"]),
-             "through": zb <= zmin + 1e-6, "cbore": None, "csink": None, "tip": None, "thread": None}
+             "through": len(ends) == 2, "open_ends": ends, "approach": ends[0] if ends else None,
+             "faces": [f"Face{i + 1}" for dd, i, _f in gr["cyl"] if abs(dd - d) < 1e-6],
+             "cbore": None, "csink": None, "tip": None, "thread": None}
         big = [c for c in g["cyl"] if c[0] > d + 1e-6 and abs(c[1] - zt) < 1e-6]
         if big:
             cb = min(big)
@@ -381,9 +459,10 @@ TAP_RUNOUT_P = 3.0     # 攻丝：盲孔攻到孔深 − 3P（丝锥前端倒锥
 
 def hole_ops(shape, lib: dict) -> list[dict]:
     """孔特征 → 孔工序（钻孔以外的）：[{"kind": "cbore" | "csink" | "tap", "title", "tool" | None, "d", "holes": 程序坐标, "note"}]。
-    同一种（直径、锥角、螺纹）的孔归一道工序；刀具库里没有合适的刀，tool 为 None、note 写明。"""
+    同一种（直径、锥角、螺纹）的孔归一道工序；刀具库里没有合适的刀，tool 为 None、note 写明。
+    只取从顶面（+Z）进刀的孔；只在底面开口的孔要翻面装夹，由 mill_plan 写进说明。"""
     top = shape.BoundBox.ZMax
-    hs = mill_holes(shape)
+    hs = [h for h in mill_holes(shape) if h["approach"] == "+Z"]      # 只从底面开口的孔不在这次（+Z）装夹里做（30-②）
     out = []
     ends = sorted((t for t in lib["tools"] if t["kind"] == "flat_endmill" and "diameter_mm" in t), key=lambda t: -t["diameter_mm"])
     for D in sorted({h["cbore"]["d"] for h in hs if h["cbore"]}):
@@ -449,6 +528,33 @@ def chamfer_faces(shape) -> list[dict]:
     return out
 
 
+def floor_kind(shape, name: str) -> dict:
+    """型腔底按四周的壁分类（书第 30 章表 30.3.2 的简化：只看底面包围盒四条边的中点外侧有没有壁）→ {"kind", "width"}：
+    - "slot" 通槽：长方形底面，沿窄边方向两侧是壁、两端都开口；"blind_slot" 盲槽：一端开口；
+    - "pocket"：其余（四周是壁的封闭型腔、台阶、十字槽等）。width 是底面窄边长。"""
+    import FreeCAD
+
+    f = shape.getElement(name)
+    bb = f.BoundBox
+    e, z = SIDE_PROBE, bb.ZMax + SIDE_PROBE
+    cx, cy = bb.Center.x, bb.Center.y
+
+    def wall(x, y):
+        return shape.isInside(FreeCAD.Vector(x, y, z), 1e-7, True)
+    w = {"x-": wall(bb.XMin - e, cy), "x+": wall(bb.XMax + e, cy), "y-": wall(cx, bb.YMin - e), "y+": wall(cx, bb.YMax + e)}
+    narrow_x = bb.XLength < bb.YLength
+    width = min(bb.XLength, bb.YLength)
+    sides, tips = (("x-", "x+"), ("y-", "y+")) if narrow_x else (("y-", "y+"), ("x-", "x+"))
+    rect = abs(f.Area - bb.XLength * bb.YLength) <= 1e-6 * max(1.0, f.Area)
+    kind = "pocket"
+    if rect and abs(bb.XLength - bb.YLength) > 1e-6 and w[sides[0]] and w[sides[1]] and not (w[tips[0]] and w[tips[1]]):
+        kind = "slot" if not (w[tips[0]] or w[tips[1]]) else "blind_slot"
+    return {"kind": kind, "width": round(width, 4)}
+
+
+SIDE_PROBE = 0.01   # 型腔底分类：在底面边外 0.01 mm、底面上 0.01 mm 处取点，点在实体里 = 那一侧是壁
+
+
 SCALLOP = 0.01      # 曲面精铣的目标残留高度（mm）：行距 s = 2√(2Rh − h²)，等高步距取 s·sin45°（ADR-0106 Q3c）
 
 
@@ -464,7 +570,9 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
               stock_top: float = 0.0,
               max_rpm: float = 1e9) -> dict:
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
-    选刀：型腔取刀径不超过型腔底面窄边一半的最大平底刀；外轮廓取最大的平底刀；每种孔径取直径相同的钻头。
+    选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
+    外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
+    只从底面进刀的孔、轴线不沿 Z 的孔不编程，写进说明（“未知”）。
     参数：刀具样本范围的中间值（assist.cam_process 的规则值）；转速 n = 1000·vc/(π·d)（不超过机床最高转速），进给 = fz·刃数·n。"""
     from assist import cam_process as CP
     from freecad_addon.fc import cam_fc
@@ -480,7 +588,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         n = len(ops) + 1
         if kind == "holes":
             feed = params["f"] * rpm
-            spec = {"type": "drill", "tool": tool, "number": n, "rpm": round(rpm), "feed_mm_min": round(feed, 1)}
+            spec = {"type": "drill", "tool": tool, "number": n, "rpm": round(rpm), "feed_mm_min": round(feed, 1), **extra}
         elif kind in ("csink", "tap"):
             spec = {"type": kind, "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": round(params["f"] * rpm, 1) if kind == "csink" else 0.0, **extra}
@@ -517,20 +625,49 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         c = _cut(t, iso)
         so = min(70.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 70.0
         add("face", "面铣", t, {"step_over_pct": so})
+    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes) else []
+    hs_up = [h for h in hs_all if h["approach"] == "+Z"]
+    drills = {round(float(t["diameter_mm"]), 4) for t in lib["tools"] if t["kind"] == "drill" and "diameter_mm" in t}
+
+    def helix_mill(dd):                         # 螺旋铣孔用的平底立铣刀：刀径在孔径一半到孔径之间，取最大的
+        return next((x for x in sorted(ends, key=lambda x: -x["diameter_mm"]) if dd / 2 - 1e-9 <= x["diameter_mm"] < dd - 1e-9), None)
+
     if pocket or adaptive or rest:
-        floors = cam_fc.pocket_floors(shape, top)
-        if floors:
-            lim = min(min(shape.getElement(f).BoundBox.XLength, shape.getElement(f).BoundBox.YLength) for f in floors) / 2
-            fit = [t for t in ends if t["diameter_mm"] <= lim + 1e-9]
+        auto = cam_fc.pocket_floors(shape, top)        # 孔底、沉孔底不在里面（30-④）
+        # 平底盲孔既没有同径钻头、也没有能螺旋铣的刀（例如大的圆形沉槽）：孔底按型腔铣
+        rescued = [fl for h in hs_up if not h["through"] and h["tip"] is None and h["d"] not in drills and helix_mill(h["d"]) is None
+                   for fl in [cam_fc.hole_floor(shape, h["x"], h["y"], top)] if fl]
+        floors = auto + [fl for fl in rescued if fl not in auto]
+        # 每块型腔底各自选刀（30-④⑤）：槽（两壁平行相对、至少一端开口）刀径小于槽宽，取最大的
+        # （FreeCAD 型腔走刀，刀径等于槽宽时算不出刀路；assist.cam_process 的“刀径 = 槽宽、一刀铣出”要单独的槽工序，没做）；
+        # 其余（封闭型腔、台阶等）刀径不超过底面窄边一半。选不到刀的那一块写进说明，其余照常起草
+        groups: dict = {}
+        for fl in floors:
+            fk = floor_kind(shape, fl)
+            w = fk["width"]
+            if fk["kind"] in ("slot", "blind_slot"):
+                fit = [t for t in ends if t["diameter_mm"] < w - 1e-6]
+                miss = f"槽 {fl}（宽 {w:g}）：刀具库里没有刀径小于槽宽的平底立铣刀，没编程"
+            else:
+                fit = [t for t in ends if t["diameter_mm"] <= w / 2 + 1e-9]
+                miss = f"型腔 {fl}（底面窄边 {w:g}）：刀具库里没有刀径 ≤ {w / 2:g} 的平底立铣刀，没编程"
             if not fit:
-                raise CamDocError(f"刀具库里没有刀径 ≤ {lim:g} mm 的平底立铣刀，型腔铣不了")
+                notes.append(miss)
+                continue
             t = max(fit, key=lambda t: t["diameter_mm"])
+            slot = fk["kind"] != "pocket"
+            gk = (t["id"], fk["width"] if slot else None)
+            groups.setdefault(gk, {"tool": t, "slot": slot, "width": fk["width"], "faces": []})["faces"].append(fl)
+        for g in sorted(groups.values(), key=lambda g: (g["slot"], -g["tool"]["diameter_mm"])):
+            t = g["tool"]
+            fx = {} if g["faces"] == auto else {"faces": g["faces"]}      # 正好是全部型腔底时不点选（同以前）
+            name = f"铣槽 宽 {g['width']:g}" if g["slot"] else "铣型腔"
             c = _cut(t, iso)
             so = min(45.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 45.0
             if pocket:
-                add("pocket", "铣型腔", t, {"step_over_pct": so})
+                add("pocket", name, t, {"step_over_pct": so, **fx})
             if adaptive:                        # 自适应开粗：切宽取样本 ae 上限与 20% 刀径的小者，每层切深可以大（样本 ap）
-                add("adaptive", "自适应开粗", t, {"step_over_pct": min(so, 20.0)})
+                add("adaptive", "自适应开粗", t, {"step_over_pct": min(so, 20.0), **fx})
             if rest:                            # 残料清角：比开粗刀小一号的平底刀，只铣开粗留下的转角
                 small = [x for x in ends if x["diameter_mm"] < t["diameter_mm"] - 1e-9]
                 if not small:
@@ -539,7 +676,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                     t2 = max(small, key=lambda x: x["diameter_mm"])
                     c2 = _cut(t2, iso)
                     so2 = min(45.0, 100 * c2["ae_max_mm"] / t2["diameter_mm"]) if c2 and "ae_max_mm" in c2 else 45.0
-                    add("rest", "残料清角", t2, {"step_over_pct": so2})
+                    add("rest", "残料清角", t2, {"step_over_pct": so2, **fx})
     if profile:
         if not ends:
             raise CamDocError("刀具库里没有平底立铣刀，外轮廓铣不了")
@@ -553,17 +690,21 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             o = doc.addObject("Part::Feature", "P")
             o.Shape = shape
             doc.recompute()
-            dias = sorted({round(2 * o.Shape.getElement(h[1]).Surface.Radius, 4) for h in Drillable.getDrillableTargets(o)})
+            can: dict = {}                      # FreeCAD 认为能钻的面：直径 → 面名
+            for h in Drillable.getDrillableTargets(o):
+                can.setdefault(round(2 * o.Shape.getElement(h[1]).Surface.Radius, 4), set()).add(h[1])
         finally:
             FreeCAD.closeDocument(doc.Name)
-        hs = mill_holes(shape)
-        for dd in dias:
+        # 钻哪些孔按问渠的孔表（主孔直径）定，Drillable 只用来核对 FreeCAD 能不能钻（30-⑧：沉孔的 Ø11 圆柱不是要钻的孔）
+        for dd in sorted({h["d"] for h in hs_up}):
+            grp = [h for h in hs_up if abs(h["d"] - dd) < 1e-3]
             t = next((t for t in lib["tools"] if t["kind"] == "drill" and abs(t.get("diameter_mm", -1) - dd) < 1e-6), None)
             if t is None:                       # 没有这个直径的钻头：用平底立铣刀螺旋铣孔（刀径在孔径一半到孔径之间）
-                em = next((x for x in sorted(ends, key=lambda x: -x["diameter_mm"]) if dd / 2 - 1e-9 <= x["diameter_mm"] < dd - 1e-9), None)
-                grp = [h for h in hs if abs(h["d"] - dd) < 1e-3]
-                if em is None or not grp:
-                    notes.append(f"孔 Ø{dd:g}：刀具库里没有这个直径的钻头，也没有刀径在 Ø{dd / 2:g} ~ Ø{dd:g} 之间的平底立铣刀，没编程")
+                em = helix_mill(dd)
+                if em is None:
+                    left = [h for h in grp if not (pocket and not h["through"] and h["tip"] is None)]   # 平底盲孔已按型腔铣
+                    if left:
+                        notes.append(f"孔 Ø{dd:g}：刀具库里没有这个直径的钻头，也没有刀径在 Ø{dd / 2:g} ~ Ø{dd:g} 之间的平底立铣刀，没编程")
                     continue
                 holes_h = []
                 for h in grp:                   # 孔口（有沉孔从沉孔底起）到孔底；通孔多铣 0.5 mm 铣透
@@ -572,7 +713,32 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                     holes_h.append((h["x"], h["y"], ze, ze - zb))
                 add("helix", f"螺旋铣孔 Ø{dd:g}", em, {"holes": holes_h, "d": dd, "title": f"螺旋铣孔 Ø{dd:g}"})
                 continue
-            add("holes", f"钻孔 Ø{dd:g}", t, {})
+            fc_faces = can.get(round(dd, 4), set())
+            mine = {f for h in grp for f in h["faces"]}
+            ok = sorted(mine & fc_faces)
+            for h in grp:
+                if not set(h["faces"]) & fc_faces:
+                    notes.append(f"孔 Ø{dd:g}（{h['x']:g}, {h['y']:g}）：FreeCAD 判为不能钻，没编程（未知）")
+            if not ok:
+                continue
+            # FreeCAD 同直径能钻的面里有不在本装夹孔表里的（例如只从底面开口的孔）：按面点选，只钻表里的
+            add("holes", f"钻孔 Ø{dd:g}", t, {} if fc_faces <= mine else {"faces": ok})
+    if drill or holes:                          # 这次（+Z）装夹做不了的孔：写进说明，不静默漏掉（30-②③）
+        for h in hs_all:
+            if h["approach"] == "+Z":
+                continue
+            if h["approach"] == "-Z":
+                notes.append(f"未知：孔 Ø{h['d']:g}（{h['x']:g}, {h['y']:g}）只在底面开口，要从底面（−Z）进刀、翻面装夹，本装夹没编程")
+            else:
+                notes.append(f"未知：孔 Ø{h['d']:g}（{h['x']:g}, {h['y']:g}）两端都不开口，本装夹没编程")
+        for sh in side_holes(shape):
+            p_, a_ = sh["point"], sh["dir"]
+            if sh["axis"]:
+                notes.append(f"未知：孔 Ø{sh['d']:g}（轴线沿 {sh['axis']}，过 {p_[0]:g}, {p_[1]:g}, {p_[2]:g}）不沿 Z，"
+                             "本装夹没编程；要另一次装夹或倾斜面（3+2）")
+            else:
+                notes.append(f"未知：孔 Ø{sh['d']:g}（轴线方向 {a_[0]:g}, {a_[1]:g}, {a_[2]:g}，过 {p_[0]:g}, {p_[1]:g}, {p_[2]:g}）"
+                             "不沿 Z，本装夹没编程；要另一次装夹或倾斜面（3+2）")
     if surface or waterline:                    # 曲面精铣：最大的球头刀，行距 / 等高步距按目标残留高度
         balls = [t for t in lib["tools"] if t["kind"] == "ball_endmill" and "diameter_mm" in t]
         if not balls:

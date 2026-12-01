@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HELP = ROOT / "docs/wenquest-cam/help"
 EX = ROOT / "examples/wenquest-cam"
 PDF_NAME = {"zh": "问渠CAM用户手册", "en": "WenQuest-CAM-User-Guide"}
-SHOTS = ("turn", "op", "mill", "clash", "replay", "deviation", "license", "machine", "machine-turn")
+SHOTS = ("turn", "op", "mill", "clash", "replay", "deviation", "license", "machine", "machine-turn", "machine-umc")
 
 
 def _pump(sec: float) -> None:
@@ -237,6 +237,26 @@ def shots(lang: str, out: Path) -> None:
     md.list.setCurrentRow(next(k for k, m in enumerate(md.models) if m["id"] == "EX-VMC"))
     _pump(0.8)
     _save(md, out / f"{lang}-machines.png")
+    md.close()
+    shot_machine_umc(mw, out / f"{lang}-machine-umc.png")
+
+
+def shot_machine_umc(mw, path: Path) -> None:
+    """机床窗口选哈斯 UMC-750（ADR-0153）：回转中心“厂家没公开”，表单里有 B、C 轴回转中心三格"""
+    from freecad_addon.gui import cam_library
+
+    md = cam_library.MachineDialog(mw)
+    from PySide import QtWidgets
+
+    md.resize(1100, 760)
+    md.show()
+    md.list.setCurrentRow(next(k for k, m in enumerate(md.models) if m["id"] == "HAAS-UMC-750"))
+    _pump(0.8)
+    sa = md.findChild(QtWidgets.QScrollArea)
+    if sa is not None:                                   # 滚到回转中心那几格
+        sa.verticalScrollBar().setValue(sa.verticalScrollBar().maximum())
+        _pump(0.5)
+    _save(md, path)
     md.close()
 
 
