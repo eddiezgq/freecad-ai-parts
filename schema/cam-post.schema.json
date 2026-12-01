@@ -369,6 +369,16 @@
      "maxItems": 2,
      "description": "圆柱插补开（带 {r} 或 {d}）、关，例如 [\"G07.1 C{r}\", \"G07.1 C0\"]"
     },
+    "rtcp": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Z0-9 .=+\\-()\\[\\],#]*(\\{[a-z]+\\}[A-Z0-9 .=+\\-()\\[\\],#]*)*$"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "五轴联动刀尖跟随开、关（ADR-0154），开的那行带 {h}（刀具长度补偿号），例如哈斯 [\"G234 H{h}\", \"G49\"]；不写 = FANUC 的 G43.4 H.. / G49"
+    },
     "turn_cycles": {
      "enum": [
       "two_block",
