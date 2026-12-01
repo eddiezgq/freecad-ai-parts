@@ -1385,43 +1385,43 @@
   },
   {
    "id": "CAM-137",
-   "test": "tests/test_cam_machine_view.py::test_tool_side_meets_work_side",
-   "category": "kin",
+   "test": "tests/test_cam_dexel_exactness.py::test_tangent_rays_are_not_deleted",
+   "category": "geom",
    "title": {
-    "zh": "整机运动回放：每个采样点刀具一侧与工件一侧算出的刀尖在机床坐标里重合（< 1e-6 mm）",
-    "en": "Machine motion replay: at every sample the tool tip from the tool side and from the work side coincide in machine coordinates (< 1e-6 mm)"
+    "zh": "三向 dexel：射线与刀具侧面相切时不被整根删掉",
+    "en": "Tri-dexel: rays tangent to the tool side are not deleted"
    },
-   "source": "ADR-0152"
+   "source": "V = (L·D + πR²)·ap；书 F.29.3 第 1 条 / book F.29.3 item 1"
   },
   {
    "id": "CAM-138",
-   "test": "tests/test_cam_machine_view.py::test_trace_is_what_collision_check_used",
-   "category": "kin",
+   "test": "tests/test_cam_dexel_exactness.py::test_nearly_along_ray_move_matches_exact_intervals",
+   "category": "geom",
    "title": {
-    "zh": "整机运动回放画的轴位置就是整机仿真查碰撞时逆解的那一组；记位姿不改结论、指纹",
-    "en": "The axis positions drawn in the machine replay are exactly those the machine simulation solved for its collision checks; recording them changes neither verdict nor fingerprint"
+    "zh": "三向 dexel：与 X 差 1° 的走刀与精确扫掠区间一致",
+    "en": "Tri-dexel: move 1° off X matches exact swept intervals"
    },
-   "source": "ADR-0152"
+   "source": "跑道形扫掠体闭式 / closed-form stadium sweep"
   },
   {
    "id": "CAM-139",
-   "test": "tests/test_fc_cam_replay.py::test_machine_motion_replay_clash_turns_red",
-   "category": "must",
+   "test": "tests/test_cam_dexel_exactness.py::test_ball_ramp_along_x_matches_dense_reference",
+   "category": "geom",
    "title": {
-    "zh": "整机画面：撞钳口的那一段钳口标红，轴读数写明撞到什么；关掉还原文档显示",
-    "en": "Machine view: the vise jaw turns red on the colliding move and the axis readout names it; switching off restores the document display"
+    "zh": "三向 dexel：球头沿 X 斜下刀与逐刀位参照一致",
+    "en": "Tri-dexel: ball ramp along X matches dense pose reference"
    },
-   "source": "ADR-0152"
+   "source": "4001 个刀位闭式求交 / 4001 closed-form poses"
   },
   {
    "id": "CAM-140",
-   "test": "tests/test_fc_cam_replay.py::test_machine_motion_replay_five_axis_cone",
-   "category": "kin",
+   "test": "tests/test_cam_dexel_exactness.py::test_flat_slot_edges_have_no_uncut_columns",
+   "category": "geom",
    "title": {
-    "zh": "整机画面：五轴圆锥台在摇篮式五轴上 A 跟锥面转、不超程、没有部件标红",
-    "en": "Machine view: on the trunnion 5-axis machine the cone job tilts A with the cone face, stays within travel and shows no red part"
+    "zh": "三向 dexel：平底刀槽边没有漏切的细柱",
+    "en": "Tri-dexel: no uncut columns at flat end mill slot edges"
    },
-   "source": "ADR-0152"
+   "source": "20 段随机方向直槽 / 20 random slots"
   },
   {
    "id": "CAM-141",
@@ -1442,6 +1442,46 @@
     "en": "Tri-dexel: tilted bull nose does not cut below its lowest point"
    },
    "source": "刀具最低点放在 z = 0 / lowest point at z = 0"
+  },
+  {
+   "id": "CAM-143",
+   "test": "tests/test_cam_machine_view.py::test_tool_side_meets_work_side",
+   "category": "kin",
+   "title": {
+    "zh": "整机运动回放：每个采样点刀具一侧与工件一侧算出的刀尖在机床坐标里重合（< 1e-6 mm）",
+    "en": "Machine motion replay: at every sample the tool tip from the tool side and from the work side coincide in machine coordinates (< 1e-6 mm)"
+   },
+   "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-144",
+   "test": "tests/test_cam_machine_view.py::test_trace_is_what_collision_check_used",
+   "category": "kin",
+   "title": {
+    "zh": "整机运动回放画的轴位置就是整机仿真查碰撞时逆解的那一组；记位姿不改结论、指纹",
+    "en": "The axis positions drawn in the machine replay are exactly those the machine simulation solved for its collision checks; recording them changes neither verdict nor fingerprint"
+   },
+   "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-145",
+   "test": "tests/test_fc_cam_replay.py::test_machine_motion_replay_clash_turns_red",
+   "category": "must",
+   "title": {
+    "zh": "整机画面：撞钳口的那一段钳口标红，轴读数写明撞到什么；关掉还原文档显示",
+    "en": "Machine view: the vise jaw turns red on the colliding move and the axis readout names it; switching off restores the document display"
+   },
+   "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-146",
+   "test": "tests/test_fc_cam_replay.py::test_machine_motion_replay_five_axis_cone",
+   "category": "kin",
+   "title": {
+    "zh": "整机画面：五轴圆锥台在摇篮式五轴上 A 跟锥面转、不超程、没有部件标红",
+    "en": "Machine view: on the trunnion 5-axis machine the cone job tilts A with the cone face, stays within travel and shows no red part"
+   },
+   "source": "ADR-0152"
   }
  ]
 }
