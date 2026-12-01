@@ -21,7 +21,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "analysis/mbd/flexsolid.py", ROOT / "analysis/mbd/flexview.py", ROOT / "analysis/mbd/study.py",
                   ROOT / "analysis/mbd/loads.py", ROOT / "assist/mbd_report.py", ROOT / "assist/mbd_mates.py",
                   ROOT / "freecad_addon/core/mbd_study.py", *ROOT.glob("freecad_addon/fc/mbd_*.py"),
-                  ROOT / "freecad_addon/gui/mbd_assembly_panel.py", ROOT / "assist/mbd_edition.py",
+                  ROOT / "freecad_addon/gui/mbd_assembly_panel.py", ROOT / "assist/mbd_edition.py", ROOT / "assist/mbd_draft.py",
                   ROOT / "freecad_addon/gui/mbd_brand.py",
                   # 问渠 CAD「AI 设计零件」（ADR-0100 42.4）
                   ROOT / "freecad_addon/core/ai_design.py", ROOT / "freecad_addon/gui/ai_design_panel.py",
@@ -31,6 +31,8 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "freecad_addon/core/structural_form.py", ROOT / "freecad_addon/gui/structural_dialog.py",
                   # 机器人库：按端口对接、关节（ADR-0142 第 3 步）
                   ROOT / "freecad_addon/core/attach.py", ROOT / "freecad_addon/gui/joint_panel.py",
+                  # 机器人库：模板关节换件（ADR-0142 第 9 节）
+                  ROOT / "freecad_addon/core/template_load.py", ROOT / "freecad_addon/gui/template_swap.py",
                   # 问渠 CAD「AI 设计整机」（ADR-0115 44.4）
                   ROOT / "freecad_addon/core/robot_design.py", ROOT / "freecad_addon/gui/robot_design_panel.py",
                   ROOT / "freecad_addon/fc/robot_doc.py",

@@ -9,6 +9,9 @@
             {"instance", "hours", "radial_load_n", "speed_rpm"}（轴承：当量动载荷与转速）]，可由 read_csv(路径) 读入
   recent_records: 估算剩余寿命用的最近记录条数（缺省 30）
   whatif: {"load_factor": 0.8, "speed_factor": 1.0}（可选）
+  estimate（可选，线索第 88 条，见 analysis/twin/estimate.py）：{"instance", "samples": {t_s, angle_rad, torque_nm} 或 "csv",
+            "period_s"（运动周期，给了才做变化检测）, 其余参数缺省取书第 48 章的}——卡尔曼滤波、递推最小二乘、逐周期 CUSUM，
+            识别结果按报警分段写成运行记录，并入 records
 
 模型：
   减速器：L = L_r·(T_r/T_av)³·(n_r/n_in)（厂商样本的寿命式；记录有输入转速时直接用，否则 n_in = 输出转速 × 减速比），变工况 Σ 小时 / Lᵢ
@@ -176,9 +179,23 @@ def run(setup: dict) -> dict:
     lf, sf = float(wi.get("load_factor", 1.0)), float(wi.get("speed_factor", 1.0))
     if lf <= 0 or sf <= 0:
         return result.failed("twin", MODULE["version"], setup, "假如的负载、转速倍数须大于 0")
+    est = None
+    if setup.get("estimate"):                         # 线索第 88 条：量测 → 估计、识别、检测 → 运行记录
+        from analysis.twin import estimate as E
+
+        inst = setup["estimate"].get("instance")
+        if inst and inst not in {p["instance"] for p in parts}:
+            return result.failed("twin", MODULE["version"], setup, f"estimate：零件里没有实例 {inst}")
+        try:
+            est = E.run(setup["estimate"])
+        except E.EstimateError as exc:
+            return result.failed("twin", MODULE["version"], setup, f"estimate：{exc}")
+        records = records + est["records"]
     recent = int(setup.get("recent_records", 30))
     now = [assess(p, records, recent=recent) for p in parts]
     data: dict = {"parts": now}
+    if est is not None:
+        data["estimate"] = est
     if wi:
         data["whatif"] = {"load_factor": lf, "speed_factor": sf,
                           "parts": [assess(p, records, load_factor=lf, speed_factor=sf, recent=recent) for p in parts]}
@@ -188,4 +205,6 @@ def run(setup: dict) -> dict:
     data["overall"] = min((p["status"] for p in now), key=lambda s: rank[s])
     # 输出里不重复整份组件数据：只留 id
     slim = {**setup, "parts": [{"instance": p["instance"], "component": p["component"]["id"]} for p in parts]}
+    if isinstance((setup.get("estimate") or {}).get("samples"), Mapping):      # 量测序列不原样回写，只留点数
+        slim["estimate"] = {**setup["estimate"], "samples": f"{len(setup['estimate']['samples'].get('t_s', ()))} 个点"}
     return result.make("twin", MODULE["version"], slim, data, limitations=LIMITS)

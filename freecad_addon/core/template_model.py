@@ -77,6 +77,23 @@ class TemplateModel:
             self.joints.append(jt)
         self.qpos = self.rest_qpos()
 
+    def jid(self, joint: str) -> int:
+        return int(self._mj.mj_name2id(self.m, self._mj.mjtObj.mjOBJ_JOINT, joint))
+
+    def jname(self, jid: int) -> str:
+        return self._mj.mj_id2name(self.m, self._mj.mjtObj.mjOBJ_JOINT, jid) or f"joint_{jid}"
+
+    def bname(self, bid: int) -> str:
+        return self._mj.mj_id2name(self.m, self._mj.mjtObj.mjOBJ_BODY, bid) or f"body_{bid}"
+
+    def joint_frame(self, joint: str) -> tuple[tuple, tuple, int]:
+        """按当前关节角：关节位置（毫米）、轴向（单位向量）、关节所在连杆的上一个连杆 id（执行器外壳跟它走）"""
+        self.d.qpos[:] = self.qpos
+        self._mj.mj_kinematics(self.m, self.d)
+        j = self.jid(joint)
+        return (tuple(float(x) * 1000.0 for x in self.d.xanchor[j]), tuple(float(x) for x in self.d.xaxis[j]),
+                int(self.m.body_parentid[int(self.m.jnt_bodyid[j])]))
+
     def rest_qpos(self) -> list[float]:
         """初始姿态：有关键帧用第一个（一般是 home），没有就用模型的零位 qpos0"""
         q = self.m.key_qpos[0] if self.m.nkey else self.m.qpos0

@@ -2559,8 +2559,18 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 1,
-            "description": "每一级的效率（正驱、反驱相同，可选）；不给时无损"
+            "description": "正驱效率（joint_i 带 joint_j，可选）；不给时无损（ADR-0160）"
+          },
+          "efficiency_back": {
+            "type": "number",
+            "maximum": 1,
+            "description": "反驱效率（负载倒拖 joint_i 时，可选）；≤ 0 表示自锁；不写时等于 efficiency（ADR-0160）"
           }
+        },
+        "dependentRequired": {
+          "efficiency_back": [
+            "efficiency"
+          ]
         }
       }
     }

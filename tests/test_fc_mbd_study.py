@@ -317,3 +317,31 @@ def test_panel_opens_model_file(gui, mbd_free, monkeypatch):
         assert got is not None and got["docx"].is_file()
     finally:
         panel.close()
+
+
+def test_panel_one_sentence_draft(gui):
+    """问渠 CAD 0.7 第 5 项（《多体动力学》书第 43 章线索第 77 条）：一句话起草 → 依据、推导、追问 → 确认 → 模型放进窗口能算"""
+    from assist import mbd_draft as MD
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+    from tests.test_mbd_draft import KINDS, ST, TPL, ref
+
+    good = {"template": TPL["F"], "params": ref("F"), "questions": []}
+    panel = MbdAssemblyPanel(client_factory=lambda: MD.FakeClient(good))
+    try:
+        assert panel.start_draft(ST["F"]) is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.draft_ok.isEnabled() and "3000/50 = 60" in panel.status.text()
+        assert panel.confirm_draft("") is False and "确认人" in panel.status.text()
+        assert panel.confirm_draft("张工") is True
+        assert panel.model_file["name"] == "铰链四杆" and panel.run_btn.isEnabled()
+        assert panel.kind.currentData() == "kinematic" and panel.draft_provenance["drafted_by"] == "ai"
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        bad = {"template": TPL["F"], "params": KINDS["K13"](ref("F"), "F"), "questions": []}     # 重力方向说反了
+        panel.client_factory = lambda: MD.FakeClient(bad)
+        assert panel.start_draft(ST["F"]) is True
+        _pump(gui, lambda: not panel.busy)
+        assert not panel.draft_ok.isEnabled() and "重力方向" in panel.status.text()
+    finally:
+        panel.close()

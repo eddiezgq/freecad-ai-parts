@@ -3,6 +3,7 @@
 
 下面一段“模板关节”（ADR-0142 第 8 节五）：放进文档的开源整机模板，每个转动、移动关节一行，范围按模型的关节限位，
 没有限位的按 ±180° / ±500 mm；“回到初始姿态”。位置由 MuJoCo 算，直接在界面线程里改（不经工具宿主）。
+转动关节每行有“换件”（第 9 节）：换成库里的关节模组，行下面显示型号和结论；转关节后按新姿态重新判。
 """
 
 from __future__ import annotations
@@ -88,6 +89,9 @@ class JointPanel(QtWidgets.QDockWidget):
         self.tpl_rest = QtWidgets.QPushButton(T("回到初始姿态"))
         self.tpl_rest.setToolTip(T("模型带的初始姿态（关键帧，一般是 home）；没有就全零"))
         self.tpl_rows: dict[str, JointRow] = {}
+        self.tpl_boxes: dict[str, QtWidgets.QWidget] = {}
+        self.tpl_swap_buttons: dict[str, QtWidgets.QPushButton] = {}
+        self.tpl_verdicts: dict[str, QtWidgets.QLabel] = {}
         tl.addWidget(self.tpl)
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
@@ -223,10 +227,11 @@ class JointPanel(QtWidgets.QDockWidget):
         return key, template_doc.PLACED.get(tuple(key))
 
     def _tpl_rows(self) -> None:
-        for row in self.tpl_rows.values():
-            self.tpl_list.removeWidget(row)
-            row.deleteLater()
-        self.tpl_rows = {}
+        for box in self.tpl_boxes.values():
+            self.tpl_list.removeWidget(box)
+            box.hide()                       # 删除要等事件循环；先藏起来，免得旧行和新行叠在一起
+            box.deleteLater()
+        self.tpl_rows, self.tpl_boxes, self.tpl_swap_buttons, self.tpl_verdicts = {}, {}, {}, {}
         _, model = self.current_template()
         if model is None:
             return
@@ -235,8 +240,126 @@ class JointPanel(QtWidgets.QDockWidget):
             span = RANGE_DEG if j.kind == "hinge" else RANGE_MM
             lo, hi = (j.lower, j.upper) if j.lower is not None else (-span, span)
             row = JointRow(j.name, j.name, angles[j.name], self.set_template_joint, lo=lo, hi=hi, suffix=j.unit)
+            box = QtWidgets.QWidget()
+            bl = QtWidgets.QVBoxLayout(box)
+            bl.setContentsMargins(0, 0, 0, 0)
+            bl.setSpacing(0)
+            line = QtWidgets.QHBoxLayout()
+            line.addWidget(row, 1)
+            if j.kind == "hinge":
+                b = QtWidgets.QPushButton(T("换件"))
+                b.setToolTip(T("换成库里的关节模组，当场按这个关节的重力力矩校验"))
+                b.clicked.connect(lambda *_, n=j.name: self.open_swap(n))
+                line.addWidget(b)
+                self.tpl_swap_buttons[j.name] = b
+                v = QtWidgets.QLabel("")
+                v.setWordWrap(True)
+                v.setVisible(False)
+                self.tpl_verdicts[j.name] = v
+            bl.addLayout(line)
+            if j.name in self.tpl_verdicts:
+                bl.addWidget(self.tpl_verdicts[j.name])
             self.tpl_rows[j.name] = row
-            self.tpl_list.addWidget(row)
+            self.tpl_boxes[j.name] = box
+            self.tpl_list.addWidget(box)
+        self._show_verdicts()
+
+    # ------------------------------------------------------------ 换件（ADR-0142 第 9 节）
+
+    def open_swap(self, joint: str) -> None:
+        import FreeCAD
+
+        from freecad_addon.fc import template_doc
+        from freecad_addon.gui.template_swap import SwapDialog
+
+        key, model = self.current_template()
+        if model is None:
+            return
+        rec = template_doc.record(FreeCAD.getDocument(key[0]), key[1], joint)
+        dlg = SwapDialog(model, joint, self.host.library().all(), rec["component"] if rec else None, self)
+        if rec:
+            st = rec["settings"]
+            dlg.payload.setValue(st.get("payload_kg", 0.0))
+            dlg.sf.setValue(st.get("safety_factor", 1.2))
+            dlg.speed.setValue(st.get("speed_rpm") or 0.0)
+            dlg.recompute(need=True)
+        if not dlg.exec_():
+            return
+        if dlg.restore:
+            self.unswap_joint(joint)
+        elif dlg.chosen:
+            self.swap_joint(joint, dlg.chosen, dlg.payload.value(), dlg.sf.value(), dlg.speed.value() or None)
+
+    def swap_joint(self, joint: str, component_id: str, payload_kg: float = 0.0, safety_factor: float = 1.2,
+                   speed_rpm: float | None = None) -> dict | None:
+        """换上并判；返回校验结果（engine/smart_actuator.check 的格式加需求说明）"""
+        import FreeCAD
+
+        from freecad_addon.fc import template_doc
+
+        key, model = self.current_template()
+        comp = self.host.lookup(component_id)
+        if model is None or comp is None:
+            return None
+        settings = {"payload_kg": payload_kg, "safety_factor": safety_factor, "speed_rpm": speed_rpm}
+        shown = template_doc.swap(FreeCAD.getDocument(key[0]), key[1], joint, comp, settings)
+        self._judge_swaps()
+        name = comp.get("model", comp["id"])
+        self.status.setText(T(f"已把模板关节 {joint} 换成 {name}") if shown else
+                            T(f"已把模板关节 {joint} 换成 {name}（库里没有它输出端口的位置，3D 里不放，只做校验）"))
+        return template_doc.record(FreeCAD.getDocument(key[0]), key[1], joint)["result"]
+
+    def unswap_joint(self, joint: str) -> bool:
+        import FreeCAD
+
+        from freecad_addon.fc import template_doc
+
+        key, model = self.current_template()
+        if model is None:
+            return False
+        done = template_doc.unswap(FreeCAD.getDocument(key[0]), key[1], joint)
+        if done:
+            self.status.setText(T(f"模板关节 {joint} 已换回原样"))
+        self._show_verdicts()
+        return done
+
+    def _judge_swaps(self) -> None:
+        """换上的关节按当前姿态重新判（连续需求跟姿态变）"""
+        import FreeCAD
+
+        from freecad_addon.core import template_load as L
+        from freecad_addon.fc import template_doc
+
+        key, model = self.current_template()
+        if model is None:
+            return
+        doc = FreeCAD.getDocument(key[0])
+        for joint in template_doc.swaps(doc, key[1]):
+            rec = template_doc.record(doc, key[1], joint)
+            comp = self.host.lookup(rec["component"])
+            if comp is None:
+                continue
+            st = rec["settings"]
+            n = L.need(model, joint, st.get("payload_kg", 0.0))
+            rec["result"] = L.judge(n, comp, st.get("safety_factor", 1.2), st.get("speed_rpm"))
+            rec["result"]["model"] = comp.get("model", comp["id"])
+        self._show_verdicts()
+
+    def _show_verdicts(self) -> None:
+        from freecad_addon.fc import template_doc
+        from freecad_addon.gui.template_swap import COLOR, STATUS_TEXT, detail_text
+
+        key, _ = self.current_template()
+        recs = {} if key is None else template_doc.SWAPS.get(tuple(key), {})
+        for joint, label in self.tpl_verdicts.items():
+            rec = recs.get(joint)
+            r = rec and rec.get("result")
+            label.setVisible(bool(r))
+            if r:
+                st = r["overall"]
+                label.setText(f"<span style='color:{COLOR.get(st, '#000')}'>■</span> "
+                              + T(f"换成 {r['model']}：{T(STATUS_TEXT[st])}"))
+                label.setToolTip(detail_text(r))
 
     def set_template_joint(self, joint: str, value: float) -> None:
         import FreeCAD
@@ -248,6 +371,7 @@ class JointPanel(QtWidgets.QDockWidget):
             return
         angles = template_doc.set_joints(FreeCAD.getDocument(key[0]), key[1], {joint: value})
         self.tpl_rows[joint].show_angle(angles[joint])
+        self._judge_swaps()
         unit = next(j.unit for j in model.joints if j.name == joint)
         self.status.setText(T(f"已把模板关节 {joint} 转到 {angles[joint]:.1f}{unit}"))
 
@@ -262,6 +386,7 @@ class JointPanel(QtWidgets.QDockWidget):
         angles = template_doc.reset(FreeCAD.getDocument(key[0]), key[1])
         for name, row in self.tpl_rows.items():
             row.show_angle(angles[name])
+        self._judge_swaps()
         self.status.setText(T("模板回到初始姿态"))
 
     def closeEvent(self, event) -> None:

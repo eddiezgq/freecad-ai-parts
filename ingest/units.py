@@ -43,6 +43,10 @@ SUFFIX_UNITS: dict[str, str] = {
     "_a": "A",
     "_n": "N",
     "_s": "second",                # 时间（机器人搬运节拍，ADR-0100 42.5）
+    "_deg_s": "degree/second",     # 角速度（多体模型起草，问渠 CAD 0.7 第 5 项）
+    "_n_per_mm": "N/mm",           # 弹簧刚度（同上）
+    "_n_s_per_mm": "N*s/mm",       # 阻尼（同上）
+    "_kg_m3": "kg/m**3",           # 密度（同上）
 }
 
 # 量纲有歧义的字段，只接受白名单中的写法（规范化后的形式）
@@ -51,8 +55,9 @@ _RATIO = {"", "1", "dimensionless", "%", "percent"}
 _SPEED = {"rpm", "r/min", "rev/min", "min^-1", "min-1", "1/min", "rps", "r/s", "rev/s", "°/s", "deg/s"}
 _FREQ = {"Hz", "kHz"}
 _TIME = {"s", "sec", "second", "seconds", "ms"}
+_ANG_SPEED = {"°/s", "deg/s", "rad/s", "rpm", "r/min", "rev/min"}
 WHITELIST: dict[str, set[str]] = {
-    "_arcmin": _ANGLE, "_deg": _ANGLE, "_ratio": _RATIO, "_rpm": _SPEED, "_hz": _FREQ, "_s": _TIME,
+    "_arcmin": _ANGLE, "_deg": _ANGLE, "_ratio": _RATIO, "_rpm": _SPEED, "_hz": _FREQ, "_s": _TIME, "_deg_s": _ANG_SPEED,
 }
 
 # 规格书常见写法 → pint 写法
