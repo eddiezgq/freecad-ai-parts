@@ -502,6 +502,12 @@ def carbon(db, mode, month=None):
         kwh = sum(per_unit.get(u, 0.0) for u in units if u) + shared_pp * len([u for u in units if u])
         products.append({"item": item, "kwh": round(kwh, 2), "co2_kg": round(kwh * f, 2), "ops": len(units),
                          "missing": [u for u in units if u and u not in per_unit]})
+    if month is None and not products:
+        # 月初本月数据过了 12 小时、但还有工序没出件，单件碳足迹算不出：默认看上个月（12-01 评测 Y04 踩过）
+        prev = (d0 - dt.timedelta(days=1)).replace(day=1).strftime("%Y-%m")
+        r = carbon(db, mode, month=prev)
+        if r["products"]:
+            return r
     return {"month": d0.strftime("%Y-%m"), "hours": round(agg.get("E-TOTAL", (0.0, 0.0))[1], 1), "kwh": round(total, 1),
             "t_co2e": round(total * f / 1000, 3), "factor": f, "scope": "范围 2（外购电力）",
             "units": [{"unit": u, "name": UNIT_NAME[u], "kwh": round(agg.get(EN.meter_of(u), (0.0, 0.0))[0], 1),
