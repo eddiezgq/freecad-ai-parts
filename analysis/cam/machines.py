@@ -61,11 +61,54 @@ def save_model(m: dict, env=None) -> Path:
     for a in m.get("axes") or []:
         if "min" in a and "max" in a and a["min"] >= a["max"]:
             raise MachineError(f"{a['id']} 轴行程下限 {a['min']:g} 不小于上限 {a['max']:g}")
+    _check_rotary_center(m)
     d = user_dir(env)
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{m['id']}.json"
     p.write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return p
+
+
+def fill_centers(m: dict, vals: dict) -> None:
+    """窗口里填的回转中心写回机床（ADR-0153）。沿转轴方向的那一格可以空：取另一根回转轴同一格的值，都没有取 0
+    （沿轴向移动不改变转轴）；与转轴垂直的两格有一格空就不写（编程前照旧报“回转中心”）"""
+    rot = [a for a in m.get("axes") or [] if a["type"] == "rotary"]
+    got = {a["id"]: [vals.get(f"center.{a['id']}.{k}") for k in range(3)] for a in rot if f"center.{a['id']}.0" in vals}
+    for a in rot:
+        if a["id"] not in got:
+            continue
+        v = list(got[a["id"]])
+        along = max(range(3), key=lambda k: abs(a["direction"][k]))
+        if v[along] is None:
+            v[along] = next((float(o[along]) for i, o in got.items() if i != a["id"] and o[along] is not None), 0.0)
+        if any(x is None for x in v):
+            a.pop("point_mm", None)
+        else:
+            a["point_mm"] = [float(x) for x in v]
+
+
+def _check_rotary_center(m: dict) -> None:
+    """回转中心要在与转轴垂直的直线轴行程内（ADR-0153：兜住正负号、英制没换成 mm 的错）"""
+    import numpy as np
+
+    lin = {tuple(abs(c) for c in a["direction"]): a for a in m.get("axes") or [] if a["type"] == "linear"}
+    for a in m.get("axes") or []:
+        if a["type"] != "rotary" or "point_mm" not in a or a.get("carrier") != "workpiece":    # 只查带工件的转台
+            continue
+        d = np.abs(np.asarray(a["direction"], float))
+        for k, name in enumerate("XYZ"):
+            e = [0, 0, 0]
+            e[k] = 1
+            ax = lin.get(tuple(e))
+            if ax is None or d[k] > 1e-6 or "min" not in ax or "max" not in ax or ax.get("carrier", "tool") != "tool":
+                continue
+            if k == 2:                     # 竖直方向：回转中心在台面下方，主轴下不到，不查行程，只查在回零位置下方
+                if a["point_mm"][2] >= max(ax["max"], 0.0):
+                    raise MachineError(f"{a['id']} 轴回转中心 Z{a['point_mm'][2]:g} 不在主轴下方：检查正负号、英制要乘 25.4")
+                continue
+            if not ax["min"] - 1e-6 <= a["point_mm"][k] <= ax["max"] + 1e-6:
+                raise MachineError(f"{a['id']} 轴回转中心 {name}{a['point_mm'][k]:g} 不在 {ax['id']} 轴行程 {ax['min']:g} ~ {ax['max']:g} 内："
+                                   "检查正负号、英制要乘 25.4")
 
 
 def _legacy_entry(path: Path, m: dict) -> dict:
@@ -116,6 +159,8 @@ def model(machine_id: str, env=None) -> dict:
 def _view_ok(v: dict) -> bool:
     if v["kind"] in ("mill", "mill_turn") and "gauge_point_mm" not in (v["model"].get("tool") or {}):
         return False                       # 没写刀具基准点（ADR-0141）：编程前报出来，不进运动学
+    if any(a["type"] == "rotary" and "point_mm" not in a for a in v["model"]["axes"]):
+        return False                       # 没写回转中心（ADR-0153）：编程前报出来，不进运动学
     return (MM.is_three_axis(v["model"]) or MM.is_three_plus_two(v["model"]) or MM.is_mill_turn(v["model"])) \
         and all(k in v for k in VIEW_NEED[v["kind"]]) \
         and all(a in v["rapid"] for a in ("xyz" if v["kind"] == "mill" else "xz"))   # 快移缺一个轴也算没填（不然算用时会出错）
@@ -129,6 +174,8 @@ def _missing(m: dict) -> list[str]:
         out.append("轴行程（各轴零点、上下限）")
     if any("rapid" not in a for a in lin):
         out.append("快移速度")
+    if any(a["type"] == "rotary" and "point_mm" not in a for a in m.get("axes") or []):
+        out.append("回转中心（数控系统里的出厂实测值，哈斯 UMC 是设置 255、256、257）")   # ADR-0153
     if m["kind"] in ("mill", "mill_turn") and "gauge_point_mm" not in (m.get("tool") or {}):
         out.append("主轴端面到工作台距离")      # 刀具基准点（ADR-0141）
     if m["kind"] in ("lathe", "mill_turn") and "lathe_home_mm" not in m:

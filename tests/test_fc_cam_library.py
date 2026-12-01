@@ -148,3 +148,21 @@ def test_post_window(gui, homes):
     assert not dlg.save() and "tool_change" in dlg.status.text()
     assert dlg.delete() and not (homes / "posts" / "shop-fanuc.json").exists()
     dlg.close()
+
+
+def test_umc_window_rotary_centers(gui, homes):
+    """ADR-0153：哈斯 UMC-750 没公开回转中心，窗口显示“厂家没公开”；只填 B 的 X、Z 和 C 的 X、Y（设置 255、257、256）保存后能编程；
+    正负号填反报“不在行程内”、不存；连续回转的 C 轴不显示行程格"""
+    from analysis.cam import machines as M
+    from freecad_addon.gui import cam_library as L
+
+    dlg = L.MachineDialog()
+    dlg.list.setCurrentRow(next(k for k, m in enumerate(dlg.models) if m["id"] == "HAAS-UMC-750"))
+    assert "厂家没公开" in dlg.info.toPlainText() and "axis.C.min" not in dlg.fields and "center.B.0" in dlg.fields
+    for k, v in (("center.B.0", "381"), ("center.B.2", "-700"), ("center.C.0", "-381"), ("center.C.1", "-254")):
+        dlg.fields[k].setText(v)
+    assert not dlg.save() and "不在 X 轴行程" in dlg.status.text()
+    dlg.fields["center.B.0"].setText("-381")
+    assert dlg.save(), dlg.status.text()
+    ax = {a["id"]: a for a in M.get("HAAS-UMC-750")["model"]["axes"]}
+    assert ax["B"]["point_mm"] == [-381.0, -254.0, -700.0] and ax["C"]["point_mm"] == [-381.0, -254.0, -700.0]

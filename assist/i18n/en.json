@@ -3685,5 +3685,12 @@
 "模板关节": "Template joints",
 "模板回到初始姿态": "Template back to its initial pose",
 "来自开源仿真模型，不是厂商规格书；只供浏览、对比、做起点，不参加判定": "from an open-source simulation model, not a vendor datasheet; for browsing, comparison and as a starting point only, never used in pass/fail checks",
-"铣削段按 pieces 取": "Milling segments are taken from pieces"
+"铣削段按 pieces 取": "Milling segments are taken from pieces",
+"这台机床的部件外形厂家没公开：整机画面没画、碰撞没查床身和转台，只查了刀具、刀柄与工件、夹具（ADR-0153）": "The maker has not published this machine's component shapes: the machine view does not draw them and collisions with the bed and rotary table are not checked; only the tool, holder, workpiece and fixtures are (ADR-0153)",
+"{} 轴回转中心 Z{} 不在主轴下方：检查正负号、英制要乘 25.4": "{} axis rotary centre Z{} is not below the spindle: check the sign; inch values must be multiplied by 25.4",
+"{} 轴回转中心 {}{} 不在 {} 轴行程 {} ~ {} 内：检查正负号、英制要乘 25.4": "{} axis rotary centre {}{} is outside the {} axis travel {} ~ {}: check the sign; inch values must be multiplied by 25.4",
+"回转中心（数控系统里的出厂实测值，哈斯 UMC 是设置 255、256、257）": "rotary centres (factory-measured values stored in the control; on a Haas UMC, settings 255, 256, 257)",
+"    回转中心：{}": "    Rotary centre: {}",
+"{} 轴回转中心 {} mm": "{} axis rotary centre {} mm",
+"厂家没公开——按本机数控系统里的出厂实测值填（哈斯 UMC：设置 255、256、257）": "not published by the maker — enter the factory-measured values stored in this machine's control (Haas UMC: settings 255, 256, 257)"
 }

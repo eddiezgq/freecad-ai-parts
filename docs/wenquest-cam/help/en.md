@@ -224,6 +224,15 @@ Example (Pro): use `examples\03-cone-5axis\cone.step` in the installation folder
 3. Double-click the operation and press "OK" to confirm, double-click the job and press "Calculate and check": a FANUC `G43.4` program comes out; switch the controller to Siemens and calculate again for a `TRAORI` program.
 In the source repository the same frustum can be calculated without the GUI: `python examples/wenquest-cam/03-cone-5axis/build.py` (the `.nc` and `.mpf` files in the folder come from it).
 
+**Real 5-axis machines (Haas UMC-500 / 750 / 1000)**: built from Haas's specification page and the *UMC Operator's Manual Supplement*, with every number sourced. The rotary centres (where the B and C centrelines are) are not published: each machine is measured at the factory and the values are stored in control settings 255, 256 and 257, so programming reports "rotary centres" until you fill them in.
+In the Machines window select the machine, choose "Copy as my machine" and enter the control's values: B axis rotary centre X = setting 255, B axis rotary centre Z = setting 257, C axis rotary centre Y = setting 256, C axis rotary centre X the same as B;
+the box along each axis (B's Y, C's Z) may be left empty and is filled in automatically. If setting 9 is inches, multiply by 25.4. The machine uses Haas's own machine coordinates (each axis is 0 at home and travels negative); a wrong sign or a value left in inches is rejected on save as "outside the travel".
+For the UMC-500 and UMC-1000 only the manual and brochure could be read this time, so rapids and tool-change time must also be entered from the machine. Haas G234 (TCPC) and G254 (DWO) are not output yet: the program writes X Y Z B C machine positions solved from the rotary centres (set G54 to 0), so a centre that is 0.1 mm off moves the tool tip by up to 0.2 mm — always enter this machine's values.
+The makers' documents do not state the positive rotary directions, so the ISO convention is used; before the first part, dry-run in single block, watch which way the platter tilts for positive B and turns for positive C, and if it differs from what the program expects, flip that axis's `direction` in the machine file.
+The bed, trunnion and platter shapes are not published, so the machine view draws only the tool and workpiece and collisions are checked only between tool, holder, workpiece and fixtures (the checklist says so).
+
+![Machines window: enter the Haas UMC-750 rotary centres from the control](img/en-machine-umc.png)
+
 # Mill-turn
 
 On mill-turn centres (such as the example EX-MT-CY: X, Y, Z, C axes, live tools) one program can hold turning operations and live-tool milling:

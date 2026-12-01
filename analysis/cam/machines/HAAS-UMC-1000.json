@@ -1,0 +1,89 @@
+{
+ "format": "cam-machine/1",
+ "id": "HAAS-UMC-1000",
+ "name": "Haas UMC-1000 五轴加工中心",
+ "example": false,
+ "source": "哈斯《UMC Operator's Manual Supplement》2020 英文版 PDF（https://www.haascnc.com/content/dam/haascnc/en/service/manual/supplement/english---umc-operator%27s-manual-supplement---2020.pdf，2026-12-01 读）规格表：行程 X 1016 mm、Y 635 mm、Z 635 mm；主轴端面到台面 102 ~ 737 mm；B 轴 −35° ~ +120°；C 轴 360°；台面直径 635 mm、最大载重 454 kg。哈斯 UMC 系列四页样本 24.11（https://www.haascnc.com/content/dam/haascnc/assets/seriesflyers/24.11_UMC_4_Pager.pdf，2026-12-01 读）：标准主轴 8100 r/min、30 hp（22.4 kW），30+1 把刀。坐标按 ADR-0153：用哈斯本机的机床坐标，各轴回零位置为 0、行程在负方向，主轴端面在回零时就在原点（刀具基准点 0/0/0），B0 时台面高度 = −主轴端面到台面最大距离；B 轴平行 Y 轴（手册：设置 255、257 是 B 轴中心相对 X、Z 回零位置的距离）、C 轴平行 Z 轴、两轴相交；回转中心没公开（每台出厂实测，在数控系统设置 255、256、257 里），按本机值填好后才能编程；回转轴正方向厂家资料没写，按 ISO 841 写，首件前单段空走核对；哈斯的 G234 刀尖跟随、G254 动态工件坐标内置后处理还不出，程序按机床模型逆解写各轴位置；这两份资料没给：快移、换刀时间、回转轴快移、传动效率、部件外形（产品页这次没读到）",
+ "kind": "mill",
+ "controller": {
+  "family": "other",
+  "model": "Haas Control"
+ },
+ "spindle": {
+  "max_rpm": 8100,
+  "power_kw": 22.4
+ },
+ "axes": [
+  {
+   "id": "X",
+   "type": "linear",
+   "carrier": "tool",
+   "direction": [
+    1,
+    0,
+    0
+   ],
+   "min": -1016.0,
+   "max": 0.0
+  },
+  {
+   "id": "Y",
+   "type": "linear",
+   "carrier": "tool",
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "min": -635.0,
+   "max": 0.0
+  },
+  {
+   "id": "Z",
+   "type": "linear",
+   "carrier": "tool",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "min": -635.0,
+   "max": 0.0
+  },
+  {
+   "id": "B",
+   "type": "rotary",
+   "carrier": "workpiece",
+   "direction": [
+    0,
+    -1,
+    0
+   ],
+   "min": -35.0,
+   "max": 120.0
+  },
+  {
+   "id": "C",
+   "type": "rotary",
+   "carrier": "workpiece",
+   "direction": [
+    0,
+    0,
+    -1
+   ],
+   "continuous": true
+  }
+ ],
+ "tool": {
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "gauge_point_mm": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+}
