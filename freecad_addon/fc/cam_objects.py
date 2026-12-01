@@ -1319,6 +1319,8 @@ def _mill_op_from_plan(setup, spec, row):
         op.HoleData = json.dumps({"d": spec["d"], "holes": [list(h) for h in spec["holes"]], **({"pitch": spec["pitch"]} if "pitch" in spec else {})})
     if spec["type"] == "chamfer":                  # 倒角：哪些倒角面、多宽
         op.HoleData = json.dumps({"faces": spec["faces"], "width": spec["width"]})
+    if spec["type"] in ("pocket", "adaptive", "rest", "drill") and spec.get("faces"):   # 起草按面点选的（各型腔各自选刀、只钻孔表里的孔）
+        op.Geometry = [(job_of(setup).Model, f) for f in spec["faces"]]
     op.Check = "在样本范围内" if row["status"] == "pass" else "待确认"
     regenerate(op)
     return op
@@ -1409,7 +1411,9 @@ def add_op(setup, kind: str):
         pairs = [(sp, r) for sp, r in zip(plan["ops"], plan["card"], strict=True) if sp["type"] == kind]
         if not pairs:
             raise CamObjError("；".join(plan["notes"]) or f"零件上没有能{MILL_KINDS[kind]}的几何")
-        used = [_js(o, "HoleData", {}) for o in ops(setup) if o.OpKind == kind]
+        used = [_js(o, "HoleData", {}) | ({"faces": [sub for (_o, subs) in o.Geometry for sub in subs]}
+                                          if kind in ("pocket", "adaptive", "rest", "drill") and o.Geometry else {})
+                for o in ops(setup) if o.OpKind == kind]       # 型腔、钻孔按点选的面区分（各型腔各自选刀时有几道）
         free = [pr for pr in pairs if not any(u.get("holes", []) == [list(h) for h in pr[0].get("holes", [])] and u.get("faces") == pr[0].get("faces")
                                               for u in used)] or pairs   # 孔工序：先取还没加的那一组孔
         spec, row = free[0]

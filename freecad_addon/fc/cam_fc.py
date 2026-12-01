@@ -48,21 +48,42 @@ def _bit(tool: dict):
 
 
 def pocket_floors(shape, top: float) -> list[str]:
-    """型腔底：朝上、低于顶面的平面；沉孔的环形底面不算（沉孔另有工序，ADR-0106 Q3b）"""
+    """型腔底：朝上、低于顶面的平面。孔上的平面不算（ADR-0106 Q3b；书第 30 章 30-④）：
+    边全是以某个孔的轴为圆心的整圆的平面——沉孔的环形底面（沉孔另有工序）、平底盲孔的孔底（归孔，钻孔或螺旋铣孔做）。"""
     from freecad_addon.fc import cam_doc
 
-    cb = [(h["x"], h["y"], h["cbore"]["d"]) for h in cam_doc.mill_holes(shape) if h["cbore"]]
+    axes = [(h["x"], h["y"]) for h in cam_doc.mill_holes(shape)]
     out = []
     for i, f in enumerate(shape.Faces):
         if type(f.Surface).__name__ != "Plane":
             continue
         n = f.normalAt(*f.ParameterRange[0::2])
         if n.z > 1 - 1e-9 and shape.BoundBox.ZMin + 1e-6 < f.BoundBox.ZMax < top - 1e-6:
-            bb = f.BoundBox
-            if any(abs(bb.Center.x - x) < 1e-3 and abs(bb.Center.y - y) < 1e-3 and abs(bb.XLength - d) < 1e-3 for x, y, d in cb):
+            if axes and _on_hole(f, axes):
                 continue
             out.append(f"Face{i + 1}")
     return out
+
+
+def hole_floor(shape, x: float, y: float, top: float) -> str | None:
+    """孔 (x, y) 的平底（朝上、只有一圈圆边、圆心在孔轴上的平面）的面名；没有（通孔、钻尖底）为 None"""
+    for i, f in enumerate(shape.Faces):
+        if type(f.Surface).__name__ != "Plane" or len(f.Edges) != 1:
+            continue
+        n = f.normalAt(*f.ParameterRange[0::2])
+        if n.z > 1 - 1e-9 and f.BoundBox.ZMax < top - 1e-6 and _on_hole(f, [(x, y)]):
+            return f"Face{i + 1}"
+    return None
+
+
+def _on_hole(face, axes) -> bool:
+    """平面的边全是圆、圆心都在同一个孔的轴上：孔底或沉孔底"""
+    cs = []
+    for e in face.Edges:
+        if type(e.Curve).__name__ != "Circle":
+            return False
+        cs.append((e.Curve.Center.x, e.Curve.Center.y))
+    return any(all(abs(cx - x) < 1e-3 and abs(cy - y) < 1e-3 for cx, cy in cs) for x, y in axes)
 
 
 OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
