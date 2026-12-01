@@ -9,6 +9,7 @@ from __future__ import annotations
 from freecad_addon.core.template_model import Body, Geom, TemplateModel
 
 PLACED: dict[tuple[str, str], TemplateModel] = {}      # (文档名, 组名) → 模型
+LISTENERS: list = []                                   # 放进新模板后通知（关节窗口刷新）
 TESS_MM = 0.5
 
 
@@ -84,6 +85,8 @@ def place(model: TemplateModel, label: str, doc=None) -> str:
         grp.addObject(o)
     doc.recompute()
     PLACED[(doc.Name, grp.Name)] = model
+    for fn in LISTENERS[:]:
+        fn()
     return grp.Name
 
 

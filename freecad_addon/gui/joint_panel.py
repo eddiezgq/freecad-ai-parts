@@ -1,8 +1,13 @@
 """“关节”窗口（ADR-0142 第 7 节三、四）：每个关节一个滑块和数字框，松开才转；全部回零；指定基座；
 选中一个已连接的接口标记“转 90°”。都经工具宿主调用 set_joint、set_ground、turn_connection，与 AI 走同一套工具。
+
+下面一段“模板关节”（ADR-0142 第 8 节五）：放进文档的开源整机模板，每个转动、移动关节一行，范围按模型的关节限位，
+没有限位的按 ±180° / ±500 mm；“回到初始姿态”。位置由 MuJoCo 算，直接在界面线程里改（不经工具宿主）。
 """
 
 from __future__ import annotations
+
+import math
 
 from PySide import QtCore, QtWidgets
 
@@ -12,10 +17,14 @@ from freecad_addon.gui.host import ToolsHost, get_host
 RANGE_DEG = 180
 
 
-class JointRow(QtWidgets.QWidget):
-    """一个关节：名字、滑块（−180°…180°）、数字框"""
+RANGE_MM = 500
 
-    def __init__(self, joint: str, title: str, angle: float, apply, parent=None):
+
+class JointRow(QtWidgets.QWidget):
+    """一个关节：名字、滑块（缺省 −180°…180°）、数字框"""
+
+    def __init__(self, joint: str, title: str, angle: float, apply, parent=None,
+                 lo: float = -RANGE_DEG, hi: float = RANGE_DEG, suffix: str = "°"):
         super().__init__(parent)
         self.joint = joint
         self._apply = apply
@@ -23,11 +32,11 @@ class JointRow(QtWidgets.QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         self.label = QtWidgets.QLabel(title)
         self.slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
-        self.slider.setRange(-RANGE_DEG, RANGE_DEG)
+        self.slider.setRange(math.floor(lo), math.ceil(hi))
         self.spin = QtWidgets.QDoubleSpinBox()
-        self.spin.setRange(-RANGE_DEG, RANGE_DEG)
+        self.spin.setRange(lo, hi)
         self.spin.setDecimals(1)
-        self.spin.setSuffix("°")
+        self.spin.setSuffix(suffix)
         lay.addWidget(self.label, 2)
         lay.addWidget(self.slider, 5)
         lay.addWidget(self.spin, 1)
@@ -70,13 +79,32 @@ class JointPanel(QtWidgets.QDockWidget):
                                       "（安装面孔位横竖颠倒时用）"))
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
+        # 模板关节（ADR-0142 第 8 节五）
+        self.tpl_box = QtWidgets.QGroupBox(T("模板关节"))
+        tl = QtWidgets.QVBoxLayout(self.tpl_box)
+        self.tpl = QtWidgets.QComboBox()
+        self.tpl.setToolTip(T("放进文档的开源整机模板；关节范围按模型的限位"))
+        self.tpl_list = QtWidgets.QVBoxLayout()
+        self.tpl_rest = QtWidgets.QPushButton(T("回到初始姿态"))
+        self.tpl_rest.setToolTip(T("模型带的初始姿态（关键帧，一般是 home）；没有就全零"))
+        self.tpl_rows: dict[str, JointRow] = {}
+        tl.addWidget(self.tpl)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        inner = QtWidgets.QWidget()
+        inner.setLayout(self.tpl_list)
+        scroll.setWidget(inner)
+        tl.addWidget(scroll, 1)
+        tl.addWidget(self.tpl_rest)
+        self.tpl_box.setVisible(False)
         lay.addWidget(self.hint)
         lay.addLayout(self.list)
         lay.addWidget(self.zero_button)
         lay.addLayout(ground)
         lay.addWidget(self.turn_button)
         lay.addWidget(self.status)
-        lay.addStretch(1)
+        lay.addWidget(self.tpl_box, 1)
+        lay.addStretch(0)
         self.setWidget(body)
         self.zero_button.clicked.connect(lambda *_: self.zero_all())
         self.turn_button.clicked.connect(lambda *_: self.turn_selected())
@@ -84,7 +112,13 @@ class JointPanel(QtWidgets.QDockWidget):
         self.done.connect(self._done, QtCore.Qt.QueuedConnection)
         self.scene.connect(self.refresh, QtCore.Qt.QueuedConnection)
         self.host.listeners.append(self._on_tool)
+        self.tpl.currentIndexChanged.connect(lambda *_: self._tpl_rows())
+        self.tpl_rest.clicked.connect(lambda *_: self.template_rest())
+        from freecad_addon.fc import template_doc
+
+        template_doc.LISTENERS.append(self.templates_changed)
         self.refresh()
+        self.refresh_templates()
 
     # ------------------------------------------------------------ 显示
 
@@ -158,7 +192,83 @@ class JointPanel(QtWidgets.QDockWidget):
             self.status.setText(T(f"已{what}"))
         self.refresh()
 
+    # ------------------------------------------------------------ 模板关节（ADR-0142 第 8 节五）
+
+    def templates_changed(self) -> None:
+        self.refresh_templates()
+
+    def refresh_templates(self, select: tuple[str, str] | None = None) -> None:
+        import FreeCAD
+
+        from freecad_addon.fc import template_doc
+
+        keep = select or self.tpl.currentData()
+        alive = template_doc.placed()
+        self.tpl.blockSignals(True)
+        self.tpl.clear()
+        for d, g in alive:
+            self.tpl.addItem(FreeCAD.getDocument(d).getObject(g).Label, (d, g))
+        idx = self.tpl.findData(keep) if keep else -1
+        self.tpl.setCurrentIndex(idx if idx >= 0 else self.tpl.count() - 1)
+        self.tpl.blockSignals(False)
+        self.tpl_box.setVisible(bool(alive))
+        self._tpl_rows()
+
+    def current_template(self):
+        key = self.tpl.currentData()
+        if not key:
+            return None, None
+        from freecad_addon.fc import template_doc
+
+        return key, template_doc.PLACED.get(tuple(key))
+
+    def _tpl_rows(self) -> None:
+        for row in self.tpl_rows.values():
+            self.tpl_list.removeWidget(row)
+            row.deleteLater()
+        self.tpl_rows = {}
+        _, model = self.current_template()
+        if model is None:
+            return
+        angles = model.angles()
+        for j in model.joints:
+            span = RANGE_DEG if j.kind == "hinge" else RANGE_MM
+            lo, hi = (j.lower, j.upper) if j.lower is not None else (-span, span)
+            row = JointRow(j.name, j.name, angles[j.name], self.set_template_joint, lo=lo, hi=hi, suffix=j.unit)
+            self.tpl_rows[j.name] = row
+            self.tpl_list.addWidget(row)
+
+    def set_template_joint(self, joint: str, value: float) -> None:
+        import FreeCAD
+
+        from freecad_addon.fc import template_doc
+
+        key, model = self.current_template()
+        if model is None:
+            return
+        angles = template_doc.set_joints(FreeCAD.getDocument(key[0]), key[1], {joint: value})
+        self.tpl_rows[joint].show_angle(angles[joint])
+        unit = next(j.unit for j in model.joints if j.name == joint)
+        self.status.setText(T(f"已把模板关节 {joint} 转到 {angles[joint]:.1f}{unit}"))
+
+    def template_rest(self) -> None:
+        import FreeCAD
+
+        from freecad_addon.fc import template_doc
+
+        key, model = self.current_template()
+        if model is None:
+            return
+        angles = template_doc.reset(FreeCAD.getDocument(key[0]), key[1])
+        for name, row in self.tpl_rows.items():
+            row.show_angle(angles[name])
+        self.status.setText(T("模板回到初始姿态"))
+
     def closeEvent(self, event) -> None:
         if self._on_tool in self.host.listeners:
             self.host.listeners.remove(self._on_tool)
+        from freecad_addon.fc import template_doc
+
+        if self.templates_changed in template_doc.LISTENERS:
+            template_doc.LISTENERS.remove(self.templates_changed)
         super().closeEvent(event)
