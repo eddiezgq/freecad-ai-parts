@@ -3,6 +3,9 @@
 
 筛选与详情的整理在 core/browser.py、分类树在 kb/taxonomy.py（纯函数）；“放入布局”经共用工具宿主调用 place_component，
 与 AI 走同一套工具。
+
+整机模板（ADR-0142 第 8 节）：树上“整机模板”下的节点列开源整机模板；详情写来源、许可证、固定提交；
+MuJoCo Menagerie 的模型“下载并放入”：按固定提交下到本机缓存（kb 只存索引），用 MuJoCo 算位置，关节在“关节”窗口里转。
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from freecad_addon.gui import view_drop
 from freecad_addon.gui.host import ToolsHost, _parse, get_host
 from freecad_addon.gui.structural_dialog import StructuralDialog
 from kb import completeness, taxonomy
+from kb import templates as tpl
 
 
 class _DragTable(QtWidgets.QTableWidget):
@@ -42,6 +46,7 @@ class _DragTable(QtWidgets.QTableWidget):
 class LibraryBrowser(QtWidgets.QDockWidget):
     placed = QtCore.Signal(object)  # 后台线程中工具调用完成后，排队回到界面线程
     generated = QtCore.Signal(object)  # 结构件生成完成（ADR-0142 第 2 步），同上
+    template_ready = QtCore.Signal(object)  # 模板下载、读好（ADR-0142 第 8 节），回到界面线程放进文档
 
     def __init__(self, parent: QtWidgets.QWidget | None = None, host: ToolsHost | None = None):
         super().__init__(T("AI Parts 零件库"), parent)
@@ -74,6 +79,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.detail = QtWidgets.QTextBrowser()
+        self.detail.setOpenExternalLinks(True)
         self.place_button = QtWidgets.QPushButton(T("放入布局"))
         self.attach_button = QtWidgets.QPushButton(T("接到选中的接口"))
         self.attach_button.setToolTip(T("先在 3D 视图里选一个空着的接口标记，再点这里：程序挑配得上的接口接好，不用输坐标；"
@@ -118,6 +124,9 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.generated.connect(self._generated, QtCore.Qt.QueuedConnection)
         self._rows: list[core.Row] = []
         self._outline: list[taxonomy.Node] = []
+        self._templates: list[dict] = []
+        self._tpl_rows: list[dict] = []
+        self.template_ready.connect(self._template_ready, QtCore.Qt.QueuedConnection)
         self.reload_tree()
         self.install_drop()
 
@@ -126,7 +135,12 @@ class LibraryBrowser(QtWidgets.QDockWidget):
     def reload_tree(self) -> None:
         """按当前的库重建分类树（企业库换了、导入了新零件后调用）；尽量保持原来选中的节点"""
         keep = self.node_key()
-        self._outline = taxonomy.outline(taxonomy.load(), self.host.library().all())
+        try:
+            self._templates = tpl.templates()
+        except (OSError, ValueError) as exc:          # 模板索引坏了不影响零件
+            self._templates = []
+            self.status.setText(T(f"整机模板读不出来：{exc}"))
+        self._outline = taxonomy.outline(taxonomy.load(), self.host.library().all(), self._templates)
         self.tree.blockSignals(True)
         self.tree.clear()
         en = lang() != "zh"
@@ -213,6 +227,10 @@ class LibraryBrowser(QtWidgets.QDockWidget):
     def refresh(self) -> None:
         node = self.node()
         cat, path = self.current_category, self.param.currentData()
+        if cat == tpl.CATEGORY:
+            self._refresh_templates(node)
+            return
+        self._tpl_rows = []
         lo, hi = self._num(self.lo.text()), self._num(self.hi.text())
         ranges = {path: (lo, hi)} if path and (lo is not None or hi is not None) else None
         self._rows = core.rows(self.host.library().all(), cat, self.text.text(), ranges,
@@ -231,12 +249,120 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self._show_detail()
 
     def selected(self) -> core.Row | None:
+        if self._tpl_rows:
+            return None
         idx = self.table.currentRow()
         return self._rows[idx] if 0 <= idx < len(self._rows) and self.table.selectedItems() else None
+
+    # ------------------------------------------------------------ 整机模板（ADR-0142 第 8 节）
+
+    def _refresh_templates(self, node) -> None:
+        ids = set(node.ids) if node is not None else set()
+        text = self.text.text().strip().lower()
+        self._rows = []
+        self._tpl_rows = [t for t in self._templates if t["id"] in ids
+                          and (not text or text in f"{t['vendor']} {t['name_en']} {t['name']}".lower())]
+        self._tpl_rows.sort(key=lambda t: (t["vendor"], t["name_en"]))
+        heads = ["厂商", "型号", "类型", "自由度", "许可证"]
+        self.table.setColumnCount(len(heads))
+        self.table.setHorizontalHeaderLabels([T(h) for h in heads])
+        self.table.setRowCount(len(self._tpl_rows))
+        zh = lang() == "zh"
+        for i, t in enumerate(self._tpl_rows):
+            kind = tpl.TYPE_NAMES[t["template_type"]][0 if zh else 1]
+            for j, text_ in enumerate([t["vendor"], t["name"] if zh else t["name_en"], kind, str(t["dof"]),
+                                       t["source"]["license"]]):
+                self.table.setItem(i, j, QtWidgets.QTableWidgetItem(text_))
+        self.table.resizeColumnsToContents()
+        self.status.setText(T(f"{len(self._tpl_rows)} 台整机模板"))
+        self._show_detail()
+
+    def selected_template(self) -> dict | None:
+        idx = self.table.currentRow()
+        ok = 0 <= idx < len(self._tpl_rows) and self.table.selectedItems()
+        return self._tpl_rows[idx] if ok else None
+
+    def _template_detail(self, t: dict) -> None:
+        esc = html.escape
+        s = t["source"]
+        zh = lang() == "zh"
+        origin = {"menagerie": "MuJoCo Menagerie", "robot_descriptions": "robot_descriptions"}[s["origin"]]
+        url = tpl.repo_url(t)
+        rows = [("类型", tpl.TYPE_NAMES[t["template_type"]][0 if zh else 1]), ("自由度", f"{t['dof']}（{T('来自开源仿真模型，不是厂商规格书；只供浏览、对比、做起点，不参加判定')}）"),
+                ("来源", origin), ("许可证", s["license"]), ("署名", s["attribution"]),
+                ("固定提交", s["commit"]), ("模型文件", s["model_path"])]
+        body = "".join(f"<tr><td>{esc(T(k))}</td><td>{esc(v)}</td></tr>" for k, v in rows)
+        can = tpl.placeable(t)
+        how = (T("点“下载并放入”：按固定提交从 GitHub 下这台的模型到本机缓存（不上传），放进文档；关节在“关节”窗口里转。")
+               if can else T("这台是 URDF 模型，这一步只能浏览、看来源；放进文档以后再做。"))
+        self.detail.setHtml(f"<h3>{esc(t['name'] if zh else t['name_en'])}</h3>"
+                            f"<table cellspacing='0' cellpadding='3' border='1'>{body}</table>"
+                            f"<p><a href='{esc(url)}'>{esc(url)}</a></p><p>{esc(how)}</p>")
+        self.place_button.setText(T("下载并放入"))
+        self.place_button.setEnabled(can)
+        self.attach_button.setEnabled(False)
+
+    def place_template(self, t: dict, confirm: bool = True, fetch=None, root=None) -> bool:
+        """下载（下过的不再下）并读模型，在后台线程里做；读好后回到界面线程放进当前文档"""
+        import threading
+
+        from freecad_addon.core import template_fetch
+
+        if not tpl.placeable(t):
+            self.status.setText(T("这台是 URDF 模型，这一步只能浏览"))
+            return False
+        kw = {"root": root} if root is not None else {}
+        if confirm and template_fetch.cached(t, **kw) is None:
+            s = t["source"]
+            ask = T(f"从 GitHub 按固定提交 {s['commit'][:12]} 下载 {t['name_en']} 的模型（许可证 {s['license']}），"
+                    f"存到本机缓存，不上传。模型文件有大有小，几兆到几十兆。继续吗？")
+            if QtWidgets.QMessageBox.question(self, T("下载并放入"), ask) != QtWidgets.QMessageBox.Yes:
+                return False
+        self.place_button.setEnabled(False)
+        self.status.setText(T(f"正在下载 {t['name_en']} …"))
+
+        def work():
+            try:
+                from freecad_addon.core.template_model import TemplateModel
+
+                args = {"progress": lambda i, n: None, **kw}
+                if fetch is not None:
+                    args["fetch"] = fetch
+                path = template_fetch.download(t, **args)
+                self.template_ready.emit((t, TemplateModel(path)))
+            except Exception as exc:  # noqa: BLE001 —— 网络、模型读不了：写在状态行
+                self.template_ready.emit((t, exc))
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def _template_ready(self, item) -> None:
+        from freecad_addon.fc import template_doc
+
+        t, model = item
+        self.place_button.setEnabled(True)
+        if isinstance(model, Exception):
+            self.status.setText(T(f"没有放入 {t['name_en']}：{model}"))
+            return
+        label = t["name"] if lang() == "zh" else t["name_en"]
+        group = template_doc.place(model, label)
+        self.last_template = group
+        self.status.setText(T(f"已放入 {label}（{len(model.joints)} 个关节，在“关节”窗口里转）"))
 
     # ------------------------------------------------------------ 详情
 
     def _show_detail(self) -> None:
+        if self._tpl_rows or self.current_category == tpl.CATEGORY:
+            t = self.selected_template()
+            if t is not None:
+                self._template_detail(t)
+                return
+            self.place_button.setText(T("下载并放入"))
+            self.place_button.setEnabled(False)
+            self.attach_button.setEnabled(False)
+            self.detail.setHtml(T("<p style='color:#666'>选一台整机模板查看来源与许可证。</p>"))
+            return
+        self.place_button.setText(T("放入布局"))
         row = self.selected()
         self.place_button.setEnabled(row is not None)
         self.attach_button.setEnabled(row is not None)
@@ -271,6 +397,9 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             self.instances = {i["instance"] for i in layout.get("instances", [])}
 
     def place_selected(self) -> str | None:
+        t = self.selected_template() if self._tpl_rows else None
+        if t is not None:
+            return t["id"] if self.place_template(t) else None
         row = self.selected()
         if row is None:
             return None
