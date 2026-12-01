@@ -15,12 +15,35 @@ from __future__ import annotations
 
 import itertools
 import math
+import numbers
 
 CLEAR = 2.0  # 车削：离开工件端面 / 外圆的安全距离（mm）
 
 
 class CamError(ValueError):
     pass
+
+
+MAX_PASSES = 10000  # 一个刀路生成器最多走的层数 / 环数：超过就是步距错了（0、NaN 或小得离谱），报错而不是一直算下去
+
+
+def _step(name, v) -> float:
+    """步距类参数（切深、行距、每层下刀）入口检查：必须是有限的正数，否则分层 / 加环的循环不收敛"""
+    if not isinstance(v, numbers.Real) or isinstance(v, bool) or not math.isfinite(v) or v <= 0:
+        raise CamError(f"{name} 要是大于 0 的有限数：{v!r}")
+    return float(v)
+
+
+def _passes(name, n) -> int:
+    if n > MAX_PASSES:
+        raise CamError(f"{name}要走 {n} 层（圈），超过上限 {MAX_PASSES}：步距太小，检查切深 / 行距")
+    return n
+
+
+def _layers(depth, step_down) -> int:
+    """分层铣：层数 = ⌈深度 / 每层下刀⌉，至少 1 层"""
+    step_down = _step("每层下刀 ap", step_down)
+    return _passes("分层铣", max(1, math.ceil(depth / step_down - 1e-9)))
 
 
 # ---------------------------------------------------------------- 车削轮廓
@@ -204,8 +227,10 @@ def _follow(prof, f, stock_d, clear=CLEAR):
 def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=True, nose_r=0.0, clear=CLEAR, retract=0.5):
     """分层粗车（相当于 FANUC G71，展开成直线段）：每层直径减 2×ap，车到碰到留余量的轮廓为止；
     最后（profile_pass）沿留余量的轮廓走一刀，去掉分层留下的台阶（刀尖圆弧 nose_r 补偿）。"""
+    ap = _step("粗车切深 ap", ap)
     tgt = with_allowance(profile, allow_r, allow_z)
     dmin = min(d for _, d in tgt)
+    _passes("分层粗车", math.ceil(max(0.0, stock_d - dmin) / (2 * ap)))
     mv = [{"t": "comment", "text": f"分层粗车（每层 ap={ap:g}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
     d = stock_d
     while d > dmin + 1e-6:
@@ -447,7 +472,9 @@ def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clea
     dmax = max(d for _, d in inner)
     if hole_d >= min(d for _, d in inner) - 1e-9:
         raise CamError(f"预钻孔 Ø{hole_d:g} 不小于内孔最小直径")
+    ap = _step("镗孔切深 ap", ap)
     tgt = [(z, d - 2 * allow_r) for z, d in inner]
+    _passes("粗镗", math.ceil(max(0.0, dmax - 2 * allow_r - hole_d) / (2 * ap)))
     mv = [{"t": "comment", "text": f"粗镗（每层 ap={ap:g}，留余量 {allow_r:g}）"}]
     d = hole_d
     while d < dmax - 2 * allow_r - 1e-6:
@@ -511,7 +538,7 @@ def mill_slot(a, b, width, depth, tool_d, step_down, f, f_plunge, safe=5.0):
         raise CamError(f"槽宽 {width:g} 小于刀具直径 {tool_d:g}")
     off = (width - tool_d) / 2
     ring = stadium(a, b, off) if off > 1e-6 else None
-    layers = max(1, math.ceil(depth / step_down - 1e-9))
+    layers = _layers(depth, step_down)
     mv = [{"t": "comment", "text": f"铣槽：宽 {width:g} 深 {depth:g}，刀具 Ø{tool_d:g}，分 {layers} 层"},
           {"t": "rapid", "x": a[0], "y": a[1], "z": safe}, {"t": "rapid", "x": a[0], "y": a[1], "z": 0.5}]
     for k in range(layers):
@@ -529,14 +556,19 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
     """矩形型腔（圆角 corner_r）：刀心可走的区域是向内偏一个刀具半径的矩形；每层从中心斜线下刀，由里往外一圈圈铣，
     最外一圈贴着型腔壁。刀具半径大于转角圆角时转角会留料（检查里报残留）。"""
     x0, y0, x1, y1 = rect
+    tool_d = _step("刀具直径", tool_d)
+    stepover = _step("行距（刀径的倍数）stepover", stepover)
+    layers = _layers(depth, step_down)
     rt = tool_d / 2
     ix0, iy0, ix1, iy1 = x0 + rt, y0 + rt, x1 - rt, y1 - rt
     if ix1 < ix0 - 1e-9 or iy1 < iy0 - 1e-9:
         raise CamError(f"型腔太窄，Ø{tool_d:g} 的刀放不进去")
     step = stepover * tool_d
+    _passes("型腔环切", math.ceil(max(0.0, min(ix1 - ix0, iy1 - iy0)) / 2 / step))
     rings = []
     k = 0
     while True:
+        _passes("型腔环切", k)
         off = k * step
         rx0, ry0, rx1, ry1 = ix0 + off, iy0 + off, ix1 - off, iy1 - off
         if rx1 - rx0 < 1e-6 or ry1 - ry0 < 1e-6:
@@ -550,7 +582,6 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         rings.append(rounded_rect(rx0, ry0, rx1, ry1, r_off))
         k += 1
     rings = rings[::-1]  # 由里往外
-    layers = max(1, math.ceil(depth / step_down - 1e-9))
     mv = [{"t": "comment", "text": f"铣型腔：深 {depth:g}，刀具 Ø{tool_d:g}，行距 {stepover:g} 倍刀径，分 {layers} 层"}]
     cx, cy = (ix0 + ix1) / 2, (iy0 + iy1) / 2
     for k in range(layers):
@@ -580,7 +611,7 @@ def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
     k = min(range(len(ring)), key=lambda i: math.dist(ring[i], start))
     seq = [start, *ring[k:], *ring[:k], start]
     lead = (start[0], start[1] - tool_d)
-    layers = max(1, math.ceil(depth / step_down - 1e-9))
+    layers = _layers(depth, step_down)
     mv = [{"t": "comment", "text": f"铣外轮廓：深 {depth:g}，刀具 Ø{tool_d:g}，顺铣，分 {layers} 层"}]
     for k in range(layers):
         z1 = -depth * (k + 1) / layers
@@ -628,7 +659,7 @@ def mill_cbore(x, y, d_cb, depth, z_entry, tool_d, step_down, f, safe=5.0, seg_d
         raise CamError(f"沉孔 Ø{d_cb:g} 比刀 Ø{tool_d:g} 还小")
     if tool_d < d_cb / 2 - 1e-9:
         raise CamError(f"铣沉孔 Ø{d_cb:g}：刀径 Ø{tool_d:g} 小于沉孔直径一半，中间会留料")
-    n_turn = max(1, math.ceil(depth / step_down - 1e-9))
+    n_turn = _layers(depth, step_down)
     n_seg = math.ceil(360 / seg_deg)
     mv = [{"t": "comment", "text": f"铣沉孔 Ø{d_cb:g} 深 {depth:g}：螺旋下刀 {n_turn} 圈"},
           {"t": "rapid", "x": x + rc, "y": y, "z": safe}, {"t": "rapid", "x": x + rc, "y": y, "z": z_entry + 0.5},

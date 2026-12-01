@@ -1291,7 +1291,7 @@ def _mill(setup, mach):
                 d = fit[0] if fit else ENDMILLS[-1]
             rpm = P.spindle_rpm(c["vc"], d, mach["max_rpm"])
             feed = round(P.mill_feed(c["fz"], c["z"], rpm), 1)
-            ap = c.get("ap") or d * c["ap_d"]
+            ap = c["ap"] if c.get("ap") is not None else d * c["ap_d"]   # 0 不当“没给”：交给刀路生成器报错
             if kind == "pocket":
                 mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1))
                 name = "铣型腔"
@@ -1660,17 +1660,44 @@ def _check(setup, mach):
     return [out], {}
 
 
+def _nonfinite(x, path="setup") -> list[str]:
+    """设置里所有 NaN / 无穷的位置（后面的计算、四舍五入、结果校验都会被它弄崩或弄挂）"""
+    if isinstance(x, dict):
+        return [p for k, v in x.items() for p in _nonfinite(v, f"{path}.{k}")]
+    if isinstance(x, (list, tuple)):
+        return [p for i, v in enumerate(x) for p in _nonfinite(v, f"{path}[{i}]")]
+    if isinstance(x, float) and not math.isfinite(x):
+        return [path]
+    return []
+
+
+def _finite_copy(x):
+    """失败结果里照录设置用：非有限数写成文字（结果文件只收有限数）"""
+    if isinstance(x, dict):
+        return {k: _finite_copy(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_finite_copy(v) for v in x]
+    if isinstance(x, float) and not math.isfinite(x):
+        return str(x)
+    return x
+
+
 def run(setup: dict) -> dict:
     t0 = time.time()
     mode = setup.get("mode")
     try:
+        bad = _nonfinite(setup)
+        if bad:
+            raise SetupError("设置里有非有限数（NaN 或无穷）：" + "、".join(bad[:5]))
         mach = M.get(setup.get("machine", ""))
         fn = {"turn": _turn, "mill": _mill, "check": _check, "program": _program, "millturn": _millturn}.get(mode)
         if fn is None:
             raise SetupError(f"mode 要是 turn、mill、check、program 或 millturn：{mode!r}")
         progs, extra = fn(setup, mach)
     except (SetupError, P.CamError, M.MachineError, MS.SimSetupError) as exc:
-        return result.failed("cam", MODULE["version"], setup, str(exc))
+        return result.failed("cam", MODULE["version"], _finite_copy(setup), str(exc))
+    except (ValueError, MemoryError) as exc:          # 没预料到的坏输入：也给结构化的“计算失败”，不把异常抛给调用方（ADR-0104）
+        return result.failed("cam", MODULE["version"], _finite_copy(setup), f"计算失败：{type(exc).__name__}：{exc}")
     msgs = []
     if mach.get("example"):
         msgs.append(f"{mach['name']} 是示例机床（参数虚构）；用于真实加工前请在 machines.yaml 填自己的机床")

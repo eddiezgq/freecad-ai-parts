@@ -1430,3 +1430,10 @@ G83 啄钻退回后快速下到离上次深度多远是数控系统参数（FANU
   与 `assist/cam_process.py` 的“刀径 = 槽宽”不一致：FreeCAD 型腔走刀在刀径等于槽宽时算不出刀路，一刀铣出槽宽要单独的槽工序（FreeCAD Slot），没做，留待 ADR。
 - **30-⑧ 沉孔圆柱当可钻孔**：钻孔按孔表的主孔直径定，Drillable 只用来核对 FreeCAD 能不能钻；“没有钻头也没有立铣刀”与“FreeCAD 判为不能钻”分开写。
 - 没做：30-⑥ 工序排序、30-⑦ 公差 / 粗糙度入口（要 schema 与 ADR）、30-⑨ 车削宽凹段与本 ADR 第 24 行对照表。
+
+### 《CAM》书查出的问题 P0-1：输入校验（2026-11-30，不改决策、不改 schema）
+
+- AI 起草的每个数先查“有限的正实数”（布尔、字符串、NaN、无穷、0、负数不采用，用规则值并写进 notes）；回答结构不对整份按规则起草；同一工序答两次只采用第一次并写明；AI 的刀没采用时它的参数与理由一并不采用。
+  `check_cutting` 对非有限数、≤ 0 判错误（切深只挡 ≤ 0，样本切深下限 `ap_min_mm` 要另写 ADR 加进 cam-tool/1）；刀路生成器步距不对或层数 / 环数超过 10000 报 `CamError`；
+  `cam.run` 设置里有 NaN / 无穷、或出现意外的 ValueError / MemoryError 时给 `status = failed`；`work_offset_mm` 不是三个数报 SimSetupError；界面确认时切深 0 也核。
+  书的条目：第 34 章①③（`or` 把 0 当没给）⑤、第 35 章②③、第 37 章②（只做报错，转角要 ADR）、第 32 章⑤（只挡 ≤ 0）。标准题 `tests/test_cam_input_validation.py`。

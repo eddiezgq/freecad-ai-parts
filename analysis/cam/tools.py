@@ -10,6 +10,8 @@
 from __future__ import annotations
 
 import json
+import math
+import numbers
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -146,11 +148,19 @@ def cutting_for(tool: dict, iso_group: str) -> dict | None:
     return next((c for c in tool.get("cutting") or [] if c["iso_group"] == iso_group), None)
 
 
+def positive_number(v) -> bool:
+    """切削参数（vc、f、fz、ap、ae、行距）必须是有限的正实数：布尔、字符串、NaN、无穷、0 与负数都不算"""
+    return isinstance(v, numbers.Real) and not isinstance(v, bool) and math.isfinite(v) and v > 0
+
+
 def _range_item(name: str, value: float, rng: dict | None, unit: str) -> dict:
+    # 先查数本身：不是有限正数一律判错误（NaN 与任何数比较都为假，不能靠下面的范围比较挡住）
+    if not positive_number(value):
+        return {"item": name, "value": str(value), "level": "error", "text": f"{name} = {value!r} 不是大于 0 的有限数"}
     if rng is None:
         return {"item": name, "value": value, "level": "unknown", "text": f"{name} {value:g} {unit}：刀具样本没给范围，待确认"}
     lo, hi = rng.get("min"), rng.get("max")
-    if (lo is not None and value < lo - 1e-12) or (hi is not None and value > hi + 1e-12):
+    if not ((lo is None or value >= lo - 1e-12) and (hi is None or value <= hi + 1e-12)):
         span = f"{'' if lo is None else f'{lo:g}'}–{'' if hi is None else f'{hi:g}'}"
         return {"item": name, "value": value, "level": "error", "text": f"{name} {value:g} {unit} 超出刀具样本范围 {span} {unit}"}
     return {"item": name, "value": value, "level": "pass", "text": f"{name} {value:g} {unit} 在样本范围内"}
@@ -158,22 +168,24 @@ def _range_item(name: str, value: float, rng: dict | None, unit: str) -> dict:
 
 def check_cutting(tool: dict, iso_group: str, *, vc: float | None = None, fz: float | None = None,
                   f: float | None = None, ap: float | None = None, ae: float | None = None) -> list[dict]:
-    """逐项核对；每项 level 为 pass / error / unknown。给了哪个参数就核哪个。"""
+    """逐项核对；每项 level 为 pass / error / unknown。给了哪个参数就核哪个。
+    给的数不是有限正数（NaN、无穷、0、负数、非数）直接判 error，样本有没有这个材料组都一样。
+    切深、切宽的下限：刀具库 cam-tool/1 还没有 ap_min_mm（要 ADR，第 32 章⑤），这里只挡 ≤ 0。"""
     c = cutting_for(tool, iso_group)
+    given = [("切削速度 vc", vc, "vc_m_min", "m/min"), ("每齿进给 fz", fz, "fz_mm", "mm"), ("每转进给 f", f, "f_mm_rev", "mm/r"),
+             ("切深 ap", ap, "ap_max_mm", "mm"), ("切宽 ae", ae, "ae_max_mm", "mm")]
+    given = [g for g in given if g[1] is not None]
     if c is None:
-        return [{"item": "材料组", "value": iso_group, "level": "unknown",
-                 "text": f"刀具 {tool['id']} 的样本没有 {iso_group} 组材料的切削参数，待确认"}]
+        bad = [_range_item(n, v, None, u) for n, v, _, u in given if not positive_number(v)]
+        return bad + [{"item": "材料组", "value": iso_group, "level": "unknown",
+                       "text": f"刀具 {tool['id']} 的样本没有 {iso_group} 组材料的切削参数，待确认"}]
     out = []
-    if vc is not None:
-        out.append(_range_item("切削速度 vc", vc, c.get("vc_m_min"), "m/min"))
-    if fz is not None:
-        out.append(_range_item("每齿进给 fz", fz, c.get("fz_mm"), "mm"))
-    if f is not None:
-        out.append(_range_item("每转进给 f", f, c.get("f_mm_rev"), "mm/r"))
-    if ap is not None:
-        out.append(_range_item("切深 ap", ap, None if "ap_max_mm" not in c else {"max": c["ap_max_mm"]}, "mm"))
-    if ae is not None:
-        out.append(_range_item("切宽 ae", ae, None if "ae_max_mm" not in c else {"max": c["ae_max_mm"]}, "mm"))
+    for name, v, key, unit in given:
+        if key in ("ap_max_mm", "ae_max_mm"):
+            rng = None if key not in c else {"max": c[key]}
+        else:
+            rng = c.get(key)
+        out.append(_range_item(name, v, rng, unit))
     return out
 
 
