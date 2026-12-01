@@ -1300,3 +1300,66 @@ def test_attach_to_selected_port_and_turn_joint(gui):
             d.deleteLater()
         if "FapLayout" in FreeCAD.listDocuments():
             FreeCAD.closeDocument("FapLayout")
+
+
+@pytest.mark.freecad
+def test_robot_templates_browse_download_and_turn(gui, tmp_path):
+    """ADR-0142 第 8 节：树上整机模板按类型、厂商分；详情写来源、许可证；“下载并放入”（假的取文件函数，不联网），
+    “关节”窗口出现模板关节，拖滑块连杆跟着转；URDF 模型只能浏览"""
+    pytest.importorskip("mujoco")
+    import FreeCAD
+
+    from freecad_addon.fc import template_doc
+    from freecad_addon.gui.browser import LibraryBrowser
+    from freecad_addon.gui.host import ToolsHost
+    from freecad_addon.gui.joint_panel import JointPanel
+    from tests.test_templates import TWO_LINK
+
+    host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
+    dock, joints = LibraryBrowser(host=host), JointPanel(host=host)
+    doc = FreeCAD.newDocument("TplGui")
+    try:
+        assert dock.select_node("arm_cobot/Universal Robots")
+        assert dock.table.rowCount() == 2 and "2 台整机模板" in dock.status.text()
+        dock.table.selectRow([dock.table.item(i, 1).text() for i in range(2)].index("Universal Robots UR5e 机械臂"))
+        t = dock.selected_template()
+        assert t["id"] == "tpl_b_arm_ur5e"
+        assert "BSD-3-Clause" in dock.detail.toPlainText() and t["source"]["commit"] in dock.detail.toPlainText()
+        assert dock.place_button.text() == "下载并放入" and dock.place_button.isEnabled()
+        assert not dock.attach_button.isEnabled()
+        # URDF 模型：只能浏览
+        assert dock.select_node("quadruped/Unitree Robotics")
+        rows = [dock.table.item(i, 1).text() for i in range(dock.table.rowCount())]
+        dock.table.selectRow(next(i for i, r in enumerate(rows) if "Aliengo" in r))
+        assert not dock.place_button.isEnabled() and "URDF" in dock.detail.toPlainText()
+        # 下载并放入：假的取文件函数
+        fake = {**t, "name_en": "Two link", "name": "两连杆",
+                "source": {**t["source"], "model_path": "two_link/two.xml"}}
+        got = []
+
+        def fetch(url):
+            got.append(url)
+            if url.endswith("two_link/two.xml"):
+                return TWO_LINK.encode()
+            raise OSError("404")
+
+        assert dock.place_template(fake, confirm=False, fetch=fetch, root=tmp_path)
+        _pump_until(gui, lambda: "已放入" in dock.status.text() or "没有放入" in dock.status.text())
+        assert "已放入 两连杆（2 个关节" in dock.status.text(), dock.status.text()
+        assert all(t["source"]["commit"] in u for u in got)
+        # “关节”窗口：模板关节
+        assert not joints.tpl_box.isHidden() and set(joints.tpl_rows) == {"j1", "j2"}
+        assert joints.tpl_rows["j1"].slider.minimum() == -90 and joints.tpl_rows["j1"].slider.maximum() == 90
+        key, _ = joints.current_template()
+        link2 = template_doc.links(FreeCAD.getDocument(key[0]), key[1])["link2"]
+        joints.set_template_joint("j2", 0.0)
+        joints.set_template_joint("j1", 90.0)
+        assert tuple(link2.Placement.Base) == pytest.approx((0.0, 200.0, 20.0), abs=1e-6)
+        assert "已把模板关节 j1 转到 90.0°" in joints.status.text()
+        joints.template_rest()
+        assert joints.tpl_rows["j1"].spin.value() == pytest.approx(28.6, abs=0.1)
+    finally:
+        for d in (dock, joints):
+            d.close()
+            d.deleteLater()
+        FreeCAD.closeDocument(doc.Name)
