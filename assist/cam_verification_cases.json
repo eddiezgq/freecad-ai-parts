@@ -1545,11 +1545,11 @@
   },
   {
    "id": "CAM-153",
-   "test": "tests/test_cam_umc.py::test_five_axis_cone_release_haas",
+   "test": "tests/test_cam_umc.py::test_five_axis_cone_release_haas_g234",
    "category": "post",
    "title": {
-    "zh": "哈斯 UMC-750 填好回转中心后，五轴圆锥台出哈斯写法的各轴位置程序，回读与刀位一致（< 0.01 mm）",
-    "en": "Haas UMC-750 with rotary centres filled: the 5-axis cone gives a Haas program in machine-axis positions that reads back onto the tool positions (< 0.01 mm)"
+    "zh": "哈斯 UMC-750 填好回转中心后，五轴圆锥台出哈斯 G234 刀尖跟随程序，回读与刀位一致（< 0.01 mm）",
+    "en": "Haas UMC-750 with rotary centres filled: the 5-axis cone gives a Haas G234 (TCPC) program that reads back onto the tool positions (< 0.01 mm)"
    },
    "source": "ADR-0153"
   },
@@ -1582,6 +1582,26 @@
     "en": "Machine view, real 5-axis machine: with no published component shapes only the tool and workpiece are drawn; no overtravel"
    },
    "source": "ADR-0153"
+  },
+  {
+   "id": "CAM-157",
+   "test": "tests/test_cam_umc.py::test_g234_program_does_not_depend_on_rotary_center",
+   "category": "post",
+   "title": {
+    "zh": "哈斯 G234 程序不依赖机床文件里的回转中心：回转中心差 0.1 mm，程序一字不变，整机仿真跟着变",
+    "en": "Haas G234 programs do not depend on the rotary centres in the machine file: shifting them by 0.1 mm leaves the program unchanged while the machine simulation follows"
+   },
+   "source": "ADR-0154"
+  },
+  {
+   "id": "CAM-158",
+   "test": "tests/test_cam_umc.py::test_rtcp_dialect_round_trip_and_config_check",
+   "category": "post",
+   "title": {
+    "zh": "写法差别 rtcp：G43.4 H.. ↔ 哈斯 G234 H.. 来回一致；缺 {h} 的配置不收",
+    "en": "Dialect rtcp: G43.4 H.. ↔ Haas G234 H.. round-trips; a configuration without {h} is rejected"
+   },
+   "source": "ADR-0154"
   }
  ]
 }

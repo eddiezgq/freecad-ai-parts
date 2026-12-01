@@ -311,6 +311,22 @@ def _bar_len(setup, total, e) -> float:
     return total + e + (w + 10.0 + float(ch.get("jaw_len") or 0.0) if w else 0.0)
 
 
+
+def _with_home_z(mach: dict, cfg: dict) -> dict:
+    """开了刀尖跟随的真实五轴加工中心（有回转轴、不是示例）给了刀长和工件零点时，回参考点的刀尖工件 Z 按刀号算好交给仿真（ADR-0154）：
+    基准点 Z + Z 行程上限 − 刀长 − 工件零点 Z。哈斯 UMC 用本机机床坐标（Z 上限是 0），不这样算仿真会把回参考点当成停在工件表面"""
+    model = mach.get("model") or {}
+    if model.get("example") or not (model.get("features") or {}).get("rtcp") or not any(a["type"] == "rotary" for a in model.get("axes") or []):
+        return mach                       # 没开刀尖跟随时程序写机床各轴位置，回参考点就是机床 Z 上限，照旧
+    off = cfg.get("work_offset_mm")
+    gp = (model.get("tool") or {}).get("gauge_point_mm")
+    zax = next((a for a in model["axes"] if a["id"] == "Z"), None)
+    if off is None or gp is None or zax is None or zax.get("carrier", "tool") != "tool" or list(zax["direction"]) != [0, 0, 1] or "max" not in zax:
+        return mach
+    hz = {int(t): float(gp[2]) + float(zax["max"]) - float(v["length_mm"]) - float(off[2])
+          for t, v in (cfg.get("tools") or {}).items() if (v or {}).get("length_mm") is not None}
+    return {**mach, "home_z": hz} if hz else mach
+
 def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None):
     """整机仿真设置里写了 chuck {jaw_len, jaw_d}：每次装夹的卡爪夹持长度取 min(jaw_len, 这次没车的毛坯长度 − 2)。
     卡爪转起来扫过的是毛坯外面的一圈（毛坯外径 ~ jaw_d），按 ±X 两侧各一个长方体包住（刀架在哪一侧都查得到）；
@@ -1357,6 +1373,7 @@ def _program(setup, mach):
                 raise SetupError(f"第 {k} 道工序的 {mv['t']} 动作缺 {', '.join(x for x in need if mv.get(x) is None)}")
         tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
                               **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d") if t.get(k) is not None}}
+    mach = _with_home_z(mach, setup.get("machine_sim") or {})
     s5 = [op for op in ops if op.get("simul5")]
     if s5 and not ((mach.get("model") or {}).get("features") or {}).get("rtcp"):
         # 机床没开刀尖跟随：五轴联动写机床各轴位置（ADR-0106 C3c-2），要刀长和工件零点在机床坐标里的位置

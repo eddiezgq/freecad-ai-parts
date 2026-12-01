@@ -31,12 +31,15 @@ SPEC = {   # id: (X, Y, Z 行程, 快移 mm/min 或 None, 换刀 s 或 None, 回
 }
 
 
-def _mine(tmp_path, monkeypatch, center=MRZP, mid="MY-UMC"):
+def _mine(tmp_path, monkeypatch, center=MRZP, mid="MY-UMC", rtcp=True):
+    """复制一台 UMC-750、填上回转中心；rtcp=False 是关掉 G234（按机床模型逆解写各轴位置，ADR-0106 C3c-2）"""
     monkeypatch.setenv("FAP_MACHINES_DIR", str(tmp_path))
     m = M.copy_model("HAAS-UMC-750", mid, "我的 UMC-750")
     for a in m["axes"]:
         if a["type"] == "rotary":
             a["point_mm"] = list(center)
+    if not rtcp:
+        m["features"] = {"rtcp": False}
     M.save_model(m)
     return mid
 
@@ -52,7 +55,7 @@ def _run(mid, prog, post="haas-mill"):
 @pytest.mark.parametrize("mid", sorted(SPEC))
 def test_umc_files_match_sources(mid):
     """行程、B 轴 −35° ~ 120°、C 轴连续、主轴 8100 r/min / 22.4 kW 与来源一致；哈斯机床坐标（回零为 0、行程在负方向）；
-    B 平行 Y、C 平行 Z，都带工件动；不写回转中心、不写刀尖跟随；没公开的数不写"""
+    B 平行 Y、C 平行 Z，都带工件动；不写回转中心；有刀尖跟随（G234，ADR-0154）；没公开的数不写"""
     m = M.model(mid)
     x, y, z, rapid, tc, rrap = SPEC[mid]
     ax = {a["id"]: a for a in m["axes"]}
@@ -64,7 +67,7 @@ def test_umc_files_match_sources(mid):
     assert all(ax[k]["carrier"] == "workpiece" and "point_mm" not in ax[k] for k in "BC")
     assert ax["B"].get("rapid") == (float(rrap) if rrap else None)
     assert m["spindle"] == {"max_rpm": 8100, "power_kw": 22.4} and m["tool"]["gauge_point_mm"] == [0.0, 0.0, 0.0]
-    assert m.get("tool_change_s") == tc and not (m.get("features") or {}) and not m.get("components") and not m.get("example")
+    assert m.get("tool_change_s") == tc and m.get("features") == {"rtcp": True} and not m.get("components") and not m.get("example")
     assert "255" in m["source"] and "ADR-0153" in m["source"]
     assert MM.is_three_plus_two(m)
 
@@ -104,33 +107,47 @@ def test_window_center_fields_fill_along_axis():
     assert "point_mm" not in {a["id"]: a for a in m["axes"]}["C"]
 
 
-def test_five_axis_cone_release_haas(tmp_path, monkeypatch):
-    """填好回转中心后，五轴圆锥台（四分之一圈）出哈斯写法的正式程序：写各轴位置 X Y Z B C，没有 G234；
-    回读按正解换回工件坐标与刀位一致（< 0.01 mm）；整机仿真通过，并说明部件外形没公开、没查"""
+def test_five_axis_cone_release_haas_g234(tmp_path, monkeypatch):
+    """ADR-0154：填好回转中心后，五轴圆锥台（四分之一圈）出哈斯 G234 刀尖跟随程序：先转 B、C，再 G234 H01，G49 关；不出 G43.4；
+    回读（G234 换回 G43.4）刀尖与刀位一致（< 0.01 mm）；整机仿真通过，并说明部件外形没公开、没查"""
     mid = _mine(tmp_path, monkeypatch)
     prog, tips, _axes = _prog(a1=90.0, n=30)
     p = _run(mid, prog)
     assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
     t = p["release"]["text"]
-    assert "Haas mill" in t and "G234" not in t and "G43.4" not in t and " B" in t and " C" in t
-    assert "NON-RTCP T1 L150.000 WORK ZERO X-381 Y-254 Z-610" in t
-    assert p["machine_sim"]["status"] == "pass"
+    lines = [ln.strip() for ln in t.splitlines()]
+    assert "Haas mill" in t and "G43.4" not in t and "NON-RTCP" not in t
+    k = lines.index("G234 H01")
+    assert lines[k - 1].startswith("G00 B") and " C" in lines[k - 1] and "G49" in lines[k + 1:]
+    assert p["machine_sim"]["status"] == "unknown"           # 只有开 G234 后从机床 Z 原点到第一个刀位那一段没逐点查（数控系统走）
+    assert [c["text"] for c in p["checks"] if c["level"] == "unknown" and "刀尖跟随" in c["text"]]
     assert any("部件外形厂家没公开" in c["text"] for c in p["checks"])
-    mach = {**M.get(mid), "nonrtcp": {1: {"L": L, "off": OFF}}}
-    back = sim.parse(postproc.to_fanuc(t, "haas-mill", False), mach)
+    back = sim.parse(postproc.to_fanuc(t, "haas-mill", False), M.get(mid))
     pts = np.array([m["b"] for m in back["moves"] if m["t"] == "feed"])
     worst = max(float(np.min(np.linalg.norm(pts - tp, axis=1))) for tp in tips)
     assert worst < 0.01
-    record_verdict(("哈斯 UMC-750 五轴圆锥台：回读与刀位一致", "Haas UMC-750 5-axis cone: read-back matches tool positions"),
+    record_verdict(("哈斯 UMC-750 五轴圆锥台：G234 程序回读与刀位一致", "Haas UMC-750 5-axis cone: G234 program reads back onto the tool positions"),
                    "pass" if worst < 0.01 else "fail", "pass")
+
+
+def test_g234_program_does_not_depend_on_rotary_center(tmp_path, monkeypatch):
+    """G234 程序由数控系统按本机 MRZP 算：机床文件里回转中心差 0.1 mm，程序一字不变（除了仿真指纹那一行）；整机仿真的轴位置跟着变"""
+    prog, _tips, _axes = _prog(a1=90.0, n=30)
+    p1 = _run(_mine(tmp_path, monkeypatch), prog)
+    shifted = [MRZP[0] + 0.1, MRZP[1], MRZP[2]]
+    p2 = _run(_mine(tmp_path, monkeypatch, center=shifted, mid="MY-UMC-2"), prog)
+    body = [lambda t: [ln for ln in t.splitlines() if "FINGERPRINT" not in ln and "MACHINE" not in ln]][0]
+    assert body(p1["release"]["text"]) == body(p2["release"]["text"])
+    assert p1["machine_sim"]["fingerprint"] != p2["machine_sim"]["fingerprint"]
 
 
 def test_center_error_shifts_output_as_kinematics_says(tmp_path, monkeypatch):
     """回转中心差 0.1 mm（X 方向）：拿差了的机床回读正确机床出的程序，刀尖偏差逐点等于 |(I − R) d|（R 是该点 B、C 合成的转动），
     不大于 0.2 mm；B、C 都为 0 的点不偏。说明回转中心必须按本机值填"""
-    mid = _mine(tmp_path, monkeypatch)
+    mid = _mine(tmp_path, monkeypatch, rtcp=False)                  # 不用 G234 时程序写各轴位置，直接受回转中心影响
     prog, _tips, _axes = _prog(a1=90.0, n=30)
     t = _run(mid, prog)["release"]["text"]
+    assert "NON-RTCP T1 L150.000 WORK ZERO X-381 Y-254 Z-610" in t and "G234" not in t
     good = M.get(mid)["model"]
     bad = json.loads(json.dumps(good))
     d = np.array([0.1, 0.0, 0.0])
@@ -154,7 +171,7 @@ def test_center_error_shifts_output_as_kinematics_says(tmp_path, monkeypatch):
 
 
 def test_three_plus_two_tilted_face(tmp_path, monkeypatch):
-    """3+2：B 转 30° 后在斜面上铣一圈——程序写 B30. 定位、直线轴按逆解，回读刀位与刀路一致"""
+    """3+2：刀轴固定（B ±30°）在斜面上铣一圈——G234 下走，回读刀位与刀路一致"""
     mid = _mine(tmp_path, monkeypatch)
     import math
 
@@ -170,7 +187,8 @@ def test_three_plus_two_tilted_face(tmp_path, monkeypatch):
     assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
     t = p["release"]["text"]
     assert any(abs(abs(float(w[1:])) - 30.0) < 1e-6 for line in t.splitlines() for w in line.split() if w.startswith("B") and w[1:2] in "-0123456789")
-    back = sim.parse(postproc.to_fanuc(t, "haas-mill", False), {**M.get(mid), "nonrtcp": {1: {"L": L, "off": OFF}}})
+    assert "G234 H01" in t
+    back = sim.parse(postproc.to_fanuc(t, "haas-mill", False), M.get(mid))
     got = np.array([m["b"] for m in back["moves"] if m["t"] == "feed"])
     for q in pts:
         assert float(np.min(np.linalg.norm(got - np.asarray(q), axis=1))) < 0.01
@@ -192,3 +210,24 @@ def test_machine_view_runs_without_components(tmp_path, monkeypatch):
         q = mv.q_at(i, 1.0)
         for k in "XYZB":
             assert lim[k]["min"] - 1e-6 <= q[k] <= lim[k]["max"] + 1e-6
+
+
+def test_rtcp_dialect_round_trip_and_config_check():
+    """dialect.rtcp（ADR-0154）：FANUC 写法 G43.4 H07 ↔ 哈斯 G234 H07，G49 不变；开的那行不带 {h}、关的那行带占位符都报配置错误"""
+    import copy
+
+    from analysis.cam import postcfg
+
+    cfg = postproc.posts()["haas-mill"]["cfg"]
+    lines = ["G00 B15.0 C-180.0", "G43.4 H07", "G00 X1.0 Y2.0 Z3.0", "G49"]
+    out = postcfg.apply_dialect(lines, cfg, False)
+    assert out == ["G00 B15.0 C-180.0", "G234 H07", "G00 X1.0 Y2.0 Z3.0", "G49"]
+    assert postcfg.undo_dialect("\n".join(out), cfg, False).split("\n") == lines
+    raw = json.loads((ROOT / "analysis/cam/posts/haas-mill.json").read_text(encoding="utf-8"))
+    postcfg.check(copy.deepcopy(raw))
+    assert "rtcp：G234 H{h} / G49" in postcfg.summary(raw)            # 后处理配置窗口里看得到这一项和出处
+    for bad in (["G234", "G49"], ["G234 H{h}", "G49 H{h}"]):
+        c = copy.deepcopy(raw)
+        c["dialect"]["rtcp"] = bad
+        with pytest.raises(postcfg.PostConfigError, match="rtcp"):
+            postcfg.check(c)

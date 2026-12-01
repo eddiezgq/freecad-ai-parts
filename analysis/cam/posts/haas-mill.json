@@ -6,7 +6,7 @@
  "kinds": [
   "mill"
  ],
- "source": "按 Haas 官网在线《Mill Operator's Manual》写（ADR-0106 E3、ADR-0125）；倾斜面、五轴（哈斯是 G268 / G234，写法不同）的代码不在表里，出不了",
+ "source": "按 Haas 官网在线《Mill Operator's Manual》写（ADR-0106 E3、ADR-0125）；五轴联动刀尖跟随按《UMC 操作手册补充》写 G234（ADR-0154）；倾斜面（哈斯是 G268，写法不同）不出",
  "program": {
   "number_digits": 5
  },
@@ -233,7 +233,18 @@
     "version": "在线版，2026-11-24 查",
     "section": "12 Programming：O 后面 5 位数（O40001）；换刀 T1 M06 与 FANUC 相同",
     "url": "https://haascnc.com/service/online-operator-s-manuals/mill-operator-s-manual/mill---basic-programming.html"
+   },
+   {
+    "item": "rtcp",
+    "doc": "Haas UMC Operator's Manual Supplement（UMC 操作手册补充）",
+    "version": "2020 英文版 PDF，2026-12-01 读",
+    "section": "G234 Tool Center Point Control（TCPC）：H 与 G234 同一行、要先有工件坐标、G234 取消 G43、G49 取消；例子 TCPC SAMPLE 先转 B、C，再定 X、Y，再 G234 H01 Z…",
+    "url": "https://www.haascnc.com/content/dam/haascnc/en/service/manual/supplement/english---umc-operator%27s-manual-supplement---2020.pdf"
    }
+  ],
+  "rtcp": [
+   "G234 H{h}",
+   "G49"
   ]
  }
 }
