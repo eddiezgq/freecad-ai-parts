@@ -3827,5 +3827,6 @@
 "行距（刀径的倍数）stepover": "Stepover (fraction of tool diameter)",
 "计算失败：{}：{}": "Computation failed: {}: {}",
 "设置里有非有限数（NaN 或无穷）：": "The setup contains non-finite numbers (NaN or infinity): ",
-"镗孔切深 ap": "Boring depth of cut ap"
+"镗孔切深 ap": "Boring depth of cut ap",
+"进给没填（0），按刀具样本另算，待确认": "Feed not entered (0); taken from the tool catalogue — to be confirmed"
 }
