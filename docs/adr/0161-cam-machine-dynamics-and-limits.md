@@ -1,4 +1,4 @@
-# ADR-0154：机床文件加字段——加减速、快移方式、进给上限、伺服、卡盘额定、回转轴零点与标定、挑解规则、部件类别
+# ADR-0161：机床文件加字段——加减速、快移方式、进给上限、伺服、卡盘额定、回转轴零点与标定、挑解规则、部件类别
 
 - 状态：已接受（2026-12-01，项目负责人“按建议定”；M49 书稿问题修复）
 - 日期：2026-12-01
@@ -24,7 +24,7 @@ cam-machine **不升版本号**（照 ADR-0140 / 0141 的做法，仍是 `cam-ma
 - 倾斜面两组解挑哪组没钉死（17-①）：后处理不写 SEQ / `_DIR`，仿真自己挑，可能查的是机床不会走的姿态。
 - 机床文件没写部件时整机仿真报通过（26-④）：23 台真实机床都没部件。
 - 双主轴节拍没有夹紧、同步、送料时间（24-③）。
-- 车床刀补寄存器 X 是直径还是半径（37-④(c)）：补偿提议的检查要用（见 ADR-0156）。
+- 车床刀补寄存器 X 是直径还是半径（37-④(c)）：补偿提议的检查要用（见 ADR-0163）。
 
 `schema/cam-machine.schema.json` 各层都是 `additionalProperties: false`，不改 schema 就放不进去。
 
@@ -60,7 +60,7 @@ cam-machine **不升版本号**（照 ADR-0140 / 0141 的做法，仍是 `cam-ma
 | D1 | `tilt_solution` | 顶层 | 对象：`rule`（`shortest` / `master_pos` / `master_neg`）、`master_axis`（轴 id）、`siemens_ref_axis`（轴 id，可选） | 后处理写挑解；整机仿真按同一规则挑 | 仿真照现法挑；报“未知：倾斜面回转轴取哪组由数控系统参数定，仿真按 X 组，首件确认” | 17-① |
 | E1 | `role` | `components[]` | `spindle_head` / `turret` / `table` / `rotary_table` / `chuck` / `tailstock` / `column` / `bed` / `guard` / `other` | 整机仿真按类别报缺什么 | 部件没标类别：报“部件没分类别，判不了哪类缺了” | 26-④ |
 | F1 | `clamp_s`、`sync_s`、`bar_feed_s` | `sub_spindle` | 数，≥ 0 | `channels.report` 节拍 | 节拍标“下限”，缺的项报未知 | 24-③ |
-| G1 | `offsets.lathe_x_wear` | 顶层 | `diameter` / `radius` | 补偿提议检查的增益换算（ADR-0156 第 6 节） | 补偿提议对 X 报未知 | 37-④ |
+| G1 | `offsets.lathe_x_wear` | 顶层 | `diameter` / `radius` | 补偿提议检查的增益换算（ADR-0163 第 6 节） | 补偿提议对 X 报未知 | 37-④ |
 
 几条语义钉死：
 
@@ -98,7 +98,7 @@ cam-machine **不升版本号**（照 ADR-0140 / 0141 的做法，仍是 `cam-ma
    - 18-③：`zero_offset_deg` 0.01° 时刀尖偏移与一阶公式一致（书式 18.7.4）。
    - 17-①：复制 EX-5AX-AC，把 Y 行程改成不对称；规则不同，仿真结论不同，程序里 SEQ / `_DIR` 随之不同。
    - 26-④：HAAS-VF-2 加一个只有 `table` 的部件，报“主轴头没查”的未知；全不标 `role` 报“没分类别”。
-   - 37-④：`lathe_x_wear` 为 `radius` 时，按直径填的提议被增益规则拦下（与 ADR-0156 共用）。
+   - 37-④：`lathe_x_wear` 为 `radius` 时，按直径填的提议被增益规则拦下（与 ADR-0163 共用）。
 3. 记录写进 `assist/cam_verification_cases.json`，接着现有编号。`tests/golden/` 不动。
 
 ## 不在本 ADR（写进“待议”）
