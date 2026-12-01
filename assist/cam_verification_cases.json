@@ -1382,6 +1382,66 @@
     "en": "Back live tools: missing tools, no sub-spindle C axis, two turrets and Siemens are refused with the reason"
    },
    "source": "ADR-0151"
+  },
+  {
+   "id": "CAM-137",
+   "test": "tests/test_cam_dexel_exactness.py::test_tangent_rays_are_not_deleted",
+   "category": "geom",
+   "title": {
+    "zh": "三向 dexel：射线与刀具侧面相切时不被整根删掉",
+    "en": "Tri-dexel: rays tangent to the tool side are not deleted"
+   },
+   "source": "V = (L·D + πR²)·ap；书 F.29.3 第 1 条 / book F.29.3 item 1"
+  },
+  {
+   "id": "CAM-138",
+   "test": "tests/test_cam_dexel_exactness.py::test_nearly_along_ray_move_matches_exact_intervals",
+   "category": "geom",
+   "title": {
+    "zh": "三向 dexel：与 X 差 1° 的走刀与精确扫掠区间一致",
+    "en": "Tri-dexel: move 1° off X matches exact swept intervals"
+   },
+   "source": "跑道形扫掠体闭式 / closed-form stadium sweep"
+  },
+  {
+   "id": "CAM-139",
+   "test": "tests/test_cam_dexel_exactness.py::test_ball_ramp_along_x_matches_dense_reference",
+   "category": "geom",
+   "title": {
+    "zh": "三向 dexel：球头沿 X 斜下刀与逐刀位参照一致",
+    "en": "Tri-dexel: ball ramp along X matches dense pose reference"
+   },
+   "source": "4001 个刀位闭式求交 / 4001 closed-form poses"
+  },
+  {
+   "id": "CAM-140",
+   "test": "tests/test_cam_dexel_exactness.py::test_flat_slot_edges_have_no_uncut_columns",
+   "category": "geom",
+   "title": {
+    "zh": "三向 dexel：平底刀槽边没有漏切的细柱",
+    "en": "Tri-dexel: no uncut columns at flat end mill slot edges"
+   },
+   "source": "20 段随机方向直槽 / 20 random slots"
+  },
+  {
+   "id": "CAM-141",
+   "test": "tests/test_cam_dexel_exactness.py::test_leftover_is_measured_to_the_part_surface",
+   "category": "geom",
+   "title": {
+    "zh": "三维比对：残留按到零件表面的精确距离量",
+    "en": "3D comparison: leftover measured to the part surface"
+   },
+   "source": "斜面楔块沿法向多留 t / wedge offset by t along the normal"
+  },
+  {
+   "id": "CAM-142",
+   "test": "tests/test_cam_dexel_exactness.py::test_tilted_bullnose_does_not_cut_below_its_lowest_point",
+   "category": "geom",
+   "title": {
+    "zh": "三向 dexel：倾斜牛鼻刀不切到刀具最低点以下",
+    "en": "Tri-dexel: tilted bull nose does not cut below its lowest point"
+   },
+   "source": "刀具最低点放在 z = 0 / lowest point at z = 0"
   }
  ]
 }
