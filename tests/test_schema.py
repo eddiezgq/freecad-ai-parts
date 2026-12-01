@@ -126,6 +126,7 @@ TOP_LEVEL = {
     "cam-holder": "cam-holder.schema.json",        # ADR-0112
     "robot-concept": "robot-concept.schema.json",  # ADR-0116
     "taxonomy": "taxonomy.schema.json",            # ADR-0142
+    "robot-templates": "robot-template.schema.json",  # ADR-0142 第 8 节
 }
 
 

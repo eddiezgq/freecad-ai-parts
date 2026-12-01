@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/robot-template.schema.json",
+  "title": "开源整机模板索引",
+  "description": "ADR-0142 第 8 节：开源整机模板的索引。只存来源（仓库、固定提交、模型文件路径、许可证、署名）和由开源仿真模型得到的少量参数（自由度），不存模型文件；模型在用户本机按固定提交下载。参数来自开源仿真模型，不是厂商规格书，不参加判定。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "catalog",
+    "templates"
+  ],
+  "properties": {
+    "format": {
+      "const": "robot-templates/1"
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo",
+        "commit",
+        "path"
+      ],
+      "description": "生成本索引时读的问渠零件库（条目已登记固定提交与许可证）",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "templates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/template"
+      }
+    }
+  },
+  "$defs": {
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "template_type": {
+      "enum": [
+        "arm_industrial",
+        "arm_cobot",
+        "arm_desktop",
+        "dual_arm",
+        "mobile_base",
+        "mobile_manipulator",
+        "quadruped",
+        "biped",
+        "humanoid",
+        "drone",
+        "hand"
+      ],
+      "description": "arm_industrial 工业臂、arm_cobot 协作臂、arm_desktop 桌面与教学臂、dual_arm 双臂、mobile_base 轮式底盘、mobile_manipulator 移动操作、quadruped 四足、biped 双足（含轮足）、humanoid 人形、drone 无人机、hand 手与夹爪"
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "name_en",
+        "vendor",
+        "template_type",
+        "dof",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^tpl_[a-z0-9_]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name_en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vendor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "template_type": {
+          "$ref": "#/$defs/template_type"
+        },
+        "dof": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "转动、移动关节数（自由关节不算），来自开源仿真模型"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin",
+            "repo",
+            "commit",
+            "model_path",
+            "license",
+            "attribution",
+            "catalog_entry"
+          ],
+          "properties": {
+            "origin": {
+              "enum": [
+                "menagerie",
+                "robot_descriptions"
+              ]
+            },
+            "repo": {
+              "type": "string",
+              "pattern": "^https://github\\.com/[^/]+/[^/]+$"
+            },
+            "commit": {
+              "$ref": "#/$defs/commit"
+            },
+            "model_path": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^/].*\\.(xml|urdf|URDF|xacro)$",
+              "description": "模型文件在仓库里的路径（MJCF 或 URDF）"
+            },
+            "license": {
+              "enum": [
+                "MIT",
+                "BSD-2-Clause",
+                "BSD-3-Clause",
+                "BSD-3-Clause-Clear",
+                "Apache-2.0"
+              ]
+            },
+            "attribution": {
+              "type": "string",
+              "minLength": 1
+            },
+            "catalog_entry": {
+              "type": "string",
+              "pattern": "^B-[A-Z]+-[A-Z0-9]+$",
+              "description": "问渠零件库里的编号"
+            }
+          }
+        }
+      }
+    }
+  }
+}
