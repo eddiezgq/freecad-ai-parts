@@ -132,13 +132,15 @@ class LibraryBrowser(QtWidgets.QDockWidget):
                 label = f"{name} ({len(node.ids)})"
             elif _generated_here(node):                                    # 结构件不存库，按尺寸当场生成
                 label = T(f"{name}（按尺寸生成）")
+            elif _has_generated(node):                                     # 下面有按尺寸生成的件：不标“还没有”，不置灰
+                label = name
             else:
                 label = T(f"{name}（还没有）")
             item = QtWidgets.QTreeWidgetItem(parent, [label])
             item.setData(0, QtCore.Qt.UserRole, node.key)
             if node.note and not en:                                        # 说明是树文件里的中文，英文界面不显示
                 item.setToolTip(0, node.note)
-            if node.empty and not _generated_here(node):
+            if node.empty and not _has_generated(node):
                 item.setForeground(0, QtWidgets.QApplication.palette().brush(QtGui.QPalette.Disabled, QtGui.QPalette.Text))
             for c in node.children:
                 add(item, c)
@@ -382,6 +384,11 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         if self._on_scene in self.host.listeners:
             self.host.listeners.remove(self._on_scene)
         super().closeEvent(event)
+
+
+def _has_generated(node: taxonomy.Node) -> bool:
+    """节点本身或下面某一级有按尺寸生成的结构件（例如“结构件”下还有空着的转接件、紧固件）"""
+    return _generated_here(node) or any(_has_generated(c) for c in node.children)
 
 
 def _generated_here(node: taxonomy.Node) -> bool:

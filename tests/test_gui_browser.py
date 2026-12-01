@@ -1160,6 +1160,7 @@ def test_completeness_in_browser(gui, tmp_path):
 def test_generate_structural_part_from_the_tree(gui):
     """ADR-0142 第 2 步：结构件节点显示“按尺寸生成”；对话框按执行器填好，生成的 U 型支架放进文档，实体带孔"""
     import FreeCAD
+    from PySide import QtGui
 
     from freecad_addon.gui.browser import LibraryBrowser
     from freecad_addon.gui.host import ToolsHost
@@ -1174,6 +1175,9 @@ def test_generate_structural_part_from_the_tree(gui):
         assert not dock.generate_button.isHidden()
         item = dock.tree.currentItem()
         assert "按尺寸生成" in item.text(0) and "按尺寸生成" in item.parent().text(0)   # 上级“连杆、支架、法兰”也不算“还没有”
+        top = item.parent().parent()                                                    # “结构件”：还有空的转接件、紧固件
+        assert "还没有" not in top.text(0) and top.foreground(0).color() != dock.tree.palette().color(
+            QtGui.QPalette.Disabled, QtGui.QPalette.Text)
         dlg = StructuralDialog("u_bracket", REAL.all())
         dlg.actuator.setCurrentIndex(dlg.actuator.findData(xm))
         assert not dlg.dims["inner_width_mm"].isEnabled() and dlg.dims["inner_width_mm"].text() == "49"
