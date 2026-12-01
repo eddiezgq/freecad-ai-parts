@@ -3692,5 +3692,6 @@
 "回转中心（数控系统里的出厂实测值，哈斯 UMC 是设置 255、256、257）": "rotary centres (factory-measured values stored in the control; on a Haas UMC, settings 255, 256, 257)",
 "    回转中心：{}": "    Rotary centre: {}",
 "{} 轴回转中心 {} mm": "{} axis rotary centre {} mm",
-"厂家没公开——按本机数控系统里的出厂实测值填（哈斯 UMC：设置 255、256、257）": "not published by the maker — enter the factory-measured values stored in this machine's control (Haas UMC: settings 255, 256, 257)"
+"厂家没公开——按本机数控系统里的出厂实测值填（哈斯 UMC：设置 255、256、257）": "not published by the maker — enter the factory-measured values stored in this machine's control (Haas UMC: settings 255, 256, 257)",
+"{}dialect.rtcp 开的那行要带刀具长度补偿号 {{h}}，关的那行不带占位符（ADR-0154）": "{}dialect.rtcp: the switch-on line must carry the tool length offset number {{h}} and the switch-off line must have no placeholder (ADR-0154)"
 }

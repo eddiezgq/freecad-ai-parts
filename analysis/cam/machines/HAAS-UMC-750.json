@@ -3,11 +3,14 @@
  "id": "HAAS-UMC-750",
  "name": "Haas UMC-750 五轴加工中心",
  "example": false,
- "source": "厂商公开规格页 https://www.haascnc.com/machines/vertical-mills/universal-machine/models/umc-750.html（2026-12-01 读原文）：行程 X 762 mm、Y 508 mm、Z 508 mm；主轴端面到台面 102 ~ 610 mm；B 轴（摆动）−35° ~ 120°、最高 50 °/s；C 轴 360°、最高 50 °/s；台面直径 500 mm、最大载重 300 kg；主轴最高 8100 r/min、最大功率 22.4 kW、最大扭矩 122 N·m @ 2000 r/min；快移 X、Y、Z 22.9 m/min；换刀 刀到刀 2.80 s、切削到切削 3.60 s（这里取 3.60）；30+1 把刀。B 轴行程与哈斯《UMC Operator's Manual Supplement》2020 英文版 PDF（https://www.haascnc.com/content/dam/haascnc/en/service/manual/supplement/english---umc-operator%27s-manual-supplement---2020.pdf，2026-12-01 读）一致；规格页没公开：传动效率、部件外形。坐标按 ADR-0153：用哈斯本机的机床坐标，各轴回零位置为 0、行程在负方向，主轴端面在回零时就在原点（刀具基准点 0/0/0），B0 时台面高度 = −主轴端面到台面最大距离；B 轴平行 Y 轴（手册：设置 255、257 是 B 轴中心相对 X、Z 回零位置的距离）、C 轴平行 Z 轴、两轴相交；回转中心没公开（每台出厂实测，在数控系统设置 255、256、257 里），按本机值填好后才能编程；回转轴正方向厂家资料没写，按 ISO 841 写，首件前单段空走核对；哈斯的 G234 刀尖跟随、G254 动态工件坐标内置后处理还不出，程序按机床模型逆解写各轴位置",
+ "source": "厂商公开规格页 https://www.haascnc.com/machines/vertical-mills/universal-machine/models/umc-750.html（2026-12-01 读原文）：行程 X 762 mm、Y 508 mm、Z 508 mm；主轴端面到台面 102 ~ 610 mm；B 轴（摆动）−35° ~ 120°、最高 50 °/s；C 轴 360°、最高 50 °/s；台面直径 500 mm、最大载重 300 kg；主轴最高 8100 r/min、最大功率 22.4 kW、最大扭矩 122 N·m @ 2000 r/min；快移 X、Y、Z 22.9 m/min；换刀 刀到刀 2.80 s、切削到切削 3.60 s（这里取 3.60）；30+1 把刀。B 轴行程与哈斯《UMC Operator's Manual Supplement》2020 英文版 PDF（https://www.haascnc.com/content/dam/haascnc/en/service/manual/supplement/english---umc-operator%27s-manual-supplement---2020.pdf，2026-12-01 读）一致；规格页没公开：传动效率、部件外形。坐标按 ADR-0153：用哈斯本机的机床坐标，各轴回零位置为 0、行程在负方向，主轴端面在回零时就在原点（刀具基准点 0/0/0），B0 时台面高度 = −主轴端面到台面最大距离；B 轴平行 Y 轴（手册：设置 255、257 是 B 轴中心相对 X、Z 回零位置的距离）、C 轴平行 Z 轴、两轴相交；回转中心没公开（每台出厂实测，在数控系统设置 255、256、257 里），按本机值填好后才能编程；回转轴正方向厂家资料没写，按 ISO 841 写，首件前单段空走核对；五轴联动出 G234 刀尖跟随（ADR-0154；手册：UMC 标配 TCPC、DWO），程序由数控系统按本机 MRZP 算，回转中心只用于整机仿真",
  "kind": "mill",
  "controller": {
   "family": "other",
   "model": "Haas Control"
+ },
+ "features": {
+  "rtcp": true
  },
  "spindle": {
   "max_rpm": 8100,

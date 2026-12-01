@@ -30,6 +30,16 @@ def _strip(line):
     return line.split(";")[0].strip().upper()
 
 
+def _zhome(m: dict, tool) -> float:
+    """铣床回参考点（G28 Z）时刀尖的工件 Z。默认取 Z 行程上限（老约定：机床坐标与工件坐标差不多）；
+    有回转轴、给了刀长和工件零点的机床（cam.run 写进 home_z，按刀号）按“基准点 Z + Z 上限 − 刀长 − 工件零点 Z”算——
+    哈斯 UMC 用本机机床坐标（Z 上限是 0，ADR-0153），按老约定刀会停在工件表面（ADR-0154）"""
+    hz = m.get("home_z") or {}
+    if hz:
+        return float(hz.get(tool, min(hz.values())))
+    return float(m["z"][1])
+
+
 def parse(text, m):
     """→ {"moves": [...], "tools": [...], "warnings": [...], "rpm_max": ..}
     move：{"t": "rapid"|"feed", "a": (x, y, z), "b": (x, y, z), "line": 行号, "tool": 刀号, "f": 进给, "per_rev": bool,
@@ -45,7 +55,7 @@ def parse(text, m):
     if lathe:
         st["pos"] = [hx, 0.0, hz]
     else:
-        st["pos"] = [0.0, 0.0, m["z"][1]]
+        st["pos"] = [0.0, 0.0, _zhome(m, None)]
     moves, warns, tools, tool_changes = [], [], [], []
     rpm_req = 0.0
     cyc = None
@@ -227,7 +237,7 @@ def parse(text, m):
                 tilt_line = True
             elif gg == 53.1:                         # 刀轴转到平面法向：刀具在机床 Z 原点（G28 退过）时，转完仍在刀轴方向的最高处
                 if st["frame"] is not None and st.get("homed"):
-                    st["pos"][2] = max(st["pos"][2], float(m["z"][1]))
+                    st["pos"][2] = max(st["pos"][2], float(_zhome(m, st["tool"])))
                     st["approach"] = True                # 到第一次 Z 下刀为止：机床 Z 在原点，实际位置由数控系统的倾斜面功能定
                 tilt_line = True
         if tilt_line:                                # G68.2 / G53.1 这一行的 X Y Z I J K 不是移动
@@ -320,11 +330,11 @@ def parse(text, m):
                 o0, R0 = st["frame"]
                 pw = o0 + R0 @ np.array(st["pos"])
                 st["frame"], st["pos"] = None, list(pw)
-                emit("rapid", (pw[0], pw[1], m["z"][1]), ln, home=True)
+                emit("rapid", (pw[0], pw[1], _zhome(m, st["tool"])), ln, home=True)
                 st["frame"] = (o0, R0)
                 st["pos"] = list(R0.T @ (np.array(st["pos"]) - o0))
             else:
-                emit("rapid", (st["pos"][0], st["pos"][1], m["z"][1]), ln, home=True)
+                emit("rapid", (st["pos"][0], st["pos"][1], _zhome(m, st["tool"])), ln, home=True)
             st["homed"] = True
             continue
         if m["kind"] == "mill_turn" and "C" in w and (st["mt"] is None or st["mt"][0] == "index"):

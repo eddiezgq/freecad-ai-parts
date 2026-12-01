@@ -93,6 +93,8 @@ def check(cfg: dict, where: str = "") -> dict:
             bad = set(re.findall(r"\{([a-z]+)\}", t)) - allowed
             if bad:
                 raise PostConfigError(f"{where + '：' if where else ''}dialect.{key} 里有不认识的占位符 {', '.join(sorted(bad))}")
+    if dl.get("rtcp") and ("{h}" not in dl["rtcp"][0] or "{" in dl["rtcp"][1]):
+        raise PostConfigError(f"{where + '：' if where else ''}dialect.rtcp 开的那行要带刀具长度补偿号 {{h}}，关的那行不带占位符（ADR-0154）")
     if dl:
         have = {x["item"] for x in dl["sources"]}
         miss = [k for k in dl if k != "sources" and k not in have]
@@ -259,7 +261,7 @@ def resolved(cfg: dict) -> dict:
 
 # ---------------------------------------------------------------- 写法差别（ADR-0124）
 _NUM = r"-?\d+(?:\.\d*)?"
-_PH = {"n": r"\d+", "nn": r"\d{2}", "o": r"\d+", "oo": r"\d{2}", "s": r"\d+", "r": _NUM, "d": _NUM, "rpm": r"\d+", "number": r"\d+"}
+_PH = {"h": r"\d+", "n": r"\d+", "nn": r"\d{2}", "o": r"\d+", "oo": r"\d{2}", "s": r"\d+", "r": _NUM, "d": _NUM, "rpm": r"\d+", "number": r"\d+"}
 _TAP_PH = {"x": _NUM, "y": _NUM, "z": _NUM, "r": _NUM, "s": r"\d+", "p": r"\d+\.\d*"}   # 攻丝模板（ADR-0143）
 _KEY = {"nn": "n", "oo": "o"}                # 两位写法与一位写法是同一个数
 
@@ -303,6 +305,10 @@ def _rules(dl: dict, lathe: bool) -> list:
     if dl.get("cylindrical"):
         r += [(re.compile(r"^G07\.1 C0$"), "G07.1 C0", [dl["cylindrical"][1]]),
               (re.compile(rf"^G07\.1 C(?P<r>{_NUM})$"), "G07.1 C{r}", [dl["cylindrical"][0]])]
+    if dl.get("rtcp") and not lathe:          # 五轴联动刀尖跟随开、关（ADR-0154），例如哈斯 G234 H{h} / G49
+        r.append((re.compile(r"^G43\.4 H(?P<h>\d+)$"), "G43.4 H{h}", [dl["rtcp"][0]]))
+        if dl["rtcp"][1] != "G49":
+            r.append((re.compile(r"^G49$"), "G49", [dl["rtcp"][1]]))
     if "rigid_tap" in dl:                     # 刚性攻丝 G84 前面的行（ADR-0125）；[] = 不写
         r.append((re.compile(r"^M29 S(?P<s>\d+)$"), "M29 S{s}", list(dl["rigid_tap"])))
     del num
