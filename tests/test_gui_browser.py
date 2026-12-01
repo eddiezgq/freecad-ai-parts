@@ -1160,6 +1160,7 @@ def test_completeness_in_browser(gui, tmp_path):
 def test_generate_structural_part_from_the_tree(gui):
     """ADR-0142 第 2 步：结构件节点显示“按尺寸生成”；对话框按执行器填好，生成的 U 型支架放进文档，实体带孔"""
     import FreeCAD
+    from PySide import QtGui
 
     from freecad_addon.gui.browser import LibraryBrowser
     from freecad_addon.gui.host import ToolsHost
@@ -1174,6 +1175,12 @@ def test_generate_structural_part_from_the_tree(gui):
         assert not dock.generate_button.isHidden()
         item = dock.tree.currentItem()
         assert "按尺寸生成" in item.text(0) and "按尺寸生成" in item.parent().text(0)   # 上级“连杆、支架、法兰”也不算“还没有”
+        top = item.parent().parent()                                                    # “结构件”：还有空的转接件、紧固件
+        assert "还没有" not in top.text(0) and top.foreground(0).color() != dock.tree.palette().color(
+            QtGui.QPalette.Disabled, QtGui.QPalette.Text)
+        assert top.isExpanded() and item.parent().isExpanded()                          # 默认展开，不用找
+        lay = dock.widget().layout()                                                    # 按钮在详情上面，底部控制台挡不住
+        assert lay.indexOf(dock.detail) == lay.count() - 1 and lay.indexOf(dock.table) < lay.indexOf(dock.status)
         dlg = StructuralDialog("u_bracket", REAL.all())
         dlg.actuator.setCurrentIndex(dlg.actuator.findData(xm))
         assert not dlg.dims["inner_width_mm"].isEnabled() and dlg.dims["inner_width_mm"].text() == "49"
@@ -1274,6 +1281,19 @@ def test_attach_to_selected_port_and_turn_joint(gui):
             assert f.eventFilter(f.parent(), ev) is True                                  # 落在空白处：只放进文档
         _pump_until(gui, lambda: "已放入 j4" in dock.status.text() or "没有放入" in dock.status.text())
         assert "已放入 j4（显示在 FapLayout 文档中）" in dock.status.text(), dock.status.text()
+        # 接错了就删：在 3D 视图里点一下零件（或它的接口标记），“删除选中的零件”，连接一起断开
+        doc = FreeCAD.getDocument("FapLayout")
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(next(o for o in doc.Objects if getattr(o, "FapInstance", None) == "j3"
+                                               and getattr(o, "FapPort", None) == "mount_bottom"))
+        assert dock.selected_instance() == "j3"
+        n = sum(1 for c in host.layout["connections"] if c["a"].startswith("j3.") or c["b"].startswith("j3."))
+        assert n >= 1
+        assert dock.remove_selected() is True
+        _pump_until(gui, lambda: "已删除" in dock.status.text() or "没有放入" in dock.status.text())
+        assert f"已删除 j3，断开 {n} 处连接" in dock.status.text(), dock.status.text()
+        assert "j3" not in {i["instance"] for i in host.layout["instances"]}
+        assert not any("j3." in c["a"] or "j3." in c["b"] for c in host.layout["connections"])
     finally:
         for d in (dock, joints):
             d.close()

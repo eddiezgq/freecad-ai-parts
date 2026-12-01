@@ -78,6 +78,8 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.attach_button = QtWidgets.QPushButton(T("接到选中的接口"))
         self.attach_button.setToolTip(T("先在 3D 视图里选一个空着的接口标记，再点这里：程序挑配得上的接口接好，不用输坐标；"
                                         "也可以把零件直接拖到接口标记上松手"))
+        self.remove_button = QtWidgets.QPushButton(T("删除选中的零件"))
+        self.remove_button.setToolTip(T("在 3D 视图里点一下要删的零件（或它的接口标记），再点这里：零件和它的连接一起删掉；接错了就删了重接"))
         self.report_button = QtWidgets.QPushButton(T("完整度报告…"))
         self.generate_button = QtWidgets.QPushButton(T("按尺寸生成…"))
         self.generate_button.setToolTip(T("连杆、U 型支架、法兰盘按你给的尺寸当场生成，带端口，放进文档（ADR-0142 第 2 步）"))
@@ -90,17 +92,19 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         lay.addWidget(self.text)
         lay.addLayout(rng)
         lay.addWidget(self.table, 2)
-        lay.addWidget(self.detail, 3)
-        buttons = QtWidgets.QHBoxLayout()
+        buttons = QtWidgets.QHBoxLayout()                                   # 按钮紧跟列表：下方的详情、底部的控制台再高也挡不住
         buttons.addWidget(self.generate_button)
         buttons.addWidget(self.place_button)
         buttons.addWidget(self.attach_button)
+        buttons.addWidget(self.remove_button)
         buttons.addWidget(self.report_button)
         lay.addLayout(buttons)
         lay.addWidget(self.status)
+        lay.addWidget(self.detail, 3)
         self.setWidget(body)
 
         self.tree.itemSelectionChanged.connect(lambda *_: self._category_changed())
+        self.tree.itemDoubleClicked.connect(lambda *_: self.generator_kind() and self.open_generator())   # 双击结构件节点直接出尺寸表
         for w in (self.text, self.lo, self.hi):
             w.textChanged.connect(lambda *_: self.refresh())
         self.param.currentIndexChanged.connect(lambda *_: self.refresh())
@@ -108,6 +112,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.place_button.clicked.connect(lambda *_: self.place_selected())
         self.attach_button.clicked.connect(lambda *_: self.attach_selected())
         self.report_button.clicked.connect(lambda *_: self.export_report())
+        self.remove_button.clicked.connect(lambda *_: self.remove_selected())
         self.placed.connect(self._placed, QtCore.Qt.QueuedConnection)
         self.generate_button.clicked.connect(lambda *_: self.open_generator())
         self.generated.connect(self._generated, QtCore.Qt.QueuedConnection)
@@ -132,16 +137,20 @@ class LibraryBrowser(QtWidgets.QDockWidget):
                 label = f"{name} ({len(node.ids)})"
             elif _generated_here(node):                                    # 结构件不存库，按尺寸当场生成
                 label = T(f"{name}（按尺寸生成）")
+            elif _has_generated(node):                                     # 下面有按尺寸生成的件：不标“还没有”，不置灰
+                label = name
             else:
                 label = T(f"{name}（还没有）")
             item = QtWidgets.QTreeWidgetItem(parent, [label])
             item.setData(0, QtCore.Qt.UserRole, node.key)
             if node.note and not en:                                        # 说明是树文件里的中文，英文界面不显示
                 item.setToolTip(0, node.note)
-            if node.empty and not _generated_here(node):
+            if node.empty and not _has_generated(node):
                 item.setForeground(0, QtWidgets.QApplication.palette().brush(QtGui.QPalette.Disabled, QtGui.QPalette.Text))
             for c in node.children:
                 add(item, c)
+            if node.children and _has_generated(node):                    # 能按尺寸生成的那一支默认展开，一眼看得到
+                item.setExpanded(True)
             return item
 
         for node in self._outline:
@@ -279,6 +288,10 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         if isinstance(out, Exception) or out.is_error:
             text = str(out) if isinstance(out, Exception) else "；".join(out.texts)
             self.status.setText(T(f"没有放入 {inst}：{text}"))
+        elif inst == "remove":
+            r = _parse(out) or {}
+            n = len(r.get("dropped_connections", []))
+            self.status.setText(T(f"已删除 {r.get('removed')}") + (T(f"，断开 {n} 处连接") if n else ""))
         elif inst == "attach":
             r = _parse(out) or {}
             also = r.get("connected", [])[1:]
@@ -315,6 +328,27 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             self.status.setText(T("先在列表里选一个零件，再在 3D 视图里选一个空着的接口标记"))
             return False
         self.attach(row.id, to)
+        return True
+
+    @staticmethod
+    def selected_instance() -> str | None:
+        """3D 视图里选中的零件（选零件本身或它的接口标记都算）；没选或选了不止一个零件时 None"""
+        try:
+            import FreeCADGui
+        except ImportError:
+            return None
+        names = {o.FapInstance for o in FreeCADGui.Selection.getSelection() if getattr(o, "FapInstance", None)}
+        return names.pop() if len(names) == 1 else None
+
+    def remove_selected(self, instance: str | None = None) -> bool:
+        """删除 3D 视图里选中的零件，连同它的连接（place_component 的 remove）"""
+        inst = instance or self.selected_instance()
+        if inst is None:
+            self.status.setText(T("先在 3D 视图里点一下要删的零件"))
+            return False
+        self.status.setText(T(f"正在删除 {inst} …"))
+        self.host.call_in_background("place_component", {"instance": inst, "remove": True},
+                                     lambda out: self.placed.emit(("remove", out)))
         return True
 
     def drop(self, component_id: str, ref: str | None) -> None:
@@ -382,6 +416,11 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         if self._on_scene in self.host.listeners:
             self.host.listeners.remove(self._on_scene)
         super().closeEvent(event)
+
+
+def _has_generated(node: taxonomy.Node) -> bool:
+    """节点本身或下面某一级有按尺寸生成的结构件（例如“结构件”下还有空着的转接件、紧固件）"""
+    return _generated_here(node) or any(_has_generated(c) for c in node.children)
 
 
 def _generated_here(node: taxonomy.Node) -> bool:
