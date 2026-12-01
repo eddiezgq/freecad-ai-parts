@@ -293,3 +293,57 @@ def test_machine_motion_replay_five_axis_cone(gui):
         dock.close()
     finally:
         App.closeDocument(doc.Name)
+
+
+def test_machine_motion_replay_turning_both_setups(gui):
+    """车床整机画面（ADR-0152 第二步）：阶梯轴两次装夹都能开“整机画面”；画在模型里的回放刀尖经“模型 → 程序 → 工件一侧位姿”
+    落在刀具一侧的刀尖上（< 1e-6 mm，调头装夹是转 180° 不是镜像）；卡爪、卡盘在场，刀杆按长方体画，不超程、没有标红"""
+    import FreeCAD as App
+    import numpy as np
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_replay
+
+    doc = App.newDocument("cammachineturn")
+    try:
+        m = doc.addObject("Part::Feature", "Shaft")
+        m.Shape = _ex().shaft()
+        doc.recompute()
+        job = CO.new_job(doc, m, "turn", threads="0, -26, 24, 1.5")
+        job.Fixture = "15, 80"
+        CO.draft(job)
+        for s in CO.setups(job):
+            for o in CO.ops(s):
+                CO.confirm(o)
+        CO.calculate(job)
+        dock = cam_replay.open_for(job)
+        gui.processEvents()
+        for k in range(2):
+            dock.prog.setCurrentIndex(k)
+            gui.processEvents()
+            assert dock.mach.isEnabled(), dock.mach.toolTip()
+            dock.mach.setChecked(True)
+            gui.processEvents()
+            mv = dock.machine_view()
+            assert {fx["name"] for fx in mv.fixtures} >= {"卡爪", "卡盘"}
+            rp = dock.rp
+            n = 0
+            for f in rp.frames:
+                if f["home"] or f["i"] not in mv._by or rp.is_mill(f["i"]):
+                    continue
+                dock.goto_frame(f["i"])
+                st = dock.machine_state()
+                assert not st["red"] and all(r["state"] != "over" for r in st["readout"])
+                p_model = np.array(CO.to_model_3d(job, dock.side, *rp.tip(f["i"], 1.0)), float)
+                P = mv.poses(st["q"])
+                b = (P["work"] @ dock._model_to_prog() @ np.append(p_model, 1.0))[:3]
+                a = mv.tip_machine(st["q"], f["tool"], f["i"])
+                assert np.linalg.norm(a - b) < 1e-6, (dock.side, f["line"], a, b)
+                n += 1
+            assert n > 20 and dock.side == ("right", "left")[k]
+            assert any("box" in pt for t in {f["tool"] for f in rp.frames if f["tool"]} for pt in mv.tool_parts(t, 0))
+            dock.mach.setChecked(False)
+            gui.processEvents()
+        dock.close()
+    finally:
+        App.closeDocument(doc.Name)

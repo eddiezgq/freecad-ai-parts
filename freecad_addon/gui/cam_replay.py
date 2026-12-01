@@ -162,10 +162,7 @@ class ReplayDock:
         self._machine_off()
         self.mv = None
         self._m_in = it["replay_in"].get("machine")
-        if self.job.Kind == "turn":
-            self.mach.setEnabled(False)
-            self.mach.setToolTip(T("车床、车铣、双主轴的整机画面还没做（ADR-0152 第二步）"))
-        elif not self._m_in:
+        if not self._m_in:
             self.mach.setEnabled(False)
             self.mach.setToolTip(T("这次计算没有整机仿真的数据：在作业面板里重新“计算并检查”一次"))
         else:
@@ -353,7 +350,9 @@ class ReplayDock:
         coin = _coin()
         if self._scene() is None:
             return
-        conv = (lambda x, y, z: CO.to_model_3d(self.job, self.side, x, y, z)) if self.rp.is_mill(i) else self._to_model
+        conv = ((lambda x, y, z: CO.to_model_3d(self.job, self.side, x, y, z))
+                if self.rp.is_mill(i) or (self._mroot is not None and self.job.Kind == "turn") else self._to_model)
+        # 整机画面里车削也按 to_model_3d：和工件一侧的换算同一套，刀路红线落在刀具一侧的刀尖上（ADR-0152 第二步）
         tip = conv(*self.rp.tip(i, s))
         f = self.rp.frames[i]
         a = conv(*self.rp.tip(i, 0.0))
@@ -550,9 +549,8 @@ class ReplayDock:
             sep.addChild(_shape_node(fx["shape"]))
             work.addChild(sep)
             self._fix[fx["id"]] = (mat, fx["name"])
-        m2p = coin.SoTransform()
-        z0 = CO.to_model(self.job, self.side, 0.0, 0.0, 0.0)
-        m2p.translation.setValue(-z0[0], -z0[1], -z0[2])
+        m2p = coin.SoMatrixTransform()                  # 零件模型 → 程序坐标
+        m2p.matrix.setValue(_sbm(self._model_to_prog()))
         work.addChild(m2p)
         work.addChild(self._root)
         part = _part_node(self.job)
@@ -587,6 +585,19 @@ class ReplayDock:
         self.axes_label.setVisible(True)
         self._fit_later = True
 
+    def _model_to_prog(self):
+        """零件模型坐标 → 程序（工件）坐标的 4×4。铣：平移（Z0 在零件顶面）；车：按 to_model_3d 求逆（调头装夹是绕 Y 转 180°）"""
+        if self.job.Kind != "turn":
+            z0 = CO.to_model(self.job, self.side, 0.0, 0.0, 0.0)
+            M = np.eye(4)
+            M[:3, 3] = [-z0[0], -z0[1], -z0[2]]
+            return M
+        f = lambda x, y, z: np.array(CO.to_model_3d(self.job, self.side, x, y, z), float)
+        o = f(0.0, 0.0, 0.0)
+        A = np.eye(4)
+        A[:3, 0], A[:3, 1], A[:3, 2], A[:3, 3] = f(1, 0, 0) - o, f(0, 1, 0) - o, f(0, 0, 1) - o, o
+        return np.linalg.inv(A)
+
     def _machine_off(self):
         coin = _coin()
         if self._mroot is None:
@@ -620,12 +631,12 @@ class ReplayDock:
             xf.matrix.setValue(_sbm(P["components"][cid]))
         self._work_xf.matrix.setValue(_sbm(P["work"]))
         self._tool_mxf.matrix.setValue(_sbm(P["tool"]))
-        if f["tool"] != self._tool_no:
-            self._tool_no = f["tool"]
+        key = (f["tool"], tuple(mv.tool_def(i).get("direction") or ()))   # 换刀、动力刀换朝向时重画
+        if key != self._tool_no:
+            self._tool_no = key
             self._tool_parts.removeAllChildren()
-            for pt in mv.tool_parts(f["tool"]):
-                sep = coin_sep_cyl(pt)
-                self._tool_parts.addChild(sep)
+            for pt in mv.tool_parts(f["tool"], i):
+                self._tool_parts.addChild(coin_sep_cyl(pt))
         # 这一段的碰撞错误：撞到的机床部件、夹具标红（按检查文字里的名字）
         errs = [e["text"] for e in self.rp.events if e["i"] == i and e["level"] == "error"]
         red = []
@@ -648,7 +659,10 @@ class ReplayDock:
         if getattr(self, "_fit_later", False):
             self._fit_later = False
             try:
-                self._view.viewIsometric()
+                if mv.lathe:                         # 车床：主轴横着、卡盘在左，从刀塔对面斜上方看，刀塔不挡零件
+                    self._view.setCameraOrientation(_lathe_view(), False)
+                else:
+                    self._view.viewIsometric()
                 cam = self._view.getCameraNode()
                 vp = self._view.getViewer().getSoRenderManager().getViewportRegion()
                 cam.viewAll(self._focus, vp, 1.15)
@@ -676,6 +690,18 @@ def _sbm(T):
     """4×4（列向量约定）→ coin 的 SbMatrix（行向量约定，所以转置）"""
     coin = _coin()
     return coin.SbMatrix(*[float(x) for x in np.asarray(T, float).T.ravel()])
+
+
+def _lathe_view():
+    """车床的视角（四元数 x, y, z, w）：视线 ≈ +X（从刀塔对面看）稍向下、向右，屏幕上 Z 朝右、Y 朝上"""
+    d = np.array([1.0, -0.45, 0.35])
+    d /= np.linalg.norm(d)
+    right = np.cross(d, [0.0, 1.0, 0.0])
+    right /= np.linalg.norm(right)
+    up = np.cross(right, d)
+    R = np.column_stack([right, up, -d])          # 相机的 x、y、z（相机朝自己的 −z 看）在世界坐标里
+    w = np.sqrt(max(1.0 + np.trace(R), 1e-12)) / 2
+    return tuple(float(v) for v in ((R[2, 1] - R[1, 2]) / (4 * w), (R[0, 2] - R[2, 0]) / (4 * w), (R[1, 0] - R[0, 1]) / (4 * w), w))
 
 
 def _cyl_node(p0, p1, r):
@@ -726,13 +752,18 @@ def _shape_node(spec):
 
 
 def coin_sep_cyl(pt):
-    """刀具的一部分（刃部、刀杆、刀柄）"""
+    """刀具的一部分（刃部、刀杆、刀柄的圆柱；车刀刀杆、镗杆的长方体）"""
     coin = _coin()
     sep = coin.SoSeparator()
     mat = coin.SoMaterial()
     mat.diffuseColor = MACHINE_COLORS.get(pt["part"], MACHINE_COLORS["tool"])
     sep.addChild(mat)
-    sep.addChild(_cyl_node(pt["p0"], pt["p1"], pt["r"]))
+    if "box" in pt:
+        b = np.asarray(pt["box"], float)
+        sep.addChild(_shape_node({"type": "box", "center": ((b[:3] + b[3:]) / 2).tolist(), "half": ((b[3:] - b[:3]) / 2).tolist(),
+                                  "R": np.eye(3).tolist()}))
+    else:
+        sep.addChild(_cyl_node(pt["p0"], pt["p1"], pt["r"]))
     return sep
 
 

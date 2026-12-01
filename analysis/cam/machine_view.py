@@ -60,6 +60,9 @@ class MachineView:
                 self.fixtures.append({"id": fx["id"], "name": fx.get("name", fx["id"]), "shape": shape_spec(s)})
         self.specs, _ = MS.tool_specs(model, cfg, parsed)
         self.home = {k: 0.0 for k in self.ids}
+        self.lathe = model["kind"] in ("lathe", "mill_turn")
+        live_pre, bhead = MS._live_by_tool(model, parsed), self.lathe and MS._b_head(model)
+        self._tdef = [MS.move_tool(model, mv, live_pre, bhead) for mv in parsed["moves"]]
 
     # ---- 轴位置
     def q_at(self, i: int, s: float = 1.0) -> dict:
@@ -93,24 +96,47 @@ class MachineView:
         return {"components": {c["id"]: MS._prefix_pose(self.model, c["attached"], q) for c in self.components},
                 "work": Tw @ _T(self.off), "tool": MS._prefix_pose(self.model, "spindle", q)}
 
-    def tool_parts(self, tool_no: int) -> list[dict]:
-        """零位时刀具各部分（刃部、刀杆、刀柄）的圆柱，机床坐标：[{part, p0, p1, r}]；刀长没填的刀返回空"""
-        sp = self.specs.get(tool_no)
-        if not sp:
-            return []
-        tl = self.model.get("tool") or {}
-        d0 = np.asarray(tl.get("direction", [0, 0, 1]), float)
-        tip0 = np.asarray(tl.get("gauge_point_mm", [0, 0, 0]), float) - sp["L"] * d0
-        return [{"part": pt["part"], "p0": (tip0 + pt["z0"] * d0).tolist(), "p1": (tip0 + max(pt["z1"], pt["z0"] + 1e-6) * d0).tolist(),
-                 "r": float(pt["r"])} for pt in sp["parts"]]
+    def tool_def(self, i: int | None = None) -> dict:
+        """第 i 段刀具的朝向与刀长基准：车铣的动力刀按 live_tools（和整机仿真同一段 move_tool），其余按机床文件的 tool"""
+        lt = self._tdef[i] if i is not None and 0 <= i < len(self._tdef) else None
+        return lt or self.model.get("tool") or {}
 
-    def tip_machine(self, q: dict, tool_no: int) -> np.ndarray:
-        """刀尖在机床坐标里的位置（标准题用：应与 work × 回放刀尖重合）"""
+    def _tip0(self, tool_no: int, i: int | None):
         sp = self.specs[tool_no]
-        tl = self.model.get("tool") or {}
+        tl = self.tool_def(i)
         d0 = np.asarray(tl.get("direction", [0, 0, 1]), float)
-        tip0 = np.asarray(tl.get("gauge_point_mm", [0, 0, 0]), float) - sp["L"] * d0
+        d0 = d0 / np.linalg.norm(d0)
+        return np.asarray(tl.get("gauge_point_mm", [0, 0, 0]), float) - sp["L"] * d0, d0
+
+    def tool_parts(self, tool_no: int, i: int | None = None) -> list[dict]:
+        """零位时刀具各部分，机床坐标：圆柱 {part, p0, p1, r}（刃部、刀杆、刀柄；车刀的刀尖圆弧）、
+        长方体 {part, box: [x0, y0, z0, x1, y1, z1]}（车刀刀杆、镗杆，holders.boxes，已平移到刀尖）；刀长没填的刀返回空"""
+        if not self.specs.get(tool_no):
+            return []
+        sp = self.specs[tool_no]
+        tip0, d0 = self._tip0(tool_no, i)
+        out = [{"part": pt["part"], "p0": (tip0 + pt["z0"] * d0).tolist(), "p1": (tip0 + max(pt["z1"], pt["z0"] + 1e-6) * d0).tolist(),
+                "r": float(pt["r"])} for pt in sp["parts"]]
+        for bx in sp.get("boxes", []):
+            b = np.asarray(bx["box"], float)
+            out.append({"part": bx["part"], "box": (b + np.concatenate([tip0, tip0])).tolist()})
+        return out
+
+    def tip_machine(self, q: dict, tool_no: int, i: int | None = None) -> np.ndarray:
+        """刀尖在机床坐标里的位置（标准题用：应与 work × 回放刀尖重合）"""
+        tip0, _d0 = self._tip0(tool_no, i)
         return (self.poses(q)["tool"] @ np.append(tip0, 1.0))[:3]
+
+    def prog_point(self, i: int, s: float) -> np.ndarray:
+        """第 i 段走到 s 时刀尖的程序坐标（车削：直径 → 半径；标准题用）"""
+        mv = self.parsed["moves"][i]
+        if mv.get("mill"):
+            raise ValueError("铣削段按 pieces 取")
+        a, b = np.asarray(mv["a"], float), np.asarray(mv["b"], float)
+        p = a + (b - a) * s
+        if self.lathe:
+            p = np.array([p[0] / 2, 0.0, p[2]])
+        return p
 
     # ---- 读数
     def readout(self, q: dict, near: float = 0.05) -> list[dict]:

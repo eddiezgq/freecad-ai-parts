@@ -3649,7 +3649,6 @@
 "整台机床跟着程序动：工作台怎么转、主轴头怎么走、哪个部件撞了，看得见（画的就是整机仿真查碰撞的那一套）": "The whole machine moves with the program: see how the table turns, how the head travels and which part collides (what is drawn is exactly what the machine simulation checks for collisions)",
 "的{}": " {}",
 "碰到{}": "hit {}",
-"车床、车铣、双主轴的整机画面还没做（ADR-0152 第二步）": "The machine view for lathes, mill-turn and twin-spindle machines is not done yet (ADR-0152 step 2)",
 "这次计算没有整机仿真的数据：在作业面板里重新“计算并检查”一次": "This calculation has no machine-simulation data: press \"Calculate and check\" again in the job panel",
 "问渠CAM 回放：视角 {}\n": "WenQuest CAM replay: view {}\n",
 "问渠CAM 回放：还原显示 {}\n": "WenQuest CAM replay: restoring visibility {}\n",
@@ -3685,5 +3684,6 @@
 "模型带的初始姿态（关键帧，一般是 home）；没有就全零": "The model's initial pose (its first keyframe, usually home); all zeros if it has none",
 "模板关节": "Template joints",
 "模板回到初始姿态": "Template back to its initial pose",
-"来自开源仿真模型，不是厂商规格书；只供浏览、对比、做起点，不参加判定": "from an open-source simulation model, not a vendor datasheet; for browsing, comparison and as a starting point only, never used in pass/fail checks"
+"来自开源仿真模型，不是厂商规格书；只供浏览、对比、做起点，不参加判定": "from an open-source simulation model, not a vendor datasheet; for browsing, comparison and as a starting point only, never used in pass/fail checks",
+"铣削段按 pieces 取": "Milling segments are taken from pieces"
 }

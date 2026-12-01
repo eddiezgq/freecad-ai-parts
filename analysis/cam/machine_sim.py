@@ -236,10 +236,8 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
             continue
         sp = specs.get(mv["tool"])
         if mv.get("mill"):                       # 车铣的铣削段（ADR-0106 C2b、ADR-0110）：按机床文件的动力刀朝向逆解 C 轴
-            live = (machine.get("live_tools") or {}).get("axial" if mv["mill"] == "polar" else "radial")
-            if bhead and sp is not None:         # B 轴车铣中心（ADR-0106 C4a）：铣刀装在 B 轴主轴上，按运动链逆解 B、C
-                live = None
-            elif live is None or sp is None:
+            live = move_tool(machine, mv, live_pre, bhead)   # B 轴车铣中心（ADR-0106 C4a）：铣刀装在 B 轴主轴上，按运动链逆解 B、C
+            if sp is None or (live is None and not bhead):
                 millturn = True
                 continue
             mach_u = {**machine, "tool": live} if live else machine
@@ -250,7 +248,8 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
             if sp is None:
                 continue
             live = live_pre.get(mv["tool"])
-            mach_u = {**machine, "tool": live} if live and not bhead else machine   # 动力刀在插补前后的定位段：刀还是那把动力刀，朝向照旧
+            lt = move_tool(machine, mv, live_pre, bhead)
+            mach_u = {**machine, "tool": lt} if lt else machine   # 动力刀在插补前后的定位段：刀还是那把动力刀，朝向照旧
             w = _unit3(live["direction"]) if live else mv.get("axis")
             smp = _samples(mv["a"], mv["b"], step)
             if mv.get("axis_b") is not None and not live:        # 五轴联动：刀轴在一段里从 axis 转到 axis_b（球面插值），按转角加密
@@ -355,6 +354,17 @@ def _live_by_tool(machine: dict, parsed: dict) -> dict:
             if o is not None:
                 out[mv["tool"]] = o
     return out
+
+
+def move_tool(machine: dict, mv: dict, live_pre: dict, bhead: bool) -> dict | None:
+    """这一段刀具的朝向与刀长基准（换掉机床文件的 tool）：车铣的铣削段按 live_tools（极坐标插补轴向、圆柱插补径向），
+    动力刀在插补前后的定位段照这把动力刀；B 轴车铣中心的刀装在 B 轴主轴上，用机床文件的 tool（返回 None）。
+    整机仿真和整机运动回放（ADR-0152）共用这一段"""
+    if bhead:
+        return None
+    if mv.get("mill"):
+        return (machine.get("live_tools") or {}).get("axial" if mv["mill"] == "polar" else "radial")
+    return live_pre.get(mv["tool"]) or None
 
 
 def _translate(v) -> np.ndarray:

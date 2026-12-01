@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HELP = ROOT / "docs/wenquest-cam/help"
 EX = ROOT / "examples/wenquest-cam"
 PDF_NAME = {"zh": "问渠CAM用户手册", "en": "WenQuest-CAM-User-Guide"}
-SHOTS = ("turn", "op", "mill", "clash", "replay", "deviation", "license", "machine")
+SHOTS = ("turn", "op", "mill", "clash", "replay", "deviation", "license", "machine", "machine-turn")
 
 
 def _pump(sec: float) -> None:
@@ -220,6 +220,7 @@ def shots(lang: str, out: Path) -> None:
     _pump(3.0)
     # 7b 整机运动回放（ADR-0152）：五轴圆锥台在示例摇篮式五轴上，回放到一半
     shot_machine(mw, out / f"{lang}-machine.png")
+    shot_machine_turn(mw, out / f"{lang}-machine-turn.png")
     # 8 刀具库窗口、机床窗口（ADR-0106 Q4a）
     from freecad_addon.gui import cam_library
 
@@ -278,6 +279,37 @@ def shot_machine(mw, path: Path) -> None:
     _pump(0.5)
     cut = [f for f in dock.rp.frames if not f["rapid"] and not f["home"]]
     dock.goto_frame(cut[len(cut) * 45 // 100]["i"])
+    FreeCADGui.Selection.clearSelection()
+    _save(mw, path)
+    dock.close()
+    FreeCAD.closeDocument(doc.Name)
+
+
+def shot_machine_turn(mw, path: Path) -> None:
+    """车床整机画面（ADR-0152 第二步）：示例车铣中心上车阶梯轴、卡爪 15 × Ø80，右端装夹回放到粗车中间截图"""
+    import FreeCAD
+    import FreeCADGui
+    from PySide import QtCore
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_replay
+
+    doc, m = _open(EX / "01-shaft-turning/shaft.step", "Shaft")
+    job = CO.new_job(doc, m, "turn", machine="EX-MT-CY", threads="0, -26, 24, 1.5")   # 示例车铣中心：机床文件画了卡盘、主轴箱、刀塔
+    job.Fixture = "15, 80"
+    CO.draft(job)
+    for s_ in CO.setups(job):
+        for o in CO.ops(s_):
+            CO.confirm(o)
+    CO.calculate(job)
+    doc.recompute()
+    _hide_report(mw)
+    dock = cam_replay.open_for(job)
+    mw.resizeDocks([dock.dock], [260], QtCore.Qt.Vertical)
+    dock.mach.setChecked(True)
+    _pump(0.5)
+    cut = [f for f in dock.rp.frames if not f["rapid"] and not f["home"]]
+    dock.goto_frame(cut[len(cut) * 30 // 100]["i"])
     FreeCADGui.Selection.clearSelection()
     _save(mw, path)
     dock.close()
