@@ -1340,11 +1340,17 @@ def check_op(op) -> list[dict]:
     iso = S.iso_group(job.Kienzle)
     kw = {"vc": op.Vc}
     turn = job.Kind == "turn" and op.OpKind not in LIVE_KINDS          # 动力刀工序按铣刀核对每齿进给（ADR-0106 C2b）
+    extra = []
     if op.OpKind != "thread":
-        kw["f" if (turn or op.OpKind == "drill") else "fz"] = op.Feed
+        fname = "f" if (turn or op.OpKind == "drill") else "fz"
+        if op.Feed == 0:                              # 0 是属性缺省“未填”（沉孔、锪孔等按刀具样本另算）：报未知，不判错误
+            extra.append({"item": "每转进给 f" if fname == "f" else "每齿进给 fz", "level": "unknown",
+                          "text": "进给没填（0），按刀具样本另算，待确认"})
+        else:
+            kw[fname] = op.Feed
     if op.OpKind in AP_KINDS or op.Ap != 0:          # 用得上切深的工序 0 也要核（0、负数判错误，不让确认，第 34 章①）
         kw["ap"] = op.Ap
-    return TL.check_cutting(tool, iso, **kw)
+    return TL.check_cutting(tool, iso, **kw) + extra
 
 
 def confirm(op) -> None:
