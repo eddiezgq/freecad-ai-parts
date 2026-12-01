@@ -1178,6 +1178,7 @@ def test_generate_structural_part_from_the_tree(gui):
         top = item.parent().parent()                                                    # “结构件”：还有空的转接件、紧固件
         assert "还没有" not in top.text(0) and top.foreground(0).color() != dock.tree.palette().color(
             QtGui.QPalette.Disabled, QtGui.QPalette.Text)
+        assert top.isExpanded() and item.parent().isExpanded()                          # 默认展开，不用找
         dlg = StructuralDialog("u_bracket", REAL.all())
         dlg.actuator.setCurrentIndex(dlg.actuator.findData(xm))
         assert not dlg.dims["inner_width_mm"].isEnabled() and dlg.dims["inner_width_mm"].text() == "49"

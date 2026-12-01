@@ -144,6 +144,8 @@ class LibraryBrowser(QtWidgets.QDockWidget):
                 item.setForeground(0, QtWidgets.QApplication.palette().brush(QtGui.QPalette.Disabled, QtGui.QPalette.Text))
             for c in node.children:
                 add(item, c)
+            if node.children and _has_generated(node):                    # 能按尺寸生成的那一支默认展开，一眼看得到
+                item.setExpanded(True)
             return item
 
         for node in self._outline:
