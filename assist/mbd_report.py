@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-PROMPT_VERSION = "mbd-explain/1"
+PROMPT_VERSION = "mbd-explain/2"
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "write_mbd_explanation"
 DRAFT_MARK = "草稿，须工程师审核"
@@ -27,7 +27,8 @@ ANALYSIS_ZH = {"kinematic": "运动学", "dynamic": "动力学", "static": "静�
 FORBIDDEN = ("合格", "满足要求", "安全", "可以放心", "没有问题", "没问题", "足够", "够用", "可靠", "放心")
 SYSTEM_PROMPT = (
     "你是机械工程师，给一份多体动力学计算报告写解释段落。只能用给你的事实，数字一律写成占位符 {{键}}，"
-    "不能自己写数字；不判定合格与否（合格要工程师对照要求判），核查没通过的要如实说。每段两三句话。")
+    "不能自己写数字；不判定合格与否（合格要工程师对照要求判），核查没通过的要如实说。"
+    "说“为什么”（峰值在哪个阶段、正负、主要来自重力还是惯性、谁最大、模型含不含某种效应）时只用“程序算好的原因”里的说法。每段两三句话。")
 
 
 def fmt(v: float) -> str:
@@ -47,7 +48,15 @@ def _get(doc, ptr):
 
 
 def apply_op(doc, ptr, op):
-    """出处账里的运算：value、max_abs、max_norm、rms_abs、min、max"""
+    """出处账里的运算：value、max_abs、max_norm、rms_abs、min、max；t_at_max_abs、t_at_max_norm（峰值时刻，取 /times_s）；
+    ratio_max_abs、ratio_max_norm（ptr 写成“分子指针;分母指针”，两者峰值之比）——线索第 84 条"""
+    if op.startswith("ratio_"):
+        a, b = ptr.split(";")
+        return apply_op(doc, a, op[6:]) / apply_op(doc, b, op[6:])
+    if op.startswith("t_at_"):
+        a = np.asarray(_get(doc, ptr), float)
+        k = int(np.argmax(np.abs(a) if a.ndim == 1 else np.linalg.norm(a, axis=1)))
+        return float(doc["times_s"][k])
     x = _get(doc, ptr)
     if op == "value":
         return float(x)
@@ -81,11 +90,27 @@ def facts(data: dict) -> dict[str, dict]:
     for k, v in enumerate(data.get("verification", [])):
         if isinstance(v.get("value"), (int, float)):
             add(f"check_{v['key']}", v["name"], f"/verification/{k}/value", "value")
+    timed = bool(data.get("times_s"))
     for mid, m in (data.get("motions") or {}).items():
         add(f"drive_{mid}_peak", f"驱动 {mid} 峰值", f"/motions/{mid}/effort", "max_abs", m.get("unit", ""))
+        if timed:                                   # 线索第 84 条：峰值时刻
+            add(f"drive_{mid}_peak_t", f"驱动 {mid} 峰值时刻", f"/motions/{mid}/effort", "t_at_max_abs", "s")
     for jid in (data.get("joints") or {}):
         add(f"joint_{jid}_force", f"运动副 {jid} 最大反力", f"/joints/{jid}/force_n", "max_norm", "N")
         add(f"joint_{jid}_torque", f"运动副 {jid} 最大反力矩", f"/joints/{jid}/torque_n_m", "max_norm", "N·m")
+    # 线索第 84 条：同类最大者与其余各个之比（各类最多 5 个）
+    for cat, pat, op in (("drive", r"drive_(.+)_peak", "max_abs"), ("force", r"joint_(.+)_force", "max_norm"),
+                         ("torque", r"joint_(.+)_torque", "max_norm")):
+        ks = [k for k in F if re.fullmatch(pat, k) and F[k]["value"] > 0]
+        if len(ks) < 2:
+            continue
+        top = max(ks, key=lambda k: F[k]["value"])
+        a = re.fullmatch(pat, top).group(1)
+        for k in sorted((k for k in ks if k != top), key=lambda k: -F[k]["value"])[:5]:
+            b = re.fullmatch(pat, k).group(1)
+            lab = (f"驱动 {a} 与 {b} 的峰值之比" if cat == "drive" else f"运动副 {a} 与 {b} 的最大反力之比" if cat == "force"
+                   else f"运动副 {a} 与 {b} 的最大反力矩之比")
+            add(f"ratio_{cat}_{a}_{b}", lab, f"{F[top]['ptr']};{F[k]['ptr']}", f"ratio_{op}")
     for aid in (data.get("actuators") or {}):
         add(f"act_{aid}_peak", f"执行器 {aid} 峰值", f"/actuators/{aid}", "max_abs")
     for cid in (data.get("contacts") or {}):
@@ -110,11 +135,43 @@ def facts(data: dict) -> dict[str, dict]:
     return F
 
 
-def build_request(data: dict, F: dict, *, model: str = DEFAULT_MODEL) -> dict:
+CAT_ZH = {"drive": "驱动", "force": "运动副反力", "torque": "运动副反力矩"}
+
+
+def why_lines(I: dict | None, F: dict) -> list[str]:
+    """线索第 84 条：程序算好的“为什么”，给 AI 照着说（数字仍用占位符）。句式与 check_sentence 核对的一致"""
+    if not I:
+        return []
+    out = []
+    for mid, d in I.get("drives", {}).items():
+        bits = []
+        if f"drive_{mid}_peak_t" in F:
+            bits.append(f"峰值出现在 {{{{drive_{mid}_peak_t}}}} 时刻")
+        if "phase" in d:
+            bits.append(f"出现在{d['phase']}")
+        bits.append(d["sign"])
+        if "cause" in d:
+            bits.append(f"峰值主要来自{d['cause']}（规定运动下把重力置零再算一遍得出）")
+        out.append(f"- 驱动 {mid}：" + "，".join(bits))
+    for cat, top in I.get("argmax", {}).items():
+        low = I.get("argmin", {}).get(cat)
+        r = [k for k in F if k.startswith(f"ratio_{cat}_{top}_")]
+        out.append(f"- {CAT_ZH[cat]}最大的是 {top}" + (f"，最小的是 {low}" if low and low != top else "")
+                   + ("；与其余之比见 " + "、".join(f"{{{{{k}}}}}" for k in r) if r else ""))
+    feats = I.get("features") or {}
+    if feats:
+        has = [w for w, v in feats.items() if v]
+        out.append(f"- 模型含：{'、'.join(has) if has else '无'}；不含：{'、'.join(w for w, v in feats.items() if not v) or '无'}")
+    return out
+
+
+def build_request(data: dict, F: dict, *, model: str = DEFAULT_MODEL, I: dict | None = None) -> dict:
     lines = [f"- {{{{{k}}}}}：{v['label']} = {fmt(v['value'])} {v['unit']}" for k, v in F.items()]
     checks = [f"- {v['name']}：{VERDICT.get(v['status'], v['status'])}" for v in data.get("verification", [])]
+    why = why_lines(I, F)
     user = (f"模型：{data.get('model', '')}；分析：{ANALYSIS_ZH.get(data.get('analysis'), data.get('analysis'))}\n"
-            f"事实（写解释时数字只能用左边的占位符）：\n" + "\n".join(lines) + "\n核查：\n" + "\n".join(checks))
+            f"事实（写解释时数字只能用左边的占位符）：\n" + "\n".join(lines) + "\n核查：\n" + "\n".join(checks)
+            + ("\n程序算好的原因（解释“为什么”时照这些说，不要自己推断）：\n" + "\n".join(why) if why else ""))
     return {"model": model, "prompt_version": PROMPT_VERSION, "system": SYSTEM_PROMPT, "user": user,
             "tool": {"name": TOOL_NAME, "description": "提交解释段落",
                      "input_schema": {"type": "object", "properties": {"paragraphs": {"type": "array", "items": {"type": "string"}}},
@@ -153,9 +210,9 @@ def explain(data: dict, F: dict, client=None, *, model: str = DEFAULT_MODEL, mbd
     """AI 写解释，程序逐段、逐句核对。mbd_model 给了（运动学分析）就能核阶段、重力 / 惯性份额、效应（线索第 83 条）"""
     if client is None:
         return {"paragraphs": [], "rejected": [], "review": [], "by": "没有用 AI"}
-    resp = client.complete(build_request(data, F, model=model))
-    paras = (resp.get("tool_input") or {}).get("paragraphs") or []
     I = insight(mbd_model, data) if mbd_model else insight(None, data)
+    resp = client.complete(build_request(data, F, model=model, I=I))
+    paras = (resp.get("tool_input") or {}).get("paragraphs") or []
     names = model_names(data)
     ok, bad, review = [], [], []
     for p in paras:
