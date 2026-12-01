@@ -819,6 +819,9 @@ class System:
         F = np.zeros((self.nb, 3))
         N = np.zeros((self.nb, 3))
         for jid, info in self.joints.items():
+            for cid in info.get("_cpl", ()):
+                if ("cp", cid) in react:
+                    self._coupler_loss(F, N, q, qd, cid, react[("cp", cid)], required)
             fr = info.get("friction")
             if not fr or jid not in react:
                 continue
@@ -881,6 +884,40 @@ class System:
             mag = -math.copysign(self.thread_extra(th, axial, forward), w) if w != 0 else 0.0
             info["_stuck"] = False
         self._apply_friction(F, N, q, qd, info, fr, mag)
+
+    def _coupler_loss(self, F, N, q, qd, cid, lam, required):
+        """传动比约束的效率损失（ADR-0160）。λ 是约束行 q_j − r·q_i 的乘子：约束对 q_j 的广义力 −λ、对 q_i 的 r·λ。
+        约束对 joint_j 做正功是正驱：摩擦 (1 − η正)·|λ| 加在 joint_j；做负功是反驱：摩擦 (1 − η反)·|r·λ| 加在 joint_i
+        （η反 ≤ 0 时不小于负载传过来的，倒拖不动）。相对速度在静摩擦带内时用 stick_slip 的“所需摩擦”判锁不锁（ADR-0145）"""
+        c = self.couplers[cid]
+        r, pi, pj = c["ratio"], c["pi"], c["pj"]
+
+        def rel(info):
+            _, w, _, v = self.joint_kin(q, qd, info)
+            return w if info["type"] == "revolute" else v
+
+        vj, vi = rel(pj), rel(pi)
+        lf, lb = (1.0 - c["efficiency"]) * abs(lam), (1.0 - c["efficiency_back"]) * abs(lam)   # 折到 joint_j 一侧的上限
+        if abs(vj) < pj["friction"]["vs"] and required is not None:
+            need = required(cid, pj, F, N)
+            imp = -math.copysign(1.0, need) if need else 0.0
+            forward = -lam * imp > 0
+            lim = lf if forward else lb
+            mag = need if abs(need) <= lim else math.copysign(lim, need)
+            c["_stuck"] = abs(need) <= lim
+            if forward:
+                self._apply_friction(F, N, q, qd, pj, pj["friction"], mag)
+            else:
+                self._apply_friction(F, N, q, qd, pi, pi["friction"], r * mag)
+            return
+        c["_stuck"] = False
+        forward = -lam * vj > 0
+        if forward:
+            s = _smooth(min(1.0, abs(vj) / pj["friction"]["vs"])) if required is None else 1.0
+            self._apply_friction(F, N, q, qd, pj, pj["friction"], -math.copysign(lf * s, vj) if vj else 0.0)
+        else:
+            s = _smooth(min(1.0, abs(vi) / pi["friction"]["vs"])) if required is None else 1.0
+            self._apply_friction(F, N, q, qd, pi, pi["friction"], -math.copysign(abs(r) * lb * s, vi) if vi else 0.0)
 
     def _apply_friction(self, F, N, q, qd, info, fr, mag):
         """沿运动副加摩擦（转动副为力矩 mag·R，移动副为力 mag），作用在 j 上、反作用在 i 上"""

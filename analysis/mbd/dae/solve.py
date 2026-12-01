@@ -341,7 +341,8 @@ FLEX_PIVOT_WEIGHT = 1e-6
 
 
 def _friction_joints(sysm):
-    return [jid for jid, info in sysm.joints.items() if info.get("friction")]
+    """有摩擦的运动副，以及挂着传动比约束效率损失的运动副（ADR-0160，挂在 joint_j 上）"""
+    return [jid for jid, info in sysm.joints.items() if info.get("friction") or info.get("_cpl")]
 
 
 def _joint_forces(sysm, q, J, lam, rows, jids):
@@ -360,6 +361,10 @@ def _joint_forces(sysm, q, J, lam, rows, jids):
             sw = A_of(sysm.rp(q, b)[1]) @ (info["sj"] if info["j"] >= 0 else info["si"])
             T = Nn - np.cross(sw, F)
         out[jid] = (F, T)
+        for cid in info.get("_cpl", ()):          # ADR-0160：传动比约束行的乘子
+            k = pos.get(id(sysm.rows[sysm.couplers[cid]["row"]]))
+            if k is not None:
+                out[("cp", cid)] = float(lam[k])
     return out
 
 
@@ -388,7 +393,7 @@ STICK_RATE = 200.0          # ADR-0145：锁住时把残余相对速度拉回 0 
 
 
 def _has_stick(sysm, jids):
-    return any(sysm.joints[j]["friction"].get("law") == "stick_slip" for j in jids)
+    return any((sysm.joints[j].get("friction") or {}).get("law") == "stick_slip" or sysm.joints[j].get("_cpl") for j in jids)
 
 
 def _stick_required(sysm, q, qd, solve, Q0, gam):

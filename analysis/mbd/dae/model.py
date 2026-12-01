@@ -20,6 +20,7 @@ BASIC = ("point_on_plane", "point_on_line", "planar", "parallel_axes")
 
 
 THREAD_STICK_RAD_S = 0.01      # 螺纹摩擦的静摩擦带（相对转速 rad/s，ADR-0144 第二步）
+COUPLER_STICK = {"rotation": 0.01, "translation": 1e-5}   # 传动比约束效率的静摩擦带（rad/s、m/s，ADR-0160）
 
 
 class ModelError(ValueError):
@@ -609,7 +610,7 @@ def _couplers(model, sysm: System, coord) -> None:
         cid = cp["id"]
         if cid in sysm.joints or cid in sysm.couplers:
             raise ModelError(f"传动比约束 id 重复：{cid}")
-        ends = []
+        ends, dofs = [], []
         for side in ("i", "j"):
             jid = cp[f"joint_{side}"]
             info = sysm.joints.get(jid)
@@ -624,12 +625,25 @@ def _couplers(model, sysm: System, coord) -> None:
             crd = coord(info["i"], info["j"], info["si"], info["sj"], info["f"], info["g"], info["h"],
                         "rot" if dof == "rotation" else "trans", info["node_i"], info["node_j"])
             ends.append((crd, unit[dof]))
+            dofs.append(dof)
         (ci, ui), (cj, uj) = ends
         r = float(cp["ratio"]) * uj / ui
         row = Row("couple", -1, -1, joint=cid, label=f"{cid} 传动比", parts=((1.0, cj), (-r, ci)))
         sysm.rows.append(row)
-        sysm.couplers[cid] = {"row": len(sysm.rows) - 1, "ratio": r, "efficiency": cp.get("efficiency"),
-                              "joint_i": cp["joint_i"], "joint_j": cp["joint_j"]}
+        eta_f, eta_b = cp.get("efficiency"), cp.get("efficiency_back")
+        if eta_b is not None and eta_f is None:
+            raise ModelError(f"传动比约束 {cid}：写了反驱效率 efficiency_back，也要写正驱效率 efficiency（ADR-0160）")
+        c = {"row": len(sysm.rows) - 1, "ratio": r, "efficiency": eta_f,
+             "efficiency_back": eta_f if eta_b is None else float(eta_b), "joint_i": cp["joint_i"], "joint_j": cp["joint_j"]}
+        if eta_f is not None:
+            # ADR-0160：效率损失按跟着约束反力走的摩擦，正驱加在 joint_j、反驱加在 joint_i；pside 是沿该侧相对坐标加摩擦用的运动副描述
+            for side, dof in (("i", dofs[0]), ("j", dofs[1])):
+                ji = dict(sysm.joints[cp[f"joint_{side}"]])
+                ji["type"] = "revolute" if dof == "rotation" else "translational"
+                ji["friction"] = {"R": 1.0, "vs": COUPLER_STICK[dof], "law": "stick_slip"}
+                c[f"p{side}"] = ji
+            sysm.joints[cp["joint_j"]].setdefault("_cpl", []).append(cid)
+        sysm.couplers[cid] = c
 def _curve_accuracy_note(g, model) -> list[str]:
     """点表曲线做凸轮时（有圆柱 / 球滚子与它接触），估从动件加速度误差、提示所需点数（ADR-0147，线索第 35 条）"""
     from analysis.mbd import cam as CAM

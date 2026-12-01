@@ -426,7 +426,7 @@ def _fast_spin(sysm, rec, info):
 
 
 def _thread_notes(sysm) -> list[str]:
-    """ADR-0144 第二步：螺旋副的螺纹摩擦——导程角、当量摩擦角、正驱 / 反驱效率与是否自锁；传动比约束的效率这一版还没计入"""
+    """ADR-0144 第二步：螺旋副的螺纹摩擦——导程角、当量摩擦角、正驱 / 反驱效率与是否自锁；传动比约束的效率（ADR-0160）"""
     out = []
     for jid, info in sysm.joints.items():
         th = (info.get("friction") or {}).get("thread")
@@ -435,9 +435,11 @@ def _thread_notes(sysm) -> list[str]:
             ef, eb = math.tan(lam) / math.tan(lam + rho), math.tan(lam - rho) / math.tan(lam)
             out.append(f"螺旋副 {jid}：导程角 {math.degrees(lam):.4g}°、当量摩擦角 {math.degrees(rho):.4g}°，正驱效率 {ef:.4g}、"
                        f"反驱效率 {eb:.4g}" + ("——自锁（负载推不动丝杠）" if eb <= 0 else "——不自锁，负载能倒拖"))
-    eff = [cid for cid, c in (getattr(sysm, "couplers", None) or {}).items() if c.get("efficiency") is not None]
-    if eff:
-        out.append(f"传动比约束 {'、'.join(eff)} 写了效率，这一版还没计入（按无损算）")
+    for cid, c in (getattr(sysm, "couplers", None) or {}).items():       # ADR-0160
+        if c.get("efficiency") is not None:
+            eb = c["efficiency_back"]
+            out.append(f"传动比约束 {cid}：正驱效率 {c['efficiency']:.4g}、反驱效率 {eb:.4g}"
+                       + ("——自锁（负载倒拖不动）" if eb <= 0 else "——不自锁，负载能倒拖"))
     return out
 
 
@@ -497,11 +499,15 @@ def run_model(model: dict, base_dir=None):
         if sug and (method != "DOP853" or rtol != 1e-8):      # 和原来的缺省一样（DOP853、1e-8）就不啰嗦
             adv_msgs.append("模型没写积分器，按模型选了 {}（rtol {:.0e}）：{}".format(method, rtol, sug["reason"]))
     stick = [jid for jid, info in sysm.joints.items() if (info.get("friction") or {}).get("law") == "stick_slip"]
-    if stick and method == "HHT" and typ in advise.DYNAMIC:
+    locks = [cid for cid, c in (getattr(sysm, "couplers", None) or {}).items()
+             if c.get("efficiency") is not None and c["efficiency_back"] <= 0]          # ADR-0160：自锁要能真正静止
+    if (stick or locks) and method == "HHT" and typ in advise.DYNAMIC:
+        what = (f"运动副 {'、'.join(stick)} 用了 stick_slip 摩擦律" if stick else "") + \
+               ("，" if stick and locks else "") + (f"传动比约束 {'、'.join(locks)} 反驱自锁" if locks else "")
         if an.get("integrator"):
-            raise M.ModelError(f"运动副 {'、'.join(stick)} 用了 stick_slip 摩擦律（ADR-0145），HHT 积分器还不支持，请改用 DOP853 或 Radau")
+            raise M.ModelError(f"{what}（ADR-0145、0160），HHT 积分器还不支持，请改用 DOP853 或 Radau")
         method = "DOP853"                   # 自动选的 HHT 换成 DOP853，并说明
-        adv_msgs.append(f"运动副 {'、'.join(stick)} 用了 stick_slip 摩擦律，HHT 还不支持，改用 DOP853")
+        adv_msgs.append(f"{what}，HHT 还不支持，改用 DOP853")
     if method == "HHT":                     # ADR-0098：二阶隐式，缺省容差放宽到它的精度档
         from analysis.mbd.dae import hht
 
