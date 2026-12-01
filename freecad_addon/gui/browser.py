@@ -90,17 +90,18 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         lay.addWidget(self.text)
         lay.addLayout(rng)
         lay.addWidget(self.table, 2)
-        lay.addWidget(self.detail, 3)
-        buttons = QtWidgets.QHBoxLayout()
+        buttons = QtWidgets.QHBoxLayout()                                   # 按钮紧跟列表：下方的详情、底部的控制台再高也挡不住
         buttons.addWidget(self.generate_button)
         buttons.addWidget(self.place_button)
         buttons.addWidget(self.attach_button)
         buttons.addWidget(self.report_button)
         lay.addLayout(buttons)
         lay.addWidget(self.status)
+        lay.addWidget(self.detail, 3)
         self.setWidget(body)
 
         self.tree.itemSelectionChanged.connect(lambda *_: self._category_changed())
+        self.tree.itemDoubleClicked.connect(lambda *_: self.generator_kind() and self.open_generator())   # 双击结构件节点直接出尺寸表
         for w in (self.text, self.lo, self.hi):
             w.textChanged.connect(lambda *_: self.refresh())
         self.param.currentIndexChanged.connect(lambda *_: self.refresh())
