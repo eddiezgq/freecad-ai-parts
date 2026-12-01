@@ -133,7 +133,7 @@
             "model_path": {
               "type": "string",
               "minLength": 1,
-              "pattern": "^[^/].*\\.(xml|urdf|xacro)$",
+              "pattern": "^[^/].*\\.(xml|urdf|URDF|xacro)$",
               "description": "模型文件在仓库里的路径（MJCF 或 URDF）"
             },
             "license": {
