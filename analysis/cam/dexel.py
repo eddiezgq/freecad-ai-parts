@@ -7,9 +7,16 @@
 
 刀具是回转体：从刀尖沿刀轴往上，一串截圆锥（平底、钻头）加可选的一个球（球头）；牛鼻刀的圆角用 8 段截圆锥内接逼近，
 少切不超过圆角半径的 0.5%（1 − cos(π/32)）。刀轴方向任意（3+2、五轴）。
-刀具是凸的、一段走刀里刀轴不变时扫过的体积也是凸的，一根射线和它的交是一段区间：按走刀方向取若干刀位（间距不超过 h），
-每个刀位求射线与刀具的交，取最小进入、最大离开。刀位之间漏切的深度不超过 step²/(8R)（R 刀具半径），h = 0.2、R = 5 时约 0.0003 mm。
-刀轴在一段走刀里变（五轴联动）时，把这段按刀轴转角不超过 2° 拆开，每一小段按刀轴不变算。
+刀具是凸的、一段走刀里刀轴不变时扫过的体积也是凸的，一根射线和它的交是一段区间 [min_s t_in(s), max_s t_out(s)]，
+且 t_in(s) 是走刀参数 s 的凸函数、t_out(s) 是凹函数（只在射线碰到刀具的那段 s 上，这段 s 连成一片）。做法：
+1. 按走刀方向取若干刀位（垂直于射线的间距不超过 h），再给每根射线加一个“离刀轴最近”的刀位（与刀轴平行的射线靠它，
+   平底刀槽边那条宽约 h²/(8R) 的缝里的射线才不会整根漏掉）；
+2. 每根射线在取到的刀位里找最小进入、最大离开，再在这个刀位两边各一个间距里按黄金分割求一维极值
+   （没碰到刀具的 s 记成随离开距离增大的罚值，函数仍是单峰），括号缩到 1e-4 mm；取样点已能证明差不到 1e-5 mm、
+   或搜出来也碰不到材料的射线不搜。
+这样“几乎沿射线方向”的走刀不会在射线上多留料（以前只按刀位取，与 X 差 1° 时 X 组多留 7.5 mm）。
+刀轴在一段走刀里变（五轴联动）时，把这段按刀轴转角不超过 2° 拆开；小段里刀轴在变、不保证凸，不做第 2 步，
+刀位间距按整段位移不超过 h 取，沿射线方向的误差不超过 h（书第 25 章 F.25.3 第 1 条建议 (a)）。
 
 纯 numpy，不调用 FreeCAD；长度 mm。
 """
@@ -55,7 +62,8 @@ class Tool:
                 z0, z1 = rc + rc * math.sin(a0), rc + rc * math.sin(a1)
                 r0, r1 = R - rc + rc * math.cos(a0), R - rc + rc * math.cos(a1)
                 fr.append((z0, z1, r0, r1))
-            fr.append((0.0, _EPS, 0.0, R - rc))  # 刀底平面
+            # 刀底平面不单列：第一段圆角截圆锥在 z = 0 处就是半径 R − rc 的实心圆盘。以前另加一段高 1e-9 的截圆锥，
+            # 斜率 3e9，刀轴倾斜时离刀轴很远的射线也“交”到它（前倾 5° 多切 0.22 mm）
             fr.append((rc, max(L, rc + _EPS), R, R))
             return cls(fr)
         if kind == "chamfer":                    # 倒角刀：刀尖小端直径 tip_d、锥角 angle，锥面到刀径 d 为止，再往上是圆柱
@@ -105,11 +113,13 @@ def _ray_tool(o, d, tip, w, tool: Tool):
     P = len(pz)
     t_in = np.full(P, np.inf)
     t_out = np.full(P, -np.inf)
-    big = np.full(P, 1e9)
     with np.errstate(divide="ignore", invalid="ignore"):
         for z0, z1, r0, r1 in tool.frusta:
-            k = (r1 - r0) / max(z1 - z0, _EPS)
-            g0 = r0 - k * z0                                     # 半径 g(z) = g0 + k z
+            if z1 - z0 < 1e-6:                                   # 极薄的一段当圆盘（圆柱）：斜率不放大 z 方向的容差
+                k, g0 = 0.0, max(r0, r1)
+            else:
+                k = (r1 - r0) / (z1 - z0)
+                g0 = r0 - k * z0                                 # 半径 g(z) = g0 + k z
             # 条件：|perp(t)|² ≤ g(z(t))²，g ≥ 0，z0 ≤ z(t) ≤ z1；z(t) = pz + t·wd
             gp = g0 + k * pz
             A = a - (k * wd) ** 2
@@ -118,7 +128,9 @@ def _ray_tool(o, d, tip, w, tool: Tool):
             disc = B * B - 4 * A * C
             sq = np.sqrt(np.where(disc >= 0, disc, np.nan))
             lin = np.abs(A) < 1e-12
-            cand = [-big, big, np.where(lin, -C / B, (-B - sq) / (2 * A)), np.where(lin, np.nan, (-B + sq) / (2 * A)),
+            # 候选端点只取有限的根与平面交点：交区间的两端一定落在某个约束的边界上。以前还放 ±1e9 当哨兵，
+            # 射线与侧面相切时判别式舍入成负、两个根变 nan，[−1e9, 1e9] 的中点又被 +1e-9 的容差放行，整根射线被删
+            cand = [np.where(lin, -C / B, (-B - sq) / (2 * A)), np.where(lin, np.nan, (-B + sq) / (2 * A)),
                     (z0 - pz) / wd, (z1 - pz) / wd]
             if abs(k) > 1e-12:
                 cand.append((-g0 / k - pz) / wd)
@@ -301,13 +313,21 @@ class Dexel:
             u, v = [i for i in range(3) if i != k]
             d = np.zeros(3)
             d[k] = 1.0
-            # 沿射线方向的平移只让交点整体挪动：刀位间距只看垂直射线的那部分位移（走刀与射线平行时首尾两个刀位就够）
-            m = max(1, math.ceil(math.hypot(mvec[u], mvec[v]) / step))
+            # 取刀位只为找出哪些射线碰到刀具、极值大概在哪：间距看垂直射线的那部分位移；
+            # 沿射线方向的误差由后面的一维极值搜索消掉（以前只靠取刀位，几乎沿射线的走刀会多留料）
+            # 至少 2 个间距：取样点够算出“还差多少”的下界，多数射线就不用再搜（见 _to_refine）。
+            # 五轴联动的小段（刀轴在变）不保证凸，不搜：刀位间距按整段位移取（不只垂直射线的部分），沿射线的误差不超过 step
+            along = w_end is None and math.hypot(mvec[u], mvec[v]) < 1e-12
+            if w_end is not None:
+                m = max(1, math.ceil(float(np.linalg.norm(mvec)) / step))
+            else:
+                m = 1 if along else max(2, math.ceil(math.hypot(mvec[u], mvec[v]) / step))
             sv = np.linspace(0.0, 1.0, m + 1)
             tips = a[None] + mvec[None] * sv[:, None]
             ws = np.array([_slerp(w0, w1, x) for x in sv]) if w_end is not None else np.broadcast_to(w0, tips.shape)
             # 每个刀位只配它包围盒里的射线
             pi, ri, rj = [], [], []
+            tlo, thi = np.inf, -np.inf                            # 扫过的范围沿射线方向的上下限
             for q in range(len(sv)):
                 if w_end is not None:
                     blo, bhi = tool.bbox(tips[q], ws[q])
@@ -319,6 +339,7 @@ class Dexel:
                     continue
                 if blo[k] > self.hi[k] or bhi[k] < self.lo[k]:
                     continue
+                tlo, thi = min(tlo, blo[k]), max(thi, bhi[k])
                 II, JJ = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1), indexing="ij")
                 ri.append(II.ravel())
                 rj.append(JJ.ravel())
@@ -326,27 +347,64 @@ class Dexel:
             if not ri:
                 continue
             ri, rj, pi = np.concatenate(ri), np.concatenate(rj), np.concatenate(pi)
-            has = ~np.isnan(self.S[k][ri, rj, 0])                # 没有材料的射线不用算
-            ri, rj, pi = ri[has], rj[has], pi[has]
-            if not len(ri):
+            uk, inv = np.unique(ri * self.n[v] + rj, return_inverse=True)
+            # 在扫过的范围里没有材料的射线不用算
+            Sk, Ek = self.S[k][uk // self.n[v], uk % self.n[v]], self.E[k][uk // self.n[v], uk % self.n[v]]
+            with np.errstate(invalid="ignore"):
+                has = ((Sk < thi) & (Ek > tlo)).any(-1)
+            if not has.any():
                 continue
-            o = np.zeros((len(ri), 3))
-            o[:, u], o[:, v] = self.c[u][ri], self.c[v][rj]
-            ti, to = _ray_tool(o, d, tips[pi], ws[pi], tool)
+            keep = has[inv]
+            pi = pi[keep]
+            uk, inv = np.unique(uk[inv[keep]], return_inverse=True)
+            Sk_, Ek_ = self.S[k][uk // self.n[v], uk % self.n[v]], self.E[k][uk // self.n[v], uk % self.n[v]]
+            O = np.zeros((len(uk), 3))
+            O[:, u], O[:, v] = self.c[u][uk // self.n[v]], self.c[v][uk % self.n[v]]
+            # 每根射线再加一个刀位：射线离刀轴最近的那一刻
+            sx = _closest_s(O, d, a, mvec, _slerp(w0, w1, 0.5) if w_end is not None else w0)
+            nx = np.nonzero(~np.isnan(sx))[0]
+            rid = np.concatenate([inv, nx])
+            qq = np.concatenate([pi, np.full(len(nx), -1)])        # 取的第几个刀位；−1 是加的那个
+            ss = np.concatenate([sv[pi], sx[nx]])
+            ti, to = _ray_tool(O[rid], d, a + mvec * ss[:, None], self._axes(w0, w1, w_end, ss), tool)
             ok = ~np.isnan(ti)
             if not ok.any():
                 continue
-            key = ri[ok] * self.n[v] + rj[ok]
-            uk, inv = np.unique(key, return_inverse=True)
+            rid, qq, ss, ti, to = rid[ok], qq[ok], ss[ok], ti[ok], to[ok]
+            hit = np.unique(rid)                                  # 碰到刀具的射线
             tin = np.full(len(uk), np.inf)
             tout = np.full(len(uk), -np.inf)
-            np.minimum.at(tin, inv, ti[ok])
-            np.maximum.at(tout, inv, to[ok])
-            removed = self.subtract(k, uk // self.n[v], uk % self.n[v], tin, tout)
+            np.minimum.at(tin, rid, ti)
+            np.maximum.at(tout, rid, to)
+            # 一维极值：t_in(s) 凸、t_out(s) 凹，极值在最好的刀位两边各一个间距之内；取刀位已经够准的射线不再搜
+            width = 2.0 * float(np.linalg.norm(mvec)) / m
+            # 走刀正好沿射线、刀轴不变（along）：各刀位的交只是整体平移，t_in、t_out 是 s 的线性函数，首尾两个刀位就准
+            for sign, val, best in () if along or w_end is not None else ((1.0, ti, tin), (-1.0, to, tout)):
+                idx, s0 = _to_refine(rid, qq, ss, sign * val, sign * best, m, hit)
+                # 搜出来的端点只会往外挪（进入点往 tlo、离开点往 thi）：那一段没有材料，搜不搜结果一样
+                g0, g1 = (np.full(len(idx), tlo), best[idx]) if sign > 0 else (best[idx], np.full(len(idx), thi))
+                with np.errstate(invalid="ignore"):
+                    mat = ((Sk_[idx] < g1[:, None]) & (Ek_[idx] > g0[:, None])).any(-1)
+                idx, s0 = idx[mat], s0[mat]
+                if not len(idx):
+                    continue
+
+                def f_ray(sq, Oi=O[idx], d=d, w0=w0, w1=w1, w_end=w_end, mvec=mvec):
+                    return _ray_tool(Oi, d, a + mvec * sq[:, None], self._axes(w0, w1, w_end, sq), tool)
+
+                best[idx] = sign * _refine(f_ray, s0, 1.0 / m, sign * best[idx], width, sign)
+            removed = self.subtract(k, uk[hit] // self.n[v], uk[hit] % self.n[v], tin[hit], tout[hit])
             vol += float(removed.sum()) * self.h * self.h / 3.0
             if k == 2:
                 depth = max(depth, float(removed.max()))
         return {"volume": vol, "depth": depth}
+
+    @staticmethod
+    def _axes(w0, w1, w_end, s):
+        """走刀参数 s (n,) 处的刀轴 (n,3)"""
+        if w_end is None:
+            return np.broadcast_to(w0, (len(s), 3))
+        return _slerp_many(w0, w1, s)
 
     def _range(self, ax, lo, hi):
         i0 = max(0, math.ceil((lo - self.lo[ax]) / self.h - 0.5))
@@ -433,6 +491,103 @@ def _unit(w):
     return w / np.linalg.norm(w)
 
 
+def _slerp_many(a, b, t):
+    """_slerp 对一串 t (n,) 一起算 → (n,3)"""
+    t = np.asarray(t, float)[:, None]
+    ang = math.acos(float(np.clip(a @ b, -1, 1)))
+    if ang < 1e-9:
+        return np.broadcast_to(a, (len(t), 3)).copy()
+    return (np.sin((1 - t) * ang) * a + np.sin(t * ang) * b) / math.sin(ang)
+
+
+def _closest_s(O, d, a, mvec, w):
+    """射线 O + t·d (n,3) 离刀轴（刀尖 a + s·mvec、方向 w）最近时的走刀参数 s ∈ [0, 1]；算不出（走刀不改变这个距离）为 nan"""
+    rel = O - a
+    if abs(float(d @ w)) > 1 - 1e-9:                    # 射线与刀轴平行：垂直刀轴的距离是 s 的二次函数
+        pm = mvec - (mvec @ w) * w
+        den = float(pm @ pm)
+        if den < 1e-24:
+            return np.full(len(O), np.nan)
+        s = (rel - np.outer(rel @ w, w)) @ pm / den
+    else:                                               # 两条直线的距离 |(rel − s·mvec)·n|，n ⊥ 两者，是 s 的线性函数
+        n = np.cross(d, w)
+        n /= np.linalg.norm(n)
+        den = float(mvec @ n)
+        if abs(den) < 1e-12:
+            return np.full(len(O), np.nan)
+        s = (rel @ n) / den
+    return np.clip(s, 0.0, 1.0)
+
+
+_GOLD = (math.sqrt(5.0) - 1) / 2
+
+
+def _to_refine(rid, q, s, f, fbest, m, hit, tol=1e-5):
+    """哪些射线要做一维搜索。f：每个 (射线, 刀位) 的值（按最小化），fbest：每根射线的最小值。
+    凸函数的真极小在任何一个取样极小点 q* 两边各一个间距之内，那里的下界由旁边两点连成的弦延长给出
+    （每一边取左、右两条弦里紧的那条）。下界算不出（邻点没碰到刀具）、最好的只有加的那个刀位、
+    或缺口 > tol 的射线要搜。
+    返回 (射线下标, 括号中心 s)。"""
+    n = len(fbest)
+    on = f == fbest[rid]
+    sb = np.zeros(n)
+    sb[rid[on]] = s[on]
+    g = q >= 0
+    keys = rid[g] * (m + 1) + q[g]
+    o = np.argsort(keys)
+    keys, fv = keys[o], f[g][o]
+
+    def look(r, qn):
+        t = r * (m + 1) + qn
+        i = np.minimum(np.searchsorted(keys, t), len(keys) - 1)
+        return np.where((qn >= 0) & (qn <= m) & (keys[i] == t), fv[i], np.inf)
+
+    gap = np.full(n, np.inf)
+    sel = on & g
+    if sel.any() and len(keys):
+        r, q0, f0 = rid[sel], q[sel], f[sel]
+        fm2, fm1, fp1, fp2 = (look(r, q0 + j) for j in (-2, -1, 1, 2))
+        with np.errstate(invalid="ignore"):
+            # [q*, q*+1] 上：左边的弦 (q*−1, q*) 往右延长，或右边的弦 (q*+1, q*+2) 往左延长，取紧的那个
+            right = np.fmin(fm1 - f0, np.maximum(f0 - 2 * fp1 + fp2, 0.0))
+            left = np.fmin(fp1 - f0, np.maximum(f0 - 2 * fm1 + fm2, 0.0))
+        gp = np.maximum(np.where(q0 < m, right, 0.0), np.where(q0 > 0, left, 0.0))
+        np.minimum.at(gap, r, gp)
+        pick = gp == gap[r]                             # 括号中心取缺口最小的那个取样点
+        sb[r[pick]] = s[sel][pick]
+    need = gap[hit] > tol
+    return hit[need], sb[hit[need]]
+
+
+def _refine(f_ray, s0, ds, best, width, sign):
+    """在 [s0 − ds, s0 + ds]∩[0, 1] 上按黄金分割求 sign·t 的最小值（sign = 1：进入点 t_in；−1：离开点 t_out）。
+    s0 处射线碰到刀具；没碰到的 s 记成 1e12·(1 + |s − s0|)，函数仍单峰。best：已知的最好值（取刀位得到的），只会变好。
+    width：括号在空间里的长度 mm，迭代到括号缩到 1e-4 mm 为止（极值处函数光滑，值的误差远小于此）。"""
+    if not len(s0):
+        return best
+    n = max(1, math.ceil(math.log(max(width, 1e-4) / 1e-4) / -math.log(_GOLD)))
+
+    def F(s):
+        ti, to = f_ray(s)
+        t = ti if sign > 0 else to
+        val = np.where(np.isnan(t), 1e12 * (1.0 + np.abs(s - s0)), sign * t)
+        return val
+
+    lo, hi = np.clip(s0 - ds, 0.0, 1.0), np.clip(s0 + ds, 0.0, 1.0)
+    c, e = hi - _GOLD * (hi - lo), lo + _GOLD * (hi - lo)
+    fc, fe = F(c), F(e)
+    best = np.minimum(best, np.minimum(fc, fe))
+    for _ in range(n):
+        left = fc < fe                                  # 极小在 [lo, e]
+        hi = np.where(left, e, hi)
+        lo = np.where(left, lo, c)
+        x = np.where(left, hi - _GOLD * (hi - lo), lo + _GOLD * (hi - lo))
+        fx = F(x)
+        best = np.minimum(best, fx)
+        c, e, fc, fe = np.where(left, x, e), np.where(left, c, x), np.where(left, fx, fe), np.where(left, fc, fx)
+    return best
+
+
 def _slerp(a, b, t):
     cosang = float(np.clip(a @ b, -1, 1))
     ang = math.acos(cosang)
@@ -479,7 +634,8 @@ def point_triangle_distance(p, tris, chunk=2_000_000):
 
 def compare(stock: Dexel, part: Dexel, tol=0.01, tris=None):
     """加工后的毛坯与零件（同一网格）比：毛坯表面上每一点（射线区间端点）到零件表面的距离，
-    点在零件里面为负（过切），在外面为正（残留）。距离按到零件表面采样点（零件的区间端点）的最近距离算，误差不超过半个网格。
+    点在零件里面为负（过切），在外面为正（残留）。距离先按到零件表面采样点（零件的区间端点）的最近距离算——只会偏大，
+    不小于到零件表面的真距离（80° 斜面上多留 0.01 能读成 0.058）；给了零件三角网格 tris 时，过切点与最大残留按到三角网格的精确距离重算。
     返回 {"over_max": 最深过切 mm, "under_max": 最厚残留 mm, "over": 是否超过 tol, "at": 最深过切的位置, "points": {"p", "dev"}}"""
     if not (np.allclose(stock.lo, part.lo) and stock.h == part.h and (stock.n == part.n).all()):
         raise ValueError("毛坯和零件的 dexel 网格要一样（同 lo、h、大小）")
@@ -492,10 +648,32 @@ def compare(stock: Dexel, part: Dexel, tol=0.01, tris=None):
             dev = dev.copy()
             dev[bad] = -point_triangle_distance(pts["p"][bad], np.asarray(tris, float))
             pts = {**pts, "dev": dev}
+        dev = _exact_leftover(pts["p"], dev, np.asarray(tris, float))
+        pts = {**pts, "dev": dev}
     over = float(max(0.0, -dev.min())) if dev.size else 0.0
     under = float(max(0.0, dev.max())) if dev.size else 0.0
     at = pts["p"][int(dev.argmin())].tolist() if over > 0 else None
     return {"over_max": over, "under_max": under, "over": over > tol, "at": at, "points": pts}
+
+
+def _exact_leftover(p, dev, tris, budget=5e7):
+    """残留点（dev > 0）按读数从大到小重算到三角网格的精确距离，直到剩下的读数都不大于已算出的最大值：
+    读数不小于真距离，所以这时的最大值就是精确的（ADR-0106 Q2 第 6 步的残留）。
+    点数 × 三角形数超过 budget 就停，剩下的保留原读数（偏大的一边）。"""
+    pos = np.nonzero(dev > 0)[0]
+    if not len(pos) or not len(tris):
+        return dev
+    dev = dev.copy()
+    order = pos[np.argsort(-dev[pos], kind="stable")]
+    chunk = max(64, int(2_000_000 // len(tris)))
+    best, i = 0.0, 0
+    while i < len(order) and dev[order[i]] > best and budget > 0:
+        idx = order[i:i + chunk]
+        dev[idx] = point_triangle_distance(p[idx], tris)
+        best = max(best, float(dev[idx].max()))
+        budget -= len(idx) * len(tris)
+        i += chunk
+    return dev
 
 
 def surface_deviation(stock: Dexel, part: Dexel):

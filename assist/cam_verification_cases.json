@@ -1422,6 +1422,26 @@
     "en": "Machine view: on the trunnion 5-axis machine the cone job tilts A with the cone face, stays within travel and shows no red part"
    },
    "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-141",
+   "test": "tests/test_cam_dexel_exactness.py::test_leftover_is_measured_to_the_part_surface",
+   "category": "geom",
+   "title": {
+    "zh": "三维比对：残留按到零件表面的精确距离量",
+    "en": "3D comparison: leftover measured to the part surface"
+   },
+   "source": "斜面楔块沿法向多留 t / wedge offset by t along the normal"
+  },
+  {
+   "id": "CAM-142",
+   "test": "tests/test_cam_dexel_exactness.py::test_tilted_bullnose_does_not_cut_below_its_lowest_point",
+   "category": "geom",
+   "title": {
+    "zh": "三向 dexel：倾斜牛鼻刀不切到刀具最低点以下",
+    "en": "Tri-dexel: tilted bull nose does not cut below its lowest point"
+   },
+   "source": "刀具最低点放在 z = 0 / lowest point at z = 0"
   }
  ]
 }

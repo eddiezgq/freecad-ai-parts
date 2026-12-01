@@ -264,6 +264,62 @@
 - 界面测试：选端口 → 点“接到选中的接口”能接上；“关节”窗口拖滑块，3D 视图里零件跟着转。
 - 项目负责人手工验收：30 分钟内用界面拼出一台 4 轴桌面臂，能转关节，有校验结论和 BOM。
 
+### 8. 第 4 步细则：导入开源整机模板（2026-11-30）
+
+项目负责人 11-30：“好，开始。”（第 3 步自验截图看过：“那我看没问题”。）
+
+**一、从哪来：问渠零件库里已经核过许可的那一批**
+
+- 第 2 节原定直接从 robot_descriptions、MuJoCo Menagerie 取。问渠零件库（wenquest 仓库 `library/catalog/B`，2026-09 起）已经把这两处的模型逐个登记过：
+  固定提交、模型文件路径、按模型文件夹里 LICENSE 识别的许可证、署名，只收 MIT、BSD、Apache。
+  本步直接读这些条目，不重新爬，两边说法一致。
+- 收 `source.origin` 为 `menagerie` 或 `robot_descriptions` 的条目。问渠库里 ROS-Industrial、厂商 DH 表、问渠自建的机器人不在本步（来源不同，另议）。
+- 不收：传感器（D435i）、教学用摆和单指（不是整机）。收了 121 台：机械臂 50、人形 22、足式 20、移动操作 14、手与夹爪 12、轮式底盘 1、无人机 2。
+- `data/sources.yaml` 登记 `mujoco-menagerie`、`robot-descriptions` 两个来源（license: open，terms_checked: true），按条目逐个写许可证；问渠库的提交号也记下。
+
+**二、存什么：一个模板索引，不存模型**
+
+- `data/templates/robots.json`，格式 `schema/robot-template.schema.json`（本步 schema PR）。每台一条：
+  - id（`tpl_` + 问渠编号小写）、中英文名、厂商、类型、自由度；
+  - 来源：origin、仓库、固定提交、模型文件路径、许可证、署名、对应的问渠库编号。
+- 类型细分：机械臂分工业臂、协作臂、桌面与教学臂；足式分四足、双足（含轮足）；人形；双臂；轮式底盘；移动操作；无人机；手与夹爪。
+  问渠库只分到“机械臂”“足式”，细分由导入程序里的对照表给，每台都要有，测试查。
+- 自由度标“来自开源仿真模型，不是厂商规格书”，只供浏览，不参加判定。
+- 由 `ingest/import_templates.py` 从问渠库目录生成，不联网；问渠库更新后重跑。
+
+**三、树：整机模板的叶节点按类型挂**
+
+- `schema/taxonomy.schema.json`：叶节点除了 `match`（零件），还可以写 `template_type`（模板类型）。两者不能同时有，有了都不能再有子节点。
+- 树文件：整机模板下加“手与夹爪”叶节点；双臂单独成叶。
+- 零件库窗口里，模板跟零件一样按厂商往下分；详情写来源、许可证、固定提交，带原仓库链接。
+
+**四、放进文档：在本机下载模型、按模型算位置**
+
+- MuJoCo Menagerie 的模型（MJCF）本步能放进文档：
+  - 按固定提交从 GitHub 只下这台机器人的文件夹（含 LICENSE），存到本机 `~/.freecad-ai-parts/cache/templates/`，不进仓库、不上传。
+  - 下载前界面写明来源、许可证、大约多大，人点“下载并放入”才下；下过的不再下。
+  - 用 MuJoCo（问渠 CAD 已装）读模型，每个连杆造一个网格对象，放在文档里一个组下；位置由 MuJoCo 正运动学算，不自己推。
+- robot_descriptions 的模型（URDF）本步只能浏览、看来源；放进文档要处理 xacro 和各种网格格式，写进待议。
+- 模板不进第 3 步的端口场景：不能跟库里零件对接，那是第 5 步。
+
+**五、关节**
+
+- “关节”窗口在第 3 步的执行器下面加一段“模板关节”：每个转动、移动关节一行，滑块范围按模型的关节限位，没有限位的按 ±180°。
+- “回到初始姿态”：模型带关键帧（一般是 home）的用第一个关键帧，没有就全零。
+
+**六、这一步不做**
+
+- URDF 模型放进文档（待议）；
+- 模板跟库里零件对接、换关节（第 5 步）；
+- 模板的质量、力矩、动力学（模型里的数常是估的；多体动力学接入在第 5 步之后）。
+
+**验收**
+
+- 纯函数测试：索引符合 schema；每台有仓库、固定提交、许可证（只在 MIT、BSD、Apache 里）；每类数量与问渠库对得上；每台都挂在树上唯一一个叶节点。
+- 下载：用假的取文件函数测，只下指定文件夹、按固定提交、下过不再下；测试不联网。
+- FreeCAD 测试：用测试里写的两连杆 MJCF 放进文档，转关节后连杆位置与 MuJoCo 算的一致。没装 MuJoCo 时跳过（CI 装了）。
+- 联网自验：在我这边把 UR5e、Franka FR3、宇树 Go2 放进文档、转关节，截图给项目负责人；项目负责人在自己电脑上点一次。
+
 ## 理由
 
 - **树写成数据：** 加品类、调整分法不用改代码；企业库也按同一棵树挂。
@@ -275,7 +331,8 @@
 
 - 新增：`schema/taxonomy.schema.json`（第 1 步 schema PR）、`data/taxonomy/robot.json`、`kb/taxonomy.py`；
   `schema/categories/structural.schema.json`（第 2 步 schema PR）、`engine/structural.py`；
-  `freecad_addon/core/attach.py`、`freecad_addon/gui/joint_panel.py`（第 3 步；关节、基座、转一下写在 `core/scene.py`）。
+  `freecad_addon/core/attach.py`、`freecad_addon/gui/joint_panel.py`（第 3 步；关节、基座、转一下写在 `core/scene.py`）；
+  `schema/robot-template.schema.json`、`data/templates/robots.json`、`ingest/import_templates.py`（第 4 步）。
 - 改动：`freecad_addon/gui/browser.py`、`freecad_addon/core/browser.py`（加树，补上直线模组与抓手），面板示例改下拉菜单随第 1 步一起做。
 - 问渠 CAD：每步合并后改固定提交。
 - 暂停：原 ADR-0142 草稿（零件库重构、规则写成数据，PR #830 已关闭）转进 STATUS 待议；英文报告、基座减薄、案例 C 暂停。
