@@ -9,6 +9,7 @@ from __future__ import annotations
 from freecad_addon.core.template_model import Body, Geom, TemplateModel
 
 PLACED: dict[tuple[str, str], TemplateModel] = {}      # (文档名, 组名) → 模型
+SWAPS: dict[tuple[str, str], dict[str, dict]] = {}     # (文档名, 组名) → {关节名: {"component", "object", "parent", "local"}}（第 9 节）
 LISTENERS: list = []                                   # 放进新模板后通知（关节窗口刷新）
 TESS_MM = 0.5
 
@@ -90,8 +91,84 @@ def place(model: TemplateModel, label: str, doc=None) -> str:
     return grp.Name
 
 
+def _world(model: TemplateModel, parent: int):
+    """上一个连杆的位姿（id 0 是大地，不动）"""
+    import FreeCAD
+
+    if parent <= 0:
+        return FreeCAD.Placement()
+    pos, q = model.poses()[parent]
+    return FreeCAD.Placement(FreeCAD.Vector(*pos), _rot(q))
+
+
+def output_frame(comp: dict) -> tuple[tuple, tuple] | None:
+    """执行器输出端口（转动的 out 端口）在零件坐标系里的原点（毫米）、轴向；库里没登记就是 None（不编）"""
+    for p in comp.get("ports", []):
+        if p.get("dir") == "out" and p.get("motion") == "rotating" and p.get("frame"):
+            return tuple(p["frame"]["origin_mm"]), tuple(p["frame"]["axis"])
+    return None
+
+
+def swap(doc, group: str, joint: str, comp: dict, settings: dict | None = None) -> str | None:
+    """把模板的一个转动关节换成库里的执行器（ADR-0142 第 9 节一）：输出端面放在关节位置、输出轴对准关节轴，
+    外壳跟着关节的上一个连杆走。原来换过的先撤掉。返回新对象名；库里没登记输出端口位置的，只记换件、
+    3D 里不放（放哪儿不知道，不编），返回 None。"""
+    import FreeCAD
+
+    from freecad_addon.fc.shapes import component_shape
+
+    model = PLACED[(doc.Name, group)]
+    unswap(doc, group, joint)
+    anchor, axis, parent = model.joint_frame(joint)
+    frame = output_frame(comp)
+    if frame is None:
+        SWAPS.setdefault((doc.Name, group), {})[joint] = {
+            "component": comp["id"], "object": None, "parent": parent, "local": None,
+            "settings": dict(settings or {}), "result": None}
+        return None
+    origin, out_axis = frame
+    rot = FreeCAD.Rotation(FreeCAD.Vector(*out_axis), FreeCAD.Vector(*axis))
+    world = FreeCAD.Placement(FreeCAD.Vector(*anchor) - rot.multVec(FreeCAD.Vector(*origin)), rot)
+    o = doc.addObject("Part::Feature", "TplActuator")
+    o.Shape = component_shape(comp)
+    o.Label = f"{doc.getObject(group).Label} · {joint} · {comp.get('model', comp['id'])}"
+    for prop, val in (("FapTemplate", group), ("FapJoint", joint), ("FapComponent", comp["id"])):
+        o.addProperty("App::PropertyString", prop, "AI Parts")
+        setattr(o, prop, val)
+    o.Placement = world
+    if getattr(o, "ViewObject", None) is not None:
+        o.ViewObject.ShapeColor = (0.95, 0.55, 0.1)
+    doc.getObject(group).addObject(o)
+    SWAPS.setdefault((doc.Name, group), {})[joint] = {
+        "component": comp["id"], "object": o.Name, "parent": parent, "local": _world(model, parent).inverse().multiply(world),
+        "settings": dict(settings or {}), "result": None}
+    doc.recompute()
+    return o.Name
+
+
+def unswap(doc, group: str, joint: str) -> bool:
+    """换回原样：删掉换上的执行器"""
+    rec = SWAPS.get((doc.Name, group), {}).pop(joint, None)
+    if rec is None:
+        return False
+    if rec["object"] and doc.getObject(rec["object"]) is not None:
+        doc.removeObject(rec["object"])
+    doc.recompute()
+    return True
+
+
+def swaps(doc, group: str) -> dict[str, str]:
+    """{关节名: 换上的零件 id}"""
+    return {j: r["component"] for j, r in SWAPS.get((doc.Name, group), {}).items()}
+
+
+def record(doc, group: str, joint: str) -> dict | None:
+    """换件记录：component、settings（末端负载、安全系数、转速）、result（最近一次校验）"""
+    return SWAPS.get((doc.Name, group), {}).get(joint)
+
+
 def links(doc, group: str) -> dict[str, object]:
-    return {o.FapBody: o for o in doc.Objects if getattr(o, "FapTemplate", None) == group}
+    return {o.FapBody: o for o in doc.Objects if getattr(o, "FapTemplate", None) == group and hasattr(o, "FapBody")}
 
 
 def update(doc, group: str) -> None:
@@ -107,6 +184,10 @@ def update(doc, group: str) -> None:
             continue
         pos, q = poses[b.id]
         o.Placement = FreeCAD.Placement(FreeCAD.Vector(*pos), _rot(q))
+    for rec in SWAPS.get((doc.Name, group), {}).values():
+        o = doc.getObject(rec["object"]) if rec["object"] else None
+        if o is not None:
+            o.Placement = _world(model, rec["parent"]).multiply(rec["local"])
 
 
 def set_joints(doc, group: str, values: dict[str, float]) -> dict[str, float]:
@@ -134,4 +215,5 @@ def placed(doc_names=None) -> list[tuple[str, str]]:
             alive.append(key)
         else:
             del PLACED[key]
+            SWAPS.pop(key, None)
     return alive
