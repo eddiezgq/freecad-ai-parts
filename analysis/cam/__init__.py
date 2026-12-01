@@ -318,6 +318,9 @@ def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None):
     ms = setup.get("machine_sim") or {}
     ch = ms.get("chuck")
     if not ch:
+        if setup.get("machine_sim") and "work_offset_mm" not in ms and ((mach or {}).get("model") or {}).get("components"):
+            # 没写卡爪、机床文件画了卡盘：工件左端同样靠在卡盘端面上，否则毛坯落在卡盘里面，处处报“碰到卡盘”（ADR-0152 第二步）
+            return {**setup, "machine_sim": {**ms, "work_offset_mm": [0.0, 0.0, float(stock_len)]}}
         return setup
     free = stock_len - reach - 2.0
     if free < 3.0:
@@ -1472,6 +1475,9 @@ def _live_join(setup, mach, prog, live, stock, tools_sim, chuck_setup, out):
     out["gcode"], out["time"] = mo["gcode"], mo["time"]
     out["sim"]["mill_removed_mm3"] = mo["sim"]["mill_removed_mm3"]
     out["replay_in"] = {**out["replay_in"], "mill_tools": mo["replay_in"]["mill_tools"]}   # 回放：车削段照旧，铣削段在 dexel 上切
+    for k in ("machine", "gcode"):              # 整机运动回放（ADR-0152 第二步）：车铣整段的整机仿真输入
+        if k in mo["replay_in"]:
+            out["replay_in"][k] = mo["replay_in"][k]
     for k in ("machine_sim", "release"):
         if k in mo:
             out[k] = mo[k]

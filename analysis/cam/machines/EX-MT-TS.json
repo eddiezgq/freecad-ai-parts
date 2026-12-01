@@ -186,6 +186,58 @@
     ],
     "r": 80
    }
+  },
+  {
+   "id": "headstock",
+   "name": "主轴箱",
+   "attached_to": "base",
+   "box_mm": [
+    -160,
+    -160,
+    -420,
+    160,
+    200,
+    -100
+   ]
+  },
+  {
+   "id": "bed",
+   "name": "床身",
+   "attached_to": "base",
+   "box_mm": [
+    -260,
+    -420,
+    -440,
+    620,
+    -260,
+    820
+   ]
+  },
+  {
+   "id": "turret",
+   "name": "刀塔",
+   "attached_to": "spindle",
+   "box_mm": [
+    150,
+    -90,
+    -60,
+    330,
+    90,
+    60
+   ]
+  },
+  {
+   "id": "sub_head",
+   "name": "副主轴箱",
+   "attached_to": "B",
+   "box_mm": [
+    -130,
+    -130,
+    580,
+    130,
+    160,
+    820
+   ]
   }
  ],
  "sub_spindle": {

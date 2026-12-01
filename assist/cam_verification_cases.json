@@ -1482,6 +1482,46 @@
     "en": "Machine view: on the trunnion 5-axis machine the cone job tilts A with the cone face, stays within travel and shows no red part"
    },
    "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-147",
+   "test": "tests/test_cam_machine_view.py::test_lathe_tool_side_meets_work_side_both_setups",
+   "category": "kin",
+   "title": {
+    "zh": "整机画面·车床：两次装夹每个采样点刀具一侧刀尖与工件一侧刀尖重合（< 1e-6 mm），X 读数是直径值",
+    "en": "Machine view, lathe: in both setups the tool-side and work-side tool tips coincide at every sample (< 1e-6 mm); the X readout is the diameter"
+   },
+   "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-148",
+   "test": "tests/test_cam_machine_view.py::test_millturn_live_tool_direction",
+   "category": "kin",
+   "title": {
+    "zh": "整机画面·车铣：端面极坐标插补的动力刀沿轴向画、圆柱插补沿径向画，与整机仿真同一套选法",
+    "en": "Machine view, mill-turn: live tools are drawn axially for face polar interpolation and radially for cylindrical interpolation, chosen as in the machine simulation"
+   },
+   "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-149",
+   "test": "tests/test_cam_machine_view.py::test_millturn_without_chuck_config_no_false_chuck_hits",
+   "category": "must",
+   "title": {
+    "zh": "车铣中心没写卡爪时工件靠在卡盘端面上，不误报“碰到卡盘”",
+    "en": "On a mill-turn machine without jaw settings the part sits against the chuck face, so no false chuck collisions"
+   },
+   "source": "ADR-0152"
+  },
+  {
+   "id": "CAM-150",
+   "test": "tests/test_fc_cam_replay.py::test_machine_motion_replay_turning_both_setups",
+   "category": "kin",
+   "title": {
+    "zh": "整机画面·车床（FreeCAD）：阶梯轴两次装夹，画在模型里的刀尖经换算落在刀具一侧刀尖上，调头是转 180° 不是镜像",
+    "en": "Machine view, lathe (FreeCAD): for both setups of the stepped shaft the drawn tool tip maps onto the tool-side tip; the flipped setup is a 180° turn, not a mirror"
+   },
+   "source": "ADR-0152"
   }
  ]
 }

@@ -38,8 +38,8 @@
     0,
     1
    ],
-   "min": -600.0,
-   "max": 250.0,
+   "min": -250.0,
+   "max": 600.0,
    "rapid": 15000.0
   }
  ],
@@ -47,5 +47,64 @@
   200.0,
   150.0
  ],
- "tool_change_s": 1.5
+ "tool_change_s": 1.5,
+ "components": [
+  {
+   "id": "chuck",
+   "name": "卡盘",
+   "attached_to": "base",
+   "cylinder_mm": {
+    "p0": [
+     0,
+     0,
+     -80
+    ],
+    "p1": [
+     0,
+     0,
+     0
+    ],
+    "r": 105
+   }
+  },
+  {
+   "id": "headstock",
+   "name": "主轴箱",
+   "attached_to": "base",
+   "box_mm": [
+    -160,
+    -160,
+    -420,
+    160,
+    200,
+    -100
+   ]
+  },
+  {
+   "id": "bed",
+   "name": "床身",
+   "attached_to": "base",
+   "box_mm": [
+    -260,
+    -420,
+    -440,
+    620,
+    -260,
+    420
+   ]
+  },
+  {
+   "id": "turret",
+   "name": "刀塔",
+   "attached_to": "spindle",
+   "box_mm": [
+    150,
+    -90,
+    -60,
+    330,
+    90,
+    60
+   ]
+  }
+ ]
 }

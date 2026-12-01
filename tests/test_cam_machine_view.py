@@ -99,3 +99,89 @@ def test_tool_parts_from_library(cone):
     parts = mv.tool_parts(1)
     assert parts and parts[0]["part"] == "cutter" and parts[0]["r"] == pytest.approx(5.0)
     assert mv.tool_parts(99) == []
+
+
+# ---------------------------------------------------------------- 第二步：车床、车铣（ADR-0152 第二步）
+TURN = {"mode": "turn", "machine": "EX-LATHE", "segments": [[30, 40], [40, 60]], "chamfer_mm": 1,
+        "machine_sim": {"tools": {"1": {"tool": "TR-CNMG"}, "2": {"tool": "TR-CNMG"}}, "chuck": {"jaw_len": 15, "jaw_d": 80}}}
+
+
+def _views(setup, mid):
+    r = cam.run(setup)
+    out = []
+    for p in r["data"]["programs"]:
+        rin = p["replay_in"]
+        rp = R.Replay(p["gcode"], M.get(mid), rin, p["checks"])
+        mi = rin["machine"]
+        out.append((p, rp, MachineView(mi["model"], rp.parsed, mi["cfg"], mi["stock"])))
+    return out
+
+
+@pytest.fixture(scope="module")
+def lathe():
+    return _views(TURN, "EX-LATHE")
+
+
+def test_lathe_tool_side_meets_work_side_both_setups(lathe):
+    """车削：右端、调头两次装夹，每个采样点刀具一侧刀尖与工件一侧（程序坐标，直径 → 半径）重合 < 1e-6 mm；
+    车削是直线插补（X、Z 同时线性），段内同样重合；X 读数是直径值"""
+    assert len(lathe) == 2
+    for p, _rp, mv in lathe:
+        assert p["gcode"] is not None and mv.lathe, [c["text"] for c in p["checks"] if c["level"] == "error"]
+        n = 0
+        for i in mv._by:
+            mvv = mv.parsed["moves"][i]
+            for s in (0.0, 0.37, 1.0):
+                q = mv.q_at(i, s)
+                pp = mv.prog_point(i, s)
+                a = mv.tip_machine(q, mvv["tool"], i)
+                b = (mv.poses(q)["work"] @ np.append(pp, 1.0))[:3]
+                assert np.linalg.norm(a - b) < 1e-6, (mvv["line"], s, a, b)
+                assert q["X"] == pytest.approx(2 * (pp[0] + mv.off[0]), abs=1e-6)       # 直径编程：读数 = 2 × 半径
+                n += 1
+        assert n > 50
+
+
+def test_lathe_parts_and_holder_boxes(lathe):
+    """示例车床的部件（虚构）都在、都进碰撞检查；车刀画刀尖圆弧加刀杆长方体（holders.boxes，整机仿真查的那几个）；不超程"""
+    p, rp, mv = lathe[0]
+    assert {c["id"] for c in mv.components} >= {"chuck", "headstock", "bed", "turret"}
+    t = next(f["tool"] for f in rp.frames if f["tool"])
+    parts = mv.tool_parts(t, 0)
+    assert any("box" in x for x in parts) and any(x["part"] == "cutter" for x in parts)
+    assert {fx["name"] for fx in mv.fixtures} >= {"卡爪", "卡盘"}
+    for f in rp.frames:
+        assert all(r["state"] != "over" for r in mv.readout(mv.q_at(f["i"], 1.0)))
+    assert not any("碰到" in c["text"] for c in p["checks"])
+
+
+def test_millturn_live_tool_direction():
+    """车铣（EX-MT-CY）：端面槽（极坐标插补）的刀具朝向取 live_tools 轴向，键槽（圆柱插补）取径向，和整机仿真同一段 move_tool"""
+    from analysis.cam import millturn as MT
+
+    face = MT.face_moves({"type": "slot", "a": [-10, 0], "b": [10, 0], "width": 6, "depth": 3, "z0": 0.0}, 6, 3, 200, 100)
+    key = MT.keyway_moves(90.0, 25.0, 3.0, -10.0, -30.0, 6, 3, 200, 100)
+    live = {"right": [{"tool": {"n": 10, "d": 6.0}, "spindle": {"rpm": 3000}, "title": "端面槽", "interp": "polar", "moves": face},
+                      {"tool": {"n": 10, "d": 6.0}, "spindle": {"rpm": 3000}, "title": "键槽", "interp": {"cyl": 25.0}, "moves": key}]}
+    setup = {"mode": "turn", "machine": "EX-MT-CY", "segments": [[40, 30], [50, 40]], "live_ops": live,
+             "machine_sim": {"tools": {"1": {"tool": "TR-CNMG"}, "2": {"tool": "TR-CNMG"}, "10": {"tool": "EM6", "length_mm": 40}},
+                             "chuck": {"jaw_len": 15, "jaw_d": 80}}}
+    _p, _rp, mv = _views(setup, "EX-MT-CY")[0]
+    lt = mv.model["live_tools"]
+    polar = [i for i, m in enumerate(mv.parsed["moves"]) if m.get("mill") == "polar"]
+    cyl = [i for i, m in enumerate(mv.parsed["moves"]) if m.get("mill") and m["mill"] != "polar"]
+    assert polar and cyl
+    assert all(mv.tool_def(i)["direction"] == lt["axial"]["direction"] for i in polar)
+    assert all(mv.tool_def(i)["direction"] == lt["radial"]["direction"] for i in cyl)
+    turn_i = next(i for i, m in enumerate(mv.parsed["moves"]) if not m.get("mill") and m["tool"] in (1, 2) and not m.get("home"))
+    assert mv.tool_def(turn_i) == mv.model["tool"]
+    ex = mv.tool_parts(10, polar[0])
+    assert ex and np.allclose(np.subtract(ex[0]["p1"], ex[0]["p0"]) / np.linalg.norm(np.subtract(ex[0]["p1"], ex[0]["p0"])), [0, 0, 1])
+
+
+def test_millturn_without_chuck_config_no_false_chuck_hits():
+    """车铣中心没写卡爪：工件左端同样靠在卡盘端面上，不再处处报“碰到卡盘”（第二步顺带修的老问题）"""
+    r = cam.run({"mode": "turn", "machine": "EX-MT-CY", "segments": [[40, 30], [50, 40]],
+                 "machine_sim": {"tools": {"1": {"tool": "TR-CNMG"}, "2": {"tool": "TR-CNMG"}}}})
+    for p in r["data"]["programs"]:
+        assert p["gcode"] is not None and not any("卡盘" in c["text"] for c in p["checks"] if c["level"] == "error")
