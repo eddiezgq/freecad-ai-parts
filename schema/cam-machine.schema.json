@@ -149,7 +149,7 @@
       },
       "minItems": 3,
       "maxItems": 3,
-      "description": "回转轴：所有轴在零位时，转轴上的一点（机床坐标）"
+      "description": "回转轴：所有轴在零位时，转轴上的一点（机床坐标）。ADR-0153：加工中心（kind: mill）的真实机床，厂家没公开回转中心时可以不写——编程前报“回转中心”，按本机数控系统里的出厂实测值（哈斯 UMC 是设置 255–257）填好后才能编程；车铣中心、多通道机床必须写"
      },
      "min": {
       "type": "number"
@@ -178,20 +178,6 @@
     ],
     "additionalProperties": false,
     "allOf": [
-     {
-      "if": {
-       "properties": {
-        "type": {
-         "const": "rotary"
-        }
-       }
-      },
-      "then": {
-       "required": [
-        "point_mm"
-       ]
-      }
-     },
      {
       "if": {
        "properties": {
@@ -675,6 +661,53 @@
       "required": [
        "gauge_point_mm"
       ]
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "anyOf": [
+     {
+      "properties": {
+       "kind": {
+        "enum": [
+         "lathe",
+         "mill_turn"
+        ]
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     {
+      "required": [
+       "channels"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "properties": {
+     "axes": {
+      "items": {
+       "if": {
+        "properties": {
+         "type": {
+          "const": "rotary"
+         }
+        },
+        "required": [
+         "type"
+        ]
+       },
+       "then": {
+        "required": [
+         "point_mm"
+        ]
+       }
+      }
      }
     }
    }
