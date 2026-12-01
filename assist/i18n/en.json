@@ -3638,5 +3638,6 @@
 "模型里有接触或摩擦，目标、约束可能不光滑，差分梯度可能不可靠：建议用 Nelder–Mead 或 TPE 对照": "The model has contact or friction, so the objective and constraints may not be smooth and finite-difference gradients may be unreliable: cross-check with Nelder–Mead or TPE",
 "没收敛：{}": "did not converge: {}",
 "用满评估上限 {} 次": "used the full budget of {} evaluations",
-"起点算不出来：{}": "The starting point could not be solved: {}"
+"起点算不出来：{}": "The starting point could not be solved: {}",
+"（专业版）": " (Pro)"
 }

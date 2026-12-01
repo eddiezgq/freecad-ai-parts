@@ -6,8 +6,10 @@
    卡爪夹左端 15 mm；切削仿真与整机仿真，出 FANUC 程序（两次装夹各一个）。
 2. 免费版 · 带型腔和孔的块（2.5 轴铣）：型腔、Ø8.5 通孔由 FreeCAD CAM 算刀路，平口钳夹 10 mm；出 FANUC 程序。
    不铣外轮廓：毛坯就是零件外形，而且平口钳夹着两侧，铣到底的外轮廓会撞钳口（勾上外轮廓再算，整机仿真会拦下来）。
+3. 专业版 · 五轴联动侧刃铣圆锥台：零件 `03-cone-5axis/cone.step`（NAS 979 简化，与 03-cone-5axis/build.py 同一个圆锥台，加一块底座），
+   在加工树里点锥面建“五轴侧刃铣（直纹面）”用（刀位、程序由 03-cone-5axis/build.py 不开界面算）。
 示例机床、示例刀具库都是虚构的，只用来演示。
---samples：把零件 STEP、正式程序（.nc）、结果摘要（results.json）、工艺卡样张（中英 PDF，专业版功能）存进例子目录。
+--samples：把零件 STEP（含例子 3 的圆锥台）、正式程序（.nc）、结果摘要（results.json）、工艺卡样张（中英 PDF，专业版功能）存进例子目录。
 """
 
 from __future__ import annotations
@@ -47,6 +49,18 @@ def block():
 
     b = Part.makeBox(100, 60, 30)
     return b.cut(Part.makeBox(40, 20, 8, App.Vector(30, 20, 22))).cut(Part.makeCylinder(4.25, 30, App.Vector(10, 10, 0)))
+
+
+def cone():
+    """NAS 979 圆锥台（简化）：底 Ø150 在 Z −15、顶在 Z0、半锥角 15°，下面一块 200×200×10 的底座（Z −25 ~ −15）"""
+    import math
+
+    import FreeCAD as App
+    import Part
+
+    rt = 75.0 - 15.0 * math.tan(math.radians(15))
+    c = Part.makeCone(75.0, rt, 15.0, App.Vector(0, 0, -15))
+    return c.fuse(Part.makeBox(200, 200, 10, App.Vector(-100, -100, -25))).removeSplitter()
 
 
 def example1():
@@ -129,6 +143,9 @@ def main(argv=None) -> int:
     if a.samples:
         for f in save_samples(1, shaft(), d1, r1) + save_samples(2, block(), d2, r2):
             print(f.relative_to(ROOT))
+        step = HERE / "03-cone-5axis" / "cone.step"
+        cone().exportStep(str(step))
+        print(step.relative_to(ROOT))
     return 0
 
 

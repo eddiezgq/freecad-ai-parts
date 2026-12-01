@@ -196,3 +196,27 @@ def test_five_op_needs_rotary_machine():
             P.FiveOpCommand("swarf5").run(m, [_face(m, "Cone")])
     finally:
         App.closeDocument(doc.Name)
+
+
+def test_example_cone_step_swarf_in_tree():
+    """入门例子 3 的零件（examples/wenquest-cam/03-cone-5axis/cone.step）：打开、点锥面建五轴侧刃铣，用示例刀具库就能出 G43.4 程序"""
+    from pathlib import Path
+
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_tree_panels as P
+
+    step = Path(__file__).resolve().parents[1] / "examples/wenquest-cam/03-cone-5axis/cone.step"
+    doc = App.newDocument("excone")
+    try:
+        m, job = _job(doc, Part.read(str(step)))
+        op = P.FiveOpCommand("swarf5").run(m, [_face(m, "Cone")])
+        assert op.ToolId == "EM10" and op.Moves
+        CO.confirm(op)
+        p = CO.calculate(job)["data"]["programs"][0]
+        assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+        assert "G43.4" in p["release"]["text"]
+    finally:
+        App.closeDocument(doc.Name)

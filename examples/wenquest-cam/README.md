@@ -7,7 +7,7 @@ The first two examples work in the free edition (example 3, simultaneous 5-axis,
 | --- | --- |
 | `01-shaft-turning` | 带螺纹的阶梯轴：新建车削作业读轮廓、规则起草、逐道确认、卡爪、两次装夹、FANUC 程序 / Threaded stepped shaft: read the profile, rule draft, confirm each operation, chuck jaws, two setups, FANUC programs |
 | `02-block-milling` | 带型腔和孔的块：FreeCAD CAM 算刀路、平口钳、FANUC 程序 / Block with a pocket and a hole: FreeCAD CAM tool paths, vise, FANUC program |
-| `03-cone-5axis` | 五轴联动侧刃铣圆锥台（NAS 979 简化）：直纹面刀位、摇篮式五轴整机仿真、刀尖跟随程序（西门子 TRAORI、FANUC G43.4）；不用 FreeCAD，`python examples/wenquest-cam/03-cone-5axis/build.py --save` / 5-axis swarf milling of a cone (simplified NAS 979): ruled-surface tool positions, trunnion 5-axis machine simulation, tool-tip control programs (Siemens TRAORI, FANUC G43.4); no FreeCAD needed |
+| `03-cone-5axis` | 五轴联动侧刃铣圆锥台（NAS 979 简化）：直纹面刀位、摇篮式五轴整机仿真、刀尖跟随程序（西门子 TRAORI、FANUC G43.4）；零件 `cone.step` 可在加工树里点锥面建“五轴侧刃铣”；也可不用 FreeCAD 算：`python examples/wenquest-cam/03-cone-5axis/build.py --save` / 5-axis swarf milling of a cone (simplified NAS 979): ruled-surface tool positions, trunnion 5-axis machine simulation, tool-tip control programs (Siemens TRAORI, FANUC G43.4); the part `cone.step` can be used in the operation tree (click the cone face, "5-axis swarf"); also runs without FreeCAD |
 
 每个文件夹里：零件 STEP、正式程序（.nc）、结果摘要 `results.json`、工艺卡样张（中英 PDF，工艺卡是专业版功能）。
 重新生成：`<FreeCAD 的 python> examples/wenquest-cam/build_examples.py --samples`。

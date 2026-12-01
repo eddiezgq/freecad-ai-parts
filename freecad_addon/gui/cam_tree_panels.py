@@ -66,8 +66,12 @@ class JobPanel:
         f.addRow(T("机床"), self.machine)
         self.post = QtWidgets.QComboBox()
         posts = postproc.posts()                   # 内置 + 用户后处理配置（ADR-0109）
-        for c in postproc.available(kind):
-            self.post.addItem(posts[c]["name"] + ("" if posts[c]["verified"] else T("（未经实机验证）")), c)
+        from assist import cam_edition
+
+        pro = cam_edition.pro_allowed()
+        for c in postproc.available(kind):           # 免费版：FANUC 以外的标“专业版”，选了算的时候会写明要授权
+            tag = "" if pro or c in cam_edition.FREE_POSTS else T("（专业版）")
+            self.post.addItem(posts[c]["name"] + ("" if posts[c]["verified"] else T("（未经实机验证）")) + tag, c)
         from analysis.cam import postcfg
 
         bad = postcfg.problems()
