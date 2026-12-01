@@ -170,24 +170,6 @@
    }
   },
   {
-   "id": "sub_chuck",
-   "name": "副主轴卡盘",
-   "attached_to": "B",
-   "cylinder_mm": {
-    "p0": [
-     0,
-     0,
-     500
-    ],
-    "p1": [
-     0,
-     0,
-     580
-    ],
-    "r": 80
-   }
-  },
-  {
    "id": "headstock",
    "name": "主轴箱",
    "attached_to": "base",
@@ -227,17 +209,22 @@
    ]
   },
   {
-   "id": "sub_head",
-   "name": "副主轴箱",
+   "id": "sub_chuck",
+   "name": "副主轴卡盘",
    "attached_to": "B",
-   "box_mm": [
-    -130,
-    -130,
-    580,
-    130,
-    160,
-    820
-   ]
+   "cylinder_mm": {
+    "p0": [
+     0,
+     0,
+     500
+    ],
+    "p1": [
+     0,
+     0,
+     580
+    ],
+    "r": 80
+   }
   }
  ],
  "sub_spindle": {

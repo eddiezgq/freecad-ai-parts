@@ -286,7 +286,7 @@ def shot_machine(mw, path: Path) -> None:
 
 
 def shot_machine_turn(mw, path: Path) -> None:
-    """车床整机画面（ADR-0152 第二步）：阶梯轴、卡爪 15 × Ø80，右端装夹回放到粗车中间截图"""
+    """车床整机画面（ADR-0152 第二步）：示例车铣中心上车阶梯轴、卡爪 15 × Ø80，右端装夹回放到粗车中间截图"""
     import FreeCAD
     import FreeCADGui
     from PySide import QtCore
@@ -295,7 +295,7 @@ def shot_machine_turn(mw, path: Path) -> None:
     from freecad_addon.gui import cam_replay
 
     doc, m = _open(EX / "01-shaft-turning/shaft.step", "Shaft")
-    job = CO.new_job(doc, m, "turn", threads="0, -26, 24, 1.5")
+    job = CO.new_job(doc, m, "turn", machine="EX-MT-CY", threads="0, -26, 24, 1.5")   # 示例车铣中心：机床文件画了卡盘、主轴箱、刀塔
     job.Fixture = "15, 80"
     CO.draft(job)
     for s_ in CO.setups(job):

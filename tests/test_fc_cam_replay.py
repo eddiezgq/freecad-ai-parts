@@ -297,7 +297,7 @@ def test_machine_motion_replay_five_axis_cone(gui):
 
 def test_machine_motion_replay_turning_both_setups(gui):
     """车床整机画面（ADR-0152 第二步）：阶梯轴两次装夹都能开“整机画面”；画在模型里的回放刀尖经“模型 → 程序 → 工件一侧位姿”
-    落在刀具一侧的刀尖上（< 1e-6 mm，调头装夹是转 180° 不是镜像）；卡盘、主轴箱、刀塔在场，刀杆按长方体画，不超程、没有标红"""
+    落在刀具一侧的刀尖上（< 1e-6 mm，调头装夹是转 180° 不是镜像）；卡爪、卡盘在场，刀杆按长方体画，不超程、没有标红"""
     import FreeCAD as App
     import numpy as np
 
@@ -325,7 +325,7 @@ def test_machine_motion_replay_turning_both_setups(gui):
             dock.mach.setChecked(True)
             gui.processEvents()
             mv = dock.machine_view()
-            assert {c["id"] for c in mv.components} >= {"chuck", "headstock", "turret"}
+            assert {fx["name"] for fx in mv.fixtures} >= {"卡爪", "卡盘"}
             rp = dock.rp
             n = 0
             for f in rp.frames:

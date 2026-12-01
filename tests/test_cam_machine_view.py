@@ -142,9 +142,10 @@ def test_lathe_tool_side_meets_work_side_both_setups(lathe):
         assert n > 50
 
 
-def test_lathe_parts_and_holder_boxes(lathe):
-    """示例车床的部件（虚构）都在、都进碰撞检查；车刀画刀尖圆弧加刀杆长方体（holders.boxes，整机仿真查的那几个）；不超程"""
-    p, rp, mv = lathe[0]
+def test_lathe_parts_and_holder_boxes():
+    """示例车铣中心 EX-MT-CY 上车同一根轴：机床部件（虚构）都在、都进碰撞检查、不误报；车刀画刀尖圆弧加刀杆长方体
+    （holders.boxes，整机仿真查的那几个）；不超程。示例车床 EX-LATHE 是旧格式搬来的数据，不加部件（行程、零点照旧）"""
+    p, rp, mv = _views({**TURN, "machine": "EX-MT-CY"}, "EX-MT-CY")[0]
     assert {c["id"] for c in mv.components} >= {"chuck", "headstock", "bed", "turret"}
     t = next(f["tool"] for f in rp.frames if f["tool"])
     parts = mv.tool_parts(t, 0)
