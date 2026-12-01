@@ -1602,6 +1602,106 @@
     "en": "Dialect rtcp: G43.4 H.. ↔ Haas G234 H.. round-trips; a configuration without {h} is rejected"
    },
    "source": "ADR-0154"
+  },
+  {
+   "id": "CAM-160",
+   "test": "tests/test_cam_check_unknown.py::test_drill_cycles_g82_g73_and_g91",
+   "category": "geom",
+   "title": {
+    "zh": "check 模式：G82、G73、G91 钻孔循环按数控系统的意思展开",
+    "en": "Check mode: G82, G73 and G91 drilling cycles expanded as the control does"
+   },
+   "source": "CAM 书第 3 章 F.3.3 第 1 条；FANUC 固定循环 / CAM book ch. 3 F.3.3 item 1; FANUC canned cycles"
+  },
+  {
+   "id": "CAM-161",
+   "test": "tests/test_cam_check_unknown.py::test_unknown_cycles_are_not_rapids",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：认不了的循环与 G 码报未知，不当快移",
+    "en": "Check mode: unsupported cycles and G codes reported unknown, not read as rapids"
+   },
+   "source": "CAM 书第 9 章④、第 12 章⑧ / CAM book ch. 9 item 4, ch. 12 item 8"
+  },
+  {
+   "id": "CAM-162",
+   "test": "tests/test_cam_check_unknown.py::test_nonmotion_codes_with_axis_words",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：G04、G10、G52、G53、G92 的轴字不读成移动",
+    "en": "Check mode: axis words of G04, G10, G52, G53 and G92 are not read as moves"
+   },
+   "source": "CAM 书第 3 章 F.3.3 第 2 条 / CAM book ch. 3 F.3.3 item 2"
+  },
+  {
+   "id": "CAM-163",
+   "test": "tests/test_cam_check_unknown.py::test_arc_problems_reported",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：圆弧终点离圆、R 太短、R 整圆、缺 F 都报出",
+    "en": "Check mode: arcs off the circle, short R, full-circle R and missing F are reported"
+   },
+   "source": "CAM 书第 3 章 F.3.3 第 4 条 / CAM book ch. 3 F.3.3 item 4"
+  },
+  {
+   "id": "CAM-164",
+   "test": "tests/test_cam_check_unknown.py::test_lexical_items_unknown",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：M98 / M99、宏变量、同组冲突、重复字报未知",
+    "en": "Check mode: M98 / M99, macro variables, same-group conflicts and repeated words reported unknown"
+   },
+   "source": "CAM 书第 3 章 F.3.3 第 8 条 / CAM book ch. 3 F.3.3 item 8"
+  },
+  {
+   "id": "CAM-165",
+   "test": "tests/test_cam_check_unknown.py::test_check_missing_data_and_completeness",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：缺毛坯、零件、功率、进给上限数据报未知；提醒不盖住未知",
+    "en": "Check mode: missing stock, part, power and feed-limit data reported unknown; a warning does not hide them"
+   },
+   "source": "CAM 书第 27 章 F.27.3 第 1 条 / CAM book ch. 27 F.27.3 item 1"
+  },
+  {
+   "id": "CAM-166",
+   "test": "tests/test_cam_check_unknown.py::test_tool_missing_from_tool_table",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：刀具表里没有的刀报未知",
+    "en": "Check mode: a tool missing from the tool table is reported unknown"
+   },
+   "source": "CAM 书第 27 章 F.27.3 第 2 条 / CAM book ch. 27 F.27.3 item 2"
+  },
+  {
+   "id": "CAM-167",
+   "test": "tests/test_cam_check_unknown.py::test_cutter_comp_after_m30_and_feed",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：G41 / G42 报未知，M30 之后的段与不合理进给报提示",
+    "en": "Check mode: G41 / G42 unknown; blocks after M30 and implausible feed warned"
+   },
+   "source": "CAM 书第 35 章 F.35.3 第 1、5、6 条 / CAM book ch. 35 F.35.3 items 1, 5, 6"
+  },
+  {
+   "id": "CAM-168",
+   "test": "tests/test_cam_check_unknown.py::test_closed_loop_codes_unknown",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：程序里写零点、写刀补、G68、G31、G65 报未知，不报假撞刀",
+    "en": "Check mode: in-program offset writes, G68, G31 and G65 reported unknown, no false crash"
+   },
+   "source": "CAM 书第 37 章 F.37.3 第 3 条 / CAM book ch. 37 F.37.3 item 3"
+  },
+  {
+   "id": "CAM-169",
+   "test": "tests/test_cam_check_unknown.py::test_travel_compared_in_program_coordinates",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：超程不拿程序坐标下结论，有整机仿真时交给整机仿真",
+    "en": "Check mode: overtravel not concluded from program coordinates; deferred to the machine simulation when given"
+   },
+   "source": "CAM 书第 2 章 F.2.3 第 1 条 / CAM book ch. 2 F.2.3 item 1"
   }
  ]
 }

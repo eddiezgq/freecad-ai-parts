@@ -27,7 +27,10 @@
   post（可选，turn、mill）：数控系统 fanuc | siemens | gsk（广数只有车）——出正式程序 programs[].release
          {controller, post, version, verified, fingerprint, text}。没给 machine_sim、整机仿真不通过、回读刀路与仿真不一致，都不出（release 为 null）。
 结果 data：programs [{title, gcode, time（cut_s、rapid_s、tool_s、total_s）, checks [{line, level, text}], sim, power}]、
-  total_time_s、verdict（error / warn / unknown / ok：检查中最严重的一级）、machine（id、name、example）。
+  total_time_s、verdict（error / warn / unknown / ok：检查中最严重的一级）、complete（没有 unknown 条目才为 true——verdict 是 warn
+  或 error 时也要看它：有没查的项）、unknowns（unknown 条目数）、machine（id、name、example）。
+  check 模式读不懂的码（不在 sim.G_KNOWN 表里的 G 码、宏变量、M98 / M99、G41 / G42 等）和缺的数据（毛坯、零件、功率、最大进给、
+  快移方式、刀具）都记 unknown 条目，不静默通过（M49）。
 """
 
 from __future__ import annotations
@@ -78,8 +81,15 @@ class SetupError(ValueError):
 
 
 def _verdict(progs):
+    """最严重的一级（error > warn > unknown > ok）。warn 会盖住 unknown，所以 run() 另给 data.complete 与 data.unknowns：
+    有没查的项就是 False——两者一起看，“有提醒”时也看得见还有没查的（M49，27-①）"""
     worst = max((LEVEL.get(c["level"], 0) for p in progs for c in p["checks"]), default=0)
     return {3: "error", 2: "warn", 1: "unknown", 0: "ok"}[worst]
+
+
+def _unknowns(progs) -> int:
+    """没查 / 读不懂的条目数（level unknown）；0 才算查全了（data.complete）"""
+    return sum(1 for p in progs for c in p["checks"] if c["level"] == "unknown")
 
 
 def _cut(given, default):
@@ -1639,11 +1649,31 @@ def _check(setup, mach):
     if not parsed["moves"]:
         raise SetupError("程序里没有读到运动")
     checks = sim.machine_checks(parsed, mach)
+    msim_on = bool(setup.get("machine_sim"))
+    for c in checks:                                # 程序坐标比机床行程（2-①）：没有工件零点，比不准
+        if c["level"] == "error" and re.match(r"[XYZ] 超程：", c["text"]):
+            c["level"] = "unknown"
+            c["text"] += "——按程序坐标比的（check 模式没有工件零点）：给 machine_sim 按机床坐标查"
+    if msim_on and not parsed["lathe"]:             # 铣床给了整机仿真：行程按机床坐标由整机仿真查，程序坐标的比法不再报
+        checks[:] = [c for c in checks if not (c["level"] == "unknown" and "按程序坐标比的" in c["text"])]
     tm = sim.timing(parsed, mach)
     out = {"title": "检查", "gcode": text, "time": tm, "checks": checks, "power": {"status": "unknown"},
            "tools_used": parsed["tools"], "moves": len(parsed["moves"])}
     stock = setup.get("stock")
     extra: list = []
+    # 缺数据就说没查（27-①，M49）：check 模式每条规则要的数据，缺哪项记一条 unknown
+    if not stock:
+        checks.append({"line": None, "level": "unknown",
+                       "text": "没给毛坯（stock）：快移撞料、切深、刀具碰剩料都没仿真"})
+    checks.append({"line": None, "level": "unknown", "text": "check 模式不比零件形状：过切、残留没查"})
+    checks.append({"line": None, "level": "unknown",
+                   "text": "check 模式不算切削功率（没有材料与刀具几何）：主轴功率够不够没查"})
+    checks.append({"line": None, "level": "unknown",
+                   "text": f"机床文件没有最大切削进给：进给只与 {mach['name']} 的快移速度比过，切削进给上限没查"})
+    if stock and any(sum(abs(mv["b"][i] - mv["a"][i]) > 1e-9 for i in range(3)) > 1
+                     for mv in parsed["moves"] if mv["t"] == "rapid" and not mv.get("home")):
+        checks.append({"line": None, "level": "unknown",
+                       "text": "机床文件没写快移方式（直线插补还是各轴独立）：多轴同时的快移按直线查撞料，各轴独立走的折线可能撞而没报"})
     if stock:
         tools = {int(k): v for k, v in (setup.get("tools") or {}).items()}
         if parsed["lathe"]:
@@ -1705,5 +1735,5 @@ def run(setup: dict) -> dict:
         msgs.append("切削参数用的是缺省教学示意值（45 钢），请按刀具样本与材料改")
     data = {"mode": mode, "machine": {"id": mach["id"], "name": mach["name"], "example": bool(mach.get("example"))},
             "programs": progs, "total_time_s": round(sum(p["time"]["total_s"] for p in progs), 3), "verdict": _verdict(progs),
-            **extra}
+            "complete": _unknowns(progs) == 0, "unknowns": _unknowns(progs), **extra}
     return result.make("cam", MODULE["version"], setup, data, limitations=LIMITS, messages=msgs, elapsed_s=time.time() - t0)

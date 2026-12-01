@@ -23,6 +23,40 @@ from analysis.cam.paths import d_at
 
 WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 
+# 读程序认得的 G 码（M49，ADR-0106 施工记录）：不在表里的一律记一条 unknown，这一段不仿真（不再按当前运动方式当快移走）。
+# “认得”= 按它的意思处理了，或确定不影响刀尖在工件坐标里的路径（G40 取消刀补、G43 长度补偿、G54–G59 选工件坐标系、
+# G61 / G64 准停与连续、G05.1 / G08 预读、G15 取消极坐标）
+G_KNOWN = {0, 1, 2, 3, 4, 5.1, 8, 15, 17, 18, 19, 20, 21, 28, 32, 33, 40, 41, 42, 43, 49, 54, 54.1, 55, 56, 57, 58, 59,
+           61, 64, 80, 81, 82, 83, 84, 90, 91, 94, 95, 96, 97, 98, 99}
+G_KNOWN_MILL = {43.4, 53.1, 68.2, 69, 73, 74, 85, 86, 89}          # 铣床另认：五轴 / 倾斜面、G73 / G74 / G85 / G86 / G89 钻镗循环
+G_KNOWN_LATHE = {7.1, 12.1, 13.1, 50, 70, 71, 76,                  # 车床另认：车铣插补、G50、G70 / G71 / G76 复合循环；
+                 43.4, 43.7}   # B 轴车铣的刀具补偿（配置 millturn.b_tool_comp，ADR-0120）：程序点已按 B 角、刀长换回刀尖，不再动
+# 不认的码里几个常见的，说清楚是什么、为什么不可信；非模态的（只管这一段）读完不影响后面的运动方式
+G_UNKNOWN_TEXT = {
+    10: "G10 在程序里改写工件零点 / 刀补：仿真按原来的零点和刀补算，这一段没执行，之后的刀路没核对",
+    52: "G52 局部坐标系：仿真按原来的零点算，之后的刀路没核对",
+    92: "G92（铣床：设定坐标系；车床：螺纹切削循环）读不了：这一段没仿真，之后的刀路没核对",
+    53: "G53 机床坐标移动：没有工件零点，这一段没仿真，之后的位置不可信",
+    31: "G31 跳跃（测量）移动：实际停在碰到的地方，这一段没仿真（不当快移查撞料）",
+    65: "G65 宏程序调用（如测头循环）：宏里的动作读不了，这一段没仿真",
+    66: "G66 模态宏程序调用：之后每段的动作由宏定，这些段没仿真",
+    68: "G68 坐标旋转：仿真不转，之后到 G69 的刀路按没旋转算，没核对",
+    51: "G51 比例缩放 / 镜像：仿真不缩放，之后的刀路没核对",
+    16: "G16 极坐标编程：仿真按直角坐标读，之后的刀路没核对",
+    93: "G93 反比时间进给：F 的意思变了，之后的时间与进给没核对",
+}
+G_NONMODAL = {10, 52, 92, 53, 31, 65, 27, 30}      # 只管这一段：不认它，后面的段照常按原来的运动方式读
+G_XFORM = {68, 51, 16, 51.1, 93}                     # 模态的坐标变换 / 进给方式：这一行不是移动；后面的段按名义读（已报未知）
+G_MOTION = {0, 1, 2, 3, 32, 33, 73, 74, 76, 81, 82, 83, 84, 85, 86, 87, 88, 89}   # 同一组（01 / 09）：一段写两个就冲突
+DWELL_P_MS = 1000.0                                  # FANUC：G04 / G82 / G89 的 P 是毫秒（不带小数点）
+G73_RETRACT_MM = 0.5     # G73 每次回退量、G83 快速下到离上次深度多远：数控系统参数（FANUC 5114 / 5115），只影响时间，与 G83 同按 0.5
+ARC_TOL_MM = 0.002       # 圆弧终点离圆 / R 比半弦短：程序数值圆整到 0.001 时的上界（2√2 × 0.0005 ≈ 0.0014）以内不报
+ARC_ERR_MM = 0.05        # 超过它按错误报：LinuxCNC（0.028）、FANUC 常用设定（0.01）都会报警；中间一段取决于数控系统参数，报提示
+
+
+def _gfmt(gg) -> str:
+    return f"G{gg:g}"
+
 
 # ---------------------------------------------------------------- 读程序
 def _strip(line):
@@ -141,11 +175,25 @@ def parse(text, m):
                               rpm=st["rpm"], smax=st["smax"], spin=st["spin"], **kw))
         st["pos"] = list(b_mach)
 
+    known = G_KNOWN | (G_KNOWN_LATHE if lathe else G_KNOWN_MILL)
+    end_ln = None
+
+    def unknown(ln, text):
+        warns.append({"line": ln, "level": "unknown", "text": f"第 {ln} 行：{text}"})
+
     for ln, raw in enumerate(lines, 1):
         if ln in skip:
             continue
         line = _strip(raw)
         if not line or line in ("%",) or line.startswith("O"):
+            continue
+        # 词法：宏变量、表达式、读不成“字母 + 数”的字符——读不懂就说，不静默跳过（M49）
+        if "#" in line or "[" in line:
+            unknown(ln, "宏变量 / 表达式（# 或 [ ]）读不了：这一段没执行，之后的刀路（含被改写的刀补、零点）没核对")
+            continue
+        rest = WORD.sub(" ", line).strip()
+        if rest:
+            unknown(ln, f"读不懂“{rest[:20]}”：这一段没仿真，之后的刀路不可信")
             continue
         words = WORD.findall(line)
         if not words:
@@ -153,10 +201,43 @@ def parse(text, m):
         g = [round(float(v), 1) for k, v in words if k == "G"]
         mc = [int(float(v)) for k, v in words if k == "M"]
         w = {}
+        dup = set()
         for k, v in words:
             if k not in "GMN":
+                if k in w:
+                    dup.add(k)
                 w[k] = float(v)
+        grp = {gg for gg in g if gg in G_MOTION and not (lathe and gg not in (0, 1, 2, 3, 32, 33))}
+        if dup or len(grp) > 1:
+            if dup:
+                unknown(ln, f"同一段写了两个 {'、'.join(sorted(dup))}，各数控系统处理不同（取后一个或报警）：这一段没仿真，之后的运动方式不明")
+            else:
+                unknown(ln, f"同一段写了同组的 {'、'.join(_gfmt(x) for x in sorted(grp))}，各数控系统处理不同（取后一个或报警）："
+                            "这一段没仿真，之后的运动方式不明")
+            st["motion"] = None
+            continue
+        if any(x in mc for x in (97, 98, 99)):
+            unknown(ln, "子程序调用 / 返回（M97 / M98 / M99）读不了：子程序里的刀路没仿真")
+            continue
+        bad = [gg for gg in g if gg not in known]
+        if bad:
+            for gg in bad:
+                unknown(ln, G_UNKNOWN_TEXT.get(gg) or f"{_gfmt(gg)} 不认识（不在问渠CAM 认得的 G 码表里）：这一段没仿真，之后的刀路不可信")
+                axes_here = any(k in w for k in "XYZUWABC")
+                if gg not in G_NONMODAL and gg not in G_XFORM and (axes_here or gg in (66, 66.1)):
+                    # 带轴字的不认的码可能是一种运动方式：之后只写坐标的段也不按旧的运动方式走；
+                    # 单独一个码（如双主轴的主轴选择 G14）多半是切换状态，报未知、不改运动方式
+                    st["motion"] = None
+                    st["motion_g"] = gg
+            if 30 in mc or 2 in mc:
+                end_ln = ln
+                break
+            continue
+        if 41 in g or 42 in g:
+            unknown(ln, f"{'G41' if 41 in g else 'G42'} 刀具半径补偿：仿真按编程轮廓走，实际刀心偏一个刀具半径（D 号的半径）；"
+                        "撞料、过切、整机碰撞都按没偏算，不可信")
         tilt_line = False
+        dwell = None
         for gg in g:
             if gg == 20:
                 st["scale"] = 25.4
@@ -194,12 +275,24 @@ def parse(text, m):
                     st["ret98"] = False
             elif gg in (0, 1, 2, 3, 32, 33):
                 st["motion"] = 32 if gg in (32, 33) else int(gg)
+                st["motion_warned"] = False
                 cyc = None
-            elif gg in (81, 83, 84):
+            elif gg in (81, 82, 83, 84) or (not lathe and gg in (73, 74, 85, 86, 89)):
                 st["motion"] = int(gg)
+                st["motion_warned"] = False
+            elif gg == 4:                             # 暂停：P 毫秒（FANUC，带小数点按秒——RS274NGC 写法），X / U 秒；轴字不是移动
+                pv = next((v for k, v in words if k == "P"), None)
+                if pv is not None:
+                    dwell = float(pv) if "." in pv else float(pv) / DWELL_P_MS
+                    if "." in pv:
+                        warns.append({"line": ln, "level": "warn",
+                                      "text": f"第 {ln} 行 G04 P{pv} 带小数点：按秒计（RS274NGC 写法）；FANUC 的 P 是毫秒、不收小数点"})
+                else:
+                    dwell = w.get("X", w.get("U", 0.0))
             elif gg == 80:
                 cyc = None
                 st["motion"] = 0
+                st["motion_warned"] = False
             elif gg == 68.2 and not lathe:            # 倾斜面：X Y Z 是平面原点（当前坐标），I J K 是 Z-X-Z 欧拉角（ADR-0106 C2a）
                 from analysis.cam import tilt as _TT
 
@@ -241,6 +334,9 @@ def parse(text, m):
                     st["approach"] = True                # 到第一次 Z 下刀为止：机床 Z 在原点，实际位置由数控系统的倾斜面功能定
                 tilt_line = True
         if tilt_line:                                # G68.2 / G53.1 这一行的 X Y Z I J K 不是移动
+            continue
+        if dwell is not None:                        # G04 这一行的 X / U / P 是时间，不是移动
+            st["dwell_s"] = st.get("dwell_s", 0.0) + max(dwell, 0.0)
             continue
         sc = st["scale"]
         if "F" in w:
@@ -412,10 +508,20 @@ def parse(text, m):
                 if "W" in w:
                     tgt[2] += w["W"] * sc
             mo = st["motion"]
-            if mo == 84:                                     # 刚性攻丝：进到底、主轴反转按同样螺距退回 R 平面（ADR-0106 Q3b）
-                old = cyc or {}
-                cyc = {"z": w["Z"] * sc if "Z" in w else old.get("z", 0.0), "r": w["R"] * sc if "R" in w else old.get("r", 2.0),
-                       "init": old.get("init", st["pos"][2])}
+            if mo is None:                                   # 运动方式不明（前面有不认的 G 码）：不仿真，位置按程序终点记
+                if not st.get("motion_warned"):
+                    unknown(ln, f"运动方式不明（前面不认的 {_gfmt(st.get('motion_g', 0))} 之后只写了坐标）：从这一段起到下一个 "
+                                "G00 / G01 / G02 / G03 的刀路没仿真")
+                    st["motion_warned"] = True
+                st["pos"] = list(tgt)
+                if 30 in mc or 2 in mc:
+                    end_ln = ln
+                    break
+                continue
+            if mo in (74, 84):                               # 刚性攻丝（G74 左旋）：进到底、主轴反转按同样螺距退回 R 平面（ADR-0106 Q3b）
+                cyc = _cycle(cyc, w, st, sc)
+                if cyc["missing"]:
+                    unknown(ln, f"钻孔循环第一个孔没写 {'、'.join(cyc['missing'])}：按 R2、Z0 算，孔深与退刀没核对")
                 x, y = tgt[0], tgt[1]
                 z0 = cyc["init"]
                 pitch = st["f"] / st["rpm"] if st["rpm"] > 0 else 0.0
@@ -424,11 +530,10 @@ def parse(text, m):
                 emit("feed", (x, y, cyc["z"]), ln, cycle=True, tap=pitch)
                 emit("feed", (x, y, cyc["r"]), ln, cycle=True, tap=pitch)
                 emit("rapid", (x, y, z0 if st["ret98"] else cyc["r"]), ln, cycle=True)
-            elif mo in (81, 83):
-                old = cyc or {}
-                cyc = {"z": w["Z"] * sc if "Z" in w else old.get("z", 0.0), "r": w["R"] * sc if "R" in w else old.get("r", 2.0),
-                       "q": w["Q"] * sc if "Q" in w else old.get("q", 0.0), "init": old.get("init", st["pos"][2])}
-                tgt[2] = st["pos"][2]
+            elif mo in (81, 82, 83, 73, 85, 86, 89):
+                cyc = _cycle(cyc, w, st, sc)
+                if cyc["missing"]:
+                    unknown(ln, f"钻孔循环第一个孔没写 {'、'.join(cyc['missing'])}：按 R2、Z0 算，孔深与退刀没核对")
                 x, y = tgt[0], tgt[1]
                 z0 = cyc["init"]
                 emit("rapid", (x, y, z0), ln, cycle=True)
@@ -438,12 +543,24 @@ def parse(text, m):
                     while depth > cyc["z"] + 1e-9:            # 每次钻 Q 深，退回 R 平面排屑，再快移到上次深度上方 0.5 mm 继续
                         nd = max(depth - cyc["q"], cyc["z"])
                         if not first:
-                            emit("rapid", (x, y, depth + 0.5), ln, cycle=True)
+                            emit("rapid", (x, y, depth + G73_RETRACT_MM), ln, cycle=True)
                         emit("feed", (x, y, nd), ln, cycle=True)
                         emit("rapid", (x, y, cyc["r"]), ln, cycle=True)
                         depth, first = nd, False
+                elif mo == 73 and cyc["q"] > 0:                # 高速深孔：每次钻 Q 深，回退一点断屑（不退回 R 平面）
+                    depth = cyc["r"]
+                    while depth > cyc["z"] + 1e-9:
+                        nd = max(depth - cyc["q"], cyc["z"])
+                        emit("feed", (x, y, nd), ln, cycle=True)
+                        if nd > cyc["z"] + 1e-9:
+                            emit("rapid", (x, y, nd + G73_RETRACT_MM), ln, cycle=True)
+                        depth = nd
                 else:
                     emit("feed", (x, y, cyc["z"]), ln, cycle=True)
+                if mo in (82, 89) and cyc["p"] > 0:             # 孔底暂停 P 毫秒
+                    st["dwell_s"] = st.get("dwell_s", 0.0) + cyc["p"] / DWELL_P_MS
+                if mo in (85, 89):                             # 镗孔：按进给退回 R 平面
+                    emit("feed", (x, y, cyc["r"]), ln, cycle=True)
                 emit("rapid", (x, y, z0 if st["ret98"] else cyc["r"]), ln, cycle=True)
             elif mo in (2, 3) and st["mt"] is not None:
                 warns.append({"line": ln, "level": "error", "text": "车铣插补（G12.1 / G7.1）里的圆弧还读不了（ADR-0106 C2b）"})
@@ -452,8 +569,15 @@ def parse(text, m):
                 warns.append({"line": ln, "level": "error", "text": "刀尖跟随（G43.4）里的圆弧还读不了（五轴联动刀路都是直线段，ADR-0106 C3a）"})
                 st["pos"] = list(tgt)
             elif mo in (2, 3):
-                for p in _arc(st, tgt, w, mo, lathe, sc):
+                if st["f"] <= 0:
+                    warns.append({"line": ln, "level": "error", "text": f"G0{mo} 没有进给速度 F"})
+                if not lathe and st["plane"] != 17:          # 铣床 G18 / G19 的圆弧：_arc 只会 XY 平面
+                    unknown(ln, f"G{st['plane']} 平面的圆弧：仿真按 XY 平面算，这一段刀路不可信")
+                arc_issues: list = []
+                for p in _arc(st, tgt, w, mo, lathe, sc, arc_issues):
                     emit("feed", p, ln, arc=True)
+                if lathe or st["plane"] == 17:
+                    warns.extend({"line": ln, **it, "text": f"第 {ln} 行：{it['text']}"} for it in arc_issues)
             elif mo == 32:                                   # 车螺纹：F 是螺距（每转走一个螺距），与 G98 / G99 无关
                 n0 = len(moves)
                 emit("thread", tgt, ln, pitch=st["f"])
@@ -474,9 +598,38 @@ def parse(text, m):
                 if mo == 1 and st["f"] <= 0:
                     warns.append({"line": ln, "level": "error", "text": "G01 没有进给速度 F"})
         if 30 in mc or 2 in mc:
+            end_ln = ln
             break
+    if end_ln is not None:                          # M30 / M02 之后还有程序段：不会执行（子程序 O 号开头的另算，M49）
+        after = []
+        for k in range(end_ln, len(lines)):
+            t = _strip(lines[k])
+            if t.startswith("O") or t == "%":
+                break
+            if t and WORD.search(t):
+                after.append(k + 1)
+        if after:
+            warns.append({"line": after[0], "level": "warn",
+                          "text": f"第 {after[0]} 行起 {len(after)} 段在 M30 / M02（第 {end_ln} 行）之后，不会执行：程序结束写早了？"})
     return {"moves": moves, "tools": sorted(set(tools)), "tool_changes": tool_changes, "warnings": warns, "rpm_req": rpm_req,
-            "lathe": lathe}
+            "lathe": lathe, "dwell_s": st.get("dwell_s", 0.0)}
+
+
+def _cycle(old, w, st, sc):
+    """钻镗循环的初始平面、R 平面、孔底（绝对 Z）、每次深 Q、孔底暂停 P（毫秒）。模态：没写的沿用上一个孔的。
+    G91 时 R 是从初始平面量的增量、Z 是从 R 平面量的增量（FANUC 固定循环的规定；M49 改，原来当绝对值）。
+    第一个孔就没写 R / Z 时沿用旧缺省（R2、Z0），由调用处报未知"""
+    old = old or {}
+    init = old.get("init", st["pos"][2])
+    if st["abs"]:
+        r = w["R"] * sc if "R" in w else old.get("r", 2.0)
+        z = w["Z"] * sc if "Z" in w else old.get("z", 0.0)
+    else:
+        r = init + w["R"] * sc if "R" in w else old.get("r", init)
+        z = r + w["Z"] * sc if "Z" in w else old.get("z", r)
+    missing = [k for k in "RZ" if k not in w and k.lower() not in old]
+    return {"init": init, "r": r, "z": z, "q": abs(w["Q"]) * sc if "Q" in w else old.get("q", 0.0),
+            "p": w["P"] if "P" in w else old.get("p", 0.0), "missing": missing}
 
 
 def _mill_kind(mt) -> str:
@@ -484,8 +637,10 @@ def _mill_kind(mt) -> str:
     return "polar" if mt == "polar" else "index" if mt[0] == "index" else "cyl"
 
 
-def _arc(st, tgt, w, mo, lathe, sc):
-    """圆弧插补拆成小直线段（每段 ≤ 3°）"""
+def _arc(st, tgt, w, mo, lathe, sc, issues=None):
+    """圆弧插补拆成小直线段（每段 ≤ 3°）。issues（列表）给了就把读圆弧时发现的毛病放进去（M49）：
+    终点离圆（I J K 圆弧，起点半径与终点半径差）、R 比半弦短、R 写整圆、没有圆心——差在 ARC_TOL_MM 以内不报，
+    超过 ARC_ERR_MM 是错误，中间是提示（各数控系统的允差参数不同）"""
     a = st["pos"]
     if lathe:                                   # (u, v) = (z, 半径)
         ua, va, ub, vb = a[2], a[0] / 2, tgt[2], tgt[0] / 2
@@ -499,12 +654,27 @@ def _arc(st, tgt, w, mo, lathe, sc):
         dx, dy = ub - ua, vb - va
         q = math.hypot(dx, dy)
         h = math.sqrt(max(r * r - (q / 2) ** 2, 0.0))
+        if issues is not None:
+            short = q / 2 - abs(r)
+            if q < 1e-9:
+                issues.append({"level": "warn", "text": f"G0{mo} 用 R 写了整圆（起点 = 终点）：FANUC 不动，几乎一定是写错了；整圆要用 I J K"})
+            elif short > ARC_TOL_MM:
+                issues.append({"level": "error" if short > ARC_ERR_MM else "warn",
+                               "text": f"G0{mo} 的 R{abs(r):g} 比半弦长 {q / 2:.4f} 短 {short:.4f} mm：圆弧画不出来，数控系统会报警或按半圆走"})
         mx, my = (ua + ub) / 2, (va + vb) / 2
         nx, ny = -dy / max(q, 1e-12), dx / max(q, 1e-12)
         sgn = (-1 if cw else 1) * (1 if r > 0 else -1)
         cu, cv = mx + sgn * h * nx, my + sgn * h * ny
     else:
         cu, cv = ua + ci, va + cj
+        if issues is not None:
+            r0, r1 = math.hypot(ua - cu, va - cv), math.hypot(ub - cu, vb - cv)
+            if r0 < 1e-9:
+                issues.append({"level": "error", "text": f"G0{mo} 没有圆心（没写 I J K，也没写 R）"})
+            elif abs(r1 - r0) > ARC_TOL_MM:
+                issues.append({"level": "error" if abs(r1 - r0) > ARC_ERR_MM else "warn",
+                               "text": f"G0{mo} 终点不在圆上：起点半径 {r0:.4f}、终点半径 {r1:.4f}，差 {abs(r1 - r0):.4f} mm"
+                                       "（数控系统超出允差会报警，允差内按螺旋走）；仿真最后一段直接连到终点"})
     t0 = math.atan2(va - cv, ua - cu)
     t1 = math.atan2(vb - cv, ub - cu)
     rad = math.hypot(ua - cu, va - cv)
@@ -582,8 +752,12 @@ def timing(parsed, m):
             Lc += L
         mv["dt"] = t
     tc = len(parsed["tool_changes"]) * m["tool_change_s"]
-    return {"cut_s": cut, "rapid_s": rap, "tool_s": tc, "total_s": cut + rap + tc, "cut_len_mm": Lc, "rapid_len_mm": Lr,
-            "tool_changes": len(parsed["tool_changes"])}
+    dw = float(parsed.get("dwell_s") or 0.0)         # G04、G82 / G89 孔底暂停（M49）
+    out = {"cut_s": cut, "rapid_s": rap, "tool_s": tc, "total_s": cut + rap + tc + dw, "cut_len_mm": Lc, "rapid_len_mm": Lr,
+           "tool_changes": len(parsed["tool_changes"])}
+    if dw:
+        out["dwell_s"] = dw
+    return out
 
 
 # ---------------------------------------------------------------- 检查（机床）
@@ -655,6 +829,16 @@ def machine_checks(parsed, m):
         if mv["t"] == "feed" and not mv["spin"] and ("spin", 0) not in seen:
             seen.add(("spin", 0))
             out.append({"line": mv["line"], "level": "error", "text": "主轴没有转（缺 M03）就开始切削"})
+        if mv["t"] == "feed" and ("feed", 0) not in seen and not mv.get("pieces"):
+            # 进给合理性（M49）：机床文件没有最大切削进给，只能与快移速度比——切削进给比快移还快一定是写错了（多半是 G94 / G95 混了）
+            f = 0.0 if mv["per_rev"] and mv["css"] else mv["f"] * (mv["rpm"] if mv["per_rev"] else 1.0)
+            fast = max(float(v) for v in m["rapid"].values())
+            if f > fast + 1e-6:
+                seen.add(("feed", 0))
+                how = f"F{mv['f']:g} × S{mv['rpm']:g} = {f:.0f}" if mv["per_rev"] else f"F{mv['f']:g}"
+                out.append({"line": mv["line"], "level": "warn",
+                            "text": f"第 {mv['line']} 行进给 {how} mm/min，比 {m['name']} 的快移速度 {fast:g} mm/min 还快：不合理，"
+                                    "是不是 G94 / G95（每分 / 每转）写混了？加工时间按它算的不可信"})
     parsed["tilted"] = tilted
     if parsed["rpm_req"] > m["max_rpm"]:
         out.append({"line": None, "level": "error", "text": "转速 S{:g} 超过机床最高转速 {}".format(parsed["rpm_req"], m["max_rpm"])})
@@ -704,6 +888,7 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
         zmax = max(z for z, _ in stock["profile"])
         r = np.array([d_at(stock["profile"], z) / 2 if z <= zmax + 1e-9 else 0.0 for z in zc])
     issues, ap_max = [], 0.0
+    missing: dict = {}
     void = np.full((n, 2), np.nan)                # 端面槽切出的环形空腔 [内半径, 外半径]（每个 Z 一个）
     if history is not None:                       # 回放用：开始时和每段走完的 (z, r, ri)
         history.append((zc, r.copy(), ri.copy()))
@@ -717,7 +902,11 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
             if history is not None:                 # 回放的帧与历史一一对应：铣削段记一份没变的
                 history.append((zc, r.copy(), ri.copy()))
             continue
-        tl = tools.get(mv["tool"], {"kind": "turn"})
+        tl = tools.get(mv["tool"])
+        if tl is None:                             # 没给的刀按外圆车刀（旧做法），但要说出来（M49）
+            if not mv.get("home"):
+                missing[mv["tool"]] = missing.get(mv["tool"], 0) + 1
+            tl = {"kind": "turn"}
         kind = tl.get("kind", "turn")
         a = np.array([mv["a"][2], mv["a"][0] / 2])
         b = np.array([mv["b"][2], mv["b"][0] / 2])
@@ -800,6 +989,7 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
         r, ri = new_r, new_ri
         if history is not None:
             history.append((zc, r.copy(), ri.copy()))
+    issues += _missing_tools(missing, True)
     res = {"z": zc, "r": r, "ri": ri, "issues": issues, "ap_max": ap_max, "void": void}
     if target:
         tg = target if isinstance(target, dict) else {"outer": target}
@@ -948,6 +1138,20 @@ def _nose_envelope(cz, cr, rn, z0, h, n, upper):
     return kk[ok], rr[ok]
 
 
+def _missing_tools(missing, lathe):
+    """没给刀具的刀号 → unknown 条目（27-②）。铣削：这些段跳过；车削：按外圆车刀仿真（旧做法）"""
+    out = []
+    for t, k in sorted(missing.items()):
+        if lathe:
+            text = (f"T{t} 没给刀具（tools）：这把刀的 {k} 段走刀按外圆车刀仿真，之后的快移撞料、切深都不可信" if t else
+                    f"换刀前（还没有 T）的 {k} 段走刀按外圆车刀仿真，之后的快移撞料、切深都不可信")
+        else:
+            text = (f"T{t} 没给刀具（tools）：这把刀的 {k} 段走刀没仿真，之后的快移撞料、切深都不可信" if t else
+                    f"换刀前（还没有 T）的 {k} 段走刀没仿真，之后的快移撞料、切深都不可信")
+        out.append({"line": None, "level": "unknown", "text": text})
+    return out
+
+
 # ---------------------------------------------------------------- 铣削仿真
 def _in_polygon(X, Y, poly):
     """点是否在多边形内（射线法，向量化）。"""
@@ -991,11 +1195,14 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
         R0 = float(stock["cyl_r"])
         H = np.where(inside & (np.abs(Y) < R0), np.sqrt(np.clip(R0 ** 2 - Y ** 2, 0, None)) - R0, AIR)
     issues, ap_max = [], 0.0
+    missing: dict = {}                               # 刀具表里没有的刀号 → 跳过的段数（M49：不再静默跳过）
     for mv in parsed["moves"]:
         if on_move is not None:
             on_move(mv, H, xs, ys)
         tl = tools.get(mv["tool"])
         if not tl:
+            if not mv.get("home"):
+                missing[mv["tool"]] = missing.get(mv["tool"], 0) + 1
             continue
         R = (tl["core_d"] if tl.get("kind") == "thread_mill" else tl["d"]) / 2   # 螺纹铣刀：牙不画，按齿根圆柱去料（到小径）
         k = math.ceil(R / h) + 1
@@ -1057,6 +1264,7 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                 mv["ap"] = worst
                 if widths:                            # 每个刀位新切掉的那一弯月牙在垂直方向的宽度，取中位数（进出刀处的尖峰不算）
                     mv["ae"] = min(float(np.median(widths)), 2 * R)
+    issues += _missing_tools(missing, False)
     res = {"x": xs, "y": ys, "H": H, "inside": inside, "issues": issues, "ap_max": ap_max, "h": h}
     if target is not None:
         T = target(X, Y)

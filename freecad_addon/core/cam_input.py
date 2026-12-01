@@ -65,5 +65,7 @@ def summary(out: dict) -> str:
         return "没有算出：" + "；".join(out.get("messages", []))
     d = out["data"]
     verdict = {"ok": "检查通过", "warn": "有提醒", "unknown": "部分待确认", "error": "有错误"}[d["verdict"]]
+    if d["verdict"] in ("warn", "error") and d.get("unknowns"):    # 提醒、错误不盖住没查的项（M49）
+        verdict += f"，另有 {d['unknowns']} 项待确认"
     t = d["total_time_s"]
     return f"{verdict}；{len(d['programs'])} 个程序，加工时间约 {t / 60:.1f} min（{t:.0f} s）"

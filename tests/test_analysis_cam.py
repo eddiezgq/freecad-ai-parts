@@ -109,7 +109,10 @@ def test_check_reads_freecad_cam_program():
     p = r["data"]["programs"][0]
     hand = (16 + 50 + 2 * math.pi * 10) / 300 * 60  # Z15 下刀到 Z−1 共 16 mm + 直线 50 mm + 整圆 R10，F300 mm/min
     assert p["time"]["cut_s"] == pytest.approx(hand, rel=1e-3)
-    assert p["tools_used"] == [1] and r["data"]["verdict"] == "ok"
+    # M49：程序本身都读懂了（没有读码类的未知、没有提醒和错误）；只给程序时毛坯、零件、功率等没查，结论是 unknown 不是 ok（CAM 书 27 章①）
+    assert p["tools_used"] == [1] and r["data"]["verdict"] == "unknown" and r["data"]["complete"] is False
+    assert not [c for c in p["checks"] if c["level"] != "unknown" or c["text"].startswith("第 ")]
+    assert any("没给毛坯" in c["text"] for c in p["checks"])
     # 给毛坯与刀具就仿真：快移撞料、超程、没开主轴都能报
     crash = "G21 G90 G94\nT1 M06\nS3000 M03\nG00 X0 Y0 Z5\nG00 Z-3\nG01 X500 F200\nM30\n"
     r2 = analysis.run("cam", {"mode": "check", "machine": "EX-VMC", "gcode": crash, "stock": {"box": [-20, -20, 20, 20]},
