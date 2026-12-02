@@ -115,9 +115,10 @@ def compare(text_a: str, text_b: str, mach: dict, *, controller_a: str | None = 
            "lines_b": _span_n(v["lines_b"])} for k, v in speeds.items()]
     ka = ("cut_s", "rapid_s", "tool_s", "total_s")
     time = {k: {"a": A["time"][k], "b": B["time"][k], "diff": B["time"][k] - A["time"][k]} for k in ka}
+    models = [A["time"].get("time_model", "lower_bound"), B["time"].get("time_model", "lower_bound")]
     same = not hunks and not sp and not tools["added"] and not tools["removed"] and ta == tb
     return {"same": same, "controllers": [A["controller"], B["controller"]], "moves": [len(ma), len(mb)], "tools": tools,
-            "speeds": sp, "hunks": hunks, "time": time}
+            "speeds": sp, "hunks": hunks, "time": time, "time_model": models}
 
 
 def _span(mvs):
@@ -144,6 +145,8 @@ TXT = {
     "changed": ("改了", "changed"), "added_h": ("新版多了", "added in B"), "removed_h": ("新版少了", "removed in B"),
     "time": ("时间（秒）", "Time (s)"),
     "cut_s": ("切削", "cutting"), "rapid_s": ("快移", "rapid"), "tool_s": ("换刀", "tool change"), "total_s": ("合计", "total"),
+    "time_lb": ("带 ≥ 的时间只是下限：机床文件没有加速度，没算加减速；差值（Δ）也只是下限之差。",
+                "Times marked ≥ are lower bounds: the machine file has no acceleration, so acceleration is not included; the difference (Δ) is only a difference of lower bounds."),
     "line": ("行", "line"), "a": ("旧版", "A"), "b": ("新版", "B"), "dev": ("最大偏差", "max deviation"),
     "seg": ("段", "moves"), "first": ("第一处", "first at"),
 }
@@ -213,8 +216,12 @@ def report(res: dict, lang: str = "zh") -> str:
                 L.append(f"- {tools} {_t(k, lang)}: {_t('a', lang)} {_lines(h['lines_a'], lang)} ({h['moves_a']} moves) → "
                          f"{_t('b', lang)} {_lines(h['lines_b'], lang)} ({h['moves_b']} moves){extra}")
     L += ["", f"## {_t('time', lang)}", "", f"| | {_t('a', lang)} | {_t('b', lang)} | Δ |", "| --- | ---: | ---: | ---: |"]
+    lbs = [m_ == "lower_bound" for m_ in res.get("time_model", ["lower_bound", "lower_bound"])]
     for k, v in res["time"].items():
-        L.append(f"| {_t(k, lang)} | {v['a']:.1f} | {v['b']:.1f} | {v['diff']:+.1f} |")
+        ge = k != "tool_s"
+        L.append(f"| {_t(k, lang)} | {'≥ ' if lbs[0] and ge else ''}{v['a']:.1f} | {'≥ ' if lbs[1] and ge else ''}{v['b']:.1f} | {v['diff']:+.1f} |")
+    if any(lbs):
+        L += ["", _t("time_lb", lang)]
     return "\n".join(L) + "\n"
 
 

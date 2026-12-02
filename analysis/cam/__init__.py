@@ -560,6 +560,38 @@ def _lib_tools(setup) -> dict:
 THREAD_ANGLE = {"iso": 60.0, "npt": 60.0, "r": 55.0}
 
 
+def thread_sync_checks(mach, infos) -> list[dict]:
+    """ADR-0161 A7（书 8.5 节）：车螺纹起刀处伺服还没跟上主轴，要有足够的引入长。
+    机床文件有伺服时间常数 T（或位置环增益）：δ1 = vT(ln(1/a) − 1 + a)（a = 1 %），引入长不够就报起刀处的导程误差和该转速下引入长够用的最高转速；
+    收尾 δ2 = vT 报出来（螺纹终点后要留退刀槽或倒角）。没有 T：引入长照原来的算法，报未知，不替它估。"""
+    from analysis.cam import dynamics as D
+    from analysis.cam import motion as MO
+
+    out = []
+    if not infos:
+        return out
+    T = D.servo_time_const_s((mach or {}).get("model") or {}, "Z")
+    if T is None:
+        return [{"line": None, "level": "unknown",
+                 "text": "没有伺服时间常数，起刀处导程误差没算（机床文件 Z 轴要写 servo_time_const_s 或 position_loop_gain_per_s）"}]
+    for it in infos:
+        tv = it["tv"]
+        lead = float(tv["pitch"]) * float(tv.get("starts", 1))
+        v = lead * it["rpm"] / 60.0
+        d1, d2 = MO.delta1(v, T), MO.delta2(v, T)
+        name = f"M{float(tv['d']):g}×{float(tv['pitch']):g}"
+        if it["run_in"] + 1e-9 < d1:
+            e = MO.lead_error_at(it["run_in"], v, T)
+            nmax = MO.n_max_runin(it["run_in"], lead, T)
+            out.append({"line": None, "level": "warn",
+                        "text": f"{name} 引入长 {it['run_in']:g} mm 不够：转速 {it['rpm']:g} r/min、伺服时间常数 {T:g} s 时要 δ1 = {d1:.2f} mm，"
+                                f"起刀处导程误差 {e['rel'] * 100:.1f} %、轴向偏 {e['dz']:.3f} mm（第一扣牙侧偏）；"
+                                f"加长引入长，或把转速降到 {nmax:.0f} r/min 以下"})
+        out.append({"line": None, "level": "warn",
+                    "text": f"{name} 收尾：伺服落后 δ2 = {d2:.2f} mm，螺纹终点后要留够退刀槽或用螺纹倒角，否则最后一扣不完整"})
+    return out
+
+
 def thread_insert_checks(setup, threads) -> list[dict]:
     """车螺纹刀片的牙型角与螺纹标准对不对（ADR-0108 加了 thread_angle_deg）：不对 → 错误；没写 → 锥管螺纹报未知（普通螺纹默认 60° 刀片，不报）"""
     lib = _lib_tools(setup)
@@ -1089,6 +1121,7 @@ def _turn(setup, mach):
         prog = {"number": 1001 + k, "title": f"{setup.get('item') or '阶梯轴'} 车削 {title}", "cycles": cyc,
                 "header": {"item": setup.get("item"), "stock": f"Ø{stock_d:g} 棒料" if setup.get("parting") else f"Ø{stock_d:g}×{total + 2 * e:g}"}, "ops": []}
         tools_sim: dict = {}
+        sync_info: list = []
         tg = {"outer": tgt, "grooves": [], "threads": []}
         cuts = {}
         noses = nose_radii(setup)
@@ -1112,6 +1145,10 @@ def _turn(setup, mach):
             if twin and side == "left" and b["op"]["spindle"].get("max_rpm") is not None:   # 副主轴的最高转速
                 b["op"]["spindle"] = {**b["op"]["spindle"], "max_rpm": min(float(b["op"]["spindle"]["max_rpm"]), float(sub["max_rpm"]))}
             prog["ops"].append(b["op"])
+            if spec["kind"] == "thread":                  # ADR-0161 A7：车螺纹同步检查要转速和引入长
+                tv_ = sc["threads"][spec["i"]]
+                sync_info.append({"tv": tv_, "rpm": float(b["op"]["spindle"]["rpm"]), "side": side,
+                                  "run_in": max(2 * tv_.get("starts", 1) * tv_["pitch"], _heights(c)["clear"])})
             tools_sim.update(b["tools"])
             for key, v in b["target"].items():
                 tg[key] = (tg.get(key) or []) + v if isinstance(v, list) and key != "inner" else v
@@ -1162,6 +1199,7 @@ def _turn(setup, mach):
                 checks.append({"line": None, "level": "warn",
                                "text": f"{side_name}车出来是 R{rr:g} 的圆角（刀尖圆弧）；图纸要清角就要加退刀槽或换小圆弧刀片"})
         checks += thread_insert_checks(setup, sc["threads"])
+        checks += thread_sync_checks(mach, sync_info)
         checks += inner_tool_checks(setup, sc)
         checks += groove_holder_checks(setup, sc, stock_d)
         checks += insert_angle_checks(setup_b, sc)
@@ -1354,7 +1392,7 @@ def _mill(setup, mach):
     checks = sim.machine_checks(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
-    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats), on_move=hook)
+    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats), on_move=hook, machine=mach)
     checks += s["issues"]
     under = int(s["under_mask"].sum()) if "under_mask" in s else 0
     if under:
@@ -1455,7 +1493,7 @@ def _program(setup, mach):
     else:
         hook, extra = _msim_hook(setup, mach, parsed)
         s = sim.simulate_mill(parsed, {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})},
-                              tools, on_move=hook)
+                              tools, on_move=hook, machine=mach)
     fa_err = [c for c in checks if c.get("simul5") and c["level"] == "error"]   # 五轴联动的突变、没开 RTCP：经整机仿真结论扣下程序
     extra += fa_err
     checks = [c for c in checks if c not in fa_err]
@@ -1699,12 +1737,24 @@ def _check(setup, mach):
     checks.append({"line": None, "level": "unknown", "text": "check 模式不比零件形状：过切、残留没查"})
     checks.append({"line": None, "level": "unknown",
                    "text": "check 模式不算切削功率（没有材料与刀具几何）：主轴功率够不够没查"})
-    checks.append({"line": None, "level": "unknown",
-                   "text": f"机床文件没有最大切削进给：进给只与 {mach['name']} 的快移速度比过，切削进给上限没查"})
-    if stock and any(sum(abs(mv["b"][i] - mv["a"][i]) > 1e-9 for i in range(3)) > 1
-                     for mv in parsed["moves"] if mv["t"] == "rapid" and not mv.get("home")):
+    unl = parsed.get("feed_unlimited_axes") or []
+    from analysis.cam import dynamics as _D0
+
+    has_any = any(v["max_feed"] is not None for v in _D0.axes_dynamics(mach.get("model") or {}, sim._axes_ids(parsed["lathe"])).values())
+    if not has_any or not any(mv["t"] != "rapid" for mv in parsed["moves"]):
         checks.append({"line": None, "level": "unknown",
-                       "text": "机床文件没写快移方式（直线插补还是各轴独立）：多轴同时的快移按直线查撞料，各轴独立走的折线可能撞而没报"})
+                       "text": f"机床文件没有最大切削进给：进给只与 {mach['name']} 的快移速度比过，切削进给上限没查"})
+    elif unl:
+        checks.append({"line": None, "level": "unknown",
+                       "text": f"机床文件没写 {'、'.join(unl)} 轴的最大进给：这几根轴上的切削进给上限没查"})
+    from analysis.cam import dynamics as _D
+
+    if stock and _D.rapid_mode(mach.get("model") or {}) == "unknown" and any(
+            sum(abs(mv["b"][i] - mv["a"][i]) > 1e-9 for i in range(3)) > 1
+            for mv in parsed["moves"] if mv["t"] == "rapid" and not mv.get("home")):
+        checks.append({"line": None, "level": "unknown",
+                       "text": "机床文件没写快移方式（直线插补还是各轴独立）：多轴同时的快移直线、各轴独立两种走法都查了，"
+                               "结论不同的地方单独报“可能撞，取决于快移方式”"})
     if stock:
         tools = {int(k): v for k, v in (setup.get("tools") or {}).items()}
         if parsed["lathe"]:
@@ -1714,7 +1764,7 @@ def _check(setup, mach):
             if not tools:
                 raise SetupError("铣削仿真要给 tools（刀号 → 类型与直径）")
             hook, extra = _msim_hook(setup, mach, parsed)
-            s = sim.simulate_mill(parsed, {"box": stock["box"], "top": 0.0}, tools, on_move=hook)
+            s = sim.simulate_mill(parsed, {"box": stock["box"], "top": 0.0}, tools, on_move=hook, machine=mach)
             out["sim"] = {"ap_max_mm": round(s["ap_max"], 3), "cell_mm": round(s["h"], 4)}
         checks += s["issues"]
     _msim(setup, mach, parsed, text, stock, extra, out, withhold=False)
