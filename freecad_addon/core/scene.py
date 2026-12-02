@@ -8,11 +8,14 @@
 - connect(a, b) 移动 b 所在的刚性组；a、b 已在同一组时不移动，只核对对齐并给出偏差
 - 两个结构件（structural）面贴面：端口都指向各自实体，轴向相反（ADR-0142 第 7 节二）
 - 基座、转一下、关节（ADR-0142 第 7 节三、四）：turn、set_joint 绕配合轴转不含基座的那一侧；闭环时不转
+- 孔系连接（grid_hole↔grid_hole，ADR-0164）：元件底面贴到孔网面上，第一个安装位置落在孔网的第 (i, j) 个孔，
+  绕孔网法向转 0/90/180/270°（roll_deg）；能不能放由 engine.fixture.connect 判定，cell 记在连接里
 """
 
 from __future__ import annotations
 
 import copy
+import math
 import re
 from dataclasses import dataclass
 
@@ -21,15 +24,18 @@ from freecad_addon.core.pose import (
     Pose,
     add,
     angle_deg,
+    cross,
     dot,
     norm,
     quat_axis_angle,
+    rotate,
     scale,
     shortest_arc,
     sub,
 )
 
 FACE = {"mechanical.flange": "mechanical.flange", "mechanical.mount_face": "mechanical.mount_face"}
+GRID = "mechanical.grid_hole"
 CYL = {"mechanical.cyl_male": "mechanical.cyl_female", "mechanical.cyl_female": "mechanical.cyl_male"}
 
 INSTANCE_RE = re.compile(r"[a-z][a-z0-9_]*")
@@ -38,6 +44,8 @@ TOL_DEG = 0.01
 
 
 def mate_kind(type_a: str, type_b: str) -> str:
+    if type_a == GRID and type_b == GRID:
+        return "grid"
     if FACE.get(type_a) == type_b:
         return "face"
     if CYL.get(type_a) == type_b:
@@ -60,10 +68,15 @@ class Connection:
     roll_deg: float = 0.0
     offset_mm: float = 0.0
     opposed: bool = False        # 两个结构件面贴面：轴向相反
+    cell: tuple[int, int] | None = None   # 孔系连接：mount 第一个位置落在孔网的第 (i, j) 个孔
 
     def to_dict(self) -> dict:
         d = {"a": self.a, "b": self.b, "kind": self.kind, "roll_deg": self.roll_deg, "offset_mm": self.offset_mm}
-        return {**d, "opposed": True} if self.opposed else d
+        if self.opposed:
+            d["opposed"] = True
+        if self.cell is not None:
+            d["cell"] = list(self.cell)
+        return d
 
 
 def _engagement(male: Port, female: Port) -> tuple[float, str | None]:
@@ -169,8 +182,10 @@ class Scene:
         dev = norm(sub(ob, oa)) if kind == "face" else distance_to_line(ob, oa, aa)
         return dev <= self.tol_mm and angle_deg(want, ab) <= self.tol_deg
 
-    def connect(self, a: str, b: str, roll_deg: float = 0.0, offset_mm: float = 0.0, keep_pose: bool = False) -> dict:
-        """keep_pose：两端口已经对上时只登记、不挪（重新打开方案时用，ADR-0142 第 7 节六）"""
+    def connect(self, a: str, b: str, roll_deg: float = 0.0, offset_mm: float = 0.0, keep_pose: bool = False,
+                cell: tuple[int, int] | None = None) -> dict:
+        """keep_pose：两端口已经对上时只登记、不挪（重新打开方案时用，ADR-0142 第 7 节六）。
+        cell：孔系连接时 mount 第一个位置落在孔网的哪个孔 (i, j)；不给时取该转角下的第一个可放位置。"""
         ia, ib = split_ref(a)[0], split_ref(b)[0]
         if ia == ib:
             raise LayoutError("不能连接同一实例的两个端口")
@@ -183,6 +198,12 @@ class Scene:
             for ref in (a, b):
                 if ref in (c.a, c.b):  # 一个端口只能连一个对象（同 engine.system.load_system）
                     raise LayoutError(f"端口 {ref} 已与 {c.b if ref == c.a else c.a} 连接，不能再连接其他端口")
+        if kind == "grid":
+            if offset_mm:
+                raise LayoutError("孔系连接不支持 offset_mm（贴面放在孔位上）")
+            return self._connect_grid(a, b, roll_deg, cell, keep_pose)
+        if cell is not None:
+            raise LayoutError("cell 只用于孔系连接")
         if kind == "face" and offset_mm:
             raise LayoutError("面配合不支持 offset_mm（原点须重合）")
         result: dict = {"a": a, "b": b, "kind": kind}
@@ -267,6 +288,83 @@ class Scene:
             raise LayoutError(f"{a} 与 {b} 未对齐：{'位置' if kind == 'face' else '同轴'}偏差 {dev:.4f} mm、"
                               f"角度偏差 {ang:.4f}°（容差 {self.tol_mm} mm、{self.tol_deg}°）")
         return check
+
+    # ------------------------------------------------------------ 孔系连接（ADR-0164）
+
+    def _raw_port(self, ref: str) -> dict:
+        inst, pid = split_ref(ref)
+        for p in self.component(inst).get("ports", []):
+            if p.get("id") == pid:
+                return p
+        raise LayoutError(f"{inst} 没有端口 {pid}")
+
+    def _grid_target(self, gref: str, mref: str, cell: tuple[int, int], rot: int) -> Pose:
+        """mount 所在实例应有的位姿：mount 第一个位置落在孔网 cell 孔上、绕孔网法向转 rot（孔网不动）"""
+        from engine.fixture.elements import plane_axes
+
+        gp, mp = self._raw_port(gref), self._raw_port(mref)
+        g_inst = split_ref(gref)[0]
+        pg = self.pose(g_inst)
+        spec = gp["spec"]
+        px, py = float(spec["pitch_x_mm"]["value"]), float(spec["pitch_y_mm"]["value"])
+        gu, gv = plane_axes(gp["frame"]["axis"])
+        n = pg.apply_dir(tuple(gp["frame"]["axis"]))
+        u, v = pg.apply_dir(gu), pg.apply_dir(gv)
+        target_pt = add(add(pg.apply(tuple(gp["frame"]["origin_mm"])), scale(u, cell[0] * px)), scale(v, cell[1] * py))
+        u_rot = rotate(quat_axis_angle(n, float(rot)), u)
+        nm = tuple(mp["frame"]["axis"])
+        mu, _ = plane_axes(scale(nm, -1.0))            # 安装位置按 −法向 的面内方向写（第 2a 节）
+        r1 = shortest_arc(scale(nm, -1.0), n)
+        mu1 = rotate(r1, mu)
+        ang = math.degrees(math.atan2(dot(cross(mu1, u_rot), n), dot(mu1, u_rot)))
+        q = Pose(quat_axis_angle(n, ang)).compose(Pose(r1)).rotation
+        return Pose(q, sub(target_pt, rotate(q, tuple(mp["frame"]["origin_mm"]))))
+
+    def _connect_grid(self, a: str, b: str, roll_deg: float, cell: tuple[int, int] | None, keep_pose: bool) -> dict:
+        from engine.fixture import connect as FC
+
+        res = FC.check(self._raw_port(a), self._raw_port(b))
+        if res.status != "pass":
+            raise LayoutError(f"{a} 与 {b} 连不上：{res.message}")
+        rot = round(roll_deg) % 360
+        if rot not in FC.ROTATIONS:
+            raise LayoutError("孔系连接的转角只能是 0、90、180、270°")
+        ok = [p for p in res.placements if p.rot_deg == rot]
+        if not ok:
+            raise LayoutError(f"转 {rot}° 时放不下")
+        if cell is None:
+            pick = ok[0]
+        else:
+            pick = next((p for p in ok if (p.i, p.j) == tuple(cell)), None)
+            if pick is None:
+                raise LayoutError(f"孔位 {tuple(cell)}、转 {rot}° 放不下（越出孔网）")
+        role_a = self._raw_port(a)["spec"]["role"]["value"]
+        gref, mref = (a, b) if role_a == "grid" else (b, a)
+        ia, ib = split_ref(a)[0], split_ref(b)[0]
+        mi = split_ref(mref)[0]
+        target = self._grid_target(gref, mref, (pick.i, pick.j), rot)
+        conn = Connection(a, b, "grid", float(rot), 0.0, True, (pick.i, pick.j))
+        result: dict = {"a": a, "b": b, "kind": "grid", "cell": [pick.i, pick.j], "roll_deg": rot}
+        current = self.pose(mi)
+        dev = norm(sub(current.translation, target.translation))
+        dq = Pose(target.rotation).compose(Pose(current.rotation).inverse()).axis_angle()[1]
+        if ib in self.group(ia):
+            if dev > self.tol_mm or dq > self.tol_deg:
+                raise LayoutError(f"{a} 与 {b} 已在同一刚性组，但不在这个孔位上：位置偏差 {dev:.4f} mm、角度偏差 {dq:.4f}°")
+            self.connections.append(conn)
+            return {**result, "moved": []}
+        if keep_pose and dev <= self.tol_mm and dq <= self.tol_deg:
+            self.connections.append(conn)
+            return {**result, "moved": [], "kept": True}
+        if mi == ib:                                   # b 是元件：把它移到孔位上
+            delta = target.compose(current.inverse())
+        else:                                          # b 是孔网：挪孔网，让 a（元件）正好落在孔位上
+            delta = current.compose(target.inverse())
+        movable = sorted(self.group(ib))
+        for name in movable:
+            self.instances[name]["pose"] = delta.compose(self.instances[name]["pose"])
+        self.connections.append(conn)
+        return {**result, "moved": movable}
 
     # ------------------------------------------------------------ 基座、转一下、关节（ADR-0142 第 7 节）
 
@@ -365,7 +463,8 @@ class Scene:
         for item in d.get("instances", []):
             s.instances[item["instance"]] = {"component": item["component"], "pose": Pose.from_dict(item["pose"])}
         s.connections = [Connection(c["a"], c["b"], c["kind"], c.get("roll_deg", 0.0), c.get("offset_mm", 0.0),
-                                    bool(c.get("opposed", False)))
+                                    bool(c.get("opposed", False)),
+                                    tuple(int(x) for x in c["cell"]) if c.get("cell") is not None else None)
                          for c in d.get("connections", [])]
         s.order = [n for n in d.get("order", sorted(s.instances)) if n in s.instances]
         s.ground_name = d.get("ground")
