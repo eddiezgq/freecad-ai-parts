@@ -124,9 +124,17 @@ def clashes(tr1: dict, tr2: dict, asm1: dict, asm2: dict, fixed1: list, fixed2: 
     return out
 
 
-def report(t1: dict, tp: dict, tb: float, t2: dict) -> dict:
-    """t1：通道 1 右端各工序（不含切断）；tp：切断；tb：副主轴移过来、夹持、退回；t2：通道 2 背面各工序。单位秒"""
-    transfer = tp["total"] + tb
+SUB_KEYS = ("clamp_s", "sync_s", "bar_feed_s")
+
+
+def report(t1: dict, tp: dict, tb: float, t2: dict, sub_times: dict | None = None) -> dict:
+    """t1：通道 1 右端各工序（不含切断）；tp：切断；tb：副主轴移过来、夹持、退回；t2：通道 2 背面各工序。单位秒。
+    sub_times（ADR-0161 F1）：副主轴的 clamp_s、sync_s、bar_feed_s，缺的是 None。写了的计入交接时间；缺的不估，
+    节拍标 cycle_model = "lower_bound"（下限），缺哪几项写在 cycle_unknown。没传 sub_times 当三项都缺"""
+    st = sub_times or {}
+    extra = sum(float(v) for v in st.values() if v is not None)
+    missing = [k for k in SUB_KEYS if st.get(k) is None]
+    transfer = tp["total"] + tb + extra
     par = max(t1["total"], t2["total"])
     cycle = par + transfer
     single = t1["total"] + t2["total"] + transfer
@@ -137,7 +145,8 @@ def report(t1: dict, tp: dict, tb: float, t2: dict) -> dict:
         {"id": 2, "cut_s": r3(t2["cut"]), "rapid_s": r3(t2["rapid"]), "tool_s": r3(t2["tool"]), "transfer_s": 0.0,
          "wait_s": r3(par - t2["total"] + transfer)}],
         "right_s": r3(t1["total"]), "back_s": r3(t2["total"]), "part_s": r3(tp["total"]), "sub_move_s": r3(tb),
-        "transfer_s": r3(transfer), "cycle_s": r3(cycle), "single_s": r3(single)}
+        "sub_extra_s": r3(extra), "transfer_s": r3(transfer), "cycle_s": r3(cycle), "single_s": r3(single),
+        "cycle_model": "lower_bound" if missing else "complete", "cycle_unknown": missing}
 
 
 def timed(parsed: dict, m: dict) -> dict:

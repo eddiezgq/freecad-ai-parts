@@ -4108,5 +4108,17 @@
 "测量人没写": "measured by: not given",
 "离心力": "centrifugal force",
 "进给力": "feed force",
-"（还没计入{}，实际更大）": " (the {} is not yet counted, the real need is larger)"
+"（还没计入{}，实际更大）": " (the {} is not yet counted, the real need is larger)",
+"未知：副主轴没写夹紧时间（clamp_s），节拍没计入这一项，循环节拍 {} s 是下限，不是实际节拍": "Unknown: the sub-spindle has no clamp time (clamp_s); it is not in the cycle time, so the {} s cycle is a lower bound, not the actual cycle time",
+"未知：副主轴没写同步时间（sync_s），节拍没计入这一项，循环节拍 {} s 是下限，不是实际节拍": "Unknown: the sub-spindle has no synchronisation time (sync_s); it is not in the cycle time, so the {} s cycle is a lower bound, not the actual cycle time",
+"未知：副主轴没写送料时间（bar_feed_s），节拍没计入这一项，循环节拍 {} s 是下限，不是实际节拍": "Unknown: the sub-spindle has no bar-feed time (bar_feed_s); it is not in the cycle time, so the {} s cycle is a lower bound, not the actual cycle time",
+"按机床文件的挑解规则（{}）取的那组解超程：{}": "The solution picked by the machine file's pick rule ({}) is out of travel: {}",
+"主轴头没查：机床文件没写刀具一侧的部件，也没有类别（role）为 spindle_head 或 turret 的部件：主轴头碰工件、夹具、毛坯没查": "Spindle head not checked: the machine file has no tool-side component and none with role spindle_head or turret: spindle head against workpiece, fixtures and stock not checked",
+"主轴头没查：机床文件没写刀具一侧的部件，也没有类别（role）为 spindle_head 的部件：主轴头碰工件、夹具、毛坯没查": "Spindle head not checked: the machine file has no tool-side component and none with role spindle_head: spindle head against workpiece, fixtures and stock not checked",
+"工作台、转台没查：机床文件没有类别（role）为 table 或 rotary_table 的部件：刀具、刀柄碰机床部件没查": "Table and rotary table not checked: the machine file has no component with role table or rotary_table: tool and holder against machine components not checked",
+"工作台、转台没查：机床文件没有类别（role）为 table、rotary_table 或 chuck 的部件：刀具、刀柄碰机床部件没查": "Table and rotary table not checked: the machine file has no component with role table, rotary_table or chuck: tool and holder against machine components not checked",
+"未知：倾斜面回转轴取哪组由数控系统参数定，仿真按 {} 这组，首件确认（机床文件没写 tilt_solution，另一组解在行程内也可行）": "Unknown: which solution the tilted-plane rotary axes take is set by a control parameter; the simulation uses the {} solution, confirm on the first part (the machine file has no tilt_solution and the other solution is also within travel)",
+"转塔没查：机床文件没写刀具一侧的部件，也没有类别（role）为 turret 的部件：刀架、刀具碰卡盘、工件没查": "Turret not checked: the machine file has no tool-side component and none with role turret: turret and tools against chuck and workpiece not checked",
+"部件 {} 没分类别：已分类的部件里没有的类别，没分类的部件里可能有，判不了": "Components {} have no class: a class missing among the classified components may be among the unclassified ones, so it cannot be judged",
+"部件没分类别（机床文件的部件都没写类别 role）：判不了哪类缺了，主轴头、工作台或转台、转塔有没有查不了": "Components are not classified (none has a role in the machine file): which class is missing cannot be judged, so whether spindle head, table or rotary table, or turret is covered is unknown"
 }

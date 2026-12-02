@@ -1545,3 +1545,13 @@ ADR-0162 的 T1–T3（schema 已在 #911 合并）与问题处理方案的 P1-H
 - FreeCAD 工序（`cam_objects.check_op`、工序面板、起草 `cam_doc._cut`、点面加工序、仿真核 ap/ae 上限）取样本条目和核对参数都按工序的工况（`operation_for`），与起草一致：面铣、铣槽不再拿侧铣的范围去核（第一次 CI 面铣 fz 0.08 被侧铣范围 0.03–0.06 判错误）。车铣中心动力刀工序（live_face、live_keyway、live_flat）还没进工况表，仍按侧铣，下一个 PR 处理
 - **没做**：32-④（两种材质合并，要 `grade` 字段）、32-⑧（mill 模式误报缺省教学示意值）、32-⑨（入库漏 Ø20 行）、16-②（清根）、16-③（提示文字）：不在本包。
 - 标准题 `tests/test_cam_tool_cutting_0162.py`（CAM-191–200）：数取书稿附录 F.32.3、F.16.3 与 results/ch32、results/ch16。
+
+### 《CAM》书查出的问题 ADR-0161 实现 ③：挑解与部件（2026-12-02，不改决策、不改 schema）
+
+ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`（`tilt_rule`、`component_role`、`sub_spindle_time`）：真实机床里没有 `field_sources` 出处的这三类字段当它不存在，`unsourced_fields` 也列出。
+
+- **D1 挑解**（整机仿真一侧）：`kinematics.inverse(…, rule=)`——写了 `tilt_solution` 就按规则挑再查行程，挑中的那组超程就报错误，不改挑另一组（数控系统也不会）：`shortest` 取离上一位置最近的一组（第一道工序以回转轴零位为准）；`master_pos` / `master_neg` 取 `master_axis` 角度 ≥ 0 / ≤ 0 的一组。没写（或写得不全：`master_*` 的轴不在机床里或不是回转轴）：照旧先要行程内的、再取最近的，并且仅当程序有倾斜面（刀轴不是 Z 的非联动走刀）、两组解在行程内**都**可行时报“未知：倾斜面回转轴取哪组由数控系统参数定，仿真按 A = …, C = … 这组，首件确认”（`kinematics.feasible_groups`，只报一次，写的是仿真实际挑的那组）；只有一组可行时不报。联动（RTCP / 非 RTCP）的五轴走刀不受规则影响。
+- **E1 部件类别**（`machine_sim.component_gaps`）：一个部件都没有——仍是原来那一条（P0 第 4 包），不重复；有部件、都没标 `role`（或标了但真实机床没出处）——报“部件没分类别，判不了哪类缺了”，并照旧按“跟着哪一侧动”查一遍；标了一部分——没标的列出来，已标的按类别查；都标了——铣床查 `spindle_head`、`table` 或 `rotary_table`，车床查 `turret`，缺哪类报哪类（“主轴头没查”“工作台、转台没查”“转塔没查”）。**对 ADR 的解读**：车铣中心的刀具一侧认 `spindle_head` 或 `turret`（动力刀装在转塔上），工件一侧认 `table`、`rotary_table` 或 `chuck`（车铣中心靠卡盘夹工件）——否则示例车铣中心永远报缺工作台。示例机床 EX-5AX-AC、EX-5AX-BC、EX-VMC、EX-MT-B / CY / TS / TT 的部件补了 `role`（示例可补字段）；真实机床文件一律没动（它们本来就没有部件）。
+- **F1 节拍**（`channels.report`）：副主轴的 `clamp_s`、`sync_s`、`bar_feed_s` 写了的计入交接时间（`sub_extra_s`、`transfer_s`、`cycle_s`、`single_s`）；缺的不估，`cycle_model` 为 `lower_bound`、`cycle_unknown` 列缺哪几项，每缺一项在程序检查里报一条未知（写明节拍是下限）；0 算写了。三项都有 `cycle_model` 为 `complete`。示例 EX-MT-TT 没补这三项（补了会动所有节拍数），所以示例双主轴程序的节拍现在带三条未知。
+- **后处理没动**（`postproc.py` 的 `_sie_tilt`、`_kl_tilt`，M43 窗口的文件）：D1 的另一半——海德汉按 `master_pos` / `master_neg` 写 `SEQ+` / `SEQ-`、西门子按 `siemens_ref_axis` 写 `_DIR = ±1`、FANUC 在程序头注明“挑解依赖数控系统参数”、`shortest` 时不写——交 M43 做；仿真与后处理读同一个字段（`dynamics.tilt_rule`）。
+- 标准题 `tests/test_cam_tilt_parts_0161.py`（17-①：EX-5AX-AC 副本、A 行程放宽到 ±120°、Y 行程 −250 ~ 20 不对称，master_pos 通过、master_neg / shortest 超程 Y = 141.42，没写规则只有一组可行不报；26-④；24-③），验证手册 CAM-220 起。
