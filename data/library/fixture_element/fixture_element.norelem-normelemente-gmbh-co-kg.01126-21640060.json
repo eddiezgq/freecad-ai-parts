@@ -1,0 +1,211 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 400.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 50.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 600.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21640060",
+  "license": "params-only",
+  "model": "01126-21640060",
+  "note": "参数取自厂商公开数据表 src-norelem-01126-baseplates-grid（ADR-0040），对照原页逐行录入（ingest/norelem_grid.py）；孔网按居中生成：数据表图上孔网对称，未注孔网到边的距离；数据表不给质量；找正孔 D2、L6 不进端口",
+  "params": {
+    "element_kind": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-01126-baseplates-grid",
+        "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“01126 Baseplates, grey cast iron, with grid holes”",
+        "page": 1
+      },
+      "value": "base_plate"
+    },
+    "height_mm": {
+      "condition": "H（±0.02，图）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-01126-baseplates-grid",
+        "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“01126-21640060 600 400 50 500 16 M16 30 96 11 7”",
+        "page": 1
+      },
+      "value": 50.0
+    },
+    "length_mm": {
+      "condition": "L",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-01126-baseplates-grid",
+        "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“01126-21640060 600 400 50 500 16 M16 30 96 11 7”",
+        "page": 1
+      },
+      "value": 600.0
+    },
+    "material": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-01126-baseplates-grid",
+        "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“Material: GJL 300.”",
+        "page": 1
+      },
+      "value": "cast_iron"
+    },
+    "width_mm": {
+      "condition": "B",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-01126-baseplates-grid",
+        "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“01126-21640060 600 400 50 500 16 M16 30 96 11 7”",
+        "page": 1
+      },
+      "value": 400.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "origin_mm": [
+          -275.0,
+          -175.0,
+          50.0
+        ]
+      },
+      "id": "grid_top",
+      "motion": "stationary",
+      "spec": {
+        "count_x": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": true,
+          "source": {
+            "formula": "NL + 1 = 12（NL = 11，数据表第 1 页“01126-21640060 600 400 50 500 16 M16 30 96 11 7”；图上 NL × 50 mm 为首末孔中心距）；孔网按居中生成：数据表图上孔网对称，未注孔网到边的距离"
+          },
+          "value": 12
+        },
+        "count_y": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": true,
+          "source": {
+            "formula": "NB + 1 = 8（NB = 7，数据表第 1 页“01126-21640060 600 400 50 500 16 M16 30 96 11 7”；图上 NB × 50 mm 为首末孔中心距）；孔网按居中生成：数据表图上孔网对称，未注孔网到边的距离"
+          },
+          "value": 8
+        },
+        "locating_bore_diameter_mm": {
+          "condition": "D",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-01126-baseplates-grid",
+            "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“01126-21640060 600 400 50 500 16 M16 30 96 11 7”",
+            "page": 1
+          },
+          "value": 16.0
+        },
+        "locating_fit": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-01126-baseplates-grid",
+            "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“详图“X”：孔网定位孔 D 注 F7，螺纹 D1”",
+            "page": 1
+          },
+          "value": "F7"
+        },
+        "pitch_x_mm": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-01126-baseplates-grid",
+            "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“Grid spacing 50 ±0.02 mm.”",
+            "page": 1
+          },
+          "value": 50.0
+        },
+        "pitch_y_mm": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-01126-baseplates-grid",
+            "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“Grid spacing 50 ±0.02 mm.”",
+            "page": 1
+          },
+          "value": 50.0
+        },
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "孔网面"
+          },
+          "value": "grid"
+        },
+        "thread": {
+          "condition": "D1",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-01126-baseplates-grid",
+            "note": "对照数据表原页逐行录入：Claude（经张国庆授权，ADR-0040）（2026-12-01），数据表第 1 页原文“01126-21640060 600 400 50 500 16 M16 30 96 11 7”",
+            "page": 1
+          },
+          "value": "M16"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

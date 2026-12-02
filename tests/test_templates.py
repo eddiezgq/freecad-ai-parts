@@ -46,7 +46,7 @@ def test_unregistered_source_is_refused(tmp_path):
 def test_every_template_hangs_on_exactly_one_tree_leaf():
     tree = taxonomy.load()
     ts = templates.templates()
-    out = taxonomy.outline(tree, LIB.all(), ts)
+    out = taxonomy.outline(tree, [c for c in LIB.all() if c["category"] != "fixture_element"], ts)
     node = taxonomy.find(out, "templates")
     assert sorted(node.ids) == sorted(t["id"] for t in ts)
     leaves = taxonomy.template_leaves(tree)

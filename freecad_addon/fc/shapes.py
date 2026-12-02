@@ -52,6 +52,10 @@ def bore_solid(comp: dict, bore) -> Part.Shape:
 def _primitive(p: dict, extra: float = 0.0) -> Part.Shape:
     if p["shape"] == "box":
         return Part.makeBox(*p["size_mm"], vec(p["min_mm"]))
+    if p["shape"] == "prism":                          # y–z 面内的多边形沿 x 拉伸（夹具元件的 V 槽，ADR-0164）
+        pts = [vec((p["x0_mm"], y, z)) for y, z in p["points_yz_mm"]]
+        face = Part.Face(Part.makePolygon(pts + [pts[0]]))
+        return face.extrude(vec((p["length_mm"], 0.0, 0.0)))
     return Part.makeCylinder(p["radius_mm"], p["length_mm"] + extra, vec(p["base_mm"]), vec(p["dir"]))
 
 
@@ -67,10 +71,23 @@ def structural_shape(comp: dict) -> Part.Shape:
     return shape.removeSplitter()
 
 
+def fixture_shape(comp: dict) -> Part.Shape:
+    """夹具元件（ADR-0164）：照 engine.fixture.elements.solid 的描述造实体；孔网的孔只做显示。"""
+    from engine.fixture.elements import solid
+
+    d = solid(comp)
+    shape = _fuse([_primitive(p) for p in d["add"]])
+    for c in d["cut"]:
+        shape = shape.cut(_primitive(c))
+    return shape.removeSplitter()
+
+
 def component_shape(comp: dict) -> Part.Shape:
-    """组件坐标系中的包络实体（已减去孔）；结构件按参数造出真实形状。"""
+    """组件坐标系中的包络实体（已减去孔）；结构件、夹具元件按参数造出真实形状。"""
     if comp.get("category") == "structural":
         return structural_shape(comp)
+    if comp.get("category") == "fixture_element":
+        return fixture_shape(comp)
     shape = _fuse([part_solid(p) for p in parts(comp)])
     for b in bores(comp):
         shape = shape.cut(bore_solid(comp, b))
