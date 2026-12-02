@@ -1030,7 +1030,7 @@
 "槽宽 {} 小于刀宽 {}": "Groove width {} is smaller than the tool width {}",
 "槽宽、槽底直径要大于 0": "Groove width and bottom diameter must be greater than 0",
 "模型": "Model",
-"模型不符合 schema：": "The model does not conform to the schema: ",
+"模型不符合 schema：{}": "The model does not conform to the schema: {}",
 "模型内容指纹（SHA-256）": "Model content fingerprint (SHA-256)",
 "模型回读与设计不一致，不交付：": "Model read-back does not match the design; not delivered: ",
 "模型回读：{} 段逐段一致，质量 {} kg": "Model read-back: all {} segments match; mass {} kg",

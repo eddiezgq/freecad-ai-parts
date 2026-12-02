@@ -22,3 +22,16 @@ def test_status_block_with_controller_message_translates_line_by_line():
     status = "\n".join(["算完。", *msgs, "可以播放动画、换曲线看。"])       # 与面板 _done 的拼法一致
     en = t_block(status, "en")
     assert not has_cjk(en), en
+
+
+def test_dash_tail_and_schema_messages_translate():
+    """0.7 走查（2026-12-02）：传动比约束、螺旋副的效率提示后半句“——自锁（…）”和“模型不符合 schema：…”在英文界面留着中文"""
+    from assist.i18n import t
+
+    for zh in ("传动比约束 w：正驱效率 0.479、反驱效率 -0.0635——自锁（负载倒拖不动）",
+               "传动比约束 w：正驱效率 0.649、反驱效率 0.465——不自锁，负载能倒拖",
+               "螺旋副 S：导程角 3°、当量摩擦角 5°，正驱效率 0.37、反驱效率 -0.6——自锁（负载推不动丝杠）",
+               "模型不符合 schema：couplers/0: 'efficiency' is a dependency of 'efficiency_back'"):
+        en = t(zh)
+        assert not has_cjk(en), en
+    assert t("传动比约束 w：正驱效率 0.479、反驱效率 -0.0635——自锁（负载倒拖不动）").endswith("self-locking (the load cannot back-drive it)")
