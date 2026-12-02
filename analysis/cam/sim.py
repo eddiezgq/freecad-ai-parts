@@ -174,6 +174,8 @@ def parse(text, m):
                 aw, bw = tuple(float(v) for v in o + R @ np.array(a)), tuple(float(v) for v in o + R @ np.array(b))
             else:
                 aw, bw = a, b
+            if st.pop("stop_next", False):
+                kw = {**kw, "stop_before": True}
             moves.append(dict(t=t, a=aw, b=bw, line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], css=st["css"],
                               rpm=st["rpm"], smax=st["smax"], spin=st["spin"], **kw))
         st["pos"] = list(b_mach)
@@ -340,6 +342,7 @@ def parse(text, m):
             continue
         if dwell is not None:                        # G04 这一行的 X / U / P 是时间，不是移动
             st["dwell_s"] = st.get("dwell_s", 0.0) + max(dwell, 0.0)
+            st["stop_next"] = True                   # 暂停处进给停住：下一段起算要从静止开始（ADR-0161 A1 两遍规划断链）
             continue
         sc = st["scale"]
         if "F" in w:
@@ -739,12 +742,136 @@ def move_time(mv, m, lathe):
     return t
 
 
+def _axes_ids(lathe: bool) -> str:
+    return "XZ" if lathe else "XYZ"
+
+
+def vec_(mv, lathe):
+    a, b = mv["a"], mv["b"]
+    if lathe:
+        return [abs(b[0] - a[0]) / 2, 0.0, abs(b[2] - a[2])]
+    return [abs(b[i] - a[i]) for i in range(3)]
+
+
+def _plan_times(parsed, m, naive):
+    """ADR-0161 A1–A4：按机床文件的加速度（加加速度）做两遍规划，→ (每段时间 | None, time_model, 说明)。
+    不能规划（没有加速度、含五轴联动或极坐标 / 圆柱插补的段）→ None：整个程序按下限算（lower_bound），不拿一半规划一半不规划冒充估计"""
+    from analysis.cam import dynamics as D
+    from analysis.cam import motion as MO
+
+    model = m.get("model")
+    if not model:
+        return None, "lower_bound", []
+    lathe = parsed["lathe"]
+    ids = _axes_ids(lathe)
+    dyn = D.dynamics(model, ids)
+    ax = dyn["axes"]
+    have = [k for k in ax if ax[k]["accel"] is not None]
+    if not have:
+        return None, "lower_bound", []
+    notes = []
+    lack = [k.upper() for k in ax if ax[k]["accel"] is None]
+    if lack:
+        return None, "lower_bound", [f"{'、'.join(lack)} 轴没写加速度：加减速没算，按下限算"]
+    if any(mv.get("pieces") or mv.get("rot_b") is not None for mv in parsed["moves"]):
+        return None, "lower_bound", ["程序里有五轴联动或极坐标、圆柱插补的段：回转轴的加减速没算，按下限算"]
+    s_curve = all(ax[k]["jerk"] is not None for k in ax)
+    if not s_curve:
+        notes.append("未计加加速度：有加速度、没有（全部）轴的加加速度，按梯形算")
+    la = dyn["lookahead"]
+    if la is None:
+        notes.append("没写前瞻段数：按不限前瞻算")
+    eps = dyn["corner_tol"]
+    rates = {k: float(m["rapid"][k]) / 60.0 for k in ids.lower() if k in m.get("rapid", {})}
+    if len(rates) < len(ids):
+        return None, "lower_bound", ["快移速度不全：加减速没算，按下限算"]
+    mode = dyn["rapid_mode"]
+    if mode == "unknown" and any(mv["t"] == "rapid" and sum(x > 1e-9 for x in vec_(mv, lathe)) > 1 for mv in parsed["moves"]):
+        notes.append("没写快移方式：多轴快移按直线插补算（比各轴独立走慢的一种）")
+    corner_unknown = False
+
+    def vec(mv):
+        a, b = mv["a"], mv["b"]
+        if lathe:
+            return [abs(b[0] - a[0]) / 2, 0.0, abs(b[2] - a[2])]
+        return [abs(b[i] - a[i]) for i in range(3)]
+
+    def sel(d):
+        return [d[0], d[2]] if lathe else d
+
+    keys = list(ids.lower())
+    acc = [ax[k]["accel"] for k in keys]
+    jrk = [ax[k]["jerk"] for k in keys]
+    n = len(parsed["moves"])
+    out = [None] * n
+    # 快移：每段静止到静止
+    for i, mv in enumerate(parsed["moves"]):
+        if mv["t"] != "rapid":
+            continue
+        d = sel(vec(mv))
+        out[i] = MO.rapid_time(d, [rates[k] for k in keys], acc, jrk if s_curve else [None] * len(keys), mode == "dogleg")
+    # 进给：连着走的一串
+    i = 0
+    while i < n:
+        mv = parsed["moves"][i]
+        if mv["t"] == "rapid":
+            i += 1
+            continue
+        chain = [i]
+        j = i + 1
+        while j < n:
+            nx = parsed["moves"][j]
+            if nx["t"] == "rapid" or nx["tool"] != mv["tool"] or nx.get("stop_before"):
+                break
+            chain.append(j)
+            j += 1
+        i = j
+        segs = []                                   # (索引, L, u, vm, a, J)
+        for k in chain:
+            d = vec(parsed["moves"][k])
+            L = math.sqrt(sum(x * x for x in d))
+            if L < 1e-9 or naive[k] <= 0:
+                out[k] = naive[k]
+                continue
+            u = sel([x / L for x in d])
+            mvx = [q for q in range(len(keys)) if u[q] > 1e-9]
+            a_p = min(acc[q] / u[q] for q in mvx)
+            J_p = min(jrk[q] / u[q] for q in mvx) if s_curve else None
+            segs.append((k, L, u, L / naive[k], a_p, J_p))
+        if not segs:
+            continue
+        lengths = [x[1] for x in segs]
+        vm = [x[3] for x in segs]
+        a_l = [x[4] for x in segs]
+        J_l = [x[5] for x in segs] if s_curve else None
+        caps = []
+        for q in range(len(segs) - 1):
+            phi = MO.turn_angle(segs[q][2], segs[q + 1][2])
+            if phi < MO.TINY_ANGLE:
+                caps.append(MO.INF)
+            elif eps is None:
+                caps.append(0.0)
+                corner_unknown = True
+            else:
+                aa = min(a_l[q], a_l[q + 1])
+                jj = None if J_l is None else min(J_l[q], J_l[q + 1])
+                caps.append(MO.corner_speed(phi, aa, eps, jj, lengths[q], lengths[q + 1]))
+        ts = MO.plan_chain(lengths, vm, a_l, J_l, caps, la)
+        for x, t in zip(segs, ts, strict=True):
+            out[x[0]] = t
+    if corner_unknown:
+        notes.append("没写拐角容差：有转角的拐角按准停（速度 0）算，偏慢")
+    return out, ("s_curve" if s_curve else "trapezoid"), notes
+
+
 def timing(parsed, m):
     lathe = parsed["lathe"]
     cut = rap = 0.0
     Lc = Lr = 0.0
-    for mv in parsed["moves"]:
-        t = move_time(mv, m, lathe)
+    naive = [move_time(mv, m, lathe) for mv in parsed["moves"]]
+    planned, model, notes = _plan_times(parsed, m, naive)
+    for k, mv in enumerate(parsed["moves"]):
+        t = naive[k] if planned is None else planned[k]
         a, b = mv["a"], mv["b"]
         L = math.dist((a[0] / 2, a[2]), (b[0] / 2, b[2])) if lathe else math.dist(a, b)
         if mv["t"] == "rapid":
@@ -757,7 +884,9 @@ def timing(parsed, m):
     tc = len(parsed["tool_changes"]) * m["tool_change_s"]
     dw = float(parsed.get("dwell_s") or 0.0)         # G04、G82 / G89 孔底暂停（M49）
     out = {"cut_s": cut, "rapid_s": rap, "tool_s": tc, "total_s": cut + rap + tc + dw, "cut_len_mm": Lc, "rapid_len_mm": Lr,
-           "tool_changes": len(parsed["tool_changes"])}
+           "tool_changes": len(parsed["tool_changes"]), "time_model": model}
+    if notes:
+        out["time_notes"] = notes
     if dw:
         out["dwell_s"] = dw
     return out
@@ -768,11 +897,50 @@ FLIP_DEG = 30.0          # 五轴联动切削中回转轴一段转过这么多�
 SINGULAR_DEG = 1.0       # 刀轴离某根回转轴不到这么多度：奇异点附近
 
 
+def _prog_feed(mv, m) -> float:
+    """这一段的进给换算成 mm/min：每转进给乘主轴转速（G96 取这一段里转速最高处，即直径最小处）"""
+    if not mv["per_rev"]:
+        return float(mv["f"])
+    if mv["css"]:
+        xs = [abs(mv["a"][0]), abs(mv["b"][0])]
+        return float(mv["f"]) * _rpm(mv, min(xs), m)
+    return float(mv["f"]) * float(mv["rpm"])
+
+
+def _feed_limit(mv, m, lathe, out, seen, unlimited):
+    """ADR-0161 A6：进给不超过各轴的最大进给（max_feed_mm_min）。路径进给 F 沿各轴的分量 F·|u_i| 与该轴上限比；
+    机床文件没写（或真实机床没出处）的轴记进 unlimited，由调用方报“未知”，绝不当通过"""
+    from analysis.cam import dynamics as D
+
+    model = m.get("model")
+    a, b = mv["a"], mv["b"]
+    d = [abs(b[0] - a[0]) / 2, 0.0, abs(b[2] - a[2])] if lathe else [abs(b[i] - a[i]) for i in range(3)]
+    L = math.sqrt(sum(x * x for x in d))
+    if L < 1e-9 or not model:
+        return
+    f = _prog_feed(mv, m)
+    for i, name in enumerate("XYZ"):
+        if d[i] < 1e-9 * L or (lathe and i == 1):
+            continue
+        lim = D.axis_field(model, name, "max_feed_mm_min")
+        if lim is None:
+            unlimited.add(name)
+            continue
+        fa = f * d[i] / L
+        if fa > lim + 1e-6 and ("maxfeed", name) not in seen:
+            seen.add(("maxfeed", name))
+            how = f"F{mv['f']:g} × S{mv['rpm']:g} = {f:.0f}" if mv["per_rev"] else f"F{mv['f']:g}"
+            out.append({"line": mv["line"], "level": "error",
+                        "text": f"第 {mv['line']} 行进给 {how} mm/min，{name} 轴分量 {fa:.0f} mm/min 超过 {m['name']} 的 {name} 轴最大进给 {lim:g} mm/min"
+                                "（每转进给 G95 写成每分 G94 的话，数相差一个转速）"})
+
+
 def machine_checks(parsed, m):
     out = list(parsed["warnings"])
     lathe = parsed["lathe"]
     axes = (("X", 0, m["x"]), ("Z", 2, m["z"])) if lathe else (("X", 0, m["x"]), ("Y", 1, m["y"]), ("Z", 2, m["z"]))
     seen = set()
+    unlimited: set = set()                              # 走过进给、但机床文件没写最大进给的轴（ADR-0161 A6）
     tilted = sing_on = False
     for mv in parsed["moves"]:
         if mv.get("home"):
@@ -842,7 +1010,10 @@ def machine_checks(parsed, m):
                 out.append({"line": mv["line"], "level": "warn",
                             "text": f"第 {mv['line']} 行进给 {how} mm/min，比 {m['name']} 的快移速度 {fast:g} mm/min 还快：不合理，"
                                     "是不是 G94 / G95（每分 / 每转）写混了？加工时间按它算的不可信"})
+        if mv["t"] == "feed" and not mv.get("pieces") and mv.get("rot_b") is None:
+            _feed_limit(mv, m, lathe, out, seen, unlimited)
     parsed["tilted"] = tilted
+    parsed["feed_unlimited_axes"] = sorted(unlimited)
     if parsed["rpm_req"] > m["max_rpm"]:
         out.append({"line": None, "level": "error", "text": "转速 S{:g} 超过机床最高转速 {}".format(parsed["rpm_req"], m["max_rpm"])})
     th = next((mv for mv in parsed["moves"] if mv["t"] == "thread" and mv["css"]), None)
@@ -1170,12 +1341,61 @@ def _in_polygon(X, Y, poly):
     return inside
 
 
-def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None):
+def _rapid_mode(machine) -> str:
+    from analysis.cam import dynamics as D
+
+    return D.rapid_mode((machine or {}).get("model") or {})
+
+
+def _rapid_legs(mv, machine):
+    """ADR-0161 A5：快移段各轴按自己的快移速度独立走时的折线顶点；不适用（没给机床、不是快移、回参考点、倾斜 / 五轴、
+    只有一根轴在动、各轴用时相同——这时折线就是直线）返回 None"""
+    if machine is None or mv["t"] != "rapid" or mv.get("home") or mv.get("rot_b") is not None:
+        return None
+    ax = mv.get("axis")
+    if ax is not None and abs(ax[2] - 1.0) > 1e-9:
+        return None
+    r = machine.get("rapid") or {}
+    if not all(k in r for k in "xyz"):
+        return None
+    from analysis.cam import motion as MO
+
+    pts = MO.dogleg_vertices(mv["a"], mv["b"], [r["x"], r["y"], r["z"]])
+    return pts if len(pts) > 2 else None
+
+
+def _box_depth(pre, xs, ys, mv, R, ball, cone, pi0, pj0, pi1, pj1) -> float:
+    """轴向长方体包络（A 到 B 的各轴范围）：刀在包络里任何位置都算，最低的刀位取 Z 的较小者；返回切进材料的最深处"""
+    a, b = mv["a"], mv["b"]
+    x0, x1 = sorted((a[0], b[0]))
+    y0, y1 = sorted((a[1], b[1]))
+    z = min(a[2], b[2])
+    X = xs[pi0:pi1, None]
+    Y = ys[None, pj0:pj1]
+    dx = np.maximum(np.maximum(x0 - X, X - x1), 0.0)
+    dy = np.maximum(np.maximum(y0 - Y, Y - y1), 0.0)
+    rho2 = dx * dx + dy * dy
+    msk = rho2 <= R * R
+    if ball:
+        zt = z + R - np.sqrt(np.clip(R * R - rho2, 0.0, None))
+    else:
+        zt = z if cone is None else z + np.maximum(np.sqrt(rho2) - cone[0], 0.0) / cone[1]
+    ref = pre[2]
+    hr = msk & (ref > zt)
+    if not hr.any():
+        return 0.0
+    return float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max())
+
+
+def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None):
     """stock：{"box": (xmin, ymin, xmax, ymax), "top": 0} 或 {"polygon": [[x, y], ..], "top": 0}（轴上铣键槽另给 "cyl_r"）
     tools：{刀号: {"kind": "endmill" | "ballend" | "drill" | "tap" | "chamfer" | "thread_mill", "d": 直径, "pitch": 丝锥螺距, "tip_d": 倒角刀刀尖直径,
            "angle": 倒角刀锥角, "core_d": 螺纹铣刀齿根直径}}
     target(x, y 网格) → 目标高度数组（None 表示不比对）。返回高度图、碰撞、过切 / 残留
-    on_move(mv, H, xs, ys)：每段走刀切削之前调用（整机仿真查刀杆、刀柄碰剩下的材料，machine_sim.heightmap_hook）"""
+    on_move(mv, H, xs, ys)：每段走刀切削之前调用（整机仿真查刀杆、刀柄碰剩下的材料，machine_sim.heightmap_hook）
+    machine：旧字段视图（machines.get）。给了就按机床文件的快移方式查快移段（ADR-0161 A5）：linear 按直线；dogleg 各轴按自己的快移速度
+    同时起步、先到先停（折线）；没写 / unknown：直线、折线两种走法和轴向长方体包络都查——两种走法都撞报错误，
+    只有一种撞或只有包络相交报“未知：可能撞，取决于快移方式”；不给 machine 沿用原来的直线查法"""
     poly = np.asarray(stock["polygon"], float) if stock.get("polygon") else None
     if poly is not None:
         bx0, by0 = poly.min(0)
@@ -1231,6 +1451,10 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
         if tl.get("kind") == "chamfer":
             cone = (float(tl.get("tip_d", 0.0)) / 2, math.tan(math.radians(float(tl.get("angle", 90.0)) / 2)))
         pts = _seg_points(np.array(mv["a"]), np.array(mv["b"]), h / 2)
+        legs = _rapid_legs(mv, machine)               # 快移的各轴独立走法折线顶点（只在多轴、各轴用时不同时有）
+        rmode = _rapid_mode(machine) if legs else "linear"
+        if legs and rmode == "dogleg":
+            pts = np.vstack([pts_ for pts_ in (_seg_points(np.array(p0), np.array(p1), h / 2) for p0, p1 in itertools.pairwise(legs))])
         worst = 0.0
         pre = None                                    # 快移：撞深按“这一段走之前”的高度算，不能拿边走边切后的高度比（M49 P0-7）
         if mv["t"] == "rapid":
@@ -1271,6 +1495,41 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                         off = (xs[a0 + ii] - mv["a"][0]) * nrm[0] + (ys[b0 + jj] - mv["a"][1]) * nrm[1]
                         widths.append(float(off.max() - off.min()) + h)
                 sub[hit] = zt[hit] if (cone is not None or ball) else z
+        if legs and rmode == "unknown":
+            def _depth(pp, pre=pre, R=R, h=h, xmin=xmin, ymin=ymin, ball=ball, cone=cone, k=k):
+                w_ = 0.0
+                for x, y, z in pp:
+                    ix, iy = int((x - xmin) / h), int((y - ymin) / h)
+                    a0, a1 = max(ix - k, 0), min(ix + k + 1, nx)
+                    b0, b1 = max(iy - k, 0), min(iy + k + 1, ny)
+                    a0, a1 = max(a0, pre[0]), min(a1, pre[0] + pre[2].shape[0])      # 折线顶点在格边界上差一点点：只查快照覆盖的格
+                    b0, b1 = max(b0, pre[1]), min(b1, pre[1] + pre[2].shape[1])
+                    if a1 <= a0 or b1 <= b0:
+                        continue
+                    rho2 = (xs[a0:a1, None] - x) ** 2 + (ys[None, b0:b1] - y) ** 2
+                    msk = rho2 <= R * R
+                    if ball:
+                        zt = z + R - np.sqrt(np.clip(R * R - rho2, 0.0, None))
+                    else:
+                        zt = z if cone is None else z + np.maximum(np.sqrt(rho2) - cone[0], 0.0) / cone[1]
+                    ref = pre[2][a0 - pre[0]:a1 - pre[0], b0 - pre[1]:b1 - pre[1]]
+                    hr = msk & (ref > zt)
+                    if hr.any():
+                        w_ = max(w_, float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max()))
+                return w_
+            alt = np.vstack([_seg_points(np.array(p0), np.array(p1), h / 2) for p0, p1 in itertools.pairwise(legs)])
+            w_dog = _depth(alt)
+            w_box = _box_depth(pre, xs, ys, mv, R, ball, cone, pi0, pj0, pi1, pj1)
+            lin_hit, dog_hit = worst > 0.005, w_dog > 0.005
+            if w_box > 0.005 or lin_hit or dog_hit:
+                if lin_hit and dog_hit:
+                    issues.append({"line": mv["line"], "level": "error",
+                                   "text": f"快移撞到工件：切进 {min(worst, w_dog):.2f} mm（直线插补、各轴独立两种走法都撞；快移不能切削）"})
+                else:
+                    issues.append({"line": mv["line"], "level": "unknown",
+                                   "text": f"第 {mv['line']} 行快移：未知：可能撞，取决于快移方式（机床文件没写快移方式；"
+                                           f"直线走法切进 {worst:.2f} mm，各轴独立走法切进 {w_dog:.2f} mm，轴向长方体包络切进 {w_box:.2f} mm）"})
+            worst = 0.0
         if worst > 0.005:
             if mv["t"] == "rapid":
                 issues.append({"line": mv["line"], "level": "error", "text": f"快移撞到工件：切进 {worst:.2f} mm（快移不能切削）"})

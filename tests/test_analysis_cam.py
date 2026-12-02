@@ -44,14 +44,17 @@ def test_kienzle_power_matches_hand_calc():
     assert power.check(None, LATHE, items)[0][0]["level"] == "unknown"
 
 
+FEED_UNKNOWN = "机床文件没有最大切削进给：进给只与 {} 的快移速度比过，切削进给上限没查"   # ADR-0161 A6：示例机床没写 max_feed → 报未知
+
+
 def test_stepped_shaft_program_is_clean():
     r = analysis.run("cam", {"mode": "turn", "machine": "EX-LATHE", "segments": [[30, 40], [40, 60], [35, 25], [30, 30]],
                              "chamfer_mm": 1, "kienzle": "C45E", "item": "测试轴"})
     assert r["status"] == "ok", r["messages"]
     d = r["data"]
-    assert [p["side"] for p in d["programs"]] == ["right", "left"] and d["verdict"] == "ok"
+    assert [p["side"] for p in d["programs"]] == ["right", "left"] and d["verdict"] == "unknown"
     for p in d["programs"]:
-        assert p["checks"] == []
+        assert p["checks"] == [{"line": None, "level": "unknown", "text": FEED_UNKNOWN.format("示例数控车床（虚构）")}]
         assert p["sim"]["dev_min_mm"] > -0.01 and p["sim"]["under_mm"] < 0.05
         assert p["sim"]["ap_max_mm"]["rough"] <= 2.5 + 1e-6
         assert "G50 S3000" in p["gcode"] and p["gcode"].startswith("%\nO100")
@@ -67,7 +70,8 @@ def test_milling_features_and_residuals():
     r = analysis.run("cam", {"mode": "mill", "machine": "EX-VMC", "kienzle": "MD22", "stock": {"box": [-5, -5, 105, 65]},
                              "features": feats})
     p = r["data"]["programs"][0]
-    assert r["data"]["verdict"] == "ok" and p["sim"]["over_cells"] == 0 and p["sim"]["under_cells"] == 0
+    assert r["data"]["verdict"] == "unknown" and p["sim"]["over_cells"] == 0 and p["sim"]["under_cells"] == 0
+    assert p["checks"] == [{"line": None, "level": "unknown", "text": FEED_UNKNOWN.format("示例立式加工中心（虚构）")}]
     assert p["tools"]["2"]["d"] == 12 and "G81" in p["gcode"]  # 型腔取不大于 2×圆角的最大标准刀；浅孔一次钻到底
     # 尖角型腔：转角留料要报出来
     sharp = analysis.run("cam", {"mode": "mill", "machine": "EX-VMC", "stock": {"box": [0, 0, 60, 40]},

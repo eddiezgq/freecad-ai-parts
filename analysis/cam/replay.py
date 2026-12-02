@@ -32,6 +32,8 @@ class Replay:
         self.lathe = self.parsed["lathe"]
         self.tools = {int(k): v for k, v in (replay_in.get("tools") or {}).items()}
         self.frames = []
+        tm = S.timing(self.parsed, machine)        # 每段 dt：没有加速度时就是 move_time；有就是两遍规划的时间（与程序时间一致，ADR-0161）
+        self.time_model = tm.get("time_model", "lower_bound")
         t = 0.0
         tc = float(machine.get("tool_change_s") or 0.0)
         changes = sorted(self.parsed["tool_changes"])
@@ -40,7 +42,7 @@ class Replay:
             while k < len(changes) and changes[k] <= mv["line"]:   # 换刀时间放在换刀后第一段前面（与程序时间一致）
                 t += tc
                 k += 1
-            dt = S.move_time(mv, machine, self.lathe)
+            dt = float(mv["dt"])
             self.frames.append({"i": i, "line": mv["line"], "t0": t, "t1": t + dt, "a": tuple(mv["a"]), "b": tuple(mv["b"]),
                                 "tool": mv["tool"], "rapid": mv["t"] == "rapid", "home": bool(mv.get("home")),
                                 "axis": tuple(mv["axis"]) if mv.get("axis") is not None else (0.0, 0.0, 1.0),

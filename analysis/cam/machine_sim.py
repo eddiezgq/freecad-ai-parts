@@ -286,8 +286,75 @@ def component_gaps(machine: dict) -> list[str]:
     return notes
 
 
+def _dogleg_pieces(machine: dict, q0: dict, q1: dict):
+    """ADR-0161 A5：各轴按自己的快移速度同时起步、先到先停（命题 27.5.1）时的分段：[{q0, q1, g0, g1}]，g 是占总用时的比例。
+    动的轴里有没写快移速度的 → None（走法没法定）；只有一段（各轴用时相同或只有一根轴动）→ 返回一段"""
+    rate = {a["id"]: a.get("rapid") for a in machine["axes"]}
+    keys = [k for k in q1 if abs(float(q1[k]) - float(q0.get(k, 0.0))) > 1e-9]
+    if any(not rate.get(k) for k in keys):
+        return None
+    t = {k: abs(float(q1[k]) - float(q0.get(k, 0.0))) / float(rate[k]) for k in keys}
+    cuts = sorted({round(v, 12) for v in t.values()})
+    if not cuts:
+        return [{"rtcp": False, "q0": q0, "q1": q1, "g0": 0.0, "g1": 1.0}]
+    total = cuts[-1]
+
+    def at(tk):
+        out = dict(q0)
+        for k in keys:
+            d = float(q1[k]) - float(q0.get(k, 0.0))
+            out[k] = float(q0.get(k, 0.0)) + (d if tk >= t[k] - 1e-12 else d * tk / t[k])
+        return out
+    pts = [(0.0, dict(q0))] + [(tk, at(tk)) for tk in cuts]
+    pts[-1] = (total, dict(q1))
+    return [{"rtcp": False, "q0": pts[i][1], "q1": pts[i + 1][1], "g0": pts[i][0] / total, "g1": pts[i + 1][0] / total}
+            for i in range(len(pts) - 1)]
+
+
 def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode: str = "",
         trace: list | None = None, collisions: bool = True) -> dict:
+    """整机仿真。快移方式（ADR-0161 A5，机床文件 motion.rapid_mode）：linear 各轴线性插补；dogleg 各轴各按自己的快移速度走、先到先停；
+    没写 / unknown 且程序里有两种走法不同的快移：两种都仿一遍，两种都撞报错误，只有一种撞报“未知：可能撞，取决于快移方式”。
+    其余见 _run"""
+    from analysis.cam import dynamics as D
+
+    mode = D.rapid_mode(machine)
+    stats: dict = {}
+    if mode == "dogleg":
+        r = _run(machine, parsed, cfg, stock, gcode, trace, collisions, "dogleg", stats)
+        r.pop("_keys", None)
+        return r
+    a = _run(machine, parsed, cfg, stock, gcode, trace, collisions, "linear", stats)
+    if mode == "linear" or not collisions or not stats.get("ambiguous"):
+        a.pop("_keys", None)
+        return a
+    b = _run(machine, parsed, cfg, stock, gcode, None, True, "dogleg", {})
+    ka = {k: c for k, c in a.pop("_keys") if k is not None}
+    kb = {k: c for k, c in b.pop("_keys") if k is not None}
+    merged = []
+    for c in a["checks"]:
+        key = next((k for k, v in ka.items() if v is c), None)
+        if key is not None and c["level"] == "error" and key not in kb:
+            c = {**c, "level": "unknown",
+                 "text": f"未知：可能撞，取决于快移方式——{c['text']}（直线插补走法撞，各轴独立走法不撞；机床文件没写快移方式）"}
+        merged.append(c)
+    have = {c["text"] for c in merged}
+    for k, c in kb.items():
+        if k not in ka and c["level"] == "error":
+            merged.append({**c, "level": "unknown",
+                           "text": f"未知：可能撞，取决于快移方式——{c['text']}（各轴独立走法撞，直线插补走法不撞；机床文件没写快移方式）"})
+    for c in b["checks"]:
+        if c["level"] != "error" and c["text"] not in have:
+            merged.append(c)
+            have.add(c["text"])
+    a["checks"] = merged
+    a["status"] = "error" if any(c["level"] == "error" for c in merged) else "unknown" if any(c["level"] != "info" for c in merged) else "pass"
+    a["evals"] += b["evals"]
+    return a
+
+
+def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode: str = "",
+         trace: list | None = None, collisions: bool = True, rapid: str = "linear", stats: dict | None = None) -> dict:
     """parsed 来自 sim.parse；stock 同 sim.simulate_mill 的毛坯，另可给 "height"（毛坯高度，没给就不查主轴头碰毛坯外形）。
     trace：给一个列表时，每个采样点记 (第几段, 段内比例 0–1, 各轴位置)，整机运动回放用（ADR-0152）；不改结论和指纹。
     采样点 = 每 step_mm（五轴另按转角）的那一组姿态，按机床各轴的走法算（与查碰撞同一个函数）；保守推进加密的姿态只查不记。
@@ -322,7 +389,7 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
     def report(key, line, text):
         """同一对东西相碰只报一条（第一处的行号），后面的行数记在 lines 里"""
         if key not in seen:
-            seen[key] = {"line": line, "level": "error", "text": text, "lines": {line}}
+            seen[key] = {"line": line, "level": "error", "text": text, "lines": {line}, "_key": key}
             checks.append(seen[key])
         else:
             seen[key]["lines"].add(line)
@@ -502,6 +569,13 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
                     prefer = K.inverse(mach_u, tip, w, L, prefer=pref)
                     qe.append(prefer)
                 pieces = [{"rtcp": False, "q0": qe[0], "q1": qe[1], "g0": 0.0, "g1": 1.0}]
+                if mv["t"] == "rapid" and not mv.get("home") and not live:
+                    dl = _dogleg_pieces(machine, qe[0], qe[1])
+                    if dl is not None and len(dl) > 1:
+                        if stats is not None:
+                            stats["ambiguous"] = stats.get("ambiguous", 0) + 1
+                        if rapid == "dogleg":
+                            pieces = dl
         except K.KinematicsError as exc:
             report(("reach",), mv["line"], f"机床走不到：{exc}")
             if trace is not None and mv.get("axis_b") is None:   # 回放：走得到的前半段照记（逐个采样点逆解，到走不到为止）
@@ -642,7 +716,9 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
     elif approach == "rtcp":
         checks.append({"line": None, "level": "unknown",
                        "text": "五轴联动：开刀尖跟随后从机床 Z 原点到第一个刀位那一段，实际走法由数控系统定，整机仿真没查；首件单段确认"})
+    keys = []
     for c in checks:
+        keys.append((c.pop("_key", None), c))
         lines = c.pop("lines", None)
         if lines and len(lines) > 1:
             c["text"] += f"；同样的问题共 {len(lines)} 行"
@@ -650,7 +726,7 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
     tool_fp = {str(k): {"tool": v["tool"], "L": v["L"]} for k, v in specs.items()}
     return {"status": status, "checks": checks, "samples": n, "evals": n_evals,
             "tool_d": {t: v["tool"].get("diameter_mm") for t, v in specs.items()},
-            "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp)}
+            "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp), "_keys": keys}
 
 
 def _unit3(v) -> tuple:

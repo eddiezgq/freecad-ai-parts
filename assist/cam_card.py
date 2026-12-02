@@ -39,6 +39,8 @@ TXT = {
     "prog_cols": (["程序", "装夹", "行数", "切削 s", "快移 s", "换刀 s", "合计 s", "错误", "提示", "未知"],
                   ["Program", "Setup", "Lines", "Cut s", "Rapid s", "Tool s", "Total s", "Errors", "Warnings", "Unknown"]),
     "sign_cols": (["编制", "审核", "批准"], ["Prepared", "Reviewed", "Approved"]),
+    "time_lb": ("时间只是下限（≥）：机床文件没有加速度，没算加减速、拐角降速；真实时间只会更长。",
+                "Times are lower bounds (≥): the machine file has no acceleration, so acceleration and corner slow-down are not included; real times are longer."),
     "pass": ("在样本范围内", "within catalogue"), "unknown": ("待确认（样本没有该材料组）", "to confirm (no catalogue data)"),
     "verified": ("已经实机验证", "verified on a machine"), "not_verified": ("未经实机验证", "NOT verified on a machine"),
     "no_release": ("没有出正式程序", "no released program"), "first": ("首件须空运行、单段试切确认", "First part: dry run and single block"),
@@ -219,16 +221,22 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
     # 4. 程序单
     doc.add_heading(_x("progs", lang), level=1)
     prow = []
+    lower_bound = False
     for pi, p in enumerate(progs):
         cnt = {k: sum(1 for c in p["checks"] if c["level"] == k) for k in LEVEL}
         text = (p.get("release") or {}).get("text") or ""
         lines = len(text.splitlines()) if text else 0
         tb = f"/programs/{pi}/time"
+        lb = (p.get("time") or {}).get("time_model", "lower_bound") == "lower_bound"   # 没有加速度：只是下限，写“≥”（ADR-0161）
+        ge = "≥ " if lb else ""
         prow.append([f"O{p.get('number', pi + 1)}", _tr(p.get("title", ""), lang), lines or "—",
-                     L.num("result", tb + "/cut_s"), L.num("result", tb + "/rapid_s"), L.num("result", tb + "/tool_s"),
-                     L.num("result", tb + "/total_s"), cnt["error"], cnt["warn"], cnt["unknown"]])
+                     ge + L.num("result", tb + "/cut_s"), ge + L.num("result", tb + "/rapid_s"), L.num("result", tb + "/tool_s"),
+                     ge + L.num("result", tb + "/total_s"), cnt["error"], cnt["warn"], cnt["unknown"]])
+        lower_bound = lower_bound or lb
         L.labels.append(f"O{p.get('number', pi + 1)}")
     table(TXT["prog_cols"][LANGS.index(lang)], prow)
+    if lower_bound:
+        doc.add_paragraph(_x("time_lb", lang))
     sep = "；" if lang == "zh" else "; "
     doc.add_paragraph(_x("first", lang) + ("" if rel and rel["verified"] else sep + _x("not_verified", lang)))
     # 5. 检查与说明
