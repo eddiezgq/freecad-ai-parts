@@ -136,3 +136,55 @@ def test_margin_not_given_reports_the_distance_as_unknown():
 def test_pins_are_not_checked_for_placement():
     r = check_placement(round_pin("P", (20, 30, 0), (0, 0, 1)), [BOTTOM_FACE], 5.0)
     assert r.status == "not_applicable" and r.reason
+
+
+# ---------- 审查后补的：接近退化、边界、坏输入 ----------
+
+def test_error_gain_flags_nearly_collinear_supports():
+    """底面三点几乎共线（第三点只偏 0.001 mm）：数学上满秩，误差放大倍数却大得离谱；给了上限就判不通过"""
+    def layout(e):
+        return [C("A1", (10, 10, 0), (0, 0, 1)), C("A2", (90, 10, 0), (0, 0, 1)), C("A3", (50, 10 + e, 0), (0, 0, 1))] \
+            + SIDE2 + END1
+    good, bad = check_locating(layout(40), max_error_gain=100), check_locating(layout(1e-3), max_error_gain=100)
+    assert good.rank == bad.rank == 6 and good.status == bad.status == PASS          # 秩只判“定得住”
+    assert good.robustness.status == PASS and good.error_gain < 10
+    assert bad.robustness.status == FAIL and bad.error_gain > 1e4
+    # 倍数随偏移按 1/e 增长（三点越接近共线越差）
+    assert check_locating(layout(0.1)).error_gain == pytest.approx(10 * check_locating(layout(1)).error_gain, rel=0.01)
+
+
+def test_error_gain_limit_not_given_is_unknown():
+    r = check_locating(BOTTOM3 + SIDE2 + END1)
+    assert r.robustness.status == UNKNOWN and "没给" in r.robustness.findings[0].message
+    assert check_locating(BOTTOM3 + SIDE2).robustness is None                       # 秩不足时不算
+    with pytest.raises(ValueError):
+        check_locating(BOTTOM3 + SIDE2 + END1, max_error_gain=float("nan"))
+
+
+def test_tiny_tilt_is_still_described_as_a_move():
+    """法向有 1e-6 的倾斜时，没约束的运动仍按“沿 x 移动”说，不说成绕远处轴的螺旋运动"""
+    tilted = [C("B1", (20, 0, 20), (0, 1, 1e-6)), C("B2", (80, 0, 20), (0, 1, 0))]
+    r = check_locating(BOTTOM3 + tilted)
+    assert [f.describe() for f in r.free] == ["沿 x 方向移动"]
+
+
+def test_points_on_the_edge_are_treated_alike():
+    """边上的点，不管在哪条边、外轮廓还是孔边，都按离边 0 判"""
+    for p in [(0, 30, 0), (100, 30, 0), (40, 30, 0), (60, 30, 0)]:
+        f = check_placement([C("A", p, (0, 0, 1), "bottom")], [BOTTOM_FACE], 0.0).findings[0]
+        assert f.status == PASS and f.measured == 0.0, p
+        assert check_placement([C("A", p, (0, 0, 1), "bottom")], [BOTTOM_FACE], 1.0).status == FAIL
+
+
+def test_bad_margin_and_bad_faces_are_refused():
+    k = [C("A1", (20, 10, 0), (0, 0, 1), "bottom")]
+    for bad in (-5.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="边缘余量"):
+            check_placement(k, [BOTTOM_FACE], bad)
+    with pytest.raises(ValueError, match="不在面的平面上"):
+        Face.make("f", (0, 0, 0), (0, 0, -1), [(0, 0, 5), (100, 0, 5), (100, 60, 5)])
+    with pytest.raises(ValueError, match="内孔不在外轮廓里"):
+        Face.make("f", (0, 0, 0), (0, 0, -1), [(0, 0, 0), (100, 0, 0), (100, 60, 0), (0, 60, 0)],
+                  holes=[[(90, 50, 0), (120, 50, 0), (120, 70, 0)]])
+    with pytest.raises(ValueError, match="有限数"):
+        C("A", (float("nan"), 0, 0), (0, 0, 1))

@@ -1,11 +1,12 @@
 """接触点（ADR-0164 第 3a 节）：定位点、支承点、销与孔的接触。
 
 法向是单位向量，指向零件内部（定位件推零件的方向）。圆柱销在孔里按两个互相垂直的接触算，菱形销按一个
-（法向垂直于两销连线）：pin_contacts 按这个约定生成。销与孔按双向接触看待，F1 只判约束了哪些自由度。
+（法向垂直于两销连线）：round_pin、diamond_pin 按这个约定生成。销与孔按双向接触看待，F1 只判约束了哪些自由度。
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -23,6 +24,8 @@ class Contact:
     def make(name: str, point: Sequence[float], normal: Sequence[float], face: str | None = None) -> Contact:
         if len(point) != 3 or len(normal) != 3:
             raise ValueError(f"接触点 {name} 的位置和法向都要三个分量")
+        if not all(math.isfinite(float(x)) for x in (*point, *normal)):
+            raise ValueError(f"接触点 {name} 的位置或法向不是有限数")
         try:
             n = unit(tuple(float(x) for x in normal))
         except ValueError:
