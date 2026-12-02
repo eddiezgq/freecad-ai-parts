@@ -261,6 +261,9 @@ def _work_balance(sysm, rec, hht_alpha=None):
     why = []
     if any(info.get("friction") for info in sysm.joints.values()):
         why.append("运动副摩擦")
+    if any(c.get("efficiency") is not None and min(c["efficiency"], c["efficiency_back"]) < 1.0
+           for c in (getattr(sysm, "couplers", None) or {}).values()):
+        why.append("传动比约束的效率损耗")             # ADR-0160：损耗按摩擦加在运动副上，不在 Q 里；原来判“对不上”是误报
     kinds = {kind for kind, _ in sysm.forces}
     for k, txt in (("contact", "接触"), ("clearance", "间隙副"), ("nlbeam", "大变形梁")):
         if k in kinds:
