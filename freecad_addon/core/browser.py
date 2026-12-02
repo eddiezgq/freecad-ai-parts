@@ -171,6 +171,12 @@ def detail(comp: Mapping) -> dict:
             "reviewed": f"{reviewed}/{len(values)}", "params": params, "ports": ports}
 
 
+FIXTURE_BASE = {"base_plate": "plate", "base_angle": "angle", "base_cube": "cube", "support_block": "block",
+                "spacer": "spacer", "adjustable_support": "jack", "locating_pin_round": "pin", "locating_pin_diamond": "dpin",
+                "locating_plate": "locator", "v_block": "vblock", "stop": "stop", "clamp_strap": "clamp",
+                "side_clamp": "sclamp", "toggle_clamp": "toggle", "connection_plate": "link_plate"}   # 夹具元件实例名（ADR-0164）
+
+
 def instance_name(category: str, existing: Iterable[str]) -> str:
     """按品类自动编号：第一个用基名（motor），其后 motor2、motor3……；关节执行器 j1、j2……（ADR-0142 第 7 节）"""
     taken = set(existing)
@@ -193,4 +199,7 @@ def instance_name_for(comp: dict, existing: Iterable[str]) -> str:
     if comp.get("category") == "structural":
         kind = ((comp.get("params") or {}).get("structural_kind") or {}).get("value", "structural")
         return instance_name(kind, existing)
+    if comp.get("category") == "fixture_element":
+        kind = ((comp.get("params") or {}).get("element_kind") or {}).get("value", "fixture")
+        return instance_name(FIXTURE_BASE.get(kind, kind), existing)
     return instance_name(comp.get("category", ""), existing)

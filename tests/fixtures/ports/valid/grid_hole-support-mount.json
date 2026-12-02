@@ -1,0 +1,69 @@
+{
+  "why": "支承块底面：两个定位螺钉位置，相距一个孔距（ADR-0164）",
+  "instance": {
+    "id": "mount",
+    "type": "mechanical.grid_hole",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "spec": {
+      "role": {
+        "value": "mount",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "locating_bore_diameter_mm": {
+        "value": 12.0,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thread": {
+        "value": "M12",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "positions_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          50,
+          0
+        ]
+      ],
+      "mount_kind": {
+        "value": "locating_screw",
+        "source": {
+          "formula": "人给的装法"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    }
+  }
+}

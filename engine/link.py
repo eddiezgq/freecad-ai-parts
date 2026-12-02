@@ -35,6 +35,11 @@ def check_link(comp_a: dict, port_a: str, comp_b: dict, port_b: str) -> dict:
             findings += c3_link(system, a, b)
         elif t == "mechanical.mount_face":
             findings += c3_mount_link(system, a, b)
+        elif t == "mechanical.grid_hole":                       # 孔系组合夹具（ADR-0164）：孔径、螺纹、格点、放得下
+            from engine.fixture.connect import check as grid_check
+
+            g = grid_check(pa, pb)
+            findings.append(Finding(g.status, f"孔系连接：{g.message}", [str(a), str(b)]))
         elif t == "electrical.motor_power":
             out, pin = (a, b) if pa["dir"] == "out" else (b, a)
             findings += c9_link(system, out, pin)

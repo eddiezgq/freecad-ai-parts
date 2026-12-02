@@ -539,6 +539,38 @@ def generate_structural(library: Library, kind: str, dimensions: dict, holes: di
     return {"component": comp}
 
 
+def generate_fixture_element(library: Library, kind: str, dimensions: dict, system: dict, *,
+                             material: str = "steel", options: dict | None = None) -> dict:
+    """按尺寸生成孔系组合夹具元件（ADR-0164 第 1a 步）并登记到本会话（之后 place_component、connect_ports 用）"""
+    from engine.fixture import elements as E
+
+    if kind not in E.KIND_TEXT:
+        raise ToolInputError(f"kind 只能是 {'、'.join(E.KINDS)}")
+    d, sysd, opt = dict(dimensions or {}), dict(system or {}), dict(options or {})
+    missing = [k for k in ("length_mm", "width_mm", "height_mm") if d.get(k) is None]
+    missing += [f"system.{k}" for k in ("pitch_x_mm", "pitch_y_mm", "locating_bore_diameter_mm") if sysd.get(k) is None]
+    if missing:
+        raise ToolInputError(f"缺少 {'、'.join(missing)}（孔系按你的元件目录填，程序不猜）")
+    allowed = {"height_range_mm", "pin_diameter_mm", "pin_land_width_mm", "v_angle_deg", "v_width_mm",
+               "clamping_force_n", "clamping_force_condition", "clamp_reach_mm", "max_load_n", "faces"}
+    unknown = sorted(set(opt) - allowed)
+    if unknown:
+        raise ToolInputError(f"options 不认识：{'、'.join(unknown)}")
+    if "faces" in opt:
+        opt["faces"] = tuple(opt["faces"])
+    if "height_range_mm" in opt:
+        opt["height_range_mm"] = tuple(opt["height_range_mm"])
+    try:
+        hs = E.HoleSystem(sysd["pitch_x_mm"], sysd["pitch_y_mm"], sysd["locating_bore_diameter_mm"], sysd.get("thread"),
+                          sysd.get("locating_fit"), sysd.get("system_name"), sysd.get("source") or "人给的孔系")
+        comp = E.element(kind, system=hs, length_mm=d["length_mm"], width_mm=d["width_mm"], height_mm=d["height_mm"],
+                         material=material, **opt)
+    except (E.FixtureError, TypeError) as exc:
+        raise ToolInputError(str(exc)) from exc
+    _register(library, comp)
+    return {"component": comp}
+
+
 def _register(library: Library, comp: dict) -> None:
     register = getattr(library, "register", None)
     if register is None:
@@ -550,8 +582,8 @@ def _register(library: Library, comp: dict) -> None:
 
 
 def restore_generated(library: Library, component: dict) -> dict:
-    """打开文档时把方案里存的生成件（转接件、结构件）重新登记到本会话。只认生成件；
-    结构件按自己的参数与端口重算体积、质量，对不上的不登记（防止文档里的数被改过）。"""
+    """打开文档时把方案里存的生成件（转接件、结构件、夹具元件）重新登记到本会话。只认生成件；
+    结构件按自己的参数与端口重算体积、质量，夹具元件按自己的参数重新生成，对不上的不登记（防止文档里的数被改过）。"""
     from engine import structural as S
     from kb.validation import errors
 
@@ -570,5 +602,14 @@ def restore_generated(library: Library, component: dict) -> dict:
         want = round(S.DENSITY_KG_M3[mat] * vol * 1e-9, 5)
         if abs(component["params"]["mass_kg"]["value"] - want) > 1e-5:
             raise ToolInputError(f"{cid} 的质量与按尺寸重算的 {want} kg 对不上，不恢复")
+    if component["category"] == "fixture_element":
+        from engine.fixture import elements as E
+
+        try:
+            again = E.regenerate(component)
+        except (E.FixtureError, KeyError, TypeError, ValueError) as exc:
+            raise ToolInputError(f"{cid} 按自己的参数重算不出来：{exc}") from exc
+        if again != {k: v for k, v in component.items()}:
+            raise ToolInputError(f"{cid} 与按自己的参数重算的结果对不上，不恢复")
     _register(library, component)
     return {"restored": cid}

@@ -238,6 +238,26 @@ def create_server(library_factory: Callable[[], Library] = default_library,
 
     @mcp.tool
     @_guard
+    def generate_fixture_element(
+        kind: Annotated[str, Field(description="元件种类：base_plate、base_angle、base_cube、support_block、spacer、"
+                                               "adjustable_support、locating_pin_round、locating_pin_diamond、locating_plate、"
+                                               "v_block、stop、clamp_strap、side_clamp、toggle_clamp、connection_plate")],
+        dimensions: Annotated[dict, Field(description="mm：length_mm（x 向长）、width_mm（y 向宽）、height_mm（安装面到工作面）")],
+        system: Annotated[dict, Field(description="孔系，按你的元件目录填，程序不猜：pitch_x_mm、pitch_y_mm（孔距）、"
+                                                  "locating_bore_diameter_mm（定位孔径），可选 thread（如 M12）、locating_fit（如 H7）、"
+                                                  "system_name、source（来历说明）")],
+        material: Annotated[str, Field(description="steel（钢）、cast_iron（铸铁）或 aluminum_alloy（铝合金）")] = "steel",
+        options: Annotated[dict | None, Field(description="种类专属：定位销 pin_diameter_mm（菱形销再给 pin_land_width_mm）；"
+                                                          "V 形块 v_angle_deg、v_width_mm；可调支承 height_range_mm [最小, 最大]；"
+                                                          "压紧件可给 clamp_reach_mm、clamping_force_n（须同时给 "
+                                                          "clamping_force_condition 工况原文）；max_load_n；方箱 faces（top/front/back/left/right）")] = None,
+    ) -> dict:
+        """按尺寸生成孔系组合夹具元件（ADR-0164），登记到本会话；之后用 place_component 放进布局，
+        用 connect_ports 把元件的 mount 接到孔网（grid_top 等）的孔位上。尺寸、孔系不合格时返回原因，不猜。"""
+        return tools.generate_fixture_element(lib(), kind, dimensions, system, material=material, options=options)
+
+    @mcp.tool
+    @_guard
     def generate_structural(
         kind: Annotated[str, Field(description="link（连杆）/ u_bracket（U 型支架）/ flange_plate（法兰盘）")],
         dimensions: Annotated[dict, Field(description="mm：连杆 length_mm（两端孔心距）、width_mm、thickness_mm；"
@@ -287,10 +307,13 @@ def create_server(library_factory: Callable[[], Library] = default_library,
         roll_deg: Annotated[float, Field(description="绕配合轴的转角，度")] = 0.0,
         offset_mm: Annotated[float, Field(description="仅圆柱配合：沿轴向平移被移动件，mm")] = 0.0,
         keep_pose: Annotated[bool, Field(description="两端口已经对上时只登记、不挪（重新打开方案时用）")] = False,
+        cell: Annotated[list[int] | None, Field(description="仅孔系连接（夹具元件）：元件第一个安装位置落在孔网的第 [i, j] 个孔"
+                                                            "（从 0 数）；不给时取第一个空着的位置；roll_deg 只能 0/90/180/270")] = None,
     ) -> dict:
         """按端口坐标系对齐两个机械端口：法兰、安装面原点重合；轴与孔同轴（插入深度按数据，未知时提示）。
-        两个结构件面贴面（轴向相反）。两端已在同一刚性组时只核对对齐。电气、信号端口不参与布局。"""
-        return session.connect(a, b, roll_deg, offset_mm, keep_pose)
+        两个结构件面贴面（轴向相反）。夹具元件贴到孔网上的孔位（ADR-0164），一个孔网可以装多个元件、不共用孔。
+        两端已在同一刚性组时只核对对齐。电气、信号端口不参与布局。"""
+        return session.connect(a, b, roll_deg, offset_mm, keep_pose, cell)
 
     @mcp.tool
     @_guard

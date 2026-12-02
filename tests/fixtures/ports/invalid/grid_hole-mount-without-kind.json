@@ -1,0 +1,56 @@
+{
+  "why": "装到孔网上的一面（mount）必须写装法 mount_kind",
+  "instance": {
+    "id": "mount",
+    "type": "mechanical.grid_hole",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "spec": {
+      "role": {
+        "value": "mount",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "locating_bore_diameter_mm": {
+        "value": 12.0,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thread": {
+        "value": "M12",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "positions_mm": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}

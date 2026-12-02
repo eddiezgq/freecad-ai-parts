@@ -13,7 +13,8 @@ from engine.geometry import envelope_extent
 from engine.values import nominal
 from freecad_addon.core.pose import Pose, Vec, dot, norm, unit
 
-MECHANICAL = ("mechanical.cyl_male", "mechanical.cyl_female", "mechanical.flange", "mechanical.mount_face")
+MECHANICAL = ("mechanical.cyl_male", "mechanical.cyl_female", "mechanical.flange", "mechanical.mount_face",
+              "mechanical.grid_hole")
 
 
 class LayoutError(ValueError):

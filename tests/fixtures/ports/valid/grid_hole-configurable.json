@@ -1,0 +1,23 @@
+{
+  "why": "企业元件孔系未知：configurable 为 true，spec 可以不全",
+  "instance": {
+    "id": "mount",
+    "type": "mechanical.grid_hole",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "configurable": true,
+    "spec": {}
+  }
+}

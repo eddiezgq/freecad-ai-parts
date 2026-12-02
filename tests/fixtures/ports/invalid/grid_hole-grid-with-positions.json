@@ -1,0 +1,92 @@
+{
+  "why": "孔网（grid）不得写 positions_mm",
+  "instance": {
+    "id": "grid_top",
+    "type": "mechanical.grid_hole",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "spec": {
+      "role": {
+        "value": "grid",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "locating_bore_diameter_mm": {
+        "value": 12.0,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thread": {
+        "value": "M12",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "pitch_x_mm": {
+        "value": 50.0,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "pitch_y_mm": {
+        "value": 50.0,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "count_x": {
+        "value": 2,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "count_y": {
+        "value": 2,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "positions_mm": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}
