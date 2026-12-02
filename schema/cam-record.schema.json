@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/cam-record.schema.json",
+  "title": "加工记录（cam-record/1）",
+  "description": "一次加工结果的记录，企业目录里每台机床一个 .jsonl、只追加、哈希成链；企业数据不进仓库。字段照《CAM》书表 37.8.1；见 ADR-0163 第 6 节。schema 只管必填与类型（七条校验的第 1 条），其余六条由程序确定性地查。$defs/proposal 是补偿提议的格式。",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "cam-record/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "企业内唯一"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "program": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "正式程序规范文本的 SHA-256（ADR-0163 第 5 节）"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string"
+        },
+        "post": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "name",
+        "op",
+        "post"
+      ],
+      "additionalProperties": false
+    },
+    "cam": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "name",
+        "commit"
+      ],
+      "additionalProperties": false
+    },
+    "machine": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "comp_state": {
+          "type": "string",
+          "description": "补偿表版本"
+        }
+      },
+      "required": [
+        "id",
+        "comp_state"
+      ],
+      "additionalProperties": false
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edge": {
+          "type": "string",
+          "minLength": 1,
+          "description": "刃口"
+        },
+        "parts_on_edge": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "measured_diameter_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "用了实测刀径时写（ADR-0162）"
+        }
+      },
+      "required": [
+        "id",
+        "edge",
+        "parts_on_edge"
+      ],
+      "additionalProperties": false
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "grade": {
+          "type": "string",
+          "minLength": 1
+        },
+        "batch": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "grade",
+        "batch"
+      ],
+      "additionalProperties": false
+    },
+    "params": {
+      "type": "object",
+      "properties": {
+        "vc_m_min": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "f_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "f_unit": {
+          "enum": [
+            "mm_rev",
+            "mm_tooth"
+          ]
+        },
+        "ap_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "vc_m_min",
+        "f_mm",
+        "f_unit",
+        "ap_mm"
+      ],
+      "additionalProperties": false
+    },
+    "offsets": {
+      "type": "object",
+      "properties": {
+        "register": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "register",
+        "value_mm"
+      ],
+      "additionalProperties": false
+    },
+    "measurement": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/measurement"
+      }
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string",
+          "minLength": 1,
+          "description": "判定规则名，程序按它复算"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "description": "处置；none 表示无处置，其余都要有批准人"
+        },
+        "adjust": {
+          "$ref": "#/$defs/proposal"
+        }
+      },
+      "required": [
+        "rule",
+        "verdict",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "drafted_by": {
+          "enum": [
+            "rule",
+            "ai",
+            "human"
+          ]
+        },
+        "approved_by": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "drafted_by"
+      ],
+      "additionalProperties": false
+    },
+    "prev": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "上一条的 hash；第一条为 null"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "time",
+    "program",
+    "cam",
+    "machine",
+    "tool",
+    "material",
+    "params",
+    "offsets",
+    "measurement",
+    "decision",
+    "provenance",
+    "prev",
+    "hash"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "measurement": {
+      "type": "object",
+      "properties": {
+        "feature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nominal_mm": {
+          "type": "number"
+        },
+        "lower_mm": {
+          "type": "number"
+        },
+        "upper_mm": {
+          "type": "number"
+        },
+        "measured_mm": {
+          "type": "number"
+        },
+        "U_mm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "扩展不确定度；没有就只能判未知"
+        },
+        "k": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "包含因子"
+        },
+        "gauge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "calibration_due": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "量具校准有效期；过期只能判未知"
+        },
+        "temperature_c": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "feature",
+        "nominal_mm",
+        "lower_mm",
+        "upper_mm",
+        "measured_mm",
+        "gauge"
+      ],
+      "dependentRequired": {
+        "U_mm": [
+          "k"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "proposal": {
+      "type": "object",
+      "description": "补偿提议；六条确定性检查见 ADR-0163 第 6 节，人批准后才算数，问渠CAM 不写机床",
+      "properties": {
+        "register": {
+          "type": "string",
+          "minLength": 1
+        },
+        "axis": {
+          "enum": [
+            "X",
+            "Y",
+            "Z",
+            "R"
+          ],
+          "description": "补到哪个轴：车床 X / Z、铣床长度补偿 Z；R 指铣刀半径补偿（D 寄存器）。直径 / 半径的换算按机床文件 offsets（ADR-0161 G1）"
+        },
+        "delta_mm": {
+          "type": "number"
+        },
+        "basis": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "依据的记录 id"
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "register",
+        "axis",
+        "delta_mm",
+        "basis",
+        "by"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

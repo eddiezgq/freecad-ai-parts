@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/cam-process-response.schema.json",
+  "title": "问渠CAM 起草回答（cam-process/2）",
+  "description": "AI 工具输入或任何起草客户端返回的工艺草稿；见 ADR-0163 第 1、2 节。兼容 cam-process/1：没有 source_kind 当 llm，没有 cert 当没有认证。整份不合格时由程序逐道工序退回规则值并写 notes，本文件只定契约。",
+  "type": "object",
+  "properties": {
+    "source_kind": {
+      "enum": [
+        "rule",
+        "llm",
+        "learned",
+        "human"
+      ],
+      "description": "起草者类型；缺了当 llm 并在 notes 写“客户端没报来源类型”"
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "模型文件哈希；source_kind = learned 时缺了，整份不收认证（当没有 cert），回答本身照收"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "ops": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/op"
+      }
+    },
+    "explanation": {
+      "type": "string",
+      "description": "总说明；cam-process/2 起可选。上卡时限 400 字，单列“AI 写的，未核对”，永不进程序"
+    }
+  },
+  "required": [
+    "ops"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "op": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vc": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "切削速度 m/min"
+        },
+        "f": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "车削每转进给 mm/r"
+        },
+        "fz": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "铣削每齿进给 mm"
+        },
+        "ap": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "切深 mm；0 不是“没给”，是不合格值"
+        },
+        "stepover": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "切宽占刀径比例"
+        },
+        "reason": {
+          "type": "string",
+          "description": "这道工序的理由；上卡限 200 字，超了截断并注明"
+        },
+        "cert": {
+          "$ref": "#/$defs/cert"
+        }
+      },
+      "required": [
+        "id",
+        "tool",
+        "vc"
+      ],
+      "additionalProperties": false
+    },
+    "cert": {
+      "type": "object",
+      "description": "学习型推荐的认证；可选，不免逐项核对。不合格的 cert 整个丢弃写 notes，参数照核",
+      "properties": {
+        "bound": {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "minLength": 1
+            },
+            "side": {
+              "enum": [
+                "upper",
+                "lower"
+              ]
+            },
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "um",
+                "N",
+                "N_m",
+                "W",
+                "kg",
+                "rpm",
+                "m_min",
+                "mm_rev",
+                "mm_tooth",
+                "mm_min",
+                "s",
+                "min",
+                "ratio"
+              ]
+            }
+          },
+          "required": [
+            "outcome",
+            "side",
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "alpha": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domain": {
+          "type": "object",
+          "properties": {
+            "material": {
+              "type": "string"
+            },
+            "tool_grade": {
+              "type": "string"
+            },
+            "machine": {
+              "type": "string"
+            },
+            "ranges": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "fingerprint": {
+          "type": "object",
+          "properties": {
+            "calib_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "model_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "calib_sha256",
+            "n",
+            "model_sha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bound",
+        "alpha",
+        "method",
+        "domain",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
