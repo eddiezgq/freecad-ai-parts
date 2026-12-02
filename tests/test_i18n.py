@@ -32,6 +32,8 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   # 孔系组合夹具：元件按尺寸生成、孔系连接（ADR-0164 第 1a 步）
                   ROOT / "freecad_addon/core/fixture_form.py", ROOT / "freecad_addon/gui/fixture_dialog.py",
                   ROOT / "engine/fixture/elements.py", ROOT / "engine/fixture/connect.py",
+                  # 通用夹持校核 F1、F2（ADR-0164 第 3a 节）
+                  *ROOT.glob("engine/workholding/*.py"),
                   # 机器人库：按端口对接、关节（ADR-0142 第 3 步）
                   ROOT / "freecad_addon/core/attach.py", ROOT / "freecad_addon/gui/joint_panel.py",
                   # 机器人库：模板关节换件（ADR-0142 第 9 节）
