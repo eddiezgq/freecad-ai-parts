@@ -240,8 +240,13 @@ def _fit_power(part, tool, iso, p):
                 f"f {p['f']:g} → {q['f']:g}（不低于样本下限）")]
 
 
+def _bad(op, k, v, rule_v, why):
+    return f"{op['title']}：AI 给的 {k}={v!r} 不采用（{why}），用规则值 {rule_v:g}"
+
+
 def _check(op, tool, iso, p):
-    """AI 给的参数逐项核对；返回 (采用的参数, notes)"""
+    """AI 给的参数逐项核对；返回 (采用的参数, notes)。
+    先查是不是有限的正数（TOOL_SCHEMA 写的是 number，模型回答经 JSON 解析可能是字符串、布尔、NaN），不是就不采用、用规则值并写明"""
     rule, _ = _rule_params(op, tool, iso)
     fk = FEED[op["kind"]]
     keep, notes = {}, []
@@ -254,8 +259,11 @@ def _check(op, tool, iso, p):
         if v is None:
             keep[k] = rule[k]
             continue
-        kw = {"vc": "vc", "f": "f", "fz": "fz", "ap": "ap"}[k]
-        res = TL.check_cutting(tool, iso, **{kw: float(v)})
+        if not TL.positive_number(v):
+            keep[k] = rule[k]
+            notes.append(_bad(op, k, v, rule[k], "不是大于 0 的有限数"))
+            continue
+        res = TL.check_cutting(tool, iso, **{k: float(v)})
         verdict = TL.verdict(res)
         if verdict == "pass":
             keep[k] = float(v)
@@ -267,7 +275,10 @@ def _check(op, tool, iso, p):
         so = p.get("stepover")
         c = TL.cutting_for(tool, iso) or {}
         cap = c["ae_max_mm"] / tool["diameter_mm"] if "ae_max_mm" in c else None
-        if so is None or cap is None or so <= 0 or so > cap + 1e-12:
+        if so is not None and not TL.positive_number(so):
+            keep["stepover"] = rule["stepover"]
+            notes.append(_bad(op, "stepover", so, rule["stepover"], "不是大于 0 的有限数"))
+        elif so is None or cap is None or not (0 < so <= cap + 1e-12):
             keep["stepover"] = rule["stepover"]
             if so is not None:
                 notes.append(f"{op['title']}：AI 给的 stepover={so:g} 不采用（样本最大切宽 ÷ 刀径 = {cap if cap is None else round(cap, 4)}），"
@@ -275,6 +286,31 @@ def _check(op, tool, iso, p):
         else:
             keep["stepover"] = float(so)
     return keep, notes
+
+
+def _ai_ops(ti, notes):
+    """模型回答的整体结构：按 TOOL_SCHEMA 查 ops 是数组、每项是带字符串 id 的对象；
+    同一道工序回答两次只采用第一次，后面的写进 notes（不悄悄覆盖）。结构不对返回 {}（整份按规则起草）"""
+    if not isinstance(ti, dict):
+        notes.append("AI 回答格式不对（不是对象），整份按规则起草")
+        return {}
+    raw = ti.get("ops")
+    if not isinstance(raw, list):
+        notes.append(f"AI 回答格式不对（ops 应是数组，收到 {type(raw).__name__}），整份按规则起草")
+        return {}
+    ai = {}
+    for n, o in enumerate(raw, 1):
+        if not isinstance(o, dict) or not isinstance(o.get("id"), str):
+            notes.append(f"AI 回答的第 {n} 项格式不对（要是带 id 的对象），不采用")
+            continue
+        if o["id"] in ai:
+            notes.append(f"AI 回答里工序 {o['id']} 出现了不止一次，只采用第一次的回答，第 {n} 项不采用")
+            continue
+        extra = sorted(set(o) - set(TOOL_SCHEMA["properties"]["ops"]["items"]["properties"]))
+        if extra:
+            notes.append(f"AI 回答里工序 {o['id']} 有不认识的项 {', '.join(map(str, extra))}，不采用这些项")
+        ai[o["id"]] = o
+    return ai
 
 
 # ---------------- 起草 ----------------
@@ -333,9 +369,12 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
     if client is not None:
         model = getattr(client, "model", None) or model
         resp = client.complete(build_request(part, ops, iso, model=model, note=note))
-        ti = resp.get("tool_input") or {}
-        ai = {o.get("id"): o for o in ti.get("ops") or []}
-        explanation = ti.get("explanation", "")
+        ti = resp.get("tool_input") if isinstance(resp, dict) else None
+        ai = _ai_ops(ti, notes)
+        explanation = ti.get("explanation", "") if isinstance(ti, dict) else ""
+        if not isinstance(explanation, str):
+            notes.append("AI 回答的说明不是文字，不采用")
+            explanation = ""
         by = (f"AI（{resp.get('provider', '模拟' if resp.get('simulated') else '')} {resp.get('model', '')}，"
               f"提示词 {PROMPT_VERSION}，响应 {resp.get('id', '')}）")
         for k in set(ai) - {op["id"] for op in ops}:
@@ -345,10 +384,15 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
         cand = {t["id"]: t for t in op["cands"]}
         tool, reason = None, ""
         if a is not None:
-            tool = cand.get(a.get("tool"))
+            tool = cand.get(a.get("tool")) if isinstance(a.get("tool"), str) else None
             if tool is None:
-                notes.append(f"{op['title']}：AI 选的刀 {a.get('tool')} 不在候选里（{', '.join(cand)}），按规则选")
-            reason = str(a.get("reason") or "")[:200]
+                # 刀不采用：这道工序 AI 给的参数和理由是对那把刀说的，一并不采用（第 35 章③）
+                notes.append(f"{op['title']}：AI 选的刀 {a.get('tool')} 不在候选里（{', '.join(cand)}），按规则选；"
+                             "AI 给的参数和理由也不采用")
+                a = None
+            else:
+                r0 = a.get("reason")
+                reason = r0[:200] if isinstance(r0, str) else ""
         elif client is not None:
             notes.append(f"{op['title']}：AI 没给，按规则起草")
         tool = tool or _rule_pick(op)

@@ -190,13 +190,31 @@ def _samples(a, b, step):
     return [a + (b - a) * (i / n) for i in range(n + 1)]
 
 
+def work_offset(cfg: dict) -> np.ndarray:
+    """工件零点 work_offset_mm：只收 [x, y, z] 三个有限数；转角（绕 Z、X、Y）还不支持（要 ADR，第 37 章②）"""
+    raw = cfg.get("work_offset_mm")
+    if raw is None or (isinstance(raw, (list, tuple)) and len(raw) == 0):
+        return np.zeros(3)
+    if not isinstance(raw, (list, tuple)) or len(raw) != 3:
+        n = len(raw) if isinstance(raw, (list, tuple)) else type(raw).__name__
+        raise SimSetupError(f"工件零点 work_offset_mm 只收 [x, y, z] 三个数（给的是 {n}）；"
+                            "装夹转角还不支持：请把工件找正后重测零点，或在 CAM 里按转角重算刀路")
+    try:
+        off = np.asarray([float(v) for v in raw], float)
+    except (TypeError, ValueError) as exc:
+        raise SimSetupError(f"工件零点 work_offset_mm 要是三个数：{raw!r}") from exc
+    if not np.all(np.isfinite(off)):
+        raise SimSetupError(f"工件零点 work_offset_mm 要是有限数：{raw!r}")
+    return off
+
+
 def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode: str = "",
         trace: list | None = None, collisions: bool = True) -> dict:
     """parsed 来自 sim.parse；stock 同 sim.simulate_mill 的毛坯，另可给 "height"（毛坯高度，没给就不查主轴头碰毛坯外形）。
     trace：给一个列表时，每个采样点记 (第几段, 段内比例 0–1, 各轴位置)，整机运动回放用（ADR-0152）；不改结论和指纹。
     collisions=False：只逆解、不查碰撞（回放画面用，快）"""
     lathe = machine["kind"] in ("lathe", "mill_turn")
-    off = np.asarray(cfg.get("work_offset_mm") or [0, 0, 0], float)
+    off = work_offset(cfg)
     margin = float(cfg.get("clearance_mm", 1.0))
     step = float(cfg.get("step_mm", 5.0))
     comps, notes = components(machine)

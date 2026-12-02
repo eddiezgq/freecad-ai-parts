@@ -485,7 +485,7 @@ class OpPanel:
         kw = {"vc": self.vc.value()}
         if self.op.OpKind != "thread":
             kw["f" if (turn or self.op.OpKind == "drill") else "fz"] = self.feed.value()
-        if self.ap.value() > 0 and self.op.OpKind in ("rough", "bore", "pocket", "profile"):
+        if self.op.OpKind in CO.AP_KINDS:                                 # 切深为 0 也核（判错误）
             kw["ap"] = self.ap.value()
         res = TL.check_cutting(t, iso, **kw)
         lines = [f"<span style='color:{COLORS.get(r['level'], '#000')}'>{T(r['text'])}</span>" for r in res]

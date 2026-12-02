@@ -31,6 +31,7 @@ HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile")             # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
+AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
 LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线"}           # 五轴联动（ADR-0106 C3d）
 
@@ -1339,11 +1340,17 @@ def check_op(op) -> list[dict]:
     iso = S.iso_group(job.Kienzle)
     kw = {"vc": op.Vc}
     turn = job.Kind == "turn" and op.OpKind not in LIVE_KINDS          # 动力刀工序按铣刀核对每齿进给（ADR-0106 C2b）
+    extra = []
     if op.OpKind != "thread":
-        kw["f" if (turn or op.OpKind == "drill") else "fz"] = op.Feed
-    if op.Ap > 0:
+        fname = "f" if (turn or op.OpKind == "drill") else "fz"
+        if op.Feed == 0:                              # 0 是属性缺省“未填”（沉孔、锪孔等按刀具样本另算）：报未知，不判错误
+            extra.append({"item": "每转进给 f" if fname == "f" else "每齿进给 fz", "level": "unknown",
+                          "text": "进给没填（0），按刀具样本另算，待确认"})
+        else:
+            kw[fname] = op.Feed
+    if op.OpKind in AP_KINDS or op.Ap != 0:          # 用得上切深的工序 0 也要核（0、负数判错误，不让确认，第 34 章①）
         kw["ap"] = op.Ap
-    return TL.check_cutting(tool, iso, **kw)
+    return TL.check_cutting(tool, iso, **kw) + extra
 
 
 def confirm(op) -> None:
