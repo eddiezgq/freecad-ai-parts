@@ -4111,5 +4111,13 @@
 "测量人没写": "measured by: not given",
 "离心力": "centrifugal force",
 "进给力": "feed force",
-"（还没计入{}，实际更大）": " (the {} is not yet counted, the real need is larger)"
+"（还没计入{}，实际更大）": " (the {} is not yet counted, the real need is larger)",
+"X{} Y{} Z{} 低于这里刀能到的最低处 {} mm": "X{} Y{} Z{} is {} mm below the lowest point the tool can reach here",
+"三维开粗只用平底、牛鼻、球头刀，不用 {}": "3D roughing uses flat, bull-nose or ball end mills only, not {}",
+"层深要大于 0": "Step-down must be greater than 0",
+"三维开粗": "3D roughing",
+"三维开粗：刀具库里没有平底立铣刀": "3D roughing: no flat end mill in the tool library",
+"三维残料开粗": "3D rest roughing",
+"三维残料开粗：刀具库里没有比 Ø{} 小的平底立铣刀": "3D rest roughing: no flat end mill smaller than Ø{} in the tool library",
+"三维开粗、残料开粗还不支持倾斜面（3+2）；先用三轴": "3D roughing and rest roughing do not support tilted planes (3+2) yet; use 3-axis for now"
 }

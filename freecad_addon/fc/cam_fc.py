@@ -98,6 +98,8 @@ def sim_tool(t: dict, n: int) -> dict:
     out = {"n": n, "name": t.get("name", t["id"]), "d": float(t["diameter_mm"]), "kind": kind}
     if kind == "tap":
         out["pitch"] = float(t["pitch_mm"])
+    if t["kind"] == "bull_endmill" and t.get("corner_radius_mm"):       # 牛鼻刀按圆角仿真（ADR-0167：三维开粗用牛鼻刀时不误报过切）
+        out["kind"], out["corner_r"] = "bullnose", float(t["corner_radius_mm"])
     if kind == "chamfer":
         out["angle"] = float(t["tip_angle_deg"])
         out["tip_d"] = float(t.get("tip_diameter_mm", 0.0))
@@ -422,12 +424,26 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         m = doc.addObject("Part::Feature", "Part")
         m.Shape = shape
         doc.recompute()
-        fc_ops = [o for o in ops if o["type"] not in OWN]
+        from . import cam_rough3d
+
+        fc_ops = [o for o in ops if o["type"] not in OWN and o["type"] not in cam_rough3d.KINDS]
         _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box) if fc_ops else (None, [], shape.BoundBox.ZMax)
         done = iter(made)
         prog_ops = []
         for spec0 in ops:
-            if spec0["type"] in OWN:
+            if spec0["type"] in cam_rough3d.KINDS:      # 三维开粗、残料开粗（ADR-0167）：问渠自己分层，每层用 Adaptive2d 清料
+                if stock_box:
+                    raise CamFcError("三维开粗、残料开粗还不支持倾斜面（3+2）；先用三轴")
+                bb0 = exact_bbox(shape)
+                lo = (bb0.XMin, bb0.YMin, bb0.ZMin - top)
+                hi = (bb0.XMax, bb0.YMax, float(stock_top))
+                prev = [(cam_rough3d.R3_spec(o), o["moves"]) for o in prog_ops]
+                try:
+                    mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev)
+                except cam_rough3d.Rough3dError as e:
+                    raise CamFcError(str(e)) from e
+                spec, label = spec0, spec0.get("title", "三维残料开粗" if spec0["type"] == "rest3d" else "三维开粗")
+            elif spec0["type"] in OWN:
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
             else:
                 spec, op = next(done)
@@ -440,7 +456,8 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
             if not mv:
                 raise CamFcError(f"FreeCAD 的 {label} 没有出刀路")
             t = spec["tool"]
-            extra = {"ae_set": float(spec.get("step_over_pct", 20)) / 100 * float(t["diameter_mm"])} if spec["type"] == "adaptive" else {}
+            extra = ({"ae_set": float(spec.get("step_over_pct", 20)) / 100 * float(t["diameter_mm"])}
+                     if spec["type"] in ("adaptive", "rough3d", "rest3d") else {})
             st = sim_tool(t, int(spec["number"]))
             if st["kind"] == "thread_mill":           # 齿根直径 = 刀径 − 2 × 内螺纹牙深（ISO 68-1：0.5413P）
                 st["core_d"] = float(t["diameter_mm"]) - 1.0825 * float(spec["pitch"])

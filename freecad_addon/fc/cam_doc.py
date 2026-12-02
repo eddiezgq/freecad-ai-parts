@@ -603,8 +603,11 @@ def floor_corner_radius(shape, names) -> float | None:
         return None
 
 
+RULE_KIND = {"rough3d": "adaptive", "rest3d": "adaptive"}   # 三维开粗按自适应开粗的规则取切削参数（ADR-0167）
+
+
 def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool = False, rest: bool = False, profile: bool = True,
-              surface: bool = False, waterline: bool = False,
+              surface: bool = False, waterline: bool = False, rough3d: bool = False, rest3d: bool = False,
               drill: bool = True,
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
@@ -622,7 +625,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
     ops, card, notes = [], [], []
 
     def add(kind, title, tool, extra):
-        params, status = CP._rule_params({"kind": kind}, tool, iso)
+        params, status = CP._rule_params({"kind": RULE_KIND.get(kind, kind)}, tool, iso)
         d = float(tool["diameter_mm"])
         rpm = min(1000.0 * params["vc"] / (math.pi * d), max_rpm)
         n = len(ops) + 1
@@ -645,10 +648,11 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         else:
             z = tool.get("flutes")
             if z is None:
-                z = CP.TEACH_Z["pocket"]
+                z = CP.TEACH_Z[RULE_KIND.get(kind, "pocket")] if kind in RULE_KIND else CP.TEACH_Z["pocket"]
                 notes.append(f"{title}：刀 {tool['id']} 没写刃数，按 {z} 刃算进给，待确认")
             feed = params["fz"] * z * rpm
-            spec = {"type": kind if kind in ("pocket", "cbore", "face", "adaptive", "rest", "helix", "surface", "waterline") else "profile",
+            spec = {"type": kind if kind in ("pocket", "cbore", "face", "adaptive", "rest", "helix", "surface", "waterline", "rough3d", "rest3d")
+                    else "profile",
                     "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": round(feed, 1), "plunge_mm_min": round(feed / 3, 1), "step_down_mm": params["ap"], **extra}
         if status == "unknown":
@@ -793,6 +797,22 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 add("surface", "曲面平行精铣", t, {"step_over_pct": round(100 * s_ / t["diameter_mm"], 2)})
             if waterline:
                 add("waterline", "曲面等高精铣", t, {"step_down_mm": round(s_ * math.sqrt(0.5), 3)})
+    if rough3d or rest3d:                       # 三维开粗 / 残料开粗（ADR-0167）：开粗取最大的平底刀，残料取比它小的最大平底刀
+        if not ends:
+            notes.append("三维开粗：刀具库里没有平底立铣刀")
+        else:
+            big = max(ends, key=lambda t: t["diameter_mm"])
+            if rough3d:
+                add("rough3d", "三维开粗", big, {"step_over_pct": 20.0})
+            if rest3d:
+                small = [t for t in ends if t["diameter_mm"] < big["diameter_mm"] - 1e-9]
+                if not small:
+                    notes.append(f"三维残料开粗：刀具库里没有比 Ø{big['diameter_mm']:g} 小的平底立铣刀")
+                else:
+                    t2 = max(small, key=lambda t: t["diameter_mm"])
+                    ap2 = min(1.0, 0.25 * t2["diameter_mm"])
+                    add("rest3d", "三维残料开粗", t2, {"step_over_pct": 20.0})
+                    ops[-1]["step_down_mm"] = ap2         # 残料层深取小：大刀留下的台阶都要铣到（层深 1 mm 或 1/4 刀径）
     if holes:                                   # 钻孔以后：铣沉孔 → 锪孔口 → 攻丝（ADR-0106 Q3b）
         for ho in hole_ops(shape, lib):
             if ho["kind"] == "tap" and not taps:     # 螺纹孔是推测的：起草不自动加攻丝，写进说明，人确认后“新建工序 → 攻丝”
