@@ -22,6 +22,8 @@ from itertools import product
 
 import numpy as np
 
+from analysis.cam import fixture as _FX
+
 EPS = 1e-12
 
 
@@ -52,7 +54,7 @@ def _motion(ax: dict, q: float) -> np.ndarray:
     if ax["type"] == "linear":
         T[:3, 3] = d * (q / 2.0 if ax.get("diameter_mode") else q)
     else:
-        R = rot(d, q)
+        R = rot(d, q + float(ax.get("zero_offset_deg") or 0.0))      # ADR-0161 C1：实际转角 = 指令 + 零点修正（chains 只在实测标定时留着它）
         p = np.asarray(ax["point_mm"], dtype=float)
         T[:3, :3] = R
         T[:3, 3] = p - R @ p
@@ -63,6 +65,10 @@ def chains(machine: dict) -> tuple[list[dict], list[dict]]:
     """(刀具一侧, 工件一侧)，各按底座往外的顺序（即文件里的顺序）。没写 carrier 的直线轴（只有直线轴的机床，ADR-0140）direction 是刀具相对工件的方向，
     按刀具一侧算结果与真实结构相同"""
     axes = machine["axes"]
+    if any("zero_offset_deg" in a for a in axes):         # C1：只有 calibration.kind = measured（且有出处）时修正才生效，否则按名义值
+        off = _FX.zero_offsets(machine)
+        axes = [{**a, "zero_offset_deg": off[a["id"]]} if a["id"] in off else {k: v for k, v in a.items() if k != "zero_offset_deg"}
+                for a in axes]
     return [a for a in axes if a.get("carrier", "tool") == "tool"], [a for a in axes if a.get("carrier") == "workpiece"]   # 没写 carrier 的直线轴按刀具一侧（ADR-0140）
 
 
@@ -148,7 +154,16 @@ def _wrap(deg: float, ax: dict, near: float | None) -> list[float]:
 
 
 def _rotary_solutions(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[dict]:
-    """满足刀轴方向的回转轴角度组（未检查直线轴）"""
+    """满足刀轴方向的回转轴角度组（未检查直线轴）；返回的是指令值：解出的实际转角减去零点修正（C1），这样 正解(逆解(…)) 还是原来的点"""
+    off = _FX.zero_offsets(machine) if any("zero_offset_deg" in a for a in machine["axes"]) else {}
+    if not off:
+        return _rotary_solutions0(machine, axis_w, prefer)
+    pa = {k: v + off.get(k, 0.0) for k, v in prefer.items()}
+    return [{k: v - off.get(k, 0.0) for k, v in s.items()} for s in _rotary_solutions0(machine, axis_w, pa)]
+
+
+def _rotary_solutions0(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[dict]:
+    """满足刀轴方向的回转轴实际转角组（未检查直线轴）"""
     tool, work = chains(machine)
     rots = [a for a in machine["axes"] if a["type"] == "rotary"]
     d0 = _unit((machine.get("tool") or {}).get("direction", [0, 0, 1]))
