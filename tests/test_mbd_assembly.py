@@ -72,10 +72,89 @@ def test_all_problems_listed_together():
               "frame2": frame((5, 0, 0))}]))
     probs = e.value.problems
     assert any("没材料" in p and "材料" in p for p in probs)
-    assert any("齿轮副" in p and "gear_mesh" in p for p in probs)
+    assert any("齿轮副" in p and "半径" in p for p in probs)          # 0.7.1：齿轮关节能算了，缺半径照样列出
     assert any("没解好" in p and "求解装配" in p for p in probs)
 
 
 def test_no_grounded_part_is_an_error():
     with pytest.raises(A.AssemblyError, match="固定"):
         A.to_model({"parts": [{"id": "P", "solids": [cube_solid((0, 0, 0))]}], "joints": []})
+
+
+# ---------------------------------------------------------------- 0.7.1 细则 V-1：装配体里的齿轮、皮带、丝杠
+def gear_asm(kind2="Gears", flip_b=False, fixed_gear=False):
+    """两级减速：A（r 10）→ B（r 20，同轴小齿轮 r 10）→ C（r 30），总比 6。B 的转动副轴可以反着写（−Z）；C 的齿轮可以是经固定副挂在轴上的单独零件"""
+    parts = [{"id": k, "label": k, "solids": [cube_solid((x, 0, 0))]} for k, x in (("A", 0), ("B", 30), ("C", 70))]
+    js = [{"id": "RA", "type": "Revolute", "part1": "Frame", "part2": "A", "frame1": frame((0, 0, 0)), "frame2": frame((0, 0, 0))},
+          {"id": "RB", "type": "Revolute", "part1": "Frame", "part2": "B",
+           "frame1": frame((30, 0, 0), (0, 0, -1) if flip_b else (0, 0, 1)), "frame2": frame((30, 0, 0), (0, 0, -1) if flip_b else (0, 0, 1))},
+          {"id": "RC", "type": "Revolute", "part1": "Frame", "part2": "C", "frame1": frame((70, 0, 0)), "frame2": frame((70, 0, 0))},
+          {"id": "G1", "label": "第一级", "type": "Gears", "part1": "A", "part2": "B", "frame1": frame((0, 0, 0)), "frame2": frame((30, 0, 0)),
+           "distance_mm": 10, "distance2_mm": 20},
+          {"id": "G2", "label": "第二级", "type": kind2, "part1": "B", "part2": "CG" if fixed_gear else "C",
+           "frame1": frame((30, 0, 0)), "frame2": frame((70, 0, 0)), "distance_mm": 10, "distance2_mm": 30}]
+    if fixed_gear:
+        parts.append({"id": "CG", "label": "大齿轮", "solids": [cube_solid((70, 0, 5))]})
+        js.append({"id": "FC", "type": "Fixed", "part1": "C", "part2": "CG", "frame1": frame((70, 0, 5)), "frame2": frame((70, 0, 5))})
+    return asm(parts, js)
+
+
+def _input_torque(model, eta=None):
+    from analysis.mbd.dae.run import run_model
+
+    m = dict(model)
+    if eta:
+        m["couplers"] = [{**c, "efficiency": eta} for c in model["couplers"]]
+    m["gravity_mm_s2"] = [0, 0, 0]
+    m["motions"] = [{"id": "motor", "joint": "RA", "dof": "rotation", "speed": 1500}]
+    out = "CG" if any(b["id"] == "CG" for b in m["bodies"]) else "C"
+    m["forces"] = [{"id": "load", "type": "torque", "body": out, "tz_n_m": -10.0}]
+    m["analysis"] = {"type": "kinematic", "end_time_s": 0.02, "output_steps": 20}
+    d, _ = run_model(m)
+    e = d["motions"]["motor"]["effort"]
+    return e[len(e) // 2]
+
+
+def test_two_stage_gears_become_couplers_and_match_hand_calc():
+    from kb.validation import errors
+
+    model, msgs = A.to_model(gear_asm())
+    assert not errors("mbd-model.schema.json", model)
+    c = {x["id"]: x for x in model["couplers"]}
+    assert c["G1"]["joint_i"] == "RA" and c["G1"]["joint_j"] == "RB" and c["G1"]["ratio"] == pytest.approx(-0.5)
+    assert c["G2"]["ratio"] == pytest.approx(-1 / 3) and any("第二级" in m and "半径 10 / 30" in m for m in msgs)
+    assert _input_torque(model) == pytest.approx(10 / 6, rel=1e-6)                      # 总比 6，负载 10 N·m
+    assert _input_torque(model, 0.97) == pytest.approx(10 / 6 / 0.97 ** 2, rel=1e-6)    # 两级效率连乘
+
+
+def test_belt_turns_same_way_and_flipped_axis_keeps_physics():
+    belt, _ = A.to_model(gear_asm("Belt"))
+    assert {x["id"]: x for x in belt["couplers"]}["G2"]["ratio"] == pytest.approx(1 / 3)
+    flipped, _ = A.to_model(gear_asm(flip_b=True))
+    c = {x["id"]: x for x in flipped["couplers"]}
+    assert c["G1"]["ratio"] == pytest.approx(0.5) and c["G2"]["ratio"] == pytest.approx(1 / 3)   # B 的转角按反着的轴量
+    assert _input_torque(flipped) == pytest.approx(10 / 6, rel=1e-6)                             # 物理上一样
+
+
+def test_gear_fixed_on_shaft_uses_the_shaft_bearing():
+    model, _ = A.to_model(gear_asm(fixed_gear=True))
+    assert {x["id"]: x for x in model["couplers"]}["G2"]["joint_j"] == "RC"
+    assert _input_torque(model) == pytest.approx(10 / 6, rel=1e-6)
+
+
+def test_gear_problems_are_listed():
+    a = gear_asm()
+    a["joints"][3]["distance2_mm"] = 0
+    a["joints"][4]["frame2"] = frame((70, 0, 0), (1, 0, 0))
+    with pytest.raises(A.AssemblyError) as e:
+        A.to_model(a)
+    assert any("第一级" in p and "半径" in p for p in e.value.problems)
+    assert any("第二级" in p and "不平行" in p for p in e.value.problems)
+
+
+def test_screw_joint_maps_lead():
+    model, _ = A.to_model(asm([{"id": "Nut", "solids": [cube_solid((0, 0, 50))]}],
+                              [{"id": "S", "type": "Screw", "part1": "Frame", "part2": "Nut", "frame1": frame((0, 0, 0)),
+                                "frame2": frame((0, 0, 0)), "distance_mm": 5}]))
+    j = model["joints"][0]
+    assert j["type"] == "screw" and j["lead_mm"] == 5 and j["axis"] == [0, 0, 1]

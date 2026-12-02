@@ -105,9 +105,14 @@ def describe(assembly, mass_overrides=None) -> dict:
             p2 = moving_part(UtilsAssembly, assembly, o.Reference2)
             g1 = UtilsAssembly.getJcsGlobalPlc(o.Placement1, o.Reference1)
             g2 = UtilsAssembly.getJcsGlobalPlc(o.Placement2, o.Reference2)
-            joints.append({"id": o.Name, "label": o.Label, "type": o.JointType,
-                           "part1": p1.Name if p1 else None, "part2": p2.Name if p2 else None,
-                           "frame1": _frame(g1), "frame2": _frame(g2)})
+            jd = {"id": o.Name, "label": o.Label, "type": o.JointType,
+                  "part1": p1.Name if p1 else None, "part2": p2.Name if p2 else None,
+                  "frame1": _frame(g1), "frame2": _frame(g2)}
+            if o.JointType in ("Gears", "Belt", "Screw", "RackPinion"):     # 半径、导程（0.7.1 细则 V-1）
+                jd["distance_mm"] = _mm(o.Distance)
+                if hasattr(o, "Distance2"):
+                    jd["distance2_mm"] = _mm(o.Distance2)
+            joints.append(jd)
     parts = []
     for top in assembly.Group:
         if top.TypeId in SKIP_TYPES or top.TypeId.startswith("Assembly::"):
@@ -122,6 +127,11 @@ def describe(assembly, mass_overrides=None) -> dict:
             part["mass_kg"] = float(mass_overrides[top.Name])
         parts.append(part)
     return {"name": assembly.Label, "parts": parts, "joints": joints}
+
+
+def _mm(v) -> float:
+    """长度属性 → mm（FreeCAD 1.0 是 PropertyFloat，1.1 是 PropertyLength）"""
+    return float(v.getValueAs("mm")) if hasattr(v, "getValueAs") else float(v)
 
 
 def _frame(plc):

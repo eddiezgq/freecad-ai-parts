@@ -1,7 +1,8 @@
 """FreeCAD Assembly 工作台装配体 → 多体模型（ADR-0097 D5a 验收）。需要 FreeCAD。
 
 在 FreeCAD 里用 Assembly 工作台的真实对象（AssemblyObject、GroundedJoint、Joint）搭曲柄滑块和两连杆空间摆，材料用 FreeCAD 材料库的钢；
-导出的模型与手写模型（质量、惯量按长方体公式手算）算出的运动、驱动力矩一致到 1e-9。缺材料、齿轮副、没解好的装配报错。
+导出的模型与手写模型（质量、惯量按长方体公式手算）算出的运动、驱动力矩一致到 1e-9。缺材料、齿轮没有支承、没解好的装配报错；
+齿轮、皮带关节换成传动比约束（0.7.1）。
 """
 
 from __future__ import annotations
@@ -168,7 +169,7 @@ def test_missing_material_and_gears_are_reported(env):
         export(e)
     text = "；".join(err.value.problems)
     assert "Plain" in text and "材料" in text
-    assert "gear_mesh" in text
+    assert "传动“G”" in text and "半径" in text               # 0.7.1：齿轮关节能算了，没填半径照样列出
 
 
 def test_joint_made_like_the_gui_with_element_references(env):
@@ -189,3 +190,42 @@ def test_joint_made_like_the_gui_with_element_references(env):
     assert jt["axis"] == pytest.approx([0, 0, 1], abs=1e-9)
     data = run({**model, "analysis": {"type": "dynamic", "end_time_s": 0.05, "output_steps": 5}})
     assert next(v for v in data["verification"] if v["key"] == "constraint_residual")["status"] == "pass"
+
+
+def gear_joint(e, name, kind, o1, o2, c1, c2, r1, r2):
+    """FreeCAD 的齿轮 / 皮带关节：两侧坐标系各在自己齿轮的中心、Z 轴是转轴；Distance、Distance2 是两个半径"""
+    App = e["App"]
+    j = e["jg"].newObject("App::FeaturePython", name)
+    e["JO"].Joint(j, e["JO"].JointTypes.index(kind))
+    j.Detach1 = j.Detach2 = True
+    j.Reference1 = [e["asm"], [o1.Name + ".", o1.Name + "."]]
+    j.Reference2 = [e["asm"], [o2.Name + ".", o2.Name + "."]]
+    j.Placement1 = o1.Placement.inverse() * App.Placement(App.Vector(*c1), App.Rotation())
+    j.Placement2 = o2.Placement.inverse() * App.Placement(App.Vector(*c2), App.Rotation())
+    j.Distance, j.Distance2 = r1, r2
+    return j
+
+
+def test_gears_and_belt_from_assembly(env):
+    """0.7.1 细则 V-1：Assembly 工作台的齿轮、皮带关节 → 传动比约束；两级减速总比 6，负载 10 N·m 时输入端 10/6 N·m"""
+    e = env
+    frame = box(e, "Frame", (10, 10, 10), (-5, -60, -5))
+    ground(e, frame)
+    a = box(e, "A", (10, 10, 10), (-5, -5, 0))
+    b = box(e, "B", (10, 10, 10), (25, -5, 0))
+    c = box(e, "C", (10, 10, 10), (65, -5, 0))
+    joint(e, "RA", 1, frame, a, (0, 0, 0))
+    joint(e, "RB", 1, frame, b, (30, 0, 0))
+    joint(e, "RC", 1, frame, c, (70, 0, 0))
+    gear_joint(e, "G1", "Gears", a, b, (0, 0, 0), (30, 0, 0), 10, 20)
+    gear_joint(e, "G2", "Belt", b, c, (30, 0, 0), (70, 0, 0), 10, 30)
+    model, msgs = export(e)
+    cp = {x["id"]: x for x in model["couplers"]}
+    assert cp["G1"]["ratio"] == pytest.approx(-0.5) and cp["G2"]["ratio"] == pytest.approx(1 / 3)
+    assert any("半径 10 / 20" in m for m in msgs)
+    model["gravity_mm_s2"] = [0, 0, 0]
+    model["motions"] = [{"id": "motor", "joint": "RA", "dof": "rotation", "speed": 600}]
+    model["forces"] = [{"id": "load", "type": "torque", "body": "C", "tz_n_m": -10.0}]
+    model["analysis"] = {"type": "kinematic", "end_time_s": 0.02, "output_steps": 20}
+    eff = run(model)["motions"]["motor"]["effort"]
+    assert eff[10] == pytest.approx(-10 / 6, rel=1e-6)          # 第二级皮带同向：输出与输入同向转，负载 −10 折回输入 −10/6
