@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/cam-machine.schema.json",
  "title": "数控机床模型（cam-machine/1）",
- "description": "ADR-0105：问渠CAM 的机床模型。轴链（哪些轴在刀具一侧、哪些在工件一侧，按从机床底座往外的顺序）、回转中心、行程、速度、主轴、数控系统与功能、碰撞部件。后处理与整机仿真共用这一个文件。长度 mm，角度 °，速度 mm/min 或 °/min。缺的数据不写。",
+ "description": "ADR-0105：问渠CAM 的机床模型。轴链（哪些轴在刀具一侧、哪些在工件一侧，按从机床底座往外的顺序）、回转中心、行程、速度、主轴、数控系统与功能、碰撞部件。后处理与整机仿真共用这一个文件。长度 mm，角度 °，速度 mm/min 或 °/min。缺的数据不写。 ADR-0161：另有可选的 motion、calibration、tilt_solution、offsets、field_sources，以及 axes / spindle.chuck / sub_spindle / components 上的动态、卡盘、零点、类别字段；全部可选，不升版本号，缺了相关检查报未知。",
  "type": "object",
  "properties": {
   "format": {
@@ -101,6 +101,9 @@
     "torque_n_m": {
      "type": "number",
      "exclusiveMinimum": 0
+    },
+    "chuck": {
+     "$ref": "#/$defs/chuck"
     }
    },
    "required": [
@@ -169,6 +172,50 @@
      "diameter_mode": {
       "type": "boolean",
       "description": "车床 X 轴按直径编程"
+     },
+     "accel_mm_s2": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A1：直线轴加速度 mm/s²；缺了时间按下限算（time_model: lower_bound）。只许直线轴"
+     },
+     "accel_deg_s2": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A1：回转轴加速度 °/s²。只许回转轴"
+     },
+     "jerk_mm_s3": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A2：直线轴加加速度 mm/s³（S 形）。只许直线轴"
+     },
+     "jerk_deg_s3": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A2：回转轴加加速度 °/s³。只许回转轴"
+     },
+     "max_feed_mm_min": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A6：直线轴进给上限 mm/min。只许直线轴"
+     },
+     "max_feed_deg_min": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A6：回转轴进给上限 °/min。只许回转轴"
+     },
+     "servo_time_const_s": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A7：伺服时间常数 s（T = 1/Kv）；与 position_loop_gain_per_s 只能填一个"
+     },
+     "position_loop_gain_per_s": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "ADR-0161 A7：位置环增益 Kv，1/s；与 servo_time_const_s 只能填一个"
+     },
+     "zero_offset_deg": {
+      "type": "number",
+      "description": "ADR-0161 C1：回转轴零点修正 °（实际转角 = 指令 + 修正）。只许回转轴，且只许在 calibration.kind = measured 时出现；没填按 0（名义值）"
      }
     },
     "required": [
@@ -229,6 +276,85 @@
       "then": {
        "required": [
         "carrier"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "linear"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "not": {
+        "anyOf": [
+         {
+          "required": [
+           "accel_deg_s2"
+          ]
+         },
+         {
+          "required": [
+           "jerk_deg_s3"
+          ]
+         },
+         {
+          "required": [
+           "max_feed_deg_min"
+          ]
+         },
+         {
+          "required": [
+           "zero_offset_deg"
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "rotary"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "not": {
+        "anyOf": [
+         {
+          "required": [
+           "accel_mm_s2"
+          ]
+         },
+         {
+          "required": [
+           "jerk_mm_s3"
+          ]
+         },
+         {
+          "required": [
+           "max_feed_mm_min"
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "not": {
+       "required": [
+        "servo_time_const_s",
+        "position_loop_gain_per_s"
        ]
       }
      }
@@ -337,6 +463,21 @@
       "type": "string",
       "pattern": "\\.(stl|STL)$",
       "description": "三角网格文件，相对机床文件的路径，零位时的机床坐标"
+     },
+     "role": {
+      "enum": [
+       "spindle_head",
+       "turret",
+       "table",
+       "rotary_table",
+       "chuck",
+       "tailstock",
+       "column",
+       "bed",
+       "guard",
+       "other"
+      ],
+      "description": "ADR-0161 E1：部件类别；整机仿真按类别报缺什么。没标报“部件没分类别”"
      }
     },
     "required": [
@@ -470,6 +611,24 @@
      "minItems": 2,
      "maxItems": 2,
      "description": "[最短, 最长] 夹持长度"
+    },
+    "chuck": {
+     "$ref": "#/$defs/chuck"
+    },
+    "clamp_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "ADR-0161 F1：副主轴夹紧时间 s；缺了节拍标“下限”、该项报未知"
+    },
+    "sync_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "ADR-0161 F1：副主轴同步时间 s；缺了节拍标“下限”、该项报未知"
+    },
+    "bar_feed_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "ADR-0161 F1：副主轴送料时间 s；缺了节拍标“下限”、该项报未知"
     }
    },
    "required": [
@@ -551,6 +710,183 @@
      "tool",
      "lathe_home_mm",
      "spindle"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "motion": {
+   "type": "object",
+   "description": "ADR-0161 A3–A5：运动规划与快移方式；全部可选，缺了相关检查报未知，不挡编程",
+   "properties": {
+    "corner_tol_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "A3：拐角容差 mm"
+    },
+    "lookahead_blocks": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "A4：前瞻段数"
+    },
+    "rapid_mode": {
+     "enum": [
+      "linear",
+      "dogleg",
+      "unknown"
+     ],
+     "description": "A5：快移方式。linear 按直线；dogleg 各轴各按自己的 rapid 同时起步、先到先停（折线）；unknown 表示查过、没公开，行为同缺省"
+    }
+   },
+   "additionalProperties": false
+  },
+  "calibration": {
+   "type": "object",
+   "description": "ADR-0161 C2：这份文件的数是名义值还是实测值；没写视为名义",
+   "properties": {
+    "kind": {
+     "enum": [
+      "nominal",
+      "measured"
+     ]
+    },
+    "date": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+     "description": "测量日期 YYYY-MM-DD"
+    },
+    "by": {
+     "type": "string",
+     "minLength": 1,
+     "description": "谁测的"
+    },
+    "method": {
+     "type": "string",
+     "minLength": 1,
+     "description": "怎么测的"
+    },
+    "items": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "测了哪些字段（字段路径）"
+    },
+    "u_deg": {
+     "type": "number",
+     "minimum": 0,
+     "description": "角度不确定度 °"
+    },
+    "u_mm": {
+     "type": "number",
+     "minimum": 0,
+     "description": "长度不确定度 mm"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "tilt_solution": {
+   "type": "object",
+   "description": "ADR-0161 D1：倾斜面两组解挑哪组；后处理与整机仿真读同一个字段；没写仿真照现法挑并报未知",
+   "properties": {
+    "rule": {
+     "enum": [
+      "shortest",
+      "master_pos",
+      "master_neg"
+     ]
+    },
+    "master_axis": {
+     "type": "string",
+     "pattern": "^[XYZABCUVW][0-9]?$",
+     "description": "主回转轴 id（须在 axes 里）；rule 为 master_pos / master_neg 时必填"
+    },
+    "siemens_ref_axis": {
+     "type": "string",
+     "pattern": "^[XYZABCUVW][0-9]?$",
+     "description": "西门子 _DIR 参考轴 id（须在 axes 里，可不写）"
+    }
+   },
+   "required": [
+    "rule"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "rule": {
+      "enum": [
+       "master_pos",
+       "master_neg"
+      ]
+     }
+    },
+    "required": [
+     "rule"
+    ]
+   },
+   "then": {
+    "required": [
+     "master_axis"
+    ]
+   }
+  },
+  "offsets": {
+   "type": "object",
+   "description": "ADR-0161 G1：刀补寄存器约定",
+   "properties": {
+    "lathe_x_wear": {
+     "enum": [
+      "diameter",
+      "radius"
+     ],
+     "description": "车床刀补寄存器 X 向磨耗按直径还是半径；没写补偿提议对 X 报未知"
+    }
+   },
+   "additionalProperties": false
+  },
+  "field_sources": {
+   "type": "object",
+   "description": "ADR-0161 第 3 节：逐字段出处。键是字段路径（如 axes.X.accel_mm_s2、spindle.chuck，前缀可覆盖下级）；真实机床（example 不为 true）不许用 kind: example；真实机床里没有出处的新字段加载时当它不存在",
+   "propertyNames": {
+    "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "enum": [
+       "catalog",
+       "manual",
+       "measured",
+       "example"
+      ],
+      "description": "catalog 厂商公开资料（须在 data/sources.yaml 登记）/ manual 机床说明书 / measured 实测（ref 写谁、何时、怎么测）/ example 本书设定"
+     },
+     "ref": {
+      "type": "string",
+      "minLength": 1
+     },
+     "page": {
+      "type": [
+       "string",
+       "integer"
+      ],
+      "minLength": 1,
+      "minimum": 1
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+     }
+    },
+    "required": [
+     "kind",
+     "ref"
     ],
     "additionalProperties": false
    }
@@ -711,6 +1047,96 @@
      }
     }
    }
+  },
+  {
+   "if": {
+    "not": {
+     "required": [
+      "example"
+     ],
+     "properties": {
+      "example": {
+       "const": true
+      }
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "field_sources": {
+      "additionalProperties": {
+       "properties": {
+        "kind": {
+         "not": {
+          "const": "example"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "axes"
+    ],
+    "properties": {
+     "axes": {
+      "contains": {
+       "required": [
+        "zero_offset_deg"
+       ]
+      }
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "calibration"
+    ],
+    "properties": {
+     "calibration": {
+      "properties": {
+       "kind": {
+        "const": "measured"
+       }
+      }
+     }
+    }
+   }
   }
- ]
+ ],
+ "$defs": {
+  "chuck": {
+   "type": "object",
+   "description": "ADR-0161 B1–B4：卡盘额定值，只认卡盘厂商样本或实测；全部可选，缺了相关检查报未知。夹持力安全系数、摩擦系数不在这里",
+   "properties": {
+    "max_clamp_force_n": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "B1：卡盘最大夹持力 N"
+    },
+    "max_rpm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "B2：卡盘最高转速 rpm"
+    },
+    "jaw_mass_moment_kg_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "B3：全部卡爪合计质量矩 Σm·r，kg·mm"
+    },
+    "jaw_type": {
+     "enum": [
+      "hard",
+      "soft"
+     ],
+     "description": "B4：硬爪 / 软爪"
+    }
+   },
+   "additionalProperties": false
+  }
+ }
 }

@@ -1,0 +1,300 @@
+{
+ "why": "加速度必须 > 0",
+ "instance": {
+  "format": "cam-machine/1",
+  "id": "EX-5AX-AC",
+  "name": "示例摇篮式五轴加工中心 AC（虚构）",
+  "example": true,
+  "source": "虚构示例",
+  "kind": "mill",
+  "controller": {
+   "family": "siemens",
+   "model": "840D sl"
+  },
+  "features": {
+   "rtcp": true,
+   "tilted_plane": true
+  },
+  "spindle": {
+   "max_rpm": 12000,
+   "power_kw": 15.0,
+   "efficiency": 0.85,
+   "chuck": {
+    "max_clamp_force_n": 47000,
+    "max_rpm": 4500,
+    "jaw_mass_moment_kg_mm": 2000,
+    "jaw_type": "soft"
+   }
+  },
+  "axes": [
+   {
+    "id": "X",
+    "type": "linear",
+    "carrier": "tool",
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "min": -300.0,
+    "max": 300.0,
+    "rapid": 30000.0,
+    "accel_mm_s2": 0,
+    "jerk_mm_s3": 50000,
+    "max_feed_mm_min": 10000,
+    "servo_time_const_s": 0.033
+   },
+   {
+    "id": "Y",
+    "type": "linear",
+    "carrier": "tool",
+    "direction": [
+     0,
+     1,
+     0
+    ],
+    "min": -250.0,
+    "max": 250.0,
+    "rapid": 30000.0,
+    "accel_mm_s2": 1000,
+    "jerk_mm_s3": 50000,
+    "max_feed_mm_min": 10000,
+    "servo_time_const_s": 0.033
+   },
+   {
+    "id": "Z",
+    "type": "linear",
+    "carrier": "tool",
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "min": -350.0,
+    "max": 150.0,
+    "rapid": 30000.0,
+    "accel_mm_s2": 1000,
+    "jerk_mm_s3": 50000,
+    "max_feed_mm_min": 10000,
+    "servo_time_const_s": 0.033
+   },
+   {
+    "id": "A",
+    "type": "rotary",
+    "carrier": "workpiece",
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "point_mm": [
+     0,
+     0,
+     -100.0
+    ],
+    "min": -120.0,
+    "max": 30.0,
+    "rapid": 5400.0,
+    "accel_deg_s2": 500,
+    "jerk_deg_s3": 20000,
+    "max_feed_deg_min": 3000,
+    "position_loop_gain_per_s": 30,
+    "zero_offset_deg": 0.01
+   },
+   {
+    "id": "C",
+    "type": "rotary",
+    "carrier": "workpiece",
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "point_mm": [
+     0,
+     0,
+     0
+    ],
+    "continuous": true,
+    "rapid": 10800.0,
+    "accel_deg_s2": 500,
+    "jerk_deg_s3": 20000,
+    "max_feed_deg_min": 3000,
+    "position_loop_gain_per_s": 30,
+    "zero_offset_deg": 0.01
+   }
+  ],
+  "tool": {
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "gauge_point_mm": [
+    0,
+    0,
+    400.0
+   ]
+  },
+  "tool_change_s": 5.0,
+  "components": [
+   {
+    "id": "bed",
+    "name": "床身",
+    "attached_to": "base",
+    "box_mm": [
+     -450,
+     -400,
+     -560,
+     450,
+     900,
+     -330
+    ],
+    "role": "table"
+   },
+   {
+    "id": "support-l",
+    "name": "左支架",
+    "attached_to": "base",
+    "box_mm": [
+     -330,
+     -120,
+     -330,
+     -270,
+     120,
+     -40
+    ],
+    "role": "table"
+   },
+   {
+    "id": "support-r",
+    "name": "右支架",
+    "attached_to": "base",
+    "box_mm": [
+     270,
+     -120,
+     -330,
+     330,
+     120,
+     -40
+    ],
+    "role": "table"
+   },
+   {
+    "id": "column",
+    "name": "立柱",
+    "attached_to": "base",
+    "box_mm": [
+     -300,
+     700,
+     -330,
+     300,
+     900,
+     1100
+    ],
+    "role": "table"
+   },
+   {
+    "id": "cradle",
+    "name": "摇篮",
+    "attached_to": "A",
+    "box_mm": [
+     -250,
+     -200,
+     -160,
+     250,
+     200,
+     -60
+    ],
+    "role": "table"
+   },
+   {
+    "id": "rotary-table",
+    "name": "回转工作台",
+    "attached_to": "C",
+    "cylinder_mm": {
+     "p0": [
+      0,
+      0,
+      -60
+     ],
+     "p1": [
+      0,
+      0,
+      0
+     ],
+     "r": 160
+    },
+    "role": "table"
+   },
+   {
+    "id": "spindle-nose",
+    "name": "主轴端",
+    "attached_to": "spindle",
+    "cylinder_mm": {
+     "p0": [
+      0,
+      0,
+      400
+     ],
+     "p1": [
+      0,
+      0,
+      520
+     ],
+     "r": 70
+    },
+    "role": "table"
+   },
+   {
+    "id": "head",
+    "name": "主轴头",
+    "attached_to": "spindle",
+    "box_mm": [
+     -150,
+     -150,
+     520,
+     150,
+     250,
+     900
+    ],
+    "role": "table"
+   }
+  ],
+  "motion": {
+   "corner_tol_mm": 0.01,
+   "lookahead_blocks": 100,
+   "rapid_mode": "dogleg"
+  },
+  "calibration": {
+   "kind": "measured",
+   "date": "2026-01-02",
+   "by": "示例",
+   "method": "球杆仪",
+   "items": [
+    "axes.A.zero_offset_deg"
+   ],
+   "u_deg": 0.002,
+   "u_mm": 0.005
+  },
+  "tilt_solution": {
+   "rule": "master_pos",
+   "master_axis": "A",
+   "siemens_ref_axis": "A"
+  },
+  "offsets": {
+   "lathe_x_wear": "radius"
+  },
+  "field_sources": {
+   "axes": {
+    "kind": "example",
+    "ref": "虚构示例"
+   },
+   "spindle.chuck": {
+    "kind": "example",
+    "ref": "虚构示例",
+    "page": 3
+   }
+  }
+ }
+}
