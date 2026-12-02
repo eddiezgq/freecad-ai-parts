@@ -1,8 +1,10 @@
 """刀具库 cam-tool/1（ADR-0105）：读文件、校验、按刀具样本的范围核对切削参数、从 FreeCAD CAM 刀具（.fctb / .fctl）导入。
 
 - `load(path)`：一个刀具库 JSON；`EXAMPLE` 是仓库带的示例库（虚构）。
-- `check_cutting(tool, iso_group, vc=…, fz=…, f=…, ap=…, ae=…)`：给定的参数是否在刀具样本给的范围内。
+- `check_cutting(tool, iso_group, vc=…, fz=…, f=…, ap=…, ae=…, operation=…)`：给定的参数是否在刀具样本给的范围内。
   范围缺了（样本没给这一项、或没有这个材料组）结果是“未知”，不当“通过”。**AI 和程序给的参数超出范围就退回**（ADR-0104 第 7 节）。
+- 样本参数按工况分条（ADR-0162 T1）：`cutting_for(tool, iso, operation)` 选条目；铣槽只用 `operation: slot` 的条目，没有就是“未知”，
+  不借用侧铣的点。`ref_ae_mm`（T2）用于切屑变薄补偿，`ap_min_mm`（T3）是切深下限。
 - `from_freecad(fctl_or_fctb)`：FreeCAD CAM 刀具 → cam-tool/1。FreeCAD 的刀具没有刀柄外形、切削参数和出处，
   导入后 `source.kind` 记为 enterprise（企业自己的刀具表），缺的项不写，用户在刀具库里补。
 """
@@ -48,6 +50,7 @@ def check(lib: dict, where: str = "") -> dict:
         dup = sorted({i for i in ids if ids.count(i) > 1})
         if dup:
             errs = [f"刀具 id 重复：{', '.join(dup)}"]
+        errs = errs or cutting_errors(lib)
     if errs:
         raise ToolError(f"{where + '：' if where else ''}刀具库 {lib.get('name', '')} 不符合 cam-tool/1：" + "；".join(errs[:5]))
     return lib
@@ -101,7 +104,7 @@ def engineering_errors(lib: dict) -> list[str]:
             for k, v in c.items():
                 if isinstance(v, dict) and "min" in v and "max" in v and v["min"] > v["max"]:
                     out.append(f"{t.get('id')}：{c.get('iso_group')} 组 {k} 的下限 {v['min']:g} 大于上限 {v['max']:g}")
-    return out
+    return out + cutting_errors(lib)
 
 
 def readonly(path: str | Path) -> bool:
@@ -144,8 +147,58 @@ def get(lib: dict, tool_id: str) -> dict:
     raise ToolError(f"刀具库 {lib['name']} 里没有刀具 {tool_id!r}")
 
 
-def cutting_for(tool: dict, iso_group: str) -> dict | None:
-    return next((c for c in tool.get("cutting") or [] if c["iso_group"] == iso_group), None)
+# ---------------- 样本参数的工况（ADR-0162 T1）----------------
+OPERATIONS = ("side", "slot", "face", "general")
+MILL_CUT_KINDS = {"flat_endmill", "ball_endmill", "bull_endmill", "face_mill", "chamfer_mill", "thread_mill"}
+OP_NAME = {"side": "侧铣", "slot": "铣槽", "face": "面铣", "general": "通用"}
+_OP_OF_KIND = {"slot": "slot", "face": "face", "pocket": "side", "contour": "side", "adaptive": "side", "rest": "side",
+               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side"}
+
+
+def operation_for(kind: str | None) -> str | None:
+    """起草工序（slot、pocket、contour……）→ 样本工况；车削、钻孔等不分工况返回 None"""
+    return _OP_OF_KIND.get(kind or "")
+
+
+def cutting_for(tool: dict, iso_group: str, operation: str | None = None) -> dict | None:
+    """这把刀在这个材料组、这个工况下的样本条目；没有返回 None（不借用别的工况的点）。
+    选法：工况相同的条目 → `general` 条目 → 没写工况的老条目（铣削类刀的老条目只给侧铣类用：operation 是 side 或没给；
+    铣槽、面铣不用）。车刀、钻头等的条目都当 general。"""
+    es = [c for c in tool.get("cutting") or [] if c["iso_group"] == iso_group]
+    if not es:
+        return None
+    milling = tool.get("kind") in MILL_CUT_KINDS
+    want = operation or ("side" if milling else "general")
+    for w in (want, "general"):
+        e = next((c for c in es if c.get("operation") == w), None)
+        if e is not None:
+            return e
+    if not milling or want == "side":
+        return next((c for c in es if "operation" not in c), None)
+    return None
+
+
+def other_operations(tool: dict, iso_group: str) -> list[str]:
+    """这个材料组里样本给过的工况名（说明“只有侧铣的参数”用）；没写工况的老条目记作 side"""
+    return sorted({c.get("operation") or "side" for c in tool.get("cutting") or [] if c["iso_group"] == iso_group})
+
+
+def cutting_errors(lib: dict) -> list[str]:
+    """schema 表达不了的规则（加载时查）：同一把刀 (iso_group, operation) 不重复；ap_min_mm 不大于 ap_max_mm"""
+    out = []
+    for t in lib.get("tools") or []:
+        seen = set()
+        for c in t.get("cutting") or []:
+            key = (c.get("iso_group"), c.get("operation"))
+            if key in seen:
+                if c.get("operation"):
+                    out.append(f"{t.get('id')}：{c.get('iso_group')} 组的 {c['operation']} 工况有两条样本参数，只能一条")
+                else:
+                    out.append(f"{t.get('id')}：{c.get('iso_group')} 组（没写工况）有两条样本参数，只能一条")
+            seen.add(key)
+            if "ap_min_mm" in c and "ap_max_mm" in c and c["ap_min_mm"] > c["ap_max_mm"]:
+                out.append(f"{t.get('id')}：{c.get('iso_group')} 组 ap_min_mm {c['ap_min_mm']:g} 大于 ap_max_mm {c['ap_max_mm']:g}")
+    return out
 
 
 def positive_number(v) -> bool:
@@ -166,33 +219,94 @@ def _range_item(name: str, value: float, rng: dict | None, unit: str) -> dict:
     return {"item": name, "value": value, "level": "pass", "text": f"{name} {value:g} {unit} 在样本范围内"}
 
 
+def hex_factor(ae: float, d: float) -> float:
+    """最大切屑厚度 ÷ f_z：a_e < D/2 时 = 2√(u(1−u))（u = a_e/D），否则 = 1（书 32.3 节、推论 32.3.3）"""
+    u = min(max(ae / d, 0.0), 1.0)
+    return 2.0 * math.sqrt(u * (1.0 - u)) if u < 0.5 else 1.0
+
+
+def thin_chip_fz(fz_ref: float, ref_ae: float, ae: float, d: float) -> float:
+    """样本在 a_e = ref_ae 下给 f_z；换到 a_e 而保持最大切屑厚度不变（切屑变薄补偿）：f_z·hex(ref_ae)/hex(a_e)"""
+    return fz_ref * hex_factor(ref_ae, d) / hex_factor(ae, d)
+
+
+# 组合核对的经验指数（书 32.2 节设定：速度寿命指数 n、进给指数 a）；标明是经验值，有本厂寿命数据后再换
+TAYLOR_N, TAYLOR_A, COMBO_LIMIT = 0.25, 0.5, 1.3
+
+
+def combo_item(tool: dict, c: dict, vc: float, f: float) -> dict | None:
+    """速度与进给同时偏高（书 F.32.3 第 3 条）：ρ = (v/v_mid)·(f/f_mid)^a > 1.3 → 提醒，寿命约为样本中点的 ρ^(−1/n) 倍。
+    只看车刀（有 vc、f_mm_rev 范围）；样本范围缺中点就不核对（返回 None）。a、n 是经验值，不是样本给的。"""
+    vm = (c.get("vc_m_min") or {})
+    fm = (c.get("f_mm_rev") or {})
+    if tool.get("kind") not in TURNING or not (vm.get("min") and vm.get("max") and fm.get("min") and fm.get("max")):
+        return None
+    rho = (vc / ((vm["min"] + vm["max"]) / 2)) * (f / ((fm["min"] + fm["max"]) / 2)) ** TAYLOR_A
+    if rho <= COMBO_LIMIT:
+        return None
+    return {"item": "速度与进给的组合", "value": round(rho, 3), "level": "warn",
+            "text": f"vc {vc:g} 与 f {f:g} 同时偏高（相对样本中点 ρ = {rho:.2f}）：寿命约为样本中点的 {rho ** (-1 / TAYLOR_N):.1%}"
+                    f"（经验指数 n = {TAYLOR_N:g}、a = {TAYLOR_A:g}，不是样本给的；有本厂寿命数据后再核）"}
+
+
 def check_cutting(tool: dict, iso_group: str, *, vc: float | None = None, fz: float | None = None,
-                  f: float | None = None, ap: float | None = None, ae: float | None = None) -> list[dict]:
-    """逐项核对；每项 level 为 pass / error / unknown。给了哪个参数就核哪个。
+                  f: float | None = None, ap: float | None = None, ae: float | None = None,
+                  operation: str | None = None, report_missing_lower: bool = False) -> list[dict]:
+    """逐项核对；每项 level 为 pass / warn / error / unknown。给了哪个参数就核哪个。
     给的数不是有限正数（NaN、无穷、0、负数、非数）直接判 error，样本有没有这个材料组都一样。
-    切深、切宽的下限：刀具库 cam-tool/1 还没有 ap_min_mm（要 ADR，第 32 章⑤），这里只挡 ≤ 0。"""
-    c = cutting_for(tool, iso_group)
+    operation（T1）：按工况选样本条目，没有这个工况的条目是 unknown（铣槽不借用侧铣的点）。
+    切深低于 ap_min_mm（T3）是 warn；样本没给 ap_min_mm 时，report_missing_lower=True 才多报一项“切深下限”unknown
+    （缺省不报，免得老刀具库的所有切深核对变成未知——调用方自己决定怎么说）。
+    切宽大于 ref_ae_mm（T2）是 warn（参数是按更窄的切宽给的）。
+    速度与进给同时偏高（车刀）是 warn。"""
+    c = cutting_for(tool, iso_group, operation)
     given = [("切削速度 vc", vc, "vc_m_min", "m/min"), ("每齿进给 fz", fz, "fz_mm", "mm"), ("每转进给 f", f, "f_mm_rev", "mm/r"),
              ("切深 ap", ap, "ap_max_mm", "mm"), ("切宽 ae", ae, "ae_max_mm", "mm")]
     given = [g for g in given if g[1] is not None]
     if c is None:
         bad = [_range_item(n, v, None, u) for n, v, _, u in given if not positive_number(v)]
+        have = other_operations(tool, iso_group)
+        if operation and tool.get("kind") in MILL_CUT_KINDS and any(c_["iso_group"] == iso_group for c_ in tool.get("cutting") or []):
+            txt = (f"刀具 {tool['id']} 的样本没给{OP_NAME.get(operation, operation)}参数"
+                   f"（只有{'、'.join(OP_NAME.get(o, o) for o in have)}的），不借用别的工况的点，待确认")
+            return bad + [{"item": "工况", "value": operation, "level": "unknown", "text": txt}]
         return bad + [{"item": "材料组", "value": iso_group, "level": "unknown",
                        "text": f"刀具 {tool['id']} 的样本没有 {iso_group} 组材料的切削参数，待确认"}]
     out = []
     for name, v, key, unit in given:
+        if key == "ap_max_mm":
+            lo = c.get("ap_min_mm")
+            if positive_number(v) and lo is not None and v < lo - 1e-12:
+                out.append({"item": name, "value": v, "level": "warn",
+                            "text": f"{name} {v:g} {unit} 低于刀具样本的下限 {lo:g} {unit}（断屑槽在这个切深断不了屑）"})
+                continue
+            if positive_number(v) and lo is None and report_missing_lower:
+                out.append({"item": "切深下限", "value": v, "level": "unknown",
+                            "text": f"刀具 {tool['id']} 的样本没给最小切深 ap_min_mm，切深 {v:g} {unit} 的下限没核对"})
         if key in ("ap_max_mm", "ae_max_mm"):
             rng = None if key not in c else {"max": c[key]}
         else:
             rng = c.get(key)
-        out.append(_range_item(name, v, rng, unit))
+        it = _range_item(name, v, rng, unit)
+        if key == "ae_max_mm" and it["level"] == "pass" and "ref_ae_mm" in c and v > c["ref_ae_mm"] + 1e-9:
+            it = {**it, "level": "warn", "text": f"{name} {v:g} {unit} 大于样本给这组参数时的参考切宽 {c['ref_ae_mm']:g} {unit}"
+                                                 "（参数是按更窄的切宽给的，切屑比样本本意厚）"}
+        out.append(it)
+    if vc is not None and f is not None and positive_number(vc) and positive_number(f):
+        ci = combo_item(tool, c, float(vc), float(f))
+        if ci:
+            out.append(ci)
     return out
 
 
 def verdict(items: list[dict]) -> str:
-    """整体：有 error 为 error；否则有 unknown 为 unknown；全 pass 才 pass"""
+    """整体：有 error 为 error；否则有 warn 为 warn；否则有 unknown 为 unknown；全 pass 才 pass"""
     levels = {i["level"] for i in items}
-    return "error" if "error" in levels else "unknown" if ("unknown" in levels or not items) else "pass"
+    if "error" in levels:
+        return "error"
+    if "warn" in levels:
+        return "warn"
+    return "unknown" if ("unknown" in levels or not items) else "pass"
 
 
 # ---------------- FreeCAD CAM 刀具导入 ----------------

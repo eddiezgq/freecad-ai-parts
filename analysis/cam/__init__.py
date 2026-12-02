@@ -1399,6 +1399,14 @@ def _mill(setup, mach):
         checks.append({"line": None, "level": "warn",
                        "text": f"残留：{under} 格比目标高，最多 {s['dev_max']:.3f} mm"
                                "（型腔转角圆角小于刀具半径时转角留料；外轮廓离毛坯角太远时一圈铣不到）"})
+    # 切深、切宽按刀具样本核对（ADR-0162 T2、书 F.32.3 第 1 条）：起草把样本的 ap_max / ae_max / ref_ae_mm 写进特征的 cut，写了才核对
+    limits = {n: {"name": o["tool"].get("name"), **{k: float(f["cut"][k]) for k in ("ap_max", "ae_max", "ref_ae") if f["cut"].get(k)}}
+              for n, (f, o) in enumerate(zip(feats, ops), 1) if f.get("type") != "holes" and any((f.get("cut") or {}).get(k) for k in ("ap_max", "ae_max", "ref_ae"))}
+    cl = cut_limit_checks(parsed, limits) if limits else []
+    extra += [c for c in cl if c["level"] == "error"]
+    checks += [c for c in cl if c["level"] != "error"]
+    if not setup.get("machine_sim"):
+        checks += [c for c in cl if c["level"] == "error"]
     pw, pdet = power.check(setup.get("kienzle"), mach, items)
     checks += pw
     out = {"title": "铣削", "number": 5001, "gcode": g, "time": tm, "checks": checks, "power": pdet,
@@ -1501,7 +1509,7 @@ def _program(setup, mach):
         checks += fa_err
     checks += s["issues"]
     # 每段切深、切宽按刀具样本核对（外来刀路也查；超出 ap 是错误，经整机仿真结论扣下程序）
-    limits = {int(op["tool"]["n"]): {"name": op["tool"].get("name"), **{k: float(op["tool"][k]) for k in ("ap_max", "ae_max") if op["tool"].get(k)}}
+    limits = {int(op["tool"]["n"]): {"name": op["tool"].get("name"), **{k: float(op["tool"][k]) for k in ("ap_max", "ae_max", "ref_ae") if op["tool"].get(k)}}
               for op in ops if (op.get("tool") or {}).get("kind", "endmill") not in ("drill", "tap", "chamfer", "thread_mill")}
     adaptive = adaptive_width(parsed, ops, s["h"])
     for a in adaptive:
@@ -1679,7 +1687,8 @@ def cut_limit_checks(parsed, limits, tol=0.05):
     """逐段核对仿真量出的切深 ap、切宽 ae 与刀具样本（ADR-0106 Q3b）。limits：{刀号: {"ap_max", "ae_max", "name"}}，样本没给的项不写。
     - ap 超过样本 ap_max：错误（不出程序），报第一段的行号和最大值；
     - 样本没给 ap_max：未知；
-    - 切宽超过样本 ae_max 的段（开槽、型腔第一圈）：样本只给了这个切宽以内的 ap，这些段的 ap 对不对没核对，报未知。"""
+    - 切宽超过样本 ae_max 的段（开槽、型腔第一圈）：样本只给了这个切宽以内的 ap，这些段的 ap 对不对没核对，报未知；
+      limits 里有 ref_ae（样本给这组参数时的参考切宽，ADR-0162 T2）时，切宽超过它的段升为提醒（参数是按更窄的切宽给的，切屑比样本本意厚）。"""
     out = []
     by_tool: dict = {}
     for mv in parsed["moves"]:
@@ -1700,12 +1709,20 @@ def cut_limit_checks(parsed, limits, tol=0.05):
             out.append({"line": over[0]["line"], "level": "error",
                         "text": f"T{t} {name}：切深 ap 最大 {worst['ap']:.2f} mm（第 {worst['line']} 行），超出刀具样本的 {ap_max:g} mm——分层切或换刀，程序不输出"})
         ae_max = lim.get("ae_max")
+        ref_ae = lim.get("ref_ae")
         if ae_max is not None:
             wide = [m for m in mvs if (m.get("ae") or 0.0) > ae_max + tol]
             if wide:
-                out.append({"line": wide[0]["line"], "level": "unknown",
+                out.append({"line": wide[0]["line"], "level": "warn" if ref_ae is not None else "unknown",
                             "text": f"T{t} {name}：{len(wide)} 段切宽 ae 超过样本的 {ae_max:g} mm（最宽 {max(m['ae'] for m in wide):.1f} mm，开槽或型腔第一圈），"
-                                    f"样本没给这种切宽下的切深，这些段的切深没核对"})
+                                    f"样本没给这种切宽下的切深，这些段的切深没核对"
+                                    + ("；参数是按更窄的切宽给的，切屑比样本本意厚" if ref_ae is not None else "")})
+        if ref_ae is not None and (ae_max is None or ref_ae < ae_max - tol):
+            mid = [m for m in mvs if (m.get("ae") or 0.0) > ref_ae + tol and (ae_max is None or (m.get("ae") or 0.0) <= ae_max + tol)]
+            if mid:
+                out.append({"line": mid[0]["line"], "level": "warn",
+                            "text": f"T{t} {name}：{len(mid)} 段切宽 ae 超过样本给这组参数时的参考切宽 {ref_ae:g} mm（最宽 {max(m['ae'] for m in mid):.1f} mm），"
+                                    f"参数是按更窄的切宽给的，切屑比样本本意厚，进给、转速要按这个切宽核对"})
     return out
 
 

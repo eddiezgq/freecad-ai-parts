@@ -563,6 +563,46 @@ def scallop_step(r: float, h: float = SCALLOP) -> float:
     return 2 * math.sqrt(max(2 * r * h - h * h, 0.0))
 
 
+def floor_corner_radius(shape, names) -> float | None:
+    """型腔底面（竖直壁）的最小转角圆角 ρ_min（mm，16-①）：底面外轮廓上“圆心在底面内”的圆弧边的最小半径；
+    外轮廓上两条直线边直接相交的凸角（尖角）算 0；几块底面取最小。读不出来（接口不对、没有外轮廓）返回 None——
+    调用方按“没读出来”处理，不当 0 也不当无穷大。"""
+    import FreeCAD
+
+    try:
+        rho = None
+        for name in names if isinstance(names, (list, tuple)) else [names]:
+            f = shape.getElement(name)
+            edges = f.OuterWire.OrderedEdges
+            for i, e in enumerate(edges):
+                if type(e.Curve).__name__ == "Circle":
+                    if f.isInside(e.Curve.Center, 1e-6, True):
+                        r = float(e.Curve.Radius)
+                        rho = r if rho is None else min(rho, r)
+                    continue
+                nxt = edges[(i + 1) % len(edges)]
+                if type(e.Curve).__name__ != "Line" or type(nxt.Curve).__name__ != "Line":
+                    continue
+                v = next((p for p in e.Vertexes if any(p.isSame(q) for q in nxt.Vertexes)), None)
+                if v is None:
+                    continue
+                far = []
+                for ed in (e, nxt):
+                    o = next(p for p in ed.Vertexes if not p.isSame(v))
+                    d = FreeCAD.Vector(o.X - v.X, o.Y - v.Y, 0.0)
+                    if d.Length < 1e-9:
+                        break
+                    far.append(d.normalize())
+                if len(far) == 2 and (far[0] + far[1]).Length > 1e-6:
+                    bis = (far[0] + far[1]).normalize()
+                    probe = FreeCAD.Vector(v.X + 1e-3 * bis.x, v.Y + 1e-3 * bis.y, v.Z)
+                    if f.isInside(probe, 1e-7, True):            # 角平分线朝里：底面在这个角处是凸的，刀圆不进去
+                        rho = 0.0
+        return rho
+    except Exception:  # noqa: BLE001 —— 读不出来就是未知，不猜
+        return None
+
+
 def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool = False, rest: bool = False, profile: bool = True,
               surface: bool = False, waterline: bool = False,
               drill: bool = True,
@@ -668,15 +708,18 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 add("pocket", name, t, {"step_over_pct": so, **fx})
             if adaptive:                        # 自适应开粗：切宽取样本 ae 上限与 20% 刀径的小者，每层切深可以大（样本 ap）
                 add("adaptive", "自适应开粗", t, {"step_over_pct": min(so, 20.0), **fx})
-            if rest:                            # 残料清角：比开粗刀小一号的平底刀，只铣开粗留下的转角
-                small = [x for x in ends if x["diameter_mm"] < t["diameter_mm"] - 1e-9]
-                if not small:
-                    notes.append(f"残料清角：刀具库里没有比 Ø{t['diameter_mm']:g} 小的平底立铣刀")
-                else:
-                    t2 = max(small, key=lambda x: x["diameter_mm"])
+            if rest:                            # 残料清角（16-①④）：按型腔竖直转角的最小圆角选刀，不是“小一号”
+                rho = floor_corner_radius(shape, g["faces"])
+                rt = CP.rest_cleanup(t, rho, ends)
+                if rt["note"]:
+                    notes.append(rt["note"])
+                if rt["need"] and rt["tool"] is not None:
+                    t2 = rt["tool"]
                     c2 = _cut(t2, iso)
                     so2 = min(45.0, 100 * c2["ae_max_mm"] / t2["diameter_mm"]) if c2 and "ae_max_mm" in c2 else 45.0
                     add("rest", "残料清角", t2, {"step_over_pct": so2, **fx})
+                    if rt["unknown"]:
+                        card[-1]["status"] = "unknown"          # 清不到或转角没读出来：待确认
     if profile:
         if not ends:
             raise CamDocError("刀具库里没有平底立铣刀，外轮廓铣不了")

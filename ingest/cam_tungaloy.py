@@ -8,6 +8,7 @@
   PDF 页码与样本印的页码相同。
 - 标准切削条件（第 58、59 页）：按断屑槽、材质给 ap、f、vc。每个代号有哪些材质，样本用符号标，文字抽不出来，
   所以按断屑槽取同一材料组各材质的合集：ap 上限取大，f、vc 取最小到最大。
+  切深下限 ap_min_mm（ADR-0162 T3）取这些材质样本 ap 范围下端的最小值（断屑槽在更浅的切深断不了屑）。
   P：取“中碳钢、合金钢”一栏；M：三栏全范围（样本子标题照印为碳钢）；K：灰铸铁一栏；S：钛合金、镍基合金两栏全范围。
 - 不写刀具材料（同一断屑槽有硬质合金也有金属陶瓷）、不写主偏角和刀杆（取决于刀杆，样本没有刀杆表）。
 
@@ -154,10 +155,11 @@ def cutting_table(rows: list[dict]) -> dict[str, dict[str, dict]]:
         cols = [c for c in _cols(grp, r["vc"]) if c is not None]
         if not cols:
             continue
-        e = out.setdefault(r["breaker"], {}).setdefault(grp, {"vc": [1e9, 0.0], "f": [1e9, 0.0], "ap_max": 0.0, "grades": []})
+        e = out.setdefault(r["breaker"], {}).setdefault(grp, {"vc": [1e9, 0.0], "f": [1e9, 0.0], "ap_max": 0.0, "ap_min": 1e9, "grades": []})
         e["vc"] = [min(e["vc"][0], *(c[0] for c in cols)), max(e["vc"][1], *(c[1] for c in cols))]
         e["f"] = [min(e["f"][0], r["f"][0]), max(e["f"][1], r["f"][1])]
         e["ap_max"] = max(e["ap_max"], r["ap"][1])
+        e["ap_min"] = min(e["ap_min"], r["ap"][0])
         e["grades"].append(r["grade"])
     return out
 
@@ -187,7 +189,8 @@ def build(raw: Path) -> dict:
             cut = table.get(breaker)
             if cut:
                 t["cutting"] = [{"iso_group": g, "vc_m_min": {"min": e["vc"][0], "max": e["vc"][1]},
-                                 "f_mm_rev": {"min": e["f"][0], "max": e["f"][1]}, "ap_max_mm": e["ap_max"]}
+                                 "f_mm_rev": {"min": e["f"][0], "max": e["f"][1]}, "ap_max_mm": e["ap_max"],
+                                 **({"ap_min_mm": e["ap_min"]} if 0 < e["ap_min"] <= e["ap_max"] else {})}
                                 for g, e in sorted(cut.items(), key=lambda kv: "PMKS".index(kv[0]))]
                 src += f"；切削条件 58–59（断屑槽 {breaker} 各材质合集，具体材质按样本另选）"
             t["source"] = {"kind": "catalog", "ref": SOURCE, "page": src}

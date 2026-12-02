@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 
+from analysis.cam import roughness as RG
 from analysis.cam import tools as TL
 
 PROMPT_VERSION = "cam-process/1"
@@ -81,7 +83,8 @@ def operations(part: dict, lib: dict) -> list[dict]:
     ops = []
     if part["mode"] == "turn":
         ops += [{"id": "rough", "kind": "rough", "title": "粗车外圆", "cands": _cands(lib, {"turn"}, _rough_shape) or _cands(lib, {"turn"})},
-                {"id": "finish", "kind": "finish", "title": "精车外圆", "cands": _cands(lib, {"turn"})}]
+                {"id": "finish", "kind": "finish", "title": "精车外圆", "cands": _cands(lib, {"turn"}),
+                 "ra_um": part.get("finish_ra_um")}]
         for i, g in enumerate(part.get("grooves") or [], 1):
             w = float(g["width"])
             ops.append({"id": f"groove{i}", "kind": "groove", "title": f"切槽 宽 {w:g}", "geom": {"width": w},
@@ -116,12 +119,19 @@ def operations(part: dict, lib: dict) -> list[dict]:
             k = f["type"]
             if k == "pocket":
                 x0, y0, x1, y1 = f["rect"]
-                lim = min(x1 - x0, y1 - y0) / 2
+                half = min(x1 - x0, y1 - y0) / 2
                 cr = float(f.get("corner_r", 0))
-                if cr > 0:
-                    lim = min(lim, 2 * cr)
-                ops.append({"id": f"f{i}", "kind": "pocket", "title": "铣型腔", "geom": {"max_d": lim, "feature": i - 1},
-                            "cands": _cands(lib, {"flat_endmill", "bull_endmill"}, lambda t, lim=lim: t.get("diameter_mm", 1e9) <= lim + 1e-9)})
+                lim = min(half, 2 * cr) if cr > 0 else half
+                cands = _cands(lib, {"flat_endmill", "bull_endmill"}, lambda t, lim=lim: t.get("diameter_mm", 1e9) <= lim + 1e-9)
+                short = False
+                if not cands and cr > 0:
+                    # 刀具库里没有刀径 ≤ 2×转角圆角的刀（16-④）：不再直接报“没有能用的刀”，退到放得进型腔的刀里取最小的，
+                    # 转角清不到的事在起草说明里讲清楚（待确认）
+                    cands = _cands(lib, {"flat_endmill", "bull_endmill"}, lambda t, half=half: t.get("diameter_mm", 1e9) <= half + 1e-9)
+                    short = bool(cands)
+                ops.append({"id": f"f{i}", "kind": "pocket", "title": "铣型腔",
+                            "geom": {"max_d": lim, "feature": i - 1, **({"corner_r": cr} if cr > 0 else {})},
+                            "corner_short": short, "cands": cands})
             elif k == "contour":
                 ops.append({"id": f"f{i}", "kind": "contour", "title": "铣外轮廓", "geom": {"feature": i - 1},
                             "cands": _cands(lib, {"flat_endmill", "bull_endmill"}, lambda t: "diameter_mm" in t)})
@@ -157,11 +167,50 @@ def _nose(t):
     return (t.get("insert") or {}).get("nose_radius_mm", 0.0)
 
 
+def corner_left_mm(r_tool: float, rho: float) -> float:
+    """半径 r 的平底刀清 90° 凹转角（圆角半径 ρ）后，转角平分线上还剩的料厚 (r − ρ)(√2 − 1)（书命题 16.4.3）；r ≤ ρ 清得到，为 0"""
+    return max(0.0, (r_tool - rho) * (math.sqrt(2.0) - 1.0))
+
+
+def rest_cleanup(rough: dict, rho: float | None, ends: list[dict]) -> dict:
+    """残料清角选刀（16-①④）：按型腔竖直转角的最小圆角 ρ 选，不是“小一号”。
+    - 开粗刀半径 ≤ ρ：转角已清到，不加残料清角（need=False）；
+    - 否则取刀具库里比开粗刀小、半径 ≤ ρ 的最大一把（最后一把，中间刀不选）；
+    - 库里没有半径 ≤ ρ 的刀：取比开粗刀小的最小一把，写明每角还剩多少，状态待确认（unknown=True）；
+    - ρ 没读出来（None）：保留“小一号”的老办法，写明转角圆角没读出来，待确认。
+    → {"need", "tool", "left_mm", "unknown", "note"}"""
+    d0 = float(rough["diameter_mm"])
+    smaller = [t for t in ends if t.get("diameter_mm", 1e9) < d0 - 1e-9]
+    if rho is None:
+        t = max(smaller, key=lambda x: x["diameter_mm"]) if smaller else None
+        return {"need": True, "tool": t, "left_mm": None, "unknown": True,
+                "note": "残料清角：没读出型腔转角的圆角半径，按“小一号的刀”选，清到哪里待确认" if t
+                else f"残料清角：刀具库里没有比 Ø{d0:g} 小的平底立铣刀"}
+    if d0 / 2 <= rho + 1e-9:
+        return {"need": False, "tool": None, "left_mm": 0.0, "unknown": False,
+                "note": f"残料清角：开粗刀 Ø{d0:g} 的半径不大于转角圆角 R{rho:g}，转角已清到，不加残料清角"}
+    fit = [t for t in smaller if t["diameter_mm"] / 2 <= rho + 1e-9]
+    if fit:
+        t = max(fit, key=lambda x: x["diameter_mm"])
+        return {"need": True, "tool": t, "left_mm": 0.0, "unknown": False, "note": ""}
+    if not smaller:
+        left = corner_left_mm(d0 / 2, rho)
+        return {"need": True, "tool": None, "left_mm": left, "unknown": True,
+                "note": f"残料清角：刀具库里没有比 Ø{d0:g} 小的平底立铣刀，转角 R{rho:g} 清不到，每角还剩 {left:.3f} mm，待确认"}
+    t = min(smaller, key=lambda x: x["diameter_mm"])
+    left = corner_left_mm(t["diameter_mm"] / 2, rho)
+    return {"need": True, "tool": t, "left_mm": left, "unknown": True,
+            "note": f"残料清角：转角 R{rho:g} 清不到（刀具库里没有半径 ≤ {rho:g} 的平底立铣刀），取最小的 Ø{t['diameter_mm']:g}，"
+                    f"每角还剩 {left:.3f} mm（按 90° 转角），待确认"}
+
+
 def _rule_pick(op):
     """铣刀、钻头取允许的最大直径；粗车取刀尖圆角 ≤ 0.8 里最大的（刀尖强），精车取最小的（表面好、让刀小）"""
     c = op["cands"]
     if not c:
         return None
+    if op["kind"] == "pocket" and op.get("corner_short"):          # 转角清不到：取最小的（每角剩料最少）
+        return min(c, key=lambda t: (t.get("diameter_mm", 0), t.get("flute_length_mm", 0.0), t["id"]))
     if op["kind"] in ("pocket", "contour", "drill"):
         dmax = max(t.get("diameter_mm", 0) for t in c)
         return min((t for t in c if t.get("diameter_mm", 0) == dmax), key=lambda t: (t.get("flute_length_mm", 0.0), t["id"]))
@@ -194,10 +243,29 @@ def _rule_pick(op):
     return c[0]
 
 
+def _op_of(op) -> str | None:
+    """这道工序用样本的哪种工况（ADR-0162 T1）：铣槽 slot、面铣 face、型腔 / 外轮廓等 side；车削、钻孔不分"""
+    return TL.operation_for(op.get("kind"))
+
+
+def _entry(op, tool, iso):
+    return TL.cutting_for(tool, iso, _op_of(op)) if tool else None
+
+
+def _no_entry_text(op, tool, iso) -> str:
+    """样本里找不到这道工序要的条目时怎么说：铣槽没有铣槽条目（有别的工况的）不借用，写明"""
+    o = _op_of(op)
+    have = TL.other_operations(tool, iso)
+    if o and tool.get("kind") in TL.MILL_CUT_KINDS and have:
+        return (f"刀 {tool['id']} 的样本没给{TL.OP_NAME.get(o, o)}参数（只有{'、'.join(TL.OP_NAME.get(h, h) for h in have)}的），"
+                f"不借用别的工况的点，用教学示意值，待确认")
+    return f"刀 {tool['id']} 的样本没有 {iso} 组的参数，用教学示意值，待确认"
+
+
 def _rule_params(op, tool, iso):
-    """规则值：样本中间值；切深取样本最大与教学缺省的小者；样本没有这个材料组时用教学示意值（unknown）"""
+    """规则值：样本中间值；切深取样本最大与教学缺省的小者、不低于样本下限（T3）；样本没有这个材料组 / 这个工况时用教学示意值（unknown）"""
     teach = dict(TEACH[op["kind"]])
-    c = TL.cutting_for(tool, iso) if tool else None
+    c = _entry(op, tool, iso)
     if c is None:
         return teach, "unknown"
     out = {"vc": _mid(c.get("vc_m_min"))}
@@ -209,10 +277,70 @@ def _rule_params(op, tool, iso):
     if op["kind"] in HAS_AP:
         ap_t = teach["ap"]
         out["ap"] = min(ap_t, c["ap_max_mm"]) if "ap_max_mm" in c else ap_t
+        if "ap_min_mm" in c and out["ap"] < c["ap_min_mm"]:
+            out["ap"] = c["ap_min_mm"]                   # 断屑槽的切深下限：规则值不低于它（起草不给断不了屑的切深）
     if op["kind"] in ("pocket", "adaptive", "rest"):
         d = tool["diameter_mm"]
         out["stepover"] = min(teach["stepover"], c["ae_max_mm"] / d) if "ae_max_mm" in c else teach["stepover"]
     return out, "pass"
+
+
+def nominal_ae(op, part, tool, params):
+    """这道工序的名义切宽 mm（切屑变薄补偿用）；算不出就是 None（不补偿，也不假装补偿过）。
+    铣槽：槽宽 = 刀径；型腔：stepover × 刀径；外轮廓：同 analysis.cam 的算法（离毛坯边的距离，不超过刀径）"""
+    d = tool.get("diameter_mm")
+    if not d:
+        return None
+    if op["kind"] == "slot":
+        return float(d)
+    if op["kind"] == "pocket" and params.get("stepover"):
+        return float(params["stepover"]) * float(d)
+    if op["kind"] == "contour":
+        try:
+            f = part["features"][op["geom"]["feature"]]
+            x0, y0, x1, y1 = (float(v) for v in f["rect"])
+            b = [float(v) for v in part["stock"]["box"]]
+            return max(0.1, min(float(d), x0 - b[0], y0 - b[1], b[2] - x1, b[3] - y1))
+        except (KeyError, TypeError, ValueError, IndexError):
+            return None
+    return None
+
+
+def thin_chip(op, tool, iso, params, ae):
+    """切屑变薄补偿（ADR-0162 T2、书推论 32.3.3）：样本参数是在参考切宽 ref_ae_mm 下给的；实际 a_e 更窄时
+    f_z = f_z0·hex(ref_ae)/hex(a_e)（a_e < D/2），上限仍是样本的 f_z 上限；a_e 比参考切宽宽时只提醒。
+    → (补偿后的参数, 说明[])；样本没给 ref_ae_mm、a_e 算不出、或不是每齿进给的工序：原样返回，缺的写成未知"""
+    p = dict(params)
+    notes = []
+    c = _entry(op, tool, iso)
+    if "fz" not in p or c is None or ae is None or not tool.get("diameter_mm"):
+        return p, notes
+    d = float(tool["diameter_mm"])
+    ref = c.get("ref_ae_mm")
+    if ref is None:
+        if ae / d < 0.5 - 1e-9:
+            notes.append(f"{op['title']}：样本没给参考切宽 ref_ae_mm，切屑变薄没补偿（a_e 约 {ae:g} mm，最大切屑厚度只有 f_z 的 "
+                         f"{TL.hex_factor(ae, d):.0%}），待确认")
+        return p, notes
+    if ae > ref + 1e-9:
+        notes.append(f"{op['title']}：a_e {ae:g} mm 比样本给这组参数时的参考切宽 {ref:g} mm 宽，参数是按更窄的切宽给的，切屑比样本本意厚，待确认")
+        return p, notes
+    new = TL.thin_chip_fz(p["fz"], ref, ae, d)
+    cap = (c.get("fz_mm") or {}).get("max")
+    if new <= p["fz"] * (1 + 1e-9):
+        return p, notes
+    capped = cap is not None and new > cap + 1e-12
+    if capped:
+        new = cap
+    new = round(new, 5)
+    if new > p["fz"]:
+        notes.append(f"{op['title']}：a_e {ae:g} mm 比样本参考切宽 {ref:g} mm 窄，按切屑变薄把 f_z {p['fz']:g} → {new:g}"
+                     + ("（到样本 f_z 上限为止）" if capped else ""))
+        p["fz"] = new
+    elif capped:
+        notes.append(f"{op['title']}：a_e {ae:g} mm 比样本参考切宽 {ref:g} mm 窄，切屑变薄要补偿，但 f_z {p['fz']:g} 已是样本上限，"
+                     "没法再加，最大切屑厚度比样本本意薄")
+    return p, notes
 
 
 def _fit_power(part, tool, iso, p):
@@ -246,10 +374,13 @@ def _bad(op, k, v, rule_v, why):
 
 def _check(op, tool, iso, p):
     """AI 给的参数逐项核对；返回 (采用的参数, notes)。
-    先查是不是有限的正数（TOOL_SCHEMA 写的是 number，模型回答经 JSON 解析可能是字符串、布尔、NaN），不是就不采用、用规则值并写明"""
+    先查是不是有限的正数（TOOL_SCHEMA 写的是 number，模型回答经 JSON 解析可能是字符串、布尔、NaN），不是就不采用、用规则值并写明。
+    样本范围按这道工序的工况取（铣槽用铣槽条目）；切深低于样本下限（断屑槽断不了屑）同样不采用；
+    速度与进给同时偏高（寿命）只提醒、不换值"""
     rule, _ = _rule_params(op, tool, iso)
     fk = FEED[op["kind"]]
     keep, notes = {}, []
+    o = _op_of(op)
     items = {"vc": p.get("vc")}
     if fk:
         items[fk] = p.get(fk)
@@ -263,17 +394,21 @@ def _check(op, tool, iso, p):
             keep[k] = rule[k]
             notes.append(_bad(op, k, v, rule[k], "不是大于 0 的有限数"))
             continue
-        res = TL.check_cutting(tool, iso, **{k: float(v)})
+        res = TL.check_cutting(tool, iso, operation=o, report_missing_lower=(k == "ap"), **{k: float(v)})
+        lower = [i for i in res if i.get("item") == "切深下限"]
+        res = [i for i in res if i.get("item") != "切深下限"]
         verdict = TL.verdict(res)
         if verdict == "pass":
             keep[k] = float(v)
+            for i in lower:
+                notes.append(f"{op['title']}：{i['text']}，待确认")
         else:
             keep[k] = rule[k]
-            why = res[0]["text"] if res else "样本没给范围"
+            why = next((i["text"] for i in res if i["level"] != "pass"), "样本没给范围")
             notes.append(f"{op['title']}：AI 给的 {k}={v:g} 不采用（{why}），用规则值 {rule[k]:g}")
     if op["kind"] == "pocket":
         so = p.get("stepover")
-        c = TL.cutting_for(tool, iso) or {}
+        c = _entry(op, tool, iso) or {}
         cap = c["ae_max_mm"] / tool["diameter_mm"] if "ae_max_mm" in c else None
         if so is not None and not TL.positive_number(so):
             keep["stepover"] = rule["stepover"]
@@ -286,6 +421,45 @@ def _check(op, tool, iso, p):
         else:
             keep["stepover"] = float(so)
     return keep, notes
+
+
+def combo_notes(op, tool, iso, params) -> list[str]:
+    """速度与进给的组合核对（车刀）：同时偏高提醒寿命；不换值，写进起草说明"""
+    c = _entry(op, tool, iso)
+    if c is None or "vc" not in params or "f" not in params:
+        return []
+    it = TL.combo_item(tool, c, params["vc"], params["f"])
+    return [f"{op['title']}：{it['text']}，待确认"] if it else []
+
+
+def finish_by_ra(op, tool, iso, params, ra_um):
+    """精车进给按表面粗糙度（书 F.32.3 第 6 条、式 32.5.1）：理论 Ra（刀尖圆弧）不超过 ra_um 的最大进给 × 0.8 余量，
+    进给取它与样本范围里小的那个；样本下限都做不到这个 Ra 时，进给取样本下限并写明达不到（待确认）。
+    → (参数, notes, 未核对的说明, 达不到)；没有 Ra 要求时写“没按 Ra 核对”（unchecked），不静默"""
+    p = dict(params)
+    if ra_um is None:
+        re = (tool.get("insert") or {}).get("nose_radius_mm")
+        txt = f"{op['title']}：没给表面粗糙度要求（finish_ra_um），进给没按 Ra 核对"
+        if re and p.get("f") and p["f"] <= 2 * re:
+            txt += f"（f {p['f']:g} 在刀尖圆弧 {re:g} 上的理论 Ra 约 {RG.ra_um(p['f'], re):.2f} μm）"
+        return p, [], [txt], False
+    if not TL.positive_number(ra_um):
+        return p, [f"{op['title']}：表面粗糙度要求 {ra_um!r} 不是大于 0 的有限数，没按 Ra 核对进给，待确认"], [], False
+    re = _nose(tool)
+    if not re or re <= 0:
+        return p, [f"{op['title']}：刀 {tool['id']} 没写刀尖圆弧，Ra {ra_um:g} μm 没法核对，待确认"], [], False
+    fmax = round(RG.MARGIN * RG.f_for_ra(float(ra_um), re), 4)
+    c = _entry(op, tool, iso) or {}
+    fmin = (c.get("f_mm_rev") or {}).get("min")
+    if p["f"] <= fmax + 1e-12:
+        return p, [], [], False
+    if fmin is not None and fmax < fmin - 1e-12:
+        p["f"] = fmin
+        return p, [(f"{op['title']}：Ra {ra_um:g} μm 要求进给 ≤ {fmax:g} mm/r（刀尖圆弧 {re:g}，含 0.8 余量），低于样本下限 {fmin:g}；"
+                    f"进给只能取样本下限 {fmin:g}，达不到这个粗糙度，待确认（换刀尖圆弧更大的刀片）")], [], True
+    old = p["f"]
+    p["f"] = fmax
+    return p, [f"{op['title']}：Ra {ra_um:g} μm 要求进给 ≤ {fmax:g} mm/r（刀尖圆弧 {re:g}，理论 Ra 的闭式 × 0.8 余量），f {old:g} → {fmax:g}"], [], False
 
 
 def _ai_ops(ti, notes):
@@ -324,9 +498,12 @@ def build_request(part, ops, iso, *, model=DEFAULT_MODEL, note=""):
     for op in ops:
         lines.append(f"工序 {op['id']}：{op['title']}")
         for t in op["cands"]:
-            c = TL.cutting_for(t, iso)
+            c = _entry(op, t, iso)
             spec = (f"vc {rng(c, 'vc_m_min')} m/min，f {rng(c, 'f_mm_rev')} mm/r，fz {rng(c, 'fz_mm')} mm，"
-                    f"ap ≤ {c.get('ap_max_mm', '—')} mm，ae ≤ {c.get('ae_max_mm', '—')} mm") if c else f"样本没有 {iso} 组参数"
+                    f"ap {c.get('ap_min_mm', '—')}–{c.get('ap_max_mm', '—')} mm，ae ≤ {c.get('ae_max_mm', '—')} mm"
+                    + (f"（样本参考切宽 {c['ref_ae_mm']:g} mm）" if "ref_ae_mm" in c else "")) if c else (
+                f"样本没给{TL.OP_NAME.get(_op_of(op), '')}参数，不借用别的工况的点" if _op_of(op) == "slot" and TL.other_operations(t, iso)
+                else f"样本没有 {iso} 组参数")
             dia = f" Ø{t['diameter_mm']:g}" if "diameter_mm" in t else ""
             lines.append(f"  - 刀 {t['id']}（{t.get('name', t['kind'])}{dia}）：{spec}")
         if not op["cands"]:
@@ -355,7 +532,7 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
     lib = lib or TL.load()
     ops = operations(part, lib)
     for op in ops:                                     # 有这个材料组样本参数的刀优先（厂商库里同一类刀片按断屑槽分材料组）
-        has = [t for t in op["cands"] if any(c.get("iso_group") == iso for c in t.get("cutting") or [])]
+        has = [t for t in op["cands"] if _entry(op, t, iso) is not None]
         op["cands"] = has or op["cands"]
         op["iso"] = iso
     missing = [op["title"] for op in ops if not op["cands"]]
@@ -363,6 +540,7 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
         raise ProcessError("刀具库里没有能用的刀：" + "、".join(missing) + "——先在刀具库里加刀")
     by_op = {}
     notes: list[str] = []
+    unchecked: list[str] = []
     ai = {}
     by = "规则（没有用 AI）"
     explanation = "每道工序取候选里最合适的刀，参数取刀具样本范围的中间值"
@@ -401,7 +579,24 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
             params, n2 = _check(op, tool, iso, a)
             notes += n2
         elif status == "unknown":
-            notes.append(f"{op['title']}：刀 {tool['id']} 的样本没有 {iso} 组的参数，用教学示意值，待确认")
+            notes.append(f"{op['title']}：{_no_entry_text(op, tool, iso)}")
+        if status == "pass":
+            params, n4 = thin_chip(op, tool, iso, params, nominal_ae(op, part, tool, params))    # 切屑变薄补偿（T2）
+            notes += n4
+            if op["kind"] == "finish":                                                           # 精车进给按 Ra（32-⑥）
+                params, n5, u5, unreachable = finish_by_ra(op, tool, iso, params, op.get("ra_um"))
+                notes += n5
+                unchecked += u5
+                if unreachable:
+                    status = "unknown"
+            if part["mode"] == "turn":
+                notes += combo_notes(op, tool, iso, params)                                     # 速度与进给的组合（32-③）
+        if op["kind"] == "pocket" and op.get("corner_short") and tool.get("diameter_mm"):
+            cr = op["geom"]["corner_r"]
+            left = corner_left_mm(tool["diameter_mm"] / 2, cr)
+            notes.append(f"{op['title']}：转角圆角 R{cr:g}，刀具库里没有刀径 ≤ {2 * cr:g} 的平底立铣刀；取放得进去的最小一把 Ø{tool['diameter_mm']:g}，"
+                         f"每个转角还剩 {left:.3f} mm（按 90° 转角、(R − ρ)(√2 − 1)），待确认")
+            status = "unknown"
         if op["kind"] == "rough" and part["mode"] == "turn" and status == "pass":   # AI 给的参数与规则值一样过功率这一关（P0-3）
             params, n3 = _fit_power(part, tool, iso, params)
             if a is not None and n3:
@@ -411,7 +606,7 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
     setup = _setup(part, by_op, tool_lengths or {}, notes)
     card = [{"id": v["op"]["id"], "title": v["op"]["title"], "tool": v["tool"]["id"], "tool_name": v["tool"].get("name", ""),
              "params": v["params"], "status": v["status"], "reason": v["reason"]} for v in by_op.values()]
-    return {"setup": setup, "card": card, "notes": notes, "by": by, "explanation": explanation, "iso_group": iso}
+    return {"setup": setup, "card": card, "notes": notes, "unchecked": unchecked, "by": by, "explanation": explanation, "iso_group": iso}
 
 
 def _groove_holder(tool, depth):
@@ -465,6 +660,7 @@ def _groove_depths(part) -> dict:
 
 def _setup(part, by_op, lengths, notes):
     s = copy.deepcopy(part)
+    s.pop("finish_ra_um", None)                        # 起草的输入，不是计算设置
     ms = s.setdefault("machine_sim", {})
     mtools = ms.setdefault("tools", {})
 
@@ -536,6 +732,10 @@ def _setup(part, by_op, lengths, notes):
                 c = {"vc": p["vc"], "fz": p["fz"], "z": int(z), "ap": p["ap"]}
                 if f["type"] == "pocket":
                     c["stepover"] = p["stepover"]
+                ent = _entry(v["op"], t, v["op"].get("iso")) if v["status"] == "pass" else None
+                for src, dst in (("ap_max_mm", "ap_max"), ("ae_max_mm", "ae_max"), ("ref_ae_mm", "ref_ae")):
+                    if ent and src in ent:                      # 样本的切深、切宽上限与参考切宽：analysis.cam 的 mill 模式逐段核对（ADR-0162 T2）
+                        c[dst] = ent[src]
                 f["cut"] = c
             T(i, t)
     return s
