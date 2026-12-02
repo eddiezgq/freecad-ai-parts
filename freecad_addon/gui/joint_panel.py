@@ -4,6 +4,7 @@
 下面一段“模板关节”（ADR-0142 第 8 节五）：放进文档的开源整机模板，每个转动、移动关节一行，范围按模型的关节限位，
 没有限位的按 ±180° / ±500 mm；“回到初始姿态”。位置由 MuJoCo 算，直接在界面线程里改（不经工具宿主）。
 转动关节每行有“换件”（第 9 节）：换成库里的关节模组，行下面显示型号和结论；转关节后按新姿态重新判。
+打开存过的文档（第 10 节）：模板接回后照常列出；本机没有模型缓存的显示“重新下载”，点了才联网。
 """
 
 from __future__ import annotations
@@ -57,6 +58,7 @@ class JointRow(QtWidgets.QWidget):
 
 class JointPanel(QtWidgets.QDockWidget):
     done = QtCore.Signal(object)       # 后台线程中工具调用完成后，排队回到界面线程
+    downloaded = QtCore.Signal(object)  # 重新下载模板完成（第 10 节）
     scene = QtCore.Signal()
 
     def __init__(self, parent: QtWidgets.QWidget | None = None, host: ToolsHost | None = None):
@@ -92,7 +94,15 @@ class JointPanel(QtWidgets.QDockWidget):
         self.tpl_boxes: dict[str, QtWidgets.QWidget] = {}
         self.tpl_swap_buttons: dict[str, QtWidgets.QPushButton] = {}
         self.tpl_verdicts: dict[str, QtWidgets.QLabel] = {}
+        self.tpl_stale = QtWidgets.QLabel("")
+        self.tpl_stale.setWordWrap(True)
+        self.tpl_stale.setVisible(False)
+        self.tpl_download = QtWidgets.QPushButton(T("重新下载"))
+        self.tpl_download.setToolTip(T("按固定提交从原仓库下载这台模板的模型文件到本机缓存，下完接着用"))
+        self.tpl_download.setVisible(False)
         tl.addWidget(self.tpl)
+        tl.addWidget(self.tpl_stale)
+        tl.addWidget(self.tpl_download)
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         inner = QtWidgets.QWidget()
@@ -118,6 +128,8 @@ class JointPanel(QtWidgets.QDockWidget):
         self.host.listeners.append(self._on_tool)
         self.tpl.currentIndexChanged.connect(lambda *_: self._tpl_rows())
         self.tpl_rest.clicked.connect(lambda *_: self.template_rest())
+        self.tpl_download.clicked.connect(lambda *_: self.redownload())
+        self.downloaded.connect(self._downloaded, QtCore.Qt.QueuedConnection)
         from freecad_addon.fc import template_doc
 
         template_doc.LISTENERS.append(self.templates_changed)
@@ -207,7 +219,7 @@ class JointPanel(QtWidgets.QDockWidget):
         from freecad_addon.fc import template_doc
 
         keep = select or self.tpl.currentData()
-        alive = template_doc.placed()
+        alive = template_doc.placed() + template_doc.stale()
         self.tpl.blockSignals(True)
         self.tpl.clear()
         for d, g in alive:
@@ -232,7 +244,9 @@ class JointPanel(QtWidgets.QDockWidget):
             box.hide()                       # 删除要等事件循环；先藏起来，免得旧行和新行叠在一起
             box.deleteLater()
         self.tpl_rows, self.tpl_boxes, self.tpl_swap_buttons, self.tpl_verdicts = {}, {}, {}, {}
-        _, model = self.current_template()
+        key, model = self.current_template()
+        self._show_stale(key)
+        self.tpl_rest.setEnabled(model is not None)
         if model is None:
             return
         angles = model.angles()
@@ -262,7 +276,65 @@ class JointPanel(QtWidgets.QDockWidget):
             self.tpl_rows[j.name] = row
             self.tpl_boxes[j.name] = box
             self.tpl_list.addWidget(box)
-        self._show_verdicts()
+        from freecad_addon.fc import template_doc
+
+        if any(r.get("result") is None for r in template_doc.SWAPS.get(tuple(key), {}).values()):
+            self._judge_swaps()              # 刚打开的文档：换件结论重算（第 10 节）
+        else:
+            self._show_verdicts()
+
+    def _show_stale(self, key) -> None:
+        """恢复不了的模板：说明原因；缓存没有的给“重新下载”（第 10 节）"""
+        from freecad_addon.fc import template_doc
+
+        st = template_doc.STALE.get(tuple(key)) if key else None
+        self.tpl_stale.setVisible(st is not None)
+        self.tpl_download.setVisible(st is not None and st["reason"] == "no_cache")
+        if st is None:
+            return
+        self.tpl_stale.setText(T("这台模板的模型文件不在本机，转关节、换件要先重新下载；外形不受影响")
+                               if st["reason"] == "no_cache" else
+                               T(f"这台模板（{st['id']}）已不在模板库里，只保留外形，不能转关节、换件"))
+
+    def redownload(self, **kw) -> bool:
+        """后台下载这台模板的模型（kw 传给 template_fetch.download，测试用假的取文件函数），完了接上"""
+        import threading
+
+        from freecad_addon.fc import template_doc
+
+        key = self.tpl.currentData()
+        st = template_doc.STALE.get(tuple(key)) if key else None
+        if st is None or st["template"] is None:
+            return False
+        self.tpl_download.setEnabled(False)
+        self.status.setText(T("正在下载模板的模型文件 …"))
+
+        def work():
+            from freecad_addon.core import template_fetch
+            from freecad_addon.core.template_model import TemplateModel
+
+            try:
+                self.downloaded.emit((key, TemplateModel(template_fetch.download(st["template"], **kw))))
+            except Exception as exc:  # noqa: BLE001 —— 网络、模型读不了：写在状态行
+                self.downloaded.emit((key, exc))
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def _downloaded(self, item) -> None:
+        import FreeCAD
+
+        from freecad_addon.fc import template_doc
+
+        key, model = item
+        self.tpl_download.setEnabled(True)
+        if isinstance(model, Exception):
+            self.status.setText(T(f"没有下载成：{model}"))
+            return
+        doc = FreeCAD.getDocument(key[0])
+        template_doc._attach(doc, doc.getObject(key[1]), model)
+        self.refresh_templates(select=tuple(key))
+        self.status.setText(T("模型文件已下载，模板可以接着用"))
 
     # ------------------------------------------------------------ 换件（ADR-0142 第 9 节）
 
@@ -337,7 +409,9 @@ class JointPanel(QtWidgets.QDockWidget):
         for joint in template_doc.swaps(doc, key[1]):
             rec = template_doc.record(doc, key[1], joint)
             comp = self.host.lookup(rec["component"])
-            if comp is None:
+            if comp is None:                 # 零件库里已经没有：待确认，不判通过（第 10 节）
+                rec["result"] = {"overall": "unknown", "checks": [], "model": rec["component"],
+                                 "note": f"零件库里没有这个零件（{rec['component']}），结论待确认"}
                 continue
             st = rec["settings"]
             n = L.need(model, joint, st.get("payload_kg", 0.0))

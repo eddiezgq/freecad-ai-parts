@@ -608,6 +608,9 @@ class AiPartsWorkbench(FreeCADGui.Workbench):
         FreeCADGui.addCommand("FAP_Record", RecordCommand())
         FreeCADGui.addCommand("FAP_RecordVideo", RecordVideoCommand())
         FreeCADGui.addCommand("FAP_FirstRun", FirstRunCommand())
+        from freecad_addon.fc import template_doc
+
+        template_doc.watch()                 # 打开的文档里有开源整机模板的，接上模型（ADR-0142 第 10 节）
         FreeCADGui.addCommand("FAP_License", LicenseCommand())
         FreeCADGui.addCommand("FAP_Help", HelpCommand())
         tools = ["FAP_ChatPanel", "FAP_Selection", "FAP_Browser", "FAP_Connect", "FAP_Joints", "FAP_Checks", "FAP_Bom",
