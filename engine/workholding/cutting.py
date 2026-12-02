@@ -6,6 +6,7 @@
 里选一行，不按牌号近似。
 
 刀具转一圈，主切削力方向也转一圈；主轴转向、螺旋角方向都按两种算（偏安全）：24 个方向 × 切向两向 × 轴向两向。
+方向是离散采样的（每 15°）：最不利方向落在两个采样之间时，s* 最多偏高约 1 − cos 7.5° ≈ 0.9%（略偏危险）。
 径向力、轴向力与主切削力之比由人或企业给；没给时返回缺的项，F3 判 unknown（只算主切削力会偏危险）。
 """
 
@@ -52,6 +53,11 @@ def milling_cases(fc_n: float, tool_center: Sequence[float], tool_axis: Sequence
                   radial_ratio: float | None, axial_ratio: float | None, name: str = "铣削",
                   extra: Sequence[Load] = ()) -> tuple[list[LoadCase], list[str]]:
     """主切削力合力上限 fc_n → 载荷工况；extra（如重力）加到每个工况里。返回 (工况, 缺的数据)"""
+    if not (math.isfinite(fc_n) and fc_n >= 0):
+        raise ValueError("主切削力要为不小于 0 的有限数")
+    _positive(d_mm=d_mm)
+    if not all(math.isfinite(float(x)) for x in (*tool_center, *tool_axis)):
+        raise ValueError("刀具位置或轴向不是有限数")
     missing = []
     if radial_ratio is None:
         missing.append("径向力与主切削力之比")

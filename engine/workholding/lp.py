@@ -1,7 +1,8 @@
 """小型线性规划（ADR-0164 第 3b 节）：两阶段单纯形法，Bland 规则防循环。纯 Python，变量几百个、约束十几个够用。
 
     最大化 cᵀx，约束 A x = b，x ≥ 0
-返回 LPResult(status, x, value)，status ∈ {"optimal", "infeasible", "unbounded"}。EPS 是数值容差，不是工程数值。
+返回 LPResult(status, x, value)，status ∈ {"optimal", "infeasible", "unbounded"}。EPS 是数值容差，不是工程数值；
+每行先按最大系数归一，容差是相对每行的。列的尺度要由调用者归一（F3 已按夹紧力和载荷的最大值归一）。
 """
 
 from __future__ import annotations
@@ -54,6 +55,9 @@ def maximize(c: Sequence[float], a_eq: Sequence[Sequence[float]], b_eq: Sequence
     t = []
     for i, (row, b) in enumerate(zip(a_eq, b_eq, strict=True)):
         row, b = list(map(float, row)), float(b)
+        k = max(abs(v) for v in row) if row else 0.0      # 每行按最大系数归一：容差对各行的尺度一致
+        if k > 0:
+            row, b = [v / k for v in row], b / k
         if b < 0:
             row, b = [-v for v in row], -b
         t.append(row + [1.0 if k == i else 0.0 for k in range(m)] + [b])
@@ -67,8 +71,8 @@ def maximize(c: Sequence[float], a_eq: Sequence[Sequence[float]], b_eq: Sequence
     keep = []
     for i in range(len(t)):
         if basis[i] >= n:
-            j = next((j for j in range(n) if abs(t[i][j]) > EPS), None)
-            if j is None:
+            j = max(range(n), key=lambda j: abs(t[i][j]))          # 取绝对值最大的元做主元，数值稳
+            if abs(t[i][j]) <= EPS:
                 continue
             _pivot(t, i, j)
             basis[i] = j

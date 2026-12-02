@@ -55,7 +55,7 @@ def test_weight_adds_friction():
 def test_side_force_into_a_stop_does_not_depend_on_size():
     stop = [Support(C("S", (100, 30, 20), (-1, 0, 0)), MU)]
     r = check_clamping(bottom() + stop, top_clamp(), case(Load("横向力", (5000, 0, 0), (50, 30, 20))))
-    assert r.status == PASS and math.isinf(r.s_star) and "无关" in r.result.findings[0].message
+    assert r.status == PASS and math.isinf(r.s_star) and "顶住" in r.result.findings[0].message
 
 
 def test_upward_force_lifts_the_part_off():
@@ -87,7 +87,7 @@ def test_missing_data_is_unknown_never_pass():
 
 def test_clamp_pushing_with_nothing_behind_cannot_balance():
     side = [Clamp(C("Q", (0, 30, 20), (1, 0, 0)), 1000.0, FREE, "测试用")]
-    r = check_clamping(bottom(FREE), side, case(Load("零", (0, 0, 0), (50, 30, 20))))
+    r = check_clamping(bottom(FREE), side, case(Load("小", (0, 0, -1), (50, 30, 20))))
     assert r.status == FAIL and "平衡不了" in r.result.findings[0].message
 
 
@@ -137,3 +137,30 @@ def test_lp_against_scipy():
         ref = scipy.linprog([-v for v in c], A_eq=a, b_eq=b, bounds=[(0, None)] * n, method="highs")
         assert ours.status == "optimal" and ref.status == 0
         assert ours.value == pytest.approx(-ref.fun, abs=1e-7)
+
+
+# ---------- 审查后补的 ----------
+
+def test_duplicate_case_names_are_refused():
+    """重名的工况会互相覆盖，可能把危险的那个丢掉：拒收"""
+    cases = [LoadCase("a", (Load("x", (900, 0, 0), (50, 30, 20)),)), LoadCase("a", (Load("x", (100, 0, 0), (50, 30, 20)),))]
+    with pytest.raises(ValueError, match="重名"):
+        check_clamping(bottom(), top_clamp(), cases)
+
+
+def test_bad_or_empty_loads():
+    with pytest.raises(ValueError, match="有限数"):
+        check_clamping(bottom(), top_clamp(), case(Load("x", (float("nan"), 0, 0), (50, 30, 20))))
+    assert check_clamping(bottom(), top_clamp(), [LoadCase("空", ())]).status == UNKNOWN
+    assert check_clamping(bottom(), top_clamp(), case(Load("零", (0, 0, 0), (50, 30, 20)))).status == UNKNOWN
+    only_weight = [LoadCase("w", (gravity(10, (50, 30, 20)),))]
+    assert check_clamping(bottom(), top_clamp(), only_weight).status == UNKNOWN       # 只有重力：没有要放大的
+    for fc in (-500.0, float("nan")):
+        with pytest.raises(ValueError):
+            cutting.milling_cases(fc, (50, 30, 40), (0, 0, 1), 20, 0.4, 0.3)
+
+
+def test_lp_rows_are_scaled():
+    """容差相对每行：系数 1e-10 的等式照样解出 x = 1e10"""
+    r = maximize([1.0], [[1e-10]], [1.0])
+    assert r.status == "optimal" and r.x[0] == pytest.approx(1e10)

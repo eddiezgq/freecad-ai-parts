@@ -147,6 +147,17 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     if not cases:
         res.findings.append(Finding(UNKNOWN, "没有载荷工况"))
         return out
+    names = [cs.name for cs in cases]
+    if len(set(names)) != len(names):
+        raise ValueError("载荷工况重名：重名的会互相覆盖，请给每个工况不同的名字")
+    for cs in cases:
+        for ld in cs.loads:
+            if not all(math.isfinite(x) for x in (*ld.force, *ld.point)):
+                raise ValueError(f"工况“{cs.name}”的载荷 {ld.name} 不是有限数")
+    empty = [cs.name for cs in cases if not any(ld.scaled and norm(ld.force) > 0 for ld in cs.loads)]
+    if empty:
+        res.findings.append(Finding(UNKNOWN, f"这些工况没有要放大的载荷（切削力等），判不了：{'、'.join(empty)}"))
+        return out
     pts = [s.contact.point for s in supports] + [cl.contact.point for cl in clamps]
     if not pts:
         res.findings.append(Finding(FAIL, "没有定位点和夹紧点"))
@@ -164,7 +175,7 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     out.s_star, out.worst_case = out.per_case[worst], worst
     need = required_safety if required_safety is not None else 1.0
     if math.isinf(out.s_star):
-        res.findings.append(Finding(PASS, "各工况的载荷都被定位件顶住，与载荷大小无关"))
+        res.findings.append(Finding(PASS, "各工况的载荷放大 10⁶ 倍仍能平衡：载荷方向被定位件顶住，或比夹紧力小得多"))
     elif out.s_star >= need:
         res.findings.append(Finding(PASS, f"夹得住：最不利的工况“{worst}”载荷还能放大到 {out.s_star:.3g} 倍"
                                           f"（要求不小于 {need:g} 倍）", measured=round(out.s_star, 6)))
