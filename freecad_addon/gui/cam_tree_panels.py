@@ -511,7 +511,7 @@ class OpPanel:
             kw["f" if (turn or self.op.OpKind == "drill") else "fz"] = self.feed.value()
         if self.op.OpKind in CO.AP_KINDS:                                 # 切深为 0 也核（判错误）
             kw["ap"] = self.ap.value()
-        res = TL.check_cutting(t, iso, **kw)
+        res = TL.check_cutting(t, iso, operation=TL.operation_for(self.op.OpKind), **kw)   # 按工况核（ADR-0162 T1）
         lines = [f"<span style='color:{COLORS.get(r['level'], '#000')}'>{T(r['text'])}</span>" for r in res]
         self.range.setText("<br>".join(lines))
         self.ok = TL.verdict(res) != "error"

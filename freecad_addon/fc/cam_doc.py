@@ -662,7 +662,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         if not fms:
             raise CamDocError("刀具库里没有面铣刀，也没有平底立铣刀，面铣不了")
         t = max(fms, key=lambda t: t["diameter_mm"])
-        c = _cut(t, iso)
+        c = _cut(t, iso, "face")
         so = min(70.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 70.0
         add("face", "面铣", t, {"step_over_pct": so})
     hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes) else []
@@ -702,7 +702,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             t = g["tool"]
             fx = {} if g["faces"] == auto else {"faces": g["faces"]}      # 正好是全部型腔底时不点选（同以前）
             name = f"铣槽 宽 {g['width']:g}" if g["slot"] else "铣型腔"
-            c = _cut(t, iso)
+            c = _cut(t, iso, "pocket")
             so = min(45.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 45.0
             if pocket:
                 add("pocket", name, t, {"step_over_pct": so, **fx})
@@ -715,7 +715,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                     notes.append(rt["note"])
                 if rt["need"] and rt["tool"] is not None:
                     t2 = rt["tool"]
-                    c2 = _cut(t2, iso)
+                    c2 = _cut(t2, iso, "rest")
                     so2 = min(45.0, 100 * c2["ae_max_mm"] / t2["diameter_mm"]) if c2 and "ae_max_mm" in c2 else 45.0
                     add("rest", "残料清角", t2, {"step_over_pct": so2, **fx})
                     if rt["unknown"]:
@@ -824,8 +824,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
     return {"ops": ops, "card": card, "notes": notes}
 
 
-def _cut(tool, iso):
-    """刀具样本里这个材料组的参数"""
+def _cut(tool, iso, kind=None):
+    """刀具样本里这个材料组、这道工序工况的参数（ADR-0162 T1：面铣、铣槽不借侧铣的条目）"""
     from analysis.cam import tools as TL
 
-    return TL.cutting_for(tool, iso)
+    return TL.cutting_for(tool, iso, TL.operation_for(kind))
