@@ -186,10 +186,10 @@ def test_32_5_ap_below_ap_min_is_a_warning_and_ai_value_is_not_used():
     assert r["params"]["ap"] >= 1.0 and any("ap=0.5" in n and "断不了屑" in n for n in d["notes"])
 
 
-def test_32_5_missing_ap_min_is_unknown_when_asked_and_does_not_change_old_verdicts():
+def test_32_5_missing_ap_min_is_unknown():
     t = _em(cutting=[{"iso_group": "P", "vc_m_min": _rng(100, 160), "fz_mm": _rng(0.03, 0.06), "ap_max_mm": 15.0}])
-    assert TL.verdict(TL.check_cutting(t, "P", ap=1.0)) == "pass"                        # 缺省不变：老调用方的结论不变
-    res = TL.check_cutting(t, "P", ap=1.0, report_missing_lower=True)
+    res = TL.check_cutting(t, "P", ap=1.0)                                              # ADR-0162 T3：原来静默通过，现报未知
+    assert TL.verdict(res) == "unknown"
     assert [i["level"] for i in res if i["item"] == "切深下限"] == ["unknown"]
     # 起草里 AI 给的 ap 照收（在样本最大切深内），但写明下限没核对
     ai = {"ops": [{"id": "f1", "tool": "EMX", "vc": 120.0, "fz": 0.04, "ap": 1.0, "stepover": 0.2}], "explanation": "x"}

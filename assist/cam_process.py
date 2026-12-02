@@ -394,7 +394,7 @@ def _check(op, tool, iso, p):
             keep[k] = rule[k]
             notes.append(_bad(op, k, v, rule[k], "不是大于 0 的有限数"))
             continue
-        res = TL.check_cutting(tool, iso, operation=o, report_missing_lower=(k == "ap"), **{k: float(v)})
+        res = TL.check_cutting(tool, iso, operation=o, **{k: float(v)})
         lower = [i for i in res if i.get("item") == "切深下限"]
         res = [i for i in res if i.get("item") != "切深下限"]
         verdict = TL.verdict(res)

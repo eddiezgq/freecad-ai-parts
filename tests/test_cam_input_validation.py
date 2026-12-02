@@ -75,7 +75,9 @@ def test_check_cutting_rejects_nonfinite_and_nonpositive():
                {"ap": float("nan")}, {"ae": 0.0}):
         assert TL.verdict(TL.check_cutting(t, "P", **kw)) == "error", kw
     assert TL.verdict(TL.check_cutting(t, "S", ap=0.0)) == "error"          # 没有这个材料组：坏数照样判错误
-    assert TL.verdict(TL.check_cutting(t, "P", ap=1.0)) == "pass"
+    ok = TL.check_cutting(t, "P", ap=1.0)
+    assert TL.verdict([i for i in ok if i["item"] != "切深下限"]) == "pass"
+    assert [i["level"] for i in ok if i["item"] == "切深下限"] == ["unknown"]     # ADR-0162 T3：没给 ap_min_mm → 下限未知
 
 
 # ---------------- 第 34 章⑤：同一道工序回答两次 ----------------

@@ -251,12 +251,11 @@ def combo_item(tool: dict, c: dict, vc: float, f: float) -> dict | None:
 
 def check_cutting(tool: dict, iso_group: str, *, vc: float | None = None, fz: float | None = None,
                   f: float | None = None, ap: float | None = None, ae: float | None = None,
-                  operation: str | None = None, report_missing_lower: bool = False) -> list[dict]:
+                  operation: str | None = None) -> list[dict]:
     """逐项核对；每项 level 为 pass / warn / error / unknown。给了哪个参数就核哪个。
     给的数不是有限正数（NaN、无穷、0、负数、非数）直接判 error，样本有没有这个材料组都一样。
     operation（T1）：按工况选样本条目，没有这个工况的条目是 unknown（铣槽不借用侧铣的点）。
-    切深低于 ap_min_mm（T3）是 warn；样本没给 ap_min_mm 时，report_missing_lower=True 才多报一项“切深下限”unknown
-    （缺省不报，免得老刀具库的所有切深核对变成未知——调用方自己决定怎么说）。
+    切深低于 ap_min_mm（T3）是 warn；样本没给 ap_min_mm 时多报一项“切深下限”unknown（ADR-0162 T3：原来静默通过，现报未知）。
     切宽大于 ref_ae_mm（T2）是 warn（参数是按更窄的切宽给的）。
     速度与进给同时偏高（车刀）是 warn。"""
     c = cutting_for(tool, iso_group, operation)
@@ -280,7 +279,7 @@ def check_cutting(tool: dict, iso_group: str, *, vc: float | None = None, fz: fl
                 out.append({"item": name, "value": v, "level": "warn",
                             "text": f"{name} {v:g} {unit} 低于刀具样本的下限 {lo:g} {unit}（断屑槽在这个切深断不了屑）"})
                 continue
-            if positive_number(v) and lo is None and report_missing_lower:
+            if positive_number(v) and lo is None:
                 out.append({"item": "切深下限", "value": v, "level": "unknown",
                             "text": f"刀具 {tool['id']} 的样本没给最小切深 ap_min_mm，切深 {v:g} {unit} 的下限没核对"})
         if key in ("ap_max_mm", "ae_max_mm"):

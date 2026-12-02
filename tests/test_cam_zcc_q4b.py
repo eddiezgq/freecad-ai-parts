@@ -130,7 +130,9 @@ def test_draft_and_run_with_zcc_library():
     row = d["card"][0]
     t = TL.get(LIB, row["tool"])
     assert t["diameter_mm"] <= 12 and row["status"] == "pass"
-    assert TL.verdict(TL.check_cutting(t, "P", vc=row["params"]["vc"], fz=row["params"]["fz"], ap=row["params"]["ap"])) == "pass"
+    res = TL.check_cutting(t, "P", vc=row["params"]["vc"], fz=row["params"]["fz"], ap=row["params"]["ap"])
+    assert TL.verdict([i for i in res if i["item"] != "切深下限"]) == "pass"
+    assert [i["level"] for i in res if i["item"] == "切深下限"] == ["unknown"]    # 株洲钻石样本没给最小切深（ADR-0162 T3）
     s = d["setup"]
     s["machine_sim"]["tool_library"] = str(LIB_PATH)
     r = cam.run({**s, "post": "fanuc"})
