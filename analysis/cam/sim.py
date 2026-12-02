@@ -164,6 +164,9 @@ def parse(text, m):
             b = (b[0] + ox, b[1], b[2] + oz)
             kw = {**kw, "axis": (math.cos(rad), 0.0, math.sin(rad)), "b_deg": st.get("bdeg", 0.0)}
         turned = kw.get("axis_b") is not None and float(np.linalg.norm(np.subtract(kw["axis_b"], kw["axis"]))) > 1e-12
+        if kw.get("rot_b") is not None:          # 回转轴角度变了就算动了（附录 F.26.3 第 1 条：换组时刀尖、刀轴都不变，回转轴转了半圈）
+            ra0 = kw.get("rot_a") or {}
+            turned = turned or any(abs(float(v) - float(ra0.get(k, 0.0))) > 1e-9 for k, v in kw["rot_b"].items())
         if max(abs(b[i] - a[i]) for i in range(3)) > 1e-9 or turned:
             if st["frame"] is not None:              # 倾斜面（G68.2）：程序坐标是平面坐标，刀路记工件坐标和刀轴方向
                 o, R = st["frame"]

@@ -103,7 +103,7 @@ def _msim_hook(setup, mach, parsed):
         return None, []
     specs, _ = MS.tool_specs(mach["model"], cfg, parsed)
     extra: list = []
-    return MS.heightmap_hook(specs, extra), extra
+    return MS.heightmap_hook(specs, extra, float(cfg.get("clearance_mm", MS.DEFAULT_CLEARANCE_MM))), extra
 
 
 def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=None):

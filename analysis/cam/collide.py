@@ -5,6 +5,10 @@
 两体距离小于 margin 也算碰（把其中一个往外胀 margin）。
 三角网格：三角形包围盒树粗筛，与对方包围盒（胀 margin）相交的三角形逐个用 GJK 判（三角形是凸的）；
 一个三角形都没碰到时，再看对方是不是整个在网格里面（网格要封闭；射线奇偶判断），在里面也算碰。
+
+距离（附录 F.26.3 第 3 条，整机仿真的保守推进要用）：`lower_distance(a, b)` 给两体距离的**下界**（相交为 0）——
+先看包围球、轴向包围盒的间隔；凸体之间还不够时再用 GJK 求距离，取 GJK 的下界 v·w/|v|（迭代没收敛也只会偏小，不会偏大）。
+网格只用包围球、包围盒的间隔（便宜、偏保守）。
 """
 
 from __future__ import annotations
@@ -284,6 +288,105 @@ def _hit_mesh(a, b, margin):
     if isinstance(bl, Mesh):
         return Mesh(bl.tris, bl.T, bl.tree).contains(a.tris[0, 0])
     return _gjk(Triangle(np.repeat(a.tris[0, :1], 3, 0)), bl, margin)
+
+
+def bound_gap(a, b) -> float:
+    """包围球间隔与轴向包围盒间隔里大的那个：两体距离的下界（可能为负或 0，表示粗筛分不开）"""
+    ca, ra = a.bound()
+    cb, rb = b.bound()
+    sph = float(np.linalg.norm(ca - cb) - ra - rb)
+    la, ha = aabb(a)
+    lb, hb = aabb(b)
+    box = float(np.linalg.norm(np.maximum(0.0, np.maximum(lb - ha, la - hb))))
+    return max(sph, box)
+
+
+def _solve_small(G: list, r: list) -> list | None:
+    """1–3 阶线性方程组（克莱姆法则；几乎奇异返回 None）。GJK 的子单纯形很小，纯 Python 比 numpy 快得多"""
+    k = len(r)
+    if k == 1:
+        return None if abs(G[0][0]) < 1e-18 else [r[0] / G[0][0]]
+    if k == 2:
+        det = G[0][0] * G[1][1] - G[0][1] * G[1][0]
+        scale = abs(G[0][0] * G[1][1]) + abs(G[0][1] * G[1][0])
+        if abs(det) <= 1e-12 * max(scale, 1e-300):
+            return None
+        return [(r[0] * G[1][1] - G[0][1] * r[1]) / det, (G[0][0] * r[1] - r[0] * G[1][0]) / det]
+
+    def d3(M):
+        return (M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+                + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]))
+    det = d3(G)
+    scale = G[0][0] * G[1][1] * G[2][2]
+    if abs(det) <= 1e-12 * max(abs(scale), 1e-300):
+        return None
+    out = []
+    for j in range(3):
+        M = [[r[i] if c == j else G[i][c] for c in range(3)] for i in range(3)]
+        out.append(d3(M) / det)
+    return out
+
+
+def _closest_on_simplex(W: np.ndarray) -> tuple[np.ndarray, list[int]]:
+    """点集 W（1–4 个点）凸包上离原点最近的点，以及用到的点的下标。逐个子单纯形求仿射最近点、留重心坐标都非负且最近的（点少，穷举稳）"""
+    P = [tuple(float(x) for x in w) for w in W]
+    k = len(P)
+    best = None
+    for mask in range(1, 1 << k):
+        idx = [i for i in range(k) if mask >> i & 1]
+        p0 = P[idx[0]]
+        if len(idx) == 1:
+            lam = [1.0]
+        else:
+            D = [tuple(P[i][c] - p0[c] for c in range(3)) for i in idx[1:]]
+            G = [[sum(x * y for x, y in zip(di, dj)) for dj in D] for di in D]
+            rhs = [-sum(x * y for x, y in zip(di, p0)) for di in D]
+            mu = _solve_small(G, rhs)
+            if mu is None:
+                continue
+            lam = [1.0 - sum(mu)] + mu
+        if min(lam) < -1e-12:
+            continue
+        v = [sum(lam[j] * P[i][c] for j, i in enumerate(idx)) for c in range(3)]
+        n2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+        if best is None or n2 < best[0] - 1e-18:
+            best = (n2, v, idx)
+    return np.array(best[1]), best[2]
+
+
+def gjk_distance(a, b, tol: float = 1e-6, max_iter: int = 64) -> float:
+    """两个凸体的距离下界（GJK 距离版；相交为 0）。每步 w = A−B 沿 −v 的支撑点，v·w/|v| 是距离的下界，取历次最大"""
+    ca, _ = a.bound()
+    cb, _ = b.bound()
+    d = ca - cb
+    if np.linalg.norm(d) < EPS:
+        d = np.array([1.0, 0.0, 0.0])
+    W = np.array([a.support(-d) - b.support(d)])
+    v = W[0]
+    lower = 0.0
+    for _ in range(max_iter):
+        nv = float(np.linalg.norm(v))
+        if nv < 1e-12:
+            return 0.0
+        w = a.support(-v) - b.support(v)
+        lower = max(lower, float(v @ w) / nv)
+        if nv - lower <= tol * max(1.0, nv):
+            break
+        if any(np.linalg.norm(w - x) < 1e-12 for x in W):
+            break
+        v, idx = _closest_on_simplex(np.vstack([W, w]))
+        W = np.vstack([W, w])[idx]
+        if len(W) == 4:
+            return 0.0
+    return max(0.0, lower)
+
+
+def lower_distance(a, b, need: float = np.inf) -> float:
+    """两体距离的下界（相交为 0）。包围球、包围盒的间隔已经 ≥ need 就不再细算；凸体之间再用 GJK 距离"""
+    g = bound_gap(a, b)
+    if g >= need or isinstance(a, Mesh) or isinstance(b, Mesh):
+        return max(0.0, g)
+    return max(g, gjk_distance(a, b))
 
 
 def _gjk(a, b, margin: float = 0.0) -> bool:

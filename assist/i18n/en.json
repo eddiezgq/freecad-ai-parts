@@ -3868,5 +3868,16 @@
 "第 {} 行：{}": "Line {}: {}",
 "读不懂“{}”：这一段没仿真，之后的刀路不可信": "Cannot read \"{}\": this block was not simulated and the later tool path is not reliable",
 "运动方式不明（前面不认的 {} 之后只写了坐标）：从这一段起到下一个 G00 / G01 / G02 / G03 的刀路没仿真": "Motion mode unknown (only coordinates after the unrecognised {}): the tool path from this block to the next G00 / G01 / G02 / G03 was not simulated",
-"钻孔循环第一个孔没写 {}：按 R2、Z0 算，孔深与退刀没核对": "The first hole of the drilling cycle does not give {}: R2 and Z0 assumed; hole depth and retract not verified"
+"钻孔循环第一个孔没写 {}：按 R2、Z0 算，孔深与退刀没核对": "The first hole of the drilling cycle does not give {}: R2 and Z0 assumed; hole depth and retract not verified",
+"{}碰到工件：{}底面离剩下的材料最近只有 {} mm，不到安全间隙 {} mm（T{}，第 {} 行起，共 {} 行）——加长伸出或换刀": "{} hits the workpiece: the {} bottom comes within {} mm of the remaining material, less than the {} mm clearance (T{}, from line {}, {} lines) — increase the stick-out or change the tool",
+"夹具“{}”碰到机床的{}（第 {} 行，工件一侧的轴走动时）": "Fixture “{}” hits the machine {} (line {}, while workpiece-side axes move)",
+"工件一侧的回转轴转了，机床文件没写床身（不动的）部件：摇篮、转台、夹具、毛坯转起来碰床身没查": "Workpiece-side rotary axes move but the machine file describes no base (stationary) components: collisions of the cradle, rotary table, fixtures and stock with the machine base were not checked",
+"机床文件没写刀具一侧的部件（主轴头、摆头）：主轴头碰工件、夹具、毛坯没查": "The machine file describes no tool-side components (spindle head, swivel head): spindle head vs workpiece, fixtures and stock not checked",
+"机床文件没写工件一侧和床身的部件（工作台、转台、床身）：刀具、刀柄碰机床部件没查": "The machine file describes no workpiece-side or base components (table, rotary table, base): tool and holder vs machine components not checked",
+"机床文件没写部件（主轴头、工作台或转台、床身）：刀具、刀柄碰机床部件，主轴头碰工件、夹具、毛坯都没查": "The machine file describes no components (spindle head, table or rotary table, base): tool and holder vs machine components, and spindle head vs workpiece, fixtures and stock, were not checked",
+"机床的{}碰到{}（第 {} 行，工件一侧的轴走动时）": "The machine {} hits {} (line {}, while workpiece-side axes move)",
+"毛坯碰到机床的{}（第 {} 行，工件一侧的轴走动时）": "The stock hits the machine {} (line {}, while workpiece-side axes move)",
+"第 {} 行五轴走刀没有回转轴角度，机床怎么走不知道，整机仿真没查": "Line {}: the five-axis move has no rotary-axis angles, so the machine motion is unknown; machine simulation not run for it",
+"第 {} 行等 {} 段走刀：要查的姿态超过 {} 个（离机床部件、夹具太近或转得太多），整机碰撞没查完": "Line {} and {} moves in all: more than {} poses to check (too close to machine components or fixtures, or rotating too far); machine collision check not completed",
+"这个刀尖点和回转轴角度，机床的直线轴达不到": "The machine linear axes cannot reach this tool tip with these rotary-axis angles"
 }
