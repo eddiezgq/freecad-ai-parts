@@ -81,7 +81,7 @@
   - 支承块、垫块、连接板：`mount` 和 `grid_top`，可以继续往上叠；
   - 其余（可调支承、定位件、压紧件）：只有 `mount`。
 - 和工件接触的定位面、支承面、压紧点不做成端口，由 `engine/fixture` 按种类和尺寸算出。
-- 第 1b 步引入厂商数据时，抽取 schema（`extraction.schema.json`）的品类表另起 schema PR 加上 `fixture_element`。
+- 第 1b 步引入厂商数据时，若走 real-data 自动抽取流水线，抽取 schema（`extraction.schema.json`）的品类表另起 schema PR 加上 `fixture_element`。实际第 1b 步走的是人对照原页逐行录入（与费斯托直线模组相同，见下面“实施记录”），没有用自动抽取，这项 schema 改动不需要。
 
 ### 3. 校核（`engine/workholding/` 与 `engine/fixture/`，纯函数）
 
@@ -167,3 +167,13 @@
   - 摩擦系数、夹紧力这些数据缺时，F3 只能报 `unknown`；
   - AI 候选的首次通过率要照实报，不预设指标。
 - 里程碑编号：M50（M49 已用于书稿问题修正）。
+
+## 实施记录
+
+- **第 1a 步（2026-12-01）**：15 种元件按人给的尺寸当场生成（`engine/fixture/elements.py`），孔系端口对接、一个孔网接多个元件且孔位不重用（`engine/fixture/connect.py`、`freecad_addon/core/scene.py`），零件库浏览器里切换“夹具元件库”、按尺寸生成并按孔放进文档。验收：树上 15 种都能生成、拖进文档按孔对接（`tests/test_fixture_elements.py`、`test_scene_grid.py`、`test_fixture_tools.py`、`test_fixture_form.py`、FreeCAD 中的 `test_fc_fixture.py`、`test_gui_fixture.py`）。
+- **第 1b 步（2026-12-01）**：厂商选诺瑞勒（norelem）01126 灰铸铁孔系底板（现行产品，孔距 50、M12 与 M16 两种孔系）。
+  - 先看过 KIPP：同类现行孔系，但官网对脚本下载返回人机验证页，不绕过，没用；Halder 孔系底板 2026 年底停产，没用。
+  - 诺瑞勒在官网版本说明里按德国著作权法 §44b(3) 保留文本与数据挖掘，所以数据表不进 real-data 自动抽取，由人对照原页逐行录入（`ingest/norelem_grid.py`，每行记页码和原文），测试也不对 PDF 做自动文字抽取；条款结论记在 `data/sources.yaml`。
+  - 数据表 14 种收了 12 种；900 × 450 两种的孔总数 N1 = 158，按图上的孔距数算是 162，数据表没画少的孔在哪里，不收。
+  - 数据表不注孔网到边距离，图上孔网对称，按居中生成，备注写明；不给质量，不写。
+  - 验收：每个入库数值能追到登记的数据表和页码（`tests/test_norelem_grid.py`）；独立核对见 PR 描述。

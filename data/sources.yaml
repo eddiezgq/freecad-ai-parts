@@ -6,7 +6,7 @@
 #   id:             来源唯一标识，如 harmonic-drive
 #   vendor:         厂商或组织名称
 #   url:            产品目录或下载页
-#   categories:     覆盖的品类：servo_motor | reducer | drive | bearing | fastener | electronic | cutting_tool | linear_module | gripper
+#   categories:     覆盖的品类：servo_motor | reducer | drive | bearing | fastener | electronic | cutting_tool | linear_module | gripper | fixture_element
 #   license:        params-only（仅提取公开目录参数，ADR-0040） | open（开源许可，注明许可证） | partner（厂商授权）
 #                   | pending（待定） | withdrawn（厂商异议后撤回，数据已删除）
 #   terms_url:      使用条款页面
@@ -356,6 +356,28 @@ sources:
         version: 网站生成的数据表（2026-07-16 生成），以 SHA-256 标识（2026-11-25 登记）
         url: https://pimmedia.schmalz.com/MAM_Library/Dokumente/Datenblatt_Produktfamilie/0_/051/05137/Datasheet_Flat%20Suction%20Cups%20SPF_en-EN.pdf
         sha256: "3a68ad764ca487ad765eaa07f614ade5de83d7913492539ebe5a49f472f89606"
+  # 孔系组合夹具元件（ADR-0164 第 1b 步）
+  - id: norelem
+    vendor: norelem Normelemente GmbH & Co. KG
+    url: https://www.norelem.de
+    terms_url: https://www.norelem.de/en/terms-and-conditions
+    categories: [fixture_element]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-01 查：销售与交货条款 2.7 条写诺瑞勒保留全部文件（图、图纸、计算等）的所有权和著作权，
+      不公开的文件不得提供给第三方，公开的（目录、网店）除外；官网版本说明（Impressum）按德国著作权法 §44b(3)
+      明确保留对网站数字作品做文本与数据挖掘。没有禁止下载的条款，网站对脚本正常返回。
+      结论（按 ADR-0040，项目负责人授权 Claude 判断）：只收公开数据表里的接口尺寸（孔距、定位孔径与公差带、螺纹、孔数、外形），
+      由人对照原页逐行录入（ingest/norelem_grid.py），不建自动抽取任务、不进 real-data 流水线、测试不对 PDF 做自动文字抽取；
+      逐项注明数据表与页码并链接回诺瑞勒原网址；数据表按官方下载网址下载一次；不转存数据表文档、图片、图纸与 CAD。
+      另查过 KIPP（同类现行孔系）：官网对脚本下载返回人机验证页，不绕过，没用；Halder 孔系底板 2026 年底停产，没用。
+    documents:
+      - id: src-norelem-01126-baseplates-grid
+        title: norelem 01126 Baseplates, grey cast iron, with grid holes（产品数据表，英文，2 页）
+        version: 未印版本号，以 SHA-256 标识（2026-12-01 登记；产品页 https://norelem.de/en/Product-overview/Flexible-standard-component-system/01000/Plates/Baseplates-grey-cast-iron-with-grid-holes/p/agid.22508）
+        url: https://norelem.de/medias/01126-Datasheet-22508-Baseplates-grey-cast-iron-with-grid-holes-en.pdf?context=bWFzdGVyfHJvb3R8MTc2ODU1fGFwcGxpY2F0aW9uL3BkZnxhR0ZqTDJnME5pODVOak14TVRZeU5UWTBOak00THpBeE1USTJYMFJoZEdGemFHVmxkRjh5TWpVd09GOUNZWE5sY0d4aGRHVnpYMmR5WlhsZlkyRnpkRjlwY205dVgzZHBkR2hmWjNKcFpGOW9iMnhsY3kwdFpXNHVjR1JtfGM1M2U1N2FjMDUyZjhkODBiOTY5ZGE0YzFmZTk4N2IxNDJlMWMxMDc2OTVhNDRkZWU1ZDI2MjM4ZTdlYjc1YWM
+        sha256: "0f3147893b5a85f8df4e83e54fa6afe5a560af066eaea3ba27ef9a08224c4ba0"
   - id: mujoco-menagerie
     vendor: Google DeepMind（MuJoCo Menagerie）
     url: https://github.com/google-deepmind/mujoco_menagerie

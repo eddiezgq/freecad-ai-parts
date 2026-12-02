@@ -15,6 +15,7 @@ from kb.library import JsonLibrary
 
 ROOT = Path(__file__).resolve().parents[1]
 LIB = JsonLibrary(ROOT / "data" / "library")
+ROBOT = [c for c in LIB.all() if c["category"] != "fixture_element"]      # 机器人库的零件；夹具元件在另一棵树（ADR-0164）
 CATEGORIES = json.loads((ROOT / "schema" / "component.schema.json").read_text(encoding="utf-8"))["properties"]["category"]["enum"]
 
 
@@ -24,16 +25,25 @@ def tree():
 
 
 def test_every_public_part_lands_in_exactly_one_leaf(tree):
-    groups = T.classify(tree, LIB.all())
+    robot = ROBOT
+    groups = T.classify(tree, robot)
     assert groups[T.UNCLASSIFIED] == []
-    assert sum(len(v) for v in groups.values()) == len(LIB.all()) == 85
+    assert sum(len(v) for v in groups.values()) == len(robot) == 85
     # 与按品类、参数直接数的结果相同
     want = Counter()
-    for c in LIB.all():
+    for c in robot:
         p = {k: v.get("value") for k, v in c["params"].items()}
         want[{"smart_actuator": "actuator", "gripper": f"ee_{p.get('gripper_type')}",
               "linear_module": f"lm_{p.get('drive_type')}"}.get(c["category"], c["category"])] += 1
     assert {k: len(v) for k, v in groups.items() if v} == dict(want)
+
+
+def test_every_public_fixture_element_lands_in_the_fixture_tree():
+    """厂商目录录入的夹具元件（ADR-0164 第 1b 步）落在夹具元件库的叶节点上，没有未归类的"""
+    fixture = [c for c in LIB.all() if c["category"] == "fixture_element"]
+    assert len(fixture) >= 12
+    groups = T.classify(T.load(ROOT / "data" / "taxonomy" / "fixture.json"), fixture)
+    assert groups[T.UNCLASSIFIED] == [] and len(groups["fx_base_plate"]) == len(fixture)
 
 
 def test_every_category_and_every_split_value_has_a_leaf(tree):
@@ -55,7 +65,7 @@ def test_every_category_and_every_split_value_has_a_leaf(tree):
 
 
 def test_outline_counts_vendors_and_placeholders(tree):
-    out = T.outline(tree, LIB.all())
+    out = T.outline(tree, ROBOT)
     assert [n.key for n in out] == ["components", "templates"]                       # 没有未归类
     comps = T.find(out, "components")
     assert len(comps.ids) == 85 and not T.find(out, "templates").ids
@@ -81,7 +91,7 @@ def test_series_split_only_when_a_vendor_has_several():
 
 def test_enterprise_part_without_a_place_is_listed_as_unclassified(tree):
     odd = {"id": "linear_module.acme.x1", "category": "linear_module", "vendor": "ACME", "model": "X1", "params": {}}
-    out = T.outline(tree, [*LIB.all(), odd])
+    out = T.outline(tree, [*ROBOT, odd])
     assert out[-1].key == T.UNCLASSIFIED and out[-1].ids == [odd["id"]] and out[-1].name_en == "Unclassified"
 
 
