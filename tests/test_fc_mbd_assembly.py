@@ -281,3 +281,15 @@ def test_applied_force_with_function_moves_the_slider(env):
     v = data["measures"]["vel_Guide"]["values"][-1]                     # mm/s
     assert abs(v) == pytest.approx(10 * 0.05 / m * 1000, rel=1e-6)
     assert np.linalg.norm(data["force_elements"]["force1"]["force_n"][-1]) == pytest.approx(10, rel=1e-9)
+
+
+def test_element_dialog_texts_follow_the_interface_language(env, monkeypatch):
+    """0.7.2 录屏发现：力元表、函数编辑器的说明在中文界面里显示成英文（误用了固定译英文的 t）。按界面语言走"""
+    from freecad_addon.gui import mbd_elements as ME
+
+    e = {"id": "dist1", "type": "point_distance", "body_i": "ground", "point_i_mm": [0, 0, 0],
+         "body_j": "Punch", "point_j_mm": [1, 2, 3]}
+    monkeypatch.setenv("FAP_LANG", "zh")
+    assert ME.describe(e)[0] == "测量：点距离"
+    monkeypatch.setenv("FAP_LANG", "en")
+    assert ME.describe(e)[0] == "Measure: point distance"

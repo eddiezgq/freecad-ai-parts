@@ -8,7 +8,7 @@ import math
 
 from PySide import QtWidgets
 
-from assist.i18n import t as T
+from assist.i18n import tr as T
 
 TEMPLATES = [
     ("STEP(time, 0, 0, 0.1, 100)", "斜坡：0 到 0.1 s 从 0 平滑升到 100"),
