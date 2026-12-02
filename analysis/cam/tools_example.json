@@ -9,6 +9,7 @@
    "name": "Ø10 四刃平底立铣刀",
    "kind": "flat_endmill",
    "diameter_mm": 10.0,
+   "center_cutting": true,
    "flutes": 4,
    "flute_length_mm": 22.0,
    "overall_length_mm": 75.0,
@@ -62,6 +63,7 @@
    "number": 2,
    "kind": "ball_endmill",
    "diameter_mm": 6.0,
+   "center_cutting": true,
    "flutes": 2,
    "stickout_mm": 25.0,
    "source": {
@@ -74,6 +76,7 @@
    "number": 3,
    "kind": "bull_endmill",
    "diameter_mm": 8.0,
+   "center_cutting": true,
    "corner_radius_mm": 1.0,
    "flutes": 4,
    "source": {
@@ -295,6 +298,7 @@
    "name": "Ø6 三刃平底立铣刀（虚构）",
    "kind": "flat_endmill",
    "diameter_mm": 6.0,
+   "center_cutting": true,
    "flutes": 3,
    "flute_length_mm": 13.0,
    "stickout_mm": 25.0,

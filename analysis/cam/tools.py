@@ -82,7 +82,10 @@ def libraries(env=None) -> list[dict]:
     """可选的刀具库：示例库（只读）在前，用户文件夹里的 *.json 在后 → [{"name", "path", "readonly", "error"}]"""
     out = [{"name": json.loads(EXAMPLE.read_text(encoding="utf-8"))["name"], "path": str(EXAMPLE), "readonly": True, "error": ""}]
     for p in sorted(BUILTIN.glob("*.json")):
-        out.append({"name": json.loads(p.read_text(encoding="utf-8"))["name"], "path": str(p), "readonly": True, "error": ""})
+        j = json.loads(p.read_text(encoding="utf-8"))
+        if str(j.get("format", "")).startswith("cam-bar-materials"):      # 镗杆材料表（ADR-0162 T6）不是刀具库
+            continue
+        out.append({"name": j["name"], "path": str(p), "readonly": True, "error": ""})
     d = user_dir(env)
     for p in sorted(d.glob("*.json")) if d.is_dir() else []:
         try:
@@ -152,7 +155,10 @@ OPERATIONS = ("side", "slot", "face", "general")
 MILL_CUT_KINDS = {"flat_endmill", "ball_endmill", "bull_endmill", "face_mill", "chamfer_mill", "thread_mill"}
 OP_NAME = {"side": "侧铣", "slot": "铣槽", "face": "面铣", "general": "通用"}
 _OP_OF_KIND = {"slot": "slot", "face": "face", "pocket": "side", "contour": "side", "adaptive": "side", "rest": "side",
-               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side"}
+               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side",
+              # 车铣的动力刀工序（ADR-0106 C2b；ADR-0106 记过没映射）：端面铣 → 面铣；圆柱面键槽 → 铣槽（满刀宽）；
+              # 圆柱面平底槽（可宽于刀径，C 轴分度 + Y 轴分层铣）→ 侧铣（和型腔一样按行距切，不是满刀宽）
+              "live_face": "face", "live_keyway": "slot", "live_flat": "side"}
 
 
 def operation_for(kind: str | None) -> str | None:

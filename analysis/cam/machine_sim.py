@@ -100,6 +100,20 @@ def components(machine: dict) -> tuple[list[dict], list[str]]:
     return out, notes
 
 
+_FP_DROP = ("center_cutting", "face_groove", "measured", "wear_tolerance_mm", "field_sources")
+_FP_HOLDER_DROP = ("bar_material", "bar_stiffness_n_per_mm", "at_overhang_mm")
+
+
+def _fp_tool(tool: dict) -> dict:
+    """指纹只算仿真用到的刀具数据：ADR-0162 T4–T10 的属性（能否过中心、端面槽范围、实测、镗杆材料与刚度）不进仿真几何，不进指纹，
+    给旧刀具库补这些字段时，已有程序的指纹不变"""
+    t = {k: v for k, v in tool.items() if k not in _FP_DROP}
+    h = t.get("holder")
+    if h and any(k in h for k in _FP_HOLDER_DROP):
+        t["holder"] = {k: v for k, v in h.items() if k not in _FP_HOLDER_DROP}
+    return t
+
+
 def tool_parts(tool: dict) -> tuple[list[dict], list[str]]:
     """沿刀轴、从刀尖量的外形：[{part: cutter | shank | holder, z0, z1, r}]；缺数据的部分不画，记一条说明"""
     notes, parts = [], []
@@ -766,10 +780,11 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
         if lines and len(lines) > 1:
             c["text"] += f"；同样的问题共 {len(lines)} 行"
     status = "error" if any(c["level"] == "error" for c in checks) else "unknown" if any(c["level"] != "info" for c in checks) else "pass"
-    tool_fp = {str(k): {"tool": v["tool"], "L": v["L"]} for k, v in specs.items()}
+    tool_fp = {str(k): {"tool": _fp_tool(v["tool"]), "L": v["L"]} for k, v in specs.items()}
     from analysis.cam import fixture as _FX
     return {"status": status, "checks": checks, "samples": n, "evals": n_evals, "calibration": _FX.calibration_info(machine),
             "tool_d": {t: v["tool"].get("diameter_mm") for t, v in specs.items()},
+            "tool_lib": {t: {"tool": v["tool"], "holder": v.get("holder"), "stickout_mm": v.get("stickout_mm")} for t, v in specs.items()},
             "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp), "_keys": keys}
 
 
@@ -828,7 +843,8 @@ def _lathe_specs(cfg: dict, parsed: dict, b_head: bool = False) -> tuple[dict, l
         tool = TL.get(lib, g["tool"])
         r = float((tool.get("insert") or {}).get("nose_radius_mm", 0.0))
         specs[t] = {"tool": tool, "L": float(g.get("length_mm") or 0.0) if b_head else 0.0,
-                    "parts": [{"part": "cutter", "z0": 0.0, "z1": 0.0, "r": max(r, 1e-3)}], "boxes": []}
+                    "parts": [{"part": "cutter", "z0": 0.0, "z1": 0.0, "r": max(r, 1e-3)}], "boxes": [],
+                    "holder": g.get("holder"), "stickout_mm": g.get("stickout_mm")}     # 镗杆检查用（ADR-0162 T6–T8）
         holder = g.get("holder") or tool.get("holder") or {}   # 起草时配的刀杆（ADR-0112）优先
         if not holder.get("iso5608") and not holder.get("iso6261") and not holder.get("vendor_code"):
             checks.append({"line": None, "level": "unknown", "text": f"T{t}（{tool['id']}）：刀具库里没写刀杆代号（ISO 5608），只查了刀尖"})

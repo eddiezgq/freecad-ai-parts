@@ -1555,3 +1555,12 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - **F1 节拍**（`channels.report`）：副主轴的 `clamp_s`、`sync_s`、`bar_feed_s` 写了的计入交接时间（`sub_extra_s`、`transfer_s`、`cycle_s`、`single_s`）；缺的不估，`cycle_model` 为 `lower_bound`、`cycle_unknown` 列缺哪几项，每缺一项在程序检查里报一条未知（写明节拍是下限）；0 算写了。三项都有 `cycle_model` 为 `complete`。示例 EX-MT-TT 没补这三项（补了会动所有节拍数），所以示例双主轴程序的节拍现在带三条未知。
 - **后处理没动**（`postproc.py` 的 `_sie_tilt`、`_kl_tilt`，M43 窗口的文件）：D1 的另一半——海德汉按 `master_pos` / `master_neg` 写 `SEQ+` / `SEQ-`、西门子按 `siemens_ref_axis` 写 `_DIR = ±1`、FANUC 在程序头注明“挑解依赖数控系统参数”、`shortest` 时不写——交 M43 做；仿真与后处理读同一个字段（`dynamics.tilt_rule`）。
 - 标准题 `tests/test_cam_tilt_parts_0161.py`（17-①：EX-5AX-AC 副本、A 行程放宽到 ±120°、Y 行程 −250 ~ 20 不对称，master_pos 通过、master_neg / shortest 超程 Y = 141.42，没写规则只有一组可行不报；26-④；24-③），验证手册 CAM-220 起。
+
+## ADR-0162 实现②（刀具属性 T4–T10）施工记录
+
+- 新模块 `analysis/cam/toolprops.py`（T4 直落下刀、T5 端面槽第一刀、T9/T10 刀径四档）、`analysis/cam/bar.py`（T6–T8 镗杆刚度、L/d、让刀）；镗杆 E 值与 L/d 上限放新文件 `analysis/cam/libraries/bar-materials.json`，唯一出处 Erie Industrial Supply《Boring Basics》（https://www.eisc.com/machining-tip/boring-basics/，2019-05-15 发表），数照抄（psi，MPa 为换算值）；钢 28–30、重金属 45–52、硬质合金 80 / 90（钴 10–15 % / 3–8 %）million psi，L/d 上限 3.5 / 5 / 8；取 E 下限（偏保守）。书里的“钢 4、硬质合金 6”书稿自己写明没逐家核对，没用。减振杆没有公开数据，留空，只能走 T7。该文件 `format` 不是 `cam-tool/1`，`tools.libraries()` 跳过它。
+- `_msim`：1e-6 硬比换成四档；T4 直落下刀检查（按 `parse` 出的行，刀心在毛坯范围内、落到毛坯顶面以下、刀轴竖直才算）；镗杆检查。错误进 `extra`（扣下程序），提醒和未知直接并进程序检查，不改整机仿真结论。`machine_sim.run` 结果多带 `tool_lib`；仿真指纹用 `_fp_tool` 去掉 T4–T10 的属性（不进仿真几何），所以示例刀具库补 `center_cutting` 后例 01–03 的程序一字不变（用临时回归脚本（未入库）验证：例 1 按 README 重建、指纹 f31fad2d…、cd096c69… 与样张一致；例 2 用同刀路的程序模式替身，例 3 原样；改前改后输出逐字节相同）。
+- 起草：型腔下刀方式（`entry`），螺旋下刀 `paths.helix_entry`；端面槽候选只收 `face_groove` 刀、外圆槽与切断不收，没有时 `card` 里 tool 为空、状态未知；FreeCAD 面板遇到空刀报 CamObjError（**没在本环境验证，没有 FreeCAD**）。端面槽第一刀 `paths.turn_face_groove(first_d=…)`，交集为空 `P.CamError`。`holders.as_tool_holder` 带上镗杆材料与刚度。
+- `tools.operation_for`：live_face → face（端面铣）、live_keyway → slot（键槽满刀宽）、live_flat → side（平底槽可宽于刀径，按行距切，同型腔）。
+- 没做 / 取舍：背向力没有数据来源（书里 λ = 0.4 是设定值），所以让刀 δ 只在作业给了 `machine_sim.radial_force_n` 时算；FreeCAD 型腔刀路不能改螺旋下刀（FreeCAD CAM 没有对应属性，没敢猜），只由 T4 检查报未知 / 错误；入库脚本没动（厂商样本里没有这些字段）。
+- 标准题 `tests/test_cam_tool_props_0162.py`（CAM-230–235）。
