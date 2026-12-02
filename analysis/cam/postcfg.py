@@ -588,8 +588,14 @@ def _subprograms(body, key, number, cfg):
     chunks = [body[s:e] for s, e in zip(starts, starts[1:] + [end_i], strict=True)]
     digits = cfg["program"]["number_digits"]
     main, subs = list(pre), []
+    top = 10 ** digits - 1
+    n0 = int(number)
+    # 子程序号：主程序号 × 10 + k；放不下就主程序号 + k；还放不下（如 O9999）不出程序，不写超位数的 M98 P10000（书稿 28 章⑤）
+    base = n0 * 10 if n0 * 10 + len(chunks) <= top else n0
+    if base + len(chunks) > top:
+        raise PostConfigError(f"程序号 {n0} 后面放不下 {len(chunks)} 个子程序号（最多 {digits} 位）：换一个小一点的程序号")
     for k, ch in enumerate(chunks, 1):
-        sub_n = int(number) * 10 + k if len(str(int(number) * 10 + k)) <= digits else int(number) + k
+        sub_n = base + k
         main.append(f"M98 P{sub_n:0{digits}d}")
         subs += ["", f"O{sub_n:0{digits}d}", *ch, "M99"]
     return main + body[end_i:] + subs

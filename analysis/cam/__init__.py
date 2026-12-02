@@ -1483,6 +1483,10 @@ def _program(setup, mach):
         raise SetupError("要给毛坯 stock.box = [x0, y0, x1, y1]（上表面 Z0）")
     box = [float(v) for v in stock["box"]]
     top = float(stock.get("top", 0.0))                # 毛坯顶面（程序 Z0 在零件顶面；有面铣余量时毛坯高出 Z0）
+    bottom = top - float(stock["height"]) if stock.get("height") else top
+    for op in ops:                                    # 倾斜面：转完先退到的平面 Z（书稿 17 章②）
+        if op.get("frame"):
+            op["_zr"] = post.tilt_retract(op["frame"], box, top, bottom, op.get("safe", 50.0))
     from analysis.cam import fiveaxis as _FA
 
     try:

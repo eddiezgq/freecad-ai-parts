@@ -2,6 +2,7 @@
 
 import itertools
 import math
+import re
 
 import numpy as np
 import pytest
@@ -283,3 +284,17 @@ def test_thread_insert_angle_is_checked():
             setup["machine_sim"]["tool_library"] = fh.name
             got = cam.thread_insert_checks(setup, [{"form": form}])
             assert [c["level"] for c in got] == ([want] if want else []), (ang, form, got)
+
+
+@pytest.mark.parametrize("d,pitch,length", [(24, 1.814, 16), (33.249, 2.309, 20), (26.441, 1.814, 17), (16.662, 1.337, 12),
+                                            (47.803, 2.309, 24), (10.242, 0.907, 8)])
+def test_taper_thread_g76_release(d, pitch, length):
+    """书稿 8 章③：锥螺纹出 G76 时 R 只写到 0.001，起点按舍入后的 R 定——回读展开与仿真刀路一致，正式程序出得来（原来 9 种里 5 种出不来）"""
+    st = {"mode": "turn", "machine": "EX-LATHE", "segments": [[d + 6, length + 20], [d, length + 40]],
+          "grooves": [{"z": -(length + 2), "width": 4, "d": d - 3.5}], "cycles": True, "post": "fanuc", "machine_sim": {"tools": {}},
+          "threads": [{"z_start": 0, "z_end": -length, "d": d, "pitch": pitch, "taper": 1 / 16}]}
+    r = cam.run(st)
+    assert r["status"] == "ok", r["messages"]
+    texts = [p["release"]["text"] for p in r["data"]["programs"] if p["release"]]
+    assert len(texts) == len(r["data"]["programs"])
+    assert any(re.search(r"^G76 X[-\d.]+ Z[-\d.]+ R-?\d", t, re.MULTILINE) for t in texts)
