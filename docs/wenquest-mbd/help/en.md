@@ -46,6 +46,7 @@ The accuracy is documented in the WenQuest MBD Verification Manual installed wit
 | Controllers: PID, state space, FMU co-simulation | | ✓ |
 | HHT implicit integration; linearization and modes | | ✓ |
 | Formal reports (Word / PDF, review checklist, traceability, AI explanation) | | ✓ |
+| Draft a model from one sentence (AI drafts, a person confirms) | | ✓ |
 
 When the free edition meets a Pro feature, it says which one and how to unlock it; it never produces partial results. The license only decides which features you can use; it never changes a result or a check.
 
@@ -93,7 +94,8 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
 
 # Step 3: results
 
-- **Trust checks**: constraint residual, degrees of freedom, energy conservation (without dissipation), stability (for linearization), each pass / fail / not judged.
+- **Trust checks**: constraint residual, degrees of freedom, energy conservation (without dissipation), work–energy balance (with drives or external forces: change in kinetic energy = work of external forces and drives), stability (for linearization), each pass / fail / not judged.
+  "Not judged" does not mean failed: the item cannot be checked for this model. For example, with friction or with coupler efficiency losses the program does not compute the work lost separately, so the work–energy balance is "not judged", with the reason in brackets.
 - **Curves**: drive torques, joint reaction forces and moments, part positions, measures, contact forces, kinetic energy; pick from the list.
 - **Mode table**: natural frequencies and damping ratios after a linearization.
 - **Animation**: drag the slider or press Play; flexible parts are drawn as meshes colored by von Mises stress (blue low, red high). Reset puts the parts back.
@@ -107,7 +109,7 @@ Click **Write report…** and choose a folder. You get:
 - the formal report `report.docx` (plus `report.pdf` with LibreOffice installed), in eight sections: summary, model, trust checks, results, AI explanation, limitations, review checklist, traceability; with prepared / reviewed / approved boxes for signatures;
 - `model.json`, `result.json`, the source ledger `report.ledger.json` and the revision record `report.record.json`.
 
-The report language follows the interface language. Chinese and English reports have exactly the same numbers and the same result fingerprint. With "Draft with AI" ticked, the AI writes the explanation paragraphs, but the program fills in every number: a paragraph that states its own numbers or judgements such as "safe" or "acceptable" is rejected, and the report says so. The header reads "Draft, to be reviewed by an engineer".
+The report language follows the interface language. Chinese and English reports have exactly the same numbers and the same result fingerprint. With "Draft with AI" ticked, the AI writes the explanation paragraphs. When it says *why* (in which phase a peak occurs, its sign, whether it comes mainly from gravity or inertia, which joint carries the largest force, whether the model includes friction, and so on), it may only repeat the reasons the program has worked out — the program re-runs the prescribed motion with gravity set to zero to split gravity from inertia, and values that are only numerical noise are left out of comparisons. The program fills in every number: a paragraph that states its own numbers or judgements such as "safe" or "acceptable" is rejected, and the report says so. The header reads "Draft, to be reviewed by an engineer".
 
 Sample reports are in the three example folders (`sample-report.zh.pdf`, `sample-report.en.pdf`).
 
@@ -118,7 +120,8 @@ Everything the window can do can be written in a model file, and features withou
 | Content | Field |
 | --- | --- |
 | Bodies | `bodies`: mass, center of mass and inertia for rigid bodies; `flex` for flexible ones (modal beam, solid, large-deformation beam) |
-| Joints | `joints`: fixed, revolute, translational, cylindrical, spherical, universal; optional friction, clearance on revolute joints |
+| Joints | `joints`: fixed, revolute, translational, cylindrical, spherical, universal, screw; point-on-plane, point-on-line, planar, parallel axes, perpendicular axes; optional friction, clearance on revolute joints |
+| Couplers | `couplers`: fixed ratios for gears, belts, chains, optionally with efficiency (see "Transmissions") |
 | Drives | `motions`: constant speed or displacement function |
 | Force elements | `forces`: forces and torques, spring-dampers, torsion springs, bushings, beams, gear mesh, actuators |
 | Contact | `geometries`, `contacts` |
@@ -128,6 +131,56 @@ Everything the window can do can be written in a model file, and features withou
 The `pushrod-*.json` files of example 3 are model files you can adapt. When a model file is opened, the window takes the analysis type, duration, output steps and integrator from the file; change them to compute differently.
 
 ![Opening a model file: modes of the pushrod](img/en-file.png)
+
+# Transmissions: gears, belts, lead screws, worms
+
+When two joints move in a fixed ratio, you do not need tooth geometry: add one line to `couplers` in the model file:
+
+```json
+{"id": "g1", "joint_i": "R1", "joint_j": "R2", "ratio": -2, "efficiency": 0.97}
+```
+
+- `ratio`: driven joint angle ÷ driving joint angle (°/°); negative for external gears that reverse the direction. Translational joints count in mm; a rack and pinion is mm/°.
+- `efficiency`: forward efficiency (driving side drives the driven side), between 0 and 1. **Write a decimal, not a percentage** — 97 is rejected ("97 is greater than the maximum of 1"). Omit it for a lossless coupler.
+- `efficiency_back`: back-drive efficiency (the load drives the driving side back); it may be below 0, and **≤ 0 means self-locking** — the load cannot move it. If omitted it equals `efficiency`; giving it without `efficiency` is rejected.
+- For lead screws use a **screw joint** (`type: "screw"`, `lead_mm`, positive for right-hand). With `thread_friction` (friction coefficient, thread angle, pitch diameter) the program computes forward and back-drive efficiencies from the inclined-plane formula; back-drive ≤ 0 is again self-locking.
+
+After a run the status area has one line per coupler, e.g. "Coupler w: forward efficiency 0.479, back-drive efficiency -0.0635 — self-locking (the load cannot back-drive it)".
+
+| Example (measured, WenQuest CAD 0.7) | Result |
+| --- | --- |
+| Two gear stages, efficiency 0.97 each | Input drive torque 60 N·m lossless, 63.77 N·m with losses = 60 ÷ (0.97 × 0.97) |
+| Worm 1:30, forward 0.649, back-drive 0.465, 5 N·m load on the wheel | Not self-locking: after 0.5 s the wheel has turned back 167.69°, the same as the analytical solution |
+| Same worm, forward 0.479, back-drive −0.0635 | Self-locking: the wheel does not move (0°) |
+
+For self-locking the program uses friction that can truly stick (like `stick_slip` in the next section), which the HHT integrator does not support yet: with the integrator on "Auto" the program uses DOP853 instead and says so; if the model file asks for HHT explicitly the run is refused with the reason — use DOP853 or Radau.
+
+# Options for friction, cams and controllers
+
+| To do | In the model file | When |
+| --- | --- | --- |
+| Friction that truly sticks | `law: "stick_slip"` in a joint's `friction` | Things that must hold still: brakes, self-locking, parking on a slope. The default smooth friction is zero at zero speed and creeps slowly |
+| Guide and bearing length | `guide_length_mm` / `pin_length_mm` in `friction` | A side moment can jam a guide (drawer effect): normal force = lateral force + 2 × moment ÷ length |
+| Gear mesh stiffness that varies along the mesh | `single_tooth_stiffness_n_per_mm` on a gear mesh (optionally `contact_ratio`) | Transmission-error ripple and mesh excitation; the stiffness must come from ISO 6336 or FEA — the program does not guess it |
+| Cams | a `geometries` entry with `type: "cam"` (law: cycloidal, modified trapezoid, 3-4-5 polynomial, harmonic; base radius, lift …) and a `contacts` entry to the follower roller | Profile generated from the motion law; whether the follower lifts off and at what speed it starts to jump |
+| Digital controllers | `sample_time_s`, `delay_steps`, `actuator_lag_s` on a controller | Real controllers compute in steps and have delays; without them the report notes "computation delay not modelled" |
+
+# Draft a model from one sentence (Pro)
+
+If you cannot write a model file and have no assembly, describe the mechanism in a sentence; the AI drafts the model and a person confirms it before anything is computed. Three templates are available: **slider-crank, four-bar linkage, double pendulum**.
+
+1. Click **Draft from a sentence…** and write the mechanism, the lengths, the section and density (or masses), the speed and direction of rotation, the direction of gravity and how long to compute. **For now the sentence must be written in Chinese**: the checks look for Chinese words such as 曲柄滑块 (slider-crank), 四杆 (four-bar), 双摆 (double pendulum), 顺时针 / 逆时针 (clockwise / counter-clockwise). Example:
+   “曲柄滑块：曲柄长 30 mm，连杆长 120 mm，杆宽 10 mm、厚 6 mm，铝合金，密度 2700 kg/m³；滑块 0.5 kg，沿 x 方向滑动，与曲柄轴共线。y 轴向上，重力竖直向下。曲柄顺时针匀速 1200 rpm。算 0.1 s。”
+   (Slider-crank: crank 30 mm, connecting rod 120 mm, bars 10 mm wide and 6 mm thick, aluminium, density 2700 kg/m³; slider 0.5 kg sliding along x, in line with the crank axis. y is up, gravity points down. The crank turns clockwise at a constant 1200 rpm. Compute 0.1 s.)
+2. The AI only fills the template's parameters, and **every number must quote the words it came from**. The program checks each one: is the quote really in the sentence, does the unit match, is the direction (clockwise / counter-clockwise, gravity) right, is there a parameter the sentence never mentioned, can the mechanism be assembled?
+   - Parameters that pass are built into the model; the others are listed under "not used" with the reason;
+   - Anything the sentence does not say (e.g. the direction of rotation) the AI may not guess: it becomes a **question**;
+   - A mechanism with no template (e.g. a cam) or a four-bar whose lengths cannot close is reported, not drafted.
+3. After reading the sources and the questions, click **Confirm draft…** and enter who confirms. If questions remain you are first asked whether they have all been dealt with; answering "No" builds nothing.
+4. The confirmed model goes into the window: change the analysis settings, compute and write a report as usual. **The model records its source**: the sentence, the AI model, which parameter quoted which words, who confirmed it and when.
+
+The slider-crank drafted from the sentence above: crank mass 0.00486 kg (= 2700 × 0.030 × 0.010 × 0.006), slider stroke 60 mm (= 2 × 30), and 0.1 s is exactly two revolutions.
+It needs an AI service key (**Set AI key…**); without one the window asks you to enter it first.
 
 # License
 
