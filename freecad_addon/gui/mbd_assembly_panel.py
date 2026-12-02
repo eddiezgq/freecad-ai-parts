@@ -275,6 +275,21 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         return True
 
     # ---------------------------------------------------------------- 一句话起草（问渠 CAD 0.7 第 5 项，线索第 77 条）
+    NO_KEY = "没有可用的 AI 密钥：问渠 CAD 在“AI Parts → 首次设置”里填，单独安装的问渠多体动力学在“设置 AI 密钥…”里填"
+
+    def _ai_client(self, what: str):
+        """取 AI 客户端；没有密钥等取不到时在状态区说明并返回 None（原来异常直接抛出，界面没反应——0.7 帮助录屏发现）"""
+        if not self.client_factory:
+            self.status.setText(f"{what}要用 AI：{self.NO_KEY}")
+            return None
+        try:
+            client = self.client_factory()
+        except Exception:  # noqa: BLE001 — 没有密钥（GatewayError）等都交给界面说明
+            client = None
+        if client is None:
+            self.status.setText(f"{what}要用 AI：{self.NO_KEY}")
+        return client
+
     def _ask_draft(self):
         text, ok = QtWidgets.QInputDialog.getMultiLineText(
             self, T("用一句话起草"), T("机构、尺寸、质量或密度、转速和转向、重力方向、算多久（原话没说的会追问，不猜）："))
@@ -295,9 +310,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         except mbd_edition.NeedsPro as exc:
             self.status.setText(str(exc))
             return False
-        client = self.client_factory() if self.client_factory else None
+        client = self._ai_client("一句话起草")
         if client is None:
-            self.status.setText("一句话起草要用 AI：先在“设置 AI 密钥…”里填密钥")
             return False
         self.busy = True
         self.draft_btn.setEnabled(False)
@@ -381,7 +395,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 self.status.setText(str(exc))
                 return False
         self.doc = doc or App.newDocument("MbdAssembly")
-        client = self.client_factory() if (self.use_ai.isChecked() and self.client_factory) else None
+        client = None
+        if self.use_ai.isChecked() and self.client_factory:
+            client = self._ai_client("AI 挑运动副")
+            if client is None:
+                return False
         try:
             self.objs, self.parts, self.found, self.draft = ST.draft_from_step(path, self.doc, client)
         except Exception as exc:  # noqa: BLE001 — AI 或导入出错都显示给人
@@ -712,7 +730,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText(str(exc))
             return None
         ai = self.use_ai.isChecked() if use_ai is None else use_ai
-        client = self.client_factory() if ai and self.client_factory else None
+        client = None
+        if ai and self.client_factory:
+            client = self._ai_client("AI 解释")
+            if client is None:
+                return None
         try:
             got = ST.write_report(self.model, self.data, out_dir, client=client, lang=lang)
         except Exception as exc:  # noqa: BLE001 — 交给界面显示
