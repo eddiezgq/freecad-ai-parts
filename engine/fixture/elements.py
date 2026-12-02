@@ -84,8 +84,9 @@ def _system_spec(hs: HoleSystem) -> dict:
     return spec
 
 
-def _grid_port(pid: str, hs: HoleSystem, length_mm: float, width_mm: float, center, normal, u, v) -> dict:
-    """面中心 center、外法向 normal、面内方向 u（孔网 x）、v（孔网 y）上的孔网"""
+def _grid_port(pid: str, hs: HoleSystem, length_mm: float, width_mm: float, center, normal) -> dict:
+    """面中心 center、外法向 normal 的孔网；面内方向按 plane_axes，length_mm 沿 u、width_mm 沿 v"""
+    u, v = plane_axes(normal)
     nx, ny, x0, y0 = grid_layout(length_mm, width_mm, hs)
     origin = [_r(center[k] + x0 * u[k] + y0 * v[k]) for k in range(3)]
     spec = {"role": _pv("grid", "孔网面"), "pitch_x_mm": _pv(hs.pitch_x_mm, hs.source),
@@ -209,26 +210,24 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
 
     ports: list[dict] = []
     if kind == "base_plate":
-        ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1), (1, 0, 0), (0, 1, 0)))
+        ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1)))
     else:
         ports.append(_mount_port(system, L, W, kind))
         if kind in STACKABLE:
-            ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1), (1, 0, 0), (0, 1, 0)))
+            ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1)))
         elif kind == "base_angle":
             if tuple(faces) != ("front",):
                 raise FixtureError("角铁的工作面第一版只有 front（−y 面）")
-            ports.append(_grid_port("grid_front", system, L, H, (0, -W / 2, H / 2), (0, -1, 0), (1, 0, 0), (0, 0, 1)))
+            ports.append(_grid_port("grid_front", system, L, H, (0, -W / 2, H / 2), (0, -1, 0)))
         elif kind == "base_cube":
-            faces_ok = {"top": ((0, 0, H), (0, 0, 1), (1, 0, 0), (0, 1, 0), L, W),
-                        "front": ((0, -W / 2, H / 2), (0, -1, 0), (1, 0, 0), (0, 0, 1), L, H),
-                        "back": ((0, W / 2, H / 2), (0, 1, 0), (1, 0, 0), (0, 0, 1), L, H),
-                        "left": ((-L / 2, 0, H / 2), (-1, 0, 0), (0, 1, 0), (0, 0, 1), W, H),
-                        "right": ((L / 2, 0, H / 2), (1, 0, 0), (0, 1, 0), (0, 0, 1), W, H)}
+            faces_ok = {"top": ((0, 0, H), (0, 0, 1), L, W), "front": ((0, -W / 2, H / 2), (0, -1, 0), L, H),
+                        "back": ((0, W / 2, H / 2), (0, 1, 0), L, H), "left": ((-L / 2, 0, H / 2), (-1, 0, 0), W, H),
+                        "right": ((L / 2, 0, H / 2), (1, 0, 0), W, H)}
             if not faces or len(set(faces)) != len(faces) or any(f not in faces_ok for f in faces):
                 raise FixtureError("方箱的工作面取 top、front、back、left、right 中不重复的若干个")
             for f in faces:
-                c, n, u, v, a, b = faces_ok[f]
-                ports.append(_grid_port(f"grid_{f}", system, a, b, c, n, u, v))
+                c, n, a, b = faces_ok[f]
+                ports.append(_grid_port(f"grid_{f}", system, a, b, c, n))
     model = _model(kind, [L, W, H], ports, material, extra)
     return {
         "id": f"fixture_element.fap-generated.{model.lower()}",
@@ -288,7 +287,7 @@ def solid(comp: Mapping) -> dict:
         d = spec["locating_bore_diameter_mm"]["value"]
         depth = min(HOLE_SHOW_DEPTH * d, H if port["id"] == "grid_top" else min(L, W))
         o, n = port["frame"]["origin_mm"], port["frame"]["axis"]
-        u, v = _plane_axes(n)
+        u, v = plane_axes(n)
         nx, ny = spec["count_x"]["value"], spec["count_y"]["value"]
         px, py = spec["pitch_x_mm"]["value"], spec["pitch_y_mm"]["value"]
         for i in range(nx):
@@ -299,11 +298,15 @@ def solid(comp: Mapping) -> dict:
     return {"add": add, "cut": cut}
 
 
-def _plane_axes(normal) -> tuple[tuple, tuple]:
-    """孔网面内的 (u, v)：与生成时一致——顶面 (x, y)；前后面 (x, z)；左右面 (y, z)"""
-    n = [round(float(c)) for c in normal]
-    if n[2]:
-        return (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
-    if n[1]:
-        return (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
-    return (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
+def plane_axes(normal) -> tuple[tuple, tuple]:
+    """孔网面内的 (u, v)（孔网的 x、y 方向），右手：u × v = 外法向。按元件坐标的外法向取：
+    +z：(+x, +y)；−z：(+x, −y)；−y：(+x, +z)；+y：(−x, +z)；+x：(+y, +z)；−x：(−y, +z)。
+    装到孔网上的底面（外法向 −z）的安装位置按 (+x, +y) 写：贴到孔网上后两者重合（ADR-0164 第 2a 节）。"""
+    n = tuple(round(float(c)) for c in normal)
+    table = {(0, 0, 1): ((1, 0, 0), (0, 1, 0)), (0, 0, -1): ((1, 0, 0), (0, -1, 0)),
+             (0, -1, 0): ((1, 0, 0), (0, 0, 1)), (0, 1, 0): ((-1, 0, 0), (0, 0, 1)),
+             (1, 0, 0): ((0, 1, 0), (0, 0, 1)), (-1, 0, 0): ((0, -1, 0), (0, 0, 1))}
+    if n not in table:
+        raise FixtureError(f"孔网面的法向要沿坐标轴，收到 {normal}")
+    u, v = table[n]
+    return tuple(float(c) for c in u), tuple(float(c) for c in v)
