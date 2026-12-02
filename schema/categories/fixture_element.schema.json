@@ -3,7 +3,7 @@
   "type": "object",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/categories/fixture_element.schema.json",
   "title": "品类：夹具元件（fixture_element）",
-  "description": "由 component.schema.json 按 category 引用（ADR-0164）。孔系组合夹具的元件：基础件、支承件、定位件、压紧件、连接件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块夹角、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。",
+  "description": "由 component.schema.json 按 category 引用（ADR-0164）。孔系组合夹具的元件：基础件、支承件、定位件、压紧件、连接件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。",
   "x-key-fields": [
     "element_kind",
     "height_mm"
@@ -93,6 +93,10 @@
         "v_angle_deg": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "V 形块：V 形夹角"
+        },
+        "v_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "V 形块：V 口在顶面的开口宽度（与夹角一起决定和圆柱工件的接触线）"
         },
         "clamping_force_n": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
