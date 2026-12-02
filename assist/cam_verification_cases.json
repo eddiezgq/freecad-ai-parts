@@ -1962,6 +1962,36 @@
     "en": "Lathe X wear register reader: diameter / radius / unknown when absent or unsourced"
    },
    "source": "CAM 书 37-④；ADR-0161 G1 / CAM book 37-④; ADR-0161 G1"
+  },
+  {
+   "id": "CAM-220",
+   "test": "tests/test_cam_tilt_parts_0161.py::test_17_1_rule_decides_verdict_with_asymmetric_y",
+   "category": "must",
+   "title": {
+    "zh": "倾斜面两组解：Y 行程不对称时，挑解规则不同整机仿真结论不同（master_pos 通过，master_neg / shortest 超程错误）",
+    "en": "Tilted plane, two solutions: with an asymmetric Y travel the pick rule changes the machine-simulation verdict (master_pos passes, master_neg / shortest overtravel)"
+   },
+   "source": "CAM 书第 17 章命题 17.3.2、附录 F.17.3 第 1 条；ADR-0161 D1 / CAM book ch. 17 proposition 17.3.2, appendix F.17.3 item 1; ADR-0161 D1"
+  },
+  {
+   "id": "CAM-221",
+   "test": "tests/test_cam_tilt_parts_0161.py::test_26_4_whole_run_is_unknown_not_pass",
+   "category": "must",
+   "title": {
+    "zh": "机床有部件但没分类别或缺主轴头：整机仿真报未知，不报通过",
+    "en": "Machine has components but unclassified or no spindle head: machine simulation reports unknown, not pass"
+   },
+   "source": "CAM 书附录 F.26.3 第 4 条；ADR-0161 E1 / CAM book appendix F.26.3 item 4; ADR-0161 E1"
+  },
+  {
+   "id": "CAM-222",
+   "test": "tests/test_cam_tilt_parts_0161.py::test_24_3_missing_times_are_unknown_and_cycle_is_lower_bound",
+   "category": "time",
+   "title": {
+    "zh": "双主轴节拍没有夹紧、同步、送料时间：节拍标下限，缺的三项各报一条未知",
+    "en": "Twin-spindle cycle time without clamp, sync and bar-feed time: marked as a lower bound, each missing item reported unknown"
+   },
+   "source": "CAM 书附录 F.24.3 第 3 条；ADR-0161 F1 / CAM book appendix F.24.3 item 3; ADR-0161 F1"
   }
  ]
 }

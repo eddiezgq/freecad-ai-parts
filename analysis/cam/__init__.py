@@ -1074,7 +1074,18 @@ def _channels_finish(setup, mach, mach2, twin, ctx, progs_in, outs, parsed_lr):
     rb = float(ax["rapid"])
     tb = 60.0 * (abs(twin["approach"] - twin["home"]) / rb + abs(twin["grip"] - twin["approach"]) / twin["f"]
                  + abs(twin["grip"] - twin["home"]) / rb)
-    r["channels"] = CH.report(t1, tp, tb, t2)
+    from analysis.cam import dynamics as DY
+
+    sub_t = {k: DY.sub_spindle_time(raw, k) for k in CH.SUB_KEYS}
+    r["channels"] = CH.report(t1, tp, tb, t2, sub_t)
+    cyc = r["channels"]["cycle_s"]
+    for k in CH.SUB_KEYS:                             # ADR-0161 F1：副主轴没写的时间不估，节拍标下限
+        if sub_t[k] is not None:
+            continue
+        text = (f"未知：副主轴没写夹紧时间（clamp_s），节拍没计入这一项，循环节拍 {cyc:g} s 是下限，不是实际节拍" if k == "clamp_s" else
+                f"未知：副主轴没写同步时间（sync_s），节拍没计入这一项，循环节拍 {cyc:g} s 是下限，不是实际节拍" if k == "sync_s" else
+                f"未知：副主轴没写送料时间（bar_feed_s），节拍没计入这一项，循环节拍 {cyc:g} s 是下限，不是实际节拍")
+        r["checks"].append({"line": None, "level": "unknown", "text": text})
     found: list = []
     if cfg:
         fixed1, fixed2 = _channel_fixed(raw, twin, ctx, r["replay_in"]["stock"])

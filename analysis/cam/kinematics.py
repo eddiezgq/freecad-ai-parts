@@ -268,13 +268,39 @@ def _distance(a: dict, b: dict, machine: dict) -> float:
     return d
 
 
-def inverse(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dict | None = None) -> dict:
-    """刀尖点（工件坐标，mm）+ 刀轴方向 → 各轴位置。几组解里先要都在行程内的，再取离 prefer（上一点）最近的"""
+def inverse(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dict | None = None, rule: dict | None = None) -> dict:
+    """刀尖点（工件坐标，mm）+ 刀轴方向 → 各轴位置。几组解里先要都在行程内的，再取离 prefer（上一点）最近的。
+    rule（ADR-0161 D1，`dynamics.tilt_rule` 的结果）：数控系统按规则挑一组再查行程——shortest 取离 prefer 最近的一组；
+    master_pos / master_neg 取主回转轴角度 ≥ 0 / ≤ 0 的那组（两组都满足或都不满足时取近的）；挑中的那组超程就报超程，不改挑另一组"""
     prefer = prefer or {}
     sols = inverse_all(machine, tip, axis, tool_length, prefer)
     if not sols:
         raise KinematicsError("这个刀尖点和刀轴方向，机床的轴达不到")
+    if rule:
+        pool = sols
+        m = rule.get("master_axis")
+        if rule.get("rule") in ("master_pos", "master_neg") and m:
+            sgn = 1.0 if rule["rule"] == "master_pos" else -1.0
+            side = [s for s in sols if sgn * s.get(m, 0.0) >= -1e-9]
+            pool = side or sols
+        pick = min(pool, key=lambda s: _distance(s, prefer, machine))
+        bad = in_limits(machine, pick)
+        if bad:
+            raise KinematicsError(f"按机床文件的挑解规则（{rule.get('rule')}）取的那组解超程：{'；'.join(bad)}")
+        return pick
     ok = [s for s in sols if not in_limits(machine, s)]
     if not ok:
         raise KinematicsError("有解但超程：" + "；".join(in_limits(machine, sols[0])))
     return min(ok, key=lambda s: _distance(s, prefer, machine))
+
+
+def feasible_groups(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dict | None = None) -> list[dict]:
+    """行程内可行的解里回转轴角度（差 360° 的算同一组）互不相同的各组（倾斜面两组解都可行时有两组以上）"""
+    out = []
+    rot = [a["id"] for a in machine["axes"] if a["type"] == "rotary"]
+    for s in inverse_all(machine, tip, axis, tool_length, prefer or {}):
+        if in_limits(machine, s):
+            continue
+        if not any(all(abs((s.get(r, 0.0) - o.get(r, 0.0) + 180.0) % 360.0 - 180.0) < 1e-6 for r in rot) for o in out):
+            out.append(s)
+    return out

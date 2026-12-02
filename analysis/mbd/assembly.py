@@ -7,7 +7,8 @@
                 "solids": [{"label", "volume_mm3", "cm_mm": [3], "inertia_unit_mm5": 3×3（单位密度、对质心、地面轴的惯性张量），
                             "material": 材料名或 None, "density_kg_m3": 数或 None}]}],
      "joints": [{"id", "label", "type": FreeCAD JointType, "part1", "part2",
-                 "frame1": {"origin_mm": [3], "z": [3], "x": [3]}, "frame2": {...}}]}
+                 "frame1": {"origin_mm": [3], "z": [3], "x": [3]}, "frame2": {...},
+                 "distance_mm", "distance2_mm": 齿轮、皮带的两个半径，丝杠的导程（只有这几种关节有）}]}
 
 规则：不估密度（没材料就报错）；不支持的运动副报错而不是丢掉。
 """
@@ -22,11 +23,11 @@ GRAVITY_MM_S2 = [0.0, 0.0, -9810.0]
 DEFAULT_MATERIALS = {"Default", "", None}
 JOINT_MAP = {"Fixed": "fixed", "Revolute": "revolute", "Cylindrical": "cylindrical", "Slider": "translational",
              "Ball": "spherical"}
+# 传动关节（0.7.1 细则 V-1）：齿轮、皮带 → 传动比约束；丝杠 → 螺旋副。FreeCAD 界面里“齿轮”就是反向转、“皮带”同向转
+# （JointObject.reverseRotToggled），两个半径存在关节的 Distance、Distance2
+TRANSMISSIONS = {"Gears": -1.0, "Belt": 1.0}
 UNSUPPORTED_HINT = {
-    "Gears": "FreeCAD 的齿轮副只有半径，没有齿数和模数；请在模型里用 gear_mesh 力元",
-    "Belt": "带传动请用两个转动副加 gear_mesh 以外的方式建模（D8 前不支持）",
-    "RackPinion": "齿轮齿条 D3 不支持",
-    "Screw": "螺旋副不支持（可用移动副 + 转动副 + 驱动关系近似）",
+    "RackPinion": "齿轮齿条还不支持（方向约定没核实，不猜）；可用移动副 + 转动副写模型文件的传动比约束",
     "Distance": "距离约束不是运动副，请改成运动副",
     "Parallel": "平行约束不是运动副，请改成运动副",
     "Perpendicular": "垂直约束不是运动副，请改成运动副",
@@ -92,8 +93,9 @@ def mass_properties(part: dict) -> tuple[float, np.ndarray, np.ndarray, list[str
     return m, c, I, []
 
 
-def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None) -> tuple[dict, list[str]]:
-    """中性描述 → (mbd-model/1, 消息)。有问题抛 AssemblyError（列出全部问题，不只第一个）"""
+def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None, meshes: list | None = None) -> tuple[dict, list[str]]:
+    """中性描述 → (mbd-model/1, 消息)。有问题抛 AssemblyError（列出全部问题，不只第一个）。
+    给了 meshes（列表）时，把齿轮、皮带的啮合几何追加进去，算完用 mesh_forces 求啮合力、补进轴承反力"""
     problems, messages = [], []
     used: set = set()
     pid = {}
@@ -118,9 +120,18 @@ def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None) -> tuple[dict, lis
         problems.append("装配体里没有固定零件（Grounded）：请把机架设为固定")
     joints = []
     jused: set = set()
+    gears = []
     for j in asm.get("joints", []):
         name = j.get("label") or j["id"]
         typ = j.get("type")
+        if typ in TRANSMISSIONS:
+            gears.append(j)
+            continue
+        if typ == "Screw":
+            screw = _screw(j, pid, jused, problems)
+            if screw:
+                joints.append(screw)
+            continue
         if typ not in JOINT_MAP:
             problems.append(f"运动副“{name}”（{typ}）不能用于动力学：" + UNSUPPORTED_HINT.get(typ, "不认识的类型"))
             continue
@@ -149,14 +160,20 @@ def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None) -> tuple[dict, lis
               "point_mm": [float(x) for x in o1]}
         if typ in ("Revolute", "Cylindrical", "Slider"):
             jt["axis"] = [float(x) for x in z1]
+        jt["_part1"], jt["_part2"] = a, b
         joints.append(jt)
+    couplers = [c for c in (_coupler(g, joints, jused, problems, messages, meshes) for g in gears) if c]
+    for jt in joints:
+        jt.pop("_part1", None)
+        jt.pop("_part2", None)
     if problems:
         raise AssemblyError(problems)
     if gravity_mm_s2 is None:
         gravity_mm_s2 = GRAVITY_MM_S2
         messages.append("重力取 −Z 方向 9810 mm/s²（FreeCAD 装配体里没有重力方向，若机构不是 Z 向上请改）")
     model = {"format": "mbd-model/1", "name": asm.get("name") or "FreeCAD 装配体", "gravity_mm_s2": list(gravity_mm_s2),
-             "bodies": bodies, "joints": joints, "analysis": analysis or {"type": "dynamic", "end_time_s": 1.0},
+             "bodies": bodies, "joints": joints, **({"couplers": couplers} if couplers else {}),
+             "analysis": analysis or {"type": "dynamic", "end_time_s": 1.0},
              "source": "FreeCAD Assembly 工作台装配体（ADR-0097 D5a）：质量、惯量由实体与材料密度精确积分"}
     return model, messages
 
@@ -167,3 +184,125 @@ def _unit(v):
     if n < 1e-12:
         raise AssemblyError(["运动副坐标系的 Z 轴是零向量"])
     return a / n
+
+
+def _support(part, axis, joints, problems, name):
+    """part 绕 axis 转动靠的那个转动 / 圆柱副，以及 part 相对机架的转角 = sigma × 该副的转角（part 经固定副连着的零件也算）"""
+    cluster, stack = {part}, [part]
+    while stack:                                   # 经固定副连在一起的零件当一个刚体
+        p = stack.pop()
+        for jt in joints:
+            if jt["type"] == "fixed" and p in (jt["_part1"], jt["_part2"]):
+                q = jt["_part2"] if jt["_part1"] == p else jt["_part1"]
+                if q not in cluster:
+                    cluster.add(q)
+                    stack.append(q)
+    hits = [jt for jt in joints if jt["type"] in ("revolute", "cylindrical")
+            and (jt["_part1"] in cluster) != (jt["_part2"] in cluster)
+            and abs(abs(np.dot(jt["axis"], axis)) - 1) < 1e-6]
+    if len(hits) != 1:
+        problems.append(f"传动“{name}”：零件 {part} 要正好有一个与齿轮轴平行的转动副支承（现在 {len(hits)} 个）")
+        return None, 0
+    jt = hits[0]
+    sign = 1.0 if jt["_part2"] in cluster else -1.0          # 运动副转角 = body_j 相对 body_i
+    return jt, sign * float(np.sign(np.dot(jt["axis"], axis)))
+
+
+def _coupler(g, joints, jused, problems, messages, meshes=None):
+    """齿轮、皮带关节 → 传动比约束：θ_B = k·(r_A / r_B)·θ_A（绕同一参考轴），k = −1 齿轮、+1 皮带"""
+    name = g.get("label") or g["id"]
+    r1, r2 = g.get("distance_mm"), g.get("distance2_mm")
+    if not r1 or not r2 or r1 <= 0 or r2 <= 0:
+        problems.append(f"传动“{name}”：两个半径要大于 0（FreeCAD 关节的“半径 1、半径 2”）")
+        return None
+    z1, z2 = _unit(g["frame1"]["z"]), _unit(g["frame2"]["z"])
+    if abs(abs(z1 @ z2) - 1) > 1e-6:
+        problems.append(f"传动“{name}”：两个齿轮轴不平行（锥齿轮、交错轴还不支持）")
+        return None
+    ja, sa = _support(g.get("part1"), z1, joints, problems, name)
+    jb, sb = _support(g.get("part2"), z1, joints, problems, name)
+    if ja is None or jb is None:
+        return None
+    if ja is jb:
+        problems.append(f"传动“{name}”：两个齿轮挂在同一个转动副上")
+        return None
+    k = TRANSMISSIONS[g["type"]] * r1 / r2
+    cid = _id(g["id"], jused)
+    kind = "齿轮" if g["type"] == "Gears" else "皮带"
+    messages.append(f"{kind}“{name}”换成传动比约束 {cid}：半径 {r1:g} / {r2:g} mm，{ja['id']} → {jb['id']}，"
+                    f"传动比 {k * sa * sb:.6g}（{'反向' if k < 0 else '同向'}）；效率在窗口的传动表里填，不填就是无损")
+    if meshes is not None and g["type"] == "Gears":          # 皮带没有啮合点（带拉力另算），只给齿轮记啮合几何
+        ca, cb = np.asarray(g["frame1"]["origin_mm"], float), np.asarray(g["frame2"]["origin_mm"], float)
+        meshes.append({"coupler": cid, "name": name, "joint_a": ja["id"], "joint_b": jb["id"], "sigma_a": sa, "sigma_b": sb,
+                       "ratio": k * sa * sb, "r_a_mm": float(r1), "r_b_mm": float(r2), "center_a_mm": ca.tolist(),
+                       "center_b_mm": cb.tolist(), "axis": z1.tolist(),
+                       "fixed_axes": _on_ground(ja) and _on_ground(jb)})
+    return {"id": cid, "joint_i": ja["id"], "joint_j": jb["id"], "ratio": k * sa * sb}
+
+
+def _screw(j, pid, jused, problems):
+    name = j.get("label") or j["id"]
+    a, b = j.get("part1"), j.get("part2")
+    lead = j.get("distance_mm")
+    if a not in pid or b not in pid:
+        problems.append(f"丝杠“{name}”连的零件不在装配体里（{a}、{b}）")
+        return None
+    if not lead:
+        problems.append(f"丝杠“{name}”：导程是 0（FreeCAD 关节的“节距”）")
+        return None
+    o1 = np.asarray(j["frame1"]["origin_mm"], float)
+    return {"id": _id(j["id"], jused), "type": "screw", "body_i": pid[a], "body_j": pid[b], "point_mm": [float(x) for x in o1],
+            "axis": [float(x) for x in _unit(j["frame1"]["z"])], "lead_mm": float(lead)}
+
+
+def _on_ground(jt) -> bool:
+    return "ground" in (jt["body_i"], jt["body_j"])
+
+
+def mesh_forces(model: dict, data: dict, meshes: list) -> list[str]:
+    """齿轮啮合力（0.7.1，对标 Adams 齿轮副：反力作用在啮合点、由轴承承受）。传动比约束只传转矩，这里按节圆半径换成
+    啮合点的切向力：作用在 A 上的力矩 = τ_A，F_A = τ_A / r_A 沿 z × u（u 从 A 中心指向 B 中心），F_B = −τ_B / r_B 同方向；
+    无损时 F_A = −F_B。轴承反力补上 −F（和它对轴承中心力矩的径向部分）。只算轴线固定在机架上的齿轮（定轴轮系）；
+    轴线在动的（行星轮系）不补，返回消息说明。只算切向力，径向力（压力角）没算——FreeCAD 齿轮关节里没有压力角"""
+    out = []
+    joints = {j["id"]: j for j in model["joints"]}
+    cps = data.get("couplers") or {}
+    data["gear_meshes"] = {}
+    for m in meshes:
+        cid = m["coupler"]
+        if cid not in cps:
+            continue
+        if not m["fixed_axes"]:
+            out.append(f"齿轮“{m['name']}”的轴线随别的零件动（行星轮系）：啮合力没有补进轴承反力，反力只含转矩传递；运动结果不受影响")
+            continue
+        z = np.asarray(m["axis"], float)
+        ca, cb = np.asarray(m["center_a_mm"], float), np.asarray(m["center_b_mm"], float)
+        d = cb - ca - ((cb - ca) @ z) * z
+        u = d / np.linalg.norm(d)
+        t = np.cross(z, u)
+        pa = ca + m["r_a_mm"] * u                                 # 啮合点（节点），两个齿轮各在自己的端面高度上
+        pb = cb - m["r_b_mm"] * u
+        gj = cps[cid]["generalized_j"]
+        fa_all, fb_all = [], []
+        for k, g in enumerate(gj):
+            tau_b = m["sigma_b"] * g                              # 作用在齿轮 B 上、绕 z 的转矩
+            tau_a = m["sigma_a"] * (-m["ratio"] * g)              # 行 q_b − ratio·q_a：q_a 上的广义力 = −ratio × q_b 上的
+            fa = (tau_a / (m["r_a_mm"] * 1e-3)) * t
+            fb = (-tau_b / (m["r_b_mm"] * 1e-3)) * t
+            fa_all.append(fa.tolist())
+            fb_all.append(fb.tolist())
+            for jid, f, p in ((m["joint_a"], fa, pa), (m["joint_b"], fb, pb)):
+                jt = joints[jid]
+                o = np.asarray(jt["point_mm"], float)
+                h = np.asarray(jt["axis"], float)
+                mom = np.cross((p - o) * 1e-3, f)
+                mom -= (mom @ h) * h                                # 绕轴的部分是传过去的转矩，本来就不在反力里
+                jd = data["joints"][jid]
+                jd["force_n"][k] = (np.asarray(jd["force_n"][k]) - f).tolist()
+                jd["torque_n_m"][k] = (np.asarray(jd["torque_n_m"][k]) - mom).tolist()
+        data["gear_meshes"][cid] = {"name": m["name"], "point_a_mm": pa.tolist(), "point_b_mm": pb.tolist(),
+                                    "force_on_a_n": fa_all, "force_on_b_n": fb_all,
+                                    "tangential_n": [float(np.linalg.norm(f)) for f in fb_all]}
+        out.append(f"齿轮“{m['name']}”的啮合切向力已算进轴承反力（定轴轮系；按主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；"
+                   "径向力按压力角没算，FreeCAD 齿轮关节里没有压力角）")
+    return out
