@@ -528,7 +528,7 @@ def parse(text, m):
                 x, y = tgt[0], tgt[1]
                 z0 = cyc["init"]
                 pitch = st["f"] / st["rpm"] if st["rpm"] > 0 else 0.0
-                emit("rapid", (x, y, z0), ln, cycle=True)
+                emit("rapid", (x, y, st["pos"][2]), ln, cycle=True)   # 先在当前高度定位 XY（G99 时就是上一个孔的 R 平面），再快移到 R（M49 P0-7）
                 emit("rapid", (x, y, cyc["r"]), ln, cycle=True)
                 emit("feed", (x, y, cyc["z"]), ln, cycle=True, tap=pitch)
                 emit("feed", (x, y, cyc["r"]), ln, cycle=True, tap=pitch)
@@ -539,7 +539,7 @@ def parse(text, m):
                     unknown(ln, f"钻孔循环第一个孔没写 {'、'.join(cyc['missing'])}：按 R2、Z0 算，孔深与退刀没核对")
                 x, y = tgt[0], tgt[1]
                 z0 = cyc["init"]
-                emit("rapid", (x, y, z0), ln, cycle=True)
+                emit("rapid", (x, y, st["pos"][2]), ln, cycle=True)   # 先在当前高度定位 XY（G99 时就是上一个孔的 R 平面），再快移到 R（M49 P0-7）
                 emit("rapid", (x, y, cyc["r"]), ln, cycle=True)
                 if mo == 83 and cyc["q"] > 0:
                     depth, first = cyc["r"], True
@@ -1232,6 +1232,12 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             cone = (float(tl.get("tip_d", 0.0)) / 2, math.tan(math.radians(float(tl.get("angle", 90.0)) / 2)))
         pts = _seg_points(np.array(mv["a"]), np.array(mv["b"]), h / 2)
         worst = 0.0
+        pre = None                                    # 快移：撞深按“这一段走之前”的高度算，不能拿边走边切后的高度比（M49 P0-7）
+        if mv["t"] == "rapid":
+            ci, cj = (pts[:, 0] - xmin) / h, (pts[:, 1] - ymin) / h
+            pi0, pi1 = max(int(ci.min()) - k, 0), min(int(ci.max()) + k + 1, nx)
+            pj0, pj1 = max(int(cj.min()) - k, 0), min(int(cj.max()) + k + 1, ny)
+            pre = (pi0, pj0, H[pi0:pi1, pj0:pj1].copy())
         # 切宽 ae：这段切掉的格在走刀方向的垂直方向上铺多宽（只算 XY 有走动的段；ADR-0106 Q3b）
         dxy = np.array(mv["b"][:2], float) - np.array(mv["a"][:2], float)
         lxy = float(np.hypot(*dxy))
@@ -1251,8 +1257,14 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             else:
                 zt = z if cone is None else z + np.maximum(np.sqrt(rho2) - cone[0], 0.0) / cone[1]   # 倒角刀：锥面
             hit = msk & (sub > zt)
+            if pre is not None:
+                ref = pre[2][a0 - pre[0]:a1 - pre[0], b0 - pre[1]:b1 - pre[1]]
+                hr = msk & (ref > zt)
+                if hr.any():
+                    worst = max(worst, float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max()))
             if hit.any():
-                worst = max(worst, float((sub[hit] - zt[hit] if (cone is not None or ball) else sub[hit] - z).max()))
+                if pre is None:
+                    worst = max(worst, float((sub[hit] - zt[hit] if (cone is not None or ball) else sub[hit] - z).max()))
                 if nrm is not None:
                     ii, jj = np.nonzero(hit & (sub - z > 0.005))
                     if ii.size:
