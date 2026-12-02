@@ -81,3 +81,15 @@ def test_explanation_following_the_reasons_passes_without_review(ctx):
     out = R.explain(data, F, _Fake(paras), mbd_model=ARM)
     assert out["paragraphs"] == paras and not out["rejected"] and not out["review"]
     assert math.isfinite(F["ratio_drive_d1_d2"]["value"])
+
+
+def test_ratio_skips_values_at_noise_level():
+    """0.7 走查（2026-12-02）：一句话起草的曲柄滑块（冗余约束删掉的方向反力矩是 1e-29 量级的噪声），
+    “最大反力矩之比”算出 5e29——AI 照着说就是笑话。比最大者小一百万倍以上的当作 0、不算比值（同原来对 0 的处理）"""
+    d = {"joints": {"a": {"force_n": [[1, 0, 0]], "torque_n_m": [[10, 0, 0]]},
+                    "b": {"force_n": [[0.5, 0, 0]], "torque_n_m": [[1e-20, 0, 0]]},
+                    "c": {"force_n": [[0.2, 0, 0]], "torque_n_m": [[2, 0, 0]]}}}
+    F = R.facts(d)
+    assert F["ratio_torque_a_c"]["value"] == pytest.approx(5.0)
+    assert "ratio_torque_a_b" not in F
+    assert F["ratio_force_a_b"]["value"] == pytest.approx(2.0)
