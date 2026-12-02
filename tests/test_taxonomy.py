@@ -37,10 +37,15 @@ def test_every_public_part_lands_in_exactly_one_leaf(tree):
 
 
 def test_every_category_and_every_split_value_has_a_leaf(tree):
-    """任何合格的零件都有位置：每个品类都有叶节点；按参数分的品类，参数枚举的每个值都有叶节点"""
+    """任何合格的零件都有位置：每个品类在某一棵树（机器人库，或 ADR-0164 的夹具元件库）里有叶节点，
+    且只在一棵树里；按参数分的品类，参数枚举的每个值都有叶节点"""
     by_cat: dict[str, list[dict]] = {}
-    for leaf in T.leaves(tree):
-        by_cat.setdefault(leaf["match"]["category"], []).append(leaf["match"])
+    tree_of: dict[str, str] = {}
+    for t in [tree] + [T.load(p) for p in sorted((ROOT / "data" / "taxonomy").glob("*.json")) if p.name != "robot.json"]:
+        for leaf in T.leaves(t):
+            cat = leaf["match"]["category"]
+            assert tree_of.setdefault(cat, t["id"]) == t["id"], f"{cat} 出现在两棵树里"
+            by_cat.setdefault(cat, []).append(leaf["match"])
     assert set(by_cat) == set(CATEGORIES)
     for cat, matches in by_cat.items():
         names = {n for m in matches for n in (m.get("params") or {})}

@@ -8,9 +8,9 @@
     "id": {
       "type": "string",
       "description": "<品类>.<厂商>.<型号>，全小写；虚构测试组件以 test. 开头，永不进入正式库",
-      "pattern": "^(test\\.)?(servo_motor|reducer|drive|bearing|adapter|fastener|custom_part|purchased_part|stepper_motor|smart_actuator|linear_module|gripper|structural)\\.[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+([.-][a-z0-9]+)*$"
+      "pattern": "^(test\\.)?(servo_motor|reducer|drive|bearing|adapter|fastener|custom_part|purchased_part|stepper_motor|smart_actuator|linear_module|gripper|structural|fixture_element)\\.[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+([.-][a-z0-9]+)*$"
     },
-    "category": {"enum": ["servo_motor", "reducer", "drive", "bearing", "adapter", "fastener", "custom_part", "purchased_part", "stepper_motor", "smart_actuator", "linear_module", "gripper", "structural"]},
+    "category": {"enum": ["servo_motor", "reducer", "drive", "bearing", "adapter", "fastener", "custom_part", "purchased_part", "stepper_motor", "smart_actuator", "linear_module", "gripper", "structural", "fixture_element"]},
     "vendor": {"type": "string", "minLength": 1, "description": "厂商名称（原文）"},
     "model": {"type": "string", "minLength": 1, "description": "厂商完整型号（原文）"},
     "series": {"type": "string"},
@@ -53,6 +53,7 @@
     {"if": {"properties": {"category": {"const": "linear_module"}}}, "then": {"properties": {"id": {"pattern": "^(test\\.)?linear_module\\."}}}},
     {"if": {"properties": {"category": {"const": "gripper"}}}, "then": {"properties": {"id": {"pattern": "^(test\\.)?gripper\\."}}}},
     {"if": {"properties": {"category": {"const": "structural"}}}, "then": {"properties": {"id": {"pattern": "^(test\\.)?structural\\."}}}},
+    {"if": {"properties": {"category": {"const": "fixture_element"}}}, "then": {"properties": {"id": {"pattern": "^(test\\.)?fixture_element\\."}}}},
     {"if": {"properties": {"category": {"const": "servo_motor"}}, "required": ["category"]}, "then": {"$ref": "categories/servo_motor.schema.json"}},
     {"if": {"properties": {"category": {"const": "reducer"}}, "required": ["category"]}, "then": {"$ref": "categories/reducer.schema.json"}},
     {"if": {"properties": {"category": {"const": "drive"}}, "required": ["category"]}, "then": {"$ref": "categories/drive.schema.json"}},
@@ -66,7 +67,8 @@
     {"if": {"properties": {"category": {"const": "smart_actuator"}}, "required": ["category"]}, "then": {"$ref": "categories/smart_actuator.schema.json"}},
     {"if": {"properties": {"category": {"const": "linear_module"}}, "required": ["category"]}, "then": {"$ref": "categories/linear_module.schema.json"}},
     {"if": {"properties": {"category": {"const": "gripper"}}, "required": ["category"]}, "then": {"$ref": "categories/gripper.schema.json"}},
-    {"if": {"properties": {"category": {"const": "structural"}}, "required": ["category"]}, "then": {"$ref": "categories/structural.schema.json"}}
+    {"if": {"properties": {"category": {"const": "structural"}}, "required": ["category"]}, "then": {"$ref": "categories/structural.schema.json"}},
+    {"if": {"properties": {"category": {"const": "fixture_element"}}, "required": ["category"]}, "then": {"$ref": "categories/fixture_element.schema.json"}}
   ],
   "$defs": {
     "envelope": {
