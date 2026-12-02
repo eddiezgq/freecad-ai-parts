@@ -26,6 +26,8 @@
 | `taxonomy.schema.json` | 零件库分类树：节点、叶节点按品类与参数值挂零件、空位；见 [ADR-0142](../docs/adr/0142-robot-library-tree.md) | M48 |
 | `cam-tool.schema.json` | 刀具库：刀具几何、刀柄外形、刀片、推荐切削参数与出处；见 ADR-0105。ADR-0162 加可选字段（仍是 `cam-tool/1`）：`cutting[].operation` / `ref_ae_mm` / `ap_min_mm`、`center_cutting`、`face_groove`、`measured`、`wear_tolerance_mm`、`holder.bar_material` / `bar_stiffness_n_per_mm` + `at_overhang_mm`、`field_sources` | M43 / M49 |
 | `cam-holder.schema.json` | 车刀刀杆库；见 ADR-0112、0118。ADR-0162 加 `use: face_groove`、镗杆 `bar_material` / `bar_stiffness_n_per_mm` + `at_overhang_mm`、`field_sources`（仍是 `cam-holder/1`） | M43 / M49 |
+| `cam-process-response.schema.json` | 问渠CAM 起草回答 `cam-process/2`：来源类型（rule / llm / learned / human）、模型与哈希、每道工序参数与理由、学习型推荐的认证 `cert`（界、α、适用域、指纹）；兼容 `cam-process/1`；见 [ADR-0163](../docs/adr/0163-cam-draft-contract-and-records.md) 第 1、2 节 | M49 |
+| `cam-record.schema.json` | 加工记录 `cam-record/1`（企业目录里只追加、哈希成链，不进仓库）：程序哈希、机床与补偿表版本、刀具与刃口、材料、参数、刀补状态、测量（含不确定度、量具校准）、判定与处置、出处、链；`$defs/proposal` 是补偿提议；见 ADR-0163 第 6 节 | M49 |
 
 ## 约定
 
