@@ -7,6 +7,7 @@
 - 所需输入转速离某条曲线的转速不到 2 %：结论对转速敏感（差一点就换一条曲线），说明里写出两侧曲线的效率
   （《多体动力学》书第 40 章线索第 55 条，问渠 CAD 0.5 细则 A5-17；取法本身不变）
 - 查不到时 out_of_range() 说明原因（线索第 73 条：原来 C4、C5 写成“缺少减速比或效率”）
+- 需求没给转速（模板关节换件，人没填）：whole_curve() 取整条曲线最低（C4、C5）与最高（C6），都偏保守（ADR-0142 第 11 节）
 """
 
 from __future__ import annotations
@@ -61,6 +62,19 @@ def lookup(curve: dict | None, input_speed_rpm: float | None,
             note += (f"；所需输入转速 {input_speed_rpm:.4g} rpm 离曲线转速不到 {SENSITIVE_REL:.0%}，结论对转速敏感："
                      f"按 {other:g} rpm 曲线效率是 {alt[0]:.3g}")
     return lo, hi, note
+
+
+def whole_curve(curve: dict | None, ambient_temp_c: float | None) -> tuple[float, float, str] | None:
+    """不知道所需转速时：所有转速曲线里的最低、最高效率（按环境温度取，没给温度同 lookup）；查不到返回 None"""
+    if not curve:
+        return None
+    pts = curve.get("points") or []
+    hits = [h for h in (_on_line(pts, s, ambient_temp_c) for s in sorted({p["input_speed_rpm"] for p in pts}))
+            if h is not None]
+    if not hits:
+        return None
+    lo, hi = min(h[0] for h in hits), max(h[1] for h in hits)
+    return lo, hi, f"效率按曲线取（ADR-0047）：需求没给转速，取整条曲线最低 {lo:g}（过载保护取最高 {hi:g}）"
 
 
 def out_of_range(curve: dict | None, input_speed_rpm: float | None, ambient_temp_c: float | None) -> str | None:

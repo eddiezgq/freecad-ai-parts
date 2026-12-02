@@ -38,6 +38,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "freecad_addon/core/attach.py", ROOT / "freecad_addon/gui/joint_panel.py",
                   # 机器人库：模板关节换件（ADR-0142 第 9 节）
                   ROOT / "freecad_addon/core/template_load.py", ROOT / "freecad_addon/gui/template_swap.py",
+                  ROOT / "freecad_addon/core/template_combo.py",          # 电机 + 减速器成套（第 11 节）
                   # 问渠 CAD「AI 设计整机」（ADR-0115 44.4）
                   ROOT / "freecad_addon/core/robot_design.py", ROOT / "freecad_addon/gui/robot_design_panel.py",
                   ROOT / "freecad_addon/fc/robot_doc.py",

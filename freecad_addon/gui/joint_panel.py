@@ -348,7 +348,8 @@ class JointPanel(QtWidgets.QDockWidget):
         if model is None:
             return
         rec = template_doc.record(FreeCAD.getDocument(key[0]), key[1], joint)
-        dlg = SwapDialog(model, joint, self.host.library().all(), rec["component"] if rec else None, self)
+        dlg = SwapDialog(model, joint, self.host.library().all(), rec["component"] if rec else None, self,
+                         current_set=rec["set"]["system"] if rec and rec.get("set") else None)
         if rec:
             st = rec["settings"]
             dlg.payload.setValue(st.get("payload_kg", 0.0))
@@ -359,6 +360,9 @@ class JointPanel(QtWidgets.QDockWidget):
             return
         if dlg.restore:
             self.unswap_joint(joint)
+        elif dlg.chosen_set:
+            self.swap_set(joint, dlg.chosen_set["system"], dlg.payload.value(), dlg.sf.value(),
+                          dlg.speed.value() or None)
         elif dlg.chosen:
             self.swap_joint(joint, dlg.chosen, dlg.payload.value(), dlg.sf.value(), dlg.speed.value() or None)
 
@@ -380,6 +384,31 @@ class JointPanel(QtWidgets.QDockWidget):
         self.status.setText(T(f"已把模板关节 {joint} 换成 {name}") if shown else
                             T(f"已把模板关节 {joint} 换成 {name}（库里没有它输出端口的位置，3D 里不放，只做校验）"))
         return template_doc.record(FreeCAD.getDocument(key[0]), key[1], joint)["result"]
+
+    def swap_set(self, joint: str, system: dict, payload_kg: float = 0.0, safety_factor: float = 1.2,
+                 speed_rpm: float | None = None) -> dict | None:
+        """换上“伺服电机 + 减速器”成套（ADR-0142 第 11 节）并判；返回 template_combo 的结论"""
+        import FreeCAD
+
+        from freecad_addon.core import template_combo as C
+        from freecad_addon.fc import template_doc
+
+        key, model = self.current_template()
+        if model is None:
+            return None
+        comps, missing = C.regenerate(system, self.host.lookup)
+        if missing:
+            self.status.setText(T(f"零件库里没有这个零件（{'、'.join(missing)}），换不上"))
+            return None
+        settings = {"payload_kg": payload_kg, "safety_factor": safety_factor, "speed_rpm": speed_rpm}
+        doc = FreeCAD.getDocument(key[0])
+        shown = template_doc.swap_combo(doc, key[1], joint, system, comps.get, settings)
+        self._judge_swaps()
+        rec = template_doc.record(doc, key[1], joint)
+        name = rec["result"]["model"]
+        self.status.setText(T(f"已把模板关节 {joint} 换成 {name}") if shown else
+                            T(f"已把模板关节 {joint} 换成 {name}（库里没有它输出端口的位置，3D 里不放，只做校验）"))
+        return rec["result"]
 
     def unswap_joint(self, joint: str) -> bool:
         import FreeCAD
@@ -408,6 +437,14 @@ class JointPanel(QtWidgets.QDockWidget):
         doc = FreeCAD.getDocument(key[0])
         for joint in template_doc.swaps(doc, key[1]):
             rec = template_doc.record(doc, key[1], joint)
+            st = rec["settings"]
+            if rec.get("set"):                # 电机 + 减速器成套（第 11 节）：零件找不到的 judge_saved 给待确认
+                from freecad_addon.core import template_combo as C
+
+                n = L.need(model, joint, st.get("payload_kg", 0.0))
+                rec["result"] = C.judge_saved(n, rec["set"]["system"], self.host.lookup, st.get("safety_factor", 1.2),
+                                              st.get("speed_rpm"))
+                continue
             comp = self.host.lookup(rec["component"])
             if comp is None:                 # 零件库里已经没有：待确认，不判通过（第 10 节）
                 rec["result"] = {"overall": "unknown", "checks": [], "model": rec["component"],

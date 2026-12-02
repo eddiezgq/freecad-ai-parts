@@ -117,7 +117,8 @@ def save(doc, group: str) -> None:
     if grp is None or model is None or not hasattr(grp, "FapTemplateId"):
         return
     grp.FapJointAngles = json.dumps(model.angles(), sort_keys=True)
-    grp.FapSwaps = json.dumps({j: {"component": r["component"], "settings": r["settings"]}
+    grp.FapSwaps = json.dumps({j: {"component": r["component"], "settings": r["settings"],
+                                   **({"set": r["set"]} if r.get("set") else {})}
                                for j, r in SWAPS.get((doc.Name, group), {}).items()}, sort_keys=True)
 
 
@@ -175,6 +176,8 @@ def _attach(doc, grp, model: TemplateModel) -> None:
         recs[joint] = {"component": sw["component"], "object": o.Name if o is not None else None, "parent": parent,
                        "local": _world(model, parent).inverse().multiply(o.Placement) if o is not None else None,
                        "settings": dict(sw.get("settings") or {}), "result": None}
+        if sw.get("set"):                          # 电机 + 减速器成套（第 11 节四）
+            recs[joint]["set"] = sw["set"]
     SWAPS[key] = recs
     update(doc, grp.Name)
 
@@ -323,6 +326,54 @@ def swap(doc, group: str, joint: str, comp: dict, settings: dict | None = None) 
     SWAPS.setdefault((doc.Name, group), {})[joint] = {
         "component": comp["id"], "object": o.Name, "parent": parent, "local": _world(model, parent).inverse().multiply(world),
         "settings": dict(settings or {}), "result": None}
+    save(doc, group)
+    doc.recompute()
+    return o.Name
+
+
+def swap_combo(doc, group: str, joint: str, system: dict, resolve, settings: dict | None = None) -> str | None:
+    """把模板的一个转动关节换成“伺服电机 + 减速器”成套（ADR-0142 第 11 节三）：电机、转接件、减速器按连接关系
+    布局拼成一体，减速器输出法兰端面放在关节位置、轴线对准关节轴，整体跟着关节的上一个连杆走；驱动器不画。
+    system：组合（compose 的系统写法，含驱动器）；resolve：id → 零件（含按尺寸生成的转接件）。
+    布局不了（端口位置没登记）的只记换件、3D 里不放，返回 None。"""
+    import FreeCAD
+    import Part
+
+    from freecad_addon.core import template_combo as C
+    from freecad_addon.core.geometry import LayoutError
+    from freecad_addon.core.system_layout import layout_system
+    from freecad_addon.fc.shapes import instance_shape
+
+    model = PLACED[(doc.Name, group)]
+    unswap(doc, group, joint)
+    anchor, axis, parent = model.joint_frame(joint)
+    parts = {c["instance"]: c["component"] for c in system["components"]}
+    stored = {"system": {"components": [dict(c) for c in system["components"]],
+                         "connections": [dict(c) for c in system["connections"]]}}
+    rec = {"component": f"{parts.get('motor')}+{parts.get('reducer')}", "object": None, "parent": parent,
+           "local": None, "settings": dict(settings or {}), "result": None, "set": stored}
+    try:
+        scene, _ = layout_system(C.mechanical_system(system), resolve)
+        _, org, out_axis = scene.port_world("reducer.output_flange")
+    except (LayoutError, KeyError, ValueError):
+        SWAPS.setdefault((doc.Name, group), {})[joint] = rec
+        save(doc, group)
+        return None
+    shape = Part.makeCompound([instance_shape(scene.component(i), scene.pose(i)) for i in scene.instances])
+    rot = FreeCAD.Rotation(FreeCAD.Vector(*out_axis), FreeCAD.Vector(*axis))
+    world = FreeCAD.Placement(FreeCAD.Vector(*anchor) - rot.multVec(FreeCAD.Vector(*org)), rot)
+    o = doc.addObject("Part::Feature", "TplActuator")
+    o.Shape = shape
+    o.Label = f"{doc.getObject(group).Label} · {joint} · {C.summary(parts, {k: v for k in parts.values() if (v := resolve(k))})}"
+    for prop, val in (("FapTemplate", group), ("FapJoint", joint), ("FapComponent", rec["component"])):
+        o.addProperty("App::PropertyString", prop, "AI Parts")
+        setattr(o, prop, val)
+    o.Placement = world
+    if getattr(o, "ViewObject", None) is not None:
+        o.ViewObject.ShapeColor = (0.95, 0.55, 0.1)
+    doc.getObject(group).addObject(o)
+    rec.update(object=o.Name, local=_world(model, parent).inverse().multiply(world))
+    SWAPS.setdefault((doc.Name, group), {})[joint] = rec
     save(doc, group)
     doc.recompute()
     return o.Name
