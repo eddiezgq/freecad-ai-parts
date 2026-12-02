@@ -157,6 +157,10 @@ class JobPanel:
         self.checks = QtWidgets.QListWidget()
         self.checks.setMinimumHeight(160)
         lay.addWidget(self.checks)
+        self.ack = QtWidgets.QPushButton(T("确认勾选的未知项并重算"))      # P0-3：未知项逐条勾选确认，写进程序头
+        self.ack.setToolTip(T("未知项是没有数据、没查的地方：逐条看过、确认可以接受后勾选；全部确认才能保存正式程序"))
+        self.ack.clicked.connect(self.do_acknowledge)
+        lay.addWidget(self.ack)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -222,17 +226,37 @@ class JobPanel:
             self.status.setText(T(str(exc)))
 
     def show_result(self):
-        from PySide import QtGui, QtWidgets
+        from PySide import QtCore, QtGui, QtWidgets
 
         res = CO._js(self.job, "Result", {})
         self.summary.setText("\n".join(T(x) for x in res.get("summary") or []))
         self.checks.clear()
+        pend = {u["id"] for u in res.get("unconfirmed") or []}
         for c in res.get("checks") or []:
-            it = QtWidgets.QListWidgetItem(T(c["text"]))
+            uid = CO.unknown_id(c["text"]) if c["level"] == "unknown" else None
+            it = QtWidgets.QListWidgetItem((f"{uid} " if uid else "") + T(c["text"]))
             it.setForeground(QtGui.QColor(COLORS.get(c["level"], "#000000")))
+            if uid in pend:
+                it.setData(QtCore.Qt.UserRole, uid)
+                it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
+                it.setCheckState(QtCore.Qt.Unchecked)
             self.checks.addItem(it)
+        self.ack.setEnabled(bool(pend))
         self.save.setEnabled(bool(json.loads(self.job.Programs or "{}")))
         self.replay.setEnabled(bool(json.loads(getattr(self.job, "Replay", "") or "[]")))
+
+    def do_acknowledge(self):
+        """勾选了的未知项记进作业（编号），重算：全部确认了才出能保存的正式程序（P0-3）"""
+        from PySide import QtCore
+
+        ticked = [self.checks.item(i).data(QtCore.Qt.UserRole) for i in range(self.checks.count())
+                  if self.checks.item(i).data(QtCore.Qt.UserRole) and self.checks.item(i).checkState() == QtCore.Qt.Checked]
+        if not ticked:
+            self.status.setText(T("没有勾选未知项：逐条看过后勾选再点"))
+            return
+        old = json.loads(getattr(self.job, "AckUnknowns", "") or "[]")
+        CO.acknowledge_unknowns(self.job, list(old) + ticked)
+        self.do_calculate()
 
     def open_replay(self):
         from freecad_addon.gui import cam_replay

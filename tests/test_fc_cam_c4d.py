@@ -64,6 +64,7 @@ def test_twin_and_two_turrets_in_tree(tmp_path, monkeypatch):
         assert CO._back_tools(job) == {"1": 11, "2": 12}
         _confirm_all(CO, job)
         r = CO.calculate(job)
+        r = _ack_and_recalc(CO, job, r)          # 未知项逐条勾选确认后重算，正式程序才能保存（书稿 P0-3）
         p0 = r["data"]["programs"][0]
         assert p0["release"] is not None, [c["text"] for c in p0["checks"] if c["level"] == "error"]
         assert "T1111" in p0["release"]["text"] and list(json.loads(job.Programs)) == ["O1001_tw.nc"]
@@ -76,6 +77,7 @@ def test_twin_and_two_turrets_in_tree(tmp_path, monkeypatch):
         assert (right.Channel, left.Channel) == (1, 2)
         assert {o.OpKind: o.ToolNumber for o in CO.ops(left)} == nl          # 干法没变（还是双主轴），刀号不动
         r = CO.calculate(job)
+        r = _ack_and_recalc(CO, job, r)          # 未知项逐条勾选确认后重算，正式程序才能保存（书稿 P0-3）
         assert sorted(json.loads(job.Programs)) == ["O1001_tw.nc", "O1002_tw.nc"], [
             c["text"] for p in r["data"]["programs"] for c in p["checks"] if c["level"] == "error"]
         assert any(x.startswith("两个刀架：通道 1 车右端") and "节拍" in x for x in S.summary(r)), S.summary(r)
@@ -122,3 +124,12 @@ def test_b_angle_on_ops():
         assert any("B 轴车削 T1 B-13°" in x for x in S.summary(r)), S.summary(r)
     finally:
         App.closeDocument(doc.Name)
+
+
+def _ack_and_recalc(CO, job, r):
+    """面板里逐条勾选确认全部未知项后重算（书稿 P0-3）"""
+    ids = [u["id"] for p in r["data"]["programs"] for u in (p.get("release") or {}).get("unconfirmed") or []]
+    if ids:
+        CO.acknowledge_unknowns(job, ids)
+        r = CO.calculate(job)
+    return r

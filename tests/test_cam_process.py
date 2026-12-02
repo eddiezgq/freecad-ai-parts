@@ -56,7 +56,7 @@ def test_rule_draft_milling_respects_corner_radius_and_max_engagement():
 
 def test_ai_answer_is_checked_item_by_item():
     ai = {"ops": [
-        {"id": "rough", "tool": "TR-CNMG", "vc": 220, "f": 0.35, "ap": 3.0, "reason": "粗车用大圆角刀片，偏效率"},
+        {"id": "rough", "tool": "TR-CNMG", "vc": 200, "f": 0.3, "ap": 2.0, "reason": "粗车用大圆角刀片，偏效率"},
         {"id": "finish", "tool": "EM10", "vc": 250, "f": 0.1},                  # 铣刀不是候选
         {"id": "groove1", "tool": "GR3", "vc": 200, "f": 0.05},                 # vc 超出 80–150
         {"id": "thread1", "tool": "TH15", "vc": 100},
@@ -66,7 +66,7 @@ def test_ai_answer_is_checked_item_by_item():
     fake = CP.FakeClient(ai)
     d = CP.draft(TURN, "P", client=fake)
     card = {c["id"]: c for c in d["card"]}
-    assert card["rough"]["params"] == {"vc": 220.0, "f": 0.35, "ap": 3.0} and "大圆角" in card["rough"]["reason"]
+    assert card["rough"]["params"] == {"vc": 200.0, "f": 0.3, "ap": 2.0} and "大圆角" in card["rough"]["reason"]
     assert card["finish"]["tool"] == "TR-VNMG"
     assert card["groove1"]["params"]["vc"] == pytest.approx(115.0)
     assert card["thread1"]["params"]["vc"] == 100.0

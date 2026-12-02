@@ -29,6 +29,15 @@ def test_text_input():
     assert S.iso_group("C45E") == "P"
 
 
+def _confirm_all(setup, r):
+    """人在面板里逐条看过、勾选确认全部未知项后重算（书稿 P0-3）"""
+    ids = [u["id"] for u in S.unconfirmed(r)]
+    assert ids
+    r2 = S.run({**setup, "ack_unknowns": ids})
+    assert S.unconfirmed(r2) == []
+    return r2
+
+
 def test_draft_run_save_turning(tmp_path):
     p = _part()
     d = S.draft(p)
@@ -39,6 +48,9 @@ def test_draft_run_save_turning(tmp_path):
     assert len(lines) == 3 and "整机仿真通过（有未知项）" in lines[1] and "正式程序已出" in lines[1]
     cs = S.checks(r)
     assert cs and [c["level"] for c in cs] == sorted((c["level"] for c in cs), key=S.LEVEL_ORDER.get)
+    with pytest.raises(S.StudyError, match="没逐条确认"):            # 未知项没逐条确认，正式程序不落盘（书稿 P0-3）
+        S.save(r, tmp_path, draft_doc=d, pdf=False)
+    r = _confirm_all(d["setup"], r)
     files = S.save(r, tmp_path, draft_doc=d, pdf=False)
     names = [f.name for f in files]
     assert "O1001_fanuc.nc" in names and "O1002_fanuc.nc" in names and "工艺卡与程序单.docx" in names
@@ -73,7 +85,7 @@ def test_free_tier_gates(monkeypatch, tmp_path):
         S.draft(p, client=object())
     with pytest.raises(cam_edition.NeedsPro, match="FANUC 以外"):
         S.run({**d["setup"], "post": "siemens"})
-    r = S.run({**d["setup"], "post": "fanuc"})
+    r = _confirm_all({**d["setup"], "post": "fanuc"}, S.run({**d["setup"], "post": "fanuc"}))
     files = S.save(r, tmp_path, draft_doc=None)                      # 程序免费；工艺卡是专业版
     assert files
     with pytest.raises(cam_edition.NeedsPro, match="工艺卡"):

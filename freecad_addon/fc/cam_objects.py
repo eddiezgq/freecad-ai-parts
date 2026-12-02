@@ -80,6 +80,7 @@ class JobProxy:
         _add(obj, "App::PropertyFloat", "StockTop", "铣：面铣余量——毛坯顶面高出零件顶面 mm（0 = 毛坯顶面就是零件顶面，不面铣）", 0.0)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyString", "Result", "计算结果摘要（JSON）", hidden=True)
+        _add(obj, "App::PropertyString", "AckUnknowns", "已逐条确认的未知项（JSON：编号 U… 列表，写进正式程序头）", hidden=True)
         _add(obj, "App::PropertyString", "Programs", "正式程序（JSON：文件名 → 文本）", hidden=True)
         _add(obj, "App::PropertyString", "Replay", "回放数据（JSON：每个程序的仿真程序、毛坯、刀具、带行号的检查）", hidden=True)
         _add(obj, "App::PropertyBool", "Cycles", "车削正式程序用固定循环（G71 / G70 / G76；FANUC、广数）", False)
@@ -1353,14 +1354,23 @@ def check_op(op) -> list[dict]:
     return TL.check_cutting(tool, iso, **kw) + extra
 
 
-def confirm(op) -> None:
-    from analysis.cam import tools as TL
+def _computed_checks(job):
+    """最近一次计算的检查（Job.Result 里存的）；没算过或读不出来返回 None"""
+    try:
+        r = json.loads(getattr(job, "Result", "") or "null")
+    except ValueError:
+        return None
+    return r.get("checks") if isinstance(r, dict) and isinstance(r.get("checks"), list) else None
 
-    bad = [c for c in check_op(op) if c["level"] == "error"]
-    if bad:
-        raise CamObjError("；".join(c["text"] for c in bad) + "——改好才能确认")
-    v = TL.verdict(check_op(op))
-    op.Check = "在样本范围内" if v == "pass" else "待确认"
+
+def confirm(op) -> None:
+    """确认工序：样本范围核对 + 最近一次计算的检查（功率、扭矩等）一起看；有错误不让确认，没算过只能“待确认”（P0-3）"""
+    from freecad_addon.core import cam_study as S
+
+    d = S.confirm_decision(check_op(op), _computed_checks(job_of(op)))
+    if d["errors"]:
+        raise CamObjError("；".join(d["errors"]) + "——改好参数、重新计算后才能确认")
+    op.Check = d["check"]
     op.Status = "已确认"
 
 
@@ -1566,13 +1576,23 @@ def calculate(job) -> dict:
     drafts = [o.Label for s in setups(job) for o in ops(s) if o.Status != "已确认"]
     if not drafts:
         setup["post"] = job.Post
+        try:                                          # 已逐条确认的未知项（P0-3）：写进程序头；没确认完不能保存
+            setup["ack_unknowns"] = [t for t in json.loads(getattr(job, "AckUnknowns", "") or "[]") if isinstance(t, str)]
+        except ValueError:
+            setup["ack_unknowns"] = []
     r = S.run(setup)
     if drafts:
         for p in r["data"]["programs"]:
             p["checks"].append({"line": None, "level": "warn",
                                 "text": f"还有 {len(drafts)} 道工序是草稿（{'、'.join(drafts[:4])}{'…' if len(drafts) > 4 else ''}），确认后才出正式程序"})
+    pend = S.unconfirmed(r)
+    if pend:                                      # P0-3：未知项没逐条确认完，正式程序不交给“保存”；面板里逐条勾选确认后重算
+        for p in r["data"]["programs"]:
+            if p.get("release"):
+                p["checks"].append({"line": None, "level": "warn",
+                                    "text": f"正式程序算出来了，但还有 {len(pend)} 项未知项没逐条确认：在检查列表里逐条勾选、点“确认勾选的未知项并重算”后才能保存"})
     progs = {f"O{int(p.get('number', 1)):04d}_{p['release']['controller']}.nc": p["release"]["text"]
-             for p in r["data"]["programs"] if p.get("release")}
+             for p in r["data"]["programs"] if p.get("release") and not pend}
     job.Programs = json.dumps(progs, ensure_ascii=False)
     if job.Kind == "turn":                        # B 轴车削：每道车削工序 B 转了多少（ADR-0106 C4d）
         for p in r["data"]["programs"]:
@@ -1593,7 +1613,7 @@ def calculate(job) -> dict:
                               "replay_in": p.get("replay_in"),
                               "checks": [c for c in p["checks"] if c.get("line") is not None]}
                              for p in r["data"]["programs"] if p.get("replay_in")], ensure_ascii=False)
-    job.Result = json.dumps({"summary": S.summary(r), "checks": S.checks(r),
+    job.Result = json.dumps({"summary": S.summary(r), "checks": S.checks(r), "unconfirmed": pend,
                              "fingerprints": [(p.get("machine_sim") or {}).get("fingerprint") for p in r["data"]["programs"]]},
                             ensure_ascii=False)
     return r
@@ -1616,6 +1636,20 @@ def _mill_deviation_checks(job, r, progs):
             progs.pop(f"O{int(p.get('number', 1)):04d}_{p['release']['controller']}.nc", None)
             p["release"] = None
             p["checks"].append({"line": None, "level": "error", "text": "三维比对有过切，程序没有输出（改好再算）"})
+
+
+def unknown_id(text: str) -> str:
+    """未知项编号（与正式程序头里的一致）"""
+    from analysis import cam
+
+    return cam.unknown_id(text)
+
+
+def acknowledge_unknowns(job, ids) -> None:
+    """人逐条确认未知项（ids 是未知项编号 U…，见 analysis.cam.unknown_id；也认检查原文）；改了参数后检查文字变了编号就变，要重新确认"""
+    if not hasattr(job, "AckUnknowns"):
+        job.Proxy.setup(job)
+    job.AckUnknowns = json.dumps(sorted({t for t in ids if isinstance(t, str)}), ensure_ascii=False)
 
 
 def card_doc(job) -> dict:

@@ -25,7 +25,8 @@
          tools {刀号: {"tool": 刀具库 id, "length_mm": 刀长}}、clearance_mm、step_mm；铣削毛坯另可给 stock.height。
          turn、mill 生成的程序整机仿真不通过就不输出（gcode 为 null）；check 只报不扣。
   post（可选，turn、mill）：数控系统 fanuc | siemens | gsk（广数只有车）——出正式程序 programs[].release
-         {controller, post, version, verified, fingerprint, text}。没给 machine_sim、整机仿真不通过、回读刀路与仿真不一致，都不出（release 为 null）。
+         {controller, post, version, verified, fingerprint, text}。没给 machine_sim、整机仿真不通过、回读刀路与仿真不一致，都不出（release 为 null）；检查有错误不出；有 unknown 项时，设置里 ack_unknowns（未知项编号 U…或检查原文的列表）
+         的列在 release.unconfirmed（{id, text}），确认了的写进程序头、列在 release.confirmed；没确认完的不能保存（cam_study.save 拒绝）。有错误的程序，gcode（仿真用，回放要用）末尾带 (NOT FOR MACHINE: N ERRORS)，not_for_machine 为真。
 结果 data：programs [{title, gcode, time（cut_s、rapid_s、tool_s、total_s）, checks [{line, level, text}], sim, power}]、
   total_time_s、verdict（error / warn / unknown / ok：检查中最严重的一级）、complete（没有 unknown 条目才为 true——verdict 是 warn
   或 error 时也要看它：有没查的项）、unknowns（unknown 条目数）、machine（id、name、example）。
@@ -35,6 +36,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import math
 import re
@@ -155,6 +157,30 @@ def _same_path(a_text, b_text, mach):
     return all(x["t"] == y["t"] and max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) < 1e-3 for x, y in zip(pa, pb, strict=True))
 
 
+def _mark_not_for_machine(prog):
+    """有错误的程序，仿真用的 G 代码（给回放、画刀路用）末尾加一行 (NOT FOR MACHINE: N ERRORS)，并标 not_for_machine。
+    加在最后一行，检查里的行号不动；正式程序（release）本来就不出，这份文本不能上机（P0-3）"""
+    n = sum(1 for c in prog.get("checks") or [] if c.get("level") == "error")
+    g = prog.get("gcode")
+    prog["not_for_machine"] = bool(n)
+    if n and isinstance(g, str):
+        prog["gcode"] = g.rstrip("\n") + f"\n(NOT FOR MACHINE: {n} ERRORS)\n"
+
+
+def unknown_id(text: str) -> str:
+    """未知项编号（P0-3）：检查原文的 SHA-1 前 6 位，前面加 U。程序头只认 ASCII 的数控系统（FANUC 等）靠它对得上是哪一项；
+    原文改了编号就变，要重新确认"""
+    return "U" + hashlib.sha1(str(text).encode("utf-8")).hexdigest()[:6].upper()
+
+
+def unknown_gate(unknown_texts, ack):
+    """未知项逐条确认（P0-3）：→ (还没确认的, 已确认的)（都是检查原文）；ack 里写编号（unknown_id）或原文都认，逐字匹配"""
+    ack = {a for a in (ack or []) if isinstance(a, str)}
+    uniq = list(dict.fromkeys(unknown_texts))
+    ok = [t for t in uniq if t in ack or unknown_id(t) in ack]
+    return [t for t in uniq if t not in ok], ok
+
+
 def _release(setup, mach, prog, out):
     """正式程序（ADR-0104 第 4 节）：设置里 post 给了数控系统才出。没跑整机仿真或不通过不出；
     出了以后回读一遍，与整机仿真用的刀路逐段比对，不一致也不出"""
@@ -167,6 +193,9 @@ def _release(setup, mach, prog, out):
         out["checks"].append({"line": None, "level": "error",
                               "text": f"正式程序没有输出：检查有 {len(errs)} 项错误（ADR-0104 安全底线第 1 条），改好再算"})
         return
+    # 未知项逐条确认（P0-3）：确认了的（编号 + 原文）写进程序头；没确认完的列出来，保存正式程序时拒绝（cam_study.save）
+    pending, acked = unknown_gate([c["text"] for c in out["checks"] if c["level"] == "unknown"], setup.get("ack_unknowns"))
+    prog["ack_unknowns"] = [f"{unknown_id(t)} {t}" for t in acked]
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
         back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach))
@@ -176,6 +205,8 @@ def _release(setup, mach, prog, out):
         out["release"] = None
         out["checks"].append({"line": None, "level": "error", "text": f"正式程序没有输出：{exc}"})
         return
+    rel["confirmed"] = [{"id": unknown_id(t), "text": t} for t in acked]
+    rel["unconfirmed"] = [{"id": unknown_id(t), "text": t} for t in pending]
     out["release"] = rel
     if prog.get("cycles") and ctl in ("fanuc", "gsk") and any(op.get("cycles") for op in prog["ops"]):
         out["checks"].append({"line": None, "level": "warn",
@@ -1728,6 +1759,9 @@ def run(setup: dict) -> dict:
         return result.failed("cam", MODULE["version"], _finite_copy(setup), str(exc))
     except (ValueError, MemoryError) as exc:          # 没预料到的坏输入：也给结构化的“计算失败”，不把异常抛给调用方（ADR-0104）
         return result.failed("cam", MODULE["version"], _finite_copy(setup), f"计算失败：{type(exc).__name__}：{exc}")
+    if mode != "check":
+        for pr in progs:
+            _mark_not_for_machine(pr)
     msgs = []
     if mach.get("example"):
         msgs.append(f"{mach['name']} 是示例机床（参数虚构）；用于真实加工前请在 machines.yaml 填自己的机床")

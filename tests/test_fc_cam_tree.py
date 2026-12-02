@@ -66,6 +66,8 @@ def test_turn_tree_draft_confirm_calculate_and_reload(tmp_path):
         fps = [p["machine_sim"]["fingerprint"] for p in r["data"]["programs"]]
         sample = json.loads((EX / "01-shaft-turning/results.json").read_text(encoding="utf-8"))
         assert fps == [p["machine_sim"]["fingerprint"] for p in sample["programs"]]
+        assert json.loads(job.Programs) == {} and json.loads(job.Result)["unconfirmed"]    # 未知项没逐条确认，不能保存（书稿 P0-3）
+        r = _ack_and_recalc(CO, job, r)          # 未知项逐条勾选确认后重算，正式程序才能保存（书稿 P0-3）
         assert sorted(json.loads(job.Programs)) == ["O1001_fanuc.nc", "O1002_fanuc.nc"]
         # 存盘再打开：树、刀路、结果都在
         f = tmp_path / "shaft-cam.FCStd"
@@ -234,8 +236,20 @@ def test_panels_edit_confirm_calculate_save(gui, tmp_path):
                     CO.confirm(o)
         jp = P.edit(job)
         jp.do_calculate()
-        assert jp.save.isEnabled(), jp.status.text()
         assert jp.checks.count() > 0
+        from PySide import QtCore  # 未知项逐条勾选确认（书稿 P0-3）：勾一项不够，全勾才能保存
+
+        box = [jp.checks.item(i) for i in range(jp.checks.count()) if jp.checks.item(i).data(QtCore.Qt.UserRole)]
+        assert box and jp.ack.isEnabled() and not jp.save.isEnabled(), jp.status.text()
+        box[0].setCheckState(QtCore.Qt.Checked)
+        jp.do_acknowledge()
+        box = [jp.checks.item(i) for i in range(jp.checks.count()) if jp.checks.item(i).data(QtCore.Qt.UserRole)]
+        assert (len(box) == 0) == jp.save.isEnabled()
+        for it in box:
+            it.setCheckState(QtCore.Qt.Checked)
+        if box:
+            jp.do_acknowledge()
+        assert jp.save.isEnabled(), jp.status.text()
         files = jp.save_to(tmp_path)
         names = {f.name for f in files}
         assert {"O1001_fanuc.nc", "O1002_fanuc.nc", "工艺卡与程序单.docx"} <= names
@@ -308,3 +322,12 @@ def test_feedback_dialog_makes_package(gui, tmp_path, monkeypatch):
         dlg.dlg.close()
     finally:
         App.closeDocument(doc.Name)
+
+
+def _ack_and_recalc(CO, job, r):
+    """面板里逐条勾选确认全部未知项后重算（书稿 P0-3）"""
+    ids = [u["id"] for p in r["data"]["programs"] for u in (p.get("release") or {}).get("unconfirmed") or []]
+    if ids:
+        CO.acknowledge_unknowns(job, ids)
+        r = CO.calculate(job)
+    return r
