@@ -3947,5 +3947,13 @@
 "（到样本 f_z 上限为止）": " (limited by the catalogue maximum f_z)",
 "（样本参考切宽 {} mm）": " (catalogue reference width of cut {} mm)",
 "T{} {}：{} 段切宽 ae 超过样本给这组参数时的参考切宽 {} mm（最宽 {} mm），参数是按更窄的切宽给的，切屑比样本本意厚，进给、转速要按这个切宽核对": "T{} {}: {} segments have a width of cut ae above the reference width {} mm the catalogue data were given for (widest {} mm); the data assume a narrower cut and chips are thicker than intended; check feed and speed against this width",
-"；参数是按更窄的切宽给的，切屑比样本本意厚": "; the data assume a narrower cut and chips are thicker than intended"
+"；参数是按更窄的切宽给的，切屑比样本本意厚": "; the data assume a narrower cut and chips are thicker than intended",
+"按固定提交从原仓库下载这台模板的模型文件到本机缓存，下完接着用": "Download this template's model files from the original repository at the pinned commit into the local cache, then carry on",
+"模型文件已下载，模板可以接着用": "Model files downloaded; the template can be used again",
+"正在下载模板的模型文件 …": "Downloading the template's model files …",
+"没有下载成：{}": "Download failed: {}",
+"这台模板的模型文件不在本机，转关节、换件要先重新下载；外形不受影响": "This template's model files are not on this computer; download them again to turn joints or swap parts. The shapes are not affected",
+"这台模板（{}）已不在模板库里，只保留外形，不能转关节、换件": "This template ({}) is no longer in the template library; only its shapes are kept, and joints cannot be turned or swapped",
+"重新下载": "Download again",
+"零件库里没有这个零件（{}），结论待确认": "This part is not in the component library ({}); verdict unknown"
 }

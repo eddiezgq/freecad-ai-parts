@@ -95,3 +95,80 @@ def test_swapped_actuator_sits_on_the_joint_axis_and_follows(tmp_path):
     finally:
         FreeCAD.closeDocument(doc.Name)
     assert all(k[0] != "TplSwap" for k in D.placed()) and all(k[0] != "TplSwap" for k in D.SWAPS)
+
+
+def _fake_template(model_xml: str):
+    """假的模板索引条目与取文件函数（不联网）"""
+    t = {"id": "test.arm2", "source": {"origin": "menagerie", "repo": "https://github.com/example/models",
+                                       "commit": "0123456789abcdef0123456789abcdef01234567", "model_path": "arm2/arm2.xml"}}
+
+    def fetch(url):
+        if url.endswith("arm2/arm2.xml"):
+            return model_xml.encode()
+        raise OSError("404")
+
+    return t, fetch
+
+
+def test_template_and_swaps_come_back_after_reopening(tmp_path):
+    """ADR-0142 第 10 节：存盘、关闭、打开后关节角、换件、外壳位置与存盘前一致，转关节外壳照样跟着走；
+    缓存没有时不联网、记为“重新下载”，下完接上；模板不在库里的只留外形；旧文档不恢复也不报错"""
+    pytest.importorskip("FreeCAD")
+    pytest.importorskip("mujoco")
+    import FreeCAD
+
+    from freecad_addon.core import template_fetch
+    from freecad_addon.core.template_model import TemplateModel
+    from freecad_addon.fc import template_doc as D
+    from kb.library import JsonLibrary
+    from tests.test_template_load import ARM2
+
+    t, fetch = _fake_template(ARM2)
+    cache = tmp_path / "cache"
+    model = TemplateModel(template_fetch.download(t, fetch=fetch, root=cache))
+    comp = JsonLibrary(ROOT / "data" / "library").get("smart_actuator.robotis.xm540-w270")
+    catalog = {t["id"]: t}.get
+    doc = FreeCAD.newDocument("TplSave")
+    g = D.place(model, "Arm2", doc, template_id=t["id"])
+    D.set_joints(doc, g, {"shoulder": -30.0, "elbow": 20.0})
+    shell = doc.getObject(D.swap(doc, g, "elbow", comp, {"payload_kg": 0.5, "safety_factor": 1.5, "speed_rpm": None}))
+    before = (dict(model.angles()), FreeCAD.Placement(shell.Placement))
+    old = doc.addObject("App::DocumentObjectGroup", "Old")                     # 第 6 步以前的组：没有这些属性
+    old.Label = "old"
+    path = str(tmp_path / "saved.FCStd")
+    doc.saveAs(path)
+    FreeCAD.closeDocument(doc.Name)
+    assert all(k[0] != "TplSave" for k in D.placed())
+
+    D.watch()                                                               # 观察者：打开时自动恢复（库里没有 test.arm2）
+    doc = FreeCAD.openDocument(path)
+    try:
+        key = (doc.Name, g)
+        assert key not in D.PLACED and D.STALE[key]["reason"] == "not_in_library"
+        assert all(k[1] != "Old" for k in D.stale() + D.placed())
+        assert D.restore(doc, catalog=catalog, root=tmp_path / "empty") == []   # 缓存没有：不联网
+        assert D.STALE[key]["reason"] == "no_cache" and key not in D.PLACED
+        assert D.restore(doc, catalog=catalog, root=cache) == [g]
+        assert key not in D.STALE
+        m = D.PLACED[key]
+        assert m.angles() == pytest.approx(before[0], abs=1e-9)
+        rec = D.record(doc, g, "elbow")
+        assert rec["component"] == comp["id"] and rec["settings"] == {"payload_kg": 0.5, "safety_factor": 1.5, "speed_rpm": None}
+        assert rec["result"] is None                                            # 结论不存，关节窗口重算
+        o = doc.getObject(rec["object"])
+        assert o.Placement.isSame(before[1], 1e-6)
+        D.set_joints(doc, g, {"shoulder": -90.0})                                # 转肩关节：外壳跟着 link1
+        anchor, axis, _ = m.joint_frame("elbow")
+        assert tuple(o.Placement.Base) == pytest.approx(anchor, abs=1e-6)
+        assert tuple(o.Placement.Rotation.multVec(FreeCAD.Vector(0, 0, 1))) == pytest.approx(axis, abs=1e-9)
+        assert D.restore(doc, catalog=catalog, root=cache) == []                # 已接上的不再接
+        # 缓存没有 → 点“重新下载”才下
+        D.PLACED.pop(key)
+        D.SWAPS.pop(key)
+        D.restore(doc, catalog=catalog, root=tmp_path / "empty")
+        assert D.STALE[key]["reason"] == "no_cache"
+        assert D.redownload(doc, g, fetch=fetch, root=tmp_path / "again")
+        assert key in D.PLACED and D.PLACED[key].angles()["shoulder"] == pytest.approx(-90.0)
+        assert D.record(doc, g, "elbow")["component"] == comp["id"]
+    finally:
+        FreeCAD.closeDocument(doc.Name)

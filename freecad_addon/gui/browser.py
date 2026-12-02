@@ -345,7 +345,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             self.status.setText(T(f"没有放入 {t['name_en']}：{model}"))
             return
         label = t["name"] if lang() == "zh" else t["name_en"]
-        group = template_doc.place(model, label)
+        group = template_doc.place(model, label, template_id=t["id"])
         self.last_template = group
         self.status.setText(T(f"已放入 {label}（{len(model.joints)} 个关节，在“关节”窗口里转）"))
 

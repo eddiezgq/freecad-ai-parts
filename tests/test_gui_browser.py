@@ -1428,3 +1428,66 @@ def test_template_joint_swap_verdict_follows_the_actuator(gui, tmp_path):
         joints.close()
         joints.deleteLater()
         FreeCAD.closeDocument(doc.Name)
+
+
+@pytest.mark.freecad
+def test_reopened_template_shows_in_the_joint_panel_and_rejudges(gui, tmp_path):
+    """ADR-0142 第 10 节：存盘、关闭、打开后关节窗口照常列出模板、换件结论重算；零件库里没有的零件 → 待确认；
+    缓存没有时显示“重新下载”，点了用假的取文件函数下完接上"""
+    pytest.importorskip("mujoco")
+    import json
+
+    import FreeCAD
+
+    from freecad_addon.core import template_fetch
+    from freecad_addon.core.template_model import TemplateModel
+    from freecad_addon.fc import template_doc
+    from freecad_addon.gui.host import ToolsHost
+    from freecad_addon.gui.joint_panel import JointPanel
+    from tests.test_fc_templates import _fake_template
+    from tests.test_template_load import ARM2
+
+    t, fetch = _fake_template(ARM2)
+    cache = tmp_path / "cache"
+    host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
+    joints = JointPanel(host=host)
+    doc = FreeCAD.newDocument("TplReopen")
+    path = str(tmp_path / "reopen.FCStd")
+    try:
+        g = template_doc.place(TemplateModel(template_fetch.download(t, fetch=fetch, root=cache)), "Arm2", doc, template_id=t["id"])
+        joints.refresh_templates((doc.Name, g))
+        joints.set_template_joint("shoulder", 0.0)
+        joints.swap_joint("shoulder", "smart_actuator.robotis.xm540-w270")
+        joints.swap_joint("elbow", "smart_actuator.robotis.xm430-w350")
+        text = joints.tpl_verdicts["shoulder"].text()
+        doc.getObject(g).FapSwaps = json.dumps({**json.loads(doc.getObject(g).FapSwaps),
+                                                "elbow": {"component": "smart_actuator.robotis.gone", "settings": {}}})
+        doc.saveAs(path)
+        FreeCAD.closeDocument(doc.Name)
+        joints.refresh_templates()
+        assert joints.tpl_box.isHidden()
+        doc = FreeCAD.openDocument(path)
+        assert template_doc.restore(doc, catalog={t["id"]: t}.get, root=cache) == [g]
+        joints.refresh_templates((doc.Name, g))
+        assert joints.tpl_rows["shoulder"].spin.value() == pytest.approx(0.0)
+        assert joints.tpl_verdicts["shoulder"].text() == text                       # 结论重算，与存盘前一样
+        assert "换成 smart_actuator.robotis.gone：待确认" in joints.tpl_verdicts["elbow"].text()
+        assert "零件库里没有这个零件" in joints.tpl_verdicts["elbow"].toolTip()
+        assert joints.tpl_stale.isHidden() and joints.tpl_download.isHidden()
+        # 缓存没有：显示“重新下载”，点了才下
+        FreeCAD.closeDocument(doc.Name)
+        doc = FreeCAD.openDocument(path)
+        template_doc.restore(doc, catalog={t["id"]: t}.get, root=tmp_path / "empty")
+        joints.refresh_templates((doc.Name, g))
+        assert not joints.tpl_download.isHidden() and "不在本机" in joints.tpl_stale.text() and not joints.tpl_rows
+        assert not joints.tpl_rest.isEnabled()
+        assert joints.redownload(fetch=fetch, root=tmp_path / "again")
+        _pump_until(gui, lambda: "已下载" in joints.status.text() or "没有下载成" in joints.status.text())
+        assert "模型文件已下载" in joints.status.text(), joints.status.text()
+        assert set(joints.tpl_rows) == {"shoulder", "elbow"} and joints.tpl_download.isHidden()
+        assert joints.tpl_verdicts["shoulder"].text() == text
+    finally:
+        joints.close()
+        joints.deleteLater()
+        if doc.Name in FreeCAD.listDocuments():
+            FreeCAD.closeDocument(doc.Name)
