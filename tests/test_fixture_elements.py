@@ -17,21 +17,21 @@ HS = E.HoleSystem(50.0, 50.0, 12.0, "M12", "H7", "测试孔系")
 TREE = T.load(ROOT / "data" / "taxonomy" / "fixture.json")
 
 KIND_ARGS = {
-    "base_plate": dict(length_mm=400, width_mm=400, height_mm=40, material="cast_iron"),
-    "base_angle": dict(length_mm=200, width_mm=100, height_mm=150),
-    "base_cube": dict(length_mm=150, width_mm=150, height_mm=150, faces=("top", "front", "back", "left", "right")),
-    "support_block": dict(length_mm=100, width_mm=50, height_mm=40),
-    "spacer": dict(length_mm=50, width_mm=50, height_mm=10),
-    "adjustable_support": dict(length_mm=30, width_mm=30, height_mm=45, height_range_mm=(45, 60)),
-    "locating_pin_round": dict(length_mm=20, width_mm=20, height_mm=30, pin_diameter_mm=10),
-    "locating_pin_diamond": dict(length_mm=20, width_mm=20, height_mm=30, pin_diameter_mm=10, pin_land_width_mm=3),
-    "locating_plate": dict(length_mm=50, width_mm=20, height_mm=30),
-    "v_block": dict(length_mm=100, width_mm=50, height_mm=40, v_angle_deg=90, v_width_mm=30),
-    "stop": dict(length_mm=40, width_mm=20, height_mm=25),
-    "clamp_strap": dict(length_mm=80, width_mm=30, height_mm=30, clamp_reach_mm=35),
-    "side_clamp": dict(length_mm=50, width_mm=40, height_mm=30),
-    "toggle_clamp": dict(length_mm=60, width_mm=40, height_mm=50),
-    "connection_plate": dict(length_mm=150, width_mm=50, height_mm=20),
+    "base_plate": {"length_mm": 400, "width_mm": 400, "height_mm": 40, "material": "cast_iron"},
+    "base_angle": {"length_mm": 200, "width_mm": 100, "height_mm": 150},
+    "base_cube": {"length_mm": 150, "width_mm": 150, "height_mm": 150, "faces": ("top", "front", "back", "left", "right")},
+    "support_block": {"length_mm": 100, "width_mm": 50, "height_mm": 40},
+    "spacer": {"length_mm": 50, "width_mm": 50, "height_mm": 10},
+    "adjustable_support": {"length_mm": 30, "width_mm": 30, "height_mm": 45, "height_range_mm": (45, 60)},
+    "locating_pin_round": {"length_mm": 20, "width_mm": 20, "height_mm": 30, "pin_diameter_mm": 10},
+    "locating_pin_diamond": {"length_mm": 20, "width_mm": 20, "height_mm": 30, "pin_diameter_mm": 10, "pin_land_width_mm": 3},
+    "locating_plate": {"length_mm": 50, "width_mm": 20, "height_mm": 30},
+    "v_block": {"length_mm": 100, "width_mm": 50, "height_mm": 40, "v_angle_deg": 90, "v_width_mm": 30},
+    "stop": {"length_mm": 40, "width_mm": 20, "height_mm": 25},
+    "clamp_strap": {"length_mm": 80, "width_mm": 30, "height_mm": 30, "clamp_reach_mm": 35},
+    "side_clamp": {"length_mm": 50, "width_mm": 40, "height_mm": 30},
+    "toggle_clamp": {"length_mm": 60, "width_mm": 40, "height_mm": 50},
+    "connection_plate": {"length_mm": 150, "width_mm": 50, "height_mm": 20},
 }
 
 
