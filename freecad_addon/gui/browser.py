@@ -162,6 +162,8 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             name = node.name_en if en and not node.auto else node.name      # 厂商、系列节点用原名
             if node.ids:
                 label = f"{name} ({len(node.ids)})"
+                if _generated_here(node):                                 # 有厂商目录里的件，也能按尺寸生成
+                    label += T("，也可按尺寸生成")
             elif _generated_here(node):                                    # 结构件不存库，按尺寸当场生成
                 label = T(f"{name}（按尺寸生成）")
             elif _has_generated(node):                                     # 下面有按尺寸生成的件：不标“还没有”，不置灰

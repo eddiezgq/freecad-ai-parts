@@ -4055,5 +4055,6 @@
 "销径（mm，与工件配合的工作段）": "Pin diameter (mm, working section that fits the part)",
 "长（mm，x 向）": "Length (mm, x)",
 "顶面": "Top",
-"高（mm，安装面到工作面）": "Height (mm, mounting face to working face)"
+"高（mm，安装面到工作面）": "Height (mm, mounting face to working face)",
+"，也可按尺寸生成": ", or generate by size"
 }
