@@ -59,9 +59,10 @@
      "enum": [
       "external",
       "internal",
-      "groove"
+      "groove",
+      "face_groove"
      ],
-     "description": "外圆车刀杆 / 内孔镗杆（ADR-0114）/ 外圆切槽刀杆（ADR-0118）"
+     "description": "外圆车刀杆 / 内孔镗杆（ADR-0114）/ 外圆切槽刀杆（ADR-0118）/ 端面槽刀杆（ADR-0162 T5；起草时外圆切槽工序不挑它）"
     },
     "insert": {
      "type": "object",
@@ -211,6 +212,28 @@
       "ref"
      ],
      "additionalProperties": false
+    },
+    "bar_material": {
+     "enum": [
+      "steel",
+      "carbide",
+      "heavy_metal",
+      "damped"
+     ],
+     "description": "镗杆材料（ADR-0162 T6）：镗杆刚度按悬臂 3EI/L³ 估算，E 按材料查手册表；damped（减振杆）不估算，只能用 bar_stiffness_n_per_mm；不写 = 让刀、L/d 检查报未知"
+    },
+    "bar_stiffness_n_per_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "镗杆实测或样本刚度 N/mm（ADR-0162 T7）；必须与 at_overhang_mm 成对；有它就代替 bar_material 的估算"
+    },
+    "at_overhang_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "bar_stiffness_n_per_mm 对应的伸出长 mm（ADR-0162 T7）"
+    },
+    "field_sources": {
+     "$ref": "#/$defs/fieldSources"
     }
    },
    "required": [
@@ -288,8 +311,126 @@
        }
       }
      }
+    },
+    {
+     "if": {
+      "not": {
+       "properties": {
+        "use": {
+         "const": "internal"
+        }
+       },
+       "required": [
+        "use"
+       ]
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "bar_material"
+         ]
+        },
+        {
+         "required": [
+          "bar_stiffness_n_per_mm"
+         ]
+        },
+        {
+         "required": [
+          "at_overhang_mm"
+         ]
+        }
+       ]
+      }
+     }
     }
-   ]
+   ],
+   "dependentRequired": {
+    "bar_stiffness_n_per_mm": [
+     "at_overhang_mm"
+    ],
+    "at_overhang_mm": [
+     "bar_stiffness_n_per_mm"
+    ]
+   }
+  },
+  "fieldSources": {
+   "type": "object",
+   "description": "出处登记（ADR-0162 第 3 节，写法同 ADR-0161）：键是字段路径（如 measured、holder.bar_stiffness_n_per_mm），值是 {kind, ref, page?, date?}；新字段来源与整把刀的 source 不同时才写，没写沿用 source",
+   "propertyNames": {
+    "pattern": "^[A-Za-z_][A-Za-z0-9_.\\[\\]-]*$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "enum": [
+       "catalog",
+       "enterprise",
+       "measured",
+       "example"
+      ]
+     },
+     "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "catalog：data/sources.yaml 的 id；enterprise / measured：谁、何时、依据什么"
+     },
+     "page": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+     }
+    },
+    "required": [
+     "kind",
+     "ref"
+    ],
+    "additionalProperties": false
+   }
   }
- }
+ },
+ "allOf": [
+  {
+   "description": "ADR-0161 第 3 节（ADR-0162 第 3 节沿用）：真实库（example 不为 true）的 field_sources 不许用 kind: example",
+   "if": {
+    "not": {
+     "properties": {
+      "example": {
+       "const": true
+      }
+     },
+     "required": [
+      "example"
+     ]
+    }
+   },
+   "then": {
+    "properties": {
+     "holders": {
+      "items": {
+       "properties": {
+        "field_sources": {
+         "additionalProperties": {
+          "properties": {
+           "kind": {
+            "not": {
+             "const": "example"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
 }

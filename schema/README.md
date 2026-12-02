@@ -24,7 +24,8 @@
 | `cam-machine.schema.json` | 数控机床模型：轴链、回转中心、行程、数控系统与功能、碰撞部件；后处理与整机仿真共用；见 [ADR-0105](../docs/adr/0105-cam-machine-and-tool-formats.md) | M43 |
 | `robot-concept.schema.json` | 整机方案：还没选件的机器人构型（杆件、关节树、传动、末端、典型动作、要够得着的点）；见 [ADR-0116](../docs/adr/0116-robot-concept-format.md) | M44 |
 | `taxonomy.schema.json` | 零件库分类树：节点、叶节点按品类与参数值挂零件、空位；见 [ADR-0142](../docs/adr/0142-robot-library-tree.md) | M48 |
-| `cam-tool.schema.json` | 刀具库：刀具几何、刀柄外形、刀片、推荐切削参数与出处；见 ADR-0105 | M43 |
+| `cam-tool.schema.json` | 刀具库：刀具几何、刀柄外形、刀片、推荐切削参数与出处；见 ADR-0105。ADR-0162 加可选字段（仍是 `cam-tool/1`）：`cutting[].operation` / `ref_ae_mm` / `ap_min_mm`、`center_cutting`、`face_groove`、`measured`、`wear_tolerance_mm`、`holder.bar_material` / `bar_stiffness_n_per_mm` + `at_overhang_mm`、`field_sources` | M43 / M49 |
+| `cam-holder.schema.json` | 车刀刀杆库；见 ADR-0112、0118。ADR-0162 加 `use: face_groove`、镗杆 `bar_material` / `bar_stiffness_n_per_mm` + `at_overhang_mm`、`field_sources`（仍是 `cam-holder/1`） | M43 / M49 |
 
 ## 约定
 

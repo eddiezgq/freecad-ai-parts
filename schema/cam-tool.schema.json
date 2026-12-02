@@ -115,7 +115,7 @@
     "stickout_mm": {
      "type": "number",
      "exclusiveMinimum": 0,
-     "description": "装夹后从刀柄伸出的长度"
+     "description": "装夹后从刀柄伸出的长度。镗杆：刀杆夹持端面到刀尖的伸出长，进镗杆刚度和 L/d 检查（ADR-0162 T8）"
     },
     "shank_diameter_mm": {
      "type": "number",
@@ -266,6 +266,25 @@
        "type": "number",
        "exclusiveMinimum": 0,
        "description": "刀头长（样本 l2 / LH）；没写时按刀片刃长（ISO 5608 第 11–12 位）算（ADR-0112）"
+      },
+      "bar_material": {
+       "enum": [
+        "steel",
+        "carbide",
+        "heavy_metal",
+        "damped"
+       ],
+       "description": "镗杆材料（ADR-0162 T6）：镗杆刚度按悬臂 3EI/L³ 估算，E 按材料查手册表；damped（减振杆）不估算，只能用 bar_stiffness_n_per_mm；不写 = 让刀、L/d 检查报未知"
+      },
+      "bar_stiffness_n_per_mm": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "镗杆实测或样本刚度 N/mm（ADR-0162 T7）；必须与 at_overhang_mm 成对；有它就代替 bar_material 的估算"
+      },
+      "at_overhang_mm": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "bar_stiffness_n_per_mm 对应的伸出长 mm（ADR-0162 T7）"
       }
      },
      "additionalProperties": false,
@@ -300,7 +319,15 @@
         "l1_mm"
        ]
       }
-     ]
+     ],
+     "dependentRequired": {
+      "bar_stiffness_n_per_mm": [
+       "at_overhang_mm"
+      ],
+      "at_overhang_mm": [
+       "bar_stiffness_n_per_mm"
+      ]
+     }
     },
     "tool_material": {
      "enum": [
@@ -348,6 +375,25 @@
        "ae_max_mm": {
         "type": "number",
         "exclusiveMinimum": 0
+       },
+       "operation": {
+        "enum": [
+         "side",
+         "slot",
+         "face",
+         "general"
+        ],
+        "description": "样本参数对应的工况（ADR-0162 T1）：side 侧铣 / slot 铣槽 / face 面铣 / general；照样本工况栏或注，不写 = 工况没写（铣削类刀只给侧铣、外轮廓、型腔精修用，铣槽不用）；同一把刀 (iso_group, operation) 不得重复，加载时查"
+       },
+       "ref_ae_mm": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "样本给这组参数时的参考切宽 mm（ADR-0162 T2）；不写 = 不补偿切屑变薄"
+       },
+       "ap_min_mm": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "切深下限 mm（样本断屑槽 a_p 范围下端，ADR-0162 T3）；≤ ap_max_mm 在加载时查；不写 = 下限未知"
        }
       },
       "required": [
@@ -394,6 +440,76 @@
       "ref"
      ],
      "additionalProperties": false
+    },
+    "center_cutting": {
+     "type": "boolean",
+     "description": "立铣刀能否过中心（直落下刀用；ADR-0162 T4）；仅平底、圆鼻、球头立铣刀；不写 = 有直落下刀段时报未知"
+    },
+    "face_groove": {
+     "type": "object",
+     "description": "端面槽刀（ADR-0162 T5）：仅 kind=groove；第一刀直径范围 first_cut_d_mm（mm）；不写 face_groove 的槽刀不是端面槽刀，端面槽工序不挑它",
+     "properties": {
+      "first_cut_d_mm": {
+       "$ref": "#/$defs/range"
+      },
+      "hand": {
+       "enum": [
+        "R",
+        "L"
+       ]
+      }
+     },
+     "required": [
+      "first_cut_d_mm"
+     ],
+     "additionalProperties": false
+    },
+    "measured": {
+     "type": "object",
+     "description": "实测值（ADR-0162 T9）：只用于刀径核对和加工记录，永远不覆盖名义的 diameter_mm；必须写谁、何时、用什么量",
+     "properties": {
+      "diameter_mm": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "corner_radius_mm": {
+       "type": "number",
+       "minimum": 0
+      },
+      "date": {
+       "type": "string",
+       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "by": {
+       "type": "string",
+       "minLength": 1
+      },
+      "instrument": {
+       "type": "string",
+       "minLength": 1
+      },
+      "u_mm": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "测量不确定度 mm"
+      }
+     },
+     "required": [
+      "diameter_mm",
+      "date",
+      "by",
+      "instrument",
+      "u_mm"
+     ],
+     "additionalProperties": false
+    },
+    "wear_tolerance_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "实测与名义刀径之差的允许范围 mm（企业标准，ADR-0162 T10）；没有缺省值，不写 = 实测偏差判不了，报未知"
+    },
+    "field_sources": {
+     "$ref": "#/$defs/fieldSources"
     }
    },
    "required": [
@@ -500,8 +616,129 @@
        "pitch_mm"
       ]
      }
+    },
+    {
+     "if": {
+      "not": {
+       "properties": {
+        "kind": {
+         "const": "groove"
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      }
+     },
+     "then": {
+      "not": {
+       "required": [
+        "face_groove"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "properties": {
+        "kind": {
+         "enum": [
+          "flat_endmill",
+          "ball_endmill",
+          "bull_endmill"
+         ]
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      }
+     },
+     "then": {
+      "not": {
+       "required": [
+        "center_cutting"
+       ]
+      }
+     }
     }
    ]
+  },
+  "fieldSources": {
+   "type": "object",
+   "description": "出处登记（ADR-0162 第 3 节，写法同 ADR-0161）：键是字段路径（如 measured、holder.bar_stiffness_n_per_mm），值是 {kind, ref, page?, date?}；新字段来源与整把刀的 source 不同时才写，没写沿用 source",
+   "propertyNames": {
+    "pattern": "^[A-Za-z_][A-Za-z0-9_.\\[\\]-]*$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "enum": [
+       "catalog",
+       "enterprise",
+       "measured",
+       "example"
+      ]
+     },
+     "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "catalog：data/sources.yaml 的 id；enterprise / measured：谁、何时、依据什么"
+     },
+     "page": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+     }
+    },
+    "required": [
+     "kind",
+     "ref"
+    ],
+    "additionalProperties": false
+   }
   }
- }
+ },
+ "allOf": [
+  {
+   "description": "ADR-0161 第 3 节（ADR-0162 第 3 节沿用）：真实库（example 不为 true）的 field_sources 不许用 kind: example",
+   "if": {
+    "not": {
+     "properties": {
+      "example": {
+       "const": true
+      }
+     },
+     "required": [
+      "example"
+     ]
+    }
+   },
+   "then": {
+    "properties": {
+     "tools": {
+      "items": {
+       "properties": {
+        "field_sources": {
+         "additionalProperties": {
+          "properties": {
+           "kind": {
+            "not": {
+             "const": "example"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
 }

@@ -1,0 +1,112 @@
+{
+ "why": "ADR-0162 全部新字段：工况分条、参考切宽、切深下限、过中心、端面槽、镗杆材料与刚度、实测与磨损容差、出处",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-EM10",
+    "kind": "flat_endmill",
+    "diameter_mm": 10,
+    "flutes": 3,
+    "center_cutting": true,
+    "measured": {
+     "diameter_mm": 9.98,
+     "corner_radius_mm": 0,
+     "date": "2026-12-01",
+     "by": "示例操作员",
+     "instrument": "示例对刀仪",
+     "u_mm": 0.005
+    },
+    "wear_tolerance_mm": 0.05,
+    "cutting": [
+     {
+      "iso_group": "P",
+      "operation": "side",
+      "vc_m_min": {
+       "min": 100,
+       "max": 200
+      },
+      "fz_mm": {
+       "min": 0.03,
+       "max": 0.08
+      },
+      "ref_ae_mm": 1.0,
+      "ap_max_mm": 10
+     },
+     {
+      "iso_group": "P",
+      "operation": "slot",
+      "vc_m_min": {
+       "min": 60,
+       "max": 100
+      },
+      "fz_mm": {
+       "min": 0.02,
+       "max": 0.05
+      },
+      "ap_min_mm": 0.5,
+      "ap_max_mm": 3
+     }
+    ],
+    "field_sources": {
+     "measured": {
+      "kind": "measured",
+      "ref": "示例操作员，对刀仪",
+      "date": "2026-12-01"
+     },
+     "wear_tolerance_mm": {
+      "kind": "enterprise",
+      "ref": "示例企业标准"
+     }
+    },
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0162 测试用虚构刀具"
+    }
+   },
+   {
+    "id": "EX-BAR1",
+    "kind": "bore",
+    "insert": {
+     "nose_radius_mm": 0.4
+    },
+    "stickout_mm": 60,
+    "holder": {
+     "id": "EX-H1",
+     "iso6261": "A25R-PCLNR12",
+     "bar_d_mm": 25,
+     "min_bore_mm": 32,
+     "f_mm": 17,
+     "bar_material": "steel",
+     "bar_stiffness_n_per_mm": 1200,
+     "at_overhang_mm": 100
+    },
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0162 测试用虚构刀具"
+    }
+   },
+   {
+    "id": "EX-FG1",
+    "kind": "groove",
+    "insert": {
+     "nose_radius_mm": 0.2,
+     "width_mm": 3
+    },
+    "face_groove": {
+     "first_cut_d_mm": {
+      "min": 47,
+      "max": 53
+     },
+     "hand": "R"
+    },
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0162 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}
