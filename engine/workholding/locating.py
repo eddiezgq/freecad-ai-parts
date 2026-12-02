@@ -9,10 +9,11 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from engine.result import FAIL, PASS, WARN, CheckResult, Finding
+from engine.result import FAIL, PASS, UNKNOWN, WARN, CheckResult, Finding
 from engine.workholding.contacts import Contact
 from engine.workholding.linalg import (
     TOL,
@@ -26,11 +27,13 @@ from engine.workholding.linalg import (
     rank,
     residual,
     scale,
+    smallest_singular,
     sub,
     transpose,
 )
 
 CHECK = "locating_determinacy"
+ROBUST = "locating_error_gain"
 AXES = {(1.0, 0.0, 0.0): "x", (0.0, 1.0, 0.0): "y", (0.0, 0.0, 1.0): "z"}
 
 
@@ -73,6 +76,8 @@ class Locating:
     free: list[Motion] = field(default_factory=list)              # 没约束住的运动（一组基）
     free_not_allowed: list[Motion] = field(default_factory=list)   # 其中工序不允许的
     redundant: list[list[str]] = field(default_factory=list)       # 重复约束的点组
+    error_gain: float | None = None                                # 定位误差放大倍数（秩 6 时才有）
+    robustness: CheckResult | None = None                          # 误差放大倍数对上限的判定
 
     @property
     def status(self) -> str:
@@ -116,7 +121,10 @@ def _to_x(m: Motion, c: Vec, L: float) -> Vec:
 def _from_x(x: Sequence[float], c: Vec, L: float) -> Motion:
     w = scale(tuple(x[3:]), 1.0 / L)
     v = sub(tuple(x[:3]), cross(w, c))
-    k = norm(w) if norm(w) * L > 1e-7 * norm(x) else norm(v)      # 转动的按 |ω| = 1、移动的按 |v| = 1 归一，再去掉舍入尾数
+    if norm(w) * L <= 1e-4 * norm(x):                               # 转动部分在零件尺度上不到移动的万分之一：按移动说
+        w = (0.0, 0.0, 0.0)
+        v = tuple(x[:3])
+    k = norm(w) if norm(w) > 0 else norm(v)                         # 转动的按 |ω| = 1、移动的按 |v| = 1 归一，再去掉舍入尾数
     return Motion(tuple(_clean(t / k) for t in v), tuple(_clean(t / k) for t in w))
 
 
@@ -146,8 +154,13 @@ def _groups(rows: list[list[float]], names: list[str]) -> list[list[str]]:
     return [[names[i] for i in sorted(g)] for g in sorted(merged, key=min)]
 
 
-def check_locating(contacts: Sequence[Contact], allowed_free: Sequence[Motion] = ()) -> Locating:
-    """F1：接触点能否把零件唯一定住。allowed_free 是工序允许不约束的运动（如铣通槽时沿槽方向移动），不给就是都不允许"""
+def check_locating(contacts: Sequence[Contact], allowed_free: Sequence[Motion] = (),
+                   max_error_gain: float | None = None) -> Locating:
+    """F1：接触点能否把零件唯一定住。allowed_free 是工序允许不约束的运动（如铣通槽时沿槽方向移动），不给就是都不允许。
+
+    秩 6 时另算定位误差放大倍数 = 1 / 定位矩阵最小奇异值：接触点沿法向各偏 1 mm（合起来的长度）时，零件
+    在形心处的位移与“转角 × L”合起来最多偏多少 mm。三个底面点接近共线这类“数学上满秩、实际上定不住”的布局，
+    这个倍数会很大。上限 max_error_gain 由人或企业给，程序不猜；没给时 robustness 判 unknown 并报出倍数。"""
     res = CheckResult(CHECK)
     if not contacts:
         res.findings.append(Finding(FAIL, "没有定位点：六个自由度一个也没约束"))
@@ -178,6 +191,21 @@ def check_locating(contacts: Sequence[Contact], allowed_free: Sequence[Motion] =
         res.findings.append(Finding(PASS, "完全定位：6 个点约束了全部 6 个自由度"))
     elif r == 6 and m > 6:
         res.findings.append(Finding(PASS, f"六个自由度都约束住了（{m} 个点）"))
+    if r == 6:
+        if max_error_gain is not None and not (math.isfinite(max_error_gain) and max_error_gain > 0):
+            raise ValueError("定位误差放大倍数的上限要为正的有限数")
+        out.error_gain = 1.0 / smallest_singular(rows)
+        rob = CheckResult(ROBUST)
+        g = out.error_gain
+        if max_error_gain is None:
+            rob.findings.append(Finding(UNKNOWN, f"定位误差放大 {g:.3g} 倍；上限没给，判不了", measured=g))
+        elif g > max_error_gain:
+            rob.findings.append(Finding(FAIL, f"定位误差放大 {g:.3g} 倍，超过上限 {max_error_gain:g} 倍：定位点布置太集中或接近退化",
+                                        measured=g, limit=float(max_error_gain)))
+        else:
+            rob.findings.append(Finding(PASS, f"定位误差放大 {g:.3g} 倍（上限 {max_error_gain:g} 倍）",
+                                        measured=g, limit=float(max_error_gain)))
+        out.robustness = rob
     return out
 
 

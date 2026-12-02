@@ -30,13 +30,24 @@ class Face:
 
     @staticmethod
     def make(id: str, origin, normal, outline, holes=(), machined: bool = False) -> Face:
+        """建面并查几何自洽：轮廓和内孔的点都在平面上，内孔的顶点都在外轮廓里（多边形自交不查）"""
         def pts(seq):
             out = tuple(tuple(float(x) for x in p) for p in seq)
             if len(out) < 3:
                 raise ValueError(f"面 {id} 的轮廓至少要三个点")
+            if not all(math.isfinite(x) for p in out for x in p):
+                raise ValueError(f"面 {id} 的轮廓坐标不是有限数")
             return out
-        return Face(id, tuple(float(x) for x in origin), unit(tuple(float(x) for x in normal)), pts(outline),
-                    tuple(pts(h) for h in holes), bool(machined))
+        f = Face(id, tuple(float(x) for x in origin), unit(tuple(float(x) for x in normal)), pts(outline),
+                 tuple(pts(h) for h in holes), bool(machined))
+        for p in [*f.outline, *(q for h in f.holes for q in h)]:
+            if abs(dot(sub(p, f.origin), f.normal)) > ON_FACE_MM:
+                raise ValueError(f"面 {id} 的轮廓点 {p} 不在面的平面上")
+        outer = [_flat(f, q) for q in f.outline]
+        for h in f.holes:
+            if not all(_inside(_flat(f, q), outer) or _edge_distance(_flat(f, q), outer) <= ON_FACE_MM for q in h):
+                raise ValueError(f"面 {id} 的内孔不在外轮廓里")
+        return f
 
 
 def _axes(n: Vec) -> tuple[Vec, Vec]:
@@ -72,6 +83,8 @@ def _edge_distance(pt: tuple[float, float], poly: Sequence[tuple[float, float]])
 
 def check_placement(contacts: Sequence[Contact], faces: Sequence[Face], margin_mm: float | None) -> CheckResult:
     """F2：落在零件面上的接触点（contact.face 不为空的）逐条查；销等不在平面上的接触不查落点（由 F5 查配合）"""
+    if margin_mm is not None and not (math.isfinite(margin_mm) and margin_mm >= 0):
+        raise ValueError("边缘余量要为不小于 0 的有限数")
     res = CheckResult(CHECK)
     by_id = {f.id: f for f in faces}
     on_faces = [k for k in contacts if k.face is not None]
@@ -98,10 +111,12 @@ def check_placement(contacts: Sequence[Contact], faces: Sequence[Face], margin_m
         p = _flat(f, k.point)
         outer = [_flat(f, q) for q in f.outline]
         holes = [[_flat(f, q) for q in h] for h in f.holes]
-        if not _inside(p, outer) or any(_inside(p, h) for h in holes):
+        d = min([_edge_distance(p, outer), *(_edge_distance(p, h) for h in holes)])
+        on_edge = d <= ON_FACE_MM                                   # 边上的点统一按“在边上、离边 0”算，不看射线法的偶然结果
+        if not on_edge and (not _inside(p, outer) or any(_inside(p, h) for h in holes)):
             res.findings.append(Finding(FAIL, f"{k.name} 落在面 {f.id} 外面（或落在孔里）", ports=[k.name]))
             continue
-        d = min([_edge_distance(p, outer), *(_edge_distance(p, h) for h in holes)])
+        d = 0.0 if on_edge else d
         if margin_mm is None:
             res.findings.append(Finding(UNKNOWN, f"{k.name} 离面 {f.id} 的边 {d:.1f} mm；边缘余量没给，判不了",
                                         ports=[k.name], measured=round(d, 6), unit="mm"))

@@ -44,7 +44,8 @@ def unit(a: Sequence[float]) -> Vec:
 
 
 def rref(rows: Sequence[Sequence[float]], tol: float = TOL) -> tuple[list[list[float]], list[int]]:
-    """行最简形（部分主元）；返回 (矩阵, 主元列)。tol 相对于矩阵最大元素"""
+    """行最简形（部分主元）；返回 (矩阵, 主元列)。主元阈值 tol × max(最大元素, 1)：
+    F1 的矩阵已按 L 归一，元素不大于 1，所以实际是绝对阈值 1e-9（数值零）；“接近退化”另由 smallest_singular 判"""
     a = [list(map(float, r)) for r in rows]
     if not a:
         return a, []
@@ -115,3 +116,35 @@ def residual(v: Sequence[float], basis: Sequence[Vec]) -> float:
     for q in basis:
         w = sub(w, scale(q, dot(w, q)))
     return norm(w)
+
+
+def sym_eigenvalues(a: Sequence[Sequence[float]], sweeps: int = 100) -> list[float]:
+    """对称矩阵的特征值（循环 Jacobi 法），从小到大"""
+    m = [list(map(float, r)) for r in a]
+    n = len(m)
+    for _ in range(sweeps):
+        off = sum(m[i][j] ** 2 for i in range(n) for j in range(n) if i != j)
+        if off <= 1e-30:
+            break
+        for p in range(n - 1):
+            for q in range(p + 1, n):
+                if abs(m[p][q]) <= 1e-300:
+                    continue
+                theta = (m[q][q] - m[p][p]) / (2.0 * m[p][q])
+                t = math.copysign(1.0, theta) / (abs(theta) + math.sqrt(theta * theta + 1.0))
+                c = 1.0 / math.sqrt(t * t + 1.0)
+                s = t * c
+                for k in range(n):
+                    mkp, mkq = m[k][p], m[k][q]
+                    m[k][p], m[k][q] = c * mkp - s * mkq, s * mkp + c * mkq
+                for k in range(n):
+                    mpk, mqk = m[p][k], m[q][k]
+                    m[p][k], m[q][k] = c * mpk - s * mqk, s * mpk + c * mqk
+    return sorted(m[i][i] for i in range(n))
+
+
+def smallest_singular(rows: Sequence[Sequence[float]]) -> float:
+    """矩阵最小奇异值（列满秩时）：AᵀA 最小特征值开方"""
+    n = len(rows[0])
+    ata = [[sum(r[i] * r[j] for r in rows) for j in range(n)] for i in range(n)]
+    return math.sqrt(max(0.0, sym_eigenvalues(ata)[0]))
