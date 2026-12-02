@@ -98,3 +98,22 @@ def test_back_efficiency_alone_is_a_setup_error():
     m = shafts([{"id": "w", "joint_i": "R1", "joint_j": "R2", "ratio": WORM_R, "efficiency_back": 0.5}])
     with pytest.raises(ModelError, match="efficiency_back"):
         run_model(m)
+
+
+def _energy(d):
+    return next(v for v in d["verification"] if v["key"] == "energy_drift")
+
+
+def test_work_balance_not_failed_by_coupler_losses():
+    """0.7 走查（2026-12-02）：效率损耗按摩擦加在运动副上、不在 Q 里，功能平衡原来判“不通过”（两级齿轮正驱 0.0083、
+    蜗杆倒拖 0.485），是误报。改与运动副摩擦一样判 unknown 并写明原因；无损（不写效率）的仍照常核查"""
+    m = shafts([{"id": "c1", "joint_i": "R1", "joint_j": "R2", "ratio": -2, "efficiency": 0.97},
+                {"id": "c2", "joint_i": "R2", "joint_j": "R3", "ratio": -3, "efficiency": 0.97}], motion=False, kind="dynamic", torque=1.0)
+    m["forces"].append({"id": "L", "type": "torque", "body": "s3", "tz_n_m": -2.0})
+    ev = _energy(run_model(m)[0])
+    assert ev["status"] == "unknown" and "传动比约束的效率损耗" in ev["note"], ev
+    d, _ = worm(0.649, 0.465, 5.0)
+    ev = _energy(d)
+    assert ev["status"] == "unknown" and "传动比约束的效率损耗" in ev["note"], ev
+    m = shafts([{"id": "c1", "joint_i": "R1", "joint_j": "R2", "ratio": -2}], motion=False, kind="dynamic", torque=1.0)
+    assert _energy(run_model(m)[0])["status"] == "pass"
