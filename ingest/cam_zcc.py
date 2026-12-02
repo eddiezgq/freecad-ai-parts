@@ -11,7 +11,11 @@
   vc = π·D·n / 1000（m/min）、fz = F / (n·Z)（mm）；按材料组取三列：铸铁 → K，碳钢、合金钢 ~750 N/mm² → P，不锈钢 → M。
   淬硬钢几列（~30 / 40 / 50 HRC）按硬度分，本刀具库的材料组不分硬度，不收（用到时报“样本没给范围”）。
   样本给的是推荐值（一个点），写成上下限相同的范围。最大切深按页上的图：侧铣 ae = 0.1D，ap = 1D（GM-2E、GM-3E）或 1.5D（GM-4E）。
-  样本注 1：铣槽时转速取 50%–70%、进给取 40%–60%——本刀具库没有“铣槽”这一栏，不收；铣槽工序的切宽超过 ae 会报出来。
+  样本注 1（平底 GM-2E / 3E / 4E / 4E-G 的参数页都有）：铣槽时转速取 50%–70%、进给取 40%–60%；页上“最大切深”图：铣槽 ae = 1D 时
+  ap ≤ 0.15D（Ø1 ≤ D < Ø3）、0.3D（Ø3 ≤ D）。据此给每个有侧铣参数的材料组再写一条 `operation: slot`（ADR-0162 T1）：
+  vc = 侧铣 vc × [0.5, 0.7]；fz = 侧铣 fz × [0.4/0.7, 0.6/0.5]（进给 F 取 40%–60%、转速取 50%–70%，fz = F/(n·Z)）；ae = ref_ae = D。
+  侧铣条目写 `operation: side`、`ref_ae_mm` = 页上 ae（0.1D）。球头页没有铣槽注，不写铣槽条目（起草铣槽时报“样本没给铣槽参数，待确认”）。
+  这些值是样本注的原文折算，不是推出来的：没有这类注的样本不推铣槽值。
 - 参数表没列的直径（如 4.5、5.5、7、9、11）不插值、不写切削参数。
 
 第二批（2022–2023 可转位刀具样本 C 部分）：整体硬质合金切削丝锥 4201C / 4202C / 4202A（C167、C169、C172–C173，切削速度 C176），
@@ -50,6 +54,7 @@ SERIES = {
 }
 # 参数表的列（每列一对 n、F）：0 铸铁、1 碳钢合金钢 ~750N/mm²、2 ~30HRC、3 ~40HRC、4 不锈钢、5 ~50HRC
 GROUP_COL = {"K": 0, "P": 1, "M": 4}
+SLOT_N, SLOT_F = (0.5, 0.7), (0.4, 0.6)       # 样本注 1：铣槽取侧铣转速的 50%–70%、进给的 40%–60%
 _NUM = r"(\d+(?:\.\d+)?)"
 
 
@@ -218,12 +223,26 @@ def build(raw: Path) -> dict:
                         n, F = row[col]
                         vc = round(math.pi * r["D"] * n / 1000.0, 1)
                         fz = round(F / (n * r["Z"]), 4)
-                        cut.append({"iso_group": g, "vc_m_min": {"min": vc, "max": vc}, "fz_mm": {"min": fz, "max": fz},
-                                    **({"ap_max_mm": round(spec["ap_r"] * r["R"], 4), "ae_max_mm": round(spec["ae_r"] * r["R"], 4)}
-                                       if spec.get("ball") else
-                                       {"ap_max_mm": round(spec["ap"] * r["D"], 3), "ae_max_mm": round(spec["ae"] * r["D"], 3)})})
+                        if spec.get("ball"):
+                            cut.append({"iso_group": g, "vc_m_min": {"min": vc, "max": vc}, "fz_mm": {"min": fz, "max": fz},
+                                        "ap_max_mm": round(spec["ap_r"] * r["R"], 4), "ae_max_mm": round(spec["ae_r"] * r["R"], 4)})
+                            continue
+                        ae = round(spec["ae"] * r["D"], 3)
+                        cut.append({"iso_group": g, "operation": "side", "vc_m_min": {"min": vc, "max": vc}, "fz_mm": {"min": fz, "max": fz},
+                                    "ap_max_mm": round(spec["ap"] * r["D"], 3), "ae_max_mm": ae, "ref_ae_mm": ae})
+                    if not spec.get("ball"):
+                        for g, col in GROUP_COL.items():          # 铣槽（样本注 1）：转速 50%–70%、进给 40%–60%
+                            n, F = row[col]
+                            vc0 = math.pi * r["D"] * n / 1000.0
+                            fz0 = F / (n * r["Z"])
+                            cut.append({"iso_group": g, "operation": "slot",
+                                        "vc_m_min": {"min": round(vc0 * SLOT_N[0], 3), "max": round(vc0 * SLOT_N[1], 3)},
+                                        "fz_mm": {"min": round(fz0 * SLOT_F[0] / SLOT_N[1], 5), "max": round(fz0 * SLOT_F[1] / SLOT_N[0], 5)},
+                                        "ap_max_mm": round((0.3 if r["D"] >= 3 else 0.15) * r["D"], 3), "ae_max_mm": r["D"], "ref_ae_mm": r["D"]})
                     t["cutting"] = cut
                     page += f"；切削参数 {ppage}（样本 n、F 换算：vc = πDn/1000，fz = F/(n·Z)）"
+                    if not spec.get("ball"):
+                        page += f"；铣槽按 {ppage} 注 1 与最大切深图"
                 t["source"] = {"kind": "catalog", "ref": SOURCE, "page": page}
                 tools.append(t)
     tools += taps(raw) + thread_mills(raw)

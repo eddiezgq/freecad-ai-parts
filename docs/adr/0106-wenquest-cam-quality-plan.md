@@ -1509,3 +1509,25 @@ ADR-0161 的 A1–A7 落地（字段早已在 schema 里，本次只写实现）
 - **A6 进给上限**：`machine_checks` 把每段进给（G95 乘主轴转速）沿各轴分解，与该轴 `max_feed_mm_min` 比，超了报错误；没写的轴记进 `parsed["feed_unlimited_axes"]`，check 模式据此报未知（原有的“没有最大切削进给”那条保留，部分轴写了则点名没写的轴）。所有模式都报（`feed_limit_unknowns`）：生成程序的进给虽取自刀具样本，G95 乘高转速照样可能超机床上限；示例机床没写 `max_feed`，所以示例的结论从“通过”变“未知”（`test_analysis_cam` 两处断言改为只剩这一条未知）。
 - **A7 伺服**：车螺纹时有 `servo_time_const_s`（或 1/`position_loop_gain_per_s`）：δ1 = vT(ln(1/a) − 1 + a)（a = 1 %）与现有引入长比，不够报提示（起刀处导程误差、轴向偏差、该引入长允许的最高转速），收尾 δ2 = vT 报一条提示；没有则报“没有伺服时间常数，起刀处导程误差没算”，引入长仍是原来的 max(2L, clear)，没有自动加长。
 - 示例机床文件没改（改了会动所有时间数）；标准题用示例机床副本（新字段写在测试里），真实机床用临时文件夹里带出处的副本。标准题 `tests/test_cam_machine_motion_0161.py`，验证手册 CAM-172 起。
+
+### 《CAM》书查出的问题 ADR-0162 实现 ①：切削参数与 P1-H 选刀（2026-12-02）
+
+ADR-0162 的 T1–T3（schema 已在 #911 合并）与问题处理方案的 P1-H 合并做；T4–T10（过中心、端面槽、镗杆、实测刀径）是下一个 PR。不改 schema、不改决策。
+
+- **T1 工况**：`analysis/cam/tools.py` 的 `cutting_for(tool, iso, operation)` 按工况选条目：同工况 → `general` → 没写工况的老条目（铣削类刀的老条目只给侧铣、外轮廓、型腔用；铣槽、面铣不用，车刀、钻头等当 general）。
+  `check_cutting(…, operation=)` 找不到条目是 unknown（文字写明“只有侧铣的参数，不借用别的工况的点”）。加载时查 `(iso_group, operation)` 不重复、`ap_min_mm ≤ ap_max_mm`（`check` / `engineering_errors` / `save`）。
+  起草（`assist/cam_process.py`）：铣槽工序用 `slot` 条目、型腔与外轮廓用 `side`；铣槽没有铣槽条目时状态 unknown、用教学示意值，起草说明写“样本没给铣槽参数……待确认”（**行为变化**：老刀具库起草的铣槽从“通过”变“待确认”，项目负责人 12-01 已同意）；有铣槽条目的刀优先。
+  铣槽 ap 上限用铣槽条目的 `ap_max_mm`（32-②：AI 给 ap 8 退回）。FreeCAD 面板、加工树（`cam_objects.py`、`cam_tree_panels.py`）还按“没写工况”取侧铣类条目，没按工序分，留给后续。
+- **T2 参考切宽与切屑变薄**：起草按工序名义切宽（铣槽 = 刀径、型腔 = stepover × 刀径、外轮廓 = 离毛坯边的距离，同 `analysis.cam` 的算法）对 `ref_ae_mm`：窄则 f_z = f_z0·hex(ref)/hex(a_e)（a_e < D/2，推论 32.3.3），上限仍是样本 f_z 上限（范围是一个点的样本——如株洲钻石——补偿被封顶，说明里写明）；
+  宽则提醒；样本没写 `ref_ae_mm` 则不补偿、写“待确认”。起草把样本的 `ap_max`、`ae_max`、`ref_ae` 写进每个铣削特征的 `cut`，`analysis.cam` 的 mill 模式跑完调 `cut_limit_checks`（以前只有 program 模式）：切宽超过样本最大切宽、且样本有参考切宽的段升为提醒（以前是未知）；
+  在最大切宽以内但超过参考切宽的段也提醒。cut 里没写这些键（老起草结果、手写设置）不核对，行为同以前。
+- **T3 切深下限**：`ap_min_mm` 低于它 `check_cutting` 报 warn（新增 level，`verdict` 次序 error > warn > unknown > pass；`cam_study` 里 warn 算“待确认”）；起草里 AI 给的这样的切深不采用、用规则值；规则值不低于下限。样本没给 `ap_min_mm`：`check_cutting` 多报一项“切深下限”unknown（照 ADR-0162 T3，原来静默通过）；起草时 AI 给的 ap 在最大切深内照收，说明里写“下限没核对，待确认”。既有测试里断言“通过”的四处（`test_cam_machine_kinematics`、`test_cam_input_validation`、`test_cam_process` 的样本范围核对、`test_cam_zcc_q4b`）改成：范围各项仍须通过，另断言“切深下限”这一项是未知——更严，不是放宽。
+- **入库**：`ingest/cam_zcc.py`：平底 GM-2E / 3E / 4E / 4E-G 的侧铣条目写 `operation: side`、`ref_ae_mm`（页上 ae = 0.1D）；每个材料组按样本注 1 再写 `operation: slot`：vc × [0.5, 0.7]、f_z × [0.4/0.7, 0.6/0.5]、ap ≤ 0.3D（D ≥ 3）/ 0.15D、ae = ref_ae = D，页码写进 `source.page`；球头页没有铣槽注，不写。
+  `ingest/cam_tungaloy.py`：车刀片 `ap_min_mm` 取各材质样本 ap 范围下端的最小值（TM：1）。两份库按 `data/sources.yaml` 登记的样本（SHA-256 都核对过）重跑，差异只在上述字段。
+- **P1-H**：残料清角按转角圆角选刀（16-①④）——`rest_cleanup(rough, ρ, tools)`：开粗刀半径 ≤ ρ 不加；否则取比开粗刀小、半径 ≤ ρ 的最大一把（最后一把，中间刀不选）；库里没有就取最小的一把并写“每角还剩 (R − ρ)(√2 − 1)，待确认”（按 90° 转角）；ρ 没读出来（读不出 / 接口不对）保留“小一号”并写明。`cam_doc.mill_plan` 用它，ρ 由 `floor_corner_radius` 从底面外轮廓读（圆心在底面内的圆弧取最小半径，两直线直接相交的凸角记 0）——**这段几何没在本环境验证（没有 FreeCAD）**。
+  `assist/cam_process` 的型腔：刀具库里没有刀径 ≤ 2 × 转角圆角的刀时不再直接“没有能用的刀”，取放得进型腔的最小一把，起草说明写每角剩多少、状态待确认。
+  组合核对（32-③）：车刀 ρ = (v/v_mid)(f/f_mid)^0.5 > 1.3 提醒，寿命约为样本中点的 ρ^(−4)（经验指数 n = 0.25、a = 0.5，不是样本给的），起草说明里写，不换值。
+  精车按粗糙度（32-⑥）：零件设置 `finish_ra_um`（μm）；进给取 `min(样本进给, 0.8 × f(Ra, rε))`，f(Ra, rε) 是牙形圆弧的 Ra 闭式的逆（`analysis/cam/roughness.py`，书命题 4.7.2）；样本下限也达不到时进给取下限、状态待确认；没给 Ra 要求时，`draft()["unchecked"]` 写“没按 Ra 核对”。
+- FreeCAD 工序（`cam_objects.check_op`、工序面板、起草 `cam_doc._cut`、点面加工序、仿真核 ap/ae 上限）取样本条目和核对参数都按工序的工况（`operation_for`），与起草一致：面铣、铣槽不再拿侧铣的范围去核（第一次 CI 面铣 fz 0.08 被侧铣范围 0.03–0.06 判错误）。车铣中心动力刀工序（live_face、live_keyway、live_flat）还没进工况表，仍按侧铣，下一个 PR 处理
+- **没做**：32-④（两种材质合并，要 `grade` 字段）、32-⑧（mill 模式误报缺省教学示意值）、32-⑨（入库漏 Ø20 行）、16-②（清根）、16-③（提示文字）：不在本包。
+- 标准题 `tests/test_cam_tool_cutting_0162.py`（CAM-191–200）：数取书稿附录 F.32.3、F.16.3 与 results/ch32、results/ch16。

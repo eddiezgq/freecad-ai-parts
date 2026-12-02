@@ -220,7 +220,8 @@ def test_tool_library_and_cutting_range():
     assert lib["example"] is True and {"EM10", "TR-CNMG", "GR3", "TH15"} <= {t["id"] for t in lib["tools"]}
     em = TL.get(lib, "EM10")
     ok = TL.check_cutting(em, "P", vc=120, fz=0.05, ap=10, ae=2)
-    assert TL.verdict(ok) == "pass"
+    assert TL.verdict([i for i in ok if i["item"] != "切深下限"]) == "pass"
+    assert [i["level"] for i in ok if i["item"] == "切深下限"] == ["unknown"]      # ADR-0162 T3：样本没给最小切深 → 未知，不再静默通过
     bad = TL.check_cutting(em, "P", vc=200, fz=0.05)
     assert TL.verdict(bad) == "error" and "超出刀具样本范围" in bad[0]["text"]
     assert TL.verdict(TL.check_cutting(em, "S", vc=50)) == "unknown"          # 样本没有 S 组：未知，不算通过

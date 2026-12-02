@@ -1792,6 +1792,106 @@
     "en": "Thread M6×1, T = 0.033 s: short run-in (δ1 6.33 mm, speed limit 1006 r/min) reported; no servo time constant is unknown"
    },
    "source": "CAM 书第 8 章 F.8.3 第 6 条 / CAM book ch. 8 F.8.3 item 6"
+  },
+  {
+   "id": "CAM-191",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_zcc_flat_endmills_have_slot_entries_from_note_1_and_balls_do_not",
+   "category": "geom",
+   "title": {
+    "zh": "株洲钻石平底立铣刀：按样本注 1 写铣槽条目（转速 50%–70%、进给 40%–60%、ap ≤ 0.3D），球头不推",
+    "en": "ZCC GM flat end mills: slot entries from catalogue note 1 (speed 50–70 %, feed 40–60 %, ap ≤ 0.3D); none for ball-nose tools"
+   },
+   "source": "株洲钻石样本 B500、B504、B505、B508 注 1 与最大切深图；CAM 书附录 F.32.3 第 1 条 / ZCC catalogue pages B500, B504, B505, B508 note 1 and depth-of-cut figure; CAM book appendix F.32.3 item 1"
+  },
+  {
+   "id": "CAM-192",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_32_1_slot_uses_slot_entry_and_missing_entry_is_unknown",
+   "category": "must",
+   "title": {
+    "zh": "铣槽用铣槽条目的参数；库里没有铣槽条目时报待确认，不借用侧铣的点",
+    "en": "Slotting uses the slot entry; with no slot entry it is reported as to be confirmed and side-milling values are not borrowed"
+   },
+   "source": "CAM 书附录 F.32.3 第 1 条；ADR-0162 T1 / CAM book appendix F.32.3 item 1; ADR-0162 T1"
+  },
+  {
+   "id": "CAM-193",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_32_2_ai_slot_ap_8_is_rejected_and_replaced_by_a_value_within_0_3d",
+   "category": "must",
+   "title": {
+    "zh": "AI 给铣槽切深 8 被退回，改用不超过 0.3D 的值",
+    "en": "An AI slot depth of cut of 8 is rejected and replaced by a value within 0.3D"
+   },
+   "source": "CAM 书附录 F.32.3 第 2 条 / CAM book appendix F.32.3 item 2"
+  },
+  {
+   "id": "CAM-194",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_32_5_ap_below_ap_min_is_a_warning_and_ai_value_is_not_used",
+   "category": "must",
+   "title": {
+    "zh": "切深低于样本下限（断屑槽断不了屑）报提醒，AI 给的值不采用",
+    "en": "A depth of cut below the catalogue minimum (chip breaker cannot break chips) is warned and the AI value is not used"
+   },
+   "source": "CAM 书附录 F.32.3 第 5 条；ADR-0162 T3 / CAM book appendix F.32.3 item 5; ADR-0162 T3"
+  },
+  {
+   "id": "CAM-195",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_32_7_thin_chip_compensation_matches_formula_and_respects_catalogue_cap",
+   "category": "geom",
+   "title": {
+    "zh": "切宽比样本参考切宽窄：按切屑变薄补偿每齿进给，不超样本上限",
+    "en": "Width of cut narrower than the catalogue reference: feed per tooth is compensated for chip thinning, capped at the catalogue maximum"
+   },
+   "source": "CAM 书推论 32.3.3、附录 F.32.3 第 7 条；ADR-0162 T2 / CAM book corollary 32.3.3, appendix F.32.3 item 7; ADR-0162 T2"
+  },
+  {
+   "id": "CAM-196",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_32_3_high_speed_and_high_feed_together_is_a_warning",
+   "category": "must",
+   "title": {
+    "zh": "速度与进给同时取样本上限（各项在范围内）：报组合提醒",
+    "en": "Speed and feed both at the catalogue upper end (each in range): a combination warning is reported"
+   },
+   "source": "CAM 书附录 F.32.3 第 3 条 / CAM book appendix F.32.3 item 3"
+  },
+  {
+   "id": "CAM-197",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_32_6_ra_closed_form_matches_book",
+   "category": "geom",
+   "title": {
+    "zh": "车削理论 Ra 的闭式与反求进给，与书的值一致",
+    "en": "Closed-form theoretical turning Ra and its inverse feed agree with the book"
+   },
+   "source": "CAM 书第 4 章命题 4.7.2、式 32.5.1、附录 F.32.3 第 6 条 / CAM book ch. 4 proposition 4.7.2, eq. 32.5.1, appendix F.32.3 item 6"
+  },
+  {
+   "id": "CAM-198",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_32_6_finish_feed_is_limited_by_required_ra_and_ai_value_is_replaced",
+   "category": "must",
+   "title": {
+    "zh": "精车进给按表面粗糙度要求限制，AI 给的过大进给被退回",
+    "en": "Finishing feed is limited by the required surface roughness; an AI feed that is too large is rejected"
+   },
+   "source": "CAM 书附录 F.32.3 第 6 条 / CAM book appendix F.32.3 item 6"
+  },
+  {
+   "id": "CAM-199",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_16_1_rest_cleanup_picks_by_corner_radius_not_next_smaller",
+   "category": "geom",
+   "title": {
+    "zh": "残料清角按转角圆角选刀（不是“小一号”），开粗刀已清到转角时不加",
+    "en": "Rest roughing is chosen by the corner radius (not the next smaller tool) and omitted when the roughing tool already clears the corner"
+   },
+   "source": "CAM 书命题 16.4.3、附录 F.16.3 第 1 条 / CAM book proposition 16.4.3, appendix F.16.3 item 1"
+  },
+  {
+   "id": "CAM-200",
+   "test": "tests/test_cam_tool_cutting_0162.py::test_16_4_draft_says_so_when_the_library_cannot_clear_the_corner",
+   "category": "must",
+   "title": {
+    "zh": "刀具库清不到转角时，起草就说清每角剩多少并待确认",
+    "en": "When the tool library cannot clear a corner, drafting states the leftover per corner and asks for confirmation"
+   },
+   "source": "CAM 书附录 F.16.3 第 4 条 / CAM book appendix F.16.3 item 4"
   }
  ]
 }

@@ -939,7 +939,7 @@ def add_live_op(setup, kind: str, sub: str):
     t = tools[0]
     from analysis.cam import tools as TL
 
-    cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
+    cc = TL.cutting_for(t, S.iso_group(job.Kienzle), TL.operation_for(kind)) or {}
     mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
     vc, fz = mid(cc.get("vc_m_min")), mid(cc.get("fz_mm"))
     taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)] + list(TURN_TOOL_N.values())
@@ -1351,7 +1351,7 @@ def check_op(op) -> list[dict]:
             kw[fname] = op.Feed
     if op.OpKind in AP_KINDS or op.Ap != 0:          # 用得上切深的工序 0 也要核（0、负数判错误，不让确认，第 34 章①）
         kw["ap"] = op.Ap
-    return TL.check_cutting(tool, iso, **kw) + extra
+    return TL.check_cutting(tool, iso, operation=TL.operation_for(op.OpKind), **kw) + extra   # 按工况核（ADR-0162 T1）
 
 
 def _computed_checks(job):
@@ -1545,7 +1545,7 @@ def build_setup(job) -> dict:
             t = TL.get(_lib(job), o.ToolId)
             from freecad_addon.core import cam_study as _S
 
-            cc = TL.cutting_for(t, _S.iso_group(job.Kienzle)) or {}          # 刀具样本的 ap、ae 上限：仿真逐段核对（ADR-0106 Q3b）
+            cc = TL.cutting_for(t, _S.iso_group(job.Kienzle), TL.operation_for(o.OpKind)) or {}          # 刀具样本的 ap、ae 上限：仿真逐段核对（ADR-0106 Q3b）
             from freecad_addon.fc import cam_fc
 
             core = ({"core_d": float(t["diameter_mm"]) - 1.0825 * float(_js(o, "HoleData", {})["pitch"])}
@@ -1553,7 +1553,8 @@ def build_setup(job) -> dict:
             prog_ops.append({**({"ae_set": (o.StepOver or 0.2) * float(t["diameter_mm"])} if o.OpKind == "adaptive" else {}),
                              "tool": {**cam_fc.sim_tool(t, o.ToolNumber), **core,
                                       **({"ap_max": cc["ap_max_mm"]} if "ap_max_mm" in cc else {}),
-                                      **({"ae_max": cc["ae_max_mm"]} if "ae_max_mm" in cc else {})},
+                                      **({"ae_max": cc["ae_max_mm"]} if "ae_max_mm" in cc else {}),
+                                      **({"ref_ae": cc["ref_ae_mm"]} if "ref_ae_mm" in cc else {})},
                              "spindle": _js(o, "Spindle", {}), "moves": mv, "title": o.Label,
                              "safe": max((x["z"] for x in mv if x.get("t") == "rapid"), default=5.0),
                              **({"frame": _js(o, "Frame", None)} if getattr(o, "Frame", "") else {}),

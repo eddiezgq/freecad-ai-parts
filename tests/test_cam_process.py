@@ -21,7 +21,11 @@ def _within(card_row, iso="P"):
     t = TL.get(LIB, card_row["tool"])
     p = card_row["params"]
     kw = {k: v for k, v in p.items() if k in ("vc", "f", "fz", "ap")}
-    return TL.verdict(TL.check_cutting(t, iso, **kw)) == "pass"
+    res = TL.check_cutting(t, iso, **kw)
+    # 范围核对全过；样本没给 ap_min_mm 时“切深下限”是未知（ADR-0162 T3），只许出现在给了 ap 而样本没下限的时候
+    lower = [i for i in res if i["item"] == "切深下限"]
+    no_min = "ap" in kw and all("ap_min_mm" not in c for c in t.get("cutting") or [])
+    return TL.verdict([i for i in res if i["item"] != "切深下限"]) == "pass" and [i["level"] for i in lower] == (["unknown"] if no_min else [])
 
 
 def test_rule_draft_turning_runs_clean_and_stays_in_sample_ranges():

@@ -52,7 +52,7 @@ def test_spot_values_match_catalogue(code):
     t = TL.get(LIB, code)
     assert (t["diameter_mm"], t["shank_diameter_mm"], t["flute_length_mm"], t["overall_length_mm"], t["flutes"]) == (D, d, H, L, Z)
     assert page in t["source"]["page"] and ppage in t["source"]["page"]
-    rows = {c["iso_group"]: c for c in t["cutting"]}
+    rows = {c["iso_group"]: c for c in t["cutting"] if c.get("operation") == "side"}      # 平底刀每组另有一条铣槽条目（ADR-0162 T1），这里核侧铣的
     assert set(rows) == {"K", "P", "M"}
     for g, (n, F) in params.items():
         assert rows[g]["vc_m_min"]["min"] == rows[g]["vc_m_min"]["max"] == pytest.approx(math.pi * D * n / 1000, abs=0.05)
@@ -130,7 +130,9 @@ def test_draft_and_run_with_zcc_library():
     row = d["card"][0]
     t = TL.get(LIB, row["tool"])
     assert t["diameter_mm"] <= 12 and row["status"] == "pass"
-    assert TL.verdict(TL.check_cutting(t, "P", vc=row["params"]["vc"], fz=row["params"]["fz"], ap=row["params"]["ap"])) == "pass"
+    res = TL.check_cutting(t, "P", vc=row["params"]["vc"], fz=row["params"]["fz"], ap=row["params"]["ap"])
+    assert TL.verdict([i for i in res if i["item"] != "切深下限"]) == "pass"
+    assert [i["level"] for i in res if i["item"] == "切深下限"] == ["unknown"]    # 株洲钻石样本没给最小切深（ADR-0162 T3）
     s = d["setup"]
     s["machine_sim"]["tool_library"] = str(LIB_PATH)
     r = cam.run({**s, "post": "fanuc"})
