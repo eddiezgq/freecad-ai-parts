@@ -174,10 +174,12 @@ class Scene:
         return all(self.component(split_ref(r)[0]).get("category") == "structural" for r in (a, b))
 
     def aligned(self, a: str, b: str) -> bool:
-        """两端口已经对上（面配合原点重合、圆柱配合同轴；轴向按约定），不挪动就能连"""
+        """两端口已经对上（面配合原点重合、圆柱配合同轴；轴向按约定），不挪动就能连。孔系连接要给孔位，不在这里认"""
         pa, oa, aa = self.port_world(a)
         pb, ob, ab = self.port_world(b)
         kind = mate_kind(pa.type, pb.type)
+        if kind == "grid":
+            return False
         want = scale(aa, -1.0) if kind == "face" and self.opposed(a, b) else aa
         dev = norm(sub(ob, oa)) if kind == "face" else distance_to_line(ob, oa, aa)
         return dev <= self.tol_mm and angle_deg(want, ab) <= self.tol_deg
@@ -196,7 +198,8 @@ class Scene:
             if {c.a, c.b} == {a, b}:
                 raise LayoutError(f"{a} 与 {b} 已经连接")
             for ref in (a, b):
-                if ref in (c.a, c.b):  # 一个端口只能连一个对象（同 engine.system.load_system）
+                # 一个端口只能连一个对象（同 engine.system.load_system）；孔网可以装多个元件，各占自己的孔
+                if ref in (c.a, c.b) and not self.shared_grid(ref):
                     raise LayoutError(f"端口 {ref} 已与 {c.b if ref == c.a else c.a} 连接，不能再连接其他端口")
         if kind == "grid":
             if offset_mm:
@@ -291,6 +294,29 @@ class Scene:
 
     # ------------------------------------------------------------ 孔系连接（ADR-0164）
 
+    def shared_grid(self, ref: str) -> bool:
+        """孔网端口（grid_hole、role = grid）：可以装多个元件"""
+        try:
+            p = self._raw_port(ref)
+        except LayoutError:
+            return False
+        return p.get("type") == GRID and (p.get("spec", {}).get("role") or {}).get("value") == "grid"
+
+    def holes_used(self, gref: str, skip: tuple[str, str] | None = None) -> dict[tuple[int, int], str]:
+        """孔网 gref 上已被元件占的孔 → 占它的端口"""
+        from engine.fixture.connect import cells
+
+        used: dict[tuple[int, int], str] = {}
+        for c in self.connections:
+            if c.kind != "grid" or gref not in (c.a, c.b) or (skip and {c.a, c.b} == set(skip)):
+                continue
+            mref = c.b if c.a == gref else c.a
+            spec = self._raw_port(gref)["spec"]
+            px, py = float(spec["pitch_x_mm"]["value"]), float(spec["pitch_y_mm"]["value"])
+            for cell in cells(self._raw_port(mref)["spec"]["positions_mm"], px, py, c.cell, round(c.roll_deg)):
+                used[cell] = mref
+        return used
+
     def _raw_port(self, ref: str) -> dict:
         inst, pid = split_ref(ref)
         for p in self.component(inst).get("ports", []):
@@ -332,14 +358,26 @@ class Scene:
         ok = [p for p in res.placements if p.rot_deg == rot]
         if not ok:
             raise LayoutError(f"转 {rot}° 时放不下")
+        role_a = self._raw_port(a)["spec"]["role"]["value"]
+        gref, mref = (a, b) if role_a == "grid" else (b, a)
+        used = self.holes_used(gref)
+        spec = self._raw_port(gref)["spec"]
+        px, py = float(spec["pitch_x_mm"]["value"]), float(spec["pitch_y_mm"]["value"])
+        positions = self._raw_port(mref)["spec"]["positions_mm"]
+
+        def taken(p):
+            return sorted({used[c] for c in FC.cells(positions, px, py, (p.i, p.j), p.rot_deg) if c in used})
+
         if cell is None:
-            pick = ok[0]
+            pick = next((p for p in ok if not taken(p)), None)
+            if pick is None:
+                raise LayoutError(f"转 {rot}° 时孔网上没有空着的位置")
         else:
             pick = next((p for p in ok if (p.i, p.j) == tuple(cell)), None)
             if pick is None:
                 raise LayoutError(f"孔位 {tuple(cell)}、转 {rot}° 放不下（越出孔网）")
-        role_a = self._raw_port(a)["spec"]["role"]["value"]
-        gref, mref = (a, b) if role_a == "grid" else (b, a)
+            if taken(pick):
+                raise LayoutError(f"孔位 {tuple(cell)}、转 {rot}° 要用的孔已被 {'、'.join(taken(pick))} 占了")
         ia, ib = split_ref(a)[0], split_ref(b)[0]
         mi = split_ref(mref)[0]
         target = self._grid_target(gref, mref, (pick.i, pick.j), rot)

@@ -97,6 +97,11 @@ class System:
         return False
 
 
+def _shared_grid(port: Mapping) -> bool:
+    """孔系组合夹具的孔网（grid_hole、role = grid）上可以装多个元件，各占自己的孔（ADR-0164 第 2a 节）"""
+    return port.get("type") == "mechanical.grid_hole" and (port.get("spec", {}).get("role") or {}).get("value") == "grid"
+
+
 def load_system(system: Mapping, resolve: Callable[[str], dict | None]) -> System:
     """由系统对象（schema/system.schema.json）与组件解析函数装载系统。"""
     instances: dict[str, dict] = {}
@@ -116,7 +121,7 @@ def load_system(system: Mapping, resolve: Callable[[str], dict | None]) -> Syste
         for r in (a, b):
             if r not in ports:
                 raise SystemError_(f"端口不存在：{r}")
-            if r in used:
+            if r in used and not _shared_grid(ports[r]):
                 raise SystemError_(f"端口重复连接：{r}")
             used.add(r)
         conns.append((a, b))
