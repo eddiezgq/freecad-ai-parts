@@ -137,6 +137,36 @@ def checks(result: dict) -> list[dict]:
     return sorted(out, key=lambda c: LEVEL_ORDER[c["level"]])
 
 
+def confirm_decision(sample_checks: list[dict], computed_checks: list[dict] | None) -> dict:
+    """工序确认的判断（P0-3，纯函数）：样本范围核对 + 最近一次计算的检查（Job.Result 里的 checks）；改好参数、重新计算后才能确认。
+    样本范围有错误、或计算结果里有错误 → 不能确认（errors 非空）；
+    还没计算过（computed_checks 为 None）→ 可以确认但结论只能是“待确认”，不写“在样本范围内”；
+    样本核对全通过、计算也没有错误 → “在样本范围内”。
+    计算结果是按整个作业算的，错误没法归到某道工序，所以任何一条错误都挡住确认——改好参数、重新计算后才能确认。"""
+    from analysis.cam import tools as TL
+
+    errors = [c["text"] for c in sample_checks if c["level"] == "error"]
+    if computed_checks is None:
+        return {"errors": errors, "check": "待确认", "needs_calc": not errors,
+                "note": "还没计算过：核对结论要计算以后才有，先点“计算”" if not errors else ""}
+    cerr = [c["text"] for c in computed_checks if c.get("level") == "error"]
+    if cerr:
+        errors += [f"最近一次计算有错误：{t}" for t in cerr]
+    v = TL.verdict(sample_checks)
+    return {"errors": errors, "check": "在样本范围内" if v == "pass" and not errors else "待确认", "needs_calc": False, "note": ""}
+
+
+def unconfirmed(result: dict) -> list[dict]:
+    """各正式程序里还没逐条确认的未知项 [{id, text}]（去重，P0-3）；有这些就不能保存"""
+    seen, out = set(), []
+    for p in result["data"]["programs"]:
+        for u in (p.get("release") or {}).get("unconfirmed") or []:
+            if u["id"] not in seen:
+                seen.add(u["id"])
+                out.append(u)
+    return out
+
+
 def summary(result: dict) -> list[str]:
     d = result["data"]
     lines = [f"{d['machine']['name']}：{len(d['programs'])} 个程序，合计 {d['total_time_s'] / 60:.1f} min"]
@@ -164,6 +194,11 @@ def summary(result: dict) -> list[str]:
 
 def save(result: dict, out_dir, *, draft_doc: dict | None = None, lang: str = "zh", card: bool = True, pdf: bool = True) -> list[Path]:
     """保存正式程序（每次装夹一个 .nc）与工艺卡（Word，可转 PDF）。没有正式程序的不存；工艺卡是专业版功能"""
+    pend = unconfirmed(result)
+    if pend:                                      # P0-3：未知项没逐条确认完，正式程序不落盘
+        raise StudyError(f"还有 {len(pend)} 项未知项没逐条确认，正式程序不保存："
+                         + "；".join(f"{u['id']} {u['text']}" for u in pend[:5]) + ("…" if len(pend) > 5 else "")
+                         + "——逐条确认（ack_unknowns 写编号）后重新计算")
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     files = []

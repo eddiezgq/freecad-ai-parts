@@ -70,6 +70,7 @@ def test_mill_turn_job_face_slot_and_keyway(tmp_path, monkeypatch):
             for o in CO.ops(s):
                 CO.confirm(o)
         r = CO.calculate(job)
+        r = _ack_and_recalc(CO, job, r)          # 未知项逐条勾选确认后重算，正式程序才能保存（书稿 P0-3）
         p = r["data"]["programs"][0]
         assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
         exact = 3 * (20 * 6 + math.pi * 9) + _keyway_volume()
@@ -185,3 +186,12 @@ def test_mill_turn_wide_flat_slot_y_axis(tmp_path, monkeypatch):
         assert "G00 C90.0\nG19" in p["release"]["text"]
     finally:
         App.closeDocument(doc.Name)
+
+
+def _ack_and_recalc(CO, job, r):
+    """面板里逐条勾选确认全部未知项后重算（书稿 P0-3）"""
+    ids = [u["id"] for p in r["data"]["programs"] for u in (p.get("release") or {}).get("unconfirmed") or []]
+    if ids:
+        CO.acknowledge_unknowns(job, ids)
+        r = CO.calculate(job)
+    return r

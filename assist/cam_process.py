@@ -402,8 +402,10 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
             notes += n2
         elif status == "unknown":
             notes.append(f"{op['title']}：刀 {tool['id']} 的样本没有 {iso} 组的参数，用教学示意值，待确认")
-        if op["kind"] == "rough" and part["mode"] == "turn" and status == "pass" and a is None:   # AI 给的参数照用，算的时候查功率
+        if op["kind"] == "rough" and part["mode"] == "turn" and status == "pass":   # AI 给的参数与规则值一样过功率这一关（P0-3）
             params, n3 = _fit_power(part, tool, iso, params)
+            if a is not None and n3:
+                n3 = [f"{op['title']}：AI 给的参数功率超了，已按功率下调——" + n3[0]]
             notes += n3
         by_op[op["id"]] = {"op": op, "tool": tool, "params": params, "status": status, "reason": reason}
     setup = _setup(part, by_op, tool_lengths or {}, notes)

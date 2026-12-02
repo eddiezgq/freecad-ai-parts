@@ -63,6 +63,15 @@ def cone():
     return c.fuse(Part.makeBox(200, 200, 10, App.Vector(-100, -100, -25))).removeSplitter()
 
 
+def _confirmed(setup, r):
+    """示例走完整流程：未知项逐条看过（都列在工艺卡、results.json 里）后确认，再算一遍——确认了的写进程序头（书稿 P0-3）；
+    不确认的话正式程序不能保存"""
+    from freecad_addon.core import cam_study as S
+
+    ids = [u["id"] for u in S.unconfirmed(r)]
+    return S.run({**setup, "ack_unknowns": ids}) if ids else r
+
+
 def example1():
     from freecad_addon.core import cam_study as S
     from freecad_addon.fc import cam_doc
@@ -74,7 +83,7 @@ def example1():
     d = S.draft(part)
     d["setup"]["machine_sim"]["chuck"] = {"jaw_len": 15.0, "jaw_d": 80.0}
     d["setup"]["post"] = "fanuc"
-    return ft, d, S.run(d["setup"])
+    return ft, d, _confirmed(d["setup"], S.run(d["setup"]))
 
 
 def example2():
@@ -94,7 +103,7 @@ def example2():
     setup = {"mode": "program", "machine": "EX-VMC", "item": "带型腔和孔的块（示例）", "kienzle": "C45E", "program": prog,
              "stock": stock, "machine_sim": ms, "post": "fanuc"}
     d = {"setup": setup, "card": plan["card"], "notes": plan["notes"], "by": "规则（没有用 AI）", "explanation": "", "iso_group": "P"}
-    return plan, d, S.run(setup)
+    return plan, d, _confirmed(setup, S.run(setup))
 
 
 def _summary(r) -> dict:
