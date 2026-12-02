@@ -287,10 +287,13 @@ def create_server(library_factory: Callable[[], Library] = default_library,
         roll_deg: Annotated[float, Field(description="绕配合轴的转角，度")] = 0.0,
         offset_mm: Annotated[float, Field(description="仅圆柱配合：沿轴向平移被移动件，mm")] = 0.0,
         keep_pose: Annotated[bool, Field(description="两端口已经对上时只登记、不挪（重新打开方案时用）")] = False,
+        cell: Annotated[list[int] | None, Field(description="仅孔系连接（夹具元件）：元件第一个安装位置落在孔网的第 [i, j] 个孔"
+                                                            "（从 0 数）；不给时取第一个空着的位置；roll_deg 只能 0/90/180/270")] = None,
     ) -> dict:
         """按端口坐标系对齐两个机械端口：法兰、安装面原点重合；轴与孔同轴（插入深度按数据，未知时提示）。
-        两个结构件面贴面（轴向相反）。两端已在同一刚性组时只核对对齐。电气、信号端口不参与布局。"""
-        return session.connect(a, b, roll_deg, offset_mm, keep_pose)
+        两个结构件面贴面（轴向相反）。夹具元件贴到孔网上的孔位（ADR-0164），一个孔网可以装多个元件、不共用孔。
+        两端已在同一刚性组时只核对对齐。电气、信号端口不参与布局。"""
+        return session.connect(a, b, roll_deg, offset_mm, keep_pose, cell)
 
     @mcp.tool
     @_guard

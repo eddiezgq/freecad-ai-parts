@@ -99,3 +99,12 @@ def check(grid: Mapping, mount: Mapping) -> Connection:
         return Connection(FAIL, f"孔网 {nx} × {ny} 放不下这个元件")
     rots = sorted({p.rot_deg for p in placements})
     return Connection(PASS, f"能连：{len(placements)} 个位置（转角 {'、'.join(f'{r}°' for r in rots)}）", placements)
+
+
+def cells(positions, px: float, py: float, cell: tuple[int, int], rot: int) -> list[tuple[int, int]]:
+    """mount 的各位置按 cell、rot 放上去后占的孔网孔 (i, j)"""
+    out = []
+    for x, y in positions:
+        u, v = _rot(float(x), float(y), rot)
+        out.append((cell[0] + round(u / px), cell[1] + round(v / py)))
+    return out

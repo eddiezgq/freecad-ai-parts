@@ -95,3 +95,26 @@ def test_saved_scene_keeps_the_cell_and_reconnects_in_place():
         s3.place(item["instance"], item["component"], Pose.from_dict(item["pose"]))
     r = s3.connect("plate.grid_top", "blk.mount", roll_deg=180, cell=(4, 2), keep_pose=True)
     assert r.get("kept") is True
+
+
+def test_one_grid_carries_many_elements_without_sharing_holes():
+    s = scene_with(("plate", plate(), None), ("b1", block(), None), ("b2", block(), None), ("b3", block(), None))
+    s.connect("plate.grid_top", "b1.mount")                   # 第一个空位 (0, 0)：占 (0, 0)、(1, 0)
+    r = s.connect("plate.grid_top", "b2.mount")               # 下一个空位
+    assert tuple(r["cell"]) not in {(0, 0), (1, 0)}
+    assert set(s.holes_used("plate.grid_top")) >= {(0, 0), (1, 0)}
+    with pytest.raises(LayoutError, match="已被"):
+        s.connect("plate.grid_top", "b3.mount", cell=(1, 0))  # (1, 0) 被 b1 占了
+
+
+def test_engine_system_accepts_a_shared_grid():
+    from engine.system import load_system
+
+    s = scene_with(("plate", plate(), None), ("b1", block(), None), ("b2", block(), None))
+    s.connect("plate.grid_top", "b1.mount", cell=(0, 0))
+    s.connect("plate.grid_top", "b2.mount", cell=(0, 2))
+    comps = {v["component"]["id"]: v["component"] for v in s.instances.values()}
+    system = {"id": "t", "requirement": {"output_torque_cont_nm": 1, "output_speed_rpm": 1},
+              "components": [{"instance": n, "component": v["component"]["id"]} for n, v in s.instances.items()],
+              "connections": [{"a": c.a, "b": c.b} for c in s.connections]}
+    load_system(system, comps.get)                              # 孔网接两个元件不报“端口重复连接”
