@@ -41,3 +41,9 @@ def test_form_to_tool_args():
 def test_bad_forms_say_which_field(kind, system, options, faces, why):
     with pytest.raises(F.FormError, match=why):
         F.tool_args(kind, dims(kind), system, "steel", options, faces)
+
+
+def test_each_tree_lists_only_its_own_parts():
+    parts = [{"category": "fixture_element", "id": "a"}, {"category": "reducer", "id": "b"}]
+    assert [c["id"] for c in F.parts_for("fixture", parts)] == ["a"]
+    assert [c["id"] for c in F.parts_for("robot", parts)] == ["b"]
