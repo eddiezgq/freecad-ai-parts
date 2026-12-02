@@ -1190,7 +1190,7 @@ def _turn(setup, mach):
         tg["nose_inner"] = (tools_sim.get(nmap.get(6, 6)) or {}).get("nose_r", 0.0)
         g = _sim_gcode(prog, mach, setup)
         parsed = sim.parse(g, mach)
-        checks = sim.machine_checks(parsed, mach)
+        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
         tm = sim.timing(parsed, mach)
         s = sim.simulate_turn(parsed, stock, tools_sim, target=tg)
         checks += s["issues"]
@@ -1389,7 +1389,7 @@ def _mill(setup, mach):
     prog = {"number": 5001, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach)
+    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
     s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats), on_move=hook, machine=mach)
@@ -1482,7 +1482,7 @@ def _program(setup, mach):
     except _FA.FiveAxisError as exc:                  # 五轴联动：刀轴机床达不到、回转轴超程
         raise SetupError(f"五轴联动刀路：{exc}") from exc
     parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach)
+    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除
@@ -1625,7 +1625,7 @@ def _millturn(setup, mach):
                                 for op in prog["ops"]]}
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach)
+    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     st = {"d": float(stock["d"]), "z_right": float(stock["z_right"]), "z_left": float(stock["z_left"])}
     ts = sim.simulate_turn(parsed, st, turn_tools)
@@ -1717,7 +1717,7 @@ def _check(setup, mach):
     parsed = sim.parse(text, mach)
     if not parsed["moves"]:
         raise SetupError("程序里没有读到运动")
-    checks = sim.machine_checks(parsed, mach)
+    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     msim_on = bool(setup.get("machine_sim"))
     for c in checks:                                # 程序坐标比机床行程（2-①）：没有工件零点，比不准
         if c["level"] == "error" and re.match(r"[XYZ] 超程：", c["text"]):
@@ -1737,16 +1737,6 @@ def _check(setup, mach):
     checks.append({"line": None, "level": "unknown", "text": "check 模式不比零件形状：过切、残留没查"})
     checks.append({"line": None, "level": "unknown",
                    "text": "check 模式不算切削功率（没有材料与刀具几何）：主轴功率够不够没查"})
-    unl = parsed.get("feed_unlimited_axes") or []
-    from analysis.cam import dynamics as _D0
-
-    has_any = any(v["max_feed"] is not None for v in _D0.axes_dynamics(mach.get("model") or {}, sim._axes_ids(parsed["lathe"])).values())
-    if not has_any or not any(mv["t"] != "rapid" for mv in parsed["moves"]):
-        checks.append({"line": None, "level": "unknown",
-                       "text": f"机床文件没有最大切削进给：进给只与 {mach['name']} 的快移速度比过，切削进给上限没查"})
-    elif unl:
-        checks.append({"line": None, "level": "unknown",
-                       "text": f"机床文件没写 {'、'.join(unl)} 轴的最大进给：这几根轴上的切削进给上限没查"})
     from analysis.cam import dynamics as _D
 
     if stock and _D.rapid_mode(mach.get("model") or {}) == "unknown" and any(
@@ -1821,3 +1811,19 @@ def run(setup: dict) -> dict:
             "programs": progs, "total_time_s": round(sum(p["time"]["total_s"] for p in progs), 3), "verdict": _verdict(progs),
             "complete": _unknowns(progs) == 0, "unknowns": _unknowns(progs), **extra}
     return result.make("cam", MODULE["version"], setup, data, limitations=LIMITS, messages=msgs, elapsed_s=time.time() - t0)
+
+
+def feed_limit_unknowns(parsed, mach) -> list[dict]:
+    """ADR-0161 A6：机床文件没写最大切削进给（或只写了部分轴）→ 进给上限报未知。所有模式都报（生成程序的进给虽取自刀具样本，
+    G95 乘高转速照样可能超机床上限）。"""
+    from analysis.cam import dynamics as _D0
+
+    unl = parsed.get("feed_unlimited_axes") or []
+    has_any = any(v["max_feed"] is not None for v in _D0.axes_dynamics(mach.get("model") or {}, sim._axes_ids(parsed["lathe"])).values())
+    if not has_any or not any(mv["t"] != "rapid" for mv in parsed["moves"]):
+        return [{"line": None, "level": "unknown",
+                 "text": f"机床文件没有最大切削进给：进给只与 {mach['name']} 的快移速度比过，切削进给上限没查"}]
+    if unl:
+        return [{"line": None, "level": "unknown",
+                 "text": f"机床文件没写 {'、'.join(unl)} 轴的最大进给：这几根轴上的切削进给上限没查"}]
+    return []
