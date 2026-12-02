@@ -141,5 +141,6 @@ def _frame(plc):
 
 
 def model_from_assembly(assembly, **kw):
-    """装配体 → (mbd-model/1, 消息)；有问题抛 analysis.mbd.assembly.AssemblyError（列出全部问题）"""
+    """装配体 → (mbd-model/1, 消息)；有问题抛 analysis.mbd.assembly.AssemblyError（列出全部问题）。
+    kw 里给 meshes=[] 时收集齿轮啮合几何（算完用 analysis.mbd.assembly.mesh_forces 补啮合力）"""
     return A.to_model(describe(assembly, kw.pop("mass_overrides", None)), **kw)

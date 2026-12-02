@@ -158,3 +158,32 @@ def test_screw_joint_maps_lead():
                                 "frame2": frame((0, 0, 0)), "distance_mm": 5}]))
     j = model["joints"][0]
     assert j["type"] == "screw" and j["lead_mm"] == 5 and j["axis"] == [0, 0, 1]
+
+
+def test_gear_mesh_forces_load_the_bearings():
+    """0.7.1：传动比约束只传转矩；齿轮的啮合切向力 = 转矩 / 节圆半径，由轴承承受（对标 Adams 齿轮副）。
+    两级减速 6:1、输出 10 N·m：输出齿轮 10/0.030 = 333.33 N，第一级 (10/6)/0.010 = 166.67 N；不计重力时输出轴承径向力 = 333.33 N"""
+    from analysis.mbd.dae.run import run_model
+
+    meshes = []
+    model, _ = A.to_model(gear_asm(), meshes=meshes)
+    assert [m["coupler"] for m in meshes] == ["G1", "G2"] and all(m["fixed_axes"] for m in meshes)
+    model["gravity_mm_s2"] = [0, 0, 0]
+    model["motions"] = [{"id": "motor", "joint": "RA", "dof": "rotation", "speed": 600}]
+    model["forces"] = [{"id": "load", "type": "torque", "body": "C", "tz_n_m": -10.0}]
+    model["analysis"] = {"type": "kinematic", "end_time_s": 0.02, "output_steps": 20}
+    data, _ = run_model(model)
+    before = np.linalg.norm(data["joints"]["RC"]["force_n"][10])
+    msgs = A.mesh_forces(model, data, meshes)
+    gm = data["gear_meshes"]
+    assert gm["G2"]["tangential_n"][10] == pytest.approx(10 / 0.030, rel=1e-6)
+    assert gm["G1"]["tangential_n"][10] == pytest.approx(10 / 6 / 0.010, rel=1e-6)
+    assert np.allclose(gm["G1"]["force_on_a_n"][10], -np.asarray(gm["G1"]["force_on_b_n"][10]))      # 无损：作用力与反作用力
+    assert before == pytest.approx(0, abs=1e-6)                                                       # 原来轴承上没有齿轮力
+    fc = np.asarray(data["joints"]["RC"]["force_n"][10])
+    assert np.linalg.norm(fc[:2]) == pytest.approx(10 / 0.030, rel=1e-6)                              # 径向（xy 平面）= 啮合力
+    # 中间轴：输入小齿轮在它左边推（主动力），它的小齿轮在右边带输出轴（阻力）；B 顺时针转，左边点速度 +y、右边点 −y，
+    # 主动力沿 +y、阻力沿 +y，两个力同向相加：166.67 + 333.33 = 500 N
+    fb = np.asarray(data["joints"]["RB"]["force_n"][10])
+    assert np.linalg.norm(fb[:2]) == pytest.approx(10 / 0.030 + 10 / 6 / 0.010, rel=1e-6)
+    assert any("啮合切向力" in m for m in msgs)
