@@ -102,7 +102,7 @@
 
 ## 五、端口类型规格
 
-V1 共 8 种端口类型：4 种机械、2 种电气、2 种信号，覆盖关节模组里所有连接。
+V1 共 8 种端口类型：4 种机械、2 种电气、2 种信号，覆盖关节模组里所有连接。ADR-0164 加了第 9 种 `mechanical.grid_hole`（孔系组合夹具的连接），见下表末行。
 
 关节模组的连接关系：电源 →（power_supply）→ 驱动器；上位控制器 ↔（fieldbus）↔ 驱动器；驱动器 →（motor_power）→ 伺服电机；伺服电机 →（encoder）→ 驱动器；伺服电机轴 →（cyl_male → cyl_female）→ 减速器输入孔；伺服电机法兰 ↔（flange）↔ 减速器电机法兰；减速器输出法兰 →（flange）→ 负载连杆；轴承内圈 ↔（cyl）↔ 连杆轴，外圈装入关节壳体。电机与减速器之间的两条机械连接（轴传递扭矩、法兰固定壳体）都要单独校验。
 
@@ -111,13 +111,13 @@ V1 共 8 种端口类型：4 种机械、2 种电气、2 种信号，覆盖关�
 | 字段 | 说明 |
 | --- | --- |
 | `id` | 组件内唯一 |
-| `type` | 下表 8 种之一 |
+| `type` | 下表 9 种之一 |
 | `dir` | `in` / `out` / `bidir`；机械端口按功率流向填（电机轴为 `out`，减速器输入孔为 `in`），固定连接填 `bidir` |
 | `motion` | 仅机械端口：`rotating`（随转子转动）或 `stationary`（与壳体固定）；转动端口只能接转动端口 |
 | `frame` | 仅机械端口：端口坐标系在组件包络坐标系中的位置 `origin_mm [x,y,z]` 和轴向 `axis [x,y,z]`（单位向量，指向配合方向）；FreeCAD 装配靠它对齐 |
 | `spec` | 类型专属字段，见下表；每个字段都用第四节的参数值结构 |
 
-### 8 种端口类型
+### 端口类型（V1 的 8 种 + 孔系连接）
 
 | 类型 | 含义 | 必填字段 | 选填字段 | 可连接到 |
 | --- | --- | --- | --- | --- |
@@ -129,6 +129,7 @@ V1 共 8 种端口类型：4 种机械、2 种电气、2 种信号，覆盖关�
 | `electrical.motor_power` | 驱动器 → 电机的动力线 | `voltage_class_v`、`rated_current_a`、`peak_current_a` | `connector`、`brake_voltage_v` | `motor_power` |
 | `signal.encoder` | 编码器反馈（电机 → 驱动器） | `protocol`（如 `endat_2_2`、`biss_c`、`ssi`、`incremental_abz`、`vendor_proprietary`）、`kind`（`absolute` / `incremental`） | `resolution_bits`、`multi_turn`、`vendor`（私有协议必填）、`connector` | `encoder`（驱动器端填支持的协议列表） |
 | `signal.fieldbus` | 总线与命令接口（控制器 ↔ 驱动器） | `protocol`（`ethercat` / `canopen` / `modbus_rtu` / `profinet` / `ethernet_ip` / `pulse_dir`） | `profile`（如 `cia402`）、`connector` | `fieldbus` |
+| `mechanical.grid_hole` | 孔系组合夹具的连接面（ADR-0164）：每孔是同轴的定位孔加螺纹孔 | `role`（`grid`：带孔网的面，另需 `pitch_x_mm`、`pitch_y_mm`、`count_x`、`count_y`；`mount`：装到孔网上的一面，另需 `positions_mm`、`mount_kind`）、`locating_bore_diameter_mm` | `system_name`、`locating_fit`、`thread` | `grid_hole`（一个 grid、一个 mount，孔径、螺纹相同，位置落在格点上，由代码核对） |
 
 ### 公差体系（ADR-0013）
 
