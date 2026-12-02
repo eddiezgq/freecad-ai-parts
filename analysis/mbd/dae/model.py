@@ -48,7 +48,7 @@ def build(model: dict, base_dir=None) -> System:
 
     errs = errors("mbd-model.schema.json", model)
     if errs:
-        raise ModelError("模型不符合 schema：" + "；".join(errs[:5]))
+        raise ModelError(f"模型不符合 schema：{'；'.join(errs[:5])}")
     from analysis.mbd.dae import nlbeam
 
     try:

@@ -127,7 +127,7 @@ def check(study: dict):
         raise StudyError("研究设置不符合 schema：" + "；".join(errs[:5]))
     errs = errors("mbd-model.schema.json", study["model"])
     if errs:
-        raise StudyError("模型不符合 schema：" + "；".join(errs[:5]))
+        raise StudyError(f"模型不符合 schema：{'；'.join(errs[:5])}")
     ids = {m["id"] for m in study["metrics"]}
     if study.get("objective") and study["objective"]["metric"] not in ids:
         raise StudyError(f"目标指标 {study['objective']['metric']} 不在 metrics 里")

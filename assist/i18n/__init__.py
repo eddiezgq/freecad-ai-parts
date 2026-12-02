@@ -48,7 +48,8 @@ def _parse(tmpl: str) -> tuple[list[str], list[str]]:
 def _table() -> tuple[dict[str, str], list[tuple[re.Pattern, re.Pattern, str, list[str]]]]:
     data = json.loads((Path(__file__).with_name("en.json")).read_text(encoding="utf-8"))
     data.update(json.loads((Path(__file__).with_name("data_en.json")).read_text(encoding="utf-8"))["names"])
-    tails = {"{}" + zh: "{}" + en for zh, en in data.items() if zh[:1] in "，；：（" and len(zh) >= 3}
+    # “——”开头的半句（如“——自锁（负载倒拖不动）”）同样接在别的句子后面（0.7 走查：原来不在这里，英文界面整句后半截留着中文）
+    tails = {"{}" + zh: "{}" + en for zh, en in data.items() if zh[:1] in "，；：（—" and len(zh) >= 3}
     exact, pats = {}, []                       # 代码里拼在别的句子后面的半句（以“，；：（”开头）：前面再接一段，先试
     for zh, en in [*data.items(), *tails.items()]:
         lits, names = _parse(zh)
