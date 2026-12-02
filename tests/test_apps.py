@@ -51,7 +51,9 @@ def test_scara():
     s = _steps("scara")
     _no_crash(s)
     assert "没有能满足的组合" in s["选型（快）"]["summary"]  # 快节拍零件库供不了，如实报告
-    assert s["数控编程：大臂"]["status"] == "ok"
+    # ADR-0161 A6：示例机床没写最大切削进给 → 唯一的问题是进给上限没查，结论待确认
+    cam = s["数控编程：大臂"]
+    assert cam["status"] == "unknown" and cam["summary"].endswith("检查：机床文件没有最大切削进给：进给只与 示例立式加工中心（虚构） 的快移速度比过，切削进给上限没查")
 
 
 def test_lockstitch():
