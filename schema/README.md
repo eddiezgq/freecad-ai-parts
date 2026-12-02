@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `common/param-value.schema.json` | 参数值结构（单值 / 范围 / 公差，来源、方式、置信度、复核）及类型化变体 | M1 issue #2 |
 | `common/port-base.schema.json` | 端口公共字段（id、type、dir、motion、frame、spec） | M1 issue #2 |
-| `port-types/*.schema.json` | 8 种端口类型，各含 `x-connects-to` | M1 issue #2 |
+| `port-types/*.schema.json` | 9 种端口类型，各含 `x-connects-to`（第 9 种孔系连接见 [ADR-0164](../docs/adr/0164-ai-modular-fixture-design.md)） | M1 issue #2；M50 |
 | `port.schema.json` | 任意端口：按 `type` 分派到对应端口类型 | M1 issue #2 |
 | `rules/` | ISO 286 配合表、轴孔形式与紧固方式兼容矩阵、ISO 273 间隙孔表；格式与核对状态见 [ADR-0011](../docs/adr/0011-rule-tables.md) | M1 issue #3，草稿待人工核对 |
 | `rules/bearing-fits.json` | 轴承配合推荐表（轴、轴承座公差带）；判定方式见 [ADR-0017](../docs/adr/0017-bearing-fit-judgement.md) | M1 issue #14，草稿待人工核对 |
@@ -16,7 +16,7 @@
 | `requirement.schema.json` | 需求：与 C4–C11 对应的需求值 | M1 issue #4 |
 | `system.schema.json` | 系统：需求、组件实例、端口连接 | M1 issue #4 |
 | `extraction.schema.json` | LLM 抽取结果：通过核对的抽取项、被拒提议、缺失关键字段；见 [ADR-0021](../docs/adr/0021-llm-extraction.md) | M2 issue #29 |
-| `categories/` | 12 个品类的参数与标准端口（伺服电机、减速器、驱动器、轴承、转接件；自制件、通用外购件、步进电机见 [ADR-0099](../docs/adr/0099-enterprise-library-quick-build.md)；一体化关节模组见 [ADR-0117](../docs/adr/0117-smart-actuators.md)；直线模组、抓手见 [ADR-0129](../docs/adr/0129-linear-modules-and-grippers.md)；结构件（连杆、U 型支架、法兰盘，按尺寸生成）见 [ADR-0142](../docs/adr/0142-robot-library-tree.md) 第 6 节），由 `component.schema.json` 按 `category` 引用；见 [ADR-0014](../docs/adr/0014-interface-data-in-ports.md) | M1 issue #5；M41；M44 |
+| `categories/` | 13 个品类的参数与标准端口（伺服电机、减速器、驱动器、轴承、转接件；自制件、通用外购件、步进电机见 [ADR-0099](../docs/adr/0099-enterprise-library-quick-build.md)；一体化关节模组见 [ADR-0117](../docs/adr/0117-smart-actuators.md)；直线模组、抓手见 [ADR-0129](../docs/adr/0129-linear-modules-and-grippers.md)；结构件（连杆、U 型支架、法兰盘，按尺寸生成）见 [ADR-0142](../docs/adr/0142-robot-library-tree.md) 第 6 节；夹具元件见 [ADR-0164](../docs/adr/0164-ai-modular-fixture-design.md)），由 `component.schema.json` 按 `category` 引用；见 [ADR-0014](../docs/adr/0014-interface-data-in-ports.md) | M1 issue #5；M41；M44；M48；M50 |
 | `analysis-result.schema.json` | 分析模块一次计算的结果外壳（设置、数据、核对、局限）；见 [ADR-0056](../docs/adr/0056-local-analysis-modules.md) | M10 |
 | `material.schema.json` | 分析模块用的材料性能（标准单位，每条注明出处） ；见 ADR-0056 | M10 |
 | `fea-study.schema.json` | 有限元算例：实体与材料、支承与载荷、分析步、网格、可信度核查、起草来源；见 [ADR-0093](../docs/adr/0093-fea-industrial.md) | M37 F1 |

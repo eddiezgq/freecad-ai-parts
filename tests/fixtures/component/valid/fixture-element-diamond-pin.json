@@ -1,0 +1,176 @@
+{
+  "why": "菱形定位销：一个 mount 端口；销径与圆弧带宽（ADR-0164）",
+  "instance": {
+    "id": "fixture_element.fap-generated.dp-12-test",
+    "category": "fixture_element",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "DP-12-test",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "element_kind": {
+        "value": "locating_pin_diamond",
+        "source": {
+          "formula": "人选的种类"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "material": {
+        "value": "steel",
+        "source": {
+          "formula": "人选的材料"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "length_mm": {
+        "value": 100.0,
+        "source": {
+          "formula": "人给的长"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 50.0,
+        "source": {
+          "formula": "人给的宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "height_mm": {
+        "value": 40.0,
+        "source": {
+          "formula": "人给的高"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "pin_diameter_mm": {
+        "value": 12.0,
+        "source": {
+          "formula": "人给的销径"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "pin_land_width_mm": {
+        "value": 3.0,
+        "source": {
+          "formula": "人给的圆弧带宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    },
+    "ports": [
+      {
+        "id": "mount",
+        "type": "mechanical.grid_hole",
+        "dir": "bidir",
+        "motion": "stationary",
+        "frame": {
+          "origin_mm": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "spec": {
+          "role": {
+            "value": "mount",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "locating_bore_diameter_mm": {
+            "value": 12.0,
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "thread": {
+            "value": "M12",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "positions_mm": [
+            [
+              0,
+              0
+            ]
+          ],
+          "mount_kind": {
+            "value": "pin",
+            "source": {
+              "formula": "人给的装法"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 3.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 124.0,
+            "source": {
+              "formula": "= 孔心距 + 板宽（两端各伸出半个板宽）"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 24.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    }
+  }
+}

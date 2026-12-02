@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/categories/fixture_element.schema.json",
+  "title": "品类：夹具元件（fixture_element）",
+  "description": "由 component.schema.json 按 category 引用（ADR-0164）。孔系组合夹具的元件：基础件、支承件、定位件、压紧件、连接件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。",
+  "x-key-fields": [
+    "element_kind",
+    "height_mm"
+  ],
+  "properties": {
+    "params": {
+      "type": "object",
+      "properties": {
+        "element_kind": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "base_plate",
+                    "base_angle",
+                    "base_cube",
+                    "support_block",
+                    "spacer",
+                    "adjustable_support",
+                    "locating_pin_round",
+                    "locating_pin_diamond",
+                    "locating_plate",
+                    "v_block",
+                    "stop",
+                    "clamp_strap",
+                    "side_clamp",
+                    "toggle_clamp",
+                    "connection_plate"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "种类：基础板、基础角铁、方箱；支承块、垫块、可调支承；圆柱定位销、菱形定位销、定位板、V 形块、挡块；压板、侧压器、快速夹钳；连接板"
+        },
+        "material": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "steel",
+                    "cast_iron",
+                    "aluminum_alloy"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "材料：钢、铸铁、铝合金"
+        },
+        "mass_kg": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "质量"
+        },
+        "length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "外形 x 向长度"
+        },
+        "width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "外形 y 向宽度"
+        },
+        "height_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "安装面到工作面（顶面、定位面、压紧点）的高度；可调支承为最小高度"
+        },
+        "height_range_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "可调支承：高度调节范围 [最小, 最大]"
+        },
+        "pin_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "定位销：与工件配合的工作段直径（菱形销为圆弧部分直径）"
+        },
+        "pin_land_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "菱形定位销：圆弧带宽度"
+        },
+        "v_angle_deg": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "V 形块：V 形夹角"
+        },
+        "v_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "V 形块：V 口在顶面的开口宽度（与夹角一起决定和圆柱工件的接触线）"
+        },
+        "clamping_force_n": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "压紧件：厂商给的夹紧力（注明工况，例如拧紧力矩）"
+        },
+        "clamp_reach_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "压紧件：压紧点到安装孔中心的水平距离"
+        },
+        "clamp_height_range_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "压紧件：能压的工件高度范围 [最小, 最大]"
+        },
+        "max_load_n": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "支承件、定位件：厂商给的允许载荷"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ports": {
+      "minItems": 1,
+      "maxItems": 6
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "params": {
+            "properties": {
+              "element_kind": {
+                "properties": {
+                  "value": {
+                    "const": "base_plate"
+                  }
+                }
+              }
+            },
+            "required": [
+              "element_kind"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ports": {
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "grid_top"
+                    },
+                    "type": {
+                      "const": "mechanical.grid_hole"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type"
+                  ]
+                },
+                "description": "顶面孔网"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "params": {
+            "properties": {
+              "element_kind": {
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "base_angle",
+                      "base_cube"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "element_kind"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ports": {
+            "minItems": 2,
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "mount"
+                    },
+                    "type": {
+                      "const": "mechanical.grid_hole"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type"
+                  ]
+                },
+                "description": "底面装到基础板上"
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "pattern": "^grid_"
+                    },
+                    "type": {
+                      "const": "mechanical.grid_hole"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type"
+                  ]
+                },
+                "description": "至少一个带孔网的工作面"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "params": {
+            "properties": {
+              "element_kind": {
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "support_block",
+                      "spacer",
+                      "connection_plate"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "element_kind"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ports": {
+            "minItems": 2,
+            "maxItems": 2,
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "mount"
+                    },
+                    "type": {
+                      "const": "mechanical.grid_hole"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type"
+                  ]
+                },
+                "description": "底面"
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "grid_top"
+                    },
+                    "type": {
+                      "const": "mechanical.grid_hole"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type"
+                  ]
+                },
+                "description": "顶面孔网，可以继续往上叠"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "params": {
+            "properties": {
+              "element_kind": {
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "adjustable_support",
+                      "locating_pin_round",
+                      "locating_pin_diamond",
+                      "locating_plate",
+                      "v_block",
+                      "stop",
+                      "clamp_strap",
+                      "side_clamp",
+                      "toggle_clamp"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "element_kind"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ports": {
+            "maxItems": 1,
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "mount"
+                    },
+                    "type": {
+                      "const": "mechanical.grid_hole"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type"
+                  ]
+                },
+                "description": "装到孔网上"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
