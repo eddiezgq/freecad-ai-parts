@@ -1702,6 +1702,26 @@
     "en": "Check mode: overtravel not concluded from program coordinates; deferred to the machine simulation when given"
    },
    "source": "CAM 书第 2 章 F.2.3 第 1 条 / CAM book ch. 2 F.2.3 item 1"
+  },
+  {
+   "id": "CAM-170",
+   "test": "tests/test_cam_sim_g99_plunge.py::test_g99_travels_between_holes_at_r_plane",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：G99 孔间在 R 平面平移，穿过凸台报快移撞工件",
+    "en": "Check mode: G99 hole-to-hole traverse at the R plane; a boss in the way reports a rapid crash"
+   },
+   "source": "CAM 书第 12 章 F.12.3 第 1 条 / CAM book ch. 12 F.12.3 item 1"
+  },
+  {
+   "id": "CAM-171",
+   "test": "tests/test_cam_sim_g99_plunge.py::test_vertical_rapid_plunge_reports_full_depth",
+   "category": "must",
+   "title": {
+    "zh": "check 模式：竖直快移扎进工件，报真深度（不是半个网格步长）",
+    "en": "Check mode: a vertical rapid plunge into stock reports its true depth (not half a grid step)"
+   },
+   "source": "CAM 书第 12 章 F.12.3 第 6 条 / CAM book ch. 12 F.12.3 item 6"
   }
  ]
 }
