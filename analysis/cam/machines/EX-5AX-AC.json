@@ -119,7 +119,8 @@
     450,
     900,
     -330
-   ]
+   ],
+   "role": "bed"
   },
   {
    "id": "support-l",
@@ -132,7 +133,8 @@
     -270,
     120,
     -40
-   ]
+   ],
+   "role": "column"
   },
   {
    "id": "support-r",
@@ -145,7 +147,8 @@
     330,
     120,
     -40
-   ]
+   ],
+   "role": "column"
   },
   {
    "id": "column",
@@ -158,7 +161,8 @@
     300,
     900,
     1100
-   ]
+   ],
+   "role": "column"
   },
   {
    "id": "cradle",
@@ -171,7 +175,8 @@
     250,
     200,
     -60
-   ]
+   ],
+   "role": "rotary_table"
   },
   {
    "id": "rotary-table",
@@ -189,7 +194,8 @@
      0
     ],
     "r": 160
-   }
+   },
+   "role": "rotary_table"
   },
   {
    "id": "spindle-nose",
@@ -207,7 +213,8 @@
      520
     ],
     "r": 70
-   }
+   },
+   "role": "spindle_head"
   },
   {
    "id": "head",
@@ -220,7 +227,8 @@
     150,
     250,
     900
-   ]
+   ],
+   "role": "spindle_head"
   }
  ]
 }
