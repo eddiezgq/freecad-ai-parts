@@ -70,7 +70,7 @@ def rapid_mode(model: dict) -> str:
 
 
 def unsourced_fields(model: dict) -> list[str]:
-    """真实机床里写了、但没出处所以不用的 A 组字段路径（机床窗口标“没写出处，不用”）"""
+    """真实机床里写了、但没出处所以不用的 A、D、E、F 组字段路径（机床窗口标“没写出处，不用”）"""
     out = []
     if (model or {}).get("example") is True:
         return out
@@ -83,6 +83,14 @@ def unsourced_fields(model: dict) -> list[str]:
     for k in ((model or {}).get("motion") or {}):
         if not sourced(model, f"motion.{k}"):
             out.append(f"motion.{k}")
+    if "tilt_solution" in (model or {}) and not sourced(model, "tilt_solution"):
+        out.append("tilt_solution")
+    for c in (model or {}).get("components") or []:
+        if "role" in c and not sourced(model, f"components.{c.get('id')}.role"):
+            out.append(f"components.{c.get('id')}.role")
+    for k in SUB_TIMES:
+        if k in ((model or {}).get("sub_spindle") or {}) and not sourced(model, f"sub_spindle.{k}"):
+            out.append(f"sub_spindle.{k}")
     return out
 
 
@@ -100,3 +108,41 @@ def dynamics(model: dict, ids) -> dict:
     """时间规划要的全部动态数据"""
     return {"axes": axes_dynamics(model, ids), "corner_tol": motion_field(model, "corner_tol_mm"),
             "lookahead": motion_field(model, "lookahead_blocks"), "rapid_mode": rapid_mode(model)}
+
+
+# ---------------------------------------------------------------- ADR-0161 实现 ③：挑解（D1）、部件类别（E1）、副主轴节拍（F1）
+
+TILT_RULES = ("shortest", "master_pos", "master_neg")
+ROLES = ("spindle_head", "turret", "table", "rotary_table", "chuck", "tailstock", "column", "bed", "guard", "other")
+SUB_TIMES = ("clamp_s", "sync_s", "bar_feed_s")
+
+
+def tilt_rule(model: dict) -> dict | None:
+    """D1：倾斜面两组解怎么挑 → {"rule", "master_axis"}；没写、没出处、写得不全（master_* 没有轴、轴不在机床里或不是回转轴）→ None。
+    siemens_ref_axis 只给后处理用（写 _DIR），仿真不读"""
+    t = (model or {}).get("tilt_solution")
+    if not isinstance(t, dict) or t.get("rule") not in TILT_RULES or not sourced(model, "tilt_solution"):
+        return None
+    if t["rule"] == "shortest":
+        return {"rule": "shortest", "master_axis": None}
+    ax = next((a for a in (model.get("axes") or []) if a.get("id") == t.get("master_axis")), None)
+    if ax is None or ax.get("type") != "rotary":
+        return None
+    return {"rule": t["rule"], "master_axis": t["master_axis"]}
+
+
+def component_role(model: dict, comp: dict) -> str | None:
+    """E1：部件类别；没写、不认识、真实机床没出处 → None（按“没分类别”处理）"""
+    r = (comp or {}).get("role")
+    if r not in ROLES or not sourced(model, f"components.{comp.get('id')}.role"):
+        return None
+    return r
+
+
+def sub_spindle_time(model: dict, key: str) -> float | None:
+    """F1：副主轴的夹紧 / 同步 / 送料时间（s，可以是 0）；没写、没出处 → None"""
+    sub = (model or {}).get("sub_spindle")
+    v = (sub or {}).get(key)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        return None
+    return float(v) if sourced(model, f"sub_spindle.{key}") else None

@@ -44,8 +44,14 @@ class _Chain:
             self.i, self.i_hi = bounds(_param(system, self.reducer, "ratio"))
             self.eta_lo, self.eta_hi = bounds(_param(system, self.reducer, "efficiency_ratio"))
             curve = _param(system, self.reducer, "efficiency_curve")
-            if self.eta_lo is None and curve and self.i_hi:
-                n_in = self.req.get("output_speed_rpm", 0) * self.i_hi  # 所需输入转速取减速比上端
+            if self.eta_lo is None and curve and "output_speed_rpm" not in self.req:   # 没给转速：整条曲线（偏保守）
+                hit = efficiency.whole_curve(curve, self.req.get("ambient_temp_c"))
+                if hit:
+                    self.eta_lo, self.eta_hi, self.eta_note = hit
+                else:
+                    self.eta_miss = "需求没给转速，效率曲线在这个环境温度下查不到效率"
+            elif self.eta_lo is None and curve and self.i_hi:
+                n_in = self.req["output_speed_rpm"] * self.i_hi  # 所需输入转速取减速比上端
                 hit = efficiency.lookup(curve, n_in, self.req.get("ambient_temp_c"))
                 if hit:
                     self.eta_lo, self.eta_hi, self.eta_note = hit
@@ -84,6 +90,8 @@ def c4(system: System) -> CheckResult:
         return CheckResult("C4", [Finding(UNKNOWN, ch.many)])
     if ch.motor is None and ch.reducer is None:
         return not_applicable("C4", "系统中没有电机和减速器")
+    if "output_torque_cont_nm" not in ch.req:      # 模板关节换件：力矩需求算不出（ADR-0142 第 11 节）
+        return CheckResult("C4", [Finding(UNKNOWN, "连续扭矩：需求没给连续扭矩，判待确认", ch.ports)])
     t = ch.req["output_torque_cont_nm"] * ch.req.get("safety_factor", DEFAULT_SF)
     res = CheckResult("C4")
     if ch.motor:
@@ -147,6 +155,8 @@ def c7(system: System) -> CheckResult:
         return CheckResult("C7", [Finding(UNKNOWN, ch.many)])
     if ch.motor is None and ch.reducer is None:
         return not_applicable("C7", "系统中没有电机和减速器")
+    if "output_speed_rpm" not in ch.req:           # 模板关节换件：人没填转速（ADR-0142 第 11 节）
+        return CheckResult("C7", [Finding(UNKNOWN, "转速：需求没给转速，判待确认", ch.ports)])
     n_in = ch.req["output_speed_rpm"] * ch.i_hi if ch.i_hi else None
     res = CheckResult("C7")
     if ch.motor:
