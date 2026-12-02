@@ -1,0 +1,31 @@
+{
+ "why": "bar_stiffness_n_per_mm 必须与 at_overhang_mm 成对",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-BAR1",
+    "kind": "bore",
+    "insert": {
+     "nose_radius_mm": 0.4
+    },
+    "stickout_mm": 60,
+    "holder": {
+     "id": "EX-H1",
+     "iso6261": "A25R-PCLNR12",
+     "bar_d_mm": 25,
+     "min_bore_mm": 32,
+     "f_mm": 17,
+     "bar_material": "steel",
+     "bar_stiffness_n_per_mm": 1200
+    },
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0162 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}

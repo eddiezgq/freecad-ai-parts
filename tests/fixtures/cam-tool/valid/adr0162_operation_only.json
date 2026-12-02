@@ -1,0 +1,33 @@
+{
+ "why": "ADR-0162 只写 T1：cutting 条目带 operation，其他新字段都不写",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-EM6",
+    "kind": "flat_endmill",
+    "diameter_mm": 6,
+    "cutting": [
+     {
+      "iso_group": "P",
+      "operation": "slot",
+      "vc_m_min": {
+       "min": 60,
+       "max": 100
+      },
+      "fz_mm": {
+       "min": 0.02,
+       "max": 0.05
+      }
+     }
+    ],
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0162 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}

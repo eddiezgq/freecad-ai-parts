@@ -1,0 +1,30 @@
+{
+ "why": "use 只认 external / internal / groove / face_groove",
+ "instance": {
+  "format": "cam-holder/1",
+  "name": "测试",
+  "example": true,
+  "holders": [
+   {
+    "id": "EX-FGH1",
+    "vendor_code": "EXFG2525M-3",
+    "use": "face",
+    "l1_mm": 150,
+    "h_mm": 25,
+    "b_mm": 25,
+    "max_depth_mm": 8,
+    "f_mm": 23,
+    "insert": {
+     "groove_width_mm": {
+      "min": 3,
+      "max": 4
+     }
+    },
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0162 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}
