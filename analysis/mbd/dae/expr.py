@@ -343,6 +343,8 @@ def _eval(node, t: Jet, env=None) -> Jet:
     if k == "time":
         return t
     if k == "var":
+        if env is not None and node[1] not in env:           # 名字解析时一律小写（函数名不分大小写）；测量量 id 可能有大写
+            env = {str(key).lower(): val for key, val in env.items()}
         if env is None or node[1] not in env:
             raise ExprError(f"测量量 {node[1]} 在这里不能用")
         return Jet.of(env[node[1]])
