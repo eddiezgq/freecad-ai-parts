@@ -1,0 +1,309 @@
+"""按尺寸生成孔系组合夹具元件（ADR-0164 第 1a 步）。
+
+元件尺寸由人或企业给出（每个参数 method: computed，source.formula 写明来历）；孔系（孔距、定位孔径、螺纹）
+同样由人给，或第 1b 步起取自登记过的厂商目录。同一输入结果相同。尺寸不合格时抛出 FixtureError 说明原因，不猜尺寸。
+不算质量：元件的质量要按真实形状（槽、孔、倒角）算，第一版不写这个字段（缺数据就不写）。
+
+坐标（ADR-0164 第 2a 节）：原点在安装面（底面）中心，z 向上；外形 x 向为长、y 向为宽。
+- 孔网（grid）：孔数取 floor(边长 / 孔距)（至少 1），孔网在面内居中；端口原点在第一个孔（x、y 最小），轴向为面外法向。
+- 装到孔网上的一面（mount）：位置与同一面上的孔网格点相同（底面朝下，轴向 −z）。
+- 基础板没有 mount；角铁、方箱的工作面孔网在侧面或顶面。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+VENDOR = "freecad-ai-parts (generated)"
+NOTE = "按尺寸生成的夹具元件（ADR-0164 第 1a 步）；尺寸、孔系由人给出，用前按实物或厂商目录复核"
+MATERIAL_TEXT = {"steel": "钢", "cast_iron": "铸铁", "aluminum_alloy": "铝合金"}
+KIND_TEXT = {
+    "base_plate": "基础板", "base_angle": "基础角铁", "base_cube": "方箱",
+    "support_block": "支承块", "spacer": "垫块", "adjustable_support": "可调支承",
+    "locating_pin_round": "圆柱定位销", "locating_pin_diamond": "菱形定位销", "locating_plate": "定位板",
+    "v_block": "V 形块", "stop": "挡块",
+    "clamp_strap": "压板", "side_clamp": "侧压器", "toggle_clamp": "快速夹钳",
+    "connection_plate": "连接板",
+}
+KINDS = tuple(KIND_TEXT)
+STACKABLE = ("support_block", "spacer", "connection_plate")          # mount + grid_top
+SINGLE = ("adjustable_support", "locating_pin_round", "locating_pin_diamond", "locating_plate", "v_block", "stop",
+          "clamp_strap", "side_clamp", "toggle_clamp")              # 只有 mount
+PIN_MOUNT = ("locating_pin_round", "locating_pin_diamond")
+
+
+class FixtureError(ValueError):
+    """生成不了元件；消息说明原因。"""
+
+
+@dataclass(frozen=True)
+class HoleSystem:
+    """一套孔系：孔距、定位孔直径，可选螺纹、公差带、名称。source 写明来历（人给的，或登记的目录）。"""
+
+    pitch_x_mm: float
+    pitch_y_mm: float
+    bore_d_mm: float
+    thread: str | None = None
+    fit: str | None = None
+    name: str | None = None
+    source: str = "人给的孔系"
+
+
+def _pv(value, formula: str) -> dict:
+    return {"value": value, "source": {"formula": formula}, "method": "computed", "confidence": 1.0,
+            "reviewed": False}
+
+
+def _r(x: float) -> float:
+    return round(float(x), 6)
+
+
+def _fmt(x: float) -> str:
+    return f"{x:g}"
+
+
+def grid_layout(length_mm: float, width_mm: float, hs: HoleSystem) -> tuple[int, int, float, float]:
+    """面内孔网：(count_x, count_y, 第一个孔的 x, 第一个孔的 y)，坐标相对面中心；孔网居中"""
+    nx = max(1, math.floor(length_mm / hs.pitch_x_mm + 1e-9))
+    ny = max(1, math.floor(width_mm / hs.pitch_y_mm + 1e-9))
+    return nx, ny, -(nx - 1) * hs.pitch_x_mm / 2, -(ny - 1) * hs.pitch_y_mm / 2
+
+
+def _system_spec(hs: HoleSystem) -> dict:
+    spec = {"locating_bore_diameter_mm": _pv(hs.bore_d_mm, hs.source)}
+    if hs.thread:
+        spec["thread"] = _pv(hs.thread, hs.source)
+    if hs.fit:
+        spec["locating_fit"] = _pv(hs.fit, hs.source)
+    if hs.name:
+        spec["system_name"] = _pv(hs.name, hs.source)
+    return spec
+
+
+def _grid_port(pid: str, hs: HoleSystem, length_mm: float, width_mm: float, center, normal, u, v) -> dict:
+    """面中心 center、外法向 normal、面内方向 u（孔网 x）、v（孔网 y）上的孔网"""
+    nx, ny, x0, y0 = grid_layout(length_mm, width_mm, hs)
+    origin = [_r(center[k] + x0 * u[k] + y0 * v[k]) for k in range(3)]
+    spec = {"role": _pv("grid", "孔网面"), "pitch_x_mm": _pv(hs.pitch_x_mm, hs.source),
+            "pitch_y_mm": _pv(hs.pitch_y_mm, hs.source),
+            "count_x": _pv(nx, f"floor({_fmt(length_mm)} / {_fmt(hs.pitch_x_mm)})，孔网居中"),
+            "count_y": _pv(ny, f"floor({_fmt(width_mm)} / {_fmt(hs.pitch_y_mm)})，孔网居中"), **_system_spec(hs)}
+    return {"id": pid, "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+            "frame": {"origin_mm": origin, "axis": [float(c) for c in normal]}, "spec": spec}
+
+
+def _mount_port(hs: HoleSystem, length_mm: float, width_mm: float, kind: str) -> dict:
+    """底面（外法向 −z）：位置为底面上的孔网格点，原点在第一个格点"""
+    if kind in SINGLE:
+        nx, ny, x0, y0 = 1, 1, 0.0, 0.0
+    else:
+        nx, ny, x0, y0 = grid_layout(length_mm, width_mm, hs)
+    positions = [[_r(i * hs.pitch_x_mm), _r(j * hs.pitch_y_mm)] for j in range(ny) for i in range(nx)]
+    mk = "pin" if kind in PIN_MOUNT else "locating_screw"
+    spec = {"role": _pv("mount", "装到孔网上的底面"), "positions_mm": positions,
+            "mount_kind": _pv(mk, {"pin": "定位销插进定位孔", "locating_screw": "定位螺钉（定位兼紧固）"}[mk]),
+            **_system_spec(hs)}
+    return {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+            "frame": {"origin_mm": [_r(x0), _r(y0), 0.0], "axis": [0.0, 0.0, -1.0]}, "spec": spec}
+
+
+def _positive(**dims) -> None:
+    bad = [k for k, v in dims.items() if not (isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0)]
+    if bad:
+        raise FixtureError(f"尺寸要为正：{'、'.join(bad)}")
+
+
+def _model(kind: str, dims: list[float], ports: list[dict], material: str, extra: Mapping) -> str:
+    prefix = {"base_plate": "BP", "base_angle": "BA", "base_cube": "BC", "support_block": "SB", "spacer": "SP",
+              "adjustable_support": "AS", "locating_pin_round": "PR", "locating_pin_diamond": "PD",
+              "locating_plate": "LP", "v_block": "VB", "stop": "ST", "clamp_strap": "CS", "side_clamp": "SC",
+              "toggle_clamp": "TC", "connection_plate": "CP"}[kind]
+    digest = hashlib.sha1(json.dumps([[p["spec"], p["frame"]] for p in ports] + [material, dict(extra)],
+                                     sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:6]
+    return f"{prefix}-{'x'.join(_fmt(d) for d in dims)}-{digest}"
+
+
+def _envelope(length_mm: float, width_mm: float, height_mm: float) -> dict:
+    box = {"shape": "box", "z_start_mm": 0, "length_mm": _pv(_r(height_mm), "= 高"),
+           "width_mm": _pv(_r(length_mm), "= 长"), "height_mm": _pv(_r(width_mm), "= 宽"), "label": "body"}
+    return {"parts": [box]}
+
+
+def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float, height_mm: float,
+            material: str = "steel", height_range_mm: tuple[float, float] | None = None,
+            pin_diameter_mm: float | None = None, pin_land_width_mm: float | None = None,
+            v_angle_deg: float | None = None, v_width_mm: float | None = None, clamping_force_n: float | None = None,
+            clamping_force_condition: str | None = None, clamp_reach_mm: float | None = None,
+            max_load_n: float | None = None, faces: tuple[str, ...] = ("front",)) -> dict:
+    """生成一个元件（组件 dict，合乎 schema/component.schema.json 与 fixture_element 品类）。
+
+    长、宽、高为外形（高 = 安装面到工作面）。种类专属参数只在给出时写入；定位销须给销径，菱形销还须给圆弧带宽，
+    V 形块须给夹角和开口宽度，可调支承须给调节范围——这些缺了生成不了（是这些元件的身份）。厂商给的夹紧力、允许载荷
+    只在人给出时写（夹紧力须同时写明工况）。角铁 faces 取 front（−y 面）；方箱 faces 取 top/front/back/left/right 中的若干。"""
+    if kind not in KIND_TEXT:
+        raise FixtureError(f"不认识的元件种类 {kind}")
+    if material not in MATERIAL_TEXT:
+        raise FixtureError(f"材料只能是 {'、'.join(MATERIAL_TEXT.values())}")
+    _positive(length_mm=length_mm, width_mm=width_mm, height_mm=height_mm, pitch_x_mm=system.pitch_x_mm,
+              pitch_y_mm=system.pitch_y_mm, bore_d_mm=system.bore_d_mm)
+    if system.bore_d_mm >= min(system.pitch_x_mm, system.pitch_y_mm):
+        raise FixtureError("定位孔直径要小于孔距")
+    L, W, H = float(length_mm), float(width_mm), float(height_mm)
+    params: dict = {"length_mm": _pv(L, "人给的长"), "width_mm": _pv(W, "人给的宽"),
+                    "height_mm": _pv(H, "人给的高（安装面到工作面）")}
+    extra: dict = {}
+
+    if kind in PIN_MOUNT:
+        if pin_diameter_mm is None:
+            raise FixtureError("定位销要给工作段直径")
+        _positive(pin_diameter_mm=pin_diameter_mm)
+        params["pin_diameter_mm"] = _pv(float(pin_diameter_mm), "人给的销径"); extra["pin_d"] = pin_diameter_mm
+        if kind == "locating_pin_diamond":
+            if pin_land_width_mm is None:
+                raise FixtureError("菱形定位销要给圆弧带宽")
+            _positive(pin_land_width_mm=pin_land_width_mm)
+            if pin_land_width_mm >= pin_diameter_mm:
+                raise FixtureError("菱形销的圆弧带宽要小于销径")
+            params["pin_land_width_mm"] = _pv(float(pin_land_width_mm), "人给的圆弧带宽"); extra["land"] = pin_land_width_mm
+    if kind == "v_block":
+        if v_angle_deg is None or v_width_mm is None:
+            raise FixtureError("V 形块要给 V 形夹角和开口宽度")
+        if not 0 < v_angle_deg < 180:
+            raise FixtureError("V 形夹角要在 0 到 180° 之间")
+        _positive(v_width_mm=v_width_mm)
+        depth = v_width_mm / 2 / math.tan(math.radians(v_angle_deg) / 2)
+        if v_width_mm >= W or depth >= H:
+            raise FixtureError(f"V 口太大：开口 {v_width_mm:g} 要小于宽 {W:g}，深 {depth:.3g} 要小于高 {H:g}")
+        params["v_angle_deg"] = _pv(float(v_angle_deg), "人给的 V 形夹角")
+        params["v_width_mm"] = _pv(float(v_width_mm), "人给的 V 口开口宽度")
+        extra["v"] = [v_angle_deg, v_width_mm]
+    if kind == "adjustable_support":
+        if height_range_mm is None:
+            raise FixtureError("可调支承要给高度调节范围")
+        lo, hi = (float(x) for x in height_range_mm)
+        if not 0 < lo <= hi:
+            raise FixtureError("调节范围要满足 0 < 最小 ≤ 最大")
+        if abs(lo - H) > 1e-9:
+            raise FixtureError("可调支承的高要等于调节范围的最小值")
+        params["height_range_mm"] = _pv([lo, hi], "人给的调节范围"); extra["range"] = [lo, hi]
+    if clamping_force_n is not None:
+        if kind not in ("clamp_strap", "side_clamp", "toggle_clamp"):
+            raise FixtureError("只有压紧件有夹紧力")
+        if not clamping_force_condition:
+            raise FixtureError("夹紧力要写明工况（例如拧紧力矩），照厂商原文")
+        _positive(clamping_force_n=clamping_force_n)
+        params["clamping_force_n"] = {**_pv(float(clamping_force_n), "人给的夹紧力"), "condition": clamping_force_condition}
+        extra["F"] = clamping_force_n
+    if clamp_reach_mm is not None:
+        if kind not in ("clamp_strap", "side_clamp", "toggle_clamp"):
+            raise FixtureError("只有压紧件有压紧距离")
+        _positive(clamp_reach_mm=clamp_reach_mm)
+        params["clamp_reach_mm"] = _pv(float(clamp_reach_mm), "人给的压紧点到安装孔中心距离"); extra["reach"] = clamp_reach_mm
+    if max_load_n is not None:
+        _positive(max_load_n=max_load_n)
+        params["max_load_n"] = _pv(float(max_load_n), "人给的允许载荷"); extra["load"] = max_load_n
+
+    ports: list[dict] = []
+    if kind == "base_plate":
+        ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1), (1, 0, 0), (0, 1, 0)))
+    else:
+        ports.append(_mount_port(system, L, W, kind))
+        if kind in STACKABLE:
+            ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1), (1, 0, 0), (0, 1, 0)))
+        elif kind == "base_angle":
+            if tuple(faces) != ("front",):
+                raise FixtureError("角铁的工作面第一版只有 front（−y 面）")
+            ports.append(_grid_port("grid_front", system, L, H, (0, -W / 2, H / 2), (0, -1, 0), (1, 0, 0), (0, 0, 1)))
+        elif kind == "base_cube":
+            faces_ok = {"top": ((0, 0, H), (0, 0, 1), (1, 0, 0), (0, 1, 0), L, W),
+                        "front": ((0, -W / 2, H / 2), (0, -1, 0), (1, 0, 0), (0, 0, 1), L, H),
+                        "back": ((0, W / 2, H / 2), (0, 1, 0), (1, 0, 0), (0, 0, 1), L, H),
+                        "left": ((-L / 2, 0, H / 2), (-1, 0, 0), (0, 1, 0), (0, 0, 1), W, H),
+                        "right": ((L / 2, 0, H / 2), (1, 0, 0), (0, 1, 0), (0, 0, 1), W, H)}
+            if not faces or len(set(faces)) != len(faces) or any(f not in faces_ok for f in faces):
+                raise FixtureError("方箱的工作面取 top、front、back、left、right 中不重复的若干个")
+            for f in faces:
+                c, n, u, v, a, b = faces_ok[f]
+                ports.append(_grid_port(f"grid_{f}", system, a, b, c, n, u, v))
+    model = _model(kind, [L, W, H], ports, material, extra)
+    return {
+        "id": f"fixture_element.fap-generated.{model.lower()}",
+        "category": "fixture_element", "vendor": VENDOR, "model": model, "status": "active", "license": "open",
+        "params": {"element_kind": _pv(kind, f"人选的种类：{KIND_TEXT[kind]}"),
+                   "material": _pv(material, f"人选的材料：{MATERIAL_TEXT[material]}"), **params},
+        "ports": ports,
+        "envelope": _envelope(L, W, H),
+        "note": NOTE,
+    }
+
+
+# ---------------------------------------------------------------- 造实体（显示、干涉用）
+
+HOLE_SHOW_DEPTH = 1.5   # 孔网的孔只做显示：深 1.5 × 定位孔径（不超过元件高）；孔深厂商另有规定，这里不用于任何判定
+
+
+def _p(comp: Mapping, name: str) -> float | None:
+    pv = comp["params"].get(name)
+    return None if pv is None else pv["value"]
+
+
+def solid(comp: Mapping) -> dict:
+    """造实体用的描述：{"add": [...], "cut": [...]}，元素为 box（min_mm、size_mm）、cylinder（base_mm、dir、
+    radius_mm、length_mm）、prism（在 y–z 面内的多边形 points_yz_mm，沿 x 从 x0_mm 拉伸 length_mm）。
+    外形按种类：板块类为长方体；V 形块减去 V 槽；定位销为圆柱（菱形销切去两侧，留圆弧带）；可调支承为圆柱。
+    角铁、方箱按外形实体（不区分立板、底板和内腔），用于干涉判定时偏保守。孔网的孔只做显示（HOLE_SHOW_DEPTH）。"""
+    kind = comp["params"]["element_kind"]["value"]
+    L, W, H = (float(_p(comp, k)) for k in ("length_mm", "width_mm", "height_mm"))
+    add: list[dict] = []
+    cut: list[dict] = []
+    if kind in ("locating_pin_round", "locating_pin_diamond"):
+        d = float(_p(comp, "pin_diameter_mm"))
+        add.append({"shape": "cylinder", "base_mm": [0.0, 0.0, 0.0], "dir": [0.0, 0.0, 1.0], "radius_mm": d / 2,
+                    "length_mm": H})
+        if kind == "locating_pin_diamond":
+            b = float(_p(comp, "pin_land_width_mm"))
+            # 菱形销：圆弧带在 ±x 两侧（宽 b），y 向两侧切掉
+            for y0 in (b / 2, -d / 2 - 1.0):
+                cut.append({"shape": "box", "min_mm": [_r(-d / 2 - 1.0), _r(y0), -1.0],
+                            "size_mm": [_r(d + 2.0), _r(d / 2 + 1.0 - b / 2), _r(H + 2.0)]})
+    elif kind == "adjustable_support":
+        add.append({"shape": "cylinder", "base_mm": [0.0, 0.0, 0.0], "dir": [0.0, 0.0, 1.0],
+                    "radius_mm": min(L, W) / 2, "length_mm": H})
+    else:
+        add.append({"shape": "box", "min_mm": [_r(-L / 2), _r(-W / 2), 0.0], "size_mm": [L, W, H]})
+        if kind == "v_block":
+            a, w = float(_p(comp, "v_angle_deg")), float(_p(comp, "v_width_mm"))
+            depth = w / 2 / math.tan(math.radians(a) / 2)
+            cut.append({"shape": "prism", "x0_mm": _r(-L / 2 - 1.0), "length_mm": _r(L + 2.0),
+                        "points_yz_mm": [[_r(-w / 2), H + 1.0], [_r(-w / 2), H], [0.0, _r(H - depth)], [_r(w / 2), H],
+                                         [_r(w / 2), H + 1.0]]})
+    for port in comp["ports"]:
+        spec = port["spec"]
+        if spec.get("role", {}).get("value") != "grid":
+            continue
+        d = spec["locating_bore_diameter_mm"]["value"]
+        depth = min(HOLE_SHOW_DEPTH * d, H if port["id"] == "grid_top" else min(L, W))
+        o, n = port["frame"]["origin_mm"], port["frame"]["axis"]
+        u, v = _plane_axes(n)
+        nx, ny = spec["count_x"]["value"], spec["count_y"]["value"]
+        px, py = spec["pitch_x_mm"]["value"], spec["pitch_y_mm"]["value"]
+        for i in range(nx):
+            for j in range(ny):
+                c = [o[k] + i * px * u[k] + j * py * v[k] for k in range(3)]
+                cut.append({"shape": "cylinder", "base_mm": [_r(c[k] + n[k]) for k in range(3)],
+                            "dir": [-float(x) for x in n], "radius_mm": d / 2, "length_mm": _r(depth + 1.0)})
+    return {"add": add, "cut": cut}
+
+
+def _plane_axes(normal) -> tuple[tuple, tuple]:
+    """孔网面内的 (u, v)：与生成时一致——顶面 (x, y)；前后面 (x, z)；左右面 (y, z)"""
+    n = [round(float(c)) for c in normal]
+    if n[2]:
+        return (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+    if n[1]:
+        return (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
+    return (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
