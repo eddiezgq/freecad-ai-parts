@@ -17,8 +17,9 @@ from PySide import QtCore, QtGui, QtWidgets
 from assist.i18n import lang
 from assist.i18n import tr as T
 from freecad_addon.core import browser as core
-from freecad_addon.core import structural_form
+from freecad_addon.core import fixture_form, structural_form
 from freecad_addon.gui import view_drop
+from freecad_addon.gui.fixture_dialog import FixtureDialog
 from freecad_addon.gui.host import ToolsHost, _parse, get_host
 from freecad_addon.gui.structural_dialog import StructuralDialog
 from kb import completeness, taxonomy
@@ -61,6 +62,10 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         lay = QtWidgets.QVBoxLayout(body)
         self.header = QtWidgets.QLabel(T(self.host.note))
         self.header.setWordWrap(True)
+        self.library_choice = QtWidgets.QComboBox()                          # 哪一棵分类树（ADR-0164）
+        self.library_choice.addItem(T("机器人库"), "robot")
+        self.library_choice.addItem(T("夹具元件库（孔系组合夹具）"), "fixture")
+        self.library_choice.setToolTip(T("机器人零部件与整机模板，或孔系组合夹具的元件（按尺寸生成，接到基础板的孔位上）"))
         self.tree = QtWidgets.QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.setToolTip(T("分类树：点一个分类，下面列出它包含的零件；灰色的分类还没有零件"))
@@ -88,12 +93,13 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.remove_button.setToolTip(T("在 3D 视图里点一下要删的零件（或它的接口标记），再点这里：零件和它的连接一起删掉；接错了就删了重接"))
         self.report_button = QtWidgets.QPushButton(T("完整度报告…"))
         self.generate_button = QtWidgets.QPushButton(T("按尺寸生成…"))
-        self.generate_button.setToolTip(T("连杆、U 型支架、法兰盘按你给的尺寸当场生成，带端口，放进文档（ADR-0142 第 2 步）"))
+        self.generate_button.setToolTip(T("连杆、U 型支架、法兰盘或夹具元件按你给的尺寸当场生成，带端口，放进文档（ADR-0142 第 2 步、ADR-0164）"))
         self.generate_button.setVisible(False)
         self.report_button.setToolTip(T("全库每个零件缺哪些数据、缺了哪些校验会待确认、先补哪个；导出 Excel（ADR-0099）"))
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.header)
+        lay.addWidget(self.library_choice)
         lay.addWidget(self.tree, 3)
         lay.addWidget(self.text)
         lay.addLayout(rng)
@@ -110,6 +116,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.setWidget(body)
 
         self.tree.itemSelectionChanged.connect(lambda *_: self._category_changed())
+        self.library_choice.currentIndexChanged.connect(lambda *_: self.reload_tree(keep_node=False))
         self.tree.itemDoubleClicked.connect(lambda *_: self.generator_kind() and self.open_generator())   # 双击结构件节点直接出尺寸表
         for w in (self.text, self.lo, self.hi):
             w.textChanged.connect(lambda *_: self.refresh())
@@ -132,15 +139,19 @@ class LibraryBrowser(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------ 分类树
 
-    def reload_tree(self) -> None:
+    def reload_tree(self, keep_node: bool = True) -> None:
         """按当前的库重建分类树（企业库换了、导入了新零件后调用）；尽量保持原来选中的节点"""
-        keep = self.node_key()
+        keep = self.node_key() if keep_node else None
+        which = self.library_choice.currentData() or "robot"
         try:
             self._templates = tpl.templates()
         except (OSError, ValueError) as exc:          # 模板索引坏了不影响零件
             self._templates = []
             self.status.setText(T(f"整机模板读不出来：{exc}"))
-        self._outline = taxonomy.outline(taxonomy.load(), self.host.library().all(), self._templates)
+        if which == "fixture":
+            self._outline = taxonomy.outline(taxonomy.load(fixture_form.TREE), self.host.library().all())
+        else:
+            self._outline = taxonomy.outline(taxonomy.load(), self.host.library().all(), self._templates)
         self.tree.blockSignals(True)
         self.tree.clear()
         en = lang() != "zh"
@@ -170,7 +181,8 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         for node in self._outline:
             add(self.tree, node).setExpanded(True)
         self.tree.blockSignals(False)
-        self.select_node(keep or self._outline[0].key)
+        if not (keep and self.select_node(keep)):
+            self.select_node(self._outline[0].key)
 
     def node_key(self) -> str | None:
         items = self.tree.selectedItems()
@@ -201,9 +213,15 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         return node.category if node else None
 
     def generator_kind(self) -> str | None:
-        """选中的是结构件节点时，返回要生成的种类（link / u_bracket / flange_plate）"""
+        """选中的是结构件节点时，返回要生成的种类（link / u_bracket / flange_plate）；
+        夹具元件节点返回 fixture:<种类>（ADR-0164）"""
         key = self.node_key()
-        return structural_form.KINDS.get(key.split("/", 1)[0]) if key else None
+        if not key:
+            return None
+        leaf = key.split("/", 1)[0]
+        if leaf in fixture_form.KINDS:
+            return f"fixture:{fixture_form.KINDS[leaf]}"
+        return structural_form.KINDS.get(leaf)
 
     def _category_changed(self) -> None:
         cat = self.current_category
@@ -503,14 +521,21 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         kind = self.generator_kind()
         if kind is None:
             return None
+        if kind.startswith("fixture:"):
+            fdlg = FixtureDialog(kind.split(":", 1)[1], self)
+            if fdlg.exec() != QtWidgets.QDialog.Accepted or fdlg.args is None:
+                return None
+            return self.generate(fdlg.args, self.selected_port())
         dlg = StructuralDialog(kind, self.host.library().all(), self)
         if dlg.exec() != QtWidgets.QDialog.Accepted or dlg.args is None:
             return None
         return self.generate(dlg.args, self.selected_port())
 
     def generate(self, args: dict, to: str | None = None) -> str:
-        """生成结构件，再放进布局；to 给了（3D 视图里选着一个接口）就接到它上面。返回要放的实例名"""
-        inst = core.instance_name(args["kind"], self.instances)
+        """生成结构件或夹具元件，再放进布局；to 给了（3D 视图里选着一个接口）就接到它上面。返回要放的实例名"""
+        fixture = "system" in args                                           # 夹具元件（ADR-0164）
+        inst = core.instance_name(core.FIXTURE_BASE.get(args["kind"], args["kind"]) if fixture else args["kind"],
+                                  self.instances)
         self.generate_button.setEnabled(False)
         self.status.setText(T(f"正在生成 {inst} …"))
 
@@ -526,7 +551,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             self.host.call_in_background("place_component", {"instance": inst, "component_id": cid},
                                          lambda placed: self.generated.emit((inst, placed)))
 
-        self.host.call_in_background("generate_structural", args, done)
+        self.host.call_in_background("generate_fixture_element" if fixture else "generate_structural", args, done)
         return inst
 
     def _generated(self, item) -> None:
@@ -553,8 +578,8 @@ def _has_generated(node: taxonomy.Node) -> bool:
 
 
 def _generated_here(node: taxonomy.Node) -> bool:
-    """结构件节点（及只含结构件的上级节点）：零件按尺寸当场生成，不存库，不算“还没有”"""
-    if node.category == "structural":
+    """结构件、夹具元件节点（及只含这些的上级节点）：零件按尺寸当场生成，不存库，不算“还没有”"""
+    if node.category in ("structural", "fixture_element"):
         return True
     return bool(node.children) and node.category is None and all(_generated_here(c) for c in node.children)
 

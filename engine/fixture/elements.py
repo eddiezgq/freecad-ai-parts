@@ -152,6 +152,8 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
         raise FixtureError(f"材料只能是 {'、'.join(MATERIAL_TEXT.values())}")
     _positive(length_mm=length_mm, width_mm=width_mm, height_mm=height_mm, pitch_x_mm=system.pitch_x_mm,
               pitch_y_mm=system.pitch_y_mm, bore_d_mm=system.bore_d_mm)
+    system = HoleSystem(float(system.pitch_x_mm), float(system.pitch_y_mm), float(system.bore_d_mm), system.thread,
+                        system.fit, system.name, system.source)             # 50 与 50.0 生成同一个元件
     if system.bore_d_mm >= min(system.pitch_x_mm, system.pitch_y_mm):
         raise FixtureError("定位孔直径要小于孔距")
     L, W, H = float(length_mm), float(width_mm), float(height_mm)
@@ -229,6 +231,7 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
             for f in faces:
                 c, n, a, b = faces_ok[f]
                 ports.append(_grid_port(f"grid_{f}", system, a, b, c, n))
+    extra = {k: ([float(x) for x in v] if isinstance(v, list) else float(v)) for k, v in extra.items()}
     model = _model(kind, [L, W, H], ports, material, extra)
     return {
         "id": f"fixture_element.fap-generated.{model.lower()}",
@@ -239,6 +242,38 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
         "envelope": _envelope(L, W, H),
         "note": NOTE,
     }
+
+
+# ---------------------------------------------------------------- 按自己的参数重算（存盘后恢复时核对）
+
+def regenerate(comp: Mapping) -> dict:
+    """按元件自己记下的参数和端口重新生成一遍（打开文档恢复生成件时核对没被改过）。
+    孔系取自孔网端口；只有一个安装位置的元件（定位件、压紧件等）孔距不影响结果，取比定位孔大的任意值。"""
+    p = {k: v["value"] for k, v in comp["params"].items()}
+    ports = {q["id"]: q for q in comp["ports"]}
+    grid = next((q for q in comp["ports"] if q["spec"]["role"]["value"] == "grid"), None)
+    spec = (grid or ports["mount"])["spec"]
+    sv = {k: (v["value"] if isinstance(v, Mapping) else v) for k, v in spec.items()}
+    src = next(iter(spec["locating_bore_diameter_mm"]["source"].values()))
+    if grid is not None:
+        px, py = float(sv["pitch_x_mm"]), float(sv["pitch_y_mm"])
+    else:
+        px = py = 2.0 * float(sv["locating_bore_diameter_mm"]) + 1.0
+    hs = HoleSystem(px, py, float(sv["locating_bore_diameter_mm"]), sv.get("thread"), sv.get("locating_fit"),
+                    sv.get("system_name"), src)
+    kw: dict = {}
+    for name in ("pin_diameter_mm", "pin_land_width_mm", "v_angle_deg", "v_width_mm", "clamp_reach_mm", "max_load_n"):
+        if name in p:
+            kw[name] = p[name]
+    if "height_range_mm" in p:
+        kw["height_range_mm"] = tuple(p["height_range_mm"])
+    if "clamping_force_n" in p:
+        kw["clamping_force_n"] = p["clamping_force_n"]
+        kw["clamping_force_condition"] = comp["params"]["clamping_force_n"].get("condition")
+    if p["element_kind"] == "base_cube":
+        kw["faces"] = tuple(q["id"].removeprefix("grid_") for q in comp["ports"] if q["id"].startswith("grid_"))
+    return element(p["element_kind"], system=hs, length_mm=p["length_mm"], width_mm=p["width_mm"],
+                   height_mm=p["height_mm"], material=p["material"], **kw)
 
 
 # ---------------------------------------------------------------- 造实体（显示、干涉用）

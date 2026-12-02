@@ -32,7 +32,8 @@ def _layout(layout: Mapping) -> dict:
               "rotation": {"axis": list((i.get("rotation") or {}).get("axis", [0, 0, 1])),
                            "angle_deg": (i.get("rotation") or {}).get("angle_deg", 0.0)}}
              for i in layout.get("instances", [])]
-    conns = [{"a": c["a"], "b": c["b"], "roll_deg": c.get("roll_deg", 0.0), "offset_mm": c.get("offset_mm", 0.0)}
+    conns = [{"a": c["a"], "b": c["b"], "roll_deg": c.get("roll_deg", 0.0), "offset_mm": c.get("offset_mm", 0.0),
+              **({"cell": list(c["cell"])} if c.get("cell") is not None else {})}           # 孔系连接的孔位（ADR-0164）
              for c in layout.get("connections", [])]
     order = {n: i for i, n in enumerate(layout.get("order") or [])}
     if order:                                   # 按放进来的先后记：重新打开时默认基座（第一个）不变
@@ -101,7 +102,8 @@ def rebuild_calls(rec: Mapping, lookup: Callable[[str], dict | None]) -> tuple[l
     for c in rec["layout"].get("connections", []):
         if c["a"].split(".", 1)[0] in present and c["b"].split(".", 1)[0] in present:
             calls.append(("connect_ports", {"a": c["a"], "b": c["b"], "roll_deg": c.get("roll_deg", 0.0),
-                                            "offset_mm": c.get("offset_mm", 0.0), "keep_pose": True}))
+                                            "offset_mm": c.get("offset_mm", 0.0), "keep_pose": True,
+                                            **({"cell": list(c["cell"])} if c.get("cell") is not None else {})}))
     ground = rec["layout"].get("ground")
     if ground in present:
         calls.append(("set_ground", {"instance": ground}))

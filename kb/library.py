@@ -58,7 +58,7 @@ class KbLibrary:
         return [self._get(self.conn, cid) for cid in list_components(self.conn, category)]
 
 
-WITH_GENERATED_PREFIXES = ("adapter.fap-generated.", "structural.fap-generated.")
+WITH_GENERATED_PREFIXES = ("adapter.fap-generated.", "structural.fap-generated.", "fixture_element.fap-generated.")
 
 
 class WithGenerated:
