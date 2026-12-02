@@ -3955,5 +3955,6 @@
 "这台模板的模型文件不在本机，转关节、换件要先重新下载；外形不受影响": "This template's model files are not on this computer; download them again to turn joints or swap parts. The shapes are not affected",
 "这台模板（{}）已不在模板库里，只保留外形，不能转关节、换件": "This template ({}) is no longer in the template library; only its shapes are kept, and joints cannot be turned or swapped",
 "重新下载": "Download again",
-"零件库里没有这个零件（{}），结论待确认": "This part is not in the component library ({}); verdict unknown"
+"零件库里没有这个零件（{}），结论待确认": "This part is not in the component library ({}); verdict unknown",
+"程序号 {} 后面放不下 {} 个子程序号（最多 {} 位）：换一个小一点的程序号": "Program number {} leaves no room for {} subprogram numbers (at most {} digits): use a smaller program number"
 }
