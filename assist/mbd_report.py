@@ -31,6 +31,9 @@ SYSTEM_PROMPT = (
     "说“为什么”（峰值在哪个阶段、正负、主要来自重力还是惯性、谁最大、模型含不含某种效应）时只用“程序算好的原因”里的说法。每段两三句话。")
 
 
+RATIO_ZERO = 1e-6        # 线索第 84 条的比值：比最大者小一百万倍以上的当作 0
+
+
 def fmt(v: float) -> str:
     if v is None or (isinstance(v, float) and not math.isfinite(v)):
         return "—"
@@ -102,9 +105,13 @@ def facts(data: dict) -> dict[str, dict]:
     for cat, pat, op in (("drive", r"drive_(.+)_peak", "max_abs"), ("force", r"joint_(.+)_force", "max_norm"),
                          ("torque", r"joint_(.+)_torque", "max_norm")):
         ks = [k for k in F if re.fullmatch(pat, k) and F[k]["value"] > 0]
-        if len(ks) < 2:
+        if not ks:
             continue
         top = max(ks, key=lambda k: F[k]["value"])
+        # 比最大者小 RATIO_ZERO 倍以上的当作 0（数值噪声），不算比值——0.7 走查：曲柄滑块的反力矩之比算出 5e29（2026-12-02）
+        ks = [k for k in ks if F[k]["value"] > RATIO_ZERO * F[top]["value"]]
+        if len(ks) < 2:
+            continue
         a = re.fullmatch(pat, top).group(1)
         for k in sorted((k for k in ks if k != top), key=lambda k: -F[k]["value"])[:5]:
             b = re.fullmatch(pat, k).group(1)
