@@ -43,6 +43,7 @@ import re
 import statistics
 import time
 
+from analysis.cam import fixture as FX
 from analysis.cam import holders as H
 from analysis.cam import machine_model as MM
 from analysis.cam import machine_sim as MS
@@ -124,7 +125,8 @@ def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=Non
             extra.append({"line": None, "level": "error", "text": f"T{t}：程序按 Ø{d:g} 算，刀具库里对应的刀是 Ø{got:g}"})
     res = MS.finish(res, extra)
     prog["checks"] += res["checks"]
-    prog["machine_sim"] = {"status": res["status"], "fingerprint": res["fingerprint"], "samples": res["samples"]}
+    prog["machine_sim"] = {"status": res["status"], "fingerprint": res["fingerprint"], "samples": res["samples"],
+                           "calibration": res.get("calibration")}      # ADR-0161 C2：用的是名义值还是实测（日期、谁）
     if withhold and res["status"] == "error":
         if "replay_in" in prog:                  # 回放还要看是在哪里撞的：仿真用的程序留给回放，不当正式程序
             prog["replay_in"]["gcode"] = prog["gcode"]
@@ -367,6 +369,26 @@ def _with_home_z(mach: dict, cfg: dict) -> dict:
     hz = {int(t): float(gp[2]) + float(zax["max"]) - float(v["length_mm"]) - float(off[2])
           for t, v in (cfg.get("tools") or {}).items() if (v or {}).get("length_mm") is not None}
     return {**mach, "home_z": hz} if hz else mach
+
+def _chuck_clamp(setup, mach, ctx, sc, prog, items, back):
+    """ADR-0161 B 组：这次车削装夹的卡盘检查（夹持力、卡盘转速，书 31.5.1–31.5.3 式）。只在作业写了 machine_sim.chuck（有装夹要查）时查；
+    back：副主轴一侧的背面加工，用 sub_spindle.chuck。返回 (检查条目, 明细 | None)"""
+    ms = setup.get("machine_sim") or {}
+    cfg = ms.get("chuck")
+    if not cfg:
+        return [], None
+    spindle = "sub_spindle" if back else "spindle"
+    row = power.row(setup["kienzle"]) if setup.get("kienzle") else None
+    kz = {"kc11_mpa": float(row["kc11_mpa"]), "mc": float(row["mc"])} if row else None
+    jl = float(cfg.get("jaw_len") or 0.0)
+    d_grip = ctx["stock_d"] if sc["side"] == "right" else FX.grip_diameter(ctx["prof"], jl, "right")
+    cases = []
+    for name, _kind, x in items:
+        d_cut = ctx["stock_d"] if name == "粗车" else max(float(d) for _z, d in sc["tgt"])
+        cases.append({"name": name, "ap": x["ap"], "f": x["f"], "vc": x["vc"], "d_cut": d_cut, "d_grip": d_grip})
+    rpms = [float(sp.get("rpm") or sp.get("max_rpm") or 0.0) for sp in (op.get("spindle") or {} for op in prog["ops"])]
+    return FX.clamp_checks(mach["model"], spindle, cfg, ms.get("safety"), cases, max(rpms) if any(rpms) else None, kz, sc["title"])
+
 
 def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None):
     """整机仿真设置里写了 chuck {jaw_len, jaw_d}：每次装夹的卡爪夹持长度取 min(jaw_len, 这次没车的毛坯长度 − 2)。
@@ -1215,6 +1237,8 @@ def _turn(setup, mach):
             items.append(("精车", "turn", {"vc": cuts["finish"]["vc"], "f": cuts["finish"]["f"], "ap": max(ap[2], 1e-3)}))
         pw, pdet = power.check(setup.get("kienzle"), mach, items)
         checks += pw
+        ck_checks, ck_detail = _chuck_clamp(setup, mach, ctx, sc, prog, items, twin and side == "left")
+        checks += ck_checks
         out = {"title": title, "side": side, "number": prog["number"], "gcode": g, "time": tm, "checks": checks,
                "sim": {"dev_min_mm": round(s.get("dev_min", 0.0), 4), "dev_max_mm": round(s.get("dev_max", 0.0), 4),
                        "under_mm": round(s.get("under_mm", 0.0), 4), "ap_max_mm": {"rough": round(ap[1], 3), "finish": round(ap[2], 3)},
@@ -1222,6 +1246,7 @@ def _turn(setup, mach):
                        **({"inner_dev_min_mm": round(s["inner_dev_min"], 4), "inner_dev_max_mm": round(s["inner_dev_max"], 4)}
                           if "inner_dev_min" in s else {})},
                "power": pdet, "target": [[float(z), float(d)] for z, d in tgt],
+               **({"chuck_check": ck_detail} if ck_detail else {}),
                "replay_in": {"kind": "turn", "stock": stock, "tools": {str(k): v for k, v in tools_sim.items()},
                              "target": _jsonable(tg)}}
         if setup_b is not setup:

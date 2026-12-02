@@ -724,7 +724,8 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
             c["text"] += f"；同样的问题共 {len(lines)} 行"
     status = "error" if any(c["level"] == "error" for c in checks) else "unknown" if any(c["level"] != "info" for c in checks) else "pass"
     tool_fp = {str(k): {"tool": v["tool"], "L": v["L"]} for k, v in specs.items()}
-    return {"status": status, "checks": checks, "samples": n, "evals": n_evals,
+    from analysis.cam import fixture as _FX
+    return {"status": status, "checks": checks, "samples": n, "evals": n_evals, "calibration": _FX.calibration_info(machine),
             "tool_d": {t: v["tool"].get("diameter_mm") for t, v in specs.items()},
             "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp), "_keys": keys}
 
