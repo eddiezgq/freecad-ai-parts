@@ -149,9 +149,11 @@ class LibraryBrowser(QtWidgets.QDockWidget):
             self._templates = []
             self.status.setText(T(f"整机模板读不出来：{exc}"))
         if which == "fixture":
-            self._outline = taxonomy.outline(taxonomy.load(fixture_form.TREE), self.host.library().all())
+            self._outline = taxonomy.outline(taxonomy.load(fixture_form.TREE),
+                                             fixture_form.parts_for("fixture", self.host.library().all()))
         else:
-            self._outline = taxonomy.outline(taxonomy.load(), self.host.library().all(), self._templates)
+            self._outline = taxonomy.outline(taxonomy.load(), fixture_form.parts_for("robot", self.host.library().all()),
+                                             self._templates)
         self.tree.blockSignals(True)
         self.tree.clear()
         en = lang() != "zh"

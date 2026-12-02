@@ -65,6 +65,12 @@ MATERIALS = [("steel", "钢"), ("cast_iron", "铸铁"), ("aluminum_alloy", "铝�
 CUBE_FACES = [("top", "顶面"), ("front", "前面（−y）"), ("back", "后面（+y）"), ("left", "左面（−x）"), ("right", "右面（+x）")]
 
 
+def parts_for(which: str, components) -> list:
+    """分类树只列自己的零件：夹具元件库只列 fixture_element，机器人库列其余的（不让对方的零件挤进“未归类”）"""
+    fixture = which == "fixture"
+    return [c for c in components if (c.get("category") == "fixture_element") == fixture]
+
+
 class FormError(ValueError):
     pass
 
