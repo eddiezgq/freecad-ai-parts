@@ -235,3 +235,20 @@ def test_rtcp_dialect_round_trip_and_config_check():
         c["dialect"]["rtcp"] = bad
         with pytest.raises(postcfg.PostConfigError, match="rtcp"):
             postcfg.check(c)
+
+
+def test_replay_of_axis_position_program_keeps_b_c(tmp_path, monkeypatch):
+    """没开刀尖跟随时程序写各轴位置（ADR-0106 C3c-2）：回放用机床窗口里的机床（不带出程序时的刀长、工件零点）解析，
+    仍要按出程序时的刀长、工件零点正解回工件坐标——刀轴跟着 B、C 转，不是一直竖直（书稿 M49 → M43，#893）"""
+    from analysis.cam import replay as R
+    mid = _mine(tmp_path, monkeypatch, rtcp=False)
+    prog, _tips, _axes = _prog(a1=90.0, n=30)
+    p = _run(mid, prog)
+    assert p["replay_in"].get("nonrtcp")
+    mach = M.get(mid)
+    assert "nonrtcp" not in mach
+    rp = R.Replay(p["release"]["text"], mach, json.loads(json.dumps(p["replay_in"])))   # 存进文档后键是字符串
+    tilted = [f for f in rp.frames if abs(f["axis"][2]) < 0.99]
+    assert len(tilted) > 10
+    tips = np.array([rp.tip(f["i"]) for f in rp.frames if not f["rapid"]])
+    assert np.abs(tips).max() < 200                 # 工件坐标（零件附近），不是机床坐标里的 −600 多

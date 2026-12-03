@@ -119,6 +119,8 @@ def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=Non
     if "replay_in" in prog:                      # 整机运动回放（ADR-0152）：回放时按同一份机床模型、仿真设置、毛坯再逆解一遍
         prog["replay_in"]["machine"] = {"model": {k: v for k, v in mach["model"].items() if k != "_dir"},
                                         "dir": str(mach["model"].get("_dir") or ""), "cfg": cfg, "stock": stock}
+        if mach.get("nonrtcp"):                  # 没开刀尖跟随的五轴联动：程序是各轴位置，回放解析要按刀长、工件零点正解（否则 B、C 丢了）
+            prog["replay_in"]["nonrtcp"] = {str(k): v for k, v in mach["nonrtcp"].items()}
     for t, d in (expect_d or {}).items():
         got = res["tool_d"].get(t)
         if got is not None and abs(got - d) > 1e-6:
