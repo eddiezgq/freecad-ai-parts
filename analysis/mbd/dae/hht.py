@@ -157,6 +157,9 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
     must = sorted({x for b in breaks for x in b if t0 < x < t0 + t_end})
     stats["time_breaks"] = must
     while k <= steps:
+        if S.stop_requested():
+            stats["stopped"] = S._user_stop(t)
+            break
         next_b = next((x for x in must if x > t + 1e-12 * max(1.0, abs(t))), math.inf)
         t_target = min(float(times[k]), next_s, next_b)
         rem = t_target - t

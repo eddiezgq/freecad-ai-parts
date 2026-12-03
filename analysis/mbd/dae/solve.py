@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import math
+import threading
+import time as _time
 
 import numpy as np
 import scipy.linalg as sla
@@ -678,6 +681,41 @@ def _gen_to_wrench(sysm, q, b, gen):
     return F, A_of(p) @ n_body
 
 
+# ---------------------------------------------------------------- 实时显示（对标 Adams 2.2，问渠 CAD 0.7.3）
+_LIVE = threading.local()
+
+
+@contextlib.contextmanager
+def live(callback, every_s=0.05):
+    """计算时把当前时刻、位形交给 callback(t, q)（最多每 every_s 秒一次，算线程里调）。callback 返回 "stop"
+    就在下一个输出点停下，已算好的部分照常返回（info["stopped"]）；要暂停就让 callback 不返回（界面在里面等）"""
+    _LIVE.cb, _LIVE.every, _LIVE.last, _LIVE.stop = callback, float(every_s), 0.0, False
+    try:
+        yield
+    finally:
+        _LIVE.cb, _LIVE.stop = None, False
+
+
+def _live(t, q, force=False):
+    cb = getattr(_LIVE, "cb", None)
+    if cb is None:
+        return
+    now = _time.monotonic()
+    if force or now - _LIVE.last >= _LIVE.every:
+        _LIVE.last = now
+        if cb(float(t), q) == "stop":
+            _LIVE.stop = True
+
+
+def stop_requested() -> bool:
+    return bool(getattr(_LIVE, "stop", False))
+
+
+def _user_stop(t) -> dict:
+    return {"t_s": float(t), "message": f"在 t = {float(t):.6g} s 按“停止”停下：结果只到这一刻（后面的时间没有算）", "user": True}
+
+
+
 # ---------------------------------------------------------------- 记录
 class Recorder:
     def __init__(self, sysm: System):
@@ -698,6 +736,7 @@ class Recorder:
         ph = s.phi(q, t)
         self.resid.append(float(np.max(np.abs(ph), initial=0.0)))
         _check_dropped(s, q, t, ph, rows_idx)
+        _live(t, q)
 
 
 DROPPED_STOP = 1e-5        # m（角度类约束是 rad）：删掉的“冗余”约束拉开到这个数就停（近冗余的制造误差级远小于它）
@@ -748,6 +787,9 @@ def kinematic(sysm: System, t_end, steps, branch="continue"):
     q_prev, qd, det_prev, dead = None, None, None, []
     stopped, sig = None, []
     for n, t in enumerate(ts):
+        if n and stop_requested():
+            stopped = _user_stop(ts[n - 1])
+            break
         if branch == "continue" and n >= 2:
             guess = q + (q - q_prev)                         # 割线外推（= 速度外推，采样点落在死点上也有定义）
         elif branch == "continue" and n == 1 and qd is not None:
@@ -1323,6 +1365,9 @@ def _dynamic_loop(v):
         sysm.contact_scan = {f["id"]: {"peak_n": 0.0, "t_peak_s": None, "events": [], "cur": None, "last": None}
                              for f in contacts}
     while k < steps:
+        if stop_requested():
+            stats["stopped"] = _user_stop(t_cur)
+            break
         dep, ind = partition(q_cur, t_cur)
         stats["segments"] += 1
         state["q"] = q_cur.copy()
@@ -1350,6 +1395,7 @@ def _dynamic_loop(v):
                 _, qd_, qdd_, _ = full_state(t, y, dep, ind)
                 if not (np.all(np.isfinite(qd_)) and np.all(np.isfinite(qdd_))):
                     raise SolveError("NaN")
+                _live(t, state["q"])
             except (SolveError, np.linalg.LinAlgError):
                 # 积分器试的步太大、约束解不回来：退回原点、给 NaN，积分器会拒掉这一步、缩小步长（接触、齿轮这类硬力元会碰到）
                 state["q"] = keep_q

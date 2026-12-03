@@ -344,3 +344,50 @@ class ElementShow:
             with contextlib.suppress(Exception):
                 self.view.getSceneGraph().removeChild(self.root)
         self.view = None
+
+
+class LiveMover:
+    """计算中实时显示（对标 Adams 2.2，问渠 CAD 0.7.3）：求解器交来的当前位形 q（每个构件 7 个数：质心 m、欧拉参数）
+    直接摆到 FreeCAD 零件上，弹簧跟着画；算完复位，由回放接手"""
+
+    def __init__(self, model, doc):
+        from freecad_addon.core import mbd_study as ST
+
+        self.model = model
+        self.ids = [b["id"] for b in model["bodies"]]
+        objs = ST.body_objects(model, doc)
+        self.cm0 = {b["id"]: App.Vector(*b["cm_mm"]) for b in model["bodies"] if "cm_mm" in b}
+        self.objs = {k: o for k, o in objs.items() if k in self.cm0 and not model["bodies"][self.ids.index(k)].get("flex")}
+        self.orig = {bid: App.Placement(o.Placement) for bid, o in self.objs.items()}
+        self.frame = {"bodies": {bid: {"cm_mm": [list(self.cm0[bid])], "euler_parameters": [[1.0, 0.0, 0.0, 0.0]]}
+                                 for bid in self.ids if bid in self.cm0}, "force_elements": {}, "contacts": {}}
+        self.springs = None
+        if any(f["type"] == "spring_damper" for f in model.get("forces", [])):
+            self.springs = ElementShow(model, self.frame)
+
+    def apply(self, q):
+        if len(q) < 7 * len(self.ids):
+            return
+        for k, bid in enumerate(self.ids):
+            if bid not in self.cm0:
+                continue
+            r = [1000.0 * float(x) for x in q[7 * k:7 * k + 3]]
+            e = [float(x) for x in q[7 * k + 3:7 * k + 7]]
+            self.frame["bodies"][bid]["cm_mm"][0] = r
+            self.frame["bodies"][bid]["euler_parameters"][0] = e
+            o = self.objs.get(bid)
+            if o is not None:
+                T = App.Placement(App.Vector(*r), App.Rotation(e[1], e[2], e[3], e[0]))
+                o.Placement = T.multiply(App.Placement(-self.cm0[bid], App.Rotation())).multiply(self.orig[bid])
+        if self.springs is not None:
+            self.springs.apply(0)
+
+    def restore(self):
+        import contextlib
+
+        for bid, o in self.objs.items():
+            with contextlib.suppress(ReferenceError):
+                o.Placement = self.orig[bid]
+        if self.springs is not None:
+            self.springs.remove()
+            self.springs = None

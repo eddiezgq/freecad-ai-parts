@@ -4561,5 +4561,14 @@
 "穿透深度要大于 0": "Penetration depth must be greater than 0",
 "阻尼加满的穿透深度 mm": "Penetration at full damping mm",
 "零件 i": "Part i",
-"零件 j": "Part j"
+"零件 j": "Part j",
+"在 t = {} s 按“停止”停下：结果只到这一刻（后面的时间没有算）": "Stopped with “Stop” at t = {} s: results only up to this moment (the rest was not computed)",
+"t = {} s / {} s（{}%）{}": "t = {} s / {} s ({}%){}",
+"停在下一个输出点，已算的部分照常出结果，标“没算完”": "Stops at the next output point; what was computed is kept and marked “not finished”",
+"停止": "Stop",
+"开始计算 …": "Starting …",
+"正在停下 …": "Stopping …",
+"继续": "Continue",
+"计算中暂停 / 继续：机构停在当前时刻，可以转动视图看": "Pause / continue while computing: the mechanism holds at the current moment and you can rotate the view",
+"（已暂停）": " (paused)"
 }
