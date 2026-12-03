@@ -333,6 +333,8 @@ def build(model: dict, base_dir=None) -> System:
                                       "s_i": local(i, _v(mdef["point_i_mm"], mdef["id"]) * MM),
                                       "s_j": local(j, _v(mdef["point_j_mm"], mdef["id"]) * MM)})
     sysm.needs_env = any(fn.expr.uses_vars for kind, f in sysm.forces if kind in ("force", "torque") for fn in f["fn"])
+    # 性能（问渠 CAD 0.7.3）：每次右端只算表达式真用到的测量量（原来全部运动副测量都算，冲压机构 8 个只用 1 个）
+    sysm.env_ids = {v for kind, f in sysm.forces if kind in ("force", "torque") for fn in f["fn"] for v in fn.expr.var_names}
     sysm.requests = []
     for r in model.get("requests") or []:
         b = body(r["body"], r["id"])

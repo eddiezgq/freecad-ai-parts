@@ -539,7 +539,8 @@ def run_model(model: dict, base_dir=None):
             kw.pop("method")
             return hht.dynamic(sysm_, t_end_, steps_, alpha=float(an.get("hht_alpha", -0.1)), **kw)
     else:
-        dyn = S.dynamic
+        def dyn(sysm_, t_end_, steps_, **kw):
+            return S.dynamic(sysm_, t_end_, steps_, auto_stiff=not an.get("integrator"), **kw)
     hint = _axis_hint(model)
     try:
         S.check_structure(sysm, sysm.q0(), 0.0)          # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
@@ -580,6 +581,11 @@ def run_model(model: dict, base_dir=None):
             messages.append("注意：静平衡找到的是不稳定平衡，动力学从这里出发会长时间“静止”（舍入误差要很久才放大），"
                             "看起来像稳定，其实一碰就倒。给一点初始扰动或改用稳定的平衡位置")
         rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol, q=st.q[0], qd=np.zeros(sysm.n))
+    sw = info.get("stiff_switch")
+    if sw:
+        messages.append("t = {:.4g} s 起积分器自动从 {} 换成隐式 Radau：系统里有很快的衰减（时间常数约 {:.3g} s，远小于输出间隔，"
+                        "如陡的电机特性、大阻尼），显式积分器要极小步长才稳（同 Adams 缺省用隐式积分器）".format(sw["t_s"], method, sw["tau_s"]))
+        method = f"{method}→Radau"
     const_damp = [f["id"] for kind, f in sysm.forces if kind == "contact" and "rest" not in f]
     if const_damp and typ in ("dynamic", "static_then_dynamic"):
         # ADR-0130（线索第 31 条）：常值阻尼的实际恢复系数随碰撞速度、质量变（0.01 m/s 时近 1，10 m/s 时 0.84）

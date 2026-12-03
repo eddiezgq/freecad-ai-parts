@@ -631,10 +631,12 @@ class System:
         Pj, Vj = self._pv(q, qd, j, info["sj"])
         return ang, float(h @ (wj - wi)), float(h @ (Pj - Pi)), float(h @ (Vj - Vi))
 
-    def measures(self, q, qd):
-        """对外单位：°、°/s、mm、mm/s"""
+    def measures(self, q, qd, only=None):
+        """对外单位：°、°/s、mm、mm/s；only：只算这些 id（小写比较）"""
         out = {}
         for m in getattr(self, "measure_defs", []):
+            if only is not None and m["id"].lower() not in only:
+                continue
             if m["type"].startswith("joint_"):
                 ang, w, x, v = self.joint_kin(q, qd, self.joints[m["joint"]])
                 out[m["id"]] = {"joint_angle": math.degrees(ang), "joint_speed": math.degrees(w),
@@ -683,7 +685,7 @@ class System:
         N = np.zeros((self.nb, 3))
         ls = getattr(self, "load_scale", 1.0)               # 静平衡分步加载（ADR-0101）：只缩放重力和外加力、力矩
         F += ls * self.masses[:, None] * self.g[None, :]
-        env = self.measures(q, qd) if getattr(self, "needs_env", False) else None
+        env = self.measures(q, qd, getattr(self, "env_ids", None)) if getattr(self, "needs_env", False) else None
         for kind, f in self.forces:
             if kind == "contact":
                 from analysis.mbd.dae.contact import contact_wrenches

@@ -1209,7 +1209,7 @@ def _stall_watch(state, stats, t, dt_out):
                      "请检查这一时刻附近的控制器和力元，或改用 HHT 积分器")
 
 
-def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, q=None, qd=None, t0=0.0):
+def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, q=None, qd=None, t0=0.0, auto_stiff=False):
     q = sysm.q0() if q is None else q.copy()
     keep, drop = independent_rows(sysm, q, t0)
     rows = _rows(sysm, keep)
@@ -1249,6 +1249,17 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
         # 积分器看到的右端要“干净”：牛顿迭代解到 1e-14（比积分容差小得多），否则紧容差时步长会被噪声拖小。
         # D8：简化牛顿——起点的雅可比分解一次反复用（起点离解很近，几步就收敛）；收得慢时再重算
         lu, prev = None, math.inf
+        pred = state.get("pred")
+        if pred is not None and pred[0] is dep and np.array_equal(pred[1], state["q"]):
+            # 问渠 CAD 0.7.3 性能：上一点的雅可比分解当预测和简化牛顿用——非独立坐标按约束线性化外推
+            # J_dep·Δq_dep = −J_ind·Δq_ind + ν·Δt，牛顿从这里起步通常一两步收敛（原来从上一点起步要三四步、每次重算雅可比）
+            _, q_old, t_old, lu_old, J_ind_old, nu_old = pred
+            try:
+                q[dep] += lu_old(nu_old * (t - t_old) - J_ind_old @ (q[ind] - q_old[ind]))
+                lu = lu_old
+            except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+                q = state["q"].copy()
+                q[ind] = y[:dof]
         for _ in range(NEWTON_MAX):
             ph = sysm.phi(q, t, rows)
             res = np.max(np.abs(ph))
@@ -1273,7 +1284,10 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
         J = sysm.jac(q, t, rows)
         qd = np.zeros(sysm.n)
         qd[ind] = y[dof:2 * dof]
-        qd[dep] = factor(J[:, dep])(sysm.nu(q, t, rows) - J[:, ind] @ qd[ind])
+        lu_q = factor(J[:, dep])
+        nu_q = sysm.nu(q, t, rows)
+        qd[dep] = lu_q(nu_q - J[:, ind] @ qd[ind])
+        state["pred"] = (dep, q.copy(), t, lu_q, J[:, ind].copy(), nu_q)
         if not need_acc:
             return q, qd, None, None
         set_actuators(t, q, qd, y[2 * dof:])
@@ -1299,6 +1313,35 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
     finally:
         if ctrl:
             ctrl.close()
+
+
+STIFF_RHS_PER_OUT = 24        # 一段里平均每个输出间隔右端超过这么多次（两步以上）才去查刚性
+STIFF_STEP_RATIO = 0.2        # 显式平均步长还在最快衰减时间常数的这么多倍以上（DOP853 稳定界约 6 倍）：步长被稳定性卡住
+STIFF_SPAN = 5                # 而这一段比时间常数长这么多倍（过渡衰减到 e⁻⁵ 以下）——两条都满足才算刚性
+
+
+def _fast_decay(rhs, t, y, state):
+    """右端的雅可比（差分）→ 最快衰减模态的时间常数 1/max(−Re λ)；没有衰减模态给 None"""
+    keep = state["q"].copy()
+    try:
+        f0 = rhs(t, y)
+        if not np.all(np.isfinite(f0)):
+            return None
+        n = len(y)
+        Jf = np.zeros((n, n))
+        for c in range(n):
+            h = 1e-7 * max(1.0, abs(y[c]))
+            yy = y.copy()
+            yy[c] += h
+            Jf[:, c] = (rhs(t, yy) - f0) / h
+        lam = np.linalg.eigvals(Jf)
+    except (SolveError, np.linalg.LinAlgError, ValueError):
+        return None
+    finally:
+        state["q"] = keep
+    decay = -lam.real
+    decay = decay[decay > 0]
+    return float(1.0 / decay.max()) if decay.size else None
 
 
 CONTACT_SUB = 4      # 每个积分内部步里看接触力的点数（含步末）
@@ -1357,6 +1400,7 @@ def _dynamic_loop(v):
         v[k] for k in ("sysm", "rec", "rows", "keep", "drop", "steps", "times", "method", "rtol", "atol", "stats", "state"))
     partition, full_state, ctrl, dof, nx = (v[k] for k in ("partition", "full_state", "ctrl", "dof", "nx"))
     t_cur, q_cur, qd_cur, xc_cur, k, seg = (v[k] for k in ("t_cur", "q_cur", "qd_cur", "xc_cur", "k", "seg"))
+    auto_stiff = v.get("auto_stiff", False)
     t0, h_s, n_s, next_s = v["t0"], v["h_s"], v["n_s"], v["next_s"]
     breaks, must = v["breaks"], v["stats"]["time_breaks"]
     dt_out = float(times[1] - times[0]) if len(times) > 1 else 1.0
@@ -1421,6 +1465,7 @@ def _dynamic_loop(v):
         ill.terminal = True
         ill.direction = -1
         t_eval = [tt for tt in times[k + 1:k1 + 1] if tt <= t_stop + 1e-12]
+        rhs0 = stats["rhs"]
         try:
             sol = solve_ivp(rhs, (t_cur, t_stop), y0, method=method, t_eval=t_eval, rtol=rtol, atol=atol,
                             events=ill, dense_output=True, max_step=max_step)
@@ -1461,6 +1506,18 @@ def _dynamic_loop(v):
             raise SolveError(f"t = {t_to:.6g} s 附近，构件在一个输出间隔里转过约 {rot:.3g} rad，"
                              "从上一个输出点接不上（约束投影不收敛）。请加密输出点（output_steps）")
 
+        n_rhs = stats["rhs"] - rhs0
+        if auto_stiff and method in ("DOP853", "RK45") and sol.status >= 0 and len(sol.t) > 1 \
+                and n_rhs > STIFF_RHS_PER_OUT * max(len(t_eval), 1):
+            tau = _fast_decay(rhs, float(sol.t[-1]), sol.y[:, -1], state)
+            span = float(sol.t[-1]) - t_cur
+            h_avg = span / max(n_rhs / 12.0, 1.0)                                  # DOP853 每步约 12 次右端
+            # 刚性：这一段比最快衰减长得多（过渡早就衰减完了，精度本该允许大步），步长却还停在时间常数的量级
+            if tau is not None and span > STIFF_SPAN * tau and h_avg > STIFF_STEP_RATIO * tau:
+                # 问渠 CAD 0.7.3（对标 Adams 缺省用隐式积分器 GSTIFF）：系统里有比输出间隔快得多的衰减（电机特性、阻尼、
+                # 柔性……），显式 DOP853 被稳定性卡成极小步长；从下一段起换隐式 Radau（同 LSODA 自动识别刚性）
+                method = "Radau"
+                stats["stiff_switch"] = {"t_s": float(sol.t[-1]), "tau_s": tau}
         if contacts:
             _scan_contacts(sysm, contacts, sol, state, full_state, dep, ind)
         for n_, tt in enumerate(sol.t):
