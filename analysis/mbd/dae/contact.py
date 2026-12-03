@@ -149,7 +149,7 @@ class Mesh(Geometry):
 
 
 class Solid(Geometry):
-    """实体（ADR-0169）：闭合三角网格，可以不凸。采样点 = 顶点 + 边上按间距加的点；接触按“采样点进对方实体”查"""
+    """实体（ADR-0170）：闭合三角网格，可以不凸。采样点 = 顶点 + 边上按间距加的点；接触按“采样点进对方实体”查"""
     kind = "solid"
 
     def __init__(self, gid, body, verts, faces, spacing=None):
@@ -432,7 +432,7 @@ def mesh_sphere(me, sp):
     return [(Q, c - sp["R"] * n, n, dep)]
 
 
-# ---------------------------------------------------------------- 实体（ADR-0169）
+# ---------------------------------------------------------------- 实体（ADR-0170）
 def _closest_on_triangles(p, a, b, c):
     """点 p 到每个三角形 (a[k], b[k], c[k]) 的最近点（Ericson 5.1.5 的向量化）"""
     ab, ac, ap = b - a, c - a, p - a
@@ -577,7 +577,7 @@ def contact_wrenches(sysm, q, qd, f, F, N):
     out = []
     m_share = None
     if "rest" in f and len(cs) > 1 and "solid" in (ga.kind, gb.kind):
-        # ADR-0169：实体接触常有几个点同时压着（方块的四个角）。恢复系数律按单点标定，各点都用整个构件的等效质量
+        # ADR-0170：实体接触常有几个点同时压着（方块的四个角）。恢复系数律按单点标定，各点都用整个构件的等效质量
         # 会把每点当成独自挡住整个构件（20 mm 方块落地 e_r = 0.6 算出 0.576）。按接触点的形心、平均法向求等效质量再按点数分。
         Mc = np.mean([0.5 * (Pa + Pb) for Pa, Pb, _, _ in cs], axis=0)
         nc = np.sum([n for _, _, n, _ in cs], axis=0)

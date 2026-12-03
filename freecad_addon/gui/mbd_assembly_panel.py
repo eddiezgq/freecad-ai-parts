@@ -848,7 +848,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_element({"id": mid + "_rate", "type": "point_distance_rate", **base})
 
     def _add_contact(self):
-        """选中的两个零件 → 接触对话框 → 接触对象（ADR-0169）"""
+        """选中的两个零件 → 接触对话框 → 接触对象（ADR-0170）"""
         from freecad_addon.fc import mbd_pick as MP
         from freecad_addon.gui import mbd_elements as ME
 

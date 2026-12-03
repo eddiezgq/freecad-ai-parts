@@ -376,7 +376,7 @@ def test_element_points_follow_the_part_and_inactive_elements_are_left_out(env):
 
 
 def test_solid_contact_between_two_parts_from_the_document(env, tmp_path):
-    """0.7.2 补（对标 Adams 1.13，ADR-0169）：模型树里的接触对象 = 两个零件三角化成实体接触。
+    """0.7.2 补（对标 Adams 1.13，ADR-0170）：模型树里的接触对象 = 两个零件三角化成实体接触。
     滑块（底面 20×20）沿导轨被驱动往下压到固定的砧块上：底面四个角各压进 δ，e = 1、不计阻尼时接触力 = 4·k·δ；
     存盘重开后接触对象还在，结果一样"""
     from freecad_addon.core import mbd_study as ST

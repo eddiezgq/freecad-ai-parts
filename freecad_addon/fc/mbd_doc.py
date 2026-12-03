@@ -343,7 +343,7 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
     return out
 
 
-# ---------------------------------------------------------------- 接触（ADR-0169）
+# ---------------------------------------------------------------- 接触（ADR-0170）
 def solid_mesh(part, deflection=None):
     """零件的实体 → 闭合三角网格（地面坐标 mm，装配位置）：顶点按 1e-6 mm 合并，法向朝外"""
     import numpy as np

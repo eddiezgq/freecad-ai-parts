@@ -114,7 +114,7 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
         bad += [g["body"] for g in e.get("geometries", []) if g["body"] not in ids]
         if bad:
             raise A.AssemblyError([f"{e['id']}：零件 {', '.join(bad)} 不在装配体里（装配体改过？删掉重加）"])
-        if e["type"] == "contact":                         # 实体对实体接触（ADR-0169）：几何 + 接触对
+        if e["type"] == "contact":                         # 实体对实体接触（ADR-0170）：几何 + 接触对
             model.setdefault("geometries", []).extend(dict(g) for g in e["geometries"])
             model.setdefault("contacts", []).append(dict(e["contact"]))
             continue

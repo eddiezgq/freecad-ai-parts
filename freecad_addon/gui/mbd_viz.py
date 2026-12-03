@@ -204,7 +204,7 @@ class ElementShow:
             sep.addChild(tip)
             self.items.append(("force", f, coords, tr, cone))
             self.root.addChild(sep)
-        # 实体接触（ADR-0169）：受力的接触点画红点，接触力画红箭头（指向被推的零件），旁边标总力
+        # 实体接触（ADR-0170）：受力的接触点画红点，接触力画红箭头（指向被推的零件），旁边标总力
         cs = {cid: c for cid, c in (data.get("contacts") or {}).items() if c.get("contact_points")}
         cmax = max([1e-12] + [p[3] for c in cs.values() for fr in c["contact_points"] for p in fr])
         self.cscale = 0.25 * size / cmax

@@ -93,7 +93,7 @@ def _series(rec, sysm):
             normal.append(sum(p[1] for p in pts))
             fric.append(sum(p[2] for p in pts))
             npts.append(len(pts))
-            # 三维显示用（ADR-0169）：每个受力接触点 [x, y, z（mm）, 法向力 N, 作用在构件 j 上的合力 Fx, Fy, Fz（N）]
+            # 三维显示用（ADR-0170）：每个受力接触点 [x, y, z（mm）, 法向力 N, 作用在构件 j 上的合力 Fx, Fy, Fz（N）]
             at.append([[*(p[0] * 1000).tolist(), p[1], *(p[1] * p[3] + p[4]).tolist()] for p in pts if p[1] > 0])
         cont[f["id"]] = {"type": "gear_mesh" if kind == "gear" else "contact", "normal_force_n": normal,
                          "peak_n": max(normal) if normal else None}
