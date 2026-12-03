@@ -216,6 +216,10 @@
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "气动、液压缸：压紧螺钉伸出压臂底面的长度（不写表示压臂直接压）"
         },
+        "admissible_pressure_table": {
+          "$ref": "../common/param-value.schema.json#/$defs/table",
+          "description": "转角缸、块式缸：允许的最高压力随压臂长度的变化，每行 [臂长 mm, 最高压力 MPa]（厂商样本给的“臂越长、允许压力越低”）"
+        },
         "plunger_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "液压支撑：柱塞直径"
