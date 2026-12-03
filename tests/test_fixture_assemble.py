@@ -26,6 +26,8 @@ PLATES = [el("base_plate", 400, 400, 40, material="cast_iron"), el("base_plate",
 LIB = [el("support_block", 100, 50, 40), el("support_block", 50, 50, 30), el("spacer", 50, 50, 10),
        el("spacer", 50, 50, 20), el("stop", 40, 20, 60), el("locating_plate", 50, 20, 30),
        el("clamp_strap", 80, 30, 30, clamp_reach_mm=50, clamp_height_range_mm=(20, 120), clamping_force_n=5000,
+          clamping_force_condition="M12 拧紧 40 N·m（测试用）"),
+       el("clamp_strap", 120, 30, 30, clamp_reach_mm=80, clamp_height_range_mm=(20, 160), clamping_force_n=5000,
           clamping_force_condition="M12 拧紧 40 N·m（测试用）")]
 ADJ = el("adjustable_support", 30, 30, 45, height_range_mm=(45, 65))
 SLIDE = 20.0
@@ -82,10 +84,18 @@ def verify(a, prob):
     holes = [h for c in a.columns for h in c.holes]
     assert len(holes) == len(set(holes)), "底板孔重用"
     for c1, c2 in itertools.combinations(a.columns, 2):
-        assert not any(overlap(p.box(), q.box()) for p in c1.parts for q in c2.parts), (c1.target, c2.target)
+        assert not any(overlap(x, y) for p in c1.parts for q in c2.parts for x in p.boxes() for y in q.boxes()), \
+            (c1.target, c2.target)
     for c in a.columns:
-        body = c.parts[:-1] if c.press else c.parts
-        assert not any(overlap(p.box(), q) for p in body for q in part), f"{c.target} 和零件干涉"
+        # 压紧件也不豁免：它的包络是立柱 + 伸到压紧点的压臂，压臂坐在零件顶面上
+        assert not any(overlap(x, q) for p in c.parts for x in p.boxes() for q in part), f"{c.target} 和零件干涉"
+        for p in c.parts:
+            for x in p.boxes():                                                 # 不伸出底板
+                assert -200 - 1e-6 <= x.lo[0] and x.hi[0] <= 200 + 1e-6 or a.plate != PLATES[0]["id"]
+        if c.press:
+            arm = c.parts[-1].boxes()[1]
+            assert arm.lo[2] == pytest.approx(c.press[2])
+            assert arm.lo[0] - 1e-6 <= c.press[0] <= arm.hi[0] + 1e-6 and arm.lo[1] - 1e-6 <= c.press[1] <= arm.hi[1] + 1e-6
         for lower, upper in itertools.pairwise(c.parts):                     # 叠放：上一件坐在下一件顶面上
             assert upper.origin[2] == pytest.approx(lower.origin[2] + lower.elem.H)
     for c in a.columns:
@@ -103,6 +113,9 @@ def verify(a, prob):
             ax = 0 if abs(n[0]) == 1 else 1
             assert c.contact[ax] == pytest.approx(top.hi[ax] if n[ax] > 0 else top.lo[ax])   # 挡块点在侧面上
         assert all(top.lo[k] - 1e-6 <= c.contact[k] <= top.hi[k] + 1e-6 for k in range(3))
+        if c.parts[-1].elem.kind == "adjustable_support":                     # 可调支承顶面是圆
+            cx, cy = (top.lo[0] + top.hi[0]) / 2, (top.lo[1] + top.hi[1]) / 2
+            assert math.hypot(c.contact[0] - cx, c.contact[1] - cy) <= min(top.hi[0] - top.lo[0], top.hi[1] - top.lo[1]) / 2
     for cid, n in a.bom.items():
         if cid in prob.stock:
             assert n <= prob.stock[cid]
@@ -151,3 +164,55 @@ def test_f3_on_the_assembled_fixture():
     r = checks(a, Friction(0.15, "测试用"), cases)
     assert r["F3"].status in (PASS, "fail")                                     # 数据齐了，给得出结论
     assert checks(a, Friction(None), cases)["F3"].status == UNKNOWN            # 摩擦系数缺：不判
+
+
+# ---------- 审查后补的 ----------
+
+def test_unreachable_side_point_is_named_not_the_base_plate():
+    prob = box_part(150, 100, 80, 20)
+    prob.points = [p if p.name != "B1" else LocPoint("B1", (30, 0, 500), (0, 1, 0), SLIDE) for p in prob.points]
+    a = search(PLATES, prob)
+    assert a.status == "stuck" and "B1" in a.stuck and "底板" not in a.stuck
+
+
+def test_truncated_search_does_not_claim_impossible(monkeypatch):
+    import engine.fixture.assemble as A
+    monkeypatch.setattr(A, "NODE_LIMIT", 1)
+    a = search(PLATES, box_part(150, 100, 80, 20))
+    assert a.status == "stuck" and "上限" in a.stuck.get("组合", "") and "不等于拼不出" in a.stuck["组合"]
+    assert not any("拼得出" in n for n in a.notes)
+
+
+def test_supports_on_a_recess_find_the_right_height():
+    """三个支承点都在零件坐标 z = 5（底面有凹台），刚性元件只有 10 的倍数：零件离底板 35 时点高 40，叠得出"""
+    prob = box_part(150, 100, 80, 20)
+    prob.points = [LocPoint(p.name, (p.point[0], p.point[1], 5.0), p.normal, p.slide_mm) if p.normal == (0, 0, 1) else p
+                   for p in prob.points]
+    prob.part.boxes = [Box((0, 0, 5), (150, 100, 80))]
+    a = search(PLATES, prob)
+    assert a.status == "ok", a.stuck
+    verify(a, prob)
+
+
+def test_adjustable_only_supports():
+    prob = box_part(150, 100, 80, 20)
+    prob.comps[ADJ["id"]] = ADJ
+    prob.stock = {cid: 4 for cid in prob.comps}
+    for cid, c in prob.comps.items():                                           # 只留可调支承做支承
+        if c["params"]["element_kind"]["value"] in ("support_block", "spacer"):
+            prob.stock[cid] = 0
+    a = search(PLATES, prob)
+    assert a.status == "ok", a.stuck
+    verify(a, prob)
+    assert {c.parts[-1].elem.kind for c in a.columns if c.target.startswith("A")} == {"adjustable_support"}
+
+
+def test_elements_with_missing_sizes_are_skipped_and_said_so():
+    prob = box_part(150, 100, 80, 20)
+    bad = el("adjustable_support", 30, 30, 45, height_range_mm=(45, 65))
+    del bad["params"]["height_range_mm"]
+    bad["id"] = bad["id"] + "-bad"
+    prob.comps[bad["id"]] = bad
+    prob.stock[bad["id"]] = 4
+    a = search(PLATES, prob)
+    assert a.status == "ok" and any("调节范围" in n for n in a.notes)

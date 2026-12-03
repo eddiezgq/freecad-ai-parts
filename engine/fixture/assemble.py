@@ -22,6 +22,7 @@ TOL = 1e-3                 # 高度、平面重合的数值容差（mm）
 OVERLAP = 1e-6             # 重叠体积判定容差（mm）
 MAX_BASE = 3               # 一根柱子下面最多垫几件
 NODE_LIMIT = 200_000       # 分支限界的结点上限
+POSES_PER_TURN = 30        # 每个高度、每个转角最多试几个平移（离底板中心从近到远）
 ROTS = (0, 90, 180, 270)
 RIGID = ("support_block", "spacer")
 SIDE = ("stop", "locating_plate")
@@ -122,6 +123,7 @@ class Placed:
     elem: Elem
     origin: tuple[float, float, float]                 # 元件原点（底面中心）
     rot: int
+    envelope: tuple[Box, ...] | None = None            # 给了就用它当包络（压紧件：立柱 + 伸到压紧点的压臂）
 
     @cached_property
     def _box(self) -> Box:
@@ -132,6 +134,9 @@ class Placed:
 
     def box(self) -> Box:
         return self._box
+
+    def boxes(self) -> tuple[Box, ...]:
+        return self.envelope if self.envelope is not None else (self._box,)
 
 
 @dataclass
@@ -287,8 +292,8 @@ class Shape:
 
 
 def _bases(rigid: list[Elem], stock: Mapping[str, int], pitch) -> list[tuple[Elem, ...]]:
-    """可作垫底的刚性叠法（自下而上，最多 MAX_BASE 件，含空）：库存够、上一件能装在下一件顶面；
-    高度、最上一件、装配偏距都相同的只留件数最少的一种"""
+    """可作垫底的刚性叠法（自下而上，最多 MAX_BASE 件，含空）：库存够、上一件能装在下一件顶面。
+    元件完全相同的叠法只留一种（脚印、孔位不同的都留，免得丢解）"""
     seen: dict = {}
     for k in range(MAX_BASE + 1):
         for seq in itertools.product(rigid, repeat=k):
@@ -296,17 +301,8 @@ def _bases(rigid: list[Elem], stock: Mapping[str, int], pitch) -> list[tuple[Ele
                 continue
             if not all(_fits_top(a, b, pitch) for a, b in itertools.pairwise(seq)):
                 continue
-            key = (round(sum(e.H for e in seq), 6), seq[-1].comp_id if seq else None, _offset(seq))
-            seen.setdefault(key, seq)
+            seen.setdefault(tuple(e.comp_id for e in seq), seq)
     return list(seen.values())
-
-
-def _offset(seq) -> tuple[float, float]:
-    """（不转时）最上一件顶面孔网第一孔相对柱子所在孔的偏距"""
-    x = y = 0.0
-    for e in seq:
-        x, y = x - e.mount[0] + e.top[0], y - e.mount[1] + e.top[1]
-    return (round(x, 6), round(y, 6))
 
 
 def _shape(plate: Plate, base: Sequence[Elem], top: Elem | None, rot: int) -> Shape | None:
@@ -330,6 +326,35 @@ def _shape(plate: Plate, base: Sequence[Elem], top: Elem | None, rot: int) -> Sh
     return Shape(rot, tuple(placed), tuple(holes), sum(e.H for e in base))
 
 
+def _on_plate(pl: Plate, b: Box) -> bool:
+    return -pl.L / 2 - TOL <= b.lo[0] and b.hi[0] <= pl.L / 2 + TOL and -pl.W / 2 - TOL <= b.lo[1] and b.hi[1] <= pl.W / 2 + TOL
+
+
+def _top_contact(top: Placed, P) -> tuple[float, float, float]:
+    """支承点的实际接触点：顶面内离 P 最近的点（不落在边上）；可调支承的顶面是圆（直径取长、宽中小的）"""
+    b = top.box()
+    if top.elem.kind == "adjustable_support":
+        cx, cy = (b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2
+        r = min(top.elem.L, top.elem.W) / 2 - TOL
+        dx, dy = P[0] - cx, P[1] - cy
+        d = math.hypot(dx, dy)
+        k = 1.0 if d <= r else r / d
+        return (cx + dx * k, cy + dy * k, P[2])
+    return (_clip(P[0], b.lo[0], b.hi[0]), _clip(P[1], b.lo[1], b.hi[1]), P[2])
+
+
+def _clamp_envelope(top: Placed, q) -> tuple[Box, ...]:
+    """压紧件包络：安装孔处的立柱（脚印取元件宽 × 宽，从元件底到压紧高度再加元件高）+ 压臂（安装孔到压紧点，
+    宽取元件宽，高从压紧高度到再加元件高）。压臂坐在零件顶面上，与零件只接触不重叠"""
+    e, o = top.elem, top.origin
+    mx, my = _rot(e.mount[0], e.mount[1], top.rot)
+    hx, hy = o[0] + mx, o[1] + my
+    w = e.W / 2
+    post = Box((hx - w, hy - w, o[2]), (hx + w, hy + w, q[2] + e.H))
+    arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, q[2]), (max(hx, q[0]) + w, max(hy, q[1]) + w, q[2] + e.H))
+    return (post, arm)
+
+
 def _clip(v: float, lo: float, hi: float) -> float:
     """v 收到 [lo + TOL, hi − TOL] 里（工作面内、不在边上）"""
     return min(max(v, lo + TOL), hi - TOL)
@@ -345,6 +370,7 @@ def _range(lo: float, hi: float, x0: float, p: float, n: int) -> range:
 class _Search:
     def __init__(self, plate: Plate, prob: Problem):
         self.plate, self.prob = plate, prob
+        self.skipped: list[str] = []
         ok = {}
         for cid, comp in prob.comps.items():
             if prob.stock.get(cid, 0) <= 0:
@@ -352,12 +378,19 @@ class _Search:
             m = _port(comp, "mount")
             if m is None or connect.check(plate.port, m).status != "pass":
                 continue
+            kind = comp["params"]["element_kind"]["value"]
+            lack = [t for k, t in (("length_mm", "长"), ("width_mm", "宽"), ("height_mm", "高")) if _num(comp, k) is None]
+            if kind == "adjustable_support" and _pair(comp, "height_range_mm") is None:
+                lack.append("调节范围")
+            if lack:
+                self.skipped.append(f"{KIND_TEXT.get(kind, kind)} {cid} 缺{'、'.join(lack)}，没用")
+                continue
             ok[cid] = elem_info(comp)
         self.elems = ok
         self.pitch = (plate.px, plate.py)
         rigid = [e for e in ok.values() if e.kind in RIGID]
         self.bases = _bases(rigid, prob.stock, self.pitch)
-        self.missing: list[str] = []
+        self.missing: list[str] = list(self.skipped)
         for e in ok.values():
             if e.kind in CLAMPS and (e.reach is None or e.clamp_h is None):
                 lack = [t for t, v in (("压紧距离", e.reach), ("压紧高度范围", e.clamp_h)) if v is None]
@@ -381,18 +414,28 @@ class _Search:
     def base_heights(self) -> list[float]:
         return sorted({round(sum(e.H for e in b), 6) for b in self.bases})
 
-    def _cols(self, name, sh: Shape, cells, press=None, contact=None):
-        """contact(工作元件包络) → 实际接触点"""
+    def _cols(self, name, sh: Shape, cells, press=None, contact=None, P=None, slide=0.0):
+        """contact(工作元件) → 实际接触点；接触点要在给定点 P 的挪动范围内。压紧柱的压紧件包络换成
+        “立柱（安装孔处，从底到压紧高度再加元件高）+ 压臂（安装孔到压紧点，压紧高度以上）”，与零件照样查干涉"""
         out = []
+        pl = self.plate
         for cell in cells:
-            got = sh.at(self.plate, cell)
-            if got is not None:
-                parts, holes = got
-                q = None
-                if press is not None:
-                    hx, hy = self.plate.hole(*cell)
-                    q = (press[0] + hx, press[1] + hy, press[2])
-                out.append(Column(name, cell, sh.rot, parts, holes, q, contact(parts[-1].box()) if contact else None))
+            got = sh.at(pl, cell)
+            if got is None:
+                continue
+            parts, holes = got
+            q = c = None
+            if press is not None:
+                hx, hy = pl.hole(*cell)
+                q = (press[0] + hx, press[1] + hy, press[2])
+                parts[-1] = replace(parts[-1], envelope=_clamp_envelope(parts[-1], q))
+            if contact is not None:
+                c = contact(parts[-1])
+                if P is not None and any(abs(u - v) > slide + 1e-9 for u, v in zip(c, P, strict=True)):
+                    continue
+            if any(not _on_plate(pl, b) for p in parts for b in p.boxes()):
+                continue                                         # 元件伸出底板边
+            out.append(Column(name, cell, sh.rot, parts, holes, q, c))
         return out
 
     def columns_for_support(self, name, P, slide=0.0):
@@ -410,8 +453,7 @@ class _Search:
             cells = itertools.product(
                 _range(P[0] - slide - b.hi[0] + TOL, P[0] + slide - b.lo[0] - TOL, pl.x0, pl.px, pl.nx),
                 _range(P[1] - slide - b.hi[1] + TOL, P[1] + slide - b.lo[1] - TOL, pl.y0, pl.py, pl.ny))
-            out += self._cols(name, sh, cells, contact=lambda bx: (_clip(P[0], bx.lo[0], bx.hi[0]),
-                                                                  _clip(P[1], bx.lo[1], bx.hi[1]), P[2]))
+            out += self._cols(name, sh, cells, contact=lambda top: _top_contact(top, P), P=P, slide=slide)
         return sorted(out, key=lambda c: c.count)
 
     def side_consts(self, n, z, slide=0.0):
@@ -438,12 +480,13 @@ class _Search:
             js = _range(P[other] - slide - b.hi[other] + TOL, P[other] + slide - b.lo[other] - TOL, o0, op, on)
             cells = [(round(i), j) if axis == 0 else (j, round(i)) for j in js]
 
-            def contact(bx, axis=axis, other=other):
+            def contact(top, axis=axis, other=other):
+                bx = top.box()
                 q = [0.0, 0.0, _clip(P[2], bx.lo[2], bx.hi[2])]
                 q[axis] = P[axis]
                 q[other] = _clip(P[other], bx.lo[other], bx.hi[other])
                 return tuple(q)
-            out += self._cols(name, sh, cells, contact=contact)
+            out += self._cols(name, sh, cells, contact=contact, P=P, slide=slide)
         return sorted(out, key=lambda c: c.count)
 
     def side_coords(self, n, z, slide=0.0) -> list[float]:
@@ -478,20 +521,18 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
         if col.holes & c.holes:
             return True
         for a in col.parts:
-            if any(_overlap(a.box(), b.box()) for b in c.parts):
+            if any(_overlap(x, y) for b in c.parts for x in a.boxes() for y in b.boxes()):
                 return True
-    clamp_top = col.press is not None
-    for k, a in enumerate(col.parts):
-        if clamp_top and k == len(col.parts) - 1:
-            continue                                     # 压紧件压在零件上，与零件的重叠不算
-        if any(_overlap(a.box(), pb) for pb in part_boxes):
+    for a in col.parts:
+        if any(_overlap(x, pb) for x in a.boxes() for pb in part_boxes):
             return True
     add = Counter(p.elem.comp_id for p in col.parts)
     return any(used[c] + n > stock.get(c, 0) for c, n in add.items())
 
 
-def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str]):
-    """一个位姿下的分支限界：先求元件最少，再在同样件数下让压紧点间距最大。返回 (柱子列表, 卡住的原因)"""
+def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early: bool = True):
+    """一个位姿下的分支限界：先求元件最少，再在同样件数下让压紧点间距最大。
+    返回 (柱子列表, 卡住的原因, 走到第几个点)。early 为真时遇到第一个够不到的点就停（搜索用），为假时把每个点都查完（报原因用）"""
     part_boxes = []
     for b in prob.part.boxes:
         c1, c2 = _pose_point(b.lo, rot, t), _pose_point(b.hi, rot, t)
@@ -514,7 +555,8 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str]):
         ok = [c for c in cands if not _conflict(c, [], part_boxes, prob.stock, free)]
         if not ok:
             stuck[p.name] = why if not cands else "能够到的元件柱都和零件干涉"
-            return None, stuck
+            if early:
+                return None, stuck, len(slots)
         slots.append((p.name, ok, 1))
     for z in prob.zones:
         poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
@@ -524,55 +566,94 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str]):
                              + ("；" + "；".join(s.missing) if s.missing else ""))
         slots.append((z.name, cands, z.count))
     if stuck:
-        return None, stuck
+        return None, stuck, len(slots) - len(stuck)
     zones = {z.name for z in prob.zones}
-    slots.sort(key=lambda sl: (sl[0] in zones, len(sl[1])))            # 压紧槽放最后
-    # 下界：剩下各槽最少要几件
-    lb = [0] * (len(slots) + 1)
-    for k in range(len(slots) - 1, -1, -1):
-        cands, many = slots[k][1], slots[k][2]
-        lb[k] = lb[k + 1] + many * min(c.count for c in cands)
+    # 压紧槽要几个点互不冲突，组合最紧，放最前；其余按候选从少到多
+    slots.sort(key=lambda sl: (sl[0] not in zones, len(sl[1])))
+    lb: list[int] = []
+
+    def bounds():                                       # 下界：剩下各槽最少要几件
+        lb[:] = [0] * (len(slots) + 1)
+        for k in range(len(slots) - 1, -1, -1):
+            lb[k] = lb[k + 1] + slots[k][2] * min(c.count for c in slots[k][1])
+    bounds()
     best: dict = {"n": math.inf, "cols": None, "spread": -1.0}
     nodes = [0]
+    cache: dict = {}
+    cnt: dict = {}
 
-    def dfs(k, chosen, used, count, start=0, need=None, spread_mode=False):
+    def counts(c: Column) -> Counter:
+        if id(c) not in cnt:
+            cnt[id(c)] = Counter(p.elem.comp_id for p in c.parts)
+        return cnt[id(c)]
+
+    def clash(a: Column, b: Column) -> bool:
+        key = (id(a), id(b)) if id(a) < id(b) else (id(b), id(a))
+        if key not in cache:
+            cache[key] = bool(a.holes & b.holes) or any(
+                _overlap(x, y) for p in a.parts for q in b.parts for x in p.boxes() for y in q.boxes())
+        return cache[key]
+
+    def dfs(k, chosen, used, count, doms, need=None, spread_mode=False):
+        """doms[j]：第 k + j 个槽里与已选的都不冲突的候选（前向检查：有槽候选不够就剪掉）"""
         nodes[0] += 1
         if nodes[0] > NODE_LIMIT:
             return
-        _name, cands, many = slots[k] if k < len(slots) else ("", [], 0)
-        need = many if need is None else need
-        rest = lb[k + 1] + (need - 1) * min((c.count for c in cands), default=0) if k < len(slots) else 0
         if k == len(slots):
             sp = _spread(chosen)
             if count < best["n"] or (count == best["n"] and sp > best["spread"]):
                 best.update(n=count, cols=list(chosen), spread=sp)
             return
-        for idx in range(start, len(cands)):
-            c = cands[idx]
+        many = slots[k][2]
+        need = many if need is None else need
+        cands = doms[0]
+        rest = lb[k + 1] + (need - 1) * min((c.count for c in cands), default=0)
+        for idx, c in enumerate(cands):
             total = count + c.count + rest
             if (total >= best["n"] and not spread_mode) or total > best["n"]:
                 continue
-            if _conflict(c, chosen, part_boxes, prob.stock, used):
+            add = counts(c)
+            if any(used[x] + n > prob.stock.get(x, 0) for x, n in add.items()):
                 continue
-            used2 = used + Counter(p.elem.comp_id for p in c.parts)
-            if need > 1:
-                dfs(k, [*chosen, c], used2, count + c.count, idx + 1, need - 1, spread_mode)
-            else:
-                dfs(k + 1, [*chosen, c], used2, count + c.count, 0, None, spread_mode)
+            used2 = used + add
 
-    dfs(0, [], Counter(), 0)
-    if nodes[0] > NODE_LIMIT:
+            def fits(d, used2=used2, c=c):                  # 与刚选的不冲突，单独装上去库存也够
+                return not clash(c, d) and all(used2[x] + n <= prob.stock.get(x, 0) for x, n in counts(d).items())
+            if need > 1:
+                here = [d for d in cands[idx + 1:] if fits(d)]
+                if len(here) < need - 1:
+                    continue
+                later = [[d for d in dom if fits(d)] for dom in doms[1:]]
+                if any(len(dom) < slots[k + 1 + j][2] for j, dom in enumerate(later)):
+                    continue
+                dfs(k, [*chosen, c], used2, count + c.count, [here, *later], need - 1, spread_mode)
+            else:
+                later = [[d for d in dom if fits(d)] for dom in doms[1:]]
+                if any(len(dom) < slots[k + 1 + j][2] for j, dom in enumerate(later)):
+                    continue
+                dfs(k + 1, [*chosen, c], used2, count + c.count, later, None, spread_mode)
+
+    dfs(0, [], Counter(), 0, [sl[1] for sl in slots])
+    truncated = nodes[0] > NODE_LIMIT
+    if best["cols"] is None:
+        if truncated:
+            return None, {"组合": f"搜索在结点上限 {NODE_LIMIT} 处停止，没找到能拼的组合（不等于拼不出）"}, -2
+        return None, {"组合": "每个点单独都有元件柱，但互相干涉、孔位冲突或库存不够，组合不出来"}, len(slots)
+    if truncated:
         notes.append(f"搜索结点超过 {NODE_LIMIT}，在上限处停止：结果拼得出，但不一定是件数最少的")
-    if best["cols"] is not None and any(z.count > 1 for z in prob.zones):
+    if sum(z.count for z in prob.zones) > 1:
         # 同样件数下，保留非压紧柱，重选压紧柱让压紧点间距最大（结点用完就停在当前最好的）
         fixed = [c for c in best["cols"] if c.press is None]
+        slots[:] = [sl for sl in slots if sl[0] not in zones] + [sl for sl in slots if sl[0] in zones]
+        bounds()
         k0 = next(i for i, sl in enumerate(slots) if sl[0] in zones)
         used = Counter(p.elem.comp_id for c in fixed for p in c.parts)
         nodes[0] = 0
-        dfs(k0, fixed, used, sum(c.count for c in fixed), spread_mode=True)
-    if best["cols"] is None:
-        return None, {"组合": "每个点单独都有元件柱，但互相干涉、孔位冲突或库存不够，组合不出来"}
-    return best["cols"], {}
+        doms = [[d for d in sl[1] if not any(clash(f, d) for f in fixed)] for sl in slots[k0:]]
+        dfs(k0, fixed, used, sum(c.count for c in fixed), doms, spread_mode=True)
+        if nodes[0] > NODE_LIMIT:
+            notes.append(f"压紧点间距的搜索在结点上限 {NODE_LIMIT} 处停止：间距不一定是最大的")
+    return best["cols"], {}, len(slots)
 
 
 def _heights(s: _Search) -> str:
@@ -582,36 +663,64 @@ def _heights(s: _Search) -> str:
 
 def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
     """底板从小到大试；同一块底板上，零件离底板的高度从低到高试；每个转角取离底板中心最近的可行平移；
-    第一个拼得出的高度里，各转角之间取元件最少（再取压紧点间距最大）的"""
+    第一个拼得出的高度里，各转角之间取元件最少（再取压紧点间距最大）的。拼不出时，把走得最远的那次尝试
+    逐点查完，写明每个点卡在哪里"""
     for z in prob.zones:
         if z.count < 1 or len(z.polygon) < 3 or not math.isfinite(z.margin_mm) or z.margin_mm < 0:
             raise ValueError(f"压紧要求 {z.name}：至少一个压紧点、区域至少三个点、余量要为不小于 0 的有限数")
-    stuck_best: dict[str, str] = {}
     notes: list[str] = []
-    for pc in sorted(plates, key=lambda c: _num(c, "length_mm") * _num(c, "width_mm")):
+    skipped: list[str] = []
+    limited = False
+    far: tuple = (-1, {}, None)                           # (走到第几个点, 原因, 重查用的 (搜索, 转角, 位姿))
+    usable = []
+    for pc in plates:
+        lack = [t for k, t in (("length_mm", "长"), ("width_mm", "宽"), ("height_mm", "高")) if _num(pc, k) is None]
+        if _port(pc, "grid_top") is None:
+            lack.append("顶面孔网")
+        if lack:
+            skipped.append(f"底板 {pc['id']} 缺{'、'.join(lack)}，没用")
+        else:
+            usable.append(pc)
+    for pc in sorted(usable, key=lambda c: _num(c, "length_mm") * _num(c, "width_mm")):
         plate = plate_info(pc)
         s = _Search(plate, prob)
-        for z0 in _heights_to_try(s):
+        for z0 in _heights_to_try(s, prob):
             quick = _height_check(s, prob, z0)                 # 与平移、转角无关的高度条件，先查
             if quick:
-                if not stuck_best or len(quick) < len(stuck_best):
-                    stuck_best = quick
+                if far[0] <= 0 and (far[0] < 0 or len(quick) < len(far[1])):
+                    far = (0, quick, None)                     # 高度条件：报卡住的点最少的那个高度
                 continue
             best = None
             for rot in ROTS:
-                for tx, ty in _translations(s, prob, rot, z0):
-                    cols, stuck = _search_pose(s, prob, rot, (tx, ty, z0), notes)
+                pairs, why = _translations(s, prob, rot, z0)
+                if why and far[0] < 0:
+                    far = (0, why, None)
+                if len(pairs) > POSES_PER_TURN:
+                    limited = True
+                for tx, ty in pairs[:POSES_PER_TURN]:
+                    cols, stuck, got = _search_pose(s, prob, rot, (tx, ty, z0), notes)
+                    if got == -2:                               # 搜索截断：停下来如实说，不再试别的位姿
+                        return Assembly("stuck", stuck=stuck, notes=list(dict.fromkeys([*notes, *skipped])))
                     if cols is None:
-                        if not stuck_best or len(stuck) < len(stuck_best):
-                            stuck_best = stuck
+                        if got > far[0]:
+                            far = (got, stuck, (s, rot, (tx, ty, z0)))
                         continue
                     key = (sum(c.count for c in cols), -_spread(cols))
                     if best is None or key < best[0]:
                         best = (key, rot, (tx, ty, z0), cols)
                     break                                       # 这个转角取离中心最近的可行平移
             if best is not None:
-                return _finish(plate, prob, best[1], best[2], best[3], notes + s.missing)
-    return Assembly("stuck", stuck=stuck_best or {"底板": "没有可用的底板"}, notes=notes)
+                return _finish(plate, prob, best[1], best[2], best[3], [*notes, *skipped, *s.missing])
+        skipped += [m for m in s.missing if m not in skipped]
+    stuck = far[1]
+    if far[2] is not None:                                      # 把走得最远的那次逐点查完
+        s, rot, t = far[2]
+        _, stuck, _ = _search_pose(s, prob, rot, t, [], early=False)
+    if not stuck:
+        stuck = {"底板": "没有可用的底板" + ("：" + "；".join(skipped) if skipped else "")}
+    if limited:
+        notes.append(f"每个高度、每个转角只试了离底板中心最近的 {POSES_PER_TURN} 个零件位置：拼不出是在这些位置里拼不出")
+    return Assembly("stuck", stuck=stuck, notes=list(dict.fromkeys([*notes, *skipped])))
 
 
 def _height_check(s: _Search, prob: Problem, z0: float) -> dict[str, str]:
@@ -640,20 +749,22 @@ def _spread(cols) -> float:
     return min((math.dist(a, b) for a, b in itertools.combinations(ps, 2)), default=0.0)
 
 
-def _heights_to_try(s: _Search) -> list[float]:
-    """零件底面离底板顶面的高度：刚性叠法能叠出的高度，加上可调支承的最低高度"""
-    rigid = [h for h in s.base_heights() if h > TOL]
-    adj = [e.adjust[0] for e in s.elems.values() if e.kind == "adjustable_support" and e.adjust]
-    return sorted({round(h + a, 6) for h in [0.0, *rigid] for a in [0.0, *adj] if h + a > TOL})
+def _heights_to_try(s: _Search, prob: Problem) -> list[float]:
+    """零件底面离底板顶面的高度 z0 的候选：对每个支承点，z0 = 能叠出的刚性高度 − 该点高度，
+    或 = 垫底高度 + 可调支承调节范围的两端 − 该点高度；只留正的"""
+    tops = {round(sh.top.origin[2] + sh.top.elem.H, 6) for sh in s.shapes["rigid"]}
+    ends = {round(sh.height + a, 6) for sh in s.shapes["adjust"] for a in sh.top.elem.adjust}
+    zs = [p.point[2] for p in prob.points if tuple(p.normal) == (0, 0, 1)] or [0.0]
+    return sorted({round(h - z, 6) for h in tops | ends for z in zs if h - z > TOL})
 
 
 def _translations(s: _Search, prob: Problem, rot: int, z0: float):
     """x、y 平移由挡块决定：该方向的每个挡块点都要有侧面落在它的平面上；没有这个方向的挡块时零件居中。
-    按离“零件居中”的距离从近到远给出"""
+    返回 (按离“零件居中”从近到远排好的平移, 没有平移时卡在哪些点)"""
     pts = [(p, _pose_dir(p.normal, rot)) for p in prob.points]
     corners = [_rot(x, y, rot) for b in prob.part.boxes for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1])]
     center = [(min(c[k] for c in corners) + max(c[k] for c in corners)) / 2 for k in (0, 1)]
-    per_axis = []
+    per_axis, why = [], {}
     for axis in (0, 1):
         side = [(p, n) for p, n in pts if abs(n[axis]) == 1 and n[2] == 0]
         if not side:
@@ -663,15 +774,20 @@ def _translations(s: _Search, prob: Problem, rot: int, z0: float):
         for p, n in side:
             P = _rot(p.point[0], p.point[1], rot)[axis]
             ts = {round(c - P, 6) for c in s.side_coords(n, p.point[2] + z0, p.slide_mm)}
+            if not ts:
+                why[p.name] = f"没有挡块、定位板的侧面够得着这个点（零件离底板 {z0:g} mm 时点高 {p.point[2] + z0:g} mm）"
             cand = ts if cand is None else cand & ts
-        per_axis.append(sorted(cand, key=lambda v: abs(v + center[axis])))
+        if not cand and not why:
+            for p, _ in side:
+                why[p.name] = "同方向的挡块点对不齐：没有一个零件位置能让它们都靠上挡块、定位板的侧面"
+        per_axis.append(sorted(cand or (), key=lambda v: abs(v + center[axis])))
     pairs = [(tx, ty) for tx in per_axis[0] for ty in per_axis[1]]
     pairs.sort(key=lambda t: math.hypot(t[0] + center[0], t[1] + center[1]))
-    yield from pairs
+    return pairs, why
 
 
 def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> Assembly:
-    a = Assembly("ok", plate.comp_id, (rot, t[0], t[1], t[2]), cols, notes=list(notes))
+    a = Assembly("ok", plate.comp_id, (rot, t[0], t[1], t[2]), cols, notes=list(dict.fromkeys(notes)))
     a.bom = dict(Counter([plate.comp_id] + [p.elem.comp_id for c in cols for p in c.parts]))
     at = {c.target: c.contact for c in cols if c.contact is not None}
     a.contacts = [(p.name, at.get(p.name) or _pose_point(p.point, rot, t), _pose_dir(p.normal, rot)) for p in prob.points]

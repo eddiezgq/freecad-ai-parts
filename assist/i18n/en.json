@@ -4345,5 +4345,13 @@
 "只有压紧件有压紧高度范围": "Only clamps have a clamping height range",
 "能压的最低、最高高度要一起填，或者都不填": "Fill in both the lowest and highest clamping height, or neither",
 "能压的最低高度（mm，离安装面）": "Lowest clamping height (mm, above the mounting face)",
-"能压的最高高度（mm，离安装面）": "Highest clamping height (mm, above the mounting face)"
+"能压的最高高度（mm，离安装面）": "Highest clamping height (mm, above the mounting face)",
+"压紧点间距的搜索在结点上限 {} 处停止：间距不一定是最大的": "The search for clamp spacing stopped at the node limit {}: the spacing may not be the largest",
+"同方向的挡块点对不齐：没有一个零件位置能让它们都靠上挡块、定位板的侧面": "Side points in the same direction do not line up: no part position lets all of them rest against stop or locating plate faces",
+"底板 {} 缺{}，没用": "Base plate {} lacks {}, not used",
+"搜索在结点上限 {} 处停止，没找到能拼的组合（不等于拼不出）": "The search stopped at the node limit {} without finding a buildable combination (this does not mean none exists)",
+"每个高度、每个转角只试了离底板中心最近的 {} 个零件位置：拼不出是在这些位置里拼不出": "At each height and turn only the {} part positions nearest the base plate centre were tried: \"cannot build\" holds for those positions",
+"没有挡块、定位板的侧面够得着这个点（零件离底板 {} mm 时点高 {} mm）": "No stop or locating plate face reaches this point (with the part {} mm above the base plate the point is at {} mm)",
+"调节范围": "adjustment range",
+"顶面孔网": "top hole grid"
 }
