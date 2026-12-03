@@ -14,8 +14,12 @@
 from __future__ import annotations
 
 import contextvars
+import functools
+import json
 import math
 import re
+import subprocess
+from pathlib import Path
 
 from analysis.cam import fagor, klartext, postcfg
 from analysis.cam import num as numcnc
@@ -38,7 +42,10 @@ def num(v, nd=None):
 def fnum(v, nd):
     """进给：配置给了进给小数位就用配置的，否则用写法里的缺省（车 3 位、铣 1 位）"""
     f = _fmt()["feed"]
-    return _num(v, nd if f is None else f)
+    if f is None:
+        return _num(v, nd)
+    # 车削每转进给（缺省 3 位）不按铣削的进给小数位截：1 位时 0.05 mm/r 会写成 F0.1（书稿 28 章③）
+    return _num(v, max(f, nd) if nd >= 3 else f)
 
 VERSION = "c1.1"
 FIRST_PART_CN = "首件须空运行、单段试切确认"
@@ -66,10 +73,31 @@ def _semi(text: str) -> str:
     return "; " + str(text).replace("\n", " ")
 
 
+@functools.lru_cache(maxsize=1)
+def cam_version() -> str:
+    """问渠CAM 版本（ADR-0163 第 5 节）：安装包里按打包时写进 BUNDLE.json 的提交号；源码运行时取 git 提交号，有未提交改动注明"""
+    root = Path(__file__).resolve().parents[2]
+    try:
+        c = json.loads((root / "BUNDLE.json").read_text(encoding="utf-8")).get("commit")
+        if c:
+            return str(c)
+    except (OSError, ValueError):
+        pass
+    try:
+        rev = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                             timeout=10, check=False).stdout.strip()
+        dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"], capture_output=True,
+                               text=True, timeout=10, check=False).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return (rev or "unknown") + (" MODIFIED" if rev and dirty else "")
+
+
 def _header_items(prog, machine, sim_res, post):
     m = machine.get("model") or machine
     items = [("MACHINE", "机床", f"{m['id']} {m['name']}"),
              ("POST", "后处理", f"{post['name']} {VERSION}"),
+             ("WENQUEST CAM", "问渠CAM 版本", cam_version()),
              ("SIM FINGERPRINT", "整机仿真指纹", sim_res["fingerprint"]),
              ("SIM RESULT", "整机仿真结论", {"pass": "PASS", "unknown": "PASS WITH UNKNOWN ITEMS"}[sim_res["status"]]),
              ("", "", FIRST_PART_EN)]

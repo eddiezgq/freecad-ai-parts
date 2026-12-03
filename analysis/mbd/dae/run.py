@@ -144,6 +144,16 @@ def _series(rec, sysm):
     return out_b, joints, motions, reqs, energy, meas, cont
 
 
+def _coupler_series(rec, sysm) -> dict:
+    """传动比约束传过去的广义力（作用在 joint_j 的相对坐标上；0.7.1 装配体齿轮的啮合力由它和节圆半径算）"""
+    out = {}
+    for cid, c in (getattr(sysm, "couplers", None) or {}).items():
+        unit = "N" if sysm.joints[c["joint_j"]]["type"] == "translational" else "N·m"
+        out[cid] = {"joint_i": c["joint_i"], "joint_j": c["joint_j"], "unit": unit,
+                    "generalized_j": [r.get(("cp", cid), {}).get("generalized_j", float("nan")) for r in rec.react]}
+    return out
+
+
 def _nlbeam_out(s, rec):
     """大变形梁（ADR-0101）：每帧每个单元的截面内力（轴力、两个剪力 N，扭矩、两个弯矩 N·m）、节点位置、最大正应力"""
     from analysis.mbd.dae.nlbeam import element
@@ -700,7 +710,7 @@ def run_model(model: dict, base_dir=None):
                                  "Grübler 数只作参考（有冗余约束时它偏小）"})
     data = {"model": model["name"], "analysis": typ, "dof": info["dof"], "redundant_constraints": info.get("redundant", []),
             "times_s": rec.t, "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs, "measures": meas,
-            "contacts": cont, "flex": flex, "actuators": act, "energy": energy,
+            "contacts": cont, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm),
             "force_elements": fe, "self_stress": stress or [],
             "verification": verification,
             "solver": {k: info[k] for k in ("rhs", "segments", "repartitions", "steps", "rejected", "jacobians", "newton",
@@ -1125,6 +1135,6 @@ def _run_linear(model, sysm, typ):
         messages.append("删掉了 {} 条冗余约束：{}".format(len(lin["redundant"]), "、".join(lin["redundant"])))
     data = {"model": model["name"], "analysis": typ, "dof": lin["dof"], "redundant_constraints": lin["redundant"],
             "times_s": rec.t, "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs, "measures": meas,
-            "contacts": cont, "flex": flex, "actuators": act, "energy": energy, "linear": {k: v for k, v in lin.items() if k != "redundant"},
+            "contacts": cont, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm), "linear": {k: v for k, v in lin.items() if k != "redundant"},
             "verification": verification, "solver": {"linearization": "中心差分（相对步长 1e-6），B 精确"}}
     return data, messages

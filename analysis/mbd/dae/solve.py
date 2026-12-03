@@ -559,6 +559,11 @@ def reactions(sysm: System, q, t, rows_idx, lam):
             motions[mid] = sgn * float(h @ (Nn - np.cross(A_of(sysm.rp(q, j)[1]) @ (info["sj"] if sgn > 0 else info["si"]), F)))
         else:
             motions[mid] = sgn * float(h @ F)
+    # 传动比约束的乘子（0.7.1：装配体齿轮的啮合力要用）：行 = q_j − r·q_i，−Jᵀλ 在 q_j 上的广义力 = −λ（转动是 N·m，移动是 N）
+    for cid, c in (getattr(sysm, "couplers", None) or {}).items():
+        k = pos.get(c["row"])
+        if k is not None:
+            out[("cp", cid)] = {"generalized_j": -float(lam[k])}
     return out, motions
 
 

@@ -14,7 +14,8 @@ from analysis.mbd import mates as MT
 
 ANALYSES = [("kinematic", "运动学（给定驱动，反算驱动力）"), ("dynamic", "动力学"), ("static", "静平衡"),
             ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化")]
-DRIVE_KINDS = [("none", "不驱动"), ("speed", "匀速 rpm（转动副）或 mm/s（移动副）"), ("function", "位移函数（° 或 mm，time 为时间 s）")]
+DRIVE_KINDS = [("none", "不驱动"), ("speed", "匀速 rpm（转动副）或 mm/s（移动副）"), ("function", "位移函数（° 或 mm，time 为时间 s）"),
+               ("load", "负载：恒定力矩 N·m（转动副）或力 N（移动副），沿运动副轴，右手定则")]
 
 
 def draft_from_step(path, doc, client=None, note=""):
@@ -38,17 +39,31 @@ def build(doc, objs, found, accepted, ground):
     return MM.build_assembly(doc, objs, ground, MT.to_assembly_joints(found, accepted))
 
 
-def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides=None, flex_parts=None):
+def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides=None, flex_parts=None, meshes=None):
     """drives: [{"joint": 模型里的运动副 id, "kind": speed|function, "value": 数或表达式}]；有问题抛 AssemblyError。
     flex_parts：构件 id → {"material": 材料库 id, "size_mm"?}，这些零件按实体柔性体算（ADR-0097 D8b，要 gmsh 和 CalculiX）"""
     from freecad_addon.fc import mbd_assembly as MA
 
     model, msgs = MA.model_from_assembly(assembly, gravity_mm_s2=gravity_mm_s2, mass_overrides=mass_overrides,
-                                         analysis=analysis)
+                                         analysis=analysis, meshes=meshes)
     joints = {j["id"]: j for j in model["joints"]}
-    motions = []
+    motions, loads = [], []
     for d in drives:
         if d.get("kind", "none") == "none":
+            continue
+        if d["kind"] == "load":                       # 对标 Adams 单分量力 / 力矩（对标表 1.10）：作用在 body_j 上，沿运动副轴
+            j = joints.get(d["joint"])
+            if j is None or j["type"] not in ("revolute", "translational", "cylindrical"):
+                raise A.AssemblyError([f"运动副 {d['joint']} 不能加负载（要转动、移动或圆柱副）"])
+            on, sign = (j["body_j"], 1.0) if j["body_j"] != "ground" else (j["body_i"], -1.0)
+            v = sign * float(d["value"])
+            ax = j["axis"]
+            if j["type"] == "translational":
+                loads.append({"id": f"load_{d['joint']}"[:64], "type": "force", "body": on, "frame": "body",
+                              "point_mm": list(j["point_mm"]), "fx_n": v * ax[0], "fy_n": v * ax[1], "fz_n": v * ax[2]})
+            else:
+                loads.append({"id": f"load_{d['joint']}"[:64], "type": "torque", "body": on, "frame": "body",
+                              "tx_n_m": v * ax[0], "ty_n_m": v * ax[1], "tz_n_m": v * ax[2]})
             continue
         j = joints.get(d["joint"])
         if j is None:
@@ -63,6 +78,8 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
             m["function"] = str(d["value"])
         motions.append(m)
     model["motions"] = motions
+    if loads:
+        model["forces"] = list(model.get("forces", [])) + loads
     if flex_parts:
         from freecad_addon.fc import mbd_flex as MF
 
@@ -181,6 +198,8 @@ def curves(data) -> dict:
         out[f"测量 {mid}（{m['unit']}）"] = (m["unit"], m["values"])
     for cid, c in data.get("contacts", {}).items():
         out[f"接触 {cid} 法向力（N）"] = ("N", c["normal_force_n"])
+    for cid, g in (data.get("gear_meshes") or {}).items():
+        out[f"齿轮 {cid} 啮合切向力（N）"] = ("N", g["tangential_n"])
     if data.get("energy"):
         out["动能（J）"] = ("J", data["energy"]["kinetic_j"])
     return out

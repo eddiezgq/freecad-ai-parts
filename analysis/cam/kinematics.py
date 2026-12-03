@@ -22,6 +22,8 @@ from itertools import product
 
 import numpy as np
 
+from analysis.cam import fixture as _FX
+
 EPS = 1e-12
 
 
@@ -52,7 +54,7 @@ def _motion(ax: dict, q: float) -> np.ndarray:
     if ax["type"] == "linear":
         T[:3, 3] = d * (q / 2.0 if ax.get("diameter_mode") else q)
     else:
-        R = rot(d, q)
+        R = rot(d, q + float(ax.get("zero_offset_deg") or 0.0))      # ADR-0161 C1：实际转角 = 指令 + 零点修正（chains 只在实测标定时留着它）
         p = np.asarray(ax["point_mm"], dtype=float)
         T[:3, :3] = R
         T[:3, 3] = p - R @ p
@@ -63,6 +65,10 @@ def chains(machine: dict) -> tuple[list[dict], list[dict]]:
     """(刀具一侧, 工件一侧)，各按底座往外的顺序（即文件里的顺序）。没写 carrier 的直线轴（只有直线轴的机床，ADR-0140）direction 是刀具相对工件的方向，
     按刀具一侧算结果与真实结构相同"""
     axes = machine["axes"]
+    if any("zero_offset_deg" in a for a in axes):         # C1：只有 calibration.kind = measured（且有出处）时修正才生效，否则按名义值
+        off = _FX.zero_offsets(machine)
+        axes = [{**a, "zero_offset_deg": off[a["id"]]} if a["id"] in off else {k: v for k, v in a.items() if k != "zero_offset_deg"}
+                for a in axes]
     return [a for a in axes if a.get("carrier", "tool") == "tool"], [a for a in axes if a.get("carrier") == "workpiece"]   # 没写 carrier 的直线轴按刀具一侧（ADR-0140）
 
 
@@ -148,7 +154,16 @@ def _wrap(deg: float, ax: dict, near: float | None) -> list[float]:
 
 
 def _rotary_solutions(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[dict]:
-    """满足刀轴方向的回转轴角度组（未检查直线轴）"""
+    """满足刀轴方向的回转轴角度组（未检查直线轴）；返回的是指令值：解出的实际转角减去零点修正（C1），这样 正解(逆解(…)) 还是原来的点"""
+    off = _FX.zero_offsets(machine) if any("zero_offset_deg" in a for a in machine["axes"]) else {}
+    if not off:
+        return _rotary_solutions0(machine, axis_w, prefer)
+    pa = {k: v + off.get(k, 0.0) for k, v in prefer.items()}
+    return [{k: v - off.get(k, 0.0) for k, v in s.items()} for s in _rotary_solutions0(machine, axis_w, pa)]
+
+
+def _rotary_solutions0(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[dict]:
+    """满足刀轴方向的回转轴实际转角组（未检查直线轴）"""
     tool, work = chains(machine)
     rots = [a for a in machine["axes"] if a["type"] == "rotary"]
     d0 = _unit((machine.get("tool") or {}).get("direction", [0, 0, 1]))
@@ -253,13 +268,39 @@ def _distance(a: dict, b: dict, machine: dict) -> float:
     return d
 
 
-def inverse(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dict | None = None) -> dict:
-    """刀尖点（工件坐标，mm）+ 刀轴方向 → 各轴位置。几组解里先要都在行程内的，再取离 prefer（上一点）最近的"""
+def inverse(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dict | None = None, rule: dict | None = None) -> dict:
+    """刀尖点（工件坐标，mm）+ 刀轴方向 → 各轴位置。几组解里先要都在行程内的，再取离 prefer（上一点）最近的。
+    rule（ADR-0161 D1，`dynamics.tilt_rule` 的结果）：数控系统按规则挑一组再查行程——shortest 取离 prefer 最近的一组；
+    master_pos / master_neg 取主回转轴角度 ≥ 0 / ≤ 0 的那组（两组都满足或都不满足时取近的）；挑中的那组超程就报超程，不改挑另一组"""
     prefer = prefer or {}
     sols = inverse_all(machine, tip, axis, tool_length, prefer)
     if not sols:
         raise KinematicsError("这个刀尖点和刀轴方向，机床的轴达不到")
+    if rule:
+        pool = sols
+        m = rule.get("master_axis")
+        if rule.get("rule") in ("master_pos", "master_neg") and m:
+            sgn = 1.0 if rule["rule"] == "master_pos" else -1.0
+            side = [s for s in sols if sgn * s.get(m, 0.0) >= -1e-9]
+            pool = side or sols
+        pick = min(pool, key=lambda s: _distance(s, prefer, machine))
+        bad = in_limits(machine, pick)
+        if bad:
+            raise KinematicsError(f"按机床文件的挑解规则（{rule.get('rule')}）取的那组解超程：{'；'.join(bad)}")
+        return pick
     ok = [s for s in sols if not in_limits(machine, s)]
     if not ok:
         raise KinematicsError("有解但超程：" + "；".join(in_limits(machine, sols[0])))
     return min(ok, key=lambda s: _distance(s, prefer, machine))
+
+
+def feasible_groups(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dict | None = None) -> list[dict]:
+    """行程内可行的解里回转轴角度（差 360° 的算同一组）互不相同的各组（倾斜面两组解都可行时有两组以上）"""
+    out = []
+    rot = [a["id"] for a in machine["axes"] if a["type"] == "rotary"]
+    for s in inverse_all(machine, tip, axis, tool_length, prefer or {}):
+        if in_limits(machine, s):
+            continue
+        if not any(all(abs((s.get(r, 0.0) - o.get(r, 0.0) + 180.0) % 360.0 - 180.0) < 1e-6 for r in rot) for o in out):
+            out.append(s)
+    return out

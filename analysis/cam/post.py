@@ -7,10 +7,13 @@ import math
 
 def num(v, nd=3):
     """FANUC 数字：一定带小数点（不带小数点的 X200 在很多 FANUC 系统里是 0.2 mm），去掉多余的 0。"""
-    s = f"{float(v):.{nd}f}".rstrip("0")
-    if s.endswith("."):
+    s = f"{float(v):.{nd}f}"
+    if "." not in s:                     # 0 位小数：整数照写、补小数点（F600 不能去 0 成 F6）
+        s += "."
+    s = s.rstrip("0") if s.split(".")[1] else s
+    if s.endswith(".") and nd > 0:
         s += "0"
-    return "0.0" if s == "-0.0" else s
+    return {"-0.0": "0.0", "-0.": "0."}.get(s, s)
 
 
 def comment(text):

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 import threading
 
 import FreeCAD as App
@@ -26,6 +27,22 @@ class _TrLabel(QtWidgets.QLabel):
 
     def setText(self, text):
         super().setText(tr_block(text))          # 多条消息用换行拼起来：逐行翻（整段对不上表会退成逐词替换，中英夹杂）
+
+
+def _cjk_font():
+    """曲线图例、坐标轴里的中文：matplotlib 缺省字体没有汉字（显示成方框）。挑一个系统里有的中文字体放在前面"""
+    try:
+        from matplotlib import font_manager, rcParams
+    except Exception:  # noqa: BLE001 — 没有 matplotlib 时不画图
+        return
+    have = {f.name for f in font_manager.fontManager.ttflist}
+    prefer = ("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei",
+              "WenQuanYi Zen Hei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK JP", "Noto Sans CJK TC")
+    name = next((n for n in prefer if n in have), None) or next(
+        (n for n in sorted(have) if any(k in n for k in ("CJK", "Hei", "Han Sans", "YaHei", "Ming"))), None)
+    if name:
+        rcParams["font.sans-serif"] = [name, *[f for f in rcParams["font.sans-serif"] if f != name]]
+        rcParams["axes.unicode_minus"] = False
 
 
 def _localize(root):
@@ -110,6 +127,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drives.setHorizontalHeaderLabels(["运动副", "驱动", "值"])
         self.drives.verticalHeader().setVisible(False)
         l2.addWidget(self.drives)
+        # 传动（齿轮、皮带）：比值由装配体关节的半径算出，效率在这里填（0.7.1 细则 V-2，对标 Adams 耦合副）
+        self.couplers_label = QtWidgets.QLabel("传动（效率不填就是无损；反驱 ≤ 0 是自锁）")
+        self.couplers = QtWidgets.QTableWidget(0, 5)
+        self.couplers.setHorizontalHeaderLabels(["传动", "主动 → 从动", "传动比", "正驱效率", "反驱效率"])
+        self.couplers.verticalHeader().setVisible(False)
+        for x in (self.couplers_label, self.couplers):
+            x.setVisible(False)
+            l2.addWidget(x)
         form = QtWidgets.QFormLayout()
         self.kind = QtWidgets.QComboBox()
         for k, label in ST.ANALYSES:
@@ -149,6 +174,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l3.addWidget(self.verdict)
         self.curve = QtWidgets.QComboBox()
         l3.addWidget(self.curve)
+        self.curve_more = QtWidgets.QListWidget()           # 再叠加几条（勾选），同单位画在一张图，不同单位上下分开（对标 Adams 后处理 3.7）
+        self.curve_more.setMaximumHeight(90)
+        self.curve_more.setToolTip("勾选要同时看的曲线；同单位的画在一张图里，不同单位上下分开；竖线是动画当前时刻")
+        l3.addWidget(self.curve_more)
         self.plot = self._make_plot()
         if self.plot is not None:
             self.plot.setMinimumHeight(220)
@@ -159,12 +188,34 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.modes.setVisible(False)
         l3.addWidget(self.modes)
         row = QtWidgets.QHBoxLayout()
+        self.first = QtWidgets.QPushButton("|◀")
+        self.back = QtWidgets.QPushButton("◀")
         self.play = QtWidgets.QPushButton("播放")
+        self.fwd = QtWidgets.QPushButton("▶")
         self.slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
         self.time = QtWidgets.QLabel("t = —")
         self.reset = QtWidgets.QPushButton("复位")
-        for x in (self.play, self.slider, self.time, self.reset):
+        self.first.setToolTip("回到开头")
+        self.back.setToolTip("后退一帧")
+        self.fwd.setToolTip("前进一帧")
+        for x in (self.first, self.back, self.play, self.fwd, self.slider, self.time, self.reset):
             row.addWidget(x, 1 if x is self.slider else 0)
+        l3.addLayout(row)
+        row = QtWidgets.QHBoxLayout()                       # 对标 Adams 动画：循环、调速、相机跟随、力矢量
+        self.loop = QtWidgets.QCheckBox("循环")
+        self.loop.setChecked(True)
+        self.speed = QtWidgets.QComboBox()
+        for v in (0.01, 0.1, 0.25, 0.5, 1.0, 2.0):
+            self.speed.addItem(f"{v:g}×", v)
+        self.speed.setToolTip("播放速度：1× 是真实时间；机构转得快时选慢放")
+        self.fit = QtWidgets.QPushButton("对准机构")
+        self.follow = QtWidgets.QComboBox()
+        self.follow.setToolTip("相机跟着这个零件走")
+        self.arrows = QtWidgets.QCheckBox("反力箭头")
+        self.arrows.setToolTip("每个运动副作用在零件上的约束反力，箭头长短按全程最大力定比例")
+        for x in (self.loop, QtWidgets.QLabel("速度"), self.speed, self.fit, QtWidgets.QLabel("跟随"), self.follow, self.arrows):
+            row.addWidget(x)
+        row.addStretch(1)
         l3.addLayout(row)
         self.report_btn = QtWidgets.QPushButton("写计算报告…")
         self.report_btn.setEnabled(False)
@@ -182,6 +233,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self._set_anim(False)
         _localize(self)
 
+        self.force_show, self.cam_follow, self.cursors = None, None, []
         self.timer = QtCore.QTimer(self)
         self.timer.setInterval(40)
         self.timer.timeout.connect(self._tick)
@@ -194,8 +246,16 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.build_btn.clicked.connect(lambda *_: self.confirm())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.curve.currentIndexChanged.connect(lambda *_: self._draw())
+        self.curve_more.itemChanged.connect(lambda *_: self._draw())
         self.slider.valueChanged.connect(lambda v: self.show_frame(v))
         self.play.clicked.connect(lambda *_: self.toggle_play())
+        self.first.clicked.connect(lambda *_: self.slider.setValue(0))
+        self.back.clicked.connect(lambda *_: self.slider.setValue(max(0, self.slider.value() - 1)))
+        self.fwd.clicked.connect(lambda *_: self.slider.setValue(min(self.slider.maximum(), self.slider.value() + 1)))
+        self.speed.setCurrentIndex(self.speed.findData(1.0))
+        self.fit.clicked.connect(lambda *_: self._fit())
+        self.follow.currentIndexChanged.connect(lambda *_: self._set_follow())
+        self.arrows.toggled.connect(lambda on: self.show_arrows(on))
         self.reset.clicked.connect(lambda *_: self.restore())
         self.report_btn.clicked.connect(lambda *_: self._pick_report_dir())
         self.done.connect(self._done, QtCore.Qt.QueuedConnection)
@@ -206,11 +266,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             from matplotlib.figure import Figure
         except Exception:  # noqa: BLE001 — 没有 matplotlib 时不画图
             return None
+        _cjk_font()
         self.figure = Figure(figsize=(4, 2.4), tight_layout=True)
         return FigureCanvasQTAgg(self.figure)
 
     def _set_anim(self, on):
-        for x in (self.play, self.slider, self.reset):
+        for x in (self.first, self.back, self.play, self.fwd, self.slider, self.reset, self.loop, self.speed, self.fit,
+                  self.follow, self.arrows):
             x.setEnabled(on)
 
     # ------------------------------------------------------------ 1 装配体
@@ -275,6 +337,21 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         return True
 
     # ---------------------------------------------------------------- 一句话起草（问渠 CAD 0.7 第 5 项，线索第 77 条）
+    NO_KEY = "没有可用的 AI 密钥：问渠 CAD 在“AI Parts → 首次设置”里填，单独安装的问渠多体动力学在“设置 AI 密钥…”里填"
+
+    def _ai_client(self, what: str):
+        """取 AI 客户端；没有密钥等取不到时在状态区说明并返回 None（原来异常直接抛出，界面没反应——0.7 帮助录屏发现）"""
+        if not self.client_factory:
+            self.status.setText(f"{what}要用 AI：{self.NO_KEY}")
+            return None
+        try:
+            client = self.client_factory()
+        except Exception:  # noqa: BLE001 — 没有密钥（GatewayError）等都交给界面说明
+            client = None
+        if client is None:
+            self.status.setText(f"{what}要用 AI：{self.NO_KEY}")
+        return client
+
     def _ask_draft(self):
         text, ok = QtWidgets.QInputDialog.getMultiLineText(
             self, T("用一句话起草"), T("机构、尺寸、质量或密度、转速和转向、重力方向、算多久（原话没说的会追问，不猜）："))
@@ -295,9 +372,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         except mbd_edition.NeedsPro as exc:
             self.status.setText(str(exc))
             return False
-        client = self.client_factory() if self.client_factory else None
+        client = self._ai_client("一句话起草")
         if client is None:
-            self.status.setText("一句话起草要用 AI：先在“设置 AI 密钥…”里填密钥")
             return False
         self.busy = True
         self.draft_btn.setEnabled(False)
@@ -381,7 +457,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 self.status.setText(str(exc))
                 return False
         self.doc = doc or App.newDocument("MbdAssembly")
-        client = self.client_factory() if (self.use_ai.isChecked() and self.client_factory) else None
+        client = None
+        if self.use_ai.isChecked() and self.client_factory:
+            client = self._ai_client("AI 挑运动副")
+            if client is None:
+                return False
         try:
             self.objs, self.parts, self.found, self.draft = ST.draft_from_step(path, self.doc, client)
         except Exception as exc:  # noqa: BLE001 — AI 或导入出错都显示给人
@@ -461,6 +541,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.drives.setCellWidget(i, 1, kind)
             self.drives.setItem(i, 2, QtWidgets.QTableWidgetItem(""))
         self.drives.resizeColumnsToContents()
+        self._fill_couplers()
         self._fill_flexparts()
         self.run_btn.setEnabled(True)
         self.status.setText(f"装配体有 {len(self.model['bodies'])} 个运动零件、{len(self.model['joints'])} 个运动副。"
@@ -487,8 +568,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             val = self.drives.item(i, 2).text().strip()
             if not val:
                 raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的驱动没填值")
-            drives.append({"joint": self.drives.item(i, 0).text(), "kind": kind,
-                           "value": float(val) if kind == "speed" else val})
+            try:
+                num = float(val) if kind in ("speed", "load") else val
+            except ValueError as exc:
+                raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的值要是数字") from exc
+            drives.append({"joint": self.drives.item(i, 0).text(), "kind": kind, "value": num})
         try:
             end, steps = float(self.end.text()), int(self.steps.text())
         except ValueError as exc:
@@ -497,6 +581,47 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if self.integ.currentData() != "auto":
             an["integrator"] = self.integ.currentData()
         return drives, an
+
+    def _fill_couplers(self):
+        cps = (self.model or {}).get("couplers") or []
+        for x in (self.couplers_label, self.couplers):
+            x.setVisible(bool(cps))
+        self.couplers.setRowCount(len(cps))
+        for i, c in enumerate(cps):
+            for k, text in enumerate([c["id"], f"{c['joint_i']} → {c['joint_j']}", f"{c['ratio']:.6g}"]):
+                it = QtWidgets.QTableWidgetItem(text)
+                it.setFlags(it.flags() & ~QtCore.Qt.ItemIsEditable)
+                self.couplers.setItem(i, k, it)
+            self.couplers.setItem(i, 3, QtWidgets.QTableWidgetItem(""))
+            self.couplers.setItem(i, 4, QtWidgets.QTableWidgetItem(""))
+        self.couplers.resizeColumnsToContents()
+
+    def set_efficiency(self, cid, forward, back=None) -> bool:
+        for i in range(self.couplers.rowCount()):
+            if self.couplers.item(i, 0).text() == cid:
+                self.couplers.item(i, 3).setText("" if forward is None else f"{forward:g}")
+                self.couplers.item(i, 4).setText("" if back is None else f"{back:g}")
+                return True
+        return False
+
+    def coupler_settings(self) -> dict:
+        """{传动 id: {"efficiency": η, "efficiency_back": η_b}}；空着的不写（无损）"""
+        out = {}
+        for i in range(self.couplers.rowCount()):
+            cid = self.couplers.item(i, 0).text()
+            f, b = (self.couplers.item(i, c).text().strip() for c in (3, 4))
+            if not f and not b:
+                continue
+            if not f:
+                raise ValueError(f"传动 {cid}：只填反驱效率不行，要先填正驱效率")
+            try:
+                eff = {"efficiency": float(f), **({"efficiency_back": float(b)} if b else {})}
+            except ValueError as exc:
+                raise ValueError(f"传动 {cid} 的效率要是数字（0–1 的小数）") from exc
+            if not 0 < eff["efficiency"] <= 1:
+                raise ValueError(f"传动 {cid} 的正驱效率要在 0 到 1 之间（写小数，不写百分数）")
+            out[cid] = eff
+        return out
 
     def _fill_flexparts(self):
         from analysis.common import materials
@@ -549,7 +674,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             drives, an = self.settings()
             flex = self.flex_settings()
             scale = float(self.flex_scale.text())
-            model, _ = ST.make_model(self.assembly, drives, an)
+            effs = self.coupler_settings()
+            meshes = []
+            model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes)
+            for c in model.get("couplers", []):
+                c.update(effs.get(c["id"], {}))
             mbd_edition.gate(model, flex_parts=flex)      # 免费版用了专业版功能：先说明，不算（ADR-0102 第 4 步）
         except (ValueError, AssemblyError, mbd_edition.NeedsPro) as exc:
             self.status.setText(str(exc))
@@ -571,6 +700,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
                 why = advise.apply(model)                  # 柔性零件定下来以后再建议积分器
                 data, msgs = ST.run(model)
+                if meshes:                                 # 0.7.1：齿轮啮合力补进轴承反力（对标 Adams 齿轮副）
+                    from analysis.mbd.assembly import mesh_forces
+
+                    msgs = list(msgs) + mesh_forces(model, data, meshes)
                 integ = model["analysis"].get("integrator")
                 note = [f"积分器 {integ}：{why}。"] if why else ([f"积分器 {integ}。"] if integ else [])
                 out = {"ok": True, "model": model, "data": data, "messages": note + list(msgs)}
@@ -628,9 +761,23 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.verdict.setText("\n".join(ST.verdict(self.data)))
         self.curve.blockSignals(True)
         self.curve.clear()
+        self.curve_more.blockSignals(True)
+        self.curve_more.clear()
         for name in ST.curves(self.data):
             self.curve.addItem(T(name), name)
+            it = QtWidgets.QListWidgetItem(T(name))
+            it.setData(QtCore.Qt.UserRole, name)
+            it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
+            it.setCheckState(QtCore.Qt.Unchecked)
+            self.curve_more.addItem(it)
+        self.curve_more.blockSignals(False)
         self.curve.blockSignals(False)
+        self.follow.blockSignals(True)
+        self.follow.clear()
+        self.follow.addItem(T("不跟随"), None)
+        for b in self.model.get("bodies", []):
+            self.follow.addItem(b.get("name") or b["id"], b["id"])
+        self.follow.blockSignals(False)
         lin = self.data.get("linear")
         self.modes.setVisible(bool(lin))
         if lin:
@@ -653,40 +800,138 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------ 3 结果
 
+    def chosen_curves(self) -> list[str]:
+        """要画的曲线：下拉框选的那条 + 列表里勾选的（去重、保持顺序）"""
+        names = [self.curve.currentData()] if self.curve.currentData() else []
+        for i in range(self.curve_more.count()):
+            it = self.curve_more.item(i)
+            if it.checkState() == QtCore.Qt.Checked and it.data(QtCore.Qt.UserRole) not in names:
+                names.append(it.data(QtCore.Qt.UserRole))
+        return names
+
     def _draw(self):
-        if self.plot is None or self.data is None or not self.curve.currentData():
+        if self.plot is None or self.data is None:
             return
-        unit, ys = ST.curves(self.data)[self.curve.currentData()]
+        names = self.chosen_curves()
+        if not names:
+            return
+        cv = ST.curves(self.data)
+        units = []
+        for n in names:
+            if cv[n][0] not in units:
+                units.append(cv[n][0])
         self.figure.clear()
-        ax = self.figure.add_subplot(111)
-        ax.plot(self.data["times_s"], ys)
-        ax.set_xlabel("t / s")
-        ax.set_ylabel(unit)
-        ax.grid(True, alpha=0.3)
+        self.cursors = []
+        t = self.data["times_s"]
+        axes = self.figure.subplots(len(units), 1, sharex=True, squeeze=False)[:, 0]
+        for ax, u in zip(axes, units, strict=True):
+            for n in names:
+                if cv[n][0] == u:
+                    ax.plot(t, cv[n][1], label=T(n))
+            ax.set_ylabel(u)
+            ax.grid(True, alpha=0.3)
+            ax.ticklabel_format(axis="y", useOffset=False)   # 常值曲线不要“1e-11+1.666”这种偏移刻度
+            ys = [y for n in names if cv[n][0] == u for y in cv[n][1] if math.isfinite(y)]
+            if ys:
+                lo, hi = min(ys), max(ys)
+                mid = 0.5 * (lo + hi)
+                if hi - lo <= 1e-6 * max(abs(mid), 1e-12):    # 几乎是常数：上下留 2 %，刻度读得出数
+                    pad = max(0.02 * abs(mid), 1e-9)
+                    ax.set_ylim(mid - pad, mid + pad)
+            if sum(1 for n in names if cv[n][0] == u) > 1:
+                ax.legend(fontsize=7, loc="best")
+            k = self.slider.value() if self.animator is not None else 0
+            self.cursors.append(ax.axvline(t[min(k, len(t) - 1)], color="#c0392b", lw=1))
+        axes[-1].set_xlabel("t / s")
+        self.plot.setMinimumHeight(220 * len(units))
         self.plot.draw_idle()
+
+    def _move_cursor(self, t):
+        for c in self.cursors:
+            c.set_xdata([t, t])
+        if self.cursors and self.plot is not None:
+            self.plot.draw_idle()
 
     def show_frame(self, k):
         if self.animator is None:
             return None
         t = self.animator.apply(k)
-        self.time.setText(f"t = {t:.3f} s")
+        k = max(0, min(int(k), self.animator.frames - 1))
+        if self.force_show is not None:
+            self.force_show.apply(k)
+        if self.cam_follow is not None:
+            self.cam_follow.apply(k)
+        self.time.setText(f"t = {t:.4g} s")
+        self._move_cursor(t)
         return t
 
     def toggle_play(self):
+        import time
+
         if self.timer.isActive():
             self.timer.stop()
             self.play.setText(T("播放"))
         else:
+            if self.slider.value() >= self.animator.frames - 1:
+                self.slider.setValue(0)
+            self._t0 = (time.monotonic(), self.data["times_s"][self.slider.value()])
             self.timer.start()
             self.play.setText(T("暂停"))
 
     def _tick(self):
-        k = self.slider.value() + 1
-        self.slider.setValue(0 if k >= self.animator.frames else k)
+        """按真实时间 × 速度走（不是每次一帧）：转得快的机构慢放也看得清"""
+        import bisect
+        import time
+
+        ts = self.data["times_s"]
+        w0, s0 = self._t0
+        target = s0 + (time.monotonic() - w0) * (self.speed.currentData() or 1.0)
+        if target > ts[-1]:
+            if self.loop.isChecked():
+                self._t0 = (time.monotonic(), ts[0])
+                self.slider.setValue(0)
+            else:
+                self.slider.setValue(len(ts) - 1)
+                self.toggle_play()
+            return
+        k = max(0, bisect.bisect_right(ts, target) - 1)
+        if k != self.slider.value():
+            self.slider.setValue(k)
+
+    def _fit(self):
+        from freecad_addon.gui import mbd_viz
+
+        mbd_viz.fit_view(list(self.animator.objs.values()) if self.animator is not None else ())
+
+    def _set_follow(self):
+        from freecad_addon.gui import mbd_viz
+
+        bid = self.follow.currentData()
+        self.cam_follow = mbd_viz.CameraFollow(self.data, bid) if bid and self.data else None
+        if self.cam_follow is not None:
+            self.cam_follow.apply(self.slider.value())
+
+    def show_arrows(self, on) -> bool:
+        from freecad_addon.gui import mbd_viz
+
+        if self.force_show is not None:
+            self.force_show.remove()
+            self.force_show = None
+        if on and self.data is not None and self.animator is not None and self.data.get("joints"):
+            self.force_show = mbd_viz.ForceArrows(self.model, self.data)
+            self.force_show.apply(self.slider.value())
+        return self.force_show is not None
 
     def restore(self):
         if self.timer.isActive():
             self.toggle_play()
+        if self.force_show is not None:
+            self.force_show.remove()
+            self.force_show = None
+            self.arrows.blockSignals(True)
+            self.arrows.setChecked(False)
+            self.arrows.blockSignals(False)
+        self.cam_follow = None
         if self.animator is not None:
             try:
                 self.animator.restore()
@@ -712,7 +957,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText(str(exc))
             return None
         ai = self.use_ai.isChecked() if use_ai is None else use_ai
-        client = self.client_factory() if ai and self.client_factory else None
+        client = None
+        if ai and self.client_factory:
+            client = self._ai_client("AI 解释")
+            if client is None:
+                return None
         try:
             got = ST.write_report(self.model, self.data, out_dir, client=client, lang=lang)
         except Exception as exc:  # noqa: BLE001 — 交给界面显示

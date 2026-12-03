@@ -51,6 +51,8 @@ class SimSetupError(ValueError):
 
 def fingerprint(machine: dict, gcode: str, cfg: dict, stock: dict | None, tool_specs: dict) -> str:
     data = {k: v for k, v in machine.items() if not k.startswith("_")}       # 机床文件放在哪里不影响指纹
+    if data.get("components"):                                               # 部件类别 role（ADR-0161 E1）只是分类，不影响仿真几何：
+        data["components"] = [{k: v for k, v in c.items() if k != "role"} for c in data["components"]]   # 不进指纹，已发的示例程序指纹不变
     meshes = {}
     for c in machine.get("components") or []:                                # 网格部件按文件内容算
         if "mesh" in c and machine.get("_dir"):
@@ -272,17 +274,43 @@ def _solve_rot(mach: dict, rot: dict, tip_w, L: float) -> dict:
 
 
 def component_gaps(machine: dict) -> list[str]:
-    """机床文件里缺哪类部件（附录 F.26.3 第 4 条）：缺了就是“没查”，报未知，不当“通过”。
-    不改 schema：按部件跟着哪一侧动（attached_to → 刀具一侧 / 工件一侧 / 床身）分类"""
+    """机床文件里缺哪类部件（附录 F.26.3 第 4 条；ADR-0161 E1）：缺了就是“没查”，报未知，不当“通过”。
+    一个部件都没有：一条（P0 第 4 包，不依赖 role）。有部件：按部件类别 role 查——铣床、车铣中心要有主轴头（车铣中心的转塔也算）
+    和工作台 / 转台（车铣中心的卡盘也算），车床要有转塔，少哪类报哪类、写明哪一侧没查；部件都没标 role 报“部件没分类别”，
+    这时仍按部件跟着哪一侧动（attached_to → 刀具一侧 / 工件一侧 / 床身）分类查一遍；标了一部分的，没标的列出来，已标的按类别查"""
+    from analysis.cam import dynamics as D
+
     raw = machine.get("components") or []
     if not raw:
         return ["机床文件没写部件（主轴头、工作台或转台、床身）：刀具、刀柄碰机床部件，主轴头碰工件、夹具、毛坯都没查"]
-    sides = {_side(machine, c["attached_to"]) for c in raw}
+    roles = [D.component_role(machine, c) for c in raw]
     notes = []
-    if "tool" not in sides:
-        notes.append("机床文件没写刀具一侧的部件（主轴头、摆头）：主轴头碰工件、夹具、毛坯没查")
-    if not sides - {"tool"}:
-        notes.append("机床文件没写工件一侧和床身的部件（工作台、转台、床身）：刀具、刀柄碰机床部件没查")
+    if not any(roles):
+        notes.append("部件没分类别（机床文件的部件都没写类别 role）：判不了哪类缺了，主轴头、工作台或转台、转塔有没有查不了")
+        sides = {_side(machine, c["attached_to"]) for c in raw}
+        if "tool" not in sides:
+            notes.append("机床文件没写刀具一侧的部件（主轴头、摆头）：主轴头碰工件、夹具、毛坯没查")
+        if not sides - {"tool"}:
+            notes.append("机床文件没写工件一侧和床身的部件（工作台、转台、床身）：刀具、刀柄碰机床部件没查")
+        return notes
+    have = {r for r in roles if r}
+    loose = [c.get("id") for c, r in zip(raw, roles, strict=True) if not r]
+    if loose:
+        ids = ", ".join(str(i) for i in loose)
+        notes.append(f"部件 {ids} 没分类别：已分类的部件里没有的类别，没分类的部件里可能有，判不了")
+    kind = machine.get("kind")
+    if kind == "mill_turn":
+        if not have & {"spindle_head", "turret"}:
+            notes.append("主轴头没查：机床文件没写刀具一侧的部件，也没有类别（role）为 spindle_head 或 turret 的部件：主轴头碰工件、夹具、毛坯没查")
+        if not have & {"table", "rotary_table", "chuck"}:
+            notes.append("工作台、转台没查：机床文件没有类别（role）为 table、rotary_table 或 chuck 的部件：刀具、刀柄碰机床部件没查")
+    elif kind == "mill":
+        if "spindle_head" not in have:
+            notes.append("主轴头没查：机床文件没写刀具一侧的部件，也没有类别（role）为 spindle_head 的部件：主轴头碰工件、夹具、毛坯没查")
+        if not have & {"table", "rotary_table"}:
+            notes.append("工作台、转台没查：机床文件没有类别（role）为 table 或 rotary_table 的部件：刀具、刀柄碰机床部件没查")
+    elif kind == "lathe" and "turret" not in have:
+        notes.append("转塔没查：机床文件没写刀具一侧的部件，也没有类别（role）为 turret 的部件：刀架、刀具碰卡盘、工件没查")
     return notes
 
 
@@ -364,6 +392,10 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
     margin = float(cfg.get("clearance_mm", DEFAULT_CLEARANCE_MM))
     floor = max(margin, 0.02) / 2                      # 离得近时每步最多挪这么多（见上面的说明）
     step = float(cfg.get("step_mm", 5.0))
+    from analysis.cam import dynamics as D
+
+    tilt_rule = D.tilt_rule(machine)                  # ADR-0161 D1：倾斜面两组解挑哪组
+    tilt_amb = None                                   # 倾斜面两组解都可行、机床文件又没写挑解规则时，仿真挑的那组（报未知用）
     comps, notes = components(machine)
     notes += component_gaps(machine)
     checks = [{"line": None, "level": "unknown", "text": n} for n in notes]
@@ -560,13 +592,18 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
             else:
                 tips = [(np.array([p[0] / 2, 0.0, p[2]]) if lathe else p) + off for p in (a_, b_)]
                 qe = []
+                tilt_mv = not lathe and not live and mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9
+                if tilt_mv and tilt_rule is None and tilt_amb is None:
+                    grp = K.feasible_groups(mach_u, tips[0], w, L, prefer)
+                    if len(grp) > 1:
+                        tilt_amb = K.inverse(mach_u, tips[0], w, L, prefer=prefer)
                 for tip in tips:
                     pref = prefer
                     if lathe and any(a["id"] == "C" for a in machine["axes"]):
                         pref = {**prefer, "C": 0.0}          # 车削、定位段：程序里 Y = 0，C 停在哪不影响回转体的碰撞，按 C0 算
                         if mv.get("b_deg") is not None:      # B 轴车削（ADR-0106 C4a）：B 按程序里写的角度
                             pref["B"] = float(mv["b_deg"])
-                    prefer = K.inverse(mach_u, tip, w, L, prefer=pref)
+                    prefer = K.inverse(mach_u, tip, w, L, prefer=pref, rule=tilt_rule if tilt_mv else None)
                     qe.append(prefer)
                 pieces = [{"rtcp": False, "q0": qe[0], "q1": qe[1], "g0": 0.0, "g1": 1.0}]
                 if mv["t"] == "rapid" and not mv.get("home") and not live:
@@ -584,7 +621,7 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
                     p = a_ + (b_ - a_) * (j / k_old)
                     tip = (np.array([p[0] / 2, 0.0, p[2]]) if lathe else p) + off
                     try:
-                        pref = K.inverse(mach_u, tip, w, L, prefer=pref)
+                        pref = K.inverse(mach_u, tip, w, L, prefer=pref, rule=tilt_rule if tilt_mv else None)
                     except K.KinematicsError:
                         break
                     n += 1
@@ -710,6 +747,12 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
     if millturn:
         checks.append({"line": None, "level": "unknown",
                        "text": "车铣的铣削段（极坐标、圆柱插补）：C 轴、动力刀的整机仿真还没做（ADR-0106 C2b），碰撞和超程没查"})
+    if tilt_amb is not None:
+        rot = [a["id"] for a in machine["axes"] if a["type"] == "rotary"]
+        grp = ", ".join(f"{r} = {tilt_amb.get(r, 0.0):g}°" for r in rot)
+        checks.append({"line": None, "level": "unknown",
+                       "text": f"未知：倾斜面回转轴取哪组由数控系统参数定，仿真按 {grp} 这组，首件确认"
+                               "（机床文件没写 tilt_solution，另一组解在行程内也可行）"})
     if approach == "tilt":
         checks.append({"line": None, "level": "unknown",
                        "text": "倾斜面：转回转轴后到第一次下刀那几段，刀具在机床 Z 原点，实际走法由数控系统的倾斜面功能定，整机仿真没查；首件单段确认"})
@@ -724,7 +767,8 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
             c["text"] += f"；同样的问题共 {len(lines)} 行"
     status = "error" if any(c["level"] == "error" for c in checks) else "unknown" if any(c["level"] != "info" for c in checks) else "pass"
     tool_fp = {str(k): {"tool": v["tool"], "L": v["L"]} for k, v in specs.items()}
-    return {"status": status, "checks": checks, "samples": n, "evals": n_evals,
+    from analysis.cam import fixture as _FX
+    return {"status": status, "checks": checks, "samples": n, "evals": n_evals, "calibration": _FX.calibration_info(machine),
             "tool_d": {t: v["tool"].get("diameter_mm") for t, v in specs.items()},
             "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp), "_keys": keys}
 

@@ -172,3 +172,77 @@ def test_template_and_swaps_come_back_after_reopening(tmp_path):
         assert D.record(doc, g, "elbow")["component"] == comp["id"]
     finally:
         FreeCAD.closeDocument(doc.Name)
+
+
+def test_motor_reducer_set_sits_on_the_joint_and_comes_back_after_reopening(tmp_path):
+    """ADR-0142 第 11 节三、四：电机、转接件、减速器拼成一体，减速器输出端面在关节位置、轴线对准关节轴，电机与减速器同轴；
+    跟着上一个连杆走；存盘再打开还是同一套（按尺寸生成的转接板照记）、位置一样；换回原样删掉"""
+    pytest.importorskip("FreeCAD")
+    pytest.importorskip("mujoco")
+    import FreeCAD
+    from engine_helpers import FIXTURES
+
+    from freecad_addon.core import template_combo as C
+    from freecad_addon.core import template_fetch
+    from freecad_addon.core import template_load as L
+    from freecad_addon.core.system_layout import layout_system
+    from freecad_addon.core.template_model import TemplateModel
+    from freecad_addon.fc import template_doc as D
+    from tests.test_template_load import ARM2
+
+    lib = [c for c in FIXTURES.values() if "plate" not in c["id"]]              # 转接板只能按尺寸生成
+    lookup = {c["id"]: c for c in lib}
+    motor, reducer = lookup["test.servo_motor.test-vendor.m200"], lookup["test.reducer.test-vendor.r25-100"]
+    r = C.judge_pair(L.Need(joint="elbow", cont_nm=8.0, peak_nm=20.0), motor, reducer, lib, speed_rpm=20.0)
+    assert r["generated"]
+    comps, _ = C.regenerate(r["system"], lookup.get)
+    scene, _ = layout_system(C.mechanical_system(r["system"]), comps.get)
+    _, out_org, out_axis = scene.port_world("reducer.output_flange")
+    _, shaft_org, shaft_axis = scene.port_world("motor.shaft")
+
+    t, fetch = _fake_template(ARM2)
+    cache = tmp_path / "cache"
+    model = TemplateModel(template_fetch.download(t, fetch=fetch, root=cache))
+    doc = FreeCAD.newDocument("TplSet")
+    g = D.place(model, "Arm2", doc, template_id=t["id"])
+    D.set_joints(doc, g, {"shoulder": 0.0, "elbow": 0.0})
+    settings = {"payload_kg": 0.0, "safety_factor": 1.2, "speed_rpm": 20.0}
+    o = doc.getObject(D.swap_combo(doc, g, "elbow", r["system"], comps.get, settings))
+    assert o.Shape.Volume > 0 and len(o.Shape.Solids) >= 3                      # 电机、转接板、减速器
+
+    def check_on_joint():
+        anchor, axis, _ = model.joint_frame("elbow")
+        assert tuple(o.Placement.multVec(FreeCAD.Vector(*out_org))) == pytest.approx(anchor, abs=1e-6)
+        assert tuple(o.Placement.Rotation.multVec(FreeCAD.Vector(*out_axis))) == pytest.approx(axis, abs=1e-9)
+        s_axis = o.Placement.Rotation.multVec(FreeCAD.Vector(*shaft_axis))
+        s_org = o.Placement.multVec(FreeCAD.Vector(*shaft_org))
+        assert abs(abs(s_axis.dot(FreeCAD.Vector(*axis))) - 1) < 1e-9             # 电机轴与关节轴平行
+        off = s_org - FreeCAD.Vector(*anchor)
+        assert (off - FreeCAD.Vector(*axis) * off.dot(FreeCAD.Vector(*axis))).Length < 1e-6   # 且在同一条轴线上
+
+    try:
+        check_on_joint()
+        D.set_joints(doc, g, {"shoulder": -90.0})
+        check_on_joint()
+        before = FreeCAD.Placement(o.Placement)
+        rec = D.record(doc, g, "elbow")
+        assert rec["component"] == f"{motor['id']}+{reducer['id']}" and rec["set"]["system"]["components"]
+        path = str(tmp_path / "set.FCStd")
+        doc.saveAs(path)
+    finally:
+        FreeCAD.closeDocument(doc.Name)
+
+    doc = FreeCAD.openDocument(path)
+    try:
+        assert D.restore(doc, catalog={t["id"]: t}.get, root=cache) == [g]
+        rec = D.record(doc, g, "elbow")
+        assert rec["set"]["system"]["components"] == r["system"]["components"]
+        assert rec["settings"] == settings and rec["result"] is None
+        o = doc.getObject(rec["object"])
+        assert o.Placement.isSame(before, 1e-6)
+        model = D.PLACED[(doc.Name, g)]
+        D.set_joints(doc, g, {"shoulder": 30.0})
+        check_on_joint()
+        assert D.unswap(doc, g, "elbow") and not [x for x in doc.Objects if getattr(x, "FapJoint", None)]
+    finally:
+        FreeCAD.closeDocument(doc.Name)

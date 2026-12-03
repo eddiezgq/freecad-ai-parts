@@ -1510,6 +1510,20 @@ ADR-0161 的 A1–A7 落地（字段早已在 schema 里，本次只写实现）
 - **A7 伺服**：车螺纹时有 `servo_time_const_s`（或 1/`position_loop_gain_per_s`）：δ1 = vT(ln(1/a) − 1 + a)（a = 1 %）与现有引入长比，不够报提示（起刀处导程误差、轴向偏差、该引入长允许的最高转速），收尾 δ2 = vT 报一条提示；没有则报“没有伺服时间常数，起刀处导程误差没算”，引入长仍是原来的 max(2L, clear)，没有自动加长。
 - 示例机床文件没改（改了会动所有时间数）；标准题用示例机床副本（新字段写在测试里），真实机床用临时文件夹里带出处的副本。标准题 `tests/test_cam_machine_motion_0161.py`，验证手册 CAM-172 起。
 
+### 《CAM》书查出的问题 ADR-0161 实现 ②：卡盘与标定（2026-12-02，不改决策、不改 schema）
+
+ADR-0161 的 B1–B6、C1–C2、G1 落地。读字段只走新模块 `analysis/cam/fixture.py`，出处规则同 `dynamics.sourced`（真实机床没有 `field_sources` 出处的字段当它不存在，`fixture.unsourced_fields` 列给机床窗口）。
+
+- **B 组夹持力**（`fixture.clamp_checks`，`__init__._chuck_clamp` 挂在 `_turn` 每次装夹的功率检查之后）：书命题 31.5.1 `F_sp = S_z/μ · √((F_c·D/d)² + F_f²)`、式 31.5.2、31.5.3 `F_sp0 = S_sp·(F_sp + (πn/30)²·Σmr) ≤ F_0`。主切削力按 Kienzle（`power` 的材料行）、主偏角 κr 缺省 90°（同 `power.turning_kw`，作业 `machine_sim.chuck.kappa_deg` 可改）；D：粗车取毛坯直径、精车取这次装夹轮廓最大直径；d：第一次装夹夹毛坯直径，调头装夹取零件右端卡爪夹持长度内的最小直径（`grip_diameter`，偏保守）；n：粗车按 vc 在 D 上算、不超过工序最高转速。**只在作业写了 `machine_sim.chuck`（有装夹要查）时查**，没写的作业不受影响。
+  没有缺省的输入（缺了夹持力报**一条**未知，列出缺哪几项）：B5 摩擦系数 `machine_sim.chuck.friction_coeff`（(0, 1)）+ `friction_source`（非空）；安全系数 S_z、S_sp——仓库里没有企业配置机制，按 ADR 决定 3 加了作业入口 `machine_sim.safety {s_z, s_sp, source}`（各 ≥ 1、出处非空），企业配置机制建起来后再改读那里；B1 卡盘最大夹持力；材料行（Kienzle）。另加两个可选作业项：`feed_force_ratio`（进给力 / 主切削力：书的 0.4 是“本书设定”，不能当缺省，没填时只算扭矩部分，扭矩部分够也只报未知，不够仍是错误）和 `kappa_deg`。
+  B3 缺（也没有 B6）：离心力未知；但“没算的离心力、进给力只会让需要的夹持力更大”，已经超过 F_0 的仍报错误，不降成未知。B6 `machine_sim.chuck.jaw_mass_moment_kg_mm` 给了就覆盖 B3。B4 是软爪且作业没填 B6：提示（warn）软爪质量矩要另填；B4 没写不提示。B2 卡盘最高转速：工序最高转速（`prog.ops` 里 G50 / G97 的 S）超过它报错误；B2 没写另报“卡盘转速没查”，主轴转速比较照旧。副主轴一侧的背面加工读 `sub_spindle.chuck`。每次装夹的明细放进程序结果 `chuck_check`（各工序 F_c、F_sp、离心力、F_sp0、F_0）。
+- **C1 零点修正**（`kinematics._motion`）：实际转角 = 指令 + `zero_offset_deg`。`chains()` 只在 `calibration.kind = measured`（真实机床还要有出处）时把修正带进轴，否则去掉（按名义值）；直线轴上写了也不认。逆解返回指令值（解出的实际转角减修正），所以 正解(逆解(…)) 仍是原点——RTCP 程序（刀尖点路径）不受修正影响，直接给回转轴指令值的程序（非 RTCP、3+2）受影响。标准题：A 轴 0.01° 的刀尖偏移与 ρ·δθ0（书式 18.7.4）一致（相对误差 1e-6）。
+- **C2 标定**：`fixture.calibration_info` 给 `{kind, text}`（“名义值” / “实测（日期，谁）”）；`machine_sim.run` 结果、程序结果的 `machine_sim.calibration` 带上。
+- **G1**：`fixture.lathe_x_wear(model)` → `"diameter"` / `"radius"` / `None`（没写、没出处 → None，补偿提议对 X 报未知）；本 PR 只做读取与标准题，ADR-0163 ③ 来用。
+- **行为变化**：没有。所有现有 CAM 测试不动照过；示例机床文件没改，所以示例没有新增的未知。唯一的新未知出现在“作业写了 `machine_sim.chuck` 的车削”：FreeCAD 车削作业的“夹具”一行会生成 `machine_sim.chuck`，计算后检查清单多“夹持力没查：没填摩擦系数…”“卡盘最高转速没写”两条未知（要逐条勾选确认后才出正式程序，书稿 P0-3）；作业面板里还没有填摩擦系数、安全系数的入口，要在这一行体验之前补（下面“没做”）。FreeCAD 测试本机没有 FreeCAD，没跑；这几个测试都是 `_ack_and_recalc` 逐条确认全部未知后再断言，新增的未知会被一并确认，没有断言具体未知条数的地方（已逐个 grep）。
+- **没做**：机床窗口“卡盘”“动态与标定”页；作业面板里填摩擦系数、安全系数、进给力比、软爪质量矩的入口（现在只能写作业设置 / 脚本）；精车只按最大直径一点查（没沿切削路径找最坏点）；铣削平口钳夹持力（31.6 节）；悬伸挠度（31-④）；整机仿真里非 RTCP 五轴程序在零点修正下的端到端偏差没有单独的标准题（运动学层有）。
+- 标准题 `tests/test_cam_chuck_calib_0161.py`（CAM-201 起）：数取书稿 31.5 节与附录 F.31.3（ZA5-6-46 公开说明书的 4800 kgf、6000 rpm、1/3 规则反推 79.49 kg·mm；安全系数 1.5、μ 0.1、进给力比 0.4 是本书设定，只在测试里）。**书稿附录写“改夹 Ø40 段或 ap 减半后通过”，按同一组数算：ap 减半通过；改夹 Ø40 段起动前要 50.9 kN，仍大于 47.07 kN，不通过**（夹得住所需的夹持直径要接近毛坯 Ø44，Ø44 恰在边上：47.05 kN 对 47.07 kN）。测试里只断言“夹 Ø40 比夹 Ø24 需要的力小”，不断言它通过；这条请书稿窗口核对。
+
 ### 《CAM》书查出的问题 ADR-0162 实现 ①：切削参数与 P1-H 选刀（2026-12-02）
 
 ADR-0162 的 T1–T3（schema 已在 #911 合并）与问题处理方案的 P1-H 合并做；T4–T10（过中心、端面槽、镗杆、实测刀径）是下一个 PR。不改 schema、不改决策。
@@ -1531,3 +1545,13 @@ ADR-0162 的 T1–T3（schema 已在 #911 合并）与问题处理方案的 P1-H
 - FreeCAD 工序（`cam_objects.check_op`、工序面板、起草 `cam_doc._cut`、点面加工序、仿真核 ap/ae 上限）取样本条目和核对参数都按工序的工况（`operation_for`），与起草一致：面铣、铣槽不再拿侧铣的范围去核（第一次 CI 面铣 fz 0.08 被侧铣范围 0.03–0.06 判错误）。车铣中心动力刀工序（live_face、live_keyway、live_flat）还没进工况表，仍按侧铣，下一个 PR 处理
 - **没做**：32-④（两种材质合并，要 `grade` 字段）、32-⑧（mill 模式误报缺省教学示意值）、32-⑨（入库漏 Ø20 行）、16-②（清根）、16-③（提示文字）：不在本包。
 - 标准题 `tests/test_cam_tool_cutting_0162.py`（CAM-191–200）：数取书稿附录 F.32.3、F.16.3 与 results/ch32、results/ch16。
+
+### 《CAM》书查出的问题 ADR-0161 实现 ③：挑解与部件（2026-12-02，不改决策、不改 schema）
+
+ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`（`tilt_rule`、`component_role`、`sub_spindle_time`）：真实机床里没有 `field_sources` 出处的这三类字段当它不存在，`unsourced_fields` 也列出。
+
+- **D1 挑解**（整机仿真一侧）：`kinematics.inverse(…, rule=)`——写了 `tilt_solution` 就按规则挑再查行程，挑中的那组超程就报错误，不改挑另一组（数控系统也不会）：`shortest` 取离上一位置最近的一组（第一道工序以回转轴零位为准）；`master_pos` / `master_neg` 取 `master_axis` 角度 ≥ 0 / ≤ 0 的一组。没写（或写得不全：`master_*` 的轴不在机床里或不是回转轴）：照旧先要行程内的、再取最近的，并且仅当程序有倾斜面（刀轴不是 Z 的非联动走刀）、两组解在行程内**都**可行时报“未知：倾斜面回转轴取哪组由数控系统参数定，仿真按 A = …, C = … 这组，首件确认”（`kinematics.feasible_groups`，只报一次，写的是仿真实际挑的那组）；只有一组可行时不报。联动（RTCP / 非 RTCP）的五轴走刀不受规则影响。
+- **E1 部件类别**（`machine_sim.component_gaps`）：一个部件都没有——仍是原来那一条（P0 第 4 包），不重复；有部件、都没标 `role`（或标了但真实机床没出处）——报“部件没分类别，判不了哪类缺了”，并照旧按“跟着哪一侧动”查一遍；标了一部分——没标的列出来，已标的按类别查；都标了——铣床查 `spindle_head`、`table` 或 `rotary_table`，车床查 `turret`，缺哪类报哪类（“主轴头没查”“工作台、转台没查”“转塔没查”）。**对 ADR 的解读**：车铣中心的刀具一侧认 `spindle_head` 或 `turret`（动力刀装在转塔上），工件一侧认 `table`、`rotary_table` 或 `chuck`（车铣中心靠卡盘夹工件）——否则示例车铣中心永远报缺工作台。示例机床 EX-5AX-AC、EX-5AX-BC、EX-VMC、EX-MT-B / CY / TS / TT 的部件补了 `role`（示例可补字段）；真实机床文件一律没动（它们本来就没有部件）。
+- **F1 节拍**（`channels.report`）：副主轴的 `clamp_s`、`sync_s`、`bar_feed_s` 写了的计入交接时间（`sub_extra_s`、`transfer_s`、`cycle_s`、`single_s`）；缺的不估，`cycle_model` 为 `lower_bound`、`cycle_unknown` 列缺哪几项，每缺一项在程序检查里报一条未知（写明节拍是下限）；0 算写了。三项都有 `cycle_model` 为 `complete`。示例 EX-MT-TT 没补这三项（补了会动所有节拍数），所以示例双主轴程序的节拍现在带三条未知。
+- **后处理没动**（`postproc.py` 的 `_sie_tilt`、`_kl_tilt`，M43 窗口的文件）：D1 的另一半——海德汉按 `master_pos` / `master_neg` 写 `SEQ+` / `SEQ-`、西门子按 `siemens_ref_axis` 写 `_DIR = ±1`、FANUC 在程序头注明“挑解依赖数控系统参数”、`shortest` 时不写——交 M43 做；仿真与后处理读同一个字段（`dynamics.tilt_rule`）。
+- 标准题 `tests/test_cam_tilt_parts_0161.py`（17-①：EX-5AX-AC 副本、A 行程放宽到 ±120°、Y 行程 −250 ~ 20 不对称，master_pos 通过、master_neg / shortest 超程 Y = 141.42，没写规则只有一组可行不报；26-④；24-③），验证手册 CAM-220 起。

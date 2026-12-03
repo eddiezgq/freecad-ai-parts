@@ -345,3 +345,22 @@ def test_panel_one_sentence_draft(gui):
         assert not panel.draft_ok.isEnabled() and "重力方向" in panel.status.text()
     finally:
         panel.close()
+
+
+def test_panel_without_ai_key_says_where_to_enter_it(gui):
+    """0.7 帮助录屏（2026-12-02）：问渠 CAD 没填密钥时点“用一句话起草…”，取客户端抛 GatewayError，界面没任何反应；
+    提示里说的“设置 AI 密钥…”菜单在问渠 CAD 的 AI Parts 里也没有（那里叫“首次设置”）"""
+    from assist.i18n import has_cjk, t_block
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+    from llm_gateway import GatewayError
+
+    def no_key():
+        raise GatewayError("没有可用的 AI 模型")
+
+    panel = MbdAssemblyPanel(client_factory=no_key)
+    try:
+        assert panel.start_draft("曲柄滑块：曲柄长 30 mm") is False
+        assert not panel.busy and "首次设置" in panel.status.text() and "设置 AI 密钥" in panel.status.text()
+        assert not has_cjk(t_block(panel.status.text(), "en")), t_block(panel.status.text(), "en")
+    finally:
+        panel.close()
