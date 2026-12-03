@@ -30,6 +30,7 @@ llm = [
 mbd = [
     "fmpy==0.3.32",            # D7：FMU 联合仿真（ADR-0097 补充十七）
     "mujoco==3.14.0",          # 3.17 改了 equality 的 data 长度，analysis/mbd 的约束写法不兼容；与 factory/digital/requirements.txt 同版本
+    "numba>=0.61",             # 问渠 CAD 0.7.3：约束计算编译成机器码（analysis/mbd/dae/fast.py）；没装照常用 numpy 版，只是慢
 ]
 fea = [
     "gmsh>=4.13",

@@ -74,6 +74,24 @@ def B_batch(P, a):
     return 2 * np.concatenate([col0[:, :, None], rest], axis=2)
 
 
+def _fast_on() -> bool:
+    """编译版约束（analysis/mbd/dae/fast.py）：装了 numba 就用；FAP_MBD_FAST=0 关掉（对比、排错用）"""
+    import os
+
+    if os.environ.get("FAP_MBD_FAST", "1") == "0":
+        return False
+    from analysis.mbd.dae import fast as FA
+
+    return FA.AVAILABLE
+
+
+def _fa_args(plan):
+    from analysis.mbd.dae import fast as FA
+
+    kind, bi, bj, ri, _rj, si, sj, ai, aj, kk = FA.plan_arrays(plan)
+    return kind, bi, bj, ri, si, sj, ai, aj, kk
+
+
 # ---------------------------------------------------------------- 向量射流（值、一阶、二阶系数）
 class V:
     __slots__ = ("d", "dd", "v")
@@ -374,6 +392,14 @@ class System:
             out[:, plan["other"]] = np.array([[j.v, j.d, j.dd] for j in js]).T
         if not len(plan["vec"]):
             return out
+        if _fast_on():                                   # 问渠 CAD 0.7.3：编译版（公式相同）
+            from analysis.mbd.dae import fast as FA
+
+            qq = np.ascontiguousarray(q, float)
+            qqd = np.zeros(self.n) if qd is None else np.ascontiguousarray(qd, float)
+            mv = qd is not None and need >= 2 and bool(np.any(qqd[:7 * self.nb]))
+            out[:, plan["vec"]] = FA.phi3(qq, qqd, self.nb, mv, qd is not None and need >= 2, *_fa_args(plan))
+            return out
         R0, R1, A0, A1, A2 = self._bodies_b(q, qd)
         moving = A1 is not None and need >= 2
 
@@ -438,6 +464,12 @@ class System:
         Jm = np.zeros((len(rows), self.n))
         if plan["other"]:
             Jm[plan["other"]] = self._jac_rows(q, t, [rows[n_] for n_ in plan["other"]])
+        if _fast_on():
+            from analysis.mbd.dae import fast as FA
+
+            kind, bi, bj, ri, rj, si, sj, ai, aj, kk = FA.plan_arrays(plan)
+            FA.jac(np.ascontiguousarray(q, float), Jm, plan["vec"].astype(np.int64), self.nb, kind, bi, bj, ri, rj, si, sj, ai, aj, kk)
+            return Jm
         nb = self.nb
         P = q[:7 * nb].reshape(nb, 7)
         Pp = np.vstack([P[:, 3:], [1.0, 0, 0, 0]])
