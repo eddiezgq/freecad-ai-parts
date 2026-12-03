@@ -1,0 +1,279 @@
+"""气动、液压夹紧（ADR-0164 第 9 节）：数表插值（手算）、元件生成的核对、F3 里液压支撑的承载上限（手算）、
+拼装搜索里的转角缸（臂长、扫掠区）和液压支撑、压力范围与表外的判定。数值只用于测试，不是厂商数据。
+不联网、不需要 FreeCAD。"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from dataclasses import replace
+
+import pytest
+
+from engine.fixture import elements as E
+from engine.fixture import plan as P
+from engine.fixture.assemble import (
+    Box,
+    ClampZone,
+    LocPoint,
+    Part,
+    Placed,
+    Problem,
+    WorkZone,
+    _powered_envelope,
+    checks,
+    elem_info,
+    search,
+)
+from engine.result import FAIL, PASS, UNKNOWN
+from engine.workholding import tables
+from engine.workholding.clamping import Clamp, Friction, Load, LoadCase, Support, check_clamping, gravity
+from engine.workholding.contacts import Contact
+from tests.test_fixture_assemble import LIB, PLATES, SLIDE
+
+HS = E.HoleSystem(50, 50, 12, "M12")
+FORCE = [[10, 40, 4000], [10, 120, 2000], [25, 40, 10000], [25, 120, 5000]]   # 测试用，不是厂商数据
+
+
+def el(kind, L, W, H, **kw):
+    return E.element(kind, system=HS, length_mm=L, width_mm=W, height_mm=H, **kw)
+
+
+SWING_CLAMP = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
+                 swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25),
+                 clamping_force_table=FORCE)
+WORK_SUPPORT = el("hydraulic_work_support", 40, 40, 40, height_range_mm=(40, 48), operating_pressure_range_mpa=(5, 25),
+                  support_load_table=[[10, 3000], [25, 7500]])
+
+
+# ---------- 数表插值 ----------
+
+def test_force_table_interpolation_by_hand():
+    """先按臂长、再按压力线性插值：16 MPa、臂长 80 mm →
+    10 MPa 时 (4000 + 2000)/2 = 3000，25 MPa 时 (10000 + 5000)/2 = 7500，按压力 3000 + 4500 × 6/15 = 4800 N"""
+    rows = tables.check_table(FORCE, 3, "夹紧力表")
+    assert tables.clamping_force(rows, 16, 80) == pytest.approx(4800)
+    assert tables.clamping_force(rows, 10, 40) == pytest.approx(4000)        # 表里的点照原样
+    assert tables.clamping_force(rows, 25, 120) == pytest.approx(5000)
+
+
+def test_outside_the_table_is_none_not_extrapolated():
+    rows = tables.check_table(FORCE, 3, "夹紧力表")
+    for p, arm in ((9.9, 80), (25.1, 80), (16, 39), (16, 121)):
+        assert tables.clamping_force(rows, p, arm) is None
+    # 两个压力下臂长的范围不同：有一边够不着就不插值
+    uneven = tables.check_table([[10, 40, 4000], [10, 80, 3000], [25, 40, 10000], [25, 120, 5000]], 3, "夹紧力表")
+    assert tables.clamping_force(uneven, 16, 100) is None
+    load = tables.check_table([[10, 3000], [25, 7500]], 2, "承载表")
+    assert tables.support_load(load, 16) == pytest.approx(3000 + 4500 * 6 / 15)
+    assert tables.support_load(load, 26) is None
+
+
+@pytest.mark.parametrize("rows, match", [
+    ([[10, 40, 4000]], "至少要两行"),
+    ([[10, 40], [25, 40]], "每行要 3 个数"),
+    ([[10, 40, 4000], [10, 40, 5000]], "重复"),
+    ([[10, 40, 4000], [25, -1, 5000]], "臂长"),
+    ([[10, 40, 4000], [25, 40, float("nan")]], "有限数"),
+    ([[0, 40, 4000], [25, 40, 5000]], "为正"),
+])
+def test_bad_tables_are_refused(rows, match):
+    with pytest.raises(ValueError, match=match):
+        tables.check_table(rows, 3, "夹紧力表")
+
+
+# ---------- 元件生成 ----------
+
+def test_generated_powered_elements_carry_actuation_and_tables():
+    p = SWING_CLAMP["params"]
+    assert p["actuation"]["value"] == "hydraulic" and p["clamping_force_table"]["value"] == sorted(FORCE)
+    assert el("pneumatic_cylinder", 50, 40, 60)["params"]["actuation"]["value"] == "pneumatic"
+    assert "actuation" not in el("clamp_strap", 80, 30, 30)["params"]                 # 第 1a 步的元件不变
+    assert E.regenerate(SWING_CLAMP) == SWING_CLAMP and E.regenerate(WORK_SUPPORT) == WORK_SUPPORT
+
+
+@pytest.mark.parametrize("kind, kw, match", [
+    ("clamp_strap", {"clamping_force_table": FORCE}, "只有气动、液压缸有夹紧力表"),
+    ("hydraulic_block_cylinder", {"clamping_force_table": FORCE}, "臂长写 0"),
+    ("hydraulic_swing_clamp", {"clamping_force_table": [[10, 0, 4000], [25, 0, 9000]]}, "臂长要为正"),
+    ("hydraulic_swing_clamp", {"clamp_reach_mm": 50}, "允许臂长"),
+    ("hydraulic_swing_clamp", {"swing_direction": "left"}, "cw"),
+    ("hydraulic_swing_clamp", {"swing_angle_deg": 200}, "180"),
+    ("hydraulic_block_cylinder", {"swing_angle_deg": 90}, "只有转角缸有转角"),
+    ("hydraulic_swing_clamp", {"clamping_force_n": 5000, "clamping_force_condition": "x"}, "单个夹紧力"),
+    ("hydraulic_swing_clamp", {"operating_pressure_range_mpa": (25, 5)}, "工作压力范围"),
+    ("clamp_strap", {"operating_pressure_range_mpa": (5, 25)}, "只有气动、液压元件"),
+    ("hydraulic_swing_clamp", {"support_load_table": [[10, 1], [20, 2]]}, "只有液压支撑有承载表"),
+])
+def test_wrong_powered_options_are_refused(kind, kw, match):
+    with pytest.raises(E.FixtureError, match=match):
+        el(kind, 60, 60, 70, **kw)
+
+
+def test_work_support_needs_its_height_range():
+    with pytest.raises(E.FixtureError, match="液压支撑要给高度调节范围"):
+        el("hydraulic_work_support", 40, 40, 40)
+
+
+# ---------- F3：液压支撑的承载上限 ----------
+
+def test_capped_supports_limit_the_load_by_hand():
+    """三个无摩擦支承，每个上限 1000 N；夹紧 1000 N、向下的载荷 500 N 都在三点的形心上：
+    支承合力最多 3000 N → s* = (3000 − 1000) / 500 = 4；不设上限时向下的载荷被顶住，与大小无关"""
+    free = Friction(0.0, "测试用：按无摩擦")
+    pts = ((20, 10), (80, 10), (50, 50))
+    c = (50.0, 70 / 3)
+
+    def sup(cap):
+        return [Support(Contact.make(f"A{i}", (x, y, 0), (0, 0, 1)), free, cap) for i, (x, y) in enumerate(pts, 1)]
+    clamp = [Clamp(Contact.make("Q", (*c, 40), (0, 0, -1)), 1000.0, free, "测试用")]
+    case = [LoadCase("下压", (Load("下压", (0, 0, -500), (*c, 40)),))]
+    assert check_clamping(sup(1000.0), clamp, case).s_star == pytest.approx(4.0, rel=1e-6)
+    assert math.isinf(check_clamping(sup(None), clamp, case).s_star)
+    with pytest.raises(ValueError, match="上限"):
+        check_clamping(sup(-1.0), clamp, case)
+
+
+# ---------- 转角缸的扫掠区 ----------
+
+def test_swing_sweep_box_by_hand():
+    """孔在原点，臂沿 +x 长 50；臂宽 t = 60（缸体长、宽中小的），半宽 30，扇形半径 50 + 30 = 80。
+    压下时顺时针转 90° → 松开的位置在 +y 一侧：x ∈ [−30, 110]，y ∈ [−30, 110]；逆时针时 y ∈ [−110, 30]。
+    高度：压紧高度 100 到 100 + 行程 12 + 臂厚 60 = 172"""
+    e = elem_info(SWING_CLAMP)
+    for direction, ylo, yhi in (("cw", -30, 110), ("ccw", -110, 30)):
+        top = Placed(replace(e, reach=50.0, swing=(90.0, direction)), (0.0, 0.0, 0.0), 0)
+        _, sweep = _powered_envelope(top, (50.0, 0.0, 100.0))
+        assert sweep.lo == pytest.approx((-30, ylo, 100)) and sweep.hi == pytest.approx((110, yhi, 172))
+
+
+# ---------- 拼装搜索 ----------
+
+def box_problem(work=1, act="hydraulic", pressures=None, stock_extra=(SWING_CLAMP, WORK_SUPPORT)):
+    L, W, H = 150, 100, 80
+    pts = [LocPoint("A1", (20, 15, 0), (0, 0, 1), SLIDE), LocPoint("A2", (L - 20, 15, 0), (0, 0, 1), SLIDE),
+           LocPoint("A3", (L / 2, W - 15, 0), (0, 0, 1), SLIDE),
+           LocPoint("B1", (30, 0, 20), (0, 1, 0), SLIDE), LocPoint("B2", (L - 30, 0, 20), (0, 1, 0), SLIDE),
+           LocPoint("C1", (0, W / 2, 20), (1, 0, 0), SLIDE)]
+    zone = ClampZone("压紧", ((10, 10), (L - 10, 10), (L - 10, W - 10), (10, W - 10)), H, 2, 5.0)
+    wz = [WorkZone("液压支撑", ((10, 10), (L - 10, 10), (L - 10, W - 10), (10, W - 10)), 0.0, work, 5.0)] if work else []
+    lib = [*LIB, *stock_extra]
+    return Problem(Part("箱体 A", [Box((0, 0, 0), (L, W, H))]), pts, [zone], {c["id"]: 4 for c in lib},
+                   {c["id"]: c for c in lib}, wz, act, dict(pressures if pressures is not None else {"hydraulic": 16}))
+
+
+def _inside(q, poly, margin):
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    return min(xs) + margin - 1e-6 <= q[0] <= max(xs) - margin + 1e-6 and min(ys) + margin - 1e-6 <= q[1] <= max(ys) - margin + 1e-6
+
+
+def test_swing_clamps_and_work_support_assemble_and_check_out():
+    prob = box_problem()
+    a = search(PLATES, prob)
+    assert a.status == "ok", a.stuck
+    rot, tx, ty, z0 = a.pose
+    clamps = [c for c in a.columns if c.press]
+    works = [c for c in a.columns if c.parts[-1].elem.kind == "hydraulic_work_support"]
+    assert len(clamps) == 2 and all(c.parts[-1].elem.kind == "hydraulic_swing_clamp" for c in clamps)
+    assert len(works) == 1
+    # 独立核对：所有包络（含扫掠区）互不重叠、不碰零件；孔不重用
+    cs = [{0: (x, y), 90: (-y, x), 180: (-x, -y), 270: (y, -x)}[rot] for x in (0, 150) for y in (0, 100)]
+    part = Box((min(c[0] for c in cs) + tx, min(c[1] for c in cs) + ty, z0),
+               (max(c[0] for c in cs) + tx, max(c[1] for c in cs) + ty, z0 + 80))
+
+    def overlap(p, q):
+        return all(p.lo[k] < q.hi[k] - 1e-6 and q.lo[k] < p.hi[k] - 1e-6 for k in range(3))
+    holes = [h for c in a.columns for h in c.holes]
+    assert len(holes) == len(set(holes))
+    for c1, c2 in itertools.combinations(a.columns, 2):
+        assert not any(overlap(x, y) for p in c1.parts for q in c2.parts for x in p.boxes() for y in q.boxes())
+    for c in a.columns:
+        assert not any(overlap(x, part) for p in c.parts for x in p.boxes()), c.target
+    poly = [(part.lo[0] + 10, part.lo[1] + 10), (part.hi[0] - 10, part.hi[1] - 10)]
+    for c in clamps:
+        top = c.parts[-1]
+        assert top.sweep is not None and top.sweep.hi[2] == pytest.approx(c.press[2] + 12 + 60)
+        e = top.elem
+        assert 40 <= e.reach <= 120 and _inside(c.press, poly, 5.0)
+        # 取的是最短臂长：短 1 mm 就落不进区域
+        if e.reach - 1 >= 40:
+            mx, my = top.origin[0], top.origin[1]
+            d = ((c.press[0] - mx) / e.reach, (c.press[1] - my) / e.reach)
+            shorter = (mx + d[0] * (e.reach - 1), my + d[1] * (e.reach - 1))
+            assert not _inside(shorter, poly, 5.0)
+    w = works[0]
+    assert w.contact[2] == pytest.approx(z0) and _inside(w.contact, poly, 5.0)
+    assert any("液压系统压力调到 16 MPa" in s for s in a.steps)
+    assert "先给液压支撑通压锁住，再压紧" in a.steps[-1]
+    assert any("压臂长" in s for s in a.steps)
+
+    mu = Friction(0.15, "测试用")
+    cases = [LoadCase("横向", (Load("切削", (800, 300, -200), (75, 50, 80)), gravity(9.4, (75, 50, 40))))]
+    r = checks(a, mu, cases, 2.0, prob.pressures)
+    pw = r["气液压"]
+    assert pw.status == PASS
+    for c in clamps:                                                   # 夹紧力按压力、臂长手算插值
+        arm = c.parts[-1].elem.reach
+        want = ((4000 + (2000 - 4000) * (arm - 40) / 80) * 9 + (10000 + (5000 - 10000) * (arm - 40) / 80) * 6) / 15
+        assert any(f.measured == pytest.approx(want, rel=1e-6) for f in pw.findings)
+    assert any(f.measured == pytest.approx(4800) for f in pw.findings)       # 液压支撑承载 16 MPa
+    assert r["F3"].status in (PASS, FAIL) and r["F1"].status == PASS
+    assert any("扫过的区域" in f.message for f in r["F4"].findings)
+
+
+def test_actuation_filter_keeps_manual_clamps_out():
+    a = search(PLATES, box_problem(work=0))
+    assert a.status == "ok" and all(c.parts[-1].elem.actuation == "hydraulic" for c in a.columns if c.press)
+    m = search(PLATES, box_problem(work=0, act="manual"))
+    assert m.status == "ok" and all(c.parts[-1].elem.kind == "clamp_strap" for c in m.columns if c.press)
+
+
+def test_pressure_out_of_range_fails_and_missing_pressure_is_unknown():
+    a = search(PLATES, box_problem())
+    assert checks(a, pressures={"hydraulic": 30})["气液压"].status == FAIL
+    r = checks(a, pressures={})
+    assert r["气液压"].status == UNKNOWN
+    b = search(PLATES, box_problem(pressures={}))
+    assert any("液压系统压力没给" in s for s in b.steps)
+    mu = Friction(0.15, "测试用")
+    f3 = checks(a, mu, [LoadCase("x", (Load("切削", (500, 0, 0), (75, 50, 80)),))], None, {})["F3"]
+    assert f3.status == UNKNOWN and any("夹紧力" in f.message for f in f3.findings)
+    assert any("承载力不知道" in f.message for f in f3.findings)
+
+
+def test_outside_force_table_is_unknown():
+    """系统压力在工作压力范围里，但低于表里最低的压力：夹紧力判 unknown，不外推"""
+    a = search(PLATES, box_problem())
+    r = checks(a, pressures={"hydraulic": 6})
+    assert r["气液压"].status == UNKNOWN and any("表外" in f.message for f in r["气液压"].findings)
+
+
+def test_swing_clamp_missing_swing_data_is_skipped_with_a_note():
+    bare = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120))
+    a = search(PLATES, box_problem(work=0, stock_extra=(bare,)))
+    assert a.status == "stuck" and any("转角和转向" in v for v in a.stuck.values())
+
+
+def test_work_support_that_cannot_reach_is_reported():
+    short = el("hydraulic_work_support", 40, 40, 21, height_range_mm=(21, 28))      # 垫块都是 10 的倍数：叠不到
+    a = search(PLATES, box_problem(stock_extra=(SWING_CLAMP, short)))
+    assert a.status == "stuck" and "液压支撑" in a.stuck
+
+
+# ---------- 方案层 ----------
+
+def test_plan_with_hydraulic_settings():
+    part = P.PartDef("箱体 A", [Box((0, 0, 0), (150, 100, 80))], P.box_faces(150, 100, 80), (), 9.4)
+    cand = P.Candidate("液压", ("bottom", "front", "left"),
+                       [P.CandPoint("A1", "bottom", (20, 15, 0)), P.CandPoint("A2", "bottom", (130, 15, 0)),
+                        P.CandPoint("A3", "bottom", (75, 85, 0)), P.CandPoint("B1", "front", (30, 0, 20)),
+                        P.CandPoint("B2", "front", (120, 0, 20)), P.CandPoint("C1", "left", (0, 50, 20))], "top", 2)
+    lib = [*LIB, SWING_CLAMP, WORK_SUPPORT]
+    stock, comps = {c["id"]: 4 for c in lib}, {c["id"]: c for c in lib}
+    s = P.Settings(SLIDE, 3.0, 5.0, pressure_mpa={"hydraulic": 16}, clamp_actuation="hydraulic", work_supports=1)
+    ev = P.evaluate(cand, part, PLATES, stock, comps, s)
+    assert ev.passed and ev.results["气液压"].status == PASS
+    assert sum(c.parts[-1].elem.kind == "hydraulic_work_support" for c in ev.assembly.columns) == 1
+    bad = P.evaluate(cand, part, PLATES, stock, comps, P.Settings(SLIDE, 3.0, 5.0, pressure_mpa={"hydraulic": 30},
+                                                                    clamp_actuation="hydraulic"))
+    assert not bad.passed and P.verdict(bad) == "fail"

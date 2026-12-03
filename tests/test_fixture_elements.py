@@ -32,6 +32,17 @@ KIND_ARGS = {
     "side_clamp": {"length_mm": 50, "width_mm": 40, "height_mm": 30},
     "toggle_clamp": {"length_mm": 60, "width_mm": 40, "height_mm": 50},
     "connection_plate": {"length_mm": 150, "width_mm": 50, "height_mm": 20},
+    "hydraulic_swing_clamp": {"length_mm": 60, "width_mm": 60, "height_mm": 80, "clamp_height_range_mm": (90, 110),
+                              "arm_length_range_mm": (50, 120), "swing_angle_deg": 90, "swing_direction": "cw",
+                              "clamp_stroke_mm": 12, "operating_pressure_range_mpa": (5, 25),
+                              "clamping_force_table": [[10, 60, 3000], [25, 60, 7000], [10, 100, 2200], [25, 100, 5000]]},
+    "hydraulic_block_cylinder": {"length_mm": 60, "width_mm": 50, "height_mm": 60, "clamp_reach_mm": 40,
+                                 "clamping_force_table": [[10, 0, 4000], [25, 0, 10000]]},
+    "pneumatic_swing_clamp": {"length_mm": 50, "width_mm": 50, "height_mm": 80, "swing_angle_deg": 90,
+                              "swing_direction": "ccw"},
+    "pneumatic_cylinder": {"length_mm": 50, "width_mm": 40, "height_mm": 60, "operating_pressure_range_mpa": (0.3, 0.8)},
+    "hydraulic_work_support": {"length_mm": 40, "width_mm": 40, "height_mm": 60, "height_range_mm": (60, 68),
+                               "support_load_table": [[10, 4000], [25, 10000]]},
 }
 
 
