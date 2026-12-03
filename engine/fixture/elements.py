@@ -163,7 +163,7 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
             faces: tuple[str, ...] = ("front",), operating_pressure_range_mpa: tuple[float, float] | None = None,
             clamping_force_table=None, clamp_stroke_mm: float | None = None, swing_angle_deg: float | None = None,
             swing_direction: str | None = None, arm_length_range_mm: tuple[float, float] | None = None,
-            support_load_table=None) -> dict:
+            support_load_table=None, **shape) -> dict:
     """生成一个元件（组件 dict，合乎 schema/component.schema.json 与 fixture_element 品类）。
 
     长、宽、高为外形（高 = 安装面到工作面）。种类专属参数只在给出时写入；定位销须给销径，菱形销还须给圆弧带宽，
@@ -172,7 +172,8 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
 
     气动、液压元件（ADR-0164 第 9 节）：驱动方式由种类定；液压支撑和可调支承一样要给高度范围（柱塞能托到的高度）。
     工作压力范围、夹紧力表 [压力 MPa, 臂长 mm, 夹紧力 N]、承载表 [压力 MPa, 承载力 N]、压紧行程、转角缸的转角、转向、
-    允许臂长只在给出时写；块式缸、直压缸的夹紧力表臂长写 0，压紧点位置用 clamp_reach_mm。"""
+    允许臂长只在给出时写；块式缸、直压缸的夹紧力表臂长写 0，压紧点位置用 clamp_reach_mm。
+    外形（shape，见 SHAPE_PARAMS）：转角行程、缸体高与直径、法兰厚、活塞杆直径、压臂宽厚、压紧螺钉、柱塞直径，照厂商样本给。"""
     if kind not in KIND_TEXT:
         raise FixtureError(f"不认识的元件种类 {kind}")
     if material not in MATERIAL_TEXT:
@@ -247,6 +248,7 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
         params["max_load_n"] = _pv(float(max_load_n), "人给的允许载荷"); extra["load"] = max_load_n
     _powered(kind, params, extra, operating_pressure_range_mpa, clamping_force_table, clamp_stroke_mm, swing_angle_deg,
              swing_direction, arm_length_range_mm, support_load_table)
+    _shape(kind, params, extra, shape, L, W, H)
 
     ports: list[dict] = []
     if kind == "base_plate":
@@ -337,6 +339,51 @@ def _powered(kind, params, extra, pressure, table, stroke, angle, direction, arm
         extra["load_table"] = [list(r) for r in rows]
 
 
+# 外形参数（ADR-0164 第 9 节）：名 → (哪些种类有, 说明)
+SHAPE_PARAMS = {
+    "swing_stroke_mm": (SWING, "转角行程"),
+    "body_height_mm": (("hydraulic_work_support",), "缸体高"),
+    "body_diameter_mm": (tuple(ACTUATION), "缸体直径"),
+    "flange_thickness_mm": (tuple(ACTUATION), "法兰厚"),
+    "rod_diameter_mm": (POWERED_CLAMPS, "活塞杆直径"),
+    "arm_width_mm": (POWERED_CLAMPS, "压臂宽"),
+    "arm_thickness_mm": (POWERED_CLAMPS, "压臂厚"),
+    "contact_bolt_diameter_mm": (POWERED_CLAMPS, "压紧螺钉直径"),
+    "contact_bolt_length_mm": (POWERED_CLAMPS, "压紧螺钉伸出长"),
+    "plunger_diameter_mm": (("hydraulic_work_support",), "柱塞直径"),
+}
+
+
+def _shape(kind, params, extra, shape, L, W, H) -> None:
+    unknown = sorted(set(shape) - set(SHAPE_PARAMS))
+    if unknown:
+        raise TypeError(f"不认识的参数：{'、'.join(unknown)}")
+    got = {k: v for k, v in shape.items() if v is not None}
+    for k, v in got.items():
+        kinds, text = SHAPE_PARAMS[k]
+        if kind not in kinds:
+            raise FixtureError(f"{KIND_TEXT[kind]}没有{text}")
+        _positive(**{k: v})
+    body_h = got.get("body_height_mm", H)
+    if body_h > H + 1e-9:
+        raise FixtureError("缸体高不能超过元件的高（液压支撑柱塞最低时的高度）")
+    if "body_diameter_mm" in got:
+        if "flange_thickness_mm" not in got:
+            raise FixtureError("圆柱缸体要同时给法兰厚（缸体坐在法兰上）")
+        if got["body_diameter_mm"] > min(L, W) + 1e-9:
+            raise FixtureError("缸体直径不能大于法兰的长、宽")
+    if got.get("flange_thickness_mm", 0) >= body_h:
+        raise FixtureError("法兰厚要小于缸体高")
+    if got.get("contact_bolt_diameter_mm", 0) > got.get("arm_width_mm", math.inf):
+        raise FixtureError("压紧螺钉直径不能大于压臂宽")
+    if got.get("plunger_diameter_mm", 0) > got.get("body_diameter_mm", min(L, W)) + 1e-9:
+        raise FixtureError("柱塞直径不能大于缸体")
+    for k in SHAPE_PARAMS:
+        if k in got:
+            params[k] = _pv(float(got[k]), f"人给的{SHAPE_PARAMS[k][1]}（照厂商样本）")
+            extra[k] = got[k]
+
+
 # ---------------------------------------------------------------- 按自己的参数重算（存盘后恢复时核对）
 
 def regenerate(comp: Mapping) -> dict:
@@ -356,7 +403,8 @@ def regenerate(comp: Mapping) -> dict:
                     sv.get("system_name"), src)
     kw: dict = {}
     for name in ("pin_diameter_mm", "pin_land_width_mm", "v_angle_deg", "v_width_mm", "clamp_reach_mm", "max_load_n",
-                 "clamp_stroke_mm", "swing_angle_deg", "swing_direction", "clamping_force_table", "support_load_table"):
+                 "clamp_stroke_mm", "swing_angle_deg", "swing_direction", "clamping_force_table", "support_load_table",
+                 *SHAPE_PARAMS):
         if name in p:
             kw[name] = p[name]
     if "height_range_mm" in p:
@@ -383,6 +431,54 @@ def _p(comp: Mapping, name: str) -> float | None:
     return None if pv is None else pv["value"]
 
 
+def powered_parts(comp: Mapping, reach: float | None = None, press_z: float | None = None, arm_deg: float = 0.0,
+                  lift: float = 0.0) -> list[dict]:
+    """气动、液压元件的真实外形（元件坐标）：法兰 + 圆柱缸体（没给直径时为长 × 宽的方块缸体），
+    缸：活塞杆、压臂（转轴一端为半圆）、压紧螺钉；液压支撑：柱塞。外形参数缺哪项就不画那一部分。
+    reach、press_z：压臂长和压紧点高度（离安装面），默认取允许臂长或压紧距离的最小值、压紧高度范围的最小值；
+    arm_deg、lift：压臂绕缸轴转过的角度（逆时针为正）和抬起高度（动画用）"""
+    kind = comp["params"]["element_kind"]["value"]
+    L, W, H = (float(_p(comp, k)) for k in ("length_mm", "width_mm", "height_mm"))
+    g = {k: _p(comp, k) for k in SHAPE_PARAMS}
+    up = [0.0, 0.0, 1.0]
+    body_h = float(g["body_height_mm"] or H)
+    out: list[dict] = []
+    if g["body_diameter_mm"]:
+        ft = float(g["flange_thickness_mm"])
+        out.append({"shape": "box", "min_mm": [_r(-L / 2), _r(-W / 2), 0.0], "size_mm": [L, W, ft]})
+        out.append({"shape": "cylinder", "base_mm": [0.0, 0.0, ft], "dir": up, "radius_mm": float(g["body_diameter_mm"]) / 2,
+                    "length_mm": _r(body_h - ft)})
+    else:
+        out.append({"shape": "box", "min_mm": [_r(-L / 2), _r(-W / 2), 0.0], "size_mm": [L, W, body_h]})
+    if kind == "hydraulic_work_support":
+        if g["plunger_diameter_mm"] and H > body_h:
+            out.append({"shape": "cylinder", "base_mm": [0.0, 0.0, body_h], "dir": up,
+                        "radius_mm": float(g["plunger_diameter_mm"]) / 2, "length_mm": _r(H - body_h)})
+        return out
+    if not (g["rod_diameter_mm"] and g["arm_width_mm"] and g["arm_thickness_mm"]):
+        return out
+    if reach is None:
+        arms = _p(comp, "arm_length_range_mm")
+        reach = float(arms[0]) if arms else float(_p(comp, "clamp_reach_mm") or 0.0)
+    if press_z is None:
+        hr = _p(comp, "clamp_height_range_mm")
+        press_z = float(hr[0]) if hr else body_h + float(g["arm_thickness_mm"])
+    bolt = float(g["contact_bolt_length_mm"] or 0.0)
+    aw, at = float(g["arm_width_mm"]), float(g["arm_thickness_mm"])
+    z_arm = press_z + bolt + lift
+    if z_arm > body_h:
+        out.append({"shape": "cylinder", "base_mm": [0.0, 0.0, body_h], "dir": up, "radius_mm": float(g["rod_diameter_mm"]) / 2,
+                    "length_mm": _r(z_arm + at / 2 - body_h)})
+    a = math.radians(arm_deg)
+    u = (math.cos(a), math.sin(a))
+    out.append({"shape": "bar", "start_mm": [0.0, 0.0, _r(z_arm)], "end_mm": [_r(reach * u[0]), _r(reach * u[1]), _r(z_arm)],
+                "width_mm": aw, "height_mm": at})
+    if bolt > 0 and g["contact_bolt_diameter_mm"]:
+        out.append({"shape": "cylinder", "base_mm": [_r(reach * u[0]), _r(reach * u[1]), _r(press_z + lift)], "dir": up,
+                    "radius_mm": float(g["contact_bolt_diameter_mm"]) / 2, "length_mm": _r(bolt)})
+    return out
+
+
 def solid(comp: Mapping) -> dict:
     """造实体用的描述：{"add": [...], "cut": [...]}，元素为 box（min_mm、size_mm）、cylinder（base_mm、dir、
     radius_mm、length_mm）、prism（在 y–z 面内的多边形 points_yz_mm，沿 x 从 x0_mm 拉伸 length_mm）。
@@ -402,7 +498,9 @@ def solid(comp: Mapping) -> dict:
             for y0 in (b / 2, -d / 2 - 1.0):
                 cut.append({"shape": "box", "min_mm": [_r(-d / 2 - 1.0), _r(y0), -1.0],
                             "size_mm": [_r(d + 2.0), _r(d / 2 + 1.0 - b / 2), _r(H + 2.0)]})
-    elif kind in ("adjustable_support", "hydraulic_work_support"):
+    elif kind in ACTUATION:
+        add += powered_parts(comp)
+    elif kind == "adjustable_support":
         add.append({"shape": "cylinder", "base_mm": [0.0, 0.0, 0.0], "dir": [0.0, 0.0, 1.0],
                     "radius_mm": min(L, W) / 2, "length_mm": H})
     else:

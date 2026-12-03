@@ -257,7 +257,10 @@ def create_server(library_factory: Callable[[], Library] = default_library,
                                                           "clamping_force_table（每行 [压力 MPa, 臂长 mm, 夹紧力 N]，块式缸、直压缸臂长 0）、"
                                                           "clamp_stroke_mm；转角缸 swing_angle_deg、swing_direction（cw/ccw）、"
                                                           "arm_length_range_mm [最短, 最长]；液压支撑 height_range_mm、"
-                                                          "support_load_table（每行 [压力 MPa, 承载力 N]）")] = None,
+                                                          "support_load_table（每行 [压力 MPa, 承载力 N]）；外形照厂商样本：swing_stroke_mm、"
+                                                          "body_height_mm、body_diameter_mm、flange_thickness_mm、rod_diameter_mm、"
+                                                          "arm_width_mm、arm_thickness_mm、contact_bolt_diameter_mm、"
+                                                          "contact_bolt_length_mm、plunger_diameter_mm")] = None,
     ) -> dict:
         """按尺寸生成孔系组合夹具元件（ADR-0164），登记到本会话；之后用 place_component 放进布局，
         用 connect_ports 把元件的 mount 接到孔网（grid_top 等）的孔位上。尺寸、孔系不合格时返回原因，不猜。"""

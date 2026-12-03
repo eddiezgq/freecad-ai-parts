@@ -554,7 +554,7 @@ def generate_fixture_element(library: Library, kind: str, dimensions: dict, syst
     allowed = {"height_range_mm", "pin_diameter_mm", "pin_land_width_mm", "v_angle_deg", "v_width_mm",
                "clamping_force_n", "clamping_force_condition", "clamp_reach_mm", "clamp_height_range_mm", "max_load_n",
                "faces", "operating_pressure_range_mpa", "clamping_force_table", "clamp_stroke_mm", "swing_angle_deg",
-               "swing_direction", "arm_length_range_mm", "support_load_table"}
+               "swing_direction", "arm_length_range_mm", "support_load_table", *E.SHAPE_PARAMS}
     unknown = sorted(set(opt) - allowed)
     if unknown:
         raise ToolInputError(f"options 不认识：{'、'.join(unknown)}")

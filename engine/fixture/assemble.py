@@ -15,7 +15,14 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 
 from engine.fixture import connect
-from engine.fixture.elements import ACTUATION, ACTUATION_TEXT, KIND_TEXT, POWERED_CLAMPS, SWING
+from engine.fixture.elements import (
+    ACTUATION,
+    ACTUATION_TEXT,
+    KIND_TEXT,
+    POWERED_CLAMPS,
+    SHAPE_PARAMS,
+    SWING,
+)
 from engine.values import nominal
 from engine.workholding import tables
 
@@ -135,16 +142,23 @@ class Elem:
     force_table: tuple | None = None
     pressure: tuple[float, float] | None = None        # 工作压力范围
     load_table: tuple | None = None
+    shape: tuple = ()                                  # 外形参数（SHAPE_PARAMS 的名、值），缺的不在里面
+
+    def g(self, name: str) -> float | None:
+        return dict(self.shape).get(name)
 
     def clamp_lack(self) -> list[str]:
         """压紧件拼装要用、却缺的参数"""
         if self.kind in SWING:
             need = (("允许臂长", self.arms), ("压紧高度范围", self.clamp_h), ("转角和转向", self.swing),
-                    ("压紧行程", self.stroke))
+                    ("压紧行程", self.stroke), ("转角行程", self.g("swing_stroke_mm")))
         else:
             need = (("压紧距离", self.reach), ("压紧高度范围", self.clamp_h))
             if self.kind in POWERED_CLAMPS:
                 need += (("压紧行程", self.stroke),)          # 松开时抬起的空间要查
+        if self.kind in POWERED_CLAMPS:                        # 干涉按真实外形查：活塞杆、压臂缺了就查不了
+            need += (("活塞杆直径", self.g("rod_diameter_mm")), ("压臂宽", self.g("arm_width_mm")),
+                     ("压臂厚", self.g("arm_thickness_mm")))
         return [t for t, v in need if v is None]
 
     def table_arms(self) -> tuple[float, float] | None:
@@ -179,7 +193,8 @@ def elem_info(comp: Mapping) -> Elem:
                 if _num(comp, "swing_angle_deg") is not None and 0 < _num(comp, "swing_angle_deg") <= 180
                 and _text(comp, "swing_direction") in ("cw", "ccw") else None,
                 _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
-                _table(comp, "support_load_table"))
+                _table(comp, "support_load_table"),
+                tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) > 0))
 
 
 def _rot(x: float, y: float, deg: int) -> tuple[float, float]:
@@ -448,21 +463,40 @@ def _clamp_envelope(top: Placed, q) -> tuple[Box, ...]:
     return (post, arm)
 
 
+def _body_boxes(top: Placed) -> list[Box]:
+    """气动、液压元件的缸体：有法兰和圆柱缸体时分开算（圆柱按外接方），否则长 × 宽 × 缸体高"""
+    e, o = top.elem, top.origin
+    b = top.box()
+    cx, cy = (b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2
+    body_h = e.g("body_height_mm") or e.H
+    d, ft = e.g("body_diameter_mm"), e.g("flange_thickness_mm")
+    if d and ft:
+        return [Box(b.lo, (b.hi[0], b.hi[1], o[2] + ft)),
+                Box((cx - d / 2, cy - d / 2, o[2] + ft), (cx + d / 2, cy + d / 2, o[2] + body_h))]
+    return [Box(b.lo, (b.hi[0], b.hi[1], o[2] + body_h))]
+
+
 def _powered_envelope(top: Placed, q) -> tuple[tuple[Box, ...], Box]:
-    """气动、液压缸的包络：缸体（长 × 宽 × 高）+ 活塞杆（缸体顶到压臂）+ 压臂（安装孔到压紧点）；
-    杆、臂的截面边长取缸体长、宽中小的 t（包络假设，偏保守，不是厂商数据）。
-    扫掠区：压紧点抬起压紧行程（臂厚 t 以上）；转角缸再加压臂转开扫过的扇形（按外接长方体）"""
+    """气动、液压缸的包络，按厂商样本的外形尺寸（ADR-0164 第 9 节）：法兰、缸体、活塞杆（缸体顶到压臂中部）、
+    压紧螺钉（压紧点到压臂底）、压臂（转轴后半个臂宽到压紧点前半个臂宽，宽 × 厚），压臂排在最后。
+    扫掠区：压臂抬起压紧行程，转角缸再边转边抬一个转角行程，转过的扇形按外接长方体；高度从压紧点到压臂顶加两段行程"""
     e, o = top.elem, top.origin
     mx, my = _rot(e.mount[0], e.mount[1], top.rot)
     hx, hy = o[0] + mx, o[1] + my
-    t = min(e.L, e.W)
-    w = t / 2
-    boxes = [top.box()]
-    if q[2] + t > o[2] + e.H + TOL:
-        boxes.append(Box((hx - w, hy - w, o[2] + e.H), (hx + w, hy + w, q[2] + t)))
-    arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, q[2]), (max(hx, q[0]) + w, max(hy, q[1]) + w, q[2] + t))
+    aw, at, rd = e.g("arm_width_mm"), e.g("arm_thickness_mm"), e.g("rod_diameter_mm")
+    bolt_l, bolt_d = e.g("contact_bolt_length_mm") or 0.0, e.g("contact_bolt_diameter_mm")
+    w = aw / 2
+    body_top = o[2] + (e.g("body_height_mm") or e.H)
+    z_arm = q[2] + bolt_l
+    boxes = _body_boxes(top)
+    if z_arm + at / 2 > body_top + TOL:
+        boxes.append(Box((hx - rd / 2, hy - rd / 2, body_top), (hx + rd / 2, hy + rd / 2, z_arm + at / 2)))
+    if bolt_l > 0:
+        bd = (bolt_d or aw) / 2                           # 没给螺钉直径时按压臂宽（偏保守）
+        boxes.append(Box((q[0] - bd, q[1] - bd, q[2]), (q[0] + bd, q[1] + bd, z_arm)))
+    arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, z_arm), (max(hx, q[0]) + w, max(hy, q[1]) + w, z_arm + at))
     boxes.append(arm)
-    top_z = q[2] + (e.stroke or 0.0) + t
+    top_z = z_arm + at + (e.stroke or 0.0) + (e.g("swing_stroke_mm") or 0.0)
     if e.kind in SWING and e.swing is not None:
         ang, direction = e.swing
         r = math.hypot(q[0] - hx, q[1] - hy) + w
@@ -474,7 +508,7 @@ def _powered_envelope(top: Placed, q) -> tuple[tuple[Box, ...], Box]:
         ys = [hy] + [hy + r * math.sin(math.radians(a)) for a in angs]
         sweep = Box((min(xs) - w, min(ys) - w, q[2]), (max(xs) + w, max(ys) + w, top_z))
     else:
-        sweep = Box(arm.lo, (arm.hi[0], arm.hi[1], top_z))
+        sweep = Box((arm.lo[0], arm.lo[1], q[2]), (arm.hi[0], arm.hi[1], top_z))
     return tuple(boxes), sweep
 
 
@@ -486,7 +520,7 @@ def _arm_rect(top: Placed, angle_deg: float, pad: float):
     e, o = top.elem, top.origin
     mx, my = _rot(e.mount[0], e.mount[1], top.rot)
     hx, hy = o[0] + mx, o[1] + my
-    w = min(e.L, e.W) / 2 + pad
+    w = e.g("arm_width_mm") / 2 + pad
     a = math.radians(angle_deg)
     u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
     return [(hx + s * u[0] + t * v[0], hy + s * u[1] + t * v[1]) for s, t in
@@ -516,9 +550,11 @@ def _swing_pair_clash(p: Placed, q: Placed) -> bool:
         e = t.elem
         a0 = float(t.rot)                                  # 压臂沿元件 +x（转过 rot）伸到压紧点
         a1 = a0 + e.swing[0] if e.swing[1] == "cw" else a0 - e.swing[0]
-        th = min(e.L, e.W)
-        z = t.envelope[-1].lo[2] + e.stroke                # 压臂底在压紧高度，抬起一个行程后转
-        phases.append((a0, a1, z, z + th, math.radians(e.swing[0]) / SWING_SAMPLES * (e.reach + th / 2)))
+        arm = t.envelope[-1]
+        lo = arm.lo[2] - (e.g("contact_bolt_length_mm") or 0.0) + e.stroke   # 抬起压紧行程后开始转（含压紧螺钉）
+        hi = arm.hi[2] + e.stroke + e.g("swing_stroke_mm")                   # 边转边抬一个转角行程
+        aw = e.g("arm_width_mm")
+        phases.append((a0, a1, lo, hi, math.radians(e.swing[0]) / SWING_SAMPLES * (e.reach + aw / 2)))
     (pa0, pa1, pz0, pz1, pp), (qa0, qa1, qz0, qz1, qp) = phases
     if pz1 <= qz0 + OVERLAP or qz1 <= pz0 + OVERLAP:
         return False
@@ -550,6 +586,17 @@ def _placed_clash(p: Placed, q: Placed) -> bool:
     if any(_overlap(x, y) for x in p.solid() for y in q.boxes()) or any(_overlap(x, y) for x in p.boxes() for y in q.solid()):
         return True
     return p.sweep is not None and q.sweep is not None and _overlap(p.sweep, q.sweep) and _swing_pair_clash(p, q)
+
+
+def _work_envelope(top: Placed) -> tuple[Box, ...]:
+    """液压支撑：缸体 + 柱塞（给了缸体高和柱塞直径时分开算，否则整个长 × 宽 × 高）"""
+    e, o = top.elem, top.origin
+    pd, bh = e.g("plunger_diameter_mm"), e.g("body_height_mm")
+    if not (pd and bh) or e.H <= bh:
+        return (top.box(),)
+    b = top.box()
+    cx, cy = (b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2
+    return (*_body_boxes(top), Box((cx - pd / 2, cy - pd / 2, o[2] + bh), (cx + pd / 2, cy + pd / 2, o[2] + e.H)))
 
 
 def _clip(v: float, lo: float, hi: float) -> float:
@@ -622,6 +669,8 @@ class _Search:
                 continue
             parts, holes = got
             q = c = None
+            if parts[-1].elem.kind in WORK:
+                parts[-1] = replace(parts[-1], envelope=_work_envelope(parts[-1]))
             if press is not None:
                 hx, hy = pl.hole(*cell)
                 q = (press[0] + hx, press[1] + hy, press[2])

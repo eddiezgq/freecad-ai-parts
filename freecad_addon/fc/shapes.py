@@ -56,6 +56,19 @@ def _primitive(p: dict, extra: float = 0.0) -> Part.Shape:
         pts = [vec((p["x0_mm"], y, z)) for y, z in p["points_yz_mm"]]
         face = Part.Face(Part.makePolygon(pts + [pts[0]]))
         return face.extrude(vec((p["length_mm"], 0.0, 0.0)))
+    if p["shape"] == "bar":                            # 压臂：水平长条，起点一端为半圆（绕缸轴转），底面在 start 的 z
+        import math
+
+        x0, y0, z0 = p["start_mm"]
+        x1, y1, _ = p["end_mm"]
+        w, h = p["width_mm"], p["height_mm"]
+        length = math.hypot(x1 - x0, y1 - y0)
+        bar = Part.makeCylinder(w / 2, h, vec((0.0, 0.0, 0.0)))
+        if length > 0:
+            bar = bar.fuse(Part.makeBox(length + w / 2, w, h, vec((0.0, -w / 2, 0.0))))
+        bar.rotate(vec((0.0, 0.0, 0.0)), vec((0.0, 0.0, 1.0)), math.degrees(math.atan2(y1 - y0, x1 - x0)))
+        bar.translate(vec((x0, y0, z0)))
+        return bar
     return Part.makeCylinder(p["radius_mm"], p["length_mm"] + extra, vec(p["base_mm"]), vec(p["dir"]))
 
 

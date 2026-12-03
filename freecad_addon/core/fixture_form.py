@@ -75,11 +75,20 @@ _SWING = [*_HEIGHTS, ("arm_min_mm", "最短臂长（mm）", False), ("arm_max_mm
 _STRAIGHT = [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False), *_HEIGHTS,
              ("clamp_stroke_mm", "压紧行程（mm）", False), *_PRESSURE,
              ("clamping_force_table", "夹紧力表（每行 压力 MPa, 0, 夹紧力 N；行间用分号）", False)]
+_BODY = [("body_diameter_mm", "缸体直径（mm，圆柱缸体；方块缸体不填）", False),
+         ("flange_thickness_mm", "法兰厚（mm，法兰外形即上面的长、宽）", False)]
+_ARM = [("rod_diameter_mm", "活塞杆直径（mm）", False), ("arm_width_mm", "压臂宽（mm）", False),
+        ("arm_thickness_mm", "压臂厚（mm）", False), ("contact_bolt_diameter_mm", "压紧螺钉直径（mm）", False),
+        ("contact_bolt_length_mm", "压紧螺钉伸出压臂底面的长度（mm）", False)]
+_SWING += [("swing_stroke_mm", "转角行程（mm，边转边升的那段）", False), *_BODY, *_ARM]
+_STRAIGHT += [*_BODY, *_ARM]
 OPTIONS.update({
     "hydraulic_swing_clamp": _SWING, "pneumatic_swing_clamp": _SWING,
     "hydraulic_block_cylinder": _STRAIGHT, "pneumatic_cylinder": _STRAIGHT,
     "hydraulic_work_support": [("height_max_mm", "最大高度（mm；最小高度即上面的高）", True), *_PRESSURE,
-                               ("support_load_table", "承载表（每行 压力 MPa, 承载力 N；行间用分号）", False)],
+                               ("support_load_table", "承载表（每行 压力 MPa, 承载力 N；行间用分号）", False),
+                               ("body_height_mm", "缸体高（mm，柱塞从这里伸出）", False), *_BODY,
+                               ("plunger_diameter_mm", "柱塞直径（mm）", False)],
 })
 TEXT_OPTIONS = ("clamping_force_condition", "swing_direction")
 TABLE_OPTIONS = ("clamping_force_table", "support_load_table")

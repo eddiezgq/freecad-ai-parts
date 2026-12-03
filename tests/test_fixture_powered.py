@@ -41,6 +41,9 @@ from engine.workholding.contacts import Contact
 from tests.test_fixture_assemble import LIB, PLATES, SLIDE
 
 HS = E.HoleSystem(50, 50, 12, "M12")
+# 外形：法兰 60 × 60 × 15、缸体 Ø50 高 70、活塞杆 Ø25、压臂 25 × 25、压紧螺钉 Ø8 伸出 15、转角行程 10（测试用）
+SHAPE = {"swing_stroke_mm": 10, "body_diameter_mm": 50, "flange_thickness_mm": 15, "rod_diameter_mm": 25,
+         "arm_width_mm": 25, "arm_thickness_mm": 25, "contact_bolt_diameter_mm": 8, "contact_bolt_length_mm": 15}
 FORCE = [[10, 40, 4000], [10, 120, 2000], [25, 40, 10000], [25, 120, 5000]]   # 测试用，不是厂商数据
 
 
@@ -50,9 +53,10 @@ def el(kind, L, W, H, **kw):
 
 SWING_CLAMP = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
                  swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25),
-                 clamping_force_table=FORCE)
+                 clamping_force_table=FORCE, **SHAPE)
 WORK_SUPPORT = el("hydraulic_work_support", 40, 40, 40, height_range_mm=(40, 48), operating_pressure_range_mpa=(5, 25),
-                  support_load_table=[[10, 3000], [25, 7500]])
+                  support_load_table=[[10, 3000], [25, 7500]], body_height_mm=30, body_diameter_mm=36,
+                  flange_thickness_mm=10, plunger_diameter_mm=16)
 
 
 # ---------- 数表插值 ----------
@@ -146,14 +150,14 @@ def test_capped_supports_limit_the_load_by_hand():
 # ---------- 转角缸的扫掠区 ----------
 
 def test_swing_sweep_box_by_hand():
-    """孔在原点，臂沿 +x 长 50；臂宽 t = 60（缸体长、宽中小的），半宽 30，扇形半径 50 + 30 = 80。
-    压下时顺时针转 90° → 松开的位置在 +y 一侧：x ∈ [−30, 110]，y ∈ [−30, 110]；逆时针时 y ∈ [−110, 30]。
-    高度：压紧高度 100 到 100 + 行程 12 + 臂厚 60 = 172"""
+    """孔在原点，臂沿 +x 长 50；压臂宽 25，半宽 12.5，扇形半径 50 + 12.5 = 62.5。
+    压下时顺时针转 90° → 松开的位置在 +y 一侧：x ∈ [−12.5, 75]，y ∈ [−12.5, 75]；逆时针时 y ∈ [−75, 12.5]。
+    高度：压紧点 100 到 压臂顶（100 + 螺钉 15 + 臂厚 25）+ 压紧行程 12 + 转角行程 10 = 162"""
     e = elem_info(SWING_CLAMP)
-    for direction, ylo, yhi in (("cw", -30, 110), ("ccw", -110, 30)):
+    for direction, ylo, yhi in (("cw", -12.5, 75), ("ccw", -75, 12.5)):
         top = Placed(replace(e, reach=50.0, swing=(90.0, direction)), (0.0, 0.0, 0.0), 0)
         _, sweep = _powered_envelope(top, (50.0, 0.0, 100.0))
-        assert sweep.lo == pytest.approx((-30, ylo, 100)) and sweep.hi == pytest.approx((110, yhi, 172))
+        assert sweep.lo == pytest.approx((-12.5, ylo, 100)) and sweep.hi == pytest.approx((75, yhi, 162))
 
 
 # ---------- 拼装搜索 ----------
@@ -201,7 +205,7 @@ def test_swing_clamps_and_work_support_assemble_and_check_out():
     poly = [(part.lo[0] + 10, part.lo[1] + 10), (part.hi[0] - 10, part.hi[1] - 10)]
     for c in clamps:
         top = c.parts[-1]
-        assert top.sweep is not None and top.sweep.hi[2] == pytest.approx(c.press[2] + 12 + 60)
+        assert top.sweep is not None and top.sweep.hi[2] == pytest.approx(c.press[2] + 15 + 25 + 12 + 10)
         e = top.elem
         assert 40 <= e.reach <= 120 and _inside(c.press, poly, 5.0)
         # 取的是最短臂长：短 1 mm 就落不进区域
@@ -294,7 +298,7 @@ def test_arm_prefers_lengths_the_force_table_covers():
     """允许臂长 40–120，夹紧力表只有 70–120：落进区域的臂长里先取表里查得到的，夹紧力不会因臂长偏短而判不了"""
     narrow = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
                 swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25),
-                clamping_force_table=[[10, 70, 3500], [10, 120, 2000], [25, 70, 9000], [25, 120, 5000]])
+                clamping_force_table=[[10, 70, 3500], [10, 120, 2000], [25, 70, 9000], [25, 120, 5000]], **SHAPE)
     a = search(PLATES, box_problem(work=0, stock_extra=(narrow,)))
     assert a.status == "ok"
     assert all(c.parts[-1].elem.reach >= 70 for c in a.columns if c.press)
@@ -302,9 +306,9 @@ def test_arm_prefers_lengths_the_force_table_covers():
 
 
 def test_two_swing_clamps_swinging_together():
-    """两个转角缸沿 y 隔 150 mm，压臂都沿 +x、长 50，臂宽 60，转 90°：
-    都是顺时针（松开时都朝 +y）——扫掠区的外接长方体在 y 90–110 重叠，但同步转动时两根臂平行、相距 150，不碰；
-    第二个改成逆时针（松开时朝 −y）——刚开始转时两根臂迎面伸到 y 70–80，碰"""
+    """两个转角缸沿 y 隔 100 mm，压臂都沿 +x、长 50，臂宽 25，转 90°：
+    都是顺时针（松开时都朝 +y）——扫掠区的外接长方体在 y 87.5–100 附近重叠，但同步转动时两根臂平行、相距 100，不碰；
+    第二个改成逆时针（松开时朝 −y）——刚开始转时两根臂迎面伸到 y 37.5–62.5，碰"""
     e = elem_info(SWING_CLAMP)
 
     def placed(y, direction):
@@ -312,8 +316,8 @@ def test_two_swing_clamps_swinging_together():
         env, sw = _powered_envelope(top, (50.0, y, 100.0))
         return replace(top, envelope=env, sweep=sw)
     a = placed(0.0, "cw")
-    assert not _placed_clash(a, placed(150.0, "cw"))
-    assert _placed_clash(a, placed(150.0, "ccw"))
+    assert not _placed_clash(a, placed(100.0, "cw"))
+    assert _placed_clash(a, placed(100.0, "ccw"))
 
 
 def test_overloaded_work_support_is_named_in_the_reason():
@@ -346,3 +350,37 @@ def test_form_turns_table_text_into_rows():
     with pytest.raises(F.FormError, match="最短、最长臂长"):
         F.tool_args("hydraulic_swing_clamp", {"length_mm": "60", "width_mm": "60", "height_mm": "70"},
                     {"pitch_x_mm": "50", "pitch_y_mm": "50", "locating_bore_diameter_mm": "12"}, "steel", {"arm_min_mm": "40"})
+
+
+@pytest.mark.parametrize("kw, match", [
+    ({"body_diameter_mm": 50}, "法兰厚"),
+    ({"body_diameter_mm": 70, "flange_thickness_mm": 15}, "缸体直径"),
+    ({"flange_thickness_mm": 80}, "法兰厚要小于缸体高"),
+    ({"arm_width_mm": 10, "contact_bolt_diameter_mm": 12}, "压紧螺钉直径"),
+    ({"plunger_diameter_mm": 10}, "没有柱塞直径"),
+    ({"rod_diameter_mm": -1}, "为正"),
+])
+def test_wrong_shape_dimensions_are_refused(kw, match):
+    with pytest.raises(E.FixtureError, match=match):
+        el("hydraulic_swing_clamp", 60, 60, 70, **kw)
+
+
+def test_clamp_without_its_real_shape_is_not_used():
+    """活塞杆、压臂尺寸缺了查不了干涉：这个缸不用，写明缺什么（不用假设值顶替）"""
+    bare = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
+              swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, swing_stroke_mm=10)
+    a = search(PLATES, box_problem(work=0, stock_extra=(bare,)))
+    assert a.status == "stuck" and any("活塞杆直径" in v and "压臂宽" in v for v in a.stuck.values())
+
+
+def test_real_shape_parts_and_work_support_envelope():
+    parts = E.powered_parts(SWING_CLAMP, reach=60.0, press_z=100.0)
+    kinds = [p["shape"] for p in parts]
+    assert kinds == ["box", "cylinder", "cylinder", "bar", "cylinder"]        # 法兰、缸体、活塞杆、压臂、压紧螺钉
+    bar = parts[3]
+    assert bar["start_mm"][2] == pytest.approx(115) and bar["end_mm"][:2] == pytest.approx([60, 0])
+    a = search(PLATES, box_problem())
+    w = next(c for c in a.columns if c.parts[-1].elem.kind == "hydraulic_work_support").parts[-1]
+    body_flange, body, plunger = w.envelope
+    assert plunger.hi[0] - plunger.lo[0] == pytest.approx(16) and plunger.hi[2] == pytest.approx(w.origin[2] + w.elem.H)
+    assert body.hi[0] - body.lo[0] == pytest.approx(36) and body_flange.hi[2] == pytest.approx(w.origin[2] + 10)
