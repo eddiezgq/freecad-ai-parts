@@ -1,0 +1,19 @@
+{
+ "name": "箱体 B",
+ "boxes": [
+  [
+   0,
+   0,
+   0,
+   200,
+   120,
+   60
+  ]
+ ],
+ "faces": "auto",
+ "machined": [
+  "right"
+ ],
+ "mass_kg": 11.3,
+ "operation": "铣右端面"
+}

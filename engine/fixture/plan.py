@@ -1,0 +1,235 @@
+"""装夹方案的校核（ADR-0164 第 5、5a 节）：AI 或人给的候选（基准面、定位点、压紧面）→ 结构核对、F2、F1、拼装搜索（F5），
+给了数据时再加 F3。纯函数：不联网、不调用 AI、不读数据库。AI 的输出只是候选，判定全在这里。
+
+零件用长方体组合描述（干涉用），平面清单单独给（每个面：编号、平面上一点、外法向、轮廓，零件坐标）；单个长方体的零件
+用 box_faces 自动出六个面。候选的第一基准面可以是任意朝向的面：程序先把零件转到“第一基准面朝下、第二基准面朝 −y”，
+再交给第 4 步的拼装搜索（它只会底面支承、侧面挡块、从上往下压）。
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+
+from engine.fixture import assemble as A
+from engine.result import FAIL, PASS, CheckResult, Finding
+from engine.workholding.contacts import Contact
+from engine.workholding.faces import Face, check_placement
+from engine.workholding.locating import check_locating
+
+DATUM_POINTS = (3, 2, 1)          # 3-2-1：第一、第二、第三基准面上的点数
+ON_FACE = 1e-3
+
+
+# ---------------------------------------------------------------- 零件与候选
+@dataclass
+class PartDef:
+    name: str
+    boxes: list[A.Box]
+    faces: list[Face]
+    machined: tuple[str, ...] = ()      # 这次装夹要加工的面
+    mass_kg: float | None = None
+
+
+def box_faces(L: float, W: float, H: float) -> list[Face]:
+    """占 [0, L] × [0, W] × [0, H] 的长方体的六个面（编号：bottom、top、front −y、back +y、left −x、right +x）"""
+    return [
+        Face.make("bottom", (0, 0, 0), (0, 0, -1), [(0, 0, 0), (L, 0, 0), (L, W, 0), (0, W, 0)]),
+        Face.make("top", (0, 0, H), (0, 0, 1), [(0, 0, H), (L, 0, H), (L, W, H), (0, W, H)]),
+        Face.make("front", (0, 0, 0), (0, -1, 0), [(0, 0, 0), (L, 0, 0), (L, 0, H), (0, 0, H)]),
+        Face.make("back", (0, W, 0), (0, 1, 0), [(0, W, 0), (L, W, 0), (L, W, H), (0, W, H)]),
+        Face.make("left", (0, 0, 0), (-1, 0, 0), [(0, 0, 0), (0, W, 0), (0, W, H), (0, 0, H)]),
+        Face.make("right", (L, 0, 0), (1, 0, 0), [(L, 0, 0), (L, W, 0), (L, W, H), (L, 0, H)]),
+    ]
+
+
+@dataclass(frozen=True)
+class CandPoint:
+    name: str
+    face: str
+    point: tuple[float, float, float]
+
+
+@dataclass
+class Candidate:
+    name: str
+    datums: tuple[str, str, str]                     # 第一、第二、第三基准面
+    points: list[CandPoint]
+    clamp_face: str
+    clamp_count: int
+    reason: str = ""
+
+
+@dataclass
+class Settings:
+    """人或企业给的数（程序不猜）"""
+
+    slide_mm: float = 0.0                            # 定位点可在面内挪动的范围
+    edge_margin_mm: float | None = None              # 定位点离面边的余量（F2）；没给 F2 判 unknown
+    clamp_margin_mm: float | None = None             # 压紧点离压紧面边的余量；没给就拼不了（判 unknown）
+    friction: object | None = None                   # engine.workholding.clamping.Friction；给了且有工况才跑 F3
+    cases: tuple = ()
+    required_safety: float | None = None
+
+
+@dataclass
+class Evaluation:
+    results: dict[str, CheckResult] = field(default_factory=dict)
+    assembly: A.Assembly | None = None
+    passed: bool = False
+    feedback: list[str] = field(default_factory=list)
+
+    def table(self) -> dict[str, str]:
+        return {k: r.status for k, r in self.results.items()}
+
+
+# ---------------------------------------------------------------- 转向
+def _rotations() -> list[tuple[tuple[int, ...], ...]]:
+    """24 个轴向旋转矩阵（行列式 +1 的带符号置换矩阵）"""
+    out = []
+    for perm in itertools.permutations(range(3)):
+        for signs in itertools.product((1, -1), repeat=3):
+            m = tuple(tuple(signs[r] if c == perm[r] else 0 for c in range(3)) for r in range(3))
+            det = (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                   + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+            if det == 1:
+                out.append(m)
+    return out
+
+
+ROTS = _rotations()
+
+
+def _apply(m, v) -> tuple[float, float, float]:
+    return tuple(float(sum(m[r][c] * v[c] for c in range(3))) + 0.0 for r in range(3))
+
+
+def _orientation(n1, n2):
+    """把第一基准面外法向转到 −z、第二基准面外法向转到 −y 的旋转；做不到（两面不垂直于坐标轴或互相平行）时 None"""
+    for m in ROTS:
+        if _apply(m, n1) == (0.0, 0.0, -1.0) and _apply(m, n2) == (0.0, -1.0, 0.0):
+            return m
+    return None
+
+
+def _transform(part: PartDef, cand: Candidate, m):
+    """零件、面、候选点一起转，并平移到零件包络的最低角在原点"""
+    corners = [_apply(m, (x, y, z)) for b in part.boxes for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1])
+               for z in (b.lo[2], b.hi[2])]
+    off = tuple(-min(c[k] for c in corners) for k in range(3))
+
+    def P(v):
+        r = _apply(m, v)
+        return tuple(round(r[k] + off[k], 9) + 0.0 for k in range(3))
+
+    boxes = []
+    for b in part.boxes:
+        a, c = P(b.lo), P(b.hi)
+        boxes.append(A.Box(tuple(min(a[k], c[k]) for k in range(3)), tuple(max(a[k], c[k]) for k in range(3))))
+    faces = [Face(f.id, P(f.origin), _apply(m, f.normal), tuple(P(q) for q in f.outline),
+                  tuple(tuple(P(q) for q in h) for h in f.holes), f.id in part.machined) for f in part.faces]
+    pts = [replace(p, point=P(p.point)) for p in cand.points]
+    return boxes, faces, pts
+
+
+# ---------------------------------------------------------------- 校核
+def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: Mapping[str, int],
+             comps: Mapping[str, Mapping], settings: Settings) -> Evaluation:
+    ev = Evaluation()
+    st = CheckResult("结构")
+    ev.results["结构"] = st
+    faces = {f.id: f for f in part.faces}
+    if len(cand.datums) != 3:
+        st.findings.append(Finding(FAIL, "要给三个基准面（第一、第二、第三）"))
+        return _done(ev)
+    bad = [f for f in (*cand.datums, cand.clamp_face) if f not in faces]
+    if bad:
+        st.findings.append(Finding(FAIL, f"没有这些面：{'、'.join(bad)}"))
+    elif len(set(cand.datums)) != 3:
+        st.findings.append(Finding(FAIL, "三个基准面要各不相同"))
+    for d, need in zip(cand.datums, DATUM_POINTS, strict=True):
+        got = [p.name for p in cand.points if p.face == d]
+        if len(got) != need:
+            st.findings.append(Finding(FAIL, f"基准面 {d} 上要 {need} 个点，给了 {len(got)} 个"))
+    extra = [p.name for p in cand.points if p.face not in cand.datums]
+    if extra:
+        st.findings.append(Finding(FAIL, f"这些点不在三个基准面上：{'、'.join(extra)}"))
+    if len({p.name for p in cand.points}) != len(cand.points):
+        st.findings.append(Finding(FAIL, "定位点名称有重复"))
+    if cand.clamp_count < 1:
+        st.findings.append(Finding(FAIL, "压紧点至少一个"))
+    if st.status == FAIL:
+        return _done(ev)
+    m = _orientation(faces[cand.datums[0]].normal, faces[cand.datums[1]].normal)
+    if m is None:
+        st.findings.append(Finding(FAIL, "第一、第二基准面要互相垂直，且都垂直于坐标轴（第 4 步只会底面支承、侧面挡块）"))
+        return _done(ev)
+    boxes, tfaces, pts = _transform(part, cand, m)
+    by = {f.id: f for f in tfaces}
+    n3 = by[cand.datums[2]].normal
+    if abs(n3[2]) > 1e-9 or abs(n3[1]) > 1e-9:
+        st.findings.append(Finding(FAIL, "第三基准面要与第一、第二基准面都垂直"))
+    top = by[cand.clamp_face]
+    if top.normal != (0.0, 0.0, 1.0):
+        st.findings.append(Finding(FAIL, f"压紧面 {cand.clamp_face} 要与第一基准面相对（朝上）：第 4 步只会从上往下压"))
+    if cand.clamp_face in part.machined:
+        st.findings.append(Finding(FAIL, f"压紧面 {cand.clamp_face} 是这次要加工的面"))
+    if st.status == FAIL:
+        return _done(ev)
+    st.findings.append(Finding(PASS, "三个基准面互相垂直，点数 3-2-1，压紧面朝上"))
+    contacts = [Contact.make(p.name, p.point, tuple(-x for x in by[p.face].normal), p.face) for p in pts]
+    ev.results["F2"] = check_placement(contacts, tfaces, settings.edge_margin_mm)
+    ev.results["F1"] = check_locating(contacts).result
+    if settings.clamp_margin_mm is None:
+        f5 = CheckResult("F5 拼得出来")
+        f5.findings.append(Finding("unknown", "压紧点离压紧面边的余量没给，拼不了"))
+        ev.results["F5"] = f5
+        return _done(ev)
+    poly = tuple((q[0], q[1]) for q in top.outline)
+    zone = A.ClampZone("压紧", poly, top.origin[2], cand.clamp_count, settings.clamp_margin_mm)
+    lps = [A.LocPoint(c.name, c.point, c.normal, settings.slide_mm) for c in contacts]
+    prob = A.Problem(A.Part(part.name, boxes), lps, [zone], dict(stock), dict(comps))
+    ev.assembly = A.search(plates, prob)
+    rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety)
+    ev.results["F5"] = rest["F5"]
+    if "F4" in rest:
+        ev.results["F4"] = rest["F4"]
+    if "F3" in rest:
+        ev.results["F3"] = rest["F3"]
+    if ev.assembly.status == "ok":
+        ev.results["F1"] = rest["F1"]                # 拼好后用实际接触点（可能在挪动范围内挪过）再判一次
+    return _done(ev)
+
+
+def _done(ev: Evaluation) -> Evaluation:
+    """结构、F1、F2、F5 都有结果且都不是 fail 才算过；fail 和 unknown 的理由写成给 AI、给人看的反馈"""
+    ev.passed = all(k in ev.results and ev.results[k].status != FAIL for k in ("结构", "F1", "F2", "F5"))
+    for k, r in ev.results.items():
+        for f in r.findings:
+            if f.status in (FAIL, "unknown"):
+                ev.feedback.append(f"{k}：{f.message}")
+    return ev
+
+
+def edit(cand: Candidate, moves: Mapping[str, tuple] | None = None, **changes) -> Candidate:
+    """人改候选：moves 是 {点名: (面, 位置)}；其余字段（datums、clamp_face、clamp_count）直接给"""
+    pts = list(cand.points)
+    for name, (face, point) in (moves or {}).items():
+        pts = [CandPoint(name, face, tuple(map(float, point))) if p.name == name else p for p in pts]
+        if all(p.name != name for p in pts):
+            pts.append(CandPoint(name, face, tuple(map(float, point))))
+    return replace(cand, points=pts, **changes)
+
+
+def candidate_from_tool(d: Mapping) -> Candidate:
+    """AI 工具输入里的一个候选 → Candidate；缺字段时抛 ValueError（由调用者当结构不合格记下）"""
+    try:
+        pts = [CandPoint(str(p["name"]), str(p["face"]), tuple(float(x) for x in p["point"])) for p in d["points"]]
+        if any(len(p.point) != 3 or not all(math.isfinite(x) for x in p.point) for p in pts):
+            raise ValueError("点的位置要三个有限数")
+        return Candidate(str(d.get("name", "")), tuple(str(x) for x in d["datums"]), pts, str(d["clamp_face"]),
+                         int(d["clamp_count"]), str(d.get("reason", "")))
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"候选缺字段或格式不对：{exc}") from None

@@ -1,0 +1,19 @@
+{
+ "name": "板 D",
+ "boxes": [
+  [
+   0,
+   0,
+   0,
+   300,
+   200,
+   20
+  ]
+ ],
+ "faces": "auto",
+ "machined": [
+  "right"
+ ],
+ "mass_kg": 9.4,
+ "operation": "铣右侧边"
+}

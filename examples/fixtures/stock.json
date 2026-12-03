@@ -1,0 +1,135 @@
+{
+ "note": "测试元件库（ADR-0164 第 4、5 步）：数值只用于测试，不是厂商数据。孔距 50、定位孔 12、M12。",
+ "system": {
+  "pitch_x_mm": 50,
+  "pitch_y_mm": 50,
+  "bore_mm": 12,
+  "thread": "M12"
+ },
+ "plates": [
+  {
+   "length_mm": 400,
+   "width_mm": 400,
+   "height_mm": 40,
+   "material": "cast_iron"
+  },
+  {
+   "length_mm": 600,
+   "width_mm": 400,
+   "height_mm": 50,
+   "material": "cast_iron"
+  }
+ ],
+ "elements": [
+  {
+   "kind": "support_block",
+   "dims": [
+    100,
+    50,
+    40
+   ],
+   "count": 4
+  },
+  {
+   "kind": "support_block",
+   "dims": [
+    50,
+    50,
+    30
+   ],
+   "count": 4
+  },
+  {
+   "kind": "spacer",
+   "dims": [
+    50,
+    50,
+    10
+   ],
+   "count": 4
+  },
+  {
+   "kind": "spacer",
+   "dims": [
+    50,
+    50,
+    20
+   ],
+   "count": 4
+  },
+  {
+   "kind": "stop",
+   "dims": [
+    40,
+    20,
+    60
+   ],
+   "count": 4
+  },
+  {
+   "kind": "locating_plate",
+   "dims": [
+    50,
+    20,
+    30
+   ],
+   "count": 4
+  },
+  {
+   "kind": "adjustable_support",
+   "dims": [
+    30,
+    30,
+    45
+   ],
+   "count": 4,
+   "options": {
+    "height_range_mm": [
+     45,
+     65
+    ]
+   }
+  },
+  {
+   "kind": "clamp_strap",
+   "dims": [
+    80,
+    30,
+    30
+   ],
+   "count": 4,
+   "options": {
+    "clamp_reach_mm": 50,
+    "clamp_height_range_mm": [
+     20,
+     120
+    ],
+    "clamping_force_n": 5000,
+    "clamping_force_condition": "M12 拧紧 40 N·m（测试用）"
+   }
+  },
+  {
+   "kind": "clamp_strap",
+   "dims": [
+    120,
+    30,
+    30
+   ],
+   "count": 4,
+   "options": {
+    "clamp_reach_mm": 80,
+    "clamp_height_range_mm": [
+     20,
+     160
+    ],
+    "clamping_force_n": 5000,
+    "clamping_force_condition": "M12 拧紧 40 N·m（测试用）"
+   }
+  }
+ ],
+ "settings": {
+  "slide_mm": 20,
+  "edge_margin_mm": 3,
+  "clamp_margin_mm": 5
+ }
+}
