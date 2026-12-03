@@ -603,12 +603,22 @@ def _mill(prog, machine, sim_res, post, dialect):
             continue
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})
+        zr = float(op.get("_zr", safe))
+        low = [f"{'G0' if sie else 'G00'} Z{num(safe)}"] if zr > safe + 5e-4 else []
         if sie:
-            L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_sie_tilt(op),
-                  f"G0 X{num(x0['x'])} Y{num(x0['y'])}", f"G0 Z{num(safe)} M8"]
+            L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_sie_tilt(op)]
+            if op.get("frame"):                  # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
+                L += [f"G0 Z{num(zr)} M8", f"G0 X{num(x0['x'])} Y{num(x0['y'])}", *low]
+            else:
+                L += [f"G0 X{num(x0['x'])} Y{num(x0['y'])}", f"G0 Z{num(safe)} M8"]
         else:
             L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"T{t['n']} M06", "G54",
-                  f"S{round(rpm)} M03", *_tilt(op), f"G00 X{num(x0['x'])} Y{num(x0['y'])}", f"G43 Z{num(safe)} H{t.get('offset', t['n']):02d} M08"]
+                  f"S{round(rpm)} M03", *_tilt(op)]
+            hw = f"H{t.get('offset', t['n']):02d} M08"
+            if op.get("frame"):
+                L += [f"G43 Z{num(zr)} {hw}", f"G00 X{num(x0['x'])} Y{num(x0['y'])}", *low]
+            else:
+                L += [f"G00 X{num(x0['x'])} Y{num(x0['y'])}", f"G43 Z{num(safe)} {hw}"]
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         mode, last_f = None, None
         for mv in mvs:
@@ -710,7 +720,13 @@ def _heidenhain_mill(prog, machine, sim_res, post):
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})
         body += [_kl_comment(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"TOOL CALL {t['n']} Z S{round(rpm)}",
-                 *_kl_tilt(op), f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX M3", f"L Z{h(num(safe))} R0 FMAX M8"]
+                 *_kl_tilt(op)]
+        if op.get("frame"):                      # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
+            zr = float(op.get("_zr", safe))
+            body += [f"L Z{h(num(zr))} R0 FMAX M3", f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX",
+                     f"L Z{h(num(safe))} R0 FMAX M8"]
+        else:
+            body += [f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX M3", f"L Z{h(num(safe))} R0 FMAX M8"]
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         last_f, last_def = None, None
         for mv in mvs:

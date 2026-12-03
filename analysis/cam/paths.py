@@ -420,6 +420,8 @@ def turn_thread(z_start, z_end, d_major, pitch, first_max=0.25, spring=1, run_in
             else:
                 xs, xe = dia(zs) - 2 * a, dia(z_end) - 2 * a
                 xo = max(dia(zs), dia(z_end)) + 2 * clear
+            if g76 and taper:                       # G76 的锥度 R 只写到 0.001：起点按舍入后的 R 定，回读展开与刀路一致（书稿 8 章③）
+                xs = xe + 2 * round((xs - xe) / 2, 3)
             mv += [{"t": "rapid", "x": xo, "z": zs}, {"t": "rapid", "x": xs, "z": zs},
                    {"t": "thread", "x": xe, "z": z_end, "pitch": lead}, {"t": "rapid", "x": xo, "z": z_end},
                    {"t": "rapid", "x": xo, "z": zs}]

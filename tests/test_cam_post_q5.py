@@ -131,3 +131,18 @@ def test_bad_user_configs_are_not_listed(posts_dir, tmp_path):
                  "machine_sim": MSIM_MILL, "post": "s-sub"})
     p = r["data"]["programs"][0]
     assert p["release"] is None and any("没有 's-sub'" in c["text"] for c in p["checks"])
+
+
+def test_subprogram_numbers_stay_within_digits(posts_dir):
+    """书稿 28 章⑤：子程序号放不下程序号位数时（O9999 加 3 个子程序）不出程序，不写 M98 P10000；O0600 照旧 06001…"""
+    cid = posts_dir("t-subs9999", subprograms=True)
+    prog = {**_mill_prog(), "number": 9999}
+    r = cam.run({"mode": "program", "machine": "EX-VMC", "program": prog, "stock": {"box": [0, 0, 100, 60], "height": 40},
+                 "machine_sim": MSIM_MILL, "post": cid})
+    p = r["data"]["programs"][0]
+    assert p["release"] is None and any("放不下" in c["text"] for c in p["checks"])
+    prog = {**_mill_prog(), "number": 9990}
+    r = cam.run({"mode": "program", "machine": "EX-VMC", "program": prog, "stock": {"box": [0, 0, 100, 60], "height": 40},
+                 "machine_sim": MSIM_MILL, "post": cid})
+    t = _ok(r["data"]["programs"][0])
+    assert re.findall(r"M98 P(\d+)", t) == ["9991", "9992", "9993"]

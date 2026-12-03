@@ -149,7 +149,10 @@ def parse(text, m):
             st["homed"] = False
         if st.get("approach"):
             kw = {**kw, "approach": True}
-            if abs(float(b[2]) - st["pos"][2]) > 1e-9:
+            if st["approach"] == "tilt":         # 倾斜面：先沿刀轴退（只动 Z）、再走 XY；走完 XY 刀尖位置就确定了（书稿 17 章②）
+                if abs(float(b[0]) - st["pos"][0]) > 1e-9 or abs(float(b[1]) - st["pos"][1]) > 1e-9:
+                    st["approach"] = False
+            elif abs(float(b[2]) - st["pos"][2]) > 1e-9:
                 st["approach"] = False
         a = tuple(st["pos"])
         b = tuple(float(v) for v in b)
@@ -336,7 +339,7 @@ def parse(text, m):
             elif gg == 53.1:                         # 刀轴转到平面法向：刀具在机床 Z 原点（G28 退过）时，转完仍在刀轴方向的最高处
                 if st["frame"] is not None and st.get("homed"):
                     st["pos"][2] = max(st["pos"][2], float(_zhome(m, st["tool"])))
-                    st["approach"] = True                # 到第一次 Z 下刀为止：机床 Z 在原点，实际位置由数控系统的倾斜面功能定
+                    st["approach"] = "tilt"              # 到走完第一段 XY 为止：机床 Z 在原点，实际位置由数控系统的倾斜面功能定
                 tilt_line = True
         if tilt_line:                                # G68.2 / G53.1 这一行的 X Y Z I J K 不是移动
             continue
