@@ -72,6 +72,13 @@ def elem_shape(p):
 def add(doc, name, shape, color, transp=0):
     o = doc.addObject("Part::Feature", name)
     o.Shape = shape
+    add_colors(o, color, transp)
+    return o
+
+
+def add_colors(o, color, transp=0):
+    """按面法向给明暗（换了 Shape 之后要重给）"""
+    shape = o.Shape
     v = o.ViewObject
     v.ShapeColor = color
     v.LineWidth = 1.0
@@ -86,7 +93,6 @@ def add(doc, name, shape, color, transp=0):
         cols.append((color[0] * k, color[1] * k, color[2] * k, transp / 100.0))
     v.DiffuseColor = cols
     v.Transparency = transp
-    return o
 
 
 def build(part, cand_dict):
