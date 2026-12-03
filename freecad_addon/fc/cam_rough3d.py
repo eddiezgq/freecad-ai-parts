@@ -1,0 +1,105 @@
+"""问渠CAM 三维开粗、残料开粗（ADR-0167，对标清单 B1、B2）：FreeCAD 里把零件三角化，交给 analysis.cam.rough3d 分层，
+每层用 FreeCAD Adaptive 的清料核心（libarea Adaptive2d，恒定切削负荷）出二维刀路，再拼成中间格式动作。
+
+程序坐标：XY 与零件相同，Z0 在零件顶面（同 cam_fc）。刀轴竖直（三轴）。
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from analysis.cam import rough3d as R3
+
+KINDS = ("rough3d", "rest3d")
+
+
+class Rough3dError(ValueError):
+    pass
+
+
+def tool_spec(t: dict) -> dict:
+    """cam-tool/1 刀具 → rough3d 的刀具外形 spec"""
+    d = float(t["diameter_mm"])
+    k = t["kind"]
+    if k == "ball_endmill":
+        return {"kind": "ballend", "d": d}
+    if k == "bull_endmill":
+        return {"kind": "bullnose", "d": d, "corner_r": float(t["corner_radius_mm"])}
+    if k in ("flat_endmill", "face_mill"):
+        return {"kind": "endmill", "d": d}
+    raise Rough3dError(f"三维开粗要用平底、牛鼻或球头铣刀，{t.get('name', t.get('id'))} 是 {k}")
+
+
+def R3_spec(prog_op: dict) -> dict:
+    """已出的工序（中间格式，tool 是 cam_fc.sim_tool 的结果）→ 算残料用的刀具外形（钻头、丝锥等按直径的平底算）"""
+    st = prog_op["tool"]
+    k = {"ballend": "ballend", "bullnose": "bullnose"}.get(st.get("kind"), "endmill")
+    out = {"kind": k, "d": float(st["d"])}
+    if k == "bullnose":
+        out["corner_r"] = float(st["corner_r"])
+    return out
+
+
+def triangles(shape, top: float, deflection: float) -> np.ndarray:
+    """零件三角网格（程序坐标：z 减去零件顶面）"""
+    pts, facets = shape.tessellate(deflection)
+    P = np.array([[p.x, p.y, p.z - top] for p in pts], float)
+    F = np.array(facets, int)
+    if not len(F):
+        raise Rough3dError("零件三角化失败（没有面）")
+    return P[F]
+
+
+def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0.1) -> list[dict]:
+    """一层：区域多边形（刀扫过的范围）+ 有料的多边形 → Adaptive2d 结果（ClearingInside，不留余量——余量已在区域里）"""
+    import area
+
+    a2d = area.Adaptive2d()
+    a2d.stepOverFactor = 0.01 * float(step_over_pct)
+    a2d.toolDiameter = d
+    a2d.helixRampDiameter = 0.0
+    a2d.keepToolDownDistRatio = 3.0
+    a2d.stockToLeave = 0.0
+    a2d.tolerance = tol
+    a2d.forceInsideOut = False
+    a2d.finishingProfile = False          # 侧壁精修不在开粗里做（区域边界是格子台阶，修了也不准）
+    a2d.opType = area.AdaptiveOperationType.ClearingInside
+    path2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in region]
+    stock2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in stock]
+    res = a2d.Execute(stock2d, path2d, lambda _paths: False)
+    return [{"HelixCenterPoint": r.HelixCenterPoint, "StartPoint": r.StartPoint, "AdaptivePaths": r.AdaptivePaths} for r in res]
+
+
+def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=()) -> tuple[list[dict], dict]:
+    """三维开粗（spec["type"] == "rough3d"）或残料开粗（"rest3d"，prev_ops = 前面工序 [(rough3d 刀具 spec, 动作表)]）
+    → (动作表, 摘要 {"levels", "cells"})。出刀路后逐点查过切，有就报错不出程序。"""
+    t = spec["tool"]
+    ts = tool_spec(t)
+    tol = float(spec.get("tolerance_mm", 0.1))
+    radial = float(spec.get("stock_to_leave", spec.get("allow_side", 0.3)))       # 面板的侧壁 / 底面余量（没填用 0.3）
+    axial = float(spec.get("stock_to_leave_axial", spec.get("allow_floor", radial)))
+    tri = triangles(shape, top, min(tol / 2, 0.05))
+    rest = spec["type"] == "rest3d"
+    if rest and not prev_ops:
+        raise Rough3dError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
+    pl = R3.plan(tri, stock_lo, stock_hi, ts, stepdown=float(spec["step_down_mm"]), radial=radial, axial=axial, tol=tol,
+                 fine=spec.get("fine_step_mm"), flat_detect=bool(spec.get("flat_detect", True)),
+                 rest_ops=list(prev_ops) if rest else None, ignore=spec.get("ignore_mm"))
+    safe = float(stock_hi[2]) + float(spec.get("safe_mm", 5.0))
+    f = float(spec["feed_mm_min"])
+    fp = float(spec.get("plunge_mm_min", f / 3))
+    out: list[dict] = []
+    z_above = float(stock_hi[2])
+    for L in pl["levels"]:
+        if not L["region"] or not L["stock_poly"]:
+            continue
+        res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)))
+        if res:
+            out += [{"t": "comment", "text": f"三维{'残料' if rest else ''}开粗 Z{L['z']:.3f}"}]
+            out += R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
+                                  helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp)
+        z_above = L["z"]
+    bad = R3.check_moves([m for m in out if m["t"] != "comment"], pl["cl"], pl["grid"])
+    if bad:
+        raise Rough3dError("三维开粗刀路自查有过切，不出程序：" + "；".join(bad))
+    return out, {"levels": len(pl["levels"]), "cells": int(pl["cl"].size)}
