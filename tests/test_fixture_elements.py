@@ -191,3 +191,16 @@ def test_grid_hole_cuts_start_outside_the_face_and_point_inwards():
     d = E.solid(make("base_plate"))
     c = d["cut"][0]
     assert c["base_mm"][2] == pytest.approx(41.0) and c["dir"] == [0.0, 0.0, -1.0]
+
+
+def test_clamp_height_range_is_kept_and_regenerated():
+    """压紧高度范围（第 4 步拼装搜索要用）：只给压紧件，范围要 0 < 最小 ≤ 最大，恢复时照样生成"""
+    hs = E.HoleSystem(50, 50, 12, "M12")
+    c = E.element("clamp_strap", system=hs, length_mm=80, width_mm=30, height_mm=30, clamp_reach_mm=50,
+                  clamp_height_range_mm=(20, 120))
+    assert c["params"]["clamp_height_range_mm"]["value"] == [20.0, 120.0]
+    assert E.regenerate(c)["id"] == c["id"]
+    with pytest.raises(E.FixtureError, match="只有压紧件"):
+        E.element("stop", system=hs, length_mm=40, width_mm=20, height_mm=60, clamp_height_range_mm=(20, 120))
+    with pytest.raises(E.FixtureError, match="0 < 最小"):
+        E.element("clamp_strap", system=hs, length_mm=80, width_mm=30, height_mm=30, clamp_height_range_mm=(120, 20))

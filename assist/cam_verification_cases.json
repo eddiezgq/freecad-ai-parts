@@ -1992,6 +1992,96 @@
     "en": "Twin-spindle cycle time without clamp, sync and bar-feed time: marked as a lower bound, each missing item reported unknown"
    },
    "source": "CAM 书附录 F.24.3 第 3 条；ADR-0161 F1 / CAM book appendix F.24.3 item 3; ADR-0161 F1"
+  },
+  {
+   "id": "CAM-230",
+   "test": "tests/test_cam_tool_props_0162.py::test_11_4_plunge_needs_center_cutting",
+   "category": "must",
+   "title": {
+    "zh": "直落下刀：刀没写能否过中心报未知，false 报错误，true 通过",
+    "en": "Straight plunge: unknown when center_cutting is not stated, error when false, pass when true"
+   },
+   "source": "CAM 书 11-④；ADR-0162 T4 / CAM book 11-④; ADR-0162 T4"
+  },
+  {
+   "id": "CAM-231",
+   "test": "tests/test_cam_tool_props_0162.py::test_9_3_face_groove_never_uses_od_groove_tool",
+   "category": "must",
+   "title": {
+    "zh": "端面槽起草：库里只有外圆切槽刀时报未知，不退而用外圆切槽刀",
+    "en": "Face-groove drafting: unknown when the library has only OD grooving tools, never fall back to one"
+   },
+   "source": "CAM 书 9-③，附录 F.9.3；ADR-0162 T5 / CAM book 9-③, appendix F.9.3; ADR-0162 T5"
+  },
+  {
+   "id": "CAM-232",
+   "test": "tests/test_cam_tool_props_0162.py::test_9_3_first_cut_in_intersection",
+   "category": "must",
+   "title": {
+    "zh": "端面槽第一刀外径落在刀具第一刀范围与槽的交集里（Ø44–Ø56 槽、范围 Ø47–Ø53 → Ø50 附近）",
+    "en": "Face-groove first cut falls in the intersection of the tool range and the groove (slot Ø44–Ø56, range Ø47–Ø53 → near Ø50)"
+   },
+   "source": "CAM 书 9-③，定理 9.3.1、推论 9.3.2 / CAM book 9-③, theorem 9.3.1, corollary 9.3.2"
+  },
+  {
+   "id": "CAM-233",
+   "test": "tests/test_cam_tool_props_0162.py::test_9_7_steel_bar_ld4_matches_cantilever_formula",
+   "category": "must",
+   "title": {
+    "zh": "钢镗杆 L/d = 4：刀尖刚度 3EI/L³ 与让刀 F/k 同悬臂公式一致，E 取公开手册表",
+    "en": "Steel boring bar at L/d = 4: tip stiffness 3EI/L³ and deflection F/k match the cantilever formula, E from a public handbook table"
+   },
+   "source": "CAM 书 9-⑦，式 5.4.3、定理 9.8.1；ADR-0162 T6 / CAM book 9-⑦, eq. 5.4.3, theorem 9.8.1; ADR-0162 T6"
+  },
+  {
+   "id": "CAM-234",
+   "test": "tests/test_cam_tool_props_0162.py::test_9_7_damped_bar_needs_t7_and_t7_overrides_t6",
+   "category": "must",
+   "title": {
+    "zh": "减振镗杆没写刚度报未知；写了实测刚度就代替材料估算",
+    "en": "Damped boring bar without stiffness is unknown; a measured stiffness replaces the material estimate"
+   },
+   "source": "CAM 书 9-⑦；ADR-0162 T6、T7 / CAM book 9-⑦; ADR-0162 T6, T7"
+  },
+  {
+   "id": "CAM-235",
+   "test": "tests/test_cam_tool_props_0162.py::test_37_1_four_tiers",
+   "category": "must",
+   "title": {
+    "zh": "按实测刀径出程序：名义通过；实测在容差内提醒并写程序头；超容差报错误；没写容差报未知",
+    "en": "Program from the measured tool diameter: nominal passes; measured within tolerance warns and is stated in the program header; over tolerance is an error; no tolerance is unknown"
+   },
+   "source": "CAM 书 37-①；ADR-0162 T9、T10 / CAM book 37-①; ADR-0162 T9, T10"
+  },
+  {
+   "id": "CAM-240",
+   "test": "tests/test_cam_record_0163.py::test_37_8_2_injected_defects_are_errors",
+   "category": "must",
+   "title": {
+    "zh": "加工记录注入 11 种缺陷（没有 U、守护带里判合格、量具过期、缺 CAM 版本、程序哈希写成程序号、处置没人批、改 −4 mm、缺进给单位、NaN、上下极限反、封好后改）：全部判错误",
+    "en": "Machining record with 11 injected defects (no U, pass inside the guard band, expired gauge, no CAM version, program number instead of hash, unapproved action, -4 mm change, no feed unit, NaN, limits swapped, edited after sealing): all errors"
+   },
+   "source": "CAM 书 37.8.2、37.9.3 节；ADR-0163 第 6 节 / CAM book sections 37.8.2, 37.9.3; ADR-0163 section 6"
+  },
+  {
+   "id": "CAM-241",
+   "test": "tests/test_cam_record_0163.py::test_37_9_3_good_proposal_goes_to_human",
+   "category": "must",
+   "title": {
+    "zh": "正确的刀补提议（补偏差的 0.7 倍）：六条都过，交人批准",
+    "en": "Correct offset proposal (0.7 of the deviation): passes all six checks, goes to a person for approval"
+   },
+   "source": "CAM 书 37.8.2、37.9.3 节；ADR-0163 第 6 节 / CAM book sections 37.8.2, 37.9.3; ADR-0163 section 6"
+  },
+  {
+   "id": "CAM-242",
+   "test": "tests/test_cam_record_0163.py::test_37_9_3_bad_proposals_are_errors",
+   "category": "must",
+   "title": {
+    "zh": "11 种有缺陷的刀补提议（方向反、直径半径混、μm 当 mm、别的寄存器、X 写成 Z、过冲、累计超限、NaN、追噪声、旧刃口、别的程序）：全部判错误",
+    "en": "11 defective offset proposals (wrong sign, diameter/radius mixed, um as mm, other register, X as Z, overshoot, total limit, NaN, chasing noise, old edge, other program): all errors"
+   },
+   "source": "CAM 书 37.8.2、37.9.3 节；ADR-0163 第 6 节 / CAM book sections 37.8.2, 37.9.3; ADR-0163 section 6"
   }
  ]
 }

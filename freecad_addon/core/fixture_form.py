@@ -50,11 +50,17 @@ OPTIONS: dict[str, list[tuple[str, str, bool]]] = {
     "locating_pin_round": [("pin_diameter_mm", "销径（mm，与工件配合的工作段）", True)],
     "locating_pin_diamond": [("pin_diameter_mm", "销径（mm）", True), ("pin_land_width_mm", "圆弧带宽（mm）", True)],
     "v_block": [("v_angle_deg", "V 形夹角（度）", True), ("v_width_mm", "V 口开口宽度（mm）", True)],
-    "clamp_strap": [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False), ("clamping_force_n", "夹紧力（N，厂商给的）", False),
+    "clamp_strap": [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False),
+                    ("clamp_height_min_mm", "能压的最低高度（mm，离安装面）", False),
+                    ("clamp_height_max_mm", "能压的最高高度（mm，离安装面）", False), ("clamping_force_n", "夹紧力（N，厂商给的）", False),
                     ("clamping_force_condition", "夹紧力的工况（厂商原文，如拧紧力矩）", False)],
-    "side_clamp": [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False), ("clamping_force_n", "夹紧力（N，厂商给的）", False),
+    "side_clamp": [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False),
+                    ("clamp_height_min_mm", "能压的最低高度（mm，离安装面）", False),
+                    ("clamp_height_max_mm", "能压的最高高度（mm，离安装面）", False), ("clamping_force_n", "夹紧力（N，厂商给的）", False),
                    ("clamping_force_condition", "夹紧力的工况（厂商原文）", False)],
-    "toggle_clamp": [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False), ("clamping_force_n", "夹紧力（N，厂商给的）", False),
+    "toggle_clamp": [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False),
+                    ("clamp_height_min_mm", "能压的最低高度（mm，离安装面）", False),
+                    ("clamp_height_max_mm", "能压的最高高度（mm，离安装面）", False), ("clamping_force_n", "夹紧力（N，厂商给的）", False),
                      ("clamping_force_condition", "夹紧力的工况（厂商原文）", False)],
 }
 SYSTEM = [("pitch_x_mm", "孔距 x（mm）", True), ("pitch_y_mm", "孔距 y（mm）", True),
@@ -120,6 +126,10 @@ def tool_args(kind: str, dims: Mapping[str, str], system: Mapping[str, str], mat
         opt[key] = text if key == "clamping_force_condition" else _num(text, label)
     if "height_max_mm" in opt:
         opt["height_range_mm"] = [d["height_mm"], opt.pop("height_max_mm")]
+    if ("clamp_height_min_mm" in opt) != ("clamp_height_max_mm" in opt):
+        raise FormError("能压的最低、最高高度要一起填，或者都不填")
+    if "clamp_height_min_mm" in opt:
+        opt["clamp_height_range_mm"] = [opt.pop("clamp_height_min_mm"), opt.pop("clamp_height_max_mm")]
     if ("clamping_force_n" in opt) != ("clamping_force_condition" in opt):
         raise FormError("夹紧力和它的工况要一起填（照厂商原文），或者都不填")
     if kind == "base_cube":

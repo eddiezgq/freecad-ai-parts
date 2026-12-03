@@ -43,6 +43,7 @@ import re
 import statistics
 import time
 
+from analysis.cam import bar as BAR
 from analysis.cam import fixture as FX
 from analysis.cam import holders as H
 from analysis.cam import machine_model as MM
@@ -50,6 +51,7 @@ from analysis.cam import machine_sim as MS
 from analysis.cam import machines as M
 from analysis.cam import paths as P
 from analysis.cam import post, postproc, power, sim
+from analysis.cam import toolprops as TP
 from analysis.common import result
 
 MODULE = {
@@ -121,12 +123,36 @@ def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=Non
                                         "dir": str(mach["model"].get("_dir") or ""), "cfg": cfg, "stock": stock}
         if mach.get("nonrtcp"):                  # 没开刀尖跟随的五轴联动：程序是各轴位置，回放解析要按刀长、工件零点正解（否则 B、C 丢了）
             prog["replay_in"]["nonrtcp"] = {str(k): v for k, v in mach["nonrtcp"].items()}
-    for t, d in (expect_d or {}).items():
-        got = res["tool_d"].get(t)
-        if got is not None and abs(got - d) > 1e-6:
-            extra.append({"line": None, "level": "error", "text": f"T{t}：程序按 Ø{d:g} 算，刀具库里对应的刀是 Ø{got:g}"})
+    later: list = []                             # 提醒、未知：并进程序的检查，但不改整机仿真的结论
+    measured_used: list = []
+    for t, d in (expect_d or {}).items():        # 刀径核对四档（ADR-0162 T9、T10）：名义通过；实测在容差内提醒；实测没写容差未知；其余错误
+        lib = (res.get("tool_lib") or {}).get(t)
+        if lib is None or lib["tool"].get("diameter_mm") is None:
+            continue
+        r = TP.diameter_check(lib["tool"], d)
+        if r is None:
+            continue
+        item = {"line": None, "level": r["level"], "text": f"T{t}：{r['text']}"}
+        (extra if r["level"] == "error" else later).append(item)
+        if r["measured"]:
+            m = lib["tool"]["measured"]
+            measured_used.append({"t": t, "tool": lib["tool"]["id"], "d_mm": d, "nominal_mm": lib["tool"]["diameter_mm"],
+                                  "date": m.get("date"), "by": m.get("by")})
+    if not parsed["lathe"]:                      # 直落下刀要刀能过中心（T4）
+        for t, lines in TP.plunges(parsed, stock).items():
+            lib = (res.get("tool_lib") or {}).get(t)
+            it = TP.center_cut_item(lib["tool"], t, lines) if lib else None
+            if it:
+                (extra if it["level"] == "error" else later).append(it)
+    for t, lib in sorted((res.get("tool_lib") or {}).items()):      # 镗杆刚度、L/d（T6–T8）；只在有镗杆数据时查
+        if BAR.is_bar(lib["tool"]):
+            later += [{"line": None, "level": c["level"], "text": c["text"]} for c in
+                      BAR.checks(lib["tool"], lib.get("holder"), lib.get("stickout_mm"), (setup.get("machine_sim") or {}).get("radial_force_n"))
+                      if c["level"] != "pass"]
     res = MS.finish(res, extra)
-    prog["checks"] += res["checks"]
+    prog["checks"] += res["checks"] + later
+    if measured_used:
+        prog["measured_tools"] = measured_used
     prog["machine_sim"] = {"status": res["status"], "fingerprint": res["fingerprint"], "samples": res["samples"],
                            "calibration": res.get("calibration")}      # ADR-0161 C2：用的是名义值还是实测（日期、谁）
     if withhold and res["status"] == "error":
@@ -200,6 +226,7 @@ def _release(setup, mach, prog, out):
     # 未知项逐条确认（P0-3）：确认了的（编号 + 原文）写进程序头；没确认完的列出来，保存正式程序时拒绝（cam_study.save）
     pending, acked = unknown_gate([c["text"] for c in out["checks"] if c["level"] == "unknown"], setup.get("ack_unknowns"))
     prog["ack_unknowns"] = [f"{unknown_id(t)} {t}" for t in acked]
+    prog["measured_tools"] = out.get("measured_tools") or []        # 按实测刀径出的程序：程序头写明（ADR-0162 T9）
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
         back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach))
@@ -528,8 +555,14 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "face_groove":
         fg = sc["face_grooves"][spec["i"]]
         w = float(fg.get("tool_w") or (float(fg["d_out"]) - float(fg["d_in"])) / 2)
+        first_d = None
+        if fg.get("first_cut_d_mm"):               # 刀具的第一刀直径范围（ADR-0162 T5）：交集为空报错误
+            first_d, ix = TP.first_cut(float(fg["d_in"]), float(fg["d_out"]), w, fg["first_cut_d_mm"])
+            if first_d is None:
+                raise P.CamError(f"端面槽 Ø{fg['d_in']:g} ~ Ø{fg['d_out']:g}：刀具的第一刀直径范围 Ø{fg['first_cut_d_mm'].get('min', 0):g} ~ "
+                                 f"Ø{fg['first_cut_d_mm'].get('max', 0):g} 与槽能放第一刀的范围 Ø{ix[0]:g} ~ Ø{ix[1]:g} 没有交集，这把刀做不了这个槽")
         mv = P.turn_face_groove(float(fg["d_in"]), float(fg["d_out"]), float(fg["depth"]), c["f"], w,
-                                clear=_heights(c)["clear"], peck=float(c.get("peck") or 0.0))
+                                clear=_heights(c)["clear"], peck=float(c.get("peck") or 0.0), first_d=first_d)
         return {"op": {"tool": {"n": 9, "name": f"端面切槽刀 宽 {w:g}"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm},
                        "moves": mv, "title": f"端面槽 {spec['i'] + 1}"},
                 "tools": {9: {"kind": "face_groove", "w": w}},
@@ -1410,7 +1443,7 @@ def _mill(setup, mach):
             feed = round(P.mill_feed(c["fz"], c["z"], rpm), 1)
             ap = c["ap"] if c.get("ap") is not None else d * c["ap_d"]   # 0 不当“没给”：交给刀路生成器报错
             if kind == "pocket":
-                mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1))
+                mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1), entry=f.get("entry") or "ramp")
                 name = "铣型腔"
                 ae = d
             else:

@@ -47,3 +47,12 @@ def test_each_tree_lists_only_its_own_parts():
     parts = [{"category": "fixture_element", "id": "a"}, {"category": "reducer", "id": "b"}]
     assert [c["id"] for c in F.parts_for("fixture", parts)] == ["a"]
     assert [c["id"] for c in F.parts_for("robot", parts)] == ["b"]
+
+
+def test_clamp_height_range_from_the_form():
+    sysd = {"pitch_x_mm": "50", "pitch_y_mm": "50", "locating_bore_diameter_mm": "12"}
+    dims = {"length_mm": "80", "width_mm": "30", "height_mm": "30"}
+    a = F.tool_args("clamp_strap", dims, sysd, "steel", {"clamp_height_min_mm": "20", "clamp_height_max_mm": "120"})
+    assert a["options"]["clamp_height_range_mm"] == [20.0, 120.0]
+    with pytest.raises(F.FormError, match="一起填"):
+        F.tool_args("clamp_strap", dims, sysd, "steel", {"clamp_height_min_mm": "20"})

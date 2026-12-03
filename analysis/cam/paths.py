@@ -343,7 +343,7 @@ def turn_part(z, d_from, f, tool_width, clear=CLEAR, x_end=-1.0, chamfer=0.0, d_
     return mv
 
 
-def turn_face_groove(d_in, d_out, depth, f, tool_width, clear=CLEAR, peck=0.0):
+def turn_face_groove(d_in, d_out, depth, f, tool_width, clear=CLEAR, peck=0.0, first_d=None):
     """端面槽（沿 Z 切）：槽在端面上，内径 d_in、外径 d_out、深 depth。刀位点在端面切槽刀的外侧刀尖（半径大的一边），
     刀宽沿半径往里；槽宽于刀时从外往里多刀并排，每刀重叠 20%。peck > 0 时分段啄进排屑。"""
     w = (d_out - d_in) / 2
@@ -354,8 +354,18 @@ def turn_face_groove(d_in, d_out, depth, f, tool_width, clear=CLEAR, peck=0.0):
     mv = [{"t": "comment", "text": f"端面槽：Ø{d_in:g} ~ Ø{d_out:g}，深 {depth:g}，刀宽 {tool_width:g}"}]
     span = w - tool_width
     n = 1 if span < 1e-9 else math.ceil(span / (0.8 * tool_width) - 1e-9) + 1
-    for k in range(n):
-        xk = d_out - 2 * (span * k / (n - 1) if n > 1 else 0.0)
+    xs = [d_out - 2 * (span * k / (n - 1) if n > 1 else 0.0) for k in range(n)]
+    if first_d is not None and n > 1:
+        # 第一刀放在刀具的第一刀直径范围与槽的交集里（ADR-0162 T5、书推论 9.3.2）：第一刀之后往外扩到外壁，再往里扩到内壁，
+        # 每一刀都与已切部分重叠，刀板就不碰壁
+        x0 = min(max(float(first_d), d_in + 2 * tool_width), d_out)
+        step = 2 * span / (n - 1)
+        outer = [x0 + step * k for k in range(1, math.ceil((d_out - x0) / step - 1e-9) + 1)]
+        outer = [min(x, d_out) for x in outer]
+        inner = [x0 - step * k for k in range(1, math.ceil((x0 - (d_in + 2 * tool_width)) / step - 1e-9) + 1)]
+        inner = [max(x, d_in + 2 * tool_width) for x in inner]
+        xs = [x0, *outer, *inner]
+    for xk in xs:
         mv.append({"t": "rapid", "x": xk, "z": clear})
         stops = [-depth] if peck <= 0 else [max(-depth, -peck * (i + 1)) for i in range(math.ceil(depth / peck))]
         for zt in stops:
@@ -554,7 +564,25 @@ def mill_slot(a, b, width, depth, tool_d, step_down, f, f_plunge, safe=5.0):
     return mv
 
 
-def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge, safe=5.0):
+HELIX_R_FACTOR = 0.6       # 螺旋下刀：刀心圆半径 = 0.6 × 刀径（刀心圆直径 1.2 D，中间只留 0.2 D 的小芯）；算法选择，不是样本数据
+HELIX_ANGLE_DEG = 3.0      # 螺旋下刀的斜升角（教学示意值）
+HELIX_SEGS = 36            # 每圈段数
+
+
+def helix_entry(cx, cy, rh, z_top, z_bot, f, f_flat):
+    """螺旋下刀（ADR-0162 T4，刀不能过中心或没写时用）：刀心绕 (cx, cy) 半径 rh 的圆，从 z_top 螺旋下到 z_bot，再走一整圈平的。
+    刀心始终在已切过的圈上，刀底中心不扎进整料。"""
+    drop = z_top - z_bot
+    turns = max(1, math.ceil(drop / (2 * math.pi * rh * math.tan(math.radians(HELIX_ANGLE_DEG))) - 1e-9))
+    n = turns * HELIX_SEGS
+    mv = [{"t": "feed", "x": cx + rh * math.cos(2 * math.pi * i / HELIX_SEGS), "y": cy + rh * math.sin(2 * math.pi * i / HELIX_SEGS),
+           "z": z_top - drop * i / n, "f": f} for i in range(1, n + 1)]
+    mv += [{"t": "feed", "x": cx + rh * math.cos(2 * math.pi * i / HELIX_SEGS), "y": cy + rh * math.sin(2 * math.pi * i / HELIX_SEGS),
+            "z": z_bot, "f": f_flat} for i in range(1, HELIX_SEGS + 1)]
+    return mv
+
+
+def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge, safe=5.0, entry="ramp"):
     """矩形型腔（圆角 corner_r）：刀心可走的区域是向内偏一个刀具半径的矩形；每层从中心斜线下刀，由里往外一圈圈铣，
     最外一圈贴着型腔壁。刀具半径大于转角圆角时转角会留料（检查里报残留）。"""
     x0, y0, x1, y1 = rect
@@ -586,8 +614,18 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
     rings = rings[::-1]  # 由里往外
     mv = [{"t": "comment", "text": f"铣型腔：深 {depth:g}，刀具 Ø{tool_d:g}，行距 {stepover:g} 倍刀径，分 {layers} 层"}]
     cx, cy = (ix0 + ix1) / 2, (iy0 + iy1) / 2
+    rh = min(HELIX_R_FACTOR * tool_d, (ix1 - ix0) / 2, (iy1 - iy0) / 2) if entry == "helix" else 0.0
+    helix = entry == "helix" and rh >= tool_d / 2 - 1e-9        # 型腔太窄放不下螺旋（刀心圆小于刀半径，中心会扎料）：退回斜线下刀
     for k in range(layers):
         z0, z1 = -depth * k / layers, -depth * (k + 1) / layers
+        if helix:
+            mv += [{"t": "rapid", "x": cx + rh, "y": cy, "z": safe}, {"t": "rapid", "x": cx + rh, "y": cy, "z": z0 + 0.5}]
+            mv += helix_entry(cx, cy, rh, z0 + 0.5, z1, f_plunge, f)
+            for ring in rings:
+                pts = [*ring, ring[0]] if len(ring) > 2 else ring
+                mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in pts]
+            mv.append({"t": "rapid", "x": mv[-1]["x"], "y": mv[-1]["y"], "z": safe})
+            continue
         mv += [{"t": "rapid", "x": cx, "y": cy, "z": safe}, {"t": "rapid", "x": cx, "y": cy, "z": z0 + 0.5}]
         # 中心一小段来回斜线下刀
         ramp = min(3 * tool_d, max(ix1 - ix0, iy1 - iy0) / 2)

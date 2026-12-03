@@ -262,7 +262,14 @@ def pick_groove(width: float, depth: float | None = None, hand: str = "R", cats:
 
 
 def as_tool_holder(h: dict) -> dict:
-    """刀杆库的一条 → 刀具的 holder（cam-tool/1）"""
+    """刀杆库的一条 → 刀具的 holder（cam-tool/1）；镗杆的材料、刚度（ADR-0162 T6、T7）有就带上"""
+    d = _as_tool_holder(h)
+    if h.get("use") == "internal":
+        d.update({k: h[k] for k in ("bar_material", "bar_stiffness_n_per_mm", "at_overhang_mm") if k in h})
+    return d
+
+
+def _as_tool_holder(h: dict) -> dict:
     if h.get("use") == "groove":
         return {"id": h["id"], "vendor_code": h["vendor_code"], "f_mm": h["f_mm"], "h_mm": h["h_mm"], "b_mm": h["b_mm"],
                 "l1_mm": h["l1_mm"], "max_depth_mm": h["max_depth_mm"], **({"head_mm": h["head_mm"]} if "head_mm" in h else {}),
