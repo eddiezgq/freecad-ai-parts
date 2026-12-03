@@ -155,10 +155,7 @@ OPERATIONS = ("side", "slot", "face", "general")
 MILL_CUT_KINDS = {"flat_endmill", "ball_endmill", "bull_endmill", "face_mill", "chamfer_mill", "thread_mill"}
 OP_NAME = {"side": "侧铣", "slot": "铣槽", "face": "面铣", "general": "通用"}
 _OP_OF_KIND = {"slot": "slot", "face": "face", "pocket": "side", "contour": "side", "adaptive": "side", "rest": "side",
-               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side",
-              # 车铣的动力刀工序（ADR-0106 C2b；ADR-0106 记过没映射）：端面铣 → 面铣；圆柱面键槽 → 铣槽（满刀宽）；
-              # 圆柱面平底槽（可宽于刀径，C 轴分度 + Y 轴分层铣）→ 侧铣（和型腔一样按行距切，不是满刀宽）
-              "live_face": "face", "live_keyway": "slot", "live_flat": "side"}
+               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side"}
 
 
 def operation_for(kind: str | None) -> str | None:

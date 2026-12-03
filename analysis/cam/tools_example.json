@@ -180,6 +180,39 @@
    ]
   },
   {
+   "id": "FG3",
+   "number": 26,
+   "name": "3 mm 端面槽刀（虚构）",
+   "kind": "groove",
+   "insert": {
+    "nose_radius_mm": 0.2,
+    "width_mm": 3.0
+   },
+   "face_groove": {
+    "first_cut_d_mm": {
+     "min": 40.0,
+     "max": 70.0
+    }
+   },
+   "source": {
+    "kind": "example",
+    "ref": "虚构示例"
+   },
+   "cutting": [
+    {
+     "iso_group": "P",
+     "vc_m_min": {
+      "min": 80,
+      "max": 150
+     },
+     "f_mm_rev": {
+      "min": 0.03,
+      "max": 0.08
+     }
+    }
+   ]
+  },
+  {
    "id": "TH15",
    "number": 13,
    "kind": "thread_turn",

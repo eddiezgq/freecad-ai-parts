@@ -129,9 +129,16 @@ def _flange(d_in, d_out):
             "face_grooves": [{"d_in": d_in, "d_out": d_out, "depth": 3.0}]}
 
 
+def _no_face_tools(lib):
+    """示例库去掉端面槽刀（示例库里有一把虚构的 FG3）"""
+    lib = copy.deepcopy(lib)
+    lib["tools"] = [t for t in lib["tools"] if not t.get("face_groove")]
+    return lib
+
+
 def test_9_3_face_groove_never_uses_od_groove_tool():
     """法兰 Ø36–Ø48 深 3 的端面槽：库里只有外圆切槽刀 → 未知“刀具库里没有端面槽刀”，不退而用外圆切槽刀"""
-    lib = copy.deepcopy(EXAMPLE)
+    lib = _no_face_tools(EXAMPLE)
     assert any(t["kind"] == "groove" for t in lib["tools"])
     d = CP.draft(_flange(36, 48), "P", lib)
     row = next(c for c in d["card"] if c["id"] == "face_groove1")
@@ -142,7 +149,7 @@ def test_9_3_face_groove_never_uses_od_groove_tool():
 
 
 def test_9_3_face_tool_and_od_groove_separated():
-    lib = copy.deepcopy(EXAMPLE)
+    lib = _no_face_tools(EXAMPLE)
     lib["tools"].append(_face_tool("FG3", 3.0, 36.0, 60.0))
     part = {**_flange(44, 56), "grooves": [{"z": -25.0, "width": 4.0, "d": 70.0}]}
     d = CP.draft(part, "P", lib)
@@ -173,7 +180,7 @@ def test_9_3_first_cut_in_intersection():
 def test_9_3_empty_intersection_is_error():
     """Ø20–Ø26 的槽、范围 Ø47–Ø53：交集为空 → 错误（这把刀做不了这个槽）"""
     assert TP.first_cut(20.0, 26.0, 3.0, {"min": 47.0, "max": 53.0})[0] is None
-    lib = copy.deepcopy(EXAMPLE)
+    lib = _no_face_tools(EXAMPLE)
     lib["tools"].append(_face_tool("FG3", 3.0, 47.0, 53.0))
     d = CP.draft(_flange(34, 40), "P", lib)
     assert d["setup"]["face_grooves"][0]["first_cut_d_mm"] == {"min": 47.0, "max": 53.0}
@@ -310,14 +317,6 @@ def test_new_fields_do_not_change_simulation_fingerprint(tmp_path):
     b = _run(_lib(tmp_path, lambda d: _em10(d, center_cutting=True, wear_tolerance_mm=0.05, **_meas(9.98))))["machine_sim"]["fingerprint"]
     assert a == b
     assert MS._fp_tool({"id": "x", "holder": {"bar_d_mm": 20, "bar_material": "steel"}}) == {"id": "x", "holder": {"bar_d_mm": 20}}
-
-
-# ---------------------------------------------------------------- 车铣动力刀工序映射
-def test_live_tool_kinds_map_to_operations():
-    assert TL.operation_for("live_face") == "face" and TL.operation_for("live_keyway") == "slot" and TL.operation_for("live_flat") == "side"
-    slot_only = {"id": "E", "kind": "flat_endmill", "cutting": [{"iso_group": "P", "operation": "side", "vc_m_min": {"min": 1, "max": 2}}]}
-    r = TL.check_cutting(slot_only, "P", vc=1.5, operation=TL.operation_for("live_keyway"))
-    assert r[0]["level"] == "unknown"                                                  # 键槽不借用侧铣的点
 
 
 def test_bar_materials_file_is_not_a_tool_library():
