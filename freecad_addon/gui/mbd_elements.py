@@ -166,8 +166,8 @@ class _Form(QtWidgets.QDialog):
 class SpringDialog(_Form):
     """弹簧阻尼（对标表 1.11）：两点、刚度、阻尼、自由长度（缺省 = 现在两点距离）、预载"""
 
-    def __init__(self, parent, eid, a, b):
-        super().__init__(parent, "加弹簧阻尼")
+    def __init__(self, parent, eid, a, b, values=None):
+        super().__init__(parent, "加弹簧阻尼" if values is None else "改弹簧阻尼")
         self.eid, self.a, self.b = eid, a, b
         L = math.dist(a["point_mm"], b["point_mm"])
         self.row("端点 i", QtWidgets.QLabel(f"{a['name']} {_fmt(a['point_mm'])} mm"))
@@ -177,6 +177,9 @@ class SpringDialog(_Form):
         self.c = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit("0"))
         self.L0 = self.row("自由长度 mm", QtWidgets.QLineEdit(f"{L:.6g}"))
         self.F0 = self.row("预载 N", QtWidgets.QLineEdit("0"))
+        for w, k in ((self.k, "stiffness_n_per_mm"), (self.c, "damping_n_s_per_mm"), (self.L0, "free_length_mm"), (self.F0, "preload_n")):
+            if values and k in values:
+                w.setText(f"{values[k]:.6g}")
 
     def build(self):
         return {"id": self.eid, "type": "spring_damper", "body_i": self.a["body"], "point_i_mm": self.a["point_mm"],
@@ -188,8 +191,8 @@ class SpringDialog(_Form):
 class ForceDialog(_Form):
     """力（对标表 1.10）：作用点、方向（选中的边或 x/y/z）、大小（数或函数，函数编辑器）；地面坐标系"""
 
-    def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=()):
-        super().__init__(parent, "加力")
+    def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=(), magnitude=None):
+        super().__init__(parent, "加力" if magnitude is None else "改力")
         self.eid, self.at, self.t_end, self.variables = eid, at, t_end, list(variables)
         self.row("作用点", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
         d = direction or [0.0, 0.0, -1.0]
@@ -201,7 +204,7 @@ class ForceDialog(_Form):
         wrap.setLayout(box)
         self.row("方向 x y z（地面系）", wrap)
         mrow = QtWidgets.QHBoxLayout()
-        self.mag = QtWidgets.QLineEdit("100")
+        self.mag = QtWidgets.QLineEdit("100" if magnitude is None else str(magnitude))
         fbtn = QtWidgets.QPushButton(T("函数…"))
         fbtn.clicked.connect(lambda *_: self.edit_function())
         mrow.addWidget(self.mag, 1)
@@ -249,3 +252,61 @@ def describe(e) -> tuple[str, str]:
     if e["type"] == "point_distance_rate":
         return T("测量：距离变化率"), f"{e['body_i']} ↔ {e['body_j']}"
     return e["type"], ""
+
+
+def _variables(obj):
+    """函数里能用的测量量：开着的动力学面板有模型就用它的（含运动副测量），否则只列文档里的点距离测量"""
+    from freecad_addon.fc import mbd_doc as MD
+
+    study = next((p for p in obj.InList if MD.is_study(p)), None)
+    names = [o.ElementId for o in MD.elements(study) if o.ElementType == "point_distance"] if study is not None else []
+    try:
+        from freecad_addon.gui import mbd_assembly_panel as P
+
+        panel = P.current()
+        if panel is not None and panel.model is not None:
+            return panel._measure_ids()
+    except Exception:  # noqa: BLE001, S110 — 没有面板时用文档里的
+        pass
+    return names + [n + "_rate" for n in names]
+
+
+def edit_object(obj) -> bool:
+    """模型树里双击力元 → 改参数的对话框（对标 Adams 双击修改）；改完写回文档对象"""
+    import FreeCAD as App
+    import FreeCADGui as Gui
+
+    from freecad_addon.fc import mbd_doc as MD
+
+    pi, pj = MD.points(obj)
+    def end(p):
+        return {"name": p.Label if p is not None else T("机架"), "body": "", "point_mm": None}
+    a, b = end(obj.PartI), end(obj.PartJ)
+    a["point_mm"], b["point_mm"] = list(pi), list(pj)
+    parent = Gui.getMainWindow()
+    study = next((p for p in obj.InList if MD.is_study(p)), None)
+    t_end = study.EndTime if study is not None else 1.0
+    if obj.ElementType == "spring_damper":
+        dlg = SpringDialog(parent, obj.ElementId, a, b, {"stiffness_n_per_mm": obj.Stiffness, "damping_n_s_per_mm": obj.Damping,
+                                                           "free_length_mm": obj.FreeLength, "preload_n": obj.Preload})
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改弹簧"))
+        obj.Stiffness, obj.Damping = e["stiffness_n_per_mm"], e["damping_n_s_per_mm"]
+        obj.FreeLength, obj.Preload = e["free_length_mm"], e["preload_n"]
+    elif obj.ElementType == "force":
+        d = obj.Direction
+        dlg = ForceDialog(parent, obj.ElementId, a, [d.x, d.y, d.z], t_end, _variables(obj), obj.Magnitude)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        mag, direction = MD._split_force([e["fx_n"], e["fy_n"], e["fz_n"]])
+        obj.Document.openTransaction(T("改力"))
+        obj.Direction, obj.Magnitude = App.Vector(*direction), mag
+    else:
+        QtWidgets.QMessageBox.information(parent, T("测量"), T("测量没有参数可改；要换点就删掉重加。不参加计算可以去掉“Active”勾。"))
+        return True
+    obj.Document.commitTransaction()
+    obj.recompute()
+    return True

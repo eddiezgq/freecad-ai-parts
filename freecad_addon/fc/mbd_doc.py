@@ -1,0 +1,413 @@
+"""装配体多体动力学的文档对象（问渠 CAD 0.7.2，对标 Adams 模型树 1.19）：弹簧、力、测量、接触和仿真设置存进 FCStd。
+
+    问渠动力学：<装配体>          WqMbdStudy（组）：分析设置、重力、驱动、传动效率
+      ├─ 弹簧 spring1             WqMbdElement：两个零件 + 零件上的点（零件坐标），刚度、阻尼、自由长度、预载
+      ├─ 力 force1                作用点（零件坐标），方向（地面系），大小（数或函数）
+      ├─ 测量 dist1               两点距离（自动带距离变化率 dist1_rate）
+      └─ 接触 contact1            两个零件的实体对实体接触（Impact）
+
+点存成零件坐标：零件挪了位置，点跟着零件走。零件链接为空 = 机架（地面），点就是地面坐标。
+求解用的 mbd-model/1 条目由 to_elements() 现算；构件 id 按装配体成员名对（mbd_pick.body_of）。
+需要 FreeCAD，不需要界面（界面部分只在 ViewObject 存在时挂上）。"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import math
+
+import FreeCAD as App
+import Part
+
+from assist.i18n import tr as T
+
+GROUP = "问渠动力学"
+STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
+KINDS = ["spring_damper", "force", "point_distance", "contact"]
+KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触"}
+
+
+def _add(obj, typ, name, doc, value=None, hidden=False):
+    if not hasattr(obj, name):
+        obj.addProperty(typ, name, GROUP, doc)
+        if value is not None:
+            setattr(obj, name, value)
+        if hidden:
+            obj.setEditorMode(name, 2)
+
+
+def _js(obj, name, default):
+    try:
+        v = json.loads(getattr(obj, name) or "null")
+    except ValueError:
+        return default
+    return default if v is None else v
+
+
+class StudyProxy:
+    Type = STUDY
+
+    def __init__(self, obj):
+        obj.Proxy = self
+        self.setup(obj)
+
+    def setup(self, obj):
+        _add(obj, "App::PropertyLink", "Assembly", "这套设置属于哪个装配体")
+        _add(obj, "App::PropertyEnumeration", "AnalysisType", "分析类型")
+        if not obj.getEnumerationsOfProperty("AnalysisType"):
+            obj.AnalysisType = ["dynamic", "kinematic", "static", "static_then_dynamic", "linearize"]
+        _add(obj, "App::PropertyFloat", "EndTime", "分析时长 s", 1.0)
+        _add(obj, "App::PropertyInteger", "OutputSteps", "输出点数", 200)
+        _add(obj, "App::PropertyString", "Integrator", "积分器（auto = 自动挑）", "auto")
+        _add(obj, "App::PropertyString", "GravityDirection", "重力方向：-z -y +y -x +x +z none", "-z")
+        _add(obj, "App::PropertyFloat", "Gravity", "重力大小 m/s²", 9.80665)
+        _add(obj, "App::PropertyString", "Drives", "驱动（JSON 列表：joint、kind、value）", "[]", hidden=True)
+        _add(obj, "App::PropertyString", "Couplers", "传动效率（JSON：传动比约束 id → 设置）", "{}", hidden=True)
+
+    def onDocumentRestored(self, obj):
+        self.setup(obj)
+
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+class ElementProxy:
+    Type = ELEMENT
+
+    def __init__(self, obj):
+        obj.Proxy = self
+        self.setup(obj)
+
+    def setup(self, obj):
+        _add(obj, "App::PropertyString", "ElementId", "id（函数里引用测量量用这个名字）")
+        _add(obj, "App::PropertyEnumeration", "ElementType", "类型")
+        if not obj.getEnumerationsOfProperty("ElementType"):
+            obj.ElementType = KINDS
+        _add(obj, "App::PropertyBool", "Active", "参加计算（不勾 = 停用，留在模型里）", True)
+        _add(obj, "App::PropertyLink", "PartI", "零件 i（空 = 机架）")
+        _add(obj, "App::PropertyVector", "PointI", "点 i（零件 i 的坐标，mm；零件为空时是地面坐标）")
+        _add(obj, "App::PropertyLink", "PartJ", "零件 j（空 = 机架）")
+        _add(obj, "App::PropertyVector", "PointJ", "点 j（零件 j 的坐标，mm）")
+        _add(obj, "App::PropertyFloat", "Stiffness", "弹簧刚度 N/mm；接触刚度 N/mm^指数", 0.0)
+        _add(obj, "App::PropertyFloat", "Damping", "弹簧阻尼 N·s/mm；接触最大阻尼 N·s/mm", 0.0)
+        _add(obj, "App::PropertyFloat", "FreeLength", "弹簧自由长度 mm", 0.0)
+        _add(obj, "App::PropertyFloat", "Preload", "弹簧预载 N", 0.0)
+        _add(obj, "App::PropertyVector", "Direction", "力的方向（地面系，单位向量）", App.Vector(0, 0, -1))
+        _add(obj, "App::PropertyString", "Magnitude", "力的大小 N：数或函数（STEP、sin…，可用 time 和测量量）", "0")
+        _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 1.5)
+        _add(obj, "App::PropertyFloat", "Penetration", "接触阻尼加满的穿透深度 mm", 0.1)
+        _add(obj, "App::PropertyFloat", "Friction", "接触摩擦系数（0 = 不计）", 0.0)
+
+    def onDocumentRestored(self, obj):
+        self.setup(obj)
+
+    def execute(self, obj):
+        obj.Shape = element_shape(obj)
+
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+class _VP:
+    icon = "wq-mbd.svg"
+
+    def __init__(self, vobj):
+        vobj.Proxy = self
+
+    def attach(self, vobj):
+        self.Object = vobj.Object
+
+    def getIcon(self):
+        from pathlib import Path
+
+        p = Path(__file__).resolve().parents[1] / "gui" / "icons" / self.icon
+        return str(p) if p.is_file() else ""
+
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+class StudyVP(_VP):
+    def claimChildren(self):
+        return list(getattr(self.Object, "Group", []) or [])
+
+    def doubleClicked(self, vobj):
+        try:
+            import FreeCADGui as Gui
+
+            Gui.runCommand("FAP_MbdAssembly")
+        except Exception:  # noqa: BLE001 — 没注册命令（测试里）就什么也不做
+            return False
+        return True
+
+
+class ElementVP(_VP):
+    def attach(self, vobj):
+        super().attach(vobj)
+        colors = {"spring_damper": (0.10, 0.65, 0.25), "force": (0.15, 0.35, 0.95), "point_distance": (0.55, 0.55, 0.55),
+                  "contact": (0.90, 0.45, 0.10)}
+        try:
+            vobj.LineColor = colors.get(vobj.Object.ElementType, (0.3, 0.3, 0.3))
+            vobj.PointColor = vobj.LineColor
+            vobj.LineWidth = 3.0 if vobj.Object.ElementType != "point_distance" else 1.5
+        except Exception:  # noqa: BLE001, S110 — 打开旧文件时属性还没齐，用缺省颜色
+            pass
+
+    def getIcon(self):
+        self.icon = {"spring_damper": "wq-mbd-spring.svg", "force": "wq-mbd-force.svg",
+                     "point_distance": "wq-mbd-measure.svg", "contact": "wq-mbd-contact.svg"}.get(
+            getattr(self.Object, "ElementType", ""), "wq-mbd.svg")
+        return super().getIcon()
+
+    def doubleClicked(self, vobj):
+        from freecad_addon.gui import mbd_elements as ME
+
+        return ME.edit_object(vobj.Object)
+
+
+def _attach(obj, vp):
+    if getattr(obj, "ViewObject", None) is not None:
+        vp(obj.ViewObject)
+
+
+def is_study(o) -> bool:
+    return getattr(getattr(o, "Proxy", None), "Type", "") == STUDY
+
+
+def is_element(o) -> bool:
+    return getattr(getattr(o, "Proxy", None), "Type", "") == ELEMENT
+
+
+# ---------------------------------------------------------------- 找、建
+def find_study(assembly):
+    if assembly is None:
+        return None
+    return next((o for o in assembly.Document.Objects if is_study(o) and o.Assembly == assembly), None)
+
+
+def get_study(assembly, create=True):
+    s = find_study(assembly)
+    if s is None and create:
+        s = assembly.Document.addObject("App::DocumentObjectGroupPython", STUDY)
+        StudyProxy(s)
+        _attach(s, StudyVP)
+        s.Assembly = assembly
+        s.Label = T("问渠动力学：{}").format(assembly.Label)        # 名字按界面语言起（存进文档后就是用户数据）
+    return s
+
+
+def elements(study) -> list:
+    return [o for o in (study.Group if study is not None else []) if is_element(o)]
+
+
+def _global(part, local):
+    return part.getGlobalPlacement().multVec(local) if part is not None else App.Vector(local)
+
+
+def _local(part, point):
+    p = App.Vector(*point)
+    return part.getGlobalPlacement().inverse().multVec(p) if part is not None else p
+
+
+def points(obj):
+    """元素 → (点 i, 点 j) 地面坐标（零件现在的位置）"""
+    return _global(obj.PartI, obj.PointI), _global(obj.PartJ, obj.PointJ)
+
+
+def _part(assembly, body, model):
+    """模型构件 id → 装配体里的零件对象（ground → None）"""
+    if body in (None, "ground"):
+        return None
+    for b in model["bodies"]:
+        if b["id"] == body:
+            name = b.get("source", "").split("，")[0].removeprefix("FreeCAD ").strip()
+            o = assembly.Document.getObject(name)
+            if o is not None:
+                return o
+    raise ValueError(f"模型里没有构件 {body}")
+
+
+def add_element(study, e: dict, model: dict):
+    """mbd-model 条目（对话框、录屏、测试给的，构件用模型 id、点用地面坐标）→ 文档对象"""
+    asm = study.Assembly
+    if e["type"] == "point_distance_rate":
+        return None                                       # 跟着同名的 point_distance 自动出
+    if any(o.ElementId == e["id"] for o in elements(study)):
+        raise ValueError(f"已经有叫 {e['id']} 的力元或测量")
+    doc = study.Document
+    o = doc.addObject("Part::FeaturePython", ELEMENT)
+    ElementProxy(o)
+    o.ElementId, o.ElementType = e["id"], e["type"]
+    if e["type"] == "force":
+        o.PartI = _part(asm, e["body"], model)
+        o.PointI = _local(o.PartI, e["point_mm"])
+        comps = [e.get(k, 0.0) for k in ("fx_n", "fy_n", "fz_n")]
+        mag, d = _split_force(comps)
+        o.Direction, o.Magnitude = App.Vector(*d), mag
+    elif e["type"] == "contact":
+        o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
+        o.Stiffness, o.Exponent = e["stiffness_n_per_mm_e"], e.get("exponent", 1.5)
+        o.Damping, o.Penetration = e.get("max_damping_n_s_per_mm", 0.0), e.get("penetration_mm", 0.1)
+        o.Friction = e.get("friction", 0.0)
+    else:
+        o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
+        o.PointI, o.PointJ = _local(o.PartI, e["point_i_mm"]), _local(o.PartJ, e["point_j_mm"])
+        if e["type"] == "spring_damper":
+            o.Stiffness, o.Damping = e["stiffness_n_per_mm"], e.get("damping_n_s_per_mm", 0.0)
+            o.FreeLength, o.Preload = e.get("free_length_mm", 0.0), e.get("preload_n", 0.0)
+    study.addObject(o)
+    _attach(o, ElementVP)
+    o.Label = f"{T(KIND_LABEL[e['type']])} {e['id']}"
+    o.recompute()
+    return o
+
+
+def _split_force(comps):
+    """三个分量（数或 "(expr)*(c)"）→ (大小, 单位方向)"""
+    nums = [c for c in comps if not isinstance(c, str)]
+    if len(nums) == 3:
+        n = math.sqrt(sum(c * c for c in comps))
+        return (f"{n:.12g}", [c / n for c in comps]) if n > 0 else ("0", [0.0, 0.0, -1.0])
+    expr, d = None, []
+    for c in comps:
+        if isinstance(c, str):
+            a, b = c.rsplit(")*(", 1)
+            expr = a[1:]
+            d.append(float(b[:-1]))
+        else:
+            d.append(float(c))
+    return expr, d
+
+
+def to_elements(study, model: dict, grounded: set) -> list[dict]:
+    """文档对象 → mbd-model/1 的 forces / measures 条目（只取“参加计算”的）"""
+    from freecad_addon.fc import mbd_pick as MP
+
+    def body(part):
+        return "ground" if part is None else MP.body_of(model, part.Name, grounded)
+
+    out = []
+    for o in elements(study):
+        if not o.Active:
+            continue
+        pi, pj = points(o)
+        if o.ElementType == "spring_damper":
+            out.append({"id": o.ElementId, "type": "spring_damper", "body_i": body(o.PartI), "point_i_mm": list(pi),
+                        "body_j": body(o.PartJ), "point_j_mm": list(pj), "stiffness_n_per_mm": o.Stiffness,
+                        "damping_n_s_per_mm": o.Damping, "free_length_mm": o.FreeLength, "preload_n": o.Preload})
+        elif o.ElementType == "force":
+            d = App.Vector(o.Direction)
+            if d.Length < 1e-12:
+                raise ValueError(T("力 {} 的方向是零向量").format(o.ElementId))
+            d.normalize()
+            try:
+                v = float(o.Magnitude)
+                comps = [v * d.x, v * d.y, v * d.z]
+            except ValueError:
+                comps = [0.0 if abs(x) < 1e-15 else f"({o.Magnitude})*({x:.12g})" for x in (d.x, d.y, d.z)]
+            out.append({"id": o.ElementId, "type": "force", "body": body(o.PartI), "point_mm": list(pi), "frame": "ground",
+                        "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]})
+        elif o.ElementType == "point_distance":
+            base = {"body_i": body(o.PartI), "point_i_mm": list(pi), "body_j": body(o.PartJ), "point_j_mm": list(pj)}
+            out.append({"id": o.ElementId, "type": "point_distance", **base})
+            out.append({"id": o.ElementId + "_rate", "type": "point_distance_rate", **base})
+        elif o.ElementType == "contact":
+            out.append({"id": o.ElementId, "type": "contact", "body_i": body(o.PartI), "body_j": body(o.PartJ),
+                        "stiffness_n_per_mm_e": o.Stiffness, "exponent": o.Exponent,
+                        "max_damping_n_s_per_mm": o.Damping, "penetration_mm": o.Penetration, "friction": o.Friction})
+    return out
+
+
+# ---------------------------------------------------------------- 设置
+def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None):
+    study.AnalysisType = analysis["type"]
+    study.EndTime = float(analysis["end_time_s"])
+    study.OutputSteps = int(analysis.get("output_steps", 200))
+    study.Integrator = analysis.get("integrator", "auto")
+    study.GravityDirection, study.Gravity = gravity_dir, float(gravity)
+    study.Drives = json.dumps(drives, ensure_ascii=False)
+    if couplers is not None:
+        study.Couplers = json.dumps(couplers, ensure_ascii=False)
+
+
+def settings(study) -> dict:
+    return {"analysis_type": study.AnalysisType, "end_time_s": study.EndTime, "output_steps": study.OutputSteps,
+            "integrator": study.Integrator, "gravity_dir": study.GravityDirection, "gravity_m_s2": study.Gravity,
+            "drives": _js(study, "Drives", []), "couplers": _js(study, "Couplers", {})}
+
+
+# ---------------------------------------------------------------- 图形（静止时在视图里的样子）
+def coil(p, q, coils=8, n=160):
+    """p → q 的螺旋线点列（mm）；半径取长度的 8%（3–15 mm）"""
+    p, q = App.Vector(p), App.Vector(q)
+    a = q - p
+    L = a.Length
+    if L < 1e-9:
+        return [p, q]
+    u = App.Vector(a).normalize()
+    t = App.Vector(1, 0, 0) if abs(u.x) < 0.9 else App.Vector(0, 1, 0)
+    e1 = u.cross(t).normalize()
+    e2 = u.cross(e1)
+    r = min(15.0, max(3.0, 0.08 * L))
+    lead = 0.12 * L
+    pts = [p, p + u * lead]
+    for k in range(n + 1):
+        s, th = k / n, 2 * math.pi * coils * k / n
+        pts.append(p + u * (lead + s * (L - 2 * lead)) + e1 * (r * math.cos(th)) + e2 * (r * math.sin(th)))
+    pts += [q - u * lead, q]
+    return pts
+
+
+def arrow(p, d, length):
+    """箭头：从 p − d·L 指向 p（力作用在 p 上）"""
+    p, d = App.Vector(p), App.Vector(d)
+    if d.Length < 1e-12:
+        return []
+    d.normalize()
+    q = p - d * length
+    t = App.Vector(1, 0, 0) if abs(d.x) < 0.9 else App.Vector(0, 1, 0)
+    side = d.cross(t).normalize() * (0.12 * length)
+    head = p - d * (0.25 * length)
+    return [[q, p], [p, head + side], [p, head - side]]
+
+
+def element_shape(obj):
+    try:
+        pi, pj = points(obj)
+    except Exception:  # noqa: BLE001 — 打开文件时链接还没恢复
+        return Part.Shape()
+    edges = []
+    if obj.ElementType == "spring_damper":
+        pts = coil(pi, pj)
+        edges = [Part.LineSegment(a, b).toShape() for a, b in itertools.pairwise(pts) if (b - a).Length > 1e-9]
+    elif obj.ElementType == "force":
+        size = _model_size(obj)
+        for a, b in arrow(pi, obj.Direction, 0.15 * size):
+            if (b - a).Length > 1e-9:
+                edges.append(Part.LineSegment(a, b).toShape())
+    elif obj.ElementType == "point_distance":
+        if (pj - pi).Length > 1e-9:
+            edges.append(Part.LineSegment(pi, pj).toShape())
+    if not edges:
+        return Part.Shape()
+    return Part.Compound(edges + [Part.Vertex(pi)] + ([Part.Vertex(pj)] if obj.ElementType != "force" else []))
+
+
+def _model_size(obj):
+    try:
+        study = next(p for p in obj.InList if is_study(p))
+        bb = study.Assembly.Shape.BoundBox if hasattr(study.Assembly, "Shape") else None
+        if bb is not None and bb.isValid():
+            return max(bb.XLength, bb.YLength, bb.ZLength)
+    except Exception:  # noqa: BLE001, S110 — 找不到装配体包围盒就用缺省尺寸
+        pass
+    return 300.0
