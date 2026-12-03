@@ -104,6 +104,9 @@ def _header_items(prog, machine, sim_res, post):
     acked = prog.get("ack_unknowns") or []          # 人逐条确认过的未知项（P0-3）：“编号 原文”；只认 ASCII 的注释里留下编号
     for i, t in enumerate(acked, 1):
         items.append(("CONFIRMED UNKNOWN", "已确认的未知项", f"{i}/{len(acked)} {t}"))
+    for m in prog.get("measured_tools") or []:      # 按实测刀径出程序（ADR-0162 T9）：刀号、实测与名义
+        items.append(("MEASURED DIAMETER", "按实测刀径出程序",
+                      f"T{m['t']} D{m['d_mm']:g} (NOMINAL D{m['nominal_mm']:g}) {m.get('date') or ''}".rstrip()))
     for c in (post.get("cfg") or {}).get("checks") or []:      # 实机之前核对到哪一级（ADR-0124）
         items.append(("CHECKED", "已核对", f"{c['level']} {c['tool']} {c['date']}"))
     if not post["verified"]:

@@ -1300,6 +1300,8 @@ def draft(job, client=None, note: str = "") -> dict:
                       else sc["face_grooves"][spec["i"]]["fi"] if k == "face_groove" else -1)
                 cid = f"{k}{gi + 1}" if k in FEATURE_KINDS else k
                 row = card[cid]
+                if not row["tool"]:                  # 刀具库里没有端面槽刀（ADR-0162 T5）：起草卡片上是“未知”；不退而用外圆切槽刀，这道工序不建
+                    continue
                 p = row["params"]
                 op = new_op(s, k, index=gi, tool_id=row["tool"], tool_n=TURN_TOOL_N[k] + (back if sc["side"] == "left" else 0),
                             vc=p["vc"], feed=p.get("f", 0.0), ap=p.get("ap", 0.0), reason=row.get("reason", ""))
@@ -1414,6 +1416,8 @@ def add_op(setup, kind: str):
             free = [lst[s["i"]][key] for s in specs if lst[s["i"]][key] not in used]
             gi = free[0] if free else lst[specs[0]["i"]][key]
         row = {c["id"]: c for c in d["card"]}[f"{kind}{gi + 1}" if gi >= 0 else kind]
+        if not row["tool"]:
+            raise CamObjError("刀具库里没有端面槽刀：端面槽工序要用写了 face_groove（第一刀直径范围）的刀，请先在刀具库里加刀")
         p = row["params"]
         op = new_op(setup, kind, index=gi, tool_id=row["tool"], tool_n=TURN_TOOL_N[kind] + (BACK_N if setup.Side == "left" and machine_mode(job)["twin"] else 0),
                     vc=p["vc"], feed=p.get("f", 0.0),

@@ -17,6 +17,7 @@ import json
 import math
 
 from analysis.cam import roughness as RG
+from analysis.cam import toolprops as TP
 from analysis.cam import tools as TL
 
 PROMPT_VERSION = "cam-process/1"
@@ -88,7 +89,8 @@ def operations(part: dict, lib: dict) -> list[dict]:
         for i, g in enumerate(part.get("grooves") or [], 1):
             w = float(g["width"])
             ops.append({"id": f"groove{i}", "kind": "groove", "title": f"切槽 宽 {w:g}", "geom": {"width": w},
-                        "cands": _cands(lib, {"groove"}, lambda t, w=w: (t.get("insert") or {}).get("width_mm", 1e9) <= w + 1e-9)})
+                        "cands": _cands(lib, {"groove"}, lambda t, w=w: (t.get("insert") or {}).get("width_mm", 1e9) <= w + 1e-9
+                                        and not t.get("face_groove"))})      # 端面槽刀不配外圆槽（ADR-0162 T5）
         for i, th in enumerate(part.get("threads") or [], 1):
             p = float(th["pitch"])
             inner = bool(th.get("internal"))
@@ -102,10 +104,14 @@ def operations(part: dict, lib: dict) -> list[dict]:
                             if inner and not any(t.get("internal") for t in lib["tools"] if t["kind"] == "thread_turn") else [])})
         for i, fg in enumerate(part.get("face_grooves") or [], 1):
             w = (float(fg["d_out"]) - float(fg["d_in"])) / 2
+            fcands = _cands(lib, {"groove"}, lambda t, w=w: (t.get("insert") or {}).get("width_mm", 1e9) <= w + 1e-9
+                            and TP.is_face_groove(t))                       # 只挑端面槽刀；没有就未知，不退而用外圆切槽刀（ADR-0162 T5）
+            fit = [t for t in fcands if TP.first_cut(float(fg["d_in"]), float(fg["d_out"]), (t.get("insert") or {}).get("width_mm", 0.0),
+                                                     t["face_groove"]["first_cut_d_mm"])[0] is not None]
             ops.append({"id": f"face_groove{i}", "kind": "face_groove", "title": f"端面槽 宽 {w:g}", "geom": {"width": w},
-                        "cands": _cands(lib, {"groove"}, lambda t, w=w: (t.get("insert") or {}).get("width_mm", 1e9) <= w + 1e-9)})
+                        "cands": fit or fcands, "optional_tool": True})
         if part.get("parting"):
-            ops.append({"id": "part", "kind": "part", "title": "切断", "cands": _cands(lib, {"groove"}),
+            ops.append({"id": "part", "kind": "part", "title": "切断", "cands": _cands(lib, {"groove"}, lambda t: not t.get("face_groove")),
                         "depth": _groove_depths(part).get("part")})
         b = part.get("bore")
         if b:
@@ -535,7 +541,7 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
         has = [t for t in op["cands"] if _entry(op, t, iso) is not None]
         op["cands"] = has or op["cands"]
         op["iso"] = iso
-    missing = [op["title"] for op in ops if not op["cands"]]
+    missing = [op["title"] for op in ops if not op["cands"] and not op.get("optional_tool")]
     if missing:
         raise ProcessError("刀具库里没有能用的刀：" + "、".join(missing) + "——先在刀具库里加刀")
     by_op = {}
@@ -558,6 +564,10 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
         for k in set(ai) - {op["id"] for op in ops}:
             notes.append(f"AI 回答里的工序 {k} 不存在，不采用")
     for op in ops:
+        if not op["cands"]:                            # 刀具库里没有端面槽刀（ADR-0162 T5）：未知，不退而用外圆切槽刀
+            notes.append(f"{op['title']}：刀具库里没有端面槽刀（刀具要写 face_groove 和第一刀直径范围），端面槽不用外圆切槽刀，用教学示意值，待确认")
+            by_op[op["id"]] = {"op": op, "tool": None, "params": dict(TEACH[op["kind"]]), "status": "unknown", "reason": ""}
+            continue
         a = ai.get(op["id"])
         cand = {t["id"]: t for t in op["cands"]}
         tool, reason = None, ""
@@ -604,7 +614,8 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
             notes += n3
         by_op[op["id"]] = {"op": op, "tool": tool, "params": params, "status": status, "reason": reason}
     setup = _setup(part, by_op, tool_lengths or {}, notes)
-    card = [{"id": v["op"]["id"], "title": v["op"]["title"], "tool": v["tool"]["id"], "tool_name": v["tool"].get("name", ""),
+    card = [{"id": v["op"]["id"], "title": v["op"]["title"], "tool": v["tool"]["id"] if v["tool"] else "",
+             "tool_name": v["tool"].get("name", "") if v["tool"] else "",
              "params": v["params"], "status": v["status"], "reason": v["reason"]} for v in by_op.values()]
     return {"setup": setup, "card": card, "notes": notes, "unchecked": unchecked, "by": by, "explanation": explanation, "iso_group": iso}
 
@@ -626,6 +637,8 @@ def turn_holder(tool, bore_d=None, depth=None) -> dict | None:
     from analysis.cam import holders as HD
 
     h0 = tool.get("holder") or {}
+    if tool.get("face_groove"):                                   # 端面槽刀不配外圆切槽刀杆（ADR-0162 T5）
+        return None
     if h0.get("iso5608") or h0.get("iso6261") or h0.get("vendor_code") or h0.get("profile_mm"):
         return None
     inner = bool(tool.get("internal")) or tool.get("kind") == "bore"
@@ -702,7 +715,10 @@ def _setup(part, by_op, lengths, notes):
         for i, fg in enumerate(s.get("face_grooves") or [], 1):
             v = by_op[f"face_groove{i}"]
             fg["cut"] = {k: v["params"][k] for k in ("vc", "f")}
+            if v["tool"] is None:                      # 没有端面槽刀：不配刀（整机仿真里 T9 报没对应刀具库）
+                continue
             fg["tool_w"] = float((v["tool"].get("insert") or {}).get("width_mm", (fg["d_out"] - fg["d_in"]) / 2))
+            fg["first_cut_d_mm"] = dict(v["tool"]["face_groove"]["first_cut_d_mm"])     # 第一刀放进范围与槽的交集（T5）
             T(9, v["tool"])
         if s.get("parting"):
             v = by_op["part"]
@@ -732,6 +748,10 @@ def _setup(part, by_op, lengths, notes):
                 c = {"vc": p["vc"], "fz": p["fz"], "z": int(z), "ap": p["ap"]}
                 if f["type"] == "pocket":
                     c["stepover"] = p["stepover"]
+                    if TP.entry_for(t) == "helix":     # 刀不能过中心或没写：型腔螺旋下刀（ADR-0162 T4）
+                        f["entry"] = "helix"
+                        notes.append(f"{v['op']['title']}：刀 {t['id']} 不能过中心，型腔用螺旋下刀" if t.get("center_cutting") is False
+                                     else f"{v['op']['title']}：刀 {t['id']} 没写能否过中心（center_cutting），按不能过中心处理，型腔用螺旋下刀，待确认")
                 ent = _entry(v["op"], t, v["op"].get("iso")) if v["status"] == "pass" else None
                 for src, dst in (("ap_max_mm", "ap_max"), ("ae_max_mm", "ae_max"), ("ref_ae_mm", "ref_ae")):
                     if ent and src in ent:                      # 样本的切深、切宽上限与参考切宽：analysis.cam 的 mill 模式逐段核对（ADR-0162 T2）

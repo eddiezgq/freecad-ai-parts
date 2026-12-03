@@ -1,0 +1,41 @@
+{
+ "format": "cam-bar-materials/1",
+ "name": "镗杆材料：弹性模量与 L/d 上限（公开手册表）",
+ "description": "ADR-0162 T6：镗杆刚度按悬臂 3EI/L³ 估算，E 按材料查本表。每个数都从公开出处原样抄来（单位 psi 照抄、MPa 为换算值：1 psi = 6894.757 Pa，取整），不是估的。表里没有的材料（damped 减振杆）不估算，只能写 bar_stiffness_n_per_mm（T7）。本文件不是刀具库（format 不是 cam-tool/1），刀具库窗口不列它。",
+ "source": {
+  "title": "Boring Basics",
+  "publisher": "Erie Industrial Supply Company",
+  "url": "https://www.eisc.com/machining-tip/boring-basics/",
+  "posted": "2019-05-15",
+  "modified": "2023-01-23",
+  "accessed": "2026-12-02",
+  "where": "文末“Recommendations”（L/d 上限）与“elastic moduli of common boring bar materials”表（E）",
+  "terms": "只抄事实数据（弹性模量、L/d 建议值），不抄原文文字"
+ },
+ "unit_note": "e_psi 照抄出处（million psi × 1e6）；e_mpa = e_psi × 0.006894757293 取整。",
+ "materials": {
+  "steel": {
+   "e_given": "28 to 30 million psi",
+   "e_psi": {"min": 28000000, "max": 30000000},
+   "e_mpa": {"min": 193053, "max": 206843},
+   "ld_max": 3.5,
+   "ld_given": "overhang-to-diameter ratio of no more than 3.5 for steel-shank boring bars"
+  },
+  "heavy_metal": {
+   "e_given": "Heavy metals: 45 to 52 million psi",
+   "e_psi": {"min": 45000000, "max": 52000000},
+   "e_mpa": {"min": 310264, "max": 358527},
+   "ld_max": 5.0,
+   "ld_given": "5 for heavy metal shanks"
+  },
+  "carbide": {
+   "e_given": "Cemented carbides: 80 million psi (10 to 15 percent cobalt) and 90 million psi (3 to 8 percent cobalt)",
+   "e_psi": {"min": 80000000, "max": 90000000},
+   "e_mpa": {"min": 551581, "max": 620528},
+   "ld_max": 8.0,
+   "ld_given": "and 8 for carbide shanks",
+   "cross_check": "General Carbide, The Designer's Guide to Tungsten Carbide, p. 1-4: Young's modulus of cemented carbide 'as high as ... >650 kN/mm2' (http://www.chinatungsten.com/information-bank/Articles-about-Tungsten/The-Designer%E2%80%99s-Guide-to-Tungsten-Carbide.pdf)；只作旁证，不用来取值"
+  }
+ },
+ "rule": "估算取 e_mpa.min（偏保守：E 取小则刚度小、让刀估得大）。carbide 没写钴含量，所以取 80 million psi（10–15% 钴）那一行。"
+}

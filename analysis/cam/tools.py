@@ -82,7 +82,10 @@ def libraries(env=None) -> list[dict]:
     """可选的刀具库：示例库（只读）在前，用户文件夹里的 *.json 在后 → [{"name", "path", "readonly", "error"}]"""
     out = [{"name": json.loads(EXAMPLE.read_text(encoding="utf-8"))["name"], "path": str(EXAMPLE), "readonly": True, "error": ""}]
     for p in sorted(BUILTIN.glob("*.json")):
-        out.append({"name": json.loads(p.read_text(encoding="utf-8"))["name"], "path": str(p), "readonly": True, "error": ""})
+        j = json.loads(p.read_text(encoding="utf-8"))
+        if str(j.get("format", "")).startswith("cam-bar-materials"):      # 镗杆材料表（ADR-0162 T6）不是刀具库
+            continue
+        out.append({"name": j["name"], "path": str(p), "readonly": True, "error": ""})
     d = user_dir(env)
     for p in sorted(d.glob("*.json")) if d.is_dir() else []:
         try:
