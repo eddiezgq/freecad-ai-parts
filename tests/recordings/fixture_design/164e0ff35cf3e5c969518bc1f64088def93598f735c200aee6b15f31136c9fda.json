@@ -1,0 +1,149 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-candidates/1",
+  "request_key": "164e0ff35cf3e5c969518bc1f64088def93598f735c200aee6b15f31136c9fda",
+  "response": {
+    "id": "msg_011Chf8FBLXBYk118bdfPBej",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "candidates": [
+        {
+          "clamp_count": 3,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "front",
+            "left"
+          ],
+          "name": "底面-前面-左面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                10,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                140,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                90,
+                90,
+                0
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B1",
+              "point": [
+                15,
+                0,
+                40
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B2",
+              "point": [
+                135,
+                0,
+                40
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                50,
+                40
+              ]
+            }
+          ],
+          "reason": "底面最大最平整作第一基准，3点分散；前面（150长边）作第二基准，两点相距远；左面（短面）放1点作第三基准。加工面back不放定位点也不压紧，从顶面向下压紧。"
+        },
+        {
+          "clamp_count": 2,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "left",
+            "front"
+          ],
+          "name": "底面-左面-前面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                10,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                140,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                90,
+                90,
+                0
+              ]
+            },
+            {
+              "face": "left",
+              "name": "B1",
+              "point": [
+                0,
+                15,
+                40
+              ]
+            },
+            {
+              "face": "left",
+              "name": "B2",
+              "point": [
+                0,
+                80,
+                40
+              ]
+            },
+            {
+              "face": "front",
+              "name": "C1",
+              "point": [
+                75,
+                0,
+                40
+              ]
+            }
+          ],
+          "reason": "底面作第一基准；左面作第二基准，两点沿y方向分开并避开加工面边缘；前面放1点作第三基准。顶面压紧。"
+        }
+      ]
+    }
+  }
+}

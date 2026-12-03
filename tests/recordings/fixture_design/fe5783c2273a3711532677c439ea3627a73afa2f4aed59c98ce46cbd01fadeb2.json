@@ -1,0 +1,149 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-candidates/1",
+  "request_key": "fe5783c2273a3711532677c439ea3627a73afa2f4aed59c98ce46cbd01fadeb2",
+  "response": {
+    "id": "msg_011Chf8K2FBmXQfizEucPpCo",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "candidates": [
+        {
+          "clamp_count": 3,
+          "clamp_face": "bottom",
+          "datums": [
+            "top",
+            "front",
+            "left"
+          ],
+          "name": "方案1 顶面为第一基准",
+          "points": [
+            {
+              "face": "top",
+              "name": "A1",
+              "point": [
+                25,
+                25,
+                15
+              ]
+            },
+            {
+              "face": "top",
+              "name": "A2",
+              "point": [
+                225,
+                25,
+                15
+              ]
+            },
+            {
+              "face": "top",
+              "name": "A3",
+              "point": [
+                125,
+                125,
+                15
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B1",
+              "point": [
+                25,
+                0,
+                7.5
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B2",
+              "point": [
+                225,
+                0,
+                7.5
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                50,
+                7.5
+              ]
+            }
+          ],
+          "reason": "顶面面积最大（250×150）且平整，3点分散围成大三角形；前面（250 mm长）作第二基准，两点相距200 mm；左面一点作第三基准；加工面back不受影响，从底面压紧，避开加工面。"
+        },
+        {
+          "clamp_count": 3,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "front",
+            "left"
+          ],
+          "name": "方案2 底面为第一基准",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                25,
+                15,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                225,
+                15,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                125,
+                85,
+                0
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B1",
+              "point": [
+                25,
+                0,
+                7.5
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B2",
+              "point": [
+                225,
+                0,
+                7.5
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                50,
+                7.5
+              ]
+            }
+          ],
+          "reason": "底面是平整的大面（250×100），3点分散；前面作第二基准、左面作第三基准；从顶面压紧，避开加工面back。"
+        }
+      ]
+    }
+  }
+}
