@@ -4524,5 +4524,10 @@
 "改弹簧": "Edit spring",
 "测量没有参数可改；要换点就删掉重加。不参加计算可以去掉“Active”勾。": "A measure has no parameters to edit; to change its points, delete it and add it again. Untick “Active” to leave it out of the analysis.",
 "分析类型：kinematic dynamic static static_then_dynamic linear static_then_linear": "Analysis type: kinematic dynamic static static_then_dynamic linear static_then_linear",
-"问渠动力学：设置没存进文档：{}\n": "WenQuest Dynamics: settings were not saved in the document: {}\n"
+"问渠动力学：设置没存进文档：{}\n": "WenQuest Dynamics: settings were not saved in the document: {}\n",
+"X0 在轴线，Z0 在零件右端面": "X0 on the axis, Z0 at the part's right face",
+"X0 在轴线，Z0 在零件右端面（毛坯右端在 Z{}）": "X0 on the axis, Z0 at the part's right face (stock right end at Z{})",
+"Z0 在上表面（毛坯顶面 Z{}）；毛坯 X {}～{}、Y {}～{}": "Z0 at the top face (stock top Z{}); stock X {} to {}, Y {} to {}",
+"{} × {} × 高未填": "{} × {} × height not given",
+"Ø{} × 长度未填": "Ø{} × length not given"
 }

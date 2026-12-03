@@ -35,7 +35,10 @@ def clean_f():
     from hub import products
     saved = {k: copy.deepcopy(getattr(F, k)) for k in ("ITEMS", "BOMS", "ROUTINGS", "SUPPLIERS")}
     reg, raw, proc = set(products._REGISTERED), dict(products._RAW), dict(products._PROCESS)
+    cam = dict(products._CAM)
     yield
+    products._CAM.clear()
+    products._CAM.update(cam)
     for k, v in saved.items():
         getattr(F, k).clear()
         getattr(F, k).update(v)
@@ -98,6 +101,26 @@ def test_build_rejects(clean_f):
     bad["assembly_routing"] = []
     with pytest.raises(products.ProductError, match="没有工艺路线"):
         products.build(bad)
+
+
+def test_build_accepts_cam_routing_records(clean_f):
+    """ADR-0163 第 5 节：问渠CAM 导出的工序记录 {operation, minutes, …} 与旧的 [工序, 分钟] 混用；
+    工厂只取工序与分钟，其余原样记下（程序文件、SHA-256、准备时间与来源）"""
+    from hub import products
+    d = copy.deepcopy(DESIGN)
+    rec = {"operation": "粗车 Rough turning", "minutes": 1.094, "machine": "EX-LATHE", "program": 2001, "time_model": "lower_bound",
+           "file": "RJ-201_O2001_fanuc_1bfd8485.nc", "sha256": "1bfd8485" + "0" * 56, "setup_min": 20.0, "setup_source": "human"}
+    d["made_parts"][0]["routing"] = [["下料 Sawing", 3], rec, ["零件检验 Part inspection", 5]]
+    spec = products.build(d)
+    assert spec["routings"]["RT-RJ-201"] == [["下料 Sawing", 3.0], ["粗车 Rough turning", 1.094], ["零件检验 Part inspection", 5.0]]
+    assert spec["cam"] == {"RJ-201": [rec]} and "J2-HSG" not in spec["cam"]
+    products.merge(spec)
+    assert products.cam_records("RJ-201") == [rec] and products.cam_records("J2-HSG") == []
+    for bad, frag in (({"operation": "粗车 Rough turning"}, "operation、minutes"), ({"operation": "激光切割", "minutes": 1}, "不是工厂现有工序"),
+                      ({"operation": "粗车 Rough turning", "minutes": "x"}, "不是数")):
+        d["made_parts"][0]["routing"] = [bad]
+        with pytest.raises(products.ProductError, match=frag):
+            products.build(d)
 
 
 def test_cad_release_keeps_made_parts():

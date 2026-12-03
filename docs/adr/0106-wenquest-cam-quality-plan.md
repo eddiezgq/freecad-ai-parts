@@ -1590,3 +1590,10 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - 工艺卡：基本信息加“问渠CAM 版本”“零件图版本”（作业 `drawing_rev`，没填写“未填”）；版本栏缺省“未定（未放行）”；程序单后加“程序身份”表（程序号、文件名、SHA-256 前 16 位、仿真指纹）与全长哈希附录。
 - 不在本 PR（实现 ②（二））：毛坯尺寸、工件零点、H / D 列、检验计划；工时导出到数字工厂。
 - 标准题 `tests/test_cam_identity_0163.py`，验证手册 CAM-260 起。
+
+### 《CAM》书查出的问题 ADR-0163 实现 ②（二）：程序单要素与工时导出（2026-12-03，不改决策、不改 schema）
+
+- 新模块 `analysis/cam/progsheet.py`（纯函数）：从放行程序正文（去掉括号、分号注释）读坐标系号（G54–G59、G54.1 Pn、西门子 G505–G599；G50 限速、G500 取消不算）与每把刀的 H、D 补偿号（铣：T 之后的 H、D；车 FANUC 一类：Tttoo 后两位是刀补号，记在 D）；毛坯尺寸、零点在毛坯上的位置按程序坐标约定写文字。程序里没有的不写。
+- 工艺卡：基本信息加“毛坯”；刀具清单加 H、D 两列（“—”= 程序里没有）；程序单后加“工件零点”表（程序号、坐标系、零点在毛坯上的位置、`work_offset_mm`——取整机仿真实际用的值，没有写“未填”）；审核前加“检验计划”一节：作业 `inspection: [{feature, tolerance, gauge?, frequency?}]`，量具、频次人填，空着不代填，没有写“未知：没有检验计划”。起草程序目前读不出零件的公差，所以特性与公差由作业给——从零件模型的公差起草留到零件模型带公差（PMI）时再做。
+- 工时导出：`cam_study.routing(result, 工序名, setup_min=, setup_source=human|history)`，每次装夹一条 `{operation, minutes（单件程序时间，分）, machine, program, program_s, time_model, file, sha256, tools, cam_version, fingerprint, setup_source, setup_min?}`；有未确认未知项或没放行的程序不导出；没给准备时间不写、来源 unknown。这些记录直接放进 `factory_link.payload` 自制件的 `routing`，与 `[工序, 分钟]` 混用；数字工厂 `hub/products._routing` 只取工序与分钟（兼容旧格式），其余原样记进产品规格的 `cam`（`products.cam_records(自制件)`）。费率、成本工厂算。
+- 标准题 `tests/test_cam_sheet_0163.py`、`factory/digital/tests/test_products.py::test_build_accepts_cam_routing_records`，验证手册 CAM-265 起。
