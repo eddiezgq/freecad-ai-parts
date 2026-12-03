@@ -1464,7 +1464,9 @@ def _dynamic_loop(v):
 
         ill.terminal = True
         ill.direction = -1
-        t_eval = [tt for tt in times[k + 1:k1 + 1] if tt <= t_stop + 1e-12]
+        # 输出点和时间函数的过渡点只差舍入（如 0.35 = 35 × 0.01 算出来差 1e-17）时，按段端点截进区间，
+        # 不然 solve_ivp 报“t_eval 不在 t_span 里”
+        t_eval = [min(max(tt, t_cur), t_stop) for tt in times[k + 1:k1 + 1] if tt <= t_stop + 1e-12]
         rhs0 = stats["rhs"]
         try:
             sol = solve_ivp(rhs, (t_cur, t_stop), y0, method=method, t_eval=t_eval, rtol=rtol, atol=atol,
