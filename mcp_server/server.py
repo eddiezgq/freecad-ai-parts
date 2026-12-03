@@ -249,7 +249,7 @@ def create_server(library_factory: Callable[[], Library] = default_library,
         material: Annotated[str, Field(description="steel（钢）、cast_iron（铸铁）或 aluminum_alloy（铝合金）")] = "steel",
         options: Annotated[dict | None, Field(description="种类专属：定位销 pin_diameter_mm（菱形销再给 pin_land_width_mm）；"
                                                           "V 形块 v_angle_deg、v_width_mm；可调支承 height_range_mm [最小, 最大]；"
-                                                          "压紧件可给 clamp_reach_mm、clamping_force_n（须同时给 "
+                                                          "压紧件可给 clamp_reach_mm、clamp_height_range_mm [最小, 最大]、clamping_force_n（须同时给 "
                                                           "clamping_force_condition 工况原文）；max_load_n；方箱 faces（top/front/back/left/right）")] = None,
     ) -> dict:
         """按尺寸生成孔系组合夹具元件（ADR-0164），登记到本会话；之后用 place_component 放进布局，
