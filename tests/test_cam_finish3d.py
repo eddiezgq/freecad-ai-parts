@@ -195,3 +195,80 @@ def test_parallel_keep_mask_splits_lines():
     assert len(paths) > 24
     for p in paths:
         assert np.all(np.hypot(p[:, 0], p[:, 1]) > 9.9)
+
+
+T20, T65 = math.tan(math.radians(20)), math.tan(math.radians(65))
+
+
+def volcano(X, Y):
+    """平顶（r < 4）→ 20° 缓坡（4–10）→ 65° 陡坡（10 到落地 r ≈ 15.98）→ 平底 0"""
+    r = np.hypot(X, Y)
+    z = 15 - T20 * np.clip(r - 4, 0, 6) - T65 * np.clip(r - 10, 0, None)
+    return np.maximum(z, 0.0)
+
+
+R_FOOT = 10 + (15 - 6 * T20) / T65
+
+
+def test_dilate_mask_disc():
+    m = np.zeros((41, 41), bool)
+    m[20, 20] = True
+    d = F.dilate_mask(m, 5.5)
+    ii, jj = np.nonzero(d)
+    assert d.sum() == sum(1 for i in range(41) for j in range(41) if (i - 20) ** 2 + (j - 20) ** 2 <= 5.5 ** 2)
+    assert np.hypot(ii - 20, jj - 20).max() <= 5.5
+
+
+def test_cusp_stepover():
+    assert F.cusp_stepover(F.Cutter.from_spec(BALL), 0.01) == pytest.approx(2 * math.sqrt(2 * 3 * 0.01 - 1e-4))
+    assert F.cusp_stepover(F.Cutter.from_spec(FLAT), 0.01) is None
+
+
+def test_steep_shallow_volcano():
+    """陡缓分区（ADR-0168 第 7 节 3）：65° 陡坡走等高、20° 缓坡和平面走平行；分界在理论分界线 ± 重叠距离；
+    层深按残留高度（陡区最缓 45° 处 行距 × sin45° 也满足）；整条刀路自查无过切"""
+    M = F.Mesh(heightfield(volcano, (-22, -22), (22, 22), 70))
+    c = F.Cutter.from_spec(BALL)
+    res = F.steep_shallow(M, c, (-22, -22), (22, 22), tol=0.01, cusp=0.02, floor=0.0)
+    so = res["stepover"]
+    assert so == pytest.approx(F.cusp_stepover(c, 0.02))
+    assert res["steep"] and res["shallow"]
+    # 层深：不超过 行距 × sin45°（陡区最缓处），层从上往下
+    lv = np.array(res["levels"])
+    assert np.all(np.diff(lv) < 0) and -np.diff(lv).max() <= so * math.sin(math.radians(45)) + 1e-9
+    # 陡区刀路：接触点都在 65° 坡上或离它不超过重叠距离（刀位在接触点外侧一个 R·sin65° 左右）
+    sp = np.vstack(res["steep"])
+    d = F.drop(M, c, sp[:, :2])
+    rc = np.hypot(d["cc"][:, 0], d["cc"][:, 1])
+    assert rc.min() > 10 - so - 0.5 and rc.max() < R_FOOT + so + 0.5
+    # 缓区刀路：接触点坡度 < 45°，或者离陡区不超过重叠距离
+    sh = np.vstack(res["shallow"])
+    ds = F.drop(M, c, sh[:, :2])
+    slope = F.slope_deg(ds["normal"])
+    rs = np.hypot(ds["cc"][:, 0], ds["cc"][:, 1])
+    inner = np.abs(ds["cc"][:, :2]).max(1) < 22 - so - 0.5       # 网格外缘（片的边）上的接触不算
+    far = ((rs < 10 - so - 0.5) | (rs > R_FOOT + so + 0.5)) & inner
+    assert far.sum() > 1000 and np.all(slope[far] < 45 + 1e-6)
+    # 连成动作、自查
+    order = F.order_paths(res["steep"]) + res["shallow"]
+    mv = F.path_moves(M, c, order, safe=20, f=1000, f_plunge=300, link_max=2 * so, lead_r=so, floor=0.0, comment="陡缓分区")
+    assert mv[0]["t"] == "comment" and mv[-1]["t"] == "rapid" and mv[-1]["z"] == 20
+    assert F.moves_check(M, c, mv, 0.01, floor=0.0) == []
+
+
+def test_path_moves_links_and_leads():
+    """相邻两刀近且不碰零件：直接走过去；远：抬到安全高度；进刀圆弧最后一点就是刀路起点"""
+    tri = heightfield(lambda X, Y: 0 * X, (-30, -30), (30, 30), 4)
+    M = F.Mesh(tri)
+    c = F.Cutter.from_spec(BALL)
+    a = np.array([[0, 0, 0.0], [10, 0, 0.0]])
+    b = np.array([[10, 0.5, 0.0], [0, 0.5, 0.0]])
+    far = np.array([[0, 20, 0.0], [10, 20, 0.0]])
+    mv = F.path_moves(M, c, [a, b, far], safe=10, f=1000, f_plunge=300, link_max=1.0, lead_r=0.5, floor=-1)
+    pts = [(m["t"], round(m["x"], 3), round(m["y"], 3), round(m["z"], 3)) for m in mv]
+    i_b = pts.index(("feed", 10.0, 0.5, 0.0))
+    assert pts[i_b - 1][0] == "feed"                              # a → b 贴着走
+    assert any(p[0] == "rapid" and p[3] == 10 for p in pts[i_b:])  # b → far 抬刀
+    i_far = pts.index(("feed", 0.0, 20.0, 0.0))
+    assert pts[i_far - 1][0] == "feed" and pts[i_far - 1][1] < 0   # 圆弧从刀路后面下来
+    assert F.moves_check(M, c, mv, 0.01, floor=-1) == []
