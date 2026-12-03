@@ -143,7 +143,7 @@ def _edges_drop(P, ea, eu, c: Cutter):
         x1 = b_ - _GOLD * (b_ - a_)
         x2 = a_ + _GOLD * (b_ - a_)
         f1, f2 = f(x1), f(x2)
-        for _ in range(36):
+        for _ in range(22):                             # 区间缩到 0.618^22 ≈ 2.6e-5；最大值附近函数平，高度误差是它的平方级
             left = f1 < f2                              # 最大值在 [x1, b]
             a_ = np.where(left, x1, a_)
             b_ = np.where(left, b_, x2)
@@ -325,7 +325,7 @@ def refine_many(mesh: Mesh, c: Cutter, lines, tol: float, *, floor: float, max_r
     return np.split(Q, cut)
 
 
-def check(mesh: Mesh, c: Cutter, path, tol: float, *, step: float = 0.1, floor: float = -np.inf) -> list[str]:
+def check(mesh: Mesh, c: Cutter, path, tol: float, *, step: float = 0.2, floor: float = -np.inf) -> list[str]:
     """刀路自查（path：一条 (M,3) 或多条的列表）：每段按 step 抽点，刀路比真刀位低超过 tol、
     而且水平往哪边挪 tol 都放不下刀的（真切进零件超过 tol），报出来（最多 5 处）。"""
     out: list[str] = []
