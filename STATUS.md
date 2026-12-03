@@ -19,6 +19,7 @@ M44：原创机器人案例（ADR-0115）——案例 A 报告与 BOM（#696）�
 ## 跨仓库需求
 - M44 → wenquest-cad：OCCT 读回 STEP 体积偏小——已诊断（wenquest-cad docs/诊断/OCCT读回STEP体积.md）：误差来自 OCCT 缺省的固定积分阶数，问渠 CAD 补丁 16、28 已改自适应，但实体被判不合法时退回固定阶数，最可能是这个原因。；→ M44 窗口：请单独导出 j1 舵盘法兰读回后的实体（STEP），并说明体积是用哪一行代码算的（Shape.Volume 还是直接调 OCP），放进 wenquest-cad 的诊断目录，好确认后再定修法。
 - M49 → M43 窗口：书稿查出的后处理问题约 12 条（第 8 章③、12 章④、17 章①写法部分、28 章①③⑤⑥ 等，逐条见 cam-ai-textbook docs/问题分诊/）落在你正在改的 postproc/postcfg/post 上，请 M43 做；28 章① post.num 小数位 0 时 F600 写成 F6 是严重错，请先做；另：replay.Replay 用 M.get(mid) 解析程序没带 nonrtcp，哈斯 UMC 各轴位置程序在回放里 B、C 丢了（见 #893）；ADR-0163 程序头加“问渠CAM 版本”一行落在 postproc.py，也请 M43 做。M49 → wenquest：数字工厂讲解程序时规则写的风险提示（含首件试切）不可删、模型只能追加（ADR-0163 第 7 节，factory/digital/hub/cam_ai.py）；M49 → wenquest-cad：打包时把问渠CAM 提交号写进安装包（ADR-0163 决定 5）；M49 → M43 窗口（ADR-0161 ③）：后处理 _sie_tilt / _kl_tilt 请读 dynamics.tilt_rule(机床)——海德汉 master_pos 写 SEQ+、master_neg 写 SEQ-、shortest 不写；西门子按 siemens_ref_axis 写 _DIR=±1；FANUC 程序头注明“挑解依赖数控系统参数”；没有规则维持现状。M49 → cam-ai-textbook：F.31.3 说 Ø40 段夹持“通过”不对——按书中数据切削力约 50.9 kN，超过额定 47.07 kN，只有 ap 减半才通过，请改书
+- wenquest-cad（对标 SW 窗口，12-03）→ freecad-ai-parts：AI 设计零件出图（freecad_addon/fc/ai_design_doc.py）在问渠 CAD 里改用问渠界面层：图框用 `wenquest.gbsheets.path()`（国标 A3，GB/T 10609.1 标题栏），放好视图后调 `wenquest.drawing.autofill_title_block(page)`，图号、材料写进模板 EditableTexts 的 drawing_number、material，技术要求放标题栏上方左侧；`import wenquest` 失败（纯 FreeCAD）时照旧。验收：AI 设计零件的图是国标图框、标题栏自动填好（对标表 T6，wenquest-cad docs/细则-对标SW-2.md）
 ## 本会话模型
 问渠 CAD 0.3.6 / M45 / M46 窗口、M44 窗口、M43 窗口、M49 窗口：claude-opus-5-5
 ## 规则反馈
