@@ -107,11 +107,11 @@ def _program(shape, job: Job, clear: float | None = None):
     if clear is not None:
         ops = [{**o, "safe_h": clear, "clear_h": clear} for o in ops]
     prog, stock = cam_fc.program(shape, ops)
-    if clear is not None:                                     # 问渠CAM 自己算的工序：快移高度改成夹具以上
+    if clear is not None:                                     # 问渠CAM 自己算的工序：横移抬到夹具以上（下刀点不动）
         for op in prog["ops"]:
-            for mv in op["moves"]:
-                if mv["t"] == "rapid" and mv["z"] < clear:
-                    mv["z"] = clear
+            op["moves"] = CL.lift_rapids(op["moves"], clear)
+            if "safe" in op:
+                op["safe"] = max(float(op["safe"]), clear)
     return plan, prog, stock, lib
 
 
@@ -120,10 +120,16 @@ def tool_shapes(plan: dict, lib: dict) -> dict[int, CL.ToolShape]:
 
     out = {}
     for o in plan["ops"]:
-        parts, _notes = MS.tool_parts(o["tool"])
+        parts, notes = MS.tool_parts(o["tool"])
         holder = any(p["part"] == "holder" for p in parts)
-        out[int(o["number"])] = CL.ToolShape(int(o["number"]), o["tool"]["id"],
-                                             tuple((p["z0"], p["z1"], p["r"]) for p in parts), holder)
+        segs = sorted((p["z0"], p["z1"], p["r"]) for p in parts)
+        filled = []
+        for k, seg in enumerate(segs):                        # 段与段之间缺的（如没写柄径）按上下两段里大的半径补上，偏保守
+            if k and seg[0] > filled[-1][1] + 1e-9:
+                filled.append((filled[-1][1], seg[0], max(filled[-1][2], seg[2])))
+            filled.append(seg)
+        out[int(o["number"])] = CL.ToolShape(int(o["number"]), o["tool"]["id"], tuple(filled), holder,
+                                             tuple(f"T{o['number']}：{n}" for n in notes))
     return out
 
 
@@ -136,7 +142,8 @@ def run(part: P.PartDef, job: Job, cand: P.Candidate, plates, stock, comps, sett
     shape0 = oriented(part_shape(part, job.features), part, cand)
     top = shape0.BoundBox.ZMax
     plan0, prog0, _st0, lib = _program(shape0, job)
-    keep, notes = CL.keepout(prog0, tool_shapes(plan0, lib), top)
+    shapes0 = tool_shapes(plan0, lib)
+    keep, notes = CL.keepout(prog0, shapes0, top)
     s2 = replace(settings, keepout=tuple(keep), keepout_notes=tuple(notes)) if use_keepout else settings
     ev = P.evaluate(cand, part, plates, stock, comps, s2)
     res = Result(ev, keep, prog0, shape0=shape0)
@@ -170,6 +177,11 @@ def run(part: P.PartDef, job: Job, cand: P.Candidate, plates, stock, comps, sett
         tools[str(o["number"])] = {"tool": tid, "length_mm": job.tool_lengths[tid]}
     setup = {"mode": "program", "machine": job.machine, "item": part.name, "kienzle": job.kienzle, "program": prog,
              "stock": st, "machine_sim": {"work_offset_mm": offset, "fixtures": fx, "tools": tools}, "post": job.post}
+    final, _n = CL.keepout(prog, tool_shapes(_plan, _lib), 0.0)   # 放行的程序本身再查一遍（转了向，刀路起点可能变）
+    f4 = ev.results["F4"]
+    hit = [f["name"] for f in fx if f["id"] != "plate" and any(CL.overlap6(f["box_mm"], b) for b in final)]
+    if hit:
+        f4.findings.append(Finding(FAIL, f"最终程序的刀具扫掠区碰到：{'、'.join(dict.fromkeys(hit))}"))
     r = S.run(setup)
     if ack_unknowns:
         ids = [u["id"] for u in S.unconfirmed(r)]

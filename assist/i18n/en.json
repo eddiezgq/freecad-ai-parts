@@ -4742,5 +4742,6 @@
 "第一、第二基准面要互相垂直且垂直于坐标轴": "The first and second datum faces must be perpendicular to each other and to the coordinate axes",
 "能够到的元件柱都和零件干涉，或进了刀具扫掠区": "Every reachable element column clashes with the part or enters the tool swept area",
 "走刀坐标不是有限数": "Move coordinates are not finite numbers",
-"走刀缺坐标，算不了扫掠区：{}": "A move lacks coordinates; the swept area cannot be computed: {}"
+"走刀缺坐标，算不了扫掠区：{}": "A move lacks coordinates; the swept area cannot be computed: {}",
+"最终程序的刀具扫掠区碰到：{}": "The tool swept area of the final program hits: {}"
 }

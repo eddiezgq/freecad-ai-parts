@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from engine.fixture.assemble import Assembly, Box, _pose_point
 
 UP = 1e5                      # 刀柄、主轴都在刀尖上方：禁区往上一直到这个高度（mm）
+NO_MOTION = ("comment",)      # 不动刀的条目（工序说明等）
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,7 @@ class ToolShape:
     name: str
     parts: tuple[tuple[float, float, float], ...]
     holder_known: bool
+    notes: tuple[str, ...] = ()                   # 刀具外形缺的（照问渠CAM 原话），F4 报 unknown
 
 
 def _groups(moves: Sequence[Mapping]) -> list[list[tuple[float, float, float]]]:
@@ -34,6 +36,8 @@ def _groups(moves: Sequence[Mapping]) -> list[list[tuple[float, float, float]]]:
     out, cur, last = [], None, None
     for mv in moves:
         t = mv.get("t")
+        if t in NO_MOTION:
+            continue
         if not all(k in mv for k in ("x", "y", "z")):
             raise ValueError(f"走刀缺坐标，算不了扫掠区：{dict(mv)}")
         p = (float(mv["x"]), float(mv["y"]), float(mv["z"]))
@@ -66,6 +70,7 @@ def keepout(program: Mapping, tools: Mapping[int, ToolShape], top_z: float) -> t
             raise ValueError(f"T{n} 没有刀具外形，算不了扫掠区")
         if not ts.holder_known:
             notes.append(f"T{n}（{ts.name}）没写刀柄外形：扫掠区只按刃部、刀杆算，刀柄碰夹具没查")
+        notes += list(ts.notes)
         top_part = max(ts.parts, key=lambda q: q[1])
         for g in _groups(op.get("moves") or []):
             xs, ys, zs = [p[0] for p in g], [p[1] for p in g], [p[2] for p in g]
@@ -120,3 +125,35 @@ def clearance_z(fx: Sequence[Mapping], margin_mm: float | None) -> float | None:
         raise ValueError("安全高度余量要为不小于 0 的有限数")
     top = max((f["box_mm"][5] for f in fx), default=0.0)
     return max(top, 0.0) + float(margin_mm)
+
+
+def lift_rapids(moves: list[dict], clear: float) -> list[dict]:
+    """快移改成在安全高度 clear（程序坐标）以上横移：要横移时先竖直抬到 clear，横移到位，原来的目标比 clear 低就再竖直
+    快移下去（保住型腔里的螺旋、斜线下刀点）。切削走刀不动；固定循环的安全高度（safe）抬到 clear"""
+    out: list[dict] = []
+    pos = None
+    for mv in moves:
+        if mv.get("t") in NO_MOTION:
+            out.append(mv)
+            continue
+        if mv.get("t") == "rapid" and pos is None and mv["z"] < clear:   # 第一段快移：先在安全高度到位再下
+            out.append({**mv, "z": clear})
+        if mv.get("t") == "rapid" and pos is not None and (abs(mv["x"] - pos[0]) > 1e-9 or abs(mv["y"] - pos[1]) > 1e-9):
+            if pos[2] < clear:
+                out.append({**mv, "x": pos[0], "y": pos[1], "z": clear})
+            out.append({**mv, "z": max(mv["z"], clear)})
+            if mv["z"] < clear:
+                out.append(dict(mv))
+        else:
+            out.append({**mv, "safe": max(float(mv["safe"]), clear)} if "safe" in mv else mv)
+        if all(k in mv for k in ("x", "y", "z")):
+            pos = (float(mv["x"]), float(mv["y"]), float(mv["z"]))
+            if "safe" in mv:
+                pos = (pos[0], pos[1], max(float(mv["safe"]), clear))
+    return out
+
+
+def overlap6(box_mm: Sequence[float], b: Box) -> bool:
+    """程序坐标的 [x0, y0, z0, x1, y1, z1] 与长方体是否重叠（体积）"""
+    lo, hi = box_mm[:3], box_mm[3:]
+    return all(lo[k] < b.hi[k] - 1e-6 and b.lo[k] < hi[k] - 1e-6 for k in range(3))

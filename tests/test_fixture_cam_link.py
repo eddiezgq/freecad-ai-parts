@@ -80,3 +80,23 @@ def test_fixtures_in_program_coordinates():
     assert CL.clearance_z(fx[1:], 10) == pytest.approx(max(max(f["box_mm"][5] for f in fx[1:]), 0) + 10)
     with pytest.raises(ValueError):
         CL.clearance_z(fx, -1)
+
+
+def test_lift_rapids_keeps_entry_points_and_cycles():
+    """横移抬到 30：先竖直抬、横移、再竖直下到原来的下刀点（0.5）；切削不动；钻孔循环的 safe 抬到 30；说明行照留"""
+    mv = [{"t": "comment", "text": "x"}, {"t": "rapid", "x": 0, "y": 0, "z": 6},
+          {"t": "rapid", "x": 10, "y": 0, "z": 0.5}, {"t": "feed", "x": 10, "y": 0, "z": -3},
+          {"t": "rapid", "x": 10, "y": 0, "z": 6}, {"t": "drill", "x": 40, "y": 0, "z": -10, "r": 2, "safe": 5}]
+    out = CL.lift_rapids(mv, 30.0)
+    xyz = [(m["x"], m["y"], m["z"]) for m in out if m["t"] == "rapid"]
+    assert xyz == [(0, 0, 30), (0, 0, 6), (0, 0, 30), (10, 0, 30), (10, 0, 0.5), (10, 0, 6)]
+    assert out[0]["t"] == "comment" and any(m["t"] == "feed" and m["z"] == -3 for m in out)
+    assert next(m for m in out if m["t"] == "drill")["safe"] == 30
+    boxes, _ = CL.keepout({"ops": [{"tool": {"n": 1}, "moves": mv}]}, {1: EM}, 0.0)     # 说明行不算走刀
+    assert boxes
+
+
+def test_tool_shape_notes_are_reported():
+    ts = CL.ToolShape(3, "X", ((0.0, 10.0, 3.0),), True, ("T3：刀具 X 没写柄径，刀杆碰撞没查",))
+    _, notes = CL.keepout({"ops": [{"tool": {"n": 3}, "moves": [{"t": "feed", "x": 0, "y": 0, "z": 0}]}]}, {3: ts}, 0.0)
+    assert any("柄径" in n for n in notes)
