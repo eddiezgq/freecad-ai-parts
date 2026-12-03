@@ -160,3 +160,119 @@ def fit_view(objs=()):
         Gui.Selection.addSelection(o)
     Gui.SendMsgToActiveView("ViewSelection")
     Gui.Selection.clearSelection()
+
+
+def body_point(model, data, bid, p0, k):
+    """构件 bid 上 t = 0 时在 p0（地面系 mm）的点，第 k 帧在哪（机架上的点不动）"""
+    p0 = App.Vector(*p0)
+    if bid == "ground" or bid not in data.get("bodies", {}):
+        return p0
+    cm0 = next(App.Vector(*b["cm_mm"]) for b in model["bodies"] if b["id"] == bid)
+    bd = data["bodies"][bid]
+    e0, e1, e2, e3 = bd["euler_parameters"][k]
+    return App.Vector(*bd["cm_mm"][k]) + App.Rotation(e1, e2, e3, e0).multVec(p0 - cm0)
+
+
+class ElementShow:
+    """界面里加的弹簧画成螺旋线（随两端点伸缩），外加力画成蓝色箭头（大小按计算出的力）——对标 Adams 力元图形"""
+
+    COILS, PTS = 8, 160
+
+    def __init__(self, model, data):
+        from pivy import coin
+
+        self.model, self.data = model, data
+        fe = data.get("force_elements") or {}
+        self.springs = [f for f in model.get("forces", []) if f["type"] == "spring_damper"]
+        self.forces = [f for f in model.get("forces", []) if f["type"] == "force" and f["id"] in fe]
+        size = model_size_mm(model)
+        self.radius = 0.025 * size
+        fmax = max([1e-12] + [math.sqrt(sum(x * x for x in v)) for f in self.forces for v in fe[f["id"]]["force_n"]])
+        self.fscale = 0.3 * size / fmax
+        self.root = coin.SoAnnotation()
+        self.items = []
+        for f in self.springs:
+            sep, coords = self._line(coin, (0.1, 0.55, 0.1), self.PTS)
+            self.items.append(("spring", f, coords, None, None))
+            self.root.addChild(sep)
+        for f in self.forces:
+            sep, coords = self._line(coin, (0.1, 0.3, 0.9), 2)
+            tip = coin.SoSeparator()
+            tr, cone = coin.SoTransform(), coin.SoCone()
+            tip.addChild(tr)
+            tip.addChild(cone)
+            sep.addChild(tip)
+            self.items.append(("force", f, coords, tr, cone))
+            self.root.addChild(sep)
+        self.view = _view()
+        if self.view is not None:
+            self.view.getSceneGraph().addChild(self.root)
+
+    @staticmethod
+    def _line(coin, color, n):
+        sep = coin.SoSeparator()
+        mat = coin.SoMaterial()
+        mat.diffuseColor.setValue(*color)
+        mat.emissiveColor.setValue(*color)
+        style = coin.SoDrawStyle()
+        style.lineWidth = 2.5
+        coords = coin.SoCoordinate3()
+        coords.point.setValues(0, n, [[0, 0, 0]] * n)
+        line = coin.SoLineSet()
+        line.numVertices.setValue(n)
+        for x in (mat, style, coords, line):
+            sep.addChild(x)
+        return sep, coords
+
+    def apply(self, k):
+        from pivy import coin
+
+        for kind, f, coords, tr, cone in self.items:
+            if kind == "spring":
+                a = body_point(self.model, self.data, f["body_i"], f["point_i_mm"], k)
+                b = body_point(self.model, self.data, f["body_j"], f["point_j_mm"], k)
+                axis = b - a
+                L = axis.Length
+                if L < 1e-9:
+                    continue
+                d = App.Vector(axis)
+                d.normalize()
+                u = d.cross(App.Vector(0, 0, 1) if abs(d.z) < 0.9 else App.Vector(1, 0, 0))
+                u.normalize()
+                v = d.cross(u)
+                pts = []
+                for i in range(self.PTS):
+                    s = i / (self.PTS - 1)
+                    r = 0.0 if s < 0.06 or s > 0.94 else self.radius            # 两端各留一小段直线（挂钩）
+                    ang = 2 * math.pi * self.COILS * s
+                    p = a + d * (L * s) + u * (r * math.cos(ang)) + v * (r * math.sin(ang))
+                    pts.append([p.x, p.y, p.z])
+                coords.point.setValues(0, self.PTS, pts)
+            else:
+                F = App.Vector(*self.data["force_elements"][f["id"]]["force_n"][k])
+                p = body_point(self.model, self.data, f["body"], f["point_mm"], k)
+                Ln = F.Length * self.fscale
+                if Ln < 1e-9:
+                    coords.point.setValues(0, 2, [[p.x, p.y, p.z]] * 2)
+                    cone.height = 0.0
+                    cone.bottomRadius = 0.0
+                    continue
+                d = App.Vector(F)
+                d.normalize()
+                q = p - d * Ln                                                  # 箭头指向作用点（推在零件上）
+                coords.point.setValues(0, 2, [[q.x, q.y, q.z], [p.x, p.y, p.z]])
+                h = max(0.15 * Ln, 1e-3)
+                cone.height = h
+                cone.bottomRadius = 0.35 * h
+                rot = App.Rotation(App.Vector(0, 1, 0), d)
+                c = p - d * (h / 2)
+                tr.translation.setValue(c.x, c.y, c.z)
+                tr.rotation.setValue(coin.SbVec3f(*rot.Axis), rot.Angle)
+
+    def remove(self):
+        if self.view is not None:
+            import contextlib
+
+            with contextlib.suppress(Exception):
+                self.view.getSceneGraph().removeChild(self.root)
+        self.view = None

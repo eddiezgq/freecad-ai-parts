@@ -293,3 +293,23 @@ def test_beam_and_bushing_no_force_under_rigid_rotation():
         qd[7 * k + 3:7 * k + 7] = 0.5 * E_of(q[7 * k + 3:7 * k + 7]).T @ w
     F, N = s.body_wrenches(q, qd, 0.0)
     assert np.abs(F).max() < 1e-9 and np.abs(N).max() < 1e-9
+
+
+def test_measure_id_with_capitals_usable_in_force_expression():
+    """0.7.2 录屏前发现：表达式解析时名字一律小写，求值时测量量按原 id 查，id 有大写（如 disp_Guide）就报“在这里不能用”。
+    滑块 1 kg 不计重力，力 = −2·disp_Guide（N，位移 mm）——就是 2 N/mm 的弹簧：周期 2π√(m/k) = 2π√(1/2000) s"""
+    import math
+
+    from analysis.mbd.dae.run import run_model
+
+    model = {"format": "mbd-model/1", "name": "caps", "gravity_mm_s2": [0, 0, 0],
+             "bodies": [{"id": "S", "mass_kg": 1.0, "cm_mm": [0, 0, 0], "inertia_kg_m2": {"ixx": 1e-3, "iyy": 1e-3, "izz": 1e-3}}],
+             "joints": [{"id": "Guide", "type": "translational", "body_i": "ground", "body_j": "S", "point_mm": [0, 0, 0],
+                         "axis": [1, 0, 0], "initial_speed": 100.0}],
+             "measures": [{"id": "disp_Guide", "type": "joint_displacement", "joint": "Guide"}],
+             "forces": [{"id": "f", "type": "force", "body": "S", "point_mm": [0, 0, 0], "fx_n": "-2*disp_Guide", "fy_n": 0, "fz_n": 0}],
+             "analysis": {"type": "dynamic", "end_time_s": 2 * math.pi * math.sqrt(1 / 2000) / 4, "output_steps": 20,
+                          "rtol": 1e-10, "atol": 1e-12}}
+    data, _ = run_model(model)
+    amp = 100.0 / math.sqrt(2000)                                    # mm：v0 / ω
+    assert data["measures"]["disp_Guide"]["values"][-1] == pytest.approx(amp, rel=1e-5)

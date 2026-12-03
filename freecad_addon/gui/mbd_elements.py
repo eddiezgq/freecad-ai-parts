@@ -1,0 +1,251 @@
+"""装配体多体动力学面板里加力元和测量的对话框（问渠 CAD 0.7.2，对标 Adams：选点建弹簧、力、测量，函数编辑器）。
+
+对话框只生成 mbd-model/1 的 forces / measures 条目（构件用模型里的 id、点用地面系 mm），不改 FreeCAD 文档。"""
+
+from __future__ import annotations
+
+import math
+
+from PySide import QtWidgets
+
+from assist.i18n import tr as T
+
+TEMPLATES = [
+    ("STEP(time, 0, 0, 0.1, 100)", "斜坡：0 到 0.1 s 从 0 平滑升到 100"),
+    ("100*sin(2*pi*time)", "正弦：幅值 100、频率 1 Hz"),
+    ("STEP(time, 0.2, 0, 0.25, 100) - STEP(time, 0.5, 0, 0.55, 100)", "脉冲：0.2–0.55 s 之间为 100，两端平滑"),
+    ("STEP(time, 0.5, 0, 0.501, 100)", "近似阶跃：0.5 s 处 1 ms 内从 0 升到 100"),
+    ("STEP({m}, 0, -200, 5, 0)", "随测量量变：测量值 5 以上为 0，降到 0 时平滑升到 −200（如冲头接触工件）"),
+]
+
+
+def _fmt(p):
+    return f"({p[0]:.4g}, {p[1]:.4g}, {p[2]:.4g})"
+
+
+class FunctionEditor(QtWidgets.QDialog):
+    """函数编辑器（对标 Adams Function Builder，对标表 1.15）：模板、可用变量、表达式检查、按分析时长画预览"""
+
+    def __init__(self, parent=None, text="", t_end=1.0, variables=(), unit=""):
+        super().__init__(parent)
+        self.setWindowTitle(T("函数编辑器"))
+        self.variables, self.t_end, self.unit = list(variables), float(t_end), unit
+        lay = QtWidgets.QVBoxLayout(self)
+        self.edit = QtWidgets.QLineEdit(text)
+        self.tpl = QtWidgets.QComboBox()
+        self.tpl.addItem(T("选一个模板…"), None)
+        for src, label in TEMPLATES:
+            if "{m}" in src and not self.variables:
+                continue
+            self.tpl.addItem(T(label), src.replace("{m}", self.variables[0] if self.variables else ""))
+        info = QtWidgets.QLabel(T("可用：time（s）、") + ("、".join(self.variables) + T("（测量量）、") if self.variables else "")
+                                + "sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT、pi")
+        info.setWordWrap(True)
+        self.check = QtWidgets.QLabel("")
+        self.check.setWordWrap(True)
+        lay.addWidget(self.tpl)
+        lay.addWidget(self.edit)
+        lay.addWidget(info)
+        self.plot = self._canvas()
+        if self.plot is not None:
+            lay.addWidget(self.plot)
+        lay.addWidget(self.check)
+        bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        self.tpl.currentIndexChanged.connect(lambda *_: self._use_template())
+        self.edit.textChanged.connect(lambda *_: self.preview())
+        self.resize(560, 420)
+        self.preview()
+
+    def _canvas(self):
+        try:
+            from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+            from matplotlib.figure import Figure
+        except Exception:  # noqa: BLE001 — 没有 matplotlib 时不画预览
+            return None
+        self.figure = Figure(figsize=(4, 2), tight_layout=True)
+        c = FigureCanvasQTAgg(self.figure)
+        c.setMinimumHeight(180)
+        return c
+
+    def _use_template(self):
+        src = self.tpl.currentData()
+        if src:
+            self.edit.setText(src)
+
+    def compiled(self):
+        from analysis.mbd.dae.expr import Expr
+
+        return Expr(self.edit.text().strip(), self.variables)
+
+    def preview(self) -> bool:
+        """检查表达式；只含 time 时按 0 … 分析时长画 200 点"""
+        src = self.edit.text().strip()
+        if not src:
+            self.check.setText(T("先写表达式或选模板"))
+            return False
+        try:
+            e = self.compiled()
+        except Exception as exc:  # noqa: BLE001 — 表达式错，显示原因
+            self.check.setText(T("表达式有错：") + str(exc))
+            return False
+        if e.uses_vars:
+            self.check.setText(T("表达式没错。用到了测量量，值要算的时候才知道，不能预先画曲线"))
+            if self.plot is not None:
+                self.figure.clear()
+                self.plot.draw_idle()
+            return True
+        ts = [self.t_end * k / 199 for k in range(200)]
+        try:
+            ys = [e.jet(t)[0] for t in ts]
+        except Exception as exc:  # noqa: BLE001
+            self.check.setText(T("表达式算不出：") + str(exc))
+            return False
+        bad = [t for t, y in zip(ts, ys, strict=True) if not math.isfinite(y)]
+        self.check.setText(T("表达式没错") + (T("；有些时刻算出来不是有限数") if bad else "") +
+                           f"：t = 0 时 {ys[0]:.6g}，t = {self.t_end:g} s 时 {ys[-1]:.6g}")
+        if self.plot is not None:
+            self.figure.clear()
+            ax = self.figure.add_subplot(111)
+            ax.plot(ts, ys)
+            ax.set_xlabel("t / s")
+            ax.set_ylabel(self.unit)
+            ax.grid(True, alpha=0.3)
+            self.plot.draw_idle()
+        return not bad
+
+    def _accept(self):
+        if self.preview():
+            self.accept()
+
+    def text(self) -> str:
+        return self.edit.text().strip()
+
+
+def _num(w, name, lo=None):
+    try:
+        v = float(w.text())
+    except ValueError as exc:
+        raise ValueError(f"{name}要是数字") from exc
+    if lo is not None and v < lo:
+        raise ValueError(f"{name}不能小于 {lo:g}")
+    return v
+
+
+class _Form(QtWidgets.QDialog):
+    def __init__(self, parent, title):
+        super().__init__(parent)
+        self.setWindowTitle(T(title))
+        self.lay = QtWidgets.QVBoxLayout(self)
+        self.form = QtWidgets.QFormLayout()
+        self.lay.addLayout(self.form)
+        self.err = QtWidgets.QLabel("")
+        self.err.setWordWrap(True)
+        self.lay.addWidget(self.err)
+        bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        self.lay.addWidget(bb)
+        self.result_element = None
+
+    def row(self, label, w):
+        self.form.addRow(T(label), w)
+        return w
+
+    def _ok(self):
+        try:
+            self.result_element = self.build()
+        except ValueError as exc:
+            self.err.setText(T(str(exc)))
+            return
+        self.accept()
+
+
+class SpringDialog(_Form):
+    """弹簧阻尼（对标表 1.11）：两点、刚度、阻尼、自由长度（缺省 = 现在两点距离）、预载"""
+
+    def __init__(self, parent, eid, a, b):
+        super().__init__(parent, "加弹簧阻尼")
+        self.eid, self.a, self.b = eid, a, b
+        L = math.dist(a["point_mm"], b["point_mm"])
+        self.row("端点 i", QtWidgets.QLabel(f"{a['name']} {_fmt(a['point_mm'])} mm"))
+        self.row("端点 j", QtWidgets.QLabel(f"{b['name']} {_fmt(b['point_mm'])} mm"))
+        self.row("现在长度", QtWidgets.QLabel(f"{L:.6g} mm"))
+        self.k = self.row("刚度 N/mm", QtWidgets.QLineEdit("10"))
+        self.c = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit("0"))
+        self.L0 = self.row("自由长度 mm", QtWidgets.QLineEdit(f"{L:.6g}"))
+        self.F0 = self.row("预载 N", QtWidgets.QLineEdit("0"))
+
+    def build(self):
+        return {"id": self.eid, "type": "spring_damper", "body_i": self.a["body"], "point_i_mm": self.a["point_mm"],
+                "body_j": self.b["body"], "point_j_mm": self.b["point_mm"],
+                "stiffness_n_per_mm": _num(self.k, "刚度", 0.0), "damping_n_s_per_mm": _num(self.c, "阻尼", 0.0),
+                "free_length_mm": _num(self.L0, "自由长度", 0.0), "preload_n": _num(self.F0, "预载")}
+
+
+class ForceDialog(_Form):
+    """力（对标表 1.10）：作用点、方向（选中的边或 x/y/z）、大小（数或函数，函数编辑器）；地面坐标系"""
+
+    def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=()):
+        super().__init__(parent, "加力")
+        self.eid, self.at, self.t_end, self.variables = eid, at, t_end, list(variables)
+        self.row("作用点", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
+        d = direction or [0.0, 0.0, -1.0]
+        box = QtWidgets.QHBoxLayout()
+        self.dx, self.dy, self.dz = (QtWidgets.QLineEdit(f"{v:.6g}") for v in d)
+        for w in (self.dx, self.dy, self.dz):
+            box.addWidget(w)
+        wrap = QtWidgets.QWidget()
+        wrap.setLayout(box)
+        self.row("方向 x y z（地面系）", wrap)
+        mrow = QtWidgets.QHBoxLayout()
+        self.mag = QtWidgets.QLineEdit("100")
+        fbtn = QtWidgets.QPushButton(T("函数…"))
+        fbtn.clicked.connect(lambda *_: self.edit_function())
+        mrow.addWidget(self.mag, 1)
+        mrow.addWidget(fbtn)
+        wrap2 = QtWidgets.QWidget()
+        wrap2.setLayout(mrow)
+        self.row("大小 N（数或函数）", wrap2)
+
+    def edit_function(self):
+        dlg = FunctionEditor(self, self.mag.text(), self.t_end, self.variables, "N")
+        if dlg.exec():
+            self.mag.setText(dlg.text())
+
+    def build(self):
+        d = [_num(w, "方向") for w in (self.dx, self.dy, self.dz)]
+        n = math.sqrt(sum(x * x for x in d))
+        if n < 1e-12:
+            raise ValueError("方向不能是零向量")
+        d = [x / n for x in d]
+        src = self.mag.text().strip()
+        try:
+            v = float(src)
+            comps = [v * x for x in d]
+        except ValueError:
+            from analysis.mbd.dae.expr import Expr
+
+            try:
+                Expr(src, self.variables)
+            except Exception as exc:
+                raise ValueError(f"大小的表达式有错：{exc}") from exc
+            comps = [0.0 if abs(x) < 1e-15 else f"({src})*({x:.12g})" for x in d]
+        return {"id": self.eid, "type": "force", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": "ground",
+                "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]}
+
+
+def describe(e) -> tuple[str, str]:
+    """元素 → (类型, 说明)，放进面板的力元与测量表"""
+    if e["type"] == "spring_damper":
+        return T("弹簧阻尼"), (f"{e['body_i']} ↔ {e['body_j']}，k = {e['stiffness_n_per_mm']:g} N/mm，c = {e.get('damping_n_s_per_mm', 0):g}，"
+                               f"L₀ = {e.get('free_length_mm', 0):g} mm，预载 {e.get('preload_n', 0):g} N")
+    if e["type"] == "force":
+        return T("力"), f"{e['body']} {_fmt(e['point_mm'])}：Fx = {e['fx_n']}，Fy = {e['fy_n']}，Fz = {e['fz_n']} N"
+    if e["type"] == "point_distance":
+        return T("测量：点距离"), f"{e['body_i']} {_fmt(e['point_i_mm'])} ↔ {e['body_j']} {_fmt(e['point_j_mm'])}"
+    if e["type"] == "point_distance_rate":
+        return T("测量：距离变化率"), f"{e['body_i']} ↔ {e['body_j']}"
+    return e["type"], ""
