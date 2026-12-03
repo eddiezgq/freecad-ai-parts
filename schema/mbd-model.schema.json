@@ -1481,6 +1481,11 @@
           "exclusiveMinimum": 0,
           "maximum": 0.01
         },
+        "max_step_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "积分器最大步长（s），对标 Adams HMAX；不写不限制（ADR-0171）"
+        },
         "modes": {
           "type": "integer",
           "minimum": 1,
