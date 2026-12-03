@@ -666,7 +666,8 @@ def _split_by(path: np.ndarray, ok: np.ndarray, closed: bool) -> list[np.ndarray
 # ---------------------------------------------------------------- 陡缓分区（B5）
 def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
                   stepdown: float | None = None, threshold_deg: float = 45.0, overlap: float | None = None,
-                  wall_clearance: float = 0.0, angle_deg: float | None = None, floor: float | None = None) -> dict:
+                  wall_clearance: float = 0.0, angle_deg: float | None = None, floor: float | None = None,
+                  region=None) -> dict:
     """陡缓分区精加工（ADR-0168 第 2 节 3）：陡处（零件面与水平面夹角 ≥ 分界角）走等高，缓处走平行；
     两区各向外扩“重叠距离”，接缝不留台阶。lo / hi：XY 加工范围（零件外形）。
     层深：给了 stepdown 就固定；否则按残留高度——两层之间陡区里最缓处要求的层深（行距 × sin 坡度）不够就在中间加层。
@@ -680,6 +681,8 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
     g = NodeGrid.cover(lo, hi, h, c.R + h)
     cl = cl_grid(mesh, c, g)
     on = cl["kind"] != 0
+    if region is not None:                               # 只在给定区域里（三维残料精加工用）
+        on &= np.asarray(region(g), bool)
     sl = slope_deg(cl["normal"])
     steep = on & (sl >= threshold_deg)
     shallow = on & ~steep
@@ -1164,3 +1167,55 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
     if xy:
         paths = refine_many(mesh, c, xy, tol, floor=fl)
     return {"paths": paths, "stepover": so, "grid": g, "dist": D, "levels": levels}
+
+
+# ---------------------------------------------------------------- 三维残料精加工（B8）
+def surface_after(cl_z: np.ndarray, g: NodeGrid, c: Cutter) -> np.ndarray:
+    """刀沿刀位网格走一遍后留下的表面高度（刀形的下包络）：env(p) = min_q cl(q) + h(|q − p|)，|q − p| ≤ R"""
+    r = math.floor(c.R / g.h)
+    Z = np.where(np.isfinite(cl_z), cl_z, np.inf)
+    out = np.full_like(Z, np.inf)
+    ny, nx = Z.shape
+    for di in range(-r, r + 1):
+        for dj in range(-r, r + 1):
+            d = math.hypot(di, dj) * g.h
+            if d > c.R:
+                continue
+            hh = float(c.h(d))
+            src = Z[max(0, -di):ny - max(0, di), max(0, -dj):nx - max(0, dj)] + hh
+            dst = out[max(0, di):ny - max(0, -di), max(0, dj):nx - max(0, -dj)]
+            np.minimum(dst, src, out=dst)
+    return out
+
+
+def rest_region(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.01, thickness: float | None = None,
+                floor: float | None = None) -> tuple[np.ndarray, NodeGrid, np.ndarray]:
+    """参考刀（前面那把）精加工后还剩、本刀能铣掉的地方：两把刀各自“走完留下的表面”之差大于 thickness（缺省 5 × tol），
+    再向外扩半个本刀刀径。返回 (区域布尔图, 网格, 剩余厚度)。"""
+    fl = mesh.zmin if floor is None else float(floor)
+    th = 5 * tol if thickness is None else float(thickness)
+    h = min(waterline_grid_step(cur, tol, cap=0.25), cur.R / 4)
+    g = NodeGrid.cover(lo, hi, h, max(ref.R, cur.R) + h)
+    zr = np.maximum(cl_grid(mesh, ref, g)["z"], fl)
+    clc = cl_grid(mesh, cur, g)
+    zc = np.maximum(clc["z"], fl)
+    left = surface_after(zr, g, ref) - surface_after(zc, g, cur)
+    left = np.where(np.isfinite(left), left, 0.0)
+    mask = (left > th) & (clc["kind"] != 0)
+    return dilate_mask(mask, 0.5 * cur.R / h), g, left
+
+
+def rest_finish(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.01, thickness: float | None = None,
+                floor: float | None = None, **kw) -> dict:
+    """三维残料精加工（ADR-0168 第 2 节 6）：只在残料区里按陡缓分区出刀路。kw 同 steep_shallow。"""
+    mask, g0, left = rest_region(mesh, ref, cur, lo, hi, tol=tol, thickness=thickness, floor=floor)
+    if not mask.any():
+        return {"steep": [], "shallow": [], "stepover": kw.get("stepover") or cusp_stepover(cur, kw.get("cusp", 0.005)),
+                "levels": [], "rest_mask": mask, "rest_grid": g0, "left": left}
+
+    def region(g):
+        return lookup(mask, g0, g.nodes()).reshape(g.ny, g.nx)
+
+    res = steep_shallow(mesh, cur, lo, hi, tol=tol, floor=floor, region=region, **kw)
+    res.update({"rest_mask": mask, "rest_grid": g0, "left": left})
+    return res

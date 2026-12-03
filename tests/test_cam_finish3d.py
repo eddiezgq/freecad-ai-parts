@@ -359,3 +359,40 @@ def test_scallop_constant_3d_spacing(surface):
         assert np.abs(d - 1.0).max() <= 0.01
         assert F._dist3(A, B[:-1], B[1:], 3.0).max() <= 1.06
     assert F.check(M, c, paths, 0.01, floor=0.0) == []
+
+
+def test_surface_after_flat_and_ball():
+    """刀走完留下的表面：平面上刀位处处 0 → 表面 0；单点刀位 → 球头的形状"""
+    g = F.NodeGrid(0.0, 0.0, 0.25, 41, 41)
+    c = F.Cutter.from_spec(BALL)
+    z = np.full((41, 41), np.inf)
+    z[20, 20] = 0.0
+    env = F.surface_after(z, g, c)
+    assert env[20, 20] == 0.0
+    assert env[20, 28] == pytest.approx(3 - math.sqrt(9 - 2.0 ** 2))
+    assert np.isinf(env[20, 40])
+
+
+def test_rest_finish_block_corner():
+    """三维残料精加工（ADR-0168 第 7 节 6）：平板上的方块，φ10 球头精过后 φ4 球头补：
+    残料只在方块根部一圈（离墙不超过 R参考 + 半个本刀径），墙根处剩余厚度 = R参考 − R本刀 = 3 mm；刀路只在残料区里，无过切"""
+    T = np.array([[(-10, -10, 0), (30, -10, 0), (30, 30, 0)], [(-10, -10, 0), (30, 30, 0), (-10, 30, 0)]] + box(10, 20, 0, 20, 0, 10), float)
+    M = F.Mesh(T)
+    ref = F.Cutter.from_spec({"kind": "ballend", "d": 10})
+    cur = F.Cutter.from_spec({"kind": "ballend", "d": 4})
+    res = F.rest_finish(M, ref, cur, (-10, -10), (30, 30), tol=0.01, cusp=0.01, floor=0.0)
+    assert res["left"].max() == pytest.approx(3.0, abs=0.05)
+    g, m = res["rest_grid"], res["rest_mask"]
+    N = g.nodes()[m.ravel()]
+    d = np.hypot(np.maximum(np.maximum(10 - N[:, 0], N[:, 0] - 20), 0), np.maximum(np.maximum(-N[:, 1], N[:, 1] - 20), 0))
+    inside = (N[:, 0] > 10) & (N[:, 0] < 20) & (N[:, 1] > 0) & (N[:, 1] < 20)
+    assert d.max() <= 5 + 1 + 2 * g.h                 # 离墙 ≤ R参考 + 半个本刀径
+    assert np.all(np.minimum.reduce([N[inside, 0] - 10, 20 - N[inside, 0], N[inside, 1], 20 - N[inside, 1]]) <= 1 + 2 * g.h)
+    paths = res["steep"] + res["shallow"]
+    assert paths
+    for p in paths:
+        assert F.lookup(F.dilate_mask(m, 4), g, p[:, :2]).all()
+    assert F.check(M, cur, paths, 0.01, floor=0.0) == []
+    # 参考刀与本刀一样：没有残料
+    same = F.rest_finish(M, cur, cur, (-10, -10), (30, 30), tol=0.01, cusp=0.01, floor=0.0)
+    assert not same["rest_mask"].any() and not same["steep"] and not same["shallow"]
