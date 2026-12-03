@@ -1079,7 +1079,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
                     msgs = list(msgs) + mesh_forces(model, data, meshes)
                 integ = model["analysis"].get("integrator") or ((data.get("solver") or {}).get("integrator") if why else None)
-                note = [f"积分器 {integ}：{why}。"] if why and integ else ([f"积分器 {integ}。"] if integ else [])
+                # 算的中途自动换了积分器（“DOP853→Radau”）时开头的建议理由已不适用，换的原因求解器另有一条说明
+                note = [f"积分器 {integ}：{why}。"] if why and integ and "→" not in integ else ([f"积分器 {integ}。"] if integ else [])
                 out = {"ok": True, "model": model, "data": data, "messages": note + list(msgs)}
             except Exception as exc:  # noqa: BLE001 — 交给界面显示
                 out = {"ok": False, "messages": [str(exc)]}
@@ -1117,7 +1118,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 why = None if model["analysis"].get("integrator") else (advise.suggest(model) or {}).get("reason")
                 data, msgs = ST.run(model, base)
                 integ = model["analysis"].get("integrator") or ((data.get("solver") or {}).get("integrator") if why else None)
-                note = [f"积分器 {integ}：{why}。"] if why and integ else ([f"积分器 {integ}。"] if integ else [])
+                # 算的中途自动换了积分器（“DOP853→Radau”）时开头的建议理由已不适用，换的原因求解器另有一条说明
+                note = [f"积分器 {integ}：{why}。"] if why and integ and "→" not in integ else ([f"积分器 {integ}。"] if integ else [])
                 out = {"ok": True, "model": model, "data": data, "messages": note + list(msgs)}
             except Exception as exc:  # noqa: BLE001 — 交给界面显示
                 out = {"ok": False, "messages": [str(exc)]}
@@ -1134,6 +1136,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self._live_mover = mbd_viz.LiveMover(model, self.doc) if self.doc is not None else None
         except Exception:  # noqa: BLE001 — 拿不到零件就只显示进度
             self._live_mover = None
+        if self._live_mover is not None:
+            self._hide_static()                            # 静止的弹簧、力图形先藏起来，不然和跟着动的那份叠在一起
         self.pause_btn.setText(T("暂停"))
         self.pause_btn.setEnabled(True)
         self.stop_btn.setEnabled(True)
@@ -1146,10 +1150,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return
         t, q = got
         if self._live_mover is not None:
+            t0 = time.perf_counter()
             self._live_mover.apply(q)
+            # 画一帧的时间占界面线程太多会拖慢计算（两边抢 Python 的 GIL）：间隔取画一帧时间的 4 倍，至少 40 ms
+            self.live_timer.setInterval(max(40, int(4000 * (time.perf_counter() - t0))))
         pct = 100.0 * t / self._live_end if self._live_end > 0 else 0.0
         state = T("（已暂停）") if self._paused else ""
-        self.live_label.setText(f"t = {t:.4g} s / {self._live_end:g} s（{min(pct, 100):.0f}%）{state}")
+        self.live_label.setText(f"t = {t:.4g} s / {self._live_end:g} s ({min(pct, 100):.0f}%){state}")
 
     def _end_live(self):
         self.live_timer.stop()
@@ -1224,7 +1231,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self._set_anim(self.animator.frames > 1)
         self._draw()
         anim = self.animator is not None and self.animator.frames > 1
-        self.status.setText("\n".join(["算完。", *out["messages"], *(["可以播放动画、换曲线看。"] if anim else [])]))
+        stopped = any(v.get("key") == "completed" for v in (self.data.get("verification") or []))
+        head = "按“停止”停下了，结果只到停下的时刻。" if stopped else "算完。"
+        self.status.setText("\n".join([head, *out["messages"], *(["可以播放动画、换曲线看。"] if anim else [])]))
 
     # ------------------------------------------------------------ 3 结果
 

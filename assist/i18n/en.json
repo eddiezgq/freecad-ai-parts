@@ -4552,7 +4552,6 @@
 "零件 i": "Part i",
 "零件 j": "Part j",
 "在 t = {} s 按“停止”停下：结果只到这一刻（后面的时间没有算）": "Stopped with “Stop” at t = {} s: results only up to this moment (the rest was not computed)",
-"t = {} s / {} s（{}%）{}": "t = {} s / {} s ({}%){}",
 "停在下一个输出点，已算的部分照常出结果，标“没算完”": "Stops at the next output point; what was computed is kept and marked “not finished”",
 "停止": "Stop",
 "开始计算 …": "Starting …",
@@ -4781,5 +4780,6 @@
 "{}要大于 0": "{} must be greater than 0",
 "、不超过 {}": " and at most {}",
 "最大步长": "Max step",
-"负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）": "Load: torque N·m (revolute) or force N (prismatic) along the joint axis, right-hand rule; a number or a function (time and measures allowed, e.g. a motor curve 20*(1 - speed_joint/360))"
+"负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）": "Load: torque N·m (revolute) or force N (prismatic) along the joint axis, right-hand rule; a number or a function (time and measures allowed, e.g. a motor curve 20*(1 - speed_joint/360))",
+"按“停止”停下了，结果只到停下的时刻。": "Stopped with “Stop”: results end at that moment."
 }
