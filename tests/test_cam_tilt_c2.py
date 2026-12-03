@@ -139,3 +139,27 @@ def test_bc_head_runs_the_same_tilted_program():
     assert p["release"] is not None and "G68.2" in p["release"]["text"]
     low = _run(machine="EX-5AX-BC", z_off=100.0)
     assert low["release"] is None and any("机床的摆头碰到工作台" in c["text"] for c in low["checks"])
+
+
+@pytest.mark.parametrize("post", ["fanuc", "siemens", "heidenhain"])
+def test_tilt_retracts_along_tool_axis_before_xy(post):
+    """书稿 17 章②：转完回转轴先沿刀轴退到毛坯以上（平面 Z = 毛坯包围盒角点的最大平面 Z + 2 mm，不低于安全高度），再走 XY，再下到安全高度。
+    摆头机床转完以后刀尖的平面 Z 取决于转之前的机床位置，先走 XY 会扫过毛坯。45° 斜面、原点在毛坯里面：角点最高 20/√2 = 14.142"""
+    fr = {"origin": [90, 30, -10], "x": [0, 1, 0], "z": [math.sqrt(0.5), 0, math.sqrt(0.5)]}
+    prog = _side_prog()
+    prog["ops"][0]["frame"] = fr
+    prog["ops"][0]["safe"] = 15.0                 # 斜面上毛坯高出平面 14.142：安全高度 15 在毛坯以上，退刀平面再高 1.142
+    for mv in prog["ops"][0]["moves"]:
+        if mv["t"] == "rapid":
+            mv["z"] = 15.0
+    st = {"mode": "program", "machine": "EX-5AX-BC", "program": prog, "stock": {"box": [0, 0, 100, 60], "height": 40}, "post": post,
+          "machine_sim": {"work_offset_mm": [-50, -30, 120.0], "tools": {"1": {"tool": "EM10", "length_mm": 120}}}}
+    p = cam.run(st)["data"]["programs"][0]
+    assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+    zr = 20 / math.sqrt(2) + 2.0
+    lines = [ln.strip() for ln in p["release"]["text"].splitlines()]
+    z_ = {"fanuc": f"G43 Z{zr:.3f} H01 M08", "siemens": f"G0 Z{zr:.3f} M8", "heidenhain": f"L Z+{zr:.3f} R0 FMAX M3"}[post]
+    xy = {"fanuc": "G00 X10.0 Y0.0", "siemens": "G0 X10.0 Y0.0", "heidenhain": "L X+10.0 Y+0.0 R0 FMAX"}[post]
+    i = next(k for k, ln in enumerate(lines) if ln.endswith(z_) or ln == z_)
+    assert lines[i + 1].endswith(xy), lines[i - 2:i + 4]
+    assert "Z15" in lines[i + 2].replace("+", "")

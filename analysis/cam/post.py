@@ -93,6 +93,23 @@ def post_lathe(prog, machine):
     return "\n".join(lines) + "\n"
 
 
+TILT_RETRACT_CLEAR_MM = 2.0   # 倾斜面转完后沿刀轴退到毛坯最高角点以上的距离
+
+
+def tilt_retract(frame, box, top, bottom, safe):
+    """倾斜面转完回转轴后先退到的平面 Z（书稿 17 章②）：毛坯包围盒 8 个角点在平面坐标里的最大 Z 加余量，不低于工序的安全高度。
+    摆头机床转完以后刀尖的平面 Z 取决于转之前的机床位置，先走 XY 会扫过毛坯"""
+    import numpy as np
+
+    from analysis.cam import tilt
+
+    R = tilt.matrix(frame)
+    o = np.asarray(frame["origin"], float)
+    zc = max(float((R.T @ (np.array([x, y, z], float) - o))[2]) for x in (box[0], box[2]) for y in (box[1], box[3])
+             for z in (top, bottom))
+    return max(float(safe), zc + TILT_RETRACT_CLEAR_MM)
+
+
 def tilt_lines(op) -> list[str]:
     """3+2 倾斜面（ADR-0106 C2a）：工序带 frame 时写 G68.2（平面原点 + Z-X-Z 欧拉角）和 G53.1（刀轴转到平面法向）；
     这道工序的坐标都是平面坐标，工序结束 G69 取消"""
@@ -321,8 +338,15 @@ def post_mill(prog, machine):
         lines += tilt_lines(op)
         mvs = [mv for mv in op["moves"] if mv["t"] != "comment"]
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0, "y": 0})
-        lines.append(f"G00 X{num(x0['x'])} Y{num(x0['y'])}")
-        lines.append(f"G43 Z{num(safe)} H{t.get('offset', t['n']):02d} M08")
+        if op.get("frame"):                      # 倾斜面：转完先沿刀轴退到毛坯以上，再走 XY，再下到安全高度（书稿 17 章②）
+            zr = float(op.get("_zr", safe))
+            lines.append(f"G43 Z{num(zr)} H{t.get('offset', t['n']):02d} M08")
+            lines.append(f"G00 X{num(x0['x'])} Y{num(x0['y'])}")
+            if zr > safe + 5e-4:
+                lines.append(f"Z{num(safe)}")
+        else:
+            lines.append(f"G00 X{num(x0['x'])} Y{num(x0['y'])}")
+            lines.append(f"G43 Z{num(safe)} H{t.get('offset', t['n']):02d} M08")
         last_f, mode, cyc = None, None, None
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         for mv in op["moves"]:
