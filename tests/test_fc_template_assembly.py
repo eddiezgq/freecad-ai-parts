@@ -6,7 +6,7 @@ import pytest
 pytestmark = pytest.mark.freecad
 pytest.importorskip("mujoco")
 
-from tests.test_template_mbd import XML  # noqa: E402
+from tests.test_template_mbd import XML
 
 
 @pytest.fixture
