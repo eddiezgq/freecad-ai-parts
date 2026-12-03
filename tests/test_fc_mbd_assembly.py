@@ -31,8 +31,9 @@ def env():
     jg = asm.newObject("Assembly::JointGroup", "Joints")
     mat = Materials.MaterialManager().getMaterial(STEEL)
     rho = float(App.Units.Quantity(mat.PhysicalProperties["Density"]).getValueAs("kg/m^3"))
-    yield {"App": App, "doc": doc, "asm": asm, "jg": jg, "JO": JointObject, "mat": mat, "rho": rho}
-    App.closeDocument(doc.Name)
+    e = {"App": App, "doc": doc, "asm": asm, "jg": jg, "JO": JointObject, "mat": mat, "rho": rho}
+    yield e
+    App.closeDocument(e["doc"].Name)              # 测试里存盘后重新打开时 e["doc"] 换成新文档
 
 
 def box(e, name, size, corner, rot=None, material=True):
@@ -293,3 +294,82 @@ def test_element_dialog_texts_follow_the_interface_language(env, monkeypatch):
     assert ME.describe(e)[0] == "测量：点距离"
     monkeypatch.setenv("FAP_LANG", "en")
     assert ME.describe(e)[0] == "Measure: point distance"
+
+
+def _hanging(e):
+    frame = box(e, "Frame", (10, 10, 10), (-5, -5, 200))
+    ground(e, frame)
+    s = box(e, "Slider", (20, 20, 10), (-10, -10, 0))
+    joint(e, "Guide", 3, frame, s, (0, 0, 5))
+    e["doc"].recompute()
+    return frame, s
+
+
+def test_elements_are_document_objects_saved_in_the_file(env, tmp_path):
+    """0.7.2 补（对标 Adams 模型树 1.19，12-03 Eddie）：界面里加的弹簧、力、测量和分析设置是文档对象——存进 FCStd，
+    关掉再打开还在，算出来和没存之前一样（弹簧挂块静下沉 = m·g / k）"""
+    from freecad_addon.core import mbd_study as ST
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_pick as MP
+
+    e = env
+    App = e["App"]
+    _hanging(e)
+    model, _ = ST.make_model(e["asm"], [], {"type": "static"})
+    spring = {"id": "spring1", "type": "spring_damper", "body_i": "ground", "point_i_mm": [0, 0, 200],
+              "body_j": "Slider", "point_j_mm": [0, 0, 10], "stiffness_n_per_mm": 1.0, "damping_n_s_per_mm": 0.0,
+              "free_length_mm": 190.0, "preload_n": 0.0}
+    dist = {"id": "dist1", "type": "point_distance", "body_i": "ground", "point_i_mm": [0, 0, 200],
+            "body_j": "Slider", "point_j_mm": [0, 0, 10]}
+    force = {"id": "force1", "type": "force", "body": "Slider", "point_mm": [0, 0, 10], "frame": "ground",
+             "fx_n": 0.0, "fy_n": 0.0, "fz_n": "(STEP(time, 0, 0, 0.1, 10))*(-1)"}
+    st = MD.get_study(e["asm"])
+    for x in (spring, dist, force):
+        MD.add_element(st, x, model)
+    with pytest.raises(ValueError, match="已经有"):
+        MD.add_element(st, spring, model)
+    MD.save_settings(st, [{"joint": "Guide", "kind": "load", "value": 2.0}],
+                     {"type": "static", "end_time_s": 2.0, "output_steps": 50}, "-z", 9.81, {})
+    e["doc"].recompute()
+    assert all(not o.Shape.isNull() for o in MD.elements(st))          # 视图里有弹簧螺旋线、力箭头、测量线
+    path = str(tmp_path / "hang.FCStd")
+    e["doc"].saveAs(path)
+    App.closeDocument(e["doc"].Name)
+    doc = App.openDocument(path)
+    e["doc"] = doc
+    asm = doc.getObject("Assembly")
+    st = MD.find_study(asm)
+    assert st is not None and [o.ElementId for o in MD.elements(st)] == ["spring1", "dist1", "force1"]
+    s = MD.settings(st)
+    assert s["drives"] == [{"joint": "Guide", "kind": "load", "value": 2.0}] and s["end_time_s"] == 2.0
+    model, _ = ST.make_model(asm, [], {"type": "static"})
+    els = MD.to_elements(st, model, MP.grounded_members(asm))
+    got = {x["id"]: x for x in els}
+    assert set(got) == {"spring1", "dist1", "dist1_rate", "force1"}
+    assert got["spring1"]["point_j_mm"] == pytest.approx([0, 0, 10]) and got["spring1"]["body_j"] == "Slider"
+    assert got["force1"]["fz_n"] == "(STEP(time, 0, 0, 0.1, 10))*(-1)"
+    model, _ = ST.make_model(asm, [], {"type": "static"}, elements=[got["spring1"], got["dist1"]],
+                             gravity_mm_s2=ST.gravity_vector("-z", 9.81))
+    data = run(model)
+    m = e["rho"] * 20 * 20 * 10 * 1e-9
+    assert data["measures"]["disp_Guide"]["values"][-1] == pytest.approx(-m * 9.81, rel=1e-6)
+
+
+def test_element_points_follow_the_part_and_inactive_elements_are_left_out(env):
+    """点存成零件坐标：零件挪了，点跟着走；“参加计算”去掉勾的元素不进模型（对标 Adams 停用）"""
+    from freecad_addon.core import mbd_study as ST
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_pick as MP
+
+    e = env
+    App = e["App"]
+    _, s = _hanging(e)
+    model, _ = ST.make_model(e["asm"], [], {"type": "static"})
+    st = MD.get_study(e["asm"])
+    o = MD.add_element(st, {"id": "dist1", "type": "point_distance", "body_i": "ground", "point_i_mm": [0, 0, 200],
+                            "body_j": "Slider", "point_j_mm": [0, 0, 10]}, model)
+    s.Placement = App.Placement(App.Vector(0, 0, 30), App.Rotation()).multiply(s.Placement)
+    pi, pj = MD.points(o)
+    assert list(pj) == pytest.approx([0, 0, 40]) and list(pi) == pytest.approx([0, 0, 200])
+    o.Active = False
+    assert MD.to_elements(st, model, MP.grounded_members(e["asm"])) == []

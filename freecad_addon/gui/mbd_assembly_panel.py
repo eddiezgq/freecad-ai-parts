@@ -29,6 +29,14 @@ class _TrLabel(QtWidgets.QLabel):
         super().setText(tr_block(text))          # 多条消息用换行拼起来：逐行翻（整段对不上表会退成逐词替换，中英夹杂）
 
 
+_CURRENT = []
+
+
+def current():
+    """开着的装配体动力学面板（模型树里双击改力元时取测量量名单用）"""
+    return _CURRENT[-1] if _CURRENT else None
+
+
 def _cjk_font():
     """曲线图例、坐标轴里的中文：matplotlib 缺省字体没有汉字（显示成方框）。挑一个系统里有的中文字体放在前面"""
     try:
@@ -272,7 +280,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         _localize(self)
 
         self.force_show, self.cam_follow, self.cursors = None, None, []
-        self.elements, self.elem_show = [], None
+        self.elements, self.elem_show, self.study, self._hidden = [], None, None, []
+        _CURRENT.append(self)
+        self._observer = None
         self.timer = QtCore.QTimer(self)
         self.timer.setInterval(40)
         self.timer.timeout.connect(self._tick)
@@ -329,14 +339,67 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if asm is None:
             self.status.setText("当前文档里没有 Assembly 工作台的装配体；可以导入 STEP 让程序起草运动副。")
             return False
-        if asm is not self.assembly:
-            self.elements = []                            # 换了装配体：原来加的力元、测量不再适用
-            self._fill_elements()
+        from freecad_addon.fc import mbd_doc as MD
+
         self.doc, self.assembly, self.model_file = doc, asm, None
+        self.study = MD.find_study(asm)                   # 力元、测量、设置存在文档里（0.7.2，对标 Adams 模型树）
         self.cands.setRowCount(0)                         # 上一次导入 STEP 的候选表、机架不再适用
         self.ground.clear()
         self.build_btn.setEnabled(False)
-        return self.refresh_model()
+        self._watch(doc)
+        ok = self.refresh_model()
+        if ok and self.study is not None:
+            self._load_settings()
+        self._fill_elements()
+        return ok
+
+    def _watch(self, doc):
+        """模型树里删、改、停用了力元：面板表格跟着变"""
+        if self._observer is None:
+            panel = self
+
+            class Obs:
+                def _poke(self, obj):
+                    from freecad_addon.fc import mbd_doc as MD
+
+                    if MD.is_element(obj) or MD.is_study(obj):
+                        QtCore.QTimer.singleShot(0, panel._fill_elements)
+
+                def slotDeletedObject(self, obj):
+                    self._poke(obj)
+
+                def slotChangedObject(self, obj, prop):
+                    if prop in ("Label", "Active", "Stiffness", "Damping", "FreeLength", "Preload", "Magnitude",
+                                "Direction", "Group", "ElementId", "Friction", "Exponent", "Penetration"):
+                        self._poke(obj)
+
+            self._observer = Obs()
+            App.addDocumentObserver(self._observer)
+
+    def _load_settings(self):
+        """文档里存的分析设置、重力、驱动、传动效率 → 面板"""
+        from freecad_addon.fc import mbd_doc as MD
+
+        st = MD.settings(self.study)
+        for w, v in ((self.kind, st["analysis_type"]), (self.integ, st["integrator"]), (self.gravity, st["gravity_dir"])):
+            i = w.findData(v)
+            if i >= 0:
+                w.setCurrentIndex(i)
+        self.end.setText(f"{st['end_time_s']:g}")
+        self.steps.setText(str(st["output_steps"]))
+        self.g.setText(f"{st['gravity_m_s2']:g}")
+        for d in st["drives"]:
+            v = d["value"]
+            self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v)
+        for cid, c in st["couplers"].items():
+            if "efficiency" in c:
+                self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
+
+    def _save_settings(self, drives, an):
+        from freecad_addon.fc import mbd_doc as MD
+
+        self.study = MD.get_study(self.assembly)
+        MD.save_settings(self.study, drives, an, self.gravity.currentData(), float(self.g.text()), self.coupler_settings())
 
     def _pick_model(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, T("打开模型文件"), "", T("模型文件 (*.json)"))
@@ -638,28 +701,71 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             raise ValueError("重力大小要是数字（m/s²）") from exc
         return ST.gravity_vector(self.gravity.currentData(), g)
 
+    def _sync_elements(self):
+        """文档里的力元对象 → 求解用的条目（self.elements）；对象在模型树里，存进文件"""
+        from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.fc import mbd_pick as MP
+
+        self.elements = []
+        if self.study is None or self.model is None:
+            return
+        try:
+            _ = self.study.Assembly
+        except ReferenceError:                            # 文档关了
+            self.study = None
+            return
+        self.elements = MD.to_elements(self.study, self.model, MP.grounded_members(self.assembly))
+
     def _fill_elements(self):
+        from freecad_addon.fc import mbd_doc as MD
         from freecad_addon.gui import mbd_elements as ME
 
-        self.elems.setRowCount(len(self.elements))
-        for i, e in enumerate(self.elements):
-            kind, text = ME.describe(e)
-            for k, v in enumerate([e["id"], kind, text]):
-                self.elems.setItem(i, k, QtWidgets.QTableWidgetItem(v))
+        try:
+            objs = MD.elements(self.study) if self.study is not None else []
+        except ReferenceError:
+            self.study, objs = None, []
+        try:
+            self._sync_elements()
+        except ValueError as exc:
+            self.status.setText(str(exc))
+        by_id = {e["id"]: e for e in self.elements}
+        self.elems.setRowCount(len(objs))
+        for i, o in enumerate(objs):
+            e = by_id.get(o.ElementId)
+            kind, text = ME.describe(e) if e else (T(MD.KIND_LABEL.get(o.ElementType, o.ElementType)), "")
+            if not o.Active:
+                text = T("（停用）") + text
+            for k, v in enumerate([o.ElementId, kind, text]):
+                it = QtWidgets.QTableWidgetItem(v)
+                it.setData(QtCore.Qt.UserRole, o.Name)
+                self.elems.setItem(i, k, it)
         self.elems.resizeColumnsToContents()
 
     def add_element(self, e) -> bool:
-        """加一个力元或测量（界面对话框、录屏和测试都走这里）；id 重复就拒绝"""
-        if any(x["id"] == e["id"] for x in self.elements):
-            self.status.setText(f"已经有叫 {e['id']} 的力元或测量")
+        """加一个力元或测量（界面对话框、录屏和测试都走这里）：建成文档对象，出现在模型树里；id 重复就拒绝"""
+        from freecad_addon.fc import mbd_doc as MD
+
+        if self.assembly is None or self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
             return False
-        self.elements.append(e)
-        self._fill_elements()
+        self.study = MD.get_study(self.assembly)
+        try:
+            self.doc.openTransaction(T("加力元"))
+            MD.add_element(self.study, e, self.model)
+            self.doc.commitTransaction()
+        except ValueError as exc:
+            self.doc.abortTransaction()
+            self.status.setText(str(exc))
+            return False
+        self._fill_elements()                             # 只重算新对象（add_element 里），不重算整个文档
         return True
 
     def _next_id(self, prefix):
+        from freecad_addon.fc import mbd_doc as MD
+
+        used = {o.ElementId for o in MD.elements(self.study)} if self.study is not None else set()
         k = 1
-        while any(x["id"] == f"{prefix}{k}" for x in self.elements):
+        while f"{prefix}{k}" in used:
             k += 1
         return f"{prefix}{k}"
 
@@ -681,6 +787,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         return out, edge
 
     def _measure_ids(self):
+        self._sync_elements()
         return [m["id"] for m in ST.joint_measures(self.model or {"joints": []})] + \
                [e["id"] for e in self.elements if e["type"].startswith("point_distance")]
 
@@ -720,9 +827,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_element({"id": mid + "_rate", "type": "point_distance_rate", **base})
 
     def _delete_element(self):
-        rows = sorted({i.row() for i in self.elems.selectedIndexes()}, reverse=True)
-        for r in rows:
-            del self.elements[r]
+        names = {self.elems.item(i.row(), 0).data(QtCore.Qt.UserRole) for i in self.elems.selectedIndexes()}
+        if not names or self.doc is None:
+            return
+        self.doc.openTransaction(T("删除力元"))
+        for n in names:
+            if self.doc.getObject(n) is not None:
+                self.doc.removeObject(n)
+        self.doc.commitTransaction()
         self._fill_elements()
 
     def _drive_function(self):
@@ -832,6 +944,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             scale = float(self.flex_scale.text())
             effs = self.coupler_settings()
             meshes = []
+            self._sync_elements()
             model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
                                      gravity_mm_s2=self.gravity_setting())
             for c in model.get("couplers", []):
@@ -840,6 +953,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         except (ValueError, AssemblyError, mbd_edition.NeedsPro) as exc:
             self.status.setText(str(exc))
             return False
+        try:
+            self._save_settings(drives, an)               # 设置存进文档（保存文件后再打开还在）；存不进不耽误计算
+        except Exception as exc:  # noqa: BLE001
+            App.Console.PrintWarning(f"问渠动力学：设置没存进文档：{exc}\n")
         self.restore()
         self.busy = True
         self.run_btn.setEnabled(False)
@@ -955,6 +1072,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
                 self.elem_show = mbd_viz.ElementShow(self.model, self.data)     # 弹簧、外加力的图形（0.7.2）
                 self.elem_show.apply(0)
+                self._hide_static()
             self._set_anim(self.animator.frames > 1)
         self._draw()
         anim = self.animator is not None and self.animator.frames > 1
@@ -1099,6 +1217,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if self.elem_show is not None:
             self.elem_show.remove()
             self.elem_show = None
+        for o in self._hidden:                            # 静止时的弹簧、力图形放回来
+            try:
+                o.ViewObject.Visibility = True
+            except (ReferenceError, AttributeError):
+                pass
+        self._hidden = []
         if self.animator is not None:
             try:
                 self.animator.restore()
@@ -1139,6 +1263,21 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                             + (f"；AI 有 {len(rej)} 段不合规，已退回" if rej else ""))
         return got
 
+    def _hide_static(self):
+        """动画时弹簧、力由 ElementShow 跟着零件画，模型树里静止的图形先藏起来（复位时放回）"""
+        from freecad_addon.fc import mbd_doc as MD
+
+        for o in MD.elements(self.study) if self.study is not None else []:
+            vo = getattr(o, "ViewObject", None)
+            if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force"):
+                vo.Visibility = False
+                self._hidden.append(o)
+
     def closeEvent(self, ev):
         self.restore()
+        if self._observer is not None:
+            App.removeDocumentObserver(self._observer)
+            self._observer = None
+        if self in _CURRENT:
+            _CURRENT.remove(self)
         super().closeEvent(ev)
