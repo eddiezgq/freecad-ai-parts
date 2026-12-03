@@ -400,7 +400,7 @@ def parse(text, m):
                     exp = _P.g70_expand(pts, x0, z0, f_fin or st["f"])
                 elif "X" not in w and "Z" not in w:
                     pp = f"{P_:06d}"
-                    g76p = {"m": int(pp[:2]), "a": int(pp[4:])}
+                    g76p = {"m": int(pp[:2]), "a": int(pp[4:]), "dmin": w.get("Q", 0) / 1000.0}
                     continue
                 else:
                     xr, ze, lead = w["X"], w["Z"], w["F"]
@@ -408,7 +408,7 @@ def parse(text, m):
                     if (g76p or {}).get("a", 0):
                         warns.append({"line": ln, "level": "unknown", "text": "G76 斜进（刀尖角 a ≠ 0）：仿真按径向进刀展开"})
                     exp = []
-                    for a in _P.g76_depths(k, dd, (g76p or {}).get("m", 1)):
+                    for a in _P.g76_depths(k, dd, (g76p or {}).get("m", 1), (g76p or {}).get("dmin", 0.0)):
                         xe = xr + 2 * (k - a) if xr < x0 else xr - 2 * (k - a)
                         exp += [{"t": "rapid", "x": xe + 2 * ii, "z": z0}, {"t": "thread", "x": xe, "z": ze, "pitch": lead},
                                 {"t": "rapid", "x": x0, "z": ze}, {"t": "rapid", "x": x0, "z": z0}]

@@ -269,12 +269,22 @@ def turn_groove(z, d_bottom, width, d_from, f, tool_width, clear=CLEAR):
 ISO_D3 = 1.22687  # ISO 965-1：普通外螺纹小径 d3 = d − 1.22687·P（车外螺纹的牙底直径）
 
 
-def thread_infeeds(depth, first_max=0.25, spring=1):
-    """螺纹各刀的累计径向切深：等切削面积递减 a_i = depth·√(i/n)，第一刀不超过 first_max；最后 spring 刀光刀（不进刀）"""
+def thread_infeeds(depth, first_max=0.25, spring=1, min_step=None):
+    """螺纹各刀的累计径向切深：等切削面积递减 a_i = depth·√(i/n)，第一刀不超过 first_max；最后 spring 刀光刀（不进刀）。
+    min_step（最小切深，刀片样本给；书 8 章⑧）：√ 律的增量小于它时改为每刀 min_step，最后一刀到底——大螺距不再几百刀"""
     if depth <= 0:
         raise CamError("螺纹牙深要大于 0")
     n = max(3, math.ceil((depth / first_max) ** 2 - 1e-9))
-    return [depth * math.sqrt(i / n) for i in range(1, n + 1)] + [depth] * spring
+    out = [depth * math.sqrt(i / n) for i in range(1, n + 1)]
+    if min_step:
+        if min_step <= 0:
+            raise CamError("螺纹最小切深要大于 0")
+        cut = [out[0]]
+        while cut[-1] < depth - 1e-9:
+            nxt = depth * math.sqrt(len(cut) + 1) / math.sqrt(n) if len(cut) < n else depth
+            cut.append(min(depth, max(nxt, cut[-1] + min_step)))
+        out = cut
+    return out + [depth] * spring
 
 
 # ---------------------------------------------------------------- 固定循环的展开规则（ADR-0106 Q3a）
@@ -308,11 +318,12 @@ def g70_expand(blocks, x0, z0, f):
     return mv
 
 
-def g76_depths(k, dd, spring=1):
-    """G76 各刀累计切深：dd·√i（i = 1, 2, …），到 k 为止，再光 spring 刀。k、dd 按程序里的微米取整后的值"""
+def g76_depths(k, dd, spring=1, dmin=0.0):
+    """G76 各刀累计切深：dd·√i（i = 1, 2, …），每刀增量不小于 dmin（G76 的 Q 最小切深），到 k 为止，再光 spring 刀。
+    k、dd、dmin 按程序里的微米取整后的值"""
     out, i = [], 1
     while True:
-        a = min(dd * math.sqrt(i), k)
+        a = min(max(dd * math.sqrt(i), (out[-1] if out else 0.0) + dmin), k)
         out.append(a)
         if a >= k - 1e-9:
             break
@@ -388,14 +399,24 @@ def thread_depth(pitch, internal=False, form="iso"):
     return (ISO_D1 if internal else ISO_D3) * pitch / 2
 
 
+def g76_params(depth, first_max=0.25, min_step=None):
+    """G76 程序里写的牙高 k、第一刀 Δd、最小切深 Δdmin（μm）：Δd 往上取整，保证 n 刀到底（四舍五入会多一刀空刀，书 8 章⑧）"""
+    n = max(3, math.ceil((depth / first_max) ** 2 - 1e-9))
+    k_um = round(depth * 1000)
+    return {"k_um": k_um, "dd_um": math.ceil(k_um / math.sqrt(n) - 1e-6),
+            "dmin_um": max(1, round(min_step * 1000)) if min_step else 1}
+
+
 def turn_thread(z_start, z_end, d_major, pitch, first_max=0.25, spring=1, run_in=None, internal=False, taper=0.0, starts=1,
-                clear=CLEAR, g76=False, form="iso"):
+                clear=CLEAR, g76=False, form="iso", depth=None, min_step=None):
     """车螺纹（G32 逐刀，各系统都认）：从 z_start 右边 run_in（缺省 2 个螺距、至少 clear）起刀车到 z_end。
     - 外螺纹牙底按 ISO 965-1 的 d3（牙深 0.6134P），从大径往里进刀；
     - internal=True 内螺纹：底孔是小径 D1 = D − 1.0825P，从小径往外进刀到大径 D（牙深 0.5413P），退刀往中心让；
     - taper 锥螺纹：直径每毫米长度的变化（1:16 写 0.0625），d_major 是 z_start 处的大径，往左变大；
     - starts 多头螺纹：导程 = 头数 × 螺距，每一刀按头数分度，起刀点依次往右挪一个螺距；
-    - form 牙型：iso（缺省）、r（ISO 7-1 锥管螺纹，55°）、npt（ASME B1.20.1），牙深见 thread_depth。
+    - form 牙型：iso（缺省）、r（ISO 7-1 锥管螺纹，55°）、npt（ASME B1.20.1），牙深见 thread_depth；
+    - depth 最后一刀的切深（从起切面量：外螺纹大径、内螺纹小径 / 牙顶；按刀尖圆弧与公差带算的见 threads.cut_depth），不给按标准牙深；
+    - min_step 最小切深（刀片样本给），不给不限。
     动作 thread：x（本刀直径）、z、pitch（导程，G32 的 F）"""
     if z_end >= z_start:
         raise CamError("螺纹从右往左车：z_end 要小于 z_start")
@@ -403,7 +424,10 @@ def turn_thread(z_start, z_end, d_major, pitch, first_max=0.25, spring=1, run_in
         raise CamError("螺纹直径、螺距要大于 0，头数至少 1")
     if form not in THREAD_FORMS:
         raise CamError(f"螺纹牙型 {form} 不认识：可用 iso、r、npt")
-    depth = thread_depth(pitch, internal, form)
+    h0 = thread_depth(pitch, internal, form)        # 内螺纹的起切面：小径（牙顶）= 大径 − 2·标准牙高
+    depth = h0 if depth is None else float(depth)
+    if depth <= 0:
+        raise CamError("螺纹牙深要大于 0")
     lead = starts * pitch
     run = run_in if run_in is not None else max(2 * lead, clear)
     zs0 = z_start + run
@@ -413,20 +437,19 @@ def turn_thread(z_start, z_end, d_major, pitch, first_max=0.25, spring=1, run_in
 
     kind = "内" if internal else ""
     extra = (f"，{THREAD_FORMS[form]}" if form != "iso" else "") + (f"，锥度 1:{1 / taper:g}" if taper else "") + (f"，{starts} 头（导程 {lead:g}）" if starts > 1 else "")
-    root = (f"大径 Ø{d_major:g}" if internal else f"牙底 Ø{d_major - 2 * depth:.3f}")
+    root = f"牙底 Ø{(d_major - 2 * h0 + 2 * depth) if internal else (d_major - 2 * depth):.3f}"
     mv = [{"t": "comment", "text": f"车{kind}螺纹 M{d_major:g}x{pitch:g}{extra}：Z{z_start:g} ~ Z{z_end:g}，{root}"}]
     if g76:                                         # 出 G76：切深按程序里的微米值和 G76 的展开规则
-        n = max(3, math.ceil((depth / first_max) ** 2 - 1e-9))
-        k_um, dd_um = round(depth * 1000), round(depth / math.sqrt(n) * 1000)
-        infeeds = g76_depths(k_um / 1000, dd_um / 1000, spring)
+        gp = g76_params(depth, first_max, min_step)
+        infeeds = g76_depths(gp["k_um"] / 1000, gp["dd_um"] / 1000, spring, gp["dmin_um"] / 1000)
     else:
-        infeeds = thread_infeeds(depth, first_max, spring)
+        infeeds = thread_infeeds(depth, first_max, spring, min_step)
     for k in range(starts):                        # 多头：一个头车完再车下一个（与 G76 每个头一段循环一致）
         for a in infeeds:
             zs = zs0 + k * pitch
             if internal:
-                xs, xe = dia(zs) - 2 * depth + 2 * a, dia(z_end) - 2 * depth + 2 * a
-                xo = max(min(xs, xe) - 2 * a - 2 * clear, 0.2 * (d_major - 2 * depth))
+                xs, xe = dia(zs) - 2 * h0 + 2 * a, dia(z_end) - 2 * h0 + 2 * a
+                xo = max(min(xs, xe) - 2 * a - 2 * clear, 0.2 * (d_major - 2 * h0))
             else:
                 xs, xe = dia(zs) - 2 * a, dia(z_end) - 2 * a
                 xo = max(dia(zs), dia(z_end)) + 2 * clear
@@ -717,12 +740,16 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     """铣内螺纹（右旋，顺铣：从孔底往上、逆时针螺旋，每圈升一个螺距）：holes [(x, y, z 孔口, z 螺纹底)]。
     刀心半径 rc = (D − 刀径)/2；从孔中心走半圆切入到 rc，螺旋到孔口以上半个螺距，再半圆切出回中心。
     多齿螺纹铣刀（teeth_len：有齿的长度 ≥ 螺纹长）只走一圈；单齿（teeth_len = 0）走 螺纹长/P 圈。
-    f 是刀心进给（刀刃处的进给 × rc / (D/2) 由调用方换算）。"""
-    rc = (d_major - tool_d) / 2
-    if rc <= 0:
-        raise CamError(f"螺纹铣刀 Ø{tool_d:g} 不比螺纹大径 Ø{d_major:g} 小，进不了孔")
+    f 是刀心进给（刀刃处的进给 × rc / (D/2) 由调用方换算）。
+    刀心半径收 δr（书 12 章⑤）：环形齿沿螺旋线扫过牙槽会变宽，不收中径偏大（M8×1.25 配 Ø6 大 0.087）；按理想齿形算，未计刀具变形。"""
+    from analysis.cam.threads import mill_center_radius
+
+    cr = mill_center_radius(d_major, pitch, tool_d)
+    rc = cr["rc"]
     n_seg = math.ceil(360 / seg_deg)
-    mv = [{"t": "comment", "text": f"铣内螺纹 M{d_major:g}×{pitch:g}（刀 Ø{tool_d:g}，逆时针往上，顺铣）"}]
+    mv = [{"t": "comment", "text": f"铣内螺纹 M{d_major:g}×{pitch:g}（刀 Ø{tool_d:g}，逆时针往上，顺铣）"},
+          {"t": "comment", "text": f"刀心半径 {rc:.4f}（理想 {cr['rc0']:.4f} 收 {cr['dr']:.4f}：螺旋扫过牙槽变宽，不收中径大 {cr['dD2']:.3f}；"
+                                   "按理想齿形算，未计刀具变形）"}]
     for x, y, ze, zb in holes:
         length = ze - zb
         turns = 1 if teeth_len >= length - 1e-9 else math.ceil((length + pitch / 2) / pitch - 1e-9)

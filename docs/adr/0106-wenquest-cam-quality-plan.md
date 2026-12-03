@@ -1597,3 +1597,15 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - 工艺卡：基本信息加“毛坯”；刀具清单加 H、D 两列（“—”= 程序里没有）；程序单后加“工件零点”表（程序号、坐标系、零点在毛坯上的位置、`work_offset_mm`——取整机仿真实际用的值，没有写“未填”）；审核前加“检验计划”一节：作业 `inspection: [{feature, tolerance, gauge?, frequency?}]`，量具、频次人填，空着不代填，没有写“未知：没有检验计划”。起草程序目前读不出零件的公差，所以特性与公差由作业给——从零件模型的公差起草留到零件模型带公差（PMI）时再做。
 - 工时导出：`cam_study.routing(result, 工序名, setup_min=, setup_source=human|history)`，每次装夹一条 `{operation, minutes（单件程序时间，分）, machine, program, program_s, time_model, file, sha256, tools, cam_version, fingerprint, setup_source, setup_min?}`；有未确认未知项或没放行的程序不导出；没给准备时间不写、来源 unknown。这些记录直接放进 `factory_link.payload` 自制件的 `routing`，与 `[工序, 分钟]` 混用；数字工厂 `hub/products._routing` 只取工序与分钟（兼容旧格式），其余原样记进产品规格的 `cam`（`products.cam_records(自制件)`）。费率、成本工厂算。
 - 标准题 `tests/test_cam_sheet_0163.py`、`factory/digital/tests/test_products.py::test_build_accepts_cam_routing_records`，验证手册 CAM-265 起。
+
+### 《CAM》书查出的问题 P1 包 A：螺纹（2026-12-03，不改决策、不改 schema；书 8 章①②④⑦⑧、12 章⑤）
+
+- 新模块 `analysis/cam/threads.py`（纯函数）：ISO 965-1 公差带（公式值按 R40 圆整、d 取直径段几何平均，与公开表不一致处以表为准，现有 M10×1.5 6H TD2 180）；车螺纹最后一刀切深 = 尖顶点深（外 7H/8 从大径、内 3H/4 从小径；R 系列 5H/6、NPT (H+h)/2 从牙顶）− e（e = r(1/sin β − 1)，60° 时 e = r）；普通螺纹再多切 (|es| + Td2/2)/2（外）或 (EI + TD2/2)/2（内），中径落到公差带中间。公差带缺省 6g / 6H，作业螺纹可写 `cls`。
+- 刀尖圆弧从整机仿真设置所配刀具（T4 外、T7 内）的 `insert.nose_radius_mm` 取；没配或没写 → 不估计，按标准牙底圆弧的牙深（只到基本中径），检查清单报未知（要确认后才放行）。内螺纹的起切面改为小径（大径 − 2·标准牙高），最后一刀直径 = 小径 + 2·切深（原来固定到大径）。
+- 内锥螺纹（Rc、NPT 内）锥度照样写 1:16，方向按内外自动定：内螺纹孔口大、往里变小。
+- 多头螺纹起刀空间按 引入长 + (头数 − 1)·螺距 查，报错时写退刀槽右边要到哪里。
+- 内螺纹最小孔径按牙型（d − 2·标准牙高），锥螺纹取孔里小的一端。
+- 分刀：作业螺纹可写最小切深 `min_infeed_mm`（刀片样本的值由人填，不给缺省），√ 律增量小于它时每刀按它进；G76 第一行的 Q 写它（不写仍是 Q1），回读展开按 Q。G76 的第一刀 Δd 按程序里的牙高 k（μm）往上取整，G76 与 G32 刀数相同（原来四舍五入多一刀空刀）。
+- 螺纹铣：刀心半径从 (D − 刀径)/2 往里收 δr = Δ(r₂)·cot 30°（Δ 为环形齿沿螺旋线扫过牙槽在中径处每侧宽出的量，迭代求），程序注释写理想值、收的量、不收时中径大多少（按理想齿形，未计刀具变形）。
+- 没做（另列）：8 章⑤ check 模式查乱扣、⑥ 引入长与伺服（ADR-0161 已加时间常数与报未知，终点空间留给 P2）、螺纹铣选刀策略；`cls`、`min_infeed_mm` 面板上还没有输入框。
+- 标准题 `tests/test_cam_thread_p1a.py`，验证手册 CAM-269 起。原 `test_thread_milling_helix` 的刀心半径改按收 δr 后的值。
