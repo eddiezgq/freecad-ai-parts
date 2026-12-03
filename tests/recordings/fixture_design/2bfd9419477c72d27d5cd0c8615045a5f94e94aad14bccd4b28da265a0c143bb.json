@@ -1,0 +1,216 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-candidates/1",
+  "request_key": "2bfd9419477c72d27d5cd0c8615045a5f94e94aad14bccd4b28da265a0c143bb",
+  "response": {
+    "id": "msg_011Chf8J3YJCt8bHxdP6G9Uv",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "candidates": [
+        {
+          "clamp_count": 3,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "front",
+            "left"
+          ],
+          "name": "方案1 底面-前面-左面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                50,
+                50,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                250,
+                50,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                150,
+                150,
+                0
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B1",
+              "point": [
+                50,
+                0,
+                10
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B2",
+              "point": [
+                250,
+                0,
+                10
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                100,
+                10
+              ]
+            }
+          ],
+          "reason": "最大平整面bottom作第一基准，3点大三角形；front为最长侧面，2点相距200mm；left与待加工的right相对，作第三基准，切削力推向定位点；从top压紧，不在加工面right上压紧也不在其上定位。"
+        },
+        {
+          "clamp_count": 3,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "back",
+            "left"
+          ],
+          "name": "方案2 底面-后面-左面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                50,
+                150,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                250,
+                150,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                150,
+                50,
+                0
+              ]
+            },
+            {
+              "face": "back",
+              "name": "B1",
+              "point": [
+                50,
+                200,
+                10
+              ]
+            },
+            {
+              "face": "back",
+              "name": "B2",
+              "point": [
+                250,
+                200,
+                10
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                100,
+                10
+              ]
+            }
+          ],
+          "reason": "与方案1对称，以back作第二基准，其余相同。"
+        },
+        {
+          "clamp_count": 2,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "left",
+            "front"
+          ],
+          "name": "方案3 底面-左面-前面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                50,
+                50,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                250,
+                50,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                150,
+                150,
+                0
+              ]
+            },
+            {
+              "face": "left",
+              "name": "B1",
+              "point": [
+                0,
+                50,
+                10
+              ]
+            },
+            {
+              "face": "left",
+              "name": "B2",
+              "point": [
+                0,
+                150,
+                10
+              ]
+            },
+            {
+              "face": "front",
+              "name": "C1",
+              "point": [
+                150,
+                0,
+                10
+              ]
+            }
+          ],
+          "reason": "备选：left作第二基准，2点相距100mm（较短），front作第三基准。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-candidates/1",
+  "request_key": "18d12e3dd6a303928a21850243bafe479a0b73c7a146197285173f223649705d",
+  "response": {
+    "id": "msg_011Chf8H58Wu4qEKf4bpFbGG",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "candidates": [
+        {
+          "clamp_count": 3,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "front",
+            "left"
+          ],
+          "name": "底面-前面-左面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                10,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                110,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                60,
+                70,
+                0
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B1",
+              "point": [
+                15,
+                0,
+                30
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B2",
+              "point": [
+                105,
+                0,
+                70
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                40,
+                50
+              ]
+            }
+          ],
+          "reason": "back、right 是加工面，不能作基准或压紧。底面较大且未加工，作第一基准；顶面与它相对，可压紧且不是加工面。前面最长，作第二基准，两点间距大。左面作第三基准。切削力指向 back 和 right，由前面和左面的定位点承受。"
+        },
+        {
+          "clamp_count": 2,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "left",
+            "front"
+          ],
+          "name": "底面-左面-前面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                10,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                10,
+                70,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                100,
+                40,
+                0
+              ]
+            },
+            {
+              "face": "left",
+              "name": "B1",
+              "point": [
+                0,
+                12,
+                30
+              ]
+            },
+            {
+              "face": "left",
+              "name": "B2",
+              "point": [
+                0,
+                68,
+                75
+              ]
+            },
+            {
+              "face": "front",
+              "name": "C1",
+              "point": [
+                60,
+                0,
+                50
+              ]
+            }
+          ],
+          "reason": "备选：以左面作第二基准，前面作第三基准。底面三点围成的三角形较大。"
+        }
+      ]
+    }
+  }
+}
