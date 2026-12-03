@@ -204,9 +204,76 @@ class ElementShow:
             sep.addChild(tip)
             self.items.append(("force", f, coords, tr, cone))
             self.root.addChild(sep)
+        # 实体接触（ADR-0169）：受力的接触点画红点，接触力画红箭头（指向被推的零件），旁边标总力
+        cs = {cid: c for cid, c in (data.get("contacts") or {}).items() if c.get("contact_points")}
+        cmax = max([1e-12] + [p[3] for c in cs.values() for fr in c["contact_points"] for p in fr])
+        self.cscale = 0.25 * size / cmax
+        self.contacts = []
+        for cid, c in cs.items():
+            sep = coin.SoSeparator()
+            mat = coin.SoMaterial()
+            mat.diffuseColor.setValue(0.9, 0.1, 0.1)
+            mat.emissiveColor.setValue(0.9, 0.1, 0.1)
+            style = coin.SoDrawStyle()
+            style.lineWidth, style.pointSize = 3.0, 9.0
+            pc, ps = coin.SoCoordinate3(), coin.SoPointSet()
+            lc, ls = coin.SoCoordinate3(), coin.SoLineSet()
+            pts_sep, lines_sep = coin.SoSeparator(), coin.SoSeparator()
+            pts_sep.addChild(pc)
+            pts_sep.addChild(ps)
+            lines_sep.addChild(lc)
+            lines_sep.addChild(ls)
+            label_sep, label_tr, label = coin.SoSeparator(), coin.SoTranslation(), coin.SoText2()
+            label_sep.addChild(label_tr)
+            label_sep.addChild(label)
+            for x in (mat, style, pts_sep, lines_sep, label_sep):
+                sep.addChild(x)
+            self.root.addChild(sep)
+            self.contacts.append((cid, c, pc, ps, lc, ls, label_tr, label))
         self.view = _view()
         if self.view is not None:
             self.view.getSceneGraph().addChild(self.root)
+
+    def _apply_contacts(self, k):
+        for cid, c, pc, ps, lc, ls, label_tr, label in self.contacts:
+            fr = c["contact_points"][k] if k < len(c["contact_points"]) else []
+            if not fr:
+                ps.numPoints = 0
+                ls.numVertices.setValue(0)
+                label.string.setValue("")
+                continue
+            pts = [[p[0], p[1], p[2]] for p in fr]
+            pc.point.setValues(0, len(pts), pts)
+            ps.numPoints = len(pts)
+            seg = []
+            for p in fr:
+                F = App.Vector(p[4], p[5], p[6])
+                L = F.Length * self.cscale
+                if L < 1e-9:
+                    seg += [[p[0], p[1], p[2]]] * 10
+                    continue
+                d = App.Vector(F)
+                d.normalize()
+                P = App.Vector(p[0], p[1], p[2])
+                q = P - d * L                                                   # 箭头从外面指向接触点（力推在零件 j 上）
+                t = App.Vector(1, 0, 0) if abs(d.x) < 0.9 else App.Vector(0, 1, 0)
+                side = d.cross(t)
+                side.normalize()
+                side2 = d.cross(side)                                          # 四条箭头线：从哪个方向看都看得见
+                h = P - d * (0.2 * L)
+                seg += [[q.x, q.y, q.z], [P.x, P.y, P.z]]
+                for u in (side, side * -1, side2, side2 * -1):
+                    a = h + u * (0.08 * L)
+                    seg += [[a.x, a.y, a.z], [P.x, P.y, P.z]]
+            lc.point.setValues(0, len(seg), seg)
+            n = len(seg) // 2
+            ls.numVertices.setValues(0, n, [2] * n)
+            ls.numVertices.setNum(n)
+            cx = sum(p[0] for p in fr) / len(fr)
+            cy = sum(p[1] for p in fr) / len(fr)
+            cz = sum(p[2] for p in fr) / len(fr)
+            label_tr.translation.setValue(cx, cy, cz)
+            label.string.setValue(f"  {cid}  {c['normal_force_n'][k]:.1f} N")
 
     @staticmethod
     def _line(coin, color, n):
@@ -227,6 +294,7 @@ class ElementShow:
     def apply(self, k):
         from pivy import coin
 
+        self._apply_contacts(k)
         for kind, f, coords, tr, cone in self.items:
             if kind == "spring":
                 a = body_point(self.model, self.data, f["body_i"], f["point_i_mm"], k)

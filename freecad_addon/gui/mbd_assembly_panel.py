@@ -165,8 +165,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_force.setToolTip("先选一个顶点（作用点）；再选一条直边就按它定方向")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
+        self.add_contact = QtWidgets.QPushButton("加接触…")
+        self.add_contact.setToolTip("先在三维视图里点两个零件（零件上任意一处，按住 Ctrl 点第二个）：两个实体之间的接触（对标 Adams Impact）")
         self.del_elem = QtWidgets.QPushButton("删除")
-        for x in (self.add_spring, self.add_force, self.add_meas, self.del_elem):
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.del_elem):
             row.addWidget(x)
         row.addStretch(1)
         l2.addLayout(row)
@@ -297,6 +299,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_spring.clicked.connect(lambda *_: self._add_spring())
         self.add_force.clicked.connect(lambda *_: self._add_force())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
+        self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.curve.currentIndexChanged.connect(lambda *_: self._draw())
@@ -826,6 +829,27 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_element({"id": mid, "type": "point_distance", **base})
         self.add_element({"id": mid + "_rate", "type": "point_distance_rate", **base})
 
+    def _add_contact(self):
+        """选中的两个零件 → 接触对话框 → 接触对象（ADR-0169）"""
+        from freecad_addon.fc import mbd_pick as MP
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.assembly is None or self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return
+        members = []
+        for x in MP.picks(self.assembly):
+            if x["member"] not in members:
+                members.append(x["member"])
+        parts = [self.doc.getObject(m) for m in members]
+        parts = [p for p in parts if p is not None and getattr(p, "Shape", None) is not None and p.Shape.Solids]
+        if len(parts) < 2:
+            self.status.setText(f"要先在三维视图里点两个零件（按住 Ctrl 点第二个；现在选了 {len(parts)} 个）")
+            return
+        dlg = ME.ContactDialog(self, self._next_id("contact"), parts[0], parts[1])
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
     def _delete_element(self):
         names = {self.elems.item(i.row(), 0).data(QtCore.Qt.UserRole) for i in self.elems.selectedIndexes()}
         if not names or self.doc is None:
@@ -1067,7 +1091,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         else:
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
-            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])):
+            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])) or \
+                    any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()):
                 from freecad_addon.gui import mbd_viz
 
                 self.elem_show = mbd_viz.ElementShow(self.model, self.data)     # 弹簧、外加力的图形（0.7.2）
