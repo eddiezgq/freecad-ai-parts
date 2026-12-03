@@ -988,3 +988,179 @@ def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: 
                 xy_lines.append(L + k * so * nrm)
                 xy_lines.append(L - k * so * nrm)
     return refine_many(mesh, c, xy_lines, tol, floor=fl)
+
+
+# ---------------------------------------------------------------- 等残高（B6）
+def contours(field: np.ndarray, g: NodeGrid, level: float) -> list[np.ndarray]:
+    """网格标量场的等值线（线性插值定位），闭环 (M,2)；“高于 level”的一侧在右手边"""
+    nxt, ends, _A = _wl_topology({"z": field}, float(level))
+    if not ends:
+        return []
+    pt = {}
+    for e, (na, nb) in ends.items():
+        fa, fb = field[na], field[nb]
+        if not np.isfinite(fa) or not np.isfinite(fb) or fa == fb:
+            t = 0.5
+        else:
+            t = float(np.clip((level - fa) / (fb - fa), 0.0, 1.0))
+        i = na[0] + t * (nb[0] - na[0])
+        j = na[1] + t * (nb[1] - na[1])
+        pt[e] = (g.x0 + j * g.h, g.y0 + i * g.h)
+    return [L[:, :2] for L in _wl_chain(nxt, pt, 0.0)]
+
+
+def _dist3(Pn: np.ndarray, segs_a: np.ndarray, segs_b: np.ndarray, cell: float) -> np.ndarray:
+    """点 (n,3) 到一组三维线段的最近距离（按 XY 分桶，只查附近的段；远于 cell 的返回 inf）"""
+    out = np.full(len(Pn), np.inf)
+    if not len(segs_a) or not len(Pn):
+        return out
+    mid = 0.5 * (segs_a + segs_b)
+    sk = np.floor(mid[:, :2] / cell).astype(np.int64)
+    buckets: dict[tuple[int, int], list[int]] = {}
+    for k, (bx, by) in enumerate(sk):
+        buckets.setdefault((int(bx), int(by)), []).append(k)
+    pk = np.floor(Pn[:, :2] / cell).astype(np.int64)
+    key = pk[:, 0] * 1_000_003 + pk[:, 1]
+    order = np.argsort(key, kind="stable")
+    _, starts = np.unique(key[order], return_index=True)
+    ends_ = np.r_[starts[1:], len(Pn)]
+    for s0, s1 in zip(starts, ends_, strict=True):
+        idx = order[s0:s1]
+        bx, by = int(pk[idx[0], 0]), int(pk[idx[0], 1])
+        cand = [k for dx in (-1, 0, 1) for dy in (-1, 0, 1) for k in buckets.get((bx + dx, by + dy), ())]
+        if not cand:
+            continue
+        a, b = segs_a[cand], segs_b[cand]
+        ab = b - a
+        L2 = np.maximum((ab * ab).sum(-1), 1e-18)
+        P = Pn[idx]
+        t = np.clip(((P[:, None, :] - a[None]) * ab[None]).sum(-1) / L2[None], 0.0, 1.0)
+        q = a[None] + t[..., None] * ab[None]
+        out[idx] = np.sqrt(((P[:, None, :] - q) ** 2).sum(-1)).min(1)
+    return out
+
+
+def _blur(f: np.ndarray, k: int) -> np.ndarray:
+    """(2k+1)×(2k+1) 方框平均，做两遍（近似高斯），边上按边界值延伸"""
+    out = f
+    for _ in range(2):
+        p = np.pad(out, k, mode="edge")
+        cs = np.cumsum(np.cumsum(np.pad(p, ((1, 0), (1, 0))), axis=0), axis=1)
+        n = 2 * k + 1
+        out = (cs[n:, n:] - cs[:-n, n:] - cs[n:, :-n] + cs[:-n, :-n]) / (n * n)
+    return out
+
+
+def _resample_loop(L: np.ndarray, spacing: float) -> np.ndarray:
+    """闭环（首尾相同）按弧长等间距重采样（去掉等值线穿过结点附近时的极短段）"""
+    seg = np.hypot(*np.diff(L, axis=0).T)
+    s = np.r_[0.0, np.cumsum(seg)]
+    n = max(8, math.ceil(s[-1] / spacing))
+    u = np.linspace(0.0, s[-1], n + 1)
+    return np.column_stack([np.interp(u, s, L[:, 0]), np.interp(u, s, L[:, 1])])
+
+
+def _scallop_correct(mesh: Mesh, c: Cutter, loops, sa, sb, target: float, band: float, fl: float, spacing: float, iters: int = 2):
+    """等值线定出的新一圈，每点沿圈的法向（XY）挪一挪，使它到上一圈的三维距离正好等于 target（牛顿法，导数用差分）。
+    陡坡上网格在三维里变稀，等值线误差变大，这一步把它拉回来。"""
+    out = []
+    for L in loops:
+        P = _resample_loop(L, spacing)[:-1]
+        t = np.roll(P, -1, axis=0) - np.roll(P, 1, axis=0)
+        t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-12)[:, None]
+        nrm = np.column_stack([t[:, 1], -t[:, 0]])
+
+        def dist(Q):
+            z = np.maximum(drop(mesh, c, Q)["z"], fl)
+            return _dist3(np.column_stack([Q, z]), sa, sb, band)
+
+        d0 = dist(P)
+        # 法向朝远离上一圈的一侧
+        eps = 0.02
+        d1 = dist(P + eps * nrm)
+        flip = d1 < d0
+        nrm[flip] *= -1
+        d1 = np.where(flip, dist(P + eps * nrm), d1)
+        for _ in range(iters):
+            dd = (d1 - d0) / eps
+            ok = np.isfinite(d0) & np.isfinite(dd) & (dd > 0.2)
+            delta = np.where(ok, np.clip((target - d0) / np.where(ok, dd, 1.0), -0.5 * target, 0.5 * target), 0.0)
+            P = P + delta[:, None] * nrm
+            d0 = dist(P)
+            d1 = dist(P + eps * nrm)
+        out.append(np.vstack([P, P[:1]]))
+    return out
+
+
+def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
+            region=None, floor: float | None = None, max_passes: int = 2000) -> dict:
+    """等残高（ADR-0168 第 2 节 4）：从区域边界往里一圈圈偏置，相邻两圈沿刀位面的距离 = 行距（残留高度处处相等）。
+    距离按“一步一个行距”往里推：每一步算网格结点到上一圈的三维距离（刀位面上的直线距离，一步很短，近似曲面距离），
+    取“已走距离 + 这一步距离”的等值线作下一圈。region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。
+    返回 {"paths": [闭环 (M,3)，从外往里], "stepover", "grid", "dist"}。"""
+    fl = mesh.zmin if floor is None else float(floor)
+    so = stepover if stepover is not None else cusp_stepover(c, cusp)
+    if so is None:
+        raise ValueError("平底刀没有圆角，残留高度定不了行距：请填行距")
+    h = min(waterline_grid_step(c, tol, cap=0.5), so / 4)   # 距离场等值线的位置误差随格子变小（so/4 时相邻两圈距离误差约 1%）
+    g = NodeGrid.cover(lo, hi, h, c.R + h)
+    cl = cl_grid(mesh, c, g)
+    reg = cl["kind"] != 0
+    if region is not None:
+        reg &= np.asarray(region(g), bool)
+    Zc = np.where(np.isfinite(cl["z"]), cl["z"], fl)
+    X, Y = np.meshgrid(g.x0 + np.arange(g.nx) * h, g.y0 + np.arange(g.ny) * h)
+    P3 = np.stack([X, Y, Zc], -1)
+    D = np.where(reg, np.inf, -1.0)                       # 区域外 -1（等值线都闭在区域里）
+    # 第 0 圈：区域边界（布尔图 0.5 等值线）
+    curves = [L for L in contours(_blur(reg.astype(float), 3), g, 0.5) if len(L) >= 4]   # 布尔图的边界是台阶状：先模糊再取 0.5 等值线
+
+    def lift(xy_loops):
+        out = []
+        for L in xy_loops:
+            z = np.maximum(drop(mesh, c, L)["z"], fl)
+            out.append(np.column_stack([L, z]))
+        return out
+
+    cur = lift(curves)
+    step = so
+    base = 0.0
+    levels: list[float] = []
+    rings: list[list[np.ndarray]] = []
+    band = 1.6 * so
+    for _ in range(max_passes):
+        if not cur:
+            break
+        sa = np.vstack([C[:-1] for C in cur])
+        sb = np.vstack([C[1:] for C in cur])
+        lo_xy = np.minimum(sa[:, :2], sb[:, :2]).min(0) - band
+        hi_xy = np.maximum(sa[:, :2], sb[:, :2]).max(0) + band
+        j0, j1 = max(0, math.floor((lo_xy[0] - g.x0) / h)), min(g.nx, math.ceil((hi_xy[0] - g.x0) / h) + 1)
+        i0, i1 = max(0, math.floor((lo_xy[1] - g.y0) / h)), min(g.ny, math.ceil((hi_xy[1] - g.y0) / h) + 1)
+        sub = D[i0:i1, j0:j1]
+        todo = np.nonzero(reg[i0:i1, j0:j1] & (sub > base))
+        if not len(todo[0]):
+            break
+        Pn = P3[i0:i1, j0:j1][todo]
+        d = _dist3(Pn, sa, sb, band)
+        new = base + d
+        cur_v = sub[todo]
+        sub[todo] = np.minimum(cur_v, new)
+        D[i0:i1, j0:j1] = sub
+        # 下一圈：D = base + so（还没算到的结点是 inf，在“高”的一侧）
+        nxt_level = base + step
+        Df = np.where(np.isinf(D), 1e9, D)
+        loops = [L for L in contours(Df, g, nxt_level) if len(L) >= 4]
+        if not loops:
+            break
+        loops = _scallop_correct(mesh, c, loops, sa, sb, step, band, fl, h)
+        levels.append(nxt_level)
+        rings.append(loops)
+        cur = lift(loops)
+        base = nxt_level
+    # 刀路：每一圈（不含区域边界那一圈本身，就是推进时算出来、磨过的那一圈），按 tol 加密
+    paths: list[np.ndarray] = []
+    xy = [L for loops in rings for L in loops]
+    if xy:
+        paths = refine_many(mesh, c, xy, tol, floor=fl)
+    return {"paths": paths, "stepover": so, "grid": g, "dist": D, "levels": levels}

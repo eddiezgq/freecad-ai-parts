@@ -333,3 +333,29 @@ def test_pencil_v_groove_offsets():
     xs = sorted(float(np.median(p[np.abs(p[:, 1]) < 15][:, 0])) for p in L3)
     assert len(L3) == 3 and xs[0] == pytest.approx(-0.5, abs=0.02) and xs[2] == pytest.approx(0.5, abs=0.02)
     assert F.check(M, c, L3, 0.01) == []
+
+
+def _disc_region(r):
+    def reg(g):
+        X, Y = np.meshgrid(g.x0 + np.arange(g.nx) * g.h, g.y0 + np.arange(g.ny) * g.h)
+        return np.hypot(X, Y) < r
+    return reg
+
+
+@pytest.mark.parametrize("surface", ["flat", "hemisphere"])
+def test_scallop_constant_3d_spacing(surface):
+    """等残高（ADR-0168 第 7 节 4）：圆形区域里一圈圈往里偏置；相邻两圈（里圈上每点到外圈）沿面距离 = 行距 ± 公差；
+    半球上是刀位面（R23 球面）上的距离。反过来外圈每点到里圈的最大距离受区域边界（网格布尔图）的起伏影响，
+    实测不超过行距的 6%（记入验收）。自查无过切"""
+    T = (np.array([[(-30, -30, 0), (30, -30, 0), (30, 30, 0)], [(-30, -30, 0), (30, 30, 0), (-30, 30, 0)]], float)
+         if surface == "flat" else hemisphere(20, 200, 50))
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    res = F.scallop(M, c, (-20, -20), (20, 20), tol=0.01, stepover=1.0, region=_disc_region(18), floor=0.0)
+    paths = sorted(res["paths"], key=lambda P: -np.hypot(P[:, 0], P[:, 1]).mean())
+    assert len(paths) >= 16
+    for A, B in itertools.pairwise(paths):
+        d = F._dist3(B, A[:-1], A[1:], 3.0)
+        assert np.abs(d - 1.0).max() <= 0.01
+        assert F._dist3(A, B[:-1], B[1:], 3.0).max() <= 1.06
+    assert F.check(M, c, paths, 0.01, floor=0.0) == []
