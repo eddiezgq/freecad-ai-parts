@@ -414,7 +414,7 @@ def test_admissible_pressure_falls_with_arm_length():
     lims = [_adm_by_hand(ADM, c.parts[-1].elem.reach) for c in a.columns if c.press]
     for lim in lims:
         assert any(f.limit == pytest.approx(lim) for f in r.findings)
-    assert r.status == (FAIL if any(lim < 16 for lim in lims) else PASS)
+    assert all(lim >= 16 for lim in lims) and r.status == PASS      # 系统压力已定：超允许压力的臂长搜索时就不用
     assert checks(a, pressures={"hydraulic": 26})["气液压"].status == FAIL
     with pytest.raises(E.FixtureError, match="只有转角缸有允许压力表"):
         el("hydraulic_block_cylinder", 60, 50, 60, admissible_pressure_table=[[40, 25], [120, 10]])
@@ -433,3 +433,41 @@ def test_arm_outside_admissible_table_is_unknown_and_in_table_arms_come_first():
     b = search(PLATES, box_problem(work=0, stock_extra=(out,)))
     r = checks(b, pressures={"hydraulic": 16})["气液压"]
     assert r.status == UNKNOWN and any("允许压力表外" in f.message for f in r.findings)
+
+
+def test_total_search_budget_stops_with_a_note(monkeypatch):
+    """所有零件位置合计的结点上限：到了就停，如实写明“拼不出是在已试的位置里拼不出”"""
+    from engine.fixture import assemble as A
+    monkeypatch.setattr(A, "TOTAL_NODES", 1)
+    real = A._search_pose
+
+    def never(*args, **kw):                                          # 每个位置都当拼不出，但照常消耗检查次数
+        real(*args, **kw)
+        return None, {"组合": "测试：当作拼不出"}, 1
+    monkeypatch.setattr(A, "_search_pose", never)
+    a = search(PLATES, box_problem(work=0))
+    assert a.status == "stuck" and any("合计的搜索检查次数到了上限" in n for n in a.notes)
+
+
+def test_adapter_plate_and_top_flange():
+    """上法兰液压支撑装在 100 × 100 × 54 的安装座里（测试用尺寸）：安装位置是安装座上对孔系的 4 个孔（中心留给缸体），
+    法兰 70 × 50 × 23 压在安装座上（缸体高 = 54 + 23），柱塞从 77 伸出；恢复时照样生成"""
+    ws = el("hydraulic_work_support", 100, 100, 93, height_range_mm=(93, 105), adapter_thickness_mm=54,
+            flange_length_mm=70, flange_width_mm=50, flange_thickness_mm=23, flange_mount="top", body_height_mm=77,
+            plunger_diameter_mm=20)
+    pos = next(p for p in ws["ports"] if p["id"] == "mount")["spec"]["positions_mm"]
+    assert len(pos) == 4 and E.regenerate(ws) == ws
+    prims = E.powered_parts(ws)
+    assert [p["shape"] for p in prims] == ["box", "box", "cylinder"]
+    adapter, flange, plunger = prims
+    assert adapter["size_mm"] == [100, 100, 54] and flange["min_mm"][2] == 54 and flange["size_mm"] == [70, 50, 23]
+    assert plunger["base_mm"][2] == 77 and plunger["length_mm"] == 16
+    with pytest.raises(E.FixtureError, match="上法兰"):
+        el("hydraulic_work_support", 100, 100, 93, height_range_mm=(93, 105), adapter_thickness_mm=50,
+           flange_thickness_mm=23, flange_mount="top", body_height_mm=77)
+    with pytest.raises(E.FixtureError, match="法兰不能比"):
+        el("hydraulic_swing_clamp", 60, 60, 133, adapter_thickness_mm=20, flange_length_mm=70, flange_thickness_mm=22)
+    one = el("hydraulic_swing_clamp", 60, 60, 133, adapter_thickness_mm=20, flange_length_mm=55, flange_width_mm=60,
+             flange_thickness_mm=22, body_diameter_mm=45)
+    assert len(next(p for p in one["ports"] if p["id"] == "mount")["spec"]["positions_mm"]) == 1
+    assert E.regenerate(one) == one

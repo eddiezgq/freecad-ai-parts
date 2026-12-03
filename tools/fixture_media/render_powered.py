@@ -17,6 +17,7 @@ from pathlib import Path
 
 PART = sys.argv[2] if len(sys.argv) > 2 else "box-b"
 STOCK = sys.argv[3] if len(sys.argv) > 3 else None      # 元件库 json（企业库里照厂商样本录的，不提交）
+SRC = (json.loads(Path(STOCK).read_text(encoding="utf-8")).get("caption", "") if STOCK else "") or "测试用尺寸"
 del sys.argv[2:]                     # render.py 把第二个参数当录制结果
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render as R
@@ -157,10 +158,11 @@ def animate(doc, objs, ev, settings, comps):
         cap[0] = f"2. 定位点 {tgt}（垫块叠高 + 工作元件）"
         o.ViewObject.Visibility = True
         fr(4)
-    cap[0] = "3. 液压支撑（绿色圆柱）：定位后才锁住，只加刚性，不当定位点"
-    for _, o in objs["work"]:
-        o.ViewObject.Visibility = True
-    fr(12)
+    if objs["work"]:
+        cap[0] = "3. 液压支撑（绿色）：定位后才锁住，只加刚性，不当定位点"
+        for _, o in objs["work"]:
+            o.ViewObject.Visibility = True
+        fr(12)
     cap[0] = "4. 液压转角缸装好，压臂在松开位置（转开、抬起：转角行程 + 压紧行程）"
     opened = []
     for c, fixed, arm in objs["clamp"]:
@@ -175,8 +177,9 @@ def animate(doc, objs, ev, settings, comps):
     cap[0] = "5. 放上零件，靠紧挡块"
     objs["part"].ViewObject.Visibility = True
     fr(12)
-    cap[0] = "6. 先给液压支撑通压锁住"
-    fr(8)
+    if objs["work"]:
+        cap[0] = "6. 先给液压支撑通压锁住"
+        fr(8)
     cap[0] = f"7. 再夹紧：压臂转过来，然后往下压（液压 {settings.pressure_mpa['hydraulic']:g} MPa）"
     for k in range(1, 13):                                 # 边转边降一个转角行程
         for arm, c, ang, stroke, sw in opened:
@@ -195,11 +198,11 @@ def animate(doc, objs, ev, settings, comps):
         o.ViewObject.Visibility = False
     t = ev.table()
     ok = "、".join(k for k in ("F1", "F2", "F3", "F5", "气液压") if t.get(k) == "pass")
-    cap[0] = f"9. 绿点定位、紫点压紧、蓝点液压支撑；{ok} 通过"
+    cap[0] = f"9. 绿点定位、紫点压紧{'、蓝点液压支撑' if objs['work'] else ''}；{ok} 通过"
     for o in objs["markers"]:
         o.ViewObject.Visibility = True
     fr(16)
-    cap[0] = "AI 的第一个方案换成液压件，程序重新拼装、校核通过"
+    cap[0] = f"AI 的第一个方案换成液压件，程序重新拼装、校核通过（{SRC}）"
     center = objs["plate"].Shape.BoundBox.Center
     base = {o.Name: o.Placement for o in doc.Objects}
     for k in range(1, 73):
@@ -230,7 +233,7 @@ def main() -> None:
     for o in objs["sweep"]:
         o.ViewObject.Visibility = False
     a = ev.assembly
-    summary = {"part": part.name, "pressure": settings.pressure_mpa.get("hydraulic"), "candidate": cand.name, "table": ev.table(), "steps": a.steps,
+    summary = {"source": SRC, "part": part.name, "pressure": settings.pressure_mpa.get("hydraulic"), "candidate": cand.name, "table": ev.table(), "steps": a.steps,
                "findings": {k: [[f.status, f.message] for f in r.findings] for k, r in ev.results.items()},
                "bom": a.bom, "pieces": sum(a.bom.values())}
     (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")

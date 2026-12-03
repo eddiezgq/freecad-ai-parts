@@ -91,7 +91,9 @@ def powered(out: Path) -> None:
     W, H = 900, 640
     sheet = Image.new("RGB", (W * 2 + 520, H + 90), (255, 255, 255))
     d = ImageDraw.Draw(sheet)
-    d.text((20, 20), f"{summ['part']}用液压转角缸 + 液压支撑装夹（{summ['pieces']} 件，含底板）", font=big, fill=(20, 20, 20))
+    ws = " + 液压支撑" if any(t.startswith("液压支撑：") for t in summ["steps"]) else ""
+    d.text((20, 20), f"{summ['part']}用液压转角缸{ws}装夹（{summ['pieces']} 件，含底板）；{summ.get('source', '')}",
+           font=big, fill=(20, 20, 20))
     for k, (f, t) in enumerate((("powered_iso.png", "等轴测"), ("powered_top.png", "俯视：淡蓝为压臂扫掠区"))):
         im = _crop(Image.open(out / f).convert("RGB"))
         im.thumbnail((W - 20, H - 50))
@@ -130,7 +132,9 @@ def powered(out: Path) -> None:
 if __name__ == "__main__":
     if "--powered" in sys.argv:
         out = Path(sys.argv[1])
-        captions(out, "问渠 CAD · AI 组合夹具：液压转角缸与液压支撑（ADR-0164 第 5b 步）", "hydraulic_fixture.mp4")
+        summ = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+        ws = "与液压支撑" if any(t.startswith("液压支撑：") for t in summ["steps"]) else ""
+        captions(out, f"问渠 CAD · AI 组合夹具：液压转角缸{ws}（ADR-0164 第 5b 步）", "hydraulic_fixture.mp4")
         powered(out)
         print(f"视频 {out / 'hydraulic_fixture.mp4'}、总览 {out / 'powered_overview.png'}、校核卡 {out / 'powered_checks.png'}")
         sys.exit(0)

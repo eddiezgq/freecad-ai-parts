@@ -111,9 +111,10 @@ def _grid_port(pid: str, hs: HoleSystem, length_mm: float, width_mm: float, cent
             "frame": {"origin_mm": origin, "axis": [float(c) for c in normal]}, "spec": spec}
 
 
-def _mount_port(hs: HoleSystem, length_mm: float, width_mm: float, kind: str) -> dict:
-    """底面（外法向 −z）：位置为底面上的孔网格点，原点在第一个格点"""
-    if kind in SINGLE:
+def _mount_port(hs: HoleSystem, length_mm: float, width_mm: float, kind: str, adapter: bool = False) -> dict:
+    """底面（外法向 −z）：位置为底面上的孔网格点，原点在第一个格点。气动、液压元件带转接板时，
+    安装位置取转接板上对孔系的孔（与多孔元件相同）"""
+    if kind in SINGLE and not adapter:
         nx, ny, x0, y0 = 1, 1, 0.0, 0.0
     else:
         nx, ny, x0, y0 = grid_layout(length_mm, width_mm, hs)
@@ -263,7 +264,7 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
     if kind == "base_plate":
         ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1)))
     else:
-        ports.append(_mount_port(system, L, W, kind))
+        ports.append(_mount_port(system, L, W, kind, adapter=bool(shape.get("adapter_thickness_mm"))))
         if kind in STACKABLE:
             ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1)))
         elif kind == "base_angle":
@@ -360,14 +361,46 @@ SHAPE_PARAMS = {
     "contact_bolt_diameter_mm": (POWERED_CLAMPS, "压紧螺钉直径"),
     "contact_bolt_length_mm": (POWERED_CLAMPS, "压紧螺钉伸出长"),
     "plunger_diameter_mm": (("hydraulic_work_support",), "柱塞直径"),
+    "adapter_thickness_mm": (tuple(ACTUATION), "转接板厚"),
+    "flange_length_mm": (tuple(ACTUATION), "法兰长"),
+    "flange_width_mm": (tuple(ACTUATION), "法兰宽"),
 }
+FLANGE_MOUNT_TEXT = {"bottom": "底法兰", "top": "上法兰"}
+
+
+def body_prims(L: float, W: float, H: float, g: Mapping, mount: str | None) -> list[dict]:
+    """气动、液压元件不动的部分（元件坐标）：转接板（长 × 宽 × 转接板厚）、法兰、缸体。
+    底法兰：法兰坐在转接板上，缸体在法兰上面；上法兰：缸体插在转接板的孔里（看不见），法兰压在转接板上。
+    没给缸体直径时缸体按法兰外形的方块；没给法兰厚时整个按方块（法兰外形 × 缸体高）"""
+    at = float(g.get("adapter_thickness_mm") or 0.0)
+    fl, fw = float(g.get("flange_length_mm") or L), float(g.get("flange_width_mm") or W)
+    ft = g.get("flange_thickness_mm")
+    bd = g.get("body_diameter_mm")
+    body_h = float(g.get("body_height_mm") or H)
+    up = [0.0, 0.0, 1.0]
+
+    def box(lo_z, hi_z, a=fl, b=fw):
+        return {"shape": "box", "min_mm": [_r(-a / 2), _r(-b / 2), _r(lo_z)], "size_mm": [_r(a), _r(b), _r(hi_z - lo_z)]}
+    out = [box(0.0, at, L, W)] if at else []
+    if not ft:
+        return [*out, box(at, body_h)]
+    if (mount or "bottom") == "top":
+        return [*out, box(body_h - ft, body_h)]
+    out.append(box(at, at + ft))
+    if bd:
+        out.append({"shape": "cylinder", "base_mm": [0.0, 0.0, _r(at + ft)], "dir": up, "radius_mm": float(bd) / 2,
+                    "length_mm": _r(body_h - at - ft)})
+    else:
+        out.append(box(at + ft, body_h))
+    return out
 
 
 def _shape(kind, params, extra, shape, L, W, H) -> None:
-    unknown = sorted(set(shape) - set(SHAPE_PARAMS))
+    unknown = sorted(set(shape) - set(SHAPE_PARAMS) - {"flange_mount"})
     if unknown:
         raise TypeError(f"不认识的参数：{'、'.join(unknown)}")
-    got = {k: v for k, v in shape.items() if v is not None}
+    mount = shape.get("flange_mount")
+    got = {k: v for k, v in shape.items() if v is not None and k != "flange_mount"}
     for k, v in got.items():
         kinds, text = SHAPE_PARAMS[k]
         if kind not in kinds:
@@ -380,21 +413,39 @@ def _shape(kind, params, extra, shape, L, W, H) -> None:
     body_h = got.get("body_height_mm", H)
     if body_h > H + 1e-9:
         raise FixtureError("缸体高不能超过元件的高（液压支撑柱塞最低时的高度）")
+    fl, fw = got.get("flange_length_mm", L), got.get("flange_width_mm", W)
+    if fl > L + 1e-9 or fw > W + 1e-9:
+        raise FixtureError("法兰不能比元件（转接板）的长、宽大")
+    if ("flange_length_mm" in got or "flange_width_mm" in got) and "adapter_thickness_mm" not in got:
+        raise FixtureError("法兰长、宽另写只在有转接板时用（没有转接板时法兰外形就是元件的长 × 宽）")
     if "body_diameter_mm" in got:
         if "flange_thickness_mm" not in got:
             raise FixtureError("圆柱缸体要同时给法兰厚（缸体坐在法兰上）")
-        if got["body_diameter_mm"] > min(L, W) + 1e-9:
+        if got["body_diameter_mm"] > min(fl, fw) + 1e-9:
             raise FixtureError("缸体直径不能大于法兰的长、宽")
-    if got.get("flange_thickness_mm", 0) >= body_h:
-        raise FixtureError("法兰厚要小于缸体高")
+    at, ft = got.get("adapter_thickness_mm", 0.0), got.get("flange_thickness_mm", 0.0)
+    if mount is not None:
+        if kind not in ACTUATION:
+            raise FixtureError(f"{KIND_TEXT[kind]}没有法兰位置")
+        if mount not in FLANGE_MOUNT_TEXT:
+            raise FixtureError("法兰位置只能是 bottom（底法兰）或 top（上法兰）")
+    if mount == "top":
+        if not (at and ft) or abs(body_h - ft - at) > 1e-6:
+            raise FixtureError("上法兰：要给转接板厚和法兰厚，且法兰压在转接板上（缸体高 = 转接板厚 + 法兰厚）")
+    elif at + ft >= body_h:
+        raise FixtureError("转接板厚加法兰厚要小于缸体高")
     if got.get("contact_bolt_diameter_mm", 0) > got.get("arm_width_mm", math.inf):
         raise FixtureError("压紧螺钉直径不能大于压臂宽")
     if got.get("plunger_diameter_mm", 0) > got.get("body_diameter_mm", min(L, W)) + 1e-9:
         raise FixtureError("柱塞直径不能大于缸体")
     for k in SHAPE_PARAMS:
         if k in got:
-            params[k] = _pv(float(got[k]), f"人给的{SHAPE_PARAMS[k][1]}（照厂商样本）")
+            src = "人给的转接板厚（夹具设计者做的件）" if k == "adapter_thickness_mm" else f"人给的{SHAPE_PARAMS[k][1]}（照厂商样本）"
+            params[k] = _pv(float(got[k]), src)
             extra[k] = got[k]
+    if mount is not None:
+        params["flange_mount"] = _pv(mount, f"人给的法兰位置：{FLANGE_MOUNT_TEXT[mount]}（照厂商样本）")
+        extra["fm"] = 1.0 if mount == "top" else 0.0
 
 
 # ---------------------------------------------------------------- 按自己的参数重算（存盘后恢复时核对）
@@ -410,14 +461,20 @@ def regenerate(comp: Mapping) -> dict:
     src = next(iter(spec["locating_bore_diameter_mm"]["source"].values()))
     if grid is not None:
         px, py = float(sv["pitch_x_mm"]), float(sv["pitch_y_mm"])
-    else:
-        px = py = 2.0 * float(sv["locating_bore_diameter_mm"]) + 1.0
+    else:                                      # 只有安装面：孔距从安装位置量；只有一个孔的方向取大于边长的任意值
+        pos = ports["mount"]["spec"]["positions_mm"]
+        pos = pos.get("value") if isinstance(pos, Mapping) else pos
+        dx = sorted({float(a) for a, _ in pos})
+        dy = sorted({float(b) for _, b in pos})
+        px = dx[1] - dx[0] if len(dx) > 1 else float(p["length_mm"]) + 1.0
+        py = dy[1] - dy[0] if len(dy) > 1 else float(p["width_mm"]) + 1.0
+        px, py = max(px, 2.0 * float(sv["locating_bore_diameter_mm"]) + 1.0), max(py, 2.0 * float(sv["locating_bore_diameter_mm"]) + 1.0)
     hs = HoleSystem(px, py, float(sv["locating_bore_diameter_mm"]), sv.get("thread"), sv.get("locating_fit"),
                     sv.get("system_name"), src)
     kw: dict = {}
     for name in ("pin_diameter_mm", "pin_land_width_mm", "v_angle_deg", "v_width_mm", "clamp_reach_mm", "max_load_n",
                  "clamp_stroke_mm", "swing_angle_deg", "swing_direction", "clamping_force_table", "support_load_table",
-                 "admissible_pressure_table",
+                 "admissible_pressure_table", "flange_mount",
                  *SHAPE_PARAMS):
         if name in p:
             kw[name] = p[name]
@@ -456,16 +513,9 @@ def powered_parts(comp: Mapping, reach: float | None = None, press_z: float | No
     g = {k: _p(comp, k) for k in SHAPE_PARAMS}
     up = [0.0, 0.0, 1.0]
     body_h = float(g["body_height_mm"] or H)
-    out: list[dict] = []
-    if g["body_diameter_mm"]:
-        ft = float(g["flange_thickness_mm"])
-        out.append({"shape": "box", "min_mm": [_r(-L / 2), _r(-W / 2), 0.0], "size_mm": [L, W, ft]})
-        out.append({"shape": "cylinder", "base_mm": [0.0, 0.0, ft], "dir": up, "radius_mm": float(g["body_diameter_mm"]) / 2,
-                    "length_mm": _r(body_h - ft)})
-    else:
-        out.append({"shape": "box", "min_mm": [_r(-L / 2), _r(-W / 2), 0.0], "size_mm": [L, W, body_h]})
+    out = body_prims(L, W, H, g, _p(comp, "flange_mount"))
     if kind == "hydraulic_work_support":
-        if not (g["body_diameter_mm"] or g["plunger_diameter_mm"] or g["body_height_mm"]):
+        if not any(g.values()):
             return [{"shape": "cylinder", "base_mm": [0.0, 0.0, 0.0], "dir": up, "radius_mm": min(L, W) / 2,
                      "length_mm": H}]                    # 没给外形：画成整根圆柱（只是显示）
         if g["plunger_diameter_mm"] and H > body_h:
