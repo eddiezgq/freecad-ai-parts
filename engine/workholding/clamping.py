@@ -181,7 +181,9 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
         out.per_case[case.name] = _solve(supports, clamps, case, c, L, fref)
     bad = [n for n, v in out.per_case.items() if v is None]
     if bad:
-        res.findings.append(Finding(FAIL, f"夹紧力本身就平衡不了（夹紧力把零件推离定位件，或没有东西顶住它）：{'、'.join(bad)}"))
+        why = "夹紧力把零件推离定位件，或没有东西顶住它" + (
+            "，或液压支撑承载不够" if any(sp.max_normal_n is not None for sp in supports) else "")
+        res.findings.append(Finding(FAIL, f"夹紧力本身就平衡不了（{why}）：{'、'.join(bad)}"))
         return out
     worst = min(out.per_case, key=lambda n: out.per_case[n])
     out.s_star, out.worst_case = out.per_case[worst], worst

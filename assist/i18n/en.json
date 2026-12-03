@@ -4260,7 +4260,6 @@
 "{} 的摩擦系数": "friction coefficient of {}",
 "夹不住：工况“{}”载荷只能承受到 {} 倍，要求不小于 {} 倍": "Not held: in load case \"{}\" the loads can only be carried up to {} times, required at least {} times",
 "夹得住：最不利的工况“{}”载荷还能放大到 {} 倍（要求不小于 {} 倍）": "Held: in the worst load case \"{}\" the loads can still be scaled up {} times (required at least {} times)",
-"夹紧力本身就平衡不了（夹紧力把零件推离定位件，或没有东西顶住它）：{}": "The clamping forces alone cannot be balanced (they push the part off the locators, or nothing backs them up): {}",
 "数据不全，判不了：缺 {}（要带出处）": "Data incomplete, cannot judge: missing {} (with a source)",
 "没有定位点和夹紧点": "No locating or clamping points",
 "没有载荷工况": "No load cases",
@@ -4653,5 +4652,9 @@
 "零件转 {}° 放上，底面离底板顶面 {} mm，靠紧挡块；先给液压支撑通压锁住，再压紧。": "Rotate the part {}° and put it on, bottom {} mm above the base plate top, against the stops; first pressurise and lock the work supports, then clamp.",
 "（库里没有液压支撑）": " (no hydraulic work supports in the library)",
 "，压臂长 {} mm（压下时{}转 {}°）": ", arm length {} mm (swings {} {}° while clamping)",
-"，液压支撑柱塞要托到离底板 {} mm": ", work support plunger must reach {} mm above the base plate"
+"，液压支撑柱塞要托到离底板 {} mm": ", work support plunger must reach {} mm above the base plate",
+"定位点、压紧要求、液压支撑要求的名称要各不相同": "Locating points, clamp requirements and work support requirements need distinct names",
+"夹紧力把零件推离定位件，或没有东西顶住它": "the clamping force pushes the part off the locators, or nothing holds it against them",
+"夹紧力本身就平衡不了（{}）：{}": "The clamping forces alone cannot be balanced ({}): {}",
+"，或液压支撑承载不够": ", or a hydraulic work support cannot carry the load"
 }

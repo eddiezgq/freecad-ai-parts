@@ -20,6 +20,7 @@ from engine.fixture.assemble import (
     Placed,
     Problem,
     WorkZone,
+    _placed_clash,
     _powered_envelope,
     checks,
     elem_info,
@@ -27,7 +28,15 @@ from engine.fixture.assemble import (
 )
 from engine.result import FAIL, PASS, UNKNOWN
 from engine.workholding import tables
-from engine.workholding.clamping import Clamp, Friction, Load, LoadCase, Support, check_clamping, gravity
+from engine.workholding.clamping import (
+    Clamp,
+    Friction,
+    Load,
+    LoadCase,
+    Support,
+    check_clamping,
+    gravity,
+)
 from engine.workholding.contacts import Contact
 from tests.test_fixture_assemble import LIB, PLATES, SLIDE
 
@@ -217,7 +226,7 @@ def test_swing_clamps_and_work_support_assemble_and_check_out():
         want = ((4000 + (2000 - 4000) * (arm - 40) / 80) * 9 + (10000 + (5000 - 10000) * (arm - 40) / 80) * 6) / 15
         assert any(f.measured == pytest.approx(want, rel=1e-6) for f in pw.findings)
     assert any(f.measured == pytest.approx(4800) for f in pw.findings)       # 液压支撑承载 16 MPa
-    assert r["F3"].status in (PASS, FAIL) and r["F1"].status == PASS
+    assert r["F3"].status == PASS and r["F1"].status == PASS
     assert any("扫过的区域" in f.message for f in r["F4"].findings)
 
 
@@ -277,3 +286,63 @@ def test_plan_with_hydraulic_settings():
     bad = P.evaluate(cand, part, PLATES, stock, comps, P.Settings(SLIDE, 3.0, 5.0, pressure_mpa={"hydraulic": 30},
                                                                     clamp_actuation="hydraulic"))
     assert not bad.passed and P.verdict(bad) == "fail"
+
+
+# ---------- 审查后补的 ----------
+
+def test_arm_prefers_lengths_the_force_table_covers():
+    """允许臂长 40–120，夹紧力表只有 70–120：落进区域的臂长里先取表里查得到的，夹紧力不会因臂长偏短而判不了"""
+    narrow = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
+                swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25),
+                clamping_force_table=[[10, 70, 3500], [10, 120, 2000], [25, 70, 9000], [25, 120, 5000]])
+    a = search(PLATES, box_problem(work=0, stock_extra=(narrow,)))
+    assert a.status == "ok"
+    assert all(c.parts[-1].elem.reach >= 70 for c in a.columns if c.press)
+    assert checks(a, pressures={"hydraulic": 16})["气液压"].status == PASS
+
+
+def test_two_swing_clamps_swinging_together():
+    """两个转角缸沿 y 隔 150 mm，压臂都沿 +x、长 50，臂宽 60，转 90°：
+    都是顺时针（松开时都朝 +y）——扫掠区的外接长方体在 y 90–110 重叠，但同步转动时两根臂平行、相距 150，不碰；
+    第二个改成逆时针（松开时朝 −y）——刚开始转时两根臂迎面伸到 y 70–80，碰"""
+    e = elem_info(SWING_CLAMP)
+
+    def placed(y, direction):
+        top = Placed(replace(e, reach=50.0, swing=(90.0, direction)), (0.0, y, 0.0), 0)
+        env, sw = _powered_envelope(top, (50.0, y, 100.0))
+        return replace(top, envelope=env, sweep=sw)
+    a = placed(0.0, "cw")
+    assert not _placed_clash(a, placed(150.0, "cw"))
+    assert _placed_clash(a, placed(150.0, "ccw"))
+
+
+def test_overloaded_work_support_is_named_in_the_reason():
+    free = Friction(0.0, "测试用")
+    sup = [Support(Contact.make("W", (50, 30, 0), (0, 0, 1)), free, 500.0)]
+    clamp = [Clamp(Contact.make("Q", (50, 30, 40), (0, 0, -1)), 1000.0, free, "测试用")]
+    r = check_clamping(sup, clamp, [LoadCase("x", (Load("x", (0, 0, -1), (50, 30, 40)),))])
+    assert r.status == FAIL and "液压支撑承载不够" in r.result.findings[0].message
+
+
+def test_powered_straight_cylinder_needs_its_stroke_and_names_must_differ():
+    cyl = el("hydraulic_block_cylinder", 60, 50, 60, clamp_reach_mm=40, clamp_height_range_mm=(60, 140))
+    a = search(PLATES, box_problem(work=0, stock_extra=(cyl,)))
+    assert a.status == "stuck" and any("压紧行程" in v for v in a.stuck.values())
+    prob = box_problem()
+    prob.work = [replace(prob.work[0], name="压紧")]
+    with pytest.raises(ValueError, match="名称"):
+        search(PLATES, prob)
+
+
+def test_form_turns_table_text_into_rows():
+    from freecad_addon.core import fixture_form as F
+    args = F.tool_args("hydraulic_swing_clamp", {"length_mm": "60", "width_mm": "60", "height_mm": "70"},
+                       {"pitch_x_mm": "50", "pitch_y_mm": "50", "locating_bore_diameter_mm": "12"}, "steel",
+                       {"arm_min_mm": "40", "arm_max_mm": "120", "swing_direction": "cw", "pressure_min_mpa": "5",
+                        "pressure_max_mpa": "25", "clamping_force_table": "10, 40, 4000；10 120 2000; 25,40,10000\n25, 120, 5000"})
+    o = args["options"]
+    assert o["arm_length_range_mm"] == [40, 120] and o["operating_pressure_range_mpa"] == [5, 25]
+    assert o["clamping_force_table"] == FORCE and o["swing_direction"] == "cw"
+    with pytest.raises(F.FormError, match="最短、最长臂长"):
+        F.tool_args("hydraulic_swing_clamp", {"length_mm": "60", "width_mm": "60", "height_mm": "70"},
+                    {"pitch_x_mm": "50", "pitch_y_mm": "50", "locating_bore_diameter_mm": "12"}, "steel", {"arm_min_mm": "40"})
