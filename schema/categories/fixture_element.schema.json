@@ -220,6 +220,36 @@
           "$ref": "../common/param-value.schema.json#/$defs/table",
           "description": "转角缸、块式缸：允许的最高压力随压臂长度的变化，每行 [臂长 mm, 最高压力 MPa]（厂商样本给的“臂越长、允许压力越低”）"
         },
+        "adapter_thickness_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压元件：转接板（安装座）厚度。缸的法兰螺钉孔不对孔系，要一块转接板；给了它，元件的长 × 宽就是转接板的外形，安装位置取转接板上对孔系的孔"
+        },
+        "flange_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压元件：法兰长（x 向；有转接板时与元件的长分开写）"
+        },
+        "flange_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压元件：法兰宽（y 向）"
+        },
+        "flange_mount": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "bottom",
+                    "top"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "法兰在哪：bottom 底法兰（缸体在法兰上面）、top 上法兰（缸体插进转接板的孔里，法兰压在转接板上）"
+        },
         "plunger_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "液压支撑：柱塞直径"
