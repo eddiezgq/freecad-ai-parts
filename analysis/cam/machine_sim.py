@@ -365,14 +365,20 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
     if mode == "dogleg":
         r = _run(machine, parsed, cfg, stock, gcode, trace, collisions, "dogleg", stats)
         r.pop("_keys", None)
+        r.pop("_feedkeys", None)
         return r
     a = _run(machine, parsed, cfg, stock, gcode, trace, collisions, "linear", stats)
     if mode == "linear" or not collisions or not stats.get("ambiguous"):
         a.pop("_keys", None)
+        a.pop("_feedkeys", None)
         return a
-    b = _run(machine, parsed, cfg, stock, gcode, None, True, "dogleg", {})
+    # 各轴独立走法只改快移：第二遍只查快移段（ADR-0172）。切削段两遍一样，a 里在切削段撞过的，b 里也一定撞——算作两种走法都撞
+    b = _run(machine, parsed, cfg, stock, gcode, None, True, "dogleg", {}, rapid_only=True)
+    fa = a.pop("_feedkeys")
+    b.pop("_feedkeys")
     ka = {k: c for k, c in a.pop("_keys") if k is not None}
     kb = {k: c for k, c in b.pop("_keys") if k is not None}
+    kb.update({k: ka[k] for k in fa if k in ka and k not in kb})
     merged = []
     for c in a["checks"]:
         key = next((k for k, v in ka.items() if v is c), None)
@@ -396,11 +402,21 @@ def run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode
 
 
 def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode: str = "",
-         trace: list | None = None, collisions: bool = True, rapid: str = "linear", stats: dict | None = None) -> dict:
+         trace: list | None = None, collisions: bool = True, rapid: str = "linear", stats: dict | None = None,
+         rapid_only: bool = False) -> dict:
+    """见 _run_body；运动学在这一遍里缓存（ADR-0172）"""
+    with K.cached():
+        return _run_body(machine, parsed, cfg, stock, gcode, trace, collisions, rapid, stats, rapid_only)
+
+
+def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcode: str = "",
+              trace: list | None = None, collisions: bool = True, rapid: str = "linear", stats: dict | None = None,
+              rapid_only: bool = False) -> dict:
     """parsed 来自 sim.parse；stock 同 sim.simulate_mill 的毛坯，另可给 "height"（毛坯高度，没给就不查主轴头碰毛坯外形）。
     trace：给一个列表时，每个采样点记 (第几段, 段内比例 0–1, 各轴位置)，整机运动回放用（ADR-0152）；不改结论和指纹。
     采样点 = 每 step_mm（五轴另按转角）的那一组姿态，按机床各轴的走法算（与查碰撞同一个函数）；保守推进加密的姿态只查不记。
-    collisions=False：只算采样点的姿态、不查碰撞（回放画面用，快），trace 与查碰撞时记的一样"""
+    collisions=False：只算采样点的姿态、不查碰撞（回放画面用，快），trace 与查碰撞时记的一样。
+    rapid_only=True：只查快移段的碰撞（各轴独立走法那一遍，ADR-0172），其余段只算姿态接着往下走"""
     lathe = machine["kind"] in ("lathe", "mill_turn")
     off = work_offset(cfg)
     margin = float(cfg.get("clearance_mm", DEFAULT_CLEARANCE_MM))
@@ -432,8 +448,13 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
     seen: dict = {}
     prefer, n, n_evals = {}, 0, 0                     # n：采样点数（回放 trace 的点数）；n_evals：查过的姿态数（含保守推进加密的）
 
+    cur = {"feed": False}                         # 当前这一段是不是快移以外的段（ADR-0172：第二遍只查快移时用）
+    feedkeys: set = set()
+
     def report(key, line, text):
         """同一对东西相碰只报一条（第一处的行号），后面的行数记在 lines 里"""
+        if cur["feed"]:
+            feedkeys.add(key)
         if key not in seen:
             seen[key] = {"line": line, "level": "error", "text": text, "lines": {line}, "_key": key}
             checks.append(seen[key])
@@ -530,6 +551,7 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
     for mi, mv in enumerate(parsed["moves"]):
         if mv.get("home"):
             continue
+        cur["feed"] = mv.get("t") != "rapid"
         if mv.get("approach"):                   # 倾斜后机床 Z 还在原点的那几段：位置由数控系统的倾斜面功能定，不按工件坐标逆解
             approach = "rtcp" if mv.get("rtcp") else (approach or "tilt")
             continue
@@ -543,9 +565,10 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
             pairs, _ = pairs_for(mach_u, sp, mv["tool"], mv["line"])
             # 极坐标 / 圆柱插补：数控系统怎么插补 X、C 由插补功能定，照旧只查取样点（各点逆解）
             pts =[(tip, w) for p0, p1, w in mv["pieces"] for tip in _samples(p0, p1, step)]
+            coll = collisions and not rapid_only        # 这些都是切削段：只查快移的那一遍不查
             for jj, (tip, w) in enumerate(pts):
                 n += 1
-                n_evals += collisions
+                n_evals += coll
                 tip = tip + off
                 pref = {**prefer}
                 if mv["mill"] == "polar":        # 极坐标插补：转 C 把点转到 +X 一侧（Y 不动）；刀轴沿 C 轴是奇异点，C 取这个值
@@ -558,7 +581,7 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
                 prefer = q
                 if trace is not None:
                     trace.append((mi, jj / max(len(pts) - 1, 1), dict(q)))
-                if not collisions:
+                if not coll:
                     continue
                 get = shapes_at(q)
                 for A, B, key, text, moving in pairs:
@@ -651,6 +674,10 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
                             {kk: float(q0.get(kk, 0.0)) + (float(q1.get(kk, 0.0)) - float(q0.get(kk, 0.0))) * s for kk in keys})
             if any(abs(float(pc["q1"].get(r, 0.0)) - float(pc["q0"].get(r, 0.0))) > 1e-9 for r in work_rot) and not base_comps:
                 base_unchecked = True
+        if rapid_only and collisions and mv["t"] != "rapid":    # 只查快移的那一遍（ADR-0172）：切削段只接着姿态往下走
+            budgets, last = {}, None
+            prefer = pieces[-1]["q1"]
+            continue
         forced = [j / k_old for j in range(k_old + 1)]
 
         def grid(pc, forced=forced):
@@ -785,7 +812,7 @@ def _run(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None, gcod
     return {"status": status, "checks": checks, "samples": n, "evals": n_evals, "calibration": _FX.calibration_info(machine),
             "tool_d": {t: v["tool"].get("diameter_mm") for t, v in specs.items()},
             "tool_lib": {t: {"tool": v["tool"], "holder": v.get("holder"), "stickout_mm": v.get("stickout_mm")} for t, v in specs.items()},
-            "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp), "_keys": keys}
+            "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp), "_keys": keys, "_feedkeys": feedkeys}
 
 
 def _unit3(v) -> tuple:
