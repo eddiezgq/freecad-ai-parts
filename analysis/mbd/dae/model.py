@@ -333,6 +333,8 @@ def build(model: dict, base_dir=None) -> System:
                                       "s_i": local(i, _v(mdef["point_i_mm"], mdef["id"]) * MM),
                                       "s_j": local(j, _v(mdef["point_j_mm"], mdef["id"]) * MM)})
     sysm.needs_env = any(fn.expr.uses_vars for kind, f in sysm.forces if kind in ("force", "torque") for fn in f["fn"])
+    # 性能（问渠 CAD 0.7.3）：每次右端只算表达式真用到的测量量（原来全部运动副测量都算，冲压机构 8 个只用 1 个）
+    sysm.env_ids = {v for kind, f in sysm.forces if kind in ("force", "torque") for fn in f["fn"] for v in fn.expr.var_names}
     sysm.requests = []
     for r in model.get("requests") or []:
         b = body(r["body"], r["id"])
@@ -499,6 +501,11 @@ def _contacts(model, sysm, body, local):
                         f"——不大于滚子半径 {g['roller_radius_mm']:g} mm，轮廓会根切（运动失真）：加大基圆或减小滚子" if sm["undercut"] else ""))
                 if g["law"] == "harmonic":
                     sysm.build_notes.append(f"凸轮 {gid} 用简谐规律：升、回程与停歇的分界处加速度跳变（冲击），高速时建议摆线或 3-4-5 多项式")
+            elif t == "solid":                                  # ADR-0170：任意闭合网格，实体对实体
+                v = np.asarray(g["vertices_mm"], float) * MM
+                v = v if b < 0 else v - sysm.bodies[b].r0
+                sp = g.get("sample_spacing_mm")
+                geos[gid] = C.Solid(gid, b, v, g["faces"], None if sp is None else sp * MM)
             else:
                 v = np.asarray(g["vertices_mm"], float) * MM
                 v = v if b < 0 else v - sysm.bodies[b].r0

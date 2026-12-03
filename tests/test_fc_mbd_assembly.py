@@ -373,3 +373,42 @@ def test_element_points_follow_the_part_and_inactive_elements_are_left_out(env):
     assert list(pj) == pytest.approx([0, 0, 40]) and list(pi) == pytest.approx([0, 0, 200])
     o.Active = False
     assert MD.to_elements(st, model, MP.grounded_members(e["asm"])) == []
+
+
+def test_solid_contact_between_two_parts_from_the_document(env, tmp_path):
+    """0.7.2 补（对标 Adams 1.13，ADR-0170）：模型树里的接触对象 = 两个零件三角化成实体接触。
+    滑块（底面 20×20）沿导轨被驱动往下压到固定的砧块上：底面四个角各压进 δ，e = 1、不计阻尼时接触力 = 4·k·δ；
+    存盘重开后接触对象还在，结果一样"""
+    from freecad_addon.core import mbd_study as ST
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_pick as MP
+
+    e = env
+    App = e["App"]
+    _, slider = _hanging(e)
+    anvil = box(e, "Anvil", (60, 60, 20), (-30, -30, -21))           # 上表面 z = −1：滑块底面离它 1 mm
+    ground(e, anvil)
+    e["doc"].recompute()
+    k = 50.0
+    model, _ = ST.make_model(e["asm"], [], {"type": "kinematic"})
+    st = MD.get_study(e["asm"])
+    MD.add_element(st, {"id": "contact1", "type": "contact", "part_i": anvil, "part_j": slider, "stiffness_n_per_mm": k,
+                        "exponent": 1.0, "damping_n_s_per_mm": 0.0, "penetration_mm": 0.1}, model)
+    path = str(tmp_path / "contact.FCStd")
+    e["doc"].saveAs(path)
+    App.closeDocument(e["doc"].Name)
+    e["doc"] = App.openDocument(path)
+    asm = e["doc"].getObject("Assembly")
+    st = MD.find_study(asm)
+    model, _ = ST.make_model(asm, [], {"type": "kinematic"})
+    els = MD.to_elements(st, model, MP.grounded_members(asm))
+    assert [x["type"] for x in els] == ["contact"] and {g["body"] for g in els[0]["geometries"]} == {"ground", "Slider"}
+    model, _ = ST.make_model(asm, [{"joint": "Guide", "kind": "function", "value": "-3*time"}],
+                             {"type": "kinematic", "end_time_s": 1.0, "output_steps": 10}, elements=els,
+                             gravity_mm_s2=ST.gravity_vector("none"))
+    data = run(model)
+    c = data["contacts"]["contact1"]
+    assert c["normal_force_n"][-1] == pytest.approx(4 * k * 2.0, rel=1e-6)     # 走了 3 mm，压进 2 mm
+    assert c["normal_force_n"][3] == 0.0                                          # 0.3 s 时离砧块还有 0.1 mm
+    pts = c["contact_points"][-1]                                                 # 力作用点 = 角点（−3）与砧块表面（−1）的中点
+    assert len(pts) == 4 and all(p[2] == pytest.approx(-2.0) and p[3] == pytest.approx(k * 2.0) for p in pts)

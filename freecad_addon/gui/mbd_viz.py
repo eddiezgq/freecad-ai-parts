@@ -204,9 +204,76 @@ class ElementShow:
             sep.addChild(tip)
             self.items.append(("force", f, coords, tr, cone))
             self.root.addChild(sep)
+        # 实体接触（ADR-0170）：受力的接触点画红点，接触力画红箭头（指向被推的零件），旁边标总力
+        cs = {cid: c for cid, c in (data.get("contacts") or {}).items() if c.get("contact_points")}
+        cmax = max([1e-12] + [p[3] for c in cs.values() for fr in c["contact_points"] for p in fr])
+        self.cscale = 0.25 * size / cmax
+        self.contacts = []
+        for cid, c in cs.items():
+            sep = coin.SoSeparator()
+            mat = coin.SoMaterial()
+            mat.diffuseColor.setValue(0.9, 0.1, 0.1)
+            mat.emissiveColor.setValue(0.9, 0.1, 0.1)
+            style = coin.SoDrawStyle()
+            style.lineWidth, style.pointSize = 3.0, 9.0
+            pc, ps = coin.SoCoordinate3(), coin.SoPointSet()
+            lc, ls = coin.SoCoordinate3(), coin.SoLineSet()
+            pts_sep, lines_sep = coin.SoSeparator(), coin.SoSeparator()
+            pts_sep.addChild(pc)
+            pts_sep.addChild(ps)
+            lines_sep.addChild(lc)
+            lines_sep.addChild(ls)
+            label_sep, label_tr, label = coin.SoSeparator(), coin.SoTranslation(), coin.SoText2()
+            label_sep.addChild(label_tr)
+            label_sep.addChild(label)
+            for x in (mat, style, pts_sep, lines_sep, label_sep):
+                sep.addChild(x)
+            self.root.addChild(sep)
+            self.contacts.append((cid, c, pc, ps, lc, ls, label_tr, label))
         self.view = _view()
         if self.view is not None:
             self.view.getSceneGraph().addChild(self.root)
+
+    def _apply_contacts(self, k):
+        for cid, c, pc, ps, lc, ls, label_tr, label in self.contacts:
+            fr = c["contact_points"][k] if k < len(c["contact_points"]) else []
+            if not fr:
+                ps.numPoints = 0
+                ls.numVertices.setValue(0)
+                label.string.setValue("")
+                continue
+            pts = [[p[0], p[1], p[2]] for p in fr]
+            pc.point.setValues(0, len(pts), pts)
+            ps.numPoints = len(pts)
+            seg = []
+            for p in fr:
+                F = App.Vector(p[4], p[5], p[6])
+                L = F.Length * self.cscale
+                if L < 1e-9:
+                    seg += [[p[0], p[1], p[2]]] * 10
+                    continue
+                d = App.Vector(F)
+                d.normalize()
+                P = App.Vector(p[0], p[1], p[2])
+                q = P - d * L                                                   # 箭头从外面指向接触点（力推在零件 j 上）
+                t = App.Vector(1, 0, 0) if abs(d.x) < 0.9 else App.Vector(0, 1, 0)
+                side = d.cross(t)
+                side.normalize()
+                side2 = d.cross(side)                                          # 四条箭头线：从哪个方向看都看得见
+                h = P - d * (0.2 * L)
+                seg += [[q.x, q.y, q.z], [P.x, P.y, P.z]]
+                for u in (side, side * -1, side2, side2 * -1):
+                    a = h + u * (0.08 * L)
+                    seg += [[a.x, a.y, a.z], [P.x, P.y, P.z]]
+            lc.point.setValues(0, len(seg), seg)
+            n = len(seg) // 2
+            ls.numVertices.setValues(0, n, [2] * n)
+            ls.numVertices.setNum(n)
+            cx = sum(p[0] for p in fr) / len(fr)
+            cy = sum(p[1] for p in fr) / len(fr)
+            cz = sum(p[2] for p in fr) / len(fr)
+            label_tr.translation.setValue(cx, cy, cz)
+            label.string.setValue(f"  {cid}  {c['normal_force_n'][k]:.1f} N")
 
     @staticmethod
     def _line(coin, color, n):
@@ -227,6 +294,7 @@ class ElementShow:
     def apply(self, k):
         from pivy import coin
 
+        self._apply_contacts(k)
         for kind, f, coords, tr, cone in self.items:
             if kind == "spring":
                 a = body_point(self.model, self.data, f["body_i"], f["point_i_mm"], k)
@@ -276,3 +344,50 @@ class ElementShow:
             with contextlib.suppress(Exception):
                 self.view.getSceneGraph().removeChild(self.root)
         self.view = None
+
+
+class LiveMover:
+    """计算中实时显示（对标 Adams 2.2，问渠 CAD 0.7.3）：求解器交来的当前位形 q（每个构件 7 个数：质心 m、欧拉参数）
+    直接摆到 FreeCAD 零件上，弹簧跟着画；算完复位，由回放接手"""
+
+    def __init__(self, model, doc):
+        from freecad_addon.core import mbd_study as ST
+
+        self.model = model
+        self.ids = [b["id"] for b in model["bodies"]]
+        objs = ST.body_objects(model, doc)
+        self.cm0 = {b["id"]: App.Vector(*b["cm_mm"]) for b in model["bodies"] if "cm_mm" in b}
+        self.objs = {k: o for k, o in objs.items() if k in self.cm0 and not model["bodies"][self.ids.index(k)].get("flex")}
+        self.orig = {bid: App.Placement(o.Placement) for bid, o in self.objs.items()}
+        self.frame = {"bodies": {bid: {"cm_mm": [list(self.cm0[bid])], "euler_parameters": [[1.0, 0.0, 0.0, 0.0]]}
+                                 for bid in self.ids if bid in self.cm0}, "force_elements": {}, "contacts": {}}
+        self.springs = None
+        if any(f["type"] == "spring_damper" for f in model.get("forces", [])):
+            self.springs = ElementShow(model, self.frame)
+
+    def apply(self, q):
+        if len(q) < 7 * len(self.ids):
+            return
+        for k, bid in enumerate(self.ids):
+            if bid not in self.cm0:
+                continue
+            r = [1000.0 * float(x) for x in q[7 * k:7 * k + 3]]
+            e = [float(x) for x in q[7 * k + 3:7 * k + 7]]
+            self.frame["bodies"][bid]["cm_mm"][0] = r
+            self.frame["bodies"][bid]["euler_parameters"][0] = e
+            o = self.objs.get(bid)
+            if o is not None:
+                T = App.Placement(App.Vector(*r), App.Rotation(e[1], e[2], e[3], e[0]))
+                o.Placement = T.multiply(App.Placement(-self.cm0[bid], App.Rotation())).multiply(self.orig[bid])
+        if self.springs is not None:
+            self.springs.apply(0)
+
+    def restore(self):
+        import contextlib
+
+        for bid, o in self.objs.items():
+            with contextlib.suppress(ReferenceError):
+                o.Placement = self.orig[bid]
+        if self.springs is not None:
+            self.springs.remove()
+            self.springs = None

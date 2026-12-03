@@ -371,6 +371,7 @@ class Expr:
         self.src = src
         self.tree = _Parser(src, variables, splines).parse()
         self.uses_vars = _uses(self.tree, "var")
+        self.var_names = _var_names(self.tree) if self.uses_vars else set()
         self.constant = not _uses(self.tree, "time") and not self.uses_vars
 
     def jet(self, t: float, env=None):
@@ -404,6 +405,18 @@ def _breaks(node, out):
         for x in node[1:]:
             if isinstance(x, tuple):
                 _breaks(x, out)
+
+
+def _var_names(node, out=None) -> set:
+    """表达式里用到的测量量名（小写）"""
+    out = set() if out is None else out
+    if node[0] == "var":
+        out.add(node[1])
+        return out
+    kids = node[2] if node[0] == "call" else ([node[2]] if node[0] == "spline" else [x for x in node[1:] if isinstance(x, tuple)])
+    for x in kids:
+        _var_names(x, out)
+    return out
 
 
 def _uses(node, kind) -> bool:

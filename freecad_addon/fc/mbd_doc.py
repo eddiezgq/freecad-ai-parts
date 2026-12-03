@@ -101,7 +101,7 @@ class ElementProxy:
         _add(obj, "App::PropertyFloat", "Preload", "弹簧预载 N", 0.0)
         _add(obj, "App::PropertyVector", "Direction", "力的方向（地面系，单位向量）", App.Vector(0, 0, -1))
         _add(obj, "App::PropertyString", "Magnitude", "力的大小 N：数或函数（STEP、sin…，可用 time 和测量量）", "0")
-        _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 1.5)
+        _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 2.2)
         _add(obj, "App::PropertyFloat", "Penetration", "接触阻尼加满的穿透深度 mm", 0.1)
         _add(obj, "App::PropertyFloat", "Friction", "接触摩擦系数（0 = 不计）", 0.0)
         obj.setEditorMode("ElementType", 1)
@@ -272,9 +272,9 @@ def add_element(study, e: dict, model: dict):
         mag, d = _split_force(comps)
         o.Direction, o.Magnitude = App.Vector(*d), mag
     elif e["type"] == "contact":
-        o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
-        o.Stiffness, o.Exponent = e["stiffness_n_per_mm_e"], e.get("exponent", 1.5)
-        o.Damping, o.Penetration = e.get("max_damping_n_s_per_mm", 0.0), e.get("penetration_mm", 0.1)
+        o.PartI, o.PartJ = e["part_i"], e["part_j"]          # 接触对话框直接给零件对象（机架零件也行）
+        o.Stiffness, o.Exponent = e["stiffness_n_per_mm"], e.get("exponent", 2.2)
+        o.Damping, o.Penetration = e.get("damping_n_s_per_mm", 0.0), e.get("penetration_mm", 0.1)
         o.Friction = e.get("friction", 0.0)
     else:
         o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
@@ -339,10 +339,54 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
             out.append({"id": o.ElementId, "type": "point_distance", **base})
             out.append({"id": o.ElementId + "_rate", "type": "point_distance_rate", **base})
         elif o.ElementType == "contact":
-            out.append({"id": o.ElementId, "type": "contact", "body_i": body(o.PartI), "body_j": body(o.PartJ),
-                        "stiffness_n_per_mm_e": o.Stiffness, "exponent": o.Exponent,
-                        "max_damping_n_s_per_mm": o.Damping, "penetration_mm": o.Penetration, "friction": o.Friction})
+            out.append(contact_element(o, body))
     return out
+
+
+# ---------------------------------------------------------------- 接触（ADR-0170）
+def solid_mesh(part, deflection=None):
+    """零件的实体 → 闭合三角网格（地面坐标 mm，装配位置）：顶点按 1e-6 mm 合并，法向朝外"""
+    import numpy as np
+
+    shape = part.Shape.copy()
+    shape.Placement = part.getGlobalPlacement()
+    if not shape.Solids:
+        raise ValueError(T("“{}”不是实体，不能建接触").format(part.Label))
+    bb = shape.BoundBox
+    tol = deflection or max(0.02, min(0.5, 0.002 * max(bb.XLength, bb.YLength, bb.ZLength)))
+    pts, tris = shape.tessellate(tol)
+    key, verts, remap = {}, [], []
+    for p in pts:
+        k = (round(p.x, 6), round(p.y, 6), round(p.z, 6))
+        if k not in key:
+            key[k] = len(verts)
+            verts.append([p.x, p.y, p.z])
+        remap.append(key[k])
+    faces = [[remap[a], remap[b], remap[c]] for a, b, c in tris if len({remap[a], remap[b], remap[c]}) == 3]
+    v, f = np.asarray(verts), np.asarray(faces)
+    vol = float(np.einsum("ij,ij->i", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])).sum()) / 6.0
+    if vol < 0:
+        faces = [[a, c, b] for a, b, c in faces]
+    return verts, faces
+
+
+def contact_element(o, body) -> dict:
+    """接触对象 → 一个 type = contact 的条目：两个零件各三角化成 solid 几何 + 接触对（mbd_study.make_model 拆开放进模型）"""
+    geos = []
+    for k, part in (("i", o.PartI), ("j", o.PartJ)):
+        if part is None:
+            raise ValueError(T("接触 {} 的两个零件都要选").format(o.ElementId))
+        v, f = solid_mesh(part)
+        geos.append({"id": f"{o.ElementId}_{k}"[:64], "type": "solid", "body": body(part), "vertices_mm": v, "faces": f,
+                     "source": f"FreeCAD {part.Name}"})
+    if geos[0]["body"] == geos[1]["body"]:
+        raise ValueError(T("接触 {} 的两个零件在同一个构件上（都是机架，或焊在一起）").format(o.ElementId))
+    c = {"id": o.ElementId, "geometry_i": geos[0]["id"], "geometry_j": geos[1]["id"], "stiffness_n_per_mm": o.Stiffness,
+         "exponent": o.Exponent, "damping_n_s_per_mm": o.Damping, "penetration_mm": o.Penetration}
+    if o.Friction > 0:
+        c["friction"] = {"mu_static": o.Friction, "mu_dynamic": o.Friction, "stiction_speed_mm_s": 1.0,
+                         "transition_speed_mm_s": 10.0}
+    return {"id": o.ElementId, "type": "contact", "geometries": geos, "contact": c}
 
 
 # ---------------------------------------------------------------- 设置

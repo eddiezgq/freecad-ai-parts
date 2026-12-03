@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import threading
+import time
 
 import FreeCAD as App
 from PySide import QtCore, QtWidgets
@@ -165,8 +166,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_force.setToolTip("先选一个顶点（作用点）；再选一条直边就按它定方向")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
+        self.add_contact = QtWidgets.QPushButton("加接触…")
+        self.add_contact.setToolTip("先在三维视图里点两个零件（零件上任意一处，按住 Ctrl 点第二个）：两个实体之间的接触（对标 Adams Impact）")
         self.del_elem = QtWidgets.QPushButton("删除")
-        for x in (self.add_spring, self.add_force, self.add_meas, self.del_elem):
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.del_elem):
             row.addWidget(x)
         row.addStretch(1)
         l2.addLayout(row)
@@ -209,7 +212,18 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addLayout(row)
         self.run_btn = QtWidgets.QPushButton("计算")
         self.run_btn.setEnabled(False)
-        l2.addWidget(self.run_btn)
+        row = QtWidgets.QHBoxLayout()                       # 计算中：三维里边算边动（对标 Adams 2.2）
+        self.pause_btn = QtWidgets.QPushButton("暂停")
+        self.pause_btn.setToolTip("计算中暂停 / 继续：机构停在当前时刻，可以转动视图看")
+        self.stop_btn = QtWidgets.QPushButton("停止")
+        self.stop_btn.setToolTip("停在下一个输出点，已算的部分照常出结果，标“没算完”")
+        self.live_label = QtWidgets.QLabel("")
+        for x in (self.run_btn, self.pause_btn, self.stop_btn):
+            row.addWidget(x)
+        row.addWidget(self.live_label, 1)
+        l2.addLayout(row)
+        self.pause_btn.setEnabled(False)
+        self.stop_btn.setEnabled(False)
         lay.addWidget(box2)
 
         # 3 结果
@@ -297,8 +311,15 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_spring.clicked.connect(lambda *_: self._add_spring())
         self.add_force.clicked.connect(lambda *_: self._add_force())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
+        self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
+        self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
+        self.stop_btn.clicked.connect(lambda *_: self.request_stop())
+        self.live_timer = QtCore.QTimer(self)
+        self.live_timer.setInterval(40)
+        self.live_timer.timeout.connect(self._live_tick)
+        self._live_latest, self._live_mover, self._paused, self._stop = None, None, False, False
         self.curve.currentIndexChanged.connect(lambda *_: self._draw())
         self.curve_more.itemChanged.connect(lambda *_: self._draw())
         self.slider.valueChanged.connect(lambda v: self.show_frame(v))
@@ -826,6 +847,27 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_element({"id": mid, "type": "point_distance", **base})
         self.add_element({"id": mid + "_rate", "type": "point_distance_rate", **base})
 
+    def _add_contact(self):
+        """选中的两个零件 → 接触对话框 → 接触对象（ADR-0170）"""
+        from freecad_addon.fc import mbd_pick as MP
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.assembly is None or self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return
+        members = []
+        for x in MP.picks(self.assembly):
+            if x["member"] not in members:
+                members.append(x["member"])
+        parts = [self.doc.getObject(m) for m in members]
+        parts = [p for p in parts if p is not None and getattr(p, "Shape", None) is not None and p.Shape.Solids]
+        if len(parts) < 2:
+            self.status.setText(f"要先在三维视图里点两个零件（按住 Ctrl 点第二个；现在选了 {len(parts)} 个）")
+            return
+        dlg = ME.ContactDialog(self, self._next_id("contact"), parts[0], parts[1])
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
     def _delete_element(self):
         names = {self.elems.item(i.row(), 0).data(QtCore.Qt.UserRole) for i in self.elems.selectedIndexes()}
         if not names or self.doc is None:
@@ -964,7 +1006,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.scale = scale
         objs = ST.body_objects(model, self.doc)
 
+        self._start_live(model, end=float(an.get("end_time_s", 1.0)))
+
+        def live_cb(t, q):                                # 算线程里：只存最新位形，界面定时器去摆；暂停就在这里等
+            self._live_latest = (t, q.copy())
+            while self._paused and not self._stop:
+                time.sleep(0.05)
+            return "stop" if self._stop else None
+
         def work():
+            from analysis.mbd.dae import solve as SV
+
             try:
                 if flex:
                     from freecad_addon.fc import mbd_flex as MF
@@ -973,7 +1025,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 from analysis.mbd.dae import advise
 
                 why = advise.apply(model)                  # 柔性零件定下来以后再建议积分器
-                data, msgs = ST.run(model)
+                with SV.live(live_cb, every_s=0.03):
+                    data, msgs = ST.run(model)
                 if meshes:                                 # 0.7.1：齿轮啮合力补进轴承反力（对标 Adams 齿轮副）
                     from analysis.mbd.assembly import mesh_forces
 
@@ -1025,8 +1078,54 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         threading.Thread(target=work, name="fap-mbd-file", daemon=True).start()
         return True
 
+    def _start_live(self, model, end):
+        from freecad_addon.gui import mbd_viz
+
+        self._live_end, self._live_latest, self._paused, self._stop = end, None, False, False
+        try:
+            self._live_mover = mbd_viz.LiveMover(model, self.doc) if self.doc is not None else None
+        except Exception:  # noqa: BLE001 — 拿不到零件就只显示进度
+            self._live_mover = None
+        self.pause_btn.setText(T("暂停"))
+        self.pause_btn.setEnabled(True)
+        self.stop_btn.setEnabled(True)
+        self.live_label.setText(T("开始计算 …"))
+        self.live_timer.start()
+
+    def _live_tick(self):
+        got = self._live_latest
+        if got is None:
+            return
+        t, q = got
+        if self._live_mover is not None:
+            self._live_mover.apply(q)
+        pct = 100.0 * t / self._live_end if self._live_end > 0 else 0.0
+        state = T("（已暂停）") if self._paused else ""
+        self.live_label.setText(f"t = {t:.4g} s / {self._live_end:g} s（{min(pct, 100):.0f}%）{state}")
+
+    def _end_live(self):
+        self.live_timer.stop()
+        self._live_tick()
+        if self._live_mover is not None:
+            self._live_mover.restore()                     # 回到初始位置，回放接手
+            self._live_mover = None
+        self.pause_btn.setEnabled(False)
+        self.stop_btn.setEnabled(False)
+        self._paused = False
+
+    def toggle_pause(self):
+        self._paused = not self._paused
+        self.pause_btn.setText(T("继续") if self._paused else T("暂停"))
+        self._live_tick()
+        return self._paused
+
+    def request_stop(self):
+        self._stop, self._paused = True, False
+        self.live_label.setText(T("正在停下 …"))
+
     def _done(self, out):
         self.busy = False
+        self._end_live()
         self.run_btn.setEnabled(True)
         if not out["ok"]:
             self.status.setText("没有算出：" + "；".join(out["messages"]))
@@ -1067,7 +1166,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         else:
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
-            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])):
+            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])) or \
+                    any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()):
                 from freecad_addon.gui import mbd_viz
 
                 self.elem_show = mbd_viz.ElementShow(self.model, self.data)     # 弹簧、外加力的图形（0.7.2）

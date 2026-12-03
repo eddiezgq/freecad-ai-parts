@@ -240,6 +240,34 @@ class ForceDialog(_Form):
                 "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]}
 
 
+class ContactDialog(_Form):
+    """接触（对标表 1.13，Adams Impact）：两个零件、刚度、力指数、最大阻尼、阻尼加满的穿透深度、摩擦系数。
+    缺省值取 Adams 的缺省（刚度 1e5 N/mm、指数 2.2、阻尼 10 N·s/mm、穿透 0.1 mm）"""
+
+    def __init__(self, parent, eid, part_i, part_j, values=None):
+        super().__init__(parent, "加接触" if values is None else "改接触")
+        self.eid, self.pi, self.pj = eid, part_i, part_j
+        self.row("零件 i", QtWidgets.QLabel(part_i.Label if part_i is not None else T("机架")))
+        self.row("零件 j", QtWidgets.QLabel(part_j.Label if part_j is not None else T("机架")))
+        v = values or {}
+        self.k = self.row("刚度 N/mm^指数", QtWidgets.QLineEdit(f"{v.get('stiffness_n_per_mm', 1e5):.6g}"))
+        self.e = self.row("力指数", QtWidgets.QLineEdit(f"{v.get('exponent', 2.2):.6g}"))
+        self.c = self.row("最大阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 10):.6g}"))
+        self.d = self.row("阻尼加满的穿透深度 mm", QtWidgets.QLineEdit(f"{v.get('penetration_mm', 0.1):.6g}"))
+        self.mu = self.row("摩擦系数（0 = 不计）", QtWidgets.QLineEdit(f"{v.get('friction', 0):.6g}"))
+
+    def build(self):
+        k, e = _num(self.k, "刚度", 0.0), _num(self.e, "力指数", 1.0)
+        if k <= 0:
+            raise ValueError("刚度要大于 0")
+        d = _num(self.d, "穿透深度", 0.0)
+        if d <= 0:
+            raise ValueError("穿透深度要大于 0")
+        return {"id": self.eid, "type": "contact", "part_i": self.pi, "part_j": self.pj, "stiffness_n_per_mm": k,
+                "exponent": e, "damping_n_s_per_mm": _num(self.c, "阻尼", 0.0), "penetration_mm": d,
+                "friction": _num(self.mu, "摩擦系数", 0.0)}
+
+
 def describe(e) -> tuple[str, str]:
     """元素 → (类型, 说明)，放进面板的力元与测量表"""
     if e["type"] == "spring_damper":
@@ -247,6 +275,10 @@ def describe(e) -> tuple[str, str]:
                                f"L₀ = {e.get('free_length_mm', 0):g} mm，预载 {e.get('preload_n', 0):g} N")
     if e["type"] == "force":
         return T("力"), f"{e['body']} {_fmt(e['point_mm'])}：Fx = {e['fx_n']}，Fy = {e['fy_n']}，Fz = {e['fz_n']} N"
+    if e["type"] == "contact":
+        c = e["contact"]
+        return T("接触"), (f"{e['geometries'][0]['body']} ↔ {e['geometries'][1]['body']}，k = {c['stiffness_n_per_mm']:g}，"
+                           f"e = {c.get('exponent', 1.5):g}，c = {c.get('damping_n_s_per_mm', 0):g}，d = {c.get('penetration_mm', 0.01):g} mm")
     if e["type"] == "point_distance":
         return T("测量：点距离"), f"{e['body_i']} {_fmt(e['point_i_mm'])} ↔ {e['body_j']} {_fmt(e['point_j_mm'])}"
     if e["type"] == "point_distance_rate":
@@ -304,6 +336,16 @@ def edit_object(obj) -> bool:
         mag, direction = MD._split_force([e["fx_n"], e["fy_n"], e["fz_n"]])
         obj.Document.openTransaction(T("改力"))
         obj.Direction, obj.Magnitude = App.Vector(*direction), mag
+    elif obj.ElementType == "contact":
+        dlg = ContactDialog(parent, obj.ElementId, obj.PartI, obj.PartJ, {"stiffness_n_per_mm": obj.Stiffness, "exponent": obj.Exponent,
+                                                                          "damping_n_s_per_mm": obj.Damping,
+                                                                          "penetration_mm": obj.Penetration, "friction": obj.Friction})
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改接触"))
+        obj.Stiffness, obj.Exponent, obj.Damping = e["stiffness_n_per_mm"], e["exponent"], e["damping_n_s_per_mm"]
+        obj.Penetration, obj.Friction = e["penetration_mm"], e["friction"]
     else:
         QtWidgets.QMessageBox.information(parent, T("测量"), T("测量没有参数可改；要换点就删掉重加。不参加计算可以去掉“Active”勾。"))
         return True
