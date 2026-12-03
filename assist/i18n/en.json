@@ -4187,5 +4187,8 @@
 "未知：倾斜面回转轴取哪组由数控系统参数定，仿真按 {} 这组，首件确认（机床文件没写 tilt_solution，另一组解在行程内也可行）": "Unknown: which solution the tilted-plane rotary axes take is set by a control parameter; the simulation uses the {} solution, confirm on the first part (the machine file has no tilt_solution and the other solution is also within travel)",
 "转塔没查：机床文件没写刀具一侧的部件，也没有类别（role）为 turret 的部件：刀架、刀具碰卡盘、工件没查": "Turret not checked: the machine file has no tool-side component and none with role turret: turret and tools against chuck and workpiece not checked",
 "部件 {} 没分类别：已分类的部件里没有的类别，没分类的部件里可能有，判不了": "Components {} have no class: a class missing among the classified components may be among the unclassified ones, so it cannot be judged",
-"部件没分类别（机床文件的部件都没写类别 role）：判不了哪类缺了，主轴头、工作台或转台、转塔有没有查不了": "Components are not classified (none has a role in the machine file): which class is missing cannot be judged, so whether spindle head, table or rotary table, or turret is covered is unknown"
+"部件没分类别（机床文件的部件都没写类别 role）：判不了哪类缺了，主轴头、工作台或转台、转塔有没有查不了": "Components are not classified (none has a role in the machine file): which class is missing cannot be judged, so whether spindle head, table or rotary table, or turret is covered is unknown",
+"X{} Y{} Z{} 比刀能到的最低处低 {} mm": "X{} Y{} Z{} is {} mm below the lowest point the tool can reach",
+"三维精加工只用平底、牛鼻、球头刀，不用 {}": "3D finishing uses flat, bull-nose or ball end mills only, not {}",
+"刀具尺寸不对：半径 {}、圆角 {}": "Invalid tool size: radius {}, corner radius {}"
 }
