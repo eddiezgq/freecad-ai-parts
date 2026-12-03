@@ -4484,5 +4484,9 @@
 "定位点的名称和所在面要写成文字": "Locating point names and faces must be text",
 "点 {} 的位置要三个有限数": "Point {}: the position needs three finite numbers",
 "校核完：全部通过": "Checked: all pass",
-"校核完：没有不通过的项，但有判不了的项（缺数据，标黄），不算通过": "Checked: nothing fails, but some items cannot be judged (missing data, marked yellow), so it does not count as passing"
+"校核完：没有不通过的项，但有判不了的项（缺数据，标黄），不算通过": "Checked: nothing fails, but some items cannot be judged (missing data, marked yellow), so it does not count as passing",
+"同一作业里两个程序都是 O{}：存进同一目录会分不清，改成不同的号": "Two programs in the same job are both O{}: they cannot be told apart in one folder; give them different numbers",
+"程序号 O{} 超过后处理配置的 {} 位": "Program number O{} is longer than the {} digits set in the post configuration",
+"程序号没分配，O{} 是占位：在作业里指定程序号，或在企业设置里写 program_numbers 的起始号与步长": "No program number assigned, O{} is a placeholder: give the program numbers in the job, or set the start and step of program_numbers in the company settings",
+"程序号设置不对：program_numbers 要是正整数列表或 {start, step}（正整数），程序里的号要是正整数": "Program number setting is wrong: program_numbers must be a list of positive integers or {start, step} (positive integers), and a program's own number must be a positive integer"
 }
