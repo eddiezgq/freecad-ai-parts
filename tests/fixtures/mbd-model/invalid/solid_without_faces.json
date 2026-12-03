@@ -1,8 +1,8 @@
 {
-  "why": "实体几何缺三角形 faces（ADR-0169）",
+  "why": "实体几何缺三角形 faces（ADR-0170）",
   "instance": {
     "format": "mbd-model/1",
-    "name": "D3 全部 + 实体接触（ADR-0169）",
+    "name": "D3 全部 + 实体接触（ADR-0170）",
     "gravity_mm_s2": [
       0,
       0,
@@ -477,7 +477,7 @@
           ]
         ],
         "sample_spacing_mm": 5.0,
-        "source": "ADR-0169 示例：20 mm 方块"
+        "source": "ADR-0170 示例：20 mm 方块"
       },
       {
         "id": "base_solid",
