@@ -4797,5 +4797,10 @@
 "最大步长": "Max step",
 "负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）": "Load: torque N·m (revolute) or force N (prismatic) along the joint axis, right-hand rule; a number or a function (time and measures allowed, e.g. a motor curve 20*(1 - speed_joint/360))",
 "按“停止”停下了，结果只到停下的时刻。": "Stopped with “Stop”: results end at that moment.",
-"有实体接触 {}：接触硬、零件轻，显式积分器步长被接触卡住，用 HHT 隐式（同 Adams 缺省用隐式 GSTIFF）；接触不光滑，容差 1e-8": "Solid contact {}: stiff contact on light parts holds the explicit integrator's step down, so implicit HHT is used (like Adams' default implicit GSTIFF); contact is not smooth, tolerance 1e-8"
+"有实体接触 {}：接触硬、零件轻，显式积分器步长被接触卡住，用 HHT 隐式（同 Adams 缺省用隐式 GSTIFF）；接触不光滑，容差 1e-8": "Solid contact {}: stiff contact on light parts holds the explicit integrator's step down, so implicit HHT is used (like Adams' default implicit GSTIFF); contact is not smooth, tolerance 1e-8",
+"关节联动 {} 连的运动副不在装配体里（停用了？）": "Joint coupling {} refers to joints that are not in the assembly (suppressed?)",
+"已转成装配体“{}”（{} 个零件）：在“装配体多体动力学”里点“用当前文档”就能算": "Converted to assembly “{}” ({} parts): in “Assembly multibody dynamics” click “Use current document” to compute",
+"按现在的姿态建 FreeCAD 装配体：每个连杆一个零件、每个关节一个运动副，质量、质心、惯量按模型文件（MJCF）给的，夹爪两指联动；之后在“装配体多体动力学”里加负载、接触、计算": "Builds a FreeCAD assembly in the current pose: one part per link, one joint per robot joint, mass, centre of mass and inertia as given in the model file (MJCF), gripper fingers coupled; then add loads and contacts and compute in “Assembly multibody dynamics”",
+"没有转成装配体：{}": "Not converted to an assembly: {}",
+"转成装配体（做动力学）": "Convert to assembly (for dynamics)"
 }

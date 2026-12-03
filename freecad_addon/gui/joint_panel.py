@@ -90,6 +90,9 @@ class JointPanel(QtWidgets.QDockWidget):
         self.tpl_list = QtWidgets.QVBoxLayout()
         self.tpl_rest = QtWidgets.QPushButton(T("回到初始姿态"))
         self.tpl_rest.setToolTip(T("模型带的初始姿态（关键帧，一般是 home）；没有就全零"))
+        self.tpl_asm = QtWidgets.QPushButton(T("转成装配体（做动力学）"))
+        self.tpl_asm.setToolTip(T("按现在的姿态建 FreeCAD 装配体：每个连杆一个零件、每个关节一个运动副，"
+                                  "质量、质心、惯量按模型文件（MJCF）给的，夹爪两指联动；之后在“装配体多体动力学”里加负载、接触、计算"))
         self.tpl_rows: dict[str, JointRow] = {}
         self.tpl_boxes: dict[str, QtWidgets.QWidget] = {}
         self.tpl_swap_buttons: dict[str, QtWidgets.QPushButton] = {}
@@ -110,6 +113,7 @@ class JointPanel(QtWidgets.QDockWidget):
         scroll.setWidget(inner)
         tl.addWidget(scroll, 1)
         tl.addWidget(self.tpl_rest)
+        tl.addWidget(self.tpl_asm)
         self.tpl_box.setVisible(False)
         lay.addWidget(self.hint)
         lay.addLayout(self.list)
@@ -128,6 +132,7 @@ class JointPanel(QtWidgets.QDockWidget):
         self.host.listeners.append(self._on_tool)
         self.tpl.currentIndexChanged.connect(lambda *_: self._tpl_rows())
         self.tpl_rest.clicked.connect(lambda *_: self.template_rest())
+        self.tpl_asm.clicked.connect(lambda *_: self.template_to_assembly())
         self.tpl_download.clicked.connect(lambda *_: self.redownload())
         self.downloaded.connect(self._downloaded, QtCore.Qt.QueuedConnection)
         from freecad_addon.fc import template_doc
@@ -499,6 +504,24 @@ class JointPanel(QtWidgets.QDockWidget):
             row.show_angle(angles[name])
         self._judge_swaps()
         self.status.setText(T("模板回到初始姿态"))
+
+    def template_to_assembly(self):
+        """当前模板 → 装配体（问渠 CAD 0.7.3 工业演示）；返回装配体对象，失败返回 None 并在状态栏说明"""
+        import FreeCAD
+
+        from freecad_addon.fc import template_assembly
+
+        key, model = self.current_template()
+        if model is None:
+            return None
+        try:
+            asm = template_assembly.to_assembly(FreeCAD.getDocument(key[0]), key[1])
+        except Exception as exc:  # noqa: BLE001 — 交给状态栏
+            self.status.setText(T(f"没有转成装配体：{exc}"))
+            return None
+        n = sum(1 for o in asm.Group if o.TypeId == "Part::Feature")
+        self.status.setText(T(f"已转成装配体“{asm.Label}”（{n} 个零件）：在“装配体多体动力学”里点“用当前文档”就能算"))
+        return asm
 
     def closeEvent(self, event) -> None:
         if self._on_tool in self.host.listeners:
