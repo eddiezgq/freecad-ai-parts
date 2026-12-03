@@ -130,7 +130,7 @@ class Mesh:
         return idx
 
     def bucket(self, R: float, ix: int, iy: int):
-        """桶 (ix, iy) 的候选三角形序号、去重顶点、每个顶点所在的一条边（本桶边表里的序号、全局序号）（drop 用；按 R 缓存）"""
+        """桶 (ix, iy) 的候选三角形序号、去重顶点、每个顶点所在的一条边（全局边序号）（drop 用；按 R 缓存）"""
         kk = (R, ix, iy)
         b = self._buckets.get(kk)
         if b is not None:
@@ -147,7 +147,7 @@ class Mesh:
         sel = cand[(lo[:, 0] <= bx + cs + R) & (hi[:, 0] >= bx - R) & (lo[:, 1] <= by + cs + R) & (hi[:, 1] >= by - R)]
         tvs = self.tv[sel].ravel()
         vsel, first = np.unique(tvs, return_index=True)
-        b = (sel, vsel, first, 3 * sel[first // 3] + first % 3)      # 最后一项：顶点所在边的全局序号
+        b = (sel, vsel, 3 * sel[first // 3] + first % 3)            # 第三项：每个顶点所在的一条边（全局序号）
         if len(self._buckets) > 400_000:
             self._buckets.clear()
         self._buckets[kk] = b
@@ -270,7 +270,7 @@ def _drop_flat(mesh: Mesh, c: Cutter, P, ix, iy, order, starts, z, cc, nrm, kind
     nv_b = np.array([len(b[1]) for b in bl], np.int64)
     selcat = np.concatenate([b[0] for b in bl])
     vcat = np.concatenate([b[1] for b in bl])
-    vecat = np.concatenate([b[3] for b in bl])
+    vecat = np.concatenate([b[2] for b in bl])
     off_t = np.cumsum(nt_b) - nt_b
     off_v = np.cumsum(nv_b) - nv_b
     nt, nv = nt_b[inv], nv_b[inv]

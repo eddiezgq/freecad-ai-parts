@@ -14,7 +14,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from analysis.cam import finish3d as F  # noqa: E402
+from analysis.cam import finish3d as F
 
 
 def heightfield(f, lo, hi, n):
@@ -45,6 +45,10 @@ def blocks():
     return np.array(T + box(20, 45, 20, 60, 15) + box(60, 85, 15, 40, 10), float)
 
 
+def _both(r: dict) -> list:
+    return r["steep"] + r["shallow"]
+
+
 def main(tol: float) -> None:
     ball = F.Cutter.from_spec({"kind": "ballend", "d": 6})
     big = F.Cutter.from_spec({"kind": "ballend", "d": 12})
@@ -55,11 +59,9 @@ def main(tol: float) -> None:
     blo, bhi = B.bounds()
     runs = [
         ("平行", lambda: F.parallel(M, ball, lo[:2], hi[:2], stepover=F.cusp_stepover(ball, 0.005), tol=tol, floor=fl)),
-        ("陡缓分区", lambda: (lambda r: r["steep"] + r["shallow"])(
-            F.steep_shallow(M, ball, lo[:2], hi[:2], tol=tol, cusp=0.005, floor=fl))),
+        ("陡缓分区", lambda: _both(F.steep_shallow(M, ball, lo[:2], hi[:2], tol=tol, cusp=0.005, floor=fl))),
         ("等残高", lambda: F.scallop(M, ball, lo[:2], hi[:2], tol=tol, cusp=0.005, floor=fl)["paths"]),
-        ("三维残料精加工（参考刀 φ12 球头）", lambda: (lambda r: r["steep"] + r["shallow"])(
-            F.rest_finish(M, big, ball, lo[:2], hi[:2], tol=tol, cusp=0.005, floor=fl))),
+        ("三维残料精加工（参考刀 φ12 球头）", lambda: _both(F.rest_finish(M, big, ball, lo[:2], hi[:2], tol=tol, cusp=0.005, floor=fl))),
         ("清根（平板上两个方块）", lambda: F.pencil(B, ball, blo[:2], bhi[:2], tol=tol, floor=0.0)),
     ]
     print(f"公差 {tol} mm，φ6 球头，CPU 核数 {os.cpu_count()}")
