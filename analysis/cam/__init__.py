@@ -211,12 +211,69 @@ def unknown_gate(unknown_texts, ack):
     return [t for t in uniq if t not in ok], ok
 
 
+def program_filename(item, prog: dict) -> str:
+    """保存的文件名 <零件号>_O<程序号>_<后处理 id>_<哈希前 8 位>.nc（ADR-0163 第 5 节）：同号、不同后处理、改过的程序都不会互相覆盖"""
+    rel = prog["release"]
+    part = re.sub(r"[\\/:*?\"<>|\s]+", "_", str(item or "").strip()).strip("_") or "part"
+    return f"{part}_O{int(rel.get('number', prog.get('number', 1))):04d}_{rel['controller']}_{rel['sha256'][:8]}.nc"
+
+
+def program_number(setup, k: int, default: int, given=None) -> tuple[int, str]:
+    """第 k 个程序（按零件、装夹顺序，从 0 起）的程序号与来源（ADR-0163 第 5 节）：
+    given 是程序本身带的号（外来刀路）；setup["program_numbers"] 是人逐个指定的列表，或企业设置 {"start", "step"}；
+    都没给 → 占位号 default，来源 placeholder（放行清单报未知）。号不是正整数、列表里重号 → 来源 bad / dup（报错误）"""
+    def ok(n):
+        return isinstance(n, int) and not isinstance(n, bool) and n > 0
+
+    if given is not None:
+        return (given, "given") if ok(given) else (default, "bad")
+    pn = setup.get("program_numbers")
+    if isinstance(pn, list):
+        if k >= len(pn):
+            return default, "placeholder"
+        n = pn[k]
+        if not ok(n):
+            return default, "bad"
+        return n, ("dup" if pn.count(n) > 1 else "given")
+    if isinstance(pn, dict):
+        st, sp = pn.get("start"), pn.get("step")
+        if not ok(st) or not ok(sp):
+            return default, "bad"
+        return st + k * sp, "company"
+    if pn is not None:
+        return default, "bad"
+    return default, "placeholder"
+
+
+def _number_checks(prog, ctl) -> list[dict]:
+    """程序号的检查：占位 → 未知；坏号、同号、超过后处理的位数 → 错误（ADR-0163 第 5 节）"""
+    n, src = prog["number"], prog.get("number_src", "given")
+    out = []
+    if src == "placeholder":
+        out.append({"line": None, "level": "unknown", "text": f"程序号没分配，O{n} 是占位：在作业里指定程序号，或在企业设置里写 program_numbers 的起始号与步长"})
+    elif src == "bad":
+        out.append({"line": None, "level": "error", "text": "程序号设置不对：program_numbers 要是正整数列表或 {start, step}（正整数），程序里的号要是正整数"})
+    elif src == "dup":
+        out.append({"line": None, "level": "error", "text": f"同一作业里两个程序都是 O{n}：存进同一目录会分不清，改成不同的号"})
+    from analysis.cam import postcfg
+
+    try:
+        post = postproc.posts().get(ctl)
+        digits = postcfg.resolved(post["cfg"])["program"]["number_digits"] if post else None
+    except Exception:  # noqa: BLE001 — 后处理配置有问题时 render 会报
+        digits = None
+    if digits and n >= 10 ** int(digits):
+        out.append({"line": None, "level": "error", "text": f"程序号 O{n} 超过后处理配置的 {digits} 位"})
+    return out
+
+
 def _release(setup, mach, prog, out):
     """正式程序（ADR-0104 第 4 节）：设置里 post 给了数控系统才出。没跑整机仿真或不通过不出；
     出了以后回读一遍，与整机仿真用的刀路逐段比对，不一致也不出"""
     ctl = setup.get("post")
     if not ctl:
         return
+    out["checks"] += _number_checks(prog, ctl)
     errs = [c for c in out["checks"] if c["level"] == "error"]
     if errs:                                      # 安全底线第 1 条：“有一项不通过”不出程序（ADR-0104），工艺检查的错误也算
         out["release"] = None
@@ -1186,7 +1243,8 @@ def _turn(setup, mach):
         mach = mach2 if (mach2 is not None and side == "left") else mach0      # 两个刀架：背面按通道 2 的刀架算
         specs = given.get(side) if side in given else turn_op_specs(sc)
         cyc = bool(setup.get("cycles")) and not (twin and side == "left")      # 副主轴一侧 Z 反向，不用固定循环
-        prog = {"number": 1001 + k, "title": f"{setup.get('item') or '阶梯轴'} 车削 {title}", "cycles": cyc,
+        pno, psrc = program_number(setup, k, 1001 + k)
+        prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '阶梯轴'} 车削 {title}", "cycles": cyc,
                 "header": {"item": setup.get("item"), "stock": f"Ø{stock_d:g} 棒料" if setup.get("parting") else f"Ø{stock_d:g}×{total + 2 * e:g}"}, "ops": []}
         tools_sim: dict = {}
         sync_info: list = []
@@ -1457,7 +1515,8 @@ def _mill(setup, mach):
         f["tool_d"] = d
         ops.append({"tool": {"n": n, "name": ("麻花钻" if kind == "holes" else "立铣刀") + f" Ø{d:g}", "d": d},
                     "spindle": {"rpm": round(rpm)}, "moves": mv, "title": name})
-    prog = {"number": 5001, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
+    pno, psrc = program_number(setup, 0, 5001)
+    prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
     checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
@@ -1480,7 +1539,7 @@ def _mill(setup, mach):
         checks += [c for c in cl if c["level"] == "error"]
     pw, pdet = power.check(setup.get("kienzle"), mach, items)
     checks += pw
-    out = {"title": "铣削", "number": 5001, "gcode": g, "time": tm, "checks": checks, "power": pdet,
+    out = {"title": "铣削", "number": prog["number"], "gcode": g, "time": tm, "checks": checks, "power": pdet,
            "sim": {"over_cells": s.get("over", 0), "under_cells": under, "dev_min_mm": round(s.get("dev_min", 0.0), 4),
                    "dev_max_mm": round(s.get("dev_max", 0.0), 4), "ap_max_mm": round(s["ap_max"], 3), "cell_mm": round(s["h"], 4)},
            "tools": {str(k): v for k, v in tools.items()},
@@ -1501,7 +1560,8 @@ def _program(setup, mach):
     """中间格式程序（ADR-0104：FreeCAD CAM 的 2.5 轴刀路换过来，freecad_addon/fc/cam_fc.py）→ 同一套仿真、整机仿真、后处理"""
     if mach["kind"] != "mill":
         raise SetupError(f"{mach['name']} 不是铣床 / 加工中心")
-    prog = setup.get("program") or {}
+    prog = dict(setup.get("program") or {})
+    prog["number"], prog["number_src"] = program_number(setup, 0, 6001, prog.get("number"))
     ops = prog.get("ops") or []
     if not ops:
         raise SetupError("program 里没有工序")
@@ -1596,7 +1656,7 @@ def _program(setup, mach):
     checks += [c for c in cl if c["level"] != "error"]
     if not setup.get("machine_sim"):
         checks += [c for c in cl if c["level"] == "error"]
-    out = {"title": prog.get("title") or "外来刀路", "number": prog.get("number", 6001), "gcode": g, "time": tm, "checks": checks,
+    out = {"title": prog.get("title") or "外来刀路", "number": prog["number"], "gcode": g, "time": tm, "checks": checks,
            "power": {"status": "unknown"}, "sim": {"ap_max_mm": round(s["ap_max"], 3), "cell_mm": round(s["h"], 4),
                                                    **({"removed_mm3": round(s["removed_mm3"], 1)} if "removed_mm3" in s else {}),
                                                    **({"adaptive": adaptive} if adaptive else {})},
@@ -1670,7 +1730,8 @@ def _millturn(setup, mach):
 
     if mach["kind"] != "mill_turn":
         raise SetupError(f"{mach['name']} 不是车铣中心")
-    prog = setup.get("program") or {}
+    prog = dict(setup.get("program") or {})
+    prog["number"], prog["number_src"] = program_number(setup, 0, 3001, prog.get("number"))
     ops = prog.get("ops") or []
     if not ops:
         raise SetupError("program 里没有工序")
@@ -1722,7 +1783,7 @@ def _millturn(setup, mach):
         extra += [c for c in mres["issues"] if c["level"] == "error"]
         checks.append({"line": None, "level": "unknown",
                        "text": "车铣的铣削段在车完的外形上按三向 dexel 算去料：每段切深、切宽没量，刀杆与剩余材料的碰撞没查"})
-    out = {"title": prog.get("title") or "车铣", "number": prog.get("number", 3001), "gcode": g, "time": tm, "checks": checks,
+    out = {"title": prog.get("title") or "车铣", "number": prog["number"], "gcode": g, "time": tm, "checks": checks,
            "power": {"status": "unknown"}, "sim": {"mill_removed_mm3": round(mres["removed_mm3"], 1), "profile": prof},
            "replay_in": {"kind": "turn", "stock": st, "tools": {str(k): v for k, v in turn_tools.items()},
                          "mill_tools": {str(k): v for k, v in mill_tools.items()}}}

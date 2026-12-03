@@ -68,7 +68,8 @@ def test_turn_tree_draft_confirm_calculate_and_reload(tmp_path):
         assert fps == [p["machine_sim"]["fingerprint"] for p in sample["programs"]]
         assert json.loads(job.Programs) == {} and json.loads(job.Result)["unconfirmed"]    # 未知项没逐条确认，不能保存（书稿 P0-3）
         r = _ack_and_recalc(CO, job, r)          # 未知项逐条勾选确认后重算，正式程序才能保存（书稿 P0-3）
-        assert sorted(json.loads(job.Programs)) == ["O1001_fanuc.nc", "O1002_fanuc.nc"]
+        # 文件名：零件名_O程序号_后处理_哈希前 8 位（ADR-0163 第 5 节）
+        assert [n.split("_O", 1)[1][:10] for n in sorted(json.loads(job.Programs))] == ["1001_fanuc", "1002_fanuc"]
         # 存盘再打开：树、刀路、结果都在
         f = tmp_path / "shaft-cam.FCStd"
         doc.saveAs(str(f))
@@ -252,9 +253,10 @@ def test_panels_edit_confirm_calculate_save(gui, tmp_path):
         assert jp.save.isEnabled(), jp.status.text()
         files = jp.save_to(tmp_path)
         names = {f.name for f in files}
-        assert {"O1001_fanuc.nc", "O1002_fanuc.nc", "工艺卡与程序单.docx"} <= names
+        ncs = sorted(n for n in names if n.endswith(".nc"))
+        assert [n.split("_O", 1)[1][:10] for n in ncs] == ["1001_fanuc", "1002_fanuc"] and "工艺卡与程序单.docx" in names
         # 程序对比（Q6b）：同一个程序报“刀路相同”；改一个进给报出来，报告窗口能打开
-        a = tmp_path / "O1001_fanuc.nc"
+        a = tmp_path / ncs[0]
         assert "刀路相同" in jp.compare_files(a, a)
         txt = a.read_text(encoding="utf-8")
         import re as _re

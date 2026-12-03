@@ -17,6 +17,7 @@ import math
 from datetime import UTC, datetime
 from pathlib import Path
 
+from analysis.cam import progsheet as PS
 from analysis.cam import tools as TL
 from assist.fea_report import Ledger, fingerprint
 
@@ -48,11 +49,32 @@ TXT = {
     "src_legend": ("数的出处：规则 = 刀具样本；示意 = 教学示意值，待确认；AI = 大模型给的；学习 = 学习型推荐给的；人改 = 人在界面改过。",
                    ("Source of values: rule = tool catalogue; teaching = teaching value, to confirm; AI = language model; "
                     "learned = learned recommender; edited = changed by a person.")),
-    "tool_cols": (["刀号", "刀具库 id", "名称", "种类", "直径 / 刀片", "刀长 mm", "出处"],
-                  ["T", "Library id", "Name", "Kind", "Dia. / insert", "Length mm", "Source"]),
+    "tool_cols": (["刀号", "刀具库 id", "名称", "种类", "直径 / 刀片", "刀长 mm", "出处", "H", "D"],
+                  ["T", "Library id", "Name", "Kind", "Dia. / insert", "Length mm", "Source", "H", "D"]),
+    "hd_note": ("H、D 是程序里用到的长度、半径补偿号（从程序正文读出，不由人填）；“—”= 程序里没有。",
+                "H and D are the length and radius offset numbers used in the program (read from the program text, not typed in); \"—\" = not in the program."),
+    "hd_lathe": ("车床 T 指令四位 Tttoo 的后两位是刀补号（长度与刀尖半径共用），列在 D。",
+                 "Lathe: the last two digits of Tttoo are the offset number (lengths and nose radius together), listed under D."),
+    "stock": ("毛坯", "Stock"), "stock_unknown": ("未知（读不出毛坯尺寸）", "unknown (stock size not readable)"),
+    "zero": ("工件零点", "Work zero"),
+    "zero_cols": (["程序", "坐标系", "零点在毛坯上的位置", "work_offset_mm（工件零点在机床上）"],
+                  ["Program", "Work coordinate system", "Zero on the stock", "work_offset_mm (work zero on the machine)"]),
+    "no_wcs": ("程序里没有 G54–G59（用机床当前坐标系）", "no G54–G59 in the program (machine's current system)"),
+    "insp": ("检验计划", "Inspection plan"),
+    "insp_none": ("未知：没有检验计划", "Unknown: no inspection plan"),
+    "insp_note": ("特性与公差由起草列出；量具、频次由人填，空着的是还没填。", "Characteristics and tolerances are drafted; gauges and frequency are filled in by a person — blank means not filled yet."),
+    "insp_cols": (["序", "特性", "公差", "量具", "频次"], ["#", "Characteristic", "Tolerance", "Gauge", "Frequency"]),
     "prog_cols": (["程序", "装夹", "行数", "切削 s", "快移 s", "换刀 s", "合计 s", "错误", "提示", "未知"],
                   ["Program", "Setup", "Lines", "Cut s", "Rapid s", "Tool s", "Total s", "Errors", "Warnings", "Unknown"]),
     "sign_cols": (["编制", "审核", "批准"], ["Prepared", "Reviewed", "Approved"]),
+    "cam_ver": ("问渠CAM 版本", "WenQuest CAM version"), "drawing_rev": ("零件图版本", "Drawing revision"),
+    "not_given": ("未填", "not given"),
+    "ident": ("程序身份", "Program identity"),
+    "ident_note": ("程序的身份是文件规范文本的 SHA-256（换行统一、去行尾空白）：手改一个字也会变；仿真指纹只说明仿真查过什么。",
+                   ("A program's identity is the SHA-256 of its canonical text (line endings unified, trailing blanks removed): any edit changes it; "
+                    "the simulation fingerprint only says what the simulation checked.")),
+    "ident_cols": (["程序号", "文件名", "SHA-256（前 16 位）", "整机仿真指纹"], ["Program", "File name", "SHA-256 (first 16)", "Simulation fingerprint"]),
+    "hash_full": ("附：程序 SHA-256 全长", "Appendix: full program SHA-256"),
     "time_lb": ("时间只是下限（≥）：机床文件没有加速度，没算加减速、拐角降速；真实时间只会更长。",
                 "Times are lower bounds (≥): the machine file has no acceleration, so acceleration and corner slow-down are not included; real times are longer."),
     "pass": ("在样本范围内", "within catalogue"), "unknown": ("待确认（样本没有该材料组）", "to confirm (no catalogue data)"),
@@ -99,7 +121,8 @@ OP_EN = [(r"^粗车外圆$", "Rough turning"), (r"^精车外圆$", "Finish turni
          (r"^学习型推荐（(.+)，模型 (\w+)）$", r"Learned recommender (\1, model \2)"),
          (r"^学习型推荐（(.+)，没报模型哈希）$", r"Learned recommender (\1, no model hash)"),
          (r"^规则（起草客户端）$", "Rules (drafting client)"), (r"^人工起草（(.+)）$", r"Drafted by hand (\1)"),
-         (r"^起草者没记录（旧文档）$", "Drafter not recorded (older document)")]
+         (r"^起草者没记录（旧文档）$", "Drafter not recorded (older document)"),
+         (r"^未定（未放行）$", "Not set (not released)")]
 
 
 def _tr(text, lang):
@@ -128,7 +151,7 @@ def _rpm(vc, d, cap):
     return min(1000.0 * vc / (math.pi * d), cap) if d else None
 
 
-def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str | None = None, revision: str = "草稿",
+def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str | None = None, revision: str = "未定（未放行）",
                today=None, company: str | None = None) -> dict:
     """draft：assist.cam_process.draft 的结果；result：analysis.cam.run(draft["setup"] + post) 的结果。
     写 out（.docx）与旁边的 *.ledger.json。"""
@@ -185,11 +208,14 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
     head = [(_x("part", lang), setup.get("item") or "—"),
             (_x("material", lang), f"{setup.get('kienzle') or '—'} · ISO {draft['iso_group']}"),
             (_x("machine", lang), f"{m['id']} {m['name']}"),
+            (_x("stock", lang), _stock(progs, L, lang)),
             (_x("post", lang), post), (_x("sim", lang), simtxt),
             (_x("number", lang), number or ("未编号" if lang == "zh" else "unnumbered")),
             (_x("rev", lang), _tr(revision, lang)), (_x("date", lang), today.isoformat()),
             (_x("by", lang), _drafter(draft, lang)), (_x("confirmed", lang), draft.get("confirmed") or _x("not_confirmed", lang))]
-    for v in (simtxt, today.isoformat(), post):
+    cver = (rel or {}).get("cam_version") or _cam_version()            # ADR-0163 第 5 节：问渠CAM 版本、零件图版本
+    head += [(_x("cam_ver", lang), cver), (_x("drawing_rev", lang), setup.get("drawing_rev") or _x("not_given", lang))]
+    for v in (simtxt, today.isoformat(), post, cver, str(setup.get("drawing_rev") or "")):
         L.labels.append(v)
     doc.add_heading(_x("head", lang), level=1)
     table(["", ""], head)
@@ -225,6 +251,20 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
     # 3. 刀具清单
     doc.add_heading(_x("tools", lang), level=1)
     mtools = (setup.get("machine_sim") or {}).get("tools") or {}
+    lathe = data.get("mode") != "mill"
+    hd: dict = {}                                       # ADR-0163 第 5 节：H、D 从程序正文里抽
+    for p in progs:
+        for tn, v in PS.offsets((p.get("release") or {}).get("text") or p.get("gcode") or "", lathe=lathe).items():
+            e = hd.setdefault(tn, {"H": [], "D": []})
+            for k in ("H", "D"):
+                e[k] += [n for n in v[k] if n not in e[k]]
+
+    def hdcell(tn, k):
+        ns = (hd.get(int(tn)) or {}).get(k) or []
+        v = " / ".join(f"{n:02d}" for n in ns) or "—"
+        L.labels.append(v)
+        return v
+
     trows = []
     for tno in sorted(mtools, key=int):
         e = mtools[tno]
@@ -240,9 +280,11 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
         length = L.num("draft", f"/setup/machine_sim/tools/{tno}/length_mm") if "length_mm" in e else "—"
         src = t["source"]
         trows.append([f"T{int(tno):02d}", t["id"], _tr(t.get("name", ""), lang), KIND[t["kind"]][LANGS.index(lang)], dia, length,
-                      _tr(f"{src['kind']} · {src['ref']}", lang)])
+                      _tr(f"{src['kind']} · {src['ref']}", lang), hdcell(tno, "H"), hdcell(tno, "D")])
         L.labels += [t["id"], f"T{int(tno):02d}"]
     table(TXT["tool_cols"][LANGS.index(lang)], trows)
+    doc.add_paragraph(_x("hd_note", lang) + ((" " if lang == "en" else "") + _x("hd_lathe", lang) if lathe and
+                                            any(v["D"] for v in hd.values()) else ""))
     # 4. 程序单
     doc.add_heading(_x("progs", lang), level=1)
     prow = []
@@ -260,6 +302,8 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
         lower_bound = lower_bound or lb
         L.labels.append(f"O{p.get('number', pi + 1)}")
     table(TXT["prog_cols"][LANGS.index(lang)], prow)
+    _identity(doc, progs, setup, L, lang, table)
+    _zero_section(doc, progs, L, lang, table)
     if lower_bound:
         doc.add_paragraph(_x("time_lb", lang))
     sep = "；" if lang == "zh" else "; "
@@ -280,8 +324,16 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
     for n in draft["notes"] or [_x("none", lang)]:
         doc.add_paragraph(_tr(n, lang), style="List Bullet")
         L.labels.append(n)
+    _inspection(doc, setup, L, lang, table)
     doc.add_heading(_x("sign", lang), level=1)
     table(TXT["sign_cols"][LANGS.index(lang)], [["", "", ""]])
+    full = [(f"O{p['release'].get('number', p.get('number'))}", p["release"]["sha256"]) for p in progs
+            if p.get("release") and p["release"].get("sha256")]
+    if full:
+        doc.add_heading(_x("hash_full", lang), level=2)
+        for n, h in full:
+            doc.add_paragraph(f"{n}  {h}")
+            L.labels.append(h)
     doc.save(out)
     ledger = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "lang": lang,
               "draft_fingerprint": fingerprint(draft), "numbers": L.entries, "labels": L.labels}
@@ -362,6 +414,78 @@ def _cert_section(doc, draft, L, lang, table):
     doc.add_heading(_x("cert", lang), level=1)
     doc.add_paragraph(_x("cert_note", lang))
     table(TXT["cert_cols"][LANGS.index(lang)], rows)
+
+
+def _stock(progs, L, lang) -> str:
+    """毛坯尺寸（ADR-0163 第 5 节）：各次装夹的毛坯一样就印一个，不一样逐个印；读不出写“未知”"""
+    seen = []
+    for p in progs:
+        ri = p.get("replay_in") or {}
+        t = PS.stock_text(ri.get("stock"), ri.get("kind"))
+        if t and t not in seen:
+            seen.append(t)
+            L.labels.append(t)
+    return ("；" if lang == "zh" else "; ").join(_tr(t, lang) for t in seen) if seen else _x("stock_unknown", lang)
+
+
+def _zero_section(doc, progs, L, lang, table):
+    """工件零点（ADR-0163 第 5 节）：每个程序一行——坐标系号（从程序读）、零点在毛坯上的位置、work_offset_mm（整机仿真用的）"""
+    rows = []
+    for pi, p in enumerate(progs):
+        ri = p.get("replay_in") or {}
+        text = (p.get("release") or {}).get("text") or p.get("gcode") or ""
+        wcs = PS.work_coords(text)
+        pos = PS.zero_text(ri.get("stock"), ri.get("kind"))
+        off = (((ri.get("machine") or {}).get("cfg")) or {}).get("work_offset_mm")
+        offt = ("[" + ", ".join(f"{float(v):g}" for v in off) + "]") if off else _x("not_given", lang)
+        rows.append([f"O{p.get('number', pi + 1)}", " ".join(wcs) or _x("no_wcs", lang), _tr(pos, lang) if pos else _x("not_given", lang), offt])
+        L.labels += [*wcs, offt] + ([pos] if pos else [])
+    doc.add_heading(_x("zero", lang), level=2)
+    table(TXT["zero_cols"][LANGS.index(lang)], rows)
+
+
+def _inspection(doc, setup, L, lang, table):
+    """检验计划（ADR-0163 第 5 节）：setup["inspection"] = [{feature, tolerance, gauge?, frequency?}]；
+    特性、公差由起草列出，量具、频次人填（空着就空着，不代填）；没有 → “未知：没有检验计划”"""
+    doc.add_heading(_x("insp", lang), level=1)
+    rows = []
+    for i, c in enumerate(setup.get("inspection") or []):
+        if not isinstance(c, dict) or not c.get("feature"):
+            continue
+        rows.append([i + 1, _tr(c["feature"], lang), str(c.get("tolerance") or "—"), _tr(c.get("gauge") or "", lang),
+                     _tr(c.get("frequency") or "", lang)])
+        L.labels += [str(v) for v in (c["feature"], c.get("tolerance"), c.get("gauge"), c.get("frequency")) if v]
+    if not rows:
+        doc.add_paragraph(_x("insp_none", lang))
+        return
+    doc.add_paragraph(_x("insp_note", lang))
+    table(TXT["insp_cols"][LANGS.index(lang)], rows)
+
+
+def _cam_version() -> str:
+    from analysis.cam import postproc
+
+    return postproc.cam_version()
+
+
+def _identity(doc, progs, setup, L, lang, table):
+    """程序单：每个程序一行——程序号、文件名、SHA-256 前 16 位、仿真指纹（ADR-0163 第 5 节）"""
+    from analysis import cam
+
+    rows = []
+    for p in progs:
+        rel = p.get("release")
+        if not rel or not rel.get("sha256"):
+            continue
+        fn = cam.program_filename(setup.get("item"), p)
+        n = f"O{rel.get('number', p.get('number'))}"
+        rows.append([n, fn, rel["sha256"][:16], rel.get("fingerprint") or "—"])
+        L.labels += [n, fn, rel["sha256"][:16], str(rel.get("fingerprint") or "")]
+    if not rows:
+        return
+    doc.add_heading(_x("ident", lang), level=2)
+    doc.add_paragraph(_x("ident_note", lang))
+    table(TXT["ident_cols"][LANGS.index(lang)], rows)
 
 
 def _figures(doc, draft, data, lib, L, lang, out):

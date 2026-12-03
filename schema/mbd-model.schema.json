@@ -1992,6 +1992,67 @@
           },
           {
             "type": "object",
+            "description": "实体（ADR-0170）：闭合三角网格，可以不凸（法向朝外、逆时针，每条边正好两个三角形共用）。与实体、平面、球接触；检测按“采样点进对方实体”（顶点 + 边上采样点）",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "body": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_\\-]{0,63}$",
+                "description": "构件 id；地面写 ground"
+              },
+              "type": {
+                "const": "solid"
+              },
+              "vertices_mm": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 20000,
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "faces": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 40000,
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "sample_spacing_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "边上加采样点的间距（可选；不给只用网格顶点）"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "body",
+              "vertices_mm",
+              "faces"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
             "description": "盘形凸轮（ADR-0147）：由运动规律 + 基圆 + 滚子半径生成实际轮廓（对心直动滚子从动件），内核按密点周期三次样条当成 curve 用；建模时报压力角、最小曲率半径",
             "properties": {
               "id": {
@@ -2103,7 +2164,7 @@
     "contacts": {
       "type": "array",
       "maxItems": 500,
-      "description": "接触对（D3）：法向力 F = max(0, k·δ^e + STEP(δ, 0, 0, d, c)·δ̇)（δ 穿透深度，δ̇ 穿透速度），摩擦按切向滑动速度光滑过渡（同运动副摩擦）",
+      "description": "接触对（D3）：法向力 F = max(0, k·δ^e + STEP(δ, 0, 0, d, c)·δ̇)（δ 穿透深度，δ̇ 穿透速度），摩擦按切向滑动速度光滑过渡（同运动副摩擦）；实体（solid）能与实体、平面、球配对（ADR-0170）",
       "items": {
         "type": "object",
         "properties": {

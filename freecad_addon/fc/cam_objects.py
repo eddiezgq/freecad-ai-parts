@@ -1660,6 +1660,7 @@ def build_setup(job) -> dict:
 
 def calculate(job) -> dict:
     """计算并检查。全部工序确认后才出正式程序（给数控系统）；还有草稿时只仿真"""
+    from analysis import cam
     from freecad_addon.core import cam_study as S
 
     setup = build_setup(job)
@@ -1681,7 +1682,7 @@ def calculate(job) -> dict:
             if p.get("release"):
                 p["checks"].append({"line": None, "level": "warn",
                                     "text": f"正式程序算出来了，但还有 {len(pend)} 项未知项没逐条确认：在检查列表里逐条勾选、点“确认勾选的未知项并重算”后才能保存"})
-    progs = {f"O{int(p.get('number', 1)):04d}_{p['release']['controller']}.nc": p["release"]["text"]
+    progs = {cam.program_filename(job.Item, p): p["release"]["text"]
              for p in r["data"]["programs"] if p.get("release") and not pend}
     job.Programs = json.dumps(progs, ensure_ascii=False)
     if job.Kind == "turn":                        # B 轴车削：每道车削工序 B 转了多少（ADR-0106 C4d）
@@ -1711,6 +1712,7 @@ def calculate(job) -> dict:
 
 def _mill_deviation_checks(job, r, progs):
     """铣削程序按回放的 dexel 切一遍，与零件模型比：过切 → 错误、不出正式程序；多留 → 提示"""
+    from analysis import cam
     from analysis.cam import machines
     from analysis.cam import replay as R
     from freecad_addon.fc import cam_deviation as CD
@@ -1723,7 +1725,7 @@ def _mill_deviation_checks(job, r, progs):
         extra = CD.checks_for(job, rp, p.get("side", ""))
         p["checks"] += extra
         if any(c["level"] == "error" for c in extra) and p.get("release"):
-            progs.pop(f"O{int(p.get('number', 1)):04d}_{p['release']['controller']}.nc", None)
+            progs.pop(cam.program_filename(job.Item, p), None)
             p["release"] = None
             p["checks"].append({"line": None, "level": "error", "text": "三维比对有过切，程序没有输出（改好再算）"})
 

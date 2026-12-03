@@ -1581,3 +1581,19 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - AI 记录：用了客户端就把请求全文与 SHA-256、原始回答、提供方、模型、提示词版本、响应号、`source_kind` 追加到 `<作业名>.cam-ai.jsonl`，每条带上一条的哈希；加工树默认就写（FreeCAD 文件旁边，文档没保存时放 `FAP_CAM_AI_DIR`，缺省 `~/.freecad-ai-parts/cam-ai/`），作业的 `DraftInfo` 存路径与最后一条的哈希。工艺卡“起草”栏的响应号在记录里找不到时注明“AI 记录缺失”。
 - AI 文字：理由 200 字、总说明 400 字，超了截断并注明；含保证或免核对说法的句子（短语表 `assist/cam_text_rules.json`，中英各一份）删去，notes 写明（不引原句）。工艺卡把 AI 理由与总说明放进单列、带底色的“AI 写的，未核对”；程序或人写的理由仍在工序表。“确认”栏写确认人与时间（`confirm(op, by)`，缺省取 `FAP_USER`、再取登录用户名），删去“加工树（人已确认）”的写法。AI 文字不进设置、不进程序（标准题 CAM-255）。
 - 标准题 `tests/test_cam_contract_0163.py`、`tests/test_fc_cam_contract_0163.py`，验证手册 CAM-250 起。例子 01–03 的工艺卡样张 PDF 要用 FreeCAD 与 LibreOffice 重生成，本环境没有，留到下次出样张时；`results.json` 的数不变。
+
+### 《CAM》书查出的问题 ADR-0163 实现 ②（一）：程序身份、程序号、文件名（2026-12-03，不改决策、不改 schema）
+
+- 身份：`postproc.program_sha256` 按规范文本（换行统一 `\n`、去行尾空白、去末尾空行后补一个 `\n`）算 SHA-256；每个正式程序 `release` 带 `sha256`、`cam_version`、`number`。程序头仍写问渠CAM 版本（#925）与仿真指纹，不写自身哈希。ADR-0104 文末追加更正。
+- 程序号：`setup.program_numbers` 可写人逐个指定的列表（按零件、装夹顺序），或企业设置 `{start, step}`；外来刀路、车铣的 `program.number` 照用。都没给 → 照旧占位号（车 1001 起、铣 5001、外来 6001、车铣 3001），放行清单报未知“程序号没分配，O… 是占位”，按 P0-3 要逐条确认后才能保存。坏号、同一作业同号、超过后处理 `program.number_digits` → 错误，不出程序。ADR 写的 `program.number` 在车、铣模式里没有 `program` 对象，所以用 `program_numbers` 一个键兼管——本实现的定法。
+- 文件名：`<零件名>_O<程序号>_<后处理 id>_<哈希前 8 位>.nc`（`cam.program_filename`；零件名去掉文件名不能用的字符与空白，没写用 part）。保存（`cam_study.save`）与加工树的 `Programs` 都按它，同号、换后处理、改过的程序不互相覆盖。例子目录里的旧样张文件名不动，下次出样张时重生成。
+- 工艺卡：基本信息加“问渠CAM 版本”“零件图版本”（作业 `drawing_rev`，没填写“未填”）；版本栏缺省“未定（未放行）”；程序单后加“程序身份”表（程序号、文件名、SHA-256 前 16 位、仿真指纹）与全长哈希附录。
+- 不在本 PR（实现 ②（二））：毛坯尺寸、工件零点、H / D 列、检验计划；工时导出到数字工厂。
+- 标准题 `tests/test_cam_identity_0163.py`，验证手册 CAM-260 起。
+
+### 《CAM》书查出的问题 ADR-0163 实现 ②（二）：程序单要素与工时导出（2026-12-03，不改决策、不改 schema）
+
+- 新模块 `analysis/cam/progsheet.py`（纯函数）：从放行程序正文（去掉括号、分号注释）读坐标系号（G54–G59、G54.1 Pn、西门子 G505–G599；G50 限速、G500 取消不算）与每把刀的 H、D 补偿号（铣：T 之后的 H、D；车 FANUC 一类：Tttoo 后两位是刀补号，记在 D）；毛坯尺寸、零点在毛坯上的位置按程序坐标约定写文字。程序里没有的不写。
+- 工艺卡：基本信息加“毛坯”；刀具清单加 H、D 两列（“—”= 程序里没有）；程序单后加“工件零点”表（程序号、坐标系、零点在毛坯上的位置、`work_offset_mm`——取整机仿真实际用的值，没有写“未填”）；审核前加“检验计划”一节：作业 `inspection: [{feature, tolerance, gauge?, frequency?}]`，量具、频次人填，空着不代填，没有写“未知：没有检验计划”。起草程序目前读不出零件的公差，所以特性与公差由作业给——从零件模型的公差起草留到零件模型带公差（PMI）时再做。
+- 工时导出：`cam_study.routing(result, 工序名, setup_min=, setup_source=human|history)`，每次装夹一条 `{operation, minutes（单件程序时间，分）, machine, program, program_s, time_model, file, sha256, tools, cam_version, fingerprint, setup_source, setup_min?}`；有未确认未知项或没放行的程序不导出；没给准备时间不写、来源 unknown。这些记录直接放进 `factory_link.payload` 自制件的 `routing`，与 `[工序, 分钟]` 混用；数字工厂 `hub/products._routing` 只取工序与分钟（兼容旧格式），其余原样记进产品规格的 `cam`（`products.cam_records(自制件)`）。费率、成本工厂算。
+- 标准题 `tests/test_cam_sheet_0163.py`、`factory/digital/tests/test_products.py::test_build_accepts_cam_routing_records`，验证手册 CAM-265 起。
