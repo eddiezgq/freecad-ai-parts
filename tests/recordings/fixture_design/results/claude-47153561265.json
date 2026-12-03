@@ -1,0 +1,1181 @@
+[
+ {
+  "part": "箱体 A",
+  "rounds": [
+   {
+    "provider": "claude",
+    "model": "claude-sonnet-5-5",
+    "candidates": [
+     {
+      "candidate": {
+       "name": "底面-前面-左面",
+       "datums": [
+        "bottom",
+        "front",
+        "left"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 3,
+       "reason": "底面最大最平整作第一基准，3点分散；前面（150长边）作第二基准，两点相距远；左面（短面）放1点作第三基准。加工面back不放定位点也不压紧，从顶面向下压紧。",
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          10,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          140,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          90,
+          90,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "front",
+         "point": [
+          15,
+          0,
+          40
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "front",
+         "point": [
+          135,
+          0,
+          40
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          50,
+          40
+         ]
+        }
+       ]
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 1,
+       "fixture_element.fap-generated.sb-100x50x40-dc7c79": 2,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 2,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 3
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (2, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (5, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (4, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (3, 2) 孔装 支承块 fixture_element.fap-generated.sb-100x50x40-dc7c79，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 270°。",
+       "B2：在底板第 (5, 2) 孔装 支承块 fixture_element.fap-generated.sb-100x50x40-dc7c79，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 270°。",
+       "C1：在底板第 (2, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 90°。",
+       "压紧：在底板第 (3, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "压紧：在底板第 (4, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "压紧：在底板第 (5, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "底面-前面-左面"
+     },
+     {
+      "candidate": {
+       "name": "底面-左面-前面",
+       "datums": [
+        "bottom",
+        "left",
+        "front"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 2,
+       "reason": "底面作第一基准；左面作第二基准，两点沿y方向分开并避开加工面边缘；前面放1点作第三基准。顶面压紧。",
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          10,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          140,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          90,
+          90,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "left",
+         "point": [
+          0,
+          15,
+          40
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "left",
+         "point": [
+          0,
+          80,
+          40
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "front",
+         "point": [
+          75,
+          0,
+          40
+         ]
+        }
+       ]
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.sb-100x50x40-dc7c79": 1,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (4, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (4, 5) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (4, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "B2：在底板第 (3, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "C1：在底板第 (5, 4) 孔装 支承块 fixture_element.fap-generated.sb-100x50x40-dc7c79，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 0°。",
+       "压紧：在底板第 (1, 5) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 0°。",
+       "压紧：在底板第 (4, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "底面-左面-前面"
+     }
+    ]
+   }
+  ],
+  "first_candidate_passed": true,
+  "passed_after_revision": true
+ },
+ {
+  "part": "箱体 B",
+  "rounds": [
+   {
+    "provider": "claude",
+    "model": "claude-sonnet-5-5",
+    "candidates": [
+     {
+      "candidate": {
+       "name": "方案1 底面/前面/左面",
+       "datums": [
+        "bottom",
+        "front",
+        "left"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 3,
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          30,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          170,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          100,
+          110,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "front",
+         "point": [
+          30,
+          0,
+          30
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "front",
+         "point": [
+          170,
+          0,
+          30
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          60,
+          30
+         ]
+        }
+       ],
+       "reason": "底面最大作第一基准，3点分散成大三角形；前面（长边）作第二基准2点相距140mm；左面作第三基准，与加工面right相对，定位点不在加工面上；从top向下压紧，不在加工面上压紧。"
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+       "fixture_element.fap-generated.cs-80x30x30-6db4f5": 1,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (2, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (5, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (2, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "B2：在底板第 (5, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "C1：在底板第 (1, 3) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 0°。",
+       "压紧：在底板第 (1, 4) 孔装 压板 fixture_element.fap-generated.cs-80x30x30-6db4f5，逆时针转 0°。",
+       "压紧：在底板第 (4, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "压紧：在底板第 (5, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "方案1 底面/前面/左面"
+     },
+     {
+      "candidate": {
+       "name": "方案2 底面/后面/左面",
+       "datums": [
+        "bottom",
+        "back",
+        "left"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 4,
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          30,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          170,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          100,
+          110,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "back",
+         "point": [
+          30,
+          120,
+          30
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "back",
+         "point": [
+          170,
+          120,
+          30
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          60,
+          30
+         ]
+        }
+       ],
+       "reason": "备选：以后面作第二基准，其余同方案1，4点压紧top更稳。"
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 4
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (5, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (2, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (5, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "B2：在底板第 (2, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "C1：在底板第 (6, 3) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 0°。",
+       "压紧：在底板第 (2, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "压紧：在底板第 (3, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "压紧：在底板第 (4, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "压紧：在底板第 (5, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "方案2 底面/后面/左面"
+     }
+    ]
+   }
+  ],
+  "first_candidate_passed": true,
+  "passed_after_revision": true
+ },
+ {
+  "part": "箱体 C（高）",
+  "rounds": [
+   {
+    "provider": "claude",
+    "model": "claude-sonnet-5-5",
+    "candidates": [
+     {
+      "candidate": {
+       "name": "底面-前面-左面",
+       "datums": [
+        "bottom",
+        "front",
+        "left"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 3,
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          10,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          110,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          60,
+          70,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "front",
+         "point": [
+          15,
+          0,
+          30
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "front",
+         "point": [
+          105,
+          0,
+          70
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          40,
+          50
+         ]
+        }
+       ],
+       "reason": "back、right 是加工面，不能作基准或压紧。底面较大且未加工，作第一基准；顶面与它相对，可压紧且不是加工面。前面最长，作第二基准，两点间距大。左面作第三基准。切削力指向 back 和 right，由前面和左面的定位点承受。"
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 1,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.sb-100x50x40-dc7c79": 1,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 2,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 3
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (2, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (4, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (3, 2) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "B2：在底板第 (4, 2) 孔装 支承块 fixture_element.fap-generated.sb-100x50x40-dc7c79，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 270°。",
+       "C1：在底板第 (2, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 90°。",
+       "压紧：在底板第 (1, 4) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 0°。",
+       "压紧：在底板第 (3, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "压紧：在底板第 (6, 3) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 180°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "底面-前面-左面"
+     },
+     {
+      "candidate": {
+       "name": "底面-左面-前面",
+       "datums": [
+        "bottom",
+        "left",
+        "front"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 2,
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          10,
+          10,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          10,
+          70,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          100,
+          40,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "left",
+         "point": [
+          0,
+          12,
+          30
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "left",
+         "point": [
+          0,
+          68,
+          75
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "front",
+         "point": [
+          60,
+          0,
+          50
+         ]
+        }
+       ],
+       "reason": "备选：以左面作第二基准，前面作第三基准。底面三点围成的三角形较大。"
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 4,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+       "fixture_element.fap-generated.sb-100x50x40-dc7c79": 1,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (4, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (3, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (5, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "B2：在底板第 (3, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，其上 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "C1：在底板第 (5, 3) 孔装 支承块 fixture_element.fap-generated.sb-100x50x40-dc7c79，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 0°。",
+       "压紧：在底板第 (3, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "压紧：在底板第 (4, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "底面-左面-前面"
+     }
+    ]
+   }
+  ],
+  "first_candidate_passed": true,
+  "passed_after_revision": true
+ },
+ {
+  "part": "板 D",
+  "rounds": [
+   {
+    "provider": "claude",
+    "model": "claude-sonnet-5-5",
+    "candidates": [
+     {
+      "candidate": {
+       "name": "方案1 底面-前面-左面",
+       "datums": [
+        "bottom",
+        "front",
+        "left"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 3,
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          50,
+          50,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          250,
+          50,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          150,
+          150,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "front",
+         "point": [
+          50,
+          0,
+          10
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "front",
+         "point": [
+          250,
+          0,
+          10
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          100,
+          10
+         ]
+        }
+       ],
+       "reason": "最大平整面bottom作第一基准，3点大三角形；front为最长侧面，2点相距200mm；left与待加工的right相对，作第三基准，切削力推向定位点；从top压紧，不在加工面right上压紧也不在其上定位。"
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 3,
+       "fixture_element.fap-generated.cs-80x30x30-6db4f5": 1,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (1, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (5, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (1, 1) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "B2：在底板第 (5, 1) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "C1：在底板第 (0, 4) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 0°。",
+       "压紧：在底板第 (0, 2) 孔装 压板 fixture_element.fap-generated.cs-80x30x30-6db4f5，逆时针转 0°。",
+       "压紧：在底板第 (4, 7) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "压紧：在底板第 (6, 0) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "方案1 底面-前面-左面"
+     },
+     {
+      "candidate": {
+       "name": "方案2 底面-后面-左面",
+       "datums": [
+        "bottom",
+        "back",
+        "left"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 3,
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          50,
+          150,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          250,
+          150,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          150,
+          50,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "back",
+         "point": [
+          50,
+          200,
+          10
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "back",
+         "point": [
+          250,
+          200,
+          10
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          100,
+          10
+         ]
+        }
+       ],
+       "reason": "与方案1对称，以back作第二基准，其余相同。"
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 3,
+       "fixture_element.fap-generated.cs-80x30x30-6db4f5": 1,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (5, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (1, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (5, 1) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "B2：在底板第 (1, 1) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "C1：在底板第 (7, 3) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 0°。",
+       "压紧：在底板第 (0, 2) 孔装 压板 fixture_element.fap-generated.cs-80x30x30-6db4f5，逆时针转 0°。",
+       "压紧：在底板第 (4, 7) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+       "压紧：在底板第 (6, 0) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "方案2 底面-后面-左面"
+     },
+     {
+      "candidate": {
+       "name": "方案3 底面-左面-前面",
+       "datums": [
+        "bottom",
+        "left",
+        "front"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 2,
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          50,
+          50,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          250,
+          50,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          150,
+          150,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "left",
+         "point": [
+          0,
+          50,
+          10
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "left",
+         "point": [
+          0,
+          150,
+          10
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "front",
+         "point": [
+          150,
+          0,
+          10
+         ]
+        }
+       ],
+       "reason": "备选：left作第二基准，2点相距100mm（较短），front作第三基准。"
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 3,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (4, 1) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (4, 5) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (2, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (4, 0) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "B2：在底板第 (2, 0) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "C1：在底板第 (6, 3) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 0°。",
+       "压紧：在底板第 (0, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 0°。",
+       "压紧：在底板第 (7, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 180°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "方案3 底面-左面-前面"
+     }
+    ]
+   }
+  ],
+  "first_candidate_passed": true,
+  "passed_after_revision": true
+ },
+ {
+  "part": "板 E（台阶底）",
+  "rounds": [
+   {
+    "provider": "claude",
+    "model": "claude-sonnet-5-5",
+    "candidates": [
+     {
+      "candidate": {
+       "name": "方案1 顶面为第一基准",
+       "datums": [
+        "top",
+        "front",
+        "left"
+       ],
+       "clamp_face": "bottom",
+       "clamp_count": 3,
+       "reason": "顶面面积最大（250×150）且平整，3点分散围成大三角形；前面（250 mm长）作第二基准，两点相距200 mm；左面一点作第三基准；加工面back不受影响，从底面压紧，避开加工面。",
+       "points": [
+        {
+         "name": "A1",
+         "face": "top",
+         "point": [
+          25,
+          25,
+          15
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "top",
+         "point": [
+          225,
+          25,
+          15
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "top",
+         "point": [
+          125,
+          125,
+          15
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "front",
+         "point": [
+          25,
+          0,
+          7.5
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "front",
+         "point": [
+          225,
+          0,
+          7.5
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          50,
+          7.5
+         ]
+        }
+       ]
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 3,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.cs-80x30x30-6db4f5": 1,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (5, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (1, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (5, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "B2：在底板第 (1, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "C1：在底板第 (6, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 90°。",
+       "压紧：在底板第 (0, 4) 孔装 压板 fixture_element.fap-generated.cs-80x30x30-6db4f5，逆时针转 0°。",
+       "压紧：在底板第 (3, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "压紧：在底板第 (7, 4) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 180°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "方案1 顶面为第一基准"
+     },
+     {
+      "candidate": {
+       "name": "方案2 底面为第一基准",
+       "datums": [
+        "bottom",
+        "front",
+        "left"
+       ],
+       "clamp_face": "top",
+       "clamp_count": 3,
+       "reason": "底面是平整的大面（250×100），3点分散；前面作第二基准、左面作第三基准；从顶面压紧，避开加工面back。",
+       "points": [
+        {
+         "name": "A1",
+         "face": "bottom",
+         "point": [
+          25,
+          15,
+          0
+         ]
+        },
+        {
+         "name": "A2",
+         "face": "bottom",
+         "point": [
+          225,
+          15,
+          0
+         ]
+        },
+        {
+         "name": "A3",
+         "face": "bottom",
+         "point": [
+          125,
+          85,
+          0
+         ]
+        },
+        {
+         "name": "B1",
+         "face": "front",
+         "point": [
+          25,
+          0,
+          7.5
+         ]
+        },
+        {
+         "name": "B2",
+         "face": "front",
+         "point": [
+          225,
+          0,
+          7.5
+         ]
+        },
+        {
+         "name": "C1",
+         "face": "left",
+         "point": [
+          0,
+          50,
+          7.5
+         ]
+        }
+       ]
+      },
+      "passed": true,
+      "table": {
+       "结构": "pass",
+       "F2": "pass",
+       "F1": "pass",
+       "F5": "pass",
+       "F4": "unknown"
+      },
+      "feedback": [
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      "bom": {
+       "fixture_element.fap-generated.bp-400x400x40-ac4691": 1,
+       "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+       "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+       "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+       "fixture_element.fap-generated.cs-120x30x30-519ec2": 2,
+       "fixture_element.fap-generated.cs-80x30x30-6db4f5": 1
+      },
+      "steps": [
+       "底板 fixture_element.fap-generated.bp-400x400x40-ac4691 放平。",
+       "A1：在底板第 (1, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A2：在底板第 (5, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "A3：在底板第 (3, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+       "B1：在底板第 (1, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "B2：在底板第 (5, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+       "C1：在底板第 (1, 4) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+       "压紧：在底板第 (0, 3) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 0°。",
+       "压紧：在底板第 (4, 6) 孔装 压板 fixture_element.fap-generated.cs-80x30x30-6db4f5，逆时针转 270°。",
+       "压紧：在底板第 (6, 1) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 90°。",
+       "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+      ],
+      "name": "方案2 底面为第一基准"
+     }
+    ]
+   }
+  ],
+  "first_candidate_passed": true,
+  "passed_after_revision": true
+ }
+]

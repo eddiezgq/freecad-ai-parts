@@ -1,0 +1,149 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-candidates/1",
+  "request_key": "704c310be859336ddfdccf98f1d78fb6266b414ddc4af14375390524eb432192",
+  "response": {
+    "id": "msg_011Chf8GCo7TxVq5yw4ENCb7",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "candidates": [
+        {
+          "clamp_count": 3,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "front",
+            "left"
+          ],
+          "name": "方案1 底面/前面/左面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                30,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                170,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                100,
+                110,
+                0
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B1",
+              "point": [
+                30,
+                0,
+                30
+              ]
+            },
+            {
+              "face": "front",
+              "name": "B2",
+              "point": [
+                170,
+                0,
+                30
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                60,
+                30
+              ]
+            }
+          ],
+          "reason": "底面最大作第一基准，3点分散成大三角形；前面（长边）作第二基准2点相距140mm；左面作第三基准，与加工面right相对，定位点不在加工面上；从top向下压紧，不在加工面上压紧。"
+        },
+        {
+          "clamp_count": 4,
+          "clamp_face": "top",
+          "datums": [
+            "bottom",
+            "back",
+            "left"
+          ],
+          "name": "方案2 底面/后面/左面",
+          "points": [
+            {
+              "face": "bottom",
+              "name": "A1",
+              "point": [
+                30,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A2",
+              "point": [
+                170,
+                10,
+                0
+              ]
+            },
+            {
+              "face": "bottom",
+              "name": "A3",
+              "point": [
+                100,
+                110,
+                0
+              ]
+            },
+            {
+              "face": "back",
+              "name": "B1",
+              "point": [
+                30,
+                120,
+                30
+              ]
+            },
+            {
+              "face": "back",
+              "name": "B2",
+              "point": [
+                170,
+                120,
+                30
+              ]
+            },
+            {
+              "face": "left",
+              "name": "C1",
+              "point": [
+                0,
+                60,
+                30
+              ]
+            }
+          ],
+          "reason": "备选：以后面作第二基准，其余同方案1，4点压紧top更稳。"
+        }
+      ]
+    }
+  }
+}
