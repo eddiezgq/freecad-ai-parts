@@ -59,7 +59,7 @@ class Cutter:
         r = np.asarray(r, float)
         if self.rc <= 0:
             return np.zeros_like(r)
-        u = np.clip(r - self.flat, 0.0, self.rc)
+        u = np.minimum(np.maximum(r - self.flat, 0.0), self.rc)      # 同 np.clip，少一层包装（ADR-0169）
         return self.rc - np.sqrt(np.maximum(self.rc * self.rc - u * u, 0.0))
 
     def slope_angle(self, r):
@@ -103,6 +103,55 @@ class Mesh:
         # 顶点去重：tv[k, i] 是三角形 k 第 i 个顶点在 self.V 里的序号
         self.V, inv = np.unique(np.round(self.T.reshape(-1, 3), 9), axis=0, return_inverse=True)
         self.tv = inv.reshape(-1, 3)
+        self._index: dict[float, tuple] = {}             # 刀半径 R → 桶索引（ADR-0169 第 1 条）
+        self._buckets: dict[tuple[float, int, int], tuple] = {}
+
+    def _bucket_index(self, R: float):
+        """桶 → 候选三角形表（按 R 缓存）。三角形外框外扩 R 后覆盖的桶都登记它；查桶时再按原条件精筛，候选集合与全表扫描相同。"""
+        idx = self._index.get(R)
+        if idx is None:
+            cs = self.cell
+            x0 = np.floor((self.lo[:, 0] - R) / cs).astype(np.int64) - 1
+            x1 = np.floor((self.hi[:, 0] + R) / cs).astype(np.int64)
+            y0 = np.floor((self.lo[:, 1] - R) / cs).astype(np.int64) - 1
+            y1 = np.floor((self.hi[:, 1] + R) / cs).astype(np.int64)
+            nx, ny = x1 - x0 + 1, y1 - y0 + 1
+            cnt = nx * ny
+            tri = np.repeat(np.arange(len(self.T)), cnt)
+            k = np.arange(int(cnt.sum())) - np.repeat(np.cumsum(cnt) - cnt, cnt)
+            bx = np.repeat(x0, cnt) + k // np.repeat(ny, cnt)
+            by = np.repeat(y0, cnt) + k % np.repeat(ny, cnt)
+            key = bx * 1_000_003 + by
+            o = np.lexsort((tri, key))
+            key, tri = key[o], tri[o]
+            uk, st = np.unique(key, return_index=True)
+            idx = (uk, np.r_[st, len(key)], tri)
+            self._index[R] = idx
+        return idx
+
+    def bucket(self, R: float, ix: int, iy: int):
+        """桶 (ix, iy) 的候选三角形序号、去重顶点、每个顶点所在的一条边（全局边序号）（drop 用；按 R 缓存）"""
+        kk = (R, ix, iy)
+        b = self._buckets.get(kk)
+        if b is not None:
+            return b
+        uk, st, tri = self._bucket_index(R)
+        j = int(np.searchsorted(uk, ix * 1_000_003 + iy))
+        if j < len(uk) and uk[j] == ix * 1_000_003 + iy:
+            cand = tri[st[j]:st[j + 1]]
+        else:
+            cand = tri[:0]
+        cs = self.cell
+        bx, by = ix * cs, iy * cs
+        lo, hi = self.lo[cand], self.hi[cand]
+        sel = cand[(lo[:, 0] <= bx + cs + R) & (hi[:, 0] >= bx - R) & (lo[:, 1] <= by + cs + R) & (hi[:, 1] >= by - R)]
+        tvs = self.tv[sel].ravel()
+        vsel, first = np.unique(tvs, return_index=True)
+        b = (sel, vsel, 3 * sel[first // 3] + first % 3)            # 第三项：每个顶点所在的一条边（全局序号）
+        if len(self._buckets) > 400_000:
+            self._buckets.clear()
+        self._buckets[kk] = b
+        return b
 
     def bounds(self):
         return self.lo.min(axis=0), self.hi.max(axis=0)
@@ -159,36 +208,156 @@ def _edges_drop(P, ea, eu, c: Cutter):
     return z, t
 
 
-def _facets_drop(P, T, n, c: Cutter):
-    """点 (n,2) × 三角形 (m) → 面内接触的刀尖 z（接触点不在三角形内的 -inf）"""
+def _facets_pairs(P, T, n, c: Cutter):
+    """逐对：点 P (q,2) 与三角形 T (q,3,3)、法向 n (q,3) → 面内接触的刀尖 z（不在三角形内 -inf）、接触点。
+    与原来的“点 × 三角形”外积算法逐位相同，只是不展开成矩阵。"""
     nz = n[:, 2]
     nxy = np.hypot(n[:, 0], n[:, 1])
     up = nz > 1e-9
     theta = np.arctan2(nxy, np.where(up, nz, 1.0))
-    rs = c.r_star(theta)                                # (m,)
-    dirx = np.where(nxy > 1e-15, -n[:, 0] / np.where(nxy > 1e-15, nxy, 1.0), 0.0)
-    diry = np.where(nxy > 1e-15, -n[:, 1] / np.where(nxy > 1e-15, nxy, 1.0), 0.0)
-    cx = P[:, 0:1] + rs[None] * dirx[None]
-    cy = P[:, 1:2] + rs[None] * diry[None]
-    # 重心坐标判在不在三角形内（XY 投影）
-    x0, y0 = T[None, :, 0, 0], T[None, :, 0, 1]
-    x1, y1 = T[None, :, 1, 0], T[None, :, 1, 1]
-    x2, y2 = T[None, :, 2, 0], T[None, :, 2, 1]
+    rs = c.r_star(theta)
+    big = nxy > 1e-15
+    nxs = np.where(big, nxy, 1.0)
+    dirx = np.where(big, -n[:, 0] / nxs, 0.0)
+    diry = np.where(big, -n[:, 1] / nxs, 0.0)
+    cx = P[:, 0] + rs * dirx
+    cy = P[:, 1] + rs * diry
+    x0, y0 = T[:, 0, 0], T[:, 0, 1]
+    x1, y1 = T[:, 1, 0], T[:, 1, 1]
+    x2, y2 = T[:, 2, 0], T[:, 2, 1]
     den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
     dens = np.where(np.abs(den) > 1e-18, den, 1.0)
     l0 = ((y1 - y2) * (cx - x2) + (x2 - x1) * (cy - y2)) / dens
     l1 = ((y2 - y0) * (cx - x2) + (x0 - x2) * (cy - y2)) / dens
     l2 = 1.0 - l0 - l1
     eps = 1e-12
-    inside = (l0 >= -eps) & (l1 >= -eps) & (l2 >= -eps) & (np.abs(den) > 1e-18) & up[None]
-    zc = l0 * T[None, :, 0, 2] + l1 * T[None, :, 1, 2] + l2 * T[None, :, 2, 2]
-    z = zc - c.h(rs)[None]
+    inside = (l0 >= -eps) & (l1 >= -eps) & (l2 >= -eps) & (np.abs(den) > 1e-18) & up
+    zc = l0 * T[:, 0, 2] + l1 * T[:, 1, 2] + l2 * T[:, 2, 2]
+    z = zc - c.h(rs)
     return np.where(inside, z, -np.inf), cx, cy, zc
+
+
+def _seg_argmax(v, starts, cnt):
+    """按段（各段连续、长度 cnt > 0）取最大值和段内第一个最大值的位置（与 argmax 的取法一致）"""
+    mx = np.maximum.reduceat(v, starts)
+    seg = np.repeat(np.arange(len(starts)), cnt)
+    pos = np.where(v == mx[seg], np.arange(len(v)), len(v))
+    return mx, np.minimum.reduceat(pos, starts)
+
+
+def _run_spans(work, spans) -> None:
+    """分块并行（ADR-0169 第 4 条）：numpy 的大数组运算会放开 GIL，用线程（FreeCAD 里也能用，不另起进程）；块少时不开线程"""
+    if len(spans) < 4:
+        for sp in spans:
+            work(sp)
+        return
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=max(1, min(os.cpu_count() or 1, 16))) as ex:
+        list(ex.map(work, spans))
+
+
+def _drop_flat(mesh: Mesh, c: Cutter, P, ix, iy, order, starts, z, cc, nrm, kind, chunk: int) -> None:
+    """drop 的主体：每个点与它所在桶的候选逐对排成一维，分块算完，结果写进 z、cc、nrm、kind"""
+    R = c.R
+    N = len(P)
+    first_pt = order[starts]
+    inv = np.empty(N, np.int64)
+    inv[order] = np.repeat(np.arange(len(starts)), np.diff(np.r_[starts, N]))
+    bl = [mesh.bucket(R, int(ix[f]), int(iy[f])) for f in first_pt]
+    nt_b = np.array([len(b[0]) for b in bl], np.int64)
+    nv_b = np.array([len(b[1]) for b in bl], np.int64)
+    selcat = np.concatenate([b[0] for b in bl])
+    vcat = np.concatenate([b[1] for b in bl])
+    vecat = np.concatenate([b[2] for b in bl])
+    off_t = np.cumsum(nt_b) - nt_b
+    off_v = np.cumsum(nv_b) - nv_b
+    nt, nv = nt_b[inv], nv_b[inv]
+    pts = np.nonzero(nt > 0)[0]                         # 桶里没有三角形的点保持“没有零件”
+    lo, hi, V_all = mesh.lo, mesh.hi, mesh.V
+    cum = np.cumsum(nt[pts] + nv[pts])
+    spans = []
+    b0 = 0
+    while b0 < len(pts):
+        b1 = max(int(np.searchsorted(cum, (cum[b0 - 1] if b0 else 0) + chunk // 4, side="right")), b0 + 1)
+        spans.append((b0, b1))
+        b0 = b1
+
+    def work(span):
+        ii = pts[span[0]:span[1]]
+        q = len(ii)
+        r = np.arange(q)
+        Pc = P[ii]
+        bk = inv[ii]
+        # 顶点（下界）
+        cv = nv[ii]
+        st_v = np.cumsum(cv) - cv
+        pv = np.repeat(off_v[bk] - st_v, cv) + np.arange(int(cv.sum()))
+        Vp = V_all[vcat[pv]]
+        rv = np.repeat(r, cv)
+        dv = np.hypot(Vp[:, 0] - Pc[rv, 0], Vp[:, 1] - Pc[rv, 1])
+        va = np.where(dv <= R, Vp[:, 2] - c.h(np.minimum(dv, R)), -np.inf)
+        bze, kv = _seg_argmax(va, st_v, cv)
+        je = vecat[pv[kv]]
+        te = np.zeros(q)
+        # 三角形上界
+        ct = nt[ii]
+        st_t = np.cumsum(ct) - ct
+        tri = selcat[np.repeat(off_t[bk] - st_t, ct) + np.arange(int(ct.sum()))]
+        rt = np.repeat(r, ct)
+        Px, Py = Pc[rt, 0], Pc[rt, 1]
+        gx = np.maximum(np.maximum(lo[tri, 0] - Px, Px - hi[tri, 0]), 0.0)
+        gy = np.maximum(np.maximum(lo[tri, 1] - Py, Py - hi[tri, 1]), 0.0)
+        gd = np.hypot(gx, gy)
+        ub = np.where(gd <= R, hi[tri, 2] - c.h(np.minimum(gd, R)), -np.inf)
+        # 面内：只算上界够得着下界的
+        sv = np.nonzero(ub >= bze[rt] - 1e-9)[0]
+        pi, pt = rt[sv], tri[sv]
+        zf, cxp, cyp, zcp = _facets_pairs(Pc[pi], mesh.T[pt], mesh.n[pt], c)
+        cnt = np.bincount(pi, minlength=q)
+        st = np.cumsum(cnt) - cnt
+        bzf, kf = _seg_argmax(zf, st, cnt)
+        jf = pt[kf]
+        # 边
+        lb = np.maximum(bzf, bze)
+        ke = np.nonzero(ub[sv] > lb[pi] + 1e-12)[0]
+        if len(ke):
+            pe_i = np.repeat(pi[ke], 3)
+            pk = (3 * pt[ke][:, None] + np.arange(3)[None]).ravel()
+            ze_p, te_p = _edges_drop(Pc[pe_i], mesh.ea[pk], mesh.eu[pk], c)
+            seg0 = np.nonzero(np.r_[True, pe_i[1:] != pe_i[:-1]])[0]       # pe_i 按点升序、连续成段
+            _, qq = _seg_argmax(ze_p, seg0, np.diff(np.r_[seg0, len(pe_i)]))
+            better = ze_p[qq] > bze[pe_i[qq]]
+            rows = pe_i[qq][better]
+            bze[rows] = ze_p[qq][better]
+            je[rows] = pk[qq][better]
+            te[rows] = te_p[qq][better]
+        face = bzf >= bze
+        best = np.where(face, bzf, bze)
+        z[ii] = best
+        hit = np.isfinite(best)
+        kind[ii] = np.where(hit, np.where(face, 1, 2), 0)
+        pe = mesh.ea[je] + te[:, None] * mesh.eu[je]
+        pf = np.stack([cxp[kf], cyp[kf], zcp[kf]], 1)
+        cc[ii] = np.where(face[:, None], pf, pe)
+        w = pe[:, :2] - Pc
+        rr = np.hypot(w[:, 0], w[:, 1])
+        wn = np.where(rr[:, None] > 1e-12, w / np.where(rr > 1e-12, rr, 1.0)[:, None], 0.0)
+        phi = c.slope_angle(np.minimum(rr, R))
+        ne = np.stack([-wn[:, 0] * np.sin(phi), -wn[:, 1] * np.sin(phi), np.cos(phi)], 1)
+        ne[rr <= 1e-12] = (0.0, 0.0, 1.0)
+        nrm[ii] = np.where(face[:, None], mesh.n[jf], ne)
+
+    _run_spans(work, spans)
 
 
 def drop(mesh: Mesh, c: Cutter, xy, *, chunk: int = 2_000_000) -> dict:
     """精确刀位。xy：(N,2) → {"z": (N,) 刀尖高度（没有零件 -inf）, "cc": (N,3) 接触点, "normal": (N,3) 零件面法向,
-    "kind": (N,) 0 没有零件 / 1 面内 / 2 边或顶点}"""
+    "kind": (N,) 0 没有零件 / 1 面内 / 2 边或顶点}
+
+    ADR-0169：桶的候选三角形查索引（Mesh.bucket，按刀半径缓存）；每个点与本桶候选逐对排成一维一起算（不按桶循环）；
+    先算顶点下界，三角形上界不到下界的连面内接触也不算（面内刀位不会高过上界）。候选集合、比较顺序与原来相同，结果逐位相同。"""
     P = np.asarray(xy, float).reshape(-1, 2)
     N = len(P)
     z = np.full(N, NO_PART)
@@ -204,74 +373,10 @@ def drop(mesh: Mesh, c: Cutter, xy, *, chunk: int = 2_000_000) -> dict:
     key = ix * 1_000_003 + iy
     order = np.argsort(key, kind="stable")
     _, starts = np.unique(key[order], return_index=True)
-    ends = np.r_[starts[1:], N]
-    lo, hi = mesh.lo, mesh.hi
-    R = c.R
-    for s0, s1 in zip(starts, ends, strict=True):
-        idx = order[s0:s1]
-        bx, by = ix[idx[0]] * cs, iy[idx[0]] * cs
-        sel = np.nonzero((lo[:, 0] <= bx + cs + R) & (hi[:, 0] >= bx - R) & (lo[:, 1] <= by + cs + R) & (hi[:, 1] >= by - R))[0]
-        if not len(sel):
-            continue
-        T, n = mesh.T[sel], mesh.n[sel]
-        ea = mesh.ea.reshape(-1, 3, 3)[sel].reshape(-1, 3)
-        eu = mesh.eu.reshape(-1, 3, 3)[sel].reshape(-1, 3)
-        tvs = mesh.tv[sel].ravel()                      # 第 k 条边（ea[k]）的起点就是 tvs[k]
-        vsel, first = np.unique(tvs, return_index=True)
-        vedge = first
-        step = max(1, chunk // (4 * len(sel)))
-        for q0 in range(0, len(idx), step):
-            ii = idx[q0:q0 + step]
-            Pc = P[ii]
-            zf, cx, cy, zc = _facets_drop(Pc, T, n, c)
-            jf = zf.argmax(1)
-            r = np.arange(len(ii))
-            bzf = zf[r, jf]
-            # 顶点（下界）
-            V = mesh.V[vsel]
-            dv = np.hypot(V[None, :, 0] - Pc[:, 0:1], V[None, :, 1] - Pc[:, 1:2])
-            va = np.where(dv <= R, V[None, :, 2] - c.h(np.minimum(dv, R)), -np.inf)
-            jv = va.argmax(1)
-            bze = va[r, jv]
-            je = vedge[jv]                              # 顶点所在的一条边（t = 0 处就是这个顶点）
-            te = np.zeros(len(ii))
-            # 三角形上界：最高顶点 − h(点到三角形外框的距离)；不比下界高的三角形，它的边不用算
-            lb = np.maximum(bzf, bze)
-            gx = np.maximum(np.maximum(lo[sel, 0][None] - Pc[:, 0:1], Pc[:, 0:1] - hi[sel, 0][None]), 0.0)
-            gy = np.maximum(np.maximum(lo[sel, 1][None] - Pc[:, 1:2], Pc[:, 1:2] - hi[sel, 1][None]), 0.0)
-            gd = np.hypot(gx, gy)
-            ub = np.where(gd <= R, hi[sel, 2][None] - c.h(np.minimum(gd, R)), -np.inf)
-            pi, pt = np.nonzero(ub > lb[:, None] + 1e-12)
-            if len(pi):
-                pi = np.repeat(pi, 3)
-                pk = (3 * pt[:, None] + np.arange(3)[None]).ravel()
-                ze_p, te_p = _edges_drop(Pc[pi], ea[pk], eu[pk], c)
-                o = np.lexsort((-ze_p, pi))
-                first = np.r_[True, pi[o][1:] != pi[o][:-1]]
-                q = o[first]
-                better = ze_p[q] > bze[pi[q]]
-                rows = pi[q][better]
-                bze[rows] = ze_p[q][better]
-                je[rows] = pk[q][better]
-                te[rows] = te_p[q][better]
-            face = bzf >= bze
-            best = np.where(face, bzf, bze)
-            z[ii] = best
-            hit = np.isfinite(best)
-            kind[ii] = np.where(hit, np.where(face, 1, 2), 0)
-            tt = te
-            # 接触点与法向
-            pe = ea[je] + tt[:, None] * eu[je]
-            pf = np.stack([cx[r, jf], cy[r, jf], zc[r, jf]], 1)
-            cc[ii] = np.where(face[:, None], pf, pe)
-            # 边 / 顶点接触：法向取刀具表面在接触半径处的法向（反过来）
-            w = pe[:, :2] - Pc
-            rr = np.hypot(w[:, 0], w[:, 1])
-            wn = np.where(rr[:, None] > 1e-12, w / np.where(rr > 1e-12, rr, 1.0)[:, None], 0.0)
-            phi = c.slope_angle(np.minimum(rr, R))
-            ne = np.stack([-wn[:, 0] * np.sin(phi), -wn[:, 1] * np.sin(phi), np.cos(phi)], 1)
-            ne[rr <= 1e-12] = (0.0, 0.0, 1.0)
-            nrm[ii] = np.where(face[:, None], n[jf], ne)
+    _drop_flat(mesh, c, P, ix, iy, order, starts, z, cc, nrm, kind, chunk)
+    miss = kind == 0                                    # 刀下没有零件：接触点、法向没有意义，统一成“无、朝上”
+    cc[miss] = np.nan
+    nrm[miss] = (0.0, 0.0, 1.0)
     return {"z": z, "cc": cc, "normal": nrm, "kind": kind}
 
 
@@ -508,8 +613,17 @@ def _wl_chain(nxt: dict, pt: dict, z: float) -> list[np.ndarray]:
     return loops
 
 
+# 一格四个角上下（4 位）× 中心上下 → 这一格的段（最多两段，-1 补齐）；由 _cell_segments 生成
+_SEG_TABLE = np.full((16, 2, 2, 3), -1, np.int64)
+for _m in range(16):
+    for _ce in (0, 1):
+        for _k, _sg in enumerate(_cell_segments(tuple(bool(_m >> _b & 1) for _b in range(4)), bool(_ce))):
+            _SEG_TABLE[_m, _ce, _k] = _sg
+
+
 def _wl_topology(cl: dict, z: float):
-    """等值线拓扑：(nxt 边→下一条边, ends 边→两端结点, A 结点在不在 z 以上)"""
+    """等值线拓扑：(nxt 边→下一条边, ends 边→两端结点, A 结点在不在 z 以上)
+    ADR-0169：按格向量化（查表 _SEG_TABLE）；字典的插入顺序、取值与逐格循环的写法相同。"""
     Z = cl["z"]
     A = Z >= z
     ny, nx = Z.shape
@@ -517,41 +631,52 @@ def _wl_topology(cl: dict, z: float):
         return {}, {}, A
     sq = A[:-1, :-1].astype(np.int8) + A[:-1, 1:] + A[1:, 1:] + A[1:, :-1]
     cells = np.argwhere((sq > 0) & (sq < 4))
-    # 边编号：横边 (i,j)-(i,j+1) → i*nx + j；竖边 (i,j)-(i+1,j) → ny*nx + i*nx + j
+    ci, cj = cells[:, 0], cells[:, 1]
+    corner = np.array(_CORNER)
+    ab = np.stack([A[ci + di, cj + dj] for di, dj in _CORNER], 1)                 # (K,4)
+    # 中心：四角里有限值的平均（与逐个相加再除的写法相同）
+    ssum = np.zeros(len(cells))
+    cnt = np.zeros(len(cells))
+    for di, dj in _CORNER:
+        v = Z[ci + di, cj + dj]
+        f = np.isfinite(v)
+        ssum = np.where(f, ssum + np.where(f, v, 0.0), ssum)
+        cnt += f
+    with np.errstate(invalid="ignore", divide="ignore"):
+        center = np.where(cnt > 0, ssum / np.where(cnt > 0, cnt, 1.0), -np.inf) >= z
+    mask = (ab * (1 << np.arange(4))).sum(1)
+    segs = _SEG_TABLE[mask, center.astype(np.int64)]                             # (K,2,3)
+    has = segs[:, :, 0] >= 0
+    k_i, s_i = np.nonzero(has)                                                    # 按格、再按段的顺序
+    ea, eb, ref = segs[k_i, s_i, 0], segs[k_i, s_i, 1], segs[k_i, s_i, 2]
+    i, j = ci[k_i], cj[k_i]
     H0 = ny * nx
 
-    def edge_id(i, j, e):
-        if e == 0:
-            return i * nx + j
-        if e == 1:
-            return H0 + i * nx + j + 1
-        if e == 2:
-            return (i + 1) * nx + j
-        return H0 + i * nx + j
+    def edge_id(e):
+        return np.select([e == 0, e == 1, e == 2], [i * nx + j, H0 + i * nx + j + 1, (i + 1) * nx + j], H0 + i * nx + j)
 
-    def edge_nodes(i, j, e):
-        a, b = _CORNER[e], _CORNER[(e + 1) % 4]
-        return (i + a[0], j + a[1]), (i + b[0], j + b[1])
+    def nodes(e):
+        a_, b_ = corner[e], corner[(e + 1) % 4]
+        return np.stack([i + a_[:, 0], j + a_[:, 1], i + b_[:, 0], j + b_[:, 1]], 1)
 
-    nxt: dict[int, int] = {}
-    ends: dict[int, tuple] = {}
-    for i, j in cells:
-        ab = tuple(bool(A[i + di, j + dj]) for di, dj in _CORNER)
-        center = float(np.mean([Z[i + di, j + dj] for di, dj in _CORNER if np.isfinite(Z[i + di, j + dj])] or [-np.inf])) >= z
-        for ea, eb, ref in _cell_segments(ab, center):
-            ida, idb = edge_id(i, j, ea), edge_id(i, j, eb)
-            for e, eid in ((ea, ida), (eb, idb)):
-                if eid not in ends:
-                    ends[eid] = edge_nodes(i, j, e)
-            # 方向：参考角在上（零件）→ 参考角在右手边；在下 → 左手边
-            pa = np.mean([(n[1], n[0]) for n in ends[ida]], axis=0)
-            pb = np.mean([(n[1], n[0]) for n in ends[idb]], axis=0)
-            rc = np.array((j + _CORNER[ref][1], i + _CORNER[ref][0]), float)
-            cross = (pb[0] - pa[0]) * (rc[1] - pa[1]) - (pb[1] - pa[1]) * (rc[0] - pa[0])
-            right = cross < 0
-            if right != ab[ref]:
-                ida, idb = idb, ida
-            nxt[ida] = idb
+    ida, idb = edge_id(ea), edge_id(eb)
+    na, nb = nodes(ea), nodes(eb)
+    # 方向：参考角在上（零件）→ 参考角在右手边；在下 → 左手边（端点取边中点）
+    pa = np.stack([(na[:, 1] + na[:, 3]) / 2, (na[:, 0] + na[:, 2]) / 2], 1)
+    pb = np.stack([(nb[:, 1] + nb[:, 3]) / 2, (nb[:, 0] + nb[:, 2]) / 2], 1)
+    rc = np.stack([j + corner[ref][:, 1], i + corner[ref][:, 0]], 1).astype(float)
+    cross = (pb[:, 0] - pa[:, 0]) * (rc[:, 1] - pa[:, 1]) - (pb[:, 1] - pa[:, 1]) * (rc[:, 0] - pa[:, 0])
+    right = cross < 0
+    swap = right != ab[k_i, ref]
+    # ends：按出现先后（每段先 a 后 b），同一条边取第一次出现时的结点顺序
+    ids = np.column_stack([ida, idb]).ravel()
+    nd = np.stack([na, nb], 1).reshape(-1, 4)
+    _, first = np.unique(ids, return_index=True)
+    first.sort()
+    ends = {int(e): ((int(q[0]), int(q[1])), (int(q[2]), int(q[3]))) for e, q in zip(ids[first], nd[first], strict=True)}
+    src = np.where(swap, idb, ida)
+    dst = np.where(swap, ida, idb)
+    nxt = dict(zip(src.tolist(), dst.tolist(), strict=True))
     return nxt, ends, A
 
 
@@ -749,11 +874,13 @@ def _lead(mesh: Mesh, c: Cutter, p: np.ndarray, d: np.ndarray, r: float, floor: 
 
 def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge: float, link_max: float,
                lead_r: float = 0.0, floor: float = -np.inf, comment: str | None = None,
-               feed_plane: float = -np.inf) -> list[dict]:
+               feed_plane: float = -np.inf, stay_down: float = 0.0, tol: float = 0.01) -> list[dict]:
     """刀路折线（各自 (M,3)）→ 中间格式动作：第一条从安全高度下刀；相邻两条首尾距离不超过 link_max 且直线连过去不碰零件，
     就贴着零件走过去（不抬刀）；否则退到安全高度再过去。进退刀用竖直面内的四分之一圆弧（半径 lead_r，碰零件就改直上直下）。
     下刀：快移只到“进给高度”= max(进刀点 + 1, feed_plane)，再按下刀进给下去。零件上面还有前道工序留的料（开粗的台阶、余量），
-    零件网格看不见它们，调用方要把 feed_plane 设在毛坯顶面以上，免得快移切料。"""
+    零件网格看不见它们，调用方要把 feed_plane 设在毛坯顶面以上，免得快移切料。
+    stay_down（ADR-0169）：直线连不过去、但首尾距离不超过它时，沿零件表面走过去（刀位按 tol 加密），不抬刀——
+    残料区、分区边上的短刀路很多，每段都抬刀会满屏快移。"""
     out: list[dict] = []
     if comment:
         out.append({"t": "comment", "text": comment})
@@ -772,6 +899,12 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             if (cz <= L[:, 2] + 1e-9).all():
                 out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": float(s[2]), "f": f})
                 linked = True
+        if not linked and cur is not None and float(np.hypot(*(s[:2] - cur[:2]))) <= stay_down:
+            Lf = refine_many(mesh, c, [np.array([cur[:2], s[:2]])], tol, floor=floor)[0]
+            for q in Lf[1:]:
+                out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
+            out[-1]["z"] = float(s[2])
+            linked = True
         if not linked:
             if cur is not None:
                 lo_ = _lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
@@ -1004,47 +1137,63 @@ def contours(field: np.ndarray, g: NodeGrid, level: float) -> list[np.ndarray]:
     nxt, ends, _A = _wl_topology({"z": field}, float(level))
     if not ends:
         return []
-    pt = {}
-    for e, (na, nb) in ends.items():
-        fa, fb = field[na], field[nb]
-        if not np.isfinite(fa) or not np.isfinite(fb) or fa == fb:
-            t = 0.5
-        else:
-            t = float(np.clip((level - fa) / (fb - fa), 0.0, 1.0))
-        i = na[0] + t * (nb[0] - na[0])
-        j = na[1] + t * (nb[1] - na[1])
-        pt[e] = (g.x0 + j * g.h, g.y0 + i * g.h)
+    E = np.array([(a[0], a[1], b[0], b[1]) for a, b in ends.values()], np.int64)
+    fa, fb = field[E[:, 0], E[:, 1]], field[E[:, 2], E[:, 3]]
+    good = np.isfinite(fa) & np.isfinite(fb) & (fa != fb)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        t = np.where(good, np.clip((level - fa) / np.where(good, fb - fa, 1.0), 0.0, 1.0), 0.5)
+    i = E[:, 0] + t * (E[:, 2] - E[:, 0])
+    j = E[:, 1] + t * (E[:, 3] - E[:, 1])
+    pt = dict(zip(ends.keys(), zip((g.x0 + j * g.h).tolist(), (g.y0 + i * g.h).tolist(), strict=True), strict=True))
     return [L[:, :2] for L in _wl_chain(nxt, pt, 0.0)]
 
 
-def _dist3(Pn: np.ndarray, segs_a: np.ndarray, segs_b: np.ndarray, cell: float) -> np.ndarray:
-    """点 (n,3) 到一组三维线段的最近距离（按 XY 分桶，只查附近的段；远于 cell 的返回 inf）"""
+def _dist3(Pn: np.ndarray, segs_a: np.ndarray, segs_b: np.ndarray, cell: float, *, chunk: int = 4_000_000) -> np.ndarray:
+    """点 (n,3) 到一组三维线段的最近距离（按 XY 分桶，只查附近 3×3 桶的段；远于 cell 的返回 inf）
+    ADR-0169：段按桶排序，每个点对 9 个相邻桶各查一段连续区间，逐对排成一维一起算（不按桶循环）；取最小值，结果与按桶算相同。"""
     out = np.full(len(Pn), np.inf)
     if not len(segs_a) or not len(Pn):
         return out
+    M = 1_000_003
     mid = 0.5 * (segs_a + segs_b)
     sk = np.floor(mid[:, :2] / cell).astype(np.int64)
-    buckets: dict[tuple[int, int], list[int]] = {}
-    for k, (bx, by) in enumerate(sk):
-        buckets.setdefault((int(bx), int(by)), []).append(k)
-    pk = np.floor(Pn[:, :2] / cell).astype(np.int64)
-    key = pk[:, 0] * 1_000_003 + pk[:, 1]
-    order = np.argsort(key, kind="stable")
-    _, starts = np.unique(key[order], return_index=True)
-    ends_ = np.r_[starts[1:], len(Pn)]
-    for s0, s1 in zip(starts, ends_, strict=True):
-        idx = order[s0:s1]
-        bx, by = int(pk[idx[0], 0]), int(pk[idx[0], 1])
-        cand = [k for dx in (-1, 0, 1) for dy in (-1, 0, 1) for k in buckets.get((bx + dx, by + dy), ())]
-        if not cand:
-            continue
-        a, b = segs_a[cand], segs_b[cand]
-        ab = b - a
-        L2 = np.maximum((ab * ab).sum(-1), 1e-18)
-        P = Pn[idx]
-        t = np.clip(((P[:, None, :] - a[None]) * ab[None]).sum(-1) / L2[None], 0.0, 1.0)
-        q = a[None] + t[..., None] * ab[None]
-        out[idx] = np.sqrt(((P[:, None, :] - q) ** 2).sum(-1)).min(1)
+    skey = sk[:, 0] * M + sk[:, 1]
+    so_ = np.argsort(skey, kind="stable")
+    uk, st = np.unique(skey[so_], return_index=True)
+    st = np.r_[st, len(so_)]
+    A_s, B_s = segs_a[so_], segs_b[so_] - segs_a[so_]
+    L2 = np.maximum((B_s * B_s).sum(-1), 1e-18)
+    pk_all = np.floor(Pn[:, :2] / cell).astype(np.int64)
+    # 先挑出附近 3×3 桶里有段的点（其余直接是 inf），免得大片远处的点每个都查 9 次
+    near = np.unique(uk[None] + (np.repeat([-1, 0, 1], 3) * M + np.tile([-1, 0, 1], 3))[:, None])
+    sub = np.nonzero(np.isin(pk_all[:, 0] * M + pk_all[:, 1], near))[0]
+    if not len(sub):
+        return out
+    pk = pk_all[sub]
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            kk = (pk[:, 0] + dx) * M + (pk[:, 1] + dy)
+            j = np.minimum(np.searchsorted(uk, kk), len(uk) - 1)
+            found = uk[j] == kk
+            loc = np.nonzero(found)[0]
+            if not len(loc):
+                continue
+            ii_all = sub[loc]
+            s0_all = st[j[loc]]
+            cn_all = st[j[loc] + 1] - s0_all
+            cum = np.cumsum(cn_all)
+            b0 = 0
+            while b0 < len(ii_all):
+                b1 = max(int(np.searchsorted(cum, (cum[b0 - 1] if b0 else 0) + chunk // 8, side="right")), b0 + 1)
+                ii, s0, cn = ii_all[b0:b1], s0_all[b0:b1], cn_all[b0:b1]
+                b0 = b1
+                off = np.cumsum(cn) - cn
+                sg = np.repeat(s0 - off, cn) + np.arange(int(cn.sum()))
+                P = Pn[np.repeat(ii, cn)]
+                a, ab = A_s[sg], B_s[sg]
+                t = np.clip(((P - a) * ab).sum(-1) / L2[sg], 0.0, 1.0)
+                q = a + t[:, None] * ab
+                out[ii] = np.minimum(out[ii], np.minimum.reduceat(np.sqrt(((P - q) ** 2).sum(-1)), off))
     return out
 
 
@@ -1070,34 +1219,55 @@ def _resample_loop(L: np.ndarray, spacing: float) -> np.ndarray:
 
 def _scallop_correct(mesh: Mesh, c: Cutter, loops, sa, sb, target: float, band: float, fl: float, spacing: float, iters: int = 2):
     """等值线定出的新一圈，每点沿圈的法向（XY）挪一挪，使它到上一圈的三维距离正好等于 target（牛顿法，导数用差分）。
-    陡坡上网格在三维里变稀，等值线误差变大，这一步把它拉回来。"""
-    out = []
+    陡坡上网格在三维里变稀，等值线误差变大，这一步把它拉回来。
+    ADR-0169：一圈里的各条环一起算，“当前点”和“差分点”合成一次刀位计算；最后一轮只算位置的刀位高度；
+    返回带刀位高度的闭环 (M,3)（不用再算一遍）。"""
+    if not loops:
+        return []
+    Ps, nrms = [], []
     for L in loops:
         P = _resample_loop(L, spacing)[:-1]
         t = np.roll(P, -1, axis=0) - np.roll(P, 1, axis=0)
         t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-12)[:, None]
-        nrm = np.column_stack([t[:, 1], -t[:, 0]])
+        Ps.append(P)
+        nrms.append(np.column_stack([t[:, 1], -t[:, 0]]))
+    cut = np.cumsum([len(P) for P in Ps])[:-1]
+    P = np.vstack(Ps)
+    nrm = np.vstack(nrms)
+    n = len(P)
 
-        def dist(Q):
-            z = np.maximum(drop(mesh, c, Q)["z"], fl)
-            return _dist3(np.column_stack([Q, z]), sa, sb, band)
+    def dist(*Qs):
+        Q = np.vstack(Qs)
+        z = np.maximum(drop(mesh, c, Q)["z"], fl)
+        d = _dist3(np.column_stack([Q, z]), sa, sb, band)
+        return [d[k * n:(k + 1) * n] for k in range(len(Qs))], z[:n]
 
-        d0 = dist(P)
-        # 法向朝远离上一圈的一侧
-        eps = 0.02
-        d1 = dist(P + eps * nrm)
-        flip = d1 < d0
-        nrm[flip] *= -1
-        d1 = np.where(flip, dist(P + eps * nrm), d1)
-        for _ in range(iters):
-            with np.errstate(invalid="ignore"):
-                dd = (d1 - d0) / eps
-            ok = np.isfinite(d0) & np.isfinite(dd) & (dd > 0.2)
-            delta = np.where(ok, np.clip((target - d0) / np.where(ok, dd, 1.0), -0.5 * target, 0.5 * target), 0.0)
-            P = P + delta[:, None] * nrm
-            d0 = dist(P)
-            d1 = dist(P + eps * nrm)
-        out.append(np.vstack([P, P[:1]]))
+    eps = 0.02
+    (d0, d1), _ = dist(P, P + eps * nrm)
+    # 法向朝远离上一圈的一侧
+    flip = d1 < d0
+    nrm[flip] *= -1
+    if flip.any():
+        (d1f,), _ = dist(P[flip] + eps * nrm[flip])
+        d1 = d1.copy()
+        d1[flip] = d1f
+    z = None
+    for it in range(iters):
+        with np.errstate(invalid="ignore"):
+            dd = (d1 - d0) / eps
+        ok = np.isfinite(d0) & np.isfinite(dd) & (dd > 0.2)
+        delta = np.where(ok, np.clip((target - d0) / np.where(ok, dd, 1.0), -0.5 * target, 0.5 * target), 0.0)
+        P = P + delta[:, None] * nrm
+        if it == iters - 1:                               # 最后一轮只要位置的刀位高度，不要距离和差分点
+            z = np.maximum(drop(mesh, c, P)["z"], fl)
+        else:
+            (d0, d1), z = dist(P, P + eps * nrm)
+    if z is None:
+        z = np.maximum(drop(mesh, c, P)["z"], fl)
+    out = []
+    for Pk, zk in zip(np.split(P, cut), np.split(z, cut), strict=True):
+        L = np.column_stack([Pk, zk])
+        out.append(np.vstack([L, L[:1]]))
     return out
 
 
@@ -1114,11 +1284,13 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
     h = min(waterline_grid_step(c, tol, cap=0.5), so / 4)   # 距离场等值线的位置误差随格子变小（so/4 时相邻两圈距离误差约 1%）
     g = NodeGrid.cover(lo, hi, h, c.R + h)
     cl = cl_grid(mesh, c, g)
-    reg = cl["kind"] != 0
+    X, Y = np.meshgrid(g.x0 + np.arange(g.nx) * h, g.y0 + np.arange(g.ny) * h)
+    # 刀心只在 lo–hi 范围里（与平行、陡缓分区相同）；范围整个在零件上时，边界就是范围的边（ADR-0169 演示时查出：原来没有边界，一圈不出）
+    box = (X >= lo[0] - 1e-9) & (X <= hi[0] + 1e-9) & (Y >= lo[1] - 1e-9) & (Y <= hi[1] + 1e-9)
+    reg = (cl["kind"] != 0) & box
     if region is not None:
         reg &= np.asarray(region(g), bool)
     Zc = np.where(np.isfinite(cl["z"]), cl["z"], fl)
-    X, Y = np.meshgrid(g.x0 + np.arange(g.nx) * h, g.y0 + np.arange(g.ny) * h)
     P3 = np.stack([X, Y, Zc], -1)
     D = np.where(reg, np.inf, -1.0)                       # 区域外 -1（等值线都闭在区域里）
     # 第 0 圈：区域边界（布尔图 0.5 等值线）
@@ -1162,10 +1334,9 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
         loops = [L for L in contours(Df, g, nxt_level) if len(L) >= 4]
         if not loops:
             break
-        loops = _scallop_correct(mesh, c, loops, sa, sb, step, band, fl, h)
+        cur = _scallop_correct(mesh, c, loops, sa, sb, step, band, fl, h)   # 已带刀位高度
         levels.append(nxt_level)
-        rings.append(loops)
-        cur = lift(loops)
+        rings.append([L[:, :2] for L in cur])
         base = nxt_level
     # 刀路：每一圈（不含区域边界那一圈本身，就是推进时算出来、磨过的那一圈），按 tol 加密
     paths: list[np.ndarray] = []
@@ -1202,12 +1373,16 @@ def rest_region(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.
     th = 5 * tol if thickness is None else float(thickness)
     h = min(waterline_grid_step(cur, tol, cap=0.25), cur.R / 4)
     g = NodeGrid.cover(lo, hi, h, max(ref.R, cur.R) + h)
-    zr = np.maximum(cl_grid(mesh, ref, g)["z"], fl)
+    # 两把刀的刀心都只在 lo–hi 范围里（ADR-0169 演示时查出：原来刀心可以出范围、绕到零件外缘，外缘一圈都被当成残料）
+    X, Y = np.meshgrid(g.x0 + np.arange(g.nx) * h, g.y0 + np.arange(g.ny) * h)
+    box = (X >= lo[0] - 1e-9) & (X <= hi[0] + 1e-9) & (Y >= lo[1] - 1e-9) & (Y <= hi[1] + 1e-9)
+    zr = np.where(box, np.maximum(cl_grid(mesh, ref, g)["z"], fl), np.inf)
     clc = cl_grid(mesh, cur, g)
-    zc = np.maximum(clc["z"], fl)
-    left = surface_after(zr, g, ref) - surface_after(zc, g, cur)
+    zc = np.where(box, np.maximum(clc["z"], fl), np.inf)
+    with np.errstate(invalid="ignore"):
+        left = surface_after(zr, g, ref) - surface_after(zc, g, cur)
     left = np.where(np.isfinite(left), left, 0.0)
-    mask = (left > th) & (clc["kind"] != 0)
+    mask = (left > th) & (clc["kind"] != 0) & box
     return dilate_mask(mask, 0.5 * cur.R / h), g, left
 
 
