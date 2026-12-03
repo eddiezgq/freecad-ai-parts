@@ -214,7 +214,7 @@
         },
         "contact_bolt_length_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
-          "description": "气动、液压缸：压紧螺钉伸出压臂底面的长度（不写表示压臂直接压）"
+          "description": "气动、液压缸：压紧螺钉伸出压臂底面的长度；没有压紧螺钉、压臂直接压的写 0"
         },
         "admissible_pressure_table": {
           "$ref": "../common/param-value.schema.json#/$defs/table",
