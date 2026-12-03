@@ -4570,5 +4570,6 @@
 "正在停下 …": "Stopping …",
 "继续": "Continue",
 "计算中暂停 / 继续：机构停在当前时刻，可以转动视图看": "Pause / continue while computing: the mechanism holds at the current moment and you can rotate the view",
-"（已暂停）": " (paused)"
+"（已暂停）": " (paused)",
+"t = {:.4g} s 起积分器自动从 {} 换成隐式 Radau：系统里有很快的衰减（时间常数约 {:.3g} s，远小于输出间隔，如陡的电机特性、大阻尼），显式积分器要极小步长才稳（同 Adams 缺省用隐式积分器）": "From t = {:.4g} s the integrator switched automatically from {} to implicit Radau: the system has a very fast decay (time constant about {:.3g} s, far below the output interval, e.g. a steep motor characteristic or heavy damping), and an explicit integrator would need tiny steps to stay stable (Adams also uses an implicit integrator by default)"
 }
