@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 from itertools import product
 
 import numpy as np
@@ -164,6 +165,23 @@ def _rotary_solutions(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[d
 
 def _rotary_solutions0(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[dict]:
     """满足刀轴方向的回转轴实际转角组（未检查直线轴）"""
+    if _CACHE is not None and not any(a["type"] == "rotary" for a in machine["axes"]):   # 没有回转轴：只看刀轴方向能不能达到（ADR-0172 缓存）
+        key = ("rot0", id(machine["axes"]), id(machine.get("tool")), tuple(float(x).hex() for x in np.ravel(axis_w)))
+        got = _cache_get(key, machine)
+        if got is None:
+            try:
+                _rotary_solutions_raw(machine, axis_w, prefer)
+                got = ("ok",)
+            except KinematicsError as exc:
+                got = ("err", str(exc))
+            _cache_put(key, machine, got)
+        if got[0] == "err":
+            raise KinematicsError(got[1])
+        return [{}]
+    return _rotary_solutions_raw(machine, axis_w, prefer)
+
+
+def _rotary_solutions_raw(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[dict]:
     tool, work = chains(machine)
     rots = [a for a in machine["axes"] if a["type"] == "rotary"]
     d0 = _unit((machine.get("tool") or {}).get("direction", [0, 0, 1]))
@@ -209,8 +227,44 @@ def _rotary_solutions0(machine: dict, axis_w: np.ndarray, prefer: dict) -> list[
     return out
 
 
-def _linear_solve(machine: dict, qr: dict, tip_w, tool_length: float, prefer: dict) -> dict | None:
-    """回转轴定了以后，刀尖点对直线轴是仿射的：f(q) = f(0) + J·q，按列求 J 再解；残差 > 1e-9 mm 视为达不到"""
+_CACHE: dict | None = None      # 整机仿真一次运行里的缓存（ADR-0172）：只在 cached() 里开着，机床文件那时不会改
+
+
+@contextmanager
+def cached():
+    """整机仿真一次运行（machine_sim._run）里：同一台机床、同一组回转轴角度、同一刀长的 f(0) 与 J 只算一次；
+    无回转轴机床的刀轴方向判断也只做一次。结果与不缓存逐位相同（同一组输入算同一个式子）"""
+    global _CACHE
+    prev = _CACHE
+    _CACHE = {}
+    try:
+        yield
+    finally:
+        _CACHE = prev
+
+
+def _cache_get(key, machine):
+    if _CACHE is None:
+        return None
+    hit = _CACHE.get(key)
+    if hit is None or hit[0] is not machine["axes"] or hit[1] is not machine.get("tool") or hit[2] is not machine.get("calibration"):
+        return None
+    return hit[3]
+
+
+def _cache_put(key, machine, val):
+    if _CACHE is not None:
+        if len(_CACHE) > 20000:
+            _CACHE.clear()
+        _CACHE[key] = (machine["axes"], machine.get("tool"), machine.get("calibration"), val)
+
+
+def _affine(machine: dict, qr: dict, tool_length: float):
+    """回转轴定了以后的 (直线轴, f(0), J, 是否满秩)"""
+    key = ("lin", id(machine["axes"]), id(machine.get("tool")), tuple(sorted((k, float(v).hex()) for k, v in qr.items())), float(tool_length).hex())
+    got = _cache_get(key, machine)
+    if got is not None:
+        return got
     lin = [a for a in machine["axes"] if a["type"] == "linear"]
     base = dict(qr)
     for a in lin:
@@ -221,8 +275,17 @@ def _linear_solve(machine: dict, qr: dict, tip_w, tool_length: float, prefer: di
         qq = dict(base)
         qq[a["id"]] = 1.0
         J[:, i] = forward(machine, qq, tool_length)[0] - f0
+    full = not (len(lin) > 3 or np.linalg.matrix_rank(J, tol=1e-12) < len(lin))
+    val = (lin, f0, J, full)
+    _cache_put(key, machine, val)
+    return val
+
+
+def _linear_solve(machine: dict, qr: dict, tip_w, tool_length: float, prefer: dict) -> dict | None:
+    """回转轴定了以后，刀尖点对直线轴是仿射的：f(q) = f(0) + J·q，按列求 J 再解；残差 > 1e-9 mm 视为达不到"""
+    lin, f0, J, full = _affine(machine, qr, tool_length)
     rhs = np.asarray(tip_w, dtype=float) - f0
-    if len(lin) > 3 or np.linalg.matrix_rank(J, tol=1e-12) < len(lin):
+    if not full:
         # 冗余（例如车铣中心 X、Y、Z + C）：按 prefer 固定多余的轴不在这里处理，交给调用方
         raise KinematicsError("直线轴冗余或共线，逆解不唯一")
     x, *_ = np.linalg.lstsq(J, rhs, rcond=None)

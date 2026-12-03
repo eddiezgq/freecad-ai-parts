@@ -13,11 +13,17 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
 
 EPS = 1e-12
+
+
+def _norm(v) -> float:
+    """一维向量的长度：与 np.linalg.norm 逐位相同（numpy 也是 sqrt(x·x)），少了参数检查的开销（ADR-0172）"""
+    return math.sqrt(float(v.dot(v)))
 
 
 @dataclass
@@ -40,7 +46,7 @@ class Box:
         return Box(T[:3, :3] @ self.c + T[:3, 3], T[:3, :3] @ self.R, self.h)
 
     def bound(self) -> tuple[np.ndarray, float]:
-        return self.c, float(np.linalg.norm(self.h))
+        return self.c, _norm(self.h)
 
 
 @dataclass
@@ -52,11 +58,11 @@ class Cylinder:
 
     def support(self, d: np.ndarray) -> np.ndarray:
         u = self.p1 - self.p0
-        L = np.linalg.norm(u)
+        L = _norm(u)
         u = u / L if L > EPS else np.array([0.0, 0.0, 1.0])
         end = self.p1 if d @ u >= 0 else self.p0
         rad = d - (d @ u) * u
-        n = np.linalg.norm(rad)
+        n = _norm(rad)
         return end + (self.r * rad / n if n > EPS else 0.0)
 
     def moved(self, T: np.ndarray) -> Cylinder:
@@ -64,7 +70,7 @@ class Cylinder:
 
     def bound(self) -> tuple[np.ndarray, float]:
         c = (self.p0 + self.p1) / 2
-        return c, float(np.hypot(np.linalg.norm(self.p1 - self.p0) / 2, self.r))
+        return c, float(np.hypot(_norm(self.p1 - self.p0) / 2, self.r))
 
 
 @dataclass
@@ -82,10 +88,44 @@ class Triangle:
         return c, float(np.linalg.norm(self.v - c, axis=1).max())
 
 
+_E = np.eye(3)
+
+
+def _box_aabb(s: Box) -> tuple[np.ndarray, np.ndarray]:
+    """长方体的轴向包围盒：与按 support(±eᵢ) 逐位相同（Rᵀ·eᵢ 就是 R 的第 i 行，乘 0、1 加 0 不舍入），省掉矩阵乘和方法调用（ADR-0172）"""
+    hi, lo = [], []
+    for i in range(3):
+        r = s.R[i]
+        hi.append((s.c + s.R @ (np.where(r >= 0, 1.0, -1.0) * s.h))[i])
+        lo.append((s.c + s.R @ (np.where(-r >= 0, 1.0, -1.0) * s.h))[i])
+    return np.array(lo), np.array(hi)
+
+
+def _cyl_aabb(s: Cylinder) -> tuple[np.ndarray, np.ndarray]:
+    """圆柱的轴向包围盒：与按 support(±eᵢ) 逐位相同（同一组运算，轴向单位向量只算一次；±eᵢ·u 就是 ±uᵢ），见 ADR-0172"""
+    u = s.p1 - s.p0
+    L = _norm(u)
+    u = u / L if L > EPS else np.array([0.0, 0.0, 1.0])
+    hi, lo = [], []
+    for i in range(3):
+        for sg, out in ((1.0, hi), (-1.0, lo)):
+            d = _E[i] if sg > 0 else -_E[i]
+            du = d @ u
+            end = s.p1 if du >= 0 else s.p0
+            rad = d - du * u
+            n = _norm(rad)
+            out.append((end + (s.r * rad / n if n > EPS else 0.0))[i])
+    return np.array(lo), np.array(hi)
+
+
 def aabb(s) -> tuple[np.ndarray, np.ndarray]:
     """凸体的轴向包围盒（用 support）"""
     if isinstance(s, Mesh):
         return s.world_box()
+    if type(s) is Box:
+        return _box_aabb(s)
+    if type(s) is Cylinder:
+        return _cyl_aabb(s)
     e = np.eye(3)
     hi = np.array([s.support(e[i])[i] for i in range(3)])
     lo = np.array([s.support(-e[i])[i] for i in range(3)])
@@ -294,10 +334,10 @@ def bound_gap(a, b) -> float:
     """包围球间隔与轴向包围盒间隔里大的那个：两体距离的下界（可能为负或 0，表示粗筛分不开）"""
     ca, ra = a.bound()
     cb, rb = b.bound()
-    sph = float(np.linalg.norm(ca - cb) - ra - rb)
+    sph = float(_norm(ca - cb) - ra - rb)
     la, ha = aabb(a)
     lb, hb = aabb(b)
-    box = float(np.linalg.norm(np.maximum(0.0, np.maximum(lb - ha, la - hb))))
+    box = float(_norm(np.maximum(0.0, np.maximum(lb - ha, la - hb))))
     return max(sph, box)
 
 
@@ -365,7 +405,7 @@ def gjk_distance(a, b, tol: float = 1e-6, max_iter: int = 64) -> float:
     v = W[0]
     lower = 0.0
     for _ in range(max_iter):
-        nv = float(np.linalg.norm(v))
+        nv = _norm(v)
         if nv < 1e-12:
             return 0.0
         w = a.support(-v) - b.support(v)
