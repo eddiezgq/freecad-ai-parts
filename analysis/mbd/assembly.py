@@ -60,6 +60,9 @@ def _id(raw: str, used: set) -> str:
 def mass_properties(part: dict) -> tuple[float, np.ndarray, np.ndarray, list[str]]:
     """(质量 kg, 质心 mm, 对质心的惯性张量 kg·m²（地面轴）, 问题列表)"""
     problems = []
+    given = part.get("mass_props")
+    if given:                                     # 来源给定的质量属性（模板的 MJCF <inertial>，0.7.3）
+        return float(given["mass_kg"]), np.asarray(given["cm_mm"], float), np.asarray(given["inertia_kg_m2"], float), []
     ms, cms, Is = [], [], []
     for s in part.get("solids", []):
         rho = s.get("density_kg_m3")
@@ -115,7 +118,8 @@ def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None, meshes: list | Non
         bodies.append({"id": bid, "name": p.get("label") or p["id"], "mass_kg": m, "cm_mm": [float(x) for x in c],
                        "inertia_kg_m2": {"ixx": float(I[0, 0]), "iyy": float(I[1, 1]), "izz": float(I[2, 2]),
                                          "ixy": float(I[0, 1]), "ixz": float(I[0, 2]), "iyz": float(I[1, 2])},
-                       "source": f"FreeCAD {p['id']}" + (f"，质量按使用者填写 {p['mass_kg']} kg" if p.get("mass_kg") else "")})
+                       "source": (p["mass_props"].get("source") if p.get("mass_props") else f"FreeCAD {p['id']}")
+                       + (f"，质量按使用者填写 {p['mass_kg']} kg" if p.get("mass_kg") else "")})
     if not grounded:
         problems.append("装配体里没有固定零件（Grounded）：请把机架设为固定")
     joints = []
@@ -160,12 +164,20 @@ def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None, meshes: list | Non
               "point_mm": [float(x) for x in o1]}
         if typ in ("Revolute", "Cylindrical", "Slider"):
             jt["axis"] = [float(x) for x in z1]
-        jt["_part1"], jt["_part2"] = a, b
+        jt["_part1"], jt["_part2"], jt["_fc"] = a, b, j["id"]
         joints.append(jt)
     couplers = [c for c in (_coupler(g, joints, jused, problems, messages, meshes) for g in gears) if c]
+    jid = {jt["_fc"]: jt["id"] for jt in joints if "_fc" in jt}
+    for c in asm.get("couplers", []):              # 来源给定的关节联动（模板等式约束，0.7.3）
+        if c["joint_i"] in jid and c["joint_j"] in jid:
+            couplers.append({"id": _id(c["id"], jused), "joint_i": jid[c["joint_i"]], "joint_j": jid[c["joint_j"]],
+                             "ratio": float(c["ratio"])})
+        else:
+            problems.append(f"关节联动 {c['id']} 连的运动副不在装配体里（停用了？）")
     for jt in joints:
         jt.pop("_part1", None)
         jt.pop("_part2", None)
+        jt.pop("_fc", None)
     if problems:
         raise AssemblyError(problems)
     if gravity_mm_s2 is None:
