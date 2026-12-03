@@ -25,6 +25,11 @@ GROUP = "问渠动力学"
 STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
 KINDS = ["spring_damper", "force", "point_distance", "contact"]
 KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触"}
+FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "Damping", "FreeLength", "Preload"),
+          "force": ("PartI", "PointI", "Direction", "Magnitude"),
+          "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
+          "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction")}
+ALL_FIELDS = sorted({f for v in FIELDS.values() for f in v})
 
 
 def _add(obj, typ, name, doc, value=None, hidden=False):
@@ -52,7 +57,7 @@ class StudyProxy:
         self.setup(obj)
 
     def setup(self, obj):
-        _add(obj, "App::PropertyLink", "Assembly", "这套设置属于哪个装配体")
+        _add(obj, "App::PropertyLinkGlobal", "Assembly", "这套设置属于哪个装配体")
         _add(obj, "App::PropertyEnumeration", "AnalysisType", "分析类型")
         if not obj.getEnumerationsOfProperty("AnalysisType"):
             obj.AnalysisType = ["dynamic", "kinematic", "static", "static_then_dynamic", "linearize"]
@@ -87,9 +92,9 @@ class ElementProxy:
         if not obj.getEnumerationsOfProperty("ElementType"):
             obj.ElementType = KINDS
         _add(obj, "App::PropertyBool", "Active", "参加计算（不勾 = 停用，留在模型里）", True)
-        _add(obj, "App::PropertyLink", "PartI", "零件 i（空 = 机架）")
+        _add(obj, "App::PropertyLinkGlobal", "PartI", "零件 i（空 = 机架）")
         _add(obj, "App::PropertyVector", "PointI", "点 i（零件 i 的坐标，mm；零件为空时是地面坐标）")
-        _add(obj, "App::PropertyLink", "PartJ", "零件 j（空 = 机架）")
+        _add(obj, "App::PropertyLinkGlobal", "PartJ", "零件 j（空 = 机架）")
         _add(obj, "App::PropertyVector", "PointJ", "点 j（零件 j 的坐标，mm）")
         _add(obj, "App::PropertyFloat", "Stiffness", "弹簧刚度 N/mm；接触刚度 N/mm^指数", 0.0)
         _add(obj, "App::PropertyFloat", "Damping", "弹簧阻尼 N·s/mm；接触最大阻尼 N·s/mm", 0.0)
@@ -100,6 +105,20 @@ class ElementProxy:
         _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 1.5)
         _add(obj, "App::PropertyFloat", "Penetration", "接触阻尼加满的穿透深度 mm", 0.1)
         _add(obj, "App::PropertyFloat", "Friction", "接触摩擦系数（0 = 不计）", 0.0)
+        obj.setEditorMode("ElementType", 1)
+        self.show_fields(obj)
+
+    @staticmethod
+    def show_fields(obj):
+        """属性栏只显示这一类用得到的参数（对标 Adams：弹簧对话框没有力的方向）"""
+        keep = FIELDS.get(obj.ElementType, ())
+        for f in ALL_FIELDS:
+            if hasattr(obj, f):
+                obj.setEditorMode(f, 0 if f in keep else 2)
+
+    def onChanged(self, obj, prop):
+        if prop == "ElementType" and hasattr(obj, "Friction"):
+            self.show_fields(obj)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)

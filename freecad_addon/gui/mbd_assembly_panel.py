@@ -389,7 +389,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.steps.setText(str(st["output_steps"]))
         self.g.setText(f"{st['gravity_m_s2']:g}")
         for d in st["drives"]:
-            self.set_drive(d["joint"], d["kind"], d["value"])
+            v = d["value"]
+            self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v)
         for cid, c in st["couplers"].items():
             if "efficiency" in c:
                 self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
@@ -756,8 +757,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.doc.abortTransaction()
             self.status.setText(str(exc))
             return False
-        self.doc.recompute()
-        self._fill_elements()
+        self._fill_elements()                             # 只重算新对象（add_element 里），不重算整个文档
         return True
 
     def _next_id(self, prefix):
