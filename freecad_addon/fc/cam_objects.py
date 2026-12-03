@@ -26,9 +26,10 @@ STATUS = ["草稿", "已确认"]
 TURN_KINDS = {"rough": "粗车外圆", "finish": "精车外圆", "groove": "切槽", "thread": "车螺纹", "drill": "钻孔", "bore": "镗孔",
               "face_groove": "端面槽", "part": "切断"}
 MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开粗", "rest": "残料清角", "profile": "铣外轮廓", "drill": "钻孔", "cbore": "铣沉孔", "csink": "锪孔口", "tap": "攻丝",
-              "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣"}
+              "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
+              "rough3d": "三维开粗", "rest3d": "三维残料开粗"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
-MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile")             # 铣：可留侧壁 / 底面余量
+MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d")             # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -588,7 +589,7 @@ def _mill_spec(job, op):
     feed = op.Feed * z * rpm
     spec = {"type": op.OpKind, "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(feed, 1),
             "plunge_mm_min": round(feed / 3, 1), "step_down_mm": op.Ap or 5.0, "faces": faces}
-    if op.OpKind in ("pocket", "adaptive", "rest") and op.StepOver > 0:
+    if op.OpKind in ("pocket", "adaptive", "rest", "rough3d", "rest3d") and op.StepOver > 0:
         spec["step_over_pct"] = 100 * op.StepOver
     if op.OpKind in ("surface", "waterline"):      # 曲面：行距 / 等高步距按目标残留高度（工序的 StepOver 存行距占刀径的比例）
         from freecad_addon.fc import cam_doc
@@ -615,10 +616,11 @@ def regenerate_mill(op) -> None:
 
     job = job_of(op)
     specs = [_mill_spec(job, op)]
-    if op.OpKind == "rest":                       # 残料清角要知道前面工序铣到哪里：把本装夹里排在前面的去料工序一起算
+    if op.OpKind in ("rest", "rest3d"):           # 残料清角、三维残料开粗要知道前面工序铣到哪里：把本装夹里排在前面的去料工序一起算
         before = ops(setup_of(op))
         before = before[:before.index(op)]
-        specs = [_mill_spec(job, o) for o in before if o.OpKind in ("face", "pocket", "adaptive", "rest", "profile")] + specs
+        specs = [_mill_spec(job, o) for o in before
+                 if o.OpKind in ("face", "pocket", "adaptive", "rest", "profile", "rough3d", "rest3d")] + specs
     fr = _js(setup_of(op), "Frame", None) if setup_of(op) is not None else None
     if fr:                                        # 倾斜面（ADR-0106 C2a）：零件转到平面坐标里算刀路，平面 Z0 取零件沿法向的最高处
         shape = plane_shape(job, fr)
@@ -1313,7 +1315,7 @@ def draft(job, client=None, note: str = "") -> dict:
 
 def _mill_op_from_plan(setup, spec, row):
     p = row["params"]
-    ap = spec["step_down_mm"] if spec["type"] == "waterline" else p.get("ap", 0.0)     # 等高步距按残留高度算的，不用规则切深
+    ap = spec["step_down_mm"] if spec["type"] in ("waterline", "rest3d") else p.get("ap", 0.0)   # 等高步距按残留高度、三维残料按台阶取，不用规则切深
     op = new_op(setup, spec["type"], tool_id=row["tool"], tool_n=spec["number"], vc=p["vc"], feed=p.get("fz", p.get("f", 0.0)),
                 ap=ap, stepover=p.get("stepover", 0.0), reason=row.get("reason", ""))
     op.Label = T(row["title"])
@@ -1413,7 +1415,8 @@ def add_op(setup, kind: str):
             raise CamObjError(f"铣削没有这种工序：{kind}")
         from freecad_addon.fc import cam_doc
 
-        flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline")}
+        flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
+                                        "rough3d", "rest3d")}
         flags["holes"] = kind in HOLE_KINDS
         flags["taps"] = kind == "tap"
         flags["thread_mill"] = kind == "thread_mill"

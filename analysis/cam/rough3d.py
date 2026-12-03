@@ -1,0 +1,490 @@
+"""三维开粗、残料开粗的三维部分（ADR-0167，对标清单 B1、B2）。
+
+主流软件（Fusion 3D Adaptive、Mastercam Dynamic OptiRough、NX 型腔铣、hyperMILL 优化开粗）的三维开粗都是
+“每一层求刀能到的区域 + 二维恒负荷清料”。二维清料用 FreeCAD Adaptive 的核心（libarea Adaptive2d），
+本模块只做三维部分，纯 numpy、不依赖 FreeCAD：
+
+1. ``top_map``：零件三角网格 → XY 网格上每格的零件最高点（取落在这一格里的三角形部分的最高点的上界，不只看格子中心），
+   格子之间的尖峰不会漏；
+2. ``cutter_map``：按刀具外形对 1 的结果做“刀形膨胀”，得到刀尖在每格最低能到多高（径向余量加在刀具半径上）；
+   膨胀时多算 √2·h，保证一格里任何一点放刀都不过切——宁可多留料不能过切；
+3. ``levels``：按最大层深分层，可加细分层；平面识别把朝上平面的高度加进分层；
+4. ``regions``：每层“刀尖能到这一层”的格子，沿格子边界取出闭合多边形（外圈逆时针、孔顺时针）并按公差化简；
+5. ``stock_top_after`` / ``rest_mask``：残料开粗时，按前面工序的走刀算每格还剩的料顶，这一层薄于“忽略薄于”的不铣；
+6. ``level_moves``：每层 Adaptive2d 的结果 → 中间格式动作（螺旋下刀、层内连接）；``check_moves`` 逐点查不过切。
+
+长度 mm。
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+NO_PART = -np.inf      # 这一格上面没有零件
+
+
+@dataclass(frozen=True)
+class Grid:
+    """XY 网格：格子 (i, j) 的中心在 (x0 + (i + ½)h, y0 + (j + ½)h)"""
+
+    x0: float
+    y0: float
+    h: float
+    nx: int
+    ny: int
+
+    @classmethod
+    def cover(cls, lo, hi, h: float, pad: float = 0.0) -> Grid:
+        x0, y0 = float(lo[0]) - pad, float(lo[1]) - pad
+        nx = max(1, math.ceil((float(hi[0]) + pad - x0) / h))
+        ny = max(1, math.ceil((float(hi[1]) + pad - y0) / h))
+        return cls(x0, y0, float(h), nx, ny)
+
+    def centers(self):
+        return self.x0 + (np.arange(self.nx) + 0.5) * self.h, self.y0 + (np.arange(self.ny) + 0.5) * self.h
+
+
+# ---------------------------------------------------------------- 1 零件高度图
+def top_map(tri, g: Grid) -> np.ndarray:
+    """每格里零件的最高点（上界）。tri：(n, 3, 3)。没有零件的格子是 -inf。
+
+    一个三角形在一格里的最高点 ≤ min(三个顶点的最高 z, 三角形所在平面在这一格四个角上的最高 z)；
+    格子与三角形相不相交按“格子四个角都在某条边外侧就不相交”判断（不相交的一定判对，相交的可能多算——只会多留料）。
+    """
+    tri = np.asarray(tri, float)
+    top = np.full((g.nx, g.ny), NO_PART)
+    h = g.h
+    for t in tri:
+        x, y, z = t[:, 0], t[:, 1], t[:, 2]
+        i0 = max(0, math.floor((x.min() - g.x0) / h))
+        i1 = min(g.nx - 1, math.floor((x.max() - g.x0) / h))
+        j0 = max(0, math.floor((y.min() - g.y0) / h))
+        j1 = min(g.ny - 1, math.floor((y.max() - g.y0) / h))
+        if i1 < i0 or j1 < j0:
+            continue
+        xs = g.x0 + np.arange(i0, i1 + 2) * h          # 格子角点
+        ys = g.y0 + np.arange(j0, j1 + 2) * h
+        X, Y = np.meshgrid(xs, ys, indexing="ij")
+        inside = np.ones((i1 - i0 + 1, j1 - j0 + 1), bool)
+        area2 = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])
+        sgn = 1.0 if area2 >= 0 else -1.0
+        if abs(area2) > 1e-14:                         # 竖直的三角形投影是一条线：只按包围盒
+            for a in range(3):
+                b = (a + 1) % 3
+                s = sgn * ((x[b] - x[a]) * (Y - y[a]) - (y[b] - y[a]) * (X - x[a]))
+                out = s < -1e-12                       # 角点在这条边外侧
+                inside &= ~(out[:-1, :-1] & out[1:, :-1] & out[:-1, 1:] & out[1:, 1:])
+        zmax = np.full(inside.shape, z.max())
+        nvec = np.cross(t[1] - t[0], t[2] - t[0])
+        if abs(nvec[2]) > 1e-9 * max(1.0, float(np.linalg.norm(nvec))):
+            P = z[0] - (nvec[0] * (X - x[0]) + nvec[1] * (Y - y[0])) / nvec[2]
+            corner = np.maximum.reduce([P[:-1, :-1], P[1:, :-1], P[:-1, 1:], P[1:, 1:]])
+            zmax = np.minimum(zmax, corner)
+        sub = top[i0:i1 + 1, j0:j1 + 1]
+        np.maximum(sub, np.where(inside, zmax, NO_PART), out=sub)
+    return top
+
+
+# ---------------------------------------------------------------- 2 刀位高度图
+def _run_max(a: np.ndarray, w: int, axis: int = 0) -> np.ndarray:
+    """沿 axis 的居中滑动最大值，窗口 2w+1（van Herk / Gil–Werman：每个元素常数次运算）"""
+    if w <= 0:
+        return a.copy()
+    a = np.moveaxis(a, axis, 0)
+    n = a.shape[0]
+    k = 2 * w + 1
+    m = -(-(n + 2 * w) // k) * k
+    p = np.full((m,) + a.shape[1:], -np.inf)
+    p[w:w + n] = a
+    blk = p.reshape((m // k, k) + a.shape[1:])
+    pre = np.maximum.accumulate(blk, axis=1).reshape(p.shape)
+    suf = np.maximum.accumulate(blk[:, ::-1], axis=1)[:, ::-1].reshape(p.shape)
+    out = np.maximum(suf[0:n], pre[k - 1:k - 1 + n])
+    return np.moveaxis(out, 0, axis)
+
+
+def _disc_max(top: np.ndarray, rad_cells: float) -> np.ndarray:
+    """每格取“格心距离不超过 rad_cells 格”的所有格子里的最大值：按行拆成若干段一维滑动最大"""
+    R = math.floor(rad_cells)
+    out = np.full_like(top, -np.inf)
+    ny = top.shape[1]
+    cache: dict[int, np.ndarray] = {}
+    for dy in range(-R, R + 1):
+        w = math.floor(math.sqrt(max(rad_cells * rad_cells - dy * dy, 0.0)))
+        if w not in cache:
+            cache[w] = _run_max(top, w, axis=0)
+        rm = cache[w]
+        if dy >= 0:
+            np.maximum(out[:, :ny - dy], rm[:, dy:], out=out[:, :ny - dy])
+        else:
+            np.maximum(out[:, -dy:], rm[:, :ny + dy], out=out[:, -dy:])
+    return out
+
+
+def tool_profile(spec: dict):
+    """刀具底部外形：(半径, 离刀尖的高度) 的函数 h(r)，r 超出刀具半径返回 None。spec 同 dexel.Tool.from_spec。"""
+    R = float(spec["d"]) / 2
+    kind = spec.get("kind", "endmill")
+    if kind == "ballend":
+        return R, lambda r: R - math.sqrt(max(R * R - r * r, 0.0))
+    if kind == "bullnose":
+        rc = float(spec["corner_r"])
+        flat = R - rc
+        return R, lambda r: 0.0 if r <= flat else rc - math.sqrt(max(rc * rc - (r - flat) ** 2, 0.0))
+    if kind == "endmill":
+        return R, lambda r: 0.0
+    raise ValueError(f"三维开粗只用平底、牛鼻、球头刀，不用 {kind}")
+
+
+def cutter_map(top: np.ndarray, g: Grid, spec: dict, radial: float = 0.0, axial: float = 0.0, tol: float | None = None) -> np.ndarray:
+    """刀尖在每格最低能放多高（不过切零件、留够余量）。
+
+    刀具底部外形 h(r) 分成若干环：每一环 [r_k-1, r_k] 用“半径 r_k + 径向余量 + √2·h 的圆盘最大值 − h(max(r_k-1 − √2·h, 0))”，
+    取各环最大。一格里任何一点放刀，碰到的零件点所在格子离格心都不超过 半径 + √2·h，用的 h(·) 又取小了，所以只会偏高（多留料）。
+    环的个数按“相邻两环高度差不超过 tol（缺省 h）”取，最多 24 环。
+    """
+    R, prof = tool_profile(spec)
+    h = g.h
+    tol = h if tol is None else float(tol)
+    m = math.sqrt(2.0) * h
+    rs = [0.0]
+    r = 0.0
+    while r < R - 1e-12:                          # 按高度差 ≤ tol 取环
+        lo, hi = r, R
+        if prof(R) - prof(r) > tol:
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if prof(mid) - prof(r) <= tol else (lo, mid)
+            r = max(lo, r + h)
+        else:
+            r = R
+        rs.append(min(r, R))
+        if len(rs) > 25:
+            rs[-1] = R
+            break
+    best = np.full_like(top, -np.inf)
+    for k in range(1, len(rs)):
+        drop = prof(max(rs[k - 1] - m, 0.0)) if k > 1 else 0.0
+        cand = _disc_max(top, (rs[k] + radial + m) / h) - drop
+        np.maximum(best, cand, out=best)
+    return best + axial
+
+
+# ---------------------------------------------------------------- 3 分层
+def flat_heights(tri, cos_tol: float = math.cos(math.radians(0.5)), min_area: float = 1.0) -> list[float]:
+    """零件上朝上的平面所在高度（面积合计不小于 min_area mm²）"""
+    tri = np.asarray(tri, float)
+    n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    ln = np.linalg.norm(n, axis=1)
+    ok = (ln > 1e-12) & (n[:, 2] > cos_tol * ln)
+    zs = np.round(tri[ok, :, 2].mean(1), 4)
+    area = ln[ok] / 2
+    out = {}
+    for z, a in zip(zs, area, strict=True):
+        out[float(z)] = out.get(float(z), 0.0) + float(a)
+    return sorted(z for z, a in out.items() if a >= min_area)
+
+
+def levels(z_top: float, z_bottom: float, stepdown: float, *, flats=(), axial: float = 0.0, fine: float | None = None) -> list[float]:
+    """从上往下的加工高度。最大层深 stepdown 等分（每层不超过 stepdown）；平面高度 + 轴向余量加进去；
+    fine 给了就在每两层之间按 fine 补细分层（Fusion 的 Fine Stepdown）。"""
+    if stepdown <= 0:
+        raise ValueError("层深要大于 0")
+    if z_bottom >= z_top:
+        return []
+    n = math.ceil((z_top - z_bottom) / stepdown - 1e-9)
+    zs = {round(z_top - (z_top - z_bottom) * (i + 1) / n, 6) for i in range(n)}
+    if fine and fine > 0:
+        for i in range(n):
+            a = z_top - (z_top - z_bottom) * i / n
+            b = z_top - (z_top - z_bottom) * (i + 1) / n
+            k = math.ceil((a - b) / fine - 1e-9)
+            zs |= {round(a - (a - b) * q / k, 6) for q in range(1, k)}
+    for f in flats:
+        z = f + axial
+        if z_bottom - 1e-9 <= z < z_top - 1e-9:
+            zs.add(round(z, 6))
+    return sorted(zs, reverse=True)
+
+
+# ---------------------------------------------------------------- 4 每层区域 → 多边形
+def level_mask(cl: np.ndarray, z: float) -> np.ndarray:
+    """刀尖能下到 z 的格子"""
+    return cl <= z + 1e-9
+
+
+def _loops(mask: np.ndarray):
+    """True 格子的并集的边界：每条有向边“左手是 True”，连成闭合环（格点坐标）。两环在一个角点相接时按左转优先拆开。"""
+    nx, ny = mask.shape
+    P = np.zeros((nx + 2, ny + 2), bool)
+    P[1:-1, 1:-1] = mask
+    edges: dict[tuple[int, int], list[tuple[int, int]]] = {}
+
+    def add(a, b):
+        edges.setdefault(a, []).append(b)
+
+    d = P[1:, 1:-1] & ~P[:-1, 1:-1]               # 左边空、右边有：x 方向的边界竖线，向下走（−y）让 True 在左手
+    for i, j in zip(*np.nonzero(d), strict=True):
+        add((i, j + 1), (i, j))
+    d = ~P[1:, 1:-1] & P[:-1, 1:-1]
+    for i, j in zip(*np.nonzero(d), strict=True):
+        add((i, j), (i, j + 1))
+    d = P[1:-1, 1:] & ~P[1:-1, :-1]               # 下边空、上边有：向 +x 走
+    for i, j in zip(*np.nonzero(d), strict=True):
+        add((i, j), (i + 1, j))
+    d = ~P[1:-1, 1:] & P[1:-1, :-1]
+    for i, j in zip(*np.nonzero(d), strict=True):
+        add((i + 1, j), (i, j))
+    loops = []
+    while edges:
+        start = next(iter(edges))
+        loop = [start]
+        prev = None
+        cur = start
+        while True:
+            outs = edges[cur]
+            if len(outs) == 1:
+                nxt = outs.pop()
+            else:                                 # 角点相接：左转优先
+                dx0, dy0 = (cur[0] - prev[0], cur[1] - prev[1]) if prev else (1, 0)
+                left = (-dy0, dx0)
+                nxt = min(outs, key=lambda q: 0 if (q[0] - cur[0], q[1] - cur[1]) == left else 1)
+                outs.remove(nxt)
+            if not outs:
+                del edges[cur]
+            prev, cur = cur, nxt
+            if cur == start:
+                break
+            loop.append(cur)
+        loops.append(loop)
+    return loops
+
+
+def _simplify(pts: np.ndarray, eps: float) -> np.ndarray:
+    """闭合多边形的 Douglas–Peucker 化简（偏差不超过 eps）"""
+    n = len(pts)
+    if n <= 4:
+        return pts
+    far = int(np.argmax(np.linalg.norm(pts - pts[0], axis=1)))
+
+    def dp(a: np.ndarray) -> list[int]:
+        keep = [0, len(a) - 1]
+        stack = [(0, len(a) - 1)]
+        while stack:
+            i, j = stack.pop()
+            if j <= i + 1:
+                continue
+            p, q = a[i], a[j]
+            v = q - p
+            L = float(np.hypot(*v))
+            seg = a[i + 1:j] - p
+            dist = np.abs(v[0] * seg[:, 1] - v[1] * seg[:, 0]) / L if L > 1e-12 else np.linalg.norm(seg, axis=1)
+            k = int(np.argmax(dist))
+            if dist[k] > eps:
+                keep.append(i + 1 + k)
+                stack += [(i, i + 1 + k), (i + 1 + k, j)]
+        return sorted(set(keep))
+
+    a = np.vstack([pts[:far + 1]])
+    b = np.vstack([pts[far:], pts[:1]])
+    ka = dp(a)
+    kb = dp(b)
+    out = [a[k] for k in ka[:-1]] + [b[k] for k in kb[:-1]]
+    return np.array(out)
+
+
+def polygons(mask: np.ndarray, g: Grid, eps: float | None = None) -> list[np.ndarray]:
+    """格子并集的边界多边形（世界坐标，(n, 2)），外圈逆时针、孔顺时针；按 eps（缺省 h/2）化简"""
+    eps = g.h / 2 if eps is None else eps
+    out = []
+    for lp in _loops(mask):
+        p = np.array(lp, float) * g.h + np.array([g.x0, g.y0])
+        p = _simplify(p, eps)
+        if len(p) >= 3 and abs(signed_area(p)) > 1e-9:
+            out.append(p)
+    return out
+
+
+def signed_area(p: np.ndarray) -> float:
+    x, y = p[:, 0], p[:, 1]
+    return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y))
+
+
+# ---------------------------------------------------------------- 5 残料
+def stock_top_after(ops, g: Grid, top0: np.ndarray) -> np.ndarray:
+    """前面工序（刀轴竖直）走完后每格还剩的料顶（上界：只会多算料，残料开粗宁可多走空刀也不漏铣）。
+    ops：[(刀具 spec, 动作表)]，动作是中间格式（rapid / feed 带 x、y、z；drill 带 x、y、z）。
+    走刀按 h 取样，每个取样点把“半径缩小 h 的刀”底面以下的料去掉——取样点之间多留的料都在缩小的那 h 里。"""
+    top = top0.copy()
+    h = g.h
+    for spec, moves in ops:
+        try:
+            R, prof = tool_profile(spec)
+        except ValueError:                                  # 钻头、丝锥等：按刀具直径的平底算（钻尖下面的料不算去掉）
+            R, prof = float(spec["d"]) / 2, (lambda r: 0.0)
+        Rs = R - h
+        if Rs <= 0:
+            continue
+        nr = math.ceil(Rs / h)
+        di, dj = np.meshgrid(np.arange(-nr, nr + 1), np.arange(-nr, nr + 1), indexing="ij")
+        rr = np.hypot(di, dj) * h
+        ok = rr <= Rs
+        di, dj = di[ok], dj[ok]
+        drop = np.array([prof(min(r + h, R)) for r in rr[ok]])
+        pts = []
+        pos = None
+        for mv in moves:
+            if mv.get("t") in ("rapid", "feed") and mv.get("z") is not None:
+                q = np.array([mv["x"], mv["y"], mv["z"]], float)
+                if pos is not None:
+                    n = max(1, math.ceil(np.linalg.norm(q[:2] - pos[:2]) / h))
+                    s = np.linspace(0, 1, n + 1)[1:]
+                    pts.append(pos + s[:, None] * (q - pos))
+                else:
+                    pts.append(q[None])
+                pos = q
+            elif mv.get("t") == "drill":
+                pts.append(np.array([[mv["x"], mv["y"], mv["z"]]], float))
+        if not pts:
+            continue
+        P = np.concatenate(pts)
+        ci = np.floor((P[:, 0] - g.x0) / h).astype(int)
+        cj = np.floor((P[:, 1] - g.y0) / h).astype(int)
+        I = ci[:, None] + di[None]
+        J = cj[:, None] + dj[None]
+        Z = P[:, 2:3] + drop[None]
+        m = (I >= 0) & (I < g.nx) & (J >= 0) & (J < g.ny)
+        np.minimum.at(top, (I[m], J[m]), Z[m])
+    return top
+
+
+def rest_mask(stock_top: np.ndarray, cl: np.ndarray, z: float, ignore: float) -> np.ndarray:
+    """这一层要铣的残料：刀尖能下到 z、这一格的料顶高于 z，且料比刀尖能到的最低处厚出 ignore 以上"""
+    return (cl <= z + 1e-9) & (stock_top > z + 1e-9) & (stock_top - np.maximum(cl, z) > ignore)
+
+
+def dilate(mask: np.ndarray, g: Grid, r: float) -> np.ndarray:
+    """格子并集按半径 r 膨胀（格心距离）"""
+    if r <= 0:
+        return mask.copy()
+    return _disc_max(np.where(mask, 1.0, -np.inf), r / g.h) > 0
+
+
+def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float = 0.3, axial: float | None = None,
+         tol: float = 0.1, fine: float | None = None, flat_detect: bool = True, rest_ops=None, ignore: float | None = None,
+         z_bottom: float | None = None) -> dict:
+    """三维开粗（rest_ops=None）或残料开粗（rest_ops=前面工序 [(刀具 spec, 动作表)]）的分层计划：
+    {"grid", "cl", "levels": [{"z", "reach": 格子, "stock": 格子, "to_cut": 这一层要铣掉的格子, "region": [多边形], "stock_poly": [多边形]}]}。
+    region 是“刀扫过的范围”（刀尖能到的格子膨胀一个刀具半径，交给 Adaptive2d 做内侧清料时它再收回一个半径），
+    stock_poly 是这一层有料的地方。格子大小 h = tol / √2：格子带来的多留料不超过 tol。"""
+    axial = radial if axial is None else axial
+    ignore = axial if ignore is None else ignore
+    tri = np.asarray(tri, float)
+    R = float(spec["d"]) / 2
+    h = tol / math.sqrt(2.0)
+    g = Grid.cover(stock_lo, stock_hi, h, pad=2 * R + radial + 3 * h)
+    top = top_map(tri, g)
+    cl = cutter_map(top, g, spec, radial, axial, tol=tol)
+    zb = float(stock_lo[2]) if z_bottom is None else float(z_bottom)
+    cl = np.maximum(cl, zb)
+    flats = flat_heights(tri) if flat_detect else ()
+    zs = levels(float(stock_hi[2]), zb, stepdown, flats=flats, axial=axial, fine=fine)
+    xs, ys = g.centers()
+    in_stock = ((xs[:, None] >= stock_lo[0]) & (xs[:, None] <= stock_hi[0])
+                & (ys[None, :] >= stock_lo[1]) & (ys[None, :] <= stock_hi[1]))
+    st = None
+    if rest_ops:
+        st = stock_top_after(rest_ops, g, np.where(in_stock, float(stock_hi[2]), -np.inf))
+    out = []
+    for z in zs:
+        reach = level_mask(cl, z)
+        have = in_stock if st is None else rest_mask(st, cl, z, ignore)
+        if not (reach & have).any():
+            continue
+        raw = reach & have
+        if st is not None:                                  # 残料：只在有残料的地方附近铣（残料膨胀一个刀径以内）
+            have = dilate(have, g, R)
+        out.append({"z": z, "reach": reach, "stock": have, "to_cut": raw,
+                    "region": polygons(dilate(reach, g, R - g.h), g), "stock_poly": polygons(have, g)})
+    return {"grid": g, "cl": cl, "levels": out}
+
+
+# ---------------------------------------------------------------- 6 每层 Adaptive2d 结果 → 动作表
+CUT, LINK_CLEAR, LINK_NOT_CLEAR = 0, 1, 2          # libarea AdaptiveMotionType 的取值
+
+
+def level_moves(results, z: float, z_above: float, *, safe: float, lift: float = 0.5, helix_deg: float = 2.0,
+                f: float, f_plunge: float) -> list[dict]:
+    """一层的 Adaptive2d 结果（[{"HelixCenterPoint", "StartPoint", "AdaptivePaths": [(运动类型, [(x, y), …])]}]）
+    → 中间格式动作。每个区域：快移到安全高度 → 螺旋下刀（从上一层高度 + 0.5 mm 起，螺旋角 helix_deg，与 Fusion 的
+    Ramping Angle 同义）→ 切削；已清区域内的连接抬 lift，跨未清区域的连接回安全高度。"""
+    out: list[dict] = []
+    for reg in results:
+        c = reg["HelixCenterPoint"]
+        s = reg["StartPoint"]
+        r = math.hypot(s[0] - c[0], s[1] - c[1])
+        z0 = z_above + 0.5
+        out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": safe})
+        if r > 0.01:
+            a0 = math.atan2(s[1] - c[1], s[0] - c[0])
+            per_turn = 2 * math.pi * r * math.tan(math.radians(helix_deg))
+            turns = max((z0 - z) / per_turn, 1e-9)
+            n = max(8, math.ceil(turns * 36))
+            total = turns * 2 * math.pi
+            start = a0 - total
+            out.append({"t": "rapid", "x": c[0] + r * math.cos(start), "y": c[1] + r * math.sin(start), "z": safe})
+            out.append({"t": "rapid", "x": c[0] + r * math.cos(start), "y": c[1] + r * math.sin(start), "z": z0})
+            for k in range(1, n + 1):
+                a = start + total * k / n
+                out.append({"t": "feed", "x": c[0] + r * math.cos(a), "y": c[1] + r * math.sin(a),
+                            "z": z0 - (z0 - z) * k / n, "f": f_plunge})
+            out[-1].update({"x": float(s[0]), "y": float(s[1]), "z": z})
+        else:
+            out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": z0})
+            out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": z, "f": f_plunge})
+        cz = z
+        for kind, pts in reg["AdaptivePaths"]:
+            kind = int(kind)
+            for p in pts:
+                x, y = float(p[0]), float(p[1])
+                if kind == CUT:
+                    if cz != z:
+                        out.append({"t": "feed", "x": out[-1]["x"], "y": out[-1]["y"], "z": z, "f": f_plunge})
+                        cz = z
+                    out.append({"t": "feed", "x": x, "y": y, "z": z, "f": f})
+                else:
+                    tz = z + lift if kind == LINK_CLEAR else safe
+                    if cz != tz:
+                        out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": tz})
+                        cz = tz
+                    out.append({"t": "rapid", "x": x, "y": y, "z": tz})
+        out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
+    return out
+
+
+def check_moves(moves, cl: np.ndarray, g: Grid, tol: float = 1e-6) -> list[str]:
+    """走刀自查：每个切削、快移点（以及两点之间按 h 取样）所在格子的刀尖最低高度都不高于这一点的高度，否则就是过切或撞刀。
+    返回问题列表（空 = 通过）。"""
+    bad = []
+    prev = None
+    for mv in moves:
+        if mv["t"] not in ("feed", "rapid"):
+            continue
+        q = np.array([mv["x"], mv["y"], mv["z"]], float)
+        p = np.array(prev if prev is not None else q, float)
+        n = max(1, math.ceil(np.linalg.norm(q[:2] - p[:2]) / g.h))
+        s = np.linspace(0, 1, n + 1)
+        P = p + s[:, None] * (q - p)
+        i = np.clip(np.floor((P[:, 0] - g.x0) / g.h).astype(int), 0, g.nx - 1)
+        j = np.clip(np.floor((P[:, 1] - g.y0) / g.h).astype(int), 0, g.ny - 1)
+        over = cl[i, j] - P[:, 2]
+        k = int(np.argmax(over))
+        if over[k] > tol:
+            bad.append(f"X{P[k, 0]:.3f} Y{P[k, 1]:.3f} Z{P[k, 2]:.3f} 低于这里刀能到的最低处 {over[k]:.3f} mm")
+            if len(bad) >= 5:
+                break
+        prev = tuple(q)
+    return bad
