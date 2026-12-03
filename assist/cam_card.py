@@ -53,6 +53,14 @@ TXT = {
     "prog_cols": (["程序", "装夹", "行数", "切削 s", "快移 s", "换刀 s", "合计 s", "错误", "提示", "未知"],
                   ["Program", "Setup", "Lines", "Cut s", "Rapid s", "Tool s", "Total s", "Errors", "Warnings", "Unknown"]),
     "sign_cols": (["编制", "审核", "批准"], ["Prepared", "Reviewed", "Approved"]),
+    "cam_ver": ("问渠CAM 版本", "WenQuest CAM version"), "drawing_rev": ("零件图版本", "Drawing revision"),
+    "not_given": ("未填", "not given"),
+    "ident": ("程序身份", "Program identity"),
+    "ident_note": ("程序的身份是文件规范文本的 SHA-256（换行统一、去行尾空白）：手改一个字也会变；仿真指纹只说明仿真查过什么。",
+                   ("A program's identity is the SHA-256 of its canonical text (line endings unified, trailing blanks removed): any edit changes it; "
+                    "the simulation fingerprint only says what the simulation checked.")),
+    "ident_cols": (["程序号", "文件名", "SHA-256（前 16 位）", "整机仿真指纹"], ["Program", "File name", "SHA-256 (first 16)", "Simulation fingerprint"]),
+    "hash_full": ("附：程序 SHA-256 全长", "Appendix: full program SHA-256"),
     "time_lb": ("时间只是下限（≥）：机床文件没有加速度，没算加减速、拐角降速；真实时间只会更长。",
                 "Times are lower bounds (≥): the machine file has no acceleration, so acceleration and corner slow-down are not included; real times are longer."),
     "pass": ("在样本范围内", "within catalogue"), "unknown": ("待确认（样本没有该材料组）", "to confirm (no catalogue data)"),
@@ -99,7 +107,8 @@ OP_EN = [(r"^粗车外圆$", "Rough turning"), (r"^精车外圆$", "Finish turni
          (r"^学习型推荐（(.+)，模型 (\w+)）$", r"Learned recommender (\1, model \2)"),
          (r"^学习型推荐（(.+)，没报模型哈希）$", r"Learned recommender (\1, no model hash)"),
          (r"^规则（起草客户端）$", "Rules (drafting client)"), (r"^人工起草（(.+)）$", r"Drafted by hand (\1)"),
-         (r"^起草者没记录（旧文档）$", "Drafter not recorded (older document)")]
+         (r"^起草者没记录（旧文档）$", "Drafter not recorded (older document)"),
+         (r"^未定（未放行）$", "Not set (not released)")]
 
 
 def _tr(text, lang):
@@ -128,7 +137,7 @@ def _rpm(vc, d, cap):
     return min(1000.0 * vc / (math.pi * d), cap) if d else None
 
 
-def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str | None = None, revision: str = "草稿",
+def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str | None = None, revision: str = "未定（未放行）",
                today=None, company: str | None = None) -> dict:
     """draft：assist.cam_process.draft 的结果；result：analysis.cam.run(draft["setup"] + post) 的结果。
     写 out（.docx）与旁边的 *.ledger.json。"""
@@ -189,7 +198,9 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
             (_x("number", lang), number or ("未编号" if lang == "zh" else "unnumbered")),
             (_x("rev", lang), _tr(revision, lang)), (_x("date", lang), today.isoformat()),
             (_x("by", lang), _drafter(draft, lang)), (_x("confirmed", lang), draft.get("confirmed") or _x("not_confirmed", lang))]
-    for v in (simtxt, today.isoformat(), post):
+    cver = (rel or {}).get("cam_version") or _cam_version()            # ADR-0163 第 5 节：问渠CAM 版本、零件图版本
+    head += [(_x("cam_ver", lang), cver), (_x("drawing_rev", lang), setup.get("drawing_rev") or _x("not_given", lang))]
+    for v in (simtxt, today.isoformat(), post, cver, str(setup.get("drawing_rev") or "")):
         L.labels.append(v)
     doc.add_heading(_x("head", lang), level=1)
     table(["", ""], head)
@@ -260,6 +271,7 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
         lower_bound = lower_bound or lb
         L.labels.append(f"O{p.get('number', pi + 1)}")
     table(TXT["prog_cols"][LANGS.index(lang)], prow)
+    _identity(doc, progs, setup, L, lang, table)
     if lower_bound:
         doc.add_paragraph(_x("time_lb", lang))
     sep = "；" if lang == "zh" else "; "
@@ -282,6 +294,13 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
         L.labels.append(n)
     doc.add_heading(_x("sign", lang), level=1)
     table(TXT["sign_cols"][LANGS.index(lang)], [["", "", ""]])
+    full = [(f"O{p['release'].get('number', p.get('number'))}", p["release"]["sha256"]) for p in progs
+            if p.get("release") and p["release"].get("sha256")]
+    if full:
+        doc.add_heading(_x("hash_full", lang), level=2)
+        for n, h in full:
+            doc.add_paragraph(f"{n}  {h}")
+            L.labels.append(h)
     doc.save(out)
     ledger = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "lang": lang,
               "draft_fingerprint": fingerprint(draft), "numbers": L.entries, "labels": L.labels}
@@ -362,6 +381,32 @@ def _cert_section(doc, draft, L, lang, table):
     doc.add_heading(_x("cert", lang), level=1)
     doc.add_paragraph(_x("cert_note", lang))
     table(TXT["cert_cols"][LANGS.index(lang)], rows)
+
+
+def _cam_version() -> str:
+    from analysis.cam import postproc
+
+    return postproc.cam_version()
+
+
+def _identity(doc, progs, setup, L, lang, table):
+    """程序单：每个程序一行——程序号、文件名、SHA-256 前 16 位、仿真指纹（ADR-0163 第 5 节）"""
+    from analysis import cam
+
+    rows = []
+    for p in progs:
+        rel = p.get("release")
+        if not rel or not rel.get("sha256"):
+            continue
+        fn = cam.program_filename(setup.get("item"), p)
+        n = f"O{rel.get('number', p.get('number'))}"
+        rows.append([n, fn, rel["sha256"][:16], rel.get("fingerprint") or "—"])
+        L.labels += [n, fn, rel["sha256"][:16], str(rel.get("fingerprint") or "")]
+    if not rows:
+        return
+    doc.add_heading(_x("ident", lang), level=2)
+    doc.add_paragraph(_x("ident_note", lang))
+    table(TXT["ident_cols"][LANGS.index(lang)], rows)
 
 
 def _figures(doc, draft, data, lib, L, lang, out):

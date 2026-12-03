@@ -292,3 +292,7 @@
 - 安装包：`install.py --edition cam`、`deps.py cam`（llm、fea、report）、`build.ps1 -Edition cam`、`wenquest-cam/wenquest-cam.iss`（AppId `{3E7B1C59-A402-4D86-9F31-6C8D2B5E0A77}`，
   与另外三个产品可以装在同一台电脑上）、图标、许可证说明；`accept_cam.ps1` + `acceptance_cam.py`（静默安装 → 免费版例子与拒绝 → 导入测试授权 → 西门子、广数程序与中英工艺卡 → 卸载）；
   `windows.yml` 加 `wenquest-cam` 作业。免费阶段的验收在本机用 FreeCAD 1.0.2 + 模拟安装目录跑过，全部通过；Windows 上的完整验收在 CI 跑。
+
+## 更正（2026-12-03，ADR-0163 第 5 节）
+
+C1 第 2 步“指纹：机床、程序、刀具、毛坯、夹具、模块版本一起算”一句与代码一致的说法是：**仿真指纹只答“仿真查过什么”**（机床、程序、刀具、毛坯、夹具、模块版本），不含后处理、数控系统；同一作业出 FANUC 与西门子两个程序，指纹相同、正文不同。**程序的身份是正式程序规范文本的 SHA-256**（`release.sha256`，见 ADR-0163 第 5 节），印在工艺卡程序单上；程序头写问渠CAM 版本与仿真指纹，不写自身哈希。原文不改。

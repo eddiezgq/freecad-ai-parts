@@ -67,7 +67,7 @@ def test_twin_and_two_turrets_in_tree(tmp_path, monkeypatch):
         r = _ack_and_recalc(CO, job, r)          # 未知项逐条勾选确认后重算，正式程序才能保存（书稿 P0-3）
         p0 = r["data"]["programs"][0]
         assert p0["release"] is not None, [c["text"] for c in p0["checks"] if c["level"] == "error"]
-        assert "T1111" in p0["release"]["text"] and list(json.loads(job.Programs)) == ["O1001_tw.nc"]
+        assert "T1111" in p0["release"]["text"] and [n.split("_O", 1)[1][:7] for n in json.loads(job.Programs)] == ["1001_tw"]
         assert any(x.startswith("副主轴接料：夹 Ø36 段 30 mm") for x in S.summary(r)), S.summary(r)
 
         # 两个刀架：装夹名带通道、Channel、两条程序、摘要有节拍
@@ -78,7 +78,7 @@ def test_twin_and_two_turrets_in_tree(tmp_path, monkeypatch):
         assert {o.OpKind: o.ToolNumber for o in CO.ops(left)} == nl          # 干法没变（还是双主轴），刀号不动
         r = CO.calculate(job)
         r = _ack_and_recalc(CO, job, r)          # 未知项逐条勾选确认后重算，正式程序才能保存（书稿 P0-3）
-        assert sorted(json.loads(job.Programs)) == ["O1001_tw.nc", "O1002_tw.nc"], [
+        assert [n.split("_O", 1)[1][:7] for n in sorted(json.loads(job.Programs))] == ["1001_tw", "1002_tw"], [
             c["text"] for p in r["data"]["programs"] for c in p["checks"] if c["level"] == "error"]
         assert any(x.startswith("两个刀架：通道 1 车右端") and "节拍" in x for x in S.summary(r)), S.summary(r)
 

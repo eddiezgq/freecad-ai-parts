@@ -77,7 +77,7 @@ def test_mill_turn_job_face_slot_and_keyway(tmp_path, monkeypatch):
         assert p["sim"]["mill_removed_mm3"] == pytest.approx(exact, rel=0.01)
         t = p["release"]["text"]
         assert "G12.1" in t and "G07.1 C25.0" in t and "M13" in t
-        assert any(k.startswith("O1002") for k in json.loads(job.Programs))
+        assert any("_O1002_" in k for k in json.loads(job.Programs))
         # 普通车床上不能加动力刀工序
         job.Machine = "EX-LATHE"
         with pytest.raises(CO.CamObjError, match="车铣中心"):
