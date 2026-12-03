@@ -388,6 +388,7 @@ class Problem:
     work: list[WorkZone] = field(default_factory=list)  # 液压支撑托的区域
     clamp_actuation: str | None = None                  # 只用这种驱动方式的压紧件（manual / pneumatic / hydraulic）
     pressures: dict[str, float] = field(default_factory=dict)   # 系统压力 MPa（pneumatic / hydraulic），写进拼装说明
+    keepout: list[Box] = field(default_factory=list)    # 刀具扫掠区（零件坐标，engine.fixture.cam_link.keepout）：元件不许进
 
 
 @dataclass(frozen=True)
@@ -866,7 +867,8 @@ class _Search:
         return self._prune(out)
 
 
-def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], stock, used: Counter) -> bool:
+def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], stock, used: Counter,
+              keep: Sequence[Box] = ()) -> bool:
     for c in chosen:
         if col.holes & c.holes:
             return True
@@ -875,6 +877,8 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
     for a in col.parts:
         if any(_overlap(x, pb) for x in a.boxes() for pb in part_boxes):
             return True
+        if any(_overlap(x, kb) for x in a.solid() for kb in keep):     # 刀具扫掠区（加工时压臂在压紧位置，不算装卸扫掠区）
+            return True
     add = Counter(p.elem.comp_id for p in col.parts)
     return any(used[c] + n > stock.get(c, 0) for c, n in add.items())
 
@@ -882,11 +886,15 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
 def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early: bool = True, budget=None):
     """一个位姿下的分支限界：先求元件最少，再在同样件数下让压紧点间距最大。
     返回 (柱子列表, 卡住的原因, 走到第几个点)。early 为真时遇到第一个够不到的点就停（搜索用），为假时把每个点都查完（报原因用）"""
-    part_boxes = []
-    for b in prob.part.boxes:
-        c1, c2 = _pose_point(b.lo, rot, t), _pose_point(b.hi, rot, t)
-        part_boxes.append(Box(tuple(min(a, b_) for a, b_ in zip(c1, c2, strict=True)),
-                              tuple(max(a, b_) for a, b_ in zip(c1, c2, strict=True))))
+    def posed(boxes):
+        out = []
+        for b in boxes:
+            c1, c2 = _pose_point(b.lo, rot, t), _pose_point(b.hi, rot, t)
+            out.append(Box(tuple(min(a, b_) for a, b_ in zip(c1, c2, strict=True)),
+                           tuple(max(a, b_) for a, b_ in zip(c1, c2, strict=True))))
+        return out
+    part_boxes = posed(prob.part.boxes)
+    keep = posed(prob.keepout)
     slots: list[tuple[str, list[Column], int]] = []          # (名, 候选, 要选几个)
     stuck: dict[str, str] = {}
     free = Counter()
@@ -901,22 +909,24 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
             why = "没有挡块、定位板的侧面能落在这个点上"
         else:
             raise ValueError(f"定位点 {p.name} 的法向只能是 +z 或 ±x、±y（第 4 步的范围）")
-        ok = [c for c in cands if not _conflict(c, [], part_boxes, prob.stock, free)]
+        ok = [c for c in cands if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
         if not ok:
-            stuck[p.name] = why if not cands else "能够到的元件柱都和零件干涉"
+            stuck[p.name] = why if not cands else (
+                "能够到的元件柱都和零件干涉，或进了刀具扫掠区" if keep else "能够到的元件柱都和零件干涉")
             if early:
                 return None, stuck, len(slots)
         slots.append((p.name, ok, 1))
     for z in prob.zones:
         poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
-        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free)]
+        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
         if len(cands) < z.count:
-            stuck[z.name] = (f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个）"
+            stuck[z.name] = ((f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个；进了刀具扫掠区的不算）" if keep
+                              else f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个）")
                              + ("；" + "；".join(s.missing) if s.missing else ""))
         slots.append((z.name, cands, z.count))
     for z in prob.work:
         poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
-        cands = [c for c in s.columns_for_work(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free)]
+        cands = [c for c in s.columns_for_work(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
         if len(cands) < z.count:
             stuck[z.name] = f"液压支撑落不到区域里，或托不到该面的高度（够到的 {len(cands)} 个，要 {z.count} 个）"
         slots.append((z.name, cands, z.count))
