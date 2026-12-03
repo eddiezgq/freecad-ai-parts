@@ -39,9 +39,37 @@ def build(doc, objs, found, accepted, ground):
     return MM.build_assembly(doc, objs, ground, MT.to_assembly_joints(found, accepted))
 
 
-def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides=None, flex_parts=None, meshes=None):
-    """drives: [{"joint": 模型里的运动副 id, "kind": speed|function, "value": 数或表达式}]；有问题抛 AssemblyError。
-    flex_parts：构件 id → {"material": 材料库 id, "size_mm"?}，这些零件按实体柔性体算（ADR-0097 D8b，要 gmsh 和 CalculiX）"""
+GRAVITY_DIRS = [("-z", "−Z（竖直向下）"), ("-y", "−Y"), ("+y", "+Y"), ("-x", "−X"), ("+x", "+X"), ("+z", "+Z"), ("none", "不计重力")]
+
+
+def gravity_vector(direction: str, g_m_s2: float = 9.80665) -> list[float]:
+    """重力方向 + 大小 → mm/s² 矢量（对标 Adams 重力设置，对标表 1.14）"""
+    if direction == "none":
+        return [0.0, 0.0, 0.0]
+    k = "xyz".index(direction[1])
+    v = [0.0, 0.0, 0.0]
+    v[k] = (-1.0 if direction[0] == "-" else 1.0) * g_m_s2 * 1000.0
+    return v
+
+
+def joint_measures(model) -> list[dict]:
+    """每个转动 / 移动 / 圆柱副自动有的测量量（对标 Adams 运动副测量，对标表 1.17）：角度、角速度或位移、速度"""
+    out = []
+    for j in model["joints"]:
+        if j["type"] in ("revolute", "cylindrical"):
+            out += [{"id": f"angle_{j['id']}"[:64], "type": "joint_angle", "joint": j["id"]},
+                    {"id": f"speed_{j['id']}"[:64], "type": "joint_speed", "joint": j["id"]}]
+        if j["type"] in ("translational", "cylindrical"):
+            out += [{"id": f"disp_{j['id']}"[:64], "type": "joint_displacement", "joint": j["id"]},
+                    {"id": f"vel_{j['id']}"[:64], "type": "joint_velocity", "joint": j["id"]}]
+    return out
+
+
+def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides=None, flex_parts=None, meshes=None,
+               elements=None):
+    """drives: [{"joint": 模型里的运动副 id, "kind": speed|function|load, "value": 数或表达式}]；有问题抛 AssemblyError。
+    flex_parts：构件 id → {"material": 材料库 id, "size_mm"?}，这些零件按实体柔性体算（ADR-0097 D8b，要 gmsh 和 CalculiX）。
+    elements：界面里加的力元和测量（mbd-model/1 的 forces、measures 条目，构件用模型里的 id；对标表 1.10、1.11、1.17）"""
     from freecad_addon.fc import mbd_assembly as MA
 
     model, msgs = MA.model_from_assembly(assembly, gravity_mm_s2=gravity_mm_s2, mass_overrides=mass_overrides,
@@ -80,6 +108,15 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
     model["motions"] = motions
     if loads:
         model["forces"] = list(model.get("forces", [])) + loads
+    ids = {b["id"] for b in model["bodies"]} | {"ground"}
+    for e in elements or []:
+        bad = [e[k] for k in ("body", "body_i", "body_j") if k in e and e[k] not in ids]
+        if bad:
+            raise A.AssemblyError([f"{e['id']}：零件 {', '.join(bad)} 不在装配体里（装配体改过？删掉重加）"])
+        (model.setdefault("measures", []) if e["type"].startswith(("point_distance", "joint_")) else
+         model.setdefault("forces", [])).append(dict(e))
+    have = {m["id"] for m in model.get("measures", [])}
+    model.setdefault("measures", []).extend(m for m in joint_measures(model) if m["id"] not in have)
     if flex_parts:
         from freecad_addon.fc import mbd_flex as MF
 
@@ -198,6 +235,8 @@ def curves(data) -> dict:
         out[f"测量 {mid}（{m['unit']}）"] = (m["unit"], m["values"])
     for cid, c in data.get("contacts", {}).items():
         out[f"接触 {cid} 法向力（N）"] = ("N", c["normal_force_n"])
+    for fid, f in (data.get("force_elements") or {}).items():
+        out[f"力元 {fid} 力大小（N）"] = ("N", [math.sqrt(sum(x * x for x in v)) for v in f["force_n"]])
     for cid, g in (data.get("gear_meshes") or {}).items():
         out[f"齿轮 {cid} 啮合切向力（N）"] = ("N", g["tangential_n"])
     if data.get("energy"):

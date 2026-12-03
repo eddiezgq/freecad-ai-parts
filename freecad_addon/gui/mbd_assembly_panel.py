@@ -127,6 +127,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drives.setHorizontalHeaderLabels(["运动副", "驱动", "值"])
         self.drives.verticalHeader().setVisible(False)
         l2.addWidget(self.drives)
+        row = QtWidgets.QHBoxLayout()
+        self.drive_fn = QtWidgets.QPushButton("函数…")
+        self.drive_fn.setToolTip("给选中行的运动副写位移函数（函数编辑器：模板、检查、曲线预览）")
+        row.addWidget(self.drive_fn)
+        row.addStretch(1)
+        l2.addLayout(row)
         # 传动（齿轮、皮带）：比值由装配体关节的半径算出，效率在这里填（0.7.1 细则 V-2，对标 Adams 耦合副）
         self.couplers_label = QtWidgets.QLabel("传动（效率不填就是无损；反驱 ≤ 0 是自锁）")
         self.couplers = QtWidgets.QTableWidget(0, 5)
@@ -135,7 +141,38 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for x in (self.couplers_label, self.couplers):
             x.setVisible(False)
             l2.addWidget(x)
+        # 力元与测量（0.7.2，对标 Adams：选点建弹簧、力、测量；对标表 1.10、1.11、1.17）
+        l2.addWidget(QtWidgets.QLabel("力元与测量（在三维视图里选顶点，再点按钮；每个运动副的角度、速度曲线自动有）"))
+        self.elems = QtWidgets.QTableWidget(0, 3)
+        self.elems.setHorizontalHeaderLabels(["名称", "类型", "说明"])
+        self.elems.verticalHeader().setVisible(False)
+        self.elems.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
+        self.elems.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        self.elems.setMaximumHeight(130)
+        l2.addWidget(self.elems)
+        row = QtWidgets.QHBoxLayout()
+        self.add_spring = QtWidgets.QPushButton("加弹簧…")
+        self.add_spring.setToolTip("先在三维视图里选两个顶点（按住 Ctrl 选第二个），两个点可以在同一个零件和机架上")
+        self.add_force = QtWidgets.QPushButton("加力…")
+        self.add_force.setToolTip("先选一个顶点（作用点）；再选一条直边就按它定方向")
+        self.add_meas = QtWidgets.QPushButton("加测量…")
+        self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
+        self.del_elem = QtWidgets.QPushButton("删除")
+        for x in (self.add_spring, self.add_force, self.add_meas, self.del_elem):
+            row.addWidget(x)
+        row.addStretch(1)
+        l2.addLayout(row)
         form = QtWidgets.QFormLayout()
+        self.gravity = QtWidgets.QComboBox()
+        for k, label in ST.GRAVITY_DIRS:
+            self.gravity.addItem(label, k)
+        self.g = QtWidgets.QLineEdit("9.80665")
+        grow = QtWidgets.QHBoxLayout()
+        grow.addWidget(self.gravity, 1)
+        grow.addWidget(QtWidgets.QLabel("m/s²"))
+        grow.addWidget(self.g)
+        gw = QtWidgets.QWidget()
+        gw.setLayout(grow)
         self.kind = QtWidgets.QComboBox()
         for k, label in ST.ANALYSES:
             self.kind.addItem(label, k)
@@ -145,6 +182,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for k, label in (("auto", "自动（按模型建议）"), ("DOP853", "DOP853 显式"), ("HHT", "HHT 隐式（硬系统）")):
             self.integ.addItem(label, k)
         self.integ.setToolTip("有柔性零件、梁元件的硬系统用 HHT；一般机构、冲击接触用 DOP853。自动时按模型建议（ADR-0098）")
+        form.addRow("重力", gw)
         form.addRow("分析", self.kind)
         form.addRow("积分器", self.integ)
         form.addRow("时长 s", self.end)
@@ -234,6 +272,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         _localize(self)
 
         self.force_show, self.cam_follow, self.cursors = None, None, []
+        self.elements, self.elem_show = [], None
         self.timer = QtCore.QTimer(self)
         self.timer.setInterval(40)
         self.timer.timeout.connect(self._tick)
@@ -244,6 +283,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.draft_ok.clicked.connect(lambda *_: self._ask_confirm_draft())
         self.drafted.connect(self._drafted, QtCore.Qt.QueuedConnection)
         self.build_btn.clicked.connect(lambda *_: self.confirm())
+        self.drive_fn.clicked.connect(lambda *_: self._drive_function())
+        self.add_spring.clicked.connect(lambda *_: self._add_spring())
+        self.add_force.clicked.connect(lambda *_: self._add_force())
+        self.add_meas.clicked.connect(lambda *_: self._add_measure())
+        self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.curve.currentIndexChanged.connect(lambda *_: self._draw())
         self.curve_more.itemChanged.connect(lambda *_: self._draw())
@@ -285,6 +329,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if asm is None:
             self.status.setText("当前文档里没有 Assembly 工作台的装配体；可以导入 STEP 让程序起草运动副。")
             return False
+        if asm is not self.assembly:
+            self.elements = []                            # 换了装配体：原来加的力元、测量不再适用
+            self._fill_elements()
         self.doc, self.assembly, self.model_file = doc, asm, None
         self.cands.setRowCount(0)                         # 上一次导入 STEP 的候选表、机架不再适用
         self.ground.clear()
@@ -582,6 +629,115 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             an["integrator"] = self.integ.currentData()
         return drives, an
 
+    # ------------------------------------------------------------ 力元与测量（0.7.2）
+
+    def gravity_setting(self):
+        try:
+            g = float(self.g.text())
+        except ValueError as exc:
+            raise ValueError("重力大小要是数字（m/s²）") from exc
+        return ST.gravity_vector(self.gravity.currentData(), g)
+
+    def _fill_elements(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        self.elems.setRowCount(len(self.elements))
+        for i, e in enumerate(self.elements):
+            kind, text = ME.describe(e)
+            for k, v in enumerate([e["id"], kind, text]):
+                self.elems.setItem(i, k, QtWidgets.QTableWidgetItem(v))
+        self.elems.resizeColumnsToContents()
+
+    def add_element(self, e) -> bool:
+        """加一个力元或测量（界面对话框、录屏和测试都走这里）；id 重复就拒绝"""
+        if any(x["id"] == e["id"] for x in self.elements):
+            self.status.setText(f"已经有叫 {e['id']} 的力元或测量")
+            return False
+        self.elements.append(e)
+        self._fill_elements()
+        return True
+
+    def _next_id(self, prefix):
+        k = 1
+        while any(x["id"] == f"{prefix}{k}" for x in self.elements):
+            k += 1
+        return f"{prefix}{k}"
+
+    def _picked(self, need):
+        """当前选中的顶点 → [{"name", "body", "point_mm"}]；另返回选中的直边方向"""
+        from freecad_addon.fc import mbd_pick as MP
+
+        if self.assembly is None or self.model is None:
+            raise ValueError("先点“用当前文档的装配体”")
+        items = MP.picks(self.assembly)
+        grounded = MP.grounded_members(self.assembly)
+        pts = [x for x in items if x["kind"] == "vertex"]
+        edge = next((x["dir"] for x in items if x["kind"] == "edge" and x["dir"]), None)
+        if len(pts) < need:
+            raise ValueError(f"要先在三维视图里选 {need} 个顶点（现在选了 {len(pts)} 个）；按住 Ctrl 可以多选")
+        out = []
+        for x in pts[:need]:
+            out.append({"name": x["member"], "body": MP.body_of(self.model, x["member"], grounded), "point_mm": x["point_mm"]})
+        return out, edge
+
+    def _measure_ids(self):
+        return [m["id"] for m in ST.joint_measures(self.model or {"joints": []})] + \
+               [e["id"] for e in self.elements if e["type"].startswith("point_distance")]
+
+    def _add_spring(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a, b), _ = self._picked(2)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        dlg = ME.SpringDialog(self, self._next_id("spring"), a, b)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_force(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a,), edge = self._picked(1)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        dlg = ME.ForceDialog(self, self._next_id("force"), a, edge, float(self.end.text() or 1), self._measure_ids())
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_measure(self):
+        try:
+            (a, b), _ = self._picked(2)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        mid = self._next_id("dist")
+        base = {"body_i": a["body"], "point_i_mm": a["point_mm"], "body_j": b["body"], "point_j_mm": b["point_mm"]}
+        self.add_element({"id": mid, "type": "point_distance", **base})
+        self.add_element({"id": mid + "_rate", "type": "point_distance_rate", **base})
+
+    def _delete_element(self):
+        rows = sorted({i.row() for i in self.elems.selectedIndexes()}, reverse=True)
+        for r in rows:
+            del self.elements[r]
+        self._fill_elements()
+
+    def _drive_function(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        r = self.drives.currentRow()
+        if r < 0:
+            self.status.setText("先在驱动表里点一行（要写函数的运动副）")
+            return
+        dlg = ME.FunctionEditor(self, self.drives.item(r, 2).text(), float(self.end.text() or 1), (), "° / mm")
+        if dlg.exec():
+            w = self.drives.cellWidget(r, 1)
+            w.setCurrentIndex(w.findData("function"))
+            self.drives.item(r, 2).setText(dlg.text())
+
     def _fill_couplers(self):
         cps = (self.model or {}).get("couplers") or []
         for x in (self.couplers_label, self.couplers):
@@ -676,7 +832,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             scale = float(self.flex_scale.text())
             effs = self.coupler_settings()
             meshes = []
-            model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes)
+            model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
+                                     gravity_mm_s2=self.gravity_setting())
             for c in model.get("couplers", []):
                 c.update(effs.get(c["id"], {}))
             mbd_edition.gate(model, flex_parts=flex)      # 免费版用了专业版功能：先说明，不算（ADR-0102 第 4 步）
@@ -793,6 +950,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         else:
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
+            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])):
+                from freecad_addon.gui import mbd_viz
+
+                self.elem_show = mbd_viz.ElementShow(self.model, self.data)     # 弹簧、外加力的图形（0.7.2）
+                self.elem_show.apply(0)
             self._set_anim(self.animator.frames > 1)
         self._draw()
         anim = self.animator is not None and self.animator.frames > 1
@@ -859,6 +1021,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         k = max(0, min(int(k), self.animator.frames - 1))
         if self.force_show is not None:
             self.force_show.apply(k)
+        if self.elem_show is not None:
+            self.elem_show.apply(k)
         if self.cam_follow is not None:
             self.cam_follow.apply(k)
         self.time.setText(f"t = {t:.4g} s")
@@ -932,6 +1096,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.arrows.setChecked(False)
             self.arrows.blockSignals(False)
         self.cam_follow = None
+        if self.elem_show is not None:
+            self.elem_show.remove()
+            self.elem_show = None
         if self.animator is not None:
             try:
                 self.animator.restore()

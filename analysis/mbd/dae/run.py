@@ -314,7 +314,7 @@ def _force_elements(sysm, rec):
     """弹簧、衬套、扭簧作用在 body_j 上的力（地面系，N）和对连接点的力矩（N·m）（线索第 26 条：原来衬套力不输出）。
     做法：只留这一个力元、重力置零，调用同一个 body_wrenches（不另写一份力元公式）"""
     out = {}
-    kinds = ("spring", "bushing", "rspring")
+    kinds = ("spring", "bushing", "rspring", "force", "torque")        # 0.7.2：外加力 / 力矩也输出（界面画箭头、出曲线）
     items = [(kind, f) for kind, f in sysm.forces if kind in kinds]
     if not items:
         return out
@@ -322,8 +322,13 @@ def _force_elements(sysm, rec):
     try:
         sysm.g = np.zeros(3)
         for kind, f in items:
-            b = f["j"] if f["j"] >= 0 else f["i"]
-            sj = f.get("s_j") if f["j"] >= 0 else f.get("s_i")
+            if kind in ("force", "torque"):
+                b, sj = f["body"], f.get("s")
+                if b < 0:
+                    continue                                          # 加在地面上的力：不动，不输出
+            else:
+                b = f["j"] if f["j"] >= 0 else f["i"]
+                sj = f.get("s_j") if f["j"] >= 0 else f.get("s_i")
             sysm.forces = [(kind, f)]
             Fs, Ts = [], []
             for q, qd, t in zip(rec.q, rec.qd, rec.t, strict=True):
@@ -333,8 +338,9 @@ def _force_elements(sysm, rec):
                 P = r + A_of(sysm.rp(q, b)[1]) @ np.asarray(sj if sj is not None else np.zeros(3), float)
                 Fs.append(F[b].tolist())
                 Ts.append((N[b] - np.cross(P - r, F[b])).tolist())
-            out[f["id"]] = {"type": kind, "on": sysm.bodies[b].name, "force_n": Fs, "torque_n_m": Ts,
-                            "note": "作用在 body_j 上（body_j 是地面时为 body_i）" if f["j"] >= 0 else "作用在 body_i 上（body_j 是地面）"}
+            note = ("作用在这个构件上" if kind in ("force", "torque") else
+                    "作用在 body_j 上（body_j 是地面时为 body_i）" if f["j"] >= 0 else "作用在 body_i 上（body_j 是地面）")
+            out[f["id"]] = {"type": kind, "on": sysm.bodies[b].name, "force_n": Fs, "torque_n_m": Ts, "note": note}
     finally:
         sysm.forces, sysm.g = saved_f, saved_g
     return out

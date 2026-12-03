@@ -229,3 +229,67 @@ def test_gears_and_belt_from_assembly(env):
     model["analysis"] = {"type": "kinematic", "end_time_s": 0.02, "output_steps": 20}
     eff = run(model)["motions"]["motor"]["effort"]
     assert eff[10] == pytest.approx(-10 / 6, rel=1e-6)          # 第二级皮带同向：输出与输入同向转，负载 −10 折回输入 −10/6
+
+
+def test_elements_measures_and_gravity_from_the_panel_settings(env):
+    """0.7.2（对标 Adams 1.10、1.11、1.14、1.17）：界面里加的弹簧、力、点距离测量进模型；运动副测量自动有；重力方向可选。
+    竖直导轨上的滑块（钢块 20×20×10）挂在机架上的弹簧下，k = 1 N/mm：静平衡下沉 δ = m·g / k，弹簧力 = m·g"""
+    from freecad_addon.core import mbd_study as ST
+
+    e = env
+    frame = box(e, "Frame", (10, 10, 10), (-5, -5, 200))
+    ground(e, frame)
+    s = box(e, "Slider", (20, 20, 10), (-10, -10, 0))
+    joint(e, "Guide", 3, frame, s, (0, 0, 5))                    # Slider 副，轴沿 Z
+    e["doc"].recompute()
+    m = e["rho"] * 20 * 20 * 10 * 1e-9
+    spring = {"id": "spring1", "type": "spring_damper", "body_i": "ground", "point_i_mm": [0, 0, 200],
+              "body_j": "Slider", "point_j_mm": [0, 0, 10], "stiffness_n_per_mm": 1.0, "free_length_mm": 190.0}
+    dist = {"id": "dist1", "type": "point_distance", "body_i": "ground", "point_i_mm": [0, 0, 200],
+            "body_j": "Slider", "point_j_mm": [0, 0, 10]}
+    model, _ = ST.make_model(e["asm"], [], {"type": "static"}, elements=[spring, dist],
+                             gravity_mm_s2=ST.gravity_vector("-z", 9.81))
+    assert {x["id"] for x in model["measures"]} >= {"disp_Guide", "vel_Guide", "dist1"}
+    assert ST.gravity_vector("-y", 9.81) == [0.0, -9810.0, 0.0] and ST.gravity_vector("none") == [0.0, 0.0, 0.0]
+    data = run(model)
+    sag = m * 9.81 / 1.0                                                  # mm
+    assert data["measures"]["disp_Guide"]["values"][-1] == pytest.approx(-sag, rel=1e-6)
+    assert data["measures"]["dist1"]["values"][-1] == pytest.approx(190 + sag, rel=1e-6)
+    f = data["force_elements"]["spring1"]["force_n"][-1]
+    assert np.linalg.norm(f) == pytest.approx(m * 9.81, rel=1e-6)
+    with pytest.raises(Exception, match="不在装配体里"):
+        ST.make_model(e["asm"], [], {"type": "static"}, elements=[{**spring, "body_j": "Gone"}])
+
+
+def test_applied_force_with_function_moves_the_slider(env):
+    """界面里加的力（大小写函数、方向沿 −Z）：不计重力，F = STEP(time, 0, 0, 0.1, 10) N 推 m 的滑块，
+    0.1 s 后速度 = ∫F/m dt = 10 × 0.05 / m（STEP 三次过渡的平均值是一半）"""
+    from freecad_addon.core import mbd_study as ST
+
+    e = env
+    frame = box(e, "Frame", (10, 10, 10), (-5, -5, 200))
+    ground(e, frame)
+    s = box(e, "Slider", (20, 20, 10), (-10, -10, 0))
+    joint(e, "Guide", 3, frame, s, (0, 0, 5))
+    e["doc"].recompute()
+    m = e["rho"] * 20 * 20 * 10 * 1e-9
+    force = {"id": "force1", "type": "force", "body": "Slider", "point_mm": [0, 0, 10], "frame": "ground",
+             "fx_n": 0.0, "fy_n": 0.0, "fz_n": "(STEP(time, 0, 0, 0.1, 10))*(-1)"}
+    model, _ = ST.make_model(e["asm"], [], {"type": "dynamic", "end_time_s": 0.1, "output_steps": 20,
+                                            "rtol": 1e-10, "atol": 1e-12}, elements=[force], gravity_mm_s2=ST.gravity_vector("none"))
+    data = run(model)
+    v = data["measures"]["vel_Guide"]["values"][-1]                     # mm/s
+    assert abs(v) == pytest.approx(10 * 0.05 / m * 1000, rel=1e-6)
+    assert np.linalg.norm(data["force_elements"]["force1"]["force_n"][-1]) == pytest.approx(10, rel=1e-9)
+
+
+def test_element_dialog_texts_follow_the_interface_language(env, monkeypatch):
+    """0.7.2 录屏发现：力元表、函数编辑器的说明在中文界面里显示成英文（误用了固定译英文的 t）。按界面语言走"""
+    from freecad_addon.gui import mbd_elements as ME
+
+    e = {"id": "dist1", "type": "point_distance", "body_i": "ground", "point_i_mm": [0, 0, 0],
+         "body_j": "Punch", "point_j_mm": [1, 2, 3]}
+    monkeypatch.setenv("FAP_LANG", "zh")
+    assert ME.describe(e)[0] == "测量：点距离"
+    monkeypatch.setenv("FAP_LANG", "en")
+    assert ME.describe(e)[0] == "Measure: point distance"
