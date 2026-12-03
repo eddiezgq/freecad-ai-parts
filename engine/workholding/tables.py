@@ -84,3 +84,20 @@ def _between(groups, p: float, at) -> float | None:
     if lo is None or hi is None:
         return None
     return lo + (hi - lo) * (p - ps[k - 1]) / (ps[k] - ps[k - 1])
+
+
+def admissible(rows, x: float) -> float | None:
+    """允许值表（如 [臂长, 最高压力]）：表里的点照原值；两点之间取两端里小的那个——厂商曲线多半下凹，
+    直线插值会高过曲线、放得太宽，取小的偏安全；表外 None"""
+    if not math.isfinite(x):
+        return None
+    pts = sorted((float(r[0]), float(r[1])) for r in rows)
+    if not pts or x < pts[0][0] - EPS or x > pts[-1][0] + EPS:
+        return None
+    for px, py in pts:
+        if abs(x - px) <= EPS:
+            return py
+    for (x0, y0), (x1, y1) in itertools.pairwise(pts):
+        if x0 < x < x1:
+            return min(y0, y1)
+    return None

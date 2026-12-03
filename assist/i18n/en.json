@@ -4692,5 +4692,7 @@
 "人给的允许压力表：[臂长 mm, 最高压力 MPa]（照厂商样本）": "Admissible pressure table given by a person: [arm length mm, maximum pressure MPa] (from the vendor data sheet)",
 "允许压力表": "Admissible pressure table",
 "允许压力表（每行 臂长 mm, 最高压力 MPa；行间用分号）": "Admissible pressure table (each row: arm length mm, maximum pressure MPa; rows separated by semicolons)",
-"只有转角缸有允许压力表": "Only swing clamps have an admissible pressure table"
+"只有转角缸有允许压力表": "Only swing clamps have an admissible pressure table",
+"压紧螺钉伸出长要为不小于 0 的有限数": "The contact bolt length must be a finite number not less than 0",
+"压紧螺钉伸出长（没有螺钉写 0）": "contact bolt length (0 if there is no bolt)"
 }

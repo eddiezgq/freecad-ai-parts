@@ -370,7 +370,7 @@ def test_clamp_without_its_real_shape_is_not_used():
     bare = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
               swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, swing_stroke_mm=10)
     a = search(PLATES, box_problem(work=0, stock_extra=(bare,)))
-    assert a.status == "stuck" and any("活塞杆直径" in v and "压臂宽" in v for v in a.stuck.values())
+    assert a.status == "stuck" and any("活塞杆直径" in v and "压臂宽" in v and "压紧螺钉伸出长" in v for v in a.stuck.values())
 
 
 def test_real_shape_parts_and_work_support_envelope():
@@ -386,22 +386,50 @@ def test_real_shape_parts_and_work_support_envelope():
     assert body.hi[0] - body.lo[0] == pytest.approx(36) and body_flange.hi[2] == pytest.approx(w.origin[2] + 10)
 
 
+def _adm_by_hand(rows, x):
+    """独立写的：表里的点照原值，两点之间取两端里小的，表外 None"""
+    rows = sorted(rows)
+    for a, v in rows:
+        if abs(x - a) < 1e-9:
+            return v
+    for (a0, v0), (a1, v1) in itertools.pairwise(rows):
+        if a0 < x < a1:
+            return min(v0, v1)
+    return None
+
+
+ADM = [[40, 25], [60, 22], [80, 19], [100, 16], [120, 10]]
+
+
 def test_admissible_pressure_falls_with_arm_length():
-    """允许压力表 [臂长, 最高压力]：40 mm 25 MPa、120 mm 10 MPa。系统压力 16 MPa：
-    臂长 ≤ 40 + 80 × 9/15 = 88 mm 时没超（判 pass），更长判 fail；表外判 unknown"""
+    """允许压力表 [臂长, 最高压力]（测试用）：两点之间取两端里小的（偏安全）。按每个压紧柱的实际臂长手算允许值，
+    16 MPa 不超就 pass，超了 fail；26 MPa 一定 fail"""
     adm = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
              swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25),
-             clamping_force_table=FORCE, admissible_pressure_table=[[40, 25], [120, 10]], **SHAPE)
+             clamping_force_table=FORCE, admissible_pressure_table=ADM, **SHAPE)
     assert E.regenerate(adm) == adm
     a = search(PLATES, box_problem(work=0, stock_extra=(adm,)))
     assert a.status == "ok"
     r = checks(a, pressures={"hydraulic": 16})["气液压"]
-    for c in a.columns:
-        if not c.press:
-            continue
-        lim = 25 + (10 - 25) * (c.parts[-1].elem.reach - 40) / 80
+    lims = [_adm_by_hand(ADM, c.parts[-1].elem.reach) for c in a.columns if c.press]
+    for lim in lims:
         assert any(f.limit == pytest.approx(lim) for f in r.findings)
-    assert r.status == (FAIL if any(c.parts[-1].elem.reach > 88 for c in a.columns if c.press) else PASS)
+    assert r.status == (FAIL if any(lim < 16 for lim in lims) else PASS)
     assert checks(a, pressures={"hydraulic": 26})["气液压"].status == FAIL
     with pytest.raises(E.FixtureError, match="只有转角缸有允许压力表"):
         el("hydraulic_block_cylinder", 60, 50, 60, admissible_pressure_table=[[40, 25], [120, 10]])
+
+
+def test_arm_outside_admissible_table_is_unknown_and_in_table_arms_come_first():
+    assert tables.admissible(ADM, 70) == 19 and tables.admissible(ADM, 130) is None
+    short = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(40, 120),
+               swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25),
+               clamping_force_table=FORCE, admissible_pressure_table=[[90, 20], [120, 15]], **SHAPE)
+    a = search(PLATES, box_problem(work=0, stock_extra=(short,)))
+    assert a.status == "ok" and all(c.parts[-1].elem.reach >= 90 for c in a.columns if c.press)
+    out = el("hydraulic_swing_clamp", 60, 60, 70, clamp_height_range_mm=(90, 140), arm_length_range_mm=(70, 120),
+             swing_angle_deg=90, swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25),
+             clamping_force_table=FORCE, admissible_pressure_table=[[40, 25], [60, 20]], **SHAPE)
+    b = search(PLATES, box_problem(work=0, stock_extra=(out,)))
+    r = checks(b, pressures={"hydraulic": 16})["气液压"]
+    assert r.status == UNKNOWN and any("允许压力表外" in f.message for f in r.findings)

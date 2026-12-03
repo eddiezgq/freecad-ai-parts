@@ -159,7 +159,7 @@ class Elem:
                 need += (("压紧行程", self.stroke),)          # 松开时抬起的空间要查
         if self.kind in POWERED_CLAMPS:                        # 干涉按真实外形查：活塞杆、压臂缺了就查不了
             need += (("活塞杆直径", self.g("rod_diameter_mm")), ("压臂宽", self.g("arm_width_mm")),
-                     ("压臂厚", self.g("arm_thickness_mm")))
+                     ("压臂厚", self.g("arm_thickness_mm")), ("压紧螺钉伸出长（没有螺钉写 0）", self.g("contact_bolt_length_mm")))
         return [t for t, v in need if v is None]
 
     def table_arms(self) -> tuple[float, float] | None:
@@ -195,7 +195,7 @@ def elem_info(comp: Mapping) -> Elem:
                 and _text(comp, "swing_direction") in ("cw", "ccw") else None,
                 _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
                 _table(comp, "support_load_table"),
-                tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) > 0),
+                tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) >= 0),
                 _table(comp, "admissible_pressure_table"))
 
 
@@ -767,10 +767,15 @@ class _Search:
                 arms = [lo + k * ARM_STEP for k in range(math.floor((hi - lo) / ARM_STEP + 1e-9) + 1)]
                 if hi - arms[-1] > 1e-9:
                     arms.append(hi)
-                ta = e.table_arms()                          # 夹紧力表查得到的臂长先试，查不到的放后面
-                if ta is not None:
-                    arms = ([r for r in arms if ta[0] - 1e-9 <= r <= ta[1] + 1e-9]
-                            + [r for r in arms if not ta[0] - 1e-9 <= r <= ta[1] + 1e-9])
+                # 夹紧力表、允许压力表都查得到的臂长先试，其次只有夹紧力表查得到的，最后其余的
+                ta = e.table_arms()
+                adm = (min(r[0] for r in e.adm_table), max(r[0] for r in e.adm_table)) if e.adm_table else None
+
+                def rank(r, ta=ta, adm=adm):
+                    in_f = ta is None or ta[0] - 1e-9 <= r <= ta[1] + 1e-9
+                    in_a = adm is None or adm[0] - 1e-9 <= r <= adm[1] + 1e-9
+                    return 0 if in_f and in_a else (1 if in_f else 2)
+                arms = sorted(arms, key=rank)                # sorted 是稳定的：同一档里仍从短到长
             else:
                 arms = [e.reach]
             ends = [(hx0 + r * ux, hy0 + r * uy) for r in (min(arms), max(arms))]
@@ -1195,7 +1200,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
             if e.pressure is None:
                 pw.findings.append(Finding(UNKNOWN, f"{who}：缺工作压力范围，压力 {p:g} MPa 合不合适判不了"))
             if e.kind in SWING and e.adm_table:
-                lim = tables.support_load(e.adm_table, e.reach)
+                lim = tables.admissible(e.adm_table, e.reach)
                 if lim is None:
                     pw.findings.append(Finding(UNKNOWN, f"{who}：臂长 {e.reach:.4g} mm 落在允许压力表外，不外推"))
                 elif p > lim + 1e-9:

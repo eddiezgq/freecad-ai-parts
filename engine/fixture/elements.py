@@ -372,7 +372,11 @@ def _shape(kind, params, extra, shape, L, W, H) -> None:
         kinds, text = SHAPE_PARAMS[k]
         if kind not in kinds:
             raise FixtureError(f"{KIND_TEXT[kind]}没有{text}")
-        _positive(**{k: v})
+        if k == "contact_bolt_length_mm":                 # 0 表示没有压紧螺钉、压臂直接压
+            if not (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0):
+                raise FixtureError("压紧螺钉伸出长要为不小于 0 的有限数")
+        else:
+            _positive(**{k: v})
     body_h = got.get("body_height_mm", H)
     if body_h > H + 1e-9:
         raise FixtureError("缸体高不能超过元件的高（液压支撑柱塞最低时的高度）")
@@ -461,6 +465,9 @@ def powered_parts(comp: Mapping, reach: float | None = None, press_z: float | No
     else:
         out.append({"shape": "box", "min_mm": [_r(-L / 2), _r(-W / 2), 0.0], "size_mm": [L, W, body_h]})
     if kind == "hydraulic_work_support":
+        if not (g["body_diameter_mm"] or g["plunger_diameter_mm"] or g["body_height_mm"]):
+            return [{"shape": "cylinder", "base_mm": [0.0, 0.0, 0.0], "dir": up, "radius_mm": min(L, W) / 2,
+                     "length_mm": H}]                    # 没给外形：画成整根圆柱（只是显示）
         if g["plunger_diameter_mm"] and H > body_h:
             out.append({"shape": "cylinder", "base_mm": [0.0, 0.0, body_h], "dir": up,
                         "radius_mm": float(g["plunger_diameter_mm"]) / 2, "length_mm": _r(H - body_h)})
