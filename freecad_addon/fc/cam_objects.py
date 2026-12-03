@@ -16,6 +16,8 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import re
+from pathlib import Path
 
 import numpy as np
 
@@ -88,6 +90,8 @@ class JobProxy:
         _add(obj, "App::PropertyString", "Replay", "回放数据（JSON：每个程序的仿真程序、毛坯、刀具、带行号的检查）", hidden=True)
         _add(obj, "App::PropertyBool", "Cycles", "车削正式程序用固定循环（G71 / G70 / G76；FANUC、广数）", False)
         _add(obj, "App::PropertyString", "TurnMode", "上次同步装夹时的干法（single / twin；ADR-0106 C4d）", "single", hidden=True)
+        _add(obj, "App::PropertyString", "DraftInfo", "起草者与 AI 记录（JSON：by、source_kind、总说明、AI 记录路径与最后一条哈希；ADR-0163 第 1、3 节）",
+             "", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -143,6 +147,11 @@ class OpProxy:
             obj.Status = STATUS
         _add(obj, "App::PropertyString", "Reason", "起草理由")
         _add(obj, "App::PropertyString", "Check", "参数核对结论")
+        _add(obj, "App::PropertyString", "ParamSrc", "起草时每个数与出处（JSON：vc / feed / ap / stepover → [值, rule|teach|ai|learned|human]；ADR-0163 第 2 节）",
+             "", hidden=True)
+        _add(obj, "App::PropertyString", "Cert", "学习型推荐的认证与在本作业的适用结论（JSON；ADR-0163 第 1 节）", "", hidden=True)
+        _add(obj, "App::PropertyString", "ConfirmedBy", "确认人", readonly=True)
+        _add(obj, "App::PropertyString", "ConfirmedAt", "确认时间（UTC）", readonly=True)
         # 余量与分层、高度与进退刀（ADR-0106 Q3a；0 = 用缺省值）
         _add(obj, "App::PropertyFloat", "AllowRadial", "粗加工留的径向余量 mm（0 = 缺省：车 0.5、镗 0.3；铣：侧壁余量，0 = 不留）")
         _add(obj, "App::PropertyFloat", "AllowAxial", "粗车留的轴向余量 mm（0 = 缺省 0.1）")
@@ -423,7 +432,8 @@ def _threads(text: str) -> list:
 
 
 def new_op(setup, kind: str, *, index: int = -1, tool_id: str = "", tool_n: int = 1, vc=0.0, feed=0.0, ap=0.0, stepover=0.0,
-           reason: str = "", status: str = "草稿"):
+           reason: str = "", status: str = "草稿", src: dict | None = None, cert: dict | None = None):
+    """src：起草结果里这道工序每个数的出处（vc / f / fz / ap / stepover → 出处）；没给就不记（工艺卡上这道工序不印出处）"""
     doc = setup.Document
     op = doc.addObject("Part::FeaturePython", "WqCamOp")
     OpProxy(op)
@@ -431,6 +441,15 @@ def new_op(setup, kind: str, *, index: int = -1, tool_id: str = "", tool_n: int 
     op.OpKind, op.FeatureIndex, op.ToolId, op.ToolNumber = kind, int(index), tool_id, int(tool_n)
     op.Vc, op.Feed, op.Ap, op.StepOver = float(vc), float(feed or 0.0), float(ap or 0.0), float(stepover or 0.0)
     op.Reason, op.Status = reason, status
+    if src is not None:
+        fs = src.get("f") or src.get("fz")
+        rec = {"vc": [op.Vc, src.get("vc")], "feed": [op.Feed, fs], "ap": [op.Ap, src.get("ap")], "stepover": [op.StepOver, src.get("stepover")]}
+        rec = {k: v for k, v in rec.items() if v[1]}
+        if reason and src.get("_reason") == "ai":
+            rec["reason"] = [reason, "ai"]                 # AI 写的理由：工艺卡单列“AI 写的，未核对”
+        op.ParamSrc = json.dumps(rec, ensure_ascii=False)
+    if cert:
+        op.Cert = json.dumps(cert, ensure_ascii=False)
     job = job_of(setup) or next(p for p in setup.InList if is_job(p))
     names = {**TURN_KINDS, **LIVE_KINDS} if job.Kind == "turn" else {**MILL_KINDS, **FIVE_KINDS}
     op.Label = T(names.get(kind, kind)) + (f" {index + 1}" if index >= 0 and kind in FEATURE_KINDS else "")
@@ -1284,7 +1303,10 @@ def draft(job, client=None, note: str = "") -> dict:
         part = turn_setup(job)
         if part.get("bore"):
             part["bore"] = {k: v for k, v in part["bore"].items() if k in ("segments", "profile")}
-        d = S.draft(part, client=client, tool_library=job.ToolLibrary or None, note=note)
+        d = S.draft(part, client=client, tool_library=job.ToolLibrary or None, note=note,
+                    ai_log=ai_log_path(job) if client is not None else None,
+                    records=_records(job) if client is not None else None)
+        _draft_info(job, d)
         from analysis import cam
         from analysis.cam import machines
 
@@ -1304,7 +1326,9 @@ def draft(job, client=None, note: str = "") -> dict:
                     continue
                 p = row["params"]
                 op = new_op(s, k, index=gi, tool_id=row["tool"], tool_n=TURN_TOOL_N[k] + (back if sc["side"] == "left" else 0),
-                            vc=p["vc"], feed=p.get("f", 0.0), ap=p.get("ap", 0.0), reason=row.get("reason", ""))
+                            vc=p["vc"], feed=p.get("f", 0.0), ap=p.get("ap", 0.0), reason=row.get("reason", ""),
+                            src={**(row.get("src") or {}), **({"_reason": "ai"} if row.get("reason_by") == "ai" else {})},
+                            cert=row.get("cert"))
                 op.Check = "在样本范围内" if row["status"] == "pass" else "待确认"
                 regenerate(op)
         doc.recompute()
@@ -1320,15 +1344,49 @@ def draft(job, client=None, note: str = "") -> dict:
     for spec, row in zip(plan["ops"], plan["card"], strict=True):
         _mill_op_from_plan(s, spec, row)
     doc.recompute()
-    return {"setup": {"mode": "program", "machine": job.Machine, "item": job.Item, "kienzle": job.Kienzle}, "card": plan["card"],
-            "notes": plan["notes"], "by": "规则（没有用 AI）", "explanation": "", "iso_group": S.iso_group(job.Kienzle)}
+    d = {"setup": {"mode": "program", "machine": job.Machine, "item": job.Item, "kienzle": job.Kienzle}, "card": plan["card"],
+         "notes": plan["notes"], "by": "规则（没有用 AI）", "source_kind": "rule", "explanation": "", "iso_group": S.iso_group(job.Kienzle),
+         "ai": None}
+    _draft_info(job, d)
+    return d
+
+
+def ai_log_path(job) -> Path:
+    """AI 记录 <作业名>.cam-ai.jsonl：放在 FreeCAD 文件旁边；文档还没保存时放 FAP_CAM_AI_DIR（缺省 ~/.freecad-ai-parts/cam-ai）"""
+    import os
+
+    fn = getattr(job.Document, "FileName", "") or ""
+    name = re.sub(r"[\\/:*?\"<>|]", "_", job.Label or job.Name)
+    if fn:
+        return Path(fn).parent / f"{name}.cam-ai.jsonl"
+    base = Path(os.environ["FAP_CAM_AI_DIR"]) if os.environ.get("FAP_CAM_AI_DIR") else Path.home() / ".freecad-ai-parts" / "cam-ai"
+    return base / f"{re.sub(r'[^0-9A-Za-z_-]', '_', job.Document.Name)}-{name}.cam-ai.jsonl"
+
+
+def _records(job) -> list:
+    """企业这台机床的加工记录（学习型认证的标定指纹在这里复算；ADR-0163 第 1、6 节）"""
+    from analysis.cam import record as RC
+
+    try:
+        return RC.load(job.Machine)
+    except (OSError, ValueError):
+        return []
+
+
+def _draft_info(job, d) -> None:
+    if not hasattr(job, "DraftInfo"):
+        job.Proxy.setup(job)
+    job.DraftInfo = json.dumps({k: d.get(k) for k in ("by", "source_kind", "explanation", "ai")}, ensure_ascii=False)
 
 
 def _mill_op_from_plan(setup, spec, row):
     p = row["params"]
     ap = spec["step_down_mm"] if spec["type"] in ("waterline", "rest3d") else p.get("ap", 0.0)   # 等高步距按残留高度、三维残料按台阶取，不用规则切深
+    src = row.get("src") or {k: ("rule" if row.get("status") == "pass" else "teach") for k in p}
+    if spec["type"] in ("waterline", "rest3d") and "ap" in p:
+        src = {**src, "ap": "rule"}
     op = new_op(setup, spec["type"], tool_id=row["tool"], tool_n=spec["number"], vc=p["vc"], feed=p.get("fz", p.get("f", 0.0)),
-                ap=ap, stepover=p.get("stepover", 0.0), reason=row.get("reason", ""))
+                ap=ap, stepover=p.get("stepover", 0.0), reason=row.get("reason", ""), src=src)
     op.Label = T(row["title"])
     if spec["type"] in HOLE_KINDS:
         op.HoleData = json.dumps({"d": spec["d"], "holes": [list(h) for h in spec["holes"]], **({"pitch": spec["pitch"]} if "pitch" in spec else {})})
@@ -1376,15 +1434,30 @@ def _computed_checks(job):
     return r.get("checks") if isinstance(r, dict) and isinstance(r.get("checks"), list) else None
 
 
-def confirm(op) -> None:
-    """确认工序：样本范围核对 + 最近一次计算的检查（功率、扭矩等）一起看；有错误不让确认，没算过只能“待确认”（P0-3）"""
+def confirm(op, by: str | None = None) -> None:
+    """确认工序：样本范围核对 + 最近一次计算的检查（功率、扭矩等）一起看；有错误不让确认，没算过只能“待确认”（P0-3）。
+    确认人 by 缺省取 FAP_USER，再取登录用户名；与确认时间一起记下，工艺卡“确认”栏印（ADR-0163 第 4 节）"""
+    import getpass
+    import os
+    from datetime import UTC, datetime
+
     from freecad_addon.core import cam_study as S
 
     d = S.confirm_decision(check_op(op), _computed_checks(job_of(op)))
     if d["errors"]:
         raise CamObjError("；".join(d["errors"]) + "——改好参数、重新计算后才能确认")
+    if not hasattr(op, "ConfirmedBy"):
+        op.Proxy.setup(op)
+    who = (by or os.environ.get("FAP_USER") or "").strip()
+    if not who:
+        try:
+            who = getpass.getuser()
+        except Exception:  # noqa: BLE001 — 取不到就写“没记名”，不编
+            who = ""
     op.Check = d["check"]
     op.Status = "已确认"
+    op.ConfirmedBy = who or "没记名"
+    op.ConfirmedAt = datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def add_op(setup, kind: str):
@@ -1421,7 +1494,7 @@ def add_op(setup, kind: str):
         p = row["params"]
         op = new_op(setup, kind, index=gi, tool_id=row["tool"], tool_n=TURN_TOOL_N[kind] + (BACK_N if setup.Side == "left" and machine_mode(job)["twin"] else 0),
                     vc=p["vc"], feed=p.get("f", 0.0),
-                    ap=p.get("ap", 0.0), reason=row.get("reason", ""))
+                    ap=p.get("ap", 0.0), reason=row.get("reason", ""), src=row.get("src"))
         regenerate(op)
     else:
         if kind not in MILL_KINDS:
@@ -1669,6 +1742,33 @@ def acknowledge_unknowns(job, ids) -> None:
     job.AckUnknowns = json.dumps(sorted({t for t in ids if isinstance(t, str)}), ensure_ascii=False)
 
 
+def _param_src(o, p) -> dict:
+    """每个数的出处：起草时记下的值没变就是起草时的出处，变了是人改的（ADR-0163 第 2 节）；起草时没记的不印"""
+    rec = _js(o, "ParamSrc", {}) if getattr(o, "ParamSrc", "") else {}
+    prop = {"vc": "vc", "f": "feed", "fz": "feed", "ap": "ap", "stepover": "stepover"}
+    out = {}
+    for k, v in p.items():
+        r = rec.get(prop.get(k))
+        if r:
+            out[k] = r[1] if abs(float(r[0]) - float(v)) <= 1e-9 else "human"
+    return out
+
+
+def confirmed_text(all_ops) -> str:
+    """工艺卡“确认”栏：确认人与时间；有没确认的工序写几道"""
+    who = {}
+    left = 0
+    for o in all_ops:
+        if o.Status == "已确认" and getattr(o, "ConfirmedBy", ""):
+            who[o.ConfirmedBy] = max(who.get(o.ConfirmedBy, ""), getattr(o, "ConfirmedAt", "") or "")
+        else:
+            left += 1
+    parts = [f"{k} {v}".strip() for k, v in sorted(who.items())]
+    if left:
+        parts.append(f"{left} 道工序未确认（或确认时没记名）")
+    return "；".join(parts) or "未确认"
+
+
 def card_doc(job) -> dict:
     """工艺卡要的草稿结构（assist.cam_card）：工序表按加工树现在的工序、刀具和参数"""
     from freecad_addon.core import cam_study as S
@@ -1690,10 +1790,18 @@ def card_doc(job) -> dict:
                 rid = f"{o.OpKind}{o.FeatureIndex + 1}" if o.OpKind in FEATURE_KINDS else o.OpKind
             else:
                 rid = f"f{o.ToolNumber}"
-            rows.append({"id": rid, "title": o.Label, "tool": o.ToolId, "tool_name": "", "params": p,
-                         "status": "pass" if o.Check == "在样本范围内" else "unknown", "reason": o.Reason})
-    out = {"setup": build_setup(job), "card": rows, "notes": [], "by": "加工树（人已确认）", "explanation": "",
-           "iso_group": S.iso_group(job.Kienzle)}
+            row = {"id": rid, "title": o.Label, "tool": o.ToolId, "tool_name": "", "params": p,
+                   "status": "pass" if o.Check == "在样本范围内" else "unknown", "reason": o.Reason, "src": _param_src(o, p)}
+            if (_js(o, "ParamSrc", {}) if getattr(o, "ParamSrc", "") else {}).get("reason", [None])[0] == o.Reason and o.Reason:
+                row["reason_by"] = "ai"
+            cert = _js(o, "Cert", None) if getattr(o, "Cert", "") else None
+            if cert:
+                row["cert"] = cert
+            rows.append(row)
+    info = _js(job, "DraftInfo", {}) if getattr(job, "DraftInfo", "") else {}
+    out = {"setup": build_setup(job), "card": rows, "notes": [], "by": info.get("by") or "起草者没记录（旧文档）",
+           "source_kind": info.get("source_kind"), "explanation": info.get("explanation") or "", "ai": info.get("ai"),
+           "confirmed": confirmed_text([o for s in setups(job) for o in ops(s)]), "iso_group": S.iso_group(job.Kienzle)}
     if job.Kind == "mill" and job.Model is not None:   # 零件图、装夹图里的零件外形（ADR-0106 Q6a）：程序 Z0 在零件顶面
         from freecad_addon.fc import cam_figures_fc as FF
 

@@ -105,11 +105,14 @@ def iso_group(kienzle: str | None) -> str:
 
 # ---------------- 起草、计算、保存 ----------------
 
-def draft(part: dict, *, client=None, tool_library: str | None = None, tool_lengths: dict | None = None, note: str = "") -> dict:
+def draft(part: dict, *, client=None, tool_library: str | None = None, tool_lengths: dict | None = None, note: str = "",
+          ai_log=None, records: list | None = None) -> dict:
+    """ai_log：AI 记录文件（用了客户端时追加一条，ADR-0163 第 3 节）；records：企业加工记录（学习型认证复算指纹用）"""
     if client is not None:
         cam_edition.gate(feature="ai")
     lib = TL.load(tool_library) if tool_library else TL.load()
-    d = cam_process.draft(part, iso_group(part.get("kienzle")), lib, client, note=note, tool_lengths=tool_lengths)
+    d = cam_process.draft(part, iso_group(part.get("kienzle")), lib, client, note=note, tool_lengths=tool_lengths,
+                          ai_log=ai_log, records=records)
     if tool_library:
         d["setup"].setdefault("machine_sim", {})["tool_library"] = tool_library
     return d

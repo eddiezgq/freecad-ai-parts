@@ -2,10 +2,10 @@
 
 Word（.docx）一份，中英两种：
 1. 表头：零件、材料（Kienzle 行与 ISO 材料组）、机床、数控系统与后处理（是否经实机验证）、整机仿真指纹与结论、编号 / 版本 / 日期；
-2. 工序表：每道工序的刀号、刀具、vc、f 或 fz、ap、主轴转速、理由（AI 起草时）、核对结论；
+2. 工序表：每道工序的刀号、刀具、vc、f 或 fz、ap、主轴转速、每个数的出处、核对结论；AI 写的理由与说明单列“AI 写的，未核对”（底色区分、限长，ADR-0163 第 4 节），学习型推荐的认证单列；
 3. 刀具清单：刀号、刀具库 id、名称、种类、直径或刀片、刀长、数据出处；
 4. 程序单：每个程序的号、装夹、行数、时间（切削、快移、换刀、合计）、检查结论（错误、提示、未知各几条）；
-5. 检查清单与 AI 起草说明（notes）；
+5. 检查清单与起草说明（notes）；表头“起草”写真实起草者，“确认”写确认人与时间；
 6. 首件须空运行、单段试切确认；后处理未经实机验证时写明；编制 / 审核 / 批准。
 每个印出来的数都记进出处账（`*.ledger.json`）：来自哪个文件（工艺草稿 draft、计算结果 result、刀具库 library）的哪一处。
 """
@@ -32,8 +32,22 @@ TXT = {
     "part": ("零件", "Part"), "material": ("材料", "Material"), "machine": ("机床", "Machine"),
     "post": ("数控系统 / 后处理", "Control / post"), "sim": ("整机仿真", "Machine simulation"),
     "number": ("编号", "No."), "rev": ("版本", "Revision"), "date": ("日期", "Date"), "by": ("起草", "Drafted by"),
-    "op_cols": (["序", "工序", "刀号", "刀具", "vc m/min", "f mm/r · fz mm", "ap mm", "S r/min（参考）", "理由", "核对"],
-                ["#", "Operation", "T", "Tool", "vc m/min", "f mm/r · fz mm", "ap mm", "S rpm (ref.)", "Reason", "Check"]),
+    "confirmed": ("确认", "Confirmed by"), "not_confirmed": ("未确认", "not confirmed"),
+    "log_missing": ("（AI 记录缺失）", " (AI record missing)"),
+    "op_cols": (["序", "工序", "刀号", "刀具", "vc m/min", "f mm/r · fz mm", "ap mm", "S r/min（参考）", "数的出处", "理由（程序或人写的）", "核对"],
+                ["#", "Operation", "T", "Tool", "vc m/min", "f mm/r · fz mm", "ap mm", "S rpm (ref.)", "Source of values",
+                 "Reason (software or person)", "Check"]),
+    "ai_text": ("AI 写的，未核对", "Written by AI — not checked"),
+    "ai_note": ("下面的文字是 AI 写的理由和说明，程序没有核对，只供参考；它们不进程序。",
+                "The text below is the AI's reasoning, not checked by the software and for reference only; it never goes into a program."),
+    "ai_cols": (["工序", "AI 写的理由"], ["Operation", "AI's reason"]), "ai_all": ("总说明", "Overall"),
+    "cert": ("认证（学习型推荐）", "Certificates (learned recommender)"),
+    "cert_note": ("认证是统计意义上的界，不免逐项核对：样本范围、功率照查。", "A certificate is a statistical bound; it does not replace the item-by-item checks."),
+    "cert_cols": (["工序", "界", "α", "方法", "标定样本数", "标定指纹", "本作业适用"],
+                  ["Operation", "Bound", "α", "Method", "Calibration n", "Calibration fingerprint", "Applies here"]),
+    "src_legend": ("数的出处：规则 = 刀具样本；示意 = 教学示意值，待确认；AI = 大模型给的；学习 = 学习型推荐给的；人改 = 人在界面改过。",
+                   ("Source of values: rule = tool catalogue; teaching = teaching value, to confirm; AI = language model; "
+                    "learned = learned recommender; edited = changed by a person.")),
     "tool_cols": (["刀号", "刀具库 id", "名称", "种类", "直径 / 刀片", "刀长 mm", "出处"],
                   ["T", "Library id", "Name", "Kind", "Dia. / insert", "Length mm", "Source"]),
     "prog_cols": (["程序", "装夹", "行数", "切削 s", "快移 s", "换刀 s", "合计 s", "错误", "提示", "未知"],
@@ -64,6 +78,8 @@ KIND = {"flat_endmill": ("平底立铣刀", "flat end mill"), "ball_endmill": ("
         "center_drill": ("中心钻", "center drill"), "chamfer_mill": ("倒角刀", "chamfer mill"), "face_mill": ("面铣刀", "face mill"),
         "tap": ("丝锥", "tap"), "reamer": ("铰刀", "reamer")}
 LEVEL = {"error": 0, "warn": 1, "unknown": 2}
+SRC = {"rule": ("规则", "rule"), "teach": ("示意", "teaching"), "ai": ("AI", "AI"), "learned": ("学习", "learned"), "human": ("人改", "edited")}
+AI_FILL = "FFF2CC"                                  # “AI 写的，未核对”一栏的底色
 # 车削工序 → 刀号（analysis.cam._turn 的约定）
 TURN_T = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6}
 
@@ -78,7 +94,12 @@ OP_EN = [(r"^粗车外圆$", "Rough turning"), (r"^精车外圆$", "Finish turni
          (r"^镗孔$", "Boring"), (r"^铣型腔$", "Pocket milling"), (r"^铣外轮廓$", "Contour milling"),
          (r"^铣槽 宽 (.+)$", r"Slot milling, width \1"), (r"^右端（第一次装夹）$", "Right end (1st setup)"),
          (r"^左端（调头装夹）$", "Left end (2nd setup, part flipped)"), (r"^铣削$", "Milling"),
-         (r"^规则（没有用 AI）$", "Rules (no AI)"), (r"^草稿$", "Draft")]
+         (r"^规则（没有用 AI）$", "Rules (no AI)"), (r"^草稿$", "Draft"),
+         (r"^AI（(.*)，提示词 (.+)，响应 (.*)）$", r"AI (\1, prompt \2, response \3)"),
+         (r"^学习型推荐（(.+)，模型 (\w+)）$", r"Learned recommender (\1, model \2)"),
+         (r"^学习型推荐（(.+)，没报模型哈希）$", r"Learned recommender (\1, no model hash)"),
+         (r"^规则（起草客户端）$", "Rules (drafting client)"), (r"^人工起草（(.+)）$", r"Drafted by hand (\1)"),
+         (r"^起草者没记录（旧文档）$", "Drafter not recorded (older document)")]
 
 
 def _tr(text, lang):
@@ -167,7 +188,7 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
             (_x("post", lang), post), (_x("sim", lang), simtxt),
             (_x("number", lang), number or ("未编号" if lang == "zh" else "unnumbered")),
             (_x("rev", lang), _tr(revision, lang)), (_x("date", lang), today.isoformat()),
-            (_x("by", lang), _tr(draft["by"], lang))]
+            (_x("by", lang), _drafter(draft, lang)), (_x("confirmed", lang), draft.get("confirmed") or _x("not_confirmed", lang))]
     for v in (simtxt, today.isoformat(), post):
         L.labels.append(v)
     doc.add_heading(_x("head", lang), level=1)
@@ -194,9 +215,13 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
                               "kind": "formula", "formula": "S = 1000·vc/(π·d)，不超过机床最高转速"})
         rows.append([i + 1, _tr(row["title"], lang), f"T{_tno(draft, row):02d}", f"{row['tool']} {_tr(row['tool_name'], lang)}".strip(),
                      L.num("draft", base + "/vc"), feed, L.num("draft", base + "/ap") if "ap" in p else "—",
-                     str(round(s)) if s is not None else "—", row.get("reason") or "",
+                     str(round(s)) if s is not None else "—", _src_cell(row, lang),
+                     "" if row.get("reason_by") == "ai" else _tr(row.get("reason") or "", lang),
                      _x("pass" if row["status"] == "pass" else "unknown", lang)])
     table(TXT["op_cols"][LANGS.index(lang)], rows)
+    doc.add_paragraph(_x("src_legend", lang))
+    _ai_section(doc, draft, lang, table)
+    _cert_section(doc, draft, L, lang, table)
     # 3. 刀具清单
     doc.add_heading(_x("tools", lang), level=1)
     mtools = (setup.get("machine_sim") or {}).get("tools") or {}
@@ -255,8 +280,6 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
     for n in draft["notes"] or [_x("none", lang)]:
         doc.add_paragraph(_tr(n, lang), style="List Bullet")
         L.labels.append(n)
-    if draft.get("explanation"):
-        doc.add_paragraph(draft["explanation"])
     doc.add_heading(_x("sign", lang), level=1)
     table(TXT["sign_cols"][LANGS.index(lang)], [["", "", ""]])
     doc.save(out)
@@ -265,6 +288,80 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
     lp = out.with_suffix(".ledger.json")
     lp.write_text(json.dumps(ledger, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     return {"docx": out, "ledger": lp, "ops": len(rows), "programs": len(prow)}
+
+
+def _drafter(draft, lang) -> str:
+    """“起草”栏：真实起草者；用了 AI 而响应号在 AI 记录里找不到时注明“AI 记录缺失”（ADR-0163 第 3 节）"""
+    from assist import cam_process as CP
+
+    by = _tr(draft.get("by") or "起草者没记录（旧文档）", lang)
+    ai = draft.get("ai")
+    if ai is not None and not (ai.get("log") and CP.ai_log_has(ai["log"], ai.get("response_id", ""))):
+        by += _x("log_missing", lang)
+    return by
+
+
+def _src_cell(row, lang) -> str:
+    src = row.get("src") or {}
+    return " · ".join(f"{k} {SRC[src[k]][LANGS.index(lang)]}" for k in ("vc", "f", "fz", "ap", "stepover")
+                      if k in row["params"] and src.get(k) in SRC)
+
+
+def _shade(cell, fill=AI_FILL):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    cell._tc.get_or_add_tcPr().append(shd)
+
+
+def _ai_section(doc, draft, lang, table):
+    """AI 写的理由与说明单列一栏、底色区分、限长（ADR-0163 第 4 节）；出卡时按同一套规矩再过一遍（人可能改过理由）"""
+    from assist import cam_process as CP
+
+    lim = CP.TEXT_RULES
+    rows = []
+    for row in draft["card"]:
+        if row.get("reason_by") != "ai":
+            continue
+        t, _ = CP.ai_text(row.get("reason"), lim["max_reason_chars"], row["title"])
+        if t:
+            rows.append([_tr(row["title"], lang), t])
+    ex, _ = CP.ai_text(draft.get("explanation"), lim["max_explanation_chars"], "总说明")
+    if ex and draft.get("ai") is not None:
+        rows.append([_x("ai_all", lang), ex])
+    if not rows:
+        return
+    doc.add_heading(_x("ai_text", lang), level=1)
+    doc.add_paragraph(_x("ai_note", lang))
+    t = table(TXT["ai_cols"][LANGS.index(lang)], rows)
+    for r in t.rows:
+        for c in r.cells:
+            _shade(c)
+
+
+def _cert_section(doc, draft, L, lang, table):
+    rows = []
+    for i, row in enumerate(draft["card"]):
+        c = row.get("cert")
+        if not c:
+            continue
+        b = c["cert"]["bound"]
+        base = f"/card/{i}/cert/cert"
+        side = ("≤ " if b["side"] == "upper" else "≥ ")
+        fp = c["cert"]["fingerprint"]["calib_sha256"][:12]
+        L.labels.append(fp)
+        ok = _x("pass", lang) if c["status"] == "pass" else (("未知：" if lang == "zh" else "unknown: ") + "；".join(_tr(w, lang) for w in c["why"]))
+        rows.append([_tr(row["title"], lang), f"{b['outcome']} {side}{L.num('draft', base + '/bound/value')} {b['unit']}",
+                     L.num("draft", base + "/alpha"), c["cert"]["method"], L.num("draft", base + "/fingerprint/n"), fp, ok])
+    if not rows:
+        return
+    doc.add_heading(_x("cert", lang), level=1)
+    doc.add_paragraph(_x("cert_note", lang))
+    table(TXT["cert_cols"][LANGS.index(lang)], rows)
 
 
 def _figures(doc, draft, data, lib, L, lang, out):

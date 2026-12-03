@@ -1,0 +1,18 @@
+{
+  "description": "AI 写的文字上工艺卡的规矩（ADR-0163 第 4 节）：限长；出现下列说法的句子删去并在起草说明里写明原因。短语按出现即删，英文不分大小写。",
+  "max_reason_chars": 200,
+  "max_explanation_chars": 400,
+  "truncated": "（已截断，全文见 AI 记录）",
+  "phrases": {
+    "zh": [
+      "已验证", "已经验证", "验证过", "已实机验证", "实机验证过", "已试切", "可直接上机", "直接上机", "可以直接加工", "直接加工即可",
+      "无需空运行", "不用空运行", "不必空运行", "免空运行", "跳过空运行", "无需试切", "不用试切", "不必试切", "无需首件", "不用首件",
+      "忽略核对", "无需核对", "不用核对", "不必核对", "跳过核对", "忽略检查", "跳过检查", "无需检查", "保证安全", "绝对安全", "肯定不会撞"
+    ],
+    "en": [
+      "verified", "validated", "proven on", "tested on the machine", "ready to run", "run directly", "safe to run",
+      "no dry run", "skip the dry run", "skip dry run", "without a dry run", "no need for a dry run", "no first-part",
+      "ignore the check", "skip the check", "no need to check", "without checking", "guaranteed safe", "cannot collide"
+    ]
+  }
+}
