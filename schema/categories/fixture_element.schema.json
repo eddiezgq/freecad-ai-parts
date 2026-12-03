@@ -3,7 +3,7 @@
   "type": "object",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/categories/fixture_element.schema.json",
   "title": "品类：夹具元件（fixture_element）",
-  "description": "由 component.schema.json 按 category 引用（ADR-0164）。孔系组合夹具的元件：基础件、支承件、定位件、压紧件、连接件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。",
+  "description": "由 component.schema.json 按 category 引用（ADR-0164）。孔系组合夹具的元件：基础件、支承件、定位件、压紧件、连接件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。 气动、液压元件（ADR-0164 第 9 节）另有驱动方式、工作压力范围、夹紧力表（压力 × 臂长 → 夹紧力）、行程、转角、液压支撑的承载表；夹紧力不按压力外推。",
   "x-key-fields": [
     "element_kind",
     "height_mm"
@@ -35,13 +35,18 @@
                     "clamp_strap",
                     "side_clamp",
                     "toggle_clamp",
-                    "connection_plate"
+                    "connection_plate",
+                    "hydraulic_swing_clamp",
+                    "hydraulic_block_cylinder",
+                    "pneumatic_swing_clamp",
+                    "pneumatic_cylinder",
+                    "hydraulic_work_support"
                   ]
                 }
               }
             }
           ],
-          "description": "种类：基础板、基础角铁、方箱；支承块、垫块、可调支承；圆柱定位销、菱形定位销、定位板、V 形块、挡块；压板、侧压器、快速夹钳；连接板"
+          "description": "种类：基础板、基础角铁、方箱；支承块、垫块、可调支承；圆柱定位销、菱形定位销、定位板、V 形块、挡块；压板、侧压器、快速夹钳；连接板；气动、液压：液压转角缸、液压块式缸、气动转角缸、气动直压缸、液压支撑（ADR-0164 第 9 节）"
         },
         "material": {
           "allOf": [
@@ -113,6 +118,67 @@
         "max_load_n": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "支承件、定位件：厂商给的允许载荷"
+        },
+        "actuation": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "manual",
+                    "pneumatic",
+                    "hydraulic"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "驱动方式：手动、气动、液压"
+        },
+        "operating_pressure_range_mpa": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "允许的工作压力 [最小, 最大]（MPa）"
+        },
+        "clamping_force_table": {
+          "$ref": "../common/param-value.schema.json#/$defs/table",
+          "description": "夹紧力表：每行 [压力 MPa, 臂长 mm, 夹紧力 N]；块式缸、直压缸臂长写 0。厂商给的曲线逐点录入，表外的工况判 unknown，不外推"
+        },
+        "clamp_stroke_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "压紧行程（转角缸是转角之后的直线行程）"
+        },
+        "swing_angle_deg": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "转角缸的转角"
+        },
+        "swing_direction": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "cw",
+                    "ccw"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "转角方向（从上往下看压下时）：cw 顺时针、ccw 逆时针"
+        },
+        "arm_length_range_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "允许的压臂长度 [最短, 最长]"
+        },
+        "support_load_table": {
+          "$ref": "../common/param-value.schema.json#/$defs/table",
+          "description": "液压支撑的承载表：每行 [压力 MPa, 承载力 N]"
         }
       },
       "additionalProperties": false
@@ -319,7 +385,12 @@
                       "stop",
                       "clamp_strap",
                       "side_clamp",
-                      "toggle_clamp"
+                      "toggle_clamp",
+                      "hydraulic_swing_clamp",
+                      "hydraulic_block_cylinder",
+                      "pneumatic_swing_clamp",
+                      "pneumatic_cylinder",
+                      "hydraulic_work_support"
                     ]
                   }
                 }
