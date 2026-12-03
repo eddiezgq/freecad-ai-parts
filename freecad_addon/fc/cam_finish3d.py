@@ -1,5 +1,5 @@
-"""问渠CAM 三维精加工（ADR-0168，对标清单 B5–B8）：FreeCAD 里把零件三角化，交给 analysis.cam.finish3d 出刀路，
-再拼成中间格式动作。第 2 步先接陡缓分区（steep_shallow）。
+"""问渠CAM 三维精加工四件套（ADR-0168，对标清单 B5–B8）：FreeCAD 里把零件三角化，交给 analysis.cam.finish3d 出刀路，
+再拼成中间格式动作：陡缓分区（steep_shallow）、等残高（scallop）、清根（pencil）、三维残料精加工（rest_finish）。
 
 程序坐标：XY 与零件相同，Z0 在零件顶面（同 cam_fc）。刀轴竖直（三轴）。
 """
@@ -8,23 +8,27 @@ from __future__ import annotations
 
 from analysis.cam import finish3d as F3
 
-KINDS = ("steep_shallow",)
-TITLES = {"steep_shallow": "陡缓分区精加工"}
+KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish")
+TITLES = {"steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工"}
+# 三维残料精加工的参考刀：前面这些工序里最后一把（ADR-0168 第 2 节 6）
+FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "surface", "waterline")
 
 
 class Finish3dError(ValueError):
     pass
 
 
-def moves(shape, spec: dict, *, top: float, stock_hi_z: float) -> tuple[list[dict], dict]:
-    """陡缓分区精加工 → (动作表, 摘要 {"levels", "steep", "shallow", "stepover"})。出刀路后逐点查过切，有就报错不出程序。
+def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> tuple[list[dict], dict]:
+    """三维精加工 → (动作表, 摘要)。出刀路后逐点查过切，有就报错不出程序。
 
+    prev_ops：前面已出的工序 [(类型, rough3d 刀具 spec)]，三维残料精加工从里面取参考刀（最后一把精加工刀）。
     spec 里可选：tolerance_mm（公差，缺省 0.01）、cusp_mm（残留高度，缺省 0.005）、step_over_mm（行距，填了就不按残留高度算）、
-    step_down_fixed_mm（固定层深，不填按残留高度）、threshold_deg（分界角，缺省 45）、overlap_mm（重叠距离，缺省 = 行距）、
-    wall_clearance_mm（离陡壁距离，缺省 0）、angle_deg（平行角度，缺省沿零件长边）、allow_side / allow_floor（径向 / 轴向余量，缺省 0）、
-    safe_mm（安全距离，缺省 5）。"""
+    step_down_fixed_mm（固定层深）、threshold_deg（分界角，缺省 45）、overlap_mm（重叠距离，缺省 = 行距）、
+    wall_clearance_mm（离陡壁距离）、angle_deg（平行角度）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
+    rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm。"""
     from . import cam_rough3d
 
+    kind = spec["type"]
     t = spec["tool"]
     try:
         ts = cam_rough3d.tool_spec(t)
@@ -38,30 +42,64 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float) -> tuple[list[dic
     mesh = F3.Mesh(tri)
     lo, hi = mesh.bounds()
     floor = float(lo[2])
+    title = spec.get("title", TITLES[kind])
     so = spec.get("step_over_mm")
     if so is None and c.rc <= 0:
         so = 0.5 * float(t["diameter_mm"])           # 平底刀没有残留高度可算：缺省半个刀径
+    so = None if so is None else float(so)
+    cusp = float(spec.get("cusp_mm", 0.005))
+    ss_kw = {"cusp": cusp, "stepover": so, "stepdown": spec.get("step_down_fixed_mm"),
+             "threshold_deg": float(spec.get("threshold_deg", 45.0)), "overlap": spec.get("overlap_mm"),
+             "wall_clearance": float(spec.get("wall_clearance_mm", 0.0)), "angle_deg": spec.get("angle_deg")}
+    info: dict = {}
     try:
-        res = F3.steep_shallow(mesh, c, lo[:2], hi[:2], tol=tol, cusp=float(spec.get("cusp_mm", 0.005)),
-                               stepover=None if so is None else float(so), stepdown=spec.get("step_down_fixed_mm"),
-                               threshold_deg=float(spec.get("threshold_deg", 45.0)), overlap=spec.get("overlap_mm"),
-                               wall_clearance=float(spec.get("wall_clearance_mm", 0.0)), angle_deg=spec.get("angle_deg"),
-                               floor=floor)
+        if kind == "steep_shallow":
+            res = F3.steep_shallow(mesh, c, lo[:2], hi[:2], tol=tol, floor=floor, **ss_kw)
+            raw = F3.order_paths(res["steep"]) + list(res["shallow"])
+            so_ = res["stepover"]
+            info = {"levels": len(res["levels"]), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
+        elif kind == "scallop":
+            res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor)
+            raw = list(res["paths"])
+            so_ = res["stepover"]
+            info = {"passes": len(raw)}
+        elif kind == "pencil":
+            so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
+            raw = F3.order_paths(F3.pencil(mesh, c, lo[:2], hi[:2], tol=tol, bitangency_deg=float(spec.get("bitangency_deg", 20.0)),
+                                           n_offsets=int(spec.get("pencil_offsets", 0)), stepover=so_, floor=floor))
+            info = {"lines": len(raw)}
+        elif kind == "rest_finish":
+            if spec.get("ref_tool"):
+                ref = F3.Cutter.from_spec(cam_rough3d.tool_spec(spec["ref_tool"]), radial=radial)
+            else:
+                prev = [s for k, s in prev_ops if k in FINISH_KINDS]
+                if not prev:
+                    raise Finish3dError("三维残料精加工前面要有精加工工序（它按前面那把精加工刀算残料），或者填参考刀")
+                ref = F3.Cutter.from_spec(prev[-1], radial=radial)
+            res = F3.rest_finish(mesh, ref, c, lo[:2], hi[:2], tol=tol, floor=floor,
+                                 thickness=spec.get("rest_thickness_mm"), **ss_kw)
+            raw = F3.order_paths(res["steep"]) + list(res["shallow"])
+            so_ = res["stepover"]
+            info = {"rest_cells": int(res["rest_mask"].sum()), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
+        else:
+            raise Finish3dError(f"没有这种三维精加工：{kind}")
+    except Finish3dError:
+        raise
     except ValueError as e:
         raise Finish3dError(str(e)) from e
-    so = res["stepover"]
+    if not raw:
+        raise Finish3dError(f"{title}没有刀路（零件上没有要铣的地方）")
     off = axial                                        # 放大的刀（加径向余量）刀尖比真刀尖低 radial；真刀尖按轴向余量抬：刀位 + axial
-    raw = F3.order_paths(res["steep"]) + list(res["shallow"])
     safe = float(stock_hi_z) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
-    title = spec.get("title", TITLES[spec["type"]])
-    mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=2 * so, lead_r=so,
-                       floor=floor, comment=f"{title} 行距 {so:.3f}")
+    mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=2 * so_, lead_r=so_,
+                       floor=floor, comment=f"{title} 行距 {so_:.3f}")
     bad = F3.moves_check(mesh, c, mv, tol, floor=floor)
     if bad:
         raise Finish3dError(f"{title}刀路自查有过切，不出程序：" + "；".join(bad))
     for m in mv:
         if "z" in m:
             m["z"] = float(m["z"]) + off
-    return mv, {"levels": len(res["levels"]), "steep": len(res["steep"]), "shallow": len(res["shallow"]), "stepover": so}
+    info["stepover"] = so_
+    return mv, info

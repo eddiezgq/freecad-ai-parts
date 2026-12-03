@@ -424,14 +424,24 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         m = doc.addObject("Part::Feature", "Part")
         m.Shape = shape
         doc.recompute()
-        from . import cam_rough3d
+        from . import cam_finish3d, cam_rough3d
 
-        fc_ops = [o for o in ops if o["type"] not in OWN and o["type"] not in cam_rough3d.KINDS]
+        mine = cam_rough3d.KINDS + cam_finish3d.KINDS
+        fc_ops = [o for o in ops if o["type"] not in OWN and o["type"] not in mine]
         _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box) if fc_ops else (None, [], shape.BoundBox.ZMax)
         done = iter(made)
         prog_ops = []
+        kinds_done: list[tuple[str, dict]] = []        # 已出工序的 (类型, 刀具外形)：三维残料精加工取参考刀
         for spec0 in ops:
-            if spec0["type"] in cam_rough3d.KINDS:      # 三维开粗、残料开粗（ADR-0167）：问渠自己分层，每层用 Adaptive2d 清料
+            if spec0["type"] in cam_finish3d.KINDS:      # 三维精加工四件套（ADR-0168）：问渠自己算精确刀位
+                if stock_box:
+                    raise CamFcError("三维精加工还不支持倾斜面（3+2）；先用三轴")
+                try:
+                    mv, _info = cam_finish3d.moves(m.Shape, spec0, top=top, stock_hi_z=float(stock_top), prev_ops=kinds_done)
+                except cam_finish3d.Finish3dError as e:
+                    raise CamFcError(str(e)) from e
+                spec, label = spec0, spec0.get("title", cam_finish3d.TITLES[spec0["type"]])
+            elif spec0["type"] in cam_rough3d.KINDS:      # 三维开粗、残料开粗（ADR-0167）：问渠自己分层，每层用 Adaptive2d 清料
                 if stock_box:
                     raise CamFcError("三维开粗、残料开粗还不支持倾斜面（3+2）；先用三轴")
                 bb0 = exact_bbox(shape)
@@ -461,6 +471,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
             st = sim_tool(t, int(spec["number"]))
             if st["kind"] == "thread_mill":           # 齿根直径 = 刀径 − 2 × 内螺纹牙深（ISO 68-1：0.5413P）
                 st["core_d"] = float(t["diameter_mm"]) - 1.0825 * float(spec["pitch"])
+            kinds_done.append((spec["type"], cam_rough3d.R3_spec({"tool": st})))
             prog_ops.append({**extra, "tool": st,
                              "spindle": {"rpm": float(spec["rpm"])}, "moves": mv, "title": label,
                              "safe": max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0)})

@@ -396,3 +396,44 @@ def test_rest_finish_block_corner():
     # 参考刀与本刀一样：没有残料
     same = F.rest_finish(M, cur, cur, (-10, -10), (30, 30), tol=0.01, cusp=0.01, floor=0.0)
     assert not same["rest_mask"].any() and not same["steep"] and not same["shallow"]
+
+
+@pytest.mark.freecad
+def test_freecad_finish3d_end_to_end():
+    """真 FreeCAD：球面碗 + 中间锥台凸起。φ10 三维开粗 → 牛鼻 φ8R1 陡缓分区精加工 → 球头 φ6 三维残料精加工（参考刀是前面的牛鼻刀）
+    → 球头 φ6 清根 → 球头 φ6 等残高；走完整套仿真、过切检查、后处理（仿真的过切检查是独立于刀路自查的第二道关）"""
+    import FreeCAD
+    import Part
+
+    from analysis import cam
+    from analysis.cam import tools as TL
+    from freecad_addon.fc import cam_fc
+
+    blk = Part.makeBox(60, 50, 20)
+    bowl = blk.cut(Part.makeSphere(30, FreeCAD.Vector(30, 25, 40)))
+    shape = bowl.fuse(Part.makeCone(8, 3, 8, FreeCAD.Vector(30, 25, 9))).removeSplitter()
+    lib = TL.load()
+    bull, ball = TL.get(lib, "BL8R1"), TL.get(lib, "BN6")
+    common = {"tolerance_mm": 0.02, "cusp_mm": 0.02, "plunge_mm_min": 400}
+    ops = [{"type": "rough3d", "tool": TL.get(lib, "EM10"), "number": 3, "rpm": 4000, "feed_mm_min": 1500, "plunge_mm_min": 500,
+            "step_down_mm": 3.0, "step_over_pct": 20, "stock_to_leave": 0.3, "tolerance_mm": 0.2},
+           {"type": "steep_shallow", "tool": bull, "number": 1, "rpm": 6000, "feed_mm_min": 1500, **common},
+           {"type": "rest_finish", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1200, **common},
+           {"type": "pencil", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1000, **common},
+           {"type": "scallop", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1200, **common}]
+    prog, stock = cam_fc.program(shape, ops)
+    assert [o["title"] for o in prog["ops"]] == ["三维开粗", "陡缓分区精加工", "三维残料精加工", "清根", "等残高精加工"]
+    for o in prog["ops"][1:]:
+        cuts = [m for m in o["moves"] if m["t"] == "feed"]
+        assert cuts, o["title"]
+        assert min(m["z"] for m in cuts) >= -20.0 - 1e-6                # 零件底在 Z-20（程序坐标）
+        assert o["moves"][0]["t"] == "comment" and "行距" in o["moves"][0]["text"]
+    setup = {"mode": "program", "machine": "EX-VMC", "program": prog, "stock": stock, "post": "fanuc",
+             "machine_sim": {"work_offset_mm": [0, 0, 40], "tools": {"1": {"tool": "BL8R1", "length_mm": 110},
+                                                                     "2": {"tool": "BN6", "length_mm": 100},
+                                                                     "3": {"tool": "EM10", "length_mm": 120}}}}
+    r = cam.run(setup)
+    assert r["status"] == "ok", r["messages"]
+    p = r["data"]["programs"][0]
+    errs = [c["text"] for c in p["checks"] if c["level"] == "error"]
+    assert p["release"] is not None and not errs, errs

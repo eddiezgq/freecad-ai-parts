@@ -27,9 +27,11 @@ TURN_KINDS = {"rough": "粗车外圆", "finish": "精车外圆", "groove": "切�
               "face_groove": "端面槽", "part": "切断"}
 MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开粗", "rest": "残料清角", "profile": "铣外轮廓", "drill": "钻孔", "cbore": "铣沉孔", "csink": "锪孔口", "tap": "攻丝",
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
-              "rough3d": "三维开粗", "rest3d": "三维残料开粗"}
+              "rough3d": "三维开粗", "rest3d": "三维残料开粗",
+              "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
-MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d")             # 铣：可留侧壁 / 底面余量
+FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish")   # 三维精加工四件套（ADR-0168）
+MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish")             # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -597,6 +599,8 @@ def _mill_spec(job, op):
         s_ = op.StepOver * d if op.StepOver > 0 else cam_doc.scallop_step(d / 2)
         spec["step_over_pct"] = 100 * s_ / d
         spec["step_down_mm"] = op.Ap or round(s_ * math.sqrt(0.5), 3)
+    if op.OpKind in FINISH3D_KINDS and op.StepOver > 0:   # 三维精加工（ADR-0168）：填了行距就按行距，不填按残留高度
+        spec["step_over_mm"] = op.StepOver * d
     return {**spec, **_mill_heights(op)}
 
 
@@ -621,6 +625,11 @@ def regenerate_mill(op) -> None:
         before = before[:before.index(op)]
         specs = [_mill_spec(job, o) for o in before
                  if o.OpKind in ("face", "pocket", "adaptive", "rest", "profile", "rough3d", "rest3d")] + specs
+    if op.OpKind == "rest_finish":                # 三维残料精加工：参考刀取本装夹里排在前面的最后一把精加工刀（不用重算前面的工序）
+        before = ops(setup_of(op))
+        prev = [o for o in before[:before.index(op)] if o.OpKind in (*FINISH3D_KINDS, "surface", "waterline")]
+        if prev:
+            specs[-1]["ref_tool"] = _mill_spec(job, prev[-1])["tool"]
     fr = _js(setup_of(op), "Frame", None) if setup_of(op) is not None else None
     if fr:                                        # 倾斜面（ADR-0106 C2a）：零件转到平面坐标里算刀路，平面 Z0 取零件沿法向的最高处
         shape = plane_shape(job, fr)
@@ -1416,7 +1425,7 @@ def add_op(setup, kind: str):
         from freecad_addon.fc import cam_doc
 
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
-                                        "rough3d", "rest3d")}
+                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish")}
         flags["holes"] = kind in HOLE_KINDS
         flags["taps"] = kind == "tap"
         flags["thread_mill"] = kind == "thread_mill"
