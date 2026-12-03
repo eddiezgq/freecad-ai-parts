@@ -1,5 +1,6 @@
 """ADR-0168 三维精加工内核：精确刀位、沿线加密、自查、等高、平行（标准题见 ADR 第 7 节 1、2）"""
 
+import itertools
 import math
 
 import numpy as np
@@ -195,3 +196,249 @@ def test_parallel_keep_mask_splits_lines():
     assert len(paths) > 24
     for p in paths:
         assert np.all(np.hypot(p[:, 0], p[:, 1]) > 9.9)
+
+
+T20, T65 = math.tan(math.radians(20)), math.tan(math.radians(65))
+
+
+def volcano(X, Y):
+    """平顶（r < 4）→ 20° 缓坡（4–10）→ 65° 陡坡（10 到落地 r ≈ 15.98）→ 平底 0"""
+    r = np.hypot(X, Y)
+    z = 15 - T20 * np.clip(r - 4, 0, 6) - T65 * np.clip(r - 10, 0, None)
+    return np.maximum(z, 0.0)
+
+
+R_FOOT = 10 + (15 - 6 * T20) / T65
+
+
+def test_dilate_mask_disc():
+    m = np.zeros((41, 41), bool)
+    m[20, 20] = True
+    d = F.dilate_mask(m, 5.5)
+    ii, jj = np.nonzero(d)
+    assert d.sum() == sum(1 for i in range(41) for j in range(41) if (i - 20) ** 2 + (j - 20) ** 2 <= 5.5 ** 2)
+    assert np.hypot(ii - 20, jj - 20).max() <= 5.5
+
+
+def test_cusp_stepover():
+    assert F.cusp_stepover(F.Cutter.from_spec(BALL), 0.01) == pytest.approx(2 * math.sqrt(2 * 3 * 0.01 - 1e-4))
+    assert F.cusp_stepover(F.Cutter.from_spec(FLAT), 0.01) is None
+
+
+def test_steep_shallow_volcano():
+    """陡缓分区（ADR-0168 第 7 节 3）：65° 陡坡走等高、20° 缓坡和平面走平行；分界在理论分界线 ± 重叠距离；
+    层深按残留高度（陡区最缓 45° 处 行距 × sin45° 也满足）；整条刀路自查无过切"""
+    M = F.Mesh(heightfield(volcano, (-22, -22), (22, 22), 70))
+    c = F.Cutter.from_spec(BALL)
+    res = F.steep_shallow(M, c, (-22, -22), (22, 22), tol=0.01, cusp=0.02, floor=0.0)
+    so = res["stepover"]
+    assert so == pytest.approx(F.cusp_stepover(c, 0.02))
+    assert res["steep"] and res["shallow"]
+    # 层深：不超过 行距 × sin45°（陡区最缓处），层从上往下
+    lv = np.array(res["levels"])
+    assert np.all(np.diff(lv) < 0) and -np.diff(lv).max() <= so * math.sin(math.radians(45)) + 1e-9
+    # 陡区刀路：接触点都在 65° 坡上或离它不超过重叠距离（刀位在接触点外侧一个 R·sin65° 左右）
+    sp = np.vstack(res["steep"])
+    d = F.drop(M, c, sp[:, :2])
+    rc = np.hypot(d["cc"][:, 0], d["cc"][:, 1])
+    assert rc.min() > 10 - so - 0.5 and rc.max() < R_FOOT + so + 0.5
+    # 缓区刀路：接触点坡度 < 45°，或者离陡区不超过重叠距离
+    sh = np.vstack(res["shallow"])
+    ds = F.drop(M, c, sh[:, :2])
+    slope = F.slope_deg(ds["normal"])
+    rs = np.hypot(ds["cc"][:, 0], ds["cc"][:, 1])
+    inner = np.abs(ds["cc"][:, :2]).max(1) < 22 - so - 0.5       # 网格外缘（片的边）上的接触不算
+    far = ((rs < 10 - so - 0.5) | (rs > R_FOOT + so + 0.5)) & inner
+    assert far.sum() > 1000 and np.all(slope[far] < 45 + 1e-6)
+    # 连成动作、自查
+    order = F.order_paths(res["steep"]) + res["shallow"]
+    mv = F.path_moves(M, c, order, safe=20, f=1000, f_plunge=300, link_max=2 * so, lead_r=so, floor=0.0, comment="陡缓分区")
+    assert mv[0]["t"] == "comment" and mv[-1]["t"] == "rapid" and mv[-1]["z"] == 20
+    assert F.moves_check(M, c, mv, 0.01, floor=0.0) == []
+
+
+def test_path_moves_links_and_leads():
+    """相邻两刀近且不碰零件：直接走过去；远：抬到安全高度；进刀圆弧最后一点就是刀路起点"""
+    tri = heightfield(lambda X, Y: 0 * X, (-30, -30), (30, 30), 4)
+    M = F.Mesh(tri)
+    c = F.Cutter.from_spec(BALL)
+    a = np.array([[0, 0, 0.0], [10, 0, 0.0]])
+    b = np.array([[10, 0.5, 0.0], [0, 0.5, 0.0]])
+    far = np.array([[0, 20, 0.0], [10, 20, 0.0]])
+    mv = F.path_moves(M, c, [a, b, far], safe=10, f=1000, f_plunge=300, link_max=1.0, lead_r=0.5, floor=-1)
+    pts = [(m["t"], round(m["x"], 3), round(m["y"], 3), round(m["z"], 3)) for m in mv]
+    i_b = pts.index(("feed", 10.0, 0.5, 0.0))
+    assert pts[i_b - 1][0] == "feed"                              # a → b 贴着走
+    assert any(p[0] == "rapid" and p[3] == 10 for p in pts[i_b:])  # b → far 抬刀
+    i_far = pts.index(("feed", 0.0, 20.0, 0.0))
+    assert pts[i_far - 1][0] == "feed" and pts[i_far - 1][1] < 0   # 圆弧从刀路后面下来
+    assert F.moves_check(M, c, mv, 0.01, floor=-1) == []
+    # 前道工序还留着料（零件网格看不见）：快移不低于进给高度，下面按下刀进给走
+    mv = F.path_moves(M, c, [a, far], safe=10, f=1000, f_plunge=300, link_max=1.0, lead_r=0.5, floor=-1, feed_plane=4.0)
+    assert min(m["z"] for m in mv if m["t"] == "rapid") == pytest.approx(4.0)
+    assert sum(1 for m in mv if m["t"] == "feed" and m["f"] == 300 and m["z"] == pytest.approx(0.5)) == 2
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    P = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    faces = [(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]
+    return [[P[a], P[b], P[c]] for a, b, c in faces]
+
+
+def test_pencil_around_block_on_floor():
+    """清根（ADR-0168 第 7 节 5）：平板上立一个方块，R3 球头清根线绕方块一圈、离两面各 R（± tol），刀尖贴着平板；凸棱上不出清根线"""
+    T = np.array([[(-10, -10, 0), (30, -10, 0), (30, 30, 0)], [(-10, -10, 0), (30, 30, 0), (-10, 30, 0)]] + box(10, 20, 0, 20, 0, 10), float)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    L = F.pencil(M, c, (-10, -10), (30, 30), tol=0.01, floor=0.0)
+    assert len(L) == 1 and np.allclose(L[0][0], L[0][-1])          # 一圈闭环
+    P = L[0]
+    dx = np.maximum(np.maximum(10 - P[:, 0], P[:, 0] - 20), 0)
+    dy = np.maximum(np.maximum(-P[:, 1], P[:, 1] - 20), 0)
+    d = np.hypot(dx, dy)
+    assert np.abs(d - 3).max() <= 0.01 and np.abs(P[:, 2]).max() < 1e-9
+    assert np.hypot(*np.diff(P[:, :2], axis=0).T).sum() == pytest.approx(2 * (10 + 20) + 2 * math.pi * 3, rel=0.02)
+    assert F.check(M, c, L, 0.01, floor=0.0) == []
+
+
+def fillet_wall(rf=2.0):
+    """平底面 → 半径 rf 的内圆角 → 竖直壁（x = 10）→ 顶面 z = 10，沿 y 拉伸"""
+    prof = [(-10, 0), (10 - rf, 0)]
+    prof += [(10 - rf + rf * math.sin(a), rf - rf * math.cos(a)) for a in np.linspace(0, math.pi / 2, 25)[1:]]
+    prof += [(10, 10), (20, 10)]
+    T = []
+    for (x0, z0), (x1, z1) in itertools.pairwise(prof):
+        T += [[(x0, -10, z0), (x1, -10, z1), (x1, 30, z1)], [(x0, -10, z0), (x1, 30, z1), (x0, 30, z0)]]
+    return np.array(T)
+
+
+def test_pencil_fillet_bigger_and_smaller_ball():
+    """R2 内圆角：R3 球头（比圆角大）清根线在 x = 10 − 3、刀尖 z = 0；R1 球头（比圆角小）在圆角里滚得过去，不出清根线"""
+    M = F.Mesh(fillet_wall(2.0))
+    L = F.pencil(M, F.Cutter.from_spec(BALL), (-10, -10), (20, 30), tol=0.01)
+    assert len(L) == 1
+    mid = L[0][(L[0][:, 1] > -5) & (L[0][:, 1] < 25)]
+    assert np.abs(mid[:, 0] - 7).max() <= 0.01 and np.abs(mid[:, 2]).max() < 1e-9
+    assert F.pencil(M, F.Cutter.from_spec({"kind": "ballend", "d": 2}), (-10, -10), (20, 30), tol=0.01) == []
+
+
+def test_pencil_v_groove_offsets():
+    """45° V 形槽：清根线在槽底正上方，刀尖 z = R√2 − R；偏置 1 次在两侧各加一条"""
+    T = np.array([[(-20, -20, 20), (0, -20, 0), (0, 20, 0)], [(-20, -20, 20), (0, 20, 0), (-20, 20, 20)],
+                  [(0, -20, 0), (20, -20, 20), (20, 20, 20)], [(0, -20, 0), (20, 20, 20), (0, 20, 0)]], float)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    L = F.pencil(M, c, (-20, -20), (20, 20), tol=0.01)
+    assert len(L) == 1
+    mid = L[0][np.abs(L[0][:, 1]) < 15]
+    assert np.abs(mid[:, 0]).max() <= 0.01
+    assert np.abs(mid[:, 2] - (3 * math.sqrt(2) - 3)).max() <= 0.011
+    L3 = F.pencil(M, c, (-20, -20), (20, 20), tol=0.01, n_offsets=1, stepover=0.5)
+    xs = sorted(float(np.median(p[np.abs(p[:, 1]) < 15][:, 0])) for p in L3)
+    assert len(L3) == 3 and xs[0] == pytest.approx(-0.5, abs=0.02) and xs[2] == pytest.approx(0.5, abs=0.02)
+    assert F.check(M, c, L3, 0.01) == []
+
+
+def _disc_region(r):
+    def reg(g):
+        X, Y = np.meshgrid(g.x0 + np.arange(g.nx) * g.h, g.y0 + np.arange(g.ny) * g.h)
+        return np.hypot(X, Y) < r
+    return reg
+
+
+@pytest.mark.parametrize("surface", ["flat", "hemisphere"])
+def test_scallop_constant_3d_spacing(surface):
+    """等残高（ADR-0168 第 7 节 4）：圆形区域里一圈圈往里偏置；相邻两圈（里圈上每点到外圈）沿面距离 = 行距 ± 公差；
+    半球上是刀位面（R23 球面）上的距离。反过来外圈每点到里圈的最大距离受区域边界（网格布尔图）的起伏影响，
+    实测不超过行距的 6%（记入验收）。自查无过切"""
+    T = (np.array([[(-30, -30, 0), (30, -30, 0), (30, 30, 0)], [(-30, -30, 0), (30, 30, 0), (-30, 30, 0)]], float)
+         if surface == "flat" else hemisphere(20, 200, 50))
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    res = F.scallop(M, c, (-20, -20), (20, 20), tol=0.01, stepover=1.0, region=_disc_region(18), floor=0.0)
+    paths = sorted(res["paths"], key=lambda P: -np.hypot(P[:, 0], P[:, 1]).mean())
+    assert len(paths) >= 16
+    for A, B in itertools.pairwise(paths):
+        d = F._dist3(B, A[:-1], A[1:], 3.0)
+        assert np.abs(d - 1.0).max() <= 0.01
+        assert F._dist3(A, B[:-1], B[1:], 3.0).max() <= 1.06
+    assert F.check(M, c, paths, 0.01, floor=0.0) == []
+
+
+def test_surface_after_flat_and_ball():
+    """刀走完留下的表面：平面上刀位处处 0 → 表面 0；单点刀位 → 球头的形状"""
+    g = F.NodeGrid(0.0, 0.0, 0.25, 41, 41)
+    c = F.Cutter.from_spec(BALL)
+    z = np.full((41, 41), np.inf)
+    z[20, 20] = 0.0
+    env = F.surface_after(z, g, c)
+    assert env[20, 20] == 0.0
+    assert env[20, 28] == pytest.approx(3 - math.sqrt(9 - 2.0 ** 2))
+    assert np.isinf(env[20, 40])
+
+
+def test_rest_finish_block_corner():
+    """三维残料精加工（ADR-0168 第 7 节 6）：平板上的方块，φ10 球头精过后 φ4 球头补：
+    残料只在方块根部一圈（离墙不超过 R参考 + 半个本刀径），墙根处剩余厚度 = R参考 − R本刀 = 3 mm；刀路只在残料区里，无过切"""
+    T = np.array([[(-10, -10, 0), (30, -10, 0), (30, 30, 0)], [(-10, -10, 0), (30, 30, 0), (-10, 30, 0)]] + box(10, 20, 0, 20, 0, 10), float)
+    M = F.Mesh(T)
+    ref = F.Cutter.from_spec({"kind": "ballend", "d": 10})
+    cur = F.Cutter.from_spec({"kind": "ballend", "d": 4})
+    res = F.rest_finish(M, ref, cur, (-10, -10), (30, 30), tol=0.01, cusp=0.01, floor=0.0)
+    assert res["left"].max() == pytest.approx(3.0, abs=0.05)
+    g, m = res["rest_grid"], res["rest_mask"]
+    N = g.nodes()[m.ravel()]
+    d = np.hypot(np.maximum(np.maximum(10 - N[:, 0], N[:, 0] - 20), 0), np.maximum(np.maximum(-N[:, 1], N[:, 1] - 20), 0))
+    inside = (N[:, 0] > 10) & (N[:, 0] < 20) & (N[:, 1] > 0) & (N[:, 1] < 20)
+    assert d.max() <= 5 + 1 + 2 * g.h                 # 离墙 ≤ R参考 + 半个本刀径
+    assert np.all(np.minimum.reduce([N[inside, 0] - 10, 20 - N[inside, 0], N[inside, 1], 20 - N[inside, 1]]) <= 1 + 2 * g.h)
+    paths = res["steep"] + res["shallow"]
+    assert paths
+    for p in paths:
+        assert F.lookup(F.dilate_mask(m, 4), g, p[:, :2]).all()
+    assert F.check(M, cur, paths, 0.01, floor=0.0) == []
+    # 参考刀与本刀一样：没有残料
+    same = F.rest_finish(M, cur, cur, (-10, -10), (30, 30), tol=0.01, cusp=0.01, floor=0.0)
+    assert not same["rest_mask"].any() and not same["steep"] and not same["shallow"]
+
+
+@pytest.mark.freecad
+def test_freecad_finish3d_end_to_end():
+    """真 FreeCAD：球面碗 + 中间锥台凸起。φ10 三维开粗 → 牛鼻 φ8R1 陡缓分区精加工 → 球头 φ6 三维残料精加工（参考刀按 φ12 球头填）
+    → 球头 φ6 清根 → 球头 φ6 等残高；走完整套仿真、过切检查、后处理（仿真的过切检查是独立于刀路自查的第二道关）"""
+    import FreeCAD
+    import Part
+
+    from analysis import cam
+    from analysis.cam import tools as TL
+    from freecad_addon.fc import cam_fc
+
+    blk = Part.makeBox(60, 50, 20)
+    bowl = blk.cut(Part.makeSphere(30, FreeCAD.Vector(30, 25, 40)))
+    shape = bowl.fuse(Part.makeCone(8, 3, 8, FreeCAD.Vector(30, 25, 9))).removeSplitter()
+    lib = TL.load()
+    bull, ball = TL.get(lib, "BL8R1"), TL.get(lib, "BN6")
+    common = {"tolerance_mm": 0.02, "cusp_mm": 0.02, "plunge_mm_min": 400}
+    ops = [{"type": "rough3d", "tool": TL.get(lib, "EM10"), "number": 3, "rpm": 4000, "feed_mm_min": 1500, "plunge_mm_min": 500,
+            "step_down_mm": 3.0, "step_over_pct": 20, "stock_to_leave": 0.3, "tolerance_mm": 0.2},
+           {"type": "steep_shallow", "tool": bull, "number": 1, "rpm": 6000, "feed_mm_min": 1500, **common},
+           {"type": "rest_finish", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1200, **common,
+            "ref_tool": {"id": "REF12", "kind": "ball_endmill", "diameter_mm": 12.0}},
+           {"type": "pencil", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1000, **common},
+           {"type": "scallop", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1200, **common}]
+    prog, stock = cam_fc.program(shape, ops)
+    assert [o["title"] for o in prog["ops"]] == ["三维开粗", "陡缓分区精加工", "三维残料精加工", "清根", "等残高精加工"]
+    for o in prog["ops"][1:]:
+        cuts = [m for m in o["moves"] if m["t"] == "feed"]
+        assert cuts, o["title"]
+        assert min(m["z"] for m in cuts) >= -20.0 - 1e-6                # 零件底在 Z-20（程序坐标）
+        assert o["moves"][0]["t"] == "comment" and "行距" in o["moves"][0]["text"]
+    setup = {"mode": "program", "machine": "EX-VMC", "program": prog, "stock": stock, "post": "fanuc",
+             "machine_sim": {"work_offset_mm": [0, 0, 40], "tools": {"1": {"tool": "BL8R1", "length_mm": 110},
+                                                                     "2": {"tool": "BN6", "length_mm": 100},
+                                                                     "3": {"tool": "EM10", "length_mm": 120}}}}
+    r = cam.run(setup)
+    assert r["status"] == "ok", r["messages"]
+    p = r["data"]["programs"][0]
+    errs = [c["text"] for c in p["checks"] if c["level"] == "error"]
+    assert p["release"] is not None and not errs, errs
