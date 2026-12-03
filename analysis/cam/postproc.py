@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextvars
 import functools
+import hashlib
 import json
 import math
 import re
@@ -71,6 +72,19 @@ def _paren(text: str) -> str:
 
 def _semi(text: str) -> str:
     return "; " + str(text).replace("\n", " ")
+
+
+def canonical_text(text: str) -> str:
+    """程序的规范文本（ADR-0163 第 5 节）：换行统一为 \\n，去行尾空白，去文件末尾空行后补一个 \\n"""
+    lines = [ln.rstrip() for ln in str(text).replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines) + "\n"
+
+
+def program_sha256(text: str) -> str:
+    """程序身份：规范文本（UTF-8）的 SHA-256。仿真指纹答的是“仿真查过什么”，不是程序身份"""
+    return hashlib.sha256(canonical_text(text).encode("utf-8")).hexdigest()
 
 
 @functools.lru_cache(maxsize=1)
@@ -825,8 +839,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     try:
         if fam == "heidenhain":
             text = klartext.finish(*_heidenhain_mill(prog, machine, sim_res, post), cfg, int(prog.get("number", 1)))
-            return {"controller": controller, "post": post["name"], "version": VERSION, "verified": post["verified"],
-                    "fingerprint": sim_res["fingerprint"], "text": text}
+            return _rel(controller, post, sim_res, text, prog)
         fn = _lathe if kind == "lathe" else _mill
         text = fn(prog, machine, sim_res, post, dialect)
         if fam == "fagor":                           # ADR-0126：按 FANUC 家族加工好，再按对照表换成发格写法、查手册代码表
@@ -850,8 +863,14 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
         raise ReleaseError(str(exc)) from exc
     finally:
         _FMT.reset(tok)
+    return _rel(controller, post, sim_res, text, prog)
+
+
+def _rel(controller, post, sim_res, text, prog) -> dict:
+    """正式程序：文本、文件哈希（身份）、仿真指纹、问渠CAM 版本、程序号（ADR-0163 第 5 节）"""
     return {"controller": controller, "post": post["name"], "version": VERSION, "verified": post["verified"],
-            "fingerprint": sim_res["fingerprint"], "text": text}
+            "fingerprint": sim_res["fingerprint"], "text": text, "sha256": program_sha256(text), "cam_version": cam_version(),
+            "number": int(prog.get("number", 1))}
 
 
 # ---------------------------------------------------------------- 回读（验证用）

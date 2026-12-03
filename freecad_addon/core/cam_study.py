@@ -209,7 +209,7 @@ def save(result: dict, out_dir, *, draft_doc: dict | None = None, lang: str = "z
         rel = p.get("release")
         if not rel:
             continue
-        f = out / f"O{int(p.get('number', 1)):04d}_{rel['controller']}.nc"
+        f = out / cam.program_filename((result.get("setup") or {}).get("item"), p)     # 零件号_O号_后处理_哈希前 8 位（ADR-0163 第 5 节）
         f.write_text(rel["text"], encoding="utf-8")
         files.append(f)
     if not files:

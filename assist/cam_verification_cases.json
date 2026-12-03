@@ -2162,6 +2162,56 @@
     "en": "Process card: \"Drafted by\" shows the real drafter and \"Confirmed by\" the person and time; AI text in its own shaded \"Written by AI — not checked\" section; certificates listed; each value's source printed"
    },
    "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-260",
+   "test": "tests/test_cam_identity_0163.py::test_fanuc_and_siemens_share_fingerprint_not_identity",
+   "category": "post",
+   "title": {
+    "zh": "同一作业 FANUC / 西门子：仿真指纹相同、程序 SHA-256 不同；程序头写问渠CAM 版本",
+    "en": "Same job, FANUC / Siemens: same simulation fingerprint, different program SHA-256; header carries the WenQuest CAM version"
+   },
+   "source": "CAM 书附录 F.33.3；ADR-0163 第 5 节 / CAM book appendix F.33.3; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-261",
+   "test": "tests/test_cam_identity_0163.py::test_canonical_hash_ignores_line_endings_and_trailing_blanks",
+   "category": "post",
+   "title": {
+    "zh": "规范化（CRLF、行尾空格、末尾空行）不改哈希；改一个数就变",
+    "en": "Normalisation (CRLF, trailing blanks, trailing empty lines) keeps the hash; changing a number changes it"
+   },
+   "source": "CAM 书附录 F.33.3；ADR-0163 第 5 节 / CAM book appendix F.33.3; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-262",
+   "test": "tests/test_cam_identity_0163.py::test_unassigned_numbers_are_unknown_placeholders",
+   "category": "post",
+   "title": {
+    "zh": "支架两个装夹没配程序号：两条未知“O1001 / O1002 是占位”",
+    "en": "Two setups without program numbers: two unknowns \"O1001 / O1002 is a placeholder\""
+   },
+   "source": "CAM 书附录 F.33.3；ADR-0163 第 5 节 / CAM book appendix F.33.3; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-263",
+   "test": "tests/test_cam_identity_0163.py::test_bad_or_duplicate_numbers_are_errors_and_block_release",
+   "category": "post",
+   "title": {
+    "zh": "同号、超位数、坏设置：错误，不出程序",
+    "en": "Duplicate number, too many digits, bad setting: error, no program"
+   },
+   "source": "CAM 书附录 F.33.3；ADR-0163 第 5 节 / CAM book appendix F.33.3; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-264",
+   "test": "tests/test_cam_identity_0163.py::test_files_with_same_number_do_not_overwrite",
+   "category": "post",
+   "title": {
+    "zh": "两个后处理、同号程序存进同一目录：四个文件不互相覆盖",
+    "en": "Two posts, same numbers, one folder: four files, none overwritten"
+   },
+   "source": "CAM 书附录 F.33.3；ADR-0163 第 5 节 / CAM book appendix F.33.3; ADR-0163 section 5"
   }
  ]
 }

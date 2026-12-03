@@ -53,8 +53,10 @@ def test_draft_run_save_turning(tmp_path):
     r = _confirm_all(d["setup"], r)
     files = S.save(r, tmp_path, draft_doc=d, pdf=False)
     names = [f.name for f in files]
-    assert "O1001_fanuc.nc" in names and "O1002_fanuc.nc" in names and "工艺卡与程序单.docx" in names
-    assert "FIRST PART" in (tmp_path / "O1001_fanuc.nc").read_text(encoding="utf-8")
+    # 文件名：零件号_O程序号_后处理_哈希前 8 位（ADR-0163 第 5 节）
+    ncs = {n.split("_O")[1][:4]: n for n in names if n.endswith(".nc")}
+    assert set(ncs) == {"1001", "1002"} and all("_fanuc_" in n for n in ncs.values()) and "工艺卡与程序单.docx" in names
+    assert "FIRST PART" in (tmp_path / ncs["1001"]).read_text(encoding="utf-8")
 
 
 def test_jaws_too_long_blocks_program(tmp_path):
