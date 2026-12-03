@@ -471,3 +471,39 @@ def test_adapter_plate_and_top_flange():
              flange_thickness_mm=22, body_diameter_mm=45)
     assert len(next(p for p in one["ports"] if p["id"] == "mount")["spec"]["positions_mm"]) == 1
     assert E.regenerate(one) == one
+
+
+def test_adjustable_contact_bolt_is_chosen_by_the_search():
+    """压紧螺钉伸出 5–45 可调、压臂底面最低 120（测试用）、压紧行程 12：压紧点高 z 的伸出量让压臂底落在行程中段，
+    即 b = 126 − z，夹到 [5, 45]；能压的高度 (120 − 45, 132 − 5] = (75, 127]"""
+    adj = el("hydraulic_swing_clamp", 60, 60, 70, arm_length_range_mm=(40, 120), swing_angle_deg=90,
+             swing_direction="cw", clamp_stroke_mm=12, operating_pressure_range_mpa=(5, 25), clamping_force_table=FORCE,
+             swing_stroke_mm=10, body_diameter_mm=50, flange_thickness_mm=15, rod_diameter_mm=25, arm_width_mm=25,
+             arm_thickness_mm=25, contact_bolt_diameter_mm=8, contact_bolt_length_range_mm=(5, 45), arm_bottom_height_mm=120)
+    assert E.regenerate(adj) == adj
+    assert elem_info(adj).clamp_h == pytest.approx((75.001, 127))
+    a = search(PLATES, box_problem(work=0, stock_extra=(adj,)))
+    assert a.status == "ok"
+    for c in a.columns:
+        if c.press:
+            top = c.parts[-1]
+            z_rel = c.press[2] - top.origin[2]
+            b = top.elem.g("contact_bolt_length_mm")
+            assert b == pytest.approx(min(max(126 - z_rel, 5), 45)) and 120 < z_rel + b <= 132
+    assert any("压紧螺钉伸出" in s for s in a.steps)
+    with pytest.raises(E.FixtureError, match="二选一"):
+        el("hydraulic_swing_clamp", 60, 60, 70, contact_bolt_length_mm=10, contact_bolt_length_range_mm=(5, 45),
+           arm_bottom_height_mm=120)
+
+
+def test_adapter_holes_skip_the_center():
+    """上法兰安装座 150 × 50，只用两侧 ±50 的孔（中心镗孔装缸体）"""
+    ws = el("hydraulic_work_support", 150, 50, 93, height_range_mm=(93, 105), adapter_thickness_mm=54,
+            adapter_holes_mm=[[-50, 0], [50, 0]], flange_length_mm=70, flange_width_mm=50, flange_thickness_mm=23,
+            flange_mount="top", body_height_mm=77, plunger_diameter_mm=20)
+    port = next(p for p in ws["ports"] if p["id"] == "mount")
+    assert port["spec"]["positions_mm"] == [[0.0, 0.0], [100.0, 0.0]] and port["frame"]["origin_mm"][:2] == [-50.0, 0.0]
+    assert E.regenerate(ws) == ws
+    with pytest.raises(E.FixtureError, match="孔距的整数倍"):
+        el("hydraulic_work_support", 150, 50, 93, height_range_mm=(93, 105), adapter_thickness_mm=54,
+           adapter_holes_mm=[[-50, 0], [30, 0]], flange_thickness_mm=23, flange_mount="top", body_height_mm=77)

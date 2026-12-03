@@ -125,7 +125,8 @@ def body_prims(top, comps):
 def arm_shape(top, comps, press, arm_deg, lift):
     """活塞杆 + 压臂 + 压紧螺钉：按实际臂长、压紧高度，转过 arm_deg（元件坐标，逆时针为正）、抬起 lift"""
     comp = comps[top.elem.comp_id]
-    prims = E.powered_parts(comp, reach=top.elem.reach, press_z=press[2] - top.origin[2], arm_deg=arm_deg, lift=lift)
+    prims = E.powered_parts(comp, reach=top.elem.reach, press_z=press[2] - top.origin[2], arm_deg=arm_deg, lift=lift,
+                            bolt=top.elem.g("contact_bolt_length_mm"))
     return world(top, _moving(prims, comp))
 
 

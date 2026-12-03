@@ -111,18 +111,28 @@ def _grid_port(pid: str, hs: HoleSystem, length_mm: float, width_mm: float, cent
             "frame": {"origin_mm": origin, "axis": [float(c) for c in normal]}, "spec": spec}
 
 
-def _mount_port(hs: HoleSystem, length_mm: float, width_mm: float, kind: str, adapter: bool = False) -> dict:
+def _mount_port(hs: HoleSystem, length_mm: float, width_mm: float, kind: str, adapter: bool = False,
+                holes=None) -> dict:
     """底面（外法向 −z）：位置为底面上的孔网格点，原点在第一个格点。气动、液压元件带转接板时，
-    安装位置取转接板上对孔系的孔（与多孔元件相同）"""
-    if kind in SINGLE and not adapter:
+    安装位置取转接板上对孔系的孔（与多孔元件相同）；逐个给了孔（holes，相对元件中心）时只取这些孔"""
+    if holes:
+        pts = sorted((float(x), float(y)) for x, y in holes)
+        pts.sort(key=lambda q: (q[1], q[0]))
+        x0, y0 = pts[0]
+        positions = [[_r(x - x0), _r(y - y0)] for x, y in pts]
+        nx = ny = 0
+    elif kind in SINGLE and not adapter:
         nx, ny, x0, y0 = 1, 1, 0.0, 0.0
     else:
         nx, ny, x0, y0 = grid_layout(length_mm, width_mm, hs)
-    positions = [[_r(i * hs.pitch_x_mm), _r(j * hs.pitch_y_mm)] for j in range(ny) for i in range(nx)]
+    if not holes:
+        positions = [[_r(i * hs.pitch_x_mm), _r(j * hs.pitch_y_mm)] for j in range(ny) for i in range(nx)]
     mk = "pin" if kind in PIN_MOUNT else "locating_screw"
     spec = {"role": _pv("mount", "装到孔网上的底面"), "positions_mm": positions,
             "mount_kind": _pv(mk, {"pin": "定位销插进定位孔", "locating_screw": "定位螺钉（定位兼紧固）"}[mk]),
             **_system_spec(hs)}
+    if holes:
+        x0, y0 = min(((float(x), float(y)) for x, y in holes), key=lambda q: (q[1], q[0]))
     return {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
             "frame": {"origin_mm": [_r(x0), _r(y0), 0.0], "axis": [0.0, 0.0, -1.0]}, "spec": spec}
 
@@ -264,7 +274,8 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
     if kind == "base_plate":
         ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1)))
     else:
-        ports.append(_mount_port(system, L, W, kind, adapter=bool(shape.get("adapter_thickness_mm"))))
+        ports.append(_mount_port(system, L, W, kind, adapter=bool(shape.get("adapter_thickness_mm")),
+                                 holes=_adapter_holes(shape.get("adapter_holes_mm"), shape, system, L, W)))
         if kind in STACKABLE:
             ports.append(_grid_port("grid_top", system, L, W, (0, 0, H), (0, 0, 1)))
         elif kind == "base_angle":
@@ -364,8 +375,32 @@ SHAPE_PARAMS = {
     "adapter_thickness_mm": (tuple(ACTUATION), "转接板厚"),
     "flange_length_mm": (tuple(ACTUATION), "法兰长"),
     "flange_width_mm": (tuple(ACTUATION), "法兰宽"),
+    "arm_bottom_height_mm": (POWERED_CLAMPS, "压臂底面最低高度"),
 }
 FLANGE_MOUNT_TEXT = {"bottom": "底法兰", "top": "上法兰"}
+LIST_PARAMS = ("adapter_holes_mm", "contact_bolt_length_range_mm")       # 外形里不是单个数的
+
+
+def _adapter_holes(holes, shape, hs: HoleSystem, L: float, W: float):
+    """转接板上装到孔系的孔：每个 [x, y] 在转接板里、彼此相差孔距的整数倍、不重复"""
+    if holes is None:
+        return None
+    if not shape.get("adapter_thickness_mm"):
+        raise FixtureError("逐个给转接板的孔要先有转接板（转接板厚）")
+    try:
+        pts = [(float(x), float(y)) for x, y in holes]
+    except (TypeError, ValueError):
+        raise FixtureError("转接板的孔每行要 [x, y] 两个数") from None
+    if not pts or len(set(pts)) != len(pts) or not all(math.isfinite(v) for q in pts for v in q):
+        raise FixtureError("转接板的孔要至少一个、不重复、都是有限数")
+    if any(abs(x) > L / 2 or abs(y) > W / 2 for x, y in pts):
+        raise FixtureError("转接板的孔要在转接板里")
+    x0, y0 = pts[0]
+    for x, y in pts:
+        for d, pitch in ((x - x0, hs.pitch_x_mm), (y - y0, hs.pitch_y_mm)):
+            if abs(d / pitch - round(d / pitch)) > 1e-6:
+                raise FixtureError("转接板的孔彼此要相差孔距的整数倍（才能都对上孔系）")
+    return pts
 
 
 def body_prims(L: float, W: float, H: float, g: Mapping, mount: str | None) -> list[dict]:
@@ -396,11 +431,30 @@ def body_prims(L: float, W: float, H: float, g: Mapping, mount: str | None) -> l
 
 
 def _shape(kind, params, extra, shape, L, W, H) -> None:
-    unknown = sorted(set(shape) - set(SHAPE_PARAMS) - {"flange_mount"})
+    unknown = sorted(set(shape) - set(SHAPE_PARAMS) - {"flange_mount", *LIST_PARAMS})
     if unknown:
         raise TypeError(f"不认识的参数：{'、'.join(unknown)}")
     mount = shape.get("flange_mount")
-    got = {k: v for k, v in shape.items() if v is not None and k != "flange_mount"}
+    holes, bolts = shape.get("adapter_holes_mm"), shape.get("contact_bolt_length_range_mm")
+    got = {k: v for k, v in shape.items() if v is not None and k not in ("flange_mount", *LIST_PARAMS)}
+    if holes is not None:
+        if kind not in ACTUATION:
+            raise FixtureError(f"{KIND_TEXT[kind]}没有转接板")
+        rows = [[float(x), float(y)] for x, y in holes]
+        params["adapter_holes_mm"] = _pv(rows, "人给的转接板装到孔系的孔（相对元件中心，夹具设计者做的件）")
+        extra["holes"] = rows
+    if bolts is not None:
+        if kind not in POWERED_CLAMPS:
+            raise FixtureError(f"{KIND_TEXT[kind]}没有压紧螺钉")
+        lo, hi = (float(x) for x in bolts)
+        if not (math.isfinite(hi) and 0 <= lo <= hi):
+            raise FixtureError("压紧螺钉伸出范围要满足 0 ≤ 最短 ≤ 最长")
+        if "contact_bolt_length_mm" in got:
+            raise FixtureError("压紧螺钉伸出给固定值或可调范围，二选一")
+        if "arm_bottom_height_mm" not in got:
+            raise FixtureError("压紧螺钉伸出可调时要给压臂底面最低高度（压紧行程走到底时）")
+        params["contact_bolt_length_range_mm"] = _pv([lo, hi], "人给的压紧螺钉伸出可调范围（照厂商样本）")
+        extra["bolts"] = [lo, hi]
     for k, v in got.items():
         kinds, text = SHAPE_PARAMS[k]
         if kind not in kinds:
@@ -474,7 +528,7 @@ def regenerate(comp: Mapping) -> dict:
     kw: dict = {}
     for name in ("pin_diameter_mm", "pin_land_width_mm", "v_angle_deg", "v_width_mm", "clamp_reach_mm", "max_load_n",
                  "clamp_stroke_mm", "swing_angle_deg", "swing_direction", "clamping_force_table", "support_load_table",
-                 "admissible_pressure_table", "flange_mount",
+                 "admissible_pressure_table", "flange_mount", *LIST_PARAMS,
                  *SHAPE_PARAMS):
         if name in p:
             kw[name] = p[name]
@@ -503,7 +557,7 @@ def _p(comp: Mapping, name: str) -> float | None:
 
 
 def powered_parts(comp: Mapping, reach: float | None = None, press_z: float | None = None, arm_deg: float = 0.0,
-                  lift: float = 0.0) -> list[dict]:
+                  lift: float = 0.0, bolt: float | None = None) -> list[dict]:
     """气动、液压元件的真实外形（元件坐标）：法兰 + 圆柱缸体（没给直径时为长 × 宽的方块缸体），
     缸：活塞杆、压臂（转轴一端为半圆）、压紧螺钉；液压支撑：柱塞。外形参数缺哪项就不画那一部分。
     reach、press_z：压臂长和压紧点高度（离安装面），默认取允许臂长或压紧距离的最小值、压紧高度范围的最小值；
@@ -527,10 +581,13 @@ def powered_parts(comp: Mapping, reach: float | None = None, press_z: float | No
     if reach is None:
         arms = _p(comp, "arm_length_range_mm")
         reach = float(arms[0]) if arms else float(_p(comp, "clamp_reach_mm") or 0.0)
+    br = _p(comp, "contact_bolt_length_range_mm")
+    if bolt is None:                              # 伸出量：给了用给的，固定值，可调时取中间（只是显示）
+        bolt = float(g["contact_bolt_length_mm"] or 0.0) if not br else (float(br[0]) + float(br[1])) / 2
     if press_z is None:
         hr = _p(comp, "clamp_height_range_mm")
-        press_z = float(hr[0]) if hr else body_h + float(g["arm_thickness_mm"])
-    bolt = float(g["contact_bolt_length_mm"] or 0.0)
+        m, st = g.get("arm_bottom_height_mm"), _p(comp, "clamp_stroke_mm")
+        press_z = (float(hr[0]) if hr else m + (st or 0.0) / 2 - bolt if m else body_h + float(g["arm_thickness_mm"]))
     aw, at = float(g["arm_width_mm"]), float(g["arm_thickness_mm"])
     z_arm = press_z + bolt + lift
     if z_arm > body_h:

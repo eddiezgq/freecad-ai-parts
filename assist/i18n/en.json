@@ -4708,5 +4708,19 @@
 "法兰长、宽另写只在有转接板时用（没有转接板时法兰外形就是元件的长 × 宽）": "Separate flange length and width are only used with an adapter plate (without one, the flange outline is the element length × width)",
 "转接板厚": "adapter plate thickness",
 "转接板厚加法兰厚要小于缸体高": "Adapter plate thickness plus flange thickness must be less than the body height",
-"（同一位置的垫法只留了件数最少的 {} 种，是在这些里组合不出来）": " (only the {} stackings with the fewest pieces were kept at each position; it cannot be combined among those)"
+"（同一位置的垫法只留了件数最少的 {} 种，是在这些里组合不出来）": " (only the {} stackings with the fewest pieces were kept at each position; it cannot be combined among those)",
+"{}没有压紧螺钉": "{} has no contact bolt",
+"{}没有转接板": "{} has no adapter plate",
+"人给的压紧螺钉伸出可调范围（照厂商样本）": "Adjustable contact bolt length given by a person (from the vendor data sheet)",
+"人给的转接板装到孔系的孔（相对元件中心，夹具设计者做的件）": "Adapter plate holes onto the grid given by a person (relative to the element center; a part made by the fixture designer)",
+"压紧螺钉伸出可调时要给压臂底面最低高度（压紧行程走到底时）": "An adjustable contact bolt needs the lowest arm underside height (at the end of the clamping stroke)",
+"压紧螺钉伸出给固定值或可调范围，二选一": "Give the contact bolt length either as a fixed value or as an adjustable range, not both",
+"压紧螺钉伸出范围要满足 0 ≤ 最短 ≤ 最长": "The contact bolt range must satisfy 0 ≤ shortest ≤ longest",
+"压臂底面最低高度": "lowest arm underside height",
+"转接板的孔彼此要相差孔距的整数倍（才能都对上孔系）": "Adapter plate holes must be whole multiples of the pitch apart (so they all meet the grid)",
+"转接板的孔每行要 [x, y] 两个数": "Each adapter plate hole needs two numbers [x, y]",
+"转接板的孔要在转接板里": "Adapter plate holes must lie within the adapter plate",
+"转接板的孔要至少一个、不重复、都是有限数": "Adapter plate holes: at least one, no repeats, all finite numbers",
+"逐个给转接板的孔要先有转接板（转接板厚）": "Listing adapter plate holes needs an adapter plate (its thickness) first",
+"，压紧螺钉伸出 {} mm": ", contact bolt out {} mm"
 }

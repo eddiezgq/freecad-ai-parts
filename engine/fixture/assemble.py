@@ -149,6 +149,7 @@ class Elem:
     shape: tuple = ()                                  # 外形参数（SHAPE_PARAMS 的名、值），缺的不在里面
     adm_table: tuple | None = None                     # 允许压力表 [臂长, 最高压力]
     flange_mount: str | None = None
+    bolt_range: tuple[float, float] | None = None      # 压紧螺钉伸出可调范围（给了就由搜索定伸出量）
 
     def g(self, name: str) -> float | None:
         return dict(self.shape).get(name)
@@ -163,8 +164,10 @@ class Elem:
             if self.kind in POWERED_CLAMPS:
                 need += (("压紧行程", self.stroke),)          # 松开时抬起的空间要查
         if self.kind in POWERED_CLAMPS:                        # 干涉按真实外形查：活塞杆、压臂缺了就查不了
+            bolt = self.g("contact_bolt_length_mm") if self.bolt_range is None else (
+                self.bolt_range if self.g("arm_bottom_height_mm") is not None else None)
             need += (("活塞杆直径", self.g("rod_diameter_mm")), ("压臂宽", self.g("arm_width_mm")),
-                     ("压臂厚", self.g("arm_thickness_mm")), ("压紧螺钉伸出长（没有螺钉写 0）", self.g("contact_bolt_length_mm")))
+                     ("压臂厚", self.g("arm_thickness_mm")), ("压紧螺钉伸出长（没有螺钉写 0）", bolt))
         return [t for t, v in need if v is None]
 
     def table_arms(self) -> tuple[float, float] | None:
@@ -189,9 +192,16 @@ def elem_info(comp: Mapping) -> Elem:
     if g is not None:
         go = g["frame"]["origin_mm"]
         top = (float(go[0]), float(go[1]), int(nominal(g["spec"]["count_x"])), int(nominal(g["spec"]["count_y"])))
+    shape = tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) >= 0)
+    bolts = _pair(comp, "contact_bolt_length_range_mm")
+    clamp_h = _pair(comp, "clamp_height_range_mm")
+    m, stroke = dict(shape).get("arm_bottom_height_mm"), _num(comp, "clamp_stroke_mm")
+    if clamp_h is None and bolts and m is not None and stroke:
+        # 压紧螺钉可调：压紧点高 z 要有伸出量 b 让压臂底 z + b 落在 (m, m + 行程]（压紧行程以内、不顶到底）
+        clamp_h = (m - bolts[1] + TOL, m + stroke - bolts[0])
     return Elem(comp["id"], comp["params"]["element_kind"]["value"], float(_num(comp, "length_mm")),
                 float(_num(comp, "width_mm")), float(_num(comp, "height_mm")), (float(mo[0]), float(mo[1])), pos, top,
-                _pair(comp, "height_range_mm"), _num(comp, "clamp_reach_mm"), _pair(comp, "clamp_height_range_mm"),
+                _pair(comp, "height_range_mm"), _num(comp, "clamp_reach_mm"), clamp_h,
                 _num(comp, "clamping_force_n"), _text(comp, "actuation") or ACTUATION.get(comp["params"]["element_kind"]["value"], "manual"),
                 _ok_pair(_pair(comp, "arm_length_range_mm")),
                 _num(comp, "clamp_stroke_mm"),
@@ -200,8 +210,7 @@ def elem_info(comp: Mapping) -> Elem:
                 and _text(comp, "swing_direction") in ("cw", "ccw") else None,
                 _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
                 _table(comp, "support_load_table"),
-                tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) >= 0),
-                _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"))
+                shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts)
 
 
 def _rot(x: float, y: float, deg: int) -> tuple[float, float]:
@@ -788,6 +797,13 @@ class _Search:
             e = sh.top.elem
             if not (e.clamp_h[0] - TOL <= z_w - sh.height <= e.clamp_h[1] + TOL):
                 continue
+            if e.bolt_range is not None:                 # 伸出量：让压紧发生在压紧行程中段，够不到中段时取能取的最近值
+                m, z_rel = e.g("arm_bottom_height_mm"), z_w - sh.height
+                b = min(max(m + e.stroke / 2 - z_rel, e.bolt_range[0]), e.bolt_range[1])
+                if not (m + TOL < z_rel + b <= m + e.stroke + TOL):
+                    continue
+                e = replace(e, shape=(*e.shape, ("contact_bolt_length_mm", round(b, 6))))
+                sh = replace(sh, parts=(*sh.parts[:-1], replace(sh.top, elem=e)))
             if e.kind in POWERED_CLAMPS:                 # 缸轴在元件中心（有转接板时安装孔不在中心）
                 hx0, hy0 = sh.top.origin[0], sh.top.origin[1]
             else:
@@ -1194,6 +1210,8 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
             e = c.parts[-1].elem
             turn = "顺时针" if e.swing[1] == "cw" else "逆时针"
             extra = f"，压臂长 {e.reach:.4g} mm（压下时{turn}转 {e.swing[0]:g}°）"
+            if e.bolt_range is not None:
+                extra += f"，压紧螺钉伸出 {e.g('contact_bolt_length_mm'):.4g} mm"
         a.steps.append(f"{c.target}：在底板第 ({c.cell[0]}, {c.cell[1]}) 孔装 {stack}，逆时针转 {c.rot}°{extra}。")
     works = any(kind(c) == "work" for c in cols)
     acts = sorted({c.parts[-1].elem.actuation for c in cols if c.parts[-1].elem.actuation != "manual"})
