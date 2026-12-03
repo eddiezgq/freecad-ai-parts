@@ -143,6 +143,7 @@ class Elem:
     pressure: tuple[float, float] | None = None        # 工作压力范围
     load_table: tuple | None = None
     shape: tuple = ()                                  # 外形参数（SHAPE_PARAMS 的名、值），缺的不在里面
+    adm_table: tuple | None = None                     # 允许压力表 [臂长, 最高压力]
 
     def g(self, name: str) -> float | None:
         return dict(self.shape).get(name)
@@ -194,7 +195,8 @@ def elem_info(comp: Mapping) -> Elem:
                 and _text(comp, "swing_direction") in ("cw", "ccw") else None,
                 _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
                 _table(comp, "support_load_table"),
-                tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) > 0))
+                tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) > 0),
+                _table(comp, "admissible_pressure_table"))
 
 
 def _rot(x: float, y: float, deg: int) -> tuple[float, float]:
@@ -1192,6 +1194,16 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
         else:
             if e.pressure is None:
                 pw.findings.append(Finding(UNKNOWN, f"{who}：缺工作压力范围，压力 {p:g} MPa 合不合适判不了"))
+            if e.kind in SWING and e.adm_table:
+                lim = tables.support_load(e.adm_table, e.reach)
+                if lim is None:
+                    pw.findings.append(Finding(UNKNOWN, f"{who}：臂长 {e.reach:.4g} mm 落在允许压力表外，不外推"))
+                elif p > lim + 1e-9:
+                    pw.findings.append(Finding(FAIL, f"{who}：臂长 {e.reach:.4g} mm 时最高只许 {lim:.3g} MPa，"
+                                                     f"系统压力 {p:g} MPa 超了", measured=p, limit=round(lim, 6)))
+                else:
+                    pw.findings.append(Finding(PASS, f"{who}：臂长 {e.reach:.4g} mm 时最高许 {lim:.3g} MPa，"
+                                                     f"系统压力 {p:g} MPa 没超", measured=p, limit=round(lim, 6)))
             if e.kind in WORK:
                 val = tables.support_load(e.load_table, p) if e.load_table else None
                 what, table = "承载力", e.load_table

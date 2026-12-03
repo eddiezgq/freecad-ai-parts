@@ -4685,5 +4685,12 @@
 "缸体高不能超过元件的高（液压支撑柱塞最低时的高度）": "The body height cannot exceed the element height (the work support plunger at its lowest)",
 "缸体高（mm，柱塞从这里伸出）": "Body height (mm, where the plunger comes out)",
 "转角行程": "swing stroke",
-"转角行程（mm，边转边升的那段）": "Swing stroke (mm, the part that rotates while rising)"
+"转角行程（mm，边转边升的那段）": "Swing stroke (mm, the part that rotates while rising)",
+"{}：臂长 {} mm 时最高只许 {} MPa，系统压力 {} MPa 超了": "{}: with a {} mm arm at most {} MPa is allowed; system pressure {} MPa exceeds it",
+"{}：臂长 {} mm 时最高许 {} MPa，系统压力 {} MPa 没超": "{}: with a {} mm arm up to {} MPa is allowed; system pressure {} MPa is within it",
+"{}：臂长 {} mm 落在允许压力表外，不外推": "{}: arm length {} mm falls outside the admissible pressure table; not extrapolated",
+"人给的允许压力表：[臂长 mm, 最高压力 MPa]（照厂商样本）": "Admissible pressure table given by a person: [arm length mm, maximum pressure MPa] (from the vendor data sheet)",
+"允许压力表": "Admissible pressure table",
+"允许压力表（每行 臂长 mm, 最高压力 MPa；行间用分号）": "Admissible pressure table (each row: arm length mm, maximum pressure MPa; rows separated by semicolons)",
+"只有转角缸有允许压力表": "Only swing clamps have an admissible pressure table"
 }

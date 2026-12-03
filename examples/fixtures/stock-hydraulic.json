@@ -1,5 +1,5 @@
 {
- "note": "测试元件库（ADR-0164 第 5b 步）：在 stock.json 的基础上加液压转角缸和液压支撑，压紧只用液压件。数值只用于测试和演示，不是厂商数据。孔距 50、定位孔 12、M12。",
+ "note": "测试元件库（ADR-0164 第 5b 步）：在 stock.json 的基础上加液压转角缸和液压支撑，压紧只用液压件。数值（含外形尺寸）只用于测试，不是厂商数据；厂商数据按条款只能进各自的企业库。孔距 50、定位孔 12、M12。",
  "system": {
   "pitch_x_mm": 50,
   "pitch_y_mm": 50,
@@ -171,7 +171,15 @@
       120,
       5000
      ]
-    ]
+    ],
+    "swing_stroke_mm": 10,
+    "body_diameter_mm": 50,
+    "flange_thickness_mm": 15,
+    "rod_diameter_mm": 25,
+    "arm_width_mm": 25,
+    "arm_thickness_mm": 25,
+    "contact_bolt_diameter_mm": 8,
+    "contact_bolt_length_mm": 15
    }
   },
   {
@@ -200,7 +208,11 @@
       25,
       7500
      ]
-    ]
+    ],
+    "body_height_mm": 30,
+    "body_diameter_mm": 36,
+    "flange_thickness_mm": 10,
+    "plunger_diameter_mm": 16
    }
   }
  ],

@@ -163,7 +163,7 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
             faces: tuple[str, ...] = ("front",), operating_pressure_range_mpa: tuple[float, float] | None = None,
             clamping_force_table=None, clamp_stroke_mm: float | None = None, swing_angle_deg: float | None = None,
             swing_direction: str | None = None, arm_length_range_mm: tuple[float, float] | None = None,
-            support_load_table=None, **shape) -> dict:
+            support_load_table=None, admissible_pressure_table=None, **shape) -> dict:
     """生成一个元件（组件 dict，合乎 schema/component.schema.json 与 fixture_element 品类）。
 
     长、宽、高为外形（高 = 安装面到工作面）。种类专属参数只在给出时写入；定位销须给销径，菱形销还须给圆弧带宽，
@@ -249,6 +249,15 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
     _powered(kind, params, extra, operating_pressure_range_mpa, clamping_force_table, clamp_stroke_mm, swing_angle_deg,
              swing_direction, arm_length_range_mm, support_load_table)
     _shape(kind, params, extra, shape, L, W, H)
+    if admissible_pressure_table is not None:
+        if kind not in SWING:
+            raise FixtureError("只有转角缸有允许压力表")
+        try:
+            rows = tables.check_table(admissible_pressure_table, 2, "允许压力表")
+        except ValueError as exc:
+            raise FixtureError(str(exc)) from None
+        params["admissible_pressure_table"] = _pv([list(r) for r in rows], "人给的允许压力表：[臂长 mm, 最高压力 MPa]（照厂商样本）")
+        extra["adm"] = [list(r) for r in rows]
 
     ports: list[dict] = []
     if kind == "base_plate":
@@ -404,6 +413,7 @@ def regenerate(comp: Mapping) -> dict:
     kw: dict = {}
     for name in ("pin_diameter_mm", "pin_land_width_mm", "v_angle_deg", "v_width_mm", "clamp_reach_mm", "max_load_n",
                  "clamp_stroke_mm", "swing_angle_deg", "swing_direction", "clamping_force_table", "support_load_table",
+                 "admissible_pressure_table",
                  *SHAPE_PARAMS):
         if name in p:
             kw[name] = p[name]

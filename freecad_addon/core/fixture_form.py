@@ -80,7 +80,8 @@ _BODY = [("body_diameter_mm", "缸体直径（mm，圆柱缸体；方块缸体�
 _ARM = [("rod_diameter_mm", "活塞杆直径（mm）", False), ("arm_width_mm", "压臂宽（mm）", False),
         ("arm_thickness_mm", "压臂厚（mm）", False), ("contact_bolt_diameter_mm", "压紧螺钉直径（mm）", False),
         ("contact_bolt_length_mm", "压紧螺钉伸出压臂底面的长度（mm）", False)]
-_SWING += [("swing_stroke_mm", "转角行程（mm，边转边升的那段）", False), *_BODY, *_ARM]
+_SWING += [("swing_stroke_mm", "转角行程（mm，边转边升的那段）", False), *_BODY, *_ARM,
+           ("admissible_pressure_table", "允许压力表（每行 臂长 mm, 最高压力 MPa；行间用分号）", False)]
 _STRAIGHT += [*_BODY, *_ARM]
 OPTIONS.update({
     "hydraulic_swing_clamp": _SWING, "pneumatic_swing_clamp": _SWING,
@@ -91,7 +92,7 @@ OPTIONS.update({
                                ("plunger_diameter_mm", "柱塞直径（mm）", False)],
 })
 TEXT_OPTIONS = ("clamping_force_condition", "swing_direction")
-TABLE_OPTIONS = ("clamping_force_table", "support_load_table")
+TABLE_OPTIONS = ("clamping_force_table", "support_load_table", "admissible_pressure_table")
 SYSTEM = [("pitch_x_mm", "孔距 x（mm）", True), ("pitch_y_mm", "孔距 y（mm）", True),
           ("locating_bore_diameter_mm", "定位孔径（mm）", True), ("thread", "螺纹（如 M12）", False),
           ("locating_fit", "定位孔公差带（如 H7）", False), ("system_name", "孔系名称（目录里的叫法）", False),
