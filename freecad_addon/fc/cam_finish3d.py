@@ -55,7 +55,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     try:
         if kind == "steep_shallow":
             res = F3.steep_shallow(mesh, c, lo[:2], hi[:2], tol=tol, floor=floor, **ss_kw)
-            raw = F3.order_paths(res["steep"]) + list(res["shallow"])
+            raw = F3.order_paths(res["steep"]); raw += F3.order_paths(res["shallow"], start=raw[-1][-1] if raw else None)   # 缓处也按最近邻排（残料区里碎段多，ADR-0169）
             so_ = res["stepover"]
             info = {"levels": len(res["levels"]), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
         elif kind == "scallop":
@@ -78,7 +78,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
                 ref = F3.Cutter.from_spec(prev[-1], radial=radial)
             res = F3.rest_finish(mesh, ref, c, lo[:2], hi[:2], tol=tol, floor=floor,
                                  thickness=spec.get("rest_thickness_mm"), **ss_kw)
-            raw = F3.order_paths(res["steep"]) + list(res["shallow"])
+            raw = F3.order_paths(res["steep"]); raw += F3.order_paths(res["shallow"], start=raw[-1][-1] if raw else None)   # 缓处也按最近邻排（残料区里碎段多，ADR-0169）
             so_ = res["stepover"]
             info = {"rest_cells": int(res["rest_mask"].sum()), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
         else:
@@ -95,7 +95,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     fp = float(spec.get("plunge_mm_min", f / 3))
     mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=2 * so_, lead_r=so_,
                        floor=floor, comment=f"{title} 行距 {so_:.3f}",
-                       feed_plane=float(stock_hi_z) + 1.0 - off)     # 前道工序留的料零件网格看不见：快移只到毛坯顶面以上 1 mm
+                       feed_plane=float(stock_hi_z) + 1.0 - off,     # 前道工序留的料零件网格看不见：快移只到毛坯顶面以上 1 mm
+                       stay_down=4 * c.R, tol=tol)                    # 4 倍刀半径以内的刀路之间沿表面走过去，不抬刀（ADR-0169）
     bad = F3.moves_check(mesh, c, mv, tol, floor=floor)
     if bad:
         raise Finish3dError(f"{title}刀路自查有过切，不出程序：" + "；".join(bad))

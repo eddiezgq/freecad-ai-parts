@@ -279,6 +279,26 @@ def test_path_moves_links_and_leads():
     assert sum(1 for m in mv if m["t"] == "feed" and m["f"] == 300 and m["z"] == pytest.approx(0.5)) == 2
 
 
+def test_path_moves_stay_down_follows_surface():
+    """ADR-0169：两段刀路中间隔一道凸棱，直线连会过切；在 stay_down 以内就沿表面走过去，不抬刀，自查无过切"""
+    T = heightfield(lambda X, Y: 2 * np.exp(-((X - 5) ** 2) / 2), (-10, -10), (20, 10), 60)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+
+    def z(x, y):
+        return float(F.drop(M, c, np.array([[x, y]]))["z"][0])
+
+    a = np.array([[-5, 0, z(-5, 0)], [0, 0, z(0, 0)]])
+    b = np.array([[10, 0, z(10, 0)], [15, 0, z(15, 0)]])
+    up = F.path_moves(M, c, [a, b], safe=20, f=1000, f_plunge=300, link_max=1.0, floor=-5)
+    assert sum(1 for m in up if m["t"] == "rapid" and m["z"] == 20) == 4          # 不开：中间退到安全高度再过去
+    mv = F.path_moves(M, c, [a, b], safe=20, f=1000, f_plunge=300, link_max=1.0, floor=-5, stay_down=12.0, tol=0.01)
+    assert sum(1 for m in mv if m["t"] == "rapid" and m["z"] == 20) == 2          # 只有开头下刀、结尾退刀
+    top = max(m["z"] for m in mv if m["t"] == "feed")
+    assert top == pytest.approx(z(5, 0), abs=0.01)                                  # 翻过凸棱
+    assert F.moves_check(M, c, mv, 0.01, floor=-5) == []
+
+
 def box(x0, x1, y0, y1, z0, z1):
     P = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
     faces = [(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]
@@ -375,6 +395,24 @@ def test_surface_after_flat_and_ball():
     assert env[20, 20] == 0.0
     assert env[20, 28] == pytest.approx(3 - math.sqrt(9 - 2.0 ** 2))
     assert np.isinf(env[20, 40])
+
+
+def test_scallop_and_rest_stay_inside_box():
+    """ADR-0169：刀心范围整个在零件上时，等残高以范围的边为第一圈（原来一圈不出）；三维残料精加工不把零件外缘当残料"""
+    T = heightfield(mold, (0, 0), (60, 50), 30)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    big = F.Cutter.from_spec({"kind": "ballend", "d": 12})
+    lo, hi = (5, 5), (55, 45)
+    sc = F.scallop(M, c, lo, hi, tol=0.02, cusp=0.05, floor=float(M.zmin))
+    assert sc["paths"]
+    for p in sc["paths"]:
+        assert p[:, 0].min() >= 5 - 0.3 and p[:, 0].max() <= 55 + 0.3 and p[:, 1].min() >= 5 - 0.3 and p[:, 1].max() <= 45 + 0.3
+    mask, g, _left = F.rest_region(M, big, c, lo, hi, tol=0.01, floor=float(M.zmin))
+    N = g.nodes()[mask.ravel()]
+    m = 0.5 * c.R + 2 * g.h                                   # 残料区只在刀心范围里（外扩半个刀径），不绕到零件外缘
+    assert len(N) and (N[:, 0] >= 5 - m).all() and (N[:, 0] <= 55 + m).all()
+    assert (N[:, 1] >= 5 - m).all() and (N[:, 1] <= 45 + m).all()
 
 
 def test_rest_finish_block_corner():
