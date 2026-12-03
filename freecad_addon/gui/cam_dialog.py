@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PySide import QtCore, QtWidgets
 
+from analysis import cam
 from freecad_addon.core import cam_input
 
 
@@ -198,7 +199,9 @@ class CamDialog(QtWidgets.QDialog):
             return []
         paths = []
         for p in self.result["data"]["programs"]:
-            path = Path(folder) / f"O{p['number']:04d}.nc"
+            # 放行了的程序按 ADR-0163 命名（零件号、后处理、哈希），同号不互相覆盖；没放行的仍是 O<号>.nc
+            name = cam.program_filename(self.result.get("setup", {}).get("item"), p) if p.get("release") else f"O{p['number']:04d}.nc"
+            path = Path(folder) / name
             path.write_text(p["gcode"], encoding="utf-8")
             paths.append(str(path))
         self.status.setText("已保存：" + "、".join(paths))
