@@ -79,7 +79,7 @@ def _series(rec, sysm):
         if kind not in ("contact", "gear"):
             continue
         from analysis.mbd.dae.contact import contact_wrenches, gear_mesh_state, gear_wrenches
-        normal, fric, npts, te, kk, pairs = [], [], [], [], [], []
+        normal, fric, npts, te, kk, pairs, at = [], [], [], [], [], [], []
         for q, qd in zip(rec.q, rec.qd, strict=True):
             F, N = np.zeros((s.nb, 3)), np.zeros((s.nb, 3))
             if kind == "gear":
@@ -93,10 +93,12 @@ def _series(rec, sysm):
             normal.append(sum(p[1] for p in pts))
             fric.append(sum(p[2] for p in pts))
             npts.append(len(pts))
+            # 三维显示用（ADR-0169）：每个受力接触点 [x, y, z（mm）, 法向力 N, 作用在构件 j 上的合力 Fx, Fy, Fz（N）]
+            at.append([[*(p[0] * 1000).tolist(), p[1], *(p[1] * p[3] + p[4]).tolist()] for p in pts if p[1] > 0])
         cont[f["id"]] = {"type": "gear_mesh" if kind == "gear" else "contact", "normal_force_n": normal,
                          "peak_n": max(normal) if normal else None}
         if kind == "contact":
-            cont[f["id"]] |= {"friction_force_n": fric, "points": npts}
+            cont[f["id"]] |= {"friction_force_n": fric, "points": npts, "contact_points": at}
         elif te:
             # ADR-0138：传动误差（沿啮合线的变形，按基节取余）、啮合刚度、接触齿对数；峰峰与啮合频率取后半段
             late = slice(len(te) // 2, None)

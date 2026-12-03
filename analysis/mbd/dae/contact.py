@@ -148,6 +148,46 @@ class Mesh(Geometry):
         return {"v": r + self.v @ A.T, "f": self.f}
 
 
+class Solid(Geometry):
+    """实体（ADR-0169）：闭合三角网格，可以不凸。采样点 = 顶点 + 边上按间距加的点；接触按“采样点进对方实体”查"""
+    kind = "solid"
+
+    def __init__(self, gid, body, verts, faces, spacing=None):
+        super().__init__(gid, body)
+        v = np.asarray(verts, float)
+        f = np.asarray(faces, int)
+        if f.ndim != 2 or f.shape[1] != 3 or f.max() >= len(v) or f.min() < 0:
+            raise ContactError(f"实体 {gid} 的面引用了不存在的顶点")
+        edges = {}
+        for tri in f:
+            for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
+                edges[(a, b)] = edges.get((a, b), 0) + 1
+        bad = [e for e, n in edges.items() if n != 1 or edges.get((e[1], e[0]), 0) != 1]
+        if bad:
+            raise ContactError(f"实体 {gid} 的三角网格不闭合或三角形方向不一致（{len(bad)} 条边有问题），检查零件是不是实体")
+        a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+        if np.any(np.linalg.norm(np.cross(b - a, c - a), axis=1) < 1e-24):
+            raise ContactError(f"实体 {gid} 有退化三角形")
+        vol = float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0
+        if vol <= 0:
+            raise ContactError(f"实体 {gid} 的三角形法向要朝外（逆时针）")
+        self.v, self.f = v, f
+        pts = [v]
+        if spacing:
+            for (i, j) in edges:
+                if i < j:
+                    L = float(np.linalg.norm(v[j] - v[i]))
+                    n = int(L // spacing)
+                    if n >= 1:
+                        t = np.arange(1, n + 1) / (n + 1)
+                        pts.append(v[i] + np.outer(t, v[j] - v[i]))
+        self.s = np.vstack(pts)
+
+    def placed(self, r, A):
+        v = r + self.v @ A.T
+        return {"v": v, "f": self.f, "s": r + self.s @ A.T, "lo": v.min(axis=0), "hi": v.max(axis=0)}
+
+
 def _unit(x):
     a = np.asarray(x, float)
     n = np.linalg.norm(a)
@@ -392,9 +432,118 @@ def mesh_sphere(me, sp):
     return [(Q, c - sp["R"] * n, n, dep)]
 
 
+# ---------------------------------------------------------------- 实体（ADR-0169）
+def _closest_on_triangles(p, a, b, c):
+    """点 p 到每个三角形 (a[k], b[k], c[k]) 的最近点（Ericson 5.1.5 的向量化）"""
+    ab, ac, ap = b - a, c - a, p - a
+    d1, d2 = np.einsum("ij,ij->i", ab, ap), np.einsum("ij,ij->i", ac, ap)
+    bp = p - b
+    d3, d4 = np.einsum("ij,ij->i", ab, bp), np.einsum("ij,ij->i", ac, bp)
+    cp = p - c
+    d5, d6 = np.einsum("ij,ij->i", ab, cp), np.einsum("ij,ij->i", ac, cp)
+    vc, vb, va = d1 * d4 - d3 * d2, d5 * d2 - d1 * d6, d3 * d6 - d5 * d4
+    with np.errstate(divide="ignore", invalid="ignore"):
+        den = 1.0 / (va + vb + vc)
+        out = a + ab * (vb * den)[:, None] + ac * (vc * den)[:, None]                      # 面内
+        m = (va <= 0) & ((d4 - d3) >= 0) & ((d5 - d6) >= 0)
+        out[m] = (b + ((d4 - d3) / ((d4 - d3) + (d5 - d6)))[:, None] * (c - b))[m]          # bc 边
+        m = (vb <= 0) & (d2 >= 0) & (d6 <= 0)
+        out[m] = (a + (d2 / (d2 - d6))[:, None] * ac)[m]                                    # ac 边
+        m = (d6 >= 0) & (d5 <= d6)
+        out[m] = c[m]
+        m = (vc <= 0) & (d1 >= 0) & (d3 <= 0)
+        out[m] = (a + (d1 / (d1 - d3))[:, None] * ab)[m]                                    # ab 边
+        m = (d3 >= 0) & (d4 <= d3)
+        out[m] = b[m]
+        m = (d1 <= 0) & (d2 <= 0)
+        out[m] = a[m]
+    return out
+
+
+def _winding(P, v, f):
+    """点集 P 对闭合网格的广义绕数（|w| > 0.5 在里面；Jacobson 2013 的立体角求和）"""
+    a = v[f[:, 0]][None, :, :] - P[:, None, :]
+    b = v[f[:, 1]][None, :, :] - P[:, None, :]
+    c = v[f[:, 2]][None, :, :] - P[:, None, :]
+    la, lb, lc = (np.linalg.norm(x, axis=2) for x in (a, b, c))
+    det = np.einsum("pti,pti->pt", a, np.cross(b, c))
+    den = la * lb * lc + np.einsum("pti,pti->pt", a, b) * lc + np.einsum("pti,pti->pt", b, c) * la + \
+        np.einsum("pti,pti->pt", c, a) * lb
+    return (2 * np.arctan2(det, den)).sum(axis=1) / (4 * math.pi)
+
+
+def _points_in_solid(P, so):
+    """P 里在实体 so 里面的点 → [(点, 表面最近点, 深度)]；先按包围盒筛"""
+    if len(P) == 0:
+        return []
+    m = np.all((P >= so["lo"]) & (P <= so["hi"]), axis=1)
+    if not m.any():
+        return []
+    Q = P[m]
+    inside = Q[np.abs(_winding(Q, so["v"], so["f"])) > 0.5]
+    out = []
+    a, b, c = so["v"][so["f"][:, 0]], so["v"][so["f"][:, 1]], so["v"][so["f"][:, 2]]
+    for p in inside:
+        C = _closest_on_triangles(p, a, b, c)
+        d = np.linalg.norm(C - p, axis=1)
+        k = int(np.argmin(d))
+        if d[k] > 1e-15:
+            out.append((p, C[k], float(d[k])))
+    return out
+
+
+def _boxes_apart(a, b):
+    return bool(np.any(a["hi"] < b["lo"]) or np.any(b["hi"] < a["lo"]))
+
+
+def solid_solid(a, b):
+    if _boxes_apart(a, b):
+        return []
+    out = []
+    for p, q, dep in _points_in_solid(a["s"], b):          # a 的点进了 b：b 被推离 p，力沿 p → q 的反向
+        n = (q - p) / dep
+        out.append((p, q, -n, dep))
+    for p, q, dep in _points_in_solid(b["s"], a):          # b 的点进了 a：b 被推向 a 的表面
+        n = (q - p) / dep
+        out.append((q, p, n, dep))
+    return out
+
+
+def solid_plane(so, pl):
+    out = []
+    for P in so["s"]:
+        c = plane_point(pl, P)
+        if c:
+            out.append(c)
+    return _flip(out)
+
+
+def solid_sphere(so, sp):
+    c = sp["c"]
+    if np.any(c + sp["R"] < so["lo"]) or np.any(c - sp["R"] > so["hi"]):
+        return []
+    a, b, d = so["v"][so["f"][:, 0]], so["v"][so["f"][:, 1]], so["v"][so["f"][:, 2]]
+    C = _closest_on_triangles(c, a, b, d)
+    L = np.linalg.norm(C - c, axis=1)
+    k = int(np.argmin(L))
+    Q, dist = C[k], float(L[k])
+    inside = abs(_winding(c[None, :], so["v"], so["f"])[0]) > 0.5
+    if dist < 1e-15:
+        return []
+    if inside:                                              # 球心已经进了实体：往外推
+        n = (Q - c) / dist
+        return [(Q, c - sp["R"] * n, n, sp["R"] + dist)]
+    dep = sp["R"] - dist
+    if dep <= 0:
+        return []
+    n = (c - Q) / dist
+    return [(Q, c - sp["R"] * n, n, dep)]
+
+
 PAIRS = {("sphere", "sphere"): sphere_sphere, ("plane", "sphere"): plane_sphere, ("cylinder", "sphere"): cylinder_sphere,
          ("plane", "cylinder"): plane_cylinder, ("curve", "plane"): curve_plane, ("curve", "sphere"): curve_sphere,
-         ("curve", "cylinder"): curve_cylinder, ("mesh", "plane"): mesh_plane, ("mesh", "sphere"): mesh_sphere}
+         ("curve", "cylinder"): curve_cylinder, ("mesh", "plane"): mesh_plane, ("mesh", "sphere"): mesh_sphere,
+         ("solid", "solid"): solid_solid, ("solid", "plane"): solid_plane, ("solid", "sphere"): solid_sphere}
 
 
 def pair_function(ka, kb):
@@ -418,7 +567,7 @@ def _mu(fr, v):
 
 
 def contact_wrenches(sysm, q, qd, f, F, N):
-    """接触对 f 的力加到 F、N（地面系）；返回本次各接触点 (位置, 法向力, 摩擦力) 供结果输出"""
+    """接触对 f 的力加到 F、N（地面系）；返回本次各接触点 (位置, 法向力, 摩擦力大小, 法向, 摩擦力矢量) 供结果输出"""
     ga, gb = f["ga"], f["gb"]
     pa = ga.placed(*_pose(sysm, q, ga.body))
     pb = gb.placed(*_pose(sysm, q, gb.body))
@@ -426,13 +575,22 @@ def contact_wrenches(sysm, q, qd, f, F, N):
     if f["swap"]:
         cs = _flip(cs)
     out = []
+    m_share = None
+    if "rest" in f and len(cs) > 1 and "solid" in (ga.kind, gb.kind):
+        # ADR-0169：实体接触常有几个点同时压着（方块的四个角）。恢复系数律按单点标定，各点都用整个构件的等效质量
+        # 会把每点当成独自挡住整个构件（20 mm 方块落地 e_r = 0.6 算出 0.576）。按接触点的形心、平均法向求等效质量再按点数分。
+        Mc = np.mean([0.5 * (Pa + Pb) for Pa, Pb, _, _ in cs], axis=0)
+        nc = np.sum([n for _, _, n, _ in cs], axis=0)
+        if np.linalg.norm(nc) > 1e-12:
+            m_share = _eff_mass(sysm, q, (ga.body, gb.body), Mc, nc / np.linalg.norm(nc)) / len(cs)
     for i, (Pa, Pb, n, dep) in enumerate(cs):
         M = 0.5 * (Pa + Pb)
         va, vb = _vel(sysm, q, qd, ga.body, M), _vel(sysm, q, qd, gb.body, M)
         dv = vb - va
         depd = -float(dv @ n)
         if "rest" in f:
-            Fn = _restitution_force(f, dep, depd, _eff_mass(sysm, q, (ga.body, gb.body), M, n))
+            Fn = _restitution_force(f, dep, depd, m_share if m_share is not None else
+                                    _eff_mass(sysm, q, (ga.body, gb.body), M, n))
         else:
             damp = f["c"] if dep >= f["d"] else f["c"] * (dep / f["d"]) ** 2 * (3 - 2 * dep / f["d"])
             Fn = max(0.0, f["k"] * dep ** f["e"] + damp * depd)
@@ -446,7 +604,7 @@ def contact_wrenches(sysm, q, qd, f, F, N):
                 Ft = -_mu(fr, sp) * Fn * vt / sp
         sysm._add(F, N, q, gb.body, Fv + Ft, M)
         sysm._add(F, N, q, ga.body, -(Fv + Ft), M)
-        out.append((M, Fn, float(np.linalg.norm(Ft))))
+        out.append((M, Fn, float(np.linalg.norm(Ft)), n, Ft))
     return out
 
 
