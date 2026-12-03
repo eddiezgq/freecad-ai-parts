@@ -69,7 +69,8 @@ class ToolsHost:
             info = {"args": args, "source": source, "result": _parse(out)}
             if isinstance((info["result"] or {}).get("layout"), dict):
                 self.layout = info["result"]["layout"]
-            if name == "generate_structural" and isinstance((info["result"] or {}).get("component"), dict):
+            if name in ("generate_structural", "generate_fixture_element") and isinstance(
+                    (info["result"] or {}).get("component"), dict):
                 comp = info["result"]["component"]
                 self.generated[comp["id"]] = comp
             if name == "restore_generated":

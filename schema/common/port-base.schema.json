@@ -16,6 +16,7 @@
         "mechanical.cyl_female",
         "mechanical.flange",
         "mechanical.mount_face",
+        "mechanical.grid_hole",
         "electrical.power_supply",
         "electrical.motor_power",
         "signal.encoder",

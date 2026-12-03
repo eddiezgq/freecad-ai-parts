@@ -1,0 +1,77 @@
+{
+  "why": "不是 configurable 时必须给定位孔直径",
+  "instance": {
+    "id": "grid_top",
+    "type": "mechanical.grid_hole",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "spec": {
+      "role": {
+        "value": "grid",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thread": {
+        "value": "M12",
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "pitch_x_mm": {
+        "value": 50.0,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "pitch_y_mm": {
+        "value": 50.0,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "count_x": {
+        "value": 2,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "count_y": {
+        "value": 2,
+        "source": {
+          "formula": "人给的孔系"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "format": "taxonomy/1",
+  "id": "fixture",
+  "name": "夹具元件库（孔系组合夹具）",
+  "name_en": "Fixture element library (hole system)",
+  "note": "ADR-0164：孔系组合夹具的元件分类树。叶节点下面按厂商、系列、型号自动分；尺寸由人给、当场生成的元件归在同一叶节点。",
+  "nodes": [
+    {
+      "id": "fx_base",
+      "name": "基础件",
+      "name_en": "Base elements",
+      "children": [
+        {
+          "id": "fx_base_plate",
+          "name": "基础板",
+          "name_en": "Base plates",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "base_plate"
+            }
+          }
+        },
+        {
+          "id": "fx_base_angle",
+          "name": "基础角铁",
+          "name_en": "Base angle plates",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "base_angle"
+            }
+          }
+        },
+        {
+          "id": "fx_base_cube",
+          "name": "方箱",
+          "name_en": "Clamping cubes",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "base_cube"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_support",
+      "name": "支承件",
+      "name_en": "Supports",
+      "children": [
+        {
+          "id": "fx_support_block",
+          "name": "支承块",
+          "name_en": "Support blocks",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "support_block"
+            }
+          }
+        },
+        {
+          "id": "fx_spacer",
+          "name": "垫块",
+          "name_en": "Spacers",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "spacer"
+            }
+          }
+        },
+        {
+          "id": "fx_adjustable_support",
+          "name": "可调支承",
+          "name_en": "Adjustable supports",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "adjustable_support"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_locate",
+      "name": "定位件",
+      "name_en": "Locators",
+      "children": [
+        {
+          "id": "fx_pin_round",
+          "name": "圆柱定位销",
+          "name_en": "Round locating pins",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "locating_pin_round"
+            }
+          }
+        },
+        {
+          "id": "fx_pin_diamond",
+          "name": "菱形定位销",
+          "name_en": "Diamond locating pins",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "locating_pin_diamond"
+            }
+          }
+        },
+        {
+          "id": "fx_locating_plate",
+          "name": "定位板",
+          "name_en": "Locating plates",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "locating_plate"
+            }
+          }
+        },
+        {
+          "id": "fx_v_block",
+          "name": "V 形块",
+          "name_en": "V-blocks",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "v_block"
+            }
+          }
+        },
+        {
+          "id": "fx_stop",
+          "name": "挡块",
+          "name_en": "Stops",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "stop"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_clamp",
+      "name": "压紧件",
+      "name_en": "Clamps",
+      "children": [
+        {
+          "id": "fx_clamp_strap",
+          "name": "压板",
+          "name_en": "Clamp straps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "clamp_strap"
+            }
+          }
+        },
+        {
+          "id": "fx_side_clamp",
+          "name": "侧压器",
+          "name_en": "Side clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "side_clamp"
+            }
+          }
+        },
+        {
+          "id": "fx_toggle_clamp",
+          "name": "快速夹钳",
+          "name_en": "Toggle clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "toggle_clamp"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_connect",
+      "name": "连接件",
+      "name_en": "Connecting elements",
+      "children": [
+        {
+          "id": "fx_connection_plate",
+          "name": "连接板",
+          "name_en": "Connection plates",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "connection_plate"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_enterprise",
+      "name": "企业自制件",
+      "name_en": "In-house elements"
+    }
+  ]
+}

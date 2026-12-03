@@ -1892,6 +1892,106 @@
     "en": "When the tool library cannot clear a corner, drafting states the leftover per corner and asks for confirmation"
    },
    "source": "CAM 书附录 F.16.3 第 4 条 / CAM book appendix F.16.3 item 4"
+  },
+  {
+   "id": "CAM-201",
+   "test": "tests/test_cam_chuck_calib_0161.py::test_31_1_turned_end_in_the_chuck_cannot_hold_then_halved_cut_passes",
+   "category": "must",
+   "title": {
+    "zh": "例 1 调头夹 Ø24、μ 0.1 夹不住（报错误），ap 减半后夹持力够",
+    "en": "Example 1 flip setup gripping Ø24 at μ 0.1 cannot hold (error); with ap halved the clamp force is sufficient"
+   },
+   "source": "CAM 书 31.5 节、附录 F.31.3 第 1 条；ADR-0161 B1–B6 / CAM book section 31.5, appendix F.31.3 item 1; ADR-0161 B1–B6"
+  },
+  {
+   "id": "CAM-202",
+   "test": "tests/test_cam_chuck_calib_0161.py::test_missing_inputs_are_unknown_not_pass",
+   "category": "must",
+   "title": {
+    "zh": "没填摩擦系数、安全系数、卡盘额定值、材料：夹持力报未知，不当通过",
+    "en": "Missing friction coefficient, safety factors, chuck rating or material: clamp force is unknown, never pass"
+   },
+   "source": "CAM 书附录 F.31.3 第 1 条；ADR-0161 B5、决定 3 / CAM book appendix F.31.3 item 1; ADR-0161 B5, decision 3"
+  },
+  {
+   "id": "CAM-203",
+   "test": "tests/test_cam_chuck_calib_0161.py::test_b2_chuck_speed_and_b3_centrifugal",
+   "category": "must",
+   "title": {
+    "zh": "程序转速超卡盘最高转速报错误；缺卡盘转速、质量矩、进给力比报未知；静态已不够仍是错误",
+    "en": "Program speed above the chuck maximum is an error; missing chuck speed, mass moment or feed-force ratio is unknown; a static shortfall stays an error"
+   },
+   "source": "CAM 书 31.5.3、附录 F.31.3 第 1 条；ADR-0161 B2、B3 / CAM book 31.5.3, appendix F.31.3 item 1; ADR-0161 B2, B3"
+  },
+  {
+   "id": "CAM-204",
+   "test": "tests/test_cam_chuck_calib_0161.py::test_31_5_formulas_match_the_book_numbers",
+   "category": "geom",
+   "title": {
+    "zh": "夹持力、离心力公式与书中 ZA5-6-46 例 1 的数一致（79.49 kg·mm、51.5 kN、80.0 kN）",
+    "en": "Clamp-force and centrifugal formulas agree with the book's ZA5-6-46 example 1 numbers (79.49 kg·mm, 51.5 kN, 80.0 kN)"
+   },
+   "source": "CAM 书式 31.5.1–31.5.3、表 31.5.1、31.5.3 / CAM book eq. 31.5.1–31.5.3, tables 31.5.1 and 31.5.3"
+  },
+  {
+   "id": "CAM-205",
+   "test": "tests/test_cam_chuck_calib_0161.py::test_18_3_zero_offset_shifts_the_tip_by_the_first_order_formula",
+   "category": "kin",
+   "title": {
+    "zh": "回转轴零点修正 0.01° 的刀尖偏移等于 ρ·δθ0（一阶公式）",
+    "en": "A 0.01° rotary zero offset shifts the tool tip by ρ·δθ0 (first-order formula)"
+   },
+   "source": "CAM 书式 18.7.4、附录 F.18.3；ADR-0161 C1 / CAM book eq. 18.7.4, appendix F.18.3; ADR-0161 C1"
+  },
+  {
+   "id": "CAM-206",
+   "test": "tests/test_cam_chuck_calib_0161.py::test_zero_offset_only_applies_when_measured_and_sourced",
+   "category": "kin",
+   "title": {
+    "zh": "零点修正只在实测标定且有出处时生效；整机仿真报告写名义值或实测（日期、谁）",
+    "en": "Zero offsets apply only with a sourced measured calibration; the machine simulation report states nominal or measured (date, who)"
+   },
+   "source": "CAM 书附录 F.18.3；ADR-0161 C1、C2 / CAM book appendix F.18.3; ADR-0161 C1, C2"
+  },
+  {
+   "id": "CAM-207",
+   "test": "tests/test_cam_chuck_calib_0161.py::test_37_4_lathe_x_wear_reader",
+   "category": "must",
+   "title": {
+    "zh": "车床刀补 X 磨耗读取：直径 / 半径 / 没写或没出处按未知",
+    "en": "Lathe X wear register reader: diameter / radius / unknown when absent or unsourced"
+   },
+   "source": "CAM 书 37-④；ADR-0161 G1 / CAM book 37-④; ADR-0161 G1"
+  },
+  {
+   "id": "CAM-220",
+   "test": "tests/test_cam_tilt_parts_0161.py::test_17_1_rule_decides_verdict_with_asymmetric_y",
+   "category": "must",
+   "title": {
+    "zh": "倾斜面两组解：Y 行程不对称时，挑解规则不同整机仿真结论不同（master_pos 通过，master_neg / shortest 超程错误）",
+    "en": "Tilted plane, two solutions: with an asymmetric Y travel the pick rule changes the machine-simulation verdict (master_pos passes, master_neg / shortest overtravel)"
+   },
+   "source": "CAM 书第 17 章命题 17.3.2、附录 F.17.3 第 1 条；ADR-0161 D1 / CAM book ch. 17 proposition 17.3.2, appendix F.17.3 item 1; ADR-0161 D1"
+  },
+  {
+   "id": "CAM-221",
+   "test": "tests/test_cam_tilt_parts_0161.py::test_26_4_whole_run_is_unknown_not_pass",
+   "category": "must",
+   "title": {
+    "zh": "机床有部件但没分类别或缺主轴头：整机仿真报未知，不报通过",
+    "en": "Machine has components but unclassified or no spindle head: machine simulation reports unknown, not pass"
+   },
+   "source": "CAM 书附录 F.26.3 第 4 条；ADR-0161 E1 / CAM book appendix F.26.3 item 4; ADR-0161 E1"
+  },
+  {
+   "id": "CAM-222",
+   "test": "tests/test_cam_tilt_parts_0161.py::test_24_3_missing_times_are_unknown_and_cycle_is_lower_bound",
+   "category": "time",
+   "title": {
+    "zh": "双主轴节拍没有夹紧、同步、送料时间：节拍标下限，缺的三项各报一条未知",
+    "en": "Twin-spindle cycle time without clamp, sync and bar-feed time: marked as a lower bound, each missing item reported unknown"
+   },
+   "source": "CAM 书附录 F.24.3 第 3 条；ADR-0161 F1 / CAM book appendix F.24.3 item 3; ADR-0161 F1"
   }
  ]
 }

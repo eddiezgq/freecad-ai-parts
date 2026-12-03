@@ -53,6 +53,7 @@ def _ok(p):
 SWITCHES = {
     "seq": {"sequence": {"enabled": True, "start": 10, "step": 5}},
     "dec": {"decimals": {"coord": 4, "feed": 2}},
+    "dec0": {"decimals": {"feed": 0}},
     "nocom": {"comments": "none"},
     "toolchg": {"tool_change": {"before": ["G91 G28 Z0", "G90"], "after": [], "optional_stop": True}},
     "mist": {"coolant": "mist"},
@@ -83,6 +84,9 @@ def test_every_switch_reads_back_identically(name, posts_dir):
         assert [p["time"]["total_s"] for p in pt] == pytest.approx([p["time"]["total_s"] for p in base_t])
     checks = {"seq": lambda: re.search(r"^N10 ", tm, re.MULTILINE) and re.search(r"G71 P\d+ Q\d+", tt) and "N15 " in tm,
               "dec": lambda: "X70.1235" in tm and "F600.13" in tm and "X70.123 " not in tm,
+              # 书稿 28 章①：进给 0 位小数时 F600 不能写成 F6；车削每转进给仍按 3 位（28 章③）
+              "dec0": lambda: re.search(r"F600\.(?!\d)", tm) and not re.search(r"F6(?![0-9])", tm)
+              and re.search(r"F0\.\d", tt) and not re.search(r"F0\.(?!\d)", tt),
               "nocom": lambda: "(OP1" not in tm and "FIRST PART" in tm and "NOT VERIFIED" in tm,
               "toolchg": lambda: tm.count("G91 G28 Z0\nG90\nT") == 3 and tm.count("M01") == 2,
               "mist": lambda: "M07" in tm and "M08" not in tm,

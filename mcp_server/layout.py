@@ -205,12 +205,17 @@ class LayoutSession:
                 raise ToolInputError(str(exc)) from exc
             return self._synced({**out, "layout": self.state()})
 
-    def connect(self, a: str, b: str, roll_deg: Any = 0.0, offset_mm: Any = 0.0, keep_pose: bool = False) -> dict:
+    def connect(self, a: str, b: str, roll_deg: Any = 0.0, offset_mm: Any = 0.0, keep_pose: bool = False,
+                cell: Any = None) -> dict:
         if not isinstance(keep_pose, bool):
             raise ToolInputError("keep_pose 须为 true / false")
+        if cell is not None and not (isinstance(cell, (list, tuple)) and len(cell) == 2
+                                     and all(isinstance(x, int) and not isinstance(x, bool) for x in cell)):
+            raise ToolInputError("cell 须为两个整数 [i, j]")
         with self._lock:
             try:
-                out = self.scene.connect(a, b, _num(roll_deg, "roll_deg"), _num(offset_mm, "offset_mm"), keep_pose)
+                out = self.scene.connect(a, b, _num(roll_deg, "roll_deg"), _num(offset_mm, "offset_mm"), keep_pose,
+                                         tuple(cell) if cell is not None else None)
             except LayoutError as exc:
                 raise ToolInputError(str(exc)) from exc
             return self._synced({**out, "layout": self.state()})
@@ -218,6 +223,8 @@ class LayoutSession:
     # ------------------------------------------------------------ 机器人库第 3 步（ADR-0142 第 7 节）
 
     def _free(self, ref: str) -> None:
+        if self.scene.shared_grid(ref):        # 孔网可以装多个元件（ADR-0164）；孔被占时由 connect 报
+            return
         for c in self.scene.connections:
             if ref in (c.a, c.b):
                 raise ToolInputError(f"{ref} 已与 {c.b if ref == c.a else c.a} 连接，选一个空着的接口")

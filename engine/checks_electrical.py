@@ -208,11 +208,13 @@ def c11(system: System) -> CheckResult:
     req = system.requirement
     res = CheckResult("C11")
     notes = []
-    n_out = req["output_speed_rpm"]
+    n_out = req.get("output_speed_rpm")
     for name in system.of_category("bearing"):
         limit = capacity(system.instances[name]["params"].get("limiting_speed_rpm"))
         ports = [f"{name}.inner"]
-        if limit is None:
+        if n_out is None:                          # 模板关节换件：人没填转速（ADR-0142 第 11 节）
+            res.findings.append(Finding(UNKNOWN, f"{name} 转速：需求没给转速，判待确认", ports))
+        elif limit is None:
             res.findings.append(Finding(UNKNOWN, f"{name} 缺少极限转速", ports))
         elif n_out <= limit + 1e-12:
             res.findings.append(Finding(PASS, f"{name} 转速 {n_out:g} ≤ 极限转速 {limit:g} rpm", ports,

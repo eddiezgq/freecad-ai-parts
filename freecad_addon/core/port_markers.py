@@ -19,6 +19,7 @@ TYPE_COLORS = {
     "mechanical.cyl_female": (0.10, 0.80, 0.90),  # 孔：青
     "mechanical.flange": (0.95, 0.20, 0.70),  # 法兰：品红
     "mechanical.mount_face": (0.97, 0.97, 0.97),  # 安装面：白
+    "mechanical.grid_hole": (0.60, 0.45, 0.25),  # 孔系连接：棕（ADR-0164）
 }
 PART_TRANSPARENCY = 45  # 零件半透明，接口标记透出来
 MIN_MM, MAX_MM, DEFAULT_MM = 6.0, 60.0, 20.0

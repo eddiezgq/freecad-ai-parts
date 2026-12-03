@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/port-types/mechanical.grid_hole.schema.json",
+  "title": "孔系连接（mechanical.grid_hole）",
+  "description": "孔系组合夹具的连接面（ADR-0164）。孔系里每个孔是同轴的定位孔加螺纹孔，一个孔同时管定位和紧固。role = grid：带孔网的面（基础板顶面、支承块顶面、角铁立面），孔在端口坐标系的面内按 pitch_x_mm × pitch_y_mm 排成 count_x × count_y，端口原点在第一个孔（x、y 都最小的孔）的中心；role = mount：元件装到孔网上的那一面，孔或销的位置写在 positions_mm（端口坐标系面内的 [x, y]，原点为第一个孔或销），它们必须落在对方孔网的格点上。两个 grid_hole 端口能连接，要求一个是 grid、一个是 mount，定位孔直径和螺纹相同，mount 的每个位置是对方孔距的整数倍；这些由代码核对（engine/fixture）。",
+  "x-connects-to": [
+    "mechanical.grid_hole"
+  ],
+  "allOf": [
+    {
+      "$ref": "../common/port-base.schema.json"
+    },
+    {
+      "$ref": "../common/port-base.schema.json#/$defs/mechanical"
+    },
+    {
+      "if": {
+        "properties": {
+          "configurable": {
+            "const": true
+          }
+        },
+        "required": [
+          "configurable"
+        ]
+      },
+      "then": {},
+      "else": {
+        "properties": {
+          "spec": {
+            "required": [
+              "role",
+              "locating_bore_diameter_mm"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "mechanical.grid_hole"
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "grid",
+                    "mount"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "grid：带孔网的面；mount：装到孔网上的一面"
+        },
+        "system_name": {
+          "$ref": "../common/param-value.schema.json#/$defs/string",
+          "description": "厂商对这套孔系的叫法（原文），例如目录里的系列名；只用于显示"
+        },
+        "pitch_x_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "grid：孔网 x 向孔距"
+        },
+        "pitch_y_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "grid：孔网 y 向孔距"
+        },
+        "count_x": {
+          "$ref": "../common/param-value.schema.json#/$defs/integer",
+          "description": "grid：x 向孔数"
+        },
+        "count_y": {
+          "$ref": "../common/param-value.schema.json#/$defs/integer",
+          "description": "grid：y 向孔数"
+        },
+        "locating_bore_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "定位孔（衬套孔）公称直径；mount 一侧为定位销或定位螺钉的定位段直径"
+        },
+        "locating_fit": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^(JS|js|[A-Za-z])[0-9]{1,2}$"
+                }
+              }
+            }
+          ],
+          "description": "定位孔或定位段的公差带"
+        },
+        "thread": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^M[0-9]+(\\.[0-9]+)?(x[0-9]+(\\.[0-9]+)?)?$"
+                }
+              }
+            }
+          ],
+          "description": "螺纹孔（grid）或紧固螺钉（mount）的公称螺纹"
+        },
+        "positions_mm": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "mount：各定位或紧固位置在端口坐标系面内的 [x, y]（mm），第一个为 [0, 0]；由生成器按尺寸算出，不是厂商参数，所以不带出处"
+        },
+        "mount_kind": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "locating_screw",
+                    "pin_and_screw",
+                    "pin"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "mount：怎么装——定位螺钉（定位兼紧固）、定位销加螺钉、只用销"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "properties": {
+                  "value": {
+                    "const": "grid"
+                  }
+                }
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "pitch_x_mm",
+              "pitch_y_mm",
+              "count_x",
+              "count_y"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "positions_mm"
+                  ]
+                },
+                {
+                  "required": [
+                    "mount_kind"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "properties": {
+                  "value": {
+                    "const": "mount"
+                  }
+                }
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "positions_mm",
+              "mount_kind"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "count_x"
+                  ]
+                },
+                {
+                  "required": [
+                    "count_y"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -45,7 +45,8 @@ def test_browse_filter_detail_and_place(gui):
     host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
     dock = LibraryBrowser(host=host)
     try:
-        assert dock.node_key() == "components" and len(dock._rows) == len(REAL.all())   # 打开时选中“零部件”，列出全部
+        assert dock.node_key() == "components" and len(dock._rows) == len(
+            [c for c in REAL.all() if c["category"] != "fixture_element"])   # 打开时选中“零部件”，列出机器人库全部
         assert dock.select_node("reducer") and dock.current_category == "reducer"
         dock.text.setText("csf 25")
         assert [r.model for r in dock._rows] == ["CSF-25-100-2UH"]
@@ -1424,6 +1425,72 @@ def test_template_joint_swap_verdict_follows_the_actuator(gui, tmp_path):
         assert before > after
         assert joints.unswap_joint("shoulder") and joints.tpl_verdicts["shoulder"].isHidden()
         assert "已换回原样" in joints.status.text()
+    finally:
+        joints.close()
+        joints.deleteLater()
+        FreeCAD.closeDocument(doc.Name)
+
+
+@pytest.mark.freecad
+def test_template_joint_takes_a_motor_reducer_set(gui, tmp_path):
+    """ADR-0142 第 11 节：换件窗口第二页推荐电机 + 减速器组合（没有一项不通过的，最多 10 组），也能自己挑；
+    换上后关节窗口这一行显示两个型号和结论，3D 里放一体的外壳；转关节重判；再开窗口停在第二页、选着这一组"""
+    pytest.importorskip("mujoco")
+    import FreeCAD
+
+    from freecad_addon.core import template_combo as C
+    from freecad_addon.core.template_model import TemplateModel
+    from freecad_addon.fc import template_doc
+    from freecad_addon.gui.host import ToolsHost
+    from freecad_addon.gui.joint_panel import JointPanel
+    from freecad_addon.gui.template_swap import SwapDialog
+    from tests.test_template_load import ARM2
+
+    host = ToolsHost(lambda: REAL, note="组件库：真实厂商组件（测试）")
+    joints = JointPanel(host=host)
+    p = tmp_path / "arm2.xml"
+    p.write_text(ARM2, encoding="utf-8")
+    model = TemplateModel(p)
+    doc = FreeCAD.newDocument("TplSetGui")
+    try:
+        g = template_doc.place(model, "Arm2", doc)
+        joints.refresh_templates((doc.Name, g))
+        joints.set_template_joint("shoulder", 0.0)
+        dlg = SwapDialog(model, "shoulder", REAL.all())
+        assert dlg.tabs.count() == 2 and dlg.tabs.tabText(1) == "电机 + 减速器"
+        dlg.tabs.setCurrentIndex(1)
+        tried = len(C.motors(REAL.all())) * len(C.reducers(REAL.all()))
+        assert f"共试了 {tried} 组" in dlg.set_hint.text()
+        assert 0 < dlg.set_table.rowCount() <= C.TOP
+        assert all(dlg.set_table.item(i, 3).text() != "不通过" for i in range(dlg.set_table.rowCount()))
+        dlg.set_table.selectRow(0)
+        assert dlg.apply_button.isEnabled()
+        assert "C1 " in dlg.detail.text() and "C11 " in dlg.detail.text() and "驱动器" in dlg.detail.text()
+        first = dlg.sets[0]
+        # 自己挑：额定扭矩小的电机配 50 比的减速器，不通过也列出来、看得到为什么
+        dlg.pick("servo_motor.yaskawa-electric-corporation.sgm7j-01a", "reducer.harmonic-drive-llc.csf-17-50-2uh")
+        last = dlg.set_table.rowCount() - 1
+        assert dlg.set_table.item(last, 0).text().startswith("自己挑")
+        assert dlg.selected_set() is dlg.sets[last] and "C4" in dlg.detail.text()
+        dlg.deleteLater()
+        # 换上推荐的第一组
+        r = joints.swap_set("shoulder", first["system"], speed_rpm=None)
+        assert r["overall"] == first["overall"] and r["overall"] != "pass"           # 没填转速：C7 待确认
+        assert next(c for c in r["checks"] if c["check"] == "C7")["status"] == "unknown"
+        text = joints.tpl_verdicts["shoulder"].text()
+        assert "SGM7J" in text and "CSF" in text and "+" in text
+        rec = template_doc.record(doc, g, "shoulder")
+        assert rec["set"] and template_doc.swaps(doc, g)["shoulder"] == f"{first['parts']['motor']}+{first['parts']['reducer']}"
+        assert len([x for x in doc.Objects if getattr(x, "FapJoint", None)]) == 1
+        before = rec["result"]["need"]["cont_nm"]
+        joints.set_template_joint("shoulder", -90.0)
+        assert template_doc.record(doc, g, "shoulder")["result"]["need"]["cont_nm"] < before
+        # 再开窗口：停在第二页、选着这一组
+        dlg = SwapDialog(model, "shoulder", REAL.all(), rec["component"], current_set=rec["set"]["system"])
+        assert dlg.tabs.currentIndex() == 1 and dlg.selected_set()["parts"]["motor"] == first["parts"]["motor"]
+        assert dlg.restore_button.isEnabled()
+        dlg.deleteLater()
+        assert joints.unswap_joint("shoulder") and not [x for x in doc.Objects if getattr(x, "FapJoint", None)]
     finally:
         joints.close()
         joints.deleteLater()

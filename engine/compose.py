@@ -115,12 +115,14 @@ def _quick_reject(req: dict, motor: dict, reducer: dict) -> bool:
     """明显不可能的组合先剔除（只用能确定判 fail 的条件：减速器侧扭矩与转速）。"""
     sf = req.get("safety_factor", 1.2)
     rated = capacity(reducer["params"].get("rated_torque_nm"))
-    if rated is not None and req["output_torque_cont_nm"] * sf > rated * (1 + 1e-12):
+    cont, speed = req.get("output_torque_cont_nm"), req.get("output_speed_rpm")   # 模板换件时可能没有（ADR-0142 第 11 节）
+    if rated is not None and cont is not None and cont * sf > rated * (1 + 1e-12):
         return True
     ratio = reducer["params"].get("ratio")
     hi = ratio.get("value", ratio.get("max")) if ratio else None
     vmax = capacity(motor["params"].get("max_speed_rpm"))
-    return isinstance(hi, (int, float)) and vmax is not None and req["output_speed_rpm"] * hi > vmax * (1 + 1e-12)
+    return (isinstance(hi, (int, float)) and vmax is not None and speed is not None
+            and speed * hi > vmax * (1 + 1e-12))
 
 
 def _mass(components: Iterable[dict]) -> float | None:
@@ -155,11 +157,13 @@ def _generated(make, motor: dict, reducer: dict, links, lookup: dict) -> list[tu
 
 
 def compose_chain(requirement: dict, library: Iterable[dict], *, top_n: int = 5,
-                  include_unknown: bool = False, generate_adapters: bool = False) -> list[Candidate]:
+                  include_unknown: bool = False, generate_adapters: bool = False,
+                  include_fail: bool = False) -> list[Candidate]:
     """按需求从组件库中组合“电机 →（转接件）→ 减速器 + 驱动器”，校验后排序，返回前 top_n 个。
 
     include_unknown 为真时，也返回整体为 unknown（数据缺失、待确认）的方案，排在 pass、warn 之后。
     generate_adapters 为真时，库中没有合适的轴套或转接板，就按两侧端口尺寸生成（ADR-0041）。
+    include_fail 为真时，不通过的方案也返回（排最后），用来给人看自己挑的组合为什么不行（ADR-0142 第 11 节）。
     """
     comps = list(library)
     by_cat: dict[str, list[dict]] = {}
@@ -172,7 +176,7 @@ def compose_chain(requirement: dict, library: Iterable[dict], *, top_n: int = 5,
     found: list[Candidate] = []
     for motor in by_cat.get("servo_motor", []):
         for reducer in by_cat.get("reducer", []):
-            if _quick_reject(requirement, motor, reducer):
+            if not include_fail and _quick_reject(requirement, motor, reducer):
                 continue
             shafts = _shaft_options(motor, reducer, adapters)
             flanges = _flange_options(motor, reducer, adapters)
@@ -200,7 +204,8 @@ def compose_chain(requirement: dict, library: Iterable[dict], *, top_n: int = 5,
                             ],
                         }
                         report = validate(system, lookup.get)
-                        allowed = {PASS, WARN} | ({UNKNOWN} if include_unknown else set())
+                        allowed = ({PASS, WARN} | ({UNKNOWN} if include_unknown else set())
+                                   | ({FAIL} if include_fail else set()))
                         if report["overall"] not in allowed:
                             continue
                         found.append(Candidate(system, report, len(parts) - 3, _mass(c for _, c in parts),

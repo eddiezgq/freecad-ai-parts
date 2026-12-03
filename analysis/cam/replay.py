@@ -26,6 +26,9 @@ class Replay:
         gcode = gcode or replay_in.get("gcode") or ""
         self.gcode = gcode
         self.lines = gcode.splitlines()
+        if replay_in.get("nonrtcp") and not machine.get("nonrtcp"):
+            # 没开刀尖跟随的五轴联动：程序是机床各轴位置，解析要按出程序时的刀长、工件零点正解回工件坐标（书稿 M49 → M43）
+            machine = {**machine, "nonrtcp": {int(k): v for k, v in replay_in["nonrtcp"].items()}}
         self.machine = machine
         self.kind = replay_in["kind"]
         self.parsed = S.parse(gcode, machine)
