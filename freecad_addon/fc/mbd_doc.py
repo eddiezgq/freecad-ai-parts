@@ -58,9 +58,8 @@ class StudyProxy:
 
     def setup(self, obj):
         _add(obj, "App::PropertyLinkGlobal", "Assembly", "这套设置属于哪个装配体")
-        _add(obj, "App::PropertyEnumeration", "AnalysisType", "分析类型")
-        if not obj.getEnumerationsOfProperty("AnalysisType"):
-            obj.AnalysisType = ["dynamic", "kinematic", "static", "static_then_dynamic", "linearize"]
+        _add(obj, "App::PropertyString", "AnalysisType", "分析类型：kinematic dynamic static static_then_dynamic linear static_then_linear",
+             "dynamic")
         _add(obj, "App::PropertyFloat", "EndTime", "分析时长 s", 1.0)
         _add(obj, "App::PropertyInteger", "OutputSteps", "输出点数", 200)
         _add(obj, "App::PropertyString", "Integrator", "积分器（auto = 自动挑）", "auto")

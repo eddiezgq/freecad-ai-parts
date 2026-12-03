@@ -950,10 +950,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             for c in model.get("couplers", []):
                 c.update(effs.get(c["id"], {}))
             mbd_edition.gate(model, flex_parts=flex)      # 免费版用了专业版功能：先说明，不算（ADR-0102 第 4 步）
-            self._save_settings(drives, an)               # 设置存进文档（保存文件后再打开还在）
         except (ValueError, AssemblyError, mbd_edition.NeedsPro) as exc:
             self.status.setText(str(exc))
             return False
+        try:
+            self._save_settings(drives, an)               # 设置存进文档（保存文件后再打开还在）；存不进不耽误计算
+        except Exception as exc:  # noqa: BLE001
+            App.Console.PrintWarning(f"问渠动力学：设置没存进文档：{exc}\n")
         self.restore()
         self.busy = True
         self.run_btn.setEnabled(False)

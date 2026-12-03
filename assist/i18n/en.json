@@ -4522,5 +4522,7 @@
 "改弹簧阻尼": "Edit spring-damper",
 "改力": "Edit force",
 "改弹簧": "Edit spring",
-"测量没有参数可改；要换点就删掉重加。不参加计算可以去掉“Active”勾。": "A measure has no parameters to edit; to change its points, delete it and add it again. Untick “Active” to leave it out of the analysis."
+"测量没有参数可改；要换点就删掉重加。不参加计算可以去掉“Active”勾。": "A measure has no parameters to edit; to change its points, delete it and add it again. Untick “Active” to leave it out of the analysis.",
+"分析类型：kinematic dynamic static static_then_dynamic linear static_then_linear": "Analysis type: kinematic dynamic static static_then_dynamic linear static_then_linear",
+"问渠动力学：设置没存进文档：{}\n": "WenQuest Dynamics: settings were not saved in the document: {}\n"
 }
