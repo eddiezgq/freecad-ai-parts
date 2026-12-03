@@ -15,7 +15,7 @@ from analysis.mbd import mates as MT
 ANALYSES = [("kinematic", "运动学（给定驱动，反算驱动力）"), ("dynamic", "动力学"), ("static", "静平衡"),
             ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化")]
 DRIVE_KINDS = [("none", "不驱动"), ("speed", "匀速 rpm（转动副）或 mm/s（移动副）"), ("function", "位移函数（° 或 mm，time 为时间 s）"),
-               ("load", "负载：恒定力矩 N·m（转动副）或力 N（移动副），沿运动副轴，右手定则")]
+               ("load", "负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）")]
 
 
 def draft_from_step(path, doc, client=None, note=""):
@@ -65,6 +65,16 @@ def joint_measures(model) -> list[dict]:
     return out
 
 
+
+def _load_component(value, c):
+    """负载沿运动副轴的一个分量：数直接乘；函数（字符串，可用时间和测量量，如电机特性 20*(1 - speed_CrankBearing/360)）
+    写成 (函数)*c——对标 Adams 运动副上的单分量力 / 力矩（SFORCE），0.7.3 补"""
+    if isinstance(value, str):
+        if abs(c) < 1e-12:
+            return 0.0
+        return f"({value})" if abs(c - 1) < 1e-12 else f"({value})*({c:.12g})"
+    return float(value) * c
+
 def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides=None, flex_parts=None, meshes=None,
                elements=None):
     """drives: [{"joint": 模型里的运动副 id, "kind": speed|function|load, "value": 数或表达式}]；有问题抛 AssemblyError。
@@ -84,14 +94,14 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
             if j is None or j["type"] not in ("revolute", "translational", "cylindrical"):
                 raise A.AssemblyError([f"运动副 {d['joint']} 不能加负载（要转动、移动或圆柱副）"])
             on, sign = (j["body_j"], 1.0) if j["body_j"] != "ground" else (j["body_i"], -1.0)
-            v = sign * float(d["value"])
             ax = j["axis"]
+            comp = [_load_component(d["value"], sign * c) for c in ax]
             if j["type"] == "translational":
                 loads.append({"id": f"load_{d['joint']}"[:64], "type": "force", "body": on, "frame": "body",
-                              "point_mm": list(j["point_mm"]), "fx_n": v * ax[0], "fy_n": v * ax[1], "fz_n": v * ax[2]})
+                              "point_mm": list(j["point_mm"]), "fx_n": comp[0], "fy_n": comp[1], "fz_n": comp[2]})
             else:
                 loads.append({"id": f"load_{d['joint']}"[:64], "type": "torque", "body": on, "frame": "body",
-                              "tx_n_m": v * ax[0], "ty_n_m": v * ax[1], "tz_n_m": v * ax[2]})
+                              "tx_n_m": comp[0], "ty_n_m": comp[1], "tz_n_m": comp[2]})
             continue
         j = joints.get(d["joint"])
         if j is None:

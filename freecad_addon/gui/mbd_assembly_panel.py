@@ -727,7 +727,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             try:
                 num = float(val) if kind in ("speed", "load") else val
             except ValueError as exc:
-                raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的值要是数字") from exc
+                if kind != "load":                         # 负载可以写函数（0.7.3：电机特性等，对标 Adams SFORCE）
+                    raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的值要是数字") from exc
+                num = val
             drives.append({"joint": self.drives.item(i, 0).text(), "kind": kind, "value": num})
         try:
             end, steps = float(self.end.text()), int(self.steps.text())

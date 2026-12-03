@@ -64,7 +64,6 @@
 "齿轮 {} 啮合切向力（N）": "Gear {} mesh tangential force (N)",
 "齿轮“{}”的轴线随别的零件动（行星轮系）：啮合力没有补进轴承反力，反力只含转矩传递；运动结果不受影响": "Gear “{}” turns on a moving axis (planetary train): its mesh force is not added to the bearing reactions, which only carry the transmitted torque; the motion is not affected",
 "齿轮“{}”的啮合切向力已算进轴承反力（定轴轮系；按主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；径向力按压力角没算，FreeCAD 齿轮关节里没有压力角）": "Gear “{}”: the mesh tangential force is included in the bearing reactions (fixed-axis train; driving-side torque ÷ pitch radius, with efficiency the loss is put on the driven side; the radial force from the pressure angle is not included — the FreeCAD gear joint has no pressure angle)",
-"负载：恒定力矩 N·m（转动副）或力 N（移动副），沿运动副轴，右手定则": "Load: constant torque N·m (revolute) or force N (slider) along the joint axis, right-hand rule",
 "运动副 {} 不能加负载（要转动、移动或圆柱副）": "Joint {} cannot take a load (it must be revolute, sliding or cylindrical)",
 "运动副 {} 的值要是数字": "Joint {}: the value must be a number",
 "{}“{}”换成传动比约束 {}：半径 {} / {} mm，{} → {}，传动比 {}（{}）；效率在窗口的传动表里填，不填就是无损": "{} “{}” becomes coupler {}: radii {} / {} mm, {} → {}, ratio {} ({}); enter efficiencies in the Transmissions table, empty means lossless",
@@ -4781,5 +4780,6 @@
 "最大步长 s（0 = 不限，ADR-0171）": "Maximum step s (0 = no limit, ADR-0171)",
 "{}要大于 0": "{} must be greater than 0",
 "、不超过 {}": " and at most {}",
-"最大步长": "Max step"
+"最大步长": "Max step",
+"负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）": "Load: torque N·m (revolute) or force N (prismatic) along the joint axis, right-hand rule; a number or a function (time and measures allowed, e.g. a motor curve 20*(1 - speed_joint/360))"
 }

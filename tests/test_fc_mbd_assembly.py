@@ -414,3 +414,30 @@ def test_solid_contact_between_two_parts_from_the_document(env, tmp_path):
     assert c["normal_force_n"][3] == 0.0                                          # 0.3 s 时离砧块还有 0.1 mm
     pts = c["contact_points"][-1]                                                 # 力作用点 = 角点（−3）与砧块表面（−1）的中点
     assert len(pts) == 4 and all(p[2] == pytest.approx(-2.0) and p[3] == pytest.approx(k * 2.0) for p in pts)
+
+
+def test_load_drive_takes_a_function_like_a_motor_curve(env):
+    """0.7.3（对标 Adams 运动副上的 SFORCE）：负载可以写函数——电机特性 T = T₀(1 − n/n₀)。
+    单个曲柄绕 J1 转：I·ω′ = T₀(1 − ω/ω₀) → ω(t) = ω₀(1 − e^(−t/τ))，τ = I·ω₀ / T₀"""
+    from freecad_addon.core import mbd_study as ST
+
+    e = env
+    frame = box(e, "Frame", (20, 20, 20), (-60, -60, -10), material=False)
+    box(e, "Crank", (100, 10, 10), (0, -5, -5))
+    ground(e, frame)
+    joint(e, "J1", 1, frame, e["doc"].getObject("Crank"), (0, 0, 0))
+    e["doc"].recompute()
+    drives = [{"joint": "J1", "kind": "load", "value": "0.02*(1 - speed_J1/360)"}]
+    model, _ = ST.make_model(e["asm"], drives, {"type": "dynamic", "end_time_s": 1.0, "output_steps": 50},
+                             gravity_mm_s2=[0, 0, 0])
+    load = next(f for f in model["forces"] if f["id"] == "load_J1")
+    assert load["tz_n_m"] == "(0.02*(1 - speed_J1/360))" and load["tx_n_m"] == 0.0
+    data = run(model)
+    b = next(x for x in model["bodies"] if x["id"] == "Crank")
+    i_o = b["inertia_kg_m2"]["izz"] + b["mass_kg"] * (b["cm_mm"][0] ** 2 + b["cm_mm"][1] ** 2) * 1e-6
+    w0 = math.radians(360)
+    tau = i_o * w0 / 0.02
+    t = np.array(data["times_s"])
+    w = np.radians(data["measures"]["speed_J1"]["values"])
+    assert w == pytest.approx(w0 * (1 - np.exp(-t / tau)), rel=1e-5, abs=1e-6)
+    assert ST._load_component(2.0, -1.0) == -2.0 and ST._load_component("time", 0.0) == 0.0
