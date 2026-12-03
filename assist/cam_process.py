@@ -13,14 +13,18 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
+import re
+from datetime import UTC, datetime
+from pathlib import Path
 
 from analysis.cam import roughness as RG
 from analysis.cam import toolprops as TP
 from analysis.cam import tools as TL
 
-PROMPT_VERSION = "cam-process/1"
+PROMPT_VERSION = "cam-process/2"
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "draft_process"
 SYSTEM_PROMPT = (
@@ -28,18 +32,26 @@ SYSTEM_PROMPT = (
     "每把刀附有刀具样本给的切削参数范围。你只能：给每道工序从候选里挑一把刀；在这把刀的样本范围内定切削速度 vc、进给（车削每转进给 f，"
     "铣削每齿进给 fz）、切深 ap（不超过样本最大切深）；铣型腔还要给切宽占刀径的比例 stepover（不超过样本最大切宽 ÷ 刀径）；说明理由。"
     "不能用候选以外的刀，不能超出样本范围。粗加工偏效率、精加工偏质量；拿不准的写进理由请人核对。"
+    "source_kind 填 llm。理由只写依据，不要写“已验证”“可直接上机”之类的话——程序要人核对、首件要空运行试切。"
 )
-TOOL_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "ops": {"type": "array", "items": {"type": "object", "properties": {
-            "id": {"type": "string"}, "tool": {"type": "string"},
-            "vc": {"type": "number"}, "f": {"type": "number"}, "fz": {"type": "number"}, "ap": {"type": "number"},
-            "stepover": {"type": "number"}, "reason": {"type": "string"}}, "required": ["id", "tool", "vc"]}},
-        "explanation": {"type": "string"},
-    },
-    "required": ["ops", "explanation"],
-}
+SCHEMA_FILE = Path(__file__).resolve().parent.parent / "schema" / "cam-process-response.schema.json"
+RESPONSE_SCHEMA = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))      # 契约只在这个文件里（ADR-0163 schema PR #916）
+SOURCE_KINDS = ("rule", "llm", "learned", "human")
+SRC_KINDS = ("rule", "teach", "ai", "learned", "human")                     # 每个数的出处（ADR-0163 第 2 节）
+
+
+def _inline(node, defs):
+    """把 $ref 展开（模型的工具定义里不带 $defs，各家支持不一）"""
+    if isinstance(node, dict):
+        if "$ref" in node:
+            return _inline(defs[node["$ref"].rsplit("/", 1)[-1]], defs)
+        return {k: _inline(v, defs) for k, v in node.items() if k not in ("$schema", "$id", "$defs", "title")}
+    if isinstance(node, list):
+        return [_inline(v, defs) for v in node]
+    return node
+
+
+TOOL_SCHEMA = _inline(RESPONSE_SCHEMA, RESPONSE_SCHEMA["$defs"])
 # 教学示意值（同 analysis.cam.DEFAULT_CUT；样本没有该材料组时才用，标“待确认”）
 TEACH = {"rough": {"vc": 120.0, "f": 0.3, "ap": 2.5}, "finish": {"vc": 150.0, "f": 0.15},
          "groove": {"vc": 80.0, "f": 0.05}, "thread": {"vc": 60.0}, "drill": {"vc": 20.0, "f": 0.12},
@@ -493,6 +505,193 @@ def _ai_ops(ti, notes):
     return ai
 
 
+# ---------------- AI 文字上卡的规矩（ADR-0163 第 4 节） ----------------
+
+TEXT_RULES = json.loads((Path(__file__).resolve().parent / "cam_text_rules.json").read_text(encoding="utf-8"))
+
+
+def _sentences(text: str) -> list[str]:
+    out = []
+    for part in re.findall(r"[^。！？!?；;\n]+[。！？!?；;\n]*", text):
+        out += [x for x in re.split(r"(?<=\.)\s+", part) if x]
+    return out
+
+
+def ai_text(text, limit: int, what: str) -> tuple[str, list[str]]:
+    """AI 写的一段文字 → (上卡的文字, notes)。删去含禁用说法的句子（写明原因），超长截断并注明（不静默丢）。
+    已截断过的文字再过一遍不变（工艺卡出卡时再查一次）"""
+    if not isinstance(text, str) or not text.strip():
+        return "", []
+    notes = []
+    mark = TEXT_RULES["truncated"]
+    body = text.removesuffix(mark)
+    keep = []
+    for s in _sentences(body):
+        low = s.lower()
+        hit = next((p for p in TEXT_RULES["phrases"]["zh"] if p in s), None) or \
+            next((p for p in TEXT_RULES["phrases"]["en"] if p in low), None)
+        if hit:
+            notes.append(f"{what}：AI 写的一句话含保证或免核对一类的说法，已删去（程序要人核对，首件要空运行、试切；原文在 AI 记录里）")
+        else:
+            keep.append(s)
+    out = "".join(keep).strip()
+    if len(out) > limit or text.endswith(mark):
+        out = out[:limit] + mark
+    return out, notes
+
+
+# ---------------- 起草者、认证、出处（ADR-0163 第 1、2 节） ----------------
+
+def _validator(part: str):
+    from jsonschema import Draft202012Validator
+
+    sch = {**RESPONSE_SCHEMA["$defs"][part], "$defs": RESPONSE_SCHEMA["$defs"]} if part else RESPONSE_SCHEMA
+    return Draft202012Validator(sch)
+
+
+def _finite(x) -> bool:
+    if isinstance(x, bool):
+        return True
+    if isinstance(x, (int, float)):
+        return math.isfinite(x)
+    if isinstance(x, dict):
+        return all(_finite(v) for v in x.values())
+    if isinstance(x, list):
+        return all(_finite(v) for v in x)
+    return True
+
+
+def source_of(ti, resp, notes) -> tuple[str, dict | None]:
+    """起草者类型与模型信息。没报类型当 llm（cam-process/1 的客户端），报错了也当 llm，都写 notes"""
+    sk = ti.get("source_kind") if isinstance(ti, dict) else None
+    if sk is None and isinstance(resp, dict):
+        sk = resp.get("source_kind")
+    if sk is None:
+        notes.append("客户端没报来源类型，按大模型（llm）记")
+        sk = "llm"
+    elif sk not in SOURCE_KINDS:
+        notes.append(f"客户端报的来源类型 {sk!r} 不认识（rule / llm / learned / human），按大模型（llm）记")
+        sk = "llm"
+    model = ti.get("model") if isinstance(ti, dict) else None
+    if model is not None:
+        from jsonschema import Draft202012Validator
+
+        errs = list(Draft202012Validator(RESPONSE_SCHEMA["properties"]["model"]).iter_errors(model))
+        if errs:
+            notes.append(f"回答里的模型信息格式不对（{errs[0].message}），不采用")
+            model = None
+    return sk, model
+
+
+def drafter(sk: str, model: dict | None, resp: dict) -> str:
+    """工艺卡“起草”栏：真实起草者。学习型不写提示词，大模型写提示词版本与响应号"""
+    if sk == "learned":
+        m = model or {}
+        h = (m.get("sha256") or "")[:8]
+        return f"学习型推荐（{m.get('name', '没报名字')}{' ' + m['version'] if m.get('version') else ''}{'，模型 ' + h if h else '，没报模型哈希'}）"
+    if sk == "rule":
+        return "规则（起草客户端）"
+    if sk == "human":
+        return f"人工起草（{(model or {}).get('name') or '没报姓名'}）"
+    name = (model or {}).get("name") or resp.get("model", "")
+    return (f"AI（{resp.get('provider', '模拟' if resp.get('simulated') else '')} {name}，"
+            f"提示词 {PROMPT_VERSION}，响应 {resp.get('id', '')}）")
+
+
+RANGE_PARAM = {"vc_m_min": "vc", "f_mm_rev": "f", "fz_mm": "fz", "fz_mm_tooth": "fz", "ap_mm": "ap", "stepover": "stepover"}
+
+
+def cert_check(cert, *, part: dict, tool: dict, params: dict, records: list | None, model_sha: str | None) -> dict:
+    """一条认证 → {"cert": 原样, "status": pass | unknown, "why": [...]}。不合格的认证在调用前已丢弃。
+    pass 只说“认证在本作业适用”；参数照样逐项核对（认证不免核对）"""
+    why = []
+    dom = cert.get("domain") or {}
+    if "material" in dom and dom["material"] != part.get("kienzle"):
+        why.append(f"认证的材料是 {dom['material']}，本零件是 {part.get('kienzle') or '没写'}")
+    grade = ((tool.get("insert") or {}).get("grade") or tool.get("grade"))
+    if "tool_grade" in dom and dom["tool_grade"] != grade:
+        why.append(f"认证的刀片牌号是 {dom['tool_grade']}，本刀是 {grade or '没写'}")
+    if "machine" in dom and dom["machine"] != part.get("machine"):
+        why.append(f"认证的机床是 {dom['machine']}，本作业是 {part.get('machine') or '没写'}")
+    for k, (lo, hi) in (dom.get("ranges") or {}).items():
+        pk = RANGE_PARAM.get(k)
+        if pk is None:
+            why.append(f"认证适用范围里的 {k} 认不出")
+        elif pk not in params:
+            why.append(f"认证适用范围有 {k}，本工序没有这个参数")
+        elif not (lo <= params[pk] <= hi):
+            why.append(f"{pk} = {params[pk]:g} 在认证范围 {lo:g}–{hi:g} 以外")
+    fp = cert["fingerprint"]
+    if model_sha is not None and fp["model_sha256"] != model_sha:
+        why.append("认证里的模型哈希与回答报的模型哈希不同")
+    if records is None:
+        why.append("没给企业的加工记录集，标定指纹复算不了")
+    else:
+        from analysis.cam import record as RC
+
+        if len(records) != fp["n"] or RC.set_digest(records) != fp["calib_sha256"]:
+            why.append(f"标定指纹在企业加工记录集（{len(records)} 条）里复算不出")
+    return {"cert": cert, "status": "unknown" if why else "pass", "why": why}
+
+
+def rule_src(op, tool, iso) -> dict:
+    """规则值每个数的出处：样本给的 rule，教学示意值 teach"""
+    params, status = _rule_params(op, tool, iso)
+    if status != "pass":
+        return {k: "teach" for k in params}
+    c = _entry(op, tool, iso) or {}
+    teach = TEACH[op["kind"]]
+    out = {"vc": "rule"}
+    fk = FEED[op["kind"]]
+    if fk:
+        out[fk] = "rule" if _mid(c.get("fz_mm" if fk == "fz" else "f_mm_rev")) is not None else "teach"
+    if "ap" in params:
+        out["ap"] = "rule" if params["ap"] in (c.get("ap_max_mm"), c.get("ap_min_mm")) and params["ap"] != teach.get("ap") else "teach"
+    if "stepover" in params:
+        out["stepover"] = "rule" if "ae_max_mm" in c and params["stepover"] != teach.get("stepover") else "teach"
+    return out
+
+
+# ---------------- AI 请求与回答的记录（ADR-0163 第 3 节） ----------------
+
+def _sha(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def ai_log_append(path, request: dict, resp: dict, source_kind: str, *, now=None) -> str:
+    """追加一条到 <作业名>.cam-ai.jsonl（只追加；每条带上一条的哈希）；返回这一条的 SHA-256。企业数据，不进仓库"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    prev = None
+    if path.exists():
+        lines = [x for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        if lines:
+            prev = hashlib.sha256(lines[-1].encode("utf-8")).hexdigest()
+    entry = {"time": (now or datetime.now(UTC)).isoformat(timespec="seconds"), "prompt_version": PROMPT_VERSION,
+             "request": request, "request_sha256": _sha(request), "response": resp,
+             "provider": resp.get("provider", "模拟" if resp.get("simulated") else ""), "model": resp.get("model", ""),
+             "response_id": resp.get("id", ""), "source_kind": source_kind, "prev_sha256": prev}
+    line = json.dumps(entry, ensure_ascii=False, sort_keys=True, default=str)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()
+
+
+def ai_log_has(path, response_id: str) -> bool:
+    """工艺卡“起草”栏的响应号能不能在 AI 记录里找到"""
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except (OSError, TypeError):
+        return False
+    for x in lines:
+        try:
+            if json.loads(x).get("response_id") == response_id:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 # ---------------- 起草 ----------------
 
 def build_request(part, ops, iso, *, model=DEFAULT_MODEL, note=""):
@@ -533,8 +732,11 @@ class FakeClient:
 
 
 def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: str = "", model: str = DEFAULT_MODEL,
-          tool_lengths: dict | None = None) -> dict:
-    """→ {"setup": 交给 analysis.cam.run 的设置, "card": [工序表], "notes": [...], "by", "explanation"}"""
+          tool_lengths: dict | None = None, ai_log=None, records: list | None = None) -> dict:
+    """→ {"setup": 交给 analysis.cam.run 的设置, "card": [工序表], "notes": [...], "by", "source_kind", "explanation", "ai"}
+
+    ai_log：AI 记录文件（<作业名>.cam-ai.jsonl）；用了客户端就追加一条（ADR-0163 第 3 节）。没给路径时 notes 写明、卡上写“AI 记录缺失”。
+    records：企业的 cam-record/1 记录集（学习型认证的标定指纹在这里复算；没给 → 认证未知）。"""
     lib = lib or TL.load()
     ops = operations(part, lib)
     for op in ops:                                     # 有这个材料组样本参数的刀优先（厂商库里同一类刀片按断屑槽分材料组）
@@ -549,24 +751,44 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
     unchecked: list[str] = []
     ai = {}
     by = "规则（没有用 AI）"
+    sk = "rule"
     explanation = "每道工序取候选里最合适的刀，参数取刀具样本范围的中间值"
+    ai_info = None
+    mdl = None
+    take_cert = False
     if client is not None:
         model = getattr(client, "model", None) or model
-        resp = client.complete(build_request(part, ops, iso, model=model, note=note))
-        ti = resp.get("tool_input") if isinstance(resp, dict) else None
+        request = build_request(part, ops, iso, model=model, note=note)
+        resp = client.complete(request)
+        resp = resp if isinstance(resp, dict) else {}
+        ti = resp.get("tool_input")
+        sk, mdl = source_of(ti, resp, notes)
         ai = _ai_ops(ti, notes)
         explanation = ti.get("explanation", "") if isinstance(ti, dict) else ""
         if not isinstance(explanation, str):
             notes.append("AI 回答的说明不是文字，不采用")
             explanation = ""
-        by = (f"AI（{resp.get('provider', '模拟' if resp.get('simulated') else '')} {resp.get('model', '')}，"
-              f"提示词 {PROMPT_VERSION}，响应 {resp.get('id', '')}）")
+        explanation, n0 = ai_text(explanation, TEXT_RULES["max_explanation_chars"], "总说明")
+        notes += n0
+        by = drafter(sk, mdl, resp)
+        take_cert = True
+        if sk == "learned" and not (mdl or {}).get("sha256"):
+            notes.append("学习型推荐没报模型文件哈希：认证一律不收（参数照逐项核对）")
+            take_cert = False
+        ai_info = {"request_sha256": _sha(request), "response_id": resp.get("id", ""), "source_kind": sk, "log": None, "log_sha256": None}
+        if ai_log is not None:
+            ai_info["log"] = str(ai_log)
+            ai_info["log_sha256"] = ai_log_append(ai_log, request, resp, sk)
+        else:
+            notes.append("AI 记录没写（没给记录文件）：工艺卡“起草”栏会标“AI 记录缺失”")
         for k in set(ai) - {op["id"] for op in ops}:
             notes.append(f"AI 回答里的工序 {k} 不存在，不采用")
+    ai_src = {"llm": "ai", "learned": "learned", "human": "human", "rule": "rule"}.get(sk, "ai")
     for op in ops:
         if not op["cands"]:                            # 刀具库里没有端面槽刀（ADR-0162 T5）：未知，不退而用外圆切槽刀
             notes.append(f"{op['title']}：刀具库里没有端面槽刀（刀具要写 face_groove 和第一刀直径范围），端面槽不用外圆切槽刀，用教学示意值，待确认")
-            by_op[op["id"]] = {"op": op, "tool": None, "params": dict(TEACH[op["kind"]]), "status": "unknown", "reason": ""}
+            by_op[op["id"]] = {"op": op, "tool": None, "params": dict(TEACH[op["kind"]]), "status": "unknown", "reason": "",
+                               "src": {k: "teach" for k in TEACH[op["kind"]]}, "cert": None}
             continue
         a = ai.get(op["id"])
         cand = {t["id"]: t for t in op["cands"]}
@@ -579,8 +801,8 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
                              "AI 给的参数和理由也不采用")
                 a = None
             else:
-                r0 = a.get("reason")
-                reason = r0[:200] if isinstance(r0, str) else ""
+                reason, n1 = ai_text(a.get("reason"), TEXT_RULES["max_reason_chars"], op["title"])
+                notes += n1
         elif client is not None:
             notes.append(f"{op['title']}：AI 没给，按规则起草")
         tool = tool or _rule_pick(op)
@@ -612,12 +834,30 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
             if a is not None and n3:
                 n3 = [f"{op['title']}：AI 给的参数功率超了，已按功率下调——" + n3[0]]
             notes += n3
-        by_op[op["id"]] = {"op": op, "tool": tool, "params": params, "status": status, "reason": reason}
+        rs = rule_src(op, tool, iso)                                   # 每个数的出处：AI 给的数原样采用了才算 AI 的，其余是程序定的
+        src = {k: (ai_src if a is not None and TL.positive_number(a.get(k)) and float(a[k]) == v else rs.get(k, "rule"))
+               for k, v in params.items()}
+        cert = None
+        if a is not None and "cert" in a:
+            errs = list(_validator("cert").iter_errors(a["cert"])) if take_cert else []
+            if take_cert and (errs or not _finite(a["cert"])):
+                e0 = errs[0] if errs else None
+                where = "/".join(map(str, e0.absolute_path)) if e0 is not None else ""
+                notes.append(f"{op['title']}：认证格式不对（{where + ' ' if where else ''}{e0.message if e0 else '有非有限数'}），整个不收，参数照逐项核对")
+            elif take_cert:
+                cert = cert_check(a["cert"], part=part, tool=tool, params=params, records=records,
+                                  model_sha=(mdl or {}).get("sha256"))
+                if cert["status"] != "pass":
+                    notes.append(f"{op['title']}：认证判未知——" + "；".join(cert["why"]))
+        by_op[op["id"]] = {"op": op, "tool": tool, "params": params, "status": status, "reason": reason, "src": src, "cert": cert}
     setup = _setup(part, by_op, tool_lengths or {}, notes)
     card = [{"id": v["op"]["id"], "title": v["op"]["title"], "tool": v["tool"]["id"] if v["tool"] else "",
              "tool_name": v["tool"].get("name", "") if v["tool"] else "",
-             "params": v["params"], "status": v["status"], "reason": v["reason"]} for v in by_op.values()]
-    return {"setup": setup, "card": card, "notes": notes, "unchecked": unchecked, "by": by, "explanation": explanation, "iso_group": iso}
+             "params": v["params"], "status": v["status"], "reason": v["reason"], "src": v["src"],
+             **({"reason_by": "ai"} if v["reason"] else {}),
+             **({"cert": v["cert"]} if v["cert"] else {})} for v in by_op.values()]
+    return {"setup": setup, "card": card, "notes": notes, "unchecked": unchecked, "by": by, "source_kind": sk,
+            "explanation": explanation, "iso_group": iso, "ai": ai_info}
 
 
 def _groove_holder(tool, depth):

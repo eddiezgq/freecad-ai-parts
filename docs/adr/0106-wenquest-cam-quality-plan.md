@@ -1572,3 +1572,12 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - `analysis/cam/govern.py`：补偿提议的六条检查（`check`）。显著性系数 k、单步、累计上限、过程 σ 都从调用方传入（企业配置），**代码里没有缺省值**；测试用书 37.9.2 的“本书设定”（k = 3、0.05 mm、0.2 mm）。偏差按测量项的上下极限中值算（书的约定）；记录里有多个测量项时要指明 `feature`，否则这条依据报未知。车床 X 的直径 / 半径由调用方按 `fixture.lathe_x_wear(机床)` 填，没写报未知。
 - 不在本 PR：企业配置文件里 `k_sig`、`max_step_mm`、`max_total_mm` 的落点与界面（决定 2：这一期不做录入界面）；学习型推荐用 `set_digest` 复算 `cert.fingerprint.calib_sha256` 在实现 ① 里接。
 - 标准题 `tests/test_cam_record_0163.py`（书表 37.8.2 的 11 种错误 + U 过大只提醒；表 37.9.3 的正确提议与 11 种缺陷），验证手册 CAM-240 起。全部虚构记录，不联网。
+
+### 《CAM》书查出的问题 ADR-0163 实现 ①：起草契约、AI 记录、AI 文字上卡（2026-12-02，不改决策、不改 schema）
+
+- 契约 `cam-process/2`：`assist/cam_process.py` 的 `TOOL_SCHEMA` 改为读 `schema/cam-process-response.schema.json`（发给模型时把 `$ref` 展开）。`source_kind` 没报或不认识当 `llm` 并写 notes；“起草”栏按来源写：`llm` 写提供方、模型、提示词版本、响应号；`learned` 写模型名与哈希前 8 位，不写提示词；`rule` 写“规则（起草客户端）”；`human` 写“人工起草（姓名取 `model.name`）”——ADR 没说人名放哪个字段，本实现的定法。
+- 认证 `cert`：按 schema 的 `$defs/cert` 校验，另查非有限数；不合格整个丢弃写 notes。学习型没报 `model.sha256` 时一律不收认证。`domain` 的材料、刀片牌号、机床与本作业比，`ranges`（`vc_m_min`、`f_mm_rev`、`fz_mm`、`ap_mm`、`stepover`）与采用的参数比；`fingerprint` 要与回答报的模型哈希一致，`calib_sha256` 与 `n` 要能在企业这台机床的加工记录里用 `record.set_digest` 复算（记录条数等于 `n`、指纹相同）。不符的判未知并写明哪一项；认证不免逐项核对。
+- 每个数的出处 `src`：样本给的 `rule`、教学示意值 `teach`、AI 给的原样采用了是 `ai` / `learned` / `human`（按来源），被程序换掉或调整过的记程序的出处。加工树每道工序记下起草时的值与出处（`ParamSrc`），出卡时值变了记“人改”。
+- AI 记录：用了客户端就把请求全文与 SHA-256、原始回答、提供方、模型、提示词版本、响应号、`source_kind` 追加到 `<作业名>.cam-ai.jsonl`，每条带上一条的哈希；加工树默认就写（FreeCAD 文件旁边，文档没保存时放 `FAP_CAM_AI_DIR`，缺省 `~/.freecad-ai-parts/cam-ai/`），作业的 `DraftInfo` 存路径与最后一条的哈希。工艺卡“起草”栏的响应号在记录里找不到时注明“AI 记录缺失”。
+- AI 文字：理由 200 字、总说明 400 字，超了截断并注明；含保证或免核对说法的句子（短语表 `assist/cam_text_rules.json`，中英各一份）删去，notes 写明（不引原句）。工艺卡把 AI 理由与总说明放进单列、带底色的“AI 写的，未核对”；程序或人写的理由仍在工序表。“确认”栏写确认人与时间（`confirm(op, by)`，缺省取 `FAP_USER`、再取登录用户名），删去“加工树（人已确认）”的写法。AI 文字不进设置、不进程序（标准题 CAM-255）。
+- 标准题 `tests/test_cam_contract_0163.py`、`tests/test_fc_cam_contract_0163.py`，验证手册 CAM-250 起。例子 01–03 的工艺卡样张 PDF 要用 FreeCAD 与 LibreOffice 重生成，本环境没有，留到下次出样张时；`results.json` 的数不变。

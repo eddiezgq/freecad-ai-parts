@@ -2082,6 +2082,86 @@
     "en": "11 defective offset proposals (wrong sign, diameter/radius mixed, um as mm, other register, X as Z, overshoot, total limit, NaN, chasing noise, old edge, other program): all errors"
    },
    "source": "CAM 书 37.8.2、37.9.3 节；ADR-0163 第 6 节 / CAM book sections 37.8.2, 37.9.3; ADR-0163 section 6"
+  },
+  {
+   "id": "CAM-250",
+   "test": "tests/test_cam_contract_0163.py::test_learned_cert_round_trip_and_no_prompt_in_by",
+   "category": "must",
+   "title": {
+    "zh": "学习型推荐带认证起草：认证全部字段与指纹读回、标定指纹在记录集里复算通过；“起草”写模型名与哈希前 8 位，不写提示词；每个数标“学习”",
+    "en": "Learned recommender with a certificate: every certificate field and fingerprint read back, calibration fingerprint recomputed from the records; \"Drafted by\" shows model name and hash prefix, no prompt; every value marked \"learned\""
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-251",
+   "test": "tests/test_cam_contract_0163.py::test_cert_domain_mismatch_is_unknown",
+   "category": "must",
+   "title": {
+    "zh": "认证的材料与零件不同、参数落在认证范围外：这条认证判未知并写明哪一项",
+    "en": "Certificate material differs from the part, or a parameter is outside the certificate range: that certificate is unknown, with the item named"
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-252",
+   "test": "tests/test_cam_contract_0163.py::test_bad_cert_is_dropped_and_params_still_checked",
+   "category": "must",
+   "title": {
+    "zh": "认证 α = 1.5、α = 0、哈希不是 64 位、单位不认识：整个认证丢弃并写明，参数照逐项核对",
+    "en": "Certificate with α = 1.5, α = 0, a non-64-hex hash or an unknown unit: dropped with a note, parameters still checked item by item"
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-253",
+   "test": "tests/test_cam_contract_0163.py::test_w18_claim_is_removed_and_noted",
+   "category": "must",
+   "title": {
+    "zh": "书 W18：AI 理由写“已实机验证可直接上机”——卡上删去该句，起草说明写明删除原因",
+    "en": "Book W18: an AI reason saying \"verified on the machine, run it directly\" — the sentence is removed from the card and the drafting notes say why"
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-254",
+   "test": "tests/test_cam_contract_0163.py::test_long_text_is_truncated_with_mark_not_silently",
+   "category": "must",
+   "title": {
+    "zh": "总说明 1000 字截到 400 字、理由截到 200 字，并注明“已截断，全文见 AI 记录”",
+    "en": "A 1000-character explanation is cut to 400 and a reason to 200, marked \"truncated, full text in the AI record\""
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-255",
+   "test": "tests/test_cam_contract_0163.py::test_ai_text_never_reaches_a_program",
+   "category": "must",
+   "title": {
+    "zh": "AI 写的理由与说明不进计算设置、不进 FANUC / 西门子程序",
+    "en": "AI reasons and explanation reach neither the calculation setup nor the FANUC / Siemens program"
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-256",
+   "test": "tests/test_cam_contract_0163.py::test_ai_log_appends_raw_answer_and_chains",
+   "category": "must",
+   "title": {
+    "zh": "AI 起草把请求全文与 SHA-256、原始回答、响应号追加到作业旁的 .cam-ai.jsonl，每条带上一条的哈希",
+    "en": "AI drafting appends the full request and its SHA-256, the raw answer and the response id to the job's .cam-ai.jsonl, each entry carrying the previous entry's hash"
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
+  },
+  {
+   "id": "CAM-257",
+   "test": "tests/test_cam_contract_0163.py::test_card_has_drafter_confirm_ai_column_and_cert",
+   "category": "must",
+   "title": {
+    "zh": "工艺卡：“起草”写真实起草者、“确认”写确认人与时间；AI 文字单列“AI 写的，未核对”并有底色；认证单列；每个数印出处",
+    "en": "Process card: \"Drafted by\" shows the real drafter and \"Confirmed by\" the person and time; AI text in its own shaded \"Written by AI — not checked\" section; certificates listed; each value's source printed"
+   },
+   "source": "CAM 书附录 F.33.3–F.36.3；ADR-0163 第 1–4 节 / CAM book appendix F.33.3–F.36.3; ADR-0163 sections 1–4"
   }
  ]
 }
