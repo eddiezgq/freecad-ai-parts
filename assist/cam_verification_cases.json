@@ -2052,6 +2052,36 @@
     "en": "Program from the measured tool diameter: nominal passes; measured within tolerance warns and is stated in the program header; over tolerance is an error; no tolerance is unknown"
    },
    "source": "CAM 书 37-①；ADR-0162 T9、T10 / CAM book 37-①; ADR-0162 T9, T10"
+  },
+  {
+   "id": "CAM-240",
+   "test": "tests/test_cam_record_0163.py::test_37_8_2_injected_defects_are_errors",
+   "category": "must",
+   "title": {
+    "zh": "加工记录注入 11 种缺陷（没有 U、守护带里判合格、量具过期、缺 CAM 版本、程序哈希写成程序号、处置没人批、改 −4 mm、缺进给单位、NaN、上下极限反、封好后改）：全部判错误",
+    "en": "Machining record with 11 injected defects (no U, pass inside the guard band, expired gauge, no CAM version, program number instead of hash, unapproved action, -4 mm change, no feed unit, NaN, limits swapped, edited after sealing): all errors"
+   },
+   "source": "CAM 书 37.8.2、37.9.3 节；ADR-0163 第 6 节 / CAM book sections 37.8.2, 37.9.3; ADR-0163 section 6"
+  },
+  {
+   "id": "CAM-241",
+   "test": "tests/test_cam_record_0163.py::test_37_9_3_good_proposal_goes_to_human",
+   "category": "must",
+   "title": {
+    "zh": "正确的刀补提议（补偏差的 0.7 倍）：六条都过，交人批准",
+    "en": "Correct offset proposal (0.7 of the deviation): passes all six checks, goes to a person for approval"
+   },
+   "source": "CAM 书 37.8.2、37.9.3 节；ADR-0163 第 6 节 / CAM book sections 37.8.2, 37.9.3; ADR-0163 section 6"
+  },
+  {
+   "id": "CAM-242",
+   "test": "tests/test_cam_record_0163.py::test_37_9_3_bad_proposals_are_errors",
+   "category": "must",
+   "title": {
+    "zh": "11 种有缺陷的刀补提议（方向反、直径半径混、μm 当 mm、别的寄存器、X 写成 Z、过冲、累计超限、NaN、追噪声、旧刃口、别的程序）：全部判错误",
+    "en": "11 defective offset proposals (wrong sign, diameter/radius mixed, um as mm, other register, X as Z, overshoot, total limit, NaN, chasing noise, old edge, other program): all errors"
+   },
+   "source": "CAM 书 37.8.2、37.9.3 节；ADR-0163 第 6 节 / CAM book sections 37.8.2, 37.9.3; ADR-0163 section 6"
   }
  ]
 }
