@@ -1085,7 +1085,8 @@ def _scallop_correct(mesh: Mesh, c: Cutter, loops, sa, sb, target: float, band: 
         nrm[flip] *= -1
         d1 = np.where(flip, dist(P + eps * nrm), d1)
         for _ in range(iters):
-            dd = (d1 - d0) / eps
+            with np.errstate(invalid="ignore"):
+                dd = (d1 - d0) / eps
             ok = np.isfinite(d0) & np.isfinite(dd) & (dd > 0.2)
             delta = np.where(ok, np.clip((target - d0) / np.where(ok, dd, 1.0), -0.5 * target, 0.5 * target), 0.0)
             P = P + delta[:, None] * nrm

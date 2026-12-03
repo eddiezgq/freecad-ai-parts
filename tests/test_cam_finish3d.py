@@ -400,7 +400,7 @@ def test_rest_finish_block_corner():
 
 @pytest.mark.freecad
 def test_freecad_finish3d_end_to_end():
-    """真 FreeCAD：球面碗 + 中间锥台凸起。φ10 三维开粗 → 牛鼻 φ8R1 陡缓分区精加工 → 球头 φ6 三维残料精加工（参考刀是前面的牛鼻刀）
+    """真 FreeCAD：球面碗 + 中间锥台凸起。φ10 三维开粗 → 牛鼻 φ8R1 陡缓分区精加工 → 球头 φ6 三维残料精加工（参考刀按 φ12 球头填）
     → 球头 φ6 清根 → 球头 φ6 等残高；走完整套仿真、过切检查、后处理（仿真的过切检查是独立于刀路自查的第二道关）"""
     import FreeCAD
     import Part
@@ -418,7 +418,8 @@ def test_freecad_finish3d_end_to_end():
     ops = [{"type": "rough3d", "tool": TL.get(lib, "EM10"), "number": 3, "rpm": 4000, "feed_mm_min": 1500, "plunge_mm_min": 500,
             "step_down_mm": 3.0, "step_over_pct": 20, "stock_to_leave": 0.3, "tolerance_mm": 0.2},
            {"type": "steep_shallow", "tool": bull, "number": 1, "rpm": 6000, "feed_mm_min": 1500, **common},
-           {"type": "rest_finish", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1200, **common},
+           {"type": "rest_finish", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1200, **common,
+            "ref_tool": {"id": "REF12", "kind": "ball_endmill", "diameter_mm": 12.0}},
            {"type": "pencil", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1000, **common},
            {"type": "scallop", "tool": ball, "number": 2, "rpm": 8000, "feed_mm_min": 1200, **common}]
     prog, stock = cam_fc.program(shape, ops)
