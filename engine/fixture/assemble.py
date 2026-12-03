@@ -23,6 +23,7 @@ OVERLAP = 1e-6             # 重叠体积判定容差（mm）
 MAX_BASE = 3               # 一根柱子下面最多垫几件
 NODE_LIMIT = 200_000       # 分支限界的结点上限
 POSES_PER_TURN = 30        # 每个高度、每个转角最多试几个平移（离底板中心从近到远）
+POSES_TOTAL = 300          # 一次搜索最多试几个零件位置（所有底板、高度、转角合计）
 ROTS = (0, 90, 180, 270)
 RIGID = ("support_block", "spacer")
 SIDE = ("stop", "locating_plate")
@@ -671,6 +672,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
     notes: list[str] = []
     skipped: list[str] = []
     limited = False
+    tried = 0
     far: tuple = (-1, {}, None)                           # (走到第几个点, 原因, 重查用的 (搜索, 转角, 位姿))
     usable = []
     for pc in plates:
@@ -698,6 +700,9 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                 if len(pairs) > POSES_PER_TURN:
                     limited = True
                 for tx, ty in pairs[:POSES_PER_TURN]:
+                    tried += 1
+                    if tried > POSES_TOTAL:
+                        break
                     cols, stuck, got = _search_pose(s, prob, rot, (tx, ty, z0), notes)
                     if got == -2:                               # 搜索截断：停下来如实说，不再试别的位姿
                         return Assembly("stuck", stuck=stuck, notes=list(dict.fromkeys([*notes, *skipped])))
@@ -709,9 +714,16 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                     if best is None or key < best[0]:
                         best = (key, rot, (tx, ty, z0), cols)
                     break                                       # 这个转角取离中心最近的可行平移
+                if tried > POSES_TOTAL:
+                    break
             if best is not None:
                 return _finish(plate, prob, best[1], best[2], best[3], [*notes, *skipped, *s.missing])
+            if tried > POSES_TOTAL:
+                break
         skipped += [m for m in s.missing if m not in skipped]
+        if tried > POSES_TOTAL:
+            notes.append(f"一共试了 {POSES_TOTAL} 个零件位置后停止：拼不出是在这些位置里拼不出")
+            break
     stuck = far[1]
     if far[2] is not None:                                      # 把走得最远的那次逐点查完
         s, rot, t = far[2]

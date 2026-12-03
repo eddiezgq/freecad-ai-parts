@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -69,7 +70,7 @@ class PlanModel:
     def rows(self) -> list[list[str]]:
         """定位点表：点名、面、x、y、z"""
         c = self.candidate
-        return [[p.name, p.face, *(f"{v:g}" for v in p.point)] for p in (c.points if c else [])]
+        return [[p.name, p.face, *(f"{v:.15g}" for v in p.point)] for p in (c.points if c else [])]   # 不舍入
 
     def set_point(self, name: str, face: str, xyz) -> None:
         c = self.candidate
@@ -79,6 +80,8 @@ class PlanModel:
             xyz = tuple(float(v) for v in xyz)
         except (TypeError, ValueError):
             raise ValueError(f"点 {name} 的位置要填数字") from None
+        if len(xyz) != 3 or not all(math.isfinite(v) for v in xyz):
+            raise ValueError(f"点 {name} 的位置要三个有限数")
         self.candidates[self.current] = P.edit(c, {name: (face, xyz)})
         self.evaluation = None
 

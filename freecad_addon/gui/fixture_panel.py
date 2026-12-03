@@ -82,9 +82,12 @@ class FixturePanel(QtWidgets.QDockWidget):
 
     def recheck(self) -> None:
         try:
-            self.model.check()
-            self.status.setText(T("校核完：全部通过（判不了的项照实标黄）") if self.model.evaluation.passed else T("校核完：有不通过的项"))
-        except ValueError as exc:
+            from engine.fixture.plan import verdict
+
+            v = verdict(self.model.check())
+            self.status.setText(T({"pass": "校核完：全部通过", "fail": "校核完：有不通过的项",
+                                   "unknown": "校核完：没有不通过的项，但有判不了的项（缺数据，标黄），不算通过"}[v]))
+        except (ValueError, TypeError, IndexError) as exc:
             self.status.setText(T(str(exc)))
         self.refresh()
 

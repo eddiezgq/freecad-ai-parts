@@ -24,6 +24,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     environment: demo
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -46,15 +47,16 @@ jobs:
           cat log.txt
           echo "退出码 $code（1 = 改一次后仍有零件没有候选过；录制照样提交，便于分析）"
       - name: 推到新分支
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           branch="m50/fixture-rec-${PROVIDER}-${GITHUB_RUN_ID}"
           git checkout -b "$branch"
           mkdir -p tests/recordings/fixture_design/results
-          cp result.json "tests/recordings/fixture_design/results/${PROVIDER}-${GITHUB_RUN_ID}.json"
+          if [ -f result.json ]; then cp result.json "tests/recordings/fixture_design/results/${PROVIDER}-${GITHUB_RUN_ID}.json"; fi
           git add -A tests/recordings/fixture_design
           if git diff --cached --quiet; then echo "没有新录制"; exit 0; fi
           git commit -m "M50: AI 装夹候选录制（${PROVIDER}，运行 ${GITHUB_RUN_ID}）" -m "由 .github/workflows/fixture-ai-eval.yml 生成"
           git push origin "$branch"
-          echo "录制已推到分支 $branch" >> "$GITHUB_STEP_SUMMARY"
+          echo "录制已推到分支 $branch（用 GITHUB_TOKEN 推的分支不会自动跑 CI，开 PR 后手动触发一次）" >> "$GITHUB_STEP_SUMMARY"

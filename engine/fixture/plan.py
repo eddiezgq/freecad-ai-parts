@@ -20,6 +20,7 @@ from engine.workholding.faces import Face, check_placement
 from engine.workholding.locating import check_locating
 
 DATUM_POINTS = (3, 2, 1)          # 3-2-1：第一、第二、第三基准面上的点数
+MAX_CLAMPS = 4                    # 一个候选最多几个压紧点（拼装搜索的组合数随它急增）
 ON_FACE = 1e-3
 
 
@@ -129,7 +130,7 @@ def _transform(part: PartDef, cand: Candidate, m):
         a, c = P(b.lo), P(b.hi)
         boxes.append(A.Box(tuple(min(a[k], c[k]) for k in range(3)), tuple(max(a[k], c[k]) for k in range(3))))
     faces = [Face(f.id, P(f.origin), _apply(m, f.normal), tuple(P(q) for q in f.outline),
-                  tuple(tuple(P(q) for q in h) for h in f.holes), f.id in part.machined) for f in part.faces]
+                  tuple(tuple(P(q) for q in h) for h in f.holes), f.machined or f.id in part.machined) for f in part.faces]
     pts = [replace(p, point=P(p.point)) for p in cand.points]
     return boxes, faces, pts
 
@@ -141,6 +142,10 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
     st = CheckResult("结构")
     ev.results["结构"] = st
     faces = {f.id: f for f in part.faces}
+    wrong = _malformed(cand)
+    if wrong:
+        st.findings.append(Finding(FAIL, wrong))
+        return _done(ev)
     if len(cand.datums) != 3:
         st.findings.append(Finding(FAIL, "要给三个基准面（第一、第二、第三）"))
         return _done(ev)
@@ -158,8 +163,8 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
         st.findings.append(Finding(FAIL, f"这些点不在三个基准面上：{'、'.join(extra)}"))
     if len({p.name for p in cand.points}) != len(cand.points):
         st.findings.append(Finding(FAIL, "定位点名称有重复"))
-    if cand.clamp_count < 1:
-        st.findings.append(Finding(FAIL, "压紧点至少一个"))
+    if not 1 <= cand.clamp_count <= MAX_CLAMPS:
+        st.findings.append(Finding(FAIL, f"压紧点要 1–{MAX_CLAMPS} 个"))
     if st.status == FAIL:
         return _done(ev)
     m = _orientation(faces[cand.datums[0]].normal, faces[cand.datums[1]].normal)
@@ -174,7 +179,7 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
     top = by[cand.clamp_face]
     if top.normal != (0.0, 0.0, 1.0):
         st.findings.append(Finding(FAIL, f"压紧面 {cand.clamp_face} 要与第一基准面相对（朝上）：第 4 步只会从上往下压"))
-    if cand.clamp_face in part.machined:
+    if by[cand.clamp_face].machined:
         st.findings.append(Finding(FAIL, f"压紧面 {cand.clamp_face} 是这次要加工的面"))
     if st.status == FAIL:
         return _done(ev)
@@ -203,14 +208,39 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
     return _done(ev)
 
 
+def _malformed(cand: Candidate) -> str:
+    """候选的字段类型、数值不对时返回原因（人在面板里改、或 AI 没按格式给时）；没问题返回空串"""
+    if not isinstance(cand.datums, (tuple, list)) or not all(isinstance(d, str) for d in cand.datums):
+        return "基准面要写成三个面编号"
+    if not isinstance(cand.clamp_face, str):
+        return "压紧面要写面编号"
+    if not isinstance(cand.clamp_count, int) or isinstance(cand.clamp_count, bool):
+        return "压紧点数要是整数"
+    for p in cand.points:
+        if not isinstance(p.face, str) or not isinstance(p.name, str):
+            return "定位点的名称和所在面要写成文字"
+        if len(p.point) != 3 or not all(isinstance(x, (int, float)) and math.isfinite(x) for x in p.point):
+            return f"定位点 {p.name} 的位置要三个有限数"
+    return ""
+
+
 def _done(ev: Evaluation) -> Evaluation:
-    """结构、F1、F2、F5 都有结果且都不是 fail 才算过；fail 和 unknown 的理由写成给 AI、给人看的反馈"""
-    ev.passed = all(k in ev.results and ev.results[k].status != FAIL for k in ("结构", "F1", "F2", "F5"))
+    """结构、F1、F2、F5 都是 pass 才算过校核；有 unknown（缺数据）的不算过，照实写进反馈"""
+    ev.passed = all(k in ev.results and ev.results[k].status == PASS for k in ("结构", "F1", "F2", "F5"))
     for k, r in ev.results.items():
         for f in r.findings:
             if f.status in (FAIL, "unknown"):
                 ev.feedback.append(f"{k}：{f.message}")
     return ev
+
+
+def verdict(ev: Evaluation) -> str:
+    """一句话结论：过校核 / 有不通过的项 / 没有不通过的项但有判不了的（缺数据）"""
+    if ev.passed:
+        return "pass"
+    if any(r.status == FAIL for r in ev.results.values()):
+        return "fail"
+    return "unknown"
 
 
 def edit(cand: Candidate, moves: Mapping[str, tuple] | None = None, **changes) -> Candidate:

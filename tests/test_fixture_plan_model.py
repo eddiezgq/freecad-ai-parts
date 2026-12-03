@@ -44,3 +44,15 @@ def test_bad_input_is_refused_with_a_message():
         m.set_point("A1", "bottom", ("x", "1", "0"))
     except ValueError as exc:
         assert "数字" in str(exc)
+
+
+def test_coordinates_are_not_rounded_and_nan_is_refused():
+    m = model()
+    m.set_candidates([HUMAN["box-a"]])
+    m.set_point("A1", "bottom", ("20.123456789", "15", "0"))
+    assert m.rows()[0][2] == "20.123456789"
+    try:
+        m.set_point("A1", "bottom", ("nan", "15", "0"))
+        raise AssertionError("应拒收")
+    except ValueError as exc:
+        assert "有限数" in str(exc)

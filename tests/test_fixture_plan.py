@@ -81,8 +81,32 @@ def test_missing_settings_are_unknown_not_pass():
     s = P.Settings(slide_mm=20, edge_margin_mm=None, clamp_margin_mm=None)
     ev = P.evaluate(HUMAN["box-a"], part("box-a"), PLATES, STOCK, COMPS, s)
     assert ev.table()["F2"] == "unknown" and ev.table()["F5"] == "unknown"
-    assert ev.passed                                                           # 没有 fail；unknown 照实标出
+    assert not ev.passed and P.verdict(ev) == "unknown"                        # 缺数据：判不了，不算过
     assert any("余量没给" in f for f in ev.feedback)
+
+
+def test_too_many_clamps_and_malformed_candidates_fail_fast():
+    import dataclasses
+    import time
+
+    t = time.time()
+    ev = P.evaluate(dataclasses.replace(HUMAN["box-a"], clamp_count=8), part("box-a"), PLATES, STOCK, COMPS, SETTINGS)
+    assert not ev.passed and any("压紧点要 1–4 个" in f for f in ev.feedback) and time.time() - t < 5
+    for bad in (dataclasses.replace(HUMAN["box-a"], clamp_count="2"), dataclasses.replace(HUMAN["box-a"], datums=None),
+                dataclasses.replace(HUMAN["box-a"], clamp_face=None),
+                P.edit(HUMAN["box-a"], {"A1": ("bottom", (float("nan"), 15, 0))}),
+                dataclasses.replace(HUMAN["box-a"], points=[P.CandPoint("A1", "bottom", (1.0, 2.0))])):
+        ev = P.evaluate(bad, part("box-a"), PLATES, STOCK, COMPS, SETTINGS)
+        assert not ev.passed and ev.table() == {"结构": FAIL}
+
+
+def test_machined_flag_on_the_face_itself_is_honoured():
+    import dataclasses
+
+    pa = part("box-a")
+    pa = dataclasses.replace(pa, machined=(), faces=[dataclasses.replace(f, machined=f.id == "top") for f in pa.faces])
+    ev = P.evaluate(HUMAN["box-a"], pa, PLATES, STOCK, COMPS, SETTINGS)
+    assert not ev.passed and any("压紧面 top 是这次要加工的面" in f for f in ev.feedback)
 
 
 # ---------- AI 流程（写定的回答代替真实模型）----------
@@ -117,6 +141,26 @@ def test_ai_passing_first_time_stops_after_one_round():
     assert res["first_candidate_passed"] and len(res["rounds"]) == 1
     req = client.requests[0]
     assert req["tool"]["name"] == "propose_fixturing" and "要加工的面：right" in req["user"]
+    assert "None" not in req["user"] and "孔距 50 × 50 mm" in req["user"]
+    bare = D.request(part("box-b"), P.Settings(), [], pitch_mm=None)
+    assert "None" not in bare["user"] and "（没给）" in bare["user"]
+
+
+def test_cli_keeps_going_when_one_part_errors(tmp_path, monkeypatch):
+    """网关出错的零件记为没过，其余照做，结果文件照写"""
+    import json
+
+    class Broken:
+        model = "x"
+
+        def complete(self, req):
+            raise RuntimeError("网关出错（测试）")
+
+    monkeypatch.setattr("ingest.llm_extract.RecordedClient", lambda *_a, **_k: Broken())
+    out = tmp_path / "r.json"
+    assert D.main(["--all", "-o", str(out)]) == 1
+    res = json.loads(out.read_text(encoding="utf-8"))
+    assert len(res) == 5 and all("网关出错" in r["error"] for r in res)
 
 
 def test_malformed_ai_candidate_is_recorded_not_crashing():

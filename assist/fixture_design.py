@@ -103,11 +103,19 @@ def _faces_text(part: P.PartDef) -> str:
     return json.dumps(rows, ensure_ascii=False)
 
 
-def request(part: P.PartDef, settings: P.Settings, history: list[dict], *, model: str = DEFAULT_MODEL) -> dict:
-    user = (f"零件：{part.name}；质量 {part.mass_kg} kg。\n"
+def _given(v, unit: str) -> str:
+    return f"{v:g} {unit}" if v is not None else "（没给）"
+
+
+def request(part: P.PartDef, settings: P.Settings, history: list[dict], *, model: str = DEFAULT_MODEL,
+            pitch_mm: tuple[float, float] | None = None) -> dict:
+    grid = f"孔距 {pitch_mm[0]:g} × {pitch_mm[1]:g} mm 的" if pitch_mm else ""
+    user = (f"零件：{part.name}；质量 {_given(part.mass_kg, 'kg')}。\n"
             f"这次装夹要加工的面：{'、'.join(part.machined) or '无'}。\n"
             f"零件的平面清单（零件坐标，mm；outward_normal 是外法向）：\n{_faces_text(part)}\n"
-            f"定位点离面边至少留 {settings.edge_margin_mm} mm；定位点可在面内挪动 {settings.slide_mm} mm 以便对上孔距 50 的底板。")
+            f"定位点离面边至少留 {_given(settings.edge_margin_mm, 'mm')}；"
+            f"定位点可在面内挪动 {_given(settings.slide_mm, 'mm')}，以便对上{grid}底板的孔位。"
+            f"每个候选的压紧点 1–{P.MAX_CLAMPS} 个。")
     for k, h in enumerate(history, 1):
         user += (f"\n\n第 {k} 轮你给的候选：{json.dumps(h['candidates'], ensure_ascii=False)}\n"
                  f"程序校核结果：\n" + "\n".join(f"- {c}" for c in h["feedback"]) + "\n请改一次：修正上面的问题，再给 1–3 个候选。")
@@ -131,11 +139,22 @@ def _evaluate_all(tool_input: Mapping, part, plates, stock, comps, settings) -> 
     return out
 
 
+def _pitch(plates) -> tuple[float, float] | None:
+    from engine.fixture.assemble import plate_info
+
+    try:
+        p = plate_info(plates[0])
+        return (p.px, p.py)
+    except (IndexError, KeyError, TypeError):
+        return None
+
+
 def design(part: P.PartDef, client, plates, stock, comps, settings: P.Settings, *, model: str = DEFAULT_MODEL) -> dict:
     """第一轮：AI 出候选、程序校核；没有一个过的，把原因交回 AI 改一次。返回每轮的候选与校核结果"""
     rounds, history = [], []
+    pitch = _pitch(plates)
     for _ in range(2):
-        r = client.complete(request(part, settings, history, model=model))
+        r = client.complete(request(part, settings, history, model=model, pitch_mm=pitch))
         evals = _evaluate_all(r.get("tool_input"), part, plates, stock, comps, settings)
         rounds.append({"provider": r.get("provider"), "model": r.get("model"), "candidates": evals})
         if any(e["passed"] for e in evals):
@@ -174,8 +193,18 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("给一个零件文件，或用 --all")
     results = []
     for path in paths:
-        res = design(load_part(path), client, plates, stock, comps, settings, model=model)
+        part = load_part(path)
+        try:
+            res = design(part, client, plates, stock, comps, settings, model=model)
+        except Exception as exc:  # noqa: BLE001  网关出错、回答被截断、模型没调工具：这个零件记为没过，接着做下一个
+            res = {"part": part.name, "rounds": [], "first_candidate_passed": False, "passed_after_revision": False,
+                   "error": str(exc)}
         results.append(res)
+        if a.out:                                       # 每做完一个零件就写一次，中途出错也留下已做的
+            a.out.write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        if "error" in res:
+            print(f"{res['part']}：出错，记为没过：{res['error']}", file=sys.stderr)
+            continue
         first = res["rounds"][0]["candidates"]
         print(f"{res['part']}：第一个候选{'直接过' if res['first_candidate_passed'] else '没过'}；"
               f"{'改一次后有候选过' if res['passed_after_revision'] else '改一次后仍没有候选过'}（共 {len(res['rounds'])} 轮）",
@@ -187,8 +216,6 @@ def main(argv: list[str] | None = None) -> int:
     k1 = sum(r["first_candidate_passed"] for r in results)
     k2 = sum(r["passed_after_revision"] for r in results)
     print(f"第一个候选直接过校核：{k1}/{n}；改一次后有候选过：{k2}/{n}", file=sys.stderr)
-    if a.out:
-        a.out.write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 0 if k2 == n else 1
 
 
