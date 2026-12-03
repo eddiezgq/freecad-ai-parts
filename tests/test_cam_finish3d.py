@@ -1,5 +1,6 @@
 """ADR-0168 三维精加工内核：精确刀位、沿线加密、自查、等高、平行（标准题见 ADR 第 7 节 1、2）"""
 
+import itertools
 import math
 
 import numpy as np
@@ -272,3 +273,63 @@ def test_path_moves_links_and_leads():
     i_far = pts.index(("feed", 0.0, 20.0, 0.0))
     assert pts[i_far - 1][0] == "feed" and pts[i_far - 1][1] < 0   # 圆弧从刀路后面下来
     assert F.moves_check(M, c, mv, 0.01, floor=-1) == []
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    P = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    faces = [(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]
+    return [[P[a], P[b], P[c]] for a, b, c in faces]
+
+
+def test_pencil_around_block_on_floor():
+    """清根（ADR-0168 第 7 节 5）：平板上立一个方块，R3 球头清根线绕方块一圈、离两面各 R（± tol），刀尖贴着平板；凸棱上不出清根线"""
+    T = np.array([[(-10, -10, 0), (30, -10, 0), (30, 30, 0)], [(-10, -10, 0), (30, 30, 0), (-10, 30, 0)]] + box(10, 20, 0, 20, 0, 10), float)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    L = F.pencil(M, c, (-10, -10), (30, 30), tol=0.01, floor=0.0)
+    assert len(L) == 1 and np.allclose(L[0][0], L[0][-1])          # 一圈闭环
+    P = L[0]
+    dx = np.maximum(np.maximum(10 - P[:, 0], P[:, 0] - 20), 0)
+    dy = np.maximum(np.maximum(-P[:, 1], P[:, 1] - 20), 0)
+    d = np.hypot(dx, dy)
+    assert np.abs(d - 3).max() <= 0.01 and np.abs(P[:, 2]).max() < 1e-9
+    assert np.hypot(*np.diff(P[:, :2], axis=0).T).sum() == pytest.approx(2 * (10 + 20) + 2 * math.pi * 3, rel=0.02)
+    assert F.check(M, c, L, 0.01, floor=0.0) == []
+
+
+def fillet_wall(rf=2.0):
+    """平底面 → 半径 rf 的内圆角 → 竖直壁（x = 10）→ 顶面 z = 10，沿 y 拉伸"""
+    prof = [(-10, 0), (10 - rf, 0)]
+    prof += [(10 - rf + rf * math.sin(a), rf - rf * math.cos(a)) for a in np.linspace(0, math.pi / 2, 25)[1:]]
+    prof += [(10, 10), (20, 10)]
+    T = []
+    for (x0, z0), (x1, z1) in itertools.pairwise(prof):
+        T += [[(x0, -10, z0), (x1, -10, z1), (x1, 30, z1)], [(x0, -10, z0), (x1, 30, z1), (x0, 30, z0)]]
+    return np.array(T)
+
+
+def test_pencil_fillet_bigger_and_smaller_ball():
+    """R2 内圆角：R3 球头（比圆角大）清根线在 x = 10 − 3、刀尖 z = 0；R1 球头（比圆角小）在圆角里滚得过去，不出清根线"""
+    M = F.Mesh(fillet_wall(2.0))
+    L = F.pencil(M, F.Cutter.from_spec(BALL), (-10, -10), (20, 30), tol=0.01)
+    assert len(L) == 1
+    mid = L[0][(L[0][:, 1] > -5) & (L[0][:, 1] < 25)]
+    assert np.abs(mid[:, 0] - 7).max() <= 0.01 and np.abs(mid[:, 2]).max() < 1e-9
+    assert F.pencil(M, F.Cutter.from_spec({"kind": "ballend", "d": 2}), (-10, -10), (20, 30), tol=0.01) == []
+
+
+def test_pencil_v_groove_offsets():
+    """45° V 形槽：清根线在槽底正上方，刀尖 z = R√2 − R；偏置 1 次在两侧各加一条"""
+    T = np.array([[(-20, -20, 20), (0, -20, 0), (0, 20, 0)], [(-20, -20, 20), (0, 20, 0), (-20, 20, 20)],
+                  [(0, -20, 0), (20, -20, 20), (20, 20, 20)], [(0, -20, 0), (20, 20, 20), (0, 20, 0)]], float)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    L = F.pencil(M, c, (-20, -20), (20, 20), tol=0.01)
+    assert len(L) == 1
+    mid = L[0][np.abs(L[0][:, 1]) < 15]
+    assert np.abs(mid[:, 0]).max() <= 0.01
+    assert np.abs(mid[:, 2] - (3 * math.sqrt(2) - 3)).max() <= 0.011
+    L3 = F.pencil(M, c, (-20, -20), (20, 20), tol=0.01, n_offsets=1, stepover=0.5)
+    xs = sorted(float(np.median(p[np.abs(p[:, 1]) < 15][:, 0])) for p in L3)
+    assert len(L3) == 3 and xs[0] == pytest.approx(-0.5, abs=0.02) and xs[2] == pytest.approx(0.5, abs=0.02)
+    assert F.check(M, c, L3, 0.01) == []

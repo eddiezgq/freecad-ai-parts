@@ -819,3 +819,172 @@ def moves_check(mesh: Mesh, c: Cutter, moves, tol: float, *, floor: float = -np.
     """动作表自查：切削和快移都按 check 查（快移碰零件也是撞刀）"""
     pts = [(m["x"], m["y"], m["z"]) for m in moves if m["t"] in ("feed", "rapid")]
     return check(mesh, c, np.array(pts, float), tol, floor=floor) if pts else []
+
+
+# ---------------------------------------------------------------- 清根（B7）
+def _chain(points: np.ndarray, link: float) -> list[np.ndarray]:
+    """散点串成折线：从只有一个近邻的点（端点）开始，每次走到最近的没走过的点（距离 ≤ link）"""
+    # 先合并挨得很近的点（横、竖两个方向的网格边会在同一处各找到一个点），免得串的时候来回跳
+    keep_pts: list[np.ndarray] = []
+    grid: dict[tuple[int, int], list[int]] = {}
+    r_merge = link / 6
+    for p in points:
+        cx, cy = math.floor(p[0] / r_merge), math.floor(p[1] / r_merge)
+        dup = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for k in grid.get((cx + dx, cy + dy), ()):
+                    if math.hypot(*(keep_pts[k] - p)) < r_merge:
+                        dup = True
+                        break
+        if not dup:
+            grid.setdefault((cx, cy), []).append(len(keep_pts))
+            keep_pts.append(p)
+    points = np.array(keep_pts)
+    n = len(points)
+    if n < 2:
+        return []
+    cell = link
+    key = {}
+    for i, (x, y) in enumerate(points):
+        key.setdefault((math.floor(x / cell), math.floor(y / cell)), []).append(i)
+
+    def near(i):
+        x, y = points[i]
+        cx, cy = math.floor(x / cell), math.floor(y / cell)
+        out = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for j in key.get((cx + dx, cy + dy), ()):
+                    if j != i:
+                        d = math.hypot(points[j][0] - x, points[j][1] - y)
+                        if d <= link:
+                            out.append((d, j))
+        return sorted(out)
+
+    nb = [near(i) for i in range(n)]
+    used = np.zeros(n, bool)
+    order = sorted(range(n), key=lambda i: len(nb[i]))        # 端点（近邻少）先开头
+    lines = []
+    for s in order:
+        if used[s]:
+            continue
+        line = [s]
+        used[s] = True
+        cur = s
+        while True:
+            back = points[cur] - points[line[-2]] if len(line) >= 2 else None
+            nxt = None
+            for _d, j in nb[cur]:
+                if used[j]:
+                    continue
+                if back is not None and float(np.dot(points[j] - points[cur], back)) <= 0:
+                    used[j] = True                    # 往回的点（同一处横竖两条网格边各找到的）：丢掉
+                    continue
+                nxt = j
+                break
+            if nxt is None:
+                break
+            used[nxt] = True
+            line.append(nxt)
+            cur = nxt
+        if len(line) >= 2:
+            if len(line) > 3 and math.hypot(*(points[line[0]] - points[line[-1]])) <= 2 * link:
+                line.append(line[0])                  # 首尾挨着：闭环
+            lines.append(points[line])
+    return lines
+
+
+def _crease_locate(mesh: Mesh, c: Cutter, A, B, tol: float, fl: float, h: float) -> np.ndarray:
+    """A、B 两点分在折痕两侧（接触面不同）：按法向二分到 tol/2，取刀位低的一端，再往低的一侧挪 tol/2"""
+    A, B = np.array(A, float), np.array(B, float)
+    na = drop(mesh, c, A)["normal"]
+    nb_ = drop(mesh, c, B)["normal"]
+    w = float(np.hypot(*(B[0] - A[0]))) if len(A) else h
+    for _ in range(max(1, math.ceil(math.log2(max(w / max(tol / 2, 1e-6), 2.0))))):
+        M = 0.5 * (A + B)
+        nm = drop(mesh, c, M)["normal"]
+        to_b = (nm * na).sum(-1) >= (nm * nb_).sum(-1)      # 中点法向更像 A 端的，折痕在中点和 B 之间
+        A = np.where(to_b[:, None], M, A)
+        B = np.where(to_b[:, None], B, M)
+        na = np.where(to_b[:, None], nm, na)
+        nb_ = np.where(to_b[:, None], nb_, nm)
+    # 取两端里刀位低的一端（陡壁处刀位面是“悬崖”：高的一侧是刀搭在棱上，低的一侧才是清根位置）
+    za = np.maximum(drop(mesh, c, A)["z"], fl)
+    zb = np.maximum(drop(mesh, c, B)["z"], fl)
+    low_a = (za <= zb)[:, None]
+    P = np.where(low_a, A, B)
+    u = P - np.where(low_a, B, A)
+    u /= np.maximum(np.hypot(u[:, 0], u[:, 1]), 1e-12)[:, None]
+    return P + u * (tol / 2)                             # 再往低的一侧挪 tol/2：相邻两点连线（弦）不会蹭到悬崖上面
+
+
+def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: float = 20.0, n_offsets: int = 0,
+           stepover: float | None = None, floor: float | None = None, min_length: float | None = None) -> list[np.ndarray]:
+    """清根（ADR-0168 第 2 节 5）：刀同时碰两个面的地方（相邻两刀位接触点法向夹角 > 双切角，且刀位面在这里是内凹折痕），
+    二分定到 tol，串成线，按 tol 加密；n_offsets > 0 时在两侧各加 n 条，间距 stepover。短于 min_length（缺省刀具半径）的线不要。"""
+    fl = mesh.zmin if floor is None else float(floor)
+    h = waterline_grid_step(c, tol, cap=0.25)
+    g = NodeGrid.cover(lo, hi, h, c.R + h)
+    cl = cl_grid(mesh, c, g)
+    N = cl["normal"]
+    cos_b = math.cos(math.radians(bitangency_deg))
+    on = cl["kind"] != 0
+    pts_a, pts_b = [], []
+    for axis in (0, 1):                                   # 0：x 方向相邻；1：y 方向相邻
+        if axis == 0:
+            a_sl, b_sl = (slice(None), slice(None, -1)), (slice(None), slice(1, None))
+        else:
+            a_sl, b_sl = (slice(None, -1), slice(None)), (slice(1, None), slice(None))
+        dot = (N[a_sl] * N[b_sl]).sum(-1)
+        hit = (dot < cos_b) & on[a_sl] & on[b_sl]
+        ii, jj = np.nonzero(hit)
+        if not len(ii):
+            continue
+        A = np.column_stack([g.x0 + jj * g.h, g.y0 + ii * g.h])
+        B = A + ((g.h, 0.0) if axis == 0 else (0.0, g.h))
+        pts_a.append(A)
+        pts_b.append(B)
+    if not pts_a:
+        return []
+    A, B = np.vstack(pts_a), np.vstack(pts_b)
+    # 内凹：两端接触点法向“相向”（(n_B − n_A)·(B − A) < 0）；凸棱上刀滚过去，法向是“相背”的
+    na = drop(mesh, c, A)["normal"]
+    nb_ = drop(mesh, c, B)["normal"]
+    keep = ((nb_[:, :2] - na[:, :2]) * (B - A)).sum(-1) < 0
+    A, B = A[keep], B[keep]
+    if not len(A):
+        return []
+    P = _crease_locate(mesh, c, A, B, tol, fl, h)
+    lines = _chain(P, 2.5 * h)
+    ml = c.R if min_length is None else float(min_length)
+    lines = [L for L in lines if np.hypot(*np.diff(L, axis=0).T).sum() >= ml]
+    # 加密：弦太长时（弦高超过 tol/4，绕凸角的清根线曲率半径约为刀具半径）在中点两侧重新找折痕
+    s_max = math.sqrt(2.0 * c.R * tol)
+    for _ in range(6):
+        more = False
+        for k, L in enumerate(lines):
+            seg = np.hypot(*np.diff(L, axis=0).T)
+            long_ = np.nonzero(seg > s_max)[0]
+            if not len(long_):
+                continue
+            more = True
+            Mxy = 0.5 * (L[long_] + L[long_ + 1])
+            t = (L[long_ + 1] - L[long_]) / seg[long_][:, None]
+            nrm = np.column_stack([-t[:, 1], t[:, 0]])
+            Q = _crease_locate(mesh, c, Mxy - h * nrm, Mxy + h * nrm, tol, fl, h)
+            lines[k] = np.insert(L, long_ + 1, Q, axis=0)
+        if not more:
+            break
+    so = stepover if stepover is not None else (cusp_stepover(c, 0.005) or 0.5 * c.R)
+    xy_lines = []
+    for L in lines:
+        xy_lines.append(L)
+        if n_offsets > 0 and len(L) >= 2:
+            t = np.gradient(L, axis=0)
+            t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-12)[:, None]
+            nrm = np.column_stack([-t[:, 1], t[:, 0]])
+            for k in range(1, int(n_offsets) + 1):
+                xy_lines.append(L + k * so * nrm)
+                xy_lines.append(L - k * so * nrm)
+    return refine_many(mesh, c, xy_lines, tol, floor=fl)
