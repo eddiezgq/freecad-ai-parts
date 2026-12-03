@@ -250,6 +250,18 @@
           ],
           "description": "法兰在哪：bottom 底法兰（缸体在法兰上面）、top 上法兰（缸体插进转接板的孔里，法兰压在转接板上）"
         },
+        "adapter_holes_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/table",
+          "description": "转接板（安装座）上装到孔系的孔，每行 [x mm, y mm]（相对元件中心）；不写时取转接板外形里所有对孔系的孔。上法兰缸体占了中心时用它只取两侧的孔"
+        },
+        "arm_bottom_height_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压缸：压臂底面最低（压紧行程走到底）离安装面的高度；与压紧螺钉伸出范围一起定压紧高度"
+        },
+        "contact_bolt_length_range_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "气动、液压缸：压紧螺钉伸出压臂底面的可调范围 [最短, 最长]；给了它，伸出量由拼装搜索按压紧面高度定，压紧发生在压紧行程中段"
+        },
         "plunger_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "液压支撑：柱塞直径"
