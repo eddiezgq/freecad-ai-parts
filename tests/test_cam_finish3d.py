@@ -273,6 +273,10 @@ def test_path_moves_links_and_leads():
     i_far = pts.index(("feed", 0.0, 20.0, 0.0))
     assert pts[i_far - 1][0] == "feed" and pts[i_far - 1][1] < 0   # 圆弧从刀路后面下来
     assert F.moves_check(M, c, mv, 0.01, floor=-1) == []
+    # 前道工序还留着料（零件网格看不见）：快移不低于进给高度，下面按下刀进给走
+    mv = F.path_moves(M, c, [a, far], safe=10, f=1000, f_plunge=300, link_max=1.0, lead_r=0.5, floor=-1, feed_plane=4.0)
+    assert min(m["z"] for m in mv if m["t"] == "rapid") == pytest.approx(4.0)
+    assert sum(1 for m in mv if m["t"] == "feed" and m["f"] == 300 and m["z"] == pytest.approx(0.5)) == 2
 
 
 def box(x0, x1, y0, y1, z0, z1):

@@ -94,7 +94,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
     mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=2 * so_, lead_r=so_,
-                       floor=floor, comment=f"{title} 行距 {so_:.3f}")
+                       floor=floor, comment=f"{title} 行距 {so_:.3f}",
+                       feed_plane=float(stock_hi_z) + 1.0 - off)     # 前道工序留的料零件网格看不见：快移只到毛坯顶面以上 1 mm
     bad = F3.moves_check(mesh, c, mv, tol, floor=floor)
     if bad:
         raise Finish3dError(f"{title}刀路自查有过切，不出程序：" + "；".join(bad))

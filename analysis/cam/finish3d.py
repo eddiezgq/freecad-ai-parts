@@ -748,9 +748,12 @@ def _lead(mesh: Mesh, c: Cutter, p: np.ndarray, d: np.ndarray, r: float, floor: 
 
 
 def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge: float, link_max: float,
-               lead_r: float = 0.0, floor: float = -np.inf, comment: str | None = None) -> list[dict]:
+               lead_r: float = 0.0, floor: float = -np.inf, comment: str | None = None,
+               feed_plane: float = -np.inf) -> list[dict]:
     """刀路折线（各自 (M,3)）→ 中间格式动作：第一条从安全高度下刀；相邻两条首尾距离不超过 link_max 且直线连过去不碰零件，
-    就贴着零件走过去（不抬刀）；否则退到安全高度再过去。进退刀用竖直面内的四分之一圆弧（半径 lead_r，碰零件就改直上直下）。"""
+    就贴着零件走过去（不抬刀）；否则退到安全高度再过去。进退刀用竖直面内的四分之一圆弧（半径 lead_r，碰零件就改直上直下）。
+    下刀：快移只到“进给高度”= max(进刀点 + 1, feed_plane)，再按下刀进给下去。零件上面还有前道工序留的料（开粗的台阶、余量），
+    零件网格看不见它们，调用方要把 feed_plane 设在毛坯顶面以上，免得快移切料。"""
     out: list[dict] = []
     if comment:
         out.append({"t": "comment", "text": comment})
@@ -778,7 +781,9 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             li = _lead(mesh, c, s, P[1] - s, lead_r, floor, out=False)
             first = li[0] if li else s
             out.append({"t": "rapid", "x": float(first[0]), "y": float(first[1]), "z": safe})
-            out.append({"t": "rapid", "x": float(first[0]), "y": float(first[1]), "z": float(first[2]) + 1.0})
+            zf = min(safe, max(float(first[2]) + 1.0, feed_plane))
+            if zf < safe:
+                out.append({"t": "rapid", "x": float(first[0]), "y": float(first[1]), "z": zf})
             out.append({"t": "feed", "x": float(first[0]), "y": float(first[1]), "z": float(first[2]), "f": f_plunge})
             for q in li[1:]:
                 out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f_plunge})
