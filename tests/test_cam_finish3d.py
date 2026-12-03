@@ -1,0 +1,197 @@
+"""ADR-0168 三维精加工内核：精确刀位、沿线加密、自查、等高、平行（标准题见 ADR 第 7 节 1、2）"""
+
+import math
+
+import numpy as np
+import pytest
+
+from analysis.cam import finish3d as F
+
+BALL = {"kind": "ballend", "d": 6}
+FLAT = {"kind": "endmill", "d": 6}
+BULL = {"kind": "bullnose", "d": 6, "corner_r": 1}
+
+
+def hemisphere(r=20.0, n=100, m=25):
+    tris = []
+    for i in range(m):
+        t0, t1 = math.pi / 2 * i / m, math.pi / 2 * (i + 1) / m
+        for j in range(n):
+            p0, p1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
+
+            def P(t, p):
+                return (r * math.cos(t) * math.cos(p), r * math.cos(t) * math.sin(p), r * math.sin(t))
+
+            a, b, c, d = P(t0, p0), P(t0, p1), P(t1, p1), P(t1, p0)
+            tris += [[a, b, c], [a, c, d]]
+    return np.array(tris)
+
+
+def heightfield(f, lo, hi, n):
+    xs = np.linspace(lo[0], hi[0], n + 1)
+    ys = np.linspace(lo[1], hi[1], n + 1)
+    X, Y = np.meshgrid(xs, ys)
+    Z = f(X, Y)
+    tris = []
+    for i in range(n):
+        for j in range(n):
+            a = (X[i, j], Y[i, j], Z[i, j])
+            b = (X[i, j + 1], Y[i, j + 1], Z[i, j + 1])
+            c = (X[i + 1, j + 1], Y[i + 1, j + 1], Z[i + 1, j + 1])
+            d = (X[i + 1, j], Y[i + 1, j], Z[i + 1, j])
+            tris += [[a, b, c], [a, c, d]]
+    return np.array(tris)
+
+
+def mold(X, Y):
+    """两个凸包一个凹坑（ADR-0167 的模具零件同类）"""
+    return (8 * np.exp(-((X - 25) ** 2 + (Y - 40) ** 2) / 120) + 6 * np.exp(-((X - 70) ** 2 + (Y - 30) ** 2) / 80)
+            - 7 * np.exp(-((X - 55) ** 2 + (Y - 60) ** 2) / 60))
+
+
+def brute(tri, c, p, n=40):
+    """密采样的“下界”：零件上采样点 q 的 q.z − h(d) 最大值（真值 ≥ 它，且只差采样误差）"""
+    best = -np.inf
+    for t in tri:
+        if np.hypot(*(t[:, :2].mean(0) - p)) > c.R + 3:
+            continue
+        u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n))
+        keep = u + v <= 1
+        q = t[0] + u[keep, None] * (t[1] - t[0]) + v[keep, None] * (t[2] - t[0])
+        d = np.hypot(q[:, 0] - p[0], q[:, 1] - p[1])
+        ok = d <= c.R
+        if ok.any():
+            best = max(best, float((q[ok, 2] - c.h(d[ok])).max()))
+    return best
+
+
+@pytest.mark.parametrize("spec", [BALL, FLAT, BULL])
+def test_drop_tilted_plane_exact(spec):
+    """斜面（与水平面夹角 θ）：刀尖 = 斜面在刀轴处的高度 + (R − rc)·tanθ + rc/cosθ − rc"""
+    th = math.radians(25)
+    big = 200.0
+    tri = np.array([[[-big, -big, -big * math.tan(th)], [big, -big, -big * math.tan(th)], [0, big, big * math.tan(th)]]])
+    c = F.Cutter.from_spec(spec)
+    P = np.random.default_rng(1).uniform(-20, 20, (200, 2))
+    d = F.drop(F.Mesh(tri), c, P)
+    ex = P[:, 1] * math.tan(th) + (c.R - c.rc) * math.tan(th) + c.rc / math.cos(th) - c.rc
+    assert np.abs(d["z"] - ex).max() < 1e-9
+    assert np.all(d["kind"] == 1)
+    assert np.allclose(F.slope_deg(d["normal"]), 25.0)
+
+
+@pytest.mark.parametrize("spec", [BALL, FLAT, BULL])
+def test_drop_hemisphere_analytic(spec):
+    """半球 R20：球头刀位在半径 23 的球面上；平底、牛鼻按接触在靠球心一侧手算；网格在真球面里面，只差小平面误差"""
+    T = hemisphere(20, 180, 90)
+    c = F.Cutter.from_spec(spec)
+    P = np.random.default_rng(0).uniform(-15, 15, (1500, 2))
+    z = F.drop(F.Mesh(T), c, P)["z"]
+    r = np.hypot(P[:, 0], P[:, 1])
+    if spec is BALL:
+        ex = np.sqrt(23 ** 2 - r ** 2) - 3
+    elif spec is FLAT:
+        ex = np.sqrt(400 - np.maximum(r - 3, 0) ** 2)
+    else:
+        ex = np.where(r <= 2, 20.0, np.sqrt(441 - (r - 2) ** 2) - 1)
+    err = z - ex
+    assert err.max() <= 1e-9            # 网格在真球面里面：不会比真值高
+    assert err.min() > -0.01            # 小平面误差（弦高 20·(1 − cos 1°) ≈ 0.003，加上接触偏移）
+
+
+@pytest.mark.parametrize("spec", [BALL, FLAT, BULL])
+def test_drop_matches_brute_force_on_rough_mesh(spec):
+    """起伏的网格（边、顶点接触多）：精确刀位 ≥ 密采样下界，且只高出采样误差"""
+    T = heightfield(lambda X, Y: 3 * np.sin(X / 2) * np.cos(Y / 3) + 0.5 * X, (0, 0), (12, 12), 6)
+    c = F.Cutter.from_spec(spec)
+    P = np.random.default_rng(2).uniform(3, 9, (12, 2))
+    z = F.drop(F.Mesh(T), c, P)["z"]
+    for p, zz in zip(P, z, strict=True):
+        b = brute(T, c, p)
+        assert zz >= b - 1e-9
+        assert zz - b < 0.05
+
+
+def test_radial_stock_grows_cutter():
+    c = F.Cutter.from_spec(FLAT, radial=0.3)
+    assert c.R == pytest.approx(3.3) and c.rc == pytest.approx(0.3)
+    with pytest.raises(ValueError):
+        F.Cutter.from_spec({"kind": "drill", "d": 6})
+
+
+def test_waterline_hemisphere_circles_climb():
+    """等高：半球上球头刀在 z 层的刀路是半径 √(23² − (z+3)²) 的圆，顺时针（零件在右手边 = 顺铣），自查无过切"""
+    T = hemisphere(20, 200, 60)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    tol = 0.01
+    lo, hi = M.bounds()
+    h = F.waterline_grid_step(c, tol)
+    g = F.NodeGrid.cover(lo, hi, h, c.R + h)
+    cl = F.cl_grid(M, c, g)
+    for z in (0.0, 8.0, 16.5):
+        loops = F.waterline(M, c, cl, g, z, tol)
+        assert len(loops) == 1
+        ring = loops[0]
+        assert np.allclose(ring[0], ring[-1])
+        r = np.hypot(ring[:, 0], ring[:, 1])
+        ex = math.sqrt(23 ** 2 - (z + 3) ** 2)
+        assert np.abs(r - ex).max() < 0.006
+        area = np.sum(ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1]) / 2
+        assert area < 0
+        assert F.check(M, c, ring, tol) == []
+
+
+def test_waterline_mold_closed_loops_no_gouge():
+    """模具（两凸包一凹坑）：每层都是闭环，凸包顺时针、凹坑逆时针（都是顺铣），自查无过切"""
+    T = heightfield(mold, (0, 0), (100, 80), 50)
+    M = F.Mesh(T)
+    c = F.Cutter.from_spec(BALL)
+    tol = 0.01
+    lo, hi = M.bounds()
+    h = F.waterline_grid_step(c, tol)
+    g = F.NodeGrid.cover(lo, hi, h, c.R + h)
+    cl = F.cl_grid(M, c, g)
+    # 凸包：z = 4（凸包 1 的刀位面在此层是一圈，凸包 2 也是）
+    loops = F.waterline(M, c, cl, g, 4.0, tol)
+    assert len(loops) == 2
+    for ring in loops:
+        assert np.allclose(ring[0], ring[-1])
+        assert np.sum(ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1]) < 0
+    # z = -4：一圈绕零件外缘（顺时针），一圈在凹坑里（外面是料，刀在坑里逆时针）
+    pit = F.waterline(M, c, cl, g, -4.0, tol)
+    assert len(pit) == 2
+    pit.sort(key=lambda r: np.ptp(r[:, 0]))
+    outer = pit[1]
+    assert np.sum(outer[:-1, 0] * outer[1:, 1] - outer[1:, 0] * outer[:-1, 1]) < 0
+    ring = pit[0]
+    assert np.sum(ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1]) > 0
+    assert abs(ring[:, 0].mean() - 55) < 1 and abs(ring[:, 1].mean() - 60) < 1
+    assert F.check(M, c, loops + pit, tol) == []
+
+
+@pytest.mark.parametrize("spec", [BALL, FLAT, BULL])
+def test_parallel_hemisphere_no_gouge(spec):
+    """平行：半球加平底座（floor 0），往复，按公差加密；自查无过切；人为压低一点能查出来"""
+    M = F.Mesh(hemisphere())
+    c = F.Cutter.from_spec(spec)
+    paths = F.parallel(M, c, (-23, -23), (23, 23), stepover=1.0, tol=0.01, floor=0.0)
+    assert len(paths) == 47
+    assert paths[0][0, 0] < paths[0][-1, 0] and paths[1][0, 0] > paths[1][-1, 0]   # 往复
+    assert F.check(M, c, paths, 0.01, floor=0.0) == []
+    mid = paths[23]
+    assert len(mid) > 92                 # 弯处自动加密（初始间距 0.5 → 47 mm 是 93 点）
+    bad = [p.copy() for p in paths]
+    bad[23][len(bad[23]) // 2, 2] -= 0.2
+    assert F.check(M, c, bad, 0.01, floor=0.0)
+
+
+def test_parallel_keep_mask_splits_lines():
+    M = F.Mesh(hemisphere())
+    c = F.Cutter.from_spec(BALL)
+    paths = F.parallel(M, c, (-23, -23), (23, 23), stepover=2.0, tol=0.02, floor=0.0,
+                       keep=lambda P: np.hypot(P[:, 0], P[:, 1]) > 10)
+    # 穿过中间那几条被挖掉一段，变成两段
+    assert len(paths) > 24
+    for p in paths:
+        assert np.all(np.hypot(p[:, 0], p[:, 1]) > 9.9)
