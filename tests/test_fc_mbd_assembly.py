@@ -441,3 +441,35 @@ def test_load_drive_takes_a_function_like_a_motor_curve(env):
     w = np.radians(data["measures"]["speed_J1"]["values"])
     assert w == pytest.approx(w0 * (1 - np.exp(-t / tau)), rel=1e-5, abs=1e-6)
     assert ST._load_component(2.0, -1.0) == -2.0 and ST._load_component("time", 0.0) == 0.0
+
+
+def test_joint_load_between_two_moving_parts_acts_on_both(env):
+    """负载加在两个运动零件之间的运动副上（同 Adams SFORCE）：作用—反作用。曲柄绕 J1、连杆绕 J2，J2 上加力矩，
+    无重力：J1 绕轴方向不传力矩，整个系统绕 J1 轴的角动量保持 0"""
+    from freecad_addon.core import mbd_study as ST
+
+    e = env
+    frame = box(e, "Frame", (20, 20, 20), (-60, -60, -10), material=False)
+    crank = box(e, "Crank", (100, 10, 10), (0, -5, -5))
+    rod = box(e, "Rod", (200, 10, 10), (100, -5, -5))
+    ground(e, frame)
+    joint(e, "J1", 1, frame, crank, (0, 0, 0))
+    joint(e, "J2", 1, crank, rod, (100, 0, 0))
+    e["doc"].recompute()
+    drives = [{"joint": "J2", "kind": "load", "value": "0.5*STEP(time, 0, 0, 0.2, 1)"}]
+    model, _ = ST.make_model(e["asm"], drives, {"type": "dynamic", "end_time_s": 0.5, "output_steps": 50},
+                             gravity_mm_s2=[0, 0, 0])
+    loads = {f["id"]: f for f in model["forces"]}
+    assert loads["load_J2"]["body"] == "Rod" and loads["load_J2_r"]["body"] == "Crank"
+    assert loads["load_J2_r"]["tz_n_m"] == "-((0.5*STEP(time, 0, 0, 0.2, 1)))"
+    data = run(model)
+    bodies = {b["id"]: b for b in model["bodies"]}
+    L = np.zeros(len(data["times_s"]))
+    for bid, b in bodies.items():
+        r = np.array(data["bodies"][bid]["cm_mm"]) * 1e-3
+        v = np.array(data["bodies"][bid]["v_mm_s"]) * 1e-3
+        w = np.radians(np.array(data["bodies"][bid]["w_deg_s"]))[:, 2]
+        L += b["mass_kg"] * (r[:, 0] * v[:, 1] - r[:, 1] * v[:, 0]) + b["inertia_kg_m2"]["izz"] * w
+    w_rod = np.radians(np.array(data["bodies"]["Rod"]["w_deg_s"]))[:, 2]
+    assert abs(w_rod[-1]) > 1.0                       # 真的转起来了
+    assert np.abs(L).max() < 1e-6 * np.abs(bodies["Rod"]["inertia_kg_m2"]["izz"] * w_rod).max() + 1e-12

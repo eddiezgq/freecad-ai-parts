@@ -66,6 +66,10 @@ def joint_measures(model) -> list[dict]:
 
 
 
+
+def _neg(v):
+    return f"-({v})" if isinstance(v, str) else -v
+
 def _load_component(value, c):
     """负载沿运动副轴的一个分量：数直接乘；函数（字符串，可用时间和测量量，如电机特性 20*(1 - speed_CrankBearing/360)）
     写成 (函数)*c——对标 Adams 运动副上的单分量力 / 力矩（SFORCE），0.7.3 补"""
@@ -96,12 +100,18 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
             on, sign = (j["body_j"], 1.0) if j["body_j"] != "ground" else (j["body_i"], -1.0)
             ax = j["axis"]
             comp = [_load_component(d["value"], sign * c) for c in ax]
-            if j["type"] == "translational":
-                loads.append({"id": f"load_{d['joint']}"[:64], "type": "force", "body": on, "frame": "body",
-                              "point_mm": list(j["point_mm"]), "fx_n": comp[0], "fy_n": comp[1], "fz_n": comp[2]})
-            else:
-                loads.append({"id": f"load_{d['joint']}"[:64], "type": "torque", "body": on, "frame": "body",
-                              "tx_n_m": comp[0], "ty_n_m": comp[1], "tz_n_m": comp[2]})
+            other = j["body_i"] if on == j["body_j"] else j["body_j"]
+            # 作用—反作用（同 Adams 运动副上的 SFORCE）：另一侧不是机架时加大小相等、方向相反的一份。
+            # 运动副轴在两侧构件上都固定（转动、移动副），起始时构件坐标与地面平行，所以两侧都按各自构件坐标写同一个轴
+            pairs = [(on, comp, "")] + ([(other, [_neg(x) for x in comp], "_r")] if other != "ground" else [])
+            for body, cc, sfx in pairs:
+                lid = f"load_{d['joint']}"[:62] + sfx
+                if j["type"] == "translational":
+                    loads.append({"id": lid, "type": "force", "body": body, "frame": "body",
+                                  "point_mm": list(j["point_mm"]), "fx_n": cc[0], "fy_n": cc[1], "fz_n": cc[2]})
+                else:
+                    loads.append({"id": lid, "type": "torque", "body": body, "frame": "body",
+                                  "tx_n_m": cc[0], "ty_n_m": cc[1], "tz_n_m": cc[2]})
             continue
         j = joints.get(d["joint"])
         if j is None:
