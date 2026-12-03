@@ -140,7 +140,7 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
             pin_diameter_mm: float | None = None, pin_land_width_mm: float | None = None,
             v_angle_deg: float | None = None, v_width_mm: float | None = None, clamping_force_n: float | None = None,
             clamping_force_condition: str | None = None, clamp_reach_mm: float | None = None,
-            max_load_n: float | None = None, faces: tuple[str, ...] = ("front",)) -> dict:
+            clamp_height_range_mm: tuple[float, float] | None = None, max_load_n: float | None = None, faces: tuple[str, ...] = ("front",)) -> dict:
     """生成一个元件（组件 dict，合乎 schema/component.schema.json 与 fixture_element 品类）。
 
     长、宽、高为外形（高 = 安装面到工作面）。种类专属参数只在给出时写入；定位销须给销径，菱形销还须给圆弧带宽，
@@ -207,6 +207,14 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
             raise FixtureError("只有压紧件有压紧距离")
         _positive(clamp_reach_mm=clamp_reach_mm)
         params["clamp_reach_mm"] = _pv(float(clamp_reach_mm), "人给的压紧点到安装孔中心距离"); extra["reach"] = clamp_reach_mm
+    if clamp_height_range_mm is not None:
+        if kind not in ("clamp_strap", "side_clamp", "toggle_clamp"):
+            raise FixtureError("只有压紧件有压紧高度范围")
+        lo, hi = (float(x) for x in clamp_height_range_mm)
+        if not 0 < lo <= hi:
+            raise FixtureError("压紧高度范围要满足 0 < 最小 ≤ 最大")
+        params["clamp_height_range_mm"] = _pv([lo, hi], "人给的压紧高度范围（压紧点离元件安装面的高度）")
+        extra["chr"] = [lo, hi]
     if max_load_n is not None:
         _positive(max_load_n=max_load_n)
         params["max_load_n"] = _pv(float(max_load_n), "人给的允许载荷"); extra["load"] = max_load_n
@@ -267,6 +275,8 @@ def regenerate(comp: Mapping) -> dict:
             kw[name] = p[name]
     if "height_range_mm" in p:
         kw["height_range_mm"] = tuple(p["height_range_mm"])
+    if "clamp_height_range_mm" in p:
+        kw["clamp_height_range_mm"] = tuple(p["clamp_height_range_mm"])
     if "clamping_force_n" in p:
         kw["clamping_force_n"] = p["clamping_force_n"]
         kw["clamping_force_condition"] = comp["params"]["clamping_force_n"].get("condition")
