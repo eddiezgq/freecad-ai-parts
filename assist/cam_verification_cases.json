@@ -2212,6 +2212,46 @@
     "en": "Two posts, same numbers, one folder: four files, none overwritten"
    },
    "source": "CAM 书附录 F.33.3；ADR-0163 第 5 节 / CAM book appendix F.33.3; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-265",
+   "test": "tests/test_cam_sheet_0163.py::test_offsets_and_work_coords_from_program_text",
+   "category": "post",
+   "title": {
+    "zh": "H、D 与坐标系从程序正文读：注释里的不算，车床 Tttoo 后两位是刀补号，G50、G500 不是坐标系",
+    "en": "H, D and the work coordinate system are read from the program text: comments do not count, a lathe Tttoo's last two digits are the offset, G50 and G500 are not coordinate systems"
+   },
+   "source": "CAM 书附录 F.33.3–F.33.4；ADR-0163 第 5 节 / CAM book appendix F.33.3–F.33.4; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-266",
+   "test": "tests/test_cam_sheet_0163.py::test_card_turn_stock_zero_offsets_no_inspection",
+   "category": "post",
+   "title": {
+    "zh": "车削工艺卡：毛坯 Ø44 × 157、每个程序一行工件零点、刀补号列在 D；没有检验计划写“未知”",
+    "en": "Turning card: stock Ø44 × 157, one work-zero row per program, offsets under D; no inspection plan → \"unknown\""
+   },
+   "source": "CAM 书附录 F.33.3–F.33.4；ADR-0163 第 5 节 / CAM book appendix F.33.3–F.33.4; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-267",
+   "test": "tests/test_cam_sheet_0163.py::test_card_mill_g54_h_and_inspection_plan",
+   "category": "post",
+   "title": {
+    "zh": "铣削工艺卡：G54、H01 / H02；检验计划列特性与公差，量具、频次没填就空着",
+    "en": "Milling card: G54, H01 / H02; inspection plan lists characteristics and tolerances, gauge and frequency left blank when not filled"
+   },
+   "source": "CAM 书附录 F.33.3–F.33.4；ADR-0163 第 5 节 / CAM book appendix F.33.3–F.33.4; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-268",
+   "test": "tests/test_cam_sheet_0163.py::test_routing_records_per_setup",
+   "category": "post",
+   "title": {
+    "zh": "工时导出：每次装夹一条记录（机床、程序时间与 time_model、文件名与 SHA-256、刀具、版本、指纹）；没给准备时间不写、来源记 unknown",
+    "en": "Time export: one record per setup (machine, program time with time_model, file name and SHA-256, tools, version, fingerprint); no setup time → not written, source unknown"
+   },
+   "source": "CAM 书附录 F.33.3–F.33.4；ADR-0163 第 5 节 / CAM book appendix F.33.3–F.33.4; ADR-0163 section 5"
   }
  ]
 }

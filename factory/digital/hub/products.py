@@ -30,6 +30,7 @@ create table if not exists fap_product (
 """
 CODE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
 _REGISTERED = set()
+_CAM = {}          # 问渠CAM 导出的工序记录（ADR-0163 第 5 节）：{自制件: [{operation, minutes, machine, sha256, …}]}
 _PROCESS = {}      # 登记产品的自制件给出的粗基准与装夹（ADR-0062）：工厂起草工艺规程时用
 _RAW = {}          # 登记产品带来的新原材料（物料编号 → 物料定义）：再次转为生产物料时一并发给 ERP，ERP 换过库也能补建
 
@@ -48,12 +49,25 @@ def buy_code(component_id):
     return re.sub(r"[^A-Z0-9.-]", "-", str(component_id).split(".")[-1].upper())[:40]
 
 
-def _routing(rows, what):
+def _routing(rows, what, cam=None):
+    """工艺路线 [[工序, 分钟]]；也认问渠CAM 导出的工序记录 {operation, minutes, …}（ADR-0163 第 5 节）：
+    工厂只取工序与分钟，其余（机床、准备时间与来源、程序文件与 SHA-256、刀具、版本、指纹）原样记进 cam 列表"""
     out = []
     for r in rows or []:
-        if not isinstance(r, (list, tuple)) or len(r) != 2:
-            raise ProductError("{} 的工序须为 [工序, 分钟]".format(what))
-        op, mins = str(r[0]), float(r[1])
+        if isinstance(r, dict):
+            if "operation" not in r or "minutes" not in r:
+                raise ProductError("{} 的工序记录须有 operation、minutes".format(what))
+            r_ = [r["operation"], r["minutes"]]
+            if cam is not None:
+                cam.append(dict(r))
+        elif isinstance(r, (list, tuple)) and len(r) == 2:
+            r_ = r
+        else:
+            raise ProductError("{} 的工序须为 [工序, 分钟] 或问渠CAM 的工序记录".format(what))
+        try:
+            op, mins = str(r_[0]), float(r_[1])
+        except (TypeError, ValueError):
+            raise ProductError("{} 的工序工时不是数".format(what)) from None
         if op not in F.OPERATIONS:
             raise ProductError("{} 的工序“{}”不是工厂现有工序（可用：{}）".format(what, op, "、".join(F.OPERATIONS)))
         if mins <= 0:
@@ -76,7 +90,7 @@ def build(design, extra=None):
     made = extra.get("made_parts", design.get("made_parts")) or []
     assy = _routing(extra.get("assembly_routing", design.get("assembly_routing")), "成品 {}".format(code))
     purchase = extra.get("purchase") or {}
-    suppliers, items, routings, boms, process = {}, {}, {}, [], {}
+    suppliers, items, routings, boms, process, cam = {}, {}, {}, [], {}, {}
     children = []
     for r in design["bom"]:
         cid = r["component_id"]
@@ -118,7 +132,10 @@ def build(design, extra=None):
         if rq <= 0:
             raise ProductError("自制件 {} 的毛坯用量须大于 0".format(mc))
         rt = "RT-" + mc
-        routings[rt] = _routing(m.get("routing"), "自制件 {}".format(mc))
+        recs = []
+        routings[rt] = _routing(m.get("routing"), "自制件 {}".format(mc), recs)
+        if recs:
+            cam[mc] = recs
         items[mc] = {"item_code": mc, "item_name": str(m.get("name") or mc)[:140], "kind": "make", "uom": "Nos",
                      "price": None, "supplier": None, "description": str(m.get("material") or "")}
         boms.append({"item": mc, "routing": rt, "items": [[rc, rq]]})
@@ -135,7 +152,7 @@ def build(design, extra=None):
     return {"code": code, "design": design["code"], "revision": design.get("revision"), "name": design.get("name"),
             "suppliers": [{"key": k, "supplier_group": F.SUPPLIER_GROUP, **v} for k, v in suppliers.items()],
             "items": [{**it, "item_group": F.KIND_GROUP[it["kind"]]} for it in items.values()],
-            "routings": routings, "boms": boms, "process": process,
+            "routings": routings, "boms": boms, "process": process, "cam": cam,
             "operations": {op: F.OPERATIONS[op] for rows in routings.values() for op, _ in rows},
             "warnings": ["{} 交期待确认（没填采购提前期）".format(s["name"]) for s in suppliers.values() if s["lead"] is None]}
 
@@ -156,6 +173,7 @@ def merge(spec):
     for b in spec["boms"]:
         F.BOMS[b["item"]] = (b["routing"], [tuple(c) for c in b["items"]])
     _PROCESS.update(spec.get("process") or {})
+    _CAM.update(spec.get("cam") or {})
     _REGISTERED.update(it["item_code"] for it in spec["items"] if it["kind"] in ("fg", "make"))
     _REGISTERED.add(spec["code"])
 
@@ -163,6 +181,11 @@ def merge(spec):
 def process_hint(item):
     """登记产品的自制件给出的粗基准与装夹 {datum?, clamping?}（ADR-0062），没有时 {}。"""
     return dict(_PROCESS.get(item) or {})
+
+
+def cam_records(item):
+    """自制件的问渠CAM 工序记录（程序文件、SHA-256、准备时间与来源……），没有时 []"""
+    return [dict(r) for r in _CAM.get(item) or []]
 
 
 def is_product(code):

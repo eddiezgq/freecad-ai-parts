@@ -228,3 +228,57 @@ def save(result: dict, out_dir, *, draft_doc: dict | None = None, lang: str = "z
             if p:
                 files.append(p)
     return files
+
+
+SETUP_SOURCES = ("human", "history")
+
+
+def routing(result: dict, operation, *, setup_min=None, setup_source: str | None = None) -> list[dict]:
+    """工时导出（ADR-0163 第 5 节，书 33-④）：每次装夹（每个正式程序）一条工序记录，给数字工厂的 routing。
+    operation：工厂的工序名（一个，或每次装夹一个的列表）；setup_min：准备时间（分钟，一个或每次装夹一个），
+    setup_source：准备时间从哪来——human（人填）/ history（历史值）；没给准备时间就不写，来源记 unknown。
+    记录里 minutes 是程序时间（单件，分钟），带 time_model（lower_bound = 没算加减速，只是下限）；费率、成本由工厂算。
+    兼容旧格式：工厂只认 operation、minutes 时，等于旧的 [工序, 分钟]。"""
+    pend = unconfirmed(result)
+    if pend:
+        raise StudyError(f"还有 {len(pend)} 项未知项没逐条确认，不导出工时")
+    progs = result["data"]["programs"]
+    if not progs or any(not p.get("release") for p in progs):
+        raise StudyError("有程序没出正式程序，不导出工时（工时要对得上放行的程序文件）")
+    n = len(progs)
+
+    def per(v, what):
+        vs = list(v) if isinstance(v, (list, tuple)) else [v] * n
+        if len(vs) != n:
+            raise StudyError(f"{what}要一个，或每次装夹一个（共 {n} 次装夹）")
+        return vs
+
+    ops = per(operation, "工序名")
+    if any(not str(o or "").strip() for o in ops):
+        raise StudyError("工序名不能空（写工厂现有的工序）")
+    sms = per(setup_min, "准备时间")
+    if any(v is not None for v in sms):
+        if setup_source not in SETUP_SOURCES:
+            raise StudyError("给了准备时间就要写来源：human（人填）或 history（历史值）")
+        if any(v is not None and (not isinstance(v, (int, float)) or isinstance(v, bool) or not v >= 0) for v in sms):
+            raise StudyError("准备时间要是不小于 0 的分钟数")
+    setup = result.get("setup") or {}
+    mtools = (setup.get("machine_sim") or {}).get("tools") or {}
+    from analysis.cam import progsheet as PS
+
+    lathe = result["data"].get("mode") != "mill"
+    out = []
+    for p, op, sm in zip(progs, ops, sms, strict=True):
+        rel, t = p["release"], p.get("time") or {}
+        used = sorted(PS.offsets(rel["text"], lathe=lathe))
+        rec = {"operation": str(op).strip(), "minutes": round(float(t["total_s"]) / 60.0, 3),
+               "machine": result["data"]["machine"]["id"], "program": rel.get("number", p.get("number")),
+               "program_s": float(t["total_s"]), "time_model": t.get("time_model", "lower_bound"),
+               "file": cam.program_filename(setup.get("item"), p), "sha256": rel["sha256"],
+               "tools": [{"t": k, **({"tool": mtools[str(k)]["tool"]} if str(k) in mtools else {})} for k in used],
+               "cam_version": rel.get("cam_version"), "fingerprint": rel.get("fingerprint"),
+               "setup_source": setup_source if sm is not None else "unknown"}
+        if sm is not None:
+            rec["setup_min"] = float(sm)
+        out.append(rec)
+    return out

@@ -4524,5 +4524,18 @@
 "改弹簧": "Edit spring",
 "测量没有参数可改；要换点就删掉重加。不参加计算可以去掉“Active”勾。": "A measure has no parameters to edit; to change its points, delete it and add it again. Untick “Active” to leave it out of the analysis.",
 "分析类型：kinematic dynamic static static_then_dynamic linear static_then_linear": "Analysis type: kinematic dynamic static static_then_dynamic linear static_then_linear",
-"问渠动力学：设置没存进文档：{}\n": "WenQuest Dynamics: settings were not saved in the document: {}\n"
+"问渠动力学：设置没存进文档：{}\n": "WenQuest Dynamics: settings were not saved in the document: {}\n",
+"X0 在轴线，Z0 在零件右端面": "X0 on the axis, Z0 at the part's right face",
+"X0 在轴线，Z0 在零件右端面（毛坯右端在 Z{}）": "X0 on the axis, Z0 at the part's right face (stock right end at Z{})",
+"Z0 在上表面（毛坯顶面 Z{}）；毛坯 X {}～{}、Y {}～{}": "Z0 at the top face (stock top Z{}); stock X {} to {}, Y {} to {}",
+"{} × {} × 高未填": "{} × {} × height not given",
+"Ø{} × 长度未填": "Ø{} × length not given",
+"{}要一个，或每次装夹一个（共 {} 次装夹）": "{}: give one, or one per setup ({} setups)",
+"准备时间": "Setup time",
+"工序名": "Operation name",
+"准备时间要是不小于 0 的分钟数": "Setup time must be minutes, not less than 0",
+"工序名不能空（写工厂现有的工序）": "Operation name cannot be empty (use an operation the factory has)",
+"有程序没出正式程序，不导出工时（工时要对得上放行的程序文件）": "Some programs were not released; times are not exported (they must match released program files)",
+"给了准备时间就要写来源：human（人填）或 history（历史值）": "A setup time needs its source: human (typed in) or history (historical value)",
+"还有 {} 项未知项没逐条确认，不导出工时": "{} unknown items are not yet confirmed one by one; times are not exported"
 }
