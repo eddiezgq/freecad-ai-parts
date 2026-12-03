@@ -179,6 +179,46 @@
         "support_load_table": {
           "$ref": "../common/param-value.schema.json#/$defs/table",
           "description": "液压支撑的承载表：每行 [压力 MPa, 承载力 N]"
+        },
+        "swing_stroke_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "转角缸的转角行程：压臂边转边升（降）的那段行程，在压紧行程之前"
+        },
+        "body_height_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压元件：缸体顶面离安装面的高度（液压支撑的柱塞从这里伸出；转角缸、直压缸的缸体高即元件的高）"
+        },
+        "body_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压元件：圆柱缸体的直径（方块缸体不写，外形按长 × 宽）"
+        },
+        "flange_thickness_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压元件：底部法兰的厚度（法兰外形按长 × 宽；圆柱缸体坐在法兰上）"
+        },
+        "rod_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压缸：活塞杆直径"
+        },
+        "arm_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压缸：压臂宽度"
+        },
+        "arm_thickness_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压缸：压臂厚度"
+        },
+        "contact_bolt_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压缸：压紧螺钉直径"
+        },
+        "contact_bolt_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "气动、液压缸：压紧螺钉伸出压臂底面的长度（不写表示压臂直接压）"
+        },
+        "plunger_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "液压支撑：柱塞直径"
         }
       },
       "additionalProperties": false

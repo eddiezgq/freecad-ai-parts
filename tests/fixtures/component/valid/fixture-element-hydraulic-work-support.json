@@ -103,6 +103,24 @@
         "method": "computed",
         "confidence": 1.0,
         "reviewed": false
+      },
+      "body_height_mm": {
+        "value": 45,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "plunger_diameter_mm": {
+        "value": 16,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
       }
     },
     "ports": [

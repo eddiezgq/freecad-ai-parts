@@ -137,6 +137,87 @@
         "method": "computed",
         "confidence": 1.0,
         "reviewed": false
+      },
+      "swing_stroke_mm": {
+        "value": 10,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "body_height_mm": {
+        "value": 70,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "body_diameter_mm": {
+        "value": 50,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "flange_thickness_mm": {
+        "value": 15,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "rod_diameter_mm": {
+        "value": 25,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "arm_width_mm": {
+        "value": 25,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "arm_thickness_mm": {
+        "value": 25,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "contact_bolt_diameter_mm": {
+        "value": 8,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "contact_bolt_length_mm": {
+        "value": 15,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
       }
     },
     "ports": [

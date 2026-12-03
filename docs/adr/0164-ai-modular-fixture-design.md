@@ -323,6 +323,7 @@
   - 转角 `swing_angle_deg`、转向 `swing_direction`；
   - 允许臂长 `arm_length_range_mm`；
   - 液压支撑承载表 `support_load_table`：每行 [压力 MPa, 承载力 N]。
+  - 外形（2026-12-03 Eddie 看了第一版视频：“液压缸是方块吗”，补上真实外形）：转角行程 `swing_stroke_mm`、缸体高 `body_height_mm`、圆柱缸体直径 `body_diameter_mm`、底部法兰厚 `flange_thickness_mm`（法兰外形按长 × 宽）、活塞杆直径 `rod_diameter_mm`、压臂宽 `arm_width_mm`、压臂厚 `arm_thickness_mm`、压紧螺钉直径 `contact_bolt_diameter_mm` 和伸出长 `contact_bolt_length_mm`、液压支撑柱塞直径 `plunger_diameter_mm`。厂商样本都给这些尺寸。缺哪项就不画那一部分；拼装要用的（活塞杆、压臂、转角缸的转角行程）缺了，这个缸不用，写明缺什么，不用假设值顶替。
   - 参数值结构加了“数表”一种值（每行若干数字，列的含义和单位由参数说明写定）。
   - 标准单位加了压力 MPa（`_mpa`）和角度“度”（`_deg`，已有字段在用）。
 - **夹紧力怎么算**：
