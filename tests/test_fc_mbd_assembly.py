@@ -329,7 +329,8 @@ def test_elements_are_document_objects_saved_in_the_file(env, tmp_path):
     with pytest.raises(ValueError, match="已经有"):
         MD.add_element(st, spring, model)
     MD.save_settings(st, [{"joint": "Guide", "kind": "load", "value": 2.0}],
-                     {"type": "static", "end_time_s": 2.0, "output_steps": 50}, "-z", 9.81, {})
+                     {"type": "static", "end_time_s": 2.0, "output_steps": 50, "integrator": "Radau", "rtol": 1e-9,
+                      "max_step_s": 0.002}, "-z", 9.81, {})
     e["doc"].recompute()
     assert all(not o.Shape.isNull() for o in MD.elements(st))          # 视图里有弹簧螺旋线、力箭头、测量线
     path = str(tmp_path / "hang.FCStd")
@@ -342,6 +343,7 @@ def test_elements_are_document_objects_saved_in_the_file(env, tmp_path):
     assert st is not None and [o.ElementId for o in MD.elements(st)] == ["spring1", "dist1", "force1"]
     s = MD.settings(st)
     assert s["drives"] == [{"joint": "Guide", "kind": "load", "value": 2.0}] and s["end_time_s"] == 2.0
+    assert (s["integrator"], s["rtol"], s["atol"], s["max_step_s"]) == ("Radau", 1e-9, 0.0, 0.002)   # 0.7.3 求解器设置
     model, _ = ST.make_model(asm, [], {"type": "static"})
     els = MD.to_elements(st, model, MP.grounded_members(asm))
     got = {x["id"]: x for x in els}

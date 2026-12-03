@@ -18,6 +18,9 @@ from assist.i18n import tr as T
 from assist.i18n import tr_block
 from freecad_addon.core import mbd_study as ST
 
+INTEGRATORS = (("auto", "自动（按模型挑，刚时自动换 Radau）"), ("DOP853", "DOP853 显式"), ("Radau", "Radau 隐式（刚系统）"),
+               ("BDF", "BDF 隐式变阶（刚系统）"), ("HHT", "HHT 隐式（柔性体、梁）"))
+
 
 class _TrLabel(QtWidgets.QLabel):
     """显示前按界面语言翻的标签（状态栏、核查结论；ADR-0102 第 2 步）"""
@@ -189,16 +192,34 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.kind.addItem(label, k)
         self.end = QtWidgets.QLineEdit("1")
         self.steps = QtWidgets.QLineEdit("100")
-        self.integ = QtWidgets.QComboBox()
-        for k, label in (("auto", "自动（按模型建议）"), ("DOP853", "DOP853 显式"), ("HHT", "HHT 隐式（硬系统）")):
-            self.integ.addItem(label, k)
-        self.integ.setToolTip("有柔性零件、梁元件的硬系统用 HHT；一般机构、冲击接触用 DOP853。自动时按模型建议（ADR-0098）")
         form.addRow("重力", gw)
         form.addRow("分析", self.kind)
-        form.addRow("积分器", self.integ)
         form.addRow("时长 s", self.end)
         form.addRow("输出点数", self.steps)
         l2.addLayout(form)
+        # 求解器设置（问渠 CAD 0.7.3 第 2.3 行，对标 Adams 的 Solver Settings：积分器、误差、最大步长；存进文档）
+        solver = QtWidgets.QGroupBox("求解器设置")
+        sf = QtWidgets.QFormLayout(solver)
+        self.integ = QtWidgets.QComboBox()
+        for k, label in INTEGRATORS:
+            self.integ.addItem(label, k)
+        self.integ.setToolTip("自动：按模型挑，算的过程中发现系统刚（衰减很快）会自动换成隐式 Radau。"
+                              "一般机构、冲击接触用 DOP853；刚的系统（陡电机特性、大阻尼、硬弹簧）用 Radau 或 BDF；"
+                              "柔性体、梁用 HHT（ADR-0098）")
+        self.rtol = QtWidgets.QLineEdit()
+        self.rtol.setPlaceholderText("缺省（1e-8；HHT 1e-6）")
+        self.rtol.setToolTip("相对误差：每一步的误差估计不超过 rtol × |量| + atol。越小越准、越慢；基准题 Andrews 机构 1e-8 时角度差 4.5e-7 rad，1e-10 时 1.7e-9 rad")
+        self.atol = QtWidgets.QLineEdit()
+        self.atol.setPlaceholderText("缺省（1e-10；HHT 1e-9）")
+        self.atol.setToolTip("绝对误差：量接近 0 时起作用（单位是 m、rad、m/s……）")
+        self.max_step = QtWidgets.QLineEdit()
+        self.max_step.setPlaceholderText("不限")
+        self.max_step.setToolTip("最大步长 s（同 Adams HMAX）：短时冲击、接触只在很短距离里出现时，限一下免得一步跨过去（ADR-0171）")
+        sf.addRow("积分器", self.integ)
+        sf.addRow("相对误差", self.rtol)
+        sf.addRow("绝对误差", self.atol)
+        sf.addRow("最大步长 s", self.max_step)
+        l2.addWidget(solver)
         self.flexparts = QtWidgets.QTableWidget(0, 2)
         self.flexparts.setHorizontalHeaderLabels(["零件", "按柔性体算（选材料）"])
         self.flexparts.verticalHeader().setVisible(False)
@@ -408,6 +429,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 w.setCurrentIndex(i)
         self.end.setText(f"{st['end_time_s']:g}")
         self.steps.setText(str(st["output_steps"]))
+        for w, k in ((self.rtol, "rtol"), (self.atol, "atol"), (self.max_step, "max_step_s")):
+            w.setText(f"{st[k]:g}" if st.get(k) else "")
         self.g.setText(f"{st['gravity_m_s2']:g}")
         for d in st["drives"]:
             v = d["value"]
@@ -456,6 +479,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.end.setText(f"{an.get('end_time_s', 1.0):g}")
         self.steps.setText(str(an.get("output_steps", 100)))
         self.integ.setCurrentIndex(max(self.integ.findData(an.get("integrator", "auto")), 0))
+        for w, k in ((self.rtol, "rtol"), (self.atol, "atol"), (self.max_step, "max_step_s")):
+            w.setText(f"{an[k]:g}" if an.get(k) else "")
         self.cands.setRowCount(0)
         self.drives.setRowCount(0)
         self.flexparts.setRowCount(0)
@@ -711,7 +736,25 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         an = {"type": self.kind.currentData(), "end_time_s": end, "output_steps": steps}
         if self.integ.currentData() != "auto":
             an["integrator"] = self.integ.currentData()
+        an.update(self.solver_settings())
         return drives, an
+
+    def solver_settings(self):
+        """求解器设置框 → analysis 里的 rtol、atol、max_step_s（空 = 缺省，不写）"""
+        out = {}
+        for w, k, name, hi in ((self.rtol, "rtol", "相对误差", 0.01), (self.atol, "atol", "绝对误差", 0.01),
+                               (self.max_step, "max_step_s", "最大步长", None)):
+            txt = w.text().strip()
+            if not txt:
+                continue
+            try:
+                v = float(txt)
+            except ValueError as exc:
+                raise ValueError(f"{name}要是数字") from exc
+            if not v > 0 or (hi is not None and v > hi):
+                raise ValueError(f"{name}要大于 0" + (f"、不超过 {hi:g}" if hi is not None else ""))
+            out[k] = v
+        return out
 
     # ------------------------------------------------------------ 力元与测量（0.7.2）
 
@@ -1024,15 +1067,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                     MF.make_flexible(model, objs, flex)
                 from analysis.mbd.dae import advise
 
-                why = advise.apply(model)                  # 柔性零件定下来以后再建议积分器
+                # 柔性零件定下来以后再建议积分器。只取理由、不写进模型：写进去求解器就当成用户指定，
+                # 不再自动识别刚性换 Radau（0.7.3；run_model 没写积分器时自己按同一建议挑）
+                why = None if model["analysis"].get("integrator") else (advise.suggest(model) or {}).get("reason")
                 with SV.live(live_cb, every_s=0.03):
                     data, msgs = ST.run(model)
                 if meshes:                                 # 0.7.1：齿轮啮合力补进轴承反力（对标 Adams 齿轮副）
                     from analysis.mbd.assembly import mesh_forces
 
                     msgs = list(msgs) + mesh_forces(model, data, meshes)
-                integ = model["analysis"].get("integrator")
-                note = [f"积分器 {integ}：{why}。"] if why else ([f"积分器 {integ}。"] if integ else [])
+                integ = model["analysis"].get("integrator") or ((data.get("solver") or {}).get("integrator") if why else None)
+                note = [f"积分器 {integ}：{why}。"] if why and integ else ([f"积分器 {integ}。"] if integ else [])
                 out = {"ok": True, "model": model, "data": data, "messages": note + list(msgs)}
             except Exception as exc:  # noqa: BLE001 — 交给界面显示
                 out = {"ok": False, "messages": [str(exc)]}
@@ -1051,8 +1096,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             _drives, an = self.settings()
             model = copy.deepcopy(self.model_file)
             model["analysis"] = {**(model.get("analysis") or {}), **an}
-            if "integrator" not in an:
-                model["analysis"].pop("integrator", None)
+            for k in ("integrator", "rtol", "atol", "max_step_s"):      # 窗口里空着 = 用缺省
+                if k not in an:
+                    model["analysis"].pop(k, None)
             mbd_edition.gate(model)
         except (ValueError, mbd_edition.NeedsPro) as exc:
             self.status.setText(str(exc))
@@ -1066,10 +1112,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             try:
                 from analysis.mbd.dae import advise
 
-                why = advise.apply(model)
+                why = None if model["analysis"].get("integrator") else (advise.suggest(model) or {}).get("reason")
                 data, msgs = ST.run(model, base)
-                integ = model["analysis"].get("integrator")
-                note = [f"积分器 {integ}：{why}。"] if why else ([f"积分器 {integ}。"] if integ else [])
+                integ = model["analysis"].get("integrator") or ((data.get("solver") or {}).get("integrator") if why else None)
+                note = [f"积分器 {integ}：{why}。"] if why and integ else ([f"积分器 {integ}。"] if integ else [])
                 out = {"ok": True, "model": model, "data": data, "messages": note + list(msgs)}
             except Exception as exc:  # noqa: BLE001 — 交给界面显示
                 out = {"ok": False, "messages": [str(exc)]}

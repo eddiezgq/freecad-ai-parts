@@ -28,7 +28,7 @@ PHI_TOL = 1e-9             # 约束残差上限（m 或无量纲），比核查�
 H_MIN = 1e-12
 
 
-def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=None, t0=0.0):
+def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=None, t0=0.0, max_step=None):
     if not -1 / 3 - 1e-12 <= alpha <= 0:
         raise S.SolveError("HHT 的 α 要在 −⅓ 到 0 之间")
     rtol = 1e-6 if rtol is None else rtol
@@ -156,6 +156,9 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
     breaks = [b for b in S.time_breaks(sysm) if b[1] > t0 and b[0] < t0 + t_end]
     must = sorted({x for b in breaks for x in b if t0 < x < t0 + t_end})
     stats["time_breaks"] = must
+    if max_step:                                   # ADR-0171：用户的最大步长（Adams HMAX）
+        h_free = min(h_free, float(max_step))
+        stats["max_step_s"] = float(max_step)
     while k <= steps:
         if S.stop_requested():
             stats["stopped"] = S._user_stop(t)
@@ -291,6 +294,8 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
             k += 1
         grow = min(2.0, 0.8 * err ** (-1 / 3)) if err > 0 else 2.0
         h_free = max((max(h, h_free) if landing else h) * min(grow, 1.0 if landing else grow), H_MIN)
+        if max_step:
+            h_free = min(h_free, float(max_step))
     if ctrl:
         ctrl.close()
     return rec, {"dof": dof, "redundant": [sysm.rows[j].label for j in drop], **stats}
