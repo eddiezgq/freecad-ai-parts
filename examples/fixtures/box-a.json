@@ -1,0 +1,19 @@
+{
+ "name": "箱体 A",
+ "boxes": [
+  [
+   0,
+   0,
+   0,
+   150,
+   100,
+   80
+  ]
+ ],
+ "faces": "auto",
+ "machined": [
+  "back"
+ ],
+ "mass_kg": 9.4,
+ "operation": "铣后面 150×80 的平面"
+}

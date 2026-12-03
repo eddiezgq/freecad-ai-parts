@@ -1,0 +1,62 @@
+name: AI 装夹候选验收（手动运行）
+
+# ADR-0164 第 5 步：用真实模型给 5 个测试零件（examples/fixtures/）出装夹候选，程序校核，没过的改一次；
+# 第一个候选直接过校核的比例写进运行摘要。录制推到新分支 m50/fixture-rec-<provider>-<运行号>，由人或 Claude 开 PR 合并。
+# 密钥用仓库 demo 环境里已有的，不经过对话、不写进仓库。国内部署用已备案模型（deepseek），国外用 Claude。
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "用哪家模型（claude / deepseek）"
+        required: true
+        default: claude
+        type: choice
+        options: [claude, deepseek]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fixture-ai-eval
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: demo
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      PROVIDER: ${{ inputs.provider || 'claude' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: 安装依赖
+        run: pip install -e ".[dev,llm]"
+      - name: 出候选、校核并录制
+        run: |
+          set +e
+          python -m assist.fixture_design --all --record --provider "$PROVIDER" -o result.json 2> log.txt
+          code=$?
+          set -e
+          { echo "## AI 装夹候选（$PROVIDER）"; echo; echo '```'; cat log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat log.txt
+          echo "退出码 $code（1 = 改一次后仍有零件没有候选过；录制照样提交，便于分析）"
+      - name: 推到新分支
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="m50/fixture-rec-${PROVIDER}-${GITHUB_RUN_ID}"
+          git checkout -b "$branch"
+          mkdir -p tests/recordings/fixture_design/results
+          if [ -f result.json ]; then cp result.json "tests/recordings/fixture_design/results/${PROVIDER}-${GITHUB_RUN_ID}.json"; fi
+          git add -A tests/recordings/fixture_design
+          if git diff --cached --quiet; then echo "没有新录制"; exit 0; fi
+          git commit -m "M50: AI 装夹候选录制（${PROVIDER}，运行 ${GITHUB_RUN_ID}）" -m "由 .github/workflows/fixture-ai-eval.yml 生成"
+          git push origin "$branch"
+          echo "录制已推到分支 $branch（用 GITHUB_TOKEN 推的分支不会自动跑 CI，开 PR 后手动触发一次）" >> "$GITHUB_STEP_SUMMARY"

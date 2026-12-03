@@ -1,0 +1,20 @@
+{
+ "name": "箱体 C（高）",
+ "boxes": [
+  [
+   0,
+   0,
+   0,
+   120,
+   80,
+   100
+  ]
+ ],
+ "faces": "auto",
+ "machined": [
+  "back",
+  "right"
+ ],
+ "mass_kg": 7.5,
+ "operation": "铣后面和右端面"
+}
