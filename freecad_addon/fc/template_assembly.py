@@ -87,6 +87,8 @@ def to_assembly(doc, group: str, label: str | None = None):
     gpart = asm.newObject("Part::Feature", "Base")
     gpart.Label = f"{grp.Label} · 底座"
     gpart.Shape = _shape(base)
+    if getattr(gpart, "ViewObject", None) is not None:
+        gpart.ViewObject.DisplayMode = "Shaded"
     gnd = jg.newObject("App::FeaturePython", "GroundedJoint")
     JO.GroundedJoint(gnd, gpart)
 
@@ -107,8 +109,11 @@ def to_assembly(doc, group: str, label: str | None = None):
             p.addProperty(typ, prop, "AI Parts", "质量属性（来自模板，问渠动力学直接用）")
             setattr(p, prop, val)
         rgba = next((g.rgba for g in body.geoms if g.rgba[3] > 0), None)
-        if rgba and getattr(p, "ViewObject", None) is not None:
-            p.ViewObject.ShapeColor = tuple(rgba[:3])
+        vo = getattr(p, "ViewObject", None)
+        if vo is not None:
+            if rgba:
+                vo.ShapeColor = tuple(rgba[:3])
+            vo.DisplayMode = "Shaded"              # 网格转来的面很多，带边线显示全是三角形边
         parts[b["id"]] = p
 
     kinds = {"revolute": 1, "translational": 3, "fixed": 0}
