@@ -4781,5 +4781,6 @@
 "、不超过 {}": " and at most {}",
 "最大步长": "Max step",
 "负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）": "Load: torque N·m (revolute) or force N (prismatic) along the joint axis, right-hand rule; a number or a function (time and measures allowed, e.g. a motor curve 20*(1 - speed_joint/360))",
-"按“停止”停下了，结果只到停下的时刻。": "Stopped with “Stop”: results end at that moment."
+"按“停止”停下了，结果只到停下的时刻。": "Stopped with “Stop”: results end at that moment.",
+"有实体接触 {}：接触硬、零件轻，显式积分器步长被接触卡住，用 HHT 隐式（同 Adams 缺省用隐式 GSTIFF）；接触不光滑，容差 1e-8": "Solid contact {}: stiff contact on light parts holds the explicit integrator's step down, so implicit HHT is used (like Adams' default implicit GSTIFF); contact is not smooth, tolerance 1e-8"
 }

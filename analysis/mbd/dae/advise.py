@@ -64,7 +64,7 @@ def suggest(model: dict) -> dict:
     solid_c = [c["id"] for c in model.get("contacts", []) if {c.get("geometry_i"), c.get("geometry_j")} & solid]
     if solid_c and not flex and not beams and not fs:     # ADR-0173：实体接触多点、硬，显式步长被接触卡住
         return {"integrator": "HHT", "rtol": 1e-8, "atol": 1e-10,
-                "reason": f"有实体接触 {'、'.join(solid_c[:3])}{' 等' if len(solid_c) > 3 else ''}：接触硬、零件轻，"
+                "reason": f"有实体接触 {', '.join(solid_c)}：接触硬、零件轻，"
                           "显式积分器步长被接触卡住，用 HHT 隐式（同 Adams 缺省用隐式 GSTIFF）；接触不光滑，容差 1e-8"}
     if not flex and not beams:
         if fs:
