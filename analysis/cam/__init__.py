@@ -977,9 +977,8 @@ def _b_turn(setup, mach, prog, sc):
     return {**prog, "ops": ops, "cycles": False}, {**mach, "bturn": lens}, beta
 
 
-def nose_radii(setup) -> dict:
-    """车刀刀尖圆弧半径 {刀号: rε}：按整机仿真设置里刀号对应的刀具库刀具（刀片 nose_radius_mm）。
-    没对应上的刀按尖刀算（与以前一样）；刀尖圆弧补偿与仿真都用这个值（ADR-0106 Q2 第 4 步）。"""
+def lib_tools(setup) -> dict:
+    """整机仿真设置里刀号对应的刀具库刀具 {刀号: 刀具}；没对应上的刀不在里面（整机仿真会报）"""
     ms = setup.get("machine_sim") or {}
     given = ms.get("tools") or {}
     if not given:
@@ -987,16 +986,62 @@ def nose_radii(setup) -> dict:
     from analysis.cam import tools as TL
 
     lib = TL.load(ms["tool_library"]) if ms.get("tool_library") else TL.load()
-    out = {}
     ids = {t["id"]: t for t in lib["tools"]}
-    for k, v in given.items():
-        tool = ids.get(v.get("tool"))
-        if tool is None:                     # 刀具库里没有：整机仿真会报
-            continue
+    return {int(k): ids[v.get("tool")] for k, v in given.items() if v.get("tool") in ids}
+
+
+def nose_radii(setup) -> dict:
+    """车刀刀尖圆弧半径 {刀号: rε}：按整机仿真设置里刀号对应的刀具库刀具（刀片 nose_radius_mm）。
+    没对应上的刀按尖刀算（与以前一样）；刀尖圆弧补偿与仿真都用这个值（ADR-0106 Q2 第 4 步）。"""
+    out = {}
+    for k, tool in lib_tools(setup).items():
         r = (tool.get("insert") or {}).get("nose_radius_mm")
         if r is not None and tool.get("kind") in ("turn", "bore"):
-            out[int(k)] = float(r)
+            out[k] = float(r)
     return out
+
+
+def turn_power_items(setup, ctx, sc, built, ap_sim):
+    """这次装夹各道车削工序的功率、扭矩项（M49 P1 包 C，书 F.1.3 第 7 条、F.4.3 第 1、3、5 条）→ (items, 没算的工序名)。
+    粗车、精车的 a_p 取仿真量出的最大值；切槽、切断、端面槽按直角切削（a_p = 刃宽）；镗孔 a_p 取设定值；
+    每项带这道工序切到的最大直径 d（算扭矩）；车刀的主偏角、钻头的顶角取刀具库（没对应上刀具库按 90°、不计顶角）。
+    车螺纹每刀切削面积在变，没算，列为待确认"""
+    tl = lib_tools(setup)
+
+    def kr(n):
+        v = ((tl.get(n) or {}).get("insert") or {}).get("cutting_edge_angle_deg")
+        return {"kr_deg": float(v)} if v else {}
+
+    stock_d, tgt = ctx["stock_d"], sc["tgt"]
+    items, skipped = [], []
+    for spec, c, op in built:
+        k, title = spec["kind"], op["title"]
+        if k == "rough":
+            items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": max(ap_sim.get(1, 0.0), 1e-3), "d": stock_d, **kr(1)}))
+        elif k == "finish":
+            items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": max(ap_sim.get(2, 0.0), 1e-3),
+                                          "d": max(d for _z, d in tgt), **kr(2)}))
+        elif k == "groove":
+            gv = sc["grooves"][spec["i"]]
+            items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": float(gv["tool_w"]),
+                                          "d": P.d_at(tgt, gv["z"] - gv["width"] / 2)}))
+        elif k == "part":
+            items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": float(sc["parting"].get("tool_w") or 3.0), "d": stock_d}))
+        elif k == "face_groove":
+            fg = sc["face_grooves"][spec["i"]]
+            w = float(fg.get("tool_w") or (float(fg["d_out"]) - float(fg["d_in"])) / 2)
+            items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": w, "d": float(fg["d_out"])}))
+        elif k == "drill":
+            tip = (tl.get(5) or {}).get("tip_angle_deg")
+            items.append((title, "drill", {"vc": c["vc"], "f": c["f"], "d": float(sc["bore"]["drill_d"]),
+                                           "rpm": float(op["spindle"]["rpm"]), **({"tip_deg": float(tip)} if tip else {})}))
+        elif k == "bore":
+            b = sc["bore"]
+            dmax = (max(float(d) for _z, d in b["profile"]) if b.get("profile") else max(float(d) for d, _L in b["segments"]))
+            items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": float(c["ap"]), "d": dmax, **kr(6)}))
+        else:
+            skipped.append(title)
+    return items, skipped
 
 
 def _raw(mach, cid=1):
@@ -1309,6 +1354,7 @@ def _turn(setup, mach):
         sync_info: list = []
         tg = {"outer": tgt, "grooves": [], "threads": []}
         cuts = {}
+        built: list = []
         noses = nose_radii(setup)
 
         def cut_of(spec, sc=sc, noses=noses):
@@ -1337,6 +1383,7 @@ def _turn(setup, mach):
                 sync_info.append({"tv": tv_, "rpm": float(b["op"]["spindle"]["rpm"]), "side": side,
                                   "run_in": max(2 * tv_.get("starts", 1) * tv_["pitch"], _heights(c)["clear"])})
             tools_sim.update(b["tools"])
+            built.append((spec, c, b["op"]))
             for key, v in b["target"].items():
                 tg[key] = (tg.get(key) or []) + v if isinstance(v, list) and key != "inner" else v
             cuts[spec["kind"]] = c
@@ -1395,14 +1442,11 @@ def _turn(setup, mach):
         if s.get("face_left", 0) > 0.01:
             checks.append({"line": None, "level": "error", "text": "端面没车干净"})
         ap = {t: max((m.get("ap", 0.0) for m in parsed["moves"] if m["tool"] == t), default=0.0) for t in (1, 2)}
-        items = []
-        if "rough" in cuts:
-            items.append(("粗车", "turn", {"vc": cuts["rough"]["vc"], "f": cuts["rough"]["f"], "ap": max(ap[1], 1e-3)}))
-        if "finish" in cuts:
-            items.append(("精车", "turn", {"vc": cuts["finish"]["vc"], "f": cuts["finish"]["f"], "ap": max(ap[2], 1e-3)}))
-        pw, pdet = power.check(setup.get("kienzle"), mach, items)
+        items, skipped = turn_power_items(setup, ctx, sc, built, ap)
+        pw, pdet = power.check(setup.get("kienzle"), mach, items, skipped)
         checks += pw
-        ck_checks, ck_detail = _chuck_clamp(setup, mach, ctx, sc, prog, items, twin and side == "left")
+        ck_checks, ck_detail = _chuck_clamp(setup, mach, ctx, sc, prog, [it for it in items if it[0] in ("粗车", "精车")],
+                                            twin and side == "left")
         checks += ck_checks
         out = {"title": title, "side": side, "number": prog["number"], "gcode": g, "time": tm, "checks": checks,
                "sim": {"dev_min_mm": round(s.get("dev_min", 0.0), 4), "dev_max_mm": round(s.get("dev_max", 0.0), 4),
@@ -1536,7 +1580,7 @@ def _mill(setup, mach):
             mv = P.drill([tuple(p) for p in f["points"]], depth, round(d, 3) if depth > 3 * d else 0.0, feed)
             tools[n] = {"kind": "drill", "d": d}
             name = f"钻孔 Ø{d:g}"
-            items.append((name, "drill", {"vc": c["vc"], "f": c["f"], "d": d}))
+            items.append((name, "drill", {"vc": c["vc"], "f": c["f"], "d": d, "rpm": rpm}))
         elif kind == "slot":
             c = _cut(f.get("cut"), DEFAULT_CUT["slot"])
             d = float(f.get("tool_d") or f["width"])
@@ -1545,7 +1589,7 @@ def _mill(setup, mach):
             mv = P.mill_slot(f["a"], f["b"], float(f["width"]), depth, d, c["ap"], feed, feed)
             tools[n] = {"kind": "endmill", "d": d}
             name = f"铣槽 宽 {f['width']:g}"
-            items.append((name, "mill", {"fz": c["fz"], "ap": min(c["ap"], depth), "ae": d, "d": d, "vf": feed}))
+            items.append((name, "mill", {"fz": c["fz"], "ap": min(c["ap"], depth), "ae": d, "d": d, "vf": feed, "rpm": rpm}))
         elif kind in ("pocket", "contour"):
             c = _cut(f.get("cut"), DEFAULT_CUT["endmill"])
             x0, y0, x1, y1 = (float(v) for v in f["rect"])
@@ -1570,7 +1614,7 @@ def _mill(setup, mach):
                 name = "铣外轮廓"
                 ae = max(0.1, min(d, x0 - box[0], y0 - box[1], box[2] - x1, box[3] - y1))
             tools[n] = {"kind": "endmill", "d": d}
-            items.append((name, "mill", {"fz": c["fz"], "ap": min(ap, depth), "ae": ae, "d": d, "vf": feed}))
+            items.append((name, "mill", {"fz": c["fz"], "ap": min(ap, depth), "ae": ae, "d": d, "vf": feed, "rpm": rpm}))
         else:
             raise SetupError(f"第 {n} 项类型 {kind!r} 不认识：slot、pocket、contour、holes")
         f["tool_d"] = d
@@ -1617,6 +1661,48 @@ MOVE_KEYS = {"rapid": ("x", "y", "z"), "feed": ("x", "y", "z", "f"), "drill": ("
              "tap": ("x", "y", "z", "r", "pitch"), "comment": ("text",)}
 
 
+def program_power_items(parsed, tools, info):
+    """程序模式的功率、扭矩项（M49 P1 包 C，书 F.11.3 第 2 条）：每段按仿真量出的切深 a_p、切宽 a_e，
+    f_z 由进给、转速、齿数得出，平均切屑厚度按精确式（书 (4.4.3)）；每把刀取功率最大的那一段，报行号。
+    钻头按进给与转速算每转进给。齿数没写、球头 / 倒角 / 丝锥 / 螺纹铣刀、仿真没量切深（倾斜面）的刀：报待确认。
+    → (items, 待确认条目)"""
+    best, unk, cut_tools = {}, [], set()
+    for mv in parsed["moves"]:
+        if mv["t"] == "rapid" or not mv.get("f") or not mv.get("rpm"):
+            continue
+        t = mv["tool"]
+        tl = tools.get(t)
+        if tl is None:
+            continue
+        rpm, F = float(mv["rpm"]), float(mv["f"])
+        vf = F * rpm if mv.get("per_rev") else F
+        if tl["kind"] == "drill":
+            x = {"vc": math.pi * tl["d"] * rpm / 1000.0, "f": vf / rpm, "d": tl["d"], "rpm": rpm,
+                 **({"tip_deg": float(info[t]["tip_angle_deg"])} if (info.get(t) or {}).get("tip_angle_deg") else {})}
+            key = ("drill", x["f"] * x["vc"])
+        elif tl["kind"] in ("endmill", "bullnose") and mv.get("ap") and mv.get("ae"):
+            cut_tools.add(t)
+            z = (info.get(t) or {}).get("flutes")
+            if not z:
+                continue
+            x = {"fz": vf / (rpm * int(z)), "ap": float(mv["ap"]), "ae": float(mv["ae"]), "d": tl["d"], "vf": vf, "rpm": rpm}
+            key = ("mill", power.milling_kw(1.0, 0.0, x["fz"], x["ap"], x["ae"], x["d"], x["vf"]))
+        else:
+            continue
+        if t not in best or key[1] > best[t][1]:
+            best[t] = (key[0], key[1], x, mv["line"])
+    items = []
+    for t, (kind, _v, x, line) in sorted(best.items()):
+        nm = (info.get(t) or {}).get("name") or ""
+        items.append((f"T{t} {nm}（最大处第 {line} 行）", kind, x))
+    for t in sorted(cut_tools - set(best)):
+        unk.append({"line": None, "level": "unknown", "text": f"T{t}：刀具没写齿数，切削功率与扭矩没算"})
+    for t in sorted(set(tools) - set(best) - cut_tools):
+        if any(mv["tool"] == t and mv["t"] != "rapid" for mv in parsed["moves"]):
+            unk.append({"line": None, "level": "unknown", "text": f"T{t}：这种刀（或这种刀路）的切削功率与扭矩没算"})
+    return items, unk
+
+
 def _program(setup, mach):
     """中间格式程序（ADR-0104：FreeCAD CAM 的 2.5 轴刀路换过来，freecad_addon/fc/cam_fc.py）→ 同一套仿真、整机仿真、后处理"""
     if mach["kind"] != "mill":
@@ -1626,7 +1712,7 @@ def _program(setup, mach):
     ops = prog.get("ops") or []
     if not ops:
         raise SetupError("program 里没有工序")
-    tools = {}
+    tools, tnames = {}, {}
     for k, op in enumerate(ops, 1):
         t = op.get("tool") or {}
         if "n" not in t or not t.get("d"):
@@ -1652,6 +1738,7 @@ def _program(setup, mach):
                 raise SetupError(f"第 {k} 道工序的 {mv['t']} 动作缺 {', '.join(x for x in need if mv.get(x) is None)}")
         tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
                               **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d") if t.get(k) is not None}}
+        tnames.setdefault(int(t["n"]), {k: t[k] for k in ("name", "flutes", "tip_angle_deg") if t.get(k) is not None})
     mach = _with_home_z(mach, setup.get("machine_sim") or {})
     s5 = [op for op in ops if op.get("simul5")]
     if s5 and not ((mach.get("model") or {}).get("features") or {}).get("rtcp"):
@@ -1717,8 +1804,11 @@ def _program(setup, mach):
     checks += [c for c in cl if c["level"] != "error"]
     if not setup.get("machine_sim"):
         checks += [c for c in cl if c["level"] == "error"]
+    p_items, p_unk = program_power_items(parsed, tools, tnames)
+    pw, pdet = power.check(setup.get("kienzle"), mach, p_items)
+    checks += pw + p_unk
     out = {"title": prog.get("title") or "外来刀路", "number": prog["number"], "gcode": g, "time": tm, "checks": checks,
-           "power": {"status": "unknown"}, "sim": {"ap_max_mm": round(s["ap_max"], 3), "cell_mm": round(s["h"], 4),
+           "power": pdet, "sim": {"ap_max_mm": round(s["ap_max"], 3), "cell_mm": round(s["h"], 4),
                                                    **({"removed_mm3": round(s["removed_mm3"], 1)} if "removed_mm3" in s else {}),
                                                    **({"adaptive": adaptive} if adaptive else {})},
            "tools": {str(k): v for k, v in tools.items()}, "generator": prog.get("generator", ""),
@@ -1844,6 +1934,7 @@ def _millturn(setup, mach):
         extra += [c for c in mres["issues"] if c["level"] == "error"]
         checks.append({"line": None, "level": "unknown",
                        "text": "车铣的铣削段在车完的外形上按三向 dexel 算去料：每段切深、切宽没量，刀杆与剩余材料的碰撞没查"})
+    checks.append({"line": None, "level": "unknown", "text": "车铣复合程序的切削功率与主轴扭矩没算"})     # 不静默（书 F.4.3 附带观察③）
     out = {"title": prog.get("title") or "车铣", "number": prog["number"], "gcode": g, "time": tm, "checks": checks,
            "power": {"status": "unknown"}, "sim": {"mill_removed_mm3": round(mres["removed_mm3"], 1), "profile": prof},
            "replay_in": {"kind": "turn", "stock": st, "tools": {str(k): v for k, v in turn_tools.items()},
@@ -1940,6 +2031,7 @@ def _check(setup, mach):
     if msim_on and not parsed["lathe"]:             # 铣床给了整机仿真：行程按机床坐标由整机仿真查，程序坐标的比法不再报
         checks[:] = [c for c in checks if not (c["level"] == "unknown" and "按程序坐标比的" in c["text"])]
     tm = sim.timing(parsed, mach)
+    checks.append({"line": None, "level": "unknown", "text": "程序检查不知道材料、刀具齿数与切宽，切削功率与主轴扭矩没算"})
     out = {"title": "检查", "gcode": text, "time": tm, "checks": checks, "power": {"status": "unknown"},
            "tools_used": parsed["tools"], "moves": len(parsed["moves"])}
     stock = setup.get("stock")

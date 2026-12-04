@@ -361,8 +361,18 @@ def thin_chip(op, tool, iso, params, ae):
     return p, notes
 
 
+def _part_stock_d(part):
+    """车削毛坯直径（同 analysis.cam.turn_context：stock_d_mm，没给按最大直径 + 4 取整）；读不出 → None"""
+    if part.get("stock_d_mm"):
+        return float(part["stock_d_mm"])
+    ds = [float(d) for d, _L in part.get("segments") or []] + [float(d) for _t, d in part.get("profile") or []]
+    return float(math.ceil(max(ds) + 4)) if ds else None
+
+
 def _fit_power(part, tool, iso, p):
-    """粗车参数按机床主电机降到 80% 以内（Kienzle，ADR-0059）：先降 vc、再降 f，都不低于样本下限；够不着就照原样，算的时候报出来"""
+    """粗车参数按机床主轴降到 80% 以内（Kienzle，ADR-0059；M49 P1 包 C，书 F.4.3 第 1、2 条）：
+    先看扭矩（毛坯直径上 M = F_c·d/2000）：扭矩受限时降 v_c 没用，先降 f、再降 a_p，都不低于样本下限；
+    再看功率：先降 vc、再降 f。机床没写效率按 η = 1 算（只保证不必然超额定，实际还要按实机效率核）。够不着就照原样，算的时候报出来"""
     from analysis.cam import machines
     from analysis.cam import power as PW
 
@@ -372,18 +382,39 @@ def _fit_power(part, tool, iso, p):
     except Exception:  # noqa: BLE001
         return p, []
     c = TL.cutting_for(tool, iso) or {}
-    if r is None or "power_kw" not in m or "eff" not in m or not c.get("vc_m_min") or not c.get("f_mm_rev"):
+    if r is None or "power_kw" not in m or not c.get("vc_m_min") or not c.get("f_mm_rev"):
         return p, []
     k11, mc = float(r["kc11_mpa"]), float(r["mc"])
-    lim = 0.8 * m["power_kw"] * m["eff"]                       # 允许的切削功率
-    q = dict(p)
-    if PW.turning_kw(k11, mc, q["ap"], q["f"], q["vc"]) <= lim:
-        return p, []
-    q["vc"] = round(max(c["vc_m_min"]["min"], lim * 60000.0 / (k11 * q["ap"] * q["f"] ** (1 - mc))), 1)
-    if PW.turning_kw(k11, mc, q["ap"], q["f"], q["vc"]) > lim:
-        q["f"] = round(max(c["f_mm_rev"]["min"], (lim * 60000.0 / (k11 * q["ap"] * q["vc"])) ** (1 / (1 - mc))), 3)
-    return q, [(f"粗车：按 {m['name']} 主电机 {m['power_kw']:g} kW 的 80% 把 vc {p['vc']:g} → {q['vc']:g}、"
-                f"f {p['f']:g} → {q['f']:g}（不低于样本下限）")]
+    eff = m.get("eff", 1.0)
+    kr = float((tool.get("insert") or {}).get("cutting_edge_angle_deg") or 90.0)
+    q, notes = dict(p), []
+    d = _part_stock_d(part)
+    if m.get("torque_nm") and d:
+        tlim = 0.8 * float(m["torque_nm"]) * eff                  # 允许的切削扭矩 N·m
+
+        def torque(x):
+            return PW.turning_force_n(k11, mc, x["ap"], x["f"], kr) * d / 2000.0
+
+        if torque(q) > tlim:
+            s = PW.turning_force_n(k11, mc, 1.0, 1.0, kr)          # F_c = s · a_p · f^(1−m_c)
+            q["f"] = max(c["f_mm_rev"]["min"], math.floor((tlim * 2000.0 / d / (s * q["ap"])) ** (1 / (1 - mc)) * 1000) / 1000)
+            if torque(q) > tlim:
+                ap_min = float((c.get("ap_mm") or {}).get("min") or 0.0)
+                q["ap"] = max(ap_min, math.floor(tlim * 2000.0 / d / (s * q["f"] ** (1 - mc)) * 100) / 100)
+            notes.append(f"粗车：Ø{d:g} 上按 {m['name']} 主轴最大扭矩 {m['torque_nm']:g} N·m 的 80% 把 f {p['f']:g} → {q['f']:g}、"
+                         f"ap {p['ap']:g} → {q['ap']:g}（扭矩受限，降 vc 没用；不低于样本下限）")
+    lim = 0.8 * m["power_kw"] * eff                            # 允许的切削功率
+    if PW.turning_kw(k11, mc, q["ap"], q["f"], q["vc"], kr) > lim:
+        q0 = dict(q)
+        s = PW.turning_kw(k11, mc, 1.0, 1.0, 1.0, kr)            # P = s · a_p · f^(1−m_c) · v_c
+        q["vc"] = round(max(c["vc_m_min"]["min"], lim / (s * q["ap"] * q["f"] ** (1 - mc))), 1)
+        if PW.turning_kw(k11, mc, q["ap"], q["f"], q["vc"], kr) > lim:
+            q["f"] = round(max(c["f_mm_rev"]["min"], (lim / (s * q["ap"] * q["vc"])) ** (1 / (1 - mc))), 3)
+        notes.append(f"粗车：按 {m['name']} 主电机 {m['power_kw']:g} kW 的 80% 把 vc {q0['vc']:g} → {q['vc']:g}、"
+                     f"f {q0['f']:g} → {q['f']:g}（不低于样本下限）")
+    if notes and "eff" not in m:
+        notes.append(f"粗车：{m['name']} 的机床文件没写传动效率，上面按效率 1 算，实际还要按实机效率核")
+    return (q, notes) if notes else (p, [])
 
 
 def _bad(op, k, v, rule_v, why):
@@ -832,7 +863,7 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
         if op["kind"] == "rough" and part["mode"] == "turn" and status == "pass":   # AI 给的参数与规则值一样过功率这一关（P0-3）
             params, n3 = _fit_power(part, tool, iso, params)
             if a is not None and n3:
-                n3 = [f"{op['title']}：AI 给的参数功率超了，已按功率下调——" + n3[0]]
+                n3 = [f"{op['title']}：AI 给的参数功率超了，已按功率下调——" + n3[0], *n3[1:]]
             notes += n3
         rs = rule_src(op, tool, iso)                                   # 每个数的出处：AI 给的数原样采用了才算 AI 的，其余是程序定的
         src = {k: (ai_src if a is not None and TL.positive_number(a.get(k)) and float(a[k]) == v else rs.get(k, "rule"))

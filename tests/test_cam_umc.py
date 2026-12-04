@@ -66,7 +66,8 @@ def test_umc_files_match_sources(mid):
     assert ax["B"]["direction"] == [0, -1, 0] and ax["C"]["direction"] == [0, 0, -1]
     assert all(ax[k]["carrier"] == "workpiece" and "point_mm" not in ax[k] for k in "BC")
     assert ax["B"].get("rapid") == (float(rrap) if rrap else None)
-    assert m["spindle"] == {"max_rpm": 8100, "power_kw": 22.4} and m["tool"]["gauge_point_mm"] == [0.0, 0.0, 0.0]
+    torque = {"torque_n_m": 122.0} if "最大扭矩 122 N·m" in m["source"] else {}      # 规格页给了扭矩的才写（M49 P1 包 C）
+    assert m["spindle"] == {"max_rpm": 8100, "power_kw": 22.4, **torque} and m["tool"]["gauge_point_mm"] == [0.0, 0.0, 0.0]
     assert m.get("tool_change_s") == tc and m.get("features") == {"rtcp": True} and not m.get("components") and not m.get("example")
     assert "255" in m["source"] and "ADR-0153" in m["source"]
     assert MM.is_three_plus_two(m)

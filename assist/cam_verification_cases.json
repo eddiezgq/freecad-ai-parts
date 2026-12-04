@@ -2322,6 +2322,56 @@
     "en": "Convex corners use a circumscribed polyline: center stays at least rε from the vertex, which is not cut"
    },
    "source": "CAM 书附录 F.7.3 第 3 条 / CAM book appendix F.7.3 item 3"
+  },
+  {
+   "id": "CAM-276",
+   "test": "tests/test_cam_power_p1c.py::test_turning_power_uses_cutting_edge_angle",
+   "category": "time",
+   "title": {
+    "zh": "车削功率计主偏角：b = a_p/sin κr、h = f·sin κr",
+    "en": "Turning power includes the cutting edge angle: b = ap/sin κr, h = f·sin κr"
+   },
+   "source": "CAM 书附录 F.4.3 第 3 条 / CAM book appendix F.4.3 item 3"
+  },
+  {
+   "id": "CAM-277",
+   "test": "tests/test_cam_power_p1c.py::test_milling_mean_chip_thickness_exact_and_continuous",
+   "category": "time",
+   "title": {
+    "zh": "铣削平均切屑厚度用精确式，a_e 到 D 时连续",
+    "en": "Milling mean chip thickness uses the exact formula and is continuous up to ae = D"
+   },
+   "source": "CAM 书附录 F.4.3 第 4 条 / CAM book appendix F.4.3 item 4"
+  },
+  {
+   "id": "CAM-278",
+   "test": "tests/test_cam_power_p1c.py::test_drilling_power_uses_tip_angle",
+   "category": "time",
+   "title": {
+    "zh": "钻孔功率计钻头顶角",
+    "en": "Drilling power includes the drill point angle"
+   },
+   "source": "CAM 书附录 F.4.3 第 5 条 / CAM book appendix F.4.3 item 5"
+  },
+  {
+   "id": "CAM-279",
+   "test": "tests/test_cam_power_p1c.py::test_torque_limited_rough_turning_is_error_on_st20",
+   "category": "time",
+   "title": {
+    "zh": "车削比主轴扭矩：M = F_c·d/2000 超最大扭矩判错误",
+    "en": "Turning checks spindle torque: M = Fc·d/2000 above the maximum is an error"
+   },
+   "source": "CAM 书附录 F.4.3 第 1 条 / CAM book appendix F.4.3 item 1"
+  },
+  {
+   "id": "CAM-280",
+   "test": "tests/test_cam_power_p1c.py::test_program_mode_checks_power_with_simulated_engagement",
+   "category": "time",
+   "title": {
+    "zh": "程序模式按仿真量出的 a_p、a_e 算切削功率",
+    "en": "Program mode computes cutting power from the simulated ap and ae"
+   },
+   "source": "CAM 书附录 F.11.3 第 2 条 / CAM book appendix F.11.3 item 2"
   }
  ]
 }
