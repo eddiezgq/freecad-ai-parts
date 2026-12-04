@@ -5192,5 +5192,7 @@
 "在哪个零件上": "On which part",
 "坐标是地面系、装配位置；标记点存成零件坐标，零件动它跟着动。选面放在面中心、z 沿法向；选圆边放在圆心、z 沿轴；选顶点放在那一点。": "Coordinates are in the ground frame at the assembled position; the marker is stored in part coordinates and moves with the part. A selected face puts it at the face centre with z along the normal; a circular edge at the centre with z along the axis; a vertex at that point.",
 "改标记点": "Edit marker",
+"与零件比对只看从上往下看得到的面：侧面倒扣、陡壁（坡度陡于 63°）处的过切 / 残留没有比对": "The comparison with the part only covers faces visible from above: overcut and leftover stock on undercuts and steep walls (steeper than 63°) were not compared",
+"残留：{} 格比零件高，最多 {} mm（开粗留的余量、刀够不到的转角或曲面残高）": "Leftover stock: {} cells above the part, at most {} mm (roughing allowance, corners the tool cannot reach, or surface cusps)",
 "机架（地面）": "Ground"
 }

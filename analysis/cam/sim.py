@@ -1410,6 +1410,39 @@ def _box_depth(pre, xs, ys, mv, R, ball, cone, pi0, pj0, pi1, pj1) -> float:
     return float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max())
 
 
+def mesh_height(tris, xs, ys, steep=None):
+    """零件网格（程序坐标的三角形 [[[x, y, z] × 3], ..]）在网格 (xs, ys) 上的顶面高度：逐个三角形按重心坐标取最高；
+    没有三角形的格为 −inf（不比对）；陡壁格（与相邻格高差超过 steep，缺省两格宽，即坡度陡于 63°）为 NaN——壁上的格心落在哪一侧说不准（M49 P1 包 K1，书 10 章②、14 章③）"""
+    T = np.asarray(tris, float).reshape(-1, 3, 3)
+    H = np.full((len(xs), len(ys)), -np.inf)
+    if not len(T):
+        return H
+    X, Y = np.meshgrid(xs, ys, indexing="ij")
+    for a, b, c in T:
+        det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(det) < 1e-14:
+            continue
+        i0, i1 = np.searchsorted(xs, min(a[0], b[0], c[0])), np.searchsorted(xs, max(a[0], b[0], c[0]), side="right")
+        j0, j1 = np.searchsorted(ys, min(a[1], b[1], c[1])), np.searchsorted(ys, max(a[1], b[1], c[1]), side="right")
+        if i1 <= i0 or j1 <= j0:
+            continue
+        x, y = X[i0:i1, j0:j1], Y[i0:i1, j0:j1]
+        l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / det
+        l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / det
+        l3 = 1 - l1 - l2
+        ins = (l1 >= -1e-9) & (l2 >= -1e-9) & (l3 >= -1e-9)
+        sub = H[i0:i1, j0:j1]
+        H[i0:i1, j0:j1] = np.where(ins, np.maximum(sub, l1 * a[2] + l2 * b[2] + l3 * c[2]), sub)
+    if steep is None:
+        steep = 2 * float(xs[1] - xs[0]) if len(xs) > 1 else 0.05
+    P = np.pad(H, 1, mode="edge")
+    nb = np.stack([P[:-2, 1:-1], P[2:, 1:-1], P[1:-1, :-2], P[1:-1, 2:]])
+    with np.errstate(invalid="ignore"):
+        jump = np.abs(nb - H[None]).max(0)
+    steepm = ~(jump <= steep)                       # 含 −inf 邻格（零件边缘）
+    return np.where(steepm & np.isfinite(H), np.nan, H)
+
+
 RING_OFFSET = 0.0   # 接触角取样圈就在刀具圆周上（M49 P1 包 G）。有料 = 还没切、或在最近 R/4 刀路长度内刚被切掉（本刀位前面那一薄条），
 # 四个格心双线性加权过半判。与精确几何对照：侧铣（h = 0.05）差 0.1° 以内，FreeCAD 自适应开粗各分位差 2° 以内
 
