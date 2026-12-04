@@ -48,6 +48,8 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   # 问渠 CAD「AI 设计整机」（ADR-0115 44.4）
                   ROOT / "freecad_addon/core/robot_design.py", ROOT / "freecad_addon/gui/robot_design_panel.py",
                   ROOT / "freecad_addon/fc/robot_doc.py",
+                  # 开源整机模板转装配体（问渠 CAD 0.7.3 工业演示）
+                  ROOT / "freecad_addon/fc/template_assembly.py", ROOT / "freecad_addon/core/template_mbd.py",
                   # 问渠CAM（ADR-0104 产品化第 3 步）
                   *ROOT.glob("analysis/cam/*.py"), ROOT / "assist/cam_process.py", ROOT / "assist/cam_edition.py",
                   ROOT / "freecad_addon/core/cam_study.py", ROOT / "freecad_addon/fc/cam_doc.py", ROOT / "freecad_addon/fc/cam_fc.py",

@@ -121,12 +121,22 @@ def describe(assembly, mass_overrides=None) -> dict:
             continue
         if not hasattr(top, "Shape") and top.TypeId != "App::Link":
             continue
-        solids = [sp for sp in (_solid_props(assembly, top, sub, leaf) for sub, leaf in _leaves(top)) if sp]
+        from freecad_addon.fc.template_assembly import mass_props
+
+        given = mass_props(top)                    # 模板转来的零件：质量属性按 MJCF（0.7.3），不按网格估
+        solids = [] if given else [sp for sp in (_solid_props(assembly, top, sub, leaf) for sub, leaf in _leaves(top)) if sp]
         part = {"id": top.Name, "label": top.Label, "grounded": top.Name in grounded, "solids": solids}
+        if given:
+            part["mass_props"] = given
         if top.Name in mass_overrides:
             part["mass_kg"] = float(mass_overrides[top.Name])
         parts.append(part)
-    return {"name": assembly.Label, "parts": parts, "joints": joints}
+    out = {"name": assembly.Label, "parts": parts, "joints": joints}
+    if getattr(assembly, "FapCouplers", ""):        # 模板的关节联动（夹爪两指，0.7.3）
+        import json
+
+        out["couplers"] = json.loads(assembly.FapCouplers)
+    return out
 
 
 def _mm(v) -> float:
