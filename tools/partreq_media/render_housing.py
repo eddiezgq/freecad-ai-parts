@@ -34,7 +34,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 EXAMPLE = ROOT / "examples" / "partreq" / "wqls_housing_upper.json"
 
 # 每个视图要框进来的范围（特征）；视线方向用视图里存的相机
-FRAME = {"上轴孔系与基准 B": None, "针杆孔": ["needle"], "电机座": ["spigot", "flange"], "面板口法兰": ["panel"], "全部": None}
+FRAME = {"上轴孔系与基准 B": None, "针杆孔": ["needle"], "电机座": ["spigot", "flange"], "面板口法兰": ["panel"], "接合面与销孔": ["joint", "pins"],
+         "整件通用": None, "全部": None}
 
 
 def pump(n: int = 40) -> None:

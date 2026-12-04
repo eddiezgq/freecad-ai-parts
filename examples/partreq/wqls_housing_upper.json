@@ -217,6 +217,120 @@
      ]
     }
    ]
+  },
+  {
+   "id": "joint",
+   "name": "接合面（z = 0，与下件贴合）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      346.8261232206439,
+      119.40223280923904,
+      3.586295356518e-16
+     ],
+     "area_mm2": 1731.321583044286,
+     "normal": [
+      -0.0,
+      0.0,
+      -1.0
+     ],
+     "point": [
+      346.8261232206439,
+      119.40223280923904,
+      3.586295356518e-16
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      343.9700959221167,
+      26.962122627975248,
+      1.8488927466117464e-32
+     ],
+     "area_mm2": 11215.558534916694,
+     "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+     ],
+     "point": [
+      343.9700959221167,
+      26.962122627975248,
+      1.8488927466117464e-32
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      346.7861196433018,
+      -67.2690410277675,
+      3.5077084968120003e-16
+     ],
+     "area_mm2": 2222.1568734790153,
+     "normal": [
+      -0.0,
+      0.0,
+      -1.0
+     ],
+     "point": [
+      346.7861196433018,
+      -67.2690410277675,
+      3.5077084968120003e-16
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pins",
+   "name": "定位销孔 2×Ø10（与下件同钻铰）",
+   "kind": "pattern",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      315.8,
+      7.0,
+      6.0
+     ],
+     "area_mm2": 376.9911184307752,
+     "axis_point": [
+      315.8,
+      7.0,
+      -12.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      380.2,
+      47.0,
+      6.0
+     ],
+     "area_mm2": 376.9911184307752,
+     "axis_point": [
+      380.2,
+      47.0,
+      -12.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    }
+   ],
+   "measured": {
+    "diameter_mm": 10.0
+   }
   }
  ],
  "characteristics": [
@@ -236,6 +350,12 @@
      -0.868744,
      0.390935
     ]
+   },
+   "inspection": {
+    "method": "bore_gauge",
+    "sampling": {
+     "kind": "all"
+    }
    },
    "source": {
     "kind": "design_doc",
@@ -258,6 +378,12 @@
      -0.868744,
      0.390935
     ]
+   },
+   "inspection": {
+    "method": "bore_gauge",
+    "sampling": {
+     "kind": "all"
+    }
    },
    "source": {
     "kind": "design_doc",
@@ -283,6 +409,15 @@
      0.390935
     ]
    },
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检"
+   },
    "source": {
     "kind": "design_doc",
     "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
@@ -303,6 +438,12 @@
      -0.868744,
      0.390935
     ]
+   },
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
    },
    "source": {
     "kind": "design_doc",
@@ -325,6 +466,12 @@
      -0.942809,
      0.235702
     ]
+   },
+   "inspection": {
+    "method": "bore_gauge",
+    "sampling": {
+     "kind": "all"
+    }
    },
    "source": {
     "kind": "design_doc",
@@ -349,6 +496,15 @@
      -0.942809,
      0.235702
     ]
+   },
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检"
    },
    "source": {
     "kind": "person",
@@ -386,6 +542,15 @@
      0.235702
     ]
    },
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检"
+   },
    "source": {
     "kind": "person",
     "ref": "Eddie 2026-12-04 定（按建议）：针杆孔是轴线要素，垂直度、位置度用 Ø 圆柱公差带（G5 表原文没写 Ø）"
@@ -407,6 +572,12 @@
      -0.527759,
      0.30786
     ]
+   },
+   "inspection": {
+    "method": "micrometer",
+    "sampling": {
+     "kind": "all"
+    }
    },
    "source": {
     "kind": "person",
@@ -431,6 +602,15 @@
      0.30786
     ]
    },
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检"
+   },
    "source": {
     "kind": "design_doc",
     "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
@@ -452,6 +632,15 @@
      -0.527759,
      0.30786
     ]
+   },
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检"
    },
    "source": {
     "kind": "design_doc",
@@ -477,9 +666,220 @@
      0.241747
     ]
    },
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检"
+   },
    "source": {
     "kind": "person",
     "ref": "Eddie 2026-12-04 定（按建议）：面板口法兰端面两块面按一个组合公差带 CZ 评价平面度 0.1（G5“盖板法兰面平面度 0.1”）"
+   }
+  },
+  {
+   "id": "C12",
+   "balloon": 12,
+   "type": "roughness",
+   "features": [
+    "spigot"
+   ],
+   "ra_um": 1.6,
+   "display": {
+    "plane_normal": [
+     0.791639,
+     -0.527759,
+     0.30786
+    ]
+   },
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C13",
+   "balloon": 13,
+   "type": "roughness",
+   "features": [
+    "flange"
+   ],
+   "ra_um": 3.2,
+   "display": {
+    "plane_normal": [
+     0.791639,
+     -0.527759,
+     0.30786
+    ]
+   },
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C14",
+   "balloon": 14,
+   "type": "roughness",
+   "features": [
+    "panel"
+   ],
+   "ra_um": 6.3,
+   "display": {
+    "plane_normal": [
+     -0.644658,
+     -0.725241,
+     0.241747
+    ]
+   },
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C15",
+   "balloon": 15,
+   "type": "geometric",
+   "features": [
+    "joint"
+   ],
+   "symbol": "flatness",
+   "tolerance_mm": 0.05,
+   "modifiers": [
+    "CZ"
+   ],
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检"
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C16",
+   "balloon": 16,
+   "type": "roughness",
+   "features": [
+    "joint"
+   ],
+   "ra_um": 3.2,
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C17",
+   "balloon": 17,
+   "type": "fit",
+   "features": [
+    "pins"
+   ],
+   "nominal_mm": 10,
+   "fit": "H7",
+   "size_kind": "diameter",
+   "inspection": {
+    "method": "plug_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C18",
+   "balloon": 18,
+   "type": "roughness",
+   "features": [
+    "pins"
+   ],
+   "ra_um": 1.6,
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C19",
+   "balloon": 19,
+   "type": "general_tolerance",
+   "standard": "ISO 2768-mK（GB/T 1804-m、GB/T 1184-K）",
+   "scope": "part",
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   }
+  },
+  {
+   "id": "C20",
+   "balloon": 20,
+   "type": "casting_tolerance",
+   "dctg": "10",
+   "scope": "part",
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（按建议）：铸造厂书面确认能做到"
+   }
+  },
+  {
+   "id": "C21",
+   "balloon": 21,
+   "type": "note",
+   "text": "螺孔 M4、M5、M10 螺纹精度 6H，每件用螺纹塞规检",
+   "scope": "part",
+   "inspection": {
+    "method": "thread_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
    }
   }
  ],
@@ -525,8 +925,11 @@
   },
   {
    "id": "Q2",
-   "text": "G5 表外还没人定的：其余孔（螺孔、销孔、Ø20 过孔）的公差，轴承孔以外加工面的粗糙度，每条要求的检验方法和抽检方式，铸件毛坯余量（RMAG）和未注铸造公差（DCTG），未注尺寸公差。针板安装面平面度 0.03 在下件上，不在本件。",
-   "ask": "Eddie"
+   "text": "毛坯余量（RMAG）等级跟铸造厂签；A2 做工序余量链时核对每道工序余量够不够（Eddie 12-04 定）。",
+   "ask": "铸造厂",
+   "sources": [
+    "Eddie 2026-12-04 定（G5 表外的要求，按建议）"
+   ]
   }
  ],
  "views": [
@@ -589,7 +992,9 @@
    "show": [
     "C8",
     "C9",
-    "C10"
+    "C10",
+    "C12",
+    "C13"
    ],
    "camera": {
     "position": [
@@ -613,7 +1018,8 @@
    "id": "V4",
    "name": "面板口法兰",
    "show": [
-    "C11"
+    "C11",
+    "C14"
    ],
    "camera": {
     "position": [
@@ -635,6 +1041,59 @@
   },
   {
    "id": "V5",
+   "name": "接合面与销孔",
+   "show": [
+    "C15",
+    "C16",
+    "C17",
+    "C18"
+   ],
+   "camera": {
+    "position": [
+     -401.911,
+     -1617.603,
+     -859.841
+    ],
+    "direction": [
+     0.287456,
+     0.821302,
+     0.492781
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V6",
+   "name": "整件通用",
+   "show": [
+    "C19",
+    "C20",
+    "C21"
+   ],
+   "camera": {
+    "position": [
+     -435.121,
+     -1712.489,
+     907.591
+    ],
+    "direction": [
+     0.304061,
+     0.868744,
+     -0.390935
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V7",
    "name": "全部",
    "show": [
     "C1",
@@ -647,7 +1106,17 @@
     "C8",
     "C9",
     "C10",
-    "C11"
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20",
+    "C21"
    ],
    "camera": {
     "position": [
