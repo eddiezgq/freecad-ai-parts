@@ -1,0 +1,706 @@
+{
+ "format": "part-requirements/1",
+ "part": {
+  "name": "WQ-LS 机壳上件（机头、机臂、立柱）",
+  "step_sha256": "7355b2679e5da7614cd0600705f740a3e424633a27dde16bb4bcad4ef3c791c5",
+  "model_source": "问渠仓库 tools/wqls/cad/housing.py（方案 B 上下分件，HT250 砂型铸件）"
+ },
+ "units": "mm",
+ "features": [
+  {
+   "id": "bore35",
+   "name": "前轴承孔（6202）",
+   "kind": "hole",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      37.5,
+      2.220446049250313e-16,
+      200.0
+     ],
+     "area_mm2": 1429.424657383356,
+     "axis_point": [
+      30.0,
+      0.0,
+      200.0
+     ],
+     "axis_dir": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "radius_mm": 17.5
+    }
+   ],
+   "measured": {
+    "diameter_mm": 35.0
+   }
+  },
+  {
+   "id": "bore32",
+   "name": "后轴承孔（6201）",
+   "kind": "hole",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      380.0,
+      8.770321421466671e-16,
+      200.0
+     ],
+     "area_mm2": 1005.3096491487338,
+     "axis_point": [
+      375.0,
+      0.0,
+      200.0
+     ],
+     "axis_dir": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "radius_mm": 16.0
+    }
+   ],
+   "measured": {
+    "diameter_mm": 32.0
+   }
+  },
+  {
+   "id": "needle",
+   "name": "针杆导套孔（上、下两段）",
+   "kind": "hole",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      -2.6645352591003757e-15,
+      2.5647369961992275e-16,
+      62.0
+     ],
+     "area_mm2": 904.7786842338604,
+     "axis_point": [
+      0.0,
+      0.0,
+      41.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 6.0
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      -2.480980029398145,
+      5.181040781584065e-16,
+      182.0
+     ],
+     "area_mm2": 603.1857894892313,
+     "axis_point": [
+      0.0,
+      0.0,
+      160.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 6.0
+    }
+   ],
+   "measured": {
+    "diameter_mm": 12.0
+   }
+  },
+  {
+   "id": "spigot",
+   "name": "电机止口",
+   "kind": "boss",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      402.8627115689049,
+      1.3534879073389794e-07,
+      200.59798256731872
+     ],
+     "area_mm2": 1674.6957727432516,
+     "axis_point": [
+      372.0,
+      0.0,
+      200.0
+     ],
+     "axis_dir": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "radius_mm": 26.0
+    }
+   ],
+   "measured": {
+    "diameter_mm": 52.0
+   }
+  },
+  {
+   "id": "flange",
+   "name": "电机座端面（电机法兰面）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      408.0,
+      -1.3877526551972555e-14,
+      200.0000000000002
+     ],
+     "area_mm2": 1754.1396740583978,
+     "normal": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "point": [
+      408.0,
+      -1.3877526551972555e-14,
+      200.0000000000002
+     ]
+    }
+   ]
+  },
+  {
+   "id": "panel",
+   "name": "面板口法兰端面",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -62.0,
+      53.724431641115565,
+      170.89827993845051
+     ],
+     "area_mm2": 302.50946856245207,
+     "normal": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "point": [
+      -62.0,
+      53.724431641115565,
+      170.89827993845051
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      -62.00000000000001,
+      -31.72443164111428,
+      170.89827993845134
+     ],
+     "area_mm2": 302.5094685622815,
+     "normal": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "point": [
+      -62.00000000000001,
+      -31.72443164111428,
+      170.89827993845134
+     ]
+    }
+   ]
+  }
+ ],
+ "characteristics": [
+  {
+   "id": "C1",
+   "balloon": 1,
+   "type": "fit",
+   "features": [
+    "bore35"
+   ],
+   "nominal_mm": 35,
+   "fit": "H7",
+   "size_kind": "diameter",
+   "display": {
+    "plane_normal": [
+     -0.304061,
+     -0.868744,
+     0.390935
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C2",
+   "balloon": 2,
+   "type": "fit",
+   "features": [
+    "bore32"
+   ],
+   "nominal_mm": 32,
+   "fit": "H7",
+   "size_kind": "diameter",
+   "display": {
+    "plane_normal": [
+     -0.304061,
+     -0.868744,
+     0.390935
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C3",
+   "balloon": 3,
+   "type": "geometric",
+   "features": [
+    "bore35",
+    "bore32"
+   ],
+   "symbol": "coaxiality",
+   "tolerance_mm": 0.02,
+   "zone": "diameter",
+   "datum_system": "DS-B",
+   "display": {
+    "plane_normal": [
+     -0.304061,
+     -0.868744,
+     0.390935
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C4",
+   "balloon": 4,
+   "type": "roughness",
+   "features": [
+    "bore35",
+    "bore32"
+   ],
+   "ra_um": 1.6,
+   "display": {
+    "plane_normal": [
+     -0.304061,
+     -0.868744,
+     0.390935
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C5",
+   "balloon": 5,
+   "type": "fit",
+   "features": [
+    "needle"
+   ],
+   "nominal_mm": 12,
+   "fit": "H7",
+   "size_kind": "diameter",
+   "display": {
+    "plane_normal": [
+     -0.235702,
+     -0.942809,
+     0.235702
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C6",
+   "balloon": 6,
+   "type": "geometric",
+   "features": [
+    "needle"
+   ],
+   "symbol": "perpendicularity",
+   "tolerance_mm": 0.02,
+   "per_length_mm": 100,
+   "datum_system": "DS-A",
+   "display": {
+    "plane_normal": [
+     -0.235702,
+     -0.942809,
+     0.235702
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C7",
+   "balloon": 7,
+   "type": "geometric",
+   "features": [
+    "needle"
+   ],
+   "symbol": "position",
+   "tolerance_mm": 0.05,
+   "datum_system": "DS-B",
+   "basic": {
+    "point_mm": [
+     0,
+     0,
+     200
+    ],
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "note": "理论正确位置取模型：针杆轴线竖直、与 B 轴线相交（偏距 0）"
+   },
+   "display": {
+    "plane_normal": [
+     -0.235702,
+     -0.942809,
+     0.235702
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C8",
+   "balloon": 8,
+   "type": "fit",
+   "features": [
+    "spigot"
+   ],
+   "nominal_mm": 80,
+   "fit": "H7",
+   "size_kind": "diameter",
+   "display": {
+    "plane_normal": [
+     0.791639,
+     -0.527759,
+     0.30786
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C9",
+   "balloon": 9,
+   "type": "geometric",
+   "features": [
+    "spigot"
+   ],
+   "symbol": "coaxiality",
+   "tolerance_mm": 0.03,
+   "zone": "diameter",
+   "datum_system": "DS-B",
+   "display": {
+    "plane_normal": [
+     0.791639,
+     -0.527759,
+     0.30786
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C10",
+   "balloon": 10,
+   "type": "geometric",
+   "features": [
+    "flange"
+   ],
+   "symbol": "perpendicularity",
+   "tolerance_mm": 0.02,
+   "datum_system": "DS-B",
+   "display": {
+    "plane_normal": [
+     0.791639,
+     -0.527759,
+     0.30786
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  },
+  {
+   "id": "C11",
+   "balloon": 11,
+   "type": "geometric",
+   "features": [
+    "panel"
+   ],
+   "symbol": "flatness",
+   "tolerance_mm": 0.1,
+   "display": {
+    "plane_normal": [
+     -0.644658,
+     -0.725241,
+     0.241747
+    ]
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   }
+  }
+ ],
+ "datums": [
+  {
+   "label": "A",
+   "external": {
+    "part": "WQ-LS 机壳下件",
+    "feature": "机座底面（与台板贴合）",
+    "note": "下件底面—接合面 z=0（2×Ø10 销、4×M10）—上件接合面—本件；精度预算两件一起算（ADR-0164 第 13.0 节）"
+   }
+  },
+  {
+   "label": "B",
+   "features": [
+    "bore35",
+    "bore32"
+   ]
+  }
+ ],
+ "datum_systems": [
+  {
+   "id": "DS-A",
+   "refs": [
+    "A"
+   ]
+  },
+  {
+   "id": "DS-B",
+   "refs": [
+    "B"
+   ]
+  }
+ ],
+ "open_questions": [
+  {
+   "id": "Q1",
+   "text": "电机止口：G5 精度表写 Ø80 H7，G4.3 的设计和模型是 Ø52 h7 外圆止口（端盖上是 Ø52 H7 孔）。改正前这一条判 unknown。",
+   "ask": "Eddie（问渠仓库改正）",
+   "characteristics": [
+    "C8"
+   ],
+   "sources": [
+    "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表",
+    "问渠仓库 tools/wqls/cad/housing.py 第③条（G4.3）：“外圆 Ø52 h7 是电机止口、端面加工”"
+   ]
+  },
+  {
+   "id": "Q2",
+   "text": "针杆导套孔：G5 只写一条“针杆导套孔 Ø12 H7”，模型上有上、下两段 Ø12 孔（z 41–83、z 160–204，上段被开口切去一块）。这里按两段同为这一条要求录入；是否两段都要、垂直度和位置度按两段的公共轴线评价，请定。",
+   "ask": "Eddie",
+   "characteristics": [
+    "C5",
+    "C6",
+    "C7"
+   ],
+   "sources": [
+    "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   ]
+  },
+  {
+   "id": "Q3",
+   "text": "公差带形状：G5 的针杆孔垂直度 0.02/100、位置度 0.05 都没写 Ø。按 ISO 1101 字面，没写 Ø 是两平行面之间（这里照字面录入）；如果本意是 Ø 圆柱公差带，请改。",
+   "ask": "Eddie",
+   "characteristics": [
+    "C6",
+    "C7"
+   ],
+   "sources": [
+    "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   ]
+  },
+  {
+   "id": "Q4",
+   "text": "盖板法兰面平面度 0.1：模型上面板口法兰端面是 x = −62 的两块面（各约 303 mm²，被端面外圆角分开），这里两块按一条录入、不加组合公差带 CZ；前窗口外侧在模型里没有平面（前盖板法兰面指不到面），这一项暂缺。请定。",
+   "ask": "Eddie（问渠仓库改模型）",
+   "characteristics": [
+    "C11"
+   ],
+   "sources": [
+    "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
+   ]
+  },
+  {
+   "id": "Q5",
+   "text": "G5 表外还没人定的：其余孔（螺孔、销孔、Ø20 过孔）的公差，轴承孔以外加工面的粗糙度，每条要求的检验方法和抽检方式，铸件毛坯余量（RMAG）和未注铸造公差（DCTG），未注尺寸公差。针板安装面平面度 0.03 在下件上，不在本件。",
+   "ask": "Eddie"
+  }
+ ],
+ "views": [
+  {
+   "id": "V1",
+   "name": "上轴孔系与基准 B",
+   "show": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ],
+   "camera": {
+    "position": [
+     -435.121,
+     -1712.489,
+     907.591
+    ],
+    "direction": [
+     0.304061,
+     0.868744,
+     -0.390935
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V2",
+   "name": "针杆孔",
+   "show": [
+    "C5",
+    "C6",
+    "C7"
+   ],
+   "camera": {
+    "position": [
+     -298.405,
+     -1860.618,
+     597.126
+    ],
+    "direction": [
+     0.235702,
+     0.942809,
+     -0.235702
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V3",
+   "name": "电机座",
+   "show": [
+    "C8",
+    "C9",
+    "C10"
+   ],
+   "camera": {
+    "position": [
+     1756.278,
+     -1030.519,
+     741.44
+    ],
+    "direction": [
+     -0.791639,
+     0.527759,
+     -0.30786
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V4",
+   "name": "面板口法兰",
+   "show": [
+    "C11"
+   ],
+   "camera": {
+    "position": [
+     -1116.317,
+     -1425.481,
+     609.215
+    ],
+    "direction": [
+     0.644658,
+     0.725241,
+     -0.241747
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V5",
+   "name": "全部",
+   "show": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "C10",
+    "C11"
+   ],
+   "camera": {
+    "position": [
+     -435.121,
+     -1712.489,
+     907.591
+    ],
+    "direction": [
+     0.304061,
+     0.868744,
+     -0.390935
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ]
+}
