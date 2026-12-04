@@ -179,7 +179,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props = QtWidgets.QPushButton("零件属性…")
         self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
-        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_marker, self.part_props, self.del_elem):
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact):
+            row.addWidget(x)
+        row.addStretch(1)
+        l2.addLayout(row)
+        row = QtWidgets.QHBoxLayout()                       # 第二排（一排放七个按钮，窄的停靠窗口要左右滚动，0.7.4 录屏查出）
+        for x in (self.add_marker, self.part_props, self.del_elem):
             row.addWidget(x)
         row.addStretch(1)
         l2.addLayout(row)
