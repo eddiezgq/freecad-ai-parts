@@ -178,20 +178,66 @@ def _rotaries(machine: dict) -> list[dict]:
     return [a for a in machine["axes"] if a["type"] == "rotary"]
 
 
-def singular_margin(machine: dict, q: dict) -> tuple[float, str | None]:
-    """刀轴对各回转轴的灵敏度：某根回转轴转 1° 刀轴几乎不动（刀轴贴着这根轴）就是奇异点附近。
-    返回 (最小灵敏度换成的角度（度），那根轴)；没有回转轴返回 (180, None)"""
+def _columns(machine: dict, q: dict):
+    """刀轴对各回转轴的偏导（每度差分换成每弧度）：[(轴号, ∂v/∂θ)]，以及刀轴 v"""
     _, v0 = K.forward(machine, q)
-    best, which = 180.0, None
+    cols = []
     for ax in _rotaries(machine):
         q1 = dict(q)
         q1[ax["id"]] = float(q.get(ax["id"], 0.0)) + 1.0
         _, v1 = K.forward(machine, q1)
-        s = float(np.linalg.norm(v1 - v0)) / math.radians(1.0)       # = |刀轴 × 回转轴方向| = sin(两者夹角)
-        ang = math.degrees(math.asin(min(1.0, s)))
-        if ang < best:
-            best, which = ang, ax["id"]
-    return best, which
+        cols.append((ax["id"], (v1 - v0) / math.radians(1.0)))
+    return cols, v0
+
+
+def singular_margin(machine: dict, q: dict) -> tuple[float, str | None]:
+    """离奇异点多远（M49 P1 包 D，书 F.18.3 第 1 条、19 章④）：刀轴雅可比 [∂v/∂θ1, ∂v/∂θ2] 的最小奇异值 σmin 换成角度 arcsin σmin。
+    正交机床上就是“刀轴离回转轴的角度”（某一列为零：刀轴贴着这根轴，返回这根轴）；斜摆头在可达边界上两列平行、每列都不为零，
+    σmin 也为零（返回 None：刀轴到了可达边界）。只有一根回转轴时看那一列。没有回转轴返回 (180, None)"""
+    cols, _v = _columns(machine, q)
+    if not cols:
+        return 180.0, None
+    norms = [(float(np.linalg.norm(c)), k) for k, c in cols]
+    nmin, kmin = min(norms)
+    if len(cols) == 1:
+        return math.degrees(math.asin(min(1.0, nmin))), kmin
+    J = np.column_stack([c for _k, c in cols[:2]])
+    smin = float(np.linalg.svd(J, compute_uv=False)[-1])
+    ang = math.degrees(math.asin(min(1.0, smin)))
+    return ang, (kmin if nmin <= smin * 1.05 + 1e-12 else None)
+
+
+def pole_dir(machine: dict, q: dict, axis_id: str) -> np.ndarray:
+    """回转轴 axis_id 在工件坐标里的方向（“极点”：刀轴贴着它时这根轴转多少刀轴都不动）：
+    这根轴转一个小角，刀具相对工件的转动 ΔR = R1·R0ᵀ 的转轴"""
+    q1 = dict(q)
+    q1[axis_id] = float(q.get(axis_id, 0.0)) + 1.0
+    R0, R1 = K.relative(machine, q)[:3, :3], K.relative(machine, q1)[:3, :3]
+    W = R1 @ R0.T
+    w = np.array([W[2, 1] - W[1, 2], W[0, 2] - W[2, 0], W[1, 0] - W[0, 1]])
+    return w / max(float(np.linalg.norm(w)), 1e-30)
+
+
+def crosses_pole(machine: dict, qa: dict, qb: dict, axis_id: str, tol_deg: float) -> bool:
+    """两个刀位之间刀轴沿大圆走，是否经过（离不到 tol_deg）回转轴 axis_id 的极点：经过时那根轴一步转很多是“穿过极点”，
+    不是换了一组解（书 19 章⑥）；速度另由回转轴速度检查管"""
+    _, va = K.forward(machine, qa)
+    _, vb = K.forward(machine, qb)
+    p = pole_dir(machine, qa, axis_id)
+    return min(math.degrees(math.acos(min(1.0, abs(float(slerp(va, vb, t) @ p))))) for t in np.linspace(0.0, 1.0, 41)) < tol_deg
+
+
+def singular_text(n: int, m: float, which: str | None, line: bool = False) -> str:
+    """奇异点附近的提示：n 是刀位序号（从 1 起）或程序行号（line=True）"""
+    if which is None and line:
+        return (f"第 {n} 行刀轴到了可达边界附近（离奇异 {m:.2f}°）：两根回转轴的作用差不多重合，机床可能在这里猛转或换一组解；"
+                "刀轴别贴着可达边界")
+    if which is None:
+        return (f"第 {n} 个刀位刀轴到了可达边界附近（离奇异 {m:.2f}°）：两根回转轴的作用差不多重合，机床可能在这里猛转或换一组解；"
+                "刀轴别贴着可达边界")
+    if line:
+        return f"第 {n} 行刀轴离回转轴 {which} 只有 {m:.2f}°（奇异点附近）：{which} 转多少刀轴都差不多，机床可能在这里猛转；刀轴别贴着回转轴"
+    return f"第 {n} 个刀位刀轴离回转轴 {which} 只有 {m:.2f}°（奇异点附近）：{which} 转多少刀轴都差不多，机床可能在这里猛转；刀轴别贴着回转轴"
 
 
 def solve(machine: dict, tips, axes, tool_length: float = 0.0, offset=(0.0, 0.0, 0.0), prefer: dict | None = None,
@@ -213,18 +259,17 @@ def solve(machine: dict, tips, axes, tool_length: float = 0.0, offset=(0.0, 0.0,
             break
         if qs:
             jumps = [(a["id"], q[a["id"]] - qs[-1][a["id"]]) for a in _rotaries(machine) if a["id"] in q and a["id"] in qs[-1]]
-            big = [(k, d) for k, d in jumps if abs(d) > flip_deg]
+            big = [(k, d) for k, d in jumps if abs(d) > flip_deg and not crosses_pole(machine, qs[-1], q, k, max(singular_deg, 1.0))]
             if big:
                 k, d = max(big, key=lambda x: abs(x[1]))
                 issues.append({"i": i, "line": ln, "level": "error",
                                "text": f"第 {i + 1} 个刀位回转轴 {k} 一步转了 {d:+.1f}°（超过 {flip_deg:g}°）：多半是过了奇异点或换了一组解，"
                                        "刀尖会在工件上乱走；改刀轴避开奇异点"})
         m, which = singular_margin(machine, q)
-        if m < singular_deg:
+        calm = which is not None and qs and abs(q.get(which, 0.0) - qs[-1].get(which, 0.0)) <= 1.0    # 穿过极点、那根轴基本不动：不提示（19 章④）
+        if m < singular_deg and not calm:
             if not near_sing:
-                issues.append({"i": i, "line": ln, "level": "warn",
-                               "text": f"第 {i + 1} 个刀位刀轴离回转轴 {which} 只有 {m:.2f}°（奇异点附近）：{which} 转多少刀轴都差不多，"
-                                       "机床可能在这里猛转；刀轴别贴着回转轴"})
+                issues.append({"i": i, "line": ln, "level": "warn", "text": singular_text(i + 1, m, which)})
             near_sing = True
         else:
             near_sing = False
@@ -246,8 +291,8 @@ def axis_from_rotary(machine: dict, rot: dict) -> np.ndarray:
 
 def rotary_path(machine: dict, axes, prefer: dict | None = None, flip_deg: float = 30.0, breaks=()) -> list[dict]:
     """只按刀轴逐点解回转轴（刀尖跟随时程序只要回转轴角度，直线轴由数控系统算）。
-    刀路按 breaks（快移的点的序号）分段；每段第一点的几组解都试：往下逐点取行程内、离上一点最近的解，
-    挑一步转超过 flip_deg 的次数最少、再离上一段末尾最近、再总转角最小的那一路（只看第一点挑“离 0 最近”的解，
+    刀路按 breaks（快移的点的序号）分段；每段第一点的几组解都试：往下逐点取行程内、离上一点最近的解；
+    整条刀路一起挑一步转超过 flip_deg 的次数最少、再全程总转角（含快移里的）最小的那一路（只看第一点挑“离 0 最近”的解，
     走到半路回转轴撞行程头就得换一组解，一步甩 180°；换组放在快移里做）。
     给了 prefer 就从离它最近的那组起步。达不到或回转轴超程 → FiveAxisError（带第几个刀位）"""
     rots = _rotaries(machine)
@@ -267,28 +312,42 @@ def rotary_path(machine: dict, axes, prefer: dict | None = None, flip_deg: float
     def dist(a, b):
         return sum(abs(a[k] - b.get(k, 0.0)) for k in a)
 
+    def track(s0, s1, st):
+        """从 st 起逐点取离上一点最近的解 → (这一段的解, 突变次数, 总转角)"""
+        seg, flips, total = [st], 0, 0.0
+        for i in range(s0 + 1, s1):
+            q = min(cands(i, seg[-1]), key=lambda c: dist(c, seg[-1]))
+            flips += max(abs(q[k] - seg[-1][k]) for k in q) > flip_deg
+            total += dist(q, seg[-1])
+            seg.append(q)
+        return seg, flips, total
+
+    # 整条刀路一起挑（M49 P1 包 D，书 20 章①）：每段起点的各组解是一层节点，段内逐点跟踪，段与段之间（快移）的转角也算进代价；
+    # 按（突变次数，总转角）取全程最小的一路——不再每段各挑离上一段最近的，那样快移里会甩 180°、后面再翻回来。
+    # 每层留代价最小的 BEAM 个（连续轴的整圈按上一段末尾取，节点随前驱变）。
+    # 比较时取到 1e-6：两组解转角一样时不让 1e-12 的舍入误差挑，照解的先后（固定）取，换机器、换数值库结果都一样
+    BEAM = 16
     cuts = sorted({0, *[int(b) for b in breaks if 0 < int(b) < len(W)]}) + [len(W)]
-    out: list[dict] = []
-    for s0, s1 in itertools.pairwise(cuts):
-        prev = out[-1] if out else dict(prefer or {})
-        starts = cands(s0, prev)
-        if not out and prefer:
-            starts = [min(starts, key=lambda c: dist(c, prefer))]
-        best = None
-        for st in starts:
-            seg, flips, total = [st], 0, 0.0
-            for i in range(s0 + 1, s1):
-                q = min(cands(i, seg[-1]), key=lambda c: dist(c, seg[-1]))
-                flips += max(abs(q[k] - seg[-1][k]) for k in q) > flip_deg
-                total += dist(q, seg[-1])
-                seg.append(q)
-            # 比较时取到 1e-6：两组解转角一样（例如 A −15°、C 90° 与 A 15°、C −90° 绕一圈都是 360°）时不让 1e-12 的舍入误差挑，
-            # 照解的先后（固定）取，换机器、换数值库结果都一样
-            key = (flips, round(dist(st, prev), 6) if prev else 0.0, round(total, 6))
-            if best is None or key < best[0]:
-                best = (key, seg)
-        out += best[1]
-    return out
+    layer = [((0, 0.0), [], dict(prefer or {}))]           # (代价, 已选的解, 上一段末尾)
+    memo: dict = {}
+    for li, (s0, s1) in enumerate(itertools.pairwise(cuts)):
+        nxt = {}
+        for (fl, tot), path, prev in layer:
+            starts = cands(s0, prev)
+            if li == 0 and prefer:
+                starts = [min(starts, key=lambda c: dist(c, prefer))]
+            for st in starts:
+                tk = (s0, tuple(sorted((k, round(v, 9)) for k, v in st.items())))
+                if tk not in memo:
+                    memo[tk] = track(s0, s1, st)
+                seg, f1, t1 = memo[tk]
+                jump = dist(st, prev) if prev else 0.0
+                key = (fl + f1, round(tot + jump + t1, 6))
+                end = tuple(sorted((k, round(v, 6)) for k, v in seg[-1].items()))
+                if end not in nxt or key < nxt[end][0]:
+                    nxt[end] = (key, path + seg, seg[-1])
+        layer = sorted(nxt.values(), key=lambda x: x[0])[:BEAM]
+    return layer[0][1]
 
 
 # ---------------------------------------------------------------- 曲面多轴精加工、沿曲线（ADR-0106 C3b）
@@ -401,13 +460,32 @@ def _horiz(a, pz):
     return a - pz * float(np.dot(a, pz))
 
 
-def avoid_pole(axes, pz, min_deg: float = 3.0) -> tuple[np.ndarray, list[tuple[int, int]]]:
-    """刀轴离极轴 pz 不到 2·min_deg 的连续一段：往与这段刀轴水平走向垂直的侧向推，离极轴不到 min_deg 的推满（tan(min_deg)），
-    min_deg 到 2·min_deg 之间逐渐减到 0。返回 (新刀轴, 改过的段 [(起, 止)])。刀轴绕过极轴时回转轴在这一段里慢慢转过去，不再一步甩"""
+def pole_eps_deg(tips, axes, feed: float, rate_max: float) -> float:
+    """书式 (19.6.1)：刀轴转向速度 ω = k·F（k：刀轴每走 1 mm 转多少度，取这条刀路的最大值），离极点 ε 时极点那根回转轴要转 ω/sin ε，
+    不超过它的最高速度 rate_max（°/min）要 ε ≥ arcsin(k·F / rate_max)"""
+    T, A = np.asarray(tips, float), np.array([_unit(a) for a in axes])
+    k = 0.0
+    for i in range(1, len(A)):
+        L = float(np.linalg.norm(T[i] - T[i - 1]))
+        if L > 1e-9:
+            k = max(k, angle_deg(A[i - 1], A[i]) / L)
+    return math.degrees(math.asin(min(1.0, k * feed / rate_max)))
+
+
+def avoid_pole(axes, pz, min_deg: float = 3.0, eps_deg: float | None = None) -> tuple[np.ndarray, list[tuple[int, int]]]:
+    """近极点刀路的处理（M49 P1 包 D，书 19 章②）。ε* = max(eps_deg, min_deg)（eps_deg 由 pole_eps_deg 按进给与回转轴最高速度算；
+    没给就只用 min_deg）。刀轴离极轴 pz 不到 2ε* 的连续一段：先在日晷投影（以极轴为法向的切平面，大圆投成直线）里量这段离极点最近的距离 ε0：
+    ε0 < ε*/2 → 整段平移到正好穿过极点（极点那根轴不用转，另一根过零）；否则推到离极点 ε*。
+    平移量按平顶余弦窗沿走向加：离最近点不到 tan(ε*) 的全量，到 tan(2ε*) 处减到 0。刀轴这一段基本不变的（一直竖着）不动。
+    返回 (新刀轴, 改过的段 [(起, 止)])"""
+    eps = max(float(eps_deg or 0.0), float(min_deg))
     A = np.array([_unit(a) for a in axes])
     pz = _unit(pz)
+    e1 = _unit(np.cross(pz, [1.0, 0.0, 0.0] if abs(pz[0]) < 0.9 else [0.0, 1.0, 0.0]))
+    e2 = np.cross(pz, e1)
+    up = A @ pz
     ang = np.array([angle_deg(a, pz) for a in A])
-    near = ang < 2 * min_deg
+    near = (ang < 2 * eps) & (up > 0.2)
     runs, i = [], 0
     while i < len(A):
         if near[i]:
@@ -418,30 +496,45 @@ def avoid_pole(axes, pz, min_deg: float = 3.0) -> tuple[np.ndarray, list[tuple[i
             i = j + 1
         else:
             i += 1
-    lam0 = math.tan(math.radians(min_deg)) * 1.05
     out = A.copy()
     kept = []
+    t1, t2 = math.tan(math.radians(eps)), math.tan(math.radians(2 * eps))
     for i, j in runs:
-        seg = A[max(i - 1, 0):min(j + 2, len(A))]
-        if max(angle_deg(seg[0], x) for x in seg) < 0.1:      # 刀轴这一段基本不变（例如一直竖着）：回转轴不用动，不推
+        lo, hi = max(i - 1, 0), min(j + 1, len(A) - 1)
+        if max(angle_deg(A[lo], A[k]) for k in range(lo, hi + 1)) < 0.1:      # 刀轴这一段基本不变：回转轴不用动，不推
+            continue
+        g = np.array([[float(A[k] @ e1) / up[k], float(A[k] @ e2) / up[k]] for k in range(lo, hi + 1)])   # 日晷投影
+        kmin = int(np.argmin(np.linalg.norm(g, axis=1)))
+        d = g[min(kmin + 1, len(g) - 1)] - g[max(kmin - 1, 0)]          # 最近点处的走向（行不一定是大圆，不用首尾连线）
+        if np.linalg.norm(d) < 1e-9:
+            d = g[-1] - g[0] if np.linalg.norm(g[-1] - g[0]) > 1e-9 else np.array([1.0, 0.0])
+        d = d / np.linalg.norm(d)
+        perp = g[kmin]                                    # 最近的那个刀位离极点的向量（投影平面里）
+        r0 = float(np.linalg.norm(perp))
+        if r0 < 0.5 * t1:
+            delta = -perp                                      # 平移到正好穿过极点
+        elif r0 < t1:
+            delta = perp / r0 * (t1 - r0)                      # 推到离极点 ε*
+        else:
             continue
         kept.append((i, j))
-        h0, h1 = _horiz(A[max(i - 1, 0)], pz), _horiz(A[min(j + 1, len(A) - 1)], pz)
-        d = h1 - h0
-        if np.linalg.norm(d) < 1e-9:
-            hm = np.mean([_horiz(a, pz) for a in A[i:j + 1]], axis=0)
-            side = hm if np.linalg.norm(hm) > 1e-9 else _horiz(np.array([1.0, 0.0, 0.0]), pz)
-        else:
-            side = np.cross(pz, d)
-            if np.linalg.norm(side) < 1e-12:
-                side = _horiz(np.array([1.0, 0.0, 0.0]), pz)
-        side = _unit(side)
-        hm = np.mean([_horiz(a, pz) for a in A[i:j + 1]], axis=0)
-        if float(np.dot(hm, side)) < 0:              # 往这段本来就偏的那一侧推（反过来推会把偏移抵掉，反而贴到极轴上）
-            side = -side
-        for k in range(i, j + 1):
-            w = min(1.0, max(0.0, (2 * min_deg - ang[k]) / min_deg))
-            out[k] = _unit(A[k] + lam0 * w * side)
+        s0 = float(g[kmin] @ d)
+
+        def gn(k):
+            return np.array([float(A[k] @ e1) / up[k], float(A[k] @ e2) / up[k]])
+
+        def wt(gk, d=d, s0=s0):
+            u = abs(float(gk @ d) - s0)
+            return 1.0 if u <= t1 else (0.0 if u >= t2 else 0.5 * (1 + math.cos(math.pi * (u - t1) / (t2 - t1))))
+
+        while lo > 0 and up[lo - 1] > 0.2 and wt(gn(lo - 1)) > 0:     # 窗还没减到 0：往两头接着加，不留台阶
+            lo -= 1
+        while hi < len(A) - 1 and up[hi + 1] > 0.2 and wt(gn(hi + 1)) > 0:
+            hi += 1
+        for k in range(lo, hi + 1):
+            gk = gn(k)
+            gg = gk + wt(gk) * delta
+            out[k] = _unit(pz + gg[0] * e1 + gg[1] * e2)
     return out, kept
 
 
@@ -472,11 +565,13 @@ def shank_clear(center, axis, parts, dist_fn, clearance: float) -> float:
 
 
 def avoid_collision(tips, axes, radius: float, parts, dist_fn, clearance: float = 1.0, max_tilt: float = 45.0,
-                    step: float = 2.0, dirs: int = 8) -> dict:
+                    step: float = 2.0, dirs: int = 8, slope_deg_mm: float | None = None) -> dict:
     """球头刀：刀杆、刀柄碰零件的点，绕球心把刀轴往某个侧向加大倾角（每次 step 度，到 max_tilt 为止），刀轴连续。
     dist_fn(点 k×3) → 到零件表面的距离（不带符号也行，刀杆不会在零件里面）。
-    同一段连着碰的点用同一个侧向（dirs 个方向里，让这段最大倾角最小的那个）；倾角沿刀路平滑（相邻点差不超过 step）。
-    返回 {"tips", "axes", "tilt": 每点加的倾角, "issues": [到 max_tilt 还碰的点]}"""
+    同一段连着碰的点用同一个侧向（dirs 个方向里，让这段最大倾角最小的那个）；每点要倒多少先按 step 找到不碰，再二分到 0.05° 以内（不多倒）。
+    倾角沿刀路平滑：给了 slope_deg_mm（每走 1 mm 最多变几度，由回转轴速度 ÷ 进给定）按弧长减，没给按每点 step（M49 P1 包 D，书 22 章④）。
+    相邻刀位刀轴一步转超过平滑斜率允许的 1.5 倍（两段侧向不同、在中间相遇）报提示。
+    返回 {"tips", "axes", "tilt": 每点加的倾角, "issues": [到 max_tilt 还碰的点、刀轴跳的点]}"""
     T, A = np.asarray(tips, float), np.array([_unit(a) for a in axes])
     C = T + radius * A
     n = len(A)
@@ -504,6 +599,14 @@ def avoid_collision(tips, axes, radius: float, parts, dist_fn, clearance: float 
                 g = step
                 while g <= max_tilt + 1e-9 and shank_clear(C[i], _rotate_toward(a, u, g), parts, dist_fn, clearance) < 0:
                     g += step
+                if g <= max_tilt + 1e-9:                     # 二分到 0.05° 以内：不按 step 的台阶多倒（书 22 章④③）
+                    lo_g = g - step if g - step > 0 and shank_clear(C[i], _rotate_toward(a, u, g - step), parts, dist_fn, clearance) < 0 else 0.0
+                    while g - lo_g > 0.05:
+                        mid = 0.5 * (lo_g + g)
+                        if shank_clear(C[i], _rotate_toward(a, u, mid), parts, dist_fn, clearance) < 0:
+                            lo_g = mid
+                        else:
+                            g = mid
                 need.append((g, u))
             worst = max(g for g, _ in need)
             if best is None or worst < best[0]:
@@ -516,14 +619,15 @@ def avoid_collision(tips, axes, radius: float, parts, dist_fn, clearance: float 
         k = j + 1
     # 平滑：倾角从碰撞段往两边每点减 step 延伸；没碰的点取前、后两个方向延伸过来的大的那个（连侧向一起），
     # 两个碰撞段的延伸在中间相遇时倾角已经减到 0 或很小，刀轴不跳
+    gap = [step if slope_deg_mm is None else slope_deg_mm * float(np.linalg.norm(C[i + 1] - C[i])) for i in range(n - 1)]
     fw_t, fw_s = tilt.copy(), list(side)
     for i in range(1, n):
-        if fw_t[i - 1] - step > fw_t[i]:
-            fw_t[i], fw_s[i] = fw_t[i - 1] - step, (fw_s[i] if hit[i] else fw_s[i - 1])
+        if fw_t[i - 1] - gap[i - 1] > fw_t[i]:
+            fw_t[i], fw_s[i] = fw_t[i - 1] - gap[i - 1], (fw_s[i] if hit[i] else fw_s[i - 1])
     bw_t, bw_s = tilt.copy(), list(side)
     for i in range(n - 2, -1, -1):
-        if bw_t[i + 1] - step > bw_t[i]:
-            bw_t[i], bw_s[i] = bw_t[i + 1] - step, (bw_s[i] if hit[i] else bw_s[i + 1])
+        if bw_t[i + 1] - gap[i] > bw_t[i]:
+            bw_t[i], bw_s[i] = bw_t[i + 1] - gap[i], (bw_s[i] if hit[i] else bw_s[i + 1])
     for i in range(n):
         if hit[i]:                                   # 碰撞段里也限住相邻点的差（侧向是这段自己的）
             tilt[i] = max(fw_t[i], bw_t[i])
@@ -531,6 +635,12 @@ def avoid_collision(tips, axes, radius: float, parts, dist_fn, clearance: float 
             tilt[i], side[i] = (fw_t[i], fw_s[i]) if fw_t[i] >= bw_t[i] else (bw_t[i], bw_s[i])
     newA = np.array([_rotate_toward(A[i], side[i], min(tilt[i], max_tilt)) if side[i] is not None and tilt[i] > 0 else A[i]
                      for i in range(n)])
+    for i in range(n - 1):                               # 相邻刀位刀轴跳（书 22 章④②）：标准题只看倾角差看不出
+        lim = 1.5 * gap[i] + angle_deg(A[i], A[i + 1])
+        jump = angle_deg(newA[i], newA[i + 1])
+        if jump > lim + 1e-6:
+            issues.append({"i": i + 1, "level": "warn",
+                           "text": f"第 {i + 2} 个刀位避碰后刀轴一步转了 {jump:.1f}°（两段往不同侧倒，在中间相遇）：回转轴会猛转，加刀位或改刀路"})
     return {"tips": C - radius * newA, "axes": newA, "tilt": tilt, "issues": issues}
 
 
@@ -565,7 +675,11 @@ def machine_points(machine: dict, tips, axes, rots, tool_length: float, offset, 
                 s0, s1, qa, qb, d = stack.pop()
                 pa = T[i - 1] + s0 * (T[i] - T[i - 1])
                 pb = T[i - 1] + s1 * (T[i] - T[i - 1])
-                if d < max_depth and mid_dev(qa, qb, pa, pb) > chord:
+                dev = mid_dev(qa, qb, pa, pb)
+                if dev > chord and d >= max_depth:                # 拆到底还超（书 20 章②）：多半是这里换了一组解或过奇异点，不放行
+                    raise FiveAxisError(f"第 {i} 到第 {i + 1} 个刀位之间机床各轴直线插补时刀尖偏离 {dev:.3f} mm，拆成 {2 ** max_depth} 段仍超过 "
+                                        f"{chord:g} mm：回转轴在这里多半换了一组解或过奇异点，改刀轴或加刀位")
+                if dev > chord:
                     sm = 0.5 * (s0 + s1)
                     pm, wm = T[i - 1] + sm * (T[i] - T[i - 1]), slerp(A[i - 1], A[i], sm)
                     qm = q_of(pm, wm, {k: 0.5 * (qa[k] + qb[k]) for k in qa})
