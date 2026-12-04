@@ -5111,5 +5111,17 @@
 "单元边长、外扩都要是大于零的有限数（外扩为零时浮点舍入会让表面点落在边界外）": "Cell size and padding must be finite and greater than zero (with zero padding, rounding can put surface points outside)",
 "单元太小：约 {} 个单元，超过上限 {}，请放大单元边长": "Cells too small: about {} cells, above the limit {}; use a larger cell size",
 "cutoff_mm 要是大于零的有限数": "cutoff_mm must be finite and greater than zero",
+"没有能出程序的工序：孔都没写顶角，全径深算不出钻尖到哪；在刀具库或特征里写 tip_angle_deg": "No operation can be programmed: none of the holes has a drill point angle, so the full-diameter depth cannot be turned into a drill-point Z; write tip_angle_deg in the tool library or the feature",
+"第 {} 项孔深口径 depth_ref 只能是 full 或 tip": "Item {}: hole depth reference depth_ref must be full or tip",
+"第 {} 项是通孔：要写毛坯高 stock.height，才算得出钻到哪": "Item {} is a through hole: write the stock height stock.height so the drill depth can be worked out",
+"钻孔 Ø{}（第 {} 项）：刀具没写顶角，钻尖长度算不出，孔没出程序；在刀具库或特征里写 tip_angle_deg": "Drilling Ø{} (item {}): the tool has no point angle, so the drill point length cannot be worked out and the holes were not programmed; write tip_angle_deg in the tool library or the feature",
+"钻孔 Ø{}（第 {} 项）：孔深口径没写：按钻尖深出程序，盲孔全径段比 depth 浅 L = {} mm；照图纸填的请写 depth_ref: full": "Drilling Ø{} (item {}): hole depth reference not given: programmed to the drill point depth, so the full-diameter part of a blind hole is L = {} mm shallower than depth; if depth was taken from the drawing, write depth_ref: full",
+"钻孔 Ø{}（第 {} 项）：孔深口径没写：按钻尖深出程序，盲孔全径段比 depth 浅一个钻尖长度（刀具没写顶角，算不出）；照图纸填的请写 depth_ref: full": "Drilling Ø{} (item {}): hole depth reference not given: programmed to the drill point depth, so the full-diameter part of a blind hole is one drill point length shallower than depth (the tool has no point angle, so it cannot be worked out); if depth was taken from the drawing, write depth_ref: full",
+"钻孔 Ø{}（第 {} 项）：通孔破出量没写，按缺省教学示意值 1 mm，请按垫铁与夹具改 breakthrough_mm": "Drilling Ø{} (item {}): through-hole breakthrough not given; the default teaching value 1 mm is used — set breakthrough_mm for your parallels and fixture",
+"钻孔：{} 个孔，全径深 {}（钻尖到 Z{}）": "Drilling: {} holes, full-diameter depth {} (drill point to Z{})",
+"钻孔：{} 个孔，深 {}（口径没写，按钻尖深）": "Drilling: {} holes, depth {} (reference not given, taken as drill point depth)",
+"钻孔：{} 个孔，通孔（毛坯高 {}、破出 {}，钻尖到 Z{}）": "Drilling: {} holes, through (stock height {}, breakthrough {}, drill point to Z{})",
+"钻孔：{} 个孔，钻尖深 {}": "Drilling: {} holes, drill point depth {}",
+"攻丝底孔（{} 处，第 {} 行起）：钻头没写顶角，按平底算够深；钻尖锥里底孔够不够深没查": "Tapping core holes ({} places, from line {}): the drill has no point angle, so it was treated as flat-bottomed and deep enough; whether the hole is deep enough inside the drill point cone was not checked",
 "网格面积为零（剖分失败？）：不能当作“离得远”": "The mesh has zero area (tessellation failed?): cannot be treated as \"far apart\""
 }

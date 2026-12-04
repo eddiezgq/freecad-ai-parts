@@ -372,7 +372,8 @@ def main(argv=None):
         r2 = analysis.run("cam", {"mode": "mill", "machine": "EX-VMC", "kienzle": "MD22", "item": "J2-HSG",
                                   "stock": {"box": [-72, -72, 72, 72]}, "features": [
                                       {"type": "contour", "rect": [-70, -70, 70, 70], "corner_r": 8, "depth": 20},
-                                      {"type": "holes", "d": 6.8, "points": [[-60, -60], [60, -60], [60, 60], [-60, 60]], "depth": 15}]})
+                                      {"type": "holes", "d": 6.8, "points": [[-60, -60], [60, -60], [60, 60], [-60, 60]], "depth": 15,
+                                       "depth_ref": "tip"}]})
         d2 = r2["data"]
         for p in d["programs"] + d2["programs"]:
             (run.out / f"O{p['number']:04d}.nc").write_text(p["gcode"], encoding="utf-8")

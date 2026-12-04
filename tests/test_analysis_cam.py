@@ -67,7 +67,8 @@ def test_milling_features_and_residuals():
     feats = [{"type": "contour", "rect": [0, 0, 100, 60], "corner_r": 5, "depth": 10},
              {"type": "pocket", "rect": [20, 15, 60, 45], "corner_r": 6, "depth": 5},
              {"type": "slot", "a": [75, 20], "b": [75, 45], "width": 8, "depth": 4},
-             {"type": "holes", "d": 6.6, "points": [[8, 8], [92, 8], [92, 52], [8, 52]], "depth": 12}]
+             {"type": "holes", "d": 6.6, "points": [[8, 8], [92, 8], [92, 52], [8, 52]], "depth": 12,
+              "depth_ref": "tip"}]  # ADR-0174：这一例按原意写钻尖深（结果不变）
     r = analysis.run("cam", {"mode": "mill", "machine": "EX-VMC", "kienzle": "MD22", "stock": {"box": [-5, -5, 105, 65]},
                              "features": feats})
     p = r["data"]["programs"][0]
