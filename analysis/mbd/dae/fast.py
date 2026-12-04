@@ -6,6 +6,8 @@ A1 = (A(p+ṗ) − A(p−ṗ))/2、A2 = 2A(ṗ)，B 矩阵是 A·a 对 p 的精�
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 try:
@@ -247,3 +249,92 @@ def plan_arrays(plan):
                          np.ascontiguousarray(plan["ai"], float), np.ascontiguousarray(plan["aj"], float),
                          plan["k"].astype(np.int64))
     return plan["_fast"]
+
+
+# ---------------------------------------------------------------- 实体接触（ADR-0170；0.7.3 性能第二轮）
+@_njit
+def _closest_tri(px, py, pz, a, b, c, out):
+    """点到一个三角形的最近点（Ericson 5.1.5，与 contact._closest_on_triangles 分支相同）"""
+    abx, aby, abz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+    acx, acy, acz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+    apx, apy, apz = px - a[0], py - a[1], pz - a[2]
+    d1 = abx * apx + aby * apy + abz * apz
+    d2 = acx * apx + acy * apy + acz * apz
+    if d1 <= 0 and d2 <= 0:
+        out[0], out[1], out[2] = a[0], a[1], a[2]
+        return
+    bpx, bpy, bpz = px - b[0], py - b[1], pz - b[2]
+    d3 = abx * bpx + aby * bpy + abz * bpz
+    d4 = acx * bpx + acy * bpy + acz * bpz
+    if d3 >= 0 and d4 <= d3:
+        out[0], out[1], out[2] = b[0], b[1], b[2]
+        return
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0:
+        v = d1 / (d1 - d3)
+        out[0], out[1], out[2] = a[0] + v * abx, a[1] + v * aby, a[2] + v * abz
+        return
+    cpx, cpy, cpz = px - c[0], py - c[1], pz - c[2]
+    d5 = abx * cpx + aby * cpy + abz * cpz
+    d6 = acx * cpx + acy * cpy + acz * cpz
+    if d6 >= 0 and d5 <= d6:
+        out[0], out[1], out[2] = c[0], c[1], c[2]
+        return
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0:
+        w = d2 / (d2 - d6)
+        out[0], out[1], out[2] = a[0] + w * acx, a[1] + w * acy, a[2] + w * acz
+        return
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0:
+        w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        out[0], out[1], out[2] = b[0] + w * (c[0] - b[0]), b[1] + w * (c[1] - b[1]), b[2] + w * (c[2] - b[2])
+        return
+    den = 1.0 / (va + vb + vc)
+    v = vb * den
+    w = vc * den
+    out[0], out[1], out[2] = a[0] + abx * v + acx * w, a[1] + aby * v + acy * w, a[2] + abz * v + acz * w
+
+
+@_njit
+def points_in_solid(P, V, F, lo, hi):
+    """P 里在闭合网格 (V, F) 里面的点（广义绕数 |w| > 0.5）→ (点, 表面最近点, 深度)，先按包围盒筛"""
+    n = P.shape[0]
+    pts = np.zeros((n, 3))
+    qs = np.zeros((n, 3))
+    deps = np.zeros(n)
+    cnt = 0
+    tmp = np.zeros(3)
+    for k in range(n):
+        px, py, pz = P[k, 0], P[k, 1], P[k, 2]
+        if px < lo[0] or py < lo[1] or pz < lo[2] or px > hi[0] or py > hi[1] or pz > hi[2]:
+            continue
+        w = 0.0
+        for t in range(F.shape[0]):
+            a, b, c = V[F[t, 0]], V[F[t, 1]], V[F[t, 2]]
+            ax, ay, az = a[0] - px, a[1] - py, a[2] - pz
+            bx, by, bz = b[0] - px, b[1] - py, b[2] - pz
+            cx, cy, cz = c[0] - px, c[1] - py, c[2] - pz
+            la = math.sqrt(ax * ax + ay * ay + az * az)
+            lb = math.sqrt(bx * bx + by * by + bz * bz)
+            lc = math.sqrt(cx * cx + cy * cy + cz * cz)
+            det = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+            den = la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + \
+                (cx * ax + cy * ay + cz * az) * lb
+            w += 2 * math.atan2(det, den)
+        if abs(w / (4 * math.pi)) <= 0.5:
+            continue
+        best = 1e300
+        bq0, bq1, bq2 = 0.0, 0.0, 0.0
+        for t in range(F.shape[0]):
+            _closest_tri(px, py, pz, V[F[t, 0]], V[F[t, 1]], V[F[t, 2]], tmp)
+            dx, dy, dz = tmp[0] - px, tmp[1] - py, tmp[2] - pz
+            d = math.sqrt(dx * dx + dy * dy + dz * dz)
+            if d < best:
+                best, bq0, bq1, bq2 = d, tmp[0], tmp[1], tmp[2]
+        if best > 1e-15:
+            pts[cnt, 0], pts[cnt, 1], pts[cnt, 2] = px, py, pz
+            qs[cnt, 0], qs[cnt, 1], qs[cnt, 2] = bq0, bq1, bq2
+            deps[cnt] = best
+            cnt += 1
+    return pts[:cnt], qs[:cnt], deps[:cnt]

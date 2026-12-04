@@ -15,7 +15,7 @@ import scipy.sparse.linalg as spla
 from scipy.integrate import solve_ivp
 from scipy.optimize import root
 
-from analysis.mbd.dae.system import A_of, B_of, E_of, G_of, System
+from analysis.mbd.dae.system import A_of, B_of, E_of, G_of, System, _cross
 
 TOL_PHI = 1e-10      # 约束残差（m 或无量纲）
 NEWTON_MAX = 30
@@ -362,7 +362,7 @@ def _joint_forces(sysm, q, J, lam, rows, jids):
         fr = info.get("friction")
         if fr and fr.get("L"):  # ADR-0135：要反力矩（对运动副点）时才算
             sw = A_of(sysm.rp(q, b)[1]) @ (info["sj"] if info["j"] >= 0 else info["si"])
-            T = Nn - np.cross(sw, F)
+            T = Nn - _cross(sw, F)
         out[jid] = (F, T)
         for cid in info.get("_cpl", ()):          # ADR-0160：传动比约束行的乘子
             k = pos.get(id(sysm.rows[sysm.couplers[cid]["row"]]))
@@ -1255,8 +1255,12 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
             # J_dep·Δq_dep = −J_ind·Δq_ind + ν·Δt，牛顿从这里起步通常一两步收敛（原来从上一点起步要三四步、每次重算雅可比）
             _, q_old, t_old, lu_old, J_ind_old, nu_old = pred
             try:
-                q[dep] += lu_old(nu_old * (t - t_old) - J_ind_old @ (q[ind] - q_old[ind]))
-                lu = lu_old
+                dq = lu_old(nu_old * (t - t_old) - J_ind_old @ (q[ind] - q_old[ind]))
+                # 位形接近奇异（等长曲柄滑块过死点）时线性外推放大很多倍，牛顿会从那里收到另一支上去——
+                # IFToMM 曲柄滑块基准题查出（能量差 7 J）。外推量比独立坐标的变化大 PRED_RATIO 倍以上就不用，照旧从上一点起步（结果和不预测一样，只是牛顿多一两步）
+                if np.max(np.abs(dq)) <= PRED_RATIO * max(np.max(np.abs(q[ind] - q_old[ind])), abs(t - t_old), 1e-12):
+                    q[dep] += dq
+                    lu = lu_old
             except (ValueError, np.linalg.LinAlgError, FloatingPointError):
                 q = state["q"].copy()
                 q[ind] = y[:dof]
@@ -1341,9 +1345,12 @@ def _fast_decay(rhs, t, y, state):
         state["q"] = keep
     decay = -lam.real
     decay = decay[decay > 0]
-    return float(1.0 / decay.max()) if decay.size else None
+    if not decay.size:
+        return None
+    return float(1.0 / decay.max())
 
 
+PRED_RATIO = 2.0     # 约束预测：非独立坐标的外推量超过独立坐标变化的这么多倍就不用（见 full_state）
 CONTACT_SUB = 4      # 每个积分内部步里看接触力的点数（含步末）
 
 
