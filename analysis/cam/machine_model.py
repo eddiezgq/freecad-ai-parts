@@ -82,6 +82,8 @@ def from_legacy(m: dict) -> dict:
         spindle["power_kw"] = float(m["power_kw"])
     if "eff" in m:
         spindle["efficiency"] = float(m["eff"])
+    if "torque_nm" in m:
+        spindle["torque_n_m"] = float(m["torque_nm"])
     out = {"format": FORMAT, "id": str(m["id"]), "name": str(m["name"]), "source": "由旧格式 machines.yaml 转换",
            "kind": kind, "controller": {"family": "other"}, "spindle": spindle, "axes": axes}
     if m.get("example"):
@@ -256,7 +258,7 @@ def channel_model(model: dict, cid: int = 1) -> dict:
         sp = model.get("sub_spindle")
         if not sp:
             raise MachineError(f"机床 {model['id']} 通道 {cid} 干副主轴，但机床文件没写 sub_spindle")
-        out["spindle"] = {k: sp[k] for k in ("max_rpm", "power_kw", "efficiency") if k in sp}
+        out["spindle"] = {k: sp[k] for k in ("max_rpm", "power_kw", "efficiency", "torque_n_m") if k in sp}
     xa = next((a for a in axes if a["id"] == "X" and a["id"] in names.values()), None)
     if xa is not None and xa["direction"][0] < 0:
         out = _rot_z180(out)
@@ -281,6 +283,8 @@ def legacy_view(model: dict) -> dict:
         v["power_kw"] = float(sp["power_kw"])
     if "efficiency" in sp:
         v["eff"] = float(sp["efficiency"])
+    if "torque_n_m" in sp:                        # 主轴最大扭矩：功率检查同时比扭矩（M49 P1 包 C，书 F.4.3 第 1 条）
+        v["torque_nm"] = float(sp["torque_n_m"])
     for a in model["axes"]:
         if a["type"] != "linear" or a["id"] in sub_axes(model):
             continue

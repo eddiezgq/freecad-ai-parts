@@ -11,7 +11,8 @@
  },
  "spindle": {
   "max_rpm": 4000,
-  "power_kw": 14.9
+  "power_kw": 14.9,
+  "torque_n_m": 203.0
  },
  "axes": [
   {
