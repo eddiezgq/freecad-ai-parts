@@ -56,3 +56,18 @@ def test_cost_at_most_double(steps):
     m["forces"][0]["fx_n"] = "0*time"
     d0, _ = run_model(m)
     assert d["solver"]["rhs"] <= 2 * d0["solver"]["rhs"]
+
+
+@pytest.mark.parametrize("integ", ["DOP853", "Radau", "HHT"])
+def test_break_on_an_output_time_up_to_rounding(integ):
+    """过渡点 0.35、0.9 正好落在输出点上，只差舍入（0.35 ≠ 35 × 0.01 的浮点数）：原来 DOP853 / Radau 报
+    “t_eval 不在 t_span 里”算不下去（0.7.3 WidowX 抓取演示时查出）"""
+    m = {"format": "mbd-model/1", "name": "p", "gravity_mm_s2": [0, 0, -9810],
+         "bodies": [{"id": "bob", "mass_kg": 1.0, "cm_mm": [200, 0, 0], "inertia_kg_m2": {"ixx": 1e-4, "iyy": 1e-4, "izz": 1e-4}}],
+         "joints": [{"id": "pin", "type": "revolute", "body_i": "ground", "body_j": "bob", "point_mm": [0, 0, 0],
+                     "axis": [0, 1, 0]}],
+         "forces": [{"id": "f", "type": "force", "body": "bob", "point_mm": [200, 0, 0], "fz_n": "5*STEP(time, 0.35, 0, 0.9, 1)"}],
+         "analysis": {"type": "dynamic", "end_time_s": 1.0, "output_steps": 100, "integrator": integ}}
+    d, _ = run_model(m)
+    t = np.asarray(d["times_s"])
+    assert len(t) == 101 and t == pytest.approx(np.linspace(0, 1, 101), abs=1e-12)
