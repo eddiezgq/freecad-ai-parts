@@ -1011,6 +1011,8 @@ def _setup(part, by_op, lengths, notes):
             p = v["params"]
             if f["type"] == "holes":
                 f["cut"] = {"vc": p["vc"], "f": p["f"]}
+                if t.get("tip_angle_deg") and not f.get("tip_angle_deg"):      # 顶角随选中的钻头（ADR-0174：全径深要加钻尖长度）
+                    f["tip_angle_deg"] = float(t["tip_angle_deg"])
             else:
                 z = t.get("flutes")
                 if z is None:

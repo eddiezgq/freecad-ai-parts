@@ -133,7 +133,8 @@ def main(argv=None):
                                  "stock": {"box": [-12, -62, 352, 62]}, "features": [
                                      {"type": "contour", "rect": [-10, -60, 350, 60], "corner_r": 10, "depth": 20},
                                      {"type": "pocket", "rect": [70, -35, 250, 35], "corner_r": 10, "depth": 12},
-                                     {"type": "holes", "d": 8.5, "points": [[15, -35], [15, 35], [320, -35], [320, 35]], "depth": 22}]})
+                                     {"type": "holes", "d": 8.5, "points": [[15, -35], [15, 35], [320, -35], [320, 35]], "depth": 22,
+                                      "depth_ref": "tip"}]})
         d = r["data"]
         for p in d["programs"]:
             (run.out / f"O{p['number']:04d}.nc").write_text(p["gcode"], encoding="utf-8")

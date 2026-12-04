@@ -2452,6 +2452,56 @@
     "en": "Swarf tool measured as a flat end mill"
    },
    "source": "CAM 书附录 F.21.3 第 3 条 / CAM book appendix F.21.3 item 3"
+  },
+  {
+   "id": "CAM-293",
+   "test": "tests/test_cam_holes_k2.py::test_full_diameter_depth_adds_drill_point_length",
+   "category": "geom",
+   "title": {
+    "zh": "全径深孔的钻尖 Z = −(depth + d/2·cot(σ/2))",
+    "en": "Full-diameter hole depth: drill point Z = −(depth + d/2·cot(σ/2))"
+   },
+   "source": "CAM 书 12 章② / CAM book chapter 12 item ②"
+  },
+  {
+   "id": "CAM-294",
+   "test": "tests/test_cam_holes_k2.py::test_full_depth_without_point_angle_is_not_programmed",
+   "category": "geom",
+   "title": {
+    "zh": "全径深但钻头没写顶角：不出程序、报未知",
+    "en": "Full-diameter depth without a drill point angle: not programmed, unknown"
+   },
+   "source": "CAM 书 12 章② / CAM book chapter 12 item ②"
+  },
+  {
+   "id": "CAM-295",
+   "test": "tests/test_cam_holes_k2.py::test_old_job_without_depth_ref_keeps_result_but_is_unknown",
+   "category": "geom",
+   "title": {
+    "zh": "没写孔深口径的旧作业结果不变，报未知并写出浅多少",
+    "en": "Old jobs without a depth reference keep their result and report how much shallower the hole is"
+   },
+   "source": "CAM 书 12 章② / CAM book chapter 12 item ②"
+  },
+  {
+   "id": "CAM-296",
+   "test": "tests/test_cam_holes_k2.py::test_through_hole_uses_stock_height_and_breakthrough",
+   "category": "geom",
+   "title": {
+    "zh": "通孔钻到毛坯高 + 破出量 + 钻尖长度",
+    "en": "Through holes drill to stock height + breakthrough + point length"
+   },
+   "source": "CAM 书 12 章② / CAM book chapter 12 item ②"
+  },
+  {
+   "id": "CAM-297",
+   "test": "tests/test_cam_holes_k2.py::test_tap_drill_point_cone_is_checked",
+   "category": "geom",
+   "title": {
+    "zh": "攻丝底孔按钻尖锥核对；没写顶角报未知",
+    "en": "Tapping core holes checked with the drill point cone; unknown without a point angle"
+   },
+   "source": "CAM 书 12 章② / CAM book chapter 12 item ②"
   }
  ]
 }

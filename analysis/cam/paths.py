@@ -872,11 +872,30 @@ def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
     return mv
 
 
-def drill(points, depth, peck, f, r_plane=2.0, safe=5.0):
-    mv = [{"t": "comment", "text": f"钻孔：{len(points)} 个孔，深 {depth:g}" + (f"，啄钻每次 {peck:g}" if peck else "")}]
+def drill(points, depth, peck, f, r_plane=2.0, safe=5.0, z=None, ref=None, height=None, bt=None):
+    """钻孔（G81 / G83）：钻尖到 Z = z；不给 z 时到 −depth。ref（ADR-0174，只影响注释）：None（老写法）、"full" 全径深、"tip" 钻尖深、
+    "unset" 口径没写、"through" 通孔（height 毛坯高、bt 破出量）"""
+    zb = -depth if z is None else z
+    n = len(points)
+    if ref == "full":
+        head = f"钻孔：{n} 个孔，全径深 {depth:g}（钻尖到 Z{zb:.3f}）"
+    elif ref == "tip":
+        head = f"钻孔：{n} 个孔，钻尖深 {depth:g}"
+    elif ref == "unset":
+        head = f"钻孔：{n} 个孔，深 {depth:g}（口径没写，按钻尖深）"
+    elif ref == "through":
+        head = f"钻孔：{n} 个孔，通孔（毛坯高 {height:g}、破出 {bt:g}，钻尖到 Z{zb:.3f}）"
+    else:
+        head = f"钻孔：{n} 个孔，深 {depth:g}"
+    mv = [{"t": "comment", "text": head + (f"，啄钻每次 {peck:g}" if peck else "")}]
     for x, y in points:
-        mv.append({"t": "drill", "x": x, "y": y, "z": -depth, "r": r_plane, "q": peck, "f": f, "safe": safe})
+        mv.append({"t": "drill", "x": x, "y": y, "z": zb, "r": r_plane, "q": peck, "f": f, "safe": safe})
     return mv
+
+
+def drill_tip_len(d, tip_angle_deg):
+    """钻尖长度 L = d/2 / tan(σ/2)（ADR-0174）"""
+    return d / 2 / math.tan(math.radians(tip_angle_deg / 2))
 
 
 # ---------------------------------------------------------------- 切削参数

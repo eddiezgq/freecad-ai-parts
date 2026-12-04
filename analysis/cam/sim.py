@@ -1439,6 +1439,8 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
         H = np.where(inside & (np.abs(Y) < R0), np.sqrt(np.clip(R0 ** 2 - Y ** 2, 0, None)) - R0, AIR)
     issues, ap_max = [], 0.0
     missing: dict = {}                               # 刀具表里没有的刀号 → 跳过的段数（M49：不再静默跳过）
+    flat_drill = np.zeros(H.shape, bool)             # 没写顶角、按平底钻出来的格（ADR-0174：攻丝底孔核对报未知）
+    tap_flat: list = []
     for mv in parsed["moves"]:
         if on_move is not None:
             on_move(mv, H, xs, ys)
@@ -1465,11 +1467,15 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                 if (msk & (sub > max(z, bottom) + 0.05)).any():
                     issues.append({"line": mv["line"], "level": "error",
                                    "text": f"攻丝前底孔没钻到位：丝锥 M{tl['d']:g} 到 Z{z:.2f} 处还有材料（底孔至少要到小径、到攻丝深度）"})
+                elif (msk & flat_drill[a0:a1, b0:b1]).any() and z > bottom + 0.05:
+                    tap_flat.append(mv["line"])
             continue
         ball = tl.get("kind") == "ballend"            # 球头刀（ADR-0106 Q3c 曲面评估）
         cone = None                                   # 倒角刀（锥形）：刀尖小端半径、tan(半锥角)
         if tl.get("kind") == "chamfer":
             cone = (float(tl.get("tip_d", 0.0)) / 2, math.tan(math.radians(float(tl.get("angle", 90.0)) / 2)))
+        elif tl.get("kind") == "drill" and tl.get("tip_angle"):      # 钻头按真钻尖锥（ADR-0174）；没写顶角按平底，攻丝底孔核对报未知
+            cone = (0.0, math.tan(math.radians(float(tl["tip_angle"]) / 2)))
         pts = _seg_points(np.array(mv["a"]), np.array(mv["b"]), h / 2)
         legs = _rapid_legs(mv, machine)               # 快移的各轴独立走法折线顶点（只在多轴、各轴用时不同时有）
         rmode = _rapid_mode(machine) if legs else "linear"
@@ -1515,6 +1521,8 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                         off = (xs[a0 + ii] - mv["a"][0]) * nrm[0] + (ys[b0 + jj] - mv["a"][1]) * nrm[1]
                         widths.append(float(off.max() - off.min()) + h)
                 sub[hit] = zt[hit] if (cone is not None or ball) else z
+            if tl.get("kind") == "drill" and cone is None and mv["t"] != "rapid":
+                flat_drill[a0:a1, b0:b1] |= msk
         if legs and rmode == "unknown":
             def _depth(pp, pre=pre, R=R, h=h, xmin=xmin, ymin=ymin, ball=ball, cone=cone, k=k):
                 w_ = 0.0
@@ -1559,6 +1567,9 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                 if widths:                            # 每个刀位新切掉的那一弯月牙在垂直方向的宽度，取中位数（进出刀处的尖峰不算）
                     mv["ae"] = min(float(np.median(widths)), 2 * R)
     issues += _missing_tools(missing, False)
+    if tap_flat:
+        issues.append({"line": tap_flat[0], "level": "unknown",
+                       "text": f"攻丝底孔（{len(tap_flat)} 处，第 {tap_flat[0]} 行起）：钻头没写顶角，按平底算够深；钻尖锥里底孔够不够深没查"})
     res = {"x": xs, "y": ys, "H": H, "inside": inside, "issues": issues, "ap_max": ap_max, "h": h}
     if target is not None:
         T = target(X, Y)

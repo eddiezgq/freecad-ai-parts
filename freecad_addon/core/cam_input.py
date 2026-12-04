@@ -3,6 +3,7 @@
 铣削特征每行一项（数字用空格或逗号分隔，单位 mm）：
   外轮廓 x0 y0 x1 y1 圆角 深      型腔 x0 y0 x1 y1 圆角 深
   槽 ax ay bx by 宽 深             孔 直径 深 x1 y1 x2 y2 …
+孔一行末尾可加（ADR-0174）：全径深 | 钻尖深（孔深口径；不写报未知、按钻尖深出）、顶角 118、通孔（深写 0，钻到毛坯底再破出）、破出 1
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ def parse_features(text: str) -> list[dict]:
         kind = KINDS.get(word.strip().lower())
         if kind is None:
             raise InputError(f"第 {n} 行：开头要是 外轮廓、型腔、槽 或 孔")
-        v = _nums(rest)
+        v = _nums(rest) if kind != "holes" else []
         if kind in ("contour", "pocket"):
             if len(v) != 6:
                 raise InputError(f"第 {n} 行：{word} 要 6 个数：x0 y0 x1 y1 圆角 深")
@@ -44,9 +45,30 @@ def parse_features(text: str) -> list[dict]:
                 raise InputError(f"第 {n} 行：槽要 6 个数：ax ay bx by 宽 深")
             out.append({"type": "slot", "a": v[:2], "b": v[2:4], "width": v[4], "depth": v[5]})
         else:
+            extra: dict = {}
+            toks = re.split(r"[\s,，;；]+", rest.strip())
+            nums, k = [], 0
+            while k < len(toks):
+                w = toks[k]
+                if w in ("全径深", "钻尖深"):
+                    extra["depth_ref"] = "full" if w == "全径深" else "tip"
+                elif w == "通孔":
+                    extra["through"] = True
+                elif w in ("顶角", "破出"):
+                    if k + 1 >= len(toks):
+                        raise InputError(f"第 {n} 行：{w} 后面要一个数")
+                    extra["tip_angle_deg" if w == "顶角" else "breakthrough_mm"] = _nums(toks[k + 1])[0]
+                    k += 1
+                elif w:
+                    nums.append(w)
+                k += 1
+            v = _nums(" ".join(nums))
             if len(v) < 4 or len(v) % 2:
                 raise InputError(f"第 {n} 行：孔要 直径 深 再加成对的 x y")
-            out.append({"type": "holes", "d": v[0], "depth": v[1], "points": [v[i:i + 2] for i in range(2, len(v), 2)]})
+            f = {"type": "holes", "d": v[0], "depth": v[1], "points": [v[i:i + 2] for i in range(2, len(v), 2)], **extra}
+            if f.get("through"):
+                f.pop("depth")
+            out.append(f)
     if not out:
         raise InputError("没有特征")
     return out

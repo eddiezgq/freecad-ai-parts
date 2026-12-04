@@ -16,7 +16,10 @@
           {"type": "slot", "a": [x, y], "b": [x, y], "width", "depth"},
           {"type": "pocket", "rect": [x0, y0, x1, y1], "corner_r", "depth"},
           {"type": "contour", "rect": [..], "corner_r", "depth"},
-          {"type": "holes", "d", "points": [[x, y], ..], "depth"}]，每项可给 tool_d 与 cut（缺省见 DEFAULT_CUT）
+          {"type": "holes", "d", "points": [[x, y], ..], "depth", "depth_ref": "full" | "tip", "tip_angle_deg",
+           "through", "breakthrough_mm"}]，每项可给 tool_d 与 cut（缺省见 DEFAULT_CUT）。孔深口径（ADR-0174）：full = 全径深（图纸口径），
+           钻尖到 −(depth + L)，L = d/2 / tan(σ/2)，σ 是 tip_angle_deg，没写这组孔不出程序、报未知；tip = 钻尖深（−depth）；没写 depth_ref
+           按钻尖深出、报未知；through: true 是通孔，钻尖到 −(毛坯高 stock.height + 破出量 + L)，破出量没写按缺省教学示意值 1 mm
   program：中间格式程序 program {number, title, ops: [{tool: {n, d, kind}, spindle: {rpm}, moves: [...]}]}（FreeCAD CAM 的 2.5 轴刀路换过来的，
          freecad_addon/fc/cam_fc.py）+ stock {box, height}；同样做切削仿真、整机仿真（machine_sim）、正式程序（post）
   check：gcode（程序文本）；可选 stock（车：{"d", "z_right", "z_left"}；铣：{"box"}）与 tools（{刀号: {"kind": "turn" | "groove" | "endmill" |
@@ -1533,13 +1536,69 @@ def _sdf_seg(X, Y, a, b, r):
     return np.hypot(X - (ax + t * vx), Y - (ay + t * vy)) - r
 
 
-def _mill_target(features):
+def _hole_bottom(n, f, d, depth, through, stock, out):
+    """铣削孔的钻尖 Z（ADR-0174）→ (z, 注释口径 ref, 毛坯高, 破出量, 顶角 σ 或 None)；全径深 / 通孔要钻尖长度而顶角没写时 z 为 None
+    （不出程序），未知项与缺省提示追加到 out"""
+    tip = f.get("tip_angle_deg")
+    tip = float(tip) if tip else None
+    L = P.drill_tip_len(d, tip) if tip else None
+    ref = f.get("depth_ref")
+    no_tip = {"line": None, "level": "unknown",
+              "text": f"钻孔 Ø{d:g}（第 {n} 项）：刀具没写顶角，钻尖长度算不出，孔没出程序；在刀具库或特征里写 tip_angle_deg"}
+    if through:
+        h = (stock or {}).get("height")
+        if not h:
+            raise SetupError(f"第 {n} 项是通孔：要写毛坯高 stock.height，才算得出钻到哪")
+        if L is None:
+            out.append(no_tip)
+            return None, None, None, None, None
+        bt = f.get("breakthrough_mm")
+        if bt is None:
+            bt = 1.0
+            out.append({"line": None, "level": "unknown",
+                        "text": f"钻孔 Ø{d:g}（第 {n} 项）：通孔破出量没写，按缺省教学示意值 1 mm，请按垫铁与夹具改 breakthrough_mm"})
+        return -(float(h) + float(bt) + L), "through", float(h), float(bt), tip
+    if ref == "full":
+        if L is None:
+            out.append(no_tip)
+            return None, None, None, None, None
+        return -(depth + L), "full", None, None, tip
+    if ref == "tip":
+        return -depth, "tip", None, None, tip
+    if ref is not None:
+        raise SetupError(f"第 {n} 项孔深口径 depth_ref 只能是 full 或 tip")
+    if L is not None:
+        txt = f"钻孔 Ø{d:g}（第 {n} 项）：孔深口径没写：按钻尖深出程序，盲孔全径段比 depth 浅 L = {L:.2f} mm；照图纸填的请写 depth_ref: full"
+    else:
+        txt = f"钻孔 Ø{d:g}（第 {n} 项）：孔深口径没写：按钻尖深出程序，盲孔全径段比 depth 浅一个钻尖长度（刀具没写顶角，算不出）；照图纸填的请写 depth_ref: full"
+    out.append({"line": None, "level": "unknown", "text": txt})
+    return -depth, "unset", None, None, tip
+
+
+def _mill_target(features, tools=None):
+    """铣削目标高度。孔按出程序时的钻尖算（ADR-0174）：有顶角的是钻尖锥，通孔里面不比对；没出程序的孔（tools 里没有）不算"""
     import numpy as np
 
     def target(X, Y):
         T = np.zeros_like(X)
         band = np.zeros(X.shape, bool)
-        for f in features:
+        for n, f in enumerate(features, 1):
+            if f["type"] == "holes" and tools is not None:
+                tl = tools.get(n)
+                if tl is None:
+                    continue
+                R = f["d"] / 2
+                rho = np.min([np.hypot(X - x, Y - y) for x, y in f["points"]], axis=0)
+                inside = rho - R < -0.05
+                if f.get("through"):
+                    T = np.where(inside, np.nan, T)
+                    band |= np.abs(rho - R) <= 0.05
+                    continue
+                zb = tl["z_bottom"]
+                tz = zb + rho / math.tan(math.radians(tl["tip_angle"] / 2)) if tl.get("tip_angle") else np.full_like(X, zb)
+                T = np.where(inside, np.minimum(T, tz), T)
+                band |= np.abs(rho - R) <= 0.05
+                continue
             if f["type"] == "contour":
                 sd = -_sdf_rrect(X, Y, f["rect"], f.get("corner_r", 0))  # 外面是要铣掉的
             elif f["type"] == "pocket":
@@ -1567,20 +1626,25 @@ def _mill(setup, mach):
     if not feats:
         raise SetupError("没有要加工的特征")
     ops, tools, items = [], {}, []
+    hole_checks = []                                  # 孔深口径（ADR-0174）的未知项与缺省提示
     for n, f in enumerate(feats, 1):
         kind = f.get("type")
-        depth = float(f.get("depth", 0))
-        if depth <= 0:
+        through = kind == "holes" and bool(f.get("through"))
+        depth = float(f.get("depth", 0)) if not through else 0.0
+        if depth <= 0 and not through:
             raise SetupError(f"第 {n} 项深度要大于 0")
         if kind == "holes":
             c = _cut(f.get("cut"), DEFAULT_CUT["drill"])
             d = float(f.get("tool_d") or f["d"])
+            zb, ref, hh, bt, tip = _hole_bottom(n, f, d, depth, through, stock, hole_checks)
+            if zb is None:                            # 顶角没写、全径深算不出钻尖到哪：这组孔不出程序
+                continue
             rpm = P.spindle_rpm(c["vc"], d, mach["max_rpm"])
             feed = round(c["f"] * rpm, 1)
-            mv = P.drill([tuple(p) for p in f["points"]], depth, round(d, 3) if depth > 3 * d else 0.0, feed)
-            tools[n] = {"kind": "drill", "d": d}
+            mv = P.drill([tuple(p) for p in f["points"]], depth, round(d, 3) if -zb > 3 * d else 0.0, feed, z=zb, ref=ref, height=hh, bt=bt)
+            tools[n] = {"kind": "drill", "d": d, "z_bottom": zb, **({"tip_angle": tip} if tip else {})}
             name = f"钻孔 Ø{d:g}"
-            items.append((name, "drill", {"vc": c["vc"], "f": c["f"], "d": d, "rpm": rpm}))
+            items.append((name, "drill", {"vc": c["vc"], "f": c["f"], "d": d, "rpm": rpm, **({"tip_deg": tip} if tip else {})}))
         elif kind == "slot":
             c = _cut(f.get("cut"), DEFAULT_CUT["slot"])
             d = float(f.get("tool_d") or f["width"])
@@ -1620,14 +1684,16 @@ def _mill(setup, mach):
         f["tool_d"] = d
         ops.append({"tool": {"n": n, "name": ("麻花钻" if kind == "holes" else "立铣刀") + f" Ø{d:g}", "d": d},
                     "spindle": {"rpm": round(rpm)}, "moves": mv, "title": name})
+    if not ops:
+        raise SetupError("没有能出程序的工序：孔都没写顶角，全径深算不出钻尖到哪；在刀具库或特征里写 tip_angle_deg")
     pno, psrc = program_number(setup, 0, 5001)
     prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    checks = hole_checks + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
-    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats), on_move=hook, machine=mach)
+    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats, tools), on_move=hook, machine=mach)
     checks += s["issues"]
     under = int(s["under_mask"].sum()) if "under_mask" in s else 0
     if under:
@@ -1636,7 +1702,8 @@ def _mill(setup, mach):
                                "（型腔转角圆角小于刀具半径时转角留料；外轮廓离毛坯角太远时一圈铣不到）"})
     # 切深、切宽按刀具样本核对（ADR-0162 T2、书 F.32.3 第 1 条）：起草把样本的 ap_max / ae_max / ref_ae_mm 写进特征的 cut，写了才核对
     limits = {n: {"name": o["tool"].get("name"), **{k: float(f["cut"][k]) for k in ("ap_max", "ae_max", "ref_ae") if f["cut"].get(k)}}
-              for n, (f, o) in enumerate(zip(feats, ops), 1) if f.get("type") != "holes" and any((f.get("cut") or {}).get(k) for k in ("ap_max", "ae_max", "ref_ae"))}
+              for n, f, o in ((o["tool"]["n"], feats[o["tool"]["n"] - 1], o) for o in ops)
+              if f.get("type") != "holes" and any((f.get("cut") or {}).get(k) for k in ("ap_max", "ae_max", "ref_ae"))}
     cl = cut_limit_checks(parsed, limits) if limits else []
     extra += [c for c in cl if c["level"] == "error"]
     checks += [c for c in cl if c["level"] != "error"]
@@ -1737,7 +1804,8 @@ def _program(setup, mach):
             if any(mv.get(x) is None for x in need):
                 raise SetupError(f"第 {k} 道工序的 {mv['t']} 动作缺 {', '.join(x for x in need if mv.get(x) is None)}")
         tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
-                              **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d") if t.get(k) is not None}}
+                              **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d") if t.get(k) is not None},
+                              **({"tip_angle": float(t["tip_angle_deg"])} if t.get("kind") == "drill" and t.get("tip_angle_deg") else {})}
         tnames.setdefault(int(t["n"]), {k: t[k] for k in ("name", "flutes", "tip_angle_deg") if t.get(k) is not None})
     mach = _with_home_z(mach, setup.get("machine_sim") or {})
     s5 = [op for op in ops if op.get("simul5")]
