@@ -4763,5 +4763,11 @@
 "Z{} 附近凹处容不下刀尖圆弧 R{}（凹圆角小于 R{} 或槽宽小于 {} mm）：刀路按刀尖圆弧能到的位置走，那里车出来是 R{} 的圆弧，不是图纸的形状": "Near Z{} a concave feature cannot fit nose radius R{} (concave fillet smaller than R{} or groove narrower than {} mm): the toolpath follows where the nose can reach, so it turns an R{} arc there, not the drawn shape",
 "轮廓在 Z{} 处往右回走（倒扣）：从右往左的车刀车不出来": "The contour turns back to the right at Z{} (undercut): a tool cutting right to left cannot produce it",
 "分层粗车（二型轮廓：凹槽也分层，每层 ap={}，留余量 径向 {} 轴向 {}）": "Layered roughing (type II contour: pockets are layered too, ap={} per layer, allowance radial {} axial {})",
-"轴向余量 {} 比这次要车的长度还长": "Axial allowance {} is longer than the length turned in this setup"
+"轴向余量 {} 比这次要车的长度还长": "Axial allowance {} is longer than the length turned in this setup",
+"三维残料精加工：零件上没读出比 Ø{} 的半径还小的内凹圆角，按小一号的球头刀起草，请核对": "3D rest finishing: no concave fillet smaller than the Ø{} radius was found on the part; drafted with the next smaller ball end mill, please check",
+"三维精加工选刀：{}": "3D finishing tool choice: {}",
+"不需要（精加工刀已经不大于它）": "not needed (the finishing tool is already no larger)",
+"型腔最小竖角 R{}：精加工取不超过它的最大球头刀 Ø{}": "Smallest vertical cavity corner R{}: finishing uses the largest ball end mill not exceeding it, Ø{}",
+"最小内凹圆角 R{}：残料精加工 ": "Smallest concave fillet R{}: rest finishing ",
+"（第 {} 级）": " (stage {})"
 }
