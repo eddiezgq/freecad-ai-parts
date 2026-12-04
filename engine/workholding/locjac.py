@@ -8,10 +8,11 @@
 圆盘里（圆柱销在孔里的间隙：孔心可以偏向任意方向）。e 是误差源的线性组合，x = J⁻¹·e 也是。
 
 要素的位置：工序 S 加工出来的要素在零件上偏 −x_S（刀不动、零件动）。要素对基准的偏移 = 两者的小位移之差在要素点上的值；
-同一次装夹加工的要素和基准差为零。基准体系没约束的自由度按最小二乘消去（结果不小于真值，偏保守）。
+同一次装夹加工的要素和基准差为零。基准体系没约束的自由度：按最小二乘消去和不消去各算一次（都是上界），取小的；
+另用不随自由度变的线性量算出下界，缺数据时判“不通过”只用下界。
 
 最坏情况：一维 = Σ h·|系数| + Σ r·‖系数‖（精确）；二维偏移的模取各方向支撑函数的最大值（方向细分 N_DIR 份，
-再除以 cos(Δ/2)，是严格上界，比真值最多大 1.2×10⁻⁷，相对）。概率法 √Σ(各源单独的量)² 只给一维量，作参考。
+再除以 cos(Δ/2)，是严格上界，比真值最多大 1×10⁻⁷，相对）。概率法 √Σ(各源单独的量)² 只给一维量，作参考。
 
 单位 mm；系数无量纲。
 """
@@ -185,6 +186,8 @@ class Measure:
     kind: str
     rows: list[list[Expr]]
     note: str = ""
+    raw: list[list[Expr]] | None = None          # 没消去自由度的（有自由度时才有）
+    basis: list[list[float]] | None = None       # 自由度在“所有点所有分量”上的作用，正交单位基
 
 
 def measure(kind: str, rel: Torsor, points: Sequence[Sequence[float]], dirs: Sequence[Sequence[float]],
@@ -226,28 +229,38 @@ def measure(kind: str, rel: Torsor, points: Sequence[Sequence[float]], dirs: Seq
         rows = [[e_add((1.0, rows[1][c]), (-1.0, rows[0][c])) for c in range(want)]]
         feff = [[[b - a for a, b in zip(feff[0][c], feff[1][c], strict=True)] for c in range(want)]]
     if free:
-        rows = _project(rows, feff, len(free))
+        basis = _basis(rows, feff, len(free))
+        if basis:
+            return Measure(kind, _project(rows, basis), note, rows, basis)
     return Measure(kind, rows, note)
 
 
-def _project(rows: list[list[Expr]], feff: list[list[list[float]]], nfree: int) -> list[list[Expr]]:
-    """在所有点、所有分量合起来的向量上，减去自由度张成的子空间上的投影（最小二乘）。"""
-    slots = [(p, c) for p in range(len(rows)) for c in range(len(rows[p]))]
-    cols = [[feff[p][c][k] for p, c in slots] for k in range(nfree)]
+def _slots(rows: list[list[Expr]]) -> list[tuple[int, int]]:
+    return [(p, c) for p in range(len(rows)) for c in range(len(rows[p]))]
+
+
+def _basis(rows: list[list[Expr]], feff: list[list[list[float]]], nfree: int) -> list[list[float]]:
+    """自由度在所有点、所有分量合起来的向量上的作用，正交化。"""
+    slots = _slots(rows)
     basis: list[list[float]] = []
-    for v in cols:
+    for k in range(nfree):
+        v = [feff[p][c][k] for p, c in slots]
         n0 = math.sqrt(sum(x * x for x in v))
         if n0 == 0:
             continue
         w = [x / n0 for x in v]
         for q in basis:
-            k = sum(a * b for a, b in zip(w, q, strict=True))
-            w = [a - k * b for a, b in zip(w, q, strict=True)]
+            t = sum(a * b for a, b in zip(w, q, strict=True))
+            w = [a - t * b for a, b in zip(w, q, strict=True)]
         n1 = math.sqrt(sum(x * x for x in w))
         if n1 > 1e-9:
             basis.append([x / n1 for x in w])
-    if not basis:
-        return rows
+    return basis
+
+
+def _project(rows: list[list[Expr]], basis: list[list[float]]) -> list[list[Expr]]:
+    """减去自由度张成的子空间上的投影（最小二乘取自由度）。"""
+    slots = _slots(rows)
     names = {s: len(c) for row in rows for ex in row for s, c in ex.items()}
     out = [[{} for _ in row] for row in rows]
     for s, dim in names.items():
@@ -268,7 +281,7 @@ class Evaluation:
     rss_mm: float | None                        # 概率法（只一维量，参考）
     missing: list[str]                          # 缺什么（同样的缺项合并，写几处）
     contributions: list[tuple[str, float]]      # 每个误差源单独作用时的量，从大到小
-    lower_mm: float | None = None               # 缺数据时：缺的按 0 算的下限（真值不会比它小）
+    lower_mm: float | None = None               # 下界（真值不会比它小）；缺数据时缺的按 0 算
 
 
 def _mult(kind: str) -> float:
@@ -309,10 +322,53 @@ def _sup2(e1: Expr, e2: Expr, halfs: Mapping[str, float]) -> float:
     return best / math.cos(math.pi / (2 * N_DIR))
 
 
+def _error_rows(kind: str, rows: list[list[Expr]], halfs: Mapping[str, float]) -> float:
+    if kind in (LOCATION, ORIENTATION):
+        return _mult(kind) * max(_sup1(r[0], halfs) for r in rows)
+    return _mult(kind) * max(_sup2(r[0], r[1], halfs) for r in rows)
+
+
 def _error(m: Measure, halfs: Mapping[str, float]) -> float:
-    if m.kind in (LOCATION, ORIENTATION):
-        return _mult(m.kind) * max(_sup1(r[0], halfs) for r in m.rows)
-    return _mult(m.kind) * max(_sup2(r[0], r[1], halfs) for r in m.rows)
+    """最坏情况的上界：有自由度时，最小二乘消去与不消去两者都是上界，取小的。"""
+    e = _error_rows(m.kind, m.rows, halfs)
+    if m.raw is not None:
+        e = min(e, _error_rows(m.kind, m.raw, halfs))
+    return e
+
+
+N_LOW = 72
+
+
+def _lower(m: Measure, halfs: Mapping[str, float]) -> float:
+    """最坏情况的下界（真值不会比它小）。
+
+    没有自由度：一维是精确值；二维取方向细分的最大值（不除 cos）。有自由度：用“不随自由度变”的线性量 φ = Σ c·v
+    （c 与自由度的作用正交、各点分量块的模之和为 1）：对任何自由度取值 |φ| ≤ 各点偏移模的最大值，所以
+    sup|φ| 是下界；c 取各点、各方向的单位向量去掉自由度分量后归一。"""
+    rows = m.raw if m.raw is not None else m.rows
+    if m.raw is None:
+        if m.kind in (LOCATION, ORIENTATION):
+            return _error_rows(m.kind, rows, halfs)
+        return _error_rows(m.kind, rows, halfs) * math.cos(math.pi / (2 * N_DIR))
+    slots = _slots(rows)
+    ncomp = len(rows[0])
+    dirs = [(1.0,)] if ncomp == 1 else [(math.cos(math.pi * k / N_LOW), math.sin(math.pi * k / N_LOW)) for k in range(N_LOW)]
+    best = 0.0
+    for p0 in range(len(rows)):
+        for w in dirs:
+            g = [w[c] if p == p0 else 0.0 for p, c in slots]
+            for q in m.basis:
+                t = sum(a * b for a, b in zip(g, q, strict=True))
+                g = [a - t * b for a, b in zip(g, q, strict=True)]
+            blocks: dict[int, float] = {}
+            for (p, _c), x in zip(slots, g, strict=True):
+                blocks[p] = blocks.get(p, 0.0) + x * x
+            norm1 = sum(math.sqrt(v) for v in blocks.values())
+            if norm1 < 1e-12:
+                continue
+            phi = e_add(*[(x / norm1, rows[p][c]) for (p, c), x in zip(slots, g, strict=True) if x != 0.0])
+            best = max(best, _sup1(phi, halfs))
+    return _mult(m.kind) * best
 
 
 def _used(m: Measure) -> dict[str, float]:
@@ -344,12 +400,12 @@ def evaluate(m: Measure, sources: Mapping[str, Source]) -> Evaluation:
         contrib.append((s, _error(m, one)))
     contrib.sort(key=lambda x: -x[1])
     if missing:
-        return Evaluation(None, None, missing, contrib, _error(m, halfs))
+        return Evaluation(None, None, missing, contrib, _lower(m, halfs))
     rss = None
     if m.kind in (LOCATION, ORIENTATION):
         rss = max(_mult(m.kind) * math.sqrt(sum((halfs[s] * (abs(c[0]) if len(c) == 1 else math.hypot(*c))) ** 2
                                                 for s, c in r[0].items())) for r in m.rows)
-    return Evaluation(_error(m, halfs), rss, [], contrib)
+    return Evaluation(_error(m, halfs), rss, [], contrib, _lower(m, halfs))
 
 
 # ---------------------------------------------------------------- 反算

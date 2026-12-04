@@ -27,12 +27,12 @@ def test_same_setup_zero(res):
 
 
 def test_c7_fails_even_with_ideal_fixture(res):
-    for pin, low in (("h6", 0.248), ("g6", 0.2996)):
+    for pin, low in (("h6", 0.2421), ("g6", 0.2925)):
         r = _r(res, pin, "C7")
         assert r["status"] == "fail" and r["delta_d_mm"] is None
         assert r["lower_mm"] == pytest.approx(low, abs=5e-4)
         inv = r["inverse"]
-        assert inv["ideal_fixture_mm"] == pytest.approx(low, abs=5e-4)
+        assert inv["ideal_fixture_low_mm"] <= inv["ideal_fixture_mm"] <= inv["ideal_fixture_low_mm"] * 1.01
         assert inv["pin_x1max_needed_mm"] < inv["hole_tolerance_mm"] and not inv["feasible_with_pins"]
     # 平面度两道工序同一点、同一个误差源：对 C7 抵消
     assert all("接合面" not in s for s, _ in _r(res, "h6", "C7")["contributions"])
@@ -40,11 +40,14 @@ def test_c7_fails_even_with_ideal_fixture(res):
 
 def test_c6_partial_and_alternative(res):
     r = _r(res, "h6", "C6")
-    assert r["status"] == "warn" and "第 13.5 节" in r["message"]
+    assert r["status"] == "unknown" and "第 13.5 节" in r["message"]
     assert res["h6"]["alternatives"][0]["c7_delta_d_mm"] == pytest.approx(0, abs=1e-12)
 
 
 def test_unrelated_characteristics_are_zero_with_reason(res):
+    """与定位无关的记 0 并写原因；没算的（未注公差）不得判通过；毛坯公差、说明不适用。"""
+    st = {r["id"]: r["status"] for r in res["h6"]["results"]}
+    assert st["C19"] == "unknown" and st["C20"] == st["C21"] == "not_applicable"
     for r in res["h6"]["results"]:
-        if r["kind"] == "-":
-            assert r["delta_d_mm"] == 0.0 and r["note"]
+        if r["kind"] == "-" and r["status"] == "pass":
+            assert r["type"] in ("fit", "roughness", "geometric") and r["delta_d_mm"] == 0.0 and r["note"]

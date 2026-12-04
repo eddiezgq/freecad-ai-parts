@@ -104,7 +104,7 @@ def test_two_pins_exact_geometry_simulation():
         d2 = rng.uniform(h2[0] + h2[2], h2[0] + h2[1]) - rng.uniform(p2[0] + p2[2], p2[0] + p2[1])
         th = rng.uniform(0, 2 * math.pi)
         c1 = (d1 / 2 * math.cos(th), d1 / 2 * math.sin(th))
-        c2y = rng.choice((-1, 1)) * rng.uniform(0.9, 1.0) * d2 / 2
+        c2y = rng.uniform(-1, 1) * d2 / 2
         angles.append(math.atan2(c2y - c1[1], length - c1[0]))
     x1, x2 = L.pin_clearance(h1, p1), L.pin_clearance(h2, p2)
     s = _two_pin_setup(length, x1 / 2, x2 / 2)
@@ -113,7 +113,7 @@ def test_two_pins_exact_geometry_simulation():
                   for k, m in t.items())
     span = max(angles) - min(angles)
     assert span <= jac * (1 + 1e-6)
-    assert span >= 0.9 * jac
+    assert span >= 0.6 * jac      # 一批零件随机抽，碰不到全部极限；极限组合的精确核对见 test_two_setup_chain_against_rigid_geometry
 
 
 def test_disc_not_square():
@@ -219,3 +219,67 @@ def test_setup_rejects_bad_layouts():
         J.Source("n", J.INTERVAL, 0.01, "x")                        # 有数据要写出处
     with pytest.raises(ValueError):
         J.measure(J.ORIENTATION, s.machined(), [(0, 0, 0)], [(1, 0, 0)])
+
+
+def _ternary(f, lo, hi, n=200):
+    for _ in range(n):
+        a, b = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        if f(a) <= f(b):
+            hi = b
+        else:
+            lo = a
+    return f((lo + hi) / 2)
+
+
+def test_free_dof_bounds_against_exact_minimax():
+    """自由度（沿 x 移动）由每个零件自己取最好的值：真值 = sup_u min_s max_点 ‖v + s·e_x‖。
+    逐个顶点算真值（对 u 是凸的，最大值在顶点上；对 s 是凸的，三分法求最小），核对 下界 ≤ 真值 ≤ 报出的值。"""
+    rng = random.Random(11)
+    for _ in range(10):
+        n = 4
+        rows = []
+        for _p in range(2):
+            rows.append([{f"s{i}": (rng.uniform(-1, 1),) for i in range(n)} for _c in range(2)])
+        halfs = {f"s{i}": rng.uniform(0.005, 0.03) for i in range(n)}
+        srcs = {k: J.Source(k, J.INTERVAL, h, "x", SRC) for k, h in halfs.items()}
+        basis = J._basis(rows, [[[1.0], [0.0]], [[1.0], [0.0]]], 1)
+        m = J.Measure(J.LOCATION_DIAMETER, J._project(rows, basis), "", rows, basis)
+        exact = 0.0
+        for signs in itertools.product((-1, 1), repeat=n):
+            v = [[sum(sg * halfs[f"s{i}"] * rows[p][c][f"s{i}"][0] for i, sg in enumerate(signs)) for c in range(2)]
+                 for p in range(2)]
+            exact = max(exact, _ternary(lambda s, v=v: max(math.hypot(v[p][0] + s, v[p][1]) for p in range(2)), -1, 1))
+        exact *= 2
+        ev = J.evaluate(m, srcs)
+        assert ev.lower_mm <= exact * (1 + 1e-6)
+        assert exact <= ev.error_mm * (1 + 1e-6)
+        assert ev.lower_mm >= 0.7 * exact
+
+
+def _two_setup_exact_range(length, r1, h2, q, d):
+    """两道工序都用一面两销（圆柱销在原点、削边销在 (L, 0)）：按刚体平面运动精确算，
+    第 S 道工序在机床上 q 点加工出的要素在零件上的位置 f = R(θ)⁻¹(q − c1)，θ = asin((c2 − c1y)/L)。返回 f 沿 d 的变动范围。"""
+    vals = []
+    for k in range(720):
+        a = 2 * math.pi * k / 720
+        c1 = (r1 * math.cos(a), r1 * math.sin(a))
+        for c2 in (-h2, h2):
+            th = math.asin((c2 - c1[1]) / length)
+            x, y = q[0] - c1[0], q[1] - c1[1]
+            f = (math.cos(th) * x + math.sin(th) * y, -math.sin(th) * x + math.cos(th) * y)
+            vals.append(f[0] * d[0] + f[1] * d[1])
+    return max(vals) - min(vals)
+
+
+@pytest.mark.parametrize("d", [(0.0, 1.0), (1.0, 0.0), (0.6, 0.8)])
+def test_two_setup_chain_against_rigid_geometry(d):
+    """像机壳 C7：要素在工序 B、基准在工序 A，两道工序各自的销间隙独立；远处一点（离圆柱销 316 mm、销距 75.8 mm）。
+    雅可比法（线性化）与刚体精确几何的变动范围相差 < 0.5 %，且两道工序的量相加。"""
+    length, r1, h2 = 75.8, 0.012, 0.006
+    q = (-310.0, -60.0)
+    sa, sb = _two_pin_setup(length, r1, h2, "A"), _two_pin_setup(length, r1, h2, "B")
+    rel = J.t_add((1.0, sb.machined()), (-1.0, sa.machined()))
+    m = J.measure(J.LOCATION, rel, [(q[0], q[1], 0.0)], [(d[0], d[1], 0.0)])
+    jac = J.evaluate(m, {**sa.sources, **sb.sources}).error_mm
+    exact = 2 * _two_setup_exact_range(length, r1, h2, q, d)
+    assert jac == pytest.approx(exact, rel=5e-3)

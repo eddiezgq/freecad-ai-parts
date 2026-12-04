@@ -172,7 +172,7 @@ def judge(delta_d: float | None, tol: float, missing: Sequence[str] = (), what: 
         lack = "；".join(missing or ["数据"])
         if lower is not None and lower > tol + 1e-12:
             return Finding(FAIL, f"{pre}缺的数按 0 算，定位误差已有 {lower:.4g} mm，超过公差 {tol:g} mm（缺：{lack}）",
-                           measured=lower, limit=tol * FRACTION, unit="mm")
+                           measured=lower, limit=tol, unit="mm")
         low = f"；缺的按 0 算至少 {lower:.4g} mm" if lower is not None else ""
         return Finding(UNKNOWN, f"{pre}定位误差算不出，缺：{lack}{low}", limit=tol * FRACTION, unit="mm")
     r = delta_d / tol

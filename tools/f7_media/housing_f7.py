@@ -123,10 +123,17 @@ def analyse(pin_fit: str = "h6") -> dict:
     xa, xb = A.machined(), B.machined()
     needle = _axis_ends(doc, "needle")
     rows = []
-    reason = {"fit": "尺寸本身由刀具和加工保证，与定位无关", "roughness": "粗糙度与定位无关",
-              "general_tolerance": "通则，逐尺寸另算", "casting_tolerance": "毛坯公差，铸造保证", "note": "说明"}
+    reason = {"fit": "尺寸本身由刀具和加工保证，与定位无关", "roughness": "粗糙度与定位无关"}
+    other = {"general_tolerance": ("unknown", "未注公差要逐个尺寸找工序基准再算，A2 没算（B1 排工序后算）"),
+             "casting_tolerance": ("not_applicable", "毛坯公差，由铸造保证，不是机加工定位的事"),
+             "note": ("not_applicable", "说明文字")}
     for c in doc["characteristics"]:
         cid = c["id"]
+        if c["type"] in other:
+            st, why = other[c["type"]]
+            rows.append({"id": cid, "balloon": c["balloon"], "type": c["type"], "symbol": None, "tolerance_mm": None,
+                         "kind": "-", "note": why, "status": st, "delta_d_mm": None, "message": why})
+            continue
         if c["type"] in reason:
             rows.append(_row(cid, c, "-", None, reason[c["type"]]))
             continue
@@ -162,8 +169,10 @@ def analyse(pin_fit: str = "h6") -> dict:
                                          "装配时上件贴在下件上靠的是整个接合面，和三点支承的差别、下件那一段、两件之间的尺寸链，"
                                          "在第 13.5 节合起来算")
             low = ev.error_mm if ev.error_mm is not None else ev.lower_mm
-            r.update(status="warn", message=f"C{c['balloon']}：基准 A 在下件上，只算了本件一段：至少 {low:.4g} mm"
-                                           f"（公差 {c['tolerance_mm']:g}）；全链在第 13.5 节算")
+            # 只是全链的一段（对三点支承定的平面，不是对装配后的基准 A），判不了通过与否：unknown，下界照实写
+            r.update(status="unknown", message=f"C{c['balloon']}：基准 A 在下件上，只算了本件一段（对三点支承定的平面）："
+                                              f"至少 {low:.4g} mm，已大于公差 {c['tolerance_mm']:g}；"
+                                              "装配后的全链在第 13.5 节算，那时再判")
             rows.append(r)
         else:
             rows.append({"id": cid, "balloon": c["balloon"], "type": c["type"], "status": "unknown",
@@ -183,11 +192,12 @@ def _inverse_c7(m: J.Measure, srcs: dict, tol: float, hole_t: float) -> dict:
         return J.Source(k, v.kind, 0.0, v.what, "按理想（反算用）")
 
     ideal = {k: (v if v.half_mm is not None else zero(k, v)) for k, v in srcs.items()}
-    base = J.evaluate(m, ideal).error_mm
+    ev = J.evaluate(m, ideal)
+    base, low = ev.error_mm, ev.lower_mm
     pins = [k for k, v in srcs.items() if v.kind == J.DISC and "圆柱销间隙" in v.what]
     alloc = J.allocate(m, ideal, pins, tol * L.FRACTION)
     xmax = None if alloc is None else min(2 * v for v in alloc.values())
-    return {"limit_mm": tol * L.FRACTION, "ideal_fixture_mm": base, "pin_x1max_needed_mm": xmax,
+    return {"limit_mm": tol * L.FRACTION, "ideal_fixture_mm": base, "ideal_fixture_low_mm": low, "pin_x1max_needed_mm": xmax,
             "hole_tolerance_mm": hole_t,
             "feasible_with_pins": xmax is not None and xmax >= hole_t}
 
@@ -205,7 +215,7 @@ def _alternatives(doc: dict, pin_fit: str) -> list[dict]:
 
 
 def report_md(res: dict, other: dict | None = None) -> str:
-    st = {"pass": "通过", "warn": "提醒", "fail": "不通过", "unknown": "缺数据"}
+    st = {"pass": "通过", "warn": "提醒", "fail": "不通过", "unknown": "判不了", "not_applicable": "不适用"}
     lines = [f"# {res['part']}：A2 定位误差示例（ADR-0164 第 13.2.1 节第 6 条）", "",
              "示例工序（只作 A2 验收，B1 定工艺后换成真工序）：", ""]
     lines += [f"- 工序 {k}：{v}" for k, v in res["setups"].items()]
@@ -214,6 +224,8 @@ def report_md(res: dict, other: dict | None = None) -> str:
     for r in res["results"]:
         d = r.get("delta_d_mm")
         dd = f"{d:.4f}" if d is not None else (f"≥ {r['lower_mm']:.4f}" if r.get("lower_mm") is not None else "—")
+        if r["kind"] == "-" and d is not None:
+            dd = "0（无关）"
         tol = f"{r['tolerance_mm']:g}" if r.get("tolerance_mm") else "—"
         what = r.get("symbol") or r["type"]
         lines.append(f"| {r['balloon']} | {r['id']} {what} | {dd} | {tol} | {st[r['status']]} | {r.get('note', r.get('message', ''))} |")
@@ -226,10 +238,11 @@ def report_md(res: dict, other: dict | None = None) -> str:
     lines += ["", (f"主要原因：两销孔相距只有 {g['pin_span_mm']:.1f} mm，针杆孔离圆柱销孔 {g['needle_to_pin_mm']:.0f} mm，"
                    f"销在孔里的间隙让零件转一点，到针杆孔处放大约 {g['needle_to_pin_mm'] / g['pin_span_mm']:.1f} 倍；"
                    "两道工序各转各的，叠在一起。")]
-    lines += ["", f"- 夹具一侧和削边销都按理想（下限）：{inv['ideal_fixture_mm']:.4f} mm；要到 T/3 = {inv['limit_mm']:.4f} mm。",
+    lines += ["", (f"- 夹具一侧和削边销都按理想：{inv['ideal_fixture_low_mm']:.4f}–{inv['ideal_fixture_mm']:.4f} mm（下界–上界）；"
+               f"要到 T/3 = {inv['limit_mm']:.4f} mm。"),
               f"- 收紧圆柱销的配合：要 Xmax ≤ {inv['pin_x1max_needed_mm']:.4f} mm；Ø10 H7 孔本身的公差就有 "
               f"{inv['hole_tolerance_mm']:.3f} mm，" + ("做得到。" if inv["feasible_with_pins"] else "一面两销用这两个销孔做不到。"),
-              ("- 两道工序支承在零件的同一位置，接合面平面度对 C7 的作用互相抵消（同一零件、同一点）；"
+              ("- 假设两道工序的夹具支承在零件的同一位置（B 阶段设计夹具时照此做）：接合面平面度对 C7 的作用互相抵消（同一零件、同一点）；"
                "对 C6 不抵消，见上表。"), ""]
     lines += ["## 改法", ""]
     lines += [f"- {a['what']}：C7 定位误差 {a['c7_delta_d_mm']:.4f} mm。{a['note']}" for a in res["alternatives"]]

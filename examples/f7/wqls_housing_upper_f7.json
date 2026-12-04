@@ -89,7 +89,7 @@
     "status": "pass",
     "message": "C3：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
     "delta_d_mm": 0.0,
-    "lower_mm": null,
+    "lower_mm": 0.0,
     "rss_mm": null,
     "missing": [],
     "contributions": []
@@ -126,10 +126,10 @@
     "tolerance_mm": 0.02,
     "kind": "orientation_diameter",
     "note": "基准 A 在下件上：这里只算本件一段（针杆孔对接合面三个支承点定的平面）；装配时上件贴在下件上靠的是整个接合面，和三点支承的差别、下件那一段、两件之间的尺寸链，在第 13.5 节合起来算",
-    "status": "warn",
-    "message": "C6：基准 A 在下件上，只算了本件一段：至少 0.07546 mm（公差 0.02）；全链在第 13.5 节算",
+    "status": "unknown",
+    "message": "C6：基准 A 在下件上，只算了本件一段（对三点支承定的平面）：至少 0.07546 mm，已大于公差 0.02；装配后的全链在第 13.5 节算，那时再判",
     "delta_d_mm": null,
-    "lower_mm": 0.0754629701465051,
+    "lower_mm": 0.07546296296296295,
     "rss_mm": null,
     "missing": [
      "支承面等高公差，B 阶段夹具设计定（3 处）"
@@ -158,9 +158,9 @@
     "kind": "location_diameter",
     "note": "针杆孔在工序 B 加工，基准 B 在工序 A：两道工序的定位误差叠加（ΔB + ΔY）",
     "status": "fail",
-    "message": "C7：缺的数按 0 算，定位误差已有 0.2996 mm，超过公差 0.05 mm（缺：支承面等高公差，B 阶段夹具设计定（6 处）；夹具销位置度，B 阶段夹具设计定（2 处）；削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）；夹具两销中心距与位置公差，B 阶段夹具设计定（2 处））",
+    "message": "C7：缺的数按 0 算，定位误差已有 0.2925 mm，超过公差 0.05 mm（缺：支承面等高公差，B 阶段夹具设计定（6 处）；夹具销位置度，B 阶段夹具设计定（2 处）；削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）；夹具两销中心距与位置公差，B 阶段夹具设计定（2 处））",
     "delta_d_mm": null,
-    "lower_mm": 0.2996484138496243,
+    "lower_mm": 0.29248004026591967,
     "rss_mm": null,
     "missing": [
      "支承面等高公差，B 阶段夹具设计定（6 处）",
@@ -171,17 +171,18 @@
     "contributions": [
      [
       "B/P1",
-      0.149824
+      0.147065
      ],
      [
       "A/P1",
-      0.149824
+      0.147065
      ]
     ],
     "inverse": {
      "limit_mm": 0.016666666666666666,
-     "ideal_fixture_mm": 0.2996484138496243,
-     "pin_x1max_needed_mm": 0.0016130014743141027,
+     "ideal_fixture_mm": 0.294129904533998,
+     "ideal_fixture_low_mm": 0.29248004026591967,
+     "pin_x1max_needed_mm": 0.0016432648495265762,
      "hole_tolerance_mm": 0.015,
      "feasible_with_pins": false
     }
@@ -209,7 +210,7 @@
     "status": "pass",
     "message": "C9：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
     "delta_d_mm": 0.0,
-    "lower_mm": null,
+    "lower_mm": 0.0,
     "rss_mm": null,
     "missing": [],
     "contributions": []
@@ -225,7 +226,7 @@
     "status": "pass",
     "message": "C10：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
     "delta_d_mm": 0.0,
-    "lower_mm": null,
+    "lower_mm": 0.0,
     "rss_mm": 0.0,
     "missing": [],
     "contributions": []
@@ -333,10 +334,10 @@
     "symbol": null,
     "tolerance_mm": null,
     "kind": "-",
-    "note": "通则，逐尺寸另算",
-    "status": "pass",
-    "delta_d_mm": 0.0,
-    "message": "与定位无关：通则，逐尺寸另算"
+    "note": "未注公差要逐个尺寸找工序基准再算，A2 没算（B1 排工序后算）",
+    "status": "unknown",
+    "delta_d_mm": null,
+    "message": "未注公差要逐个尺寸找工序基准再算，A2 没算（B1 排工序后算）"
    },
    {
     "id": "C20",
@@ -345,10 +346,10 @@
     "symbol": null,
     "tolerance_mm": null,
     "kind": "-",
-    "note": "毛坯公差，铸造保证",
-    "status": "pass",
-    "delta_d_mm": 0.0,
-    "message": "与定位无关：毛坯公差，铸造保证"
+    "note": "毛坯公差，由铸造保证，不是机加工定位的事",
+    "status": "not_applicable",
+    "delta_d_mm": null,
+    "message": "毛坯公差，由铸造保证，不是机加工定位的事"
    },
    {
     "id": "C21",
@@ -357,10 +358,10 @@
     "symbol": null,
     "tolerance_mm": null,
     "kind": "-",
-    "note": "说明",
-    "status": "pass",
-    "delta_d_mm": 0.0,
-    "message": "与定位无关：说明"
+    "note": "说明文字",
+    "status": "not_applicable",
+    "delta_d_mm": null,
+    "message": "说明文字"
    }
   ],
   "alternatives": [
@@ -461,7 +462,7 @@
     "status": "pass",
     "message": "C3：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
     "delta_d_mm": 0.0,
-    "lower_mm": null,
+    "lower_mm": 0.0,
     "rss_mm": null,
     "missing": [],
     "contributions": []
@@ -498,10 +499,10 @@
     "tolerance_mm": 0.02,
     "kind": "orientation_diameter",
     "note": "基准 A 在下件上：这里只算本件一段（针杆孔对接合面三个支承点定的平面）；装配时上件贴在下件上靠的是整个接合面，和三点支承的差别、下件那一段、两件之间的尺寸链，在第 13.5 节合起来算",
-    "status": "warn",
-    "message": "C6：基准 A 在下件上，只算了本件一段：至少 0.07546 mm（公差 0.02）；全链在第 13.5 节算",
+    "status": "unknown",
+    "message": "C6：基准 A 在下件上，只算了本件一段（对三点支承定的平面）：至少 0.07546 mm，已大于公差 0.02；装配后的全链在第 13.5 节算，那时再判",
     "delta_d_mm": null,
-    "lower_mm": 0.0754629701465051,
+    "lower_mm": 0.07546296296296295,
     "rss_mm": null,
     "missing": [
      "支承面等高公差，B 阶段夹具设计定（3 处）"
@@ -530,9 +531,9 @@
     "kind": "location_diameter",
     "note": "针杆孔在工序 B 加工，基准 B 在工序 A：两道工序的定位误差叠加（ΔB + ΔY）",
     "status": "fail",
-    "message": "C7：缺的数按 0 算，定位误差已有 0.248 mm，超过公差 0.05 mm（缺：支承面等高公差，B 阶段夹具设计定（6 处）；夹具销位置度，B 阶段夹具设计定（2 处）；削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）；夹具两销中心距与位置公差，B 阶段夹具设计定（2 处））",
+    "message": "C7：缺的数按 0 算，定位误差已有 0.2421 mm，超过公差 0.05 mm（缺：支承面等高公差，B 阶段夹具设计定（6 处）；夹具销位置度，B 阶段夹具设计定（2 处）；削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）；夹具两销中心距与位置公差，B 阶段夹具设计定（2 处））",
     "delta_d_mm": null,
-    "lower_mm": 0.24798489422038889,
+    "lower_mm": 0.2420524471166331,
     "rss_mm": null,
     "missing": [
      "支承面等高公差，B 阶段夹具设计定（6 处）",
@@ -543,17 +544,18 @@
     "contributions": [
      [
       "B/P1",
-      0.123992
+      0.121709
      ],
      [
       "A/P1",
-      0.123992
+      0.121709
      ]
     ],
     "inverse": {
      "limit_mm": 0.016666666666666666,
-     "ideal_fixture_mm": 0.24798489422038889,
-     "pin_x1max_needed_mm": 0.0016130014743141027,
+     "ideal_fixture_mm": 0.24341785202814623,
+     "ideal_fixture_low_mm": 0.2420524471166331,
+     "pin_x1max_needed_mm": 0.0016432648495265762,
      "hole_tolerance_mm": 0.015,
      "feasible_with_pins": false
     }
@@ -581,7 +583,7 @@
     "status": "pass",
     "message": "C9：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
     "delta_d_mm": 0.0,
-    "lower_mm": null,
+    "lower_mm": 0.0,
     "rss_mm": null,
     "missing": [],
     "contributions": []
@@ -597,7 +599,7 @@
     "status": "pass",
     "message": "C10：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
     "delta_d_mm": 0.0,
-    "lower_mm": null,
+    "lower_mm": 0.0,
     "rss_mm": 0.0,
     "missing": [],
     "contributions": []
@@ -705,10 +707,10 @@
     "symbol": null,
     "tolerance_mm": null,
     "kind": "-",
-    "note": "通则，逐尺寸另算",
-    "status": "pass",
-    "delta_d_mm": 0.0,
-    "message": "与定位无关：通则，逐尺寸另算"
+    "note": "未注公差要逐个尺寸找工序基准再算，A2 没算（B1 排工序后算）",
+    "status": "unknown",
+    "delta_d_mm": null,
+    "message": "未注公差要逐个尺寸找工序基准再算，A2 没算（B1 排工序后算）"
    },
    {
     "id": "C20",
@@ -717,10 +719,10 @@
     "symbol": null,
     "tolerance_mm": null,
     "kind": "-",
-    "note": "毛坯公差，铸造保证",
-    "status": "pass",
-    "delta_d_mm": 0.0,
-    "message": "与定位无关：毛坯公差，铸造保证"
+    "note": "毛坯公差，由铸造保证，不是机加工定位的事",
+    "status": "not_applicable",
+    "delta_d_mm": null,
+    "message": "毛坯公差，由铸造保证，不是机加工定位的事"
    },
    {
     "id": "C21",
@@ -729,10 +731,10 @@
     "symbol": null,
     "tolerance_mm": null,
     "kind": "-",
-    "note": "说明",
-    "status": "pass",
-    "delta_d_mm": 0.0,
-    "message": "与定位无关：说明"
+    "note": "说明文字",
+    "status": "not_applicable",
+    "delta_d_mm": null,
+    "message": "说明文字"
    }
   ],
   "alternatives": [
