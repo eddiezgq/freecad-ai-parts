@@ -1,0 +1,408 @@
+{
+ "why": "不是整件通用的要写特征",
+ "instance": {
+  "format": "part-requirements/1",
+  "part": {
+   "name": "样例块（schema 测试用，非真实零件）",
+   "revision": "A",
+   "step_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "units": "mm",
+  "features": [
+   {
+    "id": "F-bottom",
+    "name": "底面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       -1
+      ],
+      "point": [
+       0,
+       0,
+       0
+      ],
+      "center": [
+       50,
+       40,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F-bore",
+    "name": "主孔",
+    "kind": "hole",
+    "faces": [
+     {
+      "surface": "cylinder",
+      "axis_point": [
+       50,
+       40,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "radius_mm": 10,
+      "center": [
+       50,
+       40,
+       15
+      ]
+     }
+    ],
+    "measured": {
+     "diameter_mm": 20
+    }
+   },
+   {
+    "id": "F-top",
+    "name": "顶面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "point": [
+       0,
+       0,
+       30
+      ],
+      "center": [
+       50,
+       40,
+       30
+      ],
+      "area_mm2": 7686
+     }
+    ]
+   },
+   {
+    "id": "F-cham",
+    "name": "孔口锥面",
+    "kind": "other",
+    "faces": [
+     {
+      "surface": "cone",
+      "axis_point": [
+       50,
+       40,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "half_angle_deg": 45,
+      "center": [
+       50,
+       40,
+       29.7
+      ]
+     }
+    ]
+   }
+  ],
+  "datums": [
+   {
+    "label": "A",
+    "feature": "F-bottom"
+   },
+   {
+    "label": "B",
+    "feature": "F-bore"
+   },
+   {
+    "label": "C",
+    "external": {
+     "part": "配对件",
+     "feature": "接合面",
+     "note": "要经过两件之间的尺寸链"
+    }
+   }
+  ],
+  "datum_systems": [
+   {
+    "id": "DS-A",
+    "refs": [
+     "A"
+    ]
+   },
+   {
+    "id": "DS-AB",
+    "refs": [
+     "A",
+     "B(M)"
+    ]
+   }
+  ],
+  "characteristics": [
+   {
+    "id": "C1",
+    "balloon": 1,
+    "type": "fit",
+    "features": [
+     "F-bore"
+    ],
+    "nominal_mm": 20,
+    "fit": "H7",
+    "size_kind": "diameter",
+    "envelope": true,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    },
+    "inspection": {
+     "method": "plug_gauge",
+     "sampling": {
+      "kind": "all"
+     }
+    }
+   },
+   {
+    "id": "C2",
+    "balloon": 2,
+    "type": "geometric",
+    "features": [
+     "F-bore"
+    ],
+    "symbol": "perpendicularity",
+    "tolerance_mm": 0.02,
+    "per_length_mm": 100,
+    "zone": "diameter",
+    "datum_system": "DS-A",
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    },
+    "inspection": {
+     "method": "cmm",
+     "sampling": {
+      "kind": "sample",
+      "n": 1,
+      "per": 20
+     }
+    },
+    "display": {
+     "plane_point": [
+      0,
+      0,
+      30
+     ],
+     "plane_normal": [
+      0,
+      1,
+      0
+     ],
+     "anchor": [
+      60,
+      40,
+      30
+     ]
+    }
+   },
+   {
+    "id": "C3",
+    "balloon": 3,
+    "type": "geometric",
+    "symbol": "flatness",
+    "tolerance_mm": 0.03,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C4",
+    "balloon": 4,
+    "type": "size",
+    "features": [
+     "F-bottom",
+     "F-top"
+    ],
+    "nominal_mm": 30,
+    "upper_mm": 0.1,
+    "lower_mm": -0.1,
+    "size_kind": "distance",
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    },
+    "inspection": {
+     "method": "height_gauge",
+     "sampling": {
+      "kind": "first_article"
+     }
+    }
+   },
+   {
+    "id": "C5",
+    "balloon": 5,
+    "type": "roughness",
+    "features": [
+     "F-bore"
+    ],
+    "ra_um": 1.6,
+    "roughness_rule": "16%",
+    "cutoff_mm": 0.8,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C6",
+    "balloon": 6,
+    "type": "allowance",
+    "features": [
+     "F-top"
+    ],
+    "rmag": "F",
+    "source": {
+     "kind": "standard",
+     "ref": "ISO 8062-3:2023"
+    }
+   },
+   {
+    "id": "C7",
+    "balloon": 7,
+    "type": "casting_tolerance",
+    "features": [
+     "F-bottom",
+     "F-top"
+    ],
+    "dctg": "10",
+    "source": {
+     "kind": "standard",
+     "ref": "ISO 8062-3:2023"
+    }
+   },
+   {
+    "id": "C8",
+    "balloon": 8,
+    "type": "note",
+    "features": [
+     "F-cham"
+    ],
+    "text": "孔口倒角 0.5×45°",
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C9",
+    "balloon": 9,
+    "type": "geometric",
+    "features": [
+     "F-bore"
+    ],
+    "symbol": "position",
+    "tolerance_mm": 0.1,
+    "zone": "diameter",
+    "modifiers": [
+     "M"
+    ],
+    "datum_system": "DS-A",
+    "basic": {
+     "point_mm": [
+      50,
+      40,
+      0
+     ],
+     "direction": [
+      0,
+      0,
+      1
+     ]
+    },
+    "refinement": {
+     "tolerance_mm": 0.05
+    },
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C10",
+    "balloon": 10,
+    "type": "general_tolerance",
+    "scope": "part",
+    "standard": "ISO 2768-mK",
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C11",
+    "balloon": 11,
+    "type": "allowance",
+    "features": [
+     "F-bore"
+    ],
+    "allowance_mm": 2,
+    "basis": "per_side",
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   }
+  ],
+  "views": [
+   {
+    "id": "V1",
+    "name": "基准与主孔",
+    "camera": {
+     "position": [
+      200,
+      -200,
+      150
+     ],
+     "direction": [
+      -1,
+      1,
+      -0.75
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ]
+    },
+    "show": [
+     "C1",
+     "C2"
+    ]
+   }
+  ],
+  "open_questions": [
+   {
+    "id": "Q1",
+    "text": "两份设计文件给的孔径不一致",
+    "characteristics": [
+     "C1"
+    ],
+    "ask": "设计负责人",
+    "sources": [
+     "文件甲",
+     "文件乙"
+    ]
+   }
+  ]
+ }
+}

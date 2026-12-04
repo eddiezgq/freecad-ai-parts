@@ -1,0 +1,1240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/part-requirements.schema.json",
+  "title": "零件加工要求（part-requirements/1）",
+  "description": "人在三维模型上标的加工要求：特征（指到模型的面）、基准与基准体系、特性（尺寸、配合、形位公差、粗糙度、毛坯余量）、检验要求、视图。概念照 QIF（ISO 23952）分；标注画法照 ISO 16792、ISO 1101。每条特性写出处。程序只查对（面在不在、基准有没有、该带基准的带没带、配合查得到吗、填的数与模型对不对得上），不替人定。见 ADR-0164 第 13.1 节。长度 mm，粗糙度 μm。",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "part-requirements/1"
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string"
+        },
+        "step_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "标注时那份 STEP 的 SHA-256：模型一改就提示重新核对"
+        },
+        "model_source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "step_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "units": {
+      "const": "mm"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "人起的名字，如“前轴承孔”"
+          },
+          "kind": {
+            "enum": [
+              "plane",
+              "hole",
+              "boss",
+              "slot",
+              "pattern",
+              "other"
+            ]
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "指到模型上一个面的几何条件（不用面序号：模型一改序号就变）；程序核对正好指到一个面",
+              "properties": {
+                "surface": {
+                  "enum": [
+                    "plane",
+                    "cylinder",
+                    "cone",
+                    "other"
+                  ]
+                },
+                "normal": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "平面外法向"
+                },
+                "point": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "平面上一点"
+                },
+                "radius_mm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "axis_point": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "axis_dir": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "center": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "面的形心（区分同一平面、同一轴线上的几个面）"
+                },
+                "area_mm2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "tol_mm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "匹配容差（数值容差，不是工程公差）"
+                },
+                "half_angle_deg": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 90,
+                  "description": "圆锥半角"
+                }
+              },
+              "required": [
+                "surface",
+                "center"
+              ],
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "surface": {
+                        "const": "plane"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "normal",
+                      "point"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "surface": {
+                        "const": "cylinder"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "axis_point",
+                      "axis_dir",
+                      "radius_mm"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "surface": {
+                        "const": "cone"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "axis_point",
+                      "axis_dir",
+                      "half_angle_deg"
+                    ]
+                  }
+                }
+              ]
+            },
+            "minItems": 1
+          },
+          "measured": {
+            "type": "object",
+            "description": "标注时从模型读到的几何（孔径、轴线、平面位置），用来发现人填的数与模型对不上"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "faces"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "datums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,2}$",
+            "description": "基准字母，大写（ISO 5459）"
+          },
+          "feature": {
+            "type": "string",
+            "minLength": 1
+          },
+          "external": {
+            "type": "object",
+            "description": "基准在别的零件上（如机壳上件的基准 A 在下件底面）：程序不在本模型里找面，核对时提示要经过两件之间的尺寸链",
+            "properties": {
+              "part": {
+                "type": "string",
+                "minLength": 1
+              },
+              "feature": {
+                "type": "string",
+                "minLength": 1
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "part",
+              "feature"
+            ],
+            "additionalProperties": false
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true,
+            "description": "公共基准：几个特征共同建立（如两个轴承孔的公共轴线记为基准 B）；也可以每个孔各记一个字母、在基准体系里写 A-B"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}[0-9]{1,2}$"
+            },
+            "uniqueItems": true,
+            "description": "基准目标（如 A1、A2、A3，ISO 5459）：铸件粗基准常用；目标所在的面写在 feature 里"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "feature"
+            ]
+          },
+          {
+            "required": [
+              "features"
+            ]
+          },
+          {
+            "required": [
+              "external"
+            ]
+          }
+        ]
+      }
+    },
+    "datum_systems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}(-[A-Z]{1,2})?(\\((M|L)\\))?$"
+            },
+            "minItems": 1,
+            "maxItems": 3,
+            "description": "第一、第二、第三基准；公共基准写 A-B；基准后的实体要求写 B(M)、B(L)；字母都要在 datums 里定义、同一字母不重复（程序查）",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "characteristics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "balloon": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "编号（检验图上的球标）"
+          },
+          "type": {
+            "enum": [
+              "size",
+              "fit",
+              "geometric",
+              "roughness",
+              "allowance",
+              "casting_tolerance",
+              "general_tolerance",
+              "note"
+            ]
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "nominal_mm": {
+            "type": "number"
+          },
+          "upper_mm": {
+            "type": "number",
+            "description": "上偏差（相对公称尺寸）"
+          },
+          "lower_mm": {
+            "type": "number",
+            "description": "下偏差（相对公称尺寸）；上偏差不小于下偏差（程序查）"
+          },
+          "fit": {
+            "type": "string",
+            "pattern": "^(?:A|B|C|CD|D|E|EF|F|FG|G|H|JS|J|K|M|N|P|R|S|T|U|V|X|Y|Z|ZA|ZB|ZC|a|b|c|cd|d|e|ef|f|fg|g|h|js|j|k|m|n|p|r|s|t|u|v|x|y|z|za|zb|zc)(?:01|0|1[0-8]|[1-9])$",
+            "description": "公差带代号（ISO 286-1）：基本偏差字母（孔大写、轴小写）+ 标准公差等级 01、0、1–18，如 H7、js6、ZA7；该偏差在 ISO 286 表里有没有由程序查"
+          },
+          "symbol": {
+            "enum": [
+              "straightness",
+              "flatness",
+              "circularity",
+              "cylindricity",
+              "profile_line",
+              "profile_surface",
+              "parallelism",
+              "perpendicularity",
+              "angularity",
+              "position",
+              "coaxiality",
+              "concentricity",
+              "symmetry",
+              "circular_runout",
+              "total_runout"
+            ]
+          },
+          "tolerance_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "per_length_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "如 0.02/100 的 100"
+          },
+          "datum_system": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ra_um": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "rz_um": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "allowance_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "text": {
+            "type": "string"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "drawing",
+                  "design_doc",
+                  "standard",
+                  "person"
+                ],
+                "description": "图纸、设计文件、标准、人定"
+              },
+              "ref": {
+                "type": "string",
+                "minLength": 1,
+                "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          "inspection": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "enum": [
+                  "cmm",
+                  "plug_gauge",
+                  "ring_gauge",
+                  "thread_gauge",
+                  "micrometer",
+                  "caliper",
+                  "bore_gauge",
+                  "height_gauge",
+                  "indicator",
+                  "roughness_tester",
+                  "visual",
+                  "other"
+                ]
+              },
+              "sampling": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "all",
+                      "first_article",
+                      "sample"
+                    ]
+                  },
+                  "n": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "per": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "每多少件抽 n 件"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "sample"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "n",
+                        "per"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "all",
+                            "first_article"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "n"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "per"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "method",
+              "sampling"
+            ],
+            "additionalProperties": false
+          },
+          "display": {
+            "type": "object",
+            "properties": {
+              "plane_point": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "plane_normal": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "anchor": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "description": "标注画在哪（ISO 16792 的标注面）"
+          },
+          "modifiers": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "M",
+                "L",
+                "P",
+                "F",
+                "CZ"
+              ]
+            },
+            "description": "公差值后的修饰符（ISO 1101、ISO 2692）：M 最大实体、L 最小实体、P 延伸公差带（要写 projected_length_mm）、F 自由状态、CZ 组合公差带；基准上的 M/L 写在基准体系里，包容要求写 envelope"
+          },
+          "dctg": {
+            "type": "string",
+            "pattern": "^(1[0-6]|[1-9])(wt)?$",
+            "description": "铸件尺寸公差等级 DCTG（ISO 8062-3 / GB/T 6414）：写等级号，如 \"10\"；2023 版为 1–15 与 15wt，2007 版到 16，用哪一版写在出处里"
+          },
+          "rmag": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "description": "要求的机械加工余量等级 RMAG（ISO 8062-3 / GB/T 6414），一个大写字母；本格式不内置等级范围与余量值，用哪一版写在出处里"
+          },
+          "scope": {
+            "enum": [
+              "features",
+              "part"
+            ],
+            "description": "part＝整件通用（如“未注铸造公差 DCTG 10”“未注尺寸公差 ISO 2768-mK”），这时不写 features；缺省为 features"
+          },
+          "size_kind": {
+            "enum": [
+              "diameter",
+              "radius",
+              "width",
+              "distance"
+            ],
+            "description": "尺寸是直径、半径、宽度（两平行面）还是两要素之间的距离；与模型比对时按它换算（孔 Ø35 对圆柱面半径 17.5）"
+          },
+          "envelope": {
+            "type": "boolean",
+            "description": "包容要求 Ⓔ（ISO 14405-1），只用于尺寸、配合"
+          },
+          "zone": {
+            "enum": [
+              "width",
+              "diameter",
+              "sphere"
+            ],
+            "description": "公差带形状：两平行线/面之间（width）、圆柱 Ø（diameter）、球 SØ（sphere）；缺省为 width"
+          },
+          "projected_length_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "延伸公差带的延伸长度"
+          },
+          "basic": {
+            "type": "object",
+            "description": "理论正确尺寸（TED）：被测要素在基准体系坐标里的理想位置；位置度必须写（同轴写 0 也要写出）",
+            "properties": {
+              "point_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "direction": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "distances_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 1
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "point_mm"
+                ]
+              },
+              {
+                "required": [
+                  "distances_mm"
+                ]
+              }
+            ],
+            "additionalProperties": false
+          },
+          "refinement": {
+            "type": "object",
+            "description": "复合公差的下格（ISO 1101 组合公差带的细化要求）：更小的公差值、只对部分基准",
+            "properties": {
+              "tolerance_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "datum_system": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "tolerance_mm"
+            ],
+            "additionalProperties": false
+          },
+          "roughness_rule": {
+            "enum": [
+              "16%",
+              "max"
+            ],
+            "description": "ISO 1302 / ISO 4288 的判定规则：16% 规则（缺省）或最大值规则"
+          },
+          "cutoff_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "取样长度 λc"
+          },
+          "basis": {
+            "enum": [
+              "per_side",
+              "diametral"
+            ],
+            "description": "余量是单边还是直径方向"
+          },
+          "standard": {
+            "type": "string",
+            "minLength": 1,
+            "description": "通用公差引用的标准与等级，如“ISO 2768-mK”“ISO 8062-3 DCTG 10”"
+          }
+        },
+        "required": [
+          "id",
+          "balloon",
+          "type",
+          "source"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "size"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "nominal_mm",
+                "upper_mm",
+                "lower_mm",
+                "size_kind"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "fit"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "nominal_mm",
+                "fit",
+                "size_kind"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "geometric"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "symbol",
+                "tolerance_mm"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "roughness"
+                }
+              }
+            },
+            "then": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ra_um"
+                  ]
+                },
+                {
+                  "required": [
+                    "rz_um"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "note"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "allowance"
+                }
+              }
+            },
+            "then": {
+              "anyOf": [
+                {
+                  "required": [
+                    "allowance_mm",
+                    "basis"
+                  ]
+                },
+                {
+                  "required": [
+                    "rmag"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "casting_tolerance"
+                }
+              }
+            },
+            "then": {
+              "anyOf": [
+                {
+                  "required": [
+                    "dctg"
+                  ]
+                },
+                {
+                  "required": [
+                    "tolerance_mm"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "part"
+                }
+              },
+              "required": [
+                "scope"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "features"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "features"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "general_tolerance"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "standard",
+                "scope"
+              ],
+              "properties": {
+                "scope": {
+                  "const": "part"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "geometric"
+                },
+                "symbol": {
+                  "enum": [
+                    "parallelism",
+                    "perpendicularity",
+                    "angularity",
+                    "coaxiality",
+                    "concentricity",
+                    "symmetry",
+                    "circular_runout",
+                    "total_runout"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "symbol"
+              ]
+            },
+            "then": {
+              "required": [
+                "datum_system"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "geometric"
+                },
+                "symbol": {
+                  "enum": [
+                    "straightness",
+                    "flatness",
+                    "circularity",
+                    "cylindricity"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "symbol"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "datum_system"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "symbol": {
+                  "enum": [
+                    "flatness",
+                    "circularity",
+                    "cylindricity"
+                  ]
+                }
+              },
+              "required": [
+                "symbol"
+              ]
+            },
+            "then": {
+              "properties": {
+                "zone": {
+                  "const": "width"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "symbol": {
+                  "enum": [
+                    "coaxiality",
+                    "concentricity"
+                  ]
+                }
+              },
+              "required": [
+                "symbol"
+              ]
+            },
+            "then": {
+              "required": [
+                "zone"
+              ],
+              "properties": {
+                "zone": {
+                  "const": "diameter"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "symbol": {
+                  "const": "position"
+                }
+              },
+              "required": [
+                "symbol"
+              ]
+            },
+            "then": {
+              "required": [
+                "basic"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "modifiers": {
+                  "contains": {
+                    "const": "P"
+                  }
+                }
+              },
+              "required": [
+                "modifiers"
+              ]
+            },
+            "then": {
+              "required": [
+                "projected_length_mm"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "not": {
+                    "const": "geometric"
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "symbol"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "zone"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "modifiers"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "basic"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "refinement"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "datum_system"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "not": {
+                    "enum": [
+                      "size",
+                      "fit"
+                    ]
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "envelope"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "size_kind"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "camera": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "direction": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "up": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "position",
+              "direction",
+              "up"
+            ],
+            "additionalProperties": false
+          },
+          "show": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "show"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "description": "设计里对不上、或还没人定的项（如电机止口 Ø80 还是 Ø52）：列出来交人定；涉及的特性判 unknown",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "characteristics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "ask": {
+            "type": "string",
+            "minLength": 1,
+            "description": "由谁定"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "相互矛盾的出处"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "ask"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "format",
+    "part",
+    "units",
+    "features",
+    "characteristics"
+  ],
+  "additionalProperties": false
+}

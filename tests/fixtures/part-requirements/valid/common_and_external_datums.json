@@ -1,0 +1,259 @@
+{
+ "instance": {
+  "format": "part-requirements/1",
+  "part": {
+   "name": "写法样例：两轴承孔公共轴线 + 外部基准（坐标为示意）",
+   "step_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "units": "mm",
+  "features": [
+   {
+    "id": "bore35",
+    "name": "前轴承孔",
+    "kind": "hole",
+    "faces": [
+     {
+      "surface": "cylinder",
+      "axis_point": [
+       0,
+       0,
+       200
+      ],
+      "axis_dir": [
+       1,
+       0,
+       0
+      ],
+      "radius_mm": 17.5,
+      "center": [
+       20,
+       0,
+       200
+      ]
+     }
+    ]
+   },
+   {
+    "id": "bore32",
+    "name": "后轴承孔",
+    "kind": "hole",
+    "faces": [
+     {
+      "surface": "cylinder",
+      "axis_point": [
+       0,
+       0,
+       200
+      ],
+      "axis_dir": [
+       1,
+       0,
+       0
+      ],
+      "radius_mm": 16,
+      "center": [
+       400,
+       0,
+       200
+      ]
+     }
+    ]
+   },
+   {
+    "id": "needle",
+    "name": "针杆导套孔",
+    "kind": "hole",
+    "faces": [
+     {
+      "surface": "cylinder",
+      "axis_point": [
+       30,
+       0,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "radius_mm": 6,
+      "center": [
+       30,
+       0,
+       150
+      ]
+     }
+    ]
+   },
+   {
+    "id": "plate",
+    "name": "针板安装面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "point": [
+       0,
+       0,
+       10
+      ],
+      "center": [
+       30,
+       0,
+       10
+      ]
+     }
+    ]
+   }
+  ],
+  "datums": [
+   {
+    "label": "A",
+    "external": {
+     "part": "下件",
+     "feature": "机座底面",
+     "note": "经过接合面的尺寸链"
+    }
+   },
+   {
+    "label": "B",
+    "features": [
+     "bore35",
+     "bore32"
+    ]
+   }
+  ],
+  "datum_systems": [
+   {
+    "id": "DS-A",
+    "refs": [
+     "A"
+    ]
+   },
+   {
+    "id": "DS-B",
+    "refs": [
+     "B"
+    ]
+   }
+  ],
+  "characteristics": [
+   {
+    "id": "h1",
+    "balloon": 1,
+    "type": "fit",
+    "features": [
+     "bore35"
+    ],
+    "nominal_mm": 35,
+    "fit": "H7",
+    "size_kind": "diameter",
+    "source": {
+     "kind": "design_doc",
+     "ref": "示意"
+    }
+   },
+   {
+    "id": "h2",
+    "balloon": 2,
+    "type": "fit",
+    "features": [
+     "bore32"
+    ],
+    "nominal_mm": 32,
+    "fit": "H7",
+    "size_kind": "diameter",
+    "source": {
+     "kind": "design_doc",
+     "ref": "示意"
+    }
+   },
+   {
+    "id": "h3",
+    "balloon": 3,
+    "type": "geometric",
+    "features": [
+     "bore35",
+     "bore32"
+    ],
+    "symbol": "coaxiality",
+    "tolerance_mm": 0.02,
+    "zone": "diameter",
+    "datum_system": "DS-B",
+    "source": {
+     "kind": "design_doc",
+     "ref": "示意"
+    }
+   },
+   {
+    "id": "h4",
+    "balloon": 4,
+    "type": "geometric",
+    "features": [
+     "needle"
+    ],
+    "symbol": "perpendicularity",
+    "tolerance_mm": 0.02,
+    "per_length_mm": 100,
+    "zone": "diameter",
+    "datum_system": "DS-A",
+    "source": {
+     "kind": "design_doc",
+     "ref": "示意"
+    }
+   },
+   {
+    "id": "h5",
+    "balloon": 5,
+    "type": "geometric",
+    "features": [
+     "needle"
+    ],
+    "symbol": "position",
+    "tolerance_mm": 0.05,
+    "zone": "diameter",
+    "datum_system": "DS-B",
+    "basic": {
+     "distances_mm": [
+      30,
+      200
+     ]
+    },
+    "source": {
+     "kind": "design_doc",
+     "ref": "示意"
+    }
+   },
+   {
+    "id": "h6",
+    "balloon": 6,
+    "type": "geometric",
+    "features": [
+     "plate"
+    ],
+    "symbol": "flatness",
+    "tolerance_mm": 0.03,
+    "source": {
+     "kind": "design_doc",
+     "ref": "示意"
+    }
+   },
+   {
+    "id": "h7",
+    "balloon": 7,
+    "type": "casting_tolerance",
+    "scope": "part",
+    "dctg": "10",
+    "source": {
+     "kind": "person",
+     "ref": "示意"
+    }
+   }
+  ]
+ }
+}

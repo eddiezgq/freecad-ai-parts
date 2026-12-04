@@ -130,6 +130,7 @@ TOP_LEVEL = {
     "robot-templates": "robot-template.schema.json",  # ADR-0142 第 8 节
     "fixture-record": "fixture-record.schema.json",    # ADR-0164 第 11 节
     "fixture-ledger": "fixture-ledger.schema.json",    # ADR-0164 第 11 节
+    "part-requirements": "part-requirements.schema.json",  # ADR-0164 第 13.1 节
 }
 
 
