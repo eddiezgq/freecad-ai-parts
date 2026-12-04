@@ -42,7 +42,9 @@ DIMENSIONS: dict[str, list[tuple[str, str, float]]] = {
         "support_block": (100, 50, 40), "spacer": (50, 50, 10), "adjustable_support": (30, 30, 45),
         "locating_pin_round": (20, 20, 30), "locating_pin_diamond": (20, 20, 30), "locating_plate": (50, 20, 30),
         "v_block": (100, 50, 40), "stop": (40, 20, 25), "clamp_strap": (80, 30, 30), "side_clamp": (50, 40, 30),
-        "toggle_clamp": (60, 40, 50), "connection_plate": (150, 50, 20)}.items()
+        "toggle_clamp": (60, 40, 50), "connection_plate": (150, 50, 20), "hydraulic_swing_clamp": (60, 60, 80),
+        "hydraulic_block_cylinder": (60, 50, 60), "pneumatic_swing_clamp": (50, 50, 80), "pneumatic_cylinder": (50, 40, 60),
+        "hydraulic_work_support": (40, 40, 60)}.items()
 }
 # 种类专属：(字段, 标签, 必填)
 OPTIONS: dict[str, list[tuple[str, str, bool]]] = {
@@ -63,6 +65,34 @@ OPTIONS: dict[str, list[tuple[str, str, bool]]] = {
                     ("clamp_height_max_mm", "能压的最高高度（mm，离安装面）", False), ("clamping_force_n", "夹紧力（N，厂商给的）", False),
                      ("clamping_force_condition", "夹紧力的工况（厂商原文）", False)],
 }
+_HEIGHTS = [("clamp_height_min_mm", "能压的最低高度（mm，离安装面）", False),
+            ("clamp_height_max_mm", "能压的最高高度（mm，离安装面）", False)]
+_PRESSURE = [("pressure_min_mpa", "最低工作压力（MPa）", False), ("pressure_max_mpa", "最高工作压力（MPa）", False)]
+_SWING = [*_HEIGHTS, ("arm_min_mm", "最短臂长（mm）", False), ("arm_max_mm", "最长臂长（mm）", False),
+          ("swing_angle_deg", "转角（度）", False), ("swing_direction", "转向（cw 顺时针 / ccw 逆时针，从上往下看压下时）", False),
+          ("clamp_stroke_mm", "压紧行程（mm，转角之后）", False), *_PRESSURE,
+          ("clamping_force_table", "夹紧力表（每行 压力 MPa, 臂长 mm, 夹紧力 N；行间用分号）", False)]
+_STRAIGHT = [("clamp_reach_mm", "压紧点到安装孔中心（mm）", False), *_HEIGHTS,
+             ("clamp_stroke_mm", "压紧行程（mm）", False), *_PRESSURE,
+             ("clamping_force_table", "夹紧力表（每行 压力 MPa, 0, 夹紧力 N；行间用分号）", False)]
+_BODY = [("body_diameter_mm", "缸体直径（mm，圆柱缸体；方块缸体不填）", False),
+         ("flange_thickness_mm", "法兰厚（mm，法兰外形即上面的长、宽）", False)]
+_ARM = [("rod_diameter_mm", "活塞杆直径（mm）", False), ("arm_width_mm", "压臂宽（mm）", False),
+        ("arm_thickness_mm", "压臂厚（mm）", False), ("contact_bolt_diameter_mm", "压紧螺钉直径（mm）", False),
+        ("contact_bolt_length_mm", "压紧螺钉伸出压臂底面的长度（mm）", False)]
+_SWING += [("swing_stroke_mm", "转角行程（mm，边转边升的那段）", False), *_BODY, *_ARM,
+           ("admissible_pressure_table", "允许压力表（每行 臂长 mm, 最高压力 MPa；行间用分号）", False)]
+_STRAIGHT += [*_BODY, *_ARM]
+OPTIONS.update({
+    "hydraulic_swing_clamp": _SWING, "pneumatic_swing_clamp": _SWING,
+    "hydraulic_block_cylinder": _STRAIGHT, "pneumatic_cylinder": _STRAIGHT,
+    "hydraulic_work_support": [("height_max_mm", "最大高度（mm；最小高度即上面的高）", True), *_PRESSURE,
+                               ("support_load_table", "承载表（每行 压力 MPa, 承载力 N；行间用分号）", False),
+                               ("body_height_mm", "缸体高（mm，柱塞从这里伸出）", False), *_BODY,
+                               ("plunger_diameter_mm", "柱塞直径（mm）", False)],
+})
+TEXT_OPTIONS = ("clamping_force_condition", "swing_direction")
+TABLE_OPTIONS = ("clamping_force_table", "support_load_table", "admissible_pressure_table")
 SYSTEM = [("pitch_x_mm", "孔距 x（mm）", True), ("pitch_y_mm", "孔距 y（mm）", True),
           ("locating_bore_diameter_mm", "定位孔径（mm）", True), ("thread", "螺纹（如 M12）", False),
           ("locating_fit", "定位孔公差带（如 H7）", False), ("system_name", "孔系名称（目录里的叫法）", False),
@@ -101,6 +131,20 @@ def _num(text: str, what: str) -> float:
     return v
 
 
+def _table(text: str, what: str) -> list[list[float]]:
+    """“10, 60, 3000; 25, 60, 7000” → [[10, 60, 3000], [25, 60, 7000]]（行间分号或换行，格间逗号或空格）"""
+    rows = []
+    for line in text.replace("\n", ";").replace("；", ";").split(";"):
+        cells = line.replace("，", ",").replace(",", " ").split()
+        if not cells:
+            continue
+        try:
+            rows.append([float(c) for c in cells])
+        except ValueError:
+            raise FormError(f"{what} 要填数字") from None
+    return rows
+
+
 def tool_args(kind: str, dims: Mapping[str, str], system: Mapping[str, str], material: str,
               options: Mapping[str, str], faces: list[str] | None = None) -> dict:
     """填好的表单 → generate_fixture_element 的入参；填得不对时抛 FormError（说清哪一格）"""
@@ -123,13 +167,24 @@ def tool_args(kind: str, dims: Mapping[str, str], system: Mapping[str, str], mat
             if need:
                 raise FormError(f"“{label}”要填")
             continue
-        opt[key] = text if key == "clamping_force_condition" else _num(text, label)
+        if key in TEXT_OPTIONS:
+            opt[key] = text
+        elif key in TABLE_OPTIONS:
+            opt[key] = _table(text, label)
+        else:
+            opt[key] = _num(text, label)
     if "height_max_mm" in opt:
         opt["height_range_mm"] = [d["height_mm"], opt.pop("height_max_mm")]
     if ("clamp_height_min_mm" in opt) != ("clamp_height_max_mm" in opt):
         raise FormError("能压的最低、最高高度要一起填，或者都不填")
     if "clamp_height_min_mm" in opt:
         opt["clamp_height_range_mm"] = [opt.pop("clamp_height_min_mm"), opt.pop("clamp_height_max_mm")]
+    for lo, hi, name, what in (("pressure_min_mpa", "pressure_max_mpa", "operating_pressure_range_mpa", "最低、最高工作压力"),
+                               ("arm_min_mm", "arm_max_mm", "arm_length_range_mm", "最短、最长臂长")):
+        if (lo in opt) != (hi in opt):
+            raise FormError(f"{what}要一起填，或者都不填")
+        if lo in opt:
+            opt[name] = [opt.pop(lo), opt.pop(hi)]
     if ("clamping_force_n" in opt) != ("clamping_force_condition" in opt):
         raise FormError("夹紧力和它的工况要一起填（照厂商原文），或者都不填")
     if kind == "base_cube":

@@ -82,6 +82,17 @@
               "element_kind": "adjustable_support"
             }
           }
+        },
+        {
+          "id": "fx_hydraulic_work_support",
+          "name": "液压支撑",
+          "name_en": "Hydraulic work supports",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "hydraulic_work_support"
+            }
+          }
         }
       ]
     },
@@ -182,6 +193,50 @@
             "category": "fixture_element",
             "params": {
               "element_kind": "toggle_clamp"
+            }
+          }
+        },
+        {
+          "id": "fx_hydraulic_swing_clamp",
+          "name": "液压转角缸",
+          "name_en": "Hydraulic swing clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "hydraulic_swing_clamp"
+            }
+          }
+        },
+        {
+          "id": "fx_hydraulic_block_cylinder",
+          "name": "液压块式缸",
+          "name_en": "Hydraulic block cylinders",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "hydraulic_block_cylinder"
+            }
+          }
+        },
+        {
+          "id": "fx_pneumatic_swing_clamp",
+          "name": "气动转角缸",
+          "name_en": "Pneumatic swing clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "pneumatic_swing_clamp"
+            }
+          }
+        },
+        {
+          "id": "fx_pneumatic_cylinder",
+          "name": "气动直压缸",
+          "name_en": "Pneumatic cylinders",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "pneumatic_cylinder"
             }
           }
         }

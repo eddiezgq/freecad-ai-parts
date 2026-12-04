@@ -1,0 +1,324 @@
+{
+  "why": "压臂宽度要是数，不能是文字（ADR-0164 第 9 节）",
+  "instance": {
+    "id": "fixture_element.fap-generated.hsc-test",
+    "category": "fixture_element",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "HSC-test",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "material": {
+        "value": "steel",
+        "source": {
+          "formula": "人选的材料"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "length_mm": {
+        "value": 100.0,
+        "source": {
+          "formula": "人给的长"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 50.0,
+        "source": {
+          "formula": "人给的宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "height_mm": {
+        "value": 40.0,
+        "source": {
+          "formula": "人给的高"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "element_kind": {
+        "value": "hydraulic_swing_clamp",
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "actuation": {
+        "value": "hydraulic",
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "operating_pressure_range_mpa": {
+        "value": [
+          5,
+          25
+        ],
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "clamping_force_table": {
+        "value": [
+          [
+            25,
+            40,
+            3500
+          ],
+          [
+            25,
+            80,
+            2800
+          ],
+          [
+            10,
+            40,
+            1400
+          ]
+        ],
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "clamp_stroke_mm": {
+        "value": 12,
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "swing_angle_deg": {
+        "value": 90,
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "swing_direction": {
+        "value": "cw",
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "arm_length_range_mm": {
+        "value": [
+          30,
+          90
+        ],
+        "source": {
+          "formula": "测试用：人给的数（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "swing_stroke_mm": {
+        "value": 10,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "body_height_mm": {
+        "value": 70,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "body_diameter_mm": {
+        "value": 50,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "flange_thickness_mm": {
+        "value": 15,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "rod_diameter_mm": {
+        "value": 25,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "arm_width_mm": {
+        "value": "25 mm",
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "arm_thickness_mm": {
+        "value": 25,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "contact_bolt_diameter_mm": {
+        "value": 8,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "contact_bolt_length_mm": {
+        "value": 15,
+        "source": {
+          "formula": "测试用外形尺寸（不是厂商数据）"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    },
+    "ports": [
+      {
+        "id": "mount",
+        "type": "mechanical.grid_hole",
+        "dir": "bidir",
+        "motion": "stationary",
+        "frame": {
+          "origin_mm": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "spec": {
+          "role": {
+            "value": "mount",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "locating_bore_diameter_mm": {
+            "value": 12.0,
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "thread": {
+            "value": "M12",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "positions_mm": [
+            [
+              0,
+              0
+            ]
+          ],
+          "mount_kind": {
+            "value": "pin",
+            "source": {
+              "formula": "人给的装法"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 3.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 124.0,
+            "source": {
+              "formula": "= 孔心距 + 板宽（两端各伸出半个板宽）"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 24.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    }
+  }
+}

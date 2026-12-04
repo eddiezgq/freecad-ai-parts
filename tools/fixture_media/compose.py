@@ -28,7 +28,7 @@ def font(size: int):
     return ImageFont.truetype(cands[0], size)
 
 
-def captions(out: Path, title: str) -> None:
+def captions(out: Path, title: str, video: str = "fixture_box_a.mp4") -> None:
     caps = json.loads((out / "captions.json").read_text(encoding="utf-8"))
     big = font(30)
     (out / "cap").mkdir(exist_ok=True)
@@ -41,7 +41,7 @@ def captions(out: Path, title: str) -> None:
         d.text((20, im.height - 52), c, font=big, fill=(20, 20, 20))
         im.save(out / "cap" / f"f{i:04d}.png")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "12", "-i", str(out / "cap" / "f%04d.png"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", str(out / "fixture_box_a.mp4")],
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", str(out / video)],
                    check=True)
 
 
@@ -71,7 +71,73 @@ def overview(out: Path, heading: str) -> None:
     sheet.save(out / "overview.png")
 
 
+POWERED_LEGEND = [((80, 82, 88), "孔系底板"), ((51, 115, 204), "支承块 / 垫块"), ((217, 115, 26), "挡块 / 定位板"),
+                  ((26, 166, 89), "液压支撑"), ((217, 51, 26), "液压转角缸（缸体、活塞杆、压臂）"),
+                  ((128, 191, 255), "压臂转开、抬起的扫掠区"), ((242, 217, 77), "零件（半透明）"),
+                  ((0, 204, 0), "定位点"), ((230, 0, 230), "压紧点"), ((0, 102, 255), "液压支撑点")]
+STATUS = {"pass": ("通过", (20, 140, 60)), "fail": ("不通过", (200, 30, 30)), "unknown": ("判不了", (200, 140, 0)),
+          "warn": ("注意", (200, 140, 0))}
+
+
+def _crop(im):
+    box = ImageChops.difference(im, Image.new("RGB", im.size, (255, 255, 255))).getbbox()
+    return im.crop((max(0, box[0] - 30), max(0, box[1] - 30), min(im.width, box[2] + 30), min(im.height, box[3] + 30)))
+
+
+def powered(out: Path) -> None:
+    """液压装夹的总览图（等轴测 + 俯视带扫掠区 + 图例）和校核卡（各项结论、气液压逐件、拼装说明）"""
+    summ = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    big, small = font(30), font(22)
+    W, H = 900, 640
+    sheet = Image.new("RGB", (W * 2 + 520, H + 90), (255, 255, 255))
+    d = ImageDraw.Draw(sheet)
+    ws = " + 液压支撑" if any(t.startswith("液压支撑：") for t in summ["steps"]) else ""
+    d.text((20, 20), f"{summ['part']}用液压转角缸{ws}装夹（{summ['pieces']} 件，含底板）；{summ.get('source', '')}",
+           font=big, fill=(20, 20, 20))
+    for k, (f, t) in enumerate((("powered_iso.png", "等轴测"), ("powered_top.png", "俯视：淡蓝为压臂扫掠区"))):
+        im = _crop(Image.open(out / f).convert("RGB"))
+        im.thumbnail((W - 20, H - 50))
+        sheet.paste(im, (k * W + (W - im.width) // 2, 130))
+        d.text((k * W + 20, 85), t, font=small, fill=(90, 90, 90))
+    x = 2 * W + 10
+    d.text((x, 85), "图例", font=big, fill=(20, 20, 20))
+    for i, (c, t) in enumerate(POWERED_LEGEND):
+        d.rectangle([x, 140 + i * 48, x + 30, 170 + i * 48], fill=c)
+        d.text((x + 45, 140 + i * 48), t, font=small, fill=(20, 20, 20))
+    sheet.save(out / "powered_overview.png")
+
+    lines: list[tuple[str, tuple, object]] = [("程序校核结论", (20, 20, 20), big)]
+    for k, st in summ["table"].items():
+        word, col = STATUS.get(st, (st, (90, 90, 90)))
+        lines.append((f"{k}：{word}", col, small))
+    lines.append((f"气液压（逐件，按 {summ['pressure']:g} MPa 在数表里插值，表外不外推）", (20, 20, 20), big))
+    for st, msg in summ["findings"].get("气液压", []):
+        lines.append(("· " + msg, STATUS.get(st, ("", (90, 90, 90)))[1], small))
+    lines.append(("拼装说明", (20, 20, 20), big))
+    for s in summ["steps"]:
+        lines.append(("· " + s, (40, 40, 40), small))
+    wrapped = []
+    for t, c, f in lines:
+        while len(t) > 80:
+            wrapped.append((t[:80], c, f))
+            t = "  " + t[80:]
+        wrapped.append((t, c, f))
+    card = Image.new("RGB", (1900, 60 + 40 * len(wrapped)), (255, 255, 255))
+    d = ImageDraw.Draw(card)
+    for i, (t, c, f) in enumerate(wrapped):
+        d.text((30, 30 + 40 * i), t, font=f, fill=c)
+    card.save(out / "powered_checks.png")
+
+
 if __name__ == "__main__":
+    if "--powered" in sys.argv:
+        out = Path(sys.argv[1])
+        summ = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+        ws = "与液压支撑" if any(t.startswith("液压支撑：") for t in summ["steps"]) else ""
+        captions(out, f"问渠 CAD · AI 组合夹具：液压转角缸{ws}（ADR-0164 第 5b 步）", "hydraulic_fixture.mp4")
+        powered(out)
+        print(f"视频 {out / 'hydraulic_fixture.mp4'}、总览 {out / 'powered_overview.png'}、校核卡 {out / 'powered_checks.png'}")
+        sys.exit(0)
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "fixture_media")
     title = sys.argv[2] if len(sys.argv) > 2 else "问渠 CAD · AI 组合夹具（ADR-0164）"
     captions(out, title)

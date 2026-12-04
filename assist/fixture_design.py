@@ -90,7 +90,8 @@ def load_stock(path: Path = CASES / "stock.json"):
         stock[c["id"]] = int(e["count"])
     st = d.get("settings", {})
     settings = P.Settings(slide_mm=float(st.get("slide_mm", 0.0)), edge_margin_mm=st.get("edge_margin_mm"),
-                          clamp_margin_mm=st.get("clamp_margin_mm"))
+                          clamp_margin_mm=st.get("clamp_margin_mm"), pressure_mpa=dict(st.get("pressure_mpa", {})),
+                          clamp_actuation=st.get("clamp_actuation"), work_supports=int(st.get("work_supports", 0)))
     return plates, stock, comps, settings
 
 

@@ -34,10 +34,12 @@ class Friction:
 
 @dataclass(frozen=True)
 class Support:
-    """定位点、支承点：只能推（法向力 ≥ 0），切向力在摩擦锥内"""
+    """定位点、支承点：只能推（法向力 ≥ 0），切向力在摩擦锥内。max_normal_n：法向力上限（液压支撑的承载力），
+    None 为不限（刚性定位件）"""
 
     contact: Contact
     friction: Friction
+    max_normal_n: float | None = None
 
 
 @dataclass(frozen=True)
@@ -112,17 +114,24 @@ def _solve(supports, clamps, case: LoadCase, c: Vec, L: float, fref: float) -> f
         else:
             w0 = [a + b for a, b in zip(w0, wr, strict=True)]
     n = len(cols)
-    # 变量：各棱系数（按 fref 归一）、s、s 的松弛量；约束：6 个平衡方程，每个夹紧点一个，s + 松弛 = S_CAP
+    capped = [(i, s.max_normal_n) for i, s in enumerate(supports) if s.max_normal_n is not None]
+    m = len(capped)
+    # 变量：各棱系数（按 fref 归一）、s、s 的松弛量、每个有上限的支承一个松弛量；
+    # 约束：6 个平衡方程，每个夹紧点一个，s + 松弛 = S_CAP，有上限的支承法向力 + 松弛 = 上限（每条棱的法向分量都是 1）
     a_eq, b_eq = [], []
     for i in range(6):
-        a_eq.append([col[i] for col in cols] + [w[i], 0.0])
+        a_eq.append([col[i] for col in cols] + [w[i], 0.0] + [0.0] * m)
         b_eq.append(-w0[i])
     for cl, rng in zip(clamps, clamp_cols, strict=True):
-        a_eq.append([1.0 if j in rng else 0.0 for j in range(n)] + [0.0, 0.0])
+        a_eq.append([1.0 if j in rng else 0.0 for j in range(n)] + [0.0, 0.0] + [0.0] * m)
         b_eq.append(cl.force_n / fref)
-    a_eq.append([0.0] * n + [1.0, 1.0])
+    a_eq.append([0.0] * n + [1.0, 1.0] + [0.0] * m)
     b_eq.append(S_CAP)
-    r = maximize([0.0] * n + [1.0, 0.0], a_eq, b_eq)
+    for k, (i, cap) in enumerate(capped):
+        rng = range(i * EDGES, (i + 1) * EDGES)
+        a_eq.append([1.0 if j in rng else 0.0 for j in range(n)] + [0.0, 0.0] + [1.0 if q == k else 0.0 for q in range(m)])
+        b_eq.append(cap / fref)
+    r = maximize([0.0] * n + [1.0, 0.0] + [0.0] * m, a_eq, b_eq)
     if r.status != "optimal":
         return None
     return math.inf if r.value >= S_CAP * (1 - 1e-9) else r.value
@@ -136,6 +145,9 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     out = Clamping(res)
     if required_safety is not None and not (math.isfinite(required_safety) and required_safety >= 1):
         raise ValueError("要求的安全系数要为不小于 1 的有限数")
+    for s in supports:
+        if s.max_normal_n is not None and not (math.isfinite(s.max_normal_n) and s.max_normal_n >= 0):
+            raise ValueError(f"{s.contact.name} 的法向力上限要为不小于 0 的有限数")
     lack = [f"{s.contact.name} 的摩擦系数" for s in supports if not s.friction.ok()]
     lack += [f"{cl.contact.name} 的摩擦系数" for cl in clamps if not cl.friction.ok()]
     lack += [f"{cl.contact.name} 的夹紧力" for cl in clamps
@@ -169,7 +181,9 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
         out.per_case[case.name] = _solve(supports, clamps, case, c, L, fref)
     bad = [n for n, v in out.per_case.items() if v is None]
     if bad:
-        res.findings.append(Finding(FAIL, f"夹紧力本身就平衡不了（夹紧力把零件推离定位件，或没有东西顶住它）：{'、'.join(bad)}"))
+        why = "夹紧力把零件推离定位件，或没有东西顶住它" + (
+            "，或液压支撑承载不够" if any(sp.max_normal_n is not None for sp in supports) else "")
+        res.findings.append(Finding(FAIL, f"夹紧力本身就平衡不了（{why}）：{'、'.join(bad)}"))
         return out
     worst = min(out.per_case, key=lambda n: out.per_case[n])
     out.s_star, out.worst_case = out.per_case[worst], worst

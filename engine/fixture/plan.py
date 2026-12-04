@@ -73,6 +73,9 @@ class Settings:
     friction: object | None = None                   # engine.workholding.clamping.Friction；给了且有工况才跑 F3
     cases: tuple = ()
     required_safety: float | None = None
+    pressure_mpa: Mapping[str, float] = field(default_factory=dict)   # 系统压力：{"hydraulic": …, "pneumatic": …}
+    clamp_actuation: str | None = None               # 只用这种压紧件：manual、pneumatic、hydraulic；None 不限
+    work_supports: int = 0                           # 第一基准面上加几个液压支撑（定位后锁住，只加刚性）
 
 
 @dataclass
@@ -195,14 +198,23 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
     poly = tuple((q[0], q[1]) for q in top.outline)
     zone = A.ClampZone("压紧", poly, top.origin[2], cand.clamp_count, settings.clamp_margin_mm)
     lps = [A.LocPoint(c.name, c.point, c.normal, settings.slide_mm) for c in contacts]
-    prob = A.Problem(A.Part(part.name, boxes), lps, [zone], dict(stock), dict(comps))
+    work = []
+    if settings.work_supports:
+        if not isinstance(settings.work_supports, int) or isinstance(settings.work_supports, bool) or settings.work_supports < 0:
+            raise ValueError("液压支撑个数要是不小于 0 的整数")
+        bot = by[cand.datums[0]]
+        work = [A.WorkZone("液压支撑", tuple((q[0], q[1]) for q in bot.outline), bot.origin[2], settings.work_supports,
+                           settings.clamp_margin_mm)]
+    prob = A.Problem(A.Part(part.name, boxes), lps, [zone], dict(stock), dict(comps), work, settings.clamp_actuation,
+                     dict(settings.pressure_mpa))
     ev.assembly = A.search(plates, prob)
-    rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety)
+    rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa)
     ev.results["F5"] = rest["F5"]
     if "F4" in rest:
         ev.results["F4"] = rest["F4"]
-    if "F3" in rest:
-        ev.results["F3"] = rest["F3"]
+    for k in ("F3", "气液压"):
+        if k in rest:
+            ev.results[k] = rest[k]
     if ev.assembly.status == "ok":
         ev.results["F1"] = rest["F1"]                # 拼好后用实际接触点（可能在挪动范围内挪过）再判一次
     return _done(ev)
@@ -225,8 +237,9 @@ def _malformed(cand: Candidate) -> str:
 
 
 def _done(ev: Evaluation) -> Evaluation:
-    """结构、F1、F2、F5 都是 pass 才算过校核；有 unknown（缺数据）的不算过，照实写进反馈"""
-    ev.passed = all(k in ev.results and ev.results[k].status == PASS for k in ("结构", "F1", "F2", "F5"))
+    """结构、F1、F2、F5 都是 pass、且别的项（F3、气液压）没有 fail 才算过校核；有 unknown（缺数据）的不算过，照实写进反馈"""
+    ev.passed = (all(k in ev.results and ev.results[k].status == PASS for k in ("结构", "F1", "F2", "F5"))
+                 and not any(r.status == FAIL for r in ev.results.values()))
     for k, r in ev.results.items():
         for f in r.findings:
             if f.status in (FAIL, "unknown"):
