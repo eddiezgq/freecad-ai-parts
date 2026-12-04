@@ -792,10 +792,11 @@ def _split_by(path: np.ndarray, ok: np.ndarray, closed: bool) -> list[np.ndarray
 def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
                   stepdown: float | None = None, threshold_deg: float = 45.0, overlap: float | None = None,
                   wall_clearance: float = 0.0, angle_deg: float | None = None, floor: float | None = None,
-                  region=None) -> dict:
+                  region=None, contain=None) -> dict:
     """陡缓分区精加工（ADR-0168 第 2 节 3）：陡处（零件面与水平面夹角 ≥ 分界角）走等高，缓处走平行；
     两区各向外扩“重叠距离”，接缝不留台阶。lo / hi：XY 加工范围（零件外形）。
     层深：给了 stepdown 就固定；否则按残留高度——两层之间陡区里最缓处要求的层深（行距 × sin 坡度）不够就在中间加层。
+    contain：刀心不出的范围（g → mask，毛坯侧面那几边，ADR-0173），与 region 不同，两区往外扩重叠距离时也不出它。
     返回 {"steep": [闭环或折线 (M,3)，从上往下], "shallow": [折线]（往复）, "stepover", "levels", "grid", "cl"}。"""
     fl = mesh.zmin if floor is None else float(floor)
     so = stepover if stepover is not None else cusp_stepover(c, cusp)
@@ -806,13 +807,19 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
     g = NodeGrid.cover(lo, hi, h, c.R + h)
     cl = cl_grid(mesh, c, g)
     on = cl["kind"] != 0
-    if region is not None:                               # 只在给定区域里（三维残料精加工用）
+    if region is not None:                               # 只在给定区域里（三维残料精加工用；两区往外扩重叠距离时可以出这个区域）
         on &= np.asarray(region(g), bool)
+    cm = None if contain is None else np.asarray(contain(g), bool)
+    if cm is not None:                                   # 刀心不出的范围（毛坯侧面，ADR-0173）：往外扩重叠距离也不出
+        on &= cm
     sl = slope_deg(cl["normal"])
     steep = on & (sl >= threshold_deg)
     shallow = on & ~steep
     steep_k = dilate_mask(steep, ov / h)
     shallow_k = dilate_mask(shallow, ov / h)
+    if cm is not None:
+        steep_k &= cm
+        shallow_k &= cm
     if wall_clearance > 0:
         shallow_k &= ~dilate_mask(steep, wall_clearance / h)
     # 层
@@ -1060,10 +1067,29 @@ def _crease_locate(mesh: Mesh, c: Cutter, A, B, tol: float, fl: float, h: float)
     return P + u * (tol / 2)                             # 再往低的一侧挪 tol/2：相邻两点连线（弦）不会蹭到悬崖上面
 
 
+def side_region(lo, hi, sides):
+    """刀心不出零件外形的哪几边（ADR-0173）：sides = (x 小, x 大, y 小, y 大) 四个布尔，True 的那边刀心不出 lo–hi。
+    返回 g → mask 的函数，给 steep_shallow / pencil / scallop 的 region 用"""
+    def f(g: NodeGrid) -> np.ndarray:
+        X, Y = np.meshgrid(g.x0 + np.arange(g.nx) * g.h, g.y0 + np.arange(g.ny) * g.h)
+        m = np.ones(X.shape, bool)
+        if sides[0]:
+            m &= X >= lo[0] - 1e-9
+        if sides[1]:
+            m &= X <= hi[0] + 1e-9
+        if sides[2]:
+            m &= Y >= lo[1] - 1e-9
+        if sides[3]:
+            m &= Y <= hi[1] + 1e-9
+        return m
+    return f
+
+
 def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: float = 20.0, n_offsets: int = 0,
-           stepover: float | None = None, floor: float | None = None, min_length: float | None = None) -> list[np.ndarray]:
+           stepover: float | None = None, floor: float | None = None, min_length: float | None = None, region=None) -> list[np.ndarray]:
     """清根（ADR-0168 第 2 节 5）：刀同时碰两个面的地方（相邻两刀位接触点法向夹角 > 双切角，且刀位面在这里是内凹折痕），
-    二分定到 tol，串成线，按 tol 加密；n_offsets > 0 时在两侧各加 n 条，间距 stepover。短于 min_length（缺省刀具半径）的线不要。"""
+    二分定到 tol，串成线，按 tol 加密；n_offsets > 0 时在两侧各加 n 条，间距 stepover。短于 min_length（缺省刀具半径）的线不要。
+    region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。"""
     fl = mesh.zmin if floor is None else float(floor)
     h = waterline_grid_step(c, tol, cap=0.25)
     g = NodeGrid.cover(lo, hi, h, c.R + h)
@@ -1071,6 +1097,8 @@ def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: 
     N = cl["normal"]
     cos_b = math.cos(math.radians(bitangency_deg))
     on = cl["kind"] != 0
+    if region is not None:                                # 只在给定区域里（刀心不出毛坯侧面，ADR-0173）
+        on &= np.asarray(region(g), bool)
     pts_a, pts_b = [], []
     for axis in (0, 1):                                   # 0：x 方向相邻；1：y 方向相邻
         if axis == 0:

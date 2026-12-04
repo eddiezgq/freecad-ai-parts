@@ -620,7 +620,34 @@ def _mill_spec(job, op):
         spec["step_down_mm"] = op.Ap or round(s_ * math.sqrt(0.5), 3)
     if op.OpKind in FINISH3D_KINDS and op.StepOver > 0:   # 三维精加工（ADR-0168）：填了行距就按行距，不填按残留高度
         spec["step_over_mm"] = op.StepOver * d
+    if op.OpKind in FINISH3D_KINDS:
+        fz = _vise_floor(job, setup_of(op))
+        if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
+            spec["floor_z"] = fz
+    if op.OpKind == "rough3d":
+        # 层与层之间补细分层（Fusion 的 Fine Stepdown），曲面上留下的台阶不超过 0.5 mm，加上 0.3 mm 余量也在球头刀样本切深 1 mm 以内
+        # （ADR-0173：原来开粗层深 10 mm，精加工一刀吃 4.6 mm，切深检查报错）。开粗在前、精加工后加，所以不看后面有没有精加工
+        spec["fine_step_mm"] = round(min(FINE_STEP_MM, 0.25 * spec["step_down_mm"]), 3)
     return {**spec, **_mill_heights(op)}
+
+
+FINE_STEP_MM = 0.5    # 三维开粗细分层的上限（ADR-0173）
+
+
+VISE_CLEAR_MM = 1.0   # 三维精加工离钳口顶面的间隙，与整机仿真的缺省间隙相同（machine_sim.DEFAULT_CLEARANCE_MM）
+
+
+def _vise_floor(job, setup) -> float | None:
+    """平口钳装夹（铣、没有倾斜面）时，三维精加工最低到哪里：钳口顶面 + 间隙（程序坐标，钳口与整机仿真用的同一套，cam_study.vise_jaws）"""
+    from freecad_addon.core import cam_study as S
+
+    if job.Kind != "mill" or (setup is not None and getattr(setup, "Frame", "")):
+        return None
+    nums = [float(x) for x in (job.Fixture or "").replace("，", ",").split(",") if x.strip()]
+    st = _js(job, "PartData", {}).get("stock")
+    if not nums or not st:
+        return None
+    return float(S.vise_jaws(st, nums[0])[0]["box_mm"][5]) + VISE_CLEAR_MM
 
 
 def _mill_heights(op) -> dict:
@@ -1523,6 +1550,8 @@ def add_op(setup, kind: str):
         free = [pr for pr in pairs if not any(u.get("holes", []) == [list(h) for h in pr[0].get("holes", [])] and u.get("faces") == pr[0].get("faces")
                                               for u in used)] or pairs   # 孔工序：先取还没加的那一组孔
         spec, row = free[0]
+        if kind == "rest_finish":                 # 残料精加工逐级（ADR-0173）：本装夹已有几道，就取下一级
+            spec, row = pairs[min(sum(1 for o in ops(setup) if o.OpKind == kind), len(pairs) - 1)]
         same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == row["tool"]]
         taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
         spec = {**spec, "number": same[0] if same else max(taken, default=0) + 1}   # 刀号：同一把刀沿用，新刀接着往后编
