@@ -42,11 +42,14 @@ def deviations(zone: str, d_mm: float) -> tuple[float, float] | None:
         es = _SHAFT_ES[letter][i]
         return es, es - t
     if letter in _SHAFT_EI:
-        ei = _SHAFT_EI[letter][i]
+        # ISO 286-1：k 的下偏差只在 IT4–IT7 时取表值，IT3 及以下、IT8 及以上为 0
+        ei = 0 if letter == "k" and not 4 <= grade <= 7 else _SHAFT_EI[letter][i]
         return ei + t, ei
     if letter == "j" and grade == 6:
         return _J6[i]
     if letter in ("js", "JS"):
+        if 7 <= grade <= 11 and t % 2:
+            return None  # js7–js11 的 IT 为奇数时，ISO 286-1:1988 向下取偶、别的版次取 ±IT/2：版次不明，不猜
         return t / 2, -t / 2
     if letter == "H":
         return t, 0
