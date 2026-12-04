@@ -73,6 +73,8 @@ class StudyProxy:
         _add(obj, "App::PropertyString", "Couplers", "传动效率（JSON：传动比约束 id → 设置）", "{}", hidden=True)
         # 多次计算结果（问渠 CAD 0.7.4，对标 Adams 3.9）：gzip 的 JSON，随文档存（FCStd 里的一个文件）
         _add(obj, "App::PropertyFileIncluded", "Runs", "历次计算结果（曲线，gzip JSON）", hidden=True)
+        # 轨迹线（0.7.4，对标 Adams 3.4）：[{id, part 或 marker, local（零件坐标 mm）}]
+        _add(obj, "App::PropertyString", "Traces", "轨迹线（JSON）", "[]", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -432,6 +434,14 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None):
     study.Drives = json.dumps(drives, ensure_ascii=False)
     if couplers is not None:
         study.Couplers = json.dumps(couplers, ensure_ascii=False)
+
+
+def traces(study) -> list:
+    return _js(study, "Traces", []) if study is not None else []
+
+
+def save_traces(study, items: list):
+    study.Traces = json.dumps(items, ensure_ascii=False)
 
 
 def save_runs(study, runs: list):
