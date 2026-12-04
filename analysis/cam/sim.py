@@ -945,6 +945,8 @@ def machine_checks(parsed, m):
     seen = set()
     unlimited: set = set()                              # 走过进给、但机床文件没写最大进给的轴（ADR-0161 A6）
     tilted = sing_on = False
+    over: dict = {}                                   # 五轴联动回转轴超速段（按轴汇总）
+    norate: set = set()                               # 五轴联动转过、机床文件没写速度的回转轴
     for mv in parsed["moves"]:
         if mv.get("home"):
             continue
@@ -956,36 +958,41 @@ def machine_checks(parsed, m):
                             "text": f"{m['name']} 没开刀尖跟随（RTCP），五轴联动程序（G43.4）不能用"})
             from analysis.cam import fiveaxis as _FA
 
-            marg, which = _FA.singular_margin(m.get("model") or {}, mv["rot_b"])
-            if marg < SINGULAR_DEG:
+            model5 = m.get("model") or {}
+            marg, which = _FA.singular_margin(model5, mv["rot_b"])
+            calm = which is not None and abs(mv["rot_b"].get(which, 0.0) - mv["rot_a"].get(which, 0.0)) <= 1.0   # 穿过极点、那根轴基本不动（19 章④）
+            if marg < SINGULAR_DEG and not calm:
                 if not sing_on:
-                    out.append({"line": mv["line"], "level": "warn",
-                                "text": f"第 {mv['line']} 行刀轴离回转轴 {which} 只有 {marg:.2f}°（奇异点附近）：{which} 转多少刀轴都差不多，"
-                                        "机床可能在这里猛转；刀轴别贴着回转轴"})
+                    out.append({"line": mv["line"], "level": "warn", "text": _FA.singular_text(mv["line"], marg, which, line=True)})
                 sing_on = True
             else:
                 sing_on = False
             jumps = [(k, mv["rot_b"].get(k, 0.0) - mv["rot_a"].get(k, 0.0)) for k in mv["rot_b"]]
             big = max(jumps, key=lambda x: abs(x[1]), default=(None, 0.0))
-            if mv["t"] == "feed" and abs(big[1]) > FLIP_DEG and ("flip", mv["line"]) not in seen:
+            pole = (mv["t"] == "feed" and abs(big[1]) > FLIP_DEG and model5
+                    and _FA.crosses_pole(model5, mv["rot_a"], mv["rot_b"], big[0], max(SINGULAR_DEG, 1.0)))   # 穿过极点不是换组（19 章⑥）
+            if mv["t"] == "feed" and abs(big[1]) > FLIP_DEG and not pole and ("flip", mv["line"]) not in seen:
                 seen.add(("flip", mv["line"]))
                 out.append({"line": mv["line"], "level": "error", "simul5": True,
                             "text": f"第 {mv['line']} 行回转轴 {big[0]} 一步转了 {big[1]:+.1f}°（切削中超过 {FLIP_DEG:g}°）：多半是过了奇异点或回转轴到了行程头换了一组解，"
                                     "刀尖会在工件上乱走；改刀轴或装夹位置"})
-            if mv["t"] == "feed" and mv.get("f") and abs(big[1]) <= FLIP_DEG:
+            if mv["t"] == "feed" and mv.get("f") and (abs(big[1]) <= FLIP_DEG or pole):
                 L = math.dist(mv["a"], mv["b"])
-                for ax in (m.get("model") or {}).get("axes") or []:
-                    if ax["type"] != "rotary" or not ax.get("rapid"):
+                for ax in model5.get("axes") or []:
+                    if ax["type"] != "rotary":
                         continue
                     dq = abs(mv["rot_b"].get(ax["id"], 0.0) - mv["rot_a"].get(ax["id"], 0.0))
                     if dq < 1e-9:
                         continue
+                    if not ax.get("rapid"):                       # 缺数据报未知，不静默跳过（19 章③）
+                        norate.add(ax["id"])
+                        continue
                     need = dq * mv["f"] / max(L, 1e-9)            # 刀尖按 F 走完这段时回转轴要转多快（度/分）
-                    if need > float(ax["rapid"]) + 1e-6 and ("rate", ax["id"]) not in seen:
-                        seen.add(("rate", ax["id"]))
-                        out.append({"line": mv["line"], "level": "warn",
-                                    "text": f"第 {mv['line']} 行起回转轴 {ax['id']} 要转 {need:.0f}°/分，超过机床能力 {float(ax['rapid']):g}°/分："
-                                            "数控系统会降进给，实际时间比算的长"})
+                    if need > float(ax["rapid"]) + 1e-6:          # 超速段汇总报（19 章③）：段数、最大值、行号范围
+                        r = over.setdefault(ax["id"], {"n": 0, "max": 0.0, "first": mv["line"], "last": mv["line"], "cap": float(ax["rapid"])})
+                        r["n"] += 1
+                        r["max"] = max(r["max"], need)
+                        r["last"] = mv["line"]
             tilted = True
             continue
         if mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9:
@@ -1015,6 +1022,14 @@ def machine_checks(parsed, m):
                                     "是不是 G94 / G95（每分 / 每转）写混了？加工时间按它算的不可信"})
         if mv["t"] == "feed" and not mv.get("pieces") and mv.get("rot_b") is None:
             _feed_limit(mv, m, lathe, out, seen, unlimited)
+    for k, r in sorted(over.items()):
+        rng = f"第 {r['first']} 行" if r["first"] == r["last"] else f"第 {r['first']}–{r['last']} 行"
+        out.append({"line": r["first"], "level": "warn",
+                    "text": f"五轴联动有 {r['n']} 段回转轴 {k} 超速（{rng}），最多要转 {r['max']:.0f}°/分，机床能力 {r['cap']:g}°/分："
+                            "数控系统会降进给，实际时间比算的长；刀轴离极点太近时把刀路改成正好穿过极点或离远一些"})
+    for k in sorted(norate):
+        out.append({"line": None, "level": "unknown",
+                    "text": f"机床文件没写回转轴 {k} 的最高速度：五轴联动段的回转轴降速与时间没查"})
     parsed["tilted"] = tilted
     parsed["feed_unlimited_axes"] = sorted(unlimited)
     if parsed["rpm_req"] > m["max_rpm"]:

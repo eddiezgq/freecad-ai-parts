@@ -138,18 +138,44 @@ def _sp2(w1, w2, p, q) -> list[tuple[float, float]]:
         c = a * w1 + b * w2 + g * n
         t2 = _sp1(w2, p, c)
         t1 = _sp1(w1, c, q)
+        if t1 is not None and t2 is not None:
+            t1, t2 = _sp2_refine(w1, w2, p, q, t1, t2)
         out.append((t1, t2))
     return out
 
 
+def _sp2_refine(w1, w2, p, q, t1, t2, steps=2):
+    """子问题 2 的解补两步高斯–牛顿（书 F.18.3 第 4 条）：极点附近 g = √g2 求根丢精度（刀轴往返 1e-8 rad），修到舍入级；
+    残差没变小就不改"""
+    def res(a1, a2):
+        return rot(w1, a1)[:3, :3] @ (rot(w2, a2)[:3, :3] @ p) - q
+
+    r = res(t1, t2)
+    for _ in range(steps):
+        R2p = rot(w2, t2)[:3, :3] @ p
+        R1 = rot(w1, t1)[:3, :3]
+        J = np.column_stack([np.cross(w1, R1 @ R2p), R1 @ np.cross(w2, R2p)])
+        d, *_ = np.linalg.lstsq(J, -r, rcond=None)
+        n1, n2 = t1 + math.degrees(d[0]), t2 + math.degrees(d[1])
+        r1 = res(n1, n2)
+        if np.linalg.norm(r1) >= np.linalg.norm(r):
+            break
+        t1, t2, r = n1, n2, r1
+    return t1, t2
+
+
 def _wrap(deg: float, ax: dict, near: float | None) -> list[float]:
-    """回转角的候选：连续轴取离 near 最近的整圈；有行程的轴列出行程内的 ±360° 等价角"""
-    cands = [deg + 360.0 * k for k in range(-3, 4)]
+    """回转角的候选（M49 P1 包 D，书式 (18.4.8)、19 章①）：连续轴取离 near（没有按零位）最近的整圈，k = round((near − θ)/360°)；
+    有限行程的轴 k 从 ⌈(min − θ)/360⌉ 到 ⌊(max − θ)/360⌋（行程多大都不漏），多于两个时留离 near 最近的两个（两个方向都能选）"""
+    ref = 0.0 if near is None else float(near)
     if ax.get("continuous"):
-        ref = 0.0 if near is None else near
-        return [min(cands, key=lambda x: abs(x - ref))]
+        return [deg + 360.0 * math.floor((ref - deg) / 360.0 + 0.5)]
     lo, hi = float(ax["min"]), float(ax["max"])
-    inside = [x for x in cands if lo - 1e-9 <= x <= hi + 1e-9]
+    k0, k1 = math.ceil((lo - 1e-9 - deg) / 360.0), math.floor((hi + 1e-9 - deg) / 360.0)
+    inside = [deg + 360.0 * k for k in range(k0, k1 + 1)] if k1 - k0 < 4 else \
+        [deg + 360.0 * k for k in range(max(k0, math.floor((ref - deg) / 360.0) - 1), min(k1, math.floor((ref - deg) / 360.0) + 2) + 1)]
+    if len(inside) > 2:
+        inside = sorted(sorted(inside, key=lambda x: abs(x - ref))[:2])
     # 行程内没有：留下 (-180, 180] 里的那个，让调用方报“超程”而不是“达不到”
     return inside or [(deg + 180.0) % 360.0 - 180.0]
 
@@ -217,11 +243,14 @@ def _rotary_solutions_raw(machine: dict, axis_w: np.ndarray, prefer: dict) -> li
     w1, w2 = _unit(a1["direction"]), _unit(a2["direction"])
     out = []
     for t1, t2 in _sp2(w1, w2, p, q):
+        filled = t1 is None or t2 is None
         if t2 is None:   # 奇异：p 在 w2 上，θ2 自由，取 prefer 保持连续，再解 θ1
             t2 = s2 * float(prefer.get(a2["id"], 0.0))
             t1 = _sp1(w1, rot(w2, t2) @ p, q)
         if t1 is None:
             t1 = s1 * float(prefer.get(a1["id"], 0.0))
+        if filled:       # 极点附近 g2 舍入成 0 被当成极点（书 F.18.3 第 4 条）：从 prefer 出发再修几步，刀轴往返回到舍入级
+            t1, t2 = _sp2_refine(w1, w2, _unit(p), _unit(q), t1, t2, steps=4)
         for x1, x2 in product(_wrap(s1 * t1, a1, prefer.get(a1["id"])), _wrap(s2 * t2, a2, prefer.get(a2["id"]))):
             out.append({a1["id"]: x1, a2["id"]: x2})
     return out
@@ -337,6 +366,8 @@ def inverse(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dic
     master_pos / master_neg 取主回转轴角度 ≥ 0 / ≤ 0 的那组（两组都满足或都不满足时取近的）；挑中的那组超程就报超程，不改挑另一组"""
     prefer = prefer or {}
     sols = inverse_all(machine, tip, axis, tool_length, prefer)
+    if not prefer:                                    # 没有上一点：以回转轴零位为参照（书 F.18.3 第 5 条），不取解表里的第一个
+        prefer = {a["id"]: 0.0 for a in machine["axes"] if a["type"] == "rotary"}
     if not sols:
         raise KinematicsError("这个刀尖点和刀轴方向，机床的轴达不到")
     if rule:

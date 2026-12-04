@@ -61,17 +61,21 @@ def test_pole_is_c_axis():
 
 def test_near_pole_branch_choice_and_avoidance():
     """C3b 记的那个：球冠离顶 ±20°、前倾 10°。原来一步甩 180° 的真正原因是起步挑错了一组解（A 走到 +30° 行程头只好换组）；
-    现在每段起步整段看过再挑，不甩了，出程序，只剩“离 C 轴 0.67°（奇异点附近）”的提示。
-    再让开奇异点（离 C 轴至少 3°）：提示没了，C 在那一段里慢慢转过去，出程序，dexel 不过切"""
+    现在每段起步整段看过再挑，不甩了，出程序。离 C 轴 0.67° 的那几段 C 每步转不到 1°、也不超速：M49 P1 包 D（书 19 章④）起
+    不再报“奇异点附近”（原来是误报：机床在这里并不猛转）。
+    再让开奇异点（离 C 轴不到 1.5° 的段平移到正好穿过极点，其余推到至少 3°）：提示没了，C 不甩，出程序，dexel 不过切"""
     rows = _rows(20.0 * 2)
     raw = [FA.ball_surface(p, n, RB, 10.0, 0.0) for p, n in rows]
     p0, _ = _run(raw)
     assert p0["release"] is not None and not any("一步转了" in c["text"] for c in p0["checks"])
-    assert any("奇异点附近" in c["text"] for c in p0["checks"])
+    assert not any("奇异点附近" in c["text"] or "超速" in c["text"] for c in p0["checks"])
     fixed = []
     for t, a in raw:
         na, _runs = FA.avoid_pole(a, FA.pole(AC["model"]), 3.0)
-        assert min(FA.angle_deg(x, [0, 0, 1]) for x in na) >= 3.0 - 1e-9
+        # M49 P1 包 D（书 19 章②）：离极点不到 ε*/2 的段平移到正好穿过极点（C 不用转），其余推到离极点至少 ε*
+        for i, j in _runs:
+            m = min(FA.angle_deg(x, [0, 0, 1]) for x in na[i:j + 1])
+            assert m >= 3.0 - 1e-6 or m < 1e-6, m
         fixed.append((FA.ball_reaxis(t, a, na, RB), na))
     p1, prog = _run(fixed)
     assert p1["release"] is not None, [c["text"] for c in p1["checks"] if c["level"] == "error"]
