@@ -34,7 +34,7 @@ ALL_FIELDS = sorted({f for v in FIELDS.values() for f in v})
 
 def _add(obj, typ, name, doc, value=None, hidden=False):
     if not hasattr(obj, name):
-        obj.addProperty(typ, name, GROUP, doc)
+        obj.addProperty(typ, name, T(GROUP), T(doc))     # 分组名、说明按界面语言（0.7.4：英文界面原来显示中文分组名）
         if value is not None:
             setattr(obj, name, value)
         if hidden:
