@@ -61,3 +61,18 @@ def test_template_group_needs_its_model(placed):
     TD.PLACED.pop((doc.Name, grp))
     with pytest.raises(ValueError, match="重新下载"):
         TA.to_assembly(doc, grp)
+
+
+def test_converted_parts_can_be_picked_for_elements(placed):
+    """转来的零件在面板里能选来加接触、弹簧（mbd_pick.body_of 按“FreeCAD 对象名”找构件；0.7.3 录屏查出原来找不到）"""
+    from freecad_addon.fc import mbd_assembly as MA
+    from freecad_addon.fc import mbd_pick as MP
+    from freecad_addon.fc import template_assembly as TA
+
+    doc, grp, _tm = placed
+    asm = TA.to_assembly(doc, grp)
+    model, _ = MA.model_from_assembly(asm, gravity_mm_s2=[0, 0, -9810])
+    parts = [o for o in asm.Group if o.TypeId == "Part::Feature" and hasattr(o, "FapMassKg")]
+    for o in parts:
+        assert MP.body_of(model, o.Name, MP.grounded_members(asm)) in {b["id"] for b in model["bodies"]}
+    assert "MJCF" in model["bodies"][0]["source"]

@@ -118,7 +118,8 @@ def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None, meshes: list | Non
         bodies.append({"id": bid, "name": p.get("label") or p["id"], "mass_kg": m, "cm_mm": [float(x) for x in c],
                        "inertia_kg_m2": {"ixx": float(I[0, 0]), "iyy": float(I[1, 1]), "izz": float(I[2, 2]),
                                          "ixy": float(I[0, 1]), "ixz": float(I[0, 2]), "iyz": float(I[1, 2])},
-                       "source": (p["mass_props"].get("source") if p.get("mass_props") else f"FreeCAD {p['id']}")
+                       # “FreeCAD 对象名”打头：mbd_pick.body_of 按它找构件；来源给定质量属性的接在后面
+                       "source": f"FreeCAD {p['id']}" + (f"，{p['mass_props']['source']}" if p.get("mass_props", {}).get("source") else "")
                        + (f"，质量按使用者填写 {p['mass_kg']} kg" if p.get("mass_kg") else "")})
     if not grounded:
         problems.append("装配体里没有固定零件（Grounded）：请把机架设为固定")
