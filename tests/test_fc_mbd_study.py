@@ -430,3 +430,51 @@ def test_panel_curve_math_and_csv_export(gui, step, tmp_path):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_panel_keeps_runs_compares_and_saves_them(gui, step, tmp_path):
+    """0.7.4（对标 Adams 3.9）：每次计算存一份结果，勾选叠画；存进文档，重开还在、不算就能看曲线"""
+    import FreeCAD as App
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("runs")
+    panel = MbdAssemblyPanel()
+    path = tmp_path / "runs.FCStd"
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lab = {o.Name: o.Label for o in panel.objs}
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.1")
+        panel.steps.setText("50")
+        for rpm in (600, 900):
+            assert panel.set_drive(drive, "speed", rpm)
+            assert panel.compute() is True
+            _pump(gui, lambda: not panel.busy)
+            assert panel.data is not None, panel.status.text()
+        assert [r["n"] for r in panel.runs] == [1, 2] and panel.runs_list.count() == 2
+        assert any("speed 600 → speed 900" in c for c in panel.runs[1]["changes"])
+        assert panel.runs_list.item(0).text().startswith("第 2 次")              # 最新的在上
+        name = max((n for n in panel.all_curves() if "质心" in n), key=lambda n: max(panel.all_curves()[n][1]) - min(panel.all_curves()[n][1]))
+        panel.curve.setCurrentIndex(panel.curve.findData(name))
+        panel.compare_runs([1])
+        lines = [ln for ax in panel.figure.axes for ln in ax.get_lines() if ln.get_linestyle() == "--"]
+        assert len(lines) == 1 and lines[0].get_label() == f"第 1 次 · {name}"
+        assert list(lines[0].get_ydata()) == panel.runs[0]["curves"][name][1]
+        assert panel.rename_run(1, "600 转") and panel.runs[0]["name"] == "600 转"
+        doc.saveAs(str(path))
+        App.closeDocument(doc.Name)
+        panel.close()
+        doc = App.openDocument(str(path))
+        panel = MbdAssemblyPanel()
+        assert panel.load_document(doc) is True
+        assert [r["name"] for r in panel.runs] == ["600 转", "第 2 次"] and panel.data is None
+        assert name in panel.all_curves() and panel.csv_btn.isEnabled()        # 不重算就能看、能导出上次的曲线
+        assert panel.drop_run(1) and [r["n"] for r in panel.runs] == [2] and panel.runs_list.count() == 1
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
