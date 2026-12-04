@@ -352,3 +352,82 @@ def edit_object(obj) -> bool:
     obj.Document.commitTransaction()
     obj.recompute()
     return True
+
+
+def _vec(text, name):
+    parts = [p for p in text.replace("，", ",").replace(",", " ").split() if p]
+    if len(parts) != 3:
+        raise ValueError(f"{name}要三个数（x y z）")
+    try:
+        return [float(p) for p in parts]
+    except ValueError as exc:
+        raise ValueError(f"{name}要三个数（x y z）") from exc
+
+
+class MarkerDialog(_Form):
+    """标记点（对标 Adams 1.3 Marker）：零件、原点、z 轴方向（地面系，装配位置）；选中的顶点 / 面 / 边预先填好"""
+
+    def __init__(self, parent, mid, parts, part=None, origin=None, z=None, editing=False):
+        super().__init__(parent, "改标记点" if editing else "加标记点")
+        self.mid = self.row("名字", QtWidgets.QLineEdit(mid))
+        self.mid.setReadOnly(editing)
+        self.part = self.row("在哪个零件上", QtWidgets.QComboBox())
+        self.part.addItem(T("机架（地面）"), None)
+        for name, label in parts:
+            self.part.addItem(label, name)
+        if part is not None:
+            i = self.part.findData(part)
+            if i >= 0:
+                self.part.setCurrentIndex(i)
+        self.origin = self.row("原点 x y z（mm）", QtWidgets.QLineEdit(" ".join(f"{v:.6g}" for v in (origin or (0, 0, 0)))))
+        self.z = self.row("z 轴方向 x y z", QtWidgets.QLineEdit(" ".join(f"{v:.6g}" for v in (z or (0, 0, 1)))))
+        self.lay.insertWidget(1, QtWidgets.QLabel(T("坐标是地面系、装配位置；标记点存成零件坐标，零件动它跟着动。"
+                                                    "选面放在面中心、z 沿法向；选圆边放在圆心、z 沿轴；选顶点放在那一点。")))
+
+    def build(self):
+        z = _vec(self.z.text(), "z 轴方向")
+        if math.hypot(*z) < 1e-12:
+            raise ValueError("z 轴方向不能是零向量")
+        mid = self.mid.text().strip()
+        if not mid or not mid[0].isalpha() or not all(c.isalnum() or c in "_-" for c in mid):
+            raise ValueError("名字要字母开头，只用字母、数字、_ -")
+        return {"id": mid, "part": self.part.currentData(), "origin_mm": _vec(self.origin.text(), "原点"), "z": z}
+
+
+def edit_marker(obj) -> bool:
+    """模型树里双击标记点 → 改零件、原点、方向"""
+    import FreeCAD as App
+    import FreeCADGui as Gui
+
+    from freecad_addon.fc import mbd_markers as MM
+
+    g = MM.global_placement(obj)
+    z = g.Rotation.multVec(App.Vector(0, 0, 1))
+    study = next((p for p in obj.InList if getattr(getattr(p, "Proxy", None), "Type", "") == "WqMbdStudy"), None)
+    parts = _assembly_parts(study.Assembly) if study is not None else []
+    dlg = MarkerDialog(Gui.getMainWindow(), obj.MarkerId, parts, obj.Part.Name if obj.Part else None, list(g.Base), [z.x, z.y, z.z],
+                       editing=True)
+    if not dlg.exec() or not dlg.result_element:
+        return True
+    r = dlg.result_element
+    part = obj.Document.getObject(r["part"]) if r["part"] else None
+    obj.Document.openTransaction(T("改标记点"))
+    gp = App.Placement(App.Vector(*r["origin_mm"]), MM.frame(r["z"]))
+    obj.Part = part
+    obj.Local = (part.getGlobalPlacement() if part else App.Placement()).inverse().multiply(gp)
+    obj.Document.commitTransaction()
+    obj.recompute()
+    obj.Document.recompute()
+    return True
+
+
+def _assembly_parts(assembly):
+    """装配体顶层的零件 → [(对象名, 显示名)]（标记点能放的地方）"""
+    from freecad_addon.fc.mbd_assembly import _members
+
+    out = []
+    for o in _members(assembly):
+        is_part = o.isDerivedFrom("Part::Feature") or o.TypeId in ("App::Link", "App::Part", "PartDesign::Body")
+        if is_part and any(p is assembly for p in o.InList):
+            out.append((o.Name, o.Label))
+    return out

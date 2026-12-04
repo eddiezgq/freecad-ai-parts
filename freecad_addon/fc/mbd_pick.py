@@ -31,7 +31,7 @@ def _top_member(assembly, obj, sub):
 
 
 def picks(assembly):
-    """当前选中 → [{"member", "kind": vertex|edge|face|other, "point_mm", "dir"}]，按选中的先后顺序"""
+    """当前选中 → [{"member", "kind": vertex|edge|face|other, "point_mm", "dir", "normal"}]，按选中的先后顺序"""
     out = []
     for sel in Gui.Selection.getSelectionEx("", 0):
         obj = sel.Object
@@ -52,10 +52,20 @@ def picks(assembly):
                     d.normalize()
                     item.update(kind="edge", dir=[d.x, d.y, d.z])
                 c = e.CenterOfMass
+                if isinstance(e.Curve, Part.Circle):         # 圆、圆弧：圆心和轴（放标记点用，0.7.4）
+                    c, a = e.Curve.Center, e.Curve.Axis
+                    item.update(kind="edge", dir=[a.x, a.y, a.z])
                 item["point_mm"] = [c.x, c.y, c.z]
             elif elem.startswith("Face") and shp is not None and shp.Faces:
-                c = shp.Faces[0].CenterOfMass
+                f = shp.Faces[0]
+                c = f.CenterOfMass
                 item.update(kind="face", point_mm=[c.x, c.y, c.z])
+                try:                                          # 面中心的法向（放标记点用，0.7.4）
+                    u, v = f.Surface.parameter(c)
+                    n = f.normalAt(u, v)
+                    item["normal"] = [n.x, n.y, n.z]
+                except Exception:  # noqa: BLE001, S110 — 拿不到法向：只给点
+                    pass
             if item["point_mm"] is None and k < len(sel.PickedPoints or []):
                 p = sel.PickedPoints[k]
                 item["point_mm"] = [p.x, p.y, p.z]

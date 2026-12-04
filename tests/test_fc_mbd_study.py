@@ -478,3 +478,69 @@ def test_panel_keeps_runs_compares_and_saves_them(gui, step, tmp_path):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_markers_follow_parts_and_carry_measures(gui, step, tmp_path):
+    """0.7.4（对标 Adams 1.3 Marker）：零件上的标记点跟着零件动；测量挂在标记点上，标记点挪了测量跟着挪；存盘重开还在"""
+    import math
+
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_markers as MM
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("markers")
+    panel = MbdAssemblyPanel()
+    path = tmp_path / "markers.FCStd"
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lab = {o.Name: o.Label for o in panel.objs}
+        lever = next(o for o in panel.objs if o.Label == "挑线杆")
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        c = lever.Shape.BoundBox.Center
+        m = panel.add_marker_at("M1", lever.Name, [c.x, c.y, c.z], [1, 0, 0])
+        assert MM.is_marker(m) and m.Label == "标记点 M1" and MM.origin(m).isEqual(c, 1e-9)
+        assert MM.global_placement(m).Rotation.multVec(App.Vector(0, 0, 1)).isEqual(App.Vector(1, 0, 0), 1e-12)
+        assert any(panel.elems.item(i, 0).text() == "M1" for i in range(panel.elems.rowCount()))
+        with pytest.raises(ValueError, match="已经有叫 M1"):
+            panel.add_marker_at("M1", lever.Name, [0, 0, 0])
+        body = next(b["id"] for b in panel.model["bodies"] if b.get("source", "").startswith(f"FreeCAD {lever.Name}"))
+        g = [c.x, c.y, c.z + 100]
+        assert panel.add_element({"id": "dm", "type": "point_distance", "body_i": body, "point_i_mm": [c.x, c.y, c.z],
+                                  "body_j": "ground", "point_j_mm": g, "marker_i": m.Name})
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "dm")
+        assert el.MarkerI is m
+        assert panel.set_drive(drive, "speed", 600)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.1")
+        panel.steps.setText("20")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        dist = panel.data["measures"]["dm"]["values"]
+        for k in (0, 7, 20):
+            panel.slider.setValue(k)
+            gui.processEvents()
+            o = MM.origin(m)
+            assert m.Placement.Base.isEqual(o, 1e-9)                       # 标记点跟着零件摆
+            assert math.dist([o.x, o.y, o.z], g) == pytest.approx(dist[k], abs=1e-6)
+        assert max(dist) - min(dist) > 1.0                                  # 挑线杆真的动了
+        panel.restore()
+        assert MM.origin(m).isEqual(c, 1e-9)
+        m.Local = App.Placement(m.Local.Base + App.Vector(5, 0, 0), m.Local.Rotation)     # 挪标记点：测量的点跟着挪
+        doc.recompute()
+        assert MD.points(el)[0].isEqual(MM.origin(m), 1e-9) and not MD.points(el)[0].isEqual(c, 1e-6)
+        doc.saveAs(str(path))
+        App.closeDocument(doc.Name)
+        doc = App.openDocument(str(path))
+        st = next(o for o in doc.Objects if MD.is_study(o))
+        m2 = MM.by_id(st, "M1")
+        el2 = next(o for o in MD.elements(st) if o.ElementId == "dm")
+        assert m2 is not None and el2.MarkerI is m2 and m2.Part.Label == "挑线杆"
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
