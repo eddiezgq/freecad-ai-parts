@@ -95,3 +95,16 @@ def test_run_model_applies_advice_without_integrator():
     assert data["solver"]["integrator"] == "HHT" and data["solver"]["rtol"] == 1e-7
     assert any(x.startswith("模型没写积分器，按模型选了 HHT") for x in msgs), msgs
     assert "integrator" not in m["analysis"]           # 不改调用方的模型
+
+
+def test_solid_contact_gets_hht():
+    """ADR-0173：有实体接触 → HHT、rtol 1e-8；只有球、平面、曲线、网格接触（d3 例子）仍是 DOP853"""
+    from tests.test_mbd_solid_contact import box_mesh, cube_on
+
+    v, f = box_mesh(-50, -50, -20, 50, 50, 0)
+    solid = cube_on({"id": "base", "type": "solid", "body": "ground", "vertices_mm": v, "faces": f},
+                    analysis={"type": "dynamic", "end_time_s": 0.1})
+    s = advise.suggest(solid)
+    assert s["integrator"] == "HHT" and s["rtol"] == 1e-8 and "实体接触" in s["reason"]
+    d3 = json.loads((Path(__file__).parent / "fixtures/mbd-model/valid/d3_contacts.json").read_text(encoding="utf-8"))
+    assert advise.suggest(d3["instance"])["integrator"] == "DOP853"

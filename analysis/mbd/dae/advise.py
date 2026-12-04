@@ -60,6 +60,12 @@ def suggest(model: dict) -> dict:
     fs = fast_spin(model)
     fast_txt = ("{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动，积分误差和能量漂移会放大，"
                 "建议输出点加到 {} 个以上".format(fs["what"], fs["w_rad_s"], fs["per_step_rad"], fs["steps_needed"])) if fs else ""
+    solid = {g["id"] for g in model.get("geometries", []) if g.get("type") == "solid"}
+    solid_c = [c["id"] for c in model.get("contacts", []) if {c.get("geometry_i"), c.get("geometry_j")} & solid]
+    if solid_c and not flex and not beams and not fs:     # ADR-0173：实体接触多点、硬，显式步长被接触卡住
+        return {"integrator": "HHT", "rtol": 1e-8, "atol": 1e-10,
+                "reason": f"有实体接触 {', '.join(solid_c)}：接触硬、零件轻，"
+                          "显式积分器步长被接触卡住，用 HHT 隐式（同 Adams 缺省用隐式 GSTIFF）；接触不光滑，容差 1e-8"}
     if not flex and not beams:
         if fs:
             return {"integrator": "DOP853", "rtol": 1e-10, "atol": 1e-12, "fast": fs,

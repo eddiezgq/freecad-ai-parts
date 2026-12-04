@@ -537,12 +537,14 @@ def run_model(model: dict, base_dir=None):
 
         def dyn(sysm_, t_end_, steps_, **kw):
             kw.pop("method")
-            return hht.dynamic(sysm_, t_end_, steps_, alpha=float(an.get("hht_alpha", -0.1)), **kw)
+            return hht.dynamic(sysm_, t_end_, steps_, alpha=float(an.get("hht_alpha", -0.1)),
+                               max_step=an.get("max_step_s"), **kw)
     else:
         def dyn(sysm_, t_end_, steps_, **kw):
             # 保守系统（没有阻尼、摩擦、接触、随速度变的力）物理上没有衰减模态：线性化看到的“快衰减”是近奇异位形的
             # 数值假象，不自动换隐式积分器（IFToMM 曲柄滑块基准题查出：过死点时误判换 Radau，能量差 2.7 J）
-            return S.dynamic(sysm_, t_end_, steps_, auto_stiff=not an.get("integrator") and not _conservative(sysm_), **kw)
+            return S.dynamic(sysm_, t_end_, steps_, auto_stiff=not an.get("integrator") and not _conservative(sysm_),
+                             max_step=an.get("max_step_s"), **kw)
     hint = _axis_hint(model)
     try:
         S.check_structure(sysm, sysm.q0(), 0.0)          # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
@@ -730,7 +732,7 @@ def run_model(model: dict, base_dir=None):
             "force_elements": fe, "self_stress": stress or [],
             "verification": verification,
             "solver": {k: info[k] for k in ("rhs", "segments", "repartitions", "steps", "rejected", "jacobians", "newton",
-                                                       "newton_fail", "error_fail", "h_min", "h_max")
+                                                       "newton_fail", "error_fail", "h_min", "h_max", "max_step_s")
                        if k in info} | {"integrator": method, "rtol": rtol,
                                                                                                "atol": atol}}
     if samp_items:

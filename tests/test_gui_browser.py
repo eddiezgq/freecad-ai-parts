@@ -925,9 +925,10 @@ def test_cam_dialog(gui, tmp_path):
     dlg.kienzle.setCurrentIndex(dlg.kienzle.findData("C45E"))
     assert dlg.start() is True
     _pump_until(gui, lambda: not dlg.busy, timeout=120)
-    # ADR-0161 A6：示例车床没写最大切削进给 → 结论待确认，且这是唯一的问题
+    # ADR-0161 A6：示例车床没写最大切削进给；P1 包 C：也没写主轴最大扭矩 → 结论待确认，且只有这两条
     assert dlg.result and dlg.result["data"]["verdict"] == "unknown", dlg.status.text()
-    assert all([c["text"] for c in p["checks"]] == ["机床文件没有最大切削进给：进给只与 示例数控车床（虚构） 的快移速度比过，切削进给上限没查"]
+    assert all([c["text"] for c in p["checks"]] == ["机床文件没有最大切削进给：进给只与 示例数控车床（虚构） 的快移速度比过，切削进给上限没查",
+                                                    "主轴扭矩待确认：示例数控车床（虚构） 的机床文件没写主轴最大扭矩"]
                for p in dlg.result["data"]["programs"]), dlg.status.text()
     assert "O1001" in dlg.gcode.toPlainText() and dlg.save_button.isEnabled()
     saved = dlg.save(str(tmp_path))
