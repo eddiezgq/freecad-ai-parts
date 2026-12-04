@@ -123,7 +123,10 @@ class JointPanel(QtWidgets.QDockWidget):
         lay.addWidget(self.status)
         lay.addWidget(self.tpl_box, 1)
         lay.addStretch(0)
-        self.setWidget(body)
+        outer = QtWidgets.QScrollArea()            # 模板关节多（WidowX 8 个）时窗口不能超出屏幕：整体可滚动（0.7.3 录屏查出）
+        outer.setWidgetResizable(True)
+        outer.setWidget(body)
+        self.setWidget(outer)
         self.zero_button.clicked.connect(lambda *_: self.zero_all())
         self.turn_button.clicked.connect(lambda *_: self.turn_selected())
         self.ground.activated.connect(lambda *_: self.set_ground(self.ground.currentData()))
