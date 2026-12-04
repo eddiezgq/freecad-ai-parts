@@ -1,0 +1,324 @@
+{
+ "why": "STEP 指纹是 64 位十六进制",
+ "instance": {
+  "format": "part-requirements/1",
+  "part": {
+   "name": "样例块（schema 测试用，非真实零件）",
+   "revision": "A",
+   "step_sha256": "abc"
+  },
+  "units": "mm",
+  "features": [
+   {
+    "id": "F-bottom",
+    "name": "底面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       -1
+      ],
+      "point": [
+       0,
+       0,
+       0
+      ],
+      "center": [
+       50,
+       40,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F-bore",
+    "name": "主孔",
+    "kind": "hole",
+    "faces": [
+     {
+      "surface": "cylinder",
+      "axis_point": [
+       50,
+       40,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "radius_mm": 10,
+      "center": [
+       50,
+       40,
+       15
+      ]
+     }
+    ],
+    "measured": {
+     "diameter_mm": 20
+    }
+   },
+   {
+    "id": "F-top",
+    "name": "顶面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "point": [
+       0,
+       0,
+       30
+      ],
+      "center": [
+       50,
+       40,
+       30
+      ],
+      "area_mm2": 7686
+     }
+    ]
+   }
+  ],
+  "datums": [
+   {
+    "label": "A",
+    "feature": "F-bottom"
+   },
+   {
+    "label": "B",
+    "feature": "F-bore"
+   },
+   {
+    "label": "C",
+    "external": {
+     "part": "配对件",
+     "feature": "接合面",
+     "note": "要经过两件之间的尺寸链"
+    }
+   }
+  ],
+  "datum_systems": [
+   {
+    "id": "DS-A",
+    "refs": [
+     "A"
+    ]
+   },
+   {
+    "id": "DS-AB",
+    "refs": [
+     "A",
+     "B"
+    ]
+   }
+  ],
+  "characteristics": [
+   {
+    "id": "C1",
+    "balloon": 1,
+    "type": "fit",
+    "features": [
+     "F-bore"
+    ],
+    "nominal_mm": 20,
+    "fit": "H7",
+    "modifiers": [
+     "E"
+    ],
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    },
+    "inspection": {
+     "method": "plug_gauge",
+     "sampling": {
+      "kind": "all"
+     }
+    }
+   },
+   {
+    "id": "C2",
+    "balloon": 2,
+    "type": "geometric",
+    "features": [
+     "F-bore"
+    ],
+    "symbol": "perpendicularity",
+    "tolerance_mm": 0.02,
+    "per_length_mm": 100,
+    "diameter_zone": true,
+    "datum_system": "DS-A",
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    },
+    "inspection": {
+     "method": "cmm",
+     "sampling": {
+      "kind": "sample",
+      "n": 1,
+      "per": 20
+     }
+    },
+    "display": {
+     "plane_point": [
+      0,
+      0,
+      30
+     ],
+     "plane_normal": [
+      0,
+      1,
+      0
+     ],
+     "anchor": [
+      60,
+      40,
+      30
+     ]
+    }
+   },
+   {
+    "id": "C3",
+    "balloon": 3,
+    "type": "geometric",
+    "features": [
+     "F-top"
+    ],
+    "symbol": "flatness",
+    "tolerance_mm": 0.03,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C4",
+    "balloon": 4,
+    "type": "size",
+    "features": [
+     "F-bottom",
+     "F-top"
+    ],
+    "nominal_mm": 30,
+    "upper_mm": 0.1,
+    "lower_mm": -0.1,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    },
+    "inspection": {
+     "method": "height_gauge",
+     "sampling": {
+      "kind": "first_article"
+     }
+    }
+   },
+   {
+    "id": "C5",
+    "balloon": 5,
+    "type": "roughness",
+    "features": [
+     "F-bore"
+    ],
+    "ra_um": 1.6,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C6",
+    "balloon": 6,
+    "type": "allowance",
+    "features": [
+     "F-top"
+    ],
+    "rmag": "F",
+    "source": {
+     "kind": "standard",
+     "ref": "ISO 8062-3"
+    }
+   },
+   {
+    "id": "C7",
+    "balloon": 7,
+    "type": "casting_tolerance",
+    "features": [
+     "F-bottom",
+     "F-top"
+    ],
+    "dctg": "10",
+    "source": {
+     "kind": "standard",
+     "ref": "ISO 8062-3"
+    }
+   },
+   {
+    "id": "C8",
+    "balloon": 8,
+    "type": "note",
+    "features": [
+     "F-bore"
+    ],
+    "text": "孔口倒角 0.5×45°",
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   }
+  ],
+  "views": [
+   {
+    "id": "V1",
+    "name": "基准与主孔",
+    "camera": {
+     "position": [
+      200,
+      -200,
+      150
+     ],
+     "direction": [
+      -1,
+      1,
+      -0.75
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ]
+    },
+    "show": [
+     "C1",
+     "C2"
+    ]
+   }
+  ],
+  "open_questions": [
+   {
+    "id": "Q1",
+    "text": "两份设计文件给的孔径不一致",
+    "characteristics": [
+     "C1"
+    ],
+    "ask": "设计负责人",
+    "sources": [
+     "文件甲",
+     "文件乙"
+    ]
+   }
+  ]
+ }
+}

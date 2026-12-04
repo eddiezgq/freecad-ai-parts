@@ -1,0 +1,122 @@
+{
+ "instance": {
+  "format": "part-requirements/1",
+  "part": {
+   "name": "样例块（schema 测试用，非真实零件）",
+   "revision": "A",
+   "step_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "units": "mm",
+  "features": [
+   {
+    "id": "F-bottom",
+    "name": "底面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       -1
+      ],
+      "point": [
+       0,
+       0,
+       0
+      ],
+      "center": [
+       50,
+       40,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F-bore",
+    "name": "主孔",
+    "kind": "hole",
+    "faces": [
+     {
+      "surface": "cylinder",
+      "axis_point": [
+       50,
+       40,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "radius_mm": 10,
+      "center": [
+       50,
+       40,
+       15
+      ]
+     }
+    ],
+    "measured": {
+     "diameter_mm": 20
+    }
+   },
+   {
+    "id": "F-top",
+    "name": "顶面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "point": [
+       0,
+       0,
+       30
+      ],
+      "center": [
+       50,
+       40,
+       30
+      ],
+      "area_mm2": 7686
+     }
+    ]
+   }
+  ],
+  "characteristics": [
+   {
+    "id": "C3",
+    "balloon": 3,
+    "type": "geometric",
+    "features": [
+     "F-top"
+    ],
+    "symbol": "flatness",
+    "tolerance_mm": 0.03,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C5",
+    "balloon": 5,
+    "type": "roughness",
+    "features": [
+     "F-bore"
+    ],
+    "ra_um": 1.6,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   }
+  ]
+ }
+}
