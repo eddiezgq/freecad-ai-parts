@@ -50,6 +50,8 @@ def test_prompt_and_tool_list():
                             "place_component", "connect_ports", "check_interference", "snapshot",
                             "suggest_replacements", "list_analyses", "run_analysis", "fea_draft", "fea_report",
                             "generate_structural", "generate_fixture_element", "restore_generated",
-                            "attach_component", "set_joint", "set_ground", "turn_connection"])
+                            "attach_component", "set_joint", "set_ground", "turn_connection",
+                            "fixture_stock", "fixture_receive", "fixture_mount", "fixture_dismount",
+                            "fixture_save_record", "fixture_find_old"])
     text = prompt.messages[0].content.text
     assert "第 2 关节" in text and "compose_chain" in text and "不要猜" in text
