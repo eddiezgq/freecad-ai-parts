@@ -87,7 +87,27 @@
        120,
        60
       ]
-     ]
+     ],
+     "holes": [
+      [
+       [
+        50,
+        50,
+        60
+       ],
+       [
+        60,
+        50,
+        60
+       ],
+       [
+        60,
+        60,
+        60
+       ]
+      ]
+     ],
+     "machined": true
     }
    ],
    "machined": [
@@ -185,7 +205,33 @@
   "settings": {
    "slide_mm": 20,
    "edge_margin_mm": 3,
-   "clamp_margin_mm": 5
+   "clamp_margin_mm": 5,
+   "friction": {
+    "mu": 0.15,
+    "source": "手册"
+   },
+   "cases": [
+    {
+     "name": "铣削",
+     "loads": [
+      {
+       "name": "切削力",
+       "force": [
+        100,
+        0,
+        -50
+       ],
+       "point": [
+        10,
+        20,
+        60
+       ],
+       "scaled": true
+      }
+     ]
+    }
+   ],
+   "required_safety": 2.0
   },
   "assembly": {
    "plate": "fx-base-plate-400x400x40",

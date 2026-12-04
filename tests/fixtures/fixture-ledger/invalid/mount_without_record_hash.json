@@ -1,0 +1,18 @@
+{
+ "why": "装、拆要写那份记录的 hash",
+ "instance": {
+  "format": "fixture-ledger/1",
+  "seq": 2,
+  "time": "2026-12-03T20:00:00-05:00",
+  "operator": "张工",
+  "kind": "mount",
+  "items": {
+   "fx-support-block-100x50x40": -2,
+   "fx-base-plate-400x400x40": -1
+  },
+  "note": "首次入库",
+  "prev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "record": "FX-0001"
+ }
+}

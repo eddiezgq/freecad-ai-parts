@@ -91,6 +91,26 @@
                   "maxItems": 3
                 },
                 "minItems": 3
+              },
+              "holes": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 3
+                },
+                "description": "面上的内孔轮廓（有才写）"
+              },
+              "machined": {
+                "const": true,
+                "description": "这次装夹加工这个面（是才写）"
               }
             },
             "required": [
@@ -244,6 +264,87 @@
         "work_supports": {
           "type": "integer",
           "minimum": 0
+        },
+        "friction": {
+          "type": "object",
+          "properties": {
+            "mu": {
+              "type": "number",
+              "minimum": 0
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "mu",
+            "source"
+          ],
+          "additionalProperties": false,
+          "description": "摩擦系数与出处（F3 用，人给）"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "loads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "force": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "point": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "scaled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "force",
+                    "point",
+                    "scaled"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "name",
+              "loads"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "F3 的外载工况（N、mm）"
+        },
+        "required_safety": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "F3 要求的安全系数"
         }
       },
       "additionalProperties": false,
