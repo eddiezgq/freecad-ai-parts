@@ -1853,8 +1853,13 @@ def _program(setup, mach):
         s = {**s, "issues": [c for c in s["issues"] if c["level"] != "error"]}
     else:
         hook, extra = _msim_hook(setup, mach, parsed)
+        tris = setup.get("target_triangles")
+        tgt = None
+        if tris is not None and len(tris):            # 零件网格（程序坐标）：逐格比对过切、残留（M49 P1 包 K1，书 10 章②、14 章③）
+            def tgt(X, Y, tris=tris):
+                return sim.mesh_height(tris, X[:, 0], Y[0, :])
         s = sim.simulate_mill(parsed, {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})},
-                              tools, on_move=hook, machine=mach)
+                              tools, tgt, on_move=hook, machine=mach, tol=TARGET_TOL if tgt else 0.01)
     fa_err = [c for c in checks if c.get("simul5") and c["level"] == "error"]   # 五轴联动的突变、没开 RTCP：经整机仿真结论扣下程序
     extra += fa_err
     checks = [c for c in checks if c not in fa_err]
@@ -1886,7 +1891,17 @@ def _program(setup, mach):
            "tools": {str(k): v for k, v in tools.items()}, "generator": prog.get("generator", ""),
            "replay_in": {"kind": "mill", "stock": {"box": box, "top": top, "height": stock.get("height")},
                          "tools": {str(k): v for k, v in tools.items()}}}
-    out["checks"].append({"line": None, "level": "unknown", "text": "外来刀路没有目标形状，过切 / 残留没有比对（看仿真结果确认）"})
+    if "dev_min" in s:
+        under = int(s["under_mask"].sum())
+        out["sim"].update({"over_cells": s.get("over", 0), "under_cells": under, "dev_min_mm": round(s["dev_min"], 4),
+                           "dev_max_mm": round(s["dev_max"], 4)})
+        if under:
+            out["checks"].append({"line": None, "level": "warn",
+                                  "text": f"残留：{under} 格比零件高，最多 {s['dev_max']:.3f} mm（开粗留的余量、刀够不到的转角或曲面残高）"})
+        out["checks"].append({"line": None, "level": "unknown",
+                              "text": "与零件比对只看从上往下看得到的面：侧面倒扣、陡壁（坡度陡于 63°）处的过切 / 残留没有比对"})
+    else:                                         # 没给零件网格、倾斜面 / 五轴（高度图比不了）
+        out["checks"].append({"line": None, "level": "unknown", "text": "外来刀路没有目标形状，过切 / 残留没有比对（看仿真结果确认）"})
     if tilted and not setup.get("machine_sim"):
         out["checks"].append({"line": None, "level": "unknown",
                               "text": "倾斜面上的移动：直线轴超程、碰撞要按回转后的机床坐标查，没跑整机仿真就没查"})
@@ -2019,6 +2034,7 @@ def _millturn(setup, mach):
     return [out], {}
 
 
+TARGET_TOL = 0.02   # 程序模式与零件网格比对的允差（mm）：网格三角化弦高 0.01 + 格心取样（M49 P1 包 K1）
 ADAPTIVE_PHI_TOL = 5.0   # 自适应开粗：刀位接触角的 99 % 分位超过设定接触角 5° 才提示（书 11 章①）
 
 

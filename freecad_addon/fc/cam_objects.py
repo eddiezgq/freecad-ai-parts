@@ -1139,6 +1139,18 @@ def _tool_parts(t: dict, ball_r: float) -> tuple[list, str]:
     return parts, note
 
 
+TARGET_TESS = 0.01      # 与零件比对用的三角化弦高（mm），小于 analysis.cam.TARGET_TOL（M49 P1 包 K1）
+
+
+def _part_triangles(shape, z_top: float):
+    """零件三角化成程序坐标（Z0 在零件顶面）的三角形数组，给程序模式逐格比对过切、残留（书 10 章②、14 章③）"""
+    v, fc = shape.tessellate(TARGET_TESS)
+    if not fc:
+        return []
+    V = np.array([[p.x, p.y, p.z - z_top] for p in v])
+    return V[np.array(fc)]
+
+
 def _part_distance(shape, z_top: float):
     """零件（FreeCAD 网格，工件坐标）的距离函数：点 → 到零件表面的距离"""
     from analysis.cam import dexel as DX
@@ -1700,7 +1712,8 @@ def build_setup(job) -> dict:
         st = float(getattr(job, "StockTop", 0.0))
         stock = {**d["stock"], "top": st, "height": float(d["stock"]["height"]) + st}
         setup = {"mode": "program", "machine": job.Machine, "item": job.Item, "stock": stock,
-                 "program": {"number": 6001, "title": f"{job.Item} 铣削", "ops": prog_ops, "generator": "FreeCAD CAM"}}
+                 "program": {"number": 6001, "title": f"{job.Item} 铣削", "ops": prog_ops, "generator": "FreeCAD CAM"},
+                 "target_triangles": _part_triangles(job.Model.Shape, float(d.get("z_top", 0.0)))}
         if job.Kienzle:
             setup["kienzle"] = job.Kienzle
     setup["machine_sim"] = _ms(job, tool_rows)
