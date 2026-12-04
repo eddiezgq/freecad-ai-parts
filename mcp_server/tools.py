@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -615,3 +616,126 @@ def restore_generated(library: Library, component: dict) -> dict:
             raise ToolInputError(f"{cid} 与按自己的参数重算的结果对不上，不恢复")
     _register(library, component)
     return {"restored": cid}
+
+
+# ---------------------------------------------------------------- 组合夹具：库存台账、夹具记录、找旧夹具（ADR-0164 第 11 节）
+def _fixture_store(enterprise_dir: str):
+    from kb.fixture_store import FixtureStore
+
+    if not enterprise_dir:
+        raise ToolInputError("要给企业目录（库存台账、夹具记录放在那里，不进仓库）")
+    return FixtureStore(Path(enterprise_dir))
+
+
+def _fixture_part(part: dict):
+    """零件 JSON（同 examples/fixtures/*.json：name、boxes、faces 或 "auto"、machined、mass_kg）→ PartDef"""
+    import tempfile
+
+    from assist import fixture_design as D
+
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "part.json"
+        p.write_text(json.dumps(part, ensure_ascii=False), encoding="utf-8")
+        try:
+            return D.load_part(p)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ToolInputError(f"零件格式不对：{exc}") from exc
+
+
+def _fixture_lib(element_file: str, store):
+    """元件库文件（同 examples/fixtures/stock.json）→ 底板、元件、设置；件数改用台账（在用的已扣掉）"""
+    from assist import fixture_design as D
+    from engine.fixture import inventory as I
+
+    try:
+        plates, _stock, comps, settings = D.load_stock(Path(element_file))
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        raise ToolInputError(f"元件库文件读不了：{exc}") from exc
+    have = store.stock()
+    return I.usable_plates(plates, have), plates, {k: have.get(k, 0) for k in comps}, comps, settings
+
+
+def _inv(fn):
+    from engine.fixture.inventory import InventoryError
+
+    try:
+        return fn()
+    except InventoryError as exc:
+        raise ToolInputError(str(exc)) from exc
+
+
+def fixture_stock(enterprise_dir: str) -> dict:
+    """现有库存（台账逐行相加，在用的已扣掉）与夹具记录的状态"""
+    from engine.fixture import inventory as I
+
+    st = _fixture_store(enterprise_dir)
+
+    def run():
+        lines = st.lines()
+        return {"stock": I.replay(lines), "lines": len(lines),
+                "records": [{"id": r["id"], "part": r["part"]["name"], "version": r["version"],
+                             "state": I.state(lines, r["id"])} for r in st.records()]}
+    return _inv(run)
+
+
+def fixture_receive(enterprise_dir: str, items: dict, operator: str, note: str = "") -> dict:
+    return _inv(lambda: {"line": _fixture_store(enterprise_dir).receive(items, operator, note)})
+
+
+def fixture_mount(enterprise_dir: str, record_id: str, operator: str) -> dict:
+    return _inv(lambda: {"line": _fixture_store(enterprise_dir).mount(record_id, operator)})
+
+
+def fixture_dismount(enterprise_dir: str, record_id: str, operator: str, damaged: dict | None = None) -> dict:
+    return _inv(lambda: {"lines": _fixture_store(enterprise_dir).dismount(record_id, operator, damaged)})
+
+
+def fixture_save_record(enterprise_dir: str, element_file: str, part: dict, candidate: dict, released_by: str,
+                        revision: str = "") -> dict:
+    """按台账的库存校核候选；通过了存成夹具记录（冻结），没通过返回原因、不存"""
+    from engine.fixture import inventory as I
+    from engine.fixture import plan as P
+
+    st = _fixture_store(enterprise_dir)
+    pd = _fixture_part(part)
+    try:
+        cand = P.candidate_from_tool(candidate)
+    except ValueError as exc:
+        raise ToolInputError(str(exc)) from exc
+    plates, allp, stock, comps, settings = _inv(lambda: _fixture_lib(element_file, st))
+    ev = P.evaluate(cand, pd, plates, stock, comps, settings)
+    if P.verdict(ev) != "pass":
+        return {"saved": None, "verdict": P.verdict(ev), "feedback": ev.feedback}
+
+    def run():
+        from kb.fixture_store import now
+
+        rec = I.build_record(st.next_id(), pd, cand, settings, ev, comps, allp, released_by, now(), revision=revision)
+        st.save(rec)
+        return {"saved": rec["id"], "verdict": "pass", "bom": rec["bom"], "steps": rec["assembly"]["steps"]}
+    return _inv(run)
+
+
+def fixture_find_old(enterprise_dir: str, element_file: str, part: dict, top: int = 5, reuse_first: bool = True) -> dict:
+    """按形状相近排旧夹具（不用大模型）；reuse_first 时把排第一的按新零件全套校核，报能不能复用"""
+    from engine.fixture import inventory as I
+    from engine.fixture import similar as S
+
+    st = _fixture_store(enterprise_dir)
+    pd = _fixture_part(part)
+
+    def run():
+        try:
+            ms = S.rank(pd, st.records(), top=top, mounted=I.in_use(st.lines()))
+        except ValueError as exc:
+            raise ToolInputError(str(exc)) from exc
+        out = {"matches": [{"record": m.record_id, "part": m.part_name, "score": m.score, "in_use": bool(m.note)} for m in ms]}
+        if reuse_first and ms:
+            plates, _allp, stock, comps, settings = _fixture_lib(element_file, st)
+            ru = S.reuse(st.record(ms[0].record_id), pd, plates, stock, comps, settings)
+            out["reuse"] = {"record": ru.record_id, "kind": ru.kind, "usable": ru.usable, "changed": ru.changed,
+                            "notes": ru.notes,
+                            "candidate": I.candidate_dict(ru.candidate) if ru.candidate else None,
+                            "steps": list(ru.evaluation.assembly.steps) if ru.usable else []}
+        return out
+    return _inv(run)

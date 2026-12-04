@@ -268,6 +268,71 @@ def create_server(library_factory: Callable[[], Library] = default_library,
 
     @mcp.tool
     @_guard
+    def fixture_stock(
+        enterprise_dir: Annotated[str, Field(description="企业目录（库存台账 fixtures/ledger.jsonl、夹具记录 fixtures/records/）")],
+    ) -> dict:
+        """组合夹具现有库存（台账逐行相加，在用的已扣掉）与各夹具记录的状态（已放行 / 在用 / 已拆）。台账被改过时报错（ADR-0164 第 11 节）"""
+        return tools.fixture_stock(enterprise_dir)
+
+    @mcp.tool
+    @_guard
+    def fixture_receive(
+        enterprise_dir: Annotated[str, Field(description="企业目录")],
+        items: Annotated[dict, Field(description="{元件 id: 正整数件数}（底板也算）")],
+        operator: Annotated[str, Field(description="操作人（人写，不代填）")],
+        note: Annotated[str, Field(description="说明")] = "",
+    ) -> dict:
+        """组合夹具元件入库：台账追加一行（只追加、哈希成链）"""
+        return tools.fixture_receive(enterprise_dir, items, operator, note)
+
+    @mcp.tool
+    @_guard
+    def fixture_mount(
+        enterprise_dir: Annotated[str, Field(description="企业目录")],
+        record_id: Annotated[str, Field(description="夹具记录号")],
+        operator: Annotated[str, Field(description="操作人")],
+    ) -> dict:
+        """装上一套夹具：按记录的元件清单（含底板）扣库存；不够就不写，报缺哪几件"""
+        return tools.fixture_mount(enterprise_dir, record_id, operator)
+
+    @mcp.tool
+    @_guard
+    def fixture_dismount(
+        enterprise_dir: Annotated[str, Field(description="企业目录")],
+        record_id: Annotated[str, Field(description="夹具记录号（在用的）")],
+        operator: Annotated[str, Field(description="操作人")],
+        damaged: Annotated[dict | None, Field(description="拆下时坏了的件 {元件 id: 件数}，另写一行报废")] = None,
+    ) -> dict:
+        """拆下一套夹具：按清单还库存"""
+        return tools.fixture_dismount(enterprise_dir, record_id, operator, damaged)
+
+    @mcp.tool
+    @_guard
+    def fixture_save_record(
+        enterprise_dir: Annotated[str, Field(description="企业目录")],
+        element_file: Annotated[str, Field(description="元件库文件（格式同 examples/fixtures/stock.json；件数以台账为准）")],
+        part: Annotated[dict, Field(description="零件（格式同 examples/fixtures/*.json）")],
+        candidate: Annotated[dict, Field(description="候选：datums [3 个面]、points [{name, face, point}]、clamp_face、clamp_count")],
+        released_by: Annotated[str, Field(description="放行人")],
+        revision: Annotated[str, Field(description="零件版本")] = "",
+    ) -> dict:
+        """按台账的库存校核候选；全部通过才存成夹具记录（存了就冻结，改动出新版本），没通过返回原因"""
+        return tools.fixture_save_record(enterprise_dir, element_file, part, candidate, released_by, revision)
+
+    @mcp.tool
+    @_guard
+    def fixture_find_old(
+        enterprise_dir: Annotated[str, Field(description="企业目录")],
+        element_file: Annotated[str, Field(description="元件库文件（格式同 examples/fixtures/stock.json）")],
+        part: Annotated[dict, Field(description="新零件（格式同 examples/fixtures/*.json）")],
+        top: Annotated[int, Field(description="列前几个")] = 5,
+        reuse_first: Annotated[bool, Field(description="把排第一的旧夹具按新零件全套校核，报能不能复用")] = True,
+    ) -> dict:
+        """相似零件找旧夹具：按形状相近排（确定性，不用大模型）；能不能用由重新校核定（原样复用 / 同一套元件挪位 / 要换元件 / 不能复用）"""
+        return tools.fixture_find_old(enterprise_dir, element_file, part, top, reuse_first)
+
+    @mcp.tool
+    @_guard
     def generate_structural(
         kind: Annotated[str, Field(description="link（连杆）/ u_bracket（U 型支架）/ flange_plate（法兰盘）")],
         dimensions: Annotated[dict, Field(description="mm：连杆 length_mm（两端孔心距）、width_mm、thickness_mm；"
