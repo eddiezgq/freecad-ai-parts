@@ -141,6 +141,23 @@ def test_panel_imports_confirms_runs_and_animates(gui, step, tmp_path):
         assert panel.settings()[1]["integrator"] == "HHT"
         panel.integ.setCurrentIndex(panel.integ.findData("auto"))
         assert "integrator" not in panel.settings()[1]
+        # 0.7.3 第 2.3 行求解器设置（对标 Adams）：积分器含 Radau、BDF；误差、最大步长空着 = 缺省（不写进 analysis）
+        assert {panel.integ.itemData(i) for i in range(panel.integ.count())} == {"auto", "DOP853", "Radau", "BDF", "HHT"}
+        assert not {"rtol", "atol", "max_step_s"} & set(panel.settings()[1])
+        panel.integ.setCurrentIndex(panel.integ.findData("Radau"))
+        panel.rtol.setText("1e-9")
+        panel.max_step.setText("0.001")
+        an = panel.settings()[1]
+        assert an["integrator"] == "Radau" and an["rtol"] == 1e-9 and an["max_step_s"] == 1e-3 and "atol" not in an
+        for w, bad, why in ((panel.rtol, "abc", "相对误差要是数字"), (panel.rtol, "0.5", "不超过"), (panel.max_step, "0", "最大步长要大于 0")):
+            old = w.text()
+            w.setText(bad)
+            with pytest.raises(ValueError, match=why):
+                panel.settings()
+            w.setText(old)
+        for w in (panel.rtol, panel.max_step):
+            w.setText("")
+        panel.integ.setCurrentIndex(panel.integ.findData("auto"))
         assert "通过" in panel.verdict.text() and panel.curve.count() > 5 and panel.slider.isEnabled()
         lever = next(o for o in panel.objs if o.Label == "挑线杆")
         orig = App.Placement(lever.Placement)

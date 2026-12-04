@@ -329,7 +329,8 @@ def test_elements_are_document_objects_saved_in_the_file(env, tmp_path):
     with pytest.raises(ValueError, match="已经有"):
         MD.add_element(st, spring, model)
     MD.save_settings(st, [{"joint": "Guide", "kind": "load", "value": 2.0}],
-                     {"type": "static", "end_time_s": 2.0, "output_steps": 50}, "-z", 9.81, {})
+                     {"type": "static", "end_time_s": 2.0, "output_steps": 50, "integrator": "Radau", "rtol": 1e-9,
+                      "max_step_s": 0.002}, "-z", 9.81, {})
     e["doc"].recompute()
     assert all(not o.Shape.isNull() for o in MD.elements(st))          # 视图里有弹簧螺旋线、力箭头、测量线
     path = str(tmp_path / "hang.FCStd")
@@ -342,6 +343,7 @@ def test_elements_are_document_objects_saved_in_the_file(env, tmp_path):
     assert st is not None and [o.ElementId for o in MD.elements(st)] == ["spring1", "dist1", "force1"]
     s = MD.settings(st)
     assert s["drives"] == [{"joint": "Guide", "kind": "load", "value": 2.0}] and s["end_time_s"] == 2.0
+    assert (s["integrator"], s["rtol"], s["atol"], s["max_step_s"]) == ("Radau", 1e-9, 0.0, 0.002)   # 0.7.3 求解器设置
     model, _ = ST.make_model(asm, [], {"type": "static"})
     els = MD.to_elements(st, model, MP.grounded_members(asm))
     got = {x["id"]: x for x in els}
@@ -412,3 +414,62 @@ def test_solid_contact_between_two_parts_from_the_document(env, tmp_path):
     assert c["normal_force_n"][3] == 0.0                                          # 0.3 s 时离砧块还有 0.1 mm
     pts = c["contact_points"][-1]                                                 # 力作用点 = 角点（−3）与砧块表面（−1）的中点
     assert len(pts) == 4 and all(p[2] == pytest.approx(-2.0) and p[3] == pytest.approx(k * 2.0) for p in pts)
+
+
+def test_load_drive_takes_a_function_like_a_motor_curve(env):
+    """0.7.3（对标 Adams 运动副上的 SFORCE）：负载可以写函数——电机特性 T = T₀(1 − n/n₀)。
+    单个曲柄绕 J1 转：I·ω′ = T₀(1 − ω/ω₀) → ω(t) = ω₀(1 − e^(−t/τ))，τ = I·ω₀ / T₀"""
+    from freecad_addon.core import mbd_study as ST
+
+    e = env
+    frame = box(e, "Frame", (20, 20, 20), (-60, -60, -10), material=False)
+    box(e, "Crank", (100, 10, 10), (0, -5, -5))
+    ground(e, frame)
+    joint(e, "J1", 1, frame, e["doc"].getObject("Crank"), (0, 0, 0))
+    e["doc"].recompute()
+    drives = [{"joint": "J1", "kind": "load", "value": "0.02*(1 - speed_J1/360)"}]
+    model, _ = ST.make_model(e["asm"], drives, {"type": "dynamic", "end_time_s": 1.0, "output_steps": 50},
+                             gravity_mm_s2=[0, 0, 0])
+    load = next(f for f in model["forces"] if f["id"] == "load_J1")
+    assert load["tz_n_m"] == "(0.02*(1 - speed_J1/360))" and load["tx_n_m"] == 0.0
+    data = run(model)
+    b = next(x for x in model["bodies"] if x["id"] == "Crank")
+    i_o = b["inertia_kg_m2"]["izz"] + b["mass_kg"] * (b["cm_mm"][0] ** 2 + b["cm_mm"][1] ** 2) * 1e-6
+    w0 = math.radians(360)
+    tau = i_o * w0 / 0.02
+    t = np.array(data["times_s"])
+    w = np.radians(data["measures"]["speed_J1"]["values"])
+    assert w == pytest.approx(w0 * (1 - np.exp(-t / tau)), rel=1e-5, abs=1e-6)
+    assert ST._load_component(2.0, -1.0) == -2.0 and ST._load_component("time", 0.0) == 0.0
+
+
+def test_joint_load_between_two_moving_parts_acts_on_both(env):
+    """负载加在两个运动零件之间的运动副上（同 Adams SFORCE）：作用—反作用。曲柄绕 J1、连杆绕 J2，J2 上加力矩，
+    无重力：J1 绕轴方向不传力矩，整个系统绕 J1 轴的角动量保持 0"""
+    from freecad_addon.core import mbd_study as ST
+
+    e = env
+    frame = box(e, "Frame", (20, 20, 20), (-60, -60, -10), material=False)
+    crank = box(e, "Crank", (100, 10, 10), (0, -5, -5))
+    rod = box(e, "Rod", (200, 10, 10), (100, -5, -5))
+    ground(e, frame)
+    joint(e, "J1", 1, frame, crank, (0, 0, 0))
+    joint(e, "J2", 1, crank, rod, (100, 0, 0))
+    e["doc"].recompute()
+    drives = [{"joint": "J2", "kind": "load", "value": "0.5*STEP(time, 0, 0, 0.2, 1)"}]
+    model, _ = ST.make_model(e["asm"], drives, {"type": "dynamic", "end_time_s": 0.5, "output_steps": 50},
+                             gravity_mm_s2=[0, 0, 0])
+    loads = {f["id"]: f for f in model["forces"]}
+    assert loads["load_J2"]["body"] == "Rod" and loads["load_J2_r"]["body"] == "Crank"
+    assert loads["load_J2_r"]["tz_n_m"] == "-((0.5*STEP(time, 0, 0, 0.2, 1)))"
+    data = run(model)
+    bodies = {b["id"]: b for b in model["bodies"]}
+    L = np.zeros(len(data["times_s"]))
+    for bid, b in bodies.items():
+        r = np.array(data["bodies"][bid]["cm_mm"]) * 1e-3
+        v = np.array(data["bodies"][bid]["v_mm_s"]) * 1e-3
+        w = np.radians(np.array(data["bodies"][bid]["w_deg_s"]))[:, 2]
+        L += b["mass_kg"] * (r[:, 0] * v[:, 1] - r[:, 1] * v[:, 0]) + b["inertia_kg_m2"]["izz"] * w
+    w_rod = np.radians(np.array(data["bodies"]["Rod"]["w_deg_s"]))[:, 2]
+    assert abs(w_rod[-1]) > 1.0                       # 真的转起来了
+    assert np.abs(L).max() < 1e-6 * np.abs(bodies["Rod"]["inertia_kg_m2"]["izz"] * w_rod).max() + 1e-12

@@ -1209,7 +1209,8 @@ def _stall_watch(state, stats, t, dt_out):
                      "请检查这一时刻附近的控制器和力元，或改用 HHT 积分器")
 
 
-def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, q=None, qd=None, t0=0.0, auto_stiff=False):
+def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, q=None, qd=None, t0=0.0, auto_stiff=False,
+            max_step=None):
     q = sysm.q0() if q is None else q.copy()
     keep, drop = independent_rows(sysm, q, t0)
     rows = _rows(sysm, keep)
@@ -1312,6 +1313,9 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
     seg = max(1, steps // 50)               # 每段最多这么多个输出点就重新挑一次分块
     breaks = [b for b in time_breaks(sysm) if b[1] > t0 and b[0] < t0 + t_end]
     stats["time_breaks"] = sorted({x for b in breaks for x in b if t0 < x < t0 + t_end})
+    max_step_user = float(max_step) if max_step else math.inf
+    if max_step:
+        stats["max_step_s"] = float(max_step)
     try:
         return _dynamic_loop(locals())
     finally:
@@ -1408,6 +1412,7 @@ def _dynamic_loop(v):
     partition, full_state, ctrl, dof, nx = (v[k] for k in ("partition", "full_state", "ctrl", "dof", "nx"))
     t_cur, q_cur, qd_cur, xc_cur, k, seg = (v[k] for k in ("t_cur", "q_cur", "qd_cur", "xc_cur", "k", "seg"))
     auto_stiff = v.get("auto_stiff", False)
+    max_step_user = v.get("max_step_user", math.inf)
     t0, h_s, n_s, next_s = v["t0"], v["h_s"], v["n_s"], v["next_s"]
     breaks, must = v["breaks"], v["stats"]["time_breaks"]
     dt_out = float(times[1] - times[0]) if len(times) > 1 else 1.0
@@ -1434,7 +1439,7 @@ def _dynamic_loop(v):
         next_b = next((x for x in must if x > t_cur + 1e-12), math.inf)
         t_stop = min(float(times[k1]), next_s, t_rot, next_b)
         inside = [b[1] - b[0] for b in breaks if b[0] - 1e-12 <= t_cur < b[1] - 1e-12]
-        max_step = min(inside) if inside else math.inf
+        max_step = min([*inside, max_step_user])                # ADR-0171：用户的最大步长（Adams HMAX）
 
         def rhs(t, y, dep=dep, ind=ind):
             stats["rhs"] += 1
