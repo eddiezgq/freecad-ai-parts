@@ -457,9 +457,12 @@ class PartPropsDialog(QtWidgets.QDialog):
         lay.addLayout(form)
         self.mass = QtWidgets.QLineEdit(f"{cur['mass_kg']:.9g}")
         form.addRow(T("质量 kg"), self.mass)
-        self.cm = QtWidgets.QLineEdit(" ".join(f"{v:.9g}" for v in cur["cm_mm"]))
+        # 数值噪声（1e-16 mm、1e-22 kg·m² 这类）显示成 0，不然看着像有值（0.7.4 录屏查出）
+        self.cm = QtWidgets.QLineEdit(" ".join(f"{(0.0 if abs(v) < 1e-9 else v):.9g}" for v in cur["cm_mm"]))
         form.addRow(T("质心 x y z（mm，地面系）"), self.cm)
-        I = cur["inertia_kg_m2"]
+        I = [list(r) for r in cur["inertia_kg_m2"]]
+        top = max(abs(I[k][k]) for k in range(3)) or 1.0
+        I = [[0.0 if abs(x) < 1e-12 * top else x for x in r] for r in I]
         self.inertia = {}
         for name, (r, c) in (("Ixx", (0, 0)), ("Iyy", (1, 1)), ("Izz", (2, 2)), ("Ixy", (0, 1)), ("Ixz", (0, 2)), ("Iyz", (1, 2))):
             w = QtWidgets.QLineEdit(f"{I[r][c]:.9g}")
