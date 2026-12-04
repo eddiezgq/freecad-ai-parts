@@ -350,10 +350,11 @@ class LiveMover:
     """计算中实时显示（对标 Adams 2.2，问渠 CAD 0.7.3）：求解器交来的当前位形 q（每个构件 7 个数：质心 m、欧拉参数）
     直接摆到 FreeCAD 零件上，弹簧跟着画；算完复位，由回放接手"""
 
-    def __init__(self, model, doc):
+    def __init__(self, model, doc, traces=()):
         from freecad_addon.core import mbd_study as ST
 
         self.model = model
+        self.traces = LiveTrace(model, traces) if traces else None
         self.ids = [b["id"] for b in model["bodies"]]
         objs = ST.body_objects(model, doc)
         self.cm0 = {b["id"]: App.Vector(*b["cm_mm"]) for b in model["bodies"] if "cm_mm" in b}
@@ -381,6 +382,8 @@ class LiveMover:
                 o.Placement = T.multiply(App.Placement(-self.cm0[bid], App.Rotation())).multiply(self.orig[bid])
         if self.springs is not None:
             self.springs.apply(0)
+        if self.traces is not None:
+            self.traces.apply(q)
 
     def restore(self):
         import contextlib
@@ -391,3 +394,230 @@ class LiveMover:
         if self.springs is not None:
             self.springs.remove()
             self.springs = None
+        if self.traces is not None:
+            self.traces.remove()
+            self.traces = None
+
+
+# ---------------------------------------------------------------- 轨迹线、频闪图（问渠 CAD 0.7.4，对标 Adams 3.4、3.5）
+TRACE_COLORS = [(0.85, 0.15, 0.55), (0.95, 0.55, 0.05), (0.1, 0.6, 0.65), (0.45, 0.25, 0.8), (0.2, 0.55, 0.15)]
+
+
+def trace_points(model, data, bid, p0):
+    """构件 bid 上 t = 0 时在 p0 的点，全程的位置（地面系 mm，每帧一个）"""
+    import numpy as np
+
+    n = len(data["times_s"])
+    p0 = np.asarray(p0, dtype=float)
+    if bid == "ground" or bid not in data.get("bodies", {}):
+        return np.tile(p0, (n, 1))
+    cm0 = np.asarray(next(b["cm_mm"] for b in model["bodies"] if b["id"] == bid), dtype=float)
+    bd = data["bodies"][bid]
+    r = np.asarray(bd["cm_mm"], dtype=float)
+    e = np.asarray(bd["euler_parameters"], dtype=float)
+    w, v = e[:, :1], e[:, 1:]
+    d = p0 - cm0
+    t = 2.0 * np.cross(v, d)                                # 四元数转向量：d + w·t + v × t
+    return r + d + w * t + np.cross(v, t)
+
+
+class TraceShow:
+    """轨迹线：零件上一点走过的整条路径（细线）+ 当前时刻的亮点，随动画走"""
+
+    def __init__(self, model, data, traces):
+        from pivy import coin
+
+        self.root = coin.SoAnnotation()
+        self.items = []
+        for k, tr in enumerate(traces):
+            pts = trace_points(model, data, tr["body"], tr["p0_mm"])
+            color = tuple(tr.get("color") or TRACE_COLORS[k % len(TRACE_COLORS)])
+            sep = coin.SoSeparator()
+            mat = coin.SoMaterial()
+            mat.diffuseColor.setValue(*color)
+            mat.emissiveColor.setValue(*color)
+            style = coin.SoDrawStyle()
+            style.lineWidth, style.pointSize = 2.0, 10.0
+            coords = coin.SoCoordinate3()
+            coords.point.setValues(0, len(pts), pts.tolist())
+            line = coin.SoLineSet()
+            line.numVertices.setValue(len(pts))
+            dot_sep, dot_c, dot = coin.SoSeparator(), coin.SoCoordinate3(), coin.SoPointSet()
+            dot_c.point.setValue(*pts[0])
+            dot_sep.addChild(dot_c)
+            dot_sep.addChild(dot)
+            for x in (mat, style, coords, line, dot_sep):
+                sep.addChild(x)
+            self.root.addChild(sep)
+            self.items.append((tr, pts, dot_c))
+        self.view = _view()
+        if self.view is not None:
+            self.view.getSceneGraph().addChild(self.root)
+
+    def apply(self, k):
+        for _tr, pts, dot_c in self.items:
+            dot_c.point.setValue(*pts[max(0, min(int(k), len(pts) - 1))])
+
+    def remove(self):
+        if self.view is not None:
+            import contextlib
+
+            with contextlib.suppress(Exception):
+                self.view.getSceneGraph().removeChild(self.root)
+        self.view = None
+
+
+class LiveTrace:
+    """边算边动时的轨迹线：每收到一个位形就接上一段"""
+
+    MAX = 20000
+
+    def __init__(self, model, traces):
+        from pivy import coin
+
+        self.root = coin.SoAnnotation()
+        self.cm0 = {b["id"]: b["cm_mm"] for b in model["bodies"] if "cm_mm" in b}
+        self.ids = [b["id"] for b in model["bodies"]]
+        self.items = []
+        for k, tr in enumerate(traces):
+            color = tuple(tr.get("color") or TRACE_COLORS[k % len(TRACE_COLORS)])
+            sep, coords = ElementShow._line(coin, color, 1)
+            line = sep.getChild(sep.getNumChildren() - 1)
+            self.root.addChild(sep)
+            self.items.append((tr, coords, line, []))
+        self.view = _view()
+        if self.view is not None:
+            self.view.getSceneGraph().addChild(self.root)
+
+    def apply(self, q):
+        if len(q) < 7 * len(self.ids):
+            return
+        for tr, coords, line, pts in self.items:
+            bid = tr["body"]
+            if bid == "ground" or bid not in self.cm0:
+                p = list(tr["p0_mm"])
+            else:
+                k = self.ids.index(bid)
+                r = [1000.0 * float(x) for x in q[7 * k:7 * k + 3]]
+                e = [float(x) for x in q[7 * k + 3:7 * k + 7]]
+                d = App.Vector(*tr["p0_mm"]) - App.Vector(*self.cm0[bid])
+                p = list(App.Vector(*r) + App.Rotation(e[1], e[2], e[3], e[0]).multVec(d))
+            if pts and math.dist(pts[-1], p) < 1e-9:
+                continue
+            pts.append(p)
+            if len(pts) > self.MAX:
+                del pts[: len(pts) - self.MAX]
+            coords.point.setValues(0, len(pts), pts)
+            line.numVertices.setValue(len(pts))
+
+    def remove(self):
+        if self.view is not None:
+            import contextlib
+
+            with contextlib.suppress(Exception):
+                self.view.getSceneGraph().removeChild(self.root)
+        self.view = None
+
+
+class StrobeShow:
+    """频闪图：运动零件在几个时刻的样子叠在三维里（临时对象，越早越淡），当前帧照常动；清掉就删"""
+
+    GROUP = "WqMbdStrobe"
+
+    def __init__(self, animator, doc, frames):
+        import Part
+
+        self.doc, self.objs = doc, []
+        grp = doc.addObject("App::DocumentObjectGroup", self.GROUP)
+        from assist.i18n import tr as T
+
+        grp.Label = T("频闪图（临时，清除时删掉）")
+        self.objs.append(grp)
+        n = len(frames)
+        for i, k in enumerate(frames):
+            for bid, o in animator.objs.items():
+                try:
+                    shp = Part.getShape(o).copy()
+                except Exception:  # noqa: BLE001, S112 — 没有形状的零件不画
+                    continue
+                if shp.isNull():
+                    continue
+                shp.Placement = animator.placement(bid, k)
+                c = doc.addObject("Part::Feature", "Strobe")
+                c.Shape = shp
+                c.Label = f"{o.Label} @ {animator.data['times_s'][k]:.4g} s"
+                grp.addObject(c)
+                vo = getattr(c, "ViewObject", None)
+                if vo is not None:
+                    try:
+                        src = o.ViewObject
+                        vo.ShapeColor = src.ShapeColor
+                        vo.DisplayMode = "Shaded"
+                    except Exception:  # noqa: BLE001, S110 — 拿不到原来的颜色就用缺省
+                        pass
+                    vo.Transparency = int(85 - 55 * i / max(1, n - 1))          # 越早越淡：85 % → 30 %
+                    vo.Selectable = False
+                self.objs.append(c)
+        doc.recompute()
+
+    def remove(self):
+        import contextlib
+
+        for o in reversed(self.objs):
+            with contextlib.suppress(Exception):
+                self.doc.removeObject(o.Name)
+        self.objs = []
+
+
+def strobe_frames(n_frames, count=None, every_s=None, times=None):
+    """频闪取哪几帧：count 帧均匀取（含首尾），或每隔 every_s 秒一帧"""
+    if every_s:
+        if not times:
+            return []
+        out, nxt = [], times[0]
+        for k, t in enumerate(times):
+            if t >= nxt - 1e-12:
+                out.append(k)
+                nxt = t + every_s
+        return out
+    count = max(2, int(count or 8))
+    if n_frames <= count:
+        return list(range(n_frames))
+    return sorted({round(i * (n_frames - 1) / (count - 1)) for i in range(count)})
+
+
+class MassShow:
+    """零件属性对话框开着时：质心画一个点，三根主轴画成线（长短按主惯量的相对大小，红 / 绿 / 蓝 = 小 / 中 / 大）"""
+
+    def __init__(self, cm_mm, axes, moments, size_mm):
+        from pivy import coin
+
+        self.root = coin.SoAnnotation()
+        top = max(moments) if moments and max(moments) > 0 else 1.0
+        for ax, mom, color in zip(axes, moments, ((0.85, 0.15, 0.15), (0.15, 0.65, 0.2), (0.15, 0.35, 0.95)), strict=False):
+            sep, coords = ElementShow._line(coin, color, 2)
+            L = 0.12 * size_mm * (0.4 + 0.6 * mom / top)
+            c = App.Vector(*cm_mm)
+            a = App.Vector(*ax) * L
+            coords.point.setValues(0, 2, [list(c - a), list(c + a)])
+            self.root.addChild(sep)
+        dot = coin.SoSeparator()
+        mat, style, pc, ps = coin.SoMaterial(), coin.SoDrawStyle(), coin.SoCoordinate3(), coin.SoPointSet()
+        mat.diffuseColor.setValue(1, 0.8, 0)
+        mat.emissiveColor.setValue(1, 0.8, 0)
+        style.pointSize = 12.0
+        pc.point.setValue(*cm_mm)
+        for x in (mat, style, pc, ps):
+            dot.addChild(x)
+        self.root.addChild(dot)
+        self.view = _view()
+        if self.view is not None:
+            self.view.getSceneGraph().addChild(self.root)
+
+    def remove(self):
+        if self.view is not None:
+            import contextlib
+
+            with contextlib.suppress(Exception):
+                self.view.getSceneGraph().removeChild(self.root)
+        self.view = None

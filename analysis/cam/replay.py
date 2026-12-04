@@ -365,7 +365,8 @@ def lathe_deviation(rp: Replay, tol=0.01, seg=48, stride=5):
     zt = min(zz for zz, _ in outer)
     rt = np.array([d_at(outer, zz) / 2 for zz in z])
     dev_o = np.where((z <= 0) & (z >= zt), r - rt, 0.0)
-    for zr, w, db in tg.get("grooves") or []:
+    for gr in tg.get("grooves") or []:                # (z 右边, 宽, 槽底直径[, 刀片圆角])
+        zr, w, db = gr[:3]
         g = (z <= zr + 1e-9) & (z >= zr - w - 1e-9)
         dev_o = np.where(g, r - db / 2, dev_o)
     for t in tg.get("threads") or []:

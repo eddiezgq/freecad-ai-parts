@@ -438,13 +438,17 @@ def turn_finish(profile, stock_d, f, nose_r=0.0, clear=CLEAR):
     return [{"t": "comment", "text": text}, *_follow(nose_comp(profile, nose_r), f, stock_d, clear=clear)]
 
 
-def turn_groove(z, d_bottom, width, d_from, f, tool_width, clear=CLEAR):
-    """切槽：z 是槽右侧位置，刀位点在刀的右刀尖；槽宽于刀时多刀并排，每刀重叠 20%。"""
+def turn_groove(z, d_bottom, width, d_from, f, tool_width, clear=CLEAR, corner_r=0.0):
+    """切槽：z 是槽右侧位置，刀位点在刀的右刀尖；槽宽于刀时多刀并排。刀片两角有圆角 rε 时只有中间 w − 2rε 是平的：
+    每刀错开不超过平直段的 80 %，槽底不留脊（书 9 章①；原来按刃宽的 80 % 排，rε 大的刀片两刀之间留脊）。槽底两角是 R rε"""
     if width < tool_width - 1e-9:
         raise CamError(f"槽宽 {width:g} 小于刀宽 {tool_width:g}")
+    if corner_r < 0 or 2 * corner_r >= tool_width - 1e-9:
+        raise CamError(f"切槽刀片圆角 R{corner_r:g} 不对：要小于刀宽 {tool_width:g} 的一半")
     mv = [{"t": "comment", "text": f"切槽：Z{z:g} 槽宽 {width:g} 槽底 Ø{d_bottom:g}，刀宽 {tool_width:g}"}]
     span = width - tool_width
-    n = 1 if span < 1e-9 else math.ceil(span / (0.8 * tool_width) - 1e-9) + 1
+    flat = tool_width - 2 * corner_r
+    n = 1 if span < 1e-9 else math.ceil(span / (0.8 * flat) - 1e-9) + 1
     for k in range(n):
         zk = z - (span * k / (n - 1) if n > 1 else 0.0)
         mv += [{"t": "rapid", "x": d_from + 2 * clear, "z": zk}, {"t": "feed", "x": d_bottom, "z": zk, "f": f},

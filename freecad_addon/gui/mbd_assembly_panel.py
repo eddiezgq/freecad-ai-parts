@@ -176,8 +176,15 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_marker = QtWidgets.QPushButton("加标记点…")
         self.add_marker.setToolTip("零件上的点和坐标系（对标 Adams Marker），跟着零件动；弹簧、力、测量、轨迹线可以挂在上面。"
                                    "先选一个顶点、面或圆边（不选就自己填坐标）")
+        self.part_props = QtWidgets.QPushButton("零件属性…")
+        self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
-        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_marker, self.del_elem):
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact):
+            row.addWidget(x)
+        row.addStretch(1)
+        l2.addLayout(row)
+        row = QtWidgets.QHBoxLayout()                       # 第二排（一排放七个按钮，窄的停靠窗口要左右滚动，0.7.4 录屏查出）
+        for x in (self.add_marker, self.part_props, self.del_elem):
             row.addWidget(x)
         row.addStretch(1)
         l2.addLayout(row)
@@ -312,6 +319,20 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             row.addWidget(x)
         row.addStretch(1)
         l3.addLayout(row)
+        row = QtWidgets.QHBoxLayout()                       # 对标 Adams 3.4 轨迹线、3.5 频闪图（0.7.4）
+        self.trace_btn = QtWidgets.QPushButton("加轨迹线")
+        self.trace_btn.setToolTip("先在三维视图里选零件上的一个顶点或标记点：画出它走过的路径，边算边长；随文档保存")
+        self.trace_clear = QtWidgets.QPushButton("清除轨迹线")
+        self.strobe = QtWidgets.QCheckBox("频闪图")
+        self.strobe.setToolTip("运动零件在几个时刻的样子叠在三维里，越早越淡；当前帧照常动")
+        self.strobe_n = QtWidgets.QSpinBox()
+        self.strobe_n.setRange(2, 60)
+        self.strobe_n.setValue(8)
+        self.strobe_n.setSuffix(T(" 帧"))
+        for x in (self.trace_btn, self.trace_clear, self.strobe, self.strobe_n):
+            row.addWidget(x)
+        row.addStretch(1)
+        l3.addLayout(row)
         row = QtWidgets.QHBoxLayout()
         self.report_btn = QtWidgets.QPushButton("写计算报告…")
         self.report_btn.setEnabled(False)
@@ -334,6 +355,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         _localize(self)
 
         self.force_show, self.cam_follow, self.cursors = None, None, []
+        self.trace_show, self.strobe_show = None, None
         self.elements, self.elem_show, self.study, self._hidden = [], None, None, []
         _CURRENT.append(self)
         self._observer = None
@@ -353,6 +375,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
+        self.part_props.clicked.connect(lambda *_: self._part_props())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
@@ -372,6 +395,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.fit.clicked.connect(lambda *_: self._fit())
         self.follow.currentIndexChanged.connect(lambda *_: self._set_follow())
         self.arrows.toggled.connect(lambda on: self.show_arrows(on))
+        self.trace_btn.clicked.connect(lambda *_: self._add_trace())
+        self.trace_clear.clicked.connect(lambda *_: self.clear_traces())
+        self.strobe.toggled.connect(lambda on: self.show_strobe(on))
+        self.strobe_n.valueChanged.connect(lambda *_: self.strobe.isChecked() and self.show_strobe(True))
         self.reset.clicked.connect(lambda *_: self.restore())
         self.report_btn.clicked.connect(lambda *_: self._pick_report_dir())
         self.csv_btn.clicked.connect(lambda *_: self._pick_csv())
@@ -392,7 +419,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     def _set_anim(self, on):
         for x in (self.first, self.back, self.play, self.fwd, self.slider, self.reset, self.loop, self.speed, self.fit,
-                  self.follow, self.arrows):
+                  self.follow, self.arrows, self.strobe, self.strobe_n):
             x.setEnabled(on)
 
     # ------------------------------------------------------------ 1 装配体
@@ -724,6 +751,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText("还不能计算：\n" + "\n".join(f"· {p}" for p in exc.problems))
             return False
         joints = [j for j in self.model["joints"] if j["type"] in ("revolute", "translational", "cylindrical")]
+        keep = {}                                         # 同一个装配体重新读（改了零件属性等）时，已经设好的驱动留着
+        for i in range(self.drives.rowCount() if getattr(self, "_model_asm", None) is self.assembly else 0):
+            it, w, v = self.drives.item(i, 0), self.drives.cellWidget(i, 1), self.drives.item(i, 2)
+            if it is not None and w is not None and w.currentData() not in (None, "none"):
+                keep[it.text()] = (w.currentData(), v.text() if v is not None else "")
         self.drives.setRowCount(len(joints))
         for i, j in enumerate(joints):
             self.drives.setItem(i, 0, QtWidgets.QTableWidgetItem(j["id"]))
@@ -732,6 +764,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 kind.addItem(T(label), k)
             self.drives.setCellWidget(i, 1, kind)
             self.drives.setItem(i, 2, QtWidgets.QTableWidgetItem(""))
+        for jid, (kind, value) in keep.items():
+            if any(j["id"] == jid for j in joints):
+                self.set_drive(jid, kind, value)
+        self._model_asm = self.assembly
         self.drives.resizeColumnsToContents()
         self._fill_couplers()
         self._fill_flexparts()
@@ -930,6 +966,84 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.doc.recompute()
         self._fill_elements()
         return m
+
+    # ---- 零件属性（对标 Adams 1.2）
+    def _part_obj(self, name):
+        if self.assembly is None:
+            raise ValueError("先点“用当前文档的装配体”")
+        o = self.doc.getObject(name) if name else None
+        if o is None or not any(p is self.assembly for p in o.InList):
+            raise ValueError("选的不是装配体里的零件")
+        return o
+
+    def part_properties(self, name) -> dict:
+        from freecad_addon.fc import mbd_massprops as MP
+
+        return MP.current(self.assembly, self._part_obj(name))
+
+    def set_part_properties(self, name, mass_kg, cm_mm, inertia_kg_m2):
+        from freecad_addon.fc import mbd_massprops as MP
+
+        part = self._part_obj(name)
+        self.doc.openTransaction(T("改零件属性"))
+        try:
+            MP.set_user(part, mass_kg, cm_mm, inertia_kg_m2)
+        finally:
+            self.doc.commitTransaction()
+        self.refresh_model()
+
+    def reset_part_properties(self, name) -> str:
+        from freecad_addon.fc import mbd_massprops as MP
+
+        part = self._part_obj(name)
+        self.doc.openTransaction(T("恢复零件属性"))
+        try:
+            kind = MP.reset(part)
+        finally:
+            self.doc.commitTransaction()
+        self.refresh_model()
+        return kind
+
+    def _part_props(self):
+        from freecad_addon.fc import mbd_massprops as MP
+        from freecad_addon.fc import mbd_pick as MP2
+        from freecad_addon.gui import mbd_elements as ME
+        from freecad_addon.gui import mbd_viz
+
+        try:
+            if self.assembly is None:
+                raise ValueError("先点“用当前文档的装配体”")
+            name = next((x["member"] for x in MP2.picks(self.assembly)), None)
+            if name is None:
+                raise ValueError("先在三维视图里点一个零件")
+            part = self._part_obj(name)
+            cur = MP.current(self.assembly, part)
+            mat = MP.from_material(self.assembly, part) if cur.get("kind") != "material" else None
+        except ValueError as exc:
+            self.status.setText(T(str(exc)))
+            return
+        show = None
+        if not cur.get("problems"):
+            moments, axes = MP.principal(cur["inertia_kg_m2"])
+            show = mbd_viz.MassShow(cur["cm_mm"], axes, moments, mbd_viz.model_size_mm(self.model) if self.model else 300.0)
+        dlg = ME.PartPropsDialog(self, part.Label, cur, mat)
+        try:
+            ok = dlg.exec()
+        finally:
+            if show is not None:
+                show.remove()
+        if not ok:
+            return
+        try:
+            if dlg.result_action == "set":
+                v = dlg.values
+                self.set_part_properties(name, v["mass_kg"], v["cm_mm"], v["inertia_kg_m2"])
+                self.status.setText(T("{} 的质量属性改成用户填写的值；动力学按它算，报告里写明来源。").format(part.Label))
+            elif dlg.result_action == "reset":
+                kind = self.reset_part_properties(name)
+                self.status.setText(T("{} 的质量属性恢复成{}。").format(part.Label, T("模板值" if kind == "template" else "按材料算")))
+        except ValueError as exc:
+            self.status.setText(T(str(exc)))
 
     def _add_marker(self):
         from freecad_addon.fc import mbd_pick as MP
@@ -1234,7 +1348,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
         self._live_end, self._live_latest, self._paused, self._stop = end, None, False, False
         try:
-            self._live_mover = mbd_viz.LiveMover(model, self.doc) if self.doc is not None else None
+            self._live_mover = mbd_viz.LiveMover(model, self.doc, self.resolved_traces(model)) if self.doc is not None else None
         except Exception:  # noqa: BLE001 — 拿不到零件就只显示进度
             self._live_mover = None
         if self._live_mover is not None:
@@ -1323,6 +1437,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 self.elem_show.apply(0)
                 self._hide_static()
             self._set_anim(self.animator.frames > 1)
+            self._show_traces()
         self._draw()
         anim = self.animator is not None and self.animator.frames > 1
         stopped = any(v.get("key") == "completed" for v in (self.data.get("verification") or []))
@@ -1634,10 +1749,118 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.elem_show.apply(k)
         if self.cam_follow is not None:
             self.cam_follow.apply(k)
+        if self.trace_show is not None:
+            self.trace_show.apply(k)
         self._follow_markers()
         self.time.setText(f"t = {t:.4g} s")
         self._move_cursor(t)
         return t
+
+    # ---- 轨迹线、频闪图（对标 Adams 3.4、3.5）
+    def resolved_traces(self, model=None) -> list[dict]:
+        """文档里存的轨迹线 → [{"id", "body", "p0_mm"}]（零件在装配位置时算 p0）；对不上的跳过"""
+        from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.fc import mbd_markers as MM
+        from freecad_addon.fc import mbd_pick as MP
+
+        model = model or self.model
+        if self.study is None or model is None or self.doc is None:
+            return []
+        grounded = MP.grounded_members(self.assembly)
+        out = []
+        for tr in MD.traces(self.study):
+            try:
+                if tr.get("marker"):
+                    m = self.doc.getObject(tr["marker"])
+                    if m is None:
+                        continue
+                    part, p = m.Part, MM.origin(m)
+                else:
+                    part = self.doc.getObject(tr["part"]) if tr.get("part") else None
+                    p = (part.getGlobalPlacement() if part else App.Placement()).multVec(App.Vector(*tr["local"]))
+                body = "ground" if part is None else MP.body_of(model, part.Name, grounded)
+            except (ValueError, ReferenceError):
+                continue
+            out.append({"id": tr["id"], "body": body, "p0_mm": [p.x, p.y, p.z], "color": tr.get("color")})
+        return out
+
+    def add_trace(self, part_name=None, point_mm=None, marker=None) -> str:
+        """加一条轨迹线：零件上一点（地面系、零件现在的位置）或一个标记点；返回 id"""
+        from freecad_addon.fc import mbd_doc as MD
+
+        if self.assembly is None:
+            raise ValueError("先点“用当前文档的装配体”")
+        self.study = MD.get_study(self.assembly)
+        items = MD.traces(self.study)
+        k = 1
+        while any(t["id"] == f"trace{k}" for t in items):
+            k += 1
+        tid = f"trace{k}"
+        if marker:
+            items.append({"id": tid, "marker": marker})
+        else:
+            part = self.doc.getObject(part_name) if part_name else None
+            loc = (part.getGlobalPlacement() if part else App.Placement()).inverse().multVec(App.Vector(*point_mm))
+            items.append({"id": tid, "part": part_name, "local": [loc.x, loc.y, loc.z]})
+        MD.save_traces(self.study, items)
+        self._show_traces()
+        return tid
+
+    def _add_trace(self):
+        from freecad_addon.fc import mbd_pick as MP
+
+        try:
+            (a,), _ = self._picked(1)
+        except ValueError as exc:
+            self.status.setText(T(str(exc)))
+            return
+        if a.get("marker"):
+            self.add_trace(marker=a["marker"])
+        else:
+            member = next((x["member"] for x in MP.picks(self.assembly) if x["kind"] == "vertex"), None)
+            self.add_trace(member, a["point_mm"])
+        self.status.setText(T("加了轨迹线；算完或回放时画出来。"))
+
+    def clear_traces(self):
+        from freecad_addon.fc import mbd_doc as MD
+
+        if self.study is not None:
+            MD.save_traces(self.study, [])
+        if self.trace_show is not None:
+            self.trace_show.remove()
+            self.trace_show = None
+
+    def _show_traces(self):
+        """有结果、有动画时把轨迹线画出来（零件要在装配位置：先放回去再算 p0）"""
+        if self.trace_show is not None:
+            self.trace_show.remove()
+            self.trace_show = None
+        if self.animator is None or self.data is None:
+            return
+        from freecad_addon.gui import mbd_viz
+
+        k = self.slider.value()
+        for bid, o in self.animator.objs.items():
+            o.Placement = self.animator.orig[bid]
+        self._follow_markers()
+        trs = self.resolved_traces()
+        self.show_frame(k)
+        if trs:
+            self.trace_show = mbd_viz.TraceShow(self.model, self.data, trs)
+            self.trace_show.apply(k)
+
+    def show_strobe(self, on) -> int:
+        """频闪图开 / 关；返回画了几帧"""
+        from freecad_addon.gui import mbd_viz
+
+        if self.strobe_show is not None:
+            self.strobe_show.remove()
+            self.strobe_show = None
+        if not on or self.animator is None:
+            return 0
+        frames = mbd_viz.strobe_frames(self.animator.frames, count=self.strobe_n.value())
+        self.strobe_show = mbd_viz.StrobeShow(self.animator, self.doc, frames)
+        return len(frames)
 
     def _follow_markers(self):
         """零件动了，标记点跟着摆（只改 Placement）"""
@@ -1720,6 +1943,15 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if self.elem_show is not None:
             self.elem_show.remove()
             self.elem_show = None
+        if self.trace_show is not None:
+            self.trace_show.remove()
+            self.trace_show = None
+        if self.strobe_show is not None:
+            self.strobe_show.remove()
+            self.strobe_show = None
+            self.strobe.blockSignals(True)
+            self.strobe.setChecked(False)
+            self.strobe.blockSignals(False)
         for o in self._hidden:                            # 静止时的弹簧、力图形放回来
             try:
                 o.ViewObject.Visibility = True

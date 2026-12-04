@@ -2572,6 +2572,56 @@
     "en": "Leftover stock on the part is reported with its maximum"
    },
    "source": "CAM 书 10 章②、14 章③ / CAM book chapter 10 item ②, chapter 14 item ③"
+  },
+  {
+   "id": "CAM-301",
+   "test": "tests/test_cam_turn_tools_k3.py::test_rough_tool_facing_needs_kappa_90",
+   "category": "geom",
+   "title": {
+    "zh": "粗车刀往中心车端面：主偏角小于 90° 报错误",
+    "en": "Rough turning tool facing toward the centre: cutting edge angle below 90° is an error"
+   },
+   "source": "CAM 书 5 章① / CAM book chapter 5 item ①"
+  },
+  {
+   "id": "CAM-302",
+   "test": "tests/test_cam_turn_tools_k3.py::test_holder_style_h_is_107_5_and_i_not_iso",
+   "category": "geom",
+   "title": {
+    "zh": "ISO 5608 H 形刀杆 107.5°",
+    "en": "ISO 5608 holder style H is 107.5°"
+   },
+   "source": "CAM 书 5 章② / CAM book chapter 5 item ②"
+  },
+  {
+   "id": "CAM-303",
+   "test": "tests/test_cam_turn_tools_k3.py::test_groove_spacing_uses_flat_width_and_corner_radius",
+   "category": "geom",
+   "title": {
+    "zh": "切槽按刀片平直段排刀，槽底不留脊",
+    "en": "Grooving plunges spaced by the flat width of the insert: no ridge on the groove bottom"
+   },
+   "source": "CAM 书 9 章① / CAM book chapter 9 item ①"
+  },
+  {
+   "id": "CAM-304",
+   "test": "tests/test_cam_turn_tools_k3.py::test_b_axis_kappa_sign_follows_kinematics",
+   "category": "geom",
+   "title": {
+    "zh": "B 轴车削主偏角符号按机床运动链",
+    "en": "B-axis turning: cutting edge angle sign from the machine kinematics"
+   },
+   "source": "CAM 书 24 章① / CAM book chapter 24 item ①"
+  },
+  {
+   "id": "CAM-305",
+   "test": "tests/test_cam_turn_tools_k3.py::test_check_mode_reports_thread_phase",
+   "category": "geom",
+   "title": {
+    "zh": "检查程序查车螺纹乱扣",
+    "en": "Program check reports cross-threading"
+   },
+   "source": "CAM 书 8 章⑤ / CAM book chapter 8 item ⑤"
   }
  ]
 }

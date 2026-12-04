@@ -544,3 +544,121 @@ def test_markers_follow_parts_and_carry_measures(gui, step, tmp_path):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_traces_and_strobe(gui, step, tmp_path):
+    """0.7.4（对标 Adams 3.4 轨迹线、3.5 频闪图）：轨迹线的每一帧就是那一点当时的位置；频闪画指定帧数，关掉就删"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_markers as MM
+    from freecad_addon.gui import mbd_viz
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    assert mbd_viz.strobe_frames(101, count=5) == [0, 25, 50, 75, 100]
+    assert mbd_viz.strobe_frames(3, count=8) == [0, 1, 2]
+    assert mbd_viz.strobe_frames(5, every_s=0.2, times=[0, 0.1, 0.2, 0.3, 0.4]) == [0, 2, 4]
+    doc = App.newDocument("traces")
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lab = {o.Name: o.Label for o in panel.objs}
+        lever = next(o for o in panel.objs if o.Label == "挑线杆")
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        v = lever.Shape.Vertexes[0].Point
+        m = panel.add_marker_at("tip", lever.Name, [v.x, v.y, v.z + 3])
+        t1 = panel.add_trace(lever.Name, [v.x, v.y, v.z])
+        t2 = panel.add_trace(marker=m.Name)
+        assert (t1, t2) == ("trace1", "trace2") and len(MD.traces(panel.study)) == 2
+        assert panel.set_drive(drive, "speed", 600)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.1")
+        panel.steps.setText("40")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None and panel.trace_show is not None, panel.status.text()
+        (_a, p1, dot1), (_b, p2, _d2) = panel.trace_show.items
+        assert len(p1) == 41 and max(p1[:, 2]) - min(p1[:, 2]) > 1.0
+        for k in (0, 13, 40):
+            panel.slider.setValue(k)
+            gui.processEvents()
+            pv = lever.Placement.multVec(panel.animator.orig[next(b for b, o in panel.animator.objs.items() if o is lever)]
+                                         .inverse().multVec(v))
+            assert list(pv) == pytest.approx(list(p1[k]), abs=1e-6)               # 轨迹线这一帧就是那个顶点当时的位置
+            assert list(MM.origin(m)) == pytest.approx(list(p2[k]), abs=1e-6)     # 标记点的轨迹
+            assert list(dot1.point.getValues()[0].getValue()) == pytest.approx(list(p1[k]), abs=1e-4)
+        n_moving = len(panel.animator.objs)
+        assert panel.show_strobe(True) == 8
+        grp = next(o for o in doc.Objects if o.Name.startswith("WqMbdStrobe"))
+        assert len(grp.Group) == 8 * n_moving
+        trans = [c.ViewObject.Transparency for c in grp.Group[::n_moving]]
+        assert trans == sorted(trans, reverse=True) and trans[0] == 85 and trans[-1] == 30   # 越早越淡
+        assert panel.show_strobe(False) == 0 and not any(o.Name.startswith(("WqMbdStrobe", "Strobe")) for o in doc.Objects)
+        panel.clear_traces()
+        assert panel.trace_show is None and MD.traces(panel.study) == []
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+def test_part_properties_view_edit_and_reset(gui, step):
+    """0.7.4（对标 Adams 1.2）：按材料算的值和 FreeCAD 的体积、质心、惯性矩阵一致；改质量后支座反力的变化 = Δm·g；恢复"""
+    import FreeCAD as App
+    import numpy as np
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("props")
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lever = next(o for o in panel.objs if o.Label == "挑线杆")
+        cur = panel.part_properties(lever.Name)
+        import re
+
+        rho = float(re.search(r"（([0-9.]+) kg/m³）", cur["source"]).group(1))      # 材料库里钢的密度
+        assert 7000 < rho < 8100
+        shp = lever.Shape
+        assert cur["kind"] == "material" and cur["source"].startswith("按材料算")
+        assert cur["mass_kg"] == pytest.approx(rho * shp.Volume * 1e-9, rel=1e-6)
+        assert cur["cm_mm"] == pytest.approx(list(shp.CenterOfMass), abs=1e-6)
+        I_fc = np.array(shp.MatrixOfInertia.A).reshape(4, 4)[:3, :3] * rho * 1e-15
+        assert np.allclose(cur["inertia_kg_m2"], I_fc, rtol=1e-6, atol=1e-15)
+        lab = {o.Name: o.Label for o in panel.objs}
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        assert panel.set_drive(drive, "speed", 0)                     # 锁住：反力只有重力
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.01")
+        panel.steps.setText("2")
+
+        def ground_fz():
+            assert panel.compute() is True
+            _pump(gui, lambda: not panel.busy)
+            assert panel.data is not None, panel.status.text()
+            js = [j for j in panel.model["joints"] if "ground" in (j["body_i"], j["body_j"])]
+            return sum(panel.data["joints"][j["id"]]["force_n"][0][2] for j in js)
+
+        f0 = ground_fz()
+        m0 = cur["mass_kg"]
+        panel.set_part_properties(lever.Name, 3 * m0, cur["cm_mm"], (3 * np.asarray(cur["inertia_kg_m2"])).tolist())
+        new = panel.part_properties(lever.Name)
+        assert new["kind"] == "user" and new["mass_kg"] == pytest.approx(3 * m0) and new["cm_mm"] == pytest.approx(cur["cm_mm"], abs=1e-9)
+        body = next(b for b in panel.model["bodies"] if b.get("source", "").startswith(f"FreeCAD {lever.Name}"))
+        assert body["mass_kg"] == pytest.approx(3 * m0) and "用户填写" in body["source"]
+        f1 = ground_fz()
+        g = 9.80665
+        assert abs(abs(f1 - f0) - 2 * m0 * g) < 1e-6 * max(1.0, abs(f0))     # 多出来的重量 2·m0·g 全由机架承受
+        with pytest.raises(ValueError, match="三角不等式"):
+            panel.set_part_properties(lever.Name, m0, cur["cm_mm"], np.diag([1e-6, 1e-6, 3e-6]).tolist())
+        assert panel.reset_part_properties(lever.Name) == "material"
+        back = panel.part_properties(lever.Name)
+        assert back["kind"] == "material" and back["mass_kg"] == pytest.approx(m0) and not hasattr(lever, "FapMassKg")
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
