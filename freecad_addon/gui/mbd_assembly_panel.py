@@ -338,8 +338,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.report_btn.setEnabled(False)
         self.csv_btn = QtWidgets.QPushButton("导出曲线 CSV…")    # 对标 Adams 3.11：勾选的曲线（没勾就全部），Excel 直接打开
         self.csv_btn.setEnabled(False)
+        self.video_btn = QtWidgets.QPushButton("导出动画…")       # 对标 Adams 3.11：MP4（或 PNG 图片序列）
+        self.video_btn.setEnabled(False)
         row.addWidget(self.report_btn)
         row.addWidget(self.csv_btn)
+        row.addWidget(self.video_btn)
         l3.addLayout(row)
         lay.addWidget(box3)
         self.status = _TrLabel("先选装配体：用当前文档的，或导入 STEP。")
@@ -402,6 +405,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.reset.clicked.connect(lambda *_: self.restore())
         self.report_btn.clicked.connect(lambda *_: self._pick_report_dir())
         self.csv_btn.clicked.connect(lambda *_: self._pick_csv())
+        self.video_btn.clicked.connect(lambda *_: self._pick_video())
         self.curve_more.customContextMenuRequested.connect(self._curve_menu)
         self.runs_list.itemChanged.connect(lambda *_: self._draw())
         self.runs_list.customContextMenuRequested.connect(self._runs_menu)
@@ -419,7 +423,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     def _set_anim(self, on):
         for x in (self.first, self.back, self.play, self.fwd, self.slider, self.reset, self.loop, self.speed, self.fit,
-                  self.follow, self.arrows, self.strobe, self.strobe_n):
+                  self.follow, self.arrows, self.strobe, self.strobe_n, self.video_btn):
             x.setEnabled(on)
 
     # ------------------------------------------------------------ 1 装配体
@@ -1567,6 +1571,72 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 self.derive(name, "lowpass", fc)
         else:
             self.derive(name, op)
+
+    def _pick_video(self):
+        import FreeCADGui as Gui
+
+        from freecad_addon.gui import mbd_elements as ME
+
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, T("导出动画"), "", "MP4 (*.mp4)")
+        if not path:
+            return
+        view = Gui.getDocument(self.doc.Name).ActiveView
+        dlg = ME.VideoDialog(self, self.data["times_s"][-1] - self.data["times_s"][0], self.speed.currentData() or 1.0,
+                             tuple(view.getSize()))
+        if dlg.exec() and dlg.result_element:
+            r = dlg.result_element
+            try:
+                self.export_video(path, r["fps"], r["speed"], r["size"], r["png_only"])
+            except (ValueError, RuntimeError) as exc:
+                self.status.setText(T(str(exc)))
+
+    def export_video(self, path, fps=30, speed=None, size=None, png_only=False) -> dict:
+        """当前视角逐帧截图 → MP4（找得到 ffmpeg 时）或 PNG 图片序列；返回 {"frames", "encoder", "path"}"""
+        import shutil as _sh
+        import tempfile
+        from pathlib import Path
+
+        import FreeCADGui as Gui
+
+        from freecad_addon.core import mbd_video as MV
+
+        if self.animator is None or self.data is None or self.animator.frames < 2:
+            raise ValueError("先算出结果、能播放动画了才能导出")
+        if self.timer.isActive():
+            self.toggle_play()
+        speed = speed or self.speed.currentData() or 1.0
+        plan = MV.frame_plan(self.data["times_s"], fps, speed)
+        view = Gui.getDocument(self.doc.Name).ActiveView
+        w, h = size or tuple(view.getSize())
+        out = Path(path)
+        ff = None if png_only else MV.find_ffmpeg()
+        enc = MV.pick_encoder(MV.encoders(ff)) if ff else None
+        keep_png = png_only or enc is None
+        frames_dir = out.with_suffix("") if keep_png else Path(tempfile.mkdtemp(prefix="wq_video_"))
+        frames_dir.mkdir(parents=True, exist_ok=True)
+        k0 = self.slider.value()
+        app = QtWidgets.QApplication.instance()
+        try:
+            for i, k in enumerate(plan):
+                self.show_frame(k)
+                app.processEvents()
+                view.saveImage(str(frames_dir / f"f_{i:05d}.png"), int(w), int(h), "Current")
+                if i % 20 == 0:
+                    self.status.setText(T("正在导出动画：{} / {} 帧").format(i + 1, len(plan)))
+                    app.processEvents()
+        finally:
+            self.slider.setValue(k0)
+            self.show_frame(k0)
+        if keep_png:
+            why = "" if png_only else T("（没找到 ffmpeg，只导出了图片；装问渠 CAD 安装包会带上 ffmpeg）")
+            self.status.setText(T("已导出 {} 张图片：{}").format(len(plan), str(frames_dir)) + why)
+            return {"frames": len(plan), "encoder": None, "path": str(frames_dir)}
+        try:
+            MV.encode(ff, frames_dir, fps, out, enc)
+        finally:
+            _sh.rmtree(frames_dir, ignore_errors=True)
+        self.status.setText(T("已导出动画（{} 帧，{} fps，编码 {}）：{}").format(len(plan), fps, enc, str(out)))
+        return {"frames": len(plan), "encoder": enc, "path": str(out)}
 
     def _pick_csv(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(self, T("导出曲线 CSV"), "", "CSV (*.csv)")

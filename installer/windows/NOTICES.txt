@@ -17,6 +17,10 @@
    jsonschema、pyyaml、httpx、fastmcp、psycopg、pdfplumber、openpyxl、python-docx、matplotlib、cryptography 及其依赖）
    各包许可证见安装目录 bin\Lib\site-packages 下各包的 dist-info 目录。
 
+4. FFmpeg n8.1（导出动画用，ADR-0175）：BtbN/FFmpeg-Builds 的 LGPL 静态版 ffmpeg.exe，未经修改，
+   在 Mod\FreeCADAIParts\lib\third_party\ffmpeg（含 LICENSE.txt 与 SOURCE.txt：确切的文件名与 SHA-256）。
+   许可证：GNU LGPL 2.1 或更新版本。由问渠作为单独程序调用，不链接。源码：https://ffmpeg.org 、https://github.com/BtbN/FFmpeg-Builds
+
 流体分析（CFD）所需的 OpenFOAM 不在本安装包内：可在企业数字工厂网页的“流体分析”中计算，或自行安装 OpenFOAM。
 
 本软件按“现状”提供，不附带任何明示或暗示的担保。
