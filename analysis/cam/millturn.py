@@ -236,6 +236,21 @@ def flat_moves(feature: dict, tool_d: float, step_down: float, f: float, f_plung
     return out
 
 
+def b_kappa_sign(model: dict) -> float:
+    """B 轴车削：机床 B 往正转时车刀主偏角是变大（+1）还是变小（−1）（M49 P1 包 K3，书 24 章①）。
+    主偏角变大 ⇔ 从刀尖指向主轴的刀轴往 +Z 转（外圆刀装在 +X 或 −X 一侧都是这样）；按机床运动链正解在 B = 0、1° 比一比，
+    不再假定 B 绕 −Y"""
+    from analysis.cam import kinematics as K
+
+    def back_z(b):
+        q = {a["id"]: 0.0 for a in model["axes"]}
+        q["B"] = float(b)
+        t0, _ = K.forward(model, q, 100.0)
+        t1, _ = K.forward(model, q, 101.0)
+        return -(float(t1[2]) - float(t0[2]))           # 刀尖 → 主轴方向的 Z 分量
+    return 1.0 if back_z(1.0) > back_z(0.0) else -1.0
+
+
 def b_turn_offset(model: dict, b_deg: float, tool_length: float) -> tuple[float, float]:
     """B 轴车削（ADR-0106 C4a）：X、Z 轴在 0（其他轴也在 0、B 在 b_deg）时刀尖在哪 → (直径方向的 X 偏移, Z 偏移)。
     程序 X = 刀尖直径 − 偏移 X，Z = 刀尖 Z − 偏移 Z（直线轴只是平移）；回读反过来加上"""
