@@ -21,6 +21,10 @@ from freecad_addon.core.partreq_doc import ReqDoc
 
 G5 = {"kind": "design_doc", "ref": "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"}
 G43 = "问渠仓库 tools/wqls/cad/housing.py 第③条（G4.3）：“外圆 Ø52 h7 是电机止口、端面加工”"
+# 2026-12-04 Eddie 对待定项 Q1–Q4“按建议”
+D1 = {"kind": "person", "ref": "Eddie 2026-12-04 定（按建议）：电机止口按 G4.3 设计和模型 Ø52 h7；G5 表的“Ø80 H7”由问渠仓库改正。" + G43}
+D3 = {"kind": "person", "ref": "Eddie 2026-12-04 定（按建议）：针杆孔是轴线要素，垂直度、位置度用 Ø 圆柱公差带（G5 表原文没写 Ø）"}
+D4 = {"kind": "person", "ref": "Eddie 2026-12-04 定（按建议）：面板口法兰端面两块面按一个组合公差带 CZ 评价平面度 0.1（G5“盖板法兰面平面度 0.1”）"}
 
 # 人点选的面（问渠仓库 e438b6e 生成的上件 STEP；序号只在这次点选时有效）
 PICK = {
@@ -71,27 +75,21 @@ def build(step: str) -> ReqDoc:
                                      zone="diameter", datum_system=B, display=ax)
     c["ra"] = d.add_characteristic("roughness", ["bore35", "bore32"], G5, ra_um=1.6, display=ax)
     c["n12"] = d.add_characteristic("fit", ["needle"], G5, nominal_mm=12, fit="H7", size_kind="diameter", display=nd)
-    c["nperp"] = d.add_characteristic("geometric", ["needle"], G5, symbol="perpendicularity", tolerance_mm=0.02,
-                                      per_length_mm=100, datum_system=A, display=nd)
-    c["npos"] = d.add_characteristic("geometric", ["needle"], G5, symbol="position", tolerance_mm=0.05, datum_system=B,
+    c["nperp"] = d.add_characteristic("geometric", ["needle"], D3, symbol="perpendicularity", tolerance_mm=0.02,
+                                      per_length_mm=100, zone="diameter", datum_system=A, display=nd)
+    c["npos"] = d.add_characteristic("geometric", ["needle"], D3, symbol="position", tolerance_mm=0.05, zone="diameter",
+                                     datum_system=B,
                                      basic={"point_mm": [0, 0, 200], "direction": [0, 0, 1],
                                             "note": "理论正确位置取模型：针杆轴线竖直、与 B 轴线相交（偏距 0）"}, display=nd)
-    c["spig"] = d.add_characteristic("fit", ["spigot"], G5, nominal_mm=80, fit="H7", size_kind="diameter", display=mo)
+    c["spig"] = d.add_characteristic("fit", ["spigot"], D1, nominal_mm=52, fit="h7", size_kind="diameter", display=mo)
     c["scoax"] = d.add_characteristic("geometric", ["spigot"], G5, symbol="coaxiality", tolerance_mm=0.03, zone="diameter",
                                       datum_system=B, display=mo)
     c["fperp"] = d.add_characteristic("geometric", ["flange"], G5, symbol="perpendicularity", tolerance_mm=0.02,
                                       datum_system=B, display=mo)
-    c["pflat"] = d.add_characteristic("geometric", ["panel"], G5, symbol="flatness", tolerance_mm=0.1, display=pa)
-    d.add_question("电机止口：G5 精度表写 Ø80 H7，G4.3 的设计和模型是 Ø52 h7 外圆止口（端盖上是 Ø52 H7 孔）。改正前这一条判 unknown。",
-                   "Eddie（问渠仓库改正）", [c["spig"]], [G5["ref"], G43])
-    d.add_question("针杆导套孔：G5 只写一条“针杆导套孔 Ø12 H7”，模型上有上、下两段 Ø12 孔（z 41–83、z 160–204，上段被开口切去一块）。"
-                   "这里按两段同为这一条要求录入；是否两段都要、垂直度和位置度按两段的公共轴线评价，请定。",
-                   "Eddie", [c["n12"], c["nperp"], c["npos"]], [G5["ref"]])
-    d.add_question("公差带形状：G5 的针杆孔垂直度 0.02/100、位置度 0.05 都没写 Ø。按 ISO 1101 字面，没写 Ø 是两平行面之间（这里照字面录入）；"
-                   "如果本意是 Ø 圆柱公差带，请改。", "Eddie", [c["nperp"], c["npos"]], [G5["ref"]])
-    d.add_question("盖板法兰面平面度 0.1：模型上面板口法兰端面是 x = −62 的两块面（各约 303 mm²，被端面外圆角分开），这里两块按一条录入、"
-                   "不加组合公差带 CZ；前窗口外侧在模型里没有平面（前盖板法兰面指不到面），这一项暂缺。请定。",
-                   "Eddie（问渠仓库改模型）", [c["pflat"]], [G5["ref"]])
+    c["pflat"] = d.add_characteristic("geometric", ["panel"], D4, symbol="flatness", tolerance_mm=0.1, modifiers=["CZ"],
+                                      display=pa)
+    d.add_question("前盖板法兰面平面度 0.1（G5“盖板法兰面”）：模型上前窗口外侧没有平面（前面是曲面、圆角面），指不到面，这一条暂缺；"
+                   "请问渠仓库 housing.py 在前窗口四周做出加工平面后补录。", "问渠仓库（改模型）", [], [G5["ref"]])
     d.add_question("G5 表外还没人定的：其余孔（螺孔、销孔、Ø20 过孔）的公差，轴承孔以外加工面的粗糙度，每条要求的检验方法和抽检方式，"
                    "铸件毛坯余量（RMAG）和未注铸造公差（DCTG），未注尺寸公差。针板安装面平面度 0.03 在下件上，不在本件。",
                    "Eddie")
