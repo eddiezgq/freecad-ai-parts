@@ -20,7 +20,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   *ROOT.glob("analysis/mbd/dae/*.py"), ROOT / "analysis/mbd/assembly.py", ROOT / "analysis/mbd/mates.py",
                   ROOT / "analysis/mbd/flexsolid.py", ROOT / "analysis/mbd/flexview.py", ROOT / "analysis/mbd/study.py",
                   ROOT / "analysis/mbd/loads.py", ROOT / "assist/mbd_report.py", ROOT / "assist/mbd_mates.py",
-                  ROOT / "freecad_addon/core/mbd_study.py", ROOT / "freecad_addon/core/mbd_curves.py", *ROOT.glob("freecad_addon/fc/mbd_*.py"),
+                  ROOT / "freecad_addon/core/mbd_study.py", ROOT / "freecad_addon/core/mbd_curves.py", ROOT / "freecad_addon/core/mbd_runs.py", *ROOT.glob("freecad_addon/fc/mbd_*.py"),
                   ROOT / "freecad_addon/gui/mbd_assembly_panel.py", ROOT / "assist/mbd_edition.py", ROOT / "assist/mbd_draft.py",
                   ROOT / "freecad_addon/gui/mbd_brand.py", ROOT / "freecad_addon/gui/mbd_elements.py", ROOT / "freecad_addon/gui/mbd_viz.py",
                   # 问渠 CAD「AI 设计零件」（ADR-0100 42.4）

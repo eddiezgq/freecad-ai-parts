@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import threading
 import time
@@ -16,6 +17,7 @@ from PySide import QtCore, QtWidgets
 from analysis.mbd import mates as MT
 from assist.i18n import tr as T
 from assist.i18n import tr_block
+from freecad_addon.core import mbd_runs as MR
 from freecad_addon.core import mbd_study as ST
 
 INTEGRATORS = (("auto", "自动（按模型挑，刚时自动换 Radau）"), ("DOP853", "DOP853 显式"), ("Radau", "Radau 隐式（刚系统）"),
@@ -262,6 +264,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.curve_more.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
         self.derived = {}                                   # 曲线运算出来的新曲线：名字 → (单位, 数值)（对标 Adams 3.10）
         l3.addWidget(self.curve_more)
+        self.runs_list = QtWidgets.QListWidget()            # 历次结果（对标 Adams 3.9）：勾选的叠画在同一张图上比
+        self.runs_list.setMaximumHeight(70)
+        self.runs_list.setToolTip(T("历次计算结果：勾选的和本次叠在同一张图上比（虚线）；右键改名、删除。随文档保存，最多留 {} 次").format(MR.KEEP))
+        self.runs_list.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
+        self.runs = []
+        l3.addWidget(self.runs_list)
         self.plot = self._make_plot()
         if self.plot is not None:
             self.plot.setMinimumHeight(220)
@@ -364,6 +372,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.report_btn.clicked.connect(lambda *_: self._pick_report_dir())
         self.csv_btn.clicked.connect(lambda *_: self._pick_csv())
         self.curve_more.customContextMenuRequested.connect(self._curve_menu)
+        self.runs_list.itemChanged.connect(lambda *_: self._draw())
+        self.runs_list.customContextMenuRequested.connect(self._runs_menu)
         self.done.connect(self._done, QtCore.Qt.QueuedConnection)
 
     def _make_plot(self):
@@ -402,6 +412,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         ok = self.refresh_model()
         if ok and self.study is not None:
             self._load_settings()
+        self.runs = MD.load_runs(self.study) if self.study is not None else []
+        self._fill_runs()
+        if self.data is None and self.runs:               # 刚打开的文档：先能看上次存下的曲线（动画要重算）
+            self.derived = {}
+            self._fill_curves()
+            self.csv_btn.setEnabled(True)
+            self._draw()
         self._fill_elements()
         return ok
 
@@ -482,6 +499,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         """模型文件或确认过的草稿 → 窗口（分析设置照模型填好）"""
         self.restore()
         self.doc, self.assembly, self.animator, self.data = None, None, None, None
+        self.runs, self.study = [], None                    # 模型文件：历次结果只留在本窗口（没有文档可存）
+        self._fill_runs()
         self.model_file, self.model_dir = model, base_dir
         self.model = model
         an = model.get("analysis") or {}
@@ -630,6 +649,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 return False
         try:
             self.objs, self.parts, self.found, self.draft = ST.draft_from_step(path, self.doc, client)
+            self.runs = []
+            self._fill_runs()
         except Exception as exc:  # noqa: BLE001 — AI 或导入出错都显示给人
             self.status.setText(f"导入或起草失败：{exc}")
             return False
@@ -1199,6 +1220,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.verdict.setText("\n".join(ST.verdict(self.data)))
         self.derived = {}
         self._fill_curves()
+        self._record_run()
         self.follow.blockSignals(True)
         self.follow.clear()
         self.follow.addItem(T("不跟随"), None)
@@ -1238,8 +1260,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
     # ------------------------------------------------------------ 3 结果
 
     def all_curves(self) -> dict:
-        """求解器给的曲线 + 曲线运算出来的"""
-        return {**ST.curves(self.data), **self.derived} if self.data is not None else {}
+        """求解器给的曲线 + 曲线运算出来的；还没算（刚打开文档）时是文档里存的最近一次结果"""
+        if self.data is not None:
+            return {**ST.curves(self.data), **self.derived}
+        if self.runs:
+            return {**{k: (u, v) for k, (u, v) in self.runs[-1]["curves"].items()}, **self.derived}
+        return {}
+
+    def times(self):
+        if self.data is not None:
+            return self.data["times_s"]
+        return self.runs[-1]["times_s"] if self.runs else []
 
     def _fill_curves(self, check=()):
         cur = self.curve.currentData()
@@ -1272,7 +1303,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return None
         unit, y = cv[name]
         try:
-            new, nu, v = MC.apply(op, name, unit, self.data["times_s"], y, cutoff_hz)
+            new, nu, v = MC.apply(op, name, unit, self.times(), y, cutoff_hz)
         except MC.CurveError as e:
             self.status.setText(T("这条曲线算不了：{}").format(T(str(e))))
             return None
@@ -1295,7 +1326,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
         unit, y = self.all_curves()[name]
         try:
-            f, a, peak = MC.fft(self.data["times_s"], y)
+            f, a, peak = MC.fft(self.times(), y)
         except MC.CurveError as e:
             self.status.setText(T("这条曲线算不了：{}").format(T(str(e))))
             return None
@@ -1326,7 +1357,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     def _curve_menu(self, pos):
         it = self.curve_more.itemAt(pos)
-        if it is None or self.data is None:
+        if it is None or not self.times():
             return
         name = it.data(QtCore.Qt.UserRole)
         m = QtWidgets.QMenu(self)
@@ -1361,7 +1392,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
         cv = self.all_curves()
         names = list(names) if names is not None else ([n for n in self.chosen_curves() if n in cv] or list(cv))
-        MC.write_csv(path, self.data["times_s"], cv, names, T)
+        MC.write_csv(path, self.times(), cv, names, T)
         self.status.setText(T("已导出 {} 条曲线：{}").format(len(names), str(path)))
         return names
 
@@ -1375,41 +1406,144 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         return names
 
     def _draw(self):
-        if self.plot is None or self.data is None:
+        if self.plot is None or (self.data is None and not self.runs):
             return
         names = self.chosen_curves()
         if not names:
             return
         cv = self.all_curves()
+        cur_n = self.runs[-1]["n"] if self.runs else None
+        others = [r for r in self.compared_runs() if r["n"] != cur_n]
         units = []
         for n in names:
             if cv[n][0] not in units:
                 units.append(cv[n][0])
         self.figure.clear()
         self.cursors = []
-        t = self.data["times_s"]
+        t = self.times()
         axes = self.figure.subplots(len(units), 1, sharex=True, squeeze=False)[:, 0]
         for ax, u in zip(axes, units, strict=True):
-            for n in names:
-                if cv[n][0] == u:
-                    ax.plot(t, cv[n][1], label=T(n))
+            mine = [n for n in names if cv[n][0] == u]
+            for n in mine:
+                lab = T(n) if not others else T("{} · {}").format(T(self.runs[-1]["name"]), T(n))
+                ax.plot(t, cv[n][1], label=lab)
+                for r in others:                            # 历次结果叠画（虚线），对标 Adams 3.9
+                    if n in r["curves"]:
+                        ax.plot(r["times_s"], r["curves"][n][1], ls="--", label=T("{} · {}").format(T(r["name"]), T(n)))
             ax.set_ylabel(u)
             ax.grid(True, alpha=0.3)
             ax.ticklabel_format(axis="y", useOffset=False)   # 常值曲线不要“1e-11+1.666”这种偏移刻度
-            ys = [y for n in names if cv[n][0] == u for y in cv[n][1] if math.isfinite(y)]
+            ys = [y for n in mine for y in cv[n][1] if math.isfinite(y)]
             if ys:
                 lo, hi = min(ys), max(ys)
                 mid = 0.5 * (lo + hi)
-                if hi - lo <= 1e-6 * max(abs(mid), 1e-12):    # 几乎是常数：上下留 2 %，刻度读得出数
+                if hi - lo <= 1e-6 * max(abs(mid), 1e-12) and not others:    # 几乎是常数：上下留 2 %，刻度读得出数
                     pad = max(0.02 * abs(mid), 1e-9)
                     ax.set_ylim(mid - pad, mid + pad)
-            if sum(1 for n in names if cv[n][0] == u) > 1:
+            if len(mine) > 1 or others:
                 ax.legend(fontsize=7, loc="best")
             k = self.slider.value() if self.animator is not None else 0
             self.cursors.append(ax.axvline(t[min(k, len(t) - 1)], color="#c0392b", lw=1))
         axes[-1].set_xlabel("t / s")
         self.plot.setMinimumHeight(220 * len(units))
         self.plot.draw_idle()
+
+    # ---- 历次结果（对标 Adams 3.9）
+    def _run_settings(self) -> dict:
+        from freecad_addon.fc import mbd_doc as MD
+
+        st = MD.settings(self.study) if self.study is not None else {
+            k: (self.model.get("analysis") or {}).get(k2) for k, k2 in (("analysis_type", "type"), ("end_time_s", "end_time_s"),
+                                                                       ("output_steps", "output_steps"), ("integrator", "integrator"))}
+        el = {x["id"]: json.dumps(x, sort_keys=True, ensure_ascii=False)
+              for x in [*self.model.get("forces", []), *self.model.get("contacts", [])] if "id" in x}
+        return {**st, "elements": el}
+
+    def _record_run(self):
+        from freecad_addon.core import mbd_runs as MR
+
+        try:
+            run = MR.make_run(self.runs, self._run_settings(), self.data, ST.curves(self.data))
+        except Exception as exc:  # noqa: BLE001 — 存不进不耽误看结果
+            App.Console.PrintWarning(f"问渠动力学：这次结果没记下来：{exc}\n")
+            return
+        self.runs = MR.add(self.runs, run)
+        self._save_runs()
+        self._fill_runs()
+
+    def _save_runs(self):
+        if self.study is None:
+            return
+        from freecad_addon.fc import mbd_doc as MD
+
+        try:
+            MD.save_runs(self.study, self.runs)
+        except Exception as exc:  # noqa: BLE001
+            App.Console.PrintWarning(f"问渠动力学：历次结果没存进文档：{exc}\n")
+
+    def _fill_runs(self, check=()):
+        import datetime
+
+        self.runs_list.blockSignals(True)
+        self.runs_list.clear()
+        for r in reversed(self.runs):                       # 最新的在上
+            when = datetime.datetime.fromtimestamp(r["when"], datetime.UTC).astimezone().strftime("%m-%d %H:%M")
+            it = QtWidgets.QListWidgetItem(f"{T(r['name'])}（{when}）")
+            it.setData(QtCore.Qt.UserRole, r["n"])
+            it.setToolTip("\n".join(T(c) for c in r["changes"]) or T("和上一次设置一样（或是第一次）"))
+            it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
+            it.setCheckState(QtCore.Qt.Checked if r["n"] in check else QtCore.Qt.Unchecked)
+            self.runs_list.addItem(it)
+        self.runs_list.blockSignals(False)
+
+    def compared_runs(self) -> list[dict]:
+        ns = {self.runs_list.item(i).data(QtCore.Qt.UserRole) for i in range(self.runs_list.count())
+              if self.runs_list.item(i).checkState() == QtCore.Qt.Checked}
+        return [r for r in self.runs if r["n"] in ns]
+
+    def compare_runs(self, ns) -> None:
+        """勾上这几次（第 n 次），叠画"""
+        self._fill_runs(check=set(ns))
+        self._draw()
+
+    def rename_run(self, n, name) -> bool:
+        from freecad_addon.core import mbd_runs as MR
+
+        keep = {r["n"] for r in self.compared_runs()}
+        if not MR.rename(self.runs, n, name):
+            return False
+        self._save_runs()
+        self._fill_runs(check=keep)
+        self._draw()
+        return True
+
+    def drop_run(self, n) -> bool:
+        from freecad_addon.core import mbd_runs as MR
+
+        if not any(r["n"] == n for r in self.runs):
+            return False
+        keep = {r["n"] for r in self.compared_runs()} - {n}
+        self.runs = MR.drop(self.runs, n)
+        self._save_runs()
+        self._fill_runs(check=keep)
+        self._draw()
+        return True
+
+    def _runs_menu(self, pos):
+        it = self.runs_list.itemAt(pos)
+        if it is None:
+            return
+        n = it.data(QtCore.Qt.UserRole)
+        m = QtWidgets.QMenu(self)
+        ren, dele = m.addAction(T("改名…")), m.addAction(T("删除这次结果"))
+        a = m.exec_(self.runs_list.mapToGlobal(pos))
+        if a is ren:
+            r = next(r for r in self.runs if r["n"] == n)
+            name, ok = QtWidgets.QInputDialog.getText(self, T("改名"), T("这次结果的名字："), text=T(r["name"]))
+            if ok:
+                self.rename_run(n, name)
+        elif a is dele:
+            self.drop_run(n)
 
     def _move_cursor(self, t):
         for c in self.cursors:
