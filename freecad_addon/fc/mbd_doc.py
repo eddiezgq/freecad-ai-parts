@@ -71,6 +71,8 @@ class StudyProxy:
         _add(obj, "App::PropertyFloat", "Gravity", "重力大小 m/s²", 9.80665)
         _add(obj, "App::PropertyString", "Drives", "驱动（JSON 列表：joint、kind、value）", "[]", hidden=True)
         _add(obj, "App::PropertyString", "Couplers", "传动效率（JSON：传动比约束 id → 设置）", "{}", hidden=True)
+        # 多次计算结果（问渠 CAD 0.7.4，对标 Adams 3.9）：gzip 的 JSON，随文档存（FCStd 里的一个文件）
+        _add(obj, "App::PropertyFileIncluded", "Runs", "历次计算结果（曲线，gzip JSON）", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -406,6 +408,36 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None):
     study.Drives = json.dumps(drives, ensure_ascii=False)
     if couplers is not None:
         study.Couplers = json.dumps(couplers, ensure_ascii=False)
+
+
+def save_runs(study, runs: list):
+    """历次结果存进文档（写临时文件再交给 FileIncluded，FreeCAD 存盘时打进 FCStd）"""
+    import os
+    import tempfile
+
+    from freecad_addon.core import mbd_runs as MR
+
+    fd, path = tempfile.mkstemp(prefix="mbd_runs_", suffix=".json.gz")
+    with os.fdopen(fd, "wb") as f:
+        f.write(MR.dumps(runs))
+    study.Runs = path
+    try:
+        os.remove(path)                       # FreeCAD 已经拷进文档的临时目录
+    except OSError:
+        pass
+
+
+def load_runs(study) -> list:
+    from freecad_addon.core import mbd_runs as MR
+
+    path = getattr(study, "Runs", "")
+    if not path:
+        return []
+    try:
+        with open(path, "rb") as f:
+            return MR.loads(f.read())
+    except OSError:
+        return []
 
 
 def settings(study) -> dict:
