@@ -28,6 +28,8 @@
 | `cam-holder.schema.json` | 车刀刀杆库；见 ADR-0112、0118。ADR-0162 加 `use: face_groove`、镗杆 `bar_material` / `bar_stiffness_n_per_mm` + `at_overhang_mm`、`field_sources`（仍是 `cam-holder/1`） | M43 / M49 |
 | `cam-process-response.schema.json` | 问渠CAM 起草回答 `cam-process/2`：来源类型（rule / llm / learned / human）、模型与哈希、每道工序参数与理由、学习型推荐的认证 `cert`（界、α、适用域、指纹）；兼容 `cam-process/1`；见 [ADR-0163](../docs/adr/0163-cam-draft-contract-and-records.md) 第 1、2 节 | M49 |
 | `cam-record.schema.json` | 加工记录 `cam-record/1`（企业目录里只追加、哈希成链，不进仓库）：程序哈希、机床与补偿表版本、刀具与刃口、材料、参数、刀补状态、测量（含不确定度、量具校准）、判定与处置、出处、链；`$defs/proposal` 是补偿提议；见 ADR-0163 第 6 节 | M49 |
+| `fixture-record.schema.json` | 组合夹具记录 `fixture-record/1`（企业目录里一套一份，不进仓库；存了就冻结，改动出新版本）：零件与外形指纹、候选、人给的设置、拼装结果、元件清单与元件参数指纹、校核结论、放行程序（可多个）；见 [ADR-0164](../docs/adr/0164-ai-modular-fixture-design.md) 第 11 节 | M50 |
+| `fixture-ledger.schema.json` | 组合夹具库存台账的一行 `fixture-ledger/1`（企业目录里只追加、哈希成链）：入库、装、拆、报废、盘点；见 ADR-0164 第 11 节 | M50 |
 
 ## 约定
 
