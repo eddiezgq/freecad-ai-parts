@@ -18,6 +18,29 @@ class Finish3dError(ValueError):
     pass
 
 
+def stock_sides(shape, min_area: float = 1.0) -> tuple:
+    """零件外形框四边（x 小、x 大、y 小、y 大）上有没有竖直平面——有，这一边的零件侧面就是毛坯侧面（毛坯取零件包围盒），
+    三维精加工刀心不出这一边（ADR-0173）"""
+    bb = shape.BoundBox
+    out = [False] * 4
+    for f in shape.Faces:
+        if type(f.Surface).__name__ != "Plane" or f.Area < min_area:
+            continue
+        b = f.BoundBox
+        n = f.normalAt(*f.ParameterRange[::2])
+        if abs(n.z) > 1e-6:
+            continue
+        if b.XLength < 1e-6 and n.x < 0 and abs(b.XMin - bb.XMin) < 1e-6:
+            out[0] = True
+        elif b.XLength < 1e-6 and n.x > 0 and abs(b.XMax - bb.XMax) < 1e-6:
+            out[1] = True
+        elif b.YLength < 1e-6 and n.y < 0 and abs(b.YMin - bb.YMin) < 1e-6:
+            out[2] = True
+        elif b.YLength < 1e-6 and n.y > 0 and abs(b.YMax - bb.YMax) < 1e-6:
+            out[3] = True
+    return tuple(out)
+
+
 def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> tuple[list[dict], dict]:
     """三维精加工 → (动作表, 摘要)。出刀路后逐点查过切，有就报错不出程序。
 
@@ -25,7 +48,9 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     spec 里可选：tolerance_mm（公差，缺省 0.01）、cusp_mm（残留高度，缺省 0.005）、step_over_mm（行距，填了就不按残留高度算）、
     step_down_fixed_mm（固定层深）、threshold_deg（分界角，缺省 45）、overlap_mm（重叠距离，缺省 = 行距）、
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
-    rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm。"""
+    rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
+    floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
+    auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
     from . import cam_rough3d
 
     kind = spec["type"]
@@ -42,6 +67,11 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     mesh = F3.Mesh(tri)
     lo, hi = mesh.bounds()
     floor = float(lo[2])
+    if spec.get("floor_z") is not None:               # 底面不低于钳口顶面 + 间隙（ADR-0173：原来陡壁刀路沿零件外侧走到零件底面，撞钳口）
+        floor = max(floor, float(spec["floor_z"]))
+    sides = stock_sides(shape) if spec.get("contain", "auto") == "auto" else (
+        (True,) * 4 if spec["contain"] == "inside" else (False,) * 4)
+    region = F3.side_region(lo, hi, sides) if any(sides) else None
     title = spec.get("title", TITLES[kind])
     so = spec.get("step_over_mm")
     if so is None and c.rc <= 0:
@@ -54,7 +84,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     info: dict = {}
     try:
         if kind == "steep_shallow":
-            res = F3.steep_shallow(mesh, c, lo[:2], hi[:2], tol=tol, floor=floor, **ss_kw)
+            res = F3.steep_shallow(mesh, c, lo[:2], hi[:2], tol=tol, floor=floor, contain=region, **ss_kw)
             raw = F3.order_paths(res["steep"]); raw += F3.order_paths(res["shallow"], start=raw[-1][-1] if raw else None)   # 缓处也按最近邻排（残料区里碎段多，ADR-0169）
             so_ = res["stepover"]
             info = {"levels": len(res["levels"]), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
@@ -66,7 +96,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
         elif kind == "pencil":
             so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
             raw = F3.order_paths(F3.pencil(mesh, c, lo[:2], hi[:2], tol=tol, bitangency_deg=float(spec.get("bitangency_deg", 20.0)),
-                                           n_offsets=int(spec.get("pencil_offsets", 0)), stepover=so_, floor=floor))
+                                           n_offsets=int(spec.get("pencil_offsets", 0)), stepover=so_, floor=floor, region=region))
             info = {"lines": len(raw)}
         elif kind == "rest_finish":
             if spec.get("ref_tool"):
@@ -105,3 +135,4 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             m["z"] = float(m["z"]) + off
     info["stepover"] = so_
     return mv, info
+

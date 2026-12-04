@@ -603,6 +603,79 @@ def floor_corner_radius(shape, names) -> float | None:
         return None
 
 
+def concave_radii(shape) -> dict:
+    """零件上内凹圆角的半径（mm，ADR-0173）：{"vertical": 轴线竖直的内凹圆柱（型腔竖角）, "all": 全部内凹圆柱、圆环（取小半径）、球}。
+    凹凸判断：面中点的外法向指向曲率中心（轴线 / 圆环中心圆 / 球心）一侧就是内凹。自由曲面（B 样条等）不算，读不出来的面跳过——
+    只用来选刀，不当加工结论。"""
+    import FreeCAD
+
+    out: dict = {"vertical": [], "all": []}
+    for f in shape.Faces:
+        s = f.Surface
+        name = type(s).__name__
+        if name not in ("Cylinder", "Toroid", "Sphere"):
+            continue
+        try:
+            u0, u1, v0, v1 = f.ParameterRange
+            p = f.valueAt((u0 + u1) / 2, (v0 + v1) / 2)
+            n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+            if name == "Cylinder":
+                ax, c = FreeCAD.Vector(s.Axis), FreeCAD.Vector(s.Center)
+                foot = c + ax * (p - c).dot(ax)
+                if n.dot(foot - p) > 1e-9:
+                    out["all"].append(float(s.Radius))
+                    if abs(ax.z) > 0.99:
+                        out["vertical"].append(float(s.Radius))
+            elif name == "Toroid":
+                ax, c = FreeCAD.Vector(s.Axis), FreeCAD.Vector(s.Center)
+                d = p - c
+                rad = d - ax * d.dot(ax)
+                if rad.Length < 1e-9:
+                    continue
+                cc = c + FreeCAD.Vector(rad).normalize() * float(s.MajorRadius)
+                if n.dot(cc - p) > 1e-9:
+                    out["all"].append(float(s.MinorRadius))
+            elif n.dot(FreeCAD.Vector(s.Center) - p) > 1e-9:
+                out["all"].append(float(s.Radius))
+        except Exception:  # noqa: BLE001, S112 —— 读不出来的面不算（只用来选刀）
+            continue
+    return out
+
+
+def finish3d_tools(balls: list[dict], radii: dict) -> dict:
+    """三维精加工选刀（ADR-0173）：balls 是刀具库里的球头刀（有直径），radii 是 concave_radii 的结果。
+    - 精加工：刀半径不超过型腔最小竖角半径的最大球头刀（竖角一刀成形）；没有竖角就取最大的；
+    - 残料精加工：从精加工刀往下逐级减半（取不超过“上一把的一半、或最小内凹圆角”里大的那个的最大球头刀），
+      到刀半径不超过最小内凹圆角为止，最多 3 级；每一级的参考刀是上一级；
+    - 清根：刀半径大于最小内凹圆角（刀同时碰到圆角两侧才有清根线）的最小球头刀。
+    返回 {"finish": 刀, "rest": [刀…], "pencil": 刀 | None, "why": [说明…]}"""
+    bs = sorted(balls, key=lambda t: t["diameter_mm"])
+    def R(t):
+        return t["diameter_mm"] / 2
+    why = []
+    rv = min(radii.get("vertical") or [], default=None)
+    ra = min(radii.get("all") or [], default=None)
+    fit = [t for t in bs if rv is None or R(t) <= rv + 1e-9]
+    fin = fit[-1] if fit else bs[0]
+    if rv is not None:
+        why.append(f"型腔最小竖角 R{rv:g}：精加工取不超过它的最大球头刀 Ø{fin['diameter_mm']:g}")
+    rest: list = []
+    cur = fin
+    while ra is not None and R(cur) > ra + 1e-9 and len(rest) < 3:
+        smaller = [t for t in bs if R(t) < R(cur) - 1e-9]
+        if not smaller:
+            break
+        want = max(ra, R(cur) / 2)
+        pick = [t for t in smaller if R(t) <= want + 1e-9]
+        cur = pick[-1] if pick else smaller[0]
+        rest.append(cur)
+    if ra is not None:
+        why.append(f"最小内凹圆角 R{ra:g}：残料精加工 " + (" → ".join(f"Ø{t['diameter_mm']:g}" for t in [fin, *rest]) if rest
+                                                       else "不需要（精加工刀已经不大于它）"))
+    pen = next((t for t in bs if ra is not None and R(t) > ra + 1e-9), None)
+    return {"finish": fin, "rest": rest, "pencil": pen, "why": why}
+
+
 RULE_KIND = {"rough3d": "adaptive", "rest3d": "adaptive",   # 三维开粗按自适应开粗的规则取切削参数（ADR-0167）
              "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface"}   # 三维精加工按曲面精铣（ADR-0168）
 
@@ -821,18 +894,27 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         if not balls:
             notes.append("三维精加工：刀具库里没有球头刀")
         else:
-            big, small = balls[-1], [t for t in balls if t["diameter_mm"] < balls[-1]["diameter_mm"] - 1e-9]
+            # 按零件的内凹圆角选刀（ADR-0173）：原来取最大 / 小一号 / 最小的球头刀，与零件形状无关
+            ch = finish3d_tools(balls, concave_radii(shape))
+            big = ch["finish"]
+            notes += [f"三维精加工选刀：{w}" for w in ch["why"]]
             if steep_shallow:
                 add("steep_shallow", "陡缓分区精加工", big, {})
             if scallop:
                 add("scallop", "等残高精加工", big, {})
             if rest_finish:
-                if small:
-                    add("rest_finish", "三维残料精加工", small[-1], {})
+                if ch["rest"]:
+                    for k, t in enumerate(ch["rest"]):
+                        add("rest_finish", "三维残料精加工" + (f"（第 {k + 1} 级）" if len(ch["rest"]) > 1 else ""), t, {})
                 else:
-                    notes.append(f"三维残料精加工：刀具库里没有比 Ø{big['diameter_mm']:g} 小的球头刀")
+                    small = [t for t in balls if t["diameter_mm"] < big["diameter_mm"] - 1e-9]
+                    if small:
+                        add("rest_finish", "三维残料精加工", small[-1], {})
+                        notes.append(f"三维残料精加工：零件上没读出比 Ø{big['diameter_mm']:g} 的半径还小的内凹圆角，按小一号的球头刀起草，请核对")
+                    else:
+                        notes.append(f"三维残料精加工：刀具库里没有比 Ø{big['diameter_mm']:g} 小的球头刀")
             if pencil:
-                add("pencil", "清根", small[0] if small else big, {})
+                add("pencil", "清根", ch["pencil"] or big, {})
     if holes:                                   # 钻孔以后：铣沉孔 → 锪孔口 → 攻丝（ADR-0106 Q3b）
         for ho in hole_ops(shape, lib):
             if ho["kind"] == "tap" and not taps:     # 螺纹孔是推测的：起草不自动加攻丝，写进说明，人确认后“新建工序 → 攻丝”
@@ -859,8 +941,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 notes.append(f"倒角 {w:g}×{ang / 2:g}°：刀具库里没有锥角 {ang:g}° 的倒角刀，没编程")
                 continue
             add("chamfer", f"倒角 {w:g}×{90 - ang / 2:g}°", t, {"faces": faces, "width": w})
-    if not ops:
-        raise CamDocError("没有可以加工的：零件上没找到型腔、也没选外轮廓和钻孔")
+    if not ops:                                 # 起草不出来时把具体原因说出来（ADR-0173：原来只报“没找到型腔”，真正原因在说明里）
+        raise CamDocError("；".join(notes) if notes else "没有可以加工的：零件上没找到型腔、也没选外轮廓和钻孔")
     return {"ops": ops, "card": card, "notes": notes}
 
 
