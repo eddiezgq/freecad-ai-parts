@@ -110,6 +110,9 @@ class ElementProxy:
         _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 2.2)
         _add(obj, "App::PropertyFloat", "Penetration", "接触阻尼加满的穿透深度 mm", 0.1)
         _add(obj, "App::PropertyFloat", "Friction", "接触摩擦系数（0 = 不计）", 0.0)
+        # 挂在标记点上（0.7.4，对标 Adams Marker）：有标记点时点 i / j 就是标记点的原点，标记点挪了跟着挪
+        _add(obj, "App::PropertyLinkGlobal", "MarkerI", "点 i 挂在哪个标记点上（空 = 用零件 i 和点 i）")
+        _add(obj, "App::PropertyLinkGlobal", "MarkerJ", "点 j 挂在哪个标记点上（空 = 用零件 j 和点 j）")
         obj.setEditorMode("ElementType", 1)
         self.show_fields(obj)
 
@@ -242,9 +245,24 @@ def _local(part, point):
     return part.getGlobalPlacement().inverse().multVec(p) if part is not None else p
 
 
+def _end(obj, side):
+    """元素的一端 → (零件, 地面坐标的点)；挂在标记点上就用标记点的零件和原点"""
+    from freecad_addon.fc import mbd_markers as MM
+
+    m = getattr(obj, "Marker" + side, None)
+    if m is not None:
+        return m.Part, MM.origin(m)
+    part = getattr(obj, "Part" + side)
+    return part, _global(part, getattr(obj, "Point" + side))
+
+
 def points(obj):
     """元素 → (点 i, 点 j) 地面坐标（零件现在的位置）"""
-    return _global(obj.PartI, obj.PointI), _global(obj.PartJ, obj.PointJ)
+    return _end(obj, "I")[1], _end(obj, "J")[1]
+
+
+def parts(obj):
+    return _end(obj, "I")[0], _end(obj, "J")[0]
 
 
 def _part(assembly, body, model):
@@ -274,6 +292,8 @@ def add_element(study, e: dict, model: dict):
     if e["type"] == "force":
         o.PartI = _part(asm, e["body"], model)
         o.PointI = _local(o.PartI, e["point_mm"])
+        if e.get("marker_i"):
+            o.MarkerI = doc.getObject(e["marker_i"])
         comps = [e.get(k, 0.0) for k in ("fx_n", "fy_n", "fz_n")]
         mag, d = _split_force(comps)
         o.Direction, o.Magnitude = App.Vector(*d), mag
@@ -285,6 +305,9 @@ def add_element(study, e: dict, model: dict):
     else:
         o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
         o.PointI, o.PointJ = _local(o.PartI, e["point_i_mm"]), _local(o.PartJ, e["point_j_mm"])
+        for side in ("i", "j"):                              # 挂在标记点上（0.7.4）
+            if e.get(f"marker_{side}"):
+                setattr(o, "Marker" + side.upper(), doc.getObject(e[f"marker_{side}"]))
         if e["type"] == "spring_damper":
             o.Stiffness, o.Damping = e["stiffness_n_per_mm"], e.get("damping_n_s_per_mm", 0.0)
             o.FreeLength, o.Preload = e.get("free_length_mm", 0.0), e.get("preload_n", 0.0)
@@ -324,9 +347,10 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
         if not o.Active:
             continue
         pi, pj = points(o)
+        part_i, part_j = parts(o)
         if o.ElementType == "spring_damper":
-            out.append({"id": o.ElementId, "type": "spring_damper", "body_i": body(o.PartI), "point_i_mm": list(pi),
-                        "body_j": body(o.PartJ), "point_j_mm": list(pj), "stiffness_n_per_mm": o.Stiffness,
+            out.append({"id": o.ElementId, "type": "spring_damper", "body_i": body(part_i), "point_i_mm": list(pi),
+                        "body_j": body(part_j), "point_j_mm": list(pj), "stiffness_n_per_mm": o.Stiffness,
                         "damping_n_s_per_mm": o.Damping, "free_length_mm": o.FreeLength, "preload_n": o.Preload})
         elif o.ElementType == "force":
             d = App.Vector(o.Direction)
@@ -338,10 +362,10 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
                 comps = [v * d.x, v * d.y, v * d.z]
             except ValueError:
                 comps = [0.0 if abs(x) < 1e-15 else f"({o.Magnitude})*({x:.12g})" for x in (d.x, d.y, d.z)]
-            out.append({"id": o.ElementId, "type": "force", "body": body(o.PartI), "point_mm": list(pi), "frame": "ground",
+            out.append({"id": o.ElementId, "type": "force", "body": body(part_i), "point_mm": list(pi), "frame": "ground",
                         "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]})
         elif o.ElementType == "point_distance":
-            base = {"body_i": body(o.PartI), "point_i_mm": list(pi), "body_j": body(o.PartJ), "point_j_mm": list(pj)}
+            base = {"body_i": body(part_i), "point_i_mm": list(pi), "body_j": body(part_j), "point_j_mm": list(pj)}
             out.append({"id": o.ElementId, "type": "point_distance", **base})
             out.append({"id": o.ElementId + "_rate", "type": "point_distance_rate", **base})
         elif o.ElementType == "contact":
