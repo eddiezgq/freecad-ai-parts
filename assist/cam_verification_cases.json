@@ -2422,6 +2422,36 @@
     "en": "Pole clearance angle from feed and rotary speed; near rows shifted to pass through the pole"
    },
    "source": "CAM 书附录 F.19.3 第 2 条 / CAM book appendix F.19.3 item 2"
+  },
+  {
+   "id": "CAM-286",
+   "test": "tests/test_cam_chord_p1e.py::test_arc_polyline_is_secant_not_inscribed[5.0]",
+   "category": "geom",
+   "title": {
+    "zh": "R5 圆弧拆线用割线：两侧各偏不超过半个弦高",
+    "en": "R5 arc split into secants: at most half the sag on either side"
+   },
+   "source": "CAM 书附录 F.10.3 第 3 条 / CAM book appendix F.10.3 item 3"
+  },
+  {
+   "id": "CAM-287",
+   "test": "tests/test_cam_chord_p1e.py::test_arc_polyline_is_secant_not_inscribed[60.0]",
+   "category": "geom",
+   "title": {
+    "zh": "R60 圆弧拆线用割线：两侧各偏不超过半个弦高",
+    "en": "R60 arc split into secants: at most half the sag on either side"
+   },
+   "source": "CAM 书附录 F.10.3 第 3 条 / CAM book appendix F.10.3 item 3"
+  },
+  {
+   "id": "CAM-288",
+   "test": "tests/test_cam_chord_p1e.py::test_swarf_tool_measured_with_flat_end",
+   "category": "geom",
+   "title": {
+    "zh": "侧刃铣刀具按平底立铣刀量距离",
+    "en": "Swarf tool measured as a flat end mill"
+   },
+   "source": "CAM 书附录 F.21.3 第 3 条 / CAM book appendix F.21.3 item 3"
   }
  ]
 }

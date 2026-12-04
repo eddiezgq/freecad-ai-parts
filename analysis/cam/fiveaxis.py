@@ -62,8 +62,10 @@ def swarf(bottom, top, radius: float, side: int = 1, below: float = 0.0, closed:
     for i in range(n):
         u = _unit(t_[i] - b[i])
         m = b + at * (t_ - b)
-        if closed:
-            tg = m[(i + 1) % n] - m[(i - 1) % n]
+        if closed:                                               # 首末点重合（FreeCAD 封闭面的导轨）时按 n − 1 个点成环（书 21 章④）
+            ring = n - 1 if np.allclose(m[0], m[-1], atol=1e-9) else n
+            ii = i % ring
+            tg = m[(ii + 1) % ring] - m[(ii - 1) % ring]
         else:
             tg = m[min(i + 1, n - 1)] - m[max(i - 1, 0)]
         nrm, sgn = np.cross(tg, u), side
@@ -105,14 +107,22 @@ def _ruled_samples(bottom, top, samples: int):
     return (b[:, None, :] + f[None, :, None] * (t_ - b)[:, None, :]).reshape(-1, 3)
 
 
-def _line_dist(pts, tips, axes, length: float):
-    """各点到各刀轴线段（刀尖起沿刀轴 0…length）的最近距离和是哪一个刀位：返回 (距离, 刀位号)"""
+def _line_dist(pts, tips, axes, length: float, radius: float | None = None):
+    """各点到各刀位刀具的“等效距离”和是哪一个刀位：返回 (距离, 刀位号)。过切 = radius − 距离。
+    刀尖以上 0…length 段量点到刀轴的距离（圆柱侧面）；给了 radius 时刀尖以下按平底端面量（M49 P1 包 E，书 21 章③：
+    原来按两头半球量，刀尖在底边时多报约 10%）——点在端面正下方，等效距离 = radius + 离端面的高；在外面，= radius + 离刀尖边缘的距离"""
     tips, axes = np.asarray(tips, float), np.asarray(axes, float)
     dist, idx = np.empty(len(pts)), np.empty(len(pts), int)
     for k in range(0, len(pts), 256):
         w = pts[k:k + 256, None, :] - tips[None, :, :]
-        s = np.clip(np.einsum("pij,ij->pi", w, axes), 0.0, length)
+        s0 = np.einsum("pij,ij->pi", w, axes)
+        s = np.clip(s0, 0.0, length)
         d = np.linalg.norm(w - s[..., None] * axes[None, :, :], axis=2)
+        if radius is not None:
+            below = s0 < 0.0
+            rad = np.linalg.norm(w - s0[..., None] * axes[None, :, :], axis=2)
+            flat = np.where(rad <= radius, radius - s0, radius + np.hypot(rad - radius, s0))
+            d = np.where(below, flat, d)
         j = np.argmin(d, axis=1)
         dist[k:k + 256], idx[k:k + 256] = d[np.arange(len(j)), j], j
     return dist, idx
@@ -129,7 +139,7 @@ def swarf_check(bottom, top, tips, axes, radius: float, samples: int = 11, skip:
     pts = _ruled_samples(_refine(b, sub), _refine(t_, sub), samples)
     length = float(np.linalg.norm(t_ - b, axis=1).max()) + 50.0
     rt, ra = _refine(tips, sub), _refine_axes(axes, sub)
-    d, j = _line_dist(pts, rt, ra, length)
+    d, j = _line_dist(pts, rt, ra, length, radius)
     g = radius - d
     per = np.zeros(len(tips))
     np.maximum.at(per, np.minimum((j + sub // 2) // max(sub, 1), len(tips) - 1), g)

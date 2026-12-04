@@ -21,6 +21,9 @@ SHAPES = {"flat_endmill": "endmill.fcstd", "bull_endmill": "bullnose.fcstd", "ba
           "drill": "drill.fcstd", "chamfer_mill": "chamfer.fcstd", "face_mill": "endmill.fcstd"}
 ARC_DEG = 5.0      # 圆弧拆成直线段，每段不超过 5°
 ARC_SAG = 0.002    # 而且弦高不超过 0.002 mm：大半径的圆弧按 5° 拆，弦在圆弧里面最多 R·(1 − cos 2.5°)，R60 就切进 0.057（三维比对查出来的）
+AREA_ACCURACY = 0.001     # FreeCAD 偏置（Path.Area）的精度与离散弦高：显式设，不跟界面或上一次运行的状态走（书 10 章③、13 章②；
+AREA_DEFLECTION = 0.001   # FreeCAD 缺省 0.01 时轮廓过切 0.01–0.03 mm）。算完恢复原值，用的值写进程序（fc_precision）
+SURF_DEFLECTION = 0.0025  # 曲面工序（Surface、Waterline）三角化的线性偏差：目标误差 0.01 的 1/4（书 14 章②，缺省 0.01 时球冠等高过切 0.006）
 
 
 class CamFcError(ValueError):
@@ -294,6 +297,11 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
                 op.ExtraOffset = "Drill Tip"          # 通孔：多钻一个钻尖长，孔底整圈钻透（ADR-0106 Q2 色差图查出来的）
         else:
             raise CamFcError(f"工序类型 {k!r} 不认识：face、pocket、rest、adaptive、profile、drill、surface、waterline")
+        if k in ("surface", "waterline"):          # 三角化偏差、边界外扩一个刀半径（书 14 章②、15 章④：球冠外缘陡坡一圈原来没走到）
+            if hasattr(op, "LinearDeflection"):
+                op.LinearDeflection = SURF_DEFLECTION
+            if hasattr(op, "BoundaryAdjustment"):
+                op.BoundaryAdjustment = float(spec["tool"]["diameter_mm"]) / 2
         _apply_heights(op, spec, top + float(stock_top))
         if "step_down_mm" in spec and hasattr(op, "StepDown"):
             op.setExpression("StepDown", None)      # FreeCAD 缺省按刀径的表达式，会盖掉我们给的每层切深
@@ -317,15 +325,19 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
     for _spec, op in made:                       # 换了刀以后要重算（Deburr 不会自己重算，还用着缺省刀的锥角、刀尖和进给）
         op.touch()
     import FreeCAD
+    import Path
 
     gui = FreeCAD.GuiUp
+    old = Path.Area.getDefaultParams()
     try:
         # Adaptive 有界面时边算边在当前视图里画进度、藏工序的显示；我们的临时文档不一定是当前文档、也可能没有视图，
         # 测试里先跑了别的界面测试就会算不出来（CI 查出来的）。算刀路时按无界面算，算完恢复
         FreeCAD.GuiUp = 0
+        Path.Area.setDefaultParams(Accuracy=AREA_ACCURACY, Deflection=AREA_DEFLECTION)    # 书 10 章③、13 章②：显式设，算完恢复
         doc.recompute()
     finally:
         FreeCAD.GuiUp = gui
+        Path.Area.setDefaultParams(Accuracy=old["Accuracy"], Deflection=old["Deflection"])
     return job, made, top
 
 
@@ -341,12 +353,16 @@ def _arc(p0, p1, c, cw, f):
         sweep += 2 * math.pi
     step = min(math.radians(ARC_DEG), 2 * math.acos(max(-1.0, 1 - ARC_SAG / r))) if r > ARC_SAG else math.radians(ARC_DEG)
     n = max(1, math.ceil(abs(sweep) / step - 1e-9))
+    # 割线（书 10 章③(b)）：折点放在 r' = r·2/(1 + cos(h/2)) 上、角度在各段中间（a0 + (i − ½)·h），弦中点在 r'·cos(h/2)——
+    # 折线在真圆弧两侧各偏一半弦高，不再整段落在圆弧里面（外轮廓、绕岛时内接弦切进零件）。两端点仍在圆弧上，首末两段只占半步
+    h = abs(sweep) / n
+    rr = r * 2.0 / (1.0 + math.cos(h / 2))
     out = []
     for i in range(1, n + 1):
-        a = a0 + sweep * i / n
-        z = p0[2] + (p1[2] - p0[2]) * i / n
-        out.append({"t": "feed", "x": c[0] + r * math.cos(a), "y": c[1] + r * math.sin(a), "z": z, "f": f})
-    out[-1].update({"x": p1[0], "y": p1[1], "z": p1[2]})
+        a = a0 + sweep * (i - 0.5) / n
+        z = p0[2] + (p1[2] - p0[2]) * (i - 0.5) / n
+        out.append({"t": "feed", "x": c[0] + rr * math.cos(a), "y": c[1] + rr * math.sin(a), "z": z, "f": f})
+    out.append({"t": "feed", "x": p1[0], "y": p1[1], "z": p1[2], "f": f})
     return out
 
 
@@ -481,6 +497,8 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                              "safe": max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0)})
         bb = exact_bbox(shape)
         stock = {"box": [bb.XMin, bb.YMin, bb.XMax, bb.YMax], "top": float(stock_top), "height": bb.ZLength + float(stock_top)}
-        return {"number": number, "title": title, "ops": prog_ops, "generator": "FreeCAD CAM"}, stock
+        return {"number": number, "title": title, "ops": prog_ops, "generator": "FreeCAD CAM",
+                "fc_precision": {"area_accuracy_mm": AREA_ACCURACY, "area_deflection_mm": AREA_DEFLECTION,
+                                 "surface_deflection_mm": SURF_DEFLECTION, "arc_sag_mm": ARC_SAG}}, stock
     finally:
         FreeCAD.closeDocument(doc.Name)
