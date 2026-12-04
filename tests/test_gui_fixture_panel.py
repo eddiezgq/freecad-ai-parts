@@ -66,7 +66,7 @@ def test_panel_records_stock_and_old_fixture(gui, tmp_path):
     p.refresh()
     p.recheck()
     assert p.save_button.isEnabled()
-    p.save_record()
+    p.save_record(ask=False)
     assert "FX-0001" in p.status.text()
     p.mount(pick=0)
     p.show_stock()

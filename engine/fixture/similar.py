@@ -5,7 +5,7 @@
 - 打分：三边按对数比值的差，比例与个数按差，加权相加；分数小的排前。权只管先后，不管能不能用——
   找回来的旧夹具一律按新零件重新校核（plan.evaluate），能不能用由校核定，不设“够相似”的门槛。
 - 复用：旧候选换到新零件（面按编号或“外法向相同、中心最近”对上，点按在面上的相对位置；不行再试镜像），
-  点落不到新零件的面上才试镜像；先只用旧记录那套元件拼，拼不出再放开到全部库存；报原样复用、同一套元件挪位、要换元件或不能复用。
+  点落不到新零件的面上才试镜像；先只用旧记录那套元件拼，拼不出再放开到全部库存；报原样复用、同一套元件挪位、要换元件、不能复用（有不通过的项）或判不了（缺数据）。
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ KIND_SAME = "原样复用"
 KIND_MOVED = "同一套元件挪位"
 KIND_CHANGED = "要换元件"
 KIND_NONE = "不能复用"
+KIND_UNKNOWN = "判不了"
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,8 @@ def describe(part: P.PartDef, features: Sequence[Mapping] | None = None) -> Shap
     if features:
         pockets = sum(1 for f in features if f.get("type") == "pocket")
         holes = tuple(sorted(float(f["d"]) for f in features if f.get("type") == "hole"))
+        if any(not math.isfinite(d) or d <= 0 for d in holes):
+            raise ValueError("孔径要为正的有限数")
     return Shape(tuple(sorted(ext, reverse=True)), fill, len(part.boxes), len(part.faces), len(part.machined), pockets, holes)
 
 
@@ -218,6 +221,13 @@ class Reuse:
     stock: dict = field(default_factory=dict)
 
     @property
+    def verdict(self) -> str:
+        """重新校核的结论：pass、fail，或 unknown（没有不通过的项但缺数据；也包括没能换到新零件上）"""
+        if self.evaluation is None:
+            return "fail" if self.kind == KIND_NONE else "unknown"
+        return P.verdict(self.evaluation)
+
+    @property
     def usable(self) -> bool:
         return self.evaluation is not None and self.evaluation.passed
 
@@ -249,6 +259,12 @@ def reuse(rec: Mapping, new: P.PartDef, plates: Sequence[Mapping], stock: Mappin
     gone = [k for k in rec["bom"] if k not in comps and k not in {p["id"] for p in plates}]
     if gone:
         notes.append("旧夹具的这些元件现在库里没有或不在库：" + "、".join(gone))
+    else:
+        try:
+            if I.components_sha(rec["bom"], comps, plates) != rec["components_sha256"]:
+                notes.append("元件库改过：旧夹具所用元件的参数与存记录时不一样（照样按现在的参数重新校核，请人看一眼）")
+        except I.InventoryError:
+            pass
     tries = []
     for m in MIRRORS:
         try:
@@ -259,13 +275,13 @@ def reuse(rec: Mapping, new: P.PartDef, plates: Sequence[Mapping], stock: Mappin
         return Reuse(rec["id"], KIND_NONE, notes=notes)
     own = {k: min(v, stock.get(k, 0)) for k, v in rec["bom"].items() if k in comps}
     own_plates = [p for p in plates if p["id"] == rec["assembly"]["plate"]]
-    first = None
+    last = None
     for phase, (pl, st) in enumerate(((own_plates, own), (list(plates), dict(stock)))):
         if not pl:
             continue
         for m, cand in tries:
             ev = P.evaluate(cand, new, pl, st, comps, settings)
-            first = first or (m, cand, ev)
+            last = (m, cand, ev, pl, st)
             if not ev.passed:
                 if _fits(ev):                   # 点换得过去、是拼不出（或别的项不过）：镜像只改点位，不再试
                     break
@@ -280,7 +296,8 @@ def reuse(rec: Mapping, new: P.PartDef, plates: Sequence[Mapping], stock: Mappin
             return Reuse(rec["id"], kind, cand, ev, m, changed, notes, list(pl), dict(st))
         if phase == 0:
             notes.append("只用旧夹具那套元件拼不出，放开到全部库存")
-    if first is None:
+    if last is None:
         return Reuse(rec["id"], KIND_NONE, notes=[*notes, "没有在库的底板"])
-    m, cand, ev = first
-    return Reuse(rec["id"], KIND_NONE, cand, ev, m, [], [*notes, *ev.feedback[:5]])
+    m, cand, ev, pl, st = last                         # 报最后一轮（全部库存）为什么不行
+    kind = KIND_NONE if P.verdict(ev) == "fail" else KIND_UNKNOWN
+    return Reuse(rec["id"], kind, cand, ev, m, [], [*notes, *ev.feedback[:5]], list(pl), dict(st))

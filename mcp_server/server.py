@@ -315,9 +315,10 @@ def create_server(library_factory: Callable[[], Library] = default_library,
         candidate: Annotated[dict, Field(description="候选：datums [3 个面]、points [{name, face, point}]、clamp_face、clamp_count")],
         released_by: Annotated[str, Field(description="放行人")],
         revision: Annotated[str, Field(description="零件版本")] = "",
+        supersedes: Annotated[str | None, Field(description="改旧记录时写旧记录号：存成它的新版本（版本号加 1）")] = None,
     ) -> dict:
         """按台账的库存校核候选；全部通过才存成夹具记录（存了就冻结，改动出新版本），没通过返回原因"""
-        return tools.fixture_save_record(enterprise_dir, element_file, part, candidate, released_by, revision)
+        return tools.fixture_save_record(enterprise_dir, element_file, part, candidate, released_by, revision, supersedes)
 
     @mcp.tool
     @_guard

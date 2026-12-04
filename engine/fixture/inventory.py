@@ -76,8 +76,9 @@ def _check_line(i: int, r: Mapping, prev: str | None) -> str:
     sign = {"receive": 1, "dismount": 1, "mount": -1, "scrap": -1}.get(r["kind"])
     if sign is not None and any(v * sign < 0 for v in items.values()):
         return f"第 {i + 1} 行是{KIND_TEXT[r['kind']]}，件数变化的正负不对"
-    if r["kind"] in ("mount", "dismount") and not (isinstance(r.get("record"), str) and r["record"]):
-        return f"第 {i + 1} 行是{KIND_TEXT[r['kind']]}，要写夹具记录号"
+    if r["kind"] in ("mount", "dismount") and not (isinstance(r.get("record"), str) and r["record"]
+                                                    and isinstance(r.get("record_hash"), str) and len(r["record_hash"]) == 64):
+        return f"第 {i + 1} 行是{KIND_TEXT[r['kind']]}，要写夹具记录号和记录的 hash"
     if not (isinstance(r.get("operator"), str) and r["operator"].strip()):
         return f"第 {i + 1} 行没写操作人"
     return ""
@@ -86,7 +87,7 @@ def _check_line(i: int, r: Mapping, prev: str | None) -> str:
 def replay(lines: Sequence[Mapping]) -> dict[str, int]:
     """逐行相加得现有库存 {元件 id: 件数}（件数为 0 的不列）；台账不合格抛 InventoryError，写明第几行、什么问题"""
     stock: Counter = Counter()
-    mounted: set[str] = set()
+    mounted: dict[str, tuple[str, dict]] = {}          # 在用的记录号 → (记录 hash, 装的那行的件数)
     prev = None
     for i, r in enumerate(lines):
         why = _check_line(i, r, prev)
@@ -96,11 +97,15 @@ def replay(lines: Sequence[Mapping]) -> dict[str, int]:
         if kind == "mount":
             if rec in mounted:
                 raise InventoryError(f"第 {i + 1} 行：夹具记录 {rec} 已经装着，又装了一次")
-            mounted.add(rec)
+            mounted[rec] = (r["record_hash"], dict(r["items"]))
         elif kind == "dismount":
             if rec not in mounted:
                 raise InventoryError(f"第 {i + 1} 行：夹具记录 {rec} 没装着，却拆了")
-            mounted.discard(rec)
+            h, took = mounted.pop(rec)
+            if r["record_hash"] != h:
+                raise InventoryError(f"第 {i + 1} 行：拆的夹具记录 {rec} 与装上时不是同一份（记录 hash 不同）")
+            if dict(r["items"]) != {k: -v for k, v in took.items()}:
+                raise InventoryError(f"第 {i + 1} 行：拆下还库的件数与装上时扣的对不上（夹具记录 {rec}）")
         if kind == "count":
             counted = r.get("counted")
             if not isinstance(counted, Mapping) or not counted:
@@ -114,6 +119,31 @@ def replay(lines: Sequence[Mapping]) -> dict[str, int]:
                 raise InventoryError(f"第 {i + 1} 行（{KIND_TEXT[kind]}）以后元件 {k} 是 {stock[k]} 件：不能为负")
         prev = r["hash"]
     return {k: v for k, v in sorted(stock.items()) if v}
+
+
+def check_head(lines: Sequence[Mapping], head: Mapping | None) -> None:
+    """台账要接得上台账头（另存的最后一行序号和 hash）：防删掉最后几行、改了最后一行再重新封。
+    没有台账头时台账要是空的"""
+    if head is None:
+        if lines:
+            raise InventoryError("台账有内容，却没有台账头：台账头丢了，或台账被换过")
+        return
+    n, h = head.get("seq"), head.get("hash")
+    if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+        raise InventoryError("台账头格式不对")
+    if len(lines) != n:
+        raise InventoryError(f"台账有 {len(lines)} 行，台账头记的是 {n} 行：有行被删，或写到一半断了")
+    if n and lines[-1].get("hash") != h:
+        raise InventoryError("台账最后一行的 hash 与台账头对不上：最后一行被改过")
+
+
+def head_of(lines: Sequence[Mapping]) -> dict:
+    return {"seq": len(lines), "hash": lines[-1]["hash"] if lines else None}
+
+
+def used_ids(lines: Sequence[Mapping]) -> set[str]:
+    """台账里出现过的记录号（记录文件丢了也不再发这些号）"""
+    return {r["record"] for r in lines if r.get("record")}
 
 
 def state(lines: Sequence[Mapping], record_id: str) -> str:
@@ -182,7 +212,8 @@ def mount(lines, record: Mapping, operator: str, time: str, note: str = "") -> d
     short = {k: v - have.get(k, 0) for k, v in record["bom"].items() if v > have.get(k, 0)}
     if short:
         raise InventoryError(f"库存不够，装不了夹具 {record['id']}：" + "、".join(f"{k} 缺 {n} 件" for k, n in short.items()))
-    return _line(lines, "mount", {k: -v for k, v in record["bom"].items()}, operator, time, record=record["id"], note=note)
+    return _line(lines, "mount", {k: -v for k, v in record["bom"].items()}, operator, time, record=record["id"],
+                 record_hash=record["hash"], note=note)
 
 
 def dismount(lines, record: Mapping, operator: str, time: str, damaged: Mapping[str, int] | None = None,
@@ -196,7 +227,11 @@ def dismount(lines, record: Mapping, operator: str, time: str, damaged: Mapping[
     over = [k for k, v in damaged.items() if v > record["bom"].get(k, 0)]
     if over:
         raise InventoryError("报废的件不在这套夹具里、或比清单多：" + "、".join(over))
-    first = _line(lines, "dismount", dict(record["bom"]), operator, time, record=record["id"], note=note)
+    took = next(r for r in reversed(lines) if r.get("kind") == "mount" and r.get("record") == record["id"])
+    if took["record_hash"] != record["hash"]:
+        raise InventoryError(f"夹具记录 {record['id']} 与装上时的那份不一样（记录 hash 不同）：按装上时的那份拆")
+    first = _line(lines, "dismount", dict(record["bom"]), operator, time, record=record["id"], record_hash=record["hash"],
+                  note=note)
     if not damaged:
         return [first]
     return [first, _line([*lines, first], "scrap", {k: -v for k, v in damaged.items()}, operator, time,
@@ -217,14 +252,23 @@ def _r(x: float) -> float:
 
 def part_dict(part: P.PartDef, revision: str = "", features: Sequence[Mapping] | None = None) -> dict:
     d = {"name": part.name, "revision": revision, "boxes": [[_r(v) for v in (*b.lo, *b.hi)] for b in part.boxes],
-         "faces": [{"id": f.id, "origin": [_r(v) for v in f.origin], "normal": [_r(v) for v in f.normal],
-                    "outline": [[_r(v) for v in q] for q in f.outline]} for f in part.faces],
+         "faces": [_face_dict(f) for f in part.faces],
          "machined": list(part.machined)}
     if part.mass_kg is not None:
         d["mass_kg"] = part.mass_kg
     if features:
         d["features"] = [dict(x) for x in features]
     d["sha256"] = shape_sha(d)
+    return d
+
+
+def _face_dict(f) -> dict:
+    d = {"id": f.id, "origin": [_r(v) for v in f.origin], "normal": [_r(v) for v in f.normal],
+         "outline": [[_r(v) for v in q] for q in f.outline]}
+    if f.holes:
+        d["holes"] = [[[_r(v) for v in q] for q in h] for h in f.holes]
+    if f.machined:
+        d["machined"] = True
     return d
 
 
@@ -238,7 +282,8 @@ def part_from(d: Mapping) -> P.PartDef:
     from engine.workholding.faces import Face
 
     return P.PartDef(d["name"], [Box(tuple(b[:3]), tuple(b[3:])) for b in d["boxes"]],
-                     [Face.make(f["id"], f["origin"], f["normal"], f["outline"]) for f in d["faces"]],
+                     [Face.make(f["id"], f["origin"], f["normal"], f["outline"], f.get("holes", ()), bool(f.get("machined")))
+                      for f in d["faces"]],
                      tuple(d.get("machined", ())), d.get("mass_kg"))
 
 
@@ -259,8 +304,17 @@ def candidate_from(d: Mapping) -> P.Candidate:
 
 
 def settings_dict(s: P.Settings) -> dict:
-    """人给的数照存；没给的（None、0 个液压支撑、空压力表）不写"""
+    """人给的数照存（含 F3 的摩擦系数与出处、外载工况、要求的安全系数）；没给的（None、0 个液压支撑、空压力表）不写"""
     out = {}
+    fr = s.friction
+    if fr is not None and getattr(fr, "mu", None) is not None and getattr(fr, "source", None):
+        out["friction"] = {"mu": fr.mu, "source": fr.source}
+    if s.cases:
+        out["cases"] = [{"name": c.name, "loads": [{"name": ld.name, "force": [_r(v) for v in ld.force],
+                                                     "point": [_r(v) for v in ld.point], "scaled": bool(ld.scaled)}
+                                                    for ld in c.loads]} for c in s.cases]
+    if s.required_safety is not None:
+        out["required_safety"] = s.required_safety
     for k in SETTING_KEYS:
         v = getattr(s, k)
         if v is None or (k == "pressure_mpa" and not v) or (k == "work_supports" and not v):
@@ -291,6 +345,23 @@ def components_sha(bom: Mapping[str, int], comps: Mapping[str, Mapping], plates:
     return hashlib.sha256(canonical({k: allc[k] for k in sorted(bom)})).hexdigest()
 
 
+def settings_from(d: Mapping, base: P.Settings | None = None) -> P.Settings:
+    """记录里存的设置 → Settings（复核或复用时照用）"""
+    from dataclasses import replace
+
+    from engine.workholding.clamping import Friction, Load, LoadCase
+
+    ch = {k: d[k] for k in SETTING_KEYS if k in d}
+    if "friction" in d:
+        ch["friction"] = Friction(d["friction"]["mu"], d["friction"]["source"])
+    if "cases" in d:
+        ch["cases"] = tuple(LoadCase(c["name"], tuple(Load(x["name"], tuple(x["force"]), tuple(x["point"]), x["scaled"])
+                                                       for x in c["loads"])) for c in d["cases"])
+    if "required_safety" in d:
+        ch["required_safety"] = d["required_safety"]
+    return replace(base or P.Settings(), **ch)
+
+
 def build_record(record_id: str, part: P.PartDef, cand: P.Candidate, settings: P.Settings, ev: P.Evaluation,
                  comps: Mapping[str, Mapping], plates: Sequence[Mapping], released_by: str, time: str, *,
                  revision: str = "", features: Sequence[Mapping] | None = None, programs: Sequence[Mapping] = (),
@@ -319,16 +390,32 @@ def build_record(record_id: str, part: P.PartDef, cand: P.Candidate, settings: P
 
 
 def check_record(rec: Mapping) -> None:
-    """记录没被改过、格式对；不合格抛 InventoryError"""
+    """记录没被改过、要用到的字段齐、零件外形指纹对得上；不合格抛 InventoryError（格式全查由 kb 按 schema 做）"""
     if not isinstance(rec, Mapping) or rec.get("format") != RECORD_FORMAT:
         raise InventoryError(f"不是 {RECORD_FORMAT}")
-    if not intact(rec):
-        raise InventoryError(f"夹具记录 {rec.get('id')} 的 hash 与内容不符：记录被改过（要改只能出新版本）")
+    rid = rec.get("id")
+    try:
+        if not intact(rec):
+            raise InventoryError(f"夹具记录 {rid} 的 hash 与内容不符：记录被改过（要改只能出新版本）")
+    except (TypeError, ValueError) as exc:          # 有不能写成规范 JSON 的值（如非有限数）
+        raise InventoryError(f"夹具记录 {rid} 的内容不对：{exc}") from None
     bom = rec.get("bom")
-    if not isinstance(bom, Mapping) or not bom or not all(isinstance(v, int) and v >= 1 for v in bom.values()):
-        raise InventoryError(f"夹具记录 {rec.get('id')} 的元件清单不对")
-    if rec.get("part", {}).get("sha256") != shape_sha(rec["part"]):
-        raise InventoryError(f"夹具记录 {rec.get('id')} 的零件外形指纹与零件几何对不上")
+    if not isinstance(bom, Mapping) or not bom or not all(
+            isinstance(k, str) and k and isinstance(v, int) and not isinstance(v, bool) and v >= 1 for k, v in bom.items()):
+        raise InventoryError(f"夹具记录 {rid} 的元件清单不对")
+    part, asm = rec.get("part"), rec.get("assembly")
+    if not isinstance(part, Mapping) or not all(k in part for k in ("name", "boxes", "faces", "machined", "sha256")):
+        raise InventoryError(f"夹具记录 {rid} 的零件不全")
+    if not isinstance(asm, Mapping) or not isinstance(asm.get("columns"), list) or not isinstance(asm.get("plate"), str):
+        raise InventoryError(f"夹具记录 {rid} 的拼装结果不全")
+    if not isinstance(rec.get("candidate"), Mapping):
+        raise InventoryError(f"夹具记录 {rid} 没有候选")
+    try:
+        ok = part["sha256"] == shape_sha(part)
+    except (TypeError, ValueError) as exc:
+        raise InventoryError(f"夹具记录 {rid} 的零件几何不对：{exc}") from None
+    if not ok:
+        raise InventoryError(f"夹具记录 {rid} 的零件外形指纹与零件几何对不上")
 
 
 def new_version(old: Mapping, record_id: str, **build_args) -> dict:

@@ -125,7 +125,7 @@ class FixturePanel(QtWidgets.QDockWidget):
         try:
             fn()
             return True
-        except (ValueError, TypeError, IndexError, OSError) as exc:     # InventoryError 是 ValueError
+        except (ValueError, TypeError, IndexError, KeyError, OSError) as exc:     # InventoryError 是 ValueError
             self.status.setText(T(str(exc)))
             return False
         finally:
@@ -146,9 +146,25 @@ class FixturePanel(QtWidgets.QDockWidget):
         if self._guard(lambda: self.model.attach(Path(path), self.operator.text().strip() or None)):
             self.status.setText(T(f"已接企业目录：拼装用的件数改按库存台账（{len(self.model.records())} 份夹具记录）"))
 
-    def save_record(self) -> None:
+    def save_record(self, supersedes: str | None = None, ask: bool = True) -> None:
+        """存为记录；改旧记录时选它（存成新版本），留空是新记录"""
         who = self._who()
-        if who and self._guard(lambda: setattr(self, "_last", self.model.save_record(who))):
+        if not who:
+            return
+        if ask and supersedes is None:
+            try:
+                rows = [r for r in self.model.records() if not r[2].startswith("已被")]
+            except ValueError as exc:
+                self.status.setText(T(str(exc)))
+                return
+            items = [T("新记录")] + [T(f"{r[0]}：{r[1]}（{r[2]}）") for r in rows]
+            text, ok = QtWidgets.QInputDialog.getItem(self, T("存为记录"), T("改的是哪份旧记录（选“新记录”就是新的一份）"),
+                                                      items, 0, False)
+            if not ok:
+                return
+            k = items.index(text)
+            supersedes = rows[k - 1][0] if k > 0 else None
+        if self._guard(lambda: setattr(self, "_last", self.model.save_record(who, supersedes=supersedes))):
             self.status.setText(T(f"已存为夹具记录 {self._last}（存了就冻结，要改出新版本）"))
 
     def _record_choice(self, title: str, state: str | None, pick: int | None) -> str | None:
@@ -184,6 +200,8 @@ class FixturePanel(QtWidgets.QDockWidget):
         if self._guard(lambda: self.model.use_old(ms[k].record_id)):
             ru = self.model.reuse
             parts = [T(f"旧夹具 {ru.record_id}：{ru.kind}")]
+            if self.model.reuse.verdict == "unknown":
+                parts.append(T("缺数据，判不了；补齐后再校核"))
             if ru.changed:
                 parts.append(T("变了：") + "；".join(T(c) for c in ru.changed[:4]))
             if ru.notes and not ru.usable:

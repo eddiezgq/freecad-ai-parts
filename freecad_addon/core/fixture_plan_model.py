@@ -34,13 +34,14 @@ class PlanModel:
     all_plates: list = field(default_factory=list)   # 元件库里的全部底板（plates 只留在库的）
     matches: list = field(default_factory=list)      # 找旧夹具的结果（similar.Match）
     reuse: S.Reuse | None = None
+    file_stock: dict = field(default_factory=dict)   # 元件库文件里的件数（第一次接台账时按它入库）
 
     @classmethod
     def from_case(cls, part_file: Path, stock_file: Path | None = None) -> PlanModel:
         from assist import fixture_design as D
 
         plates, stock, comps, settings = D.load_stock(stock_file or D.CASES / "stock.json")
-        return cls(D.load_part(part_file), plates, stock, comps, settings)
+        return cls(D.load_part(part_file), plates, stock, comps, settings, file_stock=dict(stock))
 
     # ---------------------------------------------------------------- 候选
     @property
@@ -125,10 +126,12 @@ class PlanModel:
         st = FixtureStore(Path(root))
         if not self.all_plates:
             self.all_plates = list(self.plates)
+        if not self.file_stock:
+            self.file_stock = dict(self.stock)
         if not st.lines():
             if not (operator and operator.strip()):
                 raise ValueError("企业目录里还没有台账：第一次接要写操作人，程序按元件库文件的件数入库（底板每块 1 件）")
-            items = {**{k: v for k, v in self.stock.items() if v > 0}, **{p["id"]: 1 for p in self.all_plates}}
+            items = {**{k: v for k, v in self.file_stock.items() if v > 0}, **{p["id"]: 1 for p in self.all_plates}}
             st.receive(items, operator, "接台账：按元件库文件的件数入库，底板每块 1 件")
         self.store = st
         self._sync()
@@ -145,15 +148,18 @@ class PlanModel:
         self.plates = I.usable_plates(self.all_plates, have)
         self.evaluation = None
 
-    def save_record(self, released_by: str, revision: str = "", programs=(), features=None) -> str:
-        """当前候选校核通过才能存；存了就冻结。返回记录号"""
+    def save_record(self, released_by: str, revision: str = "", programs=(), features=None,
+                    supersedes: str | None = None) -> str:
+        """当前候选校核通过才能存；存了就冻结。supersedes 给旧记录号时存成它的新版本。返回记录号"""
         st = self._need_store()
         ev = self.evaluation
         if ev is None or self.candidate is None:
             raise ValueError("先校核，通过了才能存")
         rid = st.next_id()
+        version = int(st.record(supersedes)["version"]) + 1 if supersedes else 1
         rec = I.build_record(rid, self.part, self.candidate, self.settings, ev, self.comps, self.all_plates, released_by,
-                             _now(), revision=revision, features=features, programs=programs)
+                             _now(), revision=revision, features=features, programs=programs, version=version,
+                             supersedes=supersedes)
         st.save(rec)
         return rid
 
@@ -166,10 +172,12 @@ class PlanModel:
         self._sync()
 
     def records(self) -> list[tuple[str, str, str]]:
-        """记录表：记录号、零件、状态（已放行 / 在用 / 已拆）"""
+        """记录表：记录号、零件、状态（已放行 / 在用 / 已拆；被新版本取代的写明）"""
         st = self._need_store()
         lines = st.lines()
-        return [(r["id"], r["part"]["name"], I.STATE_TEXT[I.state(lines, r["id"])]) for r in st.records()]
+        by = st.superseded_by()
+        return [(r["id"], r["part"]["name"], f"已被 {by[r['id']]} 取代" if r["id"] in by
+                 else I.STATE_TEXT[I.state(lines, r["id"])]) for r in st.records()]
 
     def inventory_rows(self) -> list[tuple[str, int]]:
         """库存表：元件 id、在库件数（台账逐行相加；在用的已扣掉）"""
@@ -192,8 +200,8 @@ class PlanModel:
         rec = self._need_store().record(record_id)
         ru = S.reuse(rec, self.part, self.plates, self.stock, self.comps, self.settings)
         self.reuse = ru
-        if ru.candidate is not None:
-            self.candidates = [ru.candidate, *self.candidates]
+        if ru.candidate is not None:                   # 之前从旧夹具换过来的候选去掉，不重复堆
+            self.candidates = [ru.candidate, *(c for c in self.candidates if not c.reason.startswith("由旧夹具换过来"))]
             self.current = 0
             self.evaluation = ru.evaluation
         return ru

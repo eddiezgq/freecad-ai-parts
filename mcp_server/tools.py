@@ -672,7 +672,7 @@ def fixture_stock(enterprise_dir: str) -> dict:
 
     def run():
         lines = st.lines()
-        return {"stock": I.replay(lines), "lines": len(lines),
+        return {"stock": I.replay(lines), "lines": len(lines), "ignored_files": st.stray_files(),
                 "records": [{"id": r["id"], "part": r["part"]["name"], "version": r["version"],
                              "state": I.state(lines, r["id"])} for r in st.records()]}
     return _inv(run)
@@ -691,7 +691,7 @@ def fixture_dismount(enterprise_dir: str, record_id: str, operator: str, damaged
 
 
 def fixture_save_record(enterprise_dir: str, element_file: str, part: dict, candidate: dict, released_by: str,
-                        revision: str = "") -> dict:
+                        revision: str = "", supersedes: str | None = None) -> dict:
     """按台账的库存校核候选；通过了存成夹具记录（冻结），没通过返回原因、不存"""
     from engine.fixture import inventory as I
     from engine.fixture import plan as P
@@ -710,7 +710,9 @@ def fixture_save_record(enterprise_dir: str, element_file: str, part: dict, cand
     def run():
         from kb.fixture_store import now
 
-        rec = I.build_record(st.next_id(), pd, cand, settings, ev, comps, allp, released_by, now(), revision=revision)
+        version = int(st.record(supersedes)["version"]) + 1 if supersedes else 1
+        rec = I.build_record(st.next_id(), pd, cand, settings, ev, comps, allp, released_by, now(), revision=revision,
+                             version=version, supersedes=supersedes)
         st.save(rec)
         return {"saved": rec["id"], "verdict": "pass", "bom": rec["bom"], "steps": rec["assembly"]["steps"]}
     return _inv(run)
@@ -733,7 +735,8 @@ def fixture_find_old(enterprise_dir: str, element_file: str, part: dict, top: in
         if reuse_first and ms:
             plates, _allp, stock, comps, settings = _fixture_lib(element_file, st)
             ru = S.reuse(st.record(ms[0].record_id), pd, plates, stock, comps, settings)
-            out["reuse"] = {"record": ru.record_id, "kind": ru.kind, "usable": ru.usable, "changed": ru.changed,
+            out["reuse"] = {"record": ru.record_id, "kind": ru.kind, "verdict": ru.verdict, "usable": ru.usable,
+                            "changed": ru.changed,
                             "notes": ru.notes,
                             "candidate": I.candidate_dict(ru.candidate) if ru.candidate else None,
                             "steps": list(ru.evaluation.assembly.steps) if ru.usable else []}

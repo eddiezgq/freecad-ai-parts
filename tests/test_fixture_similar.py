@@ -162,3 +162,48 @@ def test_workbench_flow_with_the_enterprise_folder(tmp_path):
     assert ru.usable and v.candidate is ru.candidate and v.evaluation.passed
     rid2 = v.save_record("李工", revision="A")
     assert rid2 == "FX-0002"
+
+
+
+# ---------------------------------------------------------------- 独立审查查出的情形
+def test_missing_data_gives_cannot_tell_not_cannot_reuse(records):
+    from dataclasses import replace
+
+    ru = S.reuse(records["box-b"], part("box-b"), PLATES, STOCK, COMPS, replace(SETTINGS, clamp_margin_mm=None))
+    assert ru.kind == S.KIND_UNKNOWN and ru.verdict == "unknown" and not ru.usable
+
+
+def test_when_both_rounds_fail_the_reason_is_from_the_whole_stock_round(records):
+    rec = records["box-b"]
+    empty = {k: 0 for k in STOCK}
+    ru = S.reuse(rec, part("box-b"), PLATES, empty, COMPS, SETTINGS)
+    assert ru.kind == S.KIND_NONE and ru.stock == empty and ru.evaluation is not None
+
+
+def test_a_changed_element_library_is_noted(records):
+    import copy
+
+    comps = copy.deepcopy(COMPS)
+    k = next(k for k in records["box-c"]["bom"] if k in comps)
+    comps[k]["params"]["height_mm"]["value"] += 0.0                 # 值不变、指纹不变
+    assert not any("元件库改过" in n for n in S.reuse(records["box-c"], part("box-c"), PLATES, STOCK, comps, SETTINGS).notes)
+    comps[k]["name"] = comps[k].get("name", "") + "（改过）"
+    assert any("元件库改过" in n for n in S.reuse(records["box-c"], part("box-c"), PLATES, STOCK, comps, SETTINGS).notes)
+
+
+def test_bad_hole_diameter_is_refused():
+    with pytest.raises(ValueError, match="孔径"):
+        S.describe(part("box-b"), [{"type": "hole", "d": 0}])
+
+
+def test_using_an_old_fixture_twice_does_not_stack_candidates(tmp_path):
+    from assist import fixture_design as D
+
+    m = PlanModel.from_case(D.CASES / "box-c.json")
+    m.attach(tmp_path, "张工")
+    m.set_candidates([HUMAN["box-c"]])
+    m.check()
+    rid = m.save_record("李工")
+    m.use_old(rid)
+    m.use_old(rid)
+    assert len(m.candidates) == 2

@@ -196,5 +196,127 @@ def test_store_rejects_unsafe_record_ids_and_missing_supersedes(tmp_path):
         st.record("../x")
     rec = record()
     v2 = I.sealed({**rec, "id": "FX-0002", "version": 2, "supersedes": "FX-0001"})
-    with pytest.raises(I.InventoryError, match="不存在"):
+    with pytest.raises(I.InventoryError, match="没有夹具记录 FX-0001"):
         st.save(v2)
+
+
+# ---------------------------------------------------------------- 独立审查查出的情形（ADR-0164 第 7 步实施记录）
+def test_dismount_must_return_exactly_what_was_mounted_with_the_same_record():
+    lines = first_lines()
+    a = record("box-a", "FX-0001")
+    b = record("box-b", "FX-0001")                               # 同号、内容不同（记录文件丢了又存了一份）
+    lines.append(I.mount(lines, a, "王工", T0))
+    with pytest.raises(I.InventoryError, match="不一样"):
+        I.dismount(lines, b, "王工", T0)
+    forged = I.seal({"format": I.LEDGER_FORMAT, "seq": 3, "time": T0, "operator": "王工", "kind": "dismount",
+                     "items": {k: -10 * v for k, v in lines[-1]["items"].items()}, "record": a["id"],
+                     "record_hash": a["hash"]}, lines[-1]["hash"])
+    with pytest.raises(I.InventoryError, match="对不上"):
+        I.replay([*lines, forged])
+    other = I.seal({**forged, "items": {k: -v for k, v in lines[-1]["items"].items()}, "record_hash": b["hash"]},
+                   lines[-1]["hash"])
+    with pytest.raises(I.InventoryError, match="不是同一份"):
+        I.replay([*lines, other])
+
+
+def test_truncating_or_resealing_the_last_lines_is_caught_by_the_head(tmp_path):
+    st = FixtureStore(tmp_path)
+    st.receive({**STOCK, **{p["id"]: 1 for p in PLATES}}, "张工")
+    st.save(record())
+    st.mount("FX-0001", "王工")
+    raw = st.ledger_path.read_text(encoding="utf-8").splitlines()
+    st.ledger_path.write_text(raw[0] + "\n", encoding="utf-8")        # 删掉最后一行（装的那行）
+    with pytest.raises(I.InventoryError, match="台账头"):
+        st.stock()
+    last = json.loads(raw[1])
+    last["operator"] = "别人"
+    resealed = I.seal(last, last["prev"])                              # 改了最后一行再重新封
+    st.ledger_path.write_text(raw[0] + "\n" + json.dumps(resealed, ensure_ascii=False) + "\n", encoding="utf-8")
+    with pytest.raises(I.InventoryError, match="最后一行"):
+        st.stock()
+
+
+def test_ids_are_never_reused_and_bad_files_are_named_not_crashing(tmp_path):
+    st = FixtureStore(tmp_path)
+    st.receive({**STOCK, **{p["id"]: 1 for p in PLATES}}, "张工")
+    st.save(record())
+    st.mount("FX-0001", "王工")
+    (st.records_dir / "FX-0001.json").unlink()                        # 记录文件丢了
+    assert st.next_id() == "FX-0002"
+    with pytest.raises(I.InventoryError, match="用过"):
+        st.save(record("box-b", "FX-0001"))
+    (st.records_dir / "FX-0003.json").write_text("{", encoding="utf-8")
+    with pytest.raises(I.InventoryError, match="读不了"):
+        st.record("FX-0003")
+    (st.records_dir / "FX-0003.json").unlink()
+    broken = I.sealed({**record("box-b", "FX-0004"), "part": {"name": "x"}})
+    (st.records_dir / "FX-0004.json").write_text(json.dumps(broken, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(I.InventoryError, match="零件不全"):
+        st.record("FX-0004")
+    (st.records_dir / "FX-0004.json").unlink()
+    (st.records_dir / "FX-0001 copy.json").write_text("{}", encoding="utf-8")
+    assert st.stray_files() == ["FX-0001 copy.json"] and st.records() == []
+    bool_bom = I.sealed({**record("box-b", "FX-0005"), "bom": {"x": True}})
+    with pytest.raises(I.InventoryError, match="元件清单"):
+        I.check_record(bool_bom)
+
+
+def test_versions_do_not_fork_and_superseded_records_cannot_be_mounted(tmp_path):
+    st = FixtureStore(tmp_path)
+    st.receive({**STOCK, **{p["id"]: 1 for p in PLATES}}, "张工")
+    st.save(record())
+    ev = P.evaluate(HUMAN["box-b"], part("box-b"), PLATES, STOCK, COMPS, SETTINGS)
+    kw = {"part": part("box-b"), "cand": HUMAN["box-b"], "settings": SETTINGS, "ev": ev, "comps": COMPS, "plates": PLATES,
+          "released_by": "李工", "time": T0}
+    v2 = I.new_version(st.record("FX-0001"), "FX-0002", **kw)
+    st.save(v2)
+    with pytest.raises(I.InventoryError, match="已被 FX-0002 取代"):
+        st.save(I.new_version(st.record("FX-0001"), "FX-0003", **kw))
+    with pytest.raises(I.InventoryError, match="加 1"):
+        st.save(I.build_record("FX-0003", **kw, version=5, supersedes="FX-0002"))
+    with pytest.raises(I.InventoryError, match="取代，不能再装"):
+        st.mount("FX-0001", "王工")
+    st.mount("FX-0002", "王工")
+
+
+def test_two_processes_writing_at_once_do_not_break_the_ledger(tmp_path):
+    import multiprocessing as mp
+
+    FixtureStore(tmp_path).receive({"x": 1}, "张工")
+    ctx = mp.get_context("fork")
+    ps = [ctx.Process(target=_receive_many, args=(str(tmp_path), k)) for k in range(4)]
+    for p in ps:
+        p.start()
+    for p in ps:
+        p.join(60)
+    st = FixtureStore(tmp_path)
+    assert len(st.lines()) == 1 + 4 * 5 and st.stock()["x"] == 21
+
+
+def _receive_many(root, k):
+    st = FixtureStore(__import__("pathlib").Path(root))
+    for _ in range(5):
+        st.receive({"x": 1}, f"工{k}")
+
+
+def test_f3_inputs_and_face_holes_are_kept_in_the_record():
+    from dataclasses import replace
+
+    from engine.workholding.clamping import Friction, Load, LoadCase
+
+    s = replace(SETTINGS, friction=Friction(0.15, "手册"), required_safety=2.0,
+                cases=(LoadCase("铣削", (Load("切削力", (100.0, 0.0, -50.0), (10.0, 20.0, 60.0)),)),))
+    d = I.settings_dict(s)
+    assert d["friction"] == {"mu": 0.15, "source": "手册"} and d["required_safety"] == 2.0 and d["cases"][0]["name"] == "铣削"
+    back = I.settings_from(d)
+    assert back.friction == s.friction and back.cases == s.cases and back.slide_mm == s.slide_mm
+    from engine.workholding.faces import Face
+
+    pt = part("box-b")
+    top = next(f for f in pt.faces if f.id == "top")
+    holed = Face.make("top", top.origin, top.normal, top.outline, [((50, 50, 60), (60, 50, 60), (60, 60, 60))], True)
+    pt2 = P.PartDef(pt.name, pt.boxes, [holed if f.id == "top" else f for f in pt.faces], pt.machined, pt.mass_kg)
+    d2 = I.part_dict(pt2)
+    assert d2["sha256"] != I.part_dict(pt)["sha256"]
+    f2 = next(f for f in I.part_from(d2).faces if f.id == "top")
+    assert f2.holes and f2.machined
