@@ -20,12 +20,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # 运行时要的全部内容（相对仓库根）。data/raw、数据库、数字工厂、开发脚本不进包。
 PACKAGES = ("freecad_addon", "engine", "kb", "analysis", "assist", "mcp_server", "llm_gateway", "ingest", "licensing")
-DATA = ("schema", "data/library", "data/taxonomy", "data/sources.yaml", "tests/golden", "tests/recordings/requirement",
+DATA = ("schema", "data/library", "data/taxonomy", "data/templates", "data/sources.yaml", "tests/golden", "tests/recordings/requirement",
         "tests/recordings/design", "examples/ai-design/ls-upper-shaft/requirement.txt",   # AI 设计零件的示例与回放（ADR-0100 42.4）
         "tests/recordings/joint_design", "examples/ai-design/cobot-j2/requirement.txt",    # 关节空心轴的示例与回放（42.5 第 7 步）
         "examples/robots", "tests/recordings/robot_design",   # AI 设计整机三个示例（机械臂、两个龙门）的案例与回放（ADR-0115 44.5.5 第三步）
         "tests/gui/gui_panel_check.py",               # 在问渠 CAD 里真的打开 AI 设计面板（42.4 之三，tests-wqcad.ps1 用）
         "LICENSE", "NOTICE")
+# data/templates：开源整机模板索引（ADR-0142 第 8 节）。原来漏了，装好的问渠 CAD 里零件库看不到整机模板、存盘重开恢复不了
+# （0.7.3 WidowX 250 录屏时查出）
 MANIFEST = "BUNDLE.json"
 
 _IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".pytest_cache")
