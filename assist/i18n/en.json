@@ -5194,5 +5194,14 @@
 "改标记点": "Edit marker",
 "与零件比对只看从上往下看得到的面：侧面倒扣、陡壁（坡度陡于 63°）处的过切 / 残留没有比对": "The comparison with the part only covers faces visible from above: overcut and leftover stock on undercuts and steep walls (steeper than 63°) were not compared",
 "残留：{} 格比零件高，最多 {} mm（开粗留的余量、刀够不到的转角或曲面残高）": "Leftover stock: {} cells above the part, at most {} mm (roughing allowance, corners the tool cannot reach, or surface cusps)",
-"机架（地面）": "Ground"
+"机架（地面）": "Ground",
+"轨迹线（JSON）": "Traces (JSON)",
+" 帧": " frames",
+"先在三维视图里选零件上的一个顶点或标记点：画出它走过的路径，边算边长；随文档保存": "Select a vertex or marker on a part in the 3D view first: draws the path it travels, growing while computing; saved with the document",
+"加了轨迹线；算完或回放时画出来。": "Trace added; it is drawn after computing or during playback.",
+"加轨迹线": "Add trace",
+"清除轨迹线": "Clear traces",
+"运动零件在几个时刻的样子叠在三维里，越早越淡；当前帧照常动": "Moving parts at several instants overlaid in 3D, earlier ones fainter; the current frame still moves",
+"频闪图": "Multi-frame overlay",
+"频闪图（临时，清除时删掉）": "Multi-frame overlay (temporary, deleted when cleared)"
 }
