@@ -148,3 +148,25 @@ def smallest_singular(rows: Sequence[Sequence[float]]) -> float:
     n = len(rows[0])
     ata = [[sum(r[i] * r[j] for r in rows) for j in range(n)] for i in range(n)]
     return math.sqrt(max(0.0, sym_eigenvalues(ata)[0]))
+
+
+def solve(rows: Sequence[Sequence[float]], rhs: Sequence[Sequence[float]]) -> list[list[float]]:
+    """解 A·X = B（A 方阵，B 每行对应 A 的一行、可多列）：列主元高斯消去。A 奇异时报错。"""
+    n = len(rows)
+    if any(len(r) != n for r in rows) or len(rhs) != n:
+        raise ValueError("solve：A 要是方阵，B 的行数与 A 相同")
+    k = len(rhs[0]) if n else 0
+    m = [list(map(float, r)) + list(map(float, b)) for r, b in zip(rows, rhs, strict=True)]
+    big = max((abs(x) for r in rows for x in r), default=0.0) or 1.0
+    for c in range(n):
+        p = max(range(c, n), key=lambda i: abs(m[i][c]))
+        if abs(m[p][c]) <= TOL * big:
+            raise ValueError("solve：矩阵奇异")
+        m[c], m[p] = m[p], m[c]
+        piv = m[c][c]
+        m[c] = [x / piv for x in m[c]]
+        for i in range(n):
+            if i != c and m[i][c] != 0.0:
+                f = m[i][c]
+                m[i] = [a - f * b for a, b in zip(m[i], m[c], strict=True)]
+    return [r[n:n + k] for r in m]

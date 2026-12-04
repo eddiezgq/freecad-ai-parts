@@ -1,0 +1,746 @@
+{
+ "g6": {
+  "format": "f7-demo/1",
+  "part": "WQ-LS 机壳上件（机头、机臂、立柱）",
+  "pin_fit": "g6",
+  "setups": {
+   "A": "卧式加工中心：接合面三点 + 一面两销，镗轴承孔（基准 B）、止口、电机法兰面（示例工序）",
+   "B": "立式加工中心：同样定位，镗针杆孔（示例工序）"
+  },
+  "supports": {
+   "s1": [
+    292.0,
+    100.0,
+    0.0
+   ],
+   "s2": [
+    292.0,
+    -48.0,
+    0.0
+   ],
+   "s3": [
+    400.0,
+    25.0,
+    0.0
+   ]
+  },
+  "pins": {
+   "round": [
+    315.8,
+    7.0,
+    6.0
+   ],
+   "diamond": [
+    380.2,
+    47.0,
+    6.0
+   ]
+  },
+  "geometry": {
+   "pin_span_mm": 75.81134479746417,
+   "needle_to_pin_mm": 315.8775712202435,
+   "needle_axis": [
+    [
+     0.0,
+     0.0,
+     41.0
+    ],
+    [
+     0.0,
+     0.0,
+     204.0
+    ]
+   ]
+  },
+  "rule": "教材经验判据：定位误差不超过工序公差的三分之一，给加工和测量留余地（ADR-0164 第 13.2.1 节第 2 条，Eddie 2026-12-04 定）",
+  "results": [
+   {
+    "id": "C1",
+    "balloon": 1,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C2",
+    "balloon": 2,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C3",
+    "balloon": 3,
+    "type": "geometric",
+    "symbol": "coaxiality",
+    "tolerance_mm": 0.02,
+    "kind": "location_diameter",
+    "note": "要素和基准 B 同在工序 A 加工，定位误差为 0",
+    "status": "pass",
+    "message": "C3：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+    "delta_d_mm": 0.0,
+    "lower_mm": null,
+    "rss_mm": null,
+    "missing": [],
+    "contributions": []
+   },
+   {
+    "id": "C4",
+    "balloon": 4,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C5",
+    "balloon": 5,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C6",
+    "balloon": 6,
+    "type": "geometric",
+    "symbol": "perpendicularity",
+    "tolerance_mm": 0.02,
+    "kind": "orientation_diameter",
+    "note": "基准 A 在下件上：这里只算本件一段（针杆孔对接合面三个支承点定的平面）；装配时上件贴在下件上靠的是整个接合面，和三点支承的差别、下件那一段、两件之间的尺寸链，在第 13.5 节合起来算",
+    "status": "warn",
+    "message": "C6：基准 A 在下件上，只算了本件一段：至少 0.07546 mm（公差 0.02）；全链在第 13.5 节算",
+    "delta_d_mm": null,
+    "lower_mm": 0.0754629701465051,
+    "rss_mm": null,
+    "missing": [
+     "支承面等高公差，B 阶段夹具设计定（3 处）"
+    ],
+    "contributions": [
+     [
+      "工件/接合面@s3",
+      0.037731
+     ],
+     [
+      "工件/接合面@s2",
+      0.033522
+     ],
+     [
+      "工件/接合面@s1",
+      0.033234
+     ]
+    ]
+   },
+   {
+    "id": "C7",
+    "balloon": 7,
+    "type": "geometric",
+    "symbol": "position",
+    "tolerance_mm": 0.05,
+    "kind": "location_diameter",
+    "note": "针杆孔在工序 B 加工，基准 B 在工序 A：两道工序的定位误差叠加（ΔB + ΔY）",
+    "status": "fail",
+    "message": "C7：缺的数按 0 算，定位误差已有 0.2996 mm，超过公差 0.05 mm（缺：支承面等高公差，B 阶段夹具设计定（6 处）；夹具销位置度，B 阶段夹具设计定（2 处）；削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）；夹具两销中心距与位置公差，B 阶段夹具设计定（2 处））",
+    "delta_d_mm": null,
+    "lower_mm": 0.2996484138496243,
+    "rss_mm": null,
+    "missing": [
+     "支承面等高公差，B 阶段夹具设计定（6 处）",
+     "夹具销位置度，B 阶段夹具设计定（2 处）",
+     "削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）",
+     "夹具两销中心距与位置公差，B 阶段夹具设计定（2 处）"
+    ],
+    "contributions": [
+     [
+      "B/P1",
+      0.149824
+     ],
+     [
+      "A/P1",
+      0.149824
+     ]
+    ],
+    "inverse": {
+     "limit_mm": 0.016666666666666666,
+     "ideal_fixture_mm": 0.2996484138496243,
+     "pin_x1max_needed_mm": 0.0016130014743141027,
+     "hole_tolerance_mm": 0.015,
+     "feasible_with_pins": false
+    }
+   },
+   {
+    "id": "C8",
+    "balloon": 8,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C9",
+    "balloon": 9,
+    "type": "geometric",
+    "symbol": "coaxiality",
+    "tolerance_mm": 0.03,
+    "kind": "location_diameter",
+    "note": "与基准 B 同在工序 A；掉头分度误差归第 13.5 节",
+    "status": "pass",
+    "message": "C9：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+    "delta_d_mm": 0.0,
+    "lower_mm": null,
+    "rss_mm": null,
+    "missing": [],
+    "contributions": []
+   },
+   {
+    "id": "C10",
+    "balloon": 10,
+    "type": "geometric",
+    "symbol": "perpendicularity",
+    "tolerance_mm": 0.02,
+    "kind": "orientation",
+    "note": "与基准 B 同在工序 A，定位误差为 0",
+    "status": "pass",
+    "message": "C10：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+    "delta_d_mm": 0.0,
+    "lower_mm": null,
+    "rss_mm": 0.0,
+    "missing": [],
+    "contributions": []
+   },
+   {
+    "id": "C11",
+    "balloon": 11,
+    "type": "geometric",
+    "symbol": "flatness",
+    "tolerance_mm": 0.1,
+    "kind": "-",
+    "note": "形状公差不带基准，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：形状公差不带基准，与定位无关"
+   },
+   {
+    "id": "C12",
+    "balloon": 12,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C13",
+    "balloon": 13,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C14",
+    "balloon": 14,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C15",
+    "balloon": 15,
+    "type": "geometric",
+    "symbol": "flatness",
+    "tolerance_mm": 0.05,
+    "kind": "-",
+    "note": "形状公差不带基准，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：形状公差不带基准，与定位无关"
+   },
+   {
+    "id": "C16",
+    "balloon": 16,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C17",
+    "balloon": 17,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C18",
+    "balloon": 18,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C19",
+    "balloon": 19,
+    "type": "general_tolerance",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "通则，逐尺寸另算",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：通则，逐尺寸另算"
+   },
+   {
+    "id": "C20",
+    "balloon": 20,
+    "type": "casting_tolerance",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "毛坯公差，铸造保证",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：毛坯公差，铸造保证"
+   },
+   {
+    "id": "C21",
+    "balloon": 21,
+    "type": "note",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "说明",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：说明"
+   }
+  ],
+  "alternatives": [
+   {
+    "what": "针杆孔与轴承孔同一次装夹加工（卧式加工中心，接合面靠角铁、零件 y 向朝上，B 轴转 90° 镗针杆孔）",
+    "c7_delta_d_mm": 0.0,
+    "note": "定位误差为 0；剩下 B 轴分度误差，在第 13.5 节精度预算里算；刀具能不能够到、会不会碰角铁，B1 用 F4 核对"
+   }
+  ]
+ },
+ "h6": {
+  "format": "f7-demo/1",
+  "part": "WQ-LS 机壳上件（机头、机臂、立柱）",
+  "pin_fit": "h6",
+  "setups": {
+   "A": "卧式加工中心：接合面三点 + 一面两销，镗轴承孔（基准 B）、止口、电机法兰面（示例工序）",
+   "B": "立式加工中心：同样定位，镗针杆孔（示例工序）"
+  },
+  "supports": {
+   "s1": [
+    292.0,
+    100.0,
+    0.0
+   ],
+   "s2": [
+    292.0,
+    -48.0,
+    0.0
+   ],
+   "s3": [
+    400.0,
+    25.0,
+    0.0
+   ]
+  },
+  "pins": {
+   "round": [
+    315.8,
+    7.0,
+    6.0
+   ],
+   "diamond": [
+    380.2,
+    47.0,
+    6.0
+   ]
+  },
+  "geometry": {
+   "pin_span_mm": 75.81134479746417,
+   "needle_to_pin_mm": 315.8775712202435,
+   "needle_axis": [
+    [
+     0.0,
+     0.0,
+     41.0
+    ],
+    [
+     0.0,
+     0.0,
+     204.0
+    ]
+   ]
+  },
+  "rule": "教材经验判据：定位误差不超过工序公差的三分之一，给加工和测量留余地（ADR-0164 第 13.2.1 节第 2 条，Eddie 2026-12-04 定）",
+  "results": [
+   {
+    "id": "C1",
+    "balloon": 1,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C2",
+    "balloon": 2,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C3",
+    "balloon": 3,
+    "type": "geometric",
+    "symbol": "coaxiality",
+    "tolerance_mm": 0.02,
+    "kind": "location_diameter",
+    "note": "要素和基准 B 同在工序 A 加工，定位误差为 0",
+    "status": "pass",
+    "message": "C3：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+    "delta_d_mm": 0.0,
+    "lower_mm": null,
+    "rss_mm": null,
+    "missing": [],
+    "contributions": []
+   },
+   {
+    "id": "C4",
+    "balloon": 4,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C5",
+    "balloon": 5,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C6",
+    "balloon": 6,
+    "type": "geometric",
+    "symbol": "perpendicularity",
+    "tolerance_mm": 0.02,
+    "kind": "orientation_diameter",
+    "note": "基准 A 在下件上：这里只算本件一段（针杆孔对接合面三个支承点定的平面）；装配时上件贴在下件上靠的是整个接合面，和三点支承的差别、下件那一段、两件之间的尺寸链，在第 13.5 节合起来算",
+    "status": "warn",
+    "message": "C6：基准 A 在下件上，只算了本件一段：至少 0.07546 mm（公差 0.02）；全链在第 13.5 节算",
+    "delta_d_mm": null,
+    "lower_mm": 0.0754629701465051,
+    "rss_mm": null,
+    "missing": [
+     "支承面等高公差，B 阶段夹具设计定（3 处）"
+    ],
+    "contributions": [
+     [
+      "工件/接合面@s3",
+      0.037731
+     ],
+     [
+      "工件/接合面@s2",
+      0.033522
+     ],
+     [
+      "工件/接合面@s1",
+      0.033234
+     ]
+    ]
+   },
+   {
+    "id": "C7",
+    "balloon": 7,
+    "type": "geometric",
+    "symbol": "position",
+    "tolerance_mm": 0.05,
+    "kind": "location_diameter",
+    "note": "针杆孔在工序 B 加工，基准 B 在工序 A：两道工序的定位误差叠加（ΔB + ΔY）",
+    "status": "fail",
+    "message": "C7：缺的数按 0 算，定位误差已有 0.248 mm，超过公差 0.05 mm（缺：支承面等高公差，B 阶段夹具设计定（6 处）；夹具销位置度，B 阶段夹具设计定（2 处）；削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）；夹具两销中心距与位置公差，B 阶段夹具设计定（2 处））",
+    "delta_d_mm": null,
+    "lower_mm": 0.24798489422038889,
+    "rss_mm": null,
+    "missing": [
+     "支承面等高公差，B 阶段夹具设计定（6 处）",
+     "夹具销位置度，B 阶段夹具设计定（2 处）",
+     "削边销宽度 b（标准表或样本）和两孔中心距公差 δLK（加工要求里没有）（2 处）",
+     "夹具两销中心距与位置公差，B 阶段夹具设计定（2 处）"
+    ],
+    "contributions": [
+     [
+      "B/P1",
+      0.123992
+     ],
+     [
+      "A/P1",
+      0.123992
+     ]
+    ],
+    "inverse": {
+     "limit_mm": 0.016666666666666666,
+     "ideal_fixture_mm": 0.24798489422038889,
+     "pin_x1max_needed_mm": 0.0016130014743141027,
+     "hole_tolerance_mm": 0.015,
+     "feasible_with_pins": false
+    }
+   },
+   {
+    "id": "C8",
+    "balloon": 8,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C9",
+    "balloon": 9,
+    "type": "geometric",
+    "symbol": "coaxiality",
+    "tolerance_mm": 0.03,
+    "kind": "location_diameter",
+    "note": "与基准 B 同在工序 A；掉头分度误差归第 13.5 节",
+    "status": "pass",
+    "message": "C9：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+    "delta_d_mm": 0.0,
+    "lower_mm": null,
+    "rss_mm": null,
+    "missing": [],
+    "contributions": []
+   },
+   {
+    "id": "C10",
+    "balloon": 10,
+    "type": "geometric",
+    "symbol": "perpendicularity",
+    "tolerance_mm": 0.02,
+    "kind": "orientation",
+    "note": "与基准 B 同在工序 A，定位误差为 0",
+    "status": "pass",
+    "message": "C10：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+    "delta_d_mm": 0.0,
+    "lower_mm": null,
+    "rss_mm": 0.0,
+    "missing": [],
+    "contributions": []
+   },
+   {
+    "id": "C11",
+    "balloon": 11,
+    "type": "geometric",
+    "symbol": "flatness",
+    "tolerance_mm": 0.1,
+    "kind": "-",
+    "note": "形状公差不带基准，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：形状公差不带基准，与定位无关"
+   },
+   {
+    "id": "C12",
+    "balloon": 12,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C13",
+    "balloon": 13,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C14",
+    "balloon": 14,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C15",
+    "balloon": 15,
+    "type": "geometric",
+    "symbol": "flatness",
+    "tolerance_mm": 0.05,
+    "kind": "-",
+    "note": "形状公差不带基准，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：形状公差不带基准，与定位无关"
+   },
+   {
+    "id": "C16",
+    "balloon": 16,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C17",
+    "balloon": 17,
+    "type": "fit",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "尺寸本身由刀具和加工保证，与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：尺寸本身由刀具和加工保证，与定位无关"
+   },
+   {
+    "id": "C18",
+    "balloon": 18,
+    "type": "roughness",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "粗糙度与定位无关",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：粗糙度与定位无关"
+   },
+   {
+    "id": "C19",
+    "balloon": 19,
+    "type": "general_tolerance",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "通则，逐尺寸另算",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：通则，逐尺寸另算"
+   },
+   {
+    "id": "C20",
+    "balloon": 20,
+    "type": "casting_tolerance",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "毛坯公差，铸造保证",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：毛坯公差，铸造保证"
+   },
+   {
+    "id": "C21",
+    "balloon": 21,
+    "type": "note",
+    "symbol": null,
+    "tolerance_mm": null,
+    "kind": "-",
+    "note": "说明",
+    "status": "pass",
+    "delta_d_mm": 0.0,
+    "message": "与定位无关：说明"
+   }
+  ],
+  "alternatives": [
+   {
+    "what": "针杆孔与轴承孔同一次装夹加工（卧式加工中心，接合面靠角铁、零件 y 向朝上，B 轴转 90° 镗针杆孔）",
+    "c7_delta_d_mm": 0.0,
+    "note": "定位误差为 0；剩下 B 轴分度误差，在第 13.5 节精度预算里算；刀具能不能够到、会不会碰角铁，B1 用 F4 核对"
+   }
+  ]
+ }
+}
