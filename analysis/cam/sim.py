@@ -1040,7 +1040,9 @@ def _seg_points(a, b, step):
 
 def _trail(cut, zc, trail_deg):
     """外圆刀刀尖右边（+Z 一侧）的刀体：副切削刃从刀尖往 +Z 抬 trail_deg（副偏角，ADR-0106 C4a）；没给就按 0（刀尖右边整个都是刀，最保守）。
-    只用在往卡盘方向（−Z）走的段上（仿形下坡靠它）；车端面、退刀照旧按 0"""
+    刀片几何与走刀方向无关：给了就对所有走刀方向都用（书 7 章④，M49 P1 包 B；原来只用在 −Z 走刀上，+X、+Z 退刀和凹槽里的下刀把右边“切平”，报假过切）。
+    例外：走到中心线以下的段（车端面车过中心、在那里退刀）仍按 0——按副偏角，车过中心的量不够时中心会留一个小锥，
+    要车过多少另按副偏角定（书 7 章④余项，待做）"""
     if not trail_deg or trail_deg <= 0:
         return np.minimum.accumulate(cut)
     tn = math.tan(math.radians(min(float(trail_deg), 89.0)))
@@ -1141,13 +1143,13 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
             elif rn > 0:                                  # 外圆刀刀尖圆弧：圆心 = 假想刀尖 + (rε, rε)，切到圆的下半边
                 k, rr = _nose_envelope(pts[:, 0] + rn, pts[:, 1] + rn, rn, z0, h, n, upper=False)
                 np.minimum.at(cut, k, rr)
-                cut = _trail(cut, zc, tl.get("trail_deg") if b[0] < a[0] - 1e-9 else None)
+                cut = _trail(cut, zc, tl.get("trail_deg") if min(a[1], b[1]) >= 0 else None)
             else:
                 k = idx_of(pts[:, 0])
                 ok = (k >= 0) & (k < n)
                 np.minimum.at(cut, k[ok], pts[ok, 1])
                 if kind == "turn":
-                    cut = _trail(cut, zc, tl.get("trail_deg") if b[0] < a[0] - 1e-9 else None)
+                    cut = _trail(cut, zc, tl.get("trail_deg") if min(a[1], b[1]) >= 0 else None)
             new_r = np.where(solid, np.maximum(np.minimum(r, cut), ri), r)
             removed = np.where(solid, r - new_r, 0.0)
         if removed.max() > 0.005:

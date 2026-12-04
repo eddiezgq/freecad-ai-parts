@@ -528,6 +528,37 @@ def _heights(c) -> dict:
     return {"clear": float(c.get("clear") or P.CLEAR), "retract": float(c.get("retract") or 0.5)}
 
 
+def _bore_profile(b):
+    """内孔轮廓：profile（带锥面、倒角的内轮廓，Q3a 内孔仿形）或 segments"""
+    return (P.simplify([(float(z), float(d)) for z, d in b["profile"]]) if b.get("profile")
+            else P.inner_profile([[float(d), float(L)] for d, L in b["segments"]]))
+
+
+def turn_profile_checks(sc, specs, cut_of, cyc) -> list:
+    """车削轮廓的事先检查（M49 P1 包 B）：二型轮廓不出固定循环（书 6 章①）；G71 粗车刀与精车刀刀尖圆弧不同（6 章④）；
+    凹处容不下刀尖圆弧（7 章②）"""
+    out = []
+    tgt = sc["tgt"]
+    kinds = {sp["kind"]: sp for sp in specs}
+    if cyc and P.profile_type(tgt) == 2 and ("rough" in kinds or "finish" in kinds):
+        out.append({"line": None, "level": "warn",
+                    "text": f"这次装夹的外圆轮廓有凹槽（二型，Z{P.pocket_z(tgt):.2f} 处往左变小）：不出 G71 / G70 固定循环（一型 G71 在要求轮廓单调的数控系统上会报警或走法不同），粗、精车按展开的直线段出"})
+    elif cyc and "rough" in kinds and "finish" in kinds:
+        r1, r2 = cut_of(kinds["rough"]).get("nose_r", 0.0), cut_of(kinds["finish"]).get("nose_r", 0.0)
+        if abs(r1 - r2) > 1e-9:
+            gap = abs(r1 - r2) * (math.sqrt(2) - 1)
+            text = (f"G71 粗车按精车刀的刀尖圆弧 R{r2:g} 补偿的轮廓走，粗车刀是 R{r1:g}：斜面上余量多留，45° 处多 {gap:.3f} mm（半径）" if r1 > r2 else
+                    f"G71 粗车按精车刀的刀尖圆弧 R{r2:g} 补偿的轮廓走，粗车刀是 R{r1:g}：斜面上余量少留，45° 处少 {gap:.3f} mm（半径），余量小时会车进零件")
+            out.append({"line": None, "level": "warn", "text": text})
+    for kind, inner, prof in (("finish", False, tgt), ("bore", True, _bore_profile(sc["bore"]) if sc.get("bore") else None)):
+        sp = kinds.get(kind) or (kinds.get("rough") if kind == "finish" else None)
+        if sp is None or not prof:
+            continue
+        r = cut_of(sp).get("nose_r", 0.0)
+        out += [{"line": None, "level": "warn", "text": t} for t in P.nose_fit_notes(prof, r, inner=inner)]
+    return out
+
+
 def turn_op_specs(sc):
     """这次装夹的工序（缺省顺序）：[{"kind": rough | finish | groove | thread | drill | bore, "i": 第几个槽 / 螺纹}]"""
     out = [{"kind": "rough"}, {"kind": "finish"}]
@@ -655,8 +686,7 @@ def turn_build_op(ctx, sc, spec, c):
                 "tools": {8: {"kind": "groove", "w": w}}, "target": {"parted": [-ctx["total"]],
                                                                     **({"part_chamfer": [[-ctx["total"], ch, float(sc["parting"]["d_part"])]]} if ch else {})}}
     b = sc["bore"]
-    inner = (P.simplify([(float(z), float(d)) for z, d in b["profile"]]) if b.get("profile")
-             else P.inner_profile([[float(d), float(L)] for d, L in b["segments"]]))      # profile：带锥面、倒角的内轮廓（Q3a 内孔仿形）
+    inner = _bore_profile(b)
     dd = float(b["drill_d"])
     if k == "drill":
         depth = float(b.get("drill_depth") or -inner[-1][0])
@@ -1289,9 +1319,11 @@ def _turn(setup, mach):
             return c
 
         fin = next((cut_of(sp) for sp in specs if sp["kind"] == "finish"), None)
+        pre = turn_profile_checks(sc, specs, cut_of, cyc)
+        cyc_outer = cyc and P.profile_type(tgt) == 1           # 二型轮廓不出 G71 / G70（书 6 章①）
         for spec in specs:
             c = cut_of(spec)
-            if cyc and spec["kind"] in ("rough", "finish", "thread"):
+            if (cyc_outer or spec["kind"] == "thread") and cyc and spec["kind"] in ("rough", "finish", "thread"):
                 c = {**c, "cycles": True}
                 if spec["kind"] == "rough":
                     c["finish_nose"] = (fin or c).get("nose_r", 0.0)
@@ -1345,7 +1377,7 @@ def _turn(setup, mach):
         tg["nose_inner"] = (tools_sim.get(nmap.get(6, 6)) or {}).get("nose_r", 0.0)
         g = _sim_gcode(prog, mach, setup)
         parsed = sim.parse(g, mach)
-        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre
         tm = sim.timing(parsed, mach)
         s = sim.simulate_turn(parsed, stock, tools_sim, target=tg)
         checks += s["issues"]
