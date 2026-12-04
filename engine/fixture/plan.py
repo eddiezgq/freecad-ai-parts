@@ -76,6 +76,9 @@ class Settings:
     pressure_mpa: Mapping[str, float] = field(default_factory=dict)   # 系统压力：{"hydraulic": …, "pneumatic": …}
     clamp_actuation: str | None = None               # 只用这种压紧件：manual、pneumatic、hydraulic；None 不限
     work_supports: int = 0                           # 第一基准面上加几个液压支撑（定位后锁住，只加刚性）
+    keepout: tuple = ()                              # 刀具扫掠区（转向后的零件坐标，cam_link.keepout），元件不许进
+    clearance_mm: float | None = None                # 接问渠CAM：快移、安全高度在夹具最高点之上的余量（人给）
+    keepout_notes: tuple = ()                        # 算扫掠区时查不了的（如刀柄外形没写）：F4 照实报 unknown
 
 
 @dataclass
@@ -206,12 +209,18 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
         work = [A.WorkZone("液压支撑", tuple((q[0], q[1]) for q in bot.outline), bot.origin[2], settings.work_supports,
                            settings.clamp_margin_mm)]
     prob = A.Problem(A.Part(part.name, boxes), lps, [zone], dict(stock), dict(comps), work, settings.clamp_actuation,
-                     dict(settings.pressure_mpa))
+                     dict(settings.pressure_mpa), list(settings.keepout))
     ev.assembly = A.search(plates, prob)
     rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa)
     ev.results["F5"] = rest["F5"]
     if "F4" in rest:
         ev.results["F4"] = rest["F4"]
+        if settings.keepout:                          # 接了问渠CAM 的刀路：刀具扫掠区按禁区查过（拼装时就不许元件进）
+            f4 = ev.results["F4"]
+            f4.findings = [f for f in f4.findings if "刀具扫掠区没查" not in f.message]
+            f4.findings.append(Finding(PASS, f"刀具、刀杆、刀柄沿切削走刀扫过的区域（{len(settings.keepout)} 个长方体）"
+                                             "不碰夹具元件（拼装时就排除了）"))
+            f4.findings += [Finding("unknown", n) for n in settings.keepout_notes]
     for k in ("F3", "气液压"):
         if k in rest:
             ev.results[k] = rest[k]

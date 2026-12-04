@@ -1,0 +1,52 @@
+{
+ "note": "第 6 步（ADR-0164 第 10 节）的测试加工作业：特征在零件原坐标；刀长是测试用的对刀值；材料取问渠CAM Kienzle 表的 C45E；机床是示例 EX-VMC（虚构）。",
+ "part": "plate-d",
+ "kienzle": "C45E",
+ "machine": "EX-VMC",
+ "post": "fanuc",
+ "tool_lengths": {
+  "EM10": 120,
+  "DR8.5": 140
+ },
+ "features": [
+  {
+   "type": "pocket",
+   "box": [
+    90,
+    60,
+    14,
+    210,
+    140,
+    20
+   ]
+  },
+  {
+   "type": "hole",
+   "x": 40,
+   "y": 40,
+   "d": 8.5,
+   "depth": 20
+  },
+  {
+   "type": "hole",
+   "x": 260,
+   "y": 40,
+   "d": 8.5,
+   "depth": 20
+  },
+  {
+   "type": "hole",
+   "x": 40,
+   "y": 160,
+   "d": 8.5,
+   "depth": 20
+  },
+  {
+   "type": "hole",
+   "x": 260,
+   "y": 160,
+   "d": 8.5,
+   "depth": 20
+  }
+ ]
+}

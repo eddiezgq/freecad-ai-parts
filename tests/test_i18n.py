@@ -34,6 +34,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "engine/fixture/elements.py", ROOT / "engine/fixture/connect.py",
                   ROOT / "engine/fixture/assemble.py",
                   ROOT / "engine/fixture/plan.py", ROOT / "freecad_addon/core/fixture_plan_model.py",
+                  ROOT / "engine/fixture/cam_link.py", ROOT / "freecad_addon/fc/fixture_cam.py",
                   ROOT / "freecad_addon/gui/fixture_panel.py",
                   # 通用夹持校核 F1、F2（ADR-0164 第 3a 节）
                   *ROOT.glob("engine/workholding/*.py"),

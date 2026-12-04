@@ -129,7 +129,52 @@ def powered(out: Path) -> None:
     card.save(out / "powered_checks.png")
 
 
+def cam(out: Path) -> None:
+    """第 6 步：等轴测 + 俯视（刀路）+ 校核与程序开头"""
+    summ = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    big, small, mono = font(30), font(22), font(19)
+    W, H = 900, 640
+    sheet = Image.new("RGB", (W * 2 + 760, H + 90), (255, 255, 255))
+    d = ImageDraw.Draw(sheet)
+    d.text((20, 20), f"{summ['part']}：组合夹具 → 问渠CAM → 程序（{summ['source']}；示例机床 EX-VMC）", font=big, fill=(20, 20, 20))
+    for k, (f, t) in enumerate((("cam_iso.png", "夹具（交给整机仿真的包络）+ 零件 + 刀路（紫）"), ("cam_top.png", "俯视"))):
+        im = _crop(Image.open(out / f).convert("RGB"))
+        im.thumbnail((W - 20, H - 50))
+        sheet.paste(im, (k * W + (W - im.width) // 2, 130))
+        d.text((k * W + 20, 85), t, font=small, fill=(90, 90, 90))
+    x, y = 2 * W + 10, 85
+    for key in ("F1", "F2", "F4", "F5", "F6"):
+        st = summ["table"].get(key)
+        if st is None:
+            continue
+        word, col = STATUS.get(st, (st, (90, 90, 90)))
+        d.text((x, y), f"{key}：{word}", font=small, fill=col)
+        y += 32
+    for key in ("F4", "F6"):
+        for s_, m in summ["findings"].get(key, []):
+            if s_ in ("pass", "fail") or "刀柄" in m:
+                line = f"· {key} {m}"
+                while line:
+                    d.text((x, y), line[:34], font=mono, fill=STATUS.get(s_, ("", (90, 90, 90)))[1])
+                    line, y = ("  " + line[34:]) if len(line) > 34 else "", y + 26
+    y += 10
+    for p in summ["programs"][:1]:
+        d.text((x, y), f"程序 O{p['number']}（{'已放行' if p['released'] else '没放行'}）开头：", font=small, fill=(20, 20, 20))
+        y += 32
+        for ln in p["head"][:12]:
+            d.text((x, y), ln[:40], font=mono, fill=(60, 60, 60))
+            y += 24
+    sheet.save(out / "cam_overview.png")
+
+
 if __name__ == "__main__":
+    if "--cam" in sys.argv:
+        out = Path(sys.argv[1])
+        summ = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+        captions(out, f"问渠 CAD · 组合夹具接问渠CAM：{summ['part']}（ADR-0164 第 6 步）", "fixture_cam.mp4")
+        cam(out)
+        print(f"视频 {out / 'fixture_cam.mp4'}、总览 {out / 'cam_overview.png'}")
+        sys.exit(0)
     if "--powered" in sys.argv:
         out = Path(sys.argv[1])
         summ = json.loads((out / "summary.json").read_text(encoding="utf-8"))
