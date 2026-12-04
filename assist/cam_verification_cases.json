@@ -2372,6 +2372,56 @@
     "en": "Program mode computes cutting power from the simulated ap and ae"
    },
    "source": "CAM 书附录 F.11.3 第 2 条 / CAM book appendix F.11.3 item 2"
+  },
+  {
+   "id": "CAM-281",
+   "test": "tests/test_cam_5axis_p1d.py::test_five_turns_track_c_without_wrap_jump[True]",
+   "category": "kin",
+   "title": {
+    "zh": "连续回转轴绕 5 圈不跳圈",
+    "en": "Continuous rotary axis over 5 turns does not jump a turn"
+   },
+   "source": "CAM 书附录 F.19.3 第 1 条 / CAM book appendix F.19.3 item 1"
+  },
+  {
+   "id": "CAM-282",
+   "test": "tests/test_cam_5axis_p1d.py::test_five_turns_track_c_without_wrap_jump[False]",
+   "category": "kin",
+   "title": {
+    "zh": "大行程回转轴（±9999°）绕 5 圈不跳圈",
+    "en": "Rotary axis with ±9999° travel over 5 turns does not jump a turn"
+   },
+   "source": "CAM 书附录 F.18.3 第 2 条 / CAM book appendix F.18.3 item 2"
+  },
+  {
+   "id": "CAM-283",
+   "test": "tests/test_cam_5axis_p1d.py::test_tool_axis_round_trip_near_pole",
+   "category": "kin",
+   "title": {
+    "zh": "极点附近刀轴往返到舍入级",
+    "en": "Tool-axis round trip near the pole at rounding level"
+   },
+   "source": "CAM 书附录 F.18.3 第 4 条 / CAM book appendix F.18.3 item 4"
+  },
+  {
+   "id": "CAM-284",
+   "test": "tests/test_cam_5axis_p1d.py::test_singular_margin_uses_smallest_singular_value",
+   "category": "kin",
+   "title": {
+    "zh": "奇异判据用最小奇异值：斜摆头可达边界报出",
+    "en": "Singularity measure uses the smallest singular value: nutating head reach boundary reported"
+   },
+   "source": "CAM 书附录 F.18.3 第 1 条 / CAM book appendix F.18.3 item 1"
+  },
+  {
+   "id": "CAM-285",
+   "test": "tests/test_cam_5axis_p1d.py::test_pole_eps_and_pass_through_pole",
+   "category": "kin",
+   "title": {
+    "zh": "近极点让开角按进给与回转轴速度算；近的平移到正好穿过极点",
+    "en": "Pole clearance angle from feed and rotary speed; near rows shifted to pass through the pole"
+   },
+   "source": "CAM 书附录 F.19.3 第 2 条 / CAM book appendix F.19.3 item 2"
   }
  ]
 }

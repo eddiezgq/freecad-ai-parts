@@ -141,7 +141,9 @@ def test_full_loop_on_bc_flips_and_is_refused():
 
 
 def test_singular_point_warning():
-    """AC 机床刀轴从 −X 一侧摆到 +X 一侧、离竖直（C 轴方向）只差 0.57°：报奇异点附近；C 在两步里转了近 180°，报突变不出程序。
+    """AC 机床刀轴从 −X 一侧摆到 +X 一侧、离竖直（C 轴方向）只差 0.57°：报奇异点附近；C 在两步里转了近 180°。
+    M49 P1 包 D（书 19 章④⑥）：刀轴沿大圆擦过极点、C 甩 180° 是“穿过极点”，不是换了一组解——不报“一步转了”，
+    改由回转轴速度检查报超速（汇总段数、最大值、行号）；真换组（刀轴没过极点，例如上面 BC 绕 480°）照旧报错误不出程序。
     （正好穿过竖直反而不用转 C：A 过 0 就行）"""
     mv = []
     for k, x in enumerate(np.linspace(-0.2, 0.2, 21)):
@@ -150,9 +152,11 @@ def test_singular_point_warning():
     prog = {"number": 7102, "title": "过奇异点", "ops": [{"tool": {"n": 1, "d": 10.0}, "spindle": {"rpm": 5000}, "simul5": True, "moves": mv}]}
     p = _run("EX-5AX-AC", "fanuc", prog)
     texts = [c["text"] for c in p["checks"]]
-    assert any("奇异点附近" in x for x in texts) and any("一步转了" in x for x in texts)
-    assert p["release"] is None
-    record_verdict(("五轴联动：过奇异点报警、回转轴突变不出程序", "5-axis: singular point warned, rotary flip refused"), "pass", "pass")
+    assert any("奇异点附近" in x for x in texts) and not any("一步转了" in x for x in texts)
+    rate = [c for c in p["checks"] if c["level"] == "warn" and "回转轴 C 超速" in c["text"]]
+    assert len(rate) == 1 and "2 段" in rate[0]["text"]
+    record_verdict(("五轴联动：擦过奇异点报警、回转轴超速报出（不当换组）", "5-axis: grazing the singular point warned, rotary overspeed reported (not a branch change)"),
+                   "pass", "pass")
 
 
 def test_three_axis_gsk_and_overtravel_refused():

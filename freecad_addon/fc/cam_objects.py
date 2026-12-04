@@ -1175,6 +1175,7 @@ def regenerate_five(op) -> None:
     subs = [s_ for _o, ss in op.Geometry for s_ in (ss if isinstance(ss, (list, tuple)) else [ss])]
     lead_dir = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0]}.get((op.LeadDir or "").strip().lower())
     segs, note = [], ""
+    parts, dist = [], None                       # 曲面多轴精加工开了避碰才有（让开奇异点后再查一遍，书 22 章②）
     if op.OpKind == "swarf5":
         left = 0.0
         for s_ in subs:
@@ -1191,6 +1192,9 @@ def regenerate_five(op) -> None:
         if lead_dir is not None:
             rows = FA.zigzag(rows)
         parts, note = _tool_parts(t, R) if op.AvoidCollision else ([], "")
+        rr = [float(a["rapid"]) for a in mach["model"]["axes"] if a["type"] == "rotary" and a.get("rapid")]
+        # 光顺斜率 °/mm（书 22 章④）：刀轴每 mm 转的角度 × 进给 ≤ 回转轴最高速度；刀轴离极轴 30° 以内回转轴要转得更快（1/sin），取一半留余量
+        slope = 0.5 * min(rr) / f if rr and f > 0 and len(rr) == sum(a["type"] == "rotary" for a in mach["model"]["axes"]) else None
         dist = _part_distance(shape, z_top)
         cut_rows = []
         for pts, nrm in rows:                        # 球心离零件不到 R（会切进旁边的面，如球冠和平面相接的凹角）的点去掉，行在那里断开
@@ -1214,9 +1218,12 @@ def regenerate_five(op) -> None:
         for pts, nrm in cut_rows:
             tips, axes = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
             if parts:
-                r = FA.avoid_collision(tips, axes, R, parts, dist)
+                r = FA.avoid_collision(tips, axes, R, parts, dist, slope_deg_mm=slope)
+                err = [x for x in r["issues"] if x["level"] == "error"]
+                if err:
+                    raise CamObjError(f"{op.Label}：{err[0]['text']}")
                 if r["issues"]:
-                    raise CamObjError(f"{op.Label}：{r['issues'][0]['text']}")
+                    note += "；" + r["issues"][0]["text"]
                 tips, axes = r["tips"], r["axes"]
             segs.append((tips, axes))
     else:
@@ -1234,11 +1241,22 @@ def regenerate_five(op) -> None:
     if op.PoleMin > 0 and op.OpKind != "swarf5":                 # 侧刃铣的刀轴由曲面定，改了形状就变，不让
         pz = FA.pole(mach["model"])
         if pz is not None:
-            new = []
+            # 让开角度按进给与极点那根回转轴的最高速度算（书式 (19.6.1)），PoleMin 是下限；机床没写速度只按 PoleMin（M49 P1 包 D）
+            pax = next((a for a in mach["model"]["axes"] if a["type"] == "rotary"
+                        and abs(abs(float(np.dot(FA._unit(a["direction"]), pz))) - 1.0) < 1e-6), None)
+            new, blocked = [], 0
             for tips, axes in segs:
-                na, _ = FA.avoid_pole(axes, pz, op.PoleMin)
-                new.append((FA.ball_reaxis(tips, axes, na, R), na))           # 球头刀：球心不动
+                eps = FA.pole_eps_deg(tips, axes, f, float(pax["rapid"])) if pax is not None and pax.get("rapid") else None
+                na, _ = FA.avoid_pole(axes, pz, op.PoleMin, eps)
+                nt = FA.ball_reaxis(tips, axes, na, R)                       # 球头刀：球心不动
+                if parts and any(FA.shank_clear(nt[k] + R * na[k], na[k], parts, dist, 1.0) < 0 for k in range(len(na))):
+                    blocked += 1                                             # 让开后刀杆、刀柄会碰（书 22 章②）：这一段不让，照避碰后的走
+                    new.append((tips, axes))
+                    continue
+                new.append((nt, na))
             segs = new
+            if blocked:
+                note += f"；有 {blocked} 段刀路让开奇异点后刀杆或刀柄会碰零件，这几段没让（看回转轴速度检查）"
     clear = 5.0 + float(getattr(job, "StockTop", 0.0))          # 退到毛坯顶以上 5 mm 再快移
     mv = FA.link_moves(segs, f, link="direct" if (op.OpKind == "surface5" and lead_dir is not None) else "lift", clear_z=clear)
     op.Moves = json.dumps(mv)
