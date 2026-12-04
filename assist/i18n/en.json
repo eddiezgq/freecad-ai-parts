@@ -4802,5 +4802,15 @@
 "已转成装配体“{}”（{} 个零件）：在“装配体多体动力学”里点“用当前文档”就能算": "Converted to assembly “{}” ({} parts): in “Assembly multibody dynamics” click “Use current document” to compute",
 "按现在的姿态建 FreeCAD 装配体：每个连杆一个零件、每个关节一个运动副，质量、质心、惯量按模型文件（MJCF）给的，夹爪两指联动；之后在“装配体多体动力学”里加负载、接触、计算": "Builds a FreeCAD assembly in the current pose: one part per link, one joint per robot joint, mass, centre of mass and inertia as given in the model file (MJCF), gripper fingers coupled; then add loads and contacts and compute in “Assembly multibody dynamics”",
 "没有转成装配体：{}": "Not converted to an assembly: {}",
-"转成装配体（做动力学）": "Convert to assembly (for dynamics)"
+"转成装配体（做动力学）": "Convert to assembly (for dynamics)",
+"{} 装配体": "{} assembly",
+"{} · 底座": "{} · base",
+"关节 {} 是自由 / 球关节，还不支持": "Joint {} is a free / ball joint, not supported yet",
+"关节等式约束只支持两个关节的一次关系": "Joint equality constraints are supported only as a linear relation between two joints",
+"连杆 {} 有 {} 个关节，还不支持（每个连杆一个关节）": "Link {} has {} joints, not supported yet (one joint per link)",
+"MJCF {}：{} 的 <inertial>": "MJCF {}: <inertial> of {}",
+"从哪个模板组转来": "Template group it was converted from",
+"关节联动（来自模板的等式约束，JSON）": "Joint couplings (from the template's equality constraints, JSON)",
+"质量属性（来自模板，问渠动力学直接用）": "Mass properties (from the template, used directly by WenQuest dynamics)",
+"这个模板的模型不在本机缓存里（关节窗口里点“重新下载”）": "This template's model is not in the local cache (click “Download again” in the Joints window)"
 }

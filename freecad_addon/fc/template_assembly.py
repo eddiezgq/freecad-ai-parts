@@ -15,6 +15,7 @@ import json
 
 import numpy as np
 
+from assist.i18n import tr as T
 from freecad_addon.core import template_mbd as TM
 
 
@@ -64,7 +65,7 @@ def to_assembly(doc, group: str, label: str | None = None):
     if tm is None:
         raise ValueError("这个模板的模型不在本机缓存里（关节窗口里点“重新下载”）")
     grp = doc.getObject(group)
-    label = label or f"{grp.Label} 装配体"
+    label = label or T("{} 装配体").format(grp.Label)
     lk = TM.links(tm)
     by_body = {b.id: b for b in tm.bodies}
     asm = doc.addObject("Assembly::AssemblyObject", "Assembly")
@@ -85,7 +86,7 @@ def to_assembly(doc, group: str, label: str | None = None):
         mm.Placement = FreeCAD.Placement(FreeCAD.Vector(*pos), _rot(q))
         base.addMesh(mm)
     gpart = asm.newObject("Part::Feature", "Base")
-    gpart.Label = f"{grp.Label} · 底座"
+    gpart.Label = T("{} · 底座").format(grp.Label)
     gpart.Shape = _shape(base)
     if getattr(gpart, "ViewObject", None) is not None:
         gpart.ViewObject.DisplayMode = "Shaded"
