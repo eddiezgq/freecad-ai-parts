@@ -79,6 +79,31 @@ def ruled_rails(face, n: int = 60, bottom_low: bool = True) -> tuple[np.ndarray,
     return a, b, np.array([x[0] for x in nr])
 
 
+def _min_radius(pts: np.ndarray) -> float:
+    """折线（细分过的导轨）三点外接圆半径的最小值；直的返回 inf"""
+    best = math.inf
+    for p0, p1, p2 in zip(pts[:-2], pts[1:-1], pts[2:], strict=True):
+        a, b, c = np.linalg.norm(p1 - p0), np.linalg.norm(p2 - p1), np.linalg.norm(p2 - p0)
+        area2 = np.linalg.norm(np.cross(p1 - p0, p2 - p0))
+        if area2 > 1e-12 * max(a * b, 1e-30):
+            best = min(best, float(a * b * c / (2 * area2)))
+    return best
+
+
+def ruling_count(face, radius: float, tol: float = 0.01, n_min: int = 8, n_max: int = 2000) -> int:
+    """侧刃铣直纹线条数按弦高容差定（M49 P1 包 E，书 21 章①、20 章⑤）：间距 s ≤ √(8·tol·ρmin)，
+    ρmin 取两条导轨与刀心轨迹（凹处 ρ − R）曲率半径的较小者；原来按周长 / 4，Ø20 凸台 16 条，折线面间过切 0.03"""
+    b, t, _n = ruled_rails(face, 201)
+    rho = min(_min_radius(b), _min_radius(t))
+    if math.isfinite(rho) and rho > radius + 0.1:
+        rho = min(rho, rho - radius)               # 凹的一侧刀心轨迹更弯（凸的一侧 ρ + R，更平，不取）
+    L = max(float(np.linalg.norm(np.diff(b, axis=0), axis=1).sum()), float(np.linalg.norm(np.diff(t, axis=0), axis=1).sum()))
+    if not math.isfinite(rho):
+        return max(n_min, math.ceil(L / 4))
+    s = math.sqrt(8 * tol * rho)
+    return int(min(n_max, max(n_min, math.ceil(L / 4), math.ceil(L / s) + 1)))
+
+
 def surface_rows(face, stepover: float, step: float) -> list[tuple[np.ndarray, np.ndarray]]:
     """曲面上的接触点行：[(点 k×3, 外法向 k×3), …]。沿弧长较长的参数方向走刀，行距 stepover、行内点距 step（弧长，按中线估）"""
     u0, u1, v0, v1 = face.ParameterRange

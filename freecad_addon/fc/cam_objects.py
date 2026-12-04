@@ -1179,8 +1179,10 @@ def regenerate_five(op) -> None:
     if op.OpKind == "swarf5":
         left = 0.0
         for s_ in subs:
-            b, tp, nr = C5.ruled_rails(shape.getElement(s_), max(8, math.ceil(shape.getElement(s_).Length / 4)))
-            tips, axes = FA.swarf(b + shift, tp + shift, R, below=op.Below, normals=nr)
+            fc_ = shape.getElement(s_)
+            b, tp, nr = C5.ruled_rails(fc_, C5.ruling_count(fc_, R))                 # 条数按弦高 0.01（书 21 章①）
+            closed = bool(np.allclose(b[0], b[-1], atol=1e-6) and np.allclose(tp[0], tp[-1], atol=1e-6))   # 封闭面（书 21 章④）
+            tips, axes = FA.swarf(b + shift, tp + shift, R, below=op.Below, normals=nr, closed=closed)
             tips, axes, chk = FA.swarf_clear(b + shift, tp + shift, tips, axes, R)     # 扭曲直纹面：啃进去的刀位推出来（ADR-0106 C3e）
             left = max(left, chk["leftover_mm"])
             segs.append((tips, axes))
