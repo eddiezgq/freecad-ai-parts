@@ -115,7 +115,7 @@ def test_turning_power_covers_drill_bore_groove_and_lists_thread_unknown():
 
 def test_program_mode_checks_power_with_simulated_engagement():
     """书 F.11.3 第 2 条：程序模式按仿真量出的每段 a_p、a_e 算功率（f_z = 进给 / (转速 · 齿数)），取最大那段；
-    刀具没写齿数报待确认。这里与同一段的 a_p、a_e 手算核对（a_e 的量法由包 G 改，11 章①）"""
+    刀具没写齿数报待确认。与同一段的 a_p、a_e 手算核对，并与满槽精确值比（≤ 5 %，a_e 按接触角量，包 G）"""
     prog = {"number": 1, "title": "t", "ops": [{"tool": {"n": 1, "d": 10.0, "kind": "endmill", "name": "EM10", "flutes": 4},
                                                 "spindle": {"rpm": 3183},
                                                 "moves": [{"t": "rapid", "x": -6, "y": 20, "z": 5}, {"t": "feed", "x": -6, "y": 20, "z": -5, "f": 200},
@@ -124,7 +124,7 @@ def test_program_mode_checks_power_with_simulated_engagement():
     orig = cam.program_power_items
 
     def spy(parsed, tools, info):
-        seen["mv"] = max((mv for mv in parsed["moves"] if mv.get("ae")), key=lambda mv: mv["ap"] * mv["ae"] * mv["f"])
+        seen["mv"] = max((mv for mv in parsed["moves"] if mv.get("ae")), key=lambda mv: mv["ap"] * mv["ae_peak"] * mv["f"])
         return orig(parsed, tools, info)
 
     cam.program_power_items = spy
@@ -136,12 +136,14 @@ def test_program_mode_checks_power_with_simulated_engagement():
     p = r["data"]["programs"][0]
     mv = seen["mv"]
     fz = 509.0 / (3183.0 * 4)
-    hm = 2 * fz * mv["ae"] / (10.0 * math.acos(1 - 2 * mv["ae"] / 10.0))
-    hand = mv["ap"] * mv["ae"] * 509.0 * K11 * hm ** -MC / 60e6
+    hm = 2 * fz * mv["ae_peak"] / (10.0 * math.acos(1 - 2 * mv["ae_peak"] / 10.0))
+    hand = mv["ap"] * mv["ae_peak"] * 509.0 * K11 * hm ** -MC / 60e6
     got = p["power"]["items"][0]["cut_kw"]
     record(("程序模式切削功率（仿真量出的 a_p、a_e）", "program-mode cutting power (simulated ap, ae)"), got, hand, tol=1e-3, unit="kW",
            formula="fz = vf/(n·z); hm = 2·fz·ae/(D·φ); P = ap·ae·vf·kc1.1·hm^−mc/6e7")
     assert got == pytest.approx(hand, abs=1e-3)
+    exact = 5.0 * 10.0 * 509.0 * K11 * (2 * fz / math.pi) ** -MC / 60e6     # 满槽：a_e = D（包 G 改按接触角量之后，书 11 章②验收 ≤ 5 %）
+    assert got == pytest.approx(exact, rel=0.05)
     assert p["power"]["status"] == "unknown"                       # 示例加工中心没写扭矩
     prog["ops"][0]["tool"].pop("flutes")
     r = cam.run({"mode": "program", "machine": "EX-VMC", "kienzle": "C45E", "program": prog,

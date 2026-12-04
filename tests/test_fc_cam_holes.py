@@ -173,7 +173,9 @@ def test_chamfers_model_to_program():
 
 def test_adaptive_roughing_keeps_width_of_cut():
     """自适应开粗（FreeCAD Adaptive，Ø10 刀、切宽 20% = 2 mm、一层 8 mm 到底）：仿真逐段量出的切宽中位数不超过设定值、
-    最宽不超过设定的 1.5 倍 + 一格（不报“切宽没保持住”；只看切到半层以上深的段）；切深 8 ≤ 样本 15，不报错；三维比对不过切"""
+    最宽不超过设定的 1.5 倍 + 一格（只看切到半层以上深的段）；切深 8 ≤ 样本 15，不报错；三维比对不过切。
+    M49 P1 包 G（书 11 章①，Eddie 12-04 同意）：按刀位接触角量，型腔拐角处 99 % 分位约 68°、精确几何约 66.5°，都超过设定 53° + 5°
+    （tests/test_cam_engage_p1g.py 对同一条刀路与精确几何对照）——FreeCAD 自适应开粗在拐角确实超了切宽，必须报“切宽没保持住”，并给出拐角位置"""
     import json
 
     import FreeCAD as App
@@ -200,7 +202,11 @@ def test_adaptive_roughing_keeps_width_of_cut():
         h = p["sim"]["cell_mm"]
         assert a["ae_set"] == pytest.approx(2.0) and a["ae_median"] <= 2.0 + h, a
         assert a["ae_max"] <= 1.5 * 2.0 + h, a
-        assert not [c for c in p["checks"] if "切宽没保持住" in c["text"]]
+        warn = [c for c in p["checks"] if "切宽没保持住" in c["text"]]
+        assert len(warn) == 1 and warn[0]["level"] == "warn" and warn[0]["line"] == a["line"], warn
+        assert a["phi_set"] == pytest.approx(53.1, abs=0.1) and 63.0 <= a["phi_p99"] <= 71.0 and a["phi_max"] >= a["phi_p99"], a
+        x_, y_ = a["at"][:2]
+        assert 30 + 5 - 1 <= x_ <= 70 - 5 + 1 and 20 + 5 - 1 <= y_ <= 40 - 5 + 1, a      # 尖峰在型腔里（刀心离壁一个半径）
     finally:
         App.closeDocument(doc.Name)
 

@@ -46,6 +46,8 @@ import re
 import statistics
 import time
 
+import numpy as np
+
 from analysis.cam import bar as BAR
 from analysis.cam import fixture as FX
 from analysis.cam import holders as H
@@ -1729,7 +1731,7 @@ MOVE_KEYS = {"rapid": ("x", "y", "z"), "feed": ("x", "y", "z", "f"), "drill": ("
 
 
 def program_power_items(parsed, tools, info):
-    """程序模式的功率、扭矩项（M49 P1 包 C，书 F.11.3 第 2 条）：每段按仿真量出的切深 a_p、切宽 a_e，
+    """程序模式的功率、扭矩项（M49 P1 包 C，书 F.11.3 第 2 条）：每段按仿真量出的切深 a_p、最大接触角换算的切宽 a_e（包 G），
     f_z 由进给、转速、齿数得出，平均切屑厚度按精确式（书 (4.4.3)）；每把刀取功率最大的那一段，报行号。
     钻头按进给与转速算每转进给。齿数没写、球头 / 倒角 / 丝锥 / 螺纹铣刀、仿真没量切深（倾斜面）的刀：报待确认。
     → (items, 待确认条目)"""
@@ -1747,12 +1749,12 @@ def program_power_items(parsed, tools, info):
             x = {"vc": math.pi * tl["d"] * rpm / 1000.0, "f": vf / rpm, "d": tl["d"], "rpm": rpm,
                  **({"tip_deg": float(info[t]["tip_angle_deg"])} if (info.get(t) or {}).get("tip_angle_deg") else {})}
             key = ("drill", x["f"] * x["vc"])
-        elif tl["kind"] in ("endmill", "bullnose") and mv.get("ap") and mv.get("ae"):
+        elif tl["kind"] in ("endmill", "bullnose") and mv.get("ap") and (mv.get("ae_peak") or mv.get("ae")):
             cut_tools.add(t)
             z = (info.get(t) or {}).get("flutes")
             if not z:
                 continue
-            x = {"fz": vf / (rpm * int(z)), "ap": float(mv["ap"]), "ae": float(mv["ae"]), "d": tl["d"], "vf": vf, "rpm": rpm}
+            x = {"fz": vf / (rpm * int(z)), "ap": float(mv["ap"]), "ae": float(mv.get("ae_peak") or mv["ae"]), "d": tl["d"], "vf": vf, "rpm": rpm}
             key = ("mill", power.milling_kw(1.0, 0.0, x["fz"], x["ap"], x["ae"], x["d"], x["vf"]))
         else:
             continue
@@ -1863,10 +1865,12 @@ def _program(setup, mach):
     limits = {int(op["tool"]["n"]): {"name": op["tool"].get("name"), **{k: float(op["tool"][k]) for k in ("ap_max", "ae_max", "ref_ae") if op["tool"].get(k)}}
               for op in ops if (op.get("tool") or {}).get("kind", "endmill") not in ("drill", "tap", "chamfer", "thread_mill")}
     adaptive = adaptive_width(parsed, ops, s["h"])
-    for a in adaptive:
-        if a["ae_max"] > a["ae_set"] * ADAPTIVE_OVER + s["h"]:
+    for a in adaptive:                           # 99 % 的刀位接触角不超过设定 + 5°（书 11 章①）；最大值连同行号、位置写进提示
+        if a["phi_p99"] > a["phi_set"] + ADAPTIVE_PHI_TOL:
+            x_, y_ = (a["at"] or [0.0, 0.0])[:2]
             checks.append({"line": a["line"], "level": "warn",
-                           "text": f"{a['title']}：自适应开粗设定切宽 {a['ae_set']:.2f} mm，仿真量出最宽 {a['ae_max']:.2f} mm（第 {a['line']} 行），切宽没保持住"})
+                           "text": f"{a['title']}：自适应开粗设定接触角 {a['phi_set']:.0f}°（切宽 {a['ae_set']:.2f} mm），仿真量出 99 % 的刀位在 "
+                                   f"{a['phi_p99']:.0f}° 以内、最大 {a['phi_max']:.0f}°（第 {a['line']} 行，X{x_:.1f} Y{y_:.1f}），切宽没保持住"})
     cl = cut_limit_checks(parsed, limits)
     extra += [c for c in cl if c["level"] == "error"]
     checks += [c for c in cl if c["level"] != "error"]
@@ -2015,12 +2019,14 @@ def _millturn(setup, mach):
     return [out], {}
 
 
-ADAPTIVE_OVER = 1.5      # 自适应开粗实测最宽超过设定切宽的 1.5 倍（加一格）才提示：FreeCAD Adaptive 按面积近似控制切入，转角处会超一些
+ADAPTIVE_PHI_TOL = 5.0   # 自适应开粗：刀位接触角的 99 % 分位超过设定接触角 5° 才提示（书 11 章①）
 
 
 def adaptive_width(parsed, ops, h):
-    """自适应开粗（ADR-0106 Q3b）：工序带 "ae_set"（设定切宽 mm）的，按仿真逐段量出的切宽（只算平走的段）统计
-    → [{"title", "ae_set", "ae_median", "ae_max", "line": 最宽那段的行号, "n": 段数}]。工序的起止行由 post.post 记下（op["_line"]）"""
+    """自适应开粗（ADR-0106 Q3b；M49 P1 包 G，书 11 章①）：工序带 "ae_set"（设定切宽 mm）的，按仿真逐刀位量出的接触角统计：
+    设定接触角 φ_set = arccos(1 − ae_set/R)；切到半层以上深的平走段里各刀位 φ 的 99 % 分位、最大值与位置。
+    → [{"title", "ae_set", "phi_set", "phi_p99", "phi_max", "at", "line": 最大那段的行号, "ae_median", "ae_max", "n": 段数}]。
+    工序的起止行由 post.post 记下（op["_line"]）"""
     starts = [(op.get("_line") or 0, op) for op in ops]
     out = []
     for k, (l0, op) in enumerate(starts):
@@ -2032,10 +2038,16 @@ def adaptive_width(parsed, ops, h):
         ms = [m for m in ms if m.get("ap", 0.0) >= 0.5 * ap_top]   # 只看切到半层以上深的段：螺旋下刀到底那一圈切的是螺旋留下的斜坡，宽但很浅
         if not ms:
             continue
+        R = float((op.get("tool") or {}).get("d", 0.0)) / 2
+        arrs = [m["_phis"] for m in ms if m.get("_phis") is not None and len(m["_phis"])]
+        phis = np.concatenate(arrs) if arrs else np.zeros(0)
         ae = [m["ae"] for m in ms]
-        worst = max(ms, key=lambda m: m["ae"])
-        out.append({"title": op.get("title", ""), "ae_set": float(op["ae_set"]), "ae_median": round(statistics.median(ae), 3),
-                    "ae_max": round(worst["ae"], 3), "line": worst["line"], "n": len(ms)})
+        worst = max(ms, key=lambda m: m.get("phi_max", 0.0))
+        phi_set = math.degrees(math.acos(max(-1.0, 1 - float(op["ae_set"]) / R))) if R > 0 else 180.0
+        out.append({"title": op.get("title", ""), "ae_set": float(op["ae_set"]), "phi_set": round(phi_set, 1),
+                    "phi_p99": round(float(np.percentile(phis, 99)), 1) if len(phis) else 0.0,
+                    "phi_max": round(worst.get("phi_max", 0.0), 1), "at": [round(v, 2) for v in worst.get("phi_at") or ()],
+                    "ae_median": round(statistics.median(ae), 3), "ae_max": round(worst["ae"], 3), "line": worst["line"], "n": len(ms)})
     return out
 
 
