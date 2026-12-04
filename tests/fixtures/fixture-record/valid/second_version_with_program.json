@@ -94,7 +94,27 @@
     "right"
    ],
    "mass_kg": 11.3,
-   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "features": [
+    {
+     "type": "pocket",
+     "box": [
+      60,
+      35,
+      50,
+      140,
+      85,
+      60
+     ]
+    },
+    {
+     "type": "hole",
+     "x": 30,
+     "y": 60,
+     "d": 8.5,
+     "depth": 20
+    }
+   ]
   },
   "candidate": {
    "name": "一",
@@ -209,6 +229,9 @@
       100
      ]
     }
+   ],
+   "steps": [
+    "底板 fx-base-plate-400x400x40 放平。"
    ]
   },
   "bom": {

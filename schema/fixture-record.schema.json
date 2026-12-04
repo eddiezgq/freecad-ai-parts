@@ -115,7 +115,19 @@
           "exclusiveMinimum": 0
         },
         "features": {
-          "type": "object",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
           "description": "加工特征（接问渠CAM 时有；格式同 examples/fixtures/cam/*.json 的 features）"
         },
         "sha256": {
@@ -314,6 +326,13 @@
             "additionalProperties": false
           },
           "minItems": 1
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "拼装说明（逐步，人照着装）"
         }
       },
       "required": [
