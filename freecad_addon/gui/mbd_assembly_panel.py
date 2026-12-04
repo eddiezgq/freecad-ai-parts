@@ -173,8 +173,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
         self.add_contact.setToolTip("先在三维视图里点两个零件（零件上任意一处，按住 Ctrl 点第二个）：两个实体之间的接触（对标 Adams Impact）")
+        self.add_marker = QtWidgets.QPushButton("加标记点…")
+        self.add_marker.setToolTip("零件上的点和坐标系（对标 Adams Marker），跟着零件动；弹簧、力、测量、轨迹线可以挂在上面。"
+                                   "先选一个顶点、面或圆边（不选就自己填坐标）")
         self.del_elem = QtWidgets.QPushButton("删除")
-        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.del_elem):
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_marker, self.del_elem):
             row.addWidget(x)
         row.addStretch(1)
         l2.addLayout(row)
@@ -349,6 +352,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_force.clicked.connect(lambda *_: self._add_force())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
+        self.add_marker.clicked.connect(lambda *_: self._add_marker())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
@@ -430,8 +434,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             class Obs:
                 def _poke(self, obj):
                     from freecad_addon.fc import mbd_doc as MD
+                    from freecad_addon.fc import mbd_markers as MM
 
-                    if MD.is_element(obj) or MD.is_study(obj):
+                    if MD.is_element(obj) or MD.is_study(obj) or MM.is_marker(obj):
                         QtCore.QTimer.singleShot(0, panel._fill_elements)
 
                 def slotDeletedObject(self, obj):
@@ -439,7 +444,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
                 def slotChangedObject(self, obj, prop):
                     if prop in ("Label", "Active", "Stiffness", "Damping", "FreeLength", "Preload", "Magnitude",
-                                "Direction", "Group", "ElementId", "Friction", "Exponent", "Penetration"):
+                                "Direction", "Group", "ElementId", "Friction", "Exponent", "Penetration", "Local", "Part"):
                         self._poke(obj)
 
             self._observer = Obs()
@@ -826,7 +831,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         except ValueError as exc:
             self.status.setText(str(exc))
         by_id = {e["id"]: e for e in self.elements}
-        self.elems.setRowCount(len(objs))
+        from freecad_addon.fc import mbd_markers as MM
+
+        try:
+            marks = MM.markers(self.study) if self.study is not None else []
+        except ReferenceError:
+            marks = []
+        self.elems.setRowCount(len(objs) + len(marks))
         for i, o in enumerate(objs):
             e = by_id.get(o.ElementId)
             kind, text = ME.describe(e) if e else (T(MD.KIND_LABEL.get(o.ElementType, o.ElementType)), "")
@@ -835,6 +846,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             for k, v in enumerate([o.ElementId, kind, text]):
                 it = QtWidgets.QTableWidgetItem(v)
                 it.setData(QtCore.Qt.UserRole, o.Name)
+                self.elems.setItem(i, k, it)
+        for i, m in enumerate(marks, start=len(objs)):        # 标记点（0.7.4）
+            p = MM.origin(m)
+            text = T("{}，原点 ({}, {}, {}) mm").format(m.Part.Label if m.Part is not None else T("机架"),
+                                                          f"{p.x:.4g}", f"{p.y:.4g}", f"{p.z:.4g}")
+            for k, v in enumerate([m.MarkerId, T("标记点"), text]):
+                it = QtWidgets.QTableWidgetItem(v)
+                it.setData(QtCore.Qt.UserRole, m.Name)
                 self.elems.setItem(i, k, it)
         self.elems.resizeColumnsToContents()
 
@@ -859,29 +878,78 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     def _next_id(self, prefix):
         from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.fc import mbd_markers as MM
 
-        used = {o.ElementId for o in MD.elements(self.study)} if self.study is not None else set()
+        used = {o.ElementId for o in MD.elements(self.study)} | {m.MarkerId for m in MM.markers(self.study)} \
+            if self.study is not None else set()
         k = 1
         while f"{prefix}{k}" in used:
             k += 1
         return f"{prefix}{k}"
 
     def _picked(self, need):
-        """当前选中的顶点 → [{"name", "body", "point_mm"}]；另返回选中的直边方向"""
+        """当前选中的顶点或标记点 → [{"name", "body", "point_mm", "marker"}]；另返回选中的直边方向"""
+        from freecad_addon.fc import mbd_markers as MM
         from freecad_addon.fc import mbd_pick as MP
 
         if self.assembly is None or self.model is None:
             raise ValueError("先点“用当前文档的装配体”")
         items = MP.picks(self.assembly)
         grounded = MP.grounded_members(self.assembly)
-        pts = [x for x in items if x["kind"] == "vertex"]
-        edge = next((x["dir"] for x in items if x["kind"] == "edge" and x["dir"]), None)
-        if len(pts) < need:
-            raise ValueError(f"要先在三维视图里选 {need} 个顶点（现在选了 {len(pts)} 个）；按住 Ctrl 可以多选")
-        out = []
-        for x in pts[:need]:
-            out.append({"name": x["member"], "body": MP.body_of(self.model, x["member"], grounded), "point_mm": x["point_mm"]})
-        return out, edge
+        out, edge = [], None
+        for x in items:
+            o = self.doc.getObject(x["member"]) if self.doc is not None else None
+            if o is not None and MM.is_marker(o):             # 选中了标记点：点就是它的原点（0.7.4）
+                if any(p.get("marker") == o.Name for p in out):
+                    continue
+                part = o.Part
+                out.append({"name": T("标记点 {}").format(o.MarkerId), "marker": o.Name, "point_mm": list(MM.origin(o)),
+                            "body": "ground" if part is None else MP.body_of(self.model, part.Name, grounded)})
+            elif x["kind"] == "vertex":
+                out.append({"name": x["member"], "body": MP.body_of(self.model, x["member"], grounded), "point_mm": x["point_mm"]})
+            elif x["kind"] == "edge" and x["dir"] and edge is None:
+                edge = x["dir"]
+        if len(out) < need:
+            raise ValueError(f"要先在三维视图里选 {need} 个顶点或标记点（现在选了 {len(out)} 个）；按住 Ctrl 可以多选")
+        return out[:need], edge
+
+    def add_marker_at(self, mid, part_name, origin_mm, z=None):
+        """在零件上放标记点（地面系坐标）；返回标记点对象"""
+        from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.fc import mbd_markers as MM
+
+        if self.assembly is None:
+            raise ValueError("先点“用当前文档的装配体”")
+        self.study = MD.get_study(self.assembly)
+        part = self.doc.getObject(part_name) if part_name else None
+        self.doc.openTransaction(T("加标记点"))
+        try:
+            m = MM.add_marker(self.study, mid, part, origin_mm, z)
+        finally:
+            self.doc.commitTransaction()
+        self.doc.recompute()
+        self._fill_elements()
+        return m
+
+    def _add_marker(self):
+        from freecad_addon.fc import mbd_pick as MP
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.assembly is None:
+            self.status.setText(T("先点“用当前文档的装配体”"))
+            return
+        items = [x for x in MP.picks(self.assembly) if x["kind"] in ("vertex", "face", "edge") and x["point_mm"]]
+        x = items[0] if items else None
+        part = x["member"] if x and self.doc.getObject(x["member"]) is not None else None
+        z = (x.get("normal") or x.get("dir")) if x else None
+        dlg = ME.MarkerDialog(self, self._next_id("M"), ME._assembly_parts(self.assembly), part,
+                              x["point_mm"] if x else None, z)
+        if dlg.exec() and dlg.result_element:
+            r = dlg.result_element
+            try:
+                self.add_marker_at(r["id"], r["part"], r["origin_mm"], r["z"])
+            except ValueError as exc:
+                self.status.setText(T(str(exc)))
 
     def _measure_ids(self):
         self._sync_elements()
@@ -898,7 +966,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return
         dlg = ME.SpringDialog(self, self._next_id("spring"), a, b)
         if dlg.exec() and dlg.result_element:
-            self.add_element(dlg.result_element)
+            self.add_element({**dlg.result_element, **({"marker_i": a["marker"]} if a.get("marker") else {}),
+                              **({"marker_j": b["marker"]} if b.get("marker") else {})})
 
     def _add_force(self):
         from freecad_addon.gui import mbd_elements as ME
@@ -910,7 +979,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return
         dlg = ME.ForceDialog(self, self._next_id("force"), a, edge, float(self.end.text() or 1), self._measure_ids())
         if dlg.exec() and dlg.result_element:
-            self.add_element(dlg.result_element)
+            self.add_element({**dlg.result_element, **({"marker_i": a["marker"]} if a.get("marker") else {})})
 
     def _add_measure(self):
         try:
@@ -919,7 +988,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText(str(exc))
             return
         mid = self._next_id("dist")
-        base = {"body_i": a["body"], "point_i_mm": a["point_mm"], "body_j": b["body"], "point_j_mm": b["point_mm"]}
+        base = {"body_i": a["body"], "point_i_mm": a["point_mm"], "body_j": b["body"], "point_j_mm": b["point_mm"],
+                **({"marker_i": a["marker"]} if a.get("marker") else {}), **({"marker_j": b["marker"]} if b.get("marker") else {})}
         self.add_element({"id": mid, "type": "point_distance", **base})
         self.add_element({"id": mid + "_rate", "type": "point_distance_rate", **base})
 
@@ -1183,6 +1253,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if self._live_mover is not None:
             t0 = time.perf_counter()
             self._live_mover.apply(q)
+            self._follow_markers()
             # 画一帧的时间占界面线程太多会拖慢计算（两边抢 Python 的 GIL）：间隔取画一帧时间的 4 倍，至少 40 ms
             self.live_timer.setInterval(max(40, int(4000 * (time.perf_counter() - t0))))
         pct = 100.0 * t / self._live_end if self._live_end > 0 else 0.0
@@ -1195,6 +1266,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if self._live_mover is not None:
             self._live_mover.restore()                     # 回到初始位置，回放接手
             self._live_mover = None
+            self._follow_markers()
         self.pause_btn.setEnabled(False)
         self.stop_btn.setEnabled(False)
         self._paused = False
@@ -1562,9 +1634,21 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.elem_show.apply(k)
         if self.cam_follow is not None:
             self.cam_follow.apply(k)
+        self._follow_markers()
         self.time.setText(f"t = {t:.4g} s")
         self._move_cursor(t)
         return t
+
+    def _follow_markers(self):
+        """零件动了，标记点跟着摆（只改 Placement）"""
+        if self.study is None:
+            return
+        from freecad_addon.fc import mbd_markers as MM
+
+        try:
+            MM.follow_all(self.study)
+        except ReferenceError:
+            pass
 
     def toggle_play(self):
         import time
@@ -1645,6 +1729,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if self.animator is not None:
             try:
                 self.animator.restore()
+                self._follow_markers()
             except ReferenceError:                        # 文档已经关了：零件不在了，不用复位
                 self.animator = None
             self.time.setText("t = —")
