@@ -174,8 +174,15 @@ class Replay:
             built = {k: DX.Tool.from_spec(v) for k, v in self._specs.items()}
             self._volume = [0.0]
             every = max(self.keep_every, math.ceil(len(self.frames) / MAX_CKPT))   # 检查点最多 MAX_CKPT 份（曲面程序十几万段，每 20 段存一份会耗尽内存）
-            for r in _cut_frames(dx, built, self.frames, every, self._ckpt):
-                self._volume.append(self._volume[-1] + r)
+            for f in self.frames:
+                tl = built.get(f["tool"])
+                if tl is not None and not f["home"]:
+                    r = dx.cut(tl, f["a"], f["b"], w=f["axis"], w_end=f.get("axis_b"))
+                    self._volume.append(self._volume[-1] + r["volume"])
+                else:
+                    self._volume.append(self._volume[-1])
+                if (f["i"] + 1) % every == 0:
+                    self._ckpt[f["i"] + 1] = dx.copy()
             self._final = dx
         self._built = True
 
@@ -206,7 +213,10 @@ class Replay:
         k = max(c for c in self._ckpt if c <= n)
         dx = self._ckpt[k].copy()
         built = {t: DX.Tool.from_spec(v) for t, v in self._specs.items()}
-        _cut_frames(dx, built, self.frames[k:n], 0, None)
+        for f in self.frames[k:n]:
+            tl = built.get(f["tool"])
+            if tl is not None and not f["home"]:
+                dx.cut(tl, f["a"], f["b"], w=f["axis"], w_end=f.get("axis_b"))
         return dx
 
     def turned_after(self, n: int):
@@ -219,40 +229,6 @@ class Replay:
         """铣：前 n 段一共切掉的体积（mm³）"""
         self._build()
         return self._volume[n] if not self.lathe else float("nan")
-
-
-BATCH = 64          # 一起算几何的走刀段数（ADR-0174）：再多内存涨、快不了多少
-
-
-def _cut_frames(dx, built, frames, every, ckpt):
-    """按回放的走刀段在 dexel 上切（会改 dx），返回每段切掉的体积。刀轴不变、同一把刀的相邻段一起算（Dexel.cut_many，结果与逐段相同）；
-    every > 0 时第 every、2·every… 段走完存一份毛坯到 ckpt。"""
-    out = []
-    run = []
-
-    def flush():
-        if run:
-            tl, w = built[run[0]["tool"]], run[0]["axis"]
-            out.extend(r["volume"] for r in dx.cut_many(tl, [f["a"] for f in run], [f["b"] for f in run], w=w))
-            run.clear()
-
-    for f in frames:
-        tl = built.get(f["tool"])
-        if tl is None or f["home"]:
-            flush()
-            out.append(0.0)
-        elif f.get("axis_b") is not None:
-            flush()
-            out.append(dx.cut(tl, f["a"], f["b"], w=f["axis"], w_end=f["axis_b"])["volume"])
-        else:
-            if run and (run[0]["tool"] != f["tool"] or run[0]["axis"] != f["axis"] or len(run) >= BATCH):
-                flush()
-            run.append(f)
-        if every and (f["i"] + 1) % every == 0:
-            flush()
-            ckpt[f["i"] + 1] = dx.copy()
-    flush()
-    return out
 
 
 def height_mesh(dx: DX.Dexel, stride: int = 1, cells: bool = False):
@@ -365,7 +341,8 @@ def lathe_deviation(rp: Replay, tol=0.01, seg=48, stride=5):
     zt = min(zz for zz, _ in outer)
     rt = np.array([d_at(outer, zz) / 2 for zz in z])
     dev_o = np.where((z <= 0) & (z >= zt), r - rt, 0.0)
-    for zr, w, db in tg.get("grooves") or []:
+    for gr in tg.get("grooves") or []:                # (z 右边, 宽, 槽底直径[, 刀片圆角])
+        zr, w, db = gr[:3]
         g = (z <= zr + 1e-9) & (z >= zr - w - 1e-9)
         dev_o = np.where(g, r - db / 2, dev_o)
     for t in tg.get("threads") or []:
