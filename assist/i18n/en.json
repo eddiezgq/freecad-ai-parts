@@ -5208,5 +5208,6 @@
 "误差源 {} 要写出处": "Error source {} needs a source reference",
 "误差源 {} 重复": "Error source {} is duplicated",
 "误差源 {}：工序 {} 没有接触 {}": "Error source {}: operation {} has no contact {}",
-"（{} 处）": " ({} places)"
+"（{} 处）": " ({} places)",
+"勾选要同时看的曲线；同单位的画在一张图里，不同单位上下分开；竖线是动画当前时刻。右键一条曲线：微分、积分、低通滤波、FFT 频谱": "Tick the curves to show together; curves with the same unit share a plot, different units are stacked; the vertical line is the current animation time. Right-click a curve: derivative, integral, low-pass filter, FFT spectrum"
 }
