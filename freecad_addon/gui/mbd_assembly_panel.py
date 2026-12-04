@@ -257,7 +257,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l3.addWidget(self.curve)
         self.curve_more = QtWidgets.QListWidget()           # 再叠加几条（勾选），同单位画在一张图，不同单位上下分开（对标 Adams 后处理 3.7）
         self.curve_more.setMaximumHeight(90)
-        self.curve_more.setToolTip("勾选要同时看的曲线；同单位的画在一张图里，不同单位上下分开；竖线是动画当前时刻")
+        self.curve_more.setToolTip("勾选要同时看的曲线；同单位的画在一张图里，不同单位上下分开；竖线是动画当前时刻。"
+                                   "右键一条曲线：微分、积分、低通滤波、FFT 频谱")
+        self.curve_more.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
+        self.derived = {}                                   # 曲线运算出来的新曲线：名字 → (单位, 数值)（对标 Adams 3.10）
         l3.addWidget(self.curve_more)
         self.plot = self._make_plot()
         if self.plot is not None:
@@ -298,9 +301,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             row.addWidget(x)
         row.addStretch(1)
         l3.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
         self.report_btn = QtWidgets.QPushButton("写计算报告…")
         self.report_btn.setEnabled(False)
-        l3.addWidget(self.report_btn)
+        self.csv_btn = QtWidgets.QPushButton("导出曲线 CSV…")    # 对标 Adams 3.11：勾选的曲线（没勾就全部），Excel 直接打开
+        self.csv_btn.setEnabled(False)
+        row.addWidget(self.report_btn)
+        row.addWidget(self.csv_btn)
+        l3.addLayout(row)
         lay.addWidget(box3)
         self.status = _TrLabel("先选装配体：用当前文档的，或导入 STEP。")
         self.status.setWordWrap(True)
@@ -354,6 +362,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.arrows.toggled.connect(lambda on: self.show_arrows(on))
         self.reset.clicked.connect(lambda *_: self.restore())
         self.report_btn.clicked.connect(lambda *_: self._pick_report_dir())
+        self.csv_btn.clicked.connect(lambda *_: self._pick_csv())
+        self.curve_more.customContextMenuRequested.connect(self._curve_menu)
         self.done.connect(self._done, QtCore.Qt.QueuedConnection)
 
     def _make_plot(self):
@@ -1187,19 +1197,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return
         self.model, self.data = out["model"], out["data"]
         self.verdict.setText("\n".join(ST.verdict(self.data)))
-        self.curve.blockSignals(True)
-        self.curve.clear()
-        self.curve_more.blockSignals(True)
-        self.curve_more.clear()
-        for name in ST.curves(self.data):
-            self.curve.addItem(T(name), name)
-            it = QtWidgets.QListWidgetItem(T(name))
-            it.setData(QtCore.Qt.UserRole, name)
-            it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
-            it.setCheckState(QtCore.Qt.Unchecked)
-            self.curve_more.addItem(it)
-        self.curve_more.blockSignals(False)
-        self.curve.blockSignals(False)
+        self.derived = {}
+        self._fill_curves()
         self.follow.blockSignals(True)
         self.follow.clear()
         self.follow.addItem(T("不跟随"), None)
@@ -1215,6 +1214,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                                           "—" if m["damping_ratio"] is None else f"{m['damping_ratio']:.3g}"]):
                     self.modes.setItem(i, j, QtWidgets.QTableWidgetItem(text))
         self.report_btn.setEnabled(True)
+        self.csv_btn.setEnabled(True)
         if self.doc is None:                               # 模型文件：没有 FreeCAD 零件，不放动画
             self.animator = None
             self._set_anim(False)
@@ -1237,6 +1237,134 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------ 3 结果
 
+    def all_curves(self) -> dict:
+        """求解器给的曲线 + 曲线运算出来的"""
+        return {**ST.curves(self.data), **self.derived} if self.data is not None else {}
+
+    def _fill_curves(self, check=()):
+        cur = self.curve.currentData()
+        self.curve.blockSignals(True)
+        self.curve.clear()
+        self.curve_more.blockSignals(True)
+        self.curve_more.clear()
+        for name in self.all_curves():
+            self.curve.addItem(T(name), name)
+            it = QtWidgets.QListWidgetItem(T(name))
+            it.setData(QtCore.Qt.UserRole, name)
+            it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
+            it.setCheckState(QtCore.Qt.Checked if name in check else QtCore.Qt.Unchecked)
+            self.curve_more.addItem(it)
+        if cur is not None and self.curve.findData(cur) >= 0:
+            self.curve.setCurrentIndex(self.curve.findData(cur))
+        self.curve_more.blockSignals(False)
+        self.curve.blockSignals(False)
+
+    def _checked(self) -> list[str]:
+        return [self.curve_more.item(i).data(QtCore.Qt.UserRole) for i in range(self.curve_more.count())
+                if self.curve_more.item(i).checkState() == QtCore.Qt.Checked]
+
+    def derive(self, name, op, cutoff_hz=None) -> str | None:
+        """对一条曲线做微分 / 积分 / 低通滤波，新曲线加进列表并勾上，返回新名字；算不了在状态栏说原因"""
+        from freecad_addon.core import mbd_curves as MC
+
+        cv = self.all_curves()
+        if name not in cv:
+            return None
+        unit, y = cv[name]
+        try:
+            new, nu, v = MC.apply(op, name, unit, self.data["times_s"], y, cutoff_hz)
+        except MC.CurveError as e:
+            self.status.setText(T("这条曲线算不了：{}").format(T(str(e))))
+            return None
+        self.derived[new] = (nu, v)
+        self._fill_curves(check={*self._checked(), new})
+        self._draw()
+        return new
+
+    def drop_derived(self, name) -> bool:
+        if name not in self.derived:
+            return False
+        del self.derived[name]
+        self._fill_curves(check=set(self._checked()) - {name})
+        self._draw()
+        return True
+
+    def show_fft(self, name):
+        """FFT 幅值谱，单独一个窗口（横轴频率），标出峰值；返回峰值频率 Hz"""
+        from freecad_addon.core import mbd_curves as MC
+
+        unit, y = self.all_curves()[name]
+        try:
+            f, a, peak = MC.fft(self.data["times_s"], y)
+        except MC.CurveError as e:
+            self.status.setText(T("这条曲线算不了：{}").format(T(str(e))))
+            return None
+        try:
+            from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+            from matplotlib.figure import Figure
+        except Exception:  # noqa: BLE001 — 没有 matplotlib：只报峰值
+            self.status.setText(T("{}：峰值频率 {} Hz").format(T(name), f"{peak:.4g}"))
+            return peak
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle(T("FFT 频谱：{}").format(T(name)))
+        lay = QtWidgets.QVBoxLayout(dlg)
+        fig = Figure(figsize=(6, 3.2), tight_layout=True)
+        ax = fig.subplots()
+        ax.plot(f, a)
+        ia = max(range(1, len(a)), key=lambda i: a[i]) if len(a) > 1 else 0
+        ax.plot([peak], [a[ia]], "o", color="#c0392b")
+        ax.annotate(f"{peak:.4g} Hz", (peak, a[ia]), textcoords="offset points", xytext=(6, 4), fontsize=8)
+        ax.set_xlabel(T("频率 / Hz"))
+        ax.set_ylabel(T("幅值（{}）").format(unit))
+        ax.grid(True, alpha=0.3)
+        lay.addWidget(FigureCanvasQTAgg(fig))
+        dlg.resize(640, 380)
+        dlg.show()
+        self.fft_dialog = dlg
+        self.status.setText(T("{}：峰值频率 {} Hz").format(T(name), f"{peak:.4g}"))
+        return peak
+
+    def _curve_menu(self, pos):
+        it = self.curve_more.itemAt(pos)
+        if it is None or self.data is None:
+            return
+        name = it.data(QtCore.Qt.UserRole)
+        m = QtWidgets.QMenu(self)
+        acts = {m.addAction(T("微分")): ("derivative", None), m.addAction(T("积分")): ("integral", None),
+                m.addAction(T("低通滤波…")): ("lowpass", None), m.addAction(T("FFT 频谱")): ("fft", None)}
+        if name in self.derived:
+            m.addSeparator()
+            acts[m.addAction(T("删除这条运算结果"))] = ("drop", None)
+        a = m.exec_(self.curve_more.mapToGlobal(pos))
+        if a is None:
+            return
+        op = acts[a][0]
+        if op == "fft":
+            self.show_fft(name)
+        elif op == "drop":
+            self.drop_derived(name)
+        elif op == "lowpass":
+            fc, ok = QtWidgets.QInputDialog.getDouble(self, T("低通滤波"), T("截止频率（Hz）："), 10.0, 1e-6, 1e9, 4)
+            if ok:
+                self.derive(name, "lowpass", fc)
+        else:
+            self.derive(name, op)
+
+    def _pick_csv(self):
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, T("导出曲线 CSV"), "", "CSV (*.csv)")
+        if path:
+            self.export_csv(path)
+
+    def export_csv(self, path, names=None) -> list[str]:
+        """正在画的曲线（下拉框选的 + 勾选的；都没有就全部）写成 CSV；返回写了哪几条"""
+        from freecad_addon.core import mbd_curves as MC
+
+        cv = self.all_curves()
+        names = list(names) if names is not None else ([n for n in self.chosen_curves() if n in cv] or list(cv))
+        MC.write_csv(path, self.data["times_s"], cv, names, T)
+        self.status.setText(T("已导出 {} 条曲线：{}").format(len(names), str(path)))
+        return names
+
     def chosen_curves(self) -> list[str]:
         """要画的曲线：下拉框选的那条 + 列表里勾选的（去重、保持顺序）"""
         names = [self.curve.currentData()] if self.curve.currentData() else []
@@ -1252,7 +1380,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         names = self.chosen_curves()
         if not names:
             return
-        cv = ST.curves(self.data)
+        cv = self.all_curves()
         units = []
         for n in names:
             if cv[n][0] not in units:

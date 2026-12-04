@@ -381,3 +381,52 @@ def test_panel_without_ai_key_says_where_to_enter_it(gui):
         assert not has_cjk(t_block(panel.status.text(), "en")), t_block(panel.status.text(), "en")
     finally:
         panel.close()
+
+
+def test_panel_curve_math_and_csv_export(gui, step, tmp_path):
+    """0.7.4（对标 Adams 3.10、3.11）：右键曲线微分 / 积分 / 低通 / FFT，运算结果是新曲线；导出 CSV"""
+    import csv
+
+    import FreeCAD as App
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("curves")
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lab = {o.Name: o.Label for o in panel.objs}
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        assert panel.set_drive(drive, "speed", 600)                         # 10 r/s
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.5")
+        panel.steps.setText("500")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.csv_btn.isEnabled()
+        cv = panel.all_curves()
+        name = max((n for n in cv if "质心" in n), key=lambda n: max(cv[n][1]) - min(cv[n][1]))     # 动得最多的质心坐标
+        n0 = panel.curve_more.count()
+        d = panel.derive(name, "derivative")
+        assert d == f"{name} → 微分（mm/s）" and max(cv[name][1]) - min(cv[name][1]) > 1 and panel.curve_more.count() == n0 + 1 and d in panel.chosen_curves()
+        dd = panel.derive(d, "integral")
+        assert dd.endswith("→ 积分（mm）")
+        t, x = panel.data["times_s"], panel.all_curves()[name][1]
+        back = [v + x[0] for v in panel.all_curves()[dd][1]]
+        assert max(abs(a - b) for a, b in zip(back, x, strict=True)) < 1e-2 * (max(x) - min(x))
+        assert panel.show_fft(name) == pytest.approx(10.0, abs=2.1)       # 曲柄 10 r/s：主频 10 Hz（分辨率 2 Hz）
+        assert panel.derive(name, "lowpass", 5000.0) is None and "截止频率要低于" in panel.status.text()
+        assert panel.derive(name, "lowpass", 30.0).endswith("低通 30 Hz")
+        panel.curve.setCurrentIndex(panel.curve.findData(name))          # 导出的是正在画的：下拉框选的 + 勾选的
+        assert panel.export_csv(tmp_path / "c.csv")
+        rows = list(csv.reader((tmp_path / "c.csv").read_text(encoding="utf-8-sig").splitlines()))
+        assert rows[0][0] == "t (s)" and name in rows[0] and d in rows[0] and len(rows) == len(t) + 1
+        assert panel.drop_derived(d) and d not in panel.all_curves() and panel.curve_more.count() == n0 + 2
+        assert panel.export_csv(tmp_path / "all.csv", names=list(panel.all_curves())) and \
+            len(next(csv.reader((tmp_path / "all.csv").read_text(encoding="utf-8-sig").splitlines()))) == len(panel.all_curves()) + 1
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
