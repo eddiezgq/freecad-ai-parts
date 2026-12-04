@@ -427,7 +427,7 @@ def _cycle_lines(seg, g71_blocks, nblock):
     # G76：P(m 精车次数)(r 倒角)(a 刀尖角 0 = 径向进刀) Q(最小切深 μm) R(精车余量)；X Z R(锥度 i) P(牙高 μm) Q(第一刀 μm) F(导程)
     second = f"G76 X{num(seg['x'])} Z{num(seg['z'])}" + (f" R{num(seg['i'])}" if abs(seg["i"]) > 5e-4 else "") + \
         f" P{int(seg['k_um'])} Q{int(seg['dd_um'])} F{num(seg['lead'], 4)}"
-    return [f"G76 P{int(seg['m']):02d}0000 Q1 R0", second]
+    return [f"G76 P{int(seg['m']):02d}0000 Q{int(seg.get('dmin_um') or 1)} R0", second]
 
 
 # ---------------------------------------------------------------- 铣
