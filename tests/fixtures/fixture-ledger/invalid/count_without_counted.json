@@ -1,0 +1,17 @@
+{
+ "why": "盘点要写点出来的实数",
+ "instance": {
+  "format": "fixture-ledger/1",
+  "seq": 1,
+  "time": "2026-12-03T20:00:00-05:00",
+  "operator": "张工",
+  "kind": "count",
+  "items": {
+   "fx-support-block-100x50x40": 4,
+   "fx-base-plate-400x400x40": 1
+  },
+  "note": "首次入库",
+  "prev": null,
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ }
+}
