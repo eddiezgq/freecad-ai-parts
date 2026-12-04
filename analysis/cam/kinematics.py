@@ -326,6 +326,19 @@ def _linear_solve(machine: dict, qr: dict, tip_w, tool_length: float, prefer: di
     return out
 
 
+def overtravel(machine: dict, q: dict) -> dict:
+    """各轴超出行程多少（{轴: 超出量 > 0}，直线轴 mm、回转轴 °）；都在行程内为空"""
+    out = {}
+    for a in machine["axes"]:
+        if a.get("continuous") or a["id"] not in q:
+            continue
+        v = float(q[a["id"]])
+        e = max(float(a["min"]) - v, v - float(a["max"]))
+        if e > 1e-9:
+            out[a["id"]] = e
+    return out
+
+
 def in_limits(machine: dict, q: dict, tol: float = 1e-9) -> list[str]:
     """超程的轴（中文说明）；空 = 都在行程内"""
     bad = []
@@ -380,11 +393,15 @@ def inverse(machine: dict, tip, axis=None, tool_length: float = 0.0, prefer: dic
         pick = min(pool, key=lambda s: _distance(s, prefer, machine))
         bad = in_limits(machine, pick)
         if bad:
-            raise KinematicsError(f"按机床文件的挑解规则（{rule.get('rule')}）取的那组解超程：{'；'.join(bad)}")
+            exc = KinematicsError(f"按机床文件的挑解规则（{rule.get('rule')}）取的那组解超程：{'；'.join(bad)}")
+            exc.over = overtravel(machine, pick)
+            raise exc
         return pick
     ok = [s for s in sols if not in_limits(machine, s)]
     if not ok:
-        raise KinematicsError("有解但超程：" + "；".join(in_limits(machine, sols[0])))
+        exc = KinematicsError("有解但超程：" + "；".join(in_limits(machine, sols[0])))
+        exc.over = min((overtravel(machine, s) for s in sols), key=lambda o: max(o.values(), default=0.0))
+        raise exc
     return min(ok, key=lambda s: _distance(s, prefer, machine))
 
 

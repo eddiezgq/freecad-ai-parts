@@ -1173,11 +1173,14 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
                 issues.append({"line": mv["line"], "level": "error",
                                "text": f"快移撞到工件：Z{zc[i]:.2f} 处切进 {removed[i]:.2f} mm（快移不能切削）"})
             else:
-                # 切深：纵向走刀（沿 Z）看半径方向平均切掉多厚（车到轴肩时顺带切掉的轴肩余量不算成切深）；
-                #       横向走刀（端面、切槽，沿 X）看轴向切掉多宽
-                axial = abs(mv["b"][2] - mv["a"][2]) >= abs(mv["b"][0] - mv["a"][0]) / 2
+                # 切深 = 垂直于走刀方向切掉多厚（M49 P1 包 G，书 6 章②：原来按 45° 一刀切开，45° 锥面记 9.96、实约 2.71）：
+                #   走刀方向 u = (uz, ur)；切掉的面积 A = Σ removed·h，切到的 Z 长 Lz = 格数·h，A·|uz| / Lz 就是垂直厚度
+                #   （纵向走刀即半径方向平均切掉多厚，斜走连续过渡）；几乎横走（|uz| < 0.2：端面、切槽）看轴向切掉多宽
+                dz_, dr_ = mv["b"][2] - mv["a"][2], (mv["b"][0] - mv["a"][0]) / 2
+                uz = abs(dz_) / max(math.hypot(dz_, dr_), 1e-12)
                 hit = removed > 0.005
-                ap = float(removed[hit].mean()) if axial else float(hit.sum() * h)
+                lz = float(hit.sum() * h)
+                ap = float(removed[hit].sum() * h * uz / lz) if uz >= 0.2 else lz
                 ap_max = max(ap_max, ap)
                 mv["ap"] = ap
         r, ri = new_r, new_ri
@@ -1407,6 +1410,10 @@ def _box_depth(pre, xs, ys, mv, R, ball, cone, pi0, pj0, pi1, pj1) -> float:
     return float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max())
 
 
+RING_OFFSET = 0.0   # 接触角取样圈就在刀具圆周上（M49 P1 包 G）。有料 = 还没切、或在最近 R/4 刀路长度内刚被切掉（本刀位前面那一薄条），
+# 四个格心双线性加权过半判。与精确几何对照：侧铣（h = 0.05）差 0.1° 以内，FreeCAD 自适应开粗各分位差 2° 以内
+
+
 def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None):
     """stock：{"box": (xmin, ymin, xmax, ymax), "top": 0} 或 {"polygon": [[x, y], ..], "top": 0}（轴上铣键槽另给 "cyl_r"）
     tools：{刀号: {"kind": "endmill" | "ballend" | "drill" | "tap" | "chamfer" | "thread_mill", "d": 直径, "pitch": 丝锥螺距, "tip_d": 倒角刀刀尖直径,
@@ -1434,6 +1441,8 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     top = float(stock.get("top", 0.0))
     AIR = -1e6
     H = np.where(inside, top, AIR)
+    S = np.full(H.shape, -np.inf)                    # 每格最后一次被切的刀路累计长度（接触角：刚切过的算本刀位前面的料）
+    cum = 0.0
     if stock.get("cyl_r"):                       # 轴类零件铣键槽：毛坯顶面是圆柱面（轴线沿 X，最高点 Z0）
         R0 = float(stock["cyl_r"])
         H = np.where(inside & (np.abs(Y) < R0), np.sqrt(np.clip(R0 ** 2 - Y ** 2, 0, None)) - R0, AIR)
@@ -1488,12 +1497,24 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             pi0, pi1 = max(int(ci.min()) - k, 0), min(int(ci.max()) + k + 1, nx)
             pj0, pj1 = max(int(cj.min()) - k, 0), min(int(cj.max()) + k + 1, ny)
             pre = (pi0, pj0, H[pi0:pi1, pj0:pj1].copy())
-        # 切宽 ae：这段切掉的格在走刀方向的垂直方向上铺多宽（只算 XY 有走动的段；ADR-0106 Q3b）
+        # 接触角 φ（M49 P1 包 G，书 11 章①）：每个刀位在刀具圆周上取一圈点（每格弧长 4 点），数走刀方向前半圆上有料的点（还没切、或刚被本段前几个刀位切掉）
+        # （高于刀底 0.005），φ = 有料的点数 / 一圈点数 × 360°；每段记 φ 的中位数（ae）、最大值与位置（ae_peak），ae = R(1 − cos φ)。
+        # 原来量“新切掉的格在走刀垂直方向上铺多宽”、整段取中位数，拐角的接触角尖峰（直角处接近满槽）看不见
         dxy = np.array(mv["b"][:2], float) - np.array(mv["a"][:2], float)
         lxy = float(np.hypot(*dxy))
-        nrm = np.array([-dxy[1], dxy[0]]) / lxy if lxy >= h else None
-        widths = []
+        fwd = dxy / lxy if lxy >= h and mv["t"] != "rapid" else None
+        if fwd is not None:
+            nring = max(144, math.ceil(4 * 2 * math.pi * R / h))
+            th = np.arange(nring) * (2 * math.pi / nring)
+            rx, ry = (R + RING_OFFSET * h) * np.cos(th), (R + RING_OFFSET * h) * np.sin(th)
+            front = (np.cos(th) * fwd[0] + np.sin(th) * fwd[1]) >= -1e-9
+            rx, ry = rx[front], ry[front]
+        phis, phi_at = [], None
+        prev_p = None
         for x, y, z in pts:
+            if prev_p is not None:
+                cum += math.dist(prev_p, (x, y, z))
+            prev_p = (x, y, z)
             ix, iy = int((x - xmin) / h), int((y - ymin) / h)
             a0, a1 = max(ix - k, 0), min(ix + k + 1, nx)
             b0, b1 = max(iy - k, 0), min(iy + k + 1, ny)
@@ -1515,12 +1536,23 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             if hit.any():
                 if pre is None:
                     worst = max(worst, float((sub[hit] - zt[hit] if (cone is not None or ball) else sub[hit] - z).max()))
-                if nrm is not None:
-                    ii, jj = np.nonzero(hit & (sub - z > 0.005))
-                    if ii.size:
-                        off = (xs[a0 + ii] - mv["a"][0]) * nrm[0] + (ys[b0 + jj] - mv["a"][1]) * nrm[1]
-                        widths.append(float(off.max() - off.min()) + h)
+                if fwd is not None and (hit & (sub - z > 0.005)).any():
+                    u = (x + rx - xmin) / h - 0.5               # 双线性：四个格心的“有料”按距离加权，过半算有料（边界估到格内）
+                    v = (y + ry - ymin) / h - 0.5
+                    i0, j0 = np.floor(u).astype(int), np.floor(v).astype(int)
+                    fu, fv = u - i0, v - j0
+                    frac = np.zeros(len(u))
+                    for di, dj, w in ((0, 0, (1 - fu) * (1 - fv)), (1, 0, fu * (1 - fv)), (0, 1, (1 - fu) * fv), (1, 1, fu * fv)):
+                        ii, jj = i0 + di, j0 + dj
+                        okk = (ii >= 0) & (ii < nx) & (jj >= 0) & (jj < ny)
+                        frac[okk] += w[okk] * ((H[ii[okk], jj[okk]] > z + 0.005) | (cum - S[ii[okk], jj[okk]] <= 0.25 * R))
+                    mat = frac >= 0.5
+                    phi = 360.0 * float(mat.sum()) / nring
+                    if not phis or phi > max(phis):
+                        phi_at = (float(x), float(y), float(z))
+                    phis.append(phi)
                 sub[hit] = zt[hit] if (cone is not None or ball) else z
+                S[a0:a1, b0:b1][hit] = cum
             if tl.get("kind") == "drill" and cone is None and mv["t"] != "rapid":
                 flat_drill[a0:a1, b0:b1] |= msk
         if legs and rmode == "unknown":
@@ -1564,8 +1596,11 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             else:
                 ap_max = max(ap_max, worst)
                 mv["ap"] = worst
-                if widths:                            # 每个刀位新切掉的那一弯月牙在垂直方向的宽度，取中位数（进出刀处的尖峰不算）
-                    mv["ae"] = min(float(np.median(widths)), 2 * R)
+                if phis:                              # 接触角换成切宽：ae 取这段的中位数（稳态），ae_peak 取最大（拐角、段尾的尖峰，连位置）；
+                    pm = max(phis)                    # 各刀位的 φ 留给自适应开粗统计
+                    mv["ae"] = R * (1 - math.cos(math.radians(min(float(np.median(phis)), 180.0))))
+                    mv["ae_peak"] = R * (1 - math.cos(math.radians(min(pm, 180.0))))
+                    mv["phi_max"], mv["phi_at"], mv["_phis"] = pm, phi_at, np.asarray(phis, np.float32)
     issues += _missing_tools(missing, False)
     if tap_flat:
         issues.append({"line": tap_flat[0], "level": "unknown",

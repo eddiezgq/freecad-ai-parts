@@ -283,7 +283,9 @@ def _solve_rot(mach: dict, rot: dict, tip_w, L: float) -> dict:
         raise K.KinematicsError("这个刀尖点和回转轴角度，机床的直线轴达不到")
     bad = K.in_limits(mach, q)
     if bad:
-        raise K.KinematicsError("有解但超程：" + "；".join(bad))
+        exc = K.KinematicsError("有解但超程：" + "；".join(bad))
+        exc.over = K.overtravel(mach, q)
+        raise exc
     return q
 
 
@@ -461,6 +463,13 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
         else:
             seen[key]["lines"].add(line)
 
+    over_max: dict = {}                           # 各轴全程最多超出行程多少（M49 P1 包 G，书 27 章③：原来只报第一个越界采样点）
+
+    def note_over(exc, line):
+        for ax, e in (getattr(exc, "over", None) or {}).items():
+            if e > over_max.get(ax, (0.0, None))[0]:
+                over_max[ax] = (e, line)
+
     tool_ch, work_ch = K.chains(machine)
     tool_ids, work_ids = [a["id"] for a in tool_ch], [a["id"] for a in work_ch]
     work_rot = {a["id"] for a in work_ch if a["type"] == "rotary"}
@@ -577,6 +586,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                     q = K.inverse(mach_u, tip, w, sp["L"], prefer=pref)
                 except K.KinematicsError as exc:
                     report(("reach",), mv["line"], f"机床走不到：{exc}")
+                    note_over(exc, mv["line"])
                     break
                 prefer = q
                 if trace is not None:
@@ -652,6 +662,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                             pieces = dl
         except K.KinematicsError as exc:
             report(("reach",), mv["line"], f"机床走不到：{exc}")
+            note_over(exc, mv["line"])
             if trace is not None and mv.get("axis_b") is None:   # 回放：走得到的前半段照记（逐个采样点逆解，到走不到为止）
                 pref = dict(prefer)
                 for j in range(k_old + 1):
@@ -698,6 +709,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                                 trace.append((mi, traced, dict(q)))
             except K.KinematicsError as exc:
                 report(("reach",), mv["line"], f"机床走不到：{exc}")
+                note_over(exc, mv["line"])
                 continue
             prefer = pieces[-1]["q1"]
             continue
@@ -767,6 +779,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                         budgets[p[2]] = rest if rest >= 0 else -1.0
         except K.KinematicsError as exc:
             report(("reach",), mv["line"], f"机床走不到：{exc}")
+            note_over(exc, mv["line"])
             budgets, last = {}, None
             continue
         except OverflowError:
@@ -800,6 +813,11 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
     elif approach == "rtcp":
         checks.append({"line": None, "level": "unknown",
                        "text": "五轴联动：开刀尖跟随后从机床 Z 原点到第一个刀位那一段，实际走法由数控系统定，整机仿真没查；首件单段确认"})
+    if over_max and ("reach",) in seen:            # 全程各轴最多超出多少（不是第一个越界采样点的量）
+        rot_ids = {a["id"] for a in machine["axes"] if a["type"] == "rotary"}
+        for ax, (e, ln) in sorted(over_max.items()):
+            seen[("reach",)]["text"] += (f"；{ax} 轴全程最多超程 {e:.3f}°（第 {ln} 行）" if ax in rot_ids
+                                         else f"；{ax} 轴全程最多超程 {e:.3f} mm（第 {ln} 行）")
     keys = []
     for c in checks:
         keys.append((c.pop("_key", None), c))

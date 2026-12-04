@@ -2502,6 +2502,46 @@
     "en": "Tapping core holes checked with the drill point cone; unknown without a point angle"
    },
    "source": "CAM 书 12 章② / CAM book chapter 12 item ②"
+  },
+  {
+   "id": "CAM-289",
+   "test": "tests/test_cam_engage_p1g.py::test_engagement_angle_on_side_cut[1.0]",
+   "category": "geom",
+   "title": {
+    "zh": "侧铣 ae = 1 的接触角按刀位量",
+    "en": "Engagement angle measured per tool position, side milling ae = 1"
+   },
+   "source": "CAM 书附录 F.11.3 第 1 条 / CAM book appendix F.11.3 item 1"
+  },
+  {
+   "id": "CAM-290",
+   "test": "tests/test_cam_engage_p1g.py::test_engagement_angle_on_side_cut[2.5]",
+   "category": "geom",
+   "title": {
+    "zh": "侧铣 ae = 2.5 的接触角按刀位量",
+    "en": "Engagement angle measured per tool position, side milling ae = 2.5"
+   },
+   "source": "CAM 书附录 F.11.3 第 1 条 / CAM book appendix F.11.3 item 1"
+  },
+  {
+   "id": "CAM-291",
+   "test": "tests/test_cam_engage_p1g.py::test_turning_depth_of_cut_continuous_at_45_degrees",
+   "category": "geom",
+   "title": {
+    "zh": "车削切深按垂直于走刀方向的厚度量，45° 不跳变",
+    "en": "Turning depth of cut measured normal to the feed, continuous at 45°"
+   },
+   "source": "CAM 书附录 F.6.3 第 2 条 / CAM book appendix F.6.3 item 2"
+  },
+  {
+   "id": "CAM-292",
+   "test": "tests/test_cam_engage_p1g.py::test_engagement_angle_matches_exact_geometry_on_freecad_adaptive",
+   "category": "geom",
+   "title": {
+    "zh": "FreeCAD 自适应开粗的接触角：仿真与精确几何各分位相差不超过 2°，拐角确实超过设定",
+    "en": "FreeCAD adaptive engagement angle: simulation within 2° of exact geometry at every percentile; corners really exceed the setting"
+   },
+   "source": "CAM 书 11 章① / CAM book chapter 11 item ①"
   }
  ]
 }
