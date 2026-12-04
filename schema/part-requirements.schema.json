@@ -129,6 +129,12 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "description": "匹配容差（数值容差，不是工程公差）"
+                },
+                "half_angle_deg": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 90,
+                  "description": "圆锥半角"
                 }
               },
               "required": [
@@ -179,7 +185,8 @@
                   "then": {
                     "required": [
                       "axis_point",
-                      "axis_dir"
+                      "axis_dir",
+                      "half_angle_deg"
                     ]
                   }
                 }
@@ -237,6 +244,25 @@
               "feature"
             ],
             "additionalProperties": false
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true,
+            "description": "公共基准：几个特征共同建立（如两个轴承孔的公共轴线记为基准 B）；也可以每个孔各记一个字母、在基准体系里写 A-B"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,2}[0-9]{1,2}$"
+            },
+            "uniqueItems": true,
+            "description": "基准目标（如 A1、A2、A3，ISO 5459）：铸件粗基准常用；目标所在的面写在 feature 里"
           }
         },
         "required": [
@@ -247,6 +273,11 @@
           {
             "required": [
               "feature"
+            ]
+          },
+          {
+            "required": [
+              "features"
             ]
           },
           {
@@ -270,11 +301,12 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^[A-Z]{1,2}(-[A-Z]{1,2})?$"
+              "pattern": "^[A-Z]{1,2}(-[A-Z]{1,2})?(\\((M|L)\\))?$"
             },
             "minItems": 1,
             "maxItems": 3,
-            "description": "第一、第二、第三基准；公共基准写 A-B"
+            "description": "第一、第二、第三基准；公共基准写 A-B；基准后的实体要求写 B(M)、B(L)；字母都要在 datums 里定义、同一字母不重复（程序查）",
+            "uniqueItems": true
           }
         },
         "required": [
@@ -306,6 +338,7 @@
               "roughness",
               "allowance",
               "casting_tolerance",
+              "general_tolerance",
               "note"
             ]
           },
@@ -330,8 +363,8 @@
           },
           "fit": {
             "type": "string",
-            "pattern": "^[A-Za-z]{1,2}[0-9]{1,2}$",
-            "description": "配合代号，如 H7、h6（按 ISO 286 查偏差）"
+            "pattern": "^(?:A|B|C|CD|D|E|EF|F|FG|G|H|JS|J|K|M|N|P|R|S|T|U|V|X|Y|Z|ZA|ZB|ZC|a|b|c|cd|d|e|ef|f|fg|g|h|js|j|k|m|n|p|r|s|t|u|v|x|y|z|za|zb|zc)(?:01|0|1[0-8]|[1-9])$",
+            "description": "公差带代号（ISO 286-1）：基本偏差字母（孔大写、轴小写）+ 标准公差等级 01、0、1–18，如 H7、js6、ZA7；该偏差在 ISO 286 表里有没有由程序查"
           },
           "symbol": {
             "enum": [
@@ -360,10 +393,6 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "description": "如 0.02/100 的 100"
-          },
-          "diameter_zone": {
-            "type": "boolean",
-            "description": "公差带为圆柱（Ø）"
           },
           "datum_system": {
             "type": "string",
@@ -453,7 +482,52 @@
                 "required": [
                   "kind"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "sample"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "n",
+                        "per"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "all",
+                            "first_article"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "n"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "per"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
               },
               "note": {
                 "type": "string"
@@ -503,13 +577,12 @@
               "enum": [
                 "M",
                 "L",
-                "E",
                 "P",
                 "F",
                 "CZ"
               ]
             },
-            "description": "ISO 1101 / ISO 14405 修饰符：M 最大实体、L 最小实体、E 包容要求、P 延伸公差带、F 自由状态、CZ 组合公差带"
+            "description": "公差值后的修饰符（ISO 1101、ISO 2692）：M 最大实体、L 最小实体、P 延伸公差带（要写 projected_length_mm）、F 自由状态、CZ 组合公差带；基准上的 M/L 写在基准体系里，包容要求写 envelope"
           },
           "dctg": {
             "type": "string",
@@ -520,13 +593,132 @@
             "type": "string",
             "pattern": "^[A-Z]$",
             "description": "要求的机械加工余量等级 RMAG（ISO 8062-3 / GB/T 6414），一个大写字母；本格式不内置等级范围与余量值，用哪一版写在出处里"
+          },
+          "scope": {
+            "enum": [
+              "features",
+              "part"
+            ],
+            "description": "part＝整件通用（如“未注铸造公差 DCTG 10”“未注尺寸公差 ISO 2768-mK”），这时不写 features；缺省为 features"
+          },
+          "size_kind": {
+            "enum": [
+              "diameter",
+              "radius",
+              "width",
+              "distance"
+            ],
+            "description": "尺寸是直径、半径、宽度（两平行面）还是两要素之间的距离；与模型比对时按它换算（孔 Ø35 对圆柱面半径 17.5）"
+          },
+          "envelope": {
+            "type": "boolean",
+            "description": "包容要求 Ⓔ（ISO 14405-1），只用于尺寸、配合"
+          },
+          "zone": {
+            "enum": [
+              "width",
+              "diameter",
+              "sphere"
+            ],
+            "description": "公差带形状：两平行线/面之间（width）、圆柱 Ø（diameter）、球 SØ（sphere）；缺省为 width"
+          },
+          "projected_length_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "延伸公差带的延伸长度"
+          },
+          "basic": {
+            "type": "object",
+            "description": "理论正确尺寸（TED）：被测要素在基准体系坐标里的理想位置；位置度必须写（同轴写 0 也要写出）",
+            "properties": {
+              "point_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "direction": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "distances_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 1
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "point_mm"
+                ]
+              },
+              {
+                "required": [
+                  "distances_mm"
+                ]
+              }
+            ],
+            "additionalProperties": false
+          },
+          "refinement": {
+            "type": "object",
+            "description": "复合公差的下格（ISO 1101 组合公差带的细化要求）：更小的公差值、只对部分基准",
+            "properties": {
+              "tolerance_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "datum_system": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "tolerance_mm"
+            ],
+            "additionalProperties": false
+          },
+          "roughness_rule": {
+            "enum": [
+              "16%",
+              "max"
+            ],
+            "description": "ISO 1302 / ISO 4288 的判定规则：16% 规则（缺省）或最大值规则"
+          },
+          "cutoff_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "取样长度 λc"
+          },
+          "basis": {
+            "enum": [
+              "per_side",
+              "diametral"
+            ],
+            "description": "余量是单边还是直径方向"
+          },
+          "standard": {
+            "type": "string",
+            "minLength": 1,
+            "description": "通用公差引用的标准与等级，如“ISO 2768-mK”“ISO 8062-3 DCTG 10”"
           }
         },
         "required": [
           "id",
           "balloon",
           "type",
-          "features",
           "source"
         ],
         "additionalProperties": false,
@@ -543,7 +735,8 @@
               "required": [
                 "nominal_mm",
                 "upper_mm",
-                "lower_mm"
+                "lower_mm",
+                "size_kind"
               ]
             }
           },
@@ -558,7 +751,8 @@
             "then": {
               "required": [
                 "nominal_mm",
-                "fit"
+                "fit",
+                "size_kind"
               ]
             }
           },
@@ -626,7 +820,8 @@
               "anyOf": [
                 {
                   "required": [
-                    "allowance_mm"
+                    "allowance_mm",
+                    "basis"
                   ]
                 },
                 {
@@ -658,6 +853,269 @@
                   ]
                 }
               ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "part"
+                }
+              },
+              "required": [
+                "scope"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "features"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "features"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "general_tolerance"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "standard",
+                "scope"
+              ],
+              "properties": {
+                "scope": {
+                  "const": "part"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "geometric"
+                },
+                "symbol": {
+                  "enum": [
+                    "parallelism",
+                    "perpendicularity",
+                    "angularity",
+                    "coaxiality",
+                    "concentricity",
+                    "symmetry",
+                    "circular_runout",
+                    "total_runout"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "symbol"
+              ]
+            },
+            "then": {
+              "required": [
+                "datum_system"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "geometric"
+                },
+                "symbol": {
+                  "enum": [
+                    "straightness",
+                    "flatness",
+                    "circularity",
+                    "cylindricity"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "symbol"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "datum_system"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "symbol": {
+                  "enum": [
+                    "flatness",
+                    "circularity",
+                    "cylindricity"
+                  ]
+                }
+              },
+              "required": [
+                "symbol"
+              ]
+            },
+            "then": {
+              "properties": {
+                "zone": {
+                  "const": "width"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "symbol": {
+                  "enum": [
+                    "coaxiality",
+                    "concentricity"
+                  ]
+                }
+              },
+              "required": [
+                "symbol"
+              ]
+            },
+            "then": {
+              "required": [
+                "zone"
+              ],
+              "properties": {
+                "zone": {
+                  "const": "diameter"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "symbol": {
+                  "const": "position"
+                }
+              },
+              "required": [
+                "symbol"
+              ]
+            },
+            "then": {
+              "required": [
+                "basic"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "modifiers": {
+                  "contains": {
+                    "const": "P"
+                  }
+                }
+              },
+              "required": [
+                "modifiers"
+              ]
+            },
+            "then": {
+              "required": [
+                "projected_length_mm"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "not": {
+                    "const": "geometric"
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "symbol"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "zone"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "modifiers"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "basic"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "refinement"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "datum_system"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "not": {
+                    "enum": [
+                      "size",
+                      "fit"
+                    ]
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "envelope"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "size_kind"
+                    ]
+                  }
+                ]
+              }
             }
           }
         ]

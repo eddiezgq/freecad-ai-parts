@@ -87,6 +87,32 @@
       "area_mm2": 7686
      }
     ]
+   },
+   {
+    "id": "F-cham",
+    "name": "孔口锥面",
+    "kind": "other",
+    "faces": [
+     {
+      "surface": "cone",
+      "axis_point": [
+       50,
+       40,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "half_angle_deg": 45,
+      "center": [
+       50,
+       40,
+       29.7
+      ]
+     }
+    ]
    }
   ],
   "characteristics": [
@@ -112,6 +138,8 @@
      "F-bore"
     ],
     "ra_um": 1.6,
+    "roughness_rule": "16%",
+    "cutoff_mm": 0.8,
     "source": {
      "kind": "person",
      "ref": "样例"
