@@ -1150,11 +1150,17 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
             cut = np.full(n, np.inf)
             if kind == "groove":
                 w = tl.get("w", 3.0)
+                rc = float(tl.get("corner_r", 0.0))   # 刀片两角的圆角（书 9 章①）：两边 rc 以内刀刃往上翘
                 for zp, rp in pts:
                     i0 = max(0, math.ceil((zp - w - z0) / h - 0.5))
                     i1 = min(n, math.floor((zp - z0) / h - 0.5) + 1)
                     if i1 > i0:
-                        np.minimum(cut[i0:i1], rp, out=cut[i0:i1])
+                        prof = np.full(i1 - i0, rp)
+                        if rc > 0:
+                            e = np.minimum(zc[i0:i1] - (zp - w), zp - zc[i0:i1])
+                            near = e < rc
+                            prof[near] = rp + rc - np.sqrt(np.clip(rc * rc - (rc - e[near]) ** 2, 0.0, None))
+                        np.minimum(cut[i0:i1], prof, out=cut[i0:i1])
             elif rn > 0:                                  # 外圆刀刀尖圆弧：圆心 = 假想刀尖 + (rε, rε)，切到圆的下半边
                 k, rr = _nose_envelope(pts[:, 0] + rn, pts[:, 1] + rn, rn, z0, h, n, upper=False)
                 np.minimum.at(cut, k, rr)
@@ -1204,10 +1210,18 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
                 if ((ra - rt)[sel] > tol).any():
                     res["fillet_outer"] = rn
             skip = np.zeros(n, bool)
-            for zr, w, db in tg.get("grooves") or []:
+            for gr in tg.get("grooves") or []:
+                zr, w, db = gr[:3]
+                rc = float(gr[3]) if len(gr) > 3 else 0.0      # 切槽刀片圆角：槽底两角做得到的是 R rc（书 9 章①）
                 g = (zc <= zr + 1e-9) & (zc >= zr - w - 1e-9)
                 rt = np.where(g, db / 2, rt)
-                ra = np.where(g, db / 2, ra)
+                rg = np.full(n, db / 2)
+                if rc > 0:
+                    e = np.minimum(zc - (zr - w), zr - zc)
+                    near = g & (e < rc)
+                    rg[near] = db / 2 + rc - np.sqrt(np.clip(rc * rc - (rc - e[near]) ** 2, 0.0, None))
+                    res["fillet_groove"] = rc
+                ra = np.where(g, rg, ra)
             for t in tg.get("threads") or []:
                 t = _thread_entry(t)
                 th = (zc <= t["za"]) & (zc >= t["zb"])
@@ -1408,6 +1422,36 @@ def _box_depth(pre, xs, ys, mv, R, ball, cone, pi0, pj0, pi1, pj1) -> float:
     if not hr.any():
         return 0.0
     return float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max())
+
+
+def thread_phase_checks(parsed) -> list[dict]:
+    """车螺纹各刀是否同一条螺旋线（书 8 章⑤，检查程序用）：同一段螺纹（终点 Z、导程相同）的各刀，起点 Z 之差要是导程的整数倍，
+    导程要一样，否则乱扣。差的是导程的几分之一：多头螺纹就对、单头会乱扣，程序里分不出来，报未知"""
+    out, groups = [], {}
+    for mv in parsed["moves"]:
+        if mv["t"] != "thread":
+            continue
+        key = round(float(mv["b"][2]), 3)
+        groups.setdefault(key, []).append(mv)
+    for _ze, mvs in sorted(groups.items()):
+        p0 = float(mvs[0].get("pitch") or 0.0)
+        z0 = float(mvs[0]["a"][2])
+        for mv in mvs[1:]:
+            p = float(mv.get("pitch") or 0.0)
+            if abs(p - p0) > 1e-6:
+                out.append({"line": mv["line"], "level": "error",
+                            "text": f"第 {mv['line']} 行车螺纹导程 F{p:g} 与同一段螺纹第一刀的 F{p0:g} 不同，会乱扣"})
+                break
+            if p0 <= 0:
+                break
+            q = (float(mv["a"][2]) - z0) / p0
+            frac = abs(q - round(q))
+            if frac * p0 > 1e-3:
+                out.append({"line": mv["line"], "level": "unknown",
+                            "text": f"第 {mv['line']} 行车螺纹起点 Z 与第一刀差 {abs(float(mv['a'][2]) - z0):.3f} mm，不是导程 {p0:g} 的整数倍："
+                                    "多头螺纹就对，单头螺纹会乱扣（程序里分不出来）"})
+                break
+    return out
 
 
 def mesh_height(tris, xs, ys, steep=None):

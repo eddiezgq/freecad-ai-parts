@@ -544,3 +544,61 @@ def test_markers_follow_parts_and_carry_measures(gui, step, tmp_path):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_traces_and_strobe(gui, step, tmp_path):
+    """0.7.4（对标 Adams 3.4 轨迹线、3.5 频闪图）：轨迹线的每一帧就是那一点当时的位置；频闪画指定帧数，关掉就删"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_markers as MM
+    from freecad_addon.gui import mbd_viz
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    assert mbd_viz.strobe_frames(101, count=5) == [0, 25, 50, 75, 100]
+    assert mbd_viz.strobe_frames(3, count=8) == [0, 1, 2]
+    assert mbd_viz.strobe_frames(5, every_s=0.2, times=[0, 0.1, 0.2, 0.3, 0.4]) == [0, 2, 4]
+    doc = App.newDocument("traces")
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lab = {o.Name: o.Label for o in panel.objs}
+        lever = next(o for o in panel.objs if o.Label == "挑线杆")
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        v = lever.Shape.Vertexes[0].Point
+        m = panel.add_marker_at("tip", lever.Name, [v.x, v.y, v.z + 3])
+        t1 = panel.add_trace(lever.Name, [v.x, v.y, v.z])
+        t2 = panel.add_trace(marker=m.Name)
+        assert (t1, t2) == ("trace1", "trace2") and len(MD.traces(panel.study)) == 2
+        assert panel.set_drive(drive, "speed", 600)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.1")
+        panel.steps.setText("40")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None and panel.trace_show is not None, panel.status.text()
+        (_a, p1, dot1), (_b, p2, _d2) = panel.trace_show.items
+        assert len(p1) == 41 and max(p1[:, 2]) - min(p1[:, 2]) > 1.0
+        for k in (0, 13, 40):
+            panel.slider.setValue(k)
+            gui.processEvents()
+            pv = lever.Placement.multVec(panel.animator.orig[next(b for b, o in panel.animator.objs.items() if o is lever)]
+                                         .inverse().multVec(v))
+            assert list(pv) == pytest.approx(list(p1[k]), abs=1e-6)               # 轨迹线这一帧就是那个顶点当时的位置
+            assert list(MM.origin(m)) == pytest.approx(list(p2[k]), abs=1e-6)     # 标记点的轨迹
+            assert list(dot1.point.getValues()[0].getValue()) == pytest.approx(list(p1[k]), abs=1e-4)
+        n_moving = len(panel.animator.objs)
+        assert panel.show_strobe(True) == 8
+        grp = next(o for o in doc.Objects if o.Name.startswith("WqMbdStrobe"))
+        assert len(grp.Group) == 8 * n_moving
+        trans = [c.ViewObject.Transparency for c in grp.Group[::n_moving]]
+        assert trans == sorted(trans, reverse=True) and trans[0] == 85 and trans[-1] == 30   # 越早越淡
+        assert panel.show_strobe(False) == 0 and not any(o.Name.startswith(("WqMbdStrobe", "Strobe")) for o in doc.Objects)
+        panel.clear_traces()
+        assert panel.trace_show is None and MD.traces(panel.study) == []
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)

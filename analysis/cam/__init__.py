@@ -329,13 +329,18 @@ def _turn_features(setup, total, reach_right):
         raise SetupError(f"Z{z_hi:g} ~ Z{z_lo:g} 跨在两次装夹之间（第一次装夹车到 Z{-reach_right:g}），放不进一次装夹")
 
     out = {"right": {"grooves": [], "threads": []}, "left": {"grooves": [], "threads": []}}
+    ins3 = (_lib_tools(setup).get(3) or {}).get("insert") or {}          # 切槽刀片（书 9 章①②）：刀宽、刀尖圆角按刀具库
     for gi, g in enumerate(setup.get("grooves") or []):
         z, w, d = float(g["z"]), float(g["width"]), float(g["d"])
         if w <= 0 or d <= 0:
             raise SetupError("槽宽、槽底直径要大于 0")
         sd = side(z, z - w)
         zz = z if sd == "right" else -(z - w + total)
-        out[sd]["grooves"].append({"z": zz, "width": w, "d": d, "tool_w": float(g.get("tool_w") or w), "cut": g.get("cut"), "gi": gi})
+        lw = ins3.get("width_mm")
+        tw = float(g.get("tool_w") or lw or w)
+        out[sd]["grooves"].append({"z": zz, "width": w, "d": d, "tool_w": tw, "cut": g.get("cut"), "gi": gi,
+                                   "tool_w_given": g.get("tool_w") is not None, "lib_w": lw,
+                                   **({"corner_r": float(ins3["nose_radius_mm"])} if ins3.get("nose_radius_mm") else {})})
     for ti, t in enumerate(setup.get("threads") or []):
         za, zb, d, pch = float(t["z_start"]), float(t["z_end"]), float(t["d"]), float(t["pitch"])
         if zb >= za:
@@ -602,8 +607,9 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "rough":
         e = ctx["e"]
         hz = _heights(c)
-        mv = (P.turn_face(stock_d, e, max(min(c["ap"], 2.0), 0.2), c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"])
-              if e > 1e-3 else [])
+        mv = ([dict(m, face=True) for m in
+               P.turn_face(stock_d, e, max(min(c["ap"], 2.0), 0.2), c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"])]
+              if e > 1e-3 else [])                     # face：车端面这几步（B 轴车削可另转一个 B，书 5 章①）
         op = {"tool": {"n": 1, "name": "外圆粗车刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm}, "moves": mv, "title": "粗车"}
         if c.get("cycles"):                        # G71：精车轮廓（按精车刀补偿）偏移余量，按 G71 的规则分层
             blocks = _g7x_blocks(tgt, c.get("finish_nose", 0.0), hz["clear"])
@@ -635,10 +641,12 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "groove":
         gv = sc["grooves"][spec["i"]]
         d_from = P.d_at(tgt, gv["z"] - gv["width"] / 2)
-        mv = P.turn_groove(gv["z"], gv["d"], gv["width"], d_from, c["f"], gv["tool_w"], clear=_heights(c)["clear"])
+        mv = P.turn_groove(gv["z"], gv["d"], gv["width"], d_from, c["f"], gv["tool_w"], clear=_heights(c)["clear"],
+                           corner_r=gv.get("corner_r", 0.0))
         return {"op": {"tool": {"n": 3, "name": f"切槽刀 宽 {gv['tool_w']:g}"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm},
                        "moves": mv, "title": f"切槽 {spec['i'] + 1}"},
-                "tools": {3: {"kind": "groove", "w": gv["tool_w"]}}, "target": {"grooves": [(gv["z"], gv["width"], gv["d"])]}}
+                "tools": {3: {"kind": "groove", "w": gv["tool_w"], **({"corner_r": gv["corner_r"]} if gv.get("corner_r") else {})}},
+                "target": {"grooves": [(gv["z"], gv["width"], gv["d"], gv.get("corner_r", 0.0))]}}
     if k == "thread":
         tv = sc["threads"][spec["i"]]
         run_in = max(2 * tv.get("starts", 1) * tv["pitch"], _heights(c)["clear"])
@@ -859,11 +867,19 @@ def groove_holder_checks(setup, sc, stock_d) -> list[dict]:
     lib = _lib_tools(setup)
     given = (setup.get("machine_sim") or {}).get("tools") or {}
     need = []
+    out = []
+    for gv in sc.get("grooves") or []:                # 刀宽（书 9 章②）：设定的刀宽与刀具库刀片不符 → 错误；都没有 → 按槽宽，未知
+        if gv.get("tool_w_given") and gv.get("lib_w") is not None and abs(float(gv["lib_w"]) - gv["tool_w"]) > 1e-6:
+            out.append({"line": None, "level": "error",
+                        "text": f"切槽 宽 {gv['width']:g}：设定的刀宽 {gv['tool_w']:g} 与 T3 刀片宽 {float(gv['lib_w']):g} 不符，"
+                                f"排刀按 {gv['tool_w']:g} 算会留料或切宽"})
+        elif not gv.get("tool_w_given") and gv.get("lib_w") is None:
+            out.append({"line": None, "level": "unknown",
+                        "text": f"切槽 宽 {gv['width']:g}：刀宽没写（刀具库也没有 T3 刀片宽），按槽宽一刀切，实际刀宽不同时会留料"})
     if sc.get("grooves"):
         need.append((3, max(_groove_depth(sc["tgt"], gv) for gv in sc["grooves"]), False))
     if sc.get("parting"):
         need.append((8, float(stock_d) / 2.0, True))
-    out = []
     for n, depth, parting in need:
         t = lib.get(n)
         hd = (given.get(str(n)) or {}).get("holder") or (t or {}).get("holder") or {}
@@ -890,7 +906,7 @@ def turn_b(setup) -> dict:
     return {int(k): float(v) for k, v in (setup.get("turn_b_deg") or {}).items()}
 
 
-def insert_angle_checks(setup, sc) -> list[dict]:
+def insert_angle_checks(setup, sc, face=False) -> list[dict]:
     """外圆粗车（T1）、精车（T2）能车的斜度（ADR-0106 C4a）：刀杆形式定主偏角 κ、刀片形状定刀尖角 ε，副偏角 κ′ = 180 − κ − ε；
     往上台阶 > κ + β、往下斜角 > κ′ − β − 2° → 错误；刀杆或刀片查不到 → unknown（只在轮廓有下坡或比 90° 还陡的台阶时报）"""
     lib = _lib_tools(setup)
@@ -907,12 +923,21 @@ def insert_angle_checks(setup, sc) -> list[dict]:
         ins = (t.get("insert") or {}).get("iso", "")
         ang = H.turn_angles(code, ins) if code else None
         if ang is None:
+            if face and n == 1:
+                out.append({"line": None, "level": "unknown",
+                            "text": f"T1（粗车）的刀杆 {code}、刀片 {ins} 查不到主偏角，往中心车端面会不会切进端面没查" if code and ins else
+                                    "T1（粗车）没写刀杆代号或刀片代号，往中心车端面会不会切进端面没查"})
             if down > 1e-6 or up > 90.0 + 1e-6:
                 txt = (f"T{n}（{what}）的刀杆 {code}、刀片 {ins} 查不到主偏角或刀尖角，轮廓的斜度车不车得到没查" if code and ins else
                        f"T{n}（{what}）没写刀杆代号或刀片代号，轮廓的斜度车不车得到没查")
                 out.append({"line": None, "level": "unknown", "text": txt})
             continue
         b = beta.get(n, 0.0)
+        bf = float((setup.get("turn_b_face_deg") or {}).get(str(n), b))     # B 轴车削：车端面那几步另转的 B
+        if face and n == 1 and ang[0] + bf < 90.0 - 1e-6:          # 粗车刀还要往中心车端面（书 5 章①）
+            out.append({"line": None, "level": "error",
+                        "text": f"T1（粗车，{code} + {ins}）往中心车端面：主偏角 {ang[0] + bf:g}° 小于 90°，主切削刃在刀尖后面切进端面 "
+                                f"{90.0 - ang[0] - bf:g}°；车端面换主偏角不小于 90° 的刀杆（如 L 95°、J 93°）"})
         for msg in H.angle_issues(ang[0], ang[1], up, down, b):
             out.append({"line": None, "level": "error", "text": f"T{n}（{what}，{code} + {ins}，B 转 {b:g}°）：{msg}" if b else
                         f"T{n}（{what}，{code} + {ins}）：{msg}"})
@@ -958,8 +983,25 @@ def _b_turn(setup, mach, prog, sc):
                 b = H.pick_beta(ang[0], ang[1], up, down)
                 if b is not None:
                     beta[n] = float(b)
+    face_beta = {}                                  # 粗车刀车端面要主偏角不小于 90°（书 5 章①）：转了 β 不够就车端面那几步另转一个 B
+    if sc is not None:
+        lib = _lib_tools(setup)
+        t1 = lib.get(1)
+        hd1 = (tools.get("1") or {}).get("holder") or (t1 or {}).get("holder") or {}
+        ang1 = H.turn_angles(hd1.get("iso5608") or "", ((t1 or {}).get("insert") or {}).get("iso", "")) if t1 else None
+        if ang1 is not None and ang1[0] + beta.get(1, 0.0) < 90.0 - 1e-6:
+            face_beta[1] = float(math.ceil(90.0 - ang1[0] - 1e-9))
     lens, ops = {}, []
+    split = []
     for op in prog["ops"]:
+        n = int(op["tool"]["n"])
+        mv0 = op.get("moves") or []
+        if n in face_beta and not op.get("interp") and not op.get("b_turn") and any(m.get("face") for m in mv0):
+            split.append({**op, "moves": [m for m in mv0 if m.get("face")], "title": "车端面", "_beta": face_beta[n]})
+            split.append({**op, "moves": [m for m in mv0 if not m.get("face")]})
+        else:
+            split.append(op)
+    for op in split:
         if op.get("interp") or op.get("b_turn"):
             if op.get("b_turn"):
                 lens[int(op["tool"]["n"])] = float(op["b_turn"]["L"])
@@ -972,13 +1014,17 @@ def _b_turn(setup, mach, prog, sc):
                              f"machine_sim 里要写 T{n} 的 length_mm")
         L = float(L)
         lens[n] = L
-        deg = (90.0 if n in AXIAL_TURN_TOOLS else 0.0) + beta.get(n, 0.0)
         from analysis.cam import millturn as MTN
+
+        bn = op["_beta"] if "_beta" in op else beta.get(n, 0.0)
+        deg = (90.0 if n in AXIAL_TURN_TOOLS else 0.0) + MTN.b_kappa_sign(mach["model"]) * bn   # β 正 = 主偏角变大，换成机床 B
 
         ox, oz = MTN.b_turn_offset(mach["model"], deg, L)
         mv = [dict(m, x=m["x"] - ox, z=m["z"] - oz) if m["t"] in ("rapid", "feed", "thread") else m for m in op["moves"]]
-        o = {k: v for k, v in op.items() if k != "cycles"}
+        o = {k: v for k, v in op.items() if k not in ("cycles", "_beta")}
         ops.append({**o, "moves": mv, "tool": {**op["tool"], "offset": 0}, "b_turn": {"deg": deg, "L": L}})
+    if face_beta:
+        beta = {**beta, "face": face_beta}
     return {**prog, "ops": ops, "cycles": False}, {**mach, "bturn": lens}, beta
 
 
@@ -1416,7 +1462,9 @@ def _turn(setup, mach):
         setup_b = setup
         if MM.b_axis(mach["model"]) is not None:          # B 轴车铣中心（ADR-0106 C4a）
             prog, mach, bdeg = _b_turn(setup, mach, prog, sc)
-            setup_b = {**setup, "turn_b_deg": {str(n): v for n, v in bdeg.items()}}
+            fb = bdeg.pop("face", {})
+            setup_b = {**setup, "turn_b_deg": {str(n): v for n, v in bdeg.items()},
+                       **({"turn_b_face_deg": {str(n): v for n, v in fb.items()}} if fb else {})}
         for n_, tr in trail_angles(setup_b).items():      # 外圆刀的副偏角：仿真里刀尖右边的刀体按它抬起来（ADR-0106 C4a）
             n_ = nmap.get(n_, n_)
             if n_ in tools_sim and tools_sim[n_].get("kind") == "turn":
@@ -1433,6 +1481,9 @@ def _turn(setup, mach):
         tm = sim.timing(parsed, mach)
         s = sim.simulate_turn(parsed, stock, tools_sim, target=tg)
         checks += s["issues"]
+        if s.get("fillet_groove"):
+            checks.append({"line": None, "level": "warn",
+                           "text": f"槽底两角车出来是 R{s['fillet_groove']:g} 的圆角（切槽刀片圆角）；图纸要清角就换圆角小的刀片"})
         for side_name, rr in (("轴肩根部", s.get("fillet_outer")), ("内孔台阶根部", s.get("fillet_inner"))):
             if rr:
                 checks.append({"line": None, "level": "warn",
@@ -1441,7 +1492,7 @@ def _turn(setup, mach):
         checks += thread_sync_checks(mach, sync_info)
         checks += inner_tool_checks(setup, sc)
         checks += groove_holder_checks(setup, sc, stock_d)
-        checks += insert_angle_checks(setup_b, sc)
+        checks += insert_angle_checks(setup_b, sc, face=ctx["e"] > 1e-3)
         if s.get("under_mm", 0) > 0.05:
             checks.append({"line": None, "level": "error", "text": f"残留：最多 {s['under_mm']:.3f} mm（半径），Z{s['under_z'][0]:.2f} ~ Z{s['under_z'][1]:.2f}"})
         if s.get("face_left", 0) > 0.01:
@@ -1465,6 +1516,8 @@ def _turn(setup, mach):
                              "target": _jsonable(tg)}}
         if setup_b is not setup:
             out["turn_b_deg"] = setup_b["turn_b_deg"]
+            if setup_b.get("turn_b_face_deg"):
+                out["turn_b_face_deg"] = setup_b["turn_b_face_deg"]
         clamp: dict = {}
         if live and twin and side == "left":     # 副主轴一侧（背面）的动力刀（ADR-0151）：整段在 Z 镜像的机床上按调头坐标算，正式程序合成后出
             if back_missing:
@@ -2118,7 +2171,7 @@ def _check(setup, mach):
     parsed = sim.parse(text, mach)
     if not parsed["moves"]:
         raise SetupError("程序里没有读到运动")
-    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + sim.thread_phase_checks(parsed)
     msim_on = bool(setup.get("machine_sim"))
     for c in checks:                                # 程序坐标比机床行程（2-①）：没有工件零点，比不准
         if c["level"] == "error" and re.match(r"[XYZ] 超程：", c["text"]):
