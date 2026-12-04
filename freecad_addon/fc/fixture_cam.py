@@ -193,6 +193,14 @@ def run(part: P.PartDef, job: Job, cand: P.Candidate, plates, stock, comps, sett
     return res
 
 
+def released_programs(item: str, cam: dict | None) -> list[dict]:
+    """放行了的程序：文件名、正式程序文本的 SHA-256（存进夹具记录，ADR-0164 第 11 节）"""
+    from analysis.cam import program_filename
+
+    return [{"name": program_filename(item, p), "sha256": p["release"]["sha256"]}
+            for p in ((cam or {}).get("data") or {}).get("programs") or [] if p.get("release")]
+
+
 def _f6(f6: CheckResult, r: dict) -> None:
     """问渠CAM 的结果 → F6：整机仿真碰了判 fail；有查不了的判 unknown；都查过、程序放行判 pass"""
     for p in r["data"]["programs"]:

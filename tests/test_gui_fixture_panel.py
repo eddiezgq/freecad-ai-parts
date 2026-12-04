@@ -42,3 +42,39 @@ def test_panel_ai_edit_and_recheck(gui):
     verdicts = [p.checks.item(r, 1).text() for r in range(p.checks.rowCount())]
     assert any(v in ("不通过", "Fail") for v in verdicts)
     p.close()
+
+
+@pytest.mark.freecad
+def test_panel_records_stock_and_old_fixture(gui, tmp_path):
+    """接企业目录 → 校核通过后存为记录 → 装上、拆下（库存跟着变、回到原数）→ 换个相近的零件找旧夹具、复用（ADR-0164 第 11 节）"""
+    from assist import fixture_design as D
+    from freecad_addon.gui.fixture_panel import FixturePanel
+    from tests.test_fixture_plan import HUMAN
+    from tests.test_fixture_similar import scaled
+
+    p = FixturePanel()
+    p.quiet = True
+    p.open_part(str(D.CASES / "box-b.json"))
+    assert not p.save_button.isEnabled()
+    p.attach_store(str(tmp_path))
+    assert "操作人" in p.status.text() and p.model.store is None          # 第一次接要写操作人
+    p.operator.setText("张工")
+    p.attach_store(str(tmp_path))
+    assert p.model.store is not None
+    before = p.model.inventory_rows()
+    p.model.set_candidates([HUMAN["box-b"]])
+    p.refresh()
+    p.recheck()
+    assert p.save_button.isEnabled()
+    p.save_record(ask=False)
+    assert "FX-0001" in p.status.text()
+    p.mount(pick=0)
+    p.show_stock()
+    assert p.model.inventory_rows() != before and "在用" in p.stock_text
+    p.dismount(pick=0)
+    p.show_stock()
+    assert p.model.inventory_rows() == before and "已拆" in p.stock_text
+    p.model.part = scaled(p.model.part, 0, 1.05)
+    p.find_old(pick=0)
+    assert "FX-0001" in p.status.text() and p.model.evaluation is not None and p.model.evaluation.passed
+    p.close()
