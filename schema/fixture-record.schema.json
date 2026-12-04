@@ -389,28 +389,32 @@
       },
       "description": "校核结论：{项目: {结论, 说明}}；只有通过的方案能存"
     },
-    "program": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        }
-      },
-      "required": [
-        "name",
-        "sha256"
-      ],
-      "additionalProperties": false,
-      "description": "放行程序（接了问渠CAM 才有）"
-    },
     "hash": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "programs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "description": "放行程序（接了问渠CAM 才有）：程序文件名、正式程序文本的 SHA-256"
     }
   },
   "required": [
