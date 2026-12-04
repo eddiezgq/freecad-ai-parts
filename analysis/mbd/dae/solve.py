@@ -15,7 +15,7 @@ import scipy.sparse.linalg as spla
 from scipy.integrate import solve_ivp
 from scipy.optimize import root
 
-from analysis.mbd.dae.system import A_of, B_of, E_of, G_of, System
+from analysis.mbd.dae.system import A_of, B_of, E_of, G_of, System, _cross
 
 TOL_PHI = 1e-10      # 约束残差（m 或无量纲）
 NEWTON_MAX = 30
@@ -362,7 +362,7 @@ def _joint_forces(sysm, q, J, lam, rows, jids):
         fr = info.get("friction")
         if fr and fr.get("L"):  # ADR-0135：要反力矩（对运动副点）时才算
             sw = A_of(sysm.rp(q, b)[1]) @ (info["sj"] if info["j"] >= 0 else info["si"])
-            T = Nn - np.cross(sw, F)
+            T = Nn - _cross(sw, F)
         out[jid] = (F, T)
         for cid in info.get("_cpl", ()):          # ADR-0160：传动比约束行的乘子
             k = pos.get(id(sysm.rows[sysm.couplers[cid]["row"]]))
@@ -1209,7 +1209,8 @@ def _stall_watch(state, stats, t, dt_out):
                      "请检查这一时刻附近的控制器和力元，或改用 HHT 积分器")
 
 
-def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, q=None, qd=None, t0=0.0, auto_stiff=False):
+def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, q=None, qd=None, t0=0.0, auto_stiff=False,
+            max_step=None):
     q = sysm.q0() if q is None else q.copy()
     keep, drop = independent_rows(sysm, q, t0)
     rows = _rows(sysm, keep)
@@ -1255,8 +1256,12 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
             # J_dep·Δq_dep = −J_ind·Δq_ind + ν·Δt，牛顿从这里起步通常一两步收敛（原来从上一点起步要三四步、每次重算雅可比）
             _, q_old, t_old, lu_old, J_ind_old, nu_old = pred
             try:
-                q[dep] += lu_old(nu_old * (t - t_old) - J_ind_old @ (q[ind] - q_old[ind]))
-                lu = lu_old
+                dq = lu_old(nu_old * (t - t_old) - J_ind_old @ (q[ind] - q_old[ind]))
+                # 位形接近奇异（等长曲柄滑块过死点）时线性外推放大很多倍，牛顿会从那里收到另一支上去——
+                # IFToMM 曲柄滑块基准题查出（能量差 7 J）。外推量比独立坐标的变化大 PRED_RATIO 倍以上就不用，照旧从上一点起步（结果和不预测一样，只是牛顿多一两步）
+                if np.max(np.abs(dq)) <= PRED_RATIO * max(np.max(np.abs(q[ind] - q_old[ind])), abs(t - t_old), 1e-12):
+                    q[dep] += dq
+                    lu = lu_old
             except (ValueError, np.linalg.LinAlgError, FloatingPointError):
                 q = state["q"].copy()
                 q[ind] = y[:dof]
@@ -1308,6 +1313,9 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
     seg = max(1, steps // 50)               # 每段最多这么多个输出点就重新挑一次分块
     breaks = [b for b in time_breaks(sysm) if b[1] > t0 and b[0] < t0 + t_end]
     stats["time_breaks"] = sorted({x for b in breaks for x in b if t0 < x < t0 + t_end})
+    max_step_user = float(max_step) if max_step else math.inf
+    if max_step:
+        stats["max_step_s"] = float(max_step)
     try:
         return _dynamic_loop(locals())
     finally:
@@ -1341,9 +1349,12 @@ def _fast_decay(rhs, t, y, state):
         state["q"] = keep
     decay = -lam.real
     decay = decay[decay > 0]
-    return float(1.0 / decay.max()) if decay.size else None
+    if not decay.size:
+        return None
+    return float(1.0 / decay.max())
 
 
+PRED_RATIO = 2.0     # 约束预测：非独立坐标的外推量超过独立坐标变化的这么多倍就不用（见 full_state）
 CONTACT_SUB = 4      # 每个积分内部步里看接触力的点数（含步末）
 
 
@@ -1401,6 +1412,7 @@ def _dynamic_loop(v):
     partition, full_state, ctrl, dof, nx = (v[k] for k in ("partition", "full_state", "ctrl", "dof", "nx"))
     t_cur, q_cur, qd_cur, xc_cur, k, seg = (v[k] for k in ("t_cur", "q_cur", "qd_cur", "xc_cur", "k", "seg"))
     auto_stiff = v.get("auto_stiff", False)
+    max_step_user = v.get("max_step_user", math.inf)
     t0, h_s, n_s, next_s = v["t0"], v["h_s"], v["n_s"], v["next_s"]
     breaks, must = v["breaks"], v["stats"]["time_breaks"]
     dt_out = float(times[1] - times[0]) if len(times) > 1 else 1.0
@@ -1427,7 +1439,7 @@ def _dynamic_loop(v):
         next_b = next((x for x in must if x > t_cur + 1e-12), math.inf)
         t_stop = min(float(times[k1]), next_s, t_rot, next_b)
         inside = [b[1] - b[0] for b in breaks if b[0] - 1e-12 <= t_cur < b[1] - 1e-12]
-        max_step = min(inside) if inside else math.inf
+        max_step = min([*inside, max_step_user])                # ADR-0171：用户的最大步长（Adams HMAX）
 
         def rhs(t, y, dep=dep, ind=ind):
             stats["rhs"] += 1
@@ -1464,7 +1476,9 @@ def _dynamic_loop(v):
 
         ill.terminal = True
         ill.direction = -1
-        t_eval = [tt for tt in times[k + 1:k1 + 1] if tt <= t_stop + 1e-12]
+        # 输出点和时间函数的过渡点只差舍入（如 0.35 = 35 × 0.01 算出来差 1e-17）时，按段端点截进区间，
+        # 不然 solve_ivp 报“t_eval 不在 t_span 里”
+        t_eval = [min(max(tt, t_cur), t_stop) for tt in times[k + 1:k1 + 1] if tt <= t_stop + 1e-12]
         rhs0 = stats["rhs"]
         try:
             sol = solve_ivp(rhs, (t_cur, t_stop), y0, method=method, t_eval=t_eval, rtol=rtol, atol=atol,

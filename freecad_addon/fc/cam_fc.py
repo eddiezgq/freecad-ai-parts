@@ -103,6 +103,10 @@ def sim_tool(t: dict, n: int) -> dict:
     if kind == "chamfer":
         out["angle"] = float(t["tip_angle_deg"])
         out["tip_d"] = float(t.get("tip_diameter_mm", 0.0))
+    if t.get("flutes"):                       # 齿数、钻尖角：程序模式算切削功率、扭矩用（M49 P1 包 C，书 F.11.3 第 2 条）
+        out["flutes"] = int(t["flutes"])
+    if kind == "drill" and t.get("tip_angle_deg"):
+        out["tip_angle_deg"] = float(t["tip_angle_deg"])
     return out
 
 

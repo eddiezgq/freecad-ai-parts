@@ -215,15 +215,18 @@ def test_adaptive_width_warning():
 
 
 def test_thread_milling_helix():
-    """铣 M10×1.5 内螺纹（单齿 Ø6 刀，螺纹长 15）：刀心走半径 (10 − 6)/2 = 2 的螺旋，每圈升 1.5（右旋、逆时针往上），
+    """铣 M10×1.5 内螺纹（单齿 Ø6 刀，螺纹长 15）：刀心走半径 (10 − 6)/2 = 2 收 δr 的螺旋，每圈升 1.5（右旋、逆时针往上），
     圈数 = ⌈(15 + 0.75)/1.5⌉ = 11；切入切出都与螺旋相切；去料按齿根圆柱算正好到小径 D1 = D − 1.0825P"""
     import numpy as np
 
     from analysis.cam import paths as P
+    from analysis.cam.threads import mill_center_radius
 
     mv = P.mill_thread([(30.0, 30.0, 0.0, -15.0)], 10.0, 1.5, 6.0, 120.0)
+    rc = mill_center_radius(10.0, 1.5, 6.0)["rc"]                          # 书 12 章⑤：理想 2 往里收 δr（螺旋扫过牙槽变宽）
+    assert 1.9 < rc < 2.0
     feeds = [m for m in mv if m["t"] == "feed"]
-    hel = [m for m in feeds if abs(math.hypot(m["x"] - 30, m["y"] - 30) - 2.0) < 1e-9]
+    hel = [m for m in feeds if abs(math.hypot(m["x"] - 30, m["y"] - 30) - rc) < 1e-9]
     zs = np.array([m["z"] for m in hel])
     ang = np.unwrap(np.arctan2([m["y"] - 30 for m in hel], [m["x"] - 30 for m in hel]))
     rise = np.polyfit(ang, zs, 1)[0] * 2 * math.pi                       # 每转一圈升多少

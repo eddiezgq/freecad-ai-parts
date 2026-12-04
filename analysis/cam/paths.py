@@ -17,6 +17,8 @@ import itertools
 import math
 import numbers
 
+import numpy as np
+
 CLEAR = 2.0  # 车削：离开工件端面 / 外圆的安全距离（mm）
 
 
@@ -132,14 +134,46 @@ def d_at(profile, z):
 
 
 def with_allowance(profile, radial=0.0, axial=0.0):
-    """留余量的轮廓：直径加 2×径向余量；朝右的轴肩（向左直径变大）向右让出轴向余量。"""
-    pts = [list(p) for p in profile]
-    for i in range(len(pts) - 1):
-        (za, da), (zb, db) = pts[i], pts[i + 1]
-        if abs(za - zb) < 1e-12 and db > da and za < -1e-9:
-            nz = min(za + axial, 0.0)
-            pts[i][0] = pts[i + 1][0] = nz
-    return simplify([(z, d + 2 * radial) for z, d in pts])
+    """留余量的轮廓（书 6 章③、7 章①，M49 P1 包 B）：与 G71 的 U、W 同一语义——整条轮廓平移（轴向 +axial、直径 +2·radial），
+    右端裁到 Z0。原来逐点移（只把朝右的轴肩右移），陡锥上几乎不留余量，轴肩根部带圆角时轮廓往回走，粗车最后一刀扎进零件。"""
+    pts = [(z + axial, d + 2 * radial) for z, d in profile]
+    i = next((k for k, (z, _) in enumerate(pts) if z <= 1e-12), None)
+    if i is None:
+        raise CamError(f"轴向余量 {axial:g} 比这次要车的长度还长")
+    if i > 0:
+        (za, da), (zb, db) = pts[i - 1], pts[i]
+        pts = [(0.0, da + (db - da) * (0.0 - za) / (zb - za)), *pts[i:]]
+    return simplify(pts)
+
+
+def profile_type(prof, inner=False) -> int:
+    """车削轮廓的类型（书 6 章①）：外圆从右往左直径不减（内孔不增）是一型；有凹槽（往左先变小）是二型。
+    一型 G71 与“每层车到碰到轮廓为止”的分层只对一型成立"""
+    sg = -1.0 if inner else 1.0
+    hi = -math.inf
+    for _, d in prof:
+        if sg * d < hi - 1e-6:
+            return 2
+        hi = max(hi, sg * d)
+    return 1
+
+
+def pocket_z(prof, inner=False):
+    """二型轮廓第一个凹槽开始往下的位置 z（报给用户看）；一型返回 None"""
+    sg = -1.0 if inner else 1.0
+    hi = -math.inf
+    for (z0, d0), (_z1, d1) in itertools.pairwise(prof):
+        hi = max(hi, sg * d0)
+        if sg * d1 < hi - 1e-6:
+            return z0
+    return None
+
+
+def z_monotone_check(prof):
+    """外圆车刀从右往左车：轮廓的 z 只能不增（7 章①）。往回走的轮廓车不出来，报错而不是照算"""
+    for (z0, _), (z1, _) in itertools.pairwise(prof):
+        if z1 > z0 + 1e-9:
+            raise CamError(f"轮廓在 Z{z0:.3f} 处往右回走（倒扣）：从右往左的车刀车不出来")
 
 
 def z_reach(prof, d):
@@ -170,21 +204,83 @@ def turn_face(stock_d, face_allow, ap, f, nose_r=0.0, clear=CLEAR):
     return mv
 
 
-def nose_comp(profile, r_eps, inner=False, seg_deg=10.0):
-    """刀尖圆弧补偿（ADR-0106 Q2 第 4 步）：轮廓 [(z, d), …] → 假想刀尖要走的点 [(z, d), …]。
-    外圆刀（刀尖方位 3）：刀尖圆弧中心沿轮廓外法向偏 rε 走，假想刀尖 = 圆心 − (rε, rε)（z、半径）；
-    内孔刀（方位 2）：圆心往孔中心一侧偏，假想刀尖 = 圆心 + (−rε, +rε)。
-    外圆、端面上假想刀尖就是接触点，路径不变；倒角、锥面上路径平移，外凸的拐角绕一段圆弧（每 seg_deg 一段直线）。"""
-    pts = [(z, d / 2) for z, d in simplify(profile)]
-    if r_eps <= 0 or len(pts) < 2:
-        return [(z, 2 * r) for z, r in pts]
-    sgn = -1.0 if inner else 1.0                       # 法向朝外（外圆：半径变大一侧；内孔：半径变小一侧）
+def _seg_dist(p, a, b):
+    """点 p 到线段 ab 的距离（numpy 向量化：p 为 (n, 2)，a、b 为 (m, 2)）→ (n, m)"""
+    ab = b - a
+    L2 = np.maximum((ab * ab).sum(1), 1e-30)
+    t = np.clip(((p[:, None, :] - a[None]) * ab[None]).sum(2) / L2[None], 0.0, 1.0)
+    q = a[None] + t[..., None] * ab[None]
+    return np.hypot(*(p[:, None, :] - q).transpose(2, 0, 1))
+
+
+def _poly_gap(c, pts):
+    """圆心折线 c 到轮廓折线 pts 的最小距离与位置 z（两边的顶点到对边线段，外加线段相交判 0）"""
+    c, pts = np.asarray(c, float), np.asarray(pts, float)
+    d1 = _seg_dist(c, pts[:-1], pts[1:])
+    d2 = _seg_dist(pts, c[:-1], c[1:])
+    i1 = np.unravel_index(np.argmin(d1), d1.shape)
+    best, at = float(d1[i1]), float(c[i1[0], 0])
+    i2 = np.unravel_index(np.argmin(d2), d2.shape)
+    if d2[i2] < best:
+        best, at = float(d2[i2]), float(pts[i2[0], 0])
+
+    def orient(u, v, w):
+        return (v[..., 0] - u[..., 0]) * (w[..., 1] - u[..., 1]) - (v[..., 1] - u[..., 1]) * (w[..., 0] - u[..., 0])
+
+    A, B, Pp, Q = c[:-1][:, None], c[1:][:, None], pts[:-1][None], pts[1:][None]
+    hit = (orient(A, B, Pp) * orient(A, B, Q) < -1e-18) & (orient(Pp, Q, A) * orient(Pp, Q, B) < -1e-18)
+    if hit.any():
+        k = np.argwhere(hit)[0]
+        return 0.0, float(c[k[0], 0])
+    return best, at
+
+
+def _envelope_centers(pts, r_eps, z_hi, z_lo):
+    """刀尖圆弧圆心能到的最低位置（书 7.4.4 节 c(z)，外圆）：轮廓折线 pts [(z, r)] 上每条线段与半径 rε 的圆盘的上包络，
+    z 从 z_hi 到 z_lo 每 h 取一点。两点之间：包络陡（变化大于 h）时走台阶（先平后竖或先竖后平，取两点中高的那个），
+    其余直连，整体抬 δ = h²/(2rε)（圆弧在两点间鼓出的量），保证折线处处不低于包络——圆心到零件 ≥ rε"""
+    h = min(0.01, r_eps / 20)
+    n = max(2, math.ceil(abs(z_hi - z_lo) / h) + 1)
+    zs = np.linspace(z_hi, z_lo, n)
+    best = np.full(n, -np.inf)
+    for (za, ra), (zb, rb) in itertools.pairwise(pts):
+        for zc, rc in ((za, ra), (zb, rb)):                       # 两端点的圆
+            dz = zs - zc
+            m = np.abs(dz) <= r_eps
+            best[m] = np.maximum(best[m], rc + np.sqrt(r_eps * r_eps - dz[m] ** 2))
+        tz, tr = zb - za, rb - ra
+        L = math.hypot(tz, tr)
+        if abs(tz) < 1e-12 or L < 1e-12:
+            continue
+        nz, nr = -tr / L, tz / L
+        if nr < 0:
+            nz, nr = -nz, -nr
+        z0, z1 = za + r_eps * nz, zb + r_eps * nz                  # 往上偏 rε 的那条线
+        m = (zs >= min(z0, z1) - 1e-12) & (zs <= max(z0, z1) + 1e-12)
+        best[m] = np.maximum(best[m], ra + r_eps * nr + (rb - ra) * (zs[m] - z0) / (z1 - z0))
+    dl = h * h / (2 * r_eps)
+    out = [(float(zs[0]), float(best[0]) + dl)]
+    for k in range(1, n):
+        cz, cr = float(zs[k]), float(best[k]) + dl
+        pz, pr = out[-1]
+        if abs(cr - pr) > h:
+            out.append((pz, cr) if cr > pr else (cz, pr))
+        out.append((cz, cr))
+    return out
+
+
+def _nose_centers(profile, r_eps, inner=False, seg_deg=10.0):
+    """刀尖圆弧圆心路径（外圆、内孔统一按外圆算：内孔先把半径取负）。
+    返回 (圆心折线 [(z, ±r)], 轮廓折线 [(z, ±r)], 凹处容不下刀尖圆弧的位置 z | None)。
+    外凸拐角绕顶点走外切折线（书 7 章③：内接弦会切进顶点 rε(1 − cos(Δ/2))）；内凹拐角取两条偏置线的交点；
+    求交后圆心离零件不到 rε（凹圆角小于 rε、槽宽小于 2rε，偏置线倒走，7 章②）时，改按包络 c(z) 走"""
+    pts = [(z, (-1.0 if inner else 1.0) * d / 2) for z, d in simplify(profile)]
 
     def tn(a, b):
         tz, tr = b[0] - a[0], b[1] - a[1]
         L = math.hypot(tz, tr)
         tz, tr = tz / L, tr / L
-        return (tz, tr), (sgn * tr, -sgn * tz)
+        return (tz, tr), (tr, -tz)
 
     segs = [tn(a, b) for a, b in itertools.pairwise(pts)]
     out = []
@@ -197,21 +293,50 @@ def nose_comp(profile, r_eps, inner=False, seg_deg=10.0):
         else:
             (pz, pr), (pnz, pnr) = segs[i - 1]
             cross = pz * tr - pr * tz
-            if sgn * cross > 1e-12:                    # 外凸拐角：绕顶点画圆弧
+            if cross > 1e-12:                          # 外凸拐角：外切折线
                 a0, a1 = math.atan2(pnr, pnz), math.atan2(nr, nz)
                 da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-                n = max(1, math.ceil(abs(math.degrees(da)) / seg_deg))
-                out += [(a[0] + r_eps * math.cos(a0 + da * k / n), a[1] + r_eps * math.sin(a0 + da * k / n)) for k in range(1, n + 1)]
-            elif sgn * cross < -1e-12:                 # 内凹拐角：两条偏置线的交点
+                n = max(1, math.ceil(abs(math.degrees(da)) / seg_deg - 1e-9))
+                d = da / n
+                rr = r_eps / math.cos(d / 2)
+                out += [(a[0] + rr * math.cos(a0 + d * (k - 0.5)), a[1] + rr * math.sin(a0 + d * (k - 0.5))) for k in range(1, n + 1)]
+                out.append(s0)
+            elif cross < -1e-12:                       # 内凹拐角：两条偏置线的交点
                 q0 = out[-1]
-                den = pz * tr - pr * tz
-                t = ((s0[0] - q0[0]) * tr - (s0[1] - q0[1]) * tz) / den
+                t = ((s0[0] - q0[0]) * tr - (s0[1] - q0[1]) * tz) / cross
                 out[-1] = (q0[0] + t * pz, q0[1] + t * pr)
             else:
                 out.append(s0)
         out.append(s1)
+    gap, at = _poly_gap(out, pts)
+    if gap >= r_eps - 1e-6:
+        return out, pts, None
+    return _envelope_centers(pts, r_eps, out[0][0], out[-1][0]), pts, at
+
+
+def nose_fit_notes(profile, r_eps, inner=False):
+    """凹处容不下刀尖圆弧（凹圆角小于 rε、槽宽小于 2rε，书 7 章②）→ 给用户的提示（空表 = 没有）"""
+    if r_eps <= 0 or len(profile) < 2:
+        return []
+    _c, _p, at = _nose_centers(profile, r_eps, inner)
+    if at is None:
+        return []
+    text = f"Z{at:.2f} 附近凹处容不下刀尖圆弧 R{r_eps:g}（凹圆角小于 R{r_eps:g} 或槽宽小于 {2 * r_eps:g} mm）：刀路按刀尖圆弧能到的位置走，那里车出来是 R{r_eps:g} 的圆弧，不是图纸的形状"
+    return [text]
+
+
+def nose_comp(profile, r_eps, inner=False, seg_deg=10.0):
+    """刀尖圆弧补偿（ADR-0106 Q2 第 4 步）：轮廓 [(z, d), …] → 假想刀尖要走的点 [(z, d), …]。
+    外圆刀（刀尖方位 3）：刀尖圆弧中心沿轮廓外法向偏 rε 走，假想刀尖 = 圆心 − (rε, rε)（z、半径）；
+    内孔刀（方位 2）：圆心往孔中心一侧偏，假想刀尖 = 圆心 + (−rε, +rε)。
+    外圆、端面上假想刀尖就是接触点，路径不变；倒角、锥面上路径平移，外凸的拐角绕一段外切折线（每 seg_deg 一段，顶点不被切进）。
+    凹处容不下刀尖圆弧时圆心改按包络走（M49 P1 包 B，书 7 章②），给用户的提示见 nose_fit_notes"""
+    if r_eps <= 0 or len(profile) < 2:
+        return list(simplify(profile))
+    out, _pts, _at = _nose_centers(profile, r_eps, inner, seg_deg)
+    sgn = -1.0 if inner else 1.0
     shift = (-r_eps, -r_eps) if not inner else (-r_eps, r_eps)
-    return simplify([(z + shift[0], 2 * (r + shift[1])) for z, r in out])
+    return simplify([(z + shift[0], 2 * (sgn * r + shift[1])) for z, r in out])
 
 
 def _follow(prof, f, stock_d, clear=CLEAR):
@@ -228,9 +353,12 @@ def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=T
     """分层粗车（相当于 FANUC G71，展开成直线段）：每层直径减 2×ap，车到碰到留余量的轮廓为止；
     最后（profile_pass）沿留余量的轮廓走一刀，去掉分层留下的台阶（刀尖圆弧 nose_r 补偿）。"""
     ap = _step("粗车切深 ap", ap)
+    z_monotone_check(profile)
     tgt = with_allowance(profile, allow_r, allow_z)
     dmin = min(d for _, d in tgt)
     _passes("分层粗车", math.ceil(max(0.0, stock_d - dmin) / (2 * ap)))
+    if profile_type(tgt) == 2:
+        return _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract)
     mv = [{"t": "comment", "text": f"分层粗车（每层 ap={ap:g}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
     d = stock_d
     while d > dmin + 1e-6:
@@ -245,6 +373,64 @@ def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=T
         return mv
     mv.append({"t": "comment", "text": "沿留余量的轮廓走一刀"})
     return mv + _follow(nose_comp(tgt, nose_r), f, stock_d, clear=clear)
+
+
+def _cut_levels(poly, levels):
+    """折线 [(z, d)] 上插入与各水平线 d = L 的交点"""
+    out = [poly[0]]
+    for (z0, d0), (z1, d1) in itertools.pairwise(poly):
+        xs = []
+        for L in levels:
+            if (d0 - L) * (d1 - L) < 0:
+                t = (L - d0) / (d1 - d0)
+                xs.append((t, (z0 + t * (z1 - z0), L)))
+        out += [p for _, p in sorted(xs)]
+        out.append((z1, d1))
+    return out
+
+
+def _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract):
+    """二型轮廓（有凹槽）的分层粗车（书命题 6.5.2，M49 P1 包 B）：每层只车“上一层高度以下还有料”的那几段，
+    刀尖沿 max(这一层高度, 补偿后的留余量轮廓) 走——凹槽里也一层一层下，每刀切深不超过 ap；
+    在槽右边上方快移过去、进给下刀；一段车完先斜退（不超过这一段宽度的一半），再往右上快移到右边走过的最高处 + 退刀量，
+    快移回安全距离。每层都贴着轮廓走过，不再另走“沿轮廓一刀”"""
+    T = nose_comp(tgt, nose_r)
+    dmin = min(d for _, d in T)
+    mv = [{"t": "comment", "text": f"分层粗车（二型轮廓：凹槽也分层，每层 ap={ap:g}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
+    xo = max(stock_d, max(d for _, d in T)) + 2 * clear
+    d = stock_d
+    while d > dmin + 1e-6:
+        d_new = max(d - 2 * ap, dmin)
+        Q = _cut_levels(T, [d, d_new])
+        runs, cur = [], None
+        for k in range(len(Q) - 1):
+            if (Q[k][1] + Q[k + 1][1]) / 2 < d - 1e-9:
+                cur = [k, k + 1] if cur is None else [cur[0], k + 1]
+            elif cur is not None:
+                runs.append(cur)
+                cur = None
+        if cur is not None:
+            runs.append(cur)
+        for k0, k1 in runs:
+            run = Q[k0:k1 + 1]
+            path = simplify([(z, max(dd, d_new)) for z, dd in run])
+            zr, zl = run[0][0], run[-1][0]
+            if k0 == 0:                                              # 从轮廓右端进刀
+                mv += [{"t": "rapid", "x": path[0][1], "z": clear}, {"t": "feed", "x": path[0][1], "z": path[0][0], "f": f}]
+            else:                                                    # 凹槽右边：在上面快移过去，进给下刀
+                h_in = min(stock_d, max([d, *(dd for z, dd in Q if z >= zr - 1e-12)])) + 2 * retract
+                mv += [{"t": "rapid", "x": h_in, "z": clear}, {"t": "rapid", "x": h_in, "z": zr},
+                       {"t": "feed", "x": path[0][1], "z": path[0][0], "f": f}]
+            mv += [{"t": "feed", "x": dd, "z": z, "f": f} for z, dd in path[1:]]
+            if k1 == len(Q) - 1:                                     # 车到轮廓左端：沿 X 退出
+                mv += [{"t": "feed", "x": xo, "z": zl, "f": f}, {"t": "rapid", "x": xo, "z": clear}]
+                continue
+            r1 = min(retract, (zr - zl) / 2)
+            h_out = min(stock_d, max([d, *(dd for z, dd in Q if z >= zl - 1e-12)])) + 2 * retract
+            mv += [{"t": "feed", "x": path[-1][1] + 2 * r1, "z": zl + r1, "f": f},      # 斜退后往右上快移出槽
+                   {"t": "rapid", "x": h_out, "z": zl + 2 * r1}, {"t": "rapid", "x": h_out, "z": clear}]
+        d = d_new
+    return mv
 
 
 def turn_finish(profile, stock_d, f, nose_r=0.0, clear=CLEAR):
@@ -269,12 +455,22 @@ def turn_groove(z, d_bottom, width, d_from, f, tool_width, clear=CLEAR):
 ISO_D3 = 1.22687  # ISO 965-1：普通外螺纹小径 d3 = d − 1.22687·P（车外螺纹的牙底直径）
 
 
-def thread_infeeds(depth, first_max=0.25, spring=1):
-    """螺纹各刀的累计径向切深：等切削面积递减 a_i = depth·√(i/n)，第一刀不超过 first_max；最后 spring 刀光刀（不进刀）"""
+def thread_infeeds(depth, first_max=0.25, spring=1, min_step=None):
+    """螺纹各刀的累计径向切深：等切削面积递减 a_i = depth·√(i/n)，第一刀不超过 first_max；最后 spring 刀光刀（不进刀）。
+    min_step（最小切深，刀片样本给；书 8 章⑧）：√ 律的增量小于它时改为每刀 min_step，最后一刀到底——大螺距不再几百刀"""
     if depth <= 0:
         raise CamError("螺纹牙深要大于 0")
     n = max(3, math.ceil((depth / first_max) ** 2 - 1e-9))
-    return [depth * math.sqrt(i / n) for i in range(1, n + 1)] + [depth] * spring
+    out = [depth * math.sqrt(i / n) for i in range(1, n + 1)]
+    if min_step:
+        if min_step <= 0:
+            raise CamError("螺纹最小切深要大于 0")
+        cut = [out[0]]
+        while cut[-1] < depth - 1e-9:
+            nxt = depth * math.sqrt(len(cut) + 1) / math.sqrt(n) if len(cut) < n else depth
+            cut.append(min(depth, max(nxt, cut[-1] + min_step)))
+        out = cut
+    return out + [depth] * spring
 
 
 # ---------------------------------------------------------------- 固定循环的展开规则（ADR-0106 Q3a）
@@ -290,7 +486,8 @@ def g71_expand(blocks, x0, z0, d, e, u, w, f):
     while x > dmin + 1e-6:
         xn = max(x - 2 * d, dmin)
         zstop = z_reach(prof, xn + 1e-6)
-        if zstop < z0 - 1e-6:
+        through = all(dd < xn + 1e-6 for _, dd in prof)       # 这一层一直没碰到轮廓：车到轮廓左端
+        if through or zstop < prof[1][0] - 1e-6:              # 车进轮廓起点以左才走（书 6 章⑤：原判 z0，多一层空刀）
             mv += [{"t": "rapid", "x": xn, "z": z0}, {"t": "feed", "x": xn, "z": zstop, "f": f},
                    {"t": "feed", "x": xn + 2 * e, "z": zstop + e, "f": f}, {"t": "rapid", "x": xn + 2 * e, "z": z0}]
         x = xn
@@ -308,11 +505,12 @@ def g70_expand(blocks, x0, z0, f):
     return mv
 
 
-def g76_depths(k, dd, spring=1):
-    """G76 各刀累计切深：dd·√i（i = 1, 2, …），到 k 为止，再光 spring 刀。k、dd 按程序里的微米取整后的值"""
+def g76_depths(k, dd, spring=1, dmin=0.0):
+    """G76 各刀累计切深：dd·√i（i = 1, 2, …），每刀增量不小于 dmin（G76 的 Q 最小切深），到 k 为止，再光 spring 刀。
+    k、dd、dmin 按程序里的微米取整后的值"""
     out, i = [], 1
     while True:
-        a = min(dd * math.sqrt(i), k)
+        a = min(max(dd * math.sqrt(i), (out[-1] if out else 0.0) + dmin), k)
         out.append(a)
         if a >= k - 1e-9:
             break
@@ -388,14 +586,24 @@ def thread_depth(pitch, internal=False, form="iso"):
     return (ISO_D1 if internal else ISO_D3) * pitch / 2
 
 
+def g76_params(depth, first_max=0.25, min_step=None):
+    """G76 程序里写的牙高 k、第一刀 Δd、最小切深 Δdmin（μm）：Δd 往上取整，保证 n 刀到底（四舍五入会多一刀空刀，书 8 章⑧）"""
+    n = max(3, math.ceil((depth / first_max) ** 2 - 1e-9))
+    k_um = round(depth * 1000)
+    return {"k_um": k_um, "dd_um": math.ceil(k_um / math.sqrt(n) - 1e-6),
+            "dmin_um": max(1, round(min_step * 1000)) if min_step else 1}
+
+
 def turn_thread(z_start, z_end, d_major, pitch, first_max=0.25, spring=1, run_in=None, internal=False, taper=0.0, starts=1,
-                clear=CLEAR, g76=False, form="iso"):
+                clear=CLEAR, g76=False, form="iso", depth=None, min_step=None):
     """车螺纹（G32 逐刀，各系统都认）：从 z_start 右边 run_in（缺省 2 个螺距、至少 clear）起刀车到 z_end。
     - 外螺纹牙底按 ISO 965-1 的 d3（牙深 0.6134P），从大径往里进刀；
     - internal=True 内螺纹：底孔是小径 D1 = D − 1.0825P，从小径往外进刀到大径 D（牙深 0.5413P），退刀往中心让；
     - taper 锥螺纹：直径每毫米长度的变化（1:16 写 0.0625），d_major 是 z_start 处的大径，往左变大；
     - starts 多头螺纹：导程 = 头数 × 螺距，每一刀按头数分度，起刀点依次往右挪一个螺距；
-    - form 牙型：iso（缺省）、r（ISO 7-1 锥管螺纹，55°）、npt（ASME B1.20.1），牙深见 thread_depth。
+    - form 牙型：iso（缺省）、r（ISO 7-1 锥管螺纹，55°）、npt（ASME B1.20.1），牙深见 thread_depth；
+    - depth 最后一刀的切深（从起切面量：外螺纹大径、内螺纹小径 / 牙顶；按刀尖圆弧与公差带算的见 threads.cut_depth），不给按标准牙深；
+    - min_step 最小切深（刀片样本给），不给不限。
     动作 thread：x（本刀直径）、z、pitch（导程，G32 的 F）"""
     if z_end >= z_start:
         raise CamError("螺纹从右往左车：z_end 要小于 z_start")
@@ -403,7 +611,10 @@ def turn_thread(z_start, z_end, d_major, pitch, first_max=0.25, spring=1, run_in
         raise CamError("螺纹直径、螺距要大于 0，头数至少 1")
     if form not in THREAD_FORMS:
         raise CamError(f"螺纹牙型 {form} 不认识：可用 iso、r、npt")
-    depth = thread_depth(pitch, internal, form)
+    h0 = thread_depth(pitch, internal, form)        # 内螺纹的起切面：小径（牙顶）= 大径 − 2·标准牙高
+    depth = h0 if depth is None else float(depth)
+    if depth <= 0:
+        raise CamError("螺纹牙深要大于 0")
     lead = starts * pitch
     run = run_in if run_in is not None else max(2 * lead, clear)
     zs0 = z_start + run
@@ -413,20 +624,19 @@ def turn_thread(z_start, z_end, d_major, pitch, first_max=0.25, spring=1, run_in
 
     kind = "内" if internal else ""
     extra = (f"，{THREAD_FORMS[form]}" if form != "iso" else "") + (f"，锥度 1:{1 / taper:g}" if taper else "") + (f"，{starts} 头（导程 {lead:g}）" if starts > 1 else "")
-    root = (f"大径 Ø{d_major:g}" if internal else f"牙底 Ø{d_major - 2 * depth:.3f}")
+    root = f"牙底 Ø{(d_major - 2 * h0 + 2 * depth) if internal else (d_major - 2 * depth):.3f}"
     mv = [{"t": "comment", "text": f"车{kind}螺纹 M{d_major:g}x{pitch:g}{extra}：Z{z_start:g} ~ Z{z_end:g}，{root}"}]
     if g76:                                         # 出 G76：切深按程序里的微米值和 G76 的展开规则
-        n = max(3, math.ceil((depth / first_max) ** 2 - 1e-9))
-        k_um, dd_um = round(depth * 1000), round(depth / math.sqrt(n) * 1000)
-        infeeds = g76_depths(k_um / 1000, dd_um / 1000, spring)
+        gp = g76_params(depth, first_max, min_step)
+        infeeds = g76_depths(gp["k_um"] / 1000, gp["dd_um"] / 1000, spring, gp["dmin_um"] / 1000)
     else:
-        infeeds = thread_infeeds(depth, first_max, spring)
+        infeeds = thread_infeeds(depth, first_max, spring, min_step)
     for k in range(starts):                        # 多头：一个头车完再车下一个（与 G76 每个头一段循环一致）
         for a in infeeds:
             zs = zs0 + k * pitch
             if internal:
-                xs, xe = dia(zs) - 2 * depth + 2 * a, dia(z_end) - 2 * depth + 2 * a
-                xo = max(min(xs, xe) - 2 * a - 2 * clear, 0.2 * (d_major - 2 * depth))
+                xs, xe = dia(zs) - 2 * h0 + 2 * a, dia(z_end) - 2 * h0 + 2 * a
+                xo = max(min(xs, xe) - 2 * a - 2 * clear, 0.2 * (d_major - 2 * h0))
             else:
                 xs, xe = dia(zs) - 2 * a, dia(z_end) - 2 * a
                 xo = max(dia(zs), dia(z_end)) + 2 * clear
@@ -717,12 +927,16 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     """铣内螺纹（右旋，顺铣：从孔底往上、逆时针螺旋，每圈升一个螺距）：holes [(x, y, z 孔口, z 螺纹底)]。
     刀心半径 rc = (D − 刀径)/2；从孔中心走半圆切入到 rc，螺旋到孔口以上半个螺距，再半圆切出回中心。
     多齿螺纹铣刀（teeth_len：有齿的长度 ≥ 螺纹长）只走一圈；单齿（teeth_len = 0）走 螺纹长/P 圈。
-    f 是刀心进给（刀刃处的进给 × rc / (D/2) 由调用方换算）。"""
-    rc = (d_major - tool_d) / 2
-    if rc <= 0:
-        raise CamError(f"螺纹铣刀 Ø{tool_d:g} 不比螺纹大径 Ø{d_major:g} 小，进不了孔")
+    f 是刀心进给（刀刃处的进给 × rc / (D/2) 由调用方换算）。
+    刀心半径收 δr（书 12 章⑤）：环形齿沿螺旋线扫过牙槽会变宽，不收中径偏大（M8×1.25 配 Ø6 大 0.087）；按理想齿形算，未计刀具变形。"""
+    from analysis.cam.threads import mill_center_radius
+
+    cr = mill_center_radius(d_major, pitch, tool_d)
+    rc = cr["rc"]
     n_seg = math.ceil(360 / seg_deg)
-    mv = [{"t": "comment", "text": f"铣内螺纹 M{d_major:g}×{pitch:g}（刀 Ø{tool_d:g}，逆时针往上，顺铣）"}]
+    mv = [{"t": "comment", "text": f"铣内螺纹 M{d_major:g}×{pitch:g}（刀 Ø{tool_d:g}，逆时针往上，顺铣）"},
+          {"t": "comment", "text": f"刀心半径 {rc:.4f}（理想 {cr['rc0']:.4f} 收 {cr['dr']:.4f}：螺旋扫过牙槽变宽，不收中径大 {cr['dD2']:.3f}；"
+                                   "按理想齿形算，未计刀具变形）"}]
     for x, y, ze, zb in holes:
         length = ze - zb
         turns = 1 if teeth_len >= length - 1e-9 else math.ceil((length + pitch / 2) / pitch - 1e-9)

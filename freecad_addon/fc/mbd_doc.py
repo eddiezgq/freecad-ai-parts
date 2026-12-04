@@ -63,6 +63,10 @@ class StudyProxy:
         _add(obj, "App::PropertyFloat", "EndTime", "分析时长 s", 1.0)
         _add(obj, "App::PropertyInteger", "OutputSteps", "输出点数", 200)
         _add(obj, "App::PropertyString", "Integrator", "积分器（auto = 自动挑）", "auto")
+        # 求解器设置（问渠 CAD 0.7.3 第 2.3 行，对标 Adams 的 INTEGRATOR）：0 = 用缺省
+        _add(obj, "App::PropertyFloat", "RelTol", "相对误差 rtol（0 = 缺省）", 0.0)
+        _add(obj, "App::PropertyFloat", "AbsTol", "绝对误差 atol（0 = 缺省）", 0.0)
+        _add(obj, "App::PropertyFloat", "MaxStep", "最大步长 s（0 = 不限，ADR-0171）", 0.0)
         _add(obj, "App::PropertyString", "GravityDirection", "重力方向：-z -y +y -x +x +z none", "-z")
         _add(obj, "App::PropertyFloat", "Gravity", "重力大小 m/s²", 9.80665)
         _add(obj, "App::PropertyString", "Drives", "驱动（JSON 列表：joint、kind、value）", "[]", hidden=True)
@@ -395,6 +399,9 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None):
     study.EndTime = float(analysis["end_time_s"])
     study.OutputSteps = int(analysis.get("output_steps", 200))
     study.Integrator = analysis.get("integrator", "auto")
+    study.RelTol = float(analysis.get("rtol", 0.0))
+    study.AbsTol = float(analysis.get("atol", 0.0))
+    study.MaxStep = float(analysis.get("max_step_s", 0.0))
     study.GravityDirection, study.Gravity = gravity_dir, float(gravity)
     study.Drives = json.dumps(drives, ensure_ascii=False)
     if couplers is not None:
@@ -403,7 +410,8 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None):
 
 def settings(study) -> dict:
     return {"analysis_type": study.AnalysisType, "end_time_s": study.EndTime, "output_steps": study.OutputSteps,
-            "integrator": study.Integrator, "gravity_dir": study.GravityDirection, "gravity_m_s2": study.Gravity,
+            "integrator": study.Integrator, "rtol": study.RelTol, "atol": study.AbsTol, "max_step_s": study.MaxStep,
+            "gravity_dir": study.GravityDirection, "gravity_m_s2": study.Gravity,
             "drives": _js(study, "Drives", []), "couplers": _js(study, "Couplers", {})}
 
 
