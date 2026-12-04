@@ -584,3 +584,40 @@ def strobe_frames(n_frames, count=None, every_s=None, times=None):
     if n_frames <= count:
         return list(range(n_frames))
     return sorted({round(i * (n_frames - 1) / (count - 1)) for i in range(count)})
+
+
+class MassShow:
+    """零件属性对话框开着时：质心画一个点，三根主轴画成线（长短按主惯量的相对大小，红 / 绿 / 蓝 = 小 / 中 / 大）"""
+
+    def __init__(self, cm_mm, axes, moments, size_mm):
+        from pivy import coin
+
+        self.root = coin.SoAnnotation()
+        top = max(moments) if moments and max(moments) > 0 else 1.0
+        for ax, mom, color in zip(axes, moments, ((0.85, 0.15, 0.15), (0.15, 0.65, 0.2), (0.15, 0.35, 0.95)), strict=False):
+            sep, coords = ElementShow._line(coin, color, 2)
+            L = 0.12 * size_mm * (0.4 + 0.6 * mom / top)
+            c = App.Vector(*cm_mm)
+            a = App.Vector(*ax) * L
+            coords.point.setValues(0, 2, [list(c - a), list(c + a)])
+            self.root.addChild(sep)
+        dot = coin.SoSeparator()
+        mat, style, pc, ps = coin.SoMaterial(), coin.SoDrawStyle(), coin.SoCoordinate3(), coin.SoPointSet()
+        mat.diffuseColor.setValue(1, 0.8, 0)
+        mat.emissiveColor.setValue(1, 0.8, 0)
+        style.pointSize = 12.0
+        pc.point.setValue(*cm_mm)
+        for x in (mat, style, pc, ps):
+            dot.addChild(x)
+        self.root.addChild(dot)
+        self.view = _view()
+        if self.view is not None:
+            self.view.getSceneGraph().addChild(self.root)
+
+    def remove(self):
+        if self.view is not None:
+            import contextlib
+
+            with contextlib.suppress(Exception):
+                self.view.getSceneGraph().removeChild(self.root)
+        self.view = None

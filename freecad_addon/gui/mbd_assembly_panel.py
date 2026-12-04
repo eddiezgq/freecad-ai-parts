@@ -176,8 +176,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_marker = QtWidgets.QPushButton("加标记点…")
         self.add_marker.setToolTip("零件上的点和坐标系（对标 Adams Marker），跟着零件动；弹簧、力、测量、轨迹线可以挂在上面。"
                                    "先选一个顶点、面或圆边（不选就自己填坐标）")
+        self.part_props = QtWidgets.QPushButton("零件属性…")
+        self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
-        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_marker, self.del_elem):
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_marker, self.part_props, self.del_elem):
             row.addWidget(x)
         row.addStretch(1)
         l2.addLayout(row)
@@ -368,6 +370,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
+        self.part_props.clicked.connect(lambda *_: self._part_props())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
@@ -743,6 +746,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText("还不能计算：\n" + "\n".join(f"· {p}" for p in exc.problems))
             return False
         joints = [j for j in self.model["joints"] if j["type"] in ("revolute", "translational", "cylindrical")]
+        keep = {}                                         # 同一个装配体重新读（改了零件属性等）时，已经设好的驱动留着
+        for i in range(self.drives.rowCount() if getattr(self, "_model_asm", None) is self.assembly else 0):
+            it, w, v = self.drives.item(i, 0), self.drives.cellWidget(i, 1), self.drives.item(i, 2)
+            if it is not None and w is not None and w.currentData() not in (None, "none"):
+                keep[it.text()] = (w.currentData(), v.text() if v is not None else "")
         self.drives.setRowCount(len(joints))
         for i, j in enumerate(joints):
             self.drives.setItem(i, 0, QtWidgets.QTableWidgetItem(j["id"]))
@@ -751,6 +759,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 kind.addItem(T(label), k)
             self.drives.setCellWidget(i, 1, kind)
             self.drives.setItem(i, 2, QtWidgets.QTableWidgetItem(""))
+        for jid, (kind, value) in keep.items():
+            if any(j["id"] == jid for j in joints):
+                self.set_drive(jid, kind, value)
+        self._model_asm = self.assembly
         self.drives.resizeColumnsToContents()
         self._fill_couplers()
         self._fill_flexparts()
@@ -949,6 +961,84 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.doc.recompute()
         self._fill_elements()
         return m
+
+    # ---- 零件属性（对标 Adams 1.2）
+    def _part_obj(self, name):
+        if self.assembly is None:
+            raise ValueError("先点“用当前文档的装配体”")
+        o = self.doc.getObject(name) if name else None
+        if o is None or not any(p is self.assembly for p in o.InList):
+            raise ValueError("选的不是装配体里的零件")
+        return o
+
+    def part_properties(self, name) -> dict:
+        from freecad_addon.fc import mbd_massprops as MP
+
+        return MP.current(self.assembly, self._part_obj(name))
+
+    def set_part_properties(self, name, mass_kg, cm_mm, inertia_kg_m2):
+        from freecad_addon.fc import mbd_massprops as MP
+
+        part = self._part_obj(name)
+        self.doc.openTransaction(T("改零件属性"))
+        try:
+            MP.set_user(part, mass_kg, cm_mm, inertia_kg_m2)
+        finally:
+            self.doc.commitTransaction()
+        self.refresh_model()
+
+    def reset_part_properties(self, name) -> str:
+        from freecad_addon.fc import mbd_massprops as MP
+
+        part = self._part_obj(name)
+        self.doc.openTransaction(T("恢复零件属性"))
+        try:
+            kind = MP.reset(part)
+        finally:
+            self.doc.commitTransaction()
+        self.refresh_model()
+        return kind
+
+    def _part_props(self):
+        from freecad_addon.fc import mbd_massprops as MP
+        from freecad_addon.fc import mbd_pick as MP2
+        from freecad_addon.gui import mbd_elements as ME
+        from freecad_addon.gui import mbd_viz
+
+        try:
+            if self.assembly is None:
+                raise ValueError("先点“用当前文档的装配体”")
+            name = next((x["member"] for x in MP2.picks(self.assembly)), None)
+            if name is None:
+                raise ValueError("先在三维视图里点一个零件")
+            part = self._part_obj(name)
+            cur = MP.current(self.assembly, part)
+            mat = MP.from_material(self.assembly, part) if cur.get("kind") != "material" else None
+        except ValueError as exc:
+            self.status.setText(T(str(exc)))
+            return
+        show = None
+        if not cur.get("problems"):
+            moments, axes = MP.principal(cur["inertia_kg_m2"])
+            show = mbd_viz.MassShow(cur["cm_mm"], axes, moments, mbd_viz.model_size_mm(self.model) if self.model else 300.0)
+        dlg = ME.PartPropsDialog(self, part.Label, cur, mat)
+        try:
+            ok = dlg.exec()
+        finally:
+            if show is not None:
+                show.remove()
+        if not ok:
+            return
+        try:
+            if dlg.result_action == "set":
+                v = dlg.values
+                self.set_part_properties(name, v["mass_kg"], v["cm_mm"], v["inertia_kg_m2"])
+                self.status.setText(T("{} 的质量属性改成用户填写的值；动力学按它算，报告里写明来源。").format(part.Label))
+            elif dlg.result_action == "reset":
+                kind = self.reset_part_properties(name)
+                self.status.setText(T("{} 的质量属性恢复成{}。").format(part.Label, T("模板值" if kind == "template" else "按材料算")))
+        except ValueError as exc:
+            self.status.setText(T(str(exc)))
 
     def _add_marker(self):
         from freecad_addon.fc import mbd_pick as MP

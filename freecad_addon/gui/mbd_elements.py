@@ -431,3 +431,88 @@ def _assembly_parts(assembly):
         if is_part and any(p is assembly for p in o.InList):
             out.append((o.Name, o.Label))
     return out
+
+
+class PartPropsDialog(QtWidgets.QDialog):
+    """零件属性（对标 Adams 1.2 Modify Body / Mass Properties）：质量、质心、对质心的惯性张量（地面系、装配位置），
+    来源、主惯量；可以改（存成“用户填写”），可以恢复原来的（模板值或按材料算）"""
+
+    def __init__(self, parent, label, cur, material=None):
+        from freecad_addon.fc import mbd_massprops as MP
+
+        super().__init__(parent)
+        self.setWindowTitle(T("零件属性：{}").format(label))
+        self.result_action, self.values = None, None
+        lay = QtWidgets.QVBoxLayout(self)
+        src = QtWidgets.QLabel(T("现在用的：{}").format(T(cur.get("source") or "")))
+        src.setWordWrap(True)
+        lay.addWidget(src)
+        if cur.get("problems"):
+            p = QtWidgets.QLabel("\n".join(T(x) for x in cur["problems"]))
+            p.setWordWrap(True)
+            lay.addWidget(p)
+        if material and cur.get("kind") != "material" and not material.get("problems"):
+            lay.addWidget(QtWidgets.QLabel(T("按材料算是 {} kg").format(f"{material['mass_kg']:.6g}")))
+        form = QtWidgets.QFormLayout()
+        lay.addLayout(form)
+        self.mass = QtWidgets.QLineEdit(f"{cur['mass_kg']:.9g}")
+        form.addRow(T("质量 kg"), self.mass)
+        self.cm = QtWidgets.QLineEdit(" ".join(f"{v:.9g}" for v in cur["cm_mm"]))
+        form.addRow(T("质心 x y z（mm，地面系）"), self.cm)
+        I = cur["inertia_kg_m2"]
+        self.inertia = {}
+        for name, (r, c) in (("Ixx", (0, 0)), ("Iyy", (1, 1)), ("Izz", (2, 2)), ("Ixy", (0, 1)), ("Ixz", (0, 2)), ("Iyz", (1, 2))):
+            w = QtWidgets.QLineEdit(f"{I[r][c]:.9g}")
+            form.addRow(T("{}（kg·m²，对质心）").format(name), w)
+            self.inertia[(r, c)] = w
+            w.textChanged.connect(lambda *_: self._principal())
+        self.princ = QtWidgets.QLabel("")
+        self.princ.setWordWrap(True)
+        lay.addWidget(self.princ)
+        lay.addWidget(QtWidgets.QLabel(T("坐标都是地面系、装配位置；存进零件时换成零件坐标，零件挪了也对。")))
+        self.err = QtWidgets.QLabel("")
+        self.err.setWordWrap(True)
+        lay.addWidget(self.err)
+        bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        self.reset_btn = bb.addButton(T("恢复原来的"), QtWidgets.QDialogButtonBox.ResetRole)
+        self.reset_btn.setEnabled(cur.get("kind") == "user")
+        self.reset_btn.setToolTip(T("模板转来的零件回到模板值；其他零件回到按材料算"))
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        self.reset_btn.clicked.connect(self._reset)
+        lay.addWidget(bb)
+        self._MP = MP
+        self._principal()
+
+    def _tensor(self):
+        I = [[0.0] * 3 for _ in range(3)]
+        for (r, c), w in self.inertia.items():
+            v = _num(w, "惯量")
+            I[r][c] = I[c][r] = v
+        return I
+
+    def _principal(self):
+        try:
+            w, _v = self._MP.principal(self._tensor())
+        except Exception:  # noqa: BLE001 — 正在输入（不是数、不是有限值）
+            self.princ.setText("")
+            return
+        self.princ.setText(T("主惯量 {}、{}、{} kg·m²").format(*(f"{x:.6g}" for x in w)))
+
+    def _ok(self):
+        try:
+            mass = _num(self.mass, "质量")
+            cm = _vec(self.cm.text(), "质心")
+            I = self._tensor()
+            probs = self._MP.check(mass, I)
+            if probs:
+                raise ValueError("；".join(probs))
+        except ValueError as exc:
+            self.err.setText(T(str(exc)))
+            return
+        self.result_action, self.values = "set", {"mass_kg": mass, "cm_mm": cm, "inertia_kg_m2": I}
+        self.accept()
+
+    def _reset(self):
+        self.result_action = "reset"
+        self.accept()

@@ -602,3 +602,63 @@ def test_traces_and_strobe(gui, step, tmp_path):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_part_properties_view_edit_and_reset(gui, step):
+    """0.7.4（对标 Adams 1.2）：按材料算的值和 FreeCAD 的体积、质心、惯性矩阵一致；改质量后支座反力的变化 = Δm·g；恢复"""
+    import FreeCAD as App
+    import numpy as np
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("props")
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lever = next(o for o in panel.objs if o.Label == "挑线杆")
+        cur = panel.part_properties(lever.Name)
+        import re
+
+        rho = float(re.search(r"（([0-9.]+) kg/m³）", cur["source"]).group(1))      # 材料库里钢的密度
+        assert 7000 < rho < 8100
+        shp = lever.Shape
+        assert cur["kind"] == "material" and cur["source"].startswith("按材料算")
+        assert cur["mass_kg"] == pytest.approx(rho * shp.Volume * 1e-9, rel=1e-6)
+        assert cur["cm_mm"] == pytest.approx(list(shp.CenterOfMass), abs=1e-6)
+        I_fc = np.array(shp.MatrixOfInertia.A).reshape(4, 4)[:3, :3] * rho * 1e-15
+        assert np.allclose(cur["inertia_kg_m2"], I_fc, rtol=1e-6, atol=1e-15)
+        lab = {o.Name: o.Label for o in panel.objs}
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        assert panel.set_drive(drive, "speed", 0)                     # 锁住：反力只有重力
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.01")
+        panel.steps.setText("2")
+
+        def ground_fz():
+            assert panel.compute() is True
+            _pump(gui, lambda: not panel.busy)
+            assert panel.data is not None, panel.status.text()
+            js = [j for j in panel.model["joints"] if "ground" in (j["body_i"], j["body_j"])]
+            return sum(panel.data["joints"][j["id"]]["force_n"][0][2] for j in js)
+
+        f0 = ground_fz()
+        m0 = cur["mass_kg"]
+        panel.set_part_properties(lever.Name, 3 * m0, cur["cm_mm"], (3 * np.asarray(cur["inertia_kg_m2"])).tolist())
+        new = panel.part_properties(lever.Name)
+        assert new["kind"] == "user" and new["mass_kg"] == pytest.approx(3 * m0) and new["cm_mm"] == pytest.approx(cur["cm_mm"], abs=1e-9)
+        body = next(b for b in panel.model["bodies"] if b.get("source", "").startswith(f"FreeCAD {lever.Name}"))
+        assert body["mass_kg"] == pytest.approx(3 * m0) and "用户填写" in body["source"]
+        f1 = ground_fz()
+        g = 9.80665
+        assert abs(abs(f1 - f0) - 2 * m0 * g) < 1e-6 * max(1.0, abs(f0))     # 多出来的重量 2·m0·g 全由机架承受
+        with pytest.raises(ValueError, match="三角不等式"):
+            panel.set_part_properties(lever.Name, m0, cur["cm_mm"], np.diag([1e-6, 1e-6, 3e-6]).tolist())
+        assert panel.reset_part_properties(lever.Name) == "material"
+        back = panel.part_properties(lever.Name)
+        assert back["kind"] == "material" and back["mass_kg"] == pytest.approx(m0) and not hasattr(lever, "FapMassKg")
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
