@@ -1,0 +1,556 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fixture-record.schema.json",
+  "title": "组合夹具记录（fixture-record/1）",
+  "description": "一套放行了的组合夹具：零件、候选、人给的设置、拼装结果、元件清单、校核结论、放行程序。企业目录 fixtures/records/ 下一份一个文件，不进仓库。存了就冻结（hash 与规范形对不上即被改过），改动出新版本。状态（已放行、在用、已拆）不写在这里，由台账推出。见 ADR-0164 第 11 节。",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "fixture-record/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "企业内唯一的记录号"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supersedes": {
+      "type": "string",
+      "minLength": 1,
+      "description": "取代的旧记录号（version > 1 必填）"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "released_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "放行人"
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string"
+        },
+        "boxes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 6,
+            "maxItems": 6
+          },
+          "minItems": 1,
+          "description": "零件长方体 [x0, y0, z0, x1, y1, z1]（零件坐标，mm）"
+        },
+        "faces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "normal": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "outline": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "minItems": 3
+              },
+              "holes": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 3
+                },
+                "description": "面上的内孔轮廓（有才写）"
+              },
+              "machined": {
+                "const": true,
+                "description": "这次装夹加工这个面（是才写）"
+              }
+            },
+            "required": [
+              "id",
+              "origin",
+              "normal",
+              "outline"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "machined": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mass_kg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "description": "加工特征（接问渠CAM 时有；格式同 examples/fixtures/cam/*.json 的 features）"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "零件外形指纹：name 以外的几何字段（boxes、faces、machined）规范 JSON 的 SHA-256"
+        }
+      },
+      "required": [
+        "name",
+        "boxes",
+        "faces",
+        "machined",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "candidate": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "datums": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "face": {
+                "type": "string",
+                "minLength": 1
+              },
+              "point": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "name",
+              "face",
+              "point"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 6
+        },
+        "clamp_face": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clamp_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "datums",
+        "points",
+        "clamp_face",
+        "clamp_count"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "slide_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "edge_margin_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clamp_margin_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearance_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pressure_mpa": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "clamp_actuation": {
+          "enum": [
+            "manual",
+            "pneumatic",
+            "hydraulic"
+          ]
+        },
+        "work_supports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "friction": {
+          "type": "object",
+          "properties": {
+            "mu": {
+              "type": "number",
+              "minimum": 0
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "mu",
+            "source"
+          ],
+          "additionalProperties": false,
+          "description": "摩擦系数与出处（F3 用，人给）"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "loads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "force": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "point": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "scaled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "force",
+                    "point",
+                    "scaled"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "name",
+              "loads"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "F3 的外载工况（N、mm）"
+        },
+        "required_safety": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "F3 要求的安全系数"
+        }
+      },
+      "additionalProperties": false,
+      "description": "人或企业给的数，照存（没给的不写）"
+    },
+    "assembly": {
+      "type": "object",
+      "properties": {
+        "plate": {
+          "type": "string",
+          "minLength": 1,
+          "description": "底板元件 id"
+        },
+        "pose": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "零件转角（度）、x、y、离底板高度（mm）"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "description": "这根柱子做什么：定位点名、压紧、液压支撑"
+              },
+              "cell": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "底板孔位 (i, j)"
+              },
+              "rot": {
+                "type": "integer",
+                "description": "转角（度）"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "description": "自下而上的元件 id"
+              },
+              "press": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "压紧点（底板坐标，mm）"
+              },
+              "contact": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "实际接触点（底板坐标，mm）"
+              }
+            },
+            "required": [
+              "target",
+              "cell",
+              "rot",
+              "parts"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "拼装说明（逐步，人照着装）"
+        }
+      },
+      "required": [
+        "plate",
+        "pose",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "bom": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "元件清单 {元件 id: 件数}，含底板"
+    },
+    "components_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "所用元件（含底板）参数规范 JSON 的 SHA-256"
+    },
+    "checks": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "pass",
+              "warn",
+              "fail",
+              "unknown",
+              "not_applicable"
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "messages"
+        ],
+        "additionalProperties": false
+      },
+      "description": "校核结论：{项目: {结论, 说明}}；只有通过的方案能存"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "programs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "description": "放行程序（接了问渠CAM 才有）：程序文件名、正式程序文本的 SHA-256"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "version",
+    "time",
+    "released_by",
+    "part",
+    "candidate",
+    "settings",
+    "assembly",
+    "bom",
+    "components_sha256",
+    "checks",
+    "hash"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "version": {
+            "minimum": 2
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "then": {
+        "required": [
+          "supersedes"
+        ]
+      }
+    }
+  ]
+}

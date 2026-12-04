@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fixture-ledger.schema.json",
+  "title": "组合夹具库存台账的一行（fixture-ledger/1）",
+  "description": "企业目录 fixtures/ledger.jsonl 的一行：一次元件进出。只追加、哈希成链（同 cam-record/1）。现有库存 = 逐行相加；加到某行有元件变负、链断了、或拆的那行与装的那行对不上（记录 hash、件数），整本台账判不合格（程序查）。见 ADR-0164 第 11 节。",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "fixture-ledger/1"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "第几行，从 1 起连续"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "operator": {
+      "type": "string",
+      "minLength": 1,
+      "description": "操作人（人写，程序不代填）"
+    },
+    "kind": {
+      "enum": [
+        "receive",
+        "mount",
+        "dismount",
+        "scrap",
+        "count"
+      ],
+      "description": "入库、装、拆、报废、盘点"
+    },
+    "items": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "not": {
+          "const": 0
+        }
+      },
+      "description": "件数变化 {元件 id: 整数}：入库、拆为正，装、报废为负，盘点为点出数减账面数（不为 0 的才写）"
+    },
+    "record": {
+      "type": "string",
+      "minLength": 1,
+      "description": "夹具记录号（装、拆必填）"
+    },
+    "counted": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "盘点点出来的实数 {元件 id: 件数}（盘点必填）"
+    },
+    "note": {
+      "type": "string"
+    },
+    "prev": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "上一行的 hash；第一行为 null"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "去掉 hash 后规范 JSON（键排序、无空格、UTF-8）的 SHA-256"
+    },
+    "record_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "装、拆时那份夹具记录的 hash（装、拆必填；拆的那行要与装的那行相同，件数正好相反）"
+    }
+  },
+  "required": [
+    "format",
+    "seq",
+    "time",
+    "operator",
+    "kind",
+    "items",
+    "prev",
+    "hash"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "mount",
+              "dismount"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "record",
+          "record_hash"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "count"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "counted"
+        ]
+      }
+    }
+  ]
+}

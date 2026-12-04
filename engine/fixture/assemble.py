@@ -15,19 +15,33 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 
 from engine.fixture import connect
-from engine.fixture.elements import KIND_TEXT
+from engine.fixture.elements import (
+    ACTUATION,
+    ACTUATION_TEXT,
+    KIND_TEXT,
+    POWERED_CLAMPS,
+    SHAPE_PARAMS,
+    SWING,
+    body_prims,
+)
 from engine.values import nominal
+from engine.workholding import tables
 
 TOL = 1e-3                 # 高度、平面重合的数值容差（mm）
 OVERLAP = 1e-6             # 重叠体积判定容差（mm）
 MAX_BASE = 3               # 一根柱子下面最多垫几件
-NODE_LIMIT = 200_000       # 分支限界的结点上限
+NODE_LIMIT = 200_000       # 分支限界的结点上限（一个位姿）
+KEEP_BASES = 2             # 同一位置同一工作元件只留几种垫法（_Search._prune）
+WORK_LIMIT = 1_000_000     # 一个位姿里前向检查的次数上限（候选多时结点不多、检查很多，也要有个头）
+TOTAL_NODES = 20_000_000   # 一次搜索所有位姿合计的检查次数上限（结点 + 前向检查；拼不出时约两分钟内说清）
 POSES_PER_TURN = 30        # 每个高度、每个转角最多试几个平移（离底板中心从近到远）
 POSES_TOTAL = 300          # 一次搜索最多试几个零件位置（所有底板、高度、转角合计）
 ROTS = (0, 90, 180, 270)
 RIGID = ("support_block", "spacer")
 SIDE = ("stop", "locating_plate")
-CLAMPS = ("clamp_strap", "toggle_clamp")
+CLAMPS = ("clamp_strap", "toggle_clamp", *POWERED_CLAMPS)
+WORK = ("hydraulic_work_support",)
+ARM_STEP = 1.0             # 转角缸臂长的取样步长（mm）：每个位置取落进压紧区域的最短臂长
 
 
 # ---------------------------------------------------------------- 输入
@@ -60,6 +74,18 @@ class ClampZone:
     margin_mm: float
 
 
+@dataclass(frozen=True)
+class WorkZone:
+    """液压支撑托的底面区域（零件坐标，z 为该面高度，法向朝下）、几个支撑、支撑中心离区域边的余量。
+    液压支撑在零件放好、定位后才锁住，只加刚性、不当定位点（ADR-0164 第 9 节）"""
+
+    name: str
+    polygon: tuple[tuple[float, float], ...]
+    z: float
+    count: int
+    margin_mm: float
+
+
 @dataclass
 class Part:
     name: str
@@ -76,6 +102,23 @@ def _pair(comp: Mapping, name: str):
     pv = comp["params"].get(name)
     v = pv.get("value") if isinstance(pv, Mapping) else None
     return (float(v[0]), float(v[1])) if isinstance(v, (list, tuple)) and len(v) == 2 else None
+
+
+def _table(comp: Mapping, name: str):
+    pv = comp["params"].get(name)
+    v = pv.get("value") if isinstance(pv, Mapping) else None
+    return tuple(tuple(float(x) for x in r) for r in v) if isinstance(v, (list, tuple)) else None
+
+
+def _text(comp: Mapping, name: str):
+    pv = comp["params"].get(name)
+    v = pv.get("value") if isinstance(pv, Mapping) else None
+    return v if isinstance(v, str) else None
+
+
+def _ok_pair(v):
+    """[最小, 最大] 要 0 < 最小 ≤ 最大且有限，否则当缺"""
+    return v if v is not None and all(math.isfinite(x) for x in v) and 0 < v[0] <= v[1] else None
 
 
 def _port(comp: Mapping, pid: str):
@@ -96,6 +139,46 @@ class Elem:
     reach: float | None
     clamp_h: tuple[float, float] | None
     force: float | None
+    actuation: str = "manual"
+    arms: tuple[float, float] | None = None           # 转角缸允许臂长
+    stroke: float | None = None
+    swing: tuple[float, str] | None = None            # 转角、转向
+    force_table: tuple | None = None
+    pressure: tuple[float, float] | None = None        # 工作压力范围
+    load_table: tuple | None = None
+    shape: tuple = ()                                  # 外形参数（SHAPE_PARAMS 的名、值），缺的不在里面
+    adm_table: tuple | None = None                     # 允许压力表 [臂长, 最高压力]
+    flange_mount: str | None = None
+    bolt_range: tuple[float, float] | None = None      # 压紧螺钉伸出可调范围（给了就由搜索定伸出量）
+
+    def g(self, name: str) -> float | None:
+        return dict(self.shape).get(name)
+
+    def clamp_lack(self) -> list[str]:
+        """压紧件拼装要用、却缺的参数"""
+        if self.kind in SWING:
+            need = (("允许臂长", self.arms), ("压紧高度范围", self.clamp_h), ("转角和转向", self.swing),
+                    ("压紧行程", self.stroke), ("转角行程", self.g("swing_stroke_mm")))
+        else:
+            need = (("压紧距离", self.reach), ("压紧高度范围", self.clamp_h))
+            if self.kind in POWERED_CLAMPS:
+                need += (("压紧行程", self.stroke),)          # 松开时抬起的空间要查
+        if self.kind in POWERED_CLAMPS:                        # 干涉按真实外形查：活塞杆、压臂缺了就查不了
+            bolt = self.g("contact_bolt_length_mm") if self.bolt_range is None else (
+                self.bolt_range if self.g("arm_bottom_height_mm") is not None else None)
+            need += (("活塞杆直径", self.g("rod_diameter_mm")), ("压臂宽", self.g("arm_width_mm")),
+                     ("压臂厚", self.g("arm_thickness_mm")), ("压紧螺钉伸出长（没有螺钉写 0）", bolt))
+        return [t for t, v in need if v is None]
+
+    def table_arms(self) -> tuple[float, float] | None:
+        """夹紧力表在每个压力下都有的臂长范围（插值不外推，臂长在这里面夹紧力才查得到）"""
+        if not self.force_table:
+            return None
+        by: dict[float, list[float]] = {}
+        for r in self.force_table:
+            by.setdefault(r[0], []).append(r[1])
+        lo, hi = max(min(v) for v in by.values()), min(max(v) for v in by.values())
+        return (lo, hi) if lo <= hi else None
 
 
 def elem_info(comp: Mapping) -> Elem:
@@ -109,10 +192,25 @@ def elem_info(comp: Mapping) -> Elem:
     if g is not None:
         go = g["frame"]["origin_mm"]
         top = (float(go[0]), float(go[1]), int(nominal(g["spec"]["count_x"])), int(nominal(g["spec"]["count_y"])))
+    shape = tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) >= 0)
+    bolts = _pair(comp, "contact_bolt_length_range_mm")
+    clamp_h = _pair(comp, "clamp_height_range_mm")
+    m, stroke = dict(shape).get("arm_bottom_height_mm"), _num(comp, "clamp_stroke_mm")
+    if clamp_h is None and bolts and m is not None and stroke:
+        # 压紧螺钉可调：压紧点高 z 要有伸出量 b 让压臂底 z + b 落在 (m, m + 行程]（压紧行程以内、不顶到底）
+        clamp_h = (m - bolts[1] + TOL, m + stroke - bolts[0])
     return Elem(comp["id"], comp["params"]["element_kind"]["value"], float(_num(comp, "length_mm")),
                 float(_num(comp, "width_mm")), float(_num(comp, "height_mm")), (float(mo[0]), float(mo[1])), pos, top,
-                _pair(comp, "height_range_mm"), _num(comp, "clamp_reach_mm"), _pair(comp, "clamp_height_range_mm"),
-                _num(comp, "clamping_force_n"))
+                _pair(comp, "height_range_mm"), _num(comp, "clamp_reach_mm"), clamp_h,
+                _num(comp, "clamping_force_n"), _text(comp, "actuation") or ACTUATION.get(comp["params"]["element_kind"]["value"], "manual"),
+                _ok_pair(_pair(comp, "arm_length_range_mm")),
+                _num(comp, "clamp_stroke_mm"),
+                (_num(comp, "swing_angle_deg"), _text(comp, "swing_direction"))
+                if _num(comp, "swing_angle_deg") is not None and 0 < _num(comp, "swing_angle_deg") <= 180
+                and _text(comp, "swing_direction") in ("cw", "ccw") else None,
+                _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
+                _table(comp, "support_load_table"),
+                shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts)
 
 
 def _rot(x: float, y: float, deg: int) -> tuple[float, float]:
@@ -125,6 +223,7 @@ class Placed:
     origin: tuple[float, float, float]                 # 元件原点（底面中心）
     rot: int
     envelope: tuple[Box, ...] | None = None            # 给了就用它当包络（压紧件：立柱 + 伸到压紧点的压臂）
+    sweep: Box | None = None                           # 动作扫掠区（转角缸压臂转开、抬起）：查干涉，不查伸出底板
 
     @cached_property
     def _box(self) -> Box:
@@ -136,8 +235,11 @@ class Placed:
     def box(self) -> Box:
         return self._box
 
-    def boxes(self) -> tuple[Box, ...]:
+    def solid(self) -> tuple[Box, ...]:
         return self.envelope if self.envelope is not None else (self._box,)
+
+    def boxes(self) -> tuple[Box, ...]:
+        return (*self.solid(), self.sweep) if self.sweep is not None else self.solid()
 
 
 @dataclass
@@ -155,6 +257,24 @@ class Column:
     @property
     def count(self) -> int:
         return len(self.parts)
+
+    def flat(self):
+        """(实体长方体, 扫掠区及其元件)：长方体写成 6 个数，查碰撞时少一层调用（只为快）"""
+        f = self.__dict__.get("_flat")
+        if f is None:
+            f = (tuple((*x.lo, *x.hi) for p in self.parts for x in p.solid()),
+                 tuple(((*p.sweep.lo, *p.sweep.hi), p) for p in self.parts if p.sweep is not None))
+            self.__dict__["_flat"] = f
+        return f
+
+    def bbox(self) -> Box:
+        """整根柱子（含扫掠区）的外接长方体：两根柱子的外接长方体不重叠就一定不碰，先用它筛（只为快）"""
+        b = self.__dict__.get("_bbox")
+        if b is None:
+            bs = [x for p in self.parts for x in p.boxes()]
+            b = Box(tuple(min(x.lo[k] for x in bs) for k in range(3)), tuple(max(x.hi[k] for x in bs) for k in range(3)))
+            self.__dict__["_bbox"] = b
+        return b
 
 
 @dataclass
@@ -265,6 +385,10 @@ class Problem:
     zones: list[ClampZone]
     stock: dict[str, int]                               # 元件 id → 件数
     comps: dict[str, Mapping]                           # 元件 id → 组件
+    work: list[WorkZone] = field(default_factory=list)  # 液压支撑托的区域
+    clamp_actuation: str | None = None                  # 只用这种驱动方式的压紧件（manual / pneumatic / hydraulic）
+    pressures: dict[str, float] = field(default_factory=dict)   # 系统压力 MPa（pneumatic / hydraulic），写进拼装说明
+    keepout: list[Box] = field(default_factory=list)    # 刀具扫掠区（零件坐标，engine.fixture.cam_link.keepout）：元件不许进
 
 
 @dataclass(frozen=True)
@@ -356,6 +480,149 @@ def _clamp_envelope(top: Placed, q) -> tuple[Box, ...]:
     return (post, arm)
 
 
+def _prim_box(top: Placed, q: Mapping) -> Box:
+    """元件坐标的长方体或竖直圆柱（外接方）→ 底板坐标的长方体（转角只有 90° 的倍数）"""
+    if q["shape"] == "box":
+        lo, size = q["min_mm"], q["size_mm"]
+        xy = [(lo[0], lo[1]), (lo[0] + size[0], lo[1] + size[1])]
+        z = (lo[2], lo[2] + size[2])
+    else:
+        b, r = q["base_mm"], q["radius_mm"]
+        xy = [(b[0] - r, b[1] - r), (b[0] + r, b[1] + r)]
+        z = (b[2], b[2] + q["length_mm"])
+    pts = [_rot(x, y, top.rot) for x in (xy[0][0], xy[1][0]) for y in (xy[0][1], xy[1][1])]
+    o = top.origin
+    return Box((min(p[0] for p in pts) + o[0], min(p[1] for p in pts) + o[1], o[2] + z[0]),
+               (max(p[0] for p in pts) + o[0], max(p[1] for p in pts) + o[1], o[2] + z[1]))
+
+
+def _body_boxes(top: Placed) -> list[Box]:
+    """气动、液压元件不动的部分：转接板、法兰、缸体（engine.fixture.elements.body_prims，圆柱按外接方）"""
+    e = top.elem
+    return [_prim_box(top, q) for q in body_prims(e.L, e.W, e.H, dict(e.shape), e.flange_mount)]
+
+
+def _powered_envelope(top: Placed, q) -> tuple[tuple[Box, ...], Box]:
+    """气动、液压缸的包络，按厂商样本的外形尺寸（ADR-0164 第 9 节）：法兰、缸体、活塞杆（缸体顶到压臂中部）、
+    压紧螺钉（压紧点到压臂底）、压臂（转轴后半个臂宽到压紧点前半个臂宽，宽 × 厚），压臂排在最后。
+    扫掠区：压臂抬起压紧行程，转角缸再边转边抬一个转角行程，转过的扇形按外接长方体；高度从压紧点到压臂顶加两段行程"""
+    e, o = top.elem, top.origin
+    hx, hy = o[0], o[1]                               # 缸轴在元件中心（有转接板时安装孔不在中心）
+    aw, at, rd = e.g("arm_width_mm"), e.g("arm_thickness_mm"), e.g("rod_diameter_mm")
+    bolt_l, bolt_d = e.g("contact_bolt_length_mm") or 0.0, e.g("contact_bolt_diameter_mm")
+    w = aw / 2
+    body_top = o[2] + (e.g("body_height_mm") or e.H)
+    z_arm = q[2] + bolt_l
+    boxes = _body_boxes(top)
+    if z_arm + at / 2 > body_top + TOL:
+        boxes.append(Box((hx - rd / 2, hy - rd / 2, body_top), (hx + rd / 2, hy + rd / 2, z_arm + at / 2)))
+    if bolt_l > 0:
+        bd = (bolt_d or aw) / 2                           # 没给螺钉直径时按压臂宽（偏保守）
+        boxes.append(Box((q[0] - bd, q[1] - bd, q[2]), (q[0] + bd, q[1] + bd, z_arm)))
+    arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, z_arm), (max(hx, q[0]) + w, max(hy, q[1]) + w, z_arm + at))
+    boxes.append(arm)
+    top_z = z_arm + at + (e.stroke or 0.0) + (e.g("swing_stroke_mm") or 0.0)
+    if e.kind in SWING and e.swing is not None:
+        ang, direction = e.swing
+        r = math.hypot(q[0] - hx, q[1] - hy) + w
+        a0 = math.degrees(math.atan2(q[1] - hy, q[0] - hx))
+        a1 = a0 + ang if direction == "cw" else a0 - ang          # 压下时顺时针转 → 松开的位置在逆时针一侧
+        lo_a, hi_a = min(a0, a1), max(a0, a1)
+        angs = [lo_a, hi_a] + [k * 90.0 for k in range(math.ceil(lo_a / 90.0), math.floor(hi_a / 90.0) + 1)]
+        xs = [hx] + [hx + r * math.cos(math.radians(a)) for a in angs]
+        ys = [hy] + [hy + r * math.sin(math.radians(a)) for a in angs]
+        sweep = Box((min(xs) - w, min(ys) - w, q[2]), (max(xs) + w, max(ys) + w, top_z))
+    else:
+        sweep = Box((arm.lo[0], arm.lo[1], q[2]), (arm.hi[0], arm.hi[1], top_z))
+    return tuple(boxes), sweep
+
+
+SWING_SAMPLES = 48         # 两个转角缸同时转动时的取样数（每份不到 4°；取样之间的移动量加进臂宽，偏保守）
+
+
+def _arm_rect(top: Placed, angle_deg: float, pad: float):
+    """转角缸压臂在水平面上的长方形（四个角）：从转轴往后 t/2 到压紧点再往前 t/2，宽 t，各边再放宽 pad"""
+    e, o = top.elem, top.origin
+    hx, hy = o[0], o[1]                               # 缸轴在元件中心
+    w = e.g("arm_width_mm") / 2 + pad
+    a = math.radians(angle_deg)
+    u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    return [(hx + s * u[0] + t * v[0], hy + s * u[1] + t * v[1]) for s, t in
+            ((-w, -w), (e.reach + w, -w), (e.reach + w, w), (-w, w))]
+
+
+def _rects_meet(r1, r2) -> bool:
+    """两个凸四边形相交（分离轴）"""
+    for poly in (r1, r2):
+        for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1], strict=True):
+            n = (y0 - y1, x1 - x0)
+            p1 = [n[0] * x + n[1] * y for x, y in r1]
+            p2 = [n[0] * x + n[1] * y for x, y in r2]
+            if max(p1) <= min(p2) + OVERLAP or max(p2) <= min(p1) + OVERLAP:
+                return False
+    return True
+
+
+def _swing_pair_clash(p: Placed, q: Placed) -> bool:
+    """两个转角缸的扫掠区重叠时，按同一回路同时动作、同步转动细查：抬起后的转动阶段，压臂高度范围重叠时，
+    每 1/SWING_SAMPLES 行程取一次两根压臂的位置，看长方形碰不碰。抬起、压下阶段压臂停在压紧角度，脚印就是压臂本身，
+    已按实体查过。不是两个转角缸（直压缸的扫掠区就是压臂上方）时按长方体重叠算碰"""
+    if p.elem.kind not in SWING or q.elem.kind not in SWING:
+        return True
+    phases = []
+    for t in (p, q):
+        e = t.elem
+        a0 = float(t.rot)                                  # 压臂沿元件 +x（转过 rot）伸到压紧点
+        a1 = a0 + e.swing[0] if e.swing[1] == "cw" else a0 - e.swing[0]
+        arm = t.envelope[-1]
+        lo = arm.lo[2] - (e.g("contact_bolt_length_mm") or 0.0) + e.stroke   # 抬起压紧行程后开始转（含压紧螺钉）
+        hi = arm.hi[2] + e.stroke + e.g("swing_stroke_mm")                   # 边转边抬一个转角行程
+        aw = e.g("arm_width_mm")
+        phases.append((a0, a1, lo, hi, math.radians(e.swing[0]) / SWING_SAMPLES * (e.reach + aw / 2)))
+    (pa0, pa1, pz0, pz1, pp), (qa0, qa1, qz0, qz1, qp) = phases
+    if pz1 <= qz0 + OVERLAP or qz1 <= pz0 + OVERLAP:
+        return False
+    for k in range(SWING_SAMPLES + 1):
+        f = k / SWING_SAMPLES
+        if _rects_meet(_arm_rect(p, pa1 + (pa0 - pa1) * f, pp / 2), _arm_rect(q, qa1 + (qa0 - qa1) * f, qp / 2)):
+            return True
+    return False
+
+
+def _hit(a, b) -> bool:
+    return (a[0] < b[3] - OVERLAP and b[0] < a[3] - OVERLAP and a[1] < b[4] - OVERLAP and b[1] < a[4] - OVERLAP
+            and a[2] < b[5] - OVERLAP and b[2] < a[5] - OVERLAP)
+
+
+def _columns_clash(a: Column, b: Column) -> bool:
+    """两根柱子碰不碰（与逐件 _placed_clash 相同的判定）"""
+    sa, wa = a.flat()
+    sb, wb = b.flat()
+    if any(_hit(x, y) for x in sa for y in sb):
+        return True
+    if any(_hit(x, y) for x in sa for y, _ in wb) or any(_hit(x, y) for x, _ in wa for y in sb):
+        return True
+    return any(_hit(x, y) and _swing_pair_clash(p, q) for x, p in wa for y, q in wb)
+
+
+def _placed_clash(p: Placed, q: Placed) -> bool:
+    """两件元件碰不碰：实体与实体、实体与扫掠区按长方体；两个扫掠区都有时交给 _swing_pair_clash 细查"""
+    if any(_overlap(x, y) for x in p.solid() for y in q.boxes()) or any(_overlap(x, y) for x in p.boxes() for y in q.solid()):
+        return True
+    return p.sweep is not None and q.sweep is not None and _overlap(p.sweep, q.sweep) and _swing_pair_clash(p, q)
+
+
+def _work_envelope(top: Placed) -> tuple[Box, ...]:
+    """液压支撑：缸体 + 柱塞（给了缸体高和柱塞直径时分开算，否则整个长 × 宽 × 高）"""
+    e, o = top.elem, top.origin
+    pd, bh = e.g("plunger_diameter_mm"), e.g("body_height_mm")
+    if not (pd and bh) or e.H <= bh:
+        return (top.box(),)
+    b = top.box()
+    cx, cy = (b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2
+    return (*_body_boxes(top), Box((cx - pd / 2, cy - pd / 2, o[2] + bh), (cx + pd / 2, cy + pd / 2, o[2] + e.H)))
+
+
 def _clip(v: float, lo: float, hi: float) -> float:
     """v 收到 [lo + TOL, hi − TOL] 里（工作面内、不在边上）"""
     return min(max(v, lo + TOL), hi - TOL)
@@ -372,6 +639,7 @@ class _Search:
     def __init__(self, plate: Plate, prob: Problem):
         self.plate, self.prob = plate, prob
         self.skipped: list[str] = []
+        self.pruned = False
         ok = {}
         for cid, comp in prob.comps.items():
             if prob.stock.get(cid, 0) <= 0:
@@ -381,7 +649,7 @@ class _Search:
                 continue
             kind = comp["params"]["element_kind"]["value"]
             lack = [t for k, t in (("length_mm", "长"), ("width_mm", "宽"), ("height_mm", "高")) if _num(comp, k) is None]
-            if kind == "adjustable_support" and _pair(comp, "height_range_mm") is None:
+            if kind in ("adjustable_support", *WORK) and _pair(comp, "height_range_mm") is None:
                 lack.append("调节范围")
             if lack:
                 self.skipped.append(f"{KIND_TEXT.get(kind, kind)} {cid} 缺{'、'.join(lack)}，没用")
@@ -393,10 +661,9 @@ class _Search:
         self.bases = _bases(rigid, prob.stock, self.pitch)
         self.missing: list[str] = list(self.skipped)
         for e in ok.values():
-            if e.kind in CLAMPS and (e.reach is None or e.clamp_h is None):
-                lack = [t for t, v in (("压紧距离", e.reach), ("压紧高度范围", e.clamp_h)) if v is None]
-                self.missing.append(f"{KIND_TEXT[e.kind]} {e.comp_id} 缺{'、'.join(lack)}，没用")
-        self.shapes: dict[str, list[Shape]] = {"rigid": [], "adjust": [], "side": [], "clamp": []}
+            if e.kind in CLAMPS and e.clamp_lack():
+                self.missing.append(f"{KIND_TEXT[e.kind]} {e.comp_id} 缺{'、'.join(e.clamp_lack())}，没用")
+        self.shapes: dict[str, list[Shape]] = {"rigid": [], "adjust": [], "side": [], "clamp": [], "work": []}
         for base in self.bases:
             for rot in ROTS:
                 if base:
@@ -405,12 +672,29 @@ class _Search:
                         self.shapes["rigid"].append(replace(sh, height=sum(e.H for e in base[:-1])))
                 for e in ok.values():
                     group = {"adjustable_support": "adjust", "stop": "side", "locating_plate": "side",
-                             "clamp_strap": "clamp", "toggle_clamp": "clamp"}.get(e.kind)
-                    if group is None or (group == "clamp" and (e.reach is None or e.clamp_h is None)):
+                             **dict.fromkeys(CLAMPS, "clamp"), **dict.fromkeys(WORK, "work")}.get(e.kind)
+                    if group is None or (group == "clamp" and (e.clamp_lack() or (
+                            prob.clamp_actuation is not None and e.actuation != prob.clamp_actuation))):
                         continue
                     sh = _shape(plate, base, e, rot)
                     if sh:
                         self.shapes[group].append(sh)
+
+    def _prune(self, cols: list[Column]) -> list[Column]:
+        """同一个点、同一孔位、同一转角、同一工作元件且工作元件位置相同的柱子，只是垫法不同：只留件数最少、
+        垫块占地最小的 KEEP_BASES 种（候选成百上千时组合搜索做不完）。删过就记下，拼不出时如实说“在保留的垫法里”"""
+        groups: dict = {}
+        for c in cols:
+            top = c.parts[-1]
+            key = (c.cell, c.rot, top.elem.comp_id, tuple(round(v, 3) for v in top.origin), c.press, c.contact)
+            groups.setdefault(key, []).append(c)
+        out = []
+        for g in groups.values():
+            g.sort(key=lambda c: (c.count, sum(p.elem.L * p.elem.W for p in c.parts[:-1])))
+            if len(g) > KEEP_BASES:
+                self.pruned = True
+            out += g[:KEEP_BASES]
+        return sorted(out, key=lambda c: c.count)
 
     def base_heights(self) -> list[float]:
         return sorted({round(sum(e.H for e in b), 6) for b in self.bases})
@@ -426,15 +710,21 @@ class _Search:
                 continue
             parts, holes = got
             q = c = None
+            if parts[-1].elem.kind in WORK:
+                parts[-1] = replace(parts[-1], envelope=_work_envelope(parts[-1]))
             if press is not None:
                 hx, hy = pl.hole(*cell)
                 q = (press[0] + hx, press[1] + hy, press[2])
-                parts[-1] = replace(parts[-1], envelope=_clamp_envelope(parts[-1], q))
+                if parts[-1].elem.kind in POWERED_CLAMPS:
+                    env, sw = _powered_envelope(parts[-1], q)
+                    parts[-1] = replace(parts[-1], envelope=env, sweep=sw)
+                else:
+                    parts[-1] = replace(parts[-1], envelope=_clamp_envelope(parts[-1], q))
             if contact is not None:
                 c = contact(parts[-1])
                 if P is not None and any(abs(u - v) > slide + 1e-9 for u, v in zip(c, P, strict=True)):
                     continue
-            if any(not _on_plate(pl, b) for p in parts for b in p.boxes()):
+            if any(not _on_plate(pl, b) for p in parts for b in p.solid()):
                 continue                                         # 元件伸出底板边
             out.append(Column(name, cell, sh.rot, parts, holes, q, c))
         return out
@@ -455,7 +745,7 @@ class _Search:
                 _range(P[0] - slide - b.hi[0] + TOL, P[0] + slide - b.lo[0] - TOL, pl.x0, pl.px, pl.nx),
                 _range(P[1] - slide - b.hi[1] + TOL, P[1] + slide - b.lo[1] - TOL, pl.y0, pl.py, pl.ny))
             out += self._cols(name, sh, cells, contact=lambda top: _top_contact(top, P), P=P, slide=slide)
-        return sorted(out, key=lambda c: c.count)
+        return self._prune(out)
 
     def side_consts(self, n, z, slide=0.0):
         """挡块柱的侧面相对所在孔的偏距（沿 n 的那一轴）：[(偏距, 形状)]；z 是接触点高度"""
@@ -488,7 +778,7 @@ class _Search:
                 q[other] = _clip(P[other], bx.lo[other], bx.hi[other])
                 return tuple(q)
             out += self._cols(name, sh, cells, contact=contact, P=P, slide=slide)
-        return sorted(out, key=lambda c: c.count)
+        return self._prune(out)
 
     def side_coords(self, n, z, slide=0.0) -> list[float]:
         pl = self.plate
@@ -496,49 +786,115 @@ class _Search:
         x0, p, cnt = (pl.x0, pl.px, pl.nx) if axis == 0 else (pl.y0, pl.py, pl.ny)
         return sorted({round(x0 + i * p + c, 6) for c, _ in self.side_consts(n, z, slide) for i in range(cnt)})
 
+    def _in_zone(self, q, poly_w, margin) -> bool:
+        return _inside_poly(q, poly_w) and _edge_dist(q, poly_w) >= margin - 1e-9
+
     def columns_for_clamp(self, zone: ClampZone, poly_w, z_w):
+        """转角缸的臂长是设计变量：每个位置取落进压紧区域（离边不小于余量）的最短臂长（按 ARM_STEP 取样）"""
         out = []
+        pl = self.plate
+        xs, ys = [q[0] for q in poly_w], [q[1] for q in poly_w]
         for sh in self.shapes["clamp"]:
             e = sh.top.elem
             if not (e.clamp_h[0] - TOL <= z_w - sh.height <= e.clamp_h[1] + TOL):
                 continue
-            mx, my = _rot(e.mount[0], e.mount[1], sh.rot)
-            dx, dy = _rot(e.reach, 0.0, sh.rot)
-            qx, qy = sh.top.origin[0] + mx + dx, sh.top.origin[1] + my + dy
-            pl = self.plate
-            xs, ys = [q[0] for q in poly_w], [q[1] for q in poly_w]
-            box_cells = itertools.product(_range(min(xs) - qx, max(xs) - qx, pl.x0, pl.px, pl.nx),
-                                          _range(min(ys) - qy, max(ys) - qy, pl.y0, pl.py, pl.ny))
-            cells = [c for c in box_cells
-                     if _inside_poly((qx + self.plate.hole(*c)[0], qy + self.plate.hole(*c)[1]), poly_w)
-                     and _edge_dist((qx + self.plate.hole(*c)[0], qy + self.plate.hole(*c)[1]), poly_w)
-                     >= zone.margin_mm - 1e-9]
-            out += self._cols(zone.name, sh, cells, (qx, qy, z_w))
-        return sorted(out, key=lambda c: c.count)
+            if e.bolt_range is not None:                 # 伸出量：让压紧发生在压紧行程中段，够不到中段时取能取的最近值
+                m, z_rel = e.g("arm_bottom_height_mm"), z_w - sh.height
+                b = min(max(m + e.stroke / 2 - z_rel, e.bolt_range[0]), e.bolt_range[1])
+                if not (m + TOL < z_rel + b <= m + e.stroke + TOL):
+                    continue
+                e = replace(e, shape=(*e.shape, ("contact_bolt_length_mm", round(b, 6))))
+                sh = replace(sh, parts=(*sh.parts[:-1], replace(sh.top, elem=e)))
+            if e.kind in POWERED_CLAMPS:                 # 缸轴在元件中心（有转接板时安装孔不在中心）
+                hx0, hy0 = sh.top.origin[0], sh.top.origin[1]
+            else:
+                mx, my = _rot(e.mount[0], e.mount[1], sh.rot)
+                hx0, hy0 = sh.top.origin[0] + mx, sh.top.origin[1] + my
+            ux, uy = _rot(1.0, 0.0, sh.rot)
+            if e.kind in SWING:
+                lo, hi = e.arms
+                arms = [lo + k * ARM_STEP for k in range(math.floor((hi - lo) / ARM_STEP + 1e-9) + 1)]
+                if hi - arms[-1] > 1e-9:
+                    arms.append(hi)
+                # 夹紧力表、允许压力表都查得到的臂长先试，其次只有夹紧力表查得到的，最后其余的
+                ta = e.table_arms()
+                adm = (min(r[0] for r in e.adm_table), max(r[0] for r in e.adm_table)) if e.adm_table else None
+
+                def rank(r, ta=ta, adm=adm):
+                    in_f = ta is None or ta[0] - 1e-9 <= r <= ta[1] + 1e-9
+                    in_a = adm is None or adm[0] - 1e-9 <= r <= adm[1] + 1e-9
+                    return 0 if in_f and in_a else (1 if in_f else 2)
+                arms = sorted(arms, key=rank)                # sorted 是稳定的：同一档里仍从短到长
+                p_sys = self.prob.pressures.get(e.actuation)
+                if e.adm_table and p_sys is not None:        # 系统压力已定：超过允许压力的臂长不用（表外的留着，校核判 unknown）
+                    arms = [r for r in arms if (lim := tables.admissible(e.adm_table, r)) is None or lim >= p_sys - 1e-9]
+                    if not arms:
+                        continue
+            else:
+                arms = [e.reach]
+            ends = [(hx0 + r * ux, hy0 + r * uy) for r in (min(arms), max(arms))]
+            box_cells = itertools.product(
+                _range(min(xs) - max(c[0] for c in ends), max(xs) - min(c[0] for c in ends), pl.x0, pl.px, pl.nx),
+                _range(min(ys) - max(c[1] for c in ends), max(ys) - min(c[1] for c in ends), pl.y0, pl.py, pl.ny))
+            for cell in box_cells:
+                hx, hy = pl.hole(*cell)
+                r = next((r for r in arms if self._in_zone((hx + hx0 + r * ux, hy + hy0 + r * uy), poly_w,
+                                                            zone.margin_mm)), None)
+                if r is None:
+                    continue
+                sh2 = sh if r == e.reach else replace(sh, parts=(*sh.parts[:-1], replace(sh.top, elem=replace(e, reach=r))))
+                out += self._cols(zone.name, sh2, [cell], (hx0 + r * ux, hy0 + r * uy, z_w))
+        return self._prune(out)
+
+    def columns_for_work(self, zone: WorkZone, poly_w, z_w):
+        """液压支撑柱：柱塞中心落在区域里（离边不小于余量），柱塞能托到该面的高度"""
+        out = []
+        pl = self.plate
+        xs, ys = [q[0] for q in poly_w], [q[1] for q in poly_w]
+        for sh in self.shapes["work"]:
+            top = sh.top
+            need = z_w - sh.height
+            if not (top.elem.adjust[0] - TOL <= need <= top.elem.adjust[1] + TOL):
+                continue
+            sh2 = replace(sh, parts=(*sh.parts[:-1], Placed(replace(top.elem, H=need), top.origin, top.rot)))
+            b = sh2.top.box()
+            cx, cy = (b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2
+            cells = [c for c in itertools.product(_range(min(xs) - cx, max(xs) - cx, pl.x0, pl.px, pl.nx),
+                                                  _range(min(ys) - cy, max(ys) - cy, pl.y0, pl.py, pl.ny))
+                     if self._in_zone((cx + pl.hole(*c)[0], cy + pl.hole(*c)[1]), poly_w, zone.margin_mm)]
+            out += self._cols(zone.name, sh2, cells, contact=lambda top: (
+                (top.box().lo[0] + top.box().hi[0]) / 2, (top.box().lo[1] + top.box().hi[1]) / 2, z_w))
+        return self._prune(out)
 
 
-def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], stock, used: Counter) -> bool:
+def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], stock, used: Counter,
+              keep: Sequence[Box] = ()) -> bool:
     for c in chosen:
         if col.holes & c.holes:
             return True
-        for a in col.parts:
-            if any(_overlap(x, y) for b in c.parts for x in a.boxes() for y in b.boxes()):
-                return True
+        if _overlap(col.bbox(), c.bbox()) and _columns_clash(col, c):
+            return True
     for a in col.parts:
         if any(_overlap(x, pb) for x in a.boxes() for pb in part_boxes):
+            return True
+        if any(_overlap(x, kb) for x in a.solid() for kb in keep):     # 刀具扫掠区（加工时压臂在压紧位置，不算装卸扫掠区）
             return True
     add = Counter(p.elem.comp_id for p in col.parts)
     return any(used[c] + n > stock.get(c, 0) for c, n in add.items())
 
 
-def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early: bool = True):
+def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early: bool = True, budget=None):
     """一个位姿下的分支限界：先求元件最少，再在同样件数下让压紧点间距最大。
     返回 (柱子列表, 卡住的原因, 走到第几个点)。early 为真时遇到第一个够不到的点就停（搜索用），为假时把每个点都查完（报原因用）"""
-    part_boxes = []
-    for b in prob.part.boxes:
-        c1, c2 = _pose_point(b.lo, rot, t), _pose_point(b.hi, rot, t)
-        part_boxes.append(Box(tuple(min(a, b_) for a, b_ in zip(c1, c2, strict=True)),
-                              tuple(max(a, b_) for a, b_ in zip(c1, c2, strict=True))))
+    def posed(boxes):
+        out = []
+        for b in boxes:
+            c1, c2 = _pose_point(b.lo, rot, t), _pose_point(b.hi, rot, t)
+            out.append(Box(tuple(min(a, b_) for a, b_ in zip(c1, c2, strict=True)),
+                           tuple(max(a, b_) for a, b_ in zip(c1, c2, strict=True))))
+        return out
+    part_boxes = posed(prob.part.boxes)
+    keep = posed(prob.keepout)
     slots: list[tuple[str, list[Column], int]] = []          # (名, 候选, 要选几个)
     stuck: dict[str, str] = {}
     free = Counter()
@@ -553,18 +909,26 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
             why = "没有挡块、定位板的侧面能落在这个点上"
         else:
             raise ValueError(f"定位点 {p.name} 的法向只能是 +z 或 ±x、±y（第 4 步的范围）")
-        ok = [c for c in cands if not _conflict(c, [], part_boxes, prob.stock, free)]
+        ok = [c for c in cands if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
         if not ok:
-            stuck[p.name] = why if not cands else "能够到的元件柱都和零件干涉"
+            stuck[p.name] = why if not cands else (
+                "能够到的元件柱都和零件干涉，或进了刀具扫掠区" if keep else "能够到的元件柱都和零件干涉")
             if early:
                 return None, stuck, len(slots)
         slots.append((p.name, ok, 1))
     for z in prob.zones:
         poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
-        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free)]
+        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
         if len(cands) < z.count:
-            stuck[z.name] = (f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个）"
+            stuck[z.name] = ((f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个；进了刀具扫掠区的不算）" if keep
+                              else f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个）")
                              + ("；" + "；".join(s.missing) if s.missing else ""))
+        slots.append((z.name, cands, z.count))
+    for z in prob.work:
+        poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
+        cands = [c for c in s.columns_for_work(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
+        if len(cands) < z.count:
+            stuck[z.name] = f"液压支撑落不到区域里，或托不到该面的高度（够到的 {len(cands)} 个，要 {z.count} 个）"
         slots.append((z.name, cands, z.count))
     if stuck:
         return None, stuck, len(slots) - len(stuck)
@@ -591,9 +955,10 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
     def clash(a: Column, b: Column) -> bool:
         key = (id(a), id(b)) if id(a) < id(b) else (id(b), id(a))
         if key not in cache:
-            cache[key] = bool(a.holes & b.holes) or any(
-                _overlap(x, y) for p in a.parts for q in b.parts for x in p.boxes() for y in q.boxes())
+            cache[key] = bool(a.holes & b.holes) or (_overlap(a.bbox(), b.bbox()) and _columns_clash(a, b))
         return cache[key]
+
+    work = [0]
 
     def dfs(k, chosen, used, count, doms, need=None, spread_mode=False):
         """doms[j]：第 k + j 个槽里与已选的都不冲突的候选（前向检查：有槽候选不够就剪掉）"""
@@ -617,6 +982,10 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
             if any(used[x] + n > prob.stock.get(x, 0) for x, n in add.items()):
                 continue
             used2 = used + add
+            work[0] += len(cands) - idx + sum(len(d) for d in doms[1:])
+            if work[0] > WORK_LIMIT:                        # 检查次数到上限：当作截断，如实报
+                nodes[0] = NODE_LIMIT + 1
+                return
 
             def fits(d, used2=used2, c=c):                  # 与刚选的不冲突，单独装上去库存也够
                 return not clash(c, d) and all(used2[x] + n <= prob.stock.get(x, 0) for x, n in counts(d).items())
@@ -636,10 +1005,15 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
 
     dfs(0, [], Counter(), 0, [sl[1] for sl in slots])
     truncated = nodes[0] > NODE_LIMIT
+    if budget is not None:
+        budget[0] -= nodes[0] + work[0]
     if best["cols"] is None:
         if truncated:
-            return None, {"组合": f"搜索在结点上限 {NODE_LIMIT} 处停止，没找到能拼的组合（不等于拼不出）"}, -2
-        return None, {"组合": "每个点单独都有元件柱，但互相干涉、孔位冲突或库存不够，组合不出来"}, len(slots)
+            return None, {"组合": f"搜索在上限处停止（结点 {NODE_LIMIT} 或前向检查 {WORK_LIMIT} 次），没找到能拼的组合（不等于拼不出）"}, -2
+        why = "每个点单独都有元件柱，但互相干涉、孔位冲突或库存不够，组合不出来"
+        if s.pruned:
+            why += f"（同一位置的垫法只留了件数最少的 {KEEP_BASES} 种，是在这些里组合不出来）"
+        return None, {"组合": why}, len(slots)
     if truncated:
         notes.append(f"搜索结点超过 {NODE_LIMIT}，在上限处停止：结果拼得出，但不一定是件数最少的")
     if sum(z.count for z in prob.zones) > 1:
@@ -649,7 +1023,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         bounds()
         k0 = next(i for i, sl in enumerate(slots) if sl[0] in zones)
         used = Counter(p.elem.comp_id for c in fixed for p in c.parts)
-        nodes[0] = 0
+        nodes[0] = work[0] = 0
         doms = [[d for d in sl[1] if not any(clash(f, d) for f in fixed)] for sl in slots[k0:]]
         dfs(k0, fixed, used, sum(c.count for c in fixed), doms, spread_mode=True)
         if nodes[0] > NODE_LIMIT:
@@ -669,10 +1043,21 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
     for z in prob.zones:
         if z.count < 1 or len(z.polygon) < 3 or not math.isfinite(z.margin_mm) or z.margin_mm < 0:
             raise ValueError(f"压紧要求 {z.name}：至少一个压紧点、区域至少三个点、余量要为不小于 0 的有限数")
+    for z in prob.work:
+        if z.count < 1 or len(z.polygon) < 3 or not math.isfinite(z.margin_mm) or z.margin_mm < 0:
+            raise ValueError(f"液压支撑要求 {z.name}：至少一个、区域至少三个点、余量要为不小于 0 的有限数")
+    names = [p.name for p in prob.points] + [z.name for z in prob.zones] + [z.name for z in prob.work]
+    if len(set(names)) != len(names):
+        raise ValueError("定位点、压紧要求、液压支撑要求的名称要各不相同")
+    if prob.clamp_actuation not in (None, "manual", "pneumatic", "hydraulic"):
+        raise ValueError("压紧件的驱动方式只能是 manual、pneumatic、hydraulic")
     notes: list[str] = []
     skipped: list[str] = []
     limited = False
     tried = 0
+    budget = [TOTAL_NODES]
+    stop = False
+    cut = None                                            # 有位置搜到上限时的说明（最后拼不出时如实报，不说成拼不出）
     far: tuple = (-1, {}, None)                           # (走到第几个点, 原因, 重查用的 (搜索, 转角, 位姿))
     usable = []
     for pc in plates:
@@ -703,9 +1088,14 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                     tried += 1
                     if tried > POSES_TOTAL:
                         break
-                    cols, stuck, got = _search_pose(s, prob, rot, (tx, ty, z0), notes)
-                    if got == -2:                               # 搜索截断：停下来如实说，不再试别的位姿
-                        return Assembly("stuck", stuck=stuck, notes=list(dict.fromkeys([*notes, *skipped])))
+                    if budget[0] <= 0:
+                        notes.append(f"所有零件位置合计的搜索检查次数到了上限 {TOTAL_NODES}，在这里停止：拼不出是在已试的位置里拼不出")
+                        stop = True
+                        break
+                    cols, stuck, got = _search_pose(s, prob, rot, (tx, ty, z0), notes, budget=budget)
+                    if got == -2:                               # 这个位置的搜索截断：记下，接着试别的位置（总量另有上限）
+                        cut = stuck
+                        continue
                     if cols is None:
                         if got > far[0]:
                             far = (got, stuck, (s, rot, (tx, ty, z0)))
@@ -714,16 +1104,20 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                     if best is None or key < best[0]:
                         best = (key, rot, (tx, ty, z0), cols)
                     break                                       # 这个转角取离中心最近的可行平移
-                if tried > POSES_TOTAL:
+                if tried > POSES_TOTAL or stop:
                     break
             if best is not None:
                 return _finish(plate, prob, best[1], best[2], best[3], [*notes, *skipped, *s.missing])
-            if tried > POSES_TOTAL:
+            if tried > POSES_TOTAL or stop:
                 break
         skipped += [m for m in s.missing if m not in skipped]
         if tried > POSES_TOTAL:
             notes.append(f"一共试了 {POSES_TOTAL} 个零件位置后停止：拼不出是在这些位置里拼不出")
             break
+        if stop:
+            break
+    if cut is not None:                                         # 有位置没搜完：不能说拼不出
+        return Assembly("stuck", stuck=cut, notes=list(dict.fromkeys([*notes, *skipped])))
     stuck = far[1]
     if far[2] is not None:                                      # 把走得最远的那次逐点查完
         s, rot, t = far[2]
@@ -753,6 +1147,10 @@ def _height_check(s: _Search, prob: Problem, z0: float) -> dict[str, str]:
                    for sh in s.shapes["clamp"]):
             stuck[z.name] = f"压紧面高 {zw:.4g} mm，没有压紧件的压紧高度够得着" + (
                 "；" + "；".join(s.missing) if s.missing else "")
+    for z in prob.work:
+        zw = z.z + z0
+        if not any(sh.top.elem.adjust[0] - TOL <= zw - sh.height <= sh.top.elem.adjust[1] + TOL for sh in s.shapes["work"]):
+            stuck[z.name] = f"要托的面高 {zw:.4g} mm，没有液压支撑托得到" + ("" if s.shapes["work"] else "（库里没有液压支撑）")
     return stuck
 
 
@@ -803,10 +1201,11 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
     a.bom = dict(Counter([plate.comp_id] + [p.elem.comp_id for c in cols for p in c.parts]))
     at = {c.target: c.contact for c in cols if c.contact is not None}
     a.contacts = [(p.name, at.get(p.name) or _pose_point(p.point, rot, t), _pose_dir(p.normal, rot)) for p in prob.points]
-    order = {"support": 0, "side": 1, "clamp": 2}
+    order = {"support": 0, "side": 1, "work": 2, "clamp": 3}
 
     def kind(c: Column):
-        return "clamp" if c.press else ("side" if c.parts[-1].elem.kind in SIDE else "support")
+        k = c.parts[-1].elem.kind
+        return "clamp" if c.press else ("side" if k in SIDE else ("work" if k in WORK else "support"))
     a.steps.append(f"底板 {plate.comp_id} 放平。")
     for c in sorted(cols, key=lambda c: (order[kind(c)], c.target, c.cell)):
         stack = "，其上 ".join(f"{KIND_TEXT[p.elem.kind]} {p.elem.comp_id}" for p in c.parts)
@@ -814,19 +1213,40 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
         if c.parts[-1].elem.kind == "adjustable_support":
             top = c.parts[-1]
             extra = f"，可调支承调到顶面离底板 {top.origin[2] + top.elem.H:.4g} mm"
+        elif kind(c) == "work":
+            top = c.parts[-1]
+            extra = f"，液压支撑柱塞要托到离底板 {top.origin[2] + top.elem.H:.4g} mm"
+        elif c.parts[-1].elem.kind in SWING:
+            e = c.parts[-1].elem
+            turn = "顺时针" if e.swing[1] == "cw" else "逆时针"
+            extra = f"，压臂长 {e.reach:.4g} mm（压下时{turn}转 {e.swing[0]:g}°）"
+            if e.bolt_range is not None:
+                extra += f"，压紧螺钉伸出 {e.g('contact_bolt_length_mm'):.4g} mm"
         a.steps.append(f"{c.target}：在底板第 ({c.cell[0]}, {c.cell[1]}) 孔装 {stack}，逆时针转 {c.rot}°{extra}。")
-    a.steps.append(f"零件转 {rot}° 放上，底面离底板顶面 {t[2]:.4g} mm，靠紧挡块后压紧。")
+    works = any(kind(c) == "work" for c in cols)
+    acts = sorted({c.parts[-1].elem.actuation for c in cols if c.parts[-1].elem.actuation != "manual"})
+    for act in acts:
+        p = prob.pressures.get(act)
+        a.steps.append(f"{ACTUATION_TEXT[act]}系统压力调到 {p:g} MPa。" if p is not None
+                       else f"{ACTUATION_TEXT[act]}系统压力没给：给出后按它校核夹紧力，再调。")
+    if works:
+        a.steps.append(f"零件转 {rot}° 放上，底面离底板顶面 {t[2]:.4g} mm，靠紧挡块；先给液压支撑通压锁住，再压紧。")
+    else:
+        a.steps.append(f"零件转 {rot}° 放上，底面离底板顶面 {t[2]:.4g} mm，靠紧挡块后压紧。")
     return a
 
 
 # ---------------------------------------------------------------- 校核
-def checks(a: Assembly, friction=None, cases=(), required_safety: float | None = None) -> dict:
-    """拼好的夹具交给 F1、F4、F5（以及给了摩擦系数和载荷时的 F3）。返回 {名: CheckResult}"""
+def checks(a: Assembly, friction=None, cases=(), required_safety: float | None = None,
+           pressures: Mapping[str, float] | None = None) -> dict:
+    """拼好的夹具交给 F1、F4、F5（以及给了摩擦系数和载荷时的 F3）；用了气动、液压元件时再加“气液压”一项：
+    系统压力在不在元件的工作压力范围里、夹紧力和液压支撑承载按数表插值（表外 unknown，不外推）。返回 {名: CheckResult}"""
     from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
     from engine.workholding.clamping import Clamp, Support, check_clamping
     from engine.workholding.contacts import Contact
     from engine.workholding.locating import check_locating
 
+    pressures = dict(pressures or {})
     out: dict = {}
     f5 = CheckResult("F5 拼得出来")
     if a.status != "ok":
@@ -838,18 +1258,85 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     out["F5"] = f5
     f4 = CheckResult("F4 可达与不碰")
     f4.findings.append(Finding(PASS, "元件之间、元件与零件按长方体包络查过，不干涉"))
+    if any(c.parts[-1].elem.kind in SWING for c in a.columns):
+        f4.findings.append(Finding(PASS, "转角缸压臂转开、抬起扫过的区域（按外接长方体）不碰零件、不碰其他元件"))
     f4.findings.append(Finding(UNKNOWN, "刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"))
     out["F4"] = f4
     contacts = [Contact.make(n, p, d) for n, p, d in a.contacts]
     out["F1"] = check_locating(contacts).result
+
+    pw = CheckResult("气液压")
+    force: dict[int, tuple[float | None, str | None]] = {}       # 压紧柱 → (夹紧力, 出处)
+    cap: dict[int, float | None] = {}                            # 液压支撑柱 → 承载力
+    for c in a.columns:
+        e = c.parts[-1].elem
+        if e.actuation == "manual":
+            if c.press is not None:
+                force[id(c)] = (e.force, "元件参数 clamping_force_n" if e.force is not None else None)
+            continue
+        who = f"{c.target} 的{KIND_TEXT[e.kind]} {e.comp_id}"
+        p = pressures.get(e.actuation)
+        val = None
+        if p is None:
+            pw.findings.append(Finding(UNKNOWN, f"{who}：没给{ACTUATION_TEXT[e.actuation]}系统压力"))
+        elif not (isinstance(p, (int, float)) and math.isfinite(p) and p > 0):
+            raise ValueError(f"{ACTUATION_TEXT[e.actuation]}系统压力要为正的有限数")
+        elif e.pressure is not None and not e.pressure[0] - 1e-9 <= p <= e.pressure[1] + 1e-9:
+            pw.findings.append(Finding(FAIL, f"{who}：系统压力 {p:g} MPa 不在元件的工作压力范围 "
+                                             f"{e.pressure[0]:g}–{e.pressure[1]:g} MPa 里"))
+        else:
+            if e.pressure is None:
+                pw.findings.append(Finding(UNKNOWN, f"{who}：缺工作压力范围，压力 {p:g} MPa 合不合适判不了"))
+            if e.kind in SWING and e.adm_table:
+                lim = tables.admissible(e.adm_table, e.reach)
+                if lim is None:
+                    pw.findings.append(Finding(UNKNOWN, f"{who}：臂长 {e.reach:.4g} mm 落在允许压力表外，不外推"))
+                elif p > lim + 1e-9:
+                    pw.findings.append(Finding(FAIL, f"{who}：臂长 {e.reach:.4g} mm 时最高只许 {lim:.3g} MPa，"
+                                                     f"系统压力 {p:g} MPa 超了", measured=p, limit=round(lim, 6)))
+                else:
+                    pw.findings.append(Finding(PASS, f"{who}：臂长 {e.reach:.4g} mm 时最高许 {lim:.3g} MPa，"
+                                                     f"系统压力 {p:g} MPa 没超", measured=p, limit=round(lim, 6)))
+            if e.kind in WORK:
+                val = tables.support_load(e.load_table, p) if e.load_table else None
+                what, table = "承载力", e.load_table
+            else:
+                arm = e.reach if e.kind in SWING else 0.0
+                val = tables.clamping_force(e.force_table, p, arm) if e.force_table else None
+                what, table = "夹紧力", e.force_table
+            at = f"{p:g} MPa" + (f"、臂长 {e.reach:.4g} mm" if e.kind in SWING else "")
+            if table is None:
+                pw.findings.append(Finding(UNKNOWN, f"{who}：缺{what}表"))
+            elif val is None:
+                pw.findings.append(Finding(UNKNOWN, f"{who}：{at} 落在{what}表外，不外推"))
+            else:
+                pw.findings.append(Finding(PASS, f"{who}：{at} 时{what} {val:.4g} N（表内插值）", measured=round(val, 3)))
+        if e.kind in WORK:
+            cap[id(c)] = val
+        elif c.press is not None:
+            arm = f"、臂长 {e.reach:.4g} mm" if e.kind in SWING else ""
+            force[id(c)] = (val, f"夹紧力表插值（{p:g} MPa{arm}）" if val is not None else None)
+    if pw.findings:
+        out["气液压"] = pw
     if friction is not None and cases:
         sup = [Support(k, friction) for k in contacts]
+        skipped = []
+        for c in a.columns:
+            if c.parts[-1].elem.kind not in WORK:
+                continue
+            k = Contact.make(f"{c.target}@{c.cell}", c.contact, (0.0, 0.0, 1.0))
+            if cap.get(id(c)) is None:
+                skipped.append(k.name)                           # 承载力不知道：不计这个支撑（只会更保守）
+            else:
+                sup.append(Support(k, friction, cap[id(c)]))
         cl = []
         for c in a.columns:
             if c.press is None:
                 continue
-            e = c.parts[-1].elem
-            cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, (0.0, 0.0, -1.0)), e.force, friction,
-                            "元件参数 clamping_force_n" if e.force is not None else None))
+            f, src = force.get(id(c), (None, None))
+            cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, (0.0, 0.0, -1.0)), f, friction, src))
         out["F3"] = check_clamping(sup, cl, cases, required_safety).result
+        if skipped:                                              # 没算进去偏保守：通过仍算通过，不通过就判不了
+            st = PASS if out["F3"].status == PASS else UNKNOWN
+            out["F3"].findings.append(Finding(st, f"这些液压支撑的承载力不知道，没算进去（结果偏保守）：{'、'.join(skipped)}"))
     return out

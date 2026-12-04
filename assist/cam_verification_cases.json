@@ -2252,6 +2252,76 @@
     "en": "Time export: one record per setup (machine, program time with time_model, file name and SHA-256, tools, version, fingerprint); no setup time → not written, source unknown"
    },
    "source": "CAM 书附录 F.33.3–F.33.4；ADR-0163 第 5 节 / CAM book appendix F.33.3–F.33.4; ADR-0163 section 5"
+  },
+  {
+   "id": "CAM-269",
+   "test": "tests/test_cam_thread_p1a.py::test_cut_depth_lands_pitch_diameter_mid_band",
+   "category": "geom",
+   "title": {
+    "zh": "车螺纹牙深收刀尖圆弧并落到公差带中间：M24×1.5 外（r0.19）中径 = 6g 带中值，内（r0.11）= 6H 带中值",
+    "en": "Thread depth accounts for insert nose radius and lands mid-band: M24×1.5 external (r0.19) pitch diameter at 6g mid, internal (r0.11) at 6H mid"
+   },
+   "source": "CAM 书附录 F.8.3 第 1 条；ISO 965-1 / CAM book appendix F.8.3 item 1; ISO 965-1"
+  },
+  {
+   "id": "CAM-270",
+   "test": "tests/test_cam_thread_p1a.py::test_internal_taper_gets_smaller_inward",
+   "category": "geom",
+   "title": {
+    "zh": "内锥螺纹 Rc1/2：孔口大、往里每刀直径按 1:16 变小",
+    "en": "Internal taper thread Rc1/2: large at the mouth, each pass shrinks inward by 1:16"
+   },
+   "source": "CAM 书附录 F.8.3 第 2 条 / CAM book appendix F.8.3 item 2"
+  },
+  {
+   "id": "CAM-271",
+   "test": "tests/test_cam_thread_p1a.py::test_thread_mill_center_radius_compensated",
+   "category": "geom",
+   "title": {
+    "zh": "螺纹铣刀心半径收 δr：M8×1.25 配 Ø6 不收时中径大 0.087",
+    "en": "Thread milling center radius compensated: M8×1.25 with Ø6 grows pitch diameter by 0.087 uncompensated"
+   },
+   "source": "CAM 书附录 F.12.3 第 5 条 / CAM book appendix F.12.3 item 5"
+  },
+  {
+   "id": "CAM-272",
+   "test": "tests/test_cam_turn_p1b.py::test_allowance_is_g71_translation",
+   "category": "geom",
+   "title": {
+    "zh": "留余量按 G71 平移：85° 陡锥法向余量 W·sin α + U/2·cos α，展开与 G71 一致",
+    "en": "Allowance as the G71 translation: normal stock on an 85° cone is W·sin α + U/2·cos α, same in expanded and G71 modes"
+   },
+   "source": "CAM 书附录 F.6.3 第 3 条 / CAM book appendix F.6.3 item 3"
+  },
+  {
+   "id": "CAM-273",
+   "test": "tests/test_cam_turn_p1b.py::test_profile_type_and_type2_layers_respect_ap",
+   "category": "must",
+   "title": {
+    "zh": "二型轮廓（件 B）凹槽分层：每段切深不超过 ap，处处留余量，快移不碰料",
+    "en": "Type II contour (part B) pocket layering: no cut deeper than ap, allowance left everywhere, no rapid into stock"
+   },
+   "source": "CAM 书附录 F.6.3 第 1 条 / CAM book appendix F.6.3 item 1"
+  },
+  {
+   "id": "CAM-274",
+   "test": "tests/test_cam_turn_p1b.py::test_filleted_shoulder_root_does_not_gouge",
+   "category": "geom",
+   "title": {
+    "zh": "轴肩根部 R2、外缘 R3：留余量轮廓不倒退，粗车最后一刀不扎刀",
+    "en": "Shoulder root R2 with outer R3: the allowance contour does not step back; the last roughing pass does not gouge"
+   },
+   "source": "CAM 书附录 F.7.3 第 1 条 / CAM book appendix F.7.3 item 1"
+  },
+  {
+   "id": "CAM-275",
+   "test": "tests/test_cam_turn_p1b.py::test_convex_corner_vertex_not_cut",
+   "category": "geom",
+   "title": {
+    "zh": "外凸拐角走外切折线：圆心到顶点不小于 rε，顶点不被切进",
+    "en": "Convex corners use a circumscribed polyline: center stays at least rε from the vertex, which is not cut"
+   },
+   "source": "CAM 书附录 F.7.3 第 3 条 / CAM book appendix F.7.3 item 3"
   }
  ]
 }

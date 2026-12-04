@@ -337,6 +337,8 @@ def _turn_features(setup, total, reach_right):
             raise SetupError("螺纹 z_end 要在 z_start 左边（更负）")
         sd = side(za, zb)
         taper = float(t.get("taper") or 0.0)
+        if t.get("internal") and taper > 0:
+            taper = -taper                          # 内锥螺纹（Rc、NPT 内）孔口大、往里变小（书 8 章②）：锥度不分内外写，方向按内外定
         if sd == "left":
             # 调头：原来的左端变成起刀端；锥螺纹的大径换到新的起刀处（原来 z_end 处）
             d = d + taper * (za - zb)
@@ -344,7 +346,24 @@ def _turn_features(setup, total, reach_right):
             za, zb = -(zb + total), -(za + total)
         out[sd]["threads"].append({"z_start": za, "z_end": zb, "d": d, "pitch": pch, "internal": bool(t.get("internal")),
                                    "taper": taper, "starts": int(t.get("starts") or 1), "form": t.get("form") or "iso",
-                                   "cut": t.get("cut"), "gi": ti})
+                                   "cut": t.get("cut"), "gi": ti, **_thread_cut(setup, t, d, pch),
+                                   **({"min_step": float(t["min_infeed_mm"])} if t.get("min_infeed_mm") else {})})
+    return out
+
+
+def _thread_cut(setup, t, d, pitch) -> dict:
+    """车螺纹最后一刀的切深（书 8 章①）：刀具库里有刀片刀尖圆弧时按它和公差带（缺省 6g / 6H）定；没有 → 标准牙深、depth_basis standard（报未知）"""
+    from analysis.cam import threads as TH
+
+    internal, form = bool(t.get("internal")), t.get("form") or "iso"
+    tool = _lib_tools(setup).get(7 if internal else 4) or {}
+    r = (tool.get("insert") or {}).get("nose_radius_mm")
+    c = TH.cut_depth(d, pitch, internal=internal, form=form, nose_r=r, cls=t.get("cls"))
+    out = {"depth": c["depth"], "depth_basis": c["basis"]}
+    if c["basis"] == "nose_r":
+        out["nose_r"] = c["nose_r"]
+        if c.get("cls"):
+            out["cls"] = c["cls"]
     return out
 
 
@@ -413,9 +432,8 @@ def _g76_segments(mv, tv, internal, taper, starts):
     thr = [i for i, m in enumerate(mv) if m["t"] == "thread"]
     per = len(thr) // starts
     out = []
-    depth = P.thread_depth(tv["pitch"], internal, tv.get("form") or "iso")
-    n = max(3, math.ceil((depth / 0.25) ** 2 - 1e-9))
-    k_um, dd_um = round(depth * 1000), round(depth / math.sqrt(n) * 1000)
+    gp = P.g76_params(tv.get("depth") or P.thread_depth(tv["pitch"], internal, tv.get("form") or "iso"), min_step=tv.get("min_step"))
+    k_um, dd_um = gp["k_um"], gp["dd_um"]
     for s in range(starts):
         i_first = thr[s * per] - 2                  # 这个头第一刀前的两次快移：到 (xo, zs)、到切深
         i_last = thr[s * per + per - 1] + 3          # 最后一刀后的两次快移
@@ -423,7 +441,7 @@ def _g76_segments(mv, tv, internal, taper, starts):
         x_end_root = mv[thr[s * per + per - 1]]["x"]
         x_start_root = mv[thr[s * per + per - 1] - 1]["x"]
         out.append({"type": "G76", "i0": i_first + 1, "i1": i_last, "x0": xo, "z0": zs, "x": x_end_root, "z": tv["z_end"],
-                    "i": (x_start_root - x_end_root) / 2, "k_um": k_um, "dd_um": dd_um, "m": 1, "lead": mv[thr[0]]["pitch"]})
+                    "i": (x_start_root - x_end_root) / 2, "k_um": k_um, "dd_um": dd_um, "dmin_um": gp["dmin_um"], "m": 1, "lead": mv[thr[0]]["pitch"]})
     return out
 
 
@@ -510,6 +528,37 @@ def _heights(c) -> dict:
     return {"clear": float(c.get("clear") or P.CLEAR), "retract": float(c.get("retract") or 0.5)}
 
 
+def _bore_profile(b):
+    """内孔轮廓：profile（带锥面、倒角的内轮廓，Q3a 内孔仿形）或 segments"""
+    return (P.simplify([(float(z), float(d)) for z, d in b["profile"]]) if b.get("profile")
+            else P.inner_profile([[float(d), float(L)] for d, L in b["segments"]]))
+
+
+def turn_profile_checks(sc, specs, cut_of, cyc) -> list:
+    """车削轮廓的事先检查（M49 P1 包 B）：二型轮廓不出固定循环（书 6 章①）；G71 粗车刀与精车刀刀尖圆弧不同（6 章④）；
+    凹处容不下刀尖圆弧（7 章②）"""
+    out = []
+    tgt = sc["tgt"]
+    kinds = {sp["kind"]: sp for sp in specs}
+    if cyc and P.profile_type(tgt) == 2 and ("rough" in kinds or "finish" in kinds):
+        out.append({"line": None, "level": "warn",
+                    "text": f"这次装夹的外圆轮廓有凹槽（二型，Z{P.pocket_z(tgt):.2f} 处往左变小）：不出 G71 / G70 固定循环（一型 G71 在要求轮廓单调的数控系统上会报警或走法不同），粗、精车按展开的直线段出"})
+    elif cyc and "rough" in kinds and "finish" in kinds:
+        r1, r2 = cut_of(kinds["rough"]).get("nose_r", 0.0), cut_of(kinds["finish"]).get("nose_r", 0.0)
+        if abs(r1 - r2) > 1e-9:
+            gap = abs(r1 - r2) * (math.sqrt(2) - 1)
+            text = (f"G71 粗车按精车刀的刀尖圆弧 R{r2:g} 补偿的轮廓走，粗车刀是 R{r1:g}：斜面上余量多留，45° 处多 {gap:.3f} mm（半径）" if r1 > r2 else
+                    f"G71 粗车按精车刀的刀尖圆弧 R{r2:g} 补偿的轮廓走，粗车刀是 R{r1:g}：斜面上余量少留，45° 处少 {gap:.3f} mm（半径），余量小时会车进零件")
+            out.append({"line": None, "level": "warn", "text": text})
+    for kind, inner, prof in (("finish", False, tgt), ("bore", True, _bore_profile(sc["bore"]) if sc.get("bore") else None)):
+        sp = kinds.get(kind) or (kinds.get("rough") if kind == "finish" else None)
+        if sp is None or not prof:
+            continue
+        r = cut_of(sp).get("nose_r", 0.0)
+        out += [{"line": None, "level": "warn", "text": t} for t in P.nose_fit_notes(prof, r, inner=inner)]
+    return out
+
+
 def turn_op_specs(sc):
     """这次装夹的工序（缺省顺序）：[{"kind": rough | finish | groove | thread | drill | bore, "i": 第几个槽 / 螺纹}]"""
     out = [{"kind": "rough"}, {"kind": "finish"}]
@@ -588,20 +637,24 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "thread":
         tv = sc["threads"][spec["i"]]
         run_in = max(2 * tv.get("starts", 1) * tv["pitch"], _heights(c)["clear"])
-        free = tv["z_start"] >= -1e-9 or any(gv["z"] >= tv["z_start"] + run_in - 1e-9 and gv["z"] - gv["width"] <= tv["z_start"] + 1e-9
+        need = run_in + (tv.get("starts", 1) - 1) * tv["pitch"]   # 多头：第 k 头起刀点再往右 k 个螺距（书 8 章④）
+        free = tv["z_start"] >= -1e-9 or any(gv["z"] >= tv["z_start"] + need - 1e-9 and gv["z"] - gv["width"] <= tv["z_start"] + 1e-9
                                              for gv in sc["grooves"])
         if not free:
-            raise SetupError(f"螺纹起刀处（本次装夹 Z{tv['z_start']:g} 右边 {run_in:g} mm）没有退刀槽，也不在端面——起刀会撞工件")
+            extra = f"＝引入 {run_in:g} + {tv['starts'] - 1} × 螺距 {tv['pitch']:g}，多头起刀点依次往右挪" if tv.get("starts", 1) > 1 else ""
+            raise SetupError(f"螺纹起刀处（本次装夹 Z{tv['z_start']:g} 右边 {need:g} mm{extra}）没有退刀槽，也不在端面——起刀会撞工件；"
+                             f"退刀槽右边要到 Z{tv['z_start'] + need:g}")
         rpm = P.spindle_rpm(c["vc"], tv["d"], max_rpm)
         internal, taper, starts = tv.get("internal", False), tv.get("taper", 0.0), tv.get("starts", 1)
         if internal and not sc["bore"]:
             raise SetupError(f"内螺纹 M{tv['d']:g} 所在的这次装夹没有内孔（底孔要按小径镗出来，ISO 螺纹 D1 = D − 1.0825P）")
         mv = P.turn_thread(tv["z_start"], tv["z_end"], tv["d"], tv["pitch"], run_in=run_in,
                            internal=internal, taper=taper, starts=starts, clear=_heights(c)["clear"], g76=bool(c.get("cycles")),
-                           form=tv.get("form") or "iso")
+                           form=tv.get("form") or "iso", depth=tv.get("depth"), min_step=tv.get("min_step"))
         cyc = _g76_segments(mv, tv, internal, taper, starts) if c.get("cycles") else None
         n_tool = 7 if internal else 4
-        root_a = tv["d"] + (0.0 if internal else -2 * P.thread_depth(tv["pitch"], False, tv.get("form") or "iso"))
+        depth = tv.get("depth") or P.thread_depth(tv["pitch"], internal, tv.get("form") or "iso")
+        root_a = (tv["d"] - 2 * P.thread_depth(tv["pitch"], True, tv.get("form") or "iso") + 2 * depth) if internal else tv["d"] - 2 * depth
         root_b = root_a + taper * (tv["z_start"] - tv["z_end"])
         return {"op": {"tool": {"n": n_tool, "name": f"{'内' if internal else '外'}螺纹车刀 P{tv['pitch']:g}"},
                        "spindle": {"rpm": round(rpm)}, "moves": mv, "title": f"车螺纹 {spec['i'] + 1}",
@@ -633,8 +686,7 @@ def turn_build_op(ctx, sc, spec, c):
                 "tools": {8: {"kind": "groove", "w": w}}, "target": {"parted": [-ctx["total"]],
                                                                     **({"part_chamfer": [[-ctx["total"], ch, float(sc["parting"]["d_part"])]]} if ch else {})}}
     b = sc["bore"]
-    inner = (P.simplify([(float(z), float(d)) for z, d in b["profile"]]) if b.get("profile")
-             else P.inner_profile([[float(d), float(L)] for d, L in b["segments"]]))      # profile：带锥面、倒角的内轮廓（Q3a 内孔仿形）
+    inner = _bore_profile(b)
     dd = float(b["drill_d"])
     if k == "drill":
         depth = float(b.get("drill_depth") or -inner[-1][0])
@@ -722,6 +774,11 @@ def thread_insert_checks(setup, threads) -> list[dict]:
         elif ang is None and form in ("r", "npt"):
             out.append({"line": None, "level": "unknown",
                         "text": f"{P.THREAD_FORMS[form]} 锥管螺纹要用这个牙型的刀片：刀具库里这把刀没写牙型角，刀片对不对没核对"})
+        if tv.get("depth_basis") == "standard":           # 书 8 章①：刀尖圆弧不知道，牙深只能按标准牙底圆弧算，中径对不对不知道
+            what = f"M{float(tv['d']):g}×{float(tv['pitch']):g}"
+            out.append({"line": None, "level": "unknown",
+                        "text": f"T{n} 螺纹刀片的刀尖圆弧不知道（刀具库没配这把刀或没写 nose_radius_mm）：{what} 牙深按标准牙底圆弧算，"
+                                "牙侧只到基本中径，中径在不在公差带里没核对"})
     return out
 
 
@@ -745,7 +802,9 @@ def inner_tool_checks(setup, sc) -> list[dict]:
     holes = []
     for tv in sc["threads"]:
         if tv.get("internal"):
-            holes.append((7, float(tv["d"]) - 1.0825 * float(tv["pitch"]), "内螺纹",
+            tp = float(tv.get("taper") or 0.0)
+            d_small = float(tv["d"]) + (min(0.0, tp * (float(tv["z_start"]) - float(tv["z_end"]))) if tp else 0.0)   # 内锥取孔里小的一端
+            holes.append((7, d_small - 2 * P.thread_depth(float(tv["pitch"]), True, tv.get("form") or "iso"), "内螺纹",
                           f"内螺纹 M{float(tv['d']):g}×{float(tv['pitch']):g} 的小径"))
     if sc.get("bore"):
         b = sc["bore"]
@@ -1260,9 +1319,11 @@ def _turn(setup, mach):
             return c
 
         fin = next((cut_of(sp) for sp in specs if sp["kind"] == "finish"), None)
+        pre = turn_profile_checks(sc, specs, cut_of, cyc)
+        cyc_outer = cyc and P.profile_type(tgt) == 1           # 二型轮廓不出 G71 / G70（书 6 章①）
         for spec in specs:
             c = cut_of(spec)
-            if cyc and spec["kind"] in ("rough", "finish", "thread"):
+            if (cyc_outer or spec["kind"] == "thread") and cyc and spec["kind"] in ("rough", "finish", "thread"):
                 c = {**c, "cycles": True}
                 if spec["kind"] == "rough":
                     c["finish_nose"] = (fin or c).get("nose_r", 0.0)
@@ -1316,7 +1377,7 @@ def _turn(setup, mach):
         tg["nose_inner"] = (tools_sim.get(nmap.get(6, 6)) or {}).get("nose_r", 0.0)
         g = _sim_gcode(prog, mach, setup)
         parsed = sim.parse(g, mach)
-        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre
         tm = sim.timing(parsed, mach)
         s = sim.simulate_turn(parsed, stock, tools_sim, target=tg)
         checks += s["issues"]

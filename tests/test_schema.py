@@ -128,6 +128,8 @@ TOP_LEVEL = {
     "robot-concept": "robot-concept.schema.json",  # ADR-0116
     "taxonomy": "taxonomy.schema.json",            # ADR-0142
     "robot-templates": "robot-template.schema.json",  # ADR-0142 第 8 节
+    "fixture-record": "fixture-record.schema.json",    # ADR-0164 第 11 节
+    "fixture-ledger": "fixture-ledger.schema.json",    # ADR-0164 第 11 节
 }
 
 

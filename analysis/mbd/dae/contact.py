@@ -13,7 +13,7 @@ import math
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-from analysis.mbd.dae.system import A_of
+from analysis.mbd.dae.system import A_of, _cross
 
 NEWTON_TOL = 1e-15            # m（曲线最近点牛顿迭代）
 
@@ -171,7 +171,7 @@ class Solid(Geometry):
         vol = float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0
         if vol <= 0:
             raise ContactError(f"实体 {gid} 的三角形法向要朝外（逆时针）")
-        self.v, self.f = v, f
+        self.v, self.f = v, np.ascontiguousarray(f, np.int64)
         pts = [v]
         if spacing:
             for (i, j) in edges:
@@ -476,6 +476,14 @@ def _points_in_solid(P, so):
     """P 里在实体 so 里面的点 → [(点, 表面最近点, 深度)]；先按包围盒筛"""
     if len(P) == 0:
         return []
+    from analysis.mbd.dae.system import _fast_on
+
+    if _fast_on():                                   # 0.7.3 性能第二轮：编译版（同一算法，逐点结果相同）
+        from analysis.mbd.dae import fast as FA
+
+        pts, qs, deps = FA.points_in_solid(np.ascontiguousarray(P, float), np.ascontiguousarray(so["v"], float),
+                                           np.ascontiguousarray(so["f"], np.int64), so["lo"], so["hi"])
+        return [(pts[k], qs[k], float(deps[k])) for k in range(len(deps))]
     m = np.all((P >= so["lo"]) & (P <= so["hi"]), axis=1)
     if not m.any():
         return []
@@ -633,7 +641,7 @@ def _eff_mass(sysm, q, bodies, P, n):
         body = sysm.bodies[b]
         r, p = sysm.rp(q, b)
         A = A_of(p)
-        w = np.cross(P - r, n)
+        w = _cross(P - r, n)
         inv += 1.0 / body.mass + float(w @ (A @ np.linalg.solve(body.J, A.T @ w)))
     return 1.0 / inv if inv > 0 else math.inf
 
@@ -677,7 +685,7 @@ def _vel(sysm, q, qd, b, P):
     if b < 0:
         return np.zeros(3)
     r = sysm.rp(q, b)[0]
-    return qd[7 * b:7 * b + 3] + np.cross(sysm.omega(q, qd, b), P - r)
+    return qd[7 * b:7 * b + 3] + _cross(sysm.omega(q, qd, b), P - r)
 
 
 def gear_mesh_state(sysm, q, qd, g):

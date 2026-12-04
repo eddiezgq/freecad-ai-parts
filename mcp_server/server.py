@@ -241,7 +241,9 @@ def create_server(library_factory: Callable[[], Library] = default_library,
     def generate_fixture_element(
         kind: Annotated[str, Field(description="元件种类：base_plate、base_angle、base_cube、support_block、spacer、"
                                                "adjustable_support、locating_pin_round、locating_pin_diamond、locating_plate、"
-                                               "v_block、stop、clamp_strap、side_clamp、toggle_clamp、connection_plate")],
+                                               "v_block、stop、clamp_strap、side_clamp、toggle_clamp、connection_plate；"
+                                               "气动、液压：hydraulic_swing_clamp、hydraulic_block_cylinder、"
+                                               "pneumatic_swing_clamp、pneumatic_cylinder、hydraulic_work_support")],
         dimensions: Annotated[dict, Field(description="mm：length_mm（x 向长）、width_mm（y 向宽）、height_mm（安装面到工作面）")],
         system: Annotated[dict, Field(description="孔系，按你的元件目录填，程序不猜：pitch_x_mm、pitch_y_mm（孔距）、"
                                                   "locating_bore_diameter_mm（定位孔径），可选 thread（如 M12）、locating_fit（如 H7）、"
@@ -250,7 +252,15 @@ def create_server(library_factory: Callable[[], Library] = default_library,
         options: Annotated[dict | None, Field(description="种类专属：定位销 pin_diameter_mm（菱形销再给 pin_land_width_mm）；"
                                                           "V 形块 v_angle_deg、v_width_mm；可调支承 height_range_mm [最小, 最大]；"
                                                           "压紧件可给 clamp_reach_mm、clamp_height_range_mm [最小, 最大]、clamping_force_n（须同时给 "
-                                                          "clamping_force_condition 工况原文）；max_load_n；方箱 faces（top/front/back/left/right）")] = None,
+                                                          "clamping_force_condition 工况原文）；max_load_n；方箱 faces（top/front/back/left/right）；"
+                                                          "气动、液压元件可给 operating_pressure_range_mpa [最小, 最大]、"
+                                                          "clamping_force_table（每行 [压力 MPa, 臂长 mm, 夹紧力 N]，块式缸、直压缸臂长 0）、"
+                                                          "clamp_stroke_mm；转角缸 swing_angle_deg、swing_direction（cw/ccw）、"
+                                                          "arm_length_range_mm [最短, 最长]；液压支撑 height_range_mm、"
+                                                          "support_load_table（每行 [压力 MPa, 承载力 N]）；外形照厂商样本：swing_stroke_mm、"
+                                                          "body_height_mm、body_diameter_mm、flange_thickness_mm、rod_diameter_mm、"
+                                                          "arm_width_mm、arm_thickness_mm、contact_bolt_diameter_mm、"
+                                                          "contact_bolt_length_mm、plunger_diameter_mm")] = None,
     ) -> dict:
         """按尺寸生成孔系组合夹具元件（ADR-0164），登记到本会话；之后用 place_component 放进布局，
         用 connect_ports 把元件的 mount 接到孔网（grid_top 等）的孔位上。尺寸、孔系不合格时返回原因，不猜。"""
