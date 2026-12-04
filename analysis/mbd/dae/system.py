@@ -336,12 +336,17 @@ class System:
         if key in cache:
             return cache[key]
         nb = self.nb
-        vec, other = [], []
+        vec, other, derived, virt = [], [], [], []
         for n_, r in enumerate(rows):
             if r.kind in self.VEC_KINDS and r.node_i is None and r.node_j is None:
                 vec.append(n_)
-            else:
+                continue
+            d = _derive(r, len(virt))
+            if d is None:
                 other.append(n_)
+            else:
+                derived.append((n_, r, d[0]))
+                virt += d[1]
         rv = [rows[n_] for n_ in vec]
 
         def body(b):
@@ -351,7 +356,8 @@ class System:
             return np.array([np.zeros(3) if getattr(r, attr) is None else np.asarray(getattr(r, attr), float) for r in rv]
                             ).reshape(len(rv), 3)
 
-        plan = {"vec": np.array(vec, int), "other": other, "kind": np.array([r.kind for r in rv]),
+        plan = {"vec": np.array(vec, int), "other": other, "derived": derived, "virt": virt,
+                "kind": np.array([r.kind for r in rv]),
                 "i": np.array([body(r.i) for r in rv], int), "j": np.array([body(r.j) for r in rv], int),
                 "ri": np.array([r.i for r in rv], int), "rj": np.array([r.j for r in rv], int),
                 "si": arr("s_i"), "sj": arr("s_j"), "ai": arr("a_i"), "aj": arr("a_j"),
@@ -390,6 +396,12 @@ class System:
             sub = [rows[n_] for n_ in plan["other"]]
             js = self.phi_jets(q, np.zeros(self.n) if qd is None else qd, t, td, sub)
             out[:, plan["other"]] = np.array([[j.v, j.d, j.dd] for j in js]).T
+        if plan["derived"]:                              # 0.7.3 性能第二轮：驱动、联动行由成批的点积行合成
+            vv = self._phi3(q, qd, t, td, plan["virt"], need)
+            tj = Jet(t, td, 0.0)
+            for n_, r, idx in plan["derived"]:
+                j_ = _derived_jet(r, idx, vv, tj)
+                out[0, n_], out[1, n_], out[2, n_] = j_.v, j_.d, j_.dd
         if not len(plan["vec"]):
             return out
         if _fast_on():                                   # 问渠 CAD 0.7.3：编译版（公式相同）
@@ -459,11 +471,18 @@ class System:
     def jac(self, q, t, rows=None):
         rows = self.rows if rows is None else rows
         plan = self._plan(rows)
-        if not len(plan["vec"]):
+        if not len(plan["vec"]) and not plan["derived"]:
             return self._jac_rows(q, t, rows)
         Jm = np.zeros((len(rows), self.n))
         if plan["other"]:
             Jm[plan["other"]] = self._jac_rows(q, t, [rows[n_] for n_ in plan["other"]])
+        if plan["derived"]:
+            vv = self._phi3(q, None, t, 0.0, plan["virt"], 1)[0]
+            Jv = self.jac(q, t, plan["virt"])
+            for n_, r, idx in plan["derived"]:
+                Jm[n_] = _derived_grad(r, idx, vv, Jv, t)
+        if not len(plan["vec"]):
+            return Jm
         if _fast_on():
             from analysis.mbd.dae import fast as FA
 
@@ -687,7 +706,7 @@ class System:
             return
         if Fw is not None:
             F[b] += Fw
-            N[b] += np.cross(P - self.rp(q, b)[0], Fw)
+            N[b] += _cross(P - self.rp(q, b)[0], Fw)
         if T is not None:
             N[b] += T
 
@@ -698,7 +717,7 @@ class System:
     @staticmethod
     def _qmul(a, b):
         a0, av, b0, bv = a[0], a[1:], b[0], b[1:]
-        return np.r_[a0 * b0 - av @ bv, a0 * bv + b0 * av + np.cross(av, bv)]
+        return np.r_[a0 * b0 - av @ bv, a0 * bv + b0 * av + _cross(av, bv)]
 
     def rel_rotvec(self, q, i, j):
         """j 相对 i 的转动向量（body_i 坐标系）"""
@@ -735,7 +754,7 @@ class System:
                 A = A_of(self.rp(q, b)[1])
                 Fw = A @ vec if f["frame"] == "body" else vec
                 F[b] += Fw
-                N[b] += np.cross(A @ f["s"], Fw)
+                N[b] += _cross(A @ f["s"], Fw)
             elif kind == "torque":
                 vec = ls * np.array([fn(t, env) for fn in f["fn"]])
                 b = f["body"]
@@ -757,7 +776,7 @@ class System:
                         continue
                     Fw = sign * T * u
                     F[b] += Fw
-                    N[b] += np.cross(A_of(self.rp(q, b)[1]) @ s, Fw)
+                    N[b] += _cross(A_of(self.rp(q, b)[1]) @ s, Fw)
             elif kind == "actuator":                   # D7：执行器，沿运动副轴，j 上 +、i 上 −
                 u = float(getattr(self, "act", {}).get(f["id"], 0.0))
                 if u == 0.0:
@@ -791,7 +810,7 @@ class System:
                 wi = self.omega(q, qd, i) if i >= 0 else np.zeros(3)
                 # 变形速度是 d 对时间的导数（在 i 构件系里看）：Aᵢᵀ(Vⱼ − Vᵢ − ωᵢ × (Pⱼ − Pᵢ))。
                 # ADR-0098 E2 发现：原来少了 −ωᵢ × (Pⱼ − Pᵢ)，整体转动时没有变形也会出阻尼力（i 是地面时不受影响）
-                dd = Ai.T @ (Vj - Vi - np.cross(wi, Pj - Pi))
+                dd = Ai.T @ (Vj - Vi - _cross(wi, Pj - Pi))
                 wj = self.omega(q, qd, j) if j >= 0 else np.zeros(3)
                 wr = Ai.T @ (wj - wi)
                 if kind == "bushing":
@@ -1072,3 +1091,70 @@ def fn_of(src, scale, variables=(), splines=None):
 
     f.expr = e
     return f
+
+
+# ---------------------------------------------------------------- 0.7.3 性能第二轮：驱动行、联动行由点积行合成
+def _derive(r, base):
+    """(本行用到的虚拟行在 virt 里的下标, 新增的虚拟行)；有柔性节点或不认识的行返回 None（照旧逐行算）"""
+    if r.node_i is not None or r.node_j is not None:
+        return None
+    if r.kind == "rdrive":                               # Φ = cos θ (f_j·g_i) − sin θ (f_j·f_i)
+        return (base, base + 1), [Row("dot1", r.i, r.j, a_i=r.b_i, a_j=r.a_j), Row("dot1", r.i, r.j, a_i=r.a_i, a_j=r.a_j)]
+    if r.kind == "tdrive":                               # Φ = h_i·d − (s(t) + c)
+        return (base,), [Row("dot2", r.i, r.j, a_i=r.a_i, s_i=r.s_i, s_j=r.s_j)]
+    if r.kind == "couple":
+        idx, virt = [], []
+        for _coef, crd in r.parts:
+            for rr in crd.rows:
+                if rr.kind not in System.VEC_KINDS or rr.node_i is not None or rr.node_j is not None:
+                    return None
+            idx.append(tuple(range(base + len(virt), base + len(virt) + len(crd.rows))))
+            virt += list(crd.rows)
+        return tuple(idx), virt
+    return None
+
+
+def _vj(vv, k):
+    return Jet(float(vv[0, k]), float(vv[1, k]), float(vv[2, k]))
+
+
+def _coord_jet(crd, ids, vv):
+    """同 Coord.jet（转动取离上一次最近的一支，记下来）"""
+    if crd.kind == "trans":
+        return _vj(vv, ids[0])
+    x, y = _vj(vv, ids[0]), _vj(vv, ids[1])
+    r2 = x.v * x.v + y.v * y.v
+    raw = math.atan2(y.v, x.v)
+    v = crd.last + (raw - crd.last + math.pi) % (2 * math.pi) - math.pi
+    crd.last = v
+    w = x.v * y.d - y.v * x.d
+    return Jet(v, w / r2, (x.v * y.dd - y.v * x.dd) / r2 - 2 * w * (x.v * x.d + y.v * y.d) / r2 ** 2)
+
+
+def _derived_jet(r, idx, vv, tj):
+    if r.kind == "rdrive":
+        th = r.fn(tj)
+        return _vj(vv, idx[0]) * _jcos(th) - _vj(vv, idx[1]) * _jsin(th)
+    if r.kind == "tdrive":
+        return _vj(vv, idx[0]) - (r.fn(tj) + r.c)
+    out = Jet(-r.c, 0.0, 0.0)
+    for (coef, crd), ids in zip(r.parts, idx, strict=True):
+        j_ = _coord_jet(crd, ids, vv)
+        out = Jet(out.v + coef * j_.v, out.d + coef * j_.d, out.dd + coef * j_.dd)
+    return out
+
+
+def _derived_grad(r, idx, vv, Jv, t):
+    if r.kind == "rdrive":
+        th = r.fn(Jet(t, 0.0, 0.0)).v
+        return math.cos(th) * Jv[idx[0]] - math.sin(th) * Jv[idx[1]]
+    if r.kind == "tdrive":
+        return Jv[idx[0]].copy()
+    g = np.zeros(Jv.shape[1])
+    for (coef, crd), ids in zip(r.parts, idx, strict=True):
+        if crd.kind == "trans":
+            g += coef * Jv[ids[0]]
+        else:
+            x, y = vv[ids[0]], vv[ids[1]]
+            g += coef * (x * Jv[ids[1]] - y * Jv[ids[0]]) / (x * x + y * y)
+    return g

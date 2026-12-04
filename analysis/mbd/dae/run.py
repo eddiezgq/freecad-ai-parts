@@ -540,7 +540,9 @@ def run_model(model: dict, base_dir=None):
             return hht.dynamic(sysm_, t_end_, steps_, alpha=float(an.get("hht_alpha", -0.1)), **kw)
     else:
         def dyn(sysm_, t_end_, steps_, **kw):
-            return S.dynamic(sysm_, t_end_, steps_, auto_stiff=not an.get("integrator"), **kw)
+            # 保守系统（没有阻尼、摩擦、接触、随速度变的力）物理上没有衰减模态：线性化看到的“快衰减”是近奇异位形的
+            # 数值假象，不自动换隐式积分器（IFToMM 曲柄滑块基准题查出：过死点时误判换 Radau，能量差 2.7 J）
+            return S.dynamic(sysm_, t_end_, steps_, auto_stiff=not an.get("integrator") and not _conservative(sysm_), **kw)
     hint = _axis_hint(model)
     try:
         S.check_structure(sysm, sysm.q0(), 0.0)          # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
