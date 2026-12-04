@@ -4756,5 +4756,12 @@
 "螺纹公差带 {}：{}": "Thread tolerance class {}: {}",
 "螺纹公差带 {}：内螺纹基本偏差只认 G、H": "Thread tolerance class {}: internal fundamental deviation must be G or H",
 "螺纹公差带 {}：外螺纹基本偏差只认 e、f、g、h": "Thread tolerance class {}: external fundamental deviation must be e, f, g or h",
-"螺纹公差带 {}：等级只认 4–8": "Thread tolerance class {}: grade must be 4–8"
+"螺纹公差带 {}：等级只认 4–8": "Thread tolerance class {}: grade must be 4–8",
+"G71 粗车按精车刀的刀尖圆弧 R{} 补偿的轮廓走，粗车刀是 R{}：斜面上余量多留，45° 处多 {} mm（半径）": "G71 roughing follows the contour compensated for the finishing tool's nose radius R{}, but the roughing tool is R{}: more stock is left on slopes, {} mm more at 45° (radial)",
+"G71 粗车按精车刀的刀尖圆弧 R{} 补偿的轮廓走，粗车刀是 R{}：斜面上余量少留，45° 处少 {} mm（半径），余量小时会车进零件": "G71 roughing follows the contour compensated for the finishing tool's nose radius R{}, but the roughing tool is R{}: less stock is left on slopes, {} mm less at 45° (radial); with a small allowance it cuts into the part",
+"这次装夹的外圆轮廓有凹槽（二型，Z{} 处往左变小）：不出 G71 / G70 固定循环（一型 G71 在要求轮廓单调的数控系统上会报警或走法不同），粗、精车按展开的直线段出": "The outer contour of this setup has a pocket (type II, getting smaller leftward at Z{}): no G71 / G70 canned cycles are output (a type I G71 alarms or moves differently on controls that require a monotonic contour); roughing and finishing are output as expanded linear moves",
+"Z{} 附近凹处容不下刀尖圆弧 R{}（凹圆角小于 R{} 或槽宽小于 {} mm）：刀路按刀尖圆弧能到的位置走，那里车出来是 R{} 的圆弧，不是图纸的形状": "Near Z{} a concave feature cannot fit nose radius R{} (concave fillet smaller than R{} or groove narrower than {} mm): the toolpath follows where the nose can reach, so it turns an R{} arc there, not the drawn shape",
+"轮廓在 Z{} 处往右回走（倒扣）：从右往左的车刀车不出来": "The contour turns back to the right at Z{} (undercut): a tool cutting right to left cannot produce it",
+"分层粗车（二型轮廓：凹槽也分层，每层 ap={}，留余量 径向 {} 轴向 {}）": "Layered roughing (type II contour: pockets are layered too, ap={} per layer, allowance radial {} axial {})",
+"轴向余量 {} 比这次要车的长度还长": "Axial allowance {} is longer than the length turned in this setup"
 }
