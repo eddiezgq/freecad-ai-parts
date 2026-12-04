@@ -2542,6 +2542,36 @@
     "en": "FreeCAD adaptive engagement angle: simulation within 2° of exact geometry at every percentile; corners really exceed the setting"
    },
    "source": "CAM 书 11 章① / CAM book chapter 11 item ①"
+  },
+  {
+   "id": "CAM-298",
+   "test": "tests/test_cam_part_compare_k1.py::test_mesh_height_matches_plane_and_marks_walls",
+   "category": "geom",
+   "title": {
+    "zh": "零件网格高度与解析斜面一致，陡壁不比",
+    "en": "Part mesh height matches an analytic plane; steep walls are not compared"
+   },
+   "source": "CAM 书 10 章②、14 章③ / CAM book chapter 10 item ②, chapter 14 item ③"
+  },
+  {
+   "id": "CAM-299",
+   "test": "tests/test_cam_part_compare_k1.py::test_lead_arc_gouge_at_concave_corner_is_error",
+   "category": "geom",
+   "title": {
+    "zh": "凹角圆弧切入切进零件报过切、不出程序",
+    "en": "A lead-in arc into the part at a concave corner is an overcut and the program is withheld"
+   },
+   "source": "CAM 书 10 章②、14 章③ / CAM book chapter 10 item ②, chapter 14 item ③"
+  },
+  {
+   "id": "CAM-300",
+   "test": "tests/test_cam_part_compare_k1.py::test_residual_on_part_is_warned_with_amount",
+   "category": "geom",
+   "title": {
+    "zh": "零件上的残留报出最大值",
+    "en": "Leftover stock on the part is reported with its maximum"
+   },
+   "source": "CAM 书 10 章②、14 章③ / CAM book chapter 10 item ②, chapter 14 item ③"
   }
  ]
 }
