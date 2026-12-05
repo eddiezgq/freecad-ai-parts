@@ -2752,6 +2752,66 @@
     "en": "Collision check covers the flutes and holder cones"
    },
    "source": "CAM 书 22 章③ / CAM book chapter 22 item ③"
+  },
+  {
+   "id": "CAM-319",
+   "test": "tests/test_cam_machine_k5a.py::test_arc_compare_knows_direction",
+   "category": "post",
+   "title": {
+    "zh": "回读比圆弧分 G02 / G03",
+    "en": "Readback arc comparison tells G02 from G03"
+   },
+   "source": "CAM 书 3 章⑦ / CAM book chapter 3 item ⑦"
+  },
+  {
+   "id": "CAM-320",
+   "test": "tests/test_cam_machine_k5a.py::test_sync_parting_rpm_limited_by_sub_spindle",
+   "category": "kin",
+   "title": {
+    "zh": "同步切断限速取主、副主轴较小的",
+    "en": "Synchronous parting speed limit takes the lower of both spindles"
+   },
+   "source": "CAM 书 24 章② / CAM book chapter 24 item ②"
+  },
+  {
+   "id": "CAM-321",
+   "test": "tests/test_cam_machine_k5a.py::test_turret_clash_sampling_follows_speed",
+   "category": "geom",
+   "title": {
+    "zh": "两刀架互碰取样按速度加密",
+    "en": "Turret clash sampling refines with speed"
+   },
+   "source": "CAM 书 24 章⑤ / CAM book chapter 24 item ⑤"
+  },
+  {
+   "id": "CAM-322",
+   "test": "tests/test_cam_machine_k5a.py::test_parked_lower_turret_checked_at_transfer",
+   "category": "geom",
+   "title": {
+    "zh": "双刀架交接时查停着的另一个刀架",
+    "en": "Twin transfer checks the parked second turret"
+   },
+   "source": "CAM 书 24 章④ / CAM book chapter 24 item ④"
+  },
+  {
+   "id": "CAM-323",
+   "test": "tests/test_cam_machine_k5a.py::test_readback_catches_shop_floor_mistakes",
+   "category": "post",
+   "title": {
+    "zh": "回读查出 13 种车间常见改错",
+    "en": "Readback catches 13 common shop-floor program mistakes"
+   },
+   "source": "CAM 书 28 章② / CAM book chapter 28 item ②"
+  },
+  {
+   "id": "CAM-324",
+   "test": "tests/test_cam_machine_k5a.py::test_home_z_from_tool_length_and_work_offset",
+   "category": "geom",
+   "title": {
+    "zh": "回参考点的程序 Z 按刀长与工件零点",
+    "en": "Program Z at machine home from tool length and work offset"
+   },
+   "source": "CAM 书 2 章② / CAM book chapter 2 item ②"
   }
  ]
 }
