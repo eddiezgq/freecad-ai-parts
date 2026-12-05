@@ -50,8 +50,16 @@ def c1(system: System) -> CheckResult:
         return not_applicable("C1", "系统中没有连接")
     res = CheckResult("C1")
     for a, b in system.connections:
-        ok, msg = _pair_ok(system.port(a), system.port(b), rigid(system, a, b))
-        res.findings.append(Finding(PASS if ok else FAIL, f"{a} — {b}：{msg}", [str(a), str(b)]))
+        pa, pb = system.port(a), system.port(b)
+        ok, msg = _pair_ok(pa, pb, rigid(system, a, b))
+        status = PASS if ok else FAIL
+        if ok and pa["type"] in ("mechanical.zero_point", "mechanical.t_slot"):
+            # 零点、T 形槽（ADR-0177）：类型对了还要比两侧、系统、拉钉、位置或槽宽、槽距，缺数据判 unknown
+            from engine.fixture.connect import check_t_slot, check_zero_point
+
+            g = (check_zero_point if pa["type"] == "mechanical.zero_point" else check_t_slot)(pa, pb)
+            status, msg = g.status, msg + "；" + g.message
+        res.findings.append(Finding(status, f"{a} — {b}：{msg}", [str(a), str(b)]))
     return res
 
 
