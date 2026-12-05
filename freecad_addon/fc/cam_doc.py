@@ -564,6 +564,58 @@ def scallop_step(r: float, h: float = SCALLOP) -> float:
     return 2 * math.sqrt(max(2 * r * h - h * h, 0.0))
 
 
+ZONE_SPLIT_DEG = 45.0   # 平行精铣与等高精铣分区的坡度（书 15 章①）
+STEEP_CAP_DEG = 75.0    # 只用平行精铣时行距按最陡坡算，但不陡于 75°（更陡的面平行行距太密，交给等高）
+
+
+def surface_slopes(shape, tess: float = 0.05) -> tuple[float, float] | None:
+    """零件朝上的面的坡度范围（度）：(最缓的非平面坡度, 最陡的非竖直坡度)。平面（< 1°）、竖直壁（> 85°）不算；
+    读不出来返回 None（书 15 章①：曲面精铣行距按坡度取）"""
+    try:
+        v, f = shape.tessellate(tess)
+    except (AttributeError, RuntimeError, ValueError):     # 不是形体、OCC 三角化失败：读不出来
+        return None
+    lo, hi = None, None
+    for a, b, c in f:
+        p, q, r = v[a], v[b], v[c]
+        n = (q - p).cross(r - p)
+        if n.Length < 1e-12:
+            continue
+        nz = n.z / n.Length
+        if nz <= 0:
+            continue
+        th = math.degrees(math.acos(min(1.0, nz)))
+        if th < 1.0 or th > 85.0:
+            continue
+        lo = th if lo is None else min(lo, th)
+        hi = th if hi is None else max(hi, th)
+    return None if lo is None else (lo, hi)
+
+
+def surface_steps(shape, r: float, surface: bool, waterline: bool, h: float = SCALLOP) -> tuple[float, float, list[str]]:
+    """曲面精铣的行距、等高步距（书 15 章①）：残留高度按曲面法向，平行精铣在坡度 θ 上的面上间距是 s/cos θ，等高精铣是 Δz/sin θ。
+    - 平行 + 等高：按 45° 分区，行距 s0·cos 45°、步距 s0·sin 45°；
+    - 只平行：行距 s0·cos θmax（θmax 不超过 75°，更陡的面残留超标，列说明）；
+    - 只等高：步距 s0·sin θmin（θmin 不小于 45°，更缓的面留给平行，列说明）。
+    → (行距, 等高步距, 说明[])；坡度读不出来按 45° 算并列说明"""
+    s0 = scallop_step(r, h)
+    notes = []
+    sl = surface_slopes(shape)
+    if sl is None:
+        notes.append("曲面坡度读不出来：行距、等高步距按 45° 算，更陡（平行）或更缓（等高）的面残留高度没保证")
+        sl = (ZONE_SPLIT_DEG, ZONE_SPLIT_DEG)
+    if surface and waterline:
+        th_p = th_w = ZONE_SPLIT_DEG
+    else:
+        th_p = min(sl[1], STEEP_CAP_DEG)
+        th_w = max(sl[0], ZONE_SPLIT_DEG)
+        if surface and sl[1] > STEEP_CAP_DEG:
+            notes.append(f"曲面平行精铣：零件最陡的面 {sl[1]:.0f}°，行距按 {STEEP_CAP_DEG:.0f}° 取，更陡的面残留超过 {h:g} mm——加等高精铣")
+        if waterline and sl[0] < ZONE_SPLIT_DEG:
+            notes.append(f"曲面等高精铣：零件最缓的面 {sl[0]:.0f}°，步距按 {ZONE_SPLIT_DEG:.0f}° 取，更缓的面残留超过 {h:g} mm——加平行精铣")
+    return s0 * math.cos(math.radians(th_p)), s0 * math.sin(math.radians(th_w)), notes
+
+
 def floor_corner_radius(shape, names) -> float | None:
     """型腔底面（竖直壁）的最小转角圆角 ρ_min（mm，16-①）：底面外轮廓上“圆心在底面内”的圆弧边的最小半径；
     外轮廓上两条直线边直接相交的凸角（尖角）算 0；几块底面取最小。读不出来（接口不对、没有外轮廓）返回 None——
@@ -869,11 +921,12 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             notes.append("曲面精铣：刀具库里没有球头刀")
         else:
             t = max(balls, key=lambda t: t["diameter_mm"])
-            s_ = scallop_step(t["diameter_mm"] / 2)
+            s_, dz_, sn = surface_steps(shape, t["diameter_mm"] / 2, surface, waterline)
+            notes += sn
             if surface:
                 add("surface", "曲面平行精铣", t, {"step_over_pct": round(100 * s_ / t["diameter_mm"], 2)})
             if waterline:
-                add("waterline", "曲面等高精铣", t, {"step_down_mm": round(s_ * math.sqrt(0.5), 3)})
+                add("waterline", "曲面等高精铣", t, {"step_down_mm": round(dz_, 3)})
     if rough3d or rest3d:                       # 三维开粗 / 残料开粗（ADR-0167）：开粗取最大的平底刀，残料取比它小的最大平底刀
         if not ends:
             notes.append("三维开粗：刀具库里没有平底立铣刀")

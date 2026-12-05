@@ -180,7 +180,7 @@ def parse(text, m):
             if st.pop("stop_next", False):
                 kw = {**kw, "stop_before": True}
             moves.append(dict(t=t, a=aw, b=bw, line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], css=st["css"],
-                              rpm=st["rpm"], smax=st["smax"], spin=st["spin"], **kw))
+                              rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False), **kw))
         st["pos"] = list(b_mach)
 
     known = G_KNOWN | (G_KNOWN_LATHE if lathe else G_KNOWN_MILL)
@@ -382,6 +382,7 @@ def parse(text, m):
             tools.append(st["tool"])
         if 3 in mc or 4 in mc:
             st["spin"] = True
+            st["ccw"] = 4 in mc                     # 主轴反转：顺逆铣对调（书 10 章④）
         if 5 in mc:
             st["spin"] = False
         if lathe and any(x in g for x in (70, 71, 76)):     # 车削固定循环：按 paths 里的展开规则展开（与出刀路同一套）
@@ -1587,6 +1588,7 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             front = (np.cos(th) * fwd[0] + np.sin(th) * fwd[1]) >= -1e-9
             rx, ry = rx[front], ry[front]
         phis, phi_at = [], None
+        n_conv = n_climb = 0                         # 顺逆铣（书 10 章④）：有料的一侧在走刀方向左边 = 逆铣（主轴正转）
         prev_p = None
         for x, y, z in pts:
             if prev_p is not None:
@@ -1625,6 +1627,12 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                         frac[okk] += w[okk] * ((H[ii[okk], jj[okk]] > z + 0.005) | (cum - S[ii[okk], jj[okk]] <= 0.25 * R))
                     mat = frac >= 0.5
                     phi = 360.0 * float(mat.sum()) / nring
+                    if mat.any() and phi < 170.0:            # 满槽两边都有料，不分顺逆
+                        side = float(np.mean(fwd[0] * ry[mat] - fwd[1] * rx[mat])) / R
+                        if side > 0.2:
+                            n_conv += 1
+                        elif side < -0.2:
+                            n_climb += 1
                     if not phis or phi > max(phis):
                         phi_at = (float(x), float(y), float(z))
                     phis.append(phi)
@@ -1678,6 +1686,9 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                     mv["ae"] = R * (1 - math.cos(math.radians(min(float(np.median(phis)), 180.0))))
                     mv["ae_peak"] = R * (1 - math.cos(math.radians(min(pm, 180.0))))
                     mv["phi_max"], mv["phi_at"], mv["_phis"] = pm, phi_at, np.asarray(phis, np.float32)
+                    if mv.get("ccw"):                 # 主轴反转：左右对调
+                        n_conv, n_climb = n_climb, n_conv
+                    mv["conv_n"], mv["climb_n"] = n_conv, n_climb
     issues += _missing_tools(missing, False)
     if tap_flat:
         issues.append({"line": tap_flat[0], "level": "unknown",

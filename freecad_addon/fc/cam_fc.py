@@ -510,6 +510,9 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
             else:
                 spec, op = next(done)
                 mv, label = commands_to_moves(op.Path.Commands, top), op.Label
+                cm = str(getattr(op, "CutMode", "") or "")               # 型腔声明的顺 / 逆铣：仿真逐刀位核对（书 10 章④）
+                if cm in ("Climb", "Conventional"):
+                    spec = {**spec, "_cut_mode": cm.lower()}
                 if spec["type"] == "profile" and spec.get("lead", True):      # 外轮廓：圆弧切入切出（半径 = 刀具半径）
                     from analysis.cam import paths as P
 
@@ -524,6 +527,10 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
             if st["kind"] == "thread_mill":           # 齿根直径 = 刀径 − 2 × 内螺纹牙深（ISO 68-1：0.5413P）
                 st["core_d"] = float(t["diameter_mm"]) - 1.0825 * float(spec["pitch"])
             kinds_done.append((spec["type"], cam_rough3d.R3_spec({"tool": st})))
+            if spec.get("_cut_mode"):
+                extra = {**extra, "cut_mode": spec["_cut_mode"]}
+            if spec["type"] in ("pocket", "rest"):      # 型腔逐环接触角（书 36 章④）
+                extra = {**extra, "ae_step": float(spec.get("step_over_pct", 40)) / 100 * float(t["diameter_mm"])}
             prog_ops.append({**extra, "tool": st,
                              "spindle": {"rpm": float(spec["rpm"])}, "moves": mv, "title": label,
                              "safe": max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0)})

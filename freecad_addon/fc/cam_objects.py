@@ -615,9 +615,11 @@ def _mill_spec(job, op):
     if op.OpKind in ("surface", "waterline"):      # 曲面：行距 / 等高步距按目标残留高度（工序的 StepOver 存行距占刀径的比例）
         from freecad_addon.fc import cam_doc
 
-        s_ = op.StepOver * d if op.StepOver > 0 else cam_doc.scallop_step(d / 2)
+        both = any(o.OpKind in ("surface", "waterline") and o.OpKind != op.OpKind for st_ in setups(job) for o in ops(st_))
+        s_t, dz_t, _sn = cam_doc.surface_steps(job.Model.Shape, d / 2, op.OpKind == "surface" or both, op.OpKind == "waterline" or both)
+        s_ = op.StepOver * d if op.StepOver > 0 else s_t          # 没填行距：按坡度取（书 15 章①）
         spec["step_over_pct"] = 100 * s_ / d
-        spec["step_down_mm"] = op.Ap or round(s_ * math.sqrt(0.5), 3)
+        spec["step_down_mm"] = op.Ap or round(dz_t, 3)
     if op.OpKind in FINISH3D_KINDS and op.StepOver > 0:   # 三维精加工（ADR-0168）：填了行距就按行距，不填按残留高度
         spec["step_over_mm"] = op.StepOver * d
     if op.OpKind in FINISH3D_KINDS:
