@@ -107,6 +107,22 @@ def cam_version() -> str:
     return (rev or "unknown") + (" MODIFIED" if rev and dirty else "")
 
 
+def _deviations(prog, machine, post) -> list[tuple[str, str]]:
+    """后处理配置有意不照中间格式写的地方（书 28-⑥）：[(英文, 中文)]。冷却不编程（发格、三菱等的缺省）、广数恒线速换恒转速"""
+    try:
+        cfg = postcfg.resolved(post.get("cfg") or {})
+    except postcfg.PostConfigError:
+        return []
+    out = []
+    if cfg.get("coolant") == "off":
+        out.append(("COOLANT NOT PROGRAMMED - SET BY OPERATOR", "程序里不写冷却，由操作者开"))
+    lathe = machine.get("kind") in ("lathe", "mill_turn")
+    if lathe and cfg.get("family") == "gsk" and any((op.get("spindle") or {}).get("css") and not any(mv.get("t") == "thread" for mv in op.get("moves") or [])
+                                                    for op in prog.get("ops") or []):
+        out.append(("CSS REPLACED BY G97 AT MAX DIAMETER OF EACH OP", "恒线速改恒转速，按每道工序最大直径算"))
+    return out
+
+
 def _header_items(prog, machine, sim_res, post):
     m = machine.get("model") or machine
     items = [("MACHINE", "机床", f"{m['id']} {m['name']}"),
@@ -123,6 +139,8 @@ def _header_items(prog, machine, sim_res, post):
                       f"T{m['t']} D{m['d_mm']:g} (NOMINAL D{m['nominal_mm']:g}) {m.get('date') or ''}".rstrip()))
     for c in (post.get("cfg") or {}).get("checks") or []:      # 实机之前核对到哪一级（ADR-0124）
         items.append(("CHECKED", "已核对", f"{c['level']} {c['tool']} {c['date']}"))
+    for en, cn in _deviations(prog, machine, post):  # 配置里有意的偏离（书 28-⑥）：程序头逐项写明，免得在机床前当成漏写
+        items.append(("DEVIATION", "有意偏离", f"{en} / {cn}" if cn else en))
     if not post["verified"]:
         items.append(("", "", "POST NOT VERIFIED ON A REAL MACHINE"))
     if machine.get("example") or m.get("example"):

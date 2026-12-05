@@ -462,8 +462,19 @@ def _g76_segments(mv, tv, internal, taper, starts):
         xo, zs = mv[i_first]["x"], mv[i_first]["z"]
         x_end_root = mv[thr[s * per + per - 1]]["x"]
         x_start_root = mv[thr[s * per + per - 1] - 1]["x"]
+        # 刀路按程序里写出的数展开（书 8-③）：机床走的是 G76 按 X、R（各 3 位小数）与 P、Q（微米）算出的各刀，
+        # 不是未舍入的几何；各刀终点、起刀直径照 sim 的展开规则重算，整机仿真与回读才是同一条刀路
+        i_r = float(post.num((x_start_root - x_end_root) / 2)) if taper else 0.0
+        x_r = float(post.num(x_end_root))
+        k = k_um / 1000.0
+        dep = P.g76_depths(k, dd_um / 1000.0, 1, gp["dmin_um"] / 1000.0)
+        if len(dep) == per:
+            for j, a in enumerate(dep):
+                t = thr[s * per + j]
+                xe = x_r + 2 * (k - a) if x_r < xo else x_r - 2 * (k - a)
+                mv[t]["x"], mv[t - 1]["x"] = xe, xe + 2 * i_r
         out.append({"type": "G76", "i0": i_first + 1, "i1": i_last, "x0": xo, "z0": zs, "x": x_end_root, "z": tv["z_end"],
-                    "i": (x_start_root - x_end_root) / 2, "k_um": k_um, "dd_um": dd_um, "dmin_um": gp["dmin_um"], "m": 1, "lead": mv[thr[0]]["pitch"]})
+                    "i": i_r, "k_um": k_um, "dd_um": dd_um, "dmin_um": gp["dmin_um"], "m": 1, "lead": mv[thr[0]]["pitch"]})
     return out
 
 
