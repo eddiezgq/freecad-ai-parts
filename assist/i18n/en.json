@@ -5364,5 +5364,8 @@
 "曲面等高精铣：零件最缓的面 {}°，步距按 {}° 取，更缓的面残留超过 {} mm——加平行精铣": "Waterline finishing: shallowest face {}°, step taken for {}°; shallower faces exceed the {} mm scallop — add parallel finishing",
 "回转轴要转回的地方太多（超过 {} 处），自动退刀放弃——查刀轴是否一直绕着一个方向转": "Too many places where the rotary axis has to unwind (more than {}); automatic retract given up — check whether the tool axis keeps turning in one direction",
 "；回转轴行程不够，{} 处自动退刀、转回后再下刀": "; rotary travel runs out: {} automatic retracts, unwinding before plunging back in",
-"ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}"
+"ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}",
+"恒线速改恒转速，按每道工序最大直径算": "Constant surface speed replaced by constant spindle speed, computed at the largest diameter of each operation",
+"有意偏离": "Deliberate deviation",
+"程序里不写冷却，由操作者开": "Coolant is not programmed; the operator switches it on"
 }
