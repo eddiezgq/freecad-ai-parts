@@ -36,3 +36,14 @@ def test_js_odd_it_is_not_guessed():
     """js7 在 IT7 为奇数的尺寸段（6–10 mm：15 µm）各版次取值不同，查不到；偶数段照常。"""
     assert iso286.deviations("JS7", 8) is None
     assert iso286.deviations("JS7", 15) == (9, -9)
+
+
+def test_f_holes_and_n_shafts():
+    """F7 孔、n6 轴（ISO 286-2 表）：Ø8 F7 = +13/+28，Ø10 F7（6–10 段）同；Ø15 F7 = +16/+34；Ø15 n6 = +12/+23；Ø6 n6 = +8/+16。
+    只查偏差，不参与由偏差反查公差带。"""
+    from ingest import iso286 as iso
+
+    assert iso.deviations("F7", 8) == (28, 13) and iso.deviations("F7", 10) == (28, 13)
+    assert iso.deviations("F7", 15) == (34, 16) and iso.deviations("F7", 50) == (50, 25)
+    assert iso.deviations("n6", 15) == (23, 12) and iso.deviations("n6", 6) == (16, 8)
+    assert "F7" not in iso.HOLE_ZONES and "n6" not in iso.SHAFT_ZONES

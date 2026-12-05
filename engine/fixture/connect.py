@@ -33,6 +33,16 @@ class Connection:
     placements: list[Placement] = field(default_factory=list)
 
 
+_PRESS_SHAFT = {"j", "js", "k", "m", "n", "p", "r", "s", "t", "u", "v", "x", "y", "z"}
+
+
+def _is_press_shaft(fit: str) -> bool:
+    """公差带写成轴（小写字母）且落在过渡/过盈区（j…z）时为真；孔的公差带（大写）不算。"""
+    zone = fit.strip().split("/")[-1].strip()
+    letters = "".join(ch for ch in zone if ch.isalpha())
+    return bool(letters) and letters.islower() and letters in _PRESS_SHAFT
+
+
 def _v(spec: Mapping, name: str):
     pv = spec.get(name)
     if isinstance(pv, Mapping) and isinstance(pv.get("value"), str):
@@ -66,6 +76,12 @@ def check(grid: Mapping, mount: Mapping) -> Connection:
     tg, tm = _v(g, "thread"), _v(m, "thread")
     if tg and tm and tg != tm:
         return Connection(FAIL, f"螺纹不同：孔网 {tg}，元件 {tm}")
+    fm = _v(m, "locating_fit")
+    if isinstance(fm, str) and _is_press_shaft(fm):
+        return Connection(
+            FAIL,
+            f"元件定位轴是 {fm}（压装/过渡配合），要压进铰好的孔里，不是插在孔系上用的",
+        )
 
     px, py, nx, ny = (_v(g, k) for k in ("pitch_x_mm", "pitch_y_mm", "count_x", "count_y"))
     pos = m.get("positions_mm")

@@ -1,0 +1,255 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 6.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 8.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 6.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.08900-a0300x08",
+  "license": "params-only",
+  "model": "08900-A0300X08",
+  "note": "参数取自厂商公开数据表 src-norelem-08900-a-drill-bushes-din179（ADR-0040），对照原页图像逐行核对（ingest/norelem_v2.py）；short；外圆 D2 按 n6 压装进钻模板",
+  "params": {
+    "bushing_bore_diameter_mm": {
+      "condition": "F7（本仓库的 ISO 286 表只收大于 3 至 80 mm，偏差没写）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”；内孔 D1 公差带 F7（第 1 页图：D1 注 F7，D2 注 n6，“↗ ØT A”），上下偏差按 ISO 286-2 查",
+        "page": 2
+      },
+      "value": 3.0
+    },
+    "bushing_bore_fit": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“第 1 页图：D1 注 F7，D2 注 n6，“↗ ØT A””",
+        "page": 1
+      },
+      "value": "F7"
+    },
+    "bushing_length_mm": {
+      "condition": "L1",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”",
+        "page": 2
+      },
+      "value": 8.0
+    },
+    "bushing_outer_diameter_mm": {
+      "confidence": 1.0,
+      "method": "manual",
+      "nominal": 6.0,
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”；外圆 D2 公差带 n6（第 1 页图：D1 注 F7，D2 注 n6，“↗ ØT A”），上下偏差按 ISO 286-2 查",
+        "page": 2
+      },
+      "tol_lower": 0.008,
+      "tol_upper": 0.016
+    },
+    "bushing_outer_fit": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“第 1 页图：D1 注 F7，D2 注 n6，“↗ ØT A””",
+        "page": 1
+      },
+      "value": "n6"
+    },
+    "coaxiality_mm": {
+      "condition": "数据表图注外圆对内孔的跳动 T（“↗ ØT A”）；跳动不小于同轴度，按同轴度上限记",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”",
+        "page": 2
+      },
+      "value": 0.01
+    },
+    "element_kind": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页标题“08900_A Drill bushes cylindrical, DIN 179, Form A”",
+        "page": 1
+      },
+      "value": "drill_bushing_press_fit"
+    },
+    "height_mm": {
+      "condition": "外形 = L1",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”",
+        "page": 2
+      },
+      "value": 8.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）"
+      },
+      "value": "contact"
+    },
+    "length_mm": {
+      "condition": "外形 = D2",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”",
+        "page": 2
+      },
+      "value": 6.0
+    },
+    "material": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“Material: Special low carbon steel”",
+        "page": 1
+      },
+      "value": "steel"
+    },
+    "width_mm": {
+      "condition": "外形 = D2",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08900-a-drill-bushes-din179",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”",
+        "page": 2
+      },
+      "value": 6.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "locating_bore_diameter_mm": {
+          "confidence": 1.0,
+          "method": "manual",
+          "nominal": 6.0,
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-08900-a-drill-bushes-din179",
+            "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“08900-A0300X08 A 3 6 8 short 1 0,01”；外圆 D2 公差带 n6（第 1 页图：D1 注 F7，D2 注 n6，“↗ ØT A”），上下偏差按 ISO 286-2 查",
+            "page": 2
+          },
+          "tol_lower": 0.008,
+          "tol_upper": 0.016
+        },
+        "locating_fit": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-08900-a-drill-bushes-din179",
+            "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“第 1 页图：D1 注 F7，D2 注 n6，“↗ ØT A””",
+            "page": 1
+          },
+          "value": "n6"
+        },
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "外圆压装进钻模板（n6）"
+          },
+          "value": "pin"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "外圆压装进钻模板（n6）"
+          },
+          "value": "mount"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

@@ -43,7 +43,11 @@ def test_every_public_fixture_element_lands_in_the_fixture_tree():
     fixture = [c for c in LIB.all() if c["category"] == "fixture_element"]
     assert len(fixture) >= 12
     groups = T.classify(T.load(ROOT / "data" / "taxonomy" / "fixture.json"), fixture)
-    assert groups[T.UNCLASSIFIED] == [] and len(groups["fx_base_plate"]) == len(fixture)
+    assert groups[T.UNCLASSIFIED] == [] and sum(len(v) for v in groups.values()) == len(fixture)
+    # 第 1 批 12 块基础板；第 2 批（A3，ADR-0177）钻套、T 形螺栓、DIN 6321 定位销各落在自己的叶节点
+    assert len(groups["fx_base_plate"]) == 12 and len(groups["fx_bushing_press_fit"]) == 54
+    assert len(groups["fx_bushing_renewable"]) == 52 and len(groups["fx_t_slot_bolt"]) == 80
+    assert len(groups["fx_pin_round"]) == 14 and len(groups["fx_pin_diamond"]) == 14
 
 
 def test_every_category_and_every_split_value_has_a_leaf(tree):
