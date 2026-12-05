@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -28,10 +28,11 @@ def _norm(v) -> float:
 
 @dataclass
 class Box:
-    """中心 c、旋转 R（列是三根局部轴）、半边长 h"""
+    """中心 c、旋转 R（列是三根局部轴）、半边长 h。off：只平移时带着走的包围盒偏移（ADR-0175，与 c 无关）"""
     c: np.ndarray
     R: np.ndarray
     h: np.ndarray
+    off: tuple | None = field(default=None, repr=False, compare=False)
 
     @staticmethod
     def from_minmax(v) -> Box:
@@ -43,10 +44,23 @@ class Box:
         return self.c + self.R @ (s * self.h)
 
     def moved(self, T: np.ndarray) -> Box:
+        if _pure_shift(T):                 # 只平移（ADR-0175）：单位阵乘 c、R 是原值，省掉矩阵乘，偏移带着走
+            return Box(self.c + T[:3, 3], self.R, self.h, self._offsets())
         return Box(T[:3, :3] @ self.c + T[:3, 3], T[:3, :3] @ self.R, self.h)
 
+    def _offsets(self):
+        """包围盒各方向相对 c 的偏移 (lo, hi) 与 |h|：只与 R、h 有关"""
+        if self.off is None:
+            hi, lo = [], []
+            for i in range(3):
+                r = self.R[i]
+                hi.append((self.R @ (np.where(r >= 0, 1.0, -1.0) * self.h))[i])
+                lo.append((self.R @ (np.where(-r >= 0, 1.0, -1.0) * self.h))[i])
+            self.off = (np.array(lo), np.array(hi), _norm(self.h))
+        return self.off
+
     def bound(self) -> tuple[np.ndarray, float]:
-        return self.c, _norm(self.h)
+        return self.c, (self.off[2] if self.off is not None else _norm(self.h))
 
 
 @dataclass
@@ -66,6 +80,9 @@ class Cylinder:
         return end + (self.r * rad / n if n > EPS else 0.0)
 
     def moved(self, T: np.ndarray) -> Cylinder:
+        if _pure_shift(T):                 # 只平移（ADR-0175）
+            t = T[:3, 3]
+            return Cylinder(self.p0 + t, self.p1 + t, self.r)
         return Cylinder(T[:3, :3] @ self.p0 + T[:3, 3], T[:3, :3] @ self.p1 + T[:3, 3], self.r)
 
     def bound(self) -> tuple[np.ndarray, float]:
@@ -91,8 +108,15 @@ class Triangle:
 _E = np.eye(3)
 
 
+def _pure_shift(T: np.ndarray) -> bool:
+    """齐次变换的转动部分正好是单位阵（三轴机床、只有直线轴的链）"""
+    return bool((T[:3, :3] == _E).all())
+
+
 def _box_aabb(s: Box) -> tuple[np.ndarray, np.ndarray]:
     """长方体的轴向包围盒：与按 support(±eᵢ) 逐位相同（Rᵀ·eᵢ 就是 R 的第 i 行，乘 0、1 加 0 不舍入），省掉矩阵乘和方法调用（ADR-0172）"""
+    if s.off is not None:                  # c 加上与 c 无关的偏移：每一分量就是原来的 c[i] + (R·(±h))[i]，逐位相同（ADR-0175）
+        return s.c + s.off[0], s.c + s.off[1]
     hi, lo = [], []
     for i in range(3):
         r = s.R[i]
@@ -101,21 +125,37 @@ def _box_aabb(s: Box) -> tuple[np.ndarray, np.ndarray]:
     return np.array(lo), np.array(hi)
 
 
+_CYL_OFF: dict = {}
+
+
+def _cyl_offsets(u: np.ndarray, r: float):
+    """圆柱包围盒每个方向取哪一端（p1 为真）和相对那一端的偏移：只与轴向单位向量 u、半径 r 有关（ADR-0175）"""
+    key = (u.tobytes(), r)
+    got = _CYL_OFF.get(key)
+    if got is None:
+        f_lo, f_hi, o_lo, o_hi = [], [], [], []
+        for i in range(3):
+            for sg, fl, ol in ((1.0, f_hi, o_hi), (-1.0, f_lo, o_lo)):
+                d = _E[i] if sg > 0 else -_E[i]
+                du = d @ u
+                rad = d - du * u
+                n = _norm(rad)
+                fl.append(du >= 0)
+                ol.append((r * rad / n)[i] if n > EPS else 0.0)
+        got = (np.array(f_lo), np.array(f_hi), np.array(o_lo), np.array(o_hi))
+        if len(_CYL_OFF) > 4096:
+            _CYL_OFF.clear()
+        _CYL_OFF[key] = got
+    return got
+
+
 def _cyl_aabb(s: Cylinder) -> tuple[np.ndarray, np.ndarray]:
     """圆柱的轴向包围盒：与按 support(±eᵢ) 逐位相同（同一组运算，轴向单位向量只算一次；±eᵢ·u 就是 ±uᵢ），见 ADR-0172"""
     u = s.p1 - s.p0
     L = _norm(u)
     u = u / L if L > EPS else np.array([0.0, 0.0, 1.0])
-    hi, lo = [], []
-    for i in range(3):
-        for sg, out in ((1.0, hi), (-1.0, lo)):
-            d = _E[i] if sg > 0 else -_E[i]
-            du = d @ u
-            end = s.p1 if du >= 0 else s.p0
-            rad = d - du * u
-            n = _norm(rad)
-            out.append((end + (s.r * rad / n if n > EPS else 0.0))[i])
-    return np.array(lo), np.array(hi)
+    f_lo, f_hi, o_lo, o_hi = _cyl_offsets(u, s.r)      # 端点分量加偏移，与逐个方向算 support 逐位相同（ADR-0175）
+    return np.where(f_lo, s.p1, s.p0) + o_lo, np.where(f_hi, s.p1, s.p0) + o_hi
 
 
 def aabb(s) -> tuple[np.ndarray, np.ndarray]:

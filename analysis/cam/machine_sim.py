@@ -545,7 +545,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
         if pc["rtcp"]:                                          # RTCP 小块（≤ 1°）里直线轴不是严格线性，差的比例不超过转角（弧度），放大 2 倍兜住
             mu *= 1.0 + 2.0 * pc["omega"]
         if A["full"] == "tool" and B["full"] == "work":         # 刀具 ↔ 工件一侧：μ = |v刀尖| + ω·ℓ（命题 26.7.1），ℓ 从刀尖量
-            ell = float(np.linalg.norm(A["c"] - tip0)) + A["rho"]
+            ell = CL._norm(A["c"] - tip0) + A["rho"]          # 与 np.linalg.norm 逐位相同（ADR-0172）
             v = pc["v_tip"] if pc["rtcp"] else _lever_bound(seq, pc["q0"], pc["q1"], tip0, 0.0)
             mu = min(mu, v + pc["omega"] * ell)
         return mu

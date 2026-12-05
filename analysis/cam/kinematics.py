@@ -48,10 +48,29 @@ def rot(axis, deg: float) -> np.ndarray:
     return np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * (K @ K)
 
 
+_DIR: dict = {}
+
+
+def _axis_dir(v) -> np.ndarray:
+    """轴方向的单位向量：同一个方向只算一次（ADR-0175，结果与 _unit 相同；返回只读数组）"""
+    try:
+        key = tuple(float(x) for x in v)
+    except TypeError:
+        return _unit(v)
+    d = _DIR.get(key)
+    if d is None:
+        d = _unit(v)
+        d.setflags(write=False)
+        if len(_DIR) > 1024:
+            _DIR.clear()
+        _DIR[key] = d
+    return d
+
+
 def _motion(ax: dict, q: float) -> np.ndarray:
     """一个轴走到指令值 q 时的 4×4 齐次变换（机床坐标、零位定义）"""
     T = np.eye(4)
-    d = _unit(ax["direction"])
+    d = _axis_dir(ax["direction"])
     if ax["type"] == "linear":
         T[:3, 3] = d * (q / 2.0 if ax.get("diameter_mode") else q)
     else:
