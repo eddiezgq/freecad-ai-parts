@@ -75,6 +75,7 @@ def _narrow(root):
     for c in root.findChildren(QtWidgets.QComboBox):
         c.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
         c.setMinimumContentsLength(8)
+        c.setMinimumWidth(c.fontMetrics().horizontalAdvance("M" * 10))   # 有的样式下最小提示仍按最长项算：直接给最小宽度
     for f in root.findChildren(QtWidgets.QFormLayout):
         f.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)
 
@@ -132,7 +133,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         row.addWidget(self.open_model)
         row.addWidget(self.use_ai)
         l1.addLayout(row)
-        row = QtWidgets.QHBoxLayout()
+        row = FlowLayout()
         self.draft_btn = QtWidgets.QPushButton("用一句话起草…")
         self.draft_btn.setToolTip("写一句话（机构、尺寸、质量、转速、方向、算多久），AI 选机构模板、抽参数，程序逐项对原话核对后建模型；"
                                   "现有模板：双摆、铰链四杆、曲柄滑块")
@@ -140,7 +141,6 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.draft_ok.setEnabled(False)
         row.addWidget(self.draft_btn)
         row.addWidget(self.draft_ok)
-        row.addStretch(1)
         l1.addLayout(row)
         self.cands = QtWidgets.QTableWidget(0, 5)
         self.cands.setHorizontalHeaderLabels(["收", "名称", "类型", "零件", "几何证据"])
@@ -150,8 +150,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         row.addWidget(QtWidgets.QLabel("机架"))
         self.ground = QtWidgets.QComboBox()
         row.addWidget(self.ground, 1)
+        l1.addLayout(row)
         self.build_btn = QtWidgets.QPushButton("确认，建成装配体")
         self.build_btn.setEnabled(False)
+        row = FlowLayout()                                  # 0.7.5：按钮另起一行，窄停靠栏里不撑宽
         row.addWidget(self.build_btn)
         l1.addLayout(row)
         lay.addWidget(box1)
@@ -265,7 +267,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addLayout(row)
         self.run_btn = QtWidgets.QPushButton("计算")
         self.run_btn.setEnabled(False)
-        row = QtWidgets.QHBoxLayout()                       # 计算中：三维里边算边动（对标 Adams 2.2）
+        row = FlowLayout()                                  # 计算中：三维里边算边动（对标 Adams 2.2）
         self.pause_btn = QtWidgets.QPushButton("暂停")
         self.pause_btn.setToolTip("计算中暂停 / 继续：机构停在当前时刻，可以转动视图看")
         self.stop_btn = QtWidgets.QPushButton("停止")
@@ -273,8 +275,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.live_label = QtWidgets.QLabel("")
         for x in (self.run_btn, self.pause_btn, self.stop_btn):
             row.addWidget(x)
-        row.addWidget(self.live_label, 1)
         l2.addLayout(row)
+        self.live_label.setWordWrap(True)
+        l2.addWidget(self.live_label)
         self.pause_btn.setEnabled(False)
         self.stop_btn.setEnabled(False)
         lay.addWidget(box2)
