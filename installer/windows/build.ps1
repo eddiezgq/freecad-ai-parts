@@ -122,7 +122,8 @@ if sys.argv[2] == 'cam':
 if sys.argv[2] in ('mbd', 'full'):
     from freecad_addon.core import mbd_video as MV
     ff = MV.find_ffmpeg(); assert ff and ff.startswith(sys.argv[1]), ff
-    enc = MV.pick_encoder(MV.encoders(ff)); assert enc, 'ffmpeg 没有可用的编码器'
+    import tempfile
+    enc = MV.self_test(ff, tempfile.mkdtemp(prefix='wq_ff_'))   # 真编一段 MP4，不只看编码器列表
     print('ffmpeg', ff, 'encoder', enc)
 if sys.argv[2] == 'mbd':
     import fmpy, scipy

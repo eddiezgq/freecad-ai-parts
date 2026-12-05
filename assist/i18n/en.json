@@ -5365,7 +5365,7 @@
 "回转轴要转回的地方太多（超过 {} 处），自动退刀放弃——查刀轴是否一直绕着一个方向转": "Too many places where the rotary axis has to unwind (more than {}); automatic retract given up — check whether the tool axis keeps turning in one direction",
 "；回转轴行程不够，{} 处自动退刀、转回后再下刀": "; rotary travel runs out: {} automatic retracts, unwinding before plunging back in",
 "ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}",
-"ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}",
 "副主轴过来接料、退回（通道 {} 停在换刀点的 T{}）": "sub-spindle moving in and retracting (channel {} tool T{} parked at its tool-change point)",
-"起点和回参考点（G28）的程序 Z 按机床 Z 行程上限估：实际是 Z 上限 − 刀长 − 工件零点 Z，作业没给工件零点（machine_sim.work_offset_mm）、刀长（tools.*.length_mm）或机床没写基准点，从起点下到第一个刀位那一段的碰撞和空走时间没按实际算": "program Z at the start and at machine home (G28) is estimated as the machine Z travel limit: it is really Z max − tool length − work offset Z, but the job gives no work offset (machine_sim.work_offset_mm), no tool length (tools.*.length_mm) or the machine has no gauge point; collisions and air time from the start down to the first tool position are not computed from the real position"
+"起点和回参考点（G28）的程序 Z 按机床 Z 行程上限估：实际是 Z 上限 − 刀长 − 工件零点 Z，作业没给工件零点（machine_sim.work_offset_mm）、刀长（tools.*.length_mm）或机床没写基准点，从起点下到第一个刀位那一段的碰撞和空走时间没按实际算": "program Z at the start and at machine home (G28) is estimated as the machine Z travel limit: it is really Z max − tool length − work offset Z, but the job gives no work offset (machine_sim.work_offset_mm), no tool length (tools.*.length_mm) or the machine has no gauge point; collisions and air time from the start down to the first tool position are not computed from the real position",
+"ffmpeg 没有可用的编码器": "ffmpeg has no usable encoder"
 }
