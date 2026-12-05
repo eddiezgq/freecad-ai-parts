@@ -97,12 +97,12 @@
             {
               "properties": {
                 "value": {
-                  "pattern": "^M[0-9]+(\\.[0-9]+)?(x[0-9]+(\\.[0-9]+)?)?$"
+                  "pattern": "^(M[0-9]+(\\.[0-9]+)?([x×][0-9]+(\\.[0-9]+)?)?|[0-9]+(/[0-9]+)?(-[0-9]+)? ?UN(C|F|EF|S)?(-[0-9][AB])?|#[0-9]+-[0-9]+ ?UN(C|F))$"
                 }
               }
             }
           ],
-          "description": "bolt：T 形螺栓或螺母的螺纹"
+          "description": "bolt：T 形螺栓或螺母的螺纹（公制或英制，写法同元件参数 thread）"
         },
         "positions_mm": {
           "type": "array",
@@ -115,7 +115,32 @@
               "type": "number"
             }
           },
-          "description": "各卡盘或拉钉在端口坐标系面内的 [x, y]（mm），第一个为 [0, 0]；由生成器按尺寸算出，不是厂商参数，所以不带出处"
+          "description": "bolt：各 T 形螺栓在端口坐标系面内的 [x, y]（mm），第一个为 [0, 0]；由生成器按尺寸算出，不是厂商参数，所以不带出处"
+        },
+        "pitch_tolerance_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "slot：槽距公差（± 的半值）"
+        },
+        "slot_head_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "slot：槽底宽（ISO 299 的 b，放 T 形螺母头的那段）"
+        },
+        "slot_head_depth_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "slot：槽底那段的高（ISO 299 的 c）"
+        },
+        "slot_depth_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "slot：槽总深（ISO 299 的 h，定螺栓长度）"
         }
       },
       "additionalProperties": false,

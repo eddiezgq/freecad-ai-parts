@@ -1,5 +1,5 @@
 {
-  "why": "零点卡盘：层、重复定位精度、拉紧力随压力的表、锁紧保持力、倾覆力矩（ADR-0177）",
+  "why": "零点卡盘：层、拉紧力随压力的表、锁紧保持力、倾覆力矩；重复定位精度写在零点端口里（ADR-0177）",
   "instance": {
     "id": "fixture_element.fap-generated.zp-chuck-test",
     "category": "fixture_element",
@@ -52,16 +52,6 @@
         "method": "computed",
         "confidence": 1.0,
         "reviewed": false
-      },
-      "repeatability_mm": {
-        "value": 0.005,
-        "source": {
-          "formula": "样例数据"
-        },
-        "method": "computed",
-        "confidence": 1.0,
-        "reviewed": false,
-        "condition": "厂商原文“< 0.005”（样例）"
       },
       "pull_in_force_table": {
         "value": [
@@ -166,7 +156,26 @@
               0,
               0
             ]
-          ]
+          ],
+          "repeatability_mm": {
+            "value": 0.005,
+            "source": {
+              "formula": "样例数据"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false,
+            "condition": "厂商原文“< 0.005”（样例）"
+          },
+          "repeatability_basis": {
+            "value": "radial",
+            "source": {
+              "formula": "样例数据"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
         }
       }
     ],
