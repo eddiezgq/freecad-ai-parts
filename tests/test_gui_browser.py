@@ -1564,6 +1564,8 @@ def test_reopened_template_shows_in_the_joint_panel_and_rejudges(gui, tmp_path):
 @pytest.mark.freecad
 def test_fixture_tree_marks_catalog_only_leaves(gui):
     """夹具元件库（ADR-0177）：只能从目录入库的种类（钻套、T 形螺栓等）不标“按尺寸生成”；能生成的（基础板）照旧标。"""
+    from PySide import QtCore
+
     from freecad_addon.gui.browser import LibraryBrowser
     from freecad_addon.gui.host import ToolsHost
 
@@ -1573,7 +1575,7 @@ def test_fixture_tree_marks_catalog_only_leaves(gui):
         labels = {}
 
         def walk(item):
-            labels[item.data(0, 32)] = item.text(0)            # 32 = Qt.UserRole
+            labels[item.data(0, QtCore.Qt.UserRole)] = item.text(0)
             for i in range(item.childCount()):
                 walk(item.child(i))
 
