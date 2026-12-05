@@ -65,7 +65,7 @@
       "value": "locating_pin_round"
     },
     "height_mm": {
-      "condition": "H",
+      "condition": "H（板面以上；有效定位长度是 H − H3，H3 是导入锥；外形不含压进板里的销柄 H1）",
       "confidence": 1.0,
       "method": "manual",
       "reviewed": true,

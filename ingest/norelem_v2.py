@@ -7,7 +7,8 @@
 
 收了哪些：
 - 08900 圆柱钻套 DIN 179 A 型（压装）：内孔 D1 为 3–20 mm 的整数（常用钻头直径），全部长度；其余 0.1 mm 一档的没收，要时再录。
-- 08920 快换（可换）钻套 DIN 173-1 L 型：内孔 D1 为 3–20 mm 的整数，全部长度。
+- 08920 快换（可换）钻套 DIN 173-1 L 型：内孔 D1 为 3–20 mm 的整数，全部长度。图上写的是“Form L
+  exchangeable bush”，所以归可换钻套（renewable）。
 - 07040 T 形螺栓 DIN 787：全部，只有 07040-1080 的 E1/E2、K 在表里是“-”，外形缺，不收。
 - 02020 定位销 DIN 6321 B 型（圆柱）、C 型（削边）：全部；A 型是支承钉，不是定位销，这批不收。
 - 05120 水平快速夹钳：数据表给了 F（kN），但没说是夹紧力还是保持力，安装孔的位置也没有完整标注，生成不了安装端口，这批不收。
@@ -419,7 +420,8 @@ def pin_6321(page: int, quote: str) -> dict | None:
     p.update(material=_pv("steel", "02020", 1, QUOTES["02020_mat"]),
              pin_diameter_mm=_tol(D1, "g6", "02020", page, quote, "销 D1"),
              length_mm=_pv(D1, "02020", page, quote, "外形 = D1"), width_mm=_pv(D1, "02020", page, quote, "外形 = D1"),
-             height_mm=_pv(H, "02020", page, quote, "H"),
+             height_mm=_pv(H, "02020", page, quote,
+                           "H（板面以上；有效定位长度是 H − H3，H3 是导入锥；外形不含压进板里的销柄 H1）"),
              coaxiality_mm=_pv(T, "02020", page, quote, "D1 对 D2 的同轴度（“◎ ØT A”）"))
     if form == "C":
         p["pin_land_width_mm"] = _pv(_f(b), "02020", page, quote, "B")

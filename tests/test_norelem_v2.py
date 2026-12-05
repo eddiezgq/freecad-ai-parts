@@ -74,3 +74,31 @@ def test_registered_documents_and_pinned_sha():
         raw = N.RAW / fname
         if raw.exists():
             assert hashlib.sha256(raw.read_bytes()).hexdigest() == docs[doc_id]["sha256"]
+
+
+def test_renewable_bush_columns():
+    """08920 Form L 的列：D3 头部直径、L2 头部厚度、T1 跳动（数据表第 14 列），别和 08900 的列错位。"""
+    p = next(x for x in N.build() if x["model"] == "08920-L1000X28")["params"]
+    assert p["bushing_head_diameter_mm"]["value"] == 26.0
+    assert p["bushing_head_thickness_mm"]["value"] == 10.0
+    assert p["bushing_length_mm"]["value"] == 28.0
+    assert p["coaxiality_mm"]["value"] == 0.02
+    assert p["bushing_outer_fit"]["value"] == "m6" and p["bushing_bore_fit"]["value"] == "F7"
+
+
+def test_press_fit_parts_do_not_plug_into_a_grid():
+    """压装件（定位轴 n6/m6）要压进铰好的孔，不能判成能插在基础板 F7 孔系上（PR③ 审查）。"""
+    from engine.fixture.connect import check
+    from engine.result import PASS
+
+    grid = next(p for p in json.loads((LIB / "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060.json")
+                                      .read_text(encoding="utf-8"))["ports"] if p["type"] == "mechanical.grid_hole")
+    d = grid["spec"]["locating_bore_diameter_mm"]
+    d = d.get("nominal", d.get("value"))
+    for model in ("02020-220", "08900-A1000X20", "08920-L1000X28"):
+        c = next(x for x in N.build() if x["model"] == model)
+        mount = json.loads(json.dumps(next(p for p in c["ports"] if p["id"] == "mount")))
+        mount["spec"]["locating_bore_diameter_mm"] = {"value": d}       # 直径故意对上，只剩配合这一条
+        r = check(grid, mount)
+        assert r.status != PASS, model
+        assert "压装" in r.message
