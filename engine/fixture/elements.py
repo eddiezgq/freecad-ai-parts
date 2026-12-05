@@ -48,6 +48,10 @@ CLAMP_KINDS = (*MANUAL_CLAMPS, *POWERED_CLAMPS)
 ACTUATION = {"hydraulic_swing_clamp": "hydraulic", "hydraulic_block_cylinder": "hydraulic",
              "pneumatic_swing_clamp": "pneumatic", "pneumatic_cylinder": "pneumatic", "hydraulic_work_support": "hydraulic"}
 ACTUATION_TEXT = {"manual": "手动", "pneumatic": "气动", "hydraulic": "液压"}
+# 装在哪一层（ADR-0177 第 2 条）：基础件、连接板是基础层；直接碰工件定位、支承的是接触层；压紧件、气液压缸是夹持层
+LAYER = {"base_plate": "base", "base_angle": "base", "base_cube": "base", "connection_plate": "base",
+         **dict.fromkeys(("support_block", "spacer", "adjustable_support", "hydraulic_work_support", "locating_pin_round",
+                          "locating_pin_diamond", "locating_plate", "v_block", "stop"), "contact")}
 
 
 class FixtureError(ValueError):
@@ -297,6 +301,7 @@ def element(kind: str, *, system: HoleSystem, length_mm: float, width_mm: float,
         "id": f"fixture_element.fap-generated.{model.lower()}",
         "category": "fixture_element", "vendor": VENDOR, "model": model, "status": "active", "license": "open",
         "params": {"element_kind": _pv(kind, f"人选的种类：{KIND_TEXT[kind]}"),
+                   "layer": _pv(LAYER.get(kind, "holding"), "按种类定（ADR-0177 第 2 条）"),
                    "material": _pv(material, f"人选的材料：{MATERIAL_TEXT[material]}"), **params},
         "ports": ports,
         "envelope": _envelope(L, W, H),

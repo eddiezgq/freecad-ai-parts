@@ -160,6 +160,22 @@ class Setup:
         return self.add(Source(name or f"{self.name}/直径", INTERVAL, half_mm, what, source, missing),
                         {c: 0.5 for c in contacts})
 
+    def rigid(self, src: Source, twists: Sequence[Sequence[float]], contacts: Sequence[str] | None = None) -> Source:
+        """一层整体的误差（ADR-0177 精度链）：装在这一层上的定位件随它一起移动、转动。twists 每个是单位小位移
+        （`translation`、`rotation`），个数等于误差源的维数（区间 1 个、圆盘 2 个）；contacts 是装在这一层上的接触，
+        不给就是全部。接触 i 的系数 = n_i ·（twist 在 p_i 处的位移）。"""
+        if len(twists) != src.dim:
+            raise ValueError(f"误差源 {src.name} 是 {src.dim} 维的，给了 {len(twists)} 个小位移")
+        names = list(contacts) if contacts is not None else [k.name for k in self.contacts]
+        by = {k.name: k for k in self.contacts}
+        coeffs = {}
+        for c in names:
+            if c not in by:
+                raise ValueError(f"误差源 {src.name}：工序 {self.name} 没有接触 {c}")
+            k = by[c]
+            coeffs[c] = tuple(dot(k.normal, tuple(t[i] + cross(tuple(t[3:]), k.point)[i] for i in range(3))) for t in twists)
+        return self.add(src, coeffs)
+
     def torsor(self) -> Torsor:
         """零件的小位移 x = J⁻¹·e（按误差源分开）。"""
         idx = {k.name: i for i, k in enumerate(self.contacts)}

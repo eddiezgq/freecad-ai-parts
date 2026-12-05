@@ -40,6 +40,12 @@ def check_link(comp_a: dict, port_a: str, comp_b: dict, port_b: str) -> dict:
 
             g = grid_check(pa, pb)
             findings.append(Finding(g.status, f"孔系连接：{g.message}", [str(a), str(b)]))
+        elif t in ("mechanical.zero_point", "mechanical.t_slot"):      # ADR-0177
+            from engine.fixture.connect import check_t_slot, check_zero_point
+
+            g = (check_zero_point if t == "mechanical.zero_point" else check_t_slot)(pa, pb)
+            what = "零点接口" if t == "mechanical.zero_point" else "T 形槽连接"
+            findings.append(Finding(g.status, f"{what}：{g.message}", [str(a), str(b)]))
         elif t == "electrical.motor_power":
             out, pin = (a, b) if pa["dir"] == "out" else (b, a)
             findings += c9_link(system, out, pin)
