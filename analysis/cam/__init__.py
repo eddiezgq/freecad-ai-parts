@@ -128,6 +128,37 @@ def _msim_hook(setup, mach, parsed):
     return MS.heightmap_hook(specs, extra, float(cfg.get("clearance_mm", MS.DEFAULT_CLEARANCE_MM))), extra
 
 
+def _vise_support_item(cfg, parsed, stock):
+    """ADR-0178 第 2 条：平口钳装夹（夹具标 vise）没建垫铁、钳体（夹具标 support）时，刀具进到毛坯底面以下报未知（书 31 章②）"""
+    fx = cfg.get("fixtures") or []
+    if not any(f.get("vise") for f in fx) or any(f.get("support") for f in fx) or not (stock or {}).get("height"):
+        return None
+    zb = float(stock.get("top", 0.0)) - float(stock["height"])
+    zs = [min(float(mv["a"][2]), float(mv["b"][2])) for mv in parsed["moves"] if mv["t"] != "rapid" and not mv.get("home")]
+    if not zs or min(zs) >= zb - 1e-6:
+        return None
+    return {"line": None, "level": "unknown",
+            "text": f"平口钳的垫铁和钳体没建模：刀具低于毛坯底面 {zb - min(zs):.2f} mm 的部分没查碰撞"
+                    "（FreeCAD 作业“装夹”写“夹持, 垫铁高, 钳体高”，ADR-0178）"}
+
+
+VISE_MIN_GRIP_MM = 3.0      # 平口钳最少夹持深度：缺省教学示意值（ADR-0178 第 3 条），作业 fixture.vise.min_grip_mm 可改
+
+
+def _vise_grip_item(setup, cfg, stock):
+    """ADR-0178 第 3 条（书 31 章③）：平口钳钳口夹进毛坯的深度（钳口顶面 − 毛坯底面）不够报错误"""
+    jaws = [f for f in cfg.get("fixtures") or [] if f.get("vise") and f.get("box_mm")]
+    if not jaws or not (stock or {}).get("height"):
+        return None
+    zb = float(stock.get("top", 0.0)) - float(stock["height"])
+    grip = min(float(f["box_mm"][5]) for f in jaws) - zb
+    need = float((((setup.get("fixture") or {}).get("vise")) or {}).get("min_grip_mm", VISE_MIN_GRIP_MM))
+    if grip >= need - 1e-9:
+        return None
+    return {"line": None, "level": "error",
+            "text": f"平口钳只夹 {grip:g} mm，最少 {need:g} mm（缺省教学示意值，作业 fixture.vise.min_grip_mm 可改；ADR-0178）"}
+
+
 def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=None):
     """跑整机仿真，结果并进程序的检查；withhold 时不通过就扣下程序（ADR-0104 安全底线第 1 条）。
     expect_d：程序按什么刀径算的（{刀号: 直径}）——与刀具库里对应的刀不一样就报错"""
@@ -141,6 +172,13 @@ def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=Non
         if mach.get("nonrtcp"):                  # 没开刀尖跟随的五轴联动：程序是各轴位置，回放解析要按刀长、工件零点正解（否则 B、C 丢了）
             prog["replay_in"]["nonrtcp"] = {str(k): v for k, v in mach["nonrtcp"].items()}
     later: list = []                             # 提醒、未知：并进程序的检查，但不改整机仿真的结论
+    if not parsed["lathe"]:
+        it = _vise_support_item(cfg, parsed, stock)
+        if it:
+            later.append(it)
+        it = _vise_grip_item(setup, cfg, stock)
+        if it:
+            extra.append(it)
     measured_used: list = []
     for t, d in (expect_d or {}).items():        # 刀径核对四档（ADR-0162 T9、T10）：名义通过；实测在容差内提醒；实测没写容差未知；其余错误
         lib = (res.get("tool_lib") or {}).get(t)
@@ -575,7 +613,67 @@ def _chuck_clamp(setup, mach, ctx, sc, prog, items, back):
     return FX.clamp_checks(mach["model"], spindle, cfg, ms.get("safety"), cases, max(rpms) if any(rpms) else None, kz, sc["title"])
 
 
-def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None):
+GRIP_D_RATIO = 0.5          # 车削最短夹持 = max(min_grip_mm, 0.5·D)：缺省教学示意值（ADR-0178 第 3 条）
+OVERHANG_RATIO = 6.0        # 悬伸 / 夹持长超过它、又没有尾座时提示：缺省教学示意值
+FP_FC_DEFAULT = 0.4         # 径向力 / 主切削力：材料表没写时的缺省教学示意值（ADR-0178 第 4 条）
+
+
+def _grip_d(setup, ctx, sc) -> float:
+    """这次装夹卡爪夹的直径：第一次装夹夹毛坯；调头夹车好的右端那段（与卡盘夹持力检查同一口径，ADR-0161 B 组）"""
+    jl = float(((setup.get("machine_sim") or {}).get("chuck") or {}).get("jaw_len") or 0.0)
+    return float(ctx["stock_d"]) if sc["side"] == "right" else float(FX.grip_diameter(ctx["prof"], jl, "right"))
+
+
+def _grip_checks(setup, stock_len, jl, stock_d) -> list:
+    """ADR-0178 第 3、4 条（书 31 章③④）：卡爪夹持长度下限、悬伸比、悬伸让刀估算"""
+    out = []
+    d = float(stock_d)
+    mg = float(setup.get("min_grip_mm", 8.0))
+    if jl < mg - 1e-9:
+        out.append({"line": None, "level": "error",
+                    "text": f"夹持太短：卡爪只夹 {jl:g} mm，最少 {mg:g} mm（作业 min_grip_mm，缺省 8；ADR-0178）"})
+    elif jl < GRIP_D_RATIO * d - 1e-9:      # 0.5·D 是经验值：提示，不扣程序（ADR-0178 实现补记）
+        out.append({"line": None, "level": "warn",
+                    "text": f"夹持偏短：卡爪夹 {jl:g} mm，不到夹持直径 Ø{d:g} 的一半（{GRIP_D_RATIO * d:g} mm，缺省教学示意值）："
+                            "夹持力和刚性可能不够，能多夹就多夹（ADR-0178）"})
+    L = float(stock_len) - jl
+    if setup.get("tailstock"):
+        return out
+    slender = jl > 0 and L / jl > OVERHANG_RATIO
+    if slender:
+        out.append({"line": None, "level": "warn",
+                    "text": f"悬伸 {L:g} mm 是夹持长 {jl:g} mm 的 {L / jl:.1f} 倍（超过缺省教学示意值 {OVERHANG_RATIO:g} 倍），没有尾座："
+                            "工件容易让刀、振动，考虑加尾座（作业写 tailstock: true）或调头装夹（ADR-0178）"})
+    if slender or setup.get("tolerance_mm") is not None:
+        out += _deflection_items(setup, L, d)
+    return out
+
+
+def _deflection_items(setup, L, d) -> list:
+    """悬臂梁估精车让刀 δ = F_p·L³ / (3·E·I)，I = π·d⁴/64，直径误差 ≈ 2δ（ADR-0178 第 4 条）。
+    E 只用材料表里有出处的 E_MPa，没有报未知；F_p = fp_fc·F_c，fp_fc 没写用缺省教学示意值 0.4 并写明"""
+    row = power.row(setup["kienzle"]) if setup.get("kienzle") else None
+    if not row or row.get("e_mpa") is None:
+        return [{"line": None, "level": "unknown",
+                 "text": f"悬伸 {L:g} mm 的精车让刀没估：材料表没有这种材料的弹性模量 E_MPa（ADR-0178）"}]
+    fin = {**DEFAULT_CUT["turn_finish"], **((setup.get("cut") or {}).get("finish") or {})}
+    ap = float(setup.get("finish_allow_mm", 0.5))
+    fc = power.turning_force_n(float(row["kc11_mpa"]), float(row["mc"]), ap, float(fin["f"]))
+    ratio = row.get("fp_fc")
+    fp = (float(ratio) if ratio is not None else FP_FC_DEFAULT) * fc
+    inertia = math.pi * d ** 4 / 64.0
+    delta = fp * L ** 3 / (3.0 * float(row["e_mpa"]) * inertia)
+    note = "" if ratio is not None else f"（径向力按主切削力的 {FP_FC_DEFAULT:g} 倍，缺省教学示意值）"
+    tol = setup.get("tolerance_mm")
+    if tol is not None and 2 * delta > float(tol) / 3.0:
+        return [{"line": None, "level": "warn",
+                 "text": f"悬伸 {L:g} mm 精车让刀约 {delta:.3f} mm，直径差约 {2 * delta:.3f} mm，超过公差 {float(tol):g} 的 1/3{note}："
+                         "加尾座、减小切深或分段车（ADR-0178）"}]
+    return [{"line": None, "level": "warn",
+             "text": f"悬伸 {L:g} mm 精车让刀估约 {delta:.3f} mm，直径差约 {2 * delta:.3f} mm{note}（悬臂梁估算，ADR-0178）"}]
+
+
+def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, d_grip=None):
     """整机仿真设置里写了 chuck {jaw_len, jaw_d}：每次装夹的卡爪夹持长度取 min(jaw_len, 这次没车的毛坯长度 − 2)。
     卡爪转起来扫过的是毛坯外面的一圈（毛坯外径 ~ jaw_d），按 ±X 两侧各一个长方体包住（刀架在哪一侧都查得到）；
     卡盘体是毛坯左端以外的圆柱。钻头、镗刀在毛坯里面，不会碰到卡爪。夹不到 3 mm 报错。"""
@@ -591,6 +689,7 @@ def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None):
         checks.append({"line": None, "level": "error", "text": f"这次装夹夹不住：没车的部分只剩 {max(free + 2.0, 0):.1f} mm"})
         return setup
     jl = min(float(ch["jaw_len"]), free)
+    checks += _grip_checks(setup, stock_len, jl, stock_d if d_grip is None else d_grip)
     z_left = -stock_len
     rj, rs = float(ch["jaw_d"]) / 2, stock_d / 2
     if info is not None:                      # 装夹图用（ADR-0106 Q6a）：卡爪从 z_left 起夹 jaw_len
@@ -1620,7 +1719,7 @@ def _turn(setup, mach):
             twin_progs.append({**prog, "ops": _with_live(prog["ops"], live)})
             twin_parsed.append(parsed)
         elif live:                               # 车铣中心：车削之后接动力刀工序，整段按车铣算（ADR-0106 C2b 界面）
-            cs = _with_chuck(setup, slen, reach, checks, stock_d, clamp, mach)
+            cs = _with_chuck(setup, slen, reach, checks, stock_d, clamp, mach, d_grip=_grip_d(setup, ctx, sc))
             if twin:                             # 双主轴（ADR-0106 F4）：右端连铣削一起仿真，正式程序在接料后合成一个，这里不单独出
                 cs = {**cs, "post": None}
             _live_join(setup, mach, prog, live, stock, tools_sim, cs, out)
@@ -1638,7 +1737,7 @@ def _turn(setup, mach):
                     mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
                     _msim(sb, mb, parsed, g, stock, [], out, withhold=True)
             else:
-                _msim(_with_chuck(setup, slen, reach, checks, stock_d, clamp, mach), mach, parsed, g, stock, [], out, withhold=True)
+                _msim(_with_chuck(setup, slen, reach, checks, stock_d, clamp, mach, d_grip=_grip_d(setup, ctx, sc)), mach, parsed, g, stock, [], out, withhold=True)
             if twin and side == "right":
                 _twin_transfer_checks(setup, mach, twin, prog, parsed, _with_chuck(setup, slen, reach, [], stock_d, None, mach), out)
             if twin:

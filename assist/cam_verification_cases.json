@@ -2812,6 +2812,46 @@
     "en": "Program Z at machine home from tool length and work offset"
    },
    "source": "CAM 书 2 章② / CAM book chapter 2 item ②"
+  },
+  {
+   "id": "CAM-325",
+   "test": "tests/test_cam_k5c_0178.py::test_polar_c_rate_by_hand",
+   "category": "kin",
+   "title": {
+    "zh": "极坐标插补 C 轴角速度与角加速度手算",
+    "en": "Polar interpolation C-axis rate and acceleration by hand"
+   },
+   "source": "CAM 书 23 章① / CAM book chapter 23 item ①"
+  },
+  {
+   "id": "CAM-326",
+   "test": "tests/test_cam_k5c_0178.py::test_polar_c_rate_reported_against_machine",
+   "category": "kin",
+   "title": {
+    "zh": "极坐标插补 C 轴超速、过中心报错误",
+    "en": "Polar interpolation C overspeed and centre crossing are errors"
+   },
+   "source": "CAM 书 23 章① / CAM book chapter 23 item ①"
+  },
+  {
+   "id": "CAM-327",
+   "test": "tests/test_cam_k5c_0178.py::test_through_hole_without_support_is_unknown",
+   "category": "geom",
+   "title": {
+    "zh": "平口钳没建垫铁时钻穿底面报未知",
+    "en": "Cutting below the stock without modelled vise support is unknown"
+   },
+   "source": "CAM 书 31 章② / CAM book chapter 31 item ②"
+  },
+  {
+   "id": "CAM-328",
+   "test": "tests/test_cam_k5c_0178.py::test_overhang_deflection_by_hand",
+   "category": "must",
+   "title": {
+    "zh": "悬伸让刀悬臂梁估算",
+    "en": "Overhang deflection by the cantilever formula"
+   },
+   "source": "CAM 书 31 章④ / CAM book chapter 31 item ④"
   }
  ]
 }

@@ -33,7 +33,7 @@ def rows() -> list[dict]:
     t = _table()
     src = {s["key"]: s["title"] for s in t["sources"]}
     return [{"key": r["key"], "material": r["material"], "material_cn": r.get("material_cn", ""), "kc11_mpa": r["kc11_MPa"],
-             "mc": r["mc"], "iso_group": r.get("iso_group", ""),
+             "mc": r["mc"], "iso_group": r.get("iso_group", ""), "e_mpa": r.get("E_MPa"), "fp_fc": r.get("fp_fc"),
              "source": "；".join(src[k] for k in str(r["src"]).split("+") if k in src)} for r in t["rows"]]
 
 
