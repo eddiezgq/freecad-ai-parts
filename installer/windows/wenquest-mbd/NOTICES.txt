@@ -26,6 +26,12 @@ This installer contains the components below, each distributed under its own lic
    jsonschema, pyyaml, httpx, anthropic, cryptography and their dependencies); see each package's dist-info folder under
    bin\Lib\site-packages for its license.
 
+FFmpeg n8.1（导出动画）：BtbN/FFmpeg-Builds 的 LGPL 静态版，未经修改，作为单独程序调用、不链接；许可证 GNU LGPL 2.1 或更新版本，
+见 Mod\FreeCADAIParts\lib\third_party\ffmpeg 下的 LICENSE.txt、SOURCE.txt；源码 https://ffmpeg.org 、https://github.com/BtbN/FFmpeg-Builds
+FFmpeg n8.1 (animation export): unmodified LGPL static build from BtbN/FFmpeg-Builds, run as a separate program, not linked; GNU LGPL 2.1
+or later, see LICENSE.txt and SOURCE.txt under Mod\FreeCADAIParts\lib\third_party\ffmpeg; source at https://ffmpeg.org and
+https://github.com/BtbN/FFmpeg-Builds
+
 数据：装配体模型和计算结果只在你的电脑上。使用 AI 挑运动副或解释结果（专业版）时，只把零件名称、体积和程序找出的候选运动副清单，
 或计算结果的摘要，发给你选择的 AI 服务（DeepSeek 或 Claude），不发模型文件。
 Data: assembly models and results stay on your computer. When you use AI joint selection or explanation (Pro), only part

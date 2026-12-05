@@ -70,8 +70,37 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "工作台安装失败" }
 } finally { Pop-Location }
 
-# 4. 冒烟检查：在别的目录，从包里导入，找到 CalculiX，选型校验跑一道 golden 题
+# 3b. ffmpeg（导出动画用，ADR-0175）：BtbN 的 LGPL 静态版，核对同一发布里的 checksums.sha256，
+#     放进 lib\third_party\ffmpeg\bin（单独进程调用、不链接）。问渠多体动力学与完整版带，有限元、CAM 版不带
 $lib = Join-Path $app "Mod\FreeCADAIParts\lib"
+if ($Edition -eq "full" -or $Edition -eq "mbd") {
+  $ffName = "ffmpeg-n8.1-latest-win64-lgpl-8.1.zip"
+  $ffRel = Invoke-RestMethod -ErrorAction Stop -Headers $headers "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
+  $ffAsset = $ffRel.assets | Where-Object { $_.name -eq $ffName }
+  $ffSums = $ffRel.assets | Where-Object { $_.name -eq "checksums.sha256" }
+  if (-not $ffAsset -or -not $ffSums) { throw "BtbN/FFmpeg-Builds 的 latest 发布里没有 $ffName 或 checksums.sha256" }
+  $ffZip = Join-Path $Work $ffName
+  Invoke-WebRequest -ErrorAction Stop -UseBasicParsing $ffAsset.browser_download_url -OutFile $ffZip
+  $sums = [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -ErrorAction Stop -UseBasicParsing $ffSums.browser_download_url).Content)
+  $ffExpected = ($sums -split "`n" | Where-Object { $_ -match [regex]::Escape($ffName) } | Select-Object -First 1) -split "\s+" | Select-Object -First 1
+  $ffActual = (Get-FileHash $ffZip -Algorithm SHA256).Hash
+  if (-not $ffExpected -or $ffActual -ne $ffExpected.ToUpper()) { throw "ffmpeg SHA-256 不符：期望 $ffExpected，实际 $ffActual" }
+  $ffUnpack = Join-Path $Work "ffmpeg"
+  if (Test-Path $ffUnpack) { Remove-Item -Recurse -Force -ErrorAction Stop $ffUnpack }
+  & 7z x $ffZip "-o$ffUnpack" -y | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "ffmpeg 解压失败" }
+  $ffExe = Get-ChildItem $ffUnpack -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+  $ffLic = Get-ChildItem $ffUnpack -Recurse -Filter LICENSE.txt | Select-Object -First 1
+  $ffDest = Join-Path $lib "third_party\ffmpeg\bin"
+  New-Item -ItemType Directory -Force -Path $ffDest -ErrorAction Stop | Out-Null
+  Copy-Item -ErrorAction Stop $ffExe.FullName $ffDest
+  if ($ffLic) { Copy-Item -ErrorAction Stop $ffLic.FullName (Join-Path $lib "third_party\ffmpeg\LICENSE.txt") }
+  $ffInfo = "$ffName`nSHA-256 $ffActual`n$($ffRel.name)`nsource: https://github.com/BtbN/FFmpeg-Builds (LGPL build of FFmpeg n8.1, https://ffmpeg.org)"
+  [IO.File]::WriteAllText((Join-Path $lib "third_party\ffmpeg\SOURCE.txt"), $ffInfo, (New-Object Text.UTF8Encoding $false))
+  Write-Host "ffmpeg 核对通过：$ffActual（$($ffRel.name)）"
+}
+
+# 4. 冒烟检查：在别的目录，从包里导入，找到 CalculiX，选型校验跑一道 golden 题
 $probe = @"
 import sys; sys.path.insert(0, sys.argv[1])
 import engine.rules, freecad_addon.gui
@@ -90,6 +119,11 @@ if sys.argv[2] == 'cam':
     from analysis.cam import machine_sim, postproc
     from freecad_addon.core import cam_study
     print('cam', machine_sim.__file__, sorted(postproc.POSTS))
+if sys.argv[2] in ('mbd', 'full'):
+    from freecad_addon.core import mbd_video as MV
+    ff = MV.find_ffmpeg(); assert ff and ff.startswith(sys.argv[1]), ff
+    enc = MV.pick_encoder(MV.encoders(ff)); assert enc, 'ffmpeg 没有可用的编码器'
+    print('ffmpeg', ff, 'encoder', enc)
 if sys.argv[2] == 'mbd':
     import fmpy, scipy
     from analysis.mbd.dae import run as R
