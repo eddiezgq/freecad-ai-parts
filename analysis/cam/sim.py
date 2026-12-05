@@ -91,6 +91,11 @@ def parse(text, m):
     else:
         st["pos"] = [0.0, 0.0, _zhome(m, None)]
     moves, warns, tools, tool_changes = [], [], [], []
+    if m.get("home_z_unknown"):                     # 书 2 章②：起点、G28 的程序 Z 实际是 Z 上限 − 刀长 − 工件零点 Z，缺数据只能按 Z 上限估
+        warns.append({"line": None, "level": "unknown",
+                      "text": "起点和回参考点（G28）的程序 Z 按机床 Z 行程上限估：实际是 Z 上限 − 刀长 − 工件零点 Z，"
+                              "作业没给工件零点（machine_sim.work_offset_mm）、刀长（tools.*.length_mm）或机床没写基准点，"
+                              "从起点下到第一个刀位那一段的碰撞和空走时间没按实际算"})
     rpm_req = 0.0
     cyc = None
     lines = text.splitlines()
@@ -141,7 +146,8 @@ def parse(text, m):
                     pieces.append((p0, p1, (p1[0] / r, p1[1] / r, 0.0)))
                 da, db = a0[0], b0[0]
             moves.append(dict(t=t, a=(da, 0.0, a0[2]), b=(db, 0.0, b0[2]), line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"],
-                              css=None, rpm=st["rpm"], smax=st["smax"], spin=st["spin"], mill=_mill_kind(st["mt"]),
+                              css=None, rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False), cool=st.get("cool", False),
+                              wcs=st.get("wcs"), tlo=st.get("tlo"), mill=_mill_kind(st["mt"]),
                               pieces=pieces, **kw))
             st["pos"] = list(b0)
             return
@@ -180,7 +186,8 @@ def parse(text, m):
             if st.pop("stop_next", False):
                 kw = {**kw, "stop_before": True}
             moves.append(dict(t=t, a=aw, b=bw, line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], css=st["css"],
-                              rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False), **kw))
+                              rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False),
+                              cool=st.get("cool", False), wcs=st.get("wcs"), tlo=st.get("tlo"), **kw))
         st["pos"] = list(b_mach)
 
     known = G_KNOWN | (G_KNOWN_LATHE if lathe else G_KNOWN_MILL)
@@ -313,9 +320,15 @@ def parse(text, m):
                 tilt_line = True
             elif gg == 43.4 and not lathe:           # 刀尖跟随（RTCP，ADR-0106 C3a）：X Y Z 是刀尖的工件坐标，回转轴字定刀轴
                 st["rtcp"] = True
+                st["tlo"] = int(w["H"]) if "H" in w else st.get("tlo")
                 st["approach"] = True                    # 从机床 Z 原点到第一个刀位：数控系统按刀尖跟随走，整机仿真不逐点查
             elif gg == 49 and not lathe:
                 st["rtcp"] = False
+                st["tlo"] = None
+            elif gg == 43 and not lathe:                 # 长度补偿号（书 28 章②：回读要比得出 H 写错、G43 漏了）
+                st["tlo"] = int(w["H"]) if "H" in w else st.get("tlo")
+            elif gg in (54, 55, 56, 57, 58, 59):
+                st["wcs"] = int(gg)
             elif gg == 69 and not lathe:
                 if st["frame"] is not None:
                     o0, R0 = st["frame"]
@@ -385,6 +398,10 @@ def parse(text, m):
             st["ccw"] = 4 in mc                     # 主轴反转：顺逆铣对调（书 10 章④）
         if 5 in mc:
             st["spin"] = False
+        if 7 in mc or 8 in mc:                         # 冷却（书 28 章②）
+            st["cool"] = True
+        if 9 in mc:
+            st["cool"] = False
         if lathe and any(x in g for x in (70, 71, 76)):     # 车削固定循环：按 paths 里的展开规则展开（与出刀路同一套）
             P_ = int(w.get("P", 0))
             x0, z0 = st["pos"][0], st["pos"][2]
@@ -1004,6 +1021,8 @@ def machine_checks(parsed, m):
             continue                                     # 倾斜面上的移动：直线轴超程由整机仿真按回转后的机床坐标查
         for name, i, (lo, hi) in axes:
             v = mv["b"][i]
+            if name == "Z" and m.get("home_z") and (mv.get("home") or any(abs(v - h) < 1e-6 for h in m["home_z"].values())):
+                continue                                 # 停在回参考点：机床 Z 就在行程上限（程序 Z 按刀长、工件零点算出来的，书 2 章②）
             if (v < lo - 1e-6 or v > hi + 1e-6) and (name, mv["line"]) not in seen:
                 seen.add((name, mv["line"]))
                 out.append({"line": mv["line"], "level": "error",

@@ -120,11 +120,30 @@ def _on_line(p, a, b) -> float:
 
 
 def _on_arc(p, a, mv) -> float:
+    """点到圆弧的偏差：半径差 + 是否落在从起点按转向扫到终点的那一段上（书 3 章⑦：原来只比半径，G02 写成 G03 走圆的另一边也算对）。
+    落在扫过的弧外，按到两端点较近的距离算"""
     i, j, k = (0, 1, 2) if mv["plane"] == "XY" else (0, 2, 1)
     c = mv["c"]
+    b = mv["b"]
     r = math.hypot(a[i] - c[0], a[j] - c[1])
     rp = math.hypot(p[i] - c[0], p[j] - c[1])
-    return abs(rp - r) + (abs(p[k] - a[k]) if mv["plane"] == "XZ" else 0.0)
+    dev = abs(rp - r) + (abs(p[k] - a[k]) if mv["plane"] == "XZ" else 0.0)
+    if r < 1e-9 or rp < 1e-9:
+        return dev
+    sgn = -1.0 if mv["cw"] else 1.0
+    if mv["plane"] == "XZ":                       # XZ 平面（G18）：从 +Y 往下看，(X, Z) 的转向与 (Z, X) 相反
+        sgn = -sgn
+
+    def ang(q):
+        return math.atan2(q[j] - c[1], q[i] - c[0])
+    a0 = ang(a)
+    sweep = (sgn * (ang(b) - a0)) % (2 * math.pi)
+    if sweep < 1e-9:                              # 整圆
+        return dev
+    tp = (sgn * (ang(p) - a0)) % (2 * math.pi)
+    if tp <= sweep + 1e-6 / max(r, 1e-6) or tp >= 2 * math.pi - 1e-6 / max(r, 1e-6):
+        return dev
+    return min(math.dist(p, a), math.dist(p, b))
 
 
 def compare(text: str, lathe: bool, machine: dict, own_text: str | None = None) -> dict:
