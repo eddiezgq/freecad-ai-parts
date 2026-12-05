@@ -583,8 +583,10 @@ def _has_generated(node: taxonomy.Node) -> bool:
 
 def _generated_here(node: taxonomy.Node) -> bool:
     """结构件、夹具元件节点（及只含这些的上级节点）：零件按尺寸当场生成，不存库，不算“还没有”"""
-    if node.category in ("structural", "fixture_element"):
+    if node.category == "structural":
         return True
+    if node.category == "fixture_element":       # 只能从目录入库的种类（钻套、紧固件、零点等，ADR-0177）不能按尺寸生成
+        return node.key.split("/")[0] not in fixture_form.CATALOG_ONLY
     return bool(node.children) and node.category is None and all(_generated_here(c) for c in node.children)
 
 

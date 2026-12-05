@@ -58,3 +58,17 @@ def test_fixtures_list_without_errors():
     assert {r.category for r in rows(FIX)} >= {"servo_motor", "reducer", "drive"}
     for comp in FIX:
         assert detail(comp)["id"] == comp["id"]
+
+
+def test_detail_shows_port_coordinate_lists():
+    """端口里的坐标表（positions_mm）不是 param-value：详情照样能显示（A3 第 2 批 T 形螺栓、钻套、定位销都有）。"""
+    import json
+    from pathlib import Path
+
+    from freecad_addon.core import browser as B
+
+    lib = Path(__file__).parents[1] / "data" / "library" / "fixture_element"
+    c = json.loads((lib / "fixture_element.norelem-normelemente-gmbh-co-kg.07040-18100.json").read_text(encoding="utf-8"))
+    d = B.detail(c)
+    spec = {x["name"]: x["value"] for x in d["ports"][0]["spec"]}
+    assert spec["positions_mm"] == "(0, 0)" and spec["slot_width_mm"] == "18 mm" and spec["thread"] == "M16"

@@ -1,0 +1,280 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 30.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 38.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 30.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.08920-l1100x28",
+  "license": "params-only",
+  "model": "08920-L1100X28",
+  "note": "参数取自厂商公开数据表 src-norelem-08920-l-push-in-drill-bushes-din173（ADR-0040），对照原页图像逐行核对（ingest/norelem_v2.py）；medium；外圆 D2 按 m6 装进衬套（另购），用钻套螺钉或压板锁住（另购）",
+  "params": {
+    "bushing_bore_diameter_mm": {
+      "confidence": 1.0,
+      "method": "manual",
+      "nominal": 11.0,
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”；内孔 D1 公差带 F7（第 1 页图：D1 注 F7，D2 注 m6，“↗ ØT1 A”，肩部直径 D3、肩部厚 L2），上下偏差按 ISO 286-2 查",
+        "page": 5
+      },
+      "tol_lower": 0.016,
+      "tol_upper": 0.034
+    },
+    "bushing_bore_fit": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“第 1 页图：D1 注 F7，D2 注 m6，“↗ ØT1 A”，肩部直径 D3、肩部厚 L2”",
+        "page": 1
+      },
+      "value": "F7"
+    },
+    "bushing_head_diameter_mm": {
+      "condition": "D3",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”",
+        "page": 5
+      },
+      "value": 30.0
+    },
+    "bushing_head_thickness_mm": {
+      "condition": "L2",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”",
+        "page": 5
+      },
+      "value": 10.0
+    },
+    "bushing_length_mm": {
+      "condition": "L1",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”",
+        "page": 5
+      },
+      "value": 28.0
+    },
+    "bushing_outer_diameter_mm": {
+      "confidence": 1.0,
+      "method": "manual",
+      "nominal": 18.0,
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”；外圆 D2 公差带 m6（第 1 页图：D1 注 F7，D2 注 m6，“↗ ØT1 A”，肩部直径 D3、肩部厚 L2），上下偏差按 ISO 286-2 查",
+        "page": 5
+      },
+      "tol_lower": 0.007,
+      "tol_upper": 0.018
+    },
+    "bushing_outer_fit": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“第 1 页图：D1 注 F7，D2 注 m6，“↗ ØT1 A”，肩部直径 D3、肩部厚 L2”",
+        "page": 1
+      },
+      "value": "m6"
+    },
+    "coaxiality_mm": {
+      "condition": "数据表图注外圆对内孔的跳动 T1（“↗ ØT1 A”）；跳动不小于同轴度，按同轴度上限记",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”",
+        "page": 5
+      },
+      "value": 0.02
+    },
+    "element_kind": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页标题“08920_L Push-in drill bushes, DIN 173, part 1, Form L”",
+        "page": 1
+      },
+      "value": "drill_bushing_renewable"
+    },
+    "height_mm": {
+      "condition": "外形 = L1 + L2",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”",
+        "page": 5
+      },
+      "value": 38.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）"
+      },
+      "value": "contact"
+    },
+    "length_mm": {
+      "condition": "外形 = D3",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”",
+        "page": 5
+      },
+      "value": 30.0
+    },
+    "material": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“Material: Special steel”",
+        "page": 1
+      },
+      "value": "steel"
+    },
+    "width_mm": {
+      "condition": "外形 = D3",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”",
+        "page": 5
+      },
+      "value": 30.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "locating_bore_diameter_mm": {
+          "confidence": 1.0,
+          "method": "manual",
+          "nominal": 18.0,
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+            "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 5 页原文“08920-L1100X28 L 11 18 28 medium 30 D1+0,5 3 10 4 12 6 0,02 0,005 2 8,5 20 24”；外圆 D2 公差带 m6（第 1 页图：D1 注 F7，D2 注 m6，“↗ ØT1 A”，肩部直径 D3、肩部厚 L2），上下偏差按 ISO 286-2 查",
+            "page": 5
+          },
+          "tol_lower": 0.007,
+          "tol_upper": 0.018
+        },
+        "locating_fit": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-08920-l-push-in-drill-bushes-din173",
+            "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“第 1 页图：D1 注 F7，D2 注 m6，“↗ ØT1 A”，肩部直径 D3、肩部厚 L2”",
+            "page": 1
+          },
+          "value": "m6"
+        },
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "外圆装进衬套（m6）"
+          },
+          "value": "pin"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "外圆装进衬套（m6）"
+          },
+          "value": "mount"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

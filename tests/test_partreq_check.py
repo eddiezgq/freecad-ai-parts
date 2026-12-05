@@ -99,12 +99,15 @@ def test_model_inside_tolerance_is_accepted():
 
 def test_fit_not_in_table_is_unknown_and_conflict_is_fail():
     d = doc()
-    d["characteristics"][0]["fit"] = "F7"                           # 程序表里没收
+    d["characteristics"][0]["fit"] = "G7"                           # 程序表里没收（F7 在 A3 PR③ 收进了 ISO 286 表）
     d["characteristics"][1]["upper_mm"], d["characteristics"][1]["lower_mm"] = 0.03, 0.0  # Ø32 H7 是 +0.025/0
     r = check(d)
     st = {f.message.split("：")[0]: f.status for f in res(r, "partreq_fit_codes").findings}
-    assert st["特性 h1（球标 1）Ø35 F7"] == "unknown"
+    assert st["特性 h1（球标 1）Ø35 G7"] == "unknown"
     assert st["特性 h2（球标 2）Ø32 H7"] == "fail"
+    d["characteristics"][0]["fit"] = "F7"                           # 收进表以后能查到，不再是“不知道”
+    st = {f.message.split("：")[0]: f.status for f in res(check(d), "partreq_fit_codes").findings}
+    assert st["特性 h1（球标 1）Ø35 F7"] == "pass"
 
 
 def test_ids_refs_values():
