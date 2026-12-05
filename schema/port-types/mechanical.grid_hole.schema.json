@@ -157,9 +157,20 @@
               "required": [
                 "condition"
               ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
             }
           ],
-          "description": "grid：孔距公差（± 的半值，如 40 ± 0.01 写 0.01；ADR-0177）"
+          "description": "grid：任意两孔之间的孔距偏差不超过 ± 这个值（半值，如 ±0.01 写 0.01；ADR-0177）。厂商只给相邻孔距公差、没说不累积时不要填数，写在 condition 里"
         }
       },
       "additionalProperties": false,

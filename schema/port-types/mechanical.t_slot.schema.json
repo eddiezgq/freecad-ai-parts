@@ -82,8 +82,23 @@
           "description": "槽宽公差带（如 H8、H12）"
         },
         "slot_pitch_mm": {
-          "$ref": "../common/param-value.schema.json#/$defs/number",
-          "description": "slot：相邻两槽的中线距离"
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          ],
+          "description": "slot：相邻两槽的中线距离（> 0）"
         },
         "slot_count": {
           "$ref": "../common/param-value.schema.json#/$defs/integer",
@@ -126,9 +141,20 @@
               "required": [
                 "condition"
               ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
             }
           ],
-          "description": "slot：槽距公差（± 的半值）"
+          "description": "slot：任意两槽中线距离的偏差不超过 ± 这个值（半值）。厂商只给相邻槽距公差、没说不累积时不要填数，写在 condition 里"
         },
         "slot_head_width_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
@@ -141,6 +167,25 @@
         "slot_depth_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "slot：槽总深（ISO 299 的 h，定螺栓长度）"
+        },
+        "slot_length_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          ],
+          "description": "slot：槽的可用长度（沿 x）；螺栓沿槽方向的跨度不能超过它"
         }
       },
       "additionalProperties": false,

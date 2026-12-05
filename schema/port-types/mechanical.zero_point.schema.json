@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/port-types/mechanical.zero_point.schema.json",
   "title": "零点接口（mechanical.zero_point）",
-  "description": "零点快换系统的连接（ADR-0177 第 7 条）。role = chuck：零点卡盘一侧（机床工作台、基础板上的卡盘）；role = pallet：托盘一侧（拉钉）。端口原点在第一个卡盘或拉钉的中心，axis 指向配合方向。两个 zero_point 端口能连接，要求一个是 chuck、一个是 pallet，系统名、拉钉型号相同，托盘的每个拉钉位置落在卡盘位置上；这些由代码核对（engine/fixture，ADR-0177 PR ②起）。重复定位精度写在这个端口里（它说的是两侧对接的精度）；拉紧力、锁紧保持力写在元件参数里。",
+  "description": "零点快换系统的连接（ADR-0177 第 7 条）。role = chuck：零点卡盘一侧（机床工作台、基础板上的卡盘）；role = pallet：托盘一侧（拉钉）。端口原点在第一个卡盘或拉钉的中心，axis 指向配合方向。两个 zero_point 端口能连接，要求一个是 chuck、一个是 pallet，系统名、拉钉型号相同，托盘的每个拉钉位置落在卡盘位置上；这些由代码核对（engine/fixture，ADR-0177 PR ②起）。重复定位精度写在这个端口里（它说的是两侧对接的精度）；拉紧力、锁紧保持力写在元件参数里。 重复定位精度的转动中心：厂商测重复定位精度时的参考点（一般是基准拉钉或托盘中心），F7 照此取。",
   "x-connects-to": [
     "mechanical.zero_point"
   ],
@@ -174,7 +174,7 @@
               }
             }
           ],
-          "description": "绕 z 的角度重复定位精度"
+          "description": "绕 z 的角度重复定位精度：± 的半值（厂商写全范围时填一半）"
         },
         "position_tolerance_mm": {
           "allOf": [
@@ -185,9 +185,20 @@
               "required": [
                 "condition"
               ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
             }
           ],
-          "description": "多个卡盘（或拉钉）之间的位置度（Ø 公差带直径）"
+          "description": "多个卡盘（或拉钉）之间的位置度（Ø 公差带直径）；多卡盘时 F7 当作托盘面内再加一个半径为一半的圆盘"
         }
       },
       "additionalProperties": false
