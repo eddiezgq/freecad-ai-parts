@@ -117,6 +117,30 @@
       }
     },
     {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "mechanical.zero_point"
+          }
+        }
+      },
+      "then": {
+        "$ref": "port-types/mechanical.zero_point.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "mechanical.t_slot"
+          }
+        }
+      },
+      "then": {
+        "$ref": "port-types/mechanical.t_slot.schema.json"
+      }
+    },
+    {
       "properties": {
         "type": {
           "enum": [
@@ -125,6 +149,8 @@
             "mechanical.flange",
             "mechanical.mount_face",
             "mechanical.grid_hole",
+            "mechanical.zero_point",
+            "mechanical.t_slot",
             "electrical.power_supply",
             "electrical.motor_power",
             "signal.encoder",

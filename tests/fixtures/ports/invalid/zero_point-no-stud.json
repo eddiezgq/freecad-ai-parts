@@ -1,0 +1,47 @@
+{
+  "why": "零点接口要写拉钉型号",
+  "instance": {
+    "id": "zp_chuck",
+    "type": "mechanical.zero_point",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "spec": {
+      "role": {
+        "value": "chuck",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "system_name": {
+        "value": "示例系统",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "positions_mm": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}

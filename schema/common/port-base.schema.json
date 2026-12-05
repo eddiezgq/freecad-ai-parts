@@ -17,6 +17,8 @@
         "mechanical.flange",
         "mechanical.mount_face",
         "mechanical.grid_hole",
+        "mechanical.zero_point",
+        "mechanical.t_slot",
         "electrical.power_supply",
         "electrical.motor_power",
         "signal.encoder",

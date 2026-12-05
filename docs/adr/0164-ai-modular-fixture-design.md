@@ -737,6 +737,24 @@
 | Modular In-Line Clamping System | Mitee-Bite | 机床接口、夹持 | 录入前查 |
 | （文件名写 COP4600 transcript 的那份） | — | — | 内容是 System 3R Matrix，重复 |
 
+#### 九、A3 元件库分方案（2026-12-04 Eddie“按建议”）
+
+查过的资料：DIN 4000-190（夹具，2020）、-191（夹紧元件，2021）、-192（定位元件，2023）、-96（夹紧元件接口编码）——工业界按类定特性表的做法，
+正文付费没拿到，只取思路；Carr Lane、DESTACO 的快速夹钳技术资料（保持力与夹紧力的区别）；Eddie 上传的 System 3R、Fixtureworks、OML 等样本
+（重复定位精度、拉紧力都带条件给）。
+
+1. **分三个 PR**：① 只改格式（ADR-0177）；② 分类树改八大类、旧数据搬到新写法、位置精度换 F7 误差源的转换函数、F3 只认夹紧力、
+   零点与 T 形槽端口的连接核对；③ 逐家查条款入库。F8 条件检查与自锁校核在 A4。
+2. **Eddie 定的三条**：位置精度、带条件的能力用通用的“数或表 + 条件”写法；旧字段搬到新写法，旧写法读到 A4 结束；
+   条款不允许或查不到的厂家只进企业私有库（Eddie 本机），公开库只放条款允许的真实件和标明“演示尺寸”的演示系列。
+3. **施工偏差（写回并告诉 Eddie）**：“数或表 + 条件”落在 `params` 里有名字的参数上（如 `repeatability_mm`、`holding_force_n`，
+   必须写 `condition`），不在组件顶层另加列表。顶层列表要改所有品类共用的组件格式和知识库表结构；有名字的参数在各种类间通用，
+   表达的内容相同，现有的入库把关、完整性检查、复核照旧可用。理由详见 ADR-0177 第 1 条。
+4. **逐家入库的顺序**：诺瑞勒（条款已查）扩到钻套、定位销、快速夹钳、T 形螺栓；System 3R、KIPP、OML、Fixtureworks、UNILOCK、v-tech、
+   Mitee-Bite 逐家查条款；AMF、ZeroClamp 只进企业库。
+5. **验收**：每个 PR 交视频和图、独立审查；最后的演示：FreeCAD 里看八大类分类树，零点卡盘的层、重复定位精度、带条件的拉紧力；
+   快速夹钳显示“只有保持力，夹紧力缺数据”；零点 → 基础 → 定位销三层的精度叠成链进 F7。
+
 #### 出处
 
 - Boyle, Rong, Brown, “A review and analysis of current computer-aided fixture design approaches”, *Robotics and Computer-Integrated Manufacturing* 27(1), 2011：https://strathprints.strath.ac.uk/id/eprint/40415

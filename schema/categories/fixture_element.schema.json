@@ -3,7 +3,7 @@
   "type": "object",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/categories/fixture_element.schema.json",
   "title": "品类：夹具元件（fixture_element）",
-  "description": "由 component.schema.json 按 category 引用（ADR-0164）。孔系组合夹具的元件：基础件、支承件、定位件、压紧件、连接件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。 气动、液压元件（ADR-0164 第 9 节）另有驱动方式、工作压力范围、夹紧力表（压力 × 臂长 → 夹紧力）、行程、转角、液压支撑的承载表；夹紧力不按压力外推。",
+  "description": "由 component.schema.json 按 category 引用（ADR-0164）。孔系组合夹具的元件：基础件、支承件、定位件、压紧件、连接件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。 气动、液压元件（ADR-0164 第 9 节）另有驱动方式、工作压力范围、夹紧力表（压力 × 臂长 → 夹紧力）、行程、转角、液压支撑的承载表；夹紧力不按压力外推。 第 2 版（ADR-0177）：每个元件带装在哪一层（layer）；位置精度（重复定位精度、孔距公差、平面度、平行度、垂直度、同轴度、位置度）与带条件的能力（保持力、拉紧力、锁紧保持力、侧向力、扭矩、倾覆力矩、许用拧紧力矩、夹紧力随力矩、拉紧力随压力）都是有名字的参数，必须写工况 condition；表内插值、不外推；保持力不是夹紧力。",
   "x-key-fields": [
     "element_kind",
     "height_mm"
@@ -40,13 +40,47 @@
                     "hydraulic_block_cylinder",
                     "pneumatic_swing_clamp",
                     "pneumatic_cylinder",
-                    "hydraulic_work_support"
+                    "hydraulic_work_support",
+                    "t_slot_plate",
+                    "tombstone",
+                    "rail",
+                    "zero_point_pallet",
+                    "angle_support",
+                    "riser_5axis",
+                    "locating_disc",
+                    "locating_key",
+                    "mandrel",
+                    "center",
+                    "locating_bush",
+                    "drill_bushing_press_fit",
+                    "drill_bushing_renewable",
+                    "drill_bushing_slip",
+                    "bushing_liner",
+                    "jig_plate",
+                    "boring_support",
+                    "t_slot_bolt",
+                    "t_slot_nut",
+                    "socket_screw",
+                    "washer",
+                    "locating_screw",
+                    "pull_stud",
+                    "hook_clamp",
+                    "eccentric_clamp",
+                    "wedge_clamp",
+                    "clamping_screw",
+                    "low_profile_clamp",
+                    "vise",
+                    "zero_point_chuck",
+                    "indexing_unit",
+                    "multi_clamp_block",
+                    "adapter",
+                    "adjusting_element"
                   ]
                 }
               }
             }
           ],
-          "description": "种类：基础板、基础角铁、方箱；支承块、垫块、可调支承；圆柱定位销、菱形定位销、定位板、V 形块、挡块；压板、侧压器、快速夹钳；连接板；气动、液压：液压转角缸、液压块式缸、气动转角缸、气动直压缸、液压支撑（ADR-0164 第 9 节）"
+          "description": "种类：基础板、基础角铁、方箱；支承块、垫块、可调支承；圆柱定位销、菱形定位销、定位板、V 形块、挡块；压板、侧压器、快速夹钳；连接板；气动、液压：液压转角缸、液压块式缸、气动转角缸、气动直压缸、液压支撑（ADR-0164 第 9 节）。第 2 版（ADR-0177）按八大类加：基础件 T 形槽板、卧加方箱（塔）、导轨、零点托盘；支承件 角度支承、五轴增高模块；定位件 定位盘、定位键、心轴、顶尖、定位衬套；导向件 压装钻套、可换钻套、快换钻套、钻套衬套、钻模板、镗孔支承；紧固件 T 形螺栓、T 形螺母、内六角螺钉、垫圈、定位螺钉、零点拉钉；压紧件 钩形压板、偏心轮、楔块、夹紧螺钉、低矮夹块；组合件 虎钳、零点卡盘、分度回转部件、多件夹紧块；其他件 过渡件、调整件"
         },
         "material": {
           "allOf": [
@@ -265,6 +299,347 @@
         "plunger_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "液压支撑：柱塞直径"
+        },
+        "layer": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "machine_interface",
+                    "zero_point",
+                    "base",
+                    "holding",
+                    "contact"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "装在哪一层（ADR-0177 第 2 条）：机床接口、零点、基础、夹持、接触。只用来算精度链（F7），分类仍按八大类"
+        },
+        "repeatability_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "重复定位精度（零点、虎钳、托盘、可换钻套）。condition 写厂商原文（如“< 0.002”）；F7 当作圆盘半径（ADR-0177 第 3 条）"
+        },
+        "pitch_tolerance_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "孔距、槽距公差：± 的半值（如 40 ± 0.01 写 0.01）"
+        },
+        "flatness_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "工作面（顶面、定位面）的平面度（全值）；按每多长计时另给 tolerance_reference_length_mm"
+        },
+        "parallelism_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "工作面对安装面的平行度（全值）；按每多长计时另给 tolerance_reference_length_mm"
+        },
+        "perpendicularity_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "立面（角铁、方箱侧面）对安装面的垂直度（全值）；按每多长计时另给 tolerance_reference_length_mm"
+        },
+        "tolerance_reference_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "平面度、平行度、垂直度按“每这么长”给时的长度（如 0.01/100 写 100）；不给表示对整个面"
+        },
+        "coaxiality_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "钻套、定位衬套：内孔对外圆的同轴度（Ø 公差带直径）"
+        },
+        "position_tolerance_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "定位孔、钻套孔、零点卡盘、拉钉的位置度（Ø 公差带直径），condition 写相对什么"
+        },
+        "holding_force_n": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "保持力：锁住后能顶住的最大反推力（快速夹钳、断压后自锁的气动液压单元）。不是夹紧力，F3 不用它（ADR-0164 第 12 节四之二）"
+        },
+        "pull_in_force_n": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "零点：拉紧力（把托盘拉向卡盘的力）"
+        },
+        "retention_force_n": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "零点：锁紧后的保持力（断气、断压后靠机械锁住时能承受的力）"
+        },
+        "max_lateral_force_n": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "允许的侧向力上限（转角缸压臂、虎钳活动钳口等）"
+        },
+        "max_torque_nm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "允许的扭矩（零点卡盘绕轴、分度部件）"
+        },
+        "max_moment_nm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "允许的倾覆力矩（零点卡盘、托盘、角铁）"
+        },
+        "max_tightening_torque_nm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "许用拧紧力矩（紧固件、夹紧螺钉、虎钳丝杠）"
+        },
+        "clamping_force_torque_table": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/table"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "夹紧力随拧紧力矩：每行 [拧紧力矩 N·m, 夹紧力 N]（虎钳、夹紧螺钉、压板）。表内插值、不外推（ADR-0177 第 4 条）"
+        },
+        "pull_in_force_table": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/table"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            }
+          ],
+          "description": "零点拉紧力随压力：每行 [压力 MPa, 拉紧力 N]。表内插值、不外推"
+        },
+        "tightening_torque_range_nm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "允许的操作拧紧力矩 [最小, 最大]"
+        },
+        "bushing_bore_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "钻套、衬套：内孔直径（导向刀具的孔），可写名义值 + 上下偏差"
+        },
+        "bushing_bore_fit": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^(JS|js|[A-Za-z])[0-9]{1,2}$"
+                }
+              }
+            }
+          ],
+          "description": "钻套内孔的公差带（如 F7、G6）"
+        },
+        "bushing_outer_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "钻套、衬套：外圆直径（装进钻模板的那段）"
+        },
+        "bushing_outer_fit": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^(JS|js|[A-Za-z])[0-9]{1,2}$"
+                }
+              }
+            }
+          ],
+          "description": "钻套外圆的公差带（如 n6、m6）"
+        },
+        "bushing_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "钻套导向长度"
+        },
+        "thread": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^M[0-9]+(\\.[0-9]+)?(x[0-9]+(\\.[0-9]+)?)?$"
+                }
+              }
+            }
+          ],
+          "description": "紧固件、夹紧螺钉的公称螺纹"
+        },
+        "strength_class": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^[0-9]{1,2}\\.[0-9]$"
+                }
+              }
+            }
+          ],
+          "description": "螺纹紧固件的性能等级（如 8.8、10.9、12.9）"
+        },
+        "t_slot_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "T 形螺栓、T 形螺母、定位键：适配的 T 形槽宽，可写名义值 + 上下偏差"
+        },
+        "rise_angle_deg": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "偏心轮：工作段最大升角（自锁校核用，A4）"
+        },
+        "wedge_angle_deg": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "楔块：楔角（自锁校核用，A4）"
+        },
+        "eccentricity_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "偏心轮：偏心距"
+        },
+        "jaw_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "虎钳：钳口宽度"
+        },
+        "jaw_opening_range_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "虎钳：钳口开口范围 [最小, 最大]"
+        },
+        "zero_point_system": {
+          "$ref": "../common/param-value.schema.json#/$defs/string",
+          "description": "零点系统名（厂商叫法原文，如系列名）"
+        },
+        "pull_stud_type": {
+          "$ref": "../common/param-value.schema.json#/$defs/string",
+          "description": "零点拉钉型号（厂商叫法原文）"
         }
       },
       "additionalProperties": false

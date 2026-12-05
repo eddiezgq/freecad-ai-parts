@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/port-types/mechanical.t_slot.schema.json",
+  "title": "T 形槽连接（mechanical.t_slot）",
+  "description": "T 形槽的连接（ADR-0177 第 7 条）。role = slot：带 T 形槽的面（机床工作台、T 形槽板），槽沿端口坐标系的 x 向，原点在第一条槽的中线上，槽按 slot_pitch_mm 沿 y 排 slot_count 条；role = bolt：用 T 形螺栓或螺母装上去的一面，螺栓位置写在 positions_mm。两个 t_slot 端口能连接，要求一个是 slot、一个是 bolt，槽宽相同，每个螺栓位置落在某条槽的中线上（沿槽可任意）；由代码核对（ADR-0177 PR ②起）。",
+  "x-connects-to": [
+    "mechanical.t_slot"
+  ],
+  "allOf": [
+    {
+      "$ref": "../common/port-base.schema.json"
+    },
+    {
+      "$ref": "../common/port-base.schema.json#/$defs/mechanical"
+    },
+    {
+      "if": {
+        "properties": {
+          "configurable": {
+            "const": true
+          }
+        },
+        "required": [
+          "configurable"
+        ]
+      },
+      "then": {},
+      "else": {
+        "properties": {
+          "spec": {
+            "required": [
+              "role",
+              "slot_width_mm"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "mechanical.t_slot"
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "slot",
+                    "bolt"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "slot：带 T 形槽的面；bolt：用 T 形螺栓、螺母装上去的一面"
+        },
+        "slot_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "T 形槽宽（定位槽宽），可写名义值 + 上下偏差"
+        },
+        "slot_fit": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^(JS|js|[A-Za-z])[0-9]{1,2}$"
+                }
+              }
+            }
+          ],
+          "description": "槽宽公差带（如 H8、H12）"
+        },
+        "slot_pitch_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "slot：相邻两槽的中线距离"
+        },
+        "slot_count": {
+          "$ref": "../common/param-value.schema.json#/$defs/integer",
+          "description": "slot：槽数"
+        },
+        "thread": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "pattern": "^M[0-9]+(\\.[0-9]+)?(x[0-9]+(\\.[0-9]+)?)?$"
+                }
+              }
+            }
+          ],
+          "description": "bolt：T 形螺栓或螺母的螺纹"
+        },
+        "positions_mm": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "各卡盘或拉钉在端口坐标系面内的 [x, y]（mm），第一个为 [0, 0]；由生成器按尺寸算出，不是厂商参数，所以不带出处"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "properties": {
+                  "value": {
+                    "const": "slot"
+                  }
+                }
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "slot_pitch_mm",
+              "slot_count"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "positions_mm"
+                  ]
+                },
+                {
+                  "required": [
+                    "thread"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "properties": {
+                  "value": {
+                    "const": "bolt"
+                  }
+                }
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "positions_mm",
+              "thread"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "slot_pitch_mm"
+                  ]
+                },
+                {
+                  "required": [
+                    "slot_count"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

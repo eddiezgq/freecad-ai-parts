@@ -1,9 +1,9 @@
 {
   "format": "taxonomy/1",
   "id": "fixture",
-  "name": "夹具元件库（孔系组合夹具）",
-  "name_en": "Fixture element library (hole system)",
-  "note": "ADR-0164：孔系组合夹具的元件分类树。叶节点下面按厂商、系列、型号自动分；尺寸由人给、当场生成的元件归在同一叶节点。",
+  "name": "夹具元件库",
+  "name_en": "Fixture element library",
+  "note": "ADR-0164 第 12 节四之一（Eddie 12-03 定）、ADR-0177：按功能分八大类。原“连接件”并入其他件（连接板），液压、气动缸并入组合件；企业自制件不另成类，按功能归类（厂商写企业自己）。叶节点下面按厂商、系列、型号自动分；尺寸由人给、当场生成的元件归在同一叶节点。",
   "nodes": [
     {
       "id": "fx_base",
@@ -40,6 +40,50 @@
             "category": "fixture_element",
             "params": {
               "element_kind": "base_cube"
+            }
+          }
+        },
+        {
+          "id": "fx_t_slot_plate",
+          "name": "T 形槽板",
+          "name_en": "T-slot plates",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "t_slot_plate"
+            }
+          }
+        },
+        {
+          "id": "fx_tombstone",
+          "name": "卧加方箱（塔）",
+          "name_en": "Tombstones",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "tombstone"
+            }
+          }
+        },
+        {
+          "id": "fx_rail",
+          "name": "导轨",
+          "name_en": "Clamping rails",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "rail"
+            }
+          }
+        },
+        {
+          "id": "fx_zero_point_pallet",
+          "name": "零点托盘",
+          "name_en": "Zero-point pallets",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "zero_point_pallet"
             }
           }
         }
@@ -91,6 +135,28 @@
             "category": "fixture_element",
             "params": {
               "element_kind": "hydraulic_work_support"
+            }
+          }
+        },
+        {
+          "id": "fx_angle_support",
+          "name": "角度支承",
+          "name_en": "Angle supports",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "angle_support"
+            }
+          }
+        },
+        {
+          "id": "fx_riser_5axis",
+          "name": "五轴增高模块",
+          "name_en": "5-axis risers",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "riser_5axis"
             }
           }
         }
@@ -155,6 +221,207 @@
               "element_kind": "stop"
             }
           }
+        },
+        {
+          "id": "fx_locating_disc",
+          "name": "定位盘",
+          "name_en": "Locating discs",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "locating_disc"
+            }
+          }
+        },
+        {
+          "id": "fx_locating_key",
+          "name": "定位键",
+          "name_en": "Locating keys",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "locating_key"
+            }
+          }
+        },
+        {
+          "id": "fx_mandrel",
+          "name": "心轴",
+          "name_en": "Mandrels",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "mandrel"
+            }
+          }
+        },
+        {
+          "id": "fx_center",
+          "name": "顶尖",
+          "name_en": "Centers",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "center"
+            }
+          }
+        },
+        {
+          "id": "fx_locating_bush",
+          "name": "定位衬套",
+          "name_en": "Locating bushes",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "locating_bush"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_guide",
+      "name": "导向件",
+      "name_en": "Guiding elements",
+      "children": [
+        {
+          "id": "fx_bushing_press_fit",
+          "name": "压装钻套",
+          "name_en": "Press-fit drill bushings",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "drill_bushing_press_fit"
+            }
+          }
+        },
+        {
+          "id": "fx_bushing_renewable",
+          "name": "可换钻套",
+          "name_en": "Renewable drill bushings",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "drill_bushing_renewable"
+            }
+          }
+        },
+        {
+          "id": "fx_bushing_slip",
+          "name": "快换钻套",
+          "name_en": "Slip drill bushings",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "drill_bushing_slip"
+            }
+          }
+        },
+        {
+          "id": "fx_bushing_liner",
+          "name": "钻套衬套",
+          "name_en": "Bushing liners",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "bushing_liner"
+            }
+          }
+        },
+        {
+          "id": "fx_jig_plate",
+          "name": "钻模板",
+          "name_en": "Jig plates",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "jig_plate"
+            }
+          }
+        },
+        {
+          "id": "fx_boring_support",
+          "name": "镗孔支承",
+          "name_en": "Boring supports",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "boring_support"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_fasten",
+      "name": "紧固件",
+      "name_en": "Fasteners",
+      "children": [
+        {
+          "id": "fx_t_slot_bolt",
+          "name": "T 形螺栓",
+          "name_en": "T-slot bolts",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "t_slot_bolt"
+            }
+          }
+        },
+        {
+          "id": "fx_t_slot_nut",
+          "name": "T 形螺母",
+          "name_en": "T-slot nuts",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "t_slot_nut"
+            }
+          }
+        },
+        {
+          "id": "fx_socket_screw",
+          "name": "内六角螺钉",
+          "name_en": "Socket head screws",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "socket_screw"
+            }
+          }
+        },
+        {
+          "id": "fx_washer",
+          "name": "垫圈",
+          "name_en": "Washers",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "washer"
+            }
+          }
+        },
+        {
+          "id": "fx_locating_screw",
+          "name": "定位螺钉",
+          "name_en": "Locating screws",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "locating_screw"
+            }
+          }
+        },
+        {
+          "id": "fx_pull_stud",
+          "name": "零点拉钉",
+          "name_en": "Zero-point pull studs",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "pull_stud"
+            }
+          }
         }
       ]
     },
@@ -196,6 +463,68 @@
             }
           }
         },
+        {
+          "id": "fx_hook_clamp",
+          "name": "钩形压板",
+          "name_en": "Hook clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "hook_clamp"
+            }
+          }
+        },
+        {
+          "id": "fx_eccentric_clamp",
+          "name": "偏心轮",
+          "name_en": "Eccentric clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "eccentric_clamp"
+            }
+          }
+        },
+        {
+          "id": "fx_wedge_clamp",
+          "name": "楔块",
+          "name_en": "Wedge clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "wedge_clamp"
+            }
+          }
+        },
+        {
+          "id": "fx_clamping_screw",
+          "name": "夹紧螺钉",
+          "name_en": "Clamping screws",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "clamping_screw"
+            }
+          }
+        },
+        {
+          "id": "fx_low_profile_clamp",
+          "name": "低矮夹块",
+          "name_en": "Low-profile clamps",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "low_profile_clamp"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fx_combined",
+      "name": "组合件",
+      "name_en": "Assembled units",
+      "children": [
         {
           "id": "fx_hydraulic_swing_clamp",
           "name": "液压转角缸",
@@ -239,13 +568,57 @@
               "element_kind": "pneumatic_cylinder"
             }
           }
+        },
+        {
+          "id": "fx_vise",
+          "name": "虎钳",
+          "name_en": "Vises",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "vise"
+            }
+          }
+        },
+        {
+          "id": "fx_zero_point_chuck",
+          "name": "零点卡盘",
+          "name_en": "Zero-point chucks",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "zero_point_chuck"
+            }
+          }
+        },
+        {
+          "id": "fx_indexing_unit",
+          "name": "分度回转部件",
+          "name_en": "Indexing units",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "indexing_unit"
+            }
+          }
+        },
+        {
+          "id": "fx_multi_clamp_block",
+          "name": "多件夹紧块",
+          "name_en": "Multi-part clamping blocks",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "multi_clamp_block"
+            }
+          }
         }
       ]
     },
     {
-      "id": "fx_connect",
-      "name": "连接件",
-      "name_en": "Connecting elements",
+      "id": "fx_other",
+      "name": "其他件",
+      "name_en": "Other elements",
       "children": [
         {
           "id": "fx_connection_plate",
@@ -257,13 +630,30 @@
               "element_kind": "connection_plate"
             }
           }
+        },
+        {
+          "id": "fx_adapter",
+          "name": "过渡件",
+          "name_en": "Adapters",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "adapter"
+            }
+          }
+        },
+        {
+          "id": "fx_adjusting_element",
+          "name": "调整件",
+          "name_en": "Adjusting elements",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "adjusting_element"
+            }
+          }
         }
       ]
-    },
-    {
-      "id": "fx_enterprise",
-      "name": "企业自制件",
-      "name_en": "In-house elements"
     }
   ]
 }
