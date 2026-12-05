@@ -743,7 +743,7 @@
               }
             }
           ],
-          "description": "绕安装面法向的角度重复定位精度（单个零点卡盘、单销定位时要），单值、不小于 0"
+          "description": "绕安装面法向的角度重复定位精度：± 的半值（厂商写全范围时填一半）；单个零点卡盘、单销定位时要"
         },
         "flatness_reference_length_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
