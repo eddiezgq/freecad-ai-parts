@@ -1674,7 +1674,8 @@ def _ms(job, tool_rows) -> dict:
     if job.Kind == "mill":
         ms["work_offset_mm"] = [0.0, 0.0, float(job.WorkOffsetZ)]
         if nums:
-            ms["fixtures"] = S.vise_jaws(_js(job, "PartData", {})["stock"], nums[0])
+            ms["fixtures"] = S.vise_jaws(_js(job, "PartData", {})["stock"], nums[0],      # 夹持, 垫铁高, 钳体高（ADR-0178）
+                                         parallel_h=nums[1] if len(nums) > 1 else None, body_h=nums[2] if len(nums) > 2 else None)
     return ms
 
 

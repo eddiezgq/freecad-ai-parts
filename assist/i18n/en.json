@@ -5377,5 +5377,20 @@
 "西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、孔底暂停（CYCLE82）：参数按手册核对之前不出程序，关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）": "Siemens drilling cycles for chip breaking (CYCLE83 VARI=0) and dwell (CYCLE82) are not written yet: no program until the parameters are checked against the manual. Turn off drilling cycles in the post (chip breaking is then expanded with G01), or turn off chip breaking and dwell in FreeCAD (book 12-④)",
 "副主轴过来接料、退回（通道 {} 停在换刀点的 T{}）": "sub-spindle moving in and retracting (channel {} tool T{} parked at its tool-change point)",
 "起点和回参考点（G28）的程序 Z 按机床 Z 行程上限估：实际是 Z 上限 − 刀长 − 工件零点 Z，作业没给工件零点（machine_sim.work_offset_mm）、刀长（tools.*.length_mm）或机床没写基准点，从起点下到第一个刀位那一段的碰撞和空走时间没按实际算": "program Z at the start and at machine home (G28) is estimated as the machine Z travel limit: it is really Z max − tool length − work offset Z, but the job gives no work offset (machine_sim.work_offset_mm), no tool length (tools.*.length_mm) or the machine has no gauge point; collisions and air time from the start down to the first tool position are not computed from the real position",
-"ffmpeg 没有可用的编码器": "ffmpeg has no usable encoder"
+"ffmpeg 没有可用的编码器": "ffmpeg has no usable encoder",
+"夹持太短：卡爪只夹 {} mm，最少 {} mm（作业 min_grip_mm，缺省 8；ADR-0178）": "grip too short: the jaws hold only {} mm, at least {} mm (job min_grip_mm, default 8; ADR-0178)",
+"夹持偏短：卡爪夹 {} mm，不到夹持直径 Ø{} 的一半（{} mm，缺省教学示意值）：夹持力和刚性可能不够，能多夹就多夹（ADR-0178）": "short grip: the jaws hold {} mm, less than half the gripped diameter Ø{} ({} mm, a default teaching value): clamping force and stiffness may not be enough, grip more if you can (ADR-0178)",
+"平口钳只夹 {} mm，最少 {} mm（缺省教学示意值，作业 fixture.vise.min_grip_mm 可改；ADR-0178）": "the vise grips only {} mm, at least {} mm (default teaching value, set fixture.vise.min_grip_mm in the job; ADR-0178)",
+"平口钳的垫铁和钳体没建模：刀具低于毛坯底面 {} mm 的部分没查碰撞（FreeCAD 作业“装夹”写“夹持, 垫铁高, 钳体高”，ADR-0178）": "vise parallels and body are not modelled: the tool goes {} mm below the stock bottom and that part was not checked for collisions (in the FreeCAD job write the fixture as \"grip, parallel height, body height\", ADR-0178)",
+"悬伸 {} mm 是夹持长 {} mm 的 {} 倍（超过缺省教学示意值 {} 倍），没有尾座：工件容易让刀、振动，考虑加尾座（作业写 tailstock: true）或调头装夹（ADR-0178）": "overhang {} mm over a {} mm grip is {}× (more than the default teaching value of {}×) with no tailstock: the part will deflect and chatter; add a tailstock (tailstock: true in the job) or turn it in two setups (ADR-0178)",
+"悬伸 {} mm 的精车让刀没估：材料表没有这种材料的弹性模量 E_MPa（ADR-0178）": "finishing deflection at {} mm overhang not estimated: the material table has no Young's modulus E_MPa for this material (ADR-0178)",
+"悬伸 {} mm 精车让刀估约 {} mm，直径差约 {} mm{}（悬臂梁估算，ADR-0178）": "at {} mm overhang the finishing deflection is about {} mm, a diameter error of about {} mm{} (cantilever estimate, ADR-0178)",
+"悬伸 {} mm 精车让刀约 {} mm，直径差约 {} mm，超过公差 {} 的 1/3{}：加尾座、减小切深或分段车（ADR-0178）": "at {} mm overhang the finishing deflection is about {} mm, a diameter error of about {} mm, more than 1/3 of the tolerance {}{}: add a tailstock, reduce the depth of cut or turn in sections (ADR-0178)",
+"（径向力按主切削力的 {} 倍，缺省教学示意值）": " (passive force taken as {} × the cutting force, a default teaching value)",
+"°/分": "°/min",
+"机床文件没写 C 轴最高{}（或没写出处）：极坐标插补段 C 轴要 {} {}，没和机床能力比（ADR-0178）": "the machine file gives no C-axis maximum {} (or no source): polar interpolation needs {} {} on C, not compared with the machine (ADR-0178)",
+"第 {} 行：极坐标插补 C 轴要 {} {}，机床最高 {} {}——刀心离回转中心太近；让刀路离中心远一些、降进给，或改成 C 分度 + X / Y 走刀（ADR-0178）": "line {}: polar interpolation needs {} {} on C, machine maximum {} {} — the tool centre passes too close to the rotary centre; keep the path farther from the centre, lower the feed, or index C and cut with X / Y (ADR-0178)",
+"第 {} 行：极坐标插补的刀心直线穿过回转中心，C 轴要瞬间转半圈，数控系统会在中心降速或停顿；改成 C 分度 + X / Y 走刀更好（ADR-0178）": "line {}: the polar-interpolation tool-centre line passes through the rotary centre, so C would have to turn half a revolution instantly and the control will slow down or pause at the centre; indexing C and cutting with X / Y is better (ADR-0178)",
+"垫铁": "parallel",
+"钳体": "vise body"
 }

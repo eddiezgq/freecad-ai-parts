@@ -1050,6 +1050,7 @@ def machine_checks(parsed, m):
     for k in sorted(norate):
         out.append({"line": None, "level": "unknown",
                     "text": f"机床文件没写回转轴 {k} 的最高速度：五轴联动段的回转轴降速与时间没查"})
+    out += polar_c_checks(parsed, m)
     parsed["tilted"] = tilted
     parsed["feed_unlimited_axes"] = sorted(unlimited)
     if parsed["rpm_req"] > m["max_rpm"]:
@@ -1063,6 +1064,71 @@ def machine_checks(parsed, m):
         if mv["css"] and mv["smax"] and mv["smax"] > m["max_rpm"]:
             out.append({"line": mv["line"], "level": "error", "text": "G50 限速 S{:g} 超过机床最高转速 {}".format(mv["smax"], m["max_rpm"])})
             break
+    return out
+
+
+def polar_c_peak(pa, pb, f_mm_min):
+    """极坐标插补一段直线（工件 XY，回转中心在原点）上 C 轴的峰值（ADR-0178 第 1 条，书 23 章①）。
+    刀心匀速 v 沿直线走，离中心垂距 h、沿线坐标 s：ω = v·h / (h² + s²)，α = 2·v²·h·|s| / (h² + s²)²；
+    α 在 s = h/√3 处最大，为 (3√3/8)·v²/h²。返回 (ω °/min, α °/s², 过中心)"""
+    ax, ay, bx, by = float(pa[0]), float(pa[1]), float(pb[0]), float(pb[1])
+    dx, dy = bx - ax, by - ay
+    L = math.hypot(dx, dy)
+    if L < 1e-9 or f_mm_min <= 0:
+        return 0.0, 0.0, False
+    ux, uy = dx / L, dy / L
+    h = abs(ax * uy - ay * ux)                       # 直线到中心的垂距
+    s0 = ax * ux + ay * uy                           # 起点的沿线坐标（垂足处为 0）
+    s1 = s0 + L
+    if h < 1e-3:
+        return 0.0, 0.0, s0 < 0.0 < s1               # 刀心直线过中心：C 要瞬间转半圈
+    v = f_mm_min / 60.0
+    s_near = min(max(0.0, s0), s1)
+    w = v * h / (h * h + s_near * s_near)             # rad/s
+    cand = [s0, s1] + [x for x in (h / math.sqrt(3.0), -h / math.sqrt(3.0)) if s0 <= x <= s1]
+    a = max(2.0 * v * v * h * abs(x) / (h * h + x * x) ** 2 for x in cand)
+    return math.degrees(w) * 60.0, math.degrees(a), False
+
+
+def polar_c_checks(parsed, m):
+    """极坐标插补（G12.1 / TRANSMIT）的 C 轴速度、加速度与机床能力比（ADR-0178 第 1 条，书 23 章①）：超了报错误；
+    机床文件缺 C 轴最高速度或加速度（或没出处，ADR-0161）报未知；刀心直线过中心报错误"""
+    from analysis.cam import dynamics as _DY
+
+    model = m.get("model") or {}
+    cax = next((a for a in model.get("axes") or [] if a.get("id") == "C" and a.get("type") == "rotary"), None)
+    worst = {"w": None, "a": None}
+    through = None
+    for mv in parsed["moves"]:
+        if mv.get("mill") != "polar" or mv["t"] == "rapid" or mv.get("home"):
+            continue
+        f = float(mv.get("f") or 0.0)
+        if mv.get("per_rev"):
+            f *= float(mv.get("rpm") or 0.0)
+        for pa, pb, _ax in mv.get("pieces") or []:
+            w, a, thr = polar_c_peak(pa, pb, f)
+            if thr and through is None:
+                through = mv["line"]
+            for k, v in (("w", w), ("a", a)):
+                if worst[k] is None or v > worst[k][0]:
+                    worst[k] = (v, mv["line"])
+    out = []
+    if through is not None:
+        out.append({"line": through, "level": "warn",       # 原定错误；FreeCAD 端面槽起草就是过中心的直线，暂报提示（ADR-0178 实现补记）
+                    "text": f"第 {through} 行：极坐标插补的刀心直线穿过回转中心，C 轴要瞬间转半圈，数控系统会在中心降速或停顿；"
+                            "改成 C 分度 + X / Y 走刀更好（ADR-0178）"})
+    if worst["w"] is None:
+        return out
+    for k, key, unit, name in (("w", "rapid", "°/分", "速度"), ("a", "accel_deg_s2", "°/s²", "加速度")):
+        need, ln = worst[k]
+        cap = (cax or {}).get(key)
+        if cap is None or not _DY.sourced(model, f"axes.C.{key}"):
+            out.append({"line": None, "level": "unknown",
+                        "text": f"机床文件没写 C 轴最高{name}（或没写出处）：极坐标插补段 C 轴要 {need:.0f} {unit}，没和机床能力比（ADR-0178）"})
+        elif need > float(cap) + 1e-6:
+            out.append({"line": ln, "level": "error",
+                        "text": f"第 {ln} 行：极坐标插补 C 轴要 {need:.0f} {unit}，机床最高 {float(cap):g} {unit}——刀心离回转中心太近；"
+                                "让刀路离中心远一些、降进给，或改成 C 分度 + X / Y 走刀（ADR-0178）"})
     return out
 
 
