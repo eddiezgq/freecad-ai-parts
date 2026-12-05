@@ -338,12 +338,20 @@ def from_fctb(bit: dict, number: int, tool_id: str | None = None) -> dict | None
         v = _num(p.get(key))
         if v is not None and v > 0:
             t[field] = v
-    if kind == "bull_endmill":
+    if kind == "bull_endmill":                     # FreeCAD 1.1 叫 CornerRadius（toolbit/migration.py 把旧的 TorusRadius、FlatRadius 迁过去；书 5 章⑤）
+        rc = _num(p.get("CornerRadius")) or _num(p.get("TorusRadius"))
         d, flat = _num(p.get("Diameter")), _num(p.get("FlatRadius"))
-        if d is not None and flat is not None and d / 2 - flat > 0:
-            t["corner_radius_mm"] = round(d / 2 - flat, 6)
+        if rc is None and d is not None and flat is not None and d / 2 - flat > 0:
+            rc = d / 2 - flat
+        if rc is not None and rc > 0:
+            t["corner_radius_mm"] = round(rc, 6)
     if kind == "drill" and _num(p.get("TipAngle")):
         t["tip_angle_deg"] = _num(p.get("TipAngle"))
+    if kind == "chamfer_mill":                     # 倒角刀、V 形刀：FreeCAD 的 CuttingEdgeAngle 是全角，TipDiameter 是刀尖平头直径
+        if _num(p.get("CuttingEdgeAngle")):
+            t["tip_angle_deg"] = _num(p.get("CuttingEdgeAngle"))
+        if _num(p.get("TipDiameter")) is not None:
+            t["tip_diameter_mm"] = _num(p.get("TipDiameter"))
     if _num(p.get("Flutes")):
         t["flutes"] = int(_num(p.get("Flutes")))
     t["source"] = {"kind": "enterprise", "ref": "由 FreeCAD CAM 刀具导入：" + str(bit.get("name") or shape)}

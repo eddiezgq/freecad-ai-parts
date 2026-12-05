@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "name": "60 degree V-bit (FreeCAD 1.1 format)",
+  "shape": "v-bit.fcstd",
+  "parameter": {
+    "CuttingEdgeAngle": "60.0000 °",
+    "CuttingEdgeHeight": "10.0000 mm",
+    "Diameter": "10.0000 mm",
+    "Length": "50.0000 mm",
+    "ShankDiameter": "10.0000 mm",
+    "TipDiameter": "0.2000 mm"
+  },
+  "attribute": {}
+}

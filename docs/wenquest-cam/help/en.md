@@ -164,6 +164,9 @@ Tick "Deviation" to colour the finished stock by its deviation from the part mod
 
 - **Turning tool geometry** (P1 package K3): when the rough turning tool also faces toward the centre, a cutting edge angle below 90° is an error (the main edge cuts into the face). Holder style H is 107.5°. Grooving tool width and corner radius come from the insert in the tool library: a set width that does not match is an error; with a corner radius, side-by-side plunges are spaced by the flat part of the edge and the groove bottom corners take the insert radius (a note). B-axis turning takes its direction from the machine kinematics. Program checks report thread passes that are not on the same helix (cross-threading).
 - **Narrow, deep cuts** (ADR-0176): depth of cut is checked against the tool catalogue together with width of cut — when a segment is narrower than the catalogue's reference width, the allowed depth is raised for equal cut area (catalogue depth × reference width ÷ actual width), up to the tool's flute length. Corner clean-up and rest finishing can take a thin, deep strip; wide and deep cuts are still withheld. Without a flute length such segments are unknown.
+
+
+- **FreeCAD 1.1** (P1 package F): WenQuest CAM 2.5-axis toolpaths work on both FreeCAD 1.0 and 1.1 (the version bundled with WenQuest CAD); importing a FreeCAD 1.1 tool table keeps the corner radius of bull-nose tools and the angle and tip diameter of V-bits and chamfer tools.
 - Do not invent missing data: leave it out. The related checks then report "unknown" instead of "pass".
 
 # Reading the checks

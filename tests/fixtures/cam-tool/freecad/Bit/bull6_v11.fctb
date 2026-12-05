@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "name": "6mm Bullnose (FreeCAD 1.1 format)",
+  "shape": "bullnose.fcstd",
+  "parameter": {
+    "CornerRadius": "1.5000 mm",
+    "CuttingEdgeHeight": "15.0000 mm",
+    "Diameter": "6.0000 mm",
+    "Length": "50.0000 mm",
+    "ShankDiameter": "6.0000 mm"
+  },
+  "attribute": {}
+}

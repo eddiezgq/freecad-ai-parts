@@ -30,13 +30,25 @@ class CamFcError(ValueError):
     pass
 
 
-def _bit(tool: dict):
-    import Path.Tool.Bit as PathToolBit
-
+def _bit(tool: dict, doc=None):
+    """cam-tool/1 刀具 → FreeCAD 刀具。FreeCAD 1.1 换了刀具系统（Path.Tool.toolbit：ToolBit.from_shape_id 再 attach_to_doc），
+    1.0 用 Path.Tool.Bit.Factory；有新的用新的（书 10 章①）。属性按有没有设，圆鼻刀 1.1 叫 CornerRadius、1.0 叫 FlatRadius（书 5 章⑤）"""
     shape = SHAPES.get(tool["kind"])
     if shape is None:
         raise CamFcError(f"刀具 {tool['id']} 的种类 {tool['kind']} 在 2.5 轴铣里还不支持")
-    bit = PathToolBit.Factory.Create(tool["id"], PathToolBit.findToolShape(shape))
+    try:
+        from Path.Tool.toolbit import ToolBit
+    except ImportError:
+        ToolBit = None
+    if ToolBit is not None and hasattr(ToolBit, "from_shape_id"):
+        import FreeCAD
+
+        bit = ToolBit.from_shape_id(shape).attach_to_doc(doc=doc or FreeCAD.ActiveDocument)
+        bit.Label = tool["id"]
+    else:
+        import Path.Tool.Bit as PathToolBit
+
+        bit = PathToolBit.Factory.Create(tool["id"], PathToolBit.findToolShape(shape))
     bit.Diameter = float(tool["diameter_mm"])
     for k, prop in (("flute_length_mm", "CuttingEdgeHeight"), ("overall_length_mm", "Length"),
                     ("shank_diameter_mm", "ShankDiameter"), ("tip_angle_deg", "TipAngle")):
@@ -45,9 +57,21 @@ def _bit(tool: dict):
     if tool["kind"] == "chamfer_mill":           # 倒角刀：FreeCAD 的锥角叫 CuttingEdgeAngle、刀尖平头叫 TipDiameter（缺省 60° / Ø5，不能用缺省）
         bit.CuttingEdgeAngle = float(tool["tip_angle_deg"])
         bit.TipDiameter = float(tool.get("tip_diameter_mm", 0.0))
-    if tool["kind"] == "bull_endmill" and "corner_radius_mm" in tool and hasattr(bit, "FlatRadius"):
-        bit.FlatRadius = float(tool["diameter_mm"]) / 2 - float(tool["corner_radius_mm"])
+    if tool["kind"] == "bull_endmill" and "corner_radius_mm" in tool:
+        if hasattr(bit, "CornerRadius"):
+            bit.CornerRadius = float(tool["corner_radius_mm"])
+        elif hasattr(bit, "FlatRadius"):
+            bit.FlatRadius = float(tool["diameter_mm"]) / 2 - float(tool["corner_radius_mm"])
     return bit
+
+
+def _zigzag_offset(op) -> None:
+    """之字形 + 最后贴壁一圈：FreeCAD 1.1 把 OffsetPattern 改名 ClearingPattern（书 10 章①）"""
+    for name in ("ClearingPattern", "OffsetPattern"):
+        if hasattr(op, name):
+            setattr(op, name, "ZigZagOffset")
+            return
+    raise CamFcError("这个 FreeCAD 版本的工序没有 ClearingPattern / OffsetPattern 属性")
 
 
 def pocket_floors(shape, top: float) -> list[str]:
@@ -221,7 +245,9 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
     import Path.Tool.Controller as PathToolController
     from Path.Base import Drillable
     from Path.Main import Job as PathJob
-    from Path.Op import Adaptive, Drilling, MillFace, PocketShape, Profile, Surface, Waterline
+    from Path.Op import Drilling, MillFace, PocketShape, Profile
+
+    # 曲面、自适应工序用到时再 import（Surface 要 OpenCamLib，没装时连型腔也建不了；书 10 章①）
 
     job = PathJob.Create("Job", [model])
     if stock_box:                                # 倾斜面（ADR-0106 C2a）：真实毛坯（长方体）转到平面坐标里，是斜放的长方体
@@ -250,23 +276,29 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
             op = PocketShape.Create(f"Pocket{len(made) + 1}")
             op.Base = [(jm, floors)]
             op.StepOver = round(float(spec.get("step_over_pct", 40)))
-            op.OffsetPattern = "ZigZagOffset"      # 之字形清中间 + 最后贴壁一圈：直角转角铣到刀具够得着的地方（ADR-0106 Q2 色差图查出来的）
+            _zigzag_offset(op)                     # 之字形清中间 + 最后贴壁一圈：直角转角铣到刀具够得着的地方（ADR-0106 Q2 色差图查出来的）
             if k == "rest":                        # 残料清角：只铣前面工序（同一个 FreeCAD 作业里排在前面的）留下的料（ADR-0106 Q3b）
                 op.UseRestMachining = True
         elif k == "adaptive":                      # 自适应开粗（恒定切宽）：FreeCAD Adaptive，型腔底面内侧
             floors = list(spec.get("faces") or []) or pocket_floors(jm.Shape, top)
             if not floors:
                 raise CamFcError("零件上没有找到型腔底面（朝上、低于顶面的平面）")
+            from Path.Op import Adaptive
+
             op = Adaptive.Create(f"Adaptive{len(made) + 1}")
             op.Base = [(jm, floors)]
             op.Side = "Inside"
             op.StepOver = round(float(spec.get("step_over_pct", 20)))
             op.StockToLeave = float(spec.get("stock_to_leave", 0.0))
         elif k == "surface":                       # 曲面平行精铣（FreeCAD 3D Surface，OCL 投影）：整个零件，行距按残留高度定（ADR-0106 Q3c）
+            from Path.Op import Surface
+
             op = Surface.Create(f"Surface{len(made) + 1}")
             op.StepOver = float(spec["step_over_pct"])
             op.SampleInterval = SURF_SAMPLE
         elif k == "waterline":                     # 曲面等高精铣（FreeCAD Waterline）：要多层模式，采样间距小，等高线才不偏（Q3c 评估）
+            from Path.Op import Waterline
+
             op = Waterline.Create(f"Waterline{len(made) + 1}")
             op.LayerMode = "Multi-pass"
             op.SampleInterval = SURF_SAMPLE
@@ -281,7 +313,7 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
             op.BoundaryShape = "Stock"           # 整个毛坯顶面铣平
             op.ClearEdges = True
             op.StepOver = round(float(spec.get("step_over_pct", 70)))
-            op.OffsetPattern = "ZigZagOffset"    # 之字形 + 最后沿边一圈：只走之字形时边上每两行之间留三角形的料（色差查出来的）
+            _zigzag_offset(op)                   # 之字形 + 最后沿边一圈：只走之字形时边上每两行之间留三角形的料（色差查出来的）
             op.ExtraOffset = float(spec["tool"]["diameter_mm"]) / 2   # 边界往外放一个刀具半径：刀心走到毛坯边上，四个角才铣得到
         elif k == "drill":
             d = float(spec["tool"]["diameter_mm"])
@@ -312,7 +344,7 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
     for spec, op in made:
         n = int(spec["number"])
         if n not in tcs:
-            tc = PathToolController.Create(f"T{n}", _bit(spec["tool"]), n)
+            tc = PathToolController.Create(f"T{n}", _bit(spec["tool"], doc), n)
             tc.SpindleSpeed = float(spec["rpm"])
             tc.HorizFeed = f"{float(spec['feed_mm_min'])} mm/min"
             tc.VertFeed = f"{float(spec.get('plunge_mm_min', spec['feed_mm_min']))} mm/min"
