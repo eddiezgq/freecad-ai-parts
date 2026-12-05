@@ -389,12 +389,14 @@ def _arc(p0, p1, c, cw, f):
     # 折线在真圆弧两侧各偏一半弦高，不再整段落在圆弧里面（外轮廓、绕岛时内接弦切进零件）。两端点仍在圆弧上，首末两段只占半步
     h = abs(sweep) / n
     rr = r * 2.0 / (1.0 + math.cos(h / 2))
+    # 平面圆弧在折线上标出真圆弧（ADR-0180）：后处理打开圆弧时按它写 G02 / G03；别的模块不认这个字段，照旧按折线用
+    tag = {"arc": {"cx": float(c[0]), "cy": float(c[1]), "cw": bool(cw)}} if abs(p1[2] - p0[2]) <= 1e-9 else {}
     out = []
     for i in range(1, n + 1):
         a = a0 + sweep * (i - 0.5) / n
         z = p0[2] + (p1[2] - p0[2]) * (i - 0.5) / n
-        out.append({"t": "feed", "x": c[0] + rr * math.cos(a), "y": c[1] + rr * math.sin(a), "z": z, "f": f})
-    out.append({"t": "feed", "x": p1[0], "y": p1[1], "z": p1[2], "f": f})
+        out.append({"t": "feed", "x": c[0] + rr * math.cos(a), "y": c[1] + rr * math.sin(a), "z": z, "f": f, **tag})
+    out.append({"t": "feed", "x": p1[0], "y": p1[1], "z": p1[2], "f": f, **tag})
     return out
 
 

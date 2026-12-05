@@ -75,6 +75,9 @@ def show(pv: Mapping | None, unit: str = "") -> str:
     """参数值的简短文字：单值、范围（a–b）、名义值加公差、曲线点数。"""
     if not pv:
         return "—"
+    if not isinstance(pv, Mapping):            # 端口里的坐标表（positions_mm 等）是生成器算的，不是 param-value
+        return "；".join("(" + ", ".join(f"{x:g}" for x in p) + ")" if isinstance(p, (list, tuple)) else str(p)
+                        for p in pv) if isinstance(pv, (list, tuple)) else str(pv)
     u = f" {unit}" if unit else ""
     fmt = lambda x: f"{x:g}" if isinstance(x, (int, float)) and not isinstance(x, bool) else str(x)
     if "points" in pv:
@@ -151,6 +154,8 @@ def rows(components: Iterable[Mapping], category: str | None = None, text: str =
 def detail(comp: Mapping) -> dict:
     """组件详情：概要、参数表与端口表，每项带单位、工况、来源与复核状态。"""
     def item(name: str, pv: Mapping) -> dict:
+        if not isinstance(pv, Mapping):
+            return {"name": name, "value": show(pv, unit_of(name)), "condition": "", "source": "按尺寸算出", "review": ""}
         return {"name": name, "value": show(pv, unit_of(name)), "condition": (pv or {}).get("condition", ""),
                 "source": source(pv), "review": review(pv)}
 
@@ -161,8 +166,8 @@ def detail(comp: Mapping) -> dict:
         ports.append({"id": p["id"], "type": p.get("type", ""), "kind": kind, "dir": p.get("dir", ""),
                       "configurable": bool(p.get("configurable")),
                       "spec": [item(n, pv) for n, pv in sorted(p.get("spec", {}).items())]})
-    values = [pv for pv in comp.get("params", {}).values()] + [
-        pv for p in comp.get("ports", []) for pv in p.get("spec", {}).values()]
+    values = [pv for pv in comp.get("params", {}).values() if isinstance(pv, Mapping)] + [
+        pv for p in comp.get("ports", []) for pv in p.get("spec", {}).values() if isinstance(pv, Mapping)]
     docs = sorted({(pv.get("source") or {}).get("doc") for pv in values if (pv.get("source") or {}).get("doc")})
     reviewed = sum(1 for pv in values if pv.get("reviewed"))
     return {"id": comp["id"], "title": f"{comp.get('vendor', '')} {comp.get('model', '')}".strip(),

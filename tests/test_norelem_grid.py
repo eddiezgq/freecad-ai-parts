@@ -25,7 +25,7 @@ LIB = ROOT / "data" / "library" / "fixture_element"
 def test_components_are_valid_and_match_the_library():
     comps, skip = N.build()
     assert len(comps) == 12 and set(skip) == {"01126-21245090", "01126-21645090"}
-    assert {p.name for p in LIB.glob("*.json")} == {f"{c['id']}.json" for c in comps}
+    assert {p.name for p in LIB.glob("*01126-*.json")} == {f"{c['id']}.json" for c in comps}   # 同目录还有第 2 批（norelem_v2）
     for c in comps:
         assert not list(errors("component.schema.json", c)), c["id"]
         saved = json.loads((LIB / f"{c['id']}.json").read_text(encoding="utf-8"))

@@ -22,6 +22,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from analysis.cam import arcfit as _arcfit
 from analysis.cam import fagor, klartext, postcfg
 from analysis.cam import num as numcnc
 from analysis.cam.post import drill_g as _drill_g
@@ -492,7 +493,7 @@ def _mill_moves(op):
                 out += [{"t": "feed", "x": x, "y": y, "z": nd, "f": mv["f"]}, {"t": "rapid", "x": x, "y": y, "z": r}]
                 depth, first = nd, False
             out.append({"t": "rapid", "x": x, "y": y, "z": safe})
-        elif mv["t"] in ("rapid", "feed", "tap"):    # 攻丝不能拆成 G01（主轴要与进给同步），照样写攻丝指令
+        elif mv["t"] in ("rapid", "feed", "tap", "arc"):    # 攻丝不能拆成 G01（主轴要与进给同步），照样写攻丝指令
             out.append(mv)
     return out
 
@@ -757,6 +758,18 @@ def _mill(prog, machine, sim_res, post, dialect):
                 pos = {"x": x, "y": y, "z": sf}
                 mode, last_f = None, None
                 continue
+            if mv["t"] == "arc":                      # 圆弧（ADR-0180）：G02 / G03（西门子 G2 / G3）X Y I J，I J 相对写出来的起点
+                g = ("G2" if sie else "G02") if mv["cw"] else ("G3" if sie else "G03")
+                i, j = _arcfit.ij(mv, (pos["x"], pos["y"]), num)
+                w = [g, f"X{num(mv['x'])}", f"Y{num(mv['y'])}"] + ([f"Z{num(mv['z'])}"] if abs(pos["z"] - mv["z"]) > 5e-4 else [])
+                w += [f"I{i}", f"J{j}"]
+                if mv.get("f") != last_f:
+                    w.append("F" + fnum(mv["f"], 1))
+                    last_f = mv["f"]
+                L.append(" ".join(w))
+                mode = g
+                pos.update(x=mv["x"], y=mv["y"], z=mv["z"])
+                continue
             g = ("G0" if sie else "G00") if mv["t"] == "rapid" else ("G1" if sie else "G01")
             ax = []
             for a in ("x", "y", "z"):
@@ -871,6 +884,15 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                 pos = {"x": mv["x"], "y": mv["y"], "z": sf}
                 last_f = None
                 continue
+            if mv["t"] == "arc":                      # 圆弧（ADR-0180）：CC 绝对圆心 + C 终点、DR− 顺时针 / DR+ 逆时针（平面圆弧，Z 不变）
+                fw = ""
+                if mv.get("f") != last_f:
+                    fw = " F" + fnum(mv["f"], 1)
+                    last_f = mv["f"]
+                body += [f"CC X{h(num(mv['cx']))} Y{h(num(mv['cy']))}",
+                         f"C X{h(num(mv['x']))} Y{h(num(mv['y']))} DR{'-' if mv['cw'] else '+'} R0{fw}"]
+                pos.update(x=mv["x"], y=mv["y"], z=mv["z"])
+                continue
             ax = []
             for a in ("x", "y", "z"):
                 if a in mv and abs(pos[a] - mv[a]) > 5e-4:
@@ -924,6 +946,9 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
         raise ReleaseError("整机仿真不通过，不输出程序（ADR-0104 安全底线第 1 条）")
     cfg = postcfg.resolved(post["cfg"])
     fam = cfg["family"]
+    on, tol = _arcfit.enabled(cfg)
+    if on and kind == "mill":                        # 圆弧（ADR-0180）：与仿真用的程序同一个拟合
+        prog = _arcfit.apply(prog, tol)
     dialect = "fanuc" if fam in ("hnc", "fagor", "num") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
@@ -1040,12 +1065,17 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> 
             if not args or args == [""]:
                 out.append("G69")
                 continue
-            from analysis.cam import tilt
+            from analysis.cam import plane_read, tilt
 
             v = [float(x) if re.fullmatch(r"[-+]?\d+(?:\.\d*)?", x) else None for x in args]
             if args[3] != "57" or any(v[i] is None for i in (4, 5, 6, 7, 8, 9)):
                 raise ReleaseError(f"CYCLE800 回读只认 _MODE = 57：{line}")
-            i, j, k = tilt.euler_zxz(tilt.from_axis_xyz(v[7], v[8], v[9]))
+            R = tilt.from_axis_xyz(v[7], v[8], v[9])
+            try:                                  # 另一套按手册定义的读法核对约定（书 17 章④、29 章②）
+                plane_read.check_same(plane_read.cycle800_axis_frame(v[7], v[8], v[9]), R, line)
+            except plane_read.PlaneReadError as exc:
+                raise ReleaseError(str(exc)) from exc
+            i, j, k = tilt.euler_zxz(R)
             if args[0] == "1":
                 out += ["G91 G28 Z0.0", "G90"]
             out += [f"G68.2 X{v[4]:g} Y{v[5]:g} Z{v[6]:g} I{i:.9f} J{j:.9f} K{k:.9f}", "G53.1"]

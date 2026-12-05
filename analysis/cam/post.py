@@ -400,6 +400,22 @@ def post_mill(prog, machine):
             if cyc is not None:
                 lines.append("G80")
                 cyc = None
+            if mv["t"] == "arc":                          # 圆弧（ADR-0180）：I J 相对写出来的起点
+                from analysis.cam import arcfit
+
+                g = "G02" if mv["cw"] else "G03"
+                i, j = arcfit.ij(mv, (pos["x"], pos["y"]), num)
+                w = [g, "X" + num(mv["x"]), "Y" + num(mv["y"])]
+                if abs(pos.get("z", mv["z"]) - mv["z"]) > 5e-4:
+                    w.append("Z" + num(mv["z"]))
+                w += ["I" + i, "J" + j]
+                if mv.get("f") != last_f:
+                    w.append("F" + num(mv["f"], 1))
+                    last_f = mv["f"]
+                lines.append(" ".join(w))
+                mode = g
+                pos.update(x=mv["x"], y=mv["y"], z=mv["z"])
+                continue
             g = "G00" if mv["t"] == "rapid" else "G01"
             ax = []
             for a in ("x", "y", "z"):

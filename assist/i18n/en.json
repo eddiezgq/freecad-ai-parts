@@ -9,6 +9,8 @@
 "孔底暂停（G82）要用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），或在 FreeCAD 里关掉暂停（书 12-④）": "Dwell at hole bottom (G82) needs a drilling cycle: turn on drilling cycles (cycles.drill) in the post configuration, or turn off the dwell in FreeCAD (book 12-④)",
 "海德汉断屑要用 CYCL DEF 203（Q256）：还没写，不出程序；在 FreeCAD 里关掉断屑（书 12-④）": "Heidenhain chip breaking needs CYCL DEF 203 (Q256), which is not written yet; no program is output. Turn off chip breaking in FreeCAD (book 12-④)",
 "西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、孔底暂停（CYCLE82）：参数按手册核对之前不出程序，关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）": "Siemens drilling cycles for chip breaking (CYCLE83 VARI=0) and dwell (CYCLE82) are not written yet: no program until the parameters are checked against the manual. Turn off drilling cycles in the post (chip breaking is then expanded with G01), or turn off chip breaking and dwell in FreeCAD (book 12-④)",
+"{}{} 的圆弧写法还没做（ADR-0180），请关掉 arcs": "{}{} arc output is not done yet (ADR-0180); switch off arcs",
+"圆弧 {} 前没有 CC 或起点": "Arc {} has no CC or start point before it",
 "sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT、pi": "sin cos tan exp log sqrt abs sign min max atan2, STEP STEP5 HAVSIN IMPACT, pi",
 "{} {}：Fx = {}，Fy = {}，Fz = {} N": "{} {}: Fx = {}, Fy = {}, Fz = {} N",
 "{} ↔ {}，k = {} N/mm，c = {}，L₀ = {} mm，预载 {} N": "{} ↔ {}, k = {} N/mm, c = {}, L₀ = {} mm, preload {} N",
@@ -2692,6 +2694,7 @@
 "补数据（写入企业库）": "Add data (to the company library)",
 "工况（规格书写了就填，如“额定、25 °C”）": "Condition (if the datasheet gives one, e.g. “rated, 25 °C”)",
 "solve：A 要是方阵，B 的行数与 A 相同": "solve: A must be square and B must have as many rows as A",
+"按尺寸算出": "computed from the dimensions",
 "solve：矩阵奇异": "solve: the matrix is singular",
 "contact 只能是 any 或 one：{}": "contact must be any or one: {}",
 "{} 不对：基本尺寸要为正，上偏差不小于下偏差（{}）": "{} is wrong: the nominal size must be positive and the upper deviation not below the lower ({})",
@@ -4254,6 +4257,7 @@
 "定位孔公差带（如 H7）": "Locating bore tolerance (e.g. H7)",
 "定位孔径（mm）": "Locating bore diameter (mm)",
 "定位孔直径不同：孔网 Ø{}，元件 Ø{}": "Locating bore diameters differ: grid Ø{}, element Ø{}",
+"元件定位轴是 {}（压装/过渡配合），要压进铰好的孔里，不是插在孔系上用的": "The element's locating shank is {} (press/transition fit); it is pressed into a reamed hole, not plugged into a hole grid",
 "定位孔直径缺数据，判不了": "Locating bore diameter missing; cannot judge",
 "定位孔直径要小于孔距": "The locating bore must be smaller than the pitch",
 "定位板": "Locating plate",
@@ -5392,5 +5396,6 @@
 "第 {} 行：极坐标插补 C 轴要 {} {}，机床最高 {} {}——刀心离回转中心太近；让刀路离中心远一些、降进给，或改成 C 分度 + X / Y 走刀（ADR-0178）": "line {}: polar interpolation needs {} {} on C, machine maximum {} {} — the tool centre passes too close to the rotary centre; keep the path farther from the centre, lower the feed, or index C and cut with X / Y (ADR-0178)",
 "第 {} 行：极坐标插补的刀心直线穿过回转中心，C 轴要瞬间转半圈，数控系统会在中心降速或停顿；改成 C 分度 + X / Y 走刀更好（ADR-0178）": "line {}: the polar-interpolation tool-centre line passes through the rotary centre, so C would have to turn half a revolution instantly and the control will slow down or pause at the centre; indexing C and cutting with X / Y is better (ADR-0178)",
 "垫铁": "parallel",
-"钳体": "vise body"
+"钳体": "vise body",
+"{}：两套读法的倾斜面不一致（差 {}）——角度约定可能写错了，不出程序": "{}: the two independent readings of the tilted plane disagree (difference {}) — the angle convention may be wrong; no program released"
 }

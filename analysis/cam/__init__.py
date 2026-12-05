@@ -48,6 +48,7 @@ import time
 
 import numpy as np
 
+from analysis.cam import arcfit, post, postcfg, postproc, power, sim
 from analysis.cam import bar as BAR
 from analysis.cam import fixture as FX
 from analysis.cam import holders as H
@@ -55,7 +56,6 @@ from analysis.cam import machine_model as MM
 from analysis.cam import machine_sim as MS
 from analysis.cam import machines as M
 from analysis.cam import paths as P
-from analysis.cam import post, postcfg, postproc, power, sim
 from analysis.cam import toolprops as TP
 from analysis.common import result
 
@@ -218,16 +218,24 @@ def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=Non
 
 
 def _sim_gcode(prog, mach, setup):
-    """仿真用的程序：post.post 的 FANUC 写法；选了后处理时加上配置里会动机床的换刀前后动作、选择停（与正式程序一致，ADR-0106 Q5a）"""
-    g = post.post(prog, mach)
+    """仿真用的程序：post.post 的 FANUC 写法；选了后处理时加上配置里会动机床的换刀前后动作、选择停（与正式程序一致，ADR-0106 Q5a）；
+    配置打开圆弧时，铣削按与正式程序同一个拟合写圆弧（ADR-0180）"""
     ctl = setup.get("post")
+    pc = None
     if ctl:
         try:
             pc = postproc.posts().get(ctl)
         except postcfg.PostConfigError:
             pc = None
-        if pc and (_lathe(mach) and pc["lathe"] or not _lathe(mach) and pc["mill"]):
-            g = postcfg.tool_change_actions(g, postcfg.resolved(pc["cfg"]), mach["kind"] == "lathe")
+        if pc and not (_lathe(mach) and pc["lathe"] or not _lathe(mach) and pc["mill"]):
+            pc = None
+    if pc and not _lathe(mach):
+        on, tol = arcfit.enabled(postcfg.resolved(pc["cfg"]))
+        if on:
+            prog = arcfit.apply(prog, tol)
+    g = post.post(prog, mach)
+    if pc:
+        g = postcfg.tool_change_actions(g, postcfg.resolved(pc["cfg"]), mach["kind"] == "lathe")
     return g
 
 
@@ -253,11 +261,11 @@ def _same_move(x, y, has):
         return False
     if x.get("tool") != y.get("tool"):
         return False
-    if "tlo" in has and x.get("tlo") != y.get("tlo"):
+    if "tlo" in has and x["t"] != "rapid" and x.get("tlo") != y.get("tlo"):   # 长度补偿只比切削段（海德汉换刀即带补偿，换刀后的快移早开不算）
         return False
     if "wcs" in has and (x.get("wcs") or 54) != (y.get("wcs") or 54):
         return False
-    if "cool" in has and bool(x.get("cool")) != bool(y.get("cool")):
+    if "cool" in has and x["t"] != "rapid" and bool(x.get("cool")) != bool(y.get("cool")):   # 冷却只比切削段（开冷却早一段、晚一段不算）
         return False
     if x.get("mill") or y.get("mill"):            # 车铣的动力刀：各家用自己的 M 码、S 字开动力头，回读还不还原（书 28 章④另做），主轴状态不比
         return x["t"] == "rapid" or bool(x.get("per_rev")) == bool(y.get("per_rev")) and _same_feed(x, y)
@@ -284,15 +292,15 @@ def _same_feed(x, y):
 
 def _same_path(a_text, b_text, mach, iso=False):
     """两份程序回读后的刀路是否一致：逐段比类型、终点（容差 1e-3 mm）、刀号、主轴转向与转速、进给与进给方式（书 28 章②）。
-    iso：ISO 家族（FANUC、广数、华中）——回读就是正式程序本身，再比长度补偿号、工件坐标系、冷却、恒线速，
-    正式程序里多出不带小数点、不是 0 的坐标字（按最小设定单位读，Z5 是 0.005 mm）也算不一致。
-    其他家（西门子、海德汉、发格、NUM）的回读是写法换算，这些状态换算时不全还原，各家独立回读另做（书 28 章④）"""
+    回读程序里写了长度补偿、工件坐标系、冷却、恒线速代码的，这几项也比（各家都比；海德汉回读把 TOOL CALL 还原成 G43 H、
+    预设点还原成 G54，书 28 章④）；冷却只比切削段。
+    iso：ISO 家族（FANUC、广数、华中）——正式程序里多出不带小数点、不是 0 的坐标字（按最小设定单位读，Z5 是 0.005 mm）也算不一致"""
     pa = [m for m in sim.parse(a_text, mach)["moves"] if not m.get("home")]
     pb = [m for m in sim.parse(b_text, mach)["moves"] if not m.get("home")]
     if len(pa) != len(pb) or (iso and _no_point(b_text) > _no_point(a_text)):
         return False
     pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
-    has = {k for k, pat in pats.items() if iso and re.search(r"(?<![A-Z\d.])" + pat, b_text)}
+    has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])" + pat, b_text)}
     return all(_same_move(x, y, has) for x, y in zip(pa, pb, strict=True))
 
 

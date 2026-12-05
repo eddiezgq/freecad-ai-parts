@@ -169,7 +169,7 @@ def to_iso(text: str, *, tags: bool = False) -> str:
             else:
                 flat.append(ib)
     put(main)
-    out = ["%", "O0001"]
+    out = ["%", "O0001", "G54"]                  # 海德汉用当前预设点（PRESET）当工件零点，相当于 G54（书 28 章④）
     st = {"z": None, "rpm": 0.0, "cyc": None, "datum": [0.0, 0.0, 0.0]}
     mark, prev = len(out), 0
     for ln, b in flat:
@@ -184,6 +184,7 @@ def to_iso(text: str, *, tags: bool = False) -> str:
         if tm:
             st["tool"] = int(tm.group(1))
             out.append(f"T{int(tm.group(1))} M06")
+            out.append(f"G43 H{int(tm.group(1))}")  # 海德汉 TOOL CALL 自动带上这把刀的长度补偿（书 28 章④：回读还原长度补偿号）
             if tm.group(2):
                 st["rpm"] = float(tm.group(2))
                 out.append(f"S{_f(float(tm.group(2)))}")
@@ -195,9 +196,15 @@ def to_iso(text: str, *, tags: bool = False) -> str:
             continue
         mp = re.fullmatch(rf"PLANE SPATIAL SPA({_NUM}) SPB({_NUM}) SPC({_NUM})(?: TURN)?(?: MB MAX)?(?: FMAX)?(?: SEQ[+-])?", b)
         if mp:                                       # PLANE SPATIAL → G68.2（同一个旋转换成 Z-X-Z 欧拉角）+ G53.1
-            from analysis.cam import tilt
+            from analysis.cam import plane_read, tilt
 
-            i, j, k = tilt.euler_zxz(tilt.from_spatial(*(float(x) for x in mp.groups())))
+            ang = [float(x) for x in mp.groups()]
+            R = tilt.from_spatial(*ang)
+            try:                                     # 另一套按手册定义的读法核对约定（书 17 章④、29 章②）
+                plane_read.check_same(plane_read.spatial_frame(*ang), R, b)
+            except plane_read.PlaneReadError as exc:
+                raise KlartextError(str(exc)) from exc
+            i, j, k = tilt.euler_zxz(R)
             d = st["datum"]
             out += [f"G68.2 X{_f(d[0])} Y{_f(d[1])} Z{_f(d[2])} I{_f(i)} J{_f(j)} K{_f(k)}", "G53.1"]
             continue
@@ -223,6 +230,22 @@ def to_iso(text: str, *, tags: bool = False) -> str:
         if re.fullmatch(r"M\d+", b):
             out.append(f"M{int(b[1:]):02d}")
             continue
+        mcc = re.fullmatch(rf"CC X({_NUM}) Y({_NUM})", b)
+        if mcc:                                      # 圆心（ADR-0180）：只记下，下一段 C 用
+            st["cc"] = (float(mcc.group(1)), float(mcc.group(2)))
+            continue
+        mc = re.fullmatch(rf"C X({_NUM}) Y({_NUM}) DR([+-]) R0(?: F({_NUM}))?", b)
+        if mc:                                       # 圆弧 → G02 / G03 X Y I J（I J 相对当前写出来的位置，与 FANUC 同义）
+            if st.get("cc") is None or st.get("x") is None or st.get("y") is None:
+                raise KlartextError(f"圆弧 {b!r} 前没有 CC 或起点")
+            x, y = float(mc.group(1)), float(mc.group(2))
+            w = ["G02" if mc.group(3) == "-" else "G03", f"X{_f(x)}", f"Y{_f(y)}",
+                 f"I{_f(st['cc'][0] - st['x'])}", f"J{_f(st['cc'][1] - st['y'])}"]
+            if mc.group(4):
+                w.append(f"F{_f(float(mc.group(4)))}")
+            out.append(" ".join(w))
+            st["x"], st["y"] = x, y
+            continue
         m = _L.match(b)
         if not m:
             raise KlartextError(f"程序段 {b!r} 回读不认")
@@ -237,8 +260,8 @@ def to_iso(text: str, *, tags: bool = False) -> str:
         else:
             out.append(_l_iso(m))
         for a, v in _LAX.findall(m.group(1)):
-            if a == "Z":
-                st["z"] = float(v)
+            if a in "XYZ":
+                st[a.lower()] = float(v)
     if tags:
         out[mark:] = [f"{x} (#L{prev})" for x in out[mark:]]
     out.append("%")

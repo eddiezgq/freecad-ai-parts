@@ -2852,6 +2852,36 @@
     "en": "Overhang deflection by the cantilever formula"
    },
    "source": "CAM 书 31 章④ / CAM book chapter 31 item ④"
+  },
+  {
+   "id": "CAM-329",
+   "test": "tests/test_cam_plane_read_k5b.py::test_plane_by_hand",
+   "category": "post",
+   "title": {
+    "zh": "倾斜面角度按手册定义手算（海德汉 PLANE SPATIAL、西门子 CYCLE800）",
+    "en": "Tilted-plane angles by hand from the manual definitions (Heidenhain PLANE SPATIAL, Siemens CYCLE800)"
+   },
+   "source": "CAM 书 17 章④ / CAM book chapter 17 item ④"
+  },
+  {
+   "id": "CAM-330",
+   "test": "tests/test_cam_plane_read_k5b.py::test_wrong_convention_stops_release",
+   "category": "post",
+   "title": {
+    "zh": "倾斜面约定写错时回读拦下",
+    "en": "Readback stops a wrong tilted-plane convention"
+   },
+   "source": "CAM 书 29 章② / CAM book chapter 29 item ②"
+  },
+  {
+   "id": "CAM-331",
+   "test": "tests/test_cam_plane_read_k5b.py::test_readback_states_on_other_controls",
+   "category": "post",
+   "title": {
+    "zh": "西门子、海德汉回读比工件坐标系、冷却",
+    "en": "Siemens and Heidenhain readback compares work offset and coolant"
+   },
+   "source": "CAM 书 28 章④ / CAM book chapter 28 item ④"
   }
  ]
 }

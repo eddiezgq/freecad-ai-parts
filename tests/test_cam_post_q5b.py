@@ -114,7 +114,8 @@ def test_klartext_to_iso_units():
               "6 LBL 1", "7 L X+1.5 Y-2.0 R0 FMAX M3", "8 L Z-1.0 R0 F100.0", "9 LBL 0", "10 END PGM 1 MM"]
     t = "\n".join(blocks)
     iso = klartext.to_iso(t)
-    assert iso.split("\n")[2:9] == ["T3 M06", "S1000", "G00 X1.5 Y-2 M03", "G01 Z-1 F100", "G91 G28 Z0.0", "G90", "M30"]
+    assert iso.split("\n")[2:11] == ["G54", "T3 M06", "G43 H3", "S1000", "G00 X1.5 Y-2 M03", "G01 Z-1 F100",   # 预设点 → G54、TOOL CALL 带长度补偿（K5b）
+                                      "G91 G28 Z0.0", "G90", "M30"]
     with pytest.raises(klartext.KlartextError):
         klartext.to_iso("0 BEGIN PGM 1 MM\n1 CALL LBL 9\n2 M30\n3 END PGM 1 MM")
     with pytest.raises(klartext.KlartextError):

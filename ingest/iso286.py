@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+# 只用于查偏差（deviations）的公差带不进 SHAFT_ZONES、HOLE_ZONES，免得改变由偏差反查公差带（match）的结果
 # 名义尺寸分段：大于下限、不大于上限（mm）
 _RANGES = ((3, 6), (6, 10), (10, 18), (18, 30), (30, 50), (50, 80))
 _IT = {  # 标准公差（µm）
@@ -15,7 +16,9 @@ _IT = {  # 标准公差（µm）
 }
 # 轴：基本偏差（µm），g、h 为上偏差 es，k、m 为下偏差 ei
 _SHAFT_ES = {"g": (-4, -5, -6, -7, -9, -10), "h": (0, 0, 0, 0, 0, 0)}
-_SHAFT_EI = {"k": (1, 1, 1, 2, 2, 2), "m": (4, 6, 7, 8, 9, 11)}
+_SHAFT_EI = {"k": (1, 1, 1, 2, 2, 2), "m": (4, 6, 7, 8, 9, 11), "n": (8, 10, 12, 15, 17, 20)}
+# 孔：F 为下偏差 EI（= −f 轴的 es），钻套内孔 F7 用（ADR-0177 第 2 批诺瑞勒数据）
+_HOLE_EI = {"F": (10, 13, 16, 20, 25, 30)}
 _J6 = ((6, -2), (7, -2), (8, -3), (9, -4), (11, -5), (12, -7))  # j6 的 (es, ei)
 SHAFT_ZONES = ("g6", "h5", "h6", "h7", "js6", "j6", "k6", "m6")
 HOLE_ZONES = ("H6", "H7", "H8", "JS7")
@@ -53,6 +56,9 @@ def deviations(zone: str, d_mm: float) -> tuple[float, float] | None:
         return t / 2, -t / 2
     if letter == "H":
         return t, 0
+    if letter in _HOLE_EI:
+        ei = _HOLE_EI[letter][i]
+        return ei + t, ei
     return None
 
 

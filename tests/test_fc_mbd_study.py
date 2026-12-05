@@ -730,3 +730,68 @@ def test_property_group_and_tooltips_follow_english_ui(monkeypatch):
                 assert not has_cjk(o.getDocumentationOfProperty(p)), (o.Name, p, o.getDocumentationOfProperty(p))
     finally:
         App.closeDocument(doc.Name)
+
+
+def _fixed_texts(root):
+    """窗口里的固定文字：标题、分组、按钮、标签、输入框灰色提示、提示、表头、下拉项"""
+    from PySide import QtWidgets
+
+    out = [root.windowTitle()]
+    for w in root.findChildren(QtWidgets.QWidget):
+        if isinstance(w, QtWidgets.QGroupBox):
+            out.append(w.title())
+        elif isinstance(w, (QtWidgets.QPushButton, QtWidgets.QCheckBox, QtWidgets.QLabel)):
+            out.append(w.text())
+        elif isinstance(w, QtWidgets.QLineEdit):
+            out.append(w.placeholderText())
+        elif isinstance(w, QtWidgets.QTableWidget):
+            out += [w.horizontalHeaderItem(c).text() for c in range(w.columnCount()) if w.horizontalHeaderItem(c)]
+        elif isinstance(w, QtWidgets.QComboBox):
+            out += [w.itemText(k) for k in range(w.count())]
+        out.append(w.toolTip())
+    return [t for t in out if t]
+
+
+def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
+    """0.7.5 第 1 条：英文界面下面板和标记点对话框的固定文字（含输入框灰色提示）没有中文"""
+    from assist.i18n import has_cjk
+    from freecad_addon.gui import mbd_elements as ME
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    monkeypatch.setenv("FAP_LANG", "en")
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.rtol.placeholderText() == "Default (1e-8; HHT 1e-6)"
+        assert panel.max_step.placeholderText() == "No limit"
+        bad = [t for t in _fixed_texts(panel) if has_cjk(t)]
+        assert not bad, bad
+        dlg = ME.MarkerDialog(panel, "M1", [("Punch", "Punch")])
+        bad = [t for t in _fixed_texts(dlg) if has_cjk(t)]
+        assert not bad, bad
+        dlg.show()
+        assert dlg.width() <= 600, dlg.width()
+        dlg.close()
+    finally:
+        panel.close()
+        panel.deleteLater()
+
+
+def test_wheel_over_plot_scrolls_panel(gui):
+    """0.7.5 第 5 条：鼠标停在曲线图上滚轮也能滚动面板（图不吃滚轮事件）"""
+    from PySide import QtCore, QtGui
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    panel = MbdAssemblyPanel()
+    try:
+        canvas = panel.plot
+        if canvas is None:
+            pytest.skip("没有 matplotlib")
+        ev = QtGui.QWheelEvent(QtCore.QPointF(5, 5), QtCore.QPointF(5, 5), QtCore.QPoint(0, 0), QtCore.QPoint(0, -120),
+                               QtCore.Qt.NoButton, QtCore.Qt.NoModifier, QtCore.Qt.NoScrollPhase, False)
+        ev.accept()
+        canvas.wheelEvent(ev)
+        assert not ev.isAccepted()
+    finally:
+        panel.close()
+        panel.deleteLater()
