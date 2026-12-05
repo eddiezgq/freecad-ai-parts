@@ -17,6 +17,9 @@ def dims(kind):
 
 def test_every_tree_leaf_maps_to_a_kind_and_every_kind_has_a_form():
     assert set(F.KINDS.values()) == set(E.KINDS) and set(F.DIMENSIONS) == set(E.KINDS)
+    # 其余叶节点只能从目录入库（ADR-0177）：没有生成器，也不在表单里
+    assert set(F.KINDS) | set(F.CATALOG_ONLY) == set(F._LEAVES) and not set(F.KINDS) & set(F.CATALOG_ONLY)
+    assert not set(F.CATALOG_ONLY.values()) & set(E.KINDS)
 
 
 def test_form_to_tool_args():
