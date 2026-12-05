@@ -17,8 +17,8 @@
    },
    "machine_sim": {
     "status": "unknown",
-    "fingerprint": "e5e9530e7cfd2dbc",
-    "samples": 285,
+    "fingerprint": "d1cbbd9eeaa51291",
+    "samples": 281,
     "calibration": {
      "kind": "nominal",
      "text": "名义值"

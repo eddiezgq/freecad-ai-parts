@@ -1,4 +1,6 @@
 {
+"{}{} 的圆弧写法还没做（ADR-0180），请关掉 arcs": "{}{} arc output is not done yet (ADR-0180); switch off arcs",
+"圆弧 {} 前没有 CC 或起点": "Arc {} has no CC or start point before it",
 "sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT、pi": "sin cos tan exp log sqrt abs sign min max atan2, STEP STEP5 HAVSIN IMPACT, pi",
 "{} {}：Fx = {}，Fy = {}，Fz = {} N": "{} {}: Fx = {}, Fy = {}, Fz = {} N",
 "{} ↔ {}，k = {} N/mm，c = {}，L₀ = {} mm，预载 {} N": "{} ↔ {}, k = {} N/mm, c = {}, L₀ = {} mm, preload {} N",

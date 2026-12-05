@@ -22,22 +22,25 @@ ISO = ("fanuc", "gsk", "hnc")          # ISO 代码家族：括号注释、O 程
 DEFAULTS = {
     "fanuc": {"program": {"number_digits": 4, "percent": True, "end": "M30"}, "sequence": {"enabled": False, "start": 10, "step": 10},
               "decimals": {"coord": 3, "feed": None}, "comments": "ascii", "tool_change": {"before": [], "after": [], "optional_stop": False},
-              "coolant": "flood", "cycles": {"drill": False, "turn": True}, "subprograms": False},
+              "coolant": "flood", "cycles": {"drill": False, "turn": True}, "subprograms": False,
+              "arcs": {"enabled": True, "fit_tol_mm": 0.002}},
     "siemens": {"program": {"number_digits": 4, "percent": False, "end": "M30"}, "sequence": {"enabled": False, "start": 10, "step": 10},
                 "decimals": {"coord": 3, "feed": None}, "comments": "utf8", "tool_change": {"before": [], "after": [], "optional_stop": False},
-                "coolant": "flood", "cycles": {"drill": False, "turn": False}, "subprograms": False},
+                "coolant": "flood", "cycles": {"drill": False, "turn": False}, "subprograms": False,
+                "arcs": {"enabled": True, "fit_tol_mm": 0.002}},
 }
 DEFAULTS["heidenhain"] = {"program": {"number_digits": 8, "percent": False, "end": "M30"}, "sequence": {"enabled": False, "start": 0, "step": 1},
                           "decimals": {"coord": 3, "feed": None}, "comments": "ascii",
                           "tool_change": {"before": [], "after": [], "optional_stop": False},
-                          "coolant": "flood", "cycles": {"drill": False, "turn": False}, "subprograms": False}
+                          "coolant": "flood", "cycles": {"drill": False, "turn": False}, "subprograms": False,
+                          "arcs": {"enabled": True, "fit_tol_mm": 0.002}}
 DEFAULTS["gsk"] = DEFAULTS["fanuc"]
 # 发格（ADR-0126）：按 FANUC 写好再换成发格写法；固定循环、子程序、冷却 M 代码不写（发格另有一套或由机床厂定）
 DEFAULTS["fagor"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "percent": False, "end": "M30"}, "coolant": "off",
-                     "cycles": {"drill": False, "turn": False}}
+                     "cycles": {"drill": False, "turn": False}, "arcs": {"enabled": False, "fit_tol_mm": 0.002}}
 # NUM（ADR-0127）：按 FANUC 写好再换成 NUM 写法；固定循环、子程序不写（NUM 另有一套）；冷却 M08 / M09 照写；程序结束 M02
 DEFAULTS["num"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "percent": False, "end": "M02"},
-                   "cycles": {"drill": False, "turn": False}}
+                   "cycles": {"drill": False, "turn": False}, "arcs": {"enabled": False, "fit_tol_mm": 0.002}}
 DEFAULTS["hnc"] = DEFAULTS["fanuc"]
 
 
@@ -61,6 +64,8 @@ def check(cfg: dict, where: str = "") -> dict:
     if fam == "okuma":                         # ADR-0124：家族的基本写法要按厂商官方编程手册做（ADR-0106 E3 工业级标准）
         raise PostConfigError(f"{where + '：' if where else ''}{fam} 家族的基本写法要按厂商官方编程手册做，手册还没到，还不能用（ADR-0106 E3）")
     dl = cfg.get("dialect") or {}
+    if fam in ("fagor", "num") and (cfg.get("arcs") or {}).get("enabled"):     # ADR-0180：这两家的圆弧写法还没做
+        raise PostConfigError(f"{where + '：' if where else ''}{'发格' if fam == 'fagor' else 'NUM'} 的圆弧写法还没做（ADR-0180），请关掉 arcs")
     if fam == "fagor":                         # ADR-0126 第 4 条
         w = where + "：" if where else ""
         if dl:
