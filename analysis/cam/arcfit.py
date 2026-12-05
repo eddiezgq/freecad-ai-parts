@@ -1,0 +1,307 @@
+"""程序输出圆弧（ADR-0180）：铣削工序里同一 Z、同一进给、XY 平面内的切削折线拟合成圆弧；FreeCAD 刀路里标了 `arc` 的真圆弧照写。
+
+输出的圆弧动作：{"t": "arc", "x", "y", "z", "cx", "cy", "cw", "f"}——终点、绝对圆心、顺时针（G02）与否、进给。
+拟合是确定性的纯函数：仿真用的程序（post.post）与正式程序（postproc.render）用同一个 `apply`，两边的圆弧一样。
+判据：原折线每个顶点、每段中点到圆弧的距离都不超过允差；转向一致；单段圆心角不超过 180°；半径 0.5–5000 mm；至少 3 段才拟合。
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+FIT_TOL_MM = 0.002          # 缺省拟合允差（ADR-0180）
+MIN_SEGS = 3                # 至少几段折线才拟合成一段圆弧
+R_MIN, R_MAX = 0.5, 5000.0
+MAX_SWEEP = math.pi         # 单段圆弧最大圆心角（180°）
+_ZTOL = 1e-9
+
+
+def ij(mv, start_xy, fmt) -> tuple[str, str]:
+    """圆心相对**写出来的**起点（已按 fmt 舍入）的 I、J（书 28.5.3）。圆心只能落在舍入网格上：在离真圆心最近的网格点
+    及其周围 8 个里，取写出来的起点、终点到它的半径差最小的（同样小取离真圆心近的）——半径差一般远小于 √2·舍入单位"""
+    nd = len(fmt(0.1234567891).split(".")[1]) if "." in fmt(0.1234567891) else 0
+    q = 10.0 ** -nd
+    x0, y0 = float(fmt(start_xy[0])), float(fmt(start_xy[1]))
+    x1, y1 = float(fmt(mv["x"])), float(fmt(mv["y"]))
+    gx, gy = float(fmt(mv["cx"])), float(fmt(mv["cy"]))
+    best = None
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            cx, cy = gx + dx * q, gy + dy * q
+            k = (round(abs(math.hypot(x0 - cx, y0 - cy) - math.hypot(x1 - cx, y1 - cy)), 12), math.hypot(cx - mv["cx"], cy - mv["cy"]))
+            if best is None or k < best[0]:
+                best = (k, cx, cy)
+    _, cx, cy = best
+    return fmt(cx - x0), fmt(cy - y0)
+
+
+def enabled(cfg: dict | None) -> tuple[bool, float]:
+    """后处理配置（resolved）里的 arcs：(开没开, 允差)"""
+    a = (cfg or {}).get("arcs") or {}
+    return bool(a.get("enabled")), float(a.get("fit_tol_mm") or FIT_TOL_MM)
+
+
+def apply(prog: dict, tol: float = FIT_TOL_MM) -> dict:
+    """返回一份新的程序：铣削工序（不含五轴联动）的折线拟合成圆弧，剩下的共线折点合并；原程序不动"""
+    out = {**prog, "ops": []}
+    for op in prog.get("ops") or []:
+        if op.get("simul5") or not op.get("moves"):
+            out["ops"].append(op)
+            continue
+        out["ops"].append({**op, "moves": merge_lines(fit(op["moves"], tol), tol)})
+    return out
+
+
+def _line_ok(P, i, j, tol):
+    """P[i+1..j-1] 都在线段 P[i]→P[j] 上（距离 ≤ tol）且顺着走（投影单调、不回头）"""
+    a, b = P[i], P[j]
+    d = b - a
+    L2 = float(d @ d)
+    if L2 < 1e-18:
+        return False
+    mid = P[i + 1:j]
+    t = (mid - a) @ d / L2
+    if np.any(np.diff(np.concatenate([[0.0], t, [1.0]])) <= 0):
+        return False
+    off = mid - a - np.outer(t, d)
+    return bool(np.sqrt((off * off).sum(1)).max() <= tol)
+
+
+def merge_lines(moves: list[dict], tol: float = FIT_TOL_MM) -> list[dict]:
+    """连续的切削直线段（同进给、带 x y z）里，中间折点到首尾连线的距离都 ≤ tol 且顺着走的，合并成一段（ADR-0180）。
+    三维精加工的平底、陡壁上大量这种共线点（同一行上按固定间距取的点）"""
+    out: list[dict] = []
+    pos = None
+    k, n = 0, len(moves)
+    while k < n:
+        mv = moves[k]
+        if mv.get("t") != "feed" or pos is None or not all(a in mv for a in ("x", "y", "z")):
+            out.append(mv)
+            t = mv.get("t")
+            if t in ("rapid", "feed", "arc") and all(a in mv for a in ("x", "y", "z")):
+                pos = (mv["x"], mv["y"], mv["z"])
+            elif t != "comment":
+                pos = None
+            k += 1
+            continue
+        f0 = mv.get("f")
+        e = k
+        while e < n and moves[e].get("t") == "feed" and all(a in moves[e] for a in ("x", "y", "z")) and moves[e].get("f") == f0 \
+                and moves[e].get("arc") is None:
+            e += 1
+        run = moves[k:e] if e > k else [mv]
+        e = max(e, k + 1)
+        P = np.array([pos] + [(m["x"], m["y"], m["z"]) for m in run], float)
+        i, last = 0, len(P) - 1
+        while i < last:
+            good, step, bad = i + 1, 1, None
+            while True:
+                j = min(good + step, last)
+                if j == good:
+                    break
+                if _line_ok(P, i, j, tol):
+                    good, step = j, step * 2
+                else:
+                    bad = j
+                    break
+            if bad is not None:
+                lo, hi = good, bad
+                while hi - lo > 1:
+                    m = (lo + hi) // 2
+                    if _line_ok(P, i, m, tol):
+                        lo = m
+                    else:
+                        hi = m
+                good = lo
+            out.append(run[good - 1])
+            i = good
+        pos = (run[-1]["x"], run[-1]["y"], run[-1]["z"])
+        k = e
+    return out
+
+
+def _circle(p, q, r):
+    """过三点的圆（XY）：(cx, cy, R)；三点共线 → None"""
+    ax, ay = p
+    bx, by = q
+    cx, cy = r
+    d = 2.0 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+    if abs(d) < 1e-12:
+        return None
+    a2, b2, c2 = ax * ax + ay * ay, bx * bx + by * by, cx * cx + cy * cy
+    ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d
+    uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d
+    return ux, uy, math.hypot(ax - ux, ay - uy)
+
+
+def _check(P, i, j, tol):
+    """P[i..j] 拟合成一段圆弧行不行：行 → (cx, cy, cw)，不行 → None"""
+    if j - i < MIN_SEGS:
+        return None
+    c = _circle(P[i], P[(i + j) // 2], P[j])
+    if c is None:
+        return None
+    cx, cy, R = c
+    if not (R_MIN <= R <= R_MAX):
+        return None
+    pts = P[i:j + 1]
+    d = np.hypot(pts[:, 0] - cx, pts[:, 1] - cy)
+    if np.abs(d - R).max() > tol:
+        return None
+    mid = (pts[1:] + pts[:-1]) / 2
+    if np.abs(np.hypot(mid[:, 0] - cx, mid[:, 1] - cy) - R).max() > tol:
+        return None
+    ang = np.unwrap(np.arctan2(pts[:, 1] - cy, pts[:, 0] - cx))
+    da = np.diff(ang)
+    if not (np.all(da > 1e-12) or np.all(da < -1e-12)):          # 转向一致、不回头
+        return None
+    if abs(ang[-1] - ang[0]) > MAX_SWEEP + 1e-9:
+        return None
+    # 每段弦对应的圆心角不能大到弦与圆弧差过允差（单段太长时中点判据已经管住；这里防止只有 3 点却跨过大角）
+    if np.any(R * (1 - np.cos(np.abs(da) / 2)) > tol + 1e-12):
+        return None
+    return cx, cy, bool(da[0] < 0)
+
+
+def _arc_runs(P, tol):
+    """P（n×2 点，P[0] 是起点）里能拟合的段：[(i, j, cx, cy, cw)]，i < j 是点的下标；贪心从前往后，倍增再二分找最长"""
+    n = len(P) - 1
+    out = []
+    i = 0
+    while i <= n - MIN_SEGS:
+        if _check(P, i, i + MIN_SEGS, tol) is None:
+            i += 1
+            continue
+        good, step = i + MIN_SEGS, MIN_SEGS
+        bad = None
+        while True:
+            j = min(good + step, n)
+            if j == good:
+                break
+            if _check(P, i, j, tol) is not None:
+                good = j
+                step *= 2
+            else:
+                bad = j
+                break
+        if bad is not None:
+            lo, hi = good, bad
+            while hi - lo > 1:
+                m = (lo + hi) // 2
+                if _check(P, i, m, tol) is not None:
+                    lo = m
+                else:
+                    hi = m
+            good = lo
+        cx, cy, cw = _check(P, i, good, tol)
+        out.append((i, good, cx, cy, cw))
+        i = good
+    return out
+
+
+def _exact_arcs(seg, start):
+    """一串带同样 `arc` 标注的切削段（平面）→ 圆弧动作。超过 180° 的按角度等分成几段，中间的分点取在真圆上
+    （折线的折点在割线上、离圆有半个弦高，不当圆弧端点）"""
+    a = seg[0]["arc"]
+    cx, cy, cw = float(a["cx"]), float(a["cy"]), bool(a["cw"])
+    end = seg[-1]
+    r = math.hypot(start[0] - cx, start[1] - cy)
+    a0 = math.atan2(start[1] - cy, start[0] - cx)
+    a1 = math.atan2(end["y"] - cy, end["x"] - cx)
+    sweep = a1 - a0
+    if cw and sweep >= -1e-12:
+        sweep -= 2 * math.pi
+    if not cw and sweep <= 1e-12:
+        sweep += 2 * math.pi
+    k = max(1, math.ceil(abs(sweep) / MAX_SWEEP - 1e-9))
+    out = []
+    for i in range(1, k):
+        t = a0 + sweep * i / k
+        out.append({"t": "arc", "x": cx + r * math.cos(t), "y": cy + r * math.sin(t), "z": end["z"], "cx": cx, "cy": cy, "cw": cw,
+                    "f": end.get("f")})
+    out.append({"t": "arc", "x": end["x"], "y": end["y"], "z": end["z"], "cx": cx, "cy": cy, "cw": cw, "f": end.get("f")})
+    return out
+
+
+def fit(moves: list[dict], tol: float = FIT_TOL_MM) -> list[dict]:
+    """一道工序的动作表 → 同样的动作表，其中可拟合的切削折线换成圆弧动作"""
+    out: list[dict] = []
+    pos: list | None = None
+    k = 0
+    n = len(moves)
+    while k < n:
+        mv = moves[k]
+        if mv.get("t") != "feed" or pos is None or not all(a in mv for a in ("x", "y", "z")):
+            out.append(mv)
+            t = mv.get("t")
+            if t in ("rapid", "feed"):
+                base = pos or [None, None, None]
+                pos = [mv.get("x", base[0]), mv.get("y", base[1]), mv.get("z", base[2])]
+                if None in pos:
+                    pos = None
+            elif t != "comment":                   # 钻孔、攻丝等：循环完刀在哪不按这里算，下一串不从这里拟合
+                pos = None
+            k += 1
+            continue
+        # 一串同 Z（= 起点 Z）、同进给、带 x y z 的切削段
+        z0, f0 = pos[2], mv.get("f")
+        e = k
+        while e < n and moves[e].get("t") == "feed" and all(a in moves[e] for a in ("x", "y", "z")) \
+                and abs(moves[e]["z"] - z0) <= _ZTOL and moves[e].get("f") == f0:
+            e += 1
+        run = moves[k:e]
+        if not run:                                # 第一段就换了 Z（下刀）或进给：单独照写
+            out.append(mv)
+            pos = [mv["x"], mv["y"], mv["z"]]
+            k += 1
+            continue
+        if len(run) < MIN_SEGS:
+            out += run
+            pos = [run[-1]["x"], run[-1]["y"], run[-1]["z"]]
+            k = e
+            continue
+        out += _fit_run(run, (pos[0], pos[1]), tol)
+        pos = [run[-1]["x"], run[-1]["y"], run[-1]["z"]]
+        k = e
+    return out
+
+
+def _fit_run(run, start, tol):
+    """同一平面的一串切削段：带 arc 标注的照写，其余拟合"""
+    res: list[dict] = []
+    i = 0
+    cur = start
+    while i < len(run):
+        a = run[i].get("arc")
+        if a is not None:                          # 真圆弧：同一个标注的连续段
+            j = i
+            while j < len(run) and run[j].get("arc") == a:
+                j += 1
+            res += _exact_arcs(run[i:j], cur)
+        else:
+            j = i
+            while j < len(run) and run[j].get("arc") is None:
+                j += 1
+            res += _fit_plain(run[i:j], cur, tol)
+        cur = (run[j - 1]["x"], run[j - 1]["y"])
+        i = j
+    return res
+
+
+def _fit_plain(seg, start, tol):
+    if len(seg) < MIN_SEGS:
+        return list(seg)
+    P = np.array([start] + [(m["x"], m["y"]) for m in seg], float)
+    runs = _arc_runs(P, tol)
+    res: list[dict] = []
+    last = 0                                       # 已写到第几个点
+    for i, j, cx, cy, cw in runs:
+        res += seg[last:i]                         # 点 last+1..i 照直线写（seg 下标 = 点下标 − 1）
+        m = seg[j - 1]
+        res.append({"t": "arc", "x": m["x"], "y": m["y"], "z": m["z"], "cx": float(cx), "cy": float(cy), "cw": bool(cw), "f": m.get("f")})
+        last = j
+    res += seg[last:]
+    return res
+

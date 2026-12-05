@@ -48,6 +48,7 @@ import time
 
 import numpy as np
 
+from analysis.cam import arcfit, post, postcfg, postproc, power, sim
 from analysis.cam import bar as BAR
 from analysis.cam import fixture as FX
 from analysis.cam import holders as H
@@ -55,7 +56,6 @@ from analysis.cam import machine_model as MM
 from analysis.cam import machine_sim as MS
 from analysis.cam import machines as M
 from analysis.cam import paths as P
-from analysis.cam import post, postcfg, postproc, power, sim
 from analysis.cam import toolprops as TP
 from analysis.common import result
 
@@ -180,16 +180,24 @@ def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=Non
 
 
 def _sim_gcode(prog, mach, setup):
-    """仿真用的程序：post.post 的 FANUC 写法；选了后处理时加上配置里会动机床的换刀前后动作、选择停（与正式程序一致，ADR-0106 Q5a）"""
-    g = post.post(prog, mach)
+    """仿真用的程序：post.post 的 FANUC 写法；选了后处理时加上配置里会动机床的换刀前后动作、选择停（与正式程序一致，ADR-0106 Q5a）；
+    配置打开圆弧时，铣削按与正式程序同一个拟合写圆弧（ADR-0180）"""
     ctl = setup.get("post")
+    pc = None
     if ctl:
         try:
             pc = postproc.posts().get(ctl)
         except postcfg.PostConfigError:
             pc = None
-        if pc and (_lathe(mach) and pc["lathe"] or not _lathe(mach) and pc["mill"]):
-            g = postcfg.tool_change_actions(g, postcfg.resolved(pc["cfg"]), mach["kind"] == "lathe")
+        if pc and not (_lathe(mach) and pc["lathe"] or not _lathe(mach) and pc["mill"]):
+            pc = None
+    if pc and not _lathe(mach):
+        on, tol = arcfit.enabled(postcfg.resolved(pc["cfg"]))
+        if on:
+            prog = arcfit.apply(prog, tol)
+    g = post.post(prog, mach)
+    if pc:
+        g = postcfg.tool_change_actions(g, postcfg.resolved(pc["cfg"]), mach["kind"] == "lathe")
     return g
 
 

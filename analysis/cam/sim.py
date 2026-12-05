@@ -48,6 +48,7 @@ G_UNKNOWN_TEXT = {
 G_NONMODAL = {10, 52, 92, 53, 31, 65, 27, 30}      # 只管这一段：不认它，后面的段照常按原来的运动方式读
 G_XFORM = {68, 51, 16, 51.1, 93}                     # 模态的坐标变换 / 进给方式：这一行不是移动；后面的段按名义读（已报未知）
 G_MOTION = {0, 1, 2, 3, 32, 33, 73, 74, 76, 81, 82, 83, 84, 85, 86, 87, 88, 89}   # 同一组（01 / 09）：一段写两个就冲突
+ARC_SAG_MM = 0.001                                   # 仿真读圆弧：拆成的直线段弦高不超过它（ADR-0180）
 DWELL_P_MS = 1000.0                                  # FANUC：G04 / G82 / G89 的 P 是毫秒（不带小数点）
 G73_RETRACT_MM = 0.5     # G73 每次回退量、G83 快速下到离上次深度多远：数控系统参数（FANUC 5114 / 5115），只影响时间，与 G83 同按 0.5
 ARC_TOL_MM = 0.002       # 圆弧终点离圆 / R 比半弦短：程序数值圆整到 0.001 时的上界（2√2 × 0.0005 ≈ 0.0014）以内不报
@@ -714,6 +715,8 @@ def _arc(st, tgt, w, mo, lathe, sc, issues=None):
     if math.hypot(ub - ua, vb - va) < 1e-9:       # 整圆
         t1 = t0 + (-2 * math.pi if cw else 2 * math.pi)
     n = max(2, int(abs(t1 - t0) / math.radians(3)) + 1)
+    if rad > ARC_SAG_MM:                          # 同时弦高 ≤ ARC_SAG_MM（书 3-⑤：大半径按 3° 拆弦高可达 R·(1 − cos 1.5°)，三维比对误报；ADR-0180）
+        n = max(n, math.ceil(abs(t1 - t0) / (2 * math.acos(1 - ARC_SAG_MM / rad)) - 1e-9))
     out = []
     for k in range(1, n + 1):
         t = t0 + (t1 - t0) * k / n
