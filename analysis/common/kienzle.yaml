@@ -18,6 +18,8 @@ columns:
   - [kc_h01_MPa, h=0.1 mm 时的 kc（s1 原表列）, kc at h=0.1 mm, N/mm²]
   - [kc_h04_MPa, h=0.4 mm 时的 kc（s1 原表列）, kc at h=0.4 mm, N/mm²]
   - [ref, 参考条件代号（见 notes）, reference-condition key, "-"]
+  - [E_MPa, 弹性模量（悬伸让刀估算用，ADR-0178；有出处才填）, Young's modulus (overhang deflection, ADR-0178), N/mm²]
+  - [fp_fc, 径向力与主切削力之比（ADR-0178；有出处才填，没填按缺省教学示意值 0.4 并注明）, passive-to-cutting force ratio, "-"]
 rows:
   # —— s1：Westermann 表（HM 刀具，vc=100–120 m/min，α0=5°，γ0=6° 长屑 / 2° 短屑，κr=60°）
   - {key: S235JR, src: s1, material: "S 235 JR", material_cn: "碳素结构钢（≈Q235）", iso_group: P, kc11_MPa: 1780, mc: 0.17, kc_h04_MPa: 2080, ref: R1}
