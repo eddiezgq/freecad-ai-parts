@@ -193,7 +193,7 @@ def to_iso(text: str, *, tags: bool = False) -> str:
             if m7.group(2):
                 st["datum"]["XYZ".index(m7.group(2))] = float(m7.group(3))
             continue
-        mp = re.fullmatch(rf"PLANE SPATIAL SPA({_NUM}) SPB({_NUM}) SPC({_NUM})(?: TURN)?(?: MB MAX)?(?: FMAX)?", b)
+        mp = re.fullmatch(rf"PLANE SPATIAL SPA({_NUM}) SPB({_NUM}) SPC({_NUM})(?: TURN)?(?: MB MAX)?(?: FMAX)?(?: SEQ[+-])?", b)
         if mp:                                       # PLANE SPATIAL → G68.2（同一个旋转换成 Z-X-Z 欧拉角）+ G53.1
             from analysis.cam import tilt
 

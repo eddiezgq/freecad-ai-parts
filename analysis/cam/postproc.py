@@ -144,6 +144,12 @@ def _header_items(prog, machine, sim_res, post):
         items.append(("CHECKED", "已核对", f"{c['level']} {c['tool']} {c['date']}"))
     for en, cn in _deviations(prog, machine, post):  # 配置里有意的偏离（书 28-⑥）：程序头逐项写明，免得在机床前当成漏写
         items.append(("DEVIATION", "有意偏离", f"{en} / {cn}" if cn else en))
+    try:
+        fam = postcfg.resolved(post.get("cfg") or {}).get("family")
+    except postcfg.PostConfigError:
+        fam = None
+    for en, cn in _tilt_notes(prog, machine, fam):      # 倾斜面挑解（ADR-0161 D1）
+        items.append(("TILT", "倾斜面挑解", f"{en} / {cn}"))
     if not post["verified"]:
         items.append(("", "", "POST NOT VERIFIED ON A REAL MACHINE"))
     if machine.get("example") or m.get("example"):
@@ -546,7 +552,44 @@ def _sie_drill_back(name: str, a: list, xyz: list, f, line: str) -> str:
     return head.format("G83") + f" Q{q:g} F{f:g}"
 
 
-def _sie_tilt(op) -> list[str]:
+def _tilt_choice(machine) -> dict | None:
+    """ADR-0161 D1：倾斜面两组解挑哪组（dynamics.tilt_rule）＋西门子参考轴；没写规则 → None（维持现状）"""
+    from analysis.cam import dynamics
+
+    m = machine.get("model") or machine
+    r = dynamics.tilt_rule(m)
+    if r is None:
+        return None
+    ref = ((m.get("tilt_solution") or {}).get("siemens_ref_axis"))
+    return {**r, "siemens_ref_axis": ref}
+
+
+def _sie_dir(machine) -> int:
+    """CYCLE800 的 _DIR：−1 / +1 = 参考轴取负 / 正方向的解（参考轴是数控系统回转数据组里定的，机床文件 siemens_ref_axis 写明）。
+    规则是 master_pos / master_neg、且参考轴就是主轴时按规则写 ±1；其他情况维持现状 −1（程序头注明，见 _tilt_notes）"""
+    ch = _tilt_choice(machine)
+    if ch and ch["rule"] in ("master_pos", "master_neg") and ch["siemens_ref_axis"] == ch["master_axis"]:
+        return 1 if ch["rule"] == "master_pos" else -1
+    return -1
+
+
+def _tilt_notes(prog, machine, fam) -> list[tuple[str, str]]:
+    """程序里有倾斜面时，挑解写不进程序或写得不完整的情况在程序头注明（ADR-0161 D1）：[(英文, 中文)]"""
+    if not any(op.get("frame") for op in prog.get("ops") or []):
+        return []
+    ch = _tilt_choice(machine)
+    if ch is None:
+        return []
+    rule = ch["rule"] + (f" {ch['master_axis']}" if ch["master_axis"] else "")
+    if fam in ("fanuc", "gsk", "hnc", "fagor", "num"):
+        return [(f"TILT SOLUTION BY CNC PARAMETER - MACHINE RULE {rule}", f"倾斜面挑哪组解由数控系统参数定（机床规则 {rule}），首件确认")]
+    if fam == "siemens" and not (ch["rule"] in ("master_pos", "master_neg") and ch["siemens_ref_axis"] == ch["master_axis"]):
+        return [(f"TILT _DIR=-1 BY SWIVEL DATA SET - MACHINE RULE {rule}",
+                 f"倾斜面 _DIR 写 −1（参考轴由回转数据组定，与机床规则 {rule} 不一定是同一组），首件确认")]
+    return []
+
+
+def _sie_tilt(op, machine=None) -> list[str]:
     """西门子倾斜面（ADR-0106 C2a）：CYCLE800(_FR, _TC, _ST, _MODE, _X0, _Y0, _Z0, _A, _B, _C, _X1, _Y1, _Z1, _DIR, _FR_I, _DMODE)。
     _FR = 1 先退 Z；_TC = "" 用机床当前的回转数据组；_ST = 0 新平面；_MODE = 57 逐轴旋转、顺序 X、Y、Z（内旋）；
     _X0 _Y0 _Z0 平面原点；_DIR = −1 回转轴取较小的解。取消：CYCLE800()"""
@@ -557,7 +600,8 @@ def _sie_tilt(op) -> list[str]:
 
     a, b, c = tilt.axis_xyz(tilt.matrix(fr))
     o = fr["origin"]
-    return [f'CYCLE800(1,"",0,57,{num(o[0])},{num(o[1])},{num(o[2])},{num(a, 4)},{num(b, 4)},{num(c, 4)},0,0,0,-1,0,0)']
+    d = _sie_dir(machine) if machine is not None else -1
+    return [f'CYCLE800(1,"",0,57,{num(o[0])},{num(o[1])},{num(o[2])},{num(a, 4)},{num(b, 4)},{num(c, 4)},0,0,0,{d},0,0)']
 
 
 def _simul5(op, machine, dialect: str) -> list[str]:
@@ -655,7 +699,7 @@ def _mill(prog, machine, sim_res, post, dialect):
         zr = float(op.get("_zr", safe))
         low = [f"{'G0' if sie else 'G00'} Z{num(safe)}"] if zr > safe + 5e-4 else []
         if sie:
-            L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_sie_tilt(op)]
+            L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_sie_tilt(op, machine)]
             if op.get("frame"):                  # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
                 L += [f"G0 Z{num(zr)} M8", f"G0 X{num(x0['x'])} Y{num(x0['y'])}", *low]
             else:
@@ -740,7 +784,7 @@ def _kl_comment(text: str) -> str:
     return f"; {t}" if t else ""
 
 
-def _kl_tilt(op) -> list[str]:
+def _kl_tilt(op, machine=None) -> list[str]:
     """海德汉倾斜面（ADR-0106 C2a）：先沿刀轴退到行程尽头，零点平移到平面原点（CYCL DEF 7），再 PLANE SPATIAL（外旋 A、B、C）转回转轴"""
     fr = op.get("frame")
     if not fr:
@@ -751,7 +795,18 @@ def _kl_tilt(op) -> list[str]:
     o = fr["origin"]
     h = klartext.hnum
     return ["M140 MB MAX", "CYCL DEF 7.0 DATUM SHIFT", f"CYCL DEF 7.1 X{h(num(o[0]))}", f"CYCL DEF 7.2 Y{h(num(o[1]))}",
-            f"CYCL DEF 7.3 Z{h(num(o[2]))}", f"PLANE SPATIAL SPA{h(num(a, 4))} SPB{h(num(b, 4))} SPC{h(num(c, 4))} TURN MB MAX FMAX"]
+            f"CYCL DEF 7.3 Z{h(num(o[2]))}", f"PLANE SPATIAL SPA{h(num(a, 4))} SPB{h(num(b, 4))} SPC{h(num(c, 4))} TURN MB MAX FMAX{_kl_seq(machine)}"]
+
+
+def _kl_seq(machine) -> str:
+    """PLANE 的挑解 SEQ（ADR-0161 D1）：master_pos → SEQ+、master_neg → SEQ−（主轴取零位的正 / 负一侧）；shortest、没写规则不写
+    （不写时数控系统取路径短的那组，TNC 640 用户手册“Selection of tilting possibilities SYM (SEQ)”）。写在定位方式、进给之后"""
+    ch = _tilt_choice(machine) if machine is not None else None
+    if ch and ch["rule"] == "master_pos":
+        return " SEQ+"
+    if ch and ch["rule"] == "master_neg":
+        return " SEQ-"
+    return ""
 
 
 def _heidenhain_mill(prog, machine, sim_res, post):
@@ -775,7 +830,7 @@ def _heidenhain_mill(prog, machine, sim_res, post):
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})
         body += [_kl_comment(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"TOOL CALL {t['n']} Z S{round(rpm)}",
-                 *_kl_tilt(op)]
+                 *_kl_tilt(op, machine)]
         if op.get("frame"):                      # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
             zr = float(op.get("_zr", safe))
             body += [f"L Z{h(num(zr))} R0 FMAX M3", f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX",
