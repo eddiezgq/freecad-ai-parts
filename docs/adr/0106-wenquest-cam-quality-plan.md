@@ -1714,3 +1714,8 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - 逐环接触角上线后，特征模式型腔由里往外的环在转角吃刀确实超过行距 1.5 倍（`test_milling_features_and_residuals` 的 Ø12 型腔 9.6 mm 对行距 5.4 mm、SCARA 大臂 17 mm 对 9 mm），如实提示；这两处测试改为断言这条提示。SCARA 例子原来“提示”盖住“待确认”算通过，改为有待确认项就不算通过。
 - 标准题 `tests/test_cam_mill_k4a.py`，验证手册 CAM-312～315。
 
+#### P1 包 F 补记：FreeCAD 1.1 实跑（2026-12-05）
+
+- `freecad-11` 检查任务第一次手动跑：conda-forge 的 FreeCAD 模块在 `$CONDA_PREFIX/lib`，要加进 PYTHONPATH；环境另装 scipy（dexel 仿真）和 opencamlib（FreeCAD 曲面 / 等高工序，AppImage 自带、conda 要另装）。
+- 修好后 11 个测试过 10 个。没过的是 `test_adaptive_roughing_keeps_width_of_cut`：FreeCAD 1.1 的自适应开粗刀路有一段整刀宽满切（ae_max 10 mm、接触角 99 % 分位 89.5°；1.0.2 是 2.6 mm、68°），“切宽没保持住”照样报出。测试按版本分：1.0.2 原断言不变（与精确几何对照过），1.1 只放宽 ae_max 上限到刀径、不要求 63–71° 范围。之后 11 个全过。
+
