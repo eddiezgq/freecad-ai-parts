@@ -2622,6 +2622,26 @@
     "en": "Program check reports cross-threading"
    },
    "source": "CAM 书 8 章⑤ / CAM book chapter 8 item ⑤"
+  },
+  {
+   "id": "CAM-306",
+   "test": "tests/test_cam_narrow_deep_0176.py::test_narrow_deep_segment_allowed_by_equal_area",
+   "category": "geom",
+   "title": {
+    "zh": "窄切宽按切下面积相等放宽切深",
+    "en": "Depth of cut relaxed for equal cut area at narrow widths"
+   },
+   "source": "ADR-0176（M43 窗口 12-04 需求） / ADR-0176 (M43 request 12-04)"
+  },
+  {
+   "id": "CAM-307",
+   "test": "tests/test_cam_narrow_deep_0176.py::test_flute_length_caps_and_wide_cut_still_error",
+   "category": "geom",
+   "title": {
+    "zh": "放宽切深以刃长封顶，宽切照样拦",
+    "en": "Relaxed depth capped at flute length; wide cuts still stopped"
+   },
+   "source": "ADR-0176（M43 窗口 12-04 需求） / ADR-0176 (M43 request 12-04)"
   }
  ]
 }
