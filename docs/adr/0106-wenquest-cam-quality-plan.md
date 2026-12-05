@@ -1686,3 +1686,11 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - 8 章③：复核时三种牙型（普通、R 锥、NPT）× 三家后处理（发那科、西门子、广数）都已出正式程序（M43 已把 G76 的 R 在生成刀路时按 0.001 舍入），只加回归测试。
 - 标准题 `tests/test_cam_turn_tools_k3.py`，验证手册 CAM-301～305。
 
+### 《CAM》书查出的问题 P1 包 F：FreeCAD 1.1 接口（2026-12-04，不改 schema；书 5 章⑤、10 章①；13 章②、14 章②、15 章④ 在包 E）
+
+- 刀具（10 章①）：有 `Path.Tool.toolbit`（FreeCAD 1.1）时用 `ToolBit.from_shape_id(形状).attach_to_doc(doc=…)`，否则走 1.0 的 `Path.Tool.Bit.Factory`；属性按有没有设。圆鼻刀 1.1 叫 `CornerRadius`、1.0 叫 `FlatRadius`，两种都写（5 章⑤）。
+- 工序：型腔、面铣的清料方式属性 1.1 叫 `ClearingPattern`、1.0 叫 `OffsetPattern`，有哪个设哪个；Adaptive、Surface、Waterline 用到时才 import（Surface 要 OpenCamLib，没装时原来连型腔也建不了）。
+- 刀具导入（5 章⑤）：`.fctb` 圆鼻刀先读 `CornerRadius`，再 `TorusRadius`，再退到 `Diameter/2 − FlatRadius`；倒角刀、V 形刀读 `CuttingEdgeAngle`（全角）→ `tip_angle_deg`、`TipDiameter` → `tip_diameter_mm`。夹具加两份 1.1 格式的文件。
+- CI 加 `freecad-11` 作业：conda-forge 的 FreeCAD 1.1.3，跑问渠CAM 的 FreeCAD 端到端题；按总控协议重作业不在 PR、push 上重复跑，只在每晚定时与手动时跑。
+- 没做：13 章①（Adaptive 不确定性：命令流存档带哈希、比对改容差）、14 章④（曲面采样按曲率取步长、等高改 push-cutter）——前者等 FreeCAD 一侧修（问渠 CAD 补丁），后者是新刀路，另议。
+- 标准题 `tests/test_cam_fc11_p1f.py`；FreeCAD 1.1 上的端到端题在 `freecad-11` 作业里跑。
