@@ -5367,5 +5367,12 @@
 "ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}",
 "恒线速改恒转速，按每道工序最大直径算": "Constant surface speed replaced by constant spindle speed, computed at the largest diameter of each operation",
 "有意偏离": "Deliberate deviation",
-"程序里不写冷却，由操作者开": "Coolant is not programmed; the operator switches it on"
+"程序里不写冷却，由操作者开": "Coolant is not programmed; the operator switches it on",
+"CYCL DEF 200 啄钻带孔底暂停 Q211：FANUC 没有对应写法，回读不认": "CYCL DEF 200 peck drilling with dwell at depth Q211: FANUC has no equivalent, not accepted at read-back",
+"倾斜面 _DIR 写 −1（参考轴由回转数据组定，与机床规则 {} 不一定是同一组），首件确认": "Tilted plane _DIR written as -1 (the reference axis is set by the swivel data set and may not give the same solution as machine rule {}); confirm on the first part",
+"倾斜面挑哪组解由数控系统参数定（机床规则 {}），首件确认": "Which tilted-plane solution is used is set by CNC parameters (machine rule {}); confirm on the first part",
+"倾斜面挑解": "Tilted-plane solution",
+"孔底暂停（G82）要用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），或在 FreeCAD 里关掉暂停（书 12-④）": "Dwell at hole bottom (G82) needs a drilling cycle: turn on drilling cycles (cycles.drill) in the post configuration, or turn off the dwell in FreeCAD (book 12-④)",
+"海德汉断屑要用 CYCL DEF 203（Q256）：还没写，不出程序；在 FreeCAD 里关掉断屑（书 12-④）": "Heidenhain chip breaking needs CYCL DEF 203 (Q256), which is not written yet; no program is output. Turn off chip breaking in FreeCAD (book 12-④)",
+"西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、孔底暂停（CYCLE82）：参数按手册核对之前不出程序，关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）": "Siemens drilling cycles for chip breaking (CYCLE83 VARI=0) and dwell (CYCLE82) are not written yet: no program until the parameters are checked against the manual. Turn off drilling cycles in the post (chip breaking is then expanded with G01), or turn off chip breaking and dwell in FreeCAD (book 12-④)"
 }
