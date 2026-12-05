@@ -1,0 +1,190 @@
+{
+  "why": "英制 T 形螺栓：1/2-13 UNC、SAE Grade 8（ADR-0177）",
+  "instance": {
+    "id": "fixture_element.fap-generated.tbolt-test",
+    "category": "fixture_element",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "TBOLT-test",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "element_kind": {
+        "value": "t_slot_bolt",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "layer": {
+        "value": "machine_interface",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "height_mm": {
+        "value": 60.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "length_mm": {
+        "value": 20.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 20.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thread": {
+        "value": "1/2-13 UNC",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "strength_class": {
+        "value": "Grade 8",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "max_tightening_torque_nm": {
+        "value": 100.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false,
+        "condition": "样例"
+      }
+    },
+    "ports": [
+      {
+        "id": "mount",
+        "type": "mechanical.grid_hole",
+        "dir": "bidir",
+        "motion": "stationary",
+        "frame": {
+          "origin_mm": [
+            25,
+            25,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "spec": {
+          "role": {
+            "value": "mount",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "locating_bore_diameter_mm": {
+            "value": 12.0,
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "thread": {
+            "value": "M12",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "positions_mm": [
+            [
+              0,
+              0
+            ],
+            [
+              50,
+              0
+            ]
+          ],
+          "mount_kind": {
+            "value": "locating_screw",
+            "source": {
+              "formula": "人给的装法"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 3.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 124.0,
+            "source": {
+              "formula": "= 孔心距 + 板宽（两端各伸出半个板宽）"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 24.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    }
+  }
+}

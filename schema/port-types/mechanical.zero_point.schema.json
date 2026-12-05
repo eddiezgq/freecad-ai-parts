@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/port-types/mechanical.zero_point.schema.json",
+  "title": "零点接口（mechanical.zero_point）",
+  "description": "零点快换系统的连接（ADR-0177 第 7 条）。role = chuck：零点卡盘一侧（机床工作台、基础板上的卡盘）；role = pallet：托盘一侧（拉钉）。端口原点在第一个卡盘或拉钉的中心，axis 指向配合方向。两个 zero_point 端口能连接，要求一个是 chuck、一个是 pallet，系统名、拉钉型号相同，托盘的每个拉钉位置落在卡盘位置上；这些由代码核对（engine/fixture，ADR-0177 PR ②起）。重复定位精度写在这个端口里（它说的是两侧对接的精度）；拉紧力、锁紧保持力写在元件参数里。 重复定位精度的转动中心：厂商测重复定位精度时的参考点（一般是基准拉钉或托盘中心），F7 照此取。",
+  "x-connects-to": [
+    "mechanical.zero_point"
+  ],
+  "allOf": [
+    {
+      "$ref": "../common/port-base.schema.json"
+    },
+    {
+      "$ref": "../common/port-base.schema.json#/$defs/mechanical"
+    },
+    {
+      "if": {
+        "properties": {
+          "configurable": {
+            "const": true
+          }
+        },
+        "required": [
+          "configurable"
+        ]
+      },
+      "then": {},
+      "else": {
+        "properties": {
+          "spec": {
+            "required": [
+              "role",
+              "system_name",
+              "pull_stud_type",
+              "positions_mm"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "mechanical.zero_point"
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "chuck",
+                    "pallet"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "chuck：卡盘一侧；pallet：托盘（拉钉）一侧"
+        },
+        "system_name": {
+          "$ref": "../common/param-value.schema.json#/$defs/string",
+          "description": "零点系统名（厂商叫法原文）"
+        },
+        "pull_stud_type": {
+          "$ref": "../common/param-value.schema.json#/$defs/string",
+          "description": "拉钉型号（厂商叫法原文）"
+        },
+        "positions_mm": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "各卡盘或拉钉在端口坐标系面内的 [x, y]（mm），第一个为 [0, 0]；由生成器按尺寸算出，不是厂商参数，所以不带出处"
+        },
+        "repeatability_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          ],
+          "description": "重复定位精度（单值、不小于 0）；写法见 repeatability_basis；condition 写厂商原文"
+        },
+        "repeatability_basis": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/string"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "radial",
+                    "per_axis",
+                    "full_range"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "写法：radial / per_axis / full_range（含义与换算同元件参数 repeatability_basis，ADR-0177 第 3 条）"
+        },
+        "repeatability_z_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          ],
+          "description": "z 向重复定位精度"
+        },
+        "repeatability_angle_arcmin": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          ],
+          "description": "绕 z 的角度重复定位精度：± 的半值（厂商写全范围时填一半）"
+        },
+        "position_tolerance_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          ],
+          "description": "多个卡盘（或拉钉）之间的位置度（Ø 公差带直径）；多卡盘时 F7 当作托盘面内再加一个半径为一半的圆盘"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

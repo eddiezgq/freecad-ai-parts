@@ -1,0 +1,68 @@
+{
+  "why": "工作台：5 条 18 H8 的 T 形槽，槽距 100（ADR-0177）",
+  "instance": {
+    "id": "table",
+    "type": "mechanical.t_slot",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "spec": {
+      "role": {
+        "value": "slot",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "slot_width_mm": {
+        "value": 18.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "slot_fit": {
+        "value": "H8",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "slot_pitch_mm": {
+        "value": 100.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "slot_count": {
+        "value": 5,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    }
+  }
+}

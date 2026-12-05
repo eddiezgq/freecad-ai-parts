@@ -1,0 +1,219 @@
+{
+  "why": "压装钻套：内孔带公差、公差带、外圆、导向长度、同轴度（ADR-0177）",
+  "instance": {
+    "id": "fixture_element.fap-generated.bush-test",
+    "category": "fixture_element",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "BUSH-test",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "element_kind": {
+        "value": "drill_bushing_press_fit",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "layer": {
+        "value": "contact",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "height_mm": {
+        "value": 16.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "length_mm": {
+        "value": 15.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 15.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "bushing_bore_diameter_mm": {
+        "nominal": 8.0,
+        "tol_upper": 0.028,
+        "tol_lower": 0.013,
+        "source": {
+          "formula": "样例 F7"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "bushing_bore_fit": {
+        "value": "F7",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "bushing_outer_diameter_mm": {
+        "value": 12.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "bushing_outer_fit": {
+        "value": "n6",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "bushing_length_mm": {
+        "value": 16.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "coaxiality_mm": {
+        "value": 0.005,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false,
+        "condition": "样例"
+      }
+    },
+    "ports": [
+      {
+        "id": "mount",
+        "type": "mechanical.grid_hole",
+        "dir": "bidir",
+        "motion": "stationary",
+        "frame": {
+          "origin_mm": [
+            25,
+            25,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "spec": {
+          "role": {
+            "value": "mount",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "locating_bore_diameter_mm": {
+            "value": 12.0,
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "thread": {
+            "value": "M12",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "positions_mm": [
+            [
+              0,
+              0
+            ],
+            [
+              50,
+              0
+            ]
+          ],
+          "mount_kind": {
+            "value": "locating_screw",
+            "source": {
+              "formula": "人给的装法"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 3.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 124.0,
+            "source": {
+              "formula": "= 孔心距 + 板宽（两端各伸出半个板宽）"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 24.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    }
+  }
+}

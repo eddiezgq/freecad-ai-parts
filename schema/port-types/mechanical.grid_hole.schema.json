@@ -147,6 +147,30 @@
             }
           ],
           "description": "mount：怎么装——定位螺钉（定位兼紧固）、定位销加螺钉、只用销"
+        },
+        "pitch_tolerance_mm": {
+          "allOf": [
+            {
+              "$ref": "../common/param-value.schema.json#/$defs/number"
+            },
+            {
+              "required": [
+                "condition"
+              ]
+            },
+            {
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          ],
+          "description": "grid：任意两孔之间的孔距偏差不超过 ± 这个值（半值，如 ±0.01 写 0.01；ADR-0177）。厂商只给相邻孔距公差、没说不累积时不要填数，写在 condition 里"
         }
       },
       "additionalProperties": false,

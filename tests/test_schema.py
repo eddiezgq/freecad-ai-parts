@@ -90,8 +90,8 @@ def test_port_invalid(path: Path):
 
 
 def test_port_type_count():
-    """V1 的 8 种，加 ADR-0164 的孔系连接 mechanical.grid_hole"""
-    assert len(PORT_TYPES) == 9
+    """V1 的 8 种，加 ADR-0164 的孔系连接 mechanical.grid_hole，ADR-0177 的零点 mechanical.zero_point、T 形槽 mechanical.t_slot"""
+    assert len(PORT_TYPES) == 11
 
 
 @pytest.mark.parametrize("port_type", PORT_TYPES)

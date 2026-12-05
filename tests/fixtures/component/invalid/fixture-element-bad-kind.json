@@ -1,5 +1,5 @@
 {
-  "why": "element_kind 只能取声明的种类",
+  "why": "element_kind 只能取声明的种类（原来用 vise，ADR-0177 加了虎钳，改用仍未声明的磁力吸盘）",
   "instance": {
     "id": "fixture_element.fap-generated.bad-4",
     "category": "fixture_element",
@@ -9,7 +9,7 @@
     "license": "open",
     "params": {
       "element_kind": {
-        "value": "vise",
+        "value": "magnetic_chuck",
         "source": {
           "formula": "人选的种类"
         },

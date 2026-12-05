@@ -1,0 +1,47 @@
+{
+  "why": "T 形螺栓一面要写螺纹",
+  "instance": {
+    "id": "mount",
+    "type": "mechanical.t_slot",
+    "dir": "bidir",
+    "motion": "stationary",
+    "frame": {
+      "origin_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "spec": {
+      "role": {
+        "value": "bolt",
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "slot_width_mm": {
+        "value": 18.0,
+        "source": {
+          "formula": "样例数据"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "positions_mm": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}
