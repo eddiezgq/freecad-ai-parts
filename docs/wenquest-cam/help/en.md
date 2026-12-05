@@ -167,6 +167,8 @@ Tick "Deviation" to colour the finished stock by its deviation from the part mod
 
 
 - **FreeCAD 1.1** (P1 package F): WenQuest CAM 2.5-axis toolpaths work on both FreeCAD 1.0 and 1.1 (the version bundled with WenQuest CAD); importing a FreeCAD 1.1 tool table keeps the corner radius of bull-nose tools and the angle and tip diameter of V-bits and chamfer tools.
+
+- **Small fixes** (P1 package J, first batch): example tool library material written as C45E; Euler angles more accurate at small angles; no “default teaching values” note when the features carry their own cutting data; bores given only as a profile can be programmed; insert shape W (trigon 80°) added; the 3D comparison leftover note explains what is measured.
 - Do not invent missing data: leave it out. The related checks then report "unknown" instead of "pass".
 
 # Reading the checks

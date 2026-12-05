@@ -17,8 +17,12 @@
    },
    "machine_sim": {
     "status": "unknown",
-    "fingerprint": "dd41ee38749710fe",
-    "samples": 285
+    "fingerprint": "562e14b68eccd105",
+    "samples": 285,
+    "calibration": {
+     "kind": "nominal",
+     "text": "名义值"
+    }
    },
    "released": true,
    "errors": []

@@ -3,7 +3,7 @@
  "id": "EX-5AX-AC",
  "name": "示例摇篮式五轴加工中心 AC（虚构）",
  "example": true,
- "source": "虚构示例",
+ "source": "虚构示例。注意：A、C 的正向与 ISO 841 相反（两根轴都带工件转，方向写成 +X、+Z；按 ISO 841 带工件的回转轴正向要反过来，书 20 章⑥）——照真机床建文件时按说明书写",
  "kind": "mill",
  "controller": {
   "family": "siemens",
