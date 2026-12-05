@@ -1610,7 +1610,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         w, h = size or tuple(view.getSize())
         out = Path(path)
         ff = None if png_only else MV.find_ffmpeg()
-        enc = MV.pick_encoder(MV.encoders(ff)) if ff else None
+        avail = MV.encoders(ff) if ff else set()
+        enc = MV.pick_encoder(avail)
         keep_png = png_only or enc is None
         frames_dir = out.with_suffix("") if keep_png else Path(tempfile.mkdtemp(prefix="wq_video_"))
         frames_dir.mkdir(parents=True, exist_ok=True)
@@ -1632,7 +1633,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText(T("已导出 {} 张图片：{}").format(len(plan), str(frames_dir)) + why)
             return {"frames": len(plan), "encoder": None, "path": str(frames_dir)}
         try:
-            MV.encode(ff, frames_dir, fps, out, enc)
+            enc = MV.encode_any(ff, frames_dir, fps, out, avail)       # 第一个编不出来就换下一个
         finally:
             _sh.rmtree(frames_dir, ignore_errors=True)
         self.status.setText(T("已导出动画（{} 帧，{} fps，编码 {}）：{}").format(len(plan), fps, enc, str(out)))
