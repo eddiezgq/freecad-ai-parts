@@ -55,7 +55,7 @@ from analysis.cam import machine_model as MM
 from analysis.cam import machine_sim as MS
 from analysis.cam import machines as M
 from analysis.cam import paths as P
-from analysis.cam import post, postproc, power, sim
+from analysis.cam import post, postcfg, postproc, power, sim
 from analysis.cam import toolprops as TP
 from analysis.common import result
 
@@ -184,8 +184,6 @@ def _sim_gcode(prog, mach, setup):
     g = post.post(prog, mach)
     ctl = setup.get("post")
     if ctl:
-        from analysis.cam import postcfg
-
         try:
             pc = postproc.posts().get(ctl)
         except postcfg.PostConfigError:
@@ -195,13 +193,69 @@ def _sim_gcode(prog, mach, setup):
     return g
 
 
-def _same_path(a_text, b_text, mach):
-    """两份程序回读后的刀路是否一致（终点、类型；容差 1e-3 mm）"""
+AXIS_WORDS = re.compile(r"(?<![A-Z])([XYZIJKRUWABC])([-+]?\d+)(?![\d.])")
+
+
+def _no_point(text):
+    """不带小数点、不是 0 的坐标字（FANUC 等按最小设定单位读：Z5 是 0.005 mm，书 28 章②）"""
+    n = 0
+    for raw in text.splitlines():
+        line = sim._strip(raw)
+        if line.startswith("O"):
+            continue
+        n += sum(1 for _k, v in AXIS_WORDS.findall(line) if int(v) != 0)
+    return n
+
+
+def _same_move(x, y, has):
+    """回读两段是否一致（书 28 章②，定义 28.3.1）：类型、终点，以及当时的刀号、主轴转向与转速、进给与进给方式；
+    长度补偿号、工件坐标系、冷却、恒线速只在正式程序里写了这类代码时比（有的后处理按配置不写冷却、把恒线速换成恒转速，
+    有的写法回读时不还原这些代码——各家独立回读是书 28 章④，另做）。has：正式程序里写了哪几类"""
+    if x["t"] != y["t"] or max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) >= 1e-3:
+        return False
+    if x.get("tool") != y.get("tool"):
+        return False
+    if "tlo" in has and x.get("tlo") != y.get("tlo"):
+        return False
+    if "wcs" in has and (x.get("wcs") or 54) != (y.get("wcs") or 54):
+        return False
+    if "cool" in has and bool(x.get("cool")) != bool(y.get("cool")):
+        return False
+    if x.get("mill") or y.get("mill"):            # 车铣的动力刀：各家用自己的 M 码、S 字开动力头，回读还不还原（书 28 章④另做），主轴状态不比
+        return x["t"] == "rapid" or bool(x.get("per_rev")) == bool(y.get("per_rev")) and _same_feed(x, y)
+    if bool(x.get("spin")) != bool(y.get("spin")) or (x.get("spin") and bool(x.get("ccw")) != bool(y.get("ccw"))):
+        return False
+    if "css" in has and x.get("css") is not None:          # 参考是恒线速：回读也要是（参考是恒转速时车铣动力刀的 S 可能被读成恒线速，不比）
+        if y.get("css") is None:
+            return False
+        if x.get("css") is not None and abs(x["css"] - y["css"]) > 0.01 * abs(x["css"]) + 1e-9:
+            return False
+    rx, ry = float(x.get("rpm") or 0), float(y.get("rpm") or 0)
+    if x.get("spin") and x.get("css") is None and y.get("css") is None and rx and ry and abs(rx - ry) > 0.01 * rx + 0.5:
+        return False
+    if x.get("smax") is not None and y.get("smax") is not None and abs(x["smax"] - y["smax"]) > 0.5:
+        return False
+    return x["t"] == "rapid" or bool(x.get("per_rev")) == bool(y.get("per_rev")) and _same_feed(x, y)
+
+
+def _same_feed(x, y):
+    """进给差不超过 1%（或 0.0051：每转进给的末位）"""
+    fx, fy = float(x.get("f") or 0), float(y.get("f") or 0)
+    return abs(fx - fy) <= max(0.01 * abs(fx), 0.0051)
+
+
+def _same_path(a_text, b_text, mach, iso=False):
+    """两份程序回读后的刀路是否一致：逐段比类型、终点（容差 1e-3 mm）、刀号、主轴转向与转速、进给与进给方式（书 28 章②）。
+    iso：ISO 家族（FANUC、广数、华中）——回读就是正式程序本身，再比长度补偿号、工件坐标系、冷却、恒线速，
+    正式程序里多出不带小数点、不是 0 的坐标字（按最小设定单位读，Z5 是 0.005 mm）也算不一致。
+    其他家（西门子、海德汉、发格、NUM）的回读是写法换算，这些状态换算时不全还原，各家独立回读另做（书 28 章④）"""
     pa = [m for m in sim.parse(a_text, mach)["moves"] if not m.get("home")]
     pb = [m for m in sim.parse(b_text, mach)["moves"] if not m.get("home")]
-    if len(pa) != len(pb):
+    if len(pa) != len(pb) or (iso and _no_point(b_text) > _no_point(a_text)):
         return False
-    return all(x["t"] == y["t"] and max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) < 1e-3 for x, y in zip(pa, pb, strict=True))
+    pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
+    has = {k for k, pat in pats.items() if iso and re.search(r"(?<![A-Z\d.])" + pat, b_text)}
+    return all(_same_move(x, y, has) for x, y in zip(pa, pb, strict=True))
 
 
 def _mark_not_for_machine(prog):
@@ -304,7 +358,8 @@ def _release(setup, mach, prog, out):
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
         back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach))
-        if out.get("gcode") and not _same_path(out["gcode"], back, mach):
+        fam_ = (postproc.posts().get(ctl) or {}).get("family", ctl)
+        if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO):
             raise postproc.ReleaseError("后处理出的程序回读后与整机仿真用的刀路不一致，不输出")
     except postproc.ReleaseError as exc:
         out["release"] = None
@@ -493,19 +548,23 @@ def _bar_len(setup, total, e) -> float:
 
 
 def _with_home_z(mach: dict, cfg: dict) -> dict:
-    """开了刀尖跟随的真实五轴加工中心（有回转轴、不是示例）给了刀长和工件零点时，回参考点的刀尖工件 Z 按刀号算好交给仿真（ADR-0154）：
-    基准点 Z + Z 行程上限 − 刀长 − 工件零点 Z。哈斯 UMC 用本机机床坐标（Z 上限是 0），不这样算仿真会把回参考点当成停在工件表面"""
+    """回参考点（程序起点、G28）的刀尖工件 Z 按刀号算好交给仿真（ADR-0154；书 2 章②）：基准点 Z + Z 行程上限 − 刀长 − 工件零点 Z。
+    用在程序写工件坐标的真实铣床上：三轴（G54 + G43）和开了刀尖跟随的五轴。没开刀尖跟随的五轴程序写机床各轴位置，回参考点就是机床 Z 上限，照旧。
+    真实机床缺刀长、工件零点或基准点时标 home_z_unknown：仿真仍按 Z 行程上限估，报未知（不按它下结论）。示例机床照旧"""
     model = mach.get("model") or {}
-    if model.get("example") or not (model.get("features") or {}).get("rtcp") or not any(a["type"] == "rotary" for a in model.get("axes") or []):
-        return mach                       # 没开刀尖跟随时程序写机床各轴位置，回参考点就是机床 Z 上限，照旧
+    rot = any(a["type"] == "rotary" for a in model.get("axes") or [])
+    if model.get("example") or mach.get("kind") != "mill" or (rot and not (model.get("features") or {}).get("rtcp")):
+        return mach
     off = cfg.get("work_offset_mm")
     gp = (model.get("tool") or {}).get("gauge_point_mm")
-    zax = next((a for a in model["axes"] if a["id"] == "Z"), None)
-    if off is None or gp is None or zax is None or zax.get("carrier", "tool") != "tool" or list(zax["direction"]) != [0, 0, 1] or "max" not in zax:
+    zax = next((a for a in model.get("axes") or [] if a["id"] == "Z"), None)
+    if zax is None or zax.get("carrier", "tool") != "tool" or list(zax["direction"]) != [0, 0, 1] or "max" not in zax:
         return mach
-    hz = {int(t): float(gp[2]) + float(zax["max"]) - float(v["length_mm"]) - float(off[2])
-          for t, v in (cfg.get("tools") or {}).items() if (v or {}).get("length_mm") is not None}
-    return {**mach, "home_z": hz} if hz else mach
+    hz = {} if off is None or gp is None else {
+        int(t): float(gp[2]) + float(zax["max"]) - float(v["length_mm"]) - float(off[2])
+        for t, v in (cfg.get("tools") or {}).items() if (v or {}).get("length_mm") is not None}
+    return {**mach, "home_z": hz} if hz else {**mach, "home_z_unknown": True}
+
 
 def _chuck_clamp(setup, mach, ctx, sc, prog, items, back):
     """ADR-0161 B 组：这次车削装夹的卡盘检查（夹持力、卡盘转速，书 31.5.1–31.5.3 式）。只在作业写了 machine_sim.chuck（有装夹要查）时查；
@@ -1163,6 +1222,19 @@ def _twin_transfer_checks(setup, mach, twin, prog_r, parsed, setup_r, out):
         mv = [{"t": "rapid", "a": pt, "b": pt, "tool": n_, "line": 0}]
         for sp_ in steps:
             run(MM.main_model(raw, sp_), mv, what)
+    for ch in MM.channels(M.model(mach["id"])) or []:    # 两个刀架：交接时另一个刀架停在它的换刀点，也要查（书 24 章④）
+        if ch["id"] == mach["model"].get("channel", 1):
+            continue
+        raw2 = _raw(mach, ch["id"])
+        h2 = raw2.get("lathe_home_mm")
+        parked = sorted({int(v) for v in (setup.get("back_tools") or {}).values()})   # 停着的是哪把要看上一件做到哪：背面用到的刀都查
+        if not h2 or not parked:
+            continue
+        pt = (float(h2[0]), 0.0, float(h2[1]))
+        for n_ in parked:
+            mv = [{"t": "rapid", "a": pt, "b": pt, "tool": n_, "line": 0}]
+            for sp_ in steps:
+                run(MM.main_model(raw2, sp_), mv, f"副主轴过来接料、退回（通道 {ch['id']} 停在换刀点的 T{n_}）")
     if part_n is not None:
         run(MM.main_model(raw, twin["grip"]), [m for m in parsed["moves"] if m["tool"] == part_n and not m.get("home")], "切断时副主轴夹着工件")
     if found:
@@ -1466,6 +1538,8 @@ def _turn(setup, mach):
             hx_ = float((mach.get("home") or mach["model"].get("lathe_home_mm"))[0])
             for op in prog["ops"]:
                 if op.get("part"):
+                    if op["spindle"].get("max_rpm") is not None:     # 同步切断：两个主轴一起转，限速取主、副主轴最高转速小的那个（书 24 章②）
+                        op["spindle"] = {**op["spindle"], "max_rpm": min(float(op["spindle"]["max_rpm"]), float(sub["max_rpm"]))}
                     mv = op["moves"]
                     i0 = next(i for i, m_ in enumerate(mv) if m_["t"] == "rapid")
                     last = next(m_ for m_ in reversed(mv) if m_["t"] in ("rapid", "feed"))
@@ -2356,6 +2430,8 @@ def run(setup: dict) -> dict:
         if bad:
             raise SetupError("设置里有非有限数（NaN 或无穷）：" + "、".join(bad[:5]))
         mach = M.get(setup.get("machine", ""))
+        if mode in ("mill", "check", "program"):        # 回参考点的程序 Z（书 2 章②）
+            mach = _with_home_z(mach, setup.get("machine_sim") or {})
         fn = {"turn": _turn, "mill": _mill, "check": _check, "program": _program, "millturn": _millturn}.get(mode)
         if fn is None:
             raise SetupError(f"mode 要是 turn、mill、check、program 或 millturn：{mode!r}")

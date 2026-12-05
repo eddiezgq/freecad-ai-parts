@@ -96,14 +96,33 @@ def _placed(asm: dict, tip, n):
     return out + [(nm, _moved(s, tip - asm["gauge"])) for nm, s in asm["comps"]]
 
 
-def clashes(tr1: dict, tr2: dict, asm1: dict, asm2: dict, fixed1: list, fixed2: list, margin: float = 1.0) -> list:
-    """同时干的那段（0 ~ 两边较长的那段），按 STEP 一步查。fixed1：通道 1 会碰到的不动的东西（副主轴的卡盘、工件）；
-    fixed2：通道 2 会碰到的（主主轴的卡盘、棒料）。返回错误清单（同一对东西只报第一次）"""
+def speed(tr: dict, t: float) -> float:
+    """t 时刻这个刀架的移动速度（mm/s）：所在那段的长度 / 时长；停着或在段外为 0"""
+    for t0, t1, p0, p1, _n in tr["segs"]:
+        if t0 <= t <= t1 and t1 > t0:
+            return float(np.linalg.norm(np.asarray(p1, float) - np.asarray(p0, float))) / (t1 - t0)
+    return 0.0
+
+
+def sample_times(tr1: dict, tr2: dict, margin: float = 1.0):
+    """互碰检查的取样时刻（书 24 章⑤）：步长 = margin ÷ 两刀架当时速度之和（一步里相对走过不超过间隙），最长 STEP、最短 0.1 ms；
+    原来固定 STEP = 0.05 s，快移 500 mm/s 一步走 25 mm，擦过时漏查"""
     end = max(tr1["total"], tr2["total"])
-    out, seen = [], set()
-    k = 0
+    t = 0.0
     while True:
-        t = min(k * STEP, end)
+        t = min(t, end)
+        yield t
+        if t >= end:
+            return
+        v = speed(tr1, t) + speed(tr2, t)
+        t += max(min(STEP, margin / v if v > 0 else STEP), 1e-4)
+
+
+def clashes(tr1: dict, tr2: dict, asm1: dict, asm2: dict, fixed1: list, fixed2: list, margin: float = 1.0) -> list:
+    """同时干的那段（0 ~ 两边较长的那段），逐时刻查：步长按两刀架当时的相对速度取，一步里走过不超过 margin（快移时很密，切削时最长 STEP）。fixed1：通道 1 会碰到的不动的东西（副主轴的卡盘、工件）；
+    fixed2：通道 2 会碰到的（主主轴的卡盘、棒料）。返回错误清单（同一对东西只报第一次）"""
+    out, seen = [], set()
+    for t in sample_times(tr1, tr2, margin):
         p1, n1 = at(tr1, t)
         p2, n2 = at(tr2, t)
         a1 = _placed(asm1, p1, n1) if p1 is not None else []
@@ -118,9 +137,6 @@ def clashes(tr1: dict, tr2: dict, asm1: dict, asm2: dict, fixed1: list, fixed2: 
             seen.add(key)
             out.append({"line": None, "level": "error",
                         "text": f"两个刀架同时干时：通道 {c} 的{pa}（T{n}）碰到{nb}（第 {t:.2f} s）"})
-        if t >= end:
-            break
-        k += 1
     return out
 
 
