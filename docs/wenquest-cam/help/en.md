@@ -170,6 +170,7 @@ Tick "Deviation" to colour the finished stock by its deviation from the part mod
 
 - **Small fixes** (P1 package J, first batch): example tool library material written as C45E; Euler angles more accurate at small angles; no “default teaching values” note when the features carry their own cutting data; bores given only as a profile can be programmed; insert shape W (trigon 80°) added; the 3D comparison leftover note explains what is measured.
 - **Milling toolpaths** (P1 package K4a): when a FreeCAD pocket or profile is set to climb milling, tool positions that mill conventionally in the simulation are reported (common with split pockets or islands). Pocket ring stepover is capped at 0.70 × tool diameter; more leaves islands at square corners. A ring cutting wider than 1.5 × the stepover is reported. Surface finishing stepover and waterline step follow the part's slopes so the scallop height also holds on sloped faces.
+- **Five-axis automatic retract and collision check** (P1 package K4b): when a rotary axis runs out of travel and must unwind, the tool retracts along its axis, unwinds during the rapid and plunges back in, instead of swinging over a hundred degrees mid-cut. The five-axis collision distance is signed (inside the part is negative), so a shank buried in the part is caught; the flutes and holder cones are checked too.
 - Do not invent missing data: leave it out. The related checks then report "unknown" instead of "pass".
 
 # Reading the checks

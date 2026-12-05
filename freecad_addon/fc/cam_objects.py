@@ -1120,20 +1120,35 @@ def add_five_op(setup, kind: str, subs: list[str]):
     return op
 
 
+PART_TESS = 0.2         # 五轴避碰用的零件三角化弦高（mm）；刃部切进零件超过它才算过切
+
+
 def _tool_parts(t: dict, ball_r: float) -> tuple[list, str]:
     """刀具除刀刃外的部分（离球心 / 刀尖的高度起止、半径）：刀杆（刃长 → 伸出长）、刀柄外形；缺数据的部分不查，返回说明"""
     parts, miss = [], []
     flute = t.get("flute_length_mm")
     stick = t.get("stickout_mm")
     shank_r = float(t.get("shank_diameter_mm") or t["diameter_mm"]) / 2
+    R = float(t["diameter_mm"]) / 2
+    f_top = float(flute or 2 * float(t["diameter_mm"])) - ball_r
+    if f_top > 0.5 * R:                            # 刃部（球心以上半个 R 到刃长）：贴着零件可以，切进去超过零件网格的弦高 0.2 mm 算过切
+        parts.append((0.5 * R, f_top, R, -PART_TESS))  # （书 22 章③，原来不查；球心附近是切削接触区，不查）
     if stick:
         parts.append((float(flute or 2 * float(t["diameter_mm"])) - ball_r, float(stick) - ball_r, shank_r))
     else:
         miss.append("stickout")
     prof = (t.get("holder") or {}).get("profile_mm") or []
     for (r0, z0), (r1, z1) in itertools.pairwise(prof):
-        if abs(r0 - r1) < 1e-9 and z1 > z0:
+        if z1 <= z0:
+            continue
+        if abs(r0 - r1) < 1e-9:
             parts.append((float(z0) - ball_r, float(z1) - ball_r, float(r0)))
+        else:                                      # 锥段（原来丢了，书 22 章③）：切成 ≤ 2 mm 的小段，每段按大端半径（偏保守）
+            k_ = max(1, math.ceil((z1 - z0) / 2.0))
+            for i in range(k_):
+                za, zb = z0 + (z1 - z0) * i / k_, z0 + (z1 - z0) * (i + 1) / k_
+                ra, rb = r0 + (r1 - r0) * i / k_, r0 + (r1 - r0) * (i + 1) / k_
+                parts.append((float(za) - ball_r, float(zb) - ball_r, float(max(ra, rb))))
     if not prof:
         miss.append("holder")
     note = {("stickout", "holder"): "；刀具没写伸出长和刀柄外形，刀杆、刀柄的碰撞没查", ("stickout",): "；刀具没写伸出长，刀杆的碰撞没查",
@@ -1157,12 +1172,16 @@ def _part_distance(shape, z_top: float):
     """零件（FreeCAD 网格，工件坐标）的距离函数：点 → 到零件表面的距离"""
     from analysis.cam import dexel as DX
 
-    v, fc = shape.tessellate(0.2)
+    v, fc = shape.tessellate(PART_TESS)
     V = np.array([[p.x, p.y, p.z - z_top] for p in v])
     tris = V[np.array(fc)]
 
-    def dist(P_):
-        return DX.point_triangle_distance(np.atleast_2d(P_), tris)
+    from analysis.cam import fiveaxis as FA
+
+    def dist(P_):                                  # 带符号：零件里面为负（书 22 章③：刀杆整段钻进零件原来看不出）
+        P_ = np.atleast_2d(P_)
+        d_ = DX.point_triangle_distance(P_, tris)
+        return np.where(FA.winding_inside(P_, tris), -d_, d_)
     return dist
 
 
@@ -1274,6 +1293,9 @@ def regenerate_five(op) -> None:
             if blocked:
                 note += f"；有 {blocked} 段刀路让开奇异点后刀杆或刀柄会碰零件，这几段没让（看回转轴速度检查）"
     clear = 5.0 + float(getattr(job, "StockTop", 0.0))          # 退到毛坯顶以上 5 mm 再快移
+    segs, cuts = FA.rewind_splits(mach["model"], segs)           # 行程不够处自动退刀、快移里转回（书 19 章⑤）
+    if cuts:
+        note += f"；回转轴行程不够，{cuts} 处自动退刀、转回后再下刀"
     mv = FA.link_moves(segs, f, link="direct" if (op.OpKind == "surface5" and lead_dir is not None) else "lift", clear_z=clear)
     op.Moves = json.dumps(mv)
     op.Spindle = json.dumps({"rpm": round(rpm)})

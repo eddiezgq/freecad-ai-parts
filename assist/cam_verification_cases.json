@@ -2722,6 +2722,36 @@
     "en": "Surface finishing stepover and step-down follow slope"
    },
    "source": "CAM 书 15 章① / CAM book chapter 15 item ①"
+  },
+  {
+   "id": "CAM-316",
+   "test": "tests/test_cam_5axis_k4b.py::test_rewind_inserted_when_travel_runs_out",
+   "category": "geom",
+   "title": {
+    "zh": "回转轴行程不够自动退刀、快移里转回",
+    "en": "Automatic retract and rewind in rapid when rotary travel runs out"
+   },
+   "source": "CAM 书 19 章⑤ / CAM book chapter 19 item ⑤"
+  },
+  {
+   "id": "CAM-317",
+   "test": "tests/test_cam_5axis_k4b.py::test_signed_distance_catches_shank_buried_in_part",
+   "category": "geom",
+   "title": {
+    "zh": "避碰距离带符号，刀杆埋进零件查得出",
+    "en": "Signed collision distance catches a shank buried in the part"
+   },
+   "source": "CAM 书 22 章③ / CAM book chapter 22 item ③"
+  },
+  {
+   "id": "CAM-318",
+   "test": "tests/test_cam_5axis_k4b.py::test_tool_parts_include_flute_and_holder_cone",
+   "category": "geom",
+   "title": {
+    "zh": "避碰查刃部与刀柄锥段",
+    "en": "Collision check covers the flutes and holder cones"
+   },
+   "source": "CAM 书 22 章③ / CAM book chapter 22 item ③"
   }
  ]
 }
