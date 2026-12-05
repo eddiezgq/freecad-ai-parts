@@ -49,3 +49,25 @@ def test_encode_real_frames(tmp_path, enc):
     n = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames,width",
                         "-of", "csv=p=0", str(out)], capture_output=True, text=True, check=True).stdout.strip()
     assert n.split(",") == ["322", "12"]                          # 宽补成偶数、帧数不变
+
+
+def test_encode_falls_back_when_an_encoder_fails(monkeypatch, tmp_path):
+    """列表里有、但这台机器上用不了的编码器（Windows Server 上的 h264_mf）：自动换下一个"""
+    tried = []
+
+    def fake(ff, d, fps, out, enc):
+        tried.append(enc)
+        if enc != "mpeg4":
+            raise RuntimeError(f"{enc} 不能用")
+
+    monkeypatch.setattr(MV, "encode", fake)
+    assert MV.encode_any("ffmpeg", tmp_path, 30, tmp_path / "o.mp4", {"h264_mf", "mpeg4"}) == "mpeg4"
+    assert tried == ["h264_mf", "mpeg4"]
+    with pytest.raises(RuntimeError, match="不能用"):
+        MV.encode_any("ffmpeg", tmp_path, 30, tmp_path / "o.mp4", {"h264_mf"})
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="本机没有 ffmpeg")
+def test_self_test_encodes_a_real_clip(tmp_path):
+    enc = MV.self_test(shutil.which("ffmpeg"), tmp_path)
+    assert enc in MV.ENCODERS and (tmp_path / "selftest.mp4").stat().st_size > 1000
