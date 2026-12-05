@@ -662,3 +662,46 @@ def test_part_properties_view_edit_and_reset(gui, step):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_export_animation_video_and_png(gui, step, tmp_path):
+    """0.7.4（对标 Adams 3.11）：当前视角逐帧截图 → MP4（帧数 = 时长 / 速度 × 帧率 + 1）；或只出 PNG 图片序列"""
+    import shutil
+    import subprocess
+
+    import FreeCAD as App
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("video")
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_step(str(step), doc) is True
+        _steel(panel.objs)
+        doc.recompute()
+        assert panel.confirm() is True and panel.refresh_model() is True
+        lab = {o.Name: o.Label for o in panel.objs}
+        drive = next(j["id"] for j in panel.model["joints"] if j["body_i"] == "ground" and lab.get(j["body_j"]) == "上轴挑线曲柄")
+        assert panel.set_drive(drive, "speed", 600)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("0.1")
+        panel.steps.setText("100")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.video_btn.isEnabled()
+        got = panel.export_video(tmp_path / "png.mp4", fps=10, speed=0.1, size=(320, 240), png_only=True)
+        pngs = sorted((tmp_path / "png").glob("f_*.png"))
+        assert got["encoder"] is None and len(pngs) == got["frames"] == 11
+        assert pngs[0].read_bytes() != pngs[5].read_bytes()                     # 机构真的在动
+        if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+            out = tmp_path / "a.mp4"
+            got = panel.export_video(out, fps=30, speed=0.1, size=(321, 241))
+            assert got["encoder"] in ("libx264", "mpeg4") and out.is_file()
+            r = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+                                "-show_entries", "stream=nb_read_frames,width,height", "-of", "csv=p=0", str(out)],
+                               capture_output=True, text=True, check=True).stdout.strip()
+            assert r.split(",") == ["322", "242", "31"]
+            assert not list(tmp_path.glob("wq_video_*"))
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)

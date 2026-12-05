@@ -519,3 +519,38 @@ class PartPropsDialog(QtWidgets.QDialog):
     def _reset(self):
         self.result_action = "reset"
         self.accept()
+
+
+class VideoDialog(_Form):
+    """导出动画（对标 Adams 3.11）：帧率、分辨率、播放速度；可以只导出 PNG 图片序列"""
+
+    def __init__(self, parent, t_end, speed, view_size):
+        super().__init__(parent, "导出动画")
+        self.t_end, self.view_size = t_end, view_size
+        self.fps = self.row("帧率", QtWidgets.QComboBox())
+        for v in (24, 30, 60):
+            self.fps.addItem(f"{v} fps", v)
+        self.fps.setCurrentIndex(1)
+        self.size = self.row("分辨率", QtWidgets.QComboBox())
+        self.size.addItem(T("和三维视图一样（{}×{}）").format(*view_size), tuple(view_size))
+        for wh in ((1280, 720), (1920, 1080), (3840, 2160)):
+            self.size.addItem(f"{wh[0]}×{wh[1]}", wh)
+        self.speed = self.row("速度（1× 是真实时间）", QtWidgets.QComboBox())
+        for v in (0.01, 0.1, 0.25, 0.5, 1.0, 2.0):
+            self.speed.addItem(f"{v:g}×", v)
+        i = self.speed.findData(speed)
+        self.speed.setCurrentIndex(i if i >= 0 else self.speed.findData(1.0))
+        self.png = self.row("只导出 PNG 图片序列", QtWidgets.QCheckBox())
+        self.info = QtWidgets.QLabel("")
+        self.lay.insertWidget(1, self.info)
+        for w in (self.fps, self.speed):
+            w.currentIndexChanged.connect(lambda *_: self._info())
+        self._info()
+
+    def _info(self):
+        sec = self.t_end / self.speed.currentData()
+        self.info.setText(T("视频长 {} s，约 {} 帧").format(f"{sec:.3g}", round(sec * self.fps.currentData()) + 1))
+
+    def build(self):
+        return {"fps": self.fps.currentData(), "size": self.size.currentData(), "speed": self.speed.currentData(),
+                "png_only": self.png.isChecked()}
