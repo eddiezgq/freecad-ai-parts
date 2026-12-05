@@ -820,3 +820,39 @@ def test_panel_fits_narrow_dock_in_english(gui, monkeypatch):
     finally:
         panel.close()
         panel.deleteLater()
+
+def test_marker_axes_drawn_on_top_and_hide_with_marker(gui):
+    """0.7.5 第 4 条：标记点三色轴画在零件上面（SoAnnotation，不被实体挡住），长度是模型大小的 10%，隐藏时一起藏"""
+    import FreeCAD as App
+    from pivy import coin
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_markers as MM
+
+    doc = App.newDocument("marker_top")
+    try:
+        asm = doc.addObject("Assembly::AssemblyObject", "Assembly")
+        box = doc.addObject("Part::Box", "Box")
+        box.Length = box.Width = box.Height = 100
+        asm.addObject(box)
+        doc.recompute()
+        s = MD.get_study(asm)
+        m = MM.add_marker(s, "M1", box, (50, 50, 50), z=(0, 0, 1))       # 原点在方块正中：三根轴全在实体里面
+        gui.processEvents()
+        vp = m.ViewObject.Proxy
+        sa = coin.SoSearchAction()
+        sa.setType(coin.SoAnnotation.getClassTypeId())
+        sa.setInterest(coin.SoSearchAction.ALL)
+        sa.apply(m.ViewObject.RootNode)
+        assert sa.getPaths().getLength() == 1
+        L = MM.axis_length(m)
+        assert L == pytest.approx(0.10 * MD._model_size(m))
+        pts = [tuple(vp.on_top_coords.point[i].getValue()) for i in range(6)]
+        assert pts[1] == pytest.approx((L, 0, 0)) and pts[5] == pytest.approx((0, 0, L))
+        assert vp.on_top.whichChild.getValue() == 0
+        m.ViewObject.Visibility = False
+        assert vp.on_top.whichChild.getValue() == -1
+        m.ViewObject.Visibility = True
+        assert vp.on_top.whichChild.getValue() == 0
+    finally:
+        App.closeDocument(doc.Name)
