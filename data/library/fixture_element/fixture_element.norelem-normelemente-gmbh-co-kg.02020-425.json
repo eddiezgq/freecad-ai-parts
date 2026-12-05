@@ -1,0 +1,221 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 25.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 15.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 25.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02020-425",
+  "license": "params-only",
+  "model": "02020-425",
+  "note": "参数取自厂商公开数据表 src-norelem-02020-locating-pins-din6321（ADR-0040），对照原页图像逐行核对（ingest/norelem_v2.py）；C 型 short version；销柄 D2 按 n6 压装",
+  "params": {
+    "coaxiality_mm": {
+      "condition": "D1 对 D2 的同轴度（“◎ ØT A”）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“02020-425 C short version 5 25 12 15 18 2,5 9 0,04”",
+        "page": 2
+      },
+      "value": 0.04
+    },
+    "element_kind": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页标题“02020 Locating pins and rest pads DIN 6321”",
+        "page": 1
+      },
+      "value": "locating_pin_diamond"
+    },
+    "height_mm": {
+      "condition": "H",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“02020-425 C short version 5 25 12 15 18 2,5 9 0,04”",
+        "page": 2
+      },
+      "value": 15.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）"
+      },
+      "value": "contact"
+    },
+    "length_mm": {
+      "condition": "外形 = D1",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“02020-425 C short version 5 25 12 15 18 2,5 9 0,04”",
+        "page": 2
+      },
+      "value": 25.0
+    },
+    "material": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“Material: Tool steel.”",
+        "page": 1
+      },
+      "value": "steel"
+    },
+    "pin_diameter_mm": {
+      "confidence": 1.0,
+      "method": "manual",
+      "nominal": 25.0,
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“02020-425 C short version 5 25 12 15 18 2,5 9 0,04”；销 D1 公差带 g6（第 2 页图：D1 注 g6，D2 注 n6，“◎ ØT A”；C 型削边宽 B），上下偏差按 ISO 286-2 查",
+        "page": 2
+      },
+      "tol_lower": -0.02,
+      "tol_upper": -0.007
+    },
+    "pin_land_width_mm": {
+      "condition": "B",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“02020-425 C short version 5 25 12 15 18 2,5 9 0,04”",
+        "page": 2
+      },
+      "value": 5.0
+    },
+    "width_mm": {
+      "condition": "外形 = D1",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-02020-locating-pins-din6321",
+        "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“02020-425 C short version 5 25 12 15 18 2,5 9 0,04”",
+        "page": 2
+      },
+      "value": 25.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "locating_bore_diameter_mm": {
+          "confidence": 1.0,
+          "method": "manual",
+          "nominal": 12.0,
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-02020-locating-pins-din6321",
+            "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 2 页原文“02020-425 C short version 5 25 12 15 18 2,5 9 0,04”；销柄 D2 公差带 n6（第 2 页图：D1 注 g6，D2 注 n6，“◎ ØT A”；C 型削边宽 B），上下偏差按 ISO 286-2 查",
+            "page": 2
+          },
+          "tol_lower": 0.012,
+          "tol_upper": 0.023
+        },
+        "locating_fit": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-02020-locating-pins-din6321",
+            "note": "对照数据表原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-05），数据表第 1 页原文“第 2 页图：D1 注 g6，D2 注 n6，“◎ ØT A”；C 型削边宽 B”",
+            "page": 1
+          },
+          "value": "n6"
+        },
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "销柄压装进安装孔（n6）"
+          },
+          "value": "pin"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "销柄压装进安装孔（n6）"
+          },
+          "value": "mount"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}
