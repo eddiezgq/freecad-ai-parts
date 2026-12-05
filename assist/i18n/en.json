@@ -5256,5 +5256,7 @@
 "视频长 {} s，约 {} 帧": "Video length {} s, about {} frames",
 "速度（1× 是真实时间）": "Speed (1× is real time)",
 "帧率和速度要大于 0": "Frame rate and speed must be greater than 0",
+"T{} {}：{} 段切宽窄、切深超过样本的 {} mm（最深 {} mm，第 {} 行），刀具没写刃长，窄切宽下的切深没核对": "T{} {}: {} narrow segments cut deeper than the catalogue {} mm (deepest {} mm, line {}); the tool has no flute length, so the depth at narrow widths was not checked",
+"T{} {}：切深 ap 最大 {} mm（第 {} 行，切宽 {} mm），按切宽放宽后上限 {} mm 也超了（样本 {} mm）——分层切或换刀，程序不输出": "T{} {}: depth of cut ap up to {} mm (line {}, width {} mm) exceeds even the limit relaxed for that width, {} mm (catalogue {} mm) — cut in layers or change the tool; the program is not output",
 "ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}"
 }

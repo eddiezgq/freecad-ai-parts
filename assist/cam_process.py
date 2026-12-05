@@ -1029,6 +1029,8 @@ def _setup(part, by_op, lengths, notes):
                 for src, dst in (("ap_max_mm", "ap_max"), ("ae_max_mm", "ae_max"), ("ref_ae_mm", "ref_ae")):
                     if ent and src in ent:                      # 样本的切深、切宽上限与参考切宽：analysis.cam 的 mill 模式逐段核对（ADR-0162 T2）
                         c[dst] = ent[src]
+                if ent and "ap_max_mm" in ent and t.get("flute_length_mm"):
+                    c["flute_len"] = float(t["flute_length_mm"])      # 窄切宽放宽切深时刃长封顶（ADR-0176）
                 f["cut"] = c
             T(i, t)
     return s
