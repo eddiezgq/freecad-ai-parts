@@ -64,6 +64,15 @@
       },
       "value": 50.0
     },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）"
+      },
+      "value": "base"
+    },
     "length_mm": {
       "condition": "L",
       "confidence": 1.0,
@@ -98,15 +107,6 @@
         "page": 2
       },
       "value": 500.0
-    },
-    "layer": {
-      "value": "base",
-      "source": {
-        "formula": "按种类定（ADR-0177 第 2 条，tools/migrate_fixture_v2.py）"
-      },
-      "method": "computed",
-      "confidence": 1.0,
-      "reviewed": false
     }
   },
   "ports": [
