@@ -5362,5 +5362,7 @@
 "曲面坡度读不出来：行距、等高步距按 45° 算，更陡（平行）或更缓（等高）的面残留高度没保证": "Surface slopes could not be read: stepover and waterline step taken for 45°; scallop height is not assured on steeper (parallel) or shallower (waterline) faces",
 "曲面平行精铣：零件最陡的面 {}°，行距按 {}° 取，更陡的面残留超过 {} mm——加等高精铣": "Parallel surface finishing: steepest face {}°, stepover taken for {}°; steeper faces exceed the {} mm scallop — add waterline finishing",
 "曲面等高精铣：零件最缓的面 {}°，步距按 {}° 取，更缓的面残留超过 {} mm——加平行精铣": "Waterline finishing: shallowest face {}°, step taken for {}°; shallower faces exceed the {} mm scallop — add parallel finishing",
+"回转轴要转回的地方太多（超过 {} 处），自动退刀放弃——查刀轴是否一直绕着一个方向转": "Too many places where the rotary axis has to unwind (more than {}); automatic retract given up — check whether the tool axis keeps turning in one direction",
+"；回转轴行程不够，{} 处自动退刀、转回后再下刀": "; rotary travel runs out: {} automatic retracts, unwinding before plunging back in",
 "ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}"
 }

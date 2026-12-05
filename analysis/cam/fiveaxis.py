@@ -360,6 +360,37 @@ def rotary_path(machine: dict, axes, prefer: dict | None = None, flip_deg: float
     return layer[0][1]
 
 
+def rewind_splits(machine: dict, segments, flip_deg: float = 30.0, rounds: int = 20):
+    """行程不够时自动退刀（书 19 章⑤、20 章①）：几段刀位 [(tips, axes), …] 按刀轴逐点解回转轴（与后处理同一个 rotary_path），
+    段内哪一步回转轴要甩超过 flip_deg（回转轴撞行程头、要转回一圈，或换一组解）就在那里把段切开——
+    切开处由 link_moves 沿刀轴退刀、快移里转回、再下刀。→ ([(tips, axes, 前面要退刀)], 切开的处数)。
+    切开后仍达不到（某个刀位根本没有行程内的解）照样 FiveAxisError"""
+    segs = [(np.asarray(t, float), np.asarray(a, float), False) for t, a in segments]
+    for cuts in range(rounds + 1):
+        axes = [a for _t, A, _f in segs for a in A]
+        starts, k = [], 0
+        for _t, A, _f in segs:
+            starts.append(k)
+            k += len(A)
+        sols = rotary_path(machine, axes, flip_deg=flip_deg, breaks=starts[1:])
+        bad = None
+        for si, (_t, A, _f) in enumerate(segs):
+            s0 = starts[si]
+            for i in range(1, len(A)):
+                p_, q_ = sols[s0 + i - 1], sols[s0 + i]
+                if max(abs(q_[w] - p_.get(w, 0.0)) for w in q_) > flip_deg:
+                    bad = (si, i)
+                    break
+            if bad:
+                break
+        if bad is None:
+            return segs, cuts
+        si, i = bad
+        t, A, fl = segs[si]
+        segs[si:si + 1] = [(t[:i], A[:i], fl), (t[i:], A[i:], True)]
+    raise FiveAxisError(f"回转轴要转回的地方太多（超过 {rounds} 处），自动退刀放弃——查刀轴是否一直绕着一个方向转")
+
+
 # ---------------------------------------------------------------- 曲面多轴精加工、沿曲线（ADR-0106 C3b）
 def _frame(n, f):
     """接触点的局部标架：法向 n、走刀方向 t（f 投到切平面）、侧向 s = n × t"""
@@ -428,7 +459,7 @@ def zigzag(rows: list) -> list:
 
 def link_moves(segments, f: float, safe_dist: float = 5.0, link: str = "lift", clear_z: float | None = None) -> list[dict]:
     """几段刀位（[(tips, axes), …]）→ 中间格式走刀（simul5）。每段开头沿刀轴退 safe_dist 快移到位、进给切入，结尾沿刀轴退出；
-    link = "direct" 时相邻两段之间直接进给连过去（行距小、曲面连续的之字形精加工）。
+    link = "direct" 时相邻两段之间直接进给连过去（行距小、曲面连续的之字形精加工）；段带第三项 True 时这一段前后照样退刀。
     clear_z：给了就沿刀轴退到高于这个 Z（毛坯顶面以上）再快移，切入、退出都用进给（中间可能有材料）"""
     def up(p, a):
         a = np.asarray(a, float)
@@ -441,14 +472,16 @@ def link_moves(segments, f: float, safe_dist: float = 5.0, link: str = "lift", c
         return {"t": t, "x": float(p[0]), "y": float(p[1]), "z": float(p[2]), "axis": [float(v) for v in a], **kw}
 
     out = []
-    for k, (tips, axes) in enumerate(segments):
-        tips, axes = np.asarray(tips, float), np.asarray(axes, float)
-        if k == 0 or link != "direct":
+    for k, seg in enumerate(segments):
+        tips, axes = np.asarray(seg[0], float), np.asarray(seg[1], float)
+        lift = link != "direct" or (len(seg) > 2 and seg[2])          # 第三项为真：这一段前后都退刀（自动退刀转回，书 19 章⑤）
+        nxt_lift = k + 1 < len(segments) and len(segments[k + 1]) > 2 and segments[k + 1][2]
+        if k == 0 or lift:
             u0 = up(tips[0], axes[0])
             out.append(mv_("rapid", u0, axes[0]))
         for p, a in zip(tips, axes):
             out.append(mv_("feed", p, a, f=float(f)))
-        if k == len(segments) - 1 or link != "direct":
+        if k == len(segments) - 1 or lift or nxt_lift:
             u1 = up(tips[-1], axes[-1])
             out.append(mv_("feed", u1, axes[-1], f=float(f)) if clear_z is not None else mv_("rapid", u1, axes[-1]))
     return out
@@ -565,13 +598,30 @@ def _rotate_toward(a, u, deg):
 
 
 def shank_clear(center, axis, parts, dist_fn, clearance: float) -> float:
-    """刀杆、刀柄（parts：[(离球心的起高, 止高, 半径)]）离零件最近还剩多少（mm，负数是碰了）"""
+    """刃部、刀杆、刀柄（parts：[(离球心的起高, 止高, 半径[, 这一段自己的间隙])]）离零件最近还剩多少（mm，负数是碰了）。
+    dist_fn 带符号（零件里面为负，书 22 章③）时整段钻进零件也查得出"""
     worst = math.inf
-    for z0, z1, r in parts:
+    for pt in parts:
+        z0, z1, r = pt[:3]
+        clr = pt[3] if len(pt) > 3 else clearance
         n = max(2, math.ceil((z1 - z0) / max(r / 2, 0.5)) + 1)
         pts = np.array([center + z * axis for z in np.linspace(z0, z1, n)])
-        worst = min(worst, float(np.min(dist_fn(pts))) - r - clearance)
+        worst = min(worst, float(np.min(dist_fn(pts))) - r - clr)
     return worst
+
+
+def winding_inside(P, tris) -> np.ndarray:
+    """点在不在封闭三角网格里面：广义绕数（各三角形对点张的立体角之和 / 4π）大于 0.5（书 22 章③：距离带符号）"""
+    P = np.atleast_2d(np.asarray(P, float))
+    T = np.asarray(tris, float)
+    a = T[None, :, 0, :] - P[:, None, :]
+    b = T[None, :, 1, :] - P[:, None, :]
+    c = T[None, :, 2, :] - P[:, None, :]
+    la, lb, lc = (np.linalg.norm(v, axis=2) for v in (a, b, c))
+    num = np.einsum("pti,pti->pt", a, np.cross(b, c))
+    den = la * lb * lc + np.einsum("pti,pti->pt", a, b) * lc + np.einsum("pti,pti->pt", b, c) * la + np.einsum("pti,pti->pt", c, a) * lb
+    w = np.arctan2(num, den).sum(axis=1) * 2.0 / (4.0 * math.pi)
+    return np.abs(w) > 0.5
 
 
 def avoid_collision(tips, axes, radius: float, parts, dist_fn, clearance: float = 1.0, max_tilt: float = 45.0,
