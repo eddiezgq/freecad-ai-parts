@@ -183,6 +183,23 @@
    "type": "boolean",
    "description": "每道工序写成一个子程序，主程序按顺序调用"
   },
+  "arcs": {
+   "type": "object",
+   "description": "ADR-0180：铣削程序输出圆弧（G17 的 G02 / G03）。不写按家族缺省；发格、NUM 写法没做之前打开报配置错误",
+   "properties": {
+    "enabled": {
+     "type": "boolean",
+     "description": "true：同一 Z、同一进给的切削折线拟合成圆弧输出，FreeCAD 刀路里的真圆弧照写；false 全是直线段"
+    },
+    "fit_tol_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 0.01,
+     "description": "拟合允差 mm：原折线每个顶点、每段中点到圆弧的距离都不超过它；缺省 0.002"
+    }
+   },
+   "additionalProperties": false
+  },
   "millturn": {
    "type": "object",
    "description": "车铣中心：开 / 关动力刀、切入 / 切出 C 轴的程序行（ADR-0110；按机床说明书填，不写则带铣削段的车铣程序不出）；程序行另可带圆括号、方括号和逗号，用来写西门子的 SETMS(2)、SPOS[2]=0（ADR-0111）",
