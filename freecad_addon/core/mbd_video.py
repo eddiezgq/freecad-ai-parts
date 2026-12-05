@@ -86,3 +86,26 @@ def encode(ffmpeg, frames_dir, fps, out_path, encoder):
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode != 0 or not Path(out_path).is_file():
         raise RuntimeError(f"ffmpeg 编码失败：{(r.stderr or '').strip()[-500:]}")
+
+
+def encode_any(ffmpeg, frames_dir, fps, out_path, available) -> str:
+    """按 ENCODERS 的顺序试：列表里有、但这台机器上用不了的（例如 Windows Server 没有 Media Foundation 的 H.264），
+    换下一个；返回实际用的编码器。全失败就报最后一个的错"""
+    last = None
+    for enc in [e for e in ENCODERS if e in available]:
+        try:
+            encode(ffmpeg, frames_dir, fps, out_path, enc)
+            return enc
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            last = exc
+    raise RuntimeError(str(last) if last else "ffmpeg 没有可用的编码器")
+
+
+def self_test(ffmpeg, work_dir) -> str:
+    """冒烟检查：ffmpeg 自己生成 12 帧测试图，编成 MP4，返回实际用的编码器（安装包打包时在 Windows 上跑）"""
+    work = Path(work_dir)
+    work.mkdir(parents=True, exist_ok=True)
+    subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=321x241:rate=10",
+                    "-frames:v", "12", str(work / "f_%05d.png")], check=True, timeout=120,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return encode_any(ffmpeg, work, 30, work / "selftest.mp4", encoders(ffmpeg))

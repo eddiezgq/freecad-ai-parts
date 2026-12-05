@@ -83,13 +83,27 @@ def lathe_jaws(part: dict, jaw_len: float, jaw_d: float) -> list[dict]:
     return [{"id": "jaws", "name": "卡爪", "cylinder_mm": {"p0": [0, 0, z_left - 40.0], "p1": [0, 0, z_left + jaw_len], "r": jaw_d / 2}}]
 
 
-def vise_jaws(stock: dict, grip: float, jaw_h: float = 40.0, jaw_t: float = 20.0) -> list[dict]:
-    """平口钳两块钳口夹在毛坯 Y 向两侧，夹持高度 grip（从毛坯底面量），钳口高 jaw_h、厚 jaw_t；工件坐标（毛坯顶面 Z0）"""
+def vise_jaws(stock: dict, grip: float, jaw_h: float = 40.0, jaw_t: float = 20.0,
+              parallel_h: float | None = None, body_h: float | None = None) -> list[dict]:
+    """平口钳两块钳口夹在毛坯 Y 向两侧，夹持高度 grip（从毛坯底面量），钳口高 jaw_h、厚 jaw_t；工件坐标（毛坯顶面 Z0）。
+    ADR-0178：给了垫铁高 parallel_h 就在毛坯底下沿两侧钳口各放一条垫铁（宽取钳口厚，不超过毛坯宽的 1/3，中间留空让刀穿出）；
+    给了钳体高 body_h 就在垫铁（没有垫铁就是毛坯）底下放钳体方块。钳口标 vise，垫铁和钳体标 support：
+    整机仿真据此判断毛坯底下有没有建模（cam.run 在刀具低于毛坯底面又没建支撑时报未知）"""
     x0, y0, x1, y1 = stock["box"]
     zb = -float(stock["height"])
     top = zb + grip
-    return [{"id": "jaw1", "name": "钳口", "box_mm": [x0 - 10, y0 - jaw_t, top - jaw_h, x1 + 10, y0, top]},
-            {"id": "jaw2", "name": "钳口", "box_mm": [x0 - 10, y1, top - jaw_h, x1 + 10, y1 + jaw_t, top]}]
+    out = [{"id": "jaw1", "name": "钳口", "vise": True, "box_mm": [x0 - 10, y0 - jaw_t, top - jaw_h, x1 + 10, y0, top]},
+           {"id": "jaw2", "name": "钳口", "vise": True, "box_mm": [x0 - 10, y1, top - jaw_h, x1 + 10, y1 + jaw_t, top]}]
+    bed = zb
+    if parallel_h:
+        w = min(jaw_t, (y1 - y0) / 3.0)
+        bed = zb - float(parallel_h)
+        out += [{"id": "parallel1", "name": "垫铁", "support": True, "box_mm": [x0 - 10, y0, bed, x1 + 10, y0 + w, zb]},
+                {"id": "parallel2", "name": "垫铁", "support": True, "box_mm": [x0 - 10, y1 - w, bed, x1 + 10, y1, zb]}]
+    if body_h:
+        out.append({"id": "vise_body", "name": "钳体", "support": True,
+                    "box_mm": [x0 - 10, y0 - jaw_t, bed - float(body_h), x1 + 10, y1 + jaw_t, bed]})
+    return out
 
 
 def iso_group(kienzle: str | None) -> str:
