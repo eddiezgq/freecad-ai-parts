@@ -796,6 +796,9 @@ def helix_entry(cx, cy, rh, z_top, z_bot, f, f_flat):
     return mv
 
 
+POCKET_STEP_MAX = 0.70   # 环切行距上限（倍刀径）：相邻两环直角顶点间对角线中点离两边刀心 s·√2/2，要不大于 R → s ≤ 0.707D
+
+
 def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge, safe=5.0, entry="ramp"):
     """矩形型腔（圆角 corner_r）：刀心可走的区域是向内偏一个刀具半径的矩形；每层从中心斜线下刀，由里往外一圈圈铣，
     最外一圈贴着型腔壁。刀具半径大于转角圆角时转角会留料（检查里报残留）。"""
@@ -807,7 +810,7 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
     ix0, iy0, ix1, iy1 = x0 + rt, y0 + rt, x1 - rt, y1 - rt
     if ix1 < ix0 - 1e-9 or iy1 < iy0 - 1e-9:
         raise CamError(f"型腔太窄，Ø{tool_d:g} 的刀放不进去")
-    step = stepover * tool_d
+    step = min(stepover, POCKET_STEP_MAX) * tool_d   # 环与环相距大于 √2·R 时直角处留残岛（书 11 章③），按 0.70 倍刀径封顶
     _passes("型腔环切", math.ceil(max(0.0, min(ix1 - ix0, iy1 - iy0)) / 2 / step))
     rings = []
     k = 0
@@ -826,7 +829,7 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         rings.append(rounded_rect(rx0, ry0, rx1, ry1, r_off))
         k += 1
     rings = rings[::-1]  # 由里往外
-    mv = [{"t": "comment", "text": f"铣型腔：深 {depth:g}，刀具 Ø{tool_d:g}，行距 {stepover:g} 倍刀径，分 {layers} 层"}]
+    mv = [{"t": "comment", "text": f"铣型腔：深 {depth:g}，刀具 Ø{tool_d:g}，行距 {min(stepover, POCKET_STEP_MAX):g} 倍刀径，分 {layers} 层"}]
     cx, cy = (ix0 + ix1) / 2, (iy0 + iy1) / 2
     rh = min(HELIX_R_FACTOR * tool_d, (ix1 - ix0) / 2, (iy1 - iy0) / 2) if entry == "helix" else 0.0
     helix = entry == "helix" and rh >= tool_d / 2 - 1e-9        # 型腔太窄放不下螺旋（刀心圆小于刀半径，中心会扎料）：退回斜线下刀

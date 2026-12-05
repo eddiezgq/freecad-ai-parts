@@ -72,8 +72,12 @@ def test_milling_features_and_residuals():
     r = analysis.run("cam", {"mode": "mill", "machine": "EX-VMC", "kienzle": "MD22", "stock": {"box": [-5, -5, 105, 65]},
                              "features": feats})
     p = r["data"]["programs"][0]
-    assert r["data"]["verdict"] == "unknown" and p["sim"]["over_cells"] == 0 and p["sim"]["under_cells"] == 0
-    assert p["checks"] == [{"line": None, "level": "unknown", "text": t.format("示例立式加工中心（虚构）")} for t in (FEED_UNKNOWN, TORQUE_UNKNOWN)]
+    # M49 P1 包 K4a（书 36 章④）：型腔由里往外第二环的转角吃刀 9.6 mm，超过行距 5.4 mm 的 1.5 倍——如实提示，结论由待确认变成提示
+    assert r["data"]["verdict"] == "warn" and p["sim"]["over_cells"] == 0 and p["sim"]["under_cells"] == 0
+    ring = [c for c in p["checks"] if c["level"] == "warn"]
+    assert len(ring) == 1 and ring[0]["text"].startswith("铣型腔：行距 5.40 mm，1 段切宽超过 1.5 倍")
+    assert [c for c in p["checks"] if c["level"] != "warn"] == [
+        {"line": None, "level": "unknown", "text": t.format("示例立式加工中心（虚构）")} for t in (FEED_UNKNOWN, TORQUE_UNKNOWN)]
     assert p["tools"]["2"]["d"] == 12 and "G81" in p["gcode"]  # 型腔取不大于 2×圆角的最大标准刀；浅孔一次钻到底
     # 尖角型腔：转角留料要报出来
     sharp = analysis.run("cam", {"mode": "mill", "machine": "EX-VMC", "stock": {"box": [0, 0, 60, 40]},

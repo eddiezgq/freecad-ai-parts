@@ -1695,8 +1695,10 @@ def _mill(setup, mach):
         raise SetupError("没有要加工的特征")
     ops, tools, items = [], {}, []
     hole_checks = []                                  # 孔深口径（ADR-0174）的未知项与缺省提示
+    feat_notes: list[dict] = []                       # 型腔行距封顶等提示（书 11 章③）
     for n, f in enumerate(feats, 1):
         kind = f.get("type")
+        ring = {}                                     # 型腔：逐环接触角用的行距（书 36 章④）
         through = kind == "holes" and bool(f.get("through"))
         depth = float(f.get("depth", 0)) if not through else 0.0
         if depth <= 0 and not through:
@@ -1741,6 +1743,11 @@ def _mill(setup, mach):
                 mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1), entry=f.get("entry") or "ramp")
                 name = "铣型腔"
                 ae = d
+                ring = {"ae_step": min(float(c["stepover"]), P.POCKET_STEP_MAX) * d}
+                if float(c["stepover"]) > P.POCKET_STEP_MAX + 1e-9:
+                    feat_notes.append({"line": None, "level": "warn",
+                                       "text": f"铣型腔（第 {n} 项）：行距 {float(c['stepover']):g} 倍刀径大于 0.70，直角处环与环之间会留残岛，"
+                                               f"按 0.70 倍刀径排环"})
             else:
                 mv = P.mill_contour((x0, y0, x1, y1), cr, depth, d, ap, feed)
                 name = "铣外轮廓"
@@ -1751,18 +1758,19 @@ def _mill(setup, mach):
             raise SetupError(f"第 {n} 项类型 {kind!r} 不认识：slot、pocket、contour、holes")
         f["tool_d"] = d
         ops.append({"tool": {"n": n, "name": ("麻花钻" if kind == "holes" else "立铣刀") + f" Ø{d:g}", "d": d},
-                    "spindle": {"rpm": round(rpm)}, "moves": mv, "title": name})
+                    "spindle": {"rpm": round(rpm)}, "moves": mv, "title": name, **ring})
     if not ops:
         raise SetupError("没有能出程序的工序：孔都没写顶角，全径深算不出钻尖到哪；在刀具库或特征里写 tip_angle_deg")
     pno, psrc = program_number(setup, 0, 5001)
     prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
-    checks = hole_checks + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    checks = hole_checks + feat_notes + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
     s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats, tools), on_move=hook, machine=mach)
     checks += s["issues"]
+    checks += ring_engagement_checks(parsed, ops)
     under = int(s["under_mask"].sum()) if "under_mask" in s else 0
     if under:
         checks.append({"line": None, "level": "warn",
@@ -1942,6 +1950,7 @@ def _program(setup, mach):
             checks.append({"line": a["line"], "level": "warn",
                            "text": f"{a['title']}：自适应开粗设定接触角 {a['phi_set']:.0f}°（切宽 {a['ae_set']:.2f} mm），仿真量出 99 % 的刀位在 "
                                    f"{a['phi_p99']:.0f}° 以内、最大 {a['phi_max']:.0f}°（第 {a['line']} 行，X{x_:.1f} Y{y_:.1f}），切宽没保持住"})
+    checks += cut_mode_checks(parsed, ops) + ring_engagement_checks(parsed, ops)
     cl = cut_limit_checks(parsed, limits)
     extra += [c for c in cl if c["level"] == "error"]
     checks += [c for c in cl if c["level"] != "error"]
@@ -2102,6 +2111,53 @@ def _millturn(setup, mach):
 
 TARGET_TOL = 0.02   # 程序模式与零件网格比对的允差（mm）：网格三角化弦高 0.01 + 格心取样（M49 P1 包 K1）
 ADAPTIVE_PHI_TOL = 5.0   # 自适应开粗：刀位接触角的 99 % 分位超过设定接触角 5° 才提示（书 11 章①）
+
+
+def ring_engagement_checks(parsed, ops) -> list[dict]:
+    """型腔环切逐环接触角（书 36 章④）：工序带 "ae_step"（设定行距 mm）的，不算满槽段（切宽到刀径的 95 %，第一圈、下刀）
+    以外，哪段的最大切宽超过行距的 1.5 倍报提示，写最大值、行号与位置（原来只收一个行距，转角吃刀看不见）"""
+    starts = [(op.get("_line") or 0, op) for op in ops]
+    out = []
+    for k, (l0, op) in enumerate(starts):
+        st = op.get("ae_step")
+        if not st:
+            continue
+        D = float((op.get("tool") or {}).get("d", 0.0))
+        l1 = starts[k + 1][0] if k + 1 < len(starts) else 10 ** 9
+        ms = [m for m in parsed["moves"] if l0 <= m["line"] < l1 and m.get("ae_peak") is not None and m["ae_peak"] < 0.95 * D]
+        bad = [m for m in ms if m["ae_peak"] > 1.5 * float(st) + 1e-9]
+        if bad:
+            w = max(bad, key=lambda m: m["ae_peak"])
+            x_, y_ = (w.get("phi_at") or [0.0, 0.0])[:2]
+            out.append({"line": w["line"], "level": "warn",
+                        "text": f"{op.get('title', '')}：行距 {float(st):.2f} mm，{len(bad)} 段切宽超过 1.5 倍，最大 {w['ae_peak']:.2f} mm"
+                                f"（第 {w['line']} 行，X{x_:.1f} Y{y_:.1f}）——转角吃刀大，减小行距或改自适应开粗"})
+    return out
+
+
+def cut_mode_checks(parsed, ops) -> list[dict]:
+    """顺逆铣（书 10 章④）：工序写了 "cut_mode"（climb 顺铣 / conventional 逆铣）的，按仿真逐刀位看有料的一侧
+    （主轴正转：料在走刀方向右边 = 顺铣），与声明相反的刀位超过 5 %（且不少于 10 个）报提示，写第一段的行号。
+    FreeCAD 的型腔在断开、有岛时会有整圈反向（PocketShape 的 Climb 只管外圈方向）"""
+    starts = [(op.get("_line") or 0, op) for op in ops]
+    out = []
+    for k, (l0, op) in enumerate(starts):
+        mode = op.get("cut_mode")
+        if mode not in ("climb", "conventional"):
+            continue
+        l1 = starts[k + 1][0] if k + 1 < len(starts) else 10 ** 9
+        ms = [m for m in parsed["moves"] if l0 <= m["line"] < l1 and ("conv_n" in m)]
+        conv = sum(m["conv_n"] for m in ms)
+        climb = sum(m["climb_n"] for m in ms)
+        wrong, total = (conv, conv + climb) if mode == "climb" else (climb, conv + climb)
+        if total and wrong >= 10 and wrong > 0.05 * total:
+            first = next(m for m in ms if (m["conv_n"] if mode == "climb" else m["climb_n"]) > 0)
+            if mode == "climb":
+                txt = f"{op.get('title', '')}：设定顺铣，仿真里 {100.0 * wrong / total:.0f} % 的刀位是逆铣（第 {first['line']} 行起）——型腔断开或有岛时常见"
+            else:
+                txt = f"{op.get('title', '')}：设定逆铣，仿真里 {100.0 * wrong / total:.0f} % 的刀位是顺铣（第 {first['line']} 行起）"
+            out.append({"line": first["line"], "level": "warn", "text": txt})
+    return out
 
 
 def adaptive_width(parsed, ops, h):

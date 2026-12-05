@@ -139,7 +139,8 @@ def main(argv=None):
         for p in d["programs"]:
             (run.out / f"O{p['number']:04d}.nc").write_text(p["gcode"], encoding="utf-8")
         texts = "；".join(c["text"] for p in d["programs"] for c in p["checks"]) or "没有发现问题"
-        run.add("数控编程：大臂", "ok" if d["verdict"] in ("ok", "warn") else "unknown",
+        unk = any(c["level"] == "unknown" for p in d["programs"] for c in p["checks"])     # 有待确认项就不算通过（提示盖不住待确认）
+        run.add("数控编程：大臂", "ok" if d["verdict"] in ("ok", "warn") and not unk else "unknown",
                 f"外轮廓、减重型腔、4 个安装孔：约 {d['total_time_s'] / 60:.1f} min；检查：{texts}")
     run.guard("数控编程：大臂", cam)
     run.add("热分析 / 流体 / 数字孪生", "na", "与协作机器人关节相同的做法，这里不重复（数字孪生同样缺谐波减速器额定寿命）")

@@ -2682,6 +2682,46 @@
     "en": "W-shape insert end cutting edge angle"
    },
    "source": "CAM 书 5 章⑥ / CAM book chapter 5 item ⑥"
+  },
+  {
+   "id": "CAM-312",
+   "test": "tests/test_cam_mill_k4a.py::test_climb_and_conventional_measured",
+   "category": "geom",
+   "title": {
+    "zh": "顺逆铣按仿真逐刀位核对",
+    "en": "Climb vs conventional milling checked per tool position"
+   },
+   "source": "CAM 书 10 章④ / CAM book chapter 10 item ④"
+  },
+  {
+   "id": "CAM-313",
+   "test": "tests/test_cam_mill_k4a.py::test_pocket_stepover_capped_no_islands",
+   "category": "geom",
+   "title": {
+    "zh": "型腔环切行距不大于 0.707D 不留残岛",
+    "en": "Pocket ring stepover ≤ 0.707D leaves no islands"
+   },
+   "source": "CAM 书 11 章③ / CAM book chapter 11 item ③"
+  },
+  {
+   "id": "CAM-314",
+   "test": "tests/test_cam_mill_k4a.py::test_ring_engagement_warns_when_corner_cut_exceeds_step",
+   "category": "geom",
+   "title": {
+    "zh": "型腔逐环接触角",
+    "en": "Per-ring engagement in pockets"
+   },
+   "source": "CAM 书 36 章④ / CAM book chapter 36 item ④"
+  },
+  {
+   "id": "CAM-315",
+   "test": "tests/test_cam_mill_k4a.py::test_surface_steps_follow_slope",
+   "category": "geom",
+   "title": {
+    "zh": "曲面精铣行距与步距按坡度",
+    "en": "Surface finishing stepover and step-down follow slope"
+   },
+   "source": "CAM 书 15 章① / CAM book chapter 15 item ①"
   }
  ]
 }
