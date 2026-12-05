@@ -32,8 +32,6 @@ def _leaf_kinds() -> dict[str, str]:
     return out
 
 
-KINDS = _leaf_kinds()
-
 # (字段, 标签, 表单初值)
 DIMENSIONS: dict[str, list[tuple[str, str, float]]] = {
     k: [("length_mm", "长（mm，x 向）", L), ("width_mm", "宽（mm，y 向）", W), ("height_mm", "高（mm，安装面到工作面）", H)]
@@ -46,6 +44,11 @@ DIMENSIONS: dict[str, list[tuple[str, str, float]]] = {
         "hydraulic_block_cylinder": (60, 50, 60), "pneumatic_swing_clamp": (50, 50, 80), "pneumatic_cylinder": (50, 40, 60),
         "hydraulic_work_support": (40, 40, 60)}.items()
 }
+# 分类树叶节点 → 种类。有表单（当场生成器）的才进 KINDS；只能从目录入库的（零点卡盘、虎钳、钻套、紧固件等，ADR-0177）进
+# CATALOG_ONLY：浏览器对这些叶节点不显示“生成”，只列已入库的元件。
+_LEAVES = _leaf_kinds()
+KINDS = {leaf: k for leaf, k in _LEAVES.items() if k in DIMENSIONS}
+CATALOG_ONLY = {leaf: k for leaf, k in _LEAVES.items() if k not in DIMENSIONS}
 # 种类专属：(字段, 标签, 必填)
 OPTIONS: dict[str, list[tuple[str, str, bool]]] = {
     "adjustable_support": [("height_max_mm", "最大高度（mm；最小高度即上面的高）", True)],
