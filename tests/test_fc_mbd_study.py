@@ -795,3 +795,28 @@ def test_wheel_over_plot_scrolls_panel(gui):
     finally:
         panel.close()
         panel.deleteLater()
+
+
+def test_panel_fits_narrow_dock_in_english(gui, monkeypatch):
+    """0.7.5 第 3 条：英文界面、停靠栏 400 像素宽时所有按钮完整可见（按钮排自动折行，不截掉、不要横向滚动）"""
+    from PySide import QtWidgets
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    monkeypatch.setenv("FAP_LANG", "en")
+    panel = MbdAssemblyPanel()
+    try:
+        panel.resize(400, 900)
+        panel.show()
+        QtWidgets.QApplication.processEvents()
+        scroll = panel.widget()
+        inner = scroll.widget()
+        assert inner.width() <= scroll.viewport().width() + 1, (inner.width(), scroll.viewport().width())
+        for b in inner.findChildren(QtWidgets.QPushButton):
+            if b.isVisibleTo(inner):
+                right = b.mapTo(inner, b.rect().topRight()).x()
+                assert right <= scroll.viewport().width(), (b.text(), right, scroll.viewport().width())
+                assert b.width() >= b.sizeHint().width() - 1, (b.text(), b.width(), b.sizeHint().width())
+    finally:
+        panel.close()
+        panel.deleteLater()
