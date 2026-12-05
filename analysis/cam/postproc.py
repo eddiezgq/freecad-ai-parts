@@ -24,7 +24,10 @@ from pathlib import Path
 
 from analysis.cam import fagor, klartext, postcfg
 from analysis.cam import num as numcnc
+from analysis.cam.post import drill_g as _drill_g
+from analysis.cam.post import dwell_ms as _dwell_ms
 from analysis.cam.post import num as _num
+from analysis.cam.sim import G73_RETRACT_MM
 
 # 按后处理配置的小数位、注释写法（ADR-0106 Q5a）：render 时设，写法函数里读
 _FMT_DEFAULT = {"coord": 3, "feed": None, "utf8": False, "turn_cycles": True, "drill_cycles": False}
@@ -462,6 +465,17 @@ def _mill_moves(op):
             out += [{"t": "rapid", "x": x, "y": y, "z": safe}, {"t": "rapid", "x": x, "y": y, "z": r}]
             depth, first = r, True
             q = mv.get("q") or 0.0
+            if (mv.get("dwell_s") or 0) > 0:
+                raise ReleaseError("孔底暂停（G82）要用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），或在 FreeCAD 里关掉暂停（书 12-④）")
+            if q > 0 and mv.get("chip_break"):       # 断屑（同 G73）：每次钻 Q 深，回退 0.5 断屑、不退回 R，钻到底快退到安全高度
+                while depth > zb + 1e-9:
+                    nd = max(depth - q, zb)
+                    out.append({"t": "feed", "x": x, "y": y, "z": nd, "f": mv["f"]})
+                    if nd > zb + 1e-9:
+                        out.append({"t": "rapid", "x": x, "y": y, "z": nd + G73_RETRACT_MM})
+                    depth = nd
+                out.append({"t": "rapid", "x": x, "y": y, "z": safe})
+                continue
             if q <= 0:                               # 一次钻到底（同 G81）：钻到底直接快退到安全高度
                 out += [{"t": "feed", "x": x, "y": y, "z": zb, "f": mv["f"]}, {"t": "rapid", "x": x, "y": y, "z": safe}]
                 continue
@@ -657,6 +671,9 @@ def _mill(prog, machine, sim_res, post, dialect):
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         mode, last_f = None, None
         for mv in mvs:
+            if mv["t"] == "drill" and sie and (mv.get("chip_break") or (mv.get("dwell_s") or 0) > 0):
+                raise ReleaseError("西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、孔底暂停（CYCLE82）：参数按手册核对之前不出程序，"
+                                   "关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）")
             if mv["t"] == "drill" and sie:            # 西门子钻孔循环（ADR-0106 F2）：先定位，再调 CYCLE81 / CYCLE83（非模态，一孔一次）
                 sf = mv.get("safe", 5.0)
                 if abs(pos["z"] - sf) > 5e-4:
@@ -670,9 +687,12 @@ def _mill(prog, machine, sim_res, post, dialect):
                 if abs(pos["z"] - sf) > 5e-4:
                     L.append(f"G00 Z{num(sf)}")
                 q = mv.get("q") or 0.0
-                w = ["G98", "G83" if q else "G81", f"X{num(mv['x'])}", f"Y{num(mv['y'])}", f"Z{num(mv['z'])}", f"R{num(mv['r'])}"]
+                g = _drill_g(mv)
+                w = ["G98", g, f"X{num(mv['x'])}", f"Y{num(mv['y'])}", f"Z{num(mv['z'])}", f"R{num(mv['r'])}"]
                 if q:
                     w.append(f"Q{num(q)}")
+                if g == "G82":
+                    w.append(f"P{_dwell_ms(mv)}")
                 L += [" ".join(w + [f"F{fnum(mv['f'], 1)}"]), "G80"]
                 pos = {"x": mv["x"], "y": mv["y"], "z": sf}
                 mode, last_f = None, None
@@ -772,12 +792,15 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                 if abs(pos["z"] - sf) > 5e-4:
                     body.append(f"L Z{h(num(sf))} R0 FMAX")
                 top = mv["r"] - 2.0
+                if mv["t"] == "drill" and mv.get("chip_break"):
+                    raise ReleaseError("海德汉断屑要用 CYCL DEF 203（Q256）：还没写，不出程序；在 FreeCAD 里关掉断屑（书 12-④）")
                 if mv["t"] == "drill":
                     depth = top - mv["z"]
                     q = mv.get("q") or 0.0
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH"), ("206", mv["f"], "FEED RATE FOR PLNGNG"),
                           ("202", q if q > 0 else depth, "PLUNGING DEPTH"), ("210", 0.0, "DWELL TIME AT TOP"),
-                          ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE"), ("211", 0.0, "DWELL TIME AT DEPTH")]
+                          ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE"),
+                          ("211", float(mv.get("dwell_s") or 0.0), "DWELL TIME AT DEPTH")]
                     title = "200 DRILLING"
                 else:
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH OF THREAD"), ("239", mv["pitch"], "THREAD PITCH"),

@@ -424,8 +424,12 @@ def commands_to_moves(cmds, top: float) -> list[dict]:
         elif name in ("G81", "G82", "G83", "G73"):
             safe = pos[2]
             q = float(p.get("Q", 0.0)) if name in ("G83", "G73") else 0.0
-            out.append({"t": "drill", "x": tgt[0], "y": tgt[1], "z": p["Z"] - top, "r": p["R"] - top, "q": q, "f": f,
-                        "safe": safe})
+            mv = {"t": "drill", "x": tgt[0], "y": tgt[1], "z": p["Z"] - top, "r": p["R"] - top, "q": q, "f": f, "safe": safe}
+            if name == "G73" and q > 0:              # 断屑（G73：每次回退一点、不退回 R），不当成排屑 G83（书 12-④，ADR-0179）
+                mv["chip_break"] = True
+            if name == "G82" and float(p.get("P", 0.0)) > 0:      # 孔底暂停：FreeCAD 的 P 是秒
+                mv["dwell_s"] = float(p["P"])
+            out.append(mv)
             pos = [tgt[0], tgt[1], safe]
         else:
             raise CamFcError(f"FreeCAD 刀路里有还不认识的命令 {name}")
