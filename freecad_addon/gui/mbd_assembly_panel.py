@@ -19,6 +19,7 @@ from assist.i18n import tr as T
 from assist.i18n import tr_block
 from freecad_addon.core import mbd_runs as MR
 from freecad_addon.core import mbd_study as ST
+from freecad_addon.gui.flow_layout import FlowLayout
 
 INTEGRATORS = (("auto", "自动（按模型挑，刚时自动换 Radau）"), ("DOP853", "DOP853 显式"), ("Radau", "Radau 隐式（刚系统）"),
                ("BDF", "BDF 隐式变阶（刚系统）"), ("HHT", "HHT 隐式（柔性体、梁）"))
@@ -69,6 +70,16 @@ def _PassWheelCanvas(base):
     return Canvas
 
 
+def _narrow(root):
+    """0.7.5：长下拉项（英文“Auto (chosen from the model; …)”）不撑宽面板；表单的标签太长就把输入框放到下一行"""
+    for c in root.findChildren(QtWidgets.QComboBox):
+        c.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        c.setMinimumContentsLength(8)
+        c.setMinimumWidth(c.fontMetrics().horizontalAdvance("M" * 10))   # 有的样式下最小提示仍按最长项算：直接给最小宽度
+    for f in root.findChildren(QtWidgets.QFormLayout):
+        f.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)
+
+
 def _localize(root):
     """窗口建好以后把固定文字按界面语言翻一遍：标题、按钮、勾选框、分组、标签、提示、表头、下拉项（数据不变）"""
     if hasattr(root, "windowTitle"):
@@ -111,7 +122,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         # 1 装配体
         box1 = QtWidgets.QGroupBox("1 装配体")
         l1 = QtWidgets.QVBoxLayout(box1)
-        row = QtWidgets.QHBoxLayout()
+        row = FlowLayout()                                  # 0.7.5：按钮排都能折行，窄停靠栏里不截掉
         self.use_doc = QtWidgets.QPushButton("用当前文档的装配体")
         self.import_step = QtWidgets.QPushButton("导入 STEP 并起草运动副…")
         self.open_model = QtWidgets.QPushButton("打开模型文件…")
@@ -122,7 +133,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         row.addWidget(self.open_model)
         row.addWidget(self.use_ai)
         l1.addLayout(row)
-        row = QtWidgets.QHBoxLayout()
+        row = FlowLayout()
         self.draft_btn = QtWidgets.QPushButton("用一句话起草…")
         self.draft_btn.setToolTip("写一句话（机构、尺寸、质量、转速、方向、算多久），AI 选机构模板、抽参数，程序逐项对原话核对后建模型；"
                                   "现有模板：双摆、铰链四杆、曲柄滑块")
@@ -130,7 +141,6 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.draft_ok.setEnabled(False)
         row.addWidget(self.draft_btn)
         row.addWidget(self.draft_ok)
-        row.addStretch(1)
         l1.addLayout(row)
         self.cands = QtWidgets.QTableWidget(0, 5)
         self.cands.setHorizontalHeaderLabels(["收", "名称", "类型", "零件", "几何证据"])
@@ -140,8 +150,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         row.addWidget(QtWidgets.QLabel("机架"))
         self.ground = QtWidgets.QComboBox()
         row.addWidget(self.ground, 1)
+        l1.addLayout(row)
         self.build_btn = QtWidgets.QPushButton("确认，建成装配体")
         self.build_btn.setEnabled(False)
+        row = FlowLayout()                                  # 0.7.5：按钮另起一行，窄停靠栏里不撑宽
         row.addWidget(self.build_btn)
         l1.addLayout(row)
         lay.addWidget(box1)
@@ -161,6 +173,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addLayout(row)
         # 传动（齿轮、皮带）：比值由装配体关节的半径算出，效率在这里填（0.7.1 细则 V-2，对标 Adams 耦合副）
         self.couplers_label = QtWidgets.QLabel("传动（效率不填就是无损；反驱 ≤ 0 是自锁）")
+        self.couplers_label.setWordWrap(True)
         self.couplers = QtWidgets.QTableWidget(0, 5)
         self.couplers.setHorizontalHeaderLabels(["传动", "主动 → 从动", "传动比", "正驱效率", "反驱效率"])
         self.couplers.verticalHeader().setVisible(False)
@@ -168,7 +181,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             x.setVisible(False)
             l2.addWidget(x)
         # 力元与测量（0.7.2，对标 Adams：选点建弹簧、力、测量；对标表 1.10、1.11、1.17）
-        l2.addWidget(QtWidgets.QLabel("力元与测量（在三维视图里选顶点，再点按钮；每个运动副的角度、速度曲线自动有）"))
+        hint = QtWidgets.QLabel("力元与测量（在三维视图里选顶点，再点按钮；每个运动副的角度、速度曲线自动有）")
+        hint.setWordWrap(True)
+        l2.addWidget(hint)
         self.elems = QtWidgets.QTableWidget(0, 3)
         self.elems.setHorizontalHeaderLabels(["名称", "类型", "说明"])
         self.elems.verticalHeader().setVisible(False)
@@ -191,14 +206,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props = QtWidgets.QPushButton("零件属性…")
         self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
-        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact):
+        row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_marker, self.part_props, self.del_elem):
             row.addWidget(x)
-        row.addStretch(1)
-        l2.addLayout(row)
-        row = QtWidgets.QHBoxLayout()                       # 第二排（一排放七个按钮，窄的停靠窗口要左右滚动，0.7.4 录屏查出）
-        for x in (self.add_marker, self.part_props, self.del_elem):
-            row.addWidget(x)
-        row.addStretch(1)
         l2.addLayout(row)
         form = QtWidgets.QFormLayout()
         self.gravity = QtWidgets.QComboBox()
@@ -257,7 +267,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addLayout(row)
         self.run_btn = QtWidgets.QPushButton("计算")
         self.run_btn.setEnabled(False)
-        row = QtWidgets.QHBoxLayout()                       # 计算中：三维里边算边动（对标 Adams 2.2）
+        row = FlowLayout()                                  # 计算中：三维里边算边动（对标 Adams 2.2）
         self.pause_btn = QtWidgets.QPushButton("暂停")
         self.pause_btn.setToolTip("计算中暂停 / 继续：机构停在当前时刻，可以转动视图看")
         self.stop_btn = QtWidgets.QPushButton("停止")
@@ -265,8 +275,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.live_label = QtWidgets.QLabel("")
         for x in (self.run_btn, self.pause_btn, self.stop_btn):
             row.addWidget(x)
-        row.addWidget(self.live_label, 1)
         l2.addLayout(row)
+        self.live_label.setWordWrap(True)
+        l2.addWidget(self.live_label)
         self.pause_btn.setEnabled(False)
         self.stop_btn.setEnabled(False)
         lay.addWidget(box2)
@@ -312,10 +323,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.first.setToolTip("回到开头")
         self.back.setToolTip("后退一帧")
         self.fwd.setToolTip("前进一帧")
-        for x in (self.first, self.back, self.play, self.fwd, self.slider, self.time, self.reset):
-            row.addWidget(x, 1 if x is self.slider else 0)
+        row.addWidget(self.slider, 1)                       # 0.7.5：滑块和时间单独一行，按钮另起一排（能折行）
+        row.addWidget(self.time)
         l3.addLayout(row)
-        row = QtWidgets.QHBoxLayout()                       # 对标 Adams 动画：循环、调速、相机跟随、力矢量
+        row = FlowLayout()
+        for x in (self.first, self.back, self.play, self.fwd, self.reset):
+            row.addWidget(x)
+        l3.addLayout(row)
+        row = FlowLayout()                                  # 对标 Adams 动画：循环、调速、相机跟随、力矢量
         self.loop = QtWidgets.QCheckBox("循环")
         self.loop.setChecked(True)
         self.speed = QtWidgets.QComboBox()
@@ -327,11 +342,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.follow.setToolTip("相机跟着这个零件走")
         self.arrows = QtWidgets.QCheckBox("反力箭头")
         self.arrows.setToolTip("每个运动副作用在零件上的约束反力，箭头长短按全程最大力定比例")
-        for x in (self.loop, QtWidgets.QLabel("速度"), self.speed, self.fit, QtWidgets.QLabel("跟随"), self.follow, self.arrows):
+        for x in (self.loop, QtWidgets.QLabel("播放速度"), self.speed, self.fit, QtWidgets.QLabel("跟随"), self.follow, self.arrows):
             row.addWidget(x)
-        row.addStretch(1)
         l3.addLayout(row)
-        row = QtWidgets.QHBoxLayout()                       # 对标 Adams 3.4 轨迹线、3.5 频闪图（0.7.4）
+        row = FlowLayout()                                  # 对标 Adams 3.4 轨迹线、3.5 频闪图（0.7.4）
         self.trace_btn = QtWidgets.QPushButton("加轨迹线")
         self.trace_btn.setToolTip("先在三维视图里选零件上的一个顶点或标记点：画出它走过的路径，边算边长；随文档保存")
         self.trace_clear = QtWidgets.QPushButton("清除轨迹线")
@@ -343,9 +357,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.strobe_n.setSuffix(T(" 帧"))
         for x in (self.trace_btn, self.trace_clear, self.strobe, self.strobe_n):
             row.addWidget(x)
-        row.addStretch(1)
         l3.addLayout(row)
-        row = QtWidgets.QHBoxLayout()
+        row = FlowLayout()
         self.report_btn = QtWidgets.QPushButton("写计算报告…")
         self.report_btn.setEnabled(False)
         self.csv_btn = QtWidgets.QPushButton("导出曲线 CSV…")    # 对标 Adams 3.11：勾选的曲线（没勾就全部），Excel 直接打开
@@ -368,6 +381,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.setWidget(scroll)
         self._set_anim(False)
         _localize(self)
+        _narrow(w)
 
         self.force_show, self.cam_follow, self.cursors = None, None, []
         self.trace_show, self.strobe_show = None, None

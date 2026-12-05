@@ -3649,6 +3649,7 @@
 "t ≈ {} s（{} → {}{}）": "t ≈ {} s ({} → {}{})",
 "位移": "displacement",
 "速度": "velocity",
+"播放速度": "Speed",
 "加速度": "acceleration",
 "构件 {} 的回转半径 {} mm，是模型尺度（{} mm）的 {} 倍：inertia_kg_m2 的单位是 kg·m²（按 kg·mm² 填了？）": "Body {}: radius of gyration {} mm against a model size of {} mm ({} times): inertia_kg_m2 is in kg·m² (entered in kg·mm²?)",
 "质心坐标的范围 {} mm 与运动副点坐标的范围 {} mm 差了 {} 倍：cm_mm、point_mm 都按 mm 填（是不是有一种按 m 填了？）": "The centre-of-mass coordinates span {} mm and the joint points span {} mm, a factor of {}: both cm_mm and point_mm are in mm (was one of them entered in m?)",
