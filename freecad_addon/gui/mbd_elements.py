@@ -381,8 +381,11 @@ class MarkerDialog(_Form):
                 self.part.setCurrentIndex(i)
         self.origin = self.row("原点 x y z（mm）", QtWidgets.QLineEdit(" ".join(f"{v:.6g}" for v in (origin or (0, 0, 0)))))
         self.z = self.row("z 轴方向 x y z", QtWidgets.QLineEdit(" ".join(f"{v:.6g}" for v in (z or (0, 0, 1)))))
-        self.lay.insertWidget(1, QtWidgets.QLabel(T("坐标是地面系、装配位置；标记点存成零件坐标，零件动它跟着动。"
-                                                    "选面放在面中心、z 沿法向；选圆边放在圆心、z 沿轴；选顶点放在那一点。")))
+        info = QtWidgets.QLabel(T("坐标是地面系、装配位置；标记点存成零件坐标，零件动它跟着动。"
+                                  "选面放在面中心、z 沿法向；选圆边放在圆心、z 沿轴；选顶点放在那一点。"))
+        info.setWordWrap(True)                              # 0.7.5：不换行时英文说明把对话框撑成整屏宽
+        self.lay.insertWidget(1, info)
+        self.setMaximumWidth(560)
 
     def build(self):
         z = _vec(self.z.text(), "z 轴方向")

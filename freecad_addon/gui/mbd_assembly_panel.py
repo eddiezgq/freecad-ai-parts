@@ -59,6 +59,16 @@ def _cjk_font():
         rcParams["axes.unicode_minus"] = False
 
 
+def _PassWheelCanvas(base):
+    """曲线图不用滚轮缩放：滚轮交给外层滚动区（0.7.5：鼠标停在图上滚不动面板）"""
+
+    class Canvas(base):
+        def wheelEvent(self, event):
+            event.ignore()
+
+    return Canvas
+
+
 def _localize(root):
     """窗口建好以后把固定文字按界面语言翻一遍：标题、按钮、勾选框、分组、标签、提示、表头、下拉项（数据不变）"""
     if hasattr(root, "windowTitle"):
@@ -74,6 +84,8 @@ def _localize(root):
         elif isinstance(w, QtWidgets.QComboBox):
             for k in range(w.count()):
                 w.setItemText(k, T(w.itemText(k)))
+        if isinstance(w, QtWidgets.QLineEdit) and w.placeholderText():     # 0.7.5：输入框的灰色提示原来没翻
+            w.setPlaceholderText(T(w.placeholderText()))
         if w.toolTip():
             w.setToolTip(T(w.toolTip()))
 
@@ -419,7 +431,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return None
         _cjk_font()
         self.figure = Figure(figsize=(4, 2.4), tight_layout=True)
-        return FigureCanvasQTAgg(self.figure)
+        return _PassWheelCanvas(FigureCanvasQTAgg)(self.figure)
 
     def _set_anim(self, on):
         for x in (self.first, self.back, self.play, self.fwd, self.slider, self.reset, self.loop, self.speed, self.fit,
