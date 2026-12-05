@@ -25,7 +25,10 @@ from pathlib import Path
 from analysis.cam import arcfit as _arcfit
 from analysis.cam import fagor, klartext, postcfg
 from analysis.cam import num as numcnc
+from analysis.cam.post import drill_g as _drill_g
+from analysis.cam.post import dwell_ms as _dwell_ms
 from analysis.cam.post import num as _num
+from analysis.cam.sim import G73_RETRACT_MM
 
 # 按后处理配置的小数位、注释写法（ADR-0106 Q5a）：render 时设，写法函数里读
 _FMT_DEFAULT = {"coord": 3, "feed": None, "utf8": False, "turn_cycles": True, "drill_cycles": False}
@@ -108,6 +111,22 @@ def cam_version() -> str:
     return (rev or "unknown") + (" MODIFIED" if rev and dirty else "")
 
 
+def _deviations(prog, machine, post) -> list[tuple[str, str]]:
+    """后处理配置有意不照中间格式写的地方（书 28-⑥）：[(英文, 中文)]。冷却不编程（发格、三菱等的缺省）、广数恒线速换恒转速"""
+    try:
+        cfg = postcfg.resolved(post.get("cfg") or {})
+    except postcfg.PostConfigError:
+        return []
+    out = []
+    if cfg.get("coolant") == "off":
+        out.append(("COOLANT NOT PROGRAMMED - SET BY OPERATOR", "程序里不写冷却，由操作者开"))
+    lathe = machine.get("kind") in ("lathe", "mill_turn")
+    if lathe and cfg.get("family") == "gsk" and any((op.get("spindle") or {}).get("css") and not any(mv.get("t") == "thread" for mv in op.get("moves") or [])
+                                                    for op in prog.get("ops") or []):
+        out.append(("CSS REPLACED BY G97 AT MAX DIAMETER OF EACH OP", "恒线速改恒转速，按每道工序最大直径算"))
+    return out
+
+
 def _header_items(prog, machine, sim_res, post):
     m = machine.get("model") or machine
     items = [("MACHINE", "机床", f"{m['id']} {m['name']}"),
@@ -124,6 +143,14 @@ def _header_items(prog, machine, sim_res, post):
                       f"T{m['t']} D{m['d_mm']:g} (NOMINAL D{m['nominal_mm']:g}) {m.get('date') or ''}".rstrip()))
     for c in (post.get("cfg") or {}).get("checks") or []:      # 实机之前核对到哪一级（ADR-0124）
         items.append(("CHECKED", "已核对", f"{c['level']} {c['tool']} {c['date']}"))
+    for en, cn in _deviations(prog, machine, post):  # 配置里有意的偏离（书 28-⑥）：程序头逐项写明，免得在机床前当成漏写
+        items.append(("DEVIATION", "有意偏离", f"{en} / {cn}" if cn else en))
+    try:
+        fam = postcfg.resolved(post.get("cfg") or {}).get("family")
+    except postcfg.PostConfigError:
+        fam = None
+    for en, cn in _tilt_notes(prog, machine, fam):      # 倾斜面挑解（ADR-0161 D1）
+        items.append(("TILT", "倾斜面挑解", f"{en} / {cn}"))
     if not post["verified"]:
         items.append(("", "", "POST NOT VERIFIED ON A REAL MACHINE"))
     if machine.get("example") or m.get("example"):
@@ -445,6 +472,17 @@ def _mill_moves(op):
             out += [{"t": "rapid", "x": x, "y": y, "z": safe}, {"t": "rapid", "x": x, "y": y, "z": r}]
             depth, first = r, True
             q = mv.get("q") or 0.0
+            if (mv.get("dwell_s") or 0) > 0:
+                raise ReleaseError("孔底暂停（G82）要用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），或在 FreeCAD 里关掉暂停（书 12-④）")
+            if q > 0 and mv.get("chip_break"):       # 断屑（同 G73）：每次钻 Q 深，回退 0.5 断屑、不退回 R，钻到底快退到安全高度
+                while depth > zb + 1e-9:
+                    nd = max(depth - q, zb)
+                    out.append({"t": "feed", "x": x, "y": y, "z": nd, "f": mv["f"]})
+                    if nd > zb + 1e-9:
+                        out.append({"t": "rapid", "x": x, "y": y, "z": nd + G73_RETRACT_MM})
+                    depth = nd
+                out.append({"t": "rapid", "x": x, "y": y, "z": safe})
+                continue
             if q <= 0:                               # 一次钻到底（同 G81）：钻到底直接快退到安全高度
                 out += [{"t": "feed", "x": x, "y": y, "z": zb, "f": mv["f"]}, {"t": "rapid", "x": x, "y": y, "z": safe}]
                 continue
@@ -515,7 +553,44 @@ def _sie_drill_back(name: str, a: list, xyz: list, f, line: str) -> str:
     return head.format("G83") + f" Q{q:g} F{f:g}"
 
 
-def _sie_tilt(op) -> list[str]:
+def _tilt_choice(machine) -> dict | None:
+    """ADR-0161 D1：倾斜面两组解挑哪组（dynamics.tilt_rule）＋西门子参考轴；没写规则 → None（维持现状）"""
+    from analysis.cam import dynamics
+
+    m = machine.get("model") or machine
+    r = dynamics.tilt_rule(m)
+    if r is None:
+        return None
+    ref = ((m.get("tilt_solution") or {}).get("siemens_ref_axis"))
+    return {**r, "siemens_ref_axis": ref}
+
+
+def _sie_dir(machine) -> int:
+    """CYCLE800 的 _DIR：−1 / +1 = 参考轴取负 / 正方向的解（参考轴是数控系统回转数据组里定的，机床文件 siemens_ref_axis 写明）。
+    规则是 master_pos / master_neg、且参考轴就是主轴时按规则写 ±1；其他情况维持现状 −1（程序头注明，见 _tilt_notes）"""
+    ch = _tilt_choice(machine)
+    if ch and ch["rule"] in ("master_pos", "master_neg") and ch["siemens_ref_axis"] == ch["master_axis"]:
+        return 1 if ch["rule"] == "master_pos" else -1
+    return -1
+
+
+def _tilt_notes(prog, machine, fam) -> list[tuple[str, str]]:
+    """程序里有倾斜面时，挑解写不进程序或写得不完整的情况在程序头注明（ADR-0161 D1）：[(英文, 中文)]"""
+    if not any(op.get("frame") for op in prog.get("ops") or []):
+        return []
+    ch = _tilt_choice(machine)
+    if ch is None:
+        return []
+    rule = ch["rule"] + (f" {ch['master_axis']}" if ch["master_axis"] else "")
+    if fam in ("fanuc", "gsk", "hnc", "fagor", "num"):
+        return [(f"TILT SOLUTION BY CNC PARAMETER - MACHINE RULE {rule}", f"倾斜面挑哪组解由数控系统参数定（机床规则 {rule}），首件确认")]
+    if fam == "siemens" and not (ch["rule"] in ("master_pos", "master_neg") and ch["siemens_ref_axis"] == ch["master_axis"]):
+        return [(f"TILT _DIR=-1 BY SWIVEL DATA SET - MACHINE RULE {rule}",
+                 f"倾斜面 _DIR 写 −1（参考轴由回转数据组定，与机床规则 {rule} 不一定是同一组），首件确认")]
+    return []
+
+
+def _sie_tilt(op, machine=None) -> list[str]:
     """西门子倾斜面（ADR-0106 C2a）：CYCLE800(_FR, _TC, _ST, _MODE, _X0, _Y0, _Z0, _A, _B, _C, _X1, _Y1, _Z1, _DIR, _FR_I, _DMODE)。
     _FR = 1 先退 Z；_TC = "" 用机床当前的回转数据组；_ST = 0 新平面；_MODE = 57 逐轴旋转、顺序 X、Y、Z（内旋）；
     _X0 _Y0 _Z0 平面原点；_DIR = −1 回转轴取较小的解。取消：CYCLE800()"""
@@ -526,7 +601,8 @@ def _sie_tilt(op) -> list[str]:
 
     a, b, c = tilt.axis_xyz(tilt.matrix(fr))
     o = fr["origin"]
-    return [f'CYCLE800(1,"",0,57,{num(o[0])},{num(o[1])},{num(o[2])},{num(a, 4)},{num(b, 4)},{num(c, 4)},0,0,0,-1,0,0)']
+    d = _sie_dir(machine) if machine is not None else -1
+    return [f'CYCLE800(1,"",0,57,{num(o[0])},{num(o[1])},{num(o[2])},{num(a, 4)},{num(b, 4)},{num(c, 4)},0,0,0,{d},0,0)']
 
 
 def _simul5(op, machine, dialect: str) -> list[str]:
@@ -624,7 +700,7 @@ def _mill(prog, machine, sim_res, post, dialect):
         zr = float(op.get("_zr", safe))
         low = [f"{'G0' if sie else 'G00'} Z{num(safe)}"] if zr > safe + 5e-4 else []
         if sie:
-            L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_sie_tilt(op)]
+            L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_sie_tilt(op, machine)]
             if op.get("frame"):                  # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
                 L += [f"G0 Z{num(zr)} M8", f"G0 X{num(x0['x'])} Y{num(x0['y'])}", *low]
             else:
@@ -640,6 +716,9 @@ def _mill(prog, machine, sim_res, post, dialect):
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         mode, last_f = None, None
         for mv in mvs:
+            if mv["t"] == "drill" and sie and (mv.get("chip_break") or (mv.get("dwell_s") or 0) > 0):
+                raise ReleaseError("西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、孔底暂停（CYCLE82）：参数按手册核对之前不出程序，"
+                                   "关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）")
             if mv["t"] == "drill" and sie:            # 西门子钻孔循环（ADR-0106 F2）：先定位，再调 CYCLE81 / CYCLE83（非模态，一孔一次）
                 sf = mv.get("safe", 5.0)
                 if abs(pos["z"] - sf) > 5e-4:
@@ -653,9 +732,12 @@ def _mill(prog, machine, sim_res, post, dialect):
                 if abs(pos["z"] - sf) > 5e-4:
                     L.append(f"G00 Z{num(sf)}")
                 q = mv.get("q") or 0.0
-                w = ["G98", "G83" if q else "G81", f"X{num(mv['x'])}", f"Y{num(mv['y'])}", f"Z{num(mv['z'])}", f"R{num(mv['r'])}"]
+                g = _drill_g(mv)
+                w = ["G98", g, f"X{num(mv['x'])}", f"Y{num(mv['y'])}", f"Z{num(mv['z'])}", f"R{num(mv['r'])}"]
                 if q:
                     w.append(f"Q{num(q)}")
+                if g == "G82":
+                    w.append(f"P{_dwell_ms(mv)}")
                 L += [" ".join(w + [f"F{fnum(mv['f'], 1)}"]), "G80"]
                 pos = {"x": mv["x"], "y": mv["y"], "z": sf}
                 mode, last_f = None, None
@@ -715,7 +797,7 @@ def _kl_comment(text: str) -> str:
     return f"; {t}" if t else ""
 
 
-def _kl_tilt(op) -> list[str]:
+def _kl_tilt(op, machine=None) -> list[str]:
     """海德汉倾斜面（ADR-0106 C2a）：先沿刀轴退到行程尽头，零点平移到平面原点（CYCL DEF 7），再 PLANE SPATIAL（外旋 A、B、C）转回转轴"""
     fr = op.get("frame")
     if not fr:
@@ -726,7 +808,18 @@ def _kl_tilt(op) -> list[str]:
     o = fr["origin"]
     h = klartext.hnum
     return ["M140 MB MAX", "CYCL DEF 7.0 DATUM SHIFT", f"CYCL DEF 7.1 X{h(num(o[0]))}", f"CYCL DEF 7.2 Y{h(num(o[1]))}",
-            f"CYCL DEF 7.3 Z{h(num(o[2]))}", f"PLANE SPATIAL SPA{h(num(a, 4))} SPB{h(num(b, 4))} SPC{h(num(c, 4))} TURN MB MAX FMAX"]
+            f"CYCL DEF 7.3 Z{h(num(o[2]))}", f"PLANE SPATIAL SPA{h(num(a, 4))} SPB{h(num(b, 4))} SPC{h(num(c, 4))} TURN MB MAX FMAX{_kl_seq(machine)}"]
+
+
+def _kl_seq(machine) -> str:
+    """PLANE 的挑解 SEQ（ADR-0161 D1）：master_pos → SEQ+、master_neg → SEQ−（主轴取零位的正 / 负一侧）；shortest、没写规则不写
+    （不写时数控系统取路径短的那组，TNC 640 用户手册“Selection of tilting possibilities SYM (SEQ)”）。写在定位方式、进给之后"""
+    ch = _tilt_choice(machine) if machine is not None else None
+    if ch and ch["rule"] == "master_pos":
+        return " SEQ+"
+    if ch and ch["rule"] == "master_neg":
+        return " SEQ-"
+    return ""
 
 
 def _heidenhain_mill(prog, machine, sim_res, post):
@@ -750,7 +843,7 @@ def _heidenhain_mill(prog, machine, sim_res, post):
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})
         body += [_kl_comment(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"TOOL CALL {t['n']} Z S{round(rpm)}",
-                 *_kl_tilt(op)]
+                 *_kl_tilt(op, machine)]
         if op.get("frame"):                      # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
             zr = float(op.get("_zr", safe))
             body += [f"L Z{h(num(zr))} R0 FMAX M3", f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX",
@@ -767,12 +860,15 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                 if abs(pos["z"] - sf) > 5e-4:
                     body.append(f"L Z{h(num(sf))} R0 FMAX")
                 top = mv["r"] - 2.0
+                if mv["t"] == "drill" and mv.get("chip_break"):
+                    raise ReleaseError("海德汉断屑要用 CYCL DEF 203（Q256）：还没写，不出程序；在 FreeCAD 里关掉断屑（书 12-④）")
                 if mv["t"] == "drill":
                     depth = top - mv["z"]
                     q = mv.get("q") or 0.0
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH"), ("206", mv["f"], "FEED RATE FOR PLNGNG"),
                           ("202", q if q > 0 else depth, "PLUNGING DEPTH"), ("210", 0.0, "DWELL TIME AT TOP"),
-                          ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE"), ("211", 0.0, "DWELL TIME AT DEPTH")]
+                          ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE"),
+                          ("211", float(mv.get("dwell_s") or 0.0), "DWELL TIME AT DEPTH")]
                     title = "200 DRILLING"
                 else:
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH OF THREAD"), ("239", mv["pitch"], "THREAD PITCH"),

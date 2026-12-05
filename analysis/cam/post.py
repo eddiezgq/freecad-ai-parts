@@ -16,6 +16,18 @@ def num(v, nd=3):
     return {"-0.0": "0.0", "-0.": "0."}.get(s, s)
 
 
+def drill_g(mv) -> str:
+    """钻孔动作的 FANUC 循环：G73 断屑、G83 排屑、G82 孔底暂停、G81（书 12-④，ADR-0179）"""
+    if mv.get("q"):
+        return "G73" if mv.get("chip_break") else "G83"
+    return "G82" if (mv.get("dwell_s") or 0) > 0 else "G81"
+
+
+def dwell_ms(mv) -> int:
+    """G82 的 P：FANUC 是毫秒、不带小数点"""
+    return round(float(mv["dwell_s"]) * 1000)
+
+
 def comment(text):
     """注释里不能有括号和 %（% 在 FANUC 里是程序开始 / 结束符）。"""
     return "(" + str(text).replace("(", "[").replace(")", "]").replace("（", "[").replace("）", "]").replace("%", " pct") + ")"
@@ -367,15 +379,17 @@ def post_mill(prog, machine):
                 pos = {"x": mv["x"], "y": mv["y"], "z": mv.get("safe", 5.0)}
                 continue
             if mv["t"] == "drill":
-                key = (mv["z"], mv["r"], mv.get("q") or 0, mv["f"])
+                key = (mv["z"], mv["r"], mv.get("q") or 0, mv["f"], bool(mv.get("chip_break")), mv.get("dwell_s") or 0)
                 if cyc != key:
                     if cyc is not None:
                         lines.append("G80")
                     lines.append(f"G00 Z{num(mv.get('safe', 5.0))}")
-                    g = "G83" if mv.get("q") else "G81"
+                    g = drill_g(mv)
                     w = ["G98", g, "X" + num(mv["x"]), "Y" + num(mv["y"]), "Z" + num(mv["z"]), "R" + num(mv["r"])]
                     if mv.get("q"):
                         w.append("Q" + num(mv["q"]))
+                    if g == "G82":
+                        w.append(f"P{dwell_ms(mv)}")
                     w.append("F" + num(mv["f"], 1))
                     lines.append(" ".join(w))
                     cyc, mode, last_f = key, None, mv["f"]

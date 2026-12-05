@@ -194,7 +194,7 @@ def to_iso(text: str, *, tags: bool = False) -> str:
             if m7.group(2):
                 st["datum"]["XYZ".index(m7.group(2))] = float(m7.group(3))
             continue
-        mp = re.fullmatch(rf"PLANE SPATIAL SPA({_NUM}) SPB({_NUM}) SPC({_NUM})(?: TURN)?(?: MB MAX)?(?: FMAX)?", b)
+        mp = re.fullmatch(rf"PLANE SPATIAL SPA({_NUM}) SPB({_NUM}) SPC({_NUM})(?: TURN)?(?: MB MAX)?(?: FMAX)?(?: SEQ[+-])?", b)
         if mp:                                       # PLANE SPATIAL → G68.2（同一个旋转换成 Z-X-Z 欧拉角）+ G53.1
             from analysis.cam import plane_read, tilt
 
@@ -283,9 +283,14 @@ def _cycle(st) -> list[str]:
     if num == 200:
         depth = -q[201]
         peck = q[202]
-        w = ["G98" if g98 else "G99", "G81" if peck >= depth - 1e-9 else "G83", f"Z{_f(z)}", f"R{_f(r)}"]
+        dw = float(q.get(211, 0.0))
+        if dw > 0 and peck < depth - 1e-9:
+            raise KlartextError("CYCL DEF 200 啄钻带孔底暂停 Q211：FANUC 没有对应写法，回读不认")
+        w = ["G98" if g98 else "G99", ("G82" if dw > 0 else "G81") if peck >= depth - 1e-9 else "G83", f"Z{_f(z)}", f"R{_f(r)}"]
         if peck < depth - 1e-9:
             w.append(f"Q{_f(peck)}")
+        if dw > 0:
+            w.append(f"P{round(dw * 1000)}")
         w.append(f"F{_f(q[206])}")
         out = [" ".join(w), "G80"]
     else:
