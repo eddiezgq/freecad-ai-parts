@@ -944,12 +944,17 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> 
             if not args or args == [""]:
                 out.append("G69")
                 continue
-            from analysis.cam import tilt
+            from analysis.cam import plane_read, tilt
 
             v = [float(x) if re.fullmatch(r"[-+]?\d+(?:\.\d*)?", x) else None for x in args]
             if args[3] != "57" or any(v[i] is None for i in (4, 5, 6, 7, 8, 9)):
                 raise ReleaseError(f"CYCLE800 回读只认 _MODE = 57：{line}")
-            i, j, k = tilt.euler_zxz(tilt.from_axis_xyz(v[7], v[8], v[9]))
+            R = tilt.from_axis_xyz(v[7], v[8], v[9])
+            try:                                  # 另一套按手册定义的读法核对约定（书 17 章④、29 章②）
+                plane_read.check_same(plane_read.cycle800_axis_frame(v[7], v[8], v[9]), R, line)
+            except plane_read.PlaneReadError as exc:
+                raise ReleaseError(str(exc)) from exc
+            i, j, k = tilt.euler_zxz(R)
             if args[0] == "1":
                 out += ["G91 G28 Z0.0", "G90"]
             out += [f"G68.2 X{v[4]:g} Y{v[5]:g} Z{v[6]:g} I{i:.9f} J{j:.9f} K{k:.9f}", "G53.1"]

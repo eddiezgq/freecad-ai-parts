@@ -5384,5 +5384,6 @@
 "第 {} 行：极坐标插补 C 轴要 {} {}，机床最高 {} {}——刀心离回转中心太近；让刀路离中心远一些、降进给，或改成 C 分度 + X / Y 走刀（ADR-0178）": "line {}: polar interpolation needs {} {} on C, machine maximum {} {} — the tool centre passes too close to the rotary centre; keep the path farther from the centre, lower the feed, or index C and cut with X / Y (ADR-0178)",
 "第 {} 行：极坐标插补的刀心直线穿过回转中心，C 轴要瞬间转半圈，数控系统会在中心降速或停顿；改成 C 分度 + X / Y 走刀更好（ADR-0178）": "line {}: the polar-interpolation tool-centre line passes through the rotary centre, so C would have to turn half a revolution instantly and the control will slow down or pause at the centre; indexing C and cutting with X / Y is better (ADR-0178)",
 "垫铁": "parallel",
-"钳体": "vise body"
+"钳体": "vise body",
+"{}：两套读法的倾斜面不一致（差 {}）——角度约定可能写错了，不出程序": "{}: the two independent readings of the tilted plane disagree (difference {}) — the angle convention may be wrong; no program released"
 }
