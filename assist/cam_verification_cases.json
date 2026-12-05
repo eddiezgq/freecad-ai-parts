@@ -2642,6 +2642,46 @@
     "en": "Relaxed depth capped at flute length; wide cuts still stopped"
    },
    "source": "ADR-0176（M43 窗口 12-04 需求） / ADR-0176 (M43 request 12-04)"
+  },
+  {
+   "id": "CAM-308",
+   "test": "tests/test_cam_small_p1j.py::test_every_kienzle_key_in_tool_libraries_exists",
+   "category": "geom",
+   "title": {
+    "zh": "刀具库的材料都查得到切削力系数",
+    "en": "Every material in the tool libraries has cutting-force data"
+   },
+   "source": "CAM 书 4 章⑦ / CAM book chapter 4 item ⑦"
+  },
+  {
+   "id": "CAM-309",
+   "test": "tests/test_cam_small_p1j.py::test_euler_zxz_small_angle_round_trip",
+   "category": "geom",
+   "title": {
+    "zh": "ZXZ 欧拉角小角度往返到舍入级",
+    "en": "ZXZ Euler angles round-trip to rounding level at small angles"
+   },
+   "source": "CAM 书 17 章⑤ / CAM book chapter 17 item ⑤"
+  },
+  {
+   "id": "CAM-310",
+   "test": "tests/test_cam_small_p1j.py::test_bore_given_only_as_profile",
+   "category": "geom",
+   "title": {
+    "zh": "内孔只给轮廓也能编程",
+    "en": "A bore given only as a profile can be programmed"
+   },
+   "source": "CAM 书 7 章⑥ / CAM book chapter 7 item ⑥"
+  },
+  {
+   "id": "CAM-311",
+   "test": "tests/test_cam_small_p1j.py::test_w_insert_angles",
+   "category": "geom",
+   "title": {
+    "zh": "W 形刀片副偏角",
+    "en": "W-shape insert end cutting edge angle"
+   },
+   "source": "CAM 书 5 章⑥ / CAM book chapter 5 item ⑥"
   }
  ]
 }

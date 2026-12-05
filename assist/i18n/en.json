@@ -2030,7 +2030,7 @@
 "{}：长度字母 {} 是特殊长度（X）或不在 ISO 5608 长度表里，要在刀具库里写明长度": "{}: length letter {} is a special length (X) or not in the ISO 5608 length table; give the length in the tool library",
 "三维比对有过切，程序没有输出（改好再算）": "The 3D comparison found an overcut; no program was output (fix it and calculate again)",
 "三维比对：切进零件模型最多 {} mm（X{} Y{} Z{} 附近；网格 {} mm，误差半格）": "3D comparison: cuts into the part model by up to {} mm (near X{} Y{} Z{}; grid {} mm, error up to half a cell)",
-"三维比对：比零件模型多留最多 {} mm（网格 {} mm；看色差图哪里没铣到）": "3D comparison: up to {} mm more material than the part model (grid {} mm; see the deviation map for what was not milled)",
+"三维比对：比零件模型多留最多 {} mm（网格 {} mm；量的是加工面到零件表面的最近距离，尖的内转角处沿角平分线的最厚处比这个大；看色差图哪里没铣到）": "3D comparison: up to {} mm more material than the part model (grid {} mm; this is the nearest distance from the machined surface to the part surface — at a sharp inside corner the thickest point along the bisector is larger; see the colour map for where it was not milled)",
 "上一段": "Previous move",
 "下一段": "Next move",
 "内孔台阶根部": "The root of the bore step",

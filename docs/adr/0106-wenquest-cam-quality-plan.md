@@ -1694,3 +1694,14 @@ ADR-0161 的 D1、E1、F1 落地。读字段仍只走 `analysis/cam/dynamics.py`
 - CI 加 `freecad-11` 作业：conda-forge 的 FreeCAD 1.1.3，跑问渠CAM 的 FreeCAD 端到端题；按总控协议重作业不在 PR、push 上重复跑，只在每晚定时与手动时跑。
 - 没做：13 章①（Adaptive 不确定性：命令流存档带哈希、比对改容差）、14 章④（曲面采样按曲率取步长、等高改 push-cutter）——前者等 FreeCAD 一侧修（问渠 CAD 补丁），后者是新刀路，另议。
 - 标准题 `tests/test_cam_fc11_p1f.py`；FreeCAD 1.1 上的端到端题在 `freecad-11` 作业里跑。
+
+### 《CAM》书查出的问题 P1 包 J 第一批：小错（2026-12-04，不改 schema）
+
+- 4 章⑦：示例刀具库、夹具库的材料写 C45，kienzle.yaml 只有 C45E——改成 C45E，并加测试：刀具库里写的材料都要在 kienzle.yaml 里查得到。
+- 17 章⑤：ZXZ 欧拉角的 J 改用 atan2 求，小角度往返到舍入级（原来 arccos 在 J ≈ 0 时丢精度约 1e-8）。
+- 32 章⑧、33 章⑤：铣削参数写在各特征的 cut 里时，不再报“缺省教学示意值”（`_uses_default_cut` 按模式和实际用到的参数判）。
+- 7 章⑥：内孔只给 profile（带锥面、倒角）不给 segments 时，内孔刀检查不再出错。
+- 5 章⑥：刀片形状加 W（三边形 80°，ISO 1832），W 刀片配 L 形刀杆副偏角 5°。
+- 三维比对残留提示写清量的是最近距离（尖内角沿角平分线更厚）；EX-5AX-AC 来源说明补 ISO 841。
+- 标准题 `tests/test_cam_small_p1j.py`，验证手册 CAM-308～311。
+

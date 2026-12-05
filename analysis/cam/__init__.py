@@ -90,6 +90,18 @@ class SetupError(ValueError):
     pass
 
 
+def _uses_default_cut(setup, mode) -> bool:
+    """有工序用了 DEFAULT_CUT（没给切削参数）：铣削看各特征的 cut，车削看 setup.cut 与给定工序的 cut"""
+    if mode == "mill":
+        return any(not f.get("cut") for f in setup.get("features") or [])
+    if mode == "turn":
+        if setup.get("cut"):
+            return False
+        given = setup.get("ops") or {}
+        return not any(sp.get("cut") for side in given.values() for sp in side or [])
+    return False
+
+
 def _verdict(progs):
     """最严重的一级（error > warn > unknown > ok）。warn 会盖住 unknown，所以 run() 另给 data.complete 与 data.unknowns：
     有没查的项就是 False——两者一起看，“有提醒”时也看得见还有没查的（M49，27-①）"""
@@ -821,7 +833,8 @@ def inner_tool_checks(setup, sc) -> list[dict]:
                           f"内螺纹 M{float(tv['d']):g}×{float(tv['pitch']):g} 的小径"))
     if sc.get("bore"):
         b = sc["bore"]
-        holes.append((6, min([float(d) for d, _ in b["segments"]] + ([float(b["drill_d"])] if b.get("drill_d") else [])), "内孔",
+        ds = [float(d) for _z, d in b["profile"]] if b.get("profile") else [float(d) for d, _ in b["segments"]]   # 只给 profile 的内孔（书 7 章⑥）
+        holes.append((6, min(ds + ([float(b["drill_d"])] if b.get("drill_d") else [])), "内孔",
                       "钻孔与内孔里最小的"))
     for n, dia, short, what in holes:
         t = lib.get(n)
@@ -2290,7 +2303,7 @@ def run(setup: dict) -> dict:
     msgs = []
     if mach.get("example"):
         msgs.append(f"{mach['name']} 是示例机床（参数虚构）；用于真实加工前请在 machines.yaml 填自己的机床")
-    if mode in ("turn", "mill") and not setup.get("cut"):
+    if _uses_default_cut(setup, mode):             # 书 32 章⑧、33 章⑤：铣削参数写在各特征的 cut 里，原来只看 setup.cut 误报
         msgs.append("切削参数用的是缺省教学示意值（45 钢），请按刀具样本与材料改")
     data = {"mode": mode, "machine": {"id": mach["id"], "name": mach["name"], "example": bool(mach.get("example"))},
             "programs": progs, "total_time_s": round(sum(p["time"]["total_s"] for p in progs), 3), "verdict": _verdict(progs),

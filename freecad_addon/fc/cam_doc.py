@@ -555,7 +555,8 @@ def floor_kind(shape, name: str) -> dict:
 SIDE_PROBE = 0.01   # 型腔底分类：在底面边外 0.01 mm、底面上 0.01 mm 处取点，点在实体里 = 那一侧是壁
 
 
-SCALLOP = 0.01      # 曲面精铣的目标残留高度（mm）：行距 s = 2√(2Rh − h²)，等高步距取 s·sin45°（ADR-0106 Q3c）
+SCALLOP = 0.01      # 曲面精铣的目标残留高度（mm，按曲面法向量；平面上就是竖直，斜面上竖直量会大 1/cos θ 倍——书 15 章③）：
+                    # 行距 s = 2√(2Rh − h²)，等高步距取 s·sin45°（ADR-0106 Q3c）
 
 
 def scallop_step(r: float, h: float = SCALLOP) -> float:

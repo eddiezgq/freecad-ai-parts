@@ -84,7 +84,7 @@ def _clean(a):
 # ---------------------------------------------------------------- FANUC G68.2：Z-X-Z 欧拉角
 def euler_zxz(R) -> tuple[float, float, float]:
     R = np.asarray(R, float)
-    j = math.acos(max(-1.0, min(1.0, R[2, 2])))
+    j = math.atan2(math.hypot(R[0, 2], R[1, 2]), R[2, 2])     # atan2：J 很小时不丢精度（书 17 章⑤，arccos 在 J = 1e-6° 时往返差 1e-8）
     if math.sin(j) > 1e-9:
         i = math.atan2(R[0, 2], -R[1, 2])
         k = math.atan2(R[2, 0], R[2, 1])

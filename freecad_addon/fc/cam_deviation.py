@@ -69,5 +69,6 @@ def checks_for(job, rp: R.Replay, side: str) -> list[dict]:
                     "text": f"三维比对：切进零件模型最多 {res['over_max']:.3f} mm（X{x:.2f} Y{y:.2f} Z{z:.2f} 附近；网格 {res['h']:.2f} mm，误差半格）"})
     if res["under_max"] > TOL:
         out.append({"line": None, "level": "warn",
-                    "text": f"三维比对：比零件模型多留最多 {res['under_max']:.3f} mm（网格 {res['h']:.2f} mm；看色差图哪里没铣到）"})
+                    "text": f"三维比对：比零件模型多留最多 {res['under_max']:.3f} mm（网格 {res['h']:.2f} mm；量的是加工面到零件表面的最近距离，"
+                            "尖的内转角处沿角平分线的最厚处比这个大；看色差图哪里没铣到）"})
     return out
