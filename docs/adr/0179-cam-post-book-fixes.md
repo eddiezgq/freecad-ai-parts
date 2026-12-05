@@ -1,4 +1,4 @@
-# ADR-0179：问渠CAM 后处理书稿问题收口（M49 转来）——锥螺纹 G76 按写出的数展开、有意偏离写进程序头；其余分批
+# ADR-0179：问渠CAM 后处理书稿问题收口（M49 转来）——锥螺纹 G76 按写出的数展开、有意偏离写进程序头、G73 / G82、倾斜面挑解
 
 - 状态：已接受（2026-12-05；项目负责人 12-05“好，继续”；M49 窗口 12-04 在 STATUS 跨仓库需求里转来）
 - 日期：2026-12-05
@@ -15,9 +15,9 @@
 | ADR-0163 | 程序头“问渠CAM 版本” | **已有**（`_header_items` 的 `WENQUEST CAM` 一行，正式程序结果带 `cam_version`） |
 | 8-③ | 锥螺纹 G76 九种螺距里 2 种（今天）不出正式程序 | 本 ADR 第 1 条 |
 | 28-⑥ | 有意偏离不进程序头 | 本 ADR 第 2 条 |
-| 12-④ | FreeCAD 刀路里 G73 写成 G83、G82 孔底暂停丢失 | 第 3 条，下一个 PR |
-| 17-① / D1 | 倾斜面挑解规则写进西门子 `_DIR`、海德汉 SEQ、FANUC 程序头 | 第 4 条，再下一个 PR |
-| #893 | 回放解析没带 nonrtcp，哈斯 UMC 的 B、C 丢了 | 第 5 条，再下一个 PR |
+| 12-④ | FreeCAD 刀路里 G73 写成 G83、G82 孔底暂停丢失 | 第 3 条（第二批） |
+| 17-① / D1 | 倾斜面挑解规则写进西门子 `_DIR`、海德汉 SEQ、FANUC 程序头 | 第 4 条（第二批） |
+| #893 | 回放解析没带 nonrtcp，哈斯 UMC 的 B、C 丢了 | **已修**（`replay.Replay` 按 `replay_in.nonrtcp` 解析，main 已有） |
 
 ## 决策
 
@@ -47,28 +47,32 @@
 
 以后配置再加偏离项，在 `postproc._deviations` 里加一条。回读比对的豁免清单（书 28-② (c)）将来与它同源。
 
-### 3. FreeCAD 刀路的 G73 / G82（书 12-④，下一个 PR）
+### 3. FreeCAD 刀路的 G73 / G82（书 12-④）
 
-- `cam_fc` 读 FreeCAD 的 G73（断屑）、G82（孔底暂停）时，钻孔动作带 `chip_break`、`dwell_s`。
-- 各后处理照写：
-  - FANUC 家族 G73 / G82 P；
-  - 西门子 CYCLE83 断屑、CYCLE82；
-  - 海德汉 203 的 Q256、Q211。
-- 不写循环时展开成 G01 加 G04。
-- 回读、仿真同一套。
+`cam_fc` 读 FreeCAD 的 G73（断屑，要带 Q）时，钻孔动作带 `chip_break`；读 G82（孔底暂停，FreeCAD 的 P 是秒）时带 `dwell_s`。原来 G73 当成 G83（退回 R 排屑），G82 的暂停丢了。
+
+| 后处理 | 断屑 | 孔底暂停 |
+|---|---|---|
+| FANUC 家族，开钻孔循环 | `G73 … Q`（`sim` 按每次回退 0.5、不回 R 展开，与 G73 同一参数） | `G82 … P毫秒` |
+| FANUC 家族，关钻孔循环（按 G01 展开） | 每钻 Q 回退 0.5、不回 R | 不出程序，说明“打开钻孔循环或在 FreeCAD 里关掉暂停” |
+| 海德汉 | 要 CYCL DEF 203（Q256），还没写，不出程序 | CYCL DEF 200 的 Q211（回读成 G82 P） |
+| 西门子 | CYCLE83 VARI=0 的参数没按手册核对，不出程序 | CYCLE82 同上，不出程序 |
+| 发格、NUM | 钻孔一律展开，同“关钻孔循环” | 同左 |
+
+写不准的一律明确拒出、说明原因，不悄悄改成别的钻法。
 
 ### 4. 倾斜面挑解规则（ADR-0161 D1，书 17-① 写法部分）
 
-后处理读 `dynamics.tilt_rule(机床)`：
+后处理读 `dynamics.tilt_rule(机床)`，与整机仿真同一字段。
 
-- 海德汉 `master_pos` 写 `SEQ+`，`master_neg` 写 `SEQ-`，`shortest` 不写；
-- 西门子按 `siemens_ref_axis` 写 `_DIR = ±1`；
-- FANUC 程序头注明“挑解依赖数控系统参数”；
-- 没有规则维持现状。
+- **海德汉**：`master_pos` 写 `SEQ+`，`master_neg` 写 `SEQ-`，写在 `TURN MB MAX FMAX` 之后（TNC 640 用户手册 PLANE 一章的对话顺序：定位方式 → 挑解 → 变换方式；手册例子“TURN F5000 TABLE ROT”）。`shortest`、没写规则不写，手册说不写 SEQ 时控制器取路径短的那组。回读认 `SEQ±`，平面不变。
+- **西门子**：`_DIR` 是参考轴取负 / 正方向的解，参考轴由回转数据组定、机床文件 `siemens_ref_axis` 写明。参考轴就是规则的主轴时，按规则写 ±1。其他情况（没写参考轴、参考轴不是主轴、`shortest`）维持 −1，程序头写一行“_DIR 写 −1，与机床规则不一定是同一组，首件确认”。
+- **FANUC 家族**（含广数、华中、发格、NUM）：程序写不进挑解。机床有规则、程序里有倾斜面时，程序头写“倾斜面挑哪组解由数控系统参数定（机床规则 …），首件确认”。
+- 没有规则：维持现状，整机仿真照 ADR-0161 报未知。
 
 ### 5. 回放带 nonrtcp（#893）
 
-`replay.Replay` 解析程序时，按出程序时的 nonrtcp 设定解析，哈斯 UMC 等写各轴位置的程序在回放里 B、C 不丢。
+已在 main：`replay.Replay` 按 `replay_in.nonrtcp` 解析。不另做。
 
 ## 对标验收
 
@@ -76,6 +80,10 @@
   - 书里 9 种锥螺纹螺距（27、18、14、11.5、11、8 牙，P1、P1.5、P2），1:16，固定循环，FANUC 全部出正式程序，且整机仿真刀路与正式程序回读逐段差 < 1e-3 mm；
   - 直螺纹照出；
   - 发格程序头有“冷却不编程”、没有 M08；广数有“恒线速改恒转速”、没有 G96；FANUC 没有偏离行。
+
+- **第二批标准题**：
+  - `tests/test_cam_drill_g73_g82_0179.py`：仿真程序写 G73 / G82 P、sim 展开断屑每次回退 0.5、暂停记时间；FANUC 开 / 关循环两种出法；海德汉 Q211 回读成 G82、断屑拒出；西门子拒出；FreeCAD 命令读成断屑、暂停；
+  - `tests/test_cam_tilt_rule_post_0179.py`：海德汉四种规则的 SEQ、带 SEQ 的 PLANE 回读与不带的平面相同；西门子 6 种情况的 _DIR 与程序头注明；FANUC 只在有规则、有倾斜面时注明。
 
 ## 验收结果（2026-12-05）
 
@@ -92,5 +100,8 @@
 ## 影响
 
 - `analysis/cam/__init__.py`：`_g76_segments` 按写出的数展开、回写刀路。
-- `analysis/cam/postproc.py`：加 `_deviations`；`_header_items` 写 `DEVIATION` 行。
+- `analysis/cam/postproc.py`：加 `_deviations`、`_tilt_choice`、`_sie_dir`、`_tilt_notes`、`_kl_seq`；`_header_items` 写 `DEVIATION`、`TILT` 行；钻孔 G73 / G82、断屑展开、写不准拒出。
+- `analysis/cam/post.py`：`drill_g`、`dwell_ms`；仿真程序写 G73 / G82。
+- `analysis/cam/klartext.py`：回读认 `SEQ±`、Q211 → G82 P。
+- `freecad_addon/fc/cam_fc.py`：G73、G82 读成 `chip_break`、`dwell_s`。
 - 中间格式、schema 不变。
