@@ -3,8 +3,8 @@
     python tools/migrate_fixture_v2.py <目录或文件> ... [--write]
 
 只做两件不用猜的事：
-1. 没有 `layer` 的元件按种类补上（基础件、连接板 → base；定位、支承 → contact；压紧件、气液压缸、虎钳 → holding；
-   零点卡盘、托盘、拉钉 → zero_point；T 形槽板、T 形螺栓螺母 → machine_interface）。种类没在表里的不补，列出来由人定。
+1. 没有 `layer` 的元件按种类补上（基础件、连接板、虎钳、分度部件 → base；定位、支承 → contact；压紧件、气液压缸 → holding；
+   零点卡盘、托盘、拉钉 → zero_point；T 形槽板、T 形螺栓螺母 → machine_interface；通用螺钉、垫圈不分层）。种类没在表里的不补，列出来由人定。
 2. 列出旧写法里没写工况的 `clamping_force_n`、`max_load_n`（不改，由人照样本补 condition）。
 不给 --write 只报告不改文件。企业私有库（AMF、ZeroClamp、罗姆海德等）在本机跑，公开仓库里没有这些数据。
 """
@@ -20,16 +20,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from engine.fixture.elements import LAYER
 
-LAYER_V2 = {**{k: "holding" for k in ("clamp_strap", "side_clamp", "toggle_clamp", "hydraulic_swing_clamp", "hydraulic_block_cylinder",
-                                      "pneumatic_swing_clamp", "pneumatic_cylinder", "hook_clamp", "eccentric_clamp", "wedge_clamp",
-                                      "clamping_screw", "low_profile_clamp", "vise", "multi_clamp_block", "indexing_unit")},
-            **{k: "base" for k in ("tombstone", "rail", "angle_support", "riser_5axis", "adapter", "jig_plate")},
+# 跨两层的（虎钳、多件夹紧块、分度部件）按安装接口所在层写，是基础层（ADR-0177 第 6 条）
+LAYER_V2 = {**{k: "holding" for k in ("hook_clamp", "eccentric_clamp", "wedge_clamp", "clamping_screw", "low_profile_clamp")},
+            **{k: "base" for k in ("tombstone", "rail", "angle_support", "riser_5axis", "adapter", "jig_plate", "vise",
+                                   "multi_clamp_block", "indexing_unit")},
             **{k: "contact" for k in ("locating_disc", "locating_key", "mandrel", "center", "locating_bush", "drill_bushing_press_fit",
                                       "drill_bushing_renewable", "drill_bushing_slip", "bushing_liner", "boring_support",
                                       "locating_screw", "adjusting_element")},
             **{k: "zero_point" for k in ("zero_point_chuck", "zero_point_pallet", "pull_stud")},
-            **{k: "machine_interface" for k in ("t_slot_plate", "t_slot_bolt", "t_slot_nut", "socket_screw", "washer")},
+            **{k: "machine_interface" for k in ("t_slot_plate", "t_slot_bolt", "t_slot_nut")},
             **LAYER}
+NO_LAYER = ("socket_screw", "washer")      # 通用紧固件不分层（用在哪层算哪层）
 
 
 def migrate(comp: dict) -> tuple[bool, list[str]]:
@@ -39,7 +40,7 @@ def migrate(comp: dict) -> tuple[bool, list[str]]:
     p = comp.setdefault("params", {})
     kind = (p.get("element_kind") or {}).get("value")
     notes, changed = [], False
-    if "layer" not in p:
+    if "layer" not in p and kind not in NO_LAYER:
         if kind in LAYER_V2:
             p["layer"] = {"value": LAYER_V2[kind], "source": {"formula": "按种类定（ADR-0177 第 2 条，tools/migrate_fixture_v2.py）"},
                           "method": "computed", "confidence": 1.0, "reviewed": False}

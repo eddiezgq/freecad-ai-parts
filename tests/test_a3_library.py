@@ -59,18 +59,28 @@ def test_zero_point_connection():
 
 # ---------------------------------------------------------------- T 形槽
 def test_t_slot_connection():
-    table = ts("slot", slot_pitch_mm=100.0, slot_count=5)
-    assert K.check_t_slot(table, ts("bolt", positions_mm=[[0, 0], [0, 200]], thread="M16")).status == PASS
-    assert K.check_t_slot(table, ts("bolt", positions_mm=[[0, 0], [150, 0]], thread="M16")).status == PASS   # 转 90° 后在一条槽上
-    assert K.check_t_slot(table, ts("bolt", positions_mm=[[0, 0], [0, 150]], thread="M16")).status == PASS   # 转 90° 沿槽
-    r = K.check_t_slot(table, ts("bolt", positions_mm=[[0, 0], [130, 150]], thread="M16"))
-    assert r.status == FAIL                                                                             # 两个方向都不在槽上
-    assert K.check_t_slot(table, ts("bolt", positions_mm=[[0, 0], [0, 500]], thread="M16")).status == PASS   # 转 90° 沿槽
-    assert K.check_t_slot(table, ts("bolt", w=22.0, positions_mm=[[0, 0]], thread="M20")).status == FAIL     # 槽宽不同
-    assert K.check_t_slot(ts("slot", slot_count=5), ts("bolt", positions_mm=[[0, 0]], thread="M16")).status == UNKNOWN
-    few = K.check_t_slot(ts("slot", slot_pitch_mm=100.0, slot_count=2),
-                         ts("bolt", positions_mm=[[0, 0], [0, 200], [300, 300]], thread="M16"))
-    assert few.status == FAIL
+    table = ts("slot", slot_pitch_mm=100.0, slot_count=5, slot_length_mm=800.0)
+    bolt = lambda pos, **kw: ts("bolt", positions_mm=pos, thread="M16", **kw)
+    assert K.check_t_slot(table, bolt([[0, 0], [0, 200]])).status == PASS
+    assert K.check_t_slot(table, bolt([[0, 0], [150, 0]])).status == PASS                # 不转时沿一条槽
+    assert K.check_t_slot(table, bolt([[0, 0], [0, 150]])).status == PASS                # 转 90° 沿槽
+    odd = K.check_t_slot(table, bolt([[0, 0], [130, 150]]))
+    assert odd.status == UNKNOWN and "斜放" in odd.message                               # 直角对不上；斜放可能行，不判不通过
+    long_ = K.check_t_slot(table, bolt([[0, 0], [5000, 0]]))
+    assert long_.status == FAIL and "槽长" in long_.message                               # 沿槽跨度超过槽长
+    near = K.check_t_slot(ts("slot", slot_pitch_mm=1000.0, slot_count=3, slot_length_mm=800.0), bolt([[0, 0], [0, 1000.5]]))
+    assert near.status != PASS                                                            # 偏 0.5 mm 不能算在槽上（容差按 mm）
+    assert K.check_t_slot(table, ts("bolt", w=22.0, positions_mm=[[0, 0]], thread="M20")).status == FAIL      # 槽宽不同
+    assert K.check_t_slot(ts("slot", slot_count=5, slot_length_mm=800.0), bolt([[0, 0]])).status == UNKNOWN   # 缺槽距
+    assert K.check_t_slot(ts("slot", slot_pitch_mm=100.0, slot_count=5), bolt([[0, 0]])).status == UNKNOWN    # 缺槽长
+    assert K.check_t_slot(ts("slot", slot_pitch_mm=0.0, slot_count=5, slot_length_mm=800.0), bolt([[0, 0]])).status == FAIL
+    few = K.check_t_slot(ts("slot", slot_pitch_mm=100.0, slot_count=2, slot_length_mm=800.0), bolt([[0, 0], [0, 200], [300, 300]]))
+    assert few.status != PASS
+
+
+def test_zero_point_duplicates():
+    chuck = zp("chuck", [[0, 0], [200, 0]])
+    assert K.check_zero_point(chuck, zp("pallet", [[0, 0], [0, 0]])).status == FAIL
 
 
 def test_link_uses_new_checks():
@@ -101,7 +111,8 @@ def _chain(angle=None):
     rp = round_pin("P1", (0, 0, 5), (0, 0, 1))
     dp = diamond_pin("P2", (200, 0, 5), (0, 0, 1), (-200, 0, 0))
     s = J.Setup("S", cs + rp + dp)
-    zspec = {"repeatability_mm": pv(0.005, "样例"), "repeatability_basis": pv("radial"), "repeatability_z_mm": pv(0.002, "样例")}
+    zspec = {"repeatability_mm": pv(0.005, "样例"), "repeatability_basis": pv("radial"), "repeatability_z_mm": pv(0.002, "样例"),
+             "positions_mm": [[0, 0], [200, 0]], "position_tolerance_mm": pv(0.01, "样例")}
     if angle is not None:
         zspec["repeatability_angle_arcmin"] = pv(angle, "样例")
     A.add_layer_repeatability(s, "零点", zspec, center=(100, 0, 0))
@@ -128,9 +139,42 @@ def test_chain_hand_calculation():
     m = J.measure(J.LOCATION, s.torsor(), [(0, 0, 0)], [(0, 1, 0)])
     ev = J.evaluate(m, s.sources)
     alpha = math.radians(a / 60)
-    assert ev.error_mm == pytest.approx(2 * 0.005 + 2 * 0.01 + 0.029 + 2 * alpha * 100, rel=1e-9)
+    # 再加卡盘间位置度 Ø0.01 → 面内圆盘半径 0.005 → 2·0.005；倾斜绕 x、y 轴转，对 z = 0 这一点的 y 向没有影响
+    assert ev.error_mm == pytest.approx(2 * 0.005 + 2 * 0.005 + 2 * 0.01 + 0.029 + 2 * alpha * 100, rel=1e-9)
     names = dict(ev.contributions)
     assert names["S/零点/面内"] == pytest.approx(0.01) and names.get("S/零点/法向", 0) == pytest.approx(0, abs=1e-12)
+    assert "S/P1 孔/孔距y" in names and "S/P2 孔/孔距y" in names           # 名字按方向，不按序号
+    # 削边销处一点：零件绕削边销转，圆柱销孔的孔距和销间隙都不起作用；剩下零点面内、卡盘位置度、削边销孔 y 向孔距、零点转角
+    m2 = J.measure(J.LOCATION, s.torsor(), [(200, 0, 0)], [(0, 1, 0)])
+    assert J.evaluate(m2, s.sources).error_mm == pytest.approx(0.01 + 0.01 + 0.02 + 2 * alpha * 100, rel=1e-9)
+
+
+def test_chain_tilt_for_high_features():
+    """高处的要素受托盘倾斜影响：倾角 2z/s（z = 0.002，s = 200）× 高 100，y 向变动 2·(0.002·2/200)·100；
+    只有一个卡盘时倾斜没有数据，高处要素判缺数据（不判通过）。"""
+    s = _chain(0.5)
+    m = J.measure(J.LOCATION, s.torsor(), [(100, 0, 100)], [(0, 1, 0)])
+    names = dict(J.evaluate(m, s.sources).contributions)
+    assert names["S/零点/倾斜1"] == pytest.approx(2 * (2 * 0.002 / 200) * 100, rel=1e-9)
+    one = {"repeatability_mm": pv(0.005, "样例"), "repeatability_basis": pv("radial"), "repeatability_z_mm": pv(0.002, "样例"),
+           "repeatability_angle_arcmin": pv(0.5, "样例"), "positions_mm": [[0, 0]]}
+    cs = [Contact.make("s1", (-20, -30, 0), (0, 0, 1)), Contact.make("s2", (-20, 30, 0), (0, 0, 1)),
+          Contact.make("s3", (220, 0, 0), (0, 0, 1))]
+    s1 = J.Setup("T", cs + round_pin("P1", (0, 0, 5), (0, 0, 1)) + diamond_pin("P2", (200, 0, 5), (0, 0, 1), (-200, 0, 0)))
+    A.add_layer_repeatability(s1, "零点", one, center=(100, 0, 0))
+    ev = J.evaluate(J.measure(J.LOCATION, s1.torsor(), [(100, 0, 100)], [(0, 1, 0)]), s1.sources)
+    assert ev.error_mm is None and any("倾斜" in x for x in ev.missing)
+    # 低处要素不受倾斜影响：缺倾斜也算得出
+    assert J.evaluate(J.measure(J.LOCATION, s1.torsor(), [(0, 0, 0)], [(0, 1, 0)]), s1.sources).error_mm is not None
+
+
+def test_value_without_source_is_missing():
+    cs = [Contact.make("s1", (-20, -30, 0), (0, 0, 1)), Contact.make("s2", (-20, 30, 0), (0, 0, 1)),
+          Contact.make("s3", (220, 0, 0), (0, 0, 1))]
+    rp = round_pin("P1", (0, 0, 5), (0, 0, 1))
+    s = J.Setup("U", cs + rp + diamond_pin("P2", (200, 0, 5), (0, 0, 1), (-200, 0, 0)))
+    src = A.add_hole_pitch(s, "孔", {"pitch_tolerance_mm": {"value": 0.01}}, [k.name for k in rp])
+    assert all(x.half_mm is None and "出处" in x.missing for x in src)
 
 
 # ---------------------------------------------------------------- 生成、F3、搬数据
@@ -140,6 +184,7 @@ def test_generated_elements_carry_layer_and_holding_force_is_not_clamping_force(
     assert plate["params"]["layer"]["value"] == "base"
     pin = E.element("locating_pin_round", system=hs, length_mm=20, width_mm=20, height_mm=30, pin_diameter_mm=12)
     assert pin["params"]["layer"]["value"] == "contact"
+    assert set(E.KINDS) == set(E.LAYER)                   # 每个能生成的种类都有层，没有默认值
     tog = E.element("toggle_clamp", system=hs, length_mm=60, width_mm=40, height_mm=50)
     assert tog["params"]["layer"]["value"] == "holding"
     tog["params"]["holding_force_n"] = pv(2000.0, "样例：压杆最近处")
@@ -149,9 +194,10 @@ def test_generated_elements_carry_layer_and_holding_force_is_not_clamping_force(
 def test_migration_tool(tmp_path):
     comp = {"category": "fixture_element", "params": {"element_kind": pv("vise"), "clamping_force_n": pv(20000.0)}}
     changed, notes = M.migrate(comp)
-    assert changed and comp["params"]["layer"]["value"] == "holding" and any("clamping_force_n" in n for n in notes)
+    assert changed and comp["params"]["layer"]["value"] == "base" and any("clamping_force_n" in n for n in notes)   # 虎钳按安装接口所在层
     assert M.migrate(comp)[0] is False                  # 再跑一次不改
     odd = {"category": "fixture_element", "params": {"element_kind": pv("magnetic_chuck")}}
     assert M.migrate(odd) == (False, ["种类 'magnetic_chuck' 不在层表里，layer 要人定"])
+    assert M.migrate({"category": "fixture_element", "params": {"element_kind": pv("washer")}}) == (False, [])   # 通用紧固件不分层
     for f in (ROOT / "data" / "library" / "fixture_element").glob("*.json"):
         assert "layer" in json.loads(f.read_text(encoding="utf-8"))["params"]
