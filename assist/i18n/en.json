@@ -5355,5 +5355,12 @@
 "T{} {}：{} 段切宽窄、切深超过样本的 {} mm（最深 {} mm，第 {} 行），刀具没写刃长，窄切宽下的切深没核对": "T{} {}: {} narrow segments cut deeper than the catalogue {} mm (deepest {} mm, line {}); the tool has no flute length, so the depth at narrow widths was not checked",
 "T{} {}：切深 ap 最大 {} mm（第 {} 行，切宽 {} mm），按切宽放宽后上限 {} mm 也超了（样本 {} mm）——分层切或换刀，程序不输出": "T{} {}: depth of cut ap up to {} mm (line {}, width {} mm) exceeds even the limit relaxed for that width, {} mm (catalogue {} mm) — cut in layers or change the tool; the program is not output",
 "这个 FreeCAD 版本的工序没有 ClearingPattern / OffsetPattern 属性": "This FreeCAD version's operation has neither a ClearingPattern nor an OffsetPattern property",
+"{}：行距 {} mm，{} 段切宽超过 1.5 倍，最大 {} mm（第 {} 行，X{} Y{}）——转角吃刀大，减小行距或改自适应开粗": "{}: stepover {} mm, {} segments cut wider than 1.5 times that, up to {} mm (line {}, X{} Y{}) — heavy engagement in corners; reduce the stepover or use adaptive roughing",
+"{}：设定逆铣，仿真里 {} % 的刀位是顺铣（第 {} 行起）": "{}: set to conventional milling, but {} % of tool positions climb-mill in the simulation (from line {})",
+"{}：设定顺铣，仿真里 {} % 的刀位是逆铣（第 {} 行起）——型腔断开或有岛时常见": "{}: set to climb milling, but {} % of tool positions mill conventionally in the simulation (from line {}) — common when the pocket is split or has islands",
+"铣型腔（第 {} 项）：行距 {} 倍刀径大于 0.70，直角处环与环之间会留残岛，按 0.70 倍刀径排环": "Pocket (item {}): stepover {} × tool diameter is above 0.70, which leaves islands between rings at square corners; rings spaced at 0.70 × diameter",
+"曲面坡度读不出来：行距、等高步距按 45° 算，更陡（平行）或更缓（等高）的面残留高度没保证": "Surface slopes could not be read: stepover and waterline step taken for 45°; scallop height is not assured on steeper (parallel) or shallower (waterline) faces",
+"曲面平行精铣：零件最陡的面 {}°，行距按 {}° 取，更陡的面残留超过 {} mm——加等高精铣": "Parallel surface finishing: steepest face {}°, stepover taken for {}°; steeper faces exceed the {} mm scallop — add waterline finishing",
+"曲面等高精铣：零件最缓的面 {}°，步距按 {}° 取，更缓的面残留超过 {} mm——加平行精铣": "Waterline finishing: shallowest face {}°, step taken for {}°; shallower faces exceed the {} mm scallop — add parallel finishing",
 "ffmpeg 编码失败：{}": "ffmpeg encoding failed: {}"
 }

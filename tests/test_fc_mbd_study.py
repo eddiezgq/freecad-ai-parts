@@ -705,3 +705,28 @@ def test_export_animation_video_and_png(gui, step, tmp_path):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_property_group_and_tooltips_follow_english_ui(monkeypatch):
+    """0.7.4：英文界面新建的分析设置、力元、标记点，属性栏分组名和说明是英文（原来是中文“问渠动力学”）"""
+    import FreeCAD as App
+
+    from assist.i18n import has_cjk
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_markers as MM
+
+    monkeypatch.setenv("FAP_LANG", "en")
+    doc = App.newDocument("en_groups")
+    try:
+        st = doc.addObject("App::DocumentObjectGroupPython", "S")
+        MD.StudyProxy(st)
+        el = doc.addObject("Part::FeaturePython", "E")
+        MD.ElementProxy(el)
+        mk = doc.addObject("Part::FeaturePython", "M")
+        MM.MarkerProxy(mk)
+        for o, props in ((st, ("EndTime", "Integrator", "Runs", "Traces")), (el, ("Stiffness", "MarkerI")), (mk, ("Part", "Local"))):
+            for p in props:
+                assert o.getGroupOfProperty(p) == "WenQuest Dynamics", (o.Name, p)
+                assert not has_cjk(o.getDocumentationOfProperty(p)), (o.Name, p, o.getDocumentationOfProperty(p))
+    finally:
+        App.closeDocument(doc.Name)
