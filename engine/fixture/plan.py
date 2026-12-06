@@ -32,6 +32,7 @@ class PartDef:
     faces: list[Face]
     machined: tuple[str, ...] = ()      # 这次装夹要加工的面
     mass_kg: float | None = None
+    material_id: str | None = None      # 材料库编号（F9 用，ADR-0184）
 
 
 def box_faces(L: float, W: float, H: float) -> list[Face]:
@@ -81,6 +82,9 @@ class Settings:
     keepout_notes: tuple = ()                        # 算扫掠区时查不了的（如刀柄外形没写）：F4 照实报 unknown
     tightening_torque_nm: Mapping[str, float] = field(default_factory=dict)   # 人这次拧多大力矩 {元件种类或 *: N·m}（ADR-0181）
     self_lock_friction: Mapping[str, Mapping] = field(default_factory=dict)  # 自锁校核的摩擦系数与出处（ADR-0181，F8 自锁用）
+    stiffness_spread: Mapping | None = None          # 接触刚度不确定范围 {low, high, source}（ADR-0184）
+    rigid_workpiece: Mapping | None = None           # 人声明零件可以当刚体 {value, source}（ADR-0184）
+    materials: Mapping[str, Mapping] = field(default_factory=dict)  # 材料表（调用者从材料库读来传入，不存进夹具记录）
 
 
 @dataclass
@@ -214,7 +218,8 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
                      dict(settings.pressure_mpa), list(settings.keepout))
     ev.assembly = A.search(plates, prob)
     rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
-                    settings.tightening_torque_nm, settings.self_lock_friction)
+                    settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, part.material_id,
+                    settings.stiffness_spread, settings.rigid_workpiece)
     ev.results["F5"] = rest["F5"]
     if "F4" in rest:
         ev.results["F4"] = rest["F4"]
@@ -224,7 +229,7 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
             f4.findings.append(Finding(PASS, f"刀具、刀杆、刀柄沿切削走刀扫过的区域（{len(settings.keepout)} 个长方体）"
                                              "不碰夹具元件（拼装时就排除了）"))
             f4.findings += [Finding("unknown", n) for n in settings.keepout_notes]
-    for k in ("F3", "气液压", "F8 条件", "F8 自锁"):
+    for k in ("F3", "气液压", "F8 条件", "F8 自锁", "F9 受力"):
         if k in rest:
             ev.results[k] = rest[k]
     if ev.assembly.status == "ok":
