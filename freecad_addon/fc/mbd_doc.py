@@ -77,6 +77,8 @@ class StudyProxy:
         _add(obj, "App::PropertyFloat", "Gravity", "重力大小 m/s²", 9.80665)
         _add(obj, "App::PropertyString", "Drives", "驱动（JSON 列表：joint、kind、value）", "[]", hidden=True)
         _add(obj, "App::PropertyString", "Couplers", "传动效率（JSON：传动比约束 id → 设置）", "{}", hidden=True)
+        # 运动副摩擦（0.7.6，对标 Adams 1.7）：{运动副 id: 模型文件 joints[].friction}
+        _add(obj, "App::PropertyString", "Frictions", "运动副摩擦（JSON：运动副 id → 摩擦设置）", "{}", hidden=True)
         # 多次计算结果（问渠 CAD 0.7.4，对标 Adams 3.9）：gzip 的 JSON，随文档存（FCStd 里的一个文件）
         _add(obj, "App::PropertyFileIncluded", "Runs", "历次计算结果（曲线，gzip JSON）", hidden=True)
         # 轨迹线（0.7.4，对标 Adams 3.4）：[{id, part 或 marker, local（零件坐标 mm）}]
@@ -325,6 +327,43 @@ def joint_symbol(jtype, p, ai, aj, s):
     return []
 
 
+FRICTION_ARC_PTS = 40                                     # 弧线点数；箭头再加 4 点，共 FRICTION_PTS
+FRICTION_PTS = FRICTION_ARC_PTS + 4
+
+
+def friction_arrow(jtype, c, axis, value, vmax, s):
+    """运动副摩擦的三维箭头（0.7.6，对标 Adams 1.7）→ 折线点列（固定 FRICTION_PTS 个点，地面坐标）。
+    转动副：绕轴的弧形箭头，半径 s，张角 = 300° × |摩擦力矩| / 全程最大，转向按右手定则跟摩擦力矩的正负；
+    移动副：沿轴的直箭头，长 2s × |摩擦力| / 全程最大。摩擦为 0 时所有点收在中心（看不见）"""
+    c = App.Vector(*c)
+    a = App.Vector(*axis)
+    a.normalize()
+    frac = min(1.0, abs(value) / vmax) if vmax > 0 else 0.0
+    if frac < 1e-6:
+        return [c] * FRICTION_PTS
+    sg = 1.0 if value > 0 else -1.0
+    u = a.cross(App.Vector(0, 0, 1) if abs(a.z) < 0.9 else App.Vector(1, 0, 0))
+    u.normalize()
+    v = a.cross(u)
+    if jtype == "revolute":
+        sweep = math.radians(300.0) * frac
+        pts = [c + u * (s * math.cos(sg * sweep * k / (FRICTION_ARC_PTS - 1)))
+               + v * (s * math.sin(sg * sweep * k / (FRICTION_ARC_PTS - 1))) for k in range(FRICTION_ARC_PTS)]
+        tip = pts[-1]
+        th = sg * sweep
+        d = (u * -math.sin(th) + v * math.cos(th)) * sg               # 弧在末端的切向（转向）
+        r = c + u * (s * math.cos(th)) + v * (s * math.sin(th)) - c    # 径向
+        r.normalize()
+        h = 0.3 * s
+        return pts + [tip - d * h + r * (0.5 * h), tip, tip - d * h - r * (0.5 * h), tip]
+    d = a * sg
+    L = 2.0 * s * frac
+    tail = c + u * (0.3 * s)
+    pts = [tail + d * (L * k / (FRICTION_ARC_PTS - 1)) for k in range(FRICTION_ARC_PTS)]
+    tip, h = pts[-1], max(0.25 * L, 0.1 * s)
+    return pts + [tip - d * h + u * (0.4 * h), tip, tip - d * h - u * (0.4 * h), tip]
+
+
 def _end(obj, side):
     """元素的一端 → (零件, 地面坐标的点)；挂在标记点上就用标记点的零件和原点"""
     from freecad_addon.fc import mbd_markers as MM
@@ -521,7 +560,7 @@ def contact_element(o, body) -> dict:
 
 
 # ---------------------------------------------------------------- 设置
-def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None):
+def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None, frictions=None):
     study.AnalysisType = analysis["type"]
     study.EndTime = float(analysis["end_time_s"])
     study.OutputSteps = int(analysis.get("output_steps", 200))
@@ -533,6 +572,8 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None):
     study.Drives = json.dumps(drives, ensure_ascii=False)
     if couplers is not None:
         study.Couplers = json.dumps(couplers, ensure_ascii=False)
+    if frictions is not None:
+        study.Frictions = json.dumps(frictions, ensure_ascii=False)
 
 
 def traces(study) -> list:
@@ -577,7 +618,8 @@ def settings(study) -> dict:
     return {"analysis_type": study.AnalysisType, "end_time_s": study.EndTime, "output_steps": study.OutputSteps,
             "integrator": study.Integrator, "rtol": study.RelTol, "atol": study.AbsTol, "max_step_s": study.MaxStep,
             "gravity_dir": study.GravityDirection, "gravity_m_s2": study.Gravity,
-            "drives": _js(study, "Drives", []), "couplers": _js(study, "Couplers", {})}
+            "drives": _js(study, "Drives", []), "couplers": _js(study, "Couplers", {}),
+            "frictions": _js(study, "Frictions", {})}
 
 
 # ---------------------------------------------------------------- 图形（静止时在视图里的样子）

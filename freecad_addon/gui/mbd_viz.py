@@ -216,6 +216,17 @@ class ElementShow:
                 sep, coords = self._line(coin, (0.55, 0.2, 0.75), len(pts))
                 self.joints.append((j["body_" + side], [list(p) for p in pts], coords))
                 self.root.addChild(sep)
+        # 运动副摩擦（0.7.6，对标 Adams 1.7）：转动副画橙色弧形箭头（张角按摩擦力矩大小、转向按正负），移动副画直箭头
+        self.size = size
+        self.frics = []
+        for j in model.get("joints", []):
+            fv = ((data.get("joints") or {}).get(j["id"]) or {}).get("friction")
+            if not fv or j["type"] not in ("revolute", "translational") or "axis" not in j:
+                continue
+            vmax = max(abs(x) for x in fv["values"]) if fv["values"] else 0.0
+            sep, coords = self._line(coin, (0.95, 0.5, 0.05), MD.FRICTION_PTS)
+            self.frics.append((j, fv["values"], vmax, coords))
+            self.root.addChild(sep)
         # 实体接触（ADR-0170）：受力的接触点画红点，接触力画红箭头（指向被推的零件），旁边标总力
         cs = {cid: c for cid, c in (data.get("contacts") or {}).items() if c.get("contact_points")}
         cmax = max([1e-12] + [p[3] for c in cs.values() for fr in c["contact_points"] for p in fr])
@@ -245,6 +256,18 @@ class ElementShow:
         self.view = _view()
         if self.view is not None:
             self.view.getSceneGraph().addChild(self.root)
+
+    def _apply_frictions(self, k):
+        from freecad_addon.fc import mbd_doc as MD
+
+        for j, vals, vmax, coords in self.frics:
+            bid = j["body_j"] if j.get("body_j") not in (None, "ground") else j.get("body_i", "ground")
+            c = body_point(self.model, self.data, bid, j["point_mm"], k)
+            e = body_point(self.model, self.data, bid, [x + y for x, y in zip(j["point_mm"], j["axis"], strict=True)], k) - c
+            v = vals[k] if k < len(vals) else 0.0
+            r = max(0.06 * self.size, 1.5 * (j.get("friction") or {}).get("pin_radius_mm", 0.0), 5.0)   # 套在销外面
+            pts = MD.friction_arrow(j["type"], [c.x, c.y, c.z], [e.x, e.y, e.z], v, vmax, r)
+            coords.point.setValues(0, len(pts), [[p.x, p.y, p.z] for p in pts])
 
     def _apply_contacts(self, k):
         for cid, c, pc, ps, lc, ls, label_tr, label in self.contacts:
@@ -307,6 +330,7 @@ class ElementShow:
         from pivy import coin
 
         self._apply_contacts(k)
+        self._apply_frictions(k)
         for bid, pts, coords in self.joints:
             q = [body_point(self.model, self.data, bid, p, k) for p in pts]
             coords.point.setValues(0, len(q), [[v.x, v.y, v.z] for v in q])

@@ -722,6 +722,7 @@ class Recorder:
         self.s = sysm
         self.t, self.q, self.qd, self.qdd = [], [], [], []
         self.react, self.motion, self.energy, self.resid = [], [], [], []
+        self.fric = []
 
     def add(self, t, q, qd, qdd, rows_idx, lam):
         s = self.s
@@ -732,11 +733,30 @@ class Recorder:
         r, m = reactions(s, q, t, rows_idx, lam)
         self.react.append(r)
         self.motion.append(m)
+        self.fric.append(friction_record(s, q, qd, r))
         self.energy.append(s.energy(q, qd))
         ph = s.phi(q, t)
         self.resid.append(float(np.max(np.abs(ph), initial=0.0)))
         _check_dropped(s, q, t, ph, rows_idx)
         _live(t, q)
+
+
+def friction_record(sysm, q, qd, react) -> dict:
+    """0.7.6（对标 Adams 1.7）：各运动副这一刻的摩擦力矩（转动副，N·m）/ 摩擦力（移动副，N），作用在 body_j 上、沿轴的分量。
+    正则化摩擦按记下的反力重算（与求解时同一公式）；stick_slip 锁住时用求解器最后一次给的值（所需摩擦）"""
+    fj = {jid: info for jid, info in sysm.joints.items()
+          if info.get("friction") and not info["friction"].get("thread") and info["type"] in ("revolute", "translational")
+          and "ms" in info["friction"]}
+    if not fj:
+        return {}
+    keep = {jid: info.get("_fric_val") for jid, info in fj.items() if info["friction"].get("law") == "stick_slip"}
+    rf = {jid: (react[jid]["force"], react[jid]["torque"]) for jid in fj if jid in react}
+    for info in fj.values():
+        info["_fric_val"] = 0.0
+    sysm.friction_wrenches(q, qd, rf)
+    out = {jid: float(info.get("_fric_val", 0.0)) for jid, info in fj.items()}
+    out.update({jid: float(v) for jid, v in keep.items() if v is not None})
+    return out
 
 
 DROPPED_STOP = 1e-5        # m（角度类约束是 rad）：删掉的“冗余”约束拉开到这个数就停（近冗余的制造误差级远小于它）

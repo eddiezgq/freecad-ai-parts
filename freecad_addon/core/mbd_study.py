@@ -251,6 +251,22 @@ class Animator:
         self.flex = {}
 
 
+FRICTION_TYPES = ("revolute", "translational")
+
+
+def apply_frictions(model, frictions) -> list[str]:
+    """面板里设的运动副摩擦（0.7.6）写进模型 joints[].friction；运动副已不在（装配体改了）的报出来，不算"""
+    gone = []
+    byid = {j["id"]: j for j in model.get("joints", [])}
+    for jid, fr in (frictions or {}).items():
+        j = byid.get(jid)
+        if j is None or j["type"] not in FRICTION_TYPES:
+            gone.append(jid)
+            continue
+        j["friction"] = dict(fr)
+    return gone
+
+
 def curves(data) -> dict:
     """能画的曲线：名称 → (单位, 数值列表)"""
     out = {}
@@ -264,6 +280,12 @@ def curves(data) -> dict:
             out[f"{bid} 质心 {ax}（mm）"] = ("mm", [p[k] for p in b["cm_mm"]])
     for mid, m in data.get("measures", {}).items():
         out[f"测量 {mid}（{m['unit']}）"] = (m["unit"], m["values"])
+    for jid, j in data.get("joints", {}).items():
+        if j.get("friction"):                               # 0.7.6：运动副摩擦（对标 Adams 1.7）
+            if j["friction"]["unit"] == "N·m":
+                out[f"运动副 {jid} 摩擦力矩（N·m）"] = ("N·m", j["friction"]["values"])
+            else:
+                out[f"运动副 {jid} 摩擦力（N）"] = ("N", j["friction"]["values"])
     for cid, c in data.get("contacts", {}).items():
         out[f"接触 {cid} 法向力（N）"] = ("N", c["normal_force_n"])
     for fid, f in (data.get("force_elements") or {}).items():

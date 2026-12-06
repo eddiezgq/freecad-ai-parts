@@ -975,6 +975,7 @@ class System:
     def _apply_friction(self, F, N, q, qd, info, fr, mag):
         """沿运动副加摩擦（转动副为力矩 mag·R，移动副为力 mag），作用在 j 上、反作用在 i 上"""
         h = self.joint_frame(q, info)[2]
+        info["_fric_val"] = mag * fr["R"] if info["type"] in ("revolute", "screw") else mag   # 0.7.6：记下来出曲线
         if info["type"] in ("revolute", "screw"):
             Tq = mag * fr["R"] * h
             self._add(F, N, q, info["j"], None, T=Tq)

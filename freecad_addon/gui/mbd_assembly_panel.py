@@ -116,6 +116,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.model_file, self.model_dir = None, None         # 打开的模型文件（ADR-0102 第 5 步）
         self.pending_draft, self.draft_provenance = None, None   # 一句话起草：待确认的草稿、确认后的出处
         self.busy = False
+        self.frictions = {}                               # 运动副摩擦（0.7.6）：运动副 id → joints[].friction
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
 
@@ -161,14 +162,18 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         # 2 驱动与分析
         box2 = QtWidgets.QGroupBox("2 驱动与分析")
         l2 = QtWidgets.QVBoxLayout(box2)
-        self.drives = QtWidgets.QTableWidget(0, 3)
-        self.drives.setHorizontalHeaderLabels(["运动副", "驱动", "值"])
+        self.drives = QtWidgets.QTableWidget(0, 4)
+        self.drives.setHorizontalHeaderLabels(["运动副", "驱动", "值", "摩擦 μ"])
         self.drives.verticalHeader().setVisible(False)
         l2.addWidget(self.drives)
         row = QtWidgets.QHBoxLayout()
         self.drive_fn = QtWidgets.QPushButton("函数…")
         self.drive_fn.setToolTip("给选中行的运动副写位移函数（函数编辑器：模板、检查、曲线预览）")
         row.addWidget(self.drive_fn)
+        self.drive_fric = QtWidgets.QPushButton("摩擦…")
+        self.drive_fric.setToolTip("给选中行的运动副（转动副、移动副）加摩擦：静 / 动摩擦系数、销半径、预载；"
+                                   "算完有摩擦力矩曲线，动画里在运动副上画橙色弧形箭头")
+        row.addWidget(self.drive_fric)
         row.addStretch(1)
         l2.addLayout(row)
         # 传动（齿轮、皮带）：比值由装配体关节的半径算出，效率在这里填（0.7.1 细则 V-2，对标 Adams 耦合副）
@@ -403,6 +408,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drafted.connect(self._drafted, QtCore.Qt.QueuedConnection)
         self.build_btn.clicked.connect(lambda *_: self.confirm())
         self.drive_fn.clicked.connect(lambda *_: self._drive_function())
+        self.drive_fric.clicked.connect(lambda *_: self._drive_friction())
+        self.drives.cellDoubleClicked.connect(lambda r, c: self._drive_friction(r) if c == 3 else None)
         self.add_spring.clicked.connect(lambda *_: self._add_spring())
         self.add_force.clicked.connect(lambda *_: self._add_force())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
@@ -469,6 +476,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return False
         from freecad_addon.fc import mbd_doc as MD
 
+        if asm is not self.assembly:
+            self.frictions = {}                           # 换了装配体：上一个的运动副摩擦不带过来
         self.doc, self.assembly, self.model_file = doc, asm, None
         self.study = MD.find_study(asm)                   # 力元、测量、设置存在文档里（0.7.2，对标 Adams 模型树）
         self.cands.setRowCount(0)                         # 上一次导入 STEP 的候选表、机架不再适用
@@ -532,12 +541,16 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for cid, c in st["couplers"].items():
             if "efficiency" in c:
                 self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
+        self.frictions = {}
+        for jid, fr in st.get("frictions", {}).items():
+            self.set_friction(jid, fr)
 
     def _save_settings(self, drives, an):
         from freecad_addon.fc import mbd_doc as MD
 
         self.study = MD.get_study(self.assembly)
-        MD.save_settings(self.study, drives, an, self.gravity.currentData(), float(self.g.text()), self.coupler_settings())
+        MD.save_settings(self.study, drives, an, self.gravity.currentData(), float(self.g.text()), self.coupler_settings(),
+                         self.frictions)
 
     def _pick_model(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, T("打开模型文件"), "", T("模型文件 (*.json)"))
@@ -799,6 +812,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 kind.addItem(T(label), k)
             self.drives.setCellWidget(i, 1, kind)
             self.drives.setItem(i, 2, QtWidgets.QTableWidgetItem(""))
+            self.drives.setItem(i, 3, self._fric_item(j["id"]))
         for jid, (kind, value) in keep.items():
             if any(j["id"] == jid for j in joints):
                 self.set_drive(jid, kind, value)
@@ -1208,6 +1222,48 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             w.setCurrentIndex(w.findData("function"))
             self.drives.item(r, 2).setText(dlg.text())
 
+    def _fric_item(self, jid):
+        from freecad_addon.gui import mbd_elements as ME
+
+        it = QtWidgets.QTableWidgetItem(ME.friction_text(self.frictions.get(jid)))
+        it.setFlags(it.flags() & ~QtCore.Qt.ItemIsEditable)
+        return it
+
+    def _joint_type(self, jid):
+        return next((j["type"] for j in (self.model or {}).get("joints", []) if j["id"] == jid), None)
+
+    def set_friction(self, jid, friction) -> bool:
+        """运动副 jid 的摩擦（模型文件 joints[].friction 的写法；None = 不计）；只有转动副、移动副能加"""
+        if self._joint_type(jid) not in ST.FRICTION_TYPES:
+            return False
+        if friction:
+            self.frictions[jid] = dict(friction)
+        else:
+            self.frictions.pop(jid, None)
+        for i in range(self.drives.rowCount()):
+            if self.drives.item(i, 0).text() == jid:
+                self.drives.setItem(i, 3, self._fric_item(jid))
+        return True
+
+    def friction_dialog(self, row):
+        from freecad_addon.gui import mbd_elements as ME
+
+        jid = self.drives.item(row, 0).text()
+        jtype = self._joint_type(jid)
+        if jtype not in ST.FRICTION_TYPES:
+            self.status.setText(T("运动副 {} 是圆柱副：摩擦只能加在转动副、移动副上").format(jid))
+            return None
+        return ME.FrictionDialog(self, jid, jtype, self.frictions.get(jid))
+
+    def _drive_friction(self, row=None):
+        r = self.drives.currentRow() if row is None else row
+        if r < 0:
+            self.status.setText("先在驱动表里点一行（要加摩擦的运动副）")
+            return
+        dlg = self.friction_dialog(r)
+        if dlg is not None and dlg.exec():
+            self.set_friction(dlg.jid, None if dlg.removed else dlg.result_element)
+
     def _fill_couplers(self):
         cps = (self.model or {}).get("couplers") or []
         for x in (self.couplers_label, self.couplers):
@@ -1307,6 +1363,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                                      gravity_mm_s2=self.gravity_setting())
             for c in model.get("couplers", []):
                 c.update(effs.get(c["id"], {}))
+            gone = ST.apply_frictions(model, self.frictions)
+            if gone:
+                raise ValueError(T("这些运动副设了摩擦，但装配体里已经没有了（或不是转动副、移动副）：{}。"
+                                   "在驱动表里重新设").format("、".join(gone)))
             mbd_edition.gate(model, flex_parts=flex)      # 免费版用了专业版功能：先说明，不算（ADR-0102 第 4 步）
         except (ValueError, AssemblyError, mbd_edition.NeedsPro) as exc:
             self.status.setText(str(exc))
@@ -1487,7 +1547,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.slider.setRange(0, self.animator.frames - 1)
             ui_joints = {e["id"] for e in self.elements if e["type"] == "joint"}
             if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])) or ui_joints or \
-                    any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()):
+                    any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()) or \
+                    any(j.get("friction") for j in (self.data.get("joints") or {}).values()):
                 from freecad_addon.gui import mbd_viz
 
                 self.elem_show = mbd_viz.ElementShow(self.model, self.data, ui_joints)  # 弹簧、外加力、运动副的图形

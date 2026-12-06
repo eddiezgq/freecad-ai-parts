@@ -32,6 +32,9 @@ def _series(rec, sysm):
         joints[jid] = {"on": rec.react[0][jid]["on"] if rec.react else "", "complete": rec.react[0][jid]["complete"],
                        "force_n": [r[jid]["force"].tolist() for r in rec.react],
                        "torque_n_m": [r[jid]["torque"].tolist() for r in rec.react]}
+        if any(jid in f for f in getattr(rec, "fric", ())):   # 0.7.6：摩擦力矩 / 摩擦力曲线（沿轴，作用在 body_j 上）
+            joints[jid]["friction"] = {"unit": "N·m" if s.joints[jid]["type"] == "revolute" else "N",
+                                       "values": [f.get(jid, 0.0) for f in rec.fric]}
     motions = {}
     for mid, mo in s.motions.items():
         vals = [m.get(mid, float("nan")) for m in rec.motion]

@@ -268,6 +268,89 @@ class ContactDialog(_Form):
                 "friction": _num(self.mu, "摩擦系数", 0.0)}
 
 
+class FrictionDialog(_Form):
+    """运动副摩擦（问渠 CAD 0.7.6，对标 Adams 1.7 Joint Friction）：静 / 动摩擦系数、销半径（转动副）、销长度或导轨长度、
+    预载、静摩擦过渡速度、过渡结束速度、摩擦律。缺省取 Adams 的缺省（μs 0.5、μd 0.3、过渡速度 0.1、过渡结束 = 1.5 倍）。
+    结果写成模型文件 joints[].friction（schema 已有，D2 / ADR-0135 / ADR-0145）；result_element = None 且 removed 为真表示不计摩擦"""
+
+    def __init__(self, parent, jid, jtype, values=None):
+        super().__init__(parent, "运动副摩擦")
+        self.jid, self.jtype, self.removed = jid, jtype, False
+        rot = jtype == "revolute"
+        v = values or {}
+        self.row("运动副", QtWidgets.QLabel(T("{}（{}）").format(jid, T("转动副") if rot else T("移动副"))))
+        self.ms = self.row("静摩擦系数 μs", QtWidgets.QLineEdit(f"{v.get('mu_static', 0.5):.6g}"))
+        self.md = self.row("动摩擦系数 μd", QtWidgets.QLineEdit(f"{v.get('mu_dynamic', 0.3):.6g}"))
+        self.R = self.row("销半径 mm（摩擦力臂）", QtWidgets.QLineEdit(f"{v['pin_radius_mm']:.6g}" if "pin_radius_mm" in v else "")) \
+            if rot else None
+        key = "pin_length_mm" if rot else "guide_length_mm"
+        self.lkey = key
+        self.L = self.row("销长度 mm（可空）" if rot else "导轨接触长度 mm（可空）",
+                          QtWidgets.QLineEdit(f"{v[key]:.6g}" if key in v else ""))
+        self.pre = self.row("预载 N", QtWidgets.QLineEdit(f"{v.get('preload_n', 0):.6g}"))
+        u = "°/s" if rot else "mm/s"
+        self.vs = self.row(f"静摩擦过渡速度 {u}", QtWidgets.QLineEdit(f"{v.get('stiction_speed', 0.1):.6g}"))
+        self.vt = self.row(f"过渡结束速度 {u}", QtWidgets.QLineEdit(f"{v.get('transition_speed', 0.15):.6g}"))
+        self.law = QtWidgets.QComboBox()
+        self.law.addItem(T("光滑过渡（缺省）"), "regularized")
+        self.law.addItem(T("粘滑：能真正静止"), "stick_slip")
+        self.law.setCurrentIndex(max(0, self.law.findData(v.get("law", "regularized"))))
+        self.row("摩擦律", self.law)
+        hint = QtWidgets.QLabel(T("摩擦力 = μ ×（反力 + 预载）；转动副的摩擦力矩 = 摩擦力 × 销半径。给了销长度（导轨长度）时，"
+                                  "垂直于轴的反力矩也换成两端的接触力。缺省值同 Adams。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        off = QtWidgets.QPushButton(T("不计摩擦"))
+        off.clicked.connect(lambda *_: self._remove())
+        self.lay.insertWidget(self.lay.count() - 1, off)
+
+    def _remove(self):
+        self.removed, self.result_element = True, None
+        self.accept()
+
+    def build(self):
+        fr = {"mu_static": _num(self.ms, "静摩擦系数", 0.0), "mu_dynamic": _num(self.md, "动摩擦系数", 0.0)}
+        if fr["mu_dynamic"] > fr["mu_static"]:
+            raise ValueError("动摩擦系数不能大于静摩擦系数")
+        vs, vt = _num(self.vs, "静摩擦过渡速度", 0.0), _num(self.vt, "过渡结束速度", 0.0)
+        if vs <= 0:
+            raise ValueError("静摩擦过渡速度要大于 0")
+        if vt <= vs:
+            raise ValueError("过渡结束速度要大于静摩擦过渡速度")
+        fr |= {"stiction_speed": vs, "transition_speed": vt}
+        if self.R is not None:
+            if not self.R.text().strip():
+                raise ValueError("转动副要填销半径（摩擦力臂）")
+            R = _num(self.R, "销半径", 0.0)
+            if R <= 0:
+                raise ValueError("销半径要大于 0")
+            fr["pin_radius_mm"] = R
+        if self.L.text().strip():
+            L = _num(self.L, "长度", 0.0)
+            if L <= 0:
+                raise ValueError("长度要大于 0（不用就空着）")
+            fr[self.lkey] = L
+        pre = _num(self.pre, "预载", 0.0)
+        if pre:
+            fr["preload_n"] = pre
+        if self.law.currentData() == "stick_slip":
+            fr["law"] = "stick_slip"
+        return fr
+
+
+def friction_text(fr) -> str:
+    """驱动表“摩擦”一列的简述"""
+    if not fr:
+        return ""
+    s = "μ {:g} / {:g}".format(fr["mu_static"], fr["mu_dynamic"])
+    if "pin_radius_mm" in fr:
+        s += ", R {:g} mm".format(fr["pin_radius_mm"])
+    if fr.get("law") == "stick_slip":
+        s += ", " + T("粘滑")
+    return s
+
+
 def describe(e) -> tuple[str, str]:
     """元素 → (类型, 说明)，放进面板的力元与测量表"""
     if e["type"] == "spring_damper":
