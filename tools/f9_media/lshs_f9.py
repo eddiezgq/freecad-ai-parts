@@ -122,10 +122,13 @@ def markdown(doc: dict) -> str:
         f = m["findings"][0]
         L.append(f"| {m['name']} | {m['tol_mm']} | {', '.join(f'{x:.4f}' for x in m['levels_cutting_mm']) if m.get('cut_applies', True) else '—（另一道工步）'} | "
                  f"{', '.join(f'{x:.4f}' for x in m['levels_springback_mm'])} | {WORD.get(f['status'], f['status'])}：{f['message']} |")
+    L.append("")
     for m in r["machined"]:
         if m["why_not_trusted"]:
-            L.append(f"\n- {m['name']}：变形只作估计——{m['why_not_trusted']}")
+            L.append(f"- {m['name']}：变形只作估计——{m['why_not_trusted']}")
         for k, c in m["convergence"].items():
+            if k == "cut" and not m.get("cut_applies", True):
+                continue
             L.append(f"- {m['name']} {('让刀' if k == 'cut' else '回弹')}：{c['text']}")
     for n in r.get("notes", []):
         L.append(f"- {n}")
