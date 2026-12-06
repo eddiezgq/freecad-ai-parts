@@ -113,7 +113,7 @@
     "joint": "j1",
     "dof": "rotation",
     "kind": "acceleration",
-    "function": "1800*(1-STEP(time,0.2,0,0.21,1))",
+    "function": "1800*STEP(time,0,0,0.2,1)*(1-STEP(time,0.4,0,0.6,1))",
     "initial_velocity": 0
    }
   ],
