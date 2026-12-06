@@ -27,7 +27,8 @@ from analysis.fea import study as S
 from analysis.fea import trust
 
 MAX_ROUNDS = 40
-FRIC_REL = 1e-3          # 切向力超出 μN 不到 μN 的千分之一（且不到力门槛以上）就算滑移收敛
+FRIC_REL = 1e-2          # 滑移收敛：每点切向力超出 μN 不到 μN 的 1%，或不到外载的万分之一（FRIC_ABS）
+FRIC_ABS = 1e-4          # ——外载万分之一的力差在切向弹簧上只差 1e-4·F/k_t 的位移，比要判的变形小几个数量级
 ANDERSON_M = 5           # 滑移量迭代用 Anderson 加速，记最近几轮
 
 
@@ -189,12 +190,13 @@ def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict
         cap = mu[n] * max(t["normal_n"], 0.0)
         nf = float(np.linalg.norm(f))
         if nf <= cap + tol:
-            continue                                                # 粘着：滑移量不动
+            d_all[n] = np.zeros(3)                                  # 粘着：滑移量不动（仍放进向量，加速时点集不变）
+            continue
         d = (cap / nf - 1.0) * f / kt                               # s_new = s + (cap·f/|f| − f)/k_t
         d_all[n] = d
         if info is not None:
             info["slip_change_n"] = max(info.get("slip_change_n", 0.0), nf - cap)
-        if nf - cap > max(tol, FRIC_REL * cap):
+        if nf - cap > max(tol, FRIC_REL * cap, FRIC_ABS * scale):
             changed = True
     if info is not None:
         info["d"] = d_all
@@ -226,7 +228,9 @@ class _Anderson:
     """滑移量的不动点迭代 s ← s + d(s) 用 Anderson 加速（Walker & Ni 2011 的第二类）。
     零件周围的约束比切向弹簧软得多时，单纯回映每轮只把超出的切向力减掉几个百分点（LS-HS 实测每轮剩 0.94），
     几十轮也收不住；Anderson 用最近几轮的 (s, d) 线性组合外推，滑移的点、方向稳定时几轮就到。
-    在滑的点集合一变、或残差变大就清掉历史、退回单纯一步（不会比单纯回映差）"""
+    向量里是所有没被去掉、核摩擦的点（粘着的点这一轮 d = 0），点集只在去点、加点时变；一变、或残差变大就清掉历史、
+    退回单纯一步（不会比单纯回映差）。粘着的点的滑移量可能被外推挪动——只要切向力不超 μN 仍是库仑摩擦的一个合法静平衡
+    （摩擦本来与加载路径有关，结果标“近似”）"""
 
     def __init__(self, m: int = ANDERSON_M):
         self.m = m
