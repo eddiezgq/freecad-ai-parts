@@ -622,6 +622,8 @@ def _mill_spec(job, op):
         spec["step_down_mm"] = op.Ap or round(dz_t, 3)
     if op.OpKind in FINISH3D_KINDS and op.StepOver > 0:   # 三维精加工（ADR-0168）：填了行距就按行距，不填按残留高度
         spec["step_over_mm"] = op.StepOver * d
+    if op.OpKind in ("steep_shallow", "rest_finish") and float(op.Ap or 0) > 0:
+        spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
     if op.OpKind in FINISH3D_KINDS:
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）

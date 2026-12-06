@@ -78,7 +78,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
         so = 0.5 * float(t["diameter_mm"])           # 平底刀没有残留高度可算：缺省半个刀径
     so = None if so is None else float(so)
     cusp = float(spec.get("cusp_mm", 0.005))
-    ss_kw = {"cusp": cusp, "stepover": so, "stepdown": spec.get("step_down_fixed_mm"),
+    ss_kw = {"cusp": cusp, "stepover": so, "stepdown": spec.get("step_down_fixed_mm"), "stepdown_max": spec.get("step_down_max_mm"),
              "threshold_deg": float(spec.get("threshold_deg", 45.0)), "overlap": spec.get("overlap_mm"),
              "wall_clearance": float(spec.get("wall_clearance_mm", 0.0)), "angle_deg": spec.get("angle_deg")}
     info: dict = {}
