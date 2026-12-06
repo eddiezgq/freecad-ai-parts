@@ -43,8 +43,13 @@ TEXT = {
                        "axis and the 3D comparison (ADR-0106 Q2); a radius grid for turning, with the insert nose radius taken into "
                        "account (zero when the insert has no data) and threads cut as full revolutions. Volume and size tolerances "
                        "follow the grid size."},
+    "note_verdict": {"zh": "结论题（通过 / 错误 / 未知）的“计算值”是测试在断言都通过之后记下的判定，等于“这道测试通过”，"
+                           "不是另外读出来的数；数值题的容差是允许误差，实际误差另列（书 29 章④）。",
+                     "en": "For verdict problems (pass / error / unknown) the computed value is recorded after all assertions of the "
+                           "test have passed, so it means \"this test passed\"; it is not an independent reading. For numerical "
+                           "problems the tolerance is the allowed error and the actual error is listed separately (book ch. 29 item 4)."},
 }
-NOTES = ("note_machine", "note_sim")
+NOTES = ("note_machine", "note_sim", "note_verdict")
 
 
 def load_cases() -> dict:

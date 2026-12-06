@@ -5645,5 +5645,7 @@
 "Y 超程：Y{:.3f}，{} 行程 {:g} ~ {:g}": "Y overtravel: Y{:.3f}, {} travel {:g} ~ {:g}",
 "，切深没给，按缺省值": ", depth of cut not given, default used",
 "；要 {} rpm 超过机床最高转速 {}，按最高转速，实际切削速度只有 {} m/min": "; needs {} rpm, above the machine maximum {}; capped at the maximum, so the actual cutting speed is only {} m/min",
-"；转速按球头有效直径 Ø{} 定（倾角 {}°、切深 {} mm{}）": "; spindle speed set from the ball-nose effective diameter Ø{} (tilt {}°, depth of cut {} mm{})"
+"；转速按球头有效直径 Ø{} 定（倾角 {}°、切深 {} mm{}）": "; spindle speed set from the ball-nose effective diameter Ø{} (tilt {}°, depth of cut {} mm{})",
+"调头装夹卡爪夹在外螺纹上（零件 Z0 ~ Z{} 与螺纹 Z{} ~ Z{} 重叠）：会压伤牙形，用软爪、包铜皮或调换两次装夹的顺序": "Flipped setup: the jaws grip the external thread (part Z0 ~ Z{} overlaps thread Z{} ~ Z{}): the thread flanks will be damaged; use soft jaws, copper shims or swap the two setups",
+"G28 回 X / Y 参考点：机床文件没写 X、Y 参考点在工件坐标里的位置，仿真停在中间点，之后到下一个刀位那段快移的碰撞和时间没按实际算": "G28 to the X / Y reference point: the machine file does not give the X and Y reference positions in work coordinates; the simulation stops at the intermediate point, so collisions and time on the rapid to the next tool position are not as on the machine"
 }

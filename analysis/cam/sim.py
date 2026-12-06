@@ -459,6 +459,16 @@ def parse(text, m):
                 emit("rapid", (pw[0], pw[1], _zhome(m, st["tool"])), ln, home=True)
                 st["frame"] = (o0, R0)
                 st["pos"] = list(R0.T @ (np.array(st["pos"]) - o0))
+            elif any(k in w for k in "XY"):          # G28 X Y（书 3 章⑬）：先到中间点，再回写了的轴的参考点；没写 Z 时 Z 不动
+                mid = [st["pos"][i] if k not in w else (w[k] * st["scale"] if st["abs"] else st["pos"][i] + w[k] * st["scale"])
+                       for i, k in enumerate("XYZ")]
+                if max(abs(mid[i] - st["pos"][i]) for i in range(3)) > 1e-9:
+                    emit("rapid", tuple(mid), ln)
+                if "Z" in w:
+                    emit("rapid", (mid[0], mid[1], _zhome(m, st["tool"])), ln, home=True)
+                warns.append({"line": ln, "level": "unknown",
+                              "text": "G28 回 X / Y 参考点：机床文件没写 X、Y 参考点在工件坐标里的位置，仿真停在中间点，"
+                                      "之后到下一个刀位那段快移的碰撞和时间没按实际算"})
             else:
                 emit("rapid", (st["pos"][0], st["pos"][1], _zhome(m, st["tool"])), ln, home=True)
             st["homed"] = True
@@ -902,7 +912,10 @@ def timing(parsed, m):
     for k, mv in enumerate(parsed["moves"]):
         t = naive[k] if planned is None else planned[k]
         a, b = mv["a"], mv["b"]
-        L = math.dist((a[0] / 2, a[2]), (b[0] / 2, b[2])) if lathe else math.dist(a, b)
+        if mv.get("pieces"):                       # 车铣铣削段：工件坐标里的路程（书 23 章③：原来按 (X/2, Z) 算，丢了周向）
+            L = sum(math.dist(p0, p1) for p0, p1, _w in mv["pieces"])
+        else:
+            L = math.dist((a[0] / 2, a[2]), (b[0] / 2, b[2])) if lathe else math.dist(a, b)
         if mv["t"] == "rapid":
             rap += t
             Lr += L

@@ -2982,6 +2982,46 @@
     "en": "Check tool: lead kept on modal G32"
    },
    "source": "书 3 章⑨ / book ch. 3 item 9"
+  },
+  {
+   "id": "CAM-342",
+   "test": "tests/test_cam_small_j3.py::test_flip_setup_gripping_external_thread_is_flagged",
+   "category": "must",
+   "title": {
+    "zh": "调头夹在外螺纹上要提示",
+    "en": "Flipped setup gripping an external thread is flagged"
+   },
+   "source": "书 1 章④、31 章⑥ / book ch. 1 item 4, ch. 31 item 6"
+  },
+  {
+   "id": "CAM-343",
+   "test": "tests/test_cam_small_j3.py::test_surface_theory_returns_inf_where_passes_cannot_meet",
+   "category": "geom",
+   "title": {
+    "zh": "曲面评估理论式在切不到的坡度返回无穷大",
+    "en": "Surface theory formulas return infinity where passes cannot meet"
+   },
+   "source": "书 15 章② / book ch. 15 item 2"
+  },
+  {
+   "id": "CAM-344",
+   "test": "tests/test_cam_small_j3.py::test_millturn_path_length_counts_circumference",
+   "category": "time",
+   "title": {
+    "zh": "车铣铣削段路程计周向",
+    "en": "Mill-turn milling path length includes the circumferential part"
+   },
+   "source": "书 23 章③ / book ch. 23 item 3"
+  },
+  {
+   "id": "CAM-345",
+   "test": "tests/test_cam_small_j3.py::test_g28_xy_goes_via_intermediate_point_and_keeps_z",
+   "category": "kin",
+   "title": {
+    "zh": "G28 X Y 经中间点、Z 不动",
+    "en": "G28 X Y via the intermediate point, Z unchanged"
+   },
+   "source": "书 3 章⑬ / book ch. 3 item 13"
   }
  ]
 }
