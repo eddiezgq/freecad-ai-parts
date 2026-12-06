@@ -110,8 +110,8 @@ def main() -> None:
     pump()
     cut = surface(z, "cut")
     clamp = surface(z, "clamp")
-    side = next(m for m in res["machined"] if m["faces"] == [21])
-    top = next(m for m in res["machined"] if m["faces"] != [21])
+    side = next(m for m in res["machined"] if m["name"] == H.MACHINED[0]["name"])
+    top = next(m for m in res["machined"] if m["name"] == H.MACHINED[1]["name"])
     c = (60, 40, 18)
     shots = []
 
