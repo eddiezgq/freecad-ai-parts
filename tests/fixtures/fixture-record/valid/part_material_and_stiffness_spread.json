@@ -172,6 +172,10 @@
         "low": 0.3,
         "high": 1.0,
         "source": "人给：螺栓连接结合面柔度未知，按 ×0.3–×1 估"
+      },
+      "rigid_workpiece": {
+        "value": true,
+        "source": "人判：实心铸铁箱体，壁厚 40 mm"
       }
     },
     "assembly": {

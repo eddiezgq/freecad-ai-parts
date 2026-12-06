@@ -387,7 +387,7 @@
         },
         "stiffness_spread": {
           "type": "object",
-          "description": "接触刚度的不确定范围（人给，出处必填，ADR-0184）：按公式或样本得到的刚度乘 low 到 high；F9 在两头都算，结论一致才算数。不给时 F9 的受力只作估计，不改 F8 的结论",
+          "description": "接触刚度的不确定范围（人给，出处必填，ADR-0184）：按公式或样本得到的各接触刚度分别乘 low 到 high（要盖住螺栓连接、结合面、平面接触的粗糙度和波纹度）；F9 按角点枚举都算，结论一致才定案。不给时 F9 的受力只作估计，不改 F8 的结论",
           "properties": {
             "low": {
               "type": "number",
@@ -406,6 +406,24 @@
           "required": [
             "low",
             "high",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "rigid_workpiece": {
+          "type": "object",
+          "description": "人声明零件可以当刚体（ADR-0184）：弹性接触分力（零件当刚体）要替 F8 定案，必须有这句声明和理由；薄壁、刚性差的零件不能声明，交零件变形（有限元）算",
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
             "source"
           ],
           "additionalProperties": false

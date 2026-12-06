@@ -680,7 +680,11 @@
         },
         "stiffness_n_per_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
-          "description": "元件沿受力方向（接触法向）的刚度，样本或实测给的；有它就不按公式算（ADR-0184）"
+          "description": "元件本体沿受力方向（接触法向）的刚度，样本或实测给的；有它就不按 EA/L 算。只替代本体，与零件的接触项照算，除非 stiffness_includes_contact 为真（ADR-0184）"
+        },
+        "stiffness_includes_contact": {
+          "allOf": [{"$ref": "../common/param-value.schema.json#/$defs/boolean"}],
+          "description": "样本刚度是否已经含与零件的接触（出处注明才写真）；真时 F9 不再另算接触项（ADR-0184）"
         },
         "lateral_stiffness_n_per_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
