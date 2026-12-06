@@ -1,0 +1,685 @@
+{
+ "part": "LS-HS",
+ "step": "examples/enterprise-lockstitch/models/LS-HS.step",
+ "material": "6061-T6",
+ "mesh_sizes_mm": [
+  8.0,
+  6.0,
+  4.5
+ ],
+ "cut_force_n": [
+  0.0,
+  -50.0,
+  -30.0
+ ],
+ "clamp_force_n": 1500.0,
+ "side_force_n": 500.0,
+ "mu": 0.15,
+ "result": {
+  "levels": [
+   {
+    "mesh_size_mm": 8.0,
+    "clamp": {
+     "status": "ok",
+     "removed": [],
+     "sliding": [
+      "B1"
+     ],
+     "approximate": true,
+     "coarse": [],
+     "offset": [],
+     "coarse_loads": [],
+     "mesh_size_mm": 8.0,
+     "points": {
+      "A1": {
+       "normal_n": 1457.043497,
+       "tangential_n": [
+        71.126642,
+        -139.808304,
+        0.0
+       ]
+      },
+      "A2": {
+       "normal_n": 1419.782224,
+       "tangential_n": [
+        -21.3502,
+        -92.85909,
+        0.0
+       ]
+      },
+      "A3": {
+       "normal_n": 3124.335968,
+       "tangential_n": [
+        94.609158,
+        191.047411,
+        0.0
+       ]
+      },
+      "B1": {
+       "normal_n": 291.234839,
+       "tangential_n": [
+        -18.194086,
+        0.0,
+        39.785417
+       ]
+      },
+      "B2": {
+       "normal_n": 252.951303,
+       "tangential_n": [
+        31.988888,
+        0.0,
+        9.737264
+       ]
+      },
+      "C1": {
+       "normal_n": 341.819459,
+       "tangential_n": [
+        0.0,
+        -2.565397,
+        -50.683358
+       ]
+      }
+     },
+     "balance": {
+      "name": "反力平衡",
+      "verdict": "pass",
+      "text": "外载与支承反力相抵",
+      "force_error_ratio": 4.025386255234084e-08,
+      "moment_error_ratio": 9.086901092583436e-08,
+      "tolerance_ratio": 0.001
+     },
+     "mesh_quality": {
+      "name": "网格质量",
+      "verdict": "pass",
+      "text": "没有翻转单元，形状很差的单元很少",
+      "elements": 13721,
+      "straight_sided": false,
+      "min_sj_min": 1.0,
+      "inverted": 0,
+      "gamma_min": 0.1509,
+      "gamma_p01": 0.3447,
+      "gamma_below_0_1": 0
+     },
+     "surface_u_max_mm": 0.11223
+    },
+    "full": {
+     "status": "ok",
+     "removed": [],
+     "sliding": [
+      "C1"
+     ],
+     "approximate": true,
+     "coarse": [],
+     "offset": [],
+     "coarse_loads": [],
+     "mesh_size_mm": 8.0,
+     "points": {
+      "A1": {
+       "normal_n": 1488.588462,
+       "tangential_n": [
+        80.328879,
+        -146.95148,
+        0.0
+       ]
+      },
+      "A2": {
+       "normal_n": 1436.149504,
+       "tangential_n": [
+        -37.344263,
+        -90.449675,
+        0.0
+       ]
+      },
+      "A3": {
+       "normal_n": 3104.138819,
+       "tangential_n": [
+        95.107801,
+        219.575523,
+        0.0
+       ]
+      },
+      "B1": {
+       "normal_n": 303.46302,
+       "tangential_n": [
+        -2.017536,
+        0.0,
+        32.446711
+       ]
+      },
+      "B2": {
+       "normal_n": 260.601438,
+       "tangential_n": [
+        24.825741,
+        0.0,
+        19.438219
+       ]
+      },
+      "C1": {
+       "normal_n": 339.099314,
+       "tangential_n": [
+        0.0,
+        3.760945,
+        -50.765455
+       ]
+      }
+     },
+     "balance": {
+      "name": "反力平衡",
+      "verdict": "pass",
+      "text": "外载与支承反力相抵",
+      "force_error_ratio": 1.1901234124150946e-07,
+      "moment_error_ratio": 5.104447416754847e-08,
+      "tolerance_ratio": 0.001
+     },
+     "mesh_quality": {
+      "name": "网格质量",
+      "verdict": "pass",
+      "text": "没有翻转单元，形状很差的单元很少",
+      "elements": 13721,
+      "straight_sided": false,
+      "min_sj_min": 1.0,
+      "inverted": 0,
+      "gamma_min": 0.1509,
+      "gamma_p01": 0.3447,
+      "gamma_below_0_1": 0
+     },
+     "surface_u_max_mm": 0.193318
+    },
+    "ok": true,
+    "approximate": true
+   },
+   {
+    "mesh_size_mm": 6.0,
+    "clamp": {
+     "status": "ok",
+     "removed": [],
+     "sliding": [
+      "B2"
+     ],
+     "approximate": true,
+     "coarse": [],
+     "offset": [],
+     "coarse_loads": [],
+     "mesh_size_mm": 6.0,
+     "points": {
+      "A1": {
+       "normal_n": 1418.60947,
+       "tangential_n": [
+        89.731308,
+        -159.738968,
+        0.0
+       ]
+      },
+      "A2": {
+       "normal_n": 1408.521554,
+       "tangential_n": [
+        -65.29332,
+        -189.857267,
+        0.0
+       ]
+      },
+      "A3": {
+       "normal_n": 3115.427394,
+       "tangential_n": [
+        151.510974,
+        415.363436,
+        0.0
+       ]
+      },
+      "B1": {
+       "normal_n": 215.8902,
+       "tangential_n": [
+        4.09058,
+        0.0,
+        30.815356
+       ]
+      },
+      "B2": {
+       "normal_n": 256.443899,
+       "tangential_n": [
+        23.909553,
+        0.0,
+        30.197436
+       ]
+      },
+      "C1": {
+       "normal_n": 296.051532,
+       "tangential_n": [
+        0.0,
+        -38.102051,
+        -3.55795
+       ]
+      }
+     },
+     "balance": {
+      "name": "反力平衡",
+      "verdict": "pass",
+      "text": "外载与支承反力相抵",
+      "force_error_ratio": 5.108974388049813e-07,
+      "moment_error_ratio": 2.912641669978358e-07,
+      "tolerance_ratio": 0.001
+     },
+     "mesh_quality": {
+      "name": "网格质量",
+      "verdict": "pass",
+      "text": "没有翻转单元，形状很差的单元很少",
+      "elements": 18183,
+      "straight_sided": false,
+      "min_sj_min": 1.0,
+      "inverted": 0,
+      "gamma_min": 0.1939,
+      "gamma_p01": 0.366,
+      "gamma_below_0_1": 0
+     },
+     "surface_u_max_mm": 0.112493
+    },
+    "full": {
+     "status": "ok",
+     "removed": [],
+     "sliding": [
+      "A3",
+      "B1",
+      "B2"
+     ],
+     "approximate": true,
+     "coarse": [],
+     "offset": [],
+     "coarse_loads": [],
+     "mesh_size_mm": 6.0,
+     "points": {
+      "A1": {
+       "normal_n": 1445.671373,
+       "tangential_n": [
+        109.624277,
+        -156.468721,
+        0.0
+       ]
+      },
+      "A2": {
+       "normal_n": 1424.787021,
+       "tangential_n": [
+        -74.817149,
+        -189.424362,
+        0.0
+       ]
+      },
+      "A3": {
+       "normal_n": 3097.752666,
+       "tangential_n": [
+        147.536502,
+        440.41888,
+        0.0
+       ]
+      },
+      "B1": {
+       "normal_n": 224.036303,
+       "tangential_n": [
+        7.405052,
+        0.0,
+        32.759844
+       ]
+      },
+      "B2": {
+       "normal_n": 266.961781,
+       "tangential_n": [
+        14.283762,
+        0.0,
+        37.432572
+       ]
+      },
+      "C1": {
+       "normal_n": 295.967549,
+       "tangential_n": [
+        0.0,
+        -35.523533,
+        -8.396498
+       ]
+      }
+     },
+     "balance": {
+      "name": "反力平衡",
+      "verdict": "pass",
+      "text": "外载与支承反力相抵",
+      "force_error_ratio": 2.6680428549212076e-07,
+      "moment_error_ratio": 1.5523929356260882e-07,
+      "tolerance_ratio": 0.001
+     },
+     "mesh_quality": {
+      "name": "网格质量",
+      "verdict": "pass",
+      "text": "没有翻转单元，形状很差的单元很少",
+      "elements": 18183,
+      "straight_sided": false,
+      "min_sj_min": 1.0,
+      "inverted": 0,
+      "gamma_min": 0.1939,
+      "gamma_p01": 0.366,
+      "gamma_below_0_1": 0
+     },
+     "surface_u_max_mm": 0.195873
+    },
+    "ok": true,
+    "approximate": true
+   },
+   {
+    "mesh_size_mm": 4.5,
+    "clamp": {
+     "status": "ok",
+     "removed": [],
+     "sliding": [
+      "B1"
+     ],
+     "approximate": true,
+     "coarse": [],
+     "offset": [],
+     "coarse_loads": [],
+     "mesh_size_mm": 4.5,
+     "points": {
+      "A1": {
+       "normal_n": 1415.375477,
+       "tangential_n": [
+        100.909169,
+        -181.932531,
+        0.0
+       ]
+      },
+      "A2": {
+       "normal_n": 1425.263016,
+       "tangential_n": [
+        -137.690763,
+        -96.499081,
+        0.0
+       ]
+      },
+      "A3": {
+       "normal_n": 3084.444022,
+       "tangential_n": [
+        192.088759,
+        357.203305,
+        0.0
+       ]
+      },
+      "B1": {
+       "normal_n": 188.807584,
+       "tangential_n": [
+        -23.018237,
+        0.0,
+        16.543257
+       ]
+      },
+      "B2": {
+       "normal_n": 246.266171,
+       "tangential_n": [
+        15.983031,
+        0.0,
+        25.645928
+       ]
+      },
+      "C1": {
+       "normal_n": 351.728283,
+       "tangential_n": [
+        0.0,
+        -13.845718,
+        32.725036
+       ]
+      }
+     },
+     "balance": {
+      "name": "反力平衡",
+      "verdict": "pass",
+      "text": "外载与支承反力相抵",
+      "force_error_ratio": 1.2737288344120997e-07,
+      "moment_error_ratio": 3.159078447772849e-08,
+      "tolerance_ratio": 0.001
+     },
+     "mesh_quality": {
+      "name": "网格质量",
+      "verdict": "pass",
+      "text": "没有翻转单元，形状很差的单元很少",
+      "elements": 25740,
+      "straight_sided": false,
+      "min_sj_min": 1.0,
+      "inverted": 0,
+      "gamma_min": 0.2233,
+      "gamma_p01": 0.3801,
+      "gamma_below_0_1": 0
+     },
+     "surface_u_max_mm": 0.116169
+    },
+    "full": {
+     "status": "ok",
+     "removed": [],
+     "sliding": [],
+     "approximate": false,
+     "coarse": [],
+     "offset": [],
+     "coarse_loads": [],
+     "mesh_size_mm": 4.5,
+     "points": {
+      "A1": {
+       "normal_n": 1436.603431,
+       "tangential_n": [
+        115.949864,
+        -175.956931,
+        0.0
+       ]
+      },
+      "A2": {
+       "normal_n": 1438.450034,
+       "tangential_n": [
+        -150.198561,
+        -95.890676,
+        0.0
+       ]
+      },
+      "A3": {
+       "normal_n": 3067.171208,
+       "tangential_n": [
+        188.600329,
+        383.590669,
+        0.0
+       ]
+      },
+      "B1": {
+       "normal_n": 195.076811,
+       "tangential_n": [
+        -15.683649,
+        0.0,
+        23.643752
+       ]
+      },
+      "B2": {
+       "normal_n": 255.030095,
+       "tangential_n": [
+        10.66748,
+        0.0,
+        35.902392
+       ]
+      },
+      "C1": {
+       "normal_n": 350.66415,
+       "tangential_n": [
+        0.0,
+        -11.850252,
+        28.229345
+       ]
+      }
+     },
+     "balance": {
+      "name": "反力平衡",
+      "verdict": "pass",
+      "text": "外载与支承反力相抵",
+      "force_error_ratio": 1.9639887545223683e-08,
+      "moment_error_ratio": 1.5171816434993654e-07,
+      "tolerance_ratio": 0.001
+     },
+     "mesh_quality": {
+      "name": "网格质量",
+      "verdict": "pass",
+      "text": "没有翻转单元，形状很差的单元很少",
+      "elements": 25740,
+      "straight_sided": false,
+      "min_sj_min": 1.0,
+      "inverted": 0,
+      "gamma_min": 0.2233,
+      "gamma_p01": 0.3801,
+      "gamma_below_0_1": 0
+     },
+     "surface_u_max_mm": 0.199558
+    },
+    "ok": true,
+    "approximate": true
+   }
+  ],
+  "machined": [
+   {
+    "name": "筋侧面（面 21）",
+    "tol_mm": 0.05,
+    "locating_mm": null,
+    "cutting_mm": 0.1577335,
+    "springback_mm": 0.014308314773520112,
+    "levels_cutting_mm": [
+     0.1522511,
+     0.1559315,
+     0.1577335
+    ],
+    "levels_springback_mm": [
+     0.018526629182498887,
+     0.014545930029661591,
+     0.014308314773520112
+    ],
+    "convergence": {
+     "cut": {
+      "name": "网格收敛（让刀）",
+      "verdict": "pass",
+      "text": "网格误差估计 1.4%（≤ 5%）",
+      "tolerance_ratio": 0.05,
+      "values": [
+       0.1522511,
+       0.1559315,
+       0.1577335
+      ],
+      "refine_ratio": 1.3333333333333333,
+      "diff_ratio": 0.48962069340289044,
+      "order_p": 2.4823384949008958,
+      "extrapolated": 0.15946220741056216,
+      "gci_ratio": 0.01369958989816823,
+      "local_h_mm": [
+       8.0,
+       6.0,
+       4.5
+      ]
+     },
+     "spring": {
+      "name": "网格收敛（回弹）",
+      "verdict": "unknown",
+      "text": "观察阶 9.8 偏高，按理论阶 2、安全系数 3 保守估计网格误差 6.4%，大于 5%：再加密网格",
+      "tolerance_ratio": 0.05,
+      "values": [
+       0.018526629182498887,
+       0.014545930029661591,
+       0.014308314773520112
+      ],
+      "refine_ratio": 1.3333333333333333,
+      "diff_ratio": 0.059691839804602215,
+      "order_p": 9.797482097493454,
+      "extrapolated": 0.01429323068470206,
+      "gci_ratio": 0.0013177730096810456,
+      "local_h_mm": [
+       8.0,
+       6.0,
+       4.5
+      ],
+      "gci_conservative_ratio": 0.06405478230535172
+     }
+    },
+    "trusted": false,
+    "why_not_trusted": "网格收敛没过：回弹",
+    "findings": [
+     {
+      "status": "fail",
+      "message": "筋侧面（面 21）（让刀 0.1577 mm）：缺的数按 0 算，误差合计已有 0.1577 mm，超过公差 0.05 mm（缺：定位误差（F7）；夹紧回弹（有限元可信度没过））",
+      "measured": 0.1577335,
+      "limit": 0.05
+     }
+    ]
+   },
+   {
+    "name": "筋顶面（面 16–37 中的 8 个顶面）",
+    "tol_mm": 0.05,
+    "locating_mm": null,
+    "cutting_mm": 0.0100698,
+    "springback_mm": 0.06771270993879924,
+    "levels_cutting_mm": [
+     0.009553,
+     0.009939199999999999,
+     0.0100698
+    ],
+    "levels_springback_mm": [
+     0.06882724876661539,
+     0.06521237773335259,
+     0.06771270993879924
+    ],
+    "convergence": {
+     "cut": {
+      "name": "网格收敛（让刀）",
+      "verdict": "pass",
+      "text": "网格误差估计 0.8%（≤ 5%）",
+      "tolerance_ratio": 0.05,
+      "values": [
+       0.009553,
+       0.009939199999999999,
+       0.0100698
+      ],
+      "refine_ratio": 1.3333333333333333,
+      "diff_ratio": 0.3381667529777375,
+      "order_p": 3.768799855728913,
+      "extrapolated": 0.01013653067292645,
+      "gci_ratio": 0.0082835151798509,
+      "local_h_mm": [
+       8.0,
+       6.0,
+       4.5
+      ]
+     },
+     "spring": {
+      "name": "网格收敛（回弹）",
+      "verdict": "pass",
+      "text": "加密后在 ±2.67% 内来回（≤ 5%）",
+      "tolerance_ratio": 0.05,
+      "values": [
+       0.06882724876661539,
+       0.06521237773335259,
+       0.06771270993879924
+      ],
+      "refine_ratio": 1.3333333333333333,
+      "diff_ratio": -0.6916795045907465,
+      "order_p": null,
+      "extrapolated": null,
+      "gci_ratio": null,
+      "local_h_mm": [
+       8.0,
+       6.0,
+       4.5
+      ],
+      "oscillation_ratio": 0.02669270685318922
+     }
+    },
+    "trusted": true,
+    "why_not_trusted": "",
+    "findings": [
+     {
+      "status": "fail",
+      "message": "筋顶面（面 16–37 中的 8 个顶面）（让刀 0.01007 + 回弹 0.06771 mm）：缺的数按 0 算，误差合计已有 0.07778 mm，超过公差 0.05 mm（缺：定位误差（F7））",
+      "measured": 0.07778250993879925,
+      "limit": 0.05
+     }
+    ]
+   }
+  ],
+  "approximate": true,
+  "notes": [
+   "有点在滑：摩擦按单调加载处理，变形是近似"
+  ]
+ }
+}

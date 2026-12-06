@@ -6,7 +6,7 @@
 两项与定位误差（F7）一起按 `engine.fixture.f9.deformation_findings` 判（≤ T/3 通过、≤ T 提醒、> T 不通过）。
 
 可信度：两次都要 status ok（反力平衡过、接触收敛）、网格质量不是 fail；给了三层以上网格尺寸时，每个变形量都要过网格收敛
-（`trust.convergence`），不过、或只算了一两层，变形量只作估计（判 unknown，数照报）。有点在滑时注明“近似”。
+（`trust.convergence`，让刀、回弹逐量判），没过的那一量、或只算了一两层，只作估计（当缺数据，数照报）。有点在滑时注明“近似”。
 """
 
 from __future__ import annotations
@@ -78,10 +78,14 @@ def evaluate(study: dict, ccx: str, machined: list[dict], *, mu: dict[str, float
         trusted = all_ok and len(sizes) >= 3 and all(c["verdict"] == trust.PASS for c in conv.values())
         why = ("有一层结果不可信（接触没收敛、反力不平衡或网格太差）" if not all_ok else
                "只算了一两层网格，没判网格收敛" if len(sizes) < 3 else
-               "网格收敛没过" if not trusted else "")
+               "网格收敛没过：" + "、".join(w for k, w in (("cut", "让刀"), ("spring", "回弹"))
+                                         if conv.get(k, {}).get("verdict") != trust.PASS) if not trusted else "")
         cut = v["cut"][-1] if v["cut"] else None
         spring = v["spring"][-1] if v["spring"] else None
-        f = deformation_findings(m["name"], float(m["tol_mm"]), locating_mm.get(m["name"]), cut, spring, trusted)
+        base_ok = all_ok and len(sizes) >= 3                        # 网格收敛逐量判：让刀收敛了、回弹没收敛，让刀照样算进预算
+        f = deformation_findings(m["name"], float(m["tol_mm"]), locating_mm.get(m["name"]), cut, spring, base_ok,
+                                 cut_ok=conv.get("cut", {}).get("verdict") == trust.PASS,
+                                 spring_ok=conv.get("spring", {}).get("verdict") == trust.PASS)
         out.append({"name": m["name"], "tol_mm": m["tol_mm"], "locating_mm": locating_mm.get(m["name"]),
                     "cutting_mm": cut, "springback_mm": spring, "levels_cutting_mm": v["cut"], "levels_springback_mm": v["spring"],
                     "convergence": conv, "trusted": trusted, "why_not_trusted": why,
