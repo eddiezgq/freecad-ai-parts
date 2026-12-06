@@ -89,7 +89,7 @@ def main() -> None:
         np.savez_compressed(OUT / "ls_hs_f9_surface.npz", **{f"{k}_{f}": np.asarray(v[f]) for k, v in surf.items()
                                                                  for f in ("positions", "triangles", "face_of_triangle", "u")})
     doc = {"part": "LS-HS", "step": str(STEP.relative_to(ROOT)), "material": "6061-T6", "mesh_sizes_mm": sizes,
-           "cut_force_n": CUT, "clamp_force_n": CLAMP, "mu": MU, "result": r}
+           "cut_force_n": CUT, "clamp_force_n": CLAMP, "side_force_n": SIDE, "mu": MU, "result": r}
     (OUT / "ls_hs_f9.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1, default=_j), encoding="utf-8")
     (OUT / "ls_hs_f9.md").write_text(markdown(doc), encoding="utf-8")
     print(markdown(doc))
@@ -110,7 +110,7 @@ def markdown(doc: dict) -> str:
     r = doc["result"]
     L = ["# 散热器 LS-HS 装夹变形（F9，A4b 验收）", "",
          (f"零件 `{doc['step']}`，{doc['material']}；网格 {', '.join(f'{h:g}' for h in doc['mesh_sizes_mm'])} mm；"
-          f"四个压板各 {doc['clamp_force_n']:g} N；切削力 {doc['cut_force_n']} N；摩擦系数 {doc['mu']}。"), "",
+          f"四个压板各 {doc['clamp_force_n']:g} N，两个侧推各 {doc['side_force_n']:g} N；切削力 {doc['cut_force_n']} N；摩擦系数 {doc['mu']}。"), "",
          "| 网格 mm | 只夹紧 | 全部载荷 | 离开的点 | 在滑的点 |", "|---|---|---|---|---|"]
     for lv in r["levels"]:
         L.append(f"| {lv['mesh_size_mm']} | {lv['clamp'].get('status')} | {lv['full'].get('status')} | "
