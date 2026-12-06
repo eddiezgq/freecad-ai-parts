@@ -79,6 +79,8 @@ class Settings:
     keepout: tuple = ()                              # 刀具扫掠区（转向后的零件坐标，cam_link.keepout），元件不许进
     clearance_mm: float | None = None                # 接问渠CAM：快移、安全高度在夹具最高点之上的余量（人给）
     keepout_notes: tuple = ()                        # 算扫掠区时查不了的（如刀柄外形没写）：F4 照实报 unknown
+    tightening_torque_nm: Mapping[str, float] = field(default_factory=dict)   # 人这次拧多大力矩 {元件种类或 *: N·m}（ADR-0181）
+    self_lock_friction: Mapping[str, Mapping] = field(default_factory=dict)  # 自锁校核的摩擦系数与出处（ADR-0181，F8 自锁用）
 
 
 @dataclass
@@ -211,7 +213,8 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
     prob = A.Problem(A.Part(part.name, boxes), lps, [zone], dict(stock), dict(comps), work, settings.clamp_actuation,
                      dict(settings.pressure_mpa), list(settings.keepout))
     ev.assembly = A.search(plates, prob)
-    rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa)
+    rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
+                    settings.tightening_torque_nm, settings.self_lock_friction)
     ev.results["F5"] = rest["F5"]
     if "F4" in rest:
         ev.results["F4"] = rest["F4"]
@@ -221,7 +224,7 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
             f4.findings.append(Finding(PASS, f"刀具、刀杆、刀柄沿切削走刀扫过的区域（{len(settings.keepout)} 个长方体）"
                                              "不碰夹具元件（拼装时就排除了）"))
             f4.findings += [Finding("unknown", n) for n in settings.keepout_notes]
-    for k in ("F3", "气液压"):
+    for k in ("F3", "气液压", "F8 条件", "F8 自锁"):
         if k in rest:
             ev.results[k] = rest[k]
     if ev.assembly.status == "ok":

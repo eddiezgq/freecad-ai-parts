@@ -20,7 +20,8 @@ KINDS = ("receive", "mount", "dismount", "scrap", "count")
 KIND_TEXT = {"receive": "入库", "mount": "装", "dismount": "拆", "scrap": "报废", "count": "盘点"}
 STATE_TEXT = {"released": "已放行", "mounted": "在用", "dismounted": "已拆"}
 SETTING_KEYS = ("slide_mm", "edge_margin_mm", "clamp_margin_mm", "clearance_mm", "pressure_mpa", "clamp_actuation",
-                "work_supports")
+                "work_supports", "tightening_torque_nm", "self_lock_friction")
+_DICT_KEYS = ("pressure_mpa", "tightening_torque_nm", "self_lock_friction")       # 空的不写
 
 
 class InventoryError(ValueError):
@@ -317,9 +318,9 @@ def settings_dict(s: P.Settings) -> dict:
         out["required_safety"] = s.required_safety
     for k in SETTING_KEYS:
         v = getattr(s, k)
-        if v is None or (k == "pressure_mpa" and not v) or (k == "work_supports" and not v):
+        if v is None or (k in _DICT_KEYS and not v) or (k == "work_supports" and not v):
             continue
-        out[k] = dict(v) if k == "pressure_mpa" else v
+        out[k] = ({a: dict(b) for a, b in v.items()} if k == "self_lock_friction" else dict(v)) if k in _DICT_KEYS else v
     return out
 
 

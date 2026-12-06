@@ -14,7 +14,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 
-from engine.fixture import connect
+from engine.fixture import conditions, connect
+from engine.fixture import f8 as f8m
 from engine.fixture.elements import (
     ACTUATION,
     ACTUATION_TEXT,
@@ -150,6 +151,8 @@ class Elem:
     adm_table: tuple | None = None                     # 允许压力表 [臂长, 最高压力]
     flange_mount: str | None = None
     bolt_range: tuple[float, float] | None = None      # 压紧螺钉伸出可调范围（给了就由搜索定伸出量）
+    caps: tuple = ()                                   # 带条件的能力（engine.fixture.conditions.Cap），F8 用
+    lock: tuple = ()                                   # 自锁校核用的参数（楔角、偏心距、工作圆直径、最大升角、螺纹），F8 自锁用
 
     def g(self, name: str) -> float | None:
         return dict(self.shape).get(name)
@@ -210,7 +213,20 @@ def elem_info(comp: Mapping) -> Elem:
                 and _text(comp, "swing_direction") in ("cw", "ccw") else None,
                 _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
                 _table(comp, "support_load_table"),
-                shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts)
+                shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts,
+                conditions.caps_of(comp), _lock_params(comp))
+
+
+LOCK_PARAMS = ("wedge_angle_deg", "eccentricity_mm", "eccentric_diameter_mm", "rise_angle_deg", "thread")
+
+
+def _lock_params(comp: Mapping) -> tuple:
+    out = []
+    for n in LOCK_PARAMS:
+        v = _text(comp, n) if n == "thread" else _num(comp, n)
+        if v is not None:
+            out.append((n, v))
+    return tuple(out)
 
 
 def _rot(x: float, y: float, deg: int) -> tuple[float, float]:
@@ -1238,9 +1254,13 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
 
 # ---------------------------------------------------------------- 校核
 def checks(a: Assembly, friction=None, cases=(), required_safety: float | None = None,
-           pressures: Mapping[str, float] | None = None) -> dict:
+           pressures: Mapping[str, float] | None = None, torque: Mapping[str, float] | None = None,
+           self_lock: Mapping[str, Mapping] | None = None) -> dict:
     """拼好的夹具交给 F1、F4、F5（以及给了摩擦系数和载荷时的 F3）；用了气动、液压元件时再加“气液压”一项：
-    系统压力在不在元件的工作压力范围里、夹紧力和液压支撑承载按数表插值（表外 unknown，不外推）。返回 {名: CheckResult}"""
+    系统压力在不在元件的工作压力范围里、夹紧力和液压支撑承载按数表插值（表外 unknown，不外推）。
+    元件带了能力参数（允许载荷、侧向力、保持力、拧紧力矩……）时再加“F8 条件”（ADR-0181）：手动拧紧件的夹紧力按
+    “拧紧力矩 → 夹紧力”表查出交 F3；接触力上下界对限值。torque：人给的拧紧力矩 {元件种类或 *: N·m}。
+    压紧件带楔角、偏心距、螺纹等参数时再加“F8 自锁”；self_lock：自锁校核用的摩擦系数与出处。返回 {名: CheckResult}"""
     from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
     from engine.workholding.clamping import Clamp, Support, check_clamping
     from engine.workholding.contacts import Contact
@@ -1266,6 +1286,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     out["F1"] = check_locating(contacts).result
 
     pw = CheckResult("气液压")
+    f8 = CheckResult(f8m.CHECK)
     force: dict[int, tuple[float | None, str | None]] = {}       # 压紧柱 → (夹紧力, 出处)
     cap: dict[int, float | None] = {}                            # 液压支撑柱 → 承载力
     for c in a.columns:
@@ -1273,6 +1294,22 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
         if e.actuation == "manual":
             if c.press is not None:
                 force[id(c)] = (e.force, "元件参数 clamping_force_n" if e.force is not None else None)
+                who = f"{c.target}@{c.cell} 的{KIND_TEXT[e.kind]} {e.comp_id}"
+                t = f8m.torque_for(e.kind, torque)
+                ft, src, found = f8m.torque_clamp(who, e.caps, t)
+                f8.findings += found
+                if ft is not None:                                # 表与单值并存以表为准（ADR-0181 第 2 条）
+                    force[id(c)] = (ft, src)
+                elif conditions.find(e.caps, "clamping_force_torque_table"):
+                    force[id(c)] = (None, None)                   # 有力矩表却查不出：不拿单值顶替
+                elif e.force is not None:                         # 只有单值：核它的工况（ADR-0177 第 4 条）
+                    fc = conditions.find(e.caps, "clamping_force_n")
+                    st_, why = conditions.applies(fc, conditions.Actual(torque_nm=t)) if fc is not None else (PASS, "")
+                    if st_ != PASS and fc is not None and fc.when is not None:
+                        f8.findings.append(Finding(UNKNOWN, f"{who}：{why}"))
+                        force[id(c)] = (None, None)               # 工况对不上：不拿这个数进 F3
+                    elif st_ != PASS:                             # 旧数据没写 when：照用（兼容），F8 照实说
+                        f8.findings.append(Finding(UNKNOWN, f"{who}：{why}；F3 仍按这个数算"))
             continue
         who = f"{c.target} 的{KIND_TEXT[e.kind]} {e.comp_id}"
         p = pressures.get(e.actuation)
@@ -1339,4 +1376,88 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
         if skipped:                                              # 没算进去偏保守：通过仍算通过，不通过就判不了
             st = PASS if out["F3"].status == PASS else UNKNOWN
             out["F3"].findings.append(Finding(st, f"这些液压支撑的承载力不知道，没算进去（结果偏保守）：{'、'.join(skipped)}"))
+        allsup = [Support(x.contact, x.friction) for x in sup]  # F8 求界：液压支撑不论承载知不知道都放进去、不加上限
+        allsup += [Support(Contact.make(n, next(c.contact for c in a.columns if f"{c.target}@{c.cell}" == n), (0.0, 0.0, 1.0)),
+                           friction) for n in skipped]
+        _f8_limits(a, f8, allsup, cl, cases, cap, pressures, torque)
+    elif any(conditions.find(p.elem.caps, n) for c in a.columns for p in c.parts
+             for n in ("max_load_n", "max_lateral_force_n", "holding_force_n")):
+        f8.findings.append(Finding(UNKNOWN, "没给摩擦系数或载荷工况，接触力对允许载荷、侧向力、保持力没核"))
+    if f8.findings:
+        out[f8m.CHECK] = f8
+    lk = _self_lock(a, self_lock or {})
+    if lk.findings:
+        out[lk.check] = lk
     return out
+
+
+def _self_lock(a: Assembly, fr: Mapping[str, Mapping]):
+    """F8 自锁（ADR-0164 第 12 节十之 2）：按压紧件带的参数挑公式——楔角 → 斜楔，偏心距 → 圆偏心，螺纹 → 螺旋"""
+    from engine.result import CheckResult
+    from engine.workholding import selflock
+
+    res = CheckResult("F8 自锁")
+    for c in a.columns:
+        if c.press is None:
+            continue
+        e = c.parts[-1].elem
+        g = dict(e.lock)
+        who = f"{c.target}@{c.cell} 的{KIND_TEXT[e.kind]} {e.comp_id}"
+        if "wedge_angle_deg" in g:
+            res.findings += selflock.wedge(who, g["wedge_angle_deg"], fr.get("wedge"))
+        elif "eccentricity_mm" in g or "rise_angle_deg" in g:
+            res.findings += selflock.eccentric(who, g.get("eccentricity_mm"), g.get("eccentric_diameter_mm"),
+                                               g.get("rise_angle_deg"), fr.get("eccentric"))
+        elif "thread" in g and e.actuation == "manual":
+            res.findings += selflock.screw(who, g["thread"], fr.get("thread"))
+    return res
+
+
+def _f8_limits(a: Assembly, f8, sup, cl, cases, cap, pressures, torque) -> None:
+    """F8：接触力上下界对各元件的允许载荷、液压支撑承载、压紧件允许侧向力和保持力（ADR-0164 第 12 节十之 1）。
+    sup：F3 的接触点加上所有液压支撑，都不加承载上限（上限正是要核的量；少一个只推不拉的支承会让界变窄，不可靠）。
+    压紧柱下面的垫块、支承块承受的就是给定的夹紧力，直接比。快速夹钳压点离转轴的距离拼装里还不知道，带距离的保持力判 unknown"""
+    from engine.result import FAIL, PASS, UNKNOWN, Finding
+
+    if any(x.force_n is None for x in cl):
+        if any(e.caps for c in a.columns for e in (p.elem for p in c.parts)):
+            f8.findings.append(Finding(UNKNOWN, "有压紧件的夹紧力不知道，接触力的界算不了"))
+        return
+    s_lim: dict[str, list] = {}
+    c_lim: dict[str, list] = {}
+    for c in a.columns:
+        top = c.parts[-1].elem
+        name = f"{c.target}@{c.cell}" if (c.press is not None or top.kind in WORK) else c.target
+        if c.press is not None:
+            act = conditions.Actual(pressure_mpa=pressures.get(top.actuation),
+                                    torque_nm=f8m.torque_for(top.kind, torque) if top.actuation == "manual" else None,
+                                    state="locked" if top.actuation == "manual" else "pressurized")
+            for n in ("max_lateral_force_n", "holding_force_n"):
+                lim = f8m.limit_of(f"{name} 的{KIND_TEXT[top.kind]} {top.comp_id}", top.caps, n, act)
+                if lim is not None:
+                    c_lim.setdefault(name, []).append(lim)
+            fc = next((x.force_n for x in cl if x.contact.name == name), None)
+            for p in c.parts[:-1]:                                 # 压紧件下面垫的件：受的就是夹紧力
+                lim = f8m.limit_of(f"{name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id}", p.elem.caps, "max_load_n",
+                                   conditions.Actual())
+                if lim is None:
+                    continue
+                if lim.value is None:
+                    f8.findings.append(Finding(UNKNOWN, f"{lim.who}：{lim.why}"))
+                elif fc is not None and fc <= lim.value + 1e-9:
+                    f8.findings.append(Finding(PASS, f"{lim.who}：承受夹紧力 {fc:.4g} N，不超过允许载荷 {lim.value:.4g} N",
+                                               measured=round(fc, 3), limit=lim.value))
+                elif fc is not None:
+                    f8.findings.append(Finding(FAIL, f"{lim.who}：承受夹紧力 {fc:.4g} N，超过允许载荷 {lim.value:.4g} N",
+                                               measured=round(fc, 3), limit=lim.value))
+            continue
+        if top.kind in WORK and cap.get(id(c)) is not None:
+            s_lim.setdefault(name, []).append(f8m.Limit(f"{name} 的液压支撑 {top.comp_id}", "support_load", cap[id(c)]))
+        for p in c.parts:                                          # 柱里每一件都承受这一点的法向力
+            lim = f8m.limit_of(f"{c.target} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id}", p.elem.caps, "max_load_n",
+                               conditions.Actual(pressure_mpa=pressures.get(p.elem.actuation)))
+            if lim is not None:
+                s_lim.setdefault(name, []).append(lim)
+    if not s_lim and not c_lim:
+        return
+    f8.findings += f8m.contact_limits(sup, cl, cases, s_lim, c_lim)
