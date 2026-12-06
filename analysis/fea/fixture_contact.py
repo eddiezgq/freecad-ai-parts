@@ -110,8 +110,10 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
             return {"status": "unstable", "message": f"第 {rnd + 1} 轮算不出（去掉受拉的点后可能约束不住零件）：{exc}",
                     "removed": sorted(removed), "sliding": sorted(slip), "rounds": hist}
         sliding = _sliding(pts, totals, mu)
-        changed = _update(pts, totals, surf, removed, slip, mu, scale)
-        hist.append({"round": rnd + 1, "removed": sorted(removed), "sliding": sliding})
+        info: dict = {}
+        changed = _update(pts, totals, surf, removed, slip, mu, scale, info)
+        hist.append({"round": rnd + 1, "removed": sorted(removed), "sliding": sliding,
+                     "slip_change_n": round(info.get("slip_change_n", 0.0), 6)})
         if not changed:
             break
         key = tuple(sorted(removed))
@@ -163,7 +165,7 @@ def _sliding(pts, totals, mu) -> list[str]:
     return sorted(out)
 
 
-def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0) -> bool:
+def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict | None = None) -> bool:
     """改一次接触状态；没改返回 False（收敛）。scale：外载大小，力的门槛是它的百万分之一（不受舍入噪声误判）"""
     tol = 1e-6 * max(scale, 1.0)
     tension = [(t["normal_n"], n) for n, t in totals.items()
@@ -193,6 +195,8 @@ def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0) -> bool:
             continue                                                # 粘着：滑移量不动
         d = (cap / nf - 1.0) * f / kt                               # s_new = s + (cap·f/|f| − f)/k_t
         slip[n] = slip.get(n, np.zeros(3)) + d
+        if info is not None:
+            info["slip_change_n"] = max(info.get("slip_change_n", 0.0), kt * float(np.linalg.norm(d)))
         if kt * float(np.linalg.norm(d)) > tol:
             changed = True
     return changed
