@@ -9,10 +9,11 @@
 - 夹紧：四个压板压在底板上沿（面 3、11），各 1500 N 向下；两个侧推把零件推向侧面定位点：后面（面 12）−y、右面（面 14）−x 各 500 N。
   没有侧推时侧面定位点几乎不受力，接触状态定不下来（接触迭代报 no_converge 并点名）。
 - 切削：侧铣第 3 片筋的一侧（面 21，y = 24），切削力作用在筋顶中部，(0, −50, −30) N（示例值）。
-- 加工要求（示例公差）：筋侧面 0.05 mm（让刀直接变成筋厚误差）；筋顶面高度 0.05 mm。
+- 加工要求（示例公差）：筋侧面 0.05 mm（让刀直接变成筋厚误差）；筋顶面高度 0.05 mm（顶面是另一道工步，侧铣的切削力不作用在它上面：
+  顶面只算回弹，让刀当缺）。
 定位误差（F7）这一工序没算（夹具一侧还没设计），按缺数据处理：缺的按 0 算，变形已超公差就判不通过，否则判不了。
-手算对照：一片筋当悬臂（高 30、厚 2、长 120 全长受力），50 N 端部挠度 F L³ /(3 E I) ≈ 0.0815 mm——有限元的让刀应与它同量级（筋两端连着侧面、
-力只在中部一小片，实际局部更软、整体更硬，两者相抵）。
+手算对照：一片筋当悬臂（高 30、厚 2、长 120 全长均分受力），50 N 端部挠度 F L³ /(3 E I) ≈ 0.0815 mm。筋两端是自由的（不连侧面），
+力只作用在中部一小片：受力处局部更软，有限元的让刀应比它大、同一量级。
 """
 
 from __future__ import annotations
@@ -70,7 +71,8 @@ def study(size: float) -> dict:
 
 
 MACHINED = [{"name": "筋侧面（面 21）", "faces": [21], "normal": [0, -1, 0], "tol_mm": TOL},
-            {"name": "筋顶面（面 16–37 中的 8 个顶面）", "faces": [16, 19, 22, 25, 28, 31, 34, 37], "normal": [0, 0, 1], "tol_mm": TOL}]
+            {"name": "筋顶面（面 16–37 中的 8 个顶面）", "faces": [16, 19, 22, 25, 28, 31, 34, 37], "normal": [0, 0, 1], "tol_mm": TOL,
+             "cut_applies": False}]
 
 
 def run(sizes: list[float], ccx: str) -> dict:
@@ -118,7 +120,7 @@ def markdown(doc: dict) -> str:
     L += ["", "| 加工面 | 公差 mm | 让刀 mm（各层） | 回弹 mm（各层） | 判定 |", "|---|---|---|---|---|"]
     for m in r["machined"]:
         f = m["findings"][0]
-        L.append(f"| {m['name']} | {m['tol_mm']} | {', '.join(f'{x:.4f}' for x in m['levels_cutting_mm'])} | "
+        L.append(f"| {m['name']} | {m['tol_mm']} | {', '.join(f'{x:.4f}' for x in m['levels_cutting_mm']) if m.get('cut_applies', True) else '—（另一道工步）'} | "
                  f"{', '.join(f'{x:.4f}' for x in m['levels_springback_mm'])} | {WORD.get(f['status'], f['status'])}：{f['message']} |")
     for m in r["machined"]:
         if m["why_not_trusted"]:

@@ -75,6 +75,9 @@ def _check_input(study: dict) -> dict:
     for x in study["supports"]:
         if x["type"] == "point_spring" and abs(float(np.linalg.norm(x["direction"])) - 1.0) > 1e-6:
             raise S.StudyInvalid(f"点弹簧 {x['name']} 的 direction 要是单位向量")
+    for x in study.get("loads", []):
+        if x.get("faces") and x["type"] != "patch_force":
+            raise S.StudyInvalid(f"夹具接触迭代里面上的载荷只用 patch_force（{x['type']} 会加密整个面，各次计算网格对不上）")
     return {x["name"]: x for x in study["supports"] if x["type"] == "point_spring"}
 
 
@@ -138,18 +141,21 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
                     "message": f"接触状态来回变，没收敛：{'、'.join(flip)} 一会儿受压一会儿受拉——多半是这几个点几乎不受力"
                                "（例如侧面定位点没有侧向夹紧力把零件推向它），给它们一个夹紧力，或去掉"}
     else:
-        return {"status": "no_converge", "message": f"{MAX_ROUNDS} 轮接触状态还在变", "rounds": hist}
+        last = hist[-1].get("slip_change_n", 0.0) if hist else 0.0
+        return {"status": "no_converge", "rounds": hist,
+                "message": f"{MAX_ROUNDS} 轮还没收住：接触状态在变，或摩擦还没收敛（最后一轮切向力超出 μN {last:.3g} N）"}
+    slipped = sorted(n for n, v in slip.items() if float(np.linalg.norm(v)) > 0)
     bals = [trust.balance(st.get("balance")) for st in runs]
     bal = next((b for b in bals if b["verdict"] != trust.PASS), bals[0])
     out = {"status": "ok", "points": totals, "removed": sorted(removed), "sliding": sliding, "rounds": hist,
-           "slip": {n: [float(x) for x in v] for n, v in sorted(slip.items())},
+           "slip": {n: [float(x) for x in v] for n, v in sorted(slip.items())}, "slipped": slipped,
            "surface": surf, "balance": bal, "mesh_quality": trust.mesh_quality(runs[0].get("mesh_quality")),
            "mesh_size_mm": runs[0].get("mesh_size_mm"),
            "coarse": sorted(n for n, t in totals.items() if t.get("coarse")),
            "offset": sorted(n for n, t in totals.items() if t.get("offset")),
            "coarse_loads": [c for st in runs for c in st.get("coarse_loads", [])],
-           "approximate": bool(sliding),
-           "notes": ["有点在滑：摩擦按单调加载处理、不计加载路径，结果是近似"] if sliding else []}
+           "approximate": bool(sliding or slipped),
+           "notes": ["有点滑过（现在在滑或已滑后粘住）：摩擦按单调加载处理、不计加载路径，结果是近似"] if sliding or slipped else []}
     if bal["verdict"] != trust.PASS:
         out["status"] = "unbalanced"
         out["message"] = "外载与支承反力不平衡（例如有方向没有约束、载荷没有着落），结果不能用"
@@ -169,11 +175,14 @@ def _patch_u(surf: dict, pt: dict) -> np.ndarray:
 
 
 def _sliding(pts, totals, mu) -> list[str]:
-    """切向力到了 μN 的点（在滑）"""
+    """切向力（投影到切平面，与 `_update` 同一判法）到了 μN 的点（在滑）"""
     out = []
     for n, t in totals.items():
         cap = mu.get(n, 0.0) * t["normal_n"]
-        if pts[n].get("tangential_stiffness_n_per_mm") and cap > 0 and float(np.linalg.norm(t["tangential_n"])) >= cap * (1 - 1e-3):
+        a = np.asarray(pts[n]["direction"], float)
+        f = np.asarray(t["tangential_n"], float)
+        f = f - (f @ a) * a
+        if pts[n].get("tangential_stiffness_n_per_mm") and cap > 0 and float(np.linalg.norm(f)) >= cap * (1 - 1e-3):
             out.append(n)
     return sorted(out)
 
@@ -233,8 +242,7 @@ class _Anderson:
     零件周围的约束比切向弹簧软得多时，单纯回映每轮只把超出的切向力减掉几个百分点（LS-HS 实测每轮剩 0.94），
     几十轮也收不住；Anderson 用最近几轮的 (s, d) 线性组合外推，滑移的点、方向稳定时几轮就到。
     向量里是所有没被去掉、核摩擦的点（粘着的点这一轮 d = 0），点集只在去点、加点时变；一变、或残差变大就清掉历史、
-    退回单纯一步（不会比单纯回映差）。粘着的点的滑移量可能被外推挪动——只要切向力不超 μN 仍是库仑摩擦的一个合法静平衡
-    （摩擦本来与加载路径有关，结果标“近似”）"""
+    退回单纯一步（不会比单纯回映差）。外推只改这一轮在滑的点；粘着的点滑移量保持原状（不让外推改掉加载顺序留下的状态）"""
 
     def __init__(self, m: int = ANDERSON_M):
         self.m = m
@@ -266,8 +274,9 @@ class _Anderson:
             X = np.stack(self.dx, axis=1)
             g = np.linalg.lstsq(R, r, rcond=None)[0]
             new = x + r - (X + R) @ g
-        for i, n in enumerate(keys):
-            slip[n] = new[3 * i:3 * i + 3]
+        for i, n in enumerate(keys):                                # 粘着的点（这一轮 d = 0）滑移量不动：外推只挪在滑的点，
+            if np.any(r[3 * i:3 * i + 3]):                          # 粘着点保持原状态（先夹紧、后切削的加载顺序不被外推改掉）
+                slip[n] = new[3 * i:3 * i + 3]
 
 
 def _variant(base: dict, pts: dict, *, removed, slip, as_force: set, loads_filter, add_friction: bool) -> dict:

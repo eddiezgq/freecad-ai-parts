@@ -28,7 +28,7 @@ from freecad_addon.fc.fixture_deform_view import show
 from tools.f9_media import lshs_f9 as H
 
 APP = QtWidgets.QApplication.instance()
-OUT = Path(sys.argv[1])
+OUT = Path(next(a for a in sys.argv[1:] if not a.startswith("--")))
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "frames").mkdir(exist_ok=True)
 
@@ -102,6 +102,8 @@ def main() -> None:
             p = App.Vector(*ld["point_mm"])
             add(doc, f"Clamp_{ld['name']}", Part.makeBox(16, 4, 4, p + App.Vector(-8, -2, 0)), (0.45, 0.45, 0.50))
             arrow(doc, f"F_{ld['name']}", (p.x, p.y, p.z + 4), v, 22, (0.30, 0.30, 0.35))
+        elif ld["name"].startswith("Q"):                       # 侧推：灰箭头，与压板同色
+            arrow(doc, f"F_{ld['name']}", ld["point_mm"], v, 22, (0.30, 0.30, 0.35))
         else:
             arrow(doc, "F_cut", ld["point_mm"], v, 26, (0.75, 0.10, 0.10))
     doc.recompute()
@@ -125,14 +127,15 @@ def main() -> None:
     scale_cut = 8.0 / vmax_cut                                    # 最大让刀放大到约 8 mm 显示
     o = scene(doc, part, cut, (0, -1, 0), scale_cut, vmax_cut, "cut")
     shoot("f9_overview.png", (0.6, 0.9, -0.55), 190)
-    nf = 150
+    nf = 0 if "--stills" in sys.argv else 150
     for k in range(nf):
         a = math.radians(-60 + 360 * k / nf)
         camera(view, (math.cos(a), math.sin(a), -0.5), c, 190)
         pump(6)
         view.saveImage(str(OUT / "frames" / f"o{k:04d}.png"), 1920, 1200, "White")
-    shoot("f9_cut_front.png", (1.0, 0.0, 0.0), 120, (60, 40, 20))
+    shoot("f9_cut_front.png", (0.55, 0.35, -0.75), 165, (60, 35, 25))     # 斜上方看第 3 片筋（正对端面时背光发黑）
     doc.removeObject(o.Name)
+    doc.getObject("F_cut").ViewObject.Visibility = False                  # 只夹紧：不画切削力
     vmax_cl = max(abs(top["springback_mm"]), 1e-9)
     clamp_top = dict(clamp)
     scale_cl = 6.0 / max(float(np.abs(clamp["u"][:, 2]).max()), 1e-9)

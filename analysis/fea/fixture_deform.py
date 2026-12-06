@@ -37,9 +37,16 @@ def _ok(r: dict) -> bool:
 def evaluate(study: dict, ccx: str, machined: list[dict], *, mu: dict[str, float] | None = None,
              clamp_loads=frozenset(), locating_mm: dict[str, float | None] | None = None,
              mesh_sizes: list[float] | None = None, conv_tol: float = 0.05, keep_surfaces: bool = False) -> dict:
-    """machined：[{name, faces: [STEP 面号], normal: 加工面外法向, tol_mm}]（只适用于平面）；locating_mm：{name: F7 定位误差}；
+    """machined：[{name, faces: [STEP 面号], normal: 加工面外法向, tol_mm, cut_applies?}]（只适用于平面）；cut_applies 假：
+    算例里的切削力不是加工这个面时的力，这个面只算回弹、让刀当缺；locating_mm：{name: F7 定位误差}；
+    切削力只放在算例给的一个位置：刀走到别处（如筋端部）让刀可能更大——要判最坏，把几个位置分别算（结果里注明）；
     mesh_sizes：从粗到细的网格尺寸（≥ 3 层才判网格收敛），不给就用算例里的一层。返回各层原始结果摘要、每个加工面的数和判定；
     keep_surfaces：再返回最后算成的一层的表面结果（"clamp" 只夹紧、"cut" 切削增量），出图用"""
+    loads = {x.get("name") for x in study.get("loads", []) if x["type"] == "patch_force"}
+    if not set(clamp_loads) and not any(x.get("preload_n") for x in study["supports"] if x["type"] == "point_spring"):
+        raise ValueError("没有夹紧力（clamp_loads 空、也没有带预载的点）：“只夹紧”这一次没有载荷，算不出回弹")
+    if set(clamp_loads) - loads:
+        raise ValueError(f"clamp_loads 里有算例没有的片上的力：{sorted(set(clamp_loads) - loads)}")
     sizes = list(mesh_sizes) if mesh_sizes else [None]
     if len(sizes) > 1 and any(b >= a for a, b in itertools.pairwise(sizes)):
         raise ValueError("mesh_sizes 要从粗到细")
@@ -80,19 +87,22 @@ def evaluate(study: dict, ccx: str, machined: list[dict], *, mu: dict[str, float
                "只算了一两层网格，没判网格收敛" if len(sizes) < 3 else
                "网格收敛没过：" + "、".join(w for k, w in (("cut", "让刀"), ("spring", "回弹"))
                                          if conv.get(k, {}).get("verdict") != trust.PASS) if not trusted else "")
-        cut = v["cut"][-1] if v["cut"] else None
+        cut = v["cut"][-1] if v["cut"] and m.get("cut_applies", True) else None
         spring = v["spring"][-1] if v["spring"] else None
         base_ok = all_ok and len(sizes) >= 3                        # 网格收敛逐量判：让刀收敛了、回弹没收敛，让刀照样算进预算
         f = deformation_findings(m["name"], float(m["tol_mm"]), locating_mm.get(m["name"]), cut, spring, base_ok,
                                  cut_ok=conv.get("cut", {}).get("verdict") == trust.PASS,
                                  spring_ok=conv.get("spring", {}).get("verdict") == trust.PASS)
         out.append({"name": m["name"], "tol_mm": m["tol_mm"], "locating_mm": locating_mm.get(m["name"]),
+                    "cut_applies": bool(m.get("cut_applies", True)),
                     "cutting_mm": cut, "springback_mm": spring, "levels_cutting_mm": v["cut"], "levels_springback_mm": v["spring"],
                     "convergence": conv, "trusted": trusted, "why_not_trusted": why,
                     "findings": [{"status": x.status, "message": x.message, "measured": x.measured, "limit": x.limit} for x in f]})
     res = {"levels": levels, "machined": out,
            "approximate": any(lv.get("approximate") for lv in levels),
-           "notes": ["有点在滑：摩擦按单调加载处理，变形是近似"] if any(lv.get("approximate") for lv in levels) else []}
+           "notes": (["有点滑过：摩擦按单调加载处理，变形是近似"] if any(lv.get("approximate") for lv in levels) else []) +
+           ["让刀按算例里切削力的一个位置算；刀走到别处（如薄壁端部）可能更大，要判最坏须把几个位置分别算",
+            "回弹按扣掉最小二乘平面后的极差（平面度）；加工面相对定位基准的整体平移、倾斜（尺寸、平行度）不在内"]}
     if keep_surfaces:
         res["surfaces"] = surfaces
     return res

@@ -54,3 +54,13 @@ def test_growing_residual_falls_back_to_plain_step():
     acc.step(slip, {"a": np.ones(3) * 3.0})
     assert acc.dr == []
     assert np.allclose(slip["a"], before + 3.0)
+
+
+def test_sticking_point_slip_is_not_moved_by_extrapolation():
+    """粘着的点（d = 0）滑移量保持原状：外推只挪在滑的点（加载顺序留下的状态不被改掉）"""
+    acc = _Anderson()
+    slip = {"b": np.array([0.01, 0.0, 0.0])}
+    for k in range(6):
+        acc.step(slip, {"a": np.array([1.0, 0.5, 0.0]) * 0.8 ** k, "b": np.zeros(3)})
+    assert np.allclose(slip["b"], [0.01, 0.0, 0.0])
+    assert np.linalg.norm(slip["a"]) > 0

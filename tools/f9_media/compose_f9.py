@@ -21,7 +21,22 @@ from tools.fixture_media.compose import font
 TITLE = "A4b 夹具刚度与零件变形（F9）：散热器 LS-HS"
 
 
-def card(im: Image.Image, lines: list[str]) -> Image.Image:
+def legend(d: ImageDraw.ImageDraw, vmax: float, label: str, x: int = W - 560, y: int = 90) -> None:
+    """色标：−vmax 蓝 … 0 灰 … +vmax 红（与 FreeCAD 里着色同一套颜色），单位 mm"""
+    from freecad_addon.core.deform_colors import diverging
+
+    n = 400
+    cols = diverging([-vmax + 2 * vmax * k / (n - 1) for k in range(n)], vmax)
+    for k, c in enumerate(cols):
+        d.line([x + k, y + 40, x + k, y + 70], fill=tuple(int(255 * v) for v in c))
+    d.rectangle([x, y + 40, x + n, y + 70], outline=(120, 120, 120))
+    d.text((x, y), label, font=font(26), fill=INK)
+    for v, xx in ((-vmax, x), (0.0, x + n // 2), (vmax, x + n)):
+        t = f"{v:+.3f}" if v else "0"
+        d.text((xx - d.textlength(t, font=font(24)) / 2, y + 76), t, font=font(24), fill=INK)
+
+
+def card(im: Image.Image, lines: list[str], key: tuple[float, str] | None = None) -> Image.Image:
     base = Image.new("RGB", (W, HH), (245, 245, 245))
     im = im.convert("RGB")
     s = min(W / im.width, (HH - 64 - 20 - 48 * len(lines)) / im.height)
@@ -34,6 +49,8 @@ def card(im: Image.Image, lines: list[str]) -> Image.Image:
     d.rectangle([0, HH - h, W, HH], fill=NAVY)
     for i, t in enumerate(lines):
         d.text((24, HH - h + 10 + 48 * i), t, font=font(32), fill=(255, 255, 255))
+    if key:
+        legend(d, *key)
     return base
 
 
@@ -80,7 +97,7 @@ def main() -> None:
     rows, st = [], []
     for m in r["machined"]:
         f = m["findings"][0]
-        rows.append([m["name"].split("（")[0], f"{m['tol_mm']}", " / ".join(f"{x:.4f}" for x in m["levels_cutting_mm"]),
+        rows.append([m["name"].split("（")[0], f"{m['tol_mm']}", " / ".join(f"{x:.4f}" for x in m["levels_cutting_mm"]) if m.get("cut_applies", True) else "—（另一道工步）",
                      " / ".join(f"{x:.4f}" for x in m["levels_springback_mm"]), ""])
         st.append(f["status"])
     res = table("加工面变形（mm；网格 " + " / ".join(f"{h:g}" for h in doc["mesh_sizes_mm"]) + " mm 三层）",
@@ -114,20 +131,24 @@ def main() -> None:
 
     ov = card(Image.open(out / "f9_overview.png"), [
         "散热器 6061-T6，底板 6 mm、8 片筋 2 mm 厚 30 mm 高；3-2-1 定位（黄锥）、四个压板各 1500 N、两个侧推各 500 N",
-        f"侧铣第 3 片筋，切削力 (0, −50, −30) N（红箭头）；颜色 = 沿筋侧面法向的位移，放大 {meta['scale_cut']:.0f} 倍显示"])
+        f"侧铣第 3 片筋，切削力 (0, −50, −30) N（红箭头）；颜色 = 切削引起的沿筋侧面法向位移，形状放大 {meta['scale_cut']:.0f} 倍"],
+        key=(meta["vmax_cut_mm"], "切削引起的位移（沿 −y，mm）"))
     ov.save(out / "card_f9_overview.png")
     hold(ov, 6)
     cap = ["转一圈看：筋被切削力推弯，根部连着底板不动；定位点、压板处底板几乎不动"]
     for k in range(meta["frames"]):
-        card(Image.open(out / "frames" / f"o{k:04d}.png"), cap).save(seq / f"s{n:05d}.png")
+        card(Image.open(out / "frames" / f"o{k:04d}.png"), cap, (meta["vmax_cut_mm"], "切削引起的位移（沿 −y，mm）")).save(
+            seq / f"s{n:05d}.png")
         n += 1
     front = card(Image.open(out / "f9_cut_front.png"), [
         f"让刀：切削力下筋侧面沿法向最大退让 {abs(side['cutting_mm']):.4f} mm（最细网格），筋厚就差这么多",
-        "手算对照：一片筋当悬臂 F L³/(3EI) ≈ 0.08 mm，同量级"])
+        "手算：全长 120 mm 均分受力的悬臂 0.082 mm；集中力只由约 60 mm 宽的一段承担，约大一倍"],
+        key=(meta["vmax_cut_mm"], "切削引起的位移（沿 −y，mm）"))
     front.save(out / "card_f9_cut_front.png")
     hold(front, 7)
     cl = card(Image.open(out / "f9_clamp.png"), ["只夹紧时零件的变形（放大显示）：加工时被切平的面，松开后回弹成这个形状的反面",
-                                                 "回弹 = 夹紧下加工面形状误差（扣掉最小二乘平面后的极差）"])
+                                                 "回弹 = 夹紧下加工面形状误差（扣掉最小二乘平面后的极差）"],
+              key=(meta["vmax_clamp_mm"], "只夹紧的竖直位移（mm）"))
     cl.save(out / "card_f9_clamp.png")
     hold(cl, 7)
     hold(card(forces, ["侧面定位点靠侧推压住；压紧时零件下沉，侧面点会顺着侧面滑一点（摩擦系数 0.15）",

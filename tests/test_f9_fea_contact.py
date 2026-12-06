@@ -139,6 +139,17 @@ def test_bad_inputs_raise_instead_of_unstable(tmp_path):
     st["supports"][1]["name"] = "A1"
     with pytest.raises(StudyInvalid, match="重名"):
         FC.solve(st, ccx())
+    st = study(step, pts, [force("P", [100, 45, 40], [0, 0, -300]),            # 面力会加密整个面：各次网格对不上
+                           {"type": "pressure", "body": "b", "faces": [6], "value_mpa": 0.01}])
+    with pytest.raises(StudyInvalid, match="patch_force"):
+        FC.solve(st, ccx())
+    from analysis.fea import fixture_deform as FD
+
+    st = study(step, pts, [force("P", [100, 45, 40], [0, 0, -300])])
+    with pytest.raises(ValueError, match="没有夹紧力"):                     # 只夹紧这一次没有载荷
+        FD.evaluate(st, ccx(), [])
+    with pytest.raises(ValueError, match="算例没有"):
+        FD.evaluate(st, ccx(), [], clamp_loads={"Q"})
 
 
 def test_only_loads_shares_the_mesh_and_gives_the_increment(tmp_path):
