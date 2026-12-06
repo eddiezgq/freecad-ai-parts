@@ -230,3 +230,36 @@ def judge(springs: Sequence[Spring | None], cases, limits: Mapping[str, Sequence
             else:
                 res.findings.append(Finding(UNKNOWN, f"{who}：{span}，限值 {lim:.5g} N{note}", limit=lim))
     return res
+
+
+# ---------------------------------------------------------------- 零件变形进 F7 精度预算（ADR-0164 第 12 节十一之 2）
+DEFORM_CHECK = "F9 变形"
+
+
+def deformation_findings(what: str, tol_mm: float, locating_mm: float | None, cutting_mm: float | None,
+                         springback_mm: float | None, trust_ok: bool) -> list[Finding]:
+    """一个加工要求（公差 tol_mm）的误差预算：定位误差（F7）+ 切削时让刀 + 夹紧变形松开后的回弹，最坏情况相加，判法同 F7
+    （≤ T/3 通过、≤ T 提醒、> T 不通过；缺数据 unknown，缺的按 0 算已超公差判不通过）。有限元可信度没过的变形不用（当作缺）"""
+    from engine.workholding.locerr import judge
+
+    out: list[Finding] = []
+    missing = []
+    if locating_mm is None:
+        missing.append("定位误差（F7）")
+    if cutting_mm is None or not trust_ok:
+        missing.append("切削让刀（有限元）" if trust_ok else "零件变形（有限元可信度没过）")
+    if springback_mm is None and trust_ok:
+        missing.append("夹紧回弹（有限元）")
+    parts = [x for x in (locating_mm, cutting_mm if trust_ok else None, springback_mm if trust_ok else None) if x is not None]
+    total = sum(abs(x) for x in parts)
+    detail = []
+    if locating_mm is not None:
+        detail.append(f"定位 {locating_mm:.4g}")
+    if trust_ok and cutting_mm is not None:
+        detail.append(f"让刀 {abs(cutting_mm):.4g}")
+    if trust_ok and springback_mm is not None:
+        detail.append(f"回弹 {abs(springback_mm):.4g}")
+    label = f"{what}（{' + '.join(detail)} mm）" if detail else what
+    f = judge(None if missing else total, tol_mm, missing, label, lower=total if missing else None)
+    out.append(f)
+    return out
