@@ -26,7 +26,7 @@ from analysis.common import materials
 from analysis.fea import study as S
 from analysis.fea import trust
 
-MAX_ROUNDS = 30
+MAX_ROUNDS = 40
 FRIC_REL = 1e-3          # 切向力超出 μN 不到 μN 的千分之一（且不到力门槛以上）就算滑移收敛
 ANDERSON_M = 5           # 滑移量迭代用 Anderson 加速，记最近几轮
 
@@ -116,7 +116,7 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
         sliding = _sliding(pts, totals, mu)
         info: dict = {}
         changed = _update(pts, totals, surf, removed, slip, mu, scale, info)
-        if changed and info.get("d"):
+        if changed and not info.get("contact") and info.get("d"):
             acc.step(slip, info["d"])
         else:
             acc.reset()
@@ -176,18 +176,6 @@ def _sliding(pts, totals, mu) -> list[str]:
 def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict | None = None) -> bool:
     """改一次接触状态；没改返回 False（收敛）。scale：外载大小，力的门槛是它的百万分之一（不受舍入噪声误判）"""
     tol = 1e-6 * max(scale, 1.0)
-    tension = [(t["normal_n"], n) for n, t in totals.items()
-               if n not in removed and pts[n].get("compression_only", True) and t["normal_n"] < -tol]
-    if tension:                                                     # 只去拉得最厉害的一个
-        n = min(tension)[1]
-        removed.add(n)
-        slip.pop(n, None)
-        return True
-    for n in sorted(removed):                                       # 被去掉的点压进了支承、挂回弹簧会受压超过门槛：加回来
-        a = np.asarray(pts[n]["direction"], float)
-        if -float(_patch_u(surf, pts[n]) @ a) * float(pts[n]["normal_stiffness_n_per_mm"]) > tol:
-            removed.discard(n)
-            return True
     changed = False
     d_all: dict[str, np.ndarray] = {}
     for n, t in totals.items():                                     # 回映：切向力超 μN 就挪滑移量，使它正好 = μN
@@ -213,7 +201,25 @@ def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict
     else:
         for n, d in d_all.items():
             slip[n] = slip.get(n, np.zeros(3)) + d
-    return changed
+    if changed:                                                     # 先把摩擦在当前接触状态下收住，再看要不要去点、加点
+        return True                                                 # （摩擦没收住时的法向力不可信：会误去点、来回变）
+    tension = [(t["normal_n"], n) for n, t in totals.items()
+               if n not in removed and pts[n].get("compression_only", True) and t["normal_n"] < -tol]
+    if tension:                                                     # 只去拉得最厉害的一个
+        n = min(tension)[1]
+        removed.add(n)
+        slip.pop(n, None)
+        if info is not None:
+            info["contact"] = True
+        return True
+    for n in sorted(removed):                                       # 被去掉的点压进了支承、挂回弹簧会受压超过门槛：加回来
+        a = np.asarray(pts[n]["direction"], float)
+        if -float(_patch_u(surf, pts[n]) @ a) * float(pts[n]["normal_stiffness_n_per_mm"]) > tol:
+            removed.discard(n)
+            if info is not None:
+                info["contact"] = True
+            return True
+    return False
 
 
 class _Anderson:
