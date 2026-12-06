@@ -2882,6 +2882,16 @@
     "en": "Siemens and Heidenhain readback compares work offset and coolant"
    },
    "source": "CAM 书 28 章④ / CAM book chapter 28 item ④"
+  },
+  {
+   "id": "CAM-332",
+   "test": "tests/test_cam_narrow_deep_0176.py::test_cut_area_measured_directly_on_short_segments",
+   "category": "must",
+   "title": {
+    "zh": "切下截面积直接量（短段、竖直下刀也能判窄而深）",
+    "en": "Cut cross-section measured directly (narrow-deep judged on short and vertical moves)"
+   },
+   "source": "ADR-0176 补充 / ADR-0176 supplement"
   }
  ]
 }
