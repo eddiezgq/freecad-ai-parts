@@ -369,6 +369,9 @@
           },
           {
             "$ref": "#/$defs/elastic_support"
+          },
+          {
+            "$ref": "#/$defs/point_spring"
           }
         ]
       }
@@ -1641,6 +1644,57 @@
           ]
         }
       ]
+    },
+    "point_spring": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/where"
+        }
+      ],
+      "description": "点弹簧支承（ADR-0184，夹具 F9 用）：面上以 point_mm 为中心、radius_mm 为半径的一小片节点，沿 direction（指向零件内部的接触法向）合起来是刚度 normal_stiffness_n_per_mm 的弹簧，切向合起来是 tangential_stiffness_n_per_mm（不写 = 切向不约束）。compression_only 为真（缺省）时只能推不能拉：求解后受拉的弹簧去掉重算，直到都受压",
+      "properties": {
+        "type": {
+          "const": "point_spring"
+        },
+        "body": true,
+        "faces": true,
+        "name": {
+          "$ref": "#/$defs/id",
+          "description": "接触点名（反力按名字报）"
+        },
+        "point_mm": {
+          "$ref": "#/$defs/vec3"
+        },
+        "direction": {
+          "$ref": "#/$defs/vec3",
+          "description": "接触法向，指向零件内部（定位件推零件的方向）"
+        },
+        "radius_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "接触片半径：落在这个圆内的面节点分担弹簧"
+        },
+        "normal_stiffness_n_per_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tangential_stiffness_n_per_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "compression_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "point_mm",
+        "direction",
+        "radius_mm",
+        "normal_stiffness_n_per_mm"
+      ],
+      "unevaluatedProperties": false
     }
   }
 }

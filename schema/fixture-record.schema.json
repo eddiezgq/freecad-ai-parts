@@ -154,6 +154,11 @@
           "type": "string",
           "pattern": "^[0-9a-f]{64}$",
           "description": "零件外形指纹：name 以外的几何字段（boxes、faces、machined）规范 JSON 的 SHA-256"
+        },
+        "material_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "零件材料在材料库（analysis/common/materials.yaml）里的编号；F9 算零件变形、接触刚度用（ADR-0184）"
         }
       },
       "required": [
@@ -379,6 +384,31 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "F3 要求的安全系数"
+        },
+        "stiffness_spread": {
+          "type": "object",
+          "description": "接触刚度的不确定范围（人给，出处必填，ADR-0184）：按公式或样本得到的刚度乘 low 到 high；F9 在两头都算，结论一致才算数。不给时 F9 的受力只作估计，不改 F8 的结论",
+          "properties": {
+            "low": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "high": {
+              "type": "number",
+              "minimum": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "low",
+            "high",
+            "source"
+          ],
+          "additionalProperties": false
         }
       },
       "additionalProperties": false,

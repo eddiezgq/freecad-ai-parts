@@ -1,0 +1,99 @@
+{
+  "why": "可拉的点弹簧、切向不约束",
+  "instance": {
+    "format": "fea-study/1",
+    "name": "plate on three locators",
+    "bodies": [
+      {
+        "id": "b1",
+        "step_path": "plate.step",
+        "material": "6061-T6"
+      }
+    ],
+    "supports": [
+      {
+        "type": "point_spring",
+        "body": "b1",
+        "faces": [
+          1
+        ],
+        "name": "A1",
+        "point_mm": [
+          20,
+          15,
+          0
+        ],
+        "direction": [
+          0,
+          0,
+          1
+        ],
+        "radius_mm": 3,
+        "normal_stiffness_n_per_mm": 200000.0,
+        "tangential_stiffness_n_per_mm": 150000.0,
+        "compression_only": false
+      },
+      {
+        "type": "point_spring",
+        "body": "b1",
+        "faces": [
+          1
+        ],
+        "name": "A2",
+        "point_mm": [
+          180,
+          15,
+          0
+        ],
+        "direction": [
+          0,
+          0,
+          1
+        ],
+        "radius_mm": 3,
+        "normal_stiffness_n_per_mm": 200000.0
+      },
+      {
+        "type": "point_spring",
+        "body": "b1",
+        "faces": [
+          1
+        ],
+        "name": "A3",
+        "point_mm": [
+          100,
+          105,
+          0
+        ],
+        "direction": [
+          0,
+          0,
+          1
+        ],
+        "radius_mm": 3,
+        "normal_stiffness_n_per_mm": 200000.0,
+        "tangential_stiffness_n_per_mm": 150000.0
+      }
+    ],
+    "loads": [
+      {
+        "type": "force",
+        "body": "b1",
+        "faces": [
+          2
+        ],
+        "vector_n": [
+          0,
+          0,
+          -500
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "id": "s1",
+        "type": "static"
+      }
+    ]
+  }
+}
