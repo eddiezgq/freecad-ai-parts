@@ -20,8 +20,8 @@ KINDS = ("receive", "mount", "dismount", "scrap", "count")
 KIND_TEXT = {"receive": "入库", "mount": "装", "dismount": "拆", "scrap": "报废", "count": "盘点"}
 STATE_TEXT = {"released": "已放行", "mounted": "在用", "dismounted": "已拆"}
 SETTING_KEYS = ("slide_mm", "edge_margin_mm", "clamp_margin_mm", "clearance_mm", "pressure_mpa", "clamp_actuation",
-                "work_supports", "tightening_torque_nm", "self_lock_friction")
-_DICT_KEYS = ("pressure_mpa", "tightening_torque_nm", "self_lock_friction")       # 空的不写
+                "work_supports", "tightening_torque_nm", "self_lock_friction", "stiffness_spread", "rigid_workpiece")
+_DICT_KEYS = ("pressure_mpa", "tightening_torque_nm", "self_lock_friction", "stiffness_spread", "rigid_workpiece")  # 空的不写
 
 
 class InventoryError(ValueError):
@@ -257,6 +257,8 @@ def part_dict(part: P.PartDef, revision: str = "", features: Sequence[Mapping] |
          "machined": list(part.machined)}
     if part.mass_kg is not None:
         d["mass_kg"] = part.mass_kg
+    if part.material_id:
+        d["material_id"] = part.material_id
     if features:
         d["features"] = [dict(x) for x in features]
     d["sha256"] = shape_sha(d)
@@ -285,7 +287,7 @@ def part_from(d: Mapping) -> P.PartDef:
     return P.PartDef(d["name"], [Box(tuple(b[:3]), tuple(b[3:])) for b in d["boxes"]],
                      [Face.make(f["id"], f["origin"], f["normal"], f["outline"], f.get("holes", ()), bool(f.get("machined")))
                       for f in d["faces"]],
-                     tuple(d.get("machined", ())), d.get("mass_kg"))
+                     tuple(d.get("machined", ())), d.get("mass_kg"), d.get("material_id"))
 
 
 def features_from(d: Mapping) -> list[dict]:
