@@ -408,6 +408,9 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     st = None
     if rest_ops:
         st = stock_top_after(rest_ops, g, np.where(in_stock, float(stock_hi[2]), -np.inf))
+        # 残料按“这把刀放在这格会碰到的料”判（ADR-0183）：刀心正下方没料、刀身旁边有料（大刀在竖角里留的月牙、墙根的一条）也算，
+        # 这样上面各层就把它一层层铣掉；原来只看刀心下方，上面各层跳过，到下面一层侧刃一次刮 12 mm。刀径收一个 tol，墙上同样余量的一层不算
+        st = cutter_map(st, g, spec, -tol, 0.0, tol=tol)
     out = []
     for z in zs:
         reach = level_mask(cl, z)

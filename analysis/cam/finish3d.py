@@ -826,7 +826,10 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
     levels: list[float] = []
     if steep.any():
         zs = cl["z"][steep]
-        z_top, z_bot = float(zs.max()), max(float(zs.min()), fl)
+        # 层一直排到陡区外扩带里刀位最低处（ADR-0183）：刀贴着竖墙往下时刀位是相邻两结点间的一道“竖崖”（墙根那边的结点
+        # 已落在底面上、算缓区），只排到陡区结点最低处会让墙下段留给平行走刀的第一刀整段刮掉（Ø20 球刀刮 5 mm）
+        zk = cl["z"][steep_k & on]
+        z_top, z_bot = float(zs.max()), max(float(min(zs.min(), zk.min())), fl)
         if stepdown is not None:
             n = max(1, math.ceil((z_top - z_bot) / float(stepdown) - 1e-9))
             levels = list(np.linspace(z_top, z_bot, n + 1))
