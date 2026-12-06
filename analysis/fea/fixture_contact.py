@@ -5,7 +5,8 @@
   收敛后核被去掉的点：那一小片若压进了支承（沿 direction 的反向移动），加回来再算；
 - **摩擦**（回映法，弹塑性一类问题的常规做法）：切向弹簧保留，另记一个滑移量 s——弹簧力 = −k_t (u_t − s)。
   切向力超过 μN 时把 s 挪到正好使切向力 = μN（方向不变），以“k_t·s 的片上的力”加回去再算；没超就保持 s（粘着）。
-  切向弹簧一直在，零件在面内不会因为“摩擦只剩力”而约束不住；s 的变化小于力门槛 / k_t 即收敛。
+  切向弹簧一直在，零件在面内不会因为“摩擦只剩力”而约束不住；切向力超出 μN 不到 max(力门槛, μN/1000) 即收敛。
+  零件周围约束软时单纯回映收得很慢，滑移量用 Anderson 加速（见 `_Anderson`）。
   有点在滑时结果标“近似”（单调加载、不计加载路径）；
 - **预载**（锁住的压紧件、液压支撑）：分两步叠加——第一步带预载的点当力（预载沿 direction 推零件），只加 clamp_loads 点名的
   片上的力（夹紧力；只有 `patch_force` 有名字可点，重力、温度等永远在第二步）；第二步所有点都是弹簧，加其余载荷和摩擦力。
@@ -26,6 +27,8 @@ from analysis.fea import study as S
 from analysis.fea import trust
 
 MAX_ROUNDS = 30
+FRIC_REL = 1e-3          # 切向力超出 μN 不到 μN 的千分之一（且不到力门槛以上）就算滑移收敛
+ANDERSON_M = 5           # 滑移量迭代用 Anderson 加速，记最近几轮
 
 
 class NoSprings(ValueError):
@@ -97,6 +100,7 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
     hist: list[dict] = []
     seen: dict = {}
     prev = ()
+    acc = _Anderson()
     for rnd in range(MAX_ROUNDS):
         try:
             totals, surf, runs = _two_steps(base, ccx, mats, pts, pre, removed, slip, set(clamp_loads))
@@ -112,6 +116,10 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
         sliding = _sliding(pts, totals, mu)
         info: dict = {}
         changed = _update(pts, totals, surf, removed, slip, mu, scale, info)
+        if changed and info.get("d"):
+            acc.step(slip, info["d"])
+        else:
+            acc.reset()
         hist.append({"round": rnd + 1, "removed": sorted(removed), "sliding": sliding,
                      "slip_change_n": round(info.get("slip_change_n", 0.0), 6)})
         if not changed:
@@ -181,6 +189,7 @@ def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict
             removed.discard(n)
             return True
     changed = False
+    d_all: dict[str, np.ndarray] = {}
     for n, t in totals.items():                                     # 回映：切向力超 μN 就挪滑移量，使它正好 = μN
         kt = pts[n].get("tangential_stiffness_n_per_mm")
         if n in removed or n not in mu or not kt:
@@ -194,12 +203,57 @@ def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict
         if nf <= cap + tol:
             continue                                                # 粘着：滑移量不动
         d = (cap / nf - 1.0) * f / kt                               # s_new = s + (cap·f/|f| − f)/k_t
-        slip[n] = slip.get(n, np.zeros(3)) + d
+        d_all[n] = d
         if info is not None:
-            info["slip_change_n"] = max(info.get("slip_change_n", 0.0), kt * float(np.linalg.norm(d)))
-        if kt * float(np.linalg.norm(d)) > tol:
+            info["slip_change_n"] = max(info.get("slip_change_n", 0.0), nf - cap)
+        if nf - cap > max(tol, FRIC_REL * cap):
             changed = True
+    if info is not None:
+        info["d"] = d_all
+    else:
+        for n, d in d_all.items():
+            slip[n] = slip.get(n, np.zeros(3)) + d
     return changed
+
+
+class _Anderson:
+    """滑移量的不动点迭代 s ← s + d(s) 用 Anderson 加速（Walker & Ni 2011 的第二类）。
+    零件周围的约束比切向弹簧软得多时，单纯回映每轮只把超出的切向力减掉几个百分点（LS-HS 实测每轮剩 0.94），
+    几十轮也收不住；Anderson 用最近几轮的 (s, d) 线性组合外推，滑移的点、方向稳定时几轮就到。
+    在滑的点集合一变、或残差变大就清掉历史、退回单纯一步（不会比单纯回映差）"""
+
+    def __init__(self, m: int = ANDERSON_M):
+        self.m = m
+        self.reset()
+
+    def reset(self) -> None:
+        self.keys: tuple = ()
+        self.x = self.r = None
+        self.dx: list = []
+        self.dr: list = []
+
+    def step(self, slip: dict, d: dict) -> None:
+        keys = tuple(sorted(d))
+        if keys != self.keys:
+            self.reset()
+            self.keys = keys
+        x = np.concatenate([slip.get(n, np.zeros(3)) for n in keys])
+        r = np.concatenate([np.asarray(d[n], float) for n in keys])
+        if self.r is not None and np.linalg.norm(r) > 1.5 * np.linalg.norm(self.r):
+            self.dx, self.dr = [], []                               # 变坏了：清历史，走单纯一步
+        elif self.r is not None:
+            self.dx.append(x - self.x)
+            self.dr.append(r - self.r)
+            self.dx, self.dr = self.dx[-self.m:], self.dr[-self.m:]
+        self.x, self.r = x, r
+        new = x + r
+        if self.dr:
+            R = np.stack(self.dr, axis=1)
+            X = np.stack(self.dx, axis=1)
+            g = np.linalg.lstsq(R, r, rcond=None)[0]
+            new = x + r - (X + R) @ g
+        for i, n in enumerate(keys):
+            slip[n] = new[3 * i:3 * i + 3]
 
 
 def _variant(base: dict, pts: dict, *, removed, slip, as_force: set, loads_filter, add_friction: bool) -> dict:
