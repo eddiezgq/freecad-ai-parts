@@ -4291,6 +4291,7 @@
   "回弹 {}": "springback {}",
   "切削让刀（有限元）": "cutting deflection (FEA)",
   "零件变形（有限元可信度没过）": "part deformation (FEA credibility not passed)",
+  "按沿加工面法向的位移着色": "Coloured by displacement along the machined-face normal",
 "{}：{}，F9 没核": "{}: {}; not checked by F9",
 "“零件可以当刚体”的声明没写理由": "The declaration that the part may be treated as rigid has no reason",
 "刚度不确定范围写得不对（要 0 < low ≤ 1 ≤ high 的数）": "The stiffness uncertainty range is invalid (needs numbers with 0 < low ≤ 1 ≤ high)",

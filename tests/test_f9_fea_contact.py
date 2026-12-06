@@ -167,3 +167,20 @@ def test_one_point_slides_and_result_is_marked_approximate(tmp_path):
     assert float(np.linalg.norm(a1["tangential_n"])) == pytest.approx(0.05 * a1["normal_n"], rel=1e-3)
     assert sum(r["points"][n]["tangential_n"][0] for n in pts) == pytest.approx(-60.0, rel=1e-3)
     assert r["balance"]["verdict"] == "pass"
+
+
+def test_deformation_budget_single_mesh_is_only_an_estimate(tmp_path):
+    """零件变形进 F7 预算：只算一层网格时数照报（让刀 = 切削 30 N 再压下 F/(3k) = 0.01 mm），但不定案（unknown）"""
+    _need_fea()
+    from analysis.fea import fixture_deform as FD
+
+    pts = {"A1": [20, 15, 0], "A2": [180, 15, 0], "A3": [100, 105, 0]}
+    st = study(block(tmp_path), pts, [force("P", [100, 45, 40], [0, 0, -300]), force("Fc", [100, 45, 40], [0, 0, -30])])
+    r = FD.evaluate(st, ccx(), [{"name": "顶面", "faces": [6], "normal": [0, 0, 1], "tol_mm": 0.05}],
+                    clamp_loads={"P"}, locating_mm={"顶面": 0.004})
+    m = r["machined"][0]
+    assert r["levels"][0]["ok"] and m["cutting_mm"] == pytest.approx(0.01, rel=0.05)
+    assert 0 <= m["springback_mm"] < 0.01 and not m["trusted"] and "一两层" in m["why_not_trusted"]
+    assert m["findings"][0]["status"] == "unknown"
+    with pytest.raises(ValueError, match="从粗到细"):
+        FD.evaluate(st, ccx(), [], mesh_sizes=[6, 12, 9])
