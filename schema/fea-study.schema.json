@@ -369,6 +369,9 @@
           },
           {
             "$ref": "#/$defs/elastic_support"
+          },
+          {
+            "$ref": "#/$defs/point_spring"
           }
         ]
       }
@@ -406,6 +409,9 @@
           },
           {
             "$ref": "#/$defs/mass"
+          },
+          {
+            "$ref": "#/$defs/patch_force"
           }
         ]
       }
@@ -1641,6 +1647,102 @@
           ]
         }
       ]
+    },
+    "point_spring": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/where"
+        }
+      ],
+      "description": "点弹簧支承（ADR-0184，夹具 F9 用）：面上以 point_mm 为中心、radius_mm 为半径的一片节点用分布耦合（*DISTRIBUTING COUPLING）连到一个参考点，参考点上挂弹簧：沿 direction（接触法向，指向零件内部）刚度 normal_stiffness_n_per_mm，切向 tangential_stiffness_n_per_mm（不写 = 切向不约束）。半径内一个节点都没有时取最近的面节点并标“网格粗”。compression_only（缺省真）：受拉的点整个去掉（法向、切向一起）重算，直到都受压；每轮还核切向力不超过 μ × 法向力，超了改成反向的摩擦力 μN 再算。preload_n：锁住前已带的压力（锁住的压紧件、液压支撑），之后的载荷在它上面按弹簧叠加",
+      "properties": {
+        "type": {
+          "const": "point_spring"
+        },
+        "body": true,
+        "faces": true,
+        "name": {
+          "$ref": "#/$defs/id",
+          "description": "接触点名（反力按名字报）"
+        },
+        "point_mm": {
+          "$ref": "#/$defs/vec3"
+        },
+        "direction": {
+          "$ref": "#/$defs/vec3",
+          "description": "接触法向，指向零件内部（定位件推零件的方向）"
+        },
+        "radius_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "接触片半径：落在这个圆内的面节点分担弹簧"
+        },
+        "normal_stiffness_n_per_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tangential_stiffness_n_per_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "compression_only": {
+          "type": "boolean",
+          "default": true
+        },
+        "preload_n": {
+          "type": "number",
+          "minimum": 0,
+          "description": "锁住前已带的法向压力（N）"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "point_mm",
+        "direction",
+        "radius_mm",
+        "normal_stiffness_n_per_mm"
+      ],
+      "unevaluatedProperties": false
+    },
+    "patch_force": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/where"
+        }
+      ],
+      "description": "片上的力（ADR-0184）：面上以 point_mm 为中心、radius_mm 为半径的一片节点用分布耦合分担 vector_n（压紧点、切削力作用点）",
+      "properties": {
+        "type": {
+          "const": "patch_force"
+        },
+        "body": true,
+        "faces": true,
+        "name": {
+          "$ref": "#/$defs/id"
+        },
+        "point_mm": {
+          "$ref": "#/$defs/vec3"
+        },
+        "radius_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "vector_n": {
+          "$ref": "#/$defs/vec3"
+        },
+        "case": {
+          "$ref": "#/$defs/id",
+          "description": "所属工况（load_cases 里的 id）"
+        }
+      },
+      "required": [
+        "type",
+        "point_mm",
+        "radius_mm",
+        "vector_n"
+      ],
+      "unevaluatedProperties": false
     }
   }
 }

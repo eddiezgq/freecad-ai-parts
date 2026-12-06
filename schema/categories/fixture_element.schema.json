@@ -662,6 +662,34 @@
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "偏心轮：偏心距"
         },
+        "material_id": {
+          "allOf": [{"$ref": "../common/param-value.schema.json#/$defs/string"}],
+          "description": "元件材料在本仓库材料库（analysis/common/materials.yaml）里的编号；F9 算接触刚度、元件本体刚度用它的弹性模量和泊松比（ADR-0184）。原来的 material 只分钢、铸铁、铝合金三类，不够算刚度"
+        },
+        "contact_shape": {
+          "allOf": [{"$ref": "../common/param-value.schema.json#/$defs/string"}, {"properties": {"value": {"enum": ["flat", "spherical"]}}}],
+          "description": "与零件接触的那一面：flat 平面（圆形或按等面积折成圆）、spherical 球面。F9 按 Boussinesq、Hertz 公式算接触刚度（ADR-0184）"
+        },
+        "contact_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "平面接触的直径；矩形面写等面积圆的直径（ADR-0184）"
+        },
+        "contact_sphere_radius_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "球面接触的球半径（ADR-0184）"
+        },
+        "stiffness_n_per_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "元件本体沿受力方向（接触法向）的刚度，样本或实测给的；有它就不按 EA/L 算。只替代本体，与零件的接触项照算，除非 stiffness_includes_contact 为真（ADR-0184）"
+        },
+        "stiffness_includes_contact": {
+          "allOf": [{"$ref": "../common/param-value.schema.json#/$defs/boolean"}],
+          "description": "样本刚度是否已经含与零件的接触（出处注明才写真）；真时 F9 不再另算接触项（ADR-0184）"
+        },
+        "lateral_stiffness_n_per_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "元件横向（接触切向）的刚度，样本或实测给的（ADR-0184）"
+        },
         "eccentric_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "偏心轮：工作圆直径 D。自锁校核按 tan αₚ = 2e/D 算最大升角（A4a，ADR-0181）；样本给了 rise_angle_deg 时用样本的"
