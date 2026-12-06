@@ -279,6 +279,58 @@ class ContactDialog(_Form):
                 "friction": _num(self.mu, "摩擦系数", 0.0)}
 
 
+BUSHING_ROWS = (("stiffness_n_per_mm", "平移刚度 N/mm（x y z）", "平移刚度", 1000.0),
+                ("damping_n_s_per_mm", "平移阻尼 N·s/mm（x y z）", "平移阻尼", 0.0),
+                ("rot_stiffness_n_m_per_deg", "转动刚度 N·m/°（x y z）", "转动刚度", 10.0),
+                ("rot_damping_n_m_s_per_deg", "转动阻尼 N·m·s/°（x y z）", "转动阻尼", 0.0),
+                ("preload_n", "预载力 N（x y z）", "预载力", 0.0), ("preload_n_m", "预载力矩 N·m（x y z）", "预载力矩", 0.0))
+
+
+class BushingDialog(_Form):
+    """衬套（问渠 CAD 0.7.6，对标 Adams 1.12 Bushing）：零件 j（选的点所在零件）通过一点和零件 i（缺省机架）相连，
+    六个方向的刚度、阻尼、预载，分量沿装配好时的地面坐标轴（模型文件 bushing，schema 已有）"""
+
+    def __init__(self, parent, eid, at, bodies, values=None):
+        super().__init__(parent, "加衬套" if values is None else "改衬套")
+        self.eid, self.at = eid, at
+        v = values or {}
+        self.row("位置（零件 j）", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
+        self.other = QtWidgets.QComboBox()
+        self.other.addItem(T("机架"), "ground")
+        for bid, label in bodies:
+            if bid != at["body"]:
+                self.other.addItem(label, bid)
+        k = self.other.findData(v.get("body_i", "ground"))
+        self.other.setCurrentIndex(max(0, k))
+        self.other.setEnabled(values is None)
+        self.row("连到零件 i", self.other)
+        self.edits = {}
+        for key, label, _name, d in BUSHING_ROWS:
+            box = QtWidgets.QHBoxLayout()
+            ws = [QtWidgets.QLineEdit(f"{x:.6g}") for x in v.get(key, [d, d, d])]
+            for w in ws:
+                box.addWidget(w)
+            wrap = QtWidgets.QWidget()
+            wrap.setLayout(box)
+            self.row(label, wrap)
+            self.edits[key] = ws
+        hint = QtWidgets.QLabel(T("分量沿装配好时的地面坐标轴；力 = −刚度 × 位移 − 阻尼 × 速度 + 预载，转动按小转角。"
+                                  "三个方向可以不同（如发动机悬置）"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        out = {"id": self.eid, "type": "bushing", "body_i": self.other.currentData(), "body_j": self.at["body"],
+               "point_mm": list(self.at["point_mm"])}
+        for key, _label, name, _d in BUSHING_ROWS:
+            lo = None if key.startswith("preload") else 0.0
+            out[key] = [_num(w, name, lo) for w in self.edits[key]]
+        if not any(out["stiffness_n_per_mm"]) and not any(out["rot_stiffness_n_m_per_deg"]):
+            raise ValueError("刚度不能全是 0")
+        return out
+
+
 class TorsionDialog(_Form):
     """扭簧（问渠 CAD 0.7.6，对标 Adams 1.11 Torsion Spring）：挂在一个转动副上（两零件、轴、中心都取这个运动副），
     刚度 N·m/°、阻尼 N·m·s/°、自由角 °、预载 N·m。力矩 = −k·(θ − θ₀) − c·ω + 预载，θ 是零件 j 相对 i 绕轴的转角
@@ -407,6 +459,11 @@ def describe(e) -> tuple[str, str]:
     if e["type"] == "force":
         return T("力"), (T("{} {}：Fx = {}，Fy = {}，Fz = {} N").format(e["body"], _fmt(e["point_mm"]), e["fx_n"], e["fy_n"], e["fz_n"])
                          + (T("，随零件转") if e.get("frame") == "body" else ""))
+    if e["type"] == "bushing":
+        k = e.get("stiffness_n_per_mm", [0, 0, 0])
+        kr = e.get("rot_stiffness_n_m_per_deg", [0, 0, 0])
+        return T("衬套"), T("{} ↔ {} {}，k = {:g} / {:g} / {:g} N/mm，kr = {:g} / {:g} / {:g} N·m/°").format(
+            e["body_i"], e["body_j"], _fmt(e["point_mm"]), *k, *kr)
     if e["type"] == "rotational_spring_damper":
         return T("扭簧"), T("{} ↔ {}，k = {:g} N·m/°，c = {:g}，θ₀ = {:g}°，预载 {:g} N·m").format(
             e["body_i"], e["body_j"], e["stiffness_n_m_per_deg"], e.get("damping_n_m_s_per_deg", 0), e.get("free_angle_deg", 0),
@@ -486,6 +543,17 @@ def edit_object(obj) -> bool:
         obj.Document.openTransaction(T("改力矩") if obj.ElementType == "torque" else T("改力"))
         obj.Direction, obj.Magnitude = App.Vector(*direction), mag
         obj.BodyFixed = e["frame"] == "body"
+    elif obj.ElementType == "bushing":
+        vals = {key: list(getattr(obj, prop)) for prop, key in MD.BUSHING_KEYS}
+        at = {"name": b["name"], "body": "", "point_mm": list(pi)}
+        vals["body_i"] = "i" if obj.PartI is not None else "ground"
+        dlg = BushingDialog(parent, obj.ElementId, at, [("i", a["name"])] if obj.PartI is not None else [], vals)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改衬套"))
+        for prop, key in MD.BUSHING_KEYS:
+            setattr(obj, prop, App.Vector(*e[key]))
     elif obj.ElementType == "rotational_spring_damper":
         here = {"id": obj.ElementId, "body_i": a["name"], "body_j": b["name"], "axis": [0, 0, 1], "point_mm": [0, 0, 0]}
         dlg = TorsionDialog(parent, obj.ElementId, [here], {"stiffness_n_m_per_deg": obj.RotStiffness,

@@ -780,6 +780,12 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
             fd = ME.ForceDialog(panel, "F1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, kind=kind)
             bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
             assert not bad, (kind, bad)
+        bd = ME.BushingDialog(panel, "bushing1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, [("c", "Crank")])
+        bad = [t for t in _fixed_texts(bd) if has_cjk(t)]                    # 0.7.6 第 5 步：衬套
+        assert not bad, bad
+        bd.show()
+        assert bd.width() <= 600, bd.width()
+        bd.close()
         td = ME.TorsionDialog(panel, "torsion1", [{"id": "Pin", "body_i": "ground", "body_j": "Link", "axis": [0, 1, 0],
                                                    "point_mm": [0, 0, 0]}])                   # 0.7.6 第 4 步：扭簧
         bad = [t for t in _fixed_texts(td) if has_cjk(t)]
@@ -1250,6 +1256,61 @@ def test_ui_torsion_spring_static_angle(gui):
         sh = panel.elem_show
         assert sh is not None and len(sh.rsprings) == 1
         assert abs(sh.rsprings[0][2][-1]) == pytest.approx(th, abs=1e-6)          # 盘簧绕紧的角 = 杆转过的角
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+def test_ui_bushing_static_deflection_each_direction(gui):
+    """0.7.6 第 5 步（对标 Adams 1.12 衬套）：发动机悬置式——钢块（100 mm 立方，7.8 kg）只靠质心处一个衬套连在机架上，
+    三个方向刚度不同（2000 / 3000 / 5000 N/mm）。重力分别朝 −x、−y、−z 做静平衡，静变形各自 = m·g/k（差 < 1e-6）"""
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_mates as MMt
+    from freecad_addon.gui import mbd_elements as ME
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("bushing")
+    frame = doc.addObject("Part::Feature", "Frame")
+    frame.Shape = Part.makeBox(200, 200, 10, App.Vector(-100, -100, -80))
+    blk = doc.addObject("Part::Feature", "Engine")
+    blk.Shape = Part.makeBox(100, 100, 100, App.Vector(-50, -50, -50))
+    _steel([frame, blk])
+    doc.recompute()
+    MMt.build_assembly(doc, [frame, blk], "Frame", [])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        body = panel.model["bodies"][0]
+        dlg = ME.BushingDialog(panel, "bushing1", {"name": "Engine", "body": body["id"], "point_mm": [0, 0, 0]},
+                               [(body["id"], "Engine")])
+        assert dlg.other.currentData() == "ground"
+        for w, v in zip(dlg.edits["stiffness_n_per_mm"], (2000, 3000, 5000), strict=True):
+            w.setText(str(v))
+        for w in dlg.edits["rot_stiffness_n_m_per_deg"]:
+            w.setText("50")
+        dlg._ok()
+        assert panel.add_element(dlg.result_element)
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "bushing1")
+        assert el.ElementType == "bushing" and not el.Shape.isNull()
+        panel._sync_elements()
+        e = next(x for x in panel.elements if x["id"] == "bushing1")
+        assert e["body_i"] == "ground" and e["stiffness_n_per_mm"] == [2000, 3000, 5000]
+        m = body["mass_kg"]
+        assert m == pytest.approx(7.8, rel=1e-6)                                  # 钢 7800 kg/m³
+        panel.kind.setCurrentIndex(panel.kind.findData("static"))
+        for gdir, axis, k in (("-x", 0, 2000.0), ("-y", 1, 3000.0), ("-z", 2, 5000.0)):
+            panel.gravity.setCurrentIndex(panel.gravity.findData(gdir))
+            assert panel.compute() is True
+            _pump(gui, lambda: not panel.busy)
+            assert panel.data is not None, panel.status.text()
+            cm = panel.data["bodies"][body["id"]]["cm_mm"][-1]
+            assert -cm[axis] == pytest.approx(m * 9.80665 / k, rel=1e-6), gdir
+            assert all(abs(cm[a]) < 1e-9 for a in range(3) if a != axis)
+            assert panel.elem_show is not None and panel.elem_show.bushings
+            panel.restore()
     finally:
         panel.close()
         App.closeDocument(doc.Name)

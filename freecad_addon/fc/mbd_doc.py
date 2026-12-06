@@ -23,9 +23,9 @@ from assist.i18n import tr as T
 
 GROUP = "问渠动力学"
 STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
-KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque", "rotational_spring_damper"]
+KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque", "rotational_spring_damper", "bushing"]
 KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副",
-              "torque": "力矩", "rotational_spring_damper": "扭簧"}
+              "torque": "力矩", "rotational_spring_damper": "扭簧", "bushing": "衬套"}
 # 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
 JOINT_TYPES = ["universal", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes"]
 JOINT_LABEL = {"universal": "万向副", "planar": "平面副", "point_on_plane": "点在面上", "point_on_line": "点在线上",
@@ -35,6 +35,7 @@ FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "
           "force": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
           "torque": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
           "rotational_spring_damper": ("PartI", "PointI", "PartJ", "AxisI", "RotStiffness", "RotDamping", "FreeAngle", "RotPreload"),
+          "bushing": ("PartI", "PointI", "PartJ", "BushK", "BushC", "BushKr", "BushCr", "BushF0", "BushT0"),
           "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
           "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction"),
           "joint": ("JointType", "PartI", "PointI", "PartJ", "AxisI", "AxisJ")}
@@ -127,6 +128,13 @@ class ElementProxy:
         _add(obj, "App::PropertyFloat", "RotDamping", "扭转阻尼 N·m·s/°", 0.0)
         _add(obj, "App::PropertyFloat", "FreeAngle", "自由角 °（零件 j 相对 i 转到这个角时扭簧不出力）", 0.0)
         _add(obj, "App::PropertyFloat", "RotPreload", "预载力矩 N·m", 0.0)
+        # 衬套（0.7.6，对标 Adams 1.12）：两零件在一点（PointI）之间六个方向的弹簧阻尼，分量沿地面坐标轴（装配好时）
+        _add(obj, "App::PropertyVector", "BushK", "衬套平移刚度 x y z，N/mm", App.Vector(0, 0, 0))
+        _add(obj, "App::PropertyVector", "BushC", "衬套平移阻尼 x y z，N·s/mm", App.Vector(0, 0, 0))
+        _add(obj, "App::PropertyVector", "BushKr", "衬套转动刚度 x y z，N·m/°", App.Vector(0, 0, 0))
+        _add(obj, "App::PropertyVector", "BushCr", "衬套转动阻尼 x y z，N·m·s/°", App.Vector(0, 0, 0))
+        _add(obj, "App::PropertyVector", "BushF0", "衬套预载力 x y z，N", App.Vector(0, 0, 0))
+        _add(obj, "App::PropertyVector", "BushT0", "衬套预载力矩 x y z，N·m", App.Vector(0, 0, 0))
         _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 2.2)
         _add(obj, "App::PropertyFloat", "Penetration", "接触阻尼加满的穿透深度 mm", 0.1)
         _add(obj, "App::PropertyFloat", "Friction", "接触摩擦系数（0 = 不计）", 0.0)
@@ -210,7 +218,7 @@ class ElementVP(_VP):
         super().attach(vobj)
         colors = {"spring_damper": (0.10, 0.65, 0.25), "force": (0.15, 0.35, 0.95), "point_distance": (0.55, 0.55, 0.55),
                   "contact": (0.90, 0.45, 0.10), "joint": (0.55, 0.20, 0.75), "torque": (0.15, 0.35, 0.95),
-                  "rotational_spring_damper": (0.10, 0.65, 0.25)}
+                  "rotational_spring_damper": (0.10, 0.65, 0.25), "bushing": (0.80, 0.55, 0.10)}
         try:
             vobj.LineColor = colors.get(vobj.Object.ElementType, (0.3, 0.3, 0.3))
             vobj.PointColor = vobj.LineColor
@@ -222,7 +230,7 @@ class ElementVP(_VP):
         self.icon = {"spring_damper": "wq-mbd-spring.svg", "force": "wq-mbd-force.svg",
                      "point_distance": "wq-mbd-measure.svg", "contact": "wq-mbd-contact.svg",
                      "joint": "wq-mbd-joint.svg", "torque": "wq-mbd-torque.svg",
-                     "rotational_spring_damper": "wq-mbd-torsion.svg"}.get(
+                     "rotational_spring_damper": "wq-mbd-torsion.svg", "bushing": "wq-mbd-bushing.svg"}.get(
             getattr(self.Object, "ElementType", ""), "wq-mbd.svg")
         return super().getIcon()
 
@@ -337,6 +345,25 @@ def joint_symbol(jtype, p, ai, aj, s):
         aj.normalize()
         return [("i", [p - ai * s, p + ai * s]), ("j", [p - aj * s, p + aj * s])]
     return []
+
+
+BUSHING_KEYS = (("BushK", "stiffness_n_per_mm"), ("BushC", "damping_n_s_per_mm"), ("BushKr", "rot_stiffness_n_m_per_deg"),
+                ("BushCr", "rot_damping_n_m_s_per_deg"), ("BushF0", "preload_n"), ("BushT0", "preload_n_m"))
+BUSHING_CIRCLE = 24
+
+
+def bushing_symbol(p, s):
+    """衬套的三维符号（0.7.6，对标 Adams 衬套图标）：轴沿 z、半径 s、高 1.6s 的小圆柱线框 → [折线点列]（上下两圈 + 四根母线）"""
+    p = App.Vector(*p)
+    h = 0.8 * s
+
+    def ring(z):
+        return [p + App.Vector(s * math.cos(2 * math.pi * k / BUSHING_CIRCLE), s * math.sin(2 * math.pi * k / BUSHING_CIRCLE), z)
+                for k in range(BUSHING_CIRCLE + 1)]
+
+    lines = [[p + App.Vector(s * math.cos(a), s * math.sin(a), -h), p + App.Vector(s * math.cos(a), s * math.sin(a), h)]
+             for a in (0, math.pi / 2, math.pi, 1.5 * math.pi)]
+    return [ring(-h), ring(h)] + lines
 
 
 SPIRAL_PTS, SPIRAL_TURNS = 120, 3.0
@@ -463,6 +490,13 @@ def add_element(study, e: dict, model: dict):
         mag, d = _split_force(comps)
         o.Direction, o.Magnitude = App.Vector(*d), mag
         o.BodyFixed = e.get("frame") == "body"
+    elif e["type"] == "bushing":                         # 衬套（0.7.6）：构件用模型 id，点用地面系
+        o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
+        if o.PartI is None and o.PartJ is None:
+            raise ValueError(T("衬套两边不能都是机架"))
+        o.PointI = _local(o.PartI, e["point_mm"])
+        for prop, key in BUSHING_KEYS:
+            setattr(o, prop, App.Vector(*e.get(key, [0.0, 0.0, 0.0])))
     elif e["type"] == "rotational_spring_damper":      # 扭簧（0.7.6）：构件用模型 id；point_mm 只用来画盘簧
         o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
         if o.PartI is None and o.PartJ is None:
@@ -564,6 +598,13 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
             out.append({"id": o.ElementId + "_rate", "type": "point_distance_rate", **base})
         elif o.ElementType == "contact":
             out.append(contact_element(o, body))
+        elif o.ElementType == "bushing":
+            b = {"id": o.ElementId, "type": "bushing", "body_i": body(part_i), "body_j": body(part_j), "point_mm": list(pi)}
+            for prop, key in BUSHING_KEYS:
+                v = getattr(o, prop)
+                if v.Length > 0 or key.startswith(("stiffness", "rot_stiffness")):
+                    b[key] = [v.x, v.y, v.z]
+            out.append(b)
         elif o.ElementType == "rotational_spring_damper":
             a = _global_dir(o.PartI, o.AxisI)
             out.append({"id": o.ElementId, "type": "rotational_spring_damper", "body_i": body(part_i), "body_j": body(part_j),
@@ -739,6 +780,11 @@ def element_shape(obj):
         for a, b in arrow(pi, obj.Direction, 0.15 * size):
             if (b - a).Length > 1e-9:
                 edges.append(Part.LineSegment(a, b).toShape())
+    elif obj.ElementType == "bushing":                    # 小圆柱（轴沿 z）
+        pts_list = bushing_symbol(pi, 0.03 * _model_size(obj))
+        for pts in pts_list:
+            edges += [Part.LineSegment(a, b).toShape() for a, b in itertools.pairwise(pts) if (b - a).Length > 1e-9]
+        return Part.Compound(edges + [Part.Vertex(pi)]) if edges else Part.Shape()
     elif obj.ElementType == "rotational_spring_damper":   # 盘簧（平面螺线）
         c = _global(obj.PartI, obj.PointI)
         pts = torsion_spiral(c, _global_dir(obj.PartI, obj.AxisI), 0.05 * _model_size(obj))
