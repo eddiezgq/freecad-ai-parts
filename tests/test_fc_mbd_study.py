@@ -768,6 +768,14 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
         dlg = ME.MarkerDialog(panel, "M1", [("Punch", "Punch")])
         bad = [t for t in _fixed_texts(dlg) if has_cjk(t)]
         assert not bad, bad
+        for k in range(6):                                                  # 0.7.6 加运动副对话框，每种类型的说明都查
+            jd = ME.JointDialog(panel, "J1", [("Punch", "Punch")])
+            jd.kind.setCurrentIndex(k)
+            bad = [t for t in _fixed_texts(jd) if has_cjk(t)]
+            assert not bad, (k, bad)
+            jd.show()
+            assert jd.width() <= 600, jd.width()
+            jd.close()
         dlg.show()
         assert dlg.width() <= 600, dlg.width()
         dlg.close()
@@ -855,4 +863,129 @@ def test_marker_axes_drawn_on_top_and_hide_with_marker(gui):
         m.ViewObject.Visibility = True
         assert vp.on_top.whichChild.getValue() == 0
     finally:
+        App.closeDocument(doc.Name)
+
+
+def _cardan_doc(name, beta_deg=30.0):
+    """万向节传动轴（0.7.6 标准题）：机架 + 两根轴（Ø20，长 90 mm），输入轴沿 x，输出轴和它夹 β；各用 FreeCAD 转动副挂在机架上。
+    十字轴中心在原点。返回 (doc, assembly, 输入轴, 输出轴, 输出轴方向)"""
+    import math
+
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import mbd_mates as MMt
+
+    b = math.radians(beta_deg)
+    ax2 = App.Vector(math.cos(b), math.sin(b), 0)
+    doc = App.newDocument(name)
+    frame = doc.addObject("Part::Feature", "Frame")
+    frame.Shape = Part.makeBox(40, 40, 10, App.Vector(-20, -20, -80))
+    s1 = doc.addObject("Part::Feature", "ShaftIn")
+    s1.Shape = Part.makeCylinder(10, 90, App.Vector(-100, 0, 0), App.Vector(1, 0, 0))
+    s2 = doc.addObject("Part::Feature", "ShaftOut")
+    s2.Shape = Part.makeCylinder(10, 90, ax2 * 10, ax2)
+    _steel([frame, s1, s2])
+    doc.recompute()
+    asm = MMt.build_assembly(doc, [frame, s1, s2], "Frame", [
+        {"part1": "Frame", "part2": "ShaftIn", "type": "revolute", "name": "BearingIn", "axis": [1, 0, 0], "point_mm": [-55, 0, 0]},
+        {"part1": "Frame", "part2": "ShaftOut", "type": "revolute", "name": "BearingOut", "axis": list(ax2),
+         "point_mm": list(ax2 * 55)}])
+    return doc, asm, s1, s2, ax2
+
+
+def test_ui_universal_joint_cardan_speed_ratio(gui, tmp_path):
+    """0.7.6 第 1 步（对标 Adams 1.4 万向副）：界面里加万向副，输入轴匀速，输出轴角速度在 ω·cosβ 和 ω/cosβ 之间波动；
+    三维符号跟着零件转；存盘重开还在、双击能改"""
+    import math
+
+    import FreeCAD as App
+    import numpy as np
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    beta = 30.0
+    doc, _asm, _s1, _s2, ax2 = _cardan_doc("cardan", beta)
+    panel = MbdAssemblyPanel()
+    path = tmp_path / "cardan.FCStd"
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        assert panel.add_element({"id": "U1", "type": "joint", "joint_type": "universal", "part_i": "ShaftIn",
+                                  "part_j": "ShaftOut", "point_mm": [0, 0, 0], "axis_i": [0, 1, 0], "axis_j": [0, 0, 1]})
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "U1")
+        assert el.ElementType == "joint" and el.JointType == "universal" and el.Label == "万向副 U1"
+        assert not el.Shape.isNull() and len(el.Shape.Edges) >= 4                     # 三维符号
+        row = next(i for i in range(panel.elems.rowCount()) if panel.elems.item(i, 0).text() == "U1")
+        assert panel.elems.item(row, 1).text() == "万向副"
+        bodies = {b["id"]: b.get("source", "") for b in panel.model["bodies"]}
+        drive = next(j["id"] for j in panel.model["joints"] if j["type"] == "revolute" and "ShaftIn" in bodies.get(j["body_j"], ""))
+        assert panel.set_drive(drive, "speed", 60)                                    # 60 rpm = 360°/s
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("1")
+        panel.steps.setText("360")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        out = next(b for b in panel.model["bodies"] if "ShaftOut" in b.get("source", ""))["id"]
+        w2 = np.array(panel.data["bodies"][out]["w_deg_s"]) @ np.array([ax2.x, ax2.y, ax2.z])
+        ratio = np.abs(w2) / 360.0
+        b = math.radians(beta)
+        assert ratio.max() == pytest.approx(1 / math.cos(b), rel=1e-4)
+        assert ratio.min() == pytest.approx(math.cos(b), rel=1e-4)
+        assert panel.elem_show is not None and panel.elem_show.joints                # 动画时符号由 ElementShow 跟着零件画
+        panel.slider.setValue(90)
+        gui.processEvents()
+        panel.restore()
+        doc.saveAs(str(path))
+        App.closeDocument(doc.Name)
+        doc = App.openDocument(str(path))
+        st = next(o for o in doc.Objects if MD.is_study(o))
+        el2 = next(o for o in MD.elements(st) if o.ElementId == "U1")
+        c, ai, aj = MD.joint_axes(el2)
+        assert el2.JointType == "universal" and c.isEqual(App.Vector(0, 0, 0), 1e-9)
+        assert ai.isEqual(App.Vector(0, 1, 0), 1e-9) and aj.isEqual(App.Vector(0, 0, 1), 1e-9)
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+@pytest.mark.parametrize(("jtype", "extra", "dofs"), [
+    ("planar", {"axis": [0, 0, 1]}, 3), ("point_on_plane", {"axis": [0, 0, 1]}, 5), ("point_on_line", {"axis": [1, 0, 0]}, 4),
+    ("parallel_axes", {"axis": [1, 0, 0]}, 4), ("perpendicular_axes", {"axis_i": [1, 0, 0], "axis_j": [0, 1, 0]}, 5)])
+def test_ui_primitive_joints_export_and_free_dofs(gui, jtype, extra, dofs):
+    """0.7.6 第 1 步（对标 Adams 1.5 基本副、1.4 平面副）：界面加的运动副进求解模型，自由度对（零件只受这一个约束）"""
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.core import mbd_study as ST
+    from freecad_addon.fc import mbd_mates as MMt
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("prim_" + jtype)
+    frame = doc.addObject("Part::Feature", "Frame")
+    frame.Shape = Part.makeBox(100, 100, 10, App.Vector(-50, -50, -10))
+    blk = doc.addObject("Part::Feature", "Block")
+    blk.Shape = Part.makeBox(20, 20, 20, App.Vector(-10, -10, 0))
+    _steel([frame, blk])
+    doc.recompute()
+    MMt.build_assembly(doc, [frame, blk], "Frame", [])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        assert panel.add_element({"id": "P1", "type": "joint", "joint_type": jtype, "part_i": "Frame", "part_j": "Block",
+                                  "point_mm": [0, 0, 0], **extra})
+        panel._sync_elements()
+        model, _ = ST.make_model(panel.assembly, [], {"type": "dynamic", "end_time_s": 0.1}, elements=panel.elements)
+        j = next(x for x in model["joints"] if x["id"] == "P1")
+        assert j["type"] == jtype and j["point_mm"] == pytest.approx([0, 0, 0])
+        from analysis.mbd.dae.run import run_model
+
+        model["gravity_mm_s2"] = [0, 0, 0]
+        model["analysis"] = {"type": "dynamic", "end_time_s": 0.01, "output_steps": 2}
+        d, _ = run_model(model)
+        v = next(x for x in d["verification"] if x["key"] == "dof")
+        assert v["value"] == dofs and v["redundant"] == 0
+    finally:
+        panel.close()
         App.closeDocument(doc.Name)

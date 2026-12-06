@@ -200,6 +200,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
         self.add_contact.setToolTip("先在三维视图里点两个零件（零件上任意一处，按住 Ctrl 点第二个）：两个实体之间的接触（对标 Adams Impact）")
+        self.add_joint = QtWidgets.QPushButton("加运动副…")
+        self.add_joint.setToolTip("FreeCAD 关节里没有的运动副（对标 Adams）：万向、平面，点在面上、点在线上、轴平行、轴垂直。"
+                                  "先选零件 i 上的面 / 圆边 / 直边（定中心和轴），再按住 Ctrl 选零件 j 上的")
         self.add_marker = QtWidgets.QPushButton("加标记点…")
         self.add_marker.setToolTip("零件上的点和坐标系（对标 Adams Marker），跟着零件动；弹簧、力、测量、轨迹线可以挂在上面。"
                                    "先选一个顶点、面或圆边（不选就自己填坐标）")
@@ -207,7 +210,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_marker, self.part_props, self.del_elem):
+        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+                  self.part_props, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
         form = QtWidgets.QFormLayout()
@@ -404,6 +408,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
+        self.add_joint.clicked.connect(lambda *_: self._add_joint())
         self.part_props.clicked.connect(lambda *_: self._part_props())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
@@ -1158,6 +1163,27 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if dlg.exec() and dlg.result_element:
             self.add_element(dlg.result_element)
 
+    def _add_joint(self):
+        """选中的面 / 边 / 顶点 → 运动副对话框（0.7.6，对标 Adams 1.4、1.5）。第一个选中的定零件 i、中心和轴 i，
+        第二个定零件 j 和轴 j（万向副、轴垂直用）"""
+        from freecad_addon.fc import mbd_pick as MP
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.assembly is None or self.model is None:
+            self.status.setText(T("先点“用当前文档的装配体”"))
+            return
+        items = [x for x in MP.picks(self.assembly) if self.doc.getObject(x["member"]) is not None]
+        pre = {}
+        if items:
+            a = items[0]
+            pre.update(part_i=a["member"], point_mm=a["point_mm"], axis_i=a.get("normal") or a.get("dir"))
+        b = next((x for x in items[1:] if x["member"] != pre.get("part_i")), None)
+        if b is not None:
+            pre.update(part_j=b["member"], axis_j=b.get("normal") or b.get("dir"))
+        dlg = ME.JointDialog(self, self._next_id("J"), ME._assembly_parts(self.assembly), pre)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
     def _delete_element(self):
         names = {self.elems.item(i.row(), 0).data(QtCore.Qt.UserRole) for i in self.elems.selectedIndexes()}
         if not names or self.doc is None:
@@ -1459,11 +1485,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         else:
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
-            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])) or \
+            ui_joints = {e["id"] for e in self.elements if e["type"] == "joint"}
+            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])) or ui_joints or \
                     any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()):
                 from freecad_addon.gui import mbd_viz
 
-                self.elem_show = mbd_viz.ElementShow(self.model, self.data)     # 弹簧、外加力的图形（0.7.2）
+                self.elem_show = mbd_viz.ElementShow(self.model, self.data, ui_joints)  # 弹簧、外加力、运动副的图形
                 self.elem_show.apply(0)
                 self._hide_static()
             self._set_anim(self.animator.frames > 1)
@@ -2102,7 +2129,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
         for o in MD.elements(self.study) if self.study is not None else []:
             vo = getattr(o, "ViewObject", None)
-            if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force"):
+            if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force", "joint"):
                 vo.Visibility = False
                 self._hidden.append(o)
 
