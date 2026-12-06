@@ -127,3 +127,18 @@ def test_conditional_limit_that_does_not_apply_is_reported():
             c["params"]["max_load_n"]["when"] = {"pressure_mpa": 6.0}
     r = run(prob, stiffness_spread=SPREAD, rigid_workpiece=RIGID)["F9 受力"]
     assert any(x.status == UNKNOWN and "F9 没核" in x.message for x in r.findings)
+
+
+def test_deformation_adds_to_the_f7_budget():
+    """定位 0.01 + 让刀 0.03 + 回弹 0.005 = 0.045 mm，公差 0.05：超过 1/3 提醒；让刀 0.06 时不通过；
+    有限元可信度没过：变形当缺，定位误差 0.01 不超公差，判 unknown"""
+    from engine.fixture.f9 import deformation_findings
+    from engine.result import WARN
+
+    f = deformation_findings("散热片顶面", 0.05, 0.01, 0.03, -0.005, True)[0]
+    assert f.status == WARN and f.measured == pytest.approx(0.045)
+    assert deformation_findings("散热片顶面", 0.05, 0.01, 0.06, 0.0, True)[0].status == FAIL
+    f = deformation_findings("散热片顶面", 0.05, 0.01, 0.06, 0.0, False)[0]
+    assert f.status == UNKNOWN and "可信度" in f.message
+    assert deformation_findings("散热片顶面", 0.05, 0.002, 0.004, 0.004, True)[0].status == PASS
+    assert deformation_findings("散热片顶面", 0.05, None, 0.08, 0.0, True)[0].status == FAIL     # 缺定位误差，变形已超公差

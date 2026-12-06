@@ -99,7 +99,8 @@ def validate(study: dict) -> None:
             raise StudyInvalid("附加质量不能与离心载荷用在同一个实体上（ADR-0093 补充十）")
 
 
-CASED = ("force", "pressure", "torque", "moment", "gravity", "centrifugal", "remote_load", "bearing_load", "temperature")
+CASED = ("force", "pressure", "torque", "moment", "gravity", "centrifugal", "remote_load", "bearing_load", "temperature",
+         "patch_force")
 
 
 def _validate_cases(study: dict) -> None:
@@ -233,6 +234,11 @@ def internal_loads(study: dict) -> list[dict]:
             d["axis"] = _axis(x["axis"])
         elif t == "temperature":
             d["delta_t_k"] = float(x["delta_t_k"])
+        elif t == "point_spring":                         # ADR-0184
+            d.update({k: x[k] for k in ("name", "point_mm", "direction", "radius_mm", "normal_stiffness_n_per_mm",
+                                        "tangential_stiffness_n_per_mm", "preload_n", "compression_only") if k in x})
+        elif t == "patch_force":
+            d.update({k: x[k] for k in ("name", "point_mm", "radius_mm", "vector_n") if k in x})
         out.append(d)
     return out
 
