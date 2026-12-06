@@ -26,7 +26,7 @@ def _one(study: dict, ccx: str, mu, clamp_loads, size: float | None):
     if size is not None:
         st.setdefault("mesh", {})["size_mm"] = float(size)
     clamp = FC.solve(st, ccx, mu, clamp_loads, only_loads=set(clamp_loads))
-    full = FC.solve(st, ccx, mu, clamp_loads)
+    full = FC.solve(st, ccx, mu, clamp_loads, start=clamp if clamp.get("status") == "ok" else None)  # 先夹紧、再切削
     return clamp, full
 
 

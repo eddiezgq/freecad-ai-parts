@@ -79,10 +79,11 @@ def _check_input(study: dict) -> dict:
 
 
 def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads: set[str] | frozenset = frozenset(),
-          only_loads: set[str] | None = None) -> dict:
+          only_loads: set[str] | None = None, start: dict | None = None) -> dict:
     """study：只有一个实体、只有线弹性小变形静力步的算例；mu：{点名: 摩擦系数}，没给的点切向弹簧照挂、不核摩擦；
     clamp_loads：锁住前就有的片上的力（夹紧力）的名字；only_loads：只加这几个片上的力（网格照旧，用来算“只夹紧”的状态，
-    与全部载荷的结果用 difference 相减得切削引起的增量）。输入错、资源不够照常抛异常；算不出、平衡不过、不收敛用 status 报"""
+    与全部载荷的结果用 difference 相减得切削引起的增量）；start：从上一个结果（同一算例的点）的去点、滑移量接着算——
+    先只夹紧、再加切削力时把夹紧的结果传进来，摩擦按这个加载顺序走，也少算几轮。输入错、资源不够照常抛异常；算不出、平衡不过、不收敛用 status 报"""
     pts = _check_input(study)
     mu = mu or {}
     mats = _mats(study)
@@ -96,8 +97,10 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
     pre = {n for n, x in pts.items() if x.get("preload_n")}
     scale = sum(float(np.linalg.norm(x["vector_n"])) for x in base.get("loads", []) if x["type"] == "patch_force") + \
         sum(abs(float(pts[n]["preload_n"])) for n in pre)
-    removed: set[str] = set()
-    slip: dict[str, np.ndarray] = {}                                # 各点的滑移量 s（切平面内，mm）
+    removed: set[str] = set(start.get("removed", ())) if start else set()
+    slip: dict[str, np.ndarray] = {n: np.asarray(v, float) for n, v in (start.get("slip") or {}).items()
+                                   if n in pts} if start else {}  # 各点的滑移量 s（切平面内，mm）
+    removed &= set(pts)
     hist: list[dict] = []
     seen: dict = {}
     prev = ()
@@ -139,6 +142,7 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
     bals = [trust.balance(st.get("balance")) for st in runs]
     bal = next((b for b in bals if b["verdict"] != trust.PASS), bals[0])
     out = {"status": "ok", "points": totals, "removed": sorted(removed), "sliding": sliding, "rounds": hist,
+           "slip": {n: [float(x) for x in v] for n, v in sorted(slip.items())},
            "surface": surf, "balance": bal, "mesh_quality": trust.mesh_quality(runs[0].get("mesh_quality")),
            "mesh_size_mm": runs[0].get("mesh_size_mm"),
            "coarse": sorted(n for n, t in totals.items() if t.get("coarse")),
