@@ -20,6 +20,20 @@ def _prop(obj, name: str, value: str) -> None:
     setattr(obj, name, value)
 
 
+def _nearest(X: np.ndarray, Q: np.ndarray) -> np.ndarray:
+    """Q 每一点在 X 里最近点的下标（有 scipy 用 KD 树，没有就分块暴力找）"""
+    try:
+        from scipy.spatial import cKDTree
+
+        return cKDTree(X).query(Q)[1]
+    except ImportError:
+        out = np.empty(len(Q), int)
+        for i in range(0, len(Q), 512):
+            d = ((Q[i:i + 512, None, :] - X[None, :, :]) ** 2).sum(axis=2)
+            out[i:i + 512] = d.argmin(axis=1)
+        return out
+
+
 def show(doc, surface: dict, normal, *, name: str = "F9_deformation", scale: float = 1.0, vmax: float | None = None,
          notes: dict[str, str] | None = None):
     """建一个着色网格对象并返回它。scale：变形放大倍数（只影响显示）；vmax：色标的端点（mm），不给取最大值"""
@@ -34,9 +48,9 @@ def show(doc, surface: dict, normal, *, name: str = "F9_deformation", scale: flo
     obj = doc.addObject("Mesh::Feature", name)
     obj.Mesh = m
     un = U @ np.asarray(normal, float)
-    # Mesh 合并重合的顶点：按合并后的顶点位置找回原节点，取那个节点的值
-    idx = {tuple(np.round(X[i], 6)): i for i in range(len(X))}
-    vals = [un[idx.get(tuple(np.round([p.x, p.y, p.z], 6)), 0)] for p in m.Points]
+    # Mesh 合并重合的顶点、坐标按单精度存：按合并后的顶点位置找回最近的原节点，取那个节点的值
+    #（按四舍五入的坐标查表会因单精度对不上、落到默认节点，颜色成斑）
+    vals = un[_nearest(X, np.array([[p.x, p.y, p.z] for p in m.Points], float))] if len(X) else []
     obj.addProperty("App::PropertyColorList", "VertexColors", T("零件库结论"), T("按沿加工面法向的位移着色"))
     obj.VertexColors = diverging(vals, vmax)
     _prop(obj, "DeformationScale", f"×{scale:g}")
