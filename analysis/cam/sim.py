@@ -1699,14 +1699,18 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             else:
                 zt = z if cone is None else z + np.maximum(np.sqrt(rho2) - cone[0], 0.0) / cone[1]   # 倒角刀：锥面
             hit = msk & (sub > zt)
+            # 切深、切下截面积只量刀具圆盘里离刀沿超过 tol 的格（ADR-0184）：格心正好落在零件面上的那一格，刀沿只“擦”到
+            # 圆弧拟合、弦高留下的零点几微米，按格却算整格高——型腔竖角里 R2.5 报 2.86 mm，三维 dexel 实切 0.33 mm。去料照样按整个圆盘
+            core = msk if (pre is not None or R <= 2 * tol) else (rho2 <= (R - tol) ** 2)
+            hc = hit & core
             if pre is not None:
                 ref = pre[2][a0 - pre[0]:a1 - pre[0], b0 - pre[1]:b1 - pre[1]]
                 hr = msk & (ref > zt)
                 if hr.any():
                     worst = max(worst, float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max()))
             if hit.any():
-                if pre is None:
-                    worst = max(worst, float((sub[hit] - zt[hit] if (cone is not None or ball) else sub[hit] - z).max()))
+                if pre is None and hc.any():
+                    worst = max(worst, float((sub[hc] - zt[hc] if (cone is not None or ball) else sub[hc] - z).max()))
                 if fwd is not None and (hit & (sub - z > 0.005)).any():
                     u = (x + rx - xmin) / h - 0.5               # 双线性：四个格心的“有料”按距离加权，过半算有料（边界估到格内）
                     v = (y + ry - ymin) / h - 0.5
@@ -1729,8 +1733,8 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                         phi_at = (float(x), float(y), float(z))
                     phis.append(phi)
                 newz = zt[hit] if (cone is not None or ball) else z
-                if mv["t"] != "rapid":
-                    vol += float(np.sum(sub[hit] - newz)) * h * h
+                if mv["t"] != "rapid" and hc.any():
+                    vol += float(np.sum(sub[hc] - (zt[hc] if (cone is not None or ball) else z))) * h * h
                 sub[hit] = newz
                 S[a0:a1, b0:b1][hit] = cum
             if tl.get("kind") == "drill" and cone is None and mv["t"] != "rapid":
