@@ -23,15 +23,17 @@ from assist.i18n import tr as T
 
 GROUP = "问渠动力学"
 STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
-KINDS = ["spring_damper", "force", "point_distance", "contact", "joint"]
-KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副"}
+KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque"]
+KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副",
+              "torque": "力矩"}
 # 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
 JOINT_TYPES = ["universal", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes"]
 JOINT_LABEL = {"universal": "万向副", "planar": "平面副", "point_on_plane": "点在面上", "point_on_line": "点在线上",
                "parallel_axes": "轴平行", "perpendicular_axes": "轴垂直"}
 TWO_AXES = ("universal", "perpendicular_axes")         # 这两种要 axis_i、axis_j，其余要 axis
 FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "Damping", "FreeLength", "Preload"),
-          "force": ("PartI", "PointI", "Direction", "Magnitude"),
+          "force": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
+          "torque": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
           "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
           "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction"),
           "joint": ("JointType", "PartI", "PointI", "PartJ", "AxisI", "AxisJ")}
@@ -117,6 +119,8 @@ class ElementProxy:
         _add(obj, "App::PropertyFloat", "Preload", "弹簧预载 N", 0.0)
         _add(obj, "App::PropertyVector", "Direction", "力的方向（地面系，单位向量）", App.Vector(0, 0, -1))
         _add(obj, "App::PropertyString", "Magnitude", "力的大小 N：数或函数（STEP、sin…，可用 time 和测量量）", "0")
+        # 0.7.6（对标 Adams 1.10）：力 / 力矩的方向随零件转（模型文件 frame = body）；力矩的大小 N·m、方向是转轴
+        _add(obj, "App::PropertyBool", "BodyFixed", "方向随零件转（不勾 = 地面系里方向不变）", False)
         _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 2.2)
         _add(obj, "App::PropertyFloat", "Penetration", "接触阻尼加满的穿透深度 mm", 0.1)
         _add(obj, "App::PropertyFloat", "Friction", "接触摩擦系数（0 = 不计）", 0.0)
@@ -199,7 +203,7 @@ class ElementVP(_VP):
     def attach(self, vobj):
         super().attach(vobj)
         colors = {"spring_damper": (0.10, 0.65, 0.25), "force": (0.15, 0.35, 0.95), "point_distance": (0.55, 0.55, 0.55),
-                  "contact": (0.90, 0.45, 0.10), "joint": (0.55, 0.20, 0.75)}
+                  "contact": (0.90, 0.45, 0.10), "joint": (0.55, 0.20, 0.75), "torque": (0.15, 0.35, 0.95)}
         try:
             vobj.LineColor = colors.get(vobj.Object.ElementType, (0.3, 0.3, 0.3))
             vobj.PointColor = vobj.LineColor
@@ -210,7 +214,7 @@ class ElementVP(_VP):
     def getIcon(self):
         self.icon = {"spring_damper": "wq-mbd-spring.svg", "force": "wq-mbd-force.svg",
                      "point_distance": "wq-mbd-measure.svg", "contact": "wq-mbd-contact.svg",
-                     "joint": "wq-mbd-joint.svg"}.get(
+                     "joint": "wq-mbd-joint.svg", "torque": "wq-mbd-torque.svg"}.get(
             getattr(self.Object, "ElementType", ""), "wq-mbd.svg")
         return super().getIcon()
 
@@ -416,6 +420,14 @@ def add_element(study, e: dict, model: dict):
         comps = [e.get(k, 0.0) for k in ("fx_n", "fy_n", "fz_n")]
         mag, d = _split_force(comps)
         o.Direction, o.Magnitude = App.Vector(*d), mag
+        o.BodyFixed = e.get("frame") == "body"
+    elif e["type"] == "torque":                          # 0.7.6：力矩（point_mm 只用来画符号，模型文件里没有）
+        o.PartI = _part(asm, e["body"], model)
+        o.PointI = _local(o.PartI, e.get("point_mm") or next(b["cm_mm"] for b in model["bodies"] if b["id"] == e["body"]))
+        comps = [e.get(k, 0.0) for k in ("tx_n_m", "ty_n_m", "tz_n_m")]
+        mag, d = _split_force(comps)
+        o.Direction, o.Magnitude = App.Vector(*d), mag
+        o.BodyFixed = e.get("frame") == "body"
     elif e["type"] == "joint":                           # 运动副对话框给零件对象名和地面系的点、轴（0.7.6）
         if e["joint_type"] not in JOINT_TYPES:
             raise ValueError(T("不认识的运动副类型 {}").format(e["joint_type"]))
@@ -483,7 +495,7 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
             out.append({"id": o.ElementId, "type": "spring_damper", "body_i": body(part_i), "point_i_mm": list(pi),
                         "body_j": body(part_j), "point_j_mm": list(pj), "stiffness_n_per_mm": o.Stiffness,
                         "damping_n_s_per_mm": o.Damping, "free_length_mm": o.FreeLength, "preload_n": o.Preload})
-        elif o.ElementType == "force":
+        elif o.ElementType in ("force", "torque"):
             d = App.Vector(o.Direction)
             if d.Length < 1e-12:
                 raise ValueError(T("力 {} 的方向是零向量").format(o.ElementId))
@@ -493,8 +505,14 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
                 comps = [v * d.x, v * d.y, v * d.z]
             except ValueError:
                 comps = [0.0 if abs(x) < 1e-15 else f"({o.Magnitude})*({x:.12g})" for x in (d.x, d.y, d.z)]
-            out.append({"id": o.ElementId, "type": "force", "body": body(part_i), "point_mm": list(pi), "frame": "ground",
-                        "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]})
+            # 构件坐标系在 t = 0 与地面系同向（schema），所以随零件转时分量照样写装配好时的地面方向
+            frame = "body" if getattr(o, "BodyFixed", False) else "ground"
+            if o.ElementType == "force":
+                out.append({"id": o.ElementId, "type": "force", "body": body(part_i), "point_mm": list(pi), "frame": frame,
+                            "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]})
+            else:
+                out.append({"id": o.ElementId, "type": "torque", "body": body(part_i), "frame": frame,
+                            "tx_n_m": comps[0], "ty_n_m": comps[1], "tz_n_m": comps[2]})
         elif o.ElementType == "point_distance":
             base = {"body_i": body(part_i), "point_i_mm": list(pi), "body_j": body(part_j), "point_j_mm": list(pj)}
             out.append({"id": o.ElementId, "type": "point_distance", **base})
@@ -671,6 +689,10 @@ def element_shape(obj):
         for a, b in arrow(pi, obj.Direction, 0.15 * size):
             if (b - a).Length > 1e-9:
                 edges.append(Part.LineSegment(a, b).toShape())
+    elif obj.ElementType == "torque":                     # 绕方向转的弧形箭头（右手定则）
+        pts = friction_arrow("revolute", pi, obj.Direction, 1.0, 1.0, 0.06 * _model_size(obj))
+        edges = [Part.LineSegment(a, b).toShape() for a, b in itertools.pairwise(pts) if (b - a).Length > 1e-9]
+        return Part.Compound(edges + [Part.Vertex(pi)]) if edges else Part.Shape()
     elif obj.ElementType == "point_distance":
         if (pj - pi).Length > 1e-9:
             edges.append(Part.LineSegment(pi, pj).toShape())

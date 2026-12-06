@@ -216,6 +216,16 @@ class ElementShow:
                 sep, coords = self._line(coin, (0.55, 0.2, 0.75), len(pts))
                 self.joints.append((j["body_" + side], [list(p) for p in pts], coords))
                 self.root.addChild(sep)
+        # 力矩（0.7.6，对标 Adams 1.10）：绕力矩方向的蓝色弧形箭头，画在零件质心，张角按大小
+        self.torques = []
+        for f in model.get("forces", []):
+            if f["type"] != "torque" or f["id"] not in fe:
+                continue
+            tv = fe[f["id"]]["torque_n_m"]
+            tmax = max([0.0] + [math.sqrt(sum(x * x for x in v)) for v in tv])
+            sep, coords = self._line(coin, (0.1, 0.3, 0.9), MD.FRICTION_PTS)
+            self.torques.append((f, tv, tmax, coords))
+            self.root.addChild(sep)
         # 运动副摩擦（0.7.6，对标 Adams 1.7）：转动副画橙色弧形箭头（张角按摩擦力矩大小、转向按正负），移动副画直箭头
         self.size = size
         self.frics = []
@@ -256,6 +266,20 @@ class ElementShow:
         self.view = _view()
         if self.view is not None:
             self.view.getSceneGraph().addChild(self.root)
+
+    def _apply_torques(self, k):
+        from freecad_addon.fc import mbd_doc as MD
+
+        for f, tv, tmax, coords in self.torques:
+            b = self.data["bodies"].get(f["body"])
+            if b is None:
+                continue
+            c = b["cm_mm"][k]
+            t = tv[k] if k < len(tv) else [0.0, 0.0, 0.0]
+            n = math.sqrt(sum(x * x for x in t))
+            axis = [x / n for x in t] if n > 1e-12 else [0.0, 0.0, 1.0]
+            pts = MD.friction_arrow("revolute", c, axis, n, tmax, 0.08 * self.size)
+            coords.point.setValues(0, len(pts), [[p.x, p.y, p.z] for p in pts])
 
     def _apply_frictions(self, k):
         from freecad_addon.fc import mbd_doc as MD
@@ -331,6 +355,7 @@ class ElementShow:
 
         self._apply_contacts(k)
         self._apply_frictions(k)
+        self._apply_torques(k)
         for bid, pts, coords in self.joints:
             q = [body_point(self.model, self.data, bid, p, k) for p in pts]
             coords.point.setValues(0, len(q), [[v.x, v.y, v.z] for v in q])
