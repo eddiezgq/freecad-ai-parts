@@ -283,6 +283,14 @@ def describe(e) -> tuple[str, str]:
         return T("测量：点距离"), f"{e['body_i']} {_fmt(e['point_i_mm'])} ↔ {e['body_j']} {_fmt(e['point_j_mm'])}"
     if e["type"] == "point_distance_rate":
         return T("测量：距离变化率"), f"{e['body_i']} ↔ {e['body_j']}"
+    if e["type"] == "joint":
+        from freecad_addon.fc import mbd_doc as MD
+
+        j = e["joint"]
+        axes = (T("，{} {}，{} {}").format(T("轴 i"), _fmt(j["axis_i"]), T("轴 j"), _fmt(j["axis_j"])) if "axis_i" in j
+                else T("，{} {}").format(T("轴方向"), _fmt(j["axis"])))
+        return T(MD.JOINT_LABEL[j["type"]]), T("{} ↔ {}，{} {} mm{}").format(j["body_i"], j["body_j"], T("中心"),
+                                                                           _fmt(j["point_mm"]), axes)
     return e["type"], ""
 
 
@@ -346,6 +354,21 @@ def edit_object(obj) -> bool:
         obj.Document.openTransaction(T("改接触"))
         obj.Stiffness, obj.Exponent, obj.Damping = e["stiffness_n_per_mm"], e["exponent"], e["damping_n_s_per_mm"]
         obj.Penetration, obj.Friction = e["penetration_mm"], e["friction"]
+    elif obj.ElementType == "joint":
+        c, ai, aj = MD.joint_axes(obj)
+        pre = {"joint_type": obj.JointType, "part_i": obj.PartI.Name if obj.PartI else None,
+               "part_j": obj.PartJ.Name if obj.PartJ else None, "point_mm": list(c), "axis_i": list(ai),
+               "axis_j": list(aj) if aj is not None else None}
+        study_parts = _assembly_parts(study.Assembly) if study is not None else []
+        dlg = JointDialog(parent, obj.ElementId, study_parts, pre, editing=True)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改运动副"))
+        obj.PointI = MD._local(obj.PartI, e["point_mm"])
+        obj.AxisI = MD._local_dir(obj.PartI, e.get("axis_i") or e["axis"])
+        if "axis_j" in e:
+            obj.AxisJ = MD._local_dir(obj.PartJ, e["axis_j"])
     else:
         QtWidgets.QMessageBox.information(parent, T("测量"), T("测量没有参数可改；要换点就删掉重加。不参加计算可以去掉“Active”勾。"))
         return True
@@ -395,6 +418,89 @@ class MarkerDialog(_Form):
         if not mid or not mid[0].isalpha() or not all(c.isalnum() or c in "_-" for c in mid):
             raise ValueError("名字要字母开头，只用字母、数字、_ -")
         return {"id": mid, "part": self.part.currentData(), "origin_mm": _vec(self.origin.text(), "原点"), "z": z}
+
+
+_JOINT_HINTS = {"universal": "万向副：零件 i、j 各有一根十字轴，两根轴垂直、交在中心点；约束三个移动和一个转动，留下绕两根轴的两个转动",
+                "planar": "平面副：零件 j 贴着零件 i 上的一个平面滑动、绕法向转；轴 i 填平面法向",
+                "point_on_plane": "点在面上：零件 j 上的中心点始终在零件 i 上过中心点、法向为轴 i 的平面里（只有法向反力）",
+                "point_on_line": "点在线上：零件 j 上的中心点始终在零件 i 上过中心点、方向为轴 i 的直线上",
+                "parallel_axes": "轴平行：零件 j 上的轴 i 方向始终和零件 i 上的平行（约束两个转动）",
+                "perpendicular_axes": "轴垂直：零件 i 上的轴 i 和零件 j 上的轴 j 始终垂直（约束一个转动）"}
+
+
+class JointDialog(_Form):
+    """加 / 改运动副（0.7.6，对标 Adams 1.4 Joint、1.5 Joint Primitives）：万向、平面和四种基本副。
+    两个零件、中心点、轴都是地面系、装配位置；在三维里先选的面 / 圆边 / 直边 / 顶点预先填好"""
+
+    def __init__(self, parent, eid, parts, pre=None, editing=False):
+        from freecad_addon.fc import mbd_doc as MD
+
+        super().__init__(parent, "改运动副" if editing else "加运动副")
+        pre = pre or {}
+        self.eid = self.row("名字", QtWidgets.QLineEdit(eid))
+        self.eid.setReadOnly(editing)
+        self.kind = self.row("类型", QtWidgets.QComboBox())
+        for k in MD.JOINT_TYPES:
+            self.kind.addItem(T(MD.JOINT_LABEL[k]), k)
+        if pre.get("joint_type") in MD.JOINT_TYPES:
+            self.kind.setCurrentIndex(MD.JOINT_TYPES.index(pre["joint_type"]))
+        self.kind.setEnabled(not editing)
+        self.part_i = self.row("零件 i", QtWidgets.QComboBox())
+        self.part_j = self.row("零件 j", QtWidgets.QComboBox())
+        for box, key in ((self.part_i, "part_i"), (self.part_j, "part_j")):
+            box.addItem(T("机架（地面）"), None)
+            for name, label in parts:
+                box.addItem(label, name)
+            k = box.findData(pre.get(key))
+            if k >= 0:
+                box.setCurrentIndex(k)
+            box.setEnabled(not editing)
+        vec = lambda v, d: " ".join(f"{x:.6g}" for x in (v if v is not None else d))
+        self.point = self.row("中心点 x y z（mm）", QtWidgets.QLineEdit(vec(pre.get("point_mm"), (0, 0, 0))))
+        self.axis_i = self.row("轴 i x y z", QtWidgets.QLineEdit(vec(pre.get("axis_i"), (0, 0, 1))))
+        self.axis_j = self.row("轴 j x y z", QtWidgets.QLineEdit(vec(pre.get("axis_j"), (1, 0, 0))))
+        self.hint = QtWidgets.QLabel()
+        self.hint.setWordWrap(True)
+        self.lay.insertWidget(1, self.hint)
+        self.kind.currentIndexChanged.connect(lambda *_: self._kind_changed())
+        self._kind_changed()
+        self.setMaximumWidth(560)
+
+    def _kind_changed(self):
+        from freecad_addon.fc import mbd_doc as MD
+
+        k = self.kind.currentData()
+        two = k in MD.TWO_AXES
+        self.axis_j.setEnabled(two)
+        self.form.labelForField(self.axis_i).setText(T("轴 i x y z") if two else T("轴 x y z"))
+        self.hint.setText(T(_JOINT_HINTS[k]) + T("。坐标是地面系、装配位置；先在三维里选面 / 圆边 / 直边，中心和轴会自动填好。"))
+
+    def build(self):
+        from freecad_addon.fc import mbd_doc as MD
+
+        eid = self.eid.text().strip()
+        if not eid or not eid[0].isalpha() or not all(c.isalnum() or c in "_-" for c in eid):
+            raise ValueError("名字要字母开头，只用字母、数字、_ -")
+        k = self.kind.currentData()
+        pi, pj = self.part_i.currentData(), self.part_j.currentData()
+        if pi == pj:
+            raise ValueError("零件 i 和零件 j 要不同" if pi else "运动副两边不能都是机架")
+        e = {"id": eid, "type": "joint", "joint_type": k, "part_i": pi, "part_j": pj,
+             "point_mm": _vec(self.point.text(), "中心点")}
+        ai = _vec(self.axis_i.text(), "轴 i")
+        if math.hypot(*ai) < 1e-12:
+            raise ValueError("轴的方向不能是零向量")
+        if k in MD.TWO_AXES:
+            aj = _vec(self.axis_j.text(), "轴 j")
+            if math.hypot(*aj) < 1e-12:
+                raise ValueError("轴的方向不能是零向量")
+            cos = sum(a * b for a, b in zip(ai, aj, strict=True)) / (math.hypot(*ai) * math.hypot(*aj))
+            if abs(cos) > 1e-6:
+                raise ValueError(T("轴 i 和轴 j 要垂直（现在夹角 {:.4g}°）").format(math.degrees(math.acos(max(-1, min(1, cos))))))
+            e["axis_i"], e["axis_j"] = ai, aj
+        else:
+            e["axis"] = ai
+        return e
 
 
 def edit_marker(obj) -> bool:

@@ -178,7 +178,7 @@ class ElementShow:
 
     COILS, PTS = 8, 160
 
-    def __init__(self, model, data):
+    def __init__(self, model, data, ui_joints=()):
         from pivy import coin
 
         self.model, self.data = model, data
@@ -204,6 +204,18 @@ class ElementShow:
             sep.addChild(tip)
             self.items.append(("force", f, coords, tr, cone))
             self.root.addChild(sep)
+        # 界面里加的运动副（0.7.6）：符号的 i 侧跟零件 i 走、j 侧跟零件 j 走
+        from freecad_addon.fc import mbd_doc as MD
+
+        self.joints = []
+        for j in model.get("joints", []):
+            if j["id"] not in ui_joints:
+                continue
+            for side, pts in MD.joint_symbol(j["type"], j["point_mm"], j.get("axis_i") or j["axis"], j.get("axis_j"),
+                                             0.05 * size):
+                sep, coords = self._line(coin, (0.55, 0.2, 0.75), len(pts))
+                self.joints.append((j["body_" + side], [list(p) for p in pts], coords))
+                self.root.addChild(sep)
         # 实体接触（ADR-0170）：受力的接触点画红点，接触力画红箭头（指向被推的零件），旁边标总力
         cs = {cid: c for cid, c in (data.get("contacts") or {}).items() if c.get("contact_points")}
         cmax = max([1e-12] + [p[3] for c in cs.values() for fr in c["contact_points"] for p in fr])
@@ -295,6 +307,9 @@ class ElementShow:
         from pivy import coin
 
         self._apply_contacts(k)
+        for bid, pts, coords in self.joints:
+            q = [body_point(self.model, self.data, bid, p, k) for p in pts]
+            coords.point.setValues(0, len(q), [[v.x, v.y, v.z] for v in q])
         for kind, f, coords, tr, cone in self.items:
             if kind == "spring":
                 a = body_point(self.model, self.data, f["body_i"], f["point_i_mm"], k)
