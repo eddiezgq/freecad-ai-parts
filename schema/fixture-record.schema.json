@@ -265,6 +265,40 @@
           "type": "integer",
           "minimum": 0
         },
+        "tightening_torque_nm": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "人这次拧多大力矩（N·m，ADR-0181）：键为元件种类（element_kind 的取值，如 vise、clamping_screw）或 *（其余手动拧紧件）。同一种元件各件拧的力矩不同时目前表达不了（已知限制）",
+          "propertyNames": {
+            "anyOf": [
+              {
+                "const": "*"
+              },
+              {
+                "$ref": "categories/fixture_element.schema.json#/properties/params/properties/element_kind/allOf/1/properties/value"
+              }
+            ]
+          }
+        },
+        "self_lock_friction": {
+          "type": "object",
+          "properties": {
+            "eccentric": {
+              "$ref": "#/$defs/mu_with_source"
+            },
+            "wedge": {
+              "$ref": "#/$defs/wedge_mu"
+            },
+            "thread": {
+              "$ref": "#/$defs/mu_with_source"
+            }
+          },
+          "additionalProperties": false,
+          "description": "自锁校核用的摩擦系数（人给，出处必填，ADR-0181）：eccentric 偏心轮与工件接触面；wedge 楔块两个滑动面分别给 mu_1、mu_2；thread 螺纹。没给的那一种自锁判 unknown"
+        },
         "friction": {
           "type": "object",
           "properties": {
@@ -552,5 +586,50 @@
         ]
       }
     }
-  ]
+  ],
+  "$defs": {
+    "mu_with_source": {
+      "type": "object",
+      "properties": {
+        "mu": {
+          "type": "number",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "mu",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "wedge_mu": {
+      "type": "object",
+      "properties": {
+        "mu_1": {
+          "type": "number",
+          "minimum": 0,
+          "description": "斜面一侧"
+        },
+        "mu_2": {
+          "type": "number",
+          "minimum": 0,
+          "description": "底面一侧"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "mu_1",
+        "mu_2",
+        "source"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

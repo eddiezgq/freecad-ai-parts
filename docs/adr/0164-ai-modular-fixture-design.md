@@ -776,6 +776,50 @@
 - Lang Technik 五轴虎钳：https://lang-technik.de/en/solutions/workholding/5-axis-vise
 - EROWA 零点与预调：https://www.erowa.com/en/solutions/presetting
 
+#### 十、A4a 条件检查与自锁校核分方案（2026-12-05 Eddie“好”）
+
+A4 分两段：A4a 做 F8（条件检查 + 自锁校核），A4b 做 F9（刚度、变形，要弹性接触 + 有限元），A4b 开工前另出分方案。
+
+1. **条件检查**：规矩照 ADR-0177 第 4 条——表内插值、不外推；条件对不上判 `unknown`；保持力不顶替夹紧力。
+   - 拧紧力矩：人给的力矩在许用范围、许用上限内；虎钳、夹紧螺钉的夹紧力按“拧紧力矩 → 夹紧力”表查出，进 F3。
+   - 零点卡盘：拉紧力按压力表查（有表用表，没表才用带 `when` 的单值）；传到卡盘上的力和力矩比侧向力、扭矩、倾覆力矩、锁紧保持力。
+     只有一个卡盘时算得准；多个卡盘时只有合力（侧向合力、沿轴向的拉脱合力）超过各卡盘对应能力之和判 `fail`；
+     力矩靠卡盘之间的力偶抵抗，不能拿“合力矩超过能力之和”判，力矩一项和其余情况都判 `unknown` 交 F9。
+   - 每个支承、定位、压紧点受多大力：夹具是静不定的，刚体分不准。夹紧力按给定值，用线性规划求“零件保持平衡时这一点力的最小值和最大值”
+     （DeMeter 1994 的最小—最大载荷法），所有载荷工况取最不利的：最大也不超限判 `pass`；最小都超限判 `fail`；夹在中间取决于刚度，
+     判 `unknown` 交 F9（Li、Melkote 1999 的弹性接触模型）。摩擦锥用外接棱锥（包住摩擦锥），算出的界才可靠。
+     有一组大小未知、自身平衡的接触力时（相对的定位、支承点，或夹紧力没给定）没有上界，照实判 `unknown`；
+     线性规划无解（零件在这些接触力下保持不了平衡）归 F3“夹不住”，F8 不另判。
+   - 快速夹钳保持力：样本值按“压点离压臂转轴的距离”给（`when.distance_mm`）；压点更远按力矩折减（DESTACO 的算法），
+     压点更近照样本值用、不往上放大；保持力只用来核反推力。
+2. **自锁校核**（教材公式，摩擦系数要人给并写出处）：
+   - 斜楔：楔角 α ≤ φ₁ + φ₂（两个摩擦面的摩擦角之和，两面摩擦系数分别由人给）。
+   - 圆偏心：最大升角 sin αₚ = 2e/D（转轴、偏心圆心、接触点三角形里用正弦定理；教材写成 tan αₚ ≈ 2e/D 是小角近似，略偏不安全），
+     要求 αₚ ≤ φ₂（为安全取转轴处 φ₁ = 0），即 D/e ≥ 2√(1+μ²)/μ：μ = 0.15 时 13.5（教材取 14），μ = 0.1 时 20.1。
+     样本给了最大升角 `rise_angle_deg` 时直接用。
+   - 螺旋：螺纹升角 λ = arctan(Ph / (π d₂)) ≤ 当量摩擦角 φ′ = arctan(μ / cos(β/2))，Ph 为导程（多头螺纹不等于螺距），β 为牙型角；
+     按螺纹标准查（普通螺纹 ISO 261 / ISO 724，梯形螺纹 ISO 2904），查不到判 `unknown`。
+   - 断压后自锁的液压单元：要有断压后的保持力，没有判 `unknown`。快速夹钳的过死点自锁是样本件自带的，只核调整量在样本范围内。
+   - 偏心轮、斜楔用在铣削：报“振动大时有松脱风险”的提醒（`warn` 不定量）。
+3. **格式**（ADR-0181，格式单独成 PR）：参数值加可选的结构化工况 `when`（压力、拧紧力矩、离转轴的距离、状态）；
+   原来的文字 `condition` 照旧写厂商原文。带条件的能力没有 `when` 时 F8 说“工况没写成能核的格式”，判 `unknown`。
+   新参数：偏心轮直径 `eccentric_diameter_mm`；夹具记录的设置里加人给的拧紧力矩、自锁校核用的摩擦系数（楔块两个面分别给）。
+4. **三个 PR**：① ADR-0181 与格式；② F8 引擎（最小—最大载荷界、拧紧力矩查表进 F3、零点卡盘）；③ 自锁校核、FreeCAD 报告、演示。
+   已有的“气液压”检查不动（属 F8 一族，结果名照旧），golden 用例不动。
+5. **验收**：每种方法都用教材题或有解析解的简单例子对照；独立审查按工艺员视角逐条核；视频四个场景——虎钳力矩表、
+   零点卡盘受铣削力、D/e = 12 的偏心轮在 μ = 0.1 判不自锁、支承力上下界跨过限值判 `unknown` 交 F9。
+
+#### 出处
+
+- DeMeter, “Min-max load criteria as a measure of machining fixture performance”, *J. Eng. Ind.* 116(4):500–507, 1994，doi:10.1115/1.2902134：https://pure.psu.edu/en/publications/min-max-load-criteria-as-a-measure-of-machining-fixture-performan/
+- Li, Melkote, “An Elastic Contact Model for the Prediction of Workpiece-Fixture Contact Forces in Clamping”, *J. Manuf. Sci. Eng.* 121(3), 1999：https://doi.org/10.1115/1.2832707
+- DESTACO, How to calculate exerting force, clamping force & holding capacity：https://www.destaco.com/resources/how-to-buy-guides/how-to-calculate-exerting-force-clamping-force--holding-capacity
+- 吴磊，常用夹紧机构及其选用（浙江科技学院课件，斜楔、圆偏心自锁条件）：https://www.zstp.edu.cn/__local/B/6F/1B/94B3DC8B112964D10B664D8264E_1F492BEA_2C9087.pdf
+- Bossard，摩擦与摩擦系数（VDI 2230 摩擦等级）：https://www.bossard.com/ch-en/knowledge-hub/resources/technical-information/friction-and-friction-coefficients
+
+独立审查（2026-12-05）改了：多卡盘力矩不按“超过能力之和”判 fail；“没有上界”的原因改写、无解归 F3、外接摩擦棱锥；偏心轮用 sin 的准确式；
+螺旋用导程、梯形螺纹按 ISO 2904；楔块两面分别给摩擦系数；保持力距离定为离转轴、压点更近照样本值用（见 ADR-0181）。
+
 ### 13. 主验收：WQ-LS 平缝机机壳的机加工夹具（第 12 节阶段 B，2026-12-03 Eddie 定）
 
 **起因**：第 1–7 步的零件是自建的长方体、台阶板，元件多是测试尺寸，没有定位误差分析，也没在真实零件上做过。Eddie 指出“缝纫机机壳就是典型箱体”“不是有现成的吗”：问渠仓库的 WQ-LS 平缝机机壳（`docs/设计/WQ-LS/G3/外观与机壳铸件.md`）已有参数化模型、精度要求、工艺路线和夹具要求（第 138 轮细则 G5，11-10 Eddie：“机壳加工是反映工艺水平的典型，要专业，高水平，不是快速和玩家家”）。从这一节起，夹具系统以“做出机壳机加工的全部夹具”为验收；成组夹具、夹爪手指排在它之后（第 12 节阶段 D、E）。
