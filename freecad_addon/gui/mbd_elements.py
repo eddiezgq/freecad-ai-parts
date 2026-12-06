@@ -26,7 +26,7 @@ def _fmt(p):
 class FunctionEditor(QtWidgets.QDialog):
     """函数编辑器（对标 Adams Function Builder，对标表 1.15）：模板、可用变量、表达式检查、按分析时长画预览"""
 
-    def __init__(self, parent=None, text="", t_end=1.0, variables=(), unit=""):
+    def __init__(self, parent=None, text="", t_end=1.0, variables=(), unit="", initial=None):
         super().__init__(parent)
         self.setWindowTitle(T("函数编辑器"))
         self.variables, self.t_end, self.unit = list(variables), float(t_end), unit
@@ -50,6 +50,13 @@ class FunctionEditor(QtWidgets.QDialog):
         if self.plot is not None:
             lay.addWidget(self.plot)
         lay.addWidget(self.check)
+        self.v0 = None
+        if initial is not None:                                  # 加速度驱动（ADR-0186）：t = 0 的速度
+            row = QtWidgets.QHBoxLayout()
+            row.addWidget(QtWidgets.QLabel(T("初速度（t = 0，°/s 或 mm/s）")))
+            self.v0 = QtWidgets.QLineEdit(f"{float(initial):.6g}")
+            row.addWidget(self.v0, 1)
+            lay.addLayout(row)
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
         bb.accepted.connect(self._accept)
         bb.rejected.connect(self.reject)
@@ -117,8 +124,17 @@ class FunctionEditor(QtWidgets.QDialog):
         return not bad
 
     def _accept(self):
+        if self.v0 is not None:
+            try:
+                float(self.v0.text())
+            except ValueError:
+                self.check.setText(T("初速度要是数字"))
+                return
         if self.preview():
             self.accept()
+
+    def initial_velocity(self) -> float:
+        return float(self.v0.text()) if self.v0 is not None else 0.0
 
     def text(self) -> str:
         return self.edit.text().strip()

@@ -117,6 +117,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.pending_draft, self.draft_provenance = None, None   # 一句话起草：待确认的草稿、确认后的出处
         self.busy = False
         self.frictions = {}                               # 运动副摩擦（0.7.6）：运动副 id → joints[].friction
+        self.drive_v0 = {}                                # 加速度驱动的初速度（ADR-0186）：运动副 id → °/s 或 mm/s
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
 
@@ -168,7 +169,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addWidget(self.drives)
         row = QtWidgets.QHBoxLayout()
         self.drive_fn = QtWidgets.QPushButton("函数…")
-        self.drive_fn.setToolTip("给选中行的运动副写位移函数（函数编辑器：模板、检查、曲线预览）")
+        self.drive_fn.setToolTip("给选中行的运动副写位移、速度或加速度函数（函数编辑器：模板、检查、曲线预览；加速度函数还填初速度）")
         row.addWidget(self.drive_fn)
         self.drive_fric = QtWidgets.QPushButton("摩擦…")
         self.drive_fric.setToolTip("给选中行的运动副（转动副、移动副）加摩擦：静 / 动摩擦系数、销半径、预载；"
@@ -488,7 +489,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         from freecad_addon.fc import mbd_doc as MD
 
         if asm is not self.assembly:
-            self.frictions = {}                           # 换了装配体：上一个的运动副摩擦不带过来
+            self.frictions, self.drive_v0 = {}, {}        # 换了装配体：上一个的运动副摩擦、初速度不带过来
         self.doc, self.assembly, self.model_file = doc, asm, None
         self.study = MD.find_study(asm)                   # 力元、测量、设置存在文档里（0.7.2，对标 Adams 模型树）
         self.cands.setRowCount(0)                         # 上一次导入 STEP 的候选表、机架不再适用
@@ -548,7 +549,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.g.setText(f"{st['gravity_m_s2']:g}")
         for d in st["drives"]:
             v = d["value"]
-            self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v)
+            self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v, d.get("v0"))
         for cid, c in st["couplers"].items():
             if "efficiency" in c:
                 self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
@@ -838,12 +839,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------ 2 计算
 
-    def set_drive(self, joint_id, kind, value):
+    def set_drive(self, joint_id, kind, value, v0=None):
         for i in range(self.drives.rowCount()):
             if self.drives.item(i, 0).text() == joint_id:
                 w = self.drives.cellWidget(i, 1)
                 w.setCurrentIndex(w.findData(kind))
                 self.drives.item(i, 2).setText(str(value))
+                if v0 is not None:
+                    self.drive_v0[joint_id] = float(v0)
                 return True
         return False
 
@@ -862,7 +865,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 if kind != "load":                         # 负载可以写函数（0.7.3：电机特性等，对标 Adams SFORCE）
                     raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的值要是数字") from exc
                 num = val
-            drives.append({"joint": self.drives.item(i, 0).text(), "kind": kind, "value": num})
+            jid = self.drives.item(i, 0).text()
+            drives.append({"joint": jid, "kind": kind, "value": num,
+                           **({"v0": self.drive_v0[jid]} if kind == "acceleration" and self.drive_v0.get(jid) else {})})
         try:
             end, steps = float(self.end.text()), int(self.steps.text())
         except ValueError as exc:
@@ -1275,11 +1280,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if r < 0:
             self.status.setText("先在驱动表里点一行（要写函数的运动副）")
             return
-        dlg = ME.FunctionEditor(self, self.drives.item(r, 2).text(), float(self.end.text() or 1), (), "° / mm")
+        w = self.drives.cellWidget(r, 1)
+        kind = w.currentData() if w.currentData() in ("velocity", "acceleration") else "function"
+        jid = self.drives.item(r, 0).text()
+        unit = {"function": "° / mm", "velocity": "°/s / mm/s", "acceleration": "°/s² / mm/s²"}[kind]
+        dlg = ME.FunctionEditor(self, self.drives.item(r, 2).text(), float(self.end.text() or 1), (), unit,
+                                initial=self.drive_v0.get(jid, 0.0) if kind == "acceleration" else None)
         if dlg.exec():
-            w = self.drives.cellWidget(r, 1)
-            w.setCurrentIndex(w.findData("function"))
+            w.setCurrentIndex(w.findData(kind))
             self.drives.item(r, 2).setText(dlg.text())
+            if kind == "acceleration":
+                self.drive_v0[jid] = dlg.initial_velocity()
 
     def _fric_item(self, jid):
         from freecad_addon.gui import mbd_elements as ME
