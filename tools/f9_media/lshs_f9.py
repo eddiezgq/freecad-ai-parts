@@ -6,7 +6,8 @@
 示例工序（只作 A4b 验收，不是定下的工艺）：
 - 定位 3-2-1：底面 A1–A3 三个支承（Ø10 平头、45 钢块 40 × 40 × 50），前面 B1、B2，左面 C1；
   接触刚度按 Boussinesq 只算零件一边（`engine.workholding.stiffness`），与支承块 EA/L 串联；摩擦系数 0.15（钢对铝、干，示例值）。
-- 夹紧：四个压板压在底板上沿（面 3、11），各 1500 N 向下。
+- 夹紧：四个压板压在底板上沿（面 3、11），各 1500 N 向下；两个侧推把零件推向侧面定位点：后面（面 12）−y、右面（面 14）−x 各 500 N。
+  没有侧推时侧面定位点几乎不受力，接触状态定不下来（接触迭代报 no_converge 并点名）。
 - 切削：侧铣第 3 片筋的一侧（面 21，y = 24），切削力作用在筋顶中部，(0, −50, −30) N（示例值）。
 - 加工要求（示例公差）：筋侧面 0.05 mm（让刀直接变成筋厚误差）；筋顶面高度 0.05 mm。
 定位误差（F7）这一工序没算（夹具一侧还没设计），按缺数据处理：缺的按 0 算，变形已超公差就判不通过，否则判不了。
@@ -35,6 +36,7 @@ E_AL, NU_AL = 68900.0, 0.33                    # 6061-T6，与材料库一致（
 E_ST = 210000.0
 MU = 0.15
 CLAMP = 1500.0
+SIDE = 500.0
 CUT = [0.0, -50.0, -30.0]
 TOL = 0.05
 
@@ -53,13 +55,18 @@ def springs() -> list[dict]:
 def loads() -> list[dict]:
     cl = [{"type": "patch_force", "body": "b", "faces": [f], "name": n, "point_mm": p, "radius_mm": 1.8, "vector_n": [0, 0, -CLAMP]}
           for n, f, p in (("P1", 3, [30, 2, 6]), ("P2", 3, [90, 2, 6]), ("P3", 11, [30, 78, 6]), ("P4", 11, [90, 78, 6]))]
+    cl += [{"type": "patch_force", "body": "b", "faces": [12], "name": "Q1", "point_mm": [60, 80, 3], "radius_mm": 2.5,
+            "vector_n": [0, -SIDE, 0]},
+           {"type": "patch_force", "body": "b", "faces": [14], "name": "Q2", "point_mm": [120, 40, 3], "radius_mm": 2.5,
+            "vector_n": [-SIDE, 0, 0]}]
     return cl + [{"type": "patch_force", "body": "b", "faces": [22], "name": "Fc", "point_mm": [60, 25, 36], "radius_mm": 0.9,
                   "vector_n": CUT}]
 
 
 def study(size: float) -> dict:
     return {"format": "fea-study/1", "name": "LS-HS 夹具变形", "bodies": [{"id": "b", "step_path": str(STEP), "material": "6061-T6"}],
-            "supports": springs(), "loads": loads(), "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": size}}
+            "supports": springs(), "loads": loads(), "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": size},
+            "time_limit_s": 3000}
 
 
 MACHINED = [{"name": "筋侧面（面 21）", "faces": [21], "normal": [0, -1, 0], "tol_mm": TOL},
@@ -68,12 +75,12 @@ MACHINED = [{"name": "筋侧面（面 21）", "faces": [21], "normal": [0, -1, 0
 
 def run(sizes: list[float], ccx: str) -> dict:
     mu = {n: MU for n in ("A1", "A2", "A3", "B1", "B2", "C1")}
-    return FD.evaluate(study(sizes[0]), ccx, MACHINED, mu=mu, clamp_loads={"P1", "P2", "P3", "P4"},
+    return FD.evaluate(study(sizes[0]), ccx, MACHINED, mu=mu, clamp_loads={"P1", "P2", "P3", "P4", "Q1", "Q2"},
                     locating_mm={}, mesh_sizes=sizes if len(sizes) > 1 else None, keep_surfaces=True)
 
 
 def main() -> None:
-    sizes = [float(x) for x in sys.argv[1:]] or [4.0, 3.0, 2.25]
+    sizes = [float(x) for x in sys.argv[1:]] or [8.0, 6.0, 4.5]
     ccx = os.environ.get("FAP_CCX") or "ccx"
     r = run(sizes, ccx)
     OUT.mkdir(parents=True, exist_ok=True)

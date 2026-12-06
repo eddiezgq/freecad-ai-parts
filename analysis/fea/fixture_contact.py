@@ -119,7 +119,10 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
             seen[key] = seen.get(key, 0) + 1
             prev = key
         if seen.get(key, 0) >= 3:
-            return {"status": "no_converge", "message": "接触状态来回变，没收敛", "rounds": hist}
+            flip = sorted({n for h in hist for n in h["removed"]} - set.intersection(*[set(h["removed"]) for h in hist[-4:]]))
+            return {"status": "no_converge", "rounds": hist, "flipping": flip,
+                    "message": f"接触状态来回变，没收敛：{'、'.join(flip)} 一会儿受压一会儿受拉——多半是这几个点几乎不受力"
+                               "（例如侧面定位点没有侧向夹紧力把零件推向它），给它们一个夹紧力，或去掉"}
     else:
         return {"status": "no_converge", "message": f"{MAX_ROUNDS} 轮接触状态还在变", "rounds": hist}
     bals = [trust.balance(st.get("balance")) for st in runs]

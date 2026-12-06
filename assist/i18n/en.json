@@ -4260,6 +4260,7 @@
 "定位孔直径不同：孔网 Ø{}，元件 Ø{}": "Locating bore diameters differ: grid Ø{}, element Ø{}",
 "F8 条件": "F8 conditions",
 "F9 受力": "F9 contact forces",
+  "接触状态来回变，没收敛：{} 一会儿受压一会儿受拉——多半是这几个点几乎不受力（例如侧面定位点没有侧向夹紧力把零件推向它），给它们一个夹紧力，或去掉": "Contact state keeps flipping, not converged: {} switch between compression and tension \u2014 most likely these points carry almost no load (e.g. a side locator with no side clamp pushing the part onto it); add a clamping force toward them, or remove them",
   "mesh_sizes 要从粗到细": "mesh_sizes must go from coarse to fine",
   "有一层结果不可信（接触没收敛、反力不平衡或网格太差）": "One mesh level is not credible (contact not converged, reactions unbalanced or mesh too poor)",
   "只算了一两层网格，没判网格收敛": "Only one or two mesh levels were run; mesh convergence not judged",
