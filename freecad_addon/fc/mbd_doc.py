@@ -23,12 +23,18 @@ from assist.i18n import tr as T
 
 GROUP = "问渠动力学"
 STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
-KINDS = ["spring_damper", "force", "point_distance", "contact"]
-KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触"}
+KINDS = ["spring_damper", "force", "point_distance", "contact", "joint"]
+KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副"}
+# 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
+JOINT_TYPES = ["universal", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes"]
+JOINT_LABEL = {"universal": "万向副", "planar": "平面副", "point_on_plane": "点在面上", "point_on_line": "点在线上",
+               "parallel_axes": "轴平行", "perpendicular_axes": "轴垂直"}
+TWO_AXES = ("universal", "perpendicular_axes")         # 这两种要 axis_i、axis_j，其余要 axis
 FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "Damping", "FreeLength", "Preload"),
           "force": ("PartI", "PointI", "Direction", "Magnitude"),
           "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
-          "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction")}
+          "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction"),
+          "joint": ("JointType", "PartI", "PointI", "PartJ", "AxisI", "AxisJ")}
 ALL_FIELDS = sorted({f for v in FIELDS.values() for f in v})
 
 
@@ -115,6 +121,14 @@ class ElementProxy:
         # 挂在标记点上（0.7.4，对标 Adams Marker）：有标记点时点 i / j 就是标记点的原点，标记点挪了跟着挪
         _add(obj, "App::PropertyLinkGlobal", "MarkerI", "点 i 挂在哪个标记点上（空 = 用零件 i 和点 i）")
         _add(obj, "App::PropertyLinkGlobal", "MarkerJ", "点 j 挂在哪个标记点上（空 = 用零件 j 和点 j）")
+        # 运动副（0.7.6）：中心点用 PointI（零件 i 坐标）；轴存成各自零件坐标里的方向
+        _add(obj, "App::PropertyEnumeration", "JointType", "运动副类型")
+        if not obj.getEnumerationsOfProperty("JointType"):
+            obj.JointType = JOINT_TYPES
+        _add(obj, "App::PropertyVector", "AxisI", "轴（零件 i 坐标）：平面副、点在面上是法向；点在线上是直线方向；"
+             "轴平行是轴向；万向副、轴垂直是零件 i 上的那根轴", App.Vector(0, 0, 1))
+        _add(obj, "App::PropertyVector", "AxisJ", "万向副、轴垂直：零件 j 上的那根轴（零件 j 坐标，和轴 i 垂直）",
+             App.Vector(1, 0, 0))
         obj.setEditorMode("ElementType", 1)
         self.show_fields(obj)
 
@@ -183,7 +197,7 @@ class ElementVP(_VP):
     def attach(self, vobj):
         super().attach(vobj)
         colors = {"spring_damper": (0.10, 0.65, 0.25), "force": (0.15, 0.35, 0.95), "point_distance": (0.55, 0.55, 0.55),
-                  "contact": (0.90, 0.45, 0.10)}
+                  "contact": (0.90, 0.45, 0.10), "joint": (0.55, 0.20, 0.75)}
         try:
             vobj.LineColor = colors.get(vobj.Object.ElementType, (0.3, 0.3, 0.3))
             vobj.PointColor = vobj.LineColor
@@ -193,7 +207,8 @@ class ElementVP(_VP):
 
     def getIcon(self):
         self.icon = {"spring_damper": "wq-mbd-spring.svg", "force": "wq-mbd-force.svg",
-                     "point_distance": "wq-mbd-measure.svg", "contact": "wq-mbd-contact.svg"}.get(
+                     "point_distance": "wq-mbd-measure.svg", "contact": "wq-mbd-contact.svg",
+                     "joint": "wq-mbd-joint.svg"}.get(
             getattr(self.Object, "ElementType", ""), "wq-mbd.svg")
         return super().getIcon()
 
@@ -245,6 +260,69 @@ def _global(part, local):
 def _local(part, point):
     p = App.Vector(*point)
     return part.getGlobalPlacement().inverse().multVec(p) if part is not None else p
+
+
+def _local_dir(part, d):
+    v = App.Vector(*d)
+    if v.Length < 1e-12:
+        raise ValueError(T("轴的方向不能是零向量"))
+    v.normalize()
+    return part.getGlobalPlacement().Rotation.inverted().multVec(v) if part is not None else v
+
+
+def _global_dir(part, d):
+    v = App.Vector(d)
+    return part.getGlobalPlacement().Rotation.multVec(v) if part is not None else v
+
+
+def joint_axes(obj):
+    """运动副元素 → (中心点, 轴 i, 轴 j) 地面坐标（零件现在的位置）；不用的轴给 None"""
+    center = _global(obj.PartI, obj.PointI)
+    ai = _global_dir(obj.PartI, obj.AxisI)
+    aj = _global_dir(obj.PartJ, obj.AxisJ) if obj.JointType in TWO_AXES else None
+    return center, ai, aj
+
+
+def joint_symbol(jtype, p, ai, aj, s):
+    """运动副的三维符号（对标 Adams 的运动副图标）→ [(哪一侧 "i"/"j", 折线点列)]，地面坐标。
+    s：符号大小 mm。i 侧画在零件 i 上、j 侧画在零件 j 上，动画时各自跟着零件走"""
+    p = App.Vector(*p)
+    ai = App.Vector(*ai)
+    ai.normalize()
+
+    def perp(a):
+        u = a.cross(App.Vector(0, 0, 1) if abs(a.z) < 0.9 else App.Vector(1, 0, 0))
+        u.normalize()
+        return u, a.cross(u)
+
+    def square(c, n, r):
+        u, v = perp(n)
+        return [c + u * r + v * r, c - u * r + v * r, c - u * r - v * r, c + u * r - v * r, c + u * r + v * r]
+
+    def cross(c, n, r):
+        u, v = perp(n)
+        return [[c - u * r, c + u * r], [c - v * r, c + v * r]]
+
+    if jtype == "universal":                              # 十字轴：i 侧一根、j 侧一根，再各带一个小叉
+        aj = App.Vector(*aj)
+        aj.normalize()
+        return [("i", [p - ai * s, p + ai * s]), ("j", [p - aj * s, p + aj * s]),
+                ("i", square(p, ai.cross(aj), 0.25 * s)), ("j", square(p, ai.cross(aj), 0.25 * s))]
+    if jtype == "planar":                                 # 两块平板贴合：i 侧大方框，j 侧小方框 + 法向短线
+        return [("i", square(p, ai, s)), ("j", square(p + ai * (0.05 * s), ai, 0.6 * s)),
+                ("j", [p, p + ai * (0.6 * s)])]
+    if jtype == "point_on_plane":                         # 面（i 侧方框）+ 点（j 侧小叉）
+        return [("i", square(p, ai, s))] + [("j", seg) for seg in cross(p, ai, 0.3 * s)]
+    if jtype == "point_on_line":                          # 直线（i 侧）+ 点（j 侧小叉）
+        return [("i", [p - ai * (1.5 * s), p + ai * (1.5 * s)])] + [("j", seg) for seg in cross(p, ai, 0.3 * s)]
+    if jtype == "parallel_axes":                          # 两根平行线：i、j 各一根
+        u, _ = perp(ai)
+        return [("i", [p - ai * s, p + ai * s]), ("j", [p + u * (0.3 * s) - ai * s, p + u * (0.3 * s) + ai * s])]
+    if jtype == "perpendicular_axes":
+        aj = App.Vector(*aj)
+        aj.normalize()
+        return [("i", [p - ai * s, p + ai * s]), ("j", [p - aj * s, p + aj * s])]
+    return []
 
 
 def _end(obj, side):
@@ -299,6 +377,18 @@ def add_element(study, e: dict, model: dict):
         comps = [e.get(k, 0.0) for k in ("fx_n", "fy_n", "fz_n")]
         mag, d = _split_force(comps)
         o.Direction, o.Magnitude = App.Vector(*d), mag
+    elif e["type"] == "joint":                           # 运动副对话框给零件对象名和地面系的点、轴（0.7.6）
+        if e["joint_type"] not in JOINT_TYPES:
+            raise ValueError(T("不认识的运动副类型 {}").format(e["joint_type"]))
+        o.PartI = doc.getObject(e["part_i"]) if e.get("part_i") else None
+        o.PartJ = doc.getObject(e["part_j"]) if e.get("part_j") else None
+        if o.PartI is None and o.PartJ is None:
+            raise ValueError(T("运动副两边不能都是机架"))
+        o.JointType = e["joint_type"]
+        o.PointI = _local(o.PartI, e["point_mm"])
+        o.AxisI = _local_dir(o.PartI, e["axis_i"] if e["joint_type"] in TWO_AXES else e["axis"])
+        if e["joint_type"] in TWO_AXES:
+            o.AxisJ = _local_dir(o.PartJ, e["axis_j"])
     elif e["type"] == "contact":
         o.PartI, o.PartJ = e["part_i"], e["part_j"]          # 接触对话框直接给零件对象（机架零件也行）
         o.Stiffness, o.Exponent = e["stiffness_n_per_mm"], e.get("exponent", 2.2)
@@ -315,7 +405,7 @@ def add_element(study, e: dict, model: dict):
             o.FreeLength, o.Preload = e.get("free_length_mm", 0.0), e.get("preload_n", 0.0)
     study.addObject(o)
     _attach(o, ElementVP)
-    o.Label = f"{T(KIND_LABEL[e['type']])} {e['id']}"
+    o.Label = f"{T(JOINT_LABEL[e['joint_type']] if e['type'] == 'joint' else KIND_LABEL[e['type']])} {e['id']}"
     o.recompute()
     return o
 
@@ -372,6 +462,15 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
             out.append({"id": o.ElementId + "_rate", "type": "point_distance_rate", **base})
         elif o.ElementType == "contact":
             out.append(contact_element(o, body))
+        elif o.ElementType == "joint":
+            c, ai, aj = joint_axes(o)
+            j = {"id": o.ElementId, "type": o.JointType, "body_i": body(o.PartI), "body_j": body(o.PartJ),
+                 "point_mm": [c.x, c.y, c.z]}
+            if o.JointType in TWO_AXES:
+                j["axis_i"], j["axis_j"] = [ai.x, ai.y, ai.z], [aj.x, aj.y, aj.z]
+            else:
+                j["axis"] = [ai.x, ai.y, ai.z]
+            out.append({"id": o.ElementId, "type": "joint", "body_i": j["body_i"], "body_j": j["body_j"], "joint": j})
     return out
 
 
@@ -533,6 +632,11 @@ def element_shape(obj):
     elif obj.ElementType == "point_distance":
         if (pj - pi).Length > 1e-9:
             edges.append(Part.LineSegment(pi, pj).toShape())
+    elif obj.ElementType == "joint":
+        c, ai, aj = joint_axes(obj)
+        for _side, pts in joint_symbol(obj.JointType, c, ai, aj, 0.05 * _model_size(obj)):
+            edges += [Part.LineSegment(a, b).toShape() for a, b in itertools.pairwise(pts) if (b - a).Length > 1e-9]
+        return Part.Compound(edges + [Part.Vertex(c)]) if edges else Part.Shape()
     if not edges:
         return Part.Shape()
     return Part.Compound(edges + [Part.Vertex(pi)] + ([Part.Vertex(pj)] if obj.ElementType != "force" else []))

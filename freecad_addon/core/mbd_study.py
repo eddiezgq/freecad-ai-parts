@@ -11,6 +11,7 @@ import FreeCAD as App
 
 from analysis.mbd import assembly as A
 from analysis.mbd import mates as MT
+from assist.i18n import tr as T
 
 ANALYSES = [("kinematic", "运动学（给定驱动，反算驱动力）"), ("dynamic", "动力学"), ("static", "静平衡"),
             ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化")]
@@ -134,6 +135,11 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
         bad += [g["body"] for g in e.get("geometries", []) if g["body"] not in ids]
         if bad:
             raise A.AssemblyError([f"{e['id']}：零件 {', '.join(bad)} 不在装配体里（装配体改过？删掉重加）"])
+        if e["type"] == "joint":                           # 界面里加的运动副（0.7.6，对标表 1.4、1.5）
+            if any(j["id"] == e["id"] for j in model["joints"]):
+                raise A.AssemblyError([T("{}：和装配体里的运动副重名，改个名字").format(e["id"])])
+            model["joints"].append(dict(e["joint"]))
+            continue
         if e["type"] == "contact":                         # 实体对实体接触（ADR-0170）：几何 + 接触对
             model.setdefault("geometries", []).extend(dict(g) for g in e["geometries"])
             model.setdefault("contacts", []).append(dict(e["contact"]))
