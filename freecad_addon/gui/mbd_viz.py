@@ -178,7 +178,7 @@ class ElementShow:
 
     COILS, PTS = 8, 160
 
-    def __init__(self, model, data, ui_joints=()):
+    def __init__(self, model, data, ui_joints=(), ui_points=None):
         from pivy import coin
 
         self.model, self.data = model, data
@@ -216,6 +216,15 @@ class ElementShow:
                 sep, coords = self._line(coin, (0.55, 0.2, 0.75), len(pts))
                 self.joints.append((j["body_" + side], [list(p) for p in pts], coords))
                 self.root.addChild(sep)
+        # 扭簧（0.7.6，对标 Adams 1.11）：绿色盘簧画在运动副中心，内端随零件 i、外端随零件 j，按相对转角绕紧 / 放松
+        self.rsprings = []
+        for f in model.get("forces", []):
+            if f["type"] != "rotational_spring_damper" or f["id"] not in (ui_points or {}):
+                continue
+            c0, a0 = ui_points[f["id"]], f["axis"]
+            sep, coords = self._line(coin, (0.1, 0.55, 0.1), MD.SPIRAL_PTS)
+            self.rsprings.append((f, c0, self._rel_angles(f, c0, a0), coords))
+            self.root.addChild(sep)
         # 力矩（0.7.6，对标 Adams 1.10）：绕力矩方向的蓝色弧形箭头，画在零件质心，张角按大小
         self.torques = []
         for f in model.get("forces", []):
@@ -266,6 +275,40 @@ class ElementShow:
         self.view = _view()
         if self.view is not None:
             self.view.getSceneGraph().addChild(self.root)
+
+    def _frame_dirs(self, f, c0, a0, k):
+        """第 k 帧：中心、轴（随零件 i）、零件 i 与 j 上的参考方向（都是地面系）"""
+        a = App.Vector(*a0)
+        a.normalize()
+        u0 = a.cross(App.Vector(0, 0, 1) if abs(a.z) < 0.9 else App.Vector(1, 0, 0))
+        u0.normalize()
+        p0 = App.Vector(*c0)
+
+        def turn(bid, d):
+            return body_point(self.model, self.data, bid, list(p0 + d), k) - body_point(self.model, self.data, bid, list(p0), k)
+
+        hold = f["body_i"] if f["body_i"] != "ground" else f["body_j"]
+        c = body_point(self.model, self.data, hold, list(p0), k)
+        return c, turn(f["body_i"], a), turn(f["body_i"], u0), turn(f["body_j"], u0)
+
+    def _rel_angles(self, f, c0, a0):
+        out, prev = [], 0.0
+        for k in range(len(self.data.get("times_s") or [0])):
+            _c, a, ui, uj = self._frame_dirs(f, c0, a0, k)
+            phi = math.atan2(a.dot(ui.cross(uj)), ui.dot(uj))
+            phi += 2 * math.pi * round((prev - phi) / (2 * math.pi))       # 连续（转过半圈不跳）
+            out.append(phi)
+            prev = phi
+        return out
+
+    def _apply_rsprings(self, k):
+        from freecad_addon.fc import mbd_doc as MD
+
+        for f, c0, phis, coords in self.rsprings:
+            c, a, ui, _uj = self._frame_dirs(f, c0, f["axis"], k)
+            pts = MD.torsion_spiral([c.x, c.y, c.z], [a.x, a.y, a.z], 0.05 * self.size, phis[k] if k < len(phis) else 0.0,
+                                    [ui.x, ui.y, ui.z])
+            coords.point.setValues(0, len(pts), [[p.x, p.y, p.z] for p in pts])
 
     def _apply_torques(self, k):
         from freecad_addon.fc import mbd_doc as MD
@@ -356,6 +399,7 @@ class ElementShow:
         self._apply_contacts(k)
         self._apply_frictions(k)
         self._apply_torques(k)
+        self._apply_rsprings(k)
         for bid, pts, coords in self.joints:
             q = [body_point(self.model, self.data, bid, p, k) for p in pts]
             coords.point.setValues(0, len(q), [[v.x, v.y, v.z] for v in q])

@@ -279,6 +279,43 @@ class ContactDialog(_Form):
                 "friction": _num(self.mu, "摩擦系数", 0.0)}
 
 
+class TorsionDialog(_Form):
+    """扭簧（问渠 CAD 0.7.6，对标 Adams 1.11 Torsion Spring）：挂在一个转动副上（两零件、轴、中心都取这个运动副），
+    刚度 N·m/°、阻尼 N·m·s/°、自由角 °、预载 N·m。力矩 = −k·(θ − θ₀) − c·ω + 预载，θ 是零件 j 相对 i 绕轴的转角
+    （模型文件 rotational_spring_damper，schema 已有）"""
+
+    def __init__(self, parent, eid, joints, values=None):
+        super().__init__(parent, "加扭簧" if values is None else "改扭簧")
+        self.eid, self.joints = eid, list(joints)
+        v = values or {}
+        self.joint = QtWidgets.QComboBox()
+        for j in self.joints:
+            self.joint.addItem(T("{}（{} ↔ {}）").format(j["id"], j["body_i"], j["body_j"]), j["id"])
+        self.joint.setEnabled(values is None and len(self.joints) > 1)
+        self.row("挂在转动副上", self.joint)
+        self.k = self.row("刚度 N·m/°", QtWidgets.QLineEdit(f"{v.get('stiffness_n_m_per_deg', 0.1):.6g}"))
+        self.c = self.row("阻尼 N·m·s/°", QtWidgets.QLineEdit(f"{v.get('damping_n_m_s_per_deg', 0):.6g}"))
+        self.a0 = self.row("自由角 °", QtWidgets.QLineEdit(f"{v.get('free_angle_deg', 0):.6g}"))
+        self.pre = self.row("预载 N·m", QtWidgets.QLineEdit(f"{v.get('preload_n_m', 0):.6g}"))
+        hint = QtWidgets.QLabel(T("力矩 = −刚度 ×（转角 − 自由角）− 阻尼 × 角速度 + 预载；转角是零件 j 相对 i 绕运动副轴转过的角，"
+                                  "装配好时为 0，右手定则为正"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        if not self.joints:
+            raise ValueError("装配体里没有转动副：扭簧要挂在转动副上")
+        j = self.joints[max(0, self.joint.currentIndex())]
+        k = _num(self.k, "刚度", 0.0)
+        if k <= 0:
+            raise ValueError("刚度要大于 0")
+        return {"id": self.eid, "type": "rotational_spring_damper", "body_i": j["body_i"], "body_j": j["body_j"],
+                "axis": list(j["axis"]), "point_mm": list(j["point_mm"]), "stiffness_n_m_per_deg": k,
+                "damping_n_m_s_per_deg": _num(self.c, "阻尼", 0.0), "free_angle_deg": _num(self.a0, "自由角"),
+                "preload_n_m": _num(self.pre, "预载")}
+
+
 class FrictionDialog(_Form):
     """运动副摩擦（问渠 CAD 0.7.6，对标 Adams 1.7 Joint Friction）：静 / 动摩擦系数、销半径（转动副）、销长度或导轨长度、
     预载、静摩擦过渡速度、过渡结束速度、摩擦律。缺省取 Adams 的缺省（μs 0.5、μd 0.3、过渡速度 0.1、过渡结束 = 1.5 倍）。
@@ -370,6 +407,10 @@ def describe(e) -> tuple[str, str]:
     if e["type"] == "force":
         return T("力"), (T("{} {}：Fx = {}，Fy = {}，Fz = {} N").format(e["body"], _fmt(e["point_mm"]), e["fx_n"], e["fy_n"], e["fz_n"])
                          + (T("，随零件转") if e.get("frame") == "body" else ""))
+    if e["type"] == "rotational_spring_damper":
+        return T("扭簧"), T("{} ↔ {}，k = {:g} N·m/°，c = {:g}，θ₀ = {:g}°，预载 {:g} N·m").format(
+            e["body_i"], e["body_j"], e["stiffness_n_m_per_deg"], e.get("damping_n_m_s_per_deg", 0), e.get("free_angle_deg", 0),
+            e.get("preload_n_m", 0))
     if e["type"] == "torque":
         return T("力矩"), (T("{}：Tx = {}，Ty = {}，Tz = {} N·m").format(e["body"], e["tx_n_m"], e["ty_n_m"], e["tz_n_m"])
                           + (T("，随零件转") if e.get("frame") == "body" else ""))
@@ -445,6 +486,17 @@ def edit_object(obj) -> bool:
         obj.Document.openTransaction(T("改力矩") if obj.ElementType == "torque" else T("改力"))
         obj.Direction, obj.Magnitude = App.Vector(*direction), mag
         obj.BodyFixed = e["frame"] == "body"
+    elif obj.ElementType == "rotational_spring_damper":
+        here = {"id": obj.ElementId, "body_i": a["name"], "body_j": b["name"], "axis": [0, 0, 1], "point_mm": [0, 0, 0]}
+        dlg = TorsionDialog(parent, obj.ElementId, [here], {"stiffness_n_m_per_deg": obj.RotStiffness,
+                                                            "damping_n_m_s_per_deg": obj.RotDamping,
+                                                            "free_angle_deg": obj.FreeAngle, "preload_n_m": obj.RotPreload})
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改扭簧"))
+        obj.RotStiffness, obj.RotDamping = e["stiffness_n_m_per_deg"], e["damping_n_m_s_per_deg"]
+        obj.FreeAngle, obj.RotPreload = e["free_angle_deg"], e["preload_n_m"]
     elif obj.ElementType == "contact":
         dlg = ContactDialog(parent, obj.ElementId, obj.PartI, obj.PartJ, {"stiffness_n_per_mm": obj.Stiffness, "exponent": obj.Exponent,
                                                                           "damping_n_s_per_mm": obj.Damping,
