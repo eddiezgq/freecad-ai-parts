@@ -42,7 +42,7 @@ ALLOWED: dict[tuple[str, str], tuple] = {
 }
 ACTIONS = {kind: tuple(a for k, a in ALLOWED if k == kind) for kind in ("item", "rejected", "missing", "added")}
 NOT_LLM_ERRORS = {"withdrawn"}
-_VALUE_KEYS = ("value", "min", "max", "nominal", "tol_upper", "tol_lower", "condition")
+_VALUE_KEYS = ("value", "min", "max", "nominal", "tol_upper", "tol_lower", "condition", "when")   # when：ADR-0181
 
 
 class ReviewError(ValueError):
