@@ -3,8 +3,10 @@
 在有限元算例里，定位、支承点是点弹簧（`point_spring`），压紧点、切削力是片上的力（`patch_force`）。这里在单次线性求解外面套一层迭代：
 - **只推不拉**：`compression_only`（缺省真）的点，合法向力受拉就去掉（法向、切向一起）重算——每轮只去拉得最厉害的一个点；
   收敛后核被去掉的点：那一小片若压进了支承（沿 direction 的反向移动），加回来再算；
-- **摩擦**：切向弹簧的力超过 μ × 法向力时，这个点去掉切向弹簧，改成大小 μN、方向与这一小片切向位移相反的片上的力，再算到稳定；
-  每轮核：小片沿摩擦力方向移动（与滑动不相容）就退回粘着。有点在滑时结果标“近似”（单调加载、不计加载路径）；
+- **摩擦**（回映法，弹塑性一类问题的常规做法）：切向弹簧保留，另记一个滑移量 s——弹簧力 = −k_t (u_t − s)。
+  切向力超过 μN 时把 s 挪到正好使切向力 = μN（方向不变），以“k_t·s 的片上的力”加回去再算；没超就保持 s（粘着）。
+  切向弹簧一直在，零件在面内不会因为“摩擦只剩力”而约束不住；s 的变化小于力门槛 / k_t 即收敛。
+  有点在滑时结果标“近似”（单调加载、不计加载路径）；
 - **预载**（锁住的压紧件、液压支撑）：分两步叠加——第一步带预载的点当力（预载沿 direction 推零件），只加 clamp_loads 点名的
   片上的力（夹紧力；只有 `patch_force` 有名字可点，重力、温度等永远在第二步）；第二步所有点都是弹簧，加其余载荷和摩擦力。
   线性叠加：合力 = 第一步 + 第二步（带预载的点第一步的力就是预载）。
@@ -91,14 +93,13 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
     scale = sum(float(np.linalg.norm(x["vector_n"])) for x in base.get("loads", []) if x["type"] == "patch_force") + \
         sum(abs(float(pts[n]["preload_n"])) for n in pre)
     removed: set[str] = set()
-    sliding: dict[str, np.ndarray] = {}
-    fric_n: dict[str, float] = {}
+    slip: dict[str, np.ndarray] = {}                                # 各点的滑移量 s（切平面内，mm）
     hist: list[dict] = []
     seen: dict = {}
-    prev = ((), ())
+    prev = ()
     for rnd in range(MAX_ROUNDS):
         try:
-            totals, surf, runs = _two_steps(base, ccx, mats, pts, pre, removed, sliding, fric_n, set(clamp_loads))
+            totals, surf, runs = _two_steps(base, ccx, mats, pts, pre, removed, slip, set(clamp_loads))
         except NoSprings as exc:
             return {"status": "unstable", "message": f"第 {rnd + 1} 轮：{exc}", "removed": sorted(removed), "rounds": hist}
         except MeshMismatch as exc:
@@ -107,13 +108,14 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
             raise
         except RuntimeError as exc:                                 # 求解失败：多半是去掉点后约束不住零件
             return {"status": "unstable", "message": f"第 {rnd + 1} 轮算不出（去掉受拉的点后可能约束不住零件）：{exc}",
-                    "removed": sorted(removed), "sliding": sorted(sliding), "rounds": hist}
-        changed = _update(pts, totals, surf, removed, sliding, fric_n, mu, scale)
-        hist.append({"round": rnd + 1, "removed": sorted(removed), "sliding": sorted(sliding)})
+                    "removed": sorted(removed), "sliding": sorted(slip), "rounds": hist}
+        sliding = _sliding(pts, totals, mu)
+        changed = _update(pts, totals, surf, removed, slip, mu, scale)
+        hist.append({"round": rnd + 1, "removed": sorted(removed), "sliding": sliding})
         if not changed:
             break
-        key = (tuple(sorted(removed)), tuple(sorted(sliding)))
-        if key != prev:                                             # 只数离散状态（离开、滑动）的反复；摩擦力方向、大小的更新会收敛
+        key = tuple(sorted(removed))
+        if key != prev:                                             # 只数离开的点的反复；滑移量的更新是不动点迭代，会收敛
             seen[key] = seen.get(key, 0) + 1
             prev = key
         if seen.get(key, 0) >= 3:
@@ -122,7 +124,7 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
         return {"status": "no_converge", "message": f"{MAX_ROUNDS} 轮接触状态还在变", "rounds": hist}
     bals = [trust.balance(st.get("balance")) for st in runs]
     bal = next((b for b in bals if b["verdict"] != trust.PASS), bals[0])
-    out = {"status": "ok", "points": totals, "removed": sorted(removed), "sliding": sorted(sliding), "rounds": hist,
+    out = {"status": "ok", "points": totals, "removed": sorted(removed), "sliding": sliding, "rounds": hist,
            "surface": surf, "balance": bal, "mesh_quality": trust.mesh_quality(runs[0].get("mesh_quality")),
            "mesh_size_mm": runs[0].get("mesh_size_mm"),
            "coarse": sorted(n for n, t in totals.items() if t.get("coarse")),
@@ -148,52 +150,52 @@ def _patch_u(surf: dict, pt: dict) -> np.ndarray:
     return np.asarray(surf["u"], float)[sel].mean(axis=0)
 
 
-def _update(pts, totals, surf, removed, sliding, fric_n, mu, scale: float = 1.0) -> bool:
-    """改一次接触状态；没改返回 False（收敛）。scale：外载大小，受拉的门槛是它的百万分之一（不受舍入噪声误判）"""
+def _sliding(pts, totals, mu) -> list[str]:
+    """切向力到了 μN 的点（在滑）"""
+    out = []
+    for n, t in totals.items():
+        cap = mu.get(n, 0.0) * t["normal_n"]
+        if pts[n].get("tangential_stiffness_n_per_mm") and cap > 0 and float(np.linalg.norm(t["tangential_n"])) >= cap * (1 - 1e-3):
+            out.append(n)
+    return sorted(out)
+
+
+def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0) -> bool:
+    """改一次接触状态；没改返回 False（收敛）。scale：外载大小，力的门槛是它的百万分之一（不受舍入噪声误判）"""
     tol = 1e-6 * max(scale, 1.0)
     tension = [(t["normal_n"], n) for n, t in totals.items()
                if n not in removed and pts[n].get("compression_only", True) and t["normal_n"] < -tol]
     if tension:                                                     # 只去拉得最厉害的一个
         n = min(tension)[1]
         removed.add(n)
-        sliding.pop(n, None)
+        slip.pop(n, None)
         return True
-    for n in sorted(removed):                                       # 被去掉的点压进了支承：加回来
+    for n in sorted(removed):                                       # 被去掉的点压进了支承、挂回弹簧会受压超过门槛：加回来
         a = np.asarray(pts[n]["direction"], float)
-        if float(_patch_u(surf, pts[n]) @ a) < -1e-9:
+        if -float(_patch_u(surf, pts[n]) @ a) * float(pts[n]["normal_stiffness_n_per_mm"]) > tol:
             removed.discard(n)
             return True
     changed = False
-    for n, t in totals.items():
-        if n in removed or n not in mu or not pts[n].get("tangential_stiffness_n_per_mm"):
+    for n, t in totals.items():                                     # 回映：切向力超 μN 就挪滑移量，使它正好 = μN
+        kt = pts[n].get("tangential_stiffness_n_per_mm")
+        if n in removed or n not in mu or not kt:
             continue
-        cap = mu[n] * max(t["normal_n"], 0.0)
+        kt = float(kt)
         a = np.asarray(pts[n]["direction"], float)
-        ut = _patch_u(surf, pts[n])
-        ut = ut - (ut @ a) * a
-        nut = float(np.linalg.norm(ut))
-        if n in sliding:
-            if nut > 1e-12 and float(ut @ sliding[n]) > 0:          # 沿摩擦力方向在动：与滑动不相容，退回粘着
-                sliding.pop(n)
-                fric_n.pop(n, None)
-                changed = True
-                continue
-            if nut > 1e-12 and float(np.linalg.norm(-ut / nut - sliding[n])) > 1e-3:
-                sliding[n] = -ut / nut                              # 摩擦力与滑动方向相反
-                changed = True
-            if abs(fric_n[n] - cap) > 1e-4 * max(1.0, cap):
-                fric_n[n] = cap
-                changed = True
-            continue
-        ft = np.asarray(t["tangential_n"], float)
-        if float(np.linalg.norm(ft)) > cap * (1 + 1e-6) + 1e-9:
-            sliding[n] = ft / float(np.linalg.norm(ft))
-            fric_n[n] = cap
+        f = np.asarray(t["tangential_n"], float)
+        f = f - (f @ a) * a
+        cap = mu[n] * max(t["normal_n"], 0.0)
+        nf = float(np.linalg.norm(f))
+        if nf <= cap + tol:
+            continue                                                # 粘着：滑移量不动
+        d = (cap / nf - 1.0) * f / kt                               # s_new = s + (cap·f/|f| − f)/k_t
+        slip[n] = slip.get(n, np.zeros(3)) + d
+        if kt * float(np.linalg.norm(d)) > tol:
             changed = True
     return changed
 
 
-def _variant(base: dict, pts: dict, *, removed, sliding, fric_n, as_force: set, loads_filter, add_friction: bool) -> dict:
+def _variant(base: dict, pts: dict, *, removed, slip, as_force: set, loads_filter, add_friction: bool) -> dict:
     st = copy.deepcopy(base)
     sup, extra = [], []
     for x in st["supports"]:
@@ -209,12 +211,11 @@ def _variant(base: dict, pts: dict, *, removed, sliding, fric_n, as_force: set, 
                           "vector_n": [float(x["preload_n"]) * float(v) for v in x["direction"]]})
             continue
         x = {k: v for k, v in x.items() if k != "preload_n"}
-        if n in sliding:
-            x.pop("tangential_stiffness_n_per_mm", None)
-            if add_friction:
-                extra.append({"type": "patch_force", "body": x["body"], "faces": x["faces"], "name": n + "·摩擦",
-                              "point_mm": x["point_mm"], "radius_mm": x["radius_mm"],
-                              "vector_n": [float(fric_n[n]) * float(v) for v in sliding[n]]})
+        if n in slip and add_friction and x.get("tangential_stiffness_n_per_mm"):     # 滑移量 s：弹簧力 −k_t(u − s) 中的 k_t·s
+            kt = float(x["tangential_stiffness_n_per_mm"])
+            extra.append({"type": "patch_force", "body": x["body"], "faces": x["faces"], "name": n + "·滑移",
+                          "point_mm": x["point_mm"], "radius_mm": x["radius_mm"],
+                          "vector_n": [kt * float(v) for v in slip[n]]})
         sup.append(x)
     if not sup:
         raise NoSprings("支承全去掉了，约束不住零件")
@@ -227,16 +228,16 @@ def _zero() -> dict:
     return {"normal_n": 0.0, "tangential_n": np.zeros(3), "coarse": False, "offset": False}
 
 
-def _two_steps(base, ccx, mats, pts, pre, removed, sliding, fric_n, clamp_loads):
+def _two_steps(base, ccx, mats, pts, pre, removed, slip, clamp_loads):
     active_pre = pre - removed
     if active_pre:
-        s1 = _variant(base, pts, removed=removed, sliding=sliding, fric_n=fric_n, as_force=active_pre,
+        s1 = _variant(base, pts, removed=removed, slip=slip, as_force=active_pre,
                       loads_filter=lambda x: x.get("name") in clamp_loads, add_friction=False)
-        s2 = _variant(base, pts, removed=removed, sliding=sliding, fric_n=fric_n, as_force=set(),
+        s2 = _variant(base, pts, removed=removed, slip=slip, as_force=set(),
                       loads_filter=lambda x: x.get("name") not in clamp_loads, add_friction=True)
         runs = [_run(s1, ccx, mats)] + ([_run(s2, ccx, mats)] if s2["loads"] else [])
     else:
-        s = _variant(base, pts, removed=removed, sliding=sliding, fric_n=fric_n, as_force=set(),
+        s = _variant(base, pts, removed=removed, slip=slip, as_force=set(),
                      loads_filter=lambda x: True, add_friction=True)
         runs = [_run(s, ccx, mats)]
     totals: dict[str, dict] = {}
@@ -249,9 +250,9 @@ def _two_steps(base, ccx, mats, pts, pre, removed, sliding, fric_n, clamp_loads)
             t["offset"] = t["offset"] or bool(v.get("offset"))
     for n in active_pre:                                         # 第一步里它是力：力就是预载
         totals.setdefault(n, _zero())["normal_n"] += float(pts[n]["preload_n"])
-    for n in sliding:                                            # 在滑的点：切向是摩擦力（作用在零件上）
+    for n, sv in slip.items():                                   # 滑移量的那部分弹簧力（以片上的力加的）记回这个点
         if n in totals:
-            totals[n]["tangential_n"] = totals[n]["tangential_n"] + float(fric_n[n]) * sliding[n]
+            totals[n]["tangential_n"] = totals[n]["tangential_n"] + float(pts[n]["tangential_stiffness_n_per_mm"]) * sv
     for n in removed:
         totals[n] = _zero()
     surf = None

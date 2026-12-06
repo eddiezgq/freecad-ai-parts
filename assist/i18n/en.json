@@ -4277,7 +4277,7 @@
   "第 {} 轮算不出（去掉受拉的点后可能约束不住零件）：{}": "Round {} failed to solve (after removing points in tension the part may be unconstrained): {}",
   "两步的网格不一致，位移不能相加": "The two steps use different meshes; displacements cannot be added",
   "·预载": " · preload",
-  "·摩擦": " · friction",
+  "·滑移": " · slip",
   "点弹簧 {} 只推不拉：要用 analysis.fea.fixture_contact 迭代算（直接算要写 compression_only: false）": "Point spring {} is compression-only: solve it with the analysis.fea.fixture_contact iteration (to solve directly set compression_only: false)",
   "点弹簧重名：{}": "Duplicate point-spring name: {}",
   "点弹簧 {} 的 direction 要沿接触法向指向零件内部（与小片处的外法线反向，夹角 8° 以内）": "Point spring {}: direction must point into the part along the contact normal (opposite the patch outward normal, within 8°)",
