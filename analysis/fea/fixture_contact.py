@@ -10,7 +10,7 @@
   线性叠加：合力 = 第一步 + 第二步（带预载的点第一步的力就是预载）。
 - **可信度**：每一步的反力平衡都按 `trust.balance` 判，有一步不过整体判 `unbalanced`（结果不能用）；网格质量照报。
 - **错误分类**：输入错（StudyInvalid、方向不对、重名）、资源不够照常抛异常；只有求解失败、支承全去掉算 `unstable`；网格对不上是 `mesh_mismatch`。
-所有点、片、载荷所在的面都加密，各步、各轮、以及 only_loads 只算一部分载荷时都用同一套网格（才能把位移相加、相减）。
+各接触点、片附近加密（半径 2r 的球内单元 r/2），各步、各轮、以及 only_loads 只算一部分载荷时都用同一套网格（才能把位移相加、相减）。
 """
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ def _run(study: dict, ccx: str, mats: dict):
 
     inner = S._inner(study, mats)
     inner["contact_iteration"] = True
+    inner["refine_balls"] = (study.get("mesh") or {}).get("_balls") or []
     stats, surface, _ = solve.solve_bodies(inner["bodies"], inner, ccx)
     return stats, surface
 
@@ -80,9 +81,10 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
     mu = mu or {}
     mats = _mats(study)
     base = copy.deepcopy(study)
-    faces = {f for x in study["supports"] + study.get("loads", []) for f in x.get("faces") or []}
-    m = base.setdefault("mesh", {})
-    m["refine_faces"] = sorted(set(m.get("refine_faces") or []) | faces)
+    # 只在各接触点、片附近加密（半径 2r 的球内单元 r/2，片里至少有几个节点），不加密整个面：整面加密在大底面上网格太大
+    base.setdefault("mesh", {})["_balls"] = [
+        {"center_mm": list(x["point_mm"]), "radius_mm": 2.0 * float(x["radius_mm"]), "size_mm": float(x["radius_mm"]) / 2.0}
+        for x in study["supports"] + study.get("loads", []) if x["type"] in ("point_spring", "patch_force")]
     if only_loads is not None:
         base["loads"] = [x for x in base.get("loads", []) if x["type"] == "patch_force" and x.get("name") in only_loads]
     pre = {n for n, x in pts.items() if x.get("preload_n")}

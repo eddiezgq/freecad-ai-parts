@@ -55,8 +55,9 @@ def _ccx(ccx, tmp, limit):
 GMSH2CCX_TET10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
 
 
-def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None):
-    """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs"""
+def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=()):
+    """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs；
+    balls：同样写法的一串小球（ADR-0184：夹具接触迭代只在各接触点、片附近加密，不加密整个面）"""
     bb = gmsh.model.getBoundingBox(-1, -1)
     diag = math.dist(bb[:3], bb[3:])
     h = size_mm or diag / 30
@@ -82,16 +83,18 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None):
         f.setNumber(t, "DistMin", h / 2)
         f.setNumber(t, "DistMax", 3 * h)
         fields.append(t)
-    if refine:                                            # 球内加密：尺寸 hs，球外渐变到 h（过渡带宽一个半径）
-        hs = float(refine["size_mm"])
-        gmsh.option.setNumber("Mesh.MeshSizeMin", min(hs, h / 8))
-        c, r = [float(x) for x in refine["center_mm"]], float(refine["radius_mm"])
+    smin = h / 8
+    for rb in ([refine] if refine else []) + list(balls or []):   # 球内加密：尺寸 hs，球外渐变到 h（过渡带宽一个半径）
+        hs = min(float(rb["size_mm"]), h)
+        smin = min(smin, hs)
+        c, r = [float(x) for x in rb["center_mm"]], float(rb["radius_mm"])
         # Ball 场：球内尺寸 hs，球外一个半径的过渡带内渐变到 h。不往几何里加点（加一个孤立的几何点会把网格搞乱）
         tb = f.add("Ball")
         for k, v in (("XCenter", c[0]), ("YCenter", c[1]), ("ZCenter", c[2]), ("Radius", r), ("Thickness", r),
                      ("VIn", hs), ("VOut", h)):
             f.setNumber(tb, k, v)
         fields.append(tb)
+    gmsh.option.setNumber("Mesh.MeshSizeMin", smin)
     if fields:
         if len(fields) > 1:
             m = f.add("Min")
@@ -565,7 +568,8 @@ def _prep_body(gmsh, body, setup, tmp):
     size = body.get("size_mm") or (setup.get("mesh") or {}).get("size_mm")
     # 接触面不自动加密：面-面接触的接触单元数随两面三角形数的乘积增长，加密后一次迭代要十几秒（要加密用 refine_faces）
     fine = [f for l in loads if l["type"] not in (*SUPPORTS, "mass") for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
-    ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=setup.get("refine"))
+    ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=setup.get("refine"),
+                            balls=setup.get("refine_balls"))
     h = float(gmsh.option.getNumber("Mesh.MeshSizeMax"))
     qual = quality(gmsh)
     P = {int(t): p for t, p in zip(ntags, xyz)}
