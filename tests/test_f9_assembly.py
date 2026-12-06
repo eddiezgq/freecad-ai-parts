@@ -111,3 +111,19 @@ def test_part_material_and_settings_round_trip():
     part = P.PartDef("x", [], [], (), None, "6061-T6")
     assert I.part_from(I.part_dict(part)).material_id == "6061-T6"
     assert pytest.approx(1.0) == 1.0
+
+
+def test_bad_spread_or_unsourced_declaration_is_an_estimate_not_a_crash():
+    for spread, rigid in (({"low": 1.5, "high": 2.0, "source": "x"}, RIGID), ({"low": "0.3", "high": 1, "source": "x"}, RIGID),
+                          ({"low": 0.3, "high": 1.0, "source": " "}, RIGID), (SPREAD, {"value": True, "source": ""})):
+        r = run(prob_with(), stiffness_spread=spread, rigid_workpiece=rigid)["F9 受力"]
+        assert r.findings and all(x.status == UNKNOWN for x in r.findings)
+
+
+def test_conditional_limit_that_does_not_apply_is_reported():
+    prob = prob_with()
+    for c in prob.comps.values():
+        if "max_load_n" in c["params"]:
+            c["params"]["max_load_n"]["when"] = {"pressure_mpa": 6.0}
+    r = run(prob, stiffness_spread=SPREAD, rigid_workpiece=RIGID)["F9 受力"]
+    assert any(x.status == UNKNOWN and "F9 没核" in x.message for x in r.findings)

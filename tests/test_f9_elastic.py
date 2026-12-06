@@ -103,11 +103,33 @@ def test_friction_holds_or_slips():
 
 
 def test_preloaded_locked_support():
-    """锁住的压紧件带 300 N 预载、刚度 k，下面四角各 k：零件往下压 δ，4kδ = 300 − kδ → 它松到 300 × 4/5 = 240 N"""
+    """锁住件带 300 N 预载（ADR-0184：总反力 = 预载 + 刚度 × 从锁住状态起的增量）：不加外载时保持 300 N，四角各 75 N；
+    锁住后再往下压 400 N（压在中心）：零件下沉 δ，四角 4kδ、锁住件松 kδ → 4kδ + kδ = 400 → δ = 400/5k，锁住件 300 − 80 = 220 N"""
     s = corners() + [Spring("W", (50, 50, 20), DOWN, 0.0, k_n=1e5, preload=300.0)]
     r = solve(s, [])
-    assert r.normal["W"] == pytest.approx(240.0, rel=1e-9)
-    assert sum(r.normal[k] for k in "ABCD") == pytest.approx(240.0, rel=1e-9)
+    assert r.normal["W"] == pytest.approx(300.0, rel=1e-9)
+    assert all(r.normal[k] == pytest.approx(75.0, rel=1e-9) for k in "ABCD")
+    r = solve(s, [((0, 0, -400.0), (50, 50, 20))])
+    assert r.normal["W"] == pytest.approx(220.0, rel=1e-9)
+    assert sum(r.normal[k] for k in "ABCD") == pytest.approx(620.0, rel=1e-9)
+    h = Hertz(1.15e5, 10.0)
+    sh = corners() + [Spring("W", (50, 50, 20), DOWN, 0.0, hertz=h, preload=300.0)]
+    assert solve(sh, []).normal["W"] == pytest.approx(300.0, rel=1e-9)
+
+
+def test_partial_slip_still_balances():
+    """三点支承 + 一个压紧点，μ 0.15、夹紧 2000 N：摩擦总能力 600 N。侧向 290–580 N 时只有一部分点滑，能平衡；
+    700 N 时摩擦不够，会滑（审查反例：原来 290 N 就误报会滑）"""
+    bot = [Spring(f"B{i}", p, UP, 0.15, k_t=4e5, k_n=1e6) for i, p in enumerate([(10, 10, 0), (140, 10, 0), (75, 90, 0)])]
+    cl = [Spring("P", (75, 50, 80), DOWN, 0.15, k_t=4e5, clamp_force=2000.0)]
+    for fx in (290.0, 400.0, 580.0):
+        r = solve(bot + cl, [((fx, 0, 0), (75, 50, 0))])
+        assert r.status == "ok", (fx, r.status, r.message)
+        assert sum(v[0] for v in r.tangential.values()) == pytest.approx(-fx, rel=1e-6)
+        for n in r.sliding:
+            t = r.tangential[n]
+            assert math.hypot(*t) == pytest.approx(0.15 * r.normal[n], rel=1e-6)
+    assert solve(bot + cl, [((700.0, 0, 0), (75, 50, 0))]).status == "slip"
 
 
 def test_bad_input():
@@ -142,7 +164,7 @@ def test_envelope_flags_state_change_and_too_many():
 
     env = envelope(corners(), [((0, 0, -1000.0), (70, 70, 10))], 0.2, 1.0)        # 标称 A 只受 50 N：有的角点 A 会离开
     assert not env.rigorous and any("接触状态" in x for x in env.notes)
-    many = [Spring(f"S{i}", (math.cos(i), math.sin(i), 0.0), UP, 0.0, k_n=1e5) for i in range(elastic.MAX_CORNERS_EXP + 1)]
+    many = [Spring(f"S{i}", (50 * math.cos(i), 50 * math.sin(i), 0.0), UP, 0.0, k_n=1e5) for i in range(elastic.MAX_CORNERS_EXP + 1)]
     assert envelope(many, [((0, 0, -100.0), (0, 0, 0))], 0.5, 1.0).status == "too_many"
 
 
@@ -156,3 +178,18 @@ def test_stiffness_formulas():
     assert K.series(1e6, 1e6) == pytest.approx(5e5) and K.series(None, 2e5) == pytest.approx(2e5) and K.series(None) is None
     assert K.bar(210000, 100.0, 50.0) == pytest.approx(420000.0)
     assert K.hertz_radius(500, 10, 1.15e5) == pytest.approx((3 * 500 * 10 / (4 * 1.15e5)) ** (1 / 3))
+
+
+def test_tangential_springs_are_never_rigorous():
+    """审查反例：刚度乘 λ 时法向、切向一起变，是秩三修正，受力对 λ 不一定单调——有切向弹簧就只作估计"""
+    from engine.workholding.elastic import envelope
+
+    env = envelope(corners(kt=5e4, mu=5.0), [((0, 0, -2000.0), (50, 50, 10))], 0.5, 1.0)
+    assert not env.rigorous and any("切向弹簧" in x for x in env.notes)
+
+
+def test_no_spread_only_nominal():
+    from engine.workholding.elastic import envelope
+
+    env = envelope(corners(), [((0, 0, -2000.0), (50, 50, 10))], 1.0, 1.0)
+    assert env.corners == 1 and env.lo == env.hi == env.nominal

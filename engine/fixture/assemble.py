@@ -1413,6 +1413,7 @@ def _f9(a: Assembly, sup, cl, cases, cap, pressures, materials, part_material, s
     pm = f9m._mat(materials, part_material)
     springs, missing = [], []
     limits: dict[str, list] = {}
+    unknown_limits: list[str] = []
     for x in sup:
         c = cols.get(x.contact.name)
         if c is None:
@@ -1425,22 +1426,33 @@ def _f9(a: Assembly, sup, cl, cases, cap, pressures, materials, part_material, s
         springs.append(sp)
         missing += miss
         for p in c.parts:
-            v, _ = conditions.scalar(conditions.find(p.elem.caps, "max_load_n"),
-                                     conditions.Actual(pressure_mpa=pressures.get(p.elem.actuation)))
+            cap_ = conditions.find(p.elem.caps, "max_load_n")
+            v, why = conditions.scalar(cap_, conditions.Actual(pressure_mpa=pressures.get(p.elem.actuation)))
+            who = f"{x.contact.name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id} 允许载荷"
             if v is not None:
-                limits.setdefault(x.contact.name, []).append((f"{x.contact.name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id} 允许载荷", v))
+                limits.setdefault(x.contact.name, []).append((who, v))
+            elif cap_ is not None:
+                unknown_limits.append(f"{who}：{why}，F9 没核")
         if c.parts[-1].elem.kind in WORK and cap.get(id(c)) is not None:
             limits.setdefault(x.contact.name, []).append((f"{x.contact.name} 的液压支撑 {c.parts[-1].elem.comp_id} 承载力", cap[id(c)]))
     for x in cl:
         c = cols.get(x.contact.name)
-        top = c.parts[-1].elem if c is not None else None
-        mem = f9m.Member(f"{x.contact.name} 的{KIND_TEXT[top.kind]} {top.comp_id}" if top else x.contact.name,
-                         top.kind if top else "", (top.L, top.W, top.H) if top else (0, 0, 0), top.stiff if top else f9m.NO_STIFF)
+        mem = ([f9m.Member(f"{x.contact.name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id}", p.elem.kind,
+                           (p.elem.L, p.elem.W, p.elem.H), p.elem.stiff) for p in c.parts] if c is not None
+               else [f9m.Member(x.contact.name, "", (0, 0, 0), f9m.NO_STIFF)])
         sp, miss = f9m.clamp_spring(x.contact.name, x.contact.point, x.contact.normal, x.friction.mu, x.force_n, mem, pm)
         springs.append(sp)
         missing += miss
-    loads = [(cs.name, [(ld.force, ld.point) for ld in cs.loads]) for cs in cases]
-    return f9m.judge(springs, loads, limits, missing, spread, rigid)
+    loads = [("只夹紧、不切削", [])] + [(cs.name, [(ld.force, ld.point) for ld in cs.loads]) for cs in cases]
+    from engine.workholding.clamping import LoadCase
+    from engine.workholding.loadbounds import contact_bounds
+
+    rb = {}
+    for cs in [LoadCase("只夹紧、不切削", ()), *cases]:
+        b = contact_bounds(sup, cl, cs)
+        if b is not None:
+            rb[cs.name] = {n: (x.lo, x.hi) for n, x in b.items()}
+    return f9m.judge(springs, loads, limits, missing, spread, rigid, rb, unknown_limits)
 
 
 def _self_lock(a: Assembly, fr: Mapping[str, Mapping]):

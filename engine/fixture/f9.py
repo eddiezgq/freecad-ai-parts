@@ -127,26 +127,54 @@ def _support_spring(name, point, normal, mu, members, materials, part_mat):
     return None, miss
 
 
-def clamp_spring(name: str, point, normal, mu: float, force: float, top: Member, part_mat) -> tuple[Spring, list[str]]:
+def clamp_spring(name: str, point, normal, mu: float, force: float, members: Sequence[Member],
+                 part_mat) -> tuple[Spring, list[str]]:
+    """力控的压紧点（气缸、液压缸；拧到力矩的螺钉拧紧后其实是锁住件，这里按力控偏保守，见 ADR-0184 局限）。
+    切向：接触项（零件一边）串联柱里各件的横向本体刚度"""
     if mu <= 0:
         return Spring(name, tuple(point), tuple(normal), 0.0, clamp_force=force), []
     miss: list[str] = []
     kt = None
+    top = members[-1]
     if top.stiff.shape == "flat" and top.stiff.diameter and part_mat:
         kt = K.flat_tangential(top.stiff.diameter, *part_mat)
-        if top.stiff.k_lat is not None:
-            kt = K.series(kt, top.stiff.k_lat)
+        lats = [m.stiff.k_lat for m in members]
+        if all(x is not None for x in lats):
+            kt = K.series(kt, *lats)
         else:
-            miss.append(f"{top.who} 的横向本体刚度（样本没给）")
+            miss += [f"{m.who} 的横向本体刚度（样本没给）" for m in members if m.stiff.k_lat is None]
     else:
         miss.append(f"{top.who} 的压紧面（形状、尺寸）或零件材料")
     return Spring(name, tuple(point), tuple(normal), mu, k_t=kt, clamp_force=force), miss
 
 
+def _spread_ok(spread) -> tuple[tuple[float, float] | None, str]:
+    if not spread:
+        return None, "没给刚度不确定范围（设置 stiffness_spread）"
+    lo, hi, src = spread.get("low"), spread.get("high"), spread.get("source")
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (lo, hi)) or not 0 < lo <= 1 <= hi:
+        return None, "刚度不确定范围写得不对（要 0 < low ≤ 1 ≤ high 的数）"
+    if not (isinstance(src, str) and src.strip()):
+        return None, "刚度不确定范围没写出处"
+    return (float(lo), float(hi)), ""
+
+
+def _rigid_ok(rigid) -> str:
+    if not (isinstance(rigid, Mapping) and rigid.get("value") is True):
+        return "没有人声明零件可以当刚体（设置 rigid_workpiece）"
+    if not (isinstance(rigid.get("source"), str) and rigid["source"].strip()):
+        return "“零件可以当刚体”的声明没写理由"
+    return ""
+
+
 def judge(springs: Sequence[Spring | None], cases, limits: Mapping[str, Sequence[tuple[str, float]]], missing: Sequence[str],
-          spread: Mapping | None, rigid: Mapping | None) -> CheckResult:
-    """limits：{接触名: [(谁, 限值 N)]}。cases：[(工况名, [(力, 点)])]"""
+          spread: Mapping | None, rigid: Mapping | None,
+          rigid_bounds: Mapping[str, Mapping[str, tuple[float, float | None]]] | None = None,
+          unknown_limits: Sequence[str] = ()) -> CheckResult:
+    """limits：{接触名: [(谁, 限值 N)]}。cases：[(工况名, [(力, 点)])]。rigid_bounds：{工况名: {接触名: F8 刚体最小—最大界}}（自检用）；
+    unknown_limits：限值本身查不出（工况对不上等）的说明，照实报 unknown"""
     res = CheckResult(CHECK)
+    res.findings += [Finding(UNKNOWN, x) for x in unknown_limits]
     if not limits:
         return res
     if any(sp is None for sp in springs):
@@ -155,11 +183,13 @@ def judge(springs: Sequence[Spring | None], cases, limits: Mapping[str, Sequence
     why: list[str] = []
     if missing:
         why.append("刚度算不全：" + "；".join(dict.fromkeys(missing)))
-    if not spread:
-        why.append("没给刚度不确定范围（设置 stiffness_spread）")
-    if not (isinstance(rigid, Mapping) and rigid.get("value") is True):
-        why.append("没有人声明零件可以当刚体（设置 rigid_workpiece）")
-    lo, hi = (float(spread["low"]), float(spread["high"])) if spread else (1.0, 1.0)
+    rng, bad = _spread_ok(spread)
+    if bad:
+        why.append(bad)
+    bad = _rigid_ok(rigid)
+    if bad:
+        why.append(bad)
+    lo, hi = rng or (1.0, 1.0)
     bounds: dict[str, list[float]] = {}
     rigorous = True
     for cname, loads in cases:
@@ -175,6 +205,14 @@ def judge(springs: Sequence[Spring | None], cases, limits: Mapping[str, Sequence
             b = bounds.setdefault(n, [float("inf"), float("-inf")])
             b[0] = min(b[0], env.lo[n])
             b[1] = max(b[1], env.hi[n])
+        for n, rb in ((rigid_bounds or {}).get(cname) or {}).items():   # 自检：每个工况的弹性解落在 F8 刚体界里（ADR-0184 第 4 节）
+            if n not in env.lo:
+                continue
+            a, b = env.lo[n], env.hi[n]
+            tol = 1e-6 * max(1.0, abs(b), abs(rb[1] or 0.0))
+            if a < rb[0] - tol or (rb[1] is not None and b > rb[1] + tol):
+                rigorous = False
+                why.append(f"自检不过：工况“{cname}”{n} 的弹性受力 {a:.5g}–{b:.5g} N 超出刚体界")
     decide = not why and rigorous
     note = "" if decide else "（只作估计：" + "；".join(dict.fromkeys(why)) + "）"
     for n, lims in limits.items():

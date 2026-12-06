@@ -117,6 +117,7 @@ class _Model:
             self.w[:3] += f
             self.w[3:] += np.cross(np.asarray(p, float) - self.c, f)
         self.L = max(float(np.max(np.linalg.norm(self.r, axis=1))), 1.0)
+        self.pen0: dict[int, float] = {}
         self.fref = max(1.0, float(np.abs(self.w).max()), *(abs(s.clamp_force or 0) + s.preload for s in springs)) / len(springs)
 
     def normal(self, i: int, d: np.ndarray) -> tuple[float, float]:
@@ -124,7 +125,7 @@ class _Model:
         s = self.s[i]
         if s.clamp_force is not None:
             return s.clamp_force, 0.0
-        pen = -float(d @ self.n[i])
+        pen = -float(d @ self.n[i]) - self.pen0.get(i, 0.0)     # 锁住件：压入量从“预载已平衡”的状态算起
         if s.hertz is not None:
             f, k = s.hertz.force(pen + s.hertz.delta_of(s.preload))
             if k == 0.0:                                       # 还没压上：给牛顿法一个起步刚度（只影响迭代方向，不影响力）
@@ -144,8 +145,14 @@ class _Model:
             N, kn = self.normal(i, d)
             if s.k_t is None:
                 ft = np.zeros(3)
-            elif i in slide:
-                ft = s.mu * max(N, 0.0) * slide[i]                 # slide 存的是试算切向力的方向
+            elif i in slide:                                       # 滑动点：力 μN 沿试算切向力方向，加一致切线刚度（return mapping）
+                trial = -s.k_t * (self.P[i] @ d)
+                nt = float(np.linalg.norm(trial))
+                t = trial / nt if nt > 0 else slide[i]
+                ft = s.mu * max(N, 0.0) * t
+                if nt > 0:
+                    K += (s.mu * max(N, 0.0) * s.k_t / nt) * (self.J[i].T @ (self.P[i] - np.outer(t, t)) @ self.J[i])
+                K += s.mu * kn * np.outer(self.J[i].T @ t, self.J[i].T @ self.n[i])
             else:
                 ft = -s.k_t * (self.P[i] @ d)
                 K += s.k_t * (self.J[i].T @ self.P[i] @ self.J[i])
@@ -162,13 +169,28 @@ def solve(springs: Sequence[Spring], loads: Sequence[tuple[Sequence[float], Sequ
     每轮按当前位移重定接触状态（不留历史，适用于单调加载的准静态）：法向受拉的整点离开、压入了又回来；
     切向试算力 k_t·|d_t| 不超过 μN 就粘着（弹簧），超了就滑（力 = μN，沿试算力方向）。状态不再变、位移收敛才算解出"""
     m = _Model(springs, loads, center)
+    pre = [i for i, s in enumerate(m.s) if s.preload > 0 and s.clamp_force is None]
+    if pre:
+        # 第一步：带预载的件当力控（力 = 预载），连同夹紧力、不加外载，解出锁住时的位置 u0；第二步：锁住，压入量从 u0 起算
+        from dataclasses import replace
+
+        first = [replace(s, clamp_force=s.preload, k_n=None, hertz=None) if i in pre else s for i, s in enumerate(m.s)]
+        r0 = _solve(_Model(first, [], center))
+        if r0.status != "ok":
+            return Result(r0.status, message="锁住前（只有预载、夹紧力）就平衡不了：" + r0.message)
+        u0 = np.array(r0.u)
+        m.pen0 = {i: -float((m.J[i] @ u0) @ m.n[i]) for i in pre}
+    return _solve(m)
+
+
+def _solve(m: _Model) -> Result:
     sc = np.array([1, 1, 1, 1 / m.L, 1 / m.L, 1 / m.L])      # 转角乘 L 后与平移同量级
     active = [True] * len(m.s)
     slide: dict[int, np.ndarray] = {}
     u = np.zeros(6)
     fscale = max(1.0, float(np.abs(m.w).max()), *(abs(s.clamp_force or 0) + s.preload for s in m.s))
-    seen: set = set()
-    for _ in range(MAX_ITER):
+    seen: dict = {}
+    for _it in range(MAX_ITER):
         out, R, K = m.forces(u, active, slide)
         Ks = K * np.outer(sc, sc)
         rs = sc * R
@@ -206,11 +228,11 @@ def solve(springs: Sequence[Spring], loads: Sequence[tuple[Sequence[float], Sequ
         key = (tuple(active), tuple(sorted(slide)))
         if not changed:
             continue
-        if key in seen and len(seen) > 4 * len(m.s) + 20:
-            return Result("no_converge", message="接触状态来回变，没收敛")
-        seen.add(key)
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] >= 10:                                    # 同一个状态回来十次：在几个状态之间来回跳（牛顿迭代中偶尔回到旧状态是正常的）
+            return _stuck(m, active, slide)
     else:
-        return Result("no_converge", message="接触状态来回变，没收敛")
+        return _stuck(m, active, slide)
     out, R, _ = m.forces(u, active, slide)
     res = Result("ok", u=tuple(float(x) for x in u))
     for i, s in enumerate(m.s):
@@ -225,8 +247,16 @@ def solve(springs: Sequence[Spring], loads: Sequence[tuple[Sequence[float], Sequ
     return res
 
 
+def _stuck(m: _Model, active, slide) -> Result:
+    """没收敛：能传切向力的接触全在滑时，是摩擦不够（会滑）；否则照实说没收敛"""
+    tang = [i for i, s in enumerate(m.s) if active[i] and s.k_t is not None]
+    if tang and all(i in slide for i in tang):
+        return Result("slip", sliding=tuple(m.s[i].name for i in sorted(slide)), message="摩擦不够，零件平衡不了（会滑）")
+    return Result("no_converge", message="接触状态来回变，没收敛")
+
+
 # ---------------------------------------------------------------- 刚度不确定范围：角点枚举（ADR-0184 第 4 节）
-MAX_CORNERS_EXP = 20
+MAX_CORNERS_EXP = 12                 # 2^12 = 4096 个角点，每个完整求解；再多判 unknown，不抽样
 
 
 @dataclass
@@ -251,8 +281,9 @@ def _scaled(s: Spring, lam: float) -> Spring:
 
 
 def envelope(springs: Sequence[Spring], loads, low: float, high: float, center=None) -> Envelope:
-    """各接触刚度（法向、切向一起）分别取 low、high 两头，枚举全部角点。
-    线性弹簧、接触状态不变、没有滑动时，每个接触力对单个刚度是线性分式、单调，最值必在角点，结论严格；否则标“不严格”"""
+    """各接触刚度（法向、切向一起）分别取 low、high 两头，枚举全部 2^m 个角点（不抽样）。
+    只有法向线性弹簧（没有切向弹簧、没有 Hertz）、接触状态不变时，每个接触力对单个刚度是秩一修正下的线性分式、单调，最值必在角点，
+    结论严格；否则标“只作估计”。注意：受力对各刚度同乘一个数不变，但这不能把角点减半（换算后的刚度落在盒子外），所以全部枚举"""
     if not (0 < low <= 1 <= high):
         raise ValueError("不确定范围要 0 < low ≤ 1 ≤ high")
     env = Envelope()
@@ -268,7 +299,13 @@ def envelope(springs: Sequence[Spring], loads, low: float, high: float, center=N
         env.status = "too_many"
         env.notes.append(f"有刚度的接触 {m} 个，角点 2^{m} 个太多，没算（不抽样）")
         return env
+    if low == high == 1.0:
+        env.lo, env.hi, env.corners = dict(nom.normal), dict(nom.normal), 1
+        return env
     nonlinear = any(s.hertz is not None for s in springs)
+    if any(s.k_t is not None and s.name not in nom.separated for s in springs):
+        env.rigorous = False
+        env.notes.append("有切向弹簧：刚度乘一个数是秩三修正，受力对它不一定单调，角点结论只作估计")
     if nonlinear:
         env.rigorous = False
         env.notes.append("有球面（Hertz）接触，力对刚度不一定单调，角点结论只作估计")
