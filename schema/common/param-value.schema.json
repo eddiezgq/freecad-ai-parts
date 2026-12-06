@@ -26,12 +26,15 @@
       "type": "object",
       "description": "结构化工况（ADR-0181）：把 condition 里程序要比的部分写成数，F8 拿它和这次实际用的工况比；对不上或没写判 unknown。空对象表示录入的人核过、厂商没给额外工况。与 condition 原文不一致时以原文为准、进复核",
       "properties": {
-        "pressure_mpa": {"type": "number", "exclusiveMinimum": 0, "description": "系统压力（MPa）"},
-        "tightening_torque_nm": {"type": "number", "exclusiveMinimum": 0, "description": "拧紧力矩（N·m）"},
-        "distance_mm": {"type": "number", "exclusiveMinimum": 0, "description": "压点离转轴（或样本说的参考点）的距离（mm）"},
-        "state": {"enum": ["locked", "pressurized", "unpressurized"], "description": "locked 锁住、靠机械保持；pressurized 有压；unpressurized 断压、断气后"}
+        "pressure_mpa": {"type": "number", "exclusiveMinimum": 0, "description": "在这一个系统压力下成立（MPa）；随压力变的能力（夹紧力、拉紧力）用这个或写成表"},
+        "pressure_min_mpa": {"type": "number", "exclusiveMinimum": 0, "description": "在这个压力及以上都成立（MPa）；样本写“工作压力范围内都成立”的结构上限用范围"},
+        "pressure_max_mpa": {"type": "number", "exclusiveMinimum": 0, "description": "在这个压力及以下都成立（MPa）"},
+        "tightening_torque_nm": {"type": "number", "exclusiveMinimum": 0, "description": "在这个拧紧力矩下成立（N·m）"},
+        "distance_mm": {"type": "number", "exclusiveMinimum": 0, "description": "压点离夹钳压臂转轴的距离（mm）。样本只给离别的参考点的距离时，录入的人换算成离转轴的；换算不出就不写"},
+        "state": {"enum": ["locked", "pressurized", "unpressurized"], "description": "每种元件只有一种写法（ADR-0181 第 1 条）：零点卡盘锁紧后写 locked（加压增力再加 pressure_mpa）；断压后自锁的液压、气动夹紧单元写 unpressurized；有压工作写 pressurized；快速夹钳、偏心轮锁住写 locked"}
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "not": {"required": ["pressure_mpa"], "anyOf": [{"required": ["pressure_min_mpa"]}, {"required": ["pressure_max_mpa"]}]}
     },
     "source": {"$ref": "#/$defs/source"},
     "method": {"enum": ["extracted", "manual", "computed", "standard", "measured"],

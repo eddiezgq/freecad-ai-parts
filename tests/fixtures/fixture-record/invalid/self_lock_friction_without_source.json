@@ -172,7 +172,7 @@
         "*": 25
       },
       "self_lock_friction": {
-        "wedge": {
+        "eccentric": {
           "mu": 0.1
         }
       }
