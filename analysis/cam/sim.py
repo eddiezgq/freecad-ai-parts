@@ -1614,6 +1614,7 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
         H = np.where(inside & (np.abs(Y) < R0), np.sqrt(np.clip(R0 ** 2 - Y ** 2, 0, None)) - R0, AIR)
     issues, ap_max = [], 0.0
     missing: dict = {}                               # 刀具表里没有的刀号 → 跳过的段数（M49：不再静默跳过）
+    win: list = []                                   # 最近几段（同一把刀、连续切削）的 (切掉体积, 走过长度)：切下截面积按 ≥ 2 格长度的窗口算
     flat_drill = np.zeros(H.shape, bool)             # 没写顶角、按平底钻出来的格（ADR-0174：攻丝底孔核对报未知）
     tap_flat: list = []
     for mv in parsed["moves"]:
@@ -1676,11 +1677,14 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             front = (np.cos(th) * fwd[0] + np.sin(th) * fwd[1]) >= -1e-9
             rx, ry = rx[front], ry[front]
         phis, phi_at = [], None
+        vol, plen = 0.0, 0.0                         # 这段切掉的体积、走过的长度：切下截面积 = vol / plen（ADR-0176 补充）
         n_conv = n_climb = 0                         # 顺逆铣（书 10 章④）：有料的一侧在走刀方向左边 = 逆铣（主轴正转）
         prev_p = None
         for x, y, z in pts:
             if prev_p is not None:
-                cum += math.dist(prev_p, (x, y, z))
+                d_ = math.dist(prev_p, (x, y, z))
+                cum += d_
+                plen += d_
             prev_p = (x, y, z)
             ix, iy = int((x - xmin) / h), int((y - ymin) / h)
             a0, a1 = max(ix - k, 0), min(ix + k + 1, nx)
@@ -1724,7 +1728,10 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                     if not phis or phi > max(phis):
                         phi_at = (float(x), float(y), float(z))
                     phis.append(phi)
-                sub[hit] = zt[hit] if (cone is not None or ball) else z
+                newz = zt[hit] if (cone is not None or ball) else z
+                if mv["t"] != "rapid":
+                    vol += float(np.sum(sub[hit] - newz)) * h * h
+                sub[hit] = newz
                 S[a0:a1, b0:b1][hit] = cum
             if tl.get("kind") == "drill" and cone is None and mv["t"] != "rapid":
                 flat_drill[a0:a1, b0:b1] |= msk
@@ -1769,6 +1776,16 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             else:
                 ap_max = max(ap_max, worst)
                 mv["ap"] = worst
+                # 切下截面积（mm²，ADR-0176 补充）：切掉的体积 ÷ 走过的长度，直接量，竖直下刀、球头埋在角里也量得出。
+                # 三维精加工一段常比一个格还短，体积按格算会忽有忽无：往前连同几段（同一把刀、连续切削）凑满一个刀径长再除
+                wl = max(2 * h, 2 * R)                # 窗口取一个刀径：与按整段取中位数的切宽一样看稳态，拐角尖峰另由接触角检查管
+                vs, ls = vol, plen
+                for v_, l_, _t in reversed(win):
+                    if ls >= wl:
+                        break
+                    vs, ls = vs + v_, ls + l_
+                if ls >= wl or plen >= 2 * h:
+                    mv["cut_area"] = vs / ls
                 if phis:                              # 接触角换成切宽：ae 取这段的中位数（稳态），ae_peak 取最大（拐角、段尾的尖峰，连位置）；
                     pm = max(phis)                    # 各刀位的 φ 留给自适应开粗统计
                     mv["ae"] = R * (1 - math.cos(math.radians(min(float(np.median(phis)), 180.0))))
@@ -1777,6 +1794,14 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                     if mv.get("ccw"):                 # 主轴反转：左右对调
                         n_conv, n_climb = n_climb, n_conv
                     mv["conv_n"], mv["climb_n"] = n_conv, n_climb
+        if mv["t"] == "rapid" or mv.get("home"):
+            win = []
+        else:
+            if win and win[-1][2] != mv["tool"]:
+                win = []
+            win.append((vol, plen, mv["tool"]))
+            if len(win) > 4096:                  # 窗口只往回看一个刀径，留够段数就行
+                win = win[-2048:]
     issues += _missing_tools(missing, False)
     if tap_flat:
         issues.append({"line": tap_flat[0], "level": "unknown",

@@ -70,3 +70,37 @@ def test_corner_cleanup_in_program_mode():
     assert t2(ap_max=3.0, ref_ae=2.0, flute_len=12.0) == []
     c = t2(ap_max=3.0)
     assert len(c) == 1 and c[0]["level"] == "error" and "切深 ap 最大 5.00 mm" in c[0]["text"]
+
+
+def _fine(prog, step=0.05):
+    """把 Ø4 清角那一圈切成 0.05 mm 一小段（像三维精加工的刀路，一段比仿真的格还短，接触角量不出切宽）"""
+    m2 = prog["ops"][1]["moves"]
+    out, prev = [], None
+    for m in m2:
+        if m["t"] == "feed" and prev is not None and prev["z"] == m["z"] and (prev["x"], prev["y"]) != (m["x"], m["y"]):
+            n = int(np.ceil(np.hypot(m["x"] - prev["x"], m["y"] - prev["y"]) / step))
+            out += [{**m, "x": prev["x"] + (m["x"] - prev["x"]) * i / n, "y": prev["y"] + (m["y"] - prev["y"]) * i / n} for i in range(1, n + 1)]
+        else:
+            out.append(m)
+        prev = m
+    prog["ops"][1]["moves"] = out
+    return prog
+
+
+def test_cut_area_measured_directly_on_short_segments():
+    """ADR-0176 补充：清角切成 0.05 mm 的小段，接触角量不出切宽（原来不放宽、报切深超）。现在按切掉的体积 ÷ 走过的长度量切下截面积：
+    截面积按一个刀径长的窗口取（看稳态，拐角尖峰另由接触角检查管）：转角那条料约 2 mm²，不到样本的 3 × 2 = 6 mm²，允许到刃长，通过；
+    同一圈当 5 mm 深满槽（先不开粗）约 D × ap = 20 mm²，报错"""
+    def t2(prog, **st):
+        r = cam.run({"mode": "program", "machine": "EX-VMC", "kienzle": "C45E", "program": prog,
+                     "stock": {"box": [0, 0, 40, 40], "height": 20}, **st})
+        return [c for c in r["data"]["programs"][0]["checks"] if c["text"].startswith("T2") and "切深" in c["text"]]
+    assert t2(_fine(_prog(ap_max=3.0, ref_ae=2.0, flute_len=12.0))) == []
+    p = _fine(_prog(ap_max=3.0, ref_ae=2.0, flute_len=12.0))
+    p["ops"] = p["ops"][1:]                                   # 不开粗：Ø4 一圈就是满槽
+    c = t2(p)
+    assert len(c) == 1 and c[0]["level"] == "error" and "切下截面积" in c[0]["text"], c
+    area = float(c[0]["text"].split("切下截面积 ")[1].split(" mm²")[0])
+    record(("满槽 Ø4 × 5 mm 的切下截面积（仿真直接量）", "cut cross-section of a full Ø4 × 5 mm slot (measured)"), area, 20.0, tol=0.15 * 20.0,
+           unit="mm²", formula="A = removed volume / path length = D × ap")
+    record_verdict(("切下截面积直接量，短段也能判窄而深", "cut area measured directly, short segments judged too"), "pass", "pass")

@@ -2408,10 +2408,20 @@ def cut_limit_checks(parsed, limits, tol=0.05):
         flute = lim.get("flute_len")
 
         def allow(m, ae_ref=ae_ref, flute=flute, ap_max=ap_max):
-            ae = m.get("ae")
-            if ae_ref is None or not ae or ae >= ae_ref:
+            """允许切深。ADR-0176 补充：有量出的切下截面积 A 时，A 不超过样本 ap_max × ae_ref 就允许到刃长（截面积相等）；
+            没量出 A 时退回按切宽 ae 换算：ap_max · ae_ref / ae"""
+            if ae_ref is None:
                 return ap_max, False
-            a = ap_max * ae_ref / ae
+            area = m.get("cut_area")
+            if area is not None:
+                if area > (ap_max + tol) * ae_ref:
+                    return ap_max, False
+                a = math.inf
+            else:
+                ae = m.get("ae")
+                if not ae or ae >= ae_ref:
+                    return ap_max, False
+                a = ap_max * ae_ref / ae
             if flute is None:
                 return a, True                               # 能放宽但刃长没写：未知
             return max(ap_max, min(a, float(flute))), False
@@ -2430,6 +2440,10 @@ def cut_limit_checks(parsed, limits, tol=0.05):
             if wa > ap_max + tol:
                 txt = (f"T{t} {name}：切深 ap 最大 {worst['ap']:.2f} mm（第 {worst['line']} 行，切宽 {worst['ae']:.2f} mm），"
                        f"按切宽放宽后上限 {wa:.2f} mm 也超了（样本 {ap_max:g} mm）——分层切或换刀，程序不输出")
+            elif worst.get("cut_area") is not None and ae_ref is not None:
+                txt = (f"T{t} {name}：切深 ap 最大 {worst['ap']:.2f} mm（第 {worst['line']} 行），超出刀具样本的 {ap_max:g} mm，"
+                       f"切下截面积 {worst['cut_area']:.2f} mm² 也超过样本的 {ap_max:g} × {ae_ref:g} = {ap_max * ae_ref:.2f} mm²"
+                       "——分层切或换刀，程序不输出")
             else:
                 txt = f"T{t} {name}：切深 ap 最大 {worst['ap']:.2f} mm（第 {worst['line']} 行），超出刀具样本的 {ap_max:g} mm——分层切或换刀，程序不输出"
             out.append({"line": over[0][0]["line"], "level": "error", "text": txt})
