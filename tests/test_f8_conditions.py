@@ -133,37 +133,38 @@ def test_single_chuck_against_hand_computed_wrench():
     """铣削力 (3000, 0, 2000) N 作用在卡盘上方 (100, 0, 150) mm：侧向 3000 N；拉脱 2000 N；
     力矩 r × F = (0, 150·3000 − 100·2000, 0) = (0, 250000, 0) N·mm → 倾覆 250 N·m，绕轴扭矩 0"""
     cs = [LoadCase("铣削", (Load("Fc", (3000.0, 0.0, 2000.0), (100.0, 0.0, 150.0)),))]
-    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, LOCKED, True)
-    msg = {x.message.split(" ")[0].split("”")[-1]: x for x in r}
+    w = Load("夹具自重", (0.0, 0.0, -200.0), (0.0, 0.0, 50.0))               # 重心在卡盘轴上：只减拉脱，不加倾覆
+    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, LOCKED, w)
     assert {x.status for x in r} == {PASS}
-    assert any("侧向力 3000 N" in x.message for x in r) and any("拉脱力 2000 N" in x.message for x in r)
-    assert any("倾覆力矩 250 N·m" in x.message for x in r) and msg
+    assert any("侧向力 3000 N" in x.message for x in r) and any("拉脱力 1800 N" in x.message for x in r)
+    assert any("倾覆力矩 250 N·m" in x.message for x in r)
 
 
 def test_single_chuck_overload_fails_and_wrong_state_is_unknown():
     cs = [LoadCase("重铣", (Load("Fc", (12000.0, 0.0, 0.0), (0.0, 0.0, 100.0)),))]
-    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, LOCKED, True)
+    w = Load("夹具自重", (0.0, 0.0, -100.0), (0.0, 0.0, 30.0))
+    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, LOCKED, w)
     assert any(x.status == FAIL and "侧向力 1.2e+04 N" in x.message for x in r)
     assert any(x.status == FAIL and "倾覆力矩 1200 N·m" in x.message for x in r)
-    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, C.Actual(state="unpressurized"), True)
+    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, C.Actual(state="unpressurized"), w)
     assert r and all(x.status == UNKNOWN for x in r)
 
 
 def test_multi_chuck_forces_by_sum_moments_unknown():
     cs = [LoadCase("铣削", (Load("Fc", (25000.0, 0.0, 0.0), (0.0, 0.0, 100.0)),))]
     two = [chuck("K1", (-100, 0, 0), **ZP), chuck("K2", (100, 0, 0), **ZP)]
-    r = F.check_zero_point(two, cs, LOCKED, True)
+    r = F.check_zero_point(two, cs, LOCKED, Load("夹具自重", (0.0, 0.0, -100.0), (0.0, 0.0, 30.0)))
     assert any(x.status == FAIL and "超过 2 个卡盘能力之和 2e+04 N" in x.message for x in r)
     assert any(x.status == UNKNOWN and "力偶" in x.message for x in r)          # 倾覆不按能力之和判
 
 
 def test_fixture_weight_unknown():
     cs = [LoadCase("铣削", (Load("Fc", (3000.0, 0.0, 2000.0), (100.0, 0.0, 150.0)),))]
-    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, LOCKED, False)                  # 重力压向卡盘
+    r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, LOCKED, None)                   # 重力压向卡盘
     st = {("拉脱" in x.message, "倾覆" in x.message): x.status for x in r}
     assert st[(True, False)] == PASS and st[(False, True)] == UNKNOWN
     r = F.check_zero_point([F.Chuck("K1", (0, 0, 0), (1, 0, 0), C.caps_of(comp(**ZP)))],      # 卡盘横着装
-                           [LoadCase("铣削", (Load("Fc", (2000.0, 0.0, 0.0), (0.0, 0.0, 0.0)),))], LOCKED, False)
+                           [LoadCase("铣削", (Load("Fc", (2000.0, 0.0, 0.0), (0.0, 0.0, 0.0)),))], LOCKED, None)
     assert any(x.status == UNKNOWN and "拉脱" in x.message and "自重" in x.message for x in r)
 
 
@@ -208,7 +209,8 @@ def test_elem_info_carries_caps_and_without_caps_no_f8():
     assert isinstance(elem_info(c).caps, tuple)
     prob = box_part(150, 100, 80, 20)
     a = search(_plates(), prob)
-    assert "F8 条件" not in checks(a, Friction(0.15, "测试用"), cases_of(a))
+    f8 = checks(a, Friction(0.15, "测试用"), cases_of(a))["F8 条件"]         # 旧数据的夹紧力没写 when：照用，F8 照实说
+    assert {x.status for x in f8.findings} == {UNKNOWN} and all("F3 仍按这个数算" in x.message for x in f8.findings)
 
 
 def _plates():
@@ -237,3 +239,73 @@ def test_review_keeps_when():
     from kb import review
 
     assert "when" in review._VALUE_KEYS
+
+
+def test_pull_off_above_pull_in_warns():
+    caps = {**ZP, "pull_in_force_table": pv([[0.5, 8000], [0.6, 10000]])}
+    cs = [LoadCase("铣削", (Load("Fc", (0.0, 0.0, 12000.0), (0.0, 0.0, 100.0)),))]
+    w = Load("夹具自重", (0.0, 0.0, -100.0), (0.0, 0.0, 30.0))
+    r = F.check_zero_point([chuck("K1", (0, 0, 0), **caps)], cs, C.Actual(pressure_mpa=0.6, state="locked"), w)
+    assert any(x.status == "warn" and "离缝" in x.message and "1e+04 N" in x.message for x in r)
+
+
+def test_limits_not_in_the_model_are_said_not_skipped():
+    s, cl, cases = three_point()
+    r = F.contact_limits(s, cl, cases, {"Z": [F.Limit("Z 的支承块", "max_load_n", 100.0)]},
+                         {"Q": [F.Limit("Q 的压板", "max_lateral_force_n", 100.0)]})
+    assert [x.status for x in r] == [UNKNOWN, UNKNOWN] and "不在受力模型里" in r[0].message
+
+
+def test_torque_for_rejects_bad_values():
+    with pytest.raises(ValueError, match="正的有限数"):
+        F.torque_for("vise", {"vise": -5})
+
+
+def test_assembly_missing_friction_is_said_and_clamp_force_conditions_checked():
+    prob = box_part(150, 100, 80, 20)
+    prob.comps = {k: copy.deepcopy(v) for k, v in prob.comps.items()}
+    for c in prob.comps.values():
+        k = c["params"]["element_kind"]["value"]
+        if k == "clamp_strap":
+            c["params"]["clamping_force_n"]["when"] = {"tightening_torque_nm": 40.0}
+        else:
+            c["params"]["max_load_n"] = pv(50000.0, {})
+    a = search(_plates(), prob)
+    r = checks(a)                                                              # 没给摩擦、工况
+    assert any("没核" in x.message for x in r["F8 条件"].findings)
+    r = checks(a, Friction(0.15, "测试用"), cases_of(a), torque={"clamp_strap": 30.0})    # 单值是 40 N·m 时的
+    assert any("样本 40 N·m，实际 30 N·m" in x.message for x in r["F8 条件"].findings)
+    assert r["F3"].status == UNKNOWN                                           # 对不上：不拿这个数进 F3
+    r = checks(a, Friction(0.15, "测试用"), cases_of(a), torque={"clamp_strap": 40.0})
+    assert r["F3"].status in (PASS, FAIL)
+
+
+def test_work_support_without_capacity_still_in_the_bounds():
+    """审查反例：液压支撑没有承载表（F3 不计它），但自身写了允许载荷 100 N——不能因为它不在受力模型里就静默通过"""
+    from engine.workholding.clamping import gravity
+    from tests.test_fixture_powered import PLATES as PP
+    from tests.test_fixture_powered import WORK_SUPPORT, box_problem
+
+    ws = copy.deepcopy(WORK_SUPPORT)
+    ws["params"].pop("support_load_table", None)
+    ws["params"]["max_load_n"] = pv(100.0, {})
+    prob = box_problem()
+    prob.comps = {k: (ws if k == ws["id"] else v) for k, v in prob.comps.items()}
+    a = search(PP, prob)
+    assert a.status == "ok"
+    cases = [LoadCase("横向", (Load("切削", (800, 300, -200), (75, 50, 80)), gravity(9.4, (75, 50, 40))))]
+    r = checks(a, Friction(0.15, "测试用"), cases, 2.0, prob.pressures)
+    mine = [x for x in r["F8 条件"].findings if "液压支撑" in x.message or ws["id"] in x.message]
+    assert mine and all(x.status != PASS for x in mine)
+
+
+def test_screw_clamp_self_lock_in_the_assembly():
+    prob = box_part(150, 100, 80, 20)
+    prob.comps = {k: copy.deepcopy(v) for k, v in prob.comps.items()}
+    for c in prob.comps.values():
+        if c["params"]["element_kind"]["value"] == "clamp_strap":
+            c["params"]["thread"] = pv("M12")
+    a = search(_plates(), prob)
+    r = checks(a, self_lock={"thread": {"mu": 0.15, "source": "测试：VDI 2230 摩擦等级 B"}})
+    assert r["F8 自锁"].status == PASS and all("能自锁" in x.message for x in r["F8 自锁"].findings)
+    assert checks(a)["F8 自锁"].status == UNKNOWN                              # 没给摩擦系数：判不了

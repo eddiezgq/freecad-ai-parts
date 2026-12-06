@@ -18,10 +18,10 @@ from engine.result import PASS, UNKNOWN
 from engine.workholding import tables
 
 REL = 1e-6
-CAPS = ("max_load_n", "holding_force_n", "retention_force_n", "pull_in_force_n", "max_lateral_force_n",
+CAPS = ("clamping_force_n", "max_load_n", "holding_force_n", "retention_force_n", "pull_in_force_n", "max_lateral_force_n",
         "max_torque_nm", "max_moment_nm", "max_tightening_torque_nm", "tightening_torque_range_nm",
         "clamping_force_torque_table", "pull_in_force_table")
-TEXT = {"max_load_n": "允许载荷", "holding_force_n": "保持力", "retention_force_n": "锁紧保持力",
+TEXT = {"clamping_force_n": "夹紧力", "max_load_n": "允许载荷", "holding_force_n": "保持力", "retention_force_n": "锁紧保持力",
         "pull_in_force_n": "拉紧力", "max_lateral_force_n": "允许侧向力", "max_torque_nm": "允许扭矩",
         "max_moment_nm": "允许倾覆力矩", "max_tightening_torque_nm": "许用拧紧力矩",
         "tightening_torque_range_nm": "允许拧紧力矩范围", "clamping_force_torque_table": "夹紧力随拧紧力矩表",

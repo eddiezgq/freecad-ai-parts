@@ -14,8 +14,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from engine.fixture.conditions import Actual, Cap, applies, find, scalar, table_value
-from engine.result import FAIL, PASS, UNKNOWN, Finding
-from engine.workholding.clamping import Clamp, LoadCase, Support
+from engine.result import FAIL, PASS, UNKNOWN, WARN, Finding
+from engine.workholding.clamping import Clamp, Load, LoadCase, Support
 from engine.workholding.linalg import Vec, add, cross, dot, norm, scale, sub
 from engine.workholding.loadbounds import lateral_upper, worst_bounds
 
@@ -23,10 +23,15 @@ CHECK = "F8 条件"
 
 
 def torque_for(kind: str, settings: Mapping[str, float] | None) -> float | None:
+    """人给的拧紧力矩：按种类找，没有再找 *；都没有 None。给了却不是正的有限数直接报错（格式层本该拦住）"""
     if not settings:
         return None
     t = settings.get(kind, settings.get("*"))
-    return float(t) if isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) and t > 0 else None
+    if t is None:
+        return None
+    if not (isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) and t > 0):
+        raise ValueError(f"拧紧力矩要为正的有限数（{kind}：{t!r}）")
+    return float(t)
 
 
 def torque_clamp(who: str, caps: tuple[Cap, ...], torque: float | None) -> tuple[float | None, str | None, list[Finding]]:
@@ -95,6 +100,8 @@ def contact_limits(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
                 out.append(Finding(UNKNOWN, f"{lim.who}：{lim.why}"))
                 continue
             if b is None:
+                if not bad:
+                    out.append(Finding(UNKNOWN, f"{lim.who}：接触点 {name} 不在受力模型里，限值没核"))
                 continue
             hi = "没有上界（刚体模型分不出）" if b.hi is None else f"{b.hi:.4g} N"
             span = f"刚体模型下它受的力在 {b.lo:.4g} N 到 {hi}"
@@ -115,6 +122,7 @@ def contact_limits(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
                 out.append(Finding(UNKNOWN, f"{lim.who}：{lim.why}"))
                 continue
             if cl is None or cl.force_n is None:
+                out.append(Finding(UNKNOWN, f"{lim.who}：压紧点 {name} 不在受力模型里或夹紧力不知道，限值没核"))
                 continue
             if lim.name == "max_lateral_force_n":
                 t = lateral_upper(cl)
@@ -159,13 +167,18 @@ class Chuck:
 
 
 def check_zero_point(chucks: Sequence[Chuck], cases: Sequence[LoadCase], actual: Actual,
-                     fixture_weight_known: bool, gravity: Vec = (0.0, 0.0, -1.0)) -> list[Finding]:
-    """载荷是作用在托盘以上（夹具 + 零件）的外力（切削力、零件重力，夹具自重若已知也放进工况）。力矩对卡盘点（卡盘上端面中心）取。
-    夹具自重不知道时：重力沿卡盘轴压向卡盘的，拉脱力不算自重偏安全，照算；否则拉脱判 unknown；倾覆力矩一律判 unknown
-    （自重偏离卡盘轴就有倾覆力矩）"""
+                     fixture_weight: Load | None, gravity: Vec = (0.0, 0.0, -1.0)) -> list[Finding]:
+    """载荷是作用在托盘以上（夹具 + 零件）的外力（切削力、零件重力）；fixture_weight 是托盘以上夹具的自重（作用在其重心），
+    给了就加进每个工况，None 是不知道。力矩对卡盘点（卡盘上端面中心）取。
+    夹具自重不知道时：重力沿卡盘轴压向卡盘的，侧向力、拉脱力、绕轴扭矩不算自重偏安全，照算；否则这三项判 unknown；
+    倾覆力矩一律判 unknown（自重偏离卡盘轴就有倾覆力矩）。
+    拉脱与倾覆分别对厂商给的两个值比（厂商一般分别给）；两者同时作用时一侧拉脱更大，提醒写在拉紧力那条里。
+    拉脱力超过这次压力下的拉紧力时报提醒：托盘会离缝、丢定位（拉紧力有表按表、没表用带 when 的单值）"""
     out: list[Finding] = []
     if not chucks:
         return out
+    if fixture_weight is not None:
+        cases = [LoadCase(cs.name, (*cs.loads, fixture_weight)) for cs in cases]
     ax = scale(chucks[0].axis, 1.0 / norm(chucks[0].axis))
     if any(abs(abs(dot(scale(k.axis, 1.0 / norm(k.axis)), ax)) - 1.0) > 1e-9 for k in chucks):
         out.append(Finding(UNKNOWN, "几个零点卡盘的轴不平行，按合力核不了，交 F9"))
@@ -176,6 +189,14 @@ def check_zero_point(chucks: Sequence[Chuck], cases: Sequence[LoadCase], actual:
             cap = find(k.caps, n)
             v, why = scalar(cap, actual) if cap is not None else (None, "没有这个数")
             rows.append((k.name, v, why))
+    pull: list[float] = []
+    for k in chucks:
+        tab = find(k.caps, "pull_in_force_table")
+        v = table_value(tab, actual.pressure_mpa, "MPa")[0] if tab is not None and actual.pressure_mpa is not None else None
+        if v is None and tab is None:
+            v = scalar(find(k.caps, "pull_in_force_n"), Actual(actual.pressure_mpa, state="pressurized"))[0]
+        pull.append(v)
+    fixture_weight_known = fixture_weight is not None
     single = len(chucks) == 1
     o = chucks[0].point if single else scale(tuple(sum(k.point[i] for k in chucks) for i in range(3)), 1.0 / len(chucks))
     for cs in cases:
@@ -187,6 +208,9 @@ def check_zero_point(chucks: Sequence[Chuck], cases: Sequence[LoadCase], actual:
         lateral = norm(sub(f, scale(ax, axial)))
         torque = abs(dot(m, ax)) / 1000.0
         tip = norm(sub(m, scale(ax, dot(m, ax)))) / 1000.0
+        if axial > 0 and all(v is not None for v in pull) and axial > sum(pull) + 1e-9:
+            out.append(Finding(WARN, f"工况“{cs.name}”拉脱力 {axial:.4g} N 超过拉紧力 {sum(pull):.4g} N：托盘会离缝、丢定位"
+                                     "（锁紧保持力够也一样）", measured=round(axial, 3), limit=sum(pull)))
         g = scale(gravity, 1.0 / norm(gravity))
         pushes_in = dot(g, ax) < -1.0 + 1e-9
         items = (("max_lateral_force_n", "侧向力", lateral, "N", fixture_weight_known or pushes_in),
