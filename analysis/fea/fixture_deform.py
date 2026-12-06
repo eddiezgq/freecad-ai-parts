@@ -42,14 +42,14 @@ def evaluate(study: dict, ccx: str, machined: list[dict], *, mu: dict[str, float
     切削力只放在算例给的一个位置：刀走到别处（如筋端部）让刀可能更大——要判最坏，把几个位置分别算（结果里注明）；
     mesh_sizes：从粗到细的网格尺寸（≥ 3 层才判网格收敛），不给就用算例里的一层。返回各层原始结果摘要、每个加工面的数和判定；
     keep_surfaces：再返回最后算成的一层的表面结果（"clamp" 只夹紧、"cut" 切削增量），出图用"""
+    sizes = list(mesh_sizes) if mesh_sizes else [None]
+    if len(sizes) > 1 and any(b >= a for a, b in itertools.pairwise(sizes)):
+        raise ValueError("mesh_sizes 要从粗到细")
     loads = {x.get("name") for x in study.get("loads", []) if x["type"] == "patch_force"}
     if not set(clamp_loads) and not any(x.get("preload_n") for x in study["supports"] if x["type"] == "point_spring"):
         raise ValueError("没有夹紧力（clamp_loads 空、也没有带预载的点）：“只夹紧”这一次没有载荷，算不出回弹")
     if set(clamp_loads) - loads:
         raise ValueError(f"clamp_loads 里有算例没有的片上的力：{sorted(set(clamp_loads) - loads)}")
-    sizes = list(mesh_sizes) if mesh_sizes else [None]
-    if len(sizes) > 1 and any(b >= a for a, b in itertools.pairwise(sizes)):
-        raise ValueError("mesh_sizes 要从粗到细")
     locating_mm = locating_mm or {}
     levels, values, surfaces = [], {m["name"]: {"cut": [], "spring": []} for m in machined}, None
     for h in sizes:
