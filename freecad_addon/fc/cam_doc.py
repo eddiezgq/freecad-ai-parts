@@ -927,7 +927,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 add("surface", "曲面平行精铣", t, {"step_over_pct": round(100 * s_ / t["diameter_mm"], 2)})
             if waterline:
                 add("waterline", "曲面等高精铣", t, {"step_down_mm": round(dz_, 3)})
-    if rough3d or rest3d:                       # 三维开粗 / 残料开粗（ADR-0167）：开粗取最大的平底刀，残料取比它小的最大平底刀
+    if rough3d or rest3d:                       # 三维开粗 / 残料开粗（ADR-0167）：开粗取最大的平底刀，残料取不大于它一半的最大平底刀（没有就取比它小的最大的，ADR-0182）
         if not ends:
             notes.append("三维开粗：刀具库里没有平底立铣刀")
         else:
@@ -935,7 +935,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             if rough3d:
                 add("rough3d", "三维开粗", big, {"step_over_pct": 20.0})
             if rest3d:
-                small = [t for t in ends if t["diameter_mm"] < big["diameter_mm"] - 1e-9]
+                half = [t for t in ends if t["diameter_mm"] <= big["diameter_mm"] / 2 + 1e-9]   # ADR-0182：残料刀不大于开粗刀一半
+                small = half or [t for t in ends if t["diameter_mm"] < big["diameter_mm"] - 1e-9]
                 if not small:
                     notes.append(f"三维残料开粗：刀具库里没有比 Ø{big['diameter_mm']:g} 小的平底立铣刀")
                 else:
