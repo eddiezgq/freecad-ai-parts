@@ -155,6 +155,23 @@ def test_only_loads_shares_the_mesh_and_gives_the_increment(tmp_path):
     assert full["points"]["A1"]["normal_n"] == pytest.approx(110.0, rel=1e-3)
 
 
+def test_only_loads_mesh_matches_when_cut_is_on_another_face(tmp_path):
+    """切削力在另一个面（右侧面 2）上：只夹紧不带它，网格也要一样（片上的力只在片附近加密，不加密整个面），位移能相减；
+    侧向 30 N 由切向弹簧接住，增量的切向合力 = 30 N"""
+    _need_fea()
+    from analysis.fea import fixture_contact as FC
+
+    pts = {"A1": [20, 15, 0], "A2": [180, 15, 0], "A3": [100, 105, 0]}
+    st = study(block(tmp_path), pts, [force("P", [100, 45, 40], [0, 0, -300]), force("Fc", [200, 60, 20], [-30, 0, 0], face=2)])
+    full = FC.solve(st, ccx())
+    clamp = FC.solve(st, ccx(), only_loads={"P"})
+    assert full["status"] == "ok" and clamp["status"] == "ok"
+    inc = FC.difference(full["surface"], clamp["surface"])
+    assert np.allclose(inc["positions"], clamp["surface"]["positions"])
+    fx = sum(full["points"][n]["tangential_n"][0] - clamp["points"][n]["tangential_n"][0] for n in pts)
+    assert fx == pytest.approx(30.0, rel=1e-3)
+
+
 def test_one_point_slides_and_result_is_marked_approximate(tmp_path):
     """侧向力 60 N、只给 A1 一个很小的摩擦系数：A1 滑，切向力封顶 μN，其余两点粘着接住余下的侧向力；结果标“近似”，平衡照样要过"""
     _need_fea()

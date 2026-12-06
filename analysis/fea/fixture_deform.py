@@ -52,7 +52,12 @@ def evaluate(study: dict, ccx: str, machined: list[dict], *, mu: dict[str, float
         levels.append(lv)
         if not lv["ok"]:
             break
-        inc = FC.difference(full["surface"], clamp["surface"])
+        try:
+            inc = FC.difference(full["surface"], clamp["surface"])
+        except FC.MeshMismatch as exc:                              # 不该发生（两次同一套网格）；发生了也不丢前面算好的层
+            lv["ok"] = False
+            lv["message"] = str(exc)
+            break
         surfaces = {"clamp": clamp["surface"], "cut": inc}
         for m in machined:
             d = FC.face_displacement(inc, m["faces"], m["normal"])

@@ -567,7 +567,10 @@ def _prep_body(gmsh, body, setup, tmp):
         raise ValueError(f"实体 {body['id']} 没有这些边：{bad}")
     size = body.get("size_mm") or (setup.get("mesh") or {}).get("size_mm")
     # 接触面不自动加密：面-面接触的接触单元数随两面三角形数的乘积增长，加密后一次迭代要十几秒（要加密用 refine_faces）
-    fine = [f for l in loads if l["type"] not in (*SUPPORTS, "mass") for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
+    # 夹具接触迭代（ADR-0184）里片上的力已由 refine_balls 在片附近加密；不再加密它整个面——否则“只夹紧”（不带切削力）与“全部载荷”
+    # 两次的网格不一样，位移不能相减
+    skip = (*SUPPORTS, "mass") + (("patch_force",) if setup.get("contact_iteration") else ())
+    fine = [f for l in loads if l["type"] not in skip for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
     ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=setup.get("refine"),
                             balls=setup.get("refine_balls"))
     h = float(gmsh.option.getNumber("Mesh.MeshSizeMax"))
