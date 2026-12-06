@@ -46,6 +46,7 @@ def test_three_springs_statically_determinate(tmp_path):
     assert r["status"] == "ok" and not r["removed"]
     for n in pts:
         assert r["points"][n]["normal_n"] == pytest.approx(100.0, rel=1e-3)
+    assert r["balance"]["verdict"] == "pass"
     d = FC.face_displacement(r["surface"], [5], (0, 0, 1))
     assert d["min_mm"] == pytest.approx(-0.1, rel=0.05)                  # 软弹簧压下 F/(3k) = 0.1 mm
 
@@ -100,4 +101,69 @@ def test_face_displacement_rigid_part_removed():
     U[6, 2] += 0.01
     assert face_displacement(surf, [3], (0, 0, 1))["form_mm"] > 0.005
     with pytest.raises(ValueError, match="没有面"):
-        face_displacement(surf, [9])
+        face_displacement(surf, [9], (0, 0, 1))
+    with pytest.raises(ValueError, match="法向"):
+        face_displacement(surf, [3], None)
+
+
+def test_lateral_load_without_tangential_springs_is_unbalanced(tmp_path):
+    """审查反例：三点都不挂切向弹簧、加侧向 50 N：侧向没有着落，原来照报 ok；现在平衡核不过，判 unbalanced"""
+    _need_fea()
+    from analysis.fea import fixture_contact as FC
+
+    pts = {"A1": [20, 15, 0], "A2": [180, 15, 0], "A3": [100, 105, 0]}
+    st = study(block(tmp_path), pts, [force("P", [100, 45, 40], [50, 0, -300])])
+    for x in st["supports"]:
+        x.pop("tangential_stiffness_n_per_mm")
+    r = FC.solve(st, ccx())
+    assert r["status"] in ("unbalanced", "unstable")
+
+
+def test_bad_inputs_raise_instead_of_unstable(tmp_path):
+    """审查反例：direction 不是单位向量、与面平行、重名——是输入错，照常报错，不当成“约束不住”"""
+    _need_fea()
+    from analysis.fea import fixture_contact as FC
+    from analysis.fea.study import StudyInvalid
+
+    pts = {"A1": [20, 15, 0], "A2": [180, 15, 0], "A3": [100, 105, 0]}
+    step = block(tmp_path)
+    st = study(step, pts, [force("P", [100, 45, 40], [0, 0, -300])])
+    st["supports"][0]["direction"] = [0, 0, 2]
+    with pytest.raises(StudyInvalid, match="单位向量"):
+        FC.solve(st, ccx())
+    st = study(step, pts, [force("P", [100, 45, 40], [0, 0, -300])])
+    st["supports"][0]["direction"] = [1, 0, 0]
+    with pytest.raises(ValueError, match="指向零件内部"):
+        FC.solve(st, ccx())
+    st = study(step, pts, [force("P", [100, 45, 40], [0, 0, -300])])
+    st["supports"][1]["name"] = "A1"
+    with pytest.raises(StudyInvalid, match="重名"):
+        FC.solve(st, ccx())
+
+
+def test_only_loads_shares_the_mesh_and_gives_the_increment(tmp_path):
+    """只夹紧（only_loads）与全部载荷用同一套网格：相减得切削引起的增量；带一个 force 型载荷的预载算例网格也一致"""
+    _need_fea()
+    from analysis.fea import fixture_contact as FC
+
+    pts = {"A1": [20, 15, 0], "A2": [180, 15, 0], "A3": [100, 105, 0]}
+    st = study(block(tmp_path), pts, [force("P", [100, 45, 40], [0, 0, -300]), force("Fc", [100, 45, 40], [0, 0, -30])])
+    full = FC.solve(st, ccx())
+    clamp = FC.solve(st, ccx(), only_loads={"P"})
+    d = FC.face_displacement(FC.difference(full["surface"], clamp["surface"]), [5], (0, 0, 1))
+    assert d["min_mm"] == pytest.approx(-0.01, rel=0.05)                   # 切削 30 N 再压下 30/(3k) = 0.01 mm
+    assert full["points"]["A1"]["normal_n"] == pytest.approx(110.0, rel=1e-3)
+
+
+def test_one_point_slides_and_result_is_marked_approximate(tmp_path):
+    """侧向力 60 N、只给 A1 一个很小的摩擦系数：A1 滑，切向力封顶 μN，其余两点粘着接住余下的侧向力；结果标“近似”，平衡照样要过"""
+    _need_fea()
+    from analysis.fea import fixture_contact as FC
+
+    pts = {"A1": [20, 15, 0], "A2": [180, 15, 0], "A3": [100, 105, 0]}
+    r = FC.solve(study(block(tmp_path), pts, [force("P", [100, 45, 40], [60, 0, -300])]), ccx(), mu={"A1": 0.05})
+    assert r["status"] == "ok" and r["sliding"] == ["A1"] and r["approximate"]
+    a1 = r["points"]["A1"]
+    assert float(np.linalg.norm(a1["tangential_n"])) == pytest.approx(0.05 * a1["normal_n"], rel=1e-3)
+    assert sum(r["points"][n]["tangential_n"][0] for n in pts) == pytest.approx(-60.0, rel=1e-3)
+    assert r["balance"]["verdict"] == "pass"

@@ -254,44 +254,61 @@ def nodal_areas(tris, P):
     return out
 
 
+def patch_normal(tris, P, point, radius):
+    """小片处的局部外法线：离给定点 radius 以内（没有就取最近）的三角形法线按面积平均"""
+    q = np.asarray(point, float)
+    pts = tri_points(tris, P)
+    near = [(n, w) for _k, _N, x, n, w in pts if float(np.linalg.norm(np.asarray(x) - q)) <= float(radius)]
+    if not near:
+        _k, _N, _x, n, w = min(pts, key=lambda t: float(np.linalg.norm(np.asarray(t[2]) - q)))
+        near = [(n, w)]
+    m = sum(np.asarray(n, float) * w for n, w in near)
+    return m / np.linalg.norm(m)
+
+
 def patch_nodes(tris, P, point, radius, springs=False):
-    """面上以 point 为中心、radius 为半径的一小片（ADR-0184）：{节点: 权重}，权重按节点分摊面积、合计 1。
-    半径内一个节点都没有：取最近的面节点（权重 1），第二个返回值“网格粗”为真；落进来的节点少于 3 个也标网格粗"""
+    """面上以 point 为中心、radius 为半径的一小片（ADR-0184）：({节点: 权重}, 网格粗, 合力点有偏)。权重按节点分摊面积、合计 1。
+    半径内一个节点都没有：取最近的面节点（权重 1），网格粗；落进来的节点少于 3 个也标网格粗。
+    按面积分的权重，合力作用点会因网格偏离给定点（粗网格时零点几到几毫米，静定支承的反力就差零点几到几个百分点）：
+    在 Σw = 1、切平面内 Σw·(x − p) = 0 的约束下取离面积权重最近的一组权重，让合力正好作用在给定点（只约束切平面内的分量，
+    曲面上也可行）。力可以有很小的负分量；弹簧不能是负刚度：出现负的就去掉那几个节点重算（最多几轮），做不到就保留面积权重并标“合力点有偏”"""
     q = np.asarray(point, float)
     area = {n: a for n, a in nodal_areas(tris, P).items() if a > 0}
     allnodes = {int(n) for n in tris.ravel()}
     inside = {n for n in allnodes if float(np.linalg.norm(np.asarray(P[n]) - q)) <= float(radius)}
     if not inside:
         n0 = min(allnodes, key=lambda n: float(np.linalg.norm(np.asarray(P[n]) - q)))
-        return {n0: 1.0}, True
+        return {n0: 1.0}, True, float(np.linalg.norm(np.asarray(P[n0]) - q)) > 1e-9
     w = {n: area.get(n, 0.0) for n in inside}
     tot = sum(w.values())
     if tot <= 0:                                               # 只落进角点（分摊面积为 0）：平均分
         w = dict.fromkeys(inside, 1.0)
         tot = float(len(inside))
     w = {n: v / tot for n, v in w.items()}
-    if len(inside) >= 3:
-        # 按面积分的权重，合力作用点会因网格偏离给定点（粗网格时零点几到几毫米，静定支承的反力就差零点几到几个百分点）。
-        # 在 Σw = 1、Σw·(x − p) = 0 的约束下取离面积权重最近的一组权重，让合力正好作用在给定点。
-        # 力可以有很小的负分量；弹簧不能是负刚度：出现负的就去掉那几个节点重算（最多几轮），做不到就保留面积权重
-        ns = sorted(w)
-        for _round in range(5):
-            w0 = np.array([w[n] for n in ns])
-            w0 = w0 / w0.sum()
-            A = np.vstack([np.ones(len(ns)), np.array([np.asarray(P[n], float) - q for n in ns]).T])
-            b = np.array([1.0, 0.0, 0.0, 0.0])
-            lam, *_ = np.linalg.lstsq(A @ A.T, b - A @ w0, rcond=1e-12)
-            w1 = w0 + A.T @ lam
-            if not np.allclose(A @ w1, b, atol=1e-9):
-                break
-            if not springs or np.all(w1 > 0):
-                w = dict(zip(ns, (float(x) for x in w1), strict=True))
-                break
-            keep = [n for n, x in zip(ns, w1, strict=True) if x > 0]
-            if len(keep) < 3:
-                break
-            ns = keep
-    return w, len(inside) < 3
+    if len(inside) < 3:
+        return w, True, True
+    nrm = patch_normal(tris, P, point, radius)
+    t1 = np.cross(nrm, [1.0, 0.0, 0.0] if abs(nrm[0]) < 0.9 else [0.0, 1.0, 0.0])
+    t1 /= np.linalg.norm(t1)
+    t2 = np.cross(nrm, t1)
+    ns = sorted(w)
+    for _round in range(5):
+        w0 = np.array([w[n] for n in ns])
+        w0 = w0 / w0.sum()
+        R = np.array([np.asarray(P[n], float) - q for n in ns])
+        A = np.vstack([np.ones(len(ns)), R @ t1, R @ t2])
+        b = np.array([1.0, 0.0, 0.0])
+        lam, *_ = np.linalg.lstsq(A @ A.T, b - A @ w0, rcond=1e-12)
+        w1 = w0 + A.T @ lam
+        if not np.allclose(A @ w1, b, atol=1e-9):
+            break
+        if not springs or np.all(w1 > 0):
+            return dict(zip(ns, (float(x) for x in w1), strict=True)), False, False
+        keep = [n for n, x in zip(ns, w1, strict=True) if x > 0]
+        if len(keep) < 3:
+            break
+        ns = keep
+    return w, False, True
 
 
 def _tangents(nv):
@@ -554,7 +571,7 @@ def _prep_body(gmsh, body, setup, tmp):
     P = {int(t): p for t, p in zip(ntags, xyz)}
     fixed, cyl, forces, constrained = set(), [], {}, set()
     dsp, rect, springs, dload = [], [], [], []
-    dsprings, pinfo = [], {}                           # 点弹簧（ADR-0184）：(节点, 方向, 刚度, 接触名, n/t)；各点的信息
+    dsprings, pinfo, coarse_loads = [], {}, []         # 点弹簧（ADR-0184）：(节点, 方向, 刚度, 接触名, n/t)；各点的信息；网格粗的片上的力
     sup_dofs = []                                      # 各支承：(设置, 节点, 限制的整体自由度)——报各支承的反力
     body_f, delta_t = {}, 0.0                          # 体力的等效节点力（只用于核对平衡）
     masses = {}                                        # 附加质量：节点 → t
@@ -648,10 +665,13 @@ def _prep_body(gmsh, body, setup, tmp):
             nv = np.asarray(l["direction"], float)
             if abs(float(np.linalg.norm(nv)) - 1.0) > 1e-6:
                 raise ValueError(f"点弹簧 {l['name']} 的 direction 要是单位向量")
-            ns_ = np.array([q[3] for q in tri_points(tris, P)])
-            if float(np.max(ns_ @ nv)) > 1e-6 - 1e-12 and float(np.mean(ns_ @ nv)) > 0:
-                raise ValueError(f"点弹簧 {l['name']} 的 direction 要指向零件内部（与面的外法线反向）")
-            wts, coarse = patch_nodes(tris, P, l["point_mm"], l["radius_mm"], springs=True)
+            if l.get("compression_only", True) and not setup.get("contact_iteration"):
+                raise ValueError(f"点弹簧 {l['name']} 只推不拉：要用 analysis.fea.fixture_contact 迭代算（直接算要写 compression_only: false）")
+            if l["name"] in {x[3] for x in dsprings}:
+                raise ValueError(f"点弹簧重名：{l['name']}")
+            if float(np.dot(nv, patch_normal(tris, P, l["point_mm"], l["radius_mm"]))) > -0.99:
+                raise ValueError(f"点弹簧 {l['name']} 的 direction 要沿接触法向指向零件内部（与小片处的外法线反向，夹角 8° 以内）")
+            wts, coarse, offset = patch_nodes(tris, P, l["point_mm"], l["radius_mm"], springs=True)
             kn, kt = float(l["normal_stiffness_n_per_mm"]), l.get("tangential_stiffness_n_per_mm")
             t1, t2 = _tangents(nv)
             for n, wgt in wts.items():
@@ -663,15 +683,15 @@ def _prep_body(gmsh, body, setup, tmp):
                     dsprings.append((n, t2, float(kt) * wgt, l["name"], "t"))
             if l.get("preload_n"):
                 raise ValueError(f"点弹簧 {l['name']} 带预载：要分两步算（先当力、再锁成弹簧，叠加），用 analysis.fea.fixture_contact")
-            pinfo[l["name"]] = {"nodes": len(wts), "coarse": bool(coarse), "direction": nv.tolist()}
+            pinfo[l["name"]] = {"nodes": len(wts), "coarse": bool(coarse), "offset": bool(offset), "direction": nv.tolist()}
             constrained |= set(wts)
             continue
         if t == "patch_force":
-            wts, coarse = patch_nodes(tris, P, l["point_mm"], l["radius_mm"])
+            wts, coarse, offset = patch_nodes(tris, P, l["point_mm"], l["radius_mm"])
             v = np.array(l["vector_n"], float)
             add({n: v * wgt for n, wgt in wts.items()})
-            if coarse:
-                pinfo.setdefault("_coarse_loads", []).append(l.get("name") or str(l["point_mm"]))
+            if coarse or offset:
+                coarse_loads.append({"name": l.get("name") or str(l["point_mm"]), "coarse": bool(coarse), "offset": bool(offset)})
             continue
         if t == "elastic_support":
             k = float(l["stiffness_n_per_mm3"])
@@ -731,7 +751,7 @@ def _prep_body(gmsh, body, setup, tmp):
     conn = {f: face_tris(gmsh, f) for f in conn_faces}
     return {"id": body["id"], "mat": mat, "plastic": body.get("plastic"), "ntags": np.asarray(ntags, np.int64), "xyz": xyz, "tets": np.asarray(tets, np.int64),
             "P": P, "fixed": fixed, "cyl": cyl, "dsp": dsp, "rect": rect, "springs": springs, "forces": forces,
-            "dsprings": dsprings, "pinfo": pinfo,
+            "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t,
             "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses}
 
@@ -1286,10 +1306,10 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
             off += len(pairs) + 2
             bolts.append({"k": k, "ref": ref, "pairs": pairs, "dir": d, "force": float(bl["force_n"]), "body": bl["body"], "faces": faces,
                           "point": np.asarray(bl["point_mm"], float), "area": area, "id": bl.get("id") or f"bolt{k}"})
-        for B in Bs:                                                  # 点弹簧的地节点：沿弹簧方向离节点 10 mm，固定
+        for B in Bs:                                                  # 点弹簧的地节点：沿弹簧方向离节点 1000 mm，固定（长一些，转动耦合小）
             B["ground"] = []
             for n, a, k, _name, _r in B.get("dsprings", []):
-                B["ground"].append((off, n, np.asarray(B["P"][n], float) + 10.0 * np.asarray(a, float), k))
+                B["ground"].append((off, n, np.asarray(B["P"][n], float) + 1000.0 * np.asarray(a, float), k))
                 off += 1
         hmin = min(B["h"] for B in Bs)
         emax = max(B["mat"]["elastic_modulus_mpa"] for B in Bs)
@@ -1459,6 +1479,9 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
         info["tangential_n"] = [round(float(x), 6) for x in info["tangential_n"]]
     if points:
         stats["point_springs"] = points
+    cl_ = [c for B in Bs for c in B.get("coarse_loads", [])]
+    if cl_:
+        stats["coarse_loads"] = cl_
     ext = dict(forces)                                     # 全部外载的节点力：面上的 + 体力的
     for n, f in body_f.items():
         ext[n] = ext.get(n, 0) + f
