@@ -16,6 +16,7 @@ from functools import cached_property
 
 from engine.fixture import conditions, connect
 from engine.fixture import f8 as f8m
+from engine.fixture import f9 as f9m
 from engine.fixture.elements import (
     ACTUATION,
     ACTUATION_TEXT,
@@ -153,6 +154,7 @@ class Elem:
     bolt_range: tuple[float, float] | None = None      # 压紧螺钉伸出可调范围（给了就由搜索定伸出量）
     caps: tuple = ()                                   # 带条件的能力（engine.fixture.conditions.Cap），F8 用
     lock: tuple = ()                                   # 自锁校核用的参数（楔角、偏心距、工作圆直径、最大升角、螺纹），F8 自锁用
+    stiff: f9m.Stiff = f9m.NO_STIFF                    # F9 刚度用的参数（材料编号、接触面、样本刚度）
 
     def g(self, name: str) -> float | None:
         return dict(self.shape).get(name)
@@ -214,7 +216,7 @@ def elem_info(comp: Mapping) -> Elem:
                 _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
                 _table(comp, "support_load_table"),
                 shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts,
-                conditions.caps_of(comp), _lock_params(comp))
+                conditions.caps_of(comp), _lock_params(comp), f9m.stiff_of(comp))
 
 
 LOCK_PARAMS = ("wedge_angle_deg", "eccentricity_mm", "eccentric_diameter_mm", "rise_angle_deg", "thread")
@@ -1255,12 +1257,16 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
 # ---------------------------------------------------------------- 校核
 def checks(a: Assembly, friction=None, cases=(), required_safety: float | None = None,
            pressures: Mapping[str, float] | None = None, torque: Mapping[str, float] | None = None,
-           self_lock: Mapping[str, Mapping] | None = None) -> dict:
+           self_lock: Mapping[str, Mapping] | None = None, materials: Mapping[str, Mapping] | None = None,
+           part_material: str | None = None, stiffness_spread: Mapping | None = None,
+           rigid_workpiece: Mapping | None = None) -> dict:
     """拼好的夹具交给 F1、F4、F5（以及给了摩擦系数和载荷时的 F3）；用了气动、液压元件时再加“气液压”一项：
     系统压力在不在元件的工作压力范围里、夹紧力和液压支撑承载按数表插值（表外 unknown，不外推）。
     元件带了能力参数（允许载荷、侧向力、保持力、拧紧力矩……）时再加“F8 条件”（ADR-0181）：手动拧紧件的夹紧力按
     “拧紧力矩 → 夹紧力”表查出交 F3；接触力上下界对限值。torque：人给的拧紧力矩 {元件种类或 *: N·m}。
-    压紧件带楔角、偏心距、螺纹等参数时再加“F8 自锁”；self_lock：自锁校核用的摩擦系数与出处。返回 {名: CheckResult}"""
+    压紧件带楔角、偏心距、螺纹等参数时再加“F8 自锁”；self_lock：自锁校核用的摩擦系数与出处。
+    有允许载荷、承载力要核时再加“F9 受力”（弹性接触分力，ADR-0184）：materials 材料表 {编号: {elastic_modulus_mpa, poisson_ratio}}，
+    part_material 零件材料编号，stiffness_spread、rigid_workpiece 见夹具记录设置。返回 {名: CheckResult}"""
     from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
     from engine.workholding.clamping import Clamp, Support, check_clamping
     from engine.workholding.contacts import Contact
@@ -1380,6 +1386,9 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
         allsup += [Support(Contact.make(n, next(c.contact for c in a.columns if f"{c.target}@{c.cell}" == n), (0.0, 0.0, 1.0)),
                            friction) for n in skipped]
         _f8_limits(a, f8, allsup, cl, cases, cap, pressures, torque)
+        f9r = _f9(a, allsup, cl, cases, cap, pressures, materials or {}, part_material, stiffness_spread, rigid_workpiece)
+        if f9r.findings:
+            out[f9r.check] = f9r
     elif any(conditions.find(p.elem.caps, n) for c in a.columns for p in c.parts
              for n in ("max_load_n", "max_lateral_force_n", "holding_force_n")):
         f8.findings.append(Finding(UNKNOWN, "没给摩擦系数或载荷工况，接触力对允许载荷、侧向力、保持力没核"))
@@ -1389,6 +1398,61 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     if lk.findings:
         out[lk.check] = lk
     return out
+
+
+def _f9(a: Assembly, sup, cl, cases, cap, pressures, materials, part_material, spread, rigid):
+    """F9 受力：F3 的接触点换成弹簧（engine/fixture/f9.py），对柱里各件的允许载荷、液压支撑承载力"""
+    from engine.result import CheckResult
+
+    if any(x.force_n is None for x in cl) or any(x.friction.mu is None for x in [*sup, *cl]):
+        return CheckResult(f9m.CHECK)                       # 夹紧力或摩擦系数不知道：F3、F8 已照实说，F9 不另算
+    cols = {}
+    for c in a.columns:
+        top = c.parts[-1].elem
+        cols[f"{c.target}@{c.cell}" if (c.press is not None or top.kind in WORK) else c.target] = c
+    pm = f9m._mat(materials, part_material)
+    springs, missing = [], []
+    limits: dict[str, list] = {}
+    unknown_limits: list[str] = []
+    for x in sup:
+        c = cols.get(x.contact.name)
+        if c is None:
+            missing.append(f"接触点 {x.contact.name} 找不到元件柱")
+            springs.append(None)
+            continue
+        mem = [f9m.Member(f"{x.contact.name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id}", p.elem.kind,
+                          (p.elem.L, p.elem.W, p.elem.H), p.elem.stiff) for p in c.parts]
+        sp, miss = f9m.support_spring(x.contact.name, x.contact.point, x.contact.normal, x.friction.mu, mem, materials, pm)
+        springs.append(sp)
+        missing += miss
+        for p in c.parts:
+            cap_ = conditions.find(p.elem.caps, "max_load_n")
+            v, why = conditions.scalar(cap_, conditions.Actual(pressure_mpa=pressures.get(p.elem.actuation)))
+            who = f"{x.contact.name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id} 允许载荷"
+            if v is not None:
+                limits.setdefault(x.contact.name, []).append((who, v))
+            elif cap_ is not None:
+                unknown_limits.append(f"{who}：{why}，F9 没核")
+        if c.parts[-1].elem.kind in WORK and cap.get(id(c)) is not None:
+            limits.setdefault(x.contact.name, []).append((f"{x.contact.name} 的液压支撑 {c.parts[-1].elem.comp_id} 承载力", cap[id(c)]))
+    for x in cl:
+        c = cols.get(x.contact.name)
+        mem = ([f9m.Member(f"{x.contact.name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id}", p.elem.kind,
+                           (p.elem.L, p.elem.W, p.elem.H), p.elem.stiff) for p in c.parts] if c is not None
+               else [f9m.Member(x.contact.name, "", (0, 0, 0), f9m.NO_STIFF)])
+        sp, miss = f9m.clamp_spring(x.contact.name, x.contact.point, x.contact.normal, x.friction.mu, x.force_n, mem, pm)
+        springs.append(sp)
+        missing += miss
+    loads = [("只夹紧、不切削", [])] + [(cs.name, [(ld.force, ld.point) for ld in cs.loads]) for cs in cases]
+    from engine.workholding.clamping import LoadCase
+    from engine.workholding.loadbounds import contact_bounds
+
+    rb = {}
+    for cs in [LoadCase("只夹紧、不切削", ()), *cases]:
+        b = contact_bounds(sup, cl, cs)
+        if b is not None:
+            rb[cs.name] = {n: (x.lo, x.hi) for n, x in b.items()}
+    return f9m.judge(springs, loads, limits, missing, spread, rigid, rb, unknown_limits)
 
 
 def _self_lock(a: Assembly, fr: Mapping[str, Mapping]):
