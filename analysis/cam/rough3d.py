@@ -351,13 +351,23 @@ def stock_top_after(ops, g: Grid, top0: np.ndarray) -> np.ndarray:
         if not pts:
             continue
         P = np.concatenate(pts)
-        ci = np.floor((P[:, 0] - g.x0) / h).astype(int)
-        cj = np.floor((P[:, 1] - g.y0) / h).astype(int)
-        I = ci[:, None] + di[None]
-        J = cj[:, None] + dj[None]
-        Z = P[:, 2:3] + drop[None]
-        m = (I >= 0) & (I < g.nx) & (J >= 0) & (J < g.ny)
-        np.minimum.at(top, (I[m], J[m]), Z[m])
+        ci = np.floor((P[:, 0] - g.x0) / h).astype(np.int64)
+        cj = np.floor((P[:, 1] - g.y0) / h).astype(np.int64)
+        # 同一格里的取样点只留最低的（脚印相同、Z 低的盖住高的，结果不变）；再按块算，免得“取样点 × 脚印格”一次铺开
+        # （型腔零件 50 万点 × Ø20 刀 6 万格要 229 GB，残料开粗起草时内存不够，12-05 查出）
+        o = np.lexsort((P[:, 2], cj, ci))
+        first = np.ones(len(o), bool)
+        first[1:] = (ci[o][1:] != ci[o][:-1]) | (cj[o][1:] != cj[o][:-1])
+        sel = o[first]
+        ci, cj, pz = ci[sel], cj[sel], P[sel, 2]
+        step = max(1, 4_000_000 // max(1, len(di)))
+        for a in range(0, len(ci), step):
+            b = a + step
+            I = ci[a:b, None] + di[None]
+            J = cj[a:b, None] + dj[None]
+            Z = pz[a:b, None] + drop[None]
+            m = (I >= 0) & (I < g.nx) & (J >= 0) & (J < g.ny)
+            np.minimum.at(top, (I[m], J[m]), Z[m])
     return top
 
 
@@ -416,11 +426,23 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
 CUT, LINK_CLEAR, LINK_NOT_CLEAR = 0, 1, 2          # libarea AdaptiveMotionType 的取值
 
 
+def _seg_below(cl, g, a, b, z: float, tol: float = 1e-6) -> bool:
+    """XY 线段 a→b 在高度 z 走，途中有没有格子的刀尖最低高度高于 z（会碰到零件）"""
+    n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / g.h))
+    s = np.linspace(0, 1, n + 1)
+    x = a[0] + s * (b[0] - a[0])
+    y = a[1] + s * (b[1] - a[1])
+    i = np.clip(np.floor((x - g.x0) / g.h).astype(int), 0, g.nx - 1)
+    j = np.clip(np.floor((y - g.y0) / g.h).astype(int), 0, g.ny - 1)
+    return bool((cl[i, j] - z > tol).any())
+
+
 def level_moves(results, z: float, z_above: float, *, safe: float, lift: float = 0.5, helix_deg: float = 2.0,
-                f: float, f_plunge: float) -> list[dict]:
+                f: float, f_plunge: float, cl=None, grid=None) -> list[dict]:
     """一层的 Adaptive2d 结果（[{"HelixCenterPoint", "StartPoint", "AdaptivePaths": [(运动类型, [(x, y), …])]}]）
     → 中间格式动作。每个区域：快移到安全高度 → 螺旋下刀（从上一层高度 + 0.5 mm 起，螺旋角 helix_deg，与 Fusion 的
-    Ramping Angle 同义）→ 切削；已清区域内的连接抬 lift，跨未清区域的连接回安全高度。"""
+    Ramping Angle 同义）→ 切削；已清区域内的连接抬 lift，跨未清区域的连接回安全高度。
+    给了刀尖最低高度图 cl（和格子 grid）时，抬 lift 的连接途中会碰到零件（残料开粗绕过凸台时常见）就改回安全高度（ADR-0182）。"""
     out: list[dict] = []
     for reg in results:
         c = reg["HelixCenterPoint"]
@@ -457,6 +479,8 @@ def level_moves(results, z: float, z_above: float, *, safe: float, lift: float =
                     out.append({"t": "feed", "x": x, "y": y, "z": z, "f": f})
                 else:
                     tz = z + lift if kind == LINK_CLEAR else safe
+                    if tz != safe and cl is not None and _seg_below(cl, grid, (out[-1]["x"], out[-1]["y"]), (x, y), tz):
+                        tz = safe
                     if cz != tz:
                         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": tz})
                         cz = tz

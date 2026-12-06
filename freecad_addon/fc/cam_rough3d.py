@@ -97,7 +97,8 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=()) -> 
         if res:
             out += [{"t": "comment", "text": f"三维{'残料' if rest else ''}开粗 Z{L['z']:.3f}"}]
             out += R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
-                                  helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp)
+                                  helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp,
+                                  cl=pl["cl"], grid=pl["grid"])
         z_above = L["z"]
     bad = R3.check_moves([m for m in out if m["t"] != "comment"], pl["cl"], pl["grid"])
     if bad:
