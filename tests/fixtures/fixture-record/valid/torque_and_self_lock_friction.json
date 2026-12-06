@@ -1,0 +1,249 @@
+{
+  "why": "人给的拧紧力矩、自锁校核用的摩擦系数（ADR-0181）",
+  "instance": {
+    "format": "fixture-record/1",
+    "id": "FX-0001",
+    "version": 1,
+    "time": "2026-12-03T20:00:00-05:00",
+    "released_by": "李工",
+    "part": {
+      "name": "箱体 B",
+      "revision": "A",
+      "boxes": [
+        [
+          0,
+          0,
+          0,
+          200,
+          120,
+          60
+        ]
+      ],
+      "faces": [
+        {
+          "id": "bottom",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "outline": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              200,
+              0,
+              0
+            ],
+            [
+              200,
+              120,
+              0
+            ],
+            [
+              0,
+              120,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "top",
+          "origin": [
+            0,
+            0,
+            60
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "outline": [
+            [
+              0,
+              0,
+              60
+            ],
+            [
+              200,
+              0,
+              60
+            ],
+            [
+              200,
+              120,
+              60
+            ],
+            [
+              0,
+              120,
+              60
+            ]
+          ]
+        }
+      ],
+      "machined": [
+        "right"
+      ],
+      "mass_kg": 11.3,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "candidate": {
+      "name": "一",
+      "datums": [
+        "bottom",
+        "front",
+        "left"
+      ],
+      "points": [
+        {
+          "name": "p1",
+          "face": "bottom",
+          "point": [
+            30,
+            30,
+            0
+          ]
+        },
+        {
+          "name": "p2",
+          "face": "bottom",
+          "point": [
+            170,
+            30,
+            0
+          ]
+        },
+        {
+          "name": "p3",
+          "face": "bottom",
+          "point": [
+            100,
+            100,
+            0
+          ]
+        },
+        {
+          "name": "p4",
+          "face": "front",
+          "point": [
+            50,
+            0,
+            30
+          ]
+        },
+        {
+          "name": "p5",
+          "face": "front",
+          "point": [
+            150,
+            0,
+            30
+          ]
+        },
+        {
+          "name": "p6",
+          "face": "left",
+          "point": [
+            0,
+            60,
+            30
+          ]
+        }
+      ],
+      "clamp_face": "top",
+      "clamp_count": 2
+    },
+    "settings": {
+      "slide_mm": 20,
+      "edge_margin_mm": 3,
+      "clamp_margin_mm": 5,
+      "tightening_torque_nm": {
+        "vise": 40,
+        "*": 25
+      },
+      "self_lock_friction": {
+        "eccentric": {
+          "mu": 0.1,
+          "source": "人给：钢对钢、有油，按偏保守取"
+        },
+        "thread": {
+          "mu": 0.12,
+          "source": "VDI 2230 摩擦等级 B（Bossard 技术资料）"
+        }
+      }
+    },
+    "assembly": {
+      "plate": "fx-base-plate-400x400x40",
+      "pose": [
+        0,
+        100,
+        140,
+        40
+      ],
+      "columns": [
+        {
+          "target": "p1",
+          "cell": [
+            2,
+            3
+          ],
+          "rot": 0,
+          "parts": [
+            "fx-support-block-100x50x40"
+          ],
+          "contact": [
+            130,
+            170,
+            40
+          ]
+        },
+        {
+          "target": "压紧",
+          "cell": [
+            4,
+            4
+          ],
+          "rot": 90,
+          "parts": [
+            "fx-support-block-100x50x40",
+            "fx-strap-clamp"
+          ],
+          "press": [
+            150,
+            200,
+            100
+          ]
+        }
+      ]
+    },
+    "bom": {
+      "fx-base-plate-400x400x40": 1,
+      "fx-support-block-100x50x40": 2,
+      "fx-strap-clamp": 1
+    },
+    "components_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "checks": {
+      "F1": {
+        "status": "pass",
+        "messages": [
+          "3-2-1 定位确定"
+        ]
+      },
+      "F5": {
+        "status": "pass",
+        "messages": []
+      }
+    },
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "why": "when 为空对象：录入的人核过，厂商没给额外工况（ADR-0181）",
+  "instance": {
+    "value": 4450,
+    "condition": "压点在 49.5 mm 处（样本原文）",
+    "source": {
+      "doc": "src-test-vendor",
+      "page": 3
+    },
+    "method": "extracted",
+    "confidence": 0.9,
+    "reviewed": true,
+    "when": {}
+  }
+}

@@ -3,7 +3,7 @@
   "type": "object",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/categories/fixture_element.schema.json",
   "title": "品类：夹具元件（fixture_element）",
-  "description": "由 component.schema.json 按 category 引用（ADR-0164、ADR-0177）。夹具元件按功能分八大类：基础件、支承件、定位件、导向件、紧固件、压紧件、组合件、其他件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。 气动、液压元件（ADR-0164 第 9 节）另有驱动方式、工作压力范围、夹紧力表（压力 × 臂长 → 夹紧力）、行程、转角、液压支撑的承载表；夹紧力不按压力外推。 第 2 版（ADR-0177）：每个元件带装在哪一层（layer）；位置精度（重复定位精度、孔距公差、平面度、平行度、垂直度、同轴度、位置度）与带条件的能力（保持力、拉紧力、锁紧保持力、侧向力、扭矩、倾覆力矩、许用拧紧力矩、夹紧力随力矩、拉紧力随压力）都是有名字的参数，必须写工况 condition；表内插值、不外推；保持力不是夹紧力。",
+  "description": "由 component.schema.json 按 category 引用（ADR-0164、ADR-0177）。夹具元件按功能分八大类：基础件、支承件、定位件、导向件、紧固件、压紧件、组合件、其他件。和其他品类一样，接口数据只放在端口里（ADR-0014）：元件之间的连接是 mechanical.grid_hole 端口；和工件接触的定位面、支承面、压紧点由 engine/fixture 按种类和尺寸算出，不另存。尺寸来自登记的厂商目录（method = extracted）或由人、企业给出、当场生成（method = computed，ADR-0164 第 7 节 1a）。x-key-fields 缺失时组件仍可入库，但进入复核，相关校验结果为 unknown。 定位销的工作段直径、菱形销的圆弧带宽、V 形块的夹角和开口宽度、可调支承的调节范围是这些种类的关键参数：缺了组件照样能入库，但用到它们的校核为 unknown（engine/fixture 按种类核对）。 气动、液压元件（ADR-0164 第 9 节）另有驱动方式、工作压力范围、夹紧力表（压力 × 臂长 → 夹紧力）、行程、转角、液压支撑的承载表；夹紧力不按压力外推。 第 2 版（ADR-0177）：每个元件带装在哪一层（layer）；位置精度（重复定位精度、孔距公差、平面度、平行度、垂直度、同轴度、位置度）与带条件的能力（保持力、拉紧力、锁紧保持力、侧向力、扭矩、倾覆力矩、许用拧紧力矩、夹紧力随力矩、拉紧力随压力）都是有名字的参数，必须写工况 condition；表内插值、不外推；保持力不是夹紧力。带条件的能力可另写结构化工况 when（ADR-0181），F8 拿它和实际工况比，没写判 unknown。",
   "x-key-fields": [
     "element_kind",
     "height_mm"
@@ -661,6 +661,10 @@
         "eccentricity_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "偏心轮：偏心距"
+        },
+        "eccentric_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "偏心轮：工作圆直径 D。自锁校核按 tan αₚ = 2e/D 算最大升角（A4a，ADR-0181）；样本给了 rise_angle_deg 时用样本的"
         },
         "jaw_width_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",

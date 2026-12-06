@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/common/param-value.schema.json",
   "title": "参数值",
-  "description": "每个参数是一个对象而不是裸数字：数值三选一（单值 value、范围 min/max、公差 nominal + tol_upper/tol_lower），并记录工况、来源、获取方式、置信度和复核状态。单位由字段名后缀表达（见实施细则第四节），本对象不含单位字段。min ≤ max、tol_lower ≤ tol_upper 等跨字段数值关系由代码校验（偏差带符号，两侧可同号，见 ADR-0022）。",
+  "description": "每个参数是一个对象而不是裸数字：数值三选一（单值 value、范围 min/max、公差 nominal + tol_upper/tol_lower），并记录工况（文字 condition，可另加结构化 when，ADR-0181）、来源、获取方式、置信度和复核状态。单位由字段名后缀表达（见实施细则第四节），本对象不含单位字段。min ≤ max、tol_lower ≤ tol_upper 等跨字段数值关系由代码校验（偏差带符号，两侧可同号，见 ADR-0022）。",
   "type": "object",
   "properties": {
     "value": {
@@ -22,6 +22,17 @@
     "tol_upper": {"type": "number", "description": "上偏差（与名义值同单位，带符号）"},
     "tol_lower": {"type": "number", "description": "下偏差（与名义值同单位，带符号）"},
     "condition": {"type": "string", "minLength": 1, "description": "该值成立的工况，规格书有就必填；厂商叫法不同时注明原文名称"},
+    "when": {
+      "type": "object",
+      "description": "结构化工况（ADR-0181）：把 condition 里程序要比的部分写成数，F8 拿它和这次实际用的工况比；对不上或没写判 unknown。空对象表示录入的人核过、厂商没给额外工况。与 condition 原文不一致时以原文为准、进复核",
+      "properties": {
+        "pressure_mpa": {"type": "number", "exclusiveMinimum": 0, "description": "系统压力（MPa）"},
+        "tightening_torque_nm": {"type": "number", "exclusiveMinimum": 0, "description": "拧紧力矩（N·m）"},
+        "distance_mm": {"type": "number", "exclusiveMinimum": 0, "description": "压点离转轴（或样本说的参考点）的距离（mm）"},
+        "state": {"enum": ["locked", "pressurized", "unpressurized"], "description": "locked 锁住、靠机械保持；pressurized 有压；unpressurized 断压、断气后"}
+      },
+      "additionalProperties": false
+    },
     "source": {"$ref": "#/$defs/source"},
     "method": {"enum": ["extracted", "manual", "computed", "standard", "measured"],
                "description": "measured：从企业三维模型上由代码测量（source.doc 为登记的模型文件，note 写测量方法与容差，ADR-0099）"},
