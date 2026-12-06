@@ -4259,6 +4259,8 @@
 "定位孔径（mm）": "Locating bore diameter (mm)",
 "定位孔直径不同：孔网 Ø{}，元件 Ø{}": "Locating bore diameters differ: grid Ø{}, element Ø{}",
 "F8 条件": "F8 conditions",
+"F8 条件（拧紧力矩、允许载荷、侧向力、保持力）": "F8 conditions (tightening torque, permitted load, lateral force, holding force)",
+"F8 自锁（斜楔、偏心、螺旋）": "F8 self-locking (wedge, eccentric, screw)",
 "F8 自锁": "F8 self-locking",
 "sin αₚ = 2e/D（e {} mm，D {} mm，D/e = {}）": "sin αₚ = 2e/D (e {} mm, D {} mm, D/e = {})",
 "{}@{} 的{} {}": "{}@{} {} {}",

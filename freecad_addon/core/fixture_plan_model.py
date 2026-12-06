@@ -16,7 +16,8 @@ from engine.fixture import similar as S
 COLORS = {"pass": "#2e7d32", "warn": "#b28704", "unknown": "#b28704", "fail": "#c62828", "not_applicable": "#666666"}
 VERDICT = {"pass": "通过", "warn": "警告", "unknown": "判不了", "fail": "不通过", "not_applicable": "不适用"}
 CHECK_NAMES = {"结构": "结构（3-2-1、面、压紧方向）", "F1": "F1 定位确定", "F2": "F2 定位点在哪", "F5": "F5 拼得出来",
-               "F4": "F4 可达与不碰", "F3": "F3 夹紧平衡"}
+               "F4": "F4 可达与不碰", "F3": "F3 夹紧平衡",
+               "F8 条件": "F8 条件（拧紧力矩、允许载荷、侧向力、保持力）", "F8 自锁": "F8 自锁（斜楔、偏心、螺旋）"}
 
 
 @dataclass

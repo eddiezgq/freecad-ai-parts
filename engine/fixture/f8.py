@@ -69,7 +69,7 @@ def torque_clamp(who: str, caps: tuple[Cap, ...], torque: float | None) -> tuple
     if f is None:
         out.append(Finding(UNKNOWN, f"{who}：{why}"))
         return None, None, out
-    out.append(Finding(PASS, f"{who}：拧紧力矩 {torque:g} N·m 时夹紧力 {f:.4g} N（表内插值，交 F3）", measured=round(f, 3)))
+    out.append(Finding(PASS, f"{who}：拧紧力矩 {torque:g} N·m 时夹紧力 {f:.5g} N（表内插值，交 F3）", measured=round(f, 3)))
     return f, f"夹紧力随拧紧力矩表插值（{torque:g} N·m）", out
 
 
@@ -103,16 +103,16 @@ def contact_limits(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
                 if not bad:
                     out.append(Finding(UNKNOWN, f"{lim.who}：接触点 {name} 不在受力模型里，限值没核"))
                 continue
-            hi = "没有上界（刚体模型分不出）" if b.hi is None else f"{b.hi:.4g} N"
-            span = f"刚体模型下它受的力在 {b.lo:.4g} N 到 {hi}"
+            hi = "没有上界（刚体模型分不出）" if b.hi is None else f"{b.hi:.5g} N"
+            span = f"刚体模型下它受的力在 {b.lo:.5g} N 到 {hi}"
             if b.hi is not None and b.hi <= lim.value + 1e-9:
-                out.append(Finding(PASS, f"{lim.who}：{span}，不超过{_txt(lim)} {lim.value:.4g} N",
+                out.append(Finding(PASS, f"{lim.who}：{span}，不超过{_txt(lim)} {lim.value:.5g} N",
                                    measured=round(b.hi, 3), limit=lim.value))
             elif b.lo > lim.value + 1e-9:
-                out.append(Finding(FAIL, f"{lim.who}：{span}，最小也超过{_txt(lim)} {lim.value:.4g} N",
+                out.append(Finding(FAIL, f"{lim.who}：{span}，最小也超过{_txt(lim)} {lim.value:.5g} N",
                                    measured=round(b.lo, 3), limit=lim.value))
             else:
-                out.append(Finding(UNKNOWN, f"{lim.who}：{span}，跨过{_txt(lim)} {lim.value:.4g} N；"
+                out.append(Finding(UNKNOWN, f"{lim.who}：{span}，跨过{_txt(lim)} {lim.value:.5g} N；"
                                             "力怎么分取决于刚度，交 F9", limit=lim.value))
     by = {cl.contact.name: cl for cl in clamps}
     for name, lims in clamp_limits.items():
@@ -127,18 +127,18 @@ def contact_limits(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
             if lim.name == "max_lateral_force_n":
                 t = lateral_upper(cl)
                 if t <= lim.value + 1e-9:
-                    out.append(Finding(PASS, f"{lim.who}：侧向力不超过 μ × 夹紧力 = {t:.4g} N，没超允许侧向力 {lim.value:.4g} N",
+                    out.append(Finding(PASS, f"{lim.who}：侧向力不超过 μ × 夹紧力 = {t:.5g} N，没超允许侧向力 {lim.value:.5g} N",
                                        measured=round(t, 3), limit=lim.value))
                 else:
-                    out.append(Finding(UNKNOWN, f"{lim.who}：侧向力最大可到 μ × 夹紧力 = {t:.4g} N，超过允许侧向力 "
-                                                f"{lim.value:.4g} N；实际多大取决于刚度，交 F9", limit=lim.value))
+                    out.append(Finding(UNKNOWN, f"{lim.who}：侧向力最大可到 μ × 夹紧力 = {t:.5g} N，超过允许侧向力 "
+                                                f"{lim.value:.5g} N；实际多大取决于刚度，交 F9", limit=lim.value))
             elif lim.name == "holding_force_n":
                 if cl.force_n > lim.value + 1e-9:
-                    out.append(Finding(FAIL, f"{lim.who}：夹紧力 {cl.force_n:.4g} N 比保持力 {lim.value:.4g} N 还大，"
+                    out.append(Finding(FAIL, f"{lim.who}：夹紧力 {cl.force_n:.5g} N 比保持力 {lim.value:.5g} N 还大，"
                                              "锁不住（或样本数、工况不对）", measured=cl.force_n, limit=lim.value))
                 else:
                     out.append(Finding(UNKNOWN, f"{lim.who}：锁住后切削力顶回来的反推力多大取决于刚度（刚体模型里锁住的压紧件"
-                                                f"与对面的定位件可互相顶出任意大的力），保持力 {lim.value:.4g} N 够不够交 F9",
+                                                f"与对面的定位件可互相顶出任意大的力），保持力 {lim.value:.5g} N 够不够交 F9",
                                        limit=lim.value))
     return out
 
@@ -209,7 +209,7 @@ def check_zero_point(chucks: Sequence[Chuck], cases: Sequence[LoadCase], actual:
         torque = abs(dot(m, ax)) / 1000.0
         tip = norm(sub(m, scale(ax, dot(m, ax)))) / 1000.0
         if axial > 0 and all(v is not None for v in pull) and axial > sum(pull) + 1e-9:
-            out.append(Finding(WARN, f"工况“{cs.name}”拉脱力 {axial:.4g} N 超过拉紧力 {sum(pull):.4g} N：托盘会离缝、丢定位"
+            out.append(Finding(WARN, f"工况“{cs.name}”拉脱力 {axial:.5g} N 超过拉紧力 {sum(pull):.5g} N：托盘会离缝、丢定位"
                                      "（锁紧保持力够也一样）", measured=round(axial, 3), limit=sum(pull)))
         g = scale(gravity, 1.0 / norm(gravity))
         pushes_in = dot(g, ax) < -1.0 + 1e-9
@@ -223,7 +223,7 @@ def check_zero_point(chucks: Sequence[Chuck], cases: Sequence[LoadCase], actual:
             rows = lims[name]
             if any(v is None for _, v, _ in rows):
                 why = "；".join(f"{n}：{w}" for n, v, w in rows if v is None)
-                out.append(Finding(UNKNOWN, f"工况“{cs.name}”{what} {need:.4g} {unit}：{why}"))
+                out.append(Finding(UNKNOWN, f"工况“{cs.name}”{what} {need:.5g} {unit}：{why}"))
                 continue
             if not can:
                 out.append(Finding(UNKNOWN, f"工况“{cs.name}”{what}：夹具自重没算（缺元件质量），判不了"))
@@ -231,18 +231,18 @@ def check_zero_point(chucks: Sequence[Chuck], cases: Sequence[LoadCase], actual:
             cap_sum = sum(v for _, v, _ in rows)
             if single:
                 if need <= cap_sum + 1e-9:
-                    out.append(Finding(PASS, f"工况“{cs.name}”{chucks[0].name} {what} {need:.4g} {unit}，没超允许 {cap_sum:.4g} {unit}",
+                    out.append(Finding(PASS, f"工况“{cs.name}”{chucks[0].name} {what} {need:.5g} {unit}，没超允许 {cap_sum:.5g} {unit}",
                                        measured=round(need, 3), limit=cap_sum))
                 else:
-                    out.append(Finding(FAIL, f"工况“{cs.name}”{chucks[0].name} {what} {need:.4g} {unit}，超过允许 {cap_sum:.4g} {unit}",
+                    out.append(Finding(FAIL, f"工况“{cs.name}”{chucks[0].name} {what} {need:.5g} {unit}，超过允许 {cap_sum:.5g} {unit}",
                                        measured=round(need, 3), limit=cap_sum))
             elif unit == "N" and need > cap_sum + 1e-9:
-                out.append(Finding(FAIL, f"工况“{cs.name}”{what}合力 {need:.4g} N 超过 {len(chucks)} 个卡盘能力之和 {cap_sum:.4g} N",
+                out.append(Finding(FAIL, f"工况“{cs.name}”{what}合力 {need:.5g} N 超过 {len(chucks)} 个卡盘能力之和 {cap_sum:.5g} N",
                                    measured=round(need, 3), limit=cap_sum))
             else:
                 if unit == "N":
-                    out.append(Finding(UNKNOWN, f"工况“{cs.name}”{what} {need:.4g} {unit}：{len(chucks)} 个卡盘怎么分取决于刚度，交 F9"))
+                    out.append(Finding(UNKNOWN, f"工况“{cs.name}”{what} {need:.5g} {unit}：{len(chucks)} 个卡盘怎么分取决于刚度，交 F9"))
                 else:
-                    out.append(Finding(UNKNOWN, f"工况“{cs.name}”{what} {need:.4g} {unit}：{len(chucks)} 个卡盘怎么分取决于刚度"
+                    out.append(Finding(UNKNOWN, f"工况“{cs.name}”{what} {need:.5g} {unit}：{len(chucks)} 个卡盘怎么分取决于刚度"
                                                 "（力矩靠卡盘间的力偶抵抗，不按能力之和判），交 F9"))
     return out

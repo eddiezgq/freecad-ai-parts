@@ -144,7 +144,7 @@ def test_single_chuck_overload_fails_and_wrong_state_is_unknown():
     cs = [LoadCase("重铣", (Load("Fc", (12000.0, 0.0, 0.0), (0.0, 0.0, 100.0)),))]
     w = Load("夹具自重", (0.0, 0.0, -100.0), (0.0, 0.0, 30.0))
     r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, LOCKED, w)
-    assert any(x.status == FAIL and "侧向力 1.2e+04 N" in x.message for x in r)
+    assert any(x.status == FAIL and "侧向力 12000 N" in x.message for x in r)
     assert any(x.status == FAIL and "倾覆力矩 1200 N·m" in x.message for x in r)
     r = F.check_zero_point([chuck("K1", (0, 0, 0), **ZP)], cs, C.Actual(state="unpressurized"), w)
     assert r and all(x.status == UNKNOWN for x in r)
@@ -154,7 +154,7 @@ def test_multi_chuck_forces_by_sum_moments_unknown():
     cs = [LoadCase("铣削", (Load("Fc", (25000.0, 0.0, 0.0), (0.0, 0.0, 100.0)),))]
     two = [chuck("K1", (-100, 0, 0), **ZP), chuck("K2", (100, 0, 0), **ZP)]
     r = F.check_zero_point(two, cs, LOCKED, Load("夹具自重", (0.0, 0.0, -100.0), (0.0, 0.0, 30.0)))
-    assert any(x.status == FAIL and "超过 2 个卡盘能力之和 2e+04 N" in x.message for x in r)
+    assert any(x.status == FAIL and "超过 2 个卡盘能力之和 20000 N" in x.message for x in r)
     assert any(x.status == UNKNOWN and "力偶" in x.message for x in r)          # 倾覆不按能力之和判
 
 
@@ -246,7 +246,7 @@ def test_pull_off_above_pull_in_warns():
     cs = [LoadCase("铣削", (Load("Fc", (0.0, 0.0, 12000.0), (0.0, 0.0, 100.0)),))]
     w = Load("夹具自重", (0.0, 0.0, -100.0), (0.0, 0.0, 30.0))
     r = F.check_zero_point([chuck("K1", (0, 0, 0), **caps)], cs, C.Actual(pressure_mpa=0.6, state="locked"), w)
-    assert any(x.status == "warn" and "离缝" in x.message and "1e+04 N" in x.message for x in r)
+    assert any(x.status == "warn" and "离缝" in x.message and "拉紧力 10000 N" in x.message for x in r)
 
 
 def test_limits_not_in_the_model_are_said_not_skipped():
