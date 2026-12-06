@@ -74,7 +74,7 @@ DEFAULT_CUT = {
     "drill": {"vc": 20.0, "f": 0.12},
     "groove": {"vc": 80.0, "f": 0.05},
     "thread": {"vc": 60.0},
-    "lathe_drill": {"vc": 20.0, "f": 0.1, "peck": 0.0},
+    "lathe_drill": {"vc": 20.0, "f": 0.1},          # 不写 peck：孔深 > 3 倍径按 1 倍径啄钻，与铣床同（书 9 章⑤）
     "bore": {"vc": 100.0, "f": 0.15, "ap": 1.0, "f_finish": 0.08},
     "face_groove": {"vc": 80.0, "f": 0.04},
     "part": {"vc": 80.0, "f": 0.05},
@@ -893,8 +893,10 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "drill":
         depth = float(b.get("drill_depth") or -inner[-1][0])
         rpm = P.spindle_rpm(c["vc"], dd, max_rpm)
+        pk = c.get("peck")                         # 没写啄钻量：孔深 > 3 倍径按 1 倍径啄钻（与铣床钻孔同，书 9 章⑤）；写 0 表示不啄
+        pk = (round(dd, 3) if depth > 3 * dd else 0.0) if pk is None else float(pk)
         return {"op": {"tool": {"n": 5, "name": f"麻花钻 Ø{dd:g}", "d": dd}, "spindle": {"rpm": round(rpm)},
-                       "moves": P.lathe_drill(depth, dd, c["f"], c.get("peck", 0.0)), "title": "钻孔"},
+                       "moves": P.lathe_drill(depth, dd, c["f"], pk), "title": "钻孔"},
                 "tools": {5: {"kind": "drill", "d": dd}}, "target": {}}
     return {"op": {"tool": {"n": 6, "name": "镗刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm},
                    "moves": P.turn_bore(inner, dd, c["ap"], c["f"], c.get("allow_r", 0.3), f_finish=c.get("f_finish"),
@@ -2265,7 +2267,8 @@ def _millturn(setup, mach):
             mill_tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"])}
         else:
             turn_tools[int(t["n"])] = {"kind": t.get("kind", "turn"), **({"w": float(t["w"])} if t.get("w") else {}),
-                                       **({"nose_r": float(t["nose_r"])} if t.get("nose_r") else {})}
+                                       **({"nose_r": float(t["nose_r"])} if t.get("nose_r") else {}),
+                                       **({"tip": int(t["tip"])} if t.get("tip") else {})}
     if setup.get("turn_tools"):                  # 车削作业带过来的车削刀（刀尖圆弧等，ADR-0106 C2b 界面）
         turn_tools = {int(k): v for k, v in setup["turn_tools"].items()}
     if MM.b_axis(mach["model"]) is not None:     # B 轴车铣中心（ADR-0106 C4a）：车削按刀长写机床位置，铣削先 B 定位（轴向 90°、径向 0°）

@@ -37,6 +37,7 @@ def to_ngc(text: str, lathe: bool, start: tuple | None = None) -> str:
     if start is not None:
         out.append(f"G0 X{start[0]:.6f} Z{start[2]:.6f}" if lathe else f"G0 Z{start[2]:.6f}\nG0 X{start[0]:.6f} Y{start[1]:.6f}")
     lim = None
+    g32, lead = False, None
     for raw in text.splitlines():
         s = re.sub(r"\([^)]*\)", "", raw).strip()
         if not s or s == "%" or re.fullmatch(r"O\d+", s):
@@ -53,9 +54,17 @@ def to_ngc(text: str, lathe: bool, start: tuple | None = None) -> str:
                 s = re.sub(r"G96 S(\d+)", rf"G96 D{lim} S\1", s)
             s = re.sub(r"\bG99\b", "G95", s)
             s = re.sub(r"\bG98\b", "G94", s)
-            if re.search(r"\bG32\b", s):
+            mo = re.findall(r"\bG0*([0-3]|32|7[0-6]|8\d|9[0-2])\b(?!\.)", s)
+            if mo:
+                g32 = mo[-1] == "32"
+            if g32:                                # G32 是模态的（书 3 章⑨）：后面只写坐标的段也是车螺纹，LinuxCNC 的 G33 每段要 K
+                mk = re.search(r"\bF(-?[\d.]+)", s)
+                if mk:
+                    lead = mk.group(1)
                 s = re.sub(r"\bG32\b", "G33", s)
-                s = re.sub(r"\bF(-?\d)", r"K\1", s)
+                s = re.sub(r"\bF(-?[\d.]+)", r"K\1", s)
+                if re.search(r"\b[XZUW]", s) and "K" not in s and lead is not None:
+                    s += f" K{lead}"
         out.append(s)
     return "\n".join(out) + "\n"
 
@@ -89,8 +98,12 @@ def run(ngc: str, exe: Path | None = None, g28: tuple | None = None) -> list[dic
     bad = [ln.strip() for ln in after.splitlines() if ln.strip()]           # 解释器的报错印在“executing”之后
     if r.returncode != 0 or bad or not txt:
         raise RuntimeError("rs274 解释不了：" + "；".join(bad[:3] or [log.strip()[-200:]]))
-    plane, out = "XY", []
+    plane, out, k = "XY", [], 1.0
     for ln in txt.splitlines():
+        if "USE_LENGTH_UNITS(CANON_UNITS_INCHES)" in ln:      # G20：解释器按英寸输出，换回毫米（书 3 章⑨：原来不看单位）
+            k = 25.4
+        elif "USE_LENGTH_UNITS(CANON_UNITS_MM)" in ln:
+            k = 1.0
         if "SELECT_PLANE(CANON_PLANE_XZ)" in ln:
             plane = "XZ"
         elif "SELECT_PLANE(CANON_PLANE_XY)" in ln:
@@ -99,6 +112,10 @@ def run(ngc: str, exe: Path | None = None, g28: tuple | None = None) -> list[dic
         if not m:
             continue
         v = [float(x) for x in m.group(2).split(",")]
+        if m.group(1) == "ARC_FEED":
+            v = [x * k for x in v[:4]] + [v[4], v[5] * k] + v[6:]   # 第 5 个是转向圈数，不换
+        else:
+            v = [x * k for x in v[:3]] + v[3:]
         if m.group(1) != "ARC_FEED":
             out.append({"t": "rapid" if m.group(1) == "STRAIGHT_TRAVERSE" else "line", "b": (v[0], v[1], v[2])})
             continue

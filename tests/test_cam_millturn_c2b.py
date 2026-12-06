@@ -89,13 +89,14 @@ def test_parse_polar_and_cylindrical_moves():
 
 
 def test_millturn_cutting_time():
-    """端面槽 20 mm @ F200、下刀 5 mm @ F100；圆柱面螺旋线长 √((22·π/2)² + 20²) @ F300（弦长，2° 一段）"""
+    """端面槽 20 mm @ F200、下刀 5 mm @ F100；圆柱面螺旋线：F 是 G7.1 C25 参考半径展开面上的速度（书 23 章②，
+    原来按刀尖半径 22 算），路程 √((25·π/2)² + 20²) @ F300"""
     p = sim.parse(PROG, MT_MACH)
     sim.timing(p, MT_MACH)
     mills = [mv for mv in p["moves"] if mv.get("mill") and mv["t"] == "feed"]
     assert mills[0]["dt"] == pytest.approx(60 * 5 / 100) and mills[1]["dt"] == pytest.approx(60 * 20 / 200)
-    helix = math.hypot(22 * math.pi / 2, 20)
-    assert mills[-1]["dt"] == pytest.approx(60 * helix / 300, rel=2e-4)
+    helix = math.hypot(25 * math.pi / 2, 20)
+    assert mills[-1]["dt"] == pytest.approx(60 * helix / 300, rel=1e-9)
     record_verdict(("车铣：端面槽、圆柱面螺旋槽的切削时间", "mill-turn: face slot and cylindrical helix cutting time"), "pass", "pass")
 
 
@@ -191,7 +192,7 @@ def test_millturn_program_release_with_post_config(tmp_path, monkeypatch):
         assert frag in t, frag
     exact = 3.5 * (20 * 6 + math.pi * 9) + _axial_slot_volume()       # 毛坯端面在 Z0.5（没车端面），端面槽深 3.5
     assert p["sim"]["mill_removed_mm3"] == pytest.approx(exact, rel=0.02)
-    assert any("C 轴、动力刀的整机仿真还没做" in c["text"] for c in p["checks"])
+    assert any("这些段的整机碰撞和超程没查" in c["text"] for c in p["checks"])
 
 
 def test_millturn_without_post_config_is_withheld():

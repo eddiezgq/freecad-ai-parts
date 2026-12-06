@@ -36,9 +36,15 @@ def turn_angles(holder_code: str, insert_iso: str) -> tuple[float, float] | None
         h = parse(holder_code)
     except HolderError:
         return None
-    shape = (insert_iso or "").strip().upper()[:1]
+    iso = re.sub(r"\s+", "", (insert_iso or "").upper())
+    shape = iso[:1]
     if h["style"] not in KAPPA_DEG or shape not in EPSILON_DEG or (h["insert_shape"] and h["insert_shape"] != shape):
         return None
+    if len(iso) > 1 and iso[1].isalpha() and h["clearance"] and h["clearance"] != iso[1]:
+        return None                              # 法后角位对不上（SVJBR 装 VNMG：B 5° 与 N 0°，书 5 章④）
+    m = re.match(r"^[A-Z]{4}(\d{2})", iso)
+    if m and h["edge_mm"] and int(m.group(1)) != int(h["edge_mm"]):
+        return None                              # 刃长（尺寸位）对不上
     k = KAPPA_DEG[h["style"]]
     return k, 180.0 - k - EPSILON_DEG[shape]
 
@@ -280,6 +286,7 @@ def _as_tool_holder(h: dict) -> dict:
                 "min_bore_mm": h["min_bore_mm"], **({"head_mm": h["head_mm"]} if "head_mm" in h else {})}
     if h.get("use") == "internal":
         return {"id": h["id"], "iso6261": h["iso6261"], "f_mm": h["f_mm"], "bar_d_mm": h["bar_d_mm"], "min_bore_mm": h["min_bore_mm"],
+                **({"l1_mm": h["l1_mm"]} if "l1_mm" in h else {}),        # 样本全长优先于长度字母（书 5 章⑦：E16 按字母 140、样本 130）
                 **({"head_mm": h["head_mm"]} if "head_mm" in h else {})}
     return {"id": h["id"], "iso5608": h["iso5608"], "f_mm": h["f_mm"], **({"head_mm": h["head_mm"]} if "head_mm" in h else {})}
 

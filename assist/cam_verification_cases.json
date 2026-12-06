@@ -2892,6 +2892,96 @@
     "en": "Cut cross-section measured directly (narrow-deep judged on short and vertical moves)"
    },
    "source": "ADR-0176 补充 / ADR-0176 supplement"
+  },
+  {
+   "id": "CAM-333",
+   "test": "tests/test_cam_small_j2.py::test_bore_layers_stop_at_each_step_and_leave_axial_allowance",
+   "category": "must",
+   "title": {
+    "zh": "镗孔分层不跨台阶、台阶端面留余量",
+    "en": "Bore roughing stops at each step and leaves face stock"
+   },
+   "source": "书 1 章⑤ / book ch. 1 item 5"
+  },
+  {
+   "id": "CAM-334",
+   "test": "tests/test_cam_small_j2.py::test_lathe_drill_pecks_when_deeper_than_three_diameters",
+   "category": "must",
+   "title": {
+    "zh": "车床深孔缺省啄钻",
+    "en": "Lathe deep holes peck by default"
+   },
+   "source": "书 9 章⑤ / book ch. 9 item 5"
+  },
+  {
+   "id": "CAM-335",
+   "test": "tests/test_cam_small_j2.py::test_back_boring_nose_follows_tip_orientation",
+   "category": "geom",
+   "title": {
+    "zh": "反镗刀尖圆弧按刀尖方位",
+    "en": "Back-boring nose follows the tip orientation"
+   },
+   "source": "书 9 章⑥ / book ch. 9 item 6"
+  },
+  {
+   "id": "CAM-336",
+   "test": "tests/test_cam_small_j2.py::test_step_face_on_cell_centre_is_not_overcut",
+   "category": "geom",
+   "title": {
+    "zh": "台阶落在格心不误报过切",
+    "en": "Step face on a cell centre is not flagged as overcut"
+   },
+   "source": "书 7 章⑤ / book ch. 7 item 5"
+  },
+  {
+   "id": "CAM-337",
+   "test": "tests/test_cam_small_j2.py::test_ball_effective_diameter_by_hand",
+   "category": "geom",
+   "title": {
+    "zh": "球头有效直径手算对照",
+    "en": "Ball-nose effective diameter against hand calculation"
+   },
+   "source": "书 22 章⑤ / book ch. 22 item 5"
+  },
+  {
+   "id": "CAM-338",
+   "test": "tests/test_cam_small_j2.py::test_cylinder_interpolation_time_by_reference_radius",
+   "category": "time",
+   "title": {
+    "zh": "圆柱插补时间按参考半径",
+    "en": "Cylindrical interpolation time by reference radius"
+   },
+   "source": "书 23 章② / book ch. 23 item 2"
+  },
+  {
+   "id": "CAM-339",
+   "test": "tests/test_cam_small_j2.py::test_index_milling_y_overtravel_reported",
+   "category": "must",
+   "title": {
+    "zh": "车铣分度铣 Y 超程要报",
+    "en": "Mill-turn index milling Y overtravel reported"
+   },
+   "source": "书 23 章④ / book ch. 23 item 4"
+  },
+  {
+   "id": "CAM-340",
+   "test": "tests/test_cam_small_j2.py::test_dexel_grid_on_stock_faces_and_z_volume",
+   "category": "geom",
+   "title": {
+    "zh": "dexel 网格对齐毛坯面、Z 组体积",
+    "en": "Dexel grid on stock faces, Z-family volume"
+   },
+   "source": "书 25 章⑤ / book ch. 25 item 5"
+  },
+  {
+   "id": "CAM-341",
+   "test": "tests/test_cam_small_j2.py::test_to_ngc_keeps_lead_on_modal_g32",
+   "category": "post",
+   "title": {
+    "zh": "核对工具：模态 G32 补导程",
+    "en": "Check tool: lead kept on modal G32"
+   },
+   "source": "书 3 章⑨ / book ch. 3 item 9"
   }
  ]
 }
