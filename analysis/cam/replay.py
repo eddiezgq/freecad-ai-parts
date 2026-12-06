@@ -165,9 +165,11 @@ class Replay:
             top = float(st.get("top", 0.0))
             depth = max([top - min(f["b"][2] for f in self.frames)] + [1.0])
             height = float(st.get("height") or depth + 5.0)
-            h = self._h or max(0.2, max(x1 - x0, y1 - y0) / 250.0)
+            h = self._h or math.ceil(max(0.2, max(x1 - x0, y1 - y0) / 250.0) * 100 - 1e-9) / 100   # 取到 0.01 的整数倍（书 25 章⑤）
             pad = max([v.get("d", 10.0) for v in self.tools.values()] + [10.0])
             self._stock0 = DX.Dexel.box([x0, y0, top - height], [x1, y1, top], h, pad=pad)
+            if all(f["home"] or (f.get("axis_b") is None and np.allclose(f["axis"], (0.0, 0.0, 1.0))) for f in self.frames):
+                self._stock0.vol_k = 2                  # 三轴竖直刀具：去除体积只用 Z 组（X、Y 组在水平面上有一阶误差，书 25 章⑤）
             self._specs = {k: {**v, "L": v.get("L") or 3 * v.get("d", 10.0)} for k, v in self.tools.items()}
             self._ckpt = {0: self._stock0.copy()}
             dx = self._stock0.copy()

@@ -703,9 +703,12 @@ def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clea
     _passes("粗镗", math.ceil(max(0.0, dmax - 2 * allow_r - hole_d) / (2 * ap)))
     mv = [{"t": "comment", "text": f"粗镗（每层 ap={ap:g}，留余量 {allow_r:g}）"}]
     d = hole_d
+    levels = sorted({dd for _z, dd in tgt if dd > hole_d + 1e-6})   # 各段留余量后的直径：每层不跨过它们（书 1 章⑤：原来一步跨过 Ø12 段，精镗一刀切 1.0）
     while d < dmax - 2 * allow_r - 1e-6:
-        d_new = min(d + 2 * ap, dmax - 2 * allow_r)
+        d_new = min(d + 2 * ap, dmax - 2 * allow_r, *[lv for lv in levels if lv > d + 1e-6])
         zstop = z_reach_inner(tgt, d_new - 1e-6)
+        if zstop + allow_r < -1e-6:              # 台阶端面也留余量 allow_r（书 1 章⑤：原来粗镗镗到端面本身）
+            zstop += allow_r
         if zstop < -1e-6:
             mv += [{"t": "rapid", "x": d_new, "z": clear}, {"t": "feed", "x": d_new, "z": zstop, "f": f},
                    {"t": "feed", "x": d_new - 2 * retract, "z": zstop + retract, "f": f},
@@ -909,6 +912,17 @@ def drill_tip_len(d, tip_angle_deg):
 def spindle_rpm(vc_m_min, d_mm, max_rpm):
     """n = 1000·v_c / (π·D)，不超过机床最高转速。"""
     return min(1000 * vc_m_min / (math.pi * max(d_mm, 1e-6)), max_rpm)
+
+
+BALL_AP_DEFAULT = 0.2      # 球头精加工没给切深时按 0.2 mm 定有效直径（书 22 章⑤的算例值；教学示意）
+
+
+def ball_eff_d(d, ap, beta_deg=0.0):
+    """球头刀有效直径（书第 5 章命题 5.5.2）：刀轴与表面法向夹 β、切深 ap 时参与切削的最大直径
+    D·sin(β + arccos(1 − 2ap/D))，β + 那个角 ≥ 90° 时取 D"""
+    ap = min(max(float(ap), 1e-6), d / 2)
+    a = math.acos(1 - 2 * ap / d) + math.radians(abs(beta_deg))
+    return d if a >= math.pi / 2 else d * math.sin(a)
 
 
 def mill_csink(holes, d_cs, angle, f, tip_d=0.0, safe=5.0):

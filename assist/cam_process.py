@@ -999,7 +999,7 @@ def _setup(part, by_op, lengths, notes):
         if s.get("bore"):
             d, b = by_op["drill"], by_op["bore"]
             s["bore"]["drill_d"] = float(d["tool"]["diameter_mm"])
-            s["bore"]["drill_cut"] = {"vc": d["params"]["vc"], "f": d["params"]["f"], "peck": 0.0}
+            s["bore"]["drill_cut"] = {"vc": d["params"]["vc"], "f": d["params"]["f"]}   # 不写 peck：深孔按 3 倍径规则啄钻（书 9 章⑤）
             s["bore"]["cut"] = {"vc": b["params"]["vc"], "f": b["params"]["f"], "ap": b["params"]["ap"], "f_finish": b["params"]["f"]}
             T(5, d["tool"])
             T(6, b["tool"], s["bore"]["drill_d"])                # 镗刀先伸进钻出来的孔：镗杆最小孔径不大于钻头直径
