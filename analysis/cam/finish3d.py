@@ -790,7 +790,7 @@ def _split_by(path: np.ndarray, ok: np.ndarray, closed: bool) -> list[np.ndarray
 
 # ---------------------------------------------------------------- 陡缓分区（B5）
 def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
-                  stepdown: float | None = None, threshold_deg: float = 45.0, overlap: float | None = None,
+                  stepdown: float | None = None, stepdown_max: float | None = None, threshold_deg: float = 45.0, overlap: float | None = None,
                   wall_clearance: float = 0.0, angle_deg: float | None = None, floor: float | None = None,
                   region=None, contain=None) -> dict:
     """陡缓分区精加工（ADR-0168 第 2 节 3）：陡处（零件面与水平面夹角 ≥ 分界角）走等高，缓处走平行；
@@ -836,17 +836,19 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
         else:
             sin_a = np.sin(np.radians(sl[steep]))
             need = so * sin_a                         # 每个陡区结点要求的层深
+            cap = so if stepdown_max is None else min(so, float(stepdown_max))   # 层深不超过刀具样本切深（ADR-0184）
+            need = np.minimum(need, cap)
 
             def split(z1, z0, depth):
                 band = (zs <= z1 + 1e-9) & (zs >= z0 - 1e-9)
-                req = float(need[band].min()) if band.any() else z1 - z0
+                req = float(need[band].min()) if band.any() else min(z1 - z0, cap)
                 if z1 - z0 <= req + 1e-9 or depth > 3:
                     return [z0]
                 n = math.ceil((z1 - z0) / max(req, 1e-3) - 1e-9)
                 zz = list(np.linspace(z1, z0, n + 1))
                 return [q for a, b in itertools.pairwise(zz) for q in split(a, b, depth + 1)]
 
-            n0 = max(1, math.ceil((z_top - z_bot) / so - 1e-9))
+            n0 = max(1, math.ceil((z_top - z_bot) / cap - 1e-9))
             base = list(np.linspace(z_top, z_bot, n0 + 1))
             levels = [base[0]]
             for z1, z0 in itertools.pairwise(base):
