@@ -776,6 +776,13 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
             jd.show()
             assert jd.width() <= 600, jd.width()
             jd.close()
+        for jt in ("revolute", "translational"):                              # 0.7.6 第 2 步：运动副摩擦对话框
+            fd = ME.FrictionDialog(panel, "J1", jt)
+            bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
+            assert not bad, (jt, bad)
+            fd.show()
+            assert fd.width() <= 600, fd.width()
+            fd.close()
         dlg.show()
         assert dlg.width() <= 600, dlg.width()
         dlg.close()
@@ -986,6 +993,106 @@ def test_ui_primitive_joints_export_and_free_dofs(gui, jtype, extra, dofs):
         d, _ = run_model(model)
         v = next(x for x in d["verification"] if x["key"] == "dof")
         assert v["value"] == dofs and v["redundant"] == 0
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+def test_friction_dialog_builds_schema_fields(gui):
+    """0.7.6 第 2 步：摩擦对话框生成模型文件 joints[].friction 的字段；填错给原因；“不计摩擦”清掉"""
+    from freecad_addon.gui import mbd_elements as ME
+
+    d = ME.FrictionDialog(None, "B", "revolute")
+    assert d.ms.text() == "0.5" and d.md.text() == "0.3" and d.vs.text() == "0.1" and d.vt.text() == "0.15"   # Adams 缺省
+    d._ok()
+    assert d.result_element is None and "销半径" in d.err.text()
+    d.R.setText("12")
+    d.L.setText("30")
+    d.pre.setText("50")
+    d.law.setCurrentIndex(d.law.findData("stick_slip"))
+    d._ok()
+    assert d.result_element == {"mu_static": 0.5, "mu_dynamic": 0.3, "stiction_speed": 0.1, "transition_speed": 0.15,
+                                "pin_radius_mm": 12.0, "pin_length_mm": 30.0, "preload_n": 50.0, "law": "stick_slip"}
+    t = ME.FrictionDialog(None, "P", "translational", {"mu_static": 0.2, "mu_dynamic": 0.1, "stiction_speed": 1,
+                                                       "transition_speed": 2, "guide_length_mm": 40})
+    assert t.R is None
+    t.md.setText("0.3")
+    t._ok()
+    assert t.result_element is None and "动摩擦系数不能大于" in t.err.text()
+    t.md.setText("0.1")
+    t._ok()
+    assert t.result_element == {"mu_static": 0.2, "mu_dynamic": 0.1, "stiction_speed": 1.0, "transition_speed": 2.0,
+                                "guide_length_mm": 40.0}
+    t._remove()
+    assert t.removed and t.result_element is None
+    assert ME.friction_text({"mu_static": 0.5, "mu_dynamic": 0.3, "pin_radius_mm": 12}) == "μ 0.5 / 0.3, R 12 mm"
+
+
+def test_ui_joint_friction_torque_curve_and_arc(gui, tmp_path):
+    """0.7.6 第 2 步（对标 Adams 1.7 运动副摩擦）：水平轴上的钢盘匀速转，界面里给轴承加摩擦——
+    摩擦力矩曲线 = μd·R·mg（手算），驱动力矩与它等值反向；动画里画橙色弧形箭头；存盘重开摩擦设置还在"""
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.fc import mbd_mates as MMt
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = App.newDocument("jfric")
+    frame = doc.addObject("Part::Feature", "Frame")
+    frame.Shape = Part.makeBox(40, 100, 10, App.Vector(-60, -50, -70))
+    disk = doc.addObject("Part::Feature", "Disk")
+    disk.Shape = Part.makeCylinder(40, 20, App.Vector(-10, 0, 0), App.Vector(1, 0, 0))    # 质心在轴上
+    _steel([frame, disk])
+    doc.recompute()
+    MMt.build_assembly(doc, [frame, disk], "Frame", [
+        {"part1": "Frame", "part2": "Disk", "type": "revolute", "name": "Bearing", "axis": [1, 0, 0], "point_mm": [0, 0, 0]}])
+    panel = MbdAssemblyPanel()
+    path = tmp_path / "jfric.FCStd"
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        jid = next(j["id"] for j in panel.model["joints"] if j["type"] == "revolute")
+        fr = {"mu_static": 0.25, "mu_dynamic": 0.2, "stiction_speed": 0.1, "transition_speed": 0.15, "pin_radius_mm": 10.0}
+        assert panel.set_friction(jid, fr)
+        row = next(i for i in range(panel.drives.rowCount()) if panel.drives.item(i, 0).text() == jid)
+        assert panel.drives.item(row, 3).text() == "μ 0.25 / 0.2, R 10 mm"
+        assert panel.set_drive(jid, "speed", 60)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("1")
+        panel.steps.setText("90")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        m = next(b["mass_kg"] for b in panel.model["bodies"])
+        hand = 0.2 * 0.010 * m * 9.80665                                          # μd·R·mg
+        name = f"运动副 {jid} 摩擦力矩（N·m）"
+        unit, vals = panel.all_curves()[name]
+        assert unit == "N·m"
+        assert max(abs(v) for v in vals) == pytest.approx(hand, rel=1e-6)
+        assert min(abs(v) for v in vals) == pytest.approx(hand, rel=1e-6)
+        eff = next(iter(panel.data["motions"].values()))["effort"]
+        assert [-e for e in eff] == pytest.approx(vals, rel=1e-6)
+        sh = panel.elem_show
+        assert sh is not None and len(sh.frics) == 1                              # 弧形箭头
+        panel.slider.setValue(45)
+        gui.processEvents()
+        pts = sh.frics[0][3].point.getValues()
+        c = App.Vector(0, 0, 0)
+        rad = [App.Vector(p[0], p[1], p[2]).distanceToPoint(c) for p in pts[:MD.FRICTION_ARC_PTS]]
+        assert min(rad) == pytest.approx(15.0, rel=1e-5) and max(rad) == pytest.approx(15.0, rel=1e-5)  # 绕轴、1.5 倍销半径
+        assert all(abs(p[0]) < 1e-6 for p in pts[:MD.FRICTION_ARC_PTS])                      # 在垂直于轴（x）的平面里
+        panel.restore()
+        doc.saveAs(str(path))
+        App.closeDocument(doc.Name)
+        doc = App.openDocument(str(path))
+        panel2 = MbdAssemblyPanel()
+        try:
+            assert panel2.load_document(doc) is True
+            assert panel2.frictions == {jid: fr}
+            row = next(i for i in range(panel2.drives.rowCount()) if panel2.drives.item(i, 0).text() == jid)
+            assert panel2.drives.item(row, 3).text() == "μ 0.25 / 0.2, R 10 mm"
+        finally:
+            panel2.close()
     finally:
         panel.close()
         App.closeDocument(doc.Name)
