@@ -477,6 +477,28 @@ def sub_live_ops(ops: list, s: int | None) -> list:
     return out
 
 
+def lower_live_ops(ops: list, s: int | None) -> list:
+    """两个刀架的双主轴，背面由下刀架（X2 朝 −X）做的动力刀工序（ADR-0193）：仿真是整台机床绕 Z 转 180° 后的样子，
+    先按 ADR-0151 换到副主轴坐标，再转回真机床——C 角（圆柱、分度）加 180°，极坐标插补 (x, c) → (−x, −c)。
+    分度 + Y 轴铣不出：下刀架 Y2 的方向各机床不同"""
+    out = []
+    for op in sub_live_ops(ops, s):
+        it = op.get("interp")
+        if not it:
+            out.append(op)
+            continue
+        if it == "polar":
+            mv = [{**m, "x": -m["x"], "c": -m["c"]} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+        elif "index" in it:
+            raise ReleaseError("两个刀架：下刀架上的分度 + Y 轴铣还没做（Y2 的方向各机床不同，ADR-0193），背面这道工序不出")
+        else:
+            cs = [m["c"] + 180.0 for m in op["moves"] if m.get("t") in ("rapid", "feed")]
+            sh = 180.0 - (360.0 if cs and min(cs) >= 360.0 else 0.0)
+            mv = [{**m, "c": m["c"] + sh} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+        out.append({**op, "moves": mv})
+    return out
+
+
 CH_TWIN_KEYS = ("sync_on", "sync_off", "sub_clamp", "sub_unclamp", "sub_offset")
 
 
@@ -513,8 +535,11 @@ def render_channels(prog_r: dict, prog_l: dict, twin: dict, mach1: dict, mach2: 
     part = [op for op in prog_r["ops"] if op.get("part")]
     home2 = mach2.get("home") or (mach2.get("model") or mach2).get("lathe_home_mm")
     common = {"axis": twin["axis"], "home": twin["home"]}
+    lops = lower_live_ops(prog_l["ops"], twin.get("sub_c_sign"))      # 下刀架的动力刀（ADR-0193）
+    if cfg["family"] == "siemens":
+        lops = _sie_sub_trafo(lops, tw, mach2)
     ops_l = [{**op, "home_xz": (home2[0], -home2[1]), "moves": [{**mv, "z": -mv["z"]} if "z" in mv else mv for mv in op["moves"]]}
-             for op in prog_l["ops"]]
+             for op in lops]
     ops1 = [*head(0), *ops_r, wait(w), {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"]},
             *part, {"twin": "out", **common}, wait(w + 1)]
     ops2 = [*head(1), {"twin": "sub2", "ch": 2, **common, "z0": twin["z0"]}, wait(w), wait(w + 1), *ops_l, {"twin": "eject", **common}]

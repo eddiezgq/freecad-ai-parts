@@ -101,7 +101,7 @@ def test_twin_live_keyway_on_sub_side(tw):
 
 
 def test_sub_side_live_refusals(tw, tmp_path, monkeypatch):
-    """背面动力刀：缺 back_tools 不出程序；机床没写副主轴 C 轴、两个刀架的机床作业不算；西门子没写变换组号不出，都写明原因"""
+    """背面动力刀：缺 back_tools 不出程序；机床没写副主轴 C 轴作业不算（两个刀架的见 ADR-0193 测试）；西门子没写变换组号不出，都写明原因"""
     r = cam.run({**PART, "post": tw, "live_ops": {"left": _back_key()}, "machine_sim": BACK_SIM})
     assert r["status"] == "ok" and r["data"]["programs"][0]["release"] is None
     assert any("back_tools" in c["text"] and "T10" in c["text"] for c in r["data"]["programs"][1]["checks"])
@@ -115,9 +115,6 @@ def test_sub_side_live_refusals(tw, tmp_path, monkeypatch):
     M.save_model(m)
     r = cam.run({**PART, "machine": "MY-TS", "back_tools": {**PART["back_tools"], "10": 20}, "live_ops": {"left": _back_key()}})
     assert r["status"] == "failed" and "副主轴的 C 轴" in r["messages"][0]
-
-    r = cam.run({**PART, "machine": "EX-MT-TT", "back_tools": {**PART["back_tools"], "10": 20}, "live_ops": {"left": _back_key()}})
-    assert r["status"] == "failed" and "两个刀架" in r["messages"][0]
 
     from analysis.cam import postproc
 

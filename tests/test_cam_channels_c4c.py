@@ -54,14 +54,14 @@ def test_channel_view_by_hand():
 
     raw = machines.model("EX-MT-TT")
     v = MM.channel_model(raw, 2)
-    assert [a["id"] for a in v["axes"]] == ["X", "Z", "B", "C"]
+    assert [a["id"] for a in v["axes"]] == ["X", "Z", "B", "C", "C2"]          # C2：副主轴 C 轴（ADR-0193 加）
     assert next(a for a in v["axes"] if a["id"] == "X")["direction"][0] == 1
     assert v["tool"]["direction"][0] == 1 and v["lathe_home_mm"] == [250.0, 150.0]
     assert [c["id"] for c in v["components"]] == ["chuck", "sub_chuck", "turret2"]
     assert next(c for c in v["components"] if c["id"] == "turret2")["box_mm"][0::3] == [120, 260]
     assert (v["spindle"]["max_rpm"], v["spindle"]["power_kw"]) == (5000, 11.0)
     v1 = MM.channel_model(raw, 1)
-    assert [a["id"] for a in v1["axes"]] == ["X", "Y", "Z", "B", "C"] and "turret2" not in {c["id"] for c in v1["components"]}
+    assert [a["id"] for a in v1["axes"]] == ["X", "Y", "Z", "B", "C", "C2"] and "turret2" not in {c["id"] for c in v1["components"]}
     assert "EX-MT-TT" in {m["id"] for m in machines.all_machines()}
     record_verdict(("两个刀架：下刀架单独看的机床与手算一致", "two turrets: lower-turret view of the machine matches hand calculation"), "pass", "pass")
 

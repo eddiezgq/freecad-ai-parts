@@ -254,6 +254,10 @@ def channel_model(model: dict, cid: int = 1) -> dict:
              if c.get("attached_to") not in other]
     out = {k: v for k, v in model.items() if k != "channels"}
     out.update({"axes": axes, "components": comps, "tool": ch["tool"], "lathe_home_mm": list(ch["lathe_home_mm"]), "channel": cid})
+    lt = model.get("live_tools")
+    if lt and lt.get("radial") and list(ch["tool"]["direction"]) != list(model["tool"]["direction"]):
+        # 径向动力刀沿这个刀架的车刀方向（下刀架朝 −X）；机床文件的 live_tools 写的是机床的刀架，下刀架按同样的布置（ADR-0193）
+        out["live_tools"] = {**lt, "radial": {**lt["radial"], "direction": list(ch["tool"]["direction"])}}
     if ch["spindle"] == "sub":
         sp = model.get("sub_spindle")
         if not sp:
