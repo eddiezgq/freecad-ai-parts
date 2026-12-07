@@ -192,7 +192,7 @@ Tick "Deviation" to colour the finished stock by its deviation from the part mod
   configuration file (JSON, format cam-post/1) in `<user folder>\.freecad-ai-parts\posts\`; it then appears in the job panel's "CNC control" list.
   Switches: program number digits, % before and after, M30 or M02, sequence numbers (start, step), coordinate and feed decimals,
   comments (English, Chinese, none), tool change actions before and after (e.g. `G91 G28 Z0`), M01 between operations, coolant (M08, M07, off),
-  G81 / G83 drilling, G71 / G70 / G76 turning, one subprogram per operation. Tool change actions move the machine, so they are included in the
+  G81 / G83 drilling, G71 / G70 / G76 turning, one subprogram per operation (Siemens gets no separate .SPF files: each operation is written after M30 between labels `OP1A:` and `OP1E:` and the main program calls them in order with `REPEAT OP1A OP1E P=1`, ADR-0191). Tool change actions move the machine, so they are included in the
   machine simulation; Siemens tool change actions may only be `G0 SUPA Z0`, a single M code or a `G0 / G1 X Y Z` line (forms the read-back understands). Whatever the configuration, no program is output without simulation or when the read-back differs from the simulated path,
   and the header still carries "first part: dry run" and "not verified on a real machine" — also with comments set to none. Configurations with
   errors are not listed; hover over the list to see which file and which item.

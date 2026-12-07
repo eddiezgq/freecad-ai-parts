@@ -302,11 +302,11 @@ def _lathe(prog, machine, sim_res, post, dialect):
     return "\n".join(x for x in L if x) + "\n"
 
 
-def _c95_sections(text):
-    """取出 M30 之后标号 KTRnA: … KTRnE: 之间的 CYCLE95 轮廓（ADR-0190），返回 ({n: [(z, d), …]}, 去掉这些段的程序)"""
+def _c95_sections(pairs):
+    """取出 M30 之后标号 KTRnA: … KTRnE: 之间的 CYCLE95 轮廓（ADR-0190），返回 ({n: [(z, d), …]}, 去掉这些段的 [(行号, 行)]）"""
     sec, keep, cur = {}, [], None
-    for ln in text.split("\n"):
-        s = ln.split(";")[0].strip()
+    for i, ln in pairs:
+        s = re.sub(r"^N\d+\s+", "", ln.split(";")[0].strip())
         ma = re.fullmatch(r"KTR(\d+)A:", s)
         if ma:
             cur = int(ma.group(1))
@@ -322,10 +322,10 @@ def _c95_sections(text):
                 raise ReleaseError(f"CYCLE95 轮廓段只认问渠写的 G1 X Z 直线：{s}")
             sec[cur].append((float(z.group(1)), float(x.group(1))))
             continue
-        keep.append(ln)
+        keep.append((i, ln))
     if cur is not None:
         raise ReleaseError(f"CYCLE95 轮廓段 KTR{cur}A: 没有结束标号")
-    return sec, "\n".join(keep)
+    return sec, keep
 
 
 def _cycle95_back(args, sections, cur_xy, tool, noses, line):
@@ -1120,7 +1120,11 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
         text = postcfg.expand(text, postcfg.resolved({"family": fam}))
     if fam in postcfg.ISO:
         return text
-    sections, text = _c95_sections(text)
+    try:
+        pairs = postcfg.sie_expand(text)          # 西门子程序段 REPEAT 展开，行号仍记原程序的（ADR-0191）
+    except postcfg.PostConfigError as exc:
+        raise ReleaseError(f"西门子程序回读不了：{exc}") from exc
+    sections, pairs = _c95_sections(pairs)
     out = ["%", "O0001"]
     lims = None
     trafo = None
@@ -1128,11 +1132,11 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
     spd = 0.0
     cur_xy, cur_f = [None, None, None], None          # 钻孔循环回读要用：当前 X、Y、Z（工件坐标）、进给
     mark, prev = len(out), 0
-    for i, raw in enumerate(text.splitlines(), 1):
+    for i, raw in pairs:
         if tags:
             out[mark:] = [f"{x} {tag(prev)}" for x in out[mark:]]
             mark, prev = len(out), i
-        line = raw.split(";")[0].strip()
+        line = re.sub(r"^N\d+\s+", "", raw.split(";")[0].strip())     # 顺序号不影响刀路（ADR-0191 查出：西门子开顺序号原来回读不了）
         if not line or line.startswith("SPOS") or re.fullmatch(r"SETMS(\(\s*\d+\s*\))?", line):   # 主轴定位、切主主轴：不影响刀路
             continue
         ws = line.split()

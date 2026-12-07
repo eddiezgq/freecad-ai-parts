@@ -42,8 +42,8 @@ def test_save_lists_and_releases(posts):
 
 
 def test_bad_config_refused_and_not_written(posts):
-    c = postcfg.copy_post("siemens", "shop-sie", "车间西门子")
-    c["subprograms"] = True                                   # 西门子子程序还没做（ADR-0106 F2）
+    c = postcfg.copy_post("fagor-8065", "shop-fagor", "车间发格")
+    c["subprograms"] = True                                   # 发格子程序还没做（ADR-0106 F3；西门子已做，ADR-0191）
     with pytest.raises(postcfg.PostConfigError, match="子程序"):
         postcfg.save_post(c)
     c = postcfg.copy_post("fanuc", "shop-x", "x")

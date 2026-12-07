@@ -1,4 +1,10 @@
 {
+"西门子程序段 {}A: 里又出现标号 {}:": "Siemens program section {}A: contains another label {}:",
+"西门子程序段 {}A: 里不能再 REPEAT（手册 §2.11：不能嵌套）": "Siemens program section {}A: may not contain REPEAT (manual §2.11: no nesting)",
+"西门子程序段 {}A: 没有结束标号 {}E:": "Siemens program section {}A: has no end label {}E:",
+"西门子 REPEAT 只认问渠写的 REPEAT OPkA OPkE P=n：{}": "Siemens REPEAT: only the WenQuest form REPEAT OPkA OPkE P=n is read: {}",
+"西门子程序段 {}: … {}: 找不到": "Siemens program section {}: … {}: not found",
+"西门子程序回读不了：{}": "Siemens program cannot be read back: {}",
 "CYCLE95 分层粗车（每层 ap≤{}，沿轮廓留余量 {}）": "CYCLE95 layered roughing (ap ≤ {} per cut, contour-parallel allowance {})",
 "CYCLE95 精车轮廓（循环按刀尖圆弧补偿）": "CYCLE95 finishing along the contour (the cycle applies nose radius compensation)",
 "CYCLE95 前没有起点（X、Z）：{}": "No start point (X, Z) before CYCLE95: {}",
@@ -2413,7 +2419,6 @@
 "{}后处理配置不符合 cam-post/1：": "{}post configuration does not conform to cam-post/1: ",
 "{}：内冷的 M 代码各厂不同，请把它写进 tool_change 的换刀后动作，coolant 写 flood 或 off": "{}: through-spindle coolant M codes differ by maker; put it in the tool_change after actions and set coolant to flood or off",
 "{}：广数后处理只有车床": "{}: the GSK post is for lathes only",
-"{}：西门子的子程序要单独存文件，还没做；请关掉 subprograms": "{}: Siemens subprograms need separate files and are not done yet; switch subprograms off",
 "{}：读不了后处理配置：{}": "{}: cannot read the post configuration: {}",
 "子程序 O{} 找不到": "Subprogram O{} not found",
 "程序号 {} 超过 {} 位": "Program number {} has more than {} digits",
