@@ -13,9 +13,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
+from engine.result import FAIL, PASS, UNKNOWN, WARN, CheckResult, Finding
 from engine.workholding import stiffness as K
 from engine.workholding.elastic import Hertz, Spring, envelope
+from engine.workholding.locerr import FRACTION
 
 CHECK = "F9 受力"
 BAR_KINDS = ("support_block", "spacer")
@@ -237,29 +238,48 @@ DEFORM_CHECK = "F9 变形"
 
 
 def deformation_findings(what: str, tol_mm: float, locating_mm: float | None, cutting_mm: float | None,
-                         springback_mm: float | None, trust_ok: bool) -> list[Finding]:
+                         springback_mm: float | None, trust_ok: bool, *, cut_ok: bool | None = None,
+                         spring_ok: bool | None = None) -> list[Finding]:
     """一个加工要求（公差 tol_mm）的误差预算：定位误差（F7）+ 切削时让刀 + 夹紧变形松开后的回弹，最坏情况相加，判法同 F7
-    （≤ T/3 通过、≤ T 提醒、> T 不通过；缺数据 unknown，缺的按 0 算已超公差判不通过）。有限元可信度没过的变形不用（当作缺）"""
-    from engine.workholding.locerr import judge
-
-    out: list[Finding] = []
+    （≤ T/3 通过、≤ T 提醒、> T 不通过；缺数据 unknown，缺的按 0 算已超公差判不通过）。
+    有限元可信度没过的变形量不用（当作缺）；cut_ok / spring_ok 分别给让刀、回弹的可信度（网格收敛逐量判），不给时都按 trust_ok"""
+    if not (tol_mm > 0):
+        raise ValueError(f"公差要为正：{tol_mm}")
+    ok_c = trust_ok if cut_ok is None else (trust_ok and cut_ok)
+    ok_s = trust_ok if spring_ok is None else (trust_ok and spring_ok)
     missing = []
     if locating_mm is None:
         missing.append("定位误差（F7）")
-    if cutting_mm is None or not trust_ok:
-        missing.append("切削让刀（有限元）" if trust_ok else "零件变形（有限元可信度没过）")
-    if springback_mm is None and trust_ok:
+    if cutting_mm is None:
+        missing.append("切削让刀（有限元）")
+    elif not ok_c:
+        missing.append("切削让刀（有限元可信度没过）")
+    if springback_mm is None:
         missing.append("夹紧回弹（有限元）")
-    parts = [x for x in (locating_mm, cutting_mm if trust_ok else None, springback_mm if trust_ok else None) if x is not None]
-    total = sum(abs(x) for x in parts)
-    detail = []
+    elif not ok_s:
+        missing.append("夹紧回弹（有限元可信度没过）")
+    parts, detail = [], []
     if locating_mm is not None:
+        parts.append(abs(locating_mm))
         detail.append(f"定位 {locating_mm:.4g}")
-    if trust_ok and cutting_mm is not None:
+    if cutting_mm is not None and ok_c:
+        parts.append(abs(cutting_mm))
         detail.append(f"让刀 {abs(cutting_mm):.4g}")
-    if trust_ok and springback_mm is not None:
+    if springback_mm is not None and ok_s:
+        parts.append(abs(springback_mm))
         detail.append(f"回弹 {abs(springback_mm):.4g}")
+    total = sum(parts)
     label = f"{what}（{' + '.join(detail)} mm）" if detail else what
-    f = judge(None if missing else total, tol_mm, missing, label, lower=total if missing else None)
-    out.append(f)
-    return out
+    if not missing:                                                 # 判法同 F7（engine.workholding.locerr.judge），量是合计
+        txt = f"{label}：误差合计 {total:.4g} mm，公差 {tol_mm:g} mm，占 {total / tol_mm:.0%}"
+        if total <= tol_mm * FRACTION + 1e-12:
+            return [Finding(PASS, txt + "（≤ 1/3）", measured=total, limit=tol_mm * FRACTION, unit="mm")]
+        if total <= tol_mm + 1e-12:
+            return [Finding(WARN, txt + "：超过 1/3，留给加工的余地不够", measured=total, limit=tol_mm * FRACTION, unit="mm")]
+        return [Finding(FAIL, txt + "：超过公差本身", measured=total, limit=tol_mm * FRACTION, unit="mm")]
+    lack = "；".join(missing)
+    if total > tol_mm + 1e-12:
+        return [Finding(FAIL, f"{label}：缺的数按 0 算，误差合计已有 {total:.4g} mm，超过公差 {tol_mm:g} mm（缺：{lack}）",
+                        measured=total, limit=tol_mm, unit="mm")]
+    return [Finding(UNKNOWN, f"{label}：误差合计算不出，缺：{lack}；缺的按 0 算至少 {total:.4g} mm", limit=tol_mm * FRACTION,
+                    unit="mm")]

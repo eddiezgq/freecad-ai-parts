@@ -35,6 +35,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "engine/fixture/assemble.py", ROOT / "engine/fixture/f8.py", ROOT / "engine/fixture/conditions.py", ROOT / "engine/fixture/f9.py",
                   ROOT / "engine/fixture/plan.py", ROOT / "freecad_addon/core/fixture_plan_model.py",
                   ROOT / "engine/fixture/cam_link.py", ROOT / "freecad_addon/fc/fixture_cam.py",
+                  ROOT / "freecad_addon/fc/fixture_deform_view.py",
                   ROOT / "freecad_addon/gui/fixture_panel.py",
                   # 库存台账、夹具记录、相似零件找旧夹具（ADR-0164 第 11 节）
                   ROOT / "engine/fixture/inventory.py", ROOT / "engine/fixture/similar.py", ROOT / "kb/fixture_store.py",
