@@ -394,8 +394,8 @@
     },
     "fit": {
      "type": "string",
-     "pattern": "^[a-zA-Z]{1,2}[0-9]{1,2}$",
-     "description": "公差带代号，只作对照；算定位误差以 diametral_clearance_mm 为准"
+     "pattern": "^(?:A|B|C|CD|D|E|EF|F|FG|G|H|JS|J|K|M|N|P|R|S|T|U|V|X|Y|Z|ZA|ZB|ZC|a|b|c|cd|d|e|ef|f|fg|g|h|js|j|k|m|n|p|r|s|t|u|v|x|y|z|za|zb|zc)(?:01|0|1[0-8]|[1-9])$",
+     "description": "公差带代号（ISO 286-1，写法同零件要求），只作对照；算定位误差以 diametral_clearance_mm 为准"
     },
     "diametral_clearance_mm": {
      "type": "object",
@@ -841,7 +841,7 @@
       "$ref": "#/$defs/feature_ref"
      },
      "minItems": 1,
-     "description": "从哪个特征量起（distance、depth、position 必写）"
+     "description": "从哪个特征量起（distance、depth 必写；position 不写 = 工件坐标）"
     },
     "axis": {
      "enum": [
@@ -894,8 +894,7 @@
        "kind": {
         "enum": [
          "distance",
-         "depth",
-         "position"
+         "depth"
         ]
        }
       }

@@ -1,5 +1,5 @@
 {
- "why": "夹具转角度板、V 形块、圆柱销带间隙、可调支承、深度与宽度尺寸、直径方向余量、装配找正",
+ "why": "夹具转角度板、V 形块、圆柱销带间隙、可调支承、铸孔涨芯轴、工件坐标位置尺寸、深度与宽度尺寸、直径方向余量、装配找正",
  "instance": {
   "format": "process-plan/1",
   "product": {
@@ -99,6 +99,27 @@
          "kind": "design_doc",
          "ref": "样例（schema 测试用，非真实工艺）"
         }
+       },
+       {
+        "id": "L4",
+        "method": "expanding_mandrel",
+        "surface_state": "as_cast",
+        "features": [
+         "l:hinge"
+        ],
+        "dof": 0,
+        "element": {
+         "centering_mm": 0.01,
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
+        "note": "样例：只为覆盖涨芯轴写法",
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
        }
       ],
       "steps": [
@@ -126,6 +147,21 @@
            "kind": "design_doc",
            "ref": "样例（schema 测试用，非真实工艺）"
           }
+         },
+         {
+          "id": "d3",
+          "features": [
+           "l:side"
+          ],
+          "kind": "position",
+          "axis": "x",
+          "state": "rough",
+          "nominal_mm": 315.8,
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          },
+          "note": "不写 from = 工件坐标"
          },
          {
           "id": "d2",

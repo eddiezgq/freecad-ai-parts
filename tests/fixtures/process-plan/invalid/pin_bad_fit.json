@@ -1,5 +1,5 @@
 {
- "why": "公差带代号写法不对",
+ "why": "公差带代号不是 ISO 286-1 的写法",
  "instance": {
   "format": "process-plan/1",
   "product": {
@@ -333,7 +333,7 @@
           "kind": "design_doc",
           "ref": "样例（schema 测试用，非真实工艺）"
          },
-         "fit": "H 7"
+         "fit": "Q9"
         },
         "source": {
          "kind": "design_doc",
