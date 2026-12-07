@@ -1,0 +1,706 @@
+{
+ "format": "part-requirements/1",
+ "part": {
+  "name": "WQ-LS 机壳下件 HSG-LS-L（机座，F 版）",
+  "step_sha256": "eaecaabd6f024c8bbcbb492a35a8390eb61c58adaab2f397bec46faca3e1a9bb",
+  "model_source": "问渠仓库 tools/wqls/cad/housing.py（问渠 42a09ee，外观 B；上下分件，HT250 砂型铸件）"
+ },
+ "units": "mm",
+ "features": [
+  {
+   "id": "bottom",
+   "name": "底面 A（z = −62）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      171.21188179380258,
+      27.014019945873336,
+      -62.0
+     ],
+     "area_mm2": 22408.02269930251,
+     "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+     ],
+     "point": [
+      171.21188179380258,
+      27.014019945873336,
+      -62.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "top",
+   "name": "机座顶面（接合面，z = 0）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      156.54910736183098,
+      29.48161839258437,
+      7.047287766757003e-16
+     ],
+     "area_mm2": 79627.51774806627,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      156.54910736183098,
+      29.48161839258437,
+      7.047287766757003e-16
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nps",
+   "name": "针板座（z = −2.5）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -8.886516641177725,
+      4.090162280009885,
+      -2.5
+     ],
+     "area_mm2": 782.3650459150642,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      -8.886516641177725,
+      4.090162280009885,
+      -2.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "slide",
+   "name": "滑板座（z = −1.5）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      3.490385368646106e-15,
+      -47.89473684210526,
+      -1.5
+     ],
+     "area_mm2": 456.0,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      3.490385368646106e-15,
+      -47.89473684210526,
+      -1.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "proc",
+   "name": "工艺孔 2 × Ø10（底边法兰，对角）",
+   "kind": "pattern",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      -94.4,
+      -30.000000000000004,
+      -58.99999999999999
+     ],
+     "area_mm2": 188.4955592153876,
+     "axis_point": [
+      -94.4,
+      -30.0,
+      -63.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      401.4,
+      80.0,
+      -58.99999999999999
+     ],
+     "area_mm2": 188.4955592153876,
+     "axis_point": [
+      401.4,
+      80.0,
+      -63.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    }
+   ],
+   "measured": {
+    "diameter_mm": 10.0
+   }
+  },
+  {
+   "id": "hinge",
+   "name": "铰链销孔 2 × Ø8.2",
+   "kind": "pattern",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      299.99999999998715,
+      122.9764811643064,
+      -32.99999999971219
+     ],
+     "area_mm2": 665.6633775208079,
+     "axis_point": [
+      285.0,
+      123.0,
+      -33.0
+     ],
+     "axis_dir": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "radius_mm": 4.1
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      19.99999999999997,
+      122.9764811643066,
+      -32.99999999971168
+     ],
+     "area_mm2": 665.6633775202218,
+     "axis_point": [
+      5.0,
+      123.0,
+      -33.0
+     ],
+     "axis_dir": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "radius_mm": 4.1
+    }
+   ],
+   "measured": {
+    "diameter_mm": 8.2
+   }
+  }
+ ],
+ "characteristics": [
+  {
+   "id": "C1",
+   "balloon": 1,
+   "type": "geometric",
+   "features": [
+    "bottom"
+   ],
+   "symbol": "flatness",
+   "tolerance_mm": 0.05,
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检（Eddie 12-04）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C1：平面度 0.05"
+   }
+  },
+  {
+   "id": "C2",
+   "balloon": 2,
+   "type": "roughness",
+   "features": [
+    "bottom"
+   ],
+   "ra_um": 3.2,
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C1：Ra 3.2"
+   }
+  },
+  {
+   "id": "C3",
+   "balloon": 3,
+   "type": "geometric",
+   "features": [
+    "top"
+   ],
+   "symbol": "flatness",
+   "tolerance_mm": 0.02,
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检（Eddie 12-04）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2：平面度 0.02"
+   }
+  },
+  {
+   "id": "C4",
+   "balloon": 4,
+   "type": "geometric",
+   "features": [
+    "top"
+   ],
+   "symbol": "parallelism",
+   "tolerance_mm": 0.03,
+   "datum_system": "DS-A",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检（Eddie 12-04）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2：对 A 平行度 0.03"
+   }
+  },
+  {
+   "id": "C5",
+   "balloon": 5,
+   "type": "roughness",
+   "features": [
+    "top"
+   ],
+   "ra_um": 1.6,
+   "inspection": {
+    "method": "roughness_tester",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2：Ra 1.6"
+   }
+  },
+  {
+   "id": "C6",
+   "balloon": 6,
+   "type": "size",
+   "features": [
+    "bottom",
+    "top"
+   ],
+   "nominal_mm": 62,
+   "upper_mm": 0.05,
+   "lower_mm": -0.05,
+   "size_kind": "distance",
+   "inspection": {
+    "method": "height_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C3：62 ± 0.05"
+   }
+  },
+  {
+   "id": "C7",
+   "balloon": 7,
+   "type": "size",
+   "features": [
+    "top",
+    "nps"
+   ],
+   "nominal_mm": 2.5,
+   "upper_mm": 0.03,
+   "lower_mm": -0.03,
+   "size_kind": "distance",
+   "inspection": {
+    "method": "height_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C4：深 2.5 ± 0.03"
+   }
+  },
+  {
+   "id": "C8",
+   "balloon": 8,
+   "type": "geometric",
+   "features": [
+    "nps"
+   ],
+   "symbol": "flatness",
+   "tolerance_mm": 0.03,
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检（Eddie 12-04）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C4：平面度 0.03"
+   }
+  },
+  {
+   "id": "C9",
+   "balloon": 9,
+   "type": "geometric",
+   "features": [
+    "nps"
+   ],
+   "symbol": "parallelism",
+   "tolerance_mm": 0.03,
+   "datum_system": "DS-A",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检（Eddie 12-04）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C4：对 A 平行度 0.03"
+   }
+  },
+  {
+   "id": "C10",
+   "balloon": 10,
+   "type": "size",
+   "features": [
+    "top",
+    "slide"
+   ],
+   "nominal_mm": 1.5,
+   "upper_mm": 0.05,
+   "lower_mm": -0.05,
+   "size_kind": "distance",
+   "inspection": {
+    "method": "height_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C5：深 1.5 ± 0.05"
+   }
+  },
+  {
+   "id": "C11",
+   "balloon": 11,
+   "type": "fit",
+   "features": [
+    "proc"
+   ],
+   "nominal_mm": 10,
+   "fit": "H7",
+   "size_kind": "diameter",
+   "inspection": {
+    "method": "plug_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C6：2 × Ø10 H7"
+   }
+  },
+  {
+   "id": "C12",
+   "balloon": 12,
+   "type": "size",
+   "features": [
+    "proc"
+   ],
+   "nominal_mm": 507.9,
+   "upper_mm": 0.02,
+   "lower_mm": -0.02,
+   "size_kind": "distance",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 50
+    },
+    "note": "另加首件三坐标全检（Eddie 12-04）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C6：中心距 507.9 ± 0.02，合件精加工（工序 70）和检测的基准"
+   }
+  },
+  {
+   "id": "C13",
+   "balloon": 13,
+   "type": "note",
+   "text": "4 × Ø11 螺钉过孔，背面锪平 Ø18 深 1.5",
+   "scope": "part",
+   "inspection": {
+    "method": "caliper",
+    "sampling": {
+     "kind": "first_article"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C7"
+   }
+  },
+  {
+   "id": "C14",
+   "balloon": 14,
+   "type": "note",
+   "text": "4 × M3-6H（针板）",
+   "scope": "part",
+   "inspection": {
+    "method": "thread_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C8：4 × M3-6H（针板）"
+   }
+  },
+  {
+   "id": "C15",
+   "balloon": 15,
+   "type": "fit",
+   "features": [
+    "hinge"
+   ],
+   "nominal_mm": 8.2,
+   "fit": "H11",
+   "size_kind": "diameter",
+   "inspection": {
+    "method": "plug_gauge",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C8：2 × Ø8.2 H11 铰链销孔"
+   }
+  },
+  {
+   "id": "C16",
+   "balloon": 16,
+   "type": "note",
+   "scope": "part",
+   "inspection": {
+    "method": "visual",
+    "sampling": {
+     "kind": "all"
+    }
+   },
+   "text": "HT250 硬度 190–240 HBW；首件 X 光查立柱脚凸台、轴承座、旋梭轴座无缩松",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C10"
+   }
+  },
+  {
+   "id": "C17",
+   "balloon": 17,
+   "type": "general_tolerance",
+   "standard": "ISO 2768-mK（GB/T 1804-m、GB/T 1184-K）",
+   "scope": "part",
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（G5 表外的要求，按建议；ADR-0164 第 13.1 节实现记录）"
+   }
+  },
+  {
+   "id": "C18",
+   "balloon": 18,
+   "type": "casting_tolerance",
+   "dctg": "10",
+   "scope": "part",
+   "source": {
+    "kind": "person",
+    "ref": "Eddie 2026-12-04 定（按建议）：铸造厂书面确认能做到"
+   }
+  }
+ ],
+ "datums": [
+  {
+   "label": "A",
+   "feature": "bottom"
+  }
+ ],
+ "datum_systems": [
+  {
+   "id": "DS-A",
+   "refs": [
+    "A"
+   ]
+  }
+ ],
+ "views": [
+  {
+   "id": "V1",
+   "name": "底面 A 与工艺孔",
+   "show": [
+    "C1",
+    "C2",
+    "C11",
+    "C12",
+    "C6"
+   ],
+   "camera": {
+    "position": [
+     -421.196,
+     -1499.181,
+     -1180.392
+    ],
+    "direction": [
+     0.287348,
+     0.766261,
+     0.574696
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V2",
+   "name": "顶面、针板座、滑板座",
+   "show": [
+    "C3",
+    "C4",
+    "C5",
+    "C7",
+    "C8",
+    "C9",
+    "C10"
+   ],
+   "camera": {
+    "position": [
+     -421.196,
+     -1499.181,
+     1118.392
+    ],
+    "direction": [
+     0.287348,
+     0.766261,
+     -0.574696
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "V3",
+   "name": "全部",
+   "show": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18"
+   ],
+   "camera": {
+    "position": [
+     -421.196,
+     -1499.181,
+     1118.392
+    ],
+    "direction": [
+     0.287348,
+     0.766261,
+     -0.574696
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ "open_questions": [
+  {
+   "id": "Q1",
+   "text": "模型与特性表对不上：L-C6 工艺孔中心距（问渠 g5_drawings / g5_process 按坐标 (−94.4, −30)、(401.4, 80) 算出 507.856 后取一位小数写成 507.9；合件夹具涨销距写 507.9 ± 0.005）：模型量出 507.856，特性表公称 507.9（公差 ±0.02）。请问渠仓库核对模型或特性表。",
+   "ask": "问渠仓库",
+   "characteristics": [
+    "C12"
+   ]
+  }
+ ]
+}

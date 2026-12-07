@@ -45,6 +45,15 @@ def load_step(path: str) -> Part.Shape:
     return s
 
 
+def load_assembly(paths) -> tuple[Part.Shape, str]:
+    """合件：几个零件的 STEP（已在装配坐标里）在内存里拼成一个复合体，面序号按文件先后接着排。
+    不另存成一个 STEP 再读：有缺陷的实体（如机壳上件）经 STEP 写读一遍会变（实测一个面的包围盒变成上百万毫米）。
+    指纹 = 各文件 SHA-256 按顺序用“+”连起来再取 SHA-256；任一零件模型变了，指纹就变。"""
+    parts = [load_step(p) for p in paths]
+    sha = hashlib.sha256("+".join(sha256_file(p) for p in paths).encode()).hexdigest()
+    return Part.makeCompound(parts), sha
+
+
 def _v(p) -> list[float]:
     return [float(p.x), float(p.y), float(p.z)]
 
