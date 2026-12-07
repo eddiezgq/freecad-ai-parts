@@ -81,16 +81,24 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
 
 # Step 2: drives and analysis
 
-1. **Drives**: in the table, give a joint "constant speed" (rpm for revolute, mm/s for translational) or "displacement function" (degrees for revolute, mm for translational, `time` in s).
-   Example: `60*(time - sin(2*pi*time)/(2*pi))` turns from 0 to 60° in 1 s with zero velocity and acceleration at both ends (cycloidal motion).
-2. **Analysis**:
+1. **Drives**: in the table, give a joint "constant speed" (rpm for revolute, mm/s for translational), "displacement function" (degrees for revolute, mm for translational, `time` in s, 0 at t = 0),
+   "velocity function" (°/s or mm/s, integrated to displacement), "acceleration function" (°/s² or mm/s², integrated twice; initial velocity in "Function…", default 0), or "load" (torque N·m or force N along the axis).
+   Example: `60*(time - sin(2*pi*time)/(2*pi))` turns from 0 to 60° in 1 s with zero velocity and acceleration at both ends (cycloidal motion). The same motion written as displacement, velocity or acceleration gives results that agree to 1e-6.
+   Select a row and click "Function…" for the function editor (templates, check, curve preview). Revolute and translational joints can get friction in the "Friction μ" column ("Friction…": static / dynamic coefficients, pin radius, preload and so on, defaults as in Adams);
+   the results include a friction-torque curve.
+2. **Adding joints, force elements and measures**: pick a point in the 3D view (a vertex or a marker), then click the button. Added items go into the "WenQuest Dynamics" group in the model tree and are saved with the file; double-click to edit, untick the "Active" property to disable.
+   - Add joint…: universal, planar, point-on-plane, point-on-line, parallel axes, perpendicular axes;
+   - Add spring…, Add torsion spring… (on a revolute joint, stiffness N·m/°), Add bushing… (stiffness, damping and preload in six directions);
+   - Add force…, Add torque…: magnitude can be a function; with "Direction rotates with the part" the direction turns with the loaded part;
+   - Add measure… (distance between two points), Add contact… (solid contact between two parts).
+3. **Analysis**:
    - kinematic: with given drives, positions, velocities, the drive torques and the joint reactions (the drives must use up all degrees of freedom);
    - dynamic: free motion under gravity and force elements, or partly driven;
    - static equilibrium; static then dynamic;
    - linearization (modes); static then linearization (Pro).
-3. **Integrator**: "automatic" by default: DOP853 (explicit, high order) for ordinary mechanisms, HHT (implicit) when there are flexible parts or beam elements. The status line says which one was used and why.
-4. **Flexible parts** (Pro): choose a material in the "flexible" column and the part is reduced to a flexible solid (Gmsh mesh, CalculiX modes, with stresses), which takes tens of seconds to a few minutes. For a slender straight rod of constant section, choose "large-deformation beam: material"; the program measures the beam axis and section and computes large deflection, buckling and spin stiffening.
-5. Click **Compute**. It runs in the background; FreeCAD stays responsive.
+4. **Integrator**: "automatic" by default: DOP853 (explicit, high order) for ordinary mechanisms, HHT (implicit) when there are flexible parts or beam elements. The status line says which one was used and why.
+5. **Flexible parts** (Pro): choose a material in the "flexible" column and the part is reduced to a flexible solid (Gmsh mesh, CalculiX modes, with stresses), which takes tens of seconds to a few minutes. For a slender straight rod of constant section, choose "large-deformation beam: material"; the program measures the beam axis and section and computes large deflection, buckling and spin stiffening.
+6. Click **Compute**. It runs in the background; FreeCAD stays responsive.
 
 # Step 3: results
 
@@ -122,7 +130,7 @@ Everything the window can do can be written in a model file, and features withou
 | Bodies | `bodies`: mass, center of mass and inertia for rigid bodies; `flex` for flexible ones (modal beam, solid, large-deformation beam) |
 | Joints | `joints`: fixed, revolute, translational, cylindrical, spherical, universal, screw; point-on-plane, point-on-line, planar, parallel axes, perpendicular axes; optional friction, clearance on revolute joints |
 | Couplers | `couplers`: fixed ratios for gears, belts, chains, optionally with efficiency (see "Transmissions") |
-| Drives | `motions`: constant speed or displacement function |
+| Drives | `motions`: constant speed, displacement, velocity or acceleration function (`kind`), or load |
 | Force elements | `forces`: forces and torques, spring-dampers, torsion springs, bushings, beams, gear mesh, actuators |
 | Contact | `geometries`, `contacts` |
 | Control | `controllers`: PID, state space, FMU |
