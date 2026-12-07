@@ -142,3 +142,19 @@ def test_deformation_adds_to_the_f7_budget():
     assert f.status == UNKNOWN and "可信度" in f.message
     assert deformation_findings("散热片顶面", 0.05, 0.002, 0.004, 0.004, True)[0].status == PASS
     assert deformation_findings("散热片顶面", 0.05, None, 0.08, 0.0, True)[0].status == FAIL     # 缺定位误差，变形已超公差
+
+
+def test_deformation_trust_is_per_quantity():
+    """网格收敛逐量判：让刀收敛（0.158 mm）、回弹没收敛——让刀照样进预算，缺定位误差也已超公差，判不通过；
+    让刀没收敛、回弹收敛且小——判不了，消息点名哪一量可信度没过；消息说“误差合计”，不说“定位误差”"""
+    from engine.fixture.f9 import deformation_findings
+
+    f = deformation_findings("筋侧面", 0.05, None, 0.158, 0.0145, True, cut_ok=True, spring_ok=False)[0]
+    assert f.status == FAIL and f.measured == pytest.approx(0.158)
+    assert "误差合计已有" in f.message and "夹紧回弹（有限元可信度没过）" in f.message
+    f = deformation_findings("筋侧面", 0.05, None, 0.158, 0.0145, True, cut_ok=False, spring_ok=True)[0]
+    assert f.status == UNKNOWN and "切削让刀（有限元可信度没过）" in f.message and "至少 0.0145" in f.message
+    f = deformation_findings("筋顶面", 0.05, 0.002, 0.004, 0.004, True, cut_ok=True, spring_ok=True)[0]
+    assert f.status == PASS and "误差合计 0.01 mm" in f.message
+    f = deformation_findings("筋顶面", 0.05, 0.01, 0.01, 0.01, False, cut_ok=True, spring_ok=True)[0]
+    assert f.status == UNKNOWN                                        # 整体不可信（如接触没收敛）时逐量的也不用
