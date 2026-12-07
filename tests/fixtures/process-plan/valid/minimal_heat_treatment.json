@@ -1,0 +1,63 @@
+{
+ "why": "热处理工序：只写内容，按炉检验，原文检验项",
+ "instance": {
+  "format": "process-plan/1",
+  "product": {
+   "name": "样例"
+  },
+  "units": "mm",
+  "source": {
+   "kind": "design_doc",
+   "ref": "样例（schema 测试用，非真实工艺）"
+  },
+  "workpieces": [
+   {
+    "id": "u",
+    "name": "上件",
+    "kind": "part",
+    "requirements": {
+     "path": "examples/x/u.json",
+     "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  ],
+  "operations": [
+   {
+    "seq": 30,
+    "workpiece": "u",
+    "name": "去应力退火",
+    "kind": "heat_treatment",
+    "workstation": "箱式炉",
+    "content": "550 ℃ 保温，随炉冷",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    },
+    "inspect": [
+     {
+      "items": [
+       {
+        "text": "炉温曲线"
+       }
+      ],
+      "method": "other",
+      "gauges": [
+       {
+        "name": "炉温记录仪"
+       }
+      ],
+      "sampling": {
+       "n": 1,
+       "per": 1,
+       "unit": "furnace_load"
+      },
+      "source": {
+       "kind": "design_doc",
+       "ref": "样例（schema 测试用，非真实工艺）"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,269 @@
+{
+ "why": "夹具转角度板、V 形块、圆柱销带间隙、可调支承、铸孔涨芯轴、工件坐标位置尺寸、深度与宽度尺寸、直径方向余量、装配找正",
+ "instance": {
+  "format": "process-plan/1",
+  "product": {
+   "name": "样例"
+  },
+  "units": "mm",
+  "source": {
+   "kind": "design_doc",
+   "ref": "样例（schema 测试用，非真实工艺）"
+  },
+  "workpieces": [
+   {
+    "id": "l",
+    "name": "下件",
+    "kind": "part",
+    "requirements": {
+     "path": "examples/x/l.json",
+     "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  ],
+  "operations": [
+   {
+    "seq": 50,
+    "workpiece": "l",
+    "name": "侧面钻孔",
+    "kind": "machining",
+    "workstation": "立式加工中心",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    },
+    "setups": [
+     {
+      "id": "S1",
+      "orientation": {
+       "kind": "fixture_plate",
+       "angle_deg": 90,
+       "note": "附加角度板",
+       "source": {
+        "kind": "design_doc",
+        "ref": "样例（schema 测试用，非真实工艺）"
+       }
+      },
+      "locating": [
+       {
+        "id": "L1",
+        "method": "v_block",
+        "features": [
+         "l:hinge"
+        ],
+        "dof": 4,
+        "element": {
+         "v_angle_deg": 90,
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       },
+       {
+        "id": "L2",
+        "method": "round_pin",
+        "features": [
+         "l:proc#1"
+        ],
+        "dof": 1,
+        "element": {
+         "nominal_diameter_mm": 10,
+         "fit": "g6",
+         "diametral_clearance_mm": {
+          "min": 0.005,
+          "max": 0.029
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       },
+       {
+        "id": "L3",
+        "method": "adjustable_support",
+        "features": [
+         "l:bottom"
+        ],
+        "dof": 1,
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       },
+       {
+        "id": "L4",
+        "method": "expanding_mandrel",
+        "surface_state": "as_cast",
+        "features": [
+         "l:hinge"
+        ],
+        "dof": 0,
+        "element": {
+         "centering_mm": 0.01,
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
+        "note": "样例：只为覆盖涨芯轴写法",
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       }
+      ],
+      "steps": [
+       {
+        "id": "W1",
+        "content": "钻侧孔",
+        "datums": [
+         "L1",
+         "L2",
+         "L3"
+        ],
+        "process_dims": [
+         {
+          "id": "d1",
+          "features": [
+           "l:side"
+          ],
+          "from": [
+           "l:bottom"
+          ],
+          "kind": "depth",
+          "state": "rough",
+          "nominal_mm": 40,
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          }
+         },
+         {
+          "id": "d3",
+          "features": [
+           "l:side"
+          ],
+          "kind": "position",
+          "axis": "x",
+          "state": "rough",
+          "nominal_mm": 315.8,
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          },
+          "note": "不写 from = 工件坐标"
+         },
+         {
+          "id": "d2",
+          "features": [
+           "l:slot"
+          ],
+          "kind": "width",
+          "state": "finish",
+          "nominal_mm": 8,
+          "upper_mm": 0.05,
+          "lower_mm": 0,
+          "planned_allowance": {
+           "value_mm": 0.5,
+           "per": "diameter",
+           "source": {
+            "kind": "design_doc",
+            "ref": "样例（schema 测试用，非真实工艺）"
+           }
+          },
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          }
+         }
+        ],
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seq": 60,
+    "workpiece": "l",
+    "name": "合箱",
+    "kind": "assembly",
+    "workstation": "装配台",
+    "content": "合箱找正",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    },
+    "setups": [
+     {
+      "id": "S1",
+      "locating": [
+       {
+        "id": "L1",
+        "method": "aligned",
+        "features": [
+         "l:nps"
+        ],
+        "dof": 2,
+        "establishes": "axis",
+        "directions": [
+         "x",
+         "y"
+        ],
+        "element": {
+         "nominal_diameter_mm": 12,
+         "fit": "H6",
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
+        "error_sources": [
+         {
+          "name": "检棒与衬套间隙",
+          "half_width_mm": 0.004,
+          "kind": "random",
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          }
+         }
+        ],
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       }
+      ],
+      "steps": [
+       {
+        "id": "W1",
+        "content": "顶丝微调上件到位",
+        "datums": [
+         "L1"
+        ],
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
