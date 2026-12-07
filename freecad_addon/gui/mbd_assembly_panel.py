@@ -206,6 +206,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_torsion = QtWidgets.QPushButton("加扭簧…")
         self.add_torsion.setToolTip("扭簧挂在一个转动副上（对标 Adams Torsion Spring）：填刚度、阻尼、自由角、预载；"
                                     "三维里画盘簧，动画时随转角绕紧、放松")
+        self.add_bushing = QtWidgets.QPushButton("加衬套…")
+        self.add_bushing.setToolTip("先选零件 j 上的一个顶点或标记点（衬套位置）；对话框里选连到哪个零件（缺省机架），"
+                                    "填六个方向的刚度、阻尼、预载（对标 Adams Bushing）")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
@@ -220,7 +223,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
                   self.part_props, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
@@ -419,6 +422,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_force.clicked.connect(lambda *_: self._add_force())
         self.add_torque.clicked.connect(lambda *_: self._add_force("torque"))
         self.add_torsion.clicked.connect(lambda *_: self._add_torsion())
+        self.add_bushing.clicked.connect(lambda *_: self._add_bushing())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
@@ -1169,6 +1173,22 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
     def revolute_joints(self) -> list[dict]:
         return [j for j in (self.model or {}).get("joints", []) if j["type"] == "revolute"]
 
+    def _add_bushing(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a,), _ = self._picked(1)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        if a["body"] == "ground":
+            self.status.setText("衬套位置要选在运动的零件上（选的点在机架上）")
+            return
+        bodies = [(b["id"], b.get("name") or b["id"]) for b in self.model["bodies"]]
+        dlg = ME.BushingDialog(self, self._next_id("bushing"), a, bodies)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
     def _add_torsion(self):
         from freecad_addon.gui import mbd_elements as ME
 
@@ -1585,7 +1605,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
             ui_joints = {e["id"] for e in self.elements if e["type"] == "joint"}
-            if any(f["type"] in ("spring_damper", "force", "torque", "rotational_spring_damper")
+            if any(f["type"] in ("spring_damper", "force", "torque", "rotational_spring_damper", "bushing")
                    for f in self.model.get("forces", [])) or ui_joints or \
                     any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()) or \
                     any(j.get("friction") for j in (self.data.get("joints") or {}).values()):
@@ -2231,7 +2251,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for o in MD.elements(self.study) if self.study is not None else []:
             vo = getattr(o, "ViewObject", None)
             if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force", "joint", "torque",
-                                                                      "rotational_spring_damper"):
+                                                                      "rotational_spring_damper", "bushing"):
                 vo.Visibility = False
                 self._hidden.append(o)
 

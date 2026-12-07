@@ -216,6 +216,15 @@ class ElementShow:
                 sep, coords = self._line(coin, (0.55, 0.2, 0.75), len(pts))
                 self.joints.append((j["body_" + side], [list(p) for p in pts], coords))
                 self.root.addChild(sep)
+        # 衬套（0.7.6，对标 Adams 1.12）：橙色小圆柱，跟着零件 j 走
+        self.bushings = []
+        for f in model.get("forces", []):
+            if f["type"] != "bushing":
+                continue
+            for pts in MD.bushing_symbol(f["point_mm"], 0.03 * size):
+                sep, coords = self._line(coin, (0.8, 0.55, 0.1), len(pts))
+                self.bushings.append((f["body_j"] if f["body_j"] != "ground" else f["body_i"], [list(p) for p in pts], coords))
+                self.root.addChild(sep)
         # 扭簧（0.7.6，对标 Adams 1.11）：绿色盘簧画在运动副中心，内端随零件 i、外端随零件 j，按相对转角绕紧 / 放松
         self.rsprings = []
         for f in model.get("forces", []):
@@ -400,7 +409,7 @@ class ElementShow:
         self._apply_frictions(k)
         self._apply_torques(k)
         self._apply_rsprings(k)
-        for bid, pts, coords in self.joints:
+        for bid, pts, coords in self.joints + self.bushings:
             q = [body_point(self.model, self.data, bid, p, k) for p in pts]
             coords.point.setValues(0, len(q), [[v.x, v.y, v.z] for v in q])
         for kind, f, coords, tr, cone in self.items:
