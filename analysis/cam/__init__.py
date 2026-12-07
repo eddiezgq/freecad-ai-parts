@@ -1785,6 +1785,9 @@ def _turn(setup, mach):
                 out["checks"].append({"line": None, "level": "warn",
                                       "text": "背面铣削的 C 角按交接时主副主轴同相位、副主轴 C 轴按机床文件的方向换算（ADR-0151）："
                                               "首件核对背面特征与正面特征的相对角度"})
+                if (postproc.posts().get(setup.get("post") or "") or {}).get("family") == "siemens":
+                    out["checks"].append({"line": None, "level": "warn",
+                                          "text": "西门子背面用后处理配置 twin.sub_trafo 写的第 n 组 TRANSMIT / TRACYL（ADR-0192）：首件确认这一组配的是副主轴的 C 轴"})
             twin_progs.append({**prog, "ops": _with_live(prog["ops"], live)})
             twin_parsed.append(parsed)
         elif live:                               # 车铣中心：车削之后接动力刀工序，整段按车铣算（ADR-0106 C2b 界面）

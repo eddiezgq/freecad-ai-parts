@@ -1,0 +1,39 @@
+{
+ "why": "TRACYL 组号只能是 1、2（ADR-0192）",
+ "instance": {
+  "format": "cam-post/1",
+  "id": "shop-sie-twin",
+  "name": "车间西门子双主轴",
+  "family": "siemens",
+  "kinds": [
+   "lathe"
+  ],
+  "source": "测试",
+  "twin": {
+   "sync_on": [
+    "COUPON(S2,S1,0)"
+   ],
+   "sync_off": [
+    "COUPOF(S2,S1)"
+   ],
+   "sub_clamp": [
+    "M2=69"
+   ],
+   "sub_unclamp": [
+    "M2=68"
+   ],
+   "sub_select": [
+    "SETMS(2)"
+   ],
+   "main_select": [
+    "SETMS(1)"
+   ],
+   "sub_offset": [
+    "G55"
+   ],
+   "sub_trafo": {
+    "tracyl": 3
+   }
+  }
+ }
+}

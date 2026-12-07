@@ -1,4 +1,6 @@
 {
+"西门子：副主轴一侧用第几组 {} 由机床数据定，后处理配置 twin.sub_trafo.{} 没写（按机床说明书填），背面的动力刀工序不出（ADR-0192）": "Siemens: which {} data set the sub-spindle side uses is set in the machine data; post configuration twin.sub_trafo.{} is not set (fill it from the machine manual), so back-side live-tool operations are not output (ADR-0192)",
+"西门子背面用后处理配置 twin.sub_trafo 写的第 n 组 TRANSMIT / TRACYL（ADR-0192）：首件确认这一组配的是副主轴的 C 轴": "The Siemens back side uses TRANSMIT / TRACYL data set n from the post configuration twin.sub_trafo (ADR-0192): on the first part confirm that this data set is configured for the sub-spindle C axis",
 "西门子程序段 {}A: 里又出现标号 {}:": "Siemens program section {}A: contains another label {}:",
 "西门子程序段 {}A: 里不能再 REPEAT（手册 §2.11：不能嵌套）": "Siemens program section {}A: may not contain REPEAT (manual §2.11: no nesting)",
 "西门子程序段 {}A: 没有结束标号 {}E:": "Siemens program section {}A: has no end label {}E:",
@@ -3957,7 +3959,6 @@
 "双主轴：机床文件没写副主轴的 C 轴（sub_spindle.c_axis），背面的动力刀工序做不了（ADR-0151）": "Twin spindle: the machine file has no sub-spindle C axis (sub_spindle.c_axis), so live-tool operations on the back cannot be done (ADR-0151)",
 "背面铣削的 C 角按交接时主副主轴同相位、副主轴 C 轴按机床文件的方向换算（ADR-0151）：首件核对背面特征与正面特征的相对角度": "C angles for milling on the back assume the main and sub spindle are in phase at transfer and use the sub-spindle C direction from the machine file (ADR-0151): on the first part check the angle of the back features relative to the front features",
 "副主轴没有 C 轴（机床文件 sub_spindle.c_axis），背面的动力刀工序不出（ADR-0151）": "The sub spindle has no C axis (machine file sub_spindle.c_axis); live-tool operations on the back are not output (ADR-0151)",
-"西门子：副主轴上做 TRANSMIT / TRACYL 用第几组变换由机床数据定，背面的动力刀工序还没做（ADR-0151）": "Siemens: which TRANSMIT / TRACYL transformation the sub spindle uses is set by machine data; live-tool operations on the back are not done yet (ADR-0151)",
 "半径差 {} mm（孔径的 {} %），超出配合范围": "radial gap {} mm ({} % of the bore), beyond a fit",
 "待核对 {}（{}–{}，{}）：{}；确认后再建": "To check {} ({}–{}, {}): {}; build it only after confirming",
 "轴线偏 {} mm": "axes offset by {} mm",
