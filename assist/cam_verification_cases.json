@@ -3022,6 +3022,66 @@
     "en": "G28 X Y via the intermediate point, Z unchanged"
    },
    "source": "书 3 章⑬ / book ch. 3 item 13"
+  },
+  {
+   "id": "CAM-346",
+   "test": "tests/test_cam_small_l.py::test_hole_order_grid_and_random_reach_optimum",
+   "category": "time",
+   "title": {
+    "zh": "孔序最近邻 + 2-opt 达到最优",
+    "en": "Hole order (nearest neighbour + 2-opt) reaches the optimum"
+   },
+   "source": "书 12 章⑦ / book ch. 12 item 7"
+  },
+  {
+   "id": "CAM-347",
+   "test": "tests/test_cam_small_l.py::test_inclined_cone_swings_a_and_runs_the_whole_chain",
+   "category": "kin",
+   "title": {
+    "zh": "斜放圆锥台五轴整条链",
+    "en": "Inclined cone through the whole 5-axis chain"
+   },
+   "source": "书 21 章⑥ / book ch. 21 item 6"
+  },
+  {
+   "id": "CAM-348",
+   "test": "tests/test_cam_small_l.py::test_continuous_axis_searches_beyond_one_turn",
+   "category": "kin",
+   "title": {
+    "zh": "连续 C 轴走 3 圈不甩回",
+    "en": "Continuous C over three turns does not snap back"
+   },
+   "source": "书 29 章⑤ / book ch. 29 item 5"
+  },
+  {
+   "id": "CAM-349",
+   "test": "tests/test_cam_small_l.py::test_ball_radius_two_percent_smaller_is_caught",
+   "category": "geom",
+   "title": {
+    "zh": "球头半径小 2% 能分开",
+    "en": "Ball radius 2% small is distinguishable"
+   },
+   "source": "书 29 章⑤ / book ch. 29 item 5"
+  },
+  {
+   "id": "CAM-350",
+   "test": "tests/test_cam_small_l.py::test_tungaloy_ranges_hold_for_every_grade",
+   "category": "must",
+   "title": {
+    "zh": "泰珂洛范围对每种材质都成立",
+    "en": "Tungaloy ranges hold for every grade"
+   },
+   "source": "书 32 章④ / book ch. 32 item 4"
+  },
+  {
+   "id": "CAM-351",
+   "test": "tests/test_cam_small_l.py::test_zcc_d20_rows_read",
+   "category": "must",
+   "title": {
+    "zh": "株洲钻石 Ø20 参数读到",
+    "en": "ZCC Ø20 parameters read"
+   },
+   "source": "书 32 章⑨ / book ch. 32 item 9"
   }
  ]
 }

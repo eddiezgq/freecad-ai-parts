@@ -104,9 +104,13 @@ def param_rows(text: str) -> dict[float, list[tuple[float, float]]]:
             v = [float(x) for x in m.groups()]
             out[v[0]] = [(v[1 + 2 * k], v[2 + 2 * k]) for k in range(6)]
             continue
-        # pdftotext 偶尔把直径与数字拆成两行（直径单独一行，下一行是 12 个数）
-        if re.fullmatch(r"\s*(\d+)\s*", ln) and i + 1 < len(lines):
-            m2 = re.match(r"^\s*" + r"\s+".join([r"(\d+)\s+(\d+)"] * 6) + r"\s*$", lines[i + 1])
+        # pdftotext 偶尔把直径与数字拆成两行（直径单独一行，12 个数在后面）；中间可能夹着侧栏文字等不含数字的行
+        # （书 32 章⑨：B500 的 Ø20 与数字行之间是 “Solid carbide / end mills”，原来只看下一行，漏了）
+        if re.fullmatch(r"\s*(\d+)\s*", ln):
+            k = i + 1
+            while k < len(lines) and not re.search(r"\d", lines[k]):
+                k += 1
+            m2 = re.match(r"^\s*" + r"\s+".join([r"(\d+)\s+(\d+)"] * 6) + r"\s*$", lines[k]) if k < len(lines) else None
             if m2:
                 v = [float(x) for x in m2.groups()]
                 out[float(ln.strip())] = [(v[2 * k], v[2 * k + 1]) for k in range(6)]
@@ -200,7 +204,7 @@ def build(raw: Path) -> dict:
         params = param_rows(page_text(raw / pf, pp))
         if not params:
             raise ZccError(f"{pf} 第 {pp} 页读不出切削参数表")
-        seen = set()
+        seen, no_param = set(), []
         for df, dp, dpage in spec["dims"]:
             txt = page_text(raw / df, dp)
             rows = ball_rows(txt, series) if spec.get("ball") else dims_rows(txt, spec.get("base", series), spec.get("suffix", ""))
@@ -216,7 +220,10 @@ def build(raw: Path) -> dict:
                      "diameter_mm": r["D"], "flutes": r["Z"], "flute_length_mm": r["H"], "overall_length_mm": r["L"],
                      "shank_diameter_mm": r["d"], "tool_material": "carbide"}
                 page = f"尺寸 {dpage}"
-                row = params.get(r["R"] if spec.get("ball") else r["D"])
+                key = r["R"] if spec.get("ball") else r["D"]
+                row = params.get(key)
+                if not row and min(params) <= key <= max(params):
+                    no_param.append(r["code"])
                 if row:
                     cut = []
                     for g, col in GROUP_COL.items():
@@ -245,6 +252,8 @@ def build(raw: Path) -> dict:
                         page += f"；铣槽按 {ppage} 注 1 与最大切深图"
                 t["source"] = {"kind": "catalog", "ref": SOURCE, "page": page}
                 tools.append(t)
+        if no_param:                                     # 参数表范围内的直径读不到参数：多半是读漏了行，报出来，不静默留空（书 32 章⑨）
+            print(f"{series}：参数表 {min(params):g}–{max(params):g} 范围内这些规格没读到参数：{'、'.join(no_param)}", file=sys.stderr)
     tools += taps(raw) + thread_mills(raw)
     return {"format": "cam-tool/1", "name": "株洲钻石 立铣刀、丝锥、螺纹铣刀（样本参数）", "tools": tools}
 

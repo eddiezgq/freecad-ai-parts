@@ -882,10 +882,43 @@ def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
     return mv
 
 
-def drill(points, depth, peck, f, r_plane=2.0, safe=5.0, z=None, ref=None, height=None, bt=None):
+def order_holes(holes, start=(0.0, 0.0)):
+    """孔序（书 12 章⑦）：最近邻起步、再 2-opt，距离按切比雪夫（X、Y 快移同时走，时间看较长的一轴）。
+    holes 是 (x, y, ...) 元组，只按前两位排；起点缺省为工件原点。孔数 ≤ 2 照原样。"""
+    hs = list(holes)
+    if len(hs) <= 2:
+        return hs
+
+    def d(a, b):
+        return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
+
+    rest, cur, path = hs[:], tuple(start), []
+    while rest:                                    # 最近邻；距离相等按输入顺序
+        k = min(range(len(rest)), key=lambda i: (d(cur, rest[i]), i))
+        cur = rest.pop(k)
+        path.append(cur)
+    pts = [tuple(start)] + path
+    better = True
+    while better:                                  # 2-opt（开路径，起点固定）
+        better = False
+        for i in range(1, len(pts) - 1):
+            for j in range(i + 1, len(pts)):
+                a, b = pts[i - 1], pts[i]
+                c = pts[j]
+                e = pts[j + 1] if j + 1 < len(pts) else None
+                old = d(a, b) + (d(c, e) if e else 0.0)
+                new = d(a, c) + (d(b, e) if e else 0.0)
+                if new < old - 1e-9:
+                    pts[i:j + 1] = pts[i:j + 1][::-1]
+                    better = True
+    return pts[1:]
+
+
+def drill(points, depth, peck, f, r_plane=2.0, safe=5.0, z=None, ref=None, height=None, bt=None, order=True):
     """钻孔（G81 / G83）：钻尖到 Z = z；不给 z 时到 −depth。ref（ADR-0174，只影响注释）：None（老写法）、"full" 全径深、"tip" 钻尖深、
     "unset" 口径没写、"through" 通孔（height 毛坯高、bt 破出量）"""
     zb = -depth if z is None else z
+    points = order_holes(points) if order else list(points)
     n = len(points)
     if ref == "full":
         head = f"钻孔：{n} 个孔，全径深 {depth:g}（钻尖到 Z{zb:.3f}）"
@@ -927,6 +960,7 @@ def ball_eff_d(d, ap, beta_deg=0.0):
 
 def mill_csink(holes, d_cs, angle, f, tip_d=0.0, safe=5.0):
     """锪孔口（倒角刀直进，同 G81）：holes [(x, y, z 孔口)]；锪到孔口直径 d_cs 的深度 = (d_cs − 刀尖直径) / 2 / tan(锥角/2)。"""
+    holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
     if not 0 < angle < 180 or d_cs <= tip_d:
         raise CamError(f"锪孔口：孔口直径 Ø{d_cs:g} 要大于刀尖直径 Ø{tip_d:g}，锥角在 0 ~ 180°")
     dz = (d_cs - tip_d) / 2 / math.tan(math.radians(angle / 2))
@@ -936,6 +970,7 @@ def mill_csink(holes, d_cs, angle, f, tip_d=0.0, safe=5.0):
 
 def mill_tap(holes, pitch, safe=5.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）"""
+    holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
     r = max(3 * pitch, 2.0)
     mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}"}]
     return mv + [{"t": "tap", "x": x, "y": y, "z": zb, "r": ze + r, "pitch": pitch, "safe": safe} for x, y, ze, zb in holes]
@@ -969,6 +1004,7 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     多齿螺纹铣刀（teeth_len：有齿的长度 ≥ 螺纹长）只走一圈；单齿（teeth_len = 0）走 螺纹长/P 圈。
     f 是刀心进给（刀刃处的进给 × rc / (D/2) 由调用方换算）。
     刀心半径收 δr（书 12 章⑤）：环形齿沿螺旋线扫过牙槽会变宽，不收中径偏大（M8×1.25 配 Ø6 大 0.087）；按理想齿形算，未计刀具变形。"""
+    holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
     from analysis.cam.threads import mill_center_radius
 
     cr = mill_center_radius(d_major, pitch, tool_d)
