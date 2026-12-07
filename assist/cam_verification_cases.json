@@ -3082,6 +3082,46 @@
     "en": "ZCC Ø20 parameters read"
    },
    "source": "书 32 章⑨ / book ch. 32 item 9"
+  },
+  {
+   "id": "CAM-352",
+   "test": "tests/test_cam_adr0188_checks.py::test_range_item_carries_limit_value_margin",
+   "category": "must",
+   "title": {
+    "zh": "检查条目带限值与裕量",
+    "en": "Check items carry limit and margin"
+   },
+   "source": "书 36 章② / book ch. 36 item 2"
+  },
+  {
+   "id": "CAM-353",
+   "test": "tests/test_cam_adr0188_checks.py::test_check_cutting_accepts_guard",
+   "category": "must",
+   "title": {
+    "zh": "带不确定度上界三值判定",
+    "en": "Three-valued verdict with a guard"
+   },
+   "source": "书 29 章③ / book ch. 29 item 3"
+  },
+  {
+   "id": "CAM-354",
+   "test": "tests/test_cam_adr0188_checks.py::test_power_guard_replaces_eighty_percent_warning",
+   "category": "must",
+   "title": {
+    "zh": "功率带认证上界不再一律提醒",
+    "en": "Power with a certified bound no longer always warns"
+   },
+   "source": "书 36 章② / book ch. 36 item 2"
+  },
+  {
+   "id": "CAM-355",
+   "test": "tests/test_cam_adr0188_checks.py::test_compare_tol_links_grid",
+   "category": "geom",
+   "title": {
+    "zh": "网格与比对公差挂钩",
+    "en": "Grid linked to the comparison tolerance"
+   },
+   "source": "书 25 章⑥ / book ch. 25 item 6"
   }
  ]
 }

@@ -692,6 +692,27 @@ def _deflection_items(setup, L, d) -> list:
              "text": f"悬伸 {L:g} mm 精车让刀估约 {delta:.3f} mm，直径差约 {2 * delta:.3f} mm{note}（悬臂梁估算，ADR-0178）"}]
 
 
+def _compare_tol(setup) -> float | None:
+    """作业的比对公差 compare_tol_mm（ADR-0188 第一节）：给了就按它比过切、残留，并让网格跟它挂钩；没给照旧"""
+    v = setup.get("compare_tol_mm")
+    try:
+        v = float(v) if v is not None else None
+    except (TypeError, ValueError):
+        raise SetupError(f"compare_tol_mm = {v!r} 不是数") from None
+    if v is not None and not (math.isfinite(v) and v > 0):
+        raise SetupError(f"compare_tol_mm = {v!r} 要大于 0")
+    return v
+
+
+def resolution_unknown(h, tol, what) -> list[dict]:
+    """网格比公差的一半粗：采样点上按公差比了，采样点之间的过切、残留没下结论（ADR-0188 第一节第 4 条；书 25 章⑥）"""
+    if not tol or not h or h <= tol / 2 + 1e-12:
+        return []
+    return [{"line": None, "level": "unknown",
+             "text": f"{what}网格 {h:.3g} mm 比比对公差 {tol:g} mm 的一半粗：采样点上按公差比过了，采样点之间的过切、残留没下结论"
+                     "（加密网格的代价太大，没加密）"}]
+
+
 def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, d_grip=None, side=None):
     """整机仿真设置里写了 chuck {jaw_len, jaw_d}：每次装夹的卡爪夹持长度取 min(jaw_len, 这次没车的毛坯长度 − 2)。
     卡爪转起来扫过的是毛坯外面的一圈（毛坯外径 ~ jaw_d），按 ±X 两侧各一个长方体包住（刀架在哪一侧都查得到）；
@@ -1692,7 +1713,8 @@ def _turn(setup, mach):
         parsed = sim.parse(g, mach)
         checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre
         tm = sim.timing(parsed, mach)
-        s = sim.simulate_turn(parsed, stock, tools_sim, target=tg)
+        ct = _compare_tol(setup)
+        s = sim.simulate_turn(parsed, stock, tools_sim, target=tg, **({"h": min(0.02, ct / 2), "tol": ct} if ct else {}))   # ADR-0188：网格不超过公差的一半
         checks += s["issues"]
         if s.get("fillet_groove"):
             checks.append({"line": None, "level": "warn",
@@ -1968,8 +1990,10 @@ def _mill(setup, mach):
     checks = hole_checks + feat_notes + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
-    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats, tools), on_move=hook, machine=mach)
-    checks += s["issues"]
+    ct = _compare_tol(setup)
+    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats, tools), on_move=hook, machine=mach,
+                          **({"tol": ct} if ct else {}))
+    checks += s["issues"] + resolution_unknown(s.get("h"), ct, "高度图")
     checks += ring_engagement_checks(parsed, ops)
     under = int(s["under_mask"].sum()) if "under_mask" in s else 0
     if under:

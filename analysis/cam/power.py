@@ -89,13 +89,25 @@ def _torque_nm(k11, mc, kind, x, p):
     return p * NM_PER_KW_RPM / float(rpm) if rpm else None
 
 
-def _level(need, cap, eff):
-    """need：切削要的量（未除效率）；cap：机床额定；eff：效率或 None。→ "error" | "unknown" | "warn" | None"""
+def _level(need, cap, eff, guard=0.0):
+    """need：切削要的量（未除效率）；cap：机床额定；eff：效率或 None；guard（ADR-0188）：need 的不确定度上界，同单位。
+    → "error" | "unknown" | "warn" | None。给了 guard：(need ± guard)/eff 都超额定才错误，跨线未知，都在线内通过（不再按 80% 提醒）"""
+    g = abs(guard or 0.0)
     if eff is None:
-        return "error" if need > cap else "unknown"
-    if need / eff > cap:
+        if need - g > cap:
+            return "error"
+        return "unknown"
+    if (need - g) / eff > cap:
         return "error"
+    if g:
+        return "unknown" if (need + g) / eff > cap else None
     return "warn" if need / eff > 0.8 * cap else None
+
+
+def _limit_fields(need, cap, eff, guard):
+    """检查条目的 limit、value、margin（ADR-0188 第一节）；没写效率时 value 是没除效率的下界"""
+    v = need / eff if eff else need
+    return {"limit": cap, "value": round(v, 4), "margin": round((cap - v) / cap, 6), **({"guard": abs(guard)} if guard else {})}
 
 
 def _power_text(lv, name, p, cap, eff, mname):
@@ -116,7 +128,8 @@ def _torque_text(lv, name, m, cap, eff, mname):
 
 def check(key: str | None, machine: dict, items: list[tuple[str, str, dict]], skipped: list[str] | None = None) -> tuple[list[dict], dict]:
     """items：[(名称, "turn" | "mill" | "drill", 参数)]。车削项带 d（这道工序切到的最大直径）才查扭矩，可带 kr_deg；
-    铣削项带 rpm（或 vc、d）才查扭矩；钻孔可带 tip_deg。skipped：算不了功率的工序名（列为待确认）。
+    铣削项带 rpm（或 vc、d）才查扭矩；钻孔可带 tip_deg。各项可带 guard_kw、guard_nm（ADR-0188：切削功率、扭矩的不确定度上界，
+    来自优化器的认证等），给了就按三值判定，不按 80% 提醒。skipped：算不了功率的工序名（列为待确认）。
     返回 (检查条目, 明细)；没选材料行时只给“待确认”。"""
     r = row(key) if key else None
     if r is None:
@@ -136,19 +149,27 @@ def check(key: str | None, machine: dict, items: list[tuple[str, str, dict]], sk
                        **({"torque_nm": round(m, 2)} if m is not None else {}),
                        **({"kr_deg": x["kr_deg"]} if kind == "turn" and "kr_deg" in x else {}),
                        **({"tip_deg": x["tip_deg"]} if kind == "drill" and x.get("tip_deg") else {})})
-        lv = _level(p, pmax, eff)
-        if lv == "unknown":
+        gp, gm = float(x.get("guard_kw") or 0.0), float(x.get("guard_nm") or 0.0)
+        lv = _level(p, pmax, eff, gp)
+        if lv == "unknown" and (eff is None or not gp):
             eff_need.append(p / pmax)
+        elif lv == "unknown":
+            out.append({"line": None, "level": "unknown", **_limit_fields(p, pmax, eff, gp),
+                        "text": f"{name}：要 {p / eff:.2f} ± {gp / eff:.2f} kW，跨在主电机 {pmax:g} kW 上，没下结论（ADR-0188）"})
         elif lv:
-            out.append({"line": None, "level": lv, "text": _power_text(lv, name, p, pmax, eff, machine["name"])})
+            out.append({"line": None, "level": lv, **_limit_fields(p, pmax, eff, gp), "text": _power_text(lv, name, p, pmax, eff, machine["name"])})
         if tmax is None or m is None:
             no_torque.append(name)
             continue
-        lv = _level(m, float(tmax), eff)
-        if lv == "unknown":
+        lv = _level(m, float(tmax), eff, gm)
+        if lv == "unknown" and (eff is None or not gm):
             eff_need.append(m / float(tmax))
+        elif lv == "unknown":
+            out.append({"line": None, "level": "unknown", **_limit_fields(m, float(tmax), eff, gm),
+                        "text": f"{name}：扭矩要 {m / eff:.0f} ± {gm / eff:.0f} N·m，跨在主轴最大扭矩 {float(tmax):g} N·m 上，没下结论（ADR-0188）"})
         elif lv:
-            out.append({"line": None, "level": lv, "text": _torque_text(lv, name, m, float(tmax), eff, machine["name"])})
+            out.append({"line": None, "level": lv, **_limit_fields(m, float(tmax), eff, gm),
+                        "text": _torque_text(lv, name, m, float(tmax), eff, machine["name"])})
     if eff_need:                                   # 没写效率、也没超额定：给出够用要的最低效率（书 F.4.3 第 2 条）
         out.append({"line": None, "level": "unknown",
                     "text": f"切削功率待确认：{machine['name']} 的机床文件没写传动效率；这些工序要效率不低于 {max(eff_need):.0%} 才够，请按实机填"})

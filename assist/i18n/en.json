@@ -5760,5 +5760,13 @@
 "速度函数（°/s 或 mm/s，积分成位移）": "Velocity function (°/s or mm/s, integrated to displacement)",
 "给选中行的运动副写位移、速度或加速度函数（函数编辑器：模板、检查、曲线预览；加速度函数还填初速度）": "Write a displacement, velocity or acceleration function for the joint in the selected row (function editor: templates, check, curve preview; an acceleration function also takes the initial speed)",
 "初速度要是数字": "The initial speed must be a number",
-"初速度（t = 0，°/s 或 mm/s）": "Initial speed (t = 0, °/s or mm/s)"
+"初速度（t = 0，°/s 或 mm/s）": "Initial speed (t = 0, °/s or mm/s)",
+"compare_tol_mm = {} 不是数": "compare_tol_mm = {} is not a number",
+"compare_tol_mm = {} 要大于 0": "compare_tol_mm = {} must be greater than 0",
+"{}网格 {} mm 比比对公差 {} mm 的一半粗：采样点上按公差比过了，采样点之间的过切、残留没下结论（加密网格的代价太大，没加密）": "{}grid {} mm is coarser than half the comparison tolerance {} mm: the sample points were compared against the tolerance, but no verdict on overcut or leftover between them (refining the grid costs too much, not refined)",
+"高度图": "Height-map ",
+"{}：扭矩要 {} ± {} N·m，跨在主轴最大扭矩 {} N·m 上，没下结论（ADR-0188）": "{}: needs {} ± {} N·m, straddling the spindle maximum torque {} N·m; no verdict (ADR-0188)",
+"{}：要 {} ± {} kW，跨在主电机 {} kW 上，没下结论（ADR-0188）": "{}: needs {} ± {} kW, straddling the main motor {} kW; no verdict (ADR-0188)",
+"{} {} ± {} {} 跨在刀具样本范围 {} {} 的边上，没下结论（ADR-0188）": "{} {} ± {} {} straddles the edge of the catalogue range {} {}; no verdict (ADR-0188)",
+"三维比对的 dexel ": "3D comparison dexel "
 }

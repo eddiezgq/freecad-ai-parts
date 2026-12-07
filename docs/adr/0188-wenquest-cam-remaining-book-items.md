@@ -64,3 +64,7 @@
 ## 不做
 
 - 孔距公差紧时的“单向定位”孔序（12 章⑦ 的选项）：没人提需求，写进待议。
+
+## 实施记录
+
+- 第一节（2026-12-07）：`tools._range_item` 条目带 `limit`、`value`、`margin`，`check_cutting(..., guard=)` 三值判定；`power.check` 的条目带 `limit`、`value`、`margin`，各项可带 `guard_kw`、`guard_nm`，带了不按 80% 提醒。作业可写 `compare_tol_mm`：车削网格取 min(0.02, T/2)，铣削高度图、FreeCAD 三维比对的 dexel 网格比 T/2 粗时报一条未知“采样点之间没下结论”（`analysis.cam.resolution_unknown`）。第 3 条的逐点误差界没有做成逐读数加减：高度图与 dexel 在采样点上的读数是精确的（射线端点是刀具扫掠的精确交点），误差只在采样点之间，所以按“网格分辨不了公差就整体报未知”落实，不把采样点上的错误降成未知。标准题 `tests/test_cam_adr0188_checks.py`。

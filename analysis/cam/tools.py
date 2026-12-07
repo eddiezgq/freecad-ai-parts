@@ -209,17 +209,36 @@ def positive_number(v) -> bool:
     return isinstance(v, numbers.Real) and not isinstance(v, bool) and math.isfinite(v) and v > 0
 
 
-def _range_item(name: str, value: float, rng: dict | None, unit: str) -> dict:
+def _margin(value: float, limit: float) -> float:
+    """裕量 = (限值 − 值) / |限值|，上限用；下限时调用方把两边换号（ADR-0188 第一节）"""
+    return (limit - value) / abs(limit) if limit else float("inf")
+
+
+def _range_item(name: str, value: float, rng: dict | None, unit: str, guard: float | None = None) -> dict:
+    """样本范围核对。ADR-0188：条目带 limit（离得最近的那条边）、value、margin（负数 = 超出）；给了 guard（与值同单位的
+    不确定度上界）时三值判定：值 ± guard 都在范围里才通过，都在外面才错误，跨在边上为未知"""
     # 先查数本身：不是有限正数一律判错误（NaN 与任何数比较都为假，不能靠下面的范围比较挡住）
     if not positive_number(value):
         return {"item": name, "value": str(value), "level": "error", "text": f"{name} = {value!r} 不是大于 0 的有限数"}
     if rng is None:
         return {"item": name, "value": value, "level": "unknown", "text": f"{name} {value:g} {unit}：刀具样本没给范围，待确认"}
     lo, hi = rng.get("min"), rng.get("max")
-    if not ((lo is None or value >= lo - 1e-12) and (hi is None or value <= hi + 1e-12)):
-        span = f"{'' if lo is None else f'{lo:g}'}–{'' if hi is None else f'{hi:g}'}"
-        return {"item": name, "value": value, "level": "error", "text": f"{name} {value:g} {unit} 超出刀具样本范围 {span} {unit}"}
-    return {"item": name, "value": value, "level": "pass", "text": f"{name} {value:g} {unit} 在样本范围内"}
+    edges = [(m, lim) for m, lim in ((_margin(value, hi), hi) if hi is not None else (None, None),
+                                      ((value - lo) / abs(lo) if lo else None, lo)) if m is not None]
+    mg, lim = min(edges) if edges else (float("inf"), None)
+    extra = {} if lim is None else {"limit": lim, "margin": round(mg, 6)}
+    g = abs(float(guard)) if guard is not None else 0.0
+    span = f"{'' if lo is None else f'{lo:g}'}–{'' if hi is None else f'{hi:g}'}"
+
+    def inside(v):
+        return (lo is None or v >= lo - 1e-12) and (hi is None or v <= hi + 1e-12)
+    if (hi is not None and value - g > hi + 1e-12) or (lo is not None and value + g < lo - 1e-12):   # 值 ± guard 整个在范围外
+        return {"item": name, "value": value, "level": "error", "text": f"{name} {value:g} {unit} 超出刀具样本范围 {span} {unit}", **extra}
+    if g and not (inside(value - g) and inside(value + g)):
+        return {"item": name, "value": value, "level": "unknown", "guard": g, **extra,
+                "text": f"{name} {value:g} ± {g:g} {unit} 跨在刀具样本范围 {span} {unit} 的边上，没下结论（ADR-0188）"}
+    return {"item": name, "value": value, "level": "pass", "text": f"{name} {value:g} {unit} 在样本范围内", **extra,
+            **({"guard": g} if g else {})}
 
 
 def hex_factor(ae: float, d: float) -> float:
@@ -254,8 +273,8 @@ def combo_item(tool: dict, c: dict, vc: float, f: float) -> dict | None:
 
 def check_cutting(tool: dict, iso_group: str, *, vc: float | None = None, fz: float | None = None,
                   f: float | None = None, ap: float | None = None, ae: float | None = None,
-                  operation: str | None = None) -> list[dict]:
-    """逐项核对；每项 level 为 pass / warn / error / unknown。给了哪个参数就核哪个。
+                  operation: str | None = None, guard: dict | None = None) -> list[dict]:
+    """逐项核对；guard（ADR-0188）：{"vc"|"fz"|"f"|"ap"|"ae": 不确定度上界}，给了的项按三值判定（见 _range_item）。每项 level 为 pass / warn / error / unknown。给了哪个参数就核哪个。
     给的数不是有限正数（NaN、无穷、0、负数、非数）直接判 error，样本有没有这个材料组都一样。
     operation（T1）：按工况选样本条目，没有这个工况的条目是 unknown（铣槽不借用侧铣的点）。
     切深低于 ap_min_mm（T3）是 warn；样本没给 ap_min_mm 时多报一项“切深下限”unknown（ADR-0162 T3：原来静默通过，现报未知）。
@@ -265,6 +284,8 @@ def check_cutting(tool: dict, iso_group: str, *, vc: float | None = None, fz: fl
     given = [("切削速度 vc", vc, "vc_m_min", "m/min"), ("每齿进给 fz", fz, "fz_mm", "mm"), ("每转进给 f", f, "f_mm_rev", "mm/r"),
              ("切深 ap", ap, "ap_max_mm", "mm"), ("切宽 ae", ae, "ae_max_mm", "mm")]
     given = [g for g in given if g[1] is not None]
+    gkey = {"vc_m_min": "vc", "fz_mm": "fz", "f_mm_rev": "f", "ap_max_mm": "ap", "ae_max_mm": "ae"}
+    guard = guard or {}
     if c is None:
         bad = [_range_item(n, v, None, u) for n, v, _, u in given if not positive_number(v)]
         have = other_operations(tool, iso_group)
@@ -289,7 +310,7 @@ def check_cutting(tool: dict, iso_group: str, *, vc: float | None = None, fz: fl
             rng = None if key not in c else {"max": c[key]}
         else:
             rng = c.get(key)
-        it = _range_item(name, v, rng, unit)
+        it = _range_item(name, v, rng, unit, guard.get(gkey[key]))
         if key == "ae_max_mm" and it["level"] == "pass" and "ref_ae_mm" in c and v > c["ref_ae_mm"] + 1e-9:
             it = {**it, "level": "warn", "text": f"{name} {v:g} {unit} 大于样本给这组参数时的参考切宽 {c['ref_ae_mm']:g} {unit}"
                                                  "（参数是按更窄的切宽给的，切屑比样本本意厚）"}
