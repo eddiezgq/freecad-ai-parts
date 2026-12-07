@@ -509,6 +509,64 @@ def g70_expand(blocks, x0, z0, f):
     return mv
 
 
+def cycle95_profile(contour, nose_r, fal):
+    """CYCLE95 的刀路轮廓（ADR-0190）：程序里写的零件轮廓 [(z, d), …] 按刀尖半径 rε 补偿，再沿轮廓等距偏 FAL。
+    等距偏移与补偿一起做：按半径 rε + FAL 求假想刀尖，再把假想刀尖挪回 FAL（z + FAL、直径 + 2·FAL）"""
+    if fal <= 0:
+        return nose_comp(contour, nose_r)
+    return [(z + fal, d + 2 * fal) for z, d in nose_comp(contour, nose_r + fal)]
+
+
+def cycle95_depths(x0, dmin, mid):
+    """CYCLE95 粗车各刀直径：总深 (x0 − dmin)/2 按每刀不超过 MID（半径）平均分（Cycles 手册 11/2006 §4.5：39 / 5 → 8 刀 × 4.875）"""
+    total = (x0 - dmin) / 2
+    if total <= 1e-9:
+        return []
+    n = max(1, math.ceil(total / mid - 1e-9))
+    return [x0 - 2 * total * k / n for k in range(1, n + 1)]
+
+
+def cycle95_rough(contour, nose_r, fal, x0, z0, mid, vrt, f):
+    """CYCLE95 粗车（VARI 1：纵向、外圆，一型轮廓）按手册 §4.5 Sequence 展开：每刀 G0 进到这一层直径，G1 车到碰到轮廓，
+    沿轮廓走到上一层直径，两轴各抬 VRT，G0 回起点 Z；最后先 X 后 Z 回循环起点"""
+    prof = cycle95_profile(contour, nose_r, fal)
+    dmin, dmax = min(d for _, d in prof), max(d for _, d in prof)
+    mv = []
+    prev = x0
+    for xk in cycle95_depths(x0, dmin, mid):
+        through = all(d < xk + 1e-6 for _, d in prof)
+        zs = prof[-1][0] if through else z_reach(prof, xk + 1e-6)
+        mv += [{"t": "rapid", "x": xk, "z": z0}, {"t": "feed", "x": xk, "z": zs, "f": f}]
+        xe, ze = xk, zs
+        if not through:                                 # 沿轮廓走到上一层直径（上一刀与轮廓的交点）
+            def ahead(z, d, zs=zs, xk=xk):               # 交点以左的轮廓点；同一 Z 的竖直台阶上、比这一层直径大的点也算
+                return z < zs - 1e-9 or (abs(z - zs) <= 1e-9 and d > xk + 1e-9)
+
+            if prev <= dmax + 1e-9:
+                ztop = z_reach(prof, prev - 1e-9)
+                path = [(z, d) for z, d in prof if ahead(z, d) and z > ztop - 1e-9 and d < prev - 1e-9] + [(ztop, prev)]
+            else:                                       # 上一层比轮廓最大直径还大：沿轮廓走到左端
+                path = [(z, d) for z, d in prof if ahead(z, d)]
+            for z, d in path:
+                mv.append({"t": "feed", "x": d, "z": z, "f": f})
+                xe, ze = d, z
+        mv += [{"t": "feed", "x": xe + 2 * vrt, "z": ze + vrt, "f": f}, {"t": "rapid", "x": xe + 2 * vrt, "z": z0}]
+        prev = xk
+    mv += [{"t": "rapid", "x": x0, "z": z0}]
+    return mv
+
+
+def cycle95_finish(contour, nose_r, fal, x0, z0, f):
+    """CYCLE95 精车（VARI 5）按手册 §4.5 Sequence 展开：G0 到轮廓起点前方（Z 加余量 + rε + 1 mm），G1 到起点，
+    沿轮廓车完（精车不留余量），两轴同时 G0 回起点"""
+    prof = nose_comp(contour, nose_r)
+    z_s, d_s = prof[0]
+    mv = [{"t": "rapid", "x": d_s, "z": min(z0, z_s + fal + nose_r + 1.0)}, {"t": "feed", "x": d_s, "z": z_s, "f": f}]
+    mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in prof[1:]]
+    mv += [{"t": "rapid", "x": x0, "z": z0}]
+    return mv
+
+
 def g76_depths(k, dd, spring=1, dmin=0.0):
     """G76 各刀累计切深：dd·√i（i = 1, 2, …），每刀增量不小于 dmin（G76 的 Q 最小切深），到 k 为止，再光 spring 刀。
     k、dd、dmin 按程序里的微米取整后的值"""

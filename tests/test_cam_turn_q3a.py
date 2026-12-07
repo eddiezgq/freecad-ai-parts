@@ -225,9 +225,17 @@ def test_canned_cycles_are_output_and_read_back_identically(post):
     assert not _errors(right)
 
 
-def test_siemens_keeps_expanded_moves():
+def test_siemens_outputs_cycle95():
+    """西门子 + 固定循环（ADR-0190）：粗、精车出 CYCLE95（VARI 1 / 5），轮廓段在 M30 之后、是零件轮廓（不含刀尖补偿）；
+    回读按同一套规则展开、与仿真一致才出程序；螺纹照旧出直线段"""
     p = _run({**CYC, "post": "siemens", "cycles": True})[0]
-    assert p["release"] is not None and "G71 P" not in p["release"]["text"] and "CYCLE95" not in p["release"]["text"]
+    assert p["release"] is not None, _errors(p)
+    t = p["release"]["text"]
+    assert "G71 P" not in t and "CYCLE95(\"KTR1A:KTR1E\", 2.5, 0, 0, 0.5," in t and ", 1, 0, 0, 0.5, 1, 2)" in t and ", 5, 0, 0, 0.5, 1, 2)" in t
+    tail = t.split("\nM30\n", 1)[1].splitlines()
+    assert tail[0] == "KTR1A:" and tail[1] == "G1 X22.0 Z0.0" and tail[-1] == "KTR1E:"
+    assert len(t.splitlines()) < 0.8 * len(p["gcode"].splitlines())
+    assert any("CYCLE95" in c["text"] for c in p["checks"] if c["level"] == "warn")
 
 
 def test_hand_written_g71_and_g76_expand_by_rule():
