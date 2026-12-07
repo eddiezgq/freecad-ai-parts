@@ -16,6 +16,8 @@ from assist.i18n import tr as T
 ANALYSES = [("kinematic", "运动学（给定驱动，反算驱动力）"), ("dynamic", "动力学"), ("static", "静平衡"),
             ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化")]
 DRIVE_KINDS = [("none", "不驱动"), ("speed", "匀速 rpm（转动副）或 mm/s（移动副）"), ("function", "位移函数（° 或 mm，time 为时间 s）"),
+               ("velocity", "速度函数（°/s 或 mm/s，积分成位移）"),
+               ("acceleration", "加速度函数（°/s² 或 mm/s²，积分两次；初速度在“函数…”里填）"),
                ("load", "负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）")]
 
 
@@ -125,6 +127,10 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
             m["speed"] = float(d["value"])
         else:
             m["function"] = str(d["value"])
+            if d["kind"] in ("velocity", "acceleration"):          # ADR-0186（0.7.6，对标 Adams 1.9）
+                m["kind"] = d["kind"]
+                if d["kind"] == "acceleration" and d.get("v0"):
+                    m["initial_velocity"] = float(d["v0"])
         motions.append(m)
     model["motions"] = motions
     if loads:

@@ -36,7 +36,7 @@ def test_turn_angles_from_catalog():
     """泰珂洛 C004：L 95°、J 93°、B 75°；刀片 C 80°、D 55°、V 35° → 副偏角 5°、32°、52°；端面走刀量角的形式（C）查不到"""
     assert HD.turn_angles("PCLNR 2525 M 12", "CNMG120408") == (95.0, 5.0)
     assert HD.turn_angles("PDJNR 2525 M 15", "DNMG150608") == (93.0, 32.0)
-    assert HD.turn_angles("SVJBR 2525 M 16", "VNMG160404") == (93.0, 52.0)
+    assert HD.turn_angles("SVJBR 2525 M 16", "VBMT160404") == (93.0, 52.0)   # 后角位 B 配 B（书 5 章④：原来配 VNMG 也给角度）
     assert HD.turn_angles("PCBNR 2525 M 12", "CNMG120408") == (75.0, 25.0)
     assert HD.turn_angles("PCCNR 2525 M 12", "CNMG120408") is None
     assert HD.turn_angles("PCLNR 2525 M 12", "DNMG150608") is None        # 刀杆配 C 形刀片，装 D 形对不上
@@ -57,7 +57,7 @@ def test_pick_beta():
 
 
 def test_lathe_reports_neck_the_insert_cannot_reach():
-    """普通车床：PCLNR + CNMG 车 15° 下坡——报副切削刃啃工件，仿真也量出过切；SVJBR + VNMG（κ′ 52°）车同一个不报，仿真不过切"""
+    """普通车床：PCLNR + CNMG 车 15° 下坡——报副切削刃啃工件，仿真也量出过切；MVJNR + VNMG（κ′ 52°）车同一个不报，仿真不过切"""
     bad = _errors(_turn("EX-LATHE", "TR-CNMG"))
     assert any("往下斜角 15.0° 超过副偏角 5°" in e for e in bad) and any(e.startswith("过切") for e in bad), bad
     ok = _turn("EX-LATHE", "TR-VNMG")

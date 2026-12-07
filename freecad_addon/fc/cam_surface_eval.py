@@ -132,12 +132,19 @@ def run_case(shape, kind: str, *, d: float = 6.0, s: float = 2.0, dz: float = 0.
 
 
 def theory_parallel(r: float, s: float, theta_deg: float = 0.0) -> float:
-    """平行刀路的竖直残留高度（行距方向上斜 θ）"""
+    """平面上平行刀路的竖直残留高度（行距方向上斜 θ；不计曲率）。斜面上两刀位间距 s/cos θ > 2r 时中间有没切到的带，返回 inf（书 15 章②）"""
     c = math.cos(math.radians(theta_deg))
-    return (r - math.sqrt(r * r - (s / (2 * c)) ** 2)) / c
+    half = s / (2 * c)
+    if c <= 1e-12 or half >= r:
+        return math.inf
+    return (r - math.sqrt(r * r - half ** 2)) / c
 
 
 def theory_waterline(r: float, dz: float, theta_deg: float) -> float:
-    """等高刀路在斜 θ 的面上的竖直残留高度"""
+    """平面上等高刀路在斜 θ 的面上的竖直残留高度（不计曲率）。缓坡上两圈沿面间距 Δz / sin θ > 2r（含 θ = 0）时
+    中间有没切到的带，返回 inf（这一坡度等高刀路切不到，书 15 章②：原来 θ = 0 除零、1°–3° 开方负数抛异常）"""
     th = math.radians(theta_deg)
-    return (r - math.sqrt(r * r - (dz / (2 * math.sin(th))) ** 2)) / math.cos(th)
+    sn = math.sin(th)
+    if sn <= 1e-12 or dz / (2 * sn) >= r:
+        return math.inf
+    return (r - math.sqrt(r * r - (dz / (2 * sn)) ** 2)) / math.cos(th)

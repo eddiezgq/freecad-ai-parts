@@ -117,6 +117,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.pending_draft, self.draft_provenance = None, None   # 一句话起草：待确认的草稿、确认后的出处
         self.busy = False
         self.frictions = {}                               # 运动副摩擦（0.7.6）：运动副 id → joints[].friction
+        self.drive_v0 = {}                                # 加速度驱动的初速度（ADR-0186）：运动副 id → °/s 或 mm/s
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
 
@@ -168,7 +169,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addWidget(self.drives)
         row = QtWidgets.QHBoxLayout()
         self.drive_fn = QtWidgets.QPushButton("函数…")
-        self.drive_fn.setToolTip("给选中行的运动副写位移函数（函数编辑器：模板、检查、曲线预览）")
+        self.drive_fn.setToolTip("给选中行的运动副写位移、速度或加速度函数（函数编辑器：模板、检查、曲线预览；加速度函数还填初速度）")
         row.addWidget(self.drive_fn)
         self.drive_fric = QtWidgets.QPushButton("摩擦…")
         self.drive_fric.setToolTip("给选中行的运动副（转动副、移动副）加摩擦：静 / 动摩擦系数、销半径、预载；"
@@ -201,6 +202,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_spring.setToolTip("先在三维视图里选两个顶点（按住 Ctrl 选第二个），两个点可以在同一个零件和机架上")
         self.add_force = QtWidgets.QPushButton("加力…")
         self.add_force.setToolTip("先选一个顶点（作用点）；再选一条直边就按它定方向")
+        self.add_torque = QtWidgets.QPushButton("加力矩…")
+        self.add_torque.setToolTip("先选零件上的一个顶点（定加在哪个零件上）；再选一条直边就按它定转轴方向（右手定则）")
+        self.add_torsion = QtWidgets.QPushButton("加扭簧…")
+        self.add_torsion.setToolTip("扭簧挂在一个转动副上（对标 Adams Torsion Spring）：填刚度、阻尼、自由角、预载；"
+                                    "三维里画盘簧，动画时随转角绕紧、放松")
+        self.add_bushing = QtWidgets.QPushButton("加衬套…")
+        self.add_bushing.setToolTip("先选零件 j 上的一个顶点或标记点（衬套位置）；对话框里选连到哪个零件（缺省机架），"
+                                    "填六个方向的刚度、阻尼、预载（对标 Adams Bushing）")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
@@ -215,7 +224,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
                   self.part_props, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
@@ -412,6 +421,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drives.cellDoubleClicked.connect(lambda r, c: self._drive_friction(r) if c == 3 else None)
         self.add_spring.clicked.connect(lambda *_: self._add_spring())
         self.add_force.clicked.connect(lambda *_: self._add_force())
+        self.add_torque.clicked.connect(lambda *_: self._add_force("torque"))
+        self.add_torsion.clicked.connect(lambda *_: self._add_torsion())
+        self.add_bushing.clicked.connect(lambda *_: self._add_bushing())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
@@ -477,7 +489,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         from freecad_addon.fc import mbd_doc as MD
 
         if asm is not self.assembly:
-            self.frictions = {}                           # 换了装配体：上一个的运动副摩擦不带过来
+            self.frictions, self.drive_v0 = {}, {}        # 换了装配体：上一个的运动副摩擦、初速度不带过来
         self.doc, self.assembly, self.model_file = doc, asm, None
         self.study = MD.find_study(asm)                   # 力元、测量、设置存在文档里（0.7.2，对标 Adams 模型树）
         self.cands.setRowCount(0)                         # 上一次导入 STEP 的候选表、机架不再适用
@@ -537,7 +549,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.g.setText(f"{st['gravity_m_s2']:g}")
         for d in st["drives"]:
             v = d["value"]
-            self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v)
+            self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v, d.get("v0"))
         for cid, c in st["couplers"].items():
             if "efficiency" in c:
                 self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
@@ -827,12 +839,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------ 2 计算
 
-    def set_drive(self, joint_id, kind, value):
+    def set_drive(self, joint_id, kind, value, v0=None):
         for i in range(self.drives.rowCount()):
             if self.drives.item(i, 0).text() == joint_id:
                 w = self.drives.cellWidget(i, 1)
                 w.setCurrentIndex(w.findData(kind))
                 self.drives.item(i, 2).setText(str(value))
+                if v0 is not None:
+                    self.drive_v0[joint_id] = float(v0)
                 return True
         return False
 
@@ -851,7 +865,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 if kind != "load":                         # 负载可以写函数（0.7.3：电机特性等，对标 Adams SFORCE）
                     raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的值要是数字") from exc
                 num = val
-            drives.append({"joint": self.drives.item(i, 0).text(), "kind": kind, "value": num})
+            jid = self.drives.item(i, 0).text()
+            drives.append({"joint": jid, "kind": kind, "value": num,
+                           **({"v0": self.drive_v0[jid]} if kind == "acceleration" and self.drive_v0.get(jid) else {})})
         try:
             end, steps = float(self.end.text()), int(self.steps.text())
         except ValueError as exc:
@@ -1132,7 +1148,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.add_element({**dlg.result_element, **({"marker_i": a["marker"]} if a.get("marker") else {}),
                               **({"marker_j": b["marker"]} if b.get("marker") else {})})
 
-    def _add_force(self):
+    def _add_force(self, kind="force"):
         from freecad_addon.gui import mbd_elements as ME
 
         try:
@@ -1140,9 +1156,57 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         except ValueError as exc:
             self.status.setText(str(exc))
             return
-        dlg = ME.ForceDialog(self, self._next_id("force"), a, edge, float(self.end.text() or 1), self._measure_ids())
+        if kind == "torque" and a["body"] == "ground":
+            self.status.setText("力矩要加在运动的零件上（选的点在机架上）")
+            return
+        dlg = ME.ForceDialog(self, self._next_id(kind), a, edge or ([0.0, 0.0, 1.0] if kind == "torque" else None),
+                             float(self.end.text() or 1), self._measure_ids(), kind=kind)
         if dlg.exec() and dlg.result_element:
             self.add_element({**dlg.result_element, **({"marker_i": a["marker"]} if a.get("marker") else {})})
+
+    def _element_centers(self) -> dict:
+        """扭簧画在哪（地面系 mm，装配好时）：模型文件里没有点，取元素对象存的中心"""
+        from freecad_addon.fc import mbd_doc as MD
+
+        out = {}
+        for o in MD.elements(self.study) if self.study is not None else []:
+            if o.ElementType == "rotational_spring_damper":
+                c = MD._global(o.PartI, o.PointI)
+                out[o.ElementId] = [c.x, c.y, c.z]
+        return out
+
+    def revolute_joints(self) -> list[dict]:
+        return [j for j in (self.model or {}).get("joints", []) if j["type"] == "revolute"]
+
+    def _add_bushing(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a,), _ = self._picked(1)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        if a["body"] == "ground":
+            self.status.setText("衬套位置要选在运动的零件上（选的点在机架上）")
+            return
+        bodies = [(b["id"], b.get("name") or b["id"]) for b in self.model["bodies"]]
+        dlg = ME.BushingDialog(self, self._next_id("bushing"), a, bodies)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_torsion(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.assembly is None or self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return
+        joints = self.revolute_joints()
+        if not joints:
+            self.status.setText("装配体里没有转动副：扭簧要挂在转动副上")
+            return
+        dlg = ME.TorsionDialog(self, self._next_id("torsion"), joints)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
 
     def _add_measure(self):
         try:
@@ -1216,11 +1280,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if r < 0:
             self.status.setText("先在驱动表里点一行（要写函数的运动副）")
             return
-        dlg = ME.FunctionEditor(self, self.drives.item(r, 2).text(), float(self.end.text() or 1), (), "° / mm")
+        w = self.drives.cellWidget(r, 1)
+        kind = w.currentData() if w.currentData() in ("velocity", "acceleration") else "function"
+        jid = self.drives.item(r, 0).text()
+        unit = {"function": "° / mm", "velocity": "°/s / mm/s", "acceleration": "°/s² / mm/s²"}[kind]
+        dlg = ME.FunctionEditor(self, self.drives.item(r, 2).text(), float(self.end.text() or 1), (), unit,
+                                initial=self.drive_v0.get(jid, 0.0) if kind == "acceleration" else None)
         if dlg.exec():
-            w = self.drives.cellWidget(r, 1)
-            w.setCurrentIndex(w.findData("function"))
+            w.setCurrentIndex(w.findData(kind))
             self.drives.item(r, 2).setText(dlg.text())
+            if kind == "acceleration":
+                self.drive_v0[jid] = dlg.initial_velocity()
 
     def _fric_item(self, jid):
         from freecad_addon.gui import mbd_elements as ME
@@ -1546,12 +1616,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
             ui_joints = {e["id"] for e in self.elements if e["type"] == "joint"}
-            if any(f["type"] in ("spring_damper", "force") for f in self.model.get("forces", [])) or ui_joints or \
+            if any(f["type"] in ("spring_damper", "force", "torque", "rotational_spring_damper", "bushing")
+                   for f in self.model.get("forces", [])) or ui_joints or \
                     any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()) or \
                     any(j.get("friction") for j in (self.data.get("joints") or {}).values()):
                 from freecad_addon.gui import mbd_viz
 
-                self.elem_show = mbd_viz.ElementShow(self.model, self.data, ui_joints)  # 弹簧、外加力、运动副的图形
+                self.elem_show = mbd_viz.ElementShow(self.model, self.data, ui_joints, self._element_centers())  # 弹簧、力、运动副、扭簧
                 self.elem_show.apply(0)
                 self._hide_static()
             self._set_anim(self.animator.frames > 1)
@@ -2190,7 +2261,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
 
         for o in MD.elements(self.study) if self.study is not None else []:
             vo = getattr(o, "ViewObject", None)
-            if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force", "joint"):
+            if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force", "joint", "torque",
+                                                                      "rotational_spring_damper", "bushing"):
                 vo.Visibility = False
                 self._hidden.append(o)
 

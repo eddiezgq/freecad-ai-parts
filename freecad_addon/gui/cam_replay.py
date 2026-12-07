@@ -306,6 +306,11 @@ class ReplayDock:
         hints.creaseAngle = 0.5
         self._light = coin.SoLightModel()
         self._light.model = coin.SoLightModel.PHONG
+        # 斜上方补一盏平行光（ADR-0185）：等轴测只有头灯时，顶面、腔底、侧壁与视线夹角相同、一样亮，铣出的型腔看不出来
+        self._sun = coin.SoDirectionalLight()
+        self._sun.direction = coin.SbVec3f(0.35, 0.6, -1.0)
+        self._sun.intensity = 0.6
+        root.addChild(self._sun)
         for n in (hints, self._light, self._stock_mat, self._stock_bind, self._stock_coords, self._stock_faces):
             self._stock_sep.addChild(n)
         root.addChild(self._stock_sep)

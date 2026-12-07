@@ -174,6 +174,15 @@ def _tool_specs(cfg: dict, parsed: dict) -> tuple[dict, list[dict]]:
     return specs, checks
 
 
+def polar_c(x, y, c_prev=None):
+    """极坐标插补：把工件上的点 (x, y) 转到 +X 一侧要的 C 角（度）；给了上一点的 C 就取离它最近的那一圈（连续化，书 23 章⑥：
+    原来每点都取 (−180°, 180°]，过 ±180° 时相邻采样差 346.8°）"""
+    c = -math.degrees(math.atan2(y, x))
+    if c_prev is not None:
+        c += 360.0 * round((float(c_prev) - c) / 360.0)
+    return c
+
+
 def tool_specs(machine: dict, cfg: dict, parsed: dict) -> tuple[dict, list[dict]]:
     """刀号 → {tool, L, parts}，以及查不了的说明（“未知”）"""
     try:
@@ -581,7 +590,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                 tip = tip + off
                 pref = {**prefer}
                 if mv["mill"] == "polar":        # 极坐标插补：转 C 把点转到 +X 一侧（Y 不动）；刀轴沿 C 轴是奇异点，C 取这个值
-                    pref["C"] = -math.degrees(math.atan2(tip[1] - off[1], tip[0] - off[0]))
+                    pref["C"] = polar_c(tip[0] - off[0], tip[1] - off[1], prefer.get("C"))
                 try:
                     q = K.inverse(mach_u, tip, w, sp["L"], prefer=pref)
                 except K.KinematicsError as exc:
@@ -800,7 +809,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                        "text": "工件一侧的回转轴转了，机床文件没写床身（不动的）部件：摇篮、转台、夹具、毛坯转起来碰床身没查"})
     if millturn:
         checks.append({"line": None, "level": "unknown",
-                       "text": "车铣的铣削段（极坐标、圆柱插补）：C 轴、动力刀的整机仿真还没做（ADR-0106 C2b），碰撞和超程没查"})
+                       "text": "车铣的铣削段：作业没给这把动力刀的刀具外形，或机床文件没写动力刀朝向，这些段的整机碰撞和超程没查（书 23 章④）"})
     if tilt_amb is not None:
         rot = [a["id"] for a in machine["axes"] if a["type"] == "rotary"]
         grp = ", ".join(f"{r} = {tilt_amb.get(r, 0.0):g}°" for r in rot)

@@ -139,6 +139,7 @@ def parse(text, m):
                 pa, pb = _MT.index_to_work(a0, th), _MT.index_to_work(b0, th)
                 pieces = [(pa, pb, _MT.index_axis(th))]
                 da, db = 2 * math.hypot(pa[0], pa[1]), 2 * math.hypot(pb[0], pb[1])
+                kw = {**kw, "y_prog": (a0[1], b0[1])}         # 分度铣的程序 Y 就是机床 Y：超程照查（书 23 章④）
             else:
                 pts = [_MT.cyl_to_work(*a0)] + _MT.cyl_segment(a0, b0)
                 pieces = []
@@ -146,6 +147,7 @@ def parse(text, m):
                     r = math.hypot(p1[0], p1[1]) or 1.0
                     pieces.append((p0, p1, (p1[0] / r, p1[1] / r, 0.0)))
                 da, db = a0[0], b0[0]
+                kw = {**kw, "cyl": (float(st["mt"][1]), b0[1] - a0[1])}   # 圆柱插补：进给按 G7.1 给的参考半径上的展开路程（书 23 章②）
             moves.append(dict(t=t, a=(da, 0.0, a0[2]), b=(db, 0.0, b0[2]), line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"],
                               css=None, rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False), cool=st.get("cool", False),
                               wcs=st.get("wcs"), tlo=st.get("tlo"), mill=_mill_kind(st["mt"]),
@@ -457,6 +459,16 @@ def parse(text, m):
                 emit("rapid", (pw[0], pw[1], _zhome(m, st["tool"])), ln, home=True)
                 st["frame"] = (o0, R0)
                 st["pos"] = list(R0.T @ (np.array(st["pos"]) - o0))
+            elif any(k in w for k in "XY"):          # G28 X Y（书 3 章⑬）：先到中间点，再回写了的轴的参考点；没写 Z 时 Z 不动
+                mid = [st["pos"][i] if k not in w else (w[k] * st["scale"] if st["abs"] else st["pos"][i] + w[k] * st["scale"])
+                       for i, k in enumerate("XYZ")]
+                if max(abs(mid[i] - st["pos"][i]) for i in range(3)) > 1e-9:
+                    emit("rapid", tuple(mid), ln)
+                if "Z" in w:
+                    emit("rapid", (mid[0], mid[1], _zhome(m, st["tool"])), ln, home=True)
+                warns.append({"line": ln, "level": "unknown",
+                              "text": "G28 回 X / Y 参考点：机床文件没写 X、Y 参考点在工件坐标里的位置，仿真停在中间点，"
+                                      "之后到下一个刀位那段快移的碰撞和时间没按实际算"})
             else:
                 emit("rapid", (st["pos"][0], st["pos"][1], _zhome(m, st["tool"])), ln, home=True)
             st["homed"] = True
@@ -742,6 +754,9 @@ def move_time(mv, m, lathe):
     车铣的铣削段（极坐标、圆柱插补）按工件坐标里的路程算：快移取最慢的直线轴，切削按每分进给（每转进给时乘主轴转速）"""
     if mv.get("pieces"):
         L = sum(math.dist(p0, p1) for p0, p1, _w in mv["pieces"])
+        if mv.get("cyl") and mv["t"] != "rapid":   # 圆柱插补的 F 是参考半径 r 处展开面上的速度：路程按 r·ΔC 算，不按刀尖半径（书 23 章②）
+            rr, dc = mv["cyl"]
+            L = math.sqrt((rr * math.radians(dc)) ** 2 + (mv["b"][2] - mv["a"][2]) ** 2 + ((mv["b"][0] - mv["a"][0]) / 2) ** 2)
         if mv["t"] == "rapid":
             return 60.0 * L / min(m["rapid"].values())
         f = mv["f"] * (mv["rpm"] if mv["per_rev"] else 1.0)
@@ -897,7 +912,10 @@ def timing(parsed, m):
     for k, mv in enumerate(parsed["moves"]):
         t = naive[k] if planned is None else planned[k]
         a, b = mv["a"], mv["b"]
-        L = math.dist((a[0] / 2, a[2]), (b[0] / 2, b[2])) if lathe else math.dist(a, b)
+        if mv.get("pieces"):                       # 车铣铣削段：工件坐标里的路程（书 23 章③：原来按 (X/2, Z) 算，丢了周向）
+            L = sum(math.dist(p0, p1) for p0, p1, _w in mv["pieces"])
+        else:
+            L = math.dist((a[0] / 2, a[2]), (b[0] / 2, b[2])) if lathe else math.dist(a, b)
         if mv["t"] == "rapid":
             rap += t
             Lr += L
@@ -1022,6 +1040,13 @@ def machine_checks(parsed, m):
                 out.append({"line": mv["line"], "level": "error", "text": f"{m['name']} 没有回转轴，做不了倾斜面加工（G68.2）"})
             tilted = True
             continue                                     # 倾斜面上的移动：直线轴超程由整机仿真按回转后的机床坐标查
+        if lathe and mv.get("y_prog") and m.get("y"):          # 车铣中心分度铣（G19）的 Y 轴超程（书 23 章④：原来只比 X、Z）
+            lo, hi = m["y"]
+            v = mv["y_prog"][1]
+            if (v < lo - 1e-6 or v > hi + 1e-6) and ("Y", mv["line"]) not in seen:
+                seen.add(("Y", mv["line"]))
+                out.append({"line": mv["line"], "level": "error",
+                            "text": "Y 超程：Y{:.3f}，{} 行程 {:g} ~ {:g}".format(v, m["name"], lo, hi)})
         for name, i, (lo, hi) in axes:
             v = mv["b"][i]
             if name == "Z" and m.get("home_z") and (mv.get("home") or any(abs(v - h) < 1e-6 for h in m["home_z"].values())):
@@ -1158,7 +1183,8 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
     tools：{刀号: {"kind": "turn"} | {"kind": "groove", "w": 刀宽} | {"kind": "thread"} | {"kind": "thread_in"} | {"kind": "drill", "d": 直径}
            | {"kind": "bore"} | {"kind": "face_groove", "w": 刀宽（半径方向）}}
            外圆刀、镗刀可带 "nose_r"（刀尖圆弧半径）：程序点是假想刀尖（外圆刀方位 3、镗刀方位 2），按半径 nose_r 的圆扫过去切（ADR-0106 Q2）；
-           外圆刀可带 "trail_deg"（副偏角，刀尖右边的刀体按它往上抬，ADR-0106 C4a；没给按 0）
+           外圆刀可带 "trail_deg"（副偏角，刀尖右边的刀体按它往上抬，ADR-0106 C4a；没给按 0）；
+           外圆刀、镗刀可带 "tip"（刀尖方位）：外圆 3（缺省）/ 4（反车），镗刀 2（缺省）/ 1（反镗），圆心按方位换（书 9 章⑥）
     target：比对用轮廓 [(z, d), …]（成品或本工序尺寸），或 {"outer": 轮廓, "grooves": [(z 右边, 宽, 槽底直径)], "threads": [(z 起, z 止, 牙底直径)],
             "inner": 内轮廓 [(z, d), …]}。返回最终半径网格（外 r、内 ri）、碰撞、过切 / 残留。
     材料在 ri < 半径 < r 之间。螺纹按整圈切（不计螺旋线），比对时螺纹段看牙底直径；钻头按平底。"""
@@ -1226,8 +1252,9 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
                     zmax_p = pts[on_axis, 0].max()
                     sel = (zc >= zmin) & (zc <= max(zmax_p, z1))
                     grow[sel] = tl["d"] / 2
-            elif rn > 0:                                  # 镗刀刀尖圆弧：圆心 = 假想刀尖 + (rε, −rε)，切到圆的上半边
-                k, rr = _nose_envelope(pts[:, 0] + rn, pts[:, 1] - rn, rn, z0, h, n, upper=True)
+            elif rn > 0:                                  # 镗刀刀尖圆弧：圆心 = 假想刀尖 + (±rε, −rε)，切到圆的上半边
+                sz = -1.0 if int(tl.get("tip") or 2) == 1 else 1.0   # 方位 1（反镗）圆心在假想刀尖 −Z 一侧（书 9 章⑥）
+                k, rr = _nose_envelope(pts[:, 0] + sz * rn, pts[:, 1] - rn, rn, z0, h, n, upper=True)
                 np.maximum.at(grow, k, rr)
             else:
                 k = idx_of(pts[:, 0])
@@ -1250,15 +1277,17 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
                             near = e < rc
                             prof[near] = rp + rc - np.sqrt(np.clip(rc * rc - (rc - e[near]) ** 2, 0.0, None))
                         np.minimum(cut[i0:i1], prof, out=cut[i0:i1])
-            elif rn > 0:                                  # 外圆刀刀尖圆弧：圆心 = 假想刀尖 + (rε, rε)，切到圆的下半边
-                k, rr = _nose_envelope(pts[:, 0] + rn, pts[:, 1] + rn, rn, z0, h, n, upper=False)
+            elif rn > 0:                                  # 外圆刀刀尖圆弧：圆心 = 假想刀尖 + (±rε, rε)，切到圆的下半边
+                back = int(tl.get("tip") or 3) == 4           # 方位 4（反车）圆心在假想刀尖 −Z 一侧，刀体在 −Z 一侧，不按 +Z 刀体算（书 9 章⑥）
+                k, rr = _nose_envelope(pts[:, 0] + (-rn if back else rn), pts[:, 1] + rn, rn, z0, h, n, upper=False)
                 np.minimum.at(cut, k, rr)
-                cut = _trail(cut, zc, tl.get("trail_deg") if min(a[1], b[1]) >= 0 else None)
+                if not back:
+                    cut = _trail(cut, zc, tl.get("trail_deg") if min(a[1], b[1]) >= 0 else None)
             else:
                 k = idx_of(pts[:, 0])
                 ok = (k >= 0) & (k < n)
                 np.minimum.at(cut, k[ok], pts[ok, 1])
-                if kind == "turn":
+                if kind == "turn" and int(tl.get("tip") or 3) != 4:
                     cut = _trail(cut, zc, tl.get("trail_deg") if min(a[1], b[1]) >= 0 else None)
             new_r = np.where(solid, np.maximum(np.minimum(r, cut), ri), r)
             removed = np.where(solid, r - new_r, 0.0)
@@ -1290,6 +1319,7 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
             zt = min(z for z, _ in outer)
             sel = (zc <= 0.0) & (zc >= zt)
             rt = np.array([d_at(outer, z) / 2 for z in zc])
+            rt_lo, rt_hi = _cell_span(outer, zc, h, rt)   # 格里有竖直端面时设计半径不唯一：过切按小的、残留按大的（书 7 章⑤）
             ra = rt                                   # 残留按“做得到的轮廓”比，过切按设计轮廓比
             rn = float(tg.get("nose_outer") or 0.0)
             if rn > 0:                                # 刀尖圆弧做得到的轮廓：凹拐角补成 R rε 圆角
@@ -1304,6 +1334,7 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
                 rc = float(gr[3]) if len(gr) > 3 else 0.0      # 切槽刀片圆角：槽底两角做得到的是 R rc（书 9 章①）
                 g = (zc <= zr + 1e-9) & (zc >= zr - w - 1e-9)
                 rt = np.where(g, db / 2, rt)
+                rt_lo, rt_hi = np.where(g, db / 2, rt_lo), np.where(g, db / 2, rt_hi)
                 rg = np.full(n, db / 2)
                 if rc > 0:
                     e = np.minimum(zc - (zr - w), zr - zc)
@@ -1324,7 +1355,9 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
                     res["issues"].append({"line": None, "level": "error",
                                           "text": f"螺纹没车到牙底：Z{zc[k]:.2f} 处直径 {2 * r[k]:.3f}，牙底应为 {root[k]:.3f}"})
             sel &= ~skip
-            dev = r[sel] - rt[sel]
+            ra = np.maximum(ra, rt_hi)
+            rs, r_lo, r_t = r[sel], rt_lo[sel], rt[sel]
+            dev = np.where(rs < r_lo, rs - r_lo, np.where(rs < r_t, 0.0, rs - r_t))
             dev_a = np.where(dev < 0, dev, np.maximum(r[sel] - ra[sel], 0.0))
             res["dev_min"] = float(dev.min()) if dev.size else 0.0
             res["dev_max"] = float(dev_a.max()) if dev.size else 0.0
@@ -1371,13 +1404,15 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
             zt = min(z for z, _ in inner)
             sel = (zc <= 0.0) & (zc >= zt)
             rt = np.array([d_at(inner, z) / 2 for z in zc[sel]])
+            rt_lo, rt_hi = _cell_span(inner, zc[sel], h, rt)   # 内孔：镗大了按大的、残留按小的（书 7 章⑤）
             rn = float(tg.get("nose_inner") or 0.0)
             ra = rt
             if rn > 0:
                 ra = -achievable(zc[sel], -rt, rn, h)        # 内孔：把半径取负，同一套算法
                 if (rt - ra > tol).any():
                     res["fillet_inner"] = rn
-            dev = np.where(rt - ri[sel] < 0, rt - ri[sel], np.maximum(ra - ri[sel], 0.0))   # 镗大了按设计比，残留按做得到的比
+            ra = np.minimum(ra, rt_lo)
+            dev = np.where(rt_hi - ri[sel] < 0, rt_hi - ri[sel], np.maximum(ra - ri[sel], 0.0))   # 镗大了按设计比，残留按做得到的比
             zs_in = zc[sel]
             for t in tg.get("threads") or []:
                 t = _thread_entry(t)
@@ -1400,6 +1435,18 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
                 res["issues"].append({"line": None, "level": "error",
                                       "text": f"内孔残留：Z{zz.max():.2f} ~ Z{zz.min():.2f}，最多 {dev.max():.3f} mm（半径）"})
     return res
+
+
+def _cell_span(prof, zs, h, rt):
+    """每格 [z − h/2, z + h/2] 内设计半径的最小、最大值（只在格里有竖直端面时与格心值不同）"""
+    zv = sorted({z for z, _ in prof})
+    lo, hi = rt.copy(), rt.copy()
+    for zk in zv:
+        k = np.nonzero(np.abs(zs - zk) <= h / 2 + 1e-9)[0]
+        for i in k:
+            ds = [d_at(prof, zz) / 2 for zz in (zs[i] - h / 2 + 1e-9, zk - 1e-7, zk + 1e-7, zs[i] + h / 2 - 1e-9)]
+            lo[i], hi[i] = min(lo[i], *ds), max(hi[i], *ds)
+    return lo, hi
 
 
 def _thread_entry(t):

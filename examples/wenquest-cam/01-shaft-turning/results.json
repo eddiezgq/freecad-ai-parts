@@ -4,21 +4,21 @@
   "name": "示例数控车床（虚构）",
   "example": true
  },
- "total_time_s": 165.18,
+ "total_time_s": 167.96,
  "programs": [
   {
    "title": "右端（第一次装夹）",
    "number": 1001,
    "time_s": {
-    "cut_s": 104.83,
-    "rapid_s": 12.7,
+    "cut_s": 107.03,
+    "rapid_s": 13.28,
     "tool_s": 9.0,
-    "total_s": 126.53
+    "total_s": 129.31
    },
    "machine_sim": {
     "status": "unknown",
-    "fingerprint": "9d1d079fb277d42d",
-    "samples": 1413,
+    "fingerprint": "c37fb3e6ba646502",
+    "samples": 1460,
     "calibration": {
      "kind": "nominal",
      "text": "名义值"
@@ -38,7 +38,7 @@
    },
    "machine_sim": {
     "status": "unknown",
-    "fingerprint": "cd096c695ac040b0",
+    "fingerprint": "12483755b905b5cb",
     "samples": 335,
     "calibration": {
      "kind": "nominal",

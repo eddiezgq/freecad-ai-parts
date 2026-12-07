@@ -2,7 +2,7 @@
 
 毛坯用三组平行射线表示：沿 X、沿 Y、沿 Z 各一组，射线穿过网格中心（间距 h），每根射线存它在材料里的区间。
 刀具扫过时，从每根射线上减去刀具扫过的区间。三组射线一起用：
-- 体积：三组各自算（区间长度 × 格面积），取平均；
+- 体积：三组各自算（区间长度 × 格面积），取平均；三轴竖直刀具（vol_k = 2）只用 Z 组（X、Y 组在水平面上有一阶误差，书 25 章⑤）；
 - 表面：每个区间端点就是材料表面上的一点（带法向所在的轴），画在制毛坯、比色差都用它。
 
 刀具是回转体：从刀尖沿刀轴往上，一串截圆锥（平底、钻头）加可选的一个球（球头）；牛鼻刀的圆角用 8 段截圆锥内接逼近，
@@ -171,6 +171,7 @@ class Dexel:
         self.lo = np.asarray(lo, float)
         self.hi = np.asarray(hi, float)
         self.h = float(h)
+        self.vol_k = None                        # 体积按哪组射线量：None 三组平均；2 只用 Z 组（三轴竖直刀具，书 25 章⑤）
         self.n = np.maximum(1, np.ceil((self.hi - self.lo) / self.h).astype(int))
         self.c = [self.lo[i] + (np.arange(self.n[i]) + 0.5) * self.h for i in range(3)]
         self.S, self.E = [], []
@@ -184,7 +185,9 @@ class Dexel:
     def box(cls, lo, hi, h, pad=0.0):
         """长方体毛坯；网格比毛坯大 pad（刀具在毛坯外面也要有射线可减）"""
         lo, hi = np.asarray(lo, float), np.asarray(hi, float)
-        dx = cls(lo - pad, hi + pad, h)
+        # 网格对齐毛坯面（书 25 章⑤）：从毛坯上面往下数整层，毛坯各面都落在格边界上（尺寸是 h 的整数倍时）
+        lo_g = hi - np.ceil((hi - lo + pad) / h - 1e-9) * h
+        dx = cls(lo_g, hi + np.ceil(pad / h - 1e-9) * h, h)
         dx.fill(lambda k, U, V: _box_interval(k, U, V, lo, hi))
         return dx
 
@@ -250,6 +253,7 @@ class Dexel:
     def copy(self) -> Dexel:
         dx = Dexel.__new__(Dexel)
         dx.lo, dx.hi, dx.h, dx.n, dx.c = self.lo, self.hi, self.h, self.n, self.c
+        dx.vol_k = getattr(self, "vol_k", None)
         dx.S = [s.copy() for s in self.S]
         dx.E = [e.copy() for e in self.E]
         return dx
@@ -258,8 +262,15 @@ class Dexel:
     def lengths(self, k):
         return np.nansum(self.E[k] - self.S[k], -1)
 
+    def _vol_w(self, k):
+        """第 k 组射线上切掉的长度换成体积的权"""
+        vk = getattr(self, "vol_k", None)
+        return self.h * self.h / 3.0 if vk is None else (self.h * self.h if k == vk else 0.0)
+
     def volume(self, k=None):
-        """体积 mm³；k 给定时只用那一组射线，否则三组平均"""
+        """体积 mm³；k 给定时只用那一组射线，否则按 vol_k（没设三组平均）"""
+        if k is None:
+            k = getattr(self, "vol_k", None)
         if k is not None:
             return float(self.lengths(k).sum() * self.h * self.h)
         return float(np.mean([self.volume(i) for i in range(3)]))
@@ -399,7 +410,7 @@ class Dexel:
 
                 best[idx] = sign * _refine(f_ray, s0, 1.0 / m, sign * best[idx], width, sign)
             removed = self.subtract(k, uk[hit] // self.n[v], uk[hit] % self.n[v], tin[hit], tout[hit])
-            vol += float(removed.sum()) * self.h * self.h / 3.0
+            vol += float(removed.sum()) * self._vol_w(k)
             if k == 2:
                 depth = max(depth, float(removed.max()))
         return {"volume": vol, "depth": depth}
@@ -584,7 +595,7 @@ class Dexel:
             for g in range(a, b):
                 r = removed[starts[g] - lo_:ends[g] - lo_]
                 s = int(segr[starts[g]])
-                vols[s][k] = float(r.sum()) * self.h * self.h / 3.0
+                vols[s][k] = float(r.sum()) * self._vol_w(k)
                 if depth is not None:
                     depth[s] = max(depth[s], float(r.max()))
 

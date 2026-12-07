@@ -1108,6 +1108,12 @@ def _static(sysm: System, t=0.0, q=None):
     if x is None:
         sol = root(F, x0, method="hybr", options={"xtol": 1e-13, "maxfev": 20000})
         x = sol.x
+        if not nc and not _static_ok(sysm, t, x, F(x)):
+            # 问渠 CAD 0.7.6 第 5 步：刚的衬套（5000 N/mm）挂在质心偏 1e-16 mm 的零件上，hybr 停在残差 0.2 N 不动；
+            # 这时改用分组差分的牛顿法（ADR-0101，原来只给大变形梁用）再解一次
+            xn = _static_newton(sysm, t, rows, x0)
+            if xn is not None:
+                x = xn
     res = F(x)
     sysm.static_xc = split(x)[2]
     if nc and np.max(np.abs(res[sysm.n + m:])) > 1e-8:
@@ -1122,6 +1128,14 @@ def _static(sysm: System, t=0.0, q=None):
     rec = Recorder(sysm)
     rec.add(t, q, zero, np.zeros(sysm.n), keep, lam)
     return rec, {"dof": sysm.n - m, "redundant": [sysm.rows[k].label for k in drop], "residual": float(np.max(np.abs(res)))}
+
+
+def _static_ok(sysm, t, x, res):
+    """静平衡残差合格（与 _static 末尾的判据相同）"""
+    n = sysm.n
+    fscale = max(1.0, float(np.max(np.abs(sysm.Q(x[:n], np.zeros(n), t)))))
+    return bool(np.all(np.isfinite(res)) and np.max(np.abs(res[:n])) <= max(1e-6, 1e-8 * fscale)
+                and np.max(np.abs(res[n:]), initial=0.0) <= 1e-9)
 
 
 def _static_newton(sysm, t, rows, x0, iters=60):

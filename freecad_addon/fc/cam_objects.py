@@ -1202,14 +1202,27 @@ def regenerate_five(op) -> None:
     if op.Vc <= 0 or op.Feed <= 0 or z_teeth <= 0:
         raise CamObjError(f"{op.Label}：vc、fz 要大于 0，刀具要写刃数")
     mach = machines.get(job.Machine)
-    rpm = P.spindle_rpm(op.Vc, d, float(mach["max_rpm"]))
+    d_rpm, rpm_note = d, ""
+    if op.OpKind in ("surface5", "curve5") and str(t.get("kind") or "").startswith("ball"):
+        # 球头前倾 / 侧倾时参与切削的最大直径小于名义直径（书 22 章⑤，命题 5.5.2）：转速按有效直径定
+        given = op.OpKind == "curve5" and float(op.Depth5 or 0.0) > 0
+        ap = float(op.Depth5) if given else P.BALL_AP_DEFAULT
+        beta = math.degrees(math.acos(math.cos(math.radians(op.Lead or 0.0)) * math.cos(math.radians(op.Tilt or 0.0))))
+        d_rpm = P.ball_eff_d(d, ap, beta)
+        rpm_note = (f"；转速按球头有效直径 Ø{d_rpm:.2f} 定（倾角 {beta:.1f}°、切深 {ap:g} mm"
+                    f"{'' if given else '，切深没给，按缺省值'}）")
+        need = 1000 * op.Vc / (math.pi * d_rpm)
+        if need > float(mach["max_rpm"]) + 1e-6:
+            rpm_note += (f"；要 {need:.0f} rpm 超过机床最高转速 {float(mach['max_rpm']):.0f}，按最高转速，"
+                         f"实际切削速度只有 {math.pi * d_rpm * float(mach['max_rpm']) / 1000:.0f} m/min")
+    rpm = P.spindle_rpm(op.Vc, d_rpm, float(mach["max_rpm"]))
     f = P.mill_feed(op.Feed, z_teeth, rpm)
     shape = job.Model.Shape
     z_top = _js(job, "PartData", {}).get("z_top", 0.0)
     shift = np.array([0.0, 0.0, -z_top])                         # 模型坐标 → 工件坐标（Z0 在零件顶面）
     subs = [s_ for _o, ss in op.Geometry for s_ in (ss if isinstance(ss, (list, tuple)) else [ss])]
     lead_dir = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0]}.get((op.LeadDir or "").strip().lower())
-    segs, note = [], ""
+    segs, note = [], rpm_note
     parts, dist = [], None                       # 曲面多轴精加工开了避碰才有（让开奇异点后再查一遍，书 22 章②）
     if op.OpKind == "swarf5":
         left = 0.0

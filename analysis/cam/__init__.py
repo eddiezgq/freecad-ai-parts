@@ -74,7 +74,7 @@ DEFAULT_CUT = {
     "drill": {"vc": 20.0, "f": 0.12},
     "groove": {"vc": 80.0, "f": 0.05},
     "thread": {"vc": 60.0},
-    "lathe_drill": {"vc": 20.0, "f": 0.1, "peck": 0.0},
+    "lathe_drill": {"vc": 20.0, "f": 0.1},          # 不写 peck：孔深 > 3 倍径按 1 倍径啄钻，与铣床同（书 9 章⑤）
     "bore": {"vc": 100.0, "f": 0.15, "ap": 1.0, "f_finish": 0.08},
     "face_groove": {"vc": 80.0, "f": 0.04},
     "part": {"vc": 80.0, "f": 0.05},
@@ -692,7 +692,7 @@ def _deflection_items(setup, L, d) -> list:
              "text": f"悬伸 {L:g} mm 精车让刀估约 {delta:.3f} mm，直径差约 {2 * delta:.3f} mm{note}（悬臂梁估算，ADR-0178）"}]
 
 
-def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, d_grip=None):
+def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, d_grip=None, side=None):
     """整机仿真设置里写了 chuck {jaw_len, jaw_d}：每次装夹的卡爪夹持长度取 min(jaw_len, 这次没车的毛坯长度 − 2)。
     卡爪转起来扫过的是毛坯外面的一圈（毛坯外径 ~ jaw_d），按 ±X 两侧各一个长方体包住（刀架在哪一侧都查得到）；
     卡盘体是毛坯左端以外的圆柱。钻头、镗刀在毛坯里面，不会碰到卡爪。夹不到 3 mm 报错。"""
@@ -709,8 +709,14 @@ def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, 
         return setup
     jl = min(float(ch["jaw_len"]), free)
     checks += _grip_checks(setup, stock_len, jl, stock_d if d_grip is None else d_grip)
+    if side == "left":                        # 调头夹的是第一次装夹车好的右端：夹在外螺纹上会压伤牙形（书 1 章④、31 章⑥）
+        for th in setup.get("threads") or []:
+            if not th.get("internal") and float(th["z_start"]) > -jl + 1e-9:
+                checks.append({"line": None, "level": "warn",
+                               "text": f"调头装夹卡爪夹在外螺纹上（零件 Z0 ~ Z{-jl:g} 与螺纹 Z{float(th['z_start']):g} ~ Z{float(th['z_end']):g} 重叠）："
+                                       "会压伤牙形，用软爪、包铜皮或调换两次装夹的顺序"})
     z_left = -stock_len
-    rj, rs = float(ch["jaw_d"]) / 2, stock_d / 2
+    rj, rs = float(ch["jaw_d"]) / 2, (stock_d if d_grip is None else d_grip) / 2   # 卡爪内面按实际夹的直径放（书 1 章④）
     if info is not None:                      # 装夹图用（ADR-0106 Q6a）：卡爪从 z_left 起夹 jaw_len
         info.update({"jaw_len": jl, "jaw_d": float(ch["jaw_d"]), "z_left": z_left})
     jaws = [{"id": "jaws", "name": "卡爪", "box_mm": [rs, -rj, z_left, rj, rj, z_left + jl]},
@@ -893,8 +899,10 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "drill":
         depth = float(b.get("drill_depth") or -inner[-1][0])
         rpm = P.spindle_rpm(c["vc"], dd, max_rpm)
+        pk = c.get("peck")                         # 没写啄钻量：孔深 > 3 倍径按 1 倍径啄钻（与铣床钻孔同，书 9 章⑤）；写 0 表示不啄
+        pk = (round(dd, 3) if depth > 3 * dd else 0.0) if pk is None else float(pk)
         return {"op": {"tool": {"n": 5, "name": f"麻花钻 Ø{dd:g}", "d": dd}, "spindle": {"rpm": round(rpm)},
-                       "moves": P.lathe_drill(depth, dd, c["f"], c.get("peck", 0.0)), "title": "钻孔"},
+                       "moves": P.lathe_drill(depth, dd, c["f"], pk), "title": "钻孔"},
                 "tools": {5: {"kind": "drill", "d": dd}}, "target": {}}
     return {"op": {"tool": {"n": 6, "name": "镗刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm},
                    "moves": P.turn_bore(inner, dd, c["ap"], c["f"], c.get("allow_r", 0.3), f_finish=c.get("f_finish"),
@@ -1738,7 +1746,7 @@ def _turn(setup, mach):
             twin_progs.append({**prog, "ops": _with_live(prog["ops"], live)})
             twin_parsed.append(parsed)
         elif live:                               # 车铣中心：车削之后接动力刀工序，整段按车铣算（ADR-0106 C2b 界面）
-            cs = _with_chuck(setup, slen, reach, checks, stock_d, clamp, mach, d_grip=_grip_d(setup, ctx, sc))
+            cs = _with_chuck(setup, slen, reach, checks, stock_d, clamp, mach, d_grip=_grip_d(setup, ctx, sc), side=sc["side"])
             if twin:                             # 双主轴（ADR-0106 F4）：右端连铣削一起仿真，正式程序在接料后合成一个，这里不单独出
                 cs = {**cs, "post": None}
             _live_join(setup, mach, prog, live, stock, tools_sim, cs, out)
@@ -1756,7 +1764,7 @@ def _turn(setup, mach):
                     mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
                     _msim(sb, mb, parsed, g, stock, [], out, withhold=True)
             else:
-                _msim(_with_chuck(setup, slen, reach, checks, stock_d, clamp, mach, d_grip=_grip_d(setup, ctx, sc)), mach, parsed, g, stock, [], out, withhold=True)
+                _msim(_with_chuck(setup, slen, reach, checks, stock_d, clamp, mach, d_grip=_grip_d(setup, ctx, sc), side=sc["side"]), mach, parsed, g, stock, [], out, withhold=True)
             if twin and side == "right":
                 _twin_transfer_checks(setup, mach, twin, prog, parsed, _with_chuck(setup, slen, reach, [], stock_d, None, mach), out)
             if twin:
@@ -2265,7 +2273,8 @@ def _millturn(setup, mach):
             mill_tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"])}
         else:
             turn_tools[int(t["n"])] = {"kind": t.get("kind", "turn"), **({"w": float(t["w"])} if t.get("w") else {}),
-                                       **({"nose_r": float(t["nose_r"])} if t.get("nose_r") else {})}
+                                       **({"nose_r": float(t["nose_r"])} if t.get("nose_r") else {}),
+                                       **({"tip": int(t["tip"])} if t.get("tip") else {})}
     if setup.get("turn_tools"):                  # 车削作业带过来的车削刀（刀尖圆弧等，ADR-0106 C2b 界面）
         turn_tools = {int(k): v for k, v in setup["turn_tools"].items()}
     if MM.b_axis(mach["model"]) is not None:     # B 轴车铣中心（ADR-0106 C4a）：车削按刀长写机床位置，铣削先 B 定位（轴向 90°、径向 0°）

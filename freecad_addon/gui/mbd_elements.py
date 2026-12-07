@@ -26,7 +26,7 @@ def _fmt(p):
 class FunctionEditor(QtWidgets.QDialog):
     """函数编辑器（对标 Adams Function Builder，对标表 1.15）：模板、可用变量、表达式检查、按分析时长画预览"""
 
-    def __init__(self, parent=None, text="", t_end=1.0, variables=(), unit=""):
+    def __init__(self, parent=None, text="", t_end=1.0, variables=(), unit="", initial=None):
         super().__init__(parent)
         self.setWindowTitle(T("函数编辑器"))
         self.variables, self.t_end, self.unit = list(variables), float(t_end), unit
@@ -50,6 +50,13 @@ class FunctionEditor(QtWidgets.QDialog):
         if self.plot is not None:
             lay.addWidget(self.plot)
         lay.addWidget(self.check)
+        self.v0 = None
+        if initial is not None:                                  # 加速度驱动（ADR-0186）：t = 0 的速度
+            row = QtWidgets.QHBoxLayout()
+            row.addWidget(QtWidgets.QLabel(T("初速度（t = 0，°/s 或 mm/s）")))
+            self.v0 = QtWidgets.QLineEdit(f"{float(initial):.6g}")
+            row.addWidget(self.v0, 1)
+            lay.addLayout(row)
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
         bb.accepted.connect(self._accept)
         bb.rejected.connect(self.reject)
@@ -117,8 +124,17 @@ class FunctionEditor(QtWidgets.QDialog):
         return not bad
 
     def _accept(self):
+        if self.v0 is not None:
+            try:
+                float(self.v0.text())
+            except ValueError:
+                self.check.setText(T("初速度要是数字"))
+                return
         if self.preview():
             self.accept()
+
+    def initial_velocity(self) -> float:
+        return float(self.v0.text()) if self.v0 is not None else 0.0
 
     def text(self) -> str:
         return self.edit.text().strip()
@@ -189,12 +205,15 @@ class SpringDialog(_Form):
 
 
 class ForceDialog(_Form):
-    """力（对标表 1.10）：作用点、方向（选中的边或 x/y/z）、大小（数或函数，函数编辑器）；地面坐标系"""
+    """力 / 力矩（对标表 1.10）：作用点、方向（选中的边或 x/y/z）、大小（数或函数，函数编辑器）；
+    方向在地面系里不变，或随零件转（0.7.6，模型文件 frame = body）。kind = "torque" 时是力矩：方向是转轴（右手定则）"""
 
-    def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=(), magnitude=None):
-        super().__init__(parent, "加力" if magnitude is None else "改力")
-        self.eid, self.at, self.t_end, self.variables = eid, at, t_end, list(variables)
-        self.row("作用点", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
+    def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=(), magnitude=None, kind="force",
+                 body_fixed=False):
+        torque = kind == "torque"
+        super().__init__(parent, ("加力矩" if magnitude is None else "改力矩") if torque else ("加力" if magnitude is None else "改力"))
+        self.eid, self.at, self.t_end, self.variables, self.kind = eid, at, t_end, list(variables), kind
+        self.row("零件" if torque else "作用点", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
         d = direction or [0.0, 0.0, -1.0]
         box = QtWidgets.QHBoxLayout()
         self.dx, self.dy, self.dz = (QtWidgets.QLineEdit(f"{v:.6g}") for v in d)
@@ -202,19 +221,23 @@ class ForceDialog(_Form):
             box.addWidget(w)
         wrap = QtWidgets.QWidget()
         wrap.setLayout(box)
-        self.row("方向 x y z（地面系）", wrap)
+        self.row("转轴方向 x y z（右手定则）" if torque else "方向 x y z（地面系）", wrap)
+        self.body_fixed = QtWidgets.QCheckBox(T("方向随零件转"))
+        self.body_fixed.setChecked(bool(body_fixed))
+        self.body_fixed.setToolTip(T("不勾：方向在地面系里不变；勾上：方向跟着零件一起转（上面填的是装配好时的方向）"))
+        self.row("坐标系", self.body_fixed)
         mrow = QtWidgets.QHBoxLayout()
-        self.mag = QtWidgets.QLineEdit("100" if magnitude is None else str(magnitude))
+        self.mag = QtWidgets.QLineEdit(("10" if torque else "100") if magnitude is None else str(magnitude))
         fbtn = QtWidgets.QPushButton(T("函数…"))
         fbtn.clicked.connect(lambda *_: self.edit_function())
         mrow.addWidget(self.mag, 1)
         mrow.addWidget(fbtn)
         wrap2 = QtWidgets.QWidget()
         wrap2.setLayout(mrow)
-        self.row("大小 N（数或函数）", wrap2)
+        self.row("大小 N·m（数或函数）" if torque else "大小 N（数或函数）", wrap2)
 
     def edit_function(self):
-        dlg = FunctionEditor(self, self.mag.text(), self.t_end, self.variables, "N")
+        dlg = FunctionEditor(self, self.mag.text(), self.t_end, self.variables, "N·m" if self.kind == "torque" else "N")
         if dlg.exec():
             self.mag.setText(dlg.text())
 
@@ -236,7 +259,11 @@ class ForceDialog(_Form):
             except Exception as exc:
                 raise ValueError(f"大小的表达式有错：{exc}") from exc
             comps = [0.0 if abs(x) < 1e-15 else f"({src})*({x:.12g})" for x in d]
-        return {"id": self.eid, "type": "force", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": "ground",
+        frame = "body" if self.body_fixed.isChecked() else "ground"
+        if self.kind == "torque":
+            return {"id": self.eid, "type": "torque", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": frame,
+                    "tx_n_m": comps[0], "ty_n_m": comps[1], "tz_n_m": comps[2]}
+        return {"id": self.eid, "type": "force", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": frame,
                 "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]}
 
 
@@ -266,6 +293,97 @@ class ContactDialog(_Form):
         return {"id": self.eid, "type": "contact", "part_i": self.pi, "part_j": self.pj, "stiffness_n_per_mm": k,
                 "exponent": e, "damping_n_s_per_mm": _num(self.c, "阻尼", 0.0), "penetration_mm": d,
                 "friction": _num(self.mu, "摩擦系数", 0.0)}
+
+
+BUSHING_ROWS = (("stiffness_n_per_mm", "平移刚度 N/mm（x y z）", "平移刚度", 1000.0),
+                ("damping_n_s_per_mm", "平移阻尼 N·s/mm（x y z）", "平移阻尼", 0.0),
+                ("rot_stiffness_n_m_per_deg", "转动刚度 N·m/°（x y z）", "转动刚度", 10.0),
+                ("rot_damping_n_m_s_per_deg", "转动阻尼 N·m·s/°（x y z）", "转动阻尼", 0.0),
+                ("preload_n", "预载力 N（x y z）", "预载力", 0.0), ("preload_n_m", "预载力矩 N·m（x y z）", "预载力矩", 0.0))
+
+
+class BushingDialog(_Form):
+    """衬套（问渠 CAD 0.7.6，对标 Adams 1.12 Bushing）：零件 j（选的点所在零件）通过一点和零件 i（缺省机架）相连，
+    六个方向的刚度、阻尼、预载，分量沿装配好时的地面坐标轴（模型文件 bushing，schema 已有）"""
+
+    def __init__(self, parent, eid, at, bodies, values=None):
+        super().__init__(parent, "加衬套" if values is None else "改衬套")
+        self.eid, self.at = eid, at
+        v = values or {}
+        self.row("位置（零件 j）", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
+        self.other = QtWidgets.QComboBox()
+        self.other.addItem(T("机架"), "ground")
+        for bid, label in bodies:
+            if bid != at["body"]:
+                self.other.addItem(label, bid)
+        k = self.other.findData(v.get("body_i", "ground"))
+        self.other.setCurrentIndex(max(0, k))
+        self.other.setEnabled(values is None)
+        self.row("连到零件 i", self.other)
+        self.edits = {}
+        for key, label, _name, d in BUSHING_ROWS:
+            box = QtWidgets.QHBoxLayout()
+            ws = [QtWidgets.QLineEdit(f"{x:.6g}") for x in v.get(key, [d, d, d])]
+            for w in ws:
+                w.setMaximumWidth(75)                                   # 三格并排，英文标签长也不超 600 px
+                box.addWidget(w)
+            box.setContentsMargins(0, 0, 0, 0)
+            wrap = QtWidgets.QWidget()
+            wrap.setLayout(box)
+            self.row(label, wrap)
+            self.edits[key] = ws
+        hint = QtWidgets.QLabel(T("分量沿装配好时的地面坐标轴；力 = −刚度 × 位移 − 阻尼 × 速度 + 预载，转动按小转角。"
+                                  "三个方向可以不同（如发动机悬置）"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        out = {"id": self.eid, "type": "bushing", "body_i": self.other.currentData(), "body_j": self.at["body"],
+               "point_mm": list(self.at["point_mm"])}
+        for key, _label, name, _d in BUSHING_ROWS:
+            lo = None if key.startswith("preload") else 0.0
+            out[key] = [_num(w, name, lo) for w in self.edits[key]]
+        if not any(out["stiffness_n_per_mm"]) and not any(out["rot_stiffness_n_m_per_deg"]):
+            raise ValueError("刚度不能全是 0")
+        return out
+
+
+class TorsionDialog(_Form):
+    """扭簧（问渠 CAD 0.7.6，对标 Adams 1.11 Torsion Spring）：挂在一个转动副上（两零件、轴、中心都取这个运动副），
+    刚度 N·m/°、阻尼 N·m·s/°、自由角 °、预载 N·m。力矩 = −k·(θ − θ₀) − c·ω + 预载，θ 是零件 j 相对 i 绕轴的转角
+    （模型文件 rotational_spring_damper，schema 已有）"""
+
+    def __init__(self, parent, eid, joints, values=None):
+        super().__init__(parent, "加扭簧" if values is None else "改扭簧")
+        self.eid, self.joints = eid, list(joints)
+        v = values or {}
+        self.joint = QtWidgets.QComboBox()
+        for j in self.joints:
+            self.joint.addItem(T("{}（{} ↔ {}）").format(j["id"], j["body_i"], j["body_j"]), j["id"])
+        self.joint.setEnabled(values is None and len(self.joints) > 1)
+        self.row("挂在转动副上", self.joint)
+        self.k = self.row("刚度 N·m/°", QtWidgets.QLineEdit(f"{v.get('stiffness_n_m_per_deg', 0.1):.6g}"))
+        self.c = self.row("阻尼 N·m·s/°", QtWidgets.QLineEdit(f"{v.get('damping_n_m_s_per_deg', 0):.6g}"))
+        self.a0 = self.row("自由角 °", QtWidgets.QLineEdit(f"{v.get('free_angle_deg', 0):.6g}"))
+        self.pre = self.row("预载 N·m", QtWidgets.QLineEdit(f"{v.get('preload_n_m', 0):.6g}"))
+        hint = QtWidgets.QLabel(T("力矩 = −刚度 ×（转角 − 自由角）− 阻尼 × 角速度 + 预载；转角是零件 j 相对 i 绕运动副轴转过的角，"
+                                  "装配好时为 0，右手定则为正"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        if not self.joints:
+            raise ValueError("装配体里没有转动副：扭簧要挂在转动副上")
+        j = self.joints[max(0, self.joint.currentIndex())]
+        k = _num(self.k, "刚度", 0.0)
+        if k <= 0:
+            raise ValueError("刚度要大于 0")
+        return {"id": self.eid, "type": "rotational_spring_damper", "body_i": j["body_i"], "body_j": j["body_j"],
+                "axis": list(j["axis"]), "point_mm": list(j["point_mm"]), "stiffness_n_m_per_deg": k,
+                "damping_n_m_s_per_deg": _num(self.c, "阻尼", 0.0), "free_angle_deg": _num(self.a0, "自由角"),
+                "preload_n_m": _num(self.pre, "预载")}
 
 
 class FrictionDialog(_Form):
@@ -357,7 +475,20 @@ def describe(e) -> tuple[str, str]:
         return T("弹簧阻尼"), (f"{e['body_i']} ↔ {e['body_j']}，k = {e['stiffness_n_per_mm']:g} N/mm，c = {e.get('damping_n_s_per_mm', 0):g}，"
                                f"L₀ = {e.get('free_length_mm', 0):g} mm，预载 {e.get('preload_n', 0):g} N")
     if e["type"] == "force":
-        return T("力"), f"{e['body']} {_fmt(e['point_mm'])}：Fx = {e['fx_n']}，Fy = {e['fy_n']}，Fz = {e['fz_n']} N"
+        return T("力"), (T("{} {}：Fx = {}，Fy = {}，Fz = {} N").format(e["body"], _fmt(e["point_mm"]), e["fx_n"], e["fy_n"], e["fz_n"])
+                         + (T("，随零件转") if e.get("frame") == "body" else ""))
+    if e["type"] == "bushing":
+        k = e.get("stiffness_n_per_mm", [0, 0, 0])
+        kr = e.get("rot_stiffness_n_m_per_deg", [0, 0, 0])
+        return T("衬套"), T("{} ↔ {} {}，k = {:g} / {:g} / {:g} N/mm，kr = {:g} / {:g} / {:g} N·m/°").format(
+            e["body_i"], e["body_j"], _fmt(e["point_mm"]), *k, *kr)
+    if e["type"] == "rotational_spring_damper":
+        return T("扭簧"), T("{} ↔ {}，k = {:g} N·m/°，c = {:g}，θ₀ = {:g}°，预载 {:g} N·m").format(
+            e["body_i"], e["body_j"], e["stiffness_n_m_per_deg"], e.get("damping_n_m_s_per_deg", 0), e.get("free_angle_deg", 0),
+            e.get("preload_n_m", 0))
+    if e["type"] == "torque":
+        return T("力矩"), (T("{}：Tx = {}，Ty = {}，Tz = {} N·m").format(e["body"], e["tx_n_m"], e["ty_n_m"], e["tz_n_m"])
+                          + (T("，随零件转") if e.get("frame") == "body" else ""))
     if e["type"] == "contact":
         c = e["contact"]
         return T("接触"), (f"{e['geometries'][0]['body']} ↔ {e['geometries'][1]['body']}，k = {c['stiffness_n_per_mm']:g}，"
@@ -418,15 +549,40 @@ def edit_object(obj) -> bool:
         obj.Document.openTransaction(T("改弹簧"))
         obj.Stiffness, obj.Damping = e["stiffness_n_per_mm"], e["damping_n_s_per_mm"]
         obj.FreeLength, obj.Preload = e["free_length_mm"], e["preload_n"]
-    elif obj.ElementType == "force":
+    elif obj.ElementType in ("force", "torque"):
         d = obj.Direction
-        dlg = ForceDialog(parent, obj.ElementId, a, [d.x, d.y, d.z], t_end, _variables(obj), obj.Magnitude)
+        dlg = ForceDialog(parent, obj.ElementId, a, [d.x, d.y, d.z], t_end, _variables(obj), obj.Magnitude, obj.ElementType,
+                          getattr(obj, "BodyFixed", False))
         if not dlg.exec() or not dlg.result_element:
             return True
         e = dlg.result_element
-        mag, direction = MD._split_force([e["fx_n"], e["fy_n"], e["fz_n"]])
-        obj.Document.openTransaction(T("改力"))
+        keys = ("tx_n_m", "ty_n_m", "tz_n_m") if obj.ElementType == "torque" else ("fx_n", "fy_n", "fz_n")
+        mag, direction = MD._split_force([e[k] for k in keys])
+        obj.Document.openTransaction(T("改力矩") if obj.ElementType == "torque" else T("改力"))
         obj.Direction, obj.Magnitude = App.Vector(*direction), mag
+        obj.BodyFixed = e["frame"] == "body"
+    elif obj.ElementType == "bushing":
+        vals = {key: list(getattr(obj, prop)) for prop, key in MD.BUSHING_KEYS}
+        at = {"name": b["name"], "body": "", "point_mm": list(pi)}
+        vals["body_i"] = "i" if obj.PartI is not None else "ground"
+        dlg = BushingDialog(parent, obj.ElementId, at, [("i", a["name"])] if obj.PartI is not None else [], vals)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改衬套"))
+        for prop, key in MD.BUSHING_KEYS:
+            setattr(obj, prop, App.Vector(*e[key]))
+    elif obj.ElementType == "rotational_spring_damper":
+        here = {"id": obj.ElementId, "body_i": a["name"], "body_j": b["name"], "axis": [0, 0, 1], "point_mm": [0, 0, 0]}
+        dlg = TorsionDialog(parent, obj.ElementId, [here], {"stiffness_n_m_per_deg": obj.RotStiffness,
+                                                            "damping_n_m_s_per_deg": obj.RotDamping,
+                                                            "free_angle_deg": obj.FreeAngle, "preload_n_m": obj.RotPreload})
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改扭簧"))
+        obj.RotStiffness, obj.RotDamping = e["stiffness_n_m_per_deg"], e["damping_n_m_s_per_deg"]
+        obj.FreeAngle, obj.RotPreload = e["free_angle_deg"], e["preload_n_m"]
     elif obj.ElementType == "contact":
         dlg = ContactDialog(parent, obj.ElementId, obj.PartI, obj.PartJ, {"stiffness_n_per_mm": obj.Stiffness, "exponent": obj.Exponent,
                                                                           "damping_n_s_per_mm": obj.Damping,
