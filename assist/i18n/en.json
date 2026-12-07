@@ -32,7 +32,6 @@
 "加弹簧…": "Add spring…",
 "加测量…": "Add measure…",
 "已经有叫 {} 的力元或测量": "There is already an element or measure called {}",
-"给选中行的运动副写位移函数（函数编辑器：模板、检查、曲线预览）": "Write a displacement function for the selected joint (function editor: templates, check, curve preview)",
 "重力大小要是数字（m/s²）": "Gravity must be a number (m/s²)",
 "先写表达式或选模板": "Write an expression or pick a template",
 "函数编辑器": "Function editor",
@@ -5710,5 +5709,10 @@
 "转动刚度": "rotational stiffness",
 "转动阻尼": "rotational damping",
 "预载力": "preload force",
-"预载力矩": "preload torque"
+"预载力矩": "preload torque",
+"加速度函数（°/s² 或 mm/s²，积分两次；初速度在“函数…”里填）": "Acceleration function (°/s² or mm/s², integrated twice; enter the initial speed in “Function…”)",
+"速度函数（°/s 或 mm/s，积分成位移）": "Velocity function (°/s or mm/s, integrated to displacement)",
+"给选中行的运动副写位移、速度或加速度函数（函数编辑器：模板、检查、曲线预览；加速度函数还填初速度）": "Write a displacement, velocity or acceleration function for the joint in the selected row (function editor: templates, check, curve preview; an acceleration function also takes the initial speed)",
+"初速度要是数字": "The initial speed must be a number",
+"初速度（t = 0，°/s 或 mm/s）": "Initial speed (t = 0, °/s or mm/s)"
 }

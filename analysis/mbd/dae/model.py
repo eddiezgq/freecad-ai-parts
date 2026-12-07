@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 from analysis.mbd.dae.expr import ExprError, Spline
-from analysis.mbd.dae.system import Body, Coord, Row, System, fn_of, frame_from_axis
+from analysis.mbd.dae.system import Body, Coord, Row, System, fn_of, frame_from_axis, integrated_fn
 
 MM = 1e-3
 DEG = math.pi / 180
@@ -244,6 +244,8 @@ def build(model: dict, base_dir=None) -> System:
             if "speed" in mo:
                 v = float(mo["speed"]) * (RPM / DEG if dof == "rotation" else 1.0)   # 换成 °/s 或 mm/s
                 fn = fn_of(f"{v!r}*time", scale)
+            elif mo.get("kind", "displacement") != "displacement":       # ADR-0186：速度 / 加速度函数，积分成位移
+                fn = integrated_fn(mo["function"], scale, mo["kind"], float(mo.get("initial_velocity", 0.0)), splines)
             else:
                 fn = fn_of(mo["function"], scale, (), splines)
                 if abs(fn(0.0)) > 1e-9:

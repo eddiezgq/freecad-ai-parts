@@ -1314,3 +1314,39 @@ def test_ui_bushing_static_deflection_each_direction(gui):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_ui_velocity_and_acceleration_drives(gui):
+    """0.7.6 第 6 步（对标 Adams 1.9，ADR-0186）：驱动表选“速度函数”“加速度函数”（加初速度），
+    竖轴钢盘的转角对上积分：ω = 360·t °/s → θ = 180·t²；α = 360 °/s²、初速度 90 °/s → θ = 90·t + 180·t²（差 < 1e-6°）"""
+    import FreeCAD as App
+    import numpy as np
+    import Part
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = _hinged_doc("drv_kinds", Part.makeCylinder(50, 10, App.Vector(0, 0, -5)), [0, 0, 1])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        jid = panel.revolute_joints()[0]["id"]
+        bid = panel.model["bodies"][0]["id"]
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("1")
+        panel.steps.setText("20")
+        for kind, value, v0, exact in (("velocity", "360*time", None, lambda t: 180 * t * t),
+                                       ("acceleration", "360", 90.0, lambda t: 90 * t + 180 * t * t)):
+            assert panel.set_drive(jid, kind, value, v0)
+            drives, _ = panel.settings()
+            assert drives == [{"joint": jid, "kind": kind, "value": value, **({"v0": v0} if v0 else {})}]
+            assert panel.compute() is True
+            _pump(gui, lambda: not panel.busy)
+            assert panel.data is not None, panel.status.text()
+            e = np.array(panel.data["bodies"][bid]["euler_parameters"])
+            th = np.degrees(np.unwrap(2 * np.arctan2(e[:, 3], e[:, 0])))
+            t = np.array(panel.data["times_s"])
+            assert np.max(np.abs(np.abs(th) - exact(t))) < 1e-6, kind
+            panel.restore()
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)

@@ -1094,6 +1094,51 @@ def fn_of(src, scale, variables=(), splines=None):
     return f
 
 
+def integrated_fn(src, scale, kind, v0=0.0, splines=None):
+    """ADR-0186：速度 / 加速度驱动 → 与 fn_of 相同接口的位移射流函数（SI）。
+    velocity：F = ∫₀ᵗ v，F′ = v，F″ = v′；acceleration：F = v₀·t + ∫₀ᵗ (t − s)·a(s) ds，F′ = v₀ + ∫₀ᵗ a，F″ = a。
+    积分用自适应高斯（quad，相对误差 1e-10），按时刻缓存（积分器反复取同一时刻）"""
+    from scipy.integrate import quad
+
+    e = compile_expr(src, (), splines)
+    cache = {}
+
+    def q(fun, t):
+        if t == 0.0:
+            return 0.0
+        import warnings
+
+        with warnings.catch_warnings():               # 积分值接近 0 时（如正弦整周）quad 报舍入告警，结果照样准
+            warnings.simplefilter("ignore")
+            return quad(fun, 0.0, t, epsabs=1e-11, epsrel=1e-10, limit=400)[0]
+
+    def parts(t):
+        """(F, F′, F″)，对外单位（°、° / s …）"""
+        hit = cache.get(t)
+        if hit is not None:
+            return hit
+        g, gd, _ = e.jet(t)
+        if kind == "velocity":
+            out = (q(e, t), g, gd)
+        else:
+            i0 = q(e, t)
+            i1 = q(lambda s: s * e(s), t)
+            out = (v0 * t + t * i0 - i1, v0 + i0, g)
+        if len(cache) > 20000:
+            cache.clear()
+        cache[t] = out
+        return out
+
+    def f(tj, env=None):
+        if isinstance(tj, Jet):
+            F, d, dd = parts(float(tj.v))
+            return Jet(scale * F, scale * d * tj.d, scale * (dd * tj.d ** 2 + d * tj.dd))
+        return scale * parts(float(tj))[0]
+
+    f.expr = lambda t, env=None: parts(float(t))[0]
+    return f
+
+
 # ---------------------------------------------------------------- 0.7.3 性能第二轮：驱动行、联动行由点积行合成
 def _derive(r, base):
     """(本行用到的虚拟行在 virt 里的下标, 新增的虚拟行)；有柔性节点或不认识的行返回 None（照旧逐行算）"""

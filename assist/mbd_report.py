@@ -276,6 +276,13 @@ def _drive_jets(mo, t):
     if "speed" in mo:
         v = mo["speed"] * (6.0 if mo["dof"] == "rotation" else 1.0)
         return v * t, np.full_like(t, v), np.zeros_like(t)
+    if mo.get("kind", "displacement") != "displacement":            # ADR-0186：速度 / 加速度函数，积分后的位移射流
+        from analysis.mbd.dae.expr import Jet
+        from analysis.mbd.dae.system import integrated_fn
+
+        g = integrated_fn(mo["function"], 1.0, mo["kind"], float(mo.get("initial_velocity", 0.0)))
+        js = np.array([[j.v, j.d, j.dd] for j in (g(Jet(float(x), 1.0, 0.0)) for x in t)])
+        return js[:, 0], js[:, 1], js[:, 2]
     from analysis.mbd.dae.expr import compile_expr
     f = compile_expr(mo["function"])
     js = np.array([f.jet(float(x)) for x in t])          # 每个时刻 (值, 一阶导, 二阶导)
