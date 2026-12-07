@@ -3,7 +3,7 @@
  "id": "EX-VMC",
  "name": "示例立式加工中心（虚构）",
  "example": true,
- "source": "虚构示例（搬自问渠数字工厂第 13 轮的教学示意值）",
+ "source": "虚构示例（搬自问渠数字工厂第 13 轮的教学示意值）；床身、滑座、立柱、主轴滑枕外形为 2026-12-06 补的虚构示意（ADR-0185），不是哪台真机的尺寸",
  "kind": "mill",
  "controller": {
   "family": "fanuc",
@@ -100,6 +100,62 @@
     ],
     "r": 90
    },
+   "role": "spindle_head"
+  },
+  {
+   "id": "bed",
+   "name": "床身",
+   "attached_to": "base",
+   "box_mm": [
+    -700,
+    -600,
+    -560,
+    700,
+    700,
+    -170
+   ],
+   "role": "bed"
+  },
+  {
+   "id": "saddle",
+   "name": "滑座",
+   "attached_to": "X",
+   "box_mm": [
+    -360,
+    -300,
+    -165,
+    360,
+    300,
+    -62
+   ],
+   "role": "other"
+  },
+  {
+   "id": "column",
+   "name": "立柱",
+   "attached_to": "base",
+   "box_mm": [
+    -350,
+    560,
+    -560,
+    350,
+    900,
+    1300
+   ],
+   "role": "column"
+  },
+  {
+   "id": "ram",
+   "name": "主轴滑枕",
+   "attached_to": "Z",
+   "box_mm": [
+    -150,
+    100,
+    600,
+    150,
+    555,
+    950
+   ],
    "role": "spindle_head"
   }
  ]
