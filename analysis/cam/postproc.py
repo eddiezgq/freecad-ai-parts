@@ -177,7 +177,8 @@ def _lathe(prog, machine, sim_res, post, dialect):
     max_rpm = float(machine["max_rpm"])
     L: list[str] = []
     sie = dialect == "siemens"
-    use_cycles = bool(prog.get("cycles")) and dialect in ("fanuc", "gsk") and _fmt()["turn_cycles"]   # 西门子 CYCLE95 / 97 还没做
+    use_cycles = bool(prog.get("cycles")) and dialect in ("fanuc", "gsk", "siemens") and _fmt()["turn_cycles"]   # 西门子只出 CYCLE95（ADR-0190）
+    c95: dict = {}                                    # 西门子 CYCLE95 的轮廓段：轮廓 → 标号序号
     g71_blocks: dict = {}
     nblock = [100]
     if sie:
@@ -245,7 +246,18 @@ def _lathe(prog, machine, sim_res, post, dialect):
         moves = op["moves"]
         i = 0
         while i < len(moves):
-            if i in segs and (segs[i]["type"] != "G70" or _blocks_key(segs[i]) in g71_blocks):
+            if i in segs and sie and segs[i]["type"] == "CYCLE95":
+                seg = segs[i]
+                if first:
+                    L.append("M8")
+                    first = False
+                L.append(_cycle95_line(seg, c95))
+                last = next(m for m in reversed(moves[seg["i0"]:seg["i1"]]) if m["t"] in ("rapid", "feed"))
+                pos = {"x": last["x"], "z": last["z"]}
+                mode, last_f = None, None
+                i = seg["i1"]
+                continue
+            if i in segs and not sie and segs[i]["type"] in ("G71", "G70", "G76") and (segs[i]["type"] != "G70" or _blocks_key(segs[i]) in g71_blocks):
                 seg = segs[i]
                 if first:
                     L.append("M08")
@@ -285,7 +297,74 @@ def _lathe(prog, machine, sim_res, post, dialect):
             L.append(" ".join(w))
         L += [f"G0 X{num(hx)} Z{num(hz)} M9", "M5"] if sie else [f"G00 X{num(hx)} Z{num(hz)} M09", "M05"]
     L += ["M30"] if sie else ["M30", "%"]
+    for cont, k in c95.items():                       # CYCLE95 的轮廓写在 M30 之后、两个标号之间（Cycles 手册 §4.5 例 2）
+        L += [f"KTR{k}A:", f"G1 X{num(cont[0][1])} Z{num(cont[0][0])}"] + [f"X{num(d)} Z{num(z)}" for z, d in cont[1:]] + [f"KTR{k}E:"]
     return "\n".join(x for x in L if x) + "\n"
+
+
+def _c95_sections(text):
+    """取出 M30 之后标号 KTRnA: … KTRnE: 之间的 CYCLE95 轮廓（ADR-0190），返回 ({n: [(z, d), …]}, 去掉这些段的程序)"""
+    sec, keep, cur = {}, [], None
+    for ln in text.split("\n"):
+        s = ln.split(";")[0].strip()
+        ma = re.fullmatch(r"KTR(\d+)A:", s)
+        if ma:
+            cur = int(ma.group(1))
+            sec[cur] = []
+            continue
+        if cur is not None:
+            if re.fullmatch(rf"KTR{cur}E:", s):
+                cur = None
+                continue
+            x = re.search(r"\bX([-+]?\d+(?:\.\d*)?)", s)
+            z = re.search(r"\bZ([-+]?\d+(?:\.\d*)?)", s)
+            if not (x and z) or not re.fullmatch(r"(G1 )?X[-+]?\d+(?:\.\d*)? Z[-+]?\d+(?:\.\d*)?", s):
+                raise ReleaseError(f"CYCLE95 轮廓段只认问渠写的 G1 X Z 直线：{s}")
+            sec[cur].append((float(z.group(1)), float(x.group(1))))
+            continue
+        keep.append(ln)
+    if cur is not None:
+        raise ReleaseError(f"CYCLE95 轮廓段 KTR{cur}A: 没有结束标号")
+    return sec, "\n".join(keep)
+
+
+def _cycle95_back(args, sections, cur_xy, tool, noses, line):
+    """CYCLE95 一行 → FANUC 写法的直线段（与中间格式用同一个 paths.cycle95_rough / finish 展开）。只认问渠写的那种参数"""
+    from analysis.cam import paths as P
+
+    if len(args) != 14 or args[2:4] != ["0", "0"] or args[9:11] != ["0", "0"] or args[12:] != ["1", "2"] or args[8] not in ("1", "5"):
+        raise ReleaseError(f"CYCLE95 回读只认问渠写的参数（FALZ = FALX = 0、不断屑、_GMODE = 1、_DMODE = 2、VARI 1 / 5）：{line}")
+    mk = re.fullmatch(r'"KTR(\d+)A:KTR\1E"', args[0])
+    if not mk or int(mk.group(1)) not in sections:
+        raise ReleaseError(f"CYCLE95 的轮廓标号找不到：{line}")
+    if noses is None or tool not in noses:
+        raise ReleaseError(f"回读 CYCLE95 要 T{tool} 的刀尖圆弧半径（相当于机床 D 号里的值）")
+    if cur_xy[0] is None or cur_xy[2] is None:
+        raise ReleaseError(f"CYCLE95 前没有起点（X、Z）：{line}")
+    cont = sections[int(mk.group(1))]
+    mid, fal, ff1, ff3, vrt = (float(args[i]) for i in (1, 4, 5, 7, 11))
+    x0, z0 = cur_xy[0], cur_xy[2]
+    if args[8] == "1":
+        mv = P.cycle95_rough(cont, noses[tool], fal, x0, z0, mid, vrt, ff1)
+    else:
+        mv = P.cycle95_finish(cont, noses[tool], fal, x0, z0, ff3)
+    out = []
+    for m in mv:
+        if m["t"] == "rapid":
+            out.append(f"G00 X{num(m['x'])} Z{num(m['z'])}")
+        else:
+            out.append(f"G01 X{num(m['x'])} Z{num(m['z'])} F{fnum(m['f'], 3)}")
+    return out, (mv[-1]["x"], mv[-1]["z"])
+
+
+def _cycle95_line(seg, c95):
+    """西门子 CYCLE95 一行（ADR-0190；Job Planning 08/2018 §20.1.28 的 14 个参数）：NPP 写本程序里的标号段，
+    MID 按半径（_GMODE = 1），余量只用沿轮廓的 FAL，_DMODE = 2（循环内 G18）"""
+    key = tuple(seg["contour"])
+    k = c95.setdefault(key, len(c95) + 1)
+    a = [f'"KTR{k}A:KTR{k}E"', num(seg["mid"]), "0", "0", num(seg["fal"]), fnum(seg["f"], 3), fnum(seg["f"], 3),
+         fnum(seg["f_fin"], 3), str(seg["vari"]), "0", "0", num(seg["vrt"]), "1", "2"]
+    return f"CYCLE95({', '.join(a)})"
 
 
 TWIN_KEYS = ("sync_on", "sync_off", "sub_clamp", "sub_unclamp", "sub_select", "main_select", "sub_offset")
@@ -1000,9 +1079,20 @@ def tag(i: int) -> str:
     return f"(#L{i})"
 
 
-def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> str:
+def noses_of(prog) -> dict:
+    """程序里各把车刀的刀尖圆弧半径 {刀号: rε}（西门子 CYCLE95 回读要用，相当于机床 D 号里的刀尖半径，ADR-0190）"""
+    out = {}
+    for op in (prog or {}).get("ops", []):
+        for seg in op.get("cycles") or []:
+            if seg.get("type") == "CYCLE95" and op.get("tool"):
+                out[int(op["tool"]["n"])] = float(seg.get("nose_r", 0.0))
+    return out
+
+
+def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, noses: dict | None = None) -> str:
     """把程序换回 FANUC 写法，交给 sim.parse 回读（验证后处理与中间格式一致）：先按配置还原（子程序展开、华中程序头），
-    西门子再换写法；ISO 家族其余原样。tags：每行末尾记原程序行号（tag）"""
+    西门子再换写法；ISO 家族其余原样。tags：每行末尾记原程序行号（tag）。
+    noses：车刀刀尖半径 {刀号: rε}，西门子 CYCLE95 按它展开（ADR-0190）"""
     post = posts().get(controller)
     fam = post["family"] if post else controller
     if fam == "heidenhain":
@@ -1030,6 +1120,7 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> 
         text = postcfg.expand(text, postcfg.resolved({"family": fam}))
     if fam in postcfg.ISO:
         return text
+    sections, text = _c95_sections(text)
     out = ["%", "O0001"]
     lims = None
     trafo = None
@@ -1079,6 +1170,12 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False) -> 
             if args[0] == "1":
                 out += ["G91 G28 Z0.0", "G90"]
             out += [f"G68.2 X{v[4]:g} Y{v[5]:g} Z{v[6]:g} I{i:.9f} J{j:.9f} K{k:.9f}", "G53.1"]
+            continue
+        m95 = re.fullmatch(r"CYCLE95\((.*)\)", line)
+        if m95:                                  # 西门子毛坯切削循环（ADR-0190）→ 按同一套规则展开成直线段
+            lines, end = _cycle95_back([x.strip() for x in m95.group(1).split(",")], sections, cur_xy, cur_tool, noses, line)
+            out += lines
+            cur_xy[0], cur_xy[2] = end
             continue
         mcy = re.fullmatch(r"(CYCLE8[13])\((.*)\)", line)
         if mcy:                                  # 西门子钻孔循环（ADR-0106 F2）→ FANUC G98 G81 / G83（只认问渠写的那种参数，别的不猜）

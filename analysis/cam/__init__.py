@@ -217,6 +217,18 @@ def _msim(setup, mach, parsed, gcode, stock, extra, prog, withhold, expect_d=Non
         prog["checks"].append({"line": None, "level": "error", "text": "整机仿真不通过，程序没有输出（改好再算）"})
 
 
+def _siemens_turn_cycles(setup) -> bool:
+    """选的后处理是西门子、配置里车削循环开着（ADR-0190）"""
+    ctl = setup.get("post")
+    if not ctl:
+        return False
+    try:
+        pc = postproc.posts().get(ctl)
+    except postcfg.PostConfigError:
+        return False
+    return bool(pc and pc["family"] == "siemens" and pc["lathe"] and postcfg.resolved(pc["cfg"])["cycles"]["turn"])
+
+
 def _sim_gcode(prog, mach, setup):
     """仿真用的程序：post.post 的 FANUC 写法；选了后处理时加上配置里会动机床的换刀前后动作、选择停（与正式程序一致，ADR-0106 Q5a）；
     配置打开圆弧时，铣削按与正式程序同一个拟合写圆弧（ADR-0180）"""
@@ -403,7 +415,7 @@ def _release(setup, mach, prog, out):
     prog["measured_tools"] = out.get("measured_tools") or []        # 按实测刀径出的程序：程序头写明（ADR-0162 T9）
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
-        back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach))
+        back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach), noses=postproc.noses_of(prog))
         fam_ = (postproc.posts().get(ctl) or {}).get("family", ctl)
         if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO):
             raise postproc.ReleaseError("后处理出的程序回读后与整机仿真用的刀路不一致，不输出")
@@ -417,6 +429,11 @@ def _release(setup, mach, prog, out):
     if prog.get("cycles") and ctl in ("fanuc", "gsk") and any(op.get("cycles") for op in prog["ops"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了固定循环（G71 / G70 / G76）：仿真按问渠的展开规则走，数控系统实际的分层、退刀可能略有不同，首件单段确认"})
+    if re.search(r"^CYCLE95\(", rel["text"], re.MULTILINE):
+        out["checks"].append({"line": None, "level": "warn",
+                              "text": "程序里用了西门子毛坯切削循环 CYCLE95：仿真按 Cycles 手册 §4.5 的动作顺序展开（每刀切深平均分、车到轮廓后沿轮廓回到上一层），"
+                                      "循环内部的起点、安全距离手册没给数，按作业的安全距离、退刀量算；余量只用沿轮廓的 FAL（轴向余量取径向的值）；"
+                                      "刀尖半径按刀具库，机床 D 号里要填同一个值；首件单段确认"})
     if re.search(r"^CYCLE83\(", rel["text"], re.MULTILINE):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了西门子深孔钻循环 CYCLE83：按手册最后两刀平均分（仿真按每刀 Q、最后剩多少钻多少算），"
@@ -542,6 +559,11 @@ def turn_context(setup, mach):
             sides.pop()
     return {"segs": segs, "prof": prof, "total": total, "stock_d": stock_d, "e": e,
             "allow": float(setup.get("finish_allow_mm", 0.5)), "max_rpm": max_rpm, "sides": sides}
+
+
+def _c95_contour(tgt):
+    """CYCLE95 程序里写的轮廓（ADR-0190）：零件轮廓 [(z, d), …]，按程序的 3 位小数舍入（展开、回读都用舍入后的数）"""
+    return [(float(post.num(z)), float(post.num(d))) for z, d in P.simplify(tgt)]
 
 
 def _g7x_blocks(tgt, nose_r, z0):
@@ -806,7 +828,15 @@ def turn_build_op(ctx, sc, spec, c):
                P.turn_face(stock_d, e, max(min(c["ap"], 2.0), 0.2), c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"])]
               if e > 1e-3 else [])                     # face：车端面这几步（B 轴车削可另转一个 B，书 5 章①）
         op = {"tool": {"n": 1, "name": "外圆粗车刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm}, "moves": mv, "title": "粗车"}
-        if c.get("cycles"):                        # G71：精车轮廓（按精车刀补偿）偏移余量，按 G71 的规则分层
+        if c.get("cycle95"):                       # 西门子 CYCLE95 粗车（ADR-0190）：程序里写零件轮廓，循环按本刀刀尖半径补偿、沿轮廓留 FAL
+            cont, x0, z0 = _c95_contour(tgt), float(post.num(stock_d)), float(post.num(hz["clear"]))
+            mid, fal, vrt = float(post.num(c["ap"])), float(post.num(c.get("allow_r", ctx["allow"]))), float(post.num(hz["retract"]))
+            mv += [{"t": "comment", "text": f"CYCLE95 分层粗车（每层 ap≤{mid:g}，沿轮廓留余量 {fal:g}）"}, {"t": "rapid", "x": x0, "z": z0}]
+            i0 = len(mv)
+            mv += P.cycle95_rough(cont, c.get("nose_r", 0.0), fal, x0, z0, mid, vrt, c["f"])
+            op["cycles"] = [{"type": "CYCLE95", "vari": 1, "i0": i0, "i1": len(mv), "x0": x0, "z0": z0, "mid": mid, "fal": fal,
+                             "vrt": vrt, "f": c["f"], "f_fin": c.get("finish_f", c["f"]), "contour": cont, "nose_r": c.get("nose_r", 0.0)}]
+        elif c.get("cycles"):                      # G71：精车轮廓（按精车刀补偿）偏移余量，按 G71 的规则分层
             blocks = _g7x_blocks(tgt, c.get("finish_nose", 0.0), hz["clear"])
             allow_r, allow_z = c.get("allow_r", ctx["allow"]), c.get("allow_z", 0.1)
             mv += [{"t": "comment", "text": f"G71 分层粗车（每层 ap={c['ap']:g}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"},
@@ -823,7 +853,15 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "finish":
         hz = _heights(c)
         op = {"tool": {"n": 2, "name": "外圆精车刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm}, "title": "精车"}
-        if c.get("cycles"):                        # G70：沿 G71 那段的精车轮廓走一遍
+        if c.get("cycle95"):                       # 西门子 CYCLE95 精车（VARI 5，ADR-0190）
+            cont, x0, z0 = _c95_contour(tgt), float(post.num(stock_d)), float(post.num(hz["clear"]))
+            fal = float(post.num(c.get("fal", 0.0)))
+            mv = [{"t": "comment", "text": "CYCLE95 精车轮廓（循环按刀尖圆弧补偿）"}, {"t": "rapid", "x": x0, "z": z0}]
+            mv += P.cycle95_finish(cont, c.get("nose_r", 0.0), fal, x0, z0, c["f"])
+            op["cycles"] = [{"type": "CYCLE95", "vari": 5, "i0": 2, "i1": len(mv), "x0": x0, "z0": z0, "mid": float(post.num(c["ap"])) if c.get("ap") else 1.0,
+                             "fal": fal, "vrt": float(post.num(hz["retract"])), "f": c["f"], "f_fin": c["f"], "contour": cont,
+                             "nose_r": c.get("nose_r", 0.0)}]
+        elif c.get("cycles"):                      # G70：沿 G71 那段的精车轮廓走一遍
             blocks = _g7x_blocks(tgt, c.get("nose_r", 0.0), hz["clear"])
             mv = [{"t": "comment", "text": f"G70 精车轮廓（刀尖圆弧 R{c.get('nose_r', 0.0):g} 已补偿）"},
                   {"t": "rapid", "x": stock_d, "z": hz["clear"]}]
@@ -1454,7 +1492,7 @@ def _twin_finish(setup, mach, twin, progs_in, outs):
                                         "fingerprint": "+".join(x["fingerprint"] for x in st)}
     try:
         rel = postproc.render_twin(pr, pl, twin, mach, ctl, sim_res)
-        back = [m for m in sim.parse(postproc.to_fanuc(rel["text"], ctl, True), mach)["moves"] if not m.get("home")]
+        back = [m for m in sim.parse(postproc.to_fanuc(rel["text"], ctl, True, noses={**postproc.noses_of(pr), **postproc.noses_of(pl)}), mach)["moves"] if not m.get("home")]
         want = [m for g in (r["gcode"], _mirror_z(_sub_side_gcode(setup, mach, twin, pl, lf))) for m in sim.parse(g, mach)["moves"] if not m.get("home")]
         if len(back) != len(want) or any(x["t"] != y["t"] or max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) >= 1e-3
                                           for x, y in zip(back, want, strict=True)):
@@ -1565,7 +1603,8 @@ def _channels_finish(setup, mach, mach2, twin, ctx, progs_in, outs, parsed_lr):
     try:
         rels = postproc.render_channels(pr, pl, twin, mach, mach2, ctl, sim_res)
         for rel, g, m_, what in ((rels[0], r["gcode"], mach, "通道 1"), (rels[1], _mirror_z(lf["gcode"]), mach2, "通道 2")):
-            back = [x for x in sim.parse(postproc.to_fanuc(postproc.strip_waits(rel["text"], ctl), ctl, True), m_)["moves"] if not x.get("home")]
+            back = [x for x in sim.parse(postproc.to_fanuc(postproc.strip_waits(rel["text"], ctl), ctl, True,
+                                                     noses={**postproc.noses_of(pr), **postproc.noses_of(pl)}), m_)["moves"] if not x.get("home")]
             want = [x for x in sim.parse(g, m_)["moves"] if not x.get("home")]
             if len(back) != len(want) or any(x["t"] != y["t"] or max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) >= 1e-3
                                               for x, y in zip(back, want, strict=True)):
@@ -1629,6 +1668,7 @@ def _turn(setup, mach):
         fin = next((cut_of(sp) for sp in specs if sp["kind"] == "finish"), None)
         pre = turn_profile_checks(sc, specs, cut_of, cyc)
         cyc_outer = cyc and P.profile_type(tgt) == 1           # 二型轮廓不出 G71 / G70（书 6 章①）
+        c95 = cyc_outer and _siemens_turn_cycles(setup)          # 西门子：粗、精车出 CYCLE95（ADR-0190）
         for spec in specs:
             c = cut_of(spec)
             if (cyc_outer or spec["kind"] == "thread") and cyc and spec["kind"] in ("rough", "finish", "thread"):
@@ -1636,6 +1676,8 @@ def _turn(setup, mach):
                 if spec["kind"] == "rough":
                     c["finish_nose"] = (fin or c).get("nose_r", 0.0)
                     c["finish_f"] = (fin or c)["f"]
+                if c95 and spec["kind"] in ("rough", "finish"):
+                    c["cycle95"] = True
             b = turn_build_op(ctx, sc, spec, c)
             if twin and side == "left" and b["op"]["spindle"].get("max_rpm") is not None:   # 副主轴的最高转速
                 b["op"]["spindle"] = {**b["op"]["spindle"], "max_rpm": min(float(b["op"]["spindle"]["max_rpm"]), float(sub["max_rpm"]))}

@@ -51,7 +51,7 @@ def test_siemens_foreign_cycle_parameters_are_not_guessed(bad):
                    "error", "error")
 
 
-def test_siemens_turn_cycles_still_refused(posts_dir):  # noqa: F811
-    """车削循环（CYCLE95 / 952）还没做：配置打开 cycles.turn 不列出，problems() 点名"""
+def test_siemens_turn_cycles_allowed(posts_dir):  # noqa: F811
+    """车削循环 CYCLE95 做了（ADR-0190）：配置打开 cycles.turn 照常列出，problems() 不再点名"""
     posts_dir("s-turn", family="siemens", cycles={"turn": True, "drill": True})
-    assert "s-turn" not in postproc.posts() and any("CYCLE95" in p for p in postcfg.problems())
+    assert "s-turn" in postproc.posts() and not any("CYCLE95" in p for p in postcfg.problems())
