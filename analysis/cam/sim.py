@@ -28,7 +28,7 @@ WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 # G61 / G64 准停与连续、G05.1 / G08 预读、G15 取消极坐标）
 G_KNOWN = {0, 1, 2, 3, 4, 5.1, 8, 15, 17, 18, 19, 20, 21, 28, 32, 33, 40, 41, 42, 43, 49, 54, 54.1, 55, 56, 57, 58, 59,
            61, 64, 80, 81, 82, 83, 84, 90, 91, 94, 95, 96, 97, 98, 99}
-G_KNOWN_MILL = {43.4, 53.1, 68.2, 69, 73, 74, 85, 86, 89}          # 铣床另认：五轴 / 倾斜面、G73 / G74 / G85 / G86 / G89 钻镗循环
+G_KNOWN_MILL = {43.4, 53.1, 68.2, 69, 73, 74, 85, 86, 89, 93}          # 铣床另认：五轴 / 倾斜面、G73 / G74 / G85 / G86 / G89 钻镗循环
 G_KNOWN_LATHE = {7.1, 12.1, 13.1, 50, 70, 71, 76,                  # 车床另认：车铣插补、G50、G70 / G71 / G76 复合循环；
                  43.4, 43.7}   # B 轴车铣的刀具补偿（配置 millturn.b_tool_comp，ADR-0120）：程序点已按 B 角、刀长换回刀尖，不再动
 # 不认的码里几个常见的，说清楚是什么、为什么不可信；非模态的（只管这一段）读完不影响后面的运动方式
@@ -43,10 +43,9 @@ G_UNKNOWN_TEXT = {
     68: "G68 坐标旋转：仿真不转，之后到 G69 的刀路按没旋转算，没核对",
     51: "G51 比例缩放 / 镜像：仿真不缩放，之后的刀路没核对",
     16: "G16 极坐标编程：仿真按直角坐标读，之后的刀路没核对",
-    93: "G93 反比时间进给：F 的意思变了，之后的时间与进给没核对",
 }
 G_NONMODAL = {10, 52, 92, 53, 31, 65, 27, 30}      # 只管这一段：不认它，后面的段照常按原来的运动方式读
-G_XFORM = {68, 51, 16, 51.1, 93}                     # 模态的坐标变换 / 进给方式：这一行不是移动；后面的段按名义读（已报未知）
+G_XFORM = {68, 51, 16, 51.1}                     # 模态的坐标变换 / 进给方式：这一行不是移动；后面的段按名义读（已报未知）
 G_MOTION = {0, 1, 2, 3, 32, 33, 73, 74, 76, 81, 82, 83, 84, 85, 86, 87, 88, 89}   # 同一组（01 / 09）：一段写两个就冲突
 ARC_SAG_MM = 0.001                                   # 仿真读圆弧：拆成的直线段弦高不超过它（ADR-0180）
 DWELL_P_MS = 1000.0                                  # FANUC：G04 / G82 / G89 的 P 是毫秒（不带小数点）
@@ -148,7 +147,7 @@ def parse(text, m):
                     pieces.append((p0, p1, (p1[0] / r, p1[1] / r, 0.0)))
                 da, db = a0[0], b0[0]
                 kw = {**kw, "cyl": (float(st["mt"][1]), b0[1] - a0[1])}   # 圆柱插补：进给按 G7.1 给的参考半径上的展开路程（书 23 章②）
-            moves.append(dict(t=t, a=(da, 0.0, a0[2]), b=(db, 0.0, b0[2]), line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"],
+            moves.append(dict(t=t, a=(da, 0.0, a0[2]), b=(db, 0.0, b0[2]), line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], inv=st.get("inv", False),
                               css=None, rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False), cool=st.get("cool", False),
                               wcs=st.get("wcs"), tlo=st.get("tlo"), mill=_mill_kind(st["mt"]),
                               pieces=pieces, **kw))
@@ -188,7 +187,7 @@ def parse(text, m):
                 aw, bw = a, b
             if st.pop("stop_next", False):
                 kw = {**kw, "stop_before": True}
-            moves.append(dict(t=t, a=aw, b=bw, line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], css=st["css"],
+            moves.append(dict(t=t, a=aw, b=bw, line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], inv=st.get("inv", False), css=st["css"],
                               rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False),
                               cool=st.get("cool", False), wcs=st.get("wcs"), tlo=st.get("tlo"), **kw))
         st["pos"] = list(b_mach)
@@ -277,10 +276,15 @@ def parse(text, m):
                 st["css"] = None
                 if "S" in w:
                     st["rpm"] = w["S"]
+            elif gg == 93:                           # 反比时间进给（ADR-0188，书 20 章④）：F 是 1 / 段时间（1/min），每段都要写 F
+                st["inv"] = True
+                st["per_rev"] = False
             elif gg == 94:
                 st["per_rev"] = False
+                st["inv"] = False
             elif gg == 95:
                 st["per_rev"] = True
+                st["inv"] = False
             elif gg == 98:
                 if lathe:
                     st["per_rev"] = False
@@ -523,7 +527,8 @@ def parse(text, m):
                 cur = (tuple(float(v) for v in tip - off), tuple(float(v) for v in ax), {r: q[r] for r in rb})
                 if prev is not None:
                     moves.append({"t": "rapid" if st["motion"] == 0 else "feed", "a": prev[0], "b": cur[0], "line": ln, "tool": st["tool"],
-                                  "f": st["f"], "per_rev": False, "css": None, "rpm": st["rpm"], "smax": st["smax"], "spin": st["spin"],
+                                  "f": st["f"], "per_rev": False, "inv": st.get("inv", False), "inv_k": k,
+                                  "css": None, "rpm": st["rpm"], "smax": st["smax"], "spin": st["spin"],
                                   "axis": prev[1], "axis_b": cur[1], "rot_a": prev[2], "rot_b": cur[2], "nonrtcp": True})
                 prev = cur
             st["pos"], st["rot"] = tgt, rb
@@ -752,6 +757,8 @@ def _rpm(mv, x_diam, m):
 def move_time(mv, m, lathe):
     """一段的时间（秒）。快移各轴同时走，取最慢的轴；切削按进给速度，每转进给按当时转速（G96 时随直径变）分段积分。
     车铣的铣削段（极坐标、圆柱插补）按工件坐标里的路程算：快移取最慢的直线轴，切削按每分进给（每转进给时乘主轴转速）"""
+    if mv.get("inv") and mv["t"] != "rapid":       # G93：这一段用时 1 / F 分钟，与路程无关
+        return 60.0 / max(mv["f"], 1e-9) / mv.get("inv_k", 1)   # 非 RTCP 回读把一段拆成 k 小段，各占 1/k
     if mv.get("pieces"):
         L = sum(math.dist(p0, p1) for p0, p1, _w in mv["pieces"])
         if mv.get("cyl") and mv["t"] != "rapid":   # 圆柱插补的 F 是参考半径 r 处展开面上的速度：路程按 r·ΔC 算，不按刀尖半径（书 23 章②）

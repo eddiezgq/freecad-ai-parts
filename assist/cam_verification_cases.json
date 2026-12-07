@@ -3122,6 +3122,26 @@
     "en": "Grid linked to the comparison tolerance"
    },
    "source": "书 25 章⑥ / book ch. 25 item 6"
+  },
+  {
+   "id": "CAM-356",
+   "test": "tests/test_cam_g93_0188.py::test_inverse_time_feed_blocks_and_time",
+   "category": "time",
+   "title": {
+    "zh": "G93 段时间合计等于刀尖路程 / 进给",
+    "en": "G93 block times sum to tip path / feed"
+   },
+   "source": "书 20 章④ / book ch. 20 item 4"
+  },
+  {
+   "id": "CAM-357",
+   "test": "tests/test_cam_g93_0188.py::test_sim_reads_g93_time",
+   "category": "time",
+   "title": {
+    "zh": "仿真读 G93 段时间",
+    "en": "Simulation reads G93 block time"
+   },
+   "source": "书 20 章④ / book ch. 20 item 4"
   }
  ]
 }

@@ -68,3 +68,4 @@
 ## 实施记录
 
 - 第一节（2026-12-07）：`tools._range_item` 条目带 `limit`、`value`、`margin`，`check_cutting(..., guard=)` 三值判定；`power.check` 的条目带 `limit`、`value`、`margin`，各项可带 `guard_kw`、`guard_nm`，带了不按 80% 提醒。作业可写 `compare_tol_mm`：车削网格取 min(0.02, T/2)，铣削高度图、FreeCAD 三维比对的 dexel 网格比 T/2 粗时报一条未知“采样点之间没下结论”（`analysis.cam.resolution_unknown`）。第 3 条的逐点误差界没有做成逐读数加减：高度图与 dexel 在采样点上的读数是精确的（射线端点是刀具扫掠的精确交点），误差只在采样点之间，所以按“网格分辨不了公差就整体报未知”落实，不把采样点上的错误降成未知。标准题 `tests/test_cam_adr0188_checks.py`。
+- 第三节 G93（2026-12-07）：`post.nonrtcp_lines(..., inv=)` 按后处理文件 `dialect.inverse_time` 写 G93 / G94，每段 F = 刀尖进给 / 刀尖路程；仿真认 G93（段时间 1/F 分钟），回读比对按等效刀尖进给 F·L 比；后处理文件没写时出程序照写刀尖进给并提示。西门子的后处理文件也收 `dialect.inverse_time`（只收这一项）。**内置的后处理文件都没填**：各家手册的章节号本窗口核对不了（不编），按手册填上即生效。标准题 `tests/test_cam_g93_0188.py`。

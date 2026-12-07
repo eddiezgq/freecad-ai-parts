@@ -281,10 +281,13 @@ def simul5_lines(op, machine, safe) -> list[str]:
     return L
 
 
-def nonrtcp_lines(op, machine, mvs, rots, dialect, h=None, fmt=None, ffmt=None) -> list[str]:
+def nonrtcp_lines(op, machine, mvs, rots, dialect, h=None, fmt=None, ffmt=None, inv=None) -> list[str]:
     """五轴联动、机床没开刀尖跟随（ADR-0106 C3c-2）：写机床各轴位置（按刀长、工件零点在机床坐标里的位置逐点逆解；
     机床直线插补时刀尖走弯超过 0.01 mm 就插点）。不加长度补偿，G54 要设为 0；换刀长、换装夹要重出程序（程序头写明）。
-    dialect：fanuc / siemens / heidenhain（h 是海德汉的数字写法）"""
+    dialect：fanuc / siemens / heidenhain（h 是海德汉的数字写法）。
+    inv（ADR-0188，书 20 章④）：后处理文件的 inverse_time {"on", "off"}；给了就按反比时间进给写切削段：
+    每段 F = 刀尖进给 / 刀尖路程（1/min，即 1 / 段时间），每段都写 F；刀尖不动的段（只转回转轴）沿用上一段的 F；
+    第一段切削前写 on，结束写 off。海德汉不用（没有反比时间进给）"""
     from analysis.cam import fiveaxis as FA
 
     model = machine.get("model") or {}
@@ -305,8 +308,12 @@ def nonrtcp_lines(op, machine, mvs, rots, dialect, h=None, fmt=None, ffmt=None) 
     else:
         L = [f"({note})", "G49", "G91 G28 Z0.0", "G90", f"G00 {rot0}"]
     prev, mode, last_f = {}, None, None
+    inv = None if kl else inv
+    inv_on, last_tip, inv_f = False, None, None
     for k, (q, _tip, _w, i) in enumerate(pts):
         mv = mvs[i]
+        seg = math.dist(_tip, last_tip) if last_tip is not None else 0.0
+        last_tip = _tip
         w = []
         for a in order:
             if a in q and (a not in prev or abs(prev[a] - q[a]) > 5e-4):
@@ -315,15 +322,26 @@ def nonrtcp_lines(op, machine, mvs, rots, dialect, h=None, fmt=None, ffmt=None) 
         if not w:
             continue
         fw = ""
-        if mv["t"] == "feed" and mv.get("f") != last_f:
+        if inv and mv["t"] == "feed":
+            if seg > 1e-4:
+                inv_f = float(mv["f"]) / seg
+            if inv_f is None:                        # 第一段就只转回转轴：按 1 mm 的刀尖路程算，保守地慢
+                inv_f = float(mv["f"])
+            fw = ffmt(inv_f, 3) if ffmt else num(inv_f, 3)
+        elif mv["t"] == "feed" and mv.get("f") != last_f:
             fw = ffmt(mv["f"], 1) if ffmt else num(mv["f"], 1)
             last_f = mv["f"]
         if kl:
             L.append(" ".join(f"L {' '.join(w)} R0 {'FMAX' if mv['t'] == 'rapid' else (f'F{fw}' if fw else '')}".split()))
             continue
         g = ("G0" if sie else "G00") if mv["t"] == "rapid" else ("G1" if sie else "G01")
+        if inv and mv["t"] == "feed" and not inv_on:
+            L.append(inv["on"])
+            inv_on = True
         L.append(" ".join(([g] if g != mode else []) + w + ([f"F{fw}"] if fw else [])))
         mode = g
+    if inv_on:
+        L.append(inv["off"])
     if kl:
         L += ["M140 MB MAX", "M9", "M5"]
     elif sie:

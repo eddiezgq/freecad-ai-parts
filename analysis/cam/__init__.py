@@ -286,7 +286,7 @@ def _same_move(x, y, has):
 
 def _same_feed(x, y):
     """进给差不超过 1%（或 0.0051：每转进给的末位）"""
-    fx, fy = float(x.get("f") or 0), float(y.get("f") or 0)
+    fx, fy = float(x.get("f_eq") or x.get("f") or 0), float(y.get("f_eq") or y.get("f") or 0)
     return abs(fx - fy) <= max(0.01 * abs(fx), 0.0051)
 
 
@@ -299,6 +299,14 @@ def _same_path(a_text, b_text, mach, iso=False):
     pb = [m for m in sim.parse(b_text, mach)["moves"] if not m.get("home")]
     if len(pa) != len(pb) or (iso and _no_point(b_text) > _no_point(a_text)):
         return False
+    for ms in (pa, pb):                             # G93 段（ADR-0188）：换成等效刀尖进给 F·L（L 是这一行的刀尖路程），与每分进给比
+        blk: dict = {}
+        for m in ms:
+            if m.get("inv") and m["t"] != "rapid":
+                blk[m["line"]] = blk.get(m["line"], 0.0) + math.dist(m["a"], m["b"])
+        for m in ms:
+            if m.get("inv") and m["t"] != "rapid":
+                m["f_eq"] = float(m["f"]) * blk[m["line"]]
     pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
     has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])" + pat, b_text)}
     return all(_same_move(x, y, has) for x, y in zip(pa, pb, strict=True))
@@ -2109,6 +2117,7 @@ def _program(setup, mach):
         tnames.setdefault(int(t["n"]), {k: t[k] for k in ("name", "flutes", "tip_angle_deg") if t.get(k) is not None})
     mach = _with_home_z(mach, setup.get("machine_sim") or {})
     s5 = [op for op in ops if op.get("simul5")]
+    nr_notes: list[dict] = []
     if s5 and not ((mach.get("model") or {}).get("features") or {}).get("rtcp"):
         # 机床没开刀尖跟随：五轴联动写机床各轴位置（ADR-0106 C3c-2），要刀长和工件零点在机床坐标里的位置
         cfg = setup.get("machine_sim") or {}
@@ -2123,6 +2132,15 @@ def _program(setup, mach):
                                  f"machine_sim 里要写 T{t} 的 length_mm 和 work_offset_mm")
             nr[t] = {"L": float(Lt), "off": [float(v) for v in (cfg.get("work_offset_mm") or [0, 0, 0])]}
         mach = {**mach, "nonrtcp": nr}
+        try:
+            pc_ = postproc.posts().get(setup.get("post")) if setup.get("post") else None
+        except postcfg.PostConfigError:
+            pc_ = None
+        inv_ = (postcfg.resolved(pc_["cfg"]).get("dialect") or {}).get("inverse_time") if pc_ else None
+        if not inv_:                                  # ADR-0188（书 20 章④）：没有反比时间进给，F 照写刀尖进给
+            nr_notes.append({"line": None, "level": "warn",
+                             "text": "非 RTCP 五轴程序：后处理文件没写反比时间进给（G93），F 照写刀尖进给——回转轴转得多的段，"
+                                     "数控系统按机床轴合成速度走，刀尖实际进给会偏离 F；在后处理文件 dialect.inverse_time 按手册填上就改用 G93"})
         prog = {**prog, "ops": [dict(op, _nonrtcp=nr[int(op["tool"]["n"])]) if op.get("simul5") else op for op in ops]}
         ops = prog["ops"]
     stock = setup.get("stock") or {}
@@ -2141,7 +2159,7 @@ def _program(setup, mach):
     except _FA.FiveAxisError as exc:                  # 五轴联动：刀轴机床达不到、回转轴超程
         raise SetupError(f"五轴联动刀路：{exc}") from exc
     parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除

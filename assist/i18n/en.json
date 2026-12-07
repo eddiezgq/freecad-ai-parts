@@ -4104,7 +4104,6 @@
 "G66 模态宏程序调用：之后每段的动作由宏定，这些段没仿真": "G66 modal macro call: later blocks move as the macro defines; these blocks were not simulated",
 "G68 坐标旋转：仿真不转，之后到 G69 的刀路按没旋转算，没核对": "G68 coordinate rotation: the simulation does not rotate; the tool path up to G69 is read unrotated and not verified",
 "G92（铣床：设定坐标系；车床：螺纹切削循环）读不了：这一段没仿真，之后的刀路没核对": "G92 (mill: set coordinate system; lathe: threading cycle) cannot be read: this block was not simulated and the later tool path is not verified",
-"G93 反比时间进给：F 的意思变了，之后的时间与进给没核对": "G93 inverse time feed: F has a different meaning; later times and feeds are not verified",
 "G{} 平面的圆弧：仿真按 XY 平面算，这一段刀路不可信": "Arc in the G{} plane: the simulation computes it in the XY plane; this tool path is not reliable",
 "T{} 没给刀具（tools）：这把刀的 {} 段走刀按外圆车刀仿真，之后的快移撞料、切深都不可信": "T{} not given in tools: its {} moves were simulated as an OD turning tool; later rapid collisions and depths of cut are not reliable",
 "T{} 没给刀具（tools）：这把刀的 {} 段走刀没仿真，之后的快移撞料、切深都不可信": "T{} not given in tools: its {} moves were not simulated; later rapid collisions and depths of cut are not reliable",
@@ -5768,5 +5767,7 @@
 "{}：扭矩要 {} ± {} N·m，跨在主轴最大扭矩 {} N·m 上，没下结论（ADR-0188）": "{}: needs {} ± {} N·m, straddling the spindle maximum torque {} N·m; no verdict (ADR-0188)",
 "{}：要 {} ± {} kW，跨在主电机 {} kW 上，没下结论（ADR-0188）": "{}: needs {} ± {} kW, straddling the main motor {} kW; no verdict (ADR-0188)",
 "{} {} ± {} {} 跨在刀具样本范围 {} {} 的边上，没下结论（ADR-0188）": "{} {} ± {} {} straddles the edge of the catalogue range {} {}; no verdict (ADR-0188)",
-"三维比对的 dexel ": "3D comparison dexel "
+"三维比对的 dexel ": "3D comparison dexel ",
+"三维比对的 dexel ": "3D comparison dexel ",
+"非 RTCP 五轴程序：后处理文件没写反比时间进给（G93），F 照写刀尖进给——回转轴转得多的段，数控系统按机床轴合成速度走，刀尖实际进给会偏离 F；在后处理文件 dialect.inverse_time 按手册填上就改用 G93": "Non-RTCP 5-axis program: the post configuration has no inverse-time feed (G93), so F is the tool-tip feed — on blocks with large rotary motion the control moves at the combined machine-axis speed and the actual tip feed departs from F; fill in dialect.inverse_time from the manual to switch to G93"
 }

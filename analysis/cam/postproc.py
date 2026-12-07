@@ -605,7 +605,7 @@ def _sie_tilt(op, machine=None) -> list[str]:
     return [f'CYCLE800(1,"",0,57,{num(o[0])},{num(o[1])},{num(o[2])},{num(a, 4)},{num(b, 4)},{num(c, 4)},0,0,0,{d},0,0)']
 
 
-def _simul5(op, machine, dialect: str) -> list[str]:
+def _simul5(op, machine, dialect: str, inv=None) -> list[str]:
     """五轴联动（刀尖跟随，ADR-0106 C3a）：退 Z → 转到第一个刀轴 → 开刀尖跟随 → 刀尖工件坐标 + 回转轴角度 → 关 → 退 Z。
     FANUC / 华中 G43.4 … G49；西门子 TRAORI … TRAFOOF；海德汉 FUNCTION TCPM … FUNCTION RESET TCPM（与 M128 / M129 同一功能）"""
     from analysis.cam import fiveaxis as FA
@@ -619,7 +619,8 @@ def _simul5(op, machine, dialect: str) -> list[str]:
                 raise ReleaseError(f"{machine['name']} 没开刀尖跟随（RTCP），非 RTCP 输出要给刀长和工件零点（machine_sim）")
             from analysis.cam import post as _PO
 
-            return _PO.nonrtcp_lines(op, machine, mvs, rots, dialect, h=klartext.hnum if dialect == "heidenhain" else None, fmt=num, ffmt=fnum)
+            return _PO.nonrtcp_lines(op, machine, mvs, rots, dialect, h=klartext.hnum if dialect == "heidenhain" else None, fmt=num, ffmt=fnum,
+                                     inv=inv)
     except FA.FiveAxisError as exc:
         raise ReleaseError(str(exc)) from exc
     t = op["tool"]
@@ -668,6 +669,7 @@ def _simul5(op, machine, dialect: str) -> list[str]:
 
 
 def _mill(prog, machine, sim_res, post, dialect):
+    inv = (postcfg.resolved(post.get("cfg") or {}).get("dialect") or {}).get("inverse_time")   # ADR-0188：非 RTCP 五轴用 G93
     sie = dialect == "siemens"
     max_rpm = float(machine["max_rpm"])
     L: list[str] = []
@@ -690,10 +692,10 @@ def _mill(prog, machine, sim_res, post, dialect):
             raise ReleaseError(f"工序 {k} 转速 {rpm:.0f} 超过机床最高转速 {max_rpm:g}")
         if op.get("simul5"):
             if sie:
-                L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_simul5(op, machine, "siemens")]
+                L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_simul5(op, machine, "siemens", inv)]
             else:
                 L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"T{t['n']} M06", "G54",
-                      f"S{round(rpm)} M03", *_simul5(op, machine, "fanuc")]
+                      f"S{round(rpm)} M03", *_simul5(op, machine, "fanuc", inv)]
             continue
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})
