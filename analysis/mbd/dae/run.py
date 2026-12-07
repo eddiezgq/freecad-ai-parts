@@ -905,6 +905,7 @@ G_MM = 9810.0             # mm/s²
 MAG_G_REL = 0.05          # 重力模长偏离 9810 mm/s² 超过它
 MAG_RANGE = 50.0          # 质心坐标范围 / 运动副点坐标范围超出 [1/50, 50]
 MAG_FAR = 10.0            # 运动副点离两侧构件质心的距离超过各运动副这一距离中位数的倍数
+MAG_FAR_SCALE = 0.1       # 中位数接近 0 时的比较下限：质心坐标范围的这一比例（ADR-0189）
 MAG_GYR = 10.0            # 回转半径超过模型尺度的倍数
 
 
@@ -935,10 +936,16 @@ def _magnitude_check(model):
             far.append((j["id"], min(ds)))
     if len(far) >= 3:
         med = float(np.median([d for _, d in far]))
+        floor = max(med, 1.0, MAG_FAR_SCALE * rc)          # ADR-0189：运动副落在质心上、中位数近 0 时不按 1 mm 比
         for jid, d in far:
-            if d > MAG_FAR * max(med, 1.0):
+            if d <= MAG_FAR * floor:
+                continue
+            if floor > max(med, 1.0):                      # 按机构跨度比的：说跨度，不说中位数的倍数
+                out.append(f"运动副 {jid} 的点离两侧构件质心都有 {d:.4g} mm，超过整台机构的跨度（质心坐标范围 {rc:.4g} mm）："
+                           "检查 point_mm 是否多写或少写了一个 0")
+            else:
                 out.append(f"运动副 {jid} 的点离两侧构件质心 {d:.4g} mm，是各运动副这一距离中位数（{med:.4g} mm）的 "
-                           f"{d / max(med, 1.0):.3g} 倍：检查 point_mm 是否多写或少写了一个 0")
+                           f"{d / floor:.3g} 倍：检查 point_mm 是否多写或少写了一个 0")
     scale = max(rc, rp, float(np.median([d for _, d in far])) if far else 0.0)
     if scale > 0:
         for bid, b in bodies.items():

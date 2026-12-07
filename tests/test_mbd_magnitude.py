@@ -54,3 +54,42 @@ def test_each_mistake_warns(kind, start):
     assert [m for m in msgs if m.startswith(start)], msgs
     assert _mag(data)["status"] == "unknown"
     assert not re.search(r"[一-鿿]", t_block("\n".join(msgs), "en"))
+
+
+def _cardan(uj_point):
+    """ADR-0189：万向节传动轴（两根 Ø20 × 90 mm 钢轴，夹角 30°），两个轴承恰好在两根轴的质心上（距离 0），
+    万向副在两轴交点、离两轴质心 55 mm——0.7.6 录屏里的模型"""
+    import math
+
+    c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
+    inert = {"ixx": 1.1e-5, "iyy": 1.6e-4, "izz": 1.6e-4}
+    return {"format": "mbd-model/1", "name": "万向节", "gravity_mm_s2": [0, 0, -9810],
+            "bodies": [{"id": "s1", "mass_kg": 0.222, "cm_mm": [-55, 0, 0], "inertia_kg_m2": inert},
+                       {"id": "s2", "mass_kg": 0.222, "cm_mm": [55 * c, 55 * s, 0], "inertia_kg_m2": inert}],
+            "joints": [{"id": "b1", "type": "revolute", "body_i": "ground", "body_j": "s1", "point_mm": [-55, 0, 0], "axis": [1, 0, 0]},
+                       {"id": "b2", "type": "revolute", "body_i": "ground", "body_j": "s2", "point_mm": [55 * c, 55 * s, 0],
+                        "axis": [c, s, 0]},
+                       {"id": "u", "type": "universal", "body_i": "s1", "body_j": "s2", "point_mm": uj_point,
+                        "axis_i": [0, 1, 0], "axis_j": [0, 0, 1]}],
+            "requests": [],
+            "analysis": {"type": "dynamic", "end_time_s": 0.01, "output_steps": 2}}
+
+
+def test_joints_on_centres_of_mass_do_not_trip_the_distance_check():
+    """ADR-0189：两个运动副在质心上、中位数为 0，原来按 1 mm 比、离质心 55 mm 的万向副被报“多写一个 0”；按机构跨度比不再误报"""
+    data, msgs = run_model(_cardan([0, 0, 0]))
+    assert not [m for m in msgs if m.startswith("运动副 u 的点")], msgs
+    assert _mag(data)["status"] == "pass"
+
+
+def test_extra_zero_still_caught_when_median_is_zero():
+    """同一模型（两个轴承在轴质心上、中位数为 0）把万向副点多写一个 0：离两轴质心都超过整台机构跨度，照样报。
+    写错的点装不上、算不了，这里直接查建模时的量级关口"""
+    from analysis.mbd.dae.run import _magnitude_check
+
+    ok = _cardan([0, 0, 0])
+    assert not _magnitude_check(ok)
+    bad = _cardan([0, 0, 550])
+    hit = [x for x in _magnitude_check(bad) if x.startswith("运动副 u 的点")]
+    assert hit and "超过整台机构的跨度" in hit[0], hit
+    assert not re.search(r"[一-鿿]", t_block(hit[0], "en"))
