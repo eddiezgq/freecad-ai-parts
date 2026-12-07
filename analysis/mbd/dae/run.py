@@ -905,7 +905,7 @@ G_MM = 9810.0             # mm/s²
 MAG_G_REL = 0.05          # 重力模长偏离 9810 mm/s² 超过它
 MAG_RANGE = 50.0          # 质心坐标范围 / 运动副点坐标范围超出 [1/50, 50]
 MAG_FAR = 10.0            # 运动副点离两侧构件质心的距离超过各运动副这一距离中位数的倍数
-MAG_FAR_SCALE = 0.1       # 中位数接近 0 时的比较下限：质心坐标范围的这一比例（ADR-0188）
+MAG_FAR_SCALE = 0.1       # 中位数接近 0 时的比较下限：质心坐标范围的这一比例（ADR-0189）
 MAG_GYR = 10.0            # 回转半径超过模型尺度的倍数
 
 
@@ -936,7 +936,7 @@ def _magnitude_check(model):
             far.append((j["id"], min(ds)))
     if len(far) >= 3:
         med = float(np.median([d for _, d in far]))
-        floor = max(med, 1.0, MAG_FAR_SCALE * rc)          # ADR-0188：运动副落在质心上、中位数近 0 时不按 1 mm 比
+        floor = max(med, 1.0, MAG_FAR_SCALE * rc)          # ADR-0189：运动副落在质心上、中位数近 0 时不按 1 mm 比
         for jid, d in far:
             if d <= MAG_FAR * floor:
                 continue

@@ -57,7 +57,7 @@ def test_each_mistake_warns(kind, start):
 
 
 def _cardan(uj_point):
-    """ADR-0188：万向节传动轴（两根 Ø20 × 90 mm 钢轴，夹角 30°），两个轴承恰好在两根轴的质心上（距离 0），
+    """ADR-0189：万向节传动轴（两根 Ø20 × 90 mm 钢轴，夹角 30°），两个轴承恰好在两根轴的质心上（距离 0），
     万向副在两轴交点、离两轴质心 55 mm——0.7.6 录屏里的模型"""
     import math
 
@@ -76,7 +76,7 @@ def _cardan(uj_point):
 
 
 def test_joints_on_centres_of_mass_do_not_trip_the_distance_check():
-    """ADR-0188：两个运动副在质心上、中位数为 0，原来按 1 mm 比、离质心 55 mm 的万向副被报“多写一个 0”；按机构跨度比不再误报"""
+    """ADR-0189：两个运动副在质心上、中位数为 0，原来按 1 mm 比、离质心 55 mm 的万向副被报“多写一个 0”；按机构跨度比不再误报"""
     data, msgs = run_model(_cardan([0, 0, 0]))
     assert not [m for m in msgs if m.startswith("运动副 u 的点")], msgs
     assert _mag(data)["status"] == "pass"

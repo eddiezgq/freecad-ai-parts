@@ -34,13 +34,13 @@ def test_spot_check_against_catalog_pages():
         ins = BY_ID[tid]["insert"]
         assert (ins["nose_radius_mm"], ins["inscribed_circle_mm"]) == (re_, ic), tid
     c = _cut("TG-CNMG090408E-TM", "P")
-    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 120, "max": 400}, {"min": 0.2, "max": 0.5}, 3)
+    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 150, "max": 300}, {"min": 0.2, "max": 0.5}, 3)   # 各材质交集（书 32 章④）：T9215 150–400 ∩ T9225 120–300
     c = _cut("TG-CNMG090404E-TF", "P")
-    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 80, "max": 400}, {"min": 0.03, "max": 0.15}, 0.5)
+    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 150, "max": 220}, {"min": 0.03, "max": 0.15}, 0.5)   # T9215 150–400 ∩ T9225 120–300 ∩ NS9530 80–220
     c = _cut("TG-WNMG060408E-SW", "P")
-    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 120, "max": 400}, {"min": 0.3, "max": 0.6}, 2)
+    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 180, "max": 300}, {"min": 0.3, "max": 0.6}, 2)   # T9205 180–400 ∩ T9215 150–400 ∩ T9225 120–300
     c = _cut("TG-WNMG060404E-SM", "M")
-    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 60, "max": 280}, {"min": 0.2, "max": 0.5}, 3)
+    assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 80, "max": 240}, {"min": 0.2, "max": 0.5}, 3)   # M 组同一材质三栏合集，再各材质交集：80–280 ∩ 60–240 ∩ 60–240
     assert [g["iso_group"] for g in BY_ID["TG-WNMG060404E-SM"]["cutting"]] == ["M"]        # SM 只有 M 组材质
     c = _cut("TG-CNMG090408E-TM", "K")
     assert (c["vc_m_min"], c["f_mm_rev"], c["ap_max_mm"]) == ({"min": 150, "max": 700}, {"min": 0.2, "max": 0.5}, 3)
