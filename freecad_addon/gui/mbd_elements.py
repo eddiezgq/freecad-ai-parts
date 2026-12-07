@@ -309,7 +309,9 @@ class BushingDialog(_Form):
             box = QtWidgets.QHBoxLayout()
             ws = [QtWidgets.QLineEdit(f"{x:.6g}") for x in v.get(key, [d, d, d])]
             for w in ws:
+                w.setMaximumWidth(75)                                   # 三格并排，英文标签长也不超 600 px
                 box.addWidget(w)
+            box.setContentsMargins(0, 0, 0, 0)
             wrap = QtWidgets.QWidget()
             wrap.setLayout(box)
             self.row(label, wrap)
