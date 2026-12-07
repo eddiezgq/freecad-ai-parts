@@ -175,3 +175,23 @@ def test_panel_flow(tmp_path):
     p.save(str(tmp_path / "r.json"))
     assert (tmp_path / "r.json").exists()
     p.ann.remove()
+
+
+def test_load_assembly_faces_in_file_order_and_fingerprint(tmp_path):
+    """合件：几个零件在内存里拼，面序号先第一个文件后第二个；指纹随任一文件变"""
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import partreq_model as M
+
+    a, b = tmp_path / "a.step", tmp_path / "b.step"
+    _part().exportStep(str(a))
+    Part.makeBox(10, 10, 10, App.Vector(0, 0, -10)).exportStep(str(b))
+    shape, sha = M.load_assembly([str(a), str(b)])
+    na = len(M.load_step(str(a)).Faces)
+    assert len(shape.Faces) == na + 6
+    assert M.face_summary(na, shape.Faces[na])["center"][2] <= 0           # 第二个文件的面接在后面
+    assert sha == M.load_assembly([str(a), str(b)])[1]
+    assert sha != M.load_assembly([str(b), str(a)])[1]
+    Part.makeBox(10, 10, 12, App.Vector(0, 0, -12)).exportStep(str(b))
+    assert sha != M.load_assembly([str(a), str(b)])[1]
