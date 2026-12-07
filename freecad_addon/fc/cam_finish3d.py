@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from analysis.cam import finish3d as F3
 
-KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish")
-TITLES = {"steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工"}
+KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat")
+TITLES = {"steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
+          "flat": "平坦区精加工"}
 # 三维残料精加工的参考刀：前面这些工序里最后一把（ADR-0168 第 2 节 6）
-FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "surface", "waterline")
+FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "surface", "waterline")
 
 
 class Finish3dError(ValueError):
@@ -47,7 +48,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     prev_ops：前面已出的工序 [(类型, rough3d 刀具 spec)]，三维残料精加工从里面取参考刀（最后一把精加工刀）。
     spec 里可选：tolerance_mm（公差，缺省 0.01）、cusp_mm（残留高度，缺省 0.005）、step_over_mm（行距，填了就不按残留高度算）、
     step_down_fixed_mm（固定层深）、threshold_deg（分界角，缺省 45）、overlap_mm（重叠距离，缺省 = 行距）、
-    wall_clearance_mm（离陡壁距离）、angle_deg（平行角度）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
+    wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
+    让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
     auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
@@ -74,13 +76,14 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     region = F3.side_region(lo, hi, sides) if any(sides) else None
     title = spec.get("title", TITLES[kind])
     so = spec.get("step_over_mm")
-    if so is None and c.rc <= 0:
+    if so is None and c.rc <= 0 and kind != "flat":       # 平坦区工序按倾角算行距，平底刀也算得出（ADR-0188）
         so = 0.5 * float(t["diameter_mm"])           # 平底刀没有残留高度可算：缺省半个刀径
     so = None if so is None else float(so)
     cusp = float(spec.get("cusp_mm", 0.005))
     ss_kw = {"cusp": cusp, "stepover": so, "stepdown": spec.get("step_down_fixed_mm"), "stepdown_max": spec.get("step_down_max_mm"),
              "threshold_deg": float(spec.get("threshold_deg", 45.0)), "overlap": spec.get("overlap_mm"),
-             "wall_clearance": float(spec.get("wall_clearance_mm", 0.0)), "angle_deg": spec.get("angle_deg")}
+             "wall_clearance": float(spec.get("wall_clearance_mm", 0.0)), "angle_deg": spec.get("angle_deg"),
+             "flat_deg": spec.get("flat_deg")}
     info: dict = {}
     try:
         if kind == "steep_shallow":
@@ -88,6 +91,12 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             raw = F3.order_paths(res["steep"]); raw += F3.order_paths(res["shallow"], start=raw[-1][-1] if raw else None)   # 缓处也按最近邻排（残料区里碎段多，ADR-0169）
             so_ = res["stepover"]
             info = {"levels": len(res["levels"]), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
+        elif kind == "flat":                          # 平坦区（ADR-0188，书 15 章⑤）：圆鼻刀，行距按区域里实际最陡的面算
+            res = F3.flat_finish(mesh, c, lo[:2], hi[:2], max_deg=float(spec.get("flat_deg") or 0.1), tol=tol, cusp=cusp, stepover=so,
+                                 overlap=spec.get("overlap_mm"), angle_deg=spec.get("angle_deg"), floor=floor, contain=region)
+            raw = F3.order_paths(res["paths"])
+            so_ = res["stepover"]
+            info = {"passes": len(raw), "slope_max_deg": round(res["slope_max_deg"], 2)}
         elif kind == "scallop":
             res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor)
             raw = list(res["paths"])

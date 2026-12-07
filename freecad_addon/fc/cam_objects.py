@@ -30,10 +30,11 @@ TURN_KINDS = {"rough": "粗车外圆", "finish": "精车外圆", "groove": "切�
 MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开粗", "rest": "残料清角", "profile": "铣外轮廓", "drill": "钻孔", "cbore": "铣沉孔", "csink": "锪孔口", "tap": "攻丝",
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
-              "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工"}
+              "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
+              "flat": "平坦区精加工"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
-FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish")   # 三维精加工四件套（ADR-0168）
-MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish")             # 铣：可留侧壁 / 底面余量
+FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat")   # 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）
+MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat")             # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -163,8 +164,10 @@ class OpProxy:
         _add(obj, "App::PropertyString", "Frame", "倾斜面工序的工作平面（JSON，刀路是平面坐标；重算刀路时按装夹的倾斜面定，平面 Z0 在零件沿法向的最高处）",
              "", hidden=True)
         # 五轴联动（ADR-0106 C3d）：只对 swarf5 / surface5 / curve5 有用
-        _add(obj, "App::PropertyFloat", "Lead", "五轴：前倾角（度，刀轴往走刀方向或固定方向倒）")
-        _add(obj, "App::PropertyFloat", "Tilt", "五轴：侧倾角（度，往走刀方向左侧倒）")
+        _add(obj, "App::PropertyFloat", "Lead", "五轴：前倾角（度，刀轴往走刀方向或固定方向倒）——先前倾、再侧倾（ADR-0188）")
+        _add(obj, "App::PropertyFloat", "Tilt", "五轴：侧倾角（度，往走刀方向左侧倒）——在前倾之后倒（先前倾、再侧倾）")
+        _add(obj, "App::PropertyString", "AxisMode", "五轴曲面：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line = 刀轴指向点 / 背离点 / 指向线，ADR-0188）")
+        _add(obj, "App::PropertyString", "AxisRef", "五轴曲面：刀轴策略的点 [x, y, z] 或线 [[x, y, z], [dx, dy, dz]]（JSON，工件坐标）")
         _add(obj, "App::PropertyString", "LeadDir", "五轴：固定前倾方向（空 = 跟走刀方向；x / y = 往工件 +X / +Y 倒，之字形用）")
         _add(obj, "App::PropertyFloat", "Below", "五轴侧刃铣：刀尖比直纹面底边再往下伸（mm）")
         _add(obj, "App::PropertyFloat", "Depth5", "五轴沿曲线：往面里进给的深度（mm）")
@@ -624,6 +627,8 @@ def _mill_spec(job, op):
         spec["step_over_mm"] = op.StepOver * d
     if op.OpKind in ("steep_shallow", "rest_finish") and float(op.Ap or 0) > 0:
         spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
+    if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
+        spec["flat_deg"] = FLAT_DEG               # 同一装夹有平坦区工序：平坦处让给它（ADR-0188）
     if op.OpKind in FINISH3D_KINDS:
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
@@ -636,6 +641,7 @@ def _mill_spec(job, op):
 
 
 FINE_STEP_MM = 0.5    # 三维开粗细分层的上限（ADR-0173）
+FLAT_DEG = 0.1        # 平坦区的坡度上限（ADR-0188，书 15 章⑤）：只认真平面，平底在缓坡上留台阶、不如球刀
 
 
 VISE_CLEAR_MM = 1.0   # 三维精加工离钳口顶面的间隙，与整机仿真的缺省间隙相同（machine_sim.DEFAULT_CLEARANCE_MM）
@@ -989,6 +995,13 @@ def add_live_op(setup, kind: str, sub: str):
             raise CamObjError(f"刀具库里没有不大于 Ø{lim:g} 的立铣刀")
     elif kind == "live_keyway" or ft["type"] == "slot":
         tools = _endmills(job, 0, exact=ft["width"])
+        if not tools and ft["type"] == "keyway":
+            # 没有刀径 = 槽宽的刀（书 23 章⑤，ADR-0188）：圆柱插补偏 C 两刀槽壁会斜，改成 C 分度 + Y 铣长圆槽，槽壁平行
+            tools = _endmills(job, ft["width"] - 1e-6)
+            if tools:
+                ft = {"type": "flat", "angle": ft["angle"], "r_outer": ft["r_outer"], "depth": ft["depth"],
+                      "shape": {"type": "slot", "a": [0.0, ft["za"]], "b": [0.0, ft["zb"]], "width": ft["width"]},
+                      "from_keyway": True}
         if not tools:
             raise CamObjError(f"刀具库里没有 Ø{ft['width']:g} 的立铣刀：键槽、端面槽按槽宽选刀，请先在刀具库里加")
     else:
@@ -1007,7 +1020,9 @@ def add_live_op(setup, kind: str, sub: str):
     same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"] and o.OpKind in LIVE_KINDS]
     op = new_op(setup, kind, tool_id=t["id"], tool_n=same[0] if same else max(taken) + 1, vc=vc, feed=fz,
                 ap=min(ft["depth"], float(t["diameter_mm"]) / 2),
-                reason=("刀具样本没有这个材料组的参数，vc、fz 待填" if not (vc and fz) else "槽宽 / 圆角定刀径；参数取样本范围的中间值"))
+                reason=("刀具样本没有这个材料组的参数，vc、fz 待填" if not (vc and fz) else
+                        ("刀库没有槽宽的刀：用小一号的刀、C 分度 + Y 铣（槽壁平行，书 23 章⑤）；参数取样本范围的中间值"
+                         if ft.get("from_keyway") else "槽宽 / 圆角定刀径；参数取样本范围的中间值")))
 
     op.Geometry = [(job.Model, sub)]
     op.HoleData = json.dumps({"feature": ft}, ensure_ascii=False)
@@ -1230,9 +1245,17 @@ def regenerate_five(op) -> None:
             fc_ = shape.getElement(s_)
             b, tp, nr = C5.ruled_rails(fc_, C5.ruling_count(fc_, R))                 # 条数按弦高 0.01（书 21 章①）
             closed = bool(np.allclose(b[0], b[-1], atol=1e-6) and np.allclose(tp[0], tp[-1], atol=1e-6))   # 封闭面（书 21 章④）
-            tips, axes = FA.swarf(b + shift, tp + shift, R, below=op.Below, normals=nr, closed=closed)
-            tips, axes, chk = FA.swarf_clear(b + shift, tp + shift, tips, axes, R)     # 扭曲直纹面：啃进去的刀位推出来（ADR-0106 C3e）
-            left = max(left, chk["leftover_mm"])
+            if t.get("kind") == "taper_endmill":                # 锥度立铣刀（ADR-0188，书 21 章⑤）：母线贴直纹线，刀轴偏半锥角
+                ha = float(t["taper_half_angle_deg"])
+                tips, axes = FA.swarf_taper(b + shift, tp + shift, R, ha, below=op.Below, normals=nr, closed=closed)
+                e = FA.ruling_errors(b + shift, tp + shift, tips, axes, R, ha)
+                if float(e.max()) > 0.001:
+                    raise CamObjError(f"{op.Label}：锥度刀侧刃铣这个面会啃进 {float(e.max()):.3f} mm（面扭得锥面贴不住），换圆柱刀")
+                left = max(left, float(max(0.0, -e.min())))
+            else:
+                best = FA.swarf_best(b + shift, tp + shift, R, below=op.Below, normals=nr, closed=closed)   # 单点 / 两点逐个取偏差小的（ADR-0188，书 21 章②）
+                tips, axes, chk = FA.swarf_clear(b + shift, tp + shift, best["tips"], best["axes"], R)   # 扭曲直纹面：啃进去的刀位推出来（ADR-0106 C3e）
+                left = max(left, chk["leftover_mm"])
             segs.append((tips, axes))
         if left >= 0.01:
             note += f"；面是扭曲的直纹面，圆柱侧刃贴不严：刀位已推出不过切，那里最多剩料 {left:.2f} mm（留给后面清根或换球头多轴精加工）"
@@ -1265,8 +1288,25 @@ def regenerate_five(op) -> None:
             raise CamObjError(f"{op.Label}：球头刀 Ø{d:g} 在这个面上处处会切进旁边的面，换小一点的刀")
         if len(cut_rows) < len(rows) or sum(len(r[0]) for r in cut_rows) < sum(len(r[0]) for r in rows):
             note += "；旁边的面挡着的地方（球头刀会切进去）没走刀"
+        mode = (getattr(op, "AxisMode", "") or "").strip()
+        ref = json.loads(getattr(op, "AxisRef", "") or "null") if mode else None
+        rc = R if str(t.get("kind")).startswith("ball") else float(t.get("corner_radius_mm") or 0.0)
         for pts, nrm in cut_rows:
-            tips, axes = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
+            if mode:                                      # 刀轴策略（ADR-0188，书 22 章⑥）：刀轴过点 / 线，不按前倾、侧倾
+                ctr = pts + shift + rc * np.asarray(nrm, float)
+                try:
+                    ax_ = FA.strategy_axes(ctr, mode, point=ref if mode != "toward_line" else None,
+                                           line=ref if mode == "toward_line" else None)
+                except FA.FiveAxisError as e:
+                    raise CamObjError(f"{op.Label}：{e}") from e
+            else:
+                ax_ = None
+            if rc < R - 1e-9:                             # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
+                tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir, axes=ax_)
+            elif ax_ is not None:
+                tips, axes = ctr - R * ax_, ax_
+            else:
+                tips, axes = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
             if parts:
                 r = FA.avoid_collision(tips, axes, R, parts, dist, slope_deg_mm=slope)
                 err = [x for x in r["issues"] if x["level"] == "error"]
@@ -1600,7 +1640,7 @@ def add_op(setup, kind: str):
         from freecad_addon.fc import cam_doc
 
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
-                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish")}
+                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat")}
         flags["holes"] = kind in HOLE_KINDS
         flags["taps"] = kind == "tap"
         flags["thread_mill"] = kind == "thread_mill"

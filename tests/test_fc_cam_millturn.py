@@ -195,3 +195,48 @@ def _ack_and_recalc(CO, job, r):
         CO.acknowledge_unknowns(job, ids)
         r = CO.calculate(job)
     return r
+
+
+def test_wide_keyway_without_matching_tool_uses_index_and_y(tmp_path, monkeypatch):
+    """书 23 章⑤（ADR-0188）：Ø50 上宽 8 的键槽，刀库只有 Ø6、Ø10——原来报“没有 Ø8 的刀”；现在用 Ø6 改成 C 分度 + Y 铣长圆槽，
+    槽壁平行：去料体积 = 宽 8 键槽的解析值（差 < 1%），程序没有圆柱插补 G07.1"""
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import cam_objects as CO
+
+    d = tmp_path / "posts"
+    d.mkdir()
+    (d / "mt.json").write_text(json.dumps({"format": "cam-post/1", "id": "mt", "name": "FANUC mill-turn", "family": "fanuc", "kinds": ["lathe"],
+                                           "source": "测试", "millturn": {"live_on": ["M13"], "live_off": ["M15"], "c_on": ["M18"],
+                                                                        "c_off": ["M19"]}}), encoding="utf-8")
+    monkeypatch.setenv("FAP_POSTS", str(d))
+    doc = App.newDocument("mtw")
+    try:
+        v = App.Vector
+        shaft = Part.makeCylinder(25, 40, v(0, 0, -40)).fuse(Part.makeCylinder(20, 30, v(0, 0, -70)))
+        kw = Part.makeBox(8, 10, 20, v(-4, 22, -30)).fuse(Part.makeCylinder(4, 10, v(0, 22, -10), v(0, 1, 0))).fuse(
+            Part.makeCylinder(4, 10, v(0, 22, -30), v(0, 1, 0)))
+        part = shaft.cut(kw).removeSplitter()
+        m = doc.addObject("Part::Feature", "Shaft")
+        m.Shape = part
+        doc.recompute()
+        s_kw = next(f"Face{i + 1}" for i, f in enumerate(part.Faces)
+                    if type(f.Surface).__name__ == "Plane" and f.normalAt(0, 0).y > 0.99 and abs(f.BoundBox.YMin - 22) < 1e-6)
+        job = CO.new_job(doc, m, "turn", machine="EX-MT-CY", post="mt")
+        CO.draft(job)
+        right, _left = CO.setups(job)
+        b = CO.add_live_op(right, "live_keyway", s_kw)
+        ft = json.loads(b.HoleData)["feature"]
+        assert ft["type"] == "flat" and ft["from_keyway"] and ft["shape"]["width"] == 8.0 and b.ToolId == "EM6"
+        job.ToolLengths = json.dumps({"EM6": 40})
+        for s in CO.setups(job):
+            for o in CO.ops(s):
+                CO.confirm(o)
+        r = _ack_and_recalc(CO, job, CO.calculate(job))
+        p = r["data"]["programs"][0]
+        assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+        assert "G07.1" not in p["release"]["text"]
+        assert p["sim"]["mill_removed_mm3"] == pytest.approx(_keyway_volume(w=8.0), rel=0.01)
+    finally:
+        App.closeDocument(doc.Name)

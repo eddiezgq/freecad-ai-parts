@@ -132,3 +132,48 @@ def axis_xyz(R) -> tuple[float, float, float]:
 
 def from_axis_xyz(a, b, c) -> np.ndarray:
     return _rx(a) @ _ry(b) @ _rz(c)
+
+
+# ---------------------------------------------------------------- 装夹方向建议（ADR-0188，书 17 章③）
+_UPS = {"+Z": np.eye(3), "-Z": _rx(180.0), "+X": _ry(-90.0), "-X": _ry(90.0), "+Y": _rx(90.0), "-Y": _rx(-90.0)}   # 六个面朝上（键只是名字，朝向按矩阵算）
+
+
+def orientations(machine_model: dict, normals, top: int = 3) -> list[dict]:
+    """3+2 装夹方向建议：零件按 24 种朝向（哪个面朝上 × 绕 Z 转 0 / 90 / 180 / 270°）放上工作台，
+    每种朝向下把各加工方向（倾斜面法向，工件坐标）换到工作台上，按机床运动链逐个解回转轴（行程内、离 0 最近的解）。
+    排序：够不着的方向数最少 → 摆轴（非 C 的回转轴）最大转角最小 → 摆角合计最小。返回前 top 种：
+    {"up"：零件哪个方向朝上, "turn_deg"：再绕 Z 转多少, "rotation"：零件 → 工作台的 3×3, "unreachable", "tilt_max_deg", "tilt_sum_deg", "angles"}。
+    只看回转轴够不够得着、转多少；直线轴行程、夹具碰撞没查（出程序时整机仿真查）"""
+    from analysis.cam import kinematics as K
+
+    rots = [a for a in machine_model["axes"] if a["type"] == "rotary"]
+    if not rots:
+        raise TiltError("机床没有回转轴，装夹方向建议只给 3+2 机床")
+    tilt_ids = [a["id"] for a in rots if abs(abs(float(np.asarray(a["direction"], float)[2])) - 1.0) > 1e-9] or [rots[0]["id"]]
+    N = [np.asarray(n, float) / np.linalg.norm(n) for n in normals]
+    out = []
+    for U in _UPS.values():
+        for turn in (0.0, 90.0, 180.0, 270.0):
+            Q = _rz(turn) @ U.T
+            angles, miss = [], 0
+            for n in N:
+                w = Q @ n
+                try:
+                    cs = [c for c in K._rotary_solutions(machine_model, w, {}) if not K.in_limits({"axes": rots}, c)]
+                except K.KinematicsError:
+                    cs = []
+                if not cs:
+                    miss += 1
+                    angles.append(None)
+                    continue
+                q = min(cs, key=lambda c: sum(abs(v) for v in c.values()))
+                angles.append({k: round(float(v), 6) for k, v in q.items()})
+            tl = [max(abs(a[t]) for t in tilt_ids if t in a) for a in angles if a]
+            col = Q[2]                                   # 零件哪个方向转到了 +Z：Q 的第 3 行
+            k = int(np.argmax(np.abs(col)))
+            up = ("+" if col[k] > 0 else "-") + "XYZ"[k]
+            out.append({"up": up, "turn_deg": turn, "rotation": [[round(float(v), 12) for v in row] for row in Q],
+                        "unreachable": miss, "tilt_max_deg": round(max(tl, default=0.0), 6), "tilt_sum_deg": round(sum(tl), 6),
+                        "angles": angles})
+    out.sort(key=lambda o: (o["unreachable"], o["tilt_max_deg"], o["tilt_sum_deg"]))
+    return out[:top]

@@ -7,11 +7,13 @@
 - `clashes`：同时干的那段，按 STEP 秒一步取两个刀架的位置，在机床坐标里查：刀架 1（刀尖、刀杆、跟着它的部件）↔ 刀架 2，
   刀架 2 ↔ 主主轴的卡盘和棒料，刀架 1 ↔ 副主轴的卡盘和工件。干完的通道停在最后的位置。
 - `report`：每个通道的切削、快移、换刀、等待时间，交接时间，循环节拍；同一个零件一个刀架干（单通道）的节拍。
+- `pair_waits`：外来的两份通道程序（不是问渠CAM 出的）按出现先后配对等待指令，对不上报错误（ADR-0188，书 24 章⑥）。
 """
 
 from __future__ import annotations
 
 import bisect
+import re
 
 import numpy as np
 
@@ -168,3 +170,49 @@ def report(t1: dict, tp: dict, tb: float, t2: dict, sub_times: dict | None = Non
 def timed(parsed: dict, m: dict) -> dict:
     sim.timing(parsed, m)
     return parsed
+
+
+# —— 外来多通道程序的等待指令联查（ADR-0188，书 24 章⑥）——
+
+WAIT_DEFAULT = (re.compile(r"(?<![0-9A-Z.])M(1\d\d)(?![0-9.])(?:\s*P(\d+))?"),    # FANUC 系多通道等待 M100–M199（可带 P 通道号）
+                re.compile(r"WAITM\s*\(\s*(\d+)"))                                # 西门子 WAITM(n, …)
+
+
+def wait_codes(text: str, template: str | None = None) -> list[tuple[int, str]]:
+    """程序里的等待指令，按出现先后：[(行号, 写法)]。给了模板（后处理配置 channels.wait，{n} 处是等待号）只认模板；
+    没给按 FANUC 的 M100–M199（带 P 的连 P 号一起比）与西门子 WAITM(n, …) 认。括号注释、分号后的注释不算"""
+    out = []
+    pats = [re.compile(re.escape(template).replace(re.escape("{n}"), r"(\d+)"))] if template else list(WAIT_DEFAULT)
+    for ln, raw in enumerate(text.split("\n"), 1):
+        code = raw.split(";", 1)[0].upper()                  # 西门子注释
+        bare = re.sub(r"\([^)]*\)", "", code)                 # FANUC 括号注释（西门子的 WAITM(…) 括号是参数，不去）
+        for k, pat in enumerate(pats):
+            paren = "(" in (template or "") or (not template and k == 1)
+            for m in pat.finditer(code if paren else bare):
+                if template:
+                    out.append((ln, template.replace("{n}", str(int(m.group(1))))))
+                elif k == 0:
+                    out.append((ln, f"M{m.group(1)}" + (f" P{int(m.group(2))}" if m.group(2) else "")))
+                else:
+                    out.append((ln, f"WAITM({int(m.group(1))})"))
+    return out
+
+
+def pair_waits(text1: str, text2: str, template: str | None = None) -> list[dict]:
+    """两个通道的等待指令配对：按出现先后应一一对上（同一个等待号）。第一处对不上（号不同、一边多出）报错误——
+    两个通道各等各的，程序卡在这里；之后的不再配（卡住之后的先后没有意义）。两边都没读到等待指令报未知"""
+    w1, w2 = wait_codes(text1, template), wait_codes(text2, template)
+    if not w1 and not w2:
+        return [{"line": None, "level": "unknown", "text": "两个通道的程序里都没读到等待指令：两个刀架谁先谁后没核对"}]
+    for i in range(max(len(w1), len(w2))):
+        a = w1[i] if i < len(w1) else None
+        b = w2[i] if i < len(w2) else None
+        if a and b and a[1] == b[1]:
+            continue
+        if a and b:
+            return [{"line": a[0], "level": "error",
+                     "text": f"等待指令对不上：通道 1 第 {a[0]} 行等 {a[1]}，通道 2 这时等的是 {b[1]}（第 {b[0]} 行）——两个通道各等各的，程序卡在这里"}]
+        one, ch, other = (a, 1, 2) if a else (b, 2, 1)
+        return [{"line": one[0] if ch == 1 else None, "level": "error",
+                 "text": f"等待指令对不上：通道 {ch} 第 {one[0]} 行等 {one[1]}，通道 {other} 没有对应的等待——程序卡在这里"}]
+    return []

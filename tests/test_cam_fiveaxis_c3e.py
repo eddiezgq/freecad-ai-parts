@@ -85,9 +85,27 @@ def test_mid_normal_and_clear():
                    "pass", "pass")
 
 
-def _run(machine, ctl, prog):
+def _long_lib():
+    """测试用刀库：EM10 刃长加到 40（虚构的长刃刀）——壁高 30，示例刀库 EM10 刃长 22 侧刃盖不住整面，
+    ADR-0188（书 22 章⑥）起刀杆碰剩余材料报错误（见 test_short_flute_shank_hits_wall）"""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from analysis.cam import tools as T
+
+    lib = json.loads(Path(T.EXAMPLE).read_text(encoding="utf-8"))
+    next(t for t in lib["tools"] if t["id"] == "EM10")["flute_length_mm"] = 40.0
+    p = Path(tempfile.mkdtemp()) / "long.json"
+    p.write_text(json.dumps(lib, ensure_ascii=False), encoding="utf-8")
+    return str(p)
+
+
+def _run(machine, ctl, prog, long=True):
     st = {"mode": "program", "machine": machine, "program": prog, "stock": {"box": [-70, -50, 70, 50], "height": H}, "post": ctl,
           "machine_sim": {"work_offset_mm": OFFSET[machine], "tools": {"1": {"tool": "EM10", "length_mm": 120.0}}}}
+    if long:
+        st["machine_sim"]["tool_library"] = _long_lib()
     r = cam.run(st)
     assert r["status"] == "ok", r["messages"]
     return r["data"]["programs"][0]
@@ -138,3 +156,9 @@ def test_dexel_wall():
                 bad_out += sum(material(p + d * nv) for d in (0.5, 3.0, 6.0, 9.0))
     assert bad_in == 0 and bad_out == 0
     record_verdict(("五轴联动：S 形薄壁 dexel 不过切、不剩料", "5-axis: S-shaped thin wall dexel no overcut, no leftover"), "pass", "pass")
+
+
+def test_short_flute_shank_hits_wall():
+    """ADR-0188（书 22 章⑥）：示例刀库 EM10 刃长 22，侧刃铣高 30 的壁——刃长以上的刀杆蹭到没切的料，报错误、不出程序"""
+    p = _run("EX-5AX-AC", "fanuc", _prog(), long=False)
+    assert p["release"] is None and any("刀杆碰到剩余材料" in c["text"] for c in p["checks"] if c["level"] == "error")
