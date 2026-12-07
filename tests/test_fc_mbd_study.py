@@ -776,6 +776,10 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
             jd.show()
             assert jd.width() <= 600, jd.width()
             jd.close()
+        for kind in ("force", "torque"):                                      # 0.7.6 第 3 步：力 / 力矩对话框
+            fd = ME.ForceDialog(panel, "F1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, kind=kind)
+            bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
+            assert not bad, (kind, bad)
         for jt in ("revolute", "translational"):                              # 0.7.6 第 2 步：运动副摩擦对话框
             fd = ME.FrictionDialog(panel, "J1", jt)
             bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
@@ -1096,3 +1100,100 @@ def test_ui_joint_friction_torque_curve_and_arc(gui, tmp_path):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def _hinged_doc(name, part_shape, axis):
+    """机架 + 一个零件，FreeCAD 转动副挂在原点、轴 axis（0.7.6 力矩、扭簧标准题用）"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_mates as MMt
+
+    doc = App.newDocument(name)
+    frame = doc.addObject("Part::Feature", "Frame")
+    import Part
+
+    frame.Shape = Part.makeBox(40, 40, 10, App.Vector(-20, -20, 60))
+    p = doc.addObject("Part::Feature", "Link")
+    p.Shape = part_shape
+    _steel([frame, p])
+    doc.recompute()
+    MMt.build_assembly(doc, [frame, p], "Frame", [
+        {"part1": "Frame", "part2": "Link", "type": "revolute", "name": "Pin", "axis": axis, "point_mm": [0, 0, 0]}])
+    return doc
+
+
+def test_ui_torque_pendulum_static_angle(gui):
+    """0.7.6 第 3 步（对标 Adams 1.10 力矩）：单摆（钢杆 10×10×200 mm，挂在上端）加恒力矩 T，静平衡角 sinθ = T/(m·g·L)，
+    L 是铰到质心 100 mm；取 T = 0.5·m·g·L 应得 30°。力矩在模型树里、存成 torque；三维画弧形箭头"""
+    import math
+
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = _hinged_doc("tq_pend", Part.makeBox(10, 10, 200, App.Vector(-5, -5, -200)), [0, 1, 0])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        body = panel.model["bodies"][0]
+        m = body["mass_kg"]
+        T = 0.5 * m * 9.80665 * 0.100
+        assert panel.add_element({"id": "torque1", "type": "torque", "body": body["id"], "point_mm": [0, 0, -100],
+                                  "frame": "ground", "tx_n_m": 0.0, "ty_n_m": T, "tz_n_m": 0.0})
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "torque1")
+        assert el.ElementType == "torque" and el.Label.startswith("力矩") and not el.Shape.isNull()
+        panel._sync_elements()
+        e = next(x for x in panel.elements if x["id"] == "torque1")
+        assert e == {"id": "torque1", "type": "torque", "body": body["id"], "frame": "ground",
+                     "tx_n_m": 0.0, "ty_n_m": pytest.approx(T, rel=1e-9), "tz_n_m": 0.0}
+        panel.kind.setCurrentIndex(panel.kind.findData("static"))
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        cm = panel.data["bodies"][body["id"]]["cm_mm"][-1]
+        theta = math.degrees(math.atan2(abs(cm[0]), -cm[2]))
+        assert theta == pytest.approx(30.0, abs=1e-4)
+        assert panel.elem_show is not None and len(panel.elem_show.torques) == 1
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+def test_ui_body_fixed_force_work_equals_energy(gui):
+    """0.7.6 第 3 步（对标 Adams 1.10 力方向随零件）：钢盘（R 50、厚 10 mm）绕竖轴自由转，轮缘一点加 0.1 N 切向力。
+    随零件转：力一直切向，力矩 F·R 不变，动能 = F·R·θ；地面系不变：力矩 F·R·cosθ，动能 = F·R·sinθ（两种都对手算）"""
+    import math
+
+    import FreeCAD as App
+    import numpy as np
+    import Part
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    for frame, work in (("body", lambda th: th), ("ground", math.sin)):
+        doc = _hinged_doc("bf_" + frame, Part.makeCylinder(50, 10, App.Vector(0, 0, -5)), [0, 0, 1])
+        panel = MbdAssemblyPanel()
+        try:
+            assert panel.load_document(doc) is True, panel.status.text()
+            bid = panel.model["bodies"][0]["id"]
+            assert panel.add_element({"id": "F1", "type": "force", "body": bid, "point_mm": [50, 0, 0], "frame": frame,
+                                      "fx_n": 0.0, "fy_n": 0.1, "fz_n": 0.0})
+            panel._sync_elements()
+            assert next(x for x in panel.elements if x["id"] == "F1")["frame"] == frame
+            panel.kind.setCurrentIndex(panel.kind.findData("dynamic"))
+            panel.end.setText("0.8")
+            panel.steps.setText("80")
+            assert panel.compute() is True
+            _pump(gui, lambda p=panel: not p.busy)
+            assert panel.data is not None, panel.status.text()
+            e = np.array(panel.data["bodies"][bid]["euler_parameters"])
+            th = np.unwrap(2 * np.arctan2(e[:, 3], e[:, 0]))
+            ke = np.array(panel.data["energy"]["kinetic_j"])
+            assert th[-1] > 0.5
+            for k in (20, 40, 80):
+                assert ke[k] == pytest.approx(0.1 * 0.050 * work(th[k]), rel=1e-4)
+        finally:
+            panel.close()
+            App.closeDocument(doc.Name)

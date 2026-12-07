@@ -189,12 +189,15 @@ class SpringDialog(_Form):
 
 
 class ForceDialog(_Form):
-    """力（对标表 1.10）：作用点、方向（选中的边或 x/y/z）、大小（数或函数，函数编辑器）；地面坐标系"""
+    """力 / 力矩（对标表 1.10）：作用点、方向（选中的边或 x/y/z）、大小（数或函数，函数编辑器）；
+    方向在地面系里不变，或随零件转（0.7.6，模型文件 frame = body）。kind = "torque" 时是力矩：方向是转轴（右手定则）"""
 
-    def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=(), magnitude=None):
-        super().__init__(parent, "加力" if magnitude is None else "改力")
-        self.eid, self.at, self.t_end, self.variables = eid, at, t_end, list(variables)
-        self.row("作用点", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
+    def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=(), magnitude=None, kind="force",
+                 body_fixed=False):
+        torque = kind == "torque"
+        super().__init__(parent, ("加力矩" if magnitude is None else "改力矩") if torque else ("加力" if magnitude is None else "改力"))
+        self.eid, self.at, self.t_end, self.variables, self.kind = eid, at, t_end, list(variables), kind
+        self.row("零件" if torque else "作用点", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
         d = direction or [0.0, 0.0, -1.0]
         box = QtWidgets.QHBoxLayout()
         self.dx, self.dy, self.dz = (QtWidgets.QLineEdit(f"{v:.6g}") for v in d)
@@ -202,19 +205,23 @@ class ForceDialog(_Form):
             box.addWidget(w)
         wrap = QtWidgets.QWidget()
         wrap.setLayout(box)
-        self.row("方向 x y z（地面系）", wrap)
+        self.row("转轴方向 x y z（右手定则）" if torque else "方向 x y z（地面系）", wrap)
+        self.body_fixed = QtWidgets.QCheckBox(T("方向随零件转"))
+        self.body_fixed.setChecked(bool(body_fixed))
+        self.body_fixed.setToolTip(T("不勾：方向在地面系里不变；勾上：方向跟着零件一起转（上面填的是装配好时的方向）"))
+        self.row("坐标系", self.body_fixed)
         mrow = QtWidgets.QHBoxLayout()
-        self.mag = QtWidgets.QLineEdit("100" if magnitude is None else str(magnitude))
+        self.mag = QtWidgets.QLineEdit(("10" if torque else "100") if magnitude is None else str(magnitude))
         fbtn = QtWidgets.QPushButton(T("函数…"))
         fbtn.clicked.connect(lambda *_: self.edit_function())
         mrow.addWidget(self.mag, 1)
         mrow.addWidget(fbtn)
         wrap2 = QtWidgets.QWidget()
         wrap2.setLayout(mrow)
-        self.row("大小 N（数或函数）", wrap2)
+        self.row("大小 N·m（数或函数）" if torque else "大小 N（数或函数）", wrap2)
 
     def edit_function(self):
-        dlg = FunctionEditor(self, self.mag.text(), self.t_end, self.variables, "N")
+        dlg = FunctionEditor(self, self.mag.text(), self.t_end, self.variables, "N·m" if self.kind == "torque" else "N")
         if dlg.exec():
             self.mag.setText(dlg.text())
 
@@ -236,7 +243,11 @@ class ForceDialog(_Form):
             except Exception as exc:
                 raise ValueError(f"大小的表达式有错：{exc}") from exc
             comps = [0.0 if abs(x) < 1e-15 else f"({src})*({x:.12g})" for x in d]
-        return {"id": self.eid, "type": "force", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": "ground",
+        frame = "body" if self.body_fixed.isChecked() else "ground"
+        if self.kind == "torque":
+            return {"id": self.eid, "type": "torque", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": frame,
+                    "tx_n_m": comps[0], "ty_n_m": comps[1], "tz_n_m": comps[2]}
+        return {"id": self.eid, "type": "force", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": frame,
                 "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]}
 
 
@@ -357,7 +368,11 @@ def describe(e) -> tuple[str, str]:
         return T("弹簧阻尼"), (f"{e['body_i']} ↔ {e['body_j']}，k = {e['stiffness_n_per_mm']:g} N/mm，c = {e.get('damping_n_s_per_mm', 0):g}，"
                                f"L₀ = {e.get('free_length_mm', 0):g} mm，预载 {e.get('preload_n', 0):g} N")
     if e["type"] == "force":
-        return T("力"), f"{e['body']} {_fmt(e['point_mm'])}：Fx = {e['fx_n']}，Fy = {e['fy_n']}，Fz = {e['fz_n']} N"
+        return T("力"), (T("{} {}：Fx = {}，Fy = {}，Fz = {} N").format(e["body"], _fmt(e["point_mm"]), e["fx_n"], e["fy_n"], e["fz_n"])
+                         + (T("，随零件转") if e.get("frame") == "body" else ""))
+    if e["type"] == "torque":
+        return T("力矩"), (T("{}：Tx = {}，Ty = {}，Tz = {} N·m").format(e["body"], e["tx_n_m"], e["ty_n_m"], e["tz_n_m"])
+                          + (T("，随零件转") if e.get("frame") == "body" else ""))
     if e["type"] == "contact":
         c = e["contact"]
         return T("接触"), (f"{e['geometries'][0]['body']} ↔ {e['geometries'][1]['body']}，k = {c['stiffness_n_per_mm']:g}，"
@@ -418,15 +433,18 @@ def edit_object(obj) -> bool:
         obj.Document.openTransaction(T("改弹簧"))
         obj.Stiffness, obj.Damping = e["stiffness_n_per_mm"], e["damping_n_s_per_mm"]
         obj.FreeLength, obj.Preload = e["free_length_mm"], e["preload_n"]
-    elif obj.ElementType == "force":
+    elif obj.ElementType in ("force", "torque"):
         d = obj.Direction
-        dlg = ForceDialog(parent, obj.ElementId, a, [d.x, d.y, d.z], t_end, _variables(obj), obj.Magnitude)
+        dlg = ForceDialog(parent, obj.ElementId, a, [d.x, d.y, d.z], t_end, _variables(obj), obj.Magnitude, obj.ElementType,
+                          getattr(obj, "BodyFixed", False))
         if not dlg.exec() or not dlg.result_element:
             return True
         e = dlg.result_element
-        mag, direction = MD._split_force([e["fx_n"], e["fy_n"], e["fz_n"]])
-        obj.Document.openTransaction(T("改力"))
+        keys = ("tx_n_m", "ty_n_m", "tz_n_m") if obj.ElementType == "torque" else ("fx_n", "fy_n", "fz_n")
+        mag, direction = MD._split_force([e[k] for k in keys])
+        obj.Document.openTransaction(T("改力矩") if obj.ElementType == "torque" else T("改力"))
         obj.Direction, obj.Magnitude = App.Vector(*direction), mag
+        obj.BodyFixed = e["frame"] == "body"
     elif obj.ElementType == "contact":
         dlg = ContactDialog(parent, obj.ElementId, obj.PartI, obj.PartJ, {"stiffness_n_per_mm": obj.Stiffness, "exponent": obj.Exponent,
                                                                           "damping_n_s_per_mm": obj.Damping,
