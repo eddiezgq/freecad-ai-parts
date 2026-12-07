@@ -304,6 +304,24 @@
       "pattern": "^[A-Z0-9 .=+\\-()\\[\\],]*$"
      },
      "description": "副主轴一侧的工件坐标（例如 G55）"
+    },
+    "sub_trafo": {
+     "type": "object",
+     "description": "西门子：副主轴一侧（背面）铣削用的变换数据组号（ADR-0192；机床数据里给副主轴配的那一组，按机床说明书填；不写则西门子背面的动力刀工序不出）",
+     "properties": {
+      "transmit": {
+       "type": "integer",
+       "minimum": 1,
+       "description": "端面铣：写成 TRANSMIT(n)（《Job Planning》08/2018 §7.8.1）"
+      },
+      "tracyl": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2,
+       "description": "圆柱面铣：写成 TRACYL(d, n)，n 只能是 1、2（§7.8.2）"
+      }
+     },
+     "additionalProperties": false
     }
    },
    "additionalProperties": false
