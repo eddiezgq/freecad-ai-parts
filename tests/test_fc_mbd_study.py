@@ -1261,6 +1261,48 @@ def test_ui_torsion_spring_static_angle(gui):
         App.closeDocument(doc.Name)
 
 
+def test_ui_compute_starts_from_assembled_pose_after_static(gui):
+    """0.7.6 录屏查出：静平衡算完，零件摆在终态；接着点“计算”（动力学）时要从装配位置起算——
+    不然扭簧“装配好时转角为 0”的零点跟着挪到静平衡角，盖板被多推一个角、翻过头。
+    翻盖：铝板挂在铰链上，扭簧自由角 −90°（向上翻开），动力学第一帧质心要在装配位置"""
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.gui import mbd_elements as ME
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = _hinged_doc("lid_restart", Part.makeBox(240, 160, 6, App.Vector(0, -80, -6)), [0, 1, 0])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        bid = panel.model["bodies"][0]["id"]
+        dlg = ME.TorsionDialog(panel, "torsion1", panel.revolute_joints())
+        dlg.k.setText("0.05")
+        dlg.c.setText("0.003")
+        dlg.a0.setText("-90")
+        dlg._ok()
+        assert panel.add_element(dlg.result_element)
+        panel.kind.setCurrentIndex(panel.kind.findData("static"))
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        cm_static = panel.data["bodies"][bid]["cm_mm"][-1]
+        assert cm_static[2] > 50                                           # 静平衡：盖板翻开了
+        panel.slider.setValue(panel.slider.maximum())                       # 视图里摆着静平衡的终态
+        gui.processEvents()
+        panel.kind.setCurrentIndex(panel.kind.findData("dynamic"))
+        panel.end.setText("0.05")
+        panel.steps.setText("5")
+        assert panel.compute() is True                                      # 不手动复位，直接再算
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        cm0 = panel.data["bodies"][bid]["cm_mm"][0]
+        assert cm0 == pytest.approx([120.0, 0.0, -3.0], abs=1e-6)           # 从装配位置（盖板合上）起算
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
 def test_ui_bushing_static_deflection_each_direction(gui):
     """0.7.6 第 5 步（对标 Adams 1.12 衬套）：发动机悬置式——钢块（100 mm 立方，7.8 kg）只靠质心处一个衬套连在机架上，
     三个方向刚度不同（2000 / 3000 / 5000 N/mm）。重力分别朝 −x、−y、−z 做静平衡，静变形各自 = m·g/k（差 < 1e-6）"""

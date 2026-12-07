@@ -1428,6 +1428,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             scale = float(self.flex_scale.text())
             effs = self.coupler_settings()
             meshes = []
+            # 先把零件放回装配位置再建模型：上次结果还摆着（静平衡的终态、动画停在中间）时，
+            # 不然会从那个位形起算，扭簧、衬套“装配好时为零”的零点也跟着挪（0.7.6 录屏查出）
+            self.restore()
             self._sync_elements()
             model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
                                      gravity_mm_s2=self.gravity_setting())
