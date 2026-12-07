@@ -1,0 +1,64 @@
+{
+ "why": "只有一道热处理",
+ "instance": {
+  "format": "process-plan/1",
+  "product": {
+   "name": "样例箱体（schema 测试用，非真实零件）"
+  },
+  "units": "mm",
+  "source": {
+   "kind": "design_doc",
+   "ref": "样例（schema 测试用，非真实工艺）"
+  },
+  "workpieces": [
+   {
+    "id": "u",
+    "name": "上件",
+    "kind": "part",
+    "requirements": {
+     "path": "u.json",
+     "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "model_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   {
+    "id": "l",
+    "name": "下件",
+    "kind": "part",
+    "requirements": {
+     "path": "l.json",
+     "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "model_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   {
+    "id": "p",
+    "name": "合件",
+    "kind": "assembly",
+    "parts": [
+     "u",
+     "l"
+    ],
+    "requirements": {
+     "path": "p.json",
+     "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "model_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  ],
+  "operations": [
+   {
+    "seq": 40,
+    "workpiece": "l",
+    "name": "时效",
+    "kind": "heat_treatment",
+    "workstation": "热处理炉",
+    "content": "550 ℃ × 2 h",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    }
+   }
+  ]
+ }
+}

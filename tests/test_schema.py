@@ -131,6 +131,7 @@ TOP_LEVEL = {
     "fixture-record": "fixture-record.schema.json",    # ADR-0164 第 11 节
     "fixture-ledger": "fixture-ledger.schema.json",    # ADR-0164 第 11 节
     "part-requirements": "part-requirements.schema.json",  # ADR-0164 第 13.1 节
+    "process-plan": "process-plan.schema.json",            # ADR-0191
 }
 
 
