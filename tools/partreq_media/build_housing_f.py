@@ -73,7 +73,11 @@ def insp(part: str, cid: str) -> dict:
     else:
         raise SystemExit(f"检验频次 {freq} 读不懂")
     return {"method": _method(gauge), "sampling": sampling,
-            "note": f"问渠 HSG-LS-{part} 工序 {op['seq']} 检验（问渠 {WQ}）：{it['gauge']} {gauge}，{freq}"}
+            "note": f"问渠 HSG-LS-{part} 工序 {op['seq']} 检验（问渠 {WQ}）：{it['gauge']} {gauge}，{freq}（Eddie 2026-12-07 确认照问渠）"}
+
+
+E7 = ("Eddie 2026-12-07 确认（按建议）：与 12-04 对 A1 的决定不一致处以问渠工艺规程为准——接合面（上件 C、下件顶面）平面度 0.02 / Ra 1.6、"
+      "针杆上段 Ø10 H7、面板口端面 Ra 3.2、检验频次照问渠最终检验工序")
 
 
 def src(part: str, cid: str, note: str = "") -> dict:
@@ -87,9 +91,6 @@ G5_138 = "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台
 
 # 粗糙度问渠规程没单列检验，照 Eddie 12-04：首件粗糙度仪
 ROUGH = {"method": "roughness_tester", "sampling": {"kind": "first_article"}, "note": "Eddie 2026-12-04 定（问渠规程没单列粗糙度的检验）"}
-INSP_Q = ("检验方法与频次：照问渠三份规程的最终检验工序录入（上件、下件工序 60，合件工序 90：关键孔系、位置度、同轴度每件三坐标，"
-          "其余每 5 件）；Eddie 12-04 按 A1 的建议定的是“形位公差首件三坐标全检、以后每 50 件抽 1 件”，比问渠松。建议以问渠为准，请确认。"
-          "（只影响检验计划，不影响这些要求本身，所以不挂到具体特性上。）")
 
 
 # ---------------------------------------------------------------- 按几何找面（代替人点选；模型一改，几何条件比面序号稳）
@@ -191,12 +192,12 @@ def upper(step: str) -> ReqDoc:
     C = d.add_datum_system(["C"])
     N = d.add_datum_system(["N"])
     c = {}
-    c["jflat"] = d.add_characteristic("geometric", ["joint"], src("U", "C1", "平面度 0.02；" + CZ_JOINT), symbol="flatness",
+    c["jflat"] = d.add_characteristic("geometric", ["joint"], src("U", "C1", "平面度 0.02；" + CZ_JOINT + "。" + E7), symbol="flatness",
                                       tolerance_mm=0.02, modifiers=["CZ"], inspection=insp("U", "C1"))
-    c["jra"] = d.add_characteristic("roughness", ["joint"], src("U", "C1", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
+    c["jra"] = d.add_characteristic("roughness", ["joint"], src("U", "C1", "Ra 1.6。" + E7), ra_um=1.6, inspection=ROUGH)
     c["n12"] = d.add_characteristic("fit", ["needle_lo"], src("U", "C2", "下 Ø12 H7（+0.018/0）"), nominal_mm=12, fit="H7",
                                     size_kind="diameter", inspection=insp("U", "C2"))
-    c["n10"] = d.add_characteristic("fit", ["needle_up"], src("U", "C2", "上 Ø10 H7（+0.015/0，G8.0 卷制轴套）"), nominal_mm=10,
+    c["n10"] = d.add_characteristic("fit", ["needle_up"], src("U", "C2", "上 Ø10 H7（+0.015/0，G8.0 卷制轴套）。" + E7), nominal_mm=10,
                                     fit="H7", size_kind="diameter", inspection=insp("U", "C2"))
     c["nra"] = d.add_characteristic("roughness", ["needle_lo", "needle_up"], src("U", "C2", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
     c["nperp"] = d.add_characteristic("geometric", ["needle_lo", "needle_up"],
@@ -216,15 +217,7 @@ def upper(step: str) -> ReqDoc:
                                      inspection=insp("U", "C10"))
     c["gen"] = d.add_characteristic("general_tolerance", [], D5, standard="ISO 2768-mK（GB/T 1804-m、GB/T 1184-K）", scope="part")
     c["dctg"] = d.add_characteristic("casting_tolerance", [], D5_CAST, dctg="10", scope="part")
-    d.add_question("接合面 C：问渠上件特性表 C1 写平面度 0.02、Ra 1.6（工序 10 半精铣后 0.05，工序 50 精铣到 0.02）；Eddie 12-04 按 A1 的"
-                   "建议定的是平面度 0.05、Ra 3.2（当时 A1 只看了第 138 轮 G5 表，没看问渠工艺规程）。按问渠录入，建议以它为准，请确认；"
-                   "下件顶面是这对配合面的另一半，同一条待定项（见下件文件）。", "Eddie", [c["jflat"], c["jra"]],
-                   [YAML.format("U", WQ, "C1"), D5["ref"]])
-    d.add_question("针杆导套孔：Eddie 12-04（A1 待定项 Q2）定的是“上下两段同按 Ø12 H7、按公共轴线评价”，问渠 G8.0（11-16）已把上段改成"
-                   "Ø10 H7 卷制轴套。按问渠现在的设计录入（下 Ø12 H7、上 Ø10 H7，仍按公共轴线 N 评价），请确认。", "Eddie",
-                   [c["n12"], c["n10"]], [YAML.format("U", WQ, "C2"), "Eddie 2026-12-04 A1 待定项 Q2"])
     d.add_question(ZONE_Q, "问渠仓库（补公差带形状）", [c["ppar"]], [YAML.format("U", WQ, "C10")])
-    d.add_question(INSP_Q, "Eddie", [], [YAML.format("U", WQ, "工序 60 检验"), D5["ref"]])
     bb = shape.BoundBox
     ctr = (bb.Center.x, bb.Center.y, bb.Center.z)
     d.add_view("接合面 C", [c["jflat"], c["jra"], c["thr"]], _camera((0.35, 1.0, 0.6), ctr))
@@ -261,11 +254,11 @@ def lower(step: str) -> tuple[ReqDoc, list]:
     c["aflat"] = d.add_characteristic("geometric", ["bottom"], src("L", "C1", "平面度 0.05"), symbol="flatness", tolerance_mm=0.05,
                                       inspection=insp("L", "C1"))
     c["ara"] = d.add_characteristic("roughness", ["bottom"], src("L", "C1", "Ra 3.2"), ra_um=3.2, inspection=ROUGH)
-    c["tflat"] = d.add_characteristic("geometric", ["top"], src("L", "C2", "平面度 0.02"), symbol="flatness", tolerance_mm=0.02,
+    c["tflat"] = d.add_characteristic("geometric", ["top"], src("L", "C2", "平面度 0.02。" + E7), symbol="flatness", tolerance_mm=0.02,
                                       inspection=insp("L", "C2"))
     c["tpar"] = d.add_characteristic("geometric", ["top"], src("L", "C2", "对 A 平行度 0.03"), symbol="parallelism",
                                      tolerance_mm=0.03, datum_system=A, inspection=insp("L", "C2"))
-    c["tra"] = d.add_characteristic("roughness", ["top"], src("L", "C2", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
+    c["tra"] = d.add_characteristic("roughness", ["top"], src("L", "C2", "Ra 1.6。" + E7), ra_um=1.6, inspection=ROUGH)
     c["h62"] = d.add_characteristic("size", ["bottom", "top"], src("L", "C3", "62 ± 0.05"), nominal_mm=62, upper_mm=0.05,
                                     lower_mm=-0.05, size_kind="distance", inspection=insp("L", "C3"))
     c["nps"] = d.add_characteristic("size", ["top", "nps"], src("L", "C4", "深 2.5 ± 0.03"), nominal_mm=2.5, upper_mm=0.03,
@@ -293,10 +286,6 @@ def lower(step: str) -> tuple[ReqDoc, list]:
                                      text=spec("L", "C10"))
     c["gen"] = d.add_characteristic("general_tolerance", [], D5, standard="ISO 2768-mK（GB/T 1804-m、GB/T 1184-K）", scope="part")
     c["dctg"] = d.add_characteristic("casting_tolerance", [], D5_CAST, dctg="10", scope="part")
-    d.add_question("机座顶面是接合面的另一半（与上件接合面 C 贴合）：问渠下件特性表 C2 写平面度 0.02、Ra 1.6，与上件 C1 一致；Eddie 12-04 "
-                   "对接合面定的是 0.05 / Ra 3.2。与上件同一条待定项，两半一起定。", "Eddie", [c["tflat"], c["tra"]],
-                   [YAML.format("L", WQ, "C2"), D5["ref"]])
-    d.add_question(INSP_Q, "Eddie", [], [YAML.format("L", WQ, "工序 60 检验"), D5["ref"]])
     zb, zt = F[planes(F, "z", -62.0, -1)[0]]["point"][2], F[planes(F, "z", 0.0, 1)[0]]["point"][2]
     p1, p2 = (F[i]["axis_point"] for i in proc)
     bad = model_checks([("机座高度 A—顶面", zt - zb, 62, 0.05, "L-C3", c["h62"]),
@@ -415,7 +404,7 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
                                      size_kind="diameter", inspection=insp("P", "P21"))
     c["P21b"] = d.add_characteristic("geometric", ["panel"], src("P", "P21", "面板口端面平面度 0.1；两块面按一个组合公差带（Eddie 12-04 Q4）"),
                                      symbol="flatness", tolerance_mm=0.1, modifiers=["CZ"], inspection=insp("P", "P21"))
-    c["P21c"] = d.add_characteristic("roughness", ["panel"], src("P", "P21", "Ra 3.2"), ra_um=3.2, inspection=ROUGH)
+    c["P21c"] = d.add_characteristic("roughness", ["panel"], src("P", "P21", "Ra 3.2。" + E7), ra_um=3.2, inspection=ROUGH)
     c["P22"] = d.add_characteristic("fit", ["feed"], src("P", "P22", "压含油轴套 Ø10 × Ø14"), nominal_mm=14, fit="H7",
                                     size_kind="diameter", inspection=insp("P", "P22"))
     c["P23"] = d.add_characteristic("geometric", ["feed"], src("P", "P23", "Ø0.04（公共轴线 F）；两孔分别对 F 评"), symbol="coaxiality",
@@ -443,8 +432,6 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
                                     inspection=insp("P", "P28"), text=spec("P", "P28"))
     c["P29"] = d.add_characteristic("note", [], src("P", "P29"), scope="part", inspection=insp("P", "P29"),
                                     text=spec("P", "P29"))
-    d.add_question("面板口法兰端面粗糙度：问渠合件特性表 P21 写 Ra 3.2，Eddie 12-04 按 A1 的建议定的是 Ra 6.3。按问渠工艺规程录入，请确认。",
-                   "Eddie", [c["P21c"]], [YAML.format("P", WQ, "P21"), D5["ref"]])
     d.add_question("电机法兰端面粗糙度：问渠合件特性表 P16 只写垂直度、没写粗糙度；按 Eddie 12-04 定的 Ra 3.2 录入（出处写 Eddie 12-04）。"
                    "请问渠仓库在特性表 P16 补上，两边一致。", "问渠仓库（补特性表）", [], [YAML.format("P", WQ, "P16"), D5["ref"]])
     d.add_question("前盖板（前窗口）法兰面平面度 0.1（第 138 轮 G5 表“盖板法兰面”）：问渠合件特性表里没有这一条，模型前窗口外侧也还没有"
@@ -456,7 +443,6 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
                    "（针杆是轴线要素，用 Ø 带）录成 Ø0.05；请问渠在特性表里删掉“即 y 向偏离 ±0.025”或改成只限 y 向的两平行面。",
                    "问渠仓库（统一写法）", [], [YAML.format("P", WQ, "P1")])
     d.add_question("毛坯余量（RMAG）等级跟铸造厂签（Eddie 12-04 定）；B1c 做工序余量链时核对每道工序余量够不够。", "铸造厂", [], [D5["ref"]])
-    d.add_question(INSP_Q, "Eddie", [], [YAML.format("P", WQ, "工序 90 检验"), D5["ref"]])
     a0 = F[feat["bottom"][2][0]]["point"][2]
     pb, db = axis_of(F, feat["b40"][2][0])
     ph, _ = axis_of(F, feat["hook"][2][0])

@@ -5,10 +5,10 @@
   "model_sha256": "48f0f5ae361d8783ec5d6027a11528b6b6246166e31f49792bfad9eb4463afc0",
   "status": "unknown",
   "by_characteristic": {
-   "C1": "unknown",
-   "C2": "unknown",
-   "C3": "unknown",
-   "C4": "unknown",
+   "C1": "pass",
+   "C2": "pass",
+   "C3": "pass",
+   "C4": "pass",
    "C5": "pass",
    "C6": "pass",
    "C7": "pass",
@@ -19,7 +19,7 @@
    "C12": "pass",
    "C13": "pass"
   },
-  "content_sha256": "35dd6adbf0296408e0d900b9f409595b2c13eaba42b04df420c0beb90342d30e"
+  "content_sha256": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
  },
  "wqls_hsg_l.json": {
   "model_sha256": "eaecaabd6f024c8bbcbb492a35a8390eb61c58adaab2f397bec46faca3e1a9bb",
@@ -27,9 +27,9 @@
   "by_characteristic": {
    "C1": "pass",
    "C2": "pass",
-   "C3": "unknown",
+   "C3": "pass",
    "C4": "pass",
-   "C5": "unknown",
+   "C5": "pass",
    "C6": "pass",
    "C7": "pass",
    "C8": "pass",
@@ -45,7 +45,7 @@
    "C18": "pass",
    "C19": "pass"
   },
-  "content_sha256": "cb96c2a4f9c95200bdb5b2adc9698a861cfcd3b28a513152fd305504e16bebea"
+  "content_sha256": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2"
  },
  "wqls_hsg_p.json": {
   "model_sha256": "2bf8ed28c527cb1d92c607fc5357750291a0275e05548b62cdec4ec83ed8ca88",
@@ -80,7 +80,7 @@
    "C27": "pass",
    "C28": "unknown",
    "C29": "pass",
-   "C30": "unknown",
+   "C30": "pass",
    "C31": "pass",
    "C32": "pass",
    "C33": "pass",
@@ -94,6 +94,6 @@
    "C41": "pass",
    "C42": "pass"
   },
-  "content_sha256": "a4ec3c232dbe06a7ada12406a7b9f4920a0bddfa45c2884eda05cf8c80a421b0"
+  "content_sha256": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367"
  }
 }

@@ -277,7 +277,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -318,11 +318,11 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2：平面度 0.02"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2：平面度 0.02。Eddie 2026-12-07 确认（按建议）：与 12-04 对 A1 的决定不一致处以问渠工艺规程为准——接合面（上件 C、下件顶面）平面度 0.02 / Ra 1.6、针杆上段 Ø10 H7、面板口端面 Ra 3.2、检验频次照问渠最终检验工序"
    }
   },
   {
@@ -340,7 +340,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -364,7 +364,7 @@
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2：Ra 1.6"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2：Ra 1.6。Eddie 2026-12-07 确认（按建议）：与 12-04 对 A1 的决定不一致处以问渠工艺规程为准——接合面（上件 C、下件顶面）平面度 0.02 / Ra 1.6、针杆上段 Ø10 H7、面板口端面 Ra 3.2、检验频次照问渠最终检验工序"
    }
   },
   {
@@ -384,7 +384,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -408,7 +408,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -429,7 +429,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -451,7 +451,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -477,7 +477,7 @@
      "n": 1,
      "per": 5
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -499,7 +499,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -522,7 +522,7 @@
     "sampling": {
      "kind": "all"
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -542,7 +542,7 @@
      "n": 1,
      "per": 5
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -562,7 +562,7 @@
      "n": 1,
      "per": 5
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -586,7 +586,7 @@
      "n": 1,
      "per": 5
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -608,7 +608,7 @@
      "n": 1,
      "per": 5
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
    },
    "source": {
     "kind": "design_doc",
@@ -627,7 +627,7 @@
      "n": 1,
      "per": 5
     },
-    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G10 布氏硬度计，每 5 件"
+    "note": "问渠 HSG-LS-L 工序 60 检验（问渠 42a09ee）：G10 布氏硬度计，每 5 件（Eddie 2026-12-07 确认照问渠）"
    },
    "text": "HT250：硬度 190–240 HBW；首件 X 光检查立柱脚凸台、轴承座、旋梭轴座无缩松",
    "source": {
@@ -669,38 +669,6 @@
    "id": "DS-A",
    "refs": [
     "A"
-   ]
-  }
- ],
- "open_questions": [
-  {
-   "id": "Q1",
-   "text": "机座顶面是接合面的另一半（与上件接合面 C 贴合）：问渠下件特性表 C2 写平面度 0.02、Ra 1.6，与上件 C1 一致；Eddie 12-04 对接合面定的是 0.05 / Ra 3.2。与上件同一条待定项，两半一起定。",
-   "ask": "Eddie",
-   "characteristics": [
-    "C3",
-    "C5"
-   ],
-   "sources": [
-    "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 C2",
-    "Eddie 2026-12-04 定（G5 表外的要求，按建议；ADR-0164 第 13.1 节实现记录）"
-   ]
-  },
-  {
-   "id": "Q2",
-   "text": "检验方法与频次：照问渠三份规程的最终检验工序录入（上件、下件工序 60，合件工序 90：关键孔系、位置度、同轴度每件三坐标，其余每 5 件）；Eddie 12-04 按 A1 的建议定的是“形位公差首件三坐标全检、以后每 50 件抽 1 件”，比问渠松。建议以问渠为准，请确认。（只影响检验计划，不影响这些要求本身，所以不挂到具体特性上。）",
-   "ask": "Eddie",
-   "sources": [
-    "问渠仓库 factory/digital/std/HSG-LS-L_process.yaml（问渠 42a09ee）特性 工序 60 检验",
-    "Eddie 2026-12-04 定（G5 表外的要求，按建议；ADR-0164 第 13.1 节实现记录）"
-   ]
-  },
-  {
-   "id": "Q3",
-   "text": "模型与特性表对不上：L-C6 工艺孔中心距（问渠图纸 g5_drawings.py、规程 g5_process.py 里写死 507.9；精度分析 g5_precision.py 按坐标 (−94.4, −30)、(401.4, 80) 用 math.dist 算的是 507.856；合件夹具涨销距也写 507.9 ± 0.005）：模型量出 507.856，特性表公称 507.9（公差 ±0.02）。请问渠仓库核对模型或特性表。",
-   "ask": "问渠仓库",
-   "characteristics": [
-    "C12"
    ]
   }
  ],
@@ -804,6 +772,16 @@
      1
     ]
    }
+  }
+ ],
+ "open_questions": [
+  {
+   "id": "Q1",
+   "text": "模型与特性表对不上：L-C6 工艺孔中心距（问渠图纸 g5_drawings.py、规程 g5_process.py 里写死 507.9；精度分析 g5_precision.py 按坐标 (−94.4, −30)、(401.4, 80) 用 math.dist 算的是 507.856；合件夹具涨销距也写 507.9 ± 0.005）：模型量出 507.856，特性表公称 507.9（公差 ±0.02）。请问渠仓库核对模型或特性表。",
+   "ask": "问渠仓库",
+   "characteristics": [
+    "C12"
+   ]
   }
  ]
 }
