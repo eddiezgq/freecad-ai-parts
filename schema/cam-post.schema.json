@@ -505,6 +505,27 @@
       "pattern": "^[A-Z0-9 .=+\\-()\\[\\],#]*(\\{[a-z]+\\}[A-Z0-9 .=+\\-()\\[\\],#]*)*$"
      },
      "description": "一个刚性攻丝孔的整段写法（ADR-0143），代替 FANUC 的 M29 S / G98 G84 … F（每分）/ G80 三行；占位符 {x} {y} {z} {r} 孔位、孔底、R 平面，{s} 转速，{p} 螺距（mm，带小数点）。例：三菱 [\"G95\", \"G98 G84 X{x} Y{y} Z{z} R{r} F{p} S{s} ,R1\", \"G80\", \"G94\"]。写了 tap 就不再用 rigid_tap"
+    },
+    "inverse_time": {
+     "type": "object",
+     "description": "ADR-0188（书 20 章④）：反比时间进给。非 RTCP 五轴程序按段写 on 与 F = 1 / 段时间（1/min），程序结束或回到普通进给前写 off；没写的系统不出 G93，照写刀尖进给并报提示。按手册填，写出处",
+     "properties": {
+      "on": {
+       "type": "string",
+       "pattern": "^G[0-9.]+$",
+       "description": "例如 G93"
+      },
+      "off": {
+       "type": "string",
+       "pattern": "^G[0-9.]+$",
+       "description": "例如 G94"
+      }
+     },
+     "required": [
+      "on",
+      "off"
+     ],
+     "additionalProperties": false
     }
    },
    "required": [
