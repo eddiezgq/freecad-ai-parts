@@ -26,7 +26,7 @@ DEFAULTS = {
               "arcs": {"enabled": True, "fit_tol_mm": 0.002}},
     "siemens": {"program": {"number_digits": 4, "percent": False, "end": "M30"}, "sequence": {"enabled": False, "start": 10, "step": 10},
                 "decimals": {"coord": 3, "feed": None}, "comments": "utf8", "tool_change": {"before": [], "after": [], "optional_stop": False},
-                "coolant": "flood", "cycles": {"drill": False, "turn": False}, "subprograms": False,
+                "coolant": "flood", "cycles": {"drill": False, "turn": True}, "subprograms": False,     # 车削出 CYCLE95（ADR-0190）
                 "arcs": {"enabled": True, "fit_tol_mm": 0.002}},
 }
 DEFAULTS["heidenhain"] = {"program": {"number_digits": 8, "percent": False, "end": "M30"}, "sequence": {"enabled": False, "start": 0, "step": 1},
@@ -128,8 +128,6 @@ def check(cfg: dict, where: str = "") -> dict:
             sie_action_iso(a, where)           # 只收回读认得的写法（ADR-0106 F2）
         if cfg.get("subprograms"):
             raise PostConfigError(f"{where}：西门子的子程序要单独存文件，还没做；请关掉 subprograms")
-        if (cfg.get("cycles") or {}).get("turn"):     # 钻孔循环 CYCLE81 / 83 已做（ADR-0106 F2）；车削 CYCLE95 / 952 要另写轮廓子程序
-            raise PostConfigError(f"{where}：西门子的车削循环（CYCLE95 / 952）还没做；请关掉 cycles.turn（钻孔循环 cycles.drill 可以开）")
     if cfg.get("coolant") == "through":
         raise PostConfigError(f"{where}：内冷的 M 代码各厂不同，请把它写进 tool_change 的换刀后动作，coolant 写 flood 或 off")
     if fam == "gsk" and "mill" in cfg["kinds"]:
