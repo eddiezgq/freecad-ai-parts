@@ -1,1151 +1,1651 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/process-plan.schema.json",
-  "title": "工序数据 process-plan/1（ADR-0191）",
-  "description": "零件或合件的工艺路线：工序、装夹（定位、夹紧、辅助支承、转台角度）、工步做出的要素与工序尺寸、检验。特征、特性用“工件:id”指到零件要求（part-requirements/1）。数值都带出处，缺的写进 open_questions。",
-  "type": "object",
-  "properties": {
-    "format": {
-      "const": "process-plan/1"
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/process-plan.schema.json",
+ "title": "工序数据 process-plan/1（ADR-0191）",
+ "description": "一个产品的工艺路线：工件、毛坯、工序、装夹、工步、工序尺寸、检验，连回零件要求（part-requirements/1）的特征与特性。只管写法；引用存在、唯一性、尺寸链、定位误差由 B1c 的核对程序查。",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "process-plan/1"
+  },
+  "product": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
     },
-    "product": {
+    "item": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "document": {
+   "type": "object",
+   "properties": {
+    "number": {
+     "type": "string",
+     "minLength": 1
+    },
+    "revision": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "number"
+   ],
+   "description": "工艺规程编号、版次（照原文）"
+  },
+  "units": {
+   "const": "mm"
+  },
+  "source": {
+   "$ref": "#/$defs/source"
+  },
+  "workpieces": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "kind": {
+      "enum": [
+       "part",
+       "assembly"
+      ]
+     },
+     "requirements": {
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "item": {
-          "type": "string"
-        }
+       "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "相对仓库根目录"
+       },
+       "content_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       }
       },
+      "additionalProperties": false,
       "required": [
-        "name"
+       "path",
+       "content_sha256"
       ],
-      "additionalProperties": false
+      "description": "零件要求文件与它的内容指纹（算法见 ADR-0191 第 1 条）；模型指纹用零件要求里的 part.step_sha256，不在这里重复"
+     },
+     "parts": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+      },
+      "minItems": 2,
+      "uniqueItems": true,
+      "description": "合件由哪几个工件组成"
+     }
     },
-    "units": {
-      "const": "mm"
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "requirements"
+    ],
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "kind": {
+         "const": "assembly"
+        }
+       }
+      },
+      "then": {
+       "required": [
+        "parts"
+       ]
+      },
+      "else": {
+       "not": {
+        "required": [
+         "parts"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "minItems": 1
+  },
+  "aux_features": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/aux_feature"
+   },
+   "minItems": 1
+  },
+  "blanks": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/blank"
+   },
+   "minItems": 1
+  },
+  "operations": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/operation"
+   },
+   "minItems": 1
+  },
+  "open_questions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+(#[1-9][0-9]*)?$"
+      },
+      "minItems": 1,
+      "description": "涉及的特征、特性、工序尺寸（<工件 id>:<id>）"
+     },
+     "ask": {
+      "type": "string",
+      "minLength": 1,
+      "description": "由谁定"
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "description": "相互矛盾的出处"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "text",
+     "ask"
+    ]
+   }
+  }
+ },
+ "required": [
+  "format",
+  "product",
+  "units",
+  "source",
+  "workpieces",
+  "operations"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "source": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "drawing",
+      "design_doc",
+      "standard",
+      "person"
+     ],
+     "description": "图纸、设计文件、标准、人定"
+    },
+    "ref": {
+     "type": "string",
+     "minLength": 1,
+     "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "ref"
+   ]
+  },
+  "feature_ref": {
+   "type": "string",
+   "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+(#[1-9][0-9]*)?$",
+   "description": "<工件 id>:<特征 id>[#n]。特征在该工件的零件要求文件 features 里，或在本文件 aux_features 里；#n 指这个特征 faces 里的第 n 个面（从 1 数），用于一个特征含几个孔时只用其中一个"
+  },
+  "char_ref": {
+   "type": "string",
+   "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
+   "description": "<工件 id>:<特性 id>，特性在该工件零件要求文件 characteristics 里（用零件要求的 id，不用问渠特性号）"
+  },
+  "dim_ref": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_.-]+$",
+   "description": "工序尺寸 id（全文件唯一）"
+  },
+  "tol": {
+   "type": "object",
+   "properties": {
+    "nominal_mm": {
+     "type": "number"
+    },
+    "upper_mm": {
+     "type": "number"
+    },
+    "lower_mm": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "nominal_mm"
+   ],
+   "dependentRequired": {
+    "upper_mm": [
+     "lower_mm"
+    ],
+    "lower_mm": [
+     "upper_mm"
+    ]
+   },
+   "description": "公称与上、下偏差（偏差相对公称，上 ≥ 下由 B1c 查）；不给偏差 = 公差不知道"
+  },
+  "orientation": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "rotary_axis",
+      "fixture_plate"
+     ],
+     "description": "机床转台轴；或夹具本身转（如附加角度板）"
+    },
+    "axis": {
+     "enum": [
+      "A",
+      "B",
+      "C"
+     ]
+    },
+    "angle_deg": {
+     "type": "number"
+    },
+    "note": {
+     "type": "string"
     },
     "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "angle_deg",
+    "source"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "rotary_axis"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "axis"
+      ]
+     }
+    }
+   ]
+  },
+  "gauge": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "description": "量具编号与名称（照工艺规程）"
+  },
+  "error_source": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "half_width_mm": {
+     "type": "number",
+     "minimum": 0,
+     "description": "误差半宽；不写 = 知道有这一项、不知道多大，用到它的结果判 unknown"
+    },
+    "kind": {
+     "enum": [
+      "systematic",
+      "random"
+     ]
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "kind"
+   ],
+   "dependentRequired": {
+    "half_width_mm": [
+     "source"
+    ]
+   }
+  },
+  "element": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "夹具元件编号（如 A3 元件库 id）"
+    },
+    "nominal_diameter_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "fit": {
+     "type": "string",
+     "pattern": "^[a-zA-Z]{1,2}[0-9]{1,2}$",
+     "description": "公差带代号，只作对照；算定位误差以 diametral_clearance_mm 为准"
+    },
+    "diametral_clearance_mm": {
+     "type": "object",
+     "properties": {
+      "min": {
+       "type": "number",
+       "minimum": 0
+      },
+      "max": {
+       "type": "number",
+       "minimum": 0
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "min",
+      "max"
+     ],
+     "description": "销与孔的直径方向间隙上下限"
+    },
+    "centering_mm": {
+     "type": "number",
+     "minimum": 0,
+     "description": "涨销、涨芯轴的定心误差半宽（零间隙元件不写间隙，写这个）"
+    },
+    "pin_distance": {
+     "$ref": "#/$defs/tol",
+     "description": "一面两销：夹具上两销中心距"
+    },
+    "relief_width_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "削边销圆柱部分宽度"
+    },
+    "v_angle_deg": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "exclusiveMaximum": 180,
+     "description": "V 形块夹角"
+    },
+    "support_height_tol_mm": {
+     "type": "number",
+     "minimum": 0,
+     "description": "几个支承之间的等高误差"
+    },
+    "flatness_mm": {
+     "type": "number",
+     "minimum": 0,
+     "description": "定位平面本身的平面度"
+    },
+    "points_mm": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "minItems": 1,
+     "description": "点支承位置"
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "dependentRequired": {
+    "nominal_diameter_mm": [
+     "source"
+    ],
+    "fit": [
+     "source"
+    ],
+    "diametral_clearance_mm": [
+     "source"
+    ],
+    "centering_mm": [
+     "source"
+    ],
+    "pin_distance": [
+     "source"
+    ],
+    "relief_width_mm": [
+     "source"
+    ],
+    "v_angle_deg": [
+     "source"
+    ],
+    "support_height_tol_mm": [
+     "source"
+    ],
+    "flatness_mm": [
+     "source"
+    ],
+    "points_mm": [
+     "source"
+    ]
+   },
+   "description": "元件参数；写了任何数值就要写出处"
+  },
+  "measurement": {
+   "type": "object",
+   "properties": {
+    "feature": {
+     "$ref": "#/$defs/feature_ref"
+    },
+    "points_mm": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "minItems": 1,
+     "description": "测点（工件坐标，mm）；B1c 按测点与被加工要素的位置算外推放大"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "feature",
+    "points_mm"
+   ]
+  },
+  "locating": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "method": {
+     "enum": [
+      "plane",
+      "point_supports",
+      "round_pin",
+      "diamond_pin",
+      "expanding_pin",
+      "diamond_expanding_pin",
+      "expanding_mandrel",
+      "v_block",
+      "adjustable_support",
+      "probed",
+      "aligned"
+     ],
+     "description": "plane 平面、point_supports 点支承（三点、两点、一点）、round_pin 圆柱销、diamond_pin 削边销、expanding_pin 涨销、diamond_expanding_pin 削边涨销、expanding_mandrel 涨芯轴 / 锥面涨套、v_block V 形块、adjustable_support 可调支承、probed 在机测量建基准、aligned 找正"
+    },
+    "features": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/feature_ref"
+     },
+     "minItems": 1
+    },
+    "surface_state": {
+     "enum": [
+      "as_cast",
+      "machined"
+     ],
+     "description": "定位面是铸造面（粗基准）还是已加工面"
+    },
+    "dof": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 6,
+     "description": "限制的自由度数"
+    },
+    "directions": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz"
+      ]
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "probed、aligned：建出的基准作用在哪几个方向（工件坐标）"
+    },
+    "establishes": {
+     "enum": [
+      "axis",
+      "plane",
+      "point"
+     ],
+     "description": "probed、aligned 建出什么"
+    },
+    "measurements": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/measurement"
+     },
+     "minItems": 1
+    },
+    "element": {
+     "$ref": "#/$defs/element"
+    },
+    "error_sources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/error_source"
+     },
+     "minItems": 1
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "method",
+    "features",
+    "dof",
+    "source"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "enum": [
+         "probed",
+         "aligned"
+        ]
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "establishes",
+       "directions",
+       "error_sources"
+      ]
+     },
+     "else": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "error_sources"
+         ]
+        },
+        {
+         "required": [
+          "measurements"
+         ]
+        },
+        {
+         "required": [
+          "establishes"
+         ]
+        },
+        {
+         "required": [
+          "directions"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "probed"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "measurements"
+      ]
+     }
+    }
+   ]
+  },
+  "clamping": {
+   "type": "object",
+   "properties": {
+    "method": {
+     "type": "string",
+     "minLength": 1,
+     "description": "如“液压回转压板”“液压拉缸”“液压浮动辅助支承”"
+    },
+    "at": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/feature_ref"
+     },
+     "minItems": 1,
+     "description": "作用在哪些特征上"
+    },
+    "points_mm": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "minItems": 1
+    },
+    "direction": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "force_n": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "changes": {
+     "type": "array",
+     "items": {
       "type": "object",
       "properties": {
-        "kind": {
-          "enum": [
-            "drawing",
-            "design_doc",
-            "standard",
-            "person"
-          ],
-          "description": "图纸、设计文件、标准、人定"
+       "steps": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
         },
-        "ref": {
-          "type": "string",
-          "minLength": 1,
-          "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
+        "minItems": 1
+       },
+       "ratio": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "description": "这几个工步的夹紧力 / force_n（如精镗前降到 40%）"
+       },
+       "source": {
+        "$ref": "#/$defs/source"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "steps",
+       "ratio",
+       "source"
+      ]
+     },
+     "minItems": 1
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "method",
+    "source"
+   ]
+  },
+  "allowance": {
+   "type": "object",
+   "properties": {
+    "value_mm": {
+     "type": "number",
+     "minimum": 0
+    },
+    "per": {
+     "enum": [
+      "side",
+      "diameter"
+     ]
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value_mm",
+    "per",
+    "source"
+   ],
+   "description": "工艺规程写的计划名义余量，只作对照；最小余量以 B1c 用尺寸链算出的为准"
+  },
+  "process_dim": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "features": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/feature_ref"
+     },
+     "minItems": 1
+    },
+    "kind": {
+     "enum": [
+      "diameter",
+      "distance",
+      "depth",
+      "width",
+      "position"
+     ]
+    },
+    "state": {
+     "enum": [
+      "as_cast",
+      "as_forged",
+      "stock",
+      "rough",
+      "semi_finish",
+      "finish"
+     ],
+     "description": "做到的状态"
+    },
+    "from": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/feature_ref"
+     },
+     "minItems": 1,
+     "description": "从哪个特征量起（distance、depth、position 必写）"
+    },
+    "axis": {
+     "enum": [
+      "x",
+      "y",
+      "z"
+     ],
+     "description": "position：这一条是哪个坐标（工件坐标）；几个坐标写几条"
+    },
+    "nominal_mm": {
+     "type": "number"
+    },
+    "upper_mm": {
+     "type": "number"
+    },
+    "lower_mm": {
+     "type": "number"
+    },
+    "planned_allowance": {
+     "$ref": "#/$defs/allowance"
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "features",
+    "kind",
+    "state",
+    "nominal_mm",
+    "source"
+   ],
+   "dependentRequired": {
+    "upper_mm": [
+     "lower_mm"
+    ],
+    "lower_mm": [
+     "upper_mm"
+    ]
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "enum": [
+         "distance",
+         "depth",
+         "position"
+        ]
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "from"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "position"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "axis"
+      ]
+     },
+     "else": {
+      "not": {
+       "required": [
+        "axis"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "diameter"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "features": {
+        "maxItems": 1
+       }
+      }
+     }
+    }
+   ],
+   "description": "工序尺寸；不给上下偏差 = 公差不知道（尺寸链在这里判 unknown）"
+  },
+  "sampling": {
+   "type": "object",
+   "properties": {
+    "all": {
+     "const": true,
+     "description": "全检"
+    },
+    "first_article": {
+     "type": "boolean",
+     "description": "做首件检验"
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "per": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "每多少个单位抽 n 件"
+    },
+    "unit": {
+     "enum": [
+      "piece",
+      "batch",
+      "furnace_load",
+      "setup"
+     ],
+     "description": "per 的单位：件、批、炉、次装夹"
+    }
+   },
+   "additionalProperties": false,
+   "dependentRequired": {
+    "n": [
+     "per",
+     "unit"
+    ],
+    "per": [
+     "n",
+     "unit"
+    ],
+    "unit": [
+     "n",
+     "per"
+    ]
+   },
+   "anyOf": [
+    {
+     "required": [
+      "all"
+     ]
+    },
+    {
+     "required": [
+      "n"
+     ]
+    },
+    {
+     "properties": {
+      "first_article": {
+       "const": true
+      }
+     },
+     "required": [
+      "first_article"
+     ]
+    }
+   ],
+   "allOf": [
+    {
+     "if": {
+      "required": [
+       "all"
+      ]
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "n"
+         ]
         },
-        "note": {
-          "type": "string"
+        {
+         "required": [
+          "first_article"
+         ]
         }
+       ]
+      }
+     }
+    }
+   ],
+   "description": "全检；或首件、每 per 个单位抽 n 件，两者可同时有（如“首件 + 每 10 件”）"
+  },
+  "inspect": {
+   "type": "object",
+   "properties": {
+    "characteristics": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/char_ref"
+     },
+     "minItems": 1
+    },
+    "dims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/dim_ref"
+     },
+     "minItems": 1
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/check_item"
+     },
+     "minItems": 1
+    },
+    "method": {
+     "enum": [
+      "cmm",
+      "plug_gauge",
+      "ring_gauge",
+      "thread_gauge",
+      "micrometer",
+      "caliper",
+      "bore_gauge",
+      "height_gauge",
+      "indicator",
+      "roughness_tester",
+      "visual",
+      "other"
+     ]
+    },
+    "gauges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/gauge"
+     },
+     "minItems": 1
+    },
+    "sampling": {
+     "$ref": "#/$defs/sampling"
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "method",
+    "sampling",
+    "source"
+   ],
+   "anyOf": [
+    {
+     "required": [
+      "characteristics"
+     ]
+    },
+    {
+     "required": [
+      "dims"
+     ]
+    },
+    {
+     "required": [
+      "items"
+     ]
+    }
+   ]
+  },
+  "step": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "content": {
+     "type": "string",
+     "minLength": 1
+    },
+    "datums": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "这一步按本装夹里哪几条定位（locating id）建的坐标"
+    },
+    "orientation": {
+     "$ref": "#/$defs/orientation"
+    },
+    "tool": {
+     "type": "string"
+    },
+    "gauges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/gauge"
+     },
+     "minItems": 1
+    },
+    "produces": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "feature": {
+        "$ref": "#/$defs/feature_ref"
+       },
+       "state": {
+        "enum": [
+         "rough",
+         "semi_finish",
+         "finish"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "feature",
+       "state"
+      ]
+     },
+     "minItems": 1
+    },
+    "realizes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/char_ref"
+     },
+     "minItems": 1,
+     "description": "这一步做完即应满足的特性"
+    },
+    "process_dims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/process_dim"
+     },
+     "minItems": 1
+    },
+    "optional": {
+     "type": "object",
+     "properties": {
+      "condition": {
+       "type": "string",
+       "minLength": 1
+      },
+      "source": {
+       "$ref": "#/$defs/source"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "condition",
+      "source"
+     ],
+     "description": "只在某些机型做（覆盖检查不当必做）"
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "content",
+    "datums",
+    "source"
+   ]
+  },
+  "setup": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "orientation": {
+     "$ref": "#/$defs/orientation",
+     "description": "本装夹的默认方位；工步写了以工步为准"
+    },
+    "locating": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/locating"
+     },
+     "minItems": 1
+    },
+    "clamping": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/clamping"
+     },
+     "minItems": 1
+    },
+    "aux_supports": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/clamping"
+     },
+     "minItems": 1
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/step"
+     },
+     "minItems": 1
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "locating",
+    "steps"
+   ],
+   "description": "一个 setup = 一次物理装夹（工件装上到卸下）；转台转位不算新装夹"
+  },
+  "operation": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "workpiece": {
+     "type": "string",
+     "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "kind": {
+     "enum": [
+      "machining",
+      "heat_treatment",
+      "assembly",
+      "inspection"
+     ]
+    },
+    "workstation": {
+     "type": "string",
+     "minLength": 1
+    },
+    "fixture": {
+     "type": "string",
+     "description": "夹具编号"
+    },
+    "content": {
+     "type": "string",
+     "description": "热处理、装配等不分装夹的工序内容"
+    },
+    "setups": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/setup"
+     },
+     "minItems": 1
+    },
+    "inspect": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/inspect"
+     },
+     "minItems": 1
+    },
+    "gauges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/gauge"
+     },
+     "minItems": 1
+    },
+    "note": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "seq",
+    "workpiece",
+    "name",
+    "kind",
+    "source"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "machining"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "setups"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "enum": [
+         "heat_treatment",
+         "assembly"
+        ]
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "content"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "inspection"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "inspect"
+      ]
+     }
+    }
+   ]
+  },
+  "aux_feature": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "workpiece": {
+     "type": "string",
+     "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "kind": {
+     "enum": [
+      "plane",
+      "hole",
+      "boss",
+      "slot",
+      "pattern",
+      "other"
+     ]
+    },
+    "faces": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "description": "指到模型上一个面的几何条件（不用面序号：模型一改序号就变）；程序核对正好指到一个面",
+      "properties": {
+       "surface": {
+        "enum": [
+         "plane",
+         "cylinder",
+         "cone",
+         "other"
+        ]
+       },
+       "normal": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3,
+        "description": "平面外法向"
+       },
+       "point": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3,
+        "description": "平面上一点"
+       },
+       "radius_mm": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "axis_point": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "axis_dir": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "center": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3,
+        "description": "面的形心（区分同一平面、同一轴线上的几个面）"
+       },
+       "area_mm2": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "tol_mm": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "匹配容差（数值容差，不是工程公差）"
+       },
+       "half_angle_deg": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "exclusiveMaximum": 90,
+        "description": "圆锥半角"
+       }
       },
       "required": [
-        "kind",
-        "ref"
+       "surface",
+       "center"
       ],
-      "additionalProperties": false
-    },
-    "workpieces": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "kind": {
-            "enum": [
-              "part",
-              "assembly"
-            ]
-          },
-          "requirements": {
-            "type": "object",
-            "properties": {
-              "path": {
-                "type": "string",
-                "minLength": 1
-              },
-              "content_sha256": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$"
-              }
-            },
-            "required": [
-              "path",
-              "content_sha256"
-            ],
-            "additionalProperties": false,
-            "description": "零件要求文件（part-requirements/1）与它的规范化内容指纹（键排序的 JSON 的 SHA-256）"
-          },
-          "model_sha256": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "parts": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "minItems": 2,
-            "description": "合件由哪几个工件组成"
+      "additionalProperties": false,
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "surface": {
+           "const": "plane"
           }
+         }
         },
-        "required": [
-          "id",
-          "name",
-          "kind",
-          "requirements",
-          "model_sha256"
-        ],
-        "additionalProperties": false,
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "kind": {
-                  "const": "assembly"
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "parts"
-              ]
-            },
-            "else": {
-              "not": {
-                "required": [
-                  "parts"
-                ]
-              }
-            }
+        "then": {
+         "required": [
+          "normal",
+          "point"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "surface": {
+           "const": "cylinder"
           }
-        ]
-      },
-      "minItems": 1
-    },
-    "operations": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "seq": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "workpiece": {
-            "type": "string",
-            "minLength": 1
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "kind": {
-            "enum": [
-              "machining",
-              "heat_treatment",
-              "assembly",
-              "inspection"
-            ]
-          },
-          "workstation": {
-            "type": "string",
-            "minLength": 1
-          },
-          "fixture": {
-            "type": "string"
-          },
-          "setups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "orientation": {
-                  "type": "object",
-                  "properties": {
-                    "axis": {
-                      "enum": [
-                        "A",
-                        "B",
-                        "C"
-                      ]
-                    },
-                    "angle_deg": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "axis",
-                    "angle_deg"
-                  ],
-                  "additionalProperties": false
-                },
-                "locating": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "method": {
-                        "enum": [
-                          "plane",
-                          "three_points",
-                          "round_pin",
-                          "diamond_pin",
-                          "expanding_pin",
-                          "diamond_expanding_pin",
-                          "expanding_mandrel",
-                          "v_block",
-                          "adjustable_support",
-                          "rough_surface",
-                          "probed"
-                        ],
-                        "description": "plane 平面（加工过的）、three_points 三点支承、round_pin 圆柱销、diamond_pin 削边销、expanding_pin 液压涨销、diamond_expanding_pin 削边涨销、expanding_mandrel 涨芯轴 / 锥面涨套、v_block V 形块、adjustable_support 可调支承、rough_surface 铸造面粗基准、probed 在机测量建基准"
-                      },
-                      "features": {
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                          "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                        },
-                        "minItems": 1
-                      },
-                      "dof": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 6,
-                        "description": "限制的自由度数（在机测量写它确定的自由度数）"
-                      },
-                      "element": {
-                        "type": "object",
-                        "description": "定位元件参数",
-                        "properties": {
-                          "fit": {
-                            "type": "string",
-                            "pattern": "^[a-z]{1,2}(0|01|[1-9]|1[0-8])$",
-                            "description": "销、心轴的公差带代号（轴，ISO 286）"
-                          },
-                          "clearance_mm": {
-                            "type": "object",
-                            "properties": {
-                              "min": {
-                                "type": "number",
-                                "minimum": 0
-                              },
-                              "max": {
-                                "type": "number",
-                                "minimum": 0
-                              }
-                            },
-                            "required": [
-                              "min",
-                              "max"
-                            ],
-                            "additionalProperties": false,
-                            "description": "配合间隙上下限（直接给，不由代号算）"
-                          },
-                          "height_tol_mm": {
-                            "type": "number",
-                            "minimum": 0,
-                            "description": "支承等高 / 平面度"
-                          },
-                          "width_mm": {
-                            "type": "number",
-                            "exclusiveMinimum": 0,
-                            "description": "削边销宽度 b"
-                          },
-                          "points_mm": {
-                            "type": "array",
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 3,
-                              "maxItems": 3
-                            },
-                            "minItems": 1,
-                            "description": "支承点、销的位置（工件坐标）"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "夹具上的元件编号"
-                          },
-                          "source": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "enum": [
-                                  "drawing",
-                                  "design_doc",
-                                  "standard",
-                                  "person"
-                                ],
-                                "description": "图纸、设计文件、标准、人定"
-                              },
-                              "ref": {
-                                "type": "string",
-                                "minLength": 1,
-                                "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                              },
-                              "note": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "kind",
-                              "ref"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "additionalProperties": false
-                      },
-                      "establishes": {
-                        "enum": [
-                          "axis",
-                          "plane",
-                          "point",
-                          "line"
-                        ],
-                        "description": "在机测量：建出的基准要素"
-                      },
-                      "error_sources": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "description": "一个误差源（在机测量）",
-                          "properties": {
-                            "name": {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "half_width_mm": {
-                              "type": "number",
-                              "minimum": 0,
-                              "description": "误差半宽（±），mm"
-                            },
-                            "kind": {
-                              "enum": [
-                                "systematic",
-                                "random"
-                              ],
-                              "description": "系统误差（直接相加）还是随机误差（平方和开方）"
-                            },
-                            "factor": {
-                              "type": "number",
-                              "exclusiveMinimum": 0,
-                              "description": "外推放大倍数（量的地方与用的地方不在一处时）；不写为 1"
-                            },
-                            "source": {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "enum": [
-                                    "drawing",
-                                    "design_doc",
-                                    "standard",
-                                    "person"
-                                  ],
-                                  "description": "图纸、设计文件、标准、人定"
-                                },
-                                "ref": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                                },
-                                "note": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "ref"
-                              ],
-                              "additionalProperties": false
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "half_width_mm",
-                            "kind",
-                            "source"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "minItems": 1
-                      },
-                      "note": {
-                        "type": "string"
-                      },
-                      "source": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "drawing",
-                              "design_doc",
-                              "standard",
-                              "person"
-                            ],
-                            "description": "图纸、设计文件、标准、人定"
-                          },
-                          "ref": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                          },
-                          "note": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "ref"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "method",
-                      "features",
-                      "source"
-                    ],
-                    "additionalProperties": false,
-                    "allOf": [
-                      {
-                        "if": {
-                          "properties": {
-                            "method": {
-                              "const": "probed"
-                            }
-                          }
-                        },
-                        "then": {
-                          "required": [
-                            "establishes",
-                            "error_sources"
-                          ]
-                        },
-                        "else": {
-                          "not": {
-                            "anyOf": [
-                              {
-                                "required": [
-                                  "establishes"
-                                ]
-                              },
-                              {
-                                "required": [
-                                  "error_sources"
-                                ]
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "minItems": 1
-                },
-                "clamping": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "at": {
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                          "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                        },
-                        "description": "作用在哪些特征上"
-                      },
-                      "points_mm": {
-                        "type": "array",
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "type": "number"
-                          },
-                          "minItems": 3,
-                          "maxItems": 3
-                        }
-                      },
-                      "direction": {
-                        "type": "array",
-                        "items": {
-                          "type": "number"
-                        },
-                        "minItems": 3,
-                        "maxItems": 3
-                      },
-                      "force_n": {
-                        "type": "number",
-                        "exclusiveMinimum": 0
-                      },
-                      "method": {
-                        "type": "string",
-                        "minLength": 1,
-                        "description": "如“液压回转压板”“液压拉缸”“液压浮动辅助支承”"
-                      },
-                      "note": {
-                        "type": "string"
-                      },
-                      "source": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "drawing",
-                              "design_doc",
-                              "standard",
-                              "person"
-                            ],
-                            "description": "图纸、设计文件、标准、人定"
-                          },
-                          "ref": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                          },
-                          "note": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "ref"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "method",
-                      "source"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "aux_supports": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "at": {
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                          "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                        },
-                        "description": "作用在哪些特征上"
-                      },
-                      "points_mm": {
-                        "type": "array",
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "type": "number"
-                          },
-                          "minItems": 3,
-                          "maxItems": 3
-                        }
-                      },
-                      "direction": {
-                        "type": "array",
-                        "items": {
-                          "type": "number"
-                        },
-                        "minItems": 3,
-                        "maxItems": 3
-                      },
-                      "force_n": {
-                        "type": "number",
-                        "exclusiveMinimum": 0
-                      },
-                      "method": {
-                        "type": "string",
-                        "minLength": 1,
-                        "description": "如“液压回转压板”“液压拉缸”“液压浮动辅助支承”"
-                      },
-                      "note": {
-                        "type": "string"
-                      },
-                      "source": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "drawing",
-                              "design_doc",
-                              "standard",
-                              "person"
-                            ],
-                            "description": "图纸、设计文件、标准、人定"
-                          },
-                          "ref": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                          },
-                          "note": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "ref"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "method",
-                      "source"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "content": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "tool": {
-                        "type": "string"
-                      },
-                      "produces": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "feature": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                              "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                            },
-                            "state": {
-                              "enum": [
-                                "rough",
-                                "semi_finish",
-                                "finish"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "feature",
-                            "state"
-                          ],
-                          "additionalProperties": false
-                        }
-                      },
-                      "realizes": {
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                          "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                        },
-                        "description": "这一步保证的特性（零件要求里的特性）"
-                      },
-                      "process_dims": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "features": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                                "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                              },
-                              "minItems": 1
-                            },
-                            "kind": {
-                              "enum": [
-                                "diameter",
-                                "distance",
-                                "depth",
-                                "width",
-                                "position"
-                              ],
-                              "description": "直径、两要素距离、深度、宽度、位置（对 from 的坐标）"
-                            },
-                            "from": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                                "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                              },
-                              "description": "从哪个要素量起（距离、深度、位置）"
-                            },
-                            "nominal_mm": {
-                              "type": "number"
-                            },
-                            "upper_mm": {
-                              "type": "number"
-                            },
-                            "lower_mm": {
-                              "type": "number"
-                            },
-                            "allowance_mm": {
-                              "type": "object",
-                              "description": "这一道切除的余量",
-                              "properties": {
-                                "min": {
-                                  "type": "number",
-                                  "minimum": 0
-                                },
-                                "max": {
-                                  "type": "number",
-                                  "minimum": 0
-                                },
-                                "per": {
-                                  "enum": [
-                                    "side",
-                                    "diameter"
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "min",
-                                "max",
-                                "per"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "note": {
-                              "type": "string"
-                            },
-                            "source": {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "enum": [
-                                    "drawing",
-                                    "design_doc",
-                                    "standard",
-                                    "person"
-                                  ],
-                                  "description": "图纸、设计文件、标准、人定"
-                                },
-                                "ref": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                                },
-                                "note": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "ref"
-                              ],
-                              "additionalProperties": false
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "features",
-                            "kind",
-                            "nominal_mm",
-                            "upper_mm",
-                            "lower_mm",
-                            "source"
-                          ],
-                          "additionalProperties": false,
-                          "allOf": [
-                            {
-                              "if": {
-                                "properties": {
-                                  "kind": {
-                                    "enum": [
-                                      "distance",
-                                      "depth",
-                                      "position"
-                                    ]
-                                  }
-                                }
-                              },
-                              "then": {
-                                "required": [
-                                  "from"
-                                ]
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "source": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "drawing",
-                              "design_doc",
-                              "standard",
-                              "person"
-                            ],
-                            "description": "图纸、设计文件、标准、人定"
-                          },
-                          "ref": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                          },
-                          "note": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "ref"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "content",
-                      "source"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "minItems": 1
-                },
-                "note": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "locating",
-                "steps"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "inspect": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "characteristics": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]+$",
-                    "description": "<工件 id>:<特征或特性 id>，指到该工件零件要求文件里的特征、特性"
-                  },
-                  "minItems": 1
-                },
-                "inspection": {
-                  "type": "object",
-                  "properties": {
-                    "method": {
-                      "enum": [
-                        "cmm",
-                        "plug_gauge",
-                        "ring_gauge",
-                        "thread_gauge",
-                        "micrometer",
-                        "caliper",
-                        "bore_gauge",
-                        "height_gauge",
-                        "indicator",
-                        "roughness_tester",
-                        "visual",
-                        "other"
-                      ]
-                    },
-                    "sampling": {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "enum": [
-                            "all",
-                            "first_article",
-                            "sample"
-                          ]
-                        },
-                        "n": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "per": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "description": "每多少件抽 n 件"
-                        }
-                      },
-                      "required": [
-                        "kind"
-                      ],
-                      "additionalProperties": false,
-                      "allOf": [
-                        {
-                          "if": {
-                            "properties": {
-                              "kind": {
-                                "const": "sample"
-                              }
-                            }
-                          },
-                          "then": {
-                            "required": [
-                              "n",
-                              "per"
-                            ]
-                          }
-                        },
-                        {
-                          "if": {
-                            "properties": {
-                              "kind": {
-                                "enum": [
-                                  "all",
-                                  "first_article"
-                                ]
-                              }
-                            }
-                          },
-                          "then": {
-                            "not": {
-                              "anyOf": [
-                                {
-                                  "required": [
-                                    "n"
-                                  ]
-                                },
-                                {
-                                  "required": [
-                                    "per"
-                                  ]
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "note": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "method",
-                    "sampling"
-                  ],
-                  "additionalProperties": false
-                },
-                "source": {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "enum": [
-                        "drawing",
-                        "design_doc",
-                        "standard",
-                        "person"
-                      ],
-                      "description": "图纸、设计文件、标准、人定"
-                    },
-                    "ref": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-                    },
-                    "note": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "ref"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "required": [
-                "characteristics",
-                "inspection",
-                "source"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "content": {
-            "type": "string",
-            "description": "不加工的工序（热处理、装配）写做什么"
-          },
-          "source": {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "enum": [
-                  "drawing",
-                  "design_doc",
-                  "standard",
-                  "person"
-                ],
-                "description": "图纸、设计文件、标准、人定"
-              },
-              "ref": {
-                "type": "string",
-                "minLength": 1,
-                "description": "出处：图号、文件路径与提交号、标准号与条号，或定的人"
-              },
-              "note": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind",
-              "ref"
-            ],
-            "additionalProperties": false
-          }
+         }
         },
-        "required": [
-          "seq",
-          "workpiece",
-          "name",
-          "kind",
-          "workstation",
-          "source"
-        ],
-        "additionalProperties": false,
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "kind": {
-                  "const": "machining"
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "setups"
-              ],
-              "properties": {
-                "setups": {
-                  "minItems": 1
-                }
-              }
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "kind": {
-                  "enum": [
-                    "heat_treatment",
-                    "assembly"
-                  ]
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "content"
-              ]
-            }
+        "then": {
+         "required": [
+          "axis_point",
+          "axis_dir",
+          "radius_mm"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "surface": {
+           "const": "cone"
           }
-        ]
-      },
-      "minItems": 1
-    },
-    "open_questions": {
-      "type": "array",
-      "description": "设计里对不上、或还没人定的项（如电机止口 Ø80 还是 Ø52）：列出来交人定；涉及的特性判 unknown",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "text": {
-            "type": "string",
-            "minLength": 1
-          },
-          "characteristics": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "ask": {
-            "type": "string",
-            "minLength": 1,
-            "description": "由谁定"
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "description": "相互矛盾的出处"
-          }
+         }
         },
-        "required": [
-          "id",
-          "text",
-          "ask"
-        ],
-        "additionalProperties": false
-      }
+        "then": {
+         "required": [
+          "axis_point",
+          "axis_dir",
+          "half_angle_deg"
+         ]
+        }
+       }
+      ]
+     },
+     "minItems": 1
+    },
+    "source": {
+     "$ref": "#/$defs/source"
     }
+   },
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "workpiece",
+    "name",
+    "kind",
+    "faces",
+    "source"
+   ],
+   "description": "只当基准、只受夹紧、或只有中间状态、没有零件要求的面（粗基准铸面、压紧面、拉紧螺纹孔、配铰前的工艺孔）；指面写法与零件要求的 features 相同，B1c 带模型核对正好指到一个面"
   },
-  "required": [
-    "format",
-    "product",
-    "units",
-    "source",
-    "workpieces",
-    "operations"
-  ],
-  "additionalProperties": false
+  "blank": {
+   "type": "object",
+   "properties": {
+    "workpiece": {
+     "type": "string",
+     "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "process": {
+     "enum": [
+      "casting",
+      "forging",
+      "bar",
+      "plate",
+      "weldment"
+     ]
+    },
+    "dims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/process_dim"
+     },
+     "minItems": 1
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "workpiece",
+    "process",
+    "dims",
+    "source"
+   ],
+   "description": "毛坯尺寸（第一道加工的余量从这里算；没有就判 unknown）"
+  },
+  "check_item": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "nominal_mm": {
+     "type": "number"
+    },
+    "upper_mm": {
+     "type": "number"
+    },
+    "lower_mm": {
+     "type": "number"
+    },
+    "features": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/feature_ref"
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ],
+   "dependentRequired": {
+    "upper_mm": [
+     "lower_mm",
+     "nominal_mm"
+    ],
+    "lower_mm": [
+     "upper_mm",
+     "nominal_mm"
+    ]
+   },
+   "description": "零件要求和工序尺寸里都没有的检验项（如半精铣后平面度、炉温曲线），照原文写"
+  }
+ }
 }

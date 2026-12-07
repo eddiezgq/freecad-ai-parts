@@ -198,3 +198,11 @@ def test_analysis_fixtures(group: str, schema: str):
         assert not errors, (path.name, [e.message for e in errors])
     for path in invalid:
         assert not _validator(schema).is_valid(_load(path)["instance"]), (path.name, _load(path)["why"])
+
+
+def test_process_plan_aux_feature_faces_match_part_requirements():
+    """工序数据的辅助特征指面写法与零件要求的特征完全相同（ADR-0191 第 3 条），B1c 用同一套指面核对"""
+    pr = _load(SCHEMA_DIR / "part-requirements.schema.json")["properties"]["features"]["items"]["properties"]
+    pp = _load(SCHEMA_DIR / "process-plan.schema.json")["$defs"]["aux_feature"]["properties"]
+    assert pp["faces"]["items"] == pr["faces"]["items"]
+    assert pp["kind"] == pr["kind"]

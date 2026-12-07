@@ -1,5 +1,5 @@
 {
- "why": "定位方式只能是列出的几种",
+ "why": "定位方式不在枚举里（铸造面用 surface_state 表达）",
  "instance": {
   "format": "process-plan/1",
   "product": {
@@ -16,34 +16,31 @@
     "name": "上件",
     "kind": "part",
     "requirements": {
-     "path": "u.json",
+     "path": "examples/x/u.json",
      "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-    },
-    "model_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
    },
    {
     "id": "l",
     "name": "下件",
     "kind": "part",
     "requirements": {
-     "path": "l.json",
+     "path": "examples/x/l.json",
      "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-    },
-    "model_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
    },
    {
     "id": "p",
     "name": "合件",
     "kind": "assembly",
+    "requirements": {
+     "path": "examples/x/p.json",
+     "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
     "parts": [
      "u",
      "l"
-    ],
-    "requirements": {
-     "path": "p.json",
-     "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-    },
-    "model_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    ]
    }
   ],
   "operations": [
@@ -53,6 +50,7 @@
     "name": "铣底面、钻铰工艺孔",
     "kind": "machining",
     "workstation": "立式加工中心",
+    "fixture": "F-10",
     "source": {
      "kind": "design_doc",
      "ref": "样例（schema 测试用，非真实工艺）"
@@ -62,11 +60,37 @@
       "id": "S1",
       "locating": [
        {
-        "method": "magnet",
+        "id": "L1",
+        "method": "point_supports",
+        "surface_state": "as_cast",
         "features": [
-         "l:top"
+         "l:cast_top"
         ],
         "dof": 3,
+        "element": {
+         "points_mm": [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           300,
+           0,
+           0
+          ],
+          [
+           150,
+           50,
+           0
+          ]
+         ],
+         "support_height_tol_mm": 0.02,
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
         "source": {
          "kind": "design_doc",
          "ref": "样例（schema 测试用，非真实工艺）"
@@ -79,7 +103,7 @@
         "at": [
          "l:flange"
         ],
-        "force_n": 2000,
+        "force_n": 3000,
         "source": {
          "kind": "design_doc",
          "ref": "样例（schema 测试用，非真实工艺）"
@@ -88,33 +112,104 @@
       ],
       "steps": [
        {
-        "id": "1",
-        "content": "粗、半精铣底面 A",
+        "id": "W1",
+        "content": "粗铣底面",
+        "datums": [
+         "L1"
+        ],
         "tool": "T01",
         "produces": [
          {
           "feature": "l:bottom",
-          "state": "semi_finish"
+          "state": "rough"
          }
         ],
         "process_dims": [
          {
-          "id": "h1",
+          "id": "l10_1",
           "features": [
            "l:bottom"
           ],
-          "kind": "distance",
           "from": [
-           "l:top"
+           "l:cast_top"
           ],
-          "nominal_mm": 62.5,
+          "kind": "distance",
+          "state": "rough",
+          "nominal_mm": 63,
           "upper_mm": 0.1,
           "lower_mm": -0.1,
-          "allowance_mm": {
-           "min": 2.0,
-           "max": 3.5,
-           "per": "side"
+          "planned_allowance": {
+           "value_mm": 2,
+           "per": "side",
+           "source": {
+            "kind": "design_doc",
+            "ref": "样例（schema 测试用，非真实工艺）"
+           }
           },
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          }
+         }
+        ],
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       },
+       {
+        "id": "W2",
+        "content": "钻铰两工艺孔",
+        "datums": [
+         "L1"
+        ],
+        "tool": "T05",
+        "gauges": [
+         {
+          "id": "G04",
+          "name": "Ø10 H7 塞规"
+         }
+        ],
+        "produces": [
+         {
+          "feature": "l:proc#1",
+          "state": "finish"
+         },
+         {
+          "feature": "l:proc#2",
+          "state": "finish"
+         }
+        ],
+        "realizes": [
+         "l:C6"
+        ],
+        "process_dims": [
+         {
+          "id": "l10_2",
+          "features": [
+           "l:proc#2"
+          ],
+          "from": [
+           "l:proc#1"
+          ],
+          "kind": "distance",
+          "state": "finish",
+          "nominal_mm": 507.9,
+          "upper_mm": 0.02,
+          "lower_mm": -0.02,
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          }
+         },
+         {
+          "id": "l10_3",
+          "features": [
+           "l:proc#1"
+          ],
+          "kind": "diameter",
+          "state": "finish",
+          "nominal_mm": 10,
           "source": {
            "kind": "design_doc",
            "ref": "样例（schema 测试用，非真实工艺）"
@@ -132,15 +227,41 @@
     "inspect": [
      {
       "characteristics": [
-       "l:C1"
+       "l:C6"
       ],
-      "inspection": {
-       "method": "indicator",
-       "sampling": {
-        "kind": "sample",
-        "n": 1,
-        "per": 10
+      "method": "plug_gauge",
+      "gauges": [
+       {
+        "id": "G04",
+        "name": "Ø10 H7 塞规"
        }
+      ],
+      "sampling": {
+       "first_article": true,
+       "n": 1,
+       "per": 10,
+       "unit": "piece"
+      },
+      "source": {
+       "kind": "design_doc",
+       "ref": "样例（schema 测试用，非真实工艺）"
+      }
+     },
+     {
+      "items": [
+       {
+        "text": "半精铣后底面平面度",
+        "nominal_mm": 0,
+        "upper_mm": 0.05,
+        "lower_mm": 0,
+        "features": [
+         "l:bottom"
+        ]
+       }
+      ],
+      "method": "indicator",
+      "sampling": {
+       "first_article": true
       },
       "source": {
        "kind": "design_doc",
@@ -150,24 +271,12 @@
     ]
    },
    {
-    "seq": 40,
-    "workpiece": "l",
-    "name": "时效",
-    "kind": "heat_treatment",
-    "workstation": "热处理炉",
-    "content": "550 ℃ × 2 h",
-    "source": {
-     "kind": "design_doc",
-     "ref": "样例（schema 测试用，非真实工艺）"
-    }
-   },
-   {
     "seq": 70,
     "workpiece": "p",
-    "name": "合件精镗",
+    "name": "钻铰锥销孔、测针杆轴线、精镗",
     "kind": "machining",
     "workstation": "卧式加工中心",
-    "fixture": "FX-1",
+    "fixture": "F-70",
     "source": {
      "kind": "design_doc",
      "ref": "样例（schema 测试用，非真实工艺）"
@@ -176,40 +285,25 @@
      {
       "id": "S1",
       "orientation": {
+       "kind": "rotary_axis",
        "axis": "B",
-       "angle_deg": 0
+       "angle_deg": 0,
+       "source": {
+        "kind": "design_doc",
+        "ref": "样例（schema 测试用，非真实工艺）"
+       }
       },
       "locating": [
        {
-        "method": "plane",
+        "id": "L1",
+        "method": "rough_surface",
+        "surface_state": "machined",
         "features": [
-         "p:bottom"
+         "l:bottom"
         ],
         "dof": 3,
         "element": {
-         "height_tol_mm": 0.005,
-         "points_mm": [
-          [
-           0,
-           0,
-           -62
-          ],
-          [
-           100,
-           0,
-           -62
-          ],
-          [
-           50,
-           80,
-           -62
-          ],
-          [
-           0,
-           80,
-           -62
-          ]
-         ],
+         "flatness_mm": 0.005,
          "source": {
           "kind": "design_doc",
           "ref": "样例（schema 测试用，非真实工艺）"
@@ -221,15 +315,19 @@
         }
        },
        {
+        "id": "L2",
         "method": "expanding_pin",
         "features": [
-         "p:proc1"
+         "l:proc#1"
         ],
         "dof": 2,
         "element": {
-         "clearance_mm": {
-          "min": 0,
-          "max": 0.004
+         "nominal_diameter_mm": 10,
+         "centering_mm": 0.002,
+         "pin_distance": {
+          "nominal_mm": 507.9,
+          "upper_mm": 0.005,
+          "lower_mm": -0.005
          },
          "source": {
           "kind": "design_doc",
@@ -242,16 +340,16 @@
         }
        },
        {
+        "id": "L3",
         "method": "diamond_expanding_pin",
         "features": [
-         "p:proc2"
+         "l:proc#2"
         ],
         "dof": 1,
         "element": {
-         "clearance_mm": {
-          "min": 0,
-          "max": 0.004
-         },
+         "nominal_diameter_mm": 10,
+         "centering_mm": 0.002,
+         "relief_width_mm": 3,
          "source": {
           "kind": "design_doc",
           "ref": "样例（schema 测试用，非真实工艺）"
@@ -263,28 +361,83 @@
         }
        },
        {
+        "id": "L4",
         "method": "probed",
         "features": [
-         "p:needle_lo",
-         "p:needle_up"
+         "u:needle_lo",
+         "u:needle_up"
         ],
+        "dof": 1,
         "establishes": "axis",
+        "directions": [
+         "y"
+        ],
+        "measurements": [
+         {
+          "feature": "u:needle_lo",
+          "points_mm": [
+           [
+            0,
+            0,
+            30
+           ]
+          ]
+         },
+         {
+          "feature": "u:needle_up",
+          "points_mm": [
+           [
+            0,
+            0,
+            190
+           ]
+          ]
+         }
+        ],
         "error_sources": [
          {
           "name": "塞规定心",
-          "half_width_mm": 0.002,
+          "half_width_mm": 0.003,
           "kind": "random",
-          "factor": 1.36,
           "source": {
            "kind": "design_doc",
            "ref": "样例（schema 测试用，非真实工艺）"
           }
          },
          {
-          "name": "测头",
-          "half_width_mm": 0.0015,
+          "name": "测头重复性",
+          "half_width_mm": 0.001,
           "kind": "random",
-          "factor": 1.36,
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          }
+         },
+         {
+          "name": "热漂移",
+          "kind": "systematic",
+          "note": "知道有，数值未给"
+         }
+        ],
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       }
+      ],
+      "clamping": [
+       {
+        "method": "液压拉缸",
+        "at": [
+         "l:flange"
+        ],
+        "force_n": 8000,
+        "changes": [
+         {
+          "steps": [
+           "W5"
+          ],
+          "ratio": 0.4,
           "source": {
            "kind": "design_doc",
            "ref": "样例（schema 测试用，非真实工艺）"
@@ -300,17 +453,8 @@
       "aux_supports": [
        {
         "method": "液压浮动辅助支承",
-        "points_mm": [
-         [
-          0,
-          50,
-          46
-         ]
-        ],
-        "direction": [
-         0,
-         0,
-         1
+        "at": [
+         "l:flange"
         ],
         "source": {
          "kind": "design_doc",
@@ -320,9 +464,54 @@
       ],
       "steps": [
        {
-        "id": "1",
+        "id": "W1",
+        "content": "钻铰锥销孔",
+        "datums": [
+         "L1",
+         "L2",
+         "L3"
+        ],
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       },
+       {
+        "id": "W4",
+        "content": "测针杆轴线",
+        "datums": [
+         "L1",
+         "L2",
+         "L3"
+        ],
+        "gauges": [
+         {
+          "name": "测头"
+         }
+        ],
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
+       },
+       {
+        "id": "W5",
         "content": "精镗旋梭轴孔",
-        "tool": "T05",
+        "datums": [
+         "L1",
+         "L2",
+         "L3",
+         "L4"
+        ],
+        "orientation": {
+         "kind": "rotary_axis",
+         "axis": "B",
+         "angle_deg": 180,
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
         "produces": [
          {
           "feature": "p:hook",
@@ -330,24 +519,23 @@
          }
         ],
         "realizes": [
-         "p:P1",
-         "p:P9"
+         "p:C5"
         ],
         "process_dims": [
          {
-          "id": "d1",
+          "id": "p70_1",
           "features": [
            "p:hook"
           ],
-          "kind": "diameter",
-          "nominal_mm": 14,
-          "upper_mm": 0.018,
-          "lower_mm": 0,
-          "allowance_mm": {
-           "min": 0.1,
-           "max": 0.15,
-           "per": "side"
-          },
+          "from": [
+           "u:needle_lo"
+          ],
+          "kind": "position",
+          "axis": "y",
+          "state": "finish",
+          "nominal_mm": 0,
+          "upper_mm": 0.025,
+          "lower_mm": -0.025,
           "source": {
            "kind": "design_doc",
            "ref": "样例（schema 测试用，非真实工艺）"
@@ -358,20 +546,52 @@
          "kind": "design_doc",
          "ref": "样例（schema 测试用，非真实工艺）"
         }
+       },
+       {
+        "id": "W9",
+        "content": "铣 T 型机安装面",
+        "datums": [
+         "L1",
+         "L2",
+         "L3"
+        ],
+        "optional": {
+         "condition": "带 T 的机型",
+         "source": {
+          "kind": "design_doc",
+          "ref": "样例（schema 测试用，非真实工艺）"
+         }
+        },
+        "source": {
+         "kind": "design_doc",
+         "ref": "样例（schema 测试用，非真实工艺）"
+        }
        }
       ]
      }
-    ],
+    ]
+   },
+   {
+    "seq": 90,
+    "workpiece": "p",
+    "name": "终检",
+    "kind": "inspection",
+    "workstation": "三坐标室",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    },
     "inspect": [
      {
       "characteristics": [
-       "p:P1"
+       "p:C5"
       ],
-      "inspection": {
-       "method": "cmm",
-       "sampling": {
-        "kind": "all"
-       }
+      "dims": [
+       "p70_1"
+      ],
+      "method": "cmm",
+      "sampling": {
+       "all": true
       },
       "source": {
        "kind": "design_doc",
@@ -381,11 +601,100 @@
     ]
    }
   ],
-  "open_questions": [
+  "document": {
+   "number": "样例-01",
+   "revision": "A"
+  },
+  "aux_features": [
    {
-    "id": "Q1",
-    "text": "支承钉等高没定",
-    "ask": "夹具设计（B3）"
+    "id": "cast_top",
+    "workpiece": "l",
+    "name": "顶面（铸面）",
+    "kind": "plane",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    },
+    "faces": [
+     {
+      "surface": "plane",
+      "center": [
+       150,
+       25,
+       0
+      ],
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "point": [
+       150,
+       25,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "id": "flange",
+    "workpiece": "l",
+    "name": "底边法兰压紧面",
+    "kind": "plane",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    },
+    "faces": [
+     {
+      "surface": "plane",
+      "center": [
+       150,
+       0,
+       -55
+      ],
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "point": [
+       150,
+       0,
+       -55
+      ]
+     }
+    ]
+   }
+  ],
+  "blanks": [
+   {
+    "workpiece": "l",
+    "process": "casting",
+    "source": {
+     "kind": "design_doc",
+     "ref": "样例（schema 测试用，非真实工艺）"
+    },
+    "dims": [
+     {
+      "id": "l_blank_h",
+      "features": [
+       "l:cast_top"
+      ],
+      "from": [
+       "l:bottom"
+      ],
+      "kind": "distance",
+      "state": "as_cast",
+      "nominal_mm": 65,
+      "upper_mm": 0.8,
+      "lower_mm": -0.8,
+      "source": {
+       "kind": "design_doc",
+       "ref": "样例（schema 测试用，非真实工艺）"
+      }
+     }
+    ]
    }
   ]
  }
