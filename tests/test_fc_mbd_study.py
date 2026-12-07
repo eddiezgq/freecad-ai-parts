@@ -780,6 +780,10 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
             fd = ME.ForceDialog(panel, "F1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, kind=kind)
             bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
             assert not bad, (kind, bad)
+        td = ME.TorsionDialog(panel, "torsion1", [{"id": "Pin", "body_i": "ground", "body_j": "Link", "axis": [0, 1, 0],
+                                                   "point_mm": [0, 0, 0]}])                   # 0.7.6 第 4 步：扭簧
+        bad = [t for t in _fixed_texts(td) if has_cjk(t)]
+        assert not bad, bad
         for jt in ("revolute", "translational"):                              # 0.7.6 第 2 步：运动副摩擦对话框
             fd = ME.FrictionDialog(panel, "J1", jt)
             bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
@@ -1197,3 +1201,55 @@ def test_ui_body_fixed_force_work_equals_energy(gui):
         finally:
             panel.close()
             App.closeDocument(doc.Name)
+
+
+def test_ui_torsion_spring_static_angle(gui):
+    """0.7.6 第 4 步（对标 Adams 1.11 扭簧）：水平钢杆（10×10×200 mm）一端铰在机架上，铰上挂扭簧 k = 0.015 N·m/°。
+    静平衡 k·θ = m·g·L·cosθ（L = 100 mm 到质心；小角度时 θ ≈ mgL/k），解出约 10°；界面算出的角对上（差 < 1e-4°）。
+    模型树里有扭簧、导出 rotational_spring_damper；动画盘簧绕紧的角 = 杆转过的角"""
+    import math
+
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui import mbd_elements as ME
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = _hinged_doc("torsion", Part.makeBox(200, 10, 10, App.Vector(0, -5, -5)), [0, 1, 0])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        joints = panel.revolute_joints()
+        assert len(joints) == 1
+        dlg = ME.TorsionDialog(panel, "torsion1", joints)
+        dlg.k.setText("0.015")
+        dlg._ok()
+        e = dlg.result_element
+        assert e["type"] == "rotational_spring_damper" and e["stiffness_n_m_per_deg"] == 0.015
+        assert panel.add_element(e)
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "torsion1")
+        assert el.ElementType == "rotational_spring_damper" and not el.Shape.isNull()
+        panel._sync_elements()
+        x = next(v for v in panel.elements if v["id"] == "torsion1")
+        assert "point_mm" not in x and x["axis"] == pytest.approx([0, 1, 0]) and x["stiffness_n_m_per_deg"] == 0.015
+        m = panel.model["bodies"][0]["mass_kg"]
+        k = 0.015 * 180 / math.pi
+        mgl = m * 9.80665 * 0.100
+        th = mgl / k                                                  # 手算：从 mgL/k 出发迭代 θ = mgL·cosθ / k
+        for _ in range(100):
+            th = mgl * math.cos(th) / k
+        panel.kind.setCurrentIndex(panel.kind.findData("static"))
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        cm = panel.data["bodies"][panel.model["bodies"][0]["id"]]["cm_mm"][-1]
+        got = math.atan2(-cm[2], cm[0])
+        assert math.degrees(got) == pytest.approx(math.degrees(th), abs=1e-4)
+        assert 9 < math.degrees(th) < 11
+        sh = panel.elem_show
+        assert sh is not None and len(sh.rsprings) == 1
+        assert abs(sh.rsprings[0][2][-1]) == pytest.approx(th, abs=1e-6)          # 盘簧绕紧的角 = 杆转过的角
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
