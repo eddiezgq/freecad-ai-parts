@@ -180,56 +180,6 @@
    "measured": {
     "diameter_mm": 12.0
    }
-  },
-  {
-   "id": "proc",
-   "name": "工艺孔 2 × Ø9（立柱脚）",
-   "kind": "pattern",
-   "faces": [
-    {
-     "surface": "cylinder",
-     "center": [
-      315.8,
-      6.999999999999999,
-      6.0
-     ],
-     "area_mm2": 339.29200658769764,
-     "axis_point": [
-      315.8,
-      7.0,
-      -17.0
-     ],
-     "axis_dir": [
-      0.0,
-      0.0,
-      1.0
-     ],
-     "radius_mm": 4.5
-    },
-    {
-     "surface": "cylinder",
-     "center": [
-      380.2,
-      66.0,
-      6.0
-     ],
-     "area_mm2": 339.29200658769764,
-     "axis_point": [
-      380.2,
-      66.0,
-      -17.0
-     ],
-     "axis_dir": [
-      0.0,
-      0.0,
-      1.0
-     ],
-     "radius_mm": 4.5
-    }
-   ],
-   "measured": {
-    "diameter_mm": 9.0
-   }
   }
  ],
  "characteristics": [
@@ -248,15 +198,13 @@
    "inspection": {
     "method": "cmm",
     "sampling": {
-     "kind": "sample",
-     "n": 1,
-     "per": 50
+     "kind": "all"
     },
-    "note": "另加首件三坐标全检（Eddie 12-04）"
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C1：平面度 0.02"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C1：平面度 0.02；接合面在模型上被过带孔、凸台分成 3 块面，按一个平面评（组合公差带 CZ）"
    }
   },
   {
@@ -271,7 +219,8 @@
     "method": "roughness_tester",
     "sampling": {
      "kind": "first_article"
-    }
+    },
+    "note": "Eddie 2026-12-04 定（问渠规程没单列粗糙度的检验）"
    },
    "source": {
     "kind": "design_doc",
@@ -289,10 +238,11 @@
    "fit": "H7",
    "size_kind": "diameter",
    "inspection": {
-    "method": "plug_gauge",
+    "method": "cmm",
     "sampling": {
      "kind": "all"
-    }
+    },
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
    },
    "source": {
     "kind": "design_doc",
@@ -310,10 +260,11 @@
    "fit": "H7",
    "size_kind": "diameter",
    "inspection": {
-    "method": "plug_gauge",
+    "method": "cmm",
     "sampling": {
      "kind": "all"
-    }
+    },
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
    },
    "source": {
     "kind": "design_doc",
@@ -333,7 +284,8 @@
     "method": "roughness_tester",
     "sampling": {
      "kind": "first_article"
-    }
+    },
+    "note": "Eddie 2026-12-04 定（问渠规程没单列粗糙度的检验）"
    },
    "source": {
     "kind": "design_doc",
@@ -352,53 +304,36 @@
    "tolerance_mm": 0.02,
    "per_length_mm": 100,
    "zone": "diameter",
+   "modifiers": [
+    "CZ"
+   ],
    "datum_system": "DS-C",
    "inspection": {
     "method": "cmm",
     "sampling": {
-     "kind": "sample",
-     "n": 1,
-     "per": 50
+     "kind": "all"
     },
-    "note": "另加首件三坐标全检（Eddie 12-04）"
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C3；Ø 公差带：Eddie 2026-12-04 定（按建议）：针杆孔是轴线要素，垂直度、位置度用 Ø 圆柱公差带"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C3：0.02/100；Ø 公差带：Eddie 2026-12-04 定（按建议）：针杆孔是轴线要素，垂直度、位置度用 Ø 圆柱公差带；两段按一条轴线评（组合公差带 CZ）"
    }
   },
   {
    "id": "C7",
    "balloon": 7,
-   "type": "fit",
-   "features": [
-    "proc"
-   ],
-   "nominal_mm": 9,
-   "fit": "H7",
-   "size_kind": "diameter",
-   "inspection": {
-    "method": "plug_gauge",
-    "sampling": {
-     "kind": "all"
-    }
-   },
-   "source": {
-    "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C6：2 × Ø9 H7，粗加工定位用；合件工序 70 配铰成 1:50 锥销孔"
-   }
-  },
-  {
-   "id": "C8",
-   "balloon": 8,
    "type": "note",
    "text": "4 × M10-6H 螺纹深 18、底孔深 22（接合面）",
    "scope": "part",
    "inspection": {
     "method": "thread_gauge",
     "sampling": {
-     "kind": "all"
-    }
+     "kind": "sample",
+     "n": 1,
+     "per": 5
+    },
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G06 螺纹塞规 M10-6H，每 5 件"
    },
    "source": {
     "kind": "design_doc",
@@ -406,25 +341,28 @@
    }
   },
   {
-   "id": "C9",
-   "balloon": 9,
+   "id": "C8",
+   "balloon": 8,
    "type": "note",
    "scope": "part",
    "inspection": {
-    "method": "visual",
+    "method": "other",
     "sampling": {
-     "kind": "all"
-    }
+     "kind": "sample",
+     "n": 1,
+     "per": 5
+    },
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G10 布氏硬度计，每 5 件"
    },
-   "text": "HT250 硬度 190–240 HBW；首件 X 光查电机座、立柱脚、针杆导套座无缩松；首件三坐标测分油块平台处铸出顶面 ≥ 251.5",
+   "text": "HT250：硬度 190–240 HBW；首件 X 光检查电机座、立柱脚、针杆导套座无缩松；首件三坐标测机臂顶分油块平台处（x 170…200、y ±9）铸出顶面高度 ≥ 251.5（平台 z 250.0 的余量不少于 1.5，G8.0 第 7 步）",
    "source": {
     "kind": "design_doc",
     "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C8"
    }
   },
   {
-   "id": "C10",
-   "balloon": 10,
+   "id": "C9",
+   "balloon": 9,
    "type": "fit",
    "features": [
     "presser"
@@ -433,10 +371,11 @@
    "fit": "H7",
    "size_kind": "diameter",
    "inspection": {
-    "method": "plug_gauge",
+    "method": "cmm",
     "sampling": {
      "kind": "all"
-    }
+    },
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每件"
    },
    "source": {
     "kind": "design_doc",
@@ -444,8 +383,8 @@
    }
   },
   {
-   "id": "C11",
-   "balloon": 11,
+   "id": "C10",
+   "balloon": 10,
    "type": "roughness",
    "features": [
     "presser"
@@ -455,7 +394,8 @@
     "method": "roughness_tester",
     "sampling": {
      "kind": "first_article"
-    }
+    },
+    "note": "Eddie 2026-12-04 定（问渠规程没单列粗糙度的检验）"
    },
    "source": {
     "kind": "design_doc",
@@ -463,8 +403,8 @@
    }
   },
   {
-   "id": "C12",
-   "balloon": 12,
+   "id": "C11",
+   "balloon": 11,
    "type": "geometric",
    "features": [
     "presser"
@@ -472,25 +412,27 @@
    "symbol": "parallelism",
    "tolerance_mm": 0.03,
    "per_length_mm": 100,
-   "zone": "diameter",
+   "modifiers": [
+    "CZ"
+   ],
    "datum_system": "DS-N",
    "inspection": {
     "method": "cmm",
     "sampling": {
      "kind": "sample",
      "n": 1,
-     "per": 50
+     "per": 5
     },
-    "note": "另加首件三坐标全检（Eddie 12-04）"
+    "note": "问渠 HSG-LS-U 工序 60 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件"
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C10：0.03/100，同一次装夹由机床保证"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C10：0.03/100，同一次装夹由机床保证；两孔按一条轴线评（CZ）"
    }
   },
   {
-   "id": "C13",
-   "balloon": 13,
+   "id": "C12",
+   "balloon": 12,
    "type": "general_tolerance",
    "standard": "ISO 2768-mK（GB/T 1804-m、GB/T 1184-K）",
    "scope": "part",
@@ -500,8 +442,8 @@
    }
   },
   {
-   "id": "C14",
-   "balloon": 14,
+   "id": "C13",
+   "balloon": 13,
    "type": "casting_tolerance",
    "dctg": "10",
    "scope": "part",
@@ -541,7 +483,7 @@
  "open_questions": [
   {
    "id": "Q1",
-   "text": "接合面 C：问渠上件特性表 C1 写平面度 0.02、Ra 1.6；Eddie 12-04 按 A1 的建议定的是平面度 0.05、Ra 3.2（当时 A1 只看了第 138 轮 G5 表，没看问渠工艺规程）。按问渠工艺规程录入，请确认以它为准。",
+   "text": "接合面 C：问渠上件特性表 C1 写平面度 0.02、Ra 1.6（工序 10 半精铣后 0.05，工序 50 精铣到 0.02）；Eddie 12-04 按 A1 的建议定的是平面度 0.05、Ra 3.2（当时 A1 只看了第 138 轮 G5 表，没看问渠工艺规程）。按问渠录入，建议以它为准，请确认；下件顶面是这对配合面的另一半，同一条待定项（见下件文件）。",
    "ask": "Eddie",
    "characteristics": [
     "C1",
@@ -564,17 +506,36 @@
     "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C2",
     "Eddie 2026-12-04 A1 待定项 Q2"
    ]
+  },
+  {
+   "id": "Q3",
+   "text": "轴线平行度的公差带形状问渠没写（“0.03/100”“0.03/300”“0.05/100”只给了数）：Ø 圆柱带还是某个方向的两平行面，B1c 算误差占比要用。建议：两轴线在两个方向都要平行的（压脚杆对针杆、上轴对下轴、送布/抬牙摆轴对下轴）按 Ø 圆柱带；斜齿轮轴线平行度按齿轮标准（GB/T 18620.3 / ISO/TR 10064-3）分轴线平面内 f_Σδ 与垂直平面上 f_Σβ 两个值，后者是前者的一半，请问渠按此拆成两条。定之前按缺省（两平行面、方向未定）录入，判不了。",
+   "ask": "问渠仓库（补公差带形状）",
+   "characteristics": [
+    "C11"
+   ],
+   "sources": [
+    "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 C10"
+   ]
+  },
+  {
+   "id": "Q4",
+   "text": "检验方法与频次：照问渠三份规程的最终检验工序录入（上件、下件工序 60，合件工序 90：关键孔系、位置度、同轴度每件三坐标，其余每 5 件）；Eddie 12-04 按 A1 的建议定的是“形位公差首件三坐标全检、以后每 50 件抽 1 件”，比问渠松。建议以问渠为准，请确认。（只影响检验计划，不影响这些要求本身，所以不挂到具体特性上。）",
+   "ask": "Eddie",
+   "sources": [
+    "问渠仓库 factory/digital/std/HSG-LS-U_process.yaml（问渠 42a09ee）特性 工序 60 检验",
+    "Eddie 2026-12-04 定（G5 表外的要求，按建议；ADR-0164 第 13.1 节实现记录）"
+   ]
   }
  ],
  "views": [
   {
    "id": "V1",
-   "name": "接合面 C 与工艺孔",
+   "name": "接合面 C",
    "show": [
     "C1",
     "C2",
-    "C7",
-    "C8"
+    "C7"
    ],
    "camera": {
     "position": [
@@ -602,9 +563,9 @@
     "C4",
     "C5",
     "C6",
+    "C9",
     "C10",
-    "C11",
-    "C12"
+    "C11"
    ],
    "camera": {
     "position": [
@@ -640,8 +601,7 @@
     "C10",
     "C11",
     "C12",
-    "C13",
-    "C14"
+    "C13"
    ],
    "camera": {
     "position": [

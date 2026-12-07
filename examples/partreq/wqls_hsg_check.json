@@ -15,11 +15,11 @@
    "C8": "pass",
    "C9": "pass",
    "C10": "pass",
-   "C11": "pass",
+   "C11": "unknown",
    "C12": "pass",
-   "C13": "pass",
-   "C14": "pass"
-  }
+   "C13": "pass"
+  },
+  "content_sha256": "35dd6adbf0296408e0d900b9f409595b2c13eaba42b04df420c0beb90342d30e"
  },
  "wqls_hsg_l.json": {
   "model_sha256": "eaecaabd6f024c8bbcbb492a35a8390eb61c58adaab2f397bec46faca3e1a9bb",
@@ -27,9 +27,9 @@
   "by_characteristic": {
    "C1": "pass",
    "C2": "pass",
-   "C3": "pass",
+   "C3": "unknown",
    "C4": "pass",
-   "C5": "pass",
+   "C5": "unknown",
    "C6": "pass",
    "C7": "pass",
    "C8": "pass",
@@ -42,8 +42,10 @@
    "C15": "unknown",
    "C16": "pass",
    "C17": "pass",
-   "C18": "pass"
-  }
+   "C18": "pass",
+   "C19": "pass"
+  },
+  "content_sha256": "cb96c2a4f9c95200bdb5b2adc9698a861cfcd3b28a513152fd305504e16bebea"
  },
  "wqls_hsg_p.json": {
   "model_sha256": "2bf8ed28c527cb1d92c607fc5357750291a0275e05548b62cdec4ec83ed8ca88",
@@ -65,8 +67,8 @@
    "C14": "pass",
    "C15": "pass",
    "C16": "pass",
-   "C17": "pass",
-   "C18": "pass",
+   "C17": "unknown",
+   "C18": "unknown",
    "C19": "pass",
    "C20": "pass",
    "C21": "pass",
@@ -86,11 +88,12 @@
    "C35": "pass",
    "C36": "pass",
    "C37": "pass",
-   "C38": "pass",
-   "C39": "pass",
+   "C38": "unknown",
+   "C39": "unknown",
    "C40": "pass",
    "C41": "pass",
    "C42": "pass"
-  }
+  },
+  "content_sha256": "a4ec3c232dbe06a7ada12406a7b9f4920a0bddfa45c2884eda05cf8c80a421b0"
  }
 }

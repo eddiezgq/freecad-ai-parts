@@ -1,9 +1,12 @@
-"""B1a：机壳 F 版上件、下件、合件的加工要求（ADR-0164 第 13.2.2 节）。不读 STEP、不用 FreeCAD：只查写法、引用、出处和判定。
+"""B1a：机壳 F 版上件、下件、合件的加工要求（ADR-0164 第 13.2.2 节）。不读 STEP、不用 FreeCAD：只查写法、引用、出处、覆盖和判定。
 
-指面核对（每个特征正好指到一个面）在生成时做过（tools/partreq_media/build_housing_f.py 用 STEP 跑 check）；这里查留在仓库里的结果。
+指面核对（每个特征正好指到一个面）在生成时做（tools/partreq_media/build_housing_f.py 带 STEP 跑 check），结果连同要求文件的内容指纹
+存在 wqls_hsg_check.json：要求文件手改了、没有重新带模型核对，这里就红。
 """
 
+import hashlib
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -13,10 +16,28 @@ from freecad_addon.core.partreq_doc import ReqDoc
 
 EX = Path(__file__).resolve().parents[1] / "examples" / "partreq"
 FILES = {"u": "wqls_hsg_u.json", "l": "wqls_hsg_l.json", "p": "wqls_hsg_p.json"}
+WQ = "42a09ee"
+# 问渠特性表里每一条在本仓库的去向（快照；问渠特性表变了要同时改这里）
+CITED = {
+    "u": {"C1", "C2", "C3", "C7", "C8", "C9", "C10"},
+    "l": {"C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"},
+    "p": {f"P{i}" for i in range(1, 30)} | {"P3m", "P5m"},
+}
+TO_PROCESS_DATA = {"u": {"C4", "C5", "C6"}, "l": set(), "p": set()}   # 整条都是工序尺寸（下件 C9 只有粗镗部分移走，过孔照录）
 
 
 def _doc(k):
     return json.loads((EX / FILES[k]).read_text(encoding="utf-8"))
+
+
+def _cited(d):
+    out = set()
+    for c in d["characteristics"]:
+        ref = c["source"]["ref"]
+        m = re.search(r"特性 ([^：]+)", ref)
+        if m and "问渠" in ref:
+            out |= {x.strip() for x in m.group(1).split("、")}
+    return out
 
 
 def _expected_unknown(d):
@@ -37,10 +58,12 @@ def test_without_model_only_face_checks_and_open_items_are_unknown(k):
 
 
 @pytest.mark.parametrize("k", FILES)
-def test_with_model_record_only_open_items_are_unknown(k):
-    """生成时带模型核对的结果（STEP 不进仓库）：除待定项和查不到的 H11，全部通过"""
+def test_with_model_record_matches_file_and_only_open_items_are_unknown(k):
+    """生成时带模型核对的结果（STEP 不进仓库）：文件没被改过；除待定项和查不到的 H11，全部通过"""
     rec = json.loads((EX / "wqls_hsg_check.json").read_text(encoding="utf-8"))[FILES[k]]
     d = _doc(k)
+    canon = hashlib.sha256(json.dumps(d, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    assert rec["content_sha256"] == canon, "要求文件改过，要重新跑 build_housing_f.py 带模型核对"
     assert rec["model_sha256"] == d["part"]["step_sha256"]
     assert {c for c, st in rec["by_characteristic"].items() if st == "unknown"} == _expected_unknown(d)
     assert {st for c, st in rec["by_characteristic"].items() if c not in _expected_unknown(d)} == {"pass"}
@@ -48,15 +71,35 @@ def test_with_model_record_only_open_items_are_unknown(k):
 
 
 @pytest.mark.parametrize("k", FILES)
-def test_every_item_names_its_source(k):
+def test_every_wenquest_item_is_cited_or_moved_to_process_data(k):
+    d = _doc(k)
+    assert _cited(d) == CITED[k]
+    assert not (CITED[k] & TO_PROCESS_DATA[k])
+
+
+@pytest.mark.parametrize("k", FILES)
+def test_every_item_names_its_source_and_inspection(k):
     for c in _doc(k)["characteristics"]:
         ref = c["source"]["ref"]
-        assert ("问渠" in ref and "42a09ee" in ref) or "Eddie" in ref, c["id"]
+        assert (f"问渠 {WQ}" in ref and "HSG-LS-" in ref) or ref.startswith("Eddie 2026-12-04"), c["id"]
+        if c["type"] not in ("general_tolerance", "casting_tolerance"):
+            note = c["inspection"].get("note", "")
+            assert (f"问渠 {WQ}" in note and "检验" in note) or note.startswith("Eddie 2026-12-04"), c["id"]
+
+
+def test_intermediate_sizes_are_not_part_requirements():
+    """按尺寸判：粗镗尺寸（Ø39 / 34 / 31，下件 Ø31 / 13）和要配铰成锥销孔的 Ø9 工艺孔都不进零件要求"""
+    for k in FILES:
+        for c in _doc(k)["characteristics"]:
+            if c["type"] in ("size", "fit") and c.get("size_kind") == "diameter":
+                assert c["nominal_mm"] not in (39, 34, 31, 13, 9), (k, c["id"])
+    wall = [c for c in _doc("l")["characteristics"] if "特性 C9" in c["source"]["ref"]]
+    assert len(wall) == 1 and "Ø20 过孔" in wall[0]["text"] and wall[0]["features"] == ["wall20"]
 
 
 def test_upper_shaft_is_the_f_version_three_bores():
     d = _doc("p")
-    fits = {c["source"]["ref"].split("特性 ")[1].split("：")[0]: (c["nominal_mm"], c["fit"]) for c in d["characteristics"]
+    fits = {re.search(r"特性 (P\w+)", c["source"]["ref"]).group(1): (c["nominal_mm"], c["fit"]) for c in d["characteristics"]
             if c["type"] == "fit" and "特性 P" in c["source"]["ref"]}
     assert fits["P3"] == (40, "H7") and fits["P3m"] == (35, "H7") and fits["P4"] == (32, "H7")
     b = next(x for x in d["datums"] if x["label"] == "B")
@@ -72,12 +115,37 @@ def test_needle_bore_two_diameters_one_common_axis():
     assert n["features"] == ["needle_lo", "needle_up"]
 
 
-def test_intermediate_process_sizes_are_not_part_requirements():
-    """粗镗尺寸（上件 C4、C5，下件 C9）是工序尺寸，放工序数据（B1b），不进零件要求"""
-    for k, ids in (("u", ("C4", "C5")), ("l", ("C9",))):
-        refs = [c["source"]["ref"] for c in _doc(k)["characteristics"]]
-        for cid in ids:
-            assert not any(r.endswith(f"特性 {cid}") or f"特性 {cid}：" in r for r in refs)
+def test_common_axis_tolerances_use_combined_zone():
+    """被测是两孔公共轴线的（针杆两段、P13 上轴对下轴、P27 摆轴对下轴、压脚杆对针杆）写 CZ；P5、P8、P23、P25 两孔分别对基准评，不写"""
+    seen = set()
+    for k, cz, sep in (("p", ("P1", "P2", "P13", "P27"), ("P5", "P8", "P23", "P25")), ("u", ("C3", "C10"), ())):
+        d = _doc(k)
+        nfaces = {f["id"]: len(f["faces"]) for f in d["features"]}
+        for c in d["characteristics"]:
+            if c["type"] != "geometric" or sum(nfaces[f] for f in c.get("features", [])) < 2:
+                continue
+            cid = re.search(r"特性 (\w+)", c["source"]["ref"]).group(1)
+            if cid in cz:
+                assert "CZ" in c.get("modifiers", []), (k, cid)
+                seen.add(cid)
+            if cid in sep:
+                assert "CZ" not in c.get("modifiers", []), (k, cid)
+                seen.add(cid)
+    assert seen == {"P1", "P2", "P13", "P27", "P5", "P8", "P23", "P25", "C3", "C10"}
+
+
+def test_unsourced_zone_shapes_are_open():
+    """问渠没写公差带形状的轴线平行度（P12、P13、P27、上件 C10）挂待定项，不自己补 Ø"""
+    for k, ids in (("p", ("P12", "P13", "P27")), ("u", ("C10",))):
+        d = _doc(k)
+        pending = {c for q in d["open_questions"] for c in q.get("characteristics", [])}
+        hit = 0
+        for c in d["characteristics"]:
+            m = re.search(r"特性 (\w+)", c["source"]["ref"])
+            if c["type"] == "geometric" and m and m.group(1) in ids:
+                assert c["id"] in pending and c.get("zone") != "diameter", (k, c["id"])
+                hit += 1
+        assert hit >= len(ids)
 
 
 def test_pin_hole_distance_mismatch_is_open():

@@ -2,13 +2,15 @@
 
 照问渠仓库三份工艺规程的特性表逐条录入（`factory/digital/std/HSG-LS-{U,L,P}_process.yaml`，问渠 `tools/wqls/g5_process.py`
 生成；上件 C1–C10、下件 C1–C10、合件 P1–P29），每条写出处。规则：
-- 粗加工后由合件工序 70 再精加工的中间尺寸（上件 C4、C5，下件 C9）是工序尺寸，放进工序数据（B1b），不进零件要求；
+- 按尺寸判、不按特性号整条判：后面还要再加工的中间尺寸（上件 C4、C5 的粗镗，C6 的 Ø9 H7 工艺孔——合件工序 70 配铰成锥销孔；
+  下件 C9 的粗镗）是工序尺寸，放进工序数据（B1b）；C9 里以后不再加工的左端壁 2 × Ø20 过孔照录；
+- 检验方法与频次照问渠规程最终检验工序（insp()），读问渠的 yaml，不手抄；
 - 没有单一要素的（螺纹孔清单、铸件质量、合箱要求、操纵件小孔）写 `scope: part` 并注特性号，不硬指面；
 - 与 Eddie 12-04 对 A1 待定项的决定、或与模型对不上的，列成待定项（相关特性判 unknown），不在这里改；
 - 距离尺寸（62、262、40.5、507.9、31.058）核对程序这一版不量，这里用模型几何算一遍，对不上的也列成待定项。
 
     FC=~/.freecad/squashfs-root
-    PYTHONPATH=$FC/usr/lib $FC/usr/bin/python tools/partreq_media/build_housing_f.py <STEP 目录> [问渠提交号]
+    PYTHONPATH=$FC/usr/lib $FC/usr/bin/python tools/partreq_media/build_housing_f.py <STEP 目录> <问渠仓库目录>
 
 STEP 由问渠仓库 tools/wqls/cad/housing.py 生成（`WQ_OUT=<目录>`，得 housing_upper.step、housing_lower.step），不进本仓库；
 合件 = 两件按装配位置（同一坐标，接合面 z = 0）在内存里拼成的复合体（不另存 STEP，见 partreq_model.load_assembly）。文件指纹写进输出。
@@ -27,8 +29,51 @@ sys.path.insert(0, str(ROOT))
 
 from freecad_addon.core.partreq_doc import ReqDoc
 
-WQ = sys.argv[2] if len(sys.argv) > 2 else "42a09ee"
+WQ = "?"                      # 问渠提交号，main 里按问渠仓库取
+WQDIR: Path | None = None
 YAML = "问渠仓库 factory/digital/std/HSG-LS-{}_process.yaml（问渠 {}）特性 {}"
+FINAL_OP = {"U": 60, "L": 60, "P": 90}       # 三份规程的最终检验工序
+_PLANS: dict = {}
+
+
+def _plan(part: str) -> dict:
+    if part not in _PLANS:
+        import yaml
+
+        _PLANS[part] = yaml.safe_load((WQDIR / f"factory/digital/std/HSG-LS-{part}_process.yaml").read_text(encoding="utf-8"))
+    return _PLANS[part]
+
+
+def spec(part: str, cid: str) -> str:
+    """问渠特性表原文（录说明文字用原文，不删节）"""
+    return next(c["spec"] for c in _plan(part)["characteristics"] if c["id"] == cid)
+
+
+def _method(gauge: str) -> str:
+    for key, m in (("三坐标", "cmm"), ("螺纹塞规", "thread_gauge"), ("粗糙度", "roughness_tester"), ("内径千分表", "bore_gauge"),
+                   ("气动", "bore_gauge"), ("千分尺", "micrometer"), ("塞规", "plug_gauge"), ("游标卡尺", "caliper")):
+        if key in gauge:
+            return m
+    return "other"
+
+
+def insp(part: str, cid: str) -> dict:
+    """检验方法与频次照问渠规程最终检验工序（上件、下件工序 60，合件工序 90）对这条特性写的；没写就报错，不猜"""
+    d = _plan(part)
+    op = next(o for o in d["operations"] if o["seq"] == FINAL_OP[part])
+    it = next((i for i in op.get("inspect") or [] if i["char"] == cid), None)
+    if it is None:
+        raise SystemExit(f"问渠 HSG-LS-{part} 工序 {op['seq']} 没写 {cid} 怎么检")
+    gauge = next((g["name"] for g in d["gauges"] if g["id"] == it["gauge"]), it["gauge"])
+    freq = it["freq"]
+    if freq == "每件":
+        sampling = {"kind": "all"}
+    elif freq.startswith("每 ") and freq.endswith(" 件"):
+        sampling = {"kind": "sample", "n": 1, "per": int(freq[2:-2])}
+    else:
+        raise SystemExit(f"检验频次 {freq} 读不懂")
+    return {"method": _method(gauge), "sampling": sampling,
+            "note": f"问渠 HSG-LS-{part} 工序 {op['seq']} 检验（问渠 {WQ}）：{it['gauge']} {gauge}，{freq}"}
 
 
 def src(part: str, cid: str, note: str = "") -> dict:
@@ -40,13 +85,11 @@ D5_CAST = {"kind": "person", "ref": "Eddie 2026-12-04 定（按建议）：铸�
 D3 = "Eddie 2026-12-04 定（按建议）：针杆孔是轴线要素，垂直度、位置度用 Ø 圆柱公差带"
 G5_138 = "问渠仓库 docs/实施细则/第138轮_2026-11-10_真正设计一台平缝机WQ-LS.md，G5“精度要求”表"
 
-EVERY = {"method": "bore_gauge", "sampling": {"kind": "all"}}
-PLUG = {"method": "plug_gauge", "sampling": {"kind": "all"}}
-CMM = {"method": "cmm", "sampling": {"kind": "sample", "n": 1, "per": 50}, "note": "另加首件三坐标全检（Eddie 12-04）"}
-CMM_ALL = {"method": "cmm", "sampling": {"kind": "first_article"}}
-ROUGH = {"method": "roughness_tester", "sampling": {"kind": "first_article"}}
-THREAD = {"method": "thread_gauge", "sampling": {"kind": "all"}}
-VISUAL = {"method": "visual", "sampling": {"kind": "all"}}
+# 粗糙度问渠规程没单列检验，照 Eddie 12-04：首件粗糙度仪
+ROUGH = {"method": "roughness_tester", "sampling": {"kind": "first_article"}, "note": "Eddie 2026-12-04 定（问渠规程没单列粗糙度的检验）"}
+INSP_Q = ("检验方法与频次：照问渠三份规程的最终检验工序录入（上件、下件工序 60，合件工序 90：关键孔系、位置度、同轴度每件三坐标，"
+          "其余每 5 件）；Eddie 12-04 按 A1 的建议定的是“形位公差首件三坐标全检、以后每 50 件抽 1 件”，比问渠松。建议以问渠为准，请确认。"
+          "（只影响检验计划，不影响这些要求本身，所以不挂到具体特性上。）")
 
 
 # ---------------------------------------------------------------- 按几何找面（代替人点选；模型一改，几何条件比面序号稳）
@@ -123,6 +166,13 @@ def model_checks(rows: list[tuple]) -> list[tuple[str, str | None]]:
 
 # ---------------------------------------------------------------- 上件
 
+CZ_JOINT = "接合面在模型上被过带孔、凸台分成 3 块面，按一个平面评（组合公差带 CZ）"
+ZONE_Q = ("轴线平行度的公差带形状问渠没写（“0.03/100”“0.03/300”“0.05/100”只给了数）：Ø 圆柱带还是某个方向的两平行面，B1c 算误差占比"
+          "要用。建议：两轴线在两个方向都要平行的（压脚杆对针杆、上轴对下轴、送布/抬牙摆轴对下轴）按 Ø 圆柱带；斜齿轮轴线平行度按齿轮标准"
+          "（GB/T 18620.3 / ISO/TR 10064-3）分轴线平面内 f_Σδ 与垂直平面上 f_Σβ 两个值，后者是前者的一半，请问渠按此拆成两条。"
+          "定之前按缺省（两平行面、方向未定）录入，判不了。")
+
+
 def upper(step: str) -> ReqDoc:
     from freecad_addon.fc import partreq_model as M
 
@@ -130,52 +180,54 @@ def upper(step: str) -> ReqDoc:
     F = M.read_faces(shape)
     d = ReqDoc.new("WQ-LS 机壳上件 HSG-LS-U（机头、机臂、立柱，F 版）", F, M.sha256_file(step),
                    f"问渠仓库 tools/wqls/cad/housing.py（问渠 {WQ}，外观 B，G8.0 F 版上轴三孔；上下分件，HT250 砂型铸件）")
-    joint = one(planes(F, "z", 0.0, -1, {"x": (290, 410)}), "接合面 C", 3)
-    d.add_feature("接合面 C（z = 0，立柱脚，与下件贴合）", "plane", joint, fid="joint")
+    d.add_feature("接合面 C（z = 0，立柱脚，与下件贴合）", "plane", one(planes(F, "z", 0.0, -1, {"x": (290, 410)}), "接合面 C", 3),
+                  fid="joint")
     d.add_feature("针杆导套下段 Ø12", "hole", one(holes(F, 12, "z", {"x": 0, "y": 0, "along": (45, 80)}), "针杆下孔"), fid="needle_lo")
     d.add_feature("针杆导套上段 Ø10（卷制轴套）", "hole", one(holes(F, 10, "z", {"x": 0, "y": 0, "along": (160, 195)}), "针杆上孔"),
                   fid="needle_up")
     d.add_feature("压脚杆导套孔（上、下）", "hole", one(holes(F, 12, "z", {"x": -16, "y": 6}), "压脚杆孔", 2), fid="presser")
-    d.add_feature("工艺孔 2 × Ø9（立柱脚）", "pattern", one(holes(F, 9, "z", {"along": (0, 13)}), "工艺孔", 2), fid="proc")
     d.add_datum("C", ["joint"])
     d.add_datum("N", ["needle_lo", "needle_up"])
     C = d.add_datum_system(["C"])
     N = d.add_datum_system(["N"])
     c = {}
-    c["jflat"] = d.add_characteristic("geometric", ["joint"], src("U", "C1", "平面度 0.02"), symbol="flatness", tolerance_mm=0.02,
-                                      modifiers=["CZ"], inspection=CMM)
+    c["jflat"] = d.add_characteristic("geometric", ["joint"], src("U", "C1", "平面度 0.02；" + CZ_JOINT), symbol="flatness",
+                                      tolerance_mm=0.02, modifiers=["CZ"], inspection=insp("U", "C1"))
     c["jra"] = d.add_characteristic("roughness", ["joint"], src("U", "C1", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
     c["n12"] = d.add_characteristic("fit", ["needle_lo"], src("U", "C2", "下 Ø12 H7（+0.018/0）"), nominal_mm=12, fit="H7",
-                                    size_kind="diameter", inspection=PLUG)
+                                    size_kind="diameter", inspection=insp("U", "C2"))
     c["n10"] = d.add_characteristic("fit", ["needle_up"], src("U", "C2", "上 Ø10 H7（+0.015/0，G8.0 卷制轴套）"), nominal_mm=10,
-                                    fit="H7", size_kind="diameter", inspection=PLUG)
+                                    fit="H7", size_kind="diameter", inspection=insp("U", "C2"))
     c["nra"] = d.add_characteristic("roughness", ["needle_lo", "needle_up"], src("U", "C2", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
-    c["nperp"] = d.add_characteristic("geometric", ["needle_lo", "needle_up"], {"kind": "design_doc", "ref": YAML.format("U", WQ, "C3") + "；Ø 公差带：" + D3},
+    c["nperp"] = d.add_characteristic("geometric", ["needle_lo", "needle_up"],
+                                      {"kind": "design_doc", "ref": YAML.format("U", WQ, "C3") + "：0.02/100；Ø 公差带：" + D3 +
+                                       "；两段按一条轴线评（组合公差带 CZ）"},
                                       symbol="perpendicularity", tolerance_mm=0.02, per_length_mm=100, zone="diameter",
-                                      datum_system=C, inspection=CMM)
-    c["proc"] = d.add_characteristic("fit", ["proc"], src("U", "C6", "2 × Ø9 H7，粗加工定位用；合件工序 70 配铰成 1:50 锥销孔"),
-                                     nominal_mm=9, fit="H7", size_kind="diameter", inspection=PLUG)
+                                      modifiers=["CZ"], datum_system=C, inspection=insp("U", "C3"))
     c["thr"] = d.add_characteristic("note", [], src("U", "C7"), text="4 × M10-6H 螺纹深 18、底孔深 22（接合面）", scope="part",
-                                    inspection=THREAD)
-    c["cast"] = d.add_characteristic("note", [], src("U", "C8"), scope="part", inspection=VISUAL,
-                                     text="HT250 硬度 190–240 HBW；首件 X 光查电机座、立柱脚、针杆导套座无缩松；首件三坐标测分油块平台处铸出顶面 ≥ 251.5")
+                                    inspection=insp("U", "C7"))
+    c["cast"] = d.add_characteristic("note", [], src("U", "C8"), scope="part", inspection=insp("U", "C8"),
+                                     text=spec("U", "C8"))
     c["p12"] = d.add_characteristic("fit", ["presser"], src("U", "C9", "2 × Ø12 H7，轴线 x −16、y 6（G4.7）"), nominal_mm=12,
-                                    fit="H7", size_kind="diameter", inspection=PLUG)
+                                    fit="H7", size_kind="diameter", inspection=insp("U", "C9"))
     c["pra"] = d.add_characteristic("roughness", ["presser"], src("U", "C9", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
-    c["ppar"] = d.add_characteristic("geometric", ["presser"], src("U", "C10", "0.03/100，同一次装夹由机床保证"),
-                                     symbol="parallelism", tolerance_mm=0.03, per_length_mm=100, zone="diameter", datum_system=N,
-                                     inspection=CMM)
+    c["ppar"] = d.add_characteristic("geometric", ["presser"], src("U", "C10", "0.03/100，同一次装夹由机床保证；两孔按一条轴线评（CZ）"),
+                                     symbol="parallelism", tolerance_mm=0.03, per_length_mm=100, modifiers=["CZ"], datum_system=N,
+                                     inspection=insp("U", "C10"))
     c["gen"] = d.add_characteristic("general_tolerance", [], D5, standard="ISO 2768-mK（GB/T 1804-m、GB/T 1184-K）", scope="part")
     c["dctg"] = d.add_characteristic("casting_tolerance", [], D5_CAST, dctg="10", scope="part")
-    d.add_question("接合面 C：问渠上件特性表 C1 写平面度 0.02、Ra 1.6；Eddie 12-04 按 A1 的建议定的是平面度 0.05、Ra 3.2（当时 A1 只看了"
-                   "第 138 轮 G5 表，没看问渠工艺规程）。按问渠工艺规程录入，请确认以它为准。", "Eddie", [c["jflat"], c["jra"]],
+    d.add_question("接合面 C：问渠上件特性表 C1 写平面度 0.02、Ra 1.6（工序 10 半精铣后 0.05，工序 50 精铣到 0.02）；Eddie 12-04 按 A1 的"
+                   "建议定的是平面度 0.05、Ra 3.2（当时 A1 只看了第 138 轮 G5 表，没看问渠工艺规程）。按问渠录入，建议以它为准，请确认；"
+                   "下件顶面是这对配合面的另一半，同一条待定项（见下件文件）。", "Eddie", [c["jflat"], c["jra"]],
                    [YAML.format("U", WQ, "C1"), D5["ref"]])
     d.add_question("针杆导套孔：Eddie 12-04（A1 待定项 Q2）定的是“上下两段同按 Ø12 H7、按公共轴线评价”，问渠 G8.0（11-16）已把上段改成"
                    "Ø10 H7 卷制轴套。按问渠现在的设计录入（下 Ø12 H7、上 Ø10 H7，仍按公共轴线 N 评价），请确认。", "Eddie",
                    [c["n12"], c["n10"]], [YAML.format("U", WQ, "C2"), "Eddie 2026-12-04 A1 待定项 Q2"])
+    d.add_question(ZONE_Q, "问渠仓库（补公差带形状）", [c["ppar"]], [YAML.format("U", WQ, "C10")])
+    d.add_question(INSP_Q, "Eddie", [], [YAML.format("U", WQ, "工序 60 检验"), D5["ref"]])
     bb = shape.BoundBox
     ctr = (bb.Center.x, bb.Center.y, bb.Center.z)
-    d.add_view("接合面 C 与工艺孔", [c["jflat"], c["jra"], c["proc"], c["thr"]], _camera((0.35, 1.0, 0.6), ctr))
+    d.add_view("接合面 C", [c["jflat"], c["jra"], c["thr"]], _camera((0.35, 1.0, 0.6), ctr))
     d.add_view("针杆孔与压脚杆孔", [c["n12"], c["n10"], c["nra"], c["nperp"], c["p12"], c["pra"], c["ppar"]],
                _camera((0.25, 1.0, -0.25), ctr))
     d.add_view("全部", list(c.values()), _camera((0.35, 1.0, -0.45), ctr))
@@ -184,7 +236,7 @@ def upper(step: str) -> ReqDoc:
 
 # ---------------------------------------------------------------- 下件
 
-def lower(step: str) -> tuple[ReqDoc, list[str]]:
+def lower(step: str) -> tuple[ReqDoc, list]:
     from freecad_addon.fc import partreq_model as M
 
     shape = M.load_step(step)
@@ -195,51 +247,64 @@ def lower(step: str) -> tuple[ReqDoc, list[str]]:
     d.add_feature("机座顶面（接合面，z = 0）", "plane", one(planes(F, "z", 0.0, 1), "顶面"), fid="top")
     d.add_feature("针板座（z = −2.5）", "plane", one(planes(F, "z", -2.5, 1), "针板座"), fid="nps")
     d.add_feature("滑板座（z = −1.5）", "plane", one(planes(F, "z", -1.5, 1), "滑板座"), fid="slide")
-    proc = one(holes(F, 10, "z", {"along": (-62, -50)}), "底边法兰工艺孔", 2)
+    # 问渠 housing.py BED_PROC_HOLES = (−94.4, −30)、(401.4, 80)
+    proc = (one(holes(F, 10, "z", {"x": -94.4, "y": -30.0, "along": (-62, -50)}), "工艺孔 1")
+            + one(holes(F, 10, "z", {"x": 401.4, "y": 80.0, "along": (-62, -50)}), "工艺孔 2"))
     d.add_feature("工艺孔 2 × Ø10（底边法兰，对角）", "pattern", proc, fid="proc")
     d.add_feature("铰链销孔 2 × Ø8.2", "pattern", one(holes(F, 8.2, "x", {"y": 123, "z": -33}), "铰链销孔", 2), fid="hinge")
+    d.add_feature("左端壁 2 × Ø20 过孔（下轴 D、旋梭轴 E 轴线上）", "pattern",
+                  one(holes(F, 20, "x", {"y": 27.79, "z": -35.36, "along": (-110, -95)}), "左端壁过孔 D")
+                  + one(holes(F, 20, "x", {"y": 0.0, "z": -21.5, "along": (-110, -95)}), "左端壁过孔 E"), fid="wall20")
     d.add_datum("A", ["bottom"])
     A = d.add_datum_system(["A"])
     c = {}
     c["aflat"] = d.add_characteristic("geometric", ["bottom"], src("L", "C1", "平面度 0.05"), symbol="flatness", tolerance_mm=0.05,
-                                      inspection=CMM)
+                                      inspection=insp("L", "C1"))
     c["ara"] = d.add_characteristic("roughness", ["bottom"], src("L", "C1", "Ra 3.2"), ra_um=3.2, inspection=ROUGH)
     c["tflat"] = d.add_characteristic("geometric", ["top"], src("L", "C2", "平面度 0.02"), symbol="flatness", tolerance_mm=0.02,
-                                      inspection=CMM)
+                                      inspection=insp("L", "C2"))
     c["tpar"] = d.add_characteristic("geometric", ["top"], src("L", "C2", "对 A 平行度 0.03"), symbol="parallelism",
-                                     tolerance_mm=0.03, datum_system=A, inspection=CMM)
+                                     tolerance_mm=0.03, datum_system=A, inspection=insp("L", "C2"))
     c["tra"] = d.add_characteristic("roughness", ["top"], src("L", "C2", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
     c["h62"] = d.add_characteristic("size", ["bottom", "top"], src("L", "C3", "62 ± 0.05"), nominal_mm=62, upper_mm=0.05,
-                                    lower_mm=-0.05, size_kind="distance", inspection={"method": "height_gauge", "sampling": {"kind": "all"}})
+                                    lower_mm=-0.05, size_kind="distance", inspection=insp("L", "C3"))
     c["nps"] = d.add_characteristic("size", ["top", "nps"], src("L", "C4", "深 2.5 ± 0.03"), nominal_mm=2.5, upper_mm=0.03,
-                                    lower_mm=-0.03, size_kind="distance", inspection={"method": "height_gauge", "sampling": {"kind": "all"}})
+                                    lower_mm=-0.03, size_kind="distance", inspection=insp("L", "C4"))
     c["npsf"] = d.add_characteristic("geometric", ["nps"], src("L", "C4", "平面度 0.03"), symbol="flatness", tolerance_mm=0.03,
-                                     inspection=CMM)
+                                     inspection=insp("L", "C4"))
     c["npsp"] = d.add_characteristic("geometric", ["nps"], src("L", "C4", "对 A 平行度 0.03"), symbol="parallelism",
-                                     tolerance_mm=0.03, datum_system=A, inspection=CMM)
+                                     tolerance_mm=0.03, datum_system=A, inspection=insp("L", "C4"))
     c["sl"] = d.add_characteristic("size", ["top", "slide"], src("L", "C5", "深 1.5 ± 0.05"), nominal_mm=1.5, upper_mm=0.05,
-                                   lower_mm=-0.05, size_kind="distance", inspection={"method": "height_gauge", "sampling": {"kind": "all"}})
+                                   lower_mm=-0.05, size_kind="distance", inspection=insp("L", "C5"))
     c["proc"] = d.add_characteristic("fit", ["proc"], src("L", "C6", "2 × Ø10 H7"), nominal_mm=10, fit="H7", size_kind="diameter",
-                                     inspection=PLUG)
+                                     inspection=insp("L", "C6"))
     c["pdist"] = d.add_characteristic("size", ["proc"], src("L", "C6", "中心距 507.9 ± 0.02，合件精加工（工序 70）和检测的基准"),
-                                      nominal_mm=507.9, upper_mm=0.02, lower_mm=-0.02, size_kind="distance", inspection=CMM)
+                                      nominal_mm=507.9, upper_mm=0.02, lower_mm=-0.02, size_kind="distance", inspection=insp("L", "C6"))
     c["bolt"] = d.add_characteristic("note", [], src("L", "C7"), text="4 × Ø11 螺钉过孔，背面锪平 Ø18 深 1.5", scope="part",
-                                     inspection={"method": "caliper", "sampling": {"kind": "first_article"}})
+                                     inspection=insp("L", "C7"))
     c["m3"] = d.add_characteristic("note", [], src("L", "C8", "4 × M3-6H（针板）"), text="4 × M3-6H（针板）", scope="part",
-                                   inspection=THREAD)
+                                   inspection=insp("L", "C8"))
     c["hinge"] = d.add_characteristic("fit", ["hinge"], src("L", "C8", "2 × Ø8.2 H11 铰链销孔"), nominal_mm=8.2, fit="H11",
-                                      size_kind="diameter", inspection=PLUG)
-    c["cast"] = d.add_characteristic("note", [], src("L", "C10"), scope="part", inspection=VISUAL,
-                                     text="HT250 硬度 190–240 HBW；首件 X 光查立柱脚凸台、轴承座、旋梭轴座无缩松")
+                                      size_kind="diameter", inspection=insp("L", "C8"))
+    c["wall20"] = d.add_characteristic("note", ["wall20"], src("L", "C9", "左端壁 2 × Ø20 过孔（工序 30 铣出，以后不再加工）"),
+                                       text="左端壁 2 × Ø20 过孔（下轴、旋梭轴镗杆导向用；特性表没给公差，按未注公差）",
+                                       inspection=insp("L", "C9"))
+    c["cast"] = d.add_characteristic("note", [], src("L", "C10"), scope="part", inspection=insp("L", "C10"),
+                                     text=spec("L", "C10"))
     c["gen"] = d.add_characteristic("general_tolerance", [], D5, standard="ISO 2768-mK（GB/T 1804-m、GB/T 1184-K）", scope="part")
     c["dctg"] = d.add_characteristic("casting_tolerance", [], D5_CAST, dctg="10", scope="part")
-    # 距离尺寸用模型几何核对
+    d.add_question("机座顶面是接合面的另一半（与上件接合面 C 贴合）：问渠下件特性表 C2 写平面度 0.02、Ra 1.6，与上件 C1 一致；Eddie 12-04 "
+                   "对接合面定的是 0.05 / Ra 3.2。与上件同一条待定项，两半一起定。", "Eddie", [c["tflat"], c["tra"]],
+                   [YAML.format("L", WQ, "C2"), D5["ref"]])
+    d.add_question(INSP_Q, "Eddie", [], [YAML.format("L", WQ, "工序 60 检验"), D5["ref"]])
     zb, zt = F[planes(F, "z", -62.0, -1)[0]]["point"][2], F[planes(F, "z", 0.0, 1)[0]]["point"][2]
     p1, p2 = (F[i]["axis_point"] for i in proc)
     bad = model_checks([("机座高度 A—顶面", zt - zb, 62, 0.05, "L-C3", c["h62"]),
                         ("针板座深", zt - F[planes(F, "z", -2.5, 1)[0]]["point"][2], 2.5, 0.03, "L-C4", c["nps"]),
                         ("滑板座深", zt - F[planes(F, "z", -1.5, 1)[0]]["point"][2], 1.5, 0.05, "L-C5", c["sl"]),
-                        ("工艺孔中心距（问渠 g5_drawings / g5_process 按坐标 (−94.4, −30)、(401.4, 80) 算出 507.856 后取一位小数写成 507.9；合件夹具涨销距写 507.9 ± 0.005）", math.hypot(p1[0] - p2[0], p1[1] - p2[1]), 507.9, 0.02, "L-C6", c["pdist"])])
+                        (("工艺孔中心距（问渠图纸 g5_drawings.py、规程 g5_process.py 里写死 507.9；精度分析 g5_precision.py 按坐标 "
+                          "(−94.4, −30)、(401.4, 80) 用 math.dist 算的是 507.856；合件夹具涨销距也写 507.9 ± 0.005）"),
+                         math.hypot(p1[0] - p2[0], p1[1] - p2[1]), 507.9, 0.02, "L-C6", c["pdist"])])
     bb = shape.BoundBox
     ctr = (bb.Center.x, bb.Center.y, bb.Center.z)
     d.add_view("底面 A 与工艺孔", [c["aflat"], c["ara"], c["proc"], c["pdist"], c["h62"]], _camera((0.3, 0.8, 0.6), ctr))
@@ -258,12 +323,12 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
     F = M.read_faces(shape)
     d = ReqDoc.new("WQ-LS 机壳合件 HSG-LS-P（上件 + 下件，配对；F 版）", F, sha,
                    f"问渠仓库 tools/wqls/cad/housing.py（问渠 {WQ}）的上件、下件按装配位置在内存里拼成的复合体（接合面 z = 0，"
-                   "面序号先上件后下件；指纹见 freecad_addon/fc/partreq_model.load_assembly）")
+                   "面序号先上件后下件）。step_sha256 不是哪个文件的哈希，是 partreq_model.load_assembly 的合件指纹（两个 STEP 的 "
+                   "SHA-256 用“+”连起来再取 SHA-256）；FreeCAD 面板只开单个 STEP，合件这份由 build_housing_f.py 核对")
     ZU, ZH = 200.0, -21.5
     yD, zD = 27.79, -35.36
     feat = {
         "bottom": ("下件底面 A（z = −62）", "plane", one(planes(F, "z", -62.0, -1), "底面 A")),
-        "proc": ("下件工艺孔 2 × Ø10 H7（底边法兰）", "pattern", one(holes(F, 10, "z", {"along": (-62, -50)}), "工艺孔", 2)),
         "b40": ("前轴承孔 Ø40（6203）", "hole", one(holes(F, 40, "x", {"y": 0, "z": ZU}), "前轴承孔")),
         "b35": ("中间轴套孔 Ø35（含油轴套）", "hole", one(holes(F, 35, "x", {"y": 0, "z": ZU}), "中间轴套孔")),
         "b32": ("后轴承孔 Ø32（6201）", "hole", one(holes(F, 32, "x", {"y": 0, "z": ZU}), "后轴承孔")),
@@ -288,114 +353,120 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
     d.add_datum("E", ["hook"])
     d.add_datum("F", ["feed"])
     d.add_datum("L", ["lift_f", "lift_r"])
-    _, B, D, E = (d.add_datum_system([x]) for x in "ABDE")
+    B, D, E = (d.add_datum_system([x]) for x in "BDE")
+    NEEDLE = ["needle_lo", "needle_up"]
+    PQ = "两段按一条针杆轴线评（组合公差带 CZ）；Ø 公差带：" + D3
     c = {}
-    pos = {"method": "cmm", "sampling": {"kind": "sample", "n": 1, "per": 50}, "note": "另加首件三坐标全检（Eddie 12-04）"}
-    c["P1"] = d.add_characteristic("geometric", ["needle_lo", "needle_up"], src("P", "P1", "Ø0.05，针杆轴线与旋梭轴线垂直相交"), symbol="position",
-                                   tolerance_mm=0.05, zone="diameter", datum_system=E, inspection=pos,
+    c["P1"] = d.add_characteristic("geometric", NEEDLE, src("P", "P1", spec("P", "P1") + "。" + PQ),
+                                   symbol="position", tolerance_mm=0.05, zone="diameter", modifiers=["CZ"], datum_system=E,
+                                   inspection=insp("P", "P1"),
                                    basic={"point_mm": [0, 0, ZH], "direction": [0, 0, 1],
-                                          "note": "针杆轴线竖直，与旋梭轴孔轴线 E 垂直相交（偏距 0）"})
-    c["P2"] = d.add_characteristic("geometric", ["needle_lo", "needle_up"], src("P", "P2", "Ø0.05，针杆轴线与 B 垂直相交，x = 0"), symbol="position",
-                                   tolerance_mm=0.05, zone="diameter", datum_system=B, inspection=pos,
+                                          "note": "只控制针杆轴线竖直、与旋梭轴孔轴线 E 垂直相交（偏距 0）；沿 E 的位置不由这条定（测量时按 A + 两工艺孔建坐标系，问渠工序 90）"})
+    c["P2"] = d.add_characteristic("geometric", NEEDLE, src("P", "P2", spec("P", "P2") + "。" + PQ),
+                                   symbol="position", tolerance_mm=0.05, zone="diameter", modifiers=["CZ"], datum_system=B,
+                                   inspection=insp("P", "P2"),
                                    basic={"point_mm": [0, 0, ZU], "direction": [0, 0, 1],
-                                          "note": "针杆轴线竖直，在 x = 0 与上轴公共轴线 B 垂直相交"})
-    c["P3"] = d.add_characteristic("fit", ["b40"], src("P", "P3"), nominal_mm=40, fit="H7", size_kind="diameter", inspection=EVERY)
-    c["P3m"] = d.add_characteristic("fit", ["b35"], src("P", "P3m"), nominal_mm=35, fit="H7", size_kind="diameter", inspection=EVERY)
-    c["P4"] = d.add_characteristic("fit", ["b32"], src("P", "P4"), nominal_mm=32, fit="H7", size_kind="diameter", inspection=EVERY)
+                                          "note": "只控制针杆轴线竖直、与上轴公共轴线 B 垂直相交；沿 B 的位置（x = 0 是坐标原点的定义）不由这条定"})
+    c["P3"] = d.add_characteristic("fit", ["b40"], src("P", "P3"), nominal_mm=40, fit="H7", size_kind="diameter", inspection=insp("P", "P3"))
+    c["P3m"] = d.add_characteristic("fit", ["b35"], src("P", "P3m"), nominal_mm=35, fit="H7", size_kind="diameter",
+                                    inspection=insp("P", "P3m"))
+    c["P4"] = d.add_characteristic("fit", ["b32"], src("P", "P4"), nominal_mm=32, fit="H7", size_kind="diameter", inspection=insp("P", "P4"))
     c["Pra_b"] = d.add_characteristic("roughness", ["b40", "b35", "b32"], src("P", "P3、P3m、P4", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
-    c["P5"] = d.add_characteristic("geometric", ["b40", "b32"], src("P", "P5", "Ø0.02（公共轴线 B）"), symbol="coaxiality", tolerance_mm=0.02,
-                                   zone="diameter", datum_system=B, inspection=pos)
+    c["P5"] = d.add_characteristic("geometric", ["b40", "b32"], src("P", "P5", "Ø0.02（公共轴线 B）；两孔分别对 B 评"),
+                                   symbol="coaxiality", tolerance_mm=0.02, zone="diameter", datum_system=B, inspection=insp("P", "P5"))
     c["P5m"] = d.add_characteristic("geometric", ["b35"], src("P", "P5m"), symbol="coaxiality", tolerance_mm=0.03, zone="diameter",
-                                    datum_system=B, inspection=pos)
+                                    datum_system=B, inspection=insp("P", "P5m"))
     c["P6"] = d.add_characteristic("size", ["bottom", "b40", "b32"], src("P", "P6", "262 ± 0.05"), nominal_mm=262, upper_mm=0.05,
-                                   lower_mm=-0.05, size_kind="distance", inspection=pos)
-    c["P7"] = d.add_characteristic("fit", ["low"], src("P", "P7"), nominal_mm=32, fit="H7", size_kind="diameter", inspection=EVERY)
+                                   lower_mm=-0.05, size_kind="distance", inspection=insp("P", "P6"))
+    c["P7"] = d.add_characteristic("fit", ["low"], src("P", "P7"), nominal_mm=32, fit="H7", size_kind="diameter", inspection=insp("P", "P7"))
     c["Pra_d"] = d.add_characteristic("roughness", ["low"], src("P", "P7", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
-    c["P8"] = d.add_characteristic("geometric", ["low"], src("P", "P8", "Ø0.02（公共轴线 D）"), symbol="coaxiality", tolerance_mm=0.02,
-                                   zone="diameter", datum_system=D, inspection=pos)
+    c["P8"] = d.add_characteristic("geometric", ["low"], src("P", "P8", "Ø0.02（公共轴线 D）；两孔分别对 D 评"), symbol="coaxiality",
+                                   tolerance_mm=0.02, zone="diameter", datum_system=D, inspection=insp("P", "P8"))
     c["P9"] = d.add_characteristic("fit", ["hook"], src("P", "P9", "压两个铜套"), nominal_mm=14, fit="H7", size_kind="diameter",
-                                   inspection=EVERY)
+                                   inspection=insp("P", "P9"))
     c["Pra_e"] = d.add_characteristic("roughness", ["hook"], src("P", "P9", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
     c["P10"] = d.add_characteristic("size", ["bottom", "hook"], src("P", "P10", "40.5 ± 0.05"), nominal_mm=40.5, upper_mm=0.05,
-                                    lower_mm=-0.05, size_kind="distance", inspection=pos)
+                                    lower_mm=-0.05, size_kind="distance", inspection=insp("P", "P10"))
     c["P11"] = d.add_characteristic("size", ["hook", "low"], src("P", "P11", "齿轮中心距 31.058 ± 0.015"), nominal_mm=31.058,
-                                    upper_mm=0.015, lower_mm=-0.015, size_kind="distance", inspection=pos)
+                                    upper_mm=0.015, lower_mm=-0.015, size_kind="distance", inspection=insp("P", "P11"))
     c["P12"] = d.add_characteristic("geometric", ["hook"], src("P", "P12", "0.012/100（斜齿轮 6 级的轴线平行度）"),
-                                    symbol="parallelism", tolerance_mm=0.012, per_length_mm=100, zone="diameter", datum_system=D,
-                                    inspection=pos)
-    c["P13"] = d.add_characteristic("geometric", ["b40", "b32"], src("P", "P13", "0.03/300（同步带两轮对齐）"), symbol="parallelism",
-                                    tolerance_mm=0.03, per_length_mm=300, zone="diameter", datum_system=D, inspection=pos)
+                                    symbol="parallelism", tolerance_mm=0.012, per_length_mm=100, datum_system=D,
+                                    inspection=insp("P", "P12"))
+    c["P13"] = d.add_characteristic("geometric", ["b40", "b32"], src("P", "P13", "0.03/300（同步带两轮对齐）；被测是上轴两孔的公共轴线（CZ）"),
+                                    symbol="parallelism", tolerance_mm=0.03, per_length_mm=300, modifiers=["CZ"], datum_system=D,
+                                    inspection=insp("P", "P13"))
     c["P14"] = d.add_characteristic("fit", ["spigot"], src("P", "P14"), nominal_mm=52, fit="h7", size_kind="diameter",
-                                    inspection={"method": "micrometer", "sampling": {"kind": "all"}})
+                                    inspection=insp("P", "P14"))
     c["Pra_s"] = d.add_characteristic("roughness", ["spigot"], src("P", "P14", "Ra 1.6"), ra_um=1.6, inspection=ROUGH)
     c["P15"] = d.add_characteristic("geometric", ["spigot"], src("P", "P15"), symbol="coaxiality", tolerance_mm=0.03, zone="diameter",
-                                    datum_system=B, inspection=pos)
+                                    datum_system=B, inspection=insp("P", "P15"))
     c["P16"] = d.add_characteristic("geometric", ["flange"], src("P", "P16"), symbol="perpendicularity", tolerance_mm=0.02,
-                                    datum_system=B, inspection=pos)
+                                    datum_system=B, inspection=insp("P", "P16"))
     c["Pra_f"] = d.add_characteristic("roughness", ["flange"], D5, ra_um=3.2, inspection=ROUGH)
-    c["P17"] = d.add_characteristic("note", [], src("P", "P17"), scope="part",
-                                    text="合箱找正：针杆轴线对针板座 Ø0.1——找正检棒插进针板孔基准检具的 Ø12 H6 衬套（合件工序 60）",
-                                    inspection={"method": "other", "sampling": {"kind": "all"}, "note": "找正检棒 + 针板孔基准检具"})
-    c["P18"] = d.add_characteristic("note", [], src("P", "P18"), scope="part", inspection={"method": "other", "sampling": {"kind": "all"}},
-                                    text="接合面 0.02 塞尺塞不进；4 × M10（10.9 级）45 N·m 对角两次拧紧；2 × 锥销 10 × 40（GB/T 117，1:50）"
-                                         "红丹接触 ≥ 75 %、露出 3–4 mm")
-    c["P19"] = d.add_characteristic("note", [], src("P", "P19"), scope="part", inspection=VISUAL,
-                                    text="上、下件在立柱脚打同一配对编号，此后不得与别的件互换")
-    c["P20"] = d.add_characteristic("note", [], src("P", "P20"), scope="part", inspection=THREAD,
-                                    text="电机座 4 × M5-6H ↧9（PCD 40）；面板口 4 × M4-6H、前窗口 6 × M4-6H、顶盖 4 × M4-6H")
+    c["P17"] = d.add_characteristic("note", [], src("P", "P17"), scope="part", inspection=insp("P", "P17"),
+                                    text="合箱找正：针杆轴线对针板座 Ø0.1——找正检棒插进针板孔基准检具的 Ø12 H6 衬套（合件工序 60）")
+    c["P18"] = d.add_characteristic("note", [], src("P", "P18"), scope="part", inspection=insp("P", "P18"),
+                                    text=spec("P", "P18"))
+    c["P19"] = d.add_characteristic("note", [], src("P", "P19"), scope="part", inspection=insp("P", "P19"),
+                                    text=spec("P", "P19"))
+    c["P20"] = d.add_characteristic("note", [], src("P", "P20"), scope="part", inspection=insp("P", "P20"),
+                                    text=spec("P", "P20"))
     c["P21a"] = d.add_characteristic("fit", ["shaft20"], src("P", "P21", "轴过孔 Ø20 H11"), nominal_mm=20, fit="H11",
-                                     size_kind="diameter", inspection=PLUG)
+                                     size_kind="diameter", inspection=insp("P", "P21"))
     c["P21b"] = d.add_characteristic("geometric", ["panel"], src("P", "P21", "面板口端面平面度 0.1；两块面按一个组合公差带（Eddie 12-04 Q4）"),
-                                     symbol="flatness", tolerance_mm=0.1, modifiers=["CZ"], inspection=pos)
+                                     symbol="flatness", tolerance_mm=0.1, modifiers=["CZ"], inspection=insp("P", "P21"))
     c["P21c"] = d.add_characteristic("roughness", ["panel"], src("P", "P21", "Ra 3.2"), ra_um=3.2, inspection=ROUGH)
     c["P22"] = d.add_characteristic("fit", ["feed"], src("P", "P22", "压含油轴套 Ø10 × Ø14"), nominal_mm=14, fit="H7",
-                                    size_kind="diameter", inspection=PLUG)
-    c["P23"] = d.add_characteristic("geometric", ["feed"], src("P", "P23", "Ø0.04（公共轴线 F）"), symbol="coaxiality",
-                                    tolerance_mm=0.04, zone="diameter", datum_system=d.add_datum_system(["F"]), inspection=pos)
+                                    size_kind="diameter", inspection=insp("P", "P22"))
+    c["P23"] = d.add_characteristic("geometric", ["feed"], src("P", "P23", "Ø0.04（公共轴线 F）；两孔分别对 F 评"), symbol="coaxiality",
+                                    tolerance_mm=0.04, zone="diameter", datum_system=d.add_datum_system(["F"]), inspection=insp("P", "P23"))
     c["P24a"] = d.add_characteristic("fit", ["lift_f"], src("P", "P24", "前 Ø16 H7"), nominal_mm=16, fit="H7", size_kind="diameter",
-                                     inspection=PLUG)
+                                     inspection=insp("P", "P24"))
     c["P24b"] = d.add_characteristic("fit", ["lift_r"], src("P", "P24", "后 Ø14 H7"), nominal_mm=14, fit="H7", size_kind="diameter",
-                                     inspection=PLUG)
-    c["P25"] = d.add_characteristic("geometric", ["lift_f", "lift_r"], src("P", "P25", "Ø0.03（公共轴线 L）"), symbol="coaxiality",
-                                    tolerance_mm=0.03, zone="diameter", datum_system=d.add_datum_system(["L"]), inspection=pos)
-    c["P26"] = d.add_characteristic("fit", ["reg"], src("P", "P26"), nominal_mm=10, fit="H7", size_kind="diameter", inspection=PLUG)
+                                     inspection=insp("P", "P24"))
+    c["P25"] = d.add_characteristic("geometric", ["lift_f", "lift_r"], src("P", "P25", "Ø0.03（公共轴线 L）；两孔分别对 L 评"),
+                                    symbol="coaxiality", tolerance_mm=0.03, zone="diameter", datum_system=d.add_datum_system(["L"]),
+                                    inspection=insp("P", "P25"))
+    c["P26"] = d.add_characteristic("fit", ["reg"], src("P", "P26"), nominal_mm=10, fit="H7", size_kind="diameter", inspection=insp("P", "P26"))
     c["Pra_x"] = d.add_characteristic("roughness", ["feed", "lift_f", "lift_r", "reg"], src("P", "P22、P24、P26", "Ra 1.6"), ra_um=1.6,
                                       inspection=ROUGH)
-    c["P27a"] = d.add_characteristic("geometric", ["feed"], src("P", "P27", "F 对下轴公共轴线 D 的平行度 0.05/100"),
-                                     symbol="parallelism", tolerance_mm=0.05, per_length_mm=100, zone="diameter", datum_system=D,
-                                     inspection=pos)
-    c["P27b"] = d.add_characteristic("geometric", ["lift_f", "lift_r"], src("P", "P27", "L 对下轴公共轴线 D 的平行度 0.05/100"),
-                                     symbol="parallelism", tolerance_mm=0.05, per_length_mm=100, zone="diameter", datum_system=D,
-                                     inspection=pos)
+    c["P27a"] = d.add_characteristic("geometric", ["feed"], src("P", "P27", "F 对下轴公共轴线 D 的平行度 0.05/100；被测是两孔公共轴线 F（CZ）"),
+                                     symbol="parallelism", tolerance_mm=0.05, per_length_mm=100, modifiers=["CZ"], datum_system=D,
+                                     inspection=insp("P", "P27"))
+    c["P27b"] = d.add_characteristic("geometric", ["lift_f", "lift_r"], src("P", "P27", "L 对下轴公共轴线 D 的平行度 0.05/100；被测是两孔公共轴线 L（CZ）"),
+                                     symbol="parallelism", tolerance_mm=0.05, per_length_mm=100, modifiers=["CZ"], datum_system=D,
+                                     inspection=insp("P", "P27"))
     c["P27c"] = d.add_characteristic("note", [], src("P", "P27", "送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）"),
-                                     scope="part", inspection=CMM_ALL,
+                                     scope="part", inspection=insp("P", "P27"),
                                      text="送布摆轴 F、抬牙摆轴 L、调节器轴孔的位置：对旋梭轴孔轴线 E 在 y、z 两向各 ± 0.1")
-    c["P28"] = d.add_characteristic("note", [], src("P", "P28"), scope="part", inspection={"method": "plug_gauge", "sampling": {"kind": "first_article"}},
-                                    text="压脚与操纵件的轴孔、销孔（G4.7）：夹线柱 Ø5 H7；针距旋钮、倒缝扳手、手抬扳手轴孔 Ø8 H7；"
-                                         "松线轴、C1、C2、松线拨杆 Ø6 H7；位置 ± 0.1")
-    c["P29"] = d.add_characteristic("note", [], src("P", "P29"), scope="part", inspection=THREAD,
-                                    text="调压螺钉孔 M18 × 1.5-6H 螺纹深 15（机头顶，压脚杆轴线上）")
+    c["P28"] = d.add_characteristic("note", [], src("P", "P28", "十几个小孔，各有单一要素，这一版只作整件要求列出"), scope="part",
+                                    inspection=insp("P", "P28"), text=spec("P", "P28"))
+    c["P29"] = d.add_characteristic("note", [], src("P", "P29"), scope="part", inspection=insp("P", "P29"),
+                                    text=spec("P", "P29"))
     d.add_question("面板口法兰端面粗糙度：问渠合件特性表 P21 写 Ra 3.2，Eddie 12-04 按 A1 的建议定的是 Ra 6.3。按问渠工艺规程录入，请确认。",
                    "Eddie", [c["P21c"]], [YAML.format("P", WQ, "P21"), D5["ref"]])
     d.add_question("电机法兰端面粗糙度：问渠合件特性表 P16 只写垂直度、没写粗糙度；按 Eddie 12-04 定的 Ra 3.2 录入（出处写 Eddie 12-04）。"
                    "请问渠仓库在特性表 P16 补上，两边一致。", "问渠仓库（补特性表）", [], [YAML.format("P", WQ, "P16"), D5["ref"]])
     d.add_question("前盖板（前窗口）法兰面平面度 0.1（第 138 轮 G5 表“盖板法兰面”）：问渠合件特性表里没有这一条，模型前窗口外侧也还没有"
-                   "加工平面（前窗口四周 y ≈ −48 处没有朝 −y 的平面）；合件工序 80 在 B 270° 攻前窗口 6 × M4。请问渠仓库定：要不要这条要求；要的话在"
-                   "housing.py 做出加工平面、特性表加一条。", "问渠仓库（改模型、补特性表）", [], [G5_138])
+                   "加工平面（前窗口四周 y ≈ −48 处没有朝 −y 的平面）；合件工序 80 在 B 270° 攻前窗口 6 × M4。请问渠仓库定：要不要这条要求；"
+                   "要的话在 housing.py 做出加工平面、特性表加一条。", "问渠仓库（改模型、补特性表）", [], [G5_138])
+    d.add_question(ZONE_Q, "问渠仓库（补公差带形状）", [c["P12"], c["P13"], c["P27a"], c["P27b"]],
+                   [YAML.format("P", WQ, "P12、P13、P27")])
+    d.add_question("针杆位置度 P1 原文“Ø0.05，即 y 向偏离 ±0.025”：Ø 带与“y 向 ±0.025”含义不同（Ø 带在 x 向也限 ±0.025）。按 Eddie 12-04 "
+                   "（针杆是轴线要素，用 Ø 带）录成 Ø0.05；请问渠在特性表里删掉“即 y 向偏离 ±0.025”或改成只限 y 向的两平行面。",
+                   "问渠仓库（统一写法）", [], [YAML.format("P", WQ, "P1")])
     d.add_question("毛坯余量（RMAG）等级跟铸造厂签（Eddie 12-04 定）；B1c 做工序余量链时核对每道工序余量够不够。", "铸造厂", [], [D5["ref"]])
-    # 距离尺寸、理论位置用模型几何核对
+    d.add_question(INSP_Q, "Eddie", [], [YAML.format("P", WQ, "工序 90 检验"), D5["ref"]])
     a0 = F[feat["bottom"][2][0]]["point"][2]
     pb, db = axis_of(F, feat["b40"][2][0])
     ph, _ = axis_of(F, feat["hook"][2][0])
     pd, dd = axis_of(F, feat["low"][2][0])
     pn, _ = axis_of(F, feat["needle_lo"][2][0])
-    p1, p2 = (F[i]["axis_point"] for i in feat["proc"][2])
     bad = model_checks([("上轴中心高 B—A", pb[2] - a0, 262, 0.05, "P6", c["P6"]),
                         ("旋梭轴孔中心高 E—A", ph[2] - a0, 40.5, 0.05, "P10", c["P10"]),
                         ("齿轮中心距 E—D", dist_point_line(ph, pd, dd), 31.058, 0.015, "P11", c["P11"]),
                         ("针杆轴线到 B 的偏距（理论 0）", dist_point_line([pn[0], pn[1], pb[2]], pb, db), 0.0, 0.025, "P2", c["P2"]),
-                        ("针杆轴线到 E 的偏距（理论 0）", dist_point_line([pn[0], pn[1], ph[2]], ph, [1, 0, 0]), 0.0, 0.025, "P1", c["P1"]),
-                        ("下件工艺孔中心距（同下件文件待定项；合件精加工、检测都以这两孔为基准）", math.hypot(p1[0] - p2[0], p1[1] - p2[1]), 507.9, 0.02, "L-C6", None)])
+                        ("针杆轴线到 E 的偏距（理论 0）", dist_point_line([pn[0], pn[1], ph[2]], ph, [1, 0, 0]), 0.0, 0.025, "P1", c["P1"])])
     bb = shape.BoundBox
     ctr = (bb.Center.x, bb.Center.y, bb.Center.z)
     d.add_view("上轴孔系与基准 B", [c[k] for k in ("P3", "P3m", "P4", "Pra_b", "P5", "P5m", "P6", "P13")], _camera((0.35, 1.0, -0.45), ctr))
@@ -426,10 +497,19 @@ def _report(name: str, doc: ReqDoc, out: Path, record: dict) -> None:
                     print(f"   [{f.status}] {r.check}: {f.message}")
 
 
+def _canon(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(json.dumps(json.loads(path.read_text(encoding="utf-8")), ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
 if __name__ == "__main__":
+    import subprocess
+
     import FreeCAD  # noqa: F401
 
-    stepdir = Path(sys.argv[1])
+    stepdir, WQDIR = Path(sys.argv[1]), Path(sys.argv[2])
+    WQ = subprocess.run(["git", "-C", str(WQDIR), "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     out = ROOT / "examples" / "partreq"
     u = upper(str(stepdir / "housing_upper.step"))
     lo, bad_l = lower(str(stepdir / "housing_lower.step"))
@@ -441,4 +521,6 @@ if __name__ == "__main__":
     _report("上件", u, out / "wqls_hsg_u.json", rec)
     _report("下件", lo, out / "wqls_hsg_l.json", rec)
     _report("合件", p, out / "wqls_hsg_p.json", rec)
+    for f in ("wqls_hsg_u.json", "wqls_hsg_l.json", "wqls_hsg_p.json"):
+        rec[f]["content_sha256"] = _canon(out / f)          # 要求文件规范化内容的指纹：手改了文件、没重新带模型核对，测试就红
     (out / "wqls_hsg_check.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
