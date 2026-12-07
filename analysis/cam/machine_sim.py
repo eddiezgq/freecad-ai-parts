@@ -582,7 +582,9 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
             mach_u = {**machine, "tool": live} if live else machine
             pairs, _ = pairs_for(mach_u, sp, mv["tool"], mv["line"])
             # 极坐标 / 圆柱插补：数控系统怎么插补 X、C 由插补功能定，照旧只查取样点（各点逆解）
-            pts =[(tip, w) for p0, p1, w in mv["pieces"] for tip in _samples(p0, p1, step)]
+            pts = [(tip, w) for p0, p1, w in mv["pieces"] for tip in _samples(p0, p1, step)]
+            if mv["mill"] == "cyl":              # 圆柱插补：数控系统插补 X、C，径向动力刀在每个取样点都沿半径（不靠 Y 补弦高，没有 Y 轴的下刀架也能逆解，ADR-0193）
+                pts = [(tip, _radial(tip, w)) for tip, w in pts]
             coll = collisions and not rapid_only        # 这些都是切削段：只查快移的那一遍不查
             for jj, (tip, w) in enumerate(pts):
                 n += 1
@@ -840,6 +842,11 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
             "tool_d": {t: v["tool"].get("diameter_mm") for t, v in specs.items()},
             "tool_lib": {t: {"tool": v["tool"], "holder": v.get("holder"), "stickout_mm": v.get("stickout_mm")} for t, v in specs.items()},
             "fingerprint": fingerprint(machine, gcode, cfg, stock, tool_fp), "_keys": keys, "_feedkeys": feedkeys}
+
+
+def _radial(tip, w) -> tuple:
+    r = math.hypot(float(tip[0]), float(tip[1]))
+    return (float(tip[0]) / r, float(tip[1]) / r, 0.0) if r > 1e-9 else tuple(w)
 
 
 def _unit3(v) -> tuple:

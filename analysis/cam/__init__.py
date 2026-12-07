@@ -1465,12 +1465,13 @@ def sub_c_sign(raw: dict) -> int:
     return 1 if dz * float(main["direction"][2]) < 0 else -1
 
 
-def _sub_side_gcode(setup, mach, twin, pl, lf) -> str:
-    """回读比对用的背面仿真程序：有动力刀工序时，铣削按副主轴坐标换算过（与正式程序同一个换算，ADR-0151），车削原样"""
+def _sub_side_gcode(setup, mach, twin, pl, lf, lower=False) -> str:
+    """回读比对用的背面仿真程序：有动力刀工序时，铣削按副主轴坐标换算过（与正式程序同一个换算，ADR-0151；下刀架 ADR-0193），车削原样"""
     if not any(op.get("interp") for op in pl["ops"]):
         return lf["gcode"]
     mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
-    return _sim_gcode({**pl, "ops": postproc.sub_live_ops(pl["ops"], twin.get("sub_c_sign"))}, mb, sb)
+    conv = postproc.lower_live_ops if lower else postproc.sub_live_ops
+    return _sim_gcode({**pl, "ops": conv(pl["ops"], twin.get("sub_c_sign"))}, mb, sb)
 
 
 def _twin_finish(setup, mach, twin, progs_in, outs):
@@ -1602,7 +1603,8 @@ def _channels_finish(setup, mach, mach2, twin, ctx, progs_in, outs, parsed_lr):
                                         "fingerprint": "+".join(x["fingerprint"] for x in st)}
     try:
         rels = postproc.render_channels(pr, pl, twin, mach, mach2, ctl, sim_res)
-        for rel, g, m_, what in ((rels[0], r["gcode"], mach, "通道 1"), (rels[1], _mirror_z(lf["gcode"]), mach2, "通道 2")):
+        g2 = _mirror_z(_sub_side_gcode(setup, mach2, twin, pl, lf, lower=True))     # 下刀架的动力刀按同一换算（ADR-0193）
+        for rel, g, m_, what in ((rels[0], r["gcode"], mach, "通道 1"), (rels[1], g2, mach2, "通道 2")):
             back = [x for x in sim.parse(postproc.to_fanuc(postproc.strip_waits(rel["text"], ctl), ctl, True,
                                                      noses={**postproc.noses_of(pr), **postproc.noses_of(pl)}), m_)["moves"] if not x.get("home")]
             want = [x for x in sim.parse(g, m_)["moves"] if not x.get("home")]
@@ -1631,8 +1633,6 @@ def _turn(setup, mach):
         twin = twin_grip(ctx, mach, setup)
         ctx["sides"][1]["title"] = "左端（副主轴背面加工）"
         chs = MM.channels(M.model(mach["id"]))
-        if chs and (setup.get("live_ops") or {}).get("left"):
-            raise SetupError("双主轴两个刀架：背面由下刀架做，下刀架的动力刀还没做（ADR-0151 只做了一个刀架）")
         if (setup.get("live_ops") or {}).get("left"):     # 副主轴一侧（背面）的动力刀工序（ADR-0151）：C 角按副主轴 C 轴的方向换算
             twin["sub_c_sign"] = sub_c_sign(M.model(mach["id"]))
         if chs:                                   # 两个刀架（ADR-0106 C4c）：背面由干副主轴的那个通道做
@@ -1785,6 +1785,12 @@ def _turn(setup, mach):
                 out["checks"].append({"line": None, "level": "warn",
                                       "text": "背面铣削的 C 角按交接时主副主轴同相位、副主轴 C 轴按机床文件的方向换算（ADR-0151）："
                                               "首件核对背面特征与正面特征的相对角度"})
+                if mach["model"].get("channel", 1) != 1:
+                    out["checks"].append({"line": None, "level": "warn",
+                                          "text": "背面由下刀架做（ADR-0193）：下刀架在 −X 一侧，C 角在副主轴坐标上再加了 180°，首件同样核对相对角度"})
+                if (postproc.posts().get(setup.get("post") or "") or {}).get("family") == "siemens":
+                    out["checks"].append({"line": None, "level": "warn",
+                                          "text": "西门子背面用后处理配置 twin.sub_trafo 写的第 n 组 TRANSMIT / TRACYL（ADR-0192）：首件确认这一组配的是副主轴的 C 轴"})
             twin_progs.append({**prog, "ops": _with_live(prog["ops"], live)})
             twin_parsed.append(parsed)
         elif live:                               # 车铣中心：车削之后接动力刀工序，整段按车铣算（ADR-0106 C2b 界面）

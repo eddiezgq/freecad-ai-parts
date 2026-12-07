@@ -3082,6 +3082,36 @@
     "en": "ZCC Ø20 parameters read"
    },
    "source": "书 32 章⑨ / book ch. 32 item 9"
+  },
+  {
+   "id": "CAM-352",
+   "test": "tests/test_cam_siemens_subs_0191.py::test_siemens_mill_sections_read_back",
+   "category": "post",
+   "title": {
+    "zh": "西门子子程序：每道工序一段放在 M30 之后，主程序 REPEAT 调用，回读与仿真一致",
+    "en": "Siemens subprograms: one section per operation after M30, called with REPEAT, read-back matches the simulation"
+   },
+   "source": "西门子《Job Planning》08/2018 §2.11 / Siemens Job Planning 08/2018 §2.11"
+  },
+  {
+   "id": "CAM-353",
+   "test": "tests/test_cam_twin_live.py::test_siemens_live_keyway_on_sub_side",
+   "category": "post",
+   "title": {
+    "zh": "西门子双主轴背面键槽：第 2 组 TRACYL，C 角按副主轴坐标换算，回读一致",
+    "en": "Siemens twin spindle back keyway: TRACYL data set 2, C converted to the sub-spindle frame, read-back matches"
+   },
+   "source": "西门子《Job Planning》08/2018 §7.8；ADR-0192 / Siemens Job Planning 08/2018 §7.8; ADR-0192"
+  },
+  {
+   "id": "CAM-354",
+   "test": "tests/test_cam_channels_live_0193.py::test_lower_turret_keyway_on_sub_side",
+   "category": "kin",
+   "title": {
+    "zh": "两个刀架：下刀架铣背面键槽，C 角再加 180°，两条程序回读一致，去料与积分值一致",
+    "en": "Two turrets: lower turret mills the back keyway with C turned another 180°, both programs read back, removed volume matches the integral"
+   },
+   "source": "几何推导 ADR-0193 / geometric derivation ADR-0193"
   }
  ]
 }

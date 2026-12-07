@@ -209,9 +209,11 @@ def millturn_lines_siemens(op, home, cfg_mt, nd=3, fnd=1, cm=comment) -> list[st
            *([f"G0 B{num(op['b_mill'], nd)}", *cfg_mt.get("b_tool_comp", [])] if op.get("b_mill") is not None else []), "M5",
            *cfg_mt.get("c_on", []), *live_on_lines(cfg_mt, rpm), "G94"]
     if idx is not None:                       # C 轴分度 + Y 轴铣：直径编程照旧，G19 平面
-        out += [f"G0 C{num(idx, nd)}", "G19"]
+        cn = op.get("c_name") or "C"          # 副主轴 C 轴的名字（机床文件），带数字时写成 C2=90（ADR-0192）
+        out += [f"G0 {cn}{'=' if cn[-1].isdigit() else ''}{num(idx, nd)}", "G19"]
     else:
-        out += ["DIAMOF", *([f"TRACYL({num(d, nd)})", "G19"] if cyl else ["TRANSMIT", "G17"])]
+        n = op.get("trafo_n")                 # 第 n 组变换（副主轴一侧，ADR-0192）；不写是第 1 组
+        out += ["DIAMOF", *([f"TRACYL({num(d, nd)}{f', {n}' if n else ''})", "G19"] if cyl else [f"TRANSMIT({n})" if n else "TRANSMIT", "G17"])]
     pos, mode, last_f = {}, None, None
     for mv in op["moves"]:
         if mv["t"] == "comment":

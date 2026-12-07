@@ -119,8 +119,8 @@ def test_hnc_program_head():
 
 
 def test_bad_user_configs_are_not_listed(posts_dir, tmp_path):
-    """西门子要子程序、内冷、家族写错：不列进可选后处理，problems() 写明哪个文件、哪一项"""
-    posts_dir("s-sub", family="siemens", subprograms=True)
+    """发格要子程序、内冷、家族写错：不列进可选后处理，problems() 写明哪个文件、哪一项"""
+    posts_dir("s-sub", family="fagor", subprograms=True)
     posts_dir("f-through", coolant="through")
     (tmp_path / "posts" / "bad.json").write_text('{"format": "cam-post/1", "id": "x", "name": "x", "family": "mazak", "kinds": ["mill"], "source": "t"}',
                                                  encoding="utf-8")

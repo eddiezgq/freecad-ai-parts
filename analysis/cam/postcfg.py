@@ -126,8 +126,6 @@ def check(cfg: dict, where: str = "") -> dict:
         tc = cfg.get("tool_change") or {}
         for a in (tc.get("before") or []) + (tc.get("after") or []):
             sie_action_iso(a, where)           # 只收回读认得的写法（ADR-0106 F2）
-        if cfg.get("subprograms"):
-            raise PostConfigError(f"{where}：西门子的子程序要单独存文件，还没做；请关掉 subprograms")
     if cfg.get("coolant") == "through":
         raise PostConfigError(f"{where}：内冷的 M 代码各厂不同，请把它写进 tool_change 的换刀后动作，coolant 写 flood 或 off")
     if fam == "gsk" and "mill" in cfg["kinds"]:
@@ -510,6 +508,8 @@ def finish(text: str, cfg: dict, lathe: bool, number: int) -> str:
     # 子程序（ISO 家族）：每道工序（从一次换刀前的注释或换刀起，到下一次之前）一个子程序，主程序按顺序 M98 调用
     if cfg["subprograms"] and fam in ISO:
         body = _subprograms(body, key, number, cfg)
+    elif cfg["subprograms"] and fam == "siemens":    # 西门子：同一文件里的程序段，REPEAT 调用（ADR-0191）
+        body = _sie_sections(body, key)
     # 写法差别（ADR-0124）
     body = apply_dialect(body, cfg, lathe)
     # 顺序号
@@ -602,6 +602,65 @@ def _subprograms(body, key, number, cfg):
         main.append(f"M98 P{sub_n:0{digits}d}")
         subs += ["", f"O{sub_n:0{digits}d}", *ch, "M99"]
     return main + body[end_i:] + subs
+
+
+def _sie_sections(body, key):
+    """西门子：每道工序一段，放在 M30 之后、标号 OPkA: 与 OPkE: 之间；主程序按顺序 REPEAT OPkA OPkE P=1
+    （《Job Planning》08/2018 §2.11 第 3 种写法：两个标号之间的程序段重复，执行完回到 REPEAT 下一行；ADR-0191）"""
+    starts = _op_starts(body, key)
+    if not starts:
+        return body
+    end_i = next(i for i in range(len(body) - 1, -1, -1) if body[i].strip() in ("M30", "M02"))
+    chunks = [body[s:e] for s, e in zip(starts, starts[1:] + [end_i], strict=True)]
+    main, subs = list(body[:starts[0]]), []
+    for k, ch in enumerate(chunks, 1):
+        main.append(f"REPEAT OP{k}A OP{k}E P=1")
+        subs += ["", f"OP{k}A:", *ch, f"OP{k}E:"]
+    return main + body[end_i:] + subs
+
+
+_SIE_LABEL = re.compile(r"^(?:N\d+\s+)?([A-Z_][A-Z0-9_]*):\s*(?:;.*)?$")
+_SIE_REPEAT = re.compile(r"^(?:N\d+\s+)?REPEAT\s+(OP\d+A)\s+(OP\d+E)\s+P=(\d+)\s*(?:;.*)?$")
+
+
+def sie_expand(text: str) -> list:
+    """西门子回读前：REPEAT OPkA OPkE P=n 换成两个标号之间的程序段（n 遍），M30 之后的 OP 段去掉。
+    返回 [(原程序行号, 行)]，展开出来的行记程序段里那一行的行号（ADR-0191）"""
+    lines = list(enumerate(text.split("\n"), 1))
+    sec, keep, cur = {}, [], None
+    for i, ln in lines:
+        m = _SIE_LABEL.match(ln.strip())
+        name = m.group(1) if m else None
+        if name and re.fullmatch(r"OP\d+A", name):
+            if cur is not None:
+                raise PostConfigError(f"西门子程序段 {cur}A: 里又出现标号 {name}:")
+            cur = name[:-1]
+            sec[cur] = []
+            continue
+        if cur is not None:
+            if name == cur + "E":
+                cur = None
+            elif re.match(r"^(?:N\d+\s+)?REPEATB?\b", ln.strip()):
+                raise PostConfigError(f"西门子程序段 {cur}A: 里不能再 REPEAT（手册 §2.11：不能嵌套）")
+            else:
+                sec[cur].append((i, ln))
+            continue
+        keep.append((i, ln))
+    if cur is not None:
+        raise PostConfigError(f"西门子程序段 {cur}A: 没有结束标号 {cur}E:")
+    out = []
+    for i, ln in keep:
+        m = _SIE_REPEAT.match(ln.strip())
+        if not m:
+            if re.match(r"^(?:N\d+\s+)?REPEATB?\b", ln.strip()):
+                raise PostConfigError(f"西门子 REPEAT 只认问渠写的 REPEAT OPkA OPkE P=n：{ln.strip()}")
+            out.append((i, ln))
+            continue
+        a, e, n = m.group(1), m.group(2), int(m.group(3))
+        if a[:-1] != e[:-1] or a[:-1] not in sec:
+            raise PostConfigError(f"西门子程序段 {a}: … {e}: 找不到")
+        out += sec[a[:-1]] * n
+    return out
 
 
 def _sequence(body, cfg, fam):

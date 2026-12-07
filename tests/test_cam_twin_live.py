@@ -101,7 +101,7 @@ def test_twin_live_keyway_on_sub_side(tw):
 
 
 def test_sub_side_live_refusals(tw, tmp_path, monkeypatch):
-    """背面动力刀：缺 back_tools 不出程序；机床没写副主轴 C 轴、两个刀架的机床作业不算；西门子不出，都写明原因"""
+    """背面动力刀：缺 back_tools 不出程序；机床没写副主轴 C 轴作业不算（两个刀架的见 ADR-0193 测试）；西门子没写变换组号不出，都写明原因"""
     r = cam.run({**PART, "post": tw, "live_ops": {"left": _back_key()}, "machine_sim": BACK_SIM})
     assert r["status"] == "ok" and r["data"]["programs"][0]["release"] is None
     assert any("back_tools" in c["text"] and "T10" in c["text"] for c in r["data"]["programs"][1]["checks"])
@@ -116,12 +116,9 @@ def test_sub_side_live_refusals(tw, tmp_path, monkeypatch):
     r = cam.run({**PART, "machine": "MY-TS", "back_tools": {**PART["back_tools"], "10": 20}, "live_ops": {"left": _back_key()}})
     assert r["status"] == "failed" and "副主轴的 C 轴" in r["messages"][0]
 
-    r = cam.run({**PART, "machine": "EX-MT-TT", "back_tools": {**PART["back_tools"], "10": 20}, "live_ops": {"left": _back_key()}})
-    assert r["status"] == "failed" and "两个刀架" in r["messages"][0]
-
     from analysis.cam import postproc
 
-    with pytest.raises(postproc.ReleaseError, match="西门子"):
+    with pytest.raises(postproc.ReleaseError, match="sub_trafo.tracyl"):      # 西门子没写变换组号（ADR-0192）
         postproc.render_twin({"ops": []}, {"ops": _back_key()}, {"axis": "B", "home": 0.0}, {"home": (250.0, 150.0)}, "siemens", None)
 
 
@@ -131,3 +128,63 @@ def test_live_ops_before_parting():
 
     ops = [{"title": "粗车"}, {"title": "精车"}, {"title": "切断", "part": True}]
     assert [o["title"] for o in _with_live(ops, [{"title": "键槽"}])] == ["粗车", "精车", "键槽", "切断"]
+
+
+SIE_TWIN = {**TWIN, "sub_select": ["SETMS(2)"], "main_select": ["SETMS(1)"]}
+SIE_MT = {"live_on": ["M3"], "live_off": ["M5"], "c_on": ["SPOS[1]=0"], "c_off": ["M15"]}
+
+
+def _sie_post(tmp_path, monkeypatch, sub_trafo):
+    d = tmp_path / "sposts"
+    d.mkdir()
+    tw_ = {**SIE_TWIN, **({"sub_trafo": sub_trafo} if sub_trafo is not None else {})}
+    (d / "stw.json").write_text(json.dumps({"format": "cam-post/1", "id": "stw", "name": "sie twin", "family": "siemens", "kinds": ["lathe"],
+                                            "source": "测试", "twin": tw_, "millturn": SIE_MT}), encoding="utf-8")
+    monkeypatch.setenv("FAP_POSTS", str(d))
+    return "stw"
+
+
+def test_siemens_live_keyway_on_sub_side(tmp_path, monkeypatch, tw):
+    """ADR-0192：西门子背面键槽——写了 twin.sub_trafo 能出、回读一致，程序里 TRACYL(30.0, 2)；
+    C 角与 FANUC 程序同一换算（展开弧长换回角度 = 270）"""
+    fan = cam.run({**PART, "post": tw, "back_tools": {**PART["back_tools"], "10": 20}, "live_ops": {"left": _back_key()}, "machine_sim": BACK_SIM})
+    cid = _sie_post(tmp_path, monkeypatch, {"transmit": 2, "tracyl": 2})
+    r = cam.run({**PART, "post": cid, "back_tools": {**PART["back_tools"], "10": 20}, "live_ops": {"left": _back_key()}, "machine_sim": BACK_SIM})
+    assert r["status"] == "ok", r["messages"]
+    right, left = r["data"]["programs"]
+    assert not [c["text"] for p in (right, left) for c in p["checks"] if c["level"] == "error"]
+    assert right["release"] is not None and right["twin"]["readback"] == "ok"
+    t = right["release"]["text"].split("\n")
+    i_sub, i_cyl = t.index("SETMS(2)"), t.index("TRACYL(30.0, 2)")
+    assert i_sub < i_cyl and t[i_cyl + 1] == "G19"
+    first = next(ln for ln in t[i_cyl:] if ln.startswith("G0 X"))
+    y = float(next(w for w in first.split() if w.startswith("Y"))[1:])
+    assert y * 360 / (math.pi * 30.0) == pytest.approx(270.0, abs=1e-3)
+    assert "G07.1 C15.0" in fan["data"]["programs"][0]["release"]["text"]
+    assert any("sub_trafo" in c["text"] for c in left["checks"])
+    record_verdict(("西门子双主轴：副主轴一侧铣键槽用第 2 组 TRACYL，C 角按副主轴坐标换算，回读一致",
+                    "Siemens twin spindle: sub-spindle keyway with TRACYL data set 2, C converted to the sub-spindle frame, read-back matches"),
+                   "pass", "pass")
+
+
+@pytest.mark.parametrize("trafo", [None, {"transmit": 2}])
+def test_siemens_sub_side_needs_trafo_set(tmp_path, monkeypatch, trafo):
+    """没写 sub_trafo、只写了 transmit 而背面是圆柱面铣：不出，写明 twin.sub_trafo.tracyl"""
+    cid = _sie_post(tmp_path, monkeypatch, trafo)
+    r = cam.run({**PART, "post": cid, "back_tools": {**PART["back_tools"], "10": 20}, "live_ops": {"left": _back_key()}, "machine_sim": BACK_SIM})
+    right = r["data"]["programs"][0]
+    assert right["release"] is None and any("sub_trafo.tracyl" in c["text"] for c in right["checks"])
+
+
+def test_siemens_sub_index_axis_name():
+    """分度铣写机床文件里副主轴 C 轴的名字（C2=…），端面写 TRANSMIT(n)；回读 C2= 换回 C"""
+    from analysis.cam import post, postproc
+
+    op = {"tool": {"n": 10}, "spindle": {"rpm": 1000}, "title": "x", "interp": {"index": 270.0}, "c_name": "C2",
+          "moves": [{"t": "feed", "x": 10.0, "y": 1.0, "z": -1.0, "f": 100}]}
+    lines = post.millturn_lines_siemens(op, (200.0, 100.0), SIE_MT)
+    assert "G0 C2=270.0" in lines
+    op2 = {**op, "interp": "polar", "trafo_n": 2, "moves": [{"t": "feed", "x": 10.0, "c": 1.0, "z": -1.0, "f": 100}]}
+    assert "TRANSMIT(2)" in post.millturn_lines_siemens(op2, (200.0, 100.0), SIE_MT)
+    back = postproc.to_fanuc("G0 C2=270.0\nTRANSMIT(2)\nTRAFOOF\nTRACYL(30.0, 2)\nTRAFOOF\nM30", "siemens", True)
+    assert "C270.0" in back and back.count("G12.1") == 1 and "G07.1 C15" in back

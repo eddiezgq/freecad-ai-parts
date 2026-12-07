@@ -302,11 +302,11 @@ def _lathe(prog, machine, sim_res, post, dialect):
     return "\n".join(x for x in L if x) + "\n"
 
 
-def _c95_sections(text):
-    """取出 M30 之后标号 KTRnA: … KTRnE: 之间的 CYCLE95 轮廓（ADR-0190），返回 ({n: [(z, d), …]}, 去掉这些段的程序)"""
+def _c95_sections(pairs):
+    """取出 M30 之后标号 KTRnA: … KTRnE: 之间的 CYCLE95 轮廓（ADR-0190），返回 ({n: [(z, d), …]}, 去掉这些段的 [(行号, 行)]）"""
     sec, keep, cur = {}, [], None
-    for ln in text.split("\n"):
-        s = ln.split(";")[0].strip()
+    for i, ln in pairs:
+        s = re.sub(r"^N\d+\s+", "", ln.split(";")[0].strip())
         ma = re.fullmatch(r"KTR(\d+)A:", s)
         if ma:
             cur = int(ma.group(1))
@@ -322,10 +322,10 @@ def _c95_sections(text):
                 raise ReleaseError(f"CYCLE95 轮廓段只认问渠写的 G1 X Z 直线：{s}")
             sec[cur].append((float(z.group(1)), float(x.group(1))))
             continue
-        keep.append(ln)
+        keep.append((i, ln))
     if cur is not None:
         raise ReleaseError(f"CYCLE95 轮廓段 KTR{cur}A: 没有结束标号")
-    return sec, "\n".join(keep)
+    return sec, keep
 
 
 def _cycle95_back(args, sections, cur_xy, tool, noses, line):
@@ -404,9 +404,8 @@ def render_twin(prog_r: dict, prog_l: dict, twin: dict, machine: dict, controlle
     cfg = postcfg.resolved(post["cfg"])
     if cfg["family"] not in ("fanuc", "siemens"):
         raise ReleaseError("双主轴程序只出 FANUC、西门子（ADR-0106 C4b）")
-    if any(op.get("interp") for op in prog_l["ops"]) and cfg["family"] == "siemens":
-        raise ReleaseError("西门子：副主轴上做 TRANSMIT / TRACYL 用第几组变换由机床数据定，背面的动力刀工序还没做（ADR-0151）")
     tw = cfg.get("twin") or {}
+    prog_l = {**prog_l, "ops": _sie_sub_trafo(prog_l["ops"], tw, machine)} if cfg["family"] == "siemens" else prog_l
     miss = [k for k in TWIN_KEYS if not tw.get(k)]
     if miss:
         raise ReleaseError(f"后处理配置 twin 没写 {'、'.join(miss)}（主副主轴同步、夹紧、切换的写法各家不同，按机床说明书填，ADR-0121），双主轴程序不出")
@@ -422,6 +421,29 @@ def render_twin(prog_r: dict, prog_l: dict, twin: dict, machine: dict, controlle
     ops = [*ops_r, {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"]}, *part,
            {"twin": "out", **common}, {"twin": "sub", **common, "z0": twin["z0"]}, *ops_l, {"twin": "main", **common}]
     return render({**prog_r, "ops": ops, "cycles": prog_r.get("cycles")}, machine, controller, sim_res)
+
+
+def _sie_sub_trafo(ops: list, tw: dict, machine: dict) -> list:
+    """西门子背面的铣削工序（ADR-0192）：端面用 TRANSMIT 第 n 组、圆柱面用 TRACYL 第 n 组（后处理配置 twin.sub_trafo，按机床说明书填），
+    分度铣的 C 轴用机床文件里副主轴 C 轴的名字；缺哪一项不出，写明"""
+    st = tw.get("sub_trafo") or {}
+    sub = ((machine.get("model") or machine).get("sub_spindle") or {})
+    out = []
+    for op in ops:
+        it = op.get("interp")
+        if not it:
+            out.append(op)
+            continue
+        if it == "polar" or (isinstance(it, dict) and it.get("cyl")):
+            key = "transmit" if it == "polar" else "tracyl"
+            if not st.get(key):
+                raise ReleaseError(f"西门子：副主轴一侧用第几组 {key.upper()} 由机床数据定，后处理配置 twin.sub_trafo.{key} 没写（按机床说明书填），背面的动力刀工序不出（ADR-0192）")
+            out.append({**op, "trafo_n": int(st[key])})
+        else:
+            if not sub.get("c_axis"):
+                raise ReleaseError("副主轴没有 C 轴（机床文件 sub_spindle.c_axis），背面的动力刀工序不出（ADR-0151）")
+            out.append({**op, "c_name": sub["c_axis"]})
+    return out
 
 
 def _wrap360(a: float) -> float:
@@ -452,6 +474,28 @@ def sub_live_ops(ops: list, s: int | None) -> list:
             sh = -180.0 if cs and max(cs) >= 180.0 else 180.0
             mv = [{**m, "c": s * (m["c"] + sh)} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
             out.append({**op, "moves": mv})
+    return out
+
+
+def lower_live_ops(ops: list, s: int | None) -> list:
+    """两个刀架的双主轴，背面由下刀架（X2 朝 −X）做的动力刀工序（ADR-0193）：仿真是整台机床绕 Z 转 180° 后的样子，
+    先按 ADR-0151 换到副主轴坐标，再转回真机床——C 角（圆柱、分度）加 180°，极坐标插补 (x, c) → (−x, −c)。
+    分度 + Y 轴铣不出：下刀架 Y2 的方向各机床不同"""
+    out = []
+    for op in sub_live_ops(ops, s):
+        it = op.get("interp")
+        if not it:
+            out.append(op)
+            continue
+        if it == "polar":
+            mv = [{**m, "x": -m["x"], "c": -m["c"]} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+        elif "index" in it:
+            raise ReleaseError("两个刀架：下刀架上的分度 + Y 轴铣还没做（Y2 的方向各机床不同，ADR-0193），背面这道工序不出")
+        else:
+            cs = [m["c"] + 180.0 for m in op["moves"] if m.get("t") in ("rapid", "feed")]
+            sh = 180.0 - (360.0 if cs and min(cs) >= 360.0 else 0.0)
+            mv = [{**m, "c": m["c"] + sh} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+        out.append({**op, "moves": mv})
     return out
 
 
@@ -491,8 +535,11 @@ def render_channels(prog_r: dict, prog_l: dict, twin: dict, mach1: dict, mach2: 
     part = [op for op in prog_r["ops"] if op.get("part")]
     home2 = mach2.get("home") or (mach2.get("model") or mach2).get("lathe_home_mm")
     common = {"axis": twin["axis"], "home": twin["home"]}
+    lops = lower_live_ops(prog_l["ops"], twin.get("sub_c_sign"))      # 下刀架的动力刀（ADR-0193）
+    if cfg["family"] == "siemens":
+        lops = _sie_sub_trafo(lops, tw, mach2)
     ops_l = [{**op, "home_xz": (home2[0], -home2[1]), "moves": [{**mv, "z": -mv["z"]} if "z" in mv else mv for mv in op["moves"]]}
-             for op in prog_l["ops"]]
+             for op in lops]
     ops1 = [*head(0), *ops_r, wait(w), {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"]},
             *part, {"twin": "out", **common}, wait(w + 1)]
     ops2 = [*head(1), {"twin": "sub2", "ch": 2, **common, "z0": twin["z0"]}, wait(w), wait(w + 1), *ops_l, {"twin": "eject", **common}]
@@ -1120,7 +1167,11 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
         text = postcfg.expand(text, postcfg.resolved({"family": fam}))
     if fam in postcfg.ISO:
         return text
-    sections, text = _c95_sections(text)
+    try:
+        pairs = postcfg.sie_expand(text)          # 西门子程序段 REPEAT 展开，行号仍记原程序的（ADR-0191）
+    except postcfg.PostConfigError as exc:
+        raise ReleaseError(f"西门子程序回读不了：{exc}") from exc
+    sections, pairs = _c95_sections(pairs)
     out = ["%", "O0001"]
     lims = None
     trafo = None
@@ -1128,11 +1179,11 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
     spd = 0.0
     cur_xy, cur_f = [None, None, None], None          # 钻孔循环回读要用：当前 X、Y、Z（工件坐标）、进给
     mark, prev = len(out), 0
-    for i, raw in enumerate(text.splitlines(), 1):
+    for i, raw in pairs:
         if tags:
             out[mark:] = [f"{x} {tag(prev)}" for x in out[mark:]]
             mark, prev = len(out), i
-        line = raw.split(";")[0].strip()
+        line = re.sub(r"^N\d+\s+", "", raw.split(";")[0].strip())     # 顺序号不影响刀路（ADR-0191 查出：西门子开顺序号原来回读不了）
         if not line or line.startswith("SPOS") or re.fullmatch(r"SETMS(\(\s*\d+\s*\))?", line):   # 主轴定位、切主主轴：不影响刀路
             continue
         ws = line.split()
@@ -1182,11 +1233,11 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
             out.append(_sie_drill_back(mcy.group(1), [x.strip() for x in mcy.group(2).split(",")], cur_xy, cur_f, line))
             out.append("G80")
             continue
-        if line == "TRANSMIT":                   # 车铣（ADR-0106 C2b）：端面、圆柱面变换 → FANUC G12.1 / G7.1；坐标在下面换
-            trafo = ("transmit", None)
+        if re.fullmatch(r"TRANSMIT(\(\s*\d+\s*\))?", line):   # 车铣（ADR-0106 C2b）：端面、圆柱面变换 → FANUC G12.1 / G7.1；坐标在下面换
+            trafo = ("transmit", None)              # TRANSMIT(n)：第 n 组变换（副主轴一侧，ADR-0192）
             out.append("G12.1")
             continue
-        mtc = re.fullmatch(r"TRACYL\(\s*([-+]?\d+(?:\.\d*)?)\s*\)", line)
+        mtc = re.fullmatch(r"TRACYL\(\s*([-+]?\d+(?:\.\d*)?)\s*(?:,\s*\d+\s*)?\)", line)
         if mtc:
             trafo = ("tracyl", float(mtc.group(1)))
             out.append(f"G07.1 C{float(mtc.group(1)) / 2:g}")
@@ -1226,6 +1277,8 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
                     w = f"X{2 * v:.6f}"
                 else:                            # TRANSMIT：Y 就是虚拟 C（mm）；TRACYL：展开弧长 → 角度
                     w = f"C{v:.6f}" if trafo[0] == "transmit" else f"C{v * 360.0 / (math.pi * trafo[1]):.6f}"
+            elif re.fullmatch(r"C\d+=[-+]?\d+(?:\.\d*)?", w):   # 副主轴 C 轴的名字带数字（如 C2=90，ADR-0192）
+                w = "C" + w.split("=", 1)[1]
             elif w in ("G94", "G95") and lathe:              # 车床：西门子 G94 / G95 = FANUC 车床 G98 / G99
                 w = "G98" if w == "G94" else "G99"
             elif w.startswith("T") and w[1:].isdigit() and lathe:
