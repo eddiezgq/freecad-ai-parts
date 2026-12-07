@@ -1,4 +1,5 @@
 {
+"毛坯颜色按深度：顶面浅灰，越深越蓝": "Stock coloured by depth: top light grey, deeper is bluer",
 "恒线速改恒转速，按每道工序最大直径算": "Constant surface speed replaced by constant spindle speed, computed at the largest diameter of each operation",
 "有意偏离": "Deliberate deviation",
 "程序里不写冷却，由操作者开": "Coolant is not programmed; the operator switches it on",

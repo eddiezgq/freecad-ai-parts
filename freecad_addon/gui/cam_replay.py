@@ -29,6 +29,9 @@ def _coin():
     return coin
 
 
+DEPTH_TOP = (0.68, 0.71, 0.76)      # 毛坯顶面（ADR-0187）
+DEPTH_DEEP = (0.10, 0.32, 0.68)     # 最深处
+
 class Timeline:
     """时间轴：一条横条，红色竖线是事件，蓝色三角是当前时间；点哪里跳到哪里"""
 
@@ -422,7 +425,24 @@ class ReplayDock:
             v, t = R.height_mesh(dx, stride=stride)
             if len(v):
                 v = v + np.array(self._to_model(0.0, 0.0, 0.0))
+            self._set_mesh(v, t)
+            self._depth_colors(v)
+            return
         self._set_mesh(v, t)
+
+    def _depth_colors(self, v):
+        """铣削毛坯按深度上色（ADR-0187）：顶面浅灰，越往下越蓝，铣出的型腔、台阶一眼看出深浅"""
+        coin = _coin()
+        if not len(v):
+            return
+        z = np.asarray(v)[:, 2]
+        top, bot = float(z.max()), float(z.min())
+        k = np.clip((top - z) / max(top - bot, 1e-9), 0.0, 1.0)[:, None]
+        cols = (1 - k) * np.array(DEPTH_TOP) + k * np.array(DEPTH_DEEP)
+        self._stock_bind.value = coin.SoMaterialBinding.PER_VERTEX_INDEXED
+        self._stock_mat.diffuseColor.setNum(len(cols))
+        self._stock_mat.diffuseColor.setValues(0, len(cols), [tuple(map(float, c)) for c in cols])
+        self.legend.setText(T("毛坯颜色按深度：顶面浅灰，越深越蓝"))
 
     def _to_model_lathe(self, p):
         # lathe_mesh 的点是 (r cos, r sin, z)：z 按装夹换到模型
