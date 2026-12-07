@@ -1392,3 +1392,28 @@ def test_ui_velocity_and_acceleration_drives(gui):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_ui_drive_combo_does_not_push_friction_column_off(gui):
+    """0.7.6 录屏查出：驱动表的“驱动”下拉框按最长选项（负载的长说明）撑宽，“摩擦 μ”一列被挤出面板。
+    收起时只占十来个字宽，展开的列表仍显示全文、每项鼠标停留显示全文"""
+    import Part
+    from PySide import QtCore
+
+    from freecad_addon.core import mbd_study as ST
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc = _hinged_doc("combo_width", Part.makeBox(240, 160, 6), [0, 1, 0])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        combo = panel.drives.cellWidget(0, 1)
+        fm = combo.fontMetrics()
+        longest = max(fm.horizontalAdvance(combo.itemText(i)) for i in range(combo.count()))
+        assert combo.count() == len(ST.DRIVE_KINDS)
+        assert combo.sizeHint().width() < longest / 2
+        assert panel.drives.columnWidth(1) < longest / 2
+        assert combo.view().minimumWidth() >= longest
+        assert combo.itemData(combo.count() - 1, QtCore.Qt.ToolTipRole) == combo.itemText(combo.count() - 1)
+    finally:
+        panel.close()
