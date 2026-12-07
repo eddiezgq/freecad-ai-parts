@@ -70,6 +70,17 @@ def _PassWheelCanvas(base):
     return Canvas
 
 
+def _narrow_cell_combo(c, chars=12):
+    """0.7.6 录屏查出：表格里的下拉框按最长选项（加速度函数、负载的长说明）撑宽，把右边几列挤出面板。
+    收起时只占 chars 个字宽（长说明截断），展开的列表按最长选项全文显示"""
+    c.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    c.setMinimumContentsLength(chars)
+    fm = c.fontMetrics()
+    c.view().setMinimumWidth(max(fm.horizontalAdvance(c.itemText(i)) for i in range(c.count())) + 32
+                             if c.count() else 0)
+    c.view().setTextElideMode(QtCore.Qt.ElideNone)
+
+
 def _narrow(root):
     """0.7.5：长下拉项（英文“Auto (chosen from the model; …)”）不撑宽面板；表单的标签太长就把输入框放到下一行"""
     for c in root.findChildren(QtWidgets.QComboBox):
@@ -822,6 +833,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             kind = QtWidgets.QComboBox()
             for k, label in ST.DRIVE_KINDS:
                 kind.addItem(T(label), k)
+                kind.setItemData(kind.count() - 1, T(label), QtCore.Qt.ToolTipRole)
+            _narrow_cell_combo(kind)
             self.drives.setCellWidget(i, 1, kind)
             self.drives.setItem(i, 2, QtWidgets.QTableWidgetItem(""))
             self.drives.setItem(i, 3, self._fric_item(j["id"]))
@@ -1389,6 +1402,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 box.addItem(T(m["name"]), m["id"])
             for m in mats:                                    # ADR-0101 F3：细长等截面直杆可按大变形梁
                 box.addItem(T(f"大变形梁：{m['name']}"), "beam:" + m["id"])
+            _narrow_cell_combo(box)
             self.flexparts.setCellWidget(i, 1, box)
         self.flexparts.resizeColumnsToContents()
 
