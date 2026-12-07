@@ -118,7 +118,8 @@ def test_tungaloy_turning_inserts_carry_ap_min():
     import ingest.cam_tungaloy as ING
 
     e = ING.cutting_table(rows)["XX"]["P"]
-    assert (e["ap_min"], e["ap_max"]) == (0.5, 3.0)                                      # 合并材质：下限取最小、上限取最大
+    assert (e["ap_min"], e["ap_max"]) == (1.0, 2.0)                                      # 各材质交集（书 32 章④）：下限取最大、上限取最小
+    assert (e["vc"], e["f"], e["grades"]) == ([3, 4], [0.1, 0.2], ["T9215", "T9225"])
 
 
 # ---------------------------------------------------------------- 32-①：铣槽用铣槽条目；没有就待确认
@@ -248,18 +249,18 @@ def test_32_7_draft_compensates_contour_with_wide_fz_range():
 # ---------------------------------------------------------------- 32-③：组合核对
 def test_32_3_high_speed_and_high_feed_together_is_a_warning():
     tm = TL.get(TG, "TG-CNMG090408E-TM")
-    res = TL.check_cutting(tm, "P", vc=400.0, f=0.5, ap=3.0)                              # 书：三项各在范围内、组合寿命只剩几分之一
+    res = TL.check_cutting(tm, "P", vc=300.0, f=0.5, ap=3.0)                              # 书：三项各在范围内、组合寿命只剩几分之一（范围按各材质交集 150–300，书 32 章④）
     combo = [i for i in res if i["item"] == "速度与进给的组合"]
     assert combo and combo[0]["level"] == "warn" and TL.verdict(res) == "warn"
-    rho = (400 / 260) * (0.5 / 0.35) ** 0.5
+    rho = (300 / 225) * (0.5 / 0.35) ** 0.5
     assert combo[0]["value"] == pytest.approx(rho, abs=1e-3) and f"{rho ** -4:.1%}" in combo[0]["text"]
-    record_verdict(("泰珂洛 TM 粗车 vc 400、f 0.5、ap 3（各项在范围内）：组合提醒", "Tungaloy TM roughing vc 400, f 0.5, ap 3 (each in range): combination warning"),
+    record_verdict(("泰珂洛 TM 粗车 vc 300、f 0.5、ap 3（各项在范围内）：组合提醒", "Tungaloy TM roughing vc 300, f 0.5, ap 3 (each in range): combination warning"),
                    "unknown" if TL.verdict(res) == "warn" else TL.verdict(res), "unknown")
-    assert all(i["level"] == "pass" for i in TL.check_cutting(tm, "P", vc=260.0, f=0.35, ap=2.5))
-    ai = {"ops": [{"id": "rough", "tool": "TG-CNMG090408E-TM", "vc": 400, "f": 0.5, "ap": 3.0}], "explanation": "x"}
+    assert all(i["level"] == "pass" for i in TL.check_cutting(tm, "P", vc=225.0, f=0.35, ap=2.5))
+    ai = {"ops": [{"id": "rough", "tool": "TG-CNMG090408E-TM", "vc": 300, "f": 0.5, "ap": 3.0}], "explanation": "x"}
     d = CP.draft(TURN, "P", lib=TG, client=CP.FakeClient(ai))
     assert any("同时偏高" in n and "待确认" in n for n in d["notes"])
-    assert {c["id"]: c for c in d["card"]}["rough"]["params"]["vc"] == 400.0              # 提醒，不换值
+    assert {c["id"]: c for c in d["card"]}["rough"]["params"]["vc"] == 300.0              # 提醒，不换值
 
 
 # ---------------------------------------------------------------- 32-⑥：精车按粗糙度

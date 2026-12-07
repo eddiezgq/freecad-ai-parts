@@ -146,8 +146,10 @@ def _cols(group: str, vcs: list) -> list:
 
 
 def cutting_table(rows: list[dict]) -> dict[str, dict[str, dict]]:
-    """断屑槽 → 材料组 → 合集范围 {vc, f, ap_max}"""
-    out: dict = {}
+    """断屑槽 → 材料组 → 各材质都适用的范围 {vc, f, ap_max, ap_min, grades}。
+    同一断屑槽、同一材料组样本按材质分行给条件；刀具库一把刀片不分材质，所以取各材质的**交集**——任选一种材质都在样本范围内
+    （书 32 章④：原来取合集，TM 的 P 组中点 260 超过 T9225 的上限）。交集为空的材料组不收。"""
+    per: dict = {}
     for r in rows:
         grp = GRADE_GROUP.get(r["grade"])
         if grp is None:
@@ -155,12 +157,19 @@ def cutting_table(rows: list[dict]) -> dict[str, dict[str, dict]]:
         cols = [c for c in _cols(grp, r["vc"]) if c is not None]
         if not cols:
             continue
-        e = out.setdefault(r["breaker"], {}).setdefault(grp, {"vc": [1e9, 0.0], "f": [1e9, 0.0], "ap_max": 0.0, "ap_min": 1e9, "grades": []})
-        e["vc"] = [min(e["vc"][0], *(c[0] for c in cols)), max(e["vc"][1], *(c[1] for c in cols))]
-        e["f"] = [min(e["f"][0], r["f"][0]), max(e["f"][1], r["f"][1])]
-        e["ap_max"] = max(e["ap_max"], r["ap"][1])
-        e["ap_min"] = min(e["ap_min"], r["ap"][0])
-        e["grades"].append(r["grade"])
+        g = per.setdefault((r["breaker"], grp), {}).setdefault(r["grade"], {"vc": [1e9, 0.0], "f": [1e9, 0.0], "ap": [1e9, 0.0]})
+        g["vc"] = [min(g["vc"][0], *(c[0] for c in cols)), max(g["vc"][1], *(c[1] for c in cols))]   # 同一材质各材料栏取合集
+        g["f"] = [min(g["f"][0], r["f"][0]), max(g["f"][1], r["f"][1])]
+        g["ap"] = [min(g["ap"][0], r["ap"][0]), max(g["ap"][1], r["ap"][1])]
+    out: dict = {}
+    for (brk, grp), gs in per.items():
+        vc = [max(g["vc"][0] for g in gs.values()), min(g["vc"][1] for g in gs.values())]
+        f = [max(g["f"][0] for g in gs.values()), min(g["f"][1] for g in gs.values())]
+        ap_max = min(g["ap"][1] for g in gs.values())
+        ap_min = max(g["ap"][0] for g in gs.values())
+        if vc[0] > vc[1] or f[0] > f[1] or ap_max <= 0:
+            continue
+        out.setdefault(brk, {})[grp] = {"vc": vc, "f": f, "ap_max": ap_max, "ap_min": ap_min, "grades": sorted(gs)}
     return out
 
 
@@ -192,7 +201,7 @@ def build(raw: Path) -> dict:
                                  "f_mm_rev": {"min": e["f"][0], "max": e["f"][1]}, "ap_max_mm": e["ap_max"],
                                  **({"ap_min_mm": e["ap_min"]} if 0 < e["ap_min"] <= e["ap_max"] else {})}
                                 for g, e in sorted(cut.items(), key=lambda kv: "PMKS".index(kv[0]))]
-                src += f"；切削条件 58–59（断屑槽 {breaker} 各材质合集，具体材质按样本另选）"
+                src += f"；切削条件 58–59（断屑槽 {breaker} 各材质的交集：" + "；".join(f"{g} 组 {'、'.join(e['grades'])}" for g, e in sorted(cut.items(), key=lambda kv: "PMKS".index(kv[0]))) + "，任选一种都在样本范围内）"
             t["source"] = {"kind": "catalog", "ref": SOURCE, "page": src}
             tools.append(t)
     if not tools:
