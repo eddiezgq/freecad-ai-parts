@@ -2893,6 +2893,18 @@
         "l:proc#1"
        ],
        "dof": 2,
+       "element": {
+        "diametral_clearance_mm": {
+         "min": 0.0,
+         "max": 0.003
+        },
+        "note": "液压圆柱涨销；问渠按间隙算（X1 = 0.003），原注“产品样本量级”，没附样本",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee tools/wqls/g5_precision.py fixture_pair",
+         "note": "locating.X1"
+        }
+       },
        "note": "哪个孔装圆柱涨销照问渠 g5_precision.py LOWER_PINS[0] = (−94.4, −30)",
        "source": {
         "kind": "design_doc",
@@ -2906,6 +2918,18 @@
         "l:proc#2"
        ],
        "dof": 1,
+       "element": {
+        "diametral_clearance_mm": {
+         "min": 0.0,
+         "max": 0.004
+        },
+        "note": "液压削边涨销；问渠按间隙算（X2 = 0.004），原注“产品样本量级”，没附样本",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee tools/wqls/g5_precision.py fixture_pair",
+         "note": "locating.X2"
+        }
+       },
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 locate 第 3 条（削边涨销）"
@@ -4063,6 +4087,18 @@
         "l:proc#1"
        ],
        "dof": 2,
+       "element": {
+        "diametral_clearance_mm": {
+         "min": 0.0,
+         "max": 0.003
+        },
+        "note": "液压圆柱涨销；问渠按间隙算（X1 = 0.003），原注“产品样本量级”，没附样本",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee tools/wqls/g5_precision.py fixture_pair",
+         "note": "locating.X1"
+        }
+       },
        "note": "哪个孔装圆柱涨销照问渠 g5_precision.py LOWER_PINS[0] = (−94.4, −30)",
        "source": {
         "kind": "design_doc",
@@ -4076,6 +4112,18 @@
         "l:proc#2"
        ],
        "dof": 1,
+       "element": {
+        "diametral_clearance_mm": {
+         "min": 0.0,
+         "max": 0.004
+        },
+        "note": "液压削边涨销；问渠按间隙算（X2 = 0.004），原注“产品样本量级”，没附样本",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee tools/wqls/g5_precision.py fixture_pair",
+         "note": "locating.X2"
+        }
+       },
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 locate 第 3 条（削边涨销）"
@@ -4122,6 +4170,7 @@
          "name": "下塞规在针杆孔里的定心（液压涨紧，零间隙）",
          "half_width_mm": 0.002,
          "kind": "random",
+         "applies_to": "p:needle_lo",
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”"
@@ -4131,6 +4180,7 @@
          "name": "上塞规在针杆孔里的定心（液压涨紧，零间隙）",
          "half_width_mm": 0.002,
          "kind": "random",
+         "applies_to": "p:needle_up",
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”"
@@ -4140,6 +4190,7 @@
          "name": "测头定下塞规圆心（3 点，单点重复性 1 μm，含测针偏置标定）",
          "half_width_mm": 0.0015,
          "kind": "random",
+         "applies_to": "p:needle_lo",
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项“每个塞规 3 点定圆心 ±0.0015”"
@@ -4149,6 +4200,7 @@
          "name": "测头定上塞规圆心",
          "half_width_mm": 0.0015,
          "kind": "random",
+         "applies_to": "p:needle_up",
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项"
@@ -5224,6 +5276,18 @@
         "l:proc#1"
        ],
        "dof": 2,
+       "element": {
+        "diametral_clearance_mm": {
+         "min": 0.0,
+         "max": 0.003
+        },
+        "note": "液压圆柱涨销；问渠按间隙算（X1 = 0.003），原注“产品样本量级”，没附样本",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee tools/wqls/g5_precision.py fixture_pair",
+         "note": "locating.X1"
+        }
+       },
        "note": "同工序 70 的夹具（圆柱涨销）",
        "source": {
         "kind": "design_doc",
@@ -5237,6 +5301,18 @@
         "l:proc#2"
        ],
        "dof": 1,
+       "element": {
+        "diametral_clearance_mm": {
+         "min": 0.0,
+         "max": 0.004
+        },
+        "note": "液压削边涨销；问渠按间隙算（X2 = 0.004），原注“产品样本量级”，没附样本",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee tools/wqls/g5_precision.py fixture_pair",
+         "note": "locating.X2"
+        }
+       },
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 clamping“同工序 70”"

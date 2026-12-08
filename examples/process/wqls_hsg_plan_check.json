@@ -1,7 +1,7 @@
 {
  "note": "带模型（问渠 STEP，不进仓库）核对的结果；测试拿这份对照",
  "wenquest": "42a09ee",
- "plan_content_sha256": "7b1c8faa7a6d245f0a916f3fab3feebab2369bb5463de4eb6f88287ac636557a",
+ "plan_content_sha256": "c6b62cf7c4d3db4c885321530df61055f3645459145da292ab16d2ee21e682e4",
  "model_sha256": {
   "u": "48f0f5ae361d8783ec5d6027a11528b6b6246166e31f49792bfad9eb4463afc0",
   "l": "eaecaabd6f024c8bbcbb492a35a8390eb61c58adaab2f397bec46faca3e1a9bb"

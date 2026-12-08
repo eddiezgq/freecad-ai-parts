@@ -7,7 +7,7 @@
   特征只能是工序所在工件本身、它所属的合件、或（合件工序）它包含的零件上的；
 - 辅助特征的 id 不与同一工件零件要求里的特征、特性同名，零件要求自己的特征 id 与特性 id 也不重名；
 - 工步“做完即应满足”的特性（`realizes`）：同一特性只挂一次，它指的面在这一步做完时都已精加工（按工序先后；合件与零件上
-  同一个面按几何认作同一个面；“先后”按文件里工序排列的顺序，录入时按实际加工顺序排）；定位面写“铸面”的此前没加工过，写“已加工”的此前加工过；在机测量的测点指在它的定位特征上；
+  同一个面按几何认作同一个面；“先后”按文件里工序排列的顺序，录入时按实际加工顺序排）；定位面写“铸面”的此前没加工过，写“已加工”的此前加工过；在机测量的测点指在它的定位特征上、误差项的 `applies_to` 指在测点特征上；
 - 工步的 `datums` 指到本装夹的定位，夹紧力变化指到本工序的工步；
 - 数值自洽：偏差上 ≥ 下，间隙下限 ≤ 上限；
 - 定位方式与特征几何对得上：销、涨销、涨芯轴、在机测量、找正、V 形块要指圆柱面，平面、点支承、可调支承要指平面；
@@ -151,6 +151,9 @@ def _op_feature_refs(op: Mapping):
                 yield f"装夹 {s['id']} 定位 {loc['id']}", f
             for m in loc.get("measurements", []):
                 yield f"装夹 {s['id']} 定位 {loc['id']} 测点", m["feature"]
+            for e in loc.get("error_sources", []):
+                if "applies_to" in e:
+                    yield f"装夹 {s['id']} 定位 {loc['id']} 误差项", e["applies_to"]
         for c in s.get("clamping", []) + s.get("aux_supports", []):
             for f in c.get("at", []):
                 yield f"装夹 {s['id']} 夹紧 / 辅助支承", f
@@ -347,6 +350,11 @@ def _check_sequence(plan: Mapping, ctx: _Ctx, marks: dict[int, list[str]]) -> Ch
                 for m in loc.get("measurements", []):
                     if m["feature"] not in feats:
                         found.append(Finding(FAIL, f"工序 {seq} 定位 {loc['id']}：测点指的 {m['feature']} 不在这条定位的特征里"))
+                        marks[seq].append(FAIL)
+                measured = {m["feature"] for m in loc.get("measurements", [])}
+                for e in loc.get("error_sources", []):
+                    if "applies_to" in e and e["applies_to"] not in measured:
+                        found.append(Finding(FAIL, f"工序 {seq} 定位 {loc['id']}：误差项“{e['name']}”指的 {e['applies_to']} 不是这条定位的测点特征"))
                         marks[seq].append(FAIL)
             for st in s["steps"]:
                 for p in st.get("produces", []):
