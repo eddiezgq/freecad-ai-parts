@@ -616,6 +616,26 @@
     "en": "HHT with default α: second-order accuracy on a rotating body"
    },
    "source": "精确解 exp(t ω̃) / Exact solution exp(t ω̃)"
+  },
+  {
+   "id": "MB-60",
+   "test": "tests/test_mbd_constant_velocity.py::test_output_speed_equals_input_at_30_degrees",
+   "category": "rigid",
+   "title": {
+    "zh": "恒速副：两轴夹角 30° 时等速",
+    "en": "Constant velocity joint: equal speeds at a 30° shaft angle"
+   },
+   "source": "恒速万向节的定义（输出转速恒等于输入） / definition of a constant velocity joint (output speed equals input)"
+  },
+  {
+   "id": "MB-61",
+   "test": "tests/test_mbd_constant_velocity.py::test_input_torque_equals_load_torque",
+   "category": "rigid",
+   "title": {
+    "zh": "恒速副：输入力矩等于负载力矩",
+    "en": "Constant velocity joint: input torque equals load torque"
+   },
+   "source": "功率守恒，速比 1 / power balance with speed ratio 1"
   }
  ]
 }
