@@ -1,0 +1,22 @@
+{
+ "why": "ADR-0188：半锥角只给锥度立铣刀",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-TEM6",
+    "kind": "flat_endmill",
+    "diameter_mm": 6,
+    "taper_half_angle_deg": 3,
+    "flute_length_mm": 30,
+    "corner_radius_mm": 0.5,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0188 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}
