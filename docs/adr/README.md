@@ -1,0 +1,34 @@
+# 决策记录（ADR）
+
+每份决策记录一个文件：`NNNN-简述.md`，四位编号，按 [template.md](template.md) 写。
+
+## 编号规则
+
+- 新建前先拉最新 `main`，取目录里最大编号加一。
+- 编号不得重复：`tests/test_adr_numbers.py` 会在检查里报错。几个窗口同时开工撞了号，**后合并的那个改号**（改文件名、标题和所有引用），再合并。
+- 引用决策记录时写编号加主题（例如“ADR-0191 西门子子程序”），下面这些历史重号靠主题区分。
+
+## 历史重号（2026-12-08 登记，不改号）
+
+下面 9 组是并行开发时撞的号，引用已遍布代码和文档，改号牵涉面太大，保留原样。检查里登记在案，不报错；以后不再新增。
+
+| 编号 | 文件 | 主题 |
+| --- | --- | --- |
+| 0090 | [0090-manifest-eto-section.md](0090-manifest-eto-section.md) | 工厂清单 `eto` 一节（按单设计） |
+| 0090 | [0090-manifest-sampling.md](0090-manifest-sampling.md) | 工厂清单“计量室抽检” |
+| 0115 | [0115-original-robot-cases.md](0115-original-robot-cases.md) | 原创机器人案例（M44） |
+| 0115 | [0115-vendor-holder-codes.md](0115-vendor-holder-codes.md) | 刀杆库收厂家代号镗杆 |
+| 0125 | [0125-dialect-codes-rigid-tap.md](0125-dialect-codes-rigid-tap.md) | 手册代码表与刚性攻丝 |
+| 0125 | [0125-fea-face-signatures.md](0125-fea-face-signatures.md) | 有限元面签名与 STEP 散列 |
+| 0140 | [0140-axis-carrier-unpublished.md](0140-axis-carrier-unpublished.md) | 三轴机床直线轴可不写 carrier |
+| 0140 | [0140-hht-quaternion-mass-regularization.md](0140-hht-quaternion-mass-regularization.md) | HHT 欧拉参数质量阵正则化 |
+| 0173 | [0173-cam-3d-finishing-ui-flow.md](0173-cam-3d-finishing-ui-flow.md) | 问渠CAM 三维加工界面补齐 |
+| 0173 | [0173-mbd-auto-hht-for-solid-contact.md](0173-mbd-auto-hht-for-solid-contact.md) | 实体接触自动选 HHT |
+| 0174 | [0174-cam-dexel-exact-sweep.md](0174-cam-dexel-exact-sweep.md) | 材料去除提速（解析解） |
+| 0174 | [0174-cam-hole-depth-reference.md](0174-cam-hole-depth-reference.md) | 孔深口径（全径深 / 钻尖深） |
+| 0175 | [0175-cam-machine-sim-shift-fast-path.md](0175-cam-machine-sim-shift-fast-path.md) | 整机仿真再提速 |
+| 0175 | [0175-mbd-animation-export-ffmpeg-lgpl.md](0175-mbd-animation-export-ffmpeg-lgpl.md) | 动画导出视频（LGPL ffmpeg） |
+| 0184 | [0184-cam-rim-graze-and-stepdown-cap.md](0184-cam-rim-graze-and-stepdown-cap.md) | 切深量法与等高层深上限 |
+| 0184 | [0184-f9-stiffness-schema.md](0184-f9-stiffness-schema.md) | F9 刚度与变形数据格式 |
+| 0191 | [0191-process-plan-schema.md](0191-process-plan-schema.md) | 工序数据格式 process-plan/1 |
+| 0191 | [0191-siemens-program-sections.md](0191-siemens-program-sections.md) | 西门子子程序（REPEAT） |
