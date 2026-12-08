@@ -44,7 +44,7 @@ def _short(t: str, n: int) -> str:
 
 def route(plan, rec):
     ops = plan["operations"]
-    im, d = frame(["15 道工序、67 个工步全部转换；每个工步写明按哪几处定位（绿 = 核对通过，紫 = 有待定项）",
+    im, d = frame(["15 道工序、66 个工步全部转换；每个工步写明按哪几处定位（绿 = 核对通过，紫 = 有待定项）",
                    "定位面、夹紧面都指到模型上的面：零件要求里没有的 7 个面写成辅助特征，模型核对都正好一个面"])
     cols = (("上件", 1), ("下件", 2), ("合件", 3))
     for c, (name, k) in enumerate(cols):
@@ -68,7 +68,7 @@ def route(plan, rec):
 def op70(plan):
     o = next(x for x in plan["operations"] if x["seq"] == 3070)
     s = o["setups"][0]
-    im, d = frame(["合件工序 70（一次装夹，B 0° / 180° 转位）：第 1–4 步按一面两销，第 5 步起加上测出的针杆轴线",
+    im, d = frame(["合件工序 70（一次装夹，B 0° / 180° 转位）：测出的针杆轴线（只定 y）用在旋梭轴孔、上轴三孔、下轴孔（紫色）",
                    "每步写做出哪个孔、做完满足哪几条要求；精镗第 8、9、13、14 步夹紧力降到 40%"])
     d.text((40, 80), "定位：" + "；".join(f"{x['id']} {CN[x['method']]}" for x in s["locating"]), font=font(26), fill=INK)
     y = 124
@@ -86,15 +86,15 @@ def op70(plan):
 
 
 def questions(plan):
-    im, d = frame(["待定项 7 条都交问渠：原文前后对不上，或没写清楚；相关工序先判“判不了”，不替问渠定"])
+    im, d = frame(["待定项 10 条都交问渠：原文前后对不上，或没写清楚；相关工序先判“判不了”，不替问渠定"])
     y = 90
     for q in plan["open_questions"]:
         d.text((40, y), q["id"], font=font(28), fill=(120, 60, 150))
         t = q["text"]
-        for i in range(0, min(len(t), 150), 50):
-            d.text((120, y), t[i:i + 50] + ("…" if i == 100 and len(t) > 150 else ""), font=font(24), fill=INK)
-            y += 36
-        y += 18
+        for i in range(0, min(len(t), 140), 70):
+            d.text((120, y), t[i:i + 70] + ("…" if i == 70 and len(t) > 140 else ""), font=font(24), fill=INK)
+            y += 34
+        y += 12
     return im
 
 

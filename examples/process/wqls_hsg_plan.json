@@ -222,7 +222,7 @@
   {
    "id": "pin9",
    "workpiece": "l",
-   "name": "立柱脚凸台的锥销底孔 2 × Ø9（与上件工艺孔对通，合件工序 70 配铰）",
+   "name": "立柱脚凸台的锥销孔 2 ×（合件工序 70 钻 Ø8.5 与上件工艺孔对通、配铰 1:50；模型上画的是 Ø9）",
    "kind": "pattern",
    "faces": [
     {
@@ -477,6 +477,21 @@
       "kind": "design_doc",
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 孔径表“轴过孔（粗）”铸出一栏"
      }
+    },
+    {
+     "id": "ub_3",
+     "features": [
+      "p:b32"
+     ],
+     "kind": "diameter",
+     "state": "as_cast",
+     "nominal_mm": 27.0,
+     "upper_mm": 0.6,
+     "lower_mm": -0.6,
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 孔径表“后轴承孔（粗）”铸出一栏"
+     }
     }
    ]
   }
@@ -581,7 +596,7 @@
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 1",
-          "note": "公称按问渠自己的数推得：最终 200（特性 C4，对上轴两孔中心）+ 这一步留的量 1.0（工步 2 后 200.5 + 0.5）"
+          "note": "公称按问渠自己的数推得：最终 200（特性 C4，对上轴两孔中心）+ 这一步留的量 1.0（工步 2 后 200.5 + 0.5）；from 是前后轴承孔的铸孔中心"
          }
         }
        ],
@@ -633,6 +648,7 @@
            "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 2 “留精铣余量 0.5”（从 1.0 到 0.5）"
           }
          },
+         "note": "from 是前后轴承孔的铸孔中心",
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 检验第 4 条“200.5 ± 0.5”"
@@ -1245,24 +1261,9 @@
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 孔径表“轴过孔（粗）”"
          }
-        },
-        {
-         "id": "u20_2",
-         "features": [
-          "p:shaft20"
-         ],
-         "kind": "depth",
-         "state": "rough",
-         "nominal_mm": 40,
-         "from": [
-          "p:flange"
-         ],
-         "source": {
-          "kind": "design_doc",
-          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 1"
-         }
         }
        ],
+       "note": "原文“深 40”没写从哪里量（这时电机座端面还没铣），不录成工序尺寸",
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 1"
@@ -1469,10 +1470,11 @@
          "kind": "diameter",
          "state": "rough",
          "nominal_mm": 34.0,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
          "source": {
           "kind": "design_doc",
-          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 5",
-          "note": "原文只写“中间轴套孔 Ø34.0”，没写公差，不补"
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 特性 C5“Ø39.0、Ø34.0、Ø31.0（+0.1/0）”"
          }
         }
        ],
@@ -1844,6 +1846,7 @@
            "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 工步 1"
           }
          },
+         "note": "from 是工序 20 粗镗后的孔中心；工序 20 定孔心高度靠接合面 C 和两销，原文没给那一道的孔心高度",
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 检验第 4 条；特性 C4"
@@ -2054,8 +2057,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 检验第 1 条：C 面平面度 0.02（C1）（G09，每件）"
      },
      "characteristics": [
-      "u:C1",
-      "u:C2"
+      "u:C1"
      ]
     },
     {
@@ -2075,8 +2077,7 @@
      },
      "characteristics": [
       "u:C3",
-      "u:C4",
-      "u:C5"
+      "u:C4"
      ]
     },
     {
@@ -2151,8 +2152,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 1 条：C1（G01，每件）"
      },
      "characteristics": [
-      "u:C1",
-      "u:C2"
+      "u:C1"
      ]
     },
     {
@@ -2172,8 +2172,7 @@
      },
      "characteristics": [
       "u:C3",
-      "u:C4",
-      "u:C5"
+      "u:C4"
      ]
     },
     {
@@ -2319,8 +2318,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 9 条：C9（G01，每件）"
      },
      "characteristics": [
-      "u:C9",
-      "u:C10"
+      "u:C9"
      ]
     },
     {
@@ -3504,8 +3502,7 @@
      },
      "characteristics": [
       "l:C3",
-      "l:C4",
-      "l:C5"
+      "l:C4"
      ]
     },
     {
@@ -3524,9 +3521,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 检验第 3 条：针板座深 2.5 ± 0.03（C4）（G12，每件）"
      },
      "characteristics": [
-      "l:C7",
-      "l:C8",
-      "l:C9"
+      "l:C7"
      ]
     },
     {
@@ -3544,10 +3539,8 @@
       "kind": "design_doc",
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 检验第 4 条：M3-6H（G06，每件）"
      },
-     "items": [
-      {
-       "text": "M3-6H"
-      }
+     "characteristics": [
+      "l:C14"
      ]
     }
    ],
@@ -3581,8 +3574,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 1 条：C1（G01，每件）"
      },
      "characteristics": [
-      "l:C1",
-      "l:C2"
+      "l:C1"
      ]
     },
     {
@@ -3602,8 +3594,7 @@
      },
      "characteristics": [
       "l:C3",
-      "l:C4",
-      "l:C5"
+      "l:C4"
      ]
     },
     {
@@ -3850,8 +3841,8 @@
        ],
        "element": {
         "nominal_diameter_mm": 12,
-        "fit": "H6",
-        "note": "找正检棒 Ø12 h5 × 260 插进针杆孔，下端插进针板孔基准检具的 Ø12 H6 衬套",
+        "fit": "h5",
+        "note": "找正检棒 Ø12 h5 × 260 插进针杆孔，下端插进针板孔基准检具的 Ø12 H6 衬套（G8.0 后上针杆孔是 Ø10 H7，检棒与之怎么配见待定项 Q9）",
         "source": {
          "kind": "design_doc",
          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 content；量具 G14"
@@ -3865,7 +3856,7 @@
          "source": {
           "kind": "design_doc",
           "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III",
-          "note": "(0.018 + 0.008) / 2"
+          "note": "方案 III 是 G5.1 的记录（g5_precision.py 开头写方案 I、III 留作 G5.1 记录），是否仍是现行数据见待定项 Q9；(0.018 + 0.008) / 2，按 Ø12 h5 检棒在 Ø12 H7 孔里算"
          }
         },
         {
@@ -3874,7 +3865,8 @@
          "kind": "random",
          "source": {
           "kind": "design_doc",
-          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III"
+          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III",
+          "note": "方案 III 是 G5.1 的记录（g5_precision.py 开头写方案 I、III 留作 G5.1 记录），是否仍是现行数据见待定项 Q9"
          }
         },
         {
@@ -3883,7 +3875,8 @@
          "kind": "random",
          "source": {
           "kind": "design_doc",
-          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III"
+          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III",
+          "note": "方案 III 是 G5.1 的记录（g5_precision.py 开头写方案 I、III 留作 G5.1 记录），是否仍是现行数据见待定项 Q9"
          }
         },
         {
@@ -3892,7 +3885,8 @@
          "kind": "random",
          "source": {
           "kind": "design_doc",
-          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III"
+          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III",
+          "note": "方案 III 是 G5.1 的记录（g5_precision.py 开头写方案 I、III 留作 G5.1 记录），是否仍是现行数据见待定项 Q9"
          }
         }
        ],
@@ -4094,10 +4088,9 @@
         "p:needle_lo",
         "p:needle_up"
        ],
-       "dof": 2,
+       "dof": 1,
        "establishes": "axis",
        "directions": [
-        "x",
         "y"
        ],
        "measurements": [
@@ -4162,7 +4155,7 @@
          }
         }
        ],
-       "note": "测出针杆轴线写进工件坐标系；旋梭轴孔、上轴两孔的 y 取这条轴线外推到 z −21.5、z 200 处的值（工序 content ②）",
+       "note": "测出针杆轴线写进工件坐标系；旋梭轴孔、上轴两孔的 y 取这条轴线外推到 z −21.5、z 200 处的值（工序 content ②），所以只作用在 y",
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 4"
@@ -4208,12 +4201,8 @@
        "tool": "T02",
        "produces": [
         {
-         "feature": "u:proc9",
-         "state": "semi_finish"
-        },
-        {
          "feature": "l:pin9",
-         "state": "semi_finish"
+         "state": "rough"
         }
        ],
        "source": {
@@ -4300,8 +4289,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "tool": "T05",
        "gauges": [
@@ -4364,6 +4352,7 @@
          }
         }
        ],
+       "note": "按 content ②“旋梭轴孔、上轴两孔的 y 坐标取这条轴线外推”：只有这几孔（和由旋梭轴孔定位置的下轴孔）用测出的轴线，别的孔是否也用原文没写（待定项 Q10）",
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 6"
@@ -4445,7 +4434,8 @@
          "lower_mm": 0.0,
          "source": {
           "kind": "design_doc",
-          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 8"
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 8",
+          "note": "公差原文写在 Ø34.7 后面，三孔共用（见待定项 Q2）"
          }
         },
         {
@@ -4535,8 +4525,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4574,8 +4563,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4614,8 +4602,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4767,8 +4754,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4788,8 +4774,25 @@
        ],
        "produces": [
         {
-         "feature": "p:feed#2",
+         "feature": "p:feed#1",
          "state": "finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "p70_7",
+         "features": [
+          "p:feed#1"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 13.7,
+         "upper_mm": 0.027,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 孔径表“送布摆轴孔”第 1 行"
+         }
         }
        ],
        "source": {
@@ -4803,8 +4806,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4829,8 +4831,24 @@
         }
        ],
        "realizes": [
-        "p:C36",
-        "p:C37"
+        "p:C36"
+       ],
+       "process_dims": [
+        {
+         "id": "p70_8",
+         "features": [
+          "p:reg"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 9.7,
+         "upper_mm": 0.036,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 孔径表“调节器轴孔”第 1 行"
+         }
+        }
        ],
        "source": {
         "kind": "design_doc",
@@ -4843,8 +4861,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4864,14 +4881,30 @@
        ],
        "produces": [
         {
-         "feature": "p:feed#1",
+         "feature": "p:feed#2",
          "state": "finish"
         }
        ],
        "realizes": [
         "p:C31",
-        "p:C37",
         "p:C32"
+       ],
+       "process_dims": [
+        {
+         "id": "p70_9",
+         "features": [
+          "p:feed#2"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 13.7,
+         "upper_mm": 0.027,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 孔径表“送布摆轴孔”第 1 行"
+         }
+        }
        ],
        "source": {
         "kind": "design_doc",
@@ -4884,8 +4917,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4920,8 +4952,7 @@
        "datums": [
         "L1",
         "L2",
-        "L3",
-        "L4"
+        "L3"
        ],
        "orientation": {
         "kind": "rotary_axis",
@@ -4952,8 +4983,24 @@
         "p:C35",
         "p:C38",
         "p:C39",
-        "p:C40",
-        "p:C37"
+        "p:C40"
+       ],
+       "process_dims": [
+        {
+         "id": "p70_10",
+         "features": [
+          "p:lift_f"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 15.7,
+         "upper_mm": 0.027,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 孔径表“抬牙摆轴前孔”第 1 行"
+         }
+        }
        ],
        "source": {
         "kind": "design_doc",
@@ -4981,7 +5028,6 @@
      },
      "characteristics": [
       "p:C3",
-      "p:C6",
       "p:C4",
       "p:C5"
      ]
@@ -5002,8 +5048,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 2 条：下轴两孔 Ø32 H7（P7）（G02，每件）"
      },
      "characteristics": [
-      "p:C10",
-      "p:C11"
+      "p:C10"
      ]
     },
     {
@@ -5022,8 +5067,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 3 条：旋梭轴孔 Ø14 H7（P9）（G02，每件）"
      },
      "characteristics": [
-      "p:C13",
-      "p:C14"
+      "p:C13"
      ]
     },
     {
@@ -5042,8 +5086,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 4 条：止口 Ø52 h7（P14）（G05，每件）"
      },
      "characteristics": [
-      "p:C19",
-      "p:C20"
+      "p:C19"
      ]
     },
     {
@@ -5063,7 +5106,6 @@
      },
      "characteristics": [
       "p:C31",
-      "p:C37",
       "p:C33",
       "p:C34"
      ]
@@ -5084,8 +5126,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 6 条：调节器轴孔 Ø10 H7（P26）（G03，每件）"
      },
      "characteristics": [
-      "p:C36",
-      "p:C37"
+      "p:C36"
      ]
     },
     {
@@ -5136,6 +5177,11 @@
         "p:needle_up"
        ]
       }
+     ],
+     "characteristics": [
+      "p:C7",
+      "p:C12",
+      "p:C16"
      ]
     }
    ],
@@ -5156,7 +5202,7 @@
    "setups": [
     {
      "id": "S1",
-     "note": "原文“同工序 70 的夹具”：没写是不是不卸件接着工序 70（待定项 Q5）；这里按重新装夹写",
+     "note": "原文“同工序 70 的夹具”：没写是不是不卸件接着工序 70（待定项 Q5）；这里按重新装夹写。原文工步 12“卸下后清洗，压 4 个碗形堵盖”不在装夹上，见工序说明",
      "locating": [
       {
        "id": "L1",
@@ -5239,9 +5285,6 @@
          "name": "螺纹塞规 M5-6H、M4-6H"
         }
        ],
-       "realizes": [
-        "p:C27"
-       ],
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 2"
@@ -5294,9 +5337,6 @@
          "name": "内径千分表 10–35 mm（0.001）"
         }
        ],
-       "realizes": [
-        "p:C41"
-       ],
        "source": {
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 4"
@@ -5325,9 +5365,6 @@
          "id": "G03",
          "name": "内径千分表 10–35 mm（0.001）"
         }
-       ],
-       "realizes": [
-        "p:C41"
        ],
        "source": {
         "kind": "design_doc",
@@ -5469,20 +5506,6 @@
         "kind": "design_doc",
         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 11"
        }
-      },
-      {
-       "id": "W12",
-       "content": "卸下后清洗，压 4 个碗形堵盖：左端壁 Ø16、Ø18，右端壁 Ø16、Ø14（右横筋上的两个工艺孔在机座里面，不堵）",
-       "datums": [
-        "L1",
-        "L2",
-        "L3"
-       ],
-       "tool": "T16",
-       "source": {
-        "kind": "design_doc",
-        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 12"
-       }
       }
      ]
     }
@@ -5531,7 +5554,7 @@
      ]
     }
    ],
-   "note": "问渠 HSG-LS-P 工序 80",
+   "note": "问渠 HSG-LS-P 工序 80；工步 12（卸下后）：卸下后清洗，压 4 个碗形堵盖：左端壁 Ø16、Ø18，右端壁 Ø16、Ø14（右横筋上的两个工艺孔在机座里面，不堵）",
    "source": {
     "kind": "design_doc",
     "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80"
@@ -5599,8 +5622,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 3 条：P3（G01，每件）"
      },
      "characteristics": [
-      "p:C3",
-      "p:C6"
+      "p:C3"
      ]
     },
     {
@@ -5619,8 +5641,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 4 条：P3m（G01，每件）"
      },
      "characteristics": [
-      "p:C4",
-      "p:C6"
+      "p:C4"
      ]
     },
     {
@@ -5639,8 +5660,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 5 条：P4（G01，每件）"
      },
      "characteristics": [
-      "p:C5",
-      "p:C6"
+      "p:C5"
      ]
     },
     {
@@ -5716,8 +5736,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 9 条：P7（G01，每件）"
      },
      "characteristics": [
-      "p:C10",
-      "p:C11"
+      "p:C10"
      ]
     },
     {
@@ -5755,8 +5774,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 11 条：P9（G01，每件）"
      },
      "characteristics": [
-      "p:C13",
-      "p:C14"
+      "p:C13"
      ]
     },
     {
@@ -5857,8 +5875,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 16 条：P14（G01，每件）"
      },
      "characteristics": [
-      "p:C19",
-      "p:C20"
+      "p:C19"
      ]
     },
     {
@@ -6004,8 +6021,7 @@
      },
      "characteristics": [
       "p:C28",
-      "p:C29",
-      "p:C30"
+      "p:C29"
      ]
     },
     {
@@ -6024,8 +6040,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 24 条：P22（G01，每件）"
      },
      "characteristics": [
-      "p:C31",
-      "p:C37"
+      "p:C31"
      ]
     },
     {
@@ -6066,8 +6081,7 @@
      },
      "characteristics": [
       "p:C33",
-      "p:C34",
-      "p:C37"
+      "p:C34"
      ]
     },
     {
@@ -6109,8 +6123,7 @@
       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 28 条：P26（G01，每 5 件）"
      },
      "characteristics": [
-      "p:C36",
-      "p:C37"
+      "p:C36"
      ]
     },
     {
@@ -6189,7 +6202,7 @@
  "open_questions": [
   {
    "id": "Q1",
-   "text": "上件工序 20 的检验写“两轴承孔 Ø34.0、Ø31.0（+0.1/0）”，孔径表写“前轴承孔（粗）铸出 Ø30 → Ø34.0”“后轴承孔（粗）铸出 Ø27 → Ø31.0”，与同一工序工步 5（F 版：前 Ø39.0、中 Ø34.0、后 Ø31.0）和特性 C5 对不上，是 F 版以前的旧数；工序数据按工步 5 录，铸出孔径不录（毛坯另核）",
+   "text": "上件工序 20 的检验写“两轴承孔 Ø34.0、Ø31.0（+0.1/0）”，孔径表写“前轴承孔（粗）铸出 Ø30 → Ø34.0”“后轴承孔（粗）铸出 Ø27 → Ø31.0”，与同一工序工步 5（F 版：前 Ø39.0、中 Ø34.0、后 Ø31.0）和特性 C5 对不上：检验项是 F 版以前的旧数，孔径表“前轴承孔（粗）”那行其实是中间轴套孔（与 Q2 同类）；工序数据按工步 5 录",
    "refs": [
     "u:u20_4",
     "u:u20_6"
@@ -6203,7 +6216,7 @@
   },
   {
    "id": "Q2",
-   "text": "合件孔径表“前轴承孔”写 34.0 → 34.7 → 35.0，那是中间轴套孔的尺寸；前轴承孔按工步 8、9 是 Ø39.7 → Ø40 H7。工序数据按工步录",
+   "text": "合件孔径表“前轴承孔”写 34.0 → 34.7 → 35.0，那是中间轴套孔的尺寸；前轴承孔按工步 8、9 是 Ø39.7 → Ø40 H7（半精镗公差 +0.039/0 原文写在 Ø34.7 后面）。工序数据按工步录",
    "refs": [
     "p:p70_2",
     "p:p70_4"
@@ -6216,7 +6229,10 @@
   },
   {
    "id": "Q3",
-   "text": "上件工序 20 的定位：规程写“工艺孔 1（圆柱销）、工艺孔 2（削边销）”，精度分析 fixture_upper 写“液压涨销（圆柱涨销＋削边涨销，零间隙）”。工序数据按规程录；定位误差差别很大（销有间隙、涨销没有），请定一个",
+   "text": "上件工序 20 的定位：规程写“工艺孔 1（圆柱销）、工艺孔 2（削边销）”，精度分析 fixture_upper 写“液压涨销（圆柱涨销＋削边涨销，零间隙）”。工序数据按规程录；销有间隙、涨销没有，定位误差差别很大，请定一个",
+   "operations": [
+    1020
+   ],
    "ask": "问渠",
    "sources": [
     "HSG-LS-U 工序 20 locate",
@@ -6226,6 +6242,11 @@
   {
    "id": "Q4",
    "text": "下件工序 20、50 与合件工序 60 只写“两工艺孔”，没写用哪种销、什么配合；工序数据记圆柱销 + 削边销，没有元件参数",
+   "operations": [
+    2020,
+    2050,
+    3060
+   ],
    "ask": "问渠",
    "sources": [
     "HSG-LS-L 工序 20、50 datum",
@@ -6234,15 +6255,21 @@
   },
   {
    "id": "Q5",
-   "text": "合件工序 80 写“同工序 70 的夹具”：是不是不卸件、接着工序 70 加工？不卸件时工序 80 的孔对工序 70 的孔定位误差为 0；工序数据先按重新装夹写",
+   "text": "合件工序 80 写“同工序 70 的夹具”：是不是不卸件、接着工序 70 加工？（工序 80 的装夹时间写 10 min，工序 70 写 50 min，像是不卸件）不卸件时工序 80 的孔对工序 70 的孔定位误差为 0；工序数据先按重新装夹写",
+   "operations": [
+    3080
+   ],
    "ask": "问渠",
    "sources": [
-    "HSG-LS-P 工序 80 clamping"
+    "HSG-LS-P 工序 80 clamping、setup_min"
    ]
   },
   {
    "id": "Q6",
    "text": "下件工序 50 先“翻面，顶面粗铣面定位”精铣底面 A：面内（x、y、转角）靠什么定没写",
+   "operations": [
+    2050
+   ],
    "ask": "问渠",
    "sources": [
     "HSG-LS-L 工序 50 工步 1"
@@ -6250,11 +6277,51 @@
   },
   {
    "id": "Q7",
-   "text": "上件铸出孔径：规程孔径表（前 Ø30、后 Ø27 ± 0.6）与问渠毛坯（毛坯_上件.json：Ø40 孔单边余量 2.5）对不上；毛坯尺寸先不录，余量判不了",
+   "text": "上件铸出孔径：后轴承孔（铸出 Ø27 ± 0.6）规程孔径表与毛坯文件一致，已录；前轴承孔 Ø40 按毛坯文件单边余量 2.5 应铸出 Ø35，规程孔径表里没有这一行（“前轴承孔（粗）铸出 Ø30”是中间轴套孔，见 Q1）；前孔、中孔毛坯尺寸先不录，余量判不了",
    "ask": "问渠",
    "sources": [
     "HSG-LS-U hole_sizes",
     "docs/设计/WQ-LS/G5/毛坯_上件.json"
+   ]
+  },
+  {
+   "id": "Q8",
+   "text": "下件高度链算不平：底面余量 3 → 0.8 → 0.3、顶面 4 → 0.5，工序 50 再精铣底面 0.3、顶面 0.5 到 62 ± 0.05，那么工序 20 后顶面到 A 应是 62 + 0.3 + 0.5 = 62.8，规程检验写 62.5 ± 0.1；按 62.5 往下做只能到 61.7。是 62.8，还是顶面只留 0.2？",
+   "refs": [
+    "l:l20_1",
+    "l:l50_1",
+    "l:l50_2"
+   ],
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-L 工序 10 工步 1、2",
+    "HSG-LS-L 工序 20 工步 1 与检验",
+    "HSG-LS-L 工序 50 工步 1、2"
+   ]
+  },
+  {
+   "id": "Q9",
+   "text": "合件工序 60 找正：误差项照 g5_precision.py scheme_III，那是 G5.1 的记录；找正检棒 G14 写“Ø12 h5 × 260 插进针杆两孔”，而 G8.0 后上针杆孔是 Ø10 H7（上件规程的检具 G13 已改成 Ø12 / Ø10 阶梯检棒）。G14 怎么改、找正误差按什么算？",
+   "operations": [
+    3060
+   ],
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-P gauges G14",
+    "HSG-LS-U gauges G13",
+    "tools/wqls/g5_precision.py scheme_III"
+   ]
+  },
+  {
+   "id": "Q10",
+   "text": "合件工序 70 测出的针杆轴线用在哪些工步：原文只说旋梭轴孔、上轴两孔的 y 取这条轴线外推（下轴孔位置由旋梭轴孔定）；面板口端面、轴过孔、电机法兰端面、止口、送布摆轴孔、调节器孔、抬牙摆轴孔用不用它没写（P27 要求摆轴孔对旋梭轴孔 ± 0.1）。工序数据只给前一组写",
+   "operations": [
+    3070
+   ],
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-P 工序 70 content ②",
+    "HSG-LS-P 特性 P27"
    ]
   }
  ]

@@ -78,8 +78,8 @@ def SP(func: str, note: str = "") -> dict:
 _MAP: dict = {}
 
 
-def chars(k: str, *wq: str) -> list[str]:
-    """问渠特性号 → 本仓库零件要求里引用它的全部特性（u:C3 这样的引用）"""
+def chars(k: str, *wq: str, types: tuple | None = None) -> list[str]:
+    """问渠特性号 → 本仓库零件要求里引用它的特性（u:C3 这样的引用）；types 给了只取这几类（fit、size、geometric、roughness、note）"""
     if k not in _MAP:
         m: dict[str, list[str]] = {}
         for c in json.loads(REQ[k].read_text(encoding="utf-8"))["characteristics"]:
@@ -92,8 +92,23 @@ def chars(k: str, *wq: str) -> list[str]:
     for w in wq:
         if w not in _MAP[k]:
             raise SystemExit(f"{PARTS[k]} 特性 {w} 在零件要求里没有对应（移到工序数据的要指工序尺寸）")
-        out += [r for r in _MAP[k][w] if r not in out]
+        out += [r for r in _MAP[k][w] if r not in out and (types is None or _TYPE[k][r] in types)]
     return out
+
+
+_TYPE = {k: {f"{k}:{c['id']}": c["type"] for c in json.loads(p.read_text(encoding="utf-8"))["characteristics"]} for k, p in REQ.items()}
+_FEAT = {f"{k}:{c['id']}": c.get("features", []) for k, p in REQ.items() for c in json.loads(p.read_text(encoding="utf-8"))["characteristics"]}
+
+
+def face_no(ref: str, axis: str, lo: float, hi: float) -> str:
+    """多孔特征里形心坐标落在 [lo, hi] 的那个面，写成 “p:feed#n”（按工步原文的坐标区间选，不手写面号）"""
+    k, fid = ref.split(":")
+    feat = next(f for f in json.loads(REQ[k].read_text(encoding="utf-8"))["features"] if f["id"] == fid)
+    hit = [n for n, f in enumerate(feat["faces"], 1) if lo <= f["center"]["xyz".index(axis)] <= hi]
+    if len(hit) != 1:
+        raise SystemExit(f"{ref} 在 {axis} {lo}…{hi} 里找到 {len(hit)} 个面")
+    return f"{ref}#{hit[0]}"
+NO_RA = ("fit", "size", "geometric", "note")     # 问渠检验项没单列粗糙度：塞规、千分尺、三坐标不算查了 Ra
 
 
 # ---------------------------------------------------------------- 量具、检验频次
@@ -121,7 +136,8 @@ def sampling(freq: str) -> dict:
 
 
 def inspections(k: str, seq: int, plan: list) -> list[dict]:
-    """问渠这道工序的检验项逐条转换；plan 与问渠检验项一一对应：("chars", [问渠特性号]) / ("dims", [工序尺寸号]) / ("item", [特征]) / 组合"""
+    """问渠这道工序的检验项逐条转换；plan 与问渠检验项一一对应：("chars", [问渠特性号]) / ("chars_t", ([问渠特性号], 类型))
+    / ("dims", [工序尺寸号]) / ("item", [特征]) / 组合。"chars" 不带粗糙度（问渠没单列 Ra 的检验，零件要求里 Ra 由粗糙度仪首件检）"""
     items = op_y(k, seq).get("inspect") or []
     if len(items) != len(plan):
         raise SystemExit(f"{PARTS[k]} 工序 {seq} 有 {len(items)} 条检验，转换表写了 {len(plan)} 条")
@@ -132,9 +148,9 @@ def inspections(k: str, seq: int, plan: list) -> list[dict]:
                    "source": S(k, seq, what=f"检验第 {n} 条：{it['char']}（{it['gauge']}，{it['freq']}）")}
         for kind, val in how:
             if kind == "chars":
-                e.setdefault("characteristics", []).extend(chars(k, *val))
-            elif kind == "pchars":
-                e.setdefault("characteristics", []).extend(chars("p", *val))
+                e.setdefault("characteristics", []).extend(chars(k, *val, types=NO_RA))
+            elif kind == "chars_t":
+                e.setdefault("characteristics", []).extend(chars(k, *val[0], types=val[1]))
             elif kind == "dims":
                 e.setdefault("dims", []).extend(val)
             elif kind == "item":
@@ -226,6 +242,19 @@ def op(k, seq, kind, setups=None, insp=None, content=True, note=None, wp=None) -
     if content or kind in ("heat_treatment", "assembly"):
         o["content"] = y["content"]
     if setups:
+        last: dict[str, str] = {}
+        for su in setups:
+            for st in su["steps"]:
+                for r in st.get("realizes", []):
+                    last[r] = st["id"]
+        for su in setups:        # “做完即应满足”：一条特性只挂在最后一个做到它的工步上
+            for st in su["steps"]:
+                if "realizes" in st:
+                    keep = list(dict.fromkeys(r for r in st["realizes"] if last[r] == st["id"]))
+                    if keep:
+                        st["realizes"] = keep
+                    else:
+                        del st["realizes"]
         o["setups"] = setups
     if insp:
         o["inspect"] = insp
@@ -248,10 +277,11 @@ def upper_ops() -> list[dict]:
         "steps": [
             step(k, 10, 1, ["L1", "L2"], [("u:joint", "rough")], dims=[dim(
                 "u10_1", ["u:joint"], "distance", "rough", 201.0, frm=bores, allow=allow(2.0, "side", S(k, 10, 1, "“余量 3 → 1.0”")),
-                src=S(k, 10, 1, note=derive + " 1.0（工步 2 后 200.5 + 0.5）"))]),
+                src=S(k, 10, 1, note=derive + " 1.0（工步 2 后 200.5 + 0.5）；from 是前后轴承孔的铸孔中心"))]),
             step(k, 10, 2, ["L1", "L2"], [("u:joint", "semi_finish")], dims=[dim(
                 "u10_2", ["u:joint"], "distance", "semi_finish", 200.5, (0.5, -0.5), frm=bores,
-                allow=allow(0.5, "side", S(k, 10, 2, "“留精铣余量 0.5”（从 1.0 到 0.5）")), src=S(k, 10, what="检验第 4 条“200.5 ± 0.5”"))]),
+                allow=allow(0.5, "side", S(k, 10, 2, "“留精铣余量 0.5”（从 1.0 到 0.5）")),
+                note="from 是前后轴承孔的铸孔中心", src=S(k, 10, what="检验第 4 条“200.5 ± 0.5”"))]),
             step(k, 10, 3, ["L1", "L2"]),
             step(k, 10, 4, ["L1", "L2"], [("u:proc9", "rough")], dims=[
                 dim("u10_3", ["u:proc9#1"], "diameter", "rough", 8.5, (0.1, 0.0), S(k, 10, what="孔径表“工艺孔”第 1 行")),
@@ -284,8 +314,8 @@ def upper_ops() -> list[dict]:
                                note="机头底面 2 点（往上撑）、后侧面 1 点（往前撑）、顶面 1 点（往下撑）")],
         "steps": [
             step(k, 20, 1, ["L1", "L2", "L3"], [("p:shaft20", "rough")], orient=B(180, k, 20, 1), dims=[
-                dim("u20_1", ["p:shaft20"], "diameter", "rough", 18.0, (0.2, 0.0), S(k, 20, what="孔径表“轴过孔（粗）”")),
-                dim("u20_2", ["p:shaft20"], "depth", "rough", 40, frm=["p:flange"], src=S(k, 20, 1))]),
+                dim("u20_1", ["p:shaft20"], "diameter", "rough", 18.0, (0.2, 0.0), S(k, 20, what="孔径表“轴过孔（粗）”"))],
+                note="原文“深 40”没写从哪里量（这时电机座端面还没铣），不录成工序尺寸"),
             step(k, 20, 2, ["L1", "L2", "L3"], [("p:flange", "rough")], orient=B(180, k, 20, 2), note="原文“余量 3 → 0.5”（单边）"),
             step(k, 20, 3, ["L1", "L2", "L3"], [("p:spigot", "rough")], orient=B(180, k, 20, 3), dims=[
                 dim("u20_3", ["p:spigot"], "diameter", "rough", 53.0, (0.0, -0.1), S(k, 20, 3))]),
@@ -293,7 +323,7 @@ def upper_ops() -> list[dict]:
             step(k, 20, 5, ["L1", "L2", "L3"], [("p:b40", "rough"), ("p:b32", "rough"), ("p:b35", "rough")], orient=B(0, k, 20, 5), dims=[
                 dim("u20_4", ["p:b40"], "diameter", "rough", 39.0, (0.1, 0.0), S(k, 20, 5)),
                 dim("u20_5", ["p:b32"], "diameter", "rough", 31.0, (0.1, 0.0), S(k, 20, 5)),
-                dim("u20_6", ["p:b35"], "diameter", "rough", 34.0, src=S(k, 20, 5, note="原文只写“中间轴套孔 Ø34.0”，没写公差，不补"))]),
+                dim("u20_6", ["p:b35"], "diameter", "rough", 34.0, (0.1, 0.0), S(k, what="特性 C5“Ø39.0、Ø34.0、Ø31.0（+0.1/0）”"))]),
             step(k, 20, 6, ["L1", "L2", "L3"], [("u:needle_up", "rough"), ("u:needle_lo", "rough")], dims=[
                 dim("u20_7", ["u:needle_up"], "diameter", "rough", 9.5, (0.1, 0.0), S(k, 20, what="孔径表“针杆上导套孔（G8.0）”第 1 行")),
                 dim("u20_8", ["u:needle_lo"], "diameter", "rough", 11.5, (0.1, 0.0), S(k, 20, what="孔径表“针杆下导套孔”第 1 行"))]),
@@ -315,16 +345,17 @@ def upper_ops() -> list[dict]:
         "steps": [
             step(k, 50, 1, ["L1", "L2"], [("u:joint", "finish")], chars(k, "C1"), dims=[
                 dim("u50_1", ["u:joint"], "distance", "finish", 200, (0.1, -0.1), frm=bores, allow=allow(0.5, "side", S(k, 50, 1)),
+                    note="from 是工序 20 粗镗后的孔中心；工序 20 定孔心高度靠接合面 C 和两销，原文没给那一道的孔心高度",
                     src=S(k, 50, what="检验第 4 条；特性 C4"))]),
-            step(k, 50, 2, ["L1", "L2"], [("u:needle_up", "finish")], chars(k, "C2")[1:2], dims=[
+            step(k, 50, 2, ["L1", "L2"], [("u:needle_up", "finish")], [r for r in chars(k, "C2", types=("fit",)) if _FEAT[r] == ["needle_up"]], dims=[
                 dim("u50_2", ["u:needle_up"], "diameter", "semi_finish", 9.85, (0.022, 0.0), S(k, 50, what="孔径表“针杆上导套孔（G8.0）”第 2 行"))]),
-            step(k, 50, 3, ["L1", "L2"], [("u:needle_lo", "finish")], [chars(k, "C2")[0], chars(k, "C2")[2], *chars(k, "C3")], dims=[
+            step(k, 50, 3, ["L1", "L2"], [("u:needle_lo", "finish")], [r for r in chars(k, "C2", "C3") if _FEAT[r] != ["needle_up"]], dims=[
                 dim("u50_3", ["u:needle_lo"], "diameter", "semi_finish", 11.85, (0.027, 0.0), S(k, 50, what="孔径表“针杆下导套孔”第 2 行"))]),
             step(k, 50, 4, ["L1", "L2"], [("u:presser", "semi_finish")], dims=[
                 dim(f"u50_{4 + i}", [f"u:presser#{i + 1}"], "diameter", "semi_finish", 11.85, (0.027, 0.0),
                     S(k, 50, what="孔径表“压脚杆孔”第 2 行")) for i in range(2)]),
             step(k, 50, 5, ["L1", "L2"], [("u:presser", "finish")], chars(k, "C9", "C10")),
-        ]}], inspections(k, 50, [[("chars", ["C1"])], [("chars", ["C2"])], [("chars", ["C3"])], [("dims", ["u50_1"])]]))
+        ]}], inspections(k, 50, [[("chars_t", (["C1"], ("geometric",)))], [("chars_t", (["C2"], ("fit",)))], [("chars", ["C3"])], [("dims", ["u50_1"])]]))
 
     u60 = op(k, 60, "inspection", insp=inspections(k, 60, [
         [("chars", ["C1"])], [("chars", ["C2"])], [("chars", ["C3"])], [("dims", ["u50_1"])], [("dims", ["u20_4", "u20_5", "u20_6"])],
@@ -403,10 +434,11 @@ def lower_ops() -> list[dict]:
                  "l50_2", ["l:top"], "distance", "finish", 62, (0.05, -0.05), frm=["l:bottom"], allow=allow(0.5, "side", S(k, 50, 2)),
                  src=S(k, 50, 2, "特性 C3"))]),
              step(k, 50, 3, ["L1", "L2", "L3"], [("l:nps", "finish"), ("l:slide", "finish")], chars(k, "C4", "C5")),
-             step(k, 50, 4, ["L1", "L2", "L3"], realizes=[chars(k, "C8")[0]]),
-             step(k, 50, 5, ["L1", "L2", "L3"], [("l:hinge", "finish")], chars(k, "C8")[1:],
+             step(k, 50, 4, ["L1", "L2", "L3"], realizes=chars(k, "C8", types=("note",))),
+             step(k, 50, 5, ["L1", "L2", "L3"], [("l:hinge", "finish")], chars(k, "C8", types=("fit",)),
                   orient={"kind": "fixture_plate", "angle_deg": 90, "note": "附加角度板", "source": S(k, 50, what="content“夹具侧转 90°（附加角度板）”")}),
-         ]}], inspections(k, 50, [[("chars", ["C3"])], [("chars", ["C2"])], [("chars", ["C4"])], [("item", [])]]))
+         ]}], inspections(k, 50, [[("chars_t", (["C3"], ("size",)))], [("chars_t", (["C2"], ("geometric",)))], [("chars_t", (["C4"], ("size",)))],
+                             [("chars_t", (["C8"], ("note",)))]]))
 
     l60 = op(k, 60, "inspection", insp=inspections(k, 60, [
         [("chars", [f"C{i}"])] for i in range(1, 9)] + [[("dims", ["l30_1", "l30_2", "l30_3"]), ("chars", ["C9"])], [("chars", ["C10"])]]),
@@ -415,6 +447,9 @@ def lower_ops() -> list[dict]:
 
 
 # ---------------------------------------------------------------- 合件
+G51 = "方案 III 是 G5.1 的记录（g5_precision.py 开头写方案 I、III 留作 G5.1 记录），是否仍是现行数据见待定项 Q9"
+
+
 def pair_ops() -> list[dict]:
     k = "p"
     pins_note = "问渠只写“两工艺孔”，没写哪种销；按一面两销的通常写法记圆柱销 + 削边销（待定项 Q4），没有元件参数，定位误差判不了"
@@ -426,13 +461,13 @@ def pair_ops() -> list[dict]:
             loc("L3", "diamond_pin", ["l:proc#2"], 1, S(k, 60, what="datum"), note=pins_note),
             loc("L4", "aligned", ["p:needle_lo", "p:needle_up"], 2, S(k, 60, what="datum“上件针杆孔（找正）”；content"),
                 establishes="axis", directions=["x", "y"],
-                element={"nominal_diameter_mm": 12, "fit": "H6", "note": "找正检棒 Ø12 h5 × 260 插进针杆孔，下端插进针板孔基准检具的 Ø12 H6 衬套",
-                         "source": S(k, 60, what="content；量具 G14")},
+                element={"nominal_diameter_mm": 12, "fit": "h5", "note": "找正检棒 Ø12 h5 × 260 插进针杆孔，下端插进针板孔基准检具的 Ø12 H6 衬套"
+                         "（G8.0 后上针杆孔是 Ø10 H7，检棒与之怎么配见待定项 Q9）", "source": S(k, 60, what="content；量具 G14")},
                 error_sources=[
-                    {"name": "找正检棒在针杆孔里的间隙（单边）", "half_width_mm": 0.013, "kind": "random", "source": SP("scheme_III", "(0.018 + 0.008) / 2")},
-                    {"name": "下件上检具的基准（针板孔定位面）制造误差", "half_width_mm": 0.010, "kind": "random", "source": SP("scheme_III")},
-                    {"name": "调整分辨率（顶丝微调）", "half_width_mm": 0.005, "kind": "random", "source": SP("scheme_III")},
-                    {"name": "配铰、打锥销的拉动", "half_width_mm": 0.005, "kind": "random", "source": SP("scheme_III")}],
+                    {"name": "找正检棒在针杆孔里的间隙（单边）", "half_width_mm": 0.013, "kind": "random", "source": SP("scheme_III", G51 + "；(0.018 + 0.008) / 2，按 Ø12 h5 检棒在 Ø12 H7 孔里算")},
+                    {"name": "下件上检具的基准（针板孔定位面）制造误差", "half_width_mm": 0.010, "kind": "random", "source": SP("scheme_III", G51)},
+                    {"name": "调整分辨率（顶丝微调）", "half_width_mm": 0.005, "kind": "random", "source": SP("scheme_III", G51)},
+                    {"name": "配铰、打锥销的拉动", "half_width_mm": 0.005, "kind": "random", "source": SP("scheme_III", G51)}],
                 note="上件相对下件的位置由找正决定；问渠 g5_precision.py scheme_III 的四项")],
         "clamping": [clamp("合箱台 3 点压板压下件底边法兰", S(k, 60, what="clamping"), at=["l:flange"])],
         "steps": [step(k, 60, 1, ["L1", "L2", "L3"]), step(k, 60, 2, ["L1", "L2", "L3", "L4"], realizes=chars(k, "P17")),
@@ -441,6 +476,8 @@ def pair_ops() -> list[dict]:
 
     seven = ["L1", "L2", "L3"]
     probed = ["L1", "L2", "L3", "L4"]
+    inf = "按 content ②“旋梭轴孔、上轴两孔的 y 坐标取这条轴线外推”：只有这几孔（和由旋梭轴孔定位置的下轴孔）用测出的轴线，别的孔是否也用原文没写（待定项 Q10）"
+    rear, front = face_no("p:feed", "x", 296, 311), face_no("p:feed", "x", 33, 47)     # 工步 15“后孔（x 296…311）”、17“前孔（x 33…47）”
     p70 = op(k, 70, "machining", [{
         "id": "S1", "orientation": B(0, k, 70),
         "locating": [
@@ -449,7 +486,7 @@ def pair_ops() -> list[dict]:
             loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 70, what="locate 第 2 条（圆柱涨销）"),
                 note="哪个孔装圆柱涨销照问渠 g5_precision.py LOWER_PINS[0] = (−94.4, −30)"),
             loc("L3", "diamond_expanding_pin", ["l:proc#2"], 1, S(k, 70, what="locate 第 3 条（削边涨销）")),
-            loc("L4", "probed", ["p:needle_lo", "p:needle_up"], 2, S(k, 70, 4), establishes="axis", directions=["x", "y"],
+            loc("L4", "probed", ["p:needle_lo", "p:needle_up"], 1, S(k, 70, 4), establishes="axis", directions=["y"],
                 measurements=[{"feature": "p:needle_lo", "points_mm": [[0, 0, 30]], "note": "下塞规，测 3 点定圆心；写的是圆心名义位置"},
                               {"feature": "p:needle_up", "points_mm": [[0, 0, 190]], "note": "上塞规，测 3 点定圆心；写的是圆心名义位置"}],
                 error_sources=[
@@ -461,40 +498,44 @@ def pair_ops() -> list[dict]:
                      "source": S(k, 70, what="accuracy P1 第 2 项“每个塞规 3 点定圆心 ±0.0015”")},
                     {"name": "测头定上塞规圆心", "half_width_mm": 0.0015, "kind": "random",
                      "source": S(k, 70, what="accuracy P1 第 2 项")}],
-                note="测出针杆轴线写进工件坐标系；旋梭轴孔、上轴两孔的 y 取这条轴线外推到 z −21.5、z 200 处的值（工序 content ②）")],
+                note="测出针杆轴线写进工件坐标系；旋梭轴孔、上轴两孔的 y 取这条轴线外推到 z −21.5、z 200 处的值（工序 content ②），所以只作用在 y")],
         "clamping": [clamp("4 个液压回转压板压在机座顶面四角，正对 4 个支承钉", S(k, 70, what="clamping"), at=["l:top"],
                            changes=[{"steps": ["W8", "W9", "W13", "W14"], "ratio": 0.4, "source": S(k, 70, what="clamping“精镗时油压降到 40%”；工步 8、13")}])],
         "steps": [
-            step(k, 70, 1, seven, [("u:proc9", "semi_finish"), ("l:pin9", "semi_finish")]),
+            step(k, 70, 1, seven, [("l:pin9", "rough")]),
             step(k, 70, 2, seven, [("u:proc9", "finish"), ("l:pin9", "finish")]),
             step(k, 70, 3, seven, realizes=chars(k, "P18", "P19")),
             step(k, 70, 4, seven),
-            step(k, 70, 5, probed, [("p:panel", "finish")], [r for r in chars(k, "P21") if r in ("p:C29", "p:C30")]),
-            step(k, 70, 6, probed, [("p:hook", "semi_finish")], dims=[dim("p70_1", ["p:hook"], "diameter", "semi_finish", 13.7, (0.027, 0.0), S(k, 70, 6))]),
+            step(k, 70, 5, seven, [("p:panel", "finish")], [r for r in chars(k, "P21") if r in ("p:C29", "p:C30")]),
+            step(k, 70, 6, probed, [("p:hook", "semi_finish")], note=inf, dims=[dim("p70_1", ["p:hook"], "diameter", "semi_finish", 13.7, (0.027, 0.0), S(k, 70, 6))]),
             step(k, 70, 7, probed, [("p:hook", "finish")], chars(k, "P9", "P10", "P1")),
             step(k, 70, 8, probed, [("p:b40", "semi_finish"), ("p:b32", "semi_finish"), ("p:b35", "semi_finish")], dims=[
-                dim("p70_2", ["p:b40"], "diameter", "semi_finish", 39.7, (0.039, 0.0), S(k, 70, 8)),
+                dim("p70_2", ["p:b40"], "diameter", "semi_finish", 39.7, (0.039, 0.0), S(k, 70, 8, note="公差原文写在 Ø34.7 后面，三孔共用（见待定项 Q2）")),
                 dim("p70_3", ["p:b32"], "diameter", "semi_finish", 31.7, (0.039, 0.0), S(k, 70, 8)),
                 dim("p70_4", ["p:b35"], "diameter", "semi_finish", 34.7, (0.039, 0.0), S(k, 70, 8))]),
             step(k, 70, 9, probed, [("p:b40", "finish"), ("p:b32", "finish"), ("p:b35", "finish")], chars(k, "P3", "P3m", "P4", "P5", "P5m", "P6", "P2")),
-            step(k, 70, 10, probed, [("p:shaft20", "finish")], [r for r in chars(k, "P21") if r == "p:C28"], orient=B(180, k, 70, 10)),
-            step(k, 70, 11, probed, [("p:flange", "finish")], chars(k, "P16") + ["p:C23"], orient=B(180, k, 70, 11)),
-            step(k, 70, 12, probed, [("p:spigot", "finish")], chars(k, "P14", "P15"), orient=B(180, k, 70, 12)),
+            step(k, 70, 10, seven, [("p:shaft20", "finish")], [r for r in chars(k, "P21") if r == "p:C28"], orient=B(180, k, 70, 10)),
+            step(k, 70, 11, seven, [("p:flange", "finish")], chars(k, "P16") + ["p:C23"], orient=B(180, k, 70, 11)),
+            step(k, 70, 12, seven, [("p:spigot", "finish")], chars(k, "P14", "P15"), orient=B(180, k, 70, 12)),
             step(k, 70, 13, probed, [("p:low", "semi_finish")], orient=B(180, k, 70, 13), dims=[
                 dim(f"p70_{5 + i}", [f"p:low#{i + 1}"], "diameter", "semi_finish", 31.7, (0.039, 0.0), S(k, 70, 13)) for i in range(2)]),
             step(k, 70, 14, probed, [("p:low", "finish")], chars(k, "P7", "P8", "P11", "P12", "P13"), orient=B(180, k, 70, 14)),
-            step(k, 70, 15, probed, [("p:feed#2", "finish")], orient=B(180, k, 70, 15)),
-            step(k, 70, 16, probed, [("p:reg", "finish")], chars(k, "P26"), orient=B(180, k, 70, 16)),
-            step(k, 70, 17, probed, [("p:feed#1", "finish")], chars(k, "P22", "P23"), orient=B(0, k, 70, 17)),
-            step(k, 70, 18, probed, [("p:lift_r", "finish")], orient=B(0, k, 70, 18)),
-            step(k, 70, 19, probed, [("p:lift_f", "finish")], chars(k, "P24", "P25", "P27") + ["p:C37"], orient=B(0, k, 70, 19)),
+            step(k, 70, 15, seven, [(rear, "finish")], orient=B(180, k, 70, 15), dims=[
+                dim("p70_7", [rear], "diameter", "semi_finish", 13.7, (0.027, 0.0), S(k, what="孔径表“送布摆轴孔”第 1 行"))]),
+            step(k, 70, 16, seven, [("p:reg", "finish")], chars(k, "P26"), orient=B(180, k, 70, 16), dims=[
+                dim("p70_8", ["p:reg"], "diameter", "semi_finish", 9.7, (0.036, 0.0), S(k, what="孔径表“调节器轴孔”第 1 行"))]),
+            step(k, 70, 17, seven, [(front, "finish")], chars(k, "P22", "P23"), orient=B(0, k, 70, 17), dims=[
+                dim("p70_9", [front], "diameter", "semi_finish", 13.7, (0.027, 0.0), S(k, what="孔径表“送布摆轴孔”第 1 行"))]),
+            step(k, 70, 18, seven, [("p:lift_r", "finish")], orient=B(0, k, 70, 18)),
+            step(k, 70, 19, seven, [("p:lift_f", "finish")], chars(k, "P24", "P25", "P27"), orient=B(0, k, 70, 19), dims=[
+                dim("p70_10", ["p:lift_f"], "diameter", "semi_finish", 15.7, (0.027, 0.0), S(k, what="孔径表“抬牙摆轴前孔”第 1 行"))]),
         ]}], inspections(k, 70, [
             [("chars", ["P3", "P3m", "P4"])], [("chars", ["P7"])], [("chars", ["P9"])], [("chars", ["P14"])], [("chars", ["P22", "P24"])],
-            [("chars", ["P26"])], [("chars", ["P18"])], [("item", ["p:needle_lo", "p:needle_up"])]]))
+            [("chars", ["P26"])], [("chars", ["P18"])], [("item", ["p:needle_lo", "p:needle_up"]), ("chars", ["P5", "P8", "P11"])]]))
 
     p80 = op(k, 80, "machining", [{
         "id": "S1",
-        "note": "原文“同工序 70 的夹具”：没写是不是不卸件接着工序 70（待定项 Q5）；这里按重新装夹写",
+        "note": "原文“同工序 70 的夹具”：没写是不是不卸件接着工序 70（待定项 Q5）；这里按重新装夹写。原文工步 12“卸下后清洗，压 4 个碗形堵盖”不在装夹上，见工序说明",
         "locating": [
             loc("L1", "plane", ["l:bottom"], 3, S(k, 80, what="datum“下件底面 A、两工艺孔（一面两销）”"), "machined"),
             loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 80, what="clamping“同工序 70”"),
@@ -508,8 +549,9 @@ def pair_ops() -> list[dict]:
             step(k, 80, 6, seven, realizes=chars(k, "P29")),
             step(k, 80, 7, seven), step(k, 80, 8, seven, realizes=chars(k, "P28")),
             step(k, 80, 9, seven, optional={"condition": "只给带 T 或 E 的机器做（程序里按选项跳段）", "source": S(k, 80, 9)}),
-            step(k, 80, 10, seven, orient=B(0, k, 80, 10)), step(k, 80, 11, seven), step(k, 80, 12, seven),
-        ]}], inspections(k, 80, [[("chars", ["P20", "P29"])], [("chars", ["P28"])]]))
+            step(k, 80, 10, seven, orient=B(0, k, 80, 10)), step(k, 80, 11, seven),
+        ]}], inspections(k, 80, [[("chars", ["P20", "P29"])], [("chars", ["P28"])]]),
+        note="工步 12（卸下后）：" + step_y(k, 80, 12)["content"])
 
     finals = [c["char"] for c in op_y(k, 90)["inspect"]]
     p90 = op(k, 90, "inspection", insp=inspections(k, 90, [[("chars", [c])] for c in finals]), note="三坐标测量夹具（一面两销，与精加工同一基准）")
@@ -534,7 +576,7 @@ def aux_features(fu: list[dict], fl: list[dict]) -> list[dict]:
         mk("u", "m10", "立柱脚 4 × M10 螺孔（底孔 Ø8.5；工序 20 液压拉杆拉紧用、合箱用）", "pattern", one(m10, "上件 M10 底孔", 4), fu,
            S("u", 10, 7)),
         mk("u", "arm_top", "机臂顶面（铸面）", "plane", one(arm, "机臂顶面", 1), fu, S("u", 10, what="locate 第 2 条")),
-        mk("l", "pin9", "立柱脚凸台的锥销底孔 2 × Ø9（与上件工艺孔对通，合件工序 70 配铰）", "pattern", one(lpins, "下件 Ø9 孔", 2), fl,
+        mk("l", "pin9", "立柱脚凸台的锥销孔 2 ×（合件工序 70 钻 Ø8.5 与上件工艺孔对通、配铰 1:50；模型上画的是 Ø9）", "pattern", one(lpins, "下件 Ø9 孔", 2), fl,
            S("p", 70, 1)),
         mk("l", "front", "前侧面（铸面）", "plane", one(planes(fl, "y", -62.0, -1, min_area=20000), "下件前侧面", 1), fl,
            S("l", 10, what="locate 第 2 条")),
@@ -545,27 +587,38 @@ def aux_features(fu: list[dict], fl: list[dict]) -> list[dict]:
     ]
 
 
-OPEN = [
+OPEN = [   # (号, 说明, 指到的特征 / 特性 / 工序尺寸, 涉及的工序, 由谁定, 出处)
     ("Q1", ("上件工序 20 的检验写“两轴承孔 Ø34.0、Ø31.0（+0.1/0）”，孔径表写“前轴承孔（粗）铸出 Ø30 → Ø34.0”“后轴承孔（粗）铸出 Ø27 → Ø31.0”，"
-           "与同一工序工步 5（F 版：前 Ø39.0、中 Ø34.0、后 Ø31.0）和特性 C5 对不上，是 F 版以前的旧数；工序数据按工步 5 录，铸出孔径不录（毛坯另核）"),
-     ["u:u20_4", "u:u20_6"], "问渠", ["HSG-LS-U 工序 20 工步 5", "HSG-LS-U 工序 20 检验第 1 条", "HSG-LS-U hole_sizes"]),
-    ("Q2", "合件孔径表“前轴承孔”写 34.0 → 34.7 → 35.0，那是中间轴套孔的尺寸；前轴承孔按工步 8、9 是 Ø39.7 → Ø40 H7。工序数据按工步录",
-     ["p:p70_2", "p:p70_4"], "问渠", ["HSG-LS-P hole_sizes“前轴承孔”", "HSG-LS-P 工序 70 工步 8、9"]),
+            "与同一工序工步 5（F 版：前 Ø39.0、中 Ø34.0、后 Ø31.0）和特性 C5 对不上：检验项是 F 版以前的旧数，孔径表“前轴承孔（粗）”那行"
+            "其实是中间轴套孔（与 Q2 同类）；工序数据按工步 5 录"),
+     ["u:u20_4", "u:u20_6"], [], "问渠", ["HSG-LS-U 工序 20 工步 5", "HSG-LS-U 工序 20 检验第 1 条", "HSG-LS-U hole_sizes"]),
+    ("Q2", "合件孔径表“前轴承孔”写 34.0 → 34.7 → 35.0，那是中间轴套孔的尺寸；前轴承孔按工步 8、9 是 Ø39.7 → Ø40 H7（半精镗公差 +0.039/0 原文写在 Ø34.7 后面）。工序数据按工步录",
+     ["p:p70_2", "p:p70_4"], [], "问渠", ["HSG-LS-P hole_sizes“前轴承孔”", "HSG-LS-P 工序 70 工步 8、9"]),
     ("Q3", ("上件工序 20 的定位：规程写“工艺孔 1（圆柱销）、工艺孔 2（削边销）”，精度分析 fixture_upper 写“液压涨销（圆柱涨销＋削边涨销，零间隙）”。"
-           "工序数据按规程录；定位误差差别很大（销有间隙、涨销没有），请定一个"), [], "问渠",
+            "工序数据按规程录；销有间隙、涨销没有，定位误差差别很大，请定一个"), [], [1020], "问渠",
      ["HSG-LS-U 工序 20 locate", "tools/wqls/g5_precision.py fixture_upper"]),
-    ("Q4", "下件工序 20、50 与合件工序 60 只写“两工艺孔”，没写用哪种销、什么配合；工序数据记圆柱销 + 削边销，没有元件参数", [], "问渠",
+    ("Q4", "下件工序 20、50 与合件工序 60 只写“两工艺孔”，没写用哪种销、什么配合；工序数据记圆柱销 + 削边销，没有元件参数", [], [2020, 2050, 3060], "问渠",
      ["HSG-LS-L 工序 20、50 datum", "HSG-LS-P 工序 60 datum"]),
-    ("Q5", "合件工序 80 写“同工序 70 的夹具”：是不是不卸件、接着工序 70 加工？不卸件时工序 80 的孔对工序 70 的孔定位误差为 0；工序数据先按重新装夹写",
-     [], "问渠", ["HSG-LS-P 工序 80 clamping"]),
-    ("Q6", "下件工序 50 先“翻面，顶面粗铣面定位”精铣底面 A：面内（x、y、转角）靠什么定没写", [], "问渠", ["HSG-LS-L 工序 50 工步 1"]),
-    ("Q7", "上件铸出孔径：规程孔径表（前 Ø30、后 Ø27 ± 0.6）与问渠毛坯（毛坯_上件.json：Ø40 孔单边余量 2.5）对不上；毛坯尺寸先不录，余量判不了",
-     [], "问渠", ["HSG-LS-U hole_sizes", "docs/设计/WQ-LS/G5/毛坯_上件.json"]),
+    ("Q5", ("合件工序 80 写“同工序 70 的夹具”：是不是不卸件、接着工序 70 加工？（工序 80 的装夹时间写 10 min，工序 70 写 50 min，像是不卸件）"
+            "不卸件时工序 80 的孔对工序 70 的孔定位误差为 0；工序数据先按重新装夹写"), [], [3080], "问渠", ["HSG-LS-P 工序 80 clamping、setup_min"]),
+    ("Q6", "下件工序 50 先“翻面，顶面粗铣面定位”精铣底面 A：面内（x、y、转角）靠什么定没写", [], [2050], "问渠", ["HSG-LS-L 工序 50 工步 1"]),
+    ("Q7", ("上件铸出孔径：后轴承孔（铸出 Ø27 ± 0.6）规程孔径表与毛坯文件一致，已录；前轴承孔 Ø40 按毛坯文件单边余量 2.5 应铸出 Ø35，"
+            "规程孔径表里没有这一行（“前轴承孔（粗）铸出 Ø30”是中间轴套孔，见 Q1）；前孔、中孔毛坯尺寸先不录，余量判不了"),
+     [], [], "问渠", ["HSG-LS-U hole_sizes", "docs/设计/WQ-LS/G5/毛坯_上件.json"]),
+    ("Q8", ("下件高度链算不平：底面余量 3 → 0.8 → 0.3、顶面 4 → 0.5，工序 50 再精铣底面 0.3、顶面 0.5 到 62 ± 0.05，那么工序 20 后顶面到 A 应是 "
+            "62 + 0.3 + 0.5 = 62.8，规程检验写 62.5 ± 0.1；按 62.5 往下做只能到 61.7。是 62.8，还是顶面只留 0.2？"),
+     ["l:l20_1", "l:l50_1", "l:l50_2"], [], "问渠", ["HSG-LS-L 工序 10 工步 1、2", "HSG-LS-L 工序 20 工步 1 与检验", "HSG-LS-L 工序 50 工步 1、2"]),
+    ("Q9", ("合件工序 60 找正：误差项照 g5_precision.py scheme_III，那是 G5.1 的记录；找正检棒 G14 写“Ø12 h5 × 260 插进针杆两孔”，"
+            "而 G8.0 后上针杆孔是 Ø10 H7（上件规程的检具 G13 已改成 Ø12 / Ø10 阶梯检棒）。G14 怎么改、找正误差按什么算？"),
+     [], [3060], "问渠", ["HSG-LS-P gauges G14", "HSG-LS-U gauges G13", "tools/wqls/g5_precision.py scheme_III"]),
+    ("Q10", ("合件工序 70 测出的针杆轴线用在哪些工步：原文只说旋梭轴孔、上轴两孔的 y 取这条轴线外推（下轴孔位置由旋梭轴孔定）；"
+             "面板口端面、轴过孔、电机法兰端面、止口、送布摆轴孔、调节器孔、抬牙摆轴孔用不用它没写（P27 要求摆轴孔对旋梭轴孔 ± 0.1）。工序数据只给前一组写"),
+     [], [3070], "问渠", ["HSG-LS-P 工序 70 content ②", "HSG-LS-P 特性 P27"]),
 ]
 
 
 def blanks() -> list[dict]:
-    """毛坯：只录规程孔径表“铸出”一栏与问渠毛坯文件一致的（下件旋梭轴孔、下轴孔，上件电机止口外圆、轴过孔）"""
+    """毛坯：只录规程孔径表“铸出”一栏与问渠毛坯文件一致的（下件旋梭轴孔、下轴孔，上件电机止口外圆、轴过孔、后轴承孔）"""
     def cast(i, f, d, tol, k, label):
         return dim(i, [f], "diameter", "as_cast", d, tol, S(k, what=f"孔径表“{label}”铸出一栏"))
 
@@ -574,7 +627,8 @@ def blanks() -> list[dict]:
          "dims": [cast("lb_1", "p:hook", 9.0, (0.6, -0.6), "l", "旋梭轴孔（粗）"),
                   cast("lb_2", "p:low#1", 27.0, (0.6, -0.6), "l", "下轴孔（粗）"), cast("lb_3", "p:low#2", 27.0, (0.6, -0.6), "l", "下轴孔（粗）")]},
         {"workpiece": "u", "process": "casting", "source": S("u", what="blank；孔径表"),
-         "dims": [cast("ub_1", "p:spigot", 57.0, (0.6, -0.6), "u", "电机止口（外圆，粗）"), cast("ub_2", "p:shaft20", 16.0, (0.5, -0.5), "u", "轴过孔（粗）")]},
+         "dims": [cast("ub_1", "p:spigot", 57.0, (0.6, -0.6), "u", "电机止口（外圆，粗）"), cast("ub_2", "p:shaft20", 16.0, (0.5, -0.5), "u", "轴过孔（粗）"),
+                  cast("ub_3", "p:b32", 27.0, (0.6, -0.6), "u", "后轴承孔（粗）")]},
     ]
 
 
@@ -594,7 +648,8 @@ def build(fu: list[dict], fl: list[dict]) -> dict:
         "aux_features": aux_features(fu, fl),
         "blanks": blanks(),
         "operations": upper_ops() + lower_ops() + pair_ops(),
-        "open_questions": [{"id": i, "text": t, **({"refs": r} if r else {}), "ask": a, "sources": s} for i, t, r, a, s in OPEN],
+        "open_questions": [{"id": i, "text": t, **({"refs": r} if r else {}), **({"operations": o} if o else {}), "ask": a, "sources": src}
+                           for i, t, r, o, a, src in OPEN],
     }
     return plan
 

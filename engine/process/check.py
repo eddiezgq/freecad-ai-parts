@@ -5,12 +5,14 @@
 - 零件要求文件的内容指纹与给的文件一致（算法见 ADR-0191 第 1 条）；
 - 引用都存在：特征（零件要求 features 或 aux_features，`#n` 不超出面数）、特性、工序尺寸、合件的组成；
   特征只能是工序所在工件本身、它所属的合件、或（合件工序）它包含的零件上的；
-- 辅助特征的 id 不与同一工件零件要求里的特征、特性同名；
+- 辅助特征的 id 不与同一工件零件要求里的特征、特性同名，零件要求自己的特征 id 与特性 id 也不重名；
+- 工步“做完即应满足”的特性（`realizes`）：同一特性只挂一次，它指的面在这一步做完时都已精加工（按工序先后；合件与零件上
+  同一个面按几何认作同一个面）；定位面写“铸面”的此前没加工过，写“已加工”的此前加工过；在机测量的测点指在它的定位特征上；
 - 工步的 `datums` 指到本装夹的定位，夹紧力变化指到本工序的工步；
 - 数值自洽：偏差上 ≥ 下，间隙下限 ≤ 上限；
 - 定位方式与特征几何对得上：销、涨销、涨芯轴、在机测量、找正、V 形块要指圆柱面，平面、点支承、可调支承要指平面；
 - 给了模型的面：辅助特征每个几何条件正好指到一个面；
-- 待定项涉及的工序判 unknown。
+- 待定项涉及的工序（经特征、特性、工序尺寸，或直接写的工序号）判 unknown；缺零件要求文件的引用判 unknown，不判错。
 
 每道工序另给一个状态（`by_operation`）。pass 只表示“写法、引用核对过”，不表示工艺可行——那是 B1c 后面几步（定位误差、尺寸链、覆盖）的事。
 """
@@ -76,6 +78,18 @@ class _Ctx:
             self.surfaces[wid] = {k: [s.get("surface", "other") for s in f.get("faces", [])] for k, f in feats.items()}
             self.chars[wid] = {c["id"] for c in doc.get("characteristics", [])}
         self.dims = {d["id"] for d in _all_dims(plan)}
+        self.sel: dict[str, dict[str, list]] = {}    # 工件 → 特征 id → 各面的几何键（形心取到 0.01 mm）
+        for wid in self.wps:
+            doc = reqs.get(wid) or {}
+            feats = list(doc.get("features", [])) + [a for a in plan.get("aux_features", []) if a["workpiece"] == wid]
+            self.sel[wid] = {f["id"]: [(x.get("surface"), tuple(round(c, 2) for c in x["center"])) for x in f.get("faces", [])] for f in feats}
+
+    def keys(self, ref: str) -> set:
+        """特征引用指的面（几何键）；合件与零件上的同一个面键相同"""
+        wid, rest = ref.split(":", 1)
+        fid, _, n = rest.partition("#")
+        ks = self.sel.get(wid, {}).get(fid, [])
+        return {ks[int(n) - 1]} if n and int(n) <= len(ks) else set(ks)
 
     def related(self, op_wp: str, ref_wp: str) -> bool:
         if op_wp == ref_wp:
@@ -201,7 +215,11 @@ def _check_aux(plan: Mapping, ctx: _Ctx) -> CheckResult:
         doc = ctx.reqs.get(wid) or {}
         if a["id"] in {f["id"] for f in doc.get("features", [])} | ctx.chars[wid]:
             found.append(Finding(FAIL, f"辅助特征 {wid}:{a['id']} 与零件要求里的特征或特性同名"))
-    return CheckResult("process_aux_features", found or [Finding(PASS, "辅助特征不与零件要求同名")])
+    for wid, doc in ctx.reqs.items():
+        both = {f["id"] for f in doc.get("features", [])} & {c["id"] for c in doc.get("characteristics", [])}
+        if both:
+            found.append(Finding(FAIL, f"{wid} 的零件要求里特征与特性同名：{', '.join(sorted(both))}"))
+    return CheckResult("process_aux_features", found or [Finding(PASS, "辅助特征不与零件要求同名，特征与特性不重名")])
 
 
 def _check_refs(plan: Mapping, ctx: _Ctx, marks: dict[int, list[str]]) -> CheckResult:
@@ -211,6 +229,14 @@ def _check_refs(plan: Mapping, ctx: _Ctx, marks: dict[int, list[str]]) -> CheckR
         if wp not in ctx.wps:
             found.append(Finding(FAIL, f"工序 {seq}：没有工件 {wp}"))
             marks[seq].append(FAIL)
+            continue
+        used = {r.split(":")[0] for _, r in _op_feature_refs(op)} | {wp}
+        used |= {r.split(":")[0] for _, st in _steps(op) for r in st.get("realizes", [])}
+        used |= {r.split(":")[0] for i in op.get("inspect", []) for r in i.get("characteristics", [])}
+        missing = sorted(w for w in used if w in ctx.wps and w not in ctx.reqs)
+        if missing:
+            found.append(Finding(UNKNOWN, f"工序 {seq}：没有给 {', '.join(missing)} 的零件要求文件，引用没核对"))
+            marks[seq].append(UNKNOWN)
             continue
         bad = [f"{where} {msg}" for where, ref in _op_feature_refs(op) if (msg := ctx.feature(ref, wp))]
         for _, st in _steps(op):
@@ -224,12 +250,16 @@ def _check_refs(plan: Mapping, ctx: _Ctx, marks: dict[int, list[str]]) -> CheckR
     for b in plan.get("blanks", []):
         for d in b["dims"]:
             for f in d["features"] + d.get("from", []):
-                if msg := ctx.feature(f, b["workpiece"]):
+                if f.split(":")[0] in ctx.wps and f.split(":")[0] not in ctx.reqs:
+                    found.append(Finding(UNKNOWN, f"毛坯尺寸 {d['id']}：没有给 {f.split(':')[0]} 的零件要求文件"))
+                elif msg := ctx.feature(f, b["workpiece"]):
                     found.append(Finding(FAIL, f"毛坯尺寸 {d['id']}：{msg}"))
     for q in plan.get("open_questions", []):
         for r in q.get("refs", []):
             wid, rest = r.split(":", 1)
             fid = rest.partition("#")[0]
+            if wid in ctx.wps and wid not in ctx.reqs:
+                continue
             if wid not in ctx.wps or (fid not in ctx.features[wid] and fid not in ctx.chars[wid] and fid not in ctx.dims):
                 found.append(Finding(FAIL, f"待定项 {q['id']}：{r} 指不到特征、特性或工序尺寸"))
     return CheckResult("process_references", found or [Finding(PASS, "引用都存在")])
@@ -292,6 +322,56 @@ def _check_values(plan: Mapping, marks: dict[int, list[str]]) -> CheckResult:
     return CheckResult("process_values", found or [Finding(PASS, "偏差、间隙都自洽")])
 
 
+def _check_sequence(plan: Mapping, ctx: _Ctx, marks: dict[int, list[str]]) -> CheckResult:
+    """按工序先后走一遍：特性挂的工步对不对、定位面铸态 / 已加工写得对不对、测点在不在定位特征上"""
+    found = []
+    touched: set = set()       # 加工过的面（任何状态）
+    finished: set = set()      # 精加工过的面
+    realized: dict[str, str] = {}
+    chars = {f"{w}:{c['id']}": c for w, doc in ctx.reqs.items() for c in doc.get("characteristics", [])}
+    for op in plan.get("operations", []):
+        seq = op["seq"]
+        if any(r.split(":")[0] not in ctx.reqs for _, r in _op_feature_refs(op)) or op["workpiece"] not in ctx.reqs:
+            continue
+        for s in op.get("setups", []):
+            for loc in s["locating"]:
+                for f in loc["features"]:
+                    ks = ctx.keys(f)
+                    if loc.get("surface_state") == "as_cast" and ks & touched:
+                        found.append(Finding(FAIL, f"工序 {seq} 定位 {loc['id']}：{f} 写铸面，但此前已经加工过"))
+                        marks[seq].append(FAIL)
+                    if loc.get("surface_state") == "machined" and not ks <= touched:
+                        found.append(Finding(FAIL, f"工序 {seq} 定位 {loc['id']}：{f} 写已加工，但此前没有工步加工它"))
+                        marks[seq].append(FAIL)
+                feats = set(loc["features"])
+                for m in loc.get("measurements", []):
+                    if m["feature"] not in feats:
+                        found.append(Finding(FAIL, f"工序 {seq} 定位 {loc['id']}：测点指的 {m['feature']} 不在这条定位的特征里"))
+                        marks[seq].append(FAIL)
+            for st in s["steps"]:
+                for p in st.get("produces", []):
+                    ks = ctx.keys(p["feature"])
+                    touched |= ks
+                    if p["state"] == "finish":
+                        finished |= ks
+                for r in st.get("realizes", []):
+                    where = f"工序 {seq} 工步 {st['id']}"
+                    if r in realized:
+                        found.append(Finding(FAIL, f"{where}：特性 {r} 已在 {realized[r]} 挂过"))
+                        marks[seq].append(FAIL)
+                        continue
+                    realized[r] = where
+                    c = chars.get(r)
+                    if c is None:
+                        continue
+                    wid = r.split(":")[0]
+                    need = set().union(*(ctx.keys(f"{wid}:{f}") for f in c.get("features", []))) if c.get("features") else set()
+                    if not need <= finished:
+                        found.append(Finding(FAIL, f"{where}：特性 {r} 指的面这时还没精加工完"))
+                        marks[seq].append(FAIL)
+    return CheckResult("process_sequence", found or [Finding(PASS, "特性挂的工步、定位面状态、测点都对得上")])
+
+
 def _check_model(plan: Mapping, faces: Mapping[str, Sequence[ModelFace]], hits: dict[str, list[int]]) -> CheckResult:
     found = []
     for a in plan.get("aux_features", []):
@@ -331,7 +411,10 @@ def _check_open(plan: Mapping, ctx: _Ctx, marks: dict[int, list[str]]) -> CheckR
             ref_ops.setdefault(k, set()).add(op["seq"])
     found = []
     for q in qs:
-        ops = sorted({s for r in q.get("refs", []) for s in ref_ops.get(r, set()) | ref_ops.get(r.partition("#")[0], set())})
+        ops = sorted({s for r in q.get("refs", []) for s in ref_ops.get(r, set()) | ref_ops.get(r.partition("#")[0], set())}
+                     | (set(q.get("operations", [])) & set(marks)))
+        for s in sorted(set(q.get("operations", [])) - set(marks)):
+            found.append(Finding(FAIL, f"待定项 {q['id']}：没有工序 {s}"))
         for s in ops:
             marks[s].append(UNKNOWN)
         found.append(Finding(UNKNOWN if ops else WARN, f"待定项 {q['id']}（{q['ask']} 定）：{q['text']}"
@@ -345,7 +428,7 @@ def check(plan: Mapping, reqs: Mapping[str, Mapping], faces: Mapping[str, Sequen
     marks: dict[int, list[str]] = {op["seq"]: [] for op in plan.get("operations", [])}
     hits: dict[str, list[int]] = {}
     results = [_check_ids(plan), _check_workpieces(plan, ctx), _check_aux(plan, ctx), _check_refs(plan, ctx, marks),
-               _check_setups(plan, ctx, marks), _check_values(plan, marks), _check_open(plan, ctx, marks)]
+               _check_setups(plan, ctx, marks), _check_values(plan, marks), _check_sequence(plan, ctx, marks), _check_open(plan, ctx, marks)]
     if faces is not None:
         results.append(_check_model(plan, faces, hits))
     elif plan.get("aux_features"):
