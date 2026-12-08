@@ -43,8 +43,8 @@ def test_save_lists_and_releases(posts):
 
 def test_bad_config_refused_and_not_written(posts):
     c = postcfg.copy_post("fagor-8065", "shop-fagor", "车间发格")
-    c["subprograms"] = True                                   # 发格子程序还没做（ADR-0106 F3；西门子已做，ADR-0191）
-    with pytest.raises(postcfg.PostConfigError, match="子程序"):
+    c["cycles"] = {"drill": False, "turn": True}             # 发格的固定循环另有一套，还没做（ADR-0126；子程序已做，ADR-0194）
+    with pytest.raises(postcfg.PostConfigError, match="固定循环"):
         postcfg.save_post(c)
     c = postcfg.copy_post("fanuc", "shop-x", "x")
     c["tool_change"] = {"before": ["m09 (注释)"]}             # 小写、括号：schema 不收

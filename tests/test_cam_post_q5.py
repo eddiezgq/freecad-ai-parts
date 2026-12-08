@@ -119,13 +119,13 @@ def test_hnc_program_head():
 
 
 def test_bad_user_configs_are_not_listed(posts_dir, tmp_path):
-    """发格要子程序、内冷、家族写错：不列进可选后处理，problems() 写明哪个文件、哪一项"""
-    posts_dir("s-sub", family="fagor", subprograms=True)
+    """发格要固定循环、内冷、家族写错：不列进可选后处理，problems() 写明哪个文件、哪一项"""
+    posts_dir("s-sub", family="fagor", cycles={"drill": False, "turn": True})
     posts_dir("f-through", coolant="through")
     (tmp_path / "posts" / "bad.json").write_text('{"format": "cam-post/1", "id": "x", "name": "x", "family": "mazak", "kinds": ["mill"], "source": "t"}',
                                                  encoding="utf-8")
     probs = postcfg.problems()
-    assert len(probs) == 3 and any("子程序" in p for p in probs) and any("内冷" in p for p in probs) and any("family" in p for p in probs)
+    assert len(probs) == 3 and any("固定循环" in p for p in probs) and any("内冷" in p for p in probs) and any("family" in p for p in probs)
     assert {"s-sub", "f-through", "x"}.isdisjoint(postproc.posts())
     r = cam.run({"mode": "program", "machine": "EX-VMC", "program": _mill_prog(), "stock": {"box": [0, 0, 100, 60], "height": 40},
                  "machine_sim": MSIM_MILL, "post": "s-sub"})

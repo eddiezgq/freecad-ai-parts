@@ -3112,6 +3112,16 @@
     "en": "Two turrets: lower turret mills the back keyway with C turned another 180°, both programs read back, removed volume matches the integral"
    },
    "source": "几何推导 ADR-0193 / geometric derivation ADR-0193"
+  },
+  {
+   "id": "CAM-355",
+   "test": "tests/test_cam_fagor_subprograms_0194.py::test_fagor_subprograms_mill_and_lathe",
+   "category": "post",
+   "title": {
+    "zh": "发格子程序：每道工序一个局部子程序 %L OPk … M17，放在程序头前面，主程序 LL OPk，车、铣能出、回读一致",
+    "en": "Fagor subroutines: one local subroutine %L OPk ... M17 per operation before the program header, called with LL OPk; lathe and mill output and read back"
+   },
+   "source": "发格《CNCelite Programming manual》§1.2.2、§16.2、§16.3.1 / Fagor CNCelite Programming manual §1.2.2, §16.2, §16.3.1"
   }
  ]
 }
