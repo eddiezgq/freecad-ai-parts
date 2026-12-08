@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 import FreeCAD as App
 
 from engine.partreq.faces import ModelFace, find
-from freecad_addon.core.process_view_doc import ROLE_COLOR, ROLE_ORDER
+from freecad_addon.core.process_view_doc import ROLE_COLOR, ROLE_ORDER, ROLE_TEXT
 from freecad_addon.fc import partreq_view as PV
 
 TEXT_INK = (0.05, 0.08, 0.25)
@@ -28,6 +28,8 @@ class ProcessView(PV.Annotations):
         self.unresolved: list[str] = []
         self.font_px = 26                       # 标签字号（像素）
         self.painted: set[str] = set()          # 实际上了色的角色（几个角色同一个面时只算显示的那个）
+        self.overlaps: list[str] = []           # 按面序号判出的“同一个面几个角色”
+        self.n_arrows = 0
 
     def resolve(self, mark: Mapping) -> list[int]:
         idx = []
@@ -42,28 +44,45 @@ class ProcessView(PV.Annotations):
     def show(self, disp: Mapping) -> None:
         self.root.removeAllChildren()
         self.face_root.removeAllChildren()
-        self.resolved, self.unresolved = {}, []
-        owner: dict[int, str] = {}
-        labels: dict[str, list[int]] = {}
+        self.resolved, self.unresolved, self.overlaps = {}, [], []
+        owner: dict[int, Mapping] = {}
+        labels: dict[tuple, list[int]] = {}      # (标签, 特征) → 面：每个特征各出一个标签（两个孔不合成一个落在中间）
+        arrows: list[tuple] = []
         for m in sorted(disp["marks"], key=lambda m: ROLE_ORDER.index(m["role"])):
             idx = self.resolve(m)
             self.resolved[f"{m['role']} {m['ref']}"] = idx
             for i in idx:
-                owner.setdefault(i, m["role"])
+                o = owner.get(i)
+                if o is None:
+                    owner[i] = m
+                elif o["role"] != m["role"]:     # 按找到的面序号判：同一个面几个角色，按前面的显示
+                    t = f"{m['tag']} {m['ref']}（{ROLE_TEXT[m['role']]}）与 {o['tag']} {o['ref']}（{ROLE_TEXT[o['role']]}）有同一个面，按后者显示"
+                    if t not in self.overlaps:
+                        self.overlaps.append(t)
             if m["role"] != "made" and idx:      # 做出的面多，只上色不写标签（图例说明绿色）
-                labels.setdefault(m["tag"], []).extend(idx)
-        self.painted = {r for r in owner.values()}
-        self._paint({i: ROLE_COLOR[r] for i, r in owner.items()})
-        same: dict[tuple, list[str]] = {}               # 几个标签指同一组面（如涨套既定位又夹紧）：合成一个，免得叠在一起
-        for tag, idx in labels.items():
-            same.setdefault(tuple(sorted(set(idx))), []).append(tag)
+                labels.setdefault((m["tag"], m["ref"]), []).extend(idx)
+            if m.get("direction") and idx:
+                p, _ = PV._feature_point_and_out(self.faces, idx, self.center)
+                arrows.append((p, App.Vector(*m["direction"])))
+        self.painted = {m["role"] for m in owner.values()}
+        self._paint({i: ROLE_COLOR[m["role"]] for i, m in owner.items()})
+        same: dict[tuple, list[str]] = {}        # 几个标签指同一组面（如涨套既定位又夹紧）：合成一个，免得叠在一起
+        for (tag, _), idx in labels.items():
+            key = tuple(sorted(set(idx)))
+            if tag not in same.setdefault(key, []):
+                same[key].append(tag)
         for idx, tags in same.items():
             p, out = PV._feature_point_and_out(self.faces, list(idx), self.center)
-            self._tag(p, out, "/".join(tags), ROLE_COLOR[owner[idx[0]]])
+            self._tag(p, out, "/".join(tags), ROLE_COLOR[owner[idx[0]]["role"]])
         for pt in disp["points"]:
             p = App.Vector(*pt["xyz"])
-            self._ball(p, ROLE_COLOR[pt["role"]], 0.7 if pt["role"] == "aux" else 0.45)
+            self._ball(p, ROLE_COLOR[pt["role"]], 0.7 if pt["role"] in ("aux", "clamp_pt") else 0.45)
             self._tag(p, PV._unit(p - self.center), pt["tag"], ROLE_COLOR[pt["role"]], dist=4)
+            if pt.get("direction"):
+                arrows.append((p, App.Vector(*pt["direction"])))
+        for p, d in arrows:
+            self._arrow(p, d, ROLE_COLOR["arrow"])
+        self.n_arrows = len(arrows)
         for ax in disp["axes"]:
             a, b = (App.Vector(*x) for x in ax["through"])
             self._axis(a, b, ROLE_COLOR["probe_axis"])
@@ -134,6 +153,37 @@ class ProcessView(PV.Annotations):
         sep.addChild(t)
         self.root.addChild(sep)
         self._leader(anchor, p, color)
+
+    def _arrow(self, p: App.Vector, d: App.Vector, color) -> None:
+        """方向箭头：箭尖落在 p，沿 d 指向 p（夹紧、支承力的方向）。"""
+        d = PV._unit(d)
+        L = self.h * 6
+        tail = p - d * L
+        c = self.coin
+        sep = c.SoSeparator()
+        m = c.SoMaterial()
+        m.diffuseColor.setValue(*color)
+        m.emissiveColor.setValue(*color)
+        sep.addChild(m)
+        st = c.SoDrawStyle()
+        st.lineWidth = 4
+        sep.addChild(st)
+        co = c.SoCoordinate3()
+        co.point.setValues(0, 2, [(tail.x, tail.y, tail.z), (p.x, p.y, p.z)])
+        sep.addChild(co)
+        sep.addChild(c.SoLineSet())
+        cone = c.SoSeparator()                   # 箭头：圆锥（默认沿 +y），转到 d
+        tr = c.SoTransform()
+        tip = p - d * (self.h * 0.8)
+        tr.translation.setValue(tip.x, tip.y, tip.z)
+        tr.rotation.setValue(c.SbRotation(c.SbVec3f(0, 1, 0), c.SbVec3f(d.x, d.y, d.z)))
+        cone.addChild(tr)
+        cn = c.SoCone()
+        cn.bottomRadius = self.h * 0.6
+        cn.height = self.h * 1.6
+        cone.addChild(cn)
+        sep.addChild(cone)
+        self.root.addChild(sep)
 
     def _axis(self, a: App.Vector, b: App.Vector, color) -> None:
         """过 a、b 的直线，两头画到零件包围盒外一点（外推轴线）。"""

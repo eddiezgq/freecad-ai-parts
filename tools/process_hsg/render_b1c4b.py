@@ -121,7 +121,8 @@ def main() -> None:
             view.saveImage(str(OUT / name), 1920, 1200, "White")
             files.append({"file": name, "side": side})
         shots.append({"op": su["op"], "setup": su["setup"], "workpiece": su["workpiece"], "files": files,
-                      "header": disp["header"], "gaps": disp["gaps"], "overlaps": disp["overlaps"],
+                      "header": disp["header"], "gaps": disp["gaps"], "notes": disp["notes"], "overlaps": pv.overlaps,
+                      "faces": sorted({i for v in pv.resolved.values() for i in v}), "arrows": pv.n_arrows,
                       "unresolved": pv.unresolved, "painted": sorted(pv.painted),
                       "marks": [{"role": m["role"], "tag": m["tag"], "ref": m["ref"],
                                  "faces": len(pv.resolved.get(f"{m['role']} {m['ref']}", []))} for m in disp["marks"]],

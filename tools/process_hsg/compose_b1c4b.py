@@ -49,8 +49,11 @@ def wrap(d: ImageDraw.ImageDraw, text: str, f, width: int) -> list[str]:
 def legend(d: ImageDraw.ImageDraw, x: int, y: int, roles, f) -> int:
     for r in roles:
         col = rgb(ROLE_COLOR[r])
-        if r in ("aux", "probe"):
+        if r in ("aux", "probe", "clamp_pt"):
             d.ellipse([x, y + 6, x + 22, y + 28], fill=col)
+        elif r == "arrow":
+            d.line([x, y + 17, x + 26, y + 17], fill=col, width=4)
+            d.polygon([(x + 26, y + 9), (x + 38, y + 17), (x + 26, y + 25)], fill=col)
         elif r == "probe_axis":
             for k in range(0, 34, 10):
                 d.line([x + k, y + 17, x + k + 6, y + 17], fill=col, width=4)
@@ -82,12 +85,18 @@ def setup_frame(src: Path, shot: dict) -> Image.Image:
                 break
             d.text((24, y), ln, font=f_t, fill=INK)
             y += 32
-    notes = [g for g in shot["gaps"] if not g.startswith("夹紧方向")] + shot["overlaps"] + shot["unresolved"]
+    notes = shot["gaps"] + shot["notes"] + shot["overlaps"] + shot["unresolved"]
     if notes and y < HH - 40:
-        d.text((24, y + 4), "显示不了 / 说明：" + "；".join(notes), font=f_s, fill=GREY)
+        y += 4
+        for ln in wrap(d, "显示不了 / 说明：" + "；".join(notes), f_s, 1330):
+            if y > HH - 30:
+                break
+            d.text((24, y), ln, font=f_s, fill=GREY)
+            y += 26
     roles = [r for r in ROLE_ORDER if r in shot["painted"]]
-    roles += [r for r in ("aux", "probe") if any(p["role"] == r for p in shot["points"])]
+    roles += [r for r in ("clamp_pt", "aux", "probe") if any(p["role"] == r for p in shot["points"])]
     roles += ["probe_axis"] if shot["axes"] else []
+    roles += ["arrow"] if shot["arrows"] else []
     legend(d, 1400, 740, roles, f_t)
     return im
 
@@ -98,14 +107,18 @@ def intro(shots: list[dict]) -> Image.Image:
     d.rectangle([0, 0, W, 64], fill=NAVY)
     d.text((24, 12), TITLE, font=font(30), fill="white")
     f = font(30)
-    n_faces = sum(m["faces"] for s in shots for m in s["marks"])
+    n_faces = sum(len(s["faces"]) for s in shots)
+    n_find = sum(m["faces"] for s in shots for m in s["marks"])
     n_unres = sum(len(s["unresolved"]) for s in shots)
-    noat = [f"{s['op']} {s['setup']}" for s in shots if any("没写夹在哪里" in g for g in s["gaps"])]
+    noat = [f"{s['op']} {s['setup']}" for s in shots if any("没写部位也没写点" in g for g in s["gaps"])]
+    nodir = sum(1 for s in shots for g in s["gaps"] if "没填方向" in g)
     lines = [f"在 FreeCAD 里选一道工序、一次装夹：机壳 {len(shots)} 次装夹，逐个显示。只读工序数据与零件要求，不改模型。",
-             f"按几何条件在问渠模型上找面：共 {n_faces} 个面全部找到，没找到的 {n_unres} 个。",
-             "零件半透明，孔在里面也看得见；标签：L 定位、C 夹紧、S 辅助支承点、P 测点（字母后是工序数据里的编号）。",
-             "做出的面按成品形状显示（模型是成品，粗加工那一刀的面在同一位置）。",
-             "夹紧方向：工序数据里没有这一项，只显示夹紧部位" + (f"；{'、'.join(noat)} 的夹紧没写部位，显示不了。" if noat else "。"),
+             f"按几何条件在问渠模型上找面 {n_find} 次（每次装夹去重后合计 {n_faces} 个面），没找到的 {n_unres} 次。",
+             "零件半透明，孔在里面也看得见；标签：L 定位、C 夹紧、A 辅助支承部位、S 辅助支承点、P 测点（编号照工序数据）。",
+             "做出的面按成品模型的面显示：粗、半精加工时实际位置差着后续余量。",
+             f"夹紧、辅助支承的方向：格式里有 direction 字段，机壳数据 {nodir} 处都没填，不画方向"
+             + (f"；{'、'.join(noat)} 的夹紧没写部位也没写点，显示不了。" if noat else "。"),
+             *[f"工序 {s['op']}：{n}。" for s in shots for n in s["notes"]],
              "每张图两个方向：从定位一侧看、从反面（加工一侧）看。"]
     y = 110
     for t in lines:
@@ -113,7 +126,7 @@ def intro(shots: list[dict]) -> Image.Image:
             d.text((40, y), ln, font=f, fill=INK)
             y += 46
         y += 10
-    legend(d, 60, y + 30, list(ROLE_ORDER) + ["aux", "probe", "probe_axis"], font(28))
+    legend(d, 60, y + 20, list(ROLE_ORDER) + ["clamp_pt", "aux", "probe", "probe_axis", "arrow"], font(26))
     return im
 
 

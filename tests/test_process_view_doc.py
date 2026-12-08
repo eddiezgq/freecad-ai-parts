@@ -88,11 +88,13 @@ def test_aux_supports_and_probes_are_plan_coordinates(hsg):
 
 def test_gaps_are_reported_not_guessed(hsg):
     disp = _all(hsg)
-    noat = sorted(k for k, d in disp.items() if any("没写夹在哪里" in g for g in d["gaps"]))
+    noat = sorted(k for k, d in disp.items() if any("没写部位也没写点" in g for g in d["gaps"]))
     assert noat == [(2020, "S1"), (2050, "S1"), (2050, "S2")]
-    assert all(any(g.startswith("夹紧方向") for g in d["gaps"]) for d in disp.values())
-    ov = disp[(1010, "S1")]["overlaps"]
-    assert len(ov) == 2 and all("夹紧部位" in x and "粗基准" in x for x in ov)
+    # 格式有 direction，机壳数据都没填：每次夹紧、1020 的辅助支承各报一条
+    nodir = sorted((k, g.split("：")[0]) for k, d in disp.items() for g in d["gaps"] if "没填方向" in g)
+    assert len(nodir) == 12 and ((1020, "S1"), "辅助支承 1") in nodir
+    assert any("produces" in g for g in disp[(3080, "S1")]["gaps"])
+    assert disp[(3060, "S1")]["notes"] == ["L4 找正：轴线画的是零件要求里 p:needle_lo 的名义轴线，不是实测"]
 
 
 def test_header_from_sheet_row(hsg):
@@ -106,7 +108,11 @@ def test_header_from_sheet_row(hsg):
     assert any("（粗基准）" in x for x in h if x.startswith("定位："))
     h = disp[(3070, "S1")]["header"]
     req = next(x for x in h if x.startswith("做出的要求："))
-    assert "判不了（定位误差下限占 23%） C1" in req and "判不了（定位误差下限占 16%） C2" in req
+    assert "C15、C9 判不了（定位误差下限占 50%）" in req           # 下限（lower_ratio）照工序表
+    assert "C1 定位误差占 23%，判不了" in req and "C2 定位误差占 16%，判不了" in req   # 占比（ratio）是极值法 ΔD / T
+    assert "转台：B 180°、B 0°" in h
+    h = disp[(2050, "S1")]["header"]
+    assert h[-1].startswith("装夹说明：") and "Q6" in h[-1]
 
 
 def _mini():
@@ -116,7 +122,9 @@ def _mini():
                 "id": "S1",
                 "locating": [{"id": "L1", "method": "plane", "features": ["a:x#2"], "surface_state": "machined"},
                              {"id": "L2", "method": "magnet", "features": ["a:x#1"]}],
-                "clamping": [{"method": "压板", "at": ["a:nope"]}],
+                "clamping": [{"method": "压板", "at": ["a:nope"]}, {"method": "压板 2", "points_mm": [[1, 2, 3]],
+                                                                    "direction": [0, 0, -1]}],
+                "aux_supports": [{"method": "辅助支承", "at": ["a:x#1"]}, {"method": "辅助支承 2"}],
                 "steps": [{"id": "W1", "produces": [{"feature": "a:x", "state": "finish"}]}]}]}]}
     return plan, {"a": {"features": []}}
 
@@ -128,10 +136,33 @@ def test_selection_priority_and_missing_geometry():
     assert loc["selectors"] == [plan["aux_features"][0]["faces"][1]]          # #2 只取第二个面
     assert any("magnet" in g for g in d["gaps"])                              # 不认识的定位方式不显示、要报
     assert any("a:nope" in g and "几何条件" in g for g in d["gaps"])
-    assert d["overlaps"] == ["a:x（这一步做出的面）与 a:x#2（定位平面）有同一个面，按后者显示"]
     assert d["header"][1] == "工序表里没有这一行"
+    cp = [p for p in d["points"] if p["role"] == "clamp_pt"]
+    assert cp == [{"role": "clamp_pt", "tag": "C2.1", "xyz": [1, 2, 3], "note": "", "direction": [0, 0, -1]}]
+    assert [g for g in d["gaps"] if "方向" in g] == ["夹紧 1：工序数据没填方向（direction），不画方向",
+                                                    "辅助支承 1：工序数据没填方向（direction），不画方向",
+                                                    "辅助支承 2：工序数据没填方向（direction），不画方向"]
+    aux = [m for m in d["marks"] if m["role"] == "aux_face"]                  # 辅助支承只写 at：按部位显示
+    assert [(m["tag"], m["ref"]) for m in aux] == [("A1", "a:x#1")]
+    assert any(g.startswith("辅助支承 2（辅助支承 2）：数据没写部位也没写点") for g in d["gaps"])
     with pytest.raises(KeyError):
         D.display(plan, reqs, 10, "S9")
+
+
+def test_probe_axis_through_group_centroids():
+    """一组多个测点（3 点定圆心）：轴线过两组各自的重心，与定位误差计算相同；测点整个装夹连续编号。"""
+    plan, reqs = _mini()
+    s = plan["operations"][0]["setups"][0]
+    s["locating"] = [{"id": "L1", "method": "plane", "features": ["a:x#1"]},
+                     {"id": "L4", "method": "probed", "features": ["a:x#1", "a:x#2"], "establishes": "axis",
+                      "measurements": [{"feature": "a:x#1", "points_mm": [[1, 0, 0], [-1, 0, 0], [0, 1, 0]]},
+                                       {"feature": "a:x#2", "points_mm": [[1, 0, 9], [-1, 0, 9], [0, 1, 9]]}]},
+                     {"id": "L5", "method": "probed", "features": ["a:x#1"], "establishes": "axis",
+                      "measurements": [{"feature": "a:x#1", "points_mm": [[5, 5, 5]]}]}]
+    d = D.display(plan, reqs, 10, "S1")
+    assert [p["tag"] for p in d["points"] if p["role"] == "probe"] == ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+    assert d["axes"][0]["through"] == [[0, 1 / 3, 0], [0, 1 / 3, 9]]
+    assert len(d["axes"]) == 1 and any(g.startswith("L5：测点 1 组") for g in d["gaps"])
 
 
 def test_load_bundle_flags_changed_requirements(tmp_path):

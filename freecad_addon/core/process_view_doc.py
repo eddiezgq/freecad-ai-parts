@@ -5,11 +5,13 @@
 
 显示的东西（`display` 的返回）：
 - `marks`：要上色的特征，每条一个角色——定位面（按定位方式分 plane / pin / support / mandrel）、粗基准（毛坯面定位）、
-  在机测量或找正用的要素、夹紧部位、这一步做出的面；同一个面有几个角色时按 `ROLE_ORDER` 取前面的，并记进 `overlaps`；
-- `points`：辅助支承点、在机测量测点（数据里的坐标，原样）；
-- `axes`：在机测量测出的轴线（过两测点的直线，画到零件包围盒为止，即“外推轴线”）；
+  在机测量或找正用的要素、夹紧部位、辅助支承部位、这一步做出的面；可带 `direction`（夹紧、辅助支承写了方向时）。
+  同一个面有几个角色时显示按 `ROLE_ORDER` 取前面的；按面序号判重叠在三维那边做（`ProcessView.overlaps`）；
+- `points`：夹紧点、辅助支承点、在机测量测点（数据里的坐标，原样；夹紧、辅助支承写了方向的带 `direction`）；
+- `axes`：在机测量测出的轴线（过两组测点各自重心的直线，与 `engine/process/locating.py` 相同）；找正没有测点时画被找正
+  要素的名义轴线，并在 `notes` 里写明不是实测；
 - `header`：这一装夹在工序表里那一行，写成几行中文；
-- `gaps`：数据没写、所以没法显示的（夹紧没写部位、夹紧方向数据里都没有、特征没有几何条件）。
+- `gaps`：数据没写、所以没法显示的；`notes`：显示方式的说明。
 """
 
 from __future__ import annotations
@@ -17,11 +19,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 # 角色：上色优先级从前往后（同一个面既是定位面又是这一步做出的面时，按定位面显示）
-ROLE_ORDER = ("rough", "locate_plane", "locate_pin", "locate_support", "locate_mandrel", "measure", "clamp", "made")
+ROLE_ORDER = ("rough", "locate_plane", "locate_pin", "locate_support", "locate_mandrel", "measure", "clamp", "aux_face", "made")
 
 ROLE_TEXT = {"rough": "粗基准（毛坯面定位）", "locate_plane": "定位平面", "locate_pin": "定位销孔",
              "locate_support": "支承定位", "locate_mandrel": "涨套 / 涨芯轴定位", "measure": "在机测量、找正的要素",
-             "clamp": "夹紧部位", "made": "这一步做出的面", "aux": "辅助支承点", "probe": "测点", "probe_axis": "测出或找正的轴线"}
+             "clamp": "夹紧部位", "aux_face": "辅助支承部位", "made": "这一步做出的面", "clamp_pt": "夹紧点",
+             "aux": "辅助支承点", "probe": "测点", "probe_axis": "测出或找正的轴线", "arrow": "箭头：夹紧、支承方向"}
 
 # 颜色（0–1）：FreeCAD 显示与汇报图共用
 ROLE_COLOR = {
@@ -32,10 +35,13 @@ ROLE_COLOR = {
     "locate_mandrel": (0.00, 0.50, 0.45),   # 涨套、涨芯轴：墨绿
     "measure": (0.85, 0.70, 0.00),          # 在机测量、找正的要素：金黄
     "clamp": (0.85, 0.10, 0.15),            # 夹紧部位：红
+    "aux_face": (0.70, 0.40, 0.75),         # 辅助支承部位：浅紫
     "made": (0.25, 0.75, 0.30),             # 这一步做出的面：绿
+    "clamp_pt": (0.85, 0.10, 0.15),         # 夹紧点：红
     "aux": (0.55, 0.10, 0.65),              # 辅助支承点：紫
     "probe": (0.10, 0.10, 0.10),            # 测点：黑
     "probe_axis": (0.10, 0.10, 0.10),       # 测出或找正的轴线：黑
+    "arrow": (0.15, 0.15, 0.15),            # 方向箭头：深灰
 }
 
 METHOD_ROLE = {"plane": "locate_plane", "round_pin": "locate_pin", "diamond_pin": "locate_pin", "expanding_pin": "locate_pin",
@@ -102,6 +108,10 @@ def _short(ref: str) -> str:
     return ref.split(":", 1)[1]
 
 
+def _pct(x: float) -> str:
+    return f"{round(x * 100)}%"
+
+
 def _find_setup(plan: Mapping, seq: int, sid: str) -> tuple[dict, dict]:
     for op in plan.get("operations", []):
         if op["seq"] == seq:
@@ -111,12 +121,31 @@ def _find_setup(plan: Mapping, seq: int, sid: str) -> tuple[dict, dict]:
     raise KeyError(f"工序数据里没有工序 {seq} 装夹 {sid}")
 
 
+def _realized(r: Mapping) -> str:
+    """一条做出的要求的判定：有占比写占比（极值法 ΔD / T），判不了但有下限的写下限（与 B1c-4a 工序表相同）。"""
+    st = STATUS_TEXT.get(r["status"], r["status"])
+    if r.get("ratio") is not None:
+        return f"定位误差占 {_pct(r['ratio'])}，{st}"
+    if r.get("lower_ratio") is not None:
+        return f"{st}（定位误差下限占 {_pct(r['lower_ratio'])}）"
+    return st
+
+
 def header(row: Mapping | None, op: Mapping, s: Mapping) -> list[str]:
-    """工序表那一行写成几行中文（工序表没有这一行时只写工序数据里的名称）。"""
+    """工序表那一行写成几行中文（工序表没有这一行时只写工序数据里的名称）；另加装夹的说明和转台角度。"""
     lines = [f"工序 {op['seq']} · 装夹 {s['id']} · {WP_TEXT.get(op['workpiece'], op['workpiece'])} · {op['name']}"]
+    angles = []
+    for st in s.get("steps", []):
+        o = st.get("orientation") or {}
+        if o.get("kind") == "rotary_axis" and "angle_deg" in o:
+            a = f"{o.get('axis', '')} {o['angle_deg']:g}°"
+            if a not in angles:
+                angles.append(a)
+    tail = [f"转台：{'、'.join(angles)}"] if angles else []
+    if s.get("note"):
+        tail.append(f"装夹说明：{s['note']}")
     if row is None:
-        lines.append("工序表里没有这一行")
-        return lines
+        return [*lines, "工序表里没有这一行", *tail]
     lines.append(f"设备：{row.get('workstation', '没写')}；夹具：{row.get('fixture', '没写')}")
     loc = "；".join(f"{METHOD_TEXT.get(x['method'], x['method'])} {'、'.join(map(_short, x['features']))}"
                    + ("（粗基准）" if x.get("rough") else "") for x in row.get("locating", []))
@@ -143,15 +172,16 @@ def header(row: Mapping | None, op: Mapping, s: Mapping) -> list[str]:
     if rz:
         grp: dict[str, list[str]] = {}          # 同一判定、同一占比的并成一组
         for r in rz:
-            key = STATUS_TEXT.get(r["status"], r["status"])
-            if r.get("ratio") is not None:
-                key += f"（定位误差下限占 {round(r['ratio'] * 100)}%）"
-            grp.setdefault(key, []).append(_short(r["char"]))
-        lines.append("做出的要求：" + "；".join(f"{k} {'、'.join(v)}" for k, v in grp.items()))
+            grp.setdefault(_realized(r), []).append(_short(r["char"]))
+        lines.append("做出的要求：" + "；".join(f"{'、'.join(v)} {k}" for k, v in grp.items()))
     al = row.get("allowance") or {}
     if al:
         lines.append("余量：" + "，".join(f"{STATUS_TEXT.get(k, k)} {v}" for k, v in sorted(al.items())))
-    return lines
+    return [*lines, *tail]
+
+
+def _centroid(pts: Sequence[Sequence[float]]) -> list[float]:
+    return [sum(p[i] for p in pts) / len(pts) for i in range(3)]
 
 
 def display(plan: Mapping, reqs: Mapping[str, Mapping], seq: int, sid: str,
@@ -160,15 +190,20 @@ def display(plan: Mapping, reqs: Mapping[str, Mapping], seq: int, sid: str,
     feats = feature_defs(plan, reqs)
     marks: list[dict] = []
     gaps: list[str] = []
+    notes: list[str] = []
 
-    def mark(role: str, tag: str, ref: str, note: str = "") -> None:
+    def mark(role: str, tag: str, ref: str, note: str = "", direction=None) -> None:
         sel = selectors(ref, feats)
         if not sel:
             gaps.append(f"{tag} {ref}：零件要求和辅助特征里都没有这个特征的几何条件，显示不了")
-        marks.append({"role": role, "tag": tag, "ref": ref, "name": _name(ref, feats), "selectors": sel, "note": note})
+        m = {"role": role, "tag": tag, "ref": ref, "name": _name(ref, feats), "selectors": sel, "note": note}
+        if direction is not None:
+            m["direction"] = list(direction)
+        marks.append(m)
 
     points: list[dict] = []
     axes: list[dict] = []
+    n_probe = 0
     for loc in s.get("locating", []):
         role = METHOD_ROLE.get(loc["method"])
         if role is None:
@@ -178,62 +213,71 @@ def display(plan: Mapping, reqs: Mapping[str, Mapping], seq: int, sid: str,
             role = "rough"
         for ref in loc["features"]:
             mark(role, loc["id"], ref, METHOD_TEXT.get(loc["method"], loc["method"]))
-        pts = []
-        for m in loc.get("measurements", []):
+        meas = loc.get("measurements", [])
+        for m in meas:
             for p in m.get("points_mm", []):
-                points.append({"role": "probe", "tag": f"P{len(pts) + 1}", "xyz": list(p), "feature": m["feature"],
+                n_probe += 1                      # 整个装夹连续编号
+                points.append({"role": "probe", "tag": f"P{n_probe}", "xyz": list(p), "feature": m["feature"],
                                "note": m.get("note", "")})
-                pts.append(list(p))
-        if loc.get("establishes") == "axis":
-            if len(pts) >= 2:      # 在机测量：过两测点
-                axes.append({"role": "probe_axis", "tag": loc["id"], "through": pts[:2],
+        if loc.get("establishes") != "axis":
+            continue
+        if meas:
+            groups = [m.get("points_mm", []) for m in meas]
+            if len(groups) != 2 or not all(groups):
+                gaps.append(f"{loc['id']}：测点 {len(groups)} 组，只画两组测点连成的轴线（与定位误差计算相同），这里不画")
+            else:                                 # 两组测点各自的重心连线，与 engine/process/locating.py 相同
+                axes.append({"role": "probe_axis", "tag": loc["id"], "through": [_centroid(g) for g in groups],
                              "directions": loc.get("directions", []), "from": "测点"})
-            else:                  # 找正：数据没有测点，画被找正要素（圆柱面）的轴线
-                cyl = [x for ref in loc["features"] for x in selectors(ref, feats) if x.get("surface") == "cylinder"]
-                if cyl and "axis_point" in cyl[0] and "axis_dir" in cyl[0]:
-                    p0, d = cyl[0]["axis_point"], cyl[0]["axis_dir"]
-                    axes.append({"role": "probe_axis", "tag": loc["id"],
-                                 "through": [list(p0), [p0[i] + d[i] for i in range(3)]],
-                                 "directions": loc.get("directions", []), "from": f"{loc['features'][0]} 圆柱面轴线"})
-    for k, c in enumerate(s.get("clamping", []), 1):
-        if not c.get("at"):
-            gaps.append(f"夹紧 {k}（{c['method']}）：数据没写夹在哪里，显示不了")
-        for ref in c.get("at", []):
-            mark("clamp", f"C{k}", ref, c["method"])
-    if s.get("clamping"):
-        gaps.append("夹紧方向：工序数据没有方向字段，只显示夹紧部位，不画方向")
-    n = 0
-    for a in s.get("aux_supports", []):
-        for p in a.get("points_mm", []):
-            n += 1
-            points.append({"role": "aux", "tag": f"S{n}", "xyz": list(p), "note": a.get("note", "")})
+        else:                                     # 找正：数据没有测点，画被找正要素（圆柱面）的名义轴线
+            cyl = [(ref, x) for ref in loc["features"] for x in selectors(ref, feats) if x.get("surface") == "cylinder"]
+            if cyl and "axis_point" in cyl[0][1] and "axis_dir" in cyl[0][1]:
+                ref, x = cyl[0]
+                p0, d = x["axis_point"], x["axis_dir"]
+                axes.append({"role": "probe_axis", "tag": loc["id"],
+                             "through": [list(p0), [p0[i] + d[i] for i in range(3)]],
+                             "directions": loc.get("directions", []), "from": f"{ref} 圆柱面名义轴线"})
+                notes.append(f"{loc['id']} 找正：轴线画的是零件要求里 {ref} 的名义轴线，不是实测")
+            else:
+                gaps.append(f"{loc['id']}：找正没有测点，被找正要素也没有圆柱面轴线，轴线不画")
+
+    def forces(kind: str, role_face: str, role_pt: str, items: Sequence[Mapping]) -> None:
+        """夹紧、辅助支承（schema 同一个 clamping 对象）：部位、点、方向，写了什么画什么。"""
+        n_pt = 0
+        for k, c in enumerate(items, 1):
+            tag = ("C" if kind == "夹紧" else "A") + str(k)
+            d = c.get("direction")
+            for ref in c.get("at", []):
+                mark(role_face, tag, ref, c["method"], d)
+            for p in c.get("points_mm", []):
+                n_pt += 1
+                pt = {"role": role_pt, "tag": f"S{n_pt}" if kind == "辅助支承" else f"{tag}.{n_pt}", "xyz": list(p),
+                      "note": c.get("note", "")}
+                if d is not None:
+                    pt["direction"] = list(d)
+                points.append(pt)
+            if not c.get("at") and not c.get("points_mm"):
+                gaps.append(f"{kind} {k}（{c['method']}）：数据没写部位也没写点，显示不了")
+            if d is None:
+                gaps.append(f"{kind} {k}：工序数据没填方向（direction），不画方向")
+
+    forces("夹紧", "clamp", "clamp_pt", s.get("clamping", []))
+    forces("辅助支承", "aux_face", "aux", s.get("aux_supports", []))
     made: dict[str, set] = {}
     for st in s.get("steps", []):
         for p in st.get("produces", []):
             made.setdefault(p["feature"], set()).add(p.get("state", ""))
+    if s.get("steps") and not made:
+        gaps.append("这次装夹各工步都没写做出哪个面（produces），做出的面显示不了")
     for ref in sorted(made):
         states = "、".join(STATE_TEXT.get(x, x) for x in sorted(made[ref]) if x)
         mark("made", "M", ref, states)
-
-    # 同一个面几个角色：按 ROLE_ORDER 取前面的；记下来给人看
-    owner: dict[tuple, dict] = {}
-    overlaps: list[str] = []
-    for m in sorted(marks, key=lambda m: ROLE_ORDER.index(m["role"])):
-        for sel in m["selectors"]:
-            key = (sel.get("surface"), tuple(round(c, 2) for c in sel["center"]))
-            o = owner.get(key)
-            if o is None:
-                owner[key] = m
-            elif o["role"] != m["role"]:
-                overlaps.append(f"{m['ref']}（{ROLE_TEXT[m['role']]}）与 {o['ref']}（{ROLE_TEXT[o['role']]}）有同一个面，按后者显示")
     row = None
     for r in sheet_rows or []:
         if r.get("op") == seq and r.get("setup") == sid:
             row = r
             break
     return {"op": seq, "setup": sid, "workpiece": op["workpiece"], "models": models_for(plan, op["workpiece"]),
-            "marks": marks, "points": points, "axes": axes, "header": header(row, op, s),
-            "gaps": gaps, "overlaps": sorted(set(overlaps))}
+            "marks": marks, "points": points, "axes": axes, "header": header(row, op, s), "gaps": gaps, "notes": notes}
 
 
 def load_bundle(plan_path) -> tuple[dict, dict, list, list[str]]:

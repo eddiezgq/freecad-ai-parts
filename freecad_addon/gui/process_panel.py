@@ -10,6 +10,7 @@ from __future__ import annotations
 from PySide import QtCore, QtWidgets
 
 from assist.i18n import tr as T
+from assist.i18n import tr_block
 from freecad_addon.core import process_view_doc as D
 
 
@@ -22,6 +23,7 @@ class ProcessPanel(QtWidgets.QDockWidget):
         self.rows: list = []
         self.steps: dict[str, str] = {}          # 工件 → STEP 路径
         self.pv = None
+        self.doc_name = None
         self.model_key = None
         body = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(body)
@@ -50,13 +52,15 @@ class ProcessPanel(QtWidgets.QDockWidget):
             if not path:
                 return
         self.plan, self.reqs, self.rows, notes = D.load_bundle(path)
+        self.steps, self.model_key = {}, None     # 换了工序数据：上一份指定的 STEP 不沿用
+        self._drop_model()
         self.choice.blockSignals(True)
         self.choice.clear()
         for s in D.setups(self.plan):
             self.choice.addItem(f"{s['op']} {s['setup']} · {D.WP_TEXT.get(s['workpiece'], s['workpiece'])} · {s['name']}",
                                 (s["op"], s["setup"]))
         self.choice.blockSignals(False)
-        self.status.setText("\n".join(notes))
+        self.status.setText(tr_block("\n".join(notes)))
         self.refresh()
 
     def pick_step(self, wid: str | None = None, path: str | None = None) -> None:
@@ -75,6 +79,15 @@ class ProcessPanel(QtWidgets.QDockWidget):
         self.model_key = None
         self.refresh()
 
+    def _drop_model(self) -> None:
+        """关掉上一次打开的模型文档（人已手动关掉的跳过）。"""
+        import FreeCAD as App
+
+        if self.pv is not None and self.doc_name in App.listDocuments():
+            self.pv.remove()
+            App.closeDocument(self.doc_name)
+        self.pv, self.doc_name, self.model_key = None, None, None
+
     def _model(self, models: list[str]):
         """打开（或沿用）这道工序要的模型；缺 STEP 返回 None。"""
         import FreeCAD as App
@@ -87,9 +100,8 @@ class ProcessPanel(QtWidgets.QDockWidget):
         if missing:
             return None, missing
         key = "+".join(self.steps[m] for m in models)
-        if key != self.model_key or self.pv is None:
-            if self.pv is not None:
-                self.pv.remove()
+        if key != self.model_key or self.pv is None or self.doc_name not in App.listDocuments():
+            self._drop_model()
             paths = [self.steps[m] for m in models]
             shape = M.load_assembly(paths)[0] if len(paths) > 1 else M.load_step(paths[0])
             doc = App.newDocument("Process")
@@ -100,7 +112,7 @@ class ProcessPanel(QtWidgets.QDockWidget):
             self.pv = ProcessView(view, obj, M.read_faces(shape))
             self.pv.alpha = 0.6
             view.fitAll()
-            self.model_key = key
+            self.doc_name, self.model_key = doc.Name, key
         return self.pv, []
 
     def refresh(self) -> None:
@@ -112,17 +124,18 @@ class ProcessPanel(QtWidgets.QDockWidget):
         pv, missing = self._model(disp["models"])
         if pv is None:
             lines.append("")
-            lines.append(T("要显示三维，先指定零件 STEP：") + "、".join(missing))
+            lines.append("要显示三维，先指定零件 STEP：" + "、".join(missing))
         else:
             pv.show(disp)
         roles = [r for r in D.ROLE_ORDER if (r in pv.painted if pv else any(m["role"] == r for m in disp["marks"]))]
-        roles += [r for r in ("aux", "probe") if any(p["role"] == r for p in disp["points"])]
+        roles += [r for r in ("clamp_pt", "aux", "probe") if any(p["role"] == r for p in disp["points"])]
         roles += ["probe_axis"] if disp["axes"] else []
-        lines += ["", T("图例：") + "；".join(D.ROLE_TEXT[r] for r in roles)]
-        notes = disp["gaps"] + disp["overlaps"] + (pv.unresolved if pv else [])
+        roles += ["arrow"] if pv and pv.n_arrows else []
+        lines += ["", "图例：" + "；".join(D.ROLE_TEXT[r] for r in roles)]
+        notes = disp["gaps"] + disp["notes"] + (pv.overlaps + pv.unresolved if pv else [])
         if notes:
-            lines += ["", T("显示不了 / 说明：")] + [f"- {n}" for n in notes]
-        self.text.setPlainText("\n".join(lines))
+            lines += ["", "显示不了 / 说明："] + [f"- {n}" for n in notes]
+        self.text.setPlainText(tr_block("\n".join(lines)))
 
 
 class ProcessViewCommand:
