@@ -93,6 +93,8 @@ def test_sheet_has_every_setup_and_operation(rec):
     assert got == want
     for op in plan["operations"]:
         assert f"| {op['seq']} |" in rec["sheet_md"]
+    r1020 = next(r for r in rec["sheet"]["rows"] if r["op"] == 1020)
+    assert sum(len(a) for a in r1020["aux_supports"]) == 4 and "辅助支承 4 处" in rec["sheet_md"]
     r = next(r for r in rec["sheet"]["rows"] if r["op"] == 1050)
     assert any(x["rough"] and x["features"] == ["u:arm_top"] for x in r["locating"])
 

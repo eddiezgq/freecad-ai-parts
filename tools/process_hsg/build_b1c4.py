@@ -234,7 +234,7 @@ def sheet(plan: dict, f7: dict, chain: dict) -> list[dict]:
             rows.append({"op": op["seq"], "workpiece": op["workpiece"], "name": op["name"], "workstation": op.get("workstation", ""),
                          "fixture": op.get("fixture", ""), "setup": s["id"], "locating": locs,
                          "clamping": [{"method": c["method"], "at": c.get("at", [])} for c in s.get("clamping", [])],
-                         "aux_supports": [a.get("at", []) for a in s.get("aux_supports", [])],
+                         "aux_supports": [a.get("points_mm", a.get("at", [])) for a in s.get("aux_supports", [])],
                          "produces": made, "toleranced_dims": dims, "dims_without_tol": no_tol, "realizes": f7rows,
                          "allowance": counts})
     return rows
