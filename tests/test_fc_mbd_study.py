@@ -1417,3 +1417,37 @@ def test_ui_drive_combo_does_not_push_friction_column_off(gui):
         assert combo.itemData(combo.count() - 1, QtCore.Qt.ToolTipRole) == combo.itemText(combo.count() - 1)
     finally:
         panel.close()
+
+
+def test_assembly_status_messages_translate_one_by_one(gui, monkeypatch):
+    """0.7.6 本机验查出：英文界面里，读装配体后状态栏的齿轮消息留着半截中文——几条消息拼成一句再翻，
+    消息里的“；”把句子拆开，对不上翻译表。逐条先翻再拼"""
+    import FreeCAD as App
+    import Part
+
+    from assist.i18n import has_cjk
+    from freecad_addon.core import mbd_study as ST
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    gear = ("齿轮“G1”换成传动比约束 G1：半径 20 / 40 mm，J1 → J2，传动比 -0.5（反向）；"
+            "效率在窗口的传动表里填，不填就是无损")
+    make = ST.make_model
+
+    def with_gear(*a, **k):
+        model, msgs = make(*a, **k)
+        return model, [*msgs, gear, gear]
+
+    monkeypatch.setenv("FAP_LANG", "en")
+    doc = _hinged_doc("status_en", Part.makeBox(240, 160, 6), [0, 1, 0])
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True
+        monkeypatch.setattr(ST, "make_model", with_gear)
+        assert panel.refresh_model() is True
+        text = panel.status.text()
+        assert not has_cjk(text), text
+        assert text.count("enter efficiencies in the Transmissions table") == 2, text
+        assert text.endswith("click “Compute”."), text
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)

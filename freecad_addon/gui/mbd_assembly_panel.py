@@ -846,8 +846,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self._fill_couplers()
         self._fill_flexparts()
         self.run_btn.setEnabled(True)
-        self.status.setText(f"装配体有 {len(self.model['bodies'])} 个运动零件、{len(self.model['joints'])} 个运动副。"
-                            + " ".join(msgs) + " 设好驱动和分析后点“计算”。")
+        # 0.7.6 本机验查出：几条消息拼成一整句再翻，含“；”的齿轮消息被“；”拆开、对不上表，英文界面留半截中文。逐条先翻再拼
+        self.status.setText(T(f"装配体有 {len(self.model['bodies'])} 个运动零件、{len(self.model['joints'])} 个运动副。")
+                            + "".join(" " + T(m) for m in msgs) + T(" 设好驱动和分析后点“计算”。"))
         return True
 
     # ------------------------------------------------------------ 2 计算
@@ -1603,7 +1604,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self._end_live()
         self.run_btn.setEnabled(True)
         if not out["ok"]:
-            self.status.setText("没有算出：" + "；".join(out["messages"]))
+            self.status.setText(T("没有算出：") + T("；").join(T(m) for m in out["messages"]))
             return
         self.model, self.data = out["model"], out["data"]
         self.verdict.setText("\n".join(ST.verdict(self.data)))
