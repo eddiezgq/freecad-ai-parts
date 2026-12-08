@@ -1,0 +1,6261 @@
+{
+ "format": "process-plan/1",
+ "product": {
+  "name": "WQ-LS 工业平缝机 机壳（上件、下件、合件）",
+  "item": "HSG-LS"
+ },
+ "units": "mm",
+ "source": {
+  "kind": "design_doc",
+  "ref": "问渠 42a09ee factory/digital/std/HSG-LS-{U,L,P}_process.yaml（GY-HSG-LS-U / L / P 版 A）",
+  "note": "工序号 = 件号（上 1、下 2、合 3）× 1000 + 问渠工序号，例如合件工序 70 写 3070"
+ },
+ "workpieces": [
+  {
+   "id": "u",
+   "name": "机壳上件 HSG-LS-U",
+   "kind": "part",
+   "requirements": {
+    "path": "examples/partreq/wqls_hsg_u.json",
+    "content_sha256": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
+   }
+  },
+  {
+   "id": "l",
+   "name": "机壳下件 HSG-LS-L",
+   "kind": "part",
+   "requirements": {
+    "path": "examples/partreq/wqls_hsg_l.json",
+    "content_sha256": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2"
+   }
+  },
+  {
+   "id": "p",
+   "name": "机壳合件 HSG-LS-P（上件 + 下件，配对）",
+   "kind": "assembly",
+   "requirements": {
+    "path": "examples/partreq/wqls_hsg_p.json",
+    "content_sha256": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367"
+   },
+   "parts": [
+    "u",
+    "l"
+   ]
+  }
+ ],
+ "aux_features": [
+  {
+   "id": "proc9",
+   "workpiece": "u",
+   "name": "工艺孔 2 × Ø9 H7（立柱脚；合箱后配铰成 1:50 锥销孔）",
+   "kind": "pattern",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      315.8,
+      6.999999999999999,
+      6.0
+     ],
+     "area_mm2": 339.29200658769764,
+     "axis_point": [
+      315.8,
+      7.0,
+      -17.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.5
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      380.2,
+      66.0,
+      6.0
+     ],
+     "area_mm2": 339.29200658769764,
+     "axis_point": [
+      380.2,
+      66.0,
+      -17.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.5
+    }
+   ],
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4 （x 315.8 / y 7.0 与 x 380.2 / y 66.0）；特性 C6"
+   }
+  },
+  {
+   "id": "m10",
+   "workpiece": "u",
+   "name": "立柱脚 4 × M10 螺孔（底孔 Ø8.5；工序 20 液压拉杆拉紧用、合箱用）",
+   "kind": "pattern",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      319.8,
+      -42.2,
+      11.5
+     ],
+     "area_mm2": 560.7742886657782,
+     "axis_point": [
+      319.8,
+      -42.2,
+      0.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.25
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      319.8,
+      96.2,
+      11.5
+     ],
+     "area_mm2": 560.7742886657782,
+     "axis_point": [
+      319.8,
+      96.2,
+      0.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.25
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      376.2,
+      -42.2,
+      11.5
+     ],
+     "area_mm2": 560.7742886657782,
+     "axis_point": [
+      376.2,
+      -42.2,
+      0.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.25
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      376.2,
+      96.2,
+      11.5
+     ],
+     "area_mm2": 560.7742886657782,
+     "axis_point": [
+      376.2,
+      96.2,
+      0.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.25
+    }
+   ],
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 7"
+   }
+  },
+  {
+   "id": "arm_top",
+   "workpiece": "u",
+   "name": "机臂顶面（铸面）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      189.3298965716573,
+      19.875841127270142,
+      252.9751046537773
+     ],
+     "area_mm2": 37621.36861095237,
+     "normal": [
+      -0.04362654624421941,
+      0.0,
+      0.9990479089927575
+     ],
+     "point": [
+      189.3298965716573,
+      19.875841127270142,
+      252.9751046537773
+     ]
+    }
+   ],
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 locate 第 2 条"
+   }
+  },
+  {
+   "id": "pin9",
+   "workpiece": "l",
+   "name": "立柱脚凸台的锥销底孔 2 × Ø9（与上件工艺孔对通，合件工序 70 配铰）",
+   "kind": "pattern",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      315.8,
+      7.0,
+      -8.0
+     ],
+     "area_mm2": 452.38934211693015,
+     "axis_point": [
+      315.8,
+      7.0,
+      -17.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.5
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      380.2,
+      66.0,
+      -8.0
+     ],
+     "area_mm2": 452.38934211693015,
+     "axis_point": [
+      380.2,
+      66.0,
+      -17.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 4.5
+    }
+   ],
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 1"
+   }
+  },
+  {
+   "id": "front",
+   "workpiece": "l",
+   "name": "前侧面（铸面）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      153.5,
+      -62.0,
+      -33.0
+     ],
+     "area_mm2": 28130.0,
+     "normal": [
+      0.0,
+      -1.0,
+      -0.0
+     ],
+     "point": [
+      153.5,
+      -62.0,
+      -33.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 locate 第 2 条"
+   }
+  },
+  {
+   "id": "left",
+   "workpiece": "l",
+   "name": "左端面（铸面）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -105.0,
+      28.11547257381197,
+      -33.292048459984144
+     ],
+     "area_mm2": 7493.422142910319,
+     "normal": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "point": [
+      -105.0,
+      28.11547257381197,
+      -33.292048459984144
+     ]
+    }
+   ],
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 locate 第 3 条"
+   }
+  },
+  {
+   "id": "flange",
+   "workpiece": "l",
+   "name": "底边法兰上面（压紧面）",
+   "kind": "plane",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      93.96604213869202,
+      -51.04478268581446,
+      -56.0
+     ],
+     "area_mm2": 4124.524341418396,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      93.96604213869202,
+      -51.04478268581446,
+      -56.0
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      53.17654737870516,
+      88.99503588044627,
+      -56.00000000000001
+     ],
+     "area_mm2": 5264.524341418396,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      53.17654737870516,
+      88.99503588044627,
+      -56.00000000000001
+     ]
+    }
+   ],
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 clamping“压在底边法兰上”"
+   }
+  }
+ ],
+ "blanks": [
+  {
+   "workpiece": "l",
+   "process": "casting",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml blank；孔径表"
+   },
+   "dims": [
+    {
+     "id": "lb_1",
+     "features": [
+      "p:hook"
+     ],
+     "kind": "diameter",
+     "state": "as_cast",
+     "nominal_mm": 9.0,
+     "upper_mm": 0.6,
+     "lower_mm": -0.6,
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 孔径表“旋梭轴孔（粗）”铸出一栏"
+     }
+    },
+    {
+     "id": "lb_2",
+     "features": [
+      "p:low#1"
+     ],
+     "kind": "diameter",
+     "state": "as_cast",
+     "nominal_mm": 27.0,
+     "upper_mm": 0.6,
+     "lower_mm": -0.6,
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 孔径表“下轴孔（粗）”铸出一栏"
+     }
+    },
+    {
+     "id": "lb_3",
+     "features": [
+      "p:low#2"
+     ],
+     "kind": "diameter",
+     "state": "as_cast",
+     "nominal_mm": 27.0,
+     "upper_mm": 0.6,
+     "lower_mm": -0.6,
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 孔径表“下轴孔（粗）”铸出一栏"
+     }
+    }
+   ]
+  },
+  {
+   "workpiece": "u",
+   "process": "casting",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml blank；孔径表"
+   },
+   "dims": [
+    {
+     "id": "ub_1",
+     "features": [
+      "p:spigot"
+     ],
+     "kind": "diameter",
+     "state": "as_cast",
+     "nominal_mm": 57.0,
+     "upper_mm": 0.6,
+     "lower_mm": -0.6,
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 孔径表“电机止口（外圆，粗）”铸出一栏"
+     }
+    },
+    {
+     "id": "ub_2",
+     "features": [
+      "p:shaft20"
+     ],
+     "kind": "diameter",
+     "state": "as_cast",
+     "nominal_mm": 16.0,
+     "upper_mm": 0.5,
+     "lower_mm": -0.5,
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 孔径表“轴过孔（粗）”铸出一栏"
+     }
+    }
+   ]
+  }
+ ],
+ "operations": [
+  {
+   "seq": 1010,
+   "workpiece": "u",
+   "name": "铣结合面 Face milling",
+   "kind": "machining",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-U-10（涨套式）",
+   "content": "工件倒放（接合面朝上）。粗基准：前后两个轴承孔的铸孔（两端锥面涨套，保证轴承孔余量均匀）＋机臂顶面一个可调支承限转。粗铣、半精铣接合面 C，留精铣余量 0.5；钻、扩、铰两个工艺孔 Ø9 H7，作为工序 20 粗加工“一面两销”的定位基准（合箱后它们配铰成锥销孔）；钻攻 4 × M10（装配用，也是卧加夹具拉紧工件用的螺孔：立柱脚的凸台在立柱里面，外面压不到）",
+   "setups": [
+    {
+     "id": "S1",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "expanding_mandrel",
+       "features": [
+        "p:b40",
+        "p:b32"
+       ],
+       "dof": 4,
+       "surface_state": "as_cast",
+       "note": "两端锥面涨套涨在前、后轴承孔的铸孔里（引用最终特征，铸态）",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 locate 第 1 条（mandrel，前后轴承孔铸孔）"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "adjustable_support",
+       "features": [
+        "u:arm_top"
+       ],
+       "dof": 1,
+       "surface_state": "as_cast",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 locate 第 2 条（support，机臂顶面）"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "两端锥面涨套（液压）",
+       "at": [
+        "p:b40",
+        "p:b32"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 clamp、clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "粗铣接合面 C（余量 3 → 1.0），三行",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:joint",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u10_1",
+         "features": [
+          "u:joint"
+         ],
+         "kind": "distance",
+         "state": "rough",
+         "nominal_mm": 201.0,
+         "from": [
+          "p:b40",
+          "p:b32"
+         ],
+         "planned_allowance": {
+          "value_mm": 2.0,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 1 “余量 3 → 1.0”"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 1",
+          "note": "公称按问渠自己的数推得：最终 200（特性 C4，对上轴两孔中心）+ 这一步留的量 1.0（工步 2 后 200.5 + 0.5）"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "半精铣接合面 C（留精铣余量 0.5，平面度 0.05）",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G09",
+         "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:joint",
+         "state": "semi_finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u10_2",
+         "features": [
+          "u:joint"
+         ],
+         "kind": "distance",
+         "state": "semi_finish",
+         "nominal_mm": 200.5,
+         "from": [
+          "p:b40",
+          "p:b32"
+         ],
+         "upper_mm": 0.5,
+         "lower_mm": -0.5,
+         "planned_allowance": {
+          "value_mm": 0.5,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 2 “留精铣余量 0.5”（从 1.0 到 0.5）"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 检验第 4 条“200.5 ± 0.5”"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "定心两个工艺孔、4 个 M10 孔",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T12",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 3"
+       }
+      },
+      {
+       "id": "W4",
+       "content": "钻两个工艺孔 Ø8.5 深 12（x 315.8 / y 7.0 与 x 380.2 / y 66.0）",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T08",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:proc9",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u10_3",
+         "features": [
+          "u:proc9#1"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 8.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 孔径表“工艺孔”第 1 行"
+         }
+        },
+        {
+         "id": "u10_4",
+         "features": [
+          "u:proc9#2"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 8.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 孔径表“工艺孔”第 1 行"
+         }
+        },
+        {
+         "id": "u10_5",
+         "features": [
+          "u:proc9#1"
+         ],
+         "kind": "depth",
+         "state": "rough",
+         "nominal_mm": 12,
+         "from": [
+          "u:joint"
+         ],
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4"
+         }
+        },
+        {
+         "id": "u10_6",
+         "features": [
+          "u:proc9#2"
+         ],
+         "kind": "depth",
+         "state": "rough",
+         "nominal_mm": 12,
+         "from": [
+          "u:joint"
+         ],
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4"
+         }
+        },
+        {
+         "id": "u10_7",
+         "features": [
+          "u:proc9#1"
+         ],
+         "kind": "position",
+         "state": "rough",
+         "nominal_mm": 315.8,
+         "axis": "x",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4"
+         }
+        },
+        {
+         "id": "u10_8",
+         "features": [
+          "u:proc9#1"
+         ],
+         "kind": "position",
+         "state": "rough",
+         "nominal_mm": 7.0,
+         "axis": "y",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4"
+         }
+        },
+        {
+         "id": "u10_9",
+         "features": [
+          "u:proc9#2"
+         ],
+         "kind": "position",
+         "state": "rough",
+         "nominal_mm": 380.2,
+         "axis": "x",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4"
+         }
+        },
+        {
+         "id": "u10_10",
+         "features": [
+          "u:proc9#2"
+         ],
+         "kind": "position",
+         "state": "rough",
+         "nominal_mm": 66.0,
+         "axis": "y",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 4"
+       }
+      },
+      {
+       "id": "W5",
+       "content": "扩工艺孔 Ø8.5 → Ø8.85、铰 Ø9 H7",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T08",
+       "gauges": [
+        {
+         "id": "G04",
+         "name": "Ø12 H7、Ø10 H7、Ø9 H7 塞规（通端 / 止端）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:proc9",
+         "state": "finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u10_11",
+         "features": [
+          "u:proc9#1"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 8.85,
+         "upper_mm": 0.022,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 孔径表“工艺孔”第 2 行"
+         }
+        },
+        {
+         "id": "u10_12",
+         "features": [
+          "u:proc9#2"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 8.85,
+         "upper_mm": 0.022,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 孔径表“工艺孔”第 2 行"
+         }
+        },
+        {
+         "id": "u10_13",
+         "features": [
+          "u:proc9#1"
+         ],
+         "kind": "diameter",
+         "state": "finish",
+         "nominal_mm": 9.0,
+         "upper_mm": 0.015,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 孔径表“工艺孔”第 3 行；特性 C6"
+         }
+        },
+        {
+         "id": "u10_14",
+         "features": [
+          "u:proc9#2"
+         ],
+         "kind": "diameter",
+         "state": "finish",
+         "nominal_mm": 9.0,
+         "upper_mm": 0.015,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 孔径表“工艺孔”第 3 行；特性 C6"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 5"
+       }
+      },
+      {
+       "id": "W6",
+       "content": "钻 4 × Ø8.5 深 22",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T09",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:m10",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u10_15",
+         "features": [
+          "u:m10#1"
+         ],
+         "kind": "depth",
+         "state": "rough",
+         "nominal_mm": 22,
+         "from": [
+          "u:joint"
+         ],
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 6"
+         }
+        },
+        {
+         "id": "u10_16",
+         "features": [
+          "u:m10#2"
+         ],
+         "kind": "depth",
+         "state": "rough",
+         "nominal_mm": 22,
+         "from": [
+          "u:joint"
+         ],
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 6"
+         }
+        },
+        {
+         "id": "u10_17",
+         "features": [
+          "u:m10#3"
+         ],
+         "kind": "depth",
+         "state": "rough",
+         "nominal_mm": 22,
+         "from": [
+          "u:joint"
+         ],
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 6"
+         }
+        },
+        {
+         "id": "u10_18",
+         "features": [
+          "u:m10#4"
+         ],
+         "kind": "depth",
+         "state": "rough",
+         "nominal_mm": 22,
+         "from": [
+          "u:joint"
+         ],
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 6"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 6"
+       }
+      },
+      {
+       "id": "W7",
+       "content": "攻 4 × M10-6H 深 18（刚性攻丝）：工序 20 卧加夹具的液压拉杆拧进这 4 个孔，合箱时也用它们",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T09",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M10-6H"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:m10",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "u:C7"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 工步 7"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G09",
+       "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 10,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 检验第 1 条：接合面 C 平面度 0.05（半精铣后）（G09，首件、每 10 件）"
+     },
+     "items": [
+      {
+       "text": "接合面 C 平面度 0.05（半精铣后）",
+       "features": [
+        "u:joint"
+       ]
+      }
+     ]
+    },
+    {
+     "method": "plug_gauge",
+     "gauges": [
+      {
+       "id": "G04",
+       "name": "Ø12 H7、Ø10 H7、Ø9 H7 塞规（通端 / 止端）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 检验第 2 条：工艺孔 Ø9 H7（C6）（G04，每件）"
+     },
+     "dims": [
+      "u10_13",
+      "u10_14"
+     ]
+    },
+    {
+     "method": "thread_gauge",
+     "gauges": [
+      {
+       "id": "G06",
+       "name": "螺纹塞规 M10-6H"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 检验第 3 条：M10-6H（C7）（G06，每件）"
+     },
+     "characteristics": [
+      "u:C7"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10 检验第 4 条：C 面到两轴承孔铸孔中心的距离（余量均匀）200.5 ± 0.5（G01，首件）"
+     },
+     "dims": [
+      "u10_2"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-U 工序 10",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 10"
+   }
+  },
+  {
+   "seq": 1020,
+   "workpiece": "u",
+   "name": "镗轴承孔 Bearing-bore boring",
+   "kind": "machining",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-U-20（一面两销，带辅助支承）",
+   "content": "一面两销定位（接合面 C ＋ 两工艺孔），夹具抬高 160 让出机头下方空间。B 180° 钻轴过孔、粗铣电机座端面和止口外圆；B 0° 粗铣面板口端面，同轴镗杆（带导向套）粗镗前、后轴承孔，再换中孔镗杆粗镗中间轴套孔（G8.0 F 版）；直角铣头从下方钻针杆孔 Ø11.5。各面单边留 0.5，合箱后在合件工序 70 精加工。装夹顺序：一面两销定位 → 4 个拉缸拉紧 → 4 个辅助支承伸出（弹簧推力 ≤ 10 N）、液压锁紧，顶面支承的回转臂转到工作位、插定位销；卸件反过来",
+   "setups": [
+    {
+     "id": "S1",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "u:joint"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 locate 第 1 条（plane，接合面 C）"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "round_pin",
+       "features": [
+        "u:proc9#1"
+       ],
+       "dof": 2,
+       "note": "哪个孔是“工艺孔 1”照问渠 g5_precision.py PINS[0] = (315.8, 7.0)",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 locate 第 2 条（pin，工艺孔 1）"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "diamond_pin",
+       "features": [
+        "u:proc9#2"
+       ],
+       "dof": 1,
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 locate 第 3 条（pin_diamond，工艺孔 2）"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "4 个液压拉缸，拉杆拧进立柱脚 4 个 M10 螺孔，拉紧在正下方的 4 个支承钉上",
+       "at": [
+        "u:m10"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 clamp、clamping"
+       }
+      }
+     ],
+     "aux_supports": [
+      {
+       "method": "液压浮动辅助支承（拉紧后伸出、锁紧，只撑不定位；弹簧推力 ≤ 10 N）",
+       "points_mm": [
+        [
+         -25,
+         52,
+         46
+        ],
+        [
+         25,
+         52,
+         46
+        ],
+        [
+         -20,
+         70,
+         190
+        ],
+        [
+         -20,
+         -28,
+         258
+        ]
+       ],
+       "note": "机头底面 2 点（往上撑）、后侧面 1 点（往前撑）、顶面 1 点（往下撑）",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee tools/wqls/g5_precision.py fixture_upper aux.supports"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "B 180°（电机端）：粗镗轴过孔 Ø16（铸出）→ Ø18，深 40",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 1 原文的转台角度"
+        }
+       },
+       "tool": "T14",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:shaft20",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u20_1",
+         "features": [
+          "p:shaft20"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 18.0,
+         "upper_mm": 0.2,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 孔径表“轴过孔（粗）”"
+         }
+        },
+        {
+         "id": "u20_2",
+         "features": [
+          "p:shaft20"
+         ],
+         "kind": "depth",
+         "state": "rough",
+         "nominal_mm": 40,
+         "from": [
+          "p:flange"
+         ],
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 1"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "B 180°：粗铣电机座端面（余量 3 → 0.5）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 2 原文的转台角度"
+        }
+       },
+       "tool": "T02",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:flange",
+         "state": "rough"
+        }
+       ],
+       "note": "原文“余量 3 → 0.5”（单边）",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "B 180°：圆弧插补粗铣电机止口外圆 Ø57 → Ø53.0（0/−0.1），两圈",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 3 原文的转台角度"
+        }
+       },
+       "tool": "T05",
+       "gauges": [
+        {
+         "id": "G05",
+         "name": "外径千分尺 50–75 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:spigot",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u20_3",
+         "features": [
+          "p:spigot"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 53.0,
+         "upper_mm": 0.0,
+         "lower_mm": -0.1,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 3"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 3"
+       }
+      },
+      {
+       "id": "W4",
+       "content": "B 0°（机头端）：粗铣面板口端面（余量 3 → 0.5）。走刀方向选得使切削合力把机头压向底面和后侧的支承",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 4 原文的转台角度"
+        }
+       },
+       "tool": "T02",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:panel",
+         "state": "rough"
+        }
+       ],
+       "note": "原文“余量 3 → 0.5”（单边）",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 4"
+       }
+      },
+      {
+       "id": "W5",
+       "content": "B 0°：翻上导向套支架；同轴粗镗杆从机头端伸入，前、后轴承孔两孔一刀粗镗到 Ø39.0、Ø31.0（+0.1/0）；换中孔粗镗杆粗镗中间轴套孔 Ø34.0；镗完支架翻下",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 5 原文的转台角度"
+        }
+       },
+       "tool": "T03",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 18–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:b40",
+         "state": "rough"
+        },
+        {
+         "feature": "p:b32",
+         "state": "rough"
+        },
+        {
+         "feature": "p:b35",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u20_4",
+         "features": [
+          "p:b40"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 39.0,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 5"
+         }
+        },
+        {
+         "id": "u20_5",
+         "features": [
+          "p:b32"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 31.0,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 5"
+         }
+        },
+        {
+         "id": "u20_6",
+         "features": [
+          "p:b35"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 34.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 5",
+          "note": "原文只写“中间轴套孔 Ø34.0”，没写公差，不补"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 5"
+       }
+      },
+      {
+       "id": "W6",
+       "content": "装直角铣头，从机头下方钻针杆孔 Ø9.5，一次钻通上、下两个导套座；再用 Ø11.5 把下导套座钻到 z 76（G8.0：上导套孔改 Ø10）（往上的轴向力约 0.9 kN 由顶面支承承受）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T06",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:needle_up",
+         "state": "rough"
+        },
+        {
+         "feature": "u:needle_lo",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u20_7",
+         "features": [
+          "u:needle_up"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 9.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 孔径表“针杆上导套孔（G8.0）”第 1 行"
+         }
+        },
+        {
+         "id": "u20_8",
+         "features": [
+          "u:needle_lo"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 11.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 孔径表“针杆下导套孔”第 1 行"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 6"
+       }
+      },
+      {
+       "id": "W7",
+       "content": "直角铣头：锪针杆孔下端沉孔 Ø20 深 4（上止点时针夹连紧针螺钉头、线钩进去 3.5；G8.0 第 7 步由 Ø14 改）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T06",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 7"
+       }
+      },
+      {
+       "id": "W8",
+       "content": "直角铣头：钻压脚杆孔 Ø11.5（x −16、y 6），一次钻通上、下两个导套座（G4.7）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T06",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–300 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:presser",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u20_9",
+         "features": [
+          "u:presser#1"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 11.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 孔径表“压脚杆孔”第 1 行"
+         }
+        },
+        {
+         "id": "u20_10",
+         "features": [
+          "u:presser#2"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 11.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 孔径表“压脚杆孔”第 1 行"
+         }
+        },
+        {
+         "id": "u20_11",
+         "features": [
+          "u:presser#1"
+         ],
+         "kind": "position",
+         "state": "rough",
+         "nominal_mm": -16,
+         "axis": "x",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 8"
+         }
+        },
+        {
+         "id": "u20_12",
+         "features": [
+          "u:presser#1"
+         ],
+         "kind": "position",
+         "state": "rough",
+         "nominal_mm": 6,
+         "axis": "y",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 8"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 8"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G03",
+       "name": "内径千分表 18–35 mm（0.001）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 检验第 1 条：两轴承孔 Ø34.0、Ø31.0（+0.1/0）（C5）（G03，首件、每 5 件）"
+     },
+     "dims": [
+      "u20_4",
+      "u20_5",
+      "u20_6"
+     ]
+    },
+    {
+     "method": "micrometer",
+     "gauges": [
+      {
+       "id": "G05",
+       "name": "外径千分尺 50–75 mm（0.001）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 检验第 2 条：止口 Ø53.0（0/−0.1）（G05，首件、每 5 件）"
+     },
+     "dims": [
+      "u20_3"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-U 工序 20",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20"
+   }
+  },
+  {
+   "seq": 1040,
+   "workpiece": "u",
+   "name": "时效 Stress relieving",
+   "kind": "heat_treatment",
+   "workstation": "热处理炉 HT-01",
+   "content": "第二次去应力退火（与下件同炉）：≤ 200 ℃ 装炉，≤ 80 ℃/h 升到 550 ± 10 ℃，保温 2 h，≤ 40 ℃/h 随炉冷到 200 ℃ 以下出炉。粗加工后的残余应力在这里释放，变形在精铣接合面、精铰针杆孔和合件精加工时切掉",
+   "inspect": [
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "name": "炉温记录仪"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 1,
+      "unit": "furnace_load"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 40 检验第 1 条：炉温曲线记录（550 ± 10 ℃、保温 2 h）（炉温记录仪，每炉）"
+     },
+     "items": [
+      {
+       "text": "炉温曲线记录（550 ± 10 ℃、保温 2 h）"
+      }
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-U 工序 40",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 40"
+   }
+  },
+  {
+   "seq": 1050,
+   "workpiece": "u",
+   "name": "铣结合面 Face milling",
+   "kind": "machining",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-U-50（涨芯轴式）",
+   "content": "工件倒放（接合面 C 朝上；机头底面也朝上，比 C 低 46）。以粗镗后的两个轴承孔定位（两端涨芯轴）＋机臂顶面限转：精铣接合面 C，C 到上轴两孔（粗镗）中心 200 ± 0.1、平面度 0.02；同一次装夹，立式主轴从上面扩、铰针杆两孔（上 Ø10 H7 一次铰通，下 Ø12 H7），针杆孔对 C 的垂直度 0.02/100 由机床保证。合箱后进不去刀，所以针杆孔在这里精加工（见细则 G5.2 偏差 1）；合件工序 70 先测出针杆孔的实际轴线，再以它为基准精镗旋梭轴孔和上轴两孔",
+   "setups": [
+    {
+     "id": "S1",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "expanding_mandrel",
+       "features": [
+        "p:b40",
+        "p:b32"
+       ],
+       "dof": 4,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 locate 第 1 条（mandrel，两轴承孔粗镗后）"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "adjustable_support",
+       "features": [
+        "u:arm_top"
+       ],
+       "dof": 1,
+       "surface_state": "as_cast",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 locate 第 2 条（support，机臂顶面）"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "两端液压涨芯轴",
+       "at": [
+        "p:b40",
+        "p:b32"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "精铣接合面 C（0.5），平面度 0.02、Ra 1.6（修光刃刀片）",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G09",
+         "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:joint",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "u:C1",
+        "u:C2"
+       ],
+       "process_dims": [
+        {
+         "id": "u50_1",
+         "features": [
+          "u:joint"
+         ],
+         "kind": "distance",
+         "state": "finish",
+         "nominal_mm": 200,
+         "from": [
+          "p:b40",
+          "p:b32"
+         ],
+         "upper_mm": 0.1,
+         "lower_mm": -0.1,
+         "planned_allowance": {
+          "value_mm": 0.5,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 工步 1"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 检验第 4 条；特性 C4"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "扩针杆孔 Ø9.5 → Ø9.85、铰 Ø10 H7，从下面穿过下导套座一次铰到上导套座顶 z 182（G8.0）",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T42",
+       "gauges": [
+        {
+         "id": "G04",
+         "name": "Ø12 H7、Ø10 H7、Ø9 H7 塞规（通端 / 止端）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:needle_up",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "u:C4"
+       ],
+       "process_dims": [
+        {
+         "id": "u50_2",
+         "features": [
+          "u:needle_up"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 9.85,
+         "upper_mm": 0.022,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 孔径表“针杆上导套孔（G8.0）”第 2 行"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "扩下导套孔 Ø11.5 → Ø11.85、铰 Ø12 H7（z 46…76）；与上孔同一次装夹，同轴由机床保证",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T15",
+       "gauges": [
+        {
+         "id": "G04",
+         "name": "Ø12 H7、Ø10 H7、Ø9 H7 塞规（通端 / 止端）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:needle_lo",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "u:C3",
+        "u:C5",
+        "u:C6"
+       ],
+       "process_dims": [
+        {
+         "id": "u50_3",
+         "features": [
+          "u:needle_lo"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 11.85,
+         "upper_mm": 0.027,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 孔径表“针杆下导套孔”第 2 行"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 工步 3"
+       }
+      },
+      {
+       "id": "W4",
+       "content": "扩压脚杆孔 Ø11.5 → Ø11.85（同一把刀，两孔一次扩通）（G4.7）",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T15",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 18–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:presser",
+         "state": "semi_finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "u50_4",
+         "features": [
+          "u:presser#1"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 11.85,
+         "upper_mm": 0.027,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 孔径表“压脚杆孔”第 2 行"
+         }
+        },
+        {
+         "id": "u50_5",
+         "features": [
+          "u:presser#2"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 11.85,
+         "upper_mm": 0.027,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 孔径表“压脚杆孔”第 2 行"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 工步 4"
+       }
+      },
+      {
+       "id": "W5",
+       "content": "铰压脚杆孔 Ø12 H7，上下两孔一次铰通；和针杆孔同一次装夹，平行度 0.03/100 由机床保证",
+       "datums": [
+        "L1",
+        "L2"
+       ],
+       "tool": "T15",
+       "gauges": [
+        {
+         "id": "G04",
+         "name": "Ø12 H7、Ø10 H7、Ø9 H7 塞规（通端 / 止端）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:presser",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "u:C9",
+        "u:C10",
+        "u:C11"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 工步 5"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G09",
+       "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 检验第 1 条：C 面平面度 0.02（C1）（G09，每件）"
+     },
+     "characteristics": [
+      "u:C1",
+      "u:C2"
+     ]
+    },
+    {
+     "method": "plug_gauge",
+     "gauges": [
+      {
+       "id": "G04",
+       "name": "Ø12 H7、Ø10 H7、Ø9 H7 塞规（通端 / 止端）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 检验第 2 条：针杆孔 Ø12 H7、Ø10 H7（C2）（G04，每件）"
+     },
+     "characteristics": [
+      "u:C3",
+      "u:C4",
+      "u:C5"
+     ]
+    },
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G13",
+       "name": "针杆孔垂直度检具：阶梯检棒 Ø12 h5 / Ø10 h5 × 260 插进两孔（G8.0），接合面 C 贴在平板上，杠杆千分表测检棒母线"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 检验第 3 条：针杆孔对 C 垂直度 0.02/100（C3）（G13，首件、每 5 件）"
+     },
+     "characteristics": [
+      "u:C6"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50 检验第 4 条：C 到上轴两孔（粗镗）中心 200 ± 0.1（C4）（G01，首件）"
+     },
+     "dims": [
+      "u50_1"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-U 工序 50",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 50"
+   }
+  },
+  {
+   "seq": 1060,
+   "workpiece": "u",
+   "name": "零件检验 Part inspection",
+   "kind": "inspection",
+   "workstation": "检验站 QC-01",
+   "content": "上件到合箱之前的检验：接合面 C、针杆孔、工艺孔、M10；首件加 X 光与解剖（见铸造工艺第七节）。成品的孔系在合件（WQLS-HSG-P）上检验",
+   "inspect": [
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 1 条：C1（G01，每件）"
+     },
+     "characteristics": [
+      "u:C1",
+      "u:C2"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 2 条：C2（G01，每件）"
+     },
+     "characteristics": [
+      "u:C3",
+      "u:C4",
+      "u:C5"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 3 条：C3（G01，每件）"
+     },
+     "characteristics": [
+      "u:C6"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 4 条：C4（G01，每 5 件）"
+     },
+     "dims": [
+      "u50_1"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 5 条：C5（G01，每 5 件）"
+     },
+     "dims": [
+      "u20_4",
+      "u20_5",
+      "u20_6"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 6 条：C6（G01，每 5 件）"
+     },
+     "dims": [
+      "u10_13",
+      "u10_14"
+     ]
+    },
+    {
+     "method": "thread_gauge",
+     "gauges": [
+      {
+       "id": "G06",
+       "name": "螺纹塞规 M10-6H"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 7 条：C7（G06，每 5 件）"
+     },
+     "characteristics": [
+      "u:C7"
+     ]
+    },
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G10",
+       "name": "布氏硬度计"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 8 条：C8（G10，每 5 件）"
+     },
+     "characteristics": [
+      "u:C8"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 9 条：C9（G01，每件）"
+     },
+     "characteristics": [
+      "u:C9",
+      "u:C10"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60 检验第 10 条：C10（G01，每 5 件）"
+     },
+     "characteristics": [
+      "u:C11"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-U 工序 60；三坐标测量夹具（一面两销：接合面 C、两工艺孔）",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 60"
+   }
+  },
+  {
+   "seq": 2010,
+   "workpiece": "l",
+   "name": "铣结合面 Face milling",
+   "kind": "machining",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-L-10",
+   "content": "工件倒放（顶面朝下）。粗基准：机座顶面铸面三点＋前侧面两点＋左端面一点。粗、半精铣底面 A（余量 3 → 0.3）；在底边法兰上钻、扩、铰两个工艺孔 Ø10 H7（对角）——它们和 A 面是以后各道（直到合件精加工）的统一基准",
+   "setups": [
+    {
+     "id": "S1",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "point_supports",
+       "features": [
+        "l:top"
+       ],
+       "dof": 3,
+       "surface_state": "as_cast",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 locate 第 1 条（机座顶面铸面三点）"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "point_supports",
+       "features": [
+        "l:front"
+       ],
+       "dof": 2,
+       "surface_state": "as_cast",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 locate 第 2 条（前侧面两点）"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "point_supports",
+       "features": [
+        "l:left"
+       ],
+       "dof": 1,
+       "surface_state": "as_cast",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 locate 第 3 条（左端面一点）"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "手动压板 4 点压在底边法兰上",
+       "at": [
+        "l:flange"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "粗铣底面 A（3 → 0.8）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–600 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:bottom",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "l10_1",
+         "features": [
+          "l:bottom"
+         ],
+         "kind": "distance",
+         "state": "rough",
+         "nominal_mm": 66.8,
+         "from": [
+          "l:top"
+         ],
+         "planned_allowance": {
+          "value_mm": 2.2,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 1 “3 → 0.8”"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 1",
+          "note": "高度链公称按问渠自己的数推得：最终 62（特性 C3）+ 顶面还留的量 + 底面还留的量（顶面“4 → 0.5”、底面“3 → 0.8 → 0.3”）：62 + 4 + 0.8"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "半精铣底面 A（留 0.3），平面度 0.05",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G09",
+         "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:bottom",
+         "state": "semi_finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "l10_2",
+         "features": [
+          "l:bottom"
+         ],
+         "kind": "distance",
+         "state": "semi_finish",
+         "nominal_mm": 66.3,
+         "from": [
+          "l:top"
+         ],
+         "planned_allowance": {
+          "value_mm": 0.5,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2 “留 0.3”（从 0.8 到 0.3）"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2",
+          "note": "高度链公称按问渠自己的数推得：最终 62（特性 C3）+ 顶面还留的量 + 底面还留的量（顶面“4 → 0.5”、底面“3 → 0.8 → 0.3”）：62 + 4 + 0.3"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "定心、钻、扩、铰两个工艺孔 Ø10 H7（底边法兰对角，中心距 507.9 ± 0.02）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T03",
+       "gauges": [
+        {
+         "id": "G04",
+         "name": "Ø10 H7 塞规（通端 / 止端）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:proc",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "l:C11",
+        "l:C12"
+       ],
+       "process_dims": [
+        {
+         "id": "l10_3",
+         "features": [
+          "l:proc#1"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 9.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 孔径表“工艺孔”第 1 行"
+         }
+        },
+        {
+         "id": "l10_4",
+         "features": [
+          "l:proc#2"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 9.5,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 孔径表“工艺孔”第 1 行"
+         }
+        },
+        {
+         "id": "l10_5",
+         "features": [
+          "l:proc#1"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 9.85,
+         "upper_mm": 0.022,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 孔径表“工艺孔”第 2 行"
+         }
+        },
+        {
+         "id": "l10_6",
+         "features": [
+          "l:proc#2"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 9.85,
+         "upper_mm": 0.022,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 孔径表“工艺孔”第 2 行"
+         }
+        },
+        {
+         "id": "l10_7",
+         "features": [
+          "l:proc#2"
+         ],
+         "kind": "distance",
+         "state": "finish",
+         "nominal_mm": 507.9,
+         "from": [
+          "l:proc#1"
+         ],
+         "upper_mm": 0.02,
+         "lower_mm": -0.02,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 3",
+          "note": "与模型 507.856 对不上，见零件要求的待定项"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 3"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G09",
+       "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 10,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 检验第 1 条：底面 A 平面度 0.05（G09，首件、每 10 件）"
+     },
+     "items": [
+      {
+       "text": "底面 A 平面度 0.05",
+       "features": [
+        "l:bottom"
+       ]
+      }
+     ]
+    },
+    {
+     "method": "plug_gauge",
+     "gauges": [
+      {
+       "id": "G04",
+       "name": "Ø10 H7 塞规（通端 / 止端）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 检验第 2 条：工艺孔 Ø10 H7（C6）（G04，每件）"
+     },
+     "characteristics": [
+      "l:C11",
+      "l:C12"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-L 工序 10",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10"
+   }
+  },
+  {
+   "seq": 2020,
+   "workpiece": "l",
+   "name": "铣结合面 Face milling",
+   "kind": "machining",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-L-20（一面两销，与工序 50 共用）",
+   "content": "一面两销（底面 A ＋ 两工艺孔）。粗铣机座顶面（余量 4 → 0.5）；钻 4 × Ø11 螺钉过孔，反锪 Ø18",
+   "setups": [
+    {
+     "id": "S1",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "l:bottom"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 datum“底面 A、两工艺孔（精基准）”"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "round_pin",
+       "features": [
+        "l:proc#1"
+       ],
+       "dof": 2,
+       "note": "问渠只写“两工艺孔”，没写哪种销；按一面两销的通常写法记圆柱销 + 削边销（待定项 Q4），没有元件参数，定位误差判不了",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 datum"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "diamond_pin",
+       "features": [
+        "l:proc#2"
+       ],
+       "dof": 1,
+       "note": "问渠只写“两工艺孔”，没写哪种销；按一面两销的通常写法记圆柱销 + 削边销（待定项 Q4），没有元件参数，定位误差判不了",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 datum"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "液压 4 点",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "粗铣机座顶面（4 → 0.5），两刀",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–600 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:top",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "l20_1",
+         "features": [
+          "l:top"
+         ],
+         "kind": "distance",
+         "state": "rough",
+         "nominal_mm": 62.5,
+         "from": [
+          "l:bottom"
+         ],
+         "upper_mm": 0.1,
+         "lower_mm": -0.1,
+         "planned_allowance": {
+          "value_mm": 3.5,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 工步 1 “4 → 0.5”"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 检验第 1 条“顶面到 A 62.5 ± 0.1”"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "定心、钻 4 × Ø11 通孔，反锪 Ø18 深 1.5",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T04",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–600 mm（0.02）"
+        }
+       ],
+       "realizes": [
+        "l:C13"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 工步 2"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "caliper",
+     "gauges": [
+      {
+       "id": "G08",
+       "name": "游标卡尺 0–600 mm（0.02）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 10,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20 检验第 1 条：顶面到 A 62.5 ± 0.1（G08，首件、每 10 件）"
+     },
+     "dims": [
+      "l20_1"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-L 工序 20",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 20"
+   }
+  },
+  {
+   "seq": 2030,
+   "workpiece": "l",
+   "name": "镗轴承孔 Bearing-bore boring",
+   "kind": "machining",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-P-70（合件精加工夹具，这里只装下件）",
+   "content": "下件单独装在合件夹具 FX-HSG-P-70 上（底面 A ＋ 两工艺孔，与合件精加工同一基准）。B 0°：螺旋插补铣出左端壁两个 Ø20 过孔（旋梭轴孔、下轴的镗杆导向柱从这里过；铸件上是实心的）；阶梯镗杆粗镗旋梭轴孔 Ø9（铸出）→ Ø13.0。B 180°：下轴粗镗杆从右端壁 Ø34 孔伸进去，经两道横筋的 Ø34 孔，尾部导向柱穿过左端壁 Ø20 孔进左支架的导向套，两孔一刀粗镗 Ø27 → Ø31.0。单边留 0.5",
+   "setups": [
+    {
+     "id": "S1",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "l:bottom"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 locate 第 1 条"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "expanding_pin",
+       "features": [
+        "l:proc#1"
+       ],
+       "dof": 2,
+       "note": "哪个孔装圆柱涨销照问渠 g5_precision.py LOWER_PINS[0] = (−94.4, −30)",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 locate 第 2 条（圆柱涨销）"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "diamond_expanding_pin",
+       "features": [
+        "l:proc#2"
+       ],
+       "dof": 1,
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 locate 第 3 条（削边涨销）"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "4 个液压回转压板压在机座顶面四角（正对支承钉）",
+       "at": [
+        "l:top"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "B 0°：螺旋插补铣左端壁 2 × Ø20 过孔（壁厚约 6）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 1 原文的转台角度"
+        }
+       },
+       "tool": "T02",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–600 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:wall20",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "l:C16"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "B 0°：阶梯粗镗杆粗镗旋梭轴孔 Ø9 → Ø13.0（+0.1/0），长 42",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 2 原文的转台角度"
+        }
+       },
+       "tool": "T10",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:hook",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "l30_1",
+         "features": [
+          "p:hook"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 13.0,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 2"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "B 180°：翻上左支架；下轴粗镗杆两孔一刀粗镗 Ø27 → Ø31.0（+0.1/0）（进刀时主轴定向、刀尖朝上，抬高 1 mm 穿过右端壁和横筋孔）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 3 原文的转台角度"
+        }
+       },
+       "tool": "T09",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:low",
+         "state": "rough"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "l30_2",
+         "features": [
+          "p:low#1"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 31.0,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 3"
+         }
+        },
+        {
+         "id": "l30_3",
+         "features": [
+          "p:low#2"
+         ],
+         "kind": "diameter",
+         "state": "rough",
+         "nominal_mm": 31.0,
+         "upper_mm": 0.1,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 3"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 工步 3"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G03",
+       "name": "内径千分表 10–35 mm（0.001）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30 检验第 1 条：下轴两孔 Ø31.0、旋梭轴孔 Ø13.0（C9）（G03，首件、每 5 件）"
+     },
+     "dims": [
+      "l30_1",
+      "l30_2",
+      "l30_3"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-L 工序 30",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 30"
+   }
+  },
+  {
+   "seq": 2040,
+   "workpiece": "l",
+   "name": "时效 Stress relieving",
+   "kind": "heat_treatment",
+   "workstation": "热处理炉 HT-01",
+   "content": "第二次去应力退火（与上件同炉，规范同上件工序 40）",
+   "inspect": [
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "name": "炉温记录仪"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 1,
+      "unit": "furnace_load"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 40 检验第 1 条：炉温曲线记录（炉温记录仪，每炉）"
+     },
+     "items": [
+      {
+       "text": "炉温曲线记录"
+      }
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-L 工序 40",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 40"
+   }
+  },
+  {
+   "seq": 2050,
+   "workpiece": "l",
+   "name": "铣结合面 Face milling",
+   "kind": "machining",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-L-20",
+   "content": "先翻面：以顶面粗铣面定位精铣底面 A（0.3），平面度 0.05；再回到一面两销（A ＋ 两工艺孔）：精铣机座顶面保证高度 62 ± 0.05、平面度 0.02、对 A 平行度 0.03；精铣针板座、滑板座；钻攻针板 4 × M3；夹具侧转 90°（附加角度板）钻铰两个铰链销孔 Ø8.2 H11",
+   "setups": [
+    {
+     "id": "S1",
+     "note": "先翻面：以顶面粗铣面定位（原文“翻面，顶面粗铣面定位”；面内怎么定没写，待定项 Q6）",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "l:top"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 1"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "液压 4 点",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "（翻面，顶面粗铣面定位）精铣底面 A（0.3），平面度 0.05",
+       "datums": [
+        "L1"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G09",
+         "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:bottom",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "l:C1",
+        "l:C2"
+       ],
+       "process_dims": [
+        {
+         "id": "l50_1",
+         "features": [
+          "l:bottom"
+         ],
+         "kind": "distance",
+         "state": "finish",
+         "nominal_mm": 62.2,
+         "from": [
+          "l:top"
+         ],
+         "planned_allowance": {
+          "value_mm": 0.3,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 1"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 1",
+          "note": "公称按问渠的数推得：工序 20 后 62.5 − 底面切掉 0.3"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 1"
+       }
+      }
+     ]
+    },
+    {
+     "id": "S2",
+     "note": "回到一面两销",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "l:bottom"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 datum“底面 A、两工艺孔”"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "round_pin",
+       "features": [
+        "l:proc#1"
+       ],
+       "dof": 2,
+       "note": "问渠只写“两工艺孔”，没写哪种销；按一面两销的通常写法记圆柱销 + 削边销（待定项 Q4），没有元件参数，定位误差判不了",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 datum“底面 A、两工艺孔”"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "diamond_pin",
+       "features": [
+        "l:proc#2"
+       ],
+       "dof": 1,
+       "note": "问渠只写“两工艺孔”，没写哪种销；按一面两销的通常写法记圆柱销 + 削边销（待定项 Q4），没有元件参数，定位误差判不了",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 datum“底面 A、两工艺孔”"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "液压 4 点",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W2",
+       "content": "（回一面两销）精铣机座顶面（0.5），高度 62 ± 0.05，平面度 0.02，Ra 1.6",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T01",
+       "gauges": [
+        {
+         "id": "G09",
+         "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:top",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "l:C3",
+        "l:C4",
+        "l:C5",
+        "l:C6"
+       ],
+       "process_dims": [
+        {
+         "id": "l50_2",
+         "features": [
+          "l:top"
+         ],
+         "kind": "distance",
+         "state": "finish",
+         "nominal_mm": 62,
+         "from": [
+          "l:bottom"
+         ],
+         "upper_mm": 0.05,
+         "lower_mm": -0.05,
+         "planned_allowance": {
+          "value_mm": 0.5,
+          "per": "side",
+          "source": {
+           "kind": "design_doc",
+           "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 2"
+          }
+         },
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 2 特性 C3"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "铣针板座深 2.5 ± 0.03、滑板座深 1.5 ± 0.05（立铣刀，环切）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T02",
+       "gauges": [
+        {
+         "id": "G12",
+         "name": "深度千分尺 0–25 mm（0.01）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:nps",
+         "state": "finish"
+        },
+        {
+         "feature": "l:slide",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "l:C7",
+        "l:C8",
+        "l:C9",
+        "l:C10"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 3"
+       }
+      },
+      {
+       "id": "W4",
+       "content": "钻 4 × Ø2.5 深 8、攻 M3-6H 深 6",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T06",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M3-6H"
+        }
+       ],
+       "realizes": [
+        "l:C14"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 4"
+       }
+      },
+      {
+       "id": "W5",
+       "content": "钻 Ø8.0、铰 Ø8.2 H11 铰链销孔（两个耳）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "fixture_plate",
+        "angle_deg": 90,
+        "note": "附加角度板",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 content“夹具侧转 90°（附加角度板）”"
+        }
+       },
+       "tool": "T07",
+       "gauges": [
+        {
+         "id": "G08",
+         "name": "游标卡尺 0–600 mm（0.02）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "l:hinge",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "l:C15"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 工步 5"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 检验第 1 条：机座高度 62 ± 0.05（C3）（G01，首件、每 5 件）"
+     },
+     "characteristics": [
+      "l:C6"
+     ]
+    },
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G09",
+       "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 检验第 2 条：顶面平面度 0.02、对 A 平行度 0.03（C2）（G09，每件）"
+     },
+     "characteristics": [
+      "l:C3",
+      "l:C4",
+      "l:C5"
+     ]
+    },
+    {
+     "method": "micrometer",
+     "gauges": [
+      {
+       "id": "G12",
+       "name": "深度千分尺 0–25 mm（0.01）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 检验第 3 条：针板座深 2.5 ± 0.03（C4）（G12，每件）"
+     },
+     "characteristics": [
+      "l:C7",
+      "l:C8",
+      "l:C9"
+     ]
+    },
+    {
+     "method": "thread_gauge",
+     "gauges": [
+      {
+       "id": "G06",
+       "name": "螺纹塞规 M3-6H"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50 检验第 4 条：M3-6H（G06，每件）"
+     },
+     "items": [
+      {
+       "text": "M3-6H"
+      }
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-L 工序 50",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 50"
+   }
+  },
+  {
+   "seq": 2060,
+   "workpiece": "l",
+   "name": "零件检验 Part inspection",
+   "kind": "inspection",
+   "workstation": "检验站 QC-01",
+   "content": "下件到合箱之前的检验：A–工艺孔坐标系测底面、顶面、高度、针板座、工艺孔；首件 X 光。孔系在合件（WQLS-HSG-P）上检验",
+   "inspect": [
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 1 条：C1（G01，每件）"
+     },
+     "characteristics": [
+      "l:C1",
+      "l:C2"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 2 条：C2（G01，每件）"
+     },
+     "characteristics": [
+      "l:C3",
+      "l:C4",
+      "l:C5"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 3 条：C3（G01，每件）"
+     },
+     "characteristics": [
+      "l:C6"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 4 条：C4（G01，每件）"
+     },
+     "characteristics": [
+      "l:C7",
+      "l:C8",
+      "l:C9"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 5 条：C5（G01，每 5 件）"
+     },
+     "characteristics": [
+      "l:C10"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 6 条：C6（G01，每件）"
+     },
+     "characteristics": [
+      "l:C11",
+      "l:C12"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 7 条：C7（G01，每 5 件）"
+     },
+     "characteristics": [
+      "l:C13"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 8 条：C8（G01，每 5 件）"
+     },
+     "characteristics": [
+      "l:C14",
+      "l:C15"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 9 条：C9（G01，每 5 件）"
+     },
+     "dims": [
+      "l30_1",
+      "l30_2",
+      "l30_3"
+     ],
+     "characteristics": [
+      "l:C16"
+     ]
+    },
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G10",
+       "name": "布氏硬度计"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60 检验第 10 条：C10（G10，每 5 件）"
+     },
+     "characteristics": [
+      "l:C17"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-L 工序 60；三坐标测量夹具；A–工艺孔坐标系",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 60"
+   }
+  },
+  {
+   "seq": 3060,
+   "workpiece": "p",
+   "name": "部件装配 Sub-assembly",
+   "kind": "assembly",
+   "workstation": "装配工位 ASM-01",
+   "fixture": "合箱台 FX-HSG-P-60 ＋ 针板孔基准检具",
+   "content": "下件以底面 A 和两个工艺孔装在合箱台上，针板座里装针板孔基准检具；两接合面清洁后放上上件，套上 4 个 M10 螺钉（不拧紧）。找正检棒从机头上面的针杆孔插入，用立柱脚两侧的顶丝微调上件，直到检棒下端顺利插进检具的 Ø12 H6 衬套；对角分两次拧紧 4 个 M10 到 45 N·m，再插一次检棒复查。锥销孔在工序 70 钻铰（只能从机座底下往上钻，见细则 G5.2 偏差 2）",
+   "setups": [
+    {
+     "id": "S1",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "l:bottom"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 datum“下件底面 A、两工艺孔”"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "round_pin",
+       "features": [
+        "l:proc#1"
+       ],
+       "dof": 2,
+       "note": "问渠只写“两工艺孔”，没写哪种销；按一面两销的通常写法记圆柱销 + 削边销（待定项 Q4），没有元件参数，定位误差判不了",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 datum"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "diamond_pin",
+       "features": [
+        "l:proc#2"
+       ],
+       "dof": 1,
+       "note": "问渠只写“两工艺孔”，没写哪种销；按一面两销的通常写法记圆柱销 + 削边销（待定项 Q4），没有元件参数，定位误差判不了",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 datum"
+       }
+      },
+      {
+       "id": "L4",
+       "method": "aligned",
+       "features": [
+        "p:needle_lo",
+        "p:needle_up"
+       ],
+       "dof": 2,
+       "establishes": "axis",
+       "directions": [
+        "x",
+        "y"
+       ],
+       "element": {
+        "nominal_diameter_mm": 12,
+        "fit": "H6",
+        "note": "找正检棒 Ø12 h5 × 260 插进针杆孔，下端插进针板孔基准检具的 Ø12 H6 衬套",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 content；量具 G14"
+        }
+       },
+       "error_sources": [
+        {
+         "name": "找正检棒在针杆孔里的间隙（单边）",
+         "half_width_mm": 0.013,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III",
+          "note": "(0.018 + 0.008) / 2"
+         }
+        },
+        {
+         "name": "下件上检具的基准（针板孔定位面）制造误差",
+         "half_width_mm": 0.01,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III"
+         }
+        },
+        {
+         "name": "调整分辨率（顶丝微调）",
+         "half_width_mm": 0.005,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III"
+         }
+        },
+        {
+         "name": "配铰、打锥销的拉动",
+         "half_width_mm": 0.005,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee tools/wqls/g5_precision.py scheme_III"
+         }
+        }
+       ],
+       "note": "上件相对下件的位置由找正决定；问渠 g5_precision.py scheme_III 的四项",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 datum“上件针杆孔（找正）”；content"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "合箱台 3 点压板压下件底边法兰",
+       "at": [
+        "l:flange"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "清洁接合面，下件装上合箱台，装针板孔基准检具",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "gauges": [
+        {
+         "id": "G14",
+         "name": "合箱找正检棒 Ø12 h5 × 260（插进针杆两孔，下端伸到针板座）＋ 针板孔基准检具（装在针板座里，中间 Ø12 H6 衬套）"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "放上上件，插找正检棒，微调到检棒插进衬套",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "gauges": [
+        {
+         "id": "G14",
+         "name": "合箱找正检棒 Ø12 h5 × 260（插进针杆两孔，下端伸到针板座）＋ 针板孔基准检具（装在针板座里，中间 Ø12 H6 衬套）"
+        }
+       ],
+       "realizes": [
+        "p:C24"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "4 × M10 对角分两次拧到 45 N·m，复查检棒；0.02 塞尺查接合面",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "gauges": [
+        {
+         "id": "G15",
+         "name": "扭力扳手 20–100 N·m"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 工步 3"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G14",
+       "name": "合箱找正检棒 Ø12 h5 × 260（插进针杆两孔，下端伸到针板座）＋ 针板孔基准检具（装在针板座里，中间 Ø12 H6 衬套）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 检验第 1 条：找正检棒插进衬套（P17）（G14，每件）"
+     },
+     "characteristics": [
+      "p:C24"
+     ]
+    },
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G15",
+       "name": "扭力扳手 20–100 N·m"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60 检验第 2 条：M10 拧紧力矩、接合面贴合（P18）（G15，每件）"
+     },
+     "characteristics": [
+      "p:C25"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-P 工序 60",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 60"
+   }
+  },
+  {
+   "seq": 3070,
+   "workpiece": "p",
+   "name": "镗轴承孔 Bearing-bore boring",
+   "kind": "machining",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-P-70（框架式，带左、右两个可翻导向套支架）",
+   "content": "合件以下件底面 A ＋ 两个工艺孔 Ø10 H7 定位（液压圆柱涨销 ＋ 削边涨销，零间隙），4 个液压回转压板压在机座顶面四角，正对支承钉。① 直角铣头在夹具框里、机座底下，向上钻、铰两个锥销孔，打锥销，打配对编号；② 针杆上、下孔各插一个液压涨紧测量塞规，测头在 B 0° 测两个塞规（下塞规在机座和机头之间的空当里，上塞规经面板口），算出针杆轴线，写进工件坐标系（旋梭轴孔、上轴两孔的 y 坐标取这条轴线外推到 z −21.5、z 200 处的值），取下塞规；③ B 0°：精铣面板口端面，阶梯镗杆半精镗、精镗旋梭轴孔 Ø14 H7，同轴镗杆（右支架导向套）半精镗、精镗前、后轴承孔（两孔一刀），再换中孔镗杆镗中间轴套孔（同一导向套）；④ B 180°：镗轴过孔 Ø20、精铣电机法兰端面、圆弧插补精铣止口 Ø52 h7，同轴镗杆（左支架导向套）半精镗、精镗下轴两孔；⑤ 送布组的孔（G4.6）：B 180° 送布摆轴后孔、调节器孔，B 0° 送布摆轴前孔、抬牙摆轴两孔，镗杆都从端壁的工艺孔伸进去。精镗前夹紧力降到 40%",
+   "setups": [
+    {
+     "id": "S1",
+     "orientation": {
+      "kind": "rotary_axis",
+      "axis": "B",
+      "angle_deg": 0,
+      "source": {
+       "kind": "design_doc",
+       "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 原文的转台角度"
+      }
+     },
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "l:bottom"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "note": "底面 A 放在 4 个支承钉上（问渠 g5_precision.py fixture_pair）",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 locate 第 1 条"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "expanding_pin",
+       "features": [
+        "l:proc#1"
+       ],
+       "dof": 2,
+       "note": "哪个孔装圆柱涨销照问渠 g5_precision.py LOWER_PINS[0] = (−94.4, −30)",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 locate 第 2 条（圆柱涨销）"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "diamond_expanding_pin",
+       "features": [
+        "l:proc#2"
+       ],
+       "dof": 1,
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 locate 第 3 条（削边涨销）"
+       }
+      },
+      {
+       "id": "L4",
+       "method": "probed",
+       "features": [
+        "p:needle_lo",
+        "p:needle_up"
+       ],
+       "dof": 2,
+       "establishes": "axis",
+       "directions": [
+        "x",
+        "y"
+       ],
+       "measurements": [
+        {
+         "feature": "p:needle_lo",
+         "points_mm": [
+          [
+           0,
+           0,
+           30
+          ]
+         ],
+         "note": "下塞规，测 3 点定圆心；写的是圆心名义位置"
+        },
+        {
+         "feature": "p:needle_up",
+         "points_mm": [
+          [
+           0,
+           0,
+           190
+          ]
+         ],
+         "note": "上塞规，测 3 点定圆心；写的是圆心名义位置"
+        }
+       ],
+       "error_sources": [
+        {
+         "name": "下塞规在针杆孔里的定心（液压涨紧，零间隙）",
+         "half_width_mm": 0.002,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”"
+         }
+        },
+        {
+         "name": "上塞规在针杆孔里的定心（液压涨紧，零间隙）",
+         "half_width_mm": 0.002,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”"
+         }
+        },
+        {
+         "name": "测头定下塞规圆心（3 点，单点重复性 1 μm，含测针偏置标定）",
+         "half_width_mm": 0.0015,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项“每个塞规 3 点定圆心 ±0.0015”"
+         }
+        },
+        {
+         "name": "测头定上塞规圆心",
+         "half_width_mm": 0.0015,
+         "kind": "random",
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项"
+         }
+        }
+       ],
+       "note": "测出针杆轴线写进工件坐标系；旋梭轴孔、上轴两孔的 y 取这条轴线外推到 z −21.5、z 200 处的值（工序 content ②）",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 4"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "4 个液压回转压板压在机座顶面四角，正对 4 个支承钉",
+       "at": [
+        "l:top"
+       ],
+       "changes": [
+        {
+         "steps": [
+          "W8",
+          "W9",
+          "W13",
+          "W14"
+         ],
+         "ratio": 0.4,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 clamping“精镗时油压降到 40%”；工步 8、13"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "直角铣头（机座底下，向上）：钻 2 × Ø8.5 穿过下件销孔凸台（16），与上件工艺孔 Ø9 对通",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T02",
+       "produces": [
+        {
+         "feature": "u:proc9",
+         "state": "semi_finish"
+        },
+        {
+         "feature": "l:pin9",
+         "state": "semi_finish"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "粗铰、精铰 1:50 锥销孔（两孔）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T03",
+       "gauges": [
+        {
+         "id": "G16",
+         "name": "锥销接触检查（红丹）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "u:proc9",
+         "state": "finish"
+        },
+        {
+         "feature": "l:pin9",
+         "state": "finish"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "打入锥销 10 × 40，检查露出 3–4 mm；打配对编号",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "gauges": [
+        {
+         "id": "G16",
+         "name": "锥销接触检查（红丹）"
+        }
+       ],
+       "realizes": [
+        "p:C25",
+        "p:C26"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 3"
+       }
+      },
+      {
+       "id": "W4",
+       "content": "插两个测量塞规（上塞规经面板口放进上导套孔）；测头 B 0° 测下塞规（z 30）、上塞规（z 190）各 3 点，算针杆轴线，写入工件坐标系；取下塞规",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T04",
+       "gauges": [
+        {
+         "id": "G13",
+         "name": "液压涨紧测量塞规 Ø12 两个（零间隙，测量段 Ø12 h4 × 20，经检定）：工序 70 测针杆轴线用"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 4"
+       }
+      },
+      {
+       "id": "W5",
+       "content": "B 0°（机头端）：精铣面板口端面（0.5），平面度 0.1",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "tool": "T05",
+       "gauges": [
+        {
+         "id": "G09",
+         "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:panel",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C29",
+        "p:C30"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 5"
+       }
+      },
+      {
+       "id": "W6",
+       "content": "B 0°：阶梯镗杆从左端壁 Ø20 孔伸进去，半精镗旋梭轴孔 Ø13.0 → Ø13.7（+0.027/0）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "tool": "T06",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:hook",
+         "state": "semi_finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "p70_1",
+         "features": [
+          "p:hook"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 13.7,
+         "upper_mm": 0.027,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 6"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 6"
+       }
+      },
+      {
+       "id": "W7",
+       "content": "B 0°：精镗旋梭轴孔 Ø14 H7，Ra 1.6（测孔径后微调到中差）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "tool": "T06",
+       "gauges": [
+        {
+         "id": "G02",
+         "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:hook",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C13",
+        "p:C14",
+        "p:C15",
+        "p:C1"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 7"
+       }
+      },
+      {
+       "id": "W8",
+       "content": "B 0°：翻上右导向套支架，压板油压降到 40%；同轴镗杆前、后轴承孔两孔一刀半精镗 Ø39.7、Ø31.7，中孔镗杆半精镗 Ø34.7（+0.039/0）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "tool": "T07",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:b40",
+         "state": "semi_finish"
+        },
+        {
+         "feature": "p:b32",
+         "state": "semi_finish"
+        },
+        {
+         "feature": "p:b35",
+         "state": "semi_finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "p70_2",
+         "features": [
+          "p:b40"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 39.7,
+         "upper_mm": 0.039,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 8"
+         }
+        },
+        {
+         "id": "p70_3",
+         "features": [
+          "p:b32"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 31.7,
+         "upper_mm": 0.039,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 8"
+         }
+        },
+        {
+         "id": "p70_4",
+         "features": [
+          "p:b35"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 34.7,
+         "upper_mm": 0.039,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 8"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 8"
+       }
+      },
+      {
+       "id": "W9",
+       "content": "B 0°：同轴精镗杆两孔一刀精镗 Ø40 H7、Ø32 H7，换中孔镗杆精镗 Ø35 H7，Ra 1.6（进、退刀时主轴定向、刀尖朝上，抬高 1 mm）；支架翻下，油压恢复",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "tool": "T07",
+       "gauges": [
+        {
+         "id": "G02",
+         "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:b40",
+         "state": "finish"
+        },
+        {
+         "feature": "p:b32",
+         "state": "finish"
+        },
+        {
+         "feature": "p:b35",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C3",
+        "p:C6",
+        "p:C4",
+        "p:C5",
+        "p:C7",
+        "p:C8",
+        "p:C9",
+        "p:C2"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 9"
+       }
+      },
+      {
+       "id": "W10",
+       "content": "B 180°（电机端）：镗轴过孔 Ø18 → Ø20 H11",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 10 原文的转台角度"
+        }
+       },
+       "tool": "T09",
+       "gauges": [
+        {
+         "id": "G04",
+         "name": "Ø20 H11 塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:shaft20",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C28"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 10"
+       }
+      },
+      {
+       "id": "W11",
+       "content": "B 180°：精铣电机法兰端面（0.5），对 B 垂直度 0.02",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 11 原文的转台角度"
+        }
+       },
+       "tool": "T05",
+       "gauges": [
+        {
+         "id": "G09",
+         "name": "大理石平板 00 级 + 杠杆千分表（0.002）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:flange",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C22",
+        "p:C23"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 11"
+       }
+      },
+      {
+       "id": "W12",
+       "content": "B 180°：圆弧插补精铣止口 Ø52 h7（0/−0.030），Ra 1.6",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 12 原文的转台角度"
+        }
+       },
+       "tool": "T10",
+       "gauges": [
+        {
+         "id": "G05",
+         "name": "外径千分尺 50–75 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:spigot",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C19",
+        "p:C20",
+        "p:C21"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 12"
+       }
+      },
+      {
+       "id": "W13",
+       "content": "B 180°：翻上左导向套支架，油压降到 40%；下轴镗杆从右端壁 Ø34 孔伸进去，两孔一刀半精镗 Ø31.0 → Ø31.7（+0.039/0）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 13 原文的转台角度"
+        }
+       },
+       "tool": "T08",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:low",
+         "state": "semi_finish"
+        }
+       ],
+       "process_dims": [
+        {
+         "id": "p70_5",
+         "features": [
+          "p:low#1"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 31.7,
+         "upper_mm": 0.039,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 13"
+         }
+        },
+        {
+         "id": "p70_6",
+         "features": [
+          "p:low#2"
+         ],
+         "kind": "diameter",
+         "state": "semi_finish",
+         "nominal_mm": 31.7,
+         "upper_mm": 0.039,
+         "lower_mm": 0.0,
+         "source": {
+          "kind": "design_doc",
+          "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 13"
+         }
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 13"
+       }
+      },
+      {
+       "id": "W14",
+       "content": "B 180°：精镗下轴两孔 Ø32 H7，Ra 1.6，位置取旋梭轴孔（测出的针杆轴线）＋ 中心距 31.058；支架翻下，油压恢复",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 14 原文的转台角度"
+        }
+       },
+       "tool": "T08",
+       "gauges": [
+        {
+         "id": "G02",
+         "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:low",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C10",
+        "p:C11",
+        "p:C12",
+        "p:C16",
+        "p:C17",
+        "p:C18"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 14"
+       }
+      },
+      {
+       "id": "W15",
+       "content": "B 180°：摆轴镗杆从右端壁、右横筋的 Ø16 工艺孔伸进去，半精镗、精镗送布摆轴后孔 Ø14 H7（x 296…311）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 15 原文的转台角度"
+        }
+       },
+       "tool": "T14",
+       "gauges": [
+        {
+         "id": "G02",
+         "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:feed#2",
+         "state": "finish"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 15"
+       }
+      },
+      {
+       "id": "W16",
+       "content": "B 180°：加长钻、铰调节器轴孔 Ø10 H7（x 296…311，从 Ø14 工艺孔进）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 180,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 16 原文的转台角度"
+        }
+       },
+       "tool": "T15",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:reg",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C36",
+        "p:C37"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 16"
+       }
+      },
+      {
+       "id": "W17",
+       "content": "B 0°：摆轴镗杆从左端壁 Ø16 工艺孔伸进去，半精镗、精镗送布摆轴前孔 Ø14 H7（x 33…47），与后孔同一轴线 F",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 17 原文的转台角度"
+        }
+       },
+       "tool": "T14",
+       "gauges": [
+        {
+         "id": "G02",
+         "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:feed#1",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C31",
+        "p:C37",
+        "p:C32"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 17"
+       }
+      },
+      {
+       "id": "W18",
+       "content": "B 0°：从左端壁 Ø18 工艺孔进，镗刀穿过抬牙摆轴前孔（铸出 Ø15）半精镗、精镗后孔 Ø14 H7（x 95…107）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 18 原文的转台角度"
+        }
+       },
+       "tool": "T14",
+       "gauges": [
+        {
+         "id": "G02",
+         "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:lift_r",
+         "state": "finish"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 18"
+       }
+      },
+      {
+       "id": "W19",
+       "content": "B 0°：半精镗、精镗抬牙摆轴前孔 Ø16 H7（x 24…38）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 19 原文的转台角度"
+        }
+       },
+       "tool": "T14",
+       "gauges": [
+        {
+         "id": "G02",
+         "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+        }
+       ],
+       "produces": [
+        {
+         "feature": "p:lift_f",
+         "state": "finish"
+        }
+       ],
+       "realizes": [
+        "p:C33",
+        "p:C34",
+        "p:C37",
+        "p:C35",
+        "p:C38",
+        "p:C39",
+        "p:C40",
+        "p:C37"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 工步 19"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G02",
+       "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 1 条：前轴承孔 Ø40 H7、中间轴套孔 Ø35 H7、后轴承孔 Ø32 H7（P3、P3m、P4）（G02，每件）"
+     },
+     "characteristics": [
+      "p:C3",
+      "p:C6",
+      "p:C4",
+      "p:C5"
+     ]
+    },
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G02",
+       "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 2 条：下轴两孔 Ø32 H7（P7）（G02，每件）"
+     },
+     "characteristics": [
+      "p:C10",
+      "p:C11"
+     ]
+    },
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G02",
+       "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 3 条：旋梭轴孔 Ø14 H7（P9）（G02，每件）"
+     },
+     "characteristics": [
+      "p:C13",
+      "p:C14"
+     ]
+    },
+    {
+     "method": "micrometer",
+     "gauges": [
+      {
+       "id": "G05",
+       "name": "外径千分尺 50–75 mm（0.001）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 4 条：止口 Ø52 h7（P14）（G05，每件）"
+     },
+     "characteristics": [
+      "p:C19",
+      "p:C20"
+     ]
+    },
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G02",
+       "name": "气动量仪 + Ø40 H7、Ø35 H7、Ø32 H7、Ø14 H7 气动塞规"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 5 条：送布摆轴、抬牙摆轴孔 Ø14 / Ø16 H7（P22、P24）（G02，每件）"
+     },
+     "characteristics": [
+      "p:C31",
+      "p:C37",
+      "p:C33",
+      "p:C34"
+     ]
+    },
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G03",
+       "name": "内径千分表 10–35 mm（0.001）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 6 条：调节器轴孔 Ø10 H7（P26）（G03，每件）"
+     },
+     "characteristics": [
+      "p:C36",
+      "p:C37"
+     ]
+    },
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G16",
+       "name": "锥销接触检查（红丹）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 10,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 7 条：锥销孔接触 ≥ 75%（P18）（G16，首件、每 10 件）"
+     },
+     "characteristics": [
+      "p:C25"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 10,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 检验第 8 条：针杆轴线测量值（在机，留记录）；两孔同轴度、中心距（在机测头抽检）（G01，首件、每 10 件）"
+     },
+     "items": [
+      {
+       "text": "针杆轴线测量值（在机，留记录）；两孔同轴度、中心距（在机测头抽检）",
+       "features": [
+        "p:needle_lo",
+        "p:needle_up"
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-P 工序 70",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70"
+   }
+  },
+  {
+   "seq": 3080,
+   "workpiece": "p",
+   "name": "钻攻螺纹孔 Drilling & tapping",
+   "kind": "machining",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-P-70",
+   "content": "同工序 70 的夹具。B 180° 钻攻电机座 4 × M5（PCD 40）；B 0° 钻攻面板口 4 × M4；B 270° 钻攻前窗口 6 × M4；直角铣头从上面钻攻顶盖 4 × M4；G4.7 压脚与操纵件的轴孔、销孔（B 270°、B 90°、直角铣头从上面、机座底下、机臂下面）",
+   "setups": [
+    {
+     "id": "S1",
+     "note": "原文“同工序 70 的夹具”：没写是不是不卸件接着工序 70（待定项 Q5）；这里按重新装夹写",
+     "locating": [
+      {
+       "id": "L1",
+       "method": "plane",
+       "features": [
+        "l:bottom"
+       ],
+       "dof": 3,
+       "surface_state": "machined",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 datum“下件底面 A、两工艺孔（一面两销）”"
+       }
+      },
+      {
+       "id": "L2",
+       "method": "expanding_pin",
+       "features": [
+        "l:proc#1"
+       ],
+       "dof": 2,
+       "note": "同工序 70 的夹具（圆柱涨销）",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 clamping“同工序 70”"
+       }
+      },
+      {
+       "id": "L3",
+       "method": "diamond_expanding_pin",
+       "features": [
+        "l:proc#2"
+       ],
+       "dof": 1,
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 clamping“同工序 70”"
+       }
+      }
+     ],
+     "clamping": [
+      {
+       "method": "同工序 70：4 个液压回转压板压在机座顶面四角",
+       "at": [
+        "l:top"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 clamping"
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "W1",
+       "content": "定心全部 18 个孔",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T13",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 1"
+       }
+      },
+      {
+       "id": "W2",
+       "content": "钻 4 × Ø4.2 深 14、攻 M5-6H 深 10",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T11",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M5-6H、M4-6H"
+        }
+       ],
+       "realizes": [
+        "p:C27"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 2"
+       }
+      },
+      {
+       "id": "W3",
+       "content": "钻 14 × Ø3.3 深 12、攻 M4-6H 深 8",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T12",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M5-6H、M4-6H"
+        }
+       ],
+       "realizes": [
+        "p:C27"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 3"
+       }
+      },
+      {
+       "id": "W4",
+       "content": "B 270°：钻、铰夹线柱孔 Ø5 H7（机臂前壁）；钻、铰针距旋钮轴孔、倒缝扳手轴孔 2 × Ø8 H7（立柱前壁）；加长钻、铰松线轴座孔 Ø6 H7（穿机头前窗口，压脚杆上导套座伸出的耳子）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 270,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 4 原文的转台角度"
+        }
+       },
+       "tool": "T17",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "realizes": [
+        "p:C41"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 4"
+       }
+      },
+      {
+       "id": "W5",
+       "content": "B 90°：钻、铰手抬扳手轴孔 Ø8 H7、C2 销孔 Ø6 H7（机头后壁）；加长钻、铰 C1 销孔 Ø6 H7 深 71（立柱后壁）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 90,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 5 原文的转台角度"
+        }
+       },
+       "tool": "T17",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "realizes": [
+        "p:C41"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 5"
+       }
+      },
+      {
+       "id": "W6",
+       "content": "直角铣头从上面：钻机头顶调压螺钉底孔 Ø16.5 深 23、攻 M18 × 1.5 深 15",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T18",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M5-6H、M4-6H"
+        }
+       ],
+       "realizes": [
+        "p:C42"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 6"
+       }
+      },
+      {
+       "id": "W7",
+       "content": "直角铣头在机座底下向上：钻针距拉杆过孔 Ø12（穿机座顶板、立柱下横隔板）、膝抬推杆过孔 Ø10",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T19",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 7"
+       }
+      },
+      {
+       "id": "W8",
+       "content": "直角铣头伸进机臂下面的空档向上：加长钻、铰松线拨杆座孔 Ø6 H7 深 50（穿机臂底板进立柱）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T17",
+       "gauges": [
+        {
+         "id": "G03",
+         "name": "内径千分表 10–35 mm（0.001）"
+        }
+       ],
+       "realizes": [
+        "p:C41"
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 8"
+       }
+      },
+      {
+       "id": "W9",
+       "content": "选配（只给带 T 或 E 的机器做，程序里按选项跳段）：直角铣头在机座底下向上钻、攻机座顶板底面的盲螺孔（深 4.6）（选 T 2 × M4、4 × M5，选 E 2 × M5）；直角铣头伸进机头和机座之间向上钻、铰拨线轴孔 Ø4 H7，钻、攻拨线电磁铁托板 M4（选 T）；B 270° 钻倒缝按钮孔 Ø12（选 E）、松线电磁铁支架孔 2 × Ø4.5（选 T）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T19",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M5-6H、M4-6H"
+        }
+       ],
+       "optional": {
+        "condition": "只给带 T 或 E 的机器做（程序里按选项跳段）",
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 9"
+        }
+       },
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 9"
+       }
+      },
+      {
+       "id": "W10",
+       "content": "G8.0 第 6 步：B 0° 加长钻头从面板口伸进机头，钻滑块导轨螺孔 2 × Ø2.95 深 11.5、攻 SM 9/64-40 深 9.5（Q/WQ 001）（前轴承座下竖筋，y 0，z 125、148）；直角铣头从上面钻机头顶 Ø12 通孔（针杆正上方，橡胶塞堵）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "orientation": {
+        "kind": "rotary_axis",
+        "axis": "B",
+        "angle_deg": 0,
+        "source": {
+         "kind": "design_doc",
+         "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 10 原文的转台角度"
+        }
+       },
+       "tool": "T20",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M5-6H、M4-6H"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 10"
+       }
+      },
+      {
+       "id": "W11",
+       "content": "G8.0 第 7 步 润滑油路：直角铣头从上面铣分油块平台 31 × 19（z 250.0，四角 R6，余量 2.0…3.4 即铸出顶面）；钻攻平台上 2 × M4 深 8（打在中间横隔板上）；加长钻头钻中间轴套油芯孔 Ø3 深 32.5（到轴套外圆）；钻机头顶油毡盒螺钉过孔 2 × Ø3.9",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T22",
+       "gauges": [
+        {
+         "id": "G06",
+         "name": "螺纹塞规 M5-6H、M4-6H"
+        }
+       ],
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 11"
+       }
+      },
+      {
+       "id": "W12",
+       "content": "卸下后清洗，压 4 个碗形堵盖：左端壁 Ø16、Ø18，右端壁 Ø16、Ø14（右横筋上的两个工艺孔在机座里面，不堵）",
+       "datums": [
+        "L1",
+        "L2",
+        "L3"
+       ],
+       "tool": "T16",
+       "source": {
+        "kind": "design_doc",
+        "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 工步 12"
+       }
+      }
+     ]
+    }
+   ],
+   "inspect": [
+    {
+     "method": "thread_gauge",
+     "gauges": [
+      {
+       "id": "G06",
+       "name": "螺纹塞规 M5-6H、M4-6H"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 检验第 1 条：M5-6H、M4-6H、M18 × 1.5-6H（P20、P29）（G06，每件）"
+     },
+     "characteristics": [
+      "p:C27",
+      "p:C42"
+     ]
+    },
+    {
+     "method": "bore_gauge",
+     "gauges": [
+      {
+       "id": "G03",
+       "name": "内径千分表 10–35 mm（0.001）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece",
+      "first_article": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80 检验第 2 条：操纵件轴孔、销孔 Ø5 / Ø6 / Ø8 H7（P28）（G03，首件、每 5 件）"
+     },
+     "characteristics": [
+      "p:C41"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-P 工序 80",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 80"
+   }
+  },
+  {
+   "seq": 3090,
+   "workpiece": "p",
+   "name": "零件检验 Part inspection",
+   "kind": "inspection",
+   "workstation": "检验站 QC-01",
+   "content": "清洗后在恒温室（20 ± 1 ℃，工件等温 4 h）三坐标全检：按《机壳三坐标检测计划》以下件 A 与两工艺孔建坐标系，测针杆孔、旋梭轴孔、上轴两孔、下轴两孔的位置与相互关系（P1–P16）；检查配对编号",
+   "inspect": [
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 1 条：P1（G01，每件）"
+     },
+     "characteristics": [
+      "p:C1"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 2 条：P2（G01，每件）"
+     },
+     "characteristics": [
+      "p:C2"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 3 条：P3（G01，每件）"
+     },
+     "characteristics": [
+      "p:C3",
+      "p:C6"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 4 条：P3m（G01，每件）"
+     },
+     "characteristics": [
+      "p:C4",
+      "p:C6"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 5 条：P4（G01，每件）"
+     },
+     "characteristics": [
+      "p:C5",
+      "p:C6"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 6 条：P5（G01，每件）"
+     },
+     "characteristics": [
+      "p:C7"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 7 条：P5m（G01，每件）"
+     },
+     "characteristics": [
+      "p:C8"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 8 条：P6（G01，每件）"
+     },
+     "characteristics": [
+      "p:C9"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 9 条：P7（G01，每件）"
+     },
+     "characteristics": [
+      "p:C10",
+      "p:C11"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 10 条：P8（G01，每件）"
+     },
+     "characteristics": [
+      "p:C12"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 11 条：P9（G01，每件）"
+     },
+     "characteristics": [
+      "p:C13",
+      "p:C14"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 12 条：P10（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C15"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 13 条：P11（G01，每件）"
+     },
+     "characteristics": [
+      "p:C16"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 14 条：P12（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C17"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 15 条：P13（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C18"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 16 条：P14（G01，每件）"
+     },
+     "characteristics": [
+      "p:C19",
+      "p:C20"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 17 条：P15（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C21"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 18 条：P16（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C22"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 19 条：P17（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C24"
+     ]
+    },
+    {
+     "method": "other",
+     "gauges": [
+      {
+       "id": "G16",
+       "name": "锥销接触检查（红丹）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 20 条：P18（G16，每件）"
+     },
+     "characteristics": [
+      "p:C25"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 21 条：P19（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C26"
+     ]
+    },
+    {
+     "method": "thread_gauge",
+     "gauges": [
+      {
+       "id": "G06",
+       "name": "螺纹塞规 M5-6H、M4-6H"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 22 条：P20（G06，每 5 件）"
+     },
+     "characteristics": [
+      "p:C27"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 23 条：P21（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C28",
+      "p:C29",
+      "p:C30"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 24 条：P22（G01，每件）"
+     },
+     "characteristics": [
+      "p:C31",
+      "p:C37"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 25 条：P23（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C32"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "all": true
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 26 条：P24（G01，每件）"
+     },
+     "characteristics": [
+      "p:C33",
+      "p:C34",
+      "p:C37"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 27 条：P25（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C35"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 28 条：P26（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C36",
+      "p:C37"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 29 条：P27（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C38",
+      "p:C39",
+      "p:C40"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 30 条：P28（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C41"
+     ]
+    },
+    {
+     "method": "cmm",
+     "gauges": [
+      {
+       "id": "G01",
+       "name": "三坐标测量机（MPE_E = 1.8 + L/300 μm）"
+      }
+     ],
+     "sampling": {
+      "n": 1,
+      "per": 5,
+      "unit": "piece"
+     },
+     "source": {
+      "kind": "design_doc",
+      "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90 检验第 31 条：P29（G01，每 5 件）"
+     },
+     "characteristics": [
+      "p:C42"
+     ]
+    }
+   ],
+   "note": "问渠 HSG-LS-P 工序 90；三坐标测量夹具（一面两销，与精加工同一基准）",
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 90"
+   }
+  }
+ ],
+ "open_questions": [
+  {
+   "id": "Q1",
+   "text": "上件工序 20 的检验写“两轴承孔 Ø34.0、Ø31.0（+0.1/0）”，孔径表写“前轴承孔（粗）铸出 Ø30 → Ø34.0”“后轴承孔（粗）铸出 Ø27 → Ø31.0”，与同一工序工步 5（F 版：前 Ø39.0、中 Ø34.0、后 Ø31.0）和特性 C5 对不上，是 F 版以前的旧数；工序数据按工步 5 录，铸出孔径不录（毛坯另核）",
+   "refs": [
+    "u:u20_4",
+    "u:u20_6"
+   ],
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-U 工序 20 工步 5",
+    "HSG-LS-U 工序 20 检验第 1 条",
+    "HSG-LS-U hole_sizes"
+   ]
+  },
+  {
+   "id": "Q2",
+   "text": "合件孔径表“前轴承孔”写 34.0 → 34.7 → 35.0，那是中间轴套孔的尺寸；前轴承孔按工步 8、9 是 Ø39.7 → Ø40 H7。工序数据按工步录",
+   "refs": [
+    "p:p70_2",
+    "p:p70_4"
+   ],
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-P hole_sizes“前轴承孔”",
+    "HSG-LS-P 工序 70 工步 8、9"
+   ]
+  },
+  {
+   "id": "Q3",
+   "text": "上件工序 20 的定位：规程写“工艺孔 1（圆柱销）、工艺孔 2（削边销）”，精度分析 fixture_upper 写“液压涨销（圆柱涨销＋削边涨销，零间隙）”。工序数据按规程录；定位误差差别很大（销有间隙、涨销没有），请定一个",
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-U 工序 20 locate",
+    "tools/wqls/g5_precision.py fixture_upper"
+   ]
+  },
+  {
+   "id": "Q4",
+   "text": "下件工序 20、50 与合件工序 60 只写“两工艺孔”，没写用哪种销、什么配合；工序数据记圆柱销 + 削边销，没有元件参数",
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-L 工序 20、50 datum",
+    "HSG-LS-P 工序 60 datum"
+   ]
+  },
+  {
+   "id": "Q5",
+   "text": "合件工序 80 写“同工序 70 的夹具”：是不是不卸件、接着工序 70 加工？不卸件时工序 80 的孔对工序 70 的孔定位误差为 0；工序数据先按重新装夹写",
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-P 工序 80 clamping"
+   ]
+  },
+  {
+   "id": "Q6",
+   "text": "下件工序 50 先“翻面，顶面粗铣面定位”精铣底面 A：面内（x、y、转角）靠什么定没写",
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-L 工序 50 工步 1"
+   ]
+  },
+  {
+   "id": "Q7",
+   "text": "上件铸出孔径：规程孔径表（前 Ø30、后 Ø27 ± 0.6）与问渠毛坯（毛坯_上件.json：Ø40 孔单边余量 2.5）对不上；毛坯尺寸先不录，余量判不了",
+   "ask": "问渠",
+   "sources": [
+    "HSG-LS-U hole_sizes",
+    "docs/设计/WQ-LS/G5/毛坯_上件.json"
+   ]
+  }
+ ]
+}
