@@ -11,6 +11,8 @@
 车铣（ADR-0131）：FANUC `G12.1` … `G13.1` ↔ `G152` `#CAX` `#FACE [X,C,Q0]` … `#FACE OFF` `#CAX OFF` `G151`（X 半径、C mm）；
 `G07.1 C半径` … `G07.1 C0` ↔ `G152` `#CAX` `#CYL [Z,C,X半径,Q0]` … `#CYL OFF` `#CAX OFF` `G151`（X 半径、C = 角度 × π ÷ 180 × 半径）。
 C 分度 + Y 轴铣（ADR-0133）：`G00 C角度` `G19` … `G18` ↔ `#CAX` `G00 C(0–360)` `G19` … `G18` `#CAX OFF`（发格普通回转轴绝对值的正负号是转向，§3.2.1）。
+子程序（ADR-0194）：`to_subroutines` 每道工序一个局部子程序 `%L OPk` … `M17`，放在程序头 `%号` 之前（§1.2.2、§16.2），
+主程序按顺序 `LL OPk`（§16.3.1）；`from_subroutines` 回读前把 `LL OPk` 换回子程序的内容。
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ import re
 CODES_G = {"0": "8.1", "1": "8.2", "2": "8.3", "3": "8.3", "17": "4.2", "18": "4.2", "19": "4.2", "33": "10.1", "40": "13.1", "54": "5.5",
            "63": "10.3", "71": "3.1", "80": "1.5", "90": "3.2", "94": "6.2", "95": "6.2", "96": "7.2.2", "97": "7.2.2", "151": "3.4", "152": "3.4",
            "192": "7.2.1"}
-CODES_M = {"0": "14.2", "1": "14.3", "2": "1.2.1", "3": "7.3", "4": "7.3", "5": "7.3", "6": "6.14", "19": "7.5", "30": "1.2.1"}
+CODES_M = {"0": "14.2", "1": "14.3", "2": "1.2.1", "3": "7.3", "4": "7.3", "5": "7.3", "6": "6.14", "17": "16.2", "19": "7.5", "30": "1.2.1"}
 MANUAL = "CNCelite 8058/8060/8065/8070 Programming manual"
 
 
@@ -212,8 +214,86 @@ def to_fagor(text: str, lathe: bool) -> str:
     return "\n".join(out) + "\n"
 
 
+_TC = {True: re.compile(r"^T\d+ D1$"), False: re.compile(r"^T\d+ D1 M6$")}
+_SUBHEAD = re.compile(r"^%L\s+(\S+)$")
+_LLCALL = re.compile(r"^LL\s+(\S+)$")
+
+
+def to_subroutines(text: str, lathe: bool) -> str:
+    """每道工序一个局部子程序（ADR-0194）：工序从它的“(OPk …)”注释（没有就从换刀那一段连同前面的注释）起，到下一道工序之前，
+    最后一道到 M30 之前。
+    子程序 `%L OPk` … `M17` 按顺序放在程序头 `%号` 之前（§1.2.2：局部子程序要定义在程序体前面，有局部子程序时程序头必须写；
+    §16.2：`%L 名字` 开头、M17 结束）；主程序在原位置按顺序 `LL OPk`（§16.3.1）"""
+    lines = text.rstrip("\n").split("\n")
+    if not lines or not re.fullmatch(r"%\d+", _split(lines[0])[1]):
+        raise FagorError("发格程序有局部子程序时必须写程序头 %号（§1.2.1），这个程序第一行不是")
+    end = next((i for i in range(len(lines) - 1, -1, -1) if _split(lines[i])[1] in ("M30", "M02")), None)
+    starts, prev = [], 0
+    for i, ln in enumerate(lines[:end] if end is not None else []):
+        if _TC[lathe].match(_split(ln)[1]):
+            op = [k for k in range(prev, i) if re.match(r"^\(OP\d+\b", _split(lines[k])[1])]
+            if op:                                       # 工序从它的“(OPk …)”注释起：车床换刀前回换刀点那一段也归这道工序
+                j = op[-1]
+            else:
+                j = i
+                while j > 0 and (b := _split(lines[j - 1])[1]).startswith("(") and b.endswith(")"):
+                    j -= 1                               # 换刀前的注释归这道工序
+            starts.append(j)
+            prev = i + 1
+    if not starts:
+        return text
+    subs, main = [], list(lines[:starts[0]])
+    for k, (a, b) in enumerate(zip(starts, starts[1:] + [end], strict=True), 1):
+        subs += [f"%L OP{k}", *lines[a:b], "M17"]
+        main.append(f"LL OP{k}")
+    return "\n".join(subs + main + lines[end:]) + "\n"
+
+
+def from_subroutines(text: str) -> str:
+    """回读前：`LL OPk` 换回程序头前面 `%L OPk` … `M17` 的内容（to_subroutines 的逆），子程序定义去掉；行尾的 (#Ln) 跟着各行。
+    只认问渠写的这一种：子程序里不能再调子程序、不能有 L / #CALL / #PCALL / #MCALL，调的名字要定义过"""
+    lines = text.rstrip("\n").split("\n")
+    if not lines or not _SUBHEAD.match(_split(lines[0])[1]):
+        if any(_LLCALL.match(_split(ln)[1]) for ln in lines):
+            raise FagorError("程序里有 LL 调用，程序头前面却没有 %L 局部子程序（§1.2.2）")
+        return text
+    subs, i = {}, 0
+    while i < len(lines) and (m := _SUBHEAD.match(_split(lines[i])[1])):
+        name, body, i = m.group(1), [], i + 1
+        while i < len(lines) and _split(lines[i])[1] not in ("M17", "M29", "#RET"):
+            b = _split(lines[i])[1]
+            if _SUBHEAD.match(b) or re.fullmatch(r"%\d+", b):
+                raise FagorError(f"局部子程序 %L {name} 没有结束（M17，§16.2）")
+            if _LLCALL.match(b) or re.match(r"^(L\s|#CALL|#PCALL|#MCALL)", b):
+                raise FagorError(f"局部子程序 %L {name} 里又调子程序：问渠只写一层，回读不认（{b}）")
+            body.append(lines[i])
+            i += 1
+        if i >= len(lines):
+            raise FagorError(f"局部子程序 %L {name} 没有结束（M17，§16.2）")
+        if name in subs:
+            raise FagorError(f"局部子程序 %L {name} 定义了两次")
+        subs[name] = body
+        i += 1
+    if i >= len(lines) or not re.fullmatch(r"%\d+", _split(lines[i])[1]):
+        raise FagorError("局部子程序后面要接程序头 %号（§1.2.1）")
+    out = []
+    for ln in lines[i:]:
+        b = _split(ln)[1]
+        m = _LLCALL.match(b)
+        if m:
+            if m.group(1) not in subs:
+                raise FagorError(f"LL {m.group(1)} 调的局部子程序没有定义（§16.3.1）")
+            out += subs[m.group(1)]
+        elif _SUBHEAD.match(b) or re.match(r"^(L\s|#CALL|#PCALL|#MCALL)", b):
+            raise FagorError(f"发格子程序只认问渠写的 %L OPk / LL OPk：{b}")
+        else:
+            out.append(ln)
+    return "\n".join(out) + "\n"
+
+
 def to_fanuc(text: str, lathe: bool) -> str:
-    """回读前：发格写法 → FANUC 写法（to_fagor 的逆）"""
+    """回读前：发格写法 → FANUC 写法（to_fagor 的逆）；有局部子程序先展开（ADR-0194）"""
+    text = from_subroutines(text)
     lines = text.rstrip("\n").split("\n")
     out, i, gline_done, want_h = [], 0, False, None
     trafo, idx = None, False

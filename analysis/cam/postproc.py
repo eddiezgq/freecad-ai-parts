@@ -1111,8 +1111,10 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
         fn = _lathe if kind == "lathe" else _mill
         text = fn(prog, machine, sim_res, post, dialect)
         if fam == "fagor":                           # ADR-0126：按 FANUC 家族加工好，再按对照表换成发格写法、查手册代码表
-            text = postcfg.finish(text, {**cfg, "family": "fanuc"}, kind == "lathe", int(prog.get("number", 1)))
+            text = postcfg.finish(text, {**cfg, "family": "fanuc", "subprograms": False}, kind == "lathe", int(prog.get("number", 1)))
             text = fagor.to_fagor(text, kind == "lathe")
+            if cfg["subprograms"]:                   # 每道工序一个局部子程序 %L OPk … M17，主程序 LL OPk（§16；ADR-0194）
+                text = fagor.to_subroutines(text, kind == "lathe")
             tc, mt = cfg["tool_change"], cfg.get("millturn") or {}
             own = tc["before"] + tc["after"] + [ln for k in ("live_on", "live_off", "c_on", "c_off") for ln in mt.get(k, [])]
             fagor.check_codes(text, kind == "lathe", re.findall(r"\bM(\d+)", " ".join(own)))   # 配置里的 M 代码也认（ADR-0131）

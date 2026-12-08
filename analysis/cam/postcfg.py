@@ -72,8 +72,6 @@ def check(cfg: dict, where: str = "") -> dict:
             raise PostConfigError(f"{w}发格的写法已按官方编程手册固定（ADR-0126），不收 dialect")
         if (cfg.get("cycles") or {}).get("turn") or (cfg.get("cycles") or {}).get("drill"):
             raise PostConfigError(f"{w}发格的 G70 / G71 是英制 / 公制，固定循环的参数另有一套，请关掉 cycles（ADR-0126）")
-        if cfg.get("subprograms"):
-            raise PostConfigError(f"{w}发格的子程序（%L、#CALL）还没做，请关掉 subprograms（ADR-0126）")
         if cfg.get("coolant", "off") != "off":
             raise PostConfigError(f"{w}发格手册的 M 代码表里没有冷却，冷却的 M 代码由机床厂定：coolant 写 off，按机床说明书写进换刀后动作（ADR-0126）")
         if (cfg.get("millturn") or {}).get("b_tool_comp") or cfg.get("twin") or cfg.get("channels"):

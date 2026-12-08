@@ -177,7 +177,6 @@ def test_code_outside_manual_table_refused(tmp_path, monkeypatch):
 @pytest.mark.parametrize("extra,msg", [
     ({"dialect": {"tool_call_lathe": "T{n}", "sources": [{"item": "tool_call_lathe", "doc": "x", "version": "x", "section": "x"}]}}, "不收 dialect"),
     ({"cycles": {"drill": False, "turn": True}}, "G70 / G71"),
-    ({"subprograms": True}, "子程序"),
     ({"coolant": "flood"}, "冷却"),
 ])
 def test_bad_fagor_configs_named(extra, msg):
