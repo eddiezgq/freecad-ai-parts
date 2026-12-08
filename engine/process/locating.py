@@ -1,25 +1,30 @@
 """逐道定位误差（ADR-0164 第 13.2.2 节 B1c 第 2 步，分方案见“B1c-2 分方案”）。纯函数，不联网、不调 LLM、不读模型。
 
-每条工步“做完即应满足”的特性（`realizes`），按做出它的那一步写的基准（`datums`，本装夹的哪几条定位）由程序分成五类：
+每条工步“做完即应满足”的特性（`realizes`），按做出它的那一步写的基准（`datums`，本装夹的哪几条定位）由程序分类：
 
-- unrelated   与定位无关：没有基准体系的形状公差、粗糙度、配合、单个要素的尺寸，记 0；说明（只有文字）不算，判不适用；
+- unrelated   与定位无关：没有基准体系的形状公差、粗糙度、配合、单个要素的尺寸，记 0；
+- text        只有文字说明：零件要求里没有可算的公差，本步不算，列进缺数据清单（B1c-4 逐条看）；
 - same_setup  同一次装夹：被测要素和基准要素都在这一次装夹里做成，定位误差 0（教材规则）；
-- coincident  基准重合：基准要素就是这一步按的定位面（平面 / 点支承，或销孔），ΔB = 0，只算 ΔY；
-- measured    在机测量 / 找正建基准：被测要素与基准之间靠这一步的 probed / aligned 联系，误差项按测点线性外推；
+- coincident  基准重合：基准要素就是这一步按的定位（或反过来：被测要素是定位面、基准在这一步做成），ΔB = 0，只算 ΔY；
+- measured    在机测量 / 找正建基准：被测要素与基准之间靠 probed / aligned 联系（做出那一侧的工步按了这条定位），误差项外推；
 - chain       基准不重合：基准在另一次装夹做成、这一步又没按它定位，要经工序尺寸链，交 B1c-3，这里判不了。
 
 ΔY 的算法：
 - 平面、点支承：每个支承沿法向 ±（等高误差 / 2 + 定位面平面度 / 2 + 夹具定位面平面度 / 2）独立取；要素上一点的偏移系数是
   支承的重心坐标（多于三个支承时零件落在其中三个上，取每三点组合里最坏的）。没给支承位置就判不了，下限按系数和为 1 算；
-- 圆柱销、涨销（基准就是这个孔）：孔心偏移 ≤ 直径间隙上限 / 2；削边销的转角影响判不了；
+  定位方式写“平面”（夹具平面）又没写支承点时，夹具平面的平面度也要给；
+- 圆柱销、涨销（基准就是这个孔）：孔心偏移 ≤ 直径间隙上限 / 2；
+- 几个定位一起作基准（平面 + 销、削边销的转角）：要用 A2 的雅可比法合成，本步判不了；
 - 在机测量：轴线过两个测点圆心，要素在轴线参数 t 处，`applies_to` 指第一个测点的误差项系数 1 − k、第二个的系数 k，
-  k = (t − t₁) / (t₂ − t₁)；不写 `applies_to` 的系数 1；找正（没有测点）各项系数 1。只算这条定位 `directions` 写的方向。
+  k = (t − t₁) / (t₂ − t₁)；不写 `applies_to` 的作用在整个基准上，系数 1（ADR-0191 修订 2）；找正（没有测点）各项系数 1。
+  只算这条定位 `directions` 写的方向。
 
 判定同 ADR-0164 第 13.2.1 节第 2 条（`locerr.judge`，极值法，ΔD ≤ T/3 通过）；概率法（各项单独造成的量平方和开方）并列，只作参考。
-Ø 公差带、尺寸、宽度带都按 2 × 偏移。机床、刀具、热漂移、分度、夹具对机床的误差不是定位误差，不算。
+Ø 公差带、尺寸、宽度带都按 2 × 偏移。机床、刀具、热漂移、分度、夹紧变形、夹具对机床的误差不是定位误差，不算。
 
-待定项：引用到这条特性或它的要素的（按几何认同一个面），这一行判 unknown；只写了工序号的列在这一行，不改判定
-（它们问的是定位、夹紧方式，凡判定用到了的定位数据都已照问渠原文录，没定的销型等由缺数据体现）。
+待定项（ADR-0191 修订 1）：引用到这条特性、它的要素、指到它的要素的工序尺寸，或只写了这道工序号的，都列在这一行；
+靠定位算出数的行（基准重合、在机测量、基准不重合）因此判 unknown；同一次装夹的行只列出、不改判定——同一次装夹定位误差为 0，
+与怎么定位、孔做多大无关；会改变“是不是同一次装夹”的待定项（如合件工序 80 是否不卸件）只让 0 变成可能更小，不会更大。
 """
 
 from __future__ import annotations
@@ -31,13 +36,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from engine.process.check import PLANE_METHODS, _Ctx
-from engine.result import NA, PASS, UNKNOWN, WARN, Finding, worst
+from engine.result import FAIL, NA, PASS, UNKNOWN, WARN, Finding, worst
 from engine.workholding.linalg import cross, dot, norm, sub, unit
 from engine.workholding.locerr import FRACTION, judge
 
-UNRELATED, SAME_SETUP, COINCIDENT, MEASURED, CHAIN = "unrelated", "same_setup", "coincident", "measured", "chain"
-CLASS_TEXT = {UNRELATED: "与定位无关", SAME_SETUP: "同一次装夹", COINCIDENT: "基准重合", MEASURED: "在机测量 / 找正",
-              CHAIN: "基准不重合"}
+UNRELATED, TEXT, SAME_SETUP, COINCIDENT, MEASURED, CHAIN = "unrelated", "text", "same_setup", "coincident", "measured", "chain"
+CLASS_TEXT = {UNRELATED: "与定位无关", TEXT: "只有文字说明", SAME_SETUP: "同一次装夹", COINCIDENT: "基准重合",
+              MEASURED: "在机测量 / 找正", CHAIN: "基准不重合"}
+LOCATING_CLASSES = {COINCIDENT, MEASURED, CHAIN}
 NO_DATUM_TYPES = {"roughness", "note", "fit"}
 PIN_METHODS = {"round_pin", "expanding_pin"}
 ORIENTATION_SYMBOLS = {"parallelism", "perpendicularity", "angularity"}
@@ -153,6 +159,15 @@ class _Index:
                             ks |= self.ctx.keys(p["feature"])
                 self.finished[(op["seq"], s["id"])] = ks
         self.questions = plan.get("open_questions", [])
+        self.dim_feats: dict[str, list[str]] = {}
+        for b in plan.get("blanks", []):
+            for d in b["dims"]:
+                self.dim_feats[f"{b['workpiece']}:{d['id']}"] = list(d.get("features", [])) + list(d.get("from", []))
+        for op in plan.get("operations", []):
+            for s in op.get("setups", []):
+                for st in s["steps"]:
+                    for d in st.get("process_dims", []):
+                        self.dim_feats[f"{op['workpiece']}:{d['id']}"] = list(d.get("features", [])) + list(d.get("from", []))
 
     def keys(self, refs: Sequence[str]) -> set:
         out: set = set()
@@ -271,7 +286,7 @@ def _ref_and_targets(ix: _Index, cref: str, c: Mapping, loc_keys: set) -> tuple[
     feats = [f"{wid}:{f}" for f in c.get("features", [])]
     if typ in NO_DATUM_TYPES:
         if typ == "note":
-            return "说明：零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）"
+            return TEXT
         return {"roughness": "粗糙度", "fit": "单个孔、轴的尺寸（配合）"}[typ] + "，与定位无关"
     if typ in ("general_tolerance", "casting_tolerance"):
         return "未注公差、铸件公差：没有指到要素，B1c-3 覆盖检查处理"
@@ -324,47 +339,70 @@ def _row(ix: _Index, op: Mapping, s: Mapping, st: Mapping, used: list[Mapping], 
     for loc in used:
         loc_keys |= ix.keys(loc["features"])
     split = _ref_and_targets(ix, cref, c, loc_keys)
+    if split == TEXT:
+        row.cls, row.status = TEXT, NA
+        row.reason = row.message = "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）"
+        row.missing.append("只有文字说明、没有可算的公差")
+        return _questions(ix, row, [])
     if isinstance(split, str):
         row.reason = split
         row.status = UNKNOWN if "B1c-3" in split else NA
         row.message = split
-        return _questions(ix, row, c, [])
+        return _questions(ix, row, [])
     refs, targets = split
-    allk = ix.keys(refs) | ix.keys(targets)
-    if not ix.keys(refs):
+    rk, tk = ix.keys(refs), ix.keys(targets)
+    if not rk:
         row.cls, row.reason, row.status = CHAIN, "基准要素在零件要求里找不到", UNKNOWN
         row.message = row.reason
-        return _questions(ix, row, c, refs + targets)
-    if allk <= done:
+        return _questions(ix, row, refs + targets)
+    if rk | tk <= done:
         row.cls, row.reason, row.delta_mm = SAME_SETUP, "被测要素和基准都在这一次装夹里做成", 0.0
         _judge(row)
-        return _questions(ix, row, c, refs + targets)
+        return _questions(ix, row, refs + targets)
     for loc in used:
         if loc["method"] in ("probed", "aligned"):
             pk = ix.keys(loc["features"])
-            if pk & ix.keys(targets) and ix.keys(refs) <= done:
+            if pk & tk and rk <= done and _made_with(ix, s, refs, loc["id"]):
                 _measured(ix, row, c, loc, refs, targets, here=refs)
-                return _questions(ix, row, c, refs + targets)
-            if pk & ix.keys(refs) and ix.keys(targets) <= done:
+                return _questions(ix, row, refs + targets)
+            if pk & rk and tk <= done and _made_with(ix, s, targets, loc["id"]):
                 _measured(ix, row, c, loc, refs, targets, here=targets)
-                return _questions(ix, row, c, refs + targets)
-    if ix.keys(targets) <= done:
-        for loc in used:
-            lk = ix.keys(loc["features"])
-            if ix.keys(refs) <= lk:
-                if loc["method"] in PLANE_METHODS:
-                    _plane(ix, row, c, loc, refs, targets)
-                elif loc["method"] in PIN_METHODS:
-                    _pin(row, c, loc)
-                else:
-                    row.cls, row.reason = COINCIDENT, f"基准就是定位 {loc['id']}（{loc['method']}）"
-                    row.missing.append(f"定位方式 {loc['method']} 作基准时的 ΔY 本步没有算法")
-                    _judge(row)
-                return _questions(ix, row, c, refs + targets)
+                return _questions(ix, row, refs + targets)
+    # 基准重合：基准是定位面、被测要素这次做成；或反过来（被测要素是定位面、基准这次做成），误差大小相同
+    for datum, other in ((refs, targets), (targets, refs)):
+        dk, ok = ix.keys(datum), ix.keys(other)
+        if ok <= done and dk and dk <= loc_keys:
+            _coincident(ix, row, c, [loc for loc in used if ix.keys(loc["features"]) & dk], datum, other)
+            return _questions(ix, row, refs + targets)
     row.cls, row.status = CHAIN, UNKNOWN
     row.reason = "基准在另一次装夹做成、这一步没按它定位：要经工序尺寸链，B1c-3 判"
     row.message = row.reason
-    return _questions(ix, row, c, refs + targets)
+    return _questions(ix, row, refs + targets)
+
+
+def _made_with(ix: _Index, s: Mapping, feats: Sequence[str], loc_id: str) -> bool:
+    """这几个要素在本装夹里精加工的工步都按了这条定位。"""
+    ks = ix.keys(feats)
+    steps = [st for st in s["steps"] if any(p["state"] == "finish" and ix.ctx.keys(p["feature"]) & ks for p in st.get("produces", []))]
+    return bool(steps) and all(loc_id in st.get("datums", []) for st in steps)
+
+
+def _coincident(ix: _Index, row: Row, c: Mapping, locs: list[Mapping], datum: list[str], other: list[str]) -> None:
+    row.cls = COINCIDENT
+    if len(locs) == 1 and locs[0]["method"] in PLANE_METHODS:
+        _plane(ix, row, c, locs[0], datum, other)
+        return
+    if len(locs) == 1 and locs[0]["method"] in PIN_METHODS:
+        _pin(row, c, locs[0])
+        return
+    row.reason = f"基准 {'、'.join(datum)} 就是定位 {'、'.join(loc['id'] for loc in locs)}（{'、'.join(loc['method'] for loc in locs)}）"
+    if len(locs) > 1:
+        row.missing.append("几个定位一起作基准：要用 A2 的雅可比法合成，本步算不了")
+    elif "diamond" in locs[0]["method"]:
+        row.missing.append("削边销作基准：转角影响要用 A2 的雅可比法，本步算不了")
+    else:
+        row.missing.append(f"定位方式 {locs[0]['method']} 作基准时的 ΔY 本步没有算法")
+    _judge(row)
 
 
 def _judge(row: Row) -> None:
@@ -378,23 +416,32 @@ def _judge(row: Row) -> None:
         row.message += f"；下限已占公差 {row.lower_mm / row.tol_mm:.0%}，超过 1/3，不会判通过"
 
 
-def _questions(ix: _Index, row: Row, c: Mapping, feats: Sequence[str]) -> Row:
+def _questions(ix: _Index, row: Row, feats: Sequence[str]) -> Row:
     ks = ix.keys(feats)
     for q in ix.questions:
         hit = row.char in q.get("refs", [])
-        if not hit:
+        if not hit and ks:
             for r in q.get("refs", []):
                 base = r.split("#")[0]
-                if base in ix.feats and ix.ctx.keys(r) & ks:
+                if base in ix.feats:
+                    rks = ix.ctx.keys(r)
+                elif base in ix.dim_feats:
+                    rks = ix.keys(ix.dim_feats[base])
+                else:
+                    continue
+                if rks & ks:
                     hit = True
                     break
         if hit:
             row.questions.append(q["id"])
         elif row.op in q.get("operations", []):
             row.op_questions.append(q["id"])
-    if row.questions and row.status in (PASS, WARN, NA) and row.cls != UNRELATED:
+    hold = row.questions + row.op_questions if row.cls in LOCATING_CLASSES else []
+    if hold and row.status in (PASS, WARN):
         row.status = UNKNOWN
-        row.message += f"；待定项 {'、'.join(row.questions)} 涉及这条，定了再判"
+        row.message += f"；待定项 {'、'.join(hold)} 涉及这条，定了再判"
+    elif hold and row.status in (UNKNOWN, FAIL):
+        row.message += f"；另有待定项 {'、'.join(hold)}"
     return row
 
 
@@ -425,11 +472,18 @@ def _plane(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs: list[str], targ
         row.missing.append(f"定位 {loc['id']} 支承等高误差（support_height_tol_mm）")
     if "flatness_mm" in el:
         halves.append(("夹具定位面平面度 / 2", el["flatness_mm"] / 2, esrc))
+    elif loc["method"] == "plane" and not el.get("points_mm"):
+        halves.append(("夹具定位面平面度 / 2", None, ""))
+        row.missing.append(f"定位 {loc['id']} 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）")
     known = sum(h for _, h, _ in halves if h is not None)
     sym = c.get("symbol")
     pts = [p for t in targets for p in (f.get("center") for f in ix.faces(t)) if p]
     if not pts:
         row.missing.append(f"被测要素 {'、'.join(targets)} 的位置")
+        row.lower_mm = 2 * known if not (c.get("type") == "geometric" and sym in ORIENTATION_SYMBOLS) else None
+        _terms_plane(row, halves, None)
+        _judge(row)
+        return
     if c.get("type") == "geometric" and sym in ORIENTATION_SYMBOLS:
         row.missing.append("方向公差要被测要素的范围（零件要求只有形心），本步算不了")
         row.lower_mm = None
@@ -537,12 +591,8 @@ def _measured(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs, targets, her
                 if coef is None:
                     row.missing.append(f"误差项“{e['name']}”指的 {e['applies_to']} 不是测点特征")
                     coef = 0.0
-            elif meas:
-                coef = 1.0
-                if len(meas) == 2:
-                    row.missing.append(f"误差项“{e['name']}”没写 applies_to：不知道作用在哪个测点")
             else:
-                coef = 1.0
+                coef = 1.0          # 作用在整个基准上（ADR-0191 修订 2）
             terms.append(Term(e["name"], e.get("half_width_mm"), coef, _src(e.get("source")), e.get("kind", "")))
         off = sum(x.half_mm * abs(x.coef) for x in terms if x.half_mm is not None)
         if off >= worst_off:
