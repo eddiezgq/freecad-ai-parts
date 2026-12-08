@@ -372,6 +372,10 @@
       "random"
      ]
     },
+    "applies_to": {
+     "$ref": "#/$defs/feature_ref",
+     "description": "probed：这一项只作用在哪个被测特征的测点上（写 measurements 里的特征）；不写 = 作用在建出的整个基准上（各处系数为 1）"
+    },
     "note": {
      "type": "string"
     },
@@ -449,7 +453,7 @@
     "support_height_tol_mm": {
      "type": "number",
      "minimum": 0,
-     "description": "几个支承之间的等高误差"
+     "description": "几个支承之间的等高误差：支承顶面最高与最低之差（每个支承按 ±一半计）"
     },
     "flatness_mm": {
      "type": "number",

@@ -1,5 +1,5 @@
 {
- "why": "待定项指特征和指工序、三个工件、辅助特征、毛坯、粗基准点支承、一面两涨销、在机测量（测点、方向、未知误差项）、按工步定基准、转台转位、夹紧力变化、选做工步、中间检验项、首件加抽检、终检工序",
+ "why": "待定项指特征和指工序、三个工件、辅助特征、毛坯、粗基准点支承、一面两涨销、在机测量（测点、方向、误差项指测点、未知误差项）、按工步定基准、转台转位、夹紧力变化、选做工步、中间检验项、首件加抽检、终检工序",
  "instance": {
   "format": "process-plan/1",
   "product": {
@@ -396,9 +396,20 @@
         ],
         "error_sources": [
          {
-          "name": "塞规定心",
+          "name": "下塞规定心",
           "half_width_mm": 0.003,
           "kind": "random",
+          "applies_to": "u:needle_lo",
+          "source": {
+           "kind": "design_doc",
+           "ref": "样例（schema 测试用，非真实工艺）"
+          }
+         },
+         {
+          "name": "上塞规定心",
+          "half_width_mm": 0.003,
+          "kind": "random",
+          "applies_to": "u:needle_up",
           "source": {
            "kind": "design_doc",
            "ref": "样例（schema 测试用，非真实工艺）"
