@@ -62,7 +62,7 @@ def budgets(cmp):
             d.line([xm, y - 4, xm, y + 44], fill=C_OURS, width=5)
         d.text((x0 + bw + 8, y + 8), f"T {T:g}", font=font(20), fill=GREY)
     yl = y0 + 66 * len(rows) + 6
-    for i, (t, c) in enumerate((("定位（两边都算）", C_LOC), ("对定、夹紧变形（F7 不算）", C_EXC), ("机床、刀具、热漂移、切削力（B4）", C_MAC),
+    for i, (t, c) in enumerate((("定位（两边都算）", C_LOC), ("对定、夹紧变形、混合项（F7 不算）", C_EXC), ("机床、刀具、热漂移、切削力（B4）", C_MAC),
                                 ("本仓库极值法 / 下限", C_OURS))):
         d.rectangle([x0 - 560 + 380 * i, yl, x0 - 560 + 380 * i + 24, yl + 24], fill=c)
         d.text((x0 - 560 + 380 * i + 32, yl - 2), t, font=font(20), fill=INK)
