@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from engine.process.check import content_sha256
+from engine.process.locating import LOCATING_CLASSES
 
 EX = ROOT / "examples" / "process"
 PLAN, F7, CHAIN = EX / "wqls_hsg_plan.json", EX / "wqls_hsg_f7.json", EX / "wqls_hsg_chain.json"
@@ -41,21 +42,41 @@ BUDGET_CHAR = {
     "上轴中心高 262 ± 0.05（对 A）": "p:C9",
     "上轴对下轴平行度 0.03/300": "p:C18",
 }
-LOCATING, EXCLUDED, MACHINE = "locating", "excluded", "machine"
-ITEM_CLASS_TEXT = {LOCATING: "定位误差（B1c-2 算的）", EXCLUDED: "对定误差、夹紧与弹性变形（B1c-2 规定不算）",
-                   MACHINE: "机床、刀具、热漂移、分度（B4 精度预算算）"}
-# 问渠误差项按名称归类：先查“不算的”，再查“定位”，其余是机床刀具；测试把全部 45 项的归类逐项钉住
-_EXCLUDED_WORDS = ("夹紧变形", "弹性变形", "支承钉顶面对托盘")
-_LOCATING_WORDS = ("塞规", "测头", "支承钉贴合", "涨销", "销间隙")
-ASK_GROUP = {"问渠": "问渠（工艺、设计数据）", "铸造厂": "铸造厂", "program": "程序限制（本仓库）", "later": "本仓库后续步骤"}
+LOCATING, EXCLUDED, MACHINE, MIXED = "locating", "excluded", "machine", "mixed"
+ITEM_CLASS_TEXT = {LOCATING: "定位误差（B1c-2 算的）", EXCLUDED: "对定误差（夹具、导向元件对机床）、夹紧变形（B1c-2 规定不算）",
+                   MACHINE: "机床、刀具、热漂移、分度、切削力变形（B4 精度预算、F9 算）", MIXED: "一项里混了两类（见备注）"}
+# 问渠误差项按名称归类，测试把全部 51 项的归类逐项钉住。先查混合项，再查不算的、定位的，其余是机床刀具
+_MIXED = {  # 名称片段 → 备注
+    "支承钉顶面对托盘": "对定为主（夹具对托盘的高度），也管住 4 个支承钉的等高——等高是 F7 要的数据，问渠这个 0.005 可作出处，要问渠确认",
+    "导向套对主轴": "机床定位重复性 + 导向套对主轴（对定），两件事写在一项里",
+}
+_EXCLUDED_WORDS = ("夹紧变形", "导向套（预紧轴承，零间隙）轴线对主轴", "导向套轴线对主轴")
+_LOCATING_WORDS = ("塞规", "测头", "支承钉贴合")
+ASK_GROUP = {"问渠": "问渠（工艺、设计数据）", "铸造厂": "铸造厂", "program": "程序限制（本仓库）", "later": "本仓库后续步骤",
+             "none": "不算缺数据"}
+# B1c-2 “只有文字说明”的特性逐条分：(组, 说明)
+TEXT_TRIAGE = {
+    "u:C7": ("none", "螺纹孔，文字完整，螺纹规查"), "l:C13": ("none", "螺钉过孔与锪平，文字完整"),
+    "l:C14": ("none", "螺纹孔，文字完整"), "l:C16": ("none", "过孔，按未注公差，文字完整"),
+    "p:C25": ("none", "合箱装配要求，文字完整"), "p:C26": ("none", "配对编号，文字完整"),
+    "p:C27": ("none", "螺纹孔，文字完整"), "p:C42": ("none", "螺纹孔，文字完整"),
+    "p:C40": ("later", "数据在问渠 P27 里已完整，要改格式后结构化（B1c-4c、ADR-0197）"),
+    "p:C24": ("问渠", "针板座哪几个面给针板孔基准检具定位没写，结构化不了"),
+    "p:C41": ("问渠", "“位置 ± 0.1”没写对什么基准，结构化不了"),
+}
 
 
-def item_class(name: str) -> str:
-    if any(w in name for w in _EXCLUDED_WORDS):
-        return EXCLUDED
+def item_class(name: str) -> tuple[str, str]:
+    for k, note in _MIXED.items():
+        if k in name and ("X 轴" in name or k == "支承钉顶面对托盘"):
+            return MIXED, note
+    if any(w in name for w in _EXCLUDED_WORDS) or "导向套对主轴" in name:
+        return EXCLUDED, ""
+    if "弹性变形" in name:
+        return MACHINE, "切削力引起的弹性变形，不是夹紧变形，F9 / B4 算"
     if any(w in name for w in _LOCATING_WORDS):
-        return LOCATING
-    return MACHINE
+        return LOCATING, ""
+    return MACHINE, ""
 
 
 def wq_commit(wq: Path) -> str:
@@ -81,6 +102,11 @@ def _tol(c: dict) -> float | None:
 
 
 # ---------------------------------------------------------------- 对照
+def _ours(r: dict) -> dict:
+    return {k: r[k] for k in ("op", "step", "class", "class_text", "status", "delta_mm", "rss_mm", "lower_mm", "ratio", "tol_mm")
+            if k in r}
+
+
 def compare(ext: dict, f7: dict, reqs: dict) -> list[dict]:
     rows_by_char = {r["char"]: r for r in f7["rows"]}
     chars = {f"{w}:{c['id']}": c for w, d in reqs.items() for c in d["characteristics"]}
@@ -88,68 +114,90 @@ def compare(ext: dict, f7: dict, reqs: dict) -> list[dict]:
     for name, b in ext["budgets"].items():
         cref = BUDGET_CHAR.get(name)
         row = {"budget": name, "char": cref}
-        items = [{"name": it["name"], "kind": it["kind"], "range_mm": it["range"], "class": item_class(it["name"]),
-                  "class_text": ITEM_CLASS_TEXT[item_class(it["name"])]} for it in b["items"]]
+        items = []
+        for it in b["items"]:
+            cls, note = item_class(it["name"])
+            items.append({"name": it["name"], "kind": it["kind"], "range_mm": it["range"], "class": cls,
+                          "class_text": ITEM_CLASS_TEXT[cls], **({"note": note} if note else {})})
         row["wq"] = {"T_mm": b["T"], "sys_mm": b["sys"], "rand_mm": b["rand"], "total_mm": b["total"], "share": b["share"],
                      "items": items}
-        loc = [it["range_mm"] for it in items if it["class"] == LOCATING]
-        row["wq_locating_rss_mm"] = round(_rss(loc), 6) if loc else 0.0
+        loc = [it for it in items if it["class"] == LOCATING]
+        row["wq_locating_rss_mm"] = round(_rss(it["range_mm"] for it in loc), 6) if loc else 0.0
         if cref is None or cref not in chars:
             row["note"] = "本仓库零件要求里没有对应特性"
             out.append(row)
             continue
-        c = chars[cref]
-        row["tol_mm"] = _tol(c)
+        row["tol_mm"] = _tol(chars[cref])
         r = rows_by_char.get(cref)
         if r is None:
             row["note"] = "本仓库 F7 没有这一行（特性没有挂到工步）"
             out.append(row)
             continue
-        ours = {k: r[k] for k in ("op", "step", "class", "class_text", "status", "delta_mm", "rss_mm", "lower_mm", "ratio")
-                if k in r}
-        row["ours"] = ours
+        row["ours"] = _ours(r)
         row["note"] = _why(row, r, loc)
         out.append(row)
-    for cref, r in sorted(rows_by_char.items()):
-        if r.get("delta_mm") and cref not in BUDGET_CHAR.values():
-            out.append({"budget": None, "char": cref, "ours": {k: r[k] for k in ("op", "step", "class", "status", "delta_mm")},
-                        "note": "本仓库算出了定位误差，问渠没做这一项的预算"})
+    for cref, r in sorted(rows_by_char.items()):      # 本仓库靠定位算（或算出下限）、问渠没做预算的
+        if r["class"] in LOCATING_CLASSES and cref not in BUDGET_CHAR.values():
+            lo = r.get("lower_mm")
+            out.append({"budget": None, "char": cref, "ours": _ours(r),
+                        "note": "本仓库按定位算了这一条，问渠没做这一项的预算" +
+                                (f"；定位误差下限 {lo:g}，已占公差 {lo / r['tol_mm']:.0%}" if lo and r.get("tol_mm") else "")})
     return out
 
 
-def _why(row: dict, r: dict, loc: list[float]) -> str:
+def _why(row: dict, r: dict, loc: list[dict]) -> str:
     cls = r["class"]
     if cls == "same_setup":
         return ("本仓库：同一次装夹，定位误差 0；问渠这一项" +
-                ("也没有定位误差项，全是机床、刀具、热漂移等（B4 再算）" if not loc else "却列了定位误差项，要看"))
+                ("也没有定位误差项，都是定位以外的项（机床、刀具、热漂移、对定、变形，B4 再算）" if not loc
+                 else "却列了定位误差项，要看"))
     if cls == "measured":
         d, s = r.get("delta_mm"), r.get("rss_mm")
-        return (f"两边算同样的测点误差项：问渠按平方和 {row['wq_locating_rss_mm']:.4f}（外推放大按两测点系数平方和取一个数），"
-                f"本仓库概率法 {s:.4f}（差 {abs(s - row['wq_locating_rss_mm']):.4f}，是外推系数取整的差）、极值法 {d:.4f}"
-                "（两测点系数取绝对值相加）；判定本仓库用极值法")
+        w = row["wq_locating_rss_mm"]
+        q = "；判不了是因为待定项 " + "、".join(r.get("op_questions", []) + r.get("questions", [])) if r["status"] == "unknown" else ""
+        return (f"两边算同样的测点误差项，方法相同：问渠先把两测点外推系数平方和合成一个系数（hypot(1−k, k)），本仓库逐项平方和，"
+                f"对独立随机项是同一个公式。本仓库从问渠输出的两项（只留 4 位小数）算得平方和 {w:.5f}，本仓库概率法 {s:.5f}，"
+                f"差 {abs(s - w) * 1000:.2f} μm 来自问渠输出的取整；判定本仓库用极值法 {d:.5f}（两测点系数取绝对值相加）" + q)
     if cls == "coincident" and r.get("lower_mm") is not None:
-        return (f"问渠把底面 A 平面度与支承贴合按 {row['wq_locating_rss_mm']:.3f} 估（4 点，取 0.02）；本仓库按 A2 规则平面度公差 "
-                f"0.05 全用、各支承独立，下限已 {r['lower_mm']:.3f}，又缺支承位置与等高，判不了——差在平面度取值和支承数据")
+        flat = next((it for it in loc if "平面度" in it["name"]), None)
+        terms = [t for t in r.get("terms", []) if "平面度" in t.get("name", "")]
+        ours_flat = f"按零件要求平面度公差、各支承独立（{terms[0]['name']}）" if terms else "按零件要求平面度公差、各支承独立"
+        mixed = next((it for it in row["wq"]["items"] if it["class"] == MIXED), None)
+        return ((f"问渠把“{flat['name']}”估为 {flat['range_mm']:g}；" if flat else "") + f"本仓库{ours_flat}，下限已 "
+                f"{r['lower_mm']:g}（占 {r['lower_mm'] / r['tol_mm']:.0%}）——差在平面度取值。"
+                + (f"问渠另有“{mixed['name']}”{mixed['range_mm']:g}，含 4 个支承钉等高，可作 F7 等高数据（要问渠确认）；" if mixed else "")
+                + "本仓库还缺支承位置（工序数据只写了 4 个支承钉），判不了")
     return f"本仓库分类：{r.get('class_text', cls)}"
 
 
 def scheme_iii(ext: dict, f7: dict) -> dict:
     s = ext["scheme_III"]
     links = s.get("links", [])
+    tot = sum(x["half"] for x in links)
     r = next((x for x in f7["rows"] if x["char"] == "p:C24"), None)
-    return {"char": "p:C24", "wq": s, "wq_links_sum_half_mm": round(sum(x["half"] for x in links), 6),
+    st = s.get("statistical_half")
+    return {"char": "p:C24", "wq": s, "wq_links_sum_half_mm": round(tot, 6),
             "ours": {k: r[k] for k in ("op", "step", "class", "status")} if r else None,
-            "note": "合件 C24 在本仓库零件要求里只有文字（针板座哪几个面给检具定位问渠没写），F7 判不适用；问渠方案 III 四项半宽相加 "
-                    f"{sum(x['half'] for x in links):.3f}，Ø 带约 {2 * sum(x['half'] for x in links):.3f}，占 Ø0.1 的 "
-                    f"{2 * sum(x['half'] for x in links) / 0.1:.0%}——问渠补上基准后 B1c-4c 结构化再算"}
+            "note": ("合件 C24 在本仓库零件要求里只有文字（针板座哪几个面给检具定位问渠没写），F7 判不适用。问渠方案 III 四项半宽相加 "
+                     f"{tot:.3f}，Ø 带约 {2 * tot:.3f}，占 Ø0.1 的 {2 * tot / 0.1:.0%}"
+                     + (f"；问渠的概率法 ±{st:g}（{2 * st / 0.1:.0%}）" if st else "")
+                     + "。这是整个找正预算的占比，不能拿去和定位误差的 1/3 判据比。第一项“找正检棒在针杆孔里的间隙”按 Ø12 算，"
+                       "待定项 Q9 指出上针杆孔已改 Ø10——问渠补上基准、定了 Q9 后，B1c-4c 结构化再算")}
 
 
 # ---------------------------------------------------------------- 工序表
+METHOD_TEXT = {"adjustable_support": "可调支承", "point_supports": "支承钉", "plane": "平面", "expanding_mandrel": "涨套",
+               "round_pin": "圆柱销", "diamond_pin": "削边销", "expanding_pin": "涨销", "diamond_expanding_pin": "削边涨销",
+               "v_block": "V 形块", "centers": "顶尖", "probed": "在机测量", "aligned": "找正"}
+KIND_TEXT = {"heat_treatment": "热处理", "inspection": "检验", "assembly": "装配", "machining": "机加工"}
+STATUS_TEXT = {"pass": "通过", "warn": "提醒", "fail": "不通过", "unknown": "判不了", "not_applicable": "不适用"}
+
+
 def sheet(plan: dict, f7: dict, chain: dict) -> list[dict]:
-    f7_by = {}
+    f7_by: dict = {}
     for r in f7["rows"]:
         f7_by.setdefault((r["op"], r["setup"]), []).append(r)
-    allow = {}
+    allow: dict = {}
     for r in chain["sections"]["allowance"]:
         allow.setdefault(r.get("op"), []).append(r)
     rows = []
@@ -159,72 +207,108 @@ def sheet(plan: dict, f7: dict, chain: dict) -> list[dict]:
                          "content": op.get("content", "")})
             continue
         for s in op["setups"]:
-            locs = []
-            for loc in s["locating"]:     # 粗基准：工序数据写明铸面的（B1c-1 已核对写得对不对）
-                locs.append({"id": loc["id"], "method": loc["method"], "features": loc["features"],
-                             "rough": loc.get("surface_state") == "as_cast"})
-            made, dims = [], []
+            locs = [{"id": loc["id"], "method": loc["method"], "features": loc["features"],
+                     "rough": loc.get("surface_state") == "as_cast"} for loc in s["locating"]]   # B1c-1 已核对铸面写得对不对
+            made, dims, no_tol = [], [], []
             for st in s["steps"]:
                 for p in st.get("produces", []):
                     made.append(f"{p['feature']}（{p['state']}）")
                 for d in st.get("process_dims", []):
                     if "upper_mm" in d:
                         dims.append(f"{d['id']} {d['nominal_mm']:g}（{d['upper_mm']:+g}/{d['lower_mm']:+g}）")
-            f7rows = [{"char": r["char"], "step": r["step"], "class": r["class"], "status": r["status"],
-                       **({"ratio": r["ratio"]} if "ratio" in r else {})} for r in f7_by.get((op["seq"], s["id"]), [])]
+                    else:
+                        no_tol.append(f"{d['id']} {d['nominal_mm']:g}")
+            f7rows = []
+            for r in f7_by.get((op["seq"], s["id"]), []):
+                x = {"char": r["char"], "step": r["step"], "class": r["class"], "status": r["status"]}
+                if r.get("ratio") is not None:
+                    x["ratio"] = r["ratio"]
+                if r.get("lower_mm") is not None and r.get("tol_mm"):
+                    x["lower_ratio"] = round(r["lower_mm"] / r["tol_mm"], 4)
+                f7rows.append(x)
             steps = {st["id"] for st in s["steps"]}
-            arows = [r for r in allow.get(op["seq"], []) if r.get("step") in steps]
             counts: dict[str, int] = {}
-            for r in arows:
-                counts[r["status"]] = counts.get(r["status"], 0) + 1
+            for r in allow.get(op["seq"], []):
+                if r.get("step") in steps:
+                    counts[r["status"]] = counts.get(r["status"], 0) + 1
             rows.append({"op": op["seq"], "workpiece": op["workpiece"], "name": op["name"], "workstation": op.get("workstation", ""),
                          "fixture": op.get("fixture", ""), "setup": s["id"], "locating": locs,
                          "clamping": [{"method": c["method"], "at": c.get("at", [])} for c in s.get("clamping", [])],
-                         "produces": made, "toleranced_dims": dims, "realizes": f7rows, "allowance": counts})
+                         "aux_supports": [a.get("at", []) for a in s.get("aux_supports", [])],
+                         "produces": made, "toleranced_dims": dims, "dims_without_tol": no_tol, "realizes": f7rows,
+                         "allowance": counts})
     return rows
 
 
-STATUS_TEXT = {"pass": "通过", "warn": "提醒", "fail": "不通过", "unknown": "判不了", "not_applicable": "不适用"}
+def _short(f: str) -> str:
+    return f.split(":", 1)[1]
 
 
 def sheet_md(rows: list[dict]) -> str:
     lines = ["# 机壳工序表（B1c 汇总，ADR-0164 第 13.2.2 节）", "",
-             ("由 `tools/process_hsg/build_b1c4.py` 从 B1c-1–3 的记录生成，不要手改。定位误差占比 = 极值法 ΔD / 公差；"
-              "“粗”表示这次装夹用铸面定位。"), ""]
-    lines += ["| 工序 | 件 | 名称 | 装夹 | 定位 | 做出的要求（定位误差占比、判定） | 余量 |", "|---|---|---|---|---|---|---|"]
+             ("由 `tools/process_hsg/build_b1c4.py` 从 B1c-1–3 的记录生成，不要手改。要素名照零件要求（u 上件、l 下件、p 合件）。"
+              "定位误差占比 = 极值法 ΔD / 公差，判不了的写下限占比；“粗”表示这次装夹用铸面定位。"), "",
+             "| 工序 | 件 | 名称 | 设备 / 夹具 | 装夹 | 定位 | 夹紧 / 辅助支承 | 有公差的工序尺寸 | 做出的要求（定位误差） | 余量 |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         if "setup" not in r:
-            lines.append(f"| {r['op']} | {r['workpiece']} | {r['name']} | — | {r['kind']} | — | — |")
+            lines.append(f"| {r['op']} | {r['workpiece']} | {r['name']}（{KIND_TEXT.get(r['kind'], r['kind'])}） | — | — | — | — | — | — | — |")
             continue
-        loc = "；".join(f"{x['method']} {'、'.join(x['features'])}{'（粗）' if x['rough'] else ''}" for x in r["locating"])
+        loc = "；".join(f"{METHOD_TEXT.get(x['method'], x['method'])} {'、'.join(map(_short, x['features']))}"
+                       f"{'（粗）' if x['rough'] else ''}" for x in r["locating"])
+        cl = "；".join(f"{c['method']}" for c in r["clamping"]) or "—"
+        if r["aux_supports"]:
+            cl += f"；辅助支承 {sum(len(a) for a in r['aux_supports'])} 处"
+        dims = f"{len(r['toleranced_dims'])} 条" + (f"，另 {len(r['dims_without_tol'])} 条没写公差" if r["dims_without_tol"] else "")
         shown = [x for x in r["realizes"] if x["class"] not in ("unrelated", "text")]
-        rz = "；".join(f"{x['char']} {x['ratio']:.0%} {STATUS_TEXT[x['status']]}" if x.get("ratio") is not None
-                       else f"{x['char']} {STATUS_TEXT[x['status']]}" for x in shown)
+
+        def one(x):
+            if x.get("ratio") is not None:
+                return f"{x['char']} {x['ratio']:.0%} {STATUS_TEXT[x['status']]}"
+            if x.get("lower_ratio") is not None:
+                return f"{x['char']} {STATUS_TEXT[x['status']]}（下限 {x['lower_ratio']:.0%}）"
+            return f"{x['char']} {STATUS_TEXT[x['status']]}"
+        rz = "；".join(one(x) for x in shown)
         n_other = len(r["realizes"]) - len(shown)
         rz = "；".join(t for t in (rz, f"另 {n_other} 条与定位无关或只有文字" if n_other else "") if t) or "—"
         al = "、".join(f"{STATUS_TEXT[k]} {v}" for k, v in sorted(r["allowance"].items())) or "—"
-        lines.append(f"| {r['op']} | {r['workpiece']} | {r['name']} | {r['setup']} | {loc} | {rz} | {al} |")
+        lines.append(f"| {r['op']} | {r['workpiece']} | {r['name']} | {r['workstation']} / {r['fixture'] or '—'} | {r['setup']} | "
+                     f"{loc} | {cl} | {dims} | {rz} | {al} |")
     return "\n".join(lines) + "\n"
 
 
 # ---------------------------------------------------------------- 缺数据清单
-def missing(plan: dict, reqs: dict, f7: dict, chain: dict) -> list[dict]:
+def missing(plan: dict, reqs: dict, f7: dict, chain: dict, ext: dict) -> list[dict]:
     out: list[dict] = []
     for q in plan.get("open_questions", []):
         out.append({"group": "问渠" if "问渠" in q.get("ask", "") else q.get("ask", ""), "what": f"工序数据待定项 {q['id']}：{q['text']}",
                     "from": "B1c-1", "affects": q.get("refs", []) + [f"工序 {o}" for o in q.get("operations", [])]})
+    by_text: dict[str, dict] = {}            # 零件要求待定项：原文相同的合成一条
     for w, d in sorted(reqs.items()):
         for q in d.get("open_questions", []):
             ask = q.get("ask", "")
             g = "铸造厂" if "铸造厂" in ask else "问渠" if "问渠" in ask else ask
-            out.append({"group": g, "what": f"零件要求 {w} 待定项 {q['id']}：{q['text']}", "from": "B1a",
-                        "affects": [f"{w}:{c}" for c in q.get("characteristics", [])]})
+            x = by_text.setdefault(q["text"], {"group": g, "what": q["text"], "from": "B1a", "ids": [], "affects": []})
+            x["ids"].append(f"零件要求 {w} {q['id']}")
+            x["affects"] += [f"{w}:{c}" for c in q.get("characteristics", [])]
+    for x in by_text.values():
+        x["what"] = f"{'、'.join(x.pop('ids'))}：{x['what']}"
+        out.append(x)
     seen: dict[str, dict] = {}
     for r in f7["rows"]:
+        if r["class"] == "text":            # 只有文字的逐条分
+            g, why = TEXT_TRIAGE.get(r["char"], ("问渠", "只有文字说明"))
+            out.append({"group": g, "what": f"{r['char']} 只有文字说明：{why}", "from": "B1c-2", "affects": [r["char"]]})
+            continue
         for m in r.get("missing", []):
             what = f"工序 {r['op']} 装夹 {r['setup']} {m}" if m.startswith("定位") else m
             grp = "program" if "本步算不了" in m else "问渠"
-            seen.setdefault(what, {"group": grp, "what": what, "from": "B1c-2", "affects": []})["affects"].append(r["char"])
+            x = seen.setdefault(what, {"group": grp, "what": what, "from": "B1c-2", "affects": []})
+            x["affects"].append(r["char"])
+            if "支承等高" in m and any(it.get("class") == MIXED and "托盘" in it["name"]
+                                    for b in ext["budgets"].values() for it in [{"name": i["name"], "class": item_class(i["name"])[0]}
+                                                                                 for i in b["items"]]):
+                x["related"] = ["问渠精度分析 262 预算“夹具支承钉顶面对托盘的高度，标定后 0.005”含 4 个支承钉等高，问渠确认后可作这项数据"]
     for m in chain.get("missing", []):
         seen.setdefault(m["what"], {"group": "问渠", "what": m["what"], "from": "B1c-3", "affects": []})["affects"] += m["rows"]
     grouped: dict[tuple, dict] = {}       # “要素：缺什么”同一件事合成一条，列出各要素
@@ -235,7 +319,28 @@ def missing(plan: dict, reqs: dict, f7: dict, chain: dict) -> list[dict]:
         if sep and ":" in head:
             g["features"].append(head)
         g["affects"] += [a for a in x["affects"] if a not in g["affects"]]
+        if x.get("related"):
+            g["related"] = x["related"]
+    for g in grouped.values():
+        q5 = "零件要求 p Q5（毛坯余量等级跟铸造厂签，没定之前铸出尺寸没有）"
+        if "毛坯孔径" in g["what"]:
+            g["related"] = ["工序数据待定项 Q7（上件前孔、中孔铸出孔径）", q5]
+        elif "毛坯尺寸" in g["what"]:
+            g["related"] = [q5]
     out += list(grouped.values())
+    cov = chain["sections"]["coverage"]
+    fails = [r["item"] for r in cov if r["status"] == "fail"]
+    warns = [r["item"] for r in cov if r["status"] == "warn"]
+    if fails:
+        out.append({"group": "问渠", "what": "整件要求（未注公差、铸件公差）工艺规程和零件要求都没写在哪道检验查", "from": "B1c-3（覆盖）",
+                    "affects": fails})
+    if warns:
+        out.append({"group": "问渠", "what": "粗糙度在工艺规程里没有检验项（零件要求写了首件粗糙度仪）", "from": "B1c-3（覆盖）",
+                    "affects": warns})
+    for r in chain["sections"]["allowance"]:
+        if r.get("data", {}).get("z_min_known_mm") is not None and r["data"]["z_min_known_mm"] <= 1e-6:
+            out.append({"group": "问渠", "what": f"{r['item']}：按极值法（各环独立）已知各环最小余量 {r['data']['z_min_known_mm']:g}，"
+                        "请确认相关工序尺寸公差的含义（如是否两刀共有的定心误差）", "from": "B1c-3（余量）", "affects": r["data"].get("dims", [])})
     for t in chain.get("not_checked", []):
         if t.startswith("零件要求"):        # 零件要求的待定项上面已列
             continue
@@ -262,7 +367,7 @@ def build(ext: dict, wq_ref: str) -> dict[str, object]:
                     "extract": ext, "rows": compare(ext, f7, reqs), "scheme_III": scheme_iii(ext, f7)},
         "sheet": {"what": "机壳工序表（B1c 汇总）", **src, "rows": rows},
         "sheet_md": sheet_md(rows),
-        "missing": {"what": "机壳缺数据清单（B1a、B1c-1–3 合并）", **src, "items": missing(plan, reqs, f7, chain)},
+        "missing": {"what": "机壳缺数据清单（B1a、B1c-1–3 合并）", **src, "items": missing(plan, reqs, f7, chain, ext)},
     }
 
 

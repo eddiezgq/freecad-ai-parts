@@ -48,12 +48,15 @@ def test_wenquest_budget_arithmetic_is_what_we_say(rec):
 def test_item_classes_are_pinned(rec):
     """51 项的归类：定位 5 项（四项测点、一项支承贴合）、不算的 6 项（对定、夹紧与弹性变形），其余机床刀具"""
     got = {(r["budget"], i["name"]): i["class"] for r in rec["compare"]["rows"] if r["budget"] for i in r["wq"]["items"]}
+    assert all(B.item_class(n)[0] == c for (_, n), c in got.items())
     assert len(got) == 51
     loc = [n for (b, n), c in got.items() if c == B.LOCATING]
     assert len(loc) == 5
     assert sum("塞规" in n and "测头" not in n for n in loc) == 2 and sum(n.startswith("测头") for n in loc) == 2
     assert sum("支承钉贴合" in n for n in loc) == 1
-    assert sum(c == B.EXCLUDED for c in got.values()) == 6
+    assert sum(c == B.EXCLUDED for c in got.values()) == 8          # 夹紧变形 4、导向套对主轴 4
+    assert sum(c == B.MIXED for c in got.values()) == 2             # 支承钉对托盘（含等高）、X 轴重复性 + 导向套
+    assert got[("压脚杆孔对针杆孔平行度 0.03/100", "工件在涨芯轴上的弹性变形（切削力 < 100 N）")] == B.MACHINE
 
 
 def test_probe_rows_agree_with_wenquest_by_rss(rec):
@@ -94,9 +97,35 @@ def test_sheet_has_every_setup_and_operation(rec):
     assert any(x["rough"] and x["features"] == ["u:arm_top"] for x in r["locating"])
 
 
+def test_ours_only_rows_include_lower_bounds(rec):
+    """审查：只算出下限的“基准重合”行也要列——合件 40.5、下件 62 下限已占一半"""
+    only = {r["char"]: r for r in rec["compare"]["rows"] if r["budget"] is None}
+    assert {"p:C15", "l:C6", "l:C4", "l:C9"} <= set(only)
+    assert "50%" in only["p:C15"]["note"] and "50%" in only["l:C6"]["note"]
+
+
+def test_text_only_characteristics_are_triaged(rec):
+    items = rec["missing"]["items"]
+    assert not any(x["what"].startswith("只有文字说明") for x in items)
+    g = {x["affects"][0]: x["group"] for x in items if "只有文字说明" in x["what"]}
+    assert g["p:C24"] == g["p:C41"] == "问渠" and g["p:C40"] == "later" and g["u:C7"] == "none"
+
+
+def test_identical_requirement_questions_merge(rec):
+    x = next(x for x in rec["missing"]["items"] if "公差带形状" in x["what"] and x["from"] == "B1a")
+    assert x["what"].startswith("零件要求 p Q3、零件要求 u Q1") and "u:C11" in x["affects"] and "p:C17" in x["affects"]
+    assert sum("公差带形状问渠没写" in y["what"] for y in rec["missing"]["items"]) == 1
+
+
 def test_missing_list_has_no_duplicates_and_known_groups(rec):
     items = rec["missing"]["items"]
     assert len({x["what"] for x in items}) == len(items)
     assert {x["group"] for x in items} <= set(B.ASK_GROUP)
     cast = next(x for x in items if x["what"] == "毛坯孔径（或说明实体上钻出）")
     assert "p:b40" in cast["features"] and "u:needle_up" in cast["features"]
+    assert any("Q7" in r for r in cast["related"]) and any("Q5" in r for r in cast["related"])
+    assert any("未注公差" in x["what"] and "u:C12" in x["affects"] for x in items)
+    assert any("粗糙度在工艺规程里没有检验项" in x["what"] for x in items)
+    assert any("u:joint 平面：第 1 次 → 第 2 次" in x["what"] for x in items)
+    eq = next(x for x in items if "工序 3070 装夹 S1 定位 L1 支承等高" in x["what"])
+    assert "0.005" in eq["related"][0]
