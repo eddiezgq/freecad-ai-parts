@@ -15,13 +15,14 @@ tolerance charting, IJPR 31(5): 1023–1033, 1993。
 - coverage   每条要求有工步做出、有检验项查到；整件要求不要求工步做出；只有零件要求写了检验方法的提醒。
 - datum      基准原则（只提醒）：基准重合、粗基准只用一次、基准统一；互为基准、自为基准、便于装夹不查。
 
-待定项同 B1c-2：引到这一行的工序尺寸、要素、特性或工序的，通过、提醒改判不了，不通过照判并列出。
+待定项：工序数据里引到这一行的工序尺寸、要素（按几何认同一个面）、特性的，与零件要求里指到这条特性的，通过、提醒改判不了，
+不通过照判并列出；只写了工序号的只列出、不改判——机壳这类待定项（Q3–Q6、Q9、Q10）都关于装夹、定位，与尺寸、余量无关
+（以后有关于尺寸的工序级待定项，要写 refs 指到工序尺寸）。
 """
 
 from __future__ import annotations
 
 import itertools
-from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -35,8 +36,17 @@ SECTION_TEXT = {ALLOWANCE: "余量", DESIGN: "工序尺寸链与图纸尺寸", C
 RANK = {"as_cast": 0, "as_forged": 0, "stock": 0, "rough": 1, "semi_finish": 2, "finish": 3}
 STATE_TEXT = {"as_cast": "铸态", "as_forged": "锻态", "stock": "坯料", "rough": "粗", "semi_finish": "半精", "finish": "精"}
 EPS = 1e-6
-NOT_CHECKED_MIN = ("所需最小余量（问渠《机械制造技术》式 57.1.3：上道 Rz、缺陷层 Ha、空间偏差 ρ、本道装夹误差 ε）——"
-                   "机壳没有这些数据，余量只查了尺寸上是否为正")
+MEASURE_METHODS = {"probed", "aligned"}
+METHOD_TEXT = {"adjustable_support": "可调支承", "point_supports": "支承钉", "plane": "平面", "expanding_mandrel": "涨套",
+               "round_pin": "圆柱销", "diamond_pin": "削边销", "expanding_pin": "涨销", "diamond_expanding_pin": "削边涨销",
+               "v_block": "V 形块", "centers": "顶尖"}
+NOT_CHECKED = (
+    ("所需最小余量（问渠《机械制造技术》式 57.1.3：上道 Rz、缺陷层 Ha、空间偏差 ρ、本道装夹误差 ε）——没有这些数据，"
+     "余量只查了尺寸上是否为正；孔前后两次加工的孔心偏移（ρ、ε 的一部分）也因此没算"),
+    "余量最大值是否过大（53.9.2 节第 4 条后半）——没有判据数据，只列出最大值",
+    "形位误差（同轴度、对称度、跳动）入链（53.9.2 节第 5 条）——B4 精度预算做",
+    "程序内置的 ISO 286 表只收 IT5–IT8、3–80 mm：H11 等配合的最后一刀判不了（程序的限制，不是缺数据）",
+)
 SRC = {
     "dia": "问渠《机械制造技术》57.1 节式 (57.1.2)",
     "chart": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993",
@@ -183,39 +193,70 @@ def _diameter_events(ix: _Index, plan: Mapping) -> dict:
         for d in b["dims"]:
             if d["kind"] != "diameter":
                 continue
-            for k in ix.ctx.keys(d["features"][0]):
+            for k in sorted(ix.ctx.keys(d["features"][0])):
                 evs.setdefault(k, []).append(_Ev(None, "毛坯", d["state"], d["nominal_mm"], d.get("upper_mm"),
                                                 d.get("lower_mm"), f"毛坯 {d['id']}", f"{b['workpiece']}:{d['id']}"))
                 names.setdefault(k, d["features"][0])
+    last: dict = {}             # 几何键 → 最后一次做出它的 (工序, 工步)
     for op, _s, st in _steps(plan):
-        here: set = set()
+        here: set = set()       # 这一步已有尺寸的
+        final_here: set = set()  # 这一步已有最终（精加工）尺寸的
+        cyl = set()
+        for p in st.get("produces", []):
+            if ix.ctx.surface_kinds(p["feature"]) <= {"cylinder", "cone"}:
+                for k in sorted(ix.ctx.keys(p["feature"])):
+                    last[k] = (op["seq"], st["id"])
+                    cyl.add(k)
+                    names.setdefault(k, _name(ix, p["feature"], k))
         for d in st.get("process_dims", []):
             if d["kind"] != "diameter":
                 continue
-            for k in ix.ctx.keys(d["features"][0]):
+            for k in sorted(ix.ctx.keys(d["features"][0])):
                 evs.setdefault(k, []).append(_Ev(op["seq"], st["id"], d["state"], d["nominal_mm"], d.get("upper_mm"),
                                                 d.get("lower_mm"), f"工序尺寸 {d['id']}", f"{op['workpiece']}:{d['id']}"))
                 names.setdefault(k, d["features"][0])
                 here.add(k)
+                if d["state"] == "finish":
+                    final_here.add(k)
         for cref in st.get("realizes", []):
             c = ix.chars.get(cref)
             if not c or c.get("type") not in ("fit", "size") or c.get("size_kind", "diameter") != "diameter":
                 continue
             fin = _final_size(c)
             for ks in _char_feature_keys(ix, cref, c):
-                for k in ks:
-                    if k in here or k not in evs:
-                        continue        # 这一步已有工序尺寸；或这个要素此前没有尺寸（不是加工出来的孔）
+                for k in sorted(ks):
+                    if k in final_here or (k not in evs and k not in last):
+                        continue        # 这一步已写了精加工尺寸；或这个要素从没加工过
                     nom, up, lo = (fin if not isinstance(fin, str) else (float(c["nominal_mm"]), None, None))
-                    e = _Ev(op["seq"], st["id"], "finish", nom, up, lo, f"零件要求 {cref}" + ("" if not isinstance(fin, str) else f"（{fin}）"))
-                    evs[k].append(e)
+                    seq, step = last.get(k, (op["seq"], st["id"]))      # 记在最后一次做出它的工步上
+                    old = evs.get(k, [])
+                    if old and old[-1].nominal is None and (old[-1].op, old[-1].step) == (seq, step):
+                        old.pop()           # 那一步“做了没写尺寸”，其实就是做到最终尺寸
+                    evs.setdefault(k, []).append(_Ev(seq, step, "finish", nom, up, lo,
+                                                     f"零件要求 {cref}" + ("" if not isinstance(fin, str) else f"（{fin}）")))
+                    names.setdefault(k, _name(ix, f"{cref.split(':')[0]}:{c['features'][0]}", k))
                     here.add(k)
-        for p in st.get("produces", []):
-            for k in ix.ctx.keys(p["feature"]):
-                if k in evs and k not in here and ix.ctx.surface_kinds(p["feature"]) <= {"cylinder", "cone"}:
-                    evs[k].append(_Ev(op["seq"], st["id"], p["state"], None, None, None, "这一步做了这个孔，但没写尺寸"))
-                    here.add(k)
+                    final_here.add(k)
+        for k in sorted(cyl - here):
+            evs.setdefault(k, []).append(_Ev(op["seq"], st["id"], _state_of(st, ix, k), None, None, None,
+                                             "这一步做了这个孔，但没写尺寸"))
+            here.add(k)
     return {k: (names[k], v) for k, v in evs.items()}
+
+
+def _name(ix: _Index, ref: str, key) -> str:
+    """多孔特征里的一个孔写成 ref#n。"""
+    if "#" in ref:
+        return ref
+    ks = ix.ctx.sel.get(ref.split(":")[0], {}).get(ref.split(":", 1)[1], [])
+    return f"{ref}#{ks.index(key) + 1}" if len(ks) > 1 and key in ks else ref
+
+
+def _state_of(st: Mapping, ix: _Index, key) -> str:
+    for p in st.get("produces", []):
+        if key in ix.ctx.keys(p["feature"]):
+            return p["state"]
+    return "finish"
 
 
 def _diameter_rows(ix: _Index, plan: Mapping) -> list[Row]:
@@ -257,7 +298,9 @@ def _diameter_rows(ix: _Index, plan: Mapping) -> list[Row]:
             if None in (prev.lo, prev.hi, cur.lo, cur.hi):
                 row.status = UNKNOWN
                 row.message = f"名义直径余量 {z:.3f}；" + "缺公差：" + "、".join(e.what for e in (prev, cur) if e.lo is None)
-                row.missing.append(f"{name}：{'、'.join(e.what for e in (prev, cur) if e.lo is None)} 的公差")
+                lack = [e.what for e in (prev, cur) if e.lo is None and "ISO 286" not in e.what]
+                if lack:                    # ISO 286 表没收的是程序的限制，不是缺数据（列在“没查的项”）
+                    row.missing.append(f"{name}：{'、'.join(lack)} 的公差")
                 rows.append(row)
                 continue
             zmin = (cur.lo - prev.hi) if hole else (prev.lo - cur.hi)
@@ -306,6 +349,7 @@ class _Chart:
         self.edges: dict = {}            # 轴向 → [_Edge]
         self.where: dict = {}            # 节点 → (工序, 工步)
         self.kwhere: dict = {}           # (几何键, 第几次) → (工序, 工步)
+        self.dropped: list[str] = []     # 没进图的尺寸
 
     def node(self, keys) -> tuple:
         ks = frozenset(keys)
@@ -391,33 +435,28 @@ class _Chart:
     def add(self, axis, e: _Edge) -> None:
         self.edges.setdefault(axis, []).append(e)
 
-    def path(self, axis, start, goal) -> tuple[list, list] | None:
-        """start 到 goal：经过的边与走向（+1 从 b 到 a，即加上 x(a) − x(b)）。"""
+    def paths(self, axis, start, goal, limit: int = 2) -> list[tuple[list, list]]:
+        """start 到 goal 的简单路径（最多 limit 条）：每条是经过的边与走向（+1 从 b 到 a，即加上 x(a) − x(b)）。
+        跟踪图应是一棵树（问渠《机械制造技术》53.7 节）：两点之间不止一条路说明尺寸重复标注，调用方判不了。"""
         edges = self.edges.get(axis, [])
         adj: dict = {}
         for i, e in enumerate(edges):
             adj.setdefault(e.b, []).append((e.a, i, 1))
             adj.setdefault(e.a, []).append((e.b, i, -1))
-        prev = {start: None}
-        q = deque([start])
-        while q:
-            n = q.popleft()
+        found: list = []
+
+        def dfs(n, seen, used, signs):
+            if len(found) >= limit:
+                return
             if n == goal:
-                break
-            for m, i, s in adj.get(n, []):
-                if m not in prev:
-                    prev[m] = (n, i, s)
-                    q.append(m)
-        if goal not in prev:
-            return None
-        out, signs = [], []
-        n = goal
-        while prev[n] is not None:
-            n0, i, s = prev[n]
-            out.append(edges[i])
-            signs.append(s)
-            n = n0
-        return out[::-1], signs[::-1]
+                found.append(([edges[i] for i in used], list(signs)))
+                return
+            for m, i, sg in adj.get(n, []):
+                if m not in seen:
+                    dfs(m, seen | {m}, used + [i], signs + [sg])
+
+        dfs(start, {start}, [], [])
+        return found
 
 
 def _sum(path, signs, *, known_only: bool = False) -> tuple[float, float | None, float | None]:
@@ -483,6 +522,8 @@ def _plane_rows(ix: _Index, plan: Mapping) -> tuple[list[Row], _Chart]:
                       f"工序尺寸 {d['id']}", f"{op['workpiece']}:{d['id']}")
             if e is not None:
                 chart.add(axis, e)
+            else:
+                chart.dropped.append(f"工序尺寸 {d['id']}")
             cuts.append((axis, sign, before, new, op["seq"], st["id"], "、".join(d["features"]), d))
         for p in st.get("produces", []):
             keys = ix.ctx.keys(p["feature"])
@@ -497,22 +538,6 @@ def _plane_rows(ix: _Index, plan: Mapping) -> tuple[list[Row], _Chart]:
             new = chart.bump(keys, p["state"], op["seq"], st["id"])
             made[frozenset(keys)] = new
             cuts.append((axis, sign, before, new, op["seq"], st["id"], p["feature"], None))
-        for cref in st.get("realizes", []):          # 图纸尺寸直接在这一步做出、又没写工序尺寸：作一条边
-            c = ix.chars.get(cref)
-            if not c or c.get("type") != "size" or c.get("size_kind") != "distance":
-                continue
-            pair = _design_pair(ix, cref, c)
-            if pair is None or _same_dim(ix, st, pair):
-                continue
-            ga, gb = pair
-            axis = _pair_axis(chart, ga, gb)
-            if axis is None:
-                continue
-            na = made.get(frozenset(ga)) or chart.node(ga)
-            e = _edge(chart, axis, na, chart.node(gb), float(c["nominal_mm"]), c.get("upper_mm"), c.get("lower_mm"),
-                      f"图纸尺寸 {cref}（在工序 {op['seq']} 工步 {st['id']} 直接做出）")
-            if e is not None:
-                chart.add(axis, e)
     rows = []
     for axis, sign, before, new, seq, step, name, d in cuts:
         row = Row(ALLOWANCE, f"{name} 平面：第 {_ver(before)} 次 → 第 {_ver(new)} 次", seq, step, source=SRC["chart"])
@@ -529,7 +554,15 @@ def _plane_rows(ix: _Index, plan: Mapping) -> tuple[list[Row], _Chart]:
             row.missing.append(f"{name}：毛坯尺寸（第一刀余量）")
             rows.append(row)
             continue
-        pr = chart.path(axis, before, new)
+        prs = chart.paths(axis, before, new)
+        if len(prs) > 1:
+            row.status = UNKNOWN
+            row.message = "跟踪图里两次之间不止一条路（尺寸重复标注），不知道按哪一条做：" + "；".join(
+                "→".join(e.what for e in pp) for pp, _ in prs)
+            row.missing.append(f"{name}：重复标注的工序尺寸要删掉一条")
+            rows.append(row)
+            continue
+        pr = prs[0] if prs else None
         if pr is None:
             row.status = UNKNOWN
             gaps = chart.gaps(axis, new)
@@ -554,7 +587,7 @@ def _plane_rows(ix: _Index, plan: Mapping) -> tuple[list[Row], _Chart]:
                 _, klo, khi = _sum(path, signs, known_only=True)
                 kmin = -sign * khi if sign > 0 else -sign * klo
                 row.data["z_min_known_mm"] = _r(kmin)
-                msgs.append(f"已知各环按极值法最小 {kmin:.3f}（缺公差的环只要公差带包含名义值，最小余量只会更小）"
+                msgs.append(f"已知各环按极值法（各环独立）最小 {kmin:.3f}（缺公差的环只要公差带包含名义值，最小余量只会更小）"
                             + ("，不会判通过" if kmin <= EPS else ""))
         else:
             zmin, zmax = (-sign * hi, -sign * lo) if sign > 0 else (-sign * lo, -sign * hi)
@@ -620,11 +653,25 @@ def _pair_axis(chart: _Chart, ga, gb):
     return None
 
 
+def _direct(ix: _Index, s: Mapping, st: Mapping, pair) -> bool:
+    """这一步直接保证这对要素之间的尺寸：一个是这次装夹做出的，另一个是这一步的定位面或也是这次装夹做出的。"""
+    made: set = set()
+    for x in s["steps"]:
+        for p in x.get("produces", []):
+            made |= ix.ctx.keys(p["feature"])
+        if x is st:
+            break
+    locs = {loc["id"]: loc for loc in s["locating"]}
+    used = ix.keys([f for d in st.get("datums", []) if d in locs for f in locs[d]["features"]])
+    ga, gb = pair
+    return any(a and a <= made and b and (b <= used or b <= made) for a, b in ((ga, gb), (gb, ga)))
+
+
 def _design_rows(ix: _Index, plan: Mapping, chart: _Chart) -> list[Row]:
     realized = {}
-    for op, _s, st in _steps(plan):
+    for op, s, st in _steps(plan):
         for cref in st.get("realizes", []):
-            realized[cref] = (op, st)
+            realized[cref] = (op, s, st)
     rows = []
     for cref, c in ix.chars.items():
         if c.get("type") != "size" or c.get("size_kind") != "distance":
@@ -640,10 +687,13 @@ def _design_rows(ix: _Index, plan: Mapping, chart: _Chart) -> list[Row]:
             row.status, row.message = UNKNOWN, "认不出是哪两个要素之间的尺寸"
             rows.append(row)
             continue
+        direct = False
         if cref in realized:
-            op, st = realized[cref]
+            op, s, st = realized[cref]
             row.op, row.step = op["seq"], st["id"]
             d = _same_dim(ix, st, pair)
+            direct = d is not None or _direct(ix, s, st, pair)
+        if direct:
             if d is not None:
                 row.data["dims"] = [f"{op['workpiece']}:{d['id']}"]
                 if "upper_mm" not in d or tol is None:
@@ -666,27 +716,35 @@ def _design_rows(ix: _Index, plan: Mapping, chart: _Chart) -> list[Row]:
             continue
         ga, gb = pair
         axis = _pair_axis(chart, ga, gb)
-        pr = chart.path(axis, chart.node(ga), chart.node(gb)) if axis else None
-        if pr is None:
+        prs = chart.paths(axis, chart.node(ga), chart.node(gb)) if axis else []
+        how = "挂在这一步，但这一步没按另一个要素定位、它也不是这次装夹做出的；" if cref in realized else ""
+        if len(prs) > 1:
             row.status = UNKNOWN
-            row.message = "没有哪一步直接做出这个尺寸，工序尺寸也连不成尺寸链"
-            row.missing.append(f"{cref}：做出它的工步或尺寸链")
+            row.message = how + "跟踪图里两要素之间不止一条路（尺寸重复标注）：" + "；".join(
+                "→".join(e.what for e in pp) for pp, _ in prs)
+            row.missing.append(f"{cref}：重复标注的工序尺寸要删掉一条")
             rows.append(row)
             continue
-        path, signs = pr
+        if not prs:
+            row.status = UNKNOWN
+            row.message = how + "工序尺寸连不成尺寸链"
+            row.missing.append(f"{cref}：把两要素连起来的工序尺寸")
+            rows.append(row)
+            continue
+        path, signs = prs[0]
         nom, lo, hi = _sum(path, signs)
         row.data["path"] = [e.what for e in path]
         row.data["dims"] = sorted({e.dim for e in path if e.dim})
         if lo is None or tol is None:
             row.status = UNKNOWN
-            row.message = f"间接得到，名义 {abs(nom):.3f}；链里有组成环没写公差"
+            row.message = how + f"间接得到，名义 {abs(nom):.3f}；链里有组成环没写公差"
             row.missing.append(f"{cref}：尺寸链 {'、'.join(e.what for e in path if e.lo is None)} 的公差")
         else:
             a, b = sorted((abs(lo), abs(hi))) if lo * hi > 0 else (0.0, max(abs(lo), abs(hi)))
             row.data["closing_mm"] = [_r(a), _r(b)]
             ok = a >= tol[0] - EPS and b <= tol[1] + EPS
             row.status = PASS if ok else FAIL
-            row.message = f"间接得到（极值法）：封闭环 {a:.3f}–{b:.3f}，图纸 {tol[0]:.3f}–{tol[1]:.3f}"
+            row.message = how + f"间接得到（极值法）：封闭环 {a:.3f}–{b:.3f}，图纸 {tol[0]:.3f}–{tol[1]:.3f}"
         rows.append(row)
     return rows
 
@@ -724,7 +782,8 @@ def _coverage_rows(ix: _Index, plan: Mapping) -> list[Row]:
                 row.status = WARN
         else:
             row.status = FAIL
-            msgs.append("工艺规程和零件要求都没有检验")
+            msgs.append("工艺规程和零件要求都没写怎么检" + ("（整件要求：要在工艺规程里写明哪道检验查它，如首件全尺寸检验、铸件验收；"
+                                                             "不是加工问题）" if whole else ""))
         if row.status == NA:
             row.status = PASS
         row.message = "；".join(msgs)
@@ -746,17 +805,19 @@ def _datum_rows(ix: _Index, plan: Mapping, f7_rows) -> list[Row]:
     for op in plan.get("operations", []):
         for s in op.get("setups", []):
             locs = {loc["id"]: loc for loc in s["locating"]}
-            loc_keys = ix.keys([f for loc in s["locating"] for f in loc["features"]])
-            all_fine = True
+            fine: dict = {}
+            where = f"工序 {op['seq']} 装夹 {s['id']}"
             for loc in s["locating"]:
+                if loc["method"] in MEASURE_METHODS:      # 在机测量、找正不是定位元件，另列
+                    continue
                 for f in loc["features"]:
                     ks = ix.ctx.keys(f)
-                    if not ks <= touched:
-                        all_fine = False
-                        rough_use.setdefault(frozenset(ks), (f, []))[1].append(f"工序 {op['seq']} 装夹 {s['id']}")
-            if all_fine and loc_keys:
-                fine_sets.setdefault(op["workpiece"], {}).setdefault(frozenset(loc_keys), (
-                    sorted({f for loc in s["locating"] for f in loc["features"]}), []))[1].append(f"工序 {op['seq']} 装夹 {s['id']}")
+                    if ks <= touched:
+                        fine[frozenset(ks)] = f
+                    else:
+                        rough_use.setdefault(frozenset(ks), (f, []))[1].append(f"{where}（{METHOD_TEXT.get(loc['method'], loc['method'])}）")
+            if fine:
+                fine_sets.setdefault(op["workpiece"], {}).setdefault(frozenset(fine), (sorted(fine.values()), []))[1].append(where)
             made_here: set = set()
             for st in s["steps"]:
                 used = ix.keys([f for d in st.get("datums", []) if d in locs for f in locs[d]["features"]])
@@ -787,10 +848,11 @@ def _datum_rows(ix: _Index, plan: Mapping, f7_rows) -> list[Row]:
         desc = [f"{'、'.join(feats)}（{'、'.join(uses)}）" for feats, uses in sets.values()]
         if len(sets) > 1:
             rows.append(Row(DATUM, f"基准统一：{wp}", status=WARN,
-                            message=f"以已加工面定位的装夹用了 {len(sets)} 种定位组合：{'；'.join(desc)}（多数零件必然换基准，供工艺员看是否必要）",
+                            message=f"已加工的定位面用了 {len(sets)} 种组合：{'；'.join(desc)}（铸面、在机测量与找正不算在内；"
+                                    "多数零件必然换基准，如互为基准，供工艺员看是否必要）",
                             source=SRC["unify"]))
         else:
-            rows.append(Row(DATUM, f"基准统一：{wp}", status=PASS, message=f"以已加工面定位的装夹都用 {desc[0]}",
+            rows.append(Row(DATUM, f"基准统一：{wp}", status=PASS, message=f"已加工的定位面都是 {desc[0]}",
                             source=SRC["unify"]))
     rows.append(Row(DATUM, "互为基准、自为基准、便于装夹", status=NA,
                     message="只凭工序数据判断不了，不查", source="问渠《机械制造技术》56.4 节"))
@@ -809,18 +871,19 @@ def _questions(ix: _Index, plan: Mapping, row: Row) -> None:
         wid = row.item.split(":")[0]
         feats |= ix.keys([f"{wid}:{f}" for f in ix.chars[row.item].get("features", [])])
     for q in plan.get("open_questions", []):
-        hit = row.item in q.get("refs", []) or bool(dims & set(q.get("refs", [])))
-        if not hit and feats:
-            for r in q.get("refs", []):
-                base = r.split("#")[0]
-                rk = ix.ctx.keys(r) if base in ix.feats else (ix.keys(ix.dim_feats[base]) if base in ix.dim_feats else set())
-                if rk & feats:
-                    hit = True
-                    break
+        refs = q.get("refs", [])
+        hit = row.item in refs or bool(dims & set(refs))       # 工序尺寸、特性：按引用本身
+        if not hit and feats:                                   # 要素：按几何认同一个面
+            hit = any(r.split("#")[0] in ix.feats and ix.ctx.keys(r) & feats for r in refs)
         if hit:
             row.questions.append(q["id"])
         elif row.op is not None and row.op in q.get("operations", []):
             row.op_questions.append(q["id"])
+    if row.item in ix.chars:                                    # 零件要求里的待定项（指到这条特性的）
+        wid, cid = row.item.split(":", 1)
+        for q in ix.req_questions.get(wid, []):
+            if cid in q.get("characteristics", []):
+                row.questions.append(f"零件要求 {wid} {q['id']}")
     if row.questions:
         if row.status in (PASS, WARN):
             row.status = UNKNOWN
@@ -834,6 +897,7 @@ def _questions(ix: _Index, plan: Mapping, row: Row) -> None:
 def evaluate(plan: Mapping, reqs: Mapping[str, Mapping]) -> ChainReport:
     """四部分逐行核对。reqs：工件 id → 零件要求。"""
     ix = _Index(plan, reqs)
+    ix.req_questions = {w: list(d.get("open_questions", [])) for w, d in reqs.items()}
     rows = _diameter_rows(ix, plan)
     plane, chart = _plane_rows(ix, plan)
     rows += plane
@@ -842,4 +906,11 @@ def evaluate(plan: Mapping, reqs: Mapping[str, Mapping]) -> ChainReport:
         _questions(ix, plan, r)
     rows += _coverage_rows(ix, plan)
     rows += _datum_rows(ix, plan, f7_evaluate(plan, reqs).rows)
-    return ChainReport(rows, [NOT_CHECKED_MIN])
+    not_checked = list(NOT_CHECKED)
+    for w, qs in ix.req_questions.items():
+        for q in qs:
+            if "余量" in q.get("text", "") and not q.get("characteristics"):
+                not_checked.append(f"零件要求 {w} 待定项 {q['id']}：{q['text']}（毛坯余量等级没定，铸出尺寸没有，第一刀余量都判不了）")
+    for what in chart.dropped:
+        not_checked.append(f"{what} 没进跟踪图：两要素沿这个方向的位置重合或算不出（正负号取模型最终位置，假定中间状态前后顺序不变）")
+    return ChainReport(rows, not_checked)

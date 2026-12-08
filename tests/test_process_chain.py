@@ -84,8 +84,22 @@ def test_housing_bearing_bore_allowances(housing):
     assert (semi.data["z2_min_mm"], semi.data["z2_max_mm"]) == pytest.approx((0.6, 0.739))
     fin = _row(rep, ALLOWANCE, "p:b40 直径：工序尺寸 p70_2 → 零件要求 p:C3")
     assert (fin.data["z2_min_mm"], fin.data["z2_max_mm"]) == pytest.approx((0.261, 0.325))
-    assert set(fin.questions) == {"Q1", "Q2"} and fin.status == UNKNOWN
+    assert set(fin.questions) == {"Q2", "Q7"} and fin.status == UNKNOWN     # Q2 指 p70_2；Q7 指前轴承孔这个要素
+    assert set(semi.questions) == {"Q1", "Q2", "Q7"}
     assert fin.op_questions == ["Q10"]      # 只写了工序号的待定项：只列出
+
+
+def test_housing_semi_and_final_in_same_step(housing):
+    """同一步写了半精尺寸、又挂了最终特性：最后一刀照样有一行（上件针杆上孔 Ø9.85 → Ø10 H7）；
+    一步做成、没写尺寸的孔也有一行（抬牙摆轴后孔 Ø14 H7）"""
+    _, _, rep = housing
+    r = _row(rep, ALLOWANCE, "u:needle_up 直径：工序尺寸 u50_2 → 零件要求 u:C4")
+    assert r.status == PASS and (r.op, r.step) == (1050, "W2")
+    assert (r.data["z2_min_mm"], r.data["z2_max_mm"]) == pytest.approx((0.128, 0.165))
+    r = _row(rep, ALLOWANCE, "p:lift_r 直径")
+    assert r.status == UNKNOWN and "第一刀" in r.message
+    r = _row(rep, ALLOWANCE, "p:feed#1 直径：工序尺寸 p70_7 → 零件要求 p:C31")
+    assert r.step == "W15"                  # 记在铰这个孔的工步，不是特性挂的 W17
 
 
 def test_housing_cast_hole_and_drilled_hole(housing):
@@ -99,7 +113,8 @@ def test_housing_cast_hole_and_drilled_hole(housing):
 
 def test_housing_design_dims(housing):
     _, _, rep = housing
-    assert _row(rep, DESIGN, "l:C12").status == PASS            # 两工艺孔 507.9 ± 0.02：工序尺寸 l10_7 同公差
+    c12 = _row(rep, DESIGN, "l:C12")        # 两工艺孔 507.9 ± 0.02：工序尺寸 l10_7 同公差，但零件要求待定项 Q1（模型 507.856）
+    assert c12.status == UNKNOWN and c12.questions == ["零件要求 l Q1"]
     c6 = _row(rep, DESIGN, "l:C6")
     assert c6.status == UNKNOWN and "Q8" in c6.questions        # 62 ± 0.05 = 工序尺寸 l50_2，但挂 Q8
     assert _row(rep, DESIGN, "p:C9").status == NA               # 262 ± 0.05 在合件工序 70 直接做出（定位误差看 B1c-2）
@@ -117,8 +132,12 @@ def test_housing_datum_principles(housing):
     _, _, rep = housing
     r = _row(rep, DATUM, "粗基准只用一次：u:arm_top")
     assert r.status == WARN and "工序 1010" in r.message and "工序 1050" in r.message
-    assert _row(rep, DATUM, "基准统一：u").status == PASS
+    assert "可调支承" in r.message
+    u = _row(rep, DATUM, "基准统一：u")      # 工序 20 按接合面 + 两工艺孔、工序 50 按轴承孔（涨套）：换了基准
+    assert u.status == WARN and "u:joint" in u.message and "p:b40" in u.message
     assert _row(rep, DATUM, "基准统一：l").status == WARN
+    p = _row(rep, DATUM, "基准统一：p")      # 找正（3060）、在机测量（3070）不算定位组合：三道工序都是底面 A + 两工艺孔
+    assert p.status == PASS
     assert _row(rep, DATUM, "基准重合").status == PASS
 
 
@@ -222,15 +241,18 @@ def _sh301(cuts=CUTS):
     chars = [{"id": f"D{i}", "type": "size", "features": [a, b], "nominal_mm": n, "upper_mm": t, "lower_mm": -t,
               "size_kind": "distance", "inspection": {"method": "caliper", "sampling": {"kind": "all"}}}
              for i, (a, b, n, t) in enumerate(DRAWING, 1)]
-    steps = {"20": [], "40": []}
-    for seq, ref, surf, n, t, st in cuts:
-        steps[seq.split(".")[0]].append({"id": "W" + seq.replace(".", "_"), "datums": ["L1"],
+    steps = {("20", "S1"): [], ("20", "S2"): [], ("40", "S1"): [], ("40", "S2"): []}
+    for seq, ref, surf, n, t, st in cuts:       # 问渠：工序 20 安装 1 / 安装 2（20.4 起）、工序 40 调头（40.3 起）
+        su = "S2" if seq.split(".")[1][0] in ("4", "6") or seq.startswith("40.3") else "S1"
+        steps[(seq.split(".")[0], su)].append({"id": "W" + seq.replace(".", "_"), "datums": ["L1"],
                                          "produces": [{"feature": f"w:{surf}", "state": st}],
                                          "process_dims": [{"id": "c" + seq.replace(".", "_"), "features": [f"w:{surf}"], "from": [f"w:{ref}"],
                                                            "kind": "distance", "state": st, "nominal_mm": n, "upper_mm": t,
                                                            "lower_mm": -t, "source": SRC}]})
-    ops = [{"seq": int(k), "workpiece": "w", "setups": [{"id": "S1", "locating": [{"id": "L1", "method": "centers", "features": ["w:L"]}],
-                                                       "steps": v}]} for k, v in steps.items()]
+    loc = {"S1": "w:L", "S2": "w:R"}
+    ops = [{"seq": int(k), "workpiece": "w", "setups": [
+        {"id": su, "locating": [{"id": "L1", "method": "centers", "features": [loc[su]]}], "steps": steps[(k, su)]}
+        for su in ("S1", "S2")]} for k in ("20", "40")]
     plan = {"workpieces": [{"id": "w", "kind": "part"}], "operations": ops, "open_questions": [],
             "blanks": [{"workpiece": "w", "process": "bar", "source": SRC, "dims": [
                 {"id": "b1", "features": ["w:R"], "from": ["w:L"], "kind": "distance", "state": "stock", "nominal_mm": 182,
@@ -271,7 +293,8 @@ def test_textbook_53_7_1_drawing_dims_by_chain():
 
 def test_textbook_53_7_1_draft_fails():
     """问渠算例的“初稿”：工序 40 总长放宽到 ±0.3、轴肩粗车只留 0.5——S1、S2 精车余量最小 −0.05 不通过，S3、S4 0.05 为正；
-    60 的封闭环 ±0.4 超出图纸 ±0.3（问渠 chart_from_plan 同输入同结论）"""
+    60 的封闭环 ±0.4 超出图纸 ±0.3。数值与问渠 chart_from_plan 同输入逐项相同；判法不同：问渠另用 min_allowance 0.1
+    判 S3、S4 的 0.05 不够，本程序没有所需最小余量的数据，只判“尺寸上为正”"""
     cuts = []
     for seq, ref, surf, n, t, st in CUTS:
         if seq == "40.3":
@@ -293,11 +316,8 @@ def test_textbook_53_7_1_draft_fails():
 def test_chart_missing_tolerance_gives_nominal_and_lower_bound():
     """调头车左端面（40.3）不写公差：只出名义余量 0.5；已知的 40.2（± 0.1）给下限 0.4"""
     plan, reqs = _sh301()
-    for op in plan["operations"]:
-        for st in op["setups"][0]["steps"]:
-            for d in st["process_dims"]:
-                if d["id"] == "c40_3":
-                    del d["upper_mm"], d["lower_mm"]
+    d = _step(plan, "W40_3")["process_dims"][0]
+    del d["upper_mm"], d["lower_mm"]
     rep = evaluate(plan, reqs)
     r = next(r for r in rep.rows if r.section == ALLOWANCE and r.step == "W40_3")
     assert r.status == UNKNOWN and r.data["z_nominal_mm"] == pytest.approx(0.5)
@@ -306,7 +326,7 @@ def test_chart_missing_tolerance_gives_nominal_and_lower_bound():
 
 def test_chart_planned_allowance_mismatch_warns():
     plan, reqs = _sh301()
-    d = plan["operations"][1]["setups"][0]["steps"][0]["process_dims"][0]      # 40.2 车右端面
+    d = _step(plan, "W40_2")["process_dims"][0]                                # 40.2 车右端面
     d["planned_allowance"] = {"value_mm": 0.8, "per": "side", "source": SRC}
     r = next(r for r in evaluate(plan, reqs).rows if r.section == ALLOWANCE and r.step == "W40_2")
     assert r.status == WARN and "对不上" in r.message
@@ -325,7 +345,7 @@ def test_chart_question_on_dim_holds_pass_and_op_question_only_lists():
 def test_design_process_dim_outside_drawing_fails():
     """图纸尺寸在某一步直接做出、又有同一对要素的工序尺寸：工序公差带超出图纸的不通过"""
     plan, reqs = _sh301()
-    st = plan["operations"][1]["setups"][0]["steps"][-1]                       # 40.32 精车 S1，从 L 量 40 ± 0.05
+    st = _step(plan, "W40_32")                                                 # 40.32 精车 S1，从 L 量 40 ± 0.05
     st["realizes"] = ["w:D1"]
     st["process_dims"][0]["upper_mm"], st["process_dims"][0]["lower_mm"] = 0.4, -0.4
     r = next(r for r in evaluate(plan, reqs).rows if r.item == "w:D1")
@@ -379,4 +399,95 @@ def test_datum_unify_lists_sets():
     plan["operations"][1]["setups"][0]["locating"] = [{"id": "L1", "method": "centers", "features": ["w:R"]}]
     rep = evaluate(plan, reqs)
     r = next(r for r in rep.rows if r.item == "基准统一：w")
-    assert r.status == WARN and "2 种定位组合" in r.message
+    assert r.status == WARN and "2 种组合" in r.message
+
+
+def _draft():
+    cuts = []
+    for seq, ref, surf, n, t, st in CUTS:
+        if seq == "40.3":
+            t = 0.3
+        if seq.startswith("20.") and surf in ("S1", "S2", "S3", "S4"):
+            n = n + 0.3
+        cuts.append((seq, ref, surf, n, t, st))
+    return _sh301(cuts)
+
+
+def _step(plan, sid):
+    return next(st for op in plan["operations"] for su in op["setups"] for st in su["steps"] if st["id"] == sid)
+
+
+def test_realized_on_one_side_is_still_a_chain():
+    """审查查出：D3（S2–S3 60）挂在做 S2 的 40.31——这一步按 L 定位、S3 也不是这次做出的，仍要按跟踪图算链，照样不通过"""
+    plan, reqs = _draft()
+    _step(plan, "W40_31")["realizes"] = ["w:D3"]
+    rep = evaluate(plan, reqs)
+    d3 = next(r for r in rep.rows if r.item == "w:D3")
+    assert d3.status == FAIL and d3.data["closing_mm"] == pytest.approx((59.6, 60.4)) and "挂在这一步" in d3.message
+    # 图纸尺寸不进余量用的图：40.31 的余量还是问渠的值（初稿 −0.05–1.05）
+    a = next(r for r in rep.rows if r.section == ALLOWANCE and r.step == "W40_31")
+    assert (a.data["z_min_mm"], a.data["z_max_mm"]) == pytest.approx((-0.05, 1.05))
+
+
+def test_realized_directly_is_direct():
+    """图纸尺寸两端都在这次装夹做出（D4：S3、S4 都在工序 40 调头前）、或一端是这一步的定位面：直接保证（定位误差看 B1c-2）"""
+    plan, reqs = _sh301()
+    _step(plan, "W40_22")["realizes"] = ["w:D4"]
+    assert next(r for r in evaluate(plan, reqs).rows if r.item == "w:D4").status == NA
+    _step(plan, "W40_31")["realizes"] = ["w:D3"]                 # S2–S3：S3 不是这次装夹做的……
+    assert next(r for r in evaluate(plan, reqs).rows if r.item == "w:D3").status == PASS          # 走链（± 0.3 正好）
+    plan["operations"][1]["setups"][1]["locating"] = [{"id": "L1", "method": "centers", "features": ["w:S3"]}]
+    assert next(r for r in evaluate(plan, reqs).rows if r.item == "w:D3").status == NA            # ……改成按 S3 定位：直接
+
+
+def test_redundant_dims_make_a_loop_and_are_unknown():
+    """同一对面写了两条工序尺寸（跟踪图成环）：两点之间不止一条路，不任取一条，判不了"""
+    plan, reqs = _sh301()
+    st = _step(plan, "W40_32")
+    st["process_dims"].append({"id": "c40_33", "features": ["w:S1"], "from": ["w:S2"], "kind": "distance", "state": "finish",
+                               "nominal_mm": 12, "upper_mm": 0.05, "lower_mm": -0.05, "source": SRC})
+    rep = evaluate(plan, reqs)
+    r = next(r for r in rep.rows if r.section == ALLOWANCE and r.step == "W40_32")
+    assert r.status == UNKNOWN and "不止一条路" in r.message
+
+
+def test_semi_and_final_in_same_step_shaft():
+    plan, reqs = _shaft()
+    _step(plan, "W2")["realizes"] = ["w:C1"]
+    plan["operations"][0]["setups"][0]["steps"].pop()          # 没有 W3：W2 写半精尺寸又挂最终特性
+    rows = [r for r in evaluate(plan, reqs).rows if r.section == ALLOWANCE]
+    last = rows[-1]
+    assert "零件要求 w:C1" in last.item and (last.data["z2_min_mm"], last.data["z2_max_mm"]) == pytest.approx((0.335, 0.398))
+
+
+def test_bare_hole_without_any_size_has_a_row():
+    plan, reqs = _shaft()
+    reqs["w"]["features"].append({"id": "h", "kind": "hole", "faces": [_cyl(4.0, x=50.0, axis=(0, 0, 1))]})
+    _step(plan, "W1")["produces"].append({"feature": "w:h", "state": "finish"})
+    rows = [r for r in evaluate(plan, reqs).rows if r.section == ALLOWANCE and r.data.get("feature") == "w:h"]
+    assert len(rows) == 1 and rows[0].status == UNKNOWN
+
+
+def test_requirement_question_on_characteristic_holds_design_row():
+    plan, reqs = _sh301()
+    reqs["w"]["open_questions"] = [{"id": "Q9", "text": "图纸 40 对不上模型", "characteristics": ["D1"]}]
+    r = next(r for r in evaluate(plan, reqs).rows if r.item == "w:D1")
+    assert r.status == UNKNOWN and r.questions == ["零件要求 w Q9"]
+
+
+def test_datum_unify_ignores_cast_and_measurement_locators():
+    """混了铸面的装夹按其中的已加工面比；在机测量（probed）不算定位组合"""
+    plan, reqs = _sh301()
+    reqs["w"]["features"].append({"id": "X", "kind": "plane", "faces": [{"surface": "plane", "center": [80.0, 20.0, 0.0],
+                                  "area_mm2": 50.0, "normal": [0, 1, 0], "point": [80.0, 20.0, 0.0]}]})
+    plan["operations"][0]["setups"][1]["locating"] = [{"id": "L1", "method": "centers", "features": ["w:L"]}]
+    plan["operations"].append(copy.deepcopy(plan["operations"][1]))
+    plan["operations"][2]["seq"] = 50
+    for su in plan["operations"][1]["setups"] + plan["operations"][2]["setups"]:
+        su["locating"] = [{"id": "L1", "method": "centers", "features": ["w:L"]}]
+    plan["operations"][1]["setups"][0]["locating"].append(
+        {"id": "L2", "method": "adjustable_support", "features": ["w:X"], "surface_state": "as_cast"})
+    plan["operations"][2]["setups"][0]["locating"].append({"id": "L2", "method": "probed", "features": ["w:S3"]})
+    rep = evaluate(plan, reqs)
+    u = next(r for r in rep.rows if r.item == "基准统一：w")
+    assert u.status == PASS and "w:L" in u.message

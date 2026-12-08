@@ -43,7 +43,8 @@ def _rows(rec, sec):
 
 def overview(rec):
     c = rec["counts"]
-    im, d = frame(["余量 63 刀：尺寸上为正的 28 刀；判不了的多是缺毛坯尺寸、缺工序尺寸公差，或挂着待定项",
+    a = c["allowance"]
+    im, d = frame([f"余量 {sum(a.values())} 行：尺寸上为正 {a.get('pass', 0)}；判不了 {a.get('unknown', 0)}，多是缺毛坯尺寸或孔径、缺工序尺寸公差、挂着待定项",
                    "未注公差、铸件公差 4 条哪儿都没有检验 → 不通过；粗糙度 12 条规程里没检验 → 提醒"])
     x0, y0, bw = 560, 120, 1240
     n_max = max(sum(v.values()) for v in c.values())
@@ -101,13 +102,13 @@ def upper(rec):
     j2 = al["u:joint 平面：第 1 次 → 第 2 次"]
     semi = al["p:b40 直径：工序尺寸 u20_4 → 工序尺寸 p70_2"]
     fin = al["p:b40 直径：工序尺寸 p70_2 → 零件要求 p:C3"]
-    im, d = frame(["上件接合面：半精铣 200.5 ± 0.5、只留 0.5 给精铣——单这一项公差就能把余量吃到 0，不会判通过",
+    im, d = frame(["上件接合面：半精铣 200.5 ± 0.5 只留 0.5——按极值法把 ± 0.5 全算进来最小为 0；± 0.5 多半是两刀共有的定心误差，交问渠确认含义",
                    "精铣从轴承孔量 200 ± 0.1，可轴承孔在工序 20 重新粗镗过、没写它到接合面的尺寸：连不上，判不了"])
     d.text((40, 110), "上件接合面 C（从前后轴承孔量起）", font=font(30), fill=INK)
     for i, (t, c) in enumerate([("工序 10 粗铣 201（没写公差）", GREY), ("工序 10 半精铣 200.5 ± 0.5", ORANGE),
                                 ("工序 50 精铣 200 ± 0.1（从工序 20 粗镗后的孔量）", BLUE)]):
         d.text((60, 170 + 50 * i), t, font=font(26), fill=c)
-    d.text((60, 330), f"半精铣这一刀：名义 {j2['data']['z_nominal_mm']:.1f}，已知各环最小 {j2['data']['z_min_known_mm']:.1f}",
+    d.text((60, 330), f"半精铣这一刀：名义 {j2['data']['z_nominal_mm']:.1f}，已知各环（按独立）最小 {j2['data']['z_min_known_mm']:.1f}",
            font=font(26), fill=COL["unknown"])
     d.text((1000, 110), "前轴承孔 Ø40 H7 直径余量", font=font(30), fill=INK)
     x0, s = 1000, 520
@@ -119,7 +120,7 @@ def upper(rec):
         d.rectangle([x0 + (lo - 38.9) * s, y, x0 + (hi - 38.9) * s, y + 30], fill=BLUE)
     d.text((x0, 460), f"半精镗 2Z = {semi['data']['z2_min_mm']:.3f}–{semi['data']['z2_max_mm']:.3f}；"
            f"精镗 2Z = {fin['data']['z2_min_mm']:.3f}–{fin['data']['z2_max_mm']:.3f}", font=font(26), fill=INK)
-    d.text((x0, 510), "尺寸上为正；挂待定项 Q1、Q2（孔径表旧数、标签），暂判不了", font=font(26), fill=COL["unknown"])
+    d.text((x0, 510), "尺寸上为正；挂待定项 Q1、Q2（孔径表旧数、标签）、Q7，暂判不了", font=font(26), fill=COL["unknown"])
     d.text((x0, 560), "铸出孔径没给（Q7），第一刀判不了", font=font(26), fill=GREY)
     return im
 
