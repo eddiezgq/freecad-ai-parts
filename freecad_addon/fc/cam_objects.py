@@ -38,7 +38,8 @@ MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d"
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
-LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
+LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）",
+              "live_incl_hole": "斜孔（B 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线"}           # 五轴联动（ADR-0106 C3d）
 
 
@@ -860,6 +861,8 @@ def live_feature(job, sub: str, kind: str, side: str = "right") -> dict:
     tw = _to_side(job, side)
     end = "右端" if side == "right" else "左端"
     face = job.Model.Shape.getElement(sub)
+    if kind == "live_incl_hole":
+        return _incl_hole_feature(job, face, sub, tw, side)
     if type(face.Surface).__name__ != "Plane":
         raise CamObjError(f"{sub} 不是平面：点槽底或型腔底")
     n0 = face.normalAt(0, 0)
@@ -965,6 +968,55 @@ def _flat_feature(job, face, sub, tw, n, side):
     return {"type": "flat", "angle": round(ang, 6) + 0.0, "r_outer": round(r_out, 6), "depth": round(r_out - r_bot, 6), "shape": shape}
 
 
+def _incl_hole_feature(job, face, sub, tw, side) -> dict:
+    """斜孔（ADR-0196，书 24 章⑦）：点孔的内圆柱面 → {"type": "incl_hole", "at", "b_deg", "c_deg", "d", "depth"}（这次装夹的工件坐标）。
+    孔轴线上两头的边：中心沿轴线往外一点不在零件里的是孔口；孔口、孔底的位置取那一头边上各点在轴线上投影的平均（平面斜切的椭圆，平均就是中心）。
+    刀轴 w 从孔底指向孔口；b = asin(w_z)、c = atan2(w_y, w_x)（B 0 径向、90 轴向，同机床约定）"""
+    import math as _m
+
+    if type(face.Surface).__name__ != "Cylinder":
+        raise CamObjError(f"{sub} 不是圆柱面：斜孔点孔的内圆柱面")
+    ax = face.Surface.Axis
+    c0 = face.Surface.Center
+    r = float(face.Surface.Radius)
+    edges = []
+    for e in face.Edges:
+        if type(e.Curve).__name__ == "Line":
+            continue
+        if type(e.Curve).__name__ in ("Circle", "Ellipse"):      # 孔底圆、平面斜切的椭圆：中心在轴线上，取精确中心
+            ts = [(e.Curve.Center - c0).dot(ax)]
+        else:
+            pts = e.discretize(Distance=r / 50.0)          # 其他曲线：按弧长等分取点的平均
+            if e.isClosed() and len(pts) > 1:
+                pts = pts[:-1]
+            ts = [(p - c0).dot(ax) for p in pts]
+        edges.append((sum(ts) / len(ts), ts))
+    if len(edges) < 2:
+        raise CamObjError(f"{sub} 认不出孔口和孔底：只做两头都有边的圆柱孔")
+    lo_m, hi_m = min(m_ for m_, _ in edges), max(m_ for m_, _ in edges)
+    mid = (lo_m + hi_m) / 2
+    lo_ts = [t for m_, ts in edges if m_ < mid for t in ts]
+    hi_ts = [t for m_, ts in edges if m_ >= mid for t in ts]
+    t_lo, t_hi = sum(lo_ts) / len(lo_ts), sum(hi_ts) / len(hi_ts)
+    shape = job.Model.Shape
+    out_hi = not shape.isInside(c0 + ax * (t_hi + 0.5), 1e-6, True)
+    out_lo = not shape.isInside(c0 + ax * (t_lo - 0.5), 1e-6, True)
+    if out_hi == out_lo:
+        raise CamObjError(f"{sub} 是通孔或认不出孔口：斜孔只做盲孔")
+    mouth, bottom, sgn = (t_hi, t_lo, 1.0) if out_hi else (t_lo, t_hi, -1.0)
+    m = c0 + ax * mouth
+    at = tw(m.x, m.y, m.z)
+    a0 = tw(0.0, 0.0, 0.0)
+    a1 = tw(ax.x * sgn, ax.y * sgn, ax.z * sgn)
+    w = [a1[i] - a0[i] for i in range(3)]
+    nw = _m.sqrt(sum(v * v for v in w))
+    w = [v / nw for v in w]
+    b = _m.degrees(_m.asin(max(-1.0, min(1.0, w[2]))))
+    c = _m.degrees(_m.atan2(w[1], w[0])) if abs(w[2]) < 1 - 1e-9 else 0.0
+    return {"type": "incl_hole", "at": [round(v, 6) for v in at], "b_deg": round(b, 6), "c_deg": round(c, 6),
+            "d": round(2 * r, 6), "depth": round(abs(mouth - bottom), 6)}
+
+
 def _endmills(job, d_max: float, exact: float | None = None):
     lib = _lib(job)
     em = [t for t in lib["tools"] if t.get("kind") in ("endmill", "flat_endmill") and t.get("diameter_mm")]
@@ -983,7 +1035,18 @@ def add_live_op(setup, kind: str, sub: str):
     if not _is_mill_turn(job):
         raise CamObjError("动力刀工序要在车铣中心上：作业的机床选车铣中心")
     ft = live_feature(job, sub, kind, setup.Side)
-    if ft["type"] == "flat":                              # 平底槽：刀不大于槽宽（长圆）或 2× 圆角（圆角矩形）
+    if ft["type"] == "incl_hole":                         # 斜孔（ADR-0196）：要 B 轴车铣中心；刀按孔径挑钻头，没有就挑同径立铣刀
+        from analysis.cam import machine_model as MMD
+        from analysis.cam import machines as MC
+
+        if MMD.b_axis(MC.get(job.Machine)["model"]) is None:
+            raise CamObjError(f"{job.Machine} 没有 B 轴：斜孔要 B 轴车铣中心（ADR-0196）")
+        lib = _lib(job)
+        tools = [t for t in lib["tools"] if t.get("kind") == "drill" and abs(float(t.get("diameter_mm") or 0) - ft["d"]) < 1e-6]
+        tools = tools or _endmills(job, 0, exact=ft["d"])
+        if not tools:
+            raise CamObjError(f"刀具库里没有 Ø{ft['d']:g} 的钻头或立铣刀：斜孔按孔径选刀")
+    elif ft["type"] == "flat":                              # 平底槽：刀不大于槽宽（长圆）或 2× 圆角（圆角矩形）
         sh = ft["shape"]
         if sh["type"] == "slot":
             lim = sh["width"]
@@ -1019,7 +1082,8 @@ def add_live_op(setup, kind: str, sub: str):
     taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)] + list(TURN_TOOL_N.values())
     same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"] and o.OpKind in LIVE_KINDS]
     op = new_op(setup, kind, tool_id=t["id"], tool_n=same[0] if same else max(taken) + 1, vc=vc, feed=fz,
-                ap=min(ft["depth"], float(t["diameter_mm"]) / 2),
+                ap=(min(ft["depth"], float(t["diameter_mm"]) / 2) if ft["type"] != "incl_hole"      # 斜孔：每次啄进不超过样本切深（ADR-0196）
+                    else min(ft["depth"], float((cc.get("ap_mm") or {}).get("max") or float(t["diameter_mm"]) / 2))),
                 reason=("刀具样本没有这个材料组的参数，vc、fz 待填" if not (vc and fz) else
                         ("刀库没有槽宽的刀：用小一号的刀、C 分度 + Y 铣（槽壁平行，书 23 章⑤）；参数取样本范围的中间值"
                          if ft.get("from_keyway") else "槽宽 / 圆角定刀径；参数取样本范围的中间值")))
@@ -1041,8 +1105,15 @@ def live_program_op(job, op) -> dict:
     from analysis.cam import tools as TL
 
     d = float(TL.get(_lib(job), op.ToolId)["diameter_mm"])
-    interp = {"cyl": ft["r_outer"]} if ft["type"] == "keyway" else {"index": ft["angle"]} if ft["type"] == "flat" else "polar"
-    return {"tool": {"n": op.ToolNumber, "d": d}, "spindle": _js(op, "Spindle", {}), "title": op.Label, "interp": interp, "moves": mv}
+    interp = ({"cyl": ft["r_outer"]} if ft["type"] == "keyway" else {"index": ft["angle"]} if ft["type"] == "flat"
+              else {"index": ft["c_deg"], "b": ft["b_deg"]} if ft["type"] == "incl_hole" else "polar")
+    t = TL.get(_lib(job), op.ToolId)
+    tool = {"n": op.ToolNumber, "d": d}
+    if t.get("kind") == "drill":
+        tool["kind"] = "drill"
+        if t.get("tip_angle_deg"):
+            tool["tip_angle"] = float(t["tip_angle_deg"])
+    return {"tool": tool, "spindle": _js(op, "Spindle", {}), "title": op.Label, "interp": interp, "moves": mv}
 
 
 def regenerate_live(op) -> None:
@@ -1062,7 +1133,9 @@ def regenerate_live(op) -> None:
     rpm = P.spindle_rpm(op.Vc, d, float(machines.get(job.Machine)["max_rpm"]))
     f = P.mill_feed(op.Feed, z_teeth, rpm)
     ap = op.Ap if op.Ap > 0 else d / 2
-    if ft["type"] == "keyway":
+    if ft["type"] == "incl_hole":                         # 斜孔（ADR-0196）：每次啄进按 Ap
+        mv = MT.inclined_hole_op({**ft, "peck": ap if ap < ft["depth"] else None}, {"n": op.ToolNumber, "d": d}, rpm, f / 2)["moves"]
+    elif ft["type"] == "keyway":
         mv = MT.keyway_moves(ft["angle"], ft["r_outer"], ft["depth"], ft["za"], ft["zb"], d, ap, f, f / 2)
     elif ft["type"] == "flat":
         mv = MT.flat_moves(ft, d, ap, f, f / 2, stepover=op.StepOver or 0.5)

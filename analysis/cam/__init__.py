@@ -2552,7 +2552,13 @@ def _millturn(setup, mach):
                 raise SetupError(f"第 {k} 道工序的 interp 要是 \"polar\"、{{\"cyl\": 半径}} 或 {{\"index\": 角度}}")
             if not t.get("d"):
                 raise SetupError(f"第 {k} 道工序（动力刀）要写刀径 tool.d")
-            mill_tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"])}
+            if isinstance(it, dict) and it.get("b") is not None:      # 任意 B 角的分度铣（斜孔、斜面，ADR-0196）
+                if "index" not in it:
+                    raise SetupError(f"第 {k} 道工序：B 角只能配分度铣（interp 写 index 和 b）")
+                if MM.b_axis(mach["model"]) is None:
+                    raise SetupError(f"{mach['name']} 没有 B 轴：第 {k} 道工序的斜向铣削做不了（ADR-0196）")
+            mill_tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
+                                       **({"tip_angle": float(t["tip_angle"])} if t.get("tip_angle") else {})}
         else:
             turn_tools[int(t["n"])] = {"kind": t.get("kind", "turn"), **({"w": float(t["w"])} if t.get("w") else {}),
                                        **({"nose_r": float(t["nose_r"])} if t.get("nose_r") else {}),
@@ -2561,8 +2567,8 @@ def _millturn(setup, mach):
         turn_tools = {int(k): v for k, v in setup["turn_tools"].items()}
     if MM.b_axis(mach["model"]) is not None:     # B 轴车铣中心（ADR-0106 C4a）：车削按刀长写机床位置，铣削先 B 定位（轴向 90°、径向 0°）
         prog, mach, _b = _b_turn(setup, mach, prog, None)
-        prog = {**prog, "ops": [dict(op, b_mill=90.0 if op["interp"] == "polar" else 0.0) if op.get("interp") else op
-                                for op in prog["ops"]]}
+        prog = {**prog, "ops": [dict(op, b_mill=90.0 if op["interp"] == "polar" else float(op["interp"].get("b", 0.0)))
+                                if op.get("interp") else op for op in prog["ops"]]}
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
     checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)

@@ -5847,5 +5847,18 @@
 "装夹草稿起草不了：{}": "The fixture could not be drafted: {}",
 "装夹草稿：{}": "Fixture draft: {}",
 "半锥角 °（锥度立铣刀）": "Half angle ° (taper endmill)",
-"锥度立铣刀": "Taper endmill"
+"锥度立铣刀": "Taper endmill",
+"{} 没有 B 轴：第 {} 道工序的斜向铣削做不了（ADR-0196）": "{} has no B axis: the inclined milling of operation {} cannot be done (ADR-0196)",
+"第 {} 道工序：B 角只能配分度铣（interp 写 index 和 b）": "Operation {}: a B angle only goes with indexed milling (interp with index and b)",
+"斜孔 B{} C{} 深 {}": "Inclined hole B{} C{} depth {}",
+"斜孔深度要大于 0": "The inclined hole depth must be greater than 0",
+"{} 不是圆柱面：斜孔点孔的内圆柱面": "{} is not a cylinder: for an inclined hole pick the inner cylindrical face of the hole",
+"{} 是通孔或认不出孔口：斜孔只做盲孔": "{} is a through hole or its mouth cannot be found: inclined holes are blind holes only",
+"{} 没有 B 轴：斜孔要 B 轴车铣中心（ADR-0196）": "{} has no B axis: inclined holes need a B-axis mill-turn centre (ADR-0196)",
+"{} 认不出孔口和孔底：只做两头都有边的圆柱孔": "{}: the mouth and bottom cannot be found; only cylindrical holes with edges at both ends are supported",
+"刀具库里没有 Ø{} 的钻头或立铣刀：斜孔按孔径选刀": "The tool library has no Ø{} drill or endmill: inclined holes pick the tool by hole diameter",
+"斜孔（B 轴）": "Inclined hole (B axis)",
+"斜面 B{} C{} 深 {}": "Inclined face B{} C{} depth {}",
+"斜面的矩形、深度、每层切深要大于 0": "The inclined face rectangle, depth and depth per layer must be greater than 0",
+"点斜孔的内圆柱面：B 轴转到孔的方向、C 分度后钻孔（B 轴车铣中心，ADR-0196）": "Pick the inner cylindrical face of an inclined hole: B turns to the hole direction, C indexes, then drill (B-axis mill-turn centre, ADR-0196)"
 }
