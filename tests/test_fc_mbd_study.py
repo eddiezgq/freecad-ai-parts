@@ -768,7 +768,7 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
         dlg = ME.MarkerDialog(panel, "M1", [("Punch", "Punch")])
         bad = [t for t in _fixed_texts(dlg) if has_cjk(t)]
         assert not bad, bad
-        for k in range(6):                                                  # 0.7.6 加运动副对话框，每种类型的说明都查
+        for k in range(7):                                                  # 0.7.6 加运动副对话框，每种类型的说明都查（第 7 种方向一致，ADR-0195）
             jd = ME.JointDialog(panel, "J1", [("Punch", "Punch")])
             jd.kind.setCurrentIndex(k)
             bad = [t for t in _fixed_texts(jd) if has_cjk(t)]
@@ -973,7 +973,8 @@ def test_ui_universal_joint_cardan_speed_ratio(gui, tmp_path):
 
 @pytest.mark.parametrize(("jtype", "extra", "dofs"), [
     ("planar", {"axis": [0, 0, 1]}, 3), ("point_on_plane", {"axis": [0, 0, 1]}, 5), ("point_on_line", {"axis": [1, 0, 0]}, 4),
-    ("parallel_axes", {"axis": [1, 0, 0]}, 4), ("perpendicular_axes", {"axis_i": [1, 0, 0], "axis_j": [0, 1, 0]}, 5)])
+    ("parallel_axes", {"axis": [1, 0, 0]}, 4), ("perpendicular_axes", {"axis_i": [1, 0, 0], "axis_j": [0, 1, 0]}, 5),
+    ("orientation", {}, 3)])
 def test_ui_primitive_joints_export_and_free_dofs(gui, jtype, extra, dofs):
     """0.7.6 第 1 步（对标 Adams 1.5 基本副、1.4 平面副）：界面加的运动副进求解模型，自由度对（零件只受这一个约束）"""
     import FreeCAD as App
@@ -1451,3 +1452,27 @@ def test_assembly_status_messages_translate_one_by_one(gui, monkeypatch):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_ui_orientation_joint_needs_no_axis(gui):
+    """ADR-0195（0.7.6 第六节，对标 Adams 1.5 Orientation）：选“方向一致”时轴的两个输入框灰掉，结果里没有轴；
+    三维符号是两组坐标轴（i 侧三根、j 侧三根）"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui import mbd_elements as ME
+
+    jd = ME.JointDialog(None, "O1", [("Frame", "Frame"), ("Block", "Block")],
+                        {"joint_type": "orientation", "part_i": "Frame", "part_j": "Block", "point_mm": [1, 2, 3]})
+    try:
+        assert jd.kind.currentData() == "orientation"
+        assert not jd.axis_i.isEnabled() and not jd.axis_j.isEnabled()
+        jd.axis_i.setText("0 0 0")                                    # 轴不用：零向量也不报错
+        assert jd.build() == {"id": "O1", "type": "joint", "joint_type": "orientation", "part_i": "Frame",
+                              "part_j": "Block", "point_mm": [1.0, 2.0, 3.0]}
+    finally:
+        jd.close()
+    segs = MD.joint_symbol("orientation", (0, 0, 0), (0, 0, 1), None, 10.0)
+    assert [s for s, _ in segs] == ["i"] * 3 + ["j"] * 3
+    assert all(len(p) == 2 for _, p in segs)
+    assert segs[0][1][1].isEqual(App.Vector(10, 0, 0), 1e-9)

@@ -226,7 +226,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_contact = QtWidgets.QPushButton("加接触…")
         self.add_contact.setToolTip("先在三维视图里点两个零件（零件上任意一处，按住 Ctrl 点第二个）：两个实体之间的接触（对标 Adams Impact）")
         self.add_joint = QtWidgets.QPushButton("加运动副…")
-        self.add_joint.setToolTip("FreeCAD 关节里没有的运动副（对标 Adams）：万向、平面，点在面上、点在线上、轴平行、轴垂直。"
+        self.add_joint.setToolTip("FreeCAD 关节里没有的运动副（对标 Adams）：万向、平面，点在面上、点在线上、轴平行、轴垂直、方向一致。"
                                   "先选零件 i 上的面 / 圆边 / 直边（定中心和轴），再按住 Ctrl 选零件 j 上的")
         self.add_marker = QtWidgets.QPushButton("加标记点…")
         self.add_marker.setToolTip("零件上的点和坐标系（对标 Adams Marker），跟着零件动；弹簧、力、测量、轨迹线可以挂在上面。"

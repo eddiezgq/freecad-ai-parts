@@ -211,7 +211,7 @@ class ElementShow:
         for j in model.get("joints", []):
             if j["id"] not in ui_joints:
                 continue
-            for side, pts in MD.joint_symbol(j["type"], j["point_mm"], j.get("axis_i") or j["axis"], j.get("axis_j"),
+            for side, pts in MD.joint_symbol(j["type"], j["point_mm"], j.get("axis_i") or j.get("axis") or [0, 0, 1], j.get("axis_j"),
                                              0.05 * size):
                 sep, coords = self._line(coin, (0.55, 0.2, 0.75), len(pts))
                 self.joints.append((j["body_" + side], [list(p) for p in pts], coords))
