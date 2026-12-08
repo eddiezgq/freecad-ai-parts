@@ -380,7 +380,8 @@ def _twin_lines(op, sie):
         return list(op["lines"])
     ax = op["axis"]
     if op["twin"] == "in":
-        return [cm("SUB SPINDLE PICK-UP"), *tw["sync_on"], f"{g0} {ax}{num(op['approach'])}",
+        ph = [ln.replace("{deg}", num(op["phase"])) for ln in tw.get("phase_sync") or []] if op.get("phase") is not None else []
+        return [cm("SUB SPINDLE PICK-UP"), *tw["sync_on"], *ph, f"{g0} {ax}{num(op['approach'])}",
                 *(["G94"] if sie else ["G98"]), f"{g1} {ax}{num(op['grip'])} F{fnum(op['f'], 1)}", *(["G95"] if sie else ["G99"]), *tw["sub_clamp"]]
     if op["twin"] == "out":
         return [f"{g0} {ax}{num(op['home'])}", *tw["sync_off"]]
@@ -411,14 +412,18 @@ def render_twin(prog_r: dict, prog_l: dict, twin: dict, machine: dict, controlle
         raise ReleaseError(f"后处理配置 twin 没写 {'、'.join(miss)}（主副主轴同步、夹紧、切换的写法各家不同，按机床说明书填，ADR-0121），双主轴程序不出")
     if any(op.get("cycles") for op in prog_l["ops"]):
         raise ReleaseError("副主轴一侧不用固定循环")
+    phase = twin.get("phase_deg")
+    if phase is not None and not tw.get("phase_sync"):
+        raise ReleaseError("作业写了交接相位（sub_spindle.phase_deg），后处理配置 twin 没写 phase_sync（带相位的主副主轴同步，"
+                           "各家写法不同，按机床说明书填，{deg} 处填相位差；ADR-0188），双主轴程序不出")
     ops_r = [op for op in prog_r["ops"] if not op.get("part")]
     part = [op for op in prog_r["ops"] if op.get("part")]
     home = machine.get("home") or (machine.get("model") or machine).get("lathe_home_mm")
     common = {"axis": twin["axis"], "home": twin["home"]}
     s = twin.get("sub_c_sign")
     ops_l = [{**op, "home_xz": (home[0], -home[1]), "moves": [{**mv, "z": -mv["z"]} if "z" in mv else mv for mv in op["moves"]]}
-             for op in sub_live_ops(prog_l["ops"], s)]
-    ops = [*ops_r, {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"]}, *part,
+             for op in sub_live_ops(prog_l["ops"], s, phase or 0.0)]
+    ops = [*ops_r, {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"], "phase": phase}, *part,
            {"twin": "out", **common}, {"twin": "sub", **common, "z0": twin["z0"]}, *ops_l, {"twin": "main", **common}]
     return render({**prog_r, "ops": ops, "cycles": prog_r.get("cycles")}, machine, controller, sim_res)
 
@@ -451,9 +456,18 @@ def _wrap360(a: float) -> float:
     return a + 360.0 if a < -1e-9 else (0.0 if abs(a) < 1e-9 or abs(a - 360.0) < 1e-9 else a)
 
 
-def sub_live_ops(ops: list, s: int | None) -> list:
+def _polar_sub(m: dict, s: int, phase: float) -> dict:
+    """极坐标插补的一点换到副主轴坐标：(x, c) → (−x, −s·c)，再绕中心转 phase"""
+    ca, sa = math.cos(math.radians(phase)), math.sin(math.radians(phase))
+    u, v = -m["x"] / 2.0, -s * m["c"]
+    return {**m, "x": 2.0 * (ca * u - sa * v), "c": sa * u + ca * v}
+
+
+def sub_live_ops(ops: list, s: int | None, phase: float = 0.0) -> list:
     """副主轴一侧（背面）的动力刀工序换到副主轴自己的坐标（ADR-0151）：仿真是调头坐标（C′、y′），副主轴上 C = s·(C′ + 180°)、Y = −y′；
     极坐标插补 (x, c) → (−x, −s·c)。s = +1：副主轴 C 正向与主主轴相反（ISO 841，各主轴绕自己指向刀的 Z 轴右手转）；−1：与主主轴同向。
+    phase：交接相位差（ADR-0188）——同一工件朝向下副主轴 C 的读数比同相位交接时多 phase：分度、圆柱插补的 C 加 phase，
+    极坐标插补平面上的点绕中心转 phase（平面上的角度与 C 同向，见 test_sub_side_transform_geometry）。
     只改铣削工序（interp），车削工序原样；没有铣削工序时 s 可以是 None"""
     out = []
     for op in ops:
@@ -464,25 +478,25 @@ def sub_live_ops(ops: list, s: int | None) -> list:
         if s not in (1, -1):
             raise ReleaseError("副主轴没有 C 轴（机床文件 sub_spindle.c_axis），背面的动力刀工序不出（ADR-0151）")
         if it == "polar":
-            mv = [{**m, "x": -m["x"], "c": -s * m["c"]} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+            mv = [_polar_sub(m, s, phase) if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
             out.append({**op, "moves": mv})
         elif "index" in it:
             mv = [{**m, "y": -m["y"]} if m.get("t") in ("rapid", "feed") and "y" in m else m for m in op["moves"]]
-            out.append({**op, "interp": {**it, "index": _wrap360(s * (float(it["index"]) + 180.0))}, "moves": mv})
+            out.append({**op, "interp": {**it, "index": _wrap360(s * (float(it["index"]) + 180.0) + phase)}, "moves": mv})
         else:                                     # 圆柱插补：C 是角度；整道工序平移同一个 ±180°，不跨 0 / 360 跳
             cs = [m["c"] for m in op["moves"] if m.get("t") in ("rapid", "feed")]
             sh = -180.0 if cs and max(cs) >= 180.0 else 180.0
-            mv = [{**m, "c": s * (m["c"] + sh)} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
+            mv = [{**m, "c": s * (m["c"] + sh) + phase} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
             out.append({**op, "moves": mv})
     return out
 
 
-def lower_live_ops(ops: list, s: int | None) -> list:
+def lower_live_ops(ops: list, s: int | None, phase: float = 0.0) -> list:
     """两个刀架的双主轴，背面由下刀架（X2 朝 −X）做的动力刀工序（ADR-0193）：仿真是整台机床绕 Z 转 180° 后的样子，
     先按 ADR-0151 换到副主轴坐标，再转回真机床——C 角（圆柱、分度）加 180°，极坐标插补 (x, c) → (−x, −c)。
     分度 + Y 轴铣不出：下刀架 Y2 的方向各机床不同"""
     out = []
-    for op in sub_live_ops(ops, s):
+    for op in sub_live_ops(ops, s, phase):                 # 交接相位（ADR-0188）在副主轴坐标里加，再转回真机床
         it = op.get("interp")
         if not it:
             out.append(op)
@@ -535,12 +549,17 @@ def render_channels(prog_r: dict, prog_l: dict, twin: dict, mach1: dict, mach2: 
     part = [op for op in prog_r["ops"] if op.get("part")]
     home2 = mach2.get("home") or (mach2.get("model") or mach2).get("lathe_home_mm")
     common = {"axis": twin["axis"], "home": twin["home"]}
-    lops = lower_live_ops(prog_l["ops"], twin.get("sub_c_sign"))      # 下刀架的动力刀（ADR-0193）
+    phase = twin.get("phase_deg")
+    if phase is not None and not tw.get("phase_sync"):
+        raise ReleaseError("作业写了交接相位（sub_spindle.phase_deg），后处理配置 twin 没写 phase_sync（带相位的主副主轴同步，"
+                           "各家写法不同，按机床说明书填，{deg} 处填相位差；ADR-0188），双主轴程序不出")
+    lops = lower_live_ops(prog_l["ops"], twin.get("sub_c_sign"), phase or 0.0)      # 下刀架的动力刀（ADR-0193）
     if cfg["family"] == "siemens":
         lops = _sie_sub_trafo(lops, tw, mach2)
     ops_l = [{**op, "home_xz": (home2[0], -home2[1]), "moves": [{**mv, "z": -mv["z"]} if "z" in mv else mv for mv in op["moves"]]}
              for op in lops]
-    ops1 = [*head(0), *ops_r, wait(w), {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"]},
+    ops1 = [*head(0), *ops_r, wait(w), {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"],
+                                        "phase": phase},
             *part, {"twin": "out", **common}, wait(w + 1)]
     ops2 = [*head(1), {"twin": "sub2", "ch": 2, **common, "z0": twin["z0"]}, wait(w), wait(w + 1), *ops_l, {"twin": "eject", **common}]
     return [render({**prog_r, "ops": ops1, "cycles": prog_r.get("cycles")}, mach1, controller, sim_res),
@@ -731,7 +750,7 @@ def _sie_tilt(op, machine=None) -> list[str]:
     return [f'CYCLE800(1,"",0,57,{num(o[0])},{num(o[1])},{num(o[2])},{num(a, 4)},{num(b, 4)},{num(c, 4)},0,0,0,{d},0,0)']
 
 
-def _simul5(op, machine, dialect: str) -> list[str]:
+def _simul5(op, machine, dialect: str, inv=None) -> list[str]:
     """五轴联动（刀尖跟随，ADR-0106 C3a）：退 Z → 转到第一个刀轴 → 开刀尖跟随 → 刀尖工件坐标 + 回转轴角度 → 关 → 退 Z。
     FANUC / 华中 G43.4 … G49；西门子 TRAORI … TRAFOOF；海德汉 FUNCTION TCPM … FUNCTION RESET TCPM（与 M128 / M129 同一功能）"""
     from analysis.cam import fiveaxis as FA
@@ -740,12 +759,13 @@ def _simul5(op, machine, dialect: str) -> list[str]:
     mvs = [mv for mv in op["moves"] if mv["t"] in ("rapid", "feed")]
     try:
         rots = FA.rotary_path(model, [mv["axis"] for mv in mvs], breaks=[i for i, mv in enumerate(mvs) if mv["t"] == "rapid"])
-        if not (model.get("features") or {}).get("rtcp"):         # 没开刀尖跟随：写机床各轴位置（ADR-0106 C3c-2）
+        if op.get("_pre32") or not (model.get("features") or {}).get("rtcp"):   # 没开刀尖跟随、预转程序（ADR-0188）：写机床各轴位置（ADR-0106 C3c-2）
             if not op.get("_nonrtcp"):
                 raise ReleaseError(f"{machine['name']} 没开刀尖跟随（RTCP），非 RTCP 输出要给刀长和工件零点（machine_sim）")
             from analysis.cam import post as _PO
 
-            return _PO.nonrtcp_lines(op, machine, mvs, rots, dialect, h=klartext.hnum if dialect == "heidenhain" else None, fmt=num, ffmt=fnum)
+            return _PO.nonrtcp_lines(op, machine, mvs, rots, dialect, h=klartext.hnum if dialect == "heidenhain" else None, fmt=num, ffmt=fnum,
+                                     inv=inv)
     except FA.FiveAxisError as exc:
         raise ReleaseError(str(exc)) from exc
     t = op["tool"]
@@ -794,6 +814,7 @@ def _simul5(op, machine, dialect: str) -> list[str]:
 
 
 def _mill(prog, machine, sim_res, post, dialect):
+    inv = (postcfg.resolved(post.get("cfg") or {}).get("dialect") or {}).get("inverse_time")   # ADR-0188：非 RTCP 五轴用 G93
     sie = dialect == "siemens"
     max_rpm = float(machine["max_rpm"])
     L: list[str] = []
@@ -816,10 +837,10 @@ def _mill(prog, machine, sim_res, post, dialect):
             raise ReleaseError(f"工序 {k} 转速 {rpm:.0f} 超过机床最高转速 {max_rpm:g}")
         if op.get("simul5"):
             if sie:
-                L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_simul5(op, machine, "siemens")]
+                L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_simul5(op, machine, "siemens", inv)]
             else:
                 L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"T{t['n']} M06", "G54",
-                      f"S{round(rpm)} M03", *_simul5(op, machine, "fanuc")]
+                      f"S{round(rpm)} M03", *_simul5(op, machine, "fanuc", inv)]
             continue
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})

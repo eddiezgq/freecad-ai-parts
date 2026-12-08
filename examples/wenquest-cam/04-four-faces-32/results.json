@@ -1,0 +1,36 @@
+{
+ "removed_exact_mm3": 8467.8,
+ "plane": {
+  "machine_sim": "unknown",
+  "removed_mm3": 8454.0,
+  "cut_s": 197.7
+ },
+ "orientations": [
+  {
+   "up": "+Z",
+   "turn_deg": 0.0,
+   "unreachable": 0,
+   "tilt_max_deg": 30.0,
+   "tilt_sum_deg": 120.0
+  },
+  {
+   "up": "+Z",
+   "turn_deg": 90.0,
+   "unreachable": 0,
+   "tilt_max_deg": 30.0,
+   "tilt_sum_deg": 120.0
+  },
+  {
+   "up": "+Z",
+   "turn_deg": 180.0,
+   "unreachable": 0,
+   "tilt_max_deg": 30.0,
+   "tilt_sum_deg": 120.0
+  }
+ ],
+ "machine": {
+  "machine_sim": "pass",
+  "removed_mm3": 8454.1,
+  "cut_s": 197.7
+ }
+}

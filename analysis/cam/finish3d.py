@@ -791,12 +791,13 @@ def _split_by(path: np.ndarray, ok: np.ndarray, closed: bool) -> list[np.ndarray
 # ---------------------------------------------------------------- 陡缓分区（B5）
 def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
                   stepdown: float | None = None, stepdown_max: float | None = None, threshold_deg: float = 45.0, overlap: float | None = None,
-                  wall_clearance: float = 0.0, angle_deg: float | None = None, floor: float | None = None,
-                  region=None, contain=None) -> dict:
+                  wall_clearance: float = 0.0, angle_deg=None, floor: float | None = None,
+                  region=None, contain=None, flat_deg: float | None = None) -> dict:
     """陡缓分区精加工（ADR-0168 第 2 节 3）：陡处（零件面与水平面夹角 ≥ 分界角）走等高，缓处走平行；
     两区各向外扩“重叠距离”，接缝不留台阶。lo / hi：XY 加工范围（零件外形）。
     层深：给了 stepdown 就固定；否则按残留高度——两层之间陡区里最缓处要求的层深（行距 × sin 坡度）不够就在中间加层。
     contain：刀心不出的范围（g → mask，毛坯侧面那几边，ADR-0173），与 region 不同，两区往外扩重叠距离时也不出它。
+    angle_deg = "slope"：缓区的平行刀路沿缓区的等高线方向（与主坡向垂直，ADR-0188）；flat_deg：坡度小于它的地方让给平坦区工序（`flat_finish`）。
     返回 {"steep": [闭环或折线 (M,3)，从上往下], "shallow": [折线]（往复）, "stepover", "levels", "grid", "cl"}。"""
     fl = mesh.zmin if floor is None else float(floor)
     so = stepover if stepover is not None else cusp_stepover(c, cusp)
@@ -815,6 +816,10 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
     sl = slope_deg(cl["normal"])
     steep = on & (sl >= threshold_deg)
     shallow = on & ~steep
+    if flat_deg is not None:                             # 平坦区让给平坦区工序（ADR-0188）；重叠带照样往外扩
+        shallow &= sl >= float(flat_deg)
+    if angle_deg == "slope":
+        angle_deg = contour_angle_deg(cl["normal"], shallow)
     steep_k = dilate_mask(steep, ov / h)
     shallow_k = dilate_mask(shallow, ov / h)
     if cm is not None:
@@ -860,7 +865,99 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
     shallow_paths = parallel(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), stepover=so,
                              angle_deg=angle_deg, tol=tol, floor=fl, keep=lambda P: lookup(shallow_k, g, P)) if shallow.any() else []
     return {"steep": steep_paths, "shallow": shallow_paths, "stepover": so, "levels": levels, "grid": g, "cl": cl,
-            "steep_mask": steep, "shallow_mask": shallow}
+            "steep_mask": steep, "shallow_mask": shallow, "angle_deg": angle_deg}
+
+
+# ---------------------------------------------------------------- 平坦区、主坡向（ADR-0188，书 15 章⑤）
+def main_slope_deg(normal, mask) -> float | None:
+    """区域里零件面的主坡向（水平面里的下坡方向所在直线，0–180°）：面法向的水平分量按“倍角”平均（朝东、朝西的坡算同一个方向），
+    权重是水平分量的长短（越陡越算数）。区域里没有坡（全水平）或各向抵消时返回 None"""
+    n = np.asarray(normal, float)[np.asarray(mask, bool)]
+    if n.size == 0:
+        return None
+    w = np.hypot(n[:, 0], n[:, 1])
+    phi = 2.0 * np.arctan2(n[:, 1], n[:, 0])
+    cx, cy = float((w * np.cos(phi)).sum()), float((w * np.sin(phi)).sum())
+    if math.hypot(cx, cy) <= 1e-6 * max(float(w.sum()), 1e-12):
+        return None
+    return math.degrees(math.atan2(cy, cx) / 2.0) % 180.0
+
+
+def contour_angle_deg(normal, mask) -> float | None:
+    """平行刀路沿等高线方向（与主坡向垂直）：缓区被陡带隔成长条时，刀路顺着长条走，跨陡带的抬刀少；没有主坡向返回 None"""
+    a = main_slope_deg(normal, mask)
+    return None if a is None else (a + 90.0) % 180.0
+
+
+def _profile(R: float, rc: float, x: np.ndarray) -> np.ndarray:
+    """平底 / 圆鼻 / 球头刀过刀轴的截面下轮廓：刀尖平面以上的高度（|x| > R 为 inf）"""
+    ax = np.abs(x)
+    flat = R - rc
+    z = np.where(ax <= flat, 0.0, rc - np.sqrt(np.maximum(rc * rc - (ax - flat) ** 2, 0.0)))
+    return np.where(ax <= R + 1e-12, z, np.inf)
+
+
+def tilted_cusp(R: float, rc: float, s: float, theta_deg: float, n: int = 4001) -> float:
+    """倾角 θ 的平面上、行距 s（沿下坡方向量的水平距离）相邻两刀之间的残留高度（垂直于面量），数值算：
+    两刀各自压到面上（刀尖平面高度 = max(面 − 轮廓)），取两轮廓的下包络减去面，取最大值，再乘 cos θ 换成垂直于面"""
+    t = math.tan(math.radians(theta_deg))
+    x = np.linspace(-R, R + s, n)
+    surf = t * x
+
+    def env(p):
+        prof = _profile(R, rc, x - p)
+        d = np.where(np.isfinite(prof), surf - prof, -np.inf)
+        k = int(np.argmax(d))
+        return np.where(np.isfinite(prof), float(d[k]) + prof, np.inf), k
+    (e0, k0), (e1, k1) = env(0.0), env(s)
+    lo = np.minimum(e0, e1)[k0:k1 + 1]                  # 两刀接触点之间（斜面上接触点不在刀轴下）
+    return float(np.max(lo - surf[k0:k1 + 1])) * math.cos(math.radians(theta_deg))
+
+
+def flat_stepover(c: Cutter, cusp: float, max_deg: float) -> float:
+    """平坦区（坡度 ≤ max_deg）的行距：0 ~ max_deg 各倾角里残留高度都不超过 cusp 的最大行距（二分，最多 2R）。
+    平底、圆鼻刀的平底在水平面上不留残高，所以行距能比球刀大得多；倾角越大越小"""
+    R, rc = float(c.R), float(c.rc)
+    angles = np.linspace(0.0, float(max_deg), 6)
+
+    def worst(s):
+        return max(tilted_cusp(R, rc, s, a) for a in angles)
+    lo, hi = 1e-3, 2.0 * R * 0.999
+    if worst(hi) <= cusp:
+        return hi
+    for _ in range(40):
+        m = 0.5 * (lo + hi)
+        lo, hi = (m, hi) if worst(m) <= cusp else (lo, m)
+    return lo
+
+
+def flat_finish(mesh: Mesh, c: Cutter, lo, hi, *, max_deg: float = 0.1, tol: float = 0.01, cusp: float = 0.005,
+                stepover: float | None = None, overlap: float | None = None, angle_deg=None, floor: float | None = None,
+                contain=None) -> dict:
+    """平坦区精加工（ADR-0188，书 15 章⑤）：只铣坡度 < max_deg 的地方（缺省 0.1°，即真平面），平行往复，适合圆鼻刀——行距按 0 ~ max_deg 各倾角的
+    残留高度定（`flat_stepover`，按区域里实际最陡处）：真平面上平底不留残高，行距接近刀径；
+    但平底在斜面上留台阶——5° 斜面上 Ø10 R1 圆鼻刀残高 0.005 的行距只有约 0.2，比同径球刀（约 0.45）还小，这时不如用球刀——所以缺省只认真平面（书 15 章⑤原想 5°，施工时按残高算出来改的）。陡缓分区工序写 flat_deg = max_deg 时把这些地方让给本工序。
+    angle_deg = "slope" 时刀路沿区域的等高线方向。返回 {"paths", "stepover", "mask", "angle_deg", "grid", "cl"}"""
+    fl = mesh.zmin if floor is None else float(floor)
+    h = waterline_grid_step(c, tol, cap=0.5)
+    g = NodeGrid.cover(lo, hi, h, c.R + h)
+    cl = cl_grid(mesh, c, g)
+    on = cl["kind"] != 0
+    cm = None if contain is None else np.asarray(contain(g), bool)
+    if cm is not None:
+        on &= cm
+    sl = slope_deg(cl["normal"])
+    flat = on & (cl["kind"] == 1) & (sl < float(max_deg))      # 只认面内接触：刀骑在凸棱上（边、顶点接触）的结点法向是过渡的，棱顶看着“平”
+    worst = float(sl[flat].max()) if flat.any() else 0.0          # 行距按区域里实际最陡的面算（真平面上平底不留残高，行距最大）
+    so = float(stepover) if stepover is not None else flat_stepover(c, cusp, worst)
+    ov = min(so, c.R) if overlap is None else float(overlap)      # 重叠带缺省不超过刀半径（平面上行距接近刀径，按行距扩会扩到坡上去）
+    keep = dilate_mask(flat, ov / h)
+    if cm is not None:
+        keep &= cm
+    ang = contour_angle_deg(cl["normal"], flat) if angle_deg == "slope" else angle_deg
+    paths = parallel(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), stepover=so, angle_deg=ang,
+                     tol=tol, floor=fl, keep=lambda P: lookup(keep, g, P)) if flat.any() else []
+    return {"paths": paths, "stepover": so, "mask": flat, "slope_max_deg": worst, "angle_deg": ang, "grid": g, "cl": cl}
 
 
 # ---------------------------------------------------------------- 刀路 → 中间格式动作

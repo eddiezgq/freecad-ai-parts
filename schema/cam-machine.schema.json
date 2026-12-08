@@ -735,6 +735,11 @@
       "unknown"
      ],
      "description": "A5：快移方式。linear 按直线；dogleg 各轴各按自己的 rapid 同时起步、先到先停（折线）；unknown 表示查过、没公开，行为同缺省"
+    },
+    "block_time_ms": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "ADR-0188（书 15 章⑤）：数控系统每段程序的处理时间 ms；短段密集时进给到不了编程值，时间估计按 max(段长 / F, 处理时间)；没写报未知"
     }
    },
    "additionalProperties": false
@@ -863,9 +868,10 @@
        "catalog",
        "manual",
        "measured",
-       "example"
+       "example",
+       "unverified"
       ],
-      "description": "catalog 厂商公开资料（须在 data/sources.yaml 登记）/ manual 机床说明书 / measured 实测（ref 写谁、何时、怎么测）/ example 本书设定"
+      "description": "catalog 厂商公开资料（须在 data/sources.yaml 登记）/ manual 机床说明书 / measured 实测（ref 写谁、何时、怎么测）/ example 本书设定 / unverified 按惯例填的、没有出处（ADR-0188：用到这个字段的检查报一次未知“没核对”，不挡出程序）"
      },
      "ref": {
       "type": "string",
@@ -890,6 +896,52 @@
     ],
     "additionalProperties": false
    }
+  },
+  "accuracy": {
+   "type": "object",
+   "description": "ADR-0188（书 29 章⑥）：机床精度。比对公差小于定位精度时报提示；全部可选",
+   "properties": {
+    "positioning_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "定位精度 mm（按 standard）"
+    },
+    "repeatability_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "重复定位精度 mm"
+    },
+    "circularity_um": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "球杆仪圆度 µm（ISO 230-4）"
+    },
+    "standard": {
+     "type": "string",
+     "minLength": 1,
+     "description": "按哪个标准：ISO 230-2、JIS B 6330、VDI/DGQ 3441 等"
+    },
+    "measured": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "by": {
+       "type": "string",
+       "minLength": 1
+      },
+      "method": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "additionalProperties": false,
+     "description": "实测时写谁、何时、怎么测；没写就是样本值"
+    }
+   },
+   "additionalProperties": false
   }
  },
  "required": [

@@ -84,12 +84,12 @@ def check(cfg: dict, where: str = "") -> dict:
             raise PostConfigError(f"{w}NUM 的 G70 / G71 是英制 / 公制，固定循环的参数另有一套（ER、EH……），请关掉 cycles（ADR-0127）")
         if (cfg.get("millturn") or {}).get("b_tool_comp") or cfg.get("twin") or cfg.get("channels"):
             raise PostConfigError(f"{w}NUM 的 B 轴车铣、双主轴、多通道还没做（ADR-0128；端面、圆柱面车铣可以）")
-    if dl and fam not in ISO:
+    if dl and fam not in ISO and not (fam == "siemens" and set(dl) <= {"inverse_time", "sources"}):   # 西门子只收反比时间进给（ADR-0188）
         raise PostConfigError(f"{where + '：' if where else ''}写法差别（dialect）只用于 ISO 家族（fanuc / gsk / hnc，ADR-0124）")
     if dl.get("turn_cycles") == "one_block":
         raise PostConfigError(f"{where + '：' if where else ''}复合循环的单段写法还没按官方手册做，请写 two_block 或 none（ADR-0124）")
     for key, v in dl.items():
-        if key in ("sources", "turn_cycles", "codes"):
+        if key in ("sources", "turn_cycles", "codes", "inverse_time"):
             continue
         allowed = set(_TAP_PH) if key == "tap" else set(_PH)       # 攻丝模板的占位符另一套（ADR-0143）
         for t in (v if isinstance(v, list) else [v]):

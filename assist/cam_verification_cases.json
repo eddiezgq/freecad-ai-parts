@@ -3115,6 +3115,246 @@
   },
   {
    "id": "CAM-355",
+   "test": "tests/test_cam_adr0188_checks.py::test_range_item_carries_limit_value_margin",
+   "category": "must",
+   "title": {
+    "zh": "检查条目带限值与裕量",
+    "en": "Check items carry limit and margin"
+   },
+   "source": "书 36 章② / book ch. 36 item 2"
+  },
+  {
+   "id": "CAM-356",
+   "test": "tests/test_cam_adr0188_checks.py::test_check_cutting_accepts_guard",
+   "category": "must",
+   "title": {
+    "zh": "带不确定度上界三值判定",
+    "en": "Three-valued verdict with a guard"
+   },
+   "source": "书 29 章③ / book ch. 29 item 3"
+  },
+  {
+   "id": "CAM-357",
+   "test": "tests/test_cam_adr0188_checks.py::test_power_guard_replaces_eighty_percent_warning",
+   "category": "must",
+   "title": {
+    "zh": "功率带认证上界不再一律提醒",
+    "en": "Power with a certified bound no longer always warns"
+   },
+   "source": "书 36 章② / book ch. 36 item 2"
+  },
+  {
+   "id": "CAM-358",
+   "test": "tests/test_cam_adr0188_checks.py::test_compare_tol_links_grid",
+   "category": "geom",
+   "title": {
+    "zh": "网格与比对公差挂钩",
+    "en": "Grid linked to the comparison tolerance"
+   },
+   "source": "书 25 章⑥ / book ch. 25 item 6"
+  },
+  {
+   "id": "CAM-359",
+   "test": "tests/test_cam_g93_0188.py::test_inverse_time_feed_blocks_and_time",
+   "category": "time",
+   "title": {
+    "zh": "G93 段时间合计等于刀尖路程 / 进给",
+    "en": "G93 block times sum to tip path / feed"
+   },
+   "source": "书 20 章④ / book ch. 20 item 4"
+  },
+  {
+   "id": "CAM-360",
+   "test": "tests/test_cam_g93_0188.py::test_sim_reads_g93_time",
+   "category": "time",
+   "title": {
+    "zh": "仿真读 G93 段时间",
+    "en": "Simulation reads G93 block time"
+   },
+   "source": "书 20 章④ / book ch. 20 item 4"
+  },
+  {
+   "id": "CAM-361",
+   "test": "tests/test_cam_grooves_0188.py::test_helix_groove_path_and_volume",
+   "category": "geom",
+   "title": {
+    "zh": "车铣螺旋槽",
+    "en": "Mill-turn helical groove"
+   },
+   "source": "书 23 章⑤ / book ch. 23 item 5"
+  },
+  {
+   "id": "CAM-362",
+   "test": "tests/test_cam_grooves_0188.py::test_cam_groove_polyline",
+   "category": "geom",
+   "title": {
+    "zh": "车铣凸轮槽折线",
+    "en": "Mill-turn cam groove polyline"
+   },
+   "source": "书 23 章⑤ / book ch. 23 item 5"
+  },
+  {
+   "id": "CAM-363",
+   "test": "tests/test_cam_data_0188.py::test_block_time_lengthens_short_segments",
+   "category": "time",
+   "title": {
+    "zh": "程序段处理时间下短段计时",
+    "en": "Short blocks timed with block processing time"
+   },
+   "source": "书 15 章⑤ / book ch. 15 item 5"
+  },
+  {
+   "id": "CAM-364",
+   "test": "tests/test_cam_data_0188.py::test_unverified_field_reported",
+   "category": "must",
+   "title": {
+    "zh": "未核对字段报未知",
+    "en": "Unverified machine field reported"
+   },
+   "source": "书 2 章③ / book ch. 2 item 3"
+  },
+  {
+   "id": "CAM-365",
+   "test": "tests/test_cam_data_0188.py::test_tolerance_below_machine_accuracy_warns",
+   "category": "must",
+   "title": {
+    "zh": "公差小于机床精度要提示",
+    "en": "Tolerance below machine accuracy warned"
+   },
+   "source": "书 29 章⑥ / book ch. 29 item 6"
+  },
+  {
+   "id": "CAM-366",
+   "test": "tests/test_cam_twin_phase_0188.py::test_phase_30_writes_phase_sync_and_shifts_back_c",
+   "category": "must",
+   "title": {
+    "zh": "双主轴交接相位写进同步指令、背面 C 按相位换算",
+    "en": "Twin-spindle transfer phase written to the sync block, back C shifted"
+   },
+   "source": "书 24 章⑥ / book ch. 24 item 6"
+  },
+  {
+   "id": "CAM-367",
+   "test": "tests/test_cam_twin_phase_0188.py::test_foreign_channel_programs_pair_waits",
+   "category": "must",
+   "title": {
+    "zh": "外来两通道程序等待指令对不上报错误",
+    "en": "Mismatched wait codes in foreign two-channel programs are an error"
+   },
+   "source": "书 24 章⑥ / book ch. 24 item 6"
+  },
+  {
+   "id": "CAM-368",
+   "test": "tests/test_cam_flat_0188.py::test_bull_stepover_on_flat_and_on_five_degrees",
+   "category": "must",
+   "title": {
+    "zh": "圆鼻刀平面行距与 5° 斜面上的行距",
+    "en": "Bull-nose stepover on a plane and on a 5° slope"
+   },
+   "source": "书 15 章⑤ / book ch. 15 item 5"
+  },
+  {
+   "id": "CAM-369",
+   "test": "tests/test_cam_flat_0188.py::test_parallel_along_contours_lifts_less",
+   "category": "time",
+   "title": {
+    "zh": "缓区平行刀路按主坡向排抬刀少",
+    "en": "Shallow parallel passes along contours lift less"
+   },
+   "source": "书 15 章⑤ / book ch. 15 item 5"
+  },
+  {
+   "id": "CAM-370",
+   "test": "tests/test_cam_pre32_0188.py::test_pre_rotated_program_matches_g68",
+   "category": "must",
+   "title": {
+    "zh": "3+2 预转程序与倾斜面程序切削刀路一致",
+    "en": "3+2 pre-rotated program matches the tilted-plane program"
+   },
+   "source": "书 17 章③ / book ch. 17 item 3"
+  },
+  {
+   "id": "CAM-371",
+   "test": "tests/test_cam_pre32_0188.py::test_orientation_suggestion",
+   "category": "must",
+   "title": {
+    "zh": "3+2 装夹方向建议",
+    "en": "3+2 setup orientation suggestion"
+   },
+   "source": "书 17 章③ / book ch. 17 item 3"
+  },
+  {
+   "id": "CAM-372",
+   "test": "tests/test_cam_swarf_0188.py::test_two_point_beats_single_point_on_twisted_surface",
+   "category": "must",
+   "title": {
+    "zh": "扭曲直纹面两点贴合偏差小于单点偏置",
+    "en": "Two-point swarf deviates less than single-point on a twisted ruled surface"
+   },
+   "source": "书 21 章② / book ch. 21 item 2"
+  },
+  {
+   "id": "CAM-373",
+   "test": "tests/test_cam_swarf_0188.py::test_taper_tool_on_draft_wall_is_vertical",
+   "category": "must",
+   "title": {
+    "zh": "锥度刀贴拔模壁刀轴竖直",
+    "en": "Taper endmill on a draft wall keeps the axis vertical"
+   },
+   "source": "书 21 章⑤ / book ch. 21 item 5"
+  },
+  {
+   "id": "CAM-374",
+   "test": "tests/test_cam_five_0188.py::test_bull_lead_on_plane_cusp_matches_formula",
+   "category": "must",
+   "title": {
+    "zh": "圆鼻刀前倾 5° 平面残高与公式一致",
+    "en": "Bull-nose 5° lead cusp on a plane matches the formula"
+   },
+   "source": "书 22 章⑥ / book ch. 22 item 6"
+  },
+  {
+   "id": "CAM-375",
+   "test": "tests/test_cam_five_0188.py::test_strategy_toward_point_passes_through_it",
+   "category": "must",
+   "title": {
+    "zh": "刀轴指向点时每个刀轴都过该点",
+    "en": "Tool axes toward a point all pass through it"
+   },
+   "source": "书 22 章⑥ / book ch. 22 item 6"
+  },
+  {
+   "id": "CAM-376",
+   "test": "tests/test_cam_fiveaxis_c3e.py::test_short_flute_shank_hits_wall",
+   "category": "must",
+   "title": {
+    "zh": "刀杆碰剩余材料报错误",
+    "en": "Tool shank hitting the remaining material is an error"
+   },
+   "source": "书 22 章⑥ / book ch. 22 item 6"
+  },
+  {
+   "id": "CAM-377",
+   "test": "tests/test_cam_fixture_draft_0188.py::test_turn_fixture_draft_example1_geometry",
+   "category": "must",
+   "title": {
+    "zh": "车削装夹草稿夹持长度与调头次序",
+    "en": "Turning fixture draft: grip length and setup order"
+   },
+   "source": "书 31 章⑤ / book ch. 31 item 5"
+  },
+  {
+   "id": "CAM-378",
+   "test": "tests/test_cam_swarf_0188.py::test_taper_swarf_program_runs",
+   "category": "must",
+   "title": {
+    "zh": "锥度立铣刀侧刃铣整条链出程序",
+    "en": "Taper endmill swarf milling runs the whole chain"
+   },
+   "source": "书 21 章⑤ / book ch. 21 item 5"
+  },
+  {
+   "id": "CAM-379",
    "test": "tests/test_cam_fagor_subprograms_0194.py::test_fagor_subprograms_mill_and_lathe",
    "category": "post",
    "title": {

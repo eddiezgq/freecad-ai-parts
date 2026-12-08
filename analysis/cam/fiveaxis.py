@@ -84,6 +84,124 @@ def swarf(bottom, top, radius: float, side: int = 1, below: float = 0.0, closed:
     return np.array(tips), np.array(axes)
 
 
+def _ruled_frames(b, t_, side, closed, normals, at):
+    """各直纹线 i 在高度 at 处的 (直纹线方向 u, 指向刀具一侧的曲面法向 n ⟂ u)"""
+    n = len(b)
+    out = []
+    for i in range(n):
+        u = _unit(t_[i] - b[i])
+        m = b + at * (t_ - b)
+        if closed:
+            ring = n - 1 if np.allclose(m[0], m[-1], atol=1e-9) else n
+            ii = i % ring
+            tg = m[(ii + 1) % ring] - m[(ii - 1) % ring]
+        else:
+            tg = m[min(i + 1, n - 1)] - m[max(i - 1, 0)]
+        nrm, sgn = np.cross(tg, u), side
+        if normals is not None:
+            g = np.asarray(normals[i], float)
+            g = g - u * float(np.dot(g, u))
+            if float(np.linalg.norm(nrm)) < 1e-12:
+                nrm = g
+            sgn = 1 if float(np.dot(nrm, g)) >= 0 else -1
+        nn = float(np.linalg.norm(nrm))
+        if nn < 1e-12:
+            raise FiveAxisError(f"第 {i + 1} 点：底边走向与直纹线平行，定不了曲面法向")
+        out.append((u, sgn * nrm / nn))
+    return out
+
+
+def swarf_taper(bottom, top, tip_radius: float, half_angle_deg: float, side: int = 1, below: float = 0.0, closed: bool = False,
+                normals=None, at: float = 0.5) -> tuple[np.ndarray, np.ndarray]:
+    """锥度立铣刀侧刃铣（ADR-0188，书 21 章⑤）：锥面的母线贴直纹线，刀轴 = 直纹线方向朝刀具一侧转半锥角 α
+    （A = u·cos α + n·sin α），刀尖圆心 = 底点（沿直纹线往下延 below）+ r₀·m，m = n·cos α − u·sin α（刀尖平面里指向刀轴）。
+    tip_radius r₀：锥面延到刀尖平面的半径（刀尖圆角不算，侧刃只用锥面）。α = 0 时与 swarf 相同。
+    拔模角 = α 的斜壁：刀轴竖直"""
+    b, t_ = np.asarray(bottom, float), np.asarray(top, float)
+    if b.shape != t_.shape or b.ndim != 2 or b.shape[1] != 3 or len(b) < 2:
+        raise FiveAxisError("直纹面的底边、顶边要是点数相同的三维折线（至少 2 点）")
+    a = math.radians(float(half_angle_deg))
+    if not 0.0 <= a < math.radians(45.0):
+        raise FiveAxisError("锥度刀半锥角要在 0 ~ 45° 之间")
+    tips, axes = [], []
+    for i, (u, nn) in enumerate(_ruled_frames(b, t_, side, closed, normals, at)):
+        A = _unit(u * math.cos(a) + nn * math.sin(a))
+        m = _unit(nn * math.cos(a) - u * math.sin(a))
+        p0 = b[i] - below * u
+        tips.append(p0 + tip_radius * m)
+        axes.append(A)
+    return np.array(tips), np.array(axes)
+
+
+def swarf_two_point(bottom, top, radius: float, side: int = 1, below: float = 0.0, closed: bool = False,
+                    normals=None, s=(0.2, 0.8)) -> tuple[np.ndarray, np.ndarray]:
+    """侧刃铣二阶刀位（两点贴合，Bedi 等 1997 的两点偏置）：直纹线上 s₁、s₂ 两处各按当地曲面法向偏一个刀具半径，
+    两点连线作刀轴（扭曲直纹面上法向沿直纹线转，单点偏置只在一个高度贴着，两点偏置两头各贴一处）；
+    刀尖 = 第一点沿刀轴往下到底边高度再往下 below"""
+    b, t_ = np.asarray(bottom, float), np.asarray(top, float)
+    if b.shape != t_.shape or b.ndim != 2 or b.shape[1] != 3 or len(b) < 2:
+        raise FiveAxisError("直纹面的底边、顶边要是点数相同的三维折线（至少 2 点）")
+    s1, s2 = (float(v) for v in s)
+    f1 = _ruled_frames(b, t_, side, closed, normals, s1)
+    f2 = _ruled_frames(b, t_, side, closed, normals, s2)
+    tips, axes = [], []
+    for i in range(len(b)):
+        q1 = b[i] + s1 * (t_[i] - b[i]) + radius * f1[i][1]
+        q2 = b[i] + s2 * (t_[i] - b[i]) + radius * f2[i][1]
+        A = _unit(q2 - q1)
+        L1 = s1 * float(np.linalg.norm(t_[i] - b[i]))
+        tips.append(q1 - (L1 + below) * A)
+        axes.append(A)
+    return np.array(tips), np.array(axes)
+
+
+def ruling_errors(bottom, top, tips, axes, radius: float, half_angle_deg: float = 0.0, samples: int = 21, sub: int = 4) -> np.ndarray:
+    """每个刀位附近的偏差（> 0 啃进、< 0 没碰到；取绝对值最大的点，带符号）：直纹线与刀位同样每两条之间插 sub − 1 条
+    （刀尖直线、刀轴球面插值，机床联动就是这么走的）；每个曲面点取前后两个间距里各刀位啃得最深（没啃就离得最近）的那个，
+    偏差算到那个刀位最近的原刀位上。
+    点 p 离刀尖的轴向高度 h、到刀轴的距离 d，刀面半径 r(h) = r₀ + h·tan α，偏差 = (r(h) − d)·cos α。
+    扭曲直纹面上单点偏置的刀轴与本条直纹线平行、本条上偏差为 0，偏差在两条直纹线之间——所以要插值后量"""
+    b, t_ = np.asarray(bottom, float), np.asarray(top, float)
+    ta = math.tan(math.radians(half_angle_deg))
+    ca = math.cos(math.radians(half_angle_deg))
+    f = np.linspace(0.0, 1.0, samples)[:, None]
+    rb, rtop = _refine(b, sub), _refine(t_, sub)
+    rt, ra = _refine(np.asarray(tips, float), sub), _refine_axes(np.asarray(axes, float), sub)
+    out = np.zeros(len(b))
+    m = len(rb)
+    for j in range(m):
+        P = rb[j] + f * (rtop[j] - rb[j])
+        ks = range(max(0, j - 2 * sub), min(m, j + 2 * sub + 1))
+        E = []
+        for k in ks:                                          # 每点取附近各刀位里啃得最深（或离得最近）的——刀具扫过的包络
+            A = _unit(ra[k])
+            rel = P - rt[k]
+            h = rel @ A
+            d = np.linalg.norm(rel - h[:, None] * A, axis=1)
+            E.append((radius + h * ta - d) * ca)
+        E = np.array(E)
+        kk = np.argmax(E, axis=0)
+        e = E[kk, np.arange(len(P))]
+        for q in range(len(P)):
+            i = min((ks[kk[q]] + sub // 2) // max(sub, 1), len(b) - 1)
+            if abs(e[q]) > abs(out[i]):
+                out[i] = float(e[q])
+    return out
+
+
+def swarf_best(bottom, top, radius: float, side: int = 1, below: float = 0.0, closed: bool = False, normals=None,
+               samples: int = 21) -> dict:
+    """单点偏置（swarf，at = 0.5）与两点贴合（swarf_two_point）逐个刀位取偏差小的（ADR-0188，书 21 章②）。
+    返回 {"tips", "axes", "two_point": 每个刀位是否取两点, "err_single", "err_two"}（偏差按 ruling_errors）"""
+    t1, a1 = swarf(bottom, top, radius, side=side, below=below, closed=closed, normals=normals)
+    t2, a2 = swarf_two_point(bottom, top, radius, side=side, below=below, closed=closed, normals=normals)
+    e1 = ruling_errors(bottom, top, t1, a1, radius, samples=samples)
+    e2 = ruling_errors(bottom, top, t2, a2, radius, samples=samples)
+    pick = np.abs(e2) < np.abs(e1) - 1e-6                 # 一样好（可展面上两种是同一个刀位）取单点
+    return {"tips": np.where(pick[:, None], t2, t1), "axes": np.where(pick[:, None], a2, a1), "two_point": pick,
+            "err_single": e1, "err_two": e2}
+
+
 def _refine(pts, sub: int):
     p = np.asarray(pts, float)
     if sub <= 1 or len(p) < 2:
@@ -437,6 +555,67 @@ def ball_surface(contacts, normals, radius: float, lead: float = 0.0, tilt: floa
     return np.array(tips), np.array(axes)
 
 
+def strategy_axes(centers, mode: str, point=None, line=None) -> np.ndarray:
+    """刀轴策略（ADR-0188，书 22 章⑥）：刀轴过一个点或一条线（不按前倾、侧倾）。centers：各刀位上刀轴必须经过的点（球头刀是球心）。
+    mode："toward_point"（刀轴指向 point：刀柄朝着它，如型腔里朝开口上方一点）、"away_point"（背离 point：如凸台朝外）、
+    "toward_line"（指向直线 line = (点, 方向) 上最近的点）"""
+    C = np.asarray(centers, float)
+    if mode in ("toward_point", "away_point"):
+        if point is None:
+            raise FiveAxisError("刀轴指向点 / 背离点要给点")
+        Q = np.broadcast_to(np.asarray(point, float), C.shape)
+    elif mode == "toward_line":
+        if line is None:
+            raise FiveAxisError("刀轴指向线要给线（点、方向）")
+        p0, dd = np.asarray(line[0], float), _unit(line[1])
+        Q = p0 + ((C - p0) @ dd)[:, None] * dd
+    else:
+        raise FiveAxisError(f"不认识的刀轴策略：{mode}")
+    V = Q - C if mode != "away_point" else C - Q
+    nv = np.linalg.norm(V, axis=1)
+    if (nv < 1e-9).any():
+        raise FiveAxisError(f"第 {int(np.argmax(nv < 1e-9)) + 1} 个刀位就在指向的点 / 线上，刀轴定不了")
+    return V / nv[:, None]
+
+
+def torus_surface(contacts, normals, radius: float, corner_r: float, lead: float = 0.0, tilt: float = 0.0, lead_dir=None,
+                  axes=None) -> tuple[np.ndarray, np.ndarray]:
+    """平底 / 圆鼻刀曲面多轴精加工（ADR-0188，书 22 章⑥）：刀轴按前倾、侧倾倒（或直接给 axes），接触点落在刀底圆角上：
+    e = n 在刀底平面里的方向（n − (n·w)w 单位化；刀面最低的地方在 −e 那边），圆角圆心 = 接触点 + rc·n，刀尖（刀轴与刀底平面的交点）= 圆角圆心 + (R − rc)·e − rc·w。
+    刀轴与法向重合（前倾、侧倾都是 0）时刀底整面贴着，接触点取刀尖。平底刀 rc = 0：刀底边缘接触，要有前倾，否则刀底平贴、
+    曲面上会被边缘啃（报错）"""
+    c, nn = np.asarray(contacts, float), np.asarray(normals, float)
+    if c.shape != nn.shape:
+        raise FiveAxisError("接触点和法向的个数要一样")
+    R, rc = float(radius), float(corner_r)
+    if not 0.0 <= rc <= R:
+        raise FiveAxisError(f"刀尖圆角 {rc} 要在 0 和半径 {R} 之间")
+    tips, out = [], []
+    dirs = _feed_dirs(c)
+    for i, (p, n) in enumerate(zip(c, nn)):
+        n = _unit(n)
+        w = _unit(axes[i]) if axes is not None else tilt_axis(n, dirs[i] if lead_dir is None else lead_dir, lead, tilt)
+        if float(np.dot(w, n)) <= 1e-9:
+            raise FiveAxisError(f"第 {i + 1} 个刀位刀轴倒到了曲面下面")
+        e = n - float(np.dot(n, w)) * w
+        ne = float(np.linalg.norm(e))
+        if ne < 1e-9:
+            tips.append(p.copy())
+        else:
+            e = e / ne
+            tips.append(p + rc * n + (R - rc) * e - rc * w)
+        out.append(w)
+    return np.array(tips), np.array(out)
+
+
+def torus_eff_radius(radius: float, corner_r: float, lead: float) -> float:
+    """圆鼻刀前倾 λ 时垂直走刀方向的有效切削半径（平面上）：rc + (R − rc) / sin λ（刀底圆倾斜后投影成椭圆，底部曲率半径 (R − rc)/sin λ）"""
+    s = math.sin(math.radians(lead))
+    if s <= 0:
+        return math.inf
+    return float(corner_r) + (float(radius) - float(corner_r)) / s
+
+
 def curve_follow(points, normals, depth: float = 0.0, lead: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
     """沿曲线加工（刻线、去毛刺、沿边倒角）：刀轴取曲面法向（可再前倾），刀尖在曲线上往曲面里进 depth"""
     p, nn = np.asarray(points, float), np.asarray(normals, float)
@@ -599,14 +778,34 @@ def _rotate_toward(a, u, deg):
 
 def shank_clear(center, axis, parts, dist_fn, clearance: float) -> float:
     """刃部、刀杆、刀柄（parts：[(离球心的起高, 止高, 半径[, 这一段自己的间隙])]）离零件最近还剩多少（mm，负数是碰了）。
-    dist_fn 带符号（零件里面为负，书 22 章③）时整段钻进零件也查得出"""
+    dist_fn 带符号（零件里面为负，书 22 章③）时整段钻进零件也查得出。
+    按轴线连续地找最近处（ADR-0188，书 22 章⑥）：先在轴线上每 Δ 取一点，再在最近那点前后各一个间距里按黄金分割找轴线上离零件最近的点，
+    间隙 = 那点的距离 − r（圆柱侧面到零件的距离；原来只看取样点，两点之间离零件更近的地方漏掉，最多多报 Δ/2）"""
     worst = math.inf
+    g = (math.sqrt(5.0) - 1.0) / 2.0
     for pt in parts:
         z0, z1, r = pt[:3]
         clr = pt[3] if len(pt) > 3 else clearance
         n = max(2, math.ceil((z1 - z0) / max(r / 2, 0.5)) + 1)
-        pts = np.array([center + z * axis for z in np.linspace(z0, z1, n)])
-        worst = min(worst, float(np.min(dist_fn(pts))) - r - clr)
+        zs = np.linspace(z0, z1, n)
+        dv = np.asarray(dist_fn(np.array([center + z * axis for z in zs])), float)
+        k = int(np.argmin(dv))
+        best = float(dv[k])
+        a, b = zs[max(k - 1, 0)], zs[min(k + 1, n - 1)]
+        f = lambda z: float(np.asarray(dist_fn(np.array([center + z * axis])), float)[0])
+        x1, x2 = b - g * (b - a), a + g * (b - a)
+        f1, f2 = f(x1), f(x2)
+        for _ in range(30):
+            if f1 < f2:
+                b, x2, f2 = x2, x1, f1
+                x1 = b - g * (b - a)
+                f1 = f(x1)
+            else:
+                a, x1, f1 = x1, x2, f2
+                x2 = a + g * (b - a)
+                f2 = f(x2)
+        best = min(best, f1, f2)
+        worst = min(worst, best - r - clr)
     return worst
 
 

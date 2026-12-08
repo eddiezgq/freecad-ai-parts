@@ -1,0 +1,21 @@
+{
+ "why": "ADR-0188：锥度立铣刀要写半锥角",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-TEM6",
+    "kind": "taper_endmill",
+    "diameter_mm": 6,
+    "flute_length_mm": 30,
+    "corner_radius_mm": 0.5,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0188 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}
