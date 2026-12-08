@@ -282,15 +282,15 @@ def _diameter_rows(ix: _Index, plan: Mapping) -> list[Row]:
                 row.status, row.message = FAIL, f"状态倒退：{STATE_TEXT.get(prev.state)} → {STATE_TEXT.get(cur.state)}"
                 rows.append(row)
                 continue
-            if hole is None:
-                row.status, row.message = UNKNOWN, why
-                row.missing.append(f"{name}：是孔还是轴")
-                rows.append(row)
-                continue
-            if prev.nominal is None or cur.nominal is None:
+            if prev.nominal is None or cur.nominal is None:      # 先查缺尺寸：缺尺寸时孔还是轴无从谈起
                 row.status = UNKNOWN
                 row.message = "缺尺寸：" + "；".join(e.what for e in (prev, cur) if e.nominal is None)
                 row.missing.append(f"{name}：{'、'.join(e.what for e in (prev, cur) if e.nominal is None)}")
+                rows.append(row)
+                continue
+            if hole is None:
+                row.status, row.message = UNKNOWN, why
+                row.missing.append(f"{name}：是孔还是轴")
                 rows.append(row)
                 continue
             z = (cur.nominal - prev.nominal) if hole else (prev.nominal - cur.nominal)
