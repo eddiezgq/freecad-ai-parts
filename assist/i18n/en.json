@@ -5862,5 +5862,15 @@
 "斜孔（B 轴）": "Inclined hole (B axis)",
 "斜面 B{} C{} 深 {}": "Inclined face B{} C{} depth {}",
 "斜面的矩形、深度、每层切深要大于 0": "The inclined face rectangle, depth and depth per layer must be greater than 0",
-"点斜孔的内圆柱面：B 轴转到孔的方向、C 分度后钻孔（B 轴车铣中心，ADR-0196）": "Pick the inner cylindrical face of an inclined hole: B turns to the hole direction, C indexes, then drill (B-axis mill-turn centre, ADR-0196)"
+"点斜孔的内圆柱面：B 轴转到孔的方向、C 分度后钻孔（B 轴车铣中心，ADR-0196）": "Pick the inner cylindrical face of an inclined hole: B turns to the hole direction, C indexes, then drill (B-axis mill-turn centre, ADR-0196)",
+"按工序显示": "Show by operation",
+"打开工序数据…": "Open process plan…",
+"指定零件 STEP…": "Set part STEP…",
+"选一道工序、一次装夹，显示定位面、夹紧部位、辅助支承和这一步做出的面": "Pick an operation and a setup: show the locating faces, clamping locations, auxiliary supports and the faces made in this setup",
+"打开工序数据": "Open process plan",
+"哪个零件": "Which part",
+"零件 STEP": "Part STEP",
+"图例：": "Legend: ",
+"要显示三维，先指定零件 STEP：": "To show the 3D view, first set the part STEP: ",
+"显示不了 / 说明：": "Not shown / notes:"
 }
