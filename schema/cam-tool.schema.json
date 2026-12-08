@@ -70,6 +70,7 @@
       "flat_endmill",
       "ball_endmill",
       "bull_endmill",
+      "taper_endmill",
       "drill",
       "center_drill",
       "chamfer_mill",
@@ -510,6 +511,12 @@
     },
     "field_sources": {
      "$ref": "#/$defs/fieldSources"
+    },
+    "taper_half_angle_deg": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "exclusiveMaximum": 45,
+     "description": "ADR-0188（书 21 章⑤）：锥度立铣刀的半锥角 °；diameter_mm 是刀尖（小头）直径，可带 corner_radius_mm"
     }
    },
    "required": [
@@ -527,6 +534,7 @@
          "flat_endmill",
          "ball_endmill",
          "bull_endmill",
+         "taper_endmill",
          "drill",
          "center_drill",
          "chamfer_mill",
@@ -646,7 +654,8 @@
          "enum": [
           "flat_endmill",
           "ball_endmill",
-          "bull_endmill"
+          "bull_endmill",
+          "taper_endmill"
          ]
         }
        },
@@ -659,6 +668,45 @@
       "not": {
        "required": [
         "center_cutting"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "taper_endmill"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "required": [
+       "taper_half_angle_deg",
+       "flute_length_mm"
+      ]
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "properties": {
+        "kind": {
+         "const": "taper_endmill"
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      }
+     },
+     "then": {
+      "not": {
+       "required": [
+        "taper_half_angle_deg"
        ]
       }
      }

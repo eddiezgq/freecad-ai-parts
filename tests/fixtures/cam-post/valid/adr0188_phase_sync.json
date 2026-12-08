@@ -1,0 +1,39 @@
+{
+ "why": "ADR-0188：带相位的主副主轴同步 twin.phase_sync（{deg} 处填相位差）",
+ "instance": {
+  "format": "cam-post/1",
+  "id": "tw-test",
+  "name": "twin test",
+  "family": "fanuc",
+  "kinds": [
+   "lathe"
+  ],
+  "source": "测试用示例（不是真实机床）",
+  "twin": {
+   "sync_on": [
+    "M210"
+   ],
+   "sync_off": [
+    "M211"
+   ],
+   "sub_clamp": [
+    "M220"
+   ],
+   "sub_unclamp": [
+    "M221"
+   ],
+   "sub_select": [
+    "G14"
+   ],
+   "main_select": [
+    "G15"
+   ],
+   "sub_offset": [
+    "G55"
+   ],
+   "phase_sync": [
+    "M213 R{deg}"
+   ]
+  }
+ }
+}
