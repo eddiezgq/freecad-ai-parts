@@ -46,10 +46,50 @@ def index_to_work(p, theta_deg: float) -> tuple[float, float, float]:
     return (u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a), p[2])
 
 
-def index_axis(theta_deg: float) -> tuple[float, float, float]:
-    """分度铣的刀轴（径向动力刀，从刀尖指向刀座）：Rz(θ)·(1, 0, 0)"""
+def index_axis(theta_deg: float, b_deg: float = 0.0) -> tuple[float, float, float]:
+    """分度铣的刀轴（从刀尖指向刀座）：Rz(θ)·(cos b, 0, sin b)。b = 0 径向动力刀；B 轴车铣中心的铣刀在 B 轴主轴上，
+    b 是 B 角（0 径向、90 轴向，同机床 B 的约定，ADR-0196）"""
+    a, b = math.radians(theta_deg), math.radians(b_deg)
+    return (math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b))
+
+
+def work_to_index(p, theta_deg: float) -> tuple[float, float, float]:
+    """index_to_work 的反变换：工件坐标 → 分度铣程序坐标 (X 直径, Y, Z)"""
     a = math.radians(theta_deg)
-    return (math.cos(a), math.sin(a), 0.0)
+    x, y = float(p[0]), float(p[1])
+    u, v = x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+    return (2.0 * u, v, float(p[2]))
+
+
+def inclined_hole_op(feature: dict, tool: dict, rpm: float, f: float, safe: float = 3.0, clear: float = 30.0,
+                     title: str | None = None) -> dict:
+    """B 轴车铣中心的斜孔（ADR-0196，书 24 章⑦）：feature = {"at": 孔口中心（工件坐标）, "b_deg", "c_deg", "depth", "peck"（可选）}。
+    刀轴 w = Rz(c)·(cos b, 0, sin b)（从刀尖指向刀座）；先快移到沿刀轴离孔口 safe + clear 的点（从换刀点斜着过来不穿过工件），
+    再沿刀轴快移到孔口外 safe 处，沿 −w 进给到孔底，给了 peck 就分几次进、每次退回孔口外排屑；最后沿刀轴退回 safe + clear。
+    → 车铣工序：interp = {"index": c, "b": b}，动作是分度铣的程序坐标（X 直径、Y、Z，刀尖；B 定位后由沿刀轴的刀长补偿换到机床，ADR-0120）"""
+    b, c = float(feature["b_deg"]), float(feature["c_deg"])
+    depth = float(feature["depth"])
+    if not depth > 0:
+        raise ValueError("斜孔深度要大于 0")
+    w = index_axis(c, b)
+    at = [float(v) for v in feature["at"]]
+    pt = lambda s: work_to_index([at[i] + s * w[i] for i in range(3)], c)     # 沿刀轴离孔口 s（正 = 孔外）
+    peck = float(feature.get("peck") or depth)
+    mv = []
+
+    def go(t, s, ff=None):
+        x, y, z = pt(s)
+        mv.append({"t": t, "x": x, "y": y, "z": z, **({"f": ff} if ff else {})})
+    go("rapid", safe + clear)
+    go("rapid", safe)
+    d = 0.0
+    while d < depth - 1e-9:
+        d = min(depth, d + peck)
+        go("feed", -d, f)
+        go("rapid", safe)
+    go("rapid", safe + clear)
+    return {"tool": tool, "spindle": {"rpm": float(rpm)}, "safe": safe, "title": title or f"斜孔 B{b:g} C{c:g} 深 {depth:g}",
+            "interp": {"index": c, "b": b}, "moves": mv}
 
 
 def arc_length(c_deg: float, r: float) -> float:
@@ -293,3 +333,50 @@ def b_turn_offset(model: dict, b_deg: float, tool_length: float) -> tuple[float,
     tip, _ax = K.forward(model, q, float(tool_length))
     return 2.0 * float(tip[0]), float(tip[2])
 
+
+
+def inclined_face_op(feature: dict, tool: dict, rpm: float, f: float, ap: float, stepover: float = 0.5, safe: float = 3.0,
+                     clear: float = 30.0, title: str | None = None) -> dict:
+    """B 轴车铣中心的斜面（ADR-0196）：feature = {"origin": 面上一点（工件坐标）, "b_deg", "c_deg", "rect": [u0, v0, u1, v1], "depth"}。
+    面的法向 = 刀轴 w = Rz(c)·(cos b, 0, sin b)；面内坐标 u 沿 Rz(c)·(−sin b, 0, cos b)、v 沿 Rz(c)·(0, 1, 0)。
+    从面往下 depth 分层（每层不超过 ap），每层在矩形里往复面铣（行距 stepover × 刀径，刀心走出矩形一个半径，四边都铣到）。
+    → 车铣工序：interp = {"index": c, "b": b}，动作是分度铣的程序坐标（刀尖）"""
+    b, c = math.radians(float(feature["b_deg"])), math.radians(float(feature["c_deg"]))
+    w = index_axis(float(feature["c_deg"]), float(feature["b_deg"]))
+    ex = (-math.sin(b) * math.cos(c), -math.sin(b) * math.sin(c), math.cos(b))
+    ey = (-math.sin(c), math.cos(c), 0.0)
+    o = [float(v) for v in feature["origin"]]
+    u0, v0, u1, v1 = (float(x) for x in feature["rect"])
+    depth = float(feature["depth"])
+    d = float(tool["d"])
+    if not (depth > 0 and ap > 0 and u1 > u0 and v1 > v0):
+        raise ValueError("斜面的矩形、深度、每层切深要大于 0")
+    th = float(feature["c_deg"])
+    P = lambda u, v, h: work_to_index([o[i] + u * ex[i] + v * ey[i] + h * w[i] for i in range(3)], th)
+    mv = []
+
+    def go(t, u, v, h, ff=None):
+        x, y, z = P(u, v, h)
+        mv.append({"t": t, "x": x, "y": y, "z": z, **({"f": ff} if ff else {})})
+    r = d / 2.0
+    ua, ub = u0 - r, u1 + r
+    step = max(stepover * d, 1e-3)
+    vs = [v0 + k * step for k in range(math.floor((v1 - v0) / step) + 1)]
+    if vs[-1] < v1 - 1e-9:
+        vs.append(v1)
+    n = max(1, math.ceil(depth / ap - 1e-9))
+    go("rapid", ua, vs[0], safe + clear)
+    for k in range(1, n + 1):
+        h = -depth * k / n
+        go("rapid", ua, vs[0], safe)
+        go("feed", ua, vs[0], h, f / 2)
+        for j, v in enumerate(vs):
+            a_, b_ = (ua, ub) if j % 2 == 0 else (ub, ua)
+            if j:
+                go("feed", a_, v, h, f)
+            go("feed", b_, v, h, f)
+        go("rapid", ub if len(vs) % 2 else ua, vs[-1], safe)
+    go("rapid", ub if len(vs) % 2 else ua, vs[-1], safe + clear)
+    return {"tool": tool, "spindle": {"rpm": float(rpm)}, "safe": safe,
+            "title": title or f"斜面 B{float(feature['b_deg']):g} C{float(feature['c_deg']):g} 深 {depth:g}",
+            "interp": {"index": float(feature["c_deg"]), "b": float(feature["b_deg"])}, "moves": mv}

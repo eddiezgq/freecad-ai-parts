@@ -3362,6 +3362,26 @@
     "en": "Fagor subroutines: one local subroutine %L OPk ... M17 per operation before the program header, called with LL OPk; lathe and mill output and read back"
    },
    "source": "发格《CNCelite Programming manual》§1.2.2、§16.2、§16.3.1 / Fagor CNCelite Programming manual §1.2.2, §16.2, §16.3.1"
+  },
+  {
+   "id": "CAM-380",
+   "test": "tests/test_cam_baxis_incl_0196.py::test_inclined_hole_volume_and_release",
+   "category": "kin",
+   "title": {
+    "zh": "B 轴车铣中心任意角斜孔去料与出程序",
+    "en": "B-axis mill-turn inclined hole: removal and release"
+   },
+   "source": "书 24 章⑦ / book ch. 24 item 7"
+  },
+  {
+   "id": "CAM-381",
+   "test": "tests/test_cam_baxis_incl_0196.py::test_inclined_face_on_end_edge",
+   "category": "kin",
+   "title": {
+    "zh": "B 轴车铣中心斜面去料",
+    "en": "B-axis mill-turn inclined face removal"
+   },
+   "source": "书 24 章⑦ / book ch. 24 item 7"
   }
  ]
 }

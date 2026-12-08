@@ -21,7 +21,7 @@ class CamDocError(ValueError):
 
 def turn_features(shape) -> dict:
     """回转体 → {"segments": [[d, L], …]（从左到右）, "chamfer_mm", "grooves": [...], "bore": [[d, 深], …] 或 []}"""
-    bb = shape.BoundBox
+    bb = shape.optimalBoundingBox(False, False)            # BoundBox 按三角化估、偏松：端面上有斜孔时 ZMax 高出端面几 mm（ADR-0196）
     z0, z1 = bb.ZMin, bb.ZMax
     outer, inner, cones, inner_cones, curved = [], [], [], [], []
     off_axis = 0                                            # 轴线不在 Z 轴上的回转面：动力刀铣的键槽、端面槽两端（ADR-0106 C2b）

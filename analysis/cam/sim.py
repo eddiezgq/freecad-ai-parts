@@ -137,7 +137,7 @@ def parse(text, m):
             elif st["mt"][0] == "index":
                 th = st["mt"][1]
                 pa, pb = _MT.index_to_work(a0, th), _MT.index_to_work(b0, th)
-                pieces = [(pa, pb, _MT.index_axis(th))]
+                pieces = [(pa, pb, _MT.index_axis(th, st["mt"][2] if len(st["mt"]) > 2 else 0.0))]   # B 轴车铣中心：刀轴按 B 角倒（ADR-0196）
                 da, db = 2 * math.hypot(pa[0], pa[1]), 2 * math.hypot(pb[0], pb[1])
                 kw = {**kw, "y_prog": (a0[1], b0[1])}         # 分度铣的程序 Y 就是机床 Y：超程照查（书 23 章④）
             else:
@@ -270,7 +270,7 @@ def parse(text, m):
                 st["plane"] = int(gg)
                 if m["kind"] == "mill_turn" and (st["mt"] is None or st["mt"][0] == "index"):
                     # 车铣中心：G19 = C 轴分度后 Y 轴铣（ADR-0106 C2b），程序 X 直径、Y、Z，C 锁在分度角；G18 回车削
-                    st["mt"] = ("index", st.get("c", 0.0)) if gg == 19 else None
+                    st["mt"] = ("index", st.get("c", 0.0), _b_mill(model, st)) if gg == 19 else None
             elif gg == 96:
                 st["css"] = w.get("S", st["css"])
             elif gg == 97:
@@ -481,7 +481,7 @@ def parse(text, m):
         if m["kind"] == "mill_turn" and "C" in w and (st["mt"] is None or st["mt"][0] == "index"):
             st["c"] = w.pop("C")                    # C 轴分度（不在插补里）：记下角度，分度铣按它换工件坐标
             if st["mt"] is not None:
-                st["mt"] = ("index", st["c"])
+                st["mt"] = ("index", st["c"], _b_mill(model, st))
         sub = model.get("sub_spindle") if lathe else None
         if sub:                                     # 双主轴：副主轴移动 / C 轴的字只动副主轴，不动刀（ADR-0106 C4b-1）
             for a in (sub["axis"], sub.get("c_axis")):
@@ -676,6 +676,11 @@ def _cycle(old, w, st, sc):
     missing = [k for k in "RZ" if k not in w and k.lower() not in old]
     return {"init": init, "r": r, "z": z, "q": abs(w["Q"]) * sc if "Q" in w else old.get("q", 0.0),
             "p": w["P"] if "P" in w else old.get("p", 0.0), "missing": missing}
+
+
+def _b_mill(model, st) -> float:
+    """分度铣时铣刀的 B 角：B 轴车铣中心（机床有 B 轴）按程序里最近一次 B 定位，其他车铣中心是径向动力刀（0）"""
+    return float(st.get("bdeg", 0.0)) if any(a["id"] == "B" for a in (model or {}).get("axes", [])) else 0.0
 
 
 def _mill_kind(mt) -> str:
