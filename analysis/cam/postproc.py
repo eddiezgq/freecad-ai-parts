@@ -491,10 +491,11 @@ def sub_live_ops(ops: list, s: int | None, phase: float = 0.0) -> list:
     return out
 
 
-def lower_live_ops(ops: list, s: int | None, phase: float = 0.0) -> list:
+def lower_live_ops(ops: list, s: int | None, phase: float = 0.0, y2: int | None = None) -> list:
     """两个刀架的双主轴，背面由下刀架（X2 朝 −X）做的动力刀工序（ADR-0193）：仿真是整台机床绕 Z 转 180° 后的样子，
     先按 ADR-0151 换到副主轴坐标，再转回真机床——C 角（圆柱、分度）加 180°，极坐标插补 (x, c) → (−x, −c)。
-    分度 + Y 轴铣不出：下刀架 Y2 的方向各机床不同"""
+    分度 + Y 轴铣（ADR-0197）：y2 是下刀架 Y 轴在机床上的朝向（+1 朝机床 +Y、−1 朝 −Y，机床文件里读），
+    仿真里的 y 在转过 180° 的机床上，真机床上的位置是 −y，Y2 的指令值 = −y2·y；没有 Y 轴（y2 为 None）不出"""
     out = []
     for op in sub_live_ops(ops, s, phase):                 # 交接相位（ADR-0188）在副主轴坐标里加，再转回真机床
         it = op.get("interp")
@@ -504,7 +505,11 @@ def lower_live_ops(ops: list, s: int | None, phase: float = 0.0) -> list:
         if it == "polar":
             mv = [{**m, "x": -m["x"], "c": -m["c"]} if m.get("t") in ("rapid", "feed") else m for m in op["moves"]]
         elif "index" in it:
-            raise ReleaseError("两个刀架：下刀架上的分度 + Y 轴铣还没做（Y2 的方向各机床不同，ADR-0193），背面这道工序不出")
+            if y2 not in (1, -1):
+                raise ReleaseError("两个刀架：下刀架没有沿机床 Y 的轴（机床文件里干副主轴的通道没写 Y 轴），背面分度 + Y 轴铣不出（ADR-0197）")
+            mv = [{**m, "y": -y2 * m["y"]} if m.get("t") in ("rapid", "feed") and "y" in m else m for m in op["moves"]]
+            out.append({**op, "interp": {**it, "index": _wrap360(float(it["index"]) + 180.0)}, "moves": mv})
+            continue
         else:
             cs = [m["c"] + 180.0 for m in op["moves"] if m.get("t") in ("rapid", "feed")]
             sh = 180.0 - (360.0 if cs and min(cs) >= 360.0 else 0.0)
@@ -553,7 +558,7 @@ def render_channels(prog_r: dict, prog_l: dict, twin: dict, mach1: dict, mach2: 
     if phase is not None and not tw.get("phase_sync"):
         raise ReleaseError("作业写了交接相位（sub_spindle.phase_deg），后处理配置 twin 没写 phase_sync（带相位的主副主轴同步，"
                            "各家写法不同，按机床说明书填，{deg} 处填相位差；ADR-0188），双主轴程序不出")
-    lops = lower_live_ops(prog_l["ops"], twin.get("sub_c_sign"), phase or 0.0)      # 下刀架的动力刀（ADR-0193）
+    lops = lower_live_ops(prog_l["ops"], twin.get("sub_c_sign"), phase or 0.0, twin.get("lower_y_sign"))      # 下刀架的动力刀（ADR-0193、0197）
     if cfg["family"] == "siemens":
         lops = _sie_sub_trafo(lops, tw, mach2)
     ops_l = [{**op, "home_xz": (home2[0], -home2[1]), "moves": [{**mv, "z": -mv["z"]} if "z" in mv else mv for mv in op["moves"]]}

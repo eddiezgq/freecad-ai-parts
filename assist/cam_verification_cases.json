@@ -3382,6 +3382,16 @@
     "en": "B-axis mill-turn inclined face removal"
    },
    "source": "书 24 章⑦ / book ch. 24 item 7"
+  },
+  {
+   "id": "CAM-382",
+   "test": "tests/test_cam_lower_turret_y_0197.py::test_lower_turret_flat_slot_by_y2",
+   "category": "kin",
+   "title": {
+    "zh": "两个刀架：下刀架分度 + Y 轴铣背面平底槽，C 再加 180°、Y 按 Y2 朝向换算，两条程序回读一致，去料与积分值一致",
+    "en": "Two turrets: lower turret mills a back flat slot by C indexing + Y, C turned another 180° and Y by the Y2 direction; both programs read back, removed volume matches the integral"
+   },
+   "source": "几何推导 ADR-0197 / geometric derivation ADR-0197"
   }
  ]
 }
