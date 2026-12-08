@@ -173,6 +173,16 @@
       "minItems": 1,
       "description": "涉及的特征、特性、工序尺寸（<工件 id>:<id>）"
      },
+     "operations": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "涉及的工序号（问的是定位、夹紧、装夹方式这类没有特征可指的事时用）；这些工序判 unknown"
+     },
      "ask": {
       "type": "string",
       "minLength": 1,
