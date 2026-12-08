@@ -502,7 +502,7 @@ def describe(e) -> tuple[str, str]:
 
         j = e["joint"]
         axes = (T("，{} {}，{} {}").format(T("轴 i"), _fmt(j["axis_i"]), T("轴 j"), _fmt(j["axis_j"])) if "axis_i" in j
-                else T("，{} {}").format(T("轴方向"), _fmt(j["axis"])))
+                else T("，{} {}").format(T("轴方向"), _fmt(j["axis"])) if "axis" in j else "")     # 方向一致不要轴
         return T(MD.JOINT_LABEL[j["type"]]), T("{} ↔ {}，{} {} mm{}").format(j["body_i"], j["body_j"], T("中心"),
                                                                            _fmt(j["point_mm"]), axes)
     return e["type"], ""
@@ -605,7 +605,8 @@ def edit_object(obj) -> bool:
         e = dlg.result_element
         obj.Document.openTransaction(T("改运动副"))
         obj.PointI = MD._local(obj.PartI, e["point_mm"])
-        obj.AxisI = MD._local_dir(obj.PartI, e.get("axis_i") or e["axis"])
+        if obj.JointType not in MD.NO_AXIS:
+            obj.AxisI = MD._local_dir(obj.PartI, e.get("axis_i") or e["axis"])
         if "axis_j" in e:
             obj.AxisJ = MD._local_dir(obj.PartJ, e["axis_j"])
     else:
@@ -664,11 +665,12 @@ _JOINT_HINTS = {"universal": "万向副：零件 i、j 各有一根十字轴，�
                 "point_on_plane": "点在面上：零件 j 上的中心点始终在零件 i 上过中心点、法向为轴 i 的平面里（只有法向反力）",
                 "point_on_line": "点在线上：零件 j 上的中心点始终在零件 i 上过中心点、方向为轴 i 的直线上",
                 "parallel_axes": "轴平行：零件 j 上的轴 i 方向始终和零件 i 上的平行（约束两个转动）",
-                "perpendicular_axes": "轴垂直：零件 i 上的轴 i 和零件 j 上的轴 j 始终垂直（约束一个转动）"}
+                "perpendicular_axes": "轴垂直：零件 i 上的轴 i 和零件 j 上的轴 j 始终垂直（约束一个转动）",
+                "orientation": "方向一致：零件 j 始终和零件 i 方向相同（约束三个转动，三个移动放开）；只要选两个零件，中心点只用来画符号"}
 
 
 class JointDialog(_Form):
-    """加 / 改运动副（0.7.6，对标 Adams 1.4 Joint、1.5 Joint Primitives）：万向、平面和四种基本副。
+    """加 / 改运动副（0.7.6，对标 Adams 1.4 Joint、1.5 Joint Primitives）：万向、平面和五种基本副（含方向一致，ADR-0195）。
     两个零件、中心点、轴都是地面系、装配位置；在三维里先选的面 / 圆边 / 直边 / 顶点预先填好"""
 
     def __init__(self, parent, eid, parts, pre=None, editing=False):
@@ -711,6 +713,7 @@ class JointDialog(_Form):
         k = self.kind.currentData()
         two = k in MD.TWO_AXES
         self.axis_j.setEnabled(two)
+        self.axis_i.setEnabled(k not in MD.NO_AXIS)
         self.form.labelForField(self.axis_i).setText(T("轴 i x y z") if two else T("轴 x y z"))
         self.hint.setText(T(_JOINT_HINTS[k]) + T("。坐标是地面系、装配位置；先在三维里选面 / 圆边 / 直边，中心和轴会自动填好。"))
 
@@ -726,6 +729,8 @@ class JointDialog(_Form):
             raise ValueError("零件 i 和零件 j 要不同" if pi else "运动副两边不能都是机架")
         e = {"id": eid, "type": "joint", "joint_type": k, "part_i": pi, "part_j": pj,
              "point_mm": _vec(self.point.text(), "中心点")}
+        if k in MD.NO_AXIS:                                  # 方向一致（ADR-0195）不要轴
+            return e
         ai = _vec(self.axis_i.text(), "轴 i")
         if math.hypot(*ai) < 1e-12:
             raise ValueError("轴的方向不能是零向量")

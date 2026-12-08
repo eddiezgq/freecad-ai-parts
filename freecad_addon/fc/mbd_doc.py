@@ -27,10 +27,12 @@ KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque
 KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副",
               "torque": "力矩", "rotational_spring_damper": "扭簧", "bushing": "衬套"}
 # 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
-JOINT_TYPES = ["universal", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes"]
+# ADR-0195（0.7.6 第六节）：方向一致 orientation——不要轴
+JOINT_TYPES = ["universal", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes", "orientation"]
 JOINT_LABEL = {"universal": "万向副", "planar": "平面副", "point_on_plane": "点在面上", "point_on_line": "点在线上",
-               "parallel_axes": "轴平行", "perpendicular_axes": "轴垂直"}
-TWO_AXES = ("universal", "perpendicular_axes")         # 这两种要 axis_i、axis_j，其余要 axis
+               "parallel_axes": "轴平行", "perpendicular_axes": "轴垂直", "orientation": "方向一致"}
+TWO_AXES = ("universal", "perpendicular_axes")         # 这两种要 axis_i、axis_j；方向一致不要轴；其余要 axis
+NO_AXIS = ("orientation",)
 FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "Damping", "FreeLength", "Preload"),
           "force": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
           "torque": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
@@ -340,6 +342,10 @@ def joint_symbol(jtype, p, ai, aj, s):
     if jtype == "parallel_axes":                          # 两根平行线：i、j 各一根
         u, _ = perp(ai)
         return [("i", [p - ai * s, p + ai * s]), ("j", [p + u * (0.3 * s) - ai * s, p + u * (0.3 * s) + ai * s])]
+    if jtype == "orientation":                            # 两组坐标轴（i 侧长、j 侧短），始终同向（ADR-0195）
+        ex, ey, ez = App.Vector(1, 0, 0), App.Vector(0, 1, 0), App.Vector(0, 0, 1)
+        q = p + (ex + ey + ez) * (0.15 * s)
+        return [("i", [p, p + e * s]) for e in (ex, ey, ez)] + [("j", [q, q + e * (0.6 * s)]) for e in (ex, ey, ez)]
     if jtype == "perpendicular_axes":
         aj = App.Vector(*aj)
         aj.normalize()
@@ -516,7 +522,7 @@ def add_element(study, e: dict, model: dict):
             raise ValueError(T("运动副两边不能都是机架"))
         o.JointType = e["joint_type"]
         o.PointI = _local(o.PartI, e["point_mm"])
-        o.AxisI = _local_dir(o.PartI, e["axis_i"] if e["joint_type"] in TWO_AXES else e["axis"])
+        o.AxisI = _local_dir(o.PartI, e["axis_i"] if e["joint_type"] in TWO_AXES else e.get("axis") or [0.0, 0.0, 1.0])
         if e["joint_type"] in TWO_AXES:
             o.AxisJ = _local_dir(o.PartJ, e["axis_j"])
     elif e["type"] == "contact":
@@ -616,7 +622,7 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
                  "point_mm": [c.x, c.y, c.z]}
             if o.JointType in TWO_AXES:
                 j["axis_i"], j["axis_j"] = [ai.x, ai.y, ai.z], [aj.x, aj.y, aj.z]
-            else:
+            elif o.JointType not in NO_AXIS:
                 j["axis"] = [ai.x, ai.y, ai.z]
             out.append({"id": o.ElementId, "type": "joint", "body_i": j["body_i"], "body_j": j["body_j"], "joint": j})
     return out

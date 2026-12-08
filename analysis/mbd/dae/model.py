@@ -15,7 +15,8 @@ RPM = 2 * math.pi / 60
 
 N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "universal": 4, "fixed": 6, "screw": 5,
           # ADR-0149（问渠 CAD 0.6 细则第 1 项，书线索第 12 条）：五种基本副
-          "point_on_plane": 1, "point_on_line": 2, "planar": 3, "parallel_axes": 2, "perpendicular_axes": 1}
+          "point_on_plane": 1, "point_on_line": 2, "planar": 3, "parallel_axes": 2, "perpendicular_axes": 1,
+          "orientation": 3}                     # ADR-0195（问渠 CAD 0.7.6 第六节，对标 Adams 1.5）：方向一致
 BASIC = ("point_on_plane", "point_on_line", "planar", "parallel_axes")
 
 
@@ -195,6 +196,14 @@ def build(model: dict, base_dir=None) -> System:
             if typ == "point_on_line":
                 add("dot2", "f_i·d", a_i=f, s_i=si, s_j=sj)
                 add("dot2", "g_i·d", a_i=gg, s_i=si, s_j=sj)
+        if typ == "orientation":
+            # ADR-0195：j 相对 i 的转动全部锁住（与固定副的三行转动约束相同），平移全放开。
+            # 标架取地面系：t = 0 时构件坐标系都与地面同向
+            f, gg, h = np.eye(3)
+            info.update(f=f, g=gg, h=h)
+            add("dot1", "f_i·g_j", a_i=f, a_j=gg)
+            add("dot1", "f_i·h_j", a_i=f, a_j=h)
+            add("dot1", "g_i·h_j", a_i=gg, a_j=h)
         if typ == "perpendicular_axes":
             ai, aj = _unit(jt.get("axis_i"), f"{jid}.axis_i"), _unit(jt.get("axis_j"), f"{jid}.axis_j")
             if abs(ai @ aj) > 1e-6:

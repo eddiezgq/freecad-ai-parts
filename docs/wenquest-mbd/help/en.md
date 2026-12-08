@@ -87,7 +87,7 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
    Select a row and click "Function…" for the function editor (templates, check, curve preview). Revolute and translational joints can get friction in the "Friction μ" column ("Friction…": static / dynamic coefficients, pin radius, preload and so on, defaults as in Adams);
    the results include a friction-torque curve.
 2. **Adding joints, force elements and measures**: pick a point in the 3D view (a vertex or a marker), then click the button. Added items go into the "WenQuest Dynamics" group in the model tree and are saved with the file; double-click to edit, untick the "Active" property to disable.
-   - Add joint…: universal, planar, point-on-plane, point-on-line, parallel axes, perpendicular axes;
+   - Add joint…: universal, planar, point-on-plane, point-on-line, parallel axes, perpendicular axes, orientation (the two parts always keep the same orientation; only the three translations are free);
    - Add spring…, Add torsion spring… (on a revolute joint, stiffness N·m/°), Add bushing… (stiffness, damping and preload in six directions);
    - Add force…, Add torque…: magnitude can be a function; with "Direction rotates with the part" the direction turns with the loaded part;
    - Add measure… (distance between two points), Add contact… (solid contact between two parts).
@@ -128,7 +128,7 @@ Everything the window can do can be written in a model file, and features withou
 | Content | Field |
 | --- | --- |
 | Bodies | `bodies`: mass, center of mass and inertia for rigid bodies; `flex` for flexible ones (modal beam, solid, large-deformation beam) |
-| Joints | `joints`: fixed, revolute, translational, cylindrical, spherical, universal, screw; point-on-plane, point-on-line, planar, parallel axes, perpendicular axes; optional friction, clearance on revolute joints |
+| Joints | `joints`: fixed, revolute, translational, cylindrical, spherical, universal, screw; point-on-plane, point-on-line, planar, parallel axes, perpendicular axes, orientation; optional friction, clearance on revolute joints |
 | Couplers | `couplers`: fixed ratios for gears, belts, chains, optionally with efficiency (see "Transmissions") |
 | Drives | `motions`: constant speed, displacement, velocity or acceleration function (`kind`), or load |
 | Force elements | `forces`: forces and torques, spring-dampers, torsion springs, bushings, beams, gear mesh, actuators |
