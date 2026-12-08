@@ -284,8 +284,9 @@ def _diameter_rows(ix: _Index, plan: Mapping) -> list[Row]:
                 continue
             if prev.nominal is None or cur.nominal is None:      # 先查缺尺寸：缺尺寸时孔还是轴无从谈起
                 row.status = UNKNOWN
-                row.message = "缺尺寸：" + "；".join(e.what for e in (prev, cur) if e.nominal is None)
-                row.missing.append(f"{name}：{'、'.join(e.what for e in (prev, cur) if e.nominal is None)}")
+                lack = list(dict.fromkeys(e.what for e in (prev, cur) if e.nominal is None))
+                row.message = "缺尺寸：" + "；".join(lack)
+                row.missing.append(f"{name}：{'、'.join(lack)}")
                 rows.append(row)
                 continue
             if hole is None:

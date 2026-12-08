@@ -1,0 +1,1107 @@
+{
+ "what": "机壳工序表（B1c 汇总）",
+ "plan_content_sha256": "6d18618735b9ff237baba8e777df58b0f9e2ebd6d5091d3ac307e2456e6be159",
+ "f7_content_sha256": "8438566a4be8999df9ffc505284f3d06a0959829b55534f58aa6d3396de62273",
+ "chain_content_sha256": "aea17ad28685c8087327a98646cd30118ccb34860df04af8348f2e4066db20eb",
+ "rows": [
+  {
+   "op": 1010,
+   "workpiece": "u",
+   "name": "铣结合面 Face milling",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-U-10（涨套式）",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "expanding_mandrel",
+     "features": [
+      "p:b40",
+      "p:b32"
+     ],
+     "rough": true
+    },
+    {
+     "id": "L2",
+     "method": "adjustable_support",
+     "features": [
+      "u:arm_top"
+     ],
+     "rough": true
+    }
+   ],
+   "clamping": [
+    {
+     "method": "两端锥面涨套（液压）",
+     "at": [
+      "p:b40",
+      "p:b32"
+     ]
+    }
+   ],
+   "produces": [
+    "u:joint（rough）",
+    "u:joint（semi_finish）",
+    "u:proc9（rough）",
+    "u:proc9（finish）",
+    "u:m10（rough）",
+    "u:m10（finish）"
+   ],
+   "toleranced_dims": [
+    "u10_2 200.5（+0.5/-0.5）",
+    "u10_3 8.5（+0.1/+0）",
+    "u10_4 8.5（+0.1/+0）",
+    "u10_11 8.85（+0.022/+0）",
+    "u10_12 8.85（+0.022/+0）",
+    "u10_13 9（+0.015/+0）",
+    "u10_14 9（+0.015/+0）"
+   ],
+   "realizes": [
+    {
+     "char": "u:C7",
+     "step": "W7",
+     "class": "text",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {
+    "unknown": 12,
+    "pass": 4
+   }
+  },
+  {
+   "op": 1020,
+   "workpiece": "u",
+   "name": "镗轴承孔 Bearing-bore boring",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-U-20（一面两销，带辅助支承）",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "u:joint"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "round_pin",
+     "features": [
+      "u:proc9#1"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L3",
+     "method": "diamond_pin",
+     "features": [
+      "u:proc9#2"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "4 个液压拉缸，拉杆拧进立柱脚 4 个 M10 螺孔，拉紧在正下方的 4 个支承钉上",
+     "at": [
+      "u:m10"
+     ]
+    }
+   ],
+   "produces": [
+    "p:shaft20（rough）",
+    "p:flange（rough）",
+    "p:spigot（rough）",
+    "p:panel（rough）",
+    "p:b40（rough）",
+    "p:b32（rough）",
+    "p:b35（rough）",
+    "u:needle_up（rough）",
+    "u:needle_lo（rough）",
+    "u:presser（rough）"
+   ],
+   "toleranced_dims": [
+    "u20_1 18（+0.2/+0）",
+    "u20_3 53（+0/-0.1）",
+    "u20_4 39（+0.1/+0）",
+    "u20_5 31（+0.1/+0）",
+    "u20_6 34（+0.1/+0）",
+    "u20_7 9.5（+0.1/+0）",
+    "u20_8 11.5（+0.1/+0）",
+    "u20_9 11.5（+0.1/+0）",
+    "u20_10 11.5（+0.1/+0）"
+   ],
+   "realizes": [],
+   "allowance": {
+    "pass": 3,
+    "unknown": 8
+   }
+  },
+  {
+   "op": 1040,
+   "workpiece": "u",
+   "name": "时效 Stress relieving",
+   "kind": "heat_treatment",
+   "content": "第二次去应力退火（与下件同炉）：≤ 200 ℃ 装炉，≤ 80 ℃/h 升到 550 ± 10 ℃，保温 2 h，≤ 40 ℃/h 随炉冷到 200 ℃ 以下出炉。粗加工后的残余应力在这里释放，变形在精铣接合面、精铰针杆孔和合件精加工时切掉"
+  },
+  {
+   "op": 1050,
+   "workpiece": "u",
+   "name": "铣结合面 Face milling",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-U-50（涨芯轴式）",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "expanding_mandrel",
+     "features": [
+      "p:b40",
+      "p:b32"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "adjustable_support",
+     "features": [
+      "u:arm_top"
+     ],
+     "rough": true
+    }
+   ],
+   "clamping": [
+    {
+     "method": "两端液压涨芯轴",
+     "at": [
+      "p:b40",
+      "p:b32"
+     ]
+    }
+   ],
+   "produces": [
+    "u:joint（finish）",
+    "u:needle_up（finish）",
+    "u:needle_lo（finish）",
+    "u:presser（semi_finish）",
+    "u:presser（finish）"
+   ],
+   "toleranced_dims": [
+    "u50_1 200（+0.1/-0.1）",
+    "u50_2 9.85（+0.022/+0）",
+    "u50_3 11.85（+0.027/+0）",
+    "u50_4 11.85（+0.027/+0）",
+    "u50_5 11.85（+0.027/+0）"
+   ],
+   "realizes": [
+    {
+     "char": "u:C1",
+     "step": "W1",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "u:C2",
+     "step": "W1",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "u:C4",
+     "step": "W2",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "u:C3",
+     "step": "W3",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "u:C5",
+     "step": "W3",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "u:C6",
+     "step": "W3",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "u:C9",
+     "step": "W5",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "u:C10",
+     "step": "W5",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "u:C11",
+     "step": "W5",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    }
+   ],
+   "allowance": {
+    "pass": 8,
+    "unknown": 1
+   }
+  },
+  {
+   "op": 1060,
+   "workpiece": "u",
+   "name": "零件检验 Part inspection",
+   "kind": "inspection",
+   "content": "上件到合箱之前的检验：接合面 C、针杆孔、工艺孔、M10；首件加 X 光与解剖（见铸造工艺第七节）。成品的孔系在合件（WQLS-HSG-P）上检验"
+  },
+  {
+   "op": 2010,
+   "workpiece": "l",
+   "name": "铣结合面 Face milling",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-L-10",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "point_supports",
+     "features": [
+      "l:top"
+     ],
+     "rough": true
+    },
+    {
+     "id": "L2",
+     "method": "point_supports",
+     "features": [
+      "l:front"
+     ],
+     "rough": true
+    },
+    {
+     "id": "L3",
+     "method": "point_supports",
+     "features": [
+      "l:left"
+     ],
+     "rough": true
+    }
+   ],
+   "clamping": [
+    {
+     "method": "手动压板 4 点压在底边法兰上",
+     "at": [
+      "l:flange"
+     ]
+    }
+   ],
+   "produces": [
+    "l:bottom（rough）",
+    "l:bottom（semi_finish）",
+    "l:proc（finish）"
+   ],
+   "toleranced_dims": [
+    "l10_3 9.5（+0.1/+0）",
+    "l10_4 9.5（+0.1/+0）",
+    "l10_5 9.85（+0.022/+0）",
+    "l10_6 9.85（+0.022/+0）",
+    "l10_7 507.9（+0.02/-0.02）"
+   ],
+   "realizes": [
+    {
+     "char": "l:C11",
+     "step": "W3",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "l:C12",
+     "step": "W3",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    }
+   ],
+   "allowance": {
+    "unknown": 4,
+    "pass": 4
+   }
+  },
+  {
+   "op": 2020,
+   "workpiece": "l",
+   "name": "铣结合面 Face milling",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-L-20（一面两销，与工序 50 共用）",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "l:bottom"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "round_pin",
+     "features": [
+      "l:proc#1"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L3",
+     "method": "diamond_pin",
+     "features": [
+      "l:proc#2"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "液压 4 点",
+     "at": []
+    }
+   ],
+   "produces": [
+    "l:top（rough）"
+   ],
+   "toleranced_dims": [
+    "l20_1 62.5（+0.1/-0.1）"
+   ],
+   "realizes": [
+    {
+     "char": "l:C13",
+     "step": "W2",
+     "class": "text",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {
+    "unknown": 1
+   }
+  },
+  {
+   "op": 2030,
+   "workpiece": "l",
+   "name": "镗轴承孔 Bearing-bore boring",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-P-70（合件精加工夹具，这里只装下件）",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "l:bottom"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "expanding_pin",
+     "features": [
+      "l:proc#1"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L3",
+     "method": "diamond_expanding_pin",
+     "features": [
+      "l:proc#2"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "4 个液压回转压板压在机座顶面四角（正对支承钉）",
+     "at": [
+      "l:top"
+     ]
+    }
+   ],
+   "produces": [
+    "l:wall20（finish）",
+    "p:hook（rough）",
+    "p:low（rough）"
+   ],
+   "toleranced_dims": [
+    "l30_1 13（+0.1/+0）",
+    "l30_2 31（+0.1/+0）",
+    "l30_3 31（+0.1/+0）"
+   ],
+   "realizes": [
+    {
+     "char": "l:C16",
+     "step": "W1",
+     "class": "text",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {
+    "pass": 3,
+    "unknown": 2
+   }
+  },
+  {
+   "op": 2040,
+   "workpiece": "l",
+   "name": "时效 Stress relieving",
+   "kind": "heat_treatment",
+   "content": "第二次去应力退火（与上件同炉，规范同上件工序 40）"
+  },
+  {
+   "op": 2050,
+   "workpiece": "l",
+   "name": "铣结合面 Face milling",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-L-20",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "l:top"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "液压 4 点",
+     "at": []
+    }
+   ],
+   "produces": [
+    "l:bottom（finish）"
+   ],
+   "toleranced_dims": [],
+   "realizes": [
+    {
+     "char": "l:C1",
+     "step": "W1",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "l:C2",
+     "step": "W1",
+     "class": "unrelated",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {
+    "unknown": 1
+   }
+  },
+  {
+   "op": 2050,
+   "workpiece": "l",
+   "name": "铣结合面 Face milling",
+   "workstation": "立式加工中心 VMC-01",
+   "fixture": "专用夹具 FX-HSG-L-20",
+   "setup": "S2",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "l:bottom"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "round_pin",
+     "features": [
+      "l:proc#1"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L3",
+     "method": "diamond_pin",
+     "features": [
+      "l:proc#2"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "液压 4 点",
+     "at": []
+    }
+   ],
+   "produces": [
+    "l:top（finish）",
+    "l:nps（finish）",
+    "l:slide（finish）",
+    "l:hinge（finish）"
+   ],
+   "toleranced_dims": [
+    "l50_2 62（+0.05/-0.05）"
+   ],
+   "realizes": [
+    {
+     "char": "l:C3",
+     "step": "W2",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "l:C4",
+     "step": "W2",
+     "class": "coincident",
+     "status": "unknown"
+    },
+    {
+     "char": "l:C5",
+     "step": "W2",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "l:C6",
+     "step": "W2",
+     "class": "coincident",
+     "status": "unknown"
+    },
+    {
+     "char": "l:C7",
+     "step": "W3",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "l:C8",
+     "step": "W3",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "l:C9",
+     "step": "W3",
+     "class": "coincident",
+     "status": "unknown"
+    },
+    {
+     "char": "l:C10",
+     "step": "W3",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "l:C14",
+     "step": "W4",
+     "class": "text",
+     "status": "not_applicable"
+    },
+    {
+     "char": "l:C15",
+     "step": "W5",
+     "class": "unrelated",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {
+    "unknown": 5
+   }
+  },
+  {
+   "op": 2060,
+   "workpiece": "l",
+   "name": "零件检验 Part inspection",
+   "kind": "inspection",
+   "content": "下件到合箱之前的检验：A–工艺孔坐标系测底面、顶面、高度、针板座、工艺孔；首件 X 光。孔系在合件（WQLS-HSG-P）上检验"
+  },
+  {
+   "op": 3060,
+   "workpiece": "p",
+   "name": "部件装配 Sub-assembly",
+   "workstation": "装配工位 ASM-01",
+   "fixture": "合箱台 FX-HSG-P-60 ＋ 针板孔基准检具",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "l:bottom"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "round_pin",
+     "features": [
+      "l:proc#1"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L3",
+     "method": "diamond_pin",
+     "features": [
+      "l:proc#2"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L4",
+     "method": "aligned",
+     "features": [
+      "p:needle_lo",
+      "p:needle_up"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "合箱台 3 点压板压下件底边法兰",
+     "at": [
+      "l:flange"
+     ]
+    }
+   ],
+   "produces": [],
+   "toleranced_dims": [],
+   "realizes": [
+    {
+     "char": "p:C24",
+     "step": "W2",
+     "class": "text",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {}
+  },
+  {
+   "op": 3070,
+   "workpiece": "p",
+   "name": "镗轴承孔 Bearing-bore boring",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-P-70（框架式，带左、右两个可翻导向套支架）",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "l:bottom"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "expanding_pin",
+     "features": [
+      "l:proc#1"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L3",
+     "method": "diamond_expanding_pin",
+     "features": [
+      "l:proc#2"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L4",
+     "method": "probed",
+     "features": [
+      "p:needle_lo",
+      "p:needle_up"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "4 个液压回转压板压在机座顶面四角，正对 4 个支承钉",
+     "at": [
+      "l:top"
+     ]
+    }
+   ],
+   "produces": [
+    "l:pin9（rough）",
+    "u:proc9（finish）",
+    "l:pin9（finish）",
+    "p:panel（finish）",
+    "p:hook（semi_finish）",
+    "p:hook（finish）",
+    "p:b40（semi_finish）",
+    "p:b32（semi_finish）",
+    "p:b35（semi_finish）",
+    "p:b40（finish）",
+    "p:b32（finish）",
+    "p:b35（finish）",
+    "p:shaft20（finish）",
+    "p:flange（finish）",
+    "p:spigot（finish）",
+    "p:low（semi_finish）",
+    "p:low（finish）",
+    "p:feed#1（finish）",
+    "p:reg（finish）",
+    "p:feed#2（finish）",
+    "p:lift_r（finish）",
+    "p:lift_f（finish）"
+   ],
+   "toleranced_dims": [
+    "p70_1 13.7（+0.027/+0）",
+    "p70_2 39.7（+0.039/+0）",
+    "p70_3 31.7（+0.039/+0）",
+    "p70_4 34.7（+0.039/+0）",
+    "p70_5 31.7（+0.039/+0）",
+    "p70_6 31.7（+0.039/+0）",
+    "p70_7 13.7（+0.027/+0）",
+    "p70_8 9.7（+0.036/+0）",
+    "p70_9 13.7（+0.027/+0）",
+    "p70_10 15.7（+0.027/+0）"
+   ],
+   "realizes": [
+    {
+     "char": "p:C25",
+     "step": "W3",
+     "class": "text",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C26",
+     "step": "W3",
+     "class": "text",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C29",
+     "step": "W5",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C30",
+     "step": "W5",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C13",
+     "step": "W7",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C14",
+     "step": "W7",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C15",
+     "step": "W7",
+     "class": "coincident",
+     "status": "unknown"
+    },
+    {
+     "char": "p:C1",
+     "step": "W7",
+     "class": "measured",
+     "status": "unknown",
+     "ratio": 0.2301
+    },
+    {
+     "char": "p:C3",
+     "step": "W9",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C6",
+     "step": "W9",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C4",
+     "step": "W9",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C5",
+     "step": "W9",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C7",
+     "step": "W9",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C8",
+     "step": "W9",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C9",
+     "step": "W9",
+     "class": "coincident",
+     "status": "unknown"
+    },
+    {
+     "char": "p:C2",
+     "step": "W9",
+     "class": "measured",
+     "status": "unknown",
+     "ratio": 0.1575
+    },
+    {
+     "char": "p:C28",
+     "step": "W10",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C22",
+     "step": "W11",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C23",
+     "step": "W11",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C19",
+     "step": "W12",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C20",
+     "step": "W12",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C21",
+     "step": "W12",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C10",
+     "step": "W14",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C11",
+     "step": "W14",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C12",
+     "step": "W14",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C16",
+     "step": "W14",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C17",
+     "step": "W14",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C18",
+     "step": "W14",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C36",
+     "step": "W16",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C31",
+     "step": "W17",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C32",
+     "step": "W17",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C33",
+     "step": "W19",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C34",
+     "step": "W19",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C37",
+     "step": "W19",
+     "class": "unrelated",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C35",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C38",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C39",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C40",
+     "step": "W19",
+     "class": "text",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {
+    "pass": 13,
+    "unknown": 18
+   }
+  },
+  {
+   "op": 3080,
+   "workpiece": "p",
+   "name": "钻攻螺纹孔 Drilling & tapping",
+   "workstation": "卧式加工中心 HMC-01",
+   "fixture": "专用夹具 FX-HSG-P-70",
+   "setup": "S1",
+   "locating": [
+    {
+     "id": "L1",
+     "method": "plane",
+     "features": [
+      "l:bottom"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L2",
+     "method": "expanding_pin",
+     "features": [
+      "l:proc#1"
+     ],
+     "rough": false
+    },
+    {
+     "id": "L3",
+     "method": "diamond_expanding_pin",
+     "features": [
+      "l:proc#2"
+     ],
+     "rough": false
+    }
+   ],
+   "clamping": [
+    {
+     "method": "同工序 70：4 个液压回转压板压在机座顶面四角",
+     "at": [
+      "l:top"
+     ]
+    }
+   ],
+   "produces": [],
+   "toleranced_dims": [],
+   "realizes": [
+    {
+     "char": "p:C27",
+     "step": "W3",
+     "class": "text",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C42",
+     "step": "W6",
+     "class": "text",
+     "status": "not_applicable"
+    },
+    {
+     "char": "p:C41",
+     "step": "W8",
+     "class": "text",
+     "status": "not_applicable"
+    }
+   ],
+   "allowance": {}
+  },
+  {
+   "op": 3090,
+   "workpiece": "p",
+   "name": "零件检验 Part inspection",
+   "kind": "inspection",
+   "content": "清洗后在恒温室（20 ± 1 ℃，工件等温 4 h）三坐标全检：按《机壳三坐标检测计划》以下件 A 与两工艺孔建坐标系，测针杆孔、旋梭轴孔、上轴两孔、下轴两孔的位置与相互关系（P1–P16）；检查配对编号"
+  }
+ ]
+}
