@@ -298,7 +298,7 @@ def _same_move(x, y, has):
 
 def _same_feed(x, y):
     """进给差不超过 1%（或 0.0051：每转进给的末位）"""
-    fx, fy = float(x.get("f") or 0), float(y.get("f") or 0)
+    fx, fy = float(x.get("f_eq") or x.get("f") or 0), float(y.get("f_eq") or y.get("f") or 0)
     return abs(fx - fy) <= max(0.01 * abs(fx), 0.0051)
 
 
@@ -311,6 +311,14 @@ def _same_path(a_text, b_text, mach, iso=False):
     pb = [m for m in sim.parse(b_text, mach)["moves"] if not m.get("home")]
     if len(pa) != len(pb) or (iso and _no_point(b_text) > _no_point(a_text)):
         return False
+    for ms in (pa, pb):                             # G93 段（ADR-0188）：换成等效刀尖进给 F·L（L 是这一行的刀尖路程），与每分进给比
+        blk: dict = {}
+        for m in ms:
+            if m.get("inv") and m["t"] != "rapid":
+                blk[m["line"]] = blk.get(m["line"], 0.0) + math.dist(m["a"], m["b"])
+        for m in ms:
+            if m.get("inv") and m["t"] != "rapid":
+                m["f_eq"] = float(m["f"]) * blk[m["line"]]
     pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
     has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])" + pat, b_text)}
     return all(_same_move(x, y, has) for x, y in zip(pa, pb, strict=True))
@@ -659,6 +667,64 @@ OVERHANG_RATIO = 6.0        # 悬伸 / 夹持长超过它、又没有尾座时�
 FP_FC_DEFAULT = 0.4         # 径向力 / 主切削力：材料表没写时的缺省教学示意值（ADR-0178 第 4 条）
 
 
+def fixture_draft(setup) -> dict:
+    """装夹草稿（ADR-0188，书 31 章⑤）：和刀具一样只是草稿，人确认才写进作业（apply_fixture）。
+    车削：卡爪夹持长度 = 各次装夹 max(min_grip_mm（缺省 8）, ⌈0.5·夹持直径⌉) 里的最大（ADR-0178 第 3 条的下限，教学示意值），
+    第一次装夹夹毛坯、调头夹车好的右端（夹持直径按这个长度在零件右端取最小，同 _grip_d）；调头次序按 turn_context 的分法。
+    铣削：平口钳夹持深度 = 毛坯高 − 最深特征 − 1 mm（钳口顶面低于最深的刀 1 mm），不到 3 mm（ADR-0178 缺省）报“夹不住”；
+    垫铁高、钳体高取决于自己的平口钳，不起草。返回 {"kind", "status": "draft" | "unknown", "text": [...], ...}"""
+    mach = M.get(setup.get("machine", ""))
+    mode = setup.get("mode")
+    if mode == "turn":
+        ctx = turn_context(setup, mach)
+        mg = float(setup.get("min_grip_mm", 8.0))
+        need = lambda d: max(mg, float(math.ceil(GRIP_D_RATIO * d - 1e-9)))
+        jl = need(ctx["stock_d"])
+        two = len(ctx["sides"]) == 2 and not setup.get("parting")
+        d_l = None
+        for _ in range(3):                             # 调头夹的直径取决于夹多长：迭代到不变
+            if not two:
+                break
+            d_l = float(FX.grip_diameter(ctx["prof"], jl, "right"))
+            jl2 = max(jl, need(d_l))
+            if jl2 == jl:
+                break
+            jl = jl2
+        grips = [{"setup": ctx["sides"][0]["title"], "d_mm": ctx["stock_d"], "len_mm": jl, "what": f"毛坯 Ø{ctx['stock_d']:g}"}]
+        if two:
+            grips.append({"setup": ctx["sides"][1]["title"], "d_mm": d_l, "len_mm": jl, "what": f"车好的右端（最小 Ø{d_l:g}）"})
+        text = [f"卡爪夹持长度 {jl:g} mm（最少 {mg:g} mm、不少于夹持直径的一半，教学示意值）"] + \
+               [f"{g['setup']}：夹{g['what']}，夹 {g['len_mm']:g} mm" for g in grips]
+        if two:
+            text.append("调头次序：先车右端，调头夹右端车左端")
+        return {"kind": "chuck", "status": "draft", "jaw_len_mm": jl, "grips": grips,
+                "order": [sc["title"] for sc in ctx["sides"]], "text": text}
+    if mode == "mill":
+        st = setup.get("stock") or {}
+        H = st.get("height")
+        depths = [float(f["depth"]) for f in setup.get("features") or [] if f.get("depth") is not None]
+        if H is None or not depths:
+            return {"kind": "vise", "status": "unknown", "text": ["没有毛坯高度或特征深度：平口钳夹持深度起草不了"]}
+        g = math.floor((float(H) - max(depths) - 1.0) * 10) / 10
+        if g < VISE_MIN_GRIP_MM:
+            return {"kind": "vise", "status": "unknown", "grip_mm": g,
+                    "text": [(f"毛坯高 {float(H):g}、最深特征 {max(depths):g}：钳口顶面要低于最深的刀 1 mm，只能夹 {g:g} mm，"
+                              f"不到 {VISE_MIN_GRIP_MM:g} mm——换高一点的毛坯或另想装夹")]}
+        return {"kind": "vise", "status": "draft", "grip_mm": g,
+                "text": [f"平口钳夹持深度 {g:g} mm（毛坯高 {float(H):g} − 最深特征 {max(depths):g} − 1）；垫铁高、钳体高按自己的平口钳填"]}
+    return {"kind": None, "status": "unknown", "text": [f"{mode} 作业的装夹草稿还没做"]}
+
+
+def apply_fixture(setup: dict, fx: dict) -> dict:
+    """人确认装夹草稿后写进作业（不改原设置，返回新的）：车削写 machine_sim.chuck.jaw_len；铣削的夹持深度在 FreeCAD 作业的“装夹”栏填"""
+    import copy
+
+    s = copy.deepcopy(setup)
+    if fx.get("kind") == "chuck" and fx.get("status") == "draft":
+        s.setdefault("machine_sim", {}).setdefault("chuck", {})["jaw_len"] = float(fx["jaw_len_mm"])
+    return s
+
+
 def _grip_d(setup, ctx, sc) -> float:
     """这次装夹卡爪夹的直径：第一次装夹夹毛坯；调头夹车好的右端那段（与卡盘夹持力检查同一口径，ADR-0161 B 组）"""
     jl = float(((setup.get("machine_sim") or {}).get("chuck") or {}).get("jaw_len") or 0.0)
@@ -712,6 +778,38 @@ def _deflection_items(setup, L, d) -> list:
                          "加尾座、减小切深或分段车（ADR-0178）"}]
     return [{"line": None, "level": "warn",
              "text": f"悬伸 {L:g} mm 精车让刀估约 {delta:.3f} mm，直径差约 {2 * delta:.3f} mm{note}（悬臂梁估算，ADR-0178）"}]
+
+
+def _compare_tol(setup) -> float | None:
+    """作业的比对公差 compare_tol_mm（ADR-0188 第一节）：给了就按它比过切、残留，并让网格跟它挂钩；没给照旧"""
+    v = setup.get("compare_tol_mm")
+    try:
+        v = float(v) if v is not None else None
+    except (TypeError, ValueError):
+        raise SetupError(f"compare_tol_mm = {v!r} 不是数") from None
+    if v is not None and not (math.isfinite(v) and v > 0):
+        raise SetupError(f"compare_tol_mm = {v!r} 要大于 0")
+    return v
+
+
+def accuracy_note(mach, tol) -> list[dict]:
+    """比对公差小于机床定位精度（ADR-0188，书 29 章⑥）：仿真比得再细，机床做不到这个公差，提示"""
+    acc = ((mach or {}).get("model") or {}).get("accuracy") or {}
+    pos = acc.get("positioning_mm")
+    if not tol or not pos or tol >= float(pos):
+        return []
+    std = f"（{acc['standard']}）" if acc.get("standard") else ""
+    return [{"line": None, "level": "warn",
+             "text": f"比对公差 {tol:g} mm 小于 {mach.get('name', '机床')} 的定位精度 {float(pos):g} mm{std}：仿真通过不代表机床做得到"}]
+
+
+def resolution_unknown(h, tol, what) -> list[dict]:
+    """网格比公差的一半粗：采样点上按公差比了，采样点之间的过切、残留没下结论（ADR-0188 第一节第 4 条；书 25 章⑥）"""
+    if not tol or not h or h <= tol / 2 + 1e-12:
+        return []
+    return [{"line": None, "level": "unknown",
+             "text": f"{what}网格 {h:.3g} mm 比比对公差 {tol:g} mm 的一半粗：采样点上按公差比过了，采样点之间的过切、残留没下结论"
+                     "（加密网格的代价太大，没加密）"}]
 
 
 def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, d_grip=None, side=None):
@@ -1465,13 +1563,30 @@ def sub_c_sign(raw: dict) -> int:
     return 1 if dz * float(main["direction"][2]) < 0 else -1
 
 
+def _phase_note(setup, twin) -> dict:
+    """背面铣削的相对角度（ADR-0151、ADR-0188）：写了交接相位按它换算；没写时按同相位换算——
+    正面也有铣削（两面的特征有相对角度要求）报未知，只有背面铣削的照旧提醒首件核对"""
+    ph = twin.get("phase_deg")
+    if ph is not None:
+        return {"line": None, "level": "warn",
+                "text": f"背面铣削的 C 角按交接相位差 {ph:g}°（sub_spindle.phase_deg）、副主轴 C 轴按机床文件的方向换算（ADR-0188）："
+                        "首件核对背面特征与正面特征的相对角度"}
+    if (setup.get("live_ops") or {}).get("right"):
+        return {"line": None, "level": "unknown",
+                "text": "正面、背面都有铣削，作业没写交接相位（sub_spindle.phase_deg）：背面 C 角按主副主轴同相位换算，"
+                        "两面特征的相对角度没核对（ADR-0188）"}
+    return {"line": None, "level": "warn",
+            "text": "背面铣削的 C 角按交接时主副主轴同相位、副主轴 C 轴按机床文件的方向换算（ADR-0151）："
+                    "首件核对背面特征与正面特征的相对角度"}
+
+
 def _sub_side_gcode(setup, mach, twin, pl, lf, lower=False) -> str:
     """回读比对用的背面仿真程序：有动力刀工序时，铣削按副主轴坐标换算过（与正式程序同一个换算，ADR-0151；下刀架 ADR-0193），车削原样"""
     if not any(op.get("interp") for op in pl["ops"]):
         return lf["gcode"]
     mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
     conv = postproc.lower_live_ops if lower else postproc.sub_live_ops
-    return _sim_gcode({**pl, "ops": conv(pl["ops"], twin.get("sub_c_sign"))}, mb, sb)
+    return _sim_gcode({**pl, "ops": conv(pl["ops"], twin.get("sub_c_sign"), twin.get("phase_deg") or 0.0)}, mb, sb)
 
 
 def _twin_finish(setup, mach, twin, progs_in, outs):
@@ -1635,6 +1750,11 @@ def _turn(setup, mach):
         chs = MM.channels(M.model(mach["id"]))
         if (setup.get("live_ops") or {}).get("left"):     # 副主轴一侧（背面）的动力刀工序（ADR-0151）：C 角按副主轴 C 轴的方向换算
             twin["sub_c_sign"] = sub_c_sign(M.model(mach["id"]))
+        ph = (setup.get("sub_spindle") or {}).get("phase_deg")
+        if ph is not None:                        # 交接相位差（ADR-0188，书 24 章⑥）：同一工件朝向下副主轴 C 比同相位交接时多 ph
+            if not isinstance(ph, (int, float)) or isinstance(ph, bool) or not -360.0 < float(ph) < 360.0:
+                raise SetupError(f"sub_spindle.phase_deg 要是 −360 ~ 360 之间的角度：{ph!r}")
+            twin["phase_deg"] = float(ph)
         if chs:                                   # 两个刀架（ADR-0106 C4c）：背面由干副主轴的那个通道做
             c_sub = next((c["id"] for c in chs if c["spindle"] == "sub"), None)
             if c_sub is None or not any(c["spindle"] == "main" for c in chs):
@@ -1734,8 +1854,9 @@ def _turn(setup, mach):
         parsed = sim.parse(g, mach)
         checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre
         tm = sim.timing(parsed, mach)
-        s = sim.simulate_turn(parsed, stock, tools_sim, target=tg)
-        checks += s["issues"]
+        ct = _compare_tol(setup)
+        s = sim.simulate_turn(parsed, stock, tools_sim, target=tg, **({"h": min(0.02, ct / 2), "tol": ct} if ct else {}))   # ADR-0188：网格不超过公差的一半
+        checks += s["issues"] + accuracy_note(mach, ct)
         if s.get("fillet_groove"):
             checks.append({"line": None, "level": "warn",
                            "text": f"槽底两角车出来是 R{s['fillet_groove']:g} 的圆角（切槽刀片圆角）；图纸要清角就换圆角小的刀片"})
@@ -1782,9 +1903,7 @@ def _turn(setup, mach):
             else:
                 mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
                 _live_join(setup, mb, prog, live, stock, tools_sim, {**sb, "post": None}, out)
-                out["checks"].append({"line": None, "level": "warn",
-                                      "text": "背面铣削的 C 角按交接时主副主轴同相位、副主轴 C 轴按机床文件的方向换算（ADR-0151）："
-                                              "首件核对背面特征与正面特征的相对角度"})
+                out["checks"].append(_phase_note(setup, twin))
                 if mach["model"].get("channel", 1) != 1:
                     out["checks"].append({"line": None, "level": "warn",
                                           "text": "背面由下刀架做（ADR-0193）：下刀架在 −X 一侧，C 角在副主轴坐标上再加了 180°，首件同样核对相对角度"})
@@ -2016,8 +2135,10 @@ def _mill(setup, mach):
     checks = hole_checks + feat_notes + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
-    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats, tools), on_move=hook, machine=mach)
-    checks += s["issues"]
+    ct = _compare_tol(setup)
+    s = sim.simulate_mill(parsed, {"box": box, "top": 0.0}, tools, _mill_target(feats, tools), on_move=hook, machine=mach,
+                          **({"tol": ct} if ct else {}))
+    checks += s["issues"] + resolution_unknown(s.get("h"), ct, "高度图") + accuracy_note(mach, ct)
     checks += ring_engagement_checks(parsed, ops)
     under = int(s["under_mask"].sum()) if "under_mask" in s else 0
     if under:
@@ -2048,6 +2169,41 @@ def _mill(setup, mach):
 
 
 # ---------------------------------------------------------------- 外来刀路（FreeCAD CAM 等）
+def _pre_rotated(ops: list, stock: dict) -> list:
+    """预转程序（ADR-0106 C2a 第 4 条的“机床坐标输出”，ADR-0188 书 17 章③）：倾斜面工序（带 frame）的平面坐标换成工件坐标、
+    每点刀轴 = 平面法向，改成写机床各轴位置的定轴工序（回转轴先转到位、整道工序不动），后处理按机床模型逆解，不用 G68.2 / CYCLE800 / PLANE。
+    只收直线走刀：钻孔、攻丝循环在倾斜面上照写倾斜面指令（换 tilt_output = plane）。
+    回转轴转到位后先沿刀轴到平面 Z = 退刀高度（毛坯包围盒在平面坐标里的最高处 + 余量，同倾斜面程序的 tilt_retract），
+    再走第一点；工序末也先沿刀轴退到这个高度——摆头机床转完先走 XY 会扫过毛坯（书 17 章②）"""
+    from analysis.cam import tilt as TT
+
+    out = []
+    for k, op in enumerate(ops, 1):
+        fr = op.get("frame")
+        if not fr:
+            out.append(op)
+            continue
+        bad = sorted({mv.get("t") for mv in op.get("moves") or []} - {"rapid", "feed", "comment"})
+        if bad:
+            raise SetupError(f"第 {k} 道工序（倾斜面）有 {'、'.join(map(str, bad))}：预转程序只收直线走刀，钻孔、攻丝循环用倾斜面指令（tilt_output = plane）")
+        R = TT.matrix(fr)
+        o = np.asarray(fr["origin"], float)
+        w = [round(float(v), 12) for v in R[:, 2]]
+        pl = [m for m in op.get("moves") or [] if m["t"] != "comment"]
+        if len(stock.get("box") or []) == 4 and pl:
+            top = float(stock.get("top", 0.0))
+            zr = post.tilt_retract(fr, [float(v) for v in stock["box"]], top, top - float(stock.get("height") or 0.0), op.get("safe", 50.0))
+            a_, e_ = pl[0], pl[-1]
+            pl = [{"t": "rapid", "x": a_["x"], "y": a_["y"], "z": zr}, *pl, {"t": "rapid", "x": e_["x"], "y": e_["y"], "z": zr}]
+        mv = []
+        for m in pl:
+            p = o + R @ np.array([float(m["x"]), float(m["y"]), float(m["z"])])
+            mv.append({**m, "x": float(p[0]), "y": float(p[1]), "z": float(p[2]), "axis": w})
+        out.append({**{key: v for key, v in op.items() if key != "frame"}, "simul5": True, "_pre32": True, "moves": mv,
+                    "title": op.get("title", "")})
+    return out
+
+
 MOVE_KEYS = {"rapid": ("x", "y", "z"), "feed": ("x", "y", "z", "f"), "drill": ("x", "y", "z", "r", "f"),
              "tap": ("x", "y", "z", "r", "pitch"), "comment": ("text",)}
 
@@ -2103,6 +2259,12 @@ def _program(setup, mach):
     ops = prog.get("ops") or []
     if not ops:
         raise SetupError("program 里没有工序")
+    if setup.get("tilt_output") not in (None, "plane", "machine"):
+        raise SetupError(f"tilt_output 要是 plane（倾斜面指令）或 machine（预转程序）：{setup.get('tilt_output')!r}")
+    frames = [op["frame"] for op in ops if op.get("frame")]
+    if setup.get("tilt_output") == "machine" and frames:
+        ops = _pre_rotated(ops, setup.get("stock") or {})                        # 预转程序（ADR-0188，书 17 章③）：倾斜面工序改写机床各轴位置
+        prog["ops"] = ops
     tools, tnames = {}, {}
     for k, op in enumerate(ops, 1):
         t = op.get("tool") or {}
@@ -2128,17 +2290,21 @@ def _program(setup, mach):
             if any(mv.get(x) is None for x in need):
                 raise SetupError(f"第 {k} 道工序的 {mv['t']} 动作缺 {', '.join(x for x in need if mv.get(x) is None)}")
         tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
-                              **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d") if t.get(k) is not None},
+                              **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d", "half_angle", "corner_r", "L") if t.get(k) is not None},
                               **({"tip_angle": float(t["tip_angle_deg"])} if t.get("kind") == "drill" and t.get("tip_angle_deg") else {})}
         tnames.setdefault(int(t["n"]), {k: t[k] for k in ("name", "flutes", "tip_angle_deg") if t.get(k) is not None})
     mach = _with_home_z(mach, setup.get("machine_sim") or {})
-    s5 = [op for op in ops if op.get("simul5")]
-    if s5 and not ((mach.get("model") or {}).get("features") or {}).get("rtcp"):
-        # 机床没开刀尖跟随：五轴联动写机床各轴位置（ADR-0106 C3c-2），要刀长和工件零点在机床坐标里的位置
+    rtcp = ((mach.get("model") or {}).get("features") or {}).get("rtcp")
+    s5 = [op for op in ops if op.get("simul5") and (op.get("_pre32") or not rtcp)]
+    nr_notes: list[dict] = []
+    if s5:
+        # 机床没开刀尖跟随：五轴联动写机床各轴位置（ADR-0106 C3c-2），要刀长和工件零点在机床坐标里的位置；
+        # 预转程序（ADR-0188）不管机床有没有 RTCP 都这样写
         cfg = setup.get("machine_sim") or {}
         n5 = {int(op["tool"]["n"]) for op in s5}
-        if {int(op["tool"]["n"]) for op in ops if not op.get("simul5")} & n5:
-            raise SetupError("机床没开刀尖跟随：五轴联动工序的刀号不能再用在别的工序上（非 RTCP 程序按刀号认刀长）")
+        ids5 = {id(op) for op in s5}
+        if {int(op["tool"]["n"]) for op in ops if id(op) not in ids5} & n5:
+            raise SetupError("写机床各轴位置的工序（没开刀尖跟随的五轴联动、预转程序）的刀号不能再用在别的工序上（按刀号认刀长）")
         nr = {}
         for t in sorted(n5):
             Lt = ((cfg.get("tools") or {}).get(str(t)) or {}).get("length_mm")
@@ -2147,7 +2313,16 @@ def _program(setup, mach):
                                  f"machine_sim 里要写 T{t} 的 length_mm 和 work_offset_mm")
             nr[t] = {"L": float(Lt), "off": [float(v) for v in (cfg.get("work_offset_mm") or [0, 0, 0])]}
         mach = {**mach, "nonrtcp": nr}
-        prog = {**prog, "ops": [dict(op, _nonrtcp=nr[int(op["tool"]["n"])]) if op.get("simul5") else op for op in ops]}
+        try:
+            pc_ = postproc.posts().get(setup.get("post")) if setup.get("post") else None
+        except postcfg.PostConfigError:
+            pc_ = None
+        inv_ = (postcfg.resolved(pc_["cfg"]).get("dialect") or {}).get("inverse_time") if pc_ else None
+        if not inv_ and any(not op.get("_pre32") for op in s5):   # ADR-0188（书 20 章④）：没有反比时间进给，F 照写刀尖进给（预转程序回转轴不动，不用）
+            nr_notes.append({"line": None, "level": "warn",
+                             "text": "非 RTCP 五轴程序：后处理文件没写反比时间进给（G93），F 照写刀尖进给——回转轴转得多的段，"
+                                     "数控系统按机床轴合成速度走，刀尖实际进给会偏离 F；在后处理文件 dialect.inverse_time 按手册填上就改用 G93"})
+        prog = {**prog, "ops": [dict(op, _nonrtcp=nr[int(op["tool"]["n"])]) if id(op) in ids5 else op for op in ops]}
         ops = prog["ops"]
     stock = setup.get("stock") or {}
     if len(stock.get("box") or []) != 4:
@@ -2165,12 +2340,12 @@ def _program(setup, mach):
     except _FA.FiveAxisError as exc:                  # 五轴联动：刀轴机床达不到、回转轴超程
         raise SetupError(f"五轴联动刀路：{exc}") from exc
     parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除
         hook = None
-        s = _dexel_mill(parsed, box, top, stock, tools)
+        s = _dexel_mill(parsed, box, top, stock, tools, setup.get("machine_sim"))
         extra = [c for c in s["issues"] if c["level"] == "error"]      # 快移切到材料：扣下程序（经整机仿真结论报出）
         s = {**s, "issues": [c for c in s["issues"] if c["level"] != "error"]}
     else:
@@ -2231,30 +2406,89 @@ def _program(setup, mach):
     _msim(setup, mach, parsed, g, {"box": box, "top": top, "height": stock.get("height")}, extra, out, withhold=True,
           expect_d={k: v["d"] for k, v in tools.items()})
     _release(setup, mach, prog, out)
+    if frames and mach.get("rotary"):                 # 装夹方向建议（ADR-0188，书 17 章③）：只看回转轴转多少、够不够得着
+        from analysis.cam import tilt as _TT
+
+        try:
+            out["orientations"] = _TT.orientations(mach["model"], [_TT.matrix(f)[:, 2] for f in frames])
+        except _TT.TiltError:
+            pass
     return [out], {}
 
 
-def _dexel_mill(parsed, box, top, stock, tools):
-    """倾斜面程序的材料去除：三向 dexel（任意刀轴）。快移切到材料报错；每段切深、切宽、刀杆刀柄与剩余材料的碰撞这里不量，报“未知”"""
+def _shank_tools(tools, cfg):
+    """刀杆（刃长以上到伸出长）的 dexel 形状（ADR-0188，书 22 章⑥）：{刀号: Tool}；刀具库里查不到刃长、整机仿真没给伸出长的刀 → 缺的说明"""
+    from analysis.cam import dexel as DX
+    from analysis.cam import tools as TLS
+
+    given = {int(k): v for k, v in ((cfg or {}).get("tools") or {}).items()}
+    lib = None
+    out, miss = {}, []
+    for t, v in tools.items():
+        g = given.get(int(t)) or {}
+        L = g.get("length_mm")
+        lf = None
+        rs = float(v["d"]) / 2
+        if g.get("tool"):
+            try:
+                lib = lib or (TLS.load(cfg["tool_library"]) if (cfg or {}).get("tool_library") else TLS.load())
+                lt = TLS.get(lib, g["tool"])
+                lf = lt.get("flute_length_mm")
+                if lt.get("shank_diameter_mm"):
+                    rs = float(lt["shank_diameter_mm"]) / 2
+            except (TLS.ToolError, OSError, ValueError):
+                lf = None
+        if v.get("L") and lf is None:
+            lf = v["L"]
+        if lf is None or L is None or float(L) <= float(lf):
+            miss.append(f"T{t}")
+            continue
+        out[int(t)] = DX.Tool([(float(lf), float(L), rs, rs)])
+    return out, miss
+
+
+def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
+    """倾斜面程序的材料去除：三向 dexel（任意刀轴）。快移切到材料报错；每段走之前查刀杆（刃长以上、刀具伸出长以内）碰不碰
+    剩余材料（ADR-0188，书 22 章⑥：剩余材料包着成品零件，碰到就是刀杆蹭零件或蹭没切的料）。每段切深、切宽、刀柄这里不量，报“未知”"""
     from analysis.cam import dexel as DX
 
     h_st = float(stock.get("height") or 50.0)
     lo, hi = [box[0], box[1], top - h_st], [box[2], box[3], top]
     h = max(0.5, max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 200.0)
-    kinds = {"endmill": "endmill", "ballend": "ballend", "drill": "drill", "chamfer": "chamfer", "tap": "tap"}
+    kinds = {"endmill": "endmill", "ballend": "ballend", "drill": "drill", "chamfer": "chamfer", "tap": "tap",
+             "bullnose": "bullnose", "taper": "taper"}
     specs = {}
     for t, v in tools.items():
         sp = {"kind": kinds.get(v.get("kind", "endmill"), "endmill"), "d": v["d"]}
-        if v.get("tip_d") is not None:
-            sp["tip_d"] = v["tip_d"]
-        if v.get("angle") is not None:
-            sp["angle"] = v["angle"]
+        if sp["kind"] == "bullnose" and not v.get("corner_r"):
+            sp["kind"] = "endmill"
+        for k in ("tip_d", "angle", "half_angle", "corner_r", "L"):     # 锥度刀（ADR-0188）：半锥角、刃长、刀尖圆角
+            if v.get(k) is not None:
+                sp[k] = v[k]
         specs[t] = sp
     st = DX.Dexel.box(lo, hi, h, pad=max(v["d"] for v in tools.values()) + 2 * h)
-    r = DX.simulate(parsed, st, specs)
+    shanks, miss = _shank_tools(tools, cfg)
+    hits: list = []
+
+    def on_move(i, mv, stock_):
+        sh = shanks.get(mv["tool"])
+        if sh is None or mv.get("home"):
+            return
+        w0 = mv.get("axis", (0, 0, 1))
+        for p, w in ((mv["a"], w0), (mv["b"], mv.get("axis_b") or w0)):
+            if stock_.probe(sh, p, w) > 1.5 * stock_.h:              # 一格半以上才算（网格误差）
+                hits.append(mv["line"])
+                return
+    r = DX.simulate(parsed, st, specs, on_move=on_move if shanks else None)
     issues = list(r["issues"])
+    if hits:
+        issues.append({"line": hits[0], "level": "error",
+                       "text": f"刀杆碰到剩余材料（零件或没切的料，第 {hits[0]} 行）；同样的问题共 {len(hits)} 段——加长刀具伸出或改刀轴"})
+    if miss:
+        issues.append({"line": None, "level": "unknown",
+                       "text": f"{'、'.join(miss)} 没有刃长（刀具库 flute_length_mm）或伸出长（machine_sim 的 length_mm）：刀杆碰剩余材料没查"})
     issues.append({"line": None, "level": "unknown",
-                   "text": f"倾斜面 / 五轴联动程序按三向 dexel（网格 {h:.2f} mm）算材料去除：每段切深、切宽没量，刀杆、刀柄与剩余材料的碰撞没查"})
+                   "text": f"倾斜面 / 五轴联动程序按三向 dexel（网格 {h:.2f} mm）算材料去除：每段切深、切宽没量，刀柄与剩余材料的碰撞没查"})
     return {"issues": issues, "ap_max": 0.0, "h": h, "removed_mm3": r["removed"], "ae": {}}
 
 
@@ -2575,7 +2809,39 @@ def _check(setup, mach):
             out["sim"] = {"ap_max_mm": round(s["ap_max"], 3), "cell_mm": round(s["h"], 4)}
         checks += s["issues"]
     _msim(setup, mach, parsed, text, stock, extra, out, withhold=False)
+    if (setup.get("gcode2") or "").strip():          # 外来的两份通道程序联查（ADR-0188，书 24 章⑥）
+        checks += _check_channel2(setup, mach, text, setup["gcode2"])
     return [out], {}
+
+
+def _check_channel2(setup, mach, text1, text2) -> list:
+    """check 模式的第二个通道：等待指令按出现先后配对（写法按 post 的 channels.wait，没给 post 按 M100–M199 / WAITM 认）；
+    第二个通道的行程按机床文件里通道 2 的刀架查；两个刀架互碰、节拍没查（外来程序没有交接的时间线），报未知"""
+    from analysis.cam import channels as CH
+
+    tpl = None
+    if setup.get("post"):
+        pst = postproc.posts().get(setup["post"])
+        if pst is None:
+            raise SetupError(f"没有 {setup['post']!r} 的后处理")
+        tpl = (postcfg.resolved(pst["cfg"]).get("channels") or {}).get("wait")
+    out = CH.pair_waits(text1, text2, tpl)
+    chs = MM.channels(M.model(mach["id"])) or []
+    if len(chs) >= 2:
+        m2 = MM.legacy_view(_raw(mach, chs[1]["id"]))
+        p2 = sim.parse(text2, m2)
+        for c in sim.machine_checks(p2, m2):
+            if c["level"] not in ("error", "unknown"):
+                continue
+            lv, tx = c["level"], c["text"]
+            if lv == "error" and re.match(r"[XYZ] 超程：", tx):     # 同通道 1：没有工件零点，按程序坐标比不准
+                lv, tx = "unknown", tx + "——按程序坐标比的（check 模式没有工件零点）"
+            where = f"通道 {chs[1]['id']} 第 {c['line']} 行" if c.get("line") else f"通道 {chs[1]['id']}"
+            out.append({"line": None, "level": lv, "text": f"{where}：{tx}"})
+    else:
+        out.append({"line": None, "level": "unknown", "text": "机床文件没写 channels（两个刀架）：第二个通道的程序只配了等待指令，行程没查"})
+    out.append({"line": None, "level": "unknown", "text": "两个刀架互碰、节拍没查（外来程序没有交接的时间线）"})
+    return out
 
 
 def _nonfinite(x, path="setup") -> list[str]:
@@ -2637,12 +2903,27 @@ def feed_limit_unknowns(parsed, mach) -> list[dict]:
     G95 乘高转速照样可能超机床上限）。"""
     from analysis.cam import dynamics as _D0
 
+    out = []
+    sb = None
+    if _D0.motion_field(mach.get("model") or {}, "block_time_ms") is None:   # ADR-0188（书 15 章⑤）：短段密集、没写程序段处理时间
+        per: dict = {}
+        for mv in parsed["moves"]:
+            if mv["t"] == "feed":
+                per[mv["line"]] = per.get(mv["line"], 0.0) + sim.move_time(mv, mach, parsed["lathe"])
+        short = sum(1 for v in per.values() if v < sim.SHORT_BLOCK_S)
+        if per and short > 0.1 * len(per):
+            sb = (short, len(per))
+    if sb:
+        n, tot = sb
+        out.append({"line": None, "level": "unknown",
+                    "text": f"{n} 段切削（占 {n / tot:.0%}）每段不到 {sim.SHORT_BLOCK_S * 1000:g} ms：{mach['name']} 的机床文件没写程序段处理时间"
+                            "（motion.block_time_ms），数控系统处理不过来时实际进给到不了编程值，加工时间可能偏短"})
     unl = parsed.get("feed_unlimited_axes") or []
     has_any = any(v["max_feed"] is not None for v in _D0.axes_dynamics(mach.get("model") or {}, sim._axes_ids(parsed["lathe"])).values())
     if not has_any or not any(mv["t"] != "rapid" for mv in parsed["moves"]):
-        return [{"line": None, "level": "unknown",
-                 "text": f"机床文件没有最大切削进给：进给只与 {mach['name']} 的快移速度比过，切削进给上限没查"}]
+        return out + [{"line": None, "level": "unknown",
+                       "text": f"机床文件没有最大切削进给：进给只与 {mach['name']} 的快移速度比过，切削进给上限没查"}]
     if unl:
-        return [{"line": None, "level": "unknown",
-                 "text": f"机床文件没写 {'、'.join(unl)} 轴的最大进给：这几根轴上的切削进给上限没查"}]
-    return []
+        return out + [{"line": None, "level": "unknown",
+                       "text": f"机床文件没写 {'、'.join(unl)} 轴的最大进给：这几根轴上的切削进给上限没查"}]
+    return out

@@ -69,6 +69,26 @@ class Tool:
             # 斜率 3e9，刀轴倾斜时离刀轴很远的射线也“交”到它（前倾 5° 多切 0.22 mm）
             fr.append((rc, max(L, rc + _EPS), R, R))
             return cls(fr)
+        if kind == "taper":                      # 锥度立铣刀（ADR-0188）：刀尖平面上锥面半径 r0 = d/2，往上按半锥角张开；可选刀尖圆角
+            ha = math.radians(float(spec["half_angle"]))
+            r0 = R
+            rc = float(spec.get("corner_r") or 0.0)
+            if not 0.0 <= ha < math.radians(45.0) or rc < 0:
+                raise ValueError(f"锥度刀半锥角 {math.degrees(ha):g}° 要在 0 ~ 45° 之间")
+            ta = math.tan(ha)
+            if rc <= 0:
+                return cls([(0.0, L, r0, r0 + L * ta)])
+            cx = r0 + rc * ta - rc / math.cos(ha)            # 圆角圆心离刀轴的距离（圆角与刀底、锥面都相切）
+            if cx < 0:
+                raise ValueError(f"锥度刀圆角 {rc} 太大")
+            fr, n = [], 8
+            for i in range(n):                   # 圆角从刀底（−90°）转到与锥面相切（−α）
+                a0 = -math.pi / 2 + i * (math.pi / 2 - ha) / n
+                a1 = -math.pi / 2 + (i + 1) * (math.pi / 2 - ha) / n
+                fr.append((rc + rc * math.sin(a0), rc + rc * math.sin(a1), cx + rc * math.cos(a0), cx + rc * math.cos(a1)))
+            z1, r1 = fr[-1][1], fr[-1][3]
+            fr.append((z1, max(L, z1 + _EPS), r1, r1 + (max(L, z1 + _EPS) - z1) * ta))
+            return cls(fr)
         if kind == "chamfer":                    # 倒角刀：刀尖小端直径 tip_d、锥角 angle，锥面到刀径 d 为止，再往上是圆柱
             r0 = float(spec.get("tip_d") or 0.0) / 2
             hc = (R - r0) / math.tan(math.radians(float(spec.get("angle") or 90.0)) / 2)
@@ -274,6 +294,39 @@ class Dexel:
         if k is not None:
             return float(self.lengths(k).sum() * self.h * self.h)
         return float(np.mean([self.volume(i) for i in range(3)]))
+
+    # ---- 查（不切）
+    def probe(self, tool: Tool, tip, w=(0, 0, 1)) -> float:
+        """刀具（或刀杆）停在 tip、刀轴 w 时与材料重叠的最长一段（mm，沿射线量；0 = 不碰）。不改毛坯（ADR-0188，书 22 章⑥）"""
+        tip, w = np.asarray(tip, float), _unit(w)
+        lo, hi = tool.bbox(tip, w)
+        worst = 0.0
+        for k in range(3):
+            u, v = [i for i in range(3) if i != k]
+            iu0, iu1 = self._range(u, lo[u], hi[u])
+            iv0, iv1 = self._range(v, lo[v], hi[v])
+            if iu1 < iu0 or iv1 < iv0:
+                continue
+            UU, VV = np.meshgrid(np.arange(iu0, iu1 + 1), np.arange(iv0, iv1 + 1), indexing="ij")
+            UU, VV = UU.ravel(), VV.ravel()
+            S, E = self.S[k][UU, VV], self.E[k][UU, VV]
+            has = np.isfinite(S).any(-1)
+            if not has.any():
+                continue
+            UU, VV, S, E = UU[has], VV[has], S[has], E[has]
+            O = np.zeros((len(UU), 3))
+            O[:, u], O[:, v] = self.c[u][UU], self.c[v][VV]
+            d = np.zeros(3)
+            d[k] = 1.0
+            t_in, t_out = _ray_tool(O, d, np.broadcast_to(tip, O.shape), np.broadcast_to(w, O.shape), tool)
+            ok = np.isfinite(t_in)
+            if not ok.any():
+                continue
+            a_, b_ = t_in[ok][:, None], t_out[ok][:, None]
+            ov = np.minimum(E[ok], b_) - np.maximum(S[ok], a_)
+            ov = np.where(np.isfinite(ov), ov, 0.0)
+            worst = max(worst, float(ov.max(initial=0.0)))
+        return worst
 
     # ---- 切
     def subtract(self, k, iu, iv, a, b):

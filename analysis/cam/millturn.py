@@ -190,6 +190,38 @@ def keyway_moves(angle_deg: float, r_outer: float, depth: float, za: float, zb: 
     return mv
 
 
+def groove_path_moves(path, r_outer: float, depth: float, step_down: float, f: float, f_plunge: float,
+                      safe: float = 2.0, title: str = "圆柱面槽") -> list[dict]:
+    """圆柱面上沿展开图折线 path [(c 度, z), …] 的槽（槽宽 = 刀径，圆柱插补，ADR-0188 / 书 23 章⑤）→ 程序动作（x 直径、c、z）。
+    分层往返走：奇数层从头到尾，偶数层从尾到头；最后退到外圆以外 safe"""
+    pts = [(float(c), float(z)) for c, z in path]
+    if len(pts) < 2 or depth <= 0 or step_down <= 0:
+        raise ValueError("槽路径至少两个点，深度、每层切深要大于 0")
+    layers = max(1, math.ceil(depth / step_down - 1e-9))
+    x_out = 2.0 * (r_outer + safe)
+    mv = [{"t": "comment", "text": f"{title}：深 {depth:g}，分 {layers} 层，{len(pts)} 个点"},
+          {"t": "rapid", "x": x_out, "c": pts[0][0], "z": pts[0][1]}]
+    for k in range(layers):
+        x = 2.0 * (r_outer - depth * (k + 1) / layers)
+        seq = pts if k % 2 == 0 else pts[::-1]
+        mv.append({"t": "feed", "x": x, "c": seq[0][0], "z": seq[0][1], "f": f_plunge})
+        mv += [{"t": "feed", "x": x, "c": c, "z": z, "f": f} for c, z in seq[1:]]
+    end = (pts if layers % 2 == 1 else pts[::-1])[-1]
+    mv.append({"t": "rapid", "x": x_out, "c": end[0], "z": end[1]})
+    return mv
+
+
+def helix_groove_moves(r_outer: float, depth: float, z0: float, z1: float, lead: float, c0: float, step_down: float,
+                       f: float, f_plunge: float, safe: float = 2.0) -> list[dict]:
+    """螺旋槽（书 23 章⑤，ADR-0188）：从 (c0, z0) 到 z1，导程 lead（mm/转，正负表示旋向：C 随 Z 往负走时增加为正）。
+    展开图上是直线：c = c0 + 360·(z0 − z)/lead。圆柱插补里一段直线就是螺旋线（G7.1 下 C、Z 联动），不用再拆"""
+    if lead == 0 or z0 == z1:
+        raise ValueError("导程不能为 0，起止 Z 不能相同")
+    c1 = c0 + 360.0 * (z0 - z1) / lead
+    return groove_path_moves([(c0, z0), (c1, z1)], r_outer, depth, step_down, f, f_plunge, safe,
+                             title=f"螺旋槽：导程 {lead:g}、{abs(c1 - c0) / 360:.3g} 圈")
+
+
 def classify_face(area: float, xmin: float, ymin: float, xmax: float, ymax: float, tol: float = 0.01) -> dict | None:
     """端面上一个平底面（槽底 / 型腔底）的外形：按包围盒和面积认长圆槽或圆角矩形；都对不上返回 None。
     长圆：短边 w，面积 (L − w)·w + π·w²/4；圆角矩形：面积 W·H − (4 − π)·r²，r 由面积反算（0 ≤ r ≤ 短边一半）。"""

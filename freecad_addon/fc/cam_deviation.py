@@ -13,6 +13,7 @@ import numpy as np
 
 from analysis.cam import dexel as DX
 from analysis.cam import replay as R
+from analysis.cam import resolution_unknown
 from freecad_addon.fc import cam_objects as CO
 
 TOL = 0.02          # 色差图的公差带（mm）：在 ±TOL 内画绿
@@ -67,6 +68,7 @@ def checks_for(job, rp: R.Replay, side: str) -> list[dict]:
         x, y, z = res["at"]
         out.append({"line": None, "level": "error",
                     "text": f"三维比对：切进零件模型最多 {res['over_max']:.3f} mm（X{x:.2f} Y{y:.2f} Z{z:.2f} 附近；网格 {res['h']:.2f} mm，误差半格）"})
+    out += resolution_unknown(res["h"], TOL, "三维比对的 dexel ")        # ADR-0188：网格与公差挂钩（书 25 章⑥）
     if res["under_max"] > TOL:
         out.append({"line": None, "level": "warn",
                     "text": f"三维比对：比零件模型多留最多 {res['under_max']:.3f} mm（网格 {res['h']:.2f} mm；量的是加工面到零件表面的最近距离，"

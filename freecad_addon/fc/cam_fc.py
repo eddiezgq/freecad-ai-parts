@@ -127,6 +127,12 @@ def sim_tool(t: dict, n: int) -> dict:
         out["pitch"] = float(t["pitch_mm"])
     if t["kind"] == "bull_endmill" and t.get("corner_radius_mm"):       # 牛鼻刀按圆角仿真（ADR-0167：三维开粗用牛鼻刀时不误报过切）
         out["kind"], out["corner_r"] = "bullnose", float(t["corner_radius_mm"])
+    if t["kind"] == "taper_endmill":                                     # 锥度立铣刀（ADR-0188）：刀尖直径 + 半锥角
+        out["kind"], out["half_angle"] = "taper", float(t["taper_half_angle_deg"])
+        if t.get("flute_length_mm"):
+            out["L"] = float(t["flute_length_mm"])
+        if t.get("corner_radius_mm"):
+            out["corner_r"] = float(t["corner_radius_mm"])
     if kind == "chamfer":
         out["angle"] = float(t["tip_angle_deg"])
         out["tip_d"] = float(t.get("tip_diameter_mm", 0.0))

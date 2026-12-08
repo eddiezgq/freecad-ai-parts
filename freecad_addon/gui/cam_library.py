@@ -22,14 +22,14 @@ from analysis.cam import postcfg as PC
 from analysis.cam import tools as TL
 from assist.i18n import tr as T
 
-KIND_CN = {"flat_endmill": "平底立铣刀", "ball_endmill": "球头刀", "bull_endmill": "牛鼻刀", "drill": "钻头", "center_drill": "中心钻",
+KIND_CN = {"flat_endmill": "平底立铣刀", "ball_endmill": "球头刀", "bull_endmill": "牛鼻刀", "taper_endmill": "锥度立铣刀", "drill": "钻头", "center_drill": "中心钻",
            "chamfer_mill": "倒角刀", "face_mill": "面铣刀", "tap": "丝锥", "reamer": "铰刀", "thread_mill": "螺纹铣刀",
            "turn": "车刀", "groove": "切槽刀", "thread_turn": "螺纹车刀", "bore": "镗刀"}
 # 基本页：(字段, 中文名, 小数位)；空 = 不写
 BASIC = (("diameter_mm", "直径 mm", 3), ("corner_radius_mm", "圆角半径 mm", 3), ("flutes", "刃数", 0), ("flute_length_mm", "刃长 mm", 2),
          ("overall_length_mm", "总长 mm", 2), ("stickout_mm", "伸出长 mm", 2), ("shank_diameter_mm", "柄径 mm", 3),
          ("tip_angle_deg", "刀尖角 / 锥角 °", 2), ("tip_diameter_mm", "刀尖直径 mm", 3), ("pitch_mm", "螺距 mm", 4),
-         ("thread_angle_deg", "牙型角 °", 2))
+         ("thread_angle_deg", "牙型角 °", 2), ("taper_half_angle_deg", "半锥角 °（锥度立铣刀）", 3))
 INSERT = (("nose_radius_mm", "刀尖圆弧 rε mm", 3), ("width_mm", "刃宽 mm", 3))
 CUT_COLS = (("iso_group", "材料组"), ("vc_m_min.min", "vc 下限"), ("vc_m_min.max", "vc 上限"), ("fz_mm.min", "fz 下限"), ("fz_mm.max", "fz 上限"),
             ("f_mm_rev.min", "f 下限"), ("f_mm_rev.max", "f 上限"), ("ap_max_mm", "ap 上限"), ("ae_max_mm", "ae 上限"))

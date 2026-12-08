@@ -887,8 +887,16 @@ def draft(part: dict, iso: str, lib: dict | None = None, client=None, *, note: s
              "params": v["params"], "status": v["status"], "reason": v["reason"], "src": v["src"],
              **({"reason_by": "ai"} if v["reason"] else {}),
              **({"cert": v["cert"]} if v["cert"] else {})} for v in by_op.values()]
+    from analysis import cam as _cam
+
+    try:                                               # 装夹草稿（ADR-0188，书 31 章⑤）：和刀具一样只是草稿，人确认（apply_fixture）才写进作业
+        fixture = _cam.fixture_draft(setup)
+    except (_cam.SetupError, ValueError) as exc:
+        fixture = {"kind": None, "status": "unknown", "text": [f"装夹草稿起草不了：{exc}"]}
+    if fixture["status"] != "draft":                   # 起草不了的写进说明；起草好的在 fixture 里给人确认
+        notes += [f"装夹草稿：{t}" for t in fixture["text"]]
     return {"setup": setup, "card": card, "notes": notes, "unchecked": unchecked, "by": by, "source_kind": sk,
-            "explanation": explanation, "iso_group": iso, "ai": ai_info}
+            "explanation": explanation, "iso_group": iso, "ai": ai_info, "fixture": fixture}
 
 
 def _groove_holder(tool, depth):

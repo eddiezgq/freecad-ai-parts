@@ -730,13 +730,13 @@ def finish3d_tools(balls: list[dict], radii: dict) -> dict:
 
 
 RULE_KIND = {"rough3d": "adaptive", "rest3d": "adaptive",   # 三维开粗按自适应开粗的规则取切削参数（ADR-0167）
-             "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface"}   # 三维精加工按曲面精铣（ADR-0168）
+             "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface", "flat": "surface"}   # 三维精加工按曲面精铣（ADR-0168）
 
 
 def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool = False, rest: bool = False, profile: bool = True,
               surface: bool = False, waterline: bool = False, rough3d: bool = False, rest3d: bool = False,
               steep_shallow: bool = False, scallop: bool = False, pencil: bool = False, rest_finish: bool = False,
-              drill: bool = True,
+              flat: bool = False, drill: bool = True,
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
               max_rpm: float = 1e9) -> dict:
@@ -780,7 +780,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 notes.append(f"{title}：刀 {tool['id']} 没写刃数，按 {z} 刃算进给，待确认")
             feed = params["fz"] * z * rpm
             spec = {"type": kind if kind in ("pocket", "cbore", "face", "adaptive", "rest", "helix", "surface", "waterline", "rough3d", "rest3d",
-                                                  "steep_shallow", "scallop", "pencil", "rest_finish")
+                                                  "steep_shallow", "scallop", "pencil", "rest_finish", "flat")
                     else "profile",
                     "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": round(feed, 1), "plunge_mm_min": round(feed / 3, 1), "step_down_mm": params["ap"], **extra}
@@ -970,6 +970,18 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                         notes.append(f"三维残料精加工：刀具库里没有比 Ø{big['diameter_mm']:g} 小的球头刀")
             if pencil:
                 add("pencil", "清根", ch["pencil"] or big, {})
+    if flat:                                    # 平坦区精加工（ADR-0188，书 15 章⑤）：最大的圆鼻刀；没有就最大的平底刀（平面上一样不留残高）
+        bulls = [t for t in lib["tools"] if t["kind"] == "bull_endmill" and "diameter_mm" in t and "corner_radius_mm" in t]
+        flats = [t for t in lib["tools"] if t["kind"] == "flat_endmill" and "diameter_mm" in t]
+        if not bulls and flats:
+            notes.append("平坦区精加工：刀具库里没有写了刀尖圆角的圆鼻刀，用最大的平底刀（真平面上一样不留残高；有缓坡时行距会很小）")
+        if bulls or flats:
+            add("flat", "平坦区精加工", max(bulls or flats, key=lambda t: t["diameter_mm"]), {})
+            for o in ops:
+                if o.get("type") == "steep_shallow":
+                    o["flat_deg"] = 0.1         # 平坦处（真平面）让给平坦区工序（同 cam_objects.FLAT_DEG）
+        else:
+            notes.append("平坦区精加工：刀具库里没有圆鼻刀，也没有平底刀")
     if holes:                                   # 钻孔以后：铣沉孔 → 锪孔口 → 攻丝（ADR-0106 Q3b）
         for ho in hole_ops(shape, lib):
             if ho["kind"] == "tap" and not taps:     # 螺纹孔是推测的：起草不自动加攻丝，写进说明，人确认后“新建工序 → 攻丝”

@@ -54,7 +54,7 @@ def _incl_cone(n=120):
     return bot, top
 
 
-def test_inclined_cone_swings_a_and_runs_the_whole_chain():
+def test_inclined_cone_swings_a_and_runs_the_whole_chain(tmp_path):
     """书 21 章⑥：正放圆锥台锥轴 = C 轴，A 不动，对回转中心偏不敏感；斜放 15° 时 A 摆 2 × 15° = 30°，
     C 轴回转中心沿 X 偏 0.01 mm 时刀尖偏差随 C 变化（不再是整体平移）；整条链出得了程序"""
     bot, top = _incl_cone()
@@ -88,8 +88,22 @@ def test_inclined_cone_swings_a_and_runs_the_whole_chain():
            {"t": "rapid", "x": ae[0], "y": ae[1], "z": 20.0, "axis": list(axes[-1])}]
     prog = {"number": 7102, "title": "斜放圆锥台", "ops": [{"tool": {"n": 1, "d": 2 * R_TOOL, "kind": "endmill"}, "spindle": {"rpm": 6000},
                                                         "safe": 20.0, "title": "锥面侧刃", "simul5": True, "moves": mv}]}
-    r = cam.run({"mode": "program", "machine": "EX-5AX-AC", "program": prog, "stock": {"box": [-46, -46, 46, 46], "height": 30},
-                 "post": "fanuc", "machine_sim": {"work_offset_mm": [0, 0, 100], "tools": {"1": {"tool": "EM10", "length_mm": 120}}}})
+    st = {"mode": "program", "machine": "EX-5AX-AC", "program": prog, "stock": {"box": [-46, -46, 46, 46], "height": 30},
+          "post": "fanuc", "machine_sim": {"work_offset_mm": [0, 0, 100], "tools": {"1": {"tool": "EM10", "length_mm": 120}}}}
+    # ADR-0188（书 22 章⑥）起查刀杆碰剩余材料：示例刀库 EM10 刃长 22，斜放 15° 那一侧刀轴倒 45°，刀杆蹭到没切的毛坯——报错误不出程序
+    r = cam.run(st)
+    assert r["status"] == "ok", r["messages"]
+    assert any("刀杆碰到剩余材料" in c["text"] for c in r["data"]["programs"][0]["checks"] if c["level"] == "error")
+    import json
+    from pathlib import Path
+
+    from analysis.cam import tools as T
+
+    lib = json.loads(Path(T.EXAMPLE).read_text(encoding="utf-8"))           # 测试用：同一把刀，刃长加到 60（虚构的长刃刀）
+    next(t for t in lib["tools"] if t["id"] == "EM10")["flute_length_mm"] = 60.0
+    (tmp_path / "long.json").write_text(json.dumps(lib, ensure_ascii=False), encoding="utf-8")
+    st["machine_sim"]["tool_library"] = str(tmp_path / "long.json")
+    r = cam.run(st)
     assert r["status"] == "ok", r["messages"]
     p = r["data"]["programs"][0]
     assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
