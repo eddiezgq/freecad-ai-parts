@@ -104,7 +104,7 @@ def test_probed_axis_extrapolation_matches_hand_calculation():
     assert c1.delta_mm == pytest.approx(0.01150625) and c2.delta_mm == pytest.approx(0.007875)
     # 算出来在 1/3 以内，但合件工序 70 有待定项 Q10（测出的轴线用在哪些工步），判 unknown
     assert c1.status == c2.status == UNKNOWN and "Q10" in c1.op_questions
-    rows, _ = _rows(_drop_q(_plan(), "Q1", "Q2", "Q8", "Q10"))
+    rows, _ = _rows(_drop_q(_plan(), "Q1", "Q2", "Q7", "Q8", "Q10"))
     assert rows["p:C1"].status == rows["p:C2"].status == PASS
     k = (-21.5 - 30) / 160
     assert c1.rss_mm == pytest.approx(2 * ((0.002 ** 2 + 0.0015 ** 2) * ((1 - k) ** 2 + k ** 2)) ** 0.5, rel=1e-9)
@@ -154,7 +154,7 @@ def test_p70_pin_elements_cite_wenquest():
 # ---------------------------------------------------------------- 在机测量：故意改错
 def test_probe_terms_without_applies_to_act_on_whole_datum():
     """ADR-0191 修订 2：不写 applies_to = 作用在整个基准上，系数 1（确定的算法，不判 unknown）"""
-    plan = _drop_q(_plan(), "Q1", "Q2", "Q8", "Q10")
+    plan = _drop_q(_plan(), "Q1", "Q2", "Q7", "Q8", "Q10")
     for e in _loc(plan, 3070, "L4")["error_sources"]:
         e.pop("applies_to")
     rows, _ = _rows(plan)
@@ -172,7 +172,7 @@ def test_probe_term_without_value_is_unknown_with_lower_bound():
 
 
 def test_bigger_probe_error_warns_and_fails():
-    plan = _drop_q(_plan(), "Q1", "Q2", "Q8", "Q10")
+    plan = _drop_q(_plan(), "Q1", "Q2", "Q7", "Q8", "Q10")
     for e in _loc(plan, 3070, "L4")["error_sources"]:
         e["half_width_mm"] *= 2                         # 0.023 > 0.05/3
     assert _rows(plan)[0]["p:C1"].status == WARN
@@ -217,7 +217,7 @@ def test_datum_made_in_another_setup_is_a_chain():
 
 
 def test_open_question_on_feature_makes_row_unknown():
-    plan = _drop_q(_plan(), "Q1", "Q2", "Q8", "Q10")
+    plan = _drop_q(_plan(), "Q1", "Q2", "Q7", "Q8", "Q10")
     plan["open_questions"].append({"id": "QX", "text": "测试", "refs": ["p:hook"], "ask": "测试"})
     rows, _ = _rows(plan)
     assert rows["p:C1"].status == UNKNOWN and "QX" in rows["p:C1"].questions
@@ -246,7 +246,7 @@ def test_support_coefficients():
 
 def test_housing_supports_filled_in_gives_value_not_below_lower_bound():
     """补上 4 个支承和等高：算出的数 ≥ 之前给的下限，且不会是通过"""
-    plan = _drop_q(_plan(), "Q1", "Q2", "Q8", "Q10")
+    plan = _drop_q(_plan(), "Q1", "Q2", "Q7", "Q8", "Q10")
     loc = _loc(plan, 3070, "L1")
     loc["element"] = {"support_height_tol_mm": 0.004, "flatness_mm": 0.0, "points_mm": [[-80, -40, -62], [400, -40, -62],
                                                                                          [400, 90, -62], [-80, 90, -62]],

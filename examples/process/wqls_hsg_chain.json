@@ -1,0 +1,4551 @@
+{
+ "what": "机壳余量、工序尺寸链、覆盖、基准原则（ADR-0164 第 13.2.2 节 B1c 第 3 步）",
+ "plan_content_sha256": "6d18618735b9ff237baba8e777df58b0f9e2ebd6d5091d3ac307e2456e6be159",
+ "requirements_content_sha256": {
+  "l": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2",
+  "p": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367",
+  "u": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
+ },
+ "rule": "余量：Z_min ≤ 0 不通过、> 0 通过（只表示尺寸上余量为正）；名义余量与规程计划余量不一致提醒；图纸尺寸：工序公差带落在图纸公差带里通过，间接得到的按极值法算封闭环；覆盖：要有工步做出、有检验，只有零件要求写了检验方法的提醒；基准原则只提醒。待定项引到这一行的，通过、提醒改判不了",
+ "status": "fail",
+ "counts": {
+  "allowance": {
+   "pass": 35,
+   "unknown": 52
+  },
+  "design": {
+   "unknown": 2,
+   "not_applicable": 5
+  },
+  "coverage": {
+   "pass": 58,
+   "warn": 12,
+   "fail": 4
+  },
+  "datum": {
+   "pass": 2,
+   "warn": 3,
+   "not_applicable": 1
+  }
+ },
+ "not_checked": [
+  "所需最小余量（问渠《机械制造技术》式 57.1.3：上道 Rz、缺陷层 Ha、空间偏差 ρ、本道装夹误差 ε）——没有这些数据，余量只查了尺寸上是否为正；孔前后两次加工的孔心偏移（ρ、ε 的一部分）也因此没算",
+  "余量最大值是否过大（53.9.2 节第 4 条后半）——没有判据数据，只列出最大值",
+  "形位误差（同轴度、对称度、跳动）入链（53.9.2 节第 5 条）——B4 精度预算做",
+  "程序内置的 ISO 286 表只收 IT5–IT8、3–80 mm：H11 等配合的最后一刀判不了（程序的限制，不是缺数据）",
+  "零件要求 p 待定项 Q5：毛坯余量（RMAG）等级跟铸造厂签（Eddie 12-04 定）；B1c 做工序余量链时核对每道工序余量够不够。（毛坯余量等级没定，铸出尺寸没有，第一刀余量都判不了）"
+ ],
+ "missing": [
+  {
+   "what": "u:proc9#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:proc9#1 直径：毛坯 → 工序尺寸 u10_3"
+   ]
+  },
+  {
+   "what": "u:proc9#1：这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：u:proc9#1 直径：工序尺寸 u10_13 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:proc9#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:proc9#2 直径：毛坯 → 工序尺寸 u10_4"
+   ]
+  },
+  {
+   "what": "u:proc9#2：这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：u:proc9#2 直径：工序尺寸 u10_14 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:m10#1 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#1：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：u:m10#1 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:m10#2 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#2：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：u:m10#2 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#3：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:m10#3 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#3：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：u:m10#3 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#4：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:m10#4 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "u:m10#4：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：u:m10#4 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "p:b40：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：p:b40 直径：毛坯 → 工序尺寸 u20_4"
+   ]
+  },
+  {
+   "what": "p:b35：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：p:b35 直径：毛坯 → 工序尺寸 u20_6"
+   ]
+  },
+  {
+   "what": "u:needle_up：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:needle_up 直径：毛坯 → 工序尺寸 u20_7"
+   ]
+  },
+  {
+   "what": "u:needle_lo：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:needle_lo 直径：毛坯 → 工序尺寸 u20_8"
+   ]
+  },
+  {
+   "what": "u:presser#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:presser#1 直径：毛坯 → 工序尺寸 u20_9"
+   ]
+  },
+  {
+   "what": "u:presser#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：u:presser#2 直径：毛坯 → 工序尺寸 u20_10"
+   ]
+  },
+  {
+   "what": "l:proc#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:proc#1 直径：毛坯 → 工序尺寸 l10_3"
+   ]
+  },
+  {
+   "what": "l:proc#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:proc#2 直径：毛坯 → 工序尺寸 l10_4"
+   ]
+  },
+  {
+   "what": "l:wall20#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:wall20#2 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "l:wall20#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:wall20#1 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "l:hinge#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:hinge#2 直径：毛坯 → 零件要求 l:C15（程序内置的 ISO 286 表查不到 Ø8.2 H11（只收 3–80 mm 常用公差带，不猜））"
+   ]
+  },
+  {
+   "what": "l:hinge#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:hinge#1 直径：毛坯 → 零件要求 l:C15（程序内置的 ISO 286 表查不到 Ø8.2 H11（只收 3–80 mm 常用公差带，不猜））"
+   ]
+  },
+  {
+   "what": "l:pin9#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:pin9#1 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "l:pin9#1：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：l:pin9#1 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "l:pin9#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：l:pin9#2 直径：毛坯 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "l:pin9#2：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸",
+   "rows": [
+    "余量：l:pin9#2 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸"
+   ]
+  },
+  {
+   "what": "p:feed#1：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：p:feed#1 直径：毛坯 → 工序尺寸 p70_7"
+   ]
+  },
+  {
+   "what": "p:reg：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：p:reg 直径：毛坯 → 工序尺寸 p70_8"
+   ]
+  },
+  {
+   "what": "p:feed#2：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：p:feed#2 直径：毛坯 → 工序尺寸 p70_9"
+   ]
+  },
+  {
+   "what": "p:lift_r：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：p:lift_r 直径：毛坯 → 零件要求 p:C34"
+   ]
+  },
+  {
+   "what": "p:lift_f：毛坯孔径（或说明实体上钻出）",
+   "rows": [
+    "余量：p:lift_f 直径：毛坯 → 工序尺寸 p70_10"
+   ]
+  },
+  {
+   "what": "u:joint：毛坯尺寸（第一刀余量）",
+   "rows": [
+    "余量：u:joint 平面：第 0 次 → 第 1 次"
+   ]
+  },
+  {
+   "what": "u:joint：工序尺寸 u10_1 的公差",
+   "rows": [
+    "余量：u:joint 平面：第 1 次 → 第 2 次"
+   ]
+  },
+  {
+   "what": "p:flange：毛坯尺寸（第一刀余量）",
+   "rows": [
+    "余量：p:flange 平面：第 0 次 → 第 1 次"
+   ]
+  },
+  {
+   "what": "p:panel：毛坯尺寸（第一刀余量）",
+   "rows": [
+    "余量：p:panel 平面：第 0 次 → 第 1 次"
+   ]
+  },
+  {
+   "what": "u:joint：把工序 1010 与工序 1050 两次加工连起来的尺寸（工序尺寸 u50_1 量起的要素在工序 1020 工步 W5 重新加工过，那一次它的位置没有工序尺寸）",
+   "rows": [
+    "余量：u:joint 平面：第 2 次 → 第 3 次"
+   ]
+  },
+  {
+   "what": "l:bottom：毛坯尺寸（第一刀余量）",
+   "rows": [
+    "余量：l:bottom 平面：第 0 次 → 第 1 次"
+   ]
+  },
+  {
+   "what": "l:bottom：工序尺寸 l10_1、工序尺寸 l10_2 的公差",
+   "rows": [
+    "余量：l:bottom 平面：第 1 次 → 第 2 次"
+   ]
+  },
+  {
+   "what": "l:top：工序尺寸 l10_2 的公差",
+   "rows": [
+    "余量：l:top 平面：第 0 次 → 第 1 次"
+   ]
+  },
+  {
+   "what": "l:bottom：工序尺寸 l50_1 的公差",
+   "rows": [
+    "余量：l:bottom 平面：第 2 次 → 第 3 次"
+   ]
+  },
+  {
+   "what": "l:top：工序尺寸 l50_1 的公差",
+   "rows": [
+    "余量：l:top 平面：第 1 次 → 第 2 次"
+   ]
+  },
+  {
+   "what": "l:nps：毛坯尺寸（第一刀余量）",
+   "rows": [
+    "余量：l:nps 平面：第 0 次 → 第 1 次"
+   ]
+  },
+  {
+   "what": "l:slide：毛坯尺寸（第一刀余量）",
+   "rows": [
+    "余量：l:slide 平面：第 0 次 → 第 1 次"
+   ]
+  },
+  {
+   "what": "p:panel：把工序 1020 与工序 3070 两次加工连起来的尺寸（这一次没有写到这个面的工序尺寸）",
+   "rows": [
+    "余量：p:panel 平面：第 1 次 → 第 2 次"
+   ]
+  },
+  {
+   "what": "p:flange：把工序 1020 与工序 3070 两次加工连起来的尺寸（这一次没有写到这个面的工序尺寸）",
+   "rows": [
+    "余量：p:flange 平面：第 1 次 → 第 2 次"
+   ]
+  }
+ ],
+ "sections": {
+  "allowance": [
+   {
+    "section": "allowance",
+    "item": "p:hook 直径：毛坯 lb_1 → 工序尺寸 l30_1",
+    "status": "pass",
+    "message": "直径余量 3.400–4.700（名义 4.000），尺寸上为正",
+    "op": 2030,
+    "step": "W2",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:hook",
+     "from": {
+      "what": "毛坯 lb_1",
+      "state": "as_cast",
+      "nominal_mm": 9.0,
+      "upper_mm": 0.6,
+      "lower_mm": -0.6
+     },
+     "to": {
+      "what": "工序尺寸 l30_1",
+      "state": "rough",
+      "op": 2030,
+      "step": "W2",
+      "nominal_mm": 13.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C13 配合代号 H7",
+     "dims": [
+      "l:lb_1",
+      "l:l30_1"
+     ],
+     "z2_nominal_mm": 4.0,
+     "z2_min_mm": 3.4,
+     "z2_max_mm": 4.7
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:hook 直径：工序尺寸 l30_1 → 工序尺寸 p70_1",
+    "status": "pass",
+    "message": "直径余量 0.600–0.727（名义 0.700），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W6",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:hook",
+     "from": {
+      "what": "工序尺寸 l30_1",
+      "state": "rough",
+      "op": 2030,
+      "step": "W2",
+      "nominal_mm": 13.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 p70_1",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W6",
+      "nominal_mm": 13.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C13 配合代号 H7",
+     "dims": [
+      "l:l30_1",
+      "p:p70_1"
+     ],
+     "z2_nominal_mm": 0.7,
+     "z2_min_mm": 0.6,
+     "z2_max_mm": 0.727
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:hook 直径：工序尺寸 p70_1 → 零件要求 p:C13",
+    "status": "pass",
+    "message": "直径余量 0.273–0.318（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W7",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:hook",
+     "from": {
+      "what": "工序尺寸 p70_1",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W6",
+      "nominal_mm": 13.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C13",
+      "state": "finish",
+      "op": 3070,
+      "step": "W7",
+      "nominal_mm": 14.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C13 配合代号 H7",
+     "dims": [
+      "p:p70_1"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.273,
+     "z2_max_mm": 0.318
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:low#1 直径：毛坯 lb_2 → 工序尺寸 l30_2",
+    "status": "pass",
+    "message": "直径余量 3.400–4.700（名义 4.000），尺寸上为正",
+    "op": 2030,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:low#1",
+     "from": {
+      "what": "毛坯 lb_2",
+      "state": "as_cast",
+      "nominal_mm": 27.0,
+      "upper_mm": 0.6,
+      "lower_mm": -0.6
+     },
+     "to": {
+      "what": "工序尺寸 l30_2",
+      "state": "rough",
+      "op": 2030,
+      "step": "W3",
+      "nominal_mm": 31.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C10 配合代号 H7",
+     "dims": [
+      "l:lb_2",
+      "l:l30_2"
+     ],
+     "z2_nominal_mm": 4.0,
+     "z2_min_mm": 3.4,
+     "z2_max_mm": 4.7
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:low#1 直径：工序尺寸 l30_2 → 工序尺寸 p70_5",
+    "status": "pass",
+    "message": "直径余量 0.600–0.739（名义 0.700），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W13",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:low#1",
+     "from": {
+      "what": "工序尺寸 l30_2",
+      "state": "rough",
+      "op": 2030,
+      "step": "W3",
+      "nominal_mm": 31.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 p70_5",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W13",
+      "nominal_mm": 31.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C10 配合代号 H7",
+     "dims": [
+      "l:l30_2",
+      "p:p70_5"
+     ],
+     "z2_nominal_mm": 0.7,
+     "z2_min_mm": 0.6,
+     "z2_max_mm": 0.739
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:low#1 直径：工序尺寸 p70_5 → 零件要求 p:C10",
+    "status": "pass",
+    "message": "直径余量 0.261–0.325（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W14",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:low#1",
+     "from": {
+      "what": "工序尺寸 p70_5",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W13",
+      "nominal_mm": 31.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C10",
+      "state": "finish",
+      "op": 3070,
+      "step": "W14",
+      "nominal_mm": 32.0,
+      "upper_mm": 0.025,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C10 配合代号 H7",
+     "dims": [
+      "p:p70_5"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.261,
+     "z2_max_mm": 0.325
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:low#2 直径：毛坯 lb_3 → 工序尺寸 l30_3",
+    "status": "pass",
+    "message": "直径余量 3.400–4.700（名义 4.000），尺寸上为正",
+    "op": 2030,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:low#2",
+     "from": {
+      "what": "毛坯 lb_3",
+      "state": "as_cast",
+      "nominal_mm": 27.0,
+      "upper_mm": 0.6,
+      "lower_mm": -0.6
+     },
+     "to": {
+      "what": "工序尺寸 l30_3",
+      "state": "rough",
+      "op": 2030,
+      "step": "W3",
+      "nominal_mm": 31.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C10 配合代号 H7",
+     "dims": [
+      "l:lb_3",
+      "l:l30_3"
+     ],
+     "z2_nominal_mm": 4.0,
+     "z2_min_mm": 3.4,
+     "z2_max_mm": 4.7
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:low#2 直径：工序尺寸 l30_3 → 工序尺寸 p70_6",
+    "status": "pass",
+    "message": "直径余量 0.600–0.739（名义 0.700），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W13",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:low#2",
+     "from": {
+      "what": "工序尺寸 l30_3",
+      "state": "rough",
+      "op": 2030,
+      "step": "W3",
+      "nominal_mm": 31.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 p70_6",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W13",
+      "nominal_mm": 31.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C10 配合代号 H7",
+     "dims": [
+      "l:l30_3",
+      "p:p70_6"
+     ],
+     "z2_nominal_mm": 0.7,
+     "z2_min_mm": 0.6,
+     "z2_max_mm": 0.739
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:low#2 直径：工序尺寸 p70_6 → 零件要求 p:C10",
+    "status": "pass",
+    "message": "直径余量 0.261–0.325（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W14",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:low#2",
+     "from": {
+      "what": "工序尺寸 p70_6",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W13",
+      "nominal_mm": 31.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C10",
+      "state": "finish",
+      "op": 3070,
+      "step": "W14",
+      "nominal_mm": 32.0,
+      "upper_mm": 0.025,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C10 配合代号 H7",
+     "dims": [
+      "p:p70_6"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.261,
+     "z2_max_mm": 0.325
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:spigot 直径：毛坯 ub_1 → 工序尺寸 u20_3",
+    "status": "pass",
+    "message": "直径余量 3.400–4.700（名义 4.000），尺寸上为正；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:spigot",
+     "from": {
+      "what": "毛坯 ub_1",
+      "state": "as_cast",
+      "nominal_mm": 57.0,
+      "upper_mm": 0.6,
+      "lower_mm": -0.6
+     },
+     "to": {
+      "what": "工序尺寸 u20_3",
+      "state": "rough",
+      "op": 1020,
+      "step": "W3",
+      "nominal_mm": 53.0,
+      "upper_mm": 0.0,
+      "lower_mm": -0.1
+     },
+     "hole_or_shaft": "零件要求 p:C19 配合代号 h7",
+     "dims": [
+      "u:ub_1",
+      "u:u20_3"
+     ],
+     "z2_nominal_mm": 4.0,
+     "z2_min_mm": 3.4,
+     "z2_max_mm": 4.7
+    },
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:spigot 直径：工序尺寸 u20_3 → 零件要求 p:C19",
+    "status": "pass",
+    "message": "直径余量 0.900–1.030（名义 1.000），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W12",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:spigot",
+     "from": {
+      "what": "工序尺寸 u20_3",
+      "state": "rough",
+      "op": 1020,
+      "step": "W3",
+      "nominal_mm": 53.0,
+      "upper_mm": 0.0,
+      "lower_mm": -0.1
+     },
+     "to": {
+      "what": "零件要求 p:C19",
+      "state": "finish",
+      "op": 3070,
+      "step": "W12",
+      "nominal_mm": 52.0,
+      "upper_mm": 0.0,
+      "lower_mm": -0.03
+     },
+     "hole_or_shaft": "零件要求 p:C19 配合代号 h7",
+     "dims": [
+      "u:u20_3"
+     ],
+     "z2_nominal_mm": 1.0,
+     "z2_min_mm": 0.9,
+     "z2_max_mm": 1.03
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:shaft20 直径：毛坯 ub_2 → 工序尺寸 u20_1",
+    "status": "pass",
+    "message": "直径余量 1.500–2.700（名义 2.000），尺寸上为正；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W1",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:shaft20",
+     "from": {
+      "what": "毛坯 ub_2",
+      "state": "as_cast",
+      "nominal_mm": 16.0,
+      "upper_mm": 0.5,
+      "lower_mm": -0.5
+     },
+     "to": {
+      "what": "工序尺寸 u20_1",
+      "state": "rough",
+      "op": 1020,
+      "step": "W1",
+      "nominal_mm": 18.0,
+      "upper_mm": 0.2,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C28 配合代号 H11",
+     "dims": [
+      "u:ub_2",
+      "u:u20_1"
+     ],
+     "z2_nominal_mm": 2.0,
+     "z2_min_mm": 1.5,
+     "z2_max_mm": 2.7
+    },
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:shaft20 直径：工序尺寸 u20_1 → 零件要求 p:C28（程序内置的 ISO 286 表查不到 Ø20 H11（只收 3–80 mm 常用公差带，不猜））",
+    "status": "unknown",
+    "message": "名义直径余量 2.000；缺公差：零件要求 p:C28（程序内置的 ISO 286 表查不到 Ø20 H11（只收 3–80 mm 常用公差带，不猜））；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W10",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:shaft20",
+     "from": {
+      "what": "工序尺寸 u20_1",
+      "state": "rough",
+      "op": 1020,
+      "step": "W1",
+      "nominal_mm": 18.0,
+      "upper_mm": 0.2,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C28（程序内置的 ISO 286 表查不到 Ø20 H11（只收 3–80 mm 常用公差带，不猜））",
+      "state": "finish",
+      "op": 3070,
+      "step": "W10",
+      "nominal_mm": 20.0
+     },
+     "hole_or_shaft": "零件要求 p:C28 配合代号 H11",
+     "dims": [
+      "u:u20_1"
+     ],
+     "z2_nominal_mm": 2.0
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b32 直径：毛坯 ub_3 → 工序尺寸 u20_5",
+    "status": "pass",
+    "message": "直径余量 3.400–4.700（名义 4.000），尺寸上为正；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b32",
+     "from": {
+      "what": "毛坯 ub_3",
+      "state": "as_cast",
+      "nominal_mm": 27.0,
+      "upper_mm": 0.6,
+      "lower_mm": -0.6
+     },
+     "to": {
+      "what": "工序尺寸 u20_5",
+      "state": "rough",
+      "op": 1020,
+      "step": "W5",
+      "nominal_mm": 31.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C5 配合代号 H7",
+     "dims": [
+      "u:ub_3",
+      "u:u20_5"
+     ],
+     "z2_nominal_mm": 4.0,
+     "z2_min_mm": 3.4,
+     "z2_max_mm": 4.7
+    },
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b32 直径：工序尺寸 u20_5 → 工序尺寸 p70_3",
+    "status": "pass",
+    "message": "直径余量 0.600–0.739（名义 0.700），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W8",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b32",
+     "from": {
+      "what": "工序尺寸 u20_5",
+      "state": "rough",
+      "op": 1020,
+      "step": "W5",
+      "nominal_mm": 31.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 p70_3",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W8",
+      "nominal_mm": 31.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C5 配合代号 H7",
+     "dims": [
+      "u:u20_5",
+      "p:p70_3"
+     ],
+     "z2_nominal_mm": 0.7,
+     "z2_min_mm": 0.6,
+     "z2_max_mm": 0.739
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b32 直径：工序尺寸 p70_3 → 零件要求 p:C5",
+    "status": "pass",
+    "message": "直径余量 0.261–0.325（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W9",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b32",
+     "from": {
+      "what": "工序尺寸 p70_3",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W8",
+      "nominal_mm": 31.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C5",
+      "state": "finish",
+      "op": 3070,
+      "step": "W9",
+      "nominal_mm": 32.0,
+      "upper_mm": 0.025,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C5 配合代号 H7",
+     "dims": [
+      "p:p70_3"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.261,
+     "z2_max_mm": 0.325
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#1 直径：毛坯 → 工序尺寸 u10_3",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 1010,
+    "step": "W4",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#1",
+     "to": {
+      "what": "工序尺寸 u10_3",
+      "state": "rough",
+      "op": 1010,
+      "step": "W4",
+      "nominal_mm": 8.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u10_3"
+     ]
+    },
+    "missing": [
+     "u:proc9#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#1 直径：工序尺寸 u10_3 → 工序尺寸 u10_11",
+    "status": "pass",
+    "message": "直径余量 0.250–0.372（名义 0.350），尺寸上为正",
+    "op": 1010,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#1",
+     "from": {
+      "what": "工序尺寸 u10_3",
+      "state": "rough",
+      "op": 1010,
+      "step": "W4",
+      "nominal_mm": 8.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u10_11",
+      "state": "semi_finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 8.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求里没有配合代号；各道工序尺寸都是 +T/0，按入体原则认作孔（问渠《机械制造技术》57.2.1 节入体原则）",
+     "dims": [
+      "u:u10_3",
+      "u:u10_11"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.372
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#1 直径：工序尺寸 u10_11 → 工序尺寸 u10_13",
+    "status": "pass",
+    "message": "直径余量 0.128–0.165（名义 0.150），尺寸上为正",
+    "op": 1010,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#1",
+     "from": {
+      "what": "工序尺寸 u10_11",
+      "state": "semi_finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 8.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u10_13",
+      "state": "finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 9.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求里没有配合代号；各道工序尺寸都是 +T/0，按入体原则认作孔（问渠《机械制造技术》57.2.1 节入体原则）",
+     "dims": [
+      "u:u10_11",
+      "u:u10_13"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.128,
+     "z2_max_mm": 0.165
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#1 直径：工序尺寸 u10_13 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W2",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#1",
+     "from": {
+      "what": "工序尺寸 u10_13",
+      "state": "finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 9.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 3070,
+      "step": "W2"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号；各道工序尺寸都是 +T/0，按入体原则认作孔（问渠《机械制造技术》57.2.1 节入体原则）",
+     "dims": [
+      "u:u10_13"
+     ]
+    },
+    "missing": [
+     "u:proc9#1：这一步做了这个孔，但没写尺寸"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#2 直径：毛坯 → 工序尺寸 u10_4",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 1010,
+    "step": "W4",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#2",
+     "to": {
+      "what": "工序尺寸 u10_4",
+      "state": "rough",
+      "op": 1010,
+      "step": "W4",
+      "nominal_mm": 8.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u10_4"
+     ]
+    },
+    "missing": [
+     "u:proc9#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#2 直径：工序尺寸 u10_4 → 工序尺寸 u10_12",
+    "status": "pass",
+    "message": "直径余量 0.250–0.372（名义 0.350），尺寸上为正",
+    "op": 1010,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#2",
+     "from": {
+      "what": "工序尺寸 u10_4",
+      "state": "rough",
+      "op": 1010,
+      "step": "W4",
+      "nominal_mm": 8.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u10_12",
+      "state": "semi_finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 8.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求里没有配合代号；各道工序尺寸都是 +T/0，按入体原则认作孔（问渠《机械制造技术》57.2.1 节入体原则）",
+     "dims": [
+      "u:u10_4",
+      "u:u10_12"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.372
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#2 直径：工序尺寸 u10_12 → 工序尺寸 u10_14",
+    "status": "pass",
+    "message": "直径余量 0.128–0.165（名义 0.150），尺寸上为正",
+    "op": 1010,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#2",
+     "from": {
+      "what": "工序尺寸 u10_12",
+      "state": "semi_finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 8.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u10_14",
+      "state": "finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 9.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求里没有配合代号；各道工序尺寸都是 +T/0，按入体原则认作孔（问渠《机械制造技术》57.2.1 节入体原则）",
+     "dims": [
+      "u:u10_12",
+      "u:u10_14"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.128,
+     "z2_max_mm": 0.165
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:proc9#2 直径：工序尺寸 u10_14 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W2",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:proc9#2",
+     "from": {
+      "what": "工序尺寸 u10_14",
+      "state": "finish",
+      "op": 1010,
+      "step": "W5",
+      "nominal_mm": 9.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 3070,
+      "step": "W2"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号；各道工序尺寸都是 +T/0，按入体原则认作孔（问渠《机械制造技术》57.2.1 节入体原则）",
+     "dims": [
+      "u:u10_14"
+     ]
+    },
+    "missing": [
+     "u:proc9#2：这一步做了这个孔，但没写尺寸"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#1 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 1010,
+    "step": "W6",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#1",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "dims": []
+    },
+    "missing": [
+     "u:m10#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#1 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；这一步做了这个孔，但没写尺寸",
+    "op": 1010,
+    "step": "W7",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#1",
+     "from": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 1010,
+      "step": "W7"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号，工序尺寸也不全是入体标注，不知道是孔还是轴",
+     "dims": []
+    },
+    "missing": [
+     "u:m10#1：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#2 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 1010,
+    "step": "W6",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#2",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "dims": []
+    },
+    "missing": [
+     "u:m10#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#2 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；这一步做了这个孔，但没写尺寸",
+    "op": 1010,
+    "step": "W7",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#2",
+     "from": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 1010,
+      "step": "W7"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号，工序尺寸也不全是入体标注，不知道是孔还是轴",
+     "dims": []
+    },
+    "missing": [
+     "u:m10#2：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#3 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 1010,
+    "step": "W6",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#3",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "dims": []
+    },
+    "missing": [
+     "u:m10#3：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#3 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；这一步做了这个孔，但没写尺寸",
+    "op": 1010,
+    "step": "W7",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#3",
+     "from": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 1010,
+      "step": "W7"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号，工序尺寸也不全是入体标注，不知道是孔还是轴",
+     "dims": []
+    },
+    "missing": [
+     "u:m10#3：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#4 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 1010,
+    "step": "W6",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#4",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "dims": []
+    },
+    "missing": [
+     "u:m10#4：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:m10#4 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；这一步做了这个孔，但没写尺寸",
+    "op": 1010,
+    "step": "W7",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:m10#4",
+     "from": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 1010,
+      "step": "W6"
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 1010,
+      "step": "W7"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号，工序尺寸也不全是入体标注，不知道是孔还是轴",
+     "dims": []
+    },
+    "missing": [
+     "u:m10#4：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b40 直径：毛坯 → 工序尺寸 u20_4",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；另有待定项 Q1、Q7；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b40",
+     "to": {
+      "what": "工序尺寸 u20_4",
+      "state": "rough",
+      "op": 1020,
+      "step": "W5",
+      "nominal_mm": 39.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u20_4"
+     ]
+    },
+    "missing": [
+     "p:b40：毛坯孔径（或说明实体上钻出）"
+    ],
+    "questions": [
+     "Q1",
+     "Q7"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b40 直径：工序尺寸 u20_4 → 工序尺寸 p70_2",
+    "status": "unknown",
+    "message": "直径余量 0.600–0.739（名义 0.700），尺寸上为正；待定项 Q1、Q2、Q7 涉及这一行，定了再判；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W8",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b40",
+     "from": {
+      "what": "工序尺寸 u20_4",
+      "state": "rough",
+      "op": 1020,
+      "step": "W5",
+      "nominal_mm": 39.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 p70_2",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W8",
+      "nominal_mm": 39.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C3 配合代号 H7",
+     "dims": [
+      "u:u20_4",
+      "p:p70_2"
+     ],
+     "z2_nominal_mm": 0.7,
+     "z2_min_mm": 0.6,
+     "z2_max_mm": 0.739
+    },
+    "questions": [
+     "Q1",
+     "Q2",
+     "Q7"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b40 直径：工序尺寸 p70_2 → 零件要求 p:C3",
+    "status": "unknown",
+    "message": "直径余量 0.261–0.325（名义 0.300），尺寸上为正；待定项 Q2、Q7 涉及这一行，定了再判；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W9",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b40",
+     "from": {
+      "what": "工序尺寸 p70_2",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W8",
+      "nominal_mm": 39.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C3",
+      "state": "finish",
+      "op": 3070,
+      "step": "W9",
+      "nominal_mm": 40.0,
+      "upper_mm": 0.025,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C3 配合代号 H7",
+     "dims": [
+      "p:p70_2"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.261,
+     "z2_max_mm": 0.325
+    },
+    "questions": [
+     "Q2",
+     "Q7"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b35 直径：毛坯 → 工序尺寸 u20_6",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；另有待定项 Q1、Q7；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b35",
+     "to": {
+      "what": "工序尺寸 u20_6",
+      "state": "rough",
+      "op": 1020,
+      "step": "W5",
+      "nominal_mm": 34.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u20_6"
+     ]
+    },
+    "missing": [
+     "p:b35：毛坯孔径（或说明实体上钻出）"
+    ],
+    "questions": [
+     "Q1",
+     "Q7"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b35 直径：工序尺寸 u20_6 → 工序尺寸 p70_4",
+    "status": "unknown",
+    "message": "直径余量 0.600–0.739（名义 0.700），尺寸上为正；待定项 Q1、Q2、Q7 涉及这一行，定了再判；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W8",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b35",
+     "from": {
+      "what": "工序尺寸 u20_6",
+      "state": "rough",
+      "op": 1020,
+      "step": "W5",
+      "nominal_mm": 34.0,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 p70_4",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W8",
+      "nominal_mm": 34.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C4 配合代号 H7",
+     "dims": [
+      "u:u20_6",
+      "p:p70_4"
+     ],
+     "z2_nominal_mm": 0.7,
+     "z2_min_mm": 0.6,
+     "z2_max_mm": 0.739
+    },
+    "questions": [
+     "Q1",
+     "Q2",
+     "Q7"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:b35 直径：工序尺寸 p70_4 → 零件要求 p:C4",
+    "status": "unknown",
+    "message": "直径余量 0.261–0.325（名义 0.300），尺寸上为正；待定项 Q2、Q7 涉及这一行，定了再判；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W9",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:b35",
+     "from": {
+      "what": "工序尺寸 p70_4",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W8",
+      "nominal_mm": 34.7,
+      "upper_mm": 0.039,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C4",
+      "state": "finish",
+      "op": 3070,
+      "step": "W9",
+      "nominal_mm": 35.0,
+      "upper_mm": 0.025,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C4 配合代号 H7",
+     "dims": [
+      "p:p70_4"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.261,
+     "z2_max_mm": 0.325
+    },
+    "questions": [
+     "Q2",
+     "Q7"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:needle_up 直径：毛坯 → 工序尺寸 u20_7",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W6",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:needle_up",
+     "to": {
+      "what": "工序尺寸 u20_7",
+      "state": "rough",
+      "op": 1020,
+      "step": "W6",
+      "nominal_mm": 9.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u20_7"
+     ]
+    },
+    "missing": [
+     "u:needle_up：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:needle_up 直径：工序尺寸 u20_7 → 工序尺寸 u50_2",
+    "status": "pass",
+    "message": "直径余量 0.250–0.372（名义 0.350），尺寸上为正",
+    "op": 1050,
+    "step": "W2",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:needle_up",
+     "from": {
+      "what": "工序尺寸 u20_7",
+      "state": "rough",
+      "op": 1020,
+      "step": "W6",
+      "nominal_mm": 9.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u50_2",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W2",
+      "nominal_mm": 9.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C4 配合代号 H7",
+     "dims": [
+      "u:u20_7",
+      "u:u50_2"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.372
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:needle_up 直径：工序尺寸 u50_2 → 零件要求 u:C4",
+    "status": "pass",
+    "message": "直径余量 0.128–0.165（名义 0.150），尺寸上为正",
+    "op": 1050,
+    "step": "W2",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:needle_up",
+     "from": {
+      "what": "工序尺寸 u50_2",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W2",
+      "nominal_mm": 9.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 u:C4",
+      "state": "finish",
+      "op": 1050,
+      "step": "W2",
+      "nominal_mm": 10.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C4 配合代号 H7",
+     "dims": [
+      "u:u50_2"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.128,
+     "z2_max_mm": 0.165
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:needle_lo 直径：毛坯 → 工序尺寸 u20_8",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W6",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:needle_lo",
+     "to": {
+      "what": "工序尺寸 u20_8",
+      "state": "rough",
+      "op": 1020,
+      "step": "W6",
+      "nominal_mm": 11.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u20_8"
+     ]
+    },
+    "missing": [
+     "u:needle_lo：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:needle_lo 直径：工序尺寸 u20_8 → 工序尺寸 u50_3",
+    "status": "pass",
+    "message": "直径余量 0.250–0.377（名义 0.350），尺寸上为正",
+    "op": 1050,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:needle_lo",
+     "from": {
+      "what": "工序尺寸 u20_8",
+      "state": "rough",
+      "op": 1020,
+      "step": "W6",
+      "nominal_mm": 11.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u50_3",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W3",
+      "nominal_mm": 11.85,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C3 配合代号 H7",
+     "dims": [
+      "u:u20_8",
+      "u:u50_3"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.377
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:needle_lo 直径：工序尺寸 u50_3 → 零件要求 u:C3",
+    "status": "pass",
+    "message": "直径余量 0.123–0.168（名义 0.150），尺寸上为正",
+    "op": 1050,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:needle_lo",
+     "from": {
+      "what": "工序尺寸 u50_3",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W3",
+      "nominal_mm": 11.85,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 u:C3",
+      "state": "finish",
+      "op": 1050,
+      "step": "W3",
+      "nominal_mm": 12.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C3 配合代号 H7",
+     "dims": [
+      "u:u50_3"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.123,
+     "z2_max_mm": 0.168
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:presser#1 直径：毛坯 → 工序尺寸 u20_9",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W8",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:presser#1",
+     "to": {
+      "what": "工序尺寸 u20_9",
+      "state": "rough",
+      "op": 1020,
+      "step": "W8",
+      "nominal_mm": 11.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u20_9"
+     ]
+    },
+    "missing": [
+     "u:presser#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:presser#1 直径：工序尺寸 u20_9 → 工序尺寸 u50_4",
+    "status": "pass",
+    "message": "直径余量 0.250–0.377（名义 0.350），尺寸上为正",
+    "op": 1050,
+    "step": "W4",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:presser#1",
+     "from": {
+      "what": "工序尺寸 u20_9",
+      "state": "rough",
+      "op": 1020,
+      "step": "W8",
+      "nominal_mm": 11.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u50_4",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W4",
+      "nominal_mm": 11.85,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C9 配合代号 H7",
+     "dims": [
+      "u:u20_9",
+      "u:u50_4"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.377
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:presser#1 直径：工序尺寸 u50_4 → 零件要求 u:C9",
+    "status": "pass",
+    "message": "直径余量 0.123–0.168（名义 0.150），尺寸上为正",
+    "op": 1050,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:presser#1",
+     "from": {
+      "what": "工序尺寸 u50_4",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W4",
+      "nominal_mm": 11.85,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 u:C9",
+      "state": "finish",
+      "op": 1050,
+      "step": "W5",
+      "nominal_mm": 12.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C9 配合代号 H7",
+     "dims": [
+      "u:u50_4"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.123,
+     "z2_max_mm": 0.168
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:presser#2 直径：毛坯 → 工序尺寸 u20_10",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W8",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:presser#2",
+     "to": {
+      "what": "工序尺寸 u20_10",
+      "state": "rough",
+      "op": 1020,
+      "step": "W8",
+      "nominal_mm": 11.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "u:u20_10"
+     ]
+    },
+    "missing": [
+     "u:presser#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:presser#2 直径：工序尺寸 u20_10 → 工序尺寸 u50_5",
+    "status": "pass",
+    "message": "直径余量 0.250–0.377（名义 0.350），尺寸上为正",
+    "op": 1050,
+    "step": "W4",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:presser#2",
+     "from": {
+      "what": "工序尺寸 u20_10",
+      "state": "rough",
+      "op": 1020,
+      "step": "W8",
+      "nominal_mm": 11.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 u50_5",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W4",
+      "nominal_mm": 11.85,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C9 配合代号 H7",
+     "dims": [
+      "u:u20_10",
+      "u:u50_5"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.377
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:presser#2 直径：工序尺寸 u50_5 → 零件要求 u:C9",
+    "status": "pass",
+    "message": "直径余量 0.123–0.168（名义 0.150），尺寸上为正",
+    "op": 1050,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "u:presser#2",
+     "from": {
+      "what": "工序尺寸 u50_5",
+      "state": "semi_finish",
+      "op": 1050,
+      "step": "W4",
+      "nominal_mm": 11.85,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 u:C9",
+      "state": "finish",
+      "op": 1050,
+      "step": "W5",
+      "nominal_mm": 12.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 u:C9 配合代号 H7",
+     "dims": [
+      "u:u50_5"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.123,
+     "z2_max_mm": 0.168
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:proc#1 直径：毛坯 → 工序尺寸 l10_3",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 2010,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:proc#1",
+     "to": {
+      "what": "工序尺寸 l10_3",
+      "state": "rough",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "l:l10_3"
+     ]
+    },
+    "missing": [
+     "l:proc#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:proc#1 直径：工序尺寸 l10_3 → 工序尺寸 l10_5",
+    "status": "pass",
+    "message": "直径余量 0.250–0.372（名义 0.350），尺寸上为正",
+    "op": 2010,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:proc#1",
+     "from": {
+      "what": "工序尺寸 l10_3",
+      "state": "rough",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 l10_5",
+      "state": "semi_finish",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 l:C11 配合代号 H7",
+     "dims": [
+      "l:l10_3",
+      "l:l10_5"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.372
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:proc#1 直径：工序尺寸 l10_5 → 零件要求 l:C11",
+    "status": "pass",
+    "message": "直径余量 0.128–0.165（名义 0.150），尺寸上为正",
+    "op": 2010,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:proc#1",
+     "from": {
+      "what": "工序尺寸 l10_5",
+      "state": "semi_finish",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 l:C11",
+      "state": "finish",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 10.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 l:C11 配合代号 H7",
+     "dims": [
+      "l:l10_5"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.128,
+     "z2_max_mm": 0.165
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:proc#2 直径：毛坯 → 工序尺寸 l10_4",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 2010,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:proc#2",
+     "to": {
+      "what": "工序尺寸 l10_4",
+      "state": "rough",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "l:l10_4"
+     ]
+    },
+    "missing": [
+     "l:proc#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:proc#2 直径：工序尺寸 l10_4 → 工序尺寸 l10_6",
+    "status": "pass",
+    "message": "直径余量 0.250–0.372（名义 0.350），尺寸上为正",
+    "op": 2010,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:proc#2",
+     "from": {
+      "what": "工序尺寸 l10_4",
+      "state": "rough",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.5,
+      "upper_mm": 0.1,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "工序尺寸 l10_6",
+      "state": "semi_finish",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 l:C11 配合代号 H7",
+     "dims": [
+      "l:l10_4",
+      "l:l10_6"
+     ],
+     "z2_nominal_mm": 0.35,
+     "z2_min_mm": 0.25,
+     "z2_max_mm": 0.372
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:proc#2 直径：工序尺寸 l10_6 → 零件要求 l:C11",
+    "status": "pass",
+    "message": "直径余量 0.128–0.165（名义 0.150），尺寸上为正",
+    "op": 2010,
+    "step": "W3",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:proc#2",
+     "from": {
+      "what": "工序尺寸 l10_6",
+      "state": "semi_finish",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 9.85,
+      "upper_mm": 0.022,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 l:C11",
+      "state": "finish",
+      "op": 2010,
+      "step": "W3",
+      "nominal_mm": 10.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 l:C11 配合代号 H7",
+     "dims": [
+      "l:l10_6"
+     ],
+     "z2_nominal_mm": 0.15,
+     "z2_min_mm": 0.128,
+     "z2_max_mm": 0.165
+    },
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:wall20#2 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 2030,
+    "step": "W1",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:wall20#2",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 2030,
+      "step": "W1"
+     },
+     "dims": []
+    },
+    "missing": [
+     "l:wall20#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:wall20#1 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了",
+    "op": 2030,
+    "step": "W1",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:wall20#1",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 2030,
+      "step": "W1"
+     },
+     "dims": []
+    },
+    "missing": [
+     "l:wall20#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:hinge#2 直径：毛坯 → 零件要求 l:C15（程序内置的 ISO 286 表查不到 Ø8.2 H11（只收 3–80 mm 常用公差带，不猜））",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 2050 另有待定项 Q4、Q6（关于装夹、定位，不影响这一行）",
+    "op": 2050,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:hinge#2",
+     "to": {
+      "what": "零件要求 l:C15（程序内置的 ISO 286 表查不到 Ø8.2 H11（只收 3–80 mm 常用公差带，不猜））",
+      "state": "finish",
+      "op": 2050,
+      "step": "W5",
+      "nominal_mm": 8.2
+     },
+     "dims": []
+    },
+    "missing": [
+     "l:hinge#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q4",
+     "Q6"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:hinge#1 直径：毛坯 → 零件要求 l:C15（程序内置的 ISO 286 表查不到 Ø8.2 H11（只收 3–80 mm 常用公差带，不猜））",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 2050 另有待定项 Q4、Q6（关于装夹、定位，不影响这一行）",
+    "op": 2050,
+    "step": "W5",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:hinge#1",
+     "to": {
+      "what": "零件要求 l:C15（程序内置的 ISO 286 表查不到 Ø8.2 H11（只收 3–80 mm 常用公差带，不猜））",
+      "state": "finish",
+      "op": 2050,
+      "step": "W5",
+      "nominal_mm": 8.2
+     },
+     "dims": []
+    },
+    "missing": [
+     "l:hinge#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q4",
+     "Q6"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:pin9#1 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W1",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:pin9#1",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 3070,
+      "step": "W1"
+     },
+     "dims": []
+    },
+    "missing": [
+     "l:pin9#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:pin9#1 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；这一步做了这个孔，但没写尺寸；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W2",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:pin9#1",
+     "from": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 3070,
+      "step": "W1"
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 3070,
+      "step": "W2"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号，工序尺寸也不全是入体标注，不知道是孔还是轴",
+     "dims": []
+    },
+    "missing": [
+     "l:pin9#1：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:pin9#2 直径：毛坯 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W1",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:pin9#2",
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 3070,
+      "step": "W1"
+     },
+     "dims": []
+    },
+    "missing": [
+     "l:pin9#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "l:pin9#2 直径：这一步做了这个孔，但没写尺寸 → 这一步做了这个孔，但没写尺寸",
+    "status": "unknown",
+    "message": "缺尺寸：这一步做了这个孔，但没写尺寸；这一步做了这个孔，但没写尺寸；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W2",
+    "data": {
+     "kind": "diameter",
+     "feature": "l:pin9#2",
+     "from": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "rough",
+      "op": 3070,
+      "step": "W1"
+     },
+     "to": {
+      "what": "这一步做了这个孔，但没写尺寸",
+      "state": "finish",
+      "op": 3070,
+      "step": "W2"
+     },
+     "hole_or_shaft": "零件要求里没有配合代号，工序尺寸也不全是入体标注，不知道是孔还是轴",
+     "dims": []
+    },
+    "missing": [
+     "l:pin9#2：这一步做了这个孔，但没写尺寸、这一步做了这个孔，但没写尺寸"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:feed#1 直径：毛坯 → 工序尺寸 p70_7",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W15",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:feed#1",
+     "to": {
+      "what": "工序尺寸 p70_7",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W15",
+      "nominal_mm": 13.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "p:p70_7"
+     ]
+    },
+    "missing": [
+     "p:feed#1：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:feed#1 直径：工序尺寸 p70_7 → 零件要求 p:C31",
+    "status": "pass",
+    "message": "直径余量 0.273–0.318（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W15",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:feed#1",
+     "from": {
+      "what": "工序尺寸 p70_7",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W15",
+      "nominal_mm": 13.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C31",
+      "state": "finish",
+      "op": 3070,
+      "step": "W15",
+      "nominal_mm": 14.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C31 配合代号 H7",
+     "dims": [
+      "p:p70_7"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.273,
+     "z2_max_mm": 0.318
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:reg 直径：毛坯 → 工序尺寸 p70_8",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W16",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:reg",
+     "to": {
+      "what": "工序尺寸 p70_8",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W16",
+      "nominal_mm": 9.7,
+      "upper_mm": 0.036,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "p:p70_8"
+     ]
+    },
+    "missing": [
+     "p:reg：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:reg 直径：工序尺寸 p70_8 → 零件要求 p:C36",
+    "status": "pass",
+    "message": "直径余量 0.264–0.315（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W16",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:reg",
+     "from": {
+      "what": "工序尺寸 p70_8",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W16",
+      "nominal_mm": 9.7,
+      "upper_mm": 0.036,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C36",
+      "state": "finish",
+      "op": 3070,
+      "step": "W16",
+      "nominal_mm": 10.0,
+      "upper_mm": 0.015,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C36 配合代号 H7",
+     "dims": [
+      "p:p70_8"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.264,
+     "z2_max_mm": 0.315
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:feed#2 直径：毛坯 → 工序尺寸 p70_9",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W17",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:feed#2",
+     "to": {
+      "what": "工序尺寸 p70_9",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W17",
+      "nominal_mm": 13.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "p:p70_9"
+     ]
+    },
+    "missing": [
+     "p:feed#2：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:feed#2 直径：工序尺寸 p70_9 → 零件要求 p:C31",
+    "status": "pass",
+    "message": "直径余量 0.273–0.318（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W17",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:feed#2",
+     "from": {
+      "what": "工序尺寸 p70_9",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W17",
+      "nominal_mm": 13.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C31",
+      "state": "finish",
+      "op": 3070,
+      "step": "W17",
+      "nominal_mm": 14.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C31 配合代号 H7",
+     "dims": [
+      "p:p70_9"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.273,
+     "z2_max_mm": 0.318
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:lift_r 直径：毛坯 → 零件要求 p:C34",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W18",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:lift_r",
+     "to": {
+      "what": "零件要求 p:C34",
+      "state": "finish",
+      "op": 3070,
+      "step": "W18",
+      "nominal_mm": 14.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "dims": []
+    },
+    "missing": [
+     "p:lift_r：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:lift_f 直径：毛坯 → 工序尺寸 p70_10",
+    "status": "unknown",
+    "message": "第一刀：工序数据里没有这个孔的毛坯孔径（铸出多大，或是实体上钻出），余量判不了；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W19",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:lift_f",
+     "to": {
+      "what": "工序尺寸 p70_10",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W19",
+      "nominal_mm": 15.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "dims": [
+      "p:p70_10"
+     ]
+    },
+    "missing": [
+     "p:lift_f：毛坯孔径（或说明实体上钻出）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "p:lift_f 直径：工序尺寸 p70_10 → 零件要求 p:C33",
+    "status": "pass",
+    "message": "直径余量 0.273–0.318（名义 0.300），尺寸上为正；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W19",
+    "data": {
+     "kind": "diameter",
+     "feature": "p:lift_f",
+     "from": {
+      "what": "工序尺寸 p70_10",
+      "state": "semi_finish",
+      "op": 3070,
+      "step": "W19",
+      "nominal_mm": 15.7,
+      "upper_mm": 0.027,
+      "lower_mm": 0.0
+     },
+     "to": {
+      "what": "零件要求 p:C33",
+      "state": "finish",
+      "op": 3070,
+      "step": "W19",
+      "nominal_mm": 16.0,
+      "upper_mm": 0.018,
+      "lower_mm": 0.0
+     },
+     "hole_or_shaft": "零件要求 p:C33 配合代号 H7",
+     "dims": [
+      "p:p70_10"
+     ],
+     "z2_nominal_mm": 0.3,
+     "z2_min_mm": 0.273,
+     "z2_max_mm": 0.318
+    },
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》57.1 节式 (57.1.2)"
+   },
+   {
+    "section": "allowance",
+    "item": "u:joint 平面：第 0 次 → 第 1 次",
+    "status": "unknown",
+    "message": "第一刀：缺毛坯尺寸（毛坯到这个面的距离没有），余量判不了",
+    "op": 1010,
+    "step": "W1",
+    "data": {
+     "kind": "plane",
+     "feature": "u:joint",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "rough",
+     "dims": [
+      "u:u10_1"
+     ],
+     "planned_mm": 2.0
+    },
+    "missing": [
+     "u:joint：毛坯尺寸（第一刀余量）"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "u:joint 平面：第 1 次 → 第 2 次",
+    "status": "unknown",
+    "message": "名义余量 0.500；缺公差：工序尺寸 u10_1；已知各环按极值法（各环独立）最小 0.000（缺公差的环只要公差带包含名义值，最小余量只会更小），不会判通过",
+    "op": 1010,
+    "step": "W2",
+    "data": {
+     "kind": "plane",
+     "feature": "u:joint",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "semi_finish",
+     "dims": [
+      "u:u10_1",
+      "u:u10_2"
+     ],
+     "planned_mm": 0.5,
+     "path": [
+      "工序尺寸 u10_1",
+      "工序尺寸 u10_2"
+     ],
+     "z_nominal_mm": 0.5,
+     "z_min_known_mm": 0.0
+    },
+    "missing": [
+     "u:joint：工序尺寸 u10_1 的公差"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "p:flange 平面：第 0 次 → 第 1 次",
+    "status": "unknown",
+    "message": "第一刀：缺毛坯尺寸（毛坯到这个面的距离没有），余量判不了；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W2",
+    "data": {
+     "kind": "plane",
+     "feature": "p:flange",
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "state": "rough"
+    },
+    "missing": [
+     "p:flange：毛坯尺寸（第一刀余量）"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "p:panel 平面：第 0 次 → 第 1 次",
+    "status": "unknown",
+    "message": "第一刀：缺毛坯尺寸（毛坯到这个面的距离没有），余量判不了；工序 1020 另有待定项 Q3（关于装夹、定位，不影响这一行）",
+    "op": 1020,
+    "step": "W4",
+    "data": {
+     "kind": "plane",
+     "feature": "p:panel",
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "state": "rough"
+    },
+    "missing": [
+     "p:panel：毛坯尺寸（第一刀余量）"
+    ],
+    "op_questions": [
+     "Q3"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "u:joint 平面：第 2 次 → 第 3 次",
+    "status": "unknown",
+    "message": "上一次与这一次之间没有尺寸连起来，余量判不了：工序尺寸 u50_1 量起的要素在工序 1020 工步 W5 重新加工过，那一次它的位置没有工序尺寸",
+    "op": 1050,
+    "step": "W1",
+    "data": {
+     "kind": "plane",
+     "feature": "u:joint",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "finish",
+     "dims": [
+      "u:u50_1"
+     ],
+     "planned_mm": 0.5
+    },
+    "missing": [
+     "u:joint：把工序 1010 与工序 1050 两次加工连起来的尺寸（工序尺寸 u50_1 量起的要素在工序 1020 工步 W5 重新加工过，那一次它的位置没有工序尺寸）"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "l:bottom 平面：第 0 次 → 第 1 次",
+    "status": "unknown",
+    "message": "第一刀：缺毛坯尺寸（毛坯到这个面的距离没有），余量判不了",
+    "op": 2010,
+    "step": "W1",
+    "data": {
+     "kind": "plane",
+     "feature": "l:bottom",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "rough",
+     "dims": [
+      "l:l10_1"
+     ],
+     "planned_mm": 2.2
+    },
+    "missing": [
+     "l:bottom：毛坯尺寸（第一刀余量）"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "l:bottom 平面：第 1 次 → 第 2 次",
+    "status": "unknown",
+    "message": "名义余量 0.500；缺公差：工序尺寸 l10_1、工序尺寸 l10_2",
+    "op": 2010,
+    "step": "W2",
+    "data": {
+     "kind": "plane",
+     "feature": "l:bottom",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "semi_finish",
+     "dims": [
+      "l:l10_1",
+      "l:l10_2"
+     ],
+     "planned_mm": 0.5,
+     "path": [
+      "工序尺寸 l10_1",
+      "工序尺寸 l10_2"
+     ],
+     "z_nominal_mm": 0.5
+    },
+    "missing": [
+     "l:bottom：工序尺寸 l10_1、工序尺寸 l10_2 的公差"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "l:top 平面：第 0 次 → 第 1 次",
+    "status": "unknown",
+    "message": "名义余量 3.800；缺公差：工序尺寸 l10_2；已知各环按极值法（各环独立）最小 3.700（缺公差的环只要公差带包含名义值，最小余量只会更小）；规程写的计划余量 3.5，按工序尺寸推得 3.800，对不上；另有待定项 Q8；工序 2020 另有待定项 Q4（关于装夹、定位，不影响这一行）",
+    "op": 2020,
+    "step": "W1",
+    "data": {
+     "kind": "plane",
+     "feature": "l:top",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "rough",
+     "dims": [
+      "l:l10_2",
+      "l:l20_1"
+     ],
+     "planned_mm": 3.5,
+     "path": [
+      "工序尺寸 l10_2",
+      "工序尺寸 l20_1"
+     ],
+     "z_nominal_mm": 3.8,
+     "z_min_known_mm": 3.7,
+     "planned_mismatch": true
+    },
+    "missing": [
+     "l:top：工序尺寸 l10_2 的公差"
+    ],
+    "questions": [
+     "Q8"
+    ],
+    "op_questions": [
+     "Q4"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "l:bottom 平面：第 2 次 → 第 3 次",
+    "status": "unknown",
+    "message": "名义余量 0.300；缺公差：工序尺寸 l50_1；已知各环按极值法（各环独立）最小 0.200（缺公差的环只要公差带包含名义值，最小余量只会更小）；另有待定项 Q8；工序 2050 另有待定项 Q4、Q6（关于装夹、定位，不影响这一行）",
+    "op": 2050,
+    "step": "W1",
+    "data": {
+     "kind": "plane",
+     "feature": "l:bottom",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "finish",
+     "dims": [
+      "l:l20_1",
+      "l:l50_1"
+     ],
+     "planned_mm": 0.3,
+     "path": [
+      "工序尺寸 l20_1",
+      "工序尺寸 l50_1"
+     ],
+     "z_nominal_mm": 0.3,
+     "z_min_known_mm": 0.2
+    },
+    "missing": [
+     "l:bottom：工序尺寸 l50_1 的公差"
+    ],
+    "questions": [
+     "Q8"
+    ],
+    "op_questions": [
+     "Q4",
+     "Q6"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "l:top 平面：第 1 次 → 第 2 次",
+    "status": "unknown",
+    "message": "名义余量 0.200；缺公差：工序尺寸 l50_1；已知各环按极值法（各环独立）最小 0.150（缺公差的环只要公差带包含名义值，最小余量只会更小）；规程写的计划余量 0.5，按工序尺寸推得 0.200，对不上；另有待定项 Q8；工序 2050 另有待定项 Q4、Q6（关于装夹、定位，不影响这一行）",
+    "op": 2050,
+    "step": "W2",
+    "data": {
+     "kind": "plane",
+     "feature": "l:top",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "finish",
+     "dims": [
+      "l:l50_1",
+      "l:l50_2"
+     ],
+     "planned_mm": 0.5,
+     "path": [
+      "工序尺寸 l50_1",
+      "工序尺寸 l50_2"
+     ],
+     "z_nominal_mm": 0.2,
+     "z_min_known_mm": 0.15,
+     "planned_mismatch": true
+    },
+    "missing": [
+     "l:top：工序尺寸 l50_1 的公差"
+    ],
+    "questions": [
+     "Q8"
+    ],
+    "op_questions": [
+     "Q4",
+     "Q6"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "l:nps 平面：第 0 次 → 第 1 次",
+    "status": "unknown",
+    "message": "第一刀：缺毛坯尺寸（毛坯到这个面的距离没有），余量判不了；工序 2050 另有待定项 Q4、Q6（关于装夹、定位，不影响这一行）",
+    "op": 2050,
+    "step": "W3",
+    "data": {
+     "kind": "plane",
+     "feature": "l:nps",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "finish"
+    },
+    "missing": [
+     "l:nps：毛坯尺寸（第一刀余量）"
+    ],
+    "op_questions": [
+     "Q4",
+     "Q6"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "l:slide 平面：第 0 次 → 第 1 次",
+    "status": "unknown",
+    "message": "第一刀：缺毛坯尺寸（毛坯到这个面的距离没有），余量判不了；工序 2050 另有待定项 Q4、Q6（关于装夹、定位，不影响这一行）",
+    "op": 2050,
+    "step": "W3",
+    "data": {
+     "kind": "plane",
+     "feature": "l:slide",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "state": "finish"
+    },
+    "missing": [
+     "l:slide：毛坯尺寸（第一刀余量）"
+    ],
+    "op_questions": [
+     "Q4",
+     "Q6"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "p:panel 平面：第 1 次 → 第 2 次",
+    "status": "unknown",
+    "message": "上一次与这一次之间没有尺寸连起来，余量判不了：这一次没有写到这个面的工序尺寸；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W5",
+    "data": {
+     "kind": "plane",
+     "feature": "p:panel",
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "state": "finish"
+    },
+    "missing": [
+     "p:panel：把工序 1020 与工序 3070 两次加工连起来的尺寸（这一次没有写到这个面的工序尺寸）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   },
+   {
+    "section": "allowance",
+    "item": "p:flange 平面：第 1 次 → 第 2 次",
+    "status": "unknown",
+    "message": "上一次与这一次之间没有尺寸连起来，余量判不了：这一次没有写到这个面的工序尺寸；工序 3070 另有待定项 Q10（关于装夹、定位，不影响这一行）",
+    "op": 3070,
+    "step": "W11",
+    "data": {
+     "kind": "plane",
+     "feature": "p:flange",
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "state": "finish"
+    },
+    "missing": [
+     "p:flange：把工序 1020 与工序 3070 两次加工连起来的尺寸（这一次没有写到这个面的工序尺寸）"
+    ],
+    "op_questions": [
+     "Q10"
+    ],
+    "source": "问渠《机械制造技术》53.7 节工艺尺寸跟踪图、53.2 节极值法；Ji 1993"
+   }
+  ],
+  "design": [
+   {
+    "section": "design",
+    "item": "l:C6",
+    "status": "unknown",
+    "message": "工序尺寸 l50_2 62（+0.05/-0.05）落在图纸公差带里；待定项 Q8 涉及这一行，定了再判；工序 2050 另有待定项 Q4、Q6（关于装夹、定位，不影响这一行）",
+    "op": 2050,
+    "step": "W2",
+    "data": {
+     "nominal_mm": 62,
+     "design_mm": [
+      61.95,
+      62.05
+     ],
+     "dims": [
+      "l:l50_2"
+     ],
+     "process_mm": [
+      61.95,
+      62.05
+     ]
+    },
+    "questions": [
+     "Q8"
+    ],
+    "op_questions": [
+     "Q4",
+     "Q6"
+    ],
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "design",
+    "item": "l:C7",
+    "status": "not_applicable",
+    "message": "在工序 2050 工步 W3 直接做出，尺寸链只有这一环；精度看定位误差（B1c-2）与机床，这里没有可算的组成环",
+    "op": 2050,
+    "step": "W3",
+    "data": {
+     "nominal_mm": 2.5,
+     "design_mm": [
+      2.47,
+      2.53
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "design",
+    "item": "l:C10",
+    "status": "not_applicable",
+    "message": "在工序 2050 工步 W3 直接做出，尺寸链只有这一环；精度看定位误差（B1c-2）与机床，这里没有可算的组成环",
+    "op": 2050,
+    "step": "W3",
+    "data": {
+     "nominal_mm": 1.5,
+     "design_mm": [
+      1.45,
+      1.55
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "design",
+    "item": "l:C12",
+    "status": "unknown",
+    "message": "工序尺寸 l10_7 507.9（+0.02/-0.02）落在图纸公差带里；待定项 零件要求 l Q1 涉及这一行，定了再判",
+    "op": 2010,
+    "step": "W3",
+    "data": {
+     "nominal_mm": 507.9,
+     "design_mm": [
+      507.88,
+      507.92
+     ],
+     "dims": [
+      "l:l10_7"
+     ],
+     "process_mm": [
+      507.88,
+      507.92
+     ]
+    },
+    "questions": [
+     "零件要求 l Q1"
+    ],
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "design",
+    "item": "p:C9",
+    "status": "not_applicable",
+    "message": "在工序 3070 工步 W9 直接做出，尺寸链只有这一环；精度看定位误差（B1c-2）与机床，这里没有可算的组成环",
+    "op": 3070,
+    "step": "W9",
+    "data": {
+     "nominal_mm": 262,
+     "design_mm": [
+      261.95,
+      262.05
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "design",
+    "item": "p:C15",
+    "status": "not_applicable",
+    "message": "在工序 3070 工步 W7 直接做出，尺寸链只有这一环；精度看定位误差（B1c-2）与机床，这里没有可算的组成环",
+    "op": 3070,
+    "step": "W7",
+    "data": {
+     "nominal_mm": 40.5,
+     "design_mm": [
+      40.45,
+      40.55
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "design",
+    "item": "p:C16",
+    "status": "not_applicable",
+    "message": "在工序 3070 工步 W14 直接做出，尺寸链只有这一环；精度看定位误差（B1c-2）与机床，这里没有可算的组成环",
+    "op": 3070,
+    "step": "W14",
+    "data": {
+     "nominal_mm": 31.058,
+     "design_mm": [
+      31.043,
+      31.073
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   }
+  ],
+  "coverage": [
+   {
+    "section": "coverage",
+    "item": "u:C1",
+    "status": "pass",
+    "message": "检验：工序 1050（other）、工序 1060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 1050 工步 W1",
+     "inspected": [
+      "工序 1050（other）",
+      "工序 1060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C2",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 1050 工步 W1",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C3",
+    "status": "pass",
+    "message": "检验：工序 1050（plug_gauge）、工序 1060（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 1050 工步 W3",
+     "inspected": [
+      "工序 1050（plug_gauge）",
+      "工序 1060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C4",
+    "status": "pass",
+    "message": "检验：工序 1050（plug_gauge）、工序 1060（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 1050 工步 W2",
+     "inspected": [
+      "工序 1050（plug_gauge）",
+      "工序 1060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C5",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 1050 工步 W3",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C6",
+    "status": "pass",
+    "message": "检验：工序 1050（other）、工序 1060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 1050 工步 W3",
+     "inspected": [
+      "工序 1050（other）",
+      "工序 1060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C7",
+    "status": "pass",
+    "message": "检验：工序 1010（thread_gauge）、工序 1060（thread_gauge）",
+    "data": {
+     "type": "note",
+     "realized": "工序 1010 工步 W7",
+     "inspected": [
+      "工序 1010（thread_gauge）",
+      "工序 1060（thread_gauge）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C8",
+    "status": "pass",
+    "message": "整件要求，不要求某个工步做出；检验：工序 1060（other）",
+    "data": {
+     "type": "note",
+     "realized": null,
+     "inspected": [
+      "工序 1060（other）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C9",
+    "status": "pass",
+    "message": "检验：工序 1060（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 1050 工步 W5",
+     "inspected": [
+      "工序 1060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C10",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 1050 工步 W5",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C11",
+    "status": "pass",
+    "message": "检验：工序 1060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 1050 工步 W5",
+     "inspected": [
+      "工序 1060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C12",
+    "status": "fail",
+    "message": "整件要求，不要求某个工步做出；工艺规程和零件要求都没写怎么检（整件要求：要在工艺规程里写明哪道检验查它，如首件全尺寸检验、铸件验收；不是加工问题）",
+    "data": {
+     "type": "general_tolerance",
+     "realized": null,
+     "inspected": null,
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "u:C13",
+    "status": "fail",
+    "message": "整件要求，不要求某个工步做出；工艺规程和零件要求都没写怎么检（整件要求：要在工艺规程里写明哪道检验查它，如首件全尺寸检验、铸件验收；不是加工问题）",
+    "data": {
+     "type": "casting_tolerance",
+     "realized": null,
+     "inspected": null,
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C1",
+    "status": "pass",
+    "message": "检验：工序 2060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 2050 工步 W1",
+     "inspected": [
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C2",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 2050 工步 W1",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C3",
+    "status": "pass",
+    "message": "检验：工序 2050（other）、工序 2060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 2050 工步 W2",
+     "inspected": [
+      "工序 2050（other）",
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C4",
+    "status": "pass",
+    "message": "检验：工序 2050（other）、工序 2060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 2050 工步 W2",
+     "inspected": [
+      "工序 2050（other）",
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C5",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 2050 工步 W2",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C6",
+    "status": "pass",
+    "message": "检验：工序 2050（cmm）、工序 2060（cmm）",
+    "data": {
+     "type": "size",
+     "realized": "工序 2050 工步 W2",
+     "inspected": [
+      "工序 2050（cmm）",
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C7",
+    "status": "pass",
+    "message": "检验：工序 2050（micrometer）、工序 2060（cmm）",
+    "data": {
+     "type": "size",
+     "realized": "工序 2050 工步 W3",
+     "inspected": [
+      "工序 2050（micrometer）",
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C8",
+    "status": "pass",
+    "message": "检验：工序 2060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 2050 工步 W3",
+     "inspected": [
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C9",
+    "status": "pass",
+    "message": "检验：工序 2060（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 2050 工步 W3",
+     "inspected": [
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C10",
+    "status": "pass",
+    "message": "检验：工序 2060（cmm）",
+    "data": {
+     "type": "size",
+     "realized": "工序 2050 工步 W3",
+     "inspected": [
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C11",
+    "status": "pass",
+    "message": "检验：工序 2010（plug_gauge）、工序 2060（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 2010 工步 W3",
+     "inspected": [
+      "工序 2010（plug_gauge）",
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C12",
+    "status": "pass",
+    "message": "检验：工序 2010（plug_gauge）、工序 2060（cmm）",
+    "data": {
+     "type": "size",
+     "realized": "工序 2010 工步 W3",
+     "inspected": [
+      "工序 2010（plug_gauge）",
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C13",
+    "status": "pass",
+    "message": "检验：工序 2060（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 2020 工步 W2",
+     "inspected": [
+      "工序 2060（cmm）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C14",
+    "status": "pass",
+    "message": "检验：工序 2050（thread_gauge）、工序 2060（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 2050 工步 W4",
+     "inspected": [
+      "工序 2050（thread_gauge）",
+      "工序 2060（cmm）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C15",
+    "status": "pass",
+    "message": "检验：工序 2060（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 2050 工步 W5",
+     "inspected": [
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C16",
+    "status": "pass",
+    "message": "检验：工序 2060（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 2030 工步 W1",
+     "inspected": [
+      "工序 2060（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C17",
+    "status": "pass",
+    "message": "整件要求，不要求某个工步做出；检验：工序 2060（other）",
+    "data": {
+     "type": "note",
+     "realized": null,
+     "inspected": [
+      "工序 2060（other）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C18",
+    "status": "fail",
+    "message": "整件要求，不要求某个工步做出；工艺规程和零件要求都没写怎么检（整件要求：要在工艺规程里写明哪道检验查它，如首件全尺寸检验、铸件验收；不是加工问题）",
+    "data": {
+     "type": "general_tolerance",
+     "realized": null,
+     "inspected": null,
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "l:C19",
+    "status": "fail",
+    "message": "整件要求，不要求某个工步做出；工艺规程和零件要求都没写怎么检（整件要求：要在工艺规程里写明哪道检验查它，如首件全尺寸检验、铸件验收；不是加工问题）",
+    "data": {
+     "type": "casting_tolerance",
+     "realized": null,
+     "inspected": null,
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C1",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W7",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C2",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W9",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C3",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W9",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C4",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W9",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C5",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W9",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C6",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 3070 工步 W9",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C7",
+    "status": "pass",
+    "message": "检验：工序 3070（cmm）、工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W9",
+     "inspected": [
+      "工序 3070（cmm）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C8",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W9",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C9",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "size",
+     "realized": "工序 3070 工步 W9",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C10",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W14",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C11",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 3070 工步 W14",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C12",
+    "status": "pass",
+    "message": "检验：工序 3070（cmm）、工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W14",
+     "inspected": [
+      "工序 3070（cmm）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C13",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W7",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C14",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 3070 工步 W7",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C15",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "size",
+     "realized": "工序 3070 工步 W7",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C16",
+    "status": "pass",
+    "message": "检验：工序 3070（cmm）、工序 3090（cmm）",
+    "data": {
+     "type": "size",
+     "realized": "工序 3070 工步 W14",
+     "inspected": [
+      "工序 3070（cmm）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C17",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W14",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C18",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W14",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C19",
+    "status": "pass",
+    "message": "检验：工序 3070（micrometer）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W12",
+     "inspected": [
+      "工序 3070（micrometer）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C20",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 3070 工步 W12",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C21",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W12",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C22",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W11",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C23",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 3070 工步 W11",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C24",
+    "status": "pass",
+    "message": "检验：工序 3060（other）、工序 3090（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 3060 工步 W2",
+     "inspected": [
+      "工序 3060（other）",
+      "工序 3090（cmm）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C25",
+    "status": "pass",
+    "message": "检验：工序 3060（other）、工序 3070（other）、工序 3090（other）",
+    "data": {
+     "type": "note",
+     "realized": "工序 3070 工步 W3",
+     "inspected": [
+      "工序 3060（other）",
+      "工序 3070（other）",
+      "工序 3090（other）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C26",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 3070 工步 W3",
+     "inspected": [
+      "工序 3090（cmm）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C27",
+    "status": "pass",
+    "message": "检验：工序 3080（thread_gauge）、工序 3090（thread_gauge）",
+    "data": {
+     "type": "note",
+     "realized": "工序 3080 工步 W3",
+     "inspected": [
+      "工序 3080（thread_gauge）",
+      "工序 3090（thread_gauge）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C28",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W10",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C29",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W5",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C30",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 3070 工步 W5",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C31",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W17",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C32",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W17",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C33",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C34",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C35",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C36",
+    "status": "pass",
+    "message": "检验：工序 3070（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "fit",
+     "realized": "工序 3070 工步 W16",
+     "inspected": [
+      "工序 3070（bore_gauge）",
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C37",
+    "status": "warn",
+    "message": "工艺规程里没有这一项检验，只有零件要求写了检验方法（roughness_tester）",
+    "data": {
+     "type": "roughness",
+     "realized": "工序 3070 工步 W19",
+     "inspected": null
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C38",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C39",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C40",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C41",
+    "status": "pass",
+    "message": "检验：工序 3080（bore_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 3080 工步 W8",
+     "inspected": [
+      "工序 3080（bore_gauge）",
+      "工序 3090（cmm）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C42",
+    "status": "pass",
+    "message": "检验：工序 3080（thread_gauge）、工序 3090（cmm）",
+    "data": {
+     "type": "note",
+     "realized": "工序 3080 工步 W6",
+     "inspected": [
+      "工序 3080（thread_gauge）",
+      "工序 3090（cmm）"
+     ],
+     "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   }
+  ],
+  "datum": [
+   {
+    "section": "datum",
+    "item": "基准重合",
+    "status": "pass",
+    "message": "工步做出的要求、距离类工序尺寸都在定位基准或同一次装夹上",
+    "source": "问渠《机械制造技术》56.4.1 节基准重合"
+   },
+   {
+    "section": "datum",
+    "item": "粗基准只用一次：u:arm_top",
+    "status": "warn",
+    "message": "铸面 u:arm_top 在 2 次装夹里作定位：工序 1010 装夹 S1（可调支承）、工序 1050 装夹 S1（可调支承）",
+    "source": "问渠《机械制造技术》56.5 节粗基准选择原则第 3 条“粗基准一般只用一次”"
+   },
+   {
+    "section": "datum",
+    "item": "基准统一：u",
+    "status": "warn",
+    "message": "已加工的定位面用了 2 种组合：u:joint、u:proc9#1、u:proc9#2（工序 1020 装夹 S1）；p:b32、p:b40（工序 1050 装夹 S1）（铸面、在机测量与找正不算在内；多数零件必然换基准，如互为基准，供工艺员看是否必要）",
+    "source": "问渠《机械制造技术》56.4.2 节基准统一"
+   },
+   {
+    "section": "datum",
+    "item": "基准统一：l",
+    "status": "warn",
+    "message": "已加工的定位面用了 2 种组合：l:bottom、l:proc#1、l:proc#2（工序 2020 装夹 S1、工序 2030 装夹 S1、工序 2050 装夹 S2）；l:top（工序 2050 装夹 S1）（铸面、在机测量与找正不算在内；多数零件必然换基准，如互为基准，供工艺员看是否必要）",
+    "source": "问渠《机械制造技术》56.4.2 节基准统一"
+   },
+   {
+    "section": "datum",
+    "item": "基准统一：p",
+    "status": "pass",
+    "message": "已加工的定位面都是 l:bottom、l:proc#1、l:proc#2（工序 3060 装夹 S1、工序 3070 装夹 S1、工序 3080 装夹 S1）",
+    "source": "问渠《机械制造技术》56.4.2 节基准统一"
+   },
+   {
+    "section": "datum",
+    "item": "互为基准、自为基准、便于装夹",
+    "status": "not_applicable",
+    "message": "只凭工序数据判断不了，不查",
+    "source": "问渠《机械制造技术》56.4 节"
+   }
+  ]
+ }
+}
