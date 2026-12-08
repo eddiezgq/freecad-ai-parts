@@ -1546,6 +1546,20 @@ def _mirror_z(text: str) -> str:
     return "\n".join(re.sub(r"Z(-?\d+(?:\.\d*)?)", flip, ln) if not ln.lstrip().startswith("(") else ln for ln in text.split("\n"))
 
 
+def lower_y_sign(raw: dict, cid: int) -> int | None:
+    """两个刀架：干副主轴那个通道（下刀架）沿机床 Y 的轴朝哪（ADR-0197）：+1 朝机床 +Y，−1 朝 −Y；没有这根轴 None。
+    轴斜着装（不正沿 Y）→ SetupError"""
+    axes = {a["id"]: a for a in raw.get("axes") or []}
+    ch = next(c for c in raw["channels"] if c["id"] == cid)
+    for a in ch["axes"]:
+        d = [float(v) for v in axes[a]["direction"]]
+        if max(range(3), key=lambda i: abs(d[i])) == 1:
+            if abs(abs(d[1]) - 1.0) > 1e-9:
+                raise SetupError(f"下刀架的 Y 轴 {a} 不正沿机床 Y（斜装 Y 轴还没做），背面的动力刀工序做不了（ADR-0197）")
+            return 1 if d[1] > 0 else -1
+    return None
+
+
 def sub_c_sign(raw: dict) -> int:
     """副主轴 C 轴的正向（ADR-0151）：+1 与主主轴 C 轴相反（ISO 841，各绕自己指向刀的 Z 轴右手转），−1 同向；
     机床文件没写副主轴 C 轴、或不沿 Z → SetupError"""
@@ -1585,8 +1599,9 @@ def _sub_side_gcode(setup, mach, twin, pl, lf, lower=False) -> str:
     if not any(op.get("interp") for op in pl["ops"]):
         return lf["gcode"]
     mb, sb = _twin_back_machine(setup, mach, twin, mach["model"].get("channel", 1))
-    conv = postproc.lower_live_ops if lower else postproc.sub_live_ops
-    return _sim_gcode({**pl, "ops": conv(pl["ops"], twin.get("sub_c_sign"), twin.get("phase_deg") or 0.0)}, mb, sb)
+    args = (pl["ops"], twin.get("sub_c_sign"), twin.get("phase_deg") or 0.0)
+    ops = postproc.lower_live_ops(*args, twin.get("lower_y_sign")) if lower else postproc.sub_live_ops(*args)
+    return _sim_gcode({**pl, "ops": ops}, mb, sb)
 
 
 def _twin_finish(setup, mach, twin, progs_in, outs):
@@ -1760,6 +1775,8 @@ def _turn(setup, mach):
             if c_sub is None or not any(c["spindle"] == "main" for c in chs):
                 raise SetupError("双主轴两个刀架：机床文件 channels 里要有一个干主主轴（main）、一个干副主轴（sub）的通道")
             mach2 = MM.legacy_view(_raw(mach, c_sub))
+            if (setup.get("live_ops") or {}).get("left"):
+                twin["lower_y_sign"] = lower_y_sign(M.model(mach["id"]), c_sub)     # 下刀架 Y 轴朝向（ADR-0197）
             ctx["sides"][1]["title"] = f"左端（副主轴背面加工，通道 {c_sub}）"
             ctx["sides"][0]["title"] = "右端（主主轴，通道 1）"
     mach0 = mach
@@ -1907,6 +1924,9 @@ def _turn(setup, mach):
                 if mach["model"].get("channel", 1) != 1:
                     out["checks"].append({"line": None, "level": "warn",
                                           "text": "背面由下刀架做（ADR-0193）：下刀架在 −X 一侧，C 角在副主轴坐标上再加了 180°，首件同样核对相对角度"})
+                    if any("index" in (op.get("interp") or {}) for op in live if isinstance(op.get("interp"), dict)):
+                        out["checks"].append({"line": None, "level": "warn",
+                                              "text": "下刀架分度 + Y 轴铣（ADR-0197）：Y 按机床文件里下刀架 Y 轴的朝向换算，首件空运行核对 Y 向偏置的方向"})
                 if (postproc.posts().get(setup.get("post") or "") or {}).get("family") == "siemens":
                     out["checks"].append({"line": None, "level": "warn",
                                           "text": "西门子背面用后处理配置 twin.sub_trafo 写的第 n 组 TRANSMIT / TRACYL（ADR-0192）：首件确认这一组配的是副主轴的 C 轴"})
