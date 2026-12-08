@@ -284,7 +284,7 @@ def bolted_candidates(parts: list[dict], taken: set) -> list[dict]:
 
 DOF_OF = {"fixed": 0, "revolute": 1, "translational": 1, "cylindrical": 2, "spherical": 3, "universal": 2, "planar": 3,
           "point_on_plane": 5, "point_on_line": 4, "parallel_axes": 4, "perpendicular_axes": 5,
-          "orientation": 3}                                                                            # ADR-0149、ADR-0195
+          "orientation": 3, "constant_velocity": 2}                                                                            # ADR-0149、ADR-0195、ADR-0198
 
 
 def mobility(parts: list[dict], found: dict) -> dict:

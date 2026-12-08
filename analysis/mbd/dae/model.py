@@ -16,7 +16,8 @@ RPM = 2 * math.pi / 60
 N_ROWS = {"spherical": 3, "revolute": 5, "cylindrical": 4, "translational": 5, "universal": 4, "fixed": 6, "screw": 5,
           # ADR-0149（问渠 CAD 0.6 细则第 1 项，书线索第 12 条）：五种基本副
           "point_on_plane": 1, "point_on_line": 2, "planar": 3, "parallel_axes": 2, "perpendicular_axes": 1,
-          "orientation": 3}                     # ADR-0195（问渠 CAD 0.7.6 第六节，对标 Adams 1.5）：方向一致
+          "orientation": 3,                     # ADR-0195（问渠 CAD 0.7.6 第六节，对标 Adams 1.5）：方向一致
+          "constant_velocity": 4}               # ADR-0198（0.7.6 第八节，对标 Adams 1.4）：恒速副
 BASIC = ("point_on_plane", "point_on_line", "planar", "parallel_axes")
 
 
@@ -41,6 +42,13 @@ def _unit(x, name):
     if n < 1e-12:
         raise ModelError(f"{name} 不能是零向量")
     return a / n
+
+
+def _min_rot(a, b):
+    """把单位向量 a 转到 b 的最短转动（绕 a × b）；a、b 夹角小于 90°（调用方已查）"""
+    v, c = np.cross(a, b), float(a @ b)
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K / (1.0 + c)
 
 
 def build(model: dict, base_dir=None) -> System:
@@ -141,7 +149,7 @@ def build(model: dict, base_dir=None) -> System:
             raise ModelError(f"运动副 {jid}：摩擦只能加在转动副、移动副上")
         if clear is not None and jt.get("friction") is not None:
             raise ModelError(f"运动副 {jid}：间隙和摩擦不能同时加（间隙副的摩擦放在 D3 接触里）")
-        if typ in ("spherical", "universal", "fixed") or (typ == "revolute" and clear is None):
+        if typ in ("spherical", "universal", "fixed", "constant_velocity") or (typ == "revolute" and clear is None):
             for c in range(3):
                 add("sph", "xyz"[c], s_i=si, s_j=sj, k=c)
         if typ in ("revolute", "cylindrical", "translational", "fixed", "screw"):
@@ -204,6 +212,17 @@ def build(model: dict, base_dir=None) -> System:
             add("dot1", "f_i·g_j", a_i=f, a_j=gg)
             add("dot1", "f_i·h_j", a_i=f, a_j=h)
             add("dot1", "g_i·h_j", a_i=gg, a_j=h)
+        if typ == "constant_velocity":
+            # ADR-0198：球铰 3 行 + 两轴不相对扭转。i 标架 h_i = axis_i；j 标架是 i 标架沿最短转动转到 axis_j（t = 0）。
+            # f_i·g_j − g_i·f_j = 0：纯“折”时恒为 0，两轴共线时 = −2 sin（扭转角），不奇异
+            ai, aj = _unit(jt["axis_i"], f"{jid}.axis_i"), _unit(jt["axis_j"], f"{jid}.axis_j")
+            if ai @ aj < 1e-6:
+                raise ModelError(f"恒速副 {jid}：t = 0 时两轴夹角要小于 90°（现在 {math.degrees(math.acos(max(-1.0, min(1.0, ai @ aj)))):.1f}°）")
+            f, gg, h = frame_from_axis(ai)
+            R = _min_rot(ai, aj)
+            fj, gj = R @ f, R @ gg
+            info.update(f=f, g=gg, h=h, h_j=aj, f_j=fj, g_j=gj)
+            add("dotdiff", "f_i·g_j − g_i·f_j", a_i=f, a_j=gj, b_i=gg, b_j=fj)
         if typ == "perpendicular_axes":
             ai, aj = _unit(jt.get("axis_i"), f"{jid}.axis_i"), _unit(jt.get("axis_j"), f"{jid}.axis_j")
             if abs(ai @ aj) > 1e-6:

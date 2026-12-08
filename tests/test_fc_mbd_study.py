@@ -768,7 +768,7 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
         dlg = ME.MarkerDialog(panel, "M1", [("Punch", "Punch")])
         bad = [t for t in _fixed_texts(dlg) if has_cjk(t)]
         assert not bad, bad
-        for k in range(7):                                                  # 0.7.6 加运动副对话框，每种类型的说明都查（第 7 种方向一致，ADR-0195）
+        for k in range(8):                                                  # 0.7.6 加运动副对话框，每种类型的说明都查（方向一致 ADR-0195、恒速副 ADR-0198）
             jd = ME.JointDialog(panel, "J1", [("Punch", "Punch")])
             jd.kind.setCurrentIndex(k)
             bad = [t for t in _fixed_texts(jd) if has_cjk(t)]
@@ -974,7 +974,7 @@ def test_ui_universal_joint_cardan_speed_ratio(gui, tmp_path):
 @pytest.mark.parametrize(("jtype", "extra", "dofs"), [
     ("planar", {"axis": [0, 0, 1]}, 3), ("point_on_plane", {"axis": [0, 0, 1]}, 5), ("point_on_line", {"axis": [1, 0, 0]}, 4),
     ("parallel_axes", {"axis": [1, 0, 0]}, 4), ("perpendicular_axes", {"axis_i": [1, 0, 0], "axis_j": [0, 1, 0]}, 5),
-    ("orientation", {}, 3)])
+    ("orientation", {}, 3), ("constant_velocity", {"axis_i": [1, 0, 0], "axis_j": [0.866, 0.5, 0]}, 2)])
 def test_ui_primitive_joints_export_and_free_dofs(gui, jtype, extra, dofs):
     """0.7.6 第 1 步（对标 Adams 1.5 基本副、1.4 平面副）：界面加的运动副进求解模型，自由度对（零件只受这一个约束）"""
     import FreeCAD as App
@@ -1476,3 +1476,70 @@ def test_ui_orientation_joint_needs_no_axis(gui):
     assert [s for s, _ in segs] == ["i"] * 3 + ["j"] * 3
     assert all(len(p) == 2 for _, p in segs)
     assert segs[0][1][1].isEqual(App.Vector(10, 0, 0), 1e-9)
+
+
+def test_ui_constant_velocity_joint_dialog_and_symbol(gui):
+    """ADR-0198（0.7.6 第八节，对标 Adams 1.4 恒速副）：两根轴都要填；夹角 30° 可以、90° 报错；
+    结果带 axis_i、axis_j；三维符号是两段轴（i 侧、j 侧）+ 中间一个球（三个圈）"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui import mbd_elements as ME
+
+    jd = ME.JointDialog(None, "C1", [("In", "In"), ("Out", "Out")],
+                        {"joint_type": "constant_velocity", "part_i": "In", "part_j": "Out", "point_mm": [0, 0, 0],
+                         "axis_i": [1, 0, 0], "axis_j": [0.866, 0.5, 0]})
+    try:
+        assert jd.kind.currentData() == "constant_velocity"
+        assert jd.axis_i.isEnabled() and jd.axis_j.isEnabled()
+        e = jd.build()
+        assert e["axis_i"] == [1.0, 0.0, 0.0] and e["axis_j"] == [0.866, 0.5, 0.0] and "axis" not in e
+        jd.axis_j.setText("0 1 0")
+        with pytest.raises(ValueError, match="90"):
+            jd.build()
+    finally:
+        jd.close()
+    segs = MD.joint_symbol("constant_velocity", (0, 0, 0), (1, 0, 0), (0, 1, 0), 10.0)
+    assert [s for s, _ in segs] == ["i", "j", "i", "j", "j"]
+    assert segs[0][1][1].isEqual(App.Vector(-15, 0, 0), 1e-9) and segs[1][1][1].isEqual(App.Vector(0, 15, 0), 1e-9)
+    assert all(abs(p.Length - 2.5) < 1e-9 for _, ring in segs[2:] for p in ring)
+
+
+
+def test_ui_constant_velocity_joint_equal_speeds_and_torque(gui):
+    """ADR-0198（0.7.6 第八节验收 2、3）：同万向副那道题的两根钢轴、夹角 30°，界面里加恒速副；输入 60 rpm，
+    输出转速每步等于 360 °/s；输出端加 0.5 N·m 负载，输入驱动力矩整圈 0.5 N·m（功率守恒）"""
+    import FreeCAD as App
+    import numpy as np
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc, _asm, _s1, _s2, ax2 = _cardan_doc("cv", 30.0)
+    a2 = [ax2.x, ax2.y, ax2.z]
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        assert panel.add_element({"id": "CV1", "type": "joint", "joint_type": "constant_velocity", "part_i": "ShaftIn",
+                                  "part_j": "ShaftOut", "point_mm": [0, 0, 0], "axis_i": [1, 0, 0], "axis_j": a2})
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "CV1")
+        assert el.JointType == "constant_velocity" and el.Label == "恒速副 CV1" and not el.Shape.isNull()
+        bodies = {b["id"]: b.get("source", "") for b in panel.model["bodies"]}
+        out = next(b for b, s in bodies.items() if "ShaftOut" in s)
+        assert panel.add_element({"id": "load", "type": "torque", "body": out, "point_mm": [0, 0, 0], "frame": "ground",
+                                  "tx_n_m": -0.5 * a2[0], "ty_n_m": -0.5 * a2[1], "tz_n_m": 0.0})
+        drive = next(j["id"] for j in panel.model["joints"] if j["type"] == "revolute" and "ShaftIn" in bodies.get(j["body_j"], ""))
+        assert panel.set_drive(drive, "speed", 60)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        panel.end.setText("1")
+        panel.steps.setText("120")
+        assert panel.compute() is True
+        _pump(gui, lambda: not panel.busy)
+        assert panel.data is not None, panel.status.text()
+        w2 = np.array(panel.data["bodies"][out]["w_deg_s"]) @ np.array(a2)
+        assert np.max(np.abs(np.abs(w2) - 360.0)) < 1e-6
+        eff = np.abs(np.array(next(iter(panel.data["motions"].values()))["effort"]))
+        assert np.max(np.abs(eff - 0.5)) < 1e-6
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
