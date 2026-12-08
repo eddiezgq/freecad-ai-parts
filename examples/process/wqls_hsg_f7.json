@@ -1,0 +1,1359 @@
+{
+ "what": "机壳逐道定位误差（ADR-0164 第 13.2.2 节 B1c 第 2 步）",
+ "plan_content_sha256": "c6b62cf7c4d3db4c885321530df61055f3645459145da292ab16d2ee21e682e4",
+ "requirements_content_sha256": {
+  "l": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2",
+  "p": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367",
+  "u": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
+ },
+ "rule": "ΔD ≤ T/3 通过、T/3 < ΔD ≤ T 提醒、ΔD > T 不通过（极值法，ADR-0164 第 13.2.1 节第 2 条）；概率法只作参考；机床、刀具、热漂移、分度、夹紧变形、夹具对机床的误差不是定位误差，不算",
+ "status": "unknown",
+ "counts": {
+  "text": {
+   "not_applicable": 11
+  },
+  "unrelated": {
+   "not_applicable": 33
+  },
+  "same_setup": {
+   "pass": 17
+  },
+  "coincident": {
+   "unknown": 5
+  },
+  "measured": {
+   "unknown": 2
+  }
+ },
+ "missing": [
+  {
+   "what": "只有文字说明、没有可算的公差",
+   "chars": [
+    "u:C7",
+    "l:C13",
+    "l:C16",
+    "l:C14",
+    "p:C24",
+    "p:C25",
+    "p:C26",
+    "p:C40",
+    "p:C27",
+    "p:C42",
+    "p:C41"
+   ]
+  },
+  {
+   "what": "定位 L1 支承等高误差（support_height_tol_mm）",
+   "chars": [
+    "l:C4",
+    "l:C6",
+    "l:C9",
+    "p:C15",
+    "p:C9"
+   ]
+  },
+  {
+   "what": "定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）",
+   "chars": [
+    "l:C4",
+    "l:C6",
+    "l:C9",
+    "p:C15",
+    "p:C9"
+   ]
+  },
+  {
+   "what": "方向公差要被测要素的范围（零件要求只有形心），本步算不了",
+   "chars": [
+    "l:C4",
+    "l:C9"
+   ]
+  },
+  {
+   "what": "定位 L1 支承位置（points_mm）",
+   "chars": [
+    "l:C6",
+    "p:C15",
+    "p:C9"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "char": "u:C7",
+   "op": 1010,
+   "setup": "S1",
+   "step": "W7",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ]
+  },
+  {
+   "char": "u:C1",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W1",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "形状公差（没有基准），与定位无关",
+   "status": "not_applicable",
+   "message": "形状公差（没有基准），与定位无关",
+   "tol_mm": 0.02
+  },
+  {
+   "char": "u:C2",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W1",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关"
+  },
+  {
+   "char": "u:C4",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W2",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关"
+  },
+  {
+   "char": "u:C3",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W3",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关"
+  },
+  {
+   "char": "u:C5",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W3",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关"
+  },
+  {
+   "char": "u:C6",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W3",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.02,
+   "delta_mm": 0.0,
+   "ratio": 0.0
+  },
+  {
+   "char": "u:C9",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W5",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关"
+  },
+  {
+   "char": "u:C10",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W5",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关"
+  },
+  {
+   "char": "u:C11",
+   "op": 1050,
+   "setup": "S1",
+   "step": "W5",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.03,
+   "delta_mm": 0.0,
+   "ratio": 0.0
+  },
+  {
+   "char": "l:C11",
+   "op": 2010,
+   "setup": "S1",
+   "step": "W3",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关"
+  },
+  {
+   "char": "l:C12",
+   "op": 2010,
+   "setup": "S1",
+   "step": "W3",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.04 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.04,
+   "delta_mm": 0.0,
+   "ratio": 0.0
+  },
+  {
+   "char": "l:C13",
+   "op": 2020,
+   "setup": "S1",
+   "step": "W2",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q4"
+   ]
+  },
+  {
+   "char": "l:C16",
+   "op": 2030,
+   "setup": "S1",
+   "step": "W1",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ]
+  },
+  {
+   "char": "l:C1",
+   "op": 2050,
+   "setup": "S1",
+   "step": "W1",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "形状公差（没有基准），与定位无关",
+   "status": "not_applicable",
+   "message": "形状公差（没有基准），与定位无关",
+   "tol_mm": 0.05,
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C2",
+   "op": 2050,
+   "setup": "S1",
+   "step": "W1",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C3",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W2",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "形状公差（没有基准），与定位无关",
+   "status": "not_applicable",
+   "message": "形状公差（没有基准），与定位无关",
+   "tol_mm": 0.02,
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C4",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W2",
+   "class": "coincident",
+   "class_text": "基准重合",
+   "reason": "基准 l:bottom 就是定位 L1（plane），ΔB = 0，ΔY 来自支承",
+   "status": "unknown",
+   "message": "基准重合：定位误差算不出，缺：定位 L1 支承等高误差（support_height_tol_mm）；定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）；方向公差要被测要素的范围（零件要求只有形心），本步算不了；另有待定项 Q8、Q4、Q6",
+   "tol_mm": 0.03,
+   "terms": [
+    {
+     "name": "定位面 l:bottom 平面度 / 2（各支承独立）",
+     "half_mm": 0.025,
+     "coef": 1.0,
+     "source": "零件要求 l:C1 平面度 0.05",
+     "offset_mm": 0.025
+    },
+    {
+     "name": "支承等高误差 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    },
+    {
+     "name": "夹具定位面平面度 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    }
+   ],
+   "missing": [
+    "定位 L1 支承等高误差（support_height_tol_mm）",
+    "定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）",
+    "方向公差要被测要素的范围（零件要求只有形心），本步算不了"
+   ],
+   "questions": [
+    "Q8"
+   ],
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C5",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W2",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C6",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W2",
+   "class": "coincident",
+   "class_text": "基准重合",
+   "reason": "基准 l:bottom 就是定位 L1（plane），ΔB = 0，ΔY 来自支承",
+   "status": "unknown",
+   "message": "基准重合：定位误差算不出，缺：定位 L1 支承等高误差（support_height_tol_mm）；定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）；定位 L1 支承位置（points_mm）；缺的按 0 算至少 0.05 mm；下限已占公差 50%，超过 1/3，不会判通过；另有待定项 Q8、Q4、Q6",
+   "tol_mm": 0.1,
+   "lower_mm": 0.05,
+   "terms": [
+    {
+     "name": "定位面 l:bottom 平面度 / 2（各支承独立）",
+     "half_mm": 0.025,
+     "coef": 1.0,
+     "source": "零件要求 l:C1 平面度 0.05",
+     "offset_mm": 0.025
+    },
+    {
+     "name": "支承等高误差 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    },
+    {
+     "name": "夹具定位面平面度 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    }
+   ],
+   "missing": [
+    "定位 L1 支承等高误差（support_height_tol_mm）",
+    "定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）",
+    "定位 L1 支承位置（points_mm）"
+   ],
+   "questions": [
+    "Q8"
+   ],
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C7",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W3",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.06 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.06,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "questions": [
+    "Q8"
+   ],
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C8",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W3",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "形状公差（没有基准），与定位无关",
+   "status": "not_applicable",
+   "message": "形状公差（没有基准），与定位无关",
+   "tol_mm": 0.03,
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C9",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W3",
+   "class": "coincident",
+   "class_text": "基准重合",
+   "reason": "基准 l:bottom 就是定位 L1（plane），ΔB = 0，ΔY 来自支承",
+   "status": "unknown",
+   "message": "基准重合：定位误差算不出，缺：定位 L1 支承等高误差（support_height_tol_mm）；定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）；方向公差要被测要素的范围（零件要求只有形心），本步算不了；另有待定项 Q8、Q4、Q6",
+   "tol_mm": 0.03,
+   "terms": [
+    {
+     "name": "定位面 l:bottom 平面度 / 2（各支承独立）",
+     "half_mm": 0.025,
+     "coef": 1.0,
+     "source": "零件要求 l:C1 平面度 0.05",
+     "offset_mm": 0.025
+    },
+    {
+     "name": "支承等高误差 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    },
+    {
+     "name": "夹具定位面平面度 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    }
+   ],
+   "missing": [
+    "定位 L1 支承等高误差（support_height_tol_mm）",
+    "定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）",
+    "方向公差要被测要素的范围（零件要求只有形心），本步算不了"
+   ],
+   "questions": [
+    "Q8"
+   ],
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C10",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W3",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.1 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.1,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "questions": [
+    "Q8"
+   ],
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C14",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W4",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "l:C15",
+   "op": 2050,
+   "setup": "S2",
+   "step": "W5",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q4",
+    "Q6"
+   ]
+  },
+  {
+   "char": "p:C24",
+   "op": 3060,
+   "setup": "S1",
+   "step": "W2",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q4",
+    "Q9"
+   ]
+  },
+  {
+   "char": "p:C25",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W3",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C26",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W3",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C29",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W5",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "形状公差（没有基准），与定位无关",
+   "status": "not_applicable",
+   "message": "形状公差（没有基准），与定位无关",
+   "tol_mm": 0.1,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C30",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W5",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C13",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W7",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C14",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W7",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C15",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W7",
+   "class": "coincident",
+   "class_text": "基准重合",
+   "reason": "基准 p:bottom 就是定位 L1（plane），ΔB = 0，ΔY 来自支承",
+   "status": "unknown",
+   "message": "基准重合：定位误差算不出，缺：定位 L1 支承等高误差（support_height_tol_mm）；定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）；定位 L1 支承位置（points_mm）；缺的按 0 算至少 0.05 mm；下限已占公差 50%，超过 1/3，不会判通过；另有待定项 Q8、Q10",
+   "tol_mm": 0.1,
+   "lower_mm": 0.05,
+   "terms": [
+    {
+     "name": "定位面 p:bottom 平面度 / 2（各支承独立）",
+     "half_mm": 0.025,
+     "coef": 1.0,
+     "source": "零件要求 l:C1 平面度 0.05",
+     "offset_mm": 0.025
+    },
+    {
+     "name": "支承等高误差 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    },
+    {
+     "name": "夹具定位面平面度 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    }
+   ],
+   "missing": [
+    "定位 L1 支承等高误差（support_height_tol_mm）",
+    "定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）",
+    "定位 L1 支承位置（points_mm）"
+   ],
+   "questions": [
+    "Q8"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C1",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W7",
+   "class": "measured",
+   "class_text": "在机测量 / 找正",
+   "reason": "p:hook 在这一步按定位 L4（probed）建出的基准加工，误差项按测点外推到它的位置，只算 y 方向",
+   "status": "unknown",
+   "message": "在机测量 / 找正：定位误差 0.01151 mm，公差 0.05 mm，占 23%（≤ 1/3）；待定项 Q10 涉及这条，定了再判",
+   "tol_mm": 0.05,
+   "delta_mm": 0.011506,
+   "rss_mm": 0.006802,
+   "ratio": 0.2301,
+   "terms": [
+    {
+     "name": "下塞规在针杆孔里的定心（液压涨紧，零间隙）",
+     "half_mm": 0.002,
+     "coef": 1.321875,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”",
+     "kind": "random",
+     "offset_mm": 0.002644
+    },
+    {
+     "name": "上塞规在针杆孔里的定心（液压涨紧，零间隙）",
+     "half_mm": 0.002,
+     "coef": -0.321875,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”",
+     "kind": "random",
+     "offset_mm": 0.000644
+    },
+    {
+     "name": "测头定下塞规圆心（3 点，单点重复性 1 μm，含测针偏置标定）",
+     "half_mm": 0.0015,
+     "coef": 1.321875,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项“每个塞规 3 点定圆心 ±0.0015”",
+     "kind": "random",
+     "offset_mm": 0.001983
+    },
+    {
+     "name": "测头定上塞规圆心",
+     "half_mm": 0.0015,
+     "coef": -0.321875,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项",
+     "kind": "random",
+     "offset_mm": 0.000483
+    }
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C3",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C6",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C4",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C5",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C7",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.02,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "questions": [
+    "Q1",
+    "Q2"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C8",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.03,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "questions": [
+    "Q1",
+    "Q2"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C9",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "coincident",
+   "class_text": "基准重合",
+   "reason": "基准 p:bottom 就是定位 L1（plane），ΔB = 0，ΔY 来自支承",
+   "status": "unknown",
+   "message": "基准重合：定位误差算不出，缺：定位 L1 支承等高误差（support_height_tol_mm）；定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）；定位 L1 支承位置（points_mm）；缺的按 0 算至少 0.05 mm；下限已占公差 50%，超过 1/3，不会判通过；另有待定项 Q1、Q2、Q8、Q10",
+   "tol_mm": 0.1,
+   "lower_mm": 0.05,
+   "terms": [
+    {
+     "name": "定位面 p:bottom 平面度 / 2（各支承独立）",
+     "half_mm": 0.025,
+     "coef": 1.0,
+     "source": "零件要求 l:C1 平面度 0.05",
+     "offset_mm": 0.025
+    },
+    {
+     "name": "支承等高误差 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    },
+    {
+     "name": "夹具定位面平面度 / 2",
+     "half_mm": null,
+     "coef": 1.0,
+     "source": ""
+    }
+   ],
+   "missing": [
+    "定位 L1 支承等高误差（support_height_tol_mm）",
+    "定位 L1 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）",
+    "定位 L1 支承位置（points_mm）"
+   ],
+   "questions": [
+    "Q1",
+    "Q2",
+    "Q8"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C2",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W9",
+   "class": "measured",
+   "class_text": "在机测量 / 找正",
+   "reason": "p:b40、p:b32 在这一步按定位 L4（probed）建出的基准加工，误差项按测点外推到它的位置，只算 y 方向",
+   "status": "unknown",
+   "message": "在机测量 / 找正：定位误差 0.007875 mm，公差 0.05 mm，占 16%（≤ 1/3）；待定项 Q1、Q2、Q10 涉及这条，定了再判",
+   "tol_mm": 0.05,
+   "delta_mm": 0.007875,
+   "rss_mm": 0.005322,
+   "ratio": 0.1575,
+   "terms": [
+    {
+     "name": "下塞规在针杆孔里的定心（液压涨紧，零间隙）",
+     "half_mm": 0.002,
+     "coef": -0.0625,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”",
+     "kind": "random",
+     "offset_mm": 0.000125
+    },
+    {
+     "name": "上塞规在针杆孔里的定心（液压涨紧，零间隙）",
+     "half_mm": 0.002,
+     "coef": 1.0625,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 1 项“各 ±0.002”",
+     "kind": "random",
+     "offset_mm": 0.002125
+    },
+    {
+     "name": "测头定下塞规圆心（3 点，单点重复性 1 μm，含测针偏置标定）",
+     "half_mm": 0.0015,
+     "coef": -0.0625,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项“每个塞规 3 点定圆心 ±0.0015”",
+     "kind": "random",
+     "offset_mm": 9.4e-05
+    },
+    {
+     "name": "测头定上塞规圆心",
+     "half_mm": 0.0015,
+     "coef": 1.0625,
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-P_process.yaml 工序 70 accuracy P1 第 2 项",
+     "kind": "random",
+     "offset_mm": 0.001594
+    }
+   ],
+   "questions": [
+    "Q1",
+    "Q2"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C28",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W10",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C22",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W11",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.02,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "questions": [
+    "Q1",
+    "Q2"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C23",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W11",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C19",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W12",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C20",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W12",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C21",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W12",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.03,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "questions": [
+    "Q1",
+    "Q2"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C10",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W14",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C11",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W14",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C12",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W14",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.02 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.02,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C16",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W14",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.03,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C17",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W14",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.012 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.012,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C18",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W14",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.03,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "questions": [
+    "Q1",
+    "Q2"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C36",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W16",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C31",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W17",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C32",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W17",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.04 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.04,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C33",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C34",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "单个孔、轴的尺寸（配合），与定位无关",
+   "status": "not_applicable",
+   "message": "单个孔、轴的尺寸（配合），与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C37",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "unrelated",
+   "class_text": "与定位无关",
+   "reason": "粗糙度，与定位无关",
+   "status": "not_applicable",
+   "message": "粗糙度，与定位无关",
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C35",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.03 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.03,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C38",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.05 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.05,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C39",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.05 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.05,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C40",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C27",
+   "op": 3080,
+   "setup": "S1",
+   "step": "W3",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q5"
+   ]
+  },
+  {
+   "char": "p:C42",
+   "op": 3080,
+   "setup": "S1",
+   "step": "W6",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q5"
+   ]
+  },
+  {
+   "char": "p:C41",
+   "op": 3080,
+   "setup": "S1",
+   "step": "W8",
+   "class": "text",
+   "class_text": "只有文字说明",
+   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "status": "not_applicable",
+   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
+   "missing": [
+    "只有文字说明、没有可算的公差"
+   ],
+   "op_questions": [
+    "Q5"
+   ]
+  }
+ ]
+}

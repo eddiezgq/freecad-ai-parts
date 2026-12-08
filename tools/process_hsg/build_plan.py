@@ -74,6 +74,14 @@ def SP(func: str, note: str = "") -> dict:
     return s
 
 
+def p70_pin(n: int) -> dict:
+    """合件夹具 FX-HSG-P-70 的两个涨销（工序 2030、3070、3080 共用）：问渠 fixture_pair 写“间隙按 0.003–0.004 计”，X1 给圆柱涨销、X2 给削边涨销。"""
+    x = (0.003, 0.004)[n - 1]
+    return {"diametral_clearance_mm": {"min": 0.0, "max": x},
+            "note": ("液压圆柱涨销" if n == 1 else "液压削边涨销") + f"；问渠按间隙算（X{n} = {x}），原注“产品样本量级”，没附样本",
+            "source": SP("fixture_pair", f"locating.X{n}")}
+
+
 # ---------------------------------------------------------------- 特性号映射（经 B1a 零件要求的出处）
 _MAP: dict = {}
 
@@ -405,9 +413,9 @@ def lower_ops() -> list[dict]:
     l30 = op(k, 30, "machining", [{
         "id": "S1",
         "locating": [loc("L1", "plane", ["l:bottom"], 3, S(k, 30, what="locate 第 1 条"), "machined"),
-                     loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 30, what="locate 第 2 条（圆柱涨销）"),
+                     loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 30, what="locate 第 2 条（圆柱涨销）"), element=p70_pin(1),
                          note="哪个孔装圆柱涨销照问渠 g5_precision.py LOWER_PINS[0] = (−94.4, −30)"),
-                     loc("L3", "diamond_expanding_pin", ["l:proc#2"], 1, S(k, 30, what="locate 第 3 条（削边涨销）"))],
+                     loc("L3", "diamond_expanding_pin", ["l:proc#2"], 1, S(k, 30, what="locate 第 3 条（削边涨销）"), element=p70_pin(2))],
         "clamping": [clamp("4 个液压回转压板压在机座顶面四角（正对支承钉）", S(k, 30, what="clamping"), at=["l:top"])],
         "steps": [
             step(k, 30, 1, ["L1", "L2", "L3"], [("l:wall20", "finish")], chars(k, "C9"), orient=B(0, k, 30, 1)),
@@ -483,20 +491,20 @@ def pair_ops() -> list[dict]:
         "locating": [
             loc("L1", "plane", ["l:bottom"], 3, S(k, 70, what="locate 第 1 条"), "machined",
                 note="底面 A 放在 4 个支承钉上（问渠 g5_precision.py fixture_pair）"),
-            loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 70, what="locate 第 2 条（圆柱涨销）"),
+            loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 70, what="locate 第 2 条（圆柱涨销）"), element=p70_pin(1),
                 note="哪个孔装圆柱涨销照问渠 g5_precision.py LOWER_PINS[0] = (−94.4, −30)"),
-            loc("L3", "diamond_expanding_pin", ["l:proc#2"], 1, S(k, 70, what="locate 第 3 条（削边涨销）")),
+            loc("L3", "diamond_expanding_pin", ["l:proc#2"], 1, S(k, 70, what="locate 第 3 条（削边涨销）"), element=p70_pin(2)),
             loc("L4", "probed", ["p:needle_lo", "p:needle_up"], 1, S(k, 70, 4), establishes="axis", directions=["y"],
                 measurements=[{"feature": "p:needle_lo", "points_mm": [[0, 0, 30]], "note": "下塞规，测 3 点定圆心；写的是圆心名义位置"},
                               {"feature": "p:needle_up", "points_mm": [[0, 0, 190]], "note": "上塞规，测 3 点定圆心；写的是圆心名义位置"}],
                 error_sources=[
-                    {"name": "下塞规在针杆孔里的定心（液压涨紧，零间隙）", "half_width_mm": 0.002, "kind": "random",
+                    {"name": "下塞规在针杆孔里的定心（液压涨紧，零间隙）", "half_width_mm": 0.002, "kind": "random", "applies_to": "p:needle_lo",
                      "source": S(k, 70, what="accuracy P1 第 1 项“各 ±0.002”")},
-                    {"name": "上塞规在针杆孔里的定心（液压涨紧，零间隙）", "half_width_mm": 0.002, "kind": "random",
+                    {"name": "上塞规在针杆孔里的定心（液压涨紧，零间隙）", "half_width_mm": 0.002, "kind": "random", "applies_to": "p:needle_up",
                      "source": S(k, 70, what="accuracy P1 第 1 项“各 ±0.002”")},
-                    {"name": "测头定下塞规圆心（3 点，单点重复性 1 μm，含测针偏置标定）", "half_width_mm": 0.0015, "kind": "random",
+                    {"name": "测头定下塞规圆心（3 点，单点重复性 1 μm，含测针偏置标定）", "half_width_mm": 0.0015, "kind": "random", "applies_to": "p:needle_lo",
                      "source": S(k, 70, what="accuracy P1 第 2 项“每个塞规 3 点定圆心 ±0.0015”")},
-                    {"name": "测头定上塞规圆心", "half_width_mm": 0.0015, "kind": "random",
+                    {"name": "测头定上塞规圆心", "half_width_mm": 0.0015, "kind": "random", "applies_to": "p:needle_up",
                      "source": S(k, 70, what="accuracy P1 第 2 项")}],
                 note="测出针杆轴线写进工件坐标系；旋梭轴孔、上轴两孔的 y 取这条轴线外推到 z −21.5、z 200 处的值（工序 content ②），所以只作用在 y")],
         "clamping": [clamp("4 个液压回转压板压在机座顶面四角，正对 4 个支承钉", S(k, 70, what="clamping"), at=["l:top"],
@@ -538,9 +546,9 @@ def pair_ops() -> list[dict]:
         "note": "原文“同工序 70 的夹具”：没写是不是不卸件接着工序 70（待定项 Q5）；这里按重新装夹写。原文工步 12“卸下后清洗，压 4 个碗形堵盖”不在装夹上，见工序说明",
         "locating": [
             loc("L1", "plane", ["l:bottom"], 3, S(k, 80, what="datum“下件底面 A、两工艺孔（一面两销）”"), "machined"),
-            loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 80, what="clamping“同工序 70”"),
+            loc("L2", "expanding_pin", ["l:proc#1"], 2, S(k, 80, what="clamping“同工序 70”"), element=p70_pin(1),
                 note="同工序 70 的夹具（圆柱涨销）"),
-            loc("L3", "diamond_expanding_pin", ["l:proc#2"], 1, S(k, 80, what="clamping“同工序 70”"))],
+            loc("L3", "diamond_expanding_pin", ["l:proc#2"], 1, S(k, 80, what="clamping“同工序 70”"), element=p70_pin(2))],
         "clamping": [clamp("同工序 70：4 个液压回转压板压在机座顶面四角", S(k, 80, what="clamping"), at=["l:top"])],
         "steps": [
             step(k, 80, 1, seven), step(k, 80, 2, seven, realizes=chars(k, "P20")), step(k, 80, 3, seven, realizes=chars(k, "P20")),
