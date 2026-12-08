@@ -666,11 +666,13 @@ _JOINT_HINTS = {"universal": "万向副：零件 i、j 各有一根十字轴，�
                 "point_on_line": "点在线上：零件 j 上的中心点始终在零件 i 上过中心点、方向为轴 i 的直线上",
                 "parallel_axes": "轴平行：零件 j 上的轴 i 方向始终和零件 i 上的平行（约束两个转动）",
                 "perpendicular_axes": "轴垂直：零件 i 上的轴 i 和零件 j 上的轴 j 始终垂直（约束一个转动）",
-                "orientation": "方向一致：零件 j 始终和零件 i 方向相同（约束三个转动，三个移动放开）；只要选两个零件，中心点只用来画符号"}
+                "orientation": "方向一致：零件 j 始终和零件 i 方向相同（约束三个转动，三个移动放开）；只要选两个零件，中心点只用来画符号",
+                "constant_velocity": "恒速副（等速万向节）：零件 i 的轴 i 和零件 j 的轴 j 是两根传动轴，交在中心点；不论两轴夹角多大，"
+                                     "两根轴转速始终相同（万向副只有两轴共线时才等速）；两轴夹角要小于 90°"}
 
 
 class JointDialog(_Form):
-    """加 / 改运动副（0.7.6，对标 Adams 1.4 Joint、1.5 Joint Primitives）：万向、平面和五种基本副（含方向一致，ADR-0195）。
+    """加 / 改运动副（0.7.6，对标 Adams 1.4 Joint、1.5 Joint Primitives）：万向、恒速（ADR-0198）、平面和五种基本副（含方向一致，ADR-0195）。
     两个零件、中心点、轴都是地面系、装配位置；在三维里先选的面 / 圆边 / 直边 / 顶点预先填好"""
 
     def __init__(self, parent, eid, parts, pre=None, editing=False):
@@ -739,7 +741,11 @@ class JointDialog(_Form):
             if math.hypot(*aj) < 1e-12:
                 raise ValueError("轴的方向不能是零向量")
             cos = sum(a * b for a, b in zip(ai, aj, strict=True)) / (math.hypot(*ai) * math.hypot(*aj))
-            if abs(cos) > 1e-6:
+            if k == "constant_velocity":                     # ADR-0198：两根传动轴，夹角小于 90°
+                if cos < 1e-6:
+                    raise ValueError(T("恒速副两根轴的夹角要小于 90°（现在 {:.4g}°）").format(
+                        math.degrees(math.acos(max(-1, min(1, cos))))))
+            elif abs(cos) > 1e-6:
                 raise ValueError(T("轴 i 和轴 j 要垂直（现在夹角 {:.4g}°）").format(math.degrees(math.acos(max(-1, min(1, cos))))))
             e["axis_i"], e["axis_j"] = ai, aj
         else:

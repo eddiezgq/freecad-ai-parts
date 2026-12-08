@@ -149,7 +149,8 @@ class Body:
 
 @dataclass
 class Row:
-    """一条约束方程。kind：sph（取第 k 个分量）、dot1、dot2、norm、rdrive、tdrive、couple（ADR-0144：Σ coef·广义坐标 − c）。"""
+    """一条约束方程。kind：sph（取第 k 个分量）、dot1、dot2、norm、rdrive、tdrive、couple（ADR-0144：Σ coef·广义坐标 − c）、
+    dotdiff（ADR-0198 恒速副：(a_i·a_j) − (b_i·b_j)）。"""
     kind: str
     i: int                         # 构件下标；−1 是地面
     j: int
@@ -159,6 +160,7 @@ class Row:
     s_j: np.ndarray | None = None
     k: int = 0
     b_i: np.ndarray | None = None  # 转动驱动用的第二个向量（g_i）
+    b_j: np.ndarray | None = None  # dotdiff：构件 j 上的第二个向量
     fn: object = None              # 驱动函数（射流，SI）
     c: float = 0.0                 # 常数项（移动驱动的初始距离）
     joint: str = ""
@@ -300,6 +302,9 @@ class System:
             th = row.fn(tj)
             c, s = _jcos(th), _jsin(th)
             return fj.dot(gi) * c - fj.dot(fi) * s
+        if k == "dotdiff":
+            return (self._vec(ps, row.i, row.a_i, ni).dot(self._vec(ps, row.j, row.a_j, nj))
+                    - self._vec(ps, row.i, row.b_i, ni).dot(self._vec(ps, row.j, row.b_j, nj)))
         if k == "couple":
             out = Jet(-row.c, 0.0, 0.0)
             for coef, crd in row.parts:
@@ -618,6 +623,13 @@ class System:
                 add_vec(n_, row.j, row.a_j, nj, c * gi - s_ * fi)
                 add_vec(n_, row.i, row.b_i, ni, c * fj)
                 add_vec(n_, row.i, row.a_i, ni, -s_ * fj)
+            elif k == "dotdiff":
+                ai, aj = wvec(row.i, row.a_i, ni), wvec(row.j, row.a_j, nj)
+                bi, bj = wvec(row.i, row.b_i, ni), wvec(row.j, row.b_j, nj)
+                add_vec(n_, row.i, row.a_i, ni, aj)
+                add_vec(n_, row.j, row.a_j, nj, ai)
+                add_vec(n_, row.i, row.b_i, ni, -bj)
+                add_vec(n_, row.j, row.b_j, nj, -bi)
             elif k == "couple":
                 for coef, crd in row.parts:
                     g = self._jac_rows(q, t, list(crd.rows))
@@ -1146,6 +1158,8 @@ def _derive(r, base):
         return None
     if r.kind == "rdrive":                               # Φ = cos θ (f_j·g_i) − sin θ (f_j·f_i)
         return (base, base + 1), [Row("dot1", r.i, r.j, a_i=r.b_i, a_j=r.a_j), Row("dot1", r.i, r.j, a_i=r.a_i, a_j=r.a_j)]
+    if r.kind == "dotdiff":                              # Φ = (a_i·a_j) − (b_i·b_j)
+        return (base, base + 1), [Row("dot1", r.i, r.j, a_i=r.a_i, a_j=r.a_j), Row("dot1", r.i, r.j, a_i=r.b_i, a_j=r.b_j)]
     if r.kind == "tdrive":                               # Φ = h_i·d − (s(t) + c)
         return (base,), [Row("dot2", r.i, r.j, a_i=r.a_i, s_i=r.s_i, s_j=r.s_j)]
     if r.kind == "couple":
@@ -1183,6 +1197,8 @@ def _derived_jet(r, idx, vv, tj):
         return _vj(vv, idx[0]) * _jcos(th) - _vj(vv, idx[1]) * _jsin(th)
     if r.kind == "tdrive":
         return _vj(vv, idx[0]) - (r.fn(tj) + r.c)
+    if r.kind == "dotdiff":
+        return _vj(vv, idx[0]) - _vj(vv, idx[1])
     out = Jet(-r.c, 0.0, 0.0)
     for (coef, crd), ids in zip(r.parts, idx, strict=True):
         j_ = _coord_jet(crd, ids, vv)
@@ -1196,6 +1212,8 @@ def _derived_grad(r, idx, vv, Jv, t):
         return math.cos(th) * Jv[idx[0]] - math.sin(th) * Jv[idx[1]]
     if r.kind == "tdrive":
         return Jv[idx[0]].copy()
+    if r.kind == "dotdiff":
+        return Jv[idx[0]] - Jv[idx[1]]
     g = np.zeros(Jv.shape[1])
     for (coef, crd), ids in zip(r.parts, idx, strict=True):
         if crd.kind == "trans":

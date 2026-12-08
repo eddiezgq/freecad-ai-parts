@@ -27,11 +27,12 @@ KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque
 KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副",
               "torque": "力矩", "rotational_spring_damper": "扭簧", "bushing": "衬套"}
 # 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
-# ADR-0195（0.7.6 第六节）：方向一致 orientation——不要轴
-JOINT_TYPES = ["universal", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes", "orientation"]
+# ADR-0195（0.7.6 第六节）：方向一致 orientation——不要轴；ADR-0198（第八节）：恒速副 constant_velocity——两根轴是两根传动轴
+JOINT_TYPES = ["universal", "constant_velocity", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes",
+               "orientation"]
 JOINT_LABEL = {"universal": "万向副", "planar": "平面副", "point_on_plane": "点在面上", "point_on_line": "点在线上",
-               "parallel_axes": "轴平行", "perpendicular_axes": "轴垂直", "orientation": "方向一致"}
-TWO_AXES = ("universal", "perpendicular_axes")         # 这两种要 axis_i、axis_j；方向一致不要轴；其余要 axis
+               "parallel_axes": "轴平行", "perpendicular_axes": "轴垂直", "orientation": "方向一致", "constant_velocity": "恒速副"}
+TWO_AXES = ("universal", "perpendicular_axes", "constant_velocity")   # 这三种要 axis_i、axis_j；方向一致不要轴；其余要 axis
 NO_AXIS = ("orientation",)
 FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "Damping", "FreeLength", "Preload"),
           "force": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
@@ -346,6 +347,14 @@ def joint_symbol(jtype, p, ai, aj, s):
         ex, ey, ez = App.Vector(1, 0, 0), App.Vector(0, 1, 0), App.Vector(0, 0, 1)
         q = p + (ex + ey + ez) * (0.15 * s)
         return [("i", [p, p + e * s]) for e in (ex, ey, ez)] + [("j", [q, q + e * (0.6 * s)]) for e in (ex, ey, ez)]
+    if jtype == "constant_velocity":                      # 两根传动轴（i 侧向后、j 侧向前）交在一个球上（ADR-0198）
+        aj = App.Vector(*aj)
+        aj.normalize()
+        r = 0.25 * s
+        ring = lambda u, v: [p + (u * math.cos(t) + v * math.sin(t)) * r for t in (k * math.pi / 8 for k in range(17))]
+        u, v = perp(ai)
+        return [("i", [p - ai * r, p - ai * (1.5 * s)]), ("j", [p + aj * r, p + aj * (1.5 * s)]),
+                ("i", ring(u, v)), ("j", ring(u, ai)), ("j", ring(v, ai))]
     if jtype == "perpendicular_axes":
         aj = App.Vector(*aj)
         aj.normalize()
