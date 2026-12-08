@@ -33,7 +33,7 @@ def build(plan: dict, reqs: dict) -> dict:
         "plan_content_sha256": content_sha256(plan),
         "requirements_content_sha256": {w: content_sha256(d) for w, d in sorted(reqs.items())},
         "rule": "ΔD ≤ T/3 通过、T/3 < ΔD ≤ T 提醒、ΔD > T 不通过（极值法，ADR-0164 第 13.2.1 节第 2 条）；概率法只作参考；"
-                "机床、刀具、热漂移、分度、夹具对机床的误差不是定位误差，不算",
+                "机床、刀具、热漂移、分度、夹紧变形、夹具对机床的误差不是定位误差，不算",
         "status": rep.status,
         "counts": rep.counts(),
         "missing": [{"what": k, "chars": v} for k, v in lack.items()],

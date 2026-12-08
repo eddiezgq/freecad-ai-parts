@@ -424,6 +424,16 @@ def test_probe_rotation_direction_unknown():
     assert r.status == UNKNOWN and any("转动" in m for m in r.missing)
 
 
+def test_probe_axis_parallel_to_target_is_unknown():
+    """被加工的孔与测出的轴线平行：沿轴线外推到哪里不定，判不了"""
+    plan, reqs = _mini(H3_TO_B, [_base(), _probe()], ["h3"], datums=("L1", "L4"))
+    reqs["w"]["features"][2]["faces"][0].update(axis_dir=[0, 0, 1])
+    reqs["w"]["datums"].append({"label": "H", "feature": "h3"})
+    reqs["w"]["datum_systems"].append({"id": "DS-H3", "refs": ["H"]})
+    r = evaluate(plan, reqs).rows[0]
+    assert r.status == UNKNOWN
+
+
 def test_general_tolerance_realized_is_unknown():
     char = {"id": "C1", "type": "general_tolerance", "standard": "ISO 2768-mK"}
     plan, reqs = _mini(char, [_base()], ["h3"], datums=("L1",))
