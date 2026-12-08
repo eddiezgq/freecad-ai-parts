@@ -629,7 +629,12 @@
             },
             "minItems": 3,
             "maxItems": 3,
-            "description": "宽度公差带的方向（ADR-0199）：两平行面之间的距离沿这个方向量，模型坐标系里的方向向量（不必是单位长度，不能是零向量）。图样上是指引线箭头的方向；两个互相垂直的方向各要一个公差框格，就写两条特性。只用于宽度带（zone 不写或写 width）；被测要素是平面时方向就是它的法向、可以不写，被测要素是轴线时必须写，没写的校验判不出（unknown）"
+            "description": "宽度公差带的方向（ADR-0199）：两平行面之间的距离沿这个方向量，模型坐标系里的方向向量（不必是单位长度；零向量不收）。图样上是指引线箭头的方向或方向要素框格指的方向；两个互相垂直的方向各要一个公差框格，就写两条特性。只用于宽度带（zone 不写或写 width）；轮廓度、跳动、平面度、圆度、圆柱度不写；被测要素是平面时方向就是它的法向、可以不写，被测要素是轴线时必须写，没写的校验判不出（unknown）",
+            "not": {
+              "items": {
+                "const": 0
+              }
+            }
           },
           "projected_length_mm": {
             "type": "number",
@@ -1153,7 +1158,11 @@
                   "enum": [
                     "flatness",
                     "circularity",
-                    "cylindricity"
+                    "cylindricity",
+                    "profile_line",
+                    "profile_surface",
+                    "circular_runout",
+                    "total_runout"
                   ]
                 }
               },
