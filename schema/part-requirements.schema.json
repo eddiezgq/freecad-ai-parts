@@ -622,6 +622,15 @@
             ],
             "description": "公差带形状：两平行线/面之间（width）、圆柱 Ø（diameter）、球 SØ（sphere）；缺省为 width"
           },
+          "zone_direction": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "宽度公差带的方向（ADR-0199）：两平行面之间的距离沿这个方向量，模型坐标系里的方向向量（不必是单位长度，不能是零向量）。图样上是指引线箭头的方向；两个互相垂直的方向各要一个公差框格，就写两条特性。只用于宽度带（zone 不写或写 width）；被测要素是平面时方向就是它的法向、可以不写，被测要素是轴线时必须写，没写的校验判不出（unknown）"
+          },
           "projected_length_mm": {
             "type": "number",
             "exclusiveMinimum": 0,
@@ -1083,6 +1092,11 @@
                     "required": [
                       "datum_system"
                     ]
+                  },
+                  {
+                    "required": [
+                      "zone_direction"
+                    ]
                   }
                 ]
               }
@@ -1114,6 +1128,43 @@
                       "size_kind"
                     ]
                   }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "zone_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "zone": {
+                  "const": "width"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "symbol": {
+                  "enum": [
+                    "flatness",
+                    "circularity",
+                    "cylindricity"
+                  ]
+                }
+              },
+              "required": [
+                "symbol"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "zone_direction"
                 ]
               }
             }

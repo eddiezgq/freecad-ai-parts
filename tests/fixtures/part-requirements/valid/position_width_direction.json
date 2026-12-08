@@ -1,0 +1,262 @@
+{
+ "instance": {
+  "format": "part-requirements/1",
+  "part": {
+   "name": "样例块（schema 测试用，非真实零件）",
+   "revision": "A",
+   "step_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "units": "mm",
+  "features": [
+   {
+    "id": "F-bottom",
+    "name": "底面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       -1
+      ],
+      "point": [
+       0,
+       0,
+       0
+      ],
+      "center": [
+       50,
+       40,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F-bore",
+    "name": "主孔",
+    "kind": "hole",
+    "faces": [
+     {
+      "surface": "cylinder",
+      "axis_point": [
+       50,
+       40,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "radius_mm": 10,
+      "center": [
+       50,
+       40,
+       15
+      ]
+     }
+    ],
+    "measured": {
+     "diameter_mm": 20
+    }
+   },
+   {
+    "id": "F-top",
+    "name": "顶面",
+    "kind": "plane",
+    "faces": [
+     {
+      "surface": "plane",
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "point": [
+       0,
+       0,
+       30
+      ],
+      "center": [
+       50,
+       40,
+       30
+      ],
+      "area_mm2": 7686
+     }
+    ]
+   },
+   {
+    "id": "F-cham",
+    "name": "孔口锥面",
+    "kind": "other",
+    "faces": [
+     {
+      "surface": "cone",
+      "axis_point": [
+       50,
+       40,
+       0
+      ],
+      "axis_dir": [
+       0,
+       0,
+       1
+      ],
+      "half_angle_deg": 45,
+      "center": [
+       50,
+       40,
+       29.7
+      ]
+     }
+    ]
+   }
+  ],
+  "characteristics": [
+   {
+    "id": "C3",
+    "balloon": 3,
+    "type": "geometric",
+    "features": [
+     "F-top"
+    ],
+    "symbol": "flatness",
+    "tolerance_mm": 0.03,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C5",
+    "balloon": 5,
+    "type": "roughness",
+    "features": [
+     "F-bore"
+    ],
+    "ra_um": 1.6,
+    "roughness_rule": "16%",
+    "cutoff_mm": 0.8,
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C10",
+    "balloon": 10,
+    "type": "geometric",
+    "features": [
+     "F-bore"
+    ],
+    "symbol": "position",
+    "tolerance_mm": 0.2,
+    "zone": "width",
+    "zone_direction": [
+     1,
+     0,
+     0
+    ],
+    "datum_system": "DS-A",
+    "basic": {
+     "point_mm": [
+      50,
+      40,
+      0
+     ],
+     "direction": [
+      0,
+      0,
+      1
+     ]
+    },
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C11",
+    "balloon": 11,
+    "type": "geometric",
+    "features": [
+     "F-bore"
+    ],
+    "symbol": "position",
+    "tolerance_mm": 0.2,
+    "zone": "width",
+    "zone_direction": [
+     0,
+     1,
+     0
+    ],
+    "datum_system": "DS-A",
+    "basic": {
+     "point_mm": [
+      50,
+      40,
+      0
+     ],
+     "direction": [
+      0,
+      0,
+      1
+     ]
+    },
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   },
+   {
+    "id": "C12",
+    "balloon": 12,
+    "type": "geometric",
+    "features": [
+     "F-bore"
+    ],
+    "symbol": "position",
+    "tolerance_mm": 0.2,
+    "zone_direction": [
+     1,
+     1,
+     0
+    ],
+    "datum_system": "DS-A",
+    "basic": {
+     "point_mm": [
+      50,
+      40,
+      0
+     ],
+     "direction": [
+      0,
+      0,
+      1
+     ]
+    },
+    "source": {
+     "kind": "person",
+     "ref": "样例"
+    }
+   }
+  ],
+  "datums": [
+   {
+    "label": "A",
+    "feature": "F-bottom"
+   }
+  ],
+  "datum_systems": [
+   {
+    "id": "DS-A",
+    "refs": [
+     "A"
+    ]
+   }
+  ]
+ }
+}
