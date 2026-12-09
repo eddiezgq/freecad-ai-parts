@@ -104,6 +104,7 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
 
 # Step 3: results
 
+- **Errors and dead points**: when the analysis fails (locked mechanism, cannot assemble, integration failure part way, friction self-locking) or a kinematic run passes a dead point, a list opens with the time of each entry. Click an entry to select the joints and parts involved in the model tree (parts turn red until the list is closed) and move the animation to that moment. After a failure part way, the results up to that moment are given as usual and the check "the analysis reached the requested time" fails.
 - **Trust checks**: constraint residual, degrees of freedom, energy conservation (without dissipation), work–energy balance (with drives or external forces: change in kinetic energy = work of external forces and drives), stability (for linearization), each pass / fail / not judged.
   "Not judged" does not mean failed: the item cannot be checked for this model. For example, with friction or with coupler efficiency losses the program does not compute the work lost separately, so the work–energy balance is "not judged", with the reason in brackets.
 - **Curves**: drive torques, joint reaction forces and moments, part positions, measures, contact forces, kinetic energy; pick from the list.
@@ -156,6 +157,10 @@ When two joints move in a fixed ratio, you do not need tooth geometry: add one l
 - For lead screws use a **screw joint** (`type: "screw"`, `lead_mm`, positive for right-hand). With `thread_friction` (friction coefficient, thread angle, pitch diameter) the program computes forward and back-drive efficiencies from the inclined-plane formula; back-drive ≤ 0 is again self-locking.
 
 After a run the status area has one line per coupler, e.g. "Coupler w: forward efficiency 0.479, back-drive efficiency -0.0635 — self-locking (the load cannot back-drive it)".
+
+FreeCAD gear joints in an assembly (fixed-axis trains): the mesh force is added to the bearing reactions of both shafts — tangential force = torque ÷ pitch radius, radial force = tangential force × tan(pressure angle), pushing the gears apart. Enter the pressure angle in the "Pressure angle °" column of the transmission table; empty means the standard 20° for spur gears, and it is saved in the file. The curves include each mesh's tangential and radial force.
+
+FreeCAD rack-and-pinion joints (RackPinion) in an assembly become couplers automatically: the pinion must be carried by exactly one revolute joint and the rack by exactly one slider; put the rack-side joint frame on the rack pitch line and enter the pitch radius as the distance. Which way the rack moves follows from rolling without slip (rack speed = angular speed × pitch radius, direction set by which side of the pinion the rack is on), not from which part was picked first.
 
 | Example (measured, WenQuest CAD 0.7) | Result |
 | --- | --- |

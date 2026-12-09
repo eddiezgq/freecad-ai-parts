@@ -160,9 +160,14 @@ def test_screw_joint_maps_lead():
     assert j["type"] == "screw" and j["lead_mm"] == 5 and j["axis"] == [0, 0, 1]
 
 
-def test_gear_mesh_forces_load_the_bearings():
+@pytest.mark.parametrize("alpha", [20.0, 0.0, 25.0])
+def test_gear_mesh_forces_load_the_bearings(alpha):
     """0.7.1：传动比约束只传转矩；齿轮的啮合切向力 = 转矩 / 节圆半径，由轴承承受（对标 Adams 齿轮副）。
-    两级减速 6:1、输出 10 N·m：输出齿轮 10/0.030 = 333.33 N，第一级 (10/6)/0.010 = 166.67 N；不计重力时输出轴承径向力 = 333.33 N"""
+    两级减速 6:1、输出 10 N·m：输出齿轮 10/0.030 = 333.33 N，第一级 (10/6)/0.010 = 166.67 N。
+    0.7.6 第十节（对标 Adams 1.6）：径向力 F_r = F_t·tan α 把两个齿轮推开（缺省 α = 20°，α = 0 就是原来只算切向力）。
+    齿轮中心都在 x 轴上（u = +x）：输出轴承径向力 = √(333.33² + (333.33·tan α)²) = 333.33 / cos α"""
+    import math
+
     from analysis.mbd.dae.run import run_model
 
     meshes = []
@@ -174,16 +179,22 @@ def test_gear_mesh_forces_load_the_bearings():
     model["analysis"] = {"type": "kinematic", "end_time_s": 0.02, "output_steps": 20}
     data, _ = run_model(model)
     before = np.linalg.norm(data["joints"]["RC"]["force_n"][10])
-    msgs = A.mesh_forces(model, data, meshes)
+    pa = None if alpha == 20.0 else {"G1": alpha, "G2": alpha}             # 20° 走缺省
+    msgs = A.mesh_forces(model, data, meshes, pa)
     gm = data["gear_meshes"]
-    assert gm["G2"]["tangential_n"][10] == pytest.approx(10 / 0.030, rel=1e-6)
-    assert gm["G1"]["tangential_n"][10] == pytest.approx(10 / 6 / 0.010, rel=1e-6)
+    ta = math.tan(math.radians(alpha))
+    ft2, ft1 = 10 / 0.030, 10 / 6 / 0.010
+    assert gm["G2"]["tangential_n"][10] == pytest.approx(ft2, rel=1e-6)
+    assert gm["G1"]["tangential_n"][10] == pytest.approx(ft1, rel=1e-6)
+    assert gm["G2"]["radial_n"][10] == pytest.approx(ft2 * ta, rel=1e-6, abs=1e-9)
+    assert gm["G2"]["pressure_angle_deg"] == alpha
     assert np.allclose(gm["G1"]["force_on_a_n"][10], -np.asarray(gm["G1"]["force_on_b_n"][10]))      # 无损：作用力与反作用力
     assert before == pytest.approx(0, abs=1e-6)                                                       # 原来轴承上没有齿轮力
     fc = np.asarray(data["joints"]["RC"]["force_n"][10])
-    assert np.linalg.norm(fc[:2]) == pytest.approx(10 / 0.030, rel=1e-6)                              # 径向（xy 平面）= 啮合力
-    # 中间轴：输入小齿轮在它左边推（主动力），它的小齿轮在右边带输出轴（阻力）；B 顺时针转，左边点速度 +y、右边点 −y，
-    # 主动力沿 +y、阻力沿 +y，两个力同向相加：166.67 + 333.33 = 500 N
+    assert np.linalg.norm(fc[:2]) == pytest.approx(ft2 / math.cos(math.radians(alpha)), rel=1e-6)     # 切向 + 径向
+    assert fc[0] == pytest.approx(-ft2 * ta, abs=1e-6)                                                # C 被推向 +x，轴承拉回 −x
+    # 中间轴：切向两个力同向相加 166.67 + 333.33 = 500 N（沿 y）；径向：第一级把 B 推向 +x（166.67·tan α），
+    # 第二级 B 是主动轮、被推向 −x（333.33·tan α），合起来 −166.67·tan α
     fb = np.asarray(data["joints"]["RB"]["force_n"][10])
-    assert np.linalg.norm(fb[:2]) == pytest.approx(10 / 0.030 + 10 / 6 / 0.010, rel=1e-6)
-    assert any("啮合切向力" in m for m in msgs)
+    assert np.linalg.norm(fb[:2]) == pytest.approx(math.hypot(ft1 + ft2, (ft2 - ft1) * ta), rel=1e-6)
+    assert any("啮合力" in m and f"tan {alpha:g}°" in m for m in msgs)
