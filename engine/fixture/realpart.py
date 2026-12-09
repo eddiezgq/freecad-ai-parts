@@ -1,0 +1,541 @@
+"""M1（ADR-0164 第 14 节）：真实零件、一道工序的装夹 → 组合夹具拼装 → 工艺可行性五项。纯函数：不联网、不调 AI、不读文件。
+
+输入：
+- 零件几何（`tools/fixture_m1/extract_part.py` 从 STEP 读出：面摘要、平面轮廓与内孔、“只多不少”的外包长方体组、包围盒）；
+- 这道工序的装夹（`process-plan/1` 里的一个装夹：定位方式与定位特征、夹紧部位、各工步做出的特征）与特征定义
+  （零件要求、工序数据里的辅助特征，按几何条件找面）；
+- 作业设置（人给的数：定位点离面边的余量、压紧点数、刀具半径……都带出处）；底板、元件、库存。
+
+做法：
+1. 定位特征 → 模型上的平面；按 3-2-1 在面上取点（三点面积最大、两点相距最远、一点离边最远，离边不小于余量）；
+2. 零件转到“第一基准面朝下、第二基准面朝 −y”（与第 5 步相同），外包长方体在基准平面处截平（基准面是零件在该方向的最外面时）；
+3. 夹紧部位的面转完要朝上、不是这次要加工的面，才交给拼装搜索当压紧区域；做出的面上方（含刀具半径）设为禁区，元件不许进；
+4. 拼装搜索（第 4a 节）、F1/F2/F4/F5 与给了数据时的 F3、F8、F9；
+5. 汇成可行性五项：装得上、夹得住、刀够得着不碰、变形可接受、库里的件够不够拼。缺数据判 unknown，不猜。
+
+一面两销（销对零件工艺孔）在 M1b 做；这里遇到判 unknown 并写明。
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+
+from engine.fixture import assemble as A
+from engine.fixture import plan as P
+from engine.partreq.faces import ModelFace, find
+from engine.result import FAIL, NA, PASS, UNKNOWN, WARN, CheckResult, Finding, worst
+from engine.workholding.faces import Face, _axes, _edge_distance, _inside, check_placement
+from engine.workholding.linalg import add, dot, scale
+
+PLANE_LOCATING = {"point_supports", "plane"}
+PIN_LOCATING = {"round_pin", "diamond_pin", "expanding_pin", "diamond_expanding_pin"}
+DOF_POINTS = {3: 3, 2: 2, 1: 1}
+GRID_DIVISIONS = 60          # 取点时面内网格：沿长边分这么多格（只影响取点的细度，不影响判定）
+KEEP_UP_MM = 1000.0          # 加工面上方禁区的高度：刀具从上面来，面上方整段都不许有元件（几何约定，不是工程数值）
+EPS = 1e-6
+
+ITEMS = ("装得上", "夹得住", "刀够得着不碰", "变形可接受", "库里的件够不够拼")
+
+
+# ---------------------------------------------------------------- 输入
+@dataclass
+class Geometry:
+    name: str
+    faces: list[dict]                       # 面摘要（含平面的 outline、holes），下标 = 面序号
+    boxes: list[A.Box]
+    bbox: tuple[tuple[float, float, float], tuple[float, float, float]]
+    step_sha256: str = ""
+
+    @staticmethod
+    def from_dict(d: Mapping, name: str = "") -> Geometry:
+        boxes = [A.Box(tuple(map(float, b[0])), tuple(map(float, b[1]))) for b in d["cover"]["boxes"]]
+        bb = d["bbox_mm"]
+        return Geometry(name or d.get("step", ""), list(d["faces"]), boxes, (tuple(map(float, bb[0])), tuple(map(float, bb[1]))),
+                        d.get("step_sha256", ""))
+
+    def model_faces(self) -> list[ModelFace]:
+        return [ModelFace.from_dict(f) for f in self.faces]
+
+
+@dataclass
+class Job:
+    """人给的数（都要写出处，读进来时由调用者核对）"""
+
+    edge_margin_mm: float | None = None             # 定位点离面边的余量（取点、F2 用）
+    clamp_margin_mm: float | None = None            # 压紧点离压紧面边的余量
+    clamp_count: int | None = None                  # 一共几个压紧点（按压紧面的面积分）
+    tool_radius_mm: dict[str, float] = field(default_factory=dict)   # 做出的特征 → 刀具半径（加工面上方禁区外扩）
+    slide_mm: float = 0.0
+
+
+@dataclass
+class Result:
+    setup: str
+    datums: list[tuple[str, int]] = field(default_factory=list)     # (定位特征, 面序号)
+    points: list[tuple[str, tuple]] = field(default_factory=list)   # (点名, 零件坐标)
+    clamp_faces: list[int] = field(default_factory=list)
+    machined: list[int] = field(default_factory=list)
+    rotation: tuple | None = None
+    assembly: A.Assembly | None = None
+    checks: dict[str, CheckResult] = field(default_factory=dict)
+    items: dict[str, CheckResult] = field(default_factory=dict)      # 可行性五项
+    notes: list[str] = field(default_factory=list)
+    part_boxes: list[A.Box] = field(default_factory=list)            # 转完的外包长方体（装得上、显示用）
+    keepout: list[A.Box] = field(default_factory=list)               # 加工面上方的禁区（转完的零件坐标）
+
+    def summary(self) -> dict[str, str]:
+        return {k: r.status for k, r in self.items.items()}
+
+
+# ---------------------------------------------------------------- 面
+def to_face(d: Mapping, machined: bool = False) -> Face:
+    return Face.make(f"F{d['index']}", d["point"], d["normal"], d["outline"], d.get("holes", ()), machined)
+
+
+def feature_faces(fdef: Mapping, mfaces: Sequence[ModelFace]) -> tuple[list[int], list[str]]:
+    """特征定义（零件要求或工序数据里的辅助特征）→ 模型面序号；每个选择条件要正好对上一个面"""
+    got, why = [], []
+    for i, sel in enumerate(fdef.get("faces", [])):
+        m = find(sel, mfaces)
+        if len(m) == 1:
+            got.append(m[0].index)
+        else:
+            why.append(f"特征 {fdef['id']} 第 {i + 1} 个面在模型上{'找不到' if not m else f'对上 {len(m)} 个'}")
+    return got, why
+
+
+def _hull(pts):
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+
+    def cross2(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross2(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross2(up[-2], up[-1], p) <= 0:
+            up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+def candidate_points(face: Face, margin: float) -> list[tuple[float, float]]:
+    """面内离外轮廓、内孔都不小于 margin 的网格点（面内二维坐标）"""
+    u, v = _axes(face.normal)
+    flat = lambda p: (dot(tuple(p[k] - face.origin[k] for k in range(3)), u),
+                      dot(tuple(p[k] - face.origin[k] for k in range(3)), v))
+    outer = [flat(p) for p in face.outline]
+    holes = [[flat(p) for p in h] for h in face.holes]
+    xs, ys = [p[0] for p in outer], [p[1] for p in outer]
+    step = max(max(xs) - min(xs), max(ys) - min(ys)) / GRID_DIVISIONS
+    out = []
+    nx, ny = int((max(xs) - min(xs)) / step) + 1, int((max(ys) - min(ys)) / step) + 1
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            q = (min(xs) + i * step, min(ys) + j * step)
+            if not _inside(q, outer) or _edge_distance(q, outer) < margin:
+                continue
+            if any(_inside(q, h) or _edge_distance(q, h) < margin for h in holes):
+                continue
+            out.append(q)
+    return out
+
+
+def to_3d(face: Face, q) -> tuple[float, float, float]:
+    u, v = _axes(face.normal)
+    return tuple(round(x, 6) + 0.0 for x in add(add(face.origin, scale(u, q[0])), scale(v, q[1])))
+
+
+def pick(face: Face, n: int, margin: float, along=None) -> list[tuple[float, float, float]] | None:
+    """3 点：围成的三角形面积最大；2 点：沿 along（第二基准面上取第一基准面的面内方向）拉得最开、两点高低差最小；
+    1 点：离边最远。面上放不下返回 None"""
+    cand = candidate_points(face, margin)
+    if len(cand) < n:
+        return None
+    if n == 1:
+        u, v = _axes(face.normal)
+        outer = [(dot(tuple(p[k] - face.origin[k] for k in range(3)), u), dot(tuple(p[k] - face.origin[k] for k in range(3)), v))
+                 for p in face.outline]
+        best = max(cand, key=lambda q: (_edge_distance(q, outer), -q[0], -q[1]))
+        return [to_3d(face, best)]
+    h = _hull(cand)
+    if n == 2:
+        if along is None:
+            a, b = max(itertools.combinations(h, 2), key=lambda ab: math.dist(*ab))
+            return [to_3d(face, a), to_3d(face, b)]
+        u, v = _axes(face.normal)
+        d = (dot(along, u), dot(along, v))
+        dn = math.hypot(*d)
+        d = (d[0] / dn, d[1] / dn)
+        w = (-d[1], d[0])
+        proj = lambda q, e: q[0] * e[0] + q[1] * e[1]
+        span = max(proj(q, d) for q in cand) - min(proj(q, d) for q in cand)
+        # 拉开距离在最大值的 98% 以内的点对里取两点高低差（垂直于 along）最小的
+        best = None
+        lo_s = min(cand, key=lambda q: proj(q, d))
+        pairs = [(a, b) for a in cand for b in cand if proj(b, d) - proj(a, d) >= 0.98 * span]
+        for a, b in pairs or [(lo_s, max(cand, key=lambda q: proj(q, d)))]:
+            k = (abs(proj(a, w) - proj(b, w)), -(proj(b, d) - proj(a, d)))
+            if best is None or k < best[0]:
+                best = (k, a, b)
+        return [to_3d(face, best[1]), to_3d(face, best[2])]
+
+    def area(t):
+        (x1, y1), (x2, y2), (x3, y3) = t
+        return abs((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) / 2
+    t = max(itertools.combinations(h, 3), key=area)
+    if area(t) <= EPS:
+        return None
+    return [to_3d(face, q) for q in t]
+
+
+# ---------------------------------------------------------------- 主流程
+def _clip(boxes: Sequence[A.Box], axis: int, at: float, upper: bool) -> list[A.Box]:
+    """基准面是零件在该方向的最外面时，外包长方体在它所在平面截平：零件没有东西在它外面，定位元件正好贴着它。
+    upper：基准面朝正方向（在最大处）"""
+    out = []
+    for b in boxes:
+        lo, hi = list(b.lo), list(b.hi)
+        if upper:
+            hi[axis] = min(hi[axis], at)
+        else:
+            lo[axis] = max(lo[axis], at)
+        if lo[axis] < hi[axis] - EPS:
+            out.append(A.Box(tuple(lo), tuple(hi)))
+    return out
+
+
+def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, plates: Sequence[Mapping],
+        stock: Mapping[str, int], comps: Mapping[str, Mapping], settings: P.Settings | None = None) -> Result:
+    """一道工序的一次装夹：取点、转向、拼装、校核、可行性五项。settings 给了 F3、F8、F9 要的数（摩擦、载荷、材料）时一并算"""
+    settings = settings or P.Settings()
+    res = Result(setup.get("id", ""))
+    st = CheckResult("结构")
+    res.checks["结构"] = st
+    mfaces = geom.model_faces()
+
+    def faces_of(ref: str) -> list[int]:
+        fid = ref.split(":", 1)[-1].split("#")[0]
+        if fid not in feats:
+            st.findings.append(Finding(UNKNOWN, f"特征 {ref} 没有定义"))
+            return []
+        got, why = feature_faces(feats[fid], mfaces)
+        st.findings += [Finding(UNKNOWN, w) for w in why]
+        if "#" in ref:
+            k = int(ref.split("#")[1]) - 1
+            return [got[k]] if 0 <= k < len(got) else []
+        return got
+
+    # 1. 定位
+    locs = setup.get("locating", [])
+    pins = [x for x in locs if x["method"] in PIN_LOCATING]
+    planes = [x for x in locs if x["method"] in PLANE_LOCATING]
+    others = [x for x in locs if x not in pins and x not in planes]
+    if pins:
+        st.findings.append(Finding(UNKNOWN, f"一面两销（{'、'.join(x['id'] for x in pins)}）：拼装搜索还不会摆定位销，M1b 做"))
+    if others:
+        st.findings.append(Finding(UNKNOWN, f"定位方式 {'、'.join(x['method'] for x in others)} 这一版不拼（M1 只做平面、支承点）"))
+    if pins or others or len(planes) != 3 or sorted(x.get("dof", 0) for x in planes) != [1, 2, 3]:
+        if not pins and not others:
+            st.findings.append(Finding(UNKNOWN, "M1 只拼 3-2-1：三个平面定位，自由度 3、2、1"))
+        return _report(res, settings)
+    planes.sort(key=lambda x: -x["dof"])
+    datum_faces: list[Face] = []
+    for x in planes:
+        idx = [i for ref in x["features"] for i in faces_of(ref)]
+        if len(idx) != 1 or geom.faces[idx[0]]["surface"] != "plane" or "outline" not in geom.faces[idx[0]]:
+            st.findings.append(Finding(UNKNOWN, f"定位 {x['id']}（{'、'.join(x['features'])}）要正好是一个平面，模型上是 {len(idx)} 个面"))
+            continue
+        res.datums.append((x["id"], idx[0]))
+        datum_faces.append(to_face(geom.faces[idx[0]]))
+    if len(datum_faces) != 3:
+        return _report(res, settings)
+
+    # 2. 做出的面、夹紧部位
+    made: dict[int, str] = {}
+    for stp in setup.get("steps", []):
+        for p in stp.get("produces", []):
+            for i in faces_of(p["feature"]):
+                made[i] = p["feature"]
+    res.machined = sorted(made)
+    clamp_idx: list[int] = []
+    for c in setup.get("clamping", []):
+        for ref in c.get("at", []):
+            clamp_idx += faces_of(ref)
+    res.clamp_faces = clamp_idx
+
+    # 3. 取点
+    margin = job.edge_margin_mm
+    if margin is None:
+        st.findings.append(Finding(UNKNOWN, "定位点离面边的余量没给，取不了点"))
+        return _report(res, settings)
+    cpoints: list[P.CandPoint] = []
+    for (lid, _), f, x in zip(res.datums, datum_faces, planes, strict=True):
+        along = None
+        if x["dof"] == 2:                               # 第二基准面：两点沿第一基准面的面内方向拉开
+            n1 = datum_faces[0].normal
+            along = (n1[1] * f.normal[2] - n1[2] * f.normal[1], n1[2] * f.normal[0] - n1[0] * f.normal[2],
+                     n1[0] * f.normal[1] - n1[1] * f.normal[0])
+        pts = pick(f, DOF_POINTS[x["dof"]], margin, along)
+        if pts is None:
+            st.findings.append(Finding(FAIL, f"定位 {lid}：面 {f.id} 上放不下 {DOF_POINTS[x['dof']]} 个离边 ≥ {margin:g} mm 的点"))
+            continue
+        for k, p in enumerate(pts):
+            cpoints.append(P.CandPoint(f"{lid}.{k + 1}", f.id, p))
+    if st.status == FAIL:
+        return _report(res, settings)
+    res.points = [(p.name, p.point) for p in cpoints]
+
+    # 4. 转向
+    m = P._orientation(datum_faces[0].normal, datum_faces[1].normal)
+    if m is None:
+        st.findings.append(Finding(FAIL, "第一、第二基准面要互相垂直，且都垂直于坐标轴（拼装搜索只会底面支承、侧面挡块）"))
+        return _report(res, settings)
+    res.rotation = m
+    pf = [to_face(f, i in made) for i, f in enumerate(geom.faces) if f["surface"] == "plane" and "outline" in f]
+    lo, hi = geom.bbox
+    corners = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    part = P.PartDef(geom.name, [A.Box(lo, hi)], pf)
+    cand = P.Candidate("工序装夹", tuple(f.id for f in datum_faces), cpoints, datum_faces[0].id, 1)
+    _, tfaces, tpts = P._transform(part, cand, m)
+    off = tuple(-min(P._apply(m, c)[k] for c in corners) for k in range(3))
+
+    def T(v):
+        r = P._apply(m, v)
+        return tuple(round(r[k] + off[k], 9) + 0.0 for k in range(3))
+    boxes = []
+    for b in geom.boxes:
+        a, c = T(b.lo), T(b.hi)
+        boxes.append(A.Box(tuple(min(a[k], c[k]) for k in range(3)), tuple(max(a[k], c[k]) for k in range(3))))
+    by = {f.id: f for f in tfaces}
+    tdatum = [by[f.id] for f in datum_faces]
+    if abs(tdatum[2].normal[1]) > EPS or abs(tdatum[2].normal[2]) > EPS:
+        st.findings.append(Finding(FAIL, "第三基准面要与第一、第二基准面都垂直"))
+        return _report(res, settings)
+    tc = [T(c) for c in corners]
+    ext = (tuple(min(c[k] for c in tc) for k in range(3)), tuple(max(c[k] for c in tc) for k in range(3)))
+    for f in tdatum:
+        ax = max(range(3), key=lambda k: abs(f.normal[k]))
+        upper = f.normal[ax] > 0
+        at = ext[1][ax] if upper else ext[0][ax]
+        if abs(f.origin[ax] - at) > 1e-3:
+            res.notes.append(f"基准面 {f.id} 不是零件在该方向的最外面（差 {abs(f.origin[ax] - at):.3f} mm），外包长方体没在它那里截平")
+        else:
+            boxes = _clip(boxes, ax, at, upper)
+    st.findings.append(Finding(PASS, f"定位面对上模型：{'、'.join(f'{lid} = {fid}' for lid, fid in ((x[0], f'F{x[1]}') for x in res.datums))}；"
+                                     f"按 3-2-1 取点 {len(cpoints)} 个（离边 ≥ {margin:g} mm）"))
+
+    # 5. 压紧区域、加工禁区
+    zones: list[A.ClampZone] = []
+    clamp_ok: list[Face] = []
+    for i in clamp_idx:
+        f = by.get(f"F{i}")
+        if f is None:
+            st.findings.append(Finding(UNKNOWN, f"夹紧部位 F{i} 不是平面，拼装搜索只会从上往下压平面"))
+        elif f.machined:
+            st.findings.append(Finding(FAIL, f"夹紧部位 F{i} 是这次要加工的面"))
+        elif f.normal != (0.0, 0.0, 1.0):
+            st.findings.append(Finding(FAIL, f"夹紧部位 F{i} 转完朝 {_dir(f.normal)}，不朝上：压板从上往下压不到它，"
+                                             "压了也是把零件推离定位面"))
+        else:
+            clamp_ok.append(f)
+    if not clamp_idx:
+        st.findings.append(Finding(UNKNOWN, "工序数据没写夹紧部位（at）"))
+    if not clamp_ok:
+        # 写的夹紧部位用不了：找有没有别的朝上、不加工、上方没有零件挡着的面，只报出来，不替人改工艺
+        alt = []
+        for f in tfaces:
+            if f.normal != (0.0, 0.0, 1.0) or f.machined or f.id in {g.id for g in tdatum}:
+                continue
+            xs, ys = [q[0] for q in f.outline], [q[1] for q in f.outline]
+            z = f.origin[2]
+            if any(b.lo[2] >= z + 1.0 and b.lo[0] < max(xs) and b.hi[0] > min(xs) and b.lo[1] < max(ys) and b.hi[1] > min(ys)
+                   for b in boxes):
+                continue
+            if job.clamp_margin_mm is not None and not candidate_points(f, job.clamp_margin_mm):
+                continue                                 # 放不下一个离边不小于余量的压紧点
+            alt.append((round(_poly_area(f)), f.id))
+        alt.sort(reverse=True)
+        if alt:
+            st.findings.append(Finding(WARN, "朝上、不加工、上方没有零件挡着的面（可以考虑改压这里，要人定）："
+                                             + "、".join(f"{i}（{a} mm²）" for a, i in alt[:6])))
+        else:
+            st.findings.append(Finding(FAIL, "转完以后没有朝上、不加工、上方又没有零件挡着的平面：从上往下压的压板压不了这个零件，"
+                                             "要改夹紧方式（如侧压推向定位面，或改定位让压紧面朝上）"))
+    keep: list[A.Box] = []
+    for i, ref in sorted(made.items()):
+        f = by.get(f"F{i}")
+        r = job.tool_radius_mm.get(ref)
+        fd = geom.faces[i]
+        if f is not None:
+            pts = [q for q in f.outline]
+            up = f.normal
+        elif fd.get("axis_dir"):
+            a = P._apply(m, fd["axis_dir"])
+            up = a if a[2] >= 0 else tuple(-x for x in a)
+            c = T(fd["center"])
+            rr = float(fd.get("radius_mm") or 0.0)
+            pts = [(c[0] - rr, c[1] - rr, c[2]), (c[0] + rr, c[1] + rr, c[2])]
+        else:
+            continue
+        if abs(up[2] - 1.0) > EPS:
+            res.notes.append(f"做出的面 F{i}（{ref}）转完朝 {_dir(up)}：立式加工中心主轴竖直，够不着")
+            continue
+        if r is None:
+            res.notes.append(f"做出的面 F{i}（{ref}）的刀具半径没给：上方禁区没往外扩")
+            r = 0.0
+        x0, x1 = min(q[0] for q in pts) - r, max(q[0] for q in pts) + r
+        y0, y1 = min(q[1] for q in pts) - r, max(q[1] for q in pts) + r
+        z0 = max(q[2] for q in pts)
+        keep.append(A.Box((x0, y0, z0), (x1, y1, z0 + KEEP_UP_MM)))
+    if clamp_ok:
+        if job.clamp_count is None or job.clamp_margin_mm is None:
+            st.findings.append(Finding(UNKNOWN, "压紧点数或压紧点离边余量没给，拼不了压紧"))
+        else:
+            areas = [_poly_area(f) for f in clamp_ok]
+            counts = _split(job.clamp_count, areas)
+            for f, n in zip(clamp_ok, counts, strict=True):
+                if n:
+                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], n,
+                                             job.clamp_margin_mm))
+    kinds = {_kind(c) for c in comps.values() if stock.get(c["id"], 0) > 0}
+    need = [("底面支承（支承块、垫块、可调支承）", {*A.RIGID, "adjustable_support"}), ("侧面挡块（挡块、定位板）", set(A.SIDE))]
+    if zones:
+        need.append(("压紧件（压板、快速夹钳、液压 / 气动压紧）", set(A.CLAMPS)))
+    lack = [t for t, ks in need if not kinds & ks]
+    if lack:
+        st.findings.append(Finding(FAIL, f"元件库里没有{'、'.join(lack)}：拼不出（M3 扩充元件库）"))
+    lps = [A.LocPoint(p.name, p.point, tuple(-x for x in by[p.face].normal), job.slide_mm) for p in tpts]
+    prob = A.Problem(A.Part(geom.name, boxes), lps, zones, dict(stock), dict(comps), keepout=keep)
+    res.assembly = A.search(plates, prob)
+    rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
+                    settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
+                    settings.stiffness_spread, settings.rigid_workpiece)
+    res.checks.update(rest)
+    from engine.workholding.contacts import Contact
+    contacts = [Contact.make(p.name, p.point, tuple(-x for x in by[p.face].normal), p.face) for p in tpts]
+    res.checks["F2"] = check_placement(contacts, tfaces, margin)
+    res.part_boxes = boxes
+    res.keepout = keep
+    return _report(res, settings)
+
+
+def _kind(comp: Mapping) -> str | None:
+    pv = comp.get("params", {}).get("element_kind")
+    return pv.get("value") if isinstance(pv, Mapping) else None
+
+
+def _dir(n) -> str:
+    names = {(0, 0, 1): "上", (0, 0, -1): "下", (1, 0, 0): "+x", (-1, 0, 0): "−x", (0, 1, 0): "+y", (0, -1, 0): "−y"}
+    return names.get(tuple(round(x) for x in n), str(tuple(round(x, 3) for x in n)))
+
+
+def _poly_area(f: Face) -> float:
+    q = [(p[0], p[1]) for p in f.outline]
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1], strict=True))) / 2
+
+
+def _split(n: int, areas: Sequence[float]) -> list[int]:
+    """n 个压紧点按面积分到各面（最大余数法），每面至少一个、只要 n 够"""
+    if not areas:
+        return []
+    tot = sum(areas)
+    raw = [n * a / tot for a in areas]
+    out = [max(1, int(x)) if n >= len(areas) else int(x) for x in raw]
+    floor = 1 if n >= len(areas) else 0
+    while sum(out) > n:
+        k = max((i for i in range(len(out)) if out[i] > floor), key=lambda i: out[i] - raw[i])
+        out[k] -= 1
+    while sum(out) < n:
+        k = max(range(len(out)), key=lambda i: raw[i] - out[i])
+        out[k] += 1
+    return out
+
+
+def _lift_blocked(res: Result) -> list[str]:
+    """零件竖直往上取得出来：除压紧件外，没有元件在零件某部分的正上方"""
+    a = res.assembly
+    if a is None or a.status != "ok" or a.pose is None:
+        return []
+    rot, tx, ty, tz = a.pose
+    pb = [A.Box(A._pose_point(b.lo, rot, (tx, ty, tz)), A._pose_point(b.hi, rot, (tx, ty, tz))) for b in res.part_boxes]
+    pb = [A.Box(tuple(min(b.lo[k], b.hi[k]) for k in range(3)), tuple(max(b.lo[k], b.hi[k]) for k in range(3))) for b in pb]
+    out = []
+    for c in a.columns:
+        for pl in c.parts:
+            if pl.elem.kind in A.CLAMPS:
+                continue
+            for eb in pl.solid():
+                for b in pb:
+                    if (eb.lo[2] >= b.hi[2] - EPS and eb.lo[0] < b.hi[0] and eb.hi[0] > b.lo[0]
+                            and eb.lo[1] < b.hi[1] and eb.hi[1] > b.lo[1]):
+                        out.append(f"{pl.elem.kind}（{c.target}）在零件上方，挡住竖直取件")
+                        break
+    return list(dict.fromkeys(out))
+
+
+def _report(res: Result, settings: P.Settings) -> Result:
+    c = res.checks
+    st = c["结构"]
+
+    def item(name: str, parts: Sequence[str], extra: Sequence[Finding] = ()) -> CheckResult:
+        r = CheckResult(name)
+        for k in parts:
+            if k in c:
+                for f in c[k].findings:
+                    r.findings.append(Finding(f.status, f"{k}：{f.message}"))
+                if not c[k].findings and c[k].reason:
+                    r.findings.append(Finding(NA, f"{k}：{c[k].reason}"))
+        r.findings += list(extra)
+        if not r.findings:
+            r.findings.append(Finding(UNKNOWN, "没有算（前面的步骤没走到）"))
+        return r
+
+    built = res.assembly is not None and res.assembly.status == "ok"
+    lift = [Finding(FAIL, x) for x in _lift_blocked(res)] if built else []
+    if built and not lift:
+        lift.append(Finding(PASS, "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"))
+    if not built:
+        lift.append(Finding(UNKNOWN, "夹具没拼出来，装不装得上判不了"))
+    struct = [f for f in st.findings if not _about_clamp(f.message) and "元件库里没有" not in f.message]
+    res.items["装得上"] = item("装得上", ["F1", "F2"], [*struct, *lift])
+    hold = []
+    clamp_fail = [f for f in st.findings if _about_clamp(f.message)]
+    hold += clamp_fail
+    if built and not any(col.press for col in res.assembly.columns):
+        hold.append(Finding(FAIL, "拼出来的夹具没有压紧件：零件只靠重力放在支承上，夹不住"))
+    if "F3" not in c:
+        hold.append(Finding(UNKNOWN, "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"))
+    res.items["夹得住"] = item("夹得住", ["F3", "F8 条件", "F8 自锁", "气液压"], hold)
+    reach = [Finding(FAIL, n) for n in res.notes if "够不着" in n]
+    reach += [Finding(UNKNOWN, n) for n in res.notes if "刀具半径没给" in n]
+    if built and res.keepout:
+        reach.append(Finding(PASS, f"这次要加工的面上方（外扩刀具半径）{len(res.keepout)} 个禁区里没有元件（拼装时就排除了）"))
+    r4 = item("刀够得着不碰", ["F4"], reach)
+    r4.findings = [f for f in r4.findings if not (f.status == UNKNOWN and "刀具扫掠区没查" in f.message and res.keepout)]
+    r4.findings.append(Finding(UNKNOWN, "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"))
+    res.items["刀够得着不碰"] = r4
+    res.items["变形可接受"] = item("变形可接受", ["F9 受力"], [] if "F9 受力" in c else
+                                 [Finding(UNKNOWN, "F9 没算：缺材料、接触刚度或切削力")])
+    res.items["库里的件够不够拼"] = item("库里的件够不够拼", ["F5"], [f for f in st.findings if "元件库里没有" in f.message])
+    for k in ITEMS:
+        res.items[k].findings = list({(f.status, f.message): f for f in res.items[k].findings}.values())
+    return res
+
+
+def _about_clamp(m: str) -> bool:
+    return any(w in m for w in ("夹紧部位", "压紧", "压板", "改压"))
+
+
+def verdict(res: Result) -> str:
+    return worst([r.status for r in res.items.values()]) if res.items else UNKNOWN
+
+
+__all__ = ["ITEMS", "WARN", "Geometry", "Job", "Result", "candidate_points", "feature_faces", "pick", "run", "verdict"]

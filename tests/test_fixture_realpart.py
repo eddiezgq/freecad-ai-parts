@@ -1,0 +1,122 @@
+"""M1（ADR-0164 第 14 节）：真实零件上拼组合夹具、工艺可行性五项。不读 STEP、不用 FreeCAD（零件几何是 extract_part.py 存下的 json）。"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from engine.fixture import realpart as R
+from engine.result import FAIL, PASS, UNKNOWN, WARN
+from engine.workholding.faces import Face
+from tools.fixture_m1 import run_job as J
+
+ROOT = Path(__file__).resolve().parents[1]
+JOB = ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10.json"
+REC = ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10_result.json"
+
+
+def rect(L=100.0, W=60.0, hole=None):
+    """z = 0 上朝下的矩形面（法向 −z），可带一个矩形内孔"""
+    holes = [hole] if hole else []
+    return Face.make("R", (0, 0, 0), (0, 0, -1), [(0, 0, 0), (L, 0, 0), (L, W, 0), (0, W, 0)], holes)
+
+
+def tri_area(p):
+    (x1, y1, _), (x2, y2, _), (x3, y3, _) = p
+    return abs((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) / 2
+
+
+def test_three_points_span_the_face_inside_margin():
+    """离边 5 mm 的可用区是 90 × 50，最大三角形 = 一半 = 2250（网格取点，允许 2% 的网格误差）"""
+    f = rect()
+    p = R.pick(f, 3, 5.0)
+    assert all(5.0 - 1e-6 <= q[0] <= 95.0 + 1e-6 and 5.0 - 1e-6 <= q[1] <= 55.0 + 1e-6 for q in p)
+    assert tri_area(p) >= 0.98 * 2250
+
+
+def test_points_avoid_holes_and_small_faces_give_none():
+    f = rect(hole=[(30, 10, 0), (70, 10, 0), (70, 50, 0), (30, 50, 0)])
+    for q in R.pick(f, 3, 5.0):
+        assert not (25 < q[0] < 75 and 5 < q[1] < 55)            # 离内孔也不小于 5
+    assert R.pick(rect(8, 8), 1, 5.0) is None                     # 8 × 8 的面放不下离边 5 的点
+
+
+def test_two_points_spread_along_given_direction_at_same_height():
+    f = Face.make("S", (0, 0, 0), (0, -1, 0), [(0, 0, 0), (200, 0, 0), (200, 0, 50), (0, 0, 50)])
+    a, b = R.pick(f, 2, 5.0, along=(1, 0, 0))
+    assert abs(a[2] - b[2]) < 1e-6 and abs(a[0] - b[0]) >= 0.98 * 190
+
+
+def test_one_point_is_farthest_from_edges():
+    (q,) = R.pick(rect(100, 60), 1, 5.0)
+    assert q[1] == pytest.approx(30, abs=1.0)
+
+
+@pytest.mark.parametrize("n,areas,want", [(4, [1, 1], [2, 2]), (4, [3, 1], [3, 1]), (1, [1, 1], [1, 0]), (3, [5, 1, 1], [1, 1, 1])])
+def test_clamp_points_split_by_area(n, areas, want):
+    assert R._split(n, areas) == want
+
+
+@pytest.fixture(scope="module")
+def housing():
+    return J.run(JOB)
+
+
+def test_record_matches_rebuild(housing):
+    assert json.loads(REC.read_text(encoding="utf-8")) == json.loads(json.dumps(housing, ensure_ascii=False)), "重跑 run_job.py"
+
+
+def test_housing_op10_datums_and_points(housing):
+    r = housing["runs"]["test"]
+    assert r["datums"] == [["L1", "F276"], ["L2", "F277"], ["L3", "F41"]]      # 顶面铸面、前侧面、左端面
+    pts = dict(r["points"])
+    assert len(pts) == 6 and all(p[2] == 0.0 for k, p in pts.items() if k.startswith("L1"))
+    assert pts["L2.1"][2] == pts["L2.2"][2] and pts["L2.1"][1] == pts["L2.2"][1] == -62.0
+    assert r["machined"] == sorted(r["machined"]) and "F278" in r["machined"]   # 底面 A
+
+
+def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
+    """问渠写“压板压在底边法兰上”：工件倒放后法兰上面朝下，从上往下压不到——夹得住不通过；只报可考虑的面，不替人改"""
+    r = housing["runs"]["test"]
+    assert r["assembly"]["status"] == "ok" and "norelem" in r["assembly"]["plate"]
+    it = r["items"]
+    assert it["装得上"]["status"] == PASS and it["库里的件够不够拼"]["status"] == PASS
+    hold = it["夹得住"]["findings"]
+    assert [s for s, m in hold if "F108" in m and "不朝上" in m] == [FAIL]
+    assert any(s == WARN and "F80" in m and "F73" in m for s, m in hold)
+    assert any(s == FAIL and "没有压紧件" in m for s, m in hold)
+    assert it["刀够得着不碰"]["status"] == UNKNOWN
+    assert any(s == PASS and "3 个禁区" in m for s, m in it["刀够得着不碰"]["findings"])
+    assert r["verdict"] == FAIL
+
+
+def test_real_library_lacks_supports_and_stops(housing):
+    r = housing["runs"]["real"]
+    lib = r["items"]["库里的件够不够拼"]["findings"]
+    assert any(s == FAIL and "底面支承" in m and "侧面挡块" in m for s, m in lib)
+
+
+def test_keepout_covers_machined_face_plus_tool_radius(housing):
+    """底面 A 转完在最上面（z = 62），禁区外扩面铣刀半径 50"""
+    ko = housing["runs"]["test"]["keepout"]
+    big = max(ko, key=lambda b: (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]))
+    assert big[0][2] == pytest.approx(62.0) and big[0][0] == pytest.approx(-50.0)
+
+
+def test_missing_margin_is_unknown_not_pass():
+    _, geom, setup, feats, rj = J.load(JOB)
+    rj.edge_margin_mm = None
+    _, stock, comps, _ = J.D.load_stock(ROOT / "examples" / "fixtures" / "stock.json")
+    plates, _ = J.real_library()
+    res = R.run(geom, setup, feats, rj, plates, stock, comps)
+    assert res.assembly is None and res.items["装得上"].status == UNKNOWN and R.verdict(res) in (UNKNOWN, FAIL)
+
+
+def test_pins_are_left_for_m1b():
+    _, geom, _, feats, rj = J.load(JOB)
+    plan = json.loads((ROOT / "examples" / "process" / "wqls_hsg_plan.json").read_text(encoding="utf-8"))
+    s20 = next(s for o in plan["operations"] if o["seq"] == 2020 for s in o["setups"])
+    _, stock, comps, _ = J.D.load_stock(ROOT / "examples" / "fixtures" / "stock.json")
+    plates, _ = J.real_library()
+    res = R.run(geom, s20, feats, rj, plates, stock, comps)
+    assert res.assembly is None and any("M1b" in f.message for f in res.items["装得上"].findings)
