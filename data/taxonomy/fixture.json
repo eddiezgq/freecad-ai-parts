@@ -128,6 +128,17 @@
           }
         },
         {
+          "id": "fx_rest_pad",
+          "name": "支承钉",
+          "name_en": "Rest pads and positioning feet",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "rest_pad"
+            }
+          }
+        },
+        {
           "id": "fx_hydraulic_work_support",
           "name": "液压支撑",
           "name_en": "Hydraulic work supports",
