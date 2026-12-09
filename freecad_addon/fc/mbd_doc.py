@@ -90,6 +90,8 @@ class StudyProxy:
         _add(obj, "App::PropertyFileIncluded", "Runs", "历次计算结果（曲线，gzip JSON）", hidden=True)
         # 轨迹线（0.7.4，对标 Adams 3.4）：[{id, part 或 marker, local（零件坐标 mm）}]
         _add(obj, "App::PropertyString", "Traces", "轨迹线（JSON）", "[]", hidden=True)
+        # 导入的曲线（0.7.6，对标 Adams 1.16 样条 / 数据表）：mbd-model/1 的 splines 条目，函数里写 SPLINE(id, x)
+        _add(obj, "App::PropertyString", "Curves", "导入的曲线（JSON：mbd-model/1 的 splines）", "[]", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -736,6 +738,80 @@ def load_runs(study) -> list:
             return MR.loads(f.read())
     except OSError:
         return []
+
+
+# ---------------------------------------------------------------- 导入的曲线（对标 Adams 1.16）
+CURVE_METHODS = ("cubic", "akima", "linear")
+
+
+class CurveError(ValueError):
+    pass
+
+
+def read_curve_csv(path) -> tuple[list, list, list]:
+    """读两列数表（CSV / 制表符 / 分号 / 空格分隔，UTF-8 或带 BOM）：开头不是数的行当表头跳过，空行跳过；
+    返回 (x, y, 表头)。x 要严格递增、至少 2 个点，不对就报错并说是第几行"""
+    import re
+    from pathlib import Path
+
+    raw = Path(path).read_bytes()
+    for enc in ("utf-8-sig", "gbk"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise CurveError(T("曲线文件不是 UTF-8 或 GBK 编码"))
+    xs, ys, head = [], [], []
+    for n, line in enumerate(text.splitlines(), start=1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        cells = [c for c in re.split(r"[,;\t ]+", line) if c]
+        try:
+            vals = [float(c) for c in cells[:2]]
+        except ValueError:
+            if xs:
+                raise CurveError(T("曲线文件第 {} 行不是两个数：{}").format(n, line[:60])) from None
+            head = cells[:2]
+            continue
+        if len(vals) < 2:
+            raise CurveError(T("曲线文件第 {} 行只有一个数：{}").format(n, line[:60]))
+        if xs and vals[0] <= xs[-1]:
+            raise CurveError(T("曲线文件第 {} 行：x = {:g} 没有比上一行大（x 要严格递增）").format(n, vals[0]))
+        xs.append(vals[0])
+        ys.append(vals[1])
+    if len(xs) < 2:
+        raise CurveError(T("曲线文件里至少要有 2 个点"))
+    return xs, ys, head
+
+
+def curves(study) -> list:
+    return _js(study, "Curves", []) if study is not None else []
+
+
+def set_curve(study, cid, x, y, method="cubic", source="") -> dict:
+    """加一条曲线（同名就替换）；cid 要能当函数里的名字（字母开头，字母、数字、下划线）"""
+    import re
+
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", cid or ""):
+        raise CurveError(T("曲线名要字母开头，只用字母、数字、下划线：{}").format(cid))
+    if method not in CURVE_METHODS:
+        raise CurveError(T("插值方法要是 cubic、akima、linear 之一"))
+    c = {"id": cid, "x": [float(v) for v in x], "y": [float(v) for v in y], "method": method}
+    if source:
+        c["source"] = str(source)[:500]
+    cs = [o for o in curves(study) if o["id"] != cid] + [c]
+    study.Curves = json.dumps(cs, ensure_ascii=False)
+    return c
+
+
+def remove_curve(study, cid) -> bool:
+    cs = curves(study)
+    keep = [o for o in cs if o["id"] != cid]
+    study.Curves = json.dumps(keep, ensure_ascii=False)
+    return len(keep) != len(cs)
 
 
 def settings(study) -> dict:

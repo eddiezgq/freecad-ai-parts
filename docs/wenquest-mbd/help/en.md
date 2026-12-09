@@ -90,7 +90,8 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
    - Add joint…: universal, constant velocity (a CV joint: equal speeds even when the shafts are at an angle), planar, point-on-plane, point-on-line, parallel axes, perpendicular axes, orientation (the two parts always keep the same orientation; only the three translations are free);
    - Add spring…, Add torsion spring… (on a revolute joint, stiffness N·m/°), Add bushing… (stiffness, damping and preload in six directions);
    - Add force…, Add torque…: magnitude can be a function; with "Direction rotates with the part" the direction turns with the loaded part;
-   - Add measure… (distance between two points), Add contact… (solid contact between two parts).
+   - Add measure… (distance between two points), Add contact… (solid contact between two parts);
+   - Import curve…: reads a two-column table (CSV, x then y, header allowed; joined by cubic spline, Akima or straight lines) into the file; in drive and force functions write `SPLINE(name, time)` (for example a measured force–time curve) or `SPLINE(name, measure)`.
 3. **Analysis**:
    - kinematic: with given drives, positions, velocities, the drive torques and the joint reactions (the drives must use up all degrees of freedom);
    - dynamic: free motion under gravity and force elements, or partly driven;

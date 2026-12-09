@@ -234,11 +234,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props = QtWidgets.QPushButton("零件属性…")
         self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
+        self.import_curve_btn = QtWidgets.QPushButton("导入曲线…")
+        self.import_curve_btn.setToolTip("读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；"
+                                         "驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
         for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
-                  self.part_props, self.del_elem):
+                  self.part_props, self.import_curve_btn, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
+        self.curve_label = QtWidgets.QLabel("")
+        self.curve_label.setWordWrap(True)
+        l2.addWidget(self.curve_label)
         form = QtWidgets.QFormLayout()
         self.gravity = QtWidgets.QComboBox()
         for k, label in ST.GRAVITY_DIRS:
@@ -445,6 +451,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_joint.clicked.connect(lambda *_: self._add_joint())
         self.part_props.clicked.connect(lambda *_: self._part_props())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
+        self.import_curve_btn.clicked.connect(lambda *_: self.import_curve())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.check_btn.clicked.connect(lambda *_: self.check_model())
         self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
@@ -523,7 +530,74 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.csv_btn.setEnabled(True)
             self._draw()
         self._fill_elements()
+        self._fill_curve_label()
         return ok
+
+    # ------------------------------------------------ 导入的曲线（对标 Adams 1.16）
+    def _fill_curve_label(self):
+        from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.gui import mbd_elements as ME
+
+        cs = MD.curves(self.study)
+        ME.set_curves(cs)
+        self.curve_label.setText(T("导入的曲线：") + "；".join(
+            T("{}（{} 个点，x {:g} … {:g}，{}）").format(c["id"], len(c["x"]), c["x"][0], c["x"][-1], c.get("method", "cubic"))
+            for c in cs) if cs else "")
+
+    def import_curve(self, path=None, cid=None, method=None) -> bool:
+        """读两列数表存进文档（ADR 不需要：mbd-model/1 早有 splines）；不给参数时弹文件框、问名字和插值方法"""
+        import re
+        from pathlib import Path
+
+        from freecad_addon.fc import mbd_doc as MD
+
+        if self.assembly is None:
+            self.status.setText(T("先点“用当前文档的装配体”"))
+            return False
+        if path is None:
+            path, _ = QtWidgets.QFileDialog.getOpenFileName(self, T("导入曲线"), "", T("数表 (*.csv *.txt *.tsv)"))
+            if not path:
+                return False
+        try:
+            x, y, head = MD.read_curve_csv(path)
+        except (OSError, MD.CurveError) as exc:
+            self.status.setText(str(exc))
+            return False
+        if cid is None:
+            guess = re.sub(r"[^A-Za-z0-9_]", "_", Path(path).stem)
+            guess = guess if re.match(r"[A-Za-z]", guess) else "curve_" + guess
+            cid, ok = QtWidgets.QInputDialog.getText(self, T("导入曲线"), T("曲线名（函数里写 SPLINE(名, x)）"), text=guess[:64])
+            if not ok:
+                return False
+            labels = [T("三次样条（光滑，缺省）"), T("Akima（不过冲）"), T("折线（线性插值）")]
+            pick, ok = QtWidgets.QInputDialog.getItem(self, T("导入曲线"), T("点与点之间怎么连"), labels, 0, False)
+            if not ok:
+                return False
+            method = MD.CURVE_METHODS[labels.index(pick)]
+        from analysis.mbd.dae.expr import ExprError, Spline
+
+        try:
+            Spline(x, y, method or "cubic")
+        except (ExprError, ValueError) as exc:
+            self.status.setText(T("曲线建不起来：") + str(exc))
+            return False
+        self.study = MD.get_study(self.assembly)
+        src = Path(path).name + (f"（{' / '.join(head)}）" if head else "")
+        try:
+            c = MD.set_curve(self.study, cid.strip(), x, y, method or "cubic", src)
+        except MD.CurveError as exc:
+            self.status.setText(str(exc))
+            return False
+        self._fill_curve_label()
+        self.status.setText(T("导入曲线 {}：{} 个点，x 从 {:g} 到 {:g}").format(c["id"], len(x), x[0], x[-1]))
+        return True
+
+    def _add_curves(self, model):
+        from freecad_addon.fc import mbd_doc as MD
+
+        cs = MD.curves(self.study)
+        if cs:
+            model["splines"] = cs
 
     def _watch(self, doc):
         """模型树里删、改、停用了力元：面板表格跟着变"""
@@ -1552,6 +1626,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self._sync_elements()
             model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
                                      gravity_mm_s2=self.gravity_setting())
+            self._add_curves(model)
             for c in model.get("couplers", []):
                 c.update(effs.get(c["id"], {}))
             gone = ST.apply_frictions(model, self.frictions)
