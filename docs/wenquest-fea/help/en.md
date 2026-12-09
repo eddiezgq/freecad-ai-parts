@@ -112,6 +112,12 @@ Other checks:
 - **Harmonic response**: the peak stress amplitude over the whole model is computed at every frequency; the frequencies of the displacement peak and of the stress peak are reported separately (a small part vibrating locally moves little but is highly stressed, so the two often differ). The mode-truncation check compares stress as well as displacement.
 - **Transient heat**: the lowest and highest temperatures over the whole run must stay within the range of the initial and prescribed temperatures; going outside by more than 1 % of the temperature span (spurious cold or hot spots) is **unknown**. When the duration is very short for the mesh, fewer increments are used automatically.
 
+Some defaults (ADR-0208):
+
+- **Bonded connections**: the side with the finer mesh is used as the slave automatically (previously face a was always the slave, and a coarse slave gave wrong interface stresses).
+- **Bearing supports**: a cylindrical support that leaves the tangential direction free (used as a bearing) by default constrains only a ring 1 mm wide in the middle of the bearing seat, so the shaft can tilt slightly; write `band_mm: 0` to constrain the whole face. Modal results state how the supports were modelled and remind you when no added mass (pulleys, rotors) is included.
+- **Iterative solver**: when the model is too large for the direct solver, ITERATIVE SCALING is used (stresses within 1e-4 of the direct solver) instead of the less accurate ITERATIVE CHOLESKY.
+
 Temperatures and supports:
 
 - With a temperature load (or a thermo-mechanical run) the part temperature is compared with the material's melting point and the upper temperature its properties are valid for: at or above melting the run is **refused**; above the valid range it is **unknown** and no safety factor is given (properties are room-temperature values; strength loss and creep at high temperature are not included); a material without these two properties in the library is also **unknown** — nothing is guessed.
