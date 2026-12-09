@@ -33,12 +33,15 @@ KIND_TEXT = {
     "connection_plate": "连接板",
     "hydraulic_swing_clamp": "液压转角缸", "hydraulic_block_cylinder": "液压块式缸",
     "pneumatic_swing_clamp": "气动转角缸", "pneumatic_cylinder": "气动直压缸", "hydraulic_work_support": "液压支撑",
+    "rest_pad": "支承钉",
 }
-KINDS = tuple(KIND_TEXT)
+# 只从厂商目录入库、没有当场生成器的种类（ADR-0205）：拼装搜索认得，生成器不生成
+CATALOG_KINDS = ("rest_pad",)
+KINDS = tuple(k for k in KIND_TEXT if k not in CATALOG_KINDS)
 STACKABLE = ("support_block", "spacer", "connection_plate")          # mount + grid_top
 SINGLE = ("adjustable_support", "locating_pin_round", "locating_pin_diamond", "locating_plate", "v_block", "stop",
           "clamp_strap", "side_clamp", "toggle_clamp", "hydraulic_swing_clamp", "hydraulic_block_cylinder",
-          "pneumatic_swing_clamp", "pneumatic_cylinder", "hydraulic_work_support")    # 只有 mount
+          "pneumatic_swing_clamp", "pneumatic_cylinder", "hydraulic_work_support", "rest_pad")    # 只有 mount
 PIN_MOUNT = ("locating_pin_round", "locating_pin_diamond")
 MANUAL_CLAMPS = ("clamp_strap", "side_clamp", "toggle_clamp")
 SWING = ("hydraulic_swing_clamp", "pneumatic_swing_clamp")
@@ -614,7 +617,7 @@ def powered_parts(comp: Mapping, reach: float | None = None, press_z: float | No
 def solid(comp: Mapping) -> dict:
     """造实体用的描述：{"add": [...], "cut": [...]}，元素为 box（min_mm、size_mm）、cylinder（base_mm、dir、
     radius_mm、length_mm）、prism（在 y–z 面内的多边形 points_yz_mm，沿 x 从 x0_mm 拉伸 length_mm）。
-    外形按种类：板块类为长方体；V 形块减去 V 槽；定位销为圆柱（菱形销切去两侧，留圆弧带）；可调支承为圆柱。
+    外形按种类：板块类为长方体；V 形块减去 V 槽；定位销为圆柱（菱形销切去两侧，留圆弧带）；可调支承、支承钉为圆柱（支承钉直径取长、宽中小的，即六角对角，偏保守）。
     角铁、方箱按外形实体（不区分立板、底板和内腔），用于干涉判定时偏保守。孔网的孔只做显示（HOLE_SHOW_DEPTH）。"""
     kind = comp["params"]["element_kind"]["value"]
     L, W, H = (float(_p(comp, k)) for k in ("length_mm", "width_mm", "height_mm"))
@@ -632,7 +635,7 @@ def solid(comp: Mapping) -> dict:
                             "size_mm": [_r(d + 2.0), _r(d / 2 + 1.0 - b / 2), _r(H + 2.0)]})
     elif kind in ACTUATION:
         add += powered_parts(comp)
-    elif kind == "adjustable_support":
+    elif kind in ("adjustable_support", "rest_pad"):
         add.append({"shape": "cylinder", "base_mm": [0.0, 0.0, 0.0], "dir": [0.0, 0.0, 1.0],
                     "radius_mm": min(L, W) / 2, "length_mm": H})
     else:

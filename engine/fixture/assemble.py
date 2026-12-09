@@ -43,6 +43,7 @@ RIGID = ("support_block", "spacer")
 SIDE = ("stop", "locating_plate")
 CLAMPS = ("clamp_strap", "toggle_clamp", *POWERED_CLAMPS)
 WORK = ("hydraulic_work_support",)
+PAD = ("rest_pad",)       # 支承钉（ADR-0205）：固定高度，只能装在柱子最上面，顶面（端面）托零件
 ARM_STEP = 1.0             # 转角缸臂长的取样步长（mm）：每个位置取落进压紧区域的最短臂长
 
 
@@ -155,6 +156,9 @@ class Elem:
     caps: tuple = ()                                   # 带条件的能力（engine.fixture.conditions.Cap），F8 用
     lock: tuple = ()                                   # 自锁校核用的参数（楔角、偏心距、工作圆直径、最大升角、螺纹），F8 自锁用
     stiff: f9m.Stiff = f9m.NO_STIFF                    # F9 刚度用的参数（材料编号、接触面、样本刚度）
+    mount_thread: str | None = None                    # 外螺纹拧进螺纹孔装法（mount_kind = thread）的螺纹，ADR-0205
+    top_thread: str | None = None                      # 顶面孔网的螺纹（上面拧支承钉要对得上）
+    tighten: float | None = None                       # 最大拧紧力矩（N·m，厂商给的），写进拼装说明
 
     def g(self, name: str) -> float | None:
         return dict(self.shape).get(name)
@@ -188,13 +192,15 @@ class Elem:
 
 def elem_info(comp: Mapping) -> Elem:
     m = _port(comp, "mount")
+    m_spec = m["spec"]
     mo = m["frame"]["origin_mm"]
     raw = m["spec"]["positions_mm"]
     raw = raw.get("value") if isinstance(raw, Mapping) else raw
     pos = tuple((float(a), float(b)) for a, b in raw)
     g = _port(comp, "grid_top")
-    top = None
+    top = top_thread = None
     if g is not None:
+        top_thread = _spec_text(g["spec"], "thread")
         go = g["frame"]["origin_mm"]
         top = (float(go[0]), float(go[1]), int(nominal(g["spec"]["count_x"])), int(nominal(g["spec"]["count_y"])))
     shape = tuple((k, float(_num(comp, k))) for k in SHAPE_PARAMS if _num(comp, k) is not None and _num(comp, k) >= 0)
@@ -216,7 +222,14 @@ def elem_info(comp: Mapping) -> Elem:
                 _table(comp, "clamping_force_table"), _pair(comp, "operating_pressure_range_mpa"),
                 _table(comp, "support_load_table"),
                 shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts,
-                conditions.caps_of(comp), _lock_params(comp), f9m.stiff_of(comp))
+                conditions.caps_of(comp), _lock_params(comp), f9m.stiff_of(comp),
+                _spec_text(m_spec, "thread") if _spec_text(m_spec, "mount_kind") == "thread" else None, top_thread,
+                _num(comp, "max_tightening_torque_nm"))
+
+
+def _spec_text(spec: Mapping, name: str) -> str | None:
+    pv = spec.get(name)
+    return pv["value"] if isinstance(pv, Mapping) and isinstance(pv.get("value"), str) else None
 
 
 LOCK_PARAMS = ("wedge_angle_deg", "eccentricity_mm", "eccentric_diameter_mm", "rise_angle_deg", "thread")
@@ -391,8 +404,14 @@ def _place_on(lower: Placed, e: Elem):
 def _fits_top(lower: Elem, upper: Elem, pitch: tuple[float, float]) -> bool:
     if lower.top is None:
         return False
+    if upper.mount_thread is not None and (lower.top_thread is None or _norm_t(lower.top_thread) != _norm_t(upper.mount_thread)):
+        return False                                     # 拧进去的螺纹要和下面那件顶面孔网的螺纹一样（没写算不行）
     _, _, nx, ny = lower.top
     return all(round(px_ / pitch[0]) < nx and round(py_ / pitch[1]) < ny for px_, py_ in upper.mount_pos)
+
+
+def _norm_t(s: str) -> str:
+    return " ".join(str(s).split()).casefold()
 
 
 # ---------------------------------------------------------------- 搜索
@@ -474,11 +493,16 @@ def _on_plate(pl: Plate, b: Box) -> bool:
 
 
 def _top_contact(top: Placed, P) -> tuple[float, float, float]:
-    """支承点的实际接触点：顶面内离 P 最近的点（不落在边上）；可调支承的顶面是圆（直径取长、宽中小的）"""
+    """支承点的实际接触点：顶面内离 P 最近的点（不落在边上）；可调支承的顶面是圆（直径取长、宽中小的）；
+    支承钉的工作面是直径 contact_diameter_mm 的圆，凸面或没给直径时只认中心一点（ADR-0205）"""
     b = top.box()
-    if top.elem.kind == "adjustable_support":
+    if top.elem.kind in ("adjustable_support", *PAD):
         cx, cy = (b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2
-        r = min(top.elem.L, top.elem.W) / 2 - TOL
+        if top.elem.kind in PAD:
+            st = top.elem.stiff
+            r = 0.0 if st.shape == "spherical" or not st.diameter else max(st.diameter / 2 - TOL, 0.0)
+        else:
+            r = min(top.elem.L, top.elem.W) / 2 - TOL
         dx, dy = P[0] - cx, P[1] - cy
         d = math.hypot(dx, dy)
         k = 1.0 if d <= r else r / d
@@ -681,7 +705,7 @@ class _Search:
         for e in ok.values():
             if e.kind in CLAMPS and e.clamp_lack():
                 self.missing.append(f"{KIND_TEXT[e.kind]} {e.comp_id} 缺{'、'.join(e.clamp_lack())}，没用")
-        self.shapes: dict[str, list[Shape]] = {"rigid": [], "adjust": [], "side": [], "clamp": [], "work": []}
+        self.shapes: dict[str, list[Shape]] = {"rigid": [], "adjust": [], "pad": [], "side": [], "clamp": [], "work": []}
         for base in self.bases:
             for rot in ROTS:
                 if base:
@@ -689,7 +713,7 @@ class _Search:
                     if sh:
                         self.shapes["rigid"].append(replace(sh, height=sum(e.H for e in base[:-1])))
                 for e in ok.values():
-                    group = {"adjustable_support": "adjust", "stop": "side", "locating_plate": "side",
+                    group = {"adjustable_support": "adjust", "stop": "side", "locating_plate": "side", "rest_pad": "pad",
                              **dict.fromkeys(CLAMPS, "clamp"), **dict.fromkeys(WORK, "work")}.get(e.kind)
                     if group is None or (group == "clamp" and (e.clamp_lack() or (
                             prob.clamp_actuation is not None and e.actuation != prob.clamp_actuation))):
@@ -749,7 +773,7 @@ class _Search:
 
     def columns_for_support(self, name, P, slide=0.0):
         pl, out = self.plate, []
-        for sh in self.shapes["rigid"] + self.shapes["adjust"]:
+        for sh in self.shapes["rigid"] + self.shapes["adjust"] + self.shapes["pad"]:
             top = sh.top
             if top.elem.kind == "adjustable_support":
                 need = P[2] - sh.height
@@ -1050,7 +1074,8 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
 
 
 def _heights(s: _Search) -> str:
-    hs = [h for h in s.base_heights() if h > 0][:12]
+    pads = {round(sh.top.origin[2] + sh.top.elem.H, 6) for sh in s.shapes["pad"]}
+    hs = sorted({h for h in s.base_heights() if h > 0} | pads)[:12]
     return "、".join(f"{h:g}" for h in hs) or "没有"
 
 
@@ -1154,10 +1179,10 @@ def _height_check(s: _Search, prob: Problem, z0: float) -> dict[str, str]:
         if tuple(p.normal) != (0, 0, 1):
             continue
         need = p.point[2] + z0
-        ok = any(abs(sh.top.origin[2] + sh.top.elem.H - need) <= TOL for sh in s.shapes["rigid"]) or any(
+        ok = any(abs(sh.top.origin[2] + sh.top.elem.H - need) <= TOL for sh in s.shapes["rigid"] + s.shapes["pad"]) or any(
             sh.top.elem.adjust[0] - TOL <= need - sh.height <= sh.top.elem.adjust[1] + TOL for sh in s.shapes["adjust"])
         if not ok:
-            stuck[p.name] = f"叠不到 {need:.4g} mm（能叠的刚性高度：{_heights(s)}" + (
+            stuck[p.name] = f"叠不到 {need:.4g} mm（能叠的刚性高度，含支承钉：{_heights(s)}" + (
                 "；库里没有可调支承）" if not s.shapes["adjust"] else "；可调支承也调不到）")
     for z in prob.zones:
         zw = z.z + z0
@@ -1178,9 +1203,9 @@ def _spread(cols) -> float:
 
 
 def _heights_to_try(s: _Search, prob: Problem) -> list[float]:
-    """零件底面离底板顶面的高度 z0 的候选：对每个支承点，z0 = 能叠出的刚性高度 − 该点高度，
+    """零件底面离底板顶面的高度 z0 的候选：对每个支承点，z0 = 能叠出的刚性高度（含柱顶的支承钉）− 该点高度，
     或 = 垫底高度 + 可调支承调节范围的两端 − 该点高度；只留正的"""
-    tops = {round(sh.top.origin[2] + sh.top.elem.H, 6) for sh in s.shapes["rigid"]}
+    tops = {round(sh.top.origin[2] + sh.top.elem.H, 6) for sh in s.shapes["rigid"] + s.shapes["pad"]}
     ends = {round(sh.height + a, 6) for sh in s.shapes["adjust"] for a in sh.top.elem.adjust}
     zs = [p.point[2] for p in prob.points if tuple(p.normal) == (0, 0, 1)] or [0.0]
     return sorted({round(h - z, 6) for h in tops | ends for z in zs if h - z > TOL})
@@ -1231,6 +1256,8 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
         if c.parts[-1].elem.kind == "adjustable_support":
             top = c.parts[-1]
             extra = f"，可调支承调到顶面离底板 {top.origin[2] + top.elem.H:.4g} mm"
+        elif c.parts[-1].elem.kind in PAD and c.parts[-1].elem.tighten is not None:
+            extra = f"，拧紧力矩不超过 {c.parts[-1].elem.tighten:g} N·m（厂商给的最大值）"
         elif kind(c) == "work":
             top = c.parts[-1]
             extra = f"，液压支撑柱塞要托到离底板 {top.origin[2] + top.elem.H:.4g} mm"

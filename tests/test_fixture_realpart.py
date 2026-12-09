@@ -93,13 +93,48 @@ def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
     assert r["verdict"] == FAIL
 
 
-def test_real_library_lacks_supports_and_stops(housing):
-    """缺支承、挡块就不去搜（不报“没有可用的底板”这种搜索兜底话）"""
+def test_real_library_lacks_stops(housing):
+    """缺挡块就不去搜（不报“没有可用的底板”这种搜索兜底话）；M1b 支承钉入库后底面支承不再缺"""
     r = housing["runs"]["real"]
     lib = r["items"]["库里的件够不够拼"]["findings"]
-    assert any(s == FAIL and "底面支承" in m and "侧面挡块" in m for s, m in lib)
+    assert any(s == FAIL and "侧面挡块" in m for s, m in lib)
+    assert not any("底面支承" in m for _, m in lib)
     assert "assembly" not in r and not any("底板" in m for _, m in lib)
     assert r["items"]["装得上"]["status"] == UNKNOWN
+
+
+def test_real_feet_need_hole_alignment(housing):
+    """M1b：底面换成诺瑞勒支承钉（只能拧在孔网螺纹孔上，工作面直径 22）。零件位置由侧面挡块定死后，
+    三个底面点凑不进支承钉工作面；测试支承块顶面没有螺纹，支承钉不许叠上去——拼不出，如实报"""
+    r = housing["runs"]["feet"]
+    a = r["assembly"]
+    assert a["status"] == "stuck" and r["verdict"] == FAIL
+    lib = r["items"]["库里的件够不够拼"]
+    assert lib["status"] == FAIL and not any("底面支承" in m for _, m in lib["findings"])
+    assert list(a["stuck"]) == ["组合"]                 # 每个点单独都有柱子，卡在凑不齐（不是别的原因）
+    assert r["items"]["装得上"]["status"] == UNKNOWN
+
+
+def test_library_without_supports_names_them():
+    """库里没有任何支承、支承钉时，“库里的件够不够拼”不通过并点名底面支承（M1b 前公开库测的就是这条）"""
+    _, geom, setup, feats, rj = J.load(JOB)
+    plates, comps = J.real_library()
+    comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] != "rest_pad"}
+    res = R.run(geom, setup, feats, rj, plates, {k: 4 for k in comps}, comps)
+    lib = res.items["库里的件够不够拼"].findings
+    assert any(f.status == FAIL and "底面支承" in f.message for f in lib) and res.assembly is None
+
+
+def test_wrong_kind_in_job_library_is_an_error(tmp_path):
+    job = json.loads(JOB.read_text(encoding="utf-8"))
+    job["libraries"] = {"x": {"text": "x", "stock": "examples/fixtures/stock.json", "test_kinds": ["stopp"]}}
+    p = ROOT / "examples" / "fixtures" / "m1" / "_tmp_bad_job.json"
+    p.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
+    try:
+        with pytest.raises(ValueError, match="stopp"):
+            J.run(p)
+    finally:
+        p.unlink()
 
 
 def test_f2_checks_actual_contacts_after_sliding():
