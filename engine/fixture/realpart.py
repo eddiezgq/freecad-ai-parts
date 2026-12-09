@@ -85,6 +85,7 @@ class Result:
     notes: list[str] = field(default_factory=list)
     part_boxes: list[A.Box] = field(default_factory=list)            # 转完的外包长方体（装得上、显示用）
     keepout: list[A.Box] = field(default_factory=list)               # 加工面上方的禁区（转完的零件坐标）
+    clamp_zones: int = 0                                             # 交给拼装搜索的压紧区域个数
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}
@@ -163,7 +164,9 @@ def pick(face: Face, n: int, margin: float, along=None) -> list[tuple[float, flo
         u, v = _axes(face.normal)
         outer = [(dot(tuple(p[k] - face.origin[k] for k in range(3)), u), dot(tuple(p[k] - face.origin[k] for k in range(3)), v))
                  for p in face.outline]
-        best = max(cand, key=lambda q: (_edge_distance(q, outer), -q[0], -q[1]))
+        holes = [[(dot(tuple(p[k] - face.origin[k] for k in range(3)), u), dot(tuple(p[k] - face.origin[k] for k in range(3)), v))
+                  for p in h] for h in face.holes]
+        best = max(cand, key=lambda q: (min([_edge_distance(q, outer)] + [_edge_distance(q, h) for h in holes]), -q[0], -q[1]))
         return [to_3d(face, best)]
     h = _hull(cand)
     if n == 2:
@@ -180,7 +183,10 @@ def pick(face: Face, n: int, margin: float, along=None) -> list[tuple[float, flo
         # 拉开距离在最大值的 98% 以内的点对里取两点高低差（垂直于 along）最小的
         best = None
         lo_s = min(cand, key=lambda q: proj(q, d))
-        pairs = [(a, b) for a in cand for b in cand if proj(b, d) - proj(a, d) >= 0.98 * span]
+        lo_p, hi_p = min(proj(q, d) for q in cand), max(proj(q, d) for q in cand)
+        left = [q for q in cand if proj(q, d) <= lo_p + 0.02 * span]
+        right = [q for q in cand if proj(q, d) >= hi_p - 0.02 * span]
+        pairs = [(a, b) for a in left for b in right if proj(b, d) - proj(a, d) >= 0.98 * span]
         for a, b in pairs or [(lo_s, max(cand, key=lambda q: proj(q, d)))]:
             k = (abs(proj(a, w) - proj(b, w)), -(proj(b, d) - proj(a, d)))
             if best is None or k < best[0]:
@@ -341,7 +347,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             st.findings.append(Finding(UNKNOWN, f"夹紧部位 F{i} 不是平面，拼装搜索只会从上往下压平面"))
         elif f.machined:
             st.findings.append(Finding(FAIL, f"夹紧部位 F{i} 是这次要加工的面"))
-        elif f.normal != (0.0, 0.0, 1.0):
+        elif abs(f.normal[2] - 1.0) > EPS:
             st.findings.append(Finding(FAIL, f"夹紧部位 F{i} 转完朝 {_dir(f.normal)}，不朝上：压板从上往下压不到它，"
                                              "压了也是把零件推离定位面"))
         else:
@@ -352,7 +358,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         # 写的夹紧部位用不了：找有没有别的朝上、不加工、上方没有零件挡着的面，只报出来，不替人改工艺
         alt = []
         for f in tfaces:
-            if f.normal != (0.0, 0.0, 1.0) or f.machined or f.id in {g.id for g in tdatum}:
+            if abs(f.normal[2] - 1.0) > EPS or f.machined or f.id in {g.id for g in tdatum}:
                 continue
             xs, ys = [q[0] for q in f.outline], [q[1] for q in f.outline]
             z = f.origin[2]
@@ -364,7 +370,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             alt.append((round(_poly_area(f)), f.id))
         alt.sort(reverse=True)
         if alt:
-            st.findings.append(Finding(WARN, "朝上、不加工、上方没有零件挡着的面（可以考虑改压这里，要人定）："
+            st.findings.append(Finding(WARN, "朝上、不加工、上方没有零件挡着、放得下压紧点的面（可以考虑改压这里，要人定；"
+                                             "压紧件放不放得下、进不进加工禁区要拼的时候再查）："
                                              + "、".join(f"{i}（{a} mm²）" for a, i in alt[:6])))
         else:
             st.findings.append(Finding(FAIL, "转完以后没有朝上、不加工、上方又没有零件挡着的平面：从上往下压的压板压不了这个零件，"
@@ -412,7 +419,13 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     lack = [t for t, ks in need if not kinds & ks]
     if lack:
         st.findings.append(Finding(FAIL, f"元件库里没有{'、'.join(lack)}：拼不出（M3 扩充元件库）"))
-    lps = [A.LocPoint(p.name, p.point, tuple(-x for x in by[p.face].normal), job.slide_mm) for p in tpts]
+        res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones)
+        return _report(res, settings)
+    # 点在面内挪动的范围：不超过人给的，也不让点挪出“离边不小于余量”的区域（搜索按 x、y 各不超过 slide 挪，斜着最多 √2 倍）
+    lps = []
+    for p in tpts:
+        room = max(0.0, (_room(by[p.face], p.point) - margin) / math.sqrt(2))
+        lps.append(A.LocPoint(p.name, p.point, tuple(-x for x in by[p.face].normal), min(job.slide_mm, room)))
     prob = A.Problem(A.Part(geom.name, boxes), lps, zones, dict(stock), dict(comps), keepout=keep)
     res.assembly = A.search(plates, prob)
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
@@ -420,11 +433,30 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     settings.stiffness_spread, settings.rigid_workpiece)
     res.checks.update(rest)
     from engine.workholding.contacts import Contact
-    contacts = [Contact.make(p.name, p.point, tuple(-x for x in by[p.face].normal), p.face) for p in tpts]
-    res.checks["F2"] = check_placement(contacts, tfaces, margin)
-    res.part_boxes = boxes
-    res.keepout = keep
+    face_of = {p.name: p.face for p in tpts}
+    if res.assembly.status == "ok":                      # 拼好后按实际接触点（搜索可能在挪动范围内挪过）查落点
+        rot, tx, ty, tz = res.assembly.pose
+        pts = []
+        for n, q, d in res.assembly.contacts:
+            x, y = A._rot(q[0] - tx, q[1] - ty, -rot)
+            dx, dy = A._rot(d[0], d[1], -rot)
+            pts.append(Contact.make(n, (x, y, q[2] - tz), (dx, dy, d[2]), face_of.get(n)))
+    else:
+        pts = [Contact.make(p.name, p.point, tuple(-x for x in by[p.face].normal), p.face) for p in tpts]
+    res.checks["F2"] = check_placement(pts, tfaces, margin)
+    res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones)
     return _report(res, settings)
+
+
+def _room(face: Face, p) -> float:
+    """点到面的外轮廓、内孔的最近距离"""
+    u, v = _axes(face.normal)
+
+    def flat(q):
+        d = tuple(q[k] - face.origin[k] for k in range(3))
+        return dot(d, u), dot(d, v)
+    q = flat(p)
+    return min([_edge_distance(q, [flat(x) for x in face.outline])] + [_edge_distance(q, [flat(x) for x in h]) for h in face.holes])
 
 
 def _kind(comp: Mapping) -> str | None:
@@ -509,8 +541,11 @@ def _report(res: Result, settings: P.Settings) -> Result:
     hold = []
     clamp_fail = [f for f in st.findings if _about_clamp(f.message)]
     hold += clamp_fail
-    if built and not any(col.press for col in res.assembly.columns):
-        hold.append(Finding(FAIL, "拼出来的夹具没有压紧件：零件只靠重力放在支承上，夹不住"))
+    if built and not any(col.press for col in res.assembly.columns) and not res.clamp_zones:
+        if any(f.status == FAIL for f in clamp_fail):
+            hold.append(Finding(FAIL, "拼出来的夹具没有压紧件：零件只靠重力放在支承上，夹不住"))
+        else:
+            hold.append(Finding(UNKNOWN, "压紧没拼（缺夹紧部位或压紧点数、余量），夹不夹得住判不了"))
     if "F3" not in c:
         hold.append(Finding(UNKNOWN, "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"))
     res.items["夹得住"] = item("夹得住", ["F3", "F8 条件", "F8 自锁", "气液压"], hold)
@@ -524,7 +559,10 @@ def _report(res: Result, settings: P.Settings) -> Result:
     res.items["刀够得着不碰"] = r4
     res.items["变形可接受"] = item("变形可接受", ["F9 受力"], [] if "F9 受力" in c else
                                  [Finding(UNKNOWN, "F9 没算：缺材料、接触刚度或切削力")])
-    res.items["库里的件够不够拼"] = item("库里的件够不够拼", ["F5"], [f for f in st.findings if "元件库里没有" in f.message])
+    lib = [f for f in st.findings if "元件库里没有" in f.message]
+    if built and not res.clamp_zones:
+        lib.append(Finding(UNKNOWN, "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"))
+    res.items["库里的件够不够拼"] = item("库里的件够不够拼", ["F5"], lib)
     for k in ITEMS:
         res.items[k].findings = list({(f.status, f.message): f for f in res.items[k].findings}.values())
     return res

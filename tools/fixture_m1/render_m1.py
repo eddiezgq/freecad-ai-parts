@@ -127,9 +127,10 @@ def main() -> None:
     for name, view in (("iso", "viewIsometric"), ("front", "viewFront"), ("right", "viewRight"), ("top", "viewTop"), ("bottom", "viewBottom")):
         for o in doc.Objects:                         # 从下面看：藏起底板和元件，只看零件和红色的夹紧部位
             o.ViewObject.Visibility = view != "viewBottom" or o.Name.startswith(("part", "clamp_"))
+        v.setAnimationEnabled(False)                  # 切视角不要过渡动画，免得截到半路
         getattr(v, view)()
         v.fitAll()
-        pump(20)
+        pump(40)
         p = OUT / f"m1_{name}.png"
         v.saveImage(str(p), 1600, 1000, "White")
         shots[name] = p.name

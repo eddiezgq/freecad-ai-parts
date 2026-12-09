@@ -65,8 +65,8 @@
      "L3.1",
      [
       -105.0,
-      65.933333,
-      -33.2
+      -19.233333,
+      -42.933333
      ]
     ]
    ],
@@ -102,30 +102,6 @@
      "findings": [
       [
        "pass",
-       "F2：L1.1 在面 F276 内，离边 7.0 mm（要求不小于 3 mm）"
-      ],
-      [
-       "pass",
-       "F2：L1.2 在面 F276 内，离边 7.2 mm（要求不小于 3 mm）"
-      ],
-      [
-       "pass",
-       "F2：L1.3 在面 F276 内，离边 7.2 mm（要求不小于 3 mm）"
-      ],
-      [
-       "pass",
-       "F2：L2.1 在面 F277 内，离边 8.1 mm（要求不小于 3 mm）"
-      ],
-      [
-       "pass",
-       "F2：L2.2 在面 F277 内，离边 8.1 mm（要求不小于 3 mm）"
-      ],
-      [
-       "pass",
-       "F2：L3.1 在面 F41 内，离边 4.2 mm（要求不小于 3 mm）"
-      ],
-      [
-       "pass",
        "定位面对上模型：L1 = F276、L2 = F277、L3 = F41；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
       ],
       [
@@ -147,7 +123,7 @@
       ],
       [
        "warn",
-       "朝上、不加工、上方没有零件挡着的面（可以考虑改压这里，要人定）：F80（275 mm²）、F73（275 mm²）"
+       "朝上、不加工、上方没有零件挡着、放得下压紧点的面（可以考虑改压这里，要人定；压紧件放不放得下、进不进加工禁区要拼的时候再查）：F80（275 mm²）、F73（275 mm²）"
       ],
       [
        "unknown",
@@ -182,29 +158,12 @@
      "findings": [
       [
        "fail",
-       "F5：底板：没有可用的底板"
-      ],
-      [
-       "fail",
        "元件库里没有底面支承（支承块、垫块、可调支承）、侧面挡块（挡块、定位板）：拼不出（M3 扩充元件库）"
       ]
      ]
     }
    },
    "notes": [],
-   "assembly": {
-    "status": "stuck",
-    "plate": null,
-    "pose": null,
-    "bom": {},
-    "steps": [],
-    "stuck": {
-     "底板": "没有可用的底板"
-    },
-    "notes": [],
-    "contacts": [],
-    "columns": []
-   },
    "keepout": [
     [
      [
@@ -306,8 +265,8 @@
      "L3.1",
      [
       -105.0,
-      65.933333,
-      -33.2
+      -19.233333,
+      -42.933333
      ]
     ]
    ],
@@ -347,11 +306,11 @@
       ],
       [
        "pass",
-       "F2：L1.1 在面 F276 内，离边 7.0 mm（要求不小于 3 mm）"
+       "F2：L1.1 在面 F276 内，离边 6.6 mm（要求不小于 3 mm）"
       ],
       [
        "pass",
-       "F2：L1.2 在面 F276 内，离边 7.2 mm（要求不小于 3 mm）"
+       "F2：L1.2 在面 F276 内，离边 6.9 mm（要求不小于 3 mm）"
       ],
       [
        "pass",
@@ -367,7 +326,7 @@
       ],
       [
        "pass",
-       "F2：L3.1 在面 F41 内，离边 4.2 mm（要求不小于 3 mm）"
+       "F2：L3.1 在面 F41 内，离边 14.4 mm（要求不小于 3 mm）"
       ],
       [
        "pass",
@@ -392,7 +351,7 @@
       ],
       [
        "warn",
-       "朝上、不加工、上方没有零件挡着的面（可以考虑改压这里，要人定）：F80（275 mm²）、F73（275 mm²）"
+       "朝上、不加工、上方没有零件挡着、放得下压紧点的面（可以考虑改压这里，要人定；压紧件放不放得下、进不进加工禁区要拼的时候再查）：F80（275 mm²）、F73（275 mm²）"
       ],
       [
        "fail",
@@ -431,11 +390,15 @@
      ]
     },
     "库里的件够不够拼": {
-     "status": "pass",
+     "status": "unknown",
      "findings": [
       [
        "pass",
        "F5：拼得出来：9 件（含底板）"
+      ],
+      [
+       "unknown",
+       "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"
       ]
      ]
     }
@@ -446,25 +409,25 @@
     "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
     "pose": [
      0,
-     -252.0,
+     -262.0,
      -100.0,
      10.0
     ],
     "bom": {
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
-     "fixture_element.fap-generated.st-40x20x60-b7e813": 1,
      "fixture_element.fap-generated.sb-100x50x40-dc7c79": 2,
      "fixture_element.fap-generated.lp-50x20x30-b7e813": 2,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 1,
      "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3
     },
     "steps": [
      "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
-     "L1.1：在底板第 (0, 1) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
-     "L1.2：在底板第 (0, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
-     "L1.3：在底板第 (10, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.1：在底板第 (0, 2) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.2：在底板第 (0, 5) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.3：在底板第 (10, 5) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
      "L2.1：在底板第 (10, 1) 孔装 支承块 fixture_element.fap-generated.sb-100x50x40-dc7c79，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 270°。",
      "L2.2：在底板第 (1, 1) 孔装 支承块 fixture_element.fap-generated.sb-100x50x40-dc7c79，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 270°。",
-     "L3.1：在底板第 (11, 4) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 90°。",
+     "L3.1：在底板第 (11, 2) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
      "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
     ],
     "stuck": {},
@@ -474,7 +437,7 @@
       "L1.1",
       [
        -250.001,
-       -100.001,
+       -87.516667,
        10.0
       ],
       [
@@ -487,7 +450,7 @@
       "L1.2",
       [
        -250.001,
-       49.999,
+       65.183333,
        10.0
       ],
       [
@@ -499,8 +462,8 @@
      [
       "L1.3",
       [
-       249.999,
-       49.999,
+       242.51666699999998,
+       65.183333,
        10.0
       ],
       [
@@ -512,7 +475,7 @@
      [
       "L2.1",
       [
-       234.999,
+       230.91666700000002,
        -100.0,
        63.916667
       ],
@@ -525,7 +488,7 @@
      [
       "L2.2",
       [
-       -227.916667,
+       -234.999,
        -100.0,
        63.916667
       ],
@@ -538,9 +501,9 @@
      [
       "L3.1",
       [
-       265.0,
-       27.933333000000005,
-       43.2
+       255.0,
+       -65.001,
+       52.933333
       ],
       [
        -1.0,
@@ -550,37 +513,6 @@
      ]
     ],
     "columns": [
-     {
-      "target": "L3.1",
-      "cell": [
-       11,
-       4
-      ],
-      "rot": 90,
-      "parts": [
-       {
-        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
-        "kind": "stop",
-        "dims": [
-         40.0,
-         20.0,
-         60.0
-        ],
-        "origin": [
-         275.0,
-         25.0,
-         0.0
-        ],
-        "rot": 90
-       }
-      ],
-      "press": null,
-      "contact": [
-       265.0,
-       27.933333000000005,
-       43.2
-      ]
-     },
      {
       "target": "L2.1",
       "cell": [
@@ -622,7 +554,7 @@
       ],
       "press": null,
       "contact": [
-       234.999,
+       230.91666700000002,
        -100.0,
        63.916667
       ]
@@ -668,30 +600,30 @@
       ],
       "press": null,
       "contact": [
-       -227.916667,
+       -234.999,
        -100.0,
        63.916667
       ]
      },
      {
-      "target": "L1.1",
+      "target": "L3.1",
       "cell": [
-       0,
-       1
+       11,
+       2
       ],
       "rot": 0,
       "parts": [
        {
-        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
-        "kind": "spacer",
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
         "dims": [
-         50.0,
-         50.0,
-         10.0
+         40.0,
+         20.0,
+         60.0
         ],
         "origin": [
-         -275.0,
-         -125.0,
+         275.0,
+         -75.0,
          0.0
         ],
         "rot": 0
@@ -699,47 +631,16 @@
       ],
       "press": null,
       "contact": [
-       -250.001,
-       -100.001,
-       10.0
-      ]
-     },
-     {
-      "target": "L1.2",
-      "cell": [
-       0,
-       4
-      ],
-      "rot": 0,
-      "parts": [
-       {
-        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
-        "kind": "spacer",
-        "dims": [
-         50.0,
-         50.0,
-         10.0
-        ],
-        "origin": [
-         -275.0,
-         25.0,
-         0.0
-        ],
-        "rot": 0
-       }
-      ],
-      "press": null,
-      "contact": [
-       -250.001,
-       49.999,
-       10.0
+       255.0,
+       -65.001,
+       52.933333
       ]
      },
      {
       "target": "L1.3",
       "cell": [
        10,
-       4
+       5
       ],
       "rot": 0,
       "parts": [
@@ -753,7 +654,7 @@
         ],
         "origin": [
          225.0,
-         25.0,
+         75.0,
          0.0
         ],
         "rot": 0
@@ -761,8 +662,70 @@
       ],
       "press": null,
       "contact": [
-       249.999,
-       49.999,
+       242.51666699999998,
+       65.183333,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.1",
+      "cell": [
+       0,
+       2
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         -275.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "contact": [
+       -250.001,
+       -87.516667,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.2",
+      "cell": [
+       0,
+       5
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         -275.0,
+         75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "contact": [
+       -250.001,
+       65.183333,
        10.0
       ]
      }

@@ -80,7 +80,10 @@ def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
     r = housing["runs"]["test"]
     assert r["assembly"]["status"] == "ok" and "norelem" in r["assembly"]["plate"]
     it = r["items"]
-    assert it["装得上"]["status"] == PASS and it["库里的件够不够拼"]["status"] == PASS
+    assert it["装得上"]["status"] == PASS
+    # 压紧没拼：库里的压紧件够不够判不了（不能因为没拼就说够）
+    assert it["库里的件够不够拼"]["status"] == UNKNOWN
+    assert any(s == PASS and "拼得出来" in m for s, m in it["库里的件够不够拼"]["findings"])
     hold = it["夹得住"]["findings"]
     assert [s for s, m in hold if "F108" in m and "不朝上" in m] == [FAIL]
     assert any(s == WARN and "F80" in m and "F73" in m for s, m in hold)
@@ -91,9 +94,27 @@ def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
 
 
 def test_real_library_lacks_supports_and_stops(housing):
+    """缺支承、挡块就不去搜（不报“没有可用的底板”这种搜索兜底话）"""
     r = housing["runs"]["real"]
     lib = r["items"]["库里的件够不够拼"]["findings"]
     assert any(s == FAIL and "底面支承" in m and "侧面挡块" in m for s, m in lib)
+    assert "assembly" not in r and not any("底板" in m for _, m in lib)
+    assert r["items"]["装得上"]["status"] == UNKNOWN
+
+
+def test_f2_checks_actual_contacts_after_sliding():
+    """搜索会在挪动范围里挪点：F2 要查拼好后的实际接触点；挪动范围也不许把点挪出离边余量"""
+    _, geom, setup, feats, rj = J.load(JOB)
+    _, stock, comps, _ = J.D.load_stock(ROOT / "examples" / "fixtures" / "stock.json")
+    plates, _ = J.real_library()
+    res = R.run(geom, setup, feats, rj, plates, stock, comps)
+    f2 = res.checks["F2"].findings
+    assert len(f2) == 6 and all(f.status == PASS for f in f2)
+    rot, tx, ty, tz = res.assembly.pose
+    planned = dict(res.points)
+    moved = [n for n, q, _ in res.assembly.contacts
+             if max(abs(a - b) for a, b in zip((*R.A._rot(q[0] - tx, q[1] - ty, -rot), q[2] - tz), planned[n], strict=True)) > 1e-6]
+    assert moved                       # 确实挪过（不然这条测试测不到东西）
 
 
 def test_keepout_covers_machined_face_plus_tool_radius(housing):
