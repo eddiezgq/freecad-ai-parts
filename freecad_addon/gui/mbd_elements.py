@@ -16,7 +16,24 @@ TEMPLATES = [
     ("STEP(time, 0.2, 0, 0.25, 100) - STEP(time, 0.5, 0, 0.55, 100)", "脉冲：0.2–0.55 s 之间为 100，两端平滑"),
     ("STEP(time, 0.5, 0, 0.501, 100)", "近似阶跃：0.5 s 处 1 ms 内从 0 升到 100"),
     ("STEP({m}, 0, -200, 5, 0)", "随测量量变：测量值 5 以上为 0，降到 0 时平滑升到 −200（如冲头接触工件）"),
+    ("IF(time - 0.5, 100, 100, 0)", "开关（IF）：0.5 s 之前为 100，之后为 0——按第一个式子的正负（负、零、正）取后面三个之一"),
+    ("IF({m} - 5, -200, 0, 0)", "开关随测量量（IF）：测量值小于 5 时为 −200，否则为 0"),
 ]
+
+
+# 导入的曲线（0.7.6，对标 Adams 1.16）：曲线 id → 样条；面板打开文档、导入曲线时更新，函数编辑器和力的对话框用它检查 SPLINE(名, x)
+CURVES: dict = {}
+
+
+def set_curves(curve_list) -> None:
+    from analysis.mbd.dae.expr import ExprError, Spline
+
+    CURVES.clear()
+    for c in curve_list or []:
+        try:
+            CURVES[c["id"]] = Spline(c["x"], c["y"], c.get("method", "cubic"))
+        except (ExprError, KeyError, ValueError):
+            continue
 
 
 def _fmt(p):
@@ -38,8 +55,11 @@ class FunctionEditor(QtWidgets.QDialog):
             if "{m}" in src and not self.variables:
                 continue
             self.tpl.addItem(T(label), src.replace("{m}", self.variables[0] if self.variables else ""))
+        for cid in CURVES:
+            self.tpl.addItem(T("导入的曲线 {}：随时间取值").format(cid), f"SPLINE({cid}, time)")
         info = QtWidgets.QLabel(T("可用：time（s）、") + ("、".join(self.variables) + T("（测量量）、") if self.variables else "")
-                                + "sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT、pi")
+                                + "sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT IF、pi"
+                                + (T("；导入的曲线：{}（写成 SPLINE(名, x)）").format("、".join(CURVES)) if CURVES else ""))
         info.setWordWrap(True)
         self.check = QtWidgets.QLabel("")
         self.check.setWordWrap(True)
@@ -85,7 +105,7 @@ class FunctionEditor(QtWidgets.QDialog):
     def compiled(self):
         from analysis.mbd.dae.expr import Expr
 
-        return Expr(self.edit.text().strip(), self.variables)
+        return Expr(self.edit.text().strip(), self.variables, CURVES)
 
     def preview(self) -> bool:
         """检查表达式；只含 time 时按 0 … 分析时长画 200 点"""
@@ -255,7 +275,7 @@ class ForceDialog(_Form):
             from analysis.mbd.dae.expr import Expr
 
             try:
-                Expr(src, self.variables)
+                Expr(src, self.variables, CURVES)
             except Exception as exc:
                 raise ValueError(f"大小的表达式有错：{exc}") from exc
             comps = [0.0 if abs(x) < 1e-15 else f"({src})*({x:.12g})" for x in d]
