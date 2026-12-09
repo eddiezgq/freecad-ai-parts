@@ -1600,6 +1600,61 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self._show_check(head, res, model)
         return res
 
+    def _show_list(self, title, head, items, model):
+        """出错、死点列表（0.7.6 第十节 2.6）：点一条——选中运动副、零件，零件临时标红，有时刻就把动画停到那一刻"""
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle(title)
+        lay = QtWidgets.QVBoxLayout(dlg)
+        lab = QtWidgets.QLabel(head)
+        lab.setWordWrap(True)
+        lay.addWidget(lab)
+        lst = QtWidgets.QListWidget()
+        lst.setWordWrap(True)
+        tag = {"error": T("错误"), "warning": T("警告"), "info": T("信息")}
+        for it in items:
+            t = f"（t = {it['t_s']:.6g} s）" if it.get("t_s") is not None else ""
+            w = QtWidgets.QListWidgetItem(f"[{tag[it['level']]}]{t} {T(it['text'])}")
+            w.setData(QtCore.Qt.UserRole, it)
+            lst.addItem(w)
+        lst.itemClicked.connect(lambda w: self.point_at(model, w.data(QtCore.Qt.UserRole)))
+        lay.addWidget(lst)
+        btn = QtWidgets.QPushButton(T("关闭"))
+        btn.clicked.connect(dlg.close)
+        lay.addWidget(btn)
+        dlg.finished.connect(lambda *_: self._unmark())
+        dlg.resize(600, 360)
+        self.problem_dialog = dlg
+        dlg.show()
+
+    def point_at(self, model, item) -> dict:
+        """在模型上指出一条问题：选中运动副、零件，零件标红（关掉列表恢复颜色），有时刻且有动画就停到最近的一帧。
+        返回 {"objects": [...], "frame": 帧号或 None}"""
+        self._unmark()
+        objs = self.select_refs(model, item) if model is not None else []
+        bo = ST.body_objects(model, self.doc) if model is not None and self.doc is not None else {}
+        self._marked = []
+        for b in item.get("bodies", []):
+            o = bo.get(b)
+            vo = getattr(o, "ViewObject", None) if o is not None else None
+            if vo is not None and hasattr(vo, "ShapeColor"):
+                self._marked.append((vo, vo.ShapeColor))
+                vo.ShapeColor = (0.85, 0.1, 0.1)
+        frame = None
+        if item.get("t_s") is not None and self.animator is not None and self.data is not None:
+            ts = self.data["times_s"]
+            frame = min(range(len(ts)), key=lambda k: abs(ts[k] - item["t_s"]))
+            self.slider.setValue(frame)
+            self.show_frame(frame)
+        return {"objects": objs, "frame": frame}
+
+    def _unmark(self):
+        import contextlib
+
+        for vo, c in getattr(self, "_marked", []):
+            with contextlib.suppress(Exception):          # 零件已删
+                vo.ShapeColor = c
+        self._marked = []
+
     def _show_check(self, head, res, model):
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle(T("检查模型"))
@@ -1704,7 +1759,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 # 不再自动识别刚性换 Radau（0.7.3；run_model 没写积分器时自己按同一建议挑）
                 why = None if model["analysis"].get("integrator") else (advise.suggest(model) or {}).get("reason")
                 with SV.live(live_cb, every_s=0.03):
-                    data, msgs = ST.run(model)
+                    data, msgs = ST.run(model, partial_on_error=True)
                 if meshes:                                 # 0.7.1：齿轮啮合力补进轴承反力（对标 Adams 齿轮副）
                     from analysis.mbd.assembly import mesh_forces
 
@@ -1714,7 +1769,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 note = [f"积分器 {integ}：{why}。"] if why and integ and "→" not in integ else ([f"积分器 {integ}。"] if integ else [])
                 out = {"ok": True, "model": model, "data": data, "messages": note + list(msgs)}
             except Exception as exc:  # noqa: BLE001 — 交给界面显示
-                out = {"ok": False, "messages": [str(exc)]}
+                out = {"ok": False, "messages": [str(exc)], "where": getattr(exc, "where", None), "model": model}
             self.done.emit(out)
 
         threading.Thread(target=work, name="fap-mbd-asm", daemon=True).start()
@@ -1747,7 +1802,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 from analysis.mbd.dae import advise
 
                 why = None if model["analysis"].get("integrator") else (advise.suggest(model) or {}).get("reason")
-                data, msgs = ST.run(model, base)
+                data, msgs = ST.run(model, base, partial_on_error=True)
                 integ = model["analysis"].get("integrator") or ((data.get("solver") or {}).get("integrator") if why else None)
                 # 算的中途自动换了积分器（“DOP853→Radau”）时开头的建议理由已不适用，换的原因求解器另有一条说明
                 note = [f"积分器 {integ}：{why}。"] if why and integ and "→" not in integ else ([f"积分器 {integ}。"] if integ else [])
@@ -1817,6 +1872,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self._enable_run(True)
         if not out["ok"]:
             self.status.setText(T("没有算出：") + T("；").join(T(m) for m in out["messages"]))
+            w = out.get("where") or {}
+            if w.get("joints") or w.get("bodies"):           # 0.7.6 第十节 2.6：在模型上指出是哪几个运动副、零件
+                item = {"level": "error", "text": out["messages"][0], **w}
+                self.problems = [item]
+                self._show_list(T("计算出错"), T("没有算出。点下面一条，模型树里选中涉及的运动副、零件，零件标红："),
+                                [item], out.get("model"))
             return
         self.model, self.data = out["model"], out["data"]
         self.verdict.setText("\n".join(ST.verdict(self.data)))
@@ -1860,8 +1921,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self._draw()
         anim = self.animator is not None and self.animator.frames > 1
         stopped = any(v.get("key") == "completed" for v in (self.data.get("verification") or []))
-        head = "按“停止”停下了，结果只到停下的时刻。" if stopped else "算完。"
+        probs = self.data.get("problems") or []
+        failed = any(p["level"] == "error" for p in probs)
+        head = ("中途出错，结果只到出错的时刻。" if failed else
+                "按“停止”停下了，结果只到停下的时刻。" if stopped else "算完。")
         self.status.setText("\n".join([head, *out["messages"], *(["可以播放动画、换曲线看。"] if anim else [])]))
+        self.problems = probs
+        if probs:                                          # 0.7.6 第十节 2.6：出错时刻、死点在模型上指出，点一条停到那一刻
+            if failed and anim:
+                self.slider.setValue(self.animator.frames - 1)
+            self._show_list(T("出错与死点"), T("点下面一条：模型树里选中涉及的运动副、零件（零件标红），动画停到那一刻"),
+                            probs, self.model)
 
     # ------------------------------------------------------------ 3 结果
 

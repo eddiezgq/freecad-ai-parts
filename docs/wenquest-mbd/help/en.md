@@ -104,6 +104,7 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
 
 # Step 3: results
 
+- **Errors and dead points**: when the analysis fails (locked mechanism, cannot assemble, integration failure part way, friction self-locking) or a kinematic run passes a dead point, a list opens with the time of each entry. Click an entry to select the joints and parts involved in the model tree (parts turn red until the list is closed) and move the animation to that moment. After a failure part way, the results up to that moment are given as usual and the check "the analysis reached the requested time" fails.
 - **Trust checks**: constraint residual, degrees of freedom, energy conservation (without dissipation), work–energy balance (with drives or external forces: change in kinetic energy = work of external forces and drives), stability (for linearization), each pass / fail / not judged.
   "Not judged" does not mean failed: the item cannot be checked for this model. For example, with friction or with coupler efficiency losses the program does not compute the work lost separately, so the work–energy balance is "not judged", with the reason in brackets.
 - **Curves**: drive torques, joint reaction forces and moments, part positions, measures, contact forces, kinetic energy; pick from the list.

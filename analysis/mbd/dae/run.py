@@ -492,7 +492,9 @@ def _creep_summary(sysm, rec) -> list[str]:
     return out
 
 
-def run_model(model: dict, base_dir=None):
+def run_model(model: dict, base_dir=None, partial_on_error=False):
+    """partial_on_error（0.7.6 第十节 2.6）：动力学中途失败时不抛异常，已算好的部分照常出结果，
+    data["problems"] 写明出错时刻和涉及的运动副（界面用它在模型上指出、动画停到出错时刻）"""
     sysm = M.build(model, base_dir)
     an = model["analysis"]
     typ = an["type"]
@@ -553,7 +555,7 @@ def run_model(model: dict, base_dir=None):
         S.check_structure(sysm, sysm.q0(), 0.0)          # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
     except S.SolveError as exc:
         if hint:
-            raise S.SolveError(f"{exc}。{hint}") from None
+            raise _more(exc, hint) from None
         raise
     messages = ([hint] if hint else []) + adv_msgs + list(getattr(sysm, "build_notes", []))
     messages += _thread_notes(sysm)
@@ -565,7 +567,7 @@ def run_model(model: dict, base_dir=None):
             rec, info = S.kinematic(sysm, t_end, steps, branch=an.get("dead_point", "continue"))   # ADR-0130
         except S.SolveError as exc:
             if hint:
-                raise S.SolveError(f"{exc}。{hint}") from None
+                raise _more(exc, hint) from None
             raise
     elif typ == "static":
         rec, info = S.static(sysm, load_steps=int(an.get("load_steps", 1)))
@@ -574,10 +576,13 @@ def run_model(model: dict, base_dir=None):
         try:
             rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol)
         except S.SolveError as exc:
-            div = samp_div
-            if div:
-                raise S.SolveError(f"{exc}。{div[0]}") from None
-            raise
+            if partial_on_error and exc.partial is not None:
+                rec, info = exc.partial
+            else:
+                div = samp_div
+                if div:
+                    raise _more(exc, div[0]) from None
+                raise
     elif typ in ("linear", "static_then_linear"):
         return _run_linear(model, sysm, typ)
     else:  # static_then_dynamic
@@ -748,7 +753,34 @@ def run_model(model: dict, base_dir=None):
             messages.append("静平衡不稳定：平衡位置有 {} 个特征值实部为正（最大 {:.3g} 1/s），一碰就会离开；"
                             "这是结论，不是计算错误。要找稳定平衡可换初始位置，或用 static_then_dynamic 加扰动和阻尼".format(
                                 stab["value"], stab["max_real"]))
+    probs = _problems(info, typ)
+    if probs:
+        data["problems"] = probs
     return data, messages
+
+
+def _more(exc, text):
+    """在错误信息后面补一句说明，涉及的运动副、时刻和已算好的部分照带（0.7.6 第十节 2.6）"""
+    w = getattr(exc, "where", None) or {}
+    err = S.SolveError(f"{exc}。{text}", joints=w.get("joints") or (), bodies=w.get("bodies") or (), t_s=w.get("t_s"))
+    err.partial = getattr(exc, "partial", None)
+    return err
+
+
+def _problems(info, typ) -> list[dict]:
+    """在模型上能指出来的问题（0.7.6 第十节 2.6，对标 Adams 2.6）：中途失败（时刻、涉及的运动副）、经过死点。
+    每条 {"level", "text", "joints", "bodies", "t_s"}，界面列出、点一条选中运动副并把动画停到这一时刻"""
+    out = []
+    st = info.get("stopped") or {}
+    if st.get("failed"):
+        w = st.get("where") or {}
+        out.append({"level": "error", "text": st["message"], "joints": list(w.get("joints") or []),
+                    "bodies": list(w.get("bodies") or []), "t_s": float(w.get("t_s", st["t_s"]) or st["t_s"])})
+    if typ == "kinematic":
+        for dp in info.get("dead_points") or []:
+            out.append({"level": "warning", "text": f"经过死点：{_dead_txt(dp)}",
+                        "joints": list(dp.get("joints") or []), "bodies": [], "t_s": float(dp["t_s"])})
+    return out
 
 
 SPIN_RATIO = 0.3     # 转速 / 第一阶弯曲频率超过它，几何刚化（离心刚化）不能忽略
