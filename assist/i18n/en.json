@@ -6010,5 +6010,13 @@
 "齿轮齿条“{}”：要一个零件只有一个转动副支承（小齿轮）、另一个只有一个移动副支承（齿条）": "Rack and pinion \"{}\": one part must be carried by exactly one revolute joint (the pinion) and the other by exactly one slider (the rack)",
 "齿轮齿条“{}”：齿条移动方向要垂直于小齿轮轴": "Rack and pinion \"{}\": the rack must slide perpendicular to the pinion axis",
 "齿轮齿条“{}”：齿条节线穿过小齿轮中心（齿条一侧的关节坐标系要放在齿条的节线上）": "Rack and pinion \"{}\": the rack pitch line passes through the pinion centre (put the rack-side joint frame on the rack pitch line)",
-"；注意：齿条节线离小齿轮中心 {} mm，与关节的节圆半径 {} mm 不一样，按节圆半径算": "; note: the rack pitch line is {} mm from the pinion centre, not the joint's pitch radius {} mm; the pitch radius is used"
+"；注意：齿条节线离小齿轮中心 {} mm，与关节的节圆半径 {} mm 不一样，按节圆半径算": "; note: the rack pitch line is {} mm from the pinion centre, not the joint's pitch radius {} mm; the pitch radius is used",
+"经过死点：{}": "Passes a dead point: {}",
+"计算在 t ≈ {} s 之后失败：{}。0–{} s 的结果照常给出": "The analysis failed after t ≈ {} s: {}. The results for 0–{} s are given as usual",
+"中途出错，结果只到出错的时刻。": "Stopped by an error; the results run up to that moment.",
+"出错与死点": "Errors and dead points",
+"没有算出。点下面一条，模型树里选中涉及的运动副、零件，零件标红：": "No result. Click an entry to select the joints and parts involved in the model tree; the parts turn red:",
+"点下面一条：模型树里选中涉及的运动副、零件（零件标红），动画停到那一刻": "Click an entry: the joints and parts involved are selected in the model tree (parts in red) and the animation goes to that moment",
+"计算出错": "Analysis error",
+"（t = {} s）": " (t = {} s)"
 }
