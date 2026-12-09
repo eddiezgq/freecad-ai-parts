@@ -358,5 +358,6 @@ def local_quality_item(lq: dict | None) -> dict | None:
             bad.append(f"{what}处 {q['dihedral_max_at']} 有扁平单元（最大二面角 {q['dihedral_max_deg']:.1f}° > {LOCAL_DIHEDRAL_MAX_DEG:.0f}°）")
     if not bad:
         return None
-    return trust.item("局部网格质量", trust.UNKNOWN, "；".join(bad) + "：这一处的结果可能不准，请在那里加密或修改几何（去掉细小面、尖角）",
+    more = f"；另有 {len(bad) - 1} 处，见 local_quality" if len(bad) > 1 else ""      # 整句一个模板，英文才翻得出
+    return trust.item("局部网格质量", trust.UNKNOWN, f"{bad[0]}：这一处的结果可能不准，请在那里加密或修改几何（去掉细小面、尖角）{more}",
                       local_quality=lq)

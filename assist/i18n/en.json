@@ -143,7 +143,6 @@
 " 等": " etc.",
 " 设好驱动和分析后点“计算”。": " Set the drives and analysis, then click “Compute”.",
 "- 说明：{}": "- Note: {}",
-"0 Hz 时模态叠加的最大位移与静力解差 {}": "At 0 Hz the modal-superposition maximum displacement differs from the static solution by {}",
 "0 的非整数次幂不可导": "A non-integer power of 0 is not differentiable",
 "1 装配体": "1 Assembly",
 "1. 台阶圆角：": "1. Step fillets: ",
@@ -5986,5 +5985,11 @@
 "给定位移 / 对称面": "prescribed displacement / symmetry plane",
 "重力 / 离心载荷": "gravity / centrifugal load",
 "面载荷": "surface load",
-"实体 {} 的": "body {} "
+"实体 {} 的": "body {} ",
+"{}：这一处的结果可能不准，请在那里加密或修改几何（去掉细小面、尖角）{}": "{}: results here may be inaccurate; refine the mesh there or fix the geometry (remove sliver faces and sharp corners){}",
+"{}处 {} 有形状很差的单元（gamma {} < {}）": "at the {} {} there is a badly shaped element (gamma {} < {})",
+"{}处 {} 有扁平单元（最大二面角 {}° > {}°）": "at the {} {} there is a flat element (largest dihedral angle {}° > {}°)",
+"局部网格质量": "Local mesh quality",
+"；另有 {} 处，见 local_quality": "; {} more, see local_quality",
+"0 Hz 时模态叠加的最大位移与静力解差 {}、最大应力差 {}": "At 0 Hz the modal superposition differs from the static solution by {} in peak displacement and {} in peak stress"
 }
