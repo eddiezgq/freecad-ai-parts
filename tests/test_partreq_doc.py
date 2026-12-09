@@ -98,3 +98,12 @@ def test_describe_and_layout():
     with pytest.raises(ValueError):
         GL.symbol("nope", 0, 0)
     assert GL.datum_symbol("B").texts[0][2] == "B" and GL.balloon(12).texts[0][2] == "12"
+
+
+def test_describe_width_zone_direction():
+    """ADR-0199：宽度带方向写进面板的一行文字；坐标轴方向写成 x、−y，其余写向量"""
+    c = {"type": "geometric", "symbol": "position", "tolerance_mm": 0.2, "zone": "width", "datum_system": "DS-E"}
+    assert describe(dict(c, zone_direction=[0, 1, 0]), {"DS-E": ["E"]}) == "位置度 0.2 | E（y 向宽度带）"
+    assert describe(dict(c, zone_direction=[0, 0, -3])).endswith("（−z 向宽度带）")
+    assert describe(dict(c, zone_direction=[1, 1, 0])).endswith("（(1, 1, 0) 向宽度带）")
+    assert "宽度带" not in describe(c)

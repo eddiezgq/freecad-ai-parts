@@ -1,8 +1,8 @@
 {
  "what": "机壳工序表（B1c 汇总）",
- "plan_content_sha256": "6d18618735b9ff237baba8e777df58b0f9e2ebd6d5091d3ac307e2456e6be159",
- "f7_content_sha256": "8438566a4be8999df9ffc505284f3d06a0959829b55534f58aa6d3396de62273",
- "chain_content_sha256": "aea17ad28685c8087327a98646cd30118ccb34860df04af8348f2e4066db20eb",
+ "plan_content_sha256": "fb9251a63ab95adca4f35741ceb4d378a2da3e94680f11e20f7da80dcf160f1e",
+ "f7_content_sha256": "d8c05615df9959aef7bf216c0630071072eb0605b0a8764b7bfe79aed3012e4c",
+ "chain_content_sha256": "0eedfe87c0b296cdb6619a157ac92188b44d7355cae790105bd4f194a353c0f4",
  "rows": [
   {
    "op": 1010,
@@ -1088,8 +1088,44 @@
     {
      "char": "p:C40",
      "step": "W19",
-     "class": "text",
-     "status": "not_applicable"
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C43",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C44",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C45",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C46",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
+    },
+    {
+     "char": "p:C47",
+     "step": "W19",
+     "class": "same_setup",
+     "status": "pass",
+     "ratio": 0.0
     }
    ],
    "allowance": {

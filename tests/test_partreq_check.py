@@ -214,3 +214,52 @@ def test_missing_fingerprint_is_warn_and_multiple_pending():
     r = check(d, model_faces(d), SHA)
     assert res(r, "partreq_model_fingerprint").status == "warn"
     assert any("Q1、Q2" in f.message for f in res(r, "partreq_size_vs_model").findings)
+
+
+
+def zfind(report, cid):
+    return [f.status for f in res(report, "partreq_zone_direction").findings if f"特性 {cid}（" in f.message]
+
+
+def test_zone_direction_perpendicular_to_axis_passes():
+    """ADR-0199：轴线的宽度带方向垂直于轴线 → 这一项通过。"""
+    d = doc("position_width_direction")
+    r = check(d, model_faces(d), SHA)
+    z = res(r, "partreq_zone_direction")
+    assert z.status == "pass" and len(z.findings) == 3
+    assert all(r.by_characteristic[c] == "pass" for c in ("C10", "C11", "C12"))
+
+
+def test_zone_direction_along_axis_fails():
+    d = doc("position_width_direction")
+    next(c for c in d["characteristics"] if c["id"] == "C10")["zone_direction"] = [0, 0.6, 0.8]   # 有沿轴线（z）的分量
+    r = check(d, model_faces(d), SHA)
+    assert res(r, "partreq_zone_direction").status == "fail"
+    assert r.by_characteristic["C10"] == "fail" and r.by_characteristic["C11"] == "pass"
+
+
+def test_axis_width_zone_without_direction_is_unknown():
+    d = doc("position_width_direction")
+    c11 = next(c for c in d["characteristics"] if c["id"] == "C11")
+    del c11["zone_direction"]
+    r = check(d, model_faces(d), SHA)
+    assert res(r, "partreq_zone_direction").status == "unknown" and zfind(r, "C11") == ["unknown"]
+    assert r.by_characteristic["C11"] == "unknown"
+    c11["zone"] = "diameter"                       # Ø 带的轴线位置度不用写方向
+    r = check(d, model_faces(d), SHA)
+    assert zfind(r, "C11") == [] and r.by_characteristic["C11"] == "pass"
+
+
+def test_zone_direction_on_plane_must_follow_normal_and_tiny_vector_fails():
+    d = doc("position_width_direction")
+    d["characteristics"].append({"id": "C20", "balloon": 20, "type": "geometric", "features": ["F-top"], "symbol": "parallelism",
+                                 "tolerance_mm": 0.05, "zone_direction": [1, 0, 0], "datum_system": "DS-A",
+                                 "source": {"kind": "design_doc", "ref": "测试"}})
+    d["characteristics"].append({"id": "C21", "balloon": 21, "type": "geometric", "features": ["F-bore"], "symbol": "position",
+                                 "tolerance_mm": 0.2, "zone_direction": [1e-14, 0, 0], "datum_system": "DS-A",
+                                 "source": {"kind": "design_doc", "ref": "测试"}})
+    r = check(d)
+    assert zfind(r, "C20") == ["fail"]               # 平面的宽度带沿法向（z），写成 x 不对
+    assert zfind(r, "C21") == ["fail"] and r.by_characteristic["C21"] == "fail"   # 近似零向量：schema 只拒收全 0
+    d["characteristics"][-2]["zone_direction"] = [0, 0, -2]
+    assert zfind(check(d), "C20") == ["pass"]

@@ -2,7 +2,7 @@
  "note": "带模型（问渠 STEP）核对的结果：指面、孔径都核过；STEP 不进仓库，测试拿这份对照",
  "wenquest": "42a09ee",
  "wqls_hsg_u.json": {
-  "model_sha256": "48f0f5ae361d8783ec5d6027a11528b6b6246166e31f49792bfad9eb4463afc0",
+  "model_sha256": "409e24f139691eddb7dea130981fbf72d0204024781da7fba877146ae8f56469",
   "status": "unknown",
   "by_characteristic": {
    "C1": "pass",
@@ -19,10 +19,10 @@
    "C12": "pass",
    "C13": "pass"
   },
-  "content_sha256": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
+  "content_sha256": "e5466f3fed7f41ab6d6d9ede51c83b4a04628c8e7da735bb7756676d1ecedbe8"
  },
  "wqls_hsg_l.json": {
-  "model_sha256": "eaecaabd6f024c8bbcbb492a35a8390eb61c58adaab2f397bec46faca3e1a9bb",
+  "model_sha256": "edd111a354b353be6940f4d08114c73d9aafc35180004e5562b25e9c98e3f8b4",
   "status": "unknown",
   "by_characteristic": {
    "C1": "pass",
@@ -45,10 +45,10 @@
    "C18": "pass",
    "C19": "pass"
   },
-  "content_sha256": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2"
+  "content_sha256": "7a0ceffb38793981b261f1239314e799812904d03dbe64756422d374f19070ae"
  },
  "wqls_hsg_p.json": {
-  "model_sha256": "2bf8ed28c527cb1d92c607fc5357750291a0275e05548b62cdec4ec83ed8ca88",
+  "model_sha256": "b7d7f07a791d44d707262d22788c8661ae0683d18e61254355ee03ab043ceb08",
   "status": "unknown",
   "by_characteristic": {
    "C1": "pass",
@@ -90,10 +90,15 @@
    "C37": "pass",
    "C38": "unknown",
    "C39": "unknown",
-   "C40": "pass",
+   "C40": "unknown",
    "C41": "pass",
-   "C42": "pass"
+   "C42": "pass",
+   "C43": "unknown",
+   "C44": "unknown",
+   "C45": "unknown",
+   "C46": "unknown",
+   "C47": "unknown"
   },
-  "content_sha256": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367"
+  "content_sha256": "c68070673a541bd1cc6f5ff6df6c6159b4bab5257f1b40634755b9c7dd61d138"
  }
 }

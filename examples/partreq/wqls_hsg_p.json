@@ -2,7 +2,7 @@
  "format": "part-requirements/1",
  "part": {
   "name": "WQ-LS 机壳合件 HSG-LS-P（上件 + 下件，配对；F 版）",
-  "step_sha256": "2bf8ed28c527cb1d92c607fc5357750291a0275e05548b62cdec4ec83ed8ca88",
+  "step_sha256": "b7d7f07a791d44d707262d22788c8661ae0683d18e61254355ee03ab043ceb08",
   "model_source": "问渠仓库 tools/wqls/cad/housing.py（问渠 42a09ee）的上件、下件按装配位置在内存里拼成的复合体（接合面 z = 0，面序号先上件后下件）。step_sha256 不是哪个文件的哈希，是 partreq_model.load_assembly 的合件指纹（两个 STEP 的 SHA-256 用“+”连起来再取 SHA-256）；FreeCAD 面板只开单个 STEP，合件这份由 build_housing_f.py 核对"
  },
  "units": "mm",
@@ -1470,8 +1470,22 @@
   {
    "id": "C40",
    "balloon": 40,
-   "type": "note",
-   "scope": "part",
+   "type": "geometric",
+   "features": [
+    "feed"
+   ],
+   "symbol": "position",
+   "tolerance_mm": 0.2,
+   "zone": "width",
+   "zone_direction": [
+    0,
+    1,
+    0
+   ],
+   "modifiers": [
+    "CZ"
+   ],
+   "datum_system": "DS-E",
    "inspection": {
     "method": "cmm",
     "sampling": {
@@ -1481,10 +1495,22 @@
     },
     "note": "问渠 HSG-LS-P 工序 90 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
    },
-   "text": "送布摆轴 F、抬牙摆轴 L、调节器轴孔的位置：对旋梭轴孔轴线 E 在 y、z 两向各 ± 0.1",
+   "basic": {
+    "point_mm": [
+     0.0,
+     76.0,
+     -40.0
+    ],
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "note": "理论正确位置取问渠模型（42a09ee 的 housing.py）：轴线过 [0.0, 76.0, -40.0]、沿 x。y、z 方向由问渠工序 90 的测量坐标系（以下件底面 A 与两工艺孔建坐标系）定；问渠原文基准只写了 E（旋梭轴孔），只有 E 时绕 E 的转动不受约束、y、z 两向定不下来——已问问渠是否应为 E + A（+ 两工艺孔）"
+   },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：送布摆轴 F y 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
    }
   },
   {
@@ -1525,6 +1551,232 @@
    "source": {
     "kind": "design_doc",
     "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P29"
+   }
+  },
+  {
+   "id": "C43",
+   "balloon": 43,
+   "type": "geometric",
+   "features": [
+    "feed"
+   ],
+   "symbol": "position",
+   "tolerance_mm": 0.2,
+   "zone": "width",
+   "zone_direction": [
+    0,
+    0,
+    1
+   ],
+   "modifiers": [
+    "CZ"
+   ],
+   "datum_system": "DS-E",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 5
+    },
+    "note": "问渠 HSG-LS-P 工序 90 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
+   },
+   "basic": {
+    "point_mm": [
+     0.0,
+     76.0,
+     -40.0
+    ],
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "note": "理论正确位置取问渠模型（42a09ee 的 housing.py）：轴线过 [0.0, 76.0, -40.0]、沿 x。y、z 方向由问渠工序 90 的测量坐标系（以下件底面 A 与两工艺孔建坐标系）定；问渠原文基准只写了 E（旋梭轴孔），只有 E 时绕 E 的转动不受约束、y、z 两向定不下来——已问问渠是否应为 E + A（+ 两工艺孔）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：送布摆轴 F z 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
+   }
+  },
+  {
+   "id": "C44",
+   "balloon": 44,
+   "type": "geometric",
+   "features": [
+    "lift_f",
+    "lift_r"
+   ],
+   "symbol": "position",
+   "tolerance_mm": 0.2,
+   "zone": "width",
+   "zone_direction": [
+    0,
+    1,
+    0
+   ],
+   "modifiers": [
+    "CZ"
+   ],
+   "datum_system": "DS-E",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 5
+    },
+    "note": "问渠 HSG-LS-P 工序 90 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
+   },
+   "basic": {
+    "point_mm": [
+     0.0,
+     -45.0,
+     -28.0
+    ],
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "note": "理论正确位置取问渠模型（42a09ee 的 housing.py）：轴线过 [0.0, -45.0, -28.0]、沿 x。y、z 方向由问渠工序 90 的测量坐标系（以下件底面 A 与两工艺孔建坐标系）定；问渠原文基准只写了 E（旋梭轴孔），只有 E 时绕 E 的转动不受约束、y、z 两向定不下来——已问问渠是否应为 E + A（+ 两工艺孔）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：抬牙摆轴 L y 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
+   }
+  },
+  {
+   "id": "C45",
+   "balloon": 45,
+   "type": "geometric",
+   "features": [
+    "lift_f",
+    "lift_r"
+   ],
+   "symbol": "position",
+   "tolerance_mm": 0.2,
+   "zone": "width",
+   "zone_direction": [
+    0,
+    0,
+    1
+   ],
+   "modifiers": [
+    "CZ"
+   ],
+   "datum_system": "DS-E",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 5
+    },
+    "note": "问渠 HSG-LS-P 工序 90 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
+   },
+   "basic": {
+    "point_mm": [
+     0.0,
+     -45.0,
+     -28.0
+    ],
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "note": "理论正确位置取问渠模型（42a09ee 的 housing.py）：轴线过 [0.0, -45.0, -28.0]、沿 x。y、z 方向由问渠工序 90 的测量坐标系（以下件底面 A 与两工艺孔建坐标系）定；问渠原文基准只写了 E（旋梭轴孔），只有 E 时绕 E 的转动不受约束、y、z 两向定不下来——已问问渠是否应为 E + A（+ 两工艺孔）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：抬牙摆轴 L z 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
+   }
+  },
+  {
+   "id": "C46",
+   "balloon": 46,
+   "type": "geometric",
+   "features": [
+    "reg"
+   ],
+   "symbol": "position",
+   "tolerance_mm": 0.2,
+   "zone": "width",
+   "zone_direction": [
+    0,
+    1,
+    0
+   ],
+   "datum_system": "DS-E",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 5
+    },
+    "note": "问渠 HSG-LS-P 工序 90 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
+   },
+   "basic": {
+    "point_mm": [
+     0.0,
+     0.0,
+     -50.0
+    ],
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "note": "理论正确位置取问渠模型（42a09ee 的 housing.py）：轴线过 [0.0, 0.0, -50.0]、沿 x。y、z 方向由问渠工序 90 的测量坐标系（以下件底面 A 与两工艺孔建坐标系）定；问渠原文基准只写了 E（旋梭轴孔），只有 E 时绕 E 的转动不受约束、y、z 两向定不下来——已问问渠是否应为 E + A（+ 两工艺孔）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：调节器轴孔 y 向 ± 0.1，宽度带全宽 0.2（ADR-0199）"
+   }
+  },
+  {
+   "id": "C47",
+   "balloon": 47,
+   "type": "geometric",
+   "features": [
+    "reg"
+   ],
+   "symbol": "position",
+   "tolerance_mm": 0.2,
+   "zone": "width",
+   "zone_direction": [
+    0,
+    0,
+    1
+   ],
+   "datum_system": "DS-E",
+   "inspection": {
+    "method": "cmm",
+    "sampling": {
+     "kind": "sample",
+     "n": 1,
+     "per": 5
+    },
+    "note": "问渠 HSG-LS-P 工序 90 检验（问渠 42a09ee）：G01 三坐标测量机（MPE_E = 1.8 + L/300 μm），每 5 件（Eddie 2026-12-07 确认照问渠）"
+   },
+   "basic": {
+    "point_mm": [
+     0.0,
+     0.0,
+     -50.0
+    ],
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "note": "理论正确位置取问渠模型（42a09ee 的 housing.py）：轴线过 [0.0, 0.0, -50.0]、沿 x。y、z 方向由问渠工序 90 的测量坐标系（以下件底面 A 与两工艺孔建坐标系）定；问渠原文基准只写了 E（旋梭轴孔），只有 E 时绕 E 的转动不受约束、y、z 两向定不下来——已问问渠是否应为 E + A（+ 两工艺孔）"
+   },
+   "source": {
+    "kind": "design_doc",
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：调节器轴孔 z 向 ± 0.1，宽度带全宽 0.2（ADR-0199）"
    }
   }
  ],
@@ -1639,6 +1891,23 @@
    "sources": [
     "Eddie 2026-12-04 定（G5 表外的要求，按建议；ADR-0164 第 13.1 节实现记录）"
    ]
+  },
+  {
+   "id": "Q6",
+   "text": "P27 摆轴孔位置“对旋梭轴孔 ± 0.1（y、z）”只写了基准 E：只有 E 时绕 E 的转动不受约束，y、z 两向定不下来（送布摆轴离 E 约 78 mm，转 1.3 mrad 就偏出 0.1）。问渠工序 90 测量时“以下件 A 与两工艺孔建坐标系”，y、z 实际由它定。请问渠确认 P27 的基准体系是不是 E + A（+ 两工艺孔），定了改基准体系；没定前这 6 条判 unknown（ADR-0199）。",
+   "ask": "问渠仓库（定基准体系）",
+   "characteristics": [
+    "C40",
+    "C43",
+    "C44",
+    "C45",
+    "C46",
+    "C47"
+   ],
+   "sources": [
+    "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27",
+    "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml 工序 90"
+   ]
   }
  ],
  "views": [
@@ -1750,7 +2019,12 @@
     "C37",
     "C38",
     "C39",
-    "C40"
+    "C40",
+    "C43",
+    "C44",
+    "C45",
+    "C46",
+    "C47"
    ],
    "camera": {
     "position": [
@@ -1844,7 +2118,12 @@
     "C39",
     "C40",
     "C41",
-    "C42"
+    "C42",
+    "C43",
+    "C44",
+    "C45",
+    "C46",
+    "C47"
    ],
    "camera": {
     "position": [

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
@@ -190,6 +191,15 @@ SYMBOL_NAMES = {"straightness": "直线度", "flatness": "平面度", "circulari
                 "symmetry": "对称度", "circular_runout": "圆跳动", "total_runout": "全跳动"}
 
 
+def _dir_text(v: Sequence[float]) -> str:
+    """方向向量的短写：坐标轴方向写 x、−y 等，其余写成向量（ADR-0199）。"""
+    n = math.sqrt(sum(x * x for x in v)) or 1.0
+    for i, name in enumerate("xyz"):
+        if abs(abs(v[i]) / n - 1) < 1e-9:
+            return ("−" if v[i] < 0 else "") + name
+    return "(" + ", ".join(f"{x:g}" for x in v) + ")"
+
+
 def describe(c: Mapping, systems: Mapping[str, Sequence[str]] | None = None) -> str:
     """一条要求的一行文字（面板表格用）。"""
     systems = systems or {}
@@ -206,6 +216,8 @@ def describe(c: Mapping, systems: Mapping[str, Sequence[str]] | None = None) -> 
         s = f"{SYMBOL_NAMES[c['symbol']]} {zone}{c['tolerance_mm']:g}{per}" + (f" | {refs}" if refs else "")
         if "refinement" in c:
             s += f"；下格 {c['refinement']['tolerance_mm']:g}"
+        if "zone_direction" in c:
+            s += f"（{_dir_text(c['zone_direction'])} 向宽度带）"
         return s
     if t == "roughness":
         return f"粗糙度 Ra {c['ra_um']:g} µm" if "ra_um" in c else f"粗糙度 Rz {c['rz_um']:g} µm"

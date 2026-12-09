@@ -2,7 +2,7 @@
  "format": "part-requirements/1",
  "part": {
   "name": "WQ-LS 机壳上件 HSG-LS-U（机头、机臂、立柱，F 版）",
-  "step_sha256": "48f0f5ae361d8783ec5d6027a11528b6b6246166e31f49792bfad9eb4463afc0",
+  "step_sha256": "409e24f139691eddb7dea130981fbf72d0204024781da7fba877146ae8f56469",
   "model_source": "问渠仓库 tools/wqls/cad/housing.py（问渠 42a09ee，外观 B，G8.0 F 版上轴三孔；上下分件，HT250 砂型铸件）"
  },
  "units": "mm",

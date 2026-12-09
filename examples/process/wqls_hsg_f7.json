@@ -1,22 +1,22 @@
 {
  "what": "机壳逐道定位误差（ADR-0164 第 13.2.2 节 B1c 第 2 步）",
- "plan_content_sha256": "6d18618735b9ff237baba8e777df58b0f9e2ebd6d5091d3ac307e2456e6be159",
+ "plan_content_sha256": "fb9251a63ab95adca4f35741ceb4d378a2da3e94680f11e20f7da80dcf160f1e",
  "requirements_content_sha256": {
-  "l": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2",
-  "p": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367",
-  "u": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
+  "l": "7a0ceffb38793981b261f1239314e799812904d03dbe64756422d374f19070ae",
+  "p": "c68070673a541bd1cc6f5ff6df6c6159b4bab5257f1b40634755b9c7dd61d138",
+  "u": "e5466f3fed7f41ab6d6d9ede51c83b4a04628c8e7da735bb7756676d1ecedbe8"
  },
  "rule": "ΔD ≤ T/3 通过、T/3 < ΔD ≤ T 提醒、ΔD > T 不通过（极值法，ADR-0164 第 13.2.1 节第 2 条）；概率法只作参考；机床、刀具、热漂移、分度、夹紧变形、夹具对机床的误差不是定位误差，不算",
  "status": "unknown",
  "counts": {
   "text": {
-   "not_applicable": 11
+   "not_applicable": 10
   },
   "unrelated": {
    "not_applicable": 33
   },
   "same_setup": {
-   "pass": 17
+   "pass": 23
   },
   "coincident": {
    "unknown": 5
@@ -36,7 +36,6 @@
     "p:C24",
     "p:C25",
     "p:C26",
-    "p:C40",
     "p:C27",
     "p:C42",
     "p:C41"
@@ -1299,14 +1298,99 @@
    "op": 3070,
    "setup": "S1",
    "step": "W19",
-   "class": "text",
-   "class_text": "只有文字说明",
-   "reason": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
-   "status": "not_applicable",
-   "message": "零件要求里只有文字、没有可算的公差，本步不算（写了位置要求的由 B1c-4 对照问渠时逐条看）",
-   "missing": [
-    "只有文字说明、没有可算的公差"
-   ],
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.2 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.2,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C43",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.2 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.2,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C44",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.2 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.2,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C45",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.2 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.2,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C46",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.2 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.2,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
+   "op_questions": [
+    "Q10"
+   ]
+  },
+  {
+   "char": "p:C47",
+   "op": 3070,
+   "setup": "S1",
+   "step": "W19",
+   "class": "same_setup",
+   "class_text": "同一次装夹",
+   "reason": "被测要素和基准都在这一次装夹里做成",
+   "status": "pass",
+   "message": "同一次装夹：定位误差 0 mm，公差 0.2 mm，占 0%（≤ 1/3）",
+   "tol_mm": 0.2,
+   "delta_mm": 0.0,
+   "ratio": 0.0,
    "op_questions": [
     "Q10"
    ]

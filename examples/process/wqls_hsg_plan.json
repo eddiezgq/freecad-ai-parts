@@ -17,7 +17,7 @@
    "kind": "part",
    "requirements": {
     "path": "examples/partreq/wqls_hsg_u.json",
-    "content_sha256": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
+    "content_sha256": "e5466f3fed7f41ab6d6d9ede51c83b4a04628c8e7da735bb7756676d1ecedbe8"
    }
   },
   {
@@ -26,7 +26,7 @@
    "kind": "part",
    "requirements": {
     "path": "examples/partreq/wqls_hsg_l.json",
-    "content_sha256": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2"
+    "content_sha256": "7a0ceffb38793981b261f1239314e799812904d03dbe64756422d374f19070ae"
    }
   },
   {
@@ -35,7 +35,7 @@
    "kind": "assembly",
    "requirements": {
     "path": "examples/partreq/wqls_hsg_p.json",
-    "content_sha256": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367"
+    "content_sha256": "c68070673a541bd1cc6f5ff6df6c6159b4bab5257f1b40634755b9c7dd61d138"
    },
    "parts": [
     "u",
@@ -5035,7 +5035,12 @@
         "p:C35",
         "p:C38",
         "p:C39",
-        "p:C40"
+        "p:C40",
+        "p:C43",
+        "p:C44",
+        "p:C45",
+        "p:C46",
+        "p:C47"
        ],
        "process_dims": [
         {
@@ -6222,7 +6227,12 @@
      "characteristics": [
       "p:C38",
       "p:C39",
-      "p:C40"
+      "p:C40",
+      "p:C43",
+      "p:C44",
+      "p:C45",
+      "p:C46",
+      "p:C47"
      ]
     },
     {

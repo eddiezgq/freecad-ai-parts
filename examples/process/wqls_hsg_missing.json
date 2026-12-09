@@ -1,8 +1,8 @@
 {
  "what": "机壳缺数据清单（B1a、B1c-1–3 合并）",
- "plan_content_sha256": "6d18618735b9ff237baba8e777df58b0f9e2ebd6d5091d3ac307e2456e6be159",
- "f7_content_sha256": "8438566a4be8999df9ffc505284f3d06a0959829b55534f58aa6d3396de62273",
- "chain_content_sha256": "aea17ad28685c8087327a98646cd30118ccb34860df04af8348f2e4066db20eb",
+ "plan_content_sha256": "fb9251a63ab95adca4f35741ceb4d378a2da3e94680f11e20f7da80dcf160f1e",
+ "f7_content_sha256": "d8c05615df9959aef7bf216c0630071072eb0605b0a8764b7bfe79aed3012e4c",
+ "chain_content_sha256": "0eedfe87c0b296cdb6619a157ac92188b44d7355cae790105bd4f194a353c0f4",
  "items": [
   {
    "group": "问渠",
@@ -152,6 +152,20 @@
    "group_text": "铸造厂"
   },
   {
+   "group": "问渠",
+   "what": "零件要求 p Q6：P27 摆轴孔位置“对旋梭轴孔 ± 0.1（y、z）”只写了基准 E：只有 E 时绕 E 的转动不受约束，y、z 两向定不下来（送布摆轴离 E 约 78 mm，转 1.3 mrad 就偏出 0.1）。问渠工序 90 测量时“以下件 A 与两工艺孔建坐标系”，y、z 实际由它定。请问渠确认 P27 的基准体系是不是 E + A（+ 两工艺孔），定了改基准体系；没定前这 6 条判 unknown（ADR-0199）。",
+   "from": "B1a",
+   "affects": [
+    "p:C40",
+    "p:C43",
+    "p:C44",
+    "p:C45",
+    "p:C46",
+    "p:C47"
+   ],
+   "group_text": "问渠（工艺、设计数据）"
+  },
+  {
    "group": "none",
    "what": "u:C7 只有文字说明：螺纹孔，文字完整，螺纹规查",
    "from": "B1c-2",
@@ -213,15 +227,6 @@
     "p:C26"
    ],
    "group_text": "不算缺数据"
-  },
-  {
-   "group": "later",
-   "what": "p:C40 只有文字说明：数据在问渠 P27 里已完整，要改格式后结构化（B1c-4c、ADR-0197）",
-   "from": "B1c-2",
-   "affects": [
-    "p:C40"
-   ],
-   "group_text": "本仓库后续步骤"
   },
   {
    "group": "none",

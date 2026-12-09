@@ -18,6 +18,7 @@
 - 在机测量：轴线过两个测点圆心，要素在轴线参数 t 处，`applies_to` 指第一个测点的误差项系数 1 − k、第二个的系数 k，
   k = (t − t₁) / (t₂ − t₁)；不写 `applies_to` 的作用在整个基准上，系数 1（ADR-0191 修订 2）；找正（没有测点）各项系数 1。
   只算这条定位 `directions` 写的方向。
+- 宽度带写了方向（`zone_direction`，ADR-0199）：平面支承的偏移乘以方向与支承法向夹角的余弦；在机测量只看这一个方向。
 
 判定同 ADR-0164 第 13.2.1 节第 2 条（`locerr.judge`，极值法，ΔD ≤ T/3 通过）；概率法（各项单独造成的量平方和开方）并列，只作参考。
 Ø 公差带、尺寸、宽度带都按 2 × 偏移。机床、刀具、热漂移、分度、夹紧变形、夹具对机床的误差不是定位误差，不算。
@@ -476,12 +477,17 @@ def _plane(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs: list[str], targ
         halves.append(("夹具定位面平面度 / 2", None, ""))
         row.missing.append(f"定位 {loc['id']} 写的是平面、没写支承点：夹具定位面平面度（flatness_mm）")
     known = sum(h for _, h, _ in halves if h is not None)
+    zd = c.get("zone_direction")
+    k = 1.0
+    if c.get("type") == "geometric" and zd and norm(zd) > EPS:
+        k = abs(dot(n, unit(zd)))           # 宽度带方向（ADR-0199）：只有沿这个方向的分量算数
+        row.reason += f"；宽度带方向 {list(zd)} 与支承法向夹角的余弦 {k:.3f}"
     sym = c.get("symbol")
     pts = [p for t in targets for p in (f.get("center") for f in ix.faces(t)) if p]
     if not pts:
         row.missing.append(f"被测要素 {'、'.join(targets)} 的位置")
-        row.lower_mm = 2 * known if not (c.get("type") == "geometric" and sym in ORIENTATION_SYMBOLS) else None
-        _terms_plane(row, halves, None)
+        row.lower_mm = 2 * known * k if not (c.get("type") == "geometric" and sym in ORIENTATION_SYMBOLS) else None
+        _terms_plane(row, halves, k)
         _judge(row)
         return
     if c.get("type") == "geometric" and sym in ORIENTATION_SYMBOLS:
@@ -495,8 +501,8 @@ def _plane(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs: list[str], targ
     points = el.get("points_mm")
     if not points or len(points) < 3:
         row.missing.append(f"定位 {loc['id']} 支承位置（points_mm）")
-        row.lower_mm = 2 * known
-        _terms_plane(row, halves, None)
+        row.lower_mm = 2 * known * k
+        _terms_plane(row, halves, k)
         _judge(row)
         return
     worst_sum = 0.0
@@ -507,6 +513,7 @@ def _plane(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs: list[str], targ
         row.missing.append(f"定位 {loc['id']} 支承共线，定不了平面")
         _judge(row)
         return
+    worst_sum *= k
     _terms_plane(row, halves, worst_sum)
     if row.missing:
         row.lower_mm = 2 * known * worst_sum
@@ -540,16 +547,21 @@ def _pin(row: Row, c: Mapping, loc: Mapping) -> None:
 def _measured(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs, targets, here: Sequence[str]) -> None:
     row.cls = MEASURED
     row.reason = (f"{'、'.join(here)} 在这一步按定位 {loc['id']}（{loc['method']}）建出的基准加工，"
-                  f"误差项按测点外推到它的位置，只算 {'、'.join(loc.get('directions', []))} 方向")
+                  f"误差项按测点外推到它的位置，只算 {'、'.join(loc.get('directions', []))} 方向"
+                  + (f"；宽度带方向 {list(c['zone_direction'])}" if c.get("zone_direction") else ""))
     dirs = [AXES[d] for d in loc.get("directions", []) if d in AXES]
     if len(dirs) != len(loc.get("directions", [])):
         row.missing.append(f"定位 {loc['id']} 的方向有转动（{loc['directions']}），本步只算移动")
     # 这条要求要看的方向
     typ, sym = c.get("type"), c.get("symbol")
     tface = (ix.faces(targets[0]) or [{}])[0]
+    zd = c.get("zone_direction") if typ == "geometric" else None
     if typ == "geometric" and sym in ("position", "coaxiality", "concentricity", "symmetry") and tface.get("axis_dir"):
-        raxes = [f["axis_dir"] for r in refs for f in ix.faces(r) if f.get("axis_dir")]
-        need = _perp_dirs(tface["axis_dir"], raxes[:1])
+        if zd and norm(zd) > EPS:
+            need = [unit(zd)]           # 宽度带只看这一个方向（ADR-0199；与轴线垂直由零件要求核对查）
+        else:
+            raxes = [f["axis_dir"] for r in refs for f in ix.faces(r) if f.get("axis_dir")]
+            need = _perp_dirs(tface["axis_dir"], raxes[:1])
     else:
         row.missing.append("这类要求经在机测量的度量本步没有算法（只做轴线的位置度、同轴度）")
         _judge(row)

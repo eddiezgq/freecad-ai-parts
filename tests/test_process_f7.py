@@ -77,11 +77,11 @@ def test_housing_classes():
     assert {k for k, v in cls.items() if v == COINCIDENT} == {"l:C4", "l:C6", "l:C9", "p:C9", "p:C15"}
     assert not [k for k, v in cls.items() if v == CHAIN]
     for k in ("u:C6", "u:C11", "l:C7", "l:C10", "l:C12", "p:C7", "p:C8", "p:C12", "p:C16", "p:C17", "p:C18", "p:C21", "p:C22",
-              "p:C32", "p:C35", "p:C38", "p:C39"):
+              "p:C32", "p:C35", "p:C38", "p:C39", "p:C40", "p:C43", "p:C44", "p:C45", "p:C46", "p:C47"):
         assert cls[k] == SAME_SETUP, k
         assert rows[k].delta_mm == 0.0 and rows[k].status == PASS
     texts = {k for k, v in cls.items() if v == TEXT}
-    assert {"p:C24", "p:C40", "p:C41"} <= texts
+    assert {"p:C24", "p:C41"} <= texts and "p:C40" not in texts      # C40 已结构化（ADR-0199）
     for k in texts:
         assert rows[k].status == NA and rows[k].missing, k
     for k, r in rows.items():
@@ -452,3 +452,39 @@ def test_evaluate_does_not_mutate_input():
     before = copy.deepcopy(plan)
     evaluate(plan, _reqs())
     assert plan == before
+
+
+# ---------------------------------------------------------------- 宽度带方向（ADR-0199）
+POS_A_H3 = {"id": "C1", "type": "geometric", "features": ["h3"], "symbol": "position", "tolerance_mm": 0.2, "zone": "width",
+            "datum_system": "DS-A"}
+
+
+@pytest.mark.parametrize("zd,delta", [([0, 0, 1], 0.072), ([0, 0, -2], 0.072), ([0, 1, 0], 0.0), ([0, 0.6, 0.8], 0.8 * 0.072)])
+def test_plane_datum_width_zone_direction_hand_calculation(zd, delta):
+    """同 test_plane_datum_independent_hand_calculation：沿支承法向的偏移 3 × 0.012 = 0.036（单边）；宽度带只算沿方向的分量，
+    方向与法向（z）夹角余弦 1、1、0、0.8 → ΔD = 0.072、0.072、0、0.0576"""
+    char = dict(POS_A_H3, zone_direction=zd)
+    plan, reqs = _mini(char, [_base([[0, 0, 0], [100, 0, 0], [0, 100, 0]], eq=0.004)], ["h3"], datums=("L1",))
+    r = evaluate(plan, reqs).rows[0]
+    assert r.cls == COINCIDENT and r.delta_mm == pytest.approx(delta)
+
+
+def test_plane_datum_width_zone_direction_scales_lower_bound():
+    plan, reqs = _mini(dict(POS_A_H3, zone_direction=[0, 0.6, 0.8]), [_base()], ["h3"], datums=("L1",))
+    r = evaluate(plan, reqs).rows[0]
+    assert r.status == UNKNOWN and r.lower_mm == pytest.approx(0.8 * 0.02)
+
+
+def test_probe_width_zone_direction_only_that_direction():
+    """被测 h1 竖直（z）、基准 H 沿 x：Ø 带要看 y（x 沿基准不受约束）；宽度带写 y 也只看 y，测量给了 y → 0.004；
+    写 x：这个方向不由在机测量决定，判不了"""
+    def case(zd):
+        char = dict(H3_TO_B, zone="width", zone_direction=zd)
+        plan, reqs = _mini(char, [_base(), _probe()], ["h3"], datums=("L1", "L4"))
+        reqs["w"]["datums"].append({"label": "H", "feature": "h3"})
+        reqs["w"]["datum_systems"].append({"id": "DS-H3", "refs": ["H"]})
+        return evaluate(plan, reqs).rows[0]
+    r = case([0, 1, 0])
+    assert r.cls == MEASURED and r.status == PASS and r.delta_mm == pytest.approx(0.004)
+    r = case([1, 0, 0])
+    assert r.status == UNKNOWN and any("不全由在机测量决定" in m for m in r.missing)
