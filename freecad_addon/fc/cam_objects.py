@@ -84,6 +84,12 @@ class JobProxy:
         _add(obj, "App::PropertyString", "PartData", "零件数据（JSON）", hidden=True)
         _add(obj, "App::PropertyString", "Fixture", "夹具：车 = 卡爪夹持长度, 外径；铣 = 平口钳夹持高度", "")
         _add(obj, "App::PropertyFloat", "WorkOffsetZ", "铣：工件顶面离工作台 mm", 40.0)
+        _add(obj, "App::PropertyInteger", "Stations", "铣：工位数（工作台上一排虎钳夹同样的零件，每个工位一个工件坐标；1 = 单件，ADR-0206）", 1)
+        _add(obj, "App::PropertyInteger", "StationStart", "铣：第一个工位用第几个工件坐标（1 = G54 … 6 = G59）", 1)
+        _add(obj, "App::PropertyEnumeration", "StationOrder", "铣：多工位排序——tool 按刀具（一把刀干完所有工位再换刀）/ station 按工位")
+        if not obj.getEnumerationsOfProperty("StationOrder"):
+            obj.StationOrder = ["tool", "station"]
+        _add(obj, "App::PropertyString", "StationPitch", "铣：相邻工位的零点间距“X, Y”mm（整机仿真按它放各工位的夹具和毛坯）", "")
         _add(obj, "App::PropertyFloat", "StockTop", "铣：面铣余量——毛坯顶面高出零件顶面 mm（0 = 毛坯顶面就是零件顶面，不面铣）", 0.0)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyString", "Result", "计算结果摘要（JSON）", hidden=True)
@@ -1870,8 +1876,29 @@ def build_setup(job) -> dict:
                  "target_triangles": _part_triangles(job.Model.Shape, float(d.get("z_top", 0.0)))}
         if job.Kienzle:
             setup["kienzle"] = job.Kienzle
+        st = station_setup(job)
+        if st:
+            setup["stations"] = st
     setup["machine_sim"] = _ms(job, tool_rows)
     return setup
+
+
+def station_setup(job) -> dict | None:
+    """作业的多工位属性 → analysis.cam 的 stations（ADR-0206）；单件（1 个工位、G54）→ None"""
+    n, start = int(getattr(job, "Stations", 1) or 1), int(getattr(job, "StationStart", 1) or 1)
+    if n <= 1 and start <= 1:
+        return None
+    st = {"count": n, "start": start, "order": getattr(job, "StationOrder", "tool") or "tool"}
+    raw = (getattr(job, "StationPitch", "") or "").replace("，", ",")
+    if raw.strip():
+        try:
+            v = [float(x) for x in raw.split(",") if x.strip()]
+        except ValueError as exc:
+            raise CamObjError(f"工位间距要写“X, Y”两个数：{raw!r}") from exc
+        if len(v) != 2:
+            raise CamObjError(f"工位间距要写“X, Y”两个数：{raw!r}")
+        st["pitch_mm"] = [v[0], v[1], 0.0]
+    return st
 
 
 def calculate(job) -> dict:

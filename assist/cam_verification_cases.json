@@ -3402,6 +3402,26 @@
     "en": "Inclined Y axis: lower-turret Y2 tilted 15°, program in Cartesian Y and machine simulation on the inclined axis; both programs read back, removed volume matches the integral, angular axis control flagged"
    },
    "source": "FANUC 斜轴控制（Angular axis control）/ 西门子 TRAANG 的直角坐标编程约定 ADR-0200 / Cartesian programming with angular axis control, ADR-0200"
+  },
+  {
+   "id": "CAM-384",
+   "test": "tests/test_cam_stations_0206.py::test_tool_order_fanuc",
+   "category": "post",
+   "title": {
+    "zh": "多工位按刀具排：3 个工位 3 把刀换刀 3 次，各工位 G54–G56，同刀换工位先回 Z 参考点，正式程序回读与仿真一致",
+    "en": "Multiple work offsets ordered by tool: 3 stations, 3 tools, 3 tool changes, G54–G56, Z home before each offset change with the same tool; released program reads back identical to the simulated one"
+   },
+   "source": "Fusion Post Process 页 Multiple WCS Offsets、Mastercam Transform Toolpath 的工件坐标递增；手算基准 ADR-0206 / Fusion Multiple WCS Offsets, Mastercam transform work offsets; hand-count baseline, ADR-0206"
+  },
+  {
+   "id": "CAM-385",
+   "test": "tests/test_cam_stations_0206.py::test_travel_checked_per_station",
+   "category": "must",
+   "title": {
+    "zh": "多工位：第 2 个工位超出 X 行程必须报错、不出程序",
+    "en": "Multiple work offsets: a station beyond X travel must be an error and no program is output"
+   },
+   "source": "整机仿真按各工位零点逆解 ADR-0206 / machine simulation per station zero, ADR-0206"
   }
  ]
 }
