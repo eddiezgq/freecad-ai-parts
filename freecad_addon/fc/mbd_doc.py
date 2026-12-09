@@ -35,8 +35,8 @@ JOINT_LABEL = {"universal": "万向副", "planar": "平面副", "point_on_plane"
 TWO_AXES = ("universal", "perpendicular_axes", "constant_velocity")   # 这三种要 axis_i、axis_j；方向一致不要轴；其余要 axis
 NO_AXIS = ("orientation",)
 FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "Damping", "FreeLength", "Preload"),
-          "force": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
-          "torque": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed"),
+          "force": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed", "RefPart"),
+          "torque": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed", "RefPart"),
           "rotational_spring_damper": ("PartI", "PointI", "PartJ", "AxisI", "RotStiffness", "RotDamping", "FreeAngle", "RotPreload"),
           "bushing": ("PartI", "PointI", "PartJ", "BushK", "BushC", "BushKr", "BushCr", "BushF0", "BushT0"),
           "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
@@ -128,6 +128,8 @@ class ElementProxy:
         _add(obj, "App::PropertyString", "Magnitude", "力的大小 N：数或函数（STEP、sin…，可用 time 和测量量）", "0")
         # 0.7.6（对标 Adams 1.10）：力 / 力矩的方向随零件转（模型文件 frame = body）；力矩的大小 N·m、方向是转轴
         _add(obj, "App::PropertyBool", "BodyFixed", "方向随零件转（不勾 = 地面系里方向不变）", False)
+        # ADR-0204（对标 Adams 力的参考坐标系）：方向跟着这个零件转（空 = 按 BodyFixed）
+        _add(obj, "App::PropertyLinkGlobal", "RefPart", "力的方向跟着这个零件转（空 = 按“方向随零件转”）")
         # 扭簧（0.7.6，对标 Adams 1.11）：绕轴（AxisI，零件 i 坐标）、中心 PointI 只用来画盘簧
         _add(obj, "App::PropertyFloat", "RotStiffness", "扭簧刚度 N·m/°", 0.0)
         _add(obj, "App::PropertyFloat", "RotDamping", "扭转阻尼 N·m·s/°", 0.0)
@@ -500,6 +502,7 @@ def add_element(study, e: dict, model: dict):
         mag, d = _split_force(comps)
         o.Direction, o.Magnitude = App.Vector(*d), mag
         o.BodyFixed = e.get("frame") == "body"
+        o.RefPart = _ref_part(asm, e, model)
     elif e["type"] == "torque":                          # 0.7.6：力矩（point_mm 只用来画符号，模型文件里没有）
         o.PartI = _part(asm, e["body"], model)
         o.PointI = _local(o.PartI, e.get("point_mm") or next(b["cm_mm"] for b in model["bodies"] if b["id"] == e["body"]))
@@ -507,6 +510,7 @@ def add_element(study, e: dict, model: dict):
         mag, d = _split_force(comps)
         o.Direction, o.Magnitude = App.Vector(*d), mag
         o.BodyFixed = e.get("frame") == "body"
+        o.RefPart = _ref_part(asm, e, model)
     elif e["type"] == "bushing":                         # 衬套（0.7.6）：构件用模型 id，点用地面系
         o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
         if o.PartI is None and o.PartJ is None:
@@ -557,6 +561,15 @@ def add_element(study, e: dict, model: dict):
     return o
 
 
+def _ref_part(asm, e, model):
+    """力的参考零件：界面给的是 FreeCAD 对象名（ref_part），模型文件给的是构件 id（ref_body）；都没有就空"""
+    if e.get("ref_part"):
+        return asm.Document.getObject(e["ref_part"])
+    if e.get("ref_body") and e["ref_body"] != "ground":
+        return _part(asm, e["ref_body"], model)
+    return None
+
+
 def _split_force(comps):
     """三个分量（数或 "(expr)*(c)"）→ (大小, 单位方向)"""
     nums = [c for c in comps if not isinstance(c, str)]
@@ -603,12 +616,16 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
                 comps = [0.0 if abs(x) < 1e-15 else f"({o.Magnitude})*({x:.12g})" for x in (d.x, d.y, d.z)]
             # 构件坐标系在 t = 0 与地面系同向（schema），所以随零件转时分量照样写装配好时的地面方向
             frame = "body" if getattr(o, "BodyFixed", False) else "ground"
+            rp = getattr(o, "RefPart", None)
+            ref = {"ref_body": body(rp)} if rp is not None else {}      # ADR-0204：方向跟着别的零件转
+            if ref:
+                frame = "ground"
             if o.ElementType == "force":
                 out.append({"id": o.ElementId, "type": "force", "body": body(part_i), "point_mm": list(pi), "frame": frame,
-                            "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]})
+                            "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2], **ref})
             else:
                 out.append({"id": o.ElementId, "type": "torque", "body": body(part_i), "frame": frame,
-                            "tx_n_m": comps[0], "ty_n_m": comps[1], "tz_n_m": comps[2]})
+                            "tx_n_m": comps[0], "ty_n_m": comps[1], "tz_n_m": comps[2], **ref})
         elif o.ElementType == "point_distance":
             base = {"body_i": body(part_i), "point_i_mm": list(pi), "body_j": body(part_j), "point_j_mm": list(pj)}
             out.append({"id": o.ElementId, "type": "point_distance", **base})

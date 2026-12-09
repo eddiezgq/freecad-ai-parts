@@ -1252,8 +1252,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if kind == "torque" and a["body"] == "ground":
             self.status.setText("力矩要加在运动的零件上（选的点在机架上）")
             return
+        others = [(o.Name, o.Label) for bid, o in ST.body_objects(self.model, self.doc).items() if bid != a["body"]]
         dlg = ME.ForceDialog(self, self._next_id(kind), a, edge or ([0.0, 0.0, 1.0] if kind == "torque" else None),
-                             float(self.end.text() or 1), self._measure_ids(), kind=kind)
+                             float(self.end.text() or 1), self._measure_ids(), kind=kind, parts=others)
         if dlg.exec() and dlg.result_element:
             self.add_element({**dlg.result_element, **({"marker_i": a["marker"]} if a.get("marker") else {})})
 
