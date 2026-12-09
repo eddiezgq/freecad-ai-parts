@@ -74,6 +74,16 @@ def _check_setup(inner: dict) -> dict | None:
     return lv
 
 
+def _reset_gmsh() -> None:
+    """Gmsh 划网格中途失败后会留下半截状态，接着划正式网格会出“没有生成二阶四面体”：关掉会话，下次重新开"""
+    import gmsh
+
+    from analysis.fea.geometry import _LOCK
+    with _LOCK:
+        if gmsh.isInitialized():
+            gmsh.finalize()
+
+
 def rigid_check(inner: dict, ccx: str) -> dict:
     """返回 {"done": bool, "allowed_rigid": k, "free": [{"motion": [...], "residual": r}], "mechanisms": n, "note": ...}；
     载荷推得动零件时抛 ConstraintMissing。"""
@@ -84,7 +94,8 @@ def rigid_check(inner: dict, ccx: str) -> dict:
         return {"done": False, "note": "有接触或螺栓预紧：本版不做算前约束检测"}
     try:
         m = solve.solve_bodies(lv["bodies"], lv, ccx)[0]
-    except (ValueError, RuntimeError) as e:                 # 没有支承（自由模态）、求解失败：不拦，交给正式计算
+    except Exception as e:  # noqa: BLE001  没有支承（自由模态）、粗网格划不出（Gmsh 抛 Exception）、求解失败：不拦，交给正式计算
+        _reset_gmsh()
         return {"done": False, "note": f"算前约束检测没有做成（{e}）"}
     R = m["rigid_phi"]
     if R.shape[2] == 0:
