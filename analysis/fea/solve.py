@@ -237,6 +237,41 @@ def _subdivided(rule, levels):
 _T6_TAB_FINE = [(*_t6(x, y), w) for x, y, w in _subdivided(_T6_GAUSS, 2)]
 
 
+def _section(tris, P) -> dict | None:
+    """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0208 F2-8）"""
+    pts = tri_points(tris, P)
+    if not pts:
+        return None
+    ns = np.array([q[3] for q in pts])
+    n = ns.mean(0)
+    if np.linalg.norm(n) < 1e-9 or np.min(np.abs(ns @ (n / np.linalg.norm(n)))) < 1 - 1e-6:
+        return None                                     # 不是平面：不算截面
+    n /= np.linalg.norm(n)
+    A = sum(q[4] for q in pts)
+    c = sum(q[2] * q[4] for q in pts) / A
+    e1 = np.cross(n, [1, 0, 0] if abs(n[0]) < 0.9 else [0, 1, 0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(n, e1)
+    y = np.array([[(q[2] - c) @ e1, (q[2] - c) @ e2] for q in pts])
+    w = np.array([q[4] for q in pts])
+    corners = np.array([[(P[int(k)] - c) @ e1, (P[int(k)] - c) @ e2] for k in np.unique(np.asarray(tris)[:, :3])])
+    return {"area_mm2": float(A), "centroid": c, "n": n, "e1": e1, "e2": e2,
+            "I11": float(w @ y[:, 0] ** 2), "I22": float(w @ y[:, 1] ** 2), "I12": float(w @ (y[:, 0] * y[:, 1])), "y": corners}
+
+
+def section_stress(sec: dict, R, M) -> dict:
+    """支承面的反力 R、对原点的反力矩 M → 截面上的薄膜应力 F_n/A 与线性分布的弯曲应力最大值（节点力法，线索 #34）"""
+    R, M = np.asarray(R, float), np.asarray(M, float)
+    Mc = M - np.cross(sec["centroid"], R)               # 对形心
+    m1, m2 = float(Mc @ sec["e1"]), float(Mc @ sec["e2"])
+    # σ = a·y1 + b·y2；∫σ·y2 dA = m1，−∫σ·y1 dA = m2（e1 × n = −e2，e2 × n = e1）
+    K = np.array([[sec["I12"], sec["I22"]], [-sec["I11"], -sec["I12"]]])
+    a, b = np.linalg.solve(K, [m1, m2])
+    sb = float(np.max(np.abs(sec["y"] @ [a, b])))
+    sm = abs(float(R @ sec["n"])) / sec["area_mm2"]
+    return {"membrane_mpa": round(sm, 4), "bending_mpa": round(sb, 4), "membrane_plus_bending_mpa": round(sm + sb, 4)}
+
+
 def tri_points(tris, P, tab=None):
     """每个高斯点：(三角形下标, 形函数值, 位置, 单位法向, 面积权 w·|J|)。法向的朝向同角点 (b − a) × (c − a)"""
     out = []
@@ -628,6 +663,7 @@ def _prep_body(gmsh, body, setup, tmp):
     dsp, rect, springs, dload = [], [], [], []
     dsprings, pinfo, coarse_loads = [], {}, []         # 点弹簧（ADR-0184）：(节点, 方向, 刚度, 接触名, n/t)；各点的信息；网格粗的片上的力
     sup_dofs = []                                      # 各支承：(设置, 节点, 限制的整体自由度)——报各支承的反力
+    sections = []                                      # 平面固定支承的截面几何（ADR-0208 F2-8：薄膜 + 弯曲）
     body_f, delta_t = {}, 0.0                          # 体力的等效节点力（只用于核对平衡）
     masses = {}                                        # 附加质量：节点 → t
     rho = mat["density_kg_m3"] * 1e-12
@@ -674,6 +710,9 @@ def _prep_body(gmsh, body, setup, tmp):
             sup_dofs.append((l, set(nodes), (1, 2, 3)))
             fixed |= nodes
             constrained |= nodes
+            sec = _section(tris, P)
+            if sec:
+                sections.append({"l": l, **sec})
             continue
         if t == "cyl_support":
             o, d = _axis(l)
@@ -702,6 +741,8 @@ def _prep_body(gmsh, body, setup, tmp):
             m = ns.mean(0)
             m /= np.linalg.norm(m)
             if np.min(np.abs(ns @ m)) < 1 - 1e-6:
+                if len(l["faces"]) > 1:                    # ADR-0208 F2-6（线索 #62(4)）：几个面各自是平面、但不共面
+                    raise ValueError("对称面 {} 不在同一个平面上：请每个对称面单独写一项".format(l["faces"]))
                 raise ValueError("对称面必须是平面：面 {} 不是".format(l["faces"]))
             ax = int(np.argmax(np.abs(m)))
             if abs(m[ax]) > 1 - 1e-9:                         # 与坐标轴平行：直接限该方向
@@ -812,7 +853,7 @@ def _prep_body(gmsh, body, setup, tmp):
             "P": P, "fixed": fixed, "cyl": cyl, "dsp": dsp, "rect": rect, "springs": springs, "forces": forces,
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t,
-            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses}
+            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections}
 
 
 def _shift(B, off):
@@ -1506,11 +1547,17 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     for k, B in enumerate(Bs):
         node_body[np.isin(allid, np.fromiter(B["P"].keys(), np.int64))] = k
     ok = np.ones(len(allid), bool)
+    stats_excl = None
     if constrained:
         from scipy.spatial import cKDTree
         cp = np.array([P[n] for n in constrained])
         dist, _ = cKDTree(cp).query(allp)
-        ok = dist > 1.5 * float(setup.get("exclude_h_mm") or h)     # 收敛核查时各层都按原网格尺寸避开，评估区域不变
+        # ADR-0208 F2-8（线索 #34、#37(4)）：排除区用物理长度——至少 1.5 × 缺省网格尺寸（对角线 / 30），不随用户加密而缩小
+        pall_ = np.array(list(P.values()), float)
+        diag_ = float(np.linalg.norm(pall_.max(axis=0) - pall_.min(axis=0)))
+        excl = 1.5 * max(float(setup.get("exclude_h_mm") or h), diag_ / 30)
+        ok = dist > excl
+        stats_excl = (excl, dist)
     if not ok.any():
         ok[:] = True
     ie = int(np.argmax(np.where(ok, allvm, -1)))
@@ -1527,6 +1574,9 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
              "vm_peak_all_mpa": round(float(allvm[ia]), 3), "vm_peak_all_at": [round(float(x), 3) for x in allp[ia]],
              "u_max_mm": round(float(umag.max()), 6), "u_max_at": [round(float(x), 3) for x in pos[jmax]],
              "applied_force_n": [round(float(x), 3) for x in sum(forces.values(), np.zeros(3))]}
+    if stats_excl:                                      # ADR-0208 F2-8：报告排除区大小与评估点离约束面多远
+        stats["exclusion_mm"] = round(stats_excl[0], 4)
+        stats["eval_to_constraint_mm"] = round(float(stats_excl[1][ie]), 4)
     from analysis.fea import safety  # ADR-0201 F1-1、F1-2
     stats["principal_min_mpa"] = round(float(safety.principal_min(stress, allid[ok]).min()), 3) if ok.any() else None
     pall = np.array(list(P.values()), float)
@@ -1595,6 +1645,16 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
         stats["body_force_n"] = [round(float(x), 6) for x in sum(body_f.values(), np.zeros(3))]
     stats["probes"] = _probes(setup.get("probes") or [], P, disp, stress)
     stats["support_reactions"] = _support_reactions(sup_dofs, forc, ext, spring_r, P)
+    secs = []
+    for B in Bs:                                        # ADR-0208 F2-8：平面固定支承截面上的薄膜 + 弯曲（约束面附近的评定量）
+        for sec in B.get("sections") or []:
+            i = next((k for k, (l, _n, _d) in enumerate(sup_dofs) if l is sec["l"]), None)
+            if i is None:
+                continue
+            rr = stats["support_reactions"][i]
+            secs.append({"faces": sec["l"].get("faces"), **section_stress(sec, rr["force_n"], rr["moment_nmm"])})
+    if secs:
+        stats["support_sections"] = secs
     stats["vm_max_node"] = int(allid[ie])
     stats["vm_max_local_h_mm"] = _local_h(tets_all, P, int(allid[ie]), h)
     if setup.get("track_point_mm") is not None:              # 收敛核查：加密球内（各层同一区域）的最大应力

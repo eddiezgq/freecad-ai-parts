@@ -6006,5 +6006,10 @@
 "零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，不要读那里的应力；离它近的结果也可能偏": "The part has {} unfilleted concave edges outside the convergence-check refinement zone (e.g. {}): stresses there are theoretically infinite, do not read them; nearby results may also be affected",
 "柱面支承（面 {}）按轴承写：只限轴承位中间宽 {} mm 的一圈，轴可以在轴承里转一点角度": "Cylindrical support (faces {}) modelled as a bearing: only a ring {} mm wide in the middle of the bearing seat is constrained, so the shaft can tilt slightly in the bearing",
 "柱面支承（面 {}）限住整个面：相当于把轴夹死，频率偏高；当轴承用时写 band_mm: 1（缺省）": "Cylindrical support (faces {}) constrains the whole face: this clamps the shaft and overstates frequencies; for a bearing use band_mm: 1 (the default)",
-"没有计入附加质量（带轮、齿轮、转子、电机等装在零件上的东西）：有这些时实际频率更低，用 mass 载荷加上": "No added mass is included (pulleys, gears, rotors, motors mounted on the part): with them the real frequencies are lower; add them as mass loads"
+"没有计入附加质量（带轮、齿轮、转子、电机等装在零件上的东西）：有这些时实际频率更低，用 mass 载荷加上": "No added mass is included (pulleys, gears, rotors, motors mounted on the part): with them the real frequencies are lower; add them as mass loads",
+"对称面 {} 不在同一个平面上：请每个对称面单独写一项": "Symmetry faces {} are not in one plane: write each symmetry plane as a separate item",
+"先按线弹性算：全部节点的最大应力 {} MPa 低于屈服强度 {} MPa，不屈服——直接给线弹性结果，没有做弹塑性计算": "Solved linear-elastic first: the peak stress over all nodes, {} MPa, is below the yield strength {} MPa, so there is no yielding; the linear-elastic result is given and no elastoplastic run was made",
+"只加到目标载荷的 {} 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——塑性极限载荷约为目标载荷的 {} 倍；要承受目标载荷，加大截面或换屈服强度更高的材料": "The load could only be raised to {} times the target: this is the plastic limit (the full section has yielded and deformation is no longer contained); the plastic limit load is about {} times the target load. To carry the target load, enlarge the section or use a material with higher yield strength",
+"输出间隔 {} s 大于所取最高阶周期 {} s 的 1/10：时间曲线上的峰值最多可能低 {}；报告的最大位移、最大应力已在峰值附近加密 20 倍求出，不受影响。要看清曲线，间隔取 {} s": "The output interval {} s is more than 1/10 of the shortest mode period {} s: peaks on the time curves may be up to {} low; the reported peak displacement and stress were found with 20× finer sampling near the peaks and are not affected. To see the curves clearly, use an interval of {} s",
+"输出间隔": "Output interval"
 }
