@@ -1,6 +1,6 @@
 """问渠有限元的安全底线检查（ADR-0201，细则 F1）。
 
-F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附带屈曲）、F1-2（小变形越界）。
+F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附带屈曲）、F1-2（小变形越界）、F1-4（支承与载荷都写进了求解器输入）、F1-3（温度超出材料性能范围）。
 - rigid_check(inner, ccx)：粗网格、带支承做一次模态（不加载荷），频率 < RIGID_HZ 的振型是没有约束住的运动。
   把每个这样的振型投影到 6 个刚体运动（3 个平移、3 个绕形心的转动）上，说出是哪个方向；再看载荷对它做不做功：
   做功 → 零件会被载荷推着走，静力解没有意义，拒绝计算（ConstraintMissing）；不做功 → 照算，但位移不可信。
@@ -236,3 +236,75 @@ def small_deformation_item(stats: dict) -> dict | None:
                       f"单元最大转角 {th:.3g} rad、最大位移为零件尺寸的 {ratio:.1%}，超出小变形范围（0.1 rad、5 %）：{est}，"
                       "请打开大变形（large_deformation）",
                       rotation_max_rad=th, u_over_size=ratio)
+
+
+# ---- F1-4：每个支承、载荷都写进了求解器输入 ----
+class NotWritten(ValueError):
+    """有支承或载荷没写进求解器输入：拒绝计算并点名。"""
+
+
+def no_nodes(label: str, where) -> NotWritten:
+    return NotWritten(f"{label}（{where}）上没有网格节点，没有写进求解器输入：请检查面号、边号")
+
+
+def inp_contents(path: str) -> tuple[set, dict]:
+    """读 CalculiX 输入文件：出现过的卡片名（大写、不带参数）与各节点集合的节点个数"""
+    cards, nsets, cur = set(), {}, None
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if line.startswith("**"):
+                continue
+            if line.startswith("*"):
+                head = [x.strip() for x in line[1:].split(",")]
+                cards.add(head[0].upper())
+                cur = None
+                if head[0].upper() == "NSET":
+                    for x in head[1:]:
+                        if x.upper().startswith("NSET="):
+                            cur = x.split("=", 1)[1].strip().upper()
+                            nsets.setdefault(cur, 0)
+            elif cur is not None and line.strip():
+                nsets[cur] += sum(1 for x in line.split(",") if x.strip())
+    return cards, nsets
+
+
+def verify_inp(path: str, cards: dict, nsets: dict) -> None:
+    """cards：{卡片名: 说明}，nsets：{节点集合名: 说明}。少一张卡片、一个集合为空：抛 NotWritten 并点名"""
+    have_c, have_n = inp_contents(path)
+    miss = [f"{why}（缺 *{c}）" for c, why in cards.items() if c.upper() not in have_c]
+    miss += [f"{why}（节点集合 {n} 为空或不在）" for n, why in nsets.items() if not have_n.get(n.upper())]
+    if miss:
+        raise NotWritten("有支承或载荷没有写进求解器输入：{}".format("；".join(miss)))
+
+
+# ---- F1-3：温度超出材料性能范围 ----
+CREEP_RATIO = 0.3            # T/T_m（开尔文）超过它，金属开始有明显蠕变
+
+
+class TooHot(ValueError):
+    """温度达到或超过熔点（固相线）：拒绝计算。"""
+
+
+def temperature_items(mat: dict, t_max_c: float, where: str = "") -> list[dict]:
+    """零件最高温度 t_max_c 与材料的熔点、性能适用上限比较。≥ 熔点抛 TooHot；其余返回核查项（可能为空）。
+    t_max_c 不超过室温（20 ℃）时不查。"""
+    tm, ts = mat.get("melting_point_c"), mat.get("service_temp_max_c")
+    name = mat.get("name") or mat.get("id") or "材料"
+    if tm is not None and t_max_c >= tm:
+        raise TooHot(f"{where}温度 {t_max_c:.4g} ℃ 达到或超过 {name} 的熔点（固相线）{tm:.4g} ℃：零件已经熔化，不能按固体计算")
+    if t_max_c <= 20:
+        return []
+    if ts is None:
+        return [trust.item("温度范围", trust.UNKNOWN,
+                           f"{where}温度 {t_max_c:.4g} ℃；材料库没有 {name} 性能适用的温度上限（没有出处不写），"
+                           "无法判断弹性模量、屈服强度是否还能用室温值", t_max_c=t_max_c)]
+    items = []
+    if t_max_c > ts:
+        creep = ""                                          # 整句一个模板（英文按模板翻），蠕变那半句作为字段填进去
+        if tm is not None and (t_max_c + 273.15) / (tm + 273.15) > CREEP_RATIO:
+            creep = f"；温度已到熔点（开尔文）的 {(t_max_c + 273.15) / (tm + 273.15):.0%}，长期受载会蠕变，需按高温设计"
+        items.append(trust.item("温度范围", trust.UNKNOWN,
+                                f"{where}温度 {t_max_c:.4g} ℃ 超过 {name} 性能适用的上限 {ts:.4g} ℃：材料性能取的是室温值，"
+                                f"没有计入高温下弹性模量、屈服强度的下降，也没有计入蠕变{creep}",
+                                t_max_c=t_max_c, service_temp_max_c=ts))
+    return items

@@ -514,6 +514,36 @@
     "en": "Large rotation solved with small deformation: prompts large deformation"
    },
    "source": "《有限元》第 30 章 ex30_4（悬臂端部横向力 k = 0.5、1、5）/ FEM book ch. 30"
+  },
+  {
+   "id": "VM-49",
+   "test": "tests/test_fea_safety_floor_temp.py::test_melting_refused",
+   "category": "trust",
+   "title": {
+    "zh": "温度达到熔点：拒绝计算",
+    "en": "Temperature at or above the melting point: refused"
+   },
+   "source": "《有限元》第 35 章 ex35_3（45-QT 温升 2000 K）/ FEM book ch. 35"
+  },
+  {
+   "id": "VM-50",
+   "test": "tests/test_fea_safety_floor_temp.py::test_hot_part_flags_temperature_range[6061-T6-200.0]",
+   "category": "trust",
+   "title": {
+    "zh": "6061-T6 温升 200 K：超出性能适用温度，判未知、不给安全系数",
+    "en": "6061-T6 heated by 200 K: above the valid temperature range, unknown, no safety factor"
+   },
+   "source": "《有限元》第 35 章 ex35_3 / FEM book ch. 35"
+  },
+  {
+   "id": "VM-51",
+   "test": "tests/test_fea_safety_floor_temp.py::test_thermo_mech_symmetry_matches_cyl_support",
+   "category": "trust",
+   "title": {
+    "zh": "热—结构耦合：两端对称面与圆柱面支承结果相同（对称面不再被跳过）",
+    "en": "Thermo-mechanical: symmetry ends give the same result as cylindrical supports (no longer skipped)"
+   },
+   "source": "《有限元》第 37 章 ex37_3（厚壁圆筒）/ FEM book ch. 37"
   }
  ]
 }

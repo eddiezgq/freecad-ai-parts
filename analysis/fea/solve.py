@@ -623,6 +623,9 @@ def _prep_body(gmsh, body, setup, tmp):
         else:
             tris = np.concatenate([face_tris(gmsh, f) for f in l["faces"]]) if l.get("faces") else np.zeros((0, 6), np.int64)
             nodes = {int(n) for n in tris.ravel()}
+        if not nodes:                                      # ADR-0201 F1-4：没落到节点上的支承、载荷不悄悄丢掉
+            from analysis.fea import safety
+            raise safety.no_nodes(l.get("name") or l.get("id") or t, l.get("faces") or l.get("edges") or "没有给面")
         if t == "fixed":
             sup_dofs.append((l, set(nodes), (1, 2, 3)))
             fixed |= nodes
@@ -1047,6 +1050,29 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write(freq_step + "*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
 
 
+def _verify_multi(path, Bs, loads_too=True):
+    """ADR-0201 F1-4：写完输入后核对每个支承、载荷都在文件里（节点集合非空、卡片在）"""
+    from analysis.fea import safety
+
+    fixed = set().union(*(B["fixed"] for B in Bs))
+    cyl = [c for B in Bs for c in B["cyl"]]
+    rect = [c for B in Bs for c in B["rect"]]
+    dsp = [c for B in Bs for c in B["dsp"] if c[0]]
+    nsets = {"FIX": "固定支承"} if fixed else {}
+    nsets.update({f"CYL{k}": "圆柱面支承" for k in range(1, len(cyl) + 1)})
+    nsets.update({f"REC{k}": "对称面" for k in range(1, len(rect) + 1)})
+    nsets.update({f"DSP{k}": "给定位移 / 对称面" for k in range(1, len(dsp) + 1)})
+    cards = {"BOUNDARY": "支承"} if (fixed or cyl or rect or dsp) else {}
+    if loads_too:
+        if any(B["forces"] for B in Bs):
+            cards["CLOAD"] = "面载荷"
+        if any(B["dload"] for B in Bs):
+            cards["DLOAD"] = "重力 / 离心载荷"
+        if any(B["delta_t"] for B in Bs):
+            cards["TEMPERATURE"] = "温度载荷"
+    safety.verify_inp(path, cards, nsets)
+
+
 def _read_blocks(path, upto=None):
     """.frd 里最后一步的各结果块 {名字: {节点: 数值}}。upto=(分析步, 增量)：只读到这个增量为止——
     非线性没收敛时 CalculiX 会把最后一次没收敛的迭代也写进 .frd（供排错），那一块不能当结果"""
@@ -1362,6 +1388,7 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
         solver, solver_note = pick_solver(n_nodes, linear_static)
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver)
+        _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress))
         r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
         frd = os.path.join(tmp, "job.frd")
         dat = os.path.join(tmp, "job.dat")
