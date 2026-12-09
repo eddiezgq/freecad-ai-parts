@@ -41,18 +41,6 @@
   "model": "02040-215",
   "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_cat2022.py）；Form B: External thread and convex face；外螺纹 M12 长 14 mm 拧进孔系底板的螺纹孔，六角台肩压在板面上（ADR-0205）；外形长、宽取六角对角 E（对边 SW 22）；目录不给质量、允许载荷",
   "params": {
-    "contact_shape": {
-      "condition": "球半径目录没给",
-      "confidence": 1.0,
-      "method": "manual",
-      "reviewed": true,
-      "source": {
-        "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 130 页原文“Form B: External thread and convex face”",
-        "page": 130
-      },
-      "value": "spherical"
-    },
     "element_kind": {
       "condition": "定位支脚当支承、挡块用（ADR-0205：顶面是工作面、不能再往上叠）",
       "confidence": 1.0,
@@ -101,6 +89,7 @@
       "value": 25.2
     },
     "material": {
+      "condition": "本体",
       "confidence": 1.0,
       "method": "manual",
       "reviewed": true,

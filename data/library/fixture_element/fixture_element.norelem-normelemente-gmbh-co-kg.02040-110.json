@@ -112,6 +112,7 @@
       "value": 25.2
     },
     "material": {
+      "condition": "本体",
       "confidence": 1.0,
       "method": "manual",
       "reviewed": true,

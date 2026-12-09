@@ -101,6 +101,7 @@
       "value": 25.2
     },
     "material": {
+      "condition": "本体；工作面是 POM 嵌件",
       "confidence": 1.0,
       "method": "manual",
       "reviewed": true,

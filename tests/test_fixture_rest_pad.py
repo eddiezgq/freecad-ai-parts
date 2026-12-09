@@ -77,7 +77,7 @@ def test_other_mounts_still_need_the_locating_bore():
 # ---------------------------------------------------------------- 录入
 def test_rows_parse_and_files_match_the_ingest():
     comps = N.build()
-    assert len(comps) == 16 and {c["model"] for c in comps} == {r[1].split()[0] for r in N.ROWS_02040}
+    assert len(comps) == 20 and {c["model"] for c in comps} == {r[1].split()[0] for r in N.ROWS_02040}
     for c in comps:
         on_disk = json.loads((LIB / f"{c['id']}.json").read_text(encoding="utf-8"))
         assert on_disk == json.loads(json.dumps(c))          # 库里的文件就是录入程序的输出
@@ -100,8 +100,8 @@ def test_values_trace_to_the_catalogue_page():
     assert b["params"]["height_mm"]["tol_upper"] == 0.1
     assert p["length_mm"]["value"] == 25.2 and p["max_tightening_torque_nm"]["value"] == 60
     assert p["contact_shape"]["value"] == "flat" and p["contact_diameter_mm"]["value"] == 22
-    assert b["params"]["contact_shape"]["value"] == "spherical" and "contact_sphere_radius_mm" not in b["params"]
-    assert "contact_diameter_mm" not in b["params"]
+    assert "contact_shape" not in b["params"] and "contact_diameter_mm" not in b["params"]      # 只说凸面，不推成球面
+    assert lib("02040-1201")["params"]["contact_diameter_mm"]["value"] == 30 and lib("02040-8201")["params"]["height_mm"]["nominal"] == 20
     for x in (c, l_):                                       # 齿面、POM 嵌件：F9 不按平面算
         assert "contact_shape" not in x["params"] and x["params"]["contact_diameter_mm"]["value"] == 22
     for x in (a, b, c, l_):
@@ -140,9 +140,17 @@ def test_feet_carry_the_part_directly_on_the_plate():
         top = c.parts[0]
         cx, cy = top.origin[0], top.origin[1]
         r = ((c.contact[0] - cx) ** 2 + (c.contact[1] - cy) ** 2) ** 0.5
-        assert r <= (11.0 if top.elem.stiff.shape == "flat" else 1e-9) + 1e-6   # A 型 Ø22 圆内，B 型凸面只在中心
+        assert r <= ((top.elem.stiff.diameter or 0.0) / 2) + 1e-6           # A 型 Ø22 圆内，B 型凸面（没写直径）只在中心
         assert abs(c.contact[2] - 15.0) < 1e-6
     assert any("拧紧力矩不超过 60 N·m" in s for s in a.steps)
+
+
+def test_height_message_lists_foot_heights():
+    """叠不到要的高度时，提示里列出的能叠高度含支承钉（15）"""
+    from engine.fixture.assemble import _height_check
+    prob = _problem([lib("02040-115")], 40.0)
+    st = _height_check(_Search(plate_info(PLATE12), prob), prob, 40.0)
+    assert "含支承钉" in st["A1"] and "15" in st["A1"].split("：", 1)[1]
 
 
 def test_foot_stacks_only_on_a_matching_thread():
@@ -158,6 +166,8 @@ def test_foot_stacks_only_on_a_matching_thread():
                          ("support_block", "support_block", "rest_pad"): 75.0,
                          ("support_block", "support_block", "support_block", "rest_pad"): 105.0}
     assert pads(plain) == {("rest_pad",): 15.0}
+    m16 = E.element("support_block", system=E.HoleSystem(50, 50, 12, "M16"), length_mm=50, width_mm=50, height_mm=30)
+    assert pads(m16) == {("rest_pad",): 15.0}                                 # 螺纹不一样也不能拧
     assert elem_info(foot).mount_thread == "M12" and elem_info(foot).top is None and elem_info(plain).top_thread is None
 
 
