@@ -110,3 +110,27 @@ def test_load_on_fixed_face_refused(tmp_path):
 def test_zero_freq_item(n, allowed, verdict):
     assert safety.zero_freq_item(n, {"done": True, "allowed_rigid": allowed})["verdict"] == verdict
     assert safety.zero_freq_item(n, {"done": False})["verdict"] == "unknown"
+
+
+def test_rigid_check_retries_finer_mesh_when_coarse_mesh_fails(monkeypatch):
+    """薄壁件（协作臂整臂）上对角线 / 10 的粗网格 HXT 划不出：换正式计算的缺省尺寸再试一次；别的失败不重试"""
+    from analysis.fea import solve
+
+    calls = []
+
+    def fake(bodies, setup, ccx):
+        calls.append(bool(setup.get("rigid_check_fine")))
+        if not setup.get("rigid_check_fine"):
+            raise Exception("HXT 3D mesh failed")  # noqa: TRY002  Gmsh 抛的就是普通 Exception
+        return [{"rigid_phi": np.zeros((2, 3, 0)), "xyz": np.zeros((2, 3)), "load": np.zeros((2, 3))}]
+    monkeypatch.setattr(solve, "solve_bodies", fake)
+    inner = {"bodies": [{"loads": [], "refine_faces": []}]}
+    assert safety.rigid_check(inner, "ccx")["done"] and calls == [False, True]
+
+    calls.clear()
+
+    def no_support(bodies, setup, ccx):
+        calls.append(bool(setup.get("rigid_check_fine")))
+        raise ValueError("至少要有一个支承")
+    monkeypatch.setattr(solve, "solve_bodies", no_support)
+    assert not safety.rigid_check(inner, "ccx")["done"] and calls == [False]
