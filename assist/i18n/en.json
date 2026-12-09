@@ -134,7 +134,6 @@
 "对准机构": "Fit mechanism",
 "循环": "Loop",
 "播放速度：1× 是真实时间；机构转得快时选慢放": "Playback speed: 1× is real time; slow down for fast mechanisms",
-"每个运动副作用在零件上的约束反力，箭头长短按全程最大力定比例": "Constraint reaction of each joint on its part; arrow length scaled to the largest force over the run",
 "相机跟着这个零件走": "Camera follows this part",
 "跟随": "Follow",
 "\nPDF：{}": "\nPDF: {}",
@@ -5962,5 +5961,6 @@
 "读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换": "Read a two-column table (CSV, x in the first column, y in the second, header allowed) into the document (like Adams splines / data tables); in drive and force functions write SPLINE(name, time) or SPLINE(name, measure). Importing the same name again replaces it",
 "导入的曲线 {}：随时间取值": "Imported curve {}: value over time",
 "；导入的曲线：{}（写成 SPLINE(名, x)）": "; imported curves: {} (write SPLINE(name, x))",
-"曲线建不起来：": "The curve cannot be built: "
+"曲线建不起来：": "The curve cannot be built: ",
+"每个运动副作用在零件上的约束反力（红色箭头）和反力矩（紫色双头箭头，右手定则），长短按全程最大值定比例": "Constraint reaction force (red arrow) and reaction torque (purple double-headed arrow, right-hand rule) of each joint on its part, scaled to the largest value over the run"
 }

@@ -108,7 +108,7 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
   "Not judged" does not mean failed: the item cannot be checked for this model. For example, with friction or with coupler efficiency losses the program does not compute the work lost separately, so the work–energy balance is "not judged", with the reason in brackets.
 - **Curves**: drive torques, joint reaction forces and moments, part positions, measures, contact forces, kinetic energy; pick from the list.
 - **Mode table**: natural frequencies and damping ratios after a linearization.
-- **Animation**: drag the slider or press Play; flexible parts are drawn as meshes colored by von Mises stress (blue low, red high). Reset puts the parts back.
+- **Animation**: drag the slider or press Play; flexible parts are drawn as meshes colored by von Mises stress (blue low, red high). Tick "Reaction arrows": joint reaction forces are drawn as red arrows and reaction torques as purple double-headed arrows (right-hand rule: thumb along the arrow, fingers curl in the turning direction), scaled to the largest value over the run and moving with the animation. Reset puts the parts back.
 
 ![Results of the slider-crank](img/en-results.png)
 

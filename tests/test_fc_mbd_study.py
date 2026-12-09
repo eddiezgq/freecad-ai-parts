@@ -1589,3 +1589,32 @@ def test_ui_verify_model_before_solving(gui):
 def _model_for(panel):
     """面板“检查模型”用的同一个模型"""
     return panel._current_model()[0]
+
+
+def test_ui_reaction_torque_arrows(gui):
+    """反力矩箭头（wenquest-cad 细则-0.7.6 第九节第 2 项，对标 Adams 3.3）：1 kg 质点用固定副焊在机架上、离焊点 100 mm，
+    重力 −z：手算焊点对零件的反力矩 = −(r × mg) = (0, −0.980665, 0) N·m。紫色双头箭头从焊点沿这个方向画，
+    长度 = |T| / 全程最大力矩 × 机构尺度的 40 %；反力箭头（红色）照旧"""
+    import FreeCAD as App
+
+    from analysis.mbd.dae import run as R
+    from freecad_addon.gui import mbd_viz
+    from tests.test_mbd_dae import box, model
+
+    md = model([box("arm", 1.0, (100, 0, 0))],
+               [{"id": "W", "type": "fixed", "body_i": "ground", "body_j": "arm", "point_mm": [0, 0, 0]}],
+               analysis_={"type": "kinematic", "end_time_s": 0.1, "output_steps": 2}, gravity=[0, 0, -9806.65])
+    data, _ = R.run_model(md)
+    T = np.array(data["joints"]["W"]["torque_n_m"][0])
+    assert np.allclose(T, [0, -0.980665, 0], atol=1e-9), T
+    fa = mbd_viz.ForceArrows(md, data)
+    try:
+        fa.apply(0)
+        p, q = fa.last_moments["W"]
+        v = q - p
+        assert v.Length == pytest.approx(0.4 * mbd_viz.model_size_mm(md), rel=1e-12)
+        assert abs(v.normalize().dot(App.Vector(0, -1, 0)) - 1) < 1e-12
+        a = mbd_viz.moment_arrow(App.Vector(0, 0, 0), [0, 0, 0], 1.0)
+        assert a is None
+    finally:
+        fa.remove()

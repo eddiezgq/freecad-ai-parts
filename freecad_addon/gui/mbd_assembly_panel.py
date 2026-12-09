@@ -380,7 +380,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.follow = QtWidgets.QComboBox()
         self.follow.setToolTip("相机跟着这个零件走")
         self.arrows = QtWidgets.QCheckBox("反力箭头")
-        self.arrows.setToolTip("每个运动副作用在零件上的约束反力，箭头长短按全程最大力定比例")
+        self.arrows.setToolTip("每个运动副作用在零件上的约束反力（红色箭头）和反力矩（紫色双头箭头，右手定则），长短按全程最大值定比例")
         for x in (self.loop, QtWidgets.QLabel("播放速度"), self.speed, self.fit, QtWidgets.QLabel("跟随"), self.follow, self.arrows):
             row.addWidget(x)
         l3.addLayout(row)

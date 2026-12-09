@@ -1,6 +1,7 @@
 """多体动力学结果在三维视图里的显示（问渠 CAD 0.7.1，对标 Adams 后处理 3.2 相机、3.3 力矢量）：
 
 - ForceArrows：每个运动副作用在 body_j 上的约束反力画成箭头，随动画走（位置跟着运动副中心，长短按力的大小、全程最大力定比例）；
+  约束反力矩画成紫色双头箭头（右手定则：四指绕的方向就是力矩转向，长短按全程最大力矩定比例；对标 Adams 3.3，细则-0.7.6 第九节第 2 项）；
 - CameraFollow：相机跟着某个零件的质心平移（视角方向不变），像 Adams 的“跟随”。
 
 只读结果、只动三维视图里的显示节点，不改零件和模型。"""
@@ -41,8 +42,24 @@ def model_size_mm(model) -> float:
     return max(10.0, math.sqrt(sum(s * s for s in span)))
 
 
+def moment_arrow(p, m, scale):
+    """反力矩的双头箭头：从运动副中心 p 沿力矩方向画，长度 = |m| × scale；返回 (起点, 终点, 两个箭头尖的位置, 方向)。
+    力矩为零时返回 None"""
+    m = App.Vector(*m)
+    L = m.Length * scale
+    if L < 1e-9:
+        return None
+    d = App.Vector(m)
+    d.normalize()
+    q = p + d * L
+    h = max(0.15 * L, 1e-3)
+    return p, q, (q - d * (h / 2), q - d * (1.5 * h)), d
+
+
 class ForceArrows:
-    """运动副反力箭头（红色），长度 = 力 / 全程最大力 × 机构尺度的 40 %"""
+    """运动副反力箭头（红色），长度 = 力 / 全程最大力 × 机构尺度的 40 %；反力矩（紫色双头箭头）同样按全程最大力矩定比例"""
+
+    TORQUE_COLOR = (0.55, 0.15, 0.75)
 
     def __init__(self, model, data, color=(0.85, 0.1, 0.1)):
         from pivy import coin
@@ -84,13 +101,74 @@ class ForceArrows:
             sep.addChild(tip)
             self.root.addChild(sep)
             self.arrows[jid] = (coords, tr, cone, sep)
+        tmax = 0.0
+        for jid in self.ids:
+            for t in self.data["joints"][jid].get("torque_n_m") or []:
+                tmax = max(tmax, math.sqrt(sum(x * x for x in t)))
+        self.tmax = tmax
+        self.tscale = 0.4 * model_size_mm(model) / tmax if tmax > 0 else 0.0
+        self.tarrows = {}
+        if tmax > 0:
+            tsep = coin.SoSeparator()
+            tmat = coin.SoMaterial()
+            tmat.diffuseColor.setValue(*self.TORQUE_COLOR)
+            tmat.emissiveColor.setValue(*self.TORQUE_COLOR)
+            tsep.addChild(tmat)
+            for jid in self.ids:
+                if not self.data["joints"][jid].get("torque_n_m"):
+                    continue
+                sep = coin.SoSeparator()
+                coords = coin.SoCoordinate3()
+                coords.point.setValues(0, 2, [[0, 0, 0], [0, 0, 0]])
+                line = coin.SoLineSet()
+                line.numVertices.setValue(2)
+                sep.addChild(coords)
+                sep.addChild(line)
+                tips = []
+                for _ in range(2):                          # 双头：两个圆锥叠在末端
+                    tip = coin.SoSeparator()
+                    tr = coin.SoTransform()
+                    cone = coin.SoCone()
+                    tip.addChild(tr)
+                    tip.addChild(cone)
+                    sep.addChild(tip)
+                    tips.append((tr, cone))
+                tsep.addChild(sep)
+                self.tarrows[jid] = (coords, tips)
+            self.root.addChild(tsep)
+        self.last_moments = {}
         self.view = _view()
         if self.view is not None:
             self.view.getSceneGraph().addChild(self.root)
 
+    def _apply_moments(self, k):
+        from pivy import coin
+
+        self.last_moments = {}
+        for jid, (coords, tips) in self.tarrows.items():
+            p = joint_point(self.model, self.data, jid, k)
+            a = moment_arrow(p, self.data["joints"][jid]["torque_n_m"][k], self.tscale)
+            if a is None:
+                coords.point.setValues(0, 2, [[p.x, p.y, p.z], [p.x, p.y, p.z]])
+                for _tr, cone in tips:
+                    cone.height = 0.0
+                    cone.bottomRadius = 0.0
+                continue
+            p0, q, centers, d = a
+            self.last_moments[jid] = (p0, q)
+            coords.point.setValues(0, 2, [[p0.x, p0.y, p0.z], [q.x, q.y, q.z]])
+            h = max(0.15 * (q - p0).Length, 1e-3)
+            rot = App.Rotation(App.Vector(0, 1, 0), d)
+            for (tr, cone), c in zip(tips, centers, strict=True):
+                cone.height = h
+                cone.bottomRadius = 0.35 * h
+                tr.translation.setValue(c.x, c.y, c.z)
+                tr.rotation.setValue(coin.SbVec3f(*rot.Axis), rot.Angle)
+
     def apply(self, k):
         from pivy import coin
 
+        self._apply_moments(k)
         for jid, (coords, tr, cone, _sep) in self.arrows.items():
             if isinstance(jid, tuple):                       # 齿轮啮合力：画在啮合点（定轴轮系，点不动）
                 g = self.meshes[jid[1]]
