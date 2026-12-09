@@ -5970,5 +5970,21 @@
 "零件有明显压应力，但附带的屈曲核查没有做成（{}）：请另做屈曲分析": "The part carries significant compression, but the added buckling check could not be done ({}): run a separate buckling analysis",
 "零件有明显压应力；线性屈曲系数 {} ≥ 3": "The part carries significant compression; linear buckling factor {} ≥ 3",
 "零件有明显压应力；附带的线性屈曲在算出的几阶里没有正的屈曲系数（这一载荷方向不会失稳）": "The part carries significant compression; the added linear buckling run found no positive buckling factor among the computed modes (no buckling in this load direction)",
-"零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析": "The part carries significant compression; with contact or bolt preload, this version does not add a buckling check: run a separate buckling analysis"
+"零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析": "The part carries significant compression; with contact or bolt preload, this version does not add a buckling check: run a separate buckling analysis",
+"{}温度 {} ℃ 超过 {} 性能适用的上限 {} ℃：材料性能取的是室温值，没有计入高温下弹性模量、屈服强度的下降，也没有计入蠕变{}": "{}temperature {} °C exceeds the upper limit {} properties are valid for, {} °C: material properties are room-temperature values; the drop in elastic modulus and yield strength at high temperature and creep are not included{}",
+"{}温度 {} ℃ 达到或超过 {} 的熔点（固相线）{} ℃：零件已经熔化，不能按固体计算": "{}temperature {} °C reaches or exceeds the melting point (solidus) of {}, {} °C: the part has melted and cannot be analysed as a solid",
+"{}温度 {} ℃；材料库没有 {} 性能适用的温度上限（没有出处不写），无法判断弹性模量、屈服强度是否还能用室温值": "{}temperature {} °C; the material library has no valid upper temperature for {} (nothing is recorded without a source), so whether room-temperature elastic modulus and yield strength still apply cannot be judged",
+"{}（{}）上没有网格节点，没有写进求解器输入：请检查面号、边号": "{} ({}) has no mesh nodes and was not written into the solver input: check the face and edge numbers",
+"{}（缺 *{}）": "{} (missing *{})",
+"{}（节点集合 {} 为空或不在）": "{} (node set {} is empty or missing)",
+"有支承或载荷没有写进求解器输入：{}": "Some supports or loads were not written into the solver input: {}",
+"温度范围": "Temperature range",
+"；温度已到熔点（开尔文）的 {}，长期受载会蠕变，需按高温设计": "; the temperature has reached {} of the melting point (in kelvin), so sustained load causes creep: design for high temperature",
+"固定支承": "fixed support",
+"没有给面": "no faces given",
+"温度载荷": "temperature load",
+"给定位移 / 对称面": "prescribed displacement / symmetry plane",
+"重力 / 离心载荷": "gravity / centrifugal load",
+"面载荷": "surface load",
+"实体 {} 的": "body {} "
 }

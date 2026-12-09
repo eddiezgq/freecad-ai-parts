@@ -260,7 +260,7 @@ def verify_inp(path: str, cards: dict, nsets: dict) -> None:
     miss = [f"{why}（缺 *{c}）" for c, why in cards.items() if c.upper() not in have_c]
     miss += [f"{why}（节点集合 {n} 为空或不在）" for n, why in nsets.items() if not have_n.get(n.upper())]
     if miss:
-        raise NotWritten("有支承或载荷没有写进求解器输入：" + "；".join(miss))
+        raise NotWritten("有支承或载荷没有写进求解器输入：{}".format("；".join(miss)))
 
 
 # ---- F1-3：温度超出材料性能范围 ----
@@ -286,9 +286,11 @@ def temperature_items(mat: dict, t_max_c: float, where: str = "") -> list[dict]:
                            "无法判断弹性模量、屈服强度是否还能用室温值", t_max_c=t_max_c)]
     items = []
     if t_max_c > ts:
-        text = (f"{where}温度 {t_max_c:.4g} ℃ 超过 {name} 性能适用的上限 {ts:.4g} ℃：材料性能取的是室温值，"
-                "没有计入高温下弹性模量、屈服强度的下降，也没有计入蠕变")
+        creep = ""                                          # 整句一个模板（英文按模板翻），蠕变那半句作为字段填进去
         if tm is not None and (t_max_c + 273.15) / (tm + 273.15) > CREEP_RATIO:
-            text += f"；温度已到熔点（开尔文）的 {(t_max_c + 273.15) / (tm + 273.15):.0%}，长期受载会蠕变，需按高温设计"
-        items.append(trust.item("温度范围", trust.UNKNOWN, text, t_max_c=t_max_c, service_temp_max_c=ts))
+            creep = f"；温度已到熔点（开尔文）的 {(t_max_c + 273.15) / (tm + 273.15):.0%}，长期受载会蠕变，需按高温设计"
+        items.append(trust.item("温度范围", trust.UNKNOWN,
+                                f"{where}温度 {t_max_c:.4g} ℃ 超过 {name} 性能适用的上限 {ts:.4g} ℃：材料性能取的是室温值，"
+                                f"没有计入高温下弹性模量、屈服强度的下降，也没有计入蠕变{creep}",
+                                t_max_c=t_max_c, service_temp_max_c=ts))
     return items
