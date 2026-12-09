@@ -21,11 +21,14 @@ sources:
   TH-CI: GB/T 9439-2023、GB/T 1348-2019 附录的物理性能参考值
   EC3F: "EN 1993-1-2:2005 Eurocode 3 结构防火：表 3.1（碳钢 k_y、k_p、k_E 随温度的折减系数）、附录 C 表 C.1（不锈钢）"
   EC9F: "EN 1999-1-2:2007 Eurocode 9 铝结构防火：表 3.1a（各牌号 k_0.2,θ）、表 3.2（弹性模量随温度）"
+  MP-AA: "熔点（固相线）：ASM Aerospace Specialty Metals《Aluminum 6061-T6; 6061-T651》数据表，Solidus 582 °C（注明由 Aluminum Association 提供，典型成分）"
+  MP-ATI: "熔点（固相线）：ATI《ATI 302/304/304L/305 Technical Data Sheet》第 4 页 Physical Properties，Melting Range 1399–1421 °C，取下限"
+  MP-MIF: "熔点（固相线）：MakeItFrom.com 材料性能页 SAE-AISI 1045、EN 1.0038 S235JR、EN 1.0570 S355J2G3，Melting Onset (Solidus) 1420 °C（二手汇编资料；45 钢按 1045、Q235 按 S235JR、Q345 按 S355 对应牌号取）"
 materials:
   - {id: 45-QT, name: 45 钢（调质）, elastic_modulus_mpa: 210000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 355, ultimate_strength_mpa: 640, fatigue_limit_bending_mpa: 275, fatigue_limit_torsion_mpa: 155,
      sn_knee_cycles: 1.0e+7, sn_exponent: 9, thermal_conductivity_w_per_m_k: 49.8, specific_heat_j_per_kg_k: 486,
-     thermal_expansion_per_k: 1.12e-5, src: [PU, PU-SN, "699", HB, TH-ASM], note: 减速器轴最常用；强度取表 15-1（直径 ≤ 200 mm）}
+     thermal_expansion_per_k: 1.12e-5, melting_point_c: 1420, src: [PU, PU-SN, "699", HB, TH-ASM, MP-MIF], note: 减速器轴最常用；强度取表 15-1（直径 ≤ 200 mm）}
   - {id: 40Cr-QT, name: 40Cr（调质）, elastic_modulus_mpa: 210000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 540, ultimate_strength_mpa: 735, fatigue_limit_bending_mpa: 355, fatigue_limit_torsion_mpa: 200,
      sn_knee_cycles: 1.0e+7, sn_exponent: 9, thermal_conductivity_w_per_m_k: 42.6, specific_heat_j_per_kg_k: 473,
@@ -37,11 +40,11 @@ materials:
   - {id: Q235, name: Q235, elastic_modulus_mpa: 206000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 235, ultimate_strength_mpa: 440, fatigue_limit_bending_mpa: 180, fatigue_limit_torsion_mpa: 105,
      sn_knee_cycles: 1.0e+7, sn_exponent: 9, thermal_conductivity_w_per_m_k: 51.9, specific_heat_j_per_kg_k: 486,
-     thermal_expansion_per_k: 1.17e-5, service_temp_max_c: 100, src: ["700", PU, PU-SN, TH-ASM, EC3F],
+     thermal_expansion_per_k: 1.17e-5, service_temp_max_c: 100, melting_point_c: 1420, src: ["700", PU, PU-SN, TH-ASM, EC3F, MP-MIF],
      note: 屈服强度按 GB/T 700（≤ 16 mm），抗拉强度与疲劳极限取表 15-1 的 Q235-A；适用温度上限按 EN 1993-1-2 碳钢曲线（100 ℃ 时 k_y = k_p = k_E = 1，200 ℃ 时 k_E = 0.9；Q235 与 S235 不完全等同）}
   - {id: Q345, name: Q345（Q355）, elastic_modulus_mpa: 206000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 355, ultimate_strength_mpa: 470, thermal_conductivity_w_per_m_k: 46.0, specific_heat_j_per_kg_k: 480,
-     thermal_expansion_per_k: 1.20e-5, service_temp_max_c: 100, src: ["1591", HB, TH-ASM, EC3F],
+     thermal_expansion_per_k: 1.20e-5, service_temp_max_c: 100, melting_point_c: 1420, src: ["1591", HB, TH-ASM, EC3F, MP-MIF],
      note: 焊接结构、机架；GB/T 1591 不给疲劳值，疲劳计算缺数据；适用温度上限按 EN 1993-1-2 碳钢曲线（同 Q235）}
   - {id: HT200, name: HT200 灰铸铁, poisson_ratio: 0.26, density_kg_m3: 7200, ultimate_strength_mpa: 200, brittle: true,
      thermal_conductivity_w_per_m_k: 50.0, specific_heat_j_per_kg_k: 460, thermal_expansion_per_k: 1.05e-5,
@@ -52,7 +55,7 @@ materials:
   - {id: 6061-T6, name: 6061-T6 铝合金, elastic_modulus_mpa: 68900, poisson_ratio: 0.33, density_kg_m3: 2700,
      yield_strength_mpa: 276, ultimate_strength_mpa: 310, fatigue_limit_bending_mpa: 96.5, sn_knee_cycles: 5.0e+8,
      thermal_conductivity_w_per_m_k: 167.0, specific_heat_j_per_kg_k: 896, thermal_expansion_per_k: 2.36e-5,
-     service_temp_max_c: 100, src: ["3191", ASM, TH-ASM, EC9F],
+     service_temp_max_c: 100, melting_point_c: 582, src: ["3191", ASM, TH-ASM, EC9F, MP-AA],
      note: 铝没有真正的疲劳极限：取 5×10⁸ 次的值（ASM，R.R. Moore 旋转弯曲）；S-N 斜率缺数据；适用温度上限按 EN 1999-1-2（EN AW-6061 T6：100 ℃ 时 k_0.2 = 0.95、E 降 3 %，150 ℃ 时 0.91、降 7 %；只适用于 2 小时以内的受热）}
   - {id: 7075-T6, name: 7075-T6 铝合金, elastic_modulus_mpa: 71700, poisson_ratio: 0.33, density_kg_m3: 2810,
      yield_strength_mpa: 503, ultimate_strength_mpa: 572, fatigue_limit_bending_mpa: 159, sn_knee_cycles: 5.0e+8,
@@ -60,5 +63,5 @@ materials:
      src: ["3191", ASM, TH-ASM], note: 同 6061-T6}
   - {id: "304", name: 304 不锈钢（固溶）, elastic_modulus_mpa: 193000, poisson_ratio: 0.29, density_kg_m3: 7930,
      yield_strength_mpa: 205, ultimate_strength_mpa: 520, fatigue_limit_bending_mpa: 240, thermal_conductivity_w_per_m_k: 16.2,
-     specific_heat_j_per_kg_k: 500, thermal_expansion_per_k: 1.73e-5, service_temp_max_c: 20, src: ["1220", ASM1, TH-ASM, EC3F],
+     specific_heat_j_per_kg_k: 500, thermal_expansion_per_k: 1.73e-5, service_temp_max_c: 20, melting_point_c: 1399, src: ["1220", ASM1, TH-ASM, EC3F, MP-ATI],
      note: 耐腐蚀件；ASM 退火态疲劳极限；S-N 曲线缺数据；适用温度上限 20 ℃——EN 1993-1-2 附录 C（1.4301）100 ℃ 时 k_0.2p = 0.82，屈服已降 18 %，室温屈服强度不能用于受热工况}
