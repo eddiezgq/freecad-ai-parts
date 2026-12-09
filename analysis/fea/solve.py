@@ -55,12 +55,12 @@ def _ccx(ccx, tmp, limit):
 GMSH2CCX_TET10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
 
 
-def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=()):
+def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30):
     """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs；
     balls：同样写法的一串小球（ADR-0184：夹具接触迭代只在各接触点、片附近加密，不加密整个面）"""
     bb = gmsh.model.getBoundingBox(-1, -1)
     diag = math.dist(bb[:3], bb[3:])
-    h = size_mm or diag / 30
+    h = size_mm or diag / size_div
     gmsh.option.setNumber("Mesh.MeshSizeMax", h)
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
     gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
@@ -566,13 +566,17 @@ def _prep_body(gmsh, body, setup, tmp):
     if bad:
         raise ValueError(f"实体 {body['id']} 没有这些边：{bad}")
     size = body.get("size_mm") or (setup.get("mesh") or {}).get("size_mm")
+    if setup.get("rigid_check"):                                  # 算前约束检测（ADR-0201 F1-5）：粗网格就够，不按载荷面加密
+        size = None
     # 接触面不自动加密：面-面接触的接触单元数随两面三角形数的乘积增长，加密后一次迭代要十几秒（要加密用 refine_faces）
     # 夹具接触迭代（ADR-0184）里片上的力已由 refine_balls 在片附近加密；不再加密它整个面——否则“只夹紧”（不带切削力）与“全部载荷”
     # 两次的网格不一样，位移不能相减
     skip = (*SUPPORTS, "mass") + (("patch_force",) if setup.get("contact_iteration") else ())
     fine = [f for l in loads if l["type"] not in skip for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
+    if setup.get("rigid_check"):
+        fine = []
     ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=setup.get("refine"),
-                            balls=setup.get("refine_balls"))
+                            balls=setup.get("refine_balls"), size_div=10 if setup.get("rigid_check") else 30)
     h = float(gmsh.option.getNumber("Mesh.MeshSizeMax"))
     qual = quality(gmsh)
     P = {int(t): p for t, p in zip(ntags, xyz)}
@@ -1150,7 +1154,7 @@ def _read_participation(path):
     return gam, eff, total
 
 
-def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress):
+def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=False):
     """模态结果（质量归一化的振型，CalculiX 缺省如此）：频率、振型、振型应力、参与系数、有效质量，加上载荷向量和表面，
     供 analysis/fea/dynamics.py 做模态叠加"""
     from analysis.fea.modal import RIGID_HZ, read_freqs
@@ -1160,7 +1164,8 @@ def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress):
     blocks = _read_mode_blocks(frd)
     gam, eff, total = _read_participation(dat)
     keep = [i for i, hz in enumerate(freqs) if hz >= RIGID_HZ and i < len(blocks)]
-    if not keep:
+    rigid = [i for i, hz in enumerate(freqs) if hz < RIGID_HZ and i < len(blocks)]
+    if not keep and not want_rigid:
         raise RuntimeError("没有求出弹性振型（支承是否太少？）")
     P = {}
     for B in Bs:
@@ -1168,6 +1173,10 @@ def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress):
     ids = np.array(sorted(P), np.int64)
     phi = np.zeros((len(ids), 3, len(keep)))
     sig = np.zeros((len(ids), 6, len(keep)))
+    rphi = np.zeros((len(ids), 3, len(rigid)))
+    for j, i in enumerate(rigid):
+        d = blocks[i].get("DISP", {})
+        rphi[:, :, j] = np.array([d.get(int(n), [0, 0, 0])[:3] for n in ids])
     for j, i in enumerate(keep):
         d, st = blocks[i].get("DISP", {}), blocks[i].get("STRESS", {})
         phi[:, :, j] = np.array([d.get(int(n), [0, 0, 0])[:3] for n in ids])
@@ -1188,7 +1197,7 @@ def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress):
             "seconds": round(time.time() - t0, 1), "mesh_quality": _merge_quality([B["qual"] for B in Bs]),
             "prestress": prestress, "rigid_modes": sum(1 for hz in freqs if hz < RIGID_HZ),
             "freqs_hz": np.array([freqs[i] for i in keep]), "node_ids": ids, "xyz": np.array([P[int(n)] for n in ids]),
-            "phi": phi, "sig": sig, "load": F,
+            "phi": phi, "sig": sig, "load": F, "rigid_phi": rphi, "rigid_freqs_hz": [float(freqs[i]) for i in rigid],
             "gamma": np.array([gam[i] for i in keep]) if len(gam) >= len(freqs) else None,
             "eff_mass": np.array([eff[i] for i in keep]) if len(eff) >= len(freqs) else None,
             "total_mass": np.array(total) if total else None,
@@ -1372,7 +1381,7 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
                 if os.path.exists(os.path.join(tmp, name)):
                     shutil.copy(os.path.join(tmp, name), os.path.join(setup["keep_dir"], name))
         if frequency:
-            return _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress)
+            return _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
         if buckle:
             factors = _read_buckling(dat)
             if not factors:
