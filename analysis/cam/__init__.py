@@ -319,8 +319,8 @@ def _same_path(a_text, b_text, mach, iso=False):
         for m in ms:
             if m.get("inv") and m["t"] != "rapid":
                 m["f_eq"] = float(m["f"]) * blk[m["line"]]
-    pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
-    has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])" + pat, b_text)}
+    pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])|G50[5-9]|CYCL DEF 247", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
+    has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])(?:" + pat + ")", b_text)}
     return all(_same_move(x, y, has) for x, y in zip(pa, pb, strict=True))
 
 
@@ -2093,6 +2093,120 @@ def _mill_target(features, tools=None):
     return target
 
 
+# ---------------------------------------------------------------- 多工位（ADR-0206，对标清单 A12）
+STATION_MAX = 6                                       # G54–G59；扩展工件坐标（G54.1 P、G154 P、G505 以后）另做
+
+
+def stations(setup) -> dict | None:
+    """多工位设置 stations = {count, start, order, pitch_mm | offsets_mm} → {"codes": [54…], "order", "offsets"}；
+    没写、或只有一个工位且用 G54 → None（程序与原来逐字相同）"""
+    st = setup.get("stations")
+    if not st:
+        return None
+    if not isinstance(st, dict):
+        raise SetupError("stations 要写成 {count, start, order, pitch_mm}（ADR-0206）")
+    try:
+        count, start = int(st.get("count", 1)), int(st.get("start", 1))
+    except (TypeError, ValueError) as exc:
+        raise SetupError(f"stations.count、start 要是整数：{st!r}") from exc
+    order = st.get("order", "tool")
+    if count < 1 or start < 1:
+        raise SetupError(f"工位数 count、起始工位 start 都从 1 起（start 1 = G54）：count={count}、start={start}")
+    if start + count - 1 > STATION_MAX:
+        raise SetupError(f"多工位最多用到 G59（第 {STATION_MAX} 个工件坐标）：start={start}、count={count} 用到了第 {start + count - 1} 个；"
+                         "扩展工件坐标（FANUC G54.1 P、哈斯 G154 P、西门子 G507 以后）还没做（ADR-0206）")
+    if order not in ("tool", "station"):
+        raise SetupError(f"stations.order 要是 tool（按刀具：一把刀干完所有工位再换刀）或 station（按工位：一个工位干完再到下一个）：{order!r}")
+    if count == 1 and start == 1:
+        return None
+    return {"codes": [53 + start + i for i in range(count)], "order": order,
+            "pitch": st.get("pitch_mm"), "offsets": st.get("offsets_mm")}
+
+
+def expand_stations(ops: list, info: dict | None) -> list:
+    """工序按工位复制（ADR-0206）：每份记 wcs（54–59）；按刀具排时同一把刀连着干下一个工位（keep_tool：不换刀，
+    回 Z 参考点后换工件坐标再下刀），上一份标 hold（工序末了不停主轴、不关冷却）。倾斜面、五轴联动的工序照常换刀"""
+    if not info:
+        return ops
+    codes = info["codes"]
+    pairs = [(op, c) for op in ops for c in codes] if info["order"] == "tool" else [(op, c) for c in codes for op in ops]
+    out: list = []
+    for op, c in pairs:
+        o = {k: v for k, v in op.items() if k not in ("keep_tool", "hold", "_line")}
+        o["wcs"] = c
+        prev = out[-1] if out else None
+        plain = not (op.get("frame") or op.get("simul5"))
+        if prev is not None and plain and not (prev.get("frame") or prev.get("simul5")) and prev["tool"]["n"] == op["tool"]["n"] \
+                and float(prev["spindle"]["rpm"]) == float(op["spindle"]["rpm"]):
+            o["keep_tool"] = True
+            prev["hold"] = True
+        out.append(o)
+    return out
+
+
+def station_offsets(setup, info: dict | None) -> dict | None:
+    """各工位的工件零点（整机仿真用，machine_sim 坐标）：{wcs: [x, y, z]}。第一个工位 = machine_sim.work_offset_mm（或 offsets_mm[0]）；
+    其余按 pitch_mm 递增或 offsets_mm 逐个给。各工位 Z 要相同（工作台上一排虎钳，ADR-0206 第 4 条）"""
+    ms = setup.get("machine_sim")
+    if not info or not ms:
+        return None
+    n = len(info["codes"])
+    if info.get("offsets") is not None:
+        offs = info["offsets"]
+        if not isinstance(offs, (list, tuple)) or len(offs) != n:
+            raise SetupError(f"stations.offsets_mm 要给 {n} 个工位的工件零点 [x, y, z]")
+    elif info.get("pitch") is not None:
+        p = info["pitch"]
+        if not isinstance(p, (list, tuple)) or len(p) != 3:
+            raise SetupError(f"stations.pitch_mm 要是 [dx, dy, dz]：{p!r}")
+        base = [float(v) for v in (ms.get("work_offset_mm") or [0.0, 0.0, 0.0])]
+        offs = [[base[j] + i * float(p[j]) for j in range(3)] for i in range(n)]
+    else:
+        raise SetupError("多工位要写各工位的工件零点：stations.pitch_mm（相邻工位间距）或 offsets_mm（逐个），整机仿真按它查行程和碰撞（ADR-0206）")
+    try:
+        offs = [[float(v) for v in o] for o in offs]
+    except (TypeError, ValueError) as exc:
+        raise SetupError(f"工位的工件零点要是三个数：{offs!r}") from exc
+    if any(len(o) != 3 or not all(math.isfinite(v) for v in o) for o in offs):
+        raise SetupError(f"工位的工件零点要是三个有限数：{offs!r}")
+    if any(abs(o[2] - offs[0][2]) > 1e-6 for o in offs):
+        raise SetupError("各工位的工件零点 Z 要相同（工作台上的一排虎钳、夹具）；高度不同的（如立柱、多面夹具）还没做（ADR-0206）")
+    box = (setup.get("stock") or {}).get("box")
+    for i, a in enumerate(offs):
+        for j in range(i + 1, len(offs)):
+            b = offs[j]
+            if math.dist(a, b) < 1e-6:
+                raise SetupError("两个工位的工件零点重合：pitch_mm 或 offsets_mm 写错了")
+            if box and len(box) == 4:                 # 毛坯在工作台上的投影不能重叠（零点间距小于毛坯尺寸）
+                w, h = abs(float(box[2]) - float(box[0])), abs(float(box[3]) - float(box[1]))
+                if abs(a[0] - b[0]) < w - 1e-6 and abs(a[1] - b[1]) < h - 1e-6:
+                    raise SetupError(f"工位 G{info['codes'][i]} 与 G{info['codes'][j]} 的毛坯重叠：零点相距 X {abs(a[0] - b[0]):g}、"
+                                     f"Y {abs(a[1] - b[1]):g} mm，毛坯 {w:g} × {h:g} mm")
+    return {c: o for c, o in zip(info["codes"], offs, strict=True)}
+
+
+def _station_setup(setup) -> tuple[dict, dict | None]:
+    """多工位：machine_sim 补上各工位零点（station_offsets_mm），第一个工位的零点就是 work_offset_mm"""
+    info = stations(setup)
+    offs = station_offsets(setup, info)
+    if offs:
+        first = offs[info["codes"][0]]
+        setup = {**setup, "machine_sim": {**setup["machine_sim"], "work_offset_mm": first,
+                                          "station_offsets_mm": {str(k): v for k, v in offs.items()}}}
+    return setup, info
+
+
+def station_notes(info: dict | None, ops: list) -> list[dict]:
+    if not info:
+        return []
+    codes = "、".join(f"G{c}" for c in info["codes"])
+    keep = sum(1 for op in ops if op.get("keep_tool"))
+    return [{"line": None, "level": "info",
+             "text": f"多工位：{len(info['codes'])} 个工位（{codes}），{'按刀具' if info['order'] == 'tool' else '按工位'}排序，"
+                     f"共 {len(ops)} 段工序、少换刀 {keep} 次；换工位不换刀时先回 Z 参考点再换工件坐标（ADR-0206）。"
+                     "上机前逐个工位对刀、核对工件坐标"}]
+
+
 def _mill(setup, mach):
     if mach["kind"] != "mill":
         raise SetupError(f"{mach['name']} 不是铣床 / 加工中心")
@@ -2171,11 +2285,13 @@ def _mill(setup, mach):
                     "spindle": {"rpm": round(rpm)}, "moves": mv, "title": name, **ring})
     if not ops:
         raise SetupError("没有能出程序的工序：孔都没写顶角，全径深算不出钻尖到哪；在刀具库或特征里写 tip_angle_deg")
+    st_info = stations(setup)
+    ops = expand_stations(ops, st_info)
     pno, psrc = program_number(setup, 0, 5001)
     prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
-    checks = hole_checks + feat_notes + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    checks = hole_checks + feat_notes + station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
     ct = _compare_tol(setup)
@@ -2304,6 +2420,9 @@ def _program(setup, mach):
         raise SetupError("program 里没有工序")
     if setup.get("tilt_output") not in (None, "plane", "machine"):
         raise SetupError(f"tilt_output 要是 plane（倾斜面指令）或 machine（预转程序）：{setup.get('tilt_output')!r}")
+    st_info = stations(setup)
+    if st_info and (setup.get("tilt_output") == "machine" or any(op.get("simul5") for op in ops)):
+        raise SetupError("多工位还没做五轴联动、预转程序的工序（要按每个工位的零点重算机床各轴位置，ADR-0206）")
     frames = [op["frame"] for op in ops if op.get("frame")]
     if setup.get("tilt_output") == "machine" and frames:
         ops = _pre_rotated(ops, setup.get("stock") or {})                        # 预转程序（ADR-0188，书 17 章③）：倾斜面工序改写机床各轴位置
@@ -2336,6 +2455,9 @@ def _program(setup, mach):
                               **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d", "half_angle", "corner_r", "L") if t.get(k) is not None},
                               **({"tip_angle": float(t["tip_angle_deg"])} if t.get("kind") == "drill" and t.get("tip_angle_deg") else {})}
         tnames.setdefault(int(t["n"]), {k: t[k] for k in ("name", "flutes", "tip_angle_deg") if t.get(k) is not None})
+    if st_info:
+        ops = expand_stations(ops, st_info)
+        prog["ops"] = ops
     mach = _with_home_z(mach, setup.get("machine_sim") or {})
     rtcp = ((mach.get("model") or {}).get("features") or {}).get("rtcp")
     s5 = [op for op in ops if op.get("simul5") and (op.get("_pre32") or not rtcp)]
@@ -2383,7 +2505,7 @@ def _program(setup, mach):
     except _FA.FiveAxisError as exc:                  # 五轴联动：刀轴机床达不到、回转轴超程
         raise SetupError(f"五轴联动刀路：{exc}") from exc
     parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
+    checks = station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除
@@ -2928,6 +3050,10 @@ def run(setup: dict) -> dict:
         if bad:
             raise SetupError("设置里有非有限数（NaN 或无穷）：" + "、".join(bad[:5]))
         mach = M.get(setup.get("machine", ""))
+        if setup.get("stations") and stations(setup):   # 多工位（ADR-0206）：只做了铣削；各工位零点补进 machine_sim
+            if mode not in ("mill", "program"):
+                raise SetupError("多工位（stations）只做了铣削（mode = mill、program）")
+            setup, _ = _station_setup(setup)
         if mode in ("mill", "check", "program"):        # 回参考点的程序 Z（书 2 章②）
             mach = _with_home_z(mach, setup.get("machine_sim") or {})
         fn = {"turn": _turn, "mill": _mill, "check": _check, "program": _program, "millturn": _millturn}.get(mode)
