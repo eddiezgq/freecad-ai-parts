@@ -191,8 +191,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         # 传动（齿轮、皮带）：比值由装配体关节的半径算出，效率在这里填（0.7.1 细则 V-2，对标 Adams 耦合副）
         self.couplers_label = QtWidgets.QLabel("传动（效率不填就是无损；反驱 ≤ 0 是自锁）")
         self.couplers_label.setWordWrap(True)
-        self.couplers = QtWidgets.QTableWidget(0, 5)
-        self.couplers.setHorizontalHeaderLabels(["传动", "主动 → 从动", "传动比", "正驱效率", "反驱效率"])
+        self.couplers = QtWidgets.QTableWidget(0, 6)
+        self.couplers.setHorizontalHeaderLabels(["传动", "主动 → 从动", "传动比", "正驱效率", "反驱效率", "压力角 °"])
         self.couplers.verticalHeader().setVisible(False)
         for x in (self.couplers_label, self.couplers):
             x.setVisible(False)
@@ -643,6 +643,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for cid, c in st["couplers"].items():
             if "efficiency" in c:
                 self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
+            if "pressure_angle_deg" in c:
+                self.set_pressure_angle(cid, c["pressure_angle_deg"])
         self.frictions = {}
         for jid, fr in st.get("frictions", {}).items():
             self.set_friction(jid, fr)
@@ -651,8 +653,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         from freecad_addon.fc import mbd_doc as MD
 
         self.study = MD.get_study(self.assembly)
-        MD.save_settings(self.study, drives, an, self.gravity.currentData(), float(self.g.text()), self.coupler_settings(),
-                         self.frictions)
+        cps = {cid: dict(v) for cid, v in self.coupler_settings().items()}
+        for cid, a in self.pressure_angles().items():              # 压力角只存在文档里（后处理用），不进模型文件
+            cps.setdefault(cid, {})["pressure_angle_deg"] = a
+        MD.save_settings(self.study, drives, an, self.gravity.currentData(), float(self.g.text()), cps, self.frictions)
 
     def _pick_model(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, T("打开模型文件"), "", T("模型文件 (*.json)"))
@@ -1440,7 +1444,35 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 self.couplers.setItem(i, k, it)
             self.couplers.setItem(i, 3, QtWidgets.QTableWidgetItem(""))
             self.couplers.setItem(i, 4, QtWidgets.QTableWidgetItem(""))
+            pa = QtWidgets.QTableWidgetItem("")
+            pa.setToolTip(T("齿轮压力角（空 = 20°，标准直齿轮）：啮合径向力 = 切向力 × tan 压力角，算进轴承反力；皮带不用填"))
+            self.couplers.setItem(i, 5, pa)
         self.couplers.resizeColumnsToContents()
+
+    def set_pressure_angle(self, cid, deg) -> bool:
+        for i in range(self.couplers.rowCount()):
+            if self.couplers.item(i, 0).text() == cid:
+                self.couplers.item(i, 5).setText("" if deg is None else f"{deg:g}")
+                return True
+        return False
+
+    def pressure_angles(self) -> dict:
+        """{传动 id: 压力角 °}；空着的不写（按 20°）。0.7.6 第十节（对标 Adams 1.6）：齿轮啮合径向力"""
+        out = {}
+        for i in range(self.couplers.rowCount()):
+            it = self.couplers.item(i, 5)
+            txt = it.text().strip() if it is not None else ""
+            if not txt:
+                continue
+            cid = self.couplers.item(i, 0).text()
+            try:
+                a = float(txt)
+            except ValueError as exc:
+                raise ValueError(T("传动 {} 的压力角要是数字（度）").format(cid)) from exc
+            if not 0 <= a < 45:
+                raise ValueError(T("传动 {} 的压力角要在 0° 到 45° 之间（标准直齿轮 20°）").format(cid))
+            out[cid] = a
+        return out
 
     def set_efficiency(self, cid, forward, back=None) -> bool:
         for i in range(self.couplers.rowCount()):
@@ -1620,6 +1652,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             flex = self.flex_settings()
             scale = float(self.flex_scale.text())
             effs = self.coupler_settings()
+            angles = self.pressure_angles()
             meshes = []
             # 先把零件放回装配位置再建模型：上次结果还摆着（静平衡的终态、动画停在中间）时，
             # 不然会从那个位形起算，扭簧、衬套“装配好时为零”的零点也跟着挪（0.7.6 录屏查出）
@@ -1675,7 +1708,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 if meshes:                                 # 0.7.1：齿轮啮合力补进轴承反力（对标 Adams 齿轮副）
                     from analysis.mbd.assembly import mesh_forces
 
-                    msgs = list(msgs) + mesh_forces(model, data, meshes)
+                    msgs = list(msgs) + mesh_forces(model, data, meshes, angles)
                 integ = model["analysis"].get("integrator") or ((data.get("solver") or {}).get("integrator") if why else None)
                 # 算的中途自动换了积分器（“DOP853→Radau”）时开头的建议理由已不适用，换的原因求解器另有一条说明
                 note = [f"积分器 {integ}：{why}。"] if why and integ and "→" not in integ else ([f"积分器 {integ}。"] if integ else [])
