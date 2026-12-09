@@ -144,7 +144,6 @@
 "同向": "same direction",
 "皮带": "Belt",
 "齿轮": "Gear",
-"齿轮齿条还不支持（方向约定没核实，不猜）；可用移动副 + 转动副写模型文件的传动比约束": "Rack and pinion is not supported yet (the direction convention is not verified, so it is not guessed); write a coupler between a slider and a revolute joint in a model file",
 "不跟随": "No follow",
 "主动 → 从动": "Driving → driven",
 "传动 {} 的效率要是数字（0–1 的小数）": "Transmission {}: efficiencies must be numbers (decimals from 0 to 1)",
@@ -6006,5 +6005,10 @@
 "传动 {} 的压力角要是数字（度）": "The pressure angle of transmission {} must be a number (degrees)",
 "压力角 °": "Pressure angle °",
 "齿轮压力角（空 = 20°，标准直齿轮）：啮合径向力 = 切向力 × tan 压力角，算进轴承反力；皮带不用填": "Gear pressure angle (empty = 20°, standard spur gears): mesh radial force = tangential force × tan(pressure angle), added to the bearing reactions; not needed for belts",
-"齿轮 {} 啮合径向力（N）": "Gear {} mesh radial force (N)"
+"齿轮 {} 啮合径向力（N）": "Gear {} mesh radial force (N)",
+"齿轮齿条“{}”换成传动比约束 {}：{}（°）→ {}（mm），节圆半径 {} mm，每转 1° 齿条走 {} mm（方向按纯滚动定）": "Rack and pinion \"{}\" became coupler {}: {} (°) → {} (mm), pitch radius {} mm, the rack moves {} mm per degree (direction from rolling without slip)",
+"齿轮齿条“{}”：要一个零件只有一个转动副支承（小齿轮）、另一个只有一个移动副支承（齿条）": "Rack and pinion \"{}\": one part must be carried by exactly one revolute joint (the pinion) and the other by exactly one slider (the rack)",
+"齿轮齿条“{}”：齿条移动方向要垂直于小齿轮轴": "Rack and pinion \"{}\": the rack must slide perpendicular to the pinion axis",
+"齿轮齿条“{}”：齿条节线穿过小齿轮中心（齿条一侧的关节坐标系要放在齿条的节线上）": "Rack and pinion \"{}\": the rack pitch line passes through the pinion centre (put the rack-side joint frame on the rack pitch line)",
+"；注意：齿条节线离小齿轮中心 {} mm，与关节的节圆半径 {} mm 不一样，按节圆半径算": "; note: the rack pitch line is {} mm from the pinion centre, not the joint's pitch radius {} mm; the pitch radius is used"
 }
