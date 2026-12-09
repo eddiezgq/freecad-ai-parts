@@ -86,6 +86,7 @@ def test_tet_shape_and_local_quality_item():
 def _block(tmp_path):
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.model.add("m")                                   # 新模型：别的测试留下的 Gmsh 会话里可能还有零件
     gmsh.model.occ.addBox(0, 0, 0, 20, 10, 10)
     gmsh.model.occ.synchronize()
     step = str(tmp_path / "blk.step")
