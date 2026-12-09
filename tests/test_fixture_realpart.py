@@ -93,18 +93,37 @@ def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
     assert r["verdict"] == FAIL
 
 
-def test_real_library_lacks_stops(housing):
-    """缺挡块就不去搜（不报“没有可用的底板”这种搜索兜底话）；M1b 支承钉入库后底面支承不再缺"""
+def test_real_library_assembles_with_adjustable_stops(housing):
+    """M1b 第 2 批（ADR-0207）＋ ADR-0210：公开库只有真实件（底板、支承钉 02040、可调挡块 03083）。
+    第 2 批时侧面点随便取（离零件底面 53.9 mm），压在底板上的挡块顶丝孔最高 50 mm，够不到；
+    面向成组夹具的设计把侧面点取在元件顶得到的高度上（支承钉让零件底面离底板 10 mm，侧面点离零件底面 22 mm，
+    正好是 M12 挡块离底板 32 mm 的顶丝孔），并与底面点同在孔距 50 的网格上——只用真实件拼得出，7 件"""
     r = housing["runs"]["real"]
     lib = r["items"]["库里的件够不够拼"]["findings"]
-    assert any(s == FAIL and "侧面挡块" in m for s, m in lib)
-    assert not any("底面支承" in m for _, m in lib)
-    assert "assembly" not in r and not any("底板" in m for _, m in lib)
-    assert r["items"]["装得上"]["status"] == UNKNOWN
+    assert not any("底面支承" in m or "侧面挡块" in m for _, m in lib)
+    a = r["assembly"]
+    assert a["status"] == "ok" and not a.get("stuck")
+    bom = {k.rsplit(".", 1)[1]: n for k, n in a["bom"].items()}
+    assert bom == {"01126-21240060": 1, "02040-110": 3, "03083-12050": 3}
+    pts = dict(r["points"])
+    assert all(abs(pts[k][2] + 22.0) < 1e-6 for k in ("L2.1", "L2.2", "L3.1"))
+    assert any("离零件底面 22 mm" in m for _, m in r["items"]["面向成组夹具的设计"]["findings"])
+
+
+def test_adjustable_stops_push_along_hole_rows(housing):
+    """真实支承钉 + 真实可调挡块（另有带螺纹顶面的测试支承块可叠高）：第 2 批时前侧面两点相距 468.8 mm、
+    不是孔距 50 的整数倍，顶丝只能沿孔排中心线顶，凑不到同一排孔线上，拼不出；
+    ADR-0210 起两点相距是孔距的整数倍，与底面点同网格，拼得出；用不着叠高"""
+    r = housing["runs"]["adjstop"]
+    a = r["assembly"]
+    assert a["status"] == "ok" and not a.get("stuck")
+    pts = dict(r["points"])
+    assert (pts["L2.2"][0] - pts["L2.1"][0]) % 50.0 == 0
+    assert all(".norelem-" in k for k in a["bom"])                  # 全是真实件，测试支承块、压板没用上
 
 
 def test_real_feet_assemble_with_points_on_the_grid(housing):
-    """M1b 第 1 批时，支承钉只能拧在孔上、点却随便取，拼不出（ADR-0205 实现记录）。ADR-0209 起定位点按孔距模数取：
+    """M1b 第 1 批时，支承钉只能拧在孔上、点却随便取，拼不出（ADR-0205 实现记录）。ADR-0210 起定位点按孔距模数取：
     底面三点、侧面点在同一张孔距网格上，底面点对上孔时侧面点也对上——真实支承钉 + 测试挡块拼得出"""
     r = housing["runs"]["feet"]
     assert r["assembly"]["status"] == "ok"
@@ -121,6 +140,17 @@ def test_points_sit_on_one_pitch_grid(housing):
     ys = {mod(p[1]) for k, p in pts.items() if k.startswith(("L1", "L3"))}
     assert len(xs) == 1 and len(ys) == 1
     assert pts["L2.2"][0] - pts["L2.1"][0] != 0 and (pts["L2.2"][0] - pts["L2.1"][0]) % 50.0 == 0
+
+
+def test_library_without_stops_names_them_and_does_not_search():
+    """库里没有任何挡块、定位板时：“库里的件够不够拼”不通过并点名侧面挡块，不去搜（不报“没有可用的底板”这种兜底话）"""
+    _, geom, setup, feats, rj = J.load(JOB)
+    plates, comps = J.real_library()
+    comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] not in ("stop", "locating_plate")}
+    res = R.run(geom, setup, feats, rj, plates, {k: 4 for k in comps}, comps)
+    lib = res.items["库里的件够不够拼"].findings
+    assert any(f.status == FAIL and "侧面挡块" in f.message for f in lib) and res.assembly is None
+    assert not any("底板" in f.message for f in lib)
 
 
 def test_library_without_supports_names_them():

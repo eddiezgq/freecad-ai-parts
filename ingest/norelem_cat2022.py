@@ -1,4 +1,4 @@
-"""诺瑞勒 2022 年产品目录（M1b 第 1 批，ADR-0205、ADR-0040）：定位支脚 02040（外螺纹型）→ fixture_element 组件（支承钉 rest_pad）。
+"""诺瑞勒 2022 年产品目录（M1b，ADR-0205、ADR-0207、ADR-0040）：定位支脚 02040（外螺纹型，支承钉 rest_pad）、可调挡块 03083（挡块 stop）→ fixture_element 组件。
 
 来源：诺瑞勒公开发行的 2022 年产品目录第 1 册（THE BIG GREEN BOOK 2022, Book 1），张国庆 2026-12-08 发来，放 data/raw/norelem/
 （不入 git），SHA-256 登记在 data/sources.yaml 的 norelem 下。目录印的页码与 PDF 页码相同。
@@ -154,8 +154,63 @@ def foot_02040(page: int, quote: str) -> dict:
     return c
 
 
+# 03083 可调挡块（M1b 第 2 批，ADR-0207），第 213 页。各列按表头次序：Order No. A B C D E F G(hole for DIN 912 cap screw) H J K
+# 图（第 213 页）：六角本体用一颗 DIN 912 内六角螺钉穿过中心孔 G 拧进孔网；顶丝（螺纹 A、全长 K）穿过本体、端头顶住零件，
+# 用螺母锁紧；D、C、B 是三个顶丝孔中心离本体底面的高度（三个孔开在不同的六角面上），E 本体高，F 对边宽，J 对角宽。
+# 只收 G = M12、M16 两件（配库里诺瑞勒 M12、M16 孔系底板）；M8 的 03083-08032 配不上，不收。
+ROWS_03083 = [
+    (213, "03083-12050 M12 50 40 32 60 36 M12 12 41,6 100"),
+    (213, "03083-16063 M16 63 50 40 80 46 M16 16 53,1 100"),
+]
+QUOTES_03083 = {
+    "title": "03083 Stops adjustable",
+    "mat": "Material: Body and set screw carbon steel.",
+    "note": "Note: The adjustable stops have three tapped holes to accept the set screws.",
+}
+
+
+def parse_03083(quote: str) -> dict:
+    order, a, b, c, d, e, f, g, h, j, k = quote.split()
+    return {"order": order, "A": a, "B": _f(b), "C": _f(c), "D": _f(d), "E": _f(e), "F": _f(f), "G": g, "H": _f(h),
+            "J": _f(j), "K": _f(k)}
+
+
+def stop_03083(page: int, quote: str) -> dict:
+    r = parse_03083(quote)
+    order, J, E_ = r["order"], r["J"], r["E"]
+    c = {"id": component_id("fixture_element", VENDOR, order), "category": "fixture_element", "vendor": VENDOR, "model": order,
+         "status": "active", "license": "params-only",
+         "note": (f"参数取自厂商公开产品目录 {DOC}（ADR-0040），对照原页图像逐行核对（ingest/norelem_cat2022.py）；"
+                  f"{QUOTES_03083['title']}；六角本体用一颗 DIN 912 {r['G']} 内六角螺钉压在孔系底板上（ADR-0207，螺钉不随货、另配），"
+                  f"顶丝 {r['A']} 长 {r['K']:g} mm 穿过本体、端头顶住零件，伸出量由引擎按 ADR-0207 第 3 条的设计规则限定；"
+                  f"外形长、宽取六角对角 J（对边 F {r['F']:g}）；目录不给质量、允许载荷、伸出量范围"),
+         "params": {
+             "element_kind": _pv("stop", page, QUOTES_03083["title"], "可调挡块：接触点是顶丝端头（ADR-0207）"),
+             "layer": _computed("contact", "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"),
+             "material": _pv("steel", page, QUOTES_03083["mat"], "本体和顶丝"),
+             "length_mm": _pv(J, page, quote, "外形 = J（六角对角）"),
+             "width_mm": _pv(J, page, quote, "外形 = J（六角对角）"),
+             "height_mm": _pv(E_, page, quote, "E（本体高）"),
+             "body_height_mm": _pv(E_, page, quote, "E（本体高）"),
+             "body_across_flats_mm": _pv(r["F"], page, quote, "F（六角对边宽）"),
+             "stop_screw_thread": _pv(r["A"], page, quote, "A（顶丝螺纹）"),
+             "stop_screw_length_mm": _pv(r["K"], page, quote, "K（顶丝全长）"),
+             "stop_screw_heights_mm": _pv([r["D"], r["C"], r["B"]], page, quote,
+                                          "D、C、B（三个顶丝孔中心离本体底面的高度；三孔在不同的六角面上，"
+                                          + QUOTES_03083["note"] + "）"),
+         },
+         "ports": [{"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+                    "frame": {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
+                    "spec": {"role": _computed("mount", "本体底面，压在孔系底板顶面上"),
+                             "positions_mm": [[0.0, 0.0]],
+                             "mount_kind": _computed("screw", "一颗 DIN 912 螺钉穿过本体中心孔拧进孔网，没有定位孔（ADR-0207）"),
+                             "thread": _pv(r["G"], page, quote, "G（hole for DIN 912 cap screw）")}}],
+         "envelope": E._envelope(J, J, E_)}
+    return c
+
+
 def build() -> list[dict]:
-    return [foot_02040(*r) for r in ROWS_02040]
+    return [foot_02040(*r) for r in ROWS_02040] + [stop_03083(*r) for r in ROWS_03083]
 
 
 def main(argv: list[str] | None = None) -> int:

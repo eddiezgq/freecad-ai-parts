@@ -76,7 +76,7 @@ def test_other_mounts_still_need_the_locating_bore():
 
 # ---------------------------------------------------------------- 录入
 def test_rows_parse_and_files_match_the_ingest():
-    comps = N.build()
+    comps = [c for c in N.build() if c["model"].startswith("02040")]
     assert len(comps) == 20 and {c["model"] for c in comps} == {r[1].split()[0] for r in N.ROWS_02040}
     for c in comps:
         on_disk = json.loads((LIB / f"{c['id']}.json").read_text(encoding="utf-8"))

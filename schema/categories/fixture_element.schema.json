@@ -235,7 +235,7 @@
         },
         "body_height_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
-          "description": "气动、液压元件：缸体顶面离安装面的高度（液压支撑的柱塞从这里伸出；转角缸、直压缸的缸体高即元件的高）"
+          "description": "气动、液压元件：缸体顶面离安装面的高度（液压支撑的柱塞从这里伸出；转角缸、直压缸的缸体高即元件的高）；可调挡块：本体底面到顶面的高（ADR-0207）"
         },
         "body_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
@@ -805,6 +805,22 @@
         "jaw_height_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "虎钳：钳口高度（夹持深度的上限）"
+        },
+        "stop_screw_thread": {
+          "allOf": [{"$ref": "../common/param-value.schema.json#/$defs/string"}, {"properties": {"value": {"pattern": "^(M[0-9]+(\\.[0-9]+)?([x\u00d7][0-9]+(\\.[0-9]+)?)?|[0-9]+(/[0-9]+)?(-[0-9]+)? ?UN(C|F|EF|S)?(-[0-9][AB])?|#[0-9]+-[0-9]+ ?UN(C|F))$"}}}],
+          "description": "可调挡块：穿过本体、端头顶住零件的顶丝的公称螺纹（如 M12）；接触点是顶丝端头，伸出量由引擎按 ADR-0207 的设计规则限定"
+        },
+        "stop_screw_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "可调挡块：顶丝总长（ADR-0207）"
+        },
+        "stop_screw_heights_mm": {
+          "allOf": [{"$ref": "../common/param-value.schema.json"}, {"required": ["value"], "properties": {"value": {"type": "array", "minItems": 1, "items": {"type": "number", "exclusiveMinimum": 0}}}}],
+          "description": "可调挡块：各顶丝孔中心离本体底面的高度，即可选的接触高度（ADR-0207）"
+        },
+        "body_across_flats_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "六角本体的对边宽；可调挡块的顶丝伸出量从本体平面量起（ADR-0207）"
         }
       },
       "additionalProperties": false
@@ -1054,6 +1070,29 @@
             ]
           }
         }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "params": {
+            "anyOf": [
+              {"required": ["stop_screw_thread"]},
+              {"required": ["stop_screw_length_mm"]},
+              {"required": ["stop_screw_heights_mm"]}
+            ]
+          }
+        },
+        "required": ["params"]
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "required": ["element_kind", "stop_screw_thread", "stop_screw_length_mm", "stop_screw_heights_mm", "body_across_flats_mm"],
+            "properties": {"element_kind": {"properties": {"value": {"const": "stop"}}}}
+          }
+        },
+        "description": "可调挡块（ADR-0207）：顶丝螺纹、顶丝长、顶丝孔高度、本体对边宽要一起写，且只用于挡块"
       }
     }
   ]

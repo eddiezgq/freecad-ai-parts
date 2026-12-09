@@ -284,14 +284,14 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         st.findings.append(Finding(UNKNOWN, "定位点离面边的余量没给，取不了点"))
         return _report(res, settings)
     cpoints: list[P.CandPoint] = []
-    # 面向成组夹具的设计（ADR-0209）：底板孔距一致时按孔距模数取点、侧面点取在库里元件顶得到的高度上；
+    # 面向成组夹具的设计（ADR-0210）：底板孔距一致时按孔距模数取点、侧面点取在库里元件顶得到的高度上；
     # 面本身满足不了时判不通过、给修改建议，不去搜
     dfm = CheckResult("面向成组夹具的设计")
     res.checks["面向成组夹具的设计"] = dfm
     pitch = DF.pitch_of(plates)
     rs = DF.reaches(plates, comps, stock) if pitch is not None else []
     if pitch is None:
-        dfm.findings.append(Finding(UNKNOWN, "底板孔距不一致或没有底板：不按孔距模数取点（ADR-0209）"))
+        dfm.findings.append(Finding(UNKNOWN, "底板孔距不一致或没有底板：不按孔距模数取点（ADR-0210）"))
     elif not rs:
         dfm.findings.append(Finding(UNKNOWN, "库里没有能装在底板上的支承或侧面元件：查不了（缺什么见“库里的件够不够拼”）"))
         pitch = None

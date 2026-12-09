@@ -119,8 +119,17 @@ def add_mount_position(setup: J.Setup, name: str, mount_spec: Mapping, contacts:
                        dirs: Sequence[Sequence[float]] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0))) -> list[J.Source]:
     """外螺纹拧进孔网螺纹孔的元件（mount_kind = thread，ADR-0205 第 3 条）：面内没有定位孔，位置只靠螺纹间隙。
     间隙要按螺纹公差带（ISO 965）算，元件格式里还没有螺纹公差带，厂商目录也没给：误差源照建、半宽为 None，
-    写明缺什么（F7 对受影响的要求判 unknown，不判通过）。别的装法不在这里算，返回空表。"""
-    if _txt(mount_spec, "mount_kind") != "thread":
+    写明缺什么（F7 对受影响的要求判 unknown，不判通过）。一个螺钉压住的可调挡块（mount_kind = screw，ADR-0207）
+    位置由装调找正决定，同样照建、半宽为 None。别的装法不在这里算，返回空表。"""
+    mk = _txt(mount_spec, "mount_kind")
+    if mk == "screw":
+        # 可调挡块（ADR-0207 第 6 条）：一个螺钉压住本体、接触点是顶丝端头，位置在装调时找正后锁紧，
+        # 误差取决于找正，不是目录数据：照建误差源、半宽为 None，写明原因
+        return [setup.rigid(_mk(setup, f"{name}/找正{_dir_label(d)}", J.INTERVAL, None,
+                                f"{name} 用一个螺钉压在孔网上、顶丝可调，接触位置由装调找正决定（{_dir_label(d)} 向）", "",
+                                f"{name} 的接触位置：由装调找正决定，不是目录数据"),
+                            [J.translation(d)], contacts) for d in dirs]
+    if mk != "thread":
         return []
     thread = _txt(mount_spec, "thread") or "螺纹"
     return [setup.rigid(_mk(setup, f"{name}/螺纹间隙{_dir_label(d)}", J.INTERVAL, None,

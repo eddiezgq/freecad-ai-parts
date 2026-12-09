@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -44,6 +45,9 @@ SIDE = ("stop", "locating_plate")
 CLAMPS = ("clamp_strap", "toggle_clamp", *POWERED_CLAMPS)
 WORK = ("hydraulic_work_support",)
 PAD = ("rest_pad",)       # 支承钉（ADR-0205）：固定高度，只能装在柱子最上面，顶面（端面）托零件
+# ISO 4032 六角螺母：公称直径 → (螺母高 m 最大值, 对边宽 s)，mm。可调挡块（ADR-0207 第 3 条）顶丝伸出量的下限取 m，
+# 锁紧螺母外形按 s 计入干涉
+ISO4032 = {6: (5.2, 10.0), 8: (6.8, 13.0), 10: (8.4, 16.0), 12: (10.8, 18.0), 16: (14.8, 24.0), 20: (18.0, 30.0)}
 ARM_STEP = 1.0             # 转角缸臂长的取样步长（mm）：每个位置取落进压紧区域的最短臂长
 
 
@@ -159,6 +163,8 @@ class Elem:
     mount_thread: str | None = None                    # 外螺纹拧进螺纹孔装法（mount_kind = thread）的螺纹，ADR-0205
     top_thread: str | None = None                      # 顶面孔网的螺纹（上面拧支承钉要对得上）
     tighten: float | None = None                       # 最大拧紧力矩（N·m，厂商给的），写进拼装说明
+    adj: tuple | None = None                           # 可调挡块（ADR-0207）：(顶丝公称直径 d, 顶丝长 K, 顶丝孔高度, 对边宽 F, 螺母高 m, 螺母对边 s)
+    adj_lack: str | None = None                        # 可调挡块缺什么（缺了不用）
 
     def g(self, name: str) -> float | None:
         return dict(self.shape).get(name)
@@ -223,8 +229,26 @@ def elem_info(comp: Mapping) -> Elem:
                 _table(comp, "support_load_table"),
                 shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts,
                 conditions.caps_of(comp), _lock_params(comp), f9m.stiff_of(comp),
-                _spec_text(m_spec, "thread") if _spec_text(m_spec, "mount_kind") == "thread" else None, top_thread,
-                _num(comp, "max_tightening_torque_nm"))
+                _spec_text(m_spec, "thread") if _spec_text(m_spec, "mount_kind") in ("thread", "screw") else None, top_thread,
+                _num(comp, "max_tightening_torque_nm"), *_adj_stop(comp))
+
+
+def _adj_stop(comp: Mapping) -> tuple:
+    """可调挡块的顶丝参数（ADR-0207）：(adj, adj_lack)。没写顶丝参数 → (None, None)"""
+    th = _text(comp, "stop_screw_thread")
+    if th is None:
+        return None, None
+    m = re.match(r"^M(\d+)", str(th).strip())
+    K, F = _num(comp, "stop_screw_length_mm"), _num(comp, "body_across_flats_mm")
+    hv = comp["params"].get("stop_screw_heights_mm", {}).get("value")
+    if m is None or int(m.group(1)) not in ISO4032:
+        return None, f"顶丝 {th} 不在 ISO 4032 螺母表里，伸出量下限定不了"
+    if K is None or F is None or not hv:
+        return None, "缺顶丝长、本体对边宽或顶丝孔高度"
+    d = float(m.group(1))
+    if K - d < ISO4032[int(d)][0]:
+        return None, f"顶丝长 {K:g} 减 {d:g} 小于螺母高，伸出量没有可用范围"
+    return (d, float(K), tuple(sorted(float(h) for h in hv)), float(F), *ISO4032[int(d)]), None
 
 
 def _spec_text(spec: Mapping, name: str) -> str | None:
@@ -284,6 +308,7 @@ class Column:
     holes: frozenset[tuple[int, int]]
     press: tuple[float, float, float] | None = None    # 压紧点（压紧柱）
     contact: tuple[float, float, float] | None = None  # 实际接触点（定位柱）
+    reach: float | None = None                         # 可调挡块：顶丝从本体平面伸出的长（ADR-0207）
 
     @property
     def count(self) -> int:
@@ -426,7 +451,7 @@ class Problem:
     clamp_actuation: str | None = None                  # 只用这种驱动方式的压紧件（manual / pneumatic / hydraulic）
     pressures: dict[str, float] = field(default_factory=dict)   # 系统压力 MPa（pneumatic / hydraulic），写进拼装说明
     keepout: list[Box] = field(default_factory=list)    # 刀具扫掠区（零件坐标，engine.fixture.cam_link.keepout）：元件不许进
-    align_holes: bool = False                           # 定位点按孔距模数取过（ADR-0209）：平移优先让底面点正对孔位
+    align_holes: bool = False                           # 定位点按孔距模数取过（ADR-0210）：平移优先让底面点正对孔位
 
 
 @dataclass(frozen=True)
@@ -655,6 +680,58 @@ def _placed_clash(p: Placed, q: Placed) -> bool:
     return p.sweep is not None and q.sweep is not None and _overlap(p.sweep, q.sweep) and _swing_pair_clash(p, q)
 
 
+def _adj_high(s: _Search, z: float, slide: float) -> str:
+    """可调挡块的顶丝孔高度（含下面垫的）够不到点高 ± 挪动量时的说明（ADR-0207）；够得到或没有可调挡块时为空"""
+    zs = sorted({round(sh.top.origin[2] + h, 6) for sh in s.shapes["adjstop"] for h in sh.top.elem.adj[2]})
+    if not zs or any(abs(v - z) <= slide + 1e-9 for v in zs):
+        return ""
+    return f"；可调挡块的顶丝孔离底板 {'、'.join(f'{v:g}' for v in zs)} mm，够不到点高 {z:.4g} mm（点能上下挪 {slide:.3g} mm）"
+
+
+def _adj_why(s: _Search, P, n, slide: float) -> str:
+    """有可调挡块却够不到时说清原因（ADR-0207）：顶丝孔高度（含下面垫的）够不到点高 ± 挪动量；
+    或顶丝只能沿孔排中心线顶，点离最近的孔排太远"""
+    if not s.shapes["adjstop"]:
+        return ""
+    high = _adj_high(s, P[2], slide)
+    if high:
+        return high
+    pl = s.plate
+    other = 1 if abs(n[0]) > 0.5 else 0
+    x0, p_ = (pl.x0, pl.px) if other == 0 else (pl.y0, pl.py)
+    off = abs((P[other] - x0) / p_ - round((P[other] - x0) / p_)) * p_
+    if off > slide + 1e-9:
+        return (f"；可调挡块的顶丝穿过本体中心、本体压在孔上，只能沿孔排中心线顶，"
+                f"这个点离最近的孔排 {off:.3g} mm（点能挪 {slide:.3g} mm）")
+    return ""
+
+
+def _adj_envelope(top: Placed, c, axis: int, sgn: float, z: float, reach: float) -> tuple[Box, ...]:
+    """可调挡块的外形（ADR-0207）：本体（顶丝从一个六角平面穿出，沿顶丝方向长 F、横向取对角宽 J，高 E）
+    + 伸向零件的顶丝（截面按螺纹公称直径）+ 锁紧螺母（ISO 4032，紧贴本体，截面按对边宽 s 的外接圆）
+    + 顶丝另一头伸出本体的部分（K − p − F 大于 0 时）"""
+    d, K, _, F, m, s = top.elem.adj
+    bx = top.box()
+    other = 1 - axis
+    J = max(top.elem.L, top.elem.W)
+    lo, hi = list(bx.lo), list(bx.hi)
+    lo[axis], hi[axis] = c[axis] - F / 2, c[axis] + F / 2
+    lo[other], hi[other] = c[other] - J / 2, c[other] + J / 2
+    b = Box(tuple(lo), tuple(hi))
+    e_nut = s / math.cos(math.radians(30))
+
+    def seg(a: float, b_: float, w: float) -> Box:
+        lo, hi = [0.0, 0.0, z - w / 2], [0.0, 0.0, z + w / 2]
+        lo[axis], hi[axis] = sorted((c[axis] + sgn * a, c[axis] + sgn * b_))
+        lo[other], hi[other] = c[other] - w / 2, c[other] + w / 2
+        return Box(tuple(lo), tuple(hi))
+    out = [b, seg(F / 2, F / 2 + reach, d), seg(F / 2, F / 2 + m, e_nut)]
+    back = K - reach - F
+    if back > TOL:
+        out.append(seg(-F / 2, -F / 2 - back, d))
+    return tuple(out)
+
+
 def _work_envelope(top: Placed) -> tuple[Box, ...]:
     """液压支撑：缸体 + 柱塞（给了缸体高和柱塞直径时分开算，否则整个长 × 宽 × 高）"""
     e, o = top.elem, top.origin
@@ -697,7 +774,11 @@ class _Search:
             if lack:
                 self.skipped.append(f"{KIND_TEXT.get(kind, kind)} {cid} 缺{'、'.join(lack)}，没用")
                 continue
-            ok[cid] = elem_info(comp)
+            e = elem_info(comp)
+            if e.adj_lack:
+                self.skipped.append(f"可调挡块 {cid}：{e.adj_lack}，没用")
+                continue
+            ok[cid] = e
         self.elems = ok
         self.pitch = (plate.px, plate.py)
         rigid = [e for e in ok.values() if e.kind in RIGID]
@@ -706,7 +787,8 @@ class _Search:
         for e in ok.values():
             if e.kind in CLAMPS and e.clamp_lack():
                 self.missing.append(f"{KIND_TEXT[e.kind]} {e.comp_id} 缺{'、'.join(e.clamp_lack())}，没用")
-        self.shapes: dict[str, list[Shape]] = {"rigid": [], "adjust": [], "pad": [], "side": [], "clamp": [], "work": []}
+        self.shapes: dict[str, list[Shape]] = {"rigid": [], "adjust": [], "pad": [], "side": [], "adjstop": [], "clamp": [],
+                                               "work": []}
         for base in self.bases:
             for rot in ROTS:
                 if base:
@@ -716,6 +798,8 @@ class _Search:
                 for e in ok.values():
                     group = {"adjustable_support": "adjust", "stop": "side", "locating_plate": "side", "rest_pad": "pad",
                              **dict.fromkeys(CLAMPS, "clamp"), **dict.fromkeys(WORK, "work")}.get(e.kind)
+                    if e.adj is not None:
+                        group = "adjstop"                # 可调挡块（ADR-0207）：接触点是顶丝端头，伸出量可调
                     if group is None or (group == "clamp" and (e.clamp_lack() or (
                             prob.clamp_actuation is not None and e.actuation != prob.clamp_actuation))):
                         continue
@@ -821,7 +905,49 @@ class _Search:
                 q[other] = _clip(P[other], bx.lo[other], bx.hi[other])
                 return tuple(q)
             out += self._cols(name, sh, cells, contact=contact, P=P, slide=slide)
+        out += self._adj_side(name, P, n, slide)
         return self._prune(out)
+
+    def _adj_side(self, name, P, n, slide=0.0) -> list[Column]:
+        """可调挡块（ADR-0207）够这个侧面点：本体中心离点沿 −n 方向 F/2 + p，p 在 [m, K − d] 里（m 是 ISO 4032 螺母高，
+        K − d 保证顶丝在本体里至少旋合一倍公称直径）；顶丝轴线过本体中心，高度取某个顶丝孔；接触点按顶丝端头中心一点算。
+        本体可绕压紧螺钉任意转（三个顶丝孔在不同的面上），外形按六角外接圆的外接方块算"""
+        pl, out = self.plate, []
+        axis = 0 if abs(n[0]) > 0.5 else 1
+        other = 1 - axis
+        sgn = 1.0 if n[axis] > 0 else -1.0
+        x0, p, cnt = (pl.x0, pl.px, pl.nx) if axis == 0 else (pl.y0, pl.py, pl.ny)
+        o0, op, on = (pl.x0, pl.px, pl.nx) if other == 0 else (pl.y0, pl.py, pl.ny)
+        for sh in self.shapes["adjstop"]:
+            d, K, hs, F, m, _ = sh.top.elem.adj
+            zs = [sh.top.origin[2] + h for h in hs if abs(sh.top.origin[2] + h - P[2]) <= slide + 1e-9]
+            if not zs:
+                continue
+            b = sh.top.box()
+            c0 = ((b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2)     # 本体中心（相对柱子所在孔）
+            a1, a2 = sorted((P[axis] - sgn * (F / 2 + K - d), P[axis] - sgn * (F / 2 + m)))
+            for i in _range(a1 - c0[axis], a2 - c0[axis], x0, p, cnt):
+                for j in _range(P[other] - slide - c0[other], P[other] + slide - c0[other], o0, op, on):
+                    cell = (i, j) if axis == 0 else (j, i)
+                    got = sh.at(pl, cell)
+                    if got is None:
+                        continue
+                    parts, holes = got
+                    top = parts[-1]
+                    bx = top.box()
+                    cx = ((bx.lo[0] + bx.hi[0]) / 2, (bx.lo[1] + bx.hi[1]) / 2)
+                    reach = sgn * (P[axis] - cx[axis]) - F / 2
+                    if not (m - 1e-9 <= reach <= K - d + 1e-9):
+                        continue
+                    z = min(zs, key=lambda v: abs(v - P[2]))
+                    q = [0.0, 0.0, z]
+                    q[axis], q[other] = P[axis], cx[other]
+                    parts[-1] = replace(top, envelope=_adj_envelope(top, cx, axis, sgn, z, reach))
+                    if any(not _on_plate(pl, bb) for pp in parts[:-1] for bb in pp.solid()) or not _on_plate(
+                            pl, parts[-1].envelope[0]):
+                        continue                         # 本体伸出底板边（顶丝、螺母伸出去不算）
+                    out.append(Column(name, cell, sh.rot, parts, holes, None, tuple(q), reach))
+        return out
 
     def side_coords(self, n, z, slide=0.0) -> list[float]:
         pl = self.plate
@@ -949,7 +1075,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
             why = f"叠不到 {P[2]:.4g} mm，或够得到的顶面盖不住该点（能叠的刚性高度：{_heights(s)}）"
         elif n[2] == 0 and (abs(n[0]) == 1 or abs(n[1]) == 1):
             cands = s.columns_for_side(p.name, P, n, p.slide_mm)
-            why = "没有挡块、定位板的侧面能落在这个点上"
+            why = "没有挡块、定位板的侧面能落在这个点上" + _adj_why(s, P, n, p.slide_mm)
         else:
             raise ValueError(f"定位点 {p.name} 的法向只能是 +z 或 ±x、±y（第 4 步的范围）")
         ok = [c for c in cands if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
@@ -1218,17 +1344,18 @@ def _translations(s: _Search, prob: Problem, rot: int, z0: float):
     pts = [(p, _pose_dir(p.normal, rot)) for p in prob.points]
     corners = [_rot(x, y, rot) for b in prob.part.boxes for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1])]
     center = [(min(c[k] for c in corners) + max(c[k] for c in corners)) / 2 for k in (0, 1)]
-    per_axis, why, lats = [], {}, []
+    per_axis, why, lats, firsts = [], {}, [], []
     sup = next((p for p in prob.points if tuple(p.normal) == (0, 0, 1)), None) if prob.align_holes else None
     for axis in (0, 1):
         side = [(p, n) for p, n in pts if abs(n[axis]) == 1 and n[2] == 0]
         lat: set[float] = set()
-        if sup is not None:                                # ADR-0209：底面第一点正对某个孔的平移（点都在同一张孔距网格上）
+        if sup is not None:                                # ADR-0210：底面第一点正对某个孔的平移（点都在同一张孔距网格上）
             x0, p_, cnt = (s.plate.x0, s.plate.px, s.plate.nx) if axis == 0 else (s.plate.y0, s.plate.py, s.plate.ny)
             P = _rot(sup.point[0], sup.point[1], rot)[axis]
             lat = {round(x0 + k * p_ - P, 6) for k in range(cnt)}
         lats.append(lat)
         if not side:
+            firsts.append(set())
             per_axis.append(sorted(lat, key=lambda v: abs(v + center[axis])) + [-center[axis]])
             continue
         cand = None
@@ -1236,15 +1363,81 @@ def _translations(s: _Search, prob: Problem, rot: int, z0: float):
             P = _rot(p.point[0], p.point[1], rot)[axis]
             ts = {round(c - P, 6) for c in s.side_coords(n, p.point[2] + z0, p.slide_mm)}
             if not ts:
-                why[p.name] = f"没有挡块、定位板的侧面够得着这个点（零件离底板 {z0:g} mm 时点高 {p.point[2] + z0:g} mm）"
+                why[p.name] = (f"没有挡块、定位板的侧面够得着这个点（零件离底板 {z0:g} mm 时点高 {p.point[2] + z0:g} mm）"
+                               + _adj_high(s, p.point[2] + z0, p.slide_mm))
             cand = ts if cand is None else cand & ts
         if not cand and not why:
             for p, _ in side:
                 why[p.name] = "同方向的挡块点对不齐：没有一个零件位置能让它们都靠上挡块、定位板的侧面"
-        per_axis.append(sorted(cand or (), key=lambda v: (v not in lat, abs(v + center[axis]))))
+        first: set[float] = set()
+        if s.shapes["adjstop"]:                              # 可调挡块（ADR-0207）：位置由支承点对孔定，挡块再调过去够
+            first, adj = _pad_aligned(s, prob, rot, axis)
+            if adj:
+                zs = {sh.top.origin[2] + h for sh in s.shapes["adjstop"] for h in sh.top.elem.adj[2]}
+                for p, _ in side:                            # 只清可调挡块在高度上够得着的点的原因，别的点照旧说
+                    if any(abs(z - p.point[2] - z0) <= p.slide_mm + 1e-9 for z in zs):
+                        why.pop(p.name, None)
+            cand = (cand or set()) | adj
+        firsts.append(first)
+        # 支承点对孔、侧面点也对上孔排线的候选排最前（不被每个转角的平移上限截掉），其余按离“零件居中”从近到远
+        per_axis.append(sorted(cand or (), key=lambda v: (v not in lat, v not in first, abs(v + center[axis]))))
     pairs = [(tx, ty) for tx in per_axis[0] for ty in per_axis[1]]
-    pairs.sort(key=lambda t: ((t[0] not in lats[0]) + (t[1] not in lats[1]), math.hypot(t[0] + center[0], t[1] + center[1])))
+    pairs.sort(key=lambda t: ((t[0] not in lats[0]) + (t[1] not in lats[1]),
+                              (t[0] not in firsts[0]) + (t[1] not in firsts[1]), math.hypot(t[0] + center[0], t[1] + center[1])))
     return pairs, why
+
+
+def _pad_aligned(s: _Search, prob: Problem, rot: int, axis: int) -> tuple[set[float], set[float]]:
+    """有可调挡块时，沿 axis 的平移候选（ADR-0207）：让每个底面支承点都落进某根支承柱的顶面（每个点能挪 slide）。
+    支承柱：支承钉（工作面圆，可叠在别的元件上）、支承块垫块、可调支承（顶面取长宽中小的一半）。每个点给出一组允许的
+    平移区间（各孔 + 柱顶中心偏移 ± (slide + 半径)），各点求交，取每段的中点。这里按方块近似，落不落得进由逐柱检查判。
+    返回 (侧面点也对上孔排线的候选, 全部候选)"""
+    pl = s.plate
+    rs = {}
+    for sh in s.shapes["pad"] + s.shapes["rigid"] + s.shapes["adjust"]:
+        if sh.top.elem.kind in PAD:
+            st = sh.top.elem.stiff
+            r = 0.0 if st.shape == "spherical" or not st.diameter else st.diameter / 2
+        else:
+            r = min(sh.top.elem.L, sh.top.elem.W) / 2
+        b = sh.top.box()
+        off = ((b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2)[axis]
+        rs[round(off, 6)] = max(rs.get(round(off, 6), 0.0), r)
+    sup = [p for p in prob.points if tuple(p.normal) == (0, 0, 1)]
+    if not rs or not sup:
+        return set(), set()
+    x0, p_, cnt = (pl.x0, pl.px, pl.nx) if axis == 0 else (pl.y0, pl.py, pl.ny)
+
+    def meet(ivs, mine):
+        return [(max(a0, b0), min(a1, b1)) for a0, a1 in ivs for b0, b1 in mine if max(a0, b0) <= min(a1, b1)]
+    ivs = None
+    for p in sup:
+        P = _rot(p.point[0], p.point[1], rot)[axis]
+        mine = sorted((x0 + k * p_ + off - P - r - p.slide_mm, x0 + k * p_ + off - P + r + p.slide_mm)
+                      for k in range(cnt) for off, r in rs.items())
+        ivs = mine if ivs is None else meet(ivs, mine)
+        if not ivs:
+            return set(), set()
+    out = {round((a + b) / 2, 6) for a, b in ivs}
+    first: set[float] = set()
+    # 顶丝只能沿孔排的中心线顶：法向垂直于 axis 的侧面点，它在 axis 上的坐标要对上某一排孔（± 点的挪动量）。
+    # 先全部对上，不行再一个一个对（另一些点可能用别的挡块），都加进候选
+    side = [p for p in prob.points if abs(_pose_dir(p.normal, rot)[1 - axis]) == 1 and _pose_dir(p.normal, rot)[2] == 0]
+    lines = []
+    for p in side:
+        P = _rot(p.point[0], p.point[1], rot)[axis]
+        lines.append(sorted((x0 + k * p_ - P - p.slide_mm, x0 + k * p_ - P + p.slide_mm) for k in range(cnt)))
+    for k, group in enumerate(([lines] if len(lines) > 1 else []) + [[ln] for ln in lines]):
+        got = ivs
+        for ln in group:
+            got = meet(got, ln)
+            if not got:
+                break
+        mids = {round((a + b) / 2, 6) for a, b in got}
+        out |= mids
+        if k == 0:
+            first = mids                                  # 全部侧面点都对上（只有一个点时就是它）
+    return first, out
 
 
 def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> Assembly:
@@ -1266,6 +1459,10 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
             extra = f"，可调支承调到顶面离底板 {top.origin[2] + top.elem.H:.4g} mm"
         elif c.parts[-1].elem.kind in PAD and c.parts[-1].elem.tighten is not None:
             extra = f"，拧紧力矩不超过 {c.parts[-1].elem.tighten:g} N·m（厂商给的最大值）"
+        elif c.reach is not None:
+            e = c.parts[-1].elem
+            extra = (f"，用一颗 DIN 912 内六角螺钉（{e.mount_thread}，不随挡块供货、另配）压紧；"
+                     f"顶丝装在离底板 {c.contact[2]:.4g} mm 的孔里，朝零件伸出 {c.reach:.4g} mm（从本体平面量起）后用螺母锁紧")
         elif kind(c) == "work":
             top = c.parts[-1]
             extra = f"，液压支撑柱塞要托到离底板 {top.origin[2] + top.elem.H:.4g} mm"

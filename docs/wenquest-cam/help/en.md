@@ -245,6 +245,15 @@ In the machining tree: choose a five-axis machine for the milling job (e.g. EX-5
 that plane, FreeCAD computes the paths in plane coordinates, and the stock is the real stock turned into plane coordinates (a tilted box) — so face
 the slope first, then machine the pocket in it. Calculation, replay, 3D comparison and program output work as usual.
 
+**Holes in any direction** (ADR-0207): holes on side and sloped faces need not be picked one by one. Select the part and press "Setups by Hole
+Direction": holes not reached from the top are grouped by approach direction, and for every direction the machine's rotary axes can reach a
+"Hole direction N" setup is created (Z along the hole, origin at the hole mouth) with drilling, counterbore and countersink operations for the holes
+of that direction only (a through hole is drilled once, preferably from a direction already in use or from the end whose axis is closer to vertical).
+On five-axis machines "Draft" does this automatically, and these operations appear on the process card with the setup name. Directions out of reach
+(e.g. straight down on an AC trunnion), holes closed at both ends and holes whose mouth lies on a slope (the drill walks on entry: spot-drill or mill a
+flat first) are listed in the notes, never dropped silently; three-axis machines still report "not along Z". Add tapping or thread milling yourself after
+confirming the thread. You can also click the wall of one hole and press "New tilted-plane setup" to get a plane along that hole.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously

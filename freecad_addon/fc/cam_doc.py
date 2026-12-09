@@ -390,6 +390,54 @@ def side_holes(shape) -> list[dict]:
     return out
 
 
+MOUTH_FLAT = 0.01   # 孔口边沿孔轴方向的高低差不超过它（mm）算孔口垂直于孔轴；超过 = 孔口在斜面 / 曲面上（ADR-0207）
+
+
+def all_holes(shape) -> list[dict]:
+    """任意方向的孔（ADR-0207，对标清单 A10）：每个孔（同一轴线上的整圈凹圆柱、圆锥面）→
+    {"d": 最小整圈圆柱的直径, "axis": 轴向（单位向量，第一个非零分量为正）, "open": 开口方向的列表（指向孔外）,
+     "through", "mouth": {开口方向键: 孔口中心（轴线上，模型坐标）}, "length": 孔沿轴线的总长, "faces": 主孔圆柱面名,
+     "mouth_tilt_deg": {开口方向键: 孔口斜角（孔口边沿轴线的高低差 / 孔口直径的反正切；0 = 孔口面垂直于孔轴）}}。
+    开口按 30-② 的办法判：沿孔轴在这个孔所有面的最外处之外 0.01 mm 取点，不在实体里 = 这一端开口。"""
+    import FreeCAD
+
+    from analysis.cam import tilt
+
+    out = []
+    for gr in _hole_groups(shape):
+        a = FreeCAD.Vector(*gr["axis"])
+        c0 = gr["c"]
+        faces = [f for _d, _i, f in gr["cyl"]] + [f for _i, f in gr["cone"]]
+        ts, ends = [], []                                   # 各面的边离散点沿轴线的位置；非直线边各自的 (最低, 最高, 直径)
+        for f in faces:
+            for e in f.Edges:
+                pts = e.discretize(24)
+                tt = [(p - c0).dot(a) for p in pts]
+                ts += tt
+                if type(e.Curve).__name__ != "Line":
+                    rr = [((p - c0) - a * (p - c0).dot(a)).Length for p in pts]
+                    ends.append((min(tt), max(tt), 2 * max(rr)))
+        t0, t1 = min(ts), max(ts)
+        d = min(x[0] for x in gr["cyl"])
+        h = {"d": round(d, 4), "axis": [round(v, 6) for v in gr["axis"]], "open": [], "mouth": {}, "mouth_tilt_deg": {},
+             "through": False, "length": round(t1 - t0, 4),
+             "faces": [f"Face{i + 1}" for dd, i, _f in gr["cyl"] if abs(dd - d) < 1e-6]}
+        for sgn, t in ((1.0, t1), (-1.0, t0)):
+            if shape.isInside(c0 + a * (t + sgn * END_PROBE), 1e-7, True):
+                continue
+            dvec = [sgn * v for v in gr["axis"]]
+            k = tilt.key_text(dvec)
+            h["open"].append([0.0 if abs(v) < tilt.DIR_TOL else v for v in dvec])
+            edge = max(ends, key=lambda e: sgn * (e[1] if sgn > 0 else e[0]))      # 这一端最外的那条边（孔口边）
+            dz = edge[1] - edge[0]
+            m = c0 + a * ((edge[0] + edge[1]) / 2)                                # 孔口中心：孔口边沿轴线的中间
+            h["mouth"][k] = [round(m.x, 4), round(m.y, 4), round(m.z, 4)]
+            h["mouth_tilt_deg"][k] = round(math.degrees(math.atan2(dz, edge[2])), 3) if dz > MOUTH_FLAT else 0.0
+        h["through"] = len(h["open"]) == 2
+        out.append(h)
+    return out
+
+
 def mill_holes(shape) -> list[dict]:
     """铣削件上沿 Z 的孔（ADR-0106 Q3b 孔特征识别）：按孔轴（x, y）把内圆柱面、圆锥面归成一个孔，
     → [{"x", "y", "d", "z_top", "z_bottom", "through", "open_ends", "approach", "faces",
@@ -411,8 +459,9 @@ def mill_holes(shape) -> list[dict]:
             continue
         x, y = round(gr["c"].x, 3), round(gr["c"].y, 3)
         g = {"cyl": [], "cone": []}
-        for d, _i, f in gr["cyl"]:
-            g["cyl"].append((d, f.BoundBox.ZMin, f.BoundBox.ZMax))
+        for d, _i, f in gr["cyl"]:                     # 精确包围盒：倾斜面（ADR-0207）里孔面是斜着转过来的，BoundBox 会放大（孔底深 0.08）
+            bb = f.optimalBoundingBox(False, False) if hasattr(f, "optimalBoundingBox") else f.BoundBox
+            g["cyl"].append((d, bb.ZMin, bb.ZMax))
         for _i, f in gr["cone"]:
             sf = f.Surface
             c = sf.Apex
@@ -739,11 +788,12 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
               flat: bool = False, drill: bool = True,
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
-              max_rpm: float = 1e9) -> dict:
+              max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False) -> dict:
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
     选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
     外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
-    只从底面进刀的孔、轴线不沿 Z 的孔不编程，写进说明（“未知”）。
+    只从底面进刀的孔、轴线不沿 Z 的孔不编程，写进说明（“未知”）；other_holes_note = False 时不写（按孔方向另建装夹的会自己报，ADR-0207）。
+    own_drill = True：FreeCAD 判为不能钻的孔（孔口在斜面上等）由问渠按孔表直接出钻孔循环（ADR-0207），不再报“没编程”。
     参数：刀具样本范围的中间值（assist.cam_process 的规则值）；转速 n = 1000·vc/(π·d)（不超过机床最高转速），进给 = fz·刃数·n。"""
     from assist import cam_process as CP
     from freecad_addon.fc import cam_fc
@@ -892,14 +942,20 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             fc_faces = can.get(round(dd, 4), set())
             mine = {f for h in grp for f in h["faces"]}
             ok = sorted(mine & fc_faces)
-            for h in grp:
-                if not set(h["faces"]) & fc_faces:
+            refused = [h for h in grp if not set(h["faces"]) & fc_faces]
+            if own_drill and refused:           # 问渠按孔表直接钻（ADR-0207）：孔口最高处起 R 平面，钻尖到孔底；通孔多钻一个钻尖长
+                tip = float(t.get("tip_angle_deg") or 118.0)
+                ext = dd / 2 / math.tan(math.radians(tip / 2))
+                add("holes", f"钻孔 Ø{dd:g}", t, {"holes": [(h["x"], h["y"], h["z_top"] - top, h["z_bottom"] - top - (ext if h["through"] else 0.0))
+                                                           for h in refused], "d": dd})
+            else:
+                for h in refused:
                     notes.append(f"孔 Ø{dd:g}（{h['x']:g}, {h['y']:g}）：FreeCAD 判为不能钻，没编程（未知）")
             if not ok:
                 continue
             # FreeCAD 同直径能钻的面里有不在本装夹孔表里的（例如只从底面开口的孔）：按面点选，只钻表里的
             add("holes", f"钻孔 Ø{dd:g}", t, {} if fc_faces <= mine else {"faces": ok})
-    if drill or holes:                          # 这次（+Z）装夹做不了的孔：写进说明，不静默漏掉（30-②③）
+    if (drill or holes) and other_holes_note:   # 这次（+Z）装夹做不了的孔：写进说明，不静默漏掉（30-②③）
         for h in hs_all:
             if h["approach"] == "+Z":
                 continue

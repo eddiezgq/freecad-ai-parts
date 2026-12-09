@@ -2675,7 +2675,7 @@
     "couplers": {
       "type": "array",
       "maxItems": 200,
-      "description": "传动比约束（ADR-0144）：两个运动副的相对位移按固定比值联动，Δq_j = ratio · Δq_i（齿轮系、带、链）。转动按 °、移动按 mm 计",
+      "description": "传动比约束（ADR-0144）：运动副的相对位移按固定比值联动，Δq_j = ratio · Δq_i（齿轮系、带、链）；行星轮系加第三项 ratio_k · Δq_k（ADR-0208）。转动按 °、移动按 mm 计",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -2716,6 +2716,23 @@
             },
             "description": "Δq_j / Δq_i（°/°、mm/°、°/mm 或 mm/mm）；反向转动写负数"
           },
+          "joint_k": {
+            "$ref": "#/$defs/id",
+            "description": "第三个运动副（可选，ADR-0208）：行星轮系里是行星架的转动副；约束成 Δq_j = ratio·Δq_i + ratio_k·Δq_k"
+          },
+          "dof_k": {
+            "enum": [
+              "rotation",
+              "translation"
+            ]
+          },
+          "ratio_k": {
+            "type": "number",
+            "not": {
+              "const": 0
+            },
+            "description": "第三项系数（与 joint_k 一起写）"
+          },
           "efficiency": {
             "type": "number",
             "exclusiveMinimum": 0,
@@ -2731,7 +2748,32 @@
         "dependentRequired": {
           "efficiency_back": [
             "efficiency"
+          ],
+          "joint_k": [
+            "ratio_k"
+          ],
+          "ratio_k": [
+            "joint_k"
           ]
+        },
+        "dependentSchemas": {
+          "joint_k": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "efficiency"
+                  ]
+                },
+                {
+                  "required": [
+                    "efficiency_back"
+                  ]
+                }
+              ]
+            },
+            "description": "行星轮系的损耗按相对行星架的啮合功率算，还没定，写了 joint_k 就不能写效率（ADR-0208）"
+          }
         }
       }
     }

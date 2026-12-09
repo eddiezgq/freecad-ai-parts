@@ -198,3 +198,100 @@ def test_gear_mesh_forces_load_the_bearings(alpha):
     fb = np.asarray(data["joints"]["RB"]["force_n"][10])
     assert np.linalg.norm(fb[:2]) == pytest.approx(math.hypot(ft1 + ft2, (ft2 - ft1) * ta), rel=1e-6)
     assert any("啮合力" in m and f"tan {alpha:g}°" in m for m in msgs)
+
+
+# ---------------------------------------------------------------- 0.7.6 第十节 ③（ADR-0208）：行星轮系
+def planetary_asm(n=3, ring_part=True, flip_planet=False):
+    """太阳轮 r 10（转动副在机架上）、行星架、n 个行星轮 r 10（转动副在行星架上，中心距 20）、内齿圈 r 30。
+    内齿圈是固定零件（经固定副连机架）；FreeCAD 里内啮合同向转，用“皮带”关节"""
+    import math
+
+    parts = [{"id": "Sun", "label": "太阳轮", "solids": [cube_solid((0, 0, 0), 4)]},
+             {"id": "Car", "label": "行星架", "solids": [cube_solid((0, 0, 10), 4)]}]
+    js = [{"id": "RS", "type": "Revolute", "part1": "Frame", "part2": "Sun", "frame1": frame((0, 0, 0)), "frame2": frame((0, 0, 0))},
+          {"id": "RC", "type": "Revolute", "part1": "Frame", "part2": "Car", "frame1": frame((0, 0, 10)), "frame2": frame((0, 0, 10))}]
+    if ring_part:
+        parts.append({"id": "Ring", "label": "内齿圈", "solids": [cube_solid((0, 0, -20), 4)]})
+        js.append({"id": "FR", "type": "Fixed", "part1": "Frame", "part2": "Ring", "frame1": frame((0, 0, -20)), "frame2": frame((0, 0, -20))})
+    for k in range(n):
+        th = 2 * math.pi * k / n
+        c = (20 * math.cos(th), 20 * math.sin(th), 0)
+        parts.append({"id": f"Pl{k}", "label": f"行星轮{k}", "solids": [cube_solid(c, 3, rho=1000)]})
+        ax = (0, 0, -1) if flip_planet and k == 0 else (0, 0, 1)
+        js.append({"id": f"RP{k}", "type": "Revolute", "part1": "Car", "part2": f"Pl{k}", "frame1": frame(c, ax), "frame2": frame(c, ax)})
+        js.append({"id": f"GS{k}", "label": f"太阳-行星{k}", "type": "Gears", "part1": "Sun", "part2": f"Pl{k}",
+                   "frame1": frame((0, 0, 0)), "frame2": frame(c), "distance_mm": 10, "distance2_mm": 10})
+        if ring_part:
+            js.append({"id": f"GR{k}", "label": f"内齿圈-行星{k}", "type": "Belt", "part1": "Ring", "part2": f"Pl{k}",
+                       "frame1": frame((0, 0, 0)), "frame2": frame(c), "distance_mm": 30, "distance2_mm": 10})
+    return asm(parts, js)
+
+
+def _planetary_run(model, load=-4.0):
+    from analysis.mbd.dae.run import run_model
+
+    m = dict(model)
+    m["gravity_mm_s2"] = [0, 0, 0]
+    m["motions"] = [{"id": "motor", "joint": "RS", "dof": "rotation", "speed": 60}]
+    m["forces"] = [{"id": "load", "type": "torque", "body": "Car", "tz_n_m": load}]
+    m["analysis"] = {"type": "kinematic", "end_time_s": 0.2, "output_steps": 10}
+    return run_model(m)
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_planetary_from_assembly_matches_hand_calc(flip):
+    """太阳轮 20 齿输入、内齿圈 60 齿固定、行星架输出：传动比 4，行星架 4 N·m 时太阳轮 1 N·m；行星轮绝对转速 ω_c(1 − r_r/r_p)"""
+    from kb.validation import errors
+
+    model, msgs = A.to_model(planetary_asm(flip_planet=flip))
+    assert not errors("mbd-model.schema.json", model)
+    c = {x["id"]: x for x in model["couplers"]}
+    assert c["GS1"]["joint_j"] == "RP1" and c["GS1"]["joint_k"] == "RC"
+    assert c["GR1"]["joint_i"] == "RC" and "joint_k" not in c["GR1"]
+    assert any("行星轮系" in m for m in msgs)
+    d, _ = _planetary_run(model)
+    w = {b: np.asarray(d["bodies"][b]["w_deg_s"])[5, 2] for b in ("Sun", "Car", "Pl0", "Pl1")}
+    assert w["Sun"] / w["Car"] == pytest.approx(4, rel=1e-9)
+    assert w["Pl0"] == pytest.approx(w["Car"] * (1 - 3), rel=1e-9) and w["Pl1"] == pytest.approx(w["Pl0"], rel=1e-9)
+    assert d["motions"]["motor"]["effort"][5] == pytest.approx(1.0, rel=1e-9)
+
+
+def test_planetary_without_carrier_bearing_is_a_problem():
+    a = planetary_asm(n=1)
+    a["joints"] = [j for j in a["joints"] if j["id"] != "RC"]
+    with pytest.raises(A.AssemblyError) as e:
+        A.to_model(a)
+    assert any("行星架" in p and "转动副" in p for p in e.value.problems)
+
+
+@pytest.mark.parametrize("alpha", [0.0, 20.0])
+def test_planetary_mesh_forces_load_the_planet_bearings(alpha):
+    """标准题（细则 0.7.6 第十节 ③）：T_s = 1 N·m、r_s = 10 mm、3 个行星轮均载：每个啮合切向力 T_s/(3 r_s) = 33.33 N；
+    行星轮轴承受力 2 T_s/(3 r_s) = 66.67 N（两个啮合的径向力一个朝外、一个朝内，互相抵消）；
+    太阳轮、行星架轴承上三个行星轮的力对称抵消"""
+    meshes = []
+    model, _ = A.to_model(planetary_asm(), meshes=meshes)
+    assert {m["coupler"] for m in meshes} == {f"G{s}{k}" for s in "SR" for k in range(3)} and all(m["moving"] for m in meshes)
+    d, _ = _planetary_run(model)
+    out = A.mesh_forces(model, d, meshes, {m["coupler"]: alpha for m in meshes})
+    gm = d["gear_meshes"]
+    for k in range(3):
+        assert gm[f"GS{k}"]["tangential_n"][5] == pytest.approx(1.0 / 3 / 0.010, rel=1e-6)
+        assert gm[f"GR{k}"]["tangential_n"][5] == pytest.approx(1.0 / 3 / 0.010, rel=1e-6)
+        assert gm[f"GS{k}"]["radial_n"][5] == pytest.approx(100 / 3 * np.tan(np.radians(alpha)), rel=1e-6, abs=1e-9)
+        fp = np.asarray(d["joints"][f"RP{k}"]["force_n"][5])
+        assert np.linalg.norm(fp[:2]) == pytest.approx(2 * 1.0 / (3 * 0.010), rel=1e-4)
+    assert np.linalg.norm(np.asarray(d["joints"]["RS"]["force_n"][5])[:2]) == pytest.approx(0, abs=1e-6)
+    assert np.linalg.norm(np.asarray(d["joints"]["RC"]["force_n"][5])[:2]) == pytest.approx(0, abs=1e-6)
+    assert any("行星轮系" in x and "均载" in x for x in out)
+
+
+def test_planetary_single_planet_bearing_forces():
+    """1 个行星轮：太阳轮轴承受 T_s/r_s = 100 N、行星轮轴承 200 N、行星架轴承 200 N（α = 0）"""
+    meshes = []
+    model, _ = A.to_model(planetary_asm(n=1), meshes=meshes)
+    d, _ = _planetary_run(model)
+    A.mesh_forces(model, d, meshes, {m["coupler"]: 0.0 for m in meshes})
+    nrm = {j: np.linalg.norm(np.asarray(d["joints"][j]["force_n"][5])[:2]) for j in ("RS", "RP0", "RC")}
+    assert nrm["RS"] == pytest.approx(100, rel=1e-4) and nrm["RP0"] == pytest.approx(200, rel=1e-4)
+    assert nrm["RC"] == pytest.approx(200, rel=1e-4)
