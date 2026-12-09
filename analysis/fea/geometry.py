@@ -216,3 +216,16 @@ def distance_to_edges(point, edges: list[dict]) -> float:
                 t = float(np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-30), 0, 1))
                 best = min(best, float(np.linalg.norm(a + t * ab - p)))
     return best
+
+
+def sphere_radius(step_path: str, face_id: int) -> float | None:
+    """球面的半径（mm）：面中心处的曲率取倒数（ADR-0208 F2-7 用；faces() 只给圆柱的半径）"""
+    with _LOCK, tempfile.TemporaryDirectory() as tmp:
+        gmsh = _gmsh()
+        load_step(gmsh, step_path, tmp)
+        if gmsh.model.getType(2, face_id) != "Sphere":
+            return None
+        lo, hi = gmsh.model.getParametrizationBounds(2, face_id)
+        uv = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2]
+        k = abs(float(gmsh.model.getCurvature(2, face_id, uv)[0]))
+        return 1 / k if k > 0 else None

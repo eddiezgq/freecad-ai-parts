@@ -6011,5 +6011,11 @@
 "先按线弹性算：全部节点的最大应力 {} MPa 低于屈服强度 {} MPa，不屈服——直接给线弹性结果，没有做弹塑性计算": "Solved linear-elastic first: the peak stress over all nodes, {} MPa, is below the yield strength {} MPa, so there is no yielding; the linear-elastic result is given and no elastoplastic run was made",
 "只加到目标载荷的 {} 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——塑性极限载荷约为目标载荷的 {} 倍；要承受目标载荷，加大截面或换屈服强度更高的材料": "The load could only be raised to {} times the target: this is the plastic limit (the full section has yielded and deformation is no longer contained); the plastic limit load is about {} times the target load. To carry the target load, enlarge the section or use a material with higher yield strength",
 "输出间隔 {} s 大于所取最高阶周期 {} s 的 1/10：时间曲线上的峰值最多可能低 {}；报告的最大位移、最大应力已在峰值附近加密 20 倍求出，不受影响。要看清曲线，间隔取 {} s": "The output interval {} s is more than 1/10 of the shortest mode period {} s: peaks on the time curves may be up to {} low; the reported peak displacement and stress were found with 20× finer sampling near the peaks and are not affected. To see the curves clearly, use an interval of {} s",
-"输出间隔": "Output interval"
+"输出间隔": "Output interval",
+"按 Hertz 估计接触半径约 {} mm，接触处单元约 {} mm（{} 个单元宽）{}": "Hertz estimate of the contact radius is about {} mm; elements at the contact are about {} mm ({} elements across){}",
+"按 Hertz 估计接触半径约 {} mm，接触处单元约 {} mm（只有 {} 个单元宽，要 ≥ 3）：接触区没有被网格分辨——力与位移可用，接触应力不可信{}": "Hertz estimate of the contact radius is about {} mm; elements at the contact are about {} mm (only {} elements across, ≥ 3 needed): the contact zone is not resolved by the mesh — forces and displacements are usable, contact stresses are not{}",
+"接触区分辨率": "Contact-zone resolution",
+"；Hertz 最大接触压力 {} MPa 超过屈服强度 {} MPa，接触处会局部屈服": "; the Hertz peak contact pressure {} MPa exceeds the yield strength {} MPa, so the contact will yield locally",
+"接触区想加密到接触半径的 1/5 再算，没算成（{}）": "Tried to refine the contact zone to 1/5 of the contact radius and run again, but it could not be computed ({})",
+"接触区按 Hertz 估计的接触半径加密后重算（接触点附近单元 ≤ 接触半径的 1/5），应力、位移、接触压力都取加密后的结果；上面的网格收敛核查是加密前做的": "The contact zone was refined to the Hertz contact radius and solved again (elements near the contact ≤ 1/5 of the contact radius); stresses, displacements and contact pressure are from the refined run; the mesh-convergence check above was done before refinement"
 }
