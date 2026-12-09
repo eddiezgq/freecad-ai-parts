@@ -5,7 +5,7 @@
 #   deploy  本地版启动、企业版安装、录帮助视频（较重）
 #   windows Windows 安装包与验收（按 2 倍计费）
 #   gui     Windows + FreeCAD 1.1（Qt 6）里真的打开界面（问渠 CAD 同一代；按 2 倍计费，只在界面代码有改动时跑）
-# 手动触发、PR 带 full-ci 标签：全部跑。每晚定时：main 自上次成功的定时运行以来有新提交才全部跑，否则都不跑。
+# 手动触发、PR 带 full-ci 标签：全部跑。ci.yml 的 main 推送：都不跑（PR 上已跑过，只跑 lint 作业，ADR-0199）。每晚定时：main 自上次成功的定时运行以来有新提交才全部跑，否则都不跑。
 # 环境变量：WF（工作流文件名）、BASE（PR 的 base 提交或 push 前的提交）、LABELS（PR 标签，逗号分隔）、GH_TOKEN
 set -euo pipefail
 out() { echo "light=$1"; echo "factory=$2"; echo "deploy=$3"; echo "windows=$4"; echo "gui=${5:-$4}"; }
@@ -19,6 +19,11 @@ case "$GITHUB_EVENT_NAME" in
     if [ "$last" = "$GITHUB_SHA" ]; then echo "自上次成功的定时运行以来 main 没有新提交，跳过"; emit false false false false false
     else emit true true true true true; fi
     exit 0 ;;
+  push)
+    if [ "${WF:-}" = "ci.yml" ]; then
+      echo "合并到 main 的推送：PR 上已跑过完整测试，这里只跑轻量检查，完整测试留给每晚（ADR-0199）"
+      emit false false false false false; exit 0
+    fi ;;
 esac
 
 case ",${LABELS:-}," in *,full-ci,*) echo "PR 带 full-ci 标签：全部跑"; emit true true true true true; exit 0 ;; esac

@@ -84,13 +84,14 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
 1. **Drives**: in the table, give a joint "constant speed" (rpm for revolute, mm/s for translational), "displacement function" (degrees for revolute, mm for translational, `time` in s, 0 at t = 0),
    "velocity function" (°/s or mm/s, integrated to displacement), "acceleration function" (°/s² or mm/s², integrated twice; initial velocity in "Function…", default 0), or "load" (torque N·m or force N along the axis).
    Example: `60*(time - sin(2*pi*time)/(2*pi))` turns from 0 to 60° in 1 s with zero velocity and acceleration at both ends (cycloidal motion). The same motion written as displacement, velocity or acceleration gives results that agree to 1e-6.
-   Select a row and click "Function…" for the function editor (templates, check, curve preview). Revolute and translational joints can get friction in the "Friction μ" column ("Friction…": static / dynamic coefficients, pin radius, preload and so on, defaults as in Adams);
+   Select a row and click "Function…" for the function editor (templates, check, curve preview). For a switch use `IF(x, if negative, if zero, if positive)` (the Adams form `IF(x: …)` also works); for example `IF(time - 0.5, 100, 100, 0)` is 100 before 0.5 s and 0 after. Revolute and translational joints can get friction in the "Friction μ" column ("Friction…": static / dynamic coefficients, pin radius, preload and so on, defaults as in Adams);
    the results include a friction-torque curve.
 2. **Adding joints, force elements and measures**: pick a point in the 3D view (a vertex or a marker), then click the button. Added items go into the "WenQuest Dynamics" group in the model tree and are saved with the file; double-click to edit, untick the "Active" property to disable.
    - Add joint…: universal, constant velocity (a CV joint: equal speeds even when the shafts are at an angle), planar, point-on-plane, point-on-line, parallel axes, perpendicular axes, orientation (the two parts always keep the same orientation; only the three translations are free);
    - Add spring…, Add torsion spring… (on a revolute joint, stiffness N·m/°), Add bushing… (stiffness, damping and preload in six directions);
    - Add force…, Add torque…: magnitude can be a function; with "Direction rotates with the part" the direction turns with the loaded part;
-   - Add measure… (distance between two points), Add contact… (solid contact between two parts).
+   - Add measure… (distance between two points), Add contact… (solid contact between two parts);
+   - Import curve…: reads a two-column table (CSV, x then y, header allowed; joined by cubic spline, Akima or straight lines) into the file; in drive and force functions write `SPLINE(name, time)` (for example a measured force–time curve) or `SPLINE(name, measure)`.
 3. **Analysis**:
    - kinematic: with given drives, positions, velocities, the drive torques and the joint reactions (the drives must use up all degrees of freedom);
    - dynamic: free motion under gravity and force elements, or partly driven;
@@ -98,7 +99,8 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
    - linearization (modes); static then linearization (Pro).
 4. **Integrator**: "automatic" by default: DOP853 (explicit, high order) for ordinary mechanisms, HHT (implicit) when there are flexible parts or beam elements. The status line says which one was used and why.
 5. **Flexible parts** (Pro): choose a material in the "flexible" column and the part is reduced to a flexible solid (Gmsh mesh, CalculiX modes, with stresses), which takes tens of seconds to a few minutes. For a slender straight rod of constant section, choose "large-deformation beam: material"; the program measures the beam axis and section and computes large deflection, buckling and spin stiffening.
-6. Click **Compute**. It runs in the background; FreeCAD stays responsive.
+6. Click **Verify model** (optional, like Adams Model Verify): without solving, it lists the degrees of freedom (from the joints, the Gruebler count, the number of motions and how many remain), which joints the redundant constraints involve, parts not connected to ground by any joint, parts with wrong mass or inertia, and locking (more motions than degrees of freedom). Click an entry to select the parts or joints it concerns in the model tree. Example: a planar four-bar with four revolute joints has 1 degree of freedom and 3 redundant constraints (normal for a planar mechanism in space; they are removed automatically when solving).
+7. Click **Compute**. It runs in the background; FreeCAD stays responsive.
 
 # Step 3: results
 
@@ -106,7 +108,7 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
   "Not judged" does not mean failed: the item cannot be checked for this model. For example, with friction or with coupler efficiency losses the program does not compute the work lost separately, so the work–energy balance is "not judged", with the reason in brackets.
 - **Curves**: drive torques, joint reaction forces and moments, part positions, measures, contact forces, kinetic energy; pick from the list.
 - **Mode table**: natural frequencies and damping ratios after a linearization.
-- **Animation**: drag the slider or press Play; flexible parts are drawn as meshes colored by von Mises stress (blue low, red high). Reset puts the parts back.
+- **Animation**: drag the slider or press Play; flexible parts are drawn as meshes colored by von Mises stress (blue low, red high). Tick "Reaction arrows": joint reaction forces are drawn as red arrows and reaction torques as purple double-headed arrows (right-hand rule: thumb along the arrow, fingers curl in the turning direction), scaled to the largest value over the run and moving with the animation. Reset puts the parts back.
 
 ![Results of the slider-crank](img/en-results.png)
 

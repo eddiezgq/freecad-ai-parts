@@ -234,11 +234,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props = QtWidgets.QPushButton("零件属性…")
         self.part_props.setToolTip("先在三维视图里点一个零件：看、改它的质量、质心、惯量（对标 Adams 零件属性），三维里画出质心和惯性主轴")
         self.del_elem = QtWidgets.QPushButton("删除")
+        self.import_curve_btn = QtWidgets.QPushButton("导入曲线…")
+        self.import_curve_btn.setToolTip("读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；"
+                                         "驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
         for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
-                  self.part_props, self.del_elem):
+                  self.part_props, self.import_curve_btn, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
+        self.curve_label = QtWidgets.QLabel("")
+        self.curve_label.setWordWrap(True)
+        l2.addWidget(self.curve_label)
         form = QtWidgets.QFormLayout()
         self.gravity = QtWidgets.QComboBox()
         for k, label in ST.GRAVITY_DIRS:
@@ -296,13 +302,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addLayout(row)
         self.run_btn = QtWidgets.QPushButton("计算")
         self.run_btn.setEnabled(False)
+        self.check_btn = QtWidgets.QPushButton("检查模型")
+        self.check_btn.setToolTip("计算前检查（对标 Adams Model Verify）：自由度、冗余约束、没连到机架的零件、"
+                                  "质量和惯量；点列表里的一条，模型树里选中涉及的零件或运动副")
+        self.check_btn.setEnabled(False)
         row = FlowLayout()                                  # 计算中：三维里边算边动（对标 Adams 2.2）
         self.pause_btn = QtWidgets.QPushButton("暂停")
         self.pause_btn.setToolTip("计算中暂停 / 继续：机构停在当前时刻，可以转动视图看")
         self.stop_btn = QtWidgets.QPushButton("停止")
         self.stop_btn.setToolTip("停在下一个输出点，已算的部分照常出结果，标“没算完”")
         self.live_label = QtWidgets.QLabel("")
-        for x in (self.run_btn, self.pause_btn, self.stop_btn):
+        for x in (self.check_btn, self.run_btn, self.pause_btn, self.stop_btn):
             row.addWidget(x)
         l2.addLayout(row)
         self.live_label.setWordWrap(True)
@@ -370,7 +380,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.follow = QtWidgets.QComboBox()
         self.follow.setToolTip("相机跟着这个零件走")
         self.arrows = QtWidgets.QCheckBox("反力箭头")
-        self.arrows.setToolTip("每个运动副作用在零件上的约束反力，箭头长短按全程最大力定比例")
+        self.arrows.setToolTip("每个运动副作用在零件上的约束反力（红色箭头）和反力矩（紫色双头箭头，右手定则），长短按全程最大值定比例")
         for x in (self.loop, QtWidgets.QLabel("播放速度"), self.speed, self.fit, QtWidgets.QLabel("跟随"), self.follow, self.arrows):
             row.addWidget(x)
         l3.addLayout(row)
@@ -441,7 +451,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_joint.clicked.connect(lambda *_: self._add_joint())
         self.part_props.clicked.connect(lambda *_: self._part_props())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
+        self.import_curve_btn.clicked.connect(lambda *_: self.import_curve())
         self.run_btn.clicked.connect(lambda *_: self.compute())
+        self.check_btn.clicked.connect(lambda *_: self.check_model())
         self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
         self.stop_btn.clicked.connect(lambda *_: self.request_stop())
         self.live_timer = QtCore.QTimer(self)
@@ -518,7 +530,74 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.csv_btn.setEnabled(True)
             self._draw()
         self._fill_elements()
+        self._fill_curve_label()
         return ok
+
+    # ------------------------------------------------ 导入的曲线（对标 Adams 1.16）
+    def _fill_curve_label(self):
+        from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.gui import mbd_elements as ME
+
+        cs = MD.curves(self.study)
+        ME.set_curves(cs)
+        self.curve_label.setText(T("导入的曲线：") + "；".join(
+            T("{}（{} 个点，x {:g} … {:g}，{}）").format(c["id"], len(c["x"]), c["x"][0], c["x"][-1], c.get("method", "cubic"))
+            for c in cs) if cs else "")
+
+    def import_curve(self, path=None, cid=None, method=None) -> bool:
+        """读两列数表存进文档（ADR 不需要：mbd-model/1 早有 splines）；不给参数时弹文件框、问名字和插值方法"""
+        import re
+        from pathlib import Path
+
+        from freecad_addon.fc import mbd_doc as MD
+
+        if self.assembly is None:
+            self.status.setText(T("先点“用当前文档的装配体”"))
+            return False
+        if path is None:
+            path, _ = QtWidgets.QFileDialog.getOpenFileName(self, T("导入曲线"), "", T("数表 (*.csv *.txt *.tsv)"))
+            if not path:
+                return False
+        try:
+            x, y, head = MD.read_curve_csv(path)
+        except (OSError, MD.CurveError) as exc:
+            self.status.setText(str(exc))
+            return False
+        if cid is None:
+            guess = re.sub(r"[^A-Za-z0-9_]", "_", Path(path).stem)
+            guess = guess if re.match(r"[A-Za-z]", guess) else "curve_" + guess
+            cid, ok = QtWidgets.QInputDialog.getText(self, T("导入曲线"), T("曲线名（函数里写 SPLINE(名, x)）"), text=guess[:64])
+            if not ok:
+                return False
+            labels = [T("三次样条（光滑，缺省）"), T("Akima（不过冲）"), T("折线（线性插值）")]
+            pick, ok = QtWidgets.QInputDialog.getItem(self, T("导入曲线"), T("点与点之间怎么连"), labels, 0, False)
+            if not ok:
+                return False
+            method = MD.CURVE_METHODS[labels.index(pick)]
+        from analysis.mbd.dae.expr import ExprError, Spline
+
+        try:
+            Spline(x, y, method or "cubic")
+        except (ExprError, ValueError) as exc:
+            self.status.setText(T("曲线建不起来：") + str(exc))
+            return False
+        self.study = MD.get_study(self.assembly)
+        src = Path(path).name + (f"（{' / '.join(head)}）" if head else "")
+        try:
+            c = MD.set_curve(self.study, cid.strip(), x, y, method or "cubic", src)
+        except MD.CurveError as exc:
+            self.status.setText(str(exc))
+            return False
+        self._fill_curve_label()
+        self.status.setText(T("导入曲线 {}：{} 个点，x 从 {:g} 到 {:g}").format(c["id"], len(x), x[0], x[-1]))
+        return True
+
+    def _add_curves(self, model):
+        from freecad_addon.fc import mbd_doc as MD
+
+        cs = MD.curves(self.study)
+        if cs:
+            model["splines"] = cs
 
     def _watch(self, doc):
         """模型树里删、改、停用了力元：面板表格跟着变"""
@@ -617,7 +696,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drives.setRowCount(0)
         self.flexparts.setRowCount(0)
         self.build_btn.setEnabled(False)
-        self.run_btn.setEnabled(True)
+        self._enable_run(True)
         self.report_btn.setEnabled(False)
         self._set_anim(False)
         self.status.setText(f"已打开模型文件 {model.get('name', '')}：{len(model.get('bodies', []))} 个构件、"
@@ -818,7 +897,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.model, msgs = ST.make_model(self.assembly, [], {"type": "dynamic", "end_time_s": 1.0})
         except AssemblyError as exc:
             self.model = None
-            self.run_btn.setEnabled(False)
+            self._enable_run(False)
             self.status.setText("还不能计算：\n" + "\n".join(f"· {p}" for p in exc.problems))
             return False
         joints = [j for j in self.model["joints"] if j["type"] in ("revolute", "translational", "cylindrical")]
@@ -845,7 +924,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drives.resizeColumnsToContents()
         self._fill_couplers()
         self._fill_flexparts()
-        self.run_btn.setEnabled(True)
+        self._enable_run(True)
         # 0.7.6 本机验查出：几条消息拼成一整句再翻，含“；”的齿轮消息被“；”拆开、对不上表，英文界面留半截中文。逐条先翻再拼
         self.status.setText(T(f"装配体有 {len(self.model['bodies'])} 个运动零件、{len(self.model['joints'])} 个运动副。")
                             + "".join(" " + T(m) for m in msgs) + T(" 设好驱动和分析后点“计算”。"))
@@ -1429,6 +1508,104 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 out[self.flexparts.item(i, 0).text()] = {"material": mid}
         return out
 
+    def _enable_run(self, on: bool) -> None:
+        self.run_btn.setEnabled(on)
+        self.check_btn.setEnabled(on)
+
+    def _current_model(self):
+        """按窗口里现在的设置建求解用的模型（与“计算”同一条路）；返回 (model, base_dir, 柔性设置)"""
+        import copy
+
+        if self.model_file is not None:
+            _drives, an = self.settings()
+            model = copy.deepcopy(self.model_file)
+            model["analysis"] = {**(model.get("analysis") or {}), **an}
+            for k in ("integrator", "rtol", "atol", "max_step_s"):      # 窗口里空着 = 用缺省
+                if k not in an:
+                    model["analysis"].pop(k, None)
+            return model, self.model_dir, {}
+        drives, an = self.settings()
+        flex = self.flex_settings()
+        effs = self.coupler_settings()
+        self.restore()
+        self._sync_elements()
+        model, _ = ST.make_model(self.assembly, drives, an, meshes=[], elements=self.elements,
+                                 gravity_mm_s2=self.gravity_setting())
+        for c in model.get("couplers", []):
+            c.update(effs.get(c["id"], {}))
+        gone = ST.apply_frictions(model, self.frictions)
+        if gone:
+            raise ValueError(T("这些运动副设了摩擦，但装配体里已经没有了（或不是转动副、移动副）：{}。"
+                               "在驱动表里重新设").format("、".join(gone)))
+        return model, None, flex
+
+    def check_model(self, show: bool = True) -> dict | None:
+        """计算前检查模型（对标 Adams 1.18 Model Verify；wenquest-cad 细则-0.7.6 第九节第 1 项）。
+        结果列在对话框里，点一条选中模型树里涉及的零件、运动副；返回检查结果（界面测试和服务器实测用）"""
+        from analysis.mbd.assembly import AssemblyError
+        from analysis.mbd.dae import verify as VF
+
+        if self.busy or (self.assembly is None and self.model_file is None):
+            return None
+        try:
+            model, base, _flex = self._current_model()
+        except (ValueError, AssemblyError) as exc:
+            res = {"ok": False, "items": [{"level": "error", "text": str(exc), "bodies": [], "joints": []}]}
+            model = None
+        else:
+            res = VF.check_model(model, base)
+        self.check_result = res
+        n_err = sum(i["level"] == "error" for i in res["items"])
+        n_warn = sum(i["level"] == "warning" for i in res["items"])
+        head = (T("检查模型没有发现问题") if not n_err and not n_warn
+                else T("检查模型发现 {} 个错误、{} 个警告").format(n_err, n_warn))
+        if "dof" in res:
+            head += T("；自由度 {}（驱动 {} 个，剩下 {}），冗余约束 {} 条").format(
+                res["dof"], res["drives"], res["free_dof"], res["redundant"])
+        self.status.setText(head)
+        if show:
+            self._show_check(head, res, model)
+        return res
+
+    def _show_check(self, head, res, model):
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle(T("检查模型"))
+        lay = QtWidgets.QVBoxLayout(dlg)
+        lab = QtWidgets.QLabel(head)
+        lab.setWordWrap(True)
+        lay.addWidget(lab)
+        lst = QtWidgets.QListWidget()
+        lst.setWordWrap(True)
+        tag = {"error": T("错误"), "warning": T("警告"), "info": T("信息")}
+        for it in res["items"]:
+            w = QtWidgets.QListWidgetItem(f"[{tag[it['level']]}] {T(it['text'])}")
+            w.setData(QtCore.Qt.UserRole, it)
+            lst.addItem(w)
+        lst.itemClicked.connect(lambda w: self.select_refs(model, w.data(QtCore.Qt.UserRole)))
+        lay.addWidget(lst)
+        btn = QtWidgets.QPushButton(T("关闭"))
+        btn.clicked.connect(dlg.close)
+        lay.addWidget(btn)
+        dlg.resize(560, 360)
+        self.check_dialog = dlg
+        dlg.show()
+
+    def select_refs(self, model, item) -> list:
+        """检查结果里的一条 → 模型树里选中涉及的零件、运动副（力元对象按 ElementId，FreeCAD 关节按名字或标签）"""
+        import FreeCADGui as Gui
+
+        objs = []
+        if model is not None and self.doc is not None:
+            bo = ST.body_objects(model, self.doc)
+            objs += [bo[b] for b in item.get("bodies", []) if b in bo]
+            for jid in item.get("joints", []):
+                objs += [o for o in self.doc.Objects
+                         if getattr(o, "ElementId", None) == jid or o.Name == jid or o.Label == jid]
+        Gui.Selection.clearSelection()
+        for o in objs:
+            Gui.Selection.addSelection(o)
+        return objs
+
     def compute(self) -> bool:
         if self.busy or (self.assembly is None and self.model_file is None):
             return False
@@ -1449,6 +1626,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self._sync_elements()
             model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
                                      gravity_mm_s2=self.gravity_setting())
+            self._add_curves(model)
             for c in model.get("couplers", []):
                 c.update(effs.get(c["id"], {}))
             gone = ST.apply_frictions(model, self.frictions)
@@ -1465,7 +1643,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             App.Console.PrintWarning(f"问渠动力学：设置没存进文档：{exc}\n")
         self.restore()
         self.busy = True
-        self.run_btn.setEnabled(False)
+        self._enable_run(False)
         self.status.setText("正在缩减柔性零件、计算 …" if flex else "正在计算 …")
         self.scale = scale
         objs = ST.body_objects(model, self.doc)
@@ -1526,7 +1704,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText(str(exc))
             return False
         self.busy = True
-        self.run_btn.setEnabled(False)
+        self._enable_run(False)
         self.status.setText("正在计算 …")
         base = self.model_dir
 
@@ -1602,7 +1780,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
     def _done(self, out):
         self.busy = False
         self._end_live()
-        self.run_btn.setEnabled(True)
+        self._enable_run(True)
         if not out["ok"]:
             self.status.setText(T("没有算出：") + T("；").join(T(m) for m in out["messages"]))
             return
