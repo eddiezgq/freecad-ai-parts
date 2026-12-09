@@ -5959,5 +5959,16 @@
 "零频个数": "Zero-frequency count",
 "安全系数 {} 大得离谱：零件几乎不受力，请检查载荷位置、方向和数值（是否加在支承面上）": "Safety factor {} is implausibly large: the part carries almost no load. Check the load location, direction and magnitude (is it applied on a support face?)",
 "载荷 {} 加在固定面 {} 上：力会直接进支座、零件不受力。请把载荷加到受力的面上": "Load {} is applied on fixed face(s) {}: the force goes straight into the support and the part carries nothing. Apply the load to the face that actually carries it",
-"量级": "Magnitude"
+"量级": "Magnitude",
+"单元最大转角 {} rad、最大位移为零件尺寸的 {}，超出小变形范围（0.1 rad、5 %）：{}，请打开大变形（large_deformation）": "Largest element rotation {} rad and peak displacement {} of the part size exceed the small-deformation range (0.1 rad, 5 %): {}; switch on large deformation (large_deformation)",
+"小变形假设": "Small-deformation assumption",
+"小变形解的偏差估计约 0.46θ² = {} 量级": "the small-deformation error is estimated at about 0.46θ² = {}",
+"屈曲": "Buckling",
+"屈曲裕量不足 3 倍：线性屈曲系数 {}（实际结构有初始缺陷，屈曲载荷可能更低），请按屈曲设计": "Buckling margin below 3: linear buckling factor {} (real structures have initial imperfections, so the buckling load may be lower); design against buckling",
+"转角远超小变形范围，小变形解可能差好几倍": "the rotation is far beyond the small-deformation range; the small-deformation result may be off by several times",
+"这个载荷下会失稳：线性屈曲系数 {} < 1（屈曲载荷只有所加载荷的 {}），静力结果不可用": "The part buckles under this load: linear buckling factor {} < 1 (the buckling load is only {} of the applied load); the static result is not usable",
+"零件有明显压应力，但附带的屈曲核查没有做成（{}）：请另做屈曲分析": "The part carries significant compression, but the added buckling check could not be done ({}): run a separate buckling analysis",
+"零件有明显压应力；线性屈曲系数 {} ≥ 3": "The part carries significant compression; linear buckling factor {} ≥ 3",
+"零件有明显压应力；附带的线性屈曲在算出的几阶里没有正的屈曲系数（这一载荷方向不会失稳）": "The part carries significant compression; the added linear buckling run found no positive buckling factor among the computed modes (no buckling in this load direction)",
+"零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析": "The part carries significant compression; with contact or bolt preload, this version does not add a buckling check: run a separate buckling analysis"
 }

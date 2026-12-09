@@ -518,6 +518,20 @@ def _magnitude_item(stats: dict) -> dict | None:
     return None
 
 
+def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
+    """ADR-0201 F1-1：线弹性小变形静力里有显著压应力，同载荷附带一次 3 阶线性屈曲。有接触、螺栓时不做（线性屈曲不适用）"""
+    if not safety.compressive(stats):
+        return None
+    if base.get("bolts") or any(c["type"] == "contact" for c in base.get("connections") or []):
+        return trust.item("屈曲", trust.UNKNOWN, "零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析")
+    lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes")}
+    try:
+        res, _ = run_buckling(lv, ccx, 3)
+    except Exception as e:  # noqa: BLE001  网格划不出（Gmsh 抛 Exception）、求解失败：如实说没做成
+        return safety.buckling_item(None, str(e))
+    return safety.buckling_item(res.get("load_factors"))
+
+
 def _loads_on_fixed(study: dict) -> None:
     """ADR-0201 F1-5：载荷加在全固定的面上没有意义（力直接进了支座），算前拒绝"""
     fixed = {(x["body"], f) for x in study["supports"] if x["type"] == "fixed" for f in x.get("faces") or []}
@@ -590,6 +604,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats)) if x]
+            linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
+            if linear:
+                extra += [x for x in (safety.small_deformation_item(stats), _buckling_check(base, ccx, stats)) if x]
             if extra:
                 tr["items"] += extra
                 tr["verdict"] = trust.verdict(tr["items"])

@@ -1,6 +1,6 @@
 """问渠有限元的安全底线检查（ADR-0201，细则 F1）。
 
-本文件先放 F1-5（算前约束检测）与 F1-9（模态零频个数）。
+F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附带屈曲）、F1-2（小变形越界）。
 - rigid_check(inner, ccx)：粗网格、带支承做一次模态（不加载荷），频率 < RIGID_HZ 的振型是没有约束住的运动。
   把每个这样的振型投影到 6 个刚体运动（3 个平移、3 个绕形心的转动）上，说出是哪个方向；再看载荷对它做不做功：
   做功 → 零件会被载荷推着走，静力解没有意义，拒绝计算（ConstraintMissing）；不做功 → 照算，但位移不可信。
@@ -155,3 +155,84 @@ def zero_freq_item(n_rigid: int, chk: dict) -> dict:
     return trust.item("零频个数", trust.UNKNOWN,
                       f"低于 1 Hz 的频率 {n_rigid} 个，支承只允许 {allowed} 个刚体运动：多出的零频可能是机构或零能模（沙漏），没有丢掉，请检查",
                       rigid_modes=n_rigid, allowed=allowed)
+
+
+# ---- F1-1：有显著压应力的线性静力，附带一次线性屈曲 ----
+COMPRESSION_RATIO = 0.2     # 最小主应力 < −0.2 × 最大 von Mises 算“有显著压应力”
+BUCKLE_MARGIN = 3.0         # 屈曲系数 < 3：裕量不足
+
+
+def principal_min(stress: dict, ids) -> np.ndarray:
+    """各节点最小主应力（MPa）；stress[n] = (sxx, syy, szz, sxy, syz, szx)"""
+    S = np.array([stress[int(n)][:6] for n in ids], float).reshape(-1, 6)
+    T = np.empty((len(S), 3, 3))
+    T[:, 0, 0], T[:, 1, 1], T[:, 2, 2] = S[:, 0], S[:, 1], S[:, 2]
+    T[:, 0, 1] = T[:, 1, 0] = S[:, 3]
+    T[:, 1, 2] = T[:, 2, 1] = S[:, 4]
+    T[:, 0, 2] = T[:, 2, 0] = S[:, 5]
+    return np.linalg.eigvalsh(T)[:, 0]
+
+
+def compressive(stats: dict) -> bool:
+    s3, vm = stats.get("principal_min_mpa"), stats.get("vm_max_mpa")
+    return s3 is not None and bool(vm) and s3 < -COMPRESSION_RATIO * vm
+
+
+def buckling_item(factors: list | None, err: str | None = None) -> dict:
+    """屈曲系数 λ（参考载荷 = 这一步的载荷）：λ < 1 不通过；1–3 未知；≥ 3 通过。只看正的系数（负的是反向载荷才屈曲）"""
+    if err:
+        return trust.item("屈曲", trust.UNKNOWN, f"零件有明显压应力，但附带的屈曲核查没有做成（{err}）：请另做屈曲分析")
+    pos = sorted(f for f in factors or [] if f > 0)
+    if not pos:
+        return trust.item("屈曲", trust.PASS, "零件有明显压应力；附带的线性屈曲在算出的几阶里没有正的屈曲系数（这一载荷方向不会失稳）",
+                          load_factors=factors)
+    lam = pos[0]
+    if lam < 1:
+        return trust.item("屈曲", trust.FAIL,
+                          f"这个载荷下会失稳：线性屈曲系数 {lam:.3g} < 1（屈曲载荷只有所加载荷的 {lam:.0%}），静力结果不可用",
+                          buckling_factor=lam)
+    if lam < BUCKLE_MARGIN:
+        return trust.item("屈曲", trust.UNKNOWN,
+                          f"屈曲裕量不足 3 倍：线性屈曲系数 {lam:.3g}（实际结构有初始缺陷，屈曲载荷可能更低），请按屈曲设计",
+                          buckling_factor=lam)
+    return trust.item("屈曲", trust.PASS, f"零件有明显压应力；线性屈曲系数 {lam:.3g} ≥ 3", buckling_factor=lam)
+
+
+# ---- F1-2：小变形假设是否成立 ----
+ROTATION_MAX_RAD = 0.1
+DISP_RATIO_MAX = 0.05
+
+
+def max_rotation(tets: np.ndarray, P: dict, disp: dict) -> float:
+    """单元的刚体转角（位移梯度反对称部分的轴向量模，rad），用四面体的四个角点按线性位移算，取最大"""
+    C = np.asarray(tets)[:, :4]
+    if not len(C):
+        return 0.0
+    X = np.array([[P[int(n)] for n in row] for row in C], float)
+    U = np.array([[disp.get(int(n), (0, 0, 0))[:3] for n in row] for row in C], float)
+    dX, dU = X[:, 1:] - X[:, :1], U[:, 1:] - U[:, :1]
+    det = np.linalg.det(dX)
+    ok = np.abs(det) > 1e-12 * np.maximum(np.abs(dX).max(axis=(1, 2)), 1e-30) ** 3
+    if not ok.any():
+        return 0.0
+    Gt = np.linalg.solve(dX[ok], dU[ok])               # dU = dX · Gᵀ，G_ij = ∂u_i/∂X_j
+    G = np.transpose(Gt, (0, 2, 1))
+    W = 0.5 * (G - Gt)
+    w = np.sqrt(W[:, 0, 1] ** 2 + W[:, 0, 2] ** 2 + W[:, 1, 2] ** 2)
+    return float(w.max())
+
+
+def small_deformation_item(stats: dict) -> dict | None:
+    """转角 > 0.1 rad 或最大位移 > 5 % 包围盒对角线：小变形假设不成立。没越界时返回 None"""
+    th, u, d = stats.get("rotation_max_rad"), stats.get("u_max_mm"), stats.get("bbox_diag_mm")
+    if th is None or not d:
+        return None
+    ratio = (u or 0.0) / d
+    if th <= ROTATION_MAX_RAD and ratio <= DISP_RATIO_MAX:
+        return None
+    est = (f"小变形解的偏差估计约 0.46θ² = {0.46 * th * th:.1%} 量级" if th <= 0.5     # 整句一个模板，英文才翻得出
+           else "转角远超小变形范围，小变形解可能差好几倍")
+    return trust.item("小变形假设", trust.UNKNOWN,
+                      f"单元最大转角 {th:.3g} rad、最大位移为零件尺寸的 {ratio:.1%}，超出小变形范围（0.1 rad、5 %）：{est}，"
+                      "请打开大变形（large_deformation）",
+                      rotation_max_rad=th, u_over_size=ratio)

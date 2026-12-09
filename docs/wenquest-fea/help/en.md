@@ -100,6 +100,11 @@ Before solving it also checks the supports (one vibration run with supports only
 - a load placed on a fixed face is refused (the force would go straight into the support); a safety factor above 10,000 prompts you to check where the loads are.
 - in modal analysis the number of frequencies below 1 Hz must match the rigid-body motions the supports allow; a mismatch (extra ones may be a mechanism) is **unknown** and nothing is silently dropped.
 
+After a small-deformation static solve (the default) two more checks run:
+
+- **Buckling**: when the part carries significant compression (minimum principal stress below −0.2 × the peak equivalent stress), a linear buckling run with the same loads is added. A buckling factor below 1 (the part buckles under this load) is **fail** and the static result is not usable; between 1 and 3 is **unknown** (design against buckling); 3 or more passes.
+- **Small-deformation assumption**: an element rotation above 0.1 rad, or a peak displacement above 5 % of the part size (bounding-box diagonal), is **unknown** with an estimate of the small-deformation error; switch on "Large deformation" in the step and run again.
+
 The overall credibility verdict is one of three:
 
 - **Pass**: the results can be used to judge strength and stiffness; static results include a safety factor (based on the material's yield strength).

@@ -484,6 +484,36 @@
     "en": "Load applied on a fixed face: refused before solving"
    },
    "source": "《有限元》第 46 章 ex46_2（起草错误注入）/ FEM book ch. 46"
+  },
+  {
+   "id": "VM-46",
+   "test": "tests/test_fea_safety_floor_buckling.py::test_column_above_euler_load_fails",
+   "category": "trust",
+   "title": {
+    "zh": "小变形静力超过屈曲载荷（悬臂柱 1.5 P_cr）：附带屈曲判不通过、不给安全系数",
+    "en": "Linear static above the buckling load (cantilever column at 1.5 P_cr): added buckling check fails, no safety factor"
+   },
+   "source": "《有限元》第 31 章 ex31_4（悬臂柱 10 × 10 × 200）/ FEM book ch. 31"
+  },
+  {
+   "id": "VM-47",
+   "test": "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes",
+   "category": "trust",
+   "title": {
+    "zh": "受压柱 0.2 P_cr：屈曲系数约 5，判通过",
+    "en": "Column at 0.2 P_cr: buckling factor about 5, pass"
+   },
+   "source": "《有限元》第 31 章 ex31_4 / FEM book ch. 31"
+  },
+  {
+   "id": "VM-48",
+   "test": "tests/test_fea_safety_floor_buckling.py::test_large_rotation_linear_flags_small_deformation[1.0]",
+   "category": "trust",
+   "title": {
+    "zh": "大转角用小变形算：提示打开大变形",
+    "en": "Large rotation solved with small deformation: prompts large deformation"
+   },
+   "source": "《有限元》第 30 章 ex30_4（悬臂端部横向力 k = 0.5、1、5）/ FEM book ch. 30"
   }
  ]
 }
