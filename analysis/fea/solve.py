@@ -576,7 +576,7 @@ def _prep_body(gmsh, body, setup, tmp):
     if setup.get("rigid_check"):
         fine = []
     ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=setup.get("refine"),
-                            balls=setup.get("refine_balls"), size_div=10 if setup.get("rigid_check") else 30)
+                            balls=setup.get("refine_balls"), size_div=10 if setup.get("rigid_check") and not setup.get("rigid_check_fine") else 30)
     h = float(gmsh.option.getNumber("Mesh.MeshSizeMax"))
     qual = quality(gmsh)
     P = {int(t): p for t, p in zip(ntags, xyz)}
