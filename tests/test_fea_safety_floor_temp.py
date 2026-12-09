@@ -5,8 +5,7 @@
 修复前：45-QT 温升 2000 K 照算并给安全系数；热—结构耦合把 symmetry 支承悄悄跳过（圆筒最大应力 171 MPa、位移 10 倍，
 与 cyl_support 的 213 MPa 对不上），弹性支承也被跳过。
 
-材料库现在还没有熔点（没有找到可引用的出处，ADR-0201），“达到熔点拒绝计算”用测试里临时补上熔点的材料验证；
-补上数据后，45-QT 温升 2000 K 会直接拒绝。"""
+材料库的熔点（固相线）出处见 analysis/common/materials.yaml 的 MP-AA、MP-ATI、MP-MIF。"""
 from __future__ import annotations
 
 import gmsh
@@ -65,17 +64,10 @@ def _heat(step, f0, mat, dt):
             "mesh": {"size_mm": 4.0}, "checks": {"convergence": False}}
 
 
-def test_melting_refused(tmp_path, monkeypatch):
+def test_melting_refused(tmp_path):
     _need_fea()
     step, f0 = _block(tmp_path)
-    real = materials.get
-
-    def fake(mid):                                        # 临时补一个熔点（只在本测试里），验证拒绝的路径
-        m = real(mid)
-        if mid == "45-QT":
-            m["melting_point_c"] = 1400.0
-        return m
-    monkeypatch.setattr(materials, "get", fake)
+    assert materials.get("45-QT")["melting_point_c"] == 1420              # 固相线，出处见 materials.yaml 的 MP-MIF
     r = analysis.run("fea", _heat(step, f0, "45-QT", 2000.0))
     assert r["status"] == "failed" and "熔点" in "".join(r["messages"])
     record_verdict(("温升 2000 K 超过熔点：拒绝计算", "temperature rise of 2000 K above melting point: refused"), "fail", "fail")
