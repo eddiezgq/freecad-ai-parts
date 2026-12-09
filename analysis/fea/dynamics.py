@@ -62,6 +62,21 @@ def _vm(s):
     return np.sqrt(np.maximum(np.einsum("...i,ij,...j->...", s, MISES, s), 0.0))
 
 
+def vm_amplitude(S):
+    """应力相量 S（(..., 6) 复数）→ 一个周期内 Von Mises 的最大值（解析式，不用逐相位取样）。
+    σ(t) = a·cos t − b·sin t（a = Re S，b = Im S）：σ_vm² = P cos²t + Q sin²t − 2R sin t cos t，最大值 (P+Q)/2 + √(((P−Q)/2)² + R²)"""
+    a, b = np.real(S), np.imag(S)
+    P = np.einsum("...i,ij,...j->...", a, MISES, a)
+    Q = np.einsum("...i,ij,...j->...", b, MISES, b)
+    R = np.einsum("...i,ij,...j->...", a, MISES, b)
+    return np.sqrt(np.maximum((P + Q) / 2 + np.sqrt(((P - Q) / 2) ** 2 + R ** 2), 0.0))
+
+
+def static_stress_from_modes(m):
+    """0 Hz 时模态叠加的应力（与静力解比较，ADR-0201 F1-6）：(节点, 6)"""
+    return np.einsum("nkm,m->nk", m["sig"], modal_loads(m) / _omega(m) ** 2)
+
+
 def harmonic(m, f1, f2, n_points, zeta, probes=()):
     """谐响应：载荷幅值 F、同相位。返回各频率下探针的位移幅值与相位、全模型最大位移幅值、峰值频率处的最大 Von Mises 幅值"""
     om = _omega(m)
@@ -78,13 +93,23 @@ def harmonic(m, f1, f2, n_points, zeta, probes=()):
         where[k:k + 64] = mag.argmax(axis=0)
     ip = int(np.argmax(amp))
     S = np.einsum("nkm,m->nk", m["sig"], Q[:, ip])                     # 峰值频率处各节点的应力相量
-    phases = np.linspace(0, 2 * math.pi, 36, endpoint=False)
-    vm = np.max([_vm(np.real(S * np.exp(1j * t))) for t in phases], axis=0)
+    vm = vm_amplitude(S)
     jv = int(np.argmax(vm))
+    # ADR-0201 F1-6：应力峰值不一定在位移峰值的频率上（局部模态位移小、应力大）——每个频率点都算全模型最大应力幅值
+    svm = np.empty(len(f))
+    swhere = np.empty(len(f), np.int64)
+    for k in range(0, len(f), 8):
+        V = vm_amplitude(np.moveaxis(np.einsum("nkm,mf->nfk", m["sig"], Q[:, k:k + 8]), 1, 0))   # (频率, 节点)
+        svm[k:k + 8] = V.max(axis=1)
+        swhere[k:k + 8] = V.argmax(axis=1)
+    js = int(np.argmax(svm))
     out = {"frequencies_hz": [round(float(x), 6) for x in f], "u_amp_max_mm": [round(float(x), 9) for x in amp],
            "peak": {"frequency_hz": round(float(f[ip]), 6), "u_amp_mm": round(float(amp[ip]), 9),
                     "u_at_mm": [round(float(x), 3) for x in m["xyz"][where[ip]]],
                     "vm_amp_max_mpa": round(float(vm[jv]), 6), "vm_at_mm": [round(float(x), 3) for x in m["xyz"][jv]]},
+           "stress_peak": {"frequency_hz": round(float(f[js]), 6), "vm_amp_max_mpa": round(float(svm[js]), 6),
+                           "vm_at_mm": [round(float(x), 3) for x in m["xyz"][swhere[js]]]},
+           "vm_amp_max_mpa": [round(float(x), 6) for x in svm],
            "probes": []}
     for p in probes:
         j = nearest(m, p["point_mm"])

@@ -447,10 +447,15 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
         us = float(cache["static"]["u_max_mm"])
         um = float(np.linalg.norm(dynamics.static_from_modes(m), axis=1).max())
         err = abs(um - us) / max(us, 1e-30)
-        ok = err <= 0.05
+        # ADR-0201 F1-6：应力也比（应力收敛比位移慢，位移截断小不等于应力截断小）；比全部节点的最大值
+        vs = float(cache["static"]["vm_peak_all_mpa"])
+        vmod = float(dynamics.vm_amplitude(dynamics.static_stress_from_modes(m)).max())
+        serr = abs(vmod - vs) / max(vs, 1e-30)
+        ok = err <= 0.05 and serr <= 0.05
         items.append(trust.item("模态截断", trust.PASS if ok else trust.UNKNOWN,
-                                f"0 Hz 时模态叠加的最大位移与静力解差 {err:.1%}" + ("" if ok else "，超过 5 %：加阶数"),
-                                static_u_max_mm=us, modal_u_max_mm=um, error_ratio=err))
+                                f"0 Hz 时模态叠加的最大位移与静力解差 {err:.1%}、最大应力差 {serr:.1%}" + ("" if ok else "，超过 5 %：加阶数"),
+                                static_u_max_mm=us, modal_u_max_mm=um, error_ratio=err,
+                                static_vm_max_mpa=vs, modal_vm_max_mpa=vmod, stress_error_ratio=serr))
     if fmax is not None:
         top = float(m["freqs_hz"][-1])
         ok = top >= 1.5 * fmax
@@ -622,7 +627,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if keep_dir:
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
-            extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats)) if x] + temp_items
+            extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
+                                 safety.local_quality_item(stats.get("local_quality"))) if x] + temp_items
             linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
             if linear:
                 extra += [x for x in (safety.small_deformation_item(stats), _buckling_check(base, ccx, stats)) if x]

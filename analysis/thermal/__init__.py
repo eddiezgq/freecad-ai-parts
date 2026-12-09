@@ -65,6 +65,17 @@ def run(setup: dict) -> dict:
     except (materials.MissingData, ValueError, RuntimeError, KeyError) as exc:
         return result.failed("thermal", MODULE["version"], setup, f"没有算出：{exc}")
     msgs = [t["text"] for t in titems]
+    rc = stats.get("range_check")
+    if rc:                                         # ADR-0201 F1-8：瞬态温度越界（假冷点 / 假热点）
+        from analysis.fea import trust
+        if rc["ok"]:
+            it = trust.item("温度范围（最大值原理）", trust.PASS, "全过程温度都在初温与给定温度的范围内", **rc)
+        else:
+            it = trust.item("温度范围（最大值原理）", trust.UNKNOWN,
+                            "计算中出现了比初温和所有给定温度都低（低 {:.3g} K）或都高（高 {:.3g} K）的温度：这是时间步太小、网格太粗造成的数值假象，"
+                            "不是真实温度；请加长时长、加密网格，或只看较晚时刻的结果".format(rc["undershoot_k"], rc["overshoot_k"]), **rc)
+            msgs.append(it["text"])
+        stats["trust"] = {"verdict": it["verdict"], "items": [it]}
     if titems and kind == "thermo_mech" and stats.get("safety_factor") is not None:   # 高温下屈服强度不是室温值：不给安全系数
         stats["safety_factor"] = None
         stats["safety_factor_withheld"] = "温度超出材料性能适用范围，屈服强度不能用室温值，不给安全系数"

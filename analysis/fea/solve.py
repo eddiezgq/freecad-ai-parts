@@ -1483,6 +1483,9 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     pall = np.array(list(P.values()), float)
     stats["bbox_diag_mm"] = round(float(np.linalg.norm(pall.max(axis=0) - pall.min(axis=0))), 4)
     stats["rotation_max_rad"] = round(safety.max_rotation(tets_all, P, disp), 6)
+    stats["local_quality"] = {                                        # ADR-0201 F1-7：两倍局部单元尺寸之内
+        "最大应力": safety.local_quality(tets_all, P, allp[ie], 2 * _local_h(tets_all, P, int(allid[ie]), h)),
+        "最大位移": safety.local_quality(tets_all, P, pos[jmax], 2 * _local_h(tets_all, P, int(used_nodes[jmax]), h))}
     if not ok[ia] and allvm[ia] > 1.1 * allvm[ie]:
         over = 100 * (allvm[ia] / allvm[ie] - 1)
         stats["vm_peak_excluded_note"] = (

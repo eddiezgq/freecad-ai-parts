@@ -241,6 +241,11 @@ def solve(step_path, setup, ccx, workdir=None):
             elif tr:
                 # 隐式（后向欧拉）时间积分：步长取 时长/（4×输出点数），至少 200、至多 400 步，误差约 1–2%
                 n_inc = min(400, max(200, 4 * int(tr.get("steps", 50))))
+                # ADR-0201 F1-8：步长比 h²/α 小得多时，一致质量的后向欧拉会出“比初温还冷”的假冷点——
+                # 步长下限取 h²/(60α)（h²/(6α) 的十分之一），时长太短时减少增量数（至少 10 个）
+                alpha = k / (rho * c)                                  # mm²/s
+                dt_min = h_mesh ** 2 / (60 * alpha)
+                n_inc = max(10, min(n_inc, int(float(tr["duration_s"]) / dt_min)))
                 dt = float(tr["duration_s"]) / n_inc
                 w.write("*HEAT TRANSFER, DIRECT, SOLVER={}\n{:.9g},{:.9g}\n".format(SOLVER, dt, float(tr["duration_s"])))
             else:
@@ -329,6 +334,17 @@ def solve(step_path, setup, ccx, workdir=None):
              "t_surface_mean_c": round(mean_on(all_faces)[0], 3), "heat_in_w": round(power_in, 3),
              "heat_out_convection_w": round(out_w, 3), "film_groups": groups}
     if tr:
+        # ADR-0201 F1-8：全过程（每个输出时刻）的最低、最高温度不应越过初温与给定温度的范围（没有热源时上限也不越）
+        bounds = [T0, *fixed_t.values(), *(g[3] for g in film_groups)]
+        lo, hi = min(bounds), max(bounds)
+        tmin = min(min(v[0] for v in b.values()) for _t, b in temps)
+        tmax = max(max(v[0] for v in b.values()) for _t, b in temps)
+        span = max(hi - lo, 1.0)
+        under = lo - tmin
+        over = (tmax - hi) if power_in <= 0 else 0.0
+        stats["range_check"] = {"bound_low_c": round(lo, 4), "bound_high_c": round(hi, 4), "min_c": round(float(tmin), 4),
+                                "max_c": round(float(tmax), 4), "undershoot_k": round(float(under), 4),
+                                "overshoot_k": round(float(over), 4), "increments": n_inc, "ok": bool(max(under, over) <= 0.01 * span)}
         stats["series"] = [[0.0, T0, T0]] + [[round(t, 4), round(float(max(b[n][0] for n in b)), 4),
                             round(float(np.mean([v[0] for v in b.values()])), 4)] for t, b in temps]
     surface = {"positions": np.round(pos, 4), "triangles": tri_idx.astype(np.int32),
