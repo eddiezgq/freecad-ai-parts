@@ -1546,18 +1546,41 @@ def _mirror_z(text: str) -> str:
     return "\n".join(re.sub(r"Z(-?\d+(?:\.\d*)?)", flip, ln) if not ln.lstrip().startswith("(") else ln for ln in text.split("\n"))
 
 
+def _y_axis(raw: dict, cid: int | None = None) -> tuple[str, list[float]] | None:
+    """沿机床 Y 的直线轴（方向主分量沿 Y）：两个刀架时只在通道 cid 的轴里找；没有 None"""
+    axes = {a["id"]: a for a in raw.get("axes") or []}
+    ids = next(c["axes"] for c in raw["channels"] if c["id"] == cid) if cid is not None and raw.get("channels") else list(axes)
+    for a in ids:
+        ax = axes[a]
+        if ax["type"] != "linear":
+            continue
+        d = [float(v) for v in ax["direction"]]
+        if max(range(3), key=lambda i: abs(d[i])) == 1:
+            return a, d
+    return None
+
+
 def lower_y_sign(raw: dict, cid: int) -> int | None:
     """两个刀架：干副主轴那个通道（下刀架）沿机床 Y 的轴朝哪（ADR-0197）：+1 朝机床 +Y，−1 朝 −Y；没有这根轴 None。
-    轴斜着装（不正沿 Y）→ SetupError"""
-    axes = {a["id"]: a for a in raw.get("axes") or []}
-    ch = next(c for c in raw["channels"] if c["id"] == cid)
-    for a in ch["axes"]:
-        d = [float(v) for v in axes[a]["direction"]]
-        if max(range(3), key=lambda i: abs(d[i])) == 1:
-            if abs(abs(d[1]) - 1.0) > 1e-9:
-                raise SetupError(f"下刀架的 Y 轴 {a} 不正沿机床 Y（斜装 Y 轴还没做），背面的动力刀工序做不了（ADR-0197）")
-            return 1 if d[1] > 0 else -1
-    return None
+    斜装的 Y 轴按主分量的正负算：程序按直角坐标写 Y，由数控系统的斜轴控制换到斜轴上（ADR-0200）"""
+    y = _y_axis(raw, cid)
+    return None if y is None else (1 if y[1][1] > 0 else -1)
+
+
+def y_tilt_note(raw: dict, cid: int | None = None) -> dict | None:
+    """Y 轴斜装（不正沿机床 Y）时的检查清单提示（ADR-0200）；正装或没有 Y 轴 None"""
+    y = _y_axis(raw, cid)
+    if y is None:
+        return None
+    a, d = y
+    n = math.sqrt(sum(v * v for v in d))
+    ang = math.degrees(math.acos(min(1.0, abs(d[1]) / n)))
+    if ang < 1e-6:
+        return None
+    toward = " / ".join(f"{'+' if v * d[1] > 0 else '−'}{k}" for k, v in (("X", d[0]), ("Z", d[2])) if abs(v) > 1e-9)
+    zh = (f"Y 轴 {a} 斜装（与机床 Y 成 {ang:.2f}°，偏向 {toward}）：分度 + Y 轴铣的程序按直角坐标写 Y，整机仿真按斜轴算行程；"
+          f"数控系统要开斜轴控制（FANUC 斜轴控制、西门子 TRAANG、三菱斜轴控制），角度设 {ang:.2f}°，没开的机床不能直接用这个程序（ADR-0200）")
+    return {"line": None, "level": "warn", "text": zh}
 
 
 def sub_c_sign(raw: dict) -> int:
@@ -2592,6 +2615,11 @@ def _millturn(setup, mach):
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
     checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    if any(isinstance(op.get("interp"), dict) and "index" in op["interp"] for op in ops):    # 分度 + Y 轴铣：Y 轴斜装要开斜轴控制（ADR-0200）
+        raw_m = M.model(mach["id"])
+        yn = y_tilt_note(raw_m, mach["model"].get("channel", 1) if raw_m.get("channels") else None)
+        if yn:
+            checks.append(yn)
     tm = sim.timing(parsed, mach)
     st = {"d": float(stock["d"]), "z_right": float(stock["z_right"]), "z_left": float(stock["z_left"])}
     ts = sim.simulate_turn(parsed, st, turn_tools)
