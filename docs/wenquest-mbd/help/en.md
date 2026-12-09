@@ -162,6 +162,18 @@ FreeCAD gear joints in an assembly (fixed-axis trains): the mesh force is added 
 
 FreeCAD rack-and-pinion joints (RackPinion) in an assembly become couplers automatically: the pinion must be carried by exactly one revolute joint and the rack by exactly one slider; put the rack-side joint frame on the rack pitch line and enter the pitch radius as the distance. Which way the rack moves follows from rolling without slip (rack speed = angular speed × pitch radius, direction set by which side of the pinion the rack is on), not from which part was picked first.
 
+**Planetary trains** (ADR-0208): a coupler links the two joints' own angles; a planet sits on a turning carrier, so the mesh condition must be written relative to the carrier, which adds the carrier's revolute joint as a third term:
+
+```json
+{"id": "gs", "joint_i": "S", "joint_j": "P1", "ratio": -1, "joint_k": "C", "ratio_k": 1}
+```
+
+This means Δq_P1 = −1 × Δq_S + 1 × Δq_C (sun and planet of equal radius). `joint_k` and `ratio_k` go together; a coupler with a third term cannot have an efficiency (planetary losses come later).
+
+In a FreeCAD assembly, draw it as usual: the sun and the carrier each on a revolute joint to the frame, each planet on a revolute joint to the carrier; a "Gears" joint between sun and planet and a "Belt" joint between ring and planet (internal meshes turn the same way); the ring grounded or fixed to the frame. On import the program finds the carrier joint itself and writes the third term. The mesh point follows the planet every frame; the mesh forces go into the sun and planet bearings, and the planet bearing forces pass through the carrier to the carrier joint. With several identical planets a rigid model cannot decide how they share the load; the program splits it equally and says so in the status area.
+
+Benchmark (`tests/test_mbd_assembly.py`, `tests/test_mbd_planetary.py`): 20-tooth sun input, fixed 60-tooth ring, carrier output, 3 planets: ratio 4; 4 N·m on the carrier needs 1 N·m on the sun; each planet bearing carries 2 T_s ÷ (3 r_s) = 66.67 N (r_s = 10 mm).
+
 | Example (measured, WenQuest CAD 0.7) | Result |
 | --- | --- |
 | Two gear stages, efficiency 0.97 each | Input drive torque 60 N·m lossless, 63.77 N·m with losses = 60 ÷ (0.97 × 0.97) |

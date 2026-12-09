@@ -1438,7 +1438,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             x.setVisible(bool(cps))
         self.couplers.setRowCount(len(cps))
         for i, c in enumerate(cps):
-            for k, text in enumerate([c["id"], f"{c['joint_i']} → {c['joint_j']}", f"{c['ratio']:.6g}"]):
+            path = f"{c['joint_i']} → {c['joint_j']}"
+            ratio = f"{c['ratio']:.6g}"
+            if c.get("joint_k"):                           # 行星轮系（ADR-0208）：第三项是行星架副
+                path = f"{c['joint_i']} + {c['joint_k']} → {c['joint_j']}"
+                ratio += f"，{c['ratio_k']:.6g}"
+            for k, text in enumerate([c["id"], path, ratio]):
                 it = QtWidgets.QTableWidgetItem(text)
                 it.setFlags(it.flags() & ~QtCore.Qt.ItemIsEditable)
                 self.couplers.setItem(i, k, it)
@@ -1716,6 +1721,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
                                      gravity_mm_s2=self.gravity_setting())
             self._add_curves(model)
+            moving = sorted(m["coupler"] for m in meshes if m.get("moving") and m["coupler"] in effs)
+            if moving:
+                raise ValueError(T("行星轮系的传动不能填效率（损耗按相对行星架的啮合功率算，还没做，ADR-0208）：{}").format("、".join(moving)))
             for c in model.get("couplers", []):
                 c.update(effs.get(c["id"], {}))
             gone = ST.apply_frictions(model, self.frictions)
