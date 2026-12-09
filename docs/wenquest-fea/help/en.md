@@ -118,6 +118,12 @@ Some defaults (ADR-0208):
 - **Bearing supports**: a cylindrical support that leaves the tangential direction free (used as a bearing) by default constrains only a ring 1 mm wide in the middle of the bearing seat, so the shaft can tilt slightly; write `band_mm: 0` to constrain the whole face. Modal results state how the supports were modelled and remind you when no added mass (pulleys, rotors) is included.
 - **Iterative solver**: when the model is too large for the direct solver, ITERATIVE SCALING is used (stresses within 1e-4 of the direct solver) instead of the less accurate ITERATIVE CHOLESKY.
 
+Wording and evaluation (ADR-0208):
+
+- **Transient peaks**: the peak displacement and stress are not taken only at output times; they are searched with 20× finer sampling near the peaks. When the output interval exceeds 1/10 of the shortest mode period, the checks say that peaks on the time curves look low and suggest an interval.
+- **Elastoplastic**: a linear-elastic run comes first; if the peak stress stays below yield, the linear result is given with "no yielding". When the load cannot be fully applied, the result says this is the plastic limit and how many times the target load it is. Write non-coplanar symmetry faces as separate items.
+- **Near supports**: the zone excluded from the evaluated peak stress is sized from the part (at least 1.5 × diagonal / 30) and no longer shrinks with mesh refinement; the result gives the excluded size and the distance from the evaluated point to the support. Planar fixed supports also report membrane + bending stress on the section, computed from the support reactions (close to the beam-theory reading).
+
 Temperatures and supports:
 
 - With a temperature load (or a thermo-mechanical run) the part temperature is compared with the material's melting point and the upper temperature its properties are valid for: at or above melting the run is **refused**; above the valid range it is **unknown** and no safety factor is given (properties are room-temperature values; strength loss and creep at high temperature are not included); a material without these two properties in the library is also **unknown** — nothing is guessed.

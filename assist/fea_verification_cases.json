@@ -644,6 +644,56 @@
     "en": "Iterative solver ITERATIVE SCALING matches the direct solver in stress within 1e-4"
    },
    "source": "《有限元》第 22、51 章（线索 #48）/ FEM book ch. 22, 51"
+  },
+  {
+   "id": "VM-62",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_transient_peak_between_output_points",
+   "category": "dynamic",
+   "title": {
+    "zh": "单自由度阶跃：峰值在输出点之间也能找到（2 倍静位移）",
+    "en": "SDOF step: peak found between output points (twice the static displacement)"
+   },
+   "source": "《有限元》第 28 章（线索 #53）/ FEM book ch. 28"
+  },
+  {
+   "id": "VM-63",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_plastic_limit_wording",
+   "category": "nonlinear",
+   "title": {
+    "zh": "理想弹塑性拉杆：说出塑性极限载荷比",
+    "en": "Perfectly plastic bar: plastic limit ratio stated"
+   },
+   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32"
+  },
+  {
+   "id": "VM-64",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_elastoplastic_below_yield_gives_linear_result",
+   "category": "nonlinear",
+   "title": {
+    "zh": "弹塑性低于屈服：直接给线弹性结果并说不屈服",
+    "en": "Elastoplastic below yield: linear result with no yielding"
+   },
+   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32"
+  },
+  {
+   "id": "VM-65",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_root_section_membrane_bending_matches_beam_theory",
+   "category": "static",
+   "title": {
+    "zh": "悬臂根部薄膜 + 弯曲对梁理论 1 % 内",
+    "en": "Cantilever root membrane + bending within 1 % of beam theory"
+   },
+   "source": "《有限元》第 41 章（线索 #34）/ FEM book ch. 41"
+  },
+  {
+   "id": "VM-66",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_evaluation_zone_is_physical[2.0]",
+   "category": "trust",
+   "title": {
+    "zh": "排除区按物理长度，不随加密缩小",
+    "en": "Exclusion zone sized physically, not shrinking with refinement"
+   },
+   "source": "《有限元》第 44 章（线索 #37(4)）/ FEM book ch. 44"
   }
  ]
 }

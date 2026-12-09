@@ -211,6 +211,9 @@ def amplitude_at(amp, t):
     return np.interp(t, ts, fs, left=fs[0], right=fs[-1])
 
 
+PEAK_CANDIDATES = 5
+
+
 def transient(m, amp, t_end, dt, zeta, probes=()):
     """瞬态：载荷 F × a(t)，a 分段线性。积分网格 = 输出时刻 ∪ 载荷折点，故按分段线性载荷精确积分"""
     t_out = np.arange(0, t_end + dt * 0.5, dt)
@@ -226,19 +229,46 @@ def transient(m, amp, t_end, dt, zeta, probes=()):
     phi, sig = m["phi"], m["sig"]
     umax, uat, ut = 0.0, 0, 0.0
     vmax, vat, vt = 0.0, 0, 0.0
+    gu, gv = np.zeros(len(t_out)), np.zeros(len(t_out))      # 各输出时刻全模型的最大位移、最大应力（找候选峰值区间用）
     for k in range(0, len(t_out), 100):
         U = np.einsum("nkm,mt->ntk", phi, Q[:, k:k + 100])
         mag = np.linalg.norm(U, axis=2)
+        gu[k:k + 100] = mag.max(axis=0)
         j = np.unravel_index(int(np.argmax(mag)), mag.shape)
         if mag[j] > umax:
             umax, uat, ut = float(mag[j]), int(j[0]), float(t_out[k + j[1]])
         V = _vm(np.einsum("nim,mt->nti", sig, Q[:, k:k + 100]))
+        gv[k:k + 100] = V.max(axis=0)
         j = np.unravel_index(int(np.argmax(V)), V.shape)
         if V[j] > vmax:
             vmax, vat, vt = float(V[j]), int(j[0]), float(t_out[k + j[1]])
+    # ADR-0208 F2-5（线索 #53）：峰值不只在输出时刻上取——在采样最大值附近的几个区间里加密 20 倍再找（精确积分，不插值）
+    t_min = 2 * math.pi / float(om.max()) if len(om) and om.max() > 0 else math.inf
+    sub = []
+    for g in (gu, gv):
+        loc = [i for i in range(len(g)) if (i == 0 or g[i] >= g[i - 1]) and (i == len(g) - 1 or g[i] >= g[i + 1])]
+        for i in sorted(loc, key=lambda i: -g[i])[:PEAK_CANDIDATES]:
+            lo, hi = t_out[max(i - 1, 0)], t_out[min(i + 1, len(t_out) - 1)]
+            sub += list(np.linspace(lo, hi, 41)[1:-1])
+    if sub:
+        ts = np.unique(np.concatenate([t_all, sub]))
+        Qs = np.array([sdof_piecewise_linear(float(om[i]), zeta, ts, pl[i] * amplitude_at(amp, ts)) for i in range(len(om))])
+        keep = np.searchsorted(ts, np.unique(sub))
+        Qk, tk = Qs[:, keep], ts[keep]
+        U = np.einsum("nkm,mt->ntk", phi, Qk)
+        mag = np.linalg.norm(U, axis=2)
+        j = np.unravel_index(int(np.argmax(mag)), mag.shape)
+        if mag[j] > umax:
+            umax, uat, ut = float(mag[j]), int(j[0]), float(tk[j[1]])
+        V = _vm(np.einsum("nim,mt->nti", sig, Qk))
+        j = np.unravel_index(int(np.argmax(V)), V.shape)
+        if V[j] > vmax:
+            vmax, vat, vt = float(V[j]), int(j[0]), float(tk[j[1]])
     out = {"times_s": [round(float(x), 9) for x in t_out], "u_max_mm": round(umax, 9), "u_max_time_s": round(ut, 9),
            "u_max_at_mm": [round(float(x), 3) for x in m["xyz"][uat]],
            "vm_max_mpa": round(vmax, 6), "vm_max_time_s": round(vt, 9), "vm_max_at_mm": [round(float(x), 3) for x in m["xyz"][vat]],
+           "shortest_period_s": round(t_min, 9) if math.isfinite(t_min) else None,
+           "sampled_peaks": {"u_max_mm": round(float(gu.max()), 9), "vm_max_mpa": round(float(gv.max()), 6)},
            "probes": []}
     for p in probes:
         j = nearest(m, p["point_mm"])

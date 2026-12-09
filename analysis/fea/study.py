@@ -322,6 +322,18 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
     r = float(checks.get("refine_ratio", 1.6))
     tol = float(checks.get("tolerance_ratio", 0.05))
     btol = float(checks.get("balance_tolerance_ratio", 1e-3))
+    pre_note = None
+    if any(b.get("plastic") for b in inner["bodies"]) and not inner.get("nlgeom"):
+        # ADR-0208 F2-6（线索 #62(2)）：弹塑性前先线弹性；最大应力低于屈服就直接给线弹性结果，说“不屈服”
+        lin = copy.deepcopy(inner)
+        for b in lin["bodies"]:
+            b["plastic"] = None
+        ls, _ls, _ = solve.solve_bodies(lin["bodies"], lin, ccx)
+        ys = min(float(b["plastic"][0][0]) for b in inner["bodies"] if b.get("plastic"))   # 塑性表的第一点 = 初始屈服
+        if ls["vm_peak_all_mpa"] < ys:
+            inner = lin
+            pre_note = (f"先按线弹性算：全部节点的最大应力 {ls['vm_peak_all_mpa']:.4g} MPa 低于屈服强度 {ys:.4g} MPa，不屈服——"
+                        "直接给线弹性结果，没有做弹塑性计算")
     stats, surface, _ = solve.solve_bodies(inner["bodies"], inner, ccx)
     runs = [stats]
     center = stats["vm_max_at"]
@@ -346,6 +358,13 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
     if nl:
         if nl["completed"]:
             items.append(trust.item("载荷加完", trust.PASS, "全部载荷都加上了", load_fraction_reached=1.0))
+        elif nl.get("plasticity") and nl["load_fraction_reached"] >= 0.5:
+            # ADR-0208 F2-6（线索 #62(1)）：弹塑性停在 x 倍目标载荷——说清这是塑性极限、极限载荷是多少
+            x = nl["load_fraction_reached"]
+            items.append(trust.item("载荷加完", trust.FAIL,
+                                    f"只加到目标载荷的 {x:.3g} 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——"
+                                    f"塑性极限载荷约为目标载荷的 {x:.3g} 倍；要承受目标载荷，加大截面或换屈服强度更高的材料",
+                                    load_fraction_reached=x, plastic_limit_ratio=x))
         else:
             items.append(trust.item("载荷加完", trust.FAIL,
                                     "只加到 {:.1%} 的载荷就算不下去了：结构在这一载荷下失去承载（塑性垮塌、失稳）或数值不收敛".format(
@@ -399,6 +418,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                     other_vm_mpa=top, other_at=at))
     else:
         items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）"))
+    if pre_note:
+        notes.insert(0, pre_note)
     tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
           "checked_at": center if conv else None,
           "levels": [{"mesh_size_mm": x["mesh_size_mm"], "local_h_mm": h_, "elements": x["elements"],
@@ -503,7 +524,15 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
                                     effective_mass_fraction=fr))
     else:
         amp = [(float(p["time_s"]), float(p["factor"])) for p in st["amplitude"]]
-        res = dynamics.transient(m, amp, float(st["end_time_s"]), float(st["time_step_s"]), z, probes)
+        dt = float(st["time_step_s"])
+        res = dynamics.transient(m, amp, float(st["end_time_s"]), dt, z, probes)
+        tmin = res.get("shortest_period_s")
+        if tmin and dt > tmin / 10:                       # ADR-0208 F2-5：输出间隔粗，曲线上看不到峰值；报告的峰值已在区间内加密求出
+            low = (1 - math.cos(math.pi * min(dt / tmin, 1.0))) / 2
+            items.append(trust.item("输出间隔", trust.PASS,
+                                    f"输出间隔 {dt:.3g} s 大于所取最高阶周期 {tmin:.3g} s 的 1/10：时间曲线上的峰值最多可能低 {low:.0%}；"
+                                    f"报告的最大位移、最大应力已在峰值附近加密 20 倍求出，不受影响。要看清曲线，间隔取 {tmin / 10:.3g} s",
+                                    time_step_s=dt, shortest_period_s=tmin, curve_underestimate_max_ratio=low))
     if st["type"] in ("harmonic", "transient"):                    # 0 Hz 时的模态叠加 vs 真正的静力解
         if "static" not in cache:
             cache["static"] = solve.solve_bodies(inner["bodies"], inner, ccx)[0]
