@@ -267,7 +267,8 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
             stats["newton_fail" if not ok else "error_fail"] = stats.get("newton_fail" if not ok else "error_fail", 0) + 1
             h_free = h * (0.25 if not ok else max(0.2, 0.8 * err ** (-1 / 3)))
             if h_free < H_MIN:
-                raise S.SolveError(f"HHT 步长缩到 {h_free:.2g} s 仍不收敛（t = {t:.6g} s；最后一次：{last_fail.get('why', '误差超限')}）")
+                raise S.SolveError(f"HHT 步长缩到 {h_free:.2g} s 仍不收敛（t = {t:.6g} s；最后一次：{last_fail.get('why', '误差超限')}）",
+                                   t_s=t)
             fresh = False
             continue
         # 接受这一步

@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 
 import numpy as np
@@ -27,7 +28,6 @@ JOINT_MAP = {"Fixed": "fixed", "Revolute": "revolute", "Cylindrical": "cylindric
 # （JointObject.reverseRotToggled），两个半径存在关节的 Distance、Distance2
 TRANSMISSIONS = {"Gears": -1.0, "Belt": 1.0}
 UNSUPPORTED_HINT = {
-    "RackPinion": "齿轮齿条还不支持（方向约定没核实，不猜）；可用移动副 + 转动副写模型文件的传动比约束",
     "Distance": "距离约束不是运动副，请改成运动副",
     "Parallel": "平行约束不是运动副，请改成运动副",
     "Perpendicular": "垂直约束不是运动副，请改成运动副",
@@ -129,7 +129,7 @@ def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None, meshes: list | Non
     for j in asm.get("joints", []):
         name = j.get("label") or j["id"]
         typ = j.get("type")
-        if typ in TRANSMISSIONS:
+        if typ in TRANSMISSIONS or typ == "RackPinion":
             gears.append(j)
             continue
         if typ == "Screw":
@@ -167,7 +167,8 @@ def to_model(asm: dict, *, gravity_mm_s2=None, analysis=None, meshes: list | Non
             jt["axis"] = [float(x) for x in z1]
         jt["_part1"], jt["_part2"], jt["_fc"] = a, b, j["id"]
         joints.append(jt)
-    couplers = [c for c in (_coupler(g, joints, jused, problems, messages, meshes) for g in gears) if c]
+    couplers = [c for c in ((_rack_pinion(g, joints, jused, problems, messages) if g["type"] == "RackPinion"
+                             else _coupler(g, joints, jused, problems, messages, meshes)) for g in gears) if c]
     jid = {jt["_fc"]: jt["id"] for jt in joints if "_fc" in jt}
     for c in asm.get("couplers", []):              # 来源给定的关节联动（模板等式约束，0.7.3）
         if c["joint_i"] in jid and c["joint_j"] in jid:
@@ -253,6 +254,71 @@ def _coupler(g, joints, jused, problems, messages, meshes=None):
     return {"id": cid, "joint_i": ja["id"], "joint_j": jb["id"], "ratio": k * sa * sb}
 
 
+def _cluster(part, joints):
+    """经固定副连在一起的零件（当一个刚体）"""
+    cluster, stack = {part}, [part]
+    while stack:
+        p = stack.pop()
+        for jt in joints:
+            if jt["type"] == "fixed" and p in (jt["_part1"], jt["_part2"]):
+                q = jt["_part2"] if jt["_part1"] == p else jt["_part1"]
+                if q not in cluster:
+                    cluster.add(q)
+                    stack.append(q)
+    return cluster
+
+
+def _supports(part, joints, types):
+    cl = _cluster(part, joints)
+    return [jt for jt in joints if jt["type"] in types and (jt["_part1"] in cl) != (jt["_part2"] in cl)], cl
+
+
+def _rack_pinion(g, joints, jused, problems, messages):
+    """齿轮齿条（0.7.6 第十节 ①，对标 Adams 1.6）→ 传动比约束：小齿轮的转动副（°）→ 齿条的移动副（mm）。
+    方向按纯滚动的运动学定：齿条节线上的点速度 = ω × n（n 从小齿轮中心垂直指向齿条节线，|n| = 节圆半径），
+    不依赖 FreeCAD 关节两侧谁先选；节圆半径取关节的 Distance（没填就取几何距离）。
+    ratio（mm/°）= s_r·s_p·r·((a × n̂)·d)·π/180：a 小齿轮转动副轴、d 齿条移动副轴，s_p、s_r 是零件在运动副 j 侧时 +1"""
+    name = g.get("label") or g["id"]
+    roles = {}
+    for key in ("part1", "part2"):
+        part = g.get(key)
+        rev, cl = _supports(part, joints, ("revolute", "cylindrical"))
+        sld, _ = _supports(part, joints, ("translational",))
+        if len(rev) == 1 and not sld:
+            roles["pinion"] = (part, rev[0], cl, key)
+        elif len(sld) == 1 and not rev:
+            roles["rack"] = (part, sld[0], cl, key)
+    if set(roles) != {"pinion", "rack"}:
+        problems.append(f"齿轮齿条“{name}”：要一个零件只有一个转动副支承（小齿轮）、另一个只有一个移动副支承（齿条）")
+        return None
+    _p, jp, clp, _kp = roles["pinion"]
+    _r, jr, clr, kr = roles["rack"]
+    a, d = _unit(jp["axis"]), _unit(jr["axis"])
+    if abs(a @ d) > 1e-6:
+        problems.append(f"齿轮齿条“{name}”：齿条移动方向要垂直于小齿轮轴")
+        return None
+    C = np.asarray(jp["point_mm"], float)
+    P = np.asarray(g["frame1" if kr == "part1" else "frame2"]["origin_mm"], float)    # 齿条一侧的关节坐标系原点：节线上一点
+    n = P - C
+    n = n - (n @ a) * a - (n @ d) * d
+    geo = float(np.linalg.norm(n))
+    if geo < 1e-9:
+        problems.append(f"齿轮齿条“{name}”：齿条节线穿过小齿轮中心（齿条一侧的关节坐标系要放在齿条的节线上）")
+        return None
+    r = float(g.get("distance_mm") or 0.0) or geo
+    roll = float(np.cross(a, n / geo) @ d)
+    sp = 1.0 if jp["_part2"] in clp else -1.0
+    sr = 1.0 if jr["_part2"] in clr else -1.0
+    ratio = sr * sp * r * roll * math.pi / 180.0
+    cid = _id(g["id"], jused)
+    msg = (f"齿轮齿条“{name}”换成传动比约束 {cid}：{jp['id']}（°）→ {jr['id']}（mm），节圆半径 {r:g} mm，"
+           f"每转 1° 齿条走 {ratio:.6g} mm（方向按纯滚动定）")
+    if abs(geo - r) > 1e-3 * r:
+        msg += f"；注意：齿条节线离小齿轮中心 {geo:.4g} mm，与关节的节圆半径 {r:g} mm 不一样，按节圆半径算"
+    messages.append(msg)
+    return {"id": cid, "joint_i": jp["id"], "joint_j": jr["id"], "ratio": ratio}
+
+
 def _screw(j, pid, jused, problems):
     name = j.get("label") or j["id"]
     a, b = j.get("part1"), j.get("part2")
@@ -272,12 +338,17 @@ def _on_ground(jt) -> bool:
     return "ground" in (jt["body_i"], jt["body_j"])
 
 
-def mesh_forces(model: dict, data: dict, meshes: list) -> list[str]:
+PRESSURE_ANGLE_DEG = 20.0          # 标准压力角（GB/T 1356、ISO 53）；FreeCAD 齿轮关节里没有压力角，在面板传动表里填
+
+
+def mesh_forces(model: dict, data: dict, meshes: list, pressure_angles: dict | None = None) -> list[str]:
     """齿轮啮合力（0.7.1，对标 Adams 齿轮副：反力作用在啮合点、由轴承承受）。传动比约束只传转矩，这里按节圆半径换成
     啮合点的切向力：作用在 A 上的力矩 = τ_A，F_A = τ_A / r_A 沿 z × u（u 从 A 中心指向 B 中心），F_B = −τ_B / r_B 同方向；
-    无损时 F_A = −F_B。轴承反力补上 −F（和它对轴承中心力矩的径向部分）。只算轴线固定在机架上的齿轮（定轴轮系）；
-    轴线在动的（行星轮系）不补，返回消息说明。只算切向力，径向力（压力角）没算——FreeCAD 齿轮关节里没有压力角"""
+    无损时 F_A = −F_B。0.7.6 第十节（对标 Adams 1.6）：再加径向力 F_r = |F_t|·tan α（α 压力角，pressure_angles 按传动比
+    约束 id 给，缺省 20°），把两个齿轮推开：A 上沿 −u、B 上沿 +u（外啮合直齿轮）。轴承反力补上 −F（和它对轴承中心力矩的
+    径向部分）。只算轴线固定在机架上的齿轮（定轴轮系）；轴线在动的（行星轮系）不补，返回消息说明"""
     out = []
+    pressure_angles = pressure_angles or {}
     joints = {j["id"]: j for j in model["joints"]}
     cps = data.get("couplers") or {}
     data["gear_meshes"] = {}
@@ -296,14 +367,20 @@ def mesh_forces(model: dict, data: dict, meshes: list) -> list[str]:
         pa = ca + m["r_a_mm"] * u                                 # 啮合点（节点），两个齿轮各在自己的端面高度上
         pb = cb - m["r_b_mm"] * u
         gj = cps[cid]["generalized_j"]
-        fa_all, fb_all = [], []
+        alpha = float(pressure_angles.get(cid, PRESSURE_ANGLE_DEG))
+        tan_a = np.tan(np.radians(alpha))
+        fa_all, fb_all, ft_all, fr_all = [], [], [], []
         for k, g in enumerate(gj):
             tau_b = m["sigma_b"] * g                              # 作用在齿轮 B 上、绕 z 的转矩
             tau_a = m["sigma_a"] * (-m["ratio"] * g)              # 行 q_b − ratio·q_a：q_a 上的广义力 = −ratio × q_b 上的
-            fa = (tau_a / (m["r_a_mm"] * 1e-3)) * t
-            fb = (-tau_b / (m["r_b_mm"] * 1e-3)) * t
+            fta = (tau_a / (m["r_a_mm"] * 1e-3)) * t
+            ftb = (-tau_b / (m["r_b_mm"] * 1e-3)) * t
+            fa = fta - np.linalg.norm(fta) * tan_a * u             # 径向力把两个齿轮推开
+            fb = ftb + np.linalg.norm(ftb) * tan_a * u
             fa_all.append(fa.tolist())
             fb_all.append(fb.tolist())
+            ft_all.append(float(np.linalg.norm(ftb)))
+            fr_all.append(float(np.linalg.norm(ftb) * tan_a))
             for jid, f, p in ((m["joint_a"], fa, pa), (m["joint_b"], fb, pb)):
                 jt = joints[jid]
                 o = np.asarray(jt["point_mm"], float)
@@ -314,8 +391,8 @@ def mesh_forces(model: dict, data: dict, meshes: list) -> list[str]:
                 jd["force_n"][k] = (np.asarray(jd["force_n"][k]) - f).tolist()
                 jd["torque_n_m"][k] = (np.asarray(jd["torque_n_m"][k]) - mom).tolist()
         data["gear_meshes"][cid] = {"name": m["name"], "point_a_mm": pa.tolist(), "point_b_mm": pb.tolist(),
-                                    "force_on_a_n": fa_all, "force_on_b_n": fb_all,
-                                    "tangential_n": [float(np.linalg.norm(f)) for f in fb_all]}
-        out.append(f"齿轮“{m['name']}”的啮合切向力已算进轴承反力（定轴轮系；按主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；"
-                   "径向力按压力角没算，FreeCAD 齿轮关节里没有压力角）")
+                                    "force_on_a_n": fa_all, "force_on_b_n": fb_all, "pressure_angle_deg": alpha,
+                                    "tangential_n": ft_all, "radial_n": fr_all}
+        out.append(f"齿轮“{m['name']}”的啮合力已算进轴承反力（定轴轮系；切向力 = 主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；"
+                   f"径向力 = 切向力 × tan {alpha:g}°，压力角在传动表里改）")
     return out

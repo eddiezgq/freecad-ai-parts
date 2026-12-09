@@ -413,7 +413,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], n,
                                              job.clamp_margin_mm))
     kinds = {_kind(c) for c in comps.values() if stock.get(c["id"], 0) > 0}
-    need = [("底面支承（支承块、垫块、可调支承）", {*A.RIGID, "adjustable_support"}), ("侧面挡块（挡块、定位板）", set(A.SIDE))]
+    need = [("底面支承（支承块、垫块、可调支承、支承钉）", {*A.RIGID, "adjustable_support", *A.PAD}), ("侧面挡块（挡块、定位板）", set(A.SIDE))]
     if zones:
         need.append(("压紧件（压板、快速夹钳、液压 / 气动压紧）", set(A.CLAMPS)))
     lack = [t for t, ks in need if not kinds & ks]
