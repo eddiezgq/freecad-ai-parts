@@ -41,6 +41,9 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "engine/fixture/inventory.py", ROOT / "engine/fixture/similar.py", ROOT / "kb/fixture_store.py",
                   # 加工要求三维标注（ADR-0164 第 13.1 节 A1）
                   ROOT / "freecad_addon/gui/partreq_panel.py", ROOT / "freecad_addon/core/partreq_doc.py",
+                  # 按工序显示（ADR-0164 第 13.2.2 节 B1c-4b）
+                  ROOT / "freecad_addon/gui/process_panel.py", ROOT / "freecad_addon/core/process_view_doc.py",
+                  ROOT / "freecad_addon/fc/process_view.py",
                   *ROOT.glob("engine/partreq/*.py"), ROOT / "engine/meshgeom.py",
                   # 通用夹持校核 F1、F2（ADR-0164 第 3a 节）
                   *ROOT.glob("engine/workholding/*.py"),
