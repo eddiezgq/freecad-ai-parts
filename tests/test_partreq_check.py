@@ -263,3 +263,13 @@ def test_zone_direction_on_plane_must_follow_normal_and_tiny_vector_fails():
     assert zfind(r, "C21") == ["fail"] and r.by_characteristic["C21"] == "fail"   # 近似零向量：schema 只拒收全 0
     d["characteristics"][-2]["zone_direction"] = [0, 0, -2]
     assert zfind(check(d), "C20") == ["pass"]
+
+
+def test_zone_direction_on_mixed_feature_is_not_recorded_as_pass():
+    """被测要素既有轴线又有平面：方向没核对，不给这条特性记通过（只写一条 not_applicable）"""
+    d = doc("position_width_direction")
+    d["characteristics"].append({"id": "C22", "balloon": 22, "type": "geometric", "features": ["F-bore", "F-top"],
+                                 "symbol": "position", "tolerance_mm": 0.2, "zone_direction": [1, 0, 0], "datum_system": "DS-A",
+                                 "source": {"kind": "design_doc", "ref": "测试"}})
+    r = check(d)
+    assert zfind(r, "C22") == ["not_applicable"]

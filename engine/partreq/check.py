@@ -215,7 +215,8 @@ def _check_zone_direction(doc: Mapping, marks: _Marks) -> CheckResult:
             msg = (f"{tag}：被测是平面，宽度带方向 {list(d)} 不沿平面法向 {list(bad[0])}" if bad
                    else f"{tag}：宽度带方向沿被测平面法向")
         else:
-            st, msg = PASS, f"{tag}：写了宽度带方向 {list(d)}（被测要素不是单纯的轴线或平面，方向不另核）"
+            r.findings.append(Finding(NA, f"{tag}：写了宽度带方向 {list(d)}；被测要素不是单纯的轴线或平面，方向没核对（不记通过）"))
+            continue
         marks.put(c["id"], st)
         r.findings.append(Finding(st, msg))
     if not r.findings:

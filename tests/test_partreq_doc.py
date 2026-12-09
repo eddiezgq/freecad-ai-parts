@@ -107,3 +107,12 @@ def test_describe_width_zone_direction():
     assert describe(dict(c, zone_direction=[0, 0, -3])).endswith("（−z 向宽度带）")
     assert describe(dict(c, zone_direction=[1, 1, 0])).endswith("（(1, 1, 0) 向宽度带）")
     assert "宽度带" not in describe(c)
+
+
+def test_frame_has_direction_box():
+    c = {"type": "geometric", "symbol": "position", "tolerance_mm": 0.2, "zone": "width", "zone_direction": [0, 0, -1],
+         "datum_system": "DS-E"}
+    lay = GL.characteristic(c, {"DS-E": ["E"]})
+    plain = GL.characteristic({k: v for k, v in c.items() if k != "zone_direction"}, {"DS-E": ["E"]})
+    assert [t[2] for t in lay.texts] == ["0.2", "E", "-z"] and lay.width > plain.width
+    assert GL.direction_label([1, 1, 0]) == "(1,1,0)" and GL.direction_label([0, 2, 0]) == "y"

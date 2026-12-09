@@ -1,7 +1,7 @@
 {
  "what": "机壳工序表（B1c 汇总）",
  "plan_content_sha256": "fb9251a63ab95adca4f35741ceb4d378a2da3e94680f11e20f7da80dcf160f1e",
- "f7_content_sha256": "d8c05615df9959aef7bf216c0630071072eb0605b0a8764b7bfe79aed3012e4c",
+ "f7_content_sha256": "10bf207f5fa25e0dbd2001666781ab05b1626f86aa28a786e3e86e1d20d597ae",
  "chain_content_sha256": "0eedfe87c0b296cdb6619a157ac92188b44d7355cae790105bd4f194a353c0f4",
  "rows": [
   {
@@ -293,7 +293,7 @@
      "char": "u:C11",
      "step": "W5",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     }
    ],
@@ -378,7 +378,7 @@
      "char": "l:C12",
      "step": "W3",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     }
    ],
@@ -1017,14 +1017,14 @@
      "char": "p:C17",
      "step": "W14",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C18",
      "step": "W14",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
@@ -1075,56 +1075,56 @@
      "char": "p:C38",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C39",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C40",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C43",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C44",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C45",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C46",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     },
     {
      "char": "p:C47",
      "step": "W19",
      "class": "same_setup",
-     "status": "pass",
+     "status": "unknown",
      "ratio": 0.0
     }
    ],

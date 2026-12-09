@@ -2,7 +2,7 @@
  "what": "与问渠精度分析逐项对照（ADR-0164 第 13.2.2 节 B1c-4a）",
  "wenquest": "问渠 42a09ee docs/设计/WQ-LS/G5/精度分析.json",
  "plan_content_sha256": "fb9251a63ab95adca4f35741ceb4d378a2da3e94680f11e20f7da80dcf160f1e",
- "f7_content_sha256": "d8c05615df9959aef7bf216c0630071072eb0605b0a8764b7bfe79aed3012e4c",
+ "f7_content_sha256": "10bf207f5fa25e0dbd2001666781ab05b1626f86aa28a786e3e86e1d20d597ae",
  "chain_content_sha256": "0eedfe87c0b296cdb6619a157ac92188b44d7355cae790105bd4f194a353c0f4",
  "rule": "问渠：sys 直接相加、rand 平方和开方、合计 = sys + rand；本仓库 F7 只算定位误差，极值法判、概率法参考。两边不是同一个量，只并列、说差在哪，不判谁对",
  "extract": {
@@ -458,7 +458,7 @@
     "step": "W5",
     "class": "same_setup",
     "class_text": "同一次装夹",
-    "status": "pass",
+    "status": "unknown",
     "delta_mm": 0.0,
     "ratio": 0.0,
     "tol_mm": 0.03
@@ -1050,7 +1050,7 @@
     "step": "W14",
     "class": "same_setup",
     "class_text": "同一次装夹",
-    "status": "pass",
+    "status": "unknown",
     "delta_mm": 0.0,
     "ratio": 0.0,
     "tol_mm": 0.03

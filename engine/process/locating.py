@@ -26,6 +26,8 @@
 待定项（ADR-0191 修订 1）：引用到这条特性、它的要素、指到它的要素的工序尺寸，或只写了这道工序号的，都列在这一行；
 靠定位算出数的行（基准重合、在机测量、基准不重合）因此判 unknown；同一次装夹的行只列出、不改判定——同一次装夹定位误差为 0，
 与怎么定位、孔做多大无关；会改变“是不是同一次装夹”的待定项（如合件工序 80 是否不卸件）只可能让“基准不重合”变成“同一次装夹”，不会反过来。
+零件要求里的待定项涉及这条特性的（`req_questions`，如公差带形状、基准体系没定）：哪一类都判 unknown——基准体系一变，
+“同一次装夹”也可能变成“基准重合”（B1c-4c）。
 """
 
 from __future__ import annotations
@@ -87,6 +89,7 @@ class Row:
     missing: list[str] = field(default_factory=list)
     questions: list[str] = field(default_factory=list)      # 引到这一行的待定项
     op_questions: list[str] = field(default_factory=list)   # 只写了工序号的待定项
+    req_questions: list[str] = field(default_factory=list)  # 零件要求里涉及这条特性的待定项（哪一类都按它判 unknown）
     status: str = NA
     message: str = ""
 
@@ -107,7 +110,7 @@ class Row:
             d["ratio"] = round(self.ratio, 4)
         if self.terms:
             d["terms"] = [t.to_dict() for t in self.terms]
-        for k in ("missing", "questions", "op_questions"):
+        for k in ("missing", "questions", "op_questions", "req_questions"):
             if getattr(self, k):
                 d[k] = list(getattr(self, k))
         return d
@@ -160,6 +163,11 @@ class _Index:
                             ks |= self.ctx.keys(p["feature"])
                 self.finished[(op["seq"], s["id"])] = ks
         self.questions = plan.get("open_questions", [])
+        self.req_questions: dict[str, list[str]] = {}       # 特性 → 零件要求里涉及它的待定项（写成“p Q6”）
+        for wid, doc in reqs.items():
+            for q in doc.get("open_questions", []):
+                for cid in q.get("characteristics", []):
+                    self.req_questions.setdefault(f"{wid}:{cid}", []).append(f"{wid} {q['id']}")
         self.dim_feats: dict[str, list[str]] = {}
         for b in plan.get("blanks", []):
             for d in b["dims"]:
@@ -438,6 +446,11 @@ def _questions(ix: _Index, row: Row, feats: Sequence[str]) -> Row:
         elif row.op in q.get("operations", []):
             row.op_questions.append(q["id"])
     hold = row.questions + row.op_questions if row.cls in LOCATING_CLASSES else []
+    # 零件要求本身没定（待定项涉及这条特性，如基准体系、公差带形状）：哪一类都不下结论——例如基准体系变了，
+    # “同一次装夹”可能变成“基准重合”（B1c-4c 审查）
+    req_q = ix.req_questions.get(row.char, [])
+    row.req_questions = list(req_q)
+    hold = hold + req_q
     if hold and row.status in (PASS, WARN):
         row.status = UNKNOWN
         row.message += f"；待定项 {'、'.join(hold)} 涉及这条，定了再判"
@@ -480,8 +493,11 @@ def _plane(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs: list[str], targ
     zd = c.get("zone_direction")
     k = 1.0
     if c.get("type") == "geometric" and zd and norm(zd) > EPS:
-        k = abs(dot(n, unit(zd)))           # 宽度带方向（ADR-0199）：只有沿这个方向的分量算数
+        k = abs(dot(n, unit(zd)))           # 宽度带方向（ADR-0199）：沿法向的偏移只有这个分量算数
         row.reason += f"；宽度带方向 {list(zd)} 与支承法向夹角的余弦 {k:.3f}"
+        if k < 1 - 1e-6:
+            # 支承高低不一时零件倾斜，离支承面高 h 的要素还在面内横移约 θ·h；本步只算沿法向的，判不了（下限按法向分量）
+            row.missing.append("宽度带方向不沿支承法向：支承倾斜带来的面内偏移本步没有算法，只给沿法向分量的下限")
     sym = c.get("symbol")
     pts = [p for t in targets for p in (f.get("center") for f in ix.faces(t)) if p]
     if not pts:
@@ -558,7 +574,13 @@ def _measured(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs, targets, her
     zd = c.get("zone_direction") if typ == "geometric" else None
     if typ == "geometric" and sym in ("position", "coaxiality", "concentricity", "symmetry") and tface.get("axis_dir"):
         if zd and norm(zd) > EPS:
-            need = [unit(zd)]           # 宽度带只看这一个方向（ADR-0199；与轴线垂直由零件要求核对查）
+            ta = unit(tface["axis_dir"])
+            pd = sub(zd, tuple(x * dot(zd, ta) for x in ta))      # 投影到垂直于被测轴线的平面（与轴线垂直由零件要求核对查）
+            if norm(pd) < EPS:
+                row.missing.append(f"宽度带方向 {list(zd)} 沿被测轴线，量不出位置")
+                _judge(row)
+                return
+            need = [unit(pd)]           # 宽度带只看这一个方向（ADR-0199）
         else:
             raxes = [f["axis_dir"] for r in refs for f in ix.faces(r) if f.get("axis_dir")]
             need = _perp_dirs(tface["axis_dir"], raxes[:1])
