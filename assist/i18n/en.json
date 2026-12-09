@@ -143,6 +143,7 @@
 " 等": " etc.",
 " 设好驱动和分析后点“计算”。": " Set the drives and analysis, then click “Compute”.",
 "- 说明：{}": "- Note: {}",
+"0 Hz 时模态叠加的最大位移与静力解差 {}": "At 0 Hz the modal-superposition maximum displacement differs from the static solution by {}",
 "0 的非整数次幂不可导": "A non-integer power of 0 is not differentiable",
 "1 装配体": "1 Assembly",
 "1. 台阶圆角：": "1. Step fillets: ",
@@ -5991,5 +5992,7 @@
 "{}处 {} 有扁平单元（最大二面角 {}° > {}°）": "at the {} {} there is a flat element (largest dihedral angle {}° > {}°)",
 "局部网格质量": "Local mesh quality",
 "；另有 {} 处，见 local_quality": "; {} more, see local_quality",
-"0 Hz 时模态叠加的最大位移与静力解差 {}、最大应力差 {}": "At 0 Hz the modal superposition differs from the static solution by {} in peak displacement and {} in peak stress"
+"0 Hz 时模态叠加的最大应力与静力解差 {}": "At 0 Hz the modal-superposition maximum stress differs from the static solution by {}",
+"0 Hz 时模态叠加的最大应力与静力解差 {}，超过 5 %：应力结果不可信（位移可用）；加阶数，或零件刚度很大时改用静力乘动载系数": "At 0 Hz the modal-superposition maximum stress differs from the static solution by {}, more than 5 %: stress results are not reliable (displacements are usable); include more modes, or for a very stiff part use the static result times a dynamic load factor",
+"模态截断（应力）": "Mode truncation (stress)"
 }
