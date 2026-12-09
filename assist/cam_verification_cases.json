@@ -3392,6 +3392,16 @@
     "en": "Two turrets: lower turret mills a back flat slot by C indexing + Y, C turned another 180° and Y by the Y2 direction; both programs read back, removed volume matches the integral"
    },
    "source": "几何推导 ADR-0197 / geometric derivation ADR-0197"
+  },
+  {
+   "id": "CAM-383",
+   "test": "tests/test_cam_inclined_y_0200.py::test_lower_turret_inclined_y2",
+   "category": "kin",
+   "title": {
+    "zh": "Y 轴斜装：下刀架 Y2 偏 15°，程序按直角坐标写、整机仿真按斜轴算，两条程序回读一致，去料与积分值一致，提示开斜轴控制",
+    "en": "Inclined Y axis: lower-turret Y2 tilted 15°, program in Cartesian Y and machine simulation on the inclined axis; both programs read back, removed volume matches the integral, angular axis control flagged"
+   },
+   "source": "FANUC 斜轴控制（Angular axis control）/ 西门子 TRAANG 的直角坐标编程约定 ADR-0200 / Cartesian programming with angular axis control, ADR-0200"
   }
  ]
 }
