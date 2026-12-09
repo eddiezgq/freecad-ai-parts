@@ -32,7 +32,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   # 孔系组合夹具：元件按尺寸生成、孔系连接（ADR-0164 第 1a 步）
                   ROOT / "freecad_addon/core/fixture_form.py", ROOT / "freecad_addon/gui/fixture_dialog.py",
                   ROOT / "engine/fixture/elements.py", ROOT / "engine/fixture/connect.py",
-                  ROOT / "engine/fixture/assemble.py", ROOT / "engine/fixture/f8.py", ROOT / "engine/fixture/conditions.py", ROOT / "engine/fixture/f9.py",
+                  ROOT / "engine/fixture/assemble.py", ROOT / "engine/fixture/dfmf.py", ROOT / "engine/fixture/f8.py", ROOT / "engine/fixture/conditions.py", ROOT / "engine/fixture/f9.py",
                   ROOT / "engine/fixture/plan.py", ROOT / "freecad_addon/core/fixture_plan_model.py",
                   ROOT / "engine/fixture/cam_link.py", ROOT / "freecad_addon/fc/fixture_cam.py",
                   ROOT / "freecad_addon/fc/fixture_deform_view.py",

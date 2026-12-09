@@ -426,6 +426,7 @@ class Problem:
     clamp_actuation: str | None = None                  # 只用这种驱动方式的压紧件（manual / pneumatic / hydraulic）
     pressures: dict[str, float] = field(default_factory=dict)   # 系统压力 MPa（pneumatic / hydraulic），写进拼装说明
     keepout: list[Box] = field(default_factory=list)    # 刀具扫掠区（零件坐标，engine.fixture.cam_link.keepout）：元件不许进
+    align_holes: bool = False                           # 定位点按孔距模数取过（ADR-0209）：平移优先让底面点正对孔位
 
 
 @dataclass(frozen=True)
@@ -1217,11 +1218,18 @@ def _translations(s: _Search, prob: Problem, rot: int, z0: float):
     pts = [(p, _pose_dir(p.normal, rot)) for p in prob.points]
     corners = [_rot(x, y, rot) for b in prob.part.boxes for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1])]
     center = [(min(c[k] for c in corners) + max(c[k] for c in corners)) / 2 for k in (0, 1)]
-    per_axis, why = [], {}
+    per_axis, why, lats = [], {}, []
+    sup = next((p for p in prob.points if tuple(p.normal) == (0, 0, 1)), None) if prob.align_holes else None
     for axis in (0, 1):
         side = [(p, n) for p, n in pts if abs(n[axis]) == 1 and n[2] == 0]
+        lat: set[float] = set()
+        if sup is not None:                                # ADR-0209：底面第一点正对某个孔的平移（点都在同一张孔距网格上）
+            x0, p_, cnt = (s.plate.x0, s.plate.px, s.plate.nx) if axis == 0 else (s.plate.y0, s.plate.py, s.plate.ny)
+            P = _rot(sup.point[0], sup.point[1], rot)[axis]
+            lat = {round(x0 + k * p_ - P, 6) for k in range(cnt)}
+        lats.append(lat)
         if not side:
-            per_axis.append([-center[axis]])
+            per_axis.append(sorted(lat, key=lambda v: abs(v + center[axis])) + [-center[axis]])
             continue
         cand = None
         for p, n in side:
@@ -1233,9 +1241,9 @@ def _translations(s: _Search, prob: Problem, rot: int, z0: float):
         if not cand and not why:
             for p, _ in side:
                 why[p.name] = "同方向的挡块点对不齐：没有一个零件位置能让它们都靠上挡块、定位板的侧面"
-        per_axis.append(sorted(cand or (), key=lambda v: abs(v + center[axis])))
+        per_axis.append(sorted(cand or (), key=lambda v: (v not in lat, abs(v + center[axis]))))
     pairs = [(tx, ty) for tx in per_axis[0] for ty in per_axis[1]]
-    pairs.sort(key=lambda t: math.hypot(t[0] + center[0], t[1] + center[1]))
+    pairs.sort(key=lambda t: ((t[0] not in lats[0]) + (t[1] not in lats[1]), math.hypot(t[0] + center[0], t[1] + center[1])))
     return pairs, why
 
 

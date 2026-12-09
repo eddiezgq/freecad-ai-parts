@@ -103,16 +103,24 @@ def test_real_library_lacks_stops(housing):
     assert r["items"]["装得上"]["status"] == UNKNOWN
 
 
-def test_real_feet_need_hole_alignment(housing):
-    """M1b：底面换成诺瑞勒支承钉（只能拧在孔网螺纹孔上，工作面直径 22）。零件位置由侧面挡块定死后，
-    三个底面点凑不进支承钉工作面；测试支承块顶面没有螺纹，支承钉不许叠上去——拼不出，如实报"""
+def test_real_feet_assemble_with_points_on_the_grid(housing):
+    """M1b 第 1 批时，支承钉只能拧在孔上、点却随便取，拼不出（ADR-0205 实现记录）。ADR-0209 起定位点按孔距模数取：
+    底面三点、侧面点在同一张孔距网格上，底面点对上孔时侧面点也对上——真实支承钉 + 测试挡块拼得出"""
     r = housing["runs"]["feet"]
-    a = r["assembly"]
-    assert a["status"] == "stuck" and r["verdict"] == FAIL
-    lib = r["items"]["库里的件够不够拼"]
-    assert lib["status"] == FAIL and not any("底面支承" in m for _, m in lib["findings"])
-    assert list(a["stuck"]) == ["组合"]                 # 每个点单独都有柱子，卡在凑不齐（不是别的原因）
-    assert r["items"]["装得上"]["status"] == UNKNOWN
+    assert r["assembly"]["status"] == "ok"
+    dfm = r["items"]["面向成组夹具的设计"]
+    assert dfm["status"] == PASS and any("同一张网格" in m for _, m in dfm["findings"])
+
+
+def test_points_sit_on_one_pitch_grid(housing):
+    """底面三点、前侧面两点、左端面一点：顺着底板方向的坐标都落在同一张孔距 50 的网格上（同一个偏置）"""
+    pts = dict(housing["runs"]["test"]["points"])
+    def mod(v):
+        return round(v % 50.0, 3) % 50.0
+    xs = {mod(p[0]) for k, p in pts.items() if k.startswith(("L1", "L2"))}
+    ys = {mod(p[1]) for k, p in pts.items() if k.startswith(("L1", "L3"))}
+    assert len(xs) == 1 and len(ys) == 1
+    assert pts["L2.2"][0] - pts["L2.1"][0] != 0 and (pts["L2.2"][0] - pts["L2.1"][0]) % 50.0 == 0
 
 
 def test_library_without_supports_names_them():
