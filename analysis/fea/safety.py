@@ -205,8 +205,9 @@ def small_deformation_item(stats: dict) -> dict | None:
     ratio = (u or 0.0) / d
     if th <= ROTATION_MAX_RAD and ratio <= DISP_RATIO_MAX:
         return None
+    est = (f"小变形解的偏差估计约 0.46θ² = {0.46 * th * th:.1%} 量级" if th <= 0.5     # 整句一个模板，英文才翻得出
+           else "转角远超小变形范围，小变形解可能差好几倍")
     return trust.item("小变形假设", trust.UNKNOWN,
-                      f"单元最大转角 {th:.3g} rad、最大位移为零件尺寸的 {ratio:.1%}，超出小变形范围（0.1 rad、5 %）："
-                      + (f"小变形解的偏差估计约 0.46θ² = {0.46 * th * th:.1%} 量级" if th <= 0.5 else "转角远超小变形范围，小变形解可能差好几倍")
-                      + "，请打开大变形（large_deformation）",
+                      f"单元最大转角 {th:.3g} rad、最大位移为零件尺寸的 {ratio:.1%}，超出小变形范围（0.1 rad、5 %）：{est}，"
+                      "请打开大变形（large_deformation）",
                       rotation_max_rad=th, u_over_size=ratio)
