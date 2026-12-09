@@ -35,7 +35,7 @@
    "kind": "assembly",
    "requirements": {
     "path": "examples/partreq/wqls_hsg_p.json",
-    "content_sha256": "c68070673a541bd1cc6f5ff6df6c6159b4bab5257f1b40634755b9c7dd61d138"
+    "content_sha256": "faae75d9dd80ec2a8ab8bbdc04c4fd19abd6f11e0ca62222fba33e4ef3bd250d"
    },
    "parts": [
     "u",

@@ -111,11 +111,11 @@ def test_text_only_characteristics_are_triaged(rec):
     assert not any(x["what"].startswith("只有文字说明") for x in items)
     g = {x["affects"][0]: x["group"] for x in items if "只有文字说明" in x["what"]}
     assert g["p:C24"] == g["p:C41"] == "问渠" and g["u:C7"] == "none"
-    assert "p:C40" not in g          # B1c-4c 结构化成 6 条位置度（ADR-0199），不再只有文字
+    assert "p:C40" not in g          # B1c-4c 结构化成 6 条位置度（ADR-0202），不再只有文字
 
 
 def test_p27_position_split_and_datum_question_listed(rec):
-    """ADR-0199：P27 拆成 6 条；“只写了基准 E”登记为问渠的缺数据，6 条都在“影响”里"""
+    """ADR-0202：P27 拆成 6 条；“只写了基准 E”登记为问渠的缺数据，6 条都在“影响”里"""
     x = next(x for x in rec["missing"]["items"] if "P27 摆轴孔位置" in x["what"])
     assert x["group"] == "问渠" and x["affects"] == ["p:C40", "p:C43", "p:C44", "p:C45", "p:C46", "p:C47"]
 

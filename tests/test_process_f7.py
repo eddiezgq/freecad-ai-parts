@@ -84,7 +84,7 @@ def test_housing_classes():
     assert {k for k in rows if rows[k].req_questions and cls[k] == SAME_SETUP} == {
         "u:C11", "l:C12", "p:C17", "p:C18", "p:C38", "p:C39", "p:C40", "p:C43", "p:C44", "p:C45", "p:C46", "p:C47"}
     texts = {k for k, v in cls.items() if v == TEXT}
-    assert {"p:C24", "p:C41"} <= texts and "p:C40" not in texts      # C40 已结构化（ADR-0199）
+    assert {"p:C24", "p:C41"} <= texts and "p:C40" not in texts      # C40 已结构化（ADR-0202）
     for k in texts:
         assert rows[k].status == NA and rows[k].missing, k
     for k, r in rows.items():
@@ -457,7 +457,7 @@ def test_evaluate_does_not_mutate_input():
     assert plan == before
 
 
-# ---------------------------------------------------------------- 宽度带方向（ADR-0199）
+# ---------------------------------------------------------------- 宽度带方向（ADR-0202）
 POS_A_H3 = {"id": "C1", "type": "geometric", "features": ["h3"], "symbol": "position", "tolerance_mm": 0.2, "zone": "width",
             "datum_system": "DS-A"}
 

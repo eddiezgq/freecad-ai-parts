@@ -425,7 +425,7 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
     c["P27b"] = d.add_characteristic("geometric", ["lift_f", "lift_r"], src("P", "P27", "L 对下轴公共轴线 D 的平行度 0.05/100；被测是两孔公共轴线 L（CZ）"),
                                      symbol="parallelism", tolerance_mm=0.05, per_length_mm=100, modifiers=["CZ"], datum_system=D,
                                      inspection=insp("P", "P27"))
-    # P27 位置（ADR-0199）：三个摆轴孔对 E 在 y、z 两向各 ± 0.1 → 6 条宽度带位置度（全宽 0.2），每条一个方向、一个球标
+    # P27 位置（ADR-0202）：三个摆轴孔对 E 在 y、z 两向各 ± 0.1 → 6 条宽度带位置度（全宽 0.2），每条一个方向、一个球标
     p27_pos = []
     for key, fids, label in (("F", ["feed"], "送布摆轴 F"), ("L", ["lift_f", "lift_r"], "抬牙摆轴 L"), ("R", ["reg"], "调节器轴孔")):
         ap, ad = axis_of(F, feat[fids[0]][2][0])
@@ -441,7 +441,7 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
         _key, ax, fids, label, pt, vec = p27_pos[i]
         cz = {"modifiers": ["CZ"]} if sum(len(feat[f][2]) for f in fids) > 1 else {}     # 两孔按一条公共轴线评
         return d.add_characteristic("geometric", fids, src("P", "P27", f"送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）："
-                                                         f"{label} {ax} 向 ± 0.1，宽度带全宽 0.2（ADR-0199）" + ("；被测是两孔公共轴线（CZ）" if cz else "")),
+                                                         f"{label} {ax} 向 ± 0.1，宽度带全宽 0.2（ADR-0202）" + ("；被测是两孔公共轴线（CZ）" if cz else "")),
                                     symbol="position", tolerance_mm=0.2, zone="width", zone_direction=vec, **cz, datum_system=E,
                                     inspection=insp("P", "P27"), basic={"point_mm": pt, "direction": [1, 0, 0], "note": P27_NOTE.format(wq=WQ, pt=pt)},
                                     **ids)
@@ -467,7 +467,7 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
     d.add_question("毛坯余量（RMAG）等级跟铸造厂签（Eddie 12-04 定）；B1c 做工序余量链时核对每道工序余量够不够。", "铸造厂", [], [D5["ref"]])
     d.add_question("P27 摆轴孔位置“对旋梭轴孔 ± 0.1（y、z）”只写了基准 E：只有 E 时绕 E 的转动不受约束，y、z 两向定不下来（送布摆轴离 E 约 "
                    "78 mm，转 1.3 mrad 就偏出 0.1）。问渠工序 90 测量时“以下件 A 与两工艺孔建坐标系”，y、z 实际由它定。请问渠确认 P27 的基准"
-                   "体系是不是 E + A（+ 两工艺孔），定了改基准体系；没定前这 6 条判 unknown（ADR-0199）。",
+                   "体系是不是 E + A（+ 两工艺孔），定了改基准体系；没定前这 6 条判 unknown（ADR-0202）。",
                    "问渠仓库（定基准体系）", [c[k] for k in ("P27c", "P27Fz", "P27Ly", "P27Lz", "P27Ry", "P27Rz")],
                    [YAML.format("P", WQ, "P27"), "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml 工序 90"])
     a0 = F[feat["bottom"][2][0]]["point"][2]

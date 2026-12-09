@@ -144,7 +144,7 @@ def _frame_row(lay: Layout, y: float, sym: str | None, c: Mapping, tol: float, r
 
 
 def direction_label(v: Sequence[float]) -> str:
-    """宽度带方向的短写（ADR-0199）：坐标轴写 x、-y 等，其余写成 (a,b,c)；只用 ASCII（三维文字的字体没有中文）。"""
+    """宽度带方向的短写（ADR-0202）：坐标轴写 x、-y 等，其余写成 (a,b,c)；只用 ASCII（三维文字的字体没有中文）。"""
     n = math.sqrt(sum(x * x for x in v)) or 1.0
     for i, name in enumerate("xyz"):
         if abs(abs(v[i]) / n - 1) < 1e-9:

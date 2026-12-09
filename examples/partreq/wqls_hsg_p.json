@@ -1510,7 +1510,7 @@
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：送布摆轴 F y 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：送布摆轴 F y 向 ± 0.1，宽度带全宽 0.2（ADR-0202）；被测是两孔公共轴线（CZ）"
    }
   },
   {
@@ -1596,7 +1596,7 @@
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：送布摆轴 F z 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：送布摆轴 F z 向 ± 0.1，宽度带全宽 0.2（ADR-0202）；被测是两孔公共轴线（CZ）"
    }
   },
   {
@@ -1643,7 +1643,7 @@
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：抬牙摆轴 L y 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：抬牙摆轴 L y 向 ± 0.1，宽度带全宽 0.2（ADR-0202）；被测是两孔公共轴线（CZ）"
    }
   },
   {
@@ -1690,7 +1690,7 @@
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：抬牙摆轴 L z 向 ± 0.1，宽度带全宽 0.2（ADR-0199）；被测是两孔公共轴线（CZ）"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：抬牙摆轴 L z 向 ± 0.1，宽度带全宽 0.2（ADR-0202）；被测是两孔公共轴线（CZ）"
    }
   },
   {
@@ -1733,7 +1733,7 @@
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：调节器轴孔 y 向 ± 0.1，宽度带全宽 0.2（ADR-0199）"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：调节器轴孔 y 向 ± 0.1，宽度带全宽 0.2（ADR-0202）"
    }
   },
   {
@@ -1776,7 +1776,7 @@
    },
    "source": {
     "kind": "design_doc",
-    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：调节器轴孔 z 向 ± 0.1，宽度带全宽 0.2（ADR-0199）"
+    "ref": "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml（问渠 42a09ee）特性 P27：送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）：调节器轴孔 z 向 ± 0.1，宽度带全宽 0.2（ADR-0202）"
    }
   }
  ],
@@ -1894,7 +1894,7 @@
   },
   {
    "id": "Q6",
-   "text": "P27 摆轴孔位置“对旋梭轴孔 ± 0.1（y、z）”只写了基准 E：只有 E 时绕 E 的转动不受约束，y、z 两向定不下来（送布摆轴离 E 约 78 mm，转 1.3 mrad 就偏出 0.1）。问渠工序 90 测量时“以下件 A 与两工艺孔建坐标系”，y、z 实际由它定。请问渠确认 P27 的基准体系是不是 E + A（+ 两工艺孔），定了改基准体系；没定前这 6 条判 unknown（ADR-0199）。",
+   "text": "P27 摆轴孔位置“对旋梭轴孔 ± 0.1（y、z）”只写了基准 E：只有 E 时绕 E 的转动不受约束，y、z 两向定不下来（送布摆轴离 E 约 78 mm，转 1.3 mrad 就偏出 0.1）。问渠工序 90 测量时“以下件 A 与两工艺孔建坐标系”，y、z 实际由它定。请问渠确认 P27 的基准体系是不是 E + A（+ 两工艺孔），定了改基准体系；没定前这 6 条判 unknown（ADR-0202）。",
    "ask": "问渠仓库（定基准体系）",
    "characteristics": [
     "C40",

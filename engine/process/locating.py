@@ -18,7 +18,7 @@
 - 在机测量：轴线过两个测点圆心，要素在轴线参数 t 处，`applies_to` 指第一个测点的误差项系数 1 − k、第二个的系数 k，
   k = (t − t₁) / (t₂ − t₁)；不写 `applies_to` 的作用在整个基准上，系数 1（ADR-0191 修订 2）；找正（没有测点）各项系数 1。
   只算这条定位 `directions` 写的方向。
-- 宽度带写了方向（`zone_direction`，ADR-0199）：平面支承的偏移乘以方向与支承法向夹角的余弦；在机测量只看这一个方向。
+- 宽度带写了方向（`zone_direction`，ADR-0202）：平面支承的偏移乘以方向与支承法向夹角的余弦；在机测量只看这一个方向。
 
 判定同 ADR-0164 第 13.2.1 节第 2 条（`locerr.judge`，极值法，ΔD ≤ T/3 通过）；概率法（各项单独造成的量平方和开方）并列，只作参考。
 Ø 公差带、尺寸、宽度带都按 2 × 偏移。机床、刀具、热漂移、分度、夹紧变形、夹具对机床的误差不是定位误差，不算。
@@ -493,7 +493,7 @@ def _plane(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs: list[str], targ
     zd = c.get("zone_direction")
     k = 1.0
     if c.get("type") == "geometric" and zd and norm(zd) > EPS:
-        k = abs(dot(n, unit(zd)))           # 宽度带方向（ADR-0199）：沿法向的偏移只有这个分量算数
+        k = abs(dot(n, unit(zd)))           # 宽度带方向（ADR-0202）：沿法向的偏移只有这个分量算数
         row.reason += f"；宽度带方向 {list(zd)} 与支承法向夹角的余弦 {k:.3f}"
         if k < 1 - 1e-6:
             # 支承高低不一时零件倾斜，离支承面高 h 的要素还在面内横移约 θ·h；本步只算沿法向的，判不了（下限按法向分量）
@@ -580,7 +580,7 @@ def _measured(ix: _Index, row: Row, c: Mapping, loc: Mapping, refs, targets, her
                 row.missing.append(f"宽度带方向 {list(zd)} 沿被测轴线，量不出位置")
                 _judge(row)
                 return
-            need = [unit(pd)]           # 宽度带只看这一个方向（ADR-0199）
+            need = [unit(pd)]           # 宽度带只看这一个方向（ADR-0202）
         else:
             raxes = [f["axis_dir"] for r in refs for f in ix.faces(r) if f.get("axis_dir")]
             need = _perp_dirs(tface["axis_dir"], raxes[:1])

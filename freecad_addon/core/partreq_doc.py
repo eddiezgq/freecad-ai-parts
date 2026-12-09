@@ -192,7 +192,7 @@ SYMBOL_NAMES = {"straightness": "直线度", "flatness": "平面度", "circulari
 
 
 def _dir_text(v: Sequence[float]) -> str:
-    """方向向量的短写：坐标轴方向写 x、−y 等，其余写成向量（ADR-0199）。"""
+    """方向向量的短写：坐标轴方向写 x、−y 等，其余写成向量（ADR-0202）。"""
     n = math.sqrt(sum(x * x for x in v)) or 1.0
     for i, name in enumerate("xyz"):
         if abs(abs(v[i]) / n - 1) < 1e-9:

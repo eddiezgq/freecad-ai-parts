@@ -1,8 +1,8 @@
 {
  "what": "机壳工序表（B1c 汇总）",
- "plan_content_sha256": "fb9251a63ab95adca4f35741ceb4d378a2da3e94680f11e20f7da80dcf160f1e",
- "f7_content_sha256": "10bf207f5fa25e0dbd2001666781ab05b1626f86aa28a786e3e86e1d20d597ae",
- "chain_content_sha256": "0eedfe87c0b296cdb6619a157ac92188b44d7355cae790105bd4f194a353c0f4",
+ "plan_content_sha256": "9666868a254ad51aceeaa883bbe00bdd71ec087cb0d77152ac2db28874feac96",
+ "f7_content_sha256": "8222a8b54d44d3068fce7a9ec64975e6d59b9664c0aa04b185a29b4b498755f8",
+ "chain_content_sha256": "5fb68a2ba54a3a7a45914fc0cec442c72018a0c80fa0b71f7441ff0870aee77e",
  "rows": [
   {
    "op": 1010,

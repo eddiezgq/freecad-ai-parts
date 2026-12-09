@@ -222,7 +222,7 @@ def zfind(report, cid):
 
 
 def test_zone_direction_perpendicular_to_axis_passes():
-    """ADR-0199：轴线的宽度带方向垂直于轴线 → 这一项通过。"""
+    """ADR-0202：轴线的宽度带方向垂直于轴线 → 这一项通过。"""
     d = doc("position_width_direction")
     r = check(d, model_faces(d), SHA)
     z = res(r, "partreq_zone_direction")
