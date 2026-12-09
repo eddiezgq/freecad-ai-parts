@@ -37,6 +37,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/ci_scope.sh
 
+  lint:
+    # 合并到 main 的推送只跑这一项（ADR-0199）：完整测试 PR 上已跑过，每晚再全量
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install "ruff>=0.16.9,<0.17" pytest
+      - name: 代码检查
+        run: python -m ruff check .
+      - name: 决策记录编号查重
+        run: python -m pytest -q -p no:cacheprovider --noconftest tests/test_adr_numbers.py
+
   test:
     needs: scope
     if: needs.scope.outputs.light == 'true'
