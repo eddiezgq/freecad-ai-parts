@@ -123,7 +123,7 @@
 | --- | --- | --- |
 | 构件 | `bodies` | 刚体给质量、质心、惯量；柔性体给 `flex`（`beam` 梁或 `modal` 实体，实体由 `analysis/mbd/flexsolid.reduce_step` 生成） |
 | 运动副 | `joints` | 固定、转动、移动、圆柱、球、万向、螺旋 `screw`（ADR-0144）；点在面上、点在线上、平面副、两轴平行、两轴垂直（ADR-0149）、方向一致 `orientation`（ADR-0195）、恒速副 `constant_velocity`（ADR-0198）；可加摩擦（`law: stick_slip` 能真正静止，ADR-0145），转动副可加间隙 |
-| 传动比约束 | `couplers` | 两个运动副按固定比值联动（齿轮、带、链）；`efficiency` 正驱效率、`efficiency_back` 反驱效率，反驱 ≤ 0 自锁（ADR-0160） |
+| 传动比约束 | `couplers` | 两个运动副按固定比值联动（齿轮、带、链）；`efficiency` 正驱效率、`efficiency_back` 反驱效率，反驱 ≤ 0 自锁（ADR-0160）；行星轮系加第三项 `joint_k`、`ratio_k`（行星架副，ADR-0208） |
 | 驱动 | `motions` | 匀速或位移函数 |
 | 力元 | `forces` | 力与力矩（恒定或函数，函数里可用 IMPACT、SPLINE）、弹簧阻尼、扭簧、衬套、梁、齿轮啮合 `gear_mesh`、执行器 `actuator` |
 | 接触 | `geometries`、`contacts` | 球、平面、圆柱、曲线、网格；IMPACT 型法向力 + 光滑摩擦 |

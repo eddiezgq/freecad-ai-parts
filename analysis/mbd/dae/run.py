@@ -152,11 +152,37 @@ def _series(rec, sysm):
 def _coupler_series(rec, sysm) -> dict:
     """传动比约束传过去的广义力（作用在 joint_j 的相对坐标上；0.7.1 装配体齿轮的啮合力由它和节圆半径算）"""
     out = {}
-    for cid, c in (getattr(sysm, "couplers", None) or {}).items():
+    cps = getattr(sysm, "couplers", None) or {}
+    for cid, c in cps.items():
         unit = "N" if sysm.joints[c["joint_j"]]["type"] == "translational" else "N·m"
         out[cid] = {"joint_i": c["joint_i"], "joint_j": c["joint_j"], "unit": unit,
                     "generalized_j": [r.get(("cp", cid), {}).get("generalized_j", float("nan")) for r in rec.react]}
+        if c.get("joint_k"):
+            out[cid]["joint_k"] = c["joint_k"]
+    _equal_share(cps, out)
     return out
+
+
+def _equal_share(cps, out) -> None:
+    """ADR-0208：几个相同的行星轮（同一太阳轮、同一行星架、同样的传动比）同时啮合时，传动比约束有冗余，求解器删掉的那几条
+    没有反力，载荷全落在留下的那个行星轮上——刚体模型定不了怎么分。按均载（ISO 6336 的 K_γ = 1）把同一组的总量平分，
+    并标出来；和这组行星轮同一批的另一组啮合（如固定内齿圈）一起平分"""
+    def sig(c):
+        return (c["joint_i"], c.get("joint_k"), round(c["ratio"], 9))
+
+    groups = {}
+    for cid, c in cps.items():
+        groups.setdefault(sig(c), []).append(cid)
+    groups = {k: v for k, v in groups.items() if len(v) > 1}
+    planets = {frozenset(cps[c]["joint_j"] for c in v) for v in groups.values()
+               if any(np.isnan(g) for c in v for g in out[c]["generalized_j"])}
+    for v in groups.values():
+        if frozenset(cps[c]["joint_j"] for c in v) not in planets:
+            continue
+        tot = np.nansum(np.array([out[c]["generalized_j"] for c in v], float), axis=0)
+        for c in v:
+            out[c]["generalized_j"] = (tot / len(v)).tolist()
+            out[c]["shared"] = {"rule": "equal", "with": sorted(v)}
 
 
 def _nlbeam_out(s, rec):

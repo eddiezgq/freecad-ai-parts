@@ -170,10 +170,10 @@ class ForceArrows:
 
         self._apply_moments(k)
         for jid, (coords, tr, cone, _sep) in self.arrows.items():
-            if isinstance(jid, tuple):                       # 齿轮啮合力：画在啮合点（定轴轮系，点不动）
+            if isinstance(jid, tuple):                       # 齿轮啮合力：画在啮合点（定轴轮系点不动；行星轮系每帧一个点，ADR-0208）
                 g = self.meshes[jid[1]]
                 f = App.Vector(*g[f"force_on_{jid[2]}_n"][k])
-                p = App.Vector(*g[f"point_{jid[2]}_mm"])
+                p = App.Vector(*(g[f"point_{jid[2]}_mm"][k] if g.get("moving") else g[f"point_{jid[2]}_mm"]))
             else:
                 f = App.Vector(*self.data["joints"][jid]["force_n"][k])
                 p = joint_point(self.model, self.data, jid, k)

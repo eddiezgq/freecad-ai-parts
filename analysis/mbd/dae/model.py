@@ -649,7 +649,7 @@ def _node(bodies, b, P, where):
 
 
 def _couplers(model, sysm: System, coord) -> None:
-    """传动比约束（ADR-0144）：Δq_j = ratio·Δq_i，转动按 °、移动按 mm（内部换成 rad、m）"""
+    """传动比约束（ADR-0144）：Δq_j = ratio·Δq_i（+ ratio_k·Δq_k，行星轮系，ADR-0208），转动按 °、移动按 mm（内部换成 rad、m）"""
     sysm.couplers = {}
     unit = {"rotation": DEG, "translation": MM}
     for cp in model.get("couplers") or []:
@@ -657,7 +657,11 @@ def _couplers(model, sysm: System, coord) -> None:
         if cid in sysm.joints or cid in sysm.couplers:
             raise ModelError(f"传动比约束 id 重复：{cid}")
         ends, dofs = [], []
-        for side in ("i", "j"):
+        if ("joint_k" in cp) != ("ratio_k" in cp):
+            raise ModelError(f"传动比约束 {cid}：joint_k 和 ratio_k 要一起写（ADR-0208）")
+        if "joint_k" in cp and ("efficiency" in cp or "efficiency_back" in cp):
+            raise ModelError(f"传动比约束 {cid}：有第三项 joint_k 时不能写效率（行星轮系的损耗还没定，ADR-0208）")
+        for side in ("i", "j", "k") if "joint_k" in cp else ("i", "j"):
             jid = cp[f"joint_{side}"]
             info = sysm.joints.get(jid)
             if info is None:
@@ -672,15 +676,19 @@ def _couplers(model, sysm: System, coord) -> None:
                         "rot" if dof == "rotation" else "trans", info["node_i"], info["node_j"])
             ends.append((crd, unit[dof]))
             dofs.append(dof)
-        (ci, ui), (cj, uj) = ends
+        (ci, ui), (cj, uj) = ends[:2]
         r = float(cp["ratio"]) * uj / ui
-        row = Row("couple", -1, -1, joint=cid, label=f"{cid} 传动比", parts=((1.0, cj), (-r, ci)))
+        parts = ((1.0, cj), (-r, ci))
+        if len(ends) == 3:
+            ck, uk = ends[2]
+            parts += ((-float(cp["ratio_k"]) * uj / uk, ck),)
+        row = Row("couple", -1, -1, joint=cid, label=f"{cid} 传动比", parts=parts)
         sysm.rows.append(row)
         eta_f, eta_b = cp.get("efficiency"), cp.get("efficiency_back")
         if eta_b is not None and eta_f is None:
             raise ModelError(f"传动比约束 {cid}：写了反驱效率 efficiency_back，也要写正驱效率 efficiency（ADR-0160）")
         c = {"row": len(sysm.rows) - 1, "ratio": r, "efficiency": eta_f,
-             "efficiency_back": eta_f if eta_b is None else float(eta_b), "joint_i": cp["joint_i"], "joint_j": cp["joint_j"]}
+             "efficiency_back": eta_f if eta_b is None else float(eta_b), "joint_i": cp["joint_i"], "joint_j": cp["joint_j"], "joint_k": cp.get("joint_k")}
         if eta_f is not None:
             # ADR-0160：效率损失按跟着约束反力走的摩擦，正驱加在 joint_j、反驱加在 joint_i；pside 是沿该侧相对坐标加摩擦用的运动副描述
             for side, dof in (("i", dofs[0]), ("j", dofs[1])):
