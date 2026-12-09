@@ -229,7 +229,7 @@ class ForceDialog(_Form):
     方向在地面系里不变，或随零件转（0.7.6，模型文件 frame = body）。kind = "torque" 时是力矩：方向是转轴（右手定则）"""
 
     def __init__(self, parent, eid, at, direction=None, t_end=1.0, variables=(), magnitude=None, kind="force",
-                 body_fixed=False):
+                 body_fixed=False, parts=(), ref_part=None):
         torque = kind == "torque"
         super().__init__(parent, ("加力矩" if magnitude is None else "改力矩") if torque else ("加力" if magnitude is None else "改力"))
         self.eid, self.at, self.t_end, self.variables, self.kind = eid, at, t_end, list(variables), kind
@@ -242,10 +242,18 @@ class ForceDialog(_Form):
         wrap = QtWidgets.QWidget()
         wrap.setLayout(box)
         self.row("转轴方向 x y z（右手定则）" if torque else "方向 x y z（地面系）", wrap)
-        self.body_fixed = QtWidgets.QCheckBox(T("方向随零件转"))
-        self.body_fixed.setChecked(bool(body_fixed))
-        self.body_fixed.setToolTip(T("不勾：方向在地面系里不变；勾上：方向跟着零件一起转（上面填的是装配好时的方向）"))
-        self.row("坐标系", self.body_fixed)
+        # 方向跟着谁转（ADR-0204，对标 Adams 力的参考坐标系）：地面 / 受力零件（frame: body）/ 别的零件（ref_body）
+        self.follow = QtWidgets.QComboBox()
+        self.follow.addItem(T("地面（方向不变）"), "ground")
+        self.follow.addItem(T("受力零件（跟着它转）"), "body")
+        for name, label in parts:
+            if name != at.get("part"):
+                self.follow.addItem(T("零件 {}（跟着它转）").format(label), name)
+        k = self.follow.findData(ref_part) if ref_part else self.follow.findData("body" if body_fixed else "ground")
+        self.follow.setCurrentIndex(max(0, k))
+        self.follow.setToolTip(T("力的方向跟着谁转：上面填的是装配好时的方向；选别的零件时，方向跟着那个零件转"
+                                 "（例：转盘上滑块受的径向力跟着转盘转）"))
+        self.row("方向跟着谁转", self.follow)
         mrow = QtWidgets.QHBoxLayout()
         self.mag = QtWidgets.QLineEdit(("10" if torque else "100") if magnitude is None else str(magnitude))
         fbtn = QtWidgets.QPushButton(T("函数…"))
@@ -279,12 +287,14 @@ class ForceDialog(_Form):
             except Exception as exc:
                 raise ValueError(f"大小的表达式有错：{exc}") from exc
             comps = [0.0 if abs(x) < 1e-15 else f"({src})*({x:.12g})" for x in d]
-        frame = "body" if self.body_fixed.isChecked() else "ground"
+        f = self.follow.currentData()
+        frame = "body" if f == "body" else "ground"
+        ref = {} if f in ("ground", "body") else {"ref_part": f}
         if self.kind == "torque":
             return {"id": self.eid, "type": "torque", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": frame,
-                    "tx_n_m": comps[0], "ty_n_m": comps[1], "tz_n_m": comps[2]}
+                    "tx_n_m": comps[0], "ty_n_m": comps[1], "tz_n_m": comps[2], **ref}
         return {"id": self.eid, "type": "force", "body": self.at["body"], "point_mm": self.at["point_mm"], "frame": frame,
-                "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2]}
+                "fx_n": comps[0], "fy_n": comps[1], "fz_n": comps[2], **ref}
 
 
 class ContactDialog(_Form):
@@ -489,6 +499,20 @@ def friction_text(fr) -> str:
     return s
 
 
+def assembly_parts(assembly) -> list:
+    """装配体里的零件 [(对象名, 标签)]——力的“方向跟着谁转”下拉框用（与面板认零件同一判据：在装配体的 InList 里）"""
+    if assembly is None:
+        return []
+    return [(o.Name, o.Label) for o in assembly.Document.Objects
+            if hasattr(o, "Shape") and any(p is assembly for p in o.InList)]
+
+
+def _follow_txt(e) -> str:
+    if e.get("ref_body"):
+        return T("，方向跟着 {} 转").format(e["ref_body"])
+    return T("，随零件转") if e.get("frame") == "body" else ""
+
+
 def describe(e) -> tuple[str, str]:
     """元素 → (类型, 说明)，放进面板的力元与测量表"""
     if e["type"] == "spring_damper":
@@ -496,7 +520,7 @@ def describe(e) -> tuple[str, str]:
                                f"L₀ = {e.get('free_length_mm', 0):g} mm，预载 {e.get('preload_n', 0):g} N")
     if e["type"] == "force":
         return T("力"), (T("{} {}：Fx = {}，Fy = {}，Fz = {} N").format(e["body"], _fmt(e["point_mm"]), e["fx_n"], e["fy_n"], e["fz_n"])
-                         + (T("，随零件转") if e.get("frame") == "body" else ""))
+                         + _follow_txt(e))
     if e["type"] == "bushing":
         k = e.get("stiffness_n_per_mm", [0, 0, 0])
         kr = e.get("rot_stiffness_n_m_per_deg", [0, 0, 0])
@@ -508,7 +532,7 @@ def describe(e) -> tuple[str, str]:
             e.get("preload_n_m", 0))
     if e["type"] == "torque":
         return T("力矩"), (T("{}：Tx = {}，Ty = {}，Tz = {} N·m").format(e["body"], e["tx_n_m"], e["ty_n_m"], e["tz_n_m"])
-                          + (T("，随零件转") if e.get("frame") == "body" else ""))
+                          + _follow_txt(e))
     if e["type"] == "contact":
         c = e["contact"]
         return T("接触"), (f"{e['geometries'][0]['body']} ↔ {e['geometries'][1]['body']}，k = {c['stiffness_n_per_mm']:g}，"
@@ -571,8 +595,11 @@ def edit_object(obj) -> bool:
         obj.FreeLength, obj.Preload = e["free_length_mm"], e["preload_n"]
     elif obj.ElementType in ("force", "torque"):
         d = obj.Direction
+        a["part"] = obj.PartI.Name if obj.PartI is not None else None
+        ref = getattr(obj, "RefPart", None)
         dlg = ForceDialog(parent, obj.ElementId, a, [d.x, d.y, d.z], t_end, _variables(obj), obj.Magnitude, obj.ElementType,
-                          getattr(obj, "BodyFixed", False))
+                          getattr(obj, "BodyFixed", False), assembly_parts(study.Assembly if study is not None else None),
+                          ref.Name if ref is not None else None)
         if not dlg.exec() or not dlg.result_element:
             return True
         e = dlg.result_element
@@ -581,6 +608,8 @@ def edit_object(obj) -> bool:
         obj.Document.openTransaction(T("改力矩") if obj.ElementType == "torque" else T("改力"))
         obj.Direction, obj.Magnitude = App.Vector(*direction), mag
         obj.BodyFixed = e["frame"] == "body"
+        if hasattr(obj, "RefPart"):
+            obj.RefPart = obj.Document.getObject(e["ref_part"]) if e.get("ref_part") else None
     elif obj.ElementType == "bushing":
         vals = {key: list(getattr(obj, prop)) for prop, key in MD.BUSHING_KEYS}
         at = {"name": b["name"], "body": "", "point_mm": list(pi)}

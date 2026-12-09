@@ -5696,11 +5696,8 @@
 "加力矩…": "Add torque…",
 "加力矩": "Add torque",
 "改力矩": "Edit torque",
-"坐标系": "Frame",
 "{}：Tx = {}，Ty = {}，Tz = {} N·m": "{}: Tx = {}, Ty = {}, Tz = {} N·m",
-"不勾：方向在地面系里不变；勾上：方向跟着零件一起转（上面填的是装配好时的方向）": "Unchecked: the direction stays fixed in the ground frame; checked: it turns with the part (enter the direction as assembled)",
 "大小 N·m（数或函数）": "Magnitude N·m (number or function)",
-"方向随零件转": "Direction rotates with the part",
 "转轴方向 x y z（右手定则）": "Axis direction x y z (right-hand rule)",
 "，随零件转": ", rotates with the part",
 "扭簧": "Torsion spring",
@@ -5962,5 +5959,12 @@
 "导入的曲线 {}：随时间取值": "Imported curve {}: value over time",
 "；导入的曲线：{}（写成 SPLINE(名, x)）": "; imported curves: {} (write SPLINE(name, x))",
 "曲线建不起来：": "The curve cannot be built: ",
-"每个运动副作用在零件上的约束反力（红色箭头）和反力矩（紫色双头箭头，右手定则），长短按全程最大值定比例": "Constraint reaction force (red arrow) and reaction torque (purple double-headed arrow, right-hand rule) of each joint on its part, scaled to the largest value over the run"
+"每个运动副作用在零件上的约束反力（红色箭头）和反力矩（紫色双头箭头，右手定则），长短按全程最大值定比例": "Constraint reaction force (red arrow) and reaction torque (purple double-headed arrow, right-hand rule) of each joint on its part, scaled to the largest value over the run",
+"力的方向跟着这个零件转（空 = 按“方向随零件转”）": "The force direction rotates with this part (empty = use \"Direction rotates with the part\")",
+"力的方向跟着谁转：上面填的是装配好时的方向；选别的零件时，方向跟着那个零件转（例：转盘上滑块受的径向力跟着转盘转）": "What the force direction rotates with: the direction above is the one in the assembled position; pick another part and the direction turns with that part (e.g. a radial force on a slider riding on a turntable)",
+"受力零件（跟着它转）": "The loaded part (rotates with it)",
+"地面（方向不变）": "Ground (fixed direction)",
+"方向跟着谁转": "Direction rotates with",
+"零件 {}（跟着它转）": "Part {} (rotates with it)",
+"，方向跟着 {} 转": ", direction rotates with {}"
 }

@@ -764,7 +764,8 @@ class System:
                 if b < 0:
                     continue
                 A = A_of(self.rp(q, b)[1])
-                Fw = A @ vec if f["frame"] == "body" else vec
+                ref = f.get("ref", b if f["frame"] == "body" else -1)
+                Fw = (A if ref == b else A_of(self.rp(q, ref)[1])) @ vec if ref >= 0 else vec
                 F[b] += Fw
                 N[b] += _cross(A @ f["s"], Fw)
             elif kind == "torque":
@@ -772,7 +773,8 @@ class System:
                 b = f["body"]
                 if b < 0:
                     continue
-                N[b] += A_of(self.rp(q, b)[1]) @ vec if f["frame"] == "body" else vec
+                ref = f.get("ref", b if f["frame"] == "body" else -1)
+                N[b] += A_of(self.rp(q, ref)[1]) @ vec if ref >= 0 else vec
             elif kind == "spring":
                 pi_, vi_ = self._pv(q, qd, f["i"], f["s_i"])
                 pj_, vj_ = self._pv(q, qd, f["j"], f["s_j"])
