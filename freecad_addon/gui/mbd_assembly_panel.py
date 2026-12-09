@@ -296,13 +296,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         l2.addLayout(row)
         self.run_btn = QtWidgets.QPushButton("计算")
         self.run_btn.setEnabled(False)
+        self.check_btn = QtWidgets.QPushButton("检查模型")
+        self.check_btn.setToolTip("计算前检查（对标 Adams Model Verify）：自由度、冗余约束、没连到机架的零件、"
+                                  "质量和惯量；点列表里的一条，模型树里选中涉及的零件或运动副")
+        self.check_btn.setEnabled(False)
         row = FlowLayout()                                  # 计算中：三维里边算边动（对标 Adams 2.2）
         self.pause_btn = QtWidgets.QPushButton("暂停")
         self.pause_btn.setToolTip("计算中暂停 / 继续：机构停在当前时刻，可以转动视图看")
         self.stop_btn = QtWidgets.QPushButton("停止")
         self.stop_btn.setToolTip("停在下一个输出点，已算的部分照常出结果，标“没算完”")
         self.live_label = QtWidgets.QLabel("")
-        for x in (self.run_btn, self.pause_btn, self.stop_btn):
+        for x in (self.check_btn, self.run_btn, self.pause_btn, self.stop_btn):
             row.addWidget(x)
         l2.addLayout(row)
         self.live_label.setWordWrap(True)
@@ -442,6 +446,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.part_props.clicked.connect(lambda *_: self._part_props())
         self.del_elem.clicked.connect(lambda *_: self._delete_element())
         self.run_btn.clicked.connect(lambda *_: self.compute())
+        self.check_btn.clicked.connect(lambda *_: self.check_model())
         self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
         self.stop_btn.clicked.connect(lambda *_: self.request_stop())
         self.live_timer = QtCore.QTimer(self)
@@ -617,7 +622,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drives.setRowCount(0)
         self.flexparts.setRowCount(0)
         self.build_btn.setEnabled(False)
-        self.run_btn.setEnabled(True)
+        self._enable_run(True)
         self.report_btn.setEnabled(False)
         self._set_anim(False)
         self.status.setText(f"已打开模型文件 {model.get('name', '')}：{len(model.get('bodies', []))} 个构件、"
@@ -818,7 +823,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.model, msgs = ST.make_model(self.assembly, [], {"type": "dynamic", "end_time_s": 1.0})
         except AssemblyError as exc:
             self.model = None
-            self.run_btn.setEnabled(False)
+            self._enable_run(False)
             self.status.setText("还不能计算：\n" + "\n".join(f"· {p}" for p in exc.problems))
             return False
         joints = [j for j in self.model["joints"] if j["type"] in ("revolute", "translational", "cylindrical")]
@@ -845,7 +850,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drives.resizeColumnsToContents()
         self._fill_couplers()
         self._fill_flexparts()
-        self.run_btn.setEnabled(True)
+        self._enable_run(True)
         # 0.7.6 本机验查出：几条消息拼成一整句再翻，含“；”的齿轮消息被“；”拆开、对不上表，英文界面留半截中文。逐条先翻再拼
         self.status.setText(T(f"装配体有 {len(self.model['bodies'])} 个运动零件、{len(self.model['joints'])} 个运动副。")
                             + "".join(" " + T(m) for m in msgs) + T(" 设好驱动和分析后点“计算”。"))
@@ -1429,6 +1434,104 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 out[self.flexparts.item(i, 0).text()] = {"material": mid}
         return out
 
+    def _enable_run(self, on: bool) -> None:
+        self.run_btn.setEnabled(on)
+        self.check_btn.setEnabled(on)
+
+    def _current_model(self):
+        """按窗口里现在的设置建求解用的模型（与“计算”同一条路）；返回 (model, base_dir, 柔性设置)"""
+        import copy
+
+        if self.model_file is not None:
+            _drives, an = self.settings()
+            model = copy.deepcopy(self.model_file)
+            model["analysis"] = {**(model.get("analysis") or {}), **an}
+            for k in ("integrator", "rtol", "atol", "max_step_s"):      # 窗口里空着 = 用缺省
+                if k not in an:
+                    model["analysis"].pop(k, None)
+            return model, self.model_dir, {}
+        drives, an = self.settings()
+        flex = self.flex_settings()
+        effs = self.coupler_settings()
+        self.restore()
+        self._sync_elements()
+        model, _ = ST.make_model(self.assembly, drives, an, meshes=[], elements=self.elements,
+                                 gravity_mm_s2=self.gravity_setting())
+        for c in model.get("couplers", []):
+            c.update(effs.get(c["id"], {}))
+        gone = ST.apply_frictions(model, self.frictions)
+        if gone:
+            raise ValueError(T("这些运动副设了摩擦，但装配体里已经没有了（或不是转动副、移动副）：{}。"
+                               "在驱动表里重新设").format("、".join(gone)))
+        return model, None, flex
+
+    def check_model(self, show: bool = True) -> dict | None:
+        """计算前检查模型（对标 Adams 1.18 Model Verify；wenquest-cad 细则-0.7.6 第九节第 1 项）。
+        结果列在对话框里，点一条选中模型树里涉及的零件、运动副；返回检查结果（界面测试和服务器实测用）"""
+        from analysis.mbd.assembly import AssemblyError
+        from analysis.mbd.dae import verify as VF
+
+        if self.busy or (self.assembly is None and self.model_file is None):
+            return None
+        try:
+            model, base, _flex = self._current_model()
+        except (ValueError, AssemblyError) as exc:
+            res = {"ok": False, "items": [{"level": "error", "text": str(exc), "bodies": [], "joints": []}]}
+            model = None
+        else:
+            res = VF.check_model(model, base)
+        self.check_result = res
+        n_err = sum(i["level"] == "error" for i in res["items"])
+        n_warn = sum(i["level"] == "warning" for i in res["items"])
+        head = (T("检查模型没有发现问题") if not n_err and not n_warn
+                else T("检查模型发现 {} 个错误、{} 个警告").format(n_err, n_warn))
+        if "dof" in res:
+            head += T("；自由度 {}（驱动 {} 个，剩下 {}），冗余约束 {} 条").format(
+                res["dof"], res["drives"], res["free_dof"], res["redundant"])
+        self.status.setText(head)
+        if show:
+            self._show_check(head, res, model)
+        return res
+
+    def _show_check(self, head, res, model):
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle(T("检查模型"))
+        lay = QtWidgets.QVBoxLayout(dlg)
+        lab = QtWidgets.QLabel(head)
+        lab.setWordWrap(True)
+        lay.addWidget(lab)
+        lst = QtWidgets.QListWidget()
+        lst.setWordWrap(True)
+        tag = {"error": T("错误"), "warning": T("警告"), "info": T("信息")}
+        for it in res["items"]:
+            w = QtWidgets.QListWidgetItem(f"[{tag[it['level']]}] {T(it['text'])}")
+            w.setData(QtCore.Qt.UserRole, it)
+            lst.addItem(w)
+        lst.itemClicked.connect(lambda w: self.select_refs(model, w.data(QtCore.Qt.UserRole)))
+        lay.addWidget(lst)
+        btn = QtWidgets.QPushButton(T("关闭"))
+        btn.clicked.connect(dlg.close)
+        lay.addWidget(btn)
+        dlg.resize(560, 360)
+        self.check_dialog = dlg
+        dlg.show()
+
+    def select_refs(self, model, item) -> list:
+        """检查结果里的一条 → 模型树里选中涉及的零件、运动副（力元对象按 ElementId，FreeCAD 关节按名字或标签）"""
+        import FreeCADGui as Gui
+
+        objs = []
+        if model is not None and self.doc is not None:
+            bo = ST.body_objects(model, self.doc)
+            objs += [bo[b] for b in item.get("bodies", []) if b in bo]
+            for jid in item.get("joints", []):
+                objs += [o for o in self.doc.Objects
+                         if getattr(o, "ElementId", None) == jid or o.Name == jid or o.Label == jid]
+        Gui.Selection.clearSelection()
+        for o in objs:
+            Gui.Selection.addSelection(o)
+        return objs
+
     def compute(self) -> bool:
         if self.busy or (self.assembly is None and self.model_file is None):
             return False
@@ -1465,7 +1568,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             App.Console.PrintWarning(f"问渠动力学：设置没存进文档：{exc}\n")
         self.restore()
         self.busy = True
-        self.run_btn.setEnabled(False)
+        self._enable_run(False)
         self.status.setText("正在缩减柔性零件、计算 …" if flex else "正在计算 …")
         self.scale = scale
         objs = ST.body_objects(model, self.doc)
@@ -1526,7 +1629,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.status.setText(str(exc))
             return False
         self.busy = True
-        self.run_btn.setEnabled(False)
+        self._enable_run(False)
         self.status.setText("正在计算 …")
         base = self.model_dir
 
@@ -1602,7 +1705,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
     def _done(self, out):
         self.busy = False
         self._end_live()
-        self.run_btn.setEnabled(True)
+        self._enable_run(True)
         if not out["ok"]:
             self.status.setText(T("没有算出：") + T("；").join(T(m) for m in out["messages"]))
             return

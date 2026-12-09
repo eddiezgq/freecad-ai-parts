@@ -1543,3 +1543,49 @@ def test_ui_constant_velocity_joint_equal_speeds_and_torque(gui):
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_ui_verify_model_before_solving(gui):
+    """计算前“检查模型”（wenquest-cad 细则-0.7.6 第九节第 1 项，对标 Adams 1.18）：两根钢轴各用转动副装在机架上、
+    夹角 30°，再用恒速副连起来——手算 Grübler 12 − 5 − 5 − 4 = −2，实际自由度 1 → 冗余 3 条（恒速副里的球铰三行
+    与两个转动副重复）；加驱动后剩 0。对话框列出结果，点冗余那条在模型树里选中涉及的对象"""
+    import FreeCAD as App
+    import FreeCADGui as Gui
+    from PySide import QtWidgets
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc, _asm, _s1, _s2, ax2 = _cardan_doc("verify", 30.0)
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        assert panel.check_btn.isEnabled()
+        r0 = panel.check_model(show=False)
+        assert (r0["dof"], r0["drives"], r0["redundant"]) == (2, 0, 0), r0
+        assert panel.add_element({"id": "CV1", "type": "joint", "joint_type": "constant_velocity", "part_i": "ShaftIn",
+                                  "part_j": "ShaftOut", "point_mm": [0, 0, 0], "axis_i": [1, 0, 0],
+                                  "axis_j": [ax2.x, ax2.y, ax2.z]})
+        bodies = {b["id"]: b.get("source", "") for b in panel.model["bodies"]}
+        drive = next(j["id"] for j in panel.model["joints"] if j["type"] == "revolute" and "ShaftIn" in bodies.get(j["body_j"], ""))
+        assert panel.set_drive(drive, "speed", 60)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        r = panel.check_model()
+        assert r["ok"] and (r["dof"], r["grubler"], r["redundant"], r["free_dof"]) == (1, -2, 3, 0), r
+        assert "自由度 1" in panel.status.text()
+        lst = panel.check_dialog.findChild(QtWidgets.QListWidget)
+        assert lst.count() == len(r["items"]) >= 2
+        warn = next(i for i in r["items"] if i["level"] == "warning")
+        objs = panel.select_refs(_model_for(panel), warn)
+        assert objs and {o.Name for o in Gui.Selection.getSelection()} == {o.Name for o in objs}
+        out = next(b for b, s in bodies.items() if "ShaftOut" in s)
+        objs = panel.select_refs(_model_for(panel), {"bodies": [out], "joints": []})
+        assert [o.Name for o in objs] == ["ShaftOut"]
+        panel.check_dialog.close()
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+def _model_for(panel):
+    """面板“检查模型”用的同一个模型"""
+    return panel._current_model()[0]
