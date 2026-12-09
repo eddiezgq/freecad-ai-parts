@@ -633,7 +633,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
-                                 safety.local_quality_item(stats.get("local_quality"))) if x] + temp_items
+                                 safety.local_quality_item(stats.get("local_quality")),
+                                 safety.ill_conditioning_item(mats)) if x] + temp_items
             linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
             if linear:
                 extra += [x for x in (safety.small_deformation_item(stats), _buckling_check(base, ccx, stats)) if x]

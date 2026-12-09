@@ -375,3 +375,24 @@ def local_quality_item(lq: dict | None) -> dict | None:
     more = f"；另有 {len(bad) - 1} 处，见 local_quality" if len(bad) > 1 else ""      # 整句一个模板，英文才翻得出
     return trust.item("局部网格质量", trust.UNKNOWN, f"{bad[0]}：这一处的结果可能不准，请在那里加密或修改几何（去掉细小面、尖角）{more}",
                       local_quality=lq)
+
+
+# ---- F1-5 补：病态（刚度比悬殊、近不可压缩）的算前提示（线索 #49） ----
+E_RATIO_MAX = 1e6
+NU_MAX = 0.49
+
+
+def ill_conditioning_item(mats: dict) -> dict | None:
+    """各实体材料的弹性模量最大比值 > 1e6 或泊松比 ≥ 0.49：未知（求解器能算，但结果对舍入误差敏感 / 体积锁定）"""
+    E = {k: m.get("elastic_modulus_mpa") for k, m in mats.items() if m.get("elastic_modulus_mpa")}
+    nu = {k: m.get("poisson_ratio") for k, m in mats.items() if m.get("poisson_ratio") is not None}
+    if len(E) > 1 and max(E.values()) / min(E.values()) > E_RATIO_MAX:
+        hi, lo = max(E, key=E.get), min(E, key=E.get)
+        return trust.item("病态", trust.UNKNOWN,
+                          f"实体 {hi} 与 {lo} 的弹性模量相差 {E[hi] / E[lo]:.3g} 倍（> 1e6）：刚度矩阵病态，结果对舍入误差敏感；"
+                          "要表示刚性零件请用刚体约束，不要放大弹性模量", e_ratio=E[hi] / E[lo])
+    bad = [k for k, v in nu.items() if v >= NU_MAX]
+    if bad:
+        return trust.item("病态", trust.UNKNOWN,
+                          f"实体 {bad[0]} 的泊松比 {nu[bad[0]]:.3g} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小", poisson_ratio=nu[bad[0]])
+    return None
