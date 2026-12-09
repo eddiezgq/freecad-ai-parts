@@ -1,0 +1,189 @@
+{
+  "why": "一个螺钉穿过本体拧进孔网（screw）要写螺纹（ADR-0207）",
+  "instance": {
+    "id": "fixture_element.fap-generated.adjustable-stop-m12-test",
+    "category": "fixture_element",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "ADJ-STOP-M12-test",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "element_kind": {
+        "value": "stop",
+        "source": {
+          "formula": "测试：可调挡块"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "material": {
+        "value": "steel",
+        "source": {
+          "formula": "人选的材料"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "length_mm": {
+        "value": 41.6,
+        "source": {
+          "formula": "测试：六角对角宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 41.6,
+        "source": {
+          "formula": "测试：六角对角宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "height_mm": {
+        "value": 60.0,
+        "source": {
+          "formula": "测试：本体高"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "body_height_mm": {
+        "value": 60.0,
+        "source": {
+          "formula": "测试：本体高"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "body_across_flats_mm": {
+        "value": 36.0,
+        "source": {
+          "formula": "测试：六角对边宽"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "stop_screw_thread": {
+        "value": "M12",
+        "source": {
+          "formula": "测试：顶丝"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "stop_screw_length_mm": {
+        "value": 100.0,
+        "source": {
+          "formula": "测试：顶丝长"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "stop_screw_heights_mm": {
+        "value": [
+          32.0,
+          40.0,
+          50.0
+        ],
+        "source": {
+          "formula": "测试：顶丝孔高度"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    },
+    "ports": [
+      {
+        "id": "mount",
+        "type": "mechanical.grid_hole",
+        "dir": "bidir",
+        "motion": "stationary",
+        "frame": {
+          "origin_mm": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "spec": {
+          "role": {
+            "value": "mount",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "positions_mm": [
+            [
+              0,
+              0
+            ]
+          ],
+          "mount_kind": {
+            "value": "screw",
+            "source": {
+              "formula": "测试：一个螺钉穿过本体拧进孔网"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 3.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 124.0,
+            "source": {
+              "formula": "= 孔心距 + 板宽（两端各伸出半个板宽）"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 24.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    }
+  }
+}
