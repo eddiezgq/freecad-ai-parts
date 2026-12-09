@@ -16,6 +16,8 @@ TEMPLATES = [
     ("STEP(time, 0.2, 0, 0.25, 100) - STEP(time, 0.5, 0, 0.55, 100)", "脉冲：0.2–0.55 s 之间为 100，两端平滑"),
     ("STEP(time, 0.5, 0, 0.501, 100)", "近似阶跃：0.5 s 处 1 ms 内从 0 升到 100"),
     ("STEP({m}, 0, -200, 5, 0)", "随测量量变：测量值 5 以上为 0，降到 0 时平滑升到 −200（如冲头接触工件）"),
+    ("IF(time - 0.5, 100, 100, 0)", "开关（IF）：0.5 s 之前为 100，之后为 0——按第一个式子的正负（负、零、正）取后面三个之一"),
+    ("IF({m} - 5, -200, 0, 0)", "开关随测量量（IF）：测量值小于 5 时为 −200，否则为 0"),
 ]
 
 
@@ -39,7 +41,7 @@ class FunctionEditor(QtWidgets.QDialog):
                 continue
             self.tpl.addItem(T(label), src.replace("{m}", self.variables[0] if self.variables else ""))
         info = QtWidgets.QLabel(T("可用：time（s）、") + ("、".join(self.variables) + T("（测量量）、") if self.variables else "")
-                                + "sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT、pi")
+                                + "sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT IF、pi")
         info.setWordWrap(True)
         self.check = QtWidgets.QLabel("")
         self.check.setWordWrap(True)

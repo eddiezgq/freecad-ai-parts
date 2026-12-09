@@ -41,7 +41,6 @@
 "西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、孔底暂停（CYCLE82）：参数按手册核对之前不出程序，关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）": "Siemens drilling cycles for chip breaking (CYCLE83 VARI=0) and dwell (CYCLE82) are not written yet: no program until the parameters are checked against the manual. Turn off drilling cycles in the post (chip breaking is then expanded with G01), or turn off chip breaking and dwell in FreeCAD (book 12-④)",
 "{}{} 的圆弧写法还没做（ADR-0180），请关掉 arcs": "{}{} arc output is not done yet (ADR-0180); switch off arcs",
 "圆弧 {} 前没有 CC 或起点": "Arc {} has no CC or start point before it",
-"sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT、pi": "sin cos tan exp log sqrt abs sign min max atan2, STEP STEP5 HAVSIN IMPACT, pi",
 "{} {}：Fx = {}，Fy = {}，Fz = {} N": "{} {}: Fx = {}, Fy = {}, Fz = {} N",
 "{} ↔ {}，k = {} N/mm，c = {}，L₀ = {} mm，预载 {} N": "{} ↔ {}, k = {} N/mm, c = {}, L₀ = {} mm, preload {} N",
 "：t = 0 时 {}，t = {} s 时 {}": ": at t = 0 it is {}, at t = {} s it is {}",
@@ -5936,5 +5935,9 @@
 "检查模型没有发现问题": "Model verification found no problems",
 "计算前检查（对标 Adams Model Verify）：自由度、冗余约束、没连到机架的零件、质量和惯量；点列表里的一条，模型树里选中涉及的零件或运动副": "Check before solving (like Adams Model Verify): degrees of freedom, redundant constraints, parts not connected to ground, mass and inertia. Click an entry to select the parts or joints it concerns in the model tree",
 "错误": "Error",
-"；自由度 {}（驱动 {} 个，剩下 {}），冗余约束 {} 条": "; {} degrees of freedom ({} motions, {} remaining), {} redundant constraints"
+"；自由度 {}（驱动 {} 个，剩下 {}），冗余约束 {} 条": "; {} degrees of freedom ({} motions, {} remaining), {} redundant constraints",
+"sin cos tan exp log sqrt abs sign min max atan2、STEP STEP5 HAVSIN IMPACT IF、pi": "sin cos tan exp log sqrt abs sign min max atan2, STEP STEP5 HAVSIN IMPACT IF, pi",
+"开关（IF）：0.5 s 之前为 100，之后为 0——按第一个式子的正负（负、零、正）取后面三个之一": "Switch (IF): 100 before 0.5 s, 0 after; picks one of the last three by the sign (negative, zero, positive) of the first expression",
+"开关随测量量（IF）：测量值小于 5 时为 −200，否则为 0": "Switch on a measure (IF): −200 while the measure is below 5, otherwise 0",
+"IF 写成 IF(x, 负时, 零时, 正时) 或 IF(x: 负时, 零时, 正时)": "Write IF as IF(x, if negative, if zero, if positive) or IF(x: if negative, if zero, if positive)"
 }
