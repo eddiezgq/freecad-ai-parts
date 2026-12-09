@@ -432,6 +432,22 @@ def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
     return stats, {"verdict": trust.verdict(items), "items": items}
 
 
+def _modal_notes(study: dict) -> list[str]:
+    """ADR-0208 F2-4：模态结果写明柱面支承的写法、有没有计入附加质量（线索 #51(2)(3)）"""
+    from analysis.fea import solve
+
+    notes = []
+    for s in study.get("supports") or []:
+        if s["type"] != "cyl_support":
+            continue
+        band = solve.bearing_band(s)
+        notes.append(f"柱面支承（面 {s['faces']}）按轴承写：只限轴承位中间宽 {band:g} mm 的一圈，轴可以在轴承里转一点角度"
+                     if band else f"柱面支承（面 {s['faces']}）限住整个面：相当于把轴夹死，频率偏高；当轴承用时写 band_mm: 1（缺省）")
+    if not any(ld["type"] == "mass" for ld in study.get("loads") or []):
+        notes.append("没有计入附加质量（带轮、齿轮、转子、电机等装在零件上的东西）：有这些时实际频率更低，用 mass 载荷加上")
+    return notes
+
+
 def _modal(inner: dict, ccx: str, n: int, prestress: bool, cache: dict) -> dict:
     from analysis.fea import solve
 
@@ -657,7 +673,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         elif st["type"] == "modal":                       # 算例里的模态都走多实体求解（支承类型齐全、可加预应力，ADR-0093 F5）
             mres, surface = run_modal(dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if keep_dir else inner, ccx, st,
                                       {} if keep_dir else cache)
-            ztr = {"items": [safety.zero_freq_item(int(mres.get("rigid_modes") or 0), chk)]}
+            ztr = {"items": [safety.zero_freq_item(int(mres.get("rigid_modes") or 0), chk)], "notes": _modal_notes(study)}
             ztr["verdict"] = trust.verdict(ztr["items"])
             res = {"id": st["id"], "type": "modal", **mres, "surface": _lists(surface), "trust": ztr}
             verdicts.append(ztr["verdict"])

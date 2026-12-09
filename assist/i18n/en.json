@@ -1354,7 +1354,7 @@
 "目标指标 {} 不在 metrics 里": "Objective metric {} is not in metrics",
 "直径": "Diameter",
 "直径 Ø{}": "Diameter Ø{}",
-"直接法估计要 {} MB，超过本机可用内存 {} MB 的九成，改用迭代法（预条件共轭梯度，估计 {} MB；与直接法的结果一致性有测试）": "The direct solver is estimated to need {} MB, more than 90 % of the {} MB available; switched to the iterative solver (preconditioned conjugate gradient, estimated {} MB; agreement with the direct solver is tested)",
+"直接法估计要 {} MB，超过本机可用内存 {} MB 的九成，改用迭代法（ITERATIVE SCALING，对角缩放预条件共轭梯度，估计 {} MB；应力与直接法差 < 1e-4 有测试）": "The direct solver is estimated to need {} MB, more than 90 % of the {} MB available, so the iterative solver is used (ITERATIVE SCALING, diagonally scaled preconditioned conjugate gradient, estimated {} MB; stresses agree with the direct solver within 1e-4, tested)",
 "直线": "straight",
 "直线轴冗余或共线，逆解不唯一": "Linear axes are redundant or collinear; the inverse is not unique",
 "相邻两段都不比轴承位粗": "Neither neighbouring segment is larger than the bearing seat",
@@ -6003,5 +6003,8 @@
 "前三层越加密越大；想加第 4 层再判，没算成（{}）：不能断定是奇异点还是网格不够细": "The first three levels keep growing; a 4th level to decide could not be computed ({}): cannot tell whether this is a singularity or the mesh is still too coarse",
 "加密 {} 层仍在长，但附近没有凹棱或线载荷：多半是网格还不够细（不是奇异点），再加密网格": "Still growing after {} levels, but there is no concave edge or line load nearby: most likely the mesh is still too coarse (not a singularity); refine further",
 "加密 {} 层仍越加密越大：检查点离凹棱（没倒圆的内角）{} mm，是应力奇异点，这一点的应力不能当设计依据——倒圆后再算，或只看离开它的应力": "Still growing after {} levels: the check point is {} mm from a concave edge (an unfilleted inner corner), a stress singularity; the stress there cannot be used for design. Add a fillet and run again, or read stresses away from it",
-"零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，不要读那里的应力；离它近的结果也可能偏": "The part has {} unfilleted concave edges outside the convergence-check refinement zone (e.g. {}): stresses there are theoretically infinite, do not read them; nearby results may also be affected"
+"零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，不要读那里的应力；离它近的结果也可能偏": "The part has {} unfilleted concave edges outside the convergence-check refinement zone (e.g. {}): stresses there are theoretically infinite, do not read them; nearby results may also be affected",
+"柱面支承（面 {}）按轴承写：只限轴承位中间宽 {} mm 的一圈，轴可以在轴承里转一点角度": "Cylindrical support (faces {}) modelled as a bearing: only a ring {} mm wide in the middle of the bearing seat is constrained, so the shaft can tilt slightly in the bearing",
+"柱面支承（面 {}）限住整个面：相当于把轴夹死，频率偏高；当轴承用时写 band_mm: 1（缺省）": "Cylindrical support (faces {}) constrains the whole face: this clamps the shaft and overstates frequencies; for a bearing use band_mm: 1 (the default)",
+"没有计入附加质量（带轮、齿轮、转子、电机等装在零件上的东西）：有这些时实际频率更低，用 mass 载荷加上": "No added mass is included (pulleys, gears, rotors, motors mounted on the part): with them the real frequencies are lower; add them as mass loads"
 }

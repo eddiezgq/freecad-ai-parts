@@ -491,7 +491,7 @@ def von_mises(s):
 
 
 SOLVER = os.environ.get("FAP_CCX_SOLVER", "SPOOLES")
-ITERATIVE = "ITERATIVE CHOLESKY"
+ITERATIVE = "ITERATIVE SCALING"   # ADR-0208 F2-9：ITERATIVE CHOLESKY 停得早，应力误差可达千分之几（线索 #48）
 # 求解器内存估算（ADR-0093 补充十二第 5 步；CalculiX 2.21、二阶四面体，本机实测标定，见施工记录）：
 # 直接法 SPOOLES ≈ A·(节点数 / 1e4)^B MB；迭代法（预条件共轭梯度）≈ C + D·(节点数 / 1e4) MB
 MEM_SPOOLES = (206.0, 1.35)
@@ -536,12 +536,32 @@ def pick_solver(n_nodes: int, iterative_ok: bool, avail: float | None = None) ->
     ei = estimate_mb(ITERATIVE, n_nodes)
     if iterative_ok and ei <= MEM_SHARE * avail:
         return ITERATIVE, (f"直接法估计要 {es:.0f} MB，超过本机可用内存 {avail:.0f} MB 的九成，改用迭代法"
-                           f"（预条件共轭梯度，估计 {ei:.0f} MB；与直接法的结果一致性有测试）")
+                           f"（ITERATIVE SCALING，对角缩放预条件共轭梯度，估计 {ei:.0f} MB；应力与直接法差 < 1e-4 有测试）")
     need = ei if iterative_ok else es
     raise TooBig(f"{n_nodes} 个节点估计要 {need:.0f} MB 内存，本机可用 {avail:.0f} MB：请把网格尺寸调大，或换内存更大的机器")
 SUPPORT_DOFS = {"radial": 1, "tangential": 2, "axial": 3}
 SUPPORTS = ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "point_spring")
 BODY_LOADS = ("gravity", "centrifugal", "temperature")
+
+
+def _mean_edge(tris, P) -> float:
+    """面三角形（角点前三列）的平均边长 mm"""
+    T = np.asarray(tris)[:, :3]
+    if not len(T):
+        return math.inf
+    X = np.array([[P[int(n)] for n in t] for t in T], float)
+    return float(np.mean(np.linalg.norm(X - np.roll(X, 1, axis=1), axis=2)))
+
+
+BEARING_BAND_MM = 1.0
+
+
+def bearing_band(l: dict) -> float | None:
+    """ADR-0208 F2-4：柱面支承不限切向（= 当轴承用）时，缺省只限轴承位中间宽 1 mm 的一圈（线索 #51：整个轴承位都限径向
+    相当于把轴夹死，LS-101 上轴一阶频率高 41 %）。显式写 band_mm: 0 仍是整个面"""
+    if "band_mm" in l:
+        return l["band_mm"]
+    return None if "tangential" in (l.get("dofs") or ["radial"]) else BEARING_BAND_MM
 
 
 def band_nodes(nodes, P, o, d, band_mm):
@@ -658,8 +678,9 @@ def _prep_body(gmsh, body, setup, tmp):
         if t == "cyl_support":
             o, d = _axis(l)
             dofs = sorted({SUPPORT_DOFS[k] for k in l.get("dofs") or ["radial"]})
-            nodes = band_nodes(nodes, P, o, d, l.get("band_mm"))
-            if l.get("band_mm") and 3 in dofs and len(dofs) > 1:
+            band = bearing_band(l)
+            nodes = band_nodes(nodes, P, o, d, band)
+            if band and 3 in dofs and len(dofs) > 1:
                 # 铰支的止推：轴向只限一个节点（只消除沿轴线的刚体移动）；整圈都限轴向会把截面夹住、不让它转角
                 n0 = min(nodes)
                 cyl.append((nodes - {n0}, o, d, [x for x in dofs if x != 3]))
@@ -953,6 +974,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             Ba, Bb = Bs[c["a_body"]], Bs[c["b_body"]]
             ta = np.concatenate([Ba["conn"][f] for f in c["a_faces"]])
             tb = np.concatenate([Bb["conn"][f] for f in c["b_faces"]])
+            if c["type"] == "bonded" and _mean_edge(tb, Bb["P"]) < _mean_edge(ta, Ba["P"]):
+                # ADR-0208 F2-3：绑定的从面取网格细的一侧（粗的作从面，细侧节点不受约束，交界应力可错 2.6 倍；线索 #50）
+                Ba, Bb, ta, tb = Bb, Ba, tb, ta
+                c["slave_side"] = "b"
             sb = _element_faces(Bb["ccx"], Bb["eid0"], tb)
             w.write(f"*SURFACE, NAME=M{k}, TYPE=ELEMENT\n" + "".join(f"{e},S{f}\n" for e, f in sb))
             if c["type"] == "bonded":
