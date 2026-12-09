@@ -1,6 +1,6 @@
 {
+"Y 轴 {} 斜装（与机床 Y 成 {}°，偏向 {}）：分度 + Y 轴铣的程序按直角坐标写 Y，整机仿真按斜轴算行程；数控系统要开斜轴控制（FANUC 斜轴控制、西门子 TRAANG、三菱斜轴控制），角度设 {}°，没开的机床不能直接用这个程序（ADR-0200）": "Y axis {} is inclined ({}° from machine Y, leaning toward {}): the indexed + Y-axis milling program writes Y in Cartesian coordinates and the machine simulation checks travel on the inclined axis; the control must have angular axis control on (FANUC angular axis control, Siemens TRAANG, Mitsubishi inclined axis control) with the angle set to {}°; do not run this program on a machine without it (ADR-0200)",
 "两个刀架：下刀架没有沿机床 Y 的轴（机床文件里干副主轴的通道没写 Y 轴），背面分度 + Y 轴铣不出（ADR-0197）": "Two turrets: the lower turret has no axis along machine Y (the sub-spindle channel in the machine file lists no Y axis); back-side indexed + Y-axis milling is not output (ADR-0197)",
-"下刀架的 Y 轴 {} 不正沿机床 Y（斜装 Y 轴还没做），背面的动力刀工序做不了（ADR-0197）": "The lower turret's Y axis {} is not along machine Y (inclined Y axes are not done yet); back-side live-tool operations cannot be done (ADR-0197)",
 "下刀架分度 + Y 轴铣（ADR-0197）：Y 按机床文件里下刀架 Y 轴的朝向换算，首件空运行核对 Y 向偏置的方向": "Lower-turret indexed + Y-axis milling (ADR-0197): Y is converted by the lower turret's Y-axis direction in the machine file; check the direction of the Y offset in a dry run of the first part",
 "LL {} 调的局部子程序没有定义（§16.3.1）": "LL {} calls a local subroutine that is not defined (§16.3.1)",
 "发格子程序只认问渠写的 %L OPk / LL OPk：{}": "Fagor subroutines: only the %L OPk / LL OPk form written by WenQuest CAM is accepted: {}",
