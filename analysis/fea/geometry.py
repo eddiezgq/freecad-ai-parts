@@ -136,3 +136,83 @@ def faces(step_path, size_hint=None, with_mesh=False):
                  "solids": len(gmsh.model.getEntities(3)), "edge_list": edges, "vertex_list": verts,
                  "geometry_kind": geo_kind}
     return (out, solid, meshes) if with_mesh else (out, solid)
+
+
+CONCAVE_DOT = 0.1          # ADR-0208：t₁·n₂ > 0.1（两面夹角约 > 186°）算凹棱；相切的圆角过渡（≈ 0）不算
+
+
+def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
+    """实体上的凹棱（两面夹角 > 180°，没倒圆的内角）：理论上的应力奇异线（ADR-0208，线索 #58(2)）。
+    判据：棱上取点 p，面 1 上垂直于棱、指向面 1 内部的切向 t₁，面 2 的外法向 n₂；t₁·n₂ > 0 即面 1 伸到面 2 的外侧 = 凹。
+    返回 [{"id", "points": [[x, y, z], ...], "length_mm"}]"""
+    out = []
+    with _LOCK, tempfile.TemporaryDirectory() as tmp:
+        gmsh = _gmsh()
+        vols = load_step(gmsh, step_path, tmp)
+        vt = [t for _, t in vols]
+
+        def outward(f, p, sign_at):
+            """面 f 在棱上点 p 处的外法向；朝向在面内离棱一小段的 sign_at 处判（棱上另一块面会干扰 isInside）"""
+            n = np.array(gmsh.model.getNormal(f, gmsh.model.getParametrization(2, f, list(p))), float)
+            n /= max(np.linalg.norm(n), 1e-30)
+            m = np.array(gmsh.model.getNormal(f, gmsh.model.getParametrization(2, f, list(sign_at))), float)
+            eps = 1e-4 * max(1.0, np.linalg.norm(p))
+            inside = any(gmsh.model.isInside(3, v, list(sign_at + eps * m / max(np.linalg.norm(m), 1e-30))) for v in vt)
+            return -n if inside else n
+
+        def into_face(f, p, tan, n):
+            """面 f 上垂直于棱、指向面内部的切向：两个方向各走一小步，落在（剪裁后的）面上的那个"""
+            t = np.cross(tan, n)
+            t /= max(np.linalg.norm(t), 1e-30)
+            eps = 1e-3 * max(1.0, np.linalg.norm(p))
+            for s in (1, -1):
+                q = np.array(gmsh.model.getClosestPoint(2, f, list(p + s * eps * t))[0], float)
+                if gmsh.model.isInside(2, f, list(q)):
+                    return s * t
+            raise ValueError("取不到面内方向")
+
+        for _, e in gmsh.model.getEntities(1):
+            up, _ = gmsh.model.getAdjacencies(1, e)
+            fs = [int(f) for f in up]
+            if len(fs) != 2:
+                continue
+            lo, hi = gmsh.model.getParametrizationBounds(1, e)
+            pts, hits = [], 0
+            for k in range(samples):
+                u = lo[0] + (hi[0] - lo[0]) * (k + 1) / (samples + 1)
+                p = np.array(gmsh.model.getValue(1, e, [u]), float)
+                tan = np.array(gmsh.model.getDerivative(1, e, [u]), float)
+                tan /= max(np.linalg.norm(tan), 1e-30)
+                try:
+                    eps = 1e-3 * max(1.0, np.linalg.norm(p))
+                    nn = []
+                    for f in fs:
+                        uv = gmsh.model.getParametrization(2, f, list(p))
+                        nf = np.array(gmsh.model.getNormal(f, uv), float)
+                        tf = into_face(f, p, tan, nf)
+                        nn.append((tf, outward(f, p, np.array(gmsh.model.getClosestPoint(2, f, list(p + eps * tf))[0], float))))
+                    t1, n2 = nn[0][0], nn[1][1]
+                except Exception:  # noqa: BLE001, S112  个别退化的棱（缝合线、极点）取不到法向：跳过
+                    continue
+                pts.append([round(float(x), 4) for x in p])
+                if float(np.dot(t1, n2)) > CONCAVE_DOT:
+                    hits += 1
+            if pts and hits * 2 > len(pts):
+                out.append({"id": int(e), "points": pts, "length_mm": round(gmsh.model.occ.getMass(1, e), 4)})
+    return out
+
+
+def distance_to_edges(point, edges: list[dict]) -> float:
+    """点到凹棱采样点（及相邻采样点连线）的最近距离；没有凹棱时 inf"""
+    p = np.asarray(point, float)
+    best = math.inf
+    for e in edges:
+        P = np.asarray(e["points"], float)
+        for i in range(len(P)):
+            best = min(best, float(np.linalg.norm(P[i] - p)))
+            if i:
+                a, b = P[i - 1], P[i]
+                ab = b - a
+                t = float(np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-30), 0, 1))
+                best = min(best, float(np.linalg.norm(a + t * ab - p)))
+    return best

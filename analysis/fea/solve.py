@@ -55,6 +55,30 @@ def _ccx(ccx, tmp, limit):
 GMSH2CCX_TET10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
 
 
+def _smallest_face_hint(gmsh, size_mm) -> str:
+    """网格超限时点名把局部尺寸压得最小的那个面（小圆角、小孔，按曲率加密造成；ADR-0208，线索 #33）"""
+    ntags, xyz, _ = gmsh.model.mesh.getNodes()
+    pos = dict(zip(np.asarray(ntags, np.int64).tolist(), np.asarray(xyz, float).reshape(-1, 3)))
+    best = None
+    for _, f in gmsh.model.getEntities(2):
+        types, _g, en = gmsh.model.mesh.getElements(2, f)
+        if not len(types):
+            continue
+        nn = gmsh.model.mesh.getElementProperties(int(types[0]))[3]
+        tri = np.asarray(en[0], np.int64).reshape(-1, nn)[:, :3]
+        if not len(tri):
+            continue
+        P = np.array([[pos[int(n)] for n in t] for t in tri])
+        h = float(np.median(np.linalg.norm(P[:, 1] - P[:, 0], axis=1)))
+        if best is None or h < best[0]:
+            best = (h, f)
+    if best is None or best[0] > 0.5 * size_mm:
+        return ""
+    h, f = best
+    return (f"。局部尺寸最小的是面 {f}（{gmsh.model.getType(2, f)}，约 {h:.3g} mm，全局尺寸 {size_mm:.3g} mm）："
+            "多半是小圆角、小孔按曲率加密造成的——可以去掉这个特征、只看远处的应力，或把网格尺寸调大")
+
+
 def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30):
     """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs；
     balls：同样写法的一串小球（ADR-0184：夹具接触迭代只在各接触点、片附近加密，不加密整个面）"""
@@ -141,7 +165,7 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
     k = list(etypes).index(11)
     tets = np.asarray(enodes[k], np.int64).reshape(-1, 10)
     if len(tets) > max_elements:
-        raise TooBig(f"网格 {len(tets)} 个单元，超过上限 {max_elements}：请把网格尺寸调大")
+        raise TooBig(f"网格 {len(tets)} 个单元，超过上限 {max_elements}：请把网格尺寸调大" + _smallest_face_hint(gmsh, size_mm))
     ntags, xyz, _ = gmsh.model.mesh.getNodes()
     return np.asarray(ntags, np.int64), np.asarray(xyz, float).reshape(-1, 3), tets
 
