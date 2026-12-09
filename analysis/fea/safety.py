@@ -84,6 +84,12 @@ def _reset_gmsh() -> None:
             gmsh.finalize()
 
 
+def _mesh_failure(e: Exception) -> bool:
+    """是网格划不出（值得换细网格再试），还是别的原因（没有支承、求解失败：再试也一样）"""
+    t = str(e).lower()
+    return "mesh" in t or "网格" in t
+
+
 def rigid_check(inner: dict, ccx: str) -> dict:
     """返回 {"done": bool, "allowed_rigid": k, "free": [{"motion": [...], "residual": r}], "mechanisms": n, "note": ...}；
     载荷推得动零件时抛 ConstraintMissing。"""
@@ -92,11 +98,19 @@ def rigid_check(inner: dict, ccx: str) -> dict:
     lv = _check_setup(inner)
     if lv is None:
         return {"done": False, "note": "有接触或螺栓预紧：本版不做算前约束检测"}
-    try:
-        m = solve.solve_bodies(lv["bodies"], lv, ccx)[0]
-    except Exception as e:  # noqa: BLE001  没有支承（自由模态）、粗网格划不出（Gmsh 抛 Exception）、求解失败：不拦，交给正式计算
-        _reset_gmsh()
-        return {"done": False, "note": f"算前约束检测没有做成（{e}）"}
+    m = None
+    for fine in (False, True):            # 粗网格（对角线 / 10）在薄壁件上可能划不出：换正式计算的缺省尺寸再试一次
+        lv["rigid_check_fine"] = fine
+        try:
+            m = solve.solve_bodies(lv["bodies"], lv, ccx)[0]
+            break
+        except Exception as e:  # noqa: BLE001  没有支承（自由模态）、网格划不出（Gmsh 抛 Exception）、求解失败：不拦，交给正式计算
+            _reset_gmsh()
+            err = e
+            if not _mesh_failure(e):
+                break
+    if m is None:
+        return {"done": False, "note": f"算前约束检测没有做成（{err}）"}
     R = m["rigid_phi"]
     if R.shape[2] == 0:
         return {"done": True, "allowed_rigid": 0, "free": [], "mechanisms": 0}
