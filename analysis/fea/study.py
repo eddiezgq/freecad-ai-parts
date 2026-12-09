@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.common import materials
-from analysis.fea import trust
+from analysis.fea import safety, trust
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
@@ -507,6 +507,28 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
         raise StudyInvalid("壳、梁本版不做测点")
 
 
+SAFETY_SF_MAX = 1e4          # ADR-0201：安全系数大得离谱，多半载荷没加到零件上
+
+
+def _magnitude_item(stats: dict) -> dict | None:
+    sf = stats.get("safety_factor")
+    if sf is not None and sf > SAFETY_SF_MAX:
+        return trust.item("量级", trust.UNKNOWN,
+                          f"安全系数 {sf:.3g} 大得离谱：零件几乎不受力，请检查载荷位置、方向和数值（是否加在支承面上）", safety_factor=sf)
+    return None
+
+
+def _loads_on_fixed(study: dict) -> None:
+    """ADR-0201 F1-5：载荷加在全固定的面上没有意义（力直接进了支座），算前拒绝"""
+    fixed = {(x["body"], f) for x in study["supports"] if x["type"] == "fixed" for f in x.get("faces") or []}
+    for ld in study.get("loads", []):
+        if ld["type"] in ("temperature", "gravity", "centrifugal"):
+            continue
+        both = sorted(f for f in ld.get("faces") or [] if (ld["body"], f) in fixed)
+        if both:
+            raise StudyInvalid(f"载荷 {ld.get('id') or ld['type']} 加在固定面 {both} 上：力会直接进支座、零件不受力。请把载荷加到受力的面上")
+
+
 def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[str]]:
     """按算例计算。返回 (data, 局限说明)。抛 StudyInvalid / ValueError / RuntimeError / materials.MissingData。
     keep_dir：给了就把每个静力 / 模态步最终那次求解的 job.inp、job.frd 留在 keep_dir/<分析步 id>/（FreeCAD 原生后处理用）"""
@@ -528,9 +550,13 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         from analysis.fea import structural
 
         return structural.run(study, ccx, mats, keep_dir)
+    _loads_on_fixed(study)
     inner = _inner(study, mats)
     checks = study.get("checks") or {}
     steps, limits, verdicts, cache = [], [], [], {}
+    chk = safety.rigid_check(inner, ccx)              # 算前约束检测（ADR-0201 F1-5）：载荷推得动零件就拒算
+    if not chk.get("done"):
+        limits.append(chk["note"])
     for st in study["steps"]:
         t0 = time.time()
         if st["type"] in ("harmonic", "random", "transient"):
@@ -541,7 +567,10 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         elif st["type"] == "modal":                       # 算例里的模态都走多实体求解（支承类型齐全、可加预应力，ADR-0093 F5）
             mres, surface = run_modal(dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if keep_dir else inner, ccx, st,
                                       {} if keep_dir else cache)
-            res = {"id": st["id"], "type": "modal", **mres, "surface": _lists(surface)}
+            ztr = {"items": [safety.zero_freq_item(int(mres.get("rigid_modes") or 0), chk)]}
+            ztr["verdict"] = trust.verdict(ztr["items"])
+            res = {"id": st["id"], "type": "modal", **mres, "surface": _lists(surface), "trust": ztr}
+            verdicts.append(ztr["verdict"])
             limits += [x for x in LIMITS_MODAL if x not in limits]
         elif st["type"] == "buckling":
             res, tr = run_buckling(inner, ccx, int(st.get("n_modes", 3)))
@@ -560,6 +589,10 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if keep_dir:
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
+            extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats)) if x]
+            if extra:
+                tr["items"] += extra
+                tr["verdict"] = trust.verdict(tr["items"])
             res = {"id": st["id"], "type": "static", **stats, "trust": tr, "surface": _lists(surface)}
             if st.get("combination"):
                 res["combination"] = st["combination"]
