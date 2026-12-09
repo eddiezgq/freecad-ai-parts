@@ -157,6 +157,8 @@ When two joints move in a fixed ratio, you do not need tooth geometry: add one l
 
 After a run the status area has one line per coupler, e.g. "Coupler w: forward efficiency 0.479, back-drive efficiency -0.0635 — self-locking (the load cannot back-drive it)".
 
+FreeCAD gear joints in an assembly (fixed-axis trains): the mesh force is added to the bearing reactions of both shafts — tangential force = torque ÷ pitch radius, radial force = tangential force × tan(pressure angle), pushing the gears apart. Enter the pressure angle in the "Pressure angle °" column of the transmission table; empty means the standard 20° for spur gears, and it is saved in the file. The curves include each mesh's tangential and radial force.
+
 | Example (measured, WenQuest CAD 0.7) | Result |
 | --- | --- |
 | Two gear stages, efficiency 0.97 each | Input drive torque 60 N·m lossless, 63.77 N·m with losses = 60 ÷ (0.97 × 0.97) |

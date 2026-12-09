@@ -298,6 +298,8 @@ def curves(data) -> dict:
         out[f"力元 {fid} 力大小（N）"] = ("N", [math.sqrt(sum(x * x for x in v)) for v in f["force_n"]])
     for cid, g in (data.get("gear_meshes") or {}).items():
         out[f"齿轮 {cid} 啮合切向力（N）"] = ("N", g["tangential_n"])
+        if g.get("radial_n"):                                   # 0.7.6 第十节：径向力 = 切向力 × tan 压力角
+            out[f"齿轮 {cid} 啮合径向力（N）"] = ("N", g["radial_n"])
     if data.get("energy"):
         out["动能（J）"] = ("J", data["energy"]["kinetic_j"])
     return out

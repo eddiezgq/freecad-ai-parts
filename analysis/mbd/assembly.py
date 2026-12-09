@@ -272,12 +272,17 @@ def _on_ground(jt) -> bool:
     return "ground" in (jt["body_i"], jt["body_j"])
 
 
-def mesh_forces(model: dict, data: dict, meshes: list) -> list[str]:
+PRESSURE_ANGLE_DEG = 20.0          # 标准压力角（GB/T 1356、ISO 53）；FreeCAD 齿轮关节里没有压力角，在面板传动表里填
+
+
+def mesh_forces(model: dict, data: dict, meshes: list, pressure_angles: dict | None = None) -> list[str]:
     """齿轮啮合力（0.7.1，对标 Adams 齿轮副：反力作用在啮合点、由轴承承受）。传动比约束只传转矩，这里按节圆半径换成
     啮合点的切向力：作用在 A 上的力矩 = τ_A，F_A = τ_A / r_A 沿 z × u（u 从 A 中心指向 B 中心），F_B = −τ_B / r_B 同方向；
-    无损时 F_A = −F_B。轴承反力补上 −F（和它对轴承中心力矩的径向部分）。只算轴线固定在机架上的齿轮（定轴轮系）；
-    轴线在动的（行星轮系）不补，返回消息说明。只算切向力，径向力（压力角）没算——FreeCAD 齿轮关节里没有压力角"""
+    无损时 F_A = −F_B。0.7.6 第十节（对标 Adams 1.6）：再加径向力 F_r = |F_t|·tan α（α 压力角，pressure_angles 按传动比
+    约束 id 给，缺省 20°），把两个齿轮推开：A 上沿 −u、B 上沿 +u（外啮合直齿轮）。轴承反力补上 −F（和它对轴承中心力矩的
+    径向部分）。只算轴线固定在机架上的齿轮（定轴轮系）；轴线在动的（行星轮系）不补，返回消息说明"""
     out = []
+    pressure_angles = pressure_angles or {}
     joints = {j["id"]: j for j in model["joints"]}
     cps = data.get("couplers") or {}
     data["gear_meshes"] = {}
@@ -296,14 +301,20 @@ def mesh_forces(model: dict, data: dict, meshes: list) -> list[str]:
         pa = ca + m["r_a_mm"] * u                                 # 啮合点（节点），两个齿轮各在自己的端面高度上
         pb = cb - m["r_b_mm"] * u
         gj = cps[cid]["generalized_j"]
-        fa_all, fb_all = [], []
+        alpha = float(pressure_angles.get(cid, PRESSURE_ANGLE_DEG))
+        tan_a = np.tan(np.radians(alpha))
+        fa_all, fb_all, ft_all, fr_all = [], [], [], []
         for k, g in enumerate(gj):
             tau_b = m["sigma_b"] * g                              # 作用在齿轮 B 上、绕 z 的转矩
             tau_a = m["sigma_a"] * (-m["ratio"] * g)              # 行 q_b − ratio·q_a：q_a 上的广义力 = −ratio × q_b 上的
-            fa = (tau_a / (m["r_a_mm"] * 1e-3)) * t
-            fb = (-tau_b / (m["r_b_mm"] * 1e-3)) * t
+            fta = (tau_a / (m["r_a_mm"] * 1e-3)) * t
+            ftb = (-tau_b / (m["r_b_mm"] * 1e-3)) * t
+            fa = fta - np.linalg.norm(fta) * tan_a * u             # 径向力把两个齿轮推开
+            fb = ftb + np.linalg.norm(ftb) * tan_a * u
             fa_all.append(fa.tolist())
             fb_all.append(fb.tolist())
+            ft_all.append(float(np.linalg.norm(ftb)))
+            fr_all.append(float(np.linalg.norm(ftb) * tan_a))
             for jid, f, p in ((m["joint_a"], fa, pa), (m["joint_b"], fb, pb)):
                 jt = joints[jid]
                 o = np.asarray(jt["point_mm"], float)
@@ -314,8 +325,8 @@ def mesh_forces(model: dict, data: dict, meshes: list) -> list[str]:
                 jd["force_n"][k] = (np.asarray(jd["force_n"][k]) - f).tolist()
                 jd["torque_n_m"][k] = (np.asarray(jd["torque_n_m"][k]) - mom).tolist()
         data["gear_meshes"][cid] = {"name": m["name"], "point_a_mm": pa.tolist(), "point_b_mm": pb.tolist(),
-                                    "force_on_a_n": fa_all, "force_on_b_n": fb_all,
-                                    "tangential_n": [float(np.linalg.norm(f)) for f in fb_all]}
-        out.append(f"齿轮“{m['name']}”的啮合切向力已算进轴承反力（定轴轮系；按主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；"
-                   "径向力按压力角没算，FreeCAD 齿轮关节里没有压力角）")
+                                    "force_on_a_n": fa_all, "force_on_b_n": fb_all, "pressure_angle_deg": alpha,
+                                    "tangential_n": ft_all, "radial_n": fr_all}
+        out.append(f"齿轮“{m['name']}”的啮合力已算进轴承反力（定轴轮系；切向力 = 主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；"
+                   f"径向力 = 切向力 × tan {alpha:g}°，压力角在传动表里改）")
     return out

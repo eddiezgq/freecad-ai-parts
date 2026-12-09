@@ -131,7 +131,6 @@
 "方向": "direction",
 "齿轮 {} 啮合切向力（N）": "Gear {} mesh tangential force (N)",
 "齿轮“{}”的轴线随别的零件动（行星轮系）：啮合力没有补进轴承反力，反力只含转矩传递；运动结果不受影响": "Gear “{}” turns on a moving axis (planetary train): its mesh force is not added to the bearing reactions, which only carry the transmitted torque; the motion is not affected",
-"齿轮“{}”的啮合切向力已算进轴承反力（定轴轮系；按主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；径向力按压力角没算，FreeCAD 齿轮关节里没有压力角）": "Gear “{}”: the mesh tangential force is included in the bearing reactions (fixed-axis train; driving-side torque ÷ pitch radius, with efficiency the loss is put on the driven side; the radial force from the pressure angle is not included — the FreeCAD gear joint has no pressure angle)",
 "运动副 {} 不能加负载（要转动、移动或圆柱副）": "Joint {} cannot take a load (it must be revolute, sliding or cylindrical)",
 "运动副 {} 的值要是数字": "Joint {}: the value must be a number",
 "{}“{}”换成传动比约束 {}：半径 {} / {} mm，{} → {}，传动比 {}（{}）；效率在窗口的传动表里填，不填就是无损": "{} “{}” becomes coupler {}: radii {} / {} mm, {} → {}, ratio {} ({}); enter efficiencies in the Transmissions table, empty means lossless",
@@ -5993,5 +5992,11 @@
 "地面（方向不变）": "Ground (fixed direction)",
 "方向跟着谁转": "Direction rotates with",
 "零件 {}（跟着它转）": "Part {} (rotates with it)",
-"，方向跟着 {} 转": ", direction rotates with {}"
+"，方向跟着 {} 转": ", direction rotates with {}",
+"齿轮“{}”的啮合力已算进轴承反力（定轴轮系；切向力 = 主动侧转矩 ÷ 节圆半径，有效率时损耗计在从动侧；径向力 = 切向力 × tan {}°，压力角在传动表里改）": "Gear mesh force of \"{}\" added to the bearing reactions (fixed-axis train; tangential force = driving torque ÷ pitch radius, losses on the driven side when an efficiency is given; radial force = tangential force × tan {}°, pressure angle editable in the transmission table)",
+"传动 {} 的压力角要在 0° 到 45° 之间（标准直齿轮 20°）": "The pressure angle of transmission {} must be between 0° and 45° (standard spur gears: 20°)",
+"传动 {} 的压力角要是数字（度）": "The pressure angle of transmission {} must be a number (degrees)",
+"压力角 °": "Pressure angle °",
+"齿轮压力角（空 = 20°，标准直齿轮）：啮合径向力 = 切向力 × tan 压力角，算进轴承反力；皮带不用填": "Gear pressure angle (empty = 20°, standard spur gears): mesh radial force = tangential force × tan(pressure angle), added to the bearing reactions; not needed for belts",
+"齿轮 {} 啮合径向力（N）": "Gear {} mesh radial force (N)"
 }
