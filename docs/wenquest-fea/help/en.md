@@ -105,6 +105,12 @@ After a small-deformation static solve (the default) two more checks run:
 - **Buckling**: when the part carries significant compression (minimum principal stress below −0.2 × the peak equivalent stress), a linear buckling run with the same loads is added. A buckling factor below 1 (the part buckles under this load) is **fail** and the static result is not usable; between 1 and 3 is **unknown** (design against buckling); 3 or more passes.
 - **Small-deformation assumption**: an element rotation above 0.1 rad, or a peak displacement above 5 % of the part size (bounding-box diagonal), is **unknown** with an estimate of the small-deformation error; switch on "Large deformation" in the step and run again.
 
+Other checks:
+
+- **Local mesh quality**: if the elements around the peak stress or peak displacement (within twice the element size) include a badly shaped one (gamma < 0.1) or a flat one (largest dihedral angle > 165°), the verdict is **unknown** and the location is given — a good mesh overall does not mean the spot that matters is good.
+- **Harmonic response**: the peak stress amplitude over the whole model is computed at every frequency; the frequencies of the displacement peak and of the stress peak are reported separately (a small part vibrating locally moves little but is highly stressed, so the two often differ). The mode-truncation check compares stress as well as displacement.
+- **Transient heat**: the lowest and highest temperatures over the whole run must stay within the range of the initial and prescribed temperatures; going outside by more than 1 % of the temperature span (spurious cold or hot spots) is **unknown**. When the duration is very short for the mesh, fewer increments are used automatically.
+
 Temperatures and supports:
 
 - With a temperature load (or a thermo-mechanical run) the part temperature is compared with the material's melting point and the upper temperature its properties are valid for: at or above melting the run is **refused**; above the valid range it is **unknown** and no safety factor is given (properties are room-temperature values; strength loss and creep at high temperature are not included); a material without these two properties in the library is also **unknown** — nothing is guessed.

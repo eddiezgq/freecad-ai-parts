@@ -1,6 +1,6 @@
 """问渠有限元的安全底线检查（ADR-0201，细则 F1）。
 
-F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附带屈曲）、F1-2（小变形越界）、F1-4（支承与载荷都写进了求解器输入）、F1-3（温度超出材料性能范围）。
+F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附带屈曲）、F1-2（小变形越界）、F1-4（支承与载荷都写进了求解器输入）、F1-3（温度超出材料性能范围）、F1-6/F1-7（最大应力处的局部网格质量）。
 - rigid_check(inner, ccx)：粗网格、带支承做一次模态（不加载荷），频率 < RIGID_HZ 的振型是没有约束住的运动。
   把每个这样的振型投影到 6 个刚体运动（3 个平移、3 个绕形心的转动）上，说出是哪个方向；再看载荷对它做不做功：
   做功 → 零件会被载荷推着走，静力解没有意义，拒绝计算（ConstraintMissing）；不做功 → 照算，但位移不可信。
@@ -308,3 +308,91 @@ def temperature_items(mat: dict, t_max_c: float, where: str = "") -> list[dict]:
                                 f"没有计入高温下弹性模量、屈服强度的下降，也没有计入蠕变{creep}",
                                 t_max_c=t_max_c, service_temp_max_c=ts))
     return items
+
+
+# ---- F1-7：最大应力、最大位移处的局部网格质量 ----
+LOCAL_GAMMA_MIN = 0.1
+LOCAL_DIHEDRAL_MAX_DEG = 165.0
+
+
+def tet_shape(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """四面体角点 X (k, 4, 3) → (gamma, 最大二面角°)。gamma = 3·内切球半径 / 外接球半径（正四面体为 1，同 Gmsh）"""
+    a, b, c, d = X[:, 0], X[:, 1], X[:, 2], X[:, 3]
+    V = np.abs(np.einsum("ij,ij->i", b - a, np.cross(c - a, d - a))) / 6
+    faces = [(b, c, d), (a, c, d), (a, b, d), (a, b, c)]
+    N = [np.cross(q - p, r - p) for p, q, r in faces]          # 各面法向（未归一化，模 = 2·面积）
+    A = sum(np.linalg.norm(n, axis=1) / 2 for n in N)
+    r_in = 3 * V / np.maximum(A, 1e-300)
+    # 外接球心 c0 满足 2(Pi − a)·c0' = |Pi − a|²（c0' = c0 − a）
+    M = np.stack([b - a, c - a, d - a], axis=1)
+    rhs = 0.5 * np.einsum("kij,kij->ki", M, M)
+    ok = V > 1e-300
+    R = np.full(len(X), np.inf)
+    if ok.any():
+        R[ok] = np.linalg.norm(np.linalg.solve(M[ok], rhs[ok][..., None])[..., 0], axis=1)
+    gamma = np.where(ok, 3 * r_in / R, 0.0)
+    # 二阶面角：两面外法向夹角 θ，二面角 = 180° − θ
+    cen = X.mean(axis=1)
+    U = []
+    for (p, _q, _r), n in zip(faces, N):
+        n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-300)
+        U.append(np.where((np.einsum("ij,ij->i", n, p - cen) < 0)[:, None], -n, n))
+    dmax = np.zeros(len(X))
+    for i in range(4):
+        for j in range(i + 1, 4):
+            cosang = np.clip(np.einsum("ij,ij->i", U[i], U[j]), -1, 1)
+            dmax = np.maximum(dmax, 180.0 - np.degrees(np.arccos(cosang)))
+    return gamma, dmax
+
+
+def local_quality(tets: np.ndarray, P: dict, at, radius: float) -> dict | None:
+    """at 点 radius 之内（有角点在内）的单元：最小 gamma、最大二面角及其位置"""
+    C = np.asarray(tets)[:, :4]
+    X = np.array([[P[int(n)] for n in row] for row in C], float)
+    near = (np.linalg.norm(X - np.asarray(at, float)[None, None, :], axis=2) <= radius).any(axis=1)
+    if not near.any():
+        return None
+    g, dm = tet_shape(X[near])
+    ig, idd = int(np.argmin(g)), int(np.argmax(dm))
+    cen = X[near].mean(axis=1)
+    return {"elements": int(near.sum()), "gamma_min": round(float(g[ig]), 4), "gamma_min_at": [round(float(x), 3) for x in cen[ig]],
+            "dihedral_max_deg": round(float(dm[idd]), 2), "dihedral_max_at": [round(float(x), 3) for x in cen[idd]],
+            "radius_mm": round(float(radius), 4)}
+
+
+def local_quality_item(lq: dict | None) -> dict | None:
+    """最大应力 / 最大位移处有坏单元：未知，写明位置。都没问题时返回 None"""
+    bad = []
+    for what, q in (lq or {}).items():
+        if not q:
+            continue
+        if q["gamma_min"] < LOCAL_GAMMA_MIN:
+            bad.append(f"{what}处 {q['gamma_min_at']} 有形状很差的单元（gamma {q['gamma_min']:.3g} < {LOCAL_GAMMA_MIN}）")
+        if q["dihedral_max_deg"] > LOCAL_DIHEDRAL_MAX_DEG:
+            bad.append(f"{what}处 {q['dihedral_max_at']} 有扁平单元（最大二面角 {q['dihedral_max_deg']:.1f}° > {LOCAL_DIHEDRAL_MAX_DEG:.0f}°）")
+    if not bad:
+        return None
+    more = f"；另有 {len(bad) - 1} 处，见 local_quality" if len(bad) > 1 else ""      # 整句一个模板，英文才翻得出
+    return trust.item("局部网格质量", trust.UNKNOWN, f"{bad[0]}：这一处的结果可能不准，请在那里加密或修改几何（去掉细小面、尖角）{more}",
+                      local_quality=lq)
+
+
+# ---- F1-5 补：病态（刚度比悬殊、近不可压缩）的算前提示（线索 #49） ----
+E_RATIO_MAX = 1e6
+NU_MAX = 0.49
+
+
+def ill_conditioning_item(mats: dict) -> dict | None:
+    """各实体材料的弹性模量最大比值 > 1e6 或泊松比 ≥ 0.49：未知（求解器能算，但结果对舍入误差敏感 / 体积锁定）"""
+    E = {k: m.get("elastic_modulus_mpa") for k, m in mats.items() if m.get("elastic_modulus_mpa")}
+    nu = {k: m.get("poisson_ratio") for k, m in mats.items() if m.get("poisson_ratio") is not None}
+    if len(E) > 1 and max(E.values()) / min(E.values()) > E_RATIO_MAX:
+        hi, lo = max(E, key=E.get), min(E, key=E.get)
+        return trust.item("病态", trust.UNKNOWN,
+                          f"实体 {hi} 与 {lo} 的弹性模量相差 {E[hi] / E[lo]:.3g} 倍（> 1e6）：刚度矩阵病态，结果对舍入误差敏感；"
+                          "要表示刚性零件请用刚体约束，不要放大弹性模量", e_ratio=E[hi] / E[lo])
+    bad = [k for k, v in nu.items() if v >= NU_MAX]
+    if bad:
+        return trust.item("病态", trust.UNKNOWN,
+                          f"实体 {bad[0]} 的泊松比 {nu[bad[0]]:.3g} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小", poisson_ratio=nu[bad[0]])
+    return None

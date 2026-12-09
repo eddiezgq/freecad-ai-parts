@@ -134,3 +134,12 @@ def test_rigid_check_retries_finer_mesh_when_coarse_mesh_fails(monkeypatch):
         raise ValueError("至少要有一个支承")
     monkeypatch.setattr(solve, "solve_bodies", no_support)
     assert not safety.rigid_check(inner, "ccx")["done"] and calls == [False]
+
+
+def test_ill_conditioning_item():
+    """线索 #49：刚度比 > 1e6、泊松比 ≥ 0.49 提示；材料库全是金属，触发不了，用假想材料验"""
+    steel = {"elastic_modulus_mpa": 210000.0, "poisson_ratio": 0.3}
+    assert safety.ill_conditioning_item({"a": steel, "b": {"elastic_modulus_mpa": 69000.0, "poisson_ratio": 0.33}}) is None
+    it = safety.ill_conditioning_item({"a": steel, "b": {"elastic_modulus_mpa": 0.1, "poisson_ratio": 0.3}})
+    assert it["verdict"] == "unknown" and it["e_ratio"] > 1e6
+    assert safety.ill_conditioning_item({"a": {"elastic_modulus_mpa": 2.0, "poisson_ratio": 0.499}})["verdict"] == "unknown"

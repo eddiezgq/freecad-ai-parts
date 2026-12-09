@@ -5986,5 +5986,16 @@
 "给定位移 / 对称面": "prescribed displacement / symmetry plane",
 "重力 / 离心载荷": "gravity / centrifugal load",
 "面载荷": "surface load",
-"实体 {} 的": "body {} "
+"实体 {} 的": "body {} ",
+"{}：这一处的结果可能不准，请在那里加密或修改几何（去掉细小面、尖角）{}": "{}: results here may be inaccurate; refine the mesh there or fix the geometry (remove sliver faces and sharp corners){}",
+"{}处 {} 有形状很差的单元（gamma {} < {}）": "at the {} {} there is a badly shaped element (gamma {} < {})",
+"{}处 {} 有扁平单元（最大二面角 {}° > {}°）": "at the {} {} there is a flat element (largest dihedral angle {}° > {}°)",
+"局部网格质量": "Local mesh quality",
+"；另有 {} 处，见 local_quality": "; {} more, see local_quality",
+"0 Hz 时模态叠加的最大应力与静力解差 {}": "At 0 Hz the modal-superposition maximum stress differs from the static solution by {}",
+"0 Hz 时模态叠加的最大应力与静力解差 {}，超过 5 %：应力结果不可信（位移可用）；加阶数，或零件刚度很大时改用静力乘动载系数": "At 0 Hz the modal-superposition maximum stress differs from the static solution by {}, more than 5 %: stress results are not reliable (displacements are usable); include more modes, or for a very stiff part use the static result times a dynamic load factor",
+"模态截断（应力）": "Mode truncation (stress)",
+"实体 {} 与 {} 的弹性模量相差 {} 倍（> 1e6）：刚度矩阵病态，结果对舍入误差敏感；要表示刚性零件请用刚体约束，不要放大弹性模量": "The elastic moduli of bodies {} and {} differ by a factor of {} (> 1e6): the stiffness matrix is ill-conditioned and results are sensitive to round-off; to model a rigid part use a rigid-body constraint instead of inflating the modulus",
+"实体 {} 的泊松比 {} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小": "Body {} has Poisson's ratio {} ≥ 0.49 (nearly incompressible): quadratic tetrahedra suffer volumetric locking and underestimate displacement",
+"病态": "Ill-conditioning"
 }
