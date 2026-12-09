@@ -48,6 +48,7 @@ def test_verify_inp_names_missing_card(tmp_path):
 def _block(tmp_path):
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.model.add("m")                                   # 新模型：别的测试留下的 Gmsh 会话里可能还有零件
     gmsh.model.occ.addBox(0, 0, 0, 40, 10, 10)
     gmsh.model.occ.synchronize()
     step = str(tmp_path / "blk.step")
@@ -100,6 +101,7 @@ def test_hot_part_flags_temperature_range(tmp_path, mat, dt):
 def _tube(tmp_path):
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.model.add("m")                                   # 新模型：别的测试留下的 Gmsh 会话里可能还有零件
     o1 = gmsh.model.occ.addCylinder(0, 0, 0, 0, 0, L, B)
     o2 = gmsh.model.occ.addCylinder(0, 0, 0, 0, 0, L, A)
     gmsh.model.occ.cut([(3, o1)], [(3, o2)])
