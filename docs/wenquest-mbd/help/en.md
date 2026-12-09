@@ -98,7 +98,8 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
    - linearization (modes); static then linearization (Pro).
 4. **Integrator**: "automatic" by default: DOP853 (explicit, high order) for ordinary mechanisms, HHT (implicit) when there are flexible parts or beam elements. The status line says which one was used and why.
 5. **Flexible parts** (Pro): choose a material in the "flexible" column and the part is reduced to a flexible solid (Gmsh mesh, CalculiX modes, with stresses), which takes tens of seconds to a few minutes. For a slender straight rod of constant section, choose "large-deformation beam: material"; the program measures the beam axis and section and computes large deflection, buckling and spin stiffening.
-6. Click **Compute**. It runs in the background; FreeCAD stays responsive.
+6. Click **Verify model** (optional, like Adams Model Verify): without solving, it lists the degrees of freedom (from the joints, the Gruebler count, the number of motions and how many remain), which joints the redundant constraints involve, parts not connected to ground by any joint, parts with wrong mass or inertia, and locking (more motions than degrees of freedom). Click an entry to select the parts or joints it concerns in the model tree. Example: a planar four-bar with four revolute joints has 1 degree of freedom and 3 redundant constraints (normal for a planar mechanism in space; they are removed automatically when solving).
+7. Click **Compute**. It runs in the background; FreeCAD stays responsive.
 
 # Step 3: results
 
