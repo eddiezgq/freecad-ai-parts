@@ -33,7 +33,7 @@ def _txt(spec: Mapping, name: str) -> str | None:
 def _src(spec: Mapping, name: str) -> str:
     pv = spec.get(name) or {}
     s = pv.get("source") or {}
-    ref = s.get("url") or s.get("document") or s.get("formula") or ""
+    ref = s.get("doc") or s.get("url") or s.get("document") or s.get("formula") or ""
     page = f" 第 {s['page']} 页" if s.get("page") else ""
     cond = f"（{pv['condition']}）" if pv.get("condition") else ""
     return f"{ref}{page}{cond}".strip()
@@ -113,6 +113,29 @@ def add_hole_pitch(setup: J.Setup, name: str, spec: Mapping, contacts: Sequence[
                                    _src(spec, "pitch_tolerance_mm"), f"{name} 所在孔网的孔距公差（pitch_tolerance_mm）"),
                                [J.translation(d)], contacts))
     return out
+
+
+def add_mount_position(setup: J.Setup, name: str, mount_spec: Mapping, contacts: Sequence[str],
+                       dirs: Sequence[Sequence[float]] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0))) -> list[J.Source]:
+    """外螺纹拧进孔网螺纹孔的元件（mount_kind = thread，ADR-0205 第 3 条）：面内没有定位孔，位置只靠螺纹间隙。
+    间隙要按螺纹公差带（ISO 965）算，元件格式里还没有螺纹公差带，厂商目录也没给：误差源照建、半宽为 None，
+    写明缺什么（F7 对受影响的要求判 unknown，不判通过）。别的装法不在这里算，返回空表。"""
+    if _txt(mount_spec, "mount_kind") != "thread":
+        return []
+    thread = _txt(mount_spec, "thread") or "螺纹"
+    return [setup.rigid(_mk(setup, f"{name}/螺纹间隙{_dir_label(d)}", J.INTERVAL, None,
+                            f"{name} 外螺纹 {thread} 拧进孔网，面内只靠螺纹间隙（{_dir_label(d)} 向）", "",
+                            f"{name} 的螺纹配合间隙：没有螺纹公差带（ISO 965），面内位置判不了"),
+                        [J.translation(d)], contacts) for d in dirs]
+
+
+def element_height(setup: J.Setup, name: str, params: Mapping, axis: Sequence[float], contacts: Sequence[str]) -> J.Source:
+    """元件高度公差 → 沿安装面法向 axis 的区间（半宽取上下偏差绝对值中大的）；没给公差判缺。"""
+    pv = params.get("height_mm") if isinstance(params.get("height_mm"), Mapping) else {}
+    up, lo = pv.get("tol_upper"), pv.get("tol_lower")
+    half = None if up is None or lo is None else max(abs(float(up)), abs(float(lo)))
+    return setup.rigid(_mk(setup, f"{name}/高度", J.INTERVAL, half, f"{name} 的高度公差", _src(params, "height_mm"),
+                           f"{name} 的高度公差（height_mm 的上下偏差）"), [J.translation(J.unit_vec(*axis))], contacts)
 
 
 def _dir_label(d: Sequence[float]) -> str:

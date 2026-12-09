@@ -2,7 +2,8 @@
 
     python -m tools.fixture_m1.run_job examples/fixtures/m1/wqls_l_op10.json [输出.json]
 
-两种元件库各拼一次：只用公开库里的真实件（看缺什么）；真实底板 ＋ 测试元件（看拼装和校核走得通）。
+每种元件库各拼一次：只用公开库里的真实件（看缺什么）；真实底板 ＋ 测试元件（看拼装和校核走得通）；
+真实底板 ＋ 真实支承钉 ＋ 测试挡块、压板（M1b：底面支承换成真实件）。
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from engine.result import FAIL, PASS, UNKNOWN, WARN
 
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / "data" / "library" / "fixture_element"
+REAL_STOCK = 4              # 公开库真实件每种按 4 件算（只为拼装搜索，不是库存数据）
 WORD = {PASS: "通过", WARN: "提醒", FAIL: "不通过", UNKNOWN: "判不了", "not_applicable": "不适用"}
 
 
@@ -52,10 +54,19 @@ def run(job_path: Path) -> dict:
     out = {"job": str(job_path.relative_to(ROOT)), "note": job["note"], "step_sha256": geom.step_sha256, "runs": {}}
     for key, lib in job["libraries"].items():
         if key == "real":
-            plates, comps, stock = real_plates, real_comps, {k: 4 for k in real_comps}
+            plates, comps, stock = real_plates, real_comps, {k: REAL_STOCK for k in real_comps}
         else:
             _, stock, comps, _ = D.load_stock(ROOT / lib["stock"])
             plates = real_plates
+            if "test_kinds" in lib:            # 只留测试库里这几类，其余换成公开库的真实件
+                comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] in lib["test_kinds"]}
+                stock = {k: n for k, n in stock.items() if k in comps}
+            for k, c in real_comps.items():
+                if c["params"]["element_kind"]["value"] in lib.get("real_kinds", ()):
+                    comps[k], stock[k] = c, REAL_STOCK
+            have = {c["params"]["element_kind"]["value"] for c in comps.values()}
+            if bad := [k for k in (*lib.get("test_kinds", ()), *lib.get("real_kinds", ())) if k not in have]:
+                raise ValueError(f"元件库 {key}：没有这几类元件 {bad}（类别写错或库里没有）")
         res = R.run(geom, setup, feats, rj, plates, stock, comps)
         out["runs"][key] = to_dict(res, lib["text"])
     return out
