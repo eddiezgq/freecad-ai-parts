@@ -418,6 +418,9 @@ def _breaks(node, out):
         for a in node[2]:
             _breaks(a, out)
     elif node[0] == "spline":
+        # SPLINE(名, time)：样条的节点就是曲线可能转折的时刻（折线、导入的测量曲线），进变步长积分的必经点（0.7.6 导入曲线）
+        if node[2] == ("time",):
+            out.extend((float(v), float(v)) for v in node[1].x)
         _breaks(node[2], out)
     elif node[0] == "if":
         # IF 的条件是 time 的一次式（如 time − 0.5）时，换支的时刻 t* 也要踩到，不然变步长一步跨过去（开关力差 1e-7 m 量级）
@@ -464,6 +467,7 @@ class Spline:
         from scipy.interpolate import Akima1DInterpolator, CubicSpline, make_interp_spline
 
         x, y = np.asarray(x, float), np.asarray(y, float)
+        self.x = x
         if x.shape != y.shape or x.size < 2 or np.any(np.diff(x) <= 0):
             raise ExprError("样条的 x 要严格递增、与 y 一样多、至少 2 个点")
         if method == "linear" or x.size < 4:
@@ -472,7 +476,9 @@ class Spline:
             self.f = Akima1DInterpolator(x, y, extrapolate=True)
         else:
             self.f = CubicSpline(x, y, bc_type="not-a-knot")
-        self.d1, self.d2 = self.f.derivative(1), self.f.derivative(2)
+        self.d1 = self.f.derivative(1)
+        # 折线（一次样条）没有二阶导数可求（scipy 报错），分段上二阶导数就是 0（问渠 CAD 0.7.6 导入曲线时查出：method linear 原来建不起来）
+        self.d2 = (lambda v: np.zeros_like(np.asarray(v, float))) if (method == "linear" or x.size < 4) else self.f.derivative(2)
 
     def jet(self, x: Jet) -> Jet:
         return _chain(x, float(self.f(x.v)), float(self.d1(x.v)), float(self.d2(x.v)))
