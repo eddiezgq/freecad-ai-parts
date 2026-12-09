@@ -532,6 +532,24 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
     return safety.buckling_item(res.get("load_factors"))
 
 
+def _temperature_items(study: dict, mats: dict) -> list[dict]:
+    """ADR-0201 F1-3：温度载荷的终温（参考 20 ℃ + ΔT）与材料熔点、性能适用上限比较；达到熔点拒绝计算"""
+    items = []
+    for b in study["bodies"]:
+        tl = [ld for ld in study.get("loads", []) if ld["type"] == "temperature" and ld["body"] == b["id"]]
+        if not tl:
+            continue
+        base = sum(float(ld["delta_t_k"]) for ld in tl if not ld.get("case"))     # 不属于工况的温度载荷各工况都有
+        cases = {ld["case"] for ld in tl if ld.get("case")}
+        dt = max([base] + [base + sum(float(ld["delta_t_k"]) for ld in tl if ld.get("case") == c) for c in cases])
+        where = f"实体 {b['id']} 的" if len(study["bodies"]) > 1 else ""
+        try:
+            items += safety.temperature_items(mats[b["id"]], 20.0 + dt, where)
+        except safety.TooHot as e:
+            raise StudyInvalid(str(e)) from e
+    return items
+
+
 def _loads_on_fixed(study: dict) -> None:
     """ADR-0201 F1-5：载荷加在全固定的面上没有意义（力直接进了支座），算前拒绝"""
     fixed = {(x["body"], f) for x in study["supports"] if x["type"] == "fixed" for f in x.get("faces") or []}
@@ -565,6 +583,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
 
         return structural.run(study, ccx, mats, keep_dir)
     _loads_on_fixed(study)
+    temp_items = _temperature_items(study, mats)
     inner = _inner(study, mats)
     checks = study.get("checks") or {}
     steps, limits, verdicts, cache = [], [], [], {}
@@ -603,7 +622,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if keep_dir:
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
-            extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats)) if x]
+            extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats)) if x] + temp_items
             linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
             if linear:
                 extra += [x for x in (safety.small_deformation_item(stats), _buckling_check(base, ccx, stats)) if x]

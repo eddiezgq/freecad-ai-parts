@@ -34,7 +34,7 @@ LIMITS = ["材料热物性取 20–100 ℃ 的典型值，不随温度变化", "
 
 
 def run(setup: dict) -> dict:
-    from analysis.fea import _internal_loads, _lists
+    from analysis.fea import _internal_loads, _lists, safety
     from analysis.thermal import solver
 
     t0 = time.time()
@@ -50,11 +50,24 @@ def run(setup: dict) -> dict:
         if kind == "thermo_mech":
             need += ["elastic_modulus_mpa", "poisson_ratio", "thermal_expansion_per_k"]
         materials.require(mat, need, "热分析")
+        # ADR-0201 F1-3：给定的温度（固定温度、环境温度、初温）达到熔点，算前拒绝
+        th = setup.get("thermal") or []
+        given = [float(t["value_c"]) for t in th if t["type"] == "temperature"] + [float(t["t_inf_c"]) for t in th if t["type"] == "convection"]
+        if setup.get("transient") and (setup["transient"].get("t0_c") is not None):
+            given.append(float(setup["transient"]["t0_c"]))
+        if given:
+            safety.temperature_items(mat, max(given), "给定的")
         inner = {**setup, "material": mat, "loads": _internal_loads(setup.get("loads") or [])}
         stats, surface, _ = solver.solve(step, inner, find_ccx())
+        titems = safety.temperature_items(mat, float(stats["t_max_c"]), "零件最高")
+        if kind == "thermal":                     # 只算温度场：熔点照样拒绝，性能适用上限只关系到应力，不提示
+            titems = []
     except (materials.MissingData, ValueError, RuntimeError, KeyError) as exc:
         return result.failed("thermal", MODULE["version"], setup, f"没有算出：{exc}")
-    msgs = []
+    msgs = [t["text"] for t in titems]
+    if titems and kind == "thermo_mech" and stats.get("safety_factor") is not None:   # 高温下屈服强度不是室温值：不给安全系数
+        stats["safety_factor"] = None
+        stats["safety_factor_withheld"] = "温度超出材料性能适用范围，屈服强度不能用室温值，不给安全系数"
     if not setup.get("transient") and stats["heat_in_w"] > 0:
         bal = abs(stats["heat_out_convection_w"] - stats["heat_in_w"]) / stats["heat_in_w"]
         if bal > 0.05 and not any(t["type"] == "temperature" for t in setup.get("thermal") or []):

@@ -105,6 +105,11 @@ After a small-deformation static solve (the default) two more checks run:
 - **Buckling**: when the part carries significant compression (minimum principal stress below −0.2 × the peak equivalent stress), a linear buckling run with the same loads is added. A buckling factor below 1 (the part buckles under this load) is **fail** and the static result is not usable; between 1 and 3 is **unknown** (design against buckling); 3 or more passes.
 - **Small-deformation assumption**: an element rotation above 0.1 rad, or a peak displacement above 5 % of the part size (bounding-box diagonal), is **unknown** with an estimate of the small-deformation error; switch on "Large deformation" in the step and run again.
 
+Temperatures and supports:
+
+- With a temperature load (or a thermo-mechanical run) the part temperature is compared with the material's melting point and the upper temperature its properties are valid for: at or above melting the run is **refused**; above the valid range it is **unknown** and no safety factor is given (properties are room-temperature values; strength loss and creep at high temperature are not included); a material without these two properties in the library is also **unknown** — nothing is guessed.
+- Every support and load must actually reach the solver input: a face with no mesh nodes, or a card that was not written, **refuses** the run and names the item. Thermo-mechanical runs now accept fixed, cylindrical support, symmetry, prescribed displacement, force, pressure, torque and moment; elastic supports and other types are **refused** (they used to be skipped silently).
+
 The overall credibility verdict is one of three:
 
 - **Pass**: the results can be used to judge strength and stiffness; static results include a safety factor (based on the material's yield strength).

@@ -15,6 +15,7 @@ import time
 import numpy as np
 
 from analysis.common import materials
+from analysis.fea import safety
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 from analysis.fea.solve import (
     GMSH2CCX_TET10,
@@ -27,10 +28,14 @@ from analysis.fea.solve import (
     _ccx,
     _nset,
     consistent_loads,
+    face_area_centroid,
     face_tris,
     mesh,
+    tri_points,
     von_mises,
 )
+
+MECH_TYPES = ("fixed", "cyl_support", "symmetry", "displacement", "force", "pressure", "torque", "moment")  # 其余（弹性支承等）拒绝
 
 # C3D10 的面（按角点，CalculiX 编号）：F1 1-2-3，F2 1-4-2，F3 2-4-3，F4 3-4-1
 TET_FACES = [(0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0)]
@@ -141,9 +146,47 @@ def solve(step_path, setup, ccx, workdir=None):
                 raise ValueError("不认识的热载荷 {}".format(l["type"]))
         # 机械（耦合）
         fixed, cyl, forces, constrained = set(), [], {}, set()
+        dsp, rect = [], []                                  # 给定位移、对称面（ADR-0201 F1-4：原来悄悄跳过）
         for l in mech:
+            if l["type"] not in MECH_TYPES:
+                raise ValueError("热—结构耦合本版不支持“{}”：请改用固定、圆柱面支承、对称面、给定位移，或在有限元模块里算".format(
+                    l["type"]))
             tris = np.concatenate([tris_of[f] for f in l["faces"]]) if l.get("faces") else np.zeros((0, 6), np.int64)
             nodes = {int(n) for n in tris.ravel()}
+            if not nodes:
+                raise safety.no_nodes(l.get("name") or l["type"], l.get("faces") or "没有给面")
+            if l["type"] == "symmetry":
+                ns = np.array([q[3] for q in tri_points(tris, P)])
+                m = ns.mean(0)
+                m /= np.linalg.norm(m)
+                if np.min(np.abs(ns @ m)) < 1 - 1e-6:
+                    raise ValueError("对称面必须是平面：面 {} 不是".format(l["faces"]))
+                ax = int(np.argmax(np.abs(m)))
+                if abs(m[ax]) > 1 - 1e-9:
+                    dsp.append((nodes, {ax + 1: 0.0}))
+                else:
+                    rect.append((nodes, m, np.cross(m, [1, 0, 0] if abs(m[0]) < 0.9 else [0, 1, 0]), [1]))
+                # 对称面不是真支承，不计入评估时排除的约束面（同有限元模块，《有限元》第 41 章线索第 35 条）
+            elif l["type"] == "displacement":
+                vals = {i + 1: float(l[k]) for i, k in enumerate(("ux_mm", "uy_mm", "uz_mm")) if k in l}
+                if not vals:
+                    raise ValueError("给定位移至少要写 ux_mm、uy_mm、uz_mm 之一")
+                dsp.append((nodes, vals))
+                constrained |= nodes
+            elif l["type"] in ("torque", "moment"):
+                pts = tri_points(tris, P)
+                if l["type"] == "moment":
+                    mv = np.array(l["vector_nmm"], float)
+                    if not np.linalg.norm(mv):
+                        raise ValueError("力矩的大小是 0")
+                    o, d, T = face_area_centroid(tris, P)[1], mv / np.linalg.norm(mv), float(np.linalg.norm(mv))
+                else:
+                    (o, d), T = _axis(l), float(l["value_nmm"])
+                o, d = np.asarray(o, float), np.asarray(d, float)
+                J = sum(float(np.dot(r, r)) * wj for _k, _N, x, _n, wj in pts for r in [(x - o) - d * np.dot(x - o, d)])
+                tr_ = lambda x, n, o=o, d=d, T=T, J=J: T / J * np.cross(d, (x - o) - d * np.dot(x - o, d))
+                for n, f in consistent_loads(tris, P, tr_, pts).items():
+                    forces[n] = forces.get(n, 0) + f
             if l["type"] == "fixed":
                 fixed |= nodes
                 constrained |= nodes
@@ -181,6 +224,11 @@ def solve(step_path, setup, ccx, workdir=None):
                 _nset(w, f"CYL{kk}", nodes)
                 a, b = np.asarray(o, float), np.asarray(o, float) + 100 * np.asarray(d, float)
                 w.write("*TRANSFORM, NSET=CYL{}, TYPE=C\n{}\n".format(kk, ",".join(f"{x:.9g}" for x in [*a, *b])))
+            for kk, (nodes, a, b, _dofs) in enumerate(rect, 1):
+                _nset(w, f"REC{kk}", nodes)
+                w.write("*TRANSFORM, NSET=REC{}, TYPE=R\n{}\n".format(kk, ",".join(f"{x:.9g}" for x in [*a, *b])))
+            for kk, (nodes, _vals) in enumerate(dsp, 1):
+                _nset(w, f"DSP{kk}", nodes)
             w.write(f"*MATERIAL, NAME=M\n*CONDUCTIVITY\n{k:.9g}\n*SPECIFIC HEAT\n{c:.9g}\n*DENSITY\n{rho:.9g}\n")
             if kind == "thermo_mech":
                 w.write("*ELASTIC\n{:.9g},{:.9g}\n*EXPANSION, ZERO={:.9g}\n{:.9g}\n".format(
@@ -197,7 +245,7 @@ def solve(step_path, setup, ccx, workdir=None):
                 w.write("*HEAT TRANSFER, DIRECT, SOLVER={}\n{:.9g},{:.9g}\n".format(SOLVER, dt, float(tr["duration_s"])))
             else:
                 w.write(f"*HEAT TRANSFER, STEADY STATE, SOLVER={SOLVER}\n1.,1.\n")
-            if fixed_t or fixed or cyl:
+            if fixed_t or fixed or cyl or rect or dsp:
                 w.write("*BOUNDARY\n")
                 for n, v in fixed_t.items():
                     w.write(f"{n},11,11,{v:.9g}\n")
@@ -205,6 +253,10 @@ def solve(step_path, setup, ccx, workdir=None):
                     w.write("FIX,1,3,0\n")
                 for kk, (_, _, _, dofs) in enumerate(cyl, 1):
                     w.writelines(f"CYL{kk},{dof},{dof},0\n" for dof in dofs)
+                for kk, (_, _, _, dofs) in enumerate(rect, 1):
+                    w.writelines(f"REC{kk},{dof},{dof},0\n" for dof in dofs)
+                for kk, (_, vals) in enumerate(dsp, 1):
+                    w.writelines(f"DSP{kk},{dof},{dof},{v:.9g}\n" for dof, v in sorted(vals.items()))
             if films:
                 w.write("*FILM\n")
                 for (e, fn), tinf, hh in films:
@@ -222,6 +274,18 @@ def solve(step_path, setup, ccx, workdir=None):
             if kind == "thermo_mech":
                 w.write("*EL FILE\nS\n")
             w.write("*END STEP\n")
+        cards = {"BOUNDARY": "固定温度 / 支承"} if (fixed_t or fixed or cyl or rect or dsp) else {}
+        if films:
+            cards["FILM"] = "对流换热"
+        if dflux:
+            cards["DFLUX"] = "热流 / 体发热"
+        if forces:
+            cards["CLOAD"] = "机械载荷"
+        nsets = {"FIX": "固定支承"} if fixed else {}
+        nsets.update({f"CYL{kk}": "圆柱面支承" for kk in range(1, len(cyl) + 1)})
+        nsets.update({f"REC{kk}": "对称面" for kk in range(1, len(rect) + 1)})
+        nsets.update({f"DSP{kk}": "给定位移 / 对称面" for kk in range(1, len(dsp) + 1)})
+        safety.verify_inp(inp, cards, nsets)                # ADR-0201 F1-4
         r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
         frd = os.path.join(tmp, "job.frd")
         if r.returncode != 0 or not os.path.exists(frd) or "*ERROR" in r.stdout:
