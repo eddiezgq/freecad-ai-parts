@@ -37,7 +37,7 @@
  },
  "libraries": {
   "real": {
-   "text": "公开库只有真实件：诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉（没有挡块、压板）"
+   "text": "公开库只有真实件：诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块（没有压板）"
   },
   "test": {
    "text": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
@@ -54,6 +54,18 @@
    ],
    "real_kinds": [
     "rest_pad"
+   ]
+  },
+  "adjstop": {
+   "text": "诺瑞勒孔系基础板 ＋ 诺瑞勒支承钉 02040、可调挡块 03083（真实件）＋ 测试元件库的支承块、压板（测试挡块、定位板、垫块、可调支承去掉；测试件尺寸只用于测试，不是厂商数据）",
+   "stock": "examples/fixtures/stock.json",
+   "test_kinds": [
+    "support_block",
+    "clamp_strap"
+   ],
+   "real_kinds": [
+    "rest_pad",
+    "stop"
    ]
   }
  }

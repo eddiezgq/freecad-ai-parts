@@ -1,7 +1,7 @@
 """孔系连接核对（ADR-0164 第 2a 节）：一个孔网（grid）和一个装到孔网上的面（mount）能不能连、能放在哪里。
 
 纯函数，只看两个端口的 spec。结果用 engine.result 的状态：
-- fail：角色不对、定位孔直径或螺纹不同（外螺纹拧进螺纹孔的装法 mount_kind = thread 只比螺纹，ADR-0205）、mount 的位置不是孔距的整数倍、孔网放不下；
+- fail：角色不对、定位孔直径或螺纹不同（外螺纹拧进螺纹孔 mount_kind = thread、一个螺钉穿过本体拧进孔网 screw，都只比螺纹，ADR-0205、ADR-0207）、mount 的位置不是孔距的整数倍、孔网放不下；
 - unknown：定位孔直径、孔距、孔数、位置等缺数据（不判通过）；
 - pass：能连，并列出全部可放的位置（第一个位置落在哪个孔、绕孔网法向转 0/90/180/270°）。"""
 
@@ -69,10 +69,12 @@ def check(grid: Mapping, mount: Mapping) -> Connection:
     g, m = grid["spec"], mount["spec"]
 
     tg, tm = _v(g, "thread"), _v(m, "thread")
-    if _v(m, "mount_kind") == "thread":
-        # 外螺纹拧进孔网的螺纹孔（ADR-0205）：不用定位孔，只比螺纹；孔网没写螺纹就判不了
+    mk = _v(m, "mount_kind")
+    if mk in ("thread", "screw"):
+        # 外螺纹拧进孔网（ADR-0205）或一个螺钉穿过本体拧进孔网（ADR-0207）：不用定位孔，只比螺纹；孔网没写螺纹就判不了
         if tg is None or tm is None:
-            return Connection(UNKNOWN, "元件靠外螺纹拧进孔网，孔网或元件的螺纹缺数据，判不了")
+            return Connection(UNKNOWN, "元件靠外螺纹拧进孔网，孔网或元件的螺纹缺数据，判不了" if mk == "thread"
+                              else "元件用一个螺钉压在孔网上，孔网或元件的螺纹缺数据，判不了")
         if _norm(tg) != _norm(tm):
             return Connection(FAIL, f"螺纹不同：孔网 {tg}，元件 {tm}")
     else:

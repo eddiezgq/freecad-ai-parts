@@ -93,13 +93,26 @@ def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
     assert r["verdict"] == FAIL
 
 
-def test_real_library_lacks_stops(housing):
-    """缺挡块就不去搜（不报“没有可用的底板”这种搜索兜底话）；M1b 支承钉入库后底面支承不再缺"""
+def test_real_library_stops_cannot_reach(housing):
+    """M1b 第 2 批（ADR-0207）：公开库有了可调挡块 03083，底面、侧面元件都不缺，进到拼装；拼不出，原因说到点上：
+    前侧面两点离零件底面 53.9 mm，直接压在底板上的 M12 挡块顶丝孔最高 50 mm，够不到"""
     r = housing["runs"]["real"]
     lib = r["items"]["库里的件够不够拼"]["findings"]
-    assert any(s == FAIL and "侧面挡块" in m for s, m in lib)
-    assert not any("底面支承" in m for _, m in lib)
-    assert "assembly" not in r and not any("底板" in m for _, m in lib)
+    assert not any("底面支承" in m or "侧面挡块" in m for _, m in lib)
+    stuck = r["assembly"]["stuck"]
+    assert r["assembly"]["status"] == "stuck" and {"L2.1", "L2.2"} <= set(stuck)
+    assert all("顶丝孔离底板 32、40、50 mm" in stuck[k] and "够不到点高" in stuck[k] for k in ("L2.1", "L2.2"))
+    assert r["items"]["装得上"]["status"] == UNKNOWN
+
+
+def test_adjustable_stops_need_points_on_hole_rows(housing):
+    """真实支承钉 + 真实可调挡块（可叠在带螺纹顶面的测试支承块上，高度够得着）：零件位置先按支承钉对孔，
+    但顶丝只能沿孔排中心线顶，前侧面两点相距 468.8 mm、不是孔距 50 的整数倍（差 18.8，两点合计只能挪 7.2），
+    凑不到同一排孔线上——拼不出，如实报"""
+    r = housing["runs"]["adjstop"]
+    a = r["assembly"]
+    assert a["status"] == "stuck" and r["verdict"] == FAIL
+    assert all("只能沿孔排中心线顶" in a["stuck"][k] for k in ("L2.1", "L2.2"))
     assert r["items"]["装得上"]["status"] == UNKNOWN
 
 
@@ -113,6 +126,17 @@ def test_real_feet_need_hole_alignment(housing):
     assert lib["status"] == FAIL and not any("底面支承" in m for _, m in lib["findings"])
     assert list(a["stuck"]) == ["组合"]                 # 每个点单独都有柱子，卡在凑不齐（不是别的原因）
     assert r["items"]["装得上"]["status"] == UNKNOWN
+
+
+def test_library_without_stops_names_them_and_does_not_search():
+    """库里没有任何挡块、定位板时：“库里的件够不够拼”不通过并点名侧面挡块，不去搜（不报“没有可用的底板”这种兜底话）"""
+    _, geom, setup, feats, rj = J.load(JOB)
+    plates, comps = J.real_library()
+    comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] not in ("stop", "locating_plate")}
+    res = R.run(geom, setup, feats, rj, plates, {k: 4 for k in comps}, comps)
+    lib = res.items["库里的件够不够拼"].findings
+    assert any(f.status == FAIL and "侧面挡块" in f.message for f in lib) and res.assembly is None
+    assert not any("底板" in f.message for f in lib)
 
 
 def test_library_without_supports_names_them():
