@@ -157,3 +157,17 @@ def test_screw_mount_position_is_set_by_alignment():
     s = J.Setup("S", cs)
     src = A.add_mount_position(s, "挡块 t1", mount(STOP12)["spec"], ["t1"])
     assert len(src) == 2 and all(x.half_mm is None and "找正" in x.missing for x in src)
+
+
+def test_reach_limits_are_inclusive_and_enforced():
+    """伸出量边界：正好 m、正好 K − d 都要（含端点）；比 m 小、比 K − d 大的那个孔不要"""
+    s = _search()
+    hx, hy = s.plate.hole(5, 3)
+    n = (1.0, 0.0, 0.0)
+    for p in (10.8, 88.0):
+        cols = s._adj_side("S", (hx + 18.0 + p, hy, 40.0), n, 0.0)
+        assert any(c.cell == (5, 3) and abs(c.reach - p) < 1e-9 for c in cols)
+    for p in (10.7, 88.1):                                          # 这个孔不行（别的孔离得远，伸出量也不在范围里或刚好在）
+        cols = s._adj_side("S", (hx + 18.0 + p, hy, 40.0), n, 0.0)
+        assert not any(c.cell == (5, 3) for c in cols)
+        assert all(10.8 - 1e-9 <= c.reach <= 88.0 + 1e-9 for c in cols)

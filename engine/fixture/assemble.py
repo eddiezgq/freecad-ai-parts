@@ -679,15 +679,22 @@ def _placed_clash(p: Placed, q: Placed) -> bool:
     return p.sweep is not None and q.sweep is not None and _overlap(p.sweep, q.sweep) and _swing_pair_clash(p, q)
 
 
+def _adj_high(s: _Search, z: float, slide: float) -> str:
+    """可调挡块的顶丝孔高度（含下面垫的）够不到点高 ± 挪动量时的说明（ADR-0207）；够得到或没有可调挡块时为空"""
+    zs = sorted({round(sh.top.origin[2] + h, 6) for sh in s.shapes["adjstop"] for h in sh.top.elem.adj[2]})
+    if not zs or any(abs(v - z) <= slide + 1e-9 for v in zs):
+        return ""
+    return f"；可调挡块的顶丝孔离底板 {'、'.join(f'{v:g}' for v in zs)} mm，够不到点高 {z:.4g} mm（点能上下挪 {slide:.3g} mm）"
+
+
 def _adj_why(s: _Search, P, n, slide: float) -> str:
     """有可调挡块却够不到时说清原因（ADR-0207）：顶丝孔高度（含下面垫的）够不到点高 ± 挪动量；
     或顶丝只能沿孔排中心线顶，点离最近的孔排太远"""
-    zs = sorted({round(sh.top.origin[2] + h, 6) for sh in s.shapes["adjstop"] for h in sh.top.elem.adj[2]})
-    if not zs:
+    if not s.shapes["adjstop"]:
         return ""
-    if not any(abs(z - P[2]) <= slide + 1e-9 for z in zs):
-        return (f"；可调挡块的顶丝孔离底板 {'、'.join(f'{z:g}' for z in zs)} mm，"
-                f"够不到点高 {P[2]:.4g} mm（点能上下挪 {slide:.3g} mm）")
+    high = _adj_high(s, P[2], slide)
+    if high:
+        return high
     pl = s.plate
     other = 1 if abs(n[0]) > 0.5 else 0
     x0, p_ = (pl.x0, pl.px) if other == 0 else (pl.y0, pl.py)
@@ -1347,40 +1354,47 @@ def _translations(s: _Search, prob: Problem, rot: int, z0: float):
             P = _rot(p.point[0], p.point[1], rot)[axis]
             ts = {round(c - P, 6) for c in s.side_coords(n, p.point[2] + z0, p.slide_mm)}
             if not ts:
-                why[p.name] = f"没有挡块、定位板的侧面够得着这个点（零件离底板 {z0:g} mm 时点高 {p.point[2] + z0:g} mm）"
+                why[p.name] = (f"没有挡块、定位板的侧面够得着这个点（零件离底板 {z0:g} mm 时点高 {p.point[2] + z0:g} mm）"
+                               + _adj_high(s, p.point[2] + z0, p.slide_mm))
             cand = ts if cand is None else cand & ts
         if not cand and not why:
             for p, _ in side:
                 why[p.name] = "同方向的挡块点对不齐：没有一个零件位置能让它们都靠上挡块、定位板的侧面"
+        first: set[float] = set()
         if s.shapes["adjstop"]:                              # 可调挡块（ADR-0207）：位置由支承点对孔定，挡块再调过去够
-            adj = _pad_aligned(s, prob, rot, axis)
+            first, adj = _pad_aligned(s, prob, rot, axis)
             if adj:
-                for p, _ in side:
-                    why.pop(p.name, None)
+                zs = {sh.top.origin[2] + h for sh in s.shapes["adjstop"] for h in sh.top.elem.adj[2]}
+                for p, _ in side:                            # 只清可调挡块在高度上够得着的点的原因，别的点照旧说
+                    if any(abs(z - p.point[2] - z0) <= p.slide_mm + 1e-9 for z in zs):
+                        why.pop(p.name, None)
             cand = (cand or set()) | adj
-        per_axis.append(sorted(cand or (), key=lambda v: abs(v + center[axis])))
+        # 支承点对孔、侧面点也对上孔排线的候选排最前（不被每个转角的平移上限截掉），其余按离“零件居中”从近到远
+        per_axis.append(sorted(cand or (), key=lambda v: (v not in first, abs(v + center[axis]))))
     pairs = [(tx, ty) for tx in per_axis[0] for ty in per_axis[1]]
     pairs.sort(key=lambda t: math.hypot(t[0] + center[0], t[1] + center[1]))
     return pairs, why
 
 
-def _pad_aligned(s: _Search, prob: Problem, rot: int, axis: int) -> set[float]:
-    """有可调挡块时，沿 axis 的平移候选（ADR-0207）：让每个底面支承点都落进某个孔上支承钉的工作面圆（每个点能挪 slide）。
-    每个点给出一组允许的平移区间（各孔 ± (slide + 工作面半径)），各点求交，取每段的中点。只看直接拧在底板上的支承钉；
-    这里按方块近似，真正落不落得进由逐柱检查（圆）判"""
+def _pad_aligned(s: _Search, prob: Problem, rot: int, axis: int) -> tuple[set[float], set[float]]:
+    """有可调挡块时，沿 axis 的平移候选（ADR-0207）：让每个底面支承点都落进某根支承柱的顶面（每个点能挪 slide）。
+    支承柱：支承钉（工作面圆，可叠在别的元件上）、支承块垫块、可调支承（顶面取长宽中小的一半）。每个点给出一组允许的
+    平移区间（各孔 + 柱顶中心偏移 ± (slide + 半径)），各点求交，取每段的中点。这里按方块近似，落不落得进由逐柱检查判。
+    返回 (侧面点也对上孔排线的候选, 全部候选)"""
     pl = s.plate
     rs = {}
-    for sh in s.shapes["pad"]:
-        if len(sh.parts) != 1:
-            continue
-        st = sh.top.elem.stiff
-        r = 0.0 if st.shape == "spherical" or not st.diameter else st.diameter / 2
+    for sh in s.shapes["pad"] + s.shapes["rigid"] + s.shapes["adjust"]:
+        if sh.top.elem.kind in PAD:
+            st = sh.top.elem.stiff
+            r = 0.0 if st.shape == "spherical" or not st.diameter else st.diameter / 2
+        else:
+            r = min(sh.top.elem.L, sh.top.elem.W) / 2
         b = sh.top.box()
         off = ((b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2)[axis]
         rs[round(off, 6)] = max(rs.get(round(off, 6), 0.0), r)
     sup = [p for p in prob.points if tuple(p.normal) == (0, 0, 1)]
     if not rs or not sup:
-        return set()
+        return set(), set()
     x0, p_, cnt = (pl.x0, pl.px, pl.nx) if axis == 0 else (pl.y0, pl.py, pl.ny)
 
     def meet(ivs, mine):
@@ -1392,8 +1406,9 @@ def _pad_aligned(s: _Search, prob: Problem, rot: int, axis: int) -> set[float]:
                       for k in range(cnt) for off, r in rs.items())
         ivs = mine if ivs is None else meet(ivs, mine)
         if not ivs:
-            return set()
+            return set(), set()
     out = {round((a + b) / 2, 6) for a, b in ivs}
+    first: set[float] = set()
     # 顶丝只能沿孔排的中心线顶：法向垂直于 axis 的侧面点，它在 axis 上的坐标要对上某一排孔（± 点的挪动量）。
     # 先全部对上，不行再一个一个对（另一些点可能用别的挡块），都加进候选
     side = [p for p in prob.points if abs(_pose_dir(p.normal, rot)[1 - axis]) == 1 and _pose_dir(p.normal, rot)[2] == 0]
@@ -1401,14 +1416,17 @@ def _pad_aligned(s: _Search, prob: Problem, rot: int, axis: int) -> set[float]:
     for p in side:
         P = _rot(p.point[0], p.point[1], rot)[axis]
         lines.append(sorted((x0 + k * p_ - P - p.slide_mm, x0 + k * p_ - P + p.slide_mm) for k in range(cnt)))
-    for group in ([lines] if len(lines) > 1 else []) + [[ln] for ln in lines]:
+    for k, group in enumerate(([lines] if len(lines) > 1 else []) + [[ln] for ln in lines]):
         got = ivs
         for ln in group:
             got = meet(got, ln)
             if not got:
                 break
-        out |= {round((a + b) / 2, 6) for a, b in got}
-    return out
+        mids = {round((a + b) / 2, 6) for a, b in got}
+        out |= mids
+        if k == 0:
+            first = mids                                  # 全部侧面点都对上（只有一个点时就是它）
+    return first, out
 
 
 def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> Assembly:
