@@ -574,6 +574,46 @@
     "en": "Spurious cold spot in a very short transient heat run: unknown"
    },
    "source": "《有限元》第 36 章 ex36_3（方块一端突加温度）/ FEM book ch. 36"
+  },
+  {
+   "id": "VM-55",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_plate_hole_converges_with_fourth_level",
+   "category": "trust",
+   "title": {
+    "zh": "带孔板受拉：光滑应力集中加第 4 层后收敛，不误判奇异",
+    "en": "Plate with hole in tension: smooth concentration converges after a 4th level, not called singular"
+   },
+   "source": "《有限元》第 42 章 ex42_3（Heywood K_t = 2.512）/ FEM book ch. 42"
+  },
+  {
+   "id": "VM-56",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_sharp_inner_corner_still_singular_with_reason",
+   "category": "trust",
+   "title": {
+    "zh": "L 形支架内角不倒圆：判奇异并说出凹棱",
+    "en": "L bracket with sharp inner corner: singular, concave edge named"
+   },
+   "source": "《有限元》第 42 章 ex42_3 / FEM book ch. 42"
+  },
+  {
+   "id": "VM-57",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_slow_convergence_is_unknown_and_tolerance_matters",
+   "category": "trust",
+   "title": {
+    "zh": "收敛慢、无奇异：判未知；放宽容差能被抓住",
+    "en": "Slow convergence without singularity: unknown; relaxed tolerance is caught"
+   },
+   "source": "《有限元》第 52 章变异测试（线索 #45）/ FEM book ch. 52"
+  },
+  {
+   "id": "VM-58",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_torsion_shaft_von_mises_is_sqrt3_tau",
+   "category": "static",
+   "title": {
+    "zh": "实心圆轴受扭：von Mises = √3 τ（纯剪）",
+    "en": "Solid shaft in torsion: von Mises = √3 τ (pure shear)"
+   },
+   "source": "材料力学；《有限元》第 52 章（线索 #45）/ mechanics of materials"
   }
  ]
 }

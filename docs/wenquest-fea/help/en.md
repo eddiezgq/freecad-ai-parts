@@ -92,6 +92,7 @@ After you click **Compute and check**, the software:
 - solves on three meshes from coarse to fine and checks that the results converge;
 - checks that the external loads balance the support reactions;
 - checks whether the peak stress sits at a singularity caused by a sharp corner or point load (stress there grows without limit as the mesh is refined and cannot be used for judgement).
+  If the three levels keep growing, a 4th level is added before deciding: a smooth stress concentration (hole, fillet) converges with one more level; only a check point right at an unfilleted inner corner (concave edge) or a line load is called a singularity, with its distance to the edge; otherwise the verdict is unknown and you should refine further. Unfilleted concave edges elsewhere on the part are listed in the check notes — do not read stresses there. If the mesh exceeds the element limit, the small face (fillet, hole) that forced the fine mesh is named.
 
 Before solving it also checks the supports (one vibration run with supports only, on a coarse mesh):
 

@@ -5997,5 +5997,11 @@
 "模态截断（应力）": "Mode truncation (stress)",
 "实体 {} 与 {} 的弹性模量相差 {} 倍（> 1e6）：刚度矩阵病态，结果对舍入误差敏感；要表示刚性零件请用刚体约束，不要放大弹性模量": "The elastic moduli of bodies {} and {} differ by a factor of {} (> 1e6): the stiffness matrix is ill-conditioned and results are sensitive to round-off; to model a rigid part use a rigid-body constraint instead of inflating the modulus",
 "实体 {} 的泊松比 {} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小": "Body {} has Poisson's ratio {} ≥ 0.49 (nearly incompressible): quadratic tetrahedra suffer volumetric locking and underestimate displacement",
-"病态": "Ill-conditioning"
+"病态": "Ill-conditioning",
+"取不到面内方向": "cannot find the in-face direction",
+"。局部尺寸最小的是面 {}（{}，约 {} mm，全局尺寸 {} mm）：多半是小圆角、小孔按曲率加密造成的——可以去掉这个特征、只看远处的应力，或把网格尺寸调大": ". The smallest local size is on face {} ({}, about {} mm; global size {} mm): most likely a small fillet or hole refined by curvature. Remove that feature and read stresses away from it, or increase the mesh size",
+"前三层越加密越大；想加第 4 层再判，没算成（{}）：不能断定是奇异点还是网格不够细": "The first three levels keep growing; a 4th level to decide could not be computed ({}): cannot tell whether this is a singularity or the mesh is still too coarse",
+"加密 {} 层仍在长，但附近没有凹棱或线载荷：多半是网格还不够细（不是奇异点），再加密网格": "Still growing after {} levels, but there is no concave edge or line load nearby: most likely the mesh is still too coarse (not a singularity); refine further",
+"加密 {} 层仍越加密越大：检查点离凹棱（没倒圆的内角）{} mm，是应力奇异点，这一点的应力不能当设计依据——倒圆后再算，或只看离开它的应力": "Still growing after {} levels: the check point is {} mm from a concave edge (an unfilleted inner corner), a stress singularity; the stress there cannot be used for design. Add a fillet and run again, or read stresses away from it",
+"零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，不要读那里的应力；离它近的结果也可能偏": "The part has {} unfilleted concave edges outside the convergence-check refinement zone (e.g. {}): stresses there are theoretically infinite, do not read them; nearby results may also be affected"
 }

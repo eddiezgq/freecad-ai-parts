@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.common import materials
-from analysis.fea import safety, trust
+from analysis.fea import geometry, safety, trust
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
@@ -350,10 +350,45 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             items.append(trust.item("载荷加完", trust.FAIL,
                                     "只加到 {:.1%} 的载荷就算不下去了：结构在这一载荷下失去承载（塑性垮塌、失稳）或数值不收敛".format(
                                         nl["load_fraction_reached"]), load_fraction_reached=nl["load_fraction_reached"]))
+    notes = []
     if conv:
         vals = [x["vm_at_track_mpa"] for x in runs]
         hs = [x["track_local_h_mm"] for x in runs]
-        items.append(trust.convergence(vals, r, tol, "最大应力", hs))
+        it_s = trust.convergence(vals, r, tol, "最大应力", hs)
+        ce = _concave_edges(inner)
+        if it_s["verdict"] == trust.FAIL and len(runs) < 4:
+            # ADR-0208 F2-1：光滑的应力集中在前三层也可能“越加密越大”（带孔板 61.0 / 62.0 / 63.2），先加第 4 层再判
+            lv = copy.deepcopy(inner)
+            lv["refine"] = {"center_mm": center, "radius_mm": rad, "size_mm": s0 / r ** len(runs)}
+            lv["exclude_h_mm"] = h0
+            lv["track_point_mm"], lv["track_radius_mm"] = center, rad
+            try:
+                st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
+            except (solve.TooBig, RuntimeError) as e:
+                it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
+                                  f"前三层越加密越大；想加第 4 层再判，没算成（{e}）：不能断定是奇异点还是网格不够细", values=vals)
+            else:
+                runs.append(st_k)
+                stats, surface = st_k, surf_k
+                vals.append(st_k["vm_at_track_mpa"])
+                hs.append(st_k["track_local_h_mm"])
+                it_s = trust.convergence(vals, r, tol, "最大应力", hs)
+        if it_s["verdict"] == trust.FAIL:
+            d = geometry.distance_to_edges(center, ce)
+            line_load = any(ld.get("edges") for b in inner["bodies"] for ld in b.get("loads", []))
+            if d <= 3 * hs[-1] or line_load:
+                it_s["text"] = (f"加密 {len(vals)} 层仍越加密越大：检查点离凹棱（没倒圆的内角）{d:.3g} mm，是应力奇异点，"
+                                "这一点的应力不能当设计依据——倒圆后再算，或只看离开它的应力" if d <= 3 * hs[-1] else it_s["text"])
+                it_s["concave_edge_distance_mm"] = d
+            else:
+                it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
+                                  f"加密 {len(vals)} 层仍在长，但附近没有凹棱或线载荷：多半是网格还不够细（不是奇异点），再加密网格",
+                                  values=vals, concave_edge_distance_mm=d if math.isfinite(d) else None)
+        items.append(it_s)
+        far_ce = [e for e in ce if geometry.distance_to_edges(center, [e]) > rad]
+        if far_ce:                                        # ADR-0208 F2-2：凹棱是奇异线，会污染别处的收敛（线索 #58）
+            notes.append("零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，"
+                         "不要读那里的应力；离它近的结果也可能偏".format(len(far_ce), far_ce[0]["points"][len(far_ce[0]["points"]) // 2]))
         items.append(trust.convergence([x["u_max_mm"] for x in runs], r, tol, "最大位移"))
         # 最细一层里别处（没有加密的地方）的应力比核查的那一点还大：那一处没有核查过收敛
         top, at = runs[-1]["vm_max_mpa"], runs[-1]["vm_max_at"]
@@ -364,13 +399,25 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                     other_vm_mpa=top, other_at=at))
     else:
         items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）"))
-    tr = {"verdict": trust.verdict(items), "items": items,
+    tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
           "checked_at": center if conv else None,
           "levels": [{"mesh_size_mm": x["mesh_size_mm"], "local_h_mm": h_, "elements": x["elements"],
                       "vm_checked_mpa": v_, "vm_max_mpa": x["vm_max_mpa"], "u_max_mm": x["u_max_mm"]}
                      for x, v_, h_ in zip(runs, vals if conv else [runs[0]["vm_max_mpa"]],
                                           hs if conv else [runs[0]["vm_max_local_h_mm"]])]}
     return stats, surface, tr
+
+
+def _concave_edges(inner: dict) -> list[dict]:
+    """各实体 STEP 上的凹棱（ADR-0208）；读不出就当没有（不影响计算）"""
+    out = []
+    for b in inner["bodies"]:
+        if b.get("step_path") and not b.get("kind"):
+            try:
+                out += geometry.concave_edges(b["step_path"])
+            except Exception:  # noqa: BLE001, S110  读不出凹棱不影响计算
+                pass
+    return out
 
 
 def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
