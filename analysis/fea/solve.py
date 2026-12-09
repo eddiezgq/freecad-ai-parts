@@ -1451,6 +1451,11 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
              "vm_peak_all_mpa": round(float(allvm[ia]), 3), "vm_peak_all_at": [round(float(x), 3) for x in allp[ia]],
              "u_max_mm": round(float(umag.max()), 6), "u_max_at": [round(float(x), 3) for x in pos[jmax]],
              "applied_force_n": [round(float(x), 3) for x in sum(forces.values(), np.zeros(3))]}
+    from analysis.fea import safety  # ADR-0201 F1-1、F1-2
+    stats["principal_min_mpa"] = round(float(safety.principal_min(stress, allid[ok]).min()), 3) if ok.any() else None
+    pall = np.array(list(P.values()), float)
+    stats["bbox_diag_mm"] = round(float(np.linalg.norm(pall.max(axis=0) - pall.min(axis=0))), 4)
+    stats["rotation_max_rad"] = round(safety.max_rotation(tets_all, P, disp), 6)
     if not ok[ia] and allvm[ia] > 1.1 * allvm[ie]:
         over = 100 * (allvm[ia] / allvm[ie] - 1)
         stats["vm_peak_excluded_note"] = (
