@@ -111,7 +111,30 @@ def test_real_feet_need_hole_alignment(housing):
     assert a["status"] == "stuck" and r["verdict"] == FAIL
     lib = r["items"]["库里的件够不够拼"]
     assert lib["status"] == FAIL and not any("底面支承" in m for _, m in lib["findings"])
+    assert list(a["stuck"]) == ["组合"]                 # 每个点单独都有柱子，卡在凑不齐（不是别的原因）
     assert r["items"]["装得上"]["status"] == UNKNOWN
+
+
+def test_library_without_supports_names_them():
+    """库里没有任何支承、支承钉时，“库里的件够不够拼”不通过并点名底面支承（M1b 前公开库测的就是这条）"""
+    _, geom, setup, feats, rj = J.load(JOB)
+    plates, comps = J.real_library()
+    comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] != "rest_pad"}
+    res = R.run(geom, setup, feats, rj, plates, {k: 4 for k in comps}, comps)
+    lib = res.items["库里的件够不够拼"].findings
+    assert any(f.status == FAIL and "底面支承" in f.message for f in lib) and res.assembly is None
+
+
+def test_wrong_kind_in_job_library_is_an_error(tmp_path):
+    job = json.loads(JOB.read_text(encoding="utf-8"))
+    job["libraries"] = {"x": {"text": "x", "stock": "examples/fixtures/stock.json", "test_kinds": ["stopp"]}}
+    p = ROOT / "examples" / "fixtures" / "m1" / "_tmp_bad_job.json"
+    p.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
+    try:
+        with pytest.raises(ValueError, match="stopp"):
+            J.run(p)
+    finally:
+        p.unlink()
 
 
 def test_f2_checks_actual_contacts_after_sliding():
