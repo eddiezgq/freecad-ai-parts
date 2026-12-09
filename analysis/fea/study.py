@@ -527,7 +527,7 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
     lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes")}
     try:
         res, _ = run_buckling(lv, ccx, 3)
-    except (ValueError, RuntimeError) as e:
+    except Exception as e:  # noqa: BLE001  网格划不出（Gmsh 抛 Exception）、求解失败：如实说没做成
         return safety.buckling_item(None, str(e))
     return safety.buckling_item(res.get("load_factors"))
 
