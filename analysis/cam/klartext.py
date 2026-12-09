@@ -211,6 +211,13 @@ def to_iso(text: str, *, tags: bool = False) -> str:
         if b in ("PLANE RESET STAY", "PLANE RESET TURN", "PLANE RESET"):
             out.append("G69")
             continue
+        m247 = re.fullmatch(rf"CYCL DEF 247 DATUM SETTING Q339=({_NUM})", b)
+        if m247:                                     # 预设点表第 n 行（多工位，ADR-0206）→ 第 n 个工件坐标 G54–G59
+            n = float(m247.group(1))
+            if n != int(n) or not 1 <= n <= 6:
+                raise KlartextError(f"CYCL DEF 247 预设点号 {m247.group(1)}：回读只认 1–6（对应 G54–G59）")
+            out.append(f"G{53 + int(n)}")
+            continue
         if b.startswith("CYCL DEF"):
             q = {int(k): float(v) for k, v in (_Q.match(w).groups() for w in b.split() if _Q.match(w))}
             num = int(b.split()[2])

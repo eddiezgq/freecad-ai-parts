@@ -818,6 +818,17 @@ def _simul5(op, machine, dialect: str, inv=None) -> list[str]:
     return L
 
 
+def _st(op) -> str:
+    """多工位的工序注释带上工位（ADR-0206）；单工位不加，程序与原来逐字相同"""
+    return f" STATION {int(op['wcs']) - 53}" if "wcs" in op else ""
+
+
+def wcs_word(op, sie: bool = False) -> str:
+    """工件坐标（ADR-0206）：第 1–6 个 = G54–G59；西门子 G58、G59 是可编程平移，第 5、6 个用可设定零点 G505、G506"""
+    w = int(op.get("wcs", 54))
+    return f"G{w}" if not sie or w <= 57 else f"G{500 + w - 53}"
+
+
 def _mill(prog, machine, sim_res, post, dialect):
     inv = (postcfg.resolved(post.get("cfg") or {}).get("dialect") or {}).get("inverse_time")   # ADR-0188：非 RTCP 五轴用 G93
     sie = dialect == "siemens"
@@ -842,23 +853,29 @@ def _mill(prog, machine, sim_res, post, dialect):
             raise ReleaseError(f"工序 {k} 转速 {rpm:.0f} 超过机床最高转速 {max_rpm:g}")
         if op.get("simul5"):
             if sie:
-                L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_simul5(op, machine, "siemens", inv)]
+                L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_simul5(op, machine, "siemens", inv)]
             else:
-                L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"T{t['n']} M06", "G54",
+                L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"T{t['n']} M06", wcs_word(op),
                       f"S{round(rpm)} M03", *_simul5(op, machine, "fanuc", inv)]
             continue
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})
         zr = float(op.get("_zr", safe))
         low = [f"{'G0' if sie else 'G00'} Z{num(safe)}"] if zr > safe + 5e-4 else []
-        if sie:
-            L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", "G54", f"S{round(rpm)} M3", *_sie_tilt(op, machine)]
+        if sie and op.get("keep_tool"):            # 多工位同一把刀换工位（ADR-0206）：不换刀，回机床 Z 零点后换工件坐标
+            L += [_semi(f"工序 {k}：{op.get('title', '')}{_st(op)}"), "G0 SUPA Z0", wcs_word(op, True), f"S{round(rpm)} M3",
+                  f"G0 X{num(x0['x'])} Y{num(x0['y'])}", f"G0 Z{num(safe)} M8"]
+        elif sie:
+            L += [_semi(f"工序 {k}：{op.get('title', '')}{_st(op)}"), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_sie_tilt(op, machine)]
             if op.get("frame"):                  # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
                 L += [f"G0 Z{num(zr)} M8", f"G0 X{num(x0['x'])} Y{num(x0['y'])}", *low]
             else:
                 L += [f"G0 X{num(x0['x'])} Y{num(x0['y'])}", f"G0 Z{num(safe)} M8"]
+        elif op.get("keep_tool"):
+            L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "") + _st(op)), "G91 G28 Z0.0", "G90", wcs_word(op),
+                  f"S{round(rpm)} M03", f"G00 X{num(x0['x'])} Y{num(x0['y'])}", f"G43 Z{num(safe)} H{t.get('offset', t['n']):02d} M08"]
         else:
-            L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"T{t['n']} M06", "G54",
+            L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "") + _st(op)), f"T{t['n']} M06", wcs_word(op),
                   f"S{round(rpm)} M03", *_tilt(op)]
             hw = f"H{t.get('offset', t['n']):02d} M08"
             if op.get("frame"):
@@ -937,7 +954,11 @@ def _mill(prog, machine, sim_res, post, dialect):
                 w.append("F" + fnum(mv["f"], 1))
                 last_f = mv["f"]
             L.append(" ".join(w))
-        L += [f"G0 Z{num(safe)} M9", "M5"] if sie else [f"G00 Z{num(safe)} M09", "M05"]
+        if op.get("hold"):                         # 下一段同一把刀换工位：不停主轴、不关冷却（ADR-0206）
+            if abs(pos["z"] - safe) > 5e-4:
+                L.append(f"{'G0' if sie else 'G00'} Z{num(safe)}")
+        else:
+            L += [f"G0 Z{num(safe)} M9", "M5"] if sie else [f"G00 Z{num(safe)} M09", "M05"]
         if op.get("frame"):
             L.append("CYCLE800()" if sie else "G69")
     L += ["G0 SUPA Z0 D0", "M30"] if sie else ["G91 G28 Z0.0", "G90", "M30", "%"]
@@ -994,8 +1015,13 @@ def _heidenhain_mill(prog, machine, sim_res, post):
             continue
         mvs = _mill_moves(op)
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0.0, "y": 0.0})
-        body += [_kl_comment(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"TOOL CALL {t['n']} Z S{round(rpm)}",
-                 *_kl_tilt(op, machine)]
+        datum = (["CYCL DEF 247 DATUM SETTING ~", f"  Q339={h(str(int(op['wcs']) - 53))} ;DATUM NUMBER"]   # 多工位：预设点表第 n 行（ADR-0206）
+                 if "wcs" in op else [])
+        cm = _kl_comment(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "") + _st(op))
+        if op.get("keep_tool"):                    # 多工位同一把刀换工位：不换刀，退到机床 Z 上限后换预设点
+            body += [cm, "M140 MB MAX", *datum]
+        else:
+            body += [cm, f"TOOL CALL {t['n']} Z S{round(rpm)}", *datum, *_kl_tilt(op, machine)]
         if op.get("frame"):                      # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
             zr = float(op.get("_zr", safe))
             body += [f"L Z{h(num(zr))} R0 FMAX M3", f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX",
@@ -1060,7 +1086,10 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                     fw = " F" + fnum(mv["f"], 1)
                     last_f = mv["f"]
                 body.append(f"L {' '.join(ax)} R0{fw}")
-        body += [f"L Z{h(num(safe))} R0 FMAX M9", "M5"]
+        if op.get("hold"):                         # 多工位：下一段同一把刀换工位，不停主轴、不关冷却（ADR-0206）
+            body += [f"L Z{h(num(safe))} R0 FMAX"] if abs(pos["z"] - safe) > 5e-4 else []
+        else:
+            body += [f"L Z{h(num(safe))} R0 FMAX M9", "M5"]
         if op.get("frame"):                        # 取消倾斜面与零点平移（回转轴留在原处：STAY）
             body += ["PLANE RESET STAY", "CYCL DEF 7.0 DATUM SHIFT", "CYCL DEF 7.1 X+0", "CYCL DEF 7.2 Y+0", "CYCL DEF 7.3 Z+0"]
     body += ["M140 MB MAX", "M30"]
@@ -1124,6 +1153,8 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
             own = tc["before"] + tc["after"] + [ln for k in ("live_on", "live_off", "c_on", "c_off") for ln in mt.get(k, [])]
             fagor.check_codes(text, kind == "lathe", re.findall(r"\bM(\d+)", " ".join(own)))   # 配置里的 M 代码也认（ADR-0131）
         elif fam == "num":                           # ADR-0127：同发格的做法，换成 NUM 写法、查手册代码表
+            if any(int(op.get("wcs", 54)) != 54 for op in prog.get("ops") or []):
+                raise ReleaseError("NUM 选工件零点不是 G55–G59（问渠收的手册代码表里只有 G54），多工位还没按 NUM 手册做，程序不出（ADR-0206）")
             text = postcfg.finish(text, {**cfg, "family": "fanuc", "subprograms": False}, kind == "lathe", int(prog.get("number", 1)))
             text = numcnc.to_num(text, kind == "lathe")
             if cfg["subprograms"]:                   # 每道工序一个子程序：G77 N起 N止，段放在 M02 之后（§5.15.1；ADR-0106 F3）
@@ -1295,6 +1326,8 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
                 continue
             if w in ("G0", "G1", "G2", "G3"):
                 w = "G0" + w[1]
+            elif re.fullmatch(r"G50[5-6]", w):     # 西门子第 5、6 个可设定零点 → FANUC G58、G59（ADR-0206）
+                w = f"G{int(w[1:]) - 447}"
             elif w == "G33":
                 w = "G32"
             elif w.startswith("K"):
