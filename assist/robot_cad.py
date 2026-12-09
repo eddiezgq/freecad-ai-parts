@@ -257,7 +257,7 @@ def _prism(sec: Mapping, p0: np.ndarray, axis: np.ndarray, length: float, xdir: 
 
 def _place(tag: int, A: np.ndarray) -> None:
     """把模组坐标系里建的零件放到整机位置。A 是刚体变换（转动 + 平移），用 rotate + translate：
-    曲面保持平面、圆柱、圆环等解析面（ADR-0199）。affineTransform 走一般仿射变换，会把每个面都变成 B 样条，
+    曲面保持平面、圆柱、圆环等解析面（ADR-0203）。affineTransform 走一般仿射变换，会把每个面都变成 B 样条，
     OCCT 缺省的固定阶数积分在 B 样条面上体积偏大最多约 0.8 %（j1 舵盘法兰 18268.7 对准值 18120.3）"""
     R, t = np.asarray(A, float)[:3, :3], np.asarray(A, float)[:3, 3]
     if abs(np.linalg.det(R) - 1.0) > 1e-9 or np.abs(R.T @ R - np.eye(3)).max() > 1e-9:

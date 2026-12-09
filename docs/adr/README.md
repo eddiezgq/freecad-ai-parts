@@ -32,4 +32,4 @@
 | 0184 | [0184-f9-stiffness-schema.md](0184-f9-stiffness-schema.md) | F9 刚度与变形数据格式 |
 | 0191 | [0191-process-plan-schema.md](0191-process-plan-schema.md) | 工序数据格式 process-plan/1 |
 | 0191 | [0191-siemens-program-sections.md](0191-siemens-program-sections.md) | 西门子子程序（REPEAT） |
-| 0200 | [0200-robot-cad-rigid-placement.md](0200-robot-cad-rigid-placement.md) | 整机装配刚体放置（体积算准） |
+| 0203 | [0203-robot-cad-rigid-placement.md](0203-robot-cad-rigid-placement.md) | 整机装配刚体放置（体积算准） |
