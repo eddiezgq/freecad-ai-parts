@@ -177,3 +177,59 @@ def orientations(machine_model: dict, normals, top: int = 3) -> list[dict]:
                         "angles": angles})
     out.sort(key=lambda o: (o["unreachable"], o["tilt_max_deg"], o["tilt_sum_deg"]))
     return out[:top]
+
+
+# ---------------------------------------------------------------- 任意方向的孔（ADR-0207，对标清单 C2、A10）
+DIR_TOL = 1e-4      # 两个孔方向（单位向量）分量差都不超过它算同一方向
+
+
+def _key(d) -> tuple[float, float, float]:
+    d = np.asarray(d, float)
+    d = d / np.linalg.norm(d)
+    return tuple(0.0 if abs(v) < DIR_TOL else round(float(v), 4) for v in d)
+
+
+def key_text(d) -> str:
+    """方向的文字键（孔表 mouth、mouth_tilt_deg 按它存），如 0.5,0,0.866"""
+    return ",".join(f"{v:g}" for v in _key(d))
+
+
+def reach(machine_model: dict, z) -> dict | None:
+    """刀轴方向 z（工件坐标）能不能由机床回转轴转到：行程内、离 0 最近的一组角度；够不着为 None。
+    没有回转轴的机床只能 +Z（返回 {}）"""
+    from analysis.cam import kinematics as K
+
+    w = np.asarray(z, float) / np.linalg.norm(z)
+    rots = [a for a in machine_model["axes"] if a["type"] == "rotary"]
+    if not rots:
+        return {} if w[2] > 1 - 1e-9 else None
+    try:
+        cs = [c for c in K._rotary_solutions(machine_model, w, {}) if not K.in_limits({"axes": rots}, c)]
+    except K.KinematicsError:
+        return None
+    if not cs:
+        return None
+    return {k: round(float(v), 6) for k, v in min(cs, key=lambda c: sum(abs(v) for v in c.values())).items()}
+
+
+def hole_groups(holes, reachable=None) -> list[dict]:
+    """孔按进刀方向归组（每组一个倾斜面装夹）。holes 每个带 "open"：开口方向的列表（单位向量，工件坐标，指向孔外）。
+    - 只一端开口的孔（盲孔）：方向就是开口方向；
+    - 两端开口的（通孔）：先看能不能并进已有的方向（盲孔定下的，或前面通孔定下的）；都不能时取机床够得着的那一端
+      （reachable(z) 为真；不给就都算够得着；已有的方向够不着时也先换到够得着的一端），两端都够得着取 z 分量大的（刀轴更接近竖直、摆角小），再取分量为正的。
+    两端都不开口的孔不归组（另报）。→ [{"z": 方向, "holes": [...]}]，按孔数多到少、再按方向排"""
+    ok = reachable or (lambda _z: True)
+    groups: dict = {}
+    for h in holes:
+        if len(h["open"]) == 1:
+            groups.setdefault(_key(h["open"][0]), []).append(h)
+    for h in holes:
+        if len(h["open"]) != 2:
+            continue
+        ks = [_key(d) for d in h["open"]]
+        k = next((k for k in ks if k in groups and ok(k)), None)
+        if k is None:
+            cand = [k for k in ks if ok(k)] or [k for k in ks if k in groups] or ks
+            k = max(cand, key=lambda k: (k[2], k[0], k[1]))
+        groups.setdefault(k, []).append(h)
+    return [{"z": list(k), "holes": v} for k, v in sorted(groups.items(), key=lambda kv: (-len(kv[1]), [-x for x in kv[0]]))]

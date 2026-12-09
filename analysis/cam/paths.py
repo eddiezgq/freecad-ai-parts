@@ -1026,6 +1026,14 @@ def mill_csink(holes, d_cs, angle, f, tip_d=0.0, safe=5.0):
     return mv + [{"t": "drill", "x": x, "y": y, "z": ze - dz, "r": ze + 2.0, "f": f, "safe": safe} for x, y, ze in holes]
 
 
+def mill_drill(holes, f, safe=5.0, clear=2.0):
+    """钻孔（G81，同 FreeCAD 钻孔工序缺省的不排屑）：holes [(x, y, 孔口最高处 z, 钻到 z)]；R 平面在孔口最高处之上 clear。
+    给 FreeCAD 判为不能钻的孔用（孔口在斜面上，ADR-0207）"""
+    holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
+    mv = [{"t": "comment", "text": "钻孔"}]
+    return mv + [{"t": "drill", "x": x, "y": y, "z": zb, "r": ze + clear, "q": 0.0, "f": f, "safe": safe} for x, y, ze, zb in holes]
+
+
 def mill_tap(holes, pitch, safe=5.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）"""
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）

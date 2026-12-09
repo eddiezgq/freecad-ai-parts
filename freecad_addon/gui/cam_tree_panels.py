@@ -609,7 +609,8 @@ class TiltSetupCommand:
     """3+2 倾斜面（ADR-0106 C2a）：在三维视图里点零件上的一个平面 → 铣削作业加一个倾斜面装夹，以后在这个装夹里加工序"""
 
     def GetResources(self):
-        return {"MenuText": T("新建倾斜面装夹"), "ToolTip": T("点零件上的一个平面：建一个倾斜面装夹（3+2 定位），这个装夹里的工序在这个平面上加工")}
+        return {"MenuText": T("新建倾斜面装夹"),
+                "ToolTip": T("点零件上的一个平面或一个孔的内壁：建一个倾斜面装夹（3+2 定位），这个装夹里的工序在这个平面上 / 沿这个孔的方向加工")}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None
@@ -635,6 +636,41 @@ class TiltSetupCommand:
             return
         FreeCADGui.Selection.clearSelection()
         FreeCADGui.Selection.addSelection(s)
+
+
+class HoleSetupsCommand:
+    """任意方向的孔（ADR-0207）：选中零件 → 不从顶面进刀的孔按进刀方向各建一个倾斜面装夹，加钻孔、沉孔、锪孔口工序"""
+
+    def GetResources(self):
+        return {"MenuText": T("按孔方向建装夹"),
+                "ToolTip": T("侧面、斜面上的孔按进刀方向归组，机床够得着的方向各建一个倾斜面装夹（3+2），加钻孔、沉孔、锪孔口工序")}
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def run(self, obj):
+        """选中的零件 → hole_setups 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业，再按孔方向建装夹")
+        return CO.hole_setups(jobs[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            r = self.run(sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        msg = T("建了 {} 个装夹、{} 道工序").format(len(r["setups"]), len(r["ops"]))
+        if r["notes"]:
+            msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
 
 
 class LiveOpCommand:
@@ -857,7 +893,7 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamJob": JobActionCommand("edit"), "FAP_CamOpRegen": OpCommand("regen"), "FAP_CamOpConfirm": OpCommand("confirm"),
             "FAP_CamOpUp": OpCommand("up"), "FAP_CamOpDown": OpCommand("down"), "FAP_CamOpCopy": OpEditCommand("copy"),
             "FAP_CamOpHide": OpEditCommand("hide"), **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
-            "FAP_CamTiltSetup": TiltSetupCommand(),
+            "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
 
