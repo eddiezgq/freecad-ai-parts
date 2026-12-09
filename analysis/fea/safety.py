@@ -84,7 +84,7 @@ def rigid_check(inner: dict, ccx: str) -> dict:
         return {"done": False, "note": "有接触或螺栓预紧：本版不做算前约束检测"}
     try:
         m = solve.solve_bodies(lv["bodies"], lv, ccx)[0]
-    except (ValueError, RuntimeError) as e:                 # 没有支承（自由模态）、求解失败：不拦，交给正式计算
+    except Exception as e:  # noqa: BLE001  没有支承（自由模态）、粗网格划不出（Gmsh 抛 Exception）、求解失败：不拦，交给正式计算
         return {"done": False, "note": f"算前约束检测没有做成（{e}）"}
     R = m["rigid_phi"]
     if R.shape[2] == 0:
