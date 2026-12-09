@@ -5941,5 +5941,14 @@
 "{} {}：工序数据没填方向（direction），不画方向": "{} {}: the process plan does not fill in a direction; no direction drawn",
 "{} 圆柱面名义轴线": "{} nominal cylinder axis",
 "{} {} 第 {} 个面：在这个模型上找到 {} 个面（应正好 1 个）": "{} {} face {}: {} faces found on this model (should be exactly 1)",
-"{} {}（{}）与 {} {}（{}）有同一个面，按后者显示": "{} {} ({}) and {} {} ({}) share a face; shown as the latter"
+"{} {}（{}）与 {} {}（{}）有同一个面，按后者显示": "{} {} ({}) and {} {} ({}) share a face; shown as the latter",
+"{}：写了宽度带方向 {}；被测要素不是单纯的轴线或平面，方向没核对（不记通过）": "{}: width-zone direction {} is given; the toleranced feature is not a plain axis or plane, so the direction was not checked (not counted as pass)",
+"{}：宽度带方向 {} 与被测轴线 {} 不垂直（两平行面之间的距离要在垂直于轴线的方向量）": "{}: width-zone direction {} is not perpendicular to the toleranced axis {} (the distance between the two parallel planes must be measured perpendicular to the axis)",
+"{}：宽度带方向 {} 垂直于被测轴线": "{}: width-zone direction {} is perpendicular to the toleranced axis",
+"{}：宽度带方向是零向量": "{}: width-zone direction is a zero vector",
+"{}：宽度带方向沿被测平面法向": "{}: width-zone direction is along the normal of the toleranced plane",
+"{}：被测是平面，宽度带方向 {} 不沿平面法向 {}": "{}: the toleranced feature is a plane; width-zone direction {} is not along its normal {}",
+"{}：被测是轴线、公差带是两平行面，没写方向（zone_direction），判 unknown": "{}: the toleranced feature is an axis with a two-parallel-planes zone but no direction (zone_direction) is given; unknown",
+"没有要写方向的宽度带": "no width zone needs a direction",
+"（{} 向宽度带）": "({} width zone)"
 }
