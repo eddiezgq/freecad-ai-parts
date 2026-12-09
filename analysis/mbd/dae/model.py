@@ -297,14 +297,23 @@ def build(model: dict, base_dir=None) -> System:
             raise ModelError(f"力元 id 重复：{fid}")
         fids.add(fid)
         try:
+            ref = None
+            if f["type"] in ("force", "torque"):
+                # ADR-0204：分量方向跟着谁转——ref_body（任意构件或地面）；没写时 frame: body 跟受力构件，否则跟地面
+                if "ref_body" in f:
+                    ref = body(f["ref_body"], fid)
+                elif f.get("frame") == "body":
+                    ref = body(f["body"], fid)
+                else:
+                    ref = -1
             if f["type"] == "force":
                 b = body(f["body"], fid)
                 sysm.forces.append(("force", {"id": fid, "body": b, "s": local(b, _v(f["point_mm"], fid) * MM),
-                                              "frame": f.get("frame", "ground"),
+                                              "frame": f.get("frame", "ground"), "ref": ref,
                                               "fn": [fn_of(f.get(k, 0.0), 1.0, mnames, splines) for k in ("fx_n", "fy_n", "fz_n")]}))
             elif f["type"] == "torque":
                 b = body(f["body"], fid)
-                sysm.forces.append(("torque", {"id": fid, "body": b, "frame": f.get("frame", "ground"),
+                sysm.forces.append(("torque", {"id": fid, "body": b, "frame": f.get("frame", "ground"), "ref": ref,
                                                "fn": [fn_of(f.get(k, 0.0), 1.0, mnames, splines) for k in ("tx_n_m", "ty_n_m", "tz_n_m")]}))
             elif f["type"] == "rotational_spring_damper":
                 i, j = body(f["body_i"], fid), body(f["body_j"], fid)

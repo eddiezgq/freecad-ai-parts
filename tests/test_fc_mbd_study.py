@@ -777,7 +777,8 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
             assert jd.width() <= 600, jd.width()
             jd.close()
         for kind in ("force", "torque"):                                      # 0.7.6 第 3 步：力 / 力矩对话框
-            fd = ME.ForceDialog(panel, "F1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, kind=kind)
+            fd = ME.ForceDialog(panel, "F1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, kind=kind,
+                                parts=[("Crank", "Crank")])                       # ADR-0204：方向跟着别的零件转
             bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
             assert not bad, (kind, bad)
         bd = ME.BushingDialog(panel, "bushing1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, [("c", "Crank")])
@@ -1618,3 +1619,42 @@ def test_ui_reaction_torque_arrows(gui):
         assert a is None
     finally:
         fa.remove()
+
+
+def test_ui_force_direction_follows_another_part(gui):
+    """ADR-0204（细则-0.7.6 第九节第 5 项）：力的对话框“方向跟着谁转”选另一个零件——元素对象存 RefPart，
+    求解用的条目写 ref_body（frame 不再是 body），双击改回“受力零件”后 RefPart 清空、frame 回到 body"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui import mbd_elements as ME
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc, _asm, s1, s2, _ax2 = _cardan_doc("refbody", 30.0)
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        bodies = {b["id"]: b.get("source", "") for b in panel.model["bodies"]}
+        b_in = next(b for b, v in bodies.items() if "ShaftIn" in v)
+        b_out = next(b for b, v in bodies.items() if "ShaftOut" in v)
+        others = ME.assembly_parts(panel.assembly)
+        assert ("ShaftIn", s1.Label) in others and ("ShaftOut", s2.Label) in others
+        fd = ME.ForceDialog(panel, "F1", {"name": s2.Label, "body": b_out, "part": "ShaftOut", "point_mm": [50, 0, 0]},
+                            [0, 0, -1], parts=others)
+        assert fd.follow.findData("ShaftOut") < 0                       # 受力零件自己不重复列
+        fd.follow.setCurrentIndex(fd.follow.findData("ShaftIn"))
+        e = fd.build()
+        assert e["ref_part"] == "ShaftIn" and e["frame"] == "ground"
+        assert panel.add_element(e), panel.status.text()
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "F1")
+        assert el.RefPart is s1
+        out = next(x for x in panel.elements if x["id"] == "F1")
+        assert out["ref_body"] == b_in and out["frame"] == "ground"
+        assert "ShaftIn" in ME.describe(out)[1] or b_in in ME.describe(out)[1]
+        el.RefPart, el.BodyFixed = None, True
+        panel._sync_elements()
+        out = next(x for x in panel.elements if x["id"] == "F1")
+        assert "ref_body" not in out and out["frame"] == "body"
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
