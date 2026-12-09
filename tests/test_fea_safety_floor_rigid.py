@@ -20,6 +20,7 @@ R, L = 10.0, 60.0
 def _shaft(tmp_path, name="shaft"):
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.model.add("m")                                   # 新模型：别的测试留下的 Gmsh 会话里可能还有零件
     gmsh.model.occ.addCylinder(0, 0, 0, L, 0, 0, R)
     gmsh.model.occ.synchronize()
     step = str(tmp_path / f"{name}.step")
