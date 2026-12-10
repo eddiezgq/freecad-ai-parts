@@ -1,0 +1,86 @@
+{
+  "table": "clamp-friction",
+  "version": "1",
+  "status": "draft",
+  "verification": "2026-12-10 Claude 照第 78 页图片手工录入，两次读数一致；未经第二人核对，各行 verified 为 false",
+  "sources": [
+    {
+      "id": "wutuo-2010",
+      "title": "吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0",
+      "kind": "textbook",
+      "note": "ADR-0222 B 节：教材系数表数值可引用；从页面图片手工录入，读两遍一致才录；扫描件不进仓库"
+    }
+  ],
+  "entries": [
+    {
+      "id": "machined",
+      "condition": "工件为加工过的表面",
+      "mu_low": 0.16,
+      "mu_high": 0.16,
+      "applies_to": "fixture",
+      "page": 78,
+      "source": "wutuo-2010",
+      "verified": false
+    },
+    {
+      "id": "blank_spherical_support",
+      "condition": "工件为未加工过的毛坯表面（铸、锻），固定支承为球面",
+      "mu_low": 0.2,
+      "mu_high": 0.25,
+      "applies_to": "fixture",
+      "page": 78,
+      "source": "wutuo-2010",
+      "verified": false
+    },
+    {
+      "id": "serrated_high_force",
+      "condition": "夹紧元件和支承表面有齿纹，并在较大的相互作用力下工作",
+      "mu_low": 0.7,
+      "mu_high": 0.7,
+      "applies_to": "fixture",
+      "page": 78,
+      "source": "wutuo-2010",
+      "verified": false
+    },
+    {
+      "id": "chuck_smooth_jaw",
+      "condition": "用卡盘或弹簧夹头夹紧，其夹爪为：光滑表面",
+      "mu_low": 0.16,
+      "mu_high": 0.18,
+      "applies_to": "chuck",
+      "page": 78,
+      "source": "wutuo-2010",
+      "verified": false
+    },
+    {
+      "id": "chuck_groove_along_cut",
+      "condition": "用卡盘或弹簧夹头夹紧，其夹爪为：沟槽与切削力方向一致",
+      "mu_low": 0.3,
+      "mu_high": 0.4,
+      "applies_to": "chuck",
+      "page": 78,
+      "source": "wutuo-2010",
+      "verified": false
+    },
+    {
+      "id": "chuck_groove_crossed",
+      "condition": "用卡盘或弹簧夹头夹紧，其夹爪为：沟槽相互垂直",
+      "mu_low": 0.4,
+      "mu_high": 0.5,
+      "applies_to": "chuck",
+      "page": 78,
+      "source": "wutuo-2010",
+      "verified": false
+    },
+    {
+      "id": "chuck_serrated_jaw",
+      "condition": "用卡盘或弹簧夹头夹紧，其夹爪为：齿纹表面",
+      "mu_low": 0.7,
+      "mu_high": 1.0,
+      "applies_to": "chuck",
+      "page": 78,
+      "source": "wutuo-2010",
+      "verified": false
+    }
+  ]
+}
