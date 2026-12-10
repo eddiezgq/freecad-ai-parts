@@ -18,7 +18,7 @@ from engine.result import FAIL, PASS, UNKNOWN, WARN
 
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / "data" / "library" / "fixture_element"
-REAL_STOCK = 4              # 公开库真实件每种按 4 件算（只为拼装搜索，不是库存数据）
+REAL_STOCK = 6              # 公开库真实件每种按 6 件算（只为拼装搜索，不是库存数据；ADR-0215 侧压后可调挡块定位 3 件、侧压 3 件）
 WORD = {PASS: "通过", WARN: "提醒", FAIL: "不通过", UNKNOWN: "判不了", "not_applicable": "不适用"}
 
 
@@ -67,7 +67,9 @@ def run(job_path: Path) -> dict:
             have = {c["params"]["element_kind"]["value"] for c in comps.values()}
             if bad := [k for k in (*lib.get("test_kinds", ()), *lib.get("real_kinds", ())) if k not in have]:
                 raise ValueError(f"元件库 {key}：没有这几类元件 {bad}（类别写错或库里没有）")
-        res = R.run(geom, setup, feats, rj, plates, stock, comps)
+        # 缺口反推（ADR-0218 S1）的候选：公开库里库存以外的真实件
+        res = R.run(geom, setup, feats, rj, plates, stock, comps,
+                    candidates={k: c for k, c in real_comps.items() if k not in comps})
         out["runs"][key] = to_dict(res, lib["text"])
     return out
 
@@ -85,9 +87,15 @@ def to_dict(res: R.Result, text: str) -> dict:
                          "columns": [{"target": c.target, "cell": list(c.cell), "rot": c.rot,
                                       "parts": [{"id": p.elem.comp_id, "kind": p.elem.kind, "dims": [p.elem.L, p.elem.W, p.elem.H], "origin": list(p.origin), "rot": p.rot}
                                                 for p in c.parts],
-                                      "press": list(c.press) if c.press else None, "contact": list(c.contact) if c.contact else None}
+                                      "press": list(c.press) if c.press else None,
+                                      "press_dir": list(c.press_dir) if c.press else None,
+                                      "contact": list(c.contact) if c.contact else None}
                                      for c in a.columns]}
     d["keepout"] = [[list(b.lo), list(b.hi)] for b in res.keepout]
+    if res.gap is not None:
+        d["gap"] = {"needs": [{"point": n.point, "push": list(n.push), "contact": list(n.contact), "height_mm": n.height_mm,
+                               "room_mm": n.room_mm, "interface": n.interface, "force": n.force} for n in res.gap.needs],
+                    "supplied": [[c, t] for c, t in res.gap.supplied], "ok_with": res.gap.ok_with}
     return d
 
 
