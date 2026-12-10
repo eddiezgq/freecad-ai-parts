@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 from engine.fixture import assemble as A
 from engine.fixture import chain
 from engine.fixture import dfmf as DF
+from engine.fixture import family as FM
 from engine.fixture import gap as G
 from engine.fixture import plan as P
 from engine.partreq.faces import ModelFace, find
@@ -513,7 +514,25 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                      else "按 F3 用给的工况算（第一版没反推，判不了）")
         pts = _on_rows(side_alt, tfaces, res.assembly, plates, job.clamp_margin_mm, geom.cover_mm)
         pts = [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in pts]
-        res.gap = G.diagnose(plates, replace(prob, zones=[], side_clamps=[]), res.assembly, pts, candidates or {}, force_why)
+        base = replace(prob, zones=[], side_clamps=[])
+        res.gap = G.diagnose(plates, base, res.assembly, pts, candidates or {}, force_why)
+        if res.gap.ok_with is None and res.gap.needs:
+            # 现有件、候选件都不行：按自研元件族生成（ADR-0218 S2）。各点要的顶丝孔高度相同才合成一种件
+            hs = {round(n.height_mm, 3) for n in res.gap.needs}
+            plate = next(p for p in plates if p["id"] == res.assembly.plate)
+            if len(hs) != 1:
+                res.gap.design_why = f"各侧压点要的顶丝孔高度不同（{'、'.join(f'{h:g}' for h in sorted(hs))} mm），第一版只生成一种件"
+            else:
+                rooms = [n.room_mm for n in res.gap.needs if n.room_mm is not None]
+                made = FM.side_clamp(hs.pop(), min(rooms) if rooms else None, plate)
+                res.gap.design_why = made.why
+                if made.comp is not None:
+                    v2 = G.diagnose(plates, base, res.assembly, pts, {made.comp["id"]: made.comp}, force_why)
+                    if v2.ok_with is not None:
+                        res.gap.design, res.gap.design_assembly = made.comp, v2.assembly
+                        res.gap.design_why += "；" + v2.supplied[0][1]
+                    else:
+                        res.gap.design_why += "；生成了也拼不上：" + "；".join(t for _, t in v2.supplied)
     if res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         # 写的部位用不了这件事已经按规则改了、并且拼上了夹紧：不再挡结论，照实留着
         st.findings = [Finding(WARN, f.message + "（已按规则改，见下）") if f.status == FAIL and "夹紧部位" in f.message
@@ -788,8 +807,15 @@ def _report(res: Result, settings: P.Settings) -> Result:
             lib.append(Finding(WARN, "缺口反推验证：" + res.gap.supplied[0][1] + "（补件建议）"))
         elif res.gap.supplied:
             lib += [Finding(WARN, "缺口反推验证：" + t) for _, t in res.gap.supplied[:3]]
-        else:
+        elif not res.gap.design_why:
             lib.append(Finding(UNKNOWN, "缺口反推：库里和候选里都没有能侧压的元件，需求没验证（要按需求设计，ADR-0218 S2）"))
+        if res.gap.design_why:                          # 自研（ADR-0218 S2）
+            d = res.gap.design
+            tail = ""
+            if d is not None:
+                tail = "（自研设计件，未经实物验证" + ("" if "clamping_force_n" in d["params"] else
+                                                   "；夹紧力没算，F3 判不了，拼得上不等于夹得住") + "）"
+            lib.append(Finding(WARN if d is not None else UNKNOWN, "自研设计：" + res.gap.design_why + tail))
     if built and not res.clamp_zones:
         lib.append(Finding(UNKNOWN, "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"))
     res.items["库里的件够不够拼"] = item("库里的件够不够拼", ["F5"], lib)

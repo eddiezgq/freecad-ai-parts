@@ -891,6 +891,10 @@
        "缺口反推验证：加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
       ],
       [
+       "warn",
+       "自研设计：按族 side_clamp_screw 生成 SC-M12-H19-K70-c37e928b72：本体 36×36×31，顶丝 M12×70，孔高 19；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力没算：缺拧紧力矩、端头摩擦系数（族表 set_screw_push 的输入，使用时人给），F3 判不了；在定位拼好的位姿上加侧压，用 sc-m12-h19-k70-c37e928b72 共 3 件拼得上（库存里没有，要补 3 件；全套 10 件，底板 01126-21260120）（自研设计件，未经实物验证；夹紧力没算，F3 判不了，拼得上不等于夹得住）"
+      ],
+      [
        "unknown",
        "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"
       ]
@@ -1302,7 +1306,215 @@
       "加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
      ]
     ],
-    "ok_with": null
+    "ok_with": null,
+    "design_why": "按族 side_clamp_screw 生成 SC-M12-H19-K70-c37e928b72：本体 36×36×31，顶丝 M12×70，孔高 19；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力没算：缺拧紧力矩、端头摩擦系数（族表 set_screw_push 的输入，使用时人给），F3 判不了；在定位拼好的位姿上加侧压，用 sc-m12-h19-k70-c37e928b72 共 3 件拼得上（库存里没有，要补 3 件；全套 10 件，底板 01126-21260120）",
+    "design": {
+     "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+     "category": "fixture_element",
+     "vendor": "问渠自研设计（freecad-ai-parts）",
+     "model": "SC-M12-H19-K70-c37e928b72",
+     "status": "design",
+     "license": "open",
+     "params": {
+      "element_kind": {
+       "value": "stop",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：种类挡块，按可调挡块那一行认（种类功能表 when_param = stop_screw_thread）"
+       }
+      },
+      "layer": {
+       "value": "contact",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"
+       }
+      },
+      "material": {
+       "value": "steel",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R4：本体和顶丝用钢（设计选择：本体、顶丝用钢，夹紧力的螺纹摩擦按钢的摩擦系数等级取；具体牌号、硬度在出图时定（强度校核要用，没定前 F8 判不了））"
+       }
+      },
+      "stop_screw_thread": {
+       "value": "M12",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照底板孔系螺纹（01126-21240060）"
+       }
+      },
+      "stop_screw_heights_mm": {
+       "value": [
+        19.0
+       ],
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照缺口反推的需求（接触点离底板 19 mm）"
+       }
+      },
+      "body_across_flats_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "length_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "width_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "height_mm": {
+       "value": 31.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R2：本体高 H = 顶丝孔中心高 h + d；且 h ≥ d（h 小于 d 的需求不生成，报原因）（设计选择：顶丝孔上下各留不小于半个公称直径的壁（孔半径 d/2 + 壁 d/2），防止攻丝时孔壁破、受力时壁裂）"
+       }
+      },
+      "stop_screw_length_mm": {
+       "value": 70.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R3：顶丝长 K = F + 伸出上限，向下圆整到 5 mm 的倍数（实际伸出不超过上限）；伸出上限取需求里接触点到底板边的距离与 3d 中的小者，需求没给到底板边的距离时取 3d；还要 K − d ≥ 螺母高（ADR-0207 伸出量区间不空），不满足不生成（伸出量在 [螺母高, K − d] 里（ADR-0207 第 3 条），K 取够用的最短，伸出越短顶丝越不易弯；圆整到 5 mm 是设计选择，便于选用标准长度，订货时按 ISO 4026 现行规格核对（本表没有 ISO 4026 的长度系列出处））"
+       }
+      }
+     },
+     "ports": [
+      {
+       "id": "mount",
+       "type": "mechanical.grid_hole",
+       "dir": "bidir",
+       "motion": "stationary",
+       "frame": {
+        "origin_mm": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "axis": [
+         0.0,
+         0.0,
+         -1.0
+        ]
+       },
+       "spec": {
+        "role": {
+         "value": "mount",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "本体底面，压在孔系底板顶面上"
+         }
+        },
+        "mount_kind": {
+         "value": "screw",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：一颗内六角螺钉穿过本体中心孔拧进孔网（ADR-0207 的装法）"
+         }
+        },
+        "thread": {
+         "value": "M12",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：照底板孔系螺纹"
+         }
+        },
+        "positions_mm": [
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      }
+     ],
+     "envelope": {
+      "parts": [
+       {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+         "value": 31.0,
+         "source": {
+          "formula": "= 高"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "width_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 长"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "height_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 宽"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "label": "body"
+       }
+      ]
+     },
+     "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×31 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 19 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力没算：缺拧紧力矩、端头摩擦系数（族表 set_screw_push 的输入，使用时人给），F3 判不了"
+    }
    }
   },
   "feet": {
@@ -1534,6 +1746,10 @@
       [
        "warn",
        "缺口反推验证：加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "自研设计：按族 side_clamp_screw 生成 SC-M12-H39.5-K70-e9a2698db1：本体 36×36×51.5，顶丝 M12×70，孔高 39.5；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力没算：缺拧紧力矩、端头摩擦系数（族表 set_screw_push 的输入，使用时人给），F3 判不了；在定位拼好的位姿上加侧压，用 5-k70-e9a2698db1 共 3 件拼得上（库存里没有，要补 3 件；全套 11 件，底板 01126-21260120）（自研设计件，未经实物验证；夹紧力没算，F3 判不了，拼得上不等于夹得住）"
       ],
       [
        "unknown",
@@ -1962,7 +2178,215 @@
       "加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
      ]
     ],
-    "ok_with": null
+    "ok_with": null,
+    "design_why": "按族 side_clamp_screw 生成 SC-M12-H39.5-K70-e9a2698db1：本体 36×36×51.5，顶丝 M12×70，孔高 39.5；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力没算：缺拧紧力矩、端头摩擦系数（族表 set_screw_push 的输入，使用时人给），F3 判不了；在定位拼好的位姿上加侧压，用 5-k70-e9a2698db1 共 3 件拼得上（库存里没有，要补 3 件；全套 11 件，底板 01126-21260120）",
+    "design": {
+     "id": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+     "category": "fixture_element",
+     "vendor": "问渠自研设计（freecad-ai-parts）",
+     "model": "SC-M12-H39.5-K70-e9a2698db1",
+     "status": "design",
+     "license": "open",
+     "params": {
+      "element_kind": {
+       "value": "stop",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：种类挡块，按可调挡块那一行认（种类功能表 when_param = stop_screw_thread）"
+       }
+      },
+      "layer": {
+       "value": "contact",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"
+       }
+      },
+      "material": {
+       "value": "steel",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R4：本体和顶丝用钢（设计选择：本体、顶丝用钢，夹紧力的螺纹摩擦按钢的摩擦系数等级取；具体牌号、硬度在出图时定（强度校核要用，没定前 F8 判不了））"
+       }
+      },
+      "stop_screw_thread": {
+       "value": "M12",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照底板孔系螺纹（01126-21240060）"
+       }
+      },
+      "stop_screw_heights_mm": {
+       "value": [
+        39.5
+       ],
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照缺口反推的需求（接触点离底板 39.5 mm）"
+       }
+      },
+      "body_across_flats_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "length_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "width_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "height_mm": {
+       "value": 51.5,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R2：本体高 H = 顶丝孔中心高 h + d；且 h ≥ d（h 小于 d 的需求不生成，报原因）（设计选择：顶丝孔上下各留不小于半个公称直径的壁（孔半径 d/2 + 壁 d/2），防止攻丝时孔壁破、受力时壁裂）"
+       }
+      },
+      "stop_screw_length_mm": {
+       "value": 70.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R3：顶丝长 K = F + 伸出上限，向下圆整到 5 mm 的倍数（实际伸出不超过上限）；伸出上限取需求里接触点到底板边的距离与 3d 中的小者，需求没给到底板边的距离时取 3d；还要 K − d ≥ 螺母高（ADR-0207 伸出量区间不空），不满足不生成（伸出量在 [螺母高, K − d] 里（ADR-0207 第 3 条），K 取够用的最短，伸出越短顶丝越不易弯；圆整到 5 mm 是设计选择，便于选用标准长度，订货时按 ISO 4026 现行规格核对（本表没有 ISO 4026 的长度系列出处））"
+       }
+      }
+     },
+     "ports": [
+      {
+       "id": "mount",
+       "type": "mechanical.grid_hole",
+       "dir": "bidir",
+       "motion": "stationary",
+       "frame": {
+        "origin_mm": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "axis": [
+         0.0,
+         0.0,
+         -1.0
+        ]
+       },
+       "spec": {
+        "role": {
+         "value": "mount",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "本体底面，压在孔系底板顶面上"
+         }
+        },
+        "mount_kind": {
+         "value": "screw",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：一颗内六角螺钉穿过本体中心孔拧进孔网（ADR-0207 的装法）"
+         }
+        },
+        "thread": {
+         "value": "M12",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：照底板孔系螺纹"
+         }
+        },
+        "positions_mm": [
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      }
+     ],
+     "envelope": {
+      "parts": [
+       {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+         "value": 51.5,
+         "source": {
+          "formula": "= 高"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "width_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 长"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "height_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 宽"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "label": "body"
+       }
+      ]
+     },
+     "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×51.5 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 39.5 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力没算：缺拧紧力矩、端头摩擦系数（族表 set_screw_push 的输入，使用时人给），F3 判不了"
+    }
    }
   },
   "adjstop": {
@@ -2602,7 +3026,9 @@
       "在定位拼好的位姿上加侧压，用 03083-16063 共 0 件拼得上（库存原有 6 件，够用；全套 10 件，底板 01126-21260120）"
      ]
     ],
-    "ok_with": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050"
+    "ok_with": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+    "design_why": "",
+    "design": null
    }
   }
  }

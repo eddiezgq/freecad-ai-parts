@@ -46,6 +46,9 @@ class Verdict:
     supplied: list[tuple[str, str]]                      # (候选元件, 结果说明)：拼得上的在前
     ok_with: str | None = None                           # 加哪种候选就拼得上
     assembly: A.Assembly | None = None                   # 加上那种候选后的拼装
+    design: dict | None = None                           # 候选都不行时按族生成的自研件（ADR-0218 S2）
+    design_why: str = ""                                 # 生成说明，或生成不了 / 生成了也拼不上的原因
+    design_assembly: A.Assembly | None = None            # 用自研件拼出的夹具
 
 
 def _dir(n) -> str:

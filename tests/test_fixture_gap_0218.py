@@ -94,3 +94,12 @@ def test_tip_clear_catches_a_boss_smaller_than_the_cover():
     q, d = (0.0, 0.0, 30.0), (1.0, 0.0, 0.0)                   # 推力 +x：零件在 +x 一侧，外面是 −x
     assert R._tip_clear(q, d, [far], 5.4)
     assert not R._tip_clear(q, d, [boss], 5.4)
+
+
+def test_no_spurious_unknown_when_supplied():
+    """补件验证拼得上时，不能再报“库里和候选里都没有能侧压的元件”"""
+    lib = REC["runs"]["adjstop"]["items"]["库里的件够不够拼"]["findings"]
+    assert not any("都没有能侧压的元件" in m for _, m in lib)
+    lib = REC["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
+    assert not any("都没有能侧压的元件" in m for _, m in lib)
+    assert any("夹紧力没算，F3 判不了，拼得上不等于夹得住" in m for _, m in lib)
