@@ -357,7 +357,24 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.modes.setHorizontalHeaderLabels(["阶", "固有频率 Hz", "阻尼比"])
         self.modes.verticalHeader().setVisible(False)
         self.modes.setVisible(False)
+        self.modes.setToolTip(T("点一阶，三维视图里按这一阶的振型来回摆（对标 Adams 振型动画）"))
+        self.modes.cellClicked.connect(lambda r, _c: self.play_mode(r))
         l3.addWidget(self.modes)
+        mrow = QtWidgets.QHBoxLayout()
+        self.mode_amp = QtWidgets.QLineEdit("5")
+        self.mode_amp.setToolTip(T("振型动画的幅值：振型最大分量摆到这么多 mm（平移）或 °（转动）"))
+        self.mode_stop = QtWidgets.QPushButton("停止振型动画")
+        self.mode_stop.clicked.connect(self.stop_mode)
+        mrow.addWidget(QtWidgets.QLabel("振型幅值"))
+        mrow.addWidget(self.mode_amp)
+        mrow.addWidget(self.mode_stop)
+        self.mode_box = QtWidgets.QWidget()
+        self.mode_box.setLayout(mrow)
+        self.mode_box.setVisible(False)
+        l3.addWidget(self.mode_box)
+        self.mode_timer = QtCore.QTimer(self)
+        self.mode_timer.timeout.connect(self._mode_tick)
+        self.mode_index, self.mode_phase = None, 0.0
         row = QtWidgets.QHBoxLayout()
         self.first = QtWidgets.QPushButton("|◀")
         self.back = QtWidgets.QPushButton("◀")
@@ -1917,7 +1934,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.follow.addItem(b.get("name") or b["id"], b["id"])
         self.follow.blockSignals(False)
         lin = self.data.get("linear")
+        self.stop_mode()
         self.modes.setVisible(bool(lin))
+        self.mode_box.setVisible(bool(lin) and self.doc is not None)
         if lin:
             self.modes.setRowCount(len(lin["modes"]))
             for i, m in enumerate(lin["modes"]):
@@ -2512,7 +2531,62 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.force_show.apply(self.slider.value())
         return self.force_show is not None
 
+    # ------------------------------------------------------------ 振型动画（0.7.6 第十一节③，对标 Adams 2.5）
+    def mode_scale(self) -> float:
+        try:
+            a = float(self.mode_amp.text())
+        except ValueError as exc:
+            raise ValueError(T("振型幅值要是数字")) from exc
+        if not a > 0:
+            raise ValueError(T("振型幅值要大于 0"))
+        return a
+
+    def play_mode(self, i) -> bool:
+        """点线性化结果的第 i 阶：零件在工作点附近按该阶振型来回摆（幅值 × sin），直到点“停止”或换一阶"""
+        lin = (self.data or {}).get("linear")
+        if not lin or self.animator is None or not 0 <= i < len(lin["modes"]):
+            return False
+        try:
+            self.mode_scale()
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return False
+        if self.timer.isActive():
+            self.toggle_play()
+        self.mode_index, self.mode_phase = i, 0.0
+        m = lin["modes"][i]
+        self.status.setText(T("振型动画：第 {} 阶，{:.4g} Hz").format(i + 1, m["frequency_hz"]))
+        self.mode_timer.start(40)
+        return True
+
+    def show_mode(self, i, phase) -> None:
+        """第 i 阶振型摆到相位 phase（rad）的位置：工作点 + 幅值·sin(phase)·振型"""
+        m = self.data["linear"]["modes"][i]
+        self.animator.apply_mode(m["shape"], self.mode_scale() * math.sin(phase))
+        if self.doc is not None:
+            self.doc.recompute()
+
+    def _mode_tick(self):
+        if self.mode_index is None or self.animator is None:
+            self.mode_timer.stop()
+            return
+        self.mode_phase = (self.mode_phase + 2 * math.pi / 40) % (2 * math.pi)
+        try:
+            self.show_mode(self.mode_index, self.mode_phase)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            self.stop_mode()
+
+    def stop_mode(self):
+        """停下振型动画，零件回到工作点"""
+        if self.mode_timer.isActive():
+            self.mode_timer.stop()
+        if self.mode_index is not None and self.animator is not None:
+            self.animator.apply_mode({}, 0.0)
+        self.mode_index = None
+
     def restore(self):
+        self.stop_mode()
         if self.timer.isActive():
             self.toggle_play()
         if self.force_show is not None:
