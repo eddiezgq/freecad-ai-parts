@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import queue
 import threading
 
 import FreeCAD as App
@@ -53,6 +54,52 @@ def _walk(obj, path, label, out, depth):
             out.extend((f"{lab}[{j}]", f"{p}/{j}") for j in range(len(v)))
         elif isinstance(v, dict) and depth < 2:
             _walk(v, p, lab, out, depth + 1)
+
+
+CAD_TYPES = ("App::PropertyLength", "App::PropertyDistance", "App::PropertyAngle")
+
+
+def cad_candidates(objs) -> list[tuple[str, str]]:
+    """装配体里零件的尺寸（长度、距离、角度属性）和位置（Placement.Base 的 x、y、z），ADR-0219：路径 /cad:对象名/属性"""
+    out = []
+    for o in objs:
+        for prop in o.PropertiesList:
+            try:
+                typ = o.getTypeIdOfProperty(prop)
+                if typ not in CAD_TYPES or o.getEditorMode(prop) or "ReadOnly" in o.getPropertyStatus(prop):
+                    continue
+            except Exception:  # noqa: BLE001, S112 — 读不了的属性跳过
+                continue
+            out.append((T("CAD 零件 {} · 尺寸 {}").format(o.Label, prop), f"/cad:{o.Name}/{prop}"))
+        for ax in "xyz":
+            out.append((T("CAD 零件 {} · 位置 {}").format(o.Label, ax), f"/cad:{o.Name}/Placement/Base/{ax}"))
+    return out
+
+
+def cad_get(doc, path):
+    name, *rest = path[len("/cad:"):].split("/")
+    o = doc.getObject(name)
+    if o is None:
+        raise ValueError(T("文档里没有对象 {}").format(name))
+    if rest[0] == "Placement":
+        return float(getattr(o.Placement.Base, rest[2]))
+    v = getattr(o, rest[0])
+    return float(getattr(v, "Value", v))
+
+
+def cad_set(doc, path, value):
+    name, *rest = path[len("/cad:"):].split("/")
+    o = doc.getObject(name)
+    if o is None:
+        raise ValueError(T("文档里没有对象 {}").format(name))
+    if rest[0] == "Placement":
+        pl = o.Placement
+        b = pl.Base
+        setattr(b, rest[2], float(value))
+        pl.Base = b
+        o.Placement = pl
+    else:
+        setattr(o, rest[0], float(value))
 
 
 def series_candidates(data) -> list[tuple[str, str]]:
@@ -228,6 +275,14 @@ class ParamStudyDialog(QtWidgets.QDialog):
             self._model, self._base = None, None
             self.status.setText(T("模型建不出来：{}").format(exc))
         self._cands = candidates(self._model) if self._model else []
+        if self._model and self.panel.doc is not None and self.panel.model_file is None:
+            from freecad_addon.core import mbd_study as ST
+
+            try:
+                objs = list(ST.body_objects(self._model, self.panel.doc).values())
+                self._cands += cad_candidates(objs)
+            except Exception as exc:  # noqa: BLE001 — 列不出 CAD 参数就只用模型里的
+                App.Console.PrintLog(f"WenQuest MBD: {exc}\n")
         self._series = series_candidates(self.panel.data)
 
     def _enable(self):
@@ -265,6 +320,11 @@ class ParamStudyDialog(QtWidgets.QDialog):
         return r
 
     def _value_at(self, path):
+        if path and path.startswith("/cad:") and self.panel.doc is not None:
+            try:
+                return cad_get(self.panel.doc, path)
+            except (AttributeError, ValueError, IndexError):
+                return None
         if not path or self._model is None:
             return None
         cur = self._model
@@ -426,24 +486,64 @@ class ParamStudyDialog(QtWidgets.QDialog):
             from analysis.mbd import study as SD
 
             try:
-                self.result = SD.run(study, self._base)
+                self.result = SD.run(study, self._base, self._prepare if self._cad_vars else None)
             except Exception as exc:  # noqa: BLE001 — 研究出错，回界面显示
                 self.error = str(exc)
 
         self._spec = spec
+        self._cad_vars = [(v["name"], v["path"]) for v in study["variables"] if v["path"].startswith("/cad:")]
+        self._cad_orig = {p: cad_get(self.panel.doc, p) for _n, p in self._cad_vars}
+        self._requests = queue.Queue()
         self._thread = threading.Thread(target=work, daemon=True)
         self._thread.start()
-        self.timer.start(200)
+        self.timer.start(50 if self._cad_vars else 200)
         return True
 
     @property
     def busy(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
+    def _prepare(self, x):
+        """算线程里调：请界面线程改 CAD、重建模型（FreeCAD 文档只能在界面线程改），等它做完"""
+        box = {"x": x, "done": threading.Event()}
+        self._requests.put(box)
+        box["done"].wait()
+        if "error" in box:
+            raise ValueError(box["error"])
+        return box["model"]
+
+    def _serve(self):
+        """界面线程：处理算线程的改 CAD 请求"""
+        while True:
+            try:
+                box = self._requests.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                for name, path in self._cad_vars:
+                    cad_set(self.panel.doc, path, box["x"][name])
+                self.panel.doc.recompute()
+                box["model"] = self.panel._current_model()[0]
+            except Exception as exc:  # noqa: BLE001 — 改不了就记为这次失败
+                box["error"] = str(exc)
+            box["done"].set()
+
+    def _restore_cad(self):
+        if not getattr(self, "_cad_orig", None):
+            return
+        for path, v in self._cad_orig.items():
+            cad_set(self.panel.doc, path, v)
+        self.panel.doc.recompute()
+        self._cad_orig = {}
+        self.panel.refresh_model()
+
     def _poll(self):
+        if getattr(self, "_requests", None) is not None:
+            self._serve()
         if self.busy:
             return
         self.timer.stop()
+        self._restore_cad()
         self.run_btn.setEnabled(True)
         if self.error:
             self.status.setText(T("研究没做成：{}").format(self.error))

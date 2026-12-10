@@ -139,18 +139,32 @@ def check(study: dict):
             raise StudyError(f"变量 {v['name']}：low 要小于 high")
         if v.get("log") and v["low"] <= 0:
             raise StudyError(f"变量 {v['name']}：按对数取值时 low 要大于 0")
-        _pointer_set(copy.deepcopy(study["model"]), v["path"], v["low"])
+        if not is_cad(v):
+            _pointer_set(copy.deepcopy(study["model"]), v["path"], v["low"])
     if study["method"] == "optimize" and not study.get("objective"):
         raise StudyError("优化要写 objective")
 
 
-def evaluate(study, x, base_dir=None):
+CAD_PREFIX = "/cad:"
+
+
+def is_cad(v) -> bool:
+    """变量指向 CAD 文档里的参数（零件尺寸、位置，ADR-0219）：路径 /cad:对象名/属性[/分量]，不改模型文件"""
+    return v["path"].startswith(CAD_PREFIX)
+
+
+def evaluate(study, x, base_dir=None, prepare=None):
     from analysis.mbd.dae.run import run_model
 
-    model = copy.deepcopy(study["model"])
-    for v in study["variables"]:
-        _pointer_set(model, v["path"], float(x[v["name"]]))
     t0 = time.time()
+    try:
+        model = copy.deepcopy(prepare(x) if prepare is not None else study["model"])
+    except Exception as exc:  # noqa: BLE001 — 改 CAD 失败（尺寸不合法等）记为这次评估失败
+        return {"variables": dict(x), "metrics": None, "feasible": False, "error": f"改 CAD 失败：{exc}",
+                "elapsed_s": time.time() - t0}
+    for v in study["variables"]:
+        if not is_cad(v):
+            _pointer_set(model, v["path"], float(x[v["name"]]))
     try:
         data, _ = run_model(model, base_dir)
         vals = {m["id"]: metric(data, m) for m in study["metrics"]}
@@ -185,8 +199,12 @@ def _score(study, ev):
     return val + PENALTY * pen
 
 
-def run(study: dict, base_dir=None) -> dict:
+def run(study: dict, base_dir=None, prepare=None) -> dict:
+    """prepare(x)：有 CAD 变量（ADR-0219）时，由问渠 CAD 按 x 改零件尺寸、位置并重建模型，返回新模型"""
     check(study)
+    cad = [v["name"] for v in study["variables"] if is_cad(v)]
+    if cad and prepare is None:
+        raise StudyError(f"设计变量 {'、'.join(cad)} 指向 CAD 参数（/cad:…），要在问渠 CAD 的参数研究窗口里算")
     t0 = time.time()
     vs = study["variables"]
     method = study["method"]
@@ -195,10 +213,10 @@ def run(study: dict, base_dir=None) -> dict:
         pts = grid(vs)
         if len(pts) > MAX_EVAL:
             raise StudyError(f"网格 {len(pts)} 个点，超过 {MAX_EVAL}：减少档数")
-        evals = [evaluate(study, x, base_dir) for x in pts]
+        evals = [evaluate(study, x, base_dir, prepare) for x in pts]
     elif method == "latin_hypercube":
         n = study.get("samples", 10 * len(vs))
-        evals = [evaluate(study, x, base_dir) for x in latin_hypercube(vs, n, study.get("seed", 0))]
+        evals = [evaluate(study, x, base_dir, prepare) for x in latin_hypercube(vs, n, study.get("seed", 0))]
     else:
         opt = study.get("optimizer") or {}
         nmax = min(opt.get("max_evaluations", 60), MAX_EVAL)
@@ -214,7 +232,7 @@ def run(study: dict, base_dir=None) -> dict:
                 if len(evals) >= nmax:
                     raise _Stop
                 x = {n_: _scale(v, float(min(max(ui, 0.0), 1.0))) for n_, v, ui in zip(names, vs, u, strict=True)}
-                ev = evaluate(study, x, base_dir)
+                ev = evaluate(study, x, base_dir, prepare)
                 evals.append(ev)
                 return _score(study, ev)
 
@@ -224,7 +242,7 @@ def run(study: dict, base_dir=None) -> dict:
             except _Stop:
                 pass
         elif algo == "slsqp":
-            _slsqp(study, vs, names, opt, nmax, evals, base_dir)
+            _slsqp(study, vs, names, opt, nmax, evals, base_dir, prepare)
         else:
             try:
                 import optuna
@@ -236,7 +254,7 @@ def run(study: dict, base_dir=None) -> dict:
 
             def obj(trial):
                 x = {v["name"]: trial.suggest_float(v["name"], v["low"], v["high"], log=bool(v.get("log"))) for v in vs}
-                ev = evaluate(study, x, base_dir)
+                ev = evaluate(study, x, base_dir, prepare)
                 evals.append(ev)
                 return _score(study, ev)
 
@@ -269,7 +287,7 @@ def run(study: dict, base_dir=None) -> dict:
 FD_REL = 1e-4          # ADR-0146：中心差分的相对步长（按变量区间宽度）
 
 
-def _slsqp(study, vs, names, opt, nmax, evals, base_dir):
+def _slsqp(study, vs, names, opt, nmax, evals, base_dir, prepare=None):
     """ADR-0146（书线索第 85 条）：SLSQP，变量归一到 [0, 1]，约束直接进算法（g ≥ 0），梯度用中心差分。
     同一点只算一次；评估次数（含梯度用的）不超过 nmax。结果在 study 的 _slsqp_info 里给 run() 写说明"""
     import numpy as np
@@ -285,7 +303,7 @@ def _slsqp(study, vs, names, opt, nmax, evals, base_dir):
             if len(evals) >= nmax:
                 raise _Stop
             x = {n_: _scale(v, float(ui)) for n_, v, ui in zip(names, vs, u, strict=True)}
-            ev = evaluate(study, x, base_dir)
+            ev = evaluate(study, x, base_dir, prepare)
             evals.append(ev)
             info[mode[0]] += 1
             cache[key] = ev
