@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 
-from engine.fixture import chain, conditions, connect
+from engine.fixture import chain, conditions, connect, cpsat
 from engine.fixture import f8 as f8m
 from engine.fixture import f9 as f9m
 from engine.fixture.elements import (
@@ -456,6 +456,7 @@ class Problem:
     keepout: list[Box] = field(default_factory=list)    # 刀具扫掠区（零件坐标，engine.fixture.cam_link.keepout）：元件不许进
     align_holes: bool = False                           # 定位点按孔距模数取过（ADR-0210）：平移优先让底面点正对孔位
     side_clamps: list[LocPoint] = field(default_factory=list)   # 侧压点（ADR-0215）：法向是推力方向（指向零件、水平）
+    solver: str = "bnb"                                 # 选柱：bnb 分支限界（原来的）；cpsat 约束求解（ADR-0218 S4，OR-Tools 没装时退回 bnb）
 
 
 @dataclass(frozen=True)
@@ -1182,6 +1183,23 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         return cache[key]
 
     work = [0]
+    if prob.solver == "cpsat":                              # 约束求解（ADR-0218 S4）
+        def spread(a: Column, b: Column):                   # 往下压的压紧柱之间的间距（与 _spread 同口径）
+            down = (0.0, 0.0, -1.0)
+            if a.press and b.press and tuple(a.press_dir) == down == tuple(b.press_dir) and a.target in zones and b.target in zones:
+                return math.dist(a.press, b.press)
+            return None
+        r = cpsat.select(slots, clash, counts, prob.stock, spread=spread if sum(z.count for z in prob.zones) > 1 else None)
+        if r is None:
+            notes.append("约束求解没用上（没装 OR-Tools，或候选太多），这个位姿用分支限界")
+        else:
+            if budget is not None:
+                budget[0] -= r.pairs                        # 冲突表两两预算的量折进总预算
+            if r.status in ("optimal", "feasible"):
+                if r.status == "feasible":
+                    notes.append(r.note)
+                return r.cols, {}, len(slots)
+            return None, {"组合": r.note}, (len(slots) if r.status == "infeasible" else -2)
 
     def dfs(k, chosen, used, count, doms, need=None, spread_mode=False):
         """doms[j]：第 k + j 个槽里与已选的都不冲突的候选（前向检查：有槽候选不够就剪掉）"""

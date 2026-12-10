@@ -5963,6 +5963,7 @@
 "，用一颗 DIN 912 内六角螺钉（{}，不随挡块供货、另配）压紧；顶丝装在离底板 {} mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 {} mm），再用螺母锁紧": ", clamped with one DIN 912 socket head cap screw ({}, not supplied with the stop, order separately); the set screw goes in the hole {} mm above the baseplate; after the part rests against the stops, tighten the set screw to push the part against the opposite stop (side clamp, set screw sticks out about {} mm), then lock it with the nut",
 "底板 {}（{}×{}，孔网跨 {}×{}）放不下：两侧元件最少要占 {}×{} mm、两侧安装孔最少跨 {}×{} mm（{}），没在这块底板上试": "Baseplate {} ({}×{}, hole grid spans {}×{}) is too small: the side elements need at least {}×{} mm, and the side elements' mounting holes span at least {}×{} mm ({}); this plate was not tried",
 "转 {}°，侧面点 {} 的元件按最小的算": "rotated {}°, the smallest element counted for side points {}",
+"约束求解没用上（没装 OR-Tools，或候选太多），这个位姿用分支限界": "Constraint solving was not used (OR-Tools not installed, or too many candidates); branch and bound was used for this pose",
 "{} 圆柱面名义轴线": "{} nominal cylinder axis",
 "{} {} 第 {} 个面：在这个模型上找到 {} 个面（应正好 1 个）": "{} {} face {}: {} faces found on this model (should be exactly 1)",
 "{} {}（{}）与 {} {}（{}）有同一个面，按后者显示": "{} {} ({}) and {} {} ({}) share a face; shown as the latter",
