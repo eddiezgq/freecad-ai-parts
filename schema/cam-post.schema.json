@@ -425,10 +425,11 @@
     "turn_cycles": {
      "enum": [
       "two_block",
+      "two_block_g76_mm",
       "one_block",
       "none"
      ],
-     "description": "车削复合循环 G71 / G76 的写法：FANUC 两段、单段（D 切深）、不用（出直线段）"
+     "description": "车削复合循环 G71 / G76 的写法：FANUC 两段、两段但 G76 牙高 P 与第一刀切深 Q 写毫米且没有最小切深（马扎克，ADR-0217）、单段（D 切深）、不用（出直线段）"
     },
     "head": {
      "type": "array",
