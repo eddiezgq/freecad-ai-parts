@@ -133,3 +133,15 @@
 - 新元件和族走 ADR-0215、ADR-0218 已有的机制，搜索代码不按厂商分支。
 - 锅屋数据不进公开仓库；公开 CI 用测试件。
 - 新增“教材系数表数值可引用”的口径，限于系数表。
+
+## 实施记录
+
+### C1 拆成两步（2026-12-10）
+
+- **C1a 两张系数表**（PR 见 STATUS）：`schema/rules/clamp-friction.json`（第 78 页 7 行）、`schema/rules/clamp-safety-factors.json`（表 3-1 的 K0–K6、表 3-2 的 K2 共 16 行、第 67 页的粗略取值），各带 schema 和逐值对照书上数值的测试 `tests/test_clamp_tables_0222.py`。只有数据和 schema，不改代码。
+  - 录入：照页面图片手工录入，两次读数一致；独立审查（Sonnet）对图逐项核对，全部一致。各行 `verified` 仍为 false，待第二人核对。
+  - 书上铸铁一栏为“—”的（磨削、拉削），用 `cast_iron_na: true` 表示，不写数。
+  - 表 3-1 里 K2 那一档（1.0–1.9）只是范围提示，不当可选档；K2 按 `k2_table` 选。
+- **C1b 种类功能面和族，随 C2 做**：`side_clamp`、`connection_plate` 补功能面、族 `connection_plate_side_clamp` 不在 C1a 里。
+  - 原因：`tests/test_fixture_tables_0215.py::test_used_kinds_match_current_search_groups` 要求“有功能面的种类”与 `engine/fixture/assemble.py` 的分组一一对应。只补表不改代码，这条测试会红；为了让它不红去改测试，等于放宽已有测试，不允许。族表单加一行也没有使用方。
+  - 做法：分开两个 PR 时，中间 main 上那条测试会红。所以 C1b 的规则表改动与对应的拼装代码、那条测试断言的同步修改（把 `side_clamp` 加进分组，角色 locate/clamp，不放宽其他断言）放在同一个 PR，按“规则表数据算 schema”的先例在 PR 说明里写明这一例外和理由。

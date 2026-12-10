@@ -452,6 +452,21 @@ def _undo_tap(lines: list, tpl: list) -> list:
     return out
 
 
+def undo_g76_mm(lines: list[str]) -> list[str]:
+    out = []
+    for ln in lines:
+        m1 = re.match(r"^(\s*(?:N\d+\s+)?)G76 P(\d{6}) R0\.0(\s*\(#L\d+\))?\s*$", ln)
+        m2 = re.match(rf"^(\s*(?:N\d+\s+)?G76 X{_NUM} Z{_NUM}(?: R{_NUM})?) P({_NUM}) Q({_NUM})( F{_NUM}(?:\s*\(#L\d+\))?)\s*$", ln)
+        if m1:
+            ln = f"{m1.group(1)}G76 P{m1.group(2)} Q1 R0{m1.group(3) or ''}"
+        elif m2:
+            ln = f"{m2.group(1)} P{round(float(m2.group(2)) * 1000)} Q{round(float(m2.group(3)) * 1000)}{m2.group(4)}"
+        elif re.search(r"\bG76\b", re.sub(r"\([^)]*\)", "", ln)):
+            raise PostConfigError(f"马扎克 G76 只认问渠写的两段（ADR-0217）：{ln.strip()}")
+        out.append(ln)
+    return out
+
+
 def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
     """回读前：这家的写法换回 FANUC 写法（apply_dialect 的逆）"""
     from analysis.cam.post import num
@@ -459,6 +474,8 @@ def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
     dl = cfg.get("dialect") or {}
     if dl.get("g_rename"):                     # 整码改名先换回（ADR-0213；写的时候最后换）
         text = "\n".join(rename_g(text.split("\n"), {v: k for k, v in dl["g_rename"].items()}, "回读："))
+    if lathe and dl.get("turn_cycles") == "two_block_g76_mm":     # 马扎克 G76（ADR-0217）换回 FANUC 写法：第一段补 Q1，P、Q 换回微米
+        text = "\n".join(undo_g76_mm(text.split("\n")))
     if dl.get("tap") and not lathe:            # 整段攻丝模板（ADR-0143）先换回 FANUC 三行
         text = "\n".join(_undo_tap(text.split("\n"), dl["tap"]))
     rules = _rules(dl, lathe)

@@ -471,7 +471,8 @@ def _beam(f, i, j, local):
     K[2, 4] = K[4, 2] = 6 * E * Iy / (L ** 2 * (1 + pz))
     K[4, 4] = (4 + pz) * E * Iy / (L * (1 + pz))
     return {"id": f["id"], "i": i, "j": j, "s_i": local(i, Pi), "s_j": local(j, Pj), "d0": Pj - Pi,
-            "Bm": np.column_stack([x, y, z]), "K6": K, "cr": float(f.get("damping_ratio", 0.0))}
+            "Bm": np.column_stack([x, y, z]), "K6": K, "cr": float(f.get("damping_ratio", 0.0)),
+            "A": A, "Iy": Iy, "Iz": Iz, "section": f.get("section")}
 
 
 def _gear(f, sysm):
