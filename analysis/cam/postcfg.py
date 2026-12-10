@@ -42,6 +42,9 @@ DEFAULTS["fagor"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "perce
 DEFAULTS["num"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "percent": False, "end": "M02"},
                    "cycles": {"drill": False, "turn": False}, "arcs": {"enabled": False, "fit_tol_mm": 0.002}}
 DEFAULTS["hnc"] = DEFAULTS["fanuc"]
+# 大隈 OSP 加工中心（ADR-0214）：按 FANUC 写好再换成大隈写法；钻孔循环、子程序不写；不写 %
+DEFAULTS["okuma"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "percent": False, "end": "M30"},
+                     "cycles": {"drill": False, "turn": False}}
 
 
 class PostConfigError(ValueError):
@@ -61,9 +64,17 @@ def check(cfg: dict, where: str = "") -> dict:
         raise PostConfigError(f"{where + '：' if where else ''}后处理配置不符合 cam-post/1：" +
                               "；".join(f"{'/'.join(map(str, e.absolute_path)) or '（顶层）'}：{e.message}" for e in errs[:5]))
     fam = cfg["family"]
-    if fam == "okuma":                         # ADR-0124：家族的基本写法要按厂商官方编程手册做（ADR-0106 E3 工业级标准）
-        raise PostConfigError(f"{where + '：' if where else ''}{fam} 家族的基本写法要按厂商官方编程手册做，手册还没到，还不能用（ADR-0106 E3）")
     dl = cfg.get("dialect") or {}
+    if fam == "okuma":                         # ADR-0214 第 4 条：只做加工中心（OSP-P200M），车床 OSP-L 是另一本手册
+        w = where + "：" if where else ""
+        if cfg["kinds"] != ["mill"]:
+            raise PostConfigError(f"{w}大隈只按 OSP-P200M 手册做了加工中心，车床（OSP-L）还没做（ADR-0214），kinds 只能写 mill")
+        if dl:
+            raise PostConfigError(f"{w}大隈的写法已按编程手册固定（ADR-0214），不收 dialect")
+        if (cfg.get("cycles") or {}).get("drill") or cfg.get("subprograms"):
+            raise PostConfigError(f"{w}大隈的钻孔固定循环、子程序还没按手册做，请关掉 cycles.drill、subprograms（ADR-0214）")
+        if cfg.get("twin") or cfg.get("channels") or cfg.get("millturn"):
+            raise PostConfigError(f"{w}大隈的双主轴、多通道、车铣还没做（ADR-0214）")
     if fam in ("fagor", "num") and (cfg.get("arcs") or {}).get("enabled"):     # ADR-0180：这两家的圆弧写法还没做
         raise PostConfigError(f"{where + '：' if where else ''}{'发格' if fam == 'fagor' else 'NUM'} 的圆弧写法还没做（ADR-0180），请关掉 arcs")
     if fam == "fagor":                         # ADR-0126 第 4 条

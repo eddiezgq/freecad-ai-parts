@@ -1,0 +1,19 @@
+{
+ "format": "cam-post/1",
+ "id": "okuma-osp-mill",
+ "name": "Okuma OSP-P200M / P200MA / P20M (machining center)",
+ "family": "okuma",
+ "kinds": [
+  "mill"
+ ],
+ "source": "按大隈《OSP-P200M / OSP-P200MA / OSP-P20M Programming Manual》Pub No. 5228-E-R9（ME33-018-R10，2010-10）写（ADR-0214；非官网下载的原厂手册，转载 douglasrudd.com/manuals/Okuma-OSP-P200M-ProgManual.pdf，2026-12-09 在线读；该站证书过期下载不了，没有文件指纹）：P-3 程序名 O 后最多 4 位、程序名一段不许有别的指令；P-45 G15 H 选工件坐标系（OSP 的 G54–G59 是各轴刀长补偿）；P-57 G56 Z H 刀长补偿、G53 取消；P-46 G21 是公制核对；P-105 / P-118 M53 + G71 Z 退回初始平面；P-122 G80 同时停主轴（后面补 S M03）；P-126 G84 攻丝，G95 下 F 写螺距；P-24 G30 P1 回原点 1（原点由机床参数设，开机前核对）；P-58 G41 / G42 D。车床（OSP-L）、钻孔固定循环、同步攻丝 G284、子程序、暂停 G04、倾斜面 / 五轴没做，这类程序不出。",
+ "program": {
+  "number_digits": 4,
+  "percent": false,
+  "end": "M30"
+ },
+ "cycles": {
+  "drill": false,
+  "turn": false
+ }
+}

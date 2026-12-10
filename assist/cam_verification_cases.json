@@ -851,7 +851,7 @@
     "zh": "写法差别：没出处、不认识、家族不对的配置不收",
     "en": "Dialect: unsourced or invalid configs are rejected"
    },
-   "source": "ADR-0124 sources required; okuma / fagor wait for official manuals"
+   "source": "ADR-0124 sources required; Okuma lathe not done (ADR-0214)"
   },
   {
    "id": "CAM-84",
@@ -3442,6 +3442,26 @@
     "en": "Holes in any direction: a direction the rotary axes cannot reach (straight down on an AC trunnion) must be reported and not programmed"
    },
    "source": "运动链逆解、回转轴行程 ADR-0209 / kinematic inverse and rotary travel, ADR-0209"
+  },
+  {
+   "id": "CAM-392",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_mill_slot_drill_and_tap_release",
+   "category": "must",
+   "title": {
+    "zh": "大隈加工中心：开槽、钻孔、攻丝能出；G15 H 选坐标系、G56 Z H 刀长补偿、G84 F螺距 M53，回读与 FANUC 程序逐行一致",
+    "en": "Okuma machining center: slot, drill and tap programs output; G15 H work offset, G56 Z H tool length, G84 F = pitch with M53; read-back matches the FANUC program line for line"
+   },
+   "source": "大隈 OSP-P200M Programming Manual 5228-E-R9 P-45、P-57、P-105、P-122、P-126；ADR-0214 / Okuma OSP-P200M Programming Manual 5228-E-R9, ADR-0214"
+  },
+  {
+   "id": "CAM-393",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_program_compare",
+   "category": "must",
+   "title": {
+    "zh": "大隈加工中心：程序比对认得出大隈写法",
+    "en": "Okuma machining center: program compare recognises the Okuma form"
+   },
+   "source": "ADR-0214 第 6 条 / ADR-0214 item 6"
   }
  ]
 }
