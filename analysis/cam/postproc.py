@@ -23,7 +23,7 @@ import subprocess
 from pathlib import Path
 
 from analysis.cam import arcfit as _arcfit
-from analysis.cam import fagor, klartext, postcfg
+from analysis.cam import fagor, klartext, okuma, postcfg
 from analysis.cam import num as numcnc
 from analysis.cam.post import drill_g as _drill_g
 from analysis.cam.post import dwell_ms as _dwell_ms
@@ -732,7 +732,7 @@ def _tilt_notes(prog, machine, fam) -> list[tuple[str, str]]:
     if ch is None:
         return []
     rule = ch["rule"] + (f" {ch['master_axis']}" if ch["master_axis"] else "")
-    if fam in ("fanuc", "gsk", "hnc", "fagor", "num"):
+    if fam in ("fanuc", "gsk", "hnc", "fagor", "num", "okuma"):
         return [(f"TILT SOLUTION BY CNC PARAMETER - MACHINE RULE {rule}", f"倾斜面挑哪组解由数控系统参数定（机床规则 {rule}），首件确认")]
     if fam == "siemens" and not (ch["rule"] in ("master_pos", "master_neg") and ch["siemens_ref_axis"] == ch["master_axis"]):
         return [(f"TILT _DIR=-1 BY SWIVEL DATA SET - MACHINE RULE {rule}",
@@ -1130,7 +1130,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     on, tol = _arcfit.enabled(cfg)
     if on and kind == "mill":                        # 圆弧（ADR-0180）：与仿真用的程序同一个拟合
         prog = _arcfit.apply(prog, tol)
-    dialect = "fanuc" if fam in ("hnc", "fagor", "num") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
+    dialect = "fanuc" if fam in ("hnc", "fagor", "num", "okuma") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
@@ -1162,10 +1162,15 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
             tc, mt = cfg["tool_change"], cfg.get("millturn") or {}
             own = tc["before"] + tc["after"] + [ln for k in ("live_on", "live_off", "c_on", "c_off") for ln in mt.get(k, [])]
             numcnc.check_codes(text, kind == "lathe", re.findall(r"\bM(\d+)", " ".join(own)))   # 配置里的 M 代码也认（ADR-0128）
+        elif fam == "okuma":                         # ADR-0214：同 NUM 的做法，换成大隈 OSP 写法、查手册代码表
+            text = postcfg.finish(text, {**cfg, "family": "fanuc", "subprograms": False}, False, int(prog.get("number", 1)))
+            text = okuma.to_okuma(text)
+            tc = cfg["tool_change"]
+            okuma.check_codes(text, re.findall(r"\bM(\d+)", " ".join(tc["before"] + tc["after"])))
         else:
             text = postcfg.finish(text, cfg, kind == "lathe", int(prog.get("number", 1)))
         postcfg.check_codes(text, cfg)               # 手册代码表里没有的代码不出（ADR-0125）
-    except (postcfg.PostConfigError, klartext.KlartextError, fagor.FagorError, numcnc.NumError) as exc:
+    except (postcfg.PostConfigError, klartext.KlartextError, fagor.FagorError, numcnc.NumError, okuma.OkumaError) as exc:
         raise ReleaseError(str(exc)) from exc
     finally:
         _FMT.reset(tok)
@@ -1206,13 +1211,18 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
             return klartext.to_iso(text, tags=tags)
         except klartext.KlartextError as exc:
             raise ReleaseError(f"海德汉程序回读不了：{exc}") from exc
-    if tags and fam in (*postcfg.ISO, "fagor", "num"):
+    if tags and fam in (*postcfg.ISO, "fagor", "num", "okuma"):
         text = "\n".join(f"{ln} {tag(i)}" if ln.strip() else ln for i, ln in enumerate(text.split("\n"), 1))
     if fam == "fagor":                               # 发格写法换回 FANUC 写法（ADR-0126）
         try:
             return fagor.to_fanuc(text, lathe)
         except fagor.FagorError as exc:
             raise ReleaseError(f"发格程序回读不了：{exc}") from exc
+    if fam == "okuma":                               # 大隈写法换回 FANUC 写法（ADR-0214）
+        try:
+            return okuma.to_fanuc(text)
+        except okuma.OkumaError as exc:
+            raise ReleaseError(f"大隈程序回读不了：{exc}") from exc
     if fam == "num":                                 # NUM 写法换回 FANUC 写法（ADR-0127）
         try:
             return numcnc.to_fanuc(text, lathe)

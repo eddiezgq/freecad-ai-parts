@@ -87,7 +87,7 @@ def test_turn_cycles_none(put):
     (_cfg("x2", {"turn_cycles": "one_block"}), "单段写法"),
     (_cfg("x3", {"tool_call_lathe": "T{n}{q}"}), "不认识的占位符"),
     (_cfg("x4", family="siemens"), "只用于 ISO 家族"),
-    ({"format": "cam-post/1", "id": "x5", "name": "x5", "family": "okuma", "kinds": ["lathe"], "source": "测试"}, "官方编程手册"),
+    ({"format": "cam-post/1", "id": "x5", "name": "x5", "family": "okuma", "kinds": ["lathe"], "source": "测试"}, "车床（OSP-L）还没做"),
 ])
 def test_bad_dialect_configs_named(cfg, msg):
     with pytest.raises(postcfg.PostConfigError, match=msg):
