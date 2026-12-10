@@ -428,7 +428,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.stop_btn = QtWidgets.QPushButton("停止")
         self.stop_btn.setToolTip("停在下一个输出点，已算的部分照常出结果，标“没算完”")
         self.live_label = QtWidgets.QLabel("")
-        for x in (self.check_btn, self.run_btn, self.pause_btn, self.stop_btn):
+        self.study_btn = QtWidgets.QPushButton("参数研究…")
+        self.study_btn.setToolTip("对标 Adams Insight：设计变量扫描、试验设计（拉丁超立方）、优化（SLSQP / Nelder–Mead）；"
+                                  "每次评估都是一次真实计算")
+        self.study_btn.setEnabled(False)
+        for x in (self.check_btn, self.run_btn, self.study_btn, self.pause_btn, self.stop_btn):
             row.addWidget(x)
         l2.addLayout(row)
         self.live_label.setWordWrap(True)
@@ -600,6 +604,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.import_curve_btn.clicked.connect(lambda *_: self.import_curve())
         self.run_btn.clicked.connect(lambda *_: self.compute())
         self.check_btn.clicked.connect(lambda *_: self.check_model())
+        self.study_btn.clicked.connect(lambda *_: self.open_param_study())
         self.pause_btn.clicked.connect(lambda *_: self.toggle_pause())
         self.stop_btn.clicked.connect(lambda *_: self.request_stop())
         self.live_timer = QtCore.QTimer(self)
@@ -1736,6 +1741,48 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
     def _enable_run(self, on: bool) -> None:
         self.run_btn.setEnabled(on)
         self.check_btn.setEnabled(on)
+        self.study_btn.setEnabled(on)
+
+    # ---- 参数研究（0.7.6 第十二节①，对标 Adams 4.1、4.2、4.3）
+    def open_param_study(self):
+        """打开参数研究窗口；文档里存过设置和结果就填回去"""
+        from freecad_addon.gui.mbd_param_study import ParamStudyDialog
+
+        dlg = getattr(self, "param_dialog", None)
+        if dlg is None:
+            dlg = self.param_dialog = ParamStudyDialog(self)
+            saved = self.load_param_study()
+            if saved and saved.get("spec"):
+                dlg.set_spec(saved["spec"])
+                if saved.get("result"):
+                    dlg._spec = saved["spec"]
+                    dlg.show_result(saved["result"])
+        else:
+            dlg.refresh()
+        dlg.show()
+        return dlg
+
+    def save_param_study(self, spec, result) -> None:
+        from freecad_addon.gui.mbd_param_study import dumps
+
+        if self.study is None and self.assembly is not None:
+            from freecad_addon.fc import mbd_doc as MD
+
+            self.study = MD.get_study(self.assembly)
+        if self.study is None:
+            return
+        if not hasattr(self.study, "ParamStudy"):
+            self.study.addProperty("App::PropertyString", "ParamStudy", "WenQuest MBD", T("参数研究的设置和最后一次结果（JSON）"))
+            self.study.setEditorMode("ParamStudy", 2)
+        self.study.ParamStudy = dumps(spec, result)
+
+    def load_param_study(self):
+        if self.study is None or not getattr(self.study, "ParamStudy", ""):
+            return None
+        try:
+            return json.loads(self.study.ParamStudy)
+        except ValueError:
+            return None
 
     def _current_model(self):
         """按窗口里现在的设置建求解用的模型（与“计算”同一条路）；返回 (model, base_dir, 柔性设置)"""
