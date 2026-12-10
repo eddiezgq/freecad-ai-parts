@@ -3502,6 +3502,26 @@
     "en": "Okuma machining center: program compare recognises the Okuma form"
    },
    "source": "ADR-0214 第 6 条 / ADR-0214 item 6"
+  },
+  {
+   "id": "CAM-394",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_lathe_release",
+   "category": "must",
+   "title": {
+    "zh": "大隈车床：粗精车、切槽、车螺纹能出；第一行 G40 G95、车螺纹 G34，代码都在车床手册表里，回读与 FANUC 程序逐行一致",
+    "en": "Okuma lathe: turning, grooving and threading programs output; first line G40 G95, threading G34; every code is in the lathe manual table; read-back matches the FANUC program line for line"
+   },
+   "source": "大隈 OSP-P200L Programming Manual 5238-E-R2 P-2、P-42、P-43、P-44、P-46、P-97、P-102、P-331；ADR-0216 / Okuma OSP-P200L Programming Manual 5238-E-R2, ADR-0216"
+  },
+  {
+   "id": "CAM-395",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_lathe_program_compare",
+   "category": "must",
+   "title": {
+    "zh": "大隈车床：程序比对认得出大隈车床写法",
+    "en": "Okuma lathe: program compare recognises the Okuma lathe form"
+   },
+   "source": "ADR-0216 第 6 条 / ADR-0216 item 6"
   }
  ]
 }
