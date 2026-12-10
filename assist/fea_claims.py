@@ -43,7 +43,7 @@ V_UNKNOWN = re.compile(r"未知|\bunknown\b", re.IGNORECASE)
 V_PASS = re.compile(r"通过|\bpassed\b|\bpass(es)?\b", re.IGNORECASE)
 SF = re.compile(r"安全系数|safety factor", re.IGNORECASE)
 SF_NOT = re.compile(r"不给|未给|没有给|不给出|未给出|没有算|不算|not given|no safety factor|is not provided|not reported|withheld", re.IGNORECASE)
-CAUSE = re.compile(r"原因|因为|由于|(?<![原因])因(?!此|而|素|数)|\bbecause\b|\bsince\b|\bdue to\b|\bas a result of\b|\bcaused by\b", re.IGNORECASE)
+CAUSE = re.compile(r"原因|因为|由于|(?<![原因])因(?!此|而|素|数)|\breason\b|\bbecause\b|\bsince\b|\bdue to\b|\bas a result of\b|\bcaused by\b", re.IGNORECASE)
 WHERE = re.compile(r"出现在|位于|集中在|发生在|处于|\blocated at\b|\boccurs? at\b|\boccurs? in\b|\bis at the\b|\blies at\b", re.IGNORECASE)
 ASK = re.compile(r"核对|定位|确认|检查|查明|\blocate\b|\bcheck\b|\bconfirm\b|\breview\b|\bverify\b", re.IGNORECASE)
 STANDARD = re.compile(r"\b(GB|GB/T|JB|ISO|ASME|EN|DIN|JIS|ASTM|API|AWS|FKM|VDI)\s?[0-9]|标准|规范|\bcode requirement|\bstandard\b", re.IGNORECASE)
@@ -150,7 +150,7 @@ def _verdict_said(c: str):
     return None
 
 
-_IF = re.compile(r"若|如果|一旦|假如|是否|能否|之前|\bif\b|\bunless\b|\bwhether\b|\bbefore\b|\buntil\b|\bonce\b", re.IGNORECASE)
+_IF = re.compile(r"若|如果|一旦|假如|是否|能否|之前|之后|以后|(?:通过|完成)后|\bafter\b|\bif\b|\bunless\b|\bwhether\b|\bbefore\b|\buntil\b|\bonce\b", re.IGNORECASE)
 
 
 def k2_verdict(s: str, summ: dict) -> list[tuple]:

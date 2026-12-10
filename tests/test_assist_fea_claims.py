@@ -81,6 +81,7 @@ def test_book_ch45_sentences(cat, text, which, should):
     "各层网格下最大应力依次为 {{s1.vm_max_mpa}}。", "第一层网格的结果。", "第一阶固有频率较低。", "一阶频率与转速请工程师对照。",
     "零件的二阶四面体网格。", "两项网格收敛核查都通过。", "请进一步核对固定面。", "The first and second modes should be reviewed.",
     "Ask an engineer to double-check one of the fillets.", "请准确定位最大应力的位置。",
+    "疑似应力奇异点（尖角、点载荷一类）。", "模态分析步的前几阶固有频率依次为 {{s1.u_max_mm}}。",     # 12-10 录制里的误退
 ])
 def test_whitelist_allows_fixed_words(text):
     r = RES45["A"]
@@ -283,3 +284,10 @@ def test_marks_and_claims_appear_in_report(tmp_path):
     vals = next(it["values"] for it in st if it["name"] == "网格收敛（最大应力）")
     assert "、".join(R.fmt(v) + " MPa" for v in vals) + " 随网格加密依次增大〔已核对〕" in t
     assert "请工程师核对尖角。〔须核对：没有可对照的事实〕" in t
+
+
+def test_check_passing_later_is_a_condition_not_a_claim():
+    """12-10 录制里的误退：“网格质量核查通过后再重新生成可信度结论”说的是以后，不是说已经通过"""
+    _s, r = R.load_fixture("ls101-shaft-modal")
+    assert R.check_text("网格质量核查通过后再重新生成可信度结论，再决定是否给出安全系数。", R.facts(r), False, r) is None
+    assert R.check_text("网格质量核查通过，结果可信。", R.facts(r), False, r) is not None
