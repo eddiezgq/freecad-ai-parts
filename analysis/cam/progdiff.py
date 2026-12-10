@@ -29,6 +29,8 @@ def detect(text: str) -> str:
         return "siemens"
     if re.search(r"#MCS\b|\bG151\b|\bG192\b|\bT\d+ D\d+ M6\b|^\s*%L\s|^\s*LL\s", text, re.MULTILINE):
         return "fagor"
+    if re.search(r"^\s*G71 G17\b", text, re.MULTILINE) and re.search(r"\bG43\b", text):   # 新代加工中心：公制 G71 + G43 刀长补偿（NUM 没有 G43，ADR-0213）
+        return "syntec-mill"
     if re.search(r"\bG52\b|\bG38\b|\bT\d+ D\d+ M06\b|^\s*G71 G1[78]\b", text, re.MULTILINE):
         return "num"
     if re.search(r"^%\d+", text, re.MULTILINE):

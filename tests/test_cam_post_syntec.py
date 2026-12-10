@@ -9,7 +9,7 @@ import re
 import pytest
 
 from analysis import cam
-from analysis.cam import machines, postcfg, postproc, rs274
+from analysis.cam import machines, postcfg, postproc, progdiff, rs274
 from tests import test_cam_post_q5 as Q5
 from tests import test_cam_tilt_c2 as TC
 from tests.verification import record_verdict
@@ -119,3 +119,10 @@ def test_syntec_lathe_matches_rs274():
         text = postproc.to_fanuc(p["release"]["text"], "syntec-lathe", True)
         res = rs274.compare(text, True, machines.get("EX-LATHE"), own_text=p["gcode"])
         assert res["ok"], res
+
+
+def test_syntec_mill_program_compare_detects_syntec():
+    """程序比对：新代加工中心程序第一行 G71 G17 但有 G43，认成新代（不是 NUM），换回 FANUC 写法后能回读"""
+    t = Q5._mill("syntec-mill")["release"]["text"]
+    assert progdiff.detect(t) == "syntec-mill"
+    assert "G21 G17" in postproc.to_fanuc(t, progdiff.detect(t), False)
