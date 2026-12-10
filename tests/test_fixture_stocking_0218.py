@@ -98,7 +98,7 @@ def _part_op(name, make):
 def _op10_op():
     from engine.fixture import realpart as R
     from tools.fixture_m1 import run_job as J
-    job, geom, setup, feats, rj = J.load(ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10.json")
+    _, geom, setup, feats, rj = J.load(ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10.json")
     rp, rc = J.real_library()
 
     def solve(st):
@@ -139,7 +139,7 @@ def test_family_picks_assemble_with_the_stocked_parts(family):
 
 def test_order_independence(family):
     """工序先后打乱，要备的总件数不变"""
-    ops, p = family
+    ops, _ = family
     small = ops[:5]                                     # 工序 10 单跑较慢，打乱只用 5 个自建零件
     want = S.plan(small).total
     for seed in range(2):

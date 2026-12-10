@@ -162,7 +162,7 @@ def _choose(opts: Mapping[str, list[Bom]], groups, held, unit, time_limit_s):
         m.Add(y[t] <= ub[t] * z[t])
         m.Add(buy[t] >= y[t] - int(held.get(t, 0)))
     # 字典序目标：新买代价 → 总件数 → 型号种数（整数化；代价放大到分，权重保证前一项严格优先）
-    c = {t: int(round(unit[t] * 100)) for t in types}
+    c = {t: round(unit[t] * 100) for t in types}
     w3 = 1
     w2 = len(types) + 1
     w1 = w2 * (sum(ub.values()) + 1)
