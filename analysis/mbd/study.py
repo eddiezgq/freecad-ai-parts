@@ -149,7 +149,7 @@ CAD_PREFIX = "/cad:"
 
 
 def is_cad(v) -> bool:
-    """变量指向 CAD 文档里的参数（零件尺寸、位置，ADR-0216）：路径 /cad:对象名/属性[/分量]，不改模型文件"""
+    """变量指向 CAD 文档里的参数（零件尺寸、位置，ADR-0219）：路径 /cad:对象名/属性[/分量]，不改模型文件"""
     return v["path"].startswith(CAD_PREFIX)
 
 
@@ -200,7 +200,7 @@ def _score(study, ev):
 
 
 def run(study: dict, base_dir=None, prepare=None) -> dict:
-    """prepare(x)：有 CAD 变量（ADR-0216）时，由问渠 CAD 按 x 改零件尺寸、位置并重建模型，返回新模型"""
+    """prepare(x)：有 CAD 变量（ADR-0219）时，由问渠 CAD 按 x 改零件尺寸、位置并重建模型，返回新模型"""
     check(study)
     cad = [v["name"] for v in study["variables"] if is_cad(v)]
     if cad and prepare is None:

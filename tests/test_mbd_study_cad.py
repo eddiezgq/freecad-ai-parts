@@ -1,4 +1,4 @@
-"""ADR-0216：研究变量指向 CAD 参数（/cad:对象名/属性）时，只能由问渠 CAD 改 CAD、重建模型；脚本直接跑要报清楚。"""
+"""ADR-0219：研究变量指向 CAD 参数（/cad:对象名/属性）时，只能由问渠 CAD 改 CAD、重建模型；脚本直接跑要报清楚。"""
 
 from __future__ import annotations
 

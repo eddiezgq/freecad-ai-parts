@@ -60,7 +60,7 @@ CAD_TYPES = ("App::PropertyLength", "App::PropertyDistance", "App::PropertyAngle
 
 
 def cad_candidates(objs) -> list[tuple[str, str]]:
-    """装配体里零件的尺寸（长度、距离、角度属性）和位置（Placement.Base 的 x、y、z），ADR-0216：路径 /cad:对象名/属性"""
+    """装配体里零件的尺寸（长度、距离、角度属性）和位置（Placement.Base 的 x、y、z），ADR-0219：路径 /cad:对象名/属性"""
     out = []
     for o in objs:
         for prop in o.PropertiesList:
