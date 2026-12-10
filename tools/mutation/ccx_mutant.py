@@ -9,7 +9,6 @@
 repr 写，十几位小数的数超长，就踩了这个坑。
 """
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -34,7 +33,7 @@ def mutate(text: str, mut: str) -> str:
             continue
         if mode == "*DENSITY" and mut == "RHO103" and ln.strip():
             f = ln.split(",")
-            f[0] = "{:.12g}".format(float(f[0]) * 1.03)
+            f[0] = f"{float(f[0]) * 1.03:.12g}"
             out.append(",".join(f))
             mode = None
             continue
@@ -43,7 +42,7 @@ def mutate(text: str, mut: str) -> str:
             # 重力、离心：第 3 个字段是大小，后面是方向（不改方向）；其余载荷：最后一个字段是大小
             k = 2 if mode == "*DLOAD" and len(f) > 2 and f[1].strip().upper() in ("GRAV", "CENTRIF") else len(f) - 1
             try:
-                f[k] = "{:.12g}".format(float(f[k]) * 1.02)
+                f[k] = f"{float(f[k]) * 1.02:.12g}"
             except ValueError:
                 pass
             out.append(",".join(f))

@@ -19,10 +19,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "mutation"))
-import ccx_mutant  # noqa: E402
+import ccx_mutant
 
 sys.path.insert(0, str(ROOT / "tools"))
-import fea_mutation  # noqa: E402
+import fea_mutation
 
 INP = """*NODE
 1, 0, 0, 0
@@ -97,7 +97,8 @@ def _run(test: str, mut: str) -> int:
                           capture_output=True, text=True, timeout=1800, check=False).returncode
 
 
-SPOT = {}                                                  # 变异 → 抓住它的一道快题（由变异测试结果挑，见施工记录）
+SPOT = {"E105": "VM-05", "NU25": "VM-37", "RHO103": "VM-39", "LOAD102": "VM-41", "VMSHEAR": "VM-40", "DATAE105": "VM-19",
+        "TRUSTTOL": "VM-57"}                              # 变异 → 抓住它的最快一道题（按 12-10 变异测试的用时挑）
 
 
 @pytest.mark.parametrize("mut", sorted(SPOT))

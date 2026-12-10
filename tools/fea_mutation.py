@@ -23,6 +23,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 MUT_DIR = ROOT / "tools" / "mutation"
 CATALOG = ROOT / "assist" / "fea_verification_cases.json"
 OUT = ROOT / "docs" / "verification" / "mutation.json"
