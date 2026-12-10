@@ -6055,5 +6055,11 @@
 "；几个相同的行星轮按均载平分（刚体模型定不了怎么分，ISO 6336 K_γ = 1）": "; identical planets share the load equally (a rigid model cannot decide the split; ISO 6336 K_γ = 1)",
 "传动比约束 {}：joint_k 和 ratio_k 要一起写（ADR-0208）": "Coupler {}: joint_k and ratio_k must be given together (ADR-0208)",
 "传动比约束 {}：有第三项 joint_k 时不能写效率（行星轮系的损耗还没定，ADR-0208）": "Coupler {}: a coupler with a third term joint_k cannot have an efficiency (planetary-train losses are not defined yet, ADR-0208)",
-"行星轮系的传动不能填效率（损耗按相对行星架的啮合功率算，还没做，ADR-0208）：{}": "Planetary-train transmissions cannot take an efficiency (losses depend on the mesh power relative to the carrier, not done yet, ADR-0208): {}"
+"行星轮系的传动不能填效率（损耗按相对行星架的啮合功率算，还没做，ADR-0208）：{}": "Planetary-train transmissions cannot take an efficiency (losses depend on the mesh power relative to the carrier, not done yet, ADR-0208): {}",
+"HHT 的 α（−1/3 ~ 0；空 = 缺省 −0.1，ADR-0098）": "HHT α (−1/3 to 0; empty = default −0.1, ADR-0098)",
+"HHT 的 α 要在 −1/3 到 0 之间": "HHT α must be between −1/3 and 0",
+"HHT 的 α 要是数字": "HHT α must be a number",
+"HHT 的 α": "HHT α",
+"HHT 的 α（−1/3 ~ 0）：0 不耗散（梯形法，能量守恒），越负越耗掉高频振动；对应 Adams HHT 的 ALPHA（ADR-0098）。只在积分器选 HHT 时用": "HHT α (−1/3 to 0): 0 adds no dissipation (trapezoidal rule, energy conserved); more negative damps high-frequency vibration more; same as ALPHA of Adams HHT (ADR-0098). Used only when the integrator is HHT",
+"缺省 −0.1": "Default −0.1"
 }

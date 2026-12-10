@@ -284,7 +284,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.max_step = QtWidgets.QLineEdit()
         self.max_step.setPlaceholderText("不限")
         self.max_step.setToolTip("最大步长 s（同 Adams HMAX）：短时冲击、接触只在很短距离里出现时，限一下免得一步跨过去（ADR-0171）")
+        self.alpha = QtWidgets.QLineEdit()
+        self.alpha.setPlaceholderText("缺省 −0.1")
+        self.alpha.setToolTip("HHT 的 α（−1/3 ~ 0）：0 不耗散（梯形法，能量守恒），越负越耗掉高频振动；"
+                              "对应 Adams HHT 的 ALPHA（ADR-0098）。只在积分器选 HHT 时用")
+        self.integ.currentIndexChanged.connect(lambda _i: self.alpha.setEnabled(self.integ.currentData() == "HHT"))
+        self.alpha.setEnabled(False)
         sf.addRow("积分器", self.integ)
+        sf.addRow("HHT 的 α", self.alpha)
         sf.addRow("相对误差", self.rtol)
         sf.addRow("绝对误差", self.atol)
         sf.addRow("最大步长 s", self.max_step)
@@ -636,6 +643,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.steps.setText(str(st["output_steps"]))
         for w, k in ((self.rtol, "rtol"), (self.atol, "atol"), (self.max_step, "max_step_s")):
             w.setText(f"{st[k]:g}" if st.get(k) else "")
+        self.alpha.setText(f"{st['hht_alpha']:g}" if st.get("hht_alpha") is not None else "")
         self.g.setText(f"{st['gravity_m_s2']:g}")
         for d in st["drives"]:
             v = d["value"]
@@ -696,6 +704,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.integ.setCurrentIndex(max(self.integ.findData(an.get("integrator", "auto")), 0))
         for w, k in ((self.rtol, "rtol"), (self.atol, "atol"), (self.max_step, "max_step_s")):
             w.setText(f"{an[k]:g}" if an.get(k) else "")
+        self.alpha.setText(f"{an['hht_alpha']:g}" if an.get("hht_alpha") is not None else "")
         self.cands.setRowCount(0)
         self.drives.setRowCount(0)
         self.flexparts.setRowCount(0)
@@ -976,7 +985,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         return drives, an
 
     def solver_settings(self):
-        """求解器设置框 → analysis 里的 rtol、atol、max_step_s（空 = 缺省，不写）"""
+        """求解器设置框 → analysis 里的 rtol、atol、max_step_s、hht_alpha（空 = 缺省，不写）"""
         out = {}
         for w, k, name, hi in ((self.rtol, "rtol", "相对误差", 0.01), (self.atol, "atol", "绝对误差", 0.01),
                                (self.max_step, "max_step_s", "最大步长", None)):
@@ -990,6 +999,15 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             if not v > 0 or (hi is not None and v > hi):
                 raise ValueError(f"{name}要大于 0" + (f"、不超过 {hi:g}" if hi is not None else ""))
             out[k] = v
+        txt = self.alpha.text().strip()
+        if txt and self.integ.currentData() == "HHT":
+            try:
+                a = float(txt)
+            except ValueError as exc:
+                raise ValueError("HHT 的 α 要是数字") from exc
+            if not -1 / 3 - 1e-12 <= a <= 0:
+                raise ValueError("HHT 的 α 要在 −1/3 到 0 之间")
+            out["hht_alpha"] = max(a, -1 / 3)
         return out
 
     # ------------------------------------------------------------ 力元与测量（0.7.2）
@@ -1558,7 +1576,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             _drives, an = self.settings()
             model = copy.deepcopy(self.model_file)
             model["analysis"] = {**(model.get("analysis") or {}), **an}
-            for k in ("integrator", "rtol", "atol", "max_step_s"):      # 窗口里空着 = 用缺省
+            for k in ("integrator", "rtol", "atol", "max_step_s", "hht_alpha"):      # 窗口里空着 = 用缺省
                 if k not in an:
                     model["analysis"].pop(k, None)
             return model, self.model_dir, {}
@@ -1793,7 +1811,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             _drives, an = self.settings()
             model = copy.deepcopy(self.model_file)
             model["analysis"] = {**(model.get("analysis") or {}), **an}
-            for k in ("integrator", "rtol", "atol", "max_step_s"):      # 窗口里空着 = 用缺省
+            for k in ("integrator", "rtol", "atol", "max_step_s", "hht_alpha"):      # 窗口里空着 = 用缺省
                 if k not in an:
                     model["analysis"].pop(k, None)
             mbd_edition.gate(model)
