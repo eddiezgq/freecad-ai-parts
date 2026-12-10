@@ -1,0 +1,19 @@
+{
+ "format": "cam-post/1",
+ "id": "okuma-osp-lathe",
+ "name": "Okuma OSP-P200L / P20L (lathe)",
+ "family": "okuma",
+ "kinds": [
+  "lathe"
+ ],
+ "source": "按大隈《OSP-P200L / P20L, OSP-P200L-R / P20L-R Programming Manual》3rd Edition，Pub No. 5238-E-R2（LE33-013-R3，2007-08）写（ADR-0215；非官网下载的原厂手册，转载 douglasrudd.com/manuals/Okuma-OSP-P200L-Programming.pdf，2026-12-10 在线读，页码按 manualslib.com/manual/1251887 逐页核对；该站证书过期下载不了，没有文件指纹）：P-2 程序名 O 后最多 4 位、程序名一段不许有别的指令；代码表 P-331 的 G21 是 ATC 原点返回、G18 是铣削半径补偿平面（第一行模态只写 G40 G95）；P-43 G95 每转进给（开机、复位后即 G95）；P-44 G96 / G97 段必须带 S；P-42 G50 S 最高转速；P-97 G31 / G32 / G33 是螺纹固定循环，单段车螺纹写 G34 X Z F（P-102，不写 E 导程不变）；P-103 车螺纹不能在 G96 下；P-46 T 代码 4 位为刀号 + 刀补号、有刀尖半径补偿功能的系统写 6 位（刀尖半径补偿号 + 刀号 + 刀补号），问渠写 T0101、不用刀尖半径补偿，6 位系统上按 T000101 读——开机前核对；P-337 M08 / M09 冷却。LAP 复合循环 G80–G88、大隈螺纹循环、刀尖半径补偿 G41 / G42、暂停 G04、车铣、双刀塔没做，这类程序不出。",
+ "program": {
+  "number_digits": 4,
+  "percent": false,
+  "end": "M30"
+ },
+ "cycles": {
+  "drill": false,
+  "turn": false
+ }
+}

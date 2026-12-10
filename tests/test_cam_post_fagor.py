@@ -185,10 +185,10 @@ def test_bad_fagor_configs_named(extra, msg):
         postcfg.check(cfg, "t")
 
 
-def test_okuma_lathe_still_refused():
-    """大隈只按 OSP-P200M 手册做了加工中心（ADR-0214），车床配置照旧不收"""
-    with pytest.raises(postcfg.PostConfigError, match="车床（OSP-L）还没做"):
-        postcfg.check({"format": "cam-post/1", "id": "o", "name": "o", "family": "okuma", "kinds": ["lathe"], "source": "t"}, "t")
+def test_okuma_mill_and_lathe_not_mixed():
+    """大隈加工中心（ADR-0214）、车床（ADR-0215）是两本手册，一份配置不能 mill、lathe 都写"""
+    with pytest.raises(postcfg.PostConfigError, match="两本手册"):
+        postcfg.check({"format": "cam-post/1", "id": "o", "name": "o", "family": "okuma", "kinds": ["mill", "lathe"], "source": "t"}, "t")
 
 
 def test_progdiff_recognises_fagor():

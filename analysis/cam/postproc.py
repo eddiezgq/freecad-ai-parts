@@ -1162,11 +1162,11 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
             tc, mt = cfg["tool_change"], cfg.get("millturn") or {}
             own = tc["before"] + tc["after"] + [ln for k in ("live_on", "live_off", "c_on", "c_off") for ln in mt.get(k, [])]
             numcnc.check_codes(text, kind == "lathe", re.findall(r"\bM(\d+)", " ".join(own)))   # 配置里的 M 代码也认（ADR-0128）
-        elif fam == "okuma":                         # ADR-0214：同 NUM 的做法，换成大隈 OSP 写法、查手册代码表
-            text = postcfg.finish(text, {**cfg, "family": "fanuc", "subprograms": False}, False, int(prog.get("number", 1)))
-            text = okuma.to_okuma(text)
+        elif fam == "okuma":                         # ADR-0214（加工中心）、ADR-0215（车床）：同 NUM 的做法，换成大隈 OSP 写法、查手册代码表
+            text = postcfg.finish(text, {**cfg, "family": "fanuc", "subprograms": False}, kind == "lathe", int(prog.get("number", 1)))
+            text = okuma.to_okuma(text, kind == "lathe")
             tc = cfg["tool_change"]
-            okuma.check_codes(text, re.findall(r"\bM(\d+)", " ".join(tc["before"] + tc["after"])))
+            okuma.check_codes(text, re.findall(r"\bM(\d+)", " ".join(tc["before"] + tc["after"])), kind == "lathe")
         else:
             text = postcfg.finish(text, cfg, kind == "lathe", int(prog.get("number", 1)))
         postcfg.check_codes(text, cfg)               # 手册代码表里没有的代码不出（ADR-0125）
@@ -1220,7 +1220,7 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
             raise ReleaseError(f"发格程序回读不了：{exc}") from exc
     if fam == "okuma":                               # 大隈写法换回 FANUC 写法（ADR-0214）
         try:
-            return okuma.to_fanuc(text)
+            return okuma.to_fanuc(text, lathe)
         except okuma.OkumaError as exc:
             raise ReleaseError(f"大隈程序回读不了：{exc}") from exc
     if fam == "num":                                 # NUM 写法换回 FANUC 写法（ADR-0127）
