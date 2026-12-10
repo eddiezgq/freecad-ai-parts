@@ -160,7 +160,8 @@
           "verified"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "表 3-1 的 K0–K6，每个因子一行。K2 的 see_k2_table 档只是表 3-1 给的范围提示（1.0–1.9），不是可选档；K2 的选档按 k2_table"
     },
     "k2_table": {
       "type": "array",
@@ -241,6 +242,10 @@
           },
           "note": {
             "type": "string"
+          },
+          "cast_iron_na": {
+            "const": true,
+            "description": "书上铸铁一栏为“—”（不适用）"
           }
         },
         "required": [
@@ -252,8 +257,21 @@
           "source",
           "verified"
         ],
-        "additionalProperties": false
-      }
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "cast_iron"
+            ]
+          },
+          {
+            "required": [
+              "cast_iron_na"
+            ]
+          }
+        ]
+      },
+      "maxItems": 16
     }
   },
   "required": [

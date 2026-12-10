@@ -441,7 +441,7 @@
           "value_high": 1.2
         }
       ],
-      "note": "铸铁一栏为“—”"
+      "cast_iron_na": true
     },
     {
       "id": "broach_f",
@@ -456,7 +456,7 @@
           "value_high": 1.5
         }
       ],
-      "note": "铸铁一栏为“—”"
+      "cast_iron_na": true
     }
   ]
 }

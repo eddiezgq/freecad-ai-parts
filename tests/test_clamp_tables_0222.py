@@ -63,18 +63,53 @@ def test_k2_table_rows_within_table_3_1_range():
         for v in vals:
             assert lo <= v["value_low"] <= v["value_high"] <= hi, r["id"]
         assert r["source"] in _declared(SF) and r["page"] in (69, 70)
-        assert ("cast_iron" in r) != ("note" in r and "—" in r["note"]), r["id"]
+        assert ("cast_iron" in r) != r.get("cast_iron_na", False), r["id"]
 
 
-def test_k2_spot_values():
-    t = {r["id"]: r for r in SF["k2_table"]}
-    assert t["rough_turn_ff"]["cast_iron"]["value_low"] == 1.25 and t["rough_turn_ff"]["steel"][0]["value_low"] == 1.6
-    assert t["finish_turn_fp"]["cast_iron"]["value_low"] == 1.4 and t["finish_turn_fp"]["steel"][0]["value_low"] == 1.05
-    assert [(s["value_low"], s["value_high"]) for s in t["face_mill_fc"]["steel"]] == [(1.6, 1.8), (1.2, 1.4)]
-    assert (t["grind_fc"]["steel"][0]["value_low"], t["grind_fc"]["steel"][0]["value_high"]) == (1.15, 1.2)
+def test_k2_table_as_in_book():
+    # 表 3-2 全部 16 行：(加工方法, 切削力情况, 铸铁, 钢)，None 为书上的“—”
+    mill = [(1.6, 1.8, "含碳量小于 0.3%"), (1.2, 1.4, "含碳量大于 0.3%")]
+    want = {
+        "drill_mk": ("钻削", "Mk", (1.15, 1.15), [(1.15, 1.15)]),
+        "drill_fc": ("钻削", "Fc", (1.0, 1.0), [(1.0, 1.0)]),
+        "rough_ream_mk": ("粗扩（毛坯）", "Mk", (1.3, 1.3), [(1.3, 1.3)]),
+        "rough_ream_fc": ("粗扩（毛坯）", "Fc", (1.2, 1.2), [(1.2, 1.2)]),
+        "finish_ream_mk": ("精扩", "Mk", (1.2, 1.2), [(1.2, 1.2)]),
+        "finish_ream_fc": ("精扩", "Fc", (1.2, 1.2), [(1.2, 1.2)]),
+        "rough_turn_fc": ("粗车或粗镗", "Fc", (1.0, 1.0), [(1.0, 1.0)]),
+        "rough_turn_fp": ("粗车或粗镗", "Fp", (1.2, 1.2), [(1.4, 1.4)]),
+        "rough_turn_ff": ("粗车或粗镗", "Ff", (1.25, 1.25), [(1.6, 1.6)]),
+        "finish_turn_fc": ("精车或精镗", "Fc", (1.05, 1.05), [(1.0, 1.0)]),
+        "finish_turn_fp": ("精车或精镗", "Fp", (1.4, 1.4), [(1.05, 1.05)]),
+        "finish_turn_ff": ("精车或精镗", "Ff", (1.3, 1.3), [(1.0, 1.0)]),
+        "peripheral_mill_fc": ("圆周铣削（粗、精）", "Fc", (1.2, 1.4), mill),
+        "face_mill_fc": ("端面铣削（粗、精）", "Fc", (1.2, 1.4), mill),
+        "grind_fc": ("磨削", "Fc", None, [(1.15, 1.2)]),
+        "broach_f": ("拉削", "F", None, [(1.5, 1.5)]),
+    }
+    got = {}
+    for r in SF["k2_table"]:
+        ci = (r["cast_iron"]["value_low"], r["cast_iron"]["value_high"]) if "cast_iron" in r else None
+        st = [(s["value_low"], s["value_high"], s["condition"]) if "condition" in s
+              else (s["value_low"], s["value_high"]) for s in r["steel"]]
+        got[r["id"]] = (r["method"], r["force"], ci, st)
+    assert got == want
 
 
-def test_max_product_is_finite_and_book_consistent():
-    # 各因子取最大档相乘，只核对表能算出一个有限的 K（选档逻辑在 C2 实现）
+def test_safety_entries_unique_and_sources_declared():
+    factors = [e["factor"] for e in SF["entries"]]
+    assert sorted(factors) == [f"K{i}" for i in range(7)]
+    for e in SF["entries"]:
+        assert e["source"] in _declared(SF)
+
+
+def test_max_product_by_hand():
+    # 各因子取最大档相乘，与手算一致（核对选档表的结构能直接相乘；选档逻辑在 C2）
     k = math.prod(max(o["value_high"] for o in e["options"]) for e in SF["entries"])
-    assert 1.0 < k < 10.0
+    assert math.isclose(k, 1.5 * 1.2 * 1.9 * 1.2 * 1.3 * 1.2 * 1.5)
+
+
+def test_verified_tables_need_every_row_verified():
+    for t, rows in ((FR, FR["entries"]), (SF, SF["entries"] + SF["k2_table"])):
+        if t["status"] == "verified":
+            assert all(r["verified"] for r in rows)
