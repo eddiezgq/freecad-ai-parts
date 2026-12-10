@@ -418,6 +418,27 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                     other_vm_mpa=top, other_at=at))
     else:
         items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）"))
+    if stats.get("contact", {}).get("pairs"):            # ADR-0208 F2-7：集中接触的分辨率，不够时在接触点加密重算一次
+        hz = _contact_hertz(inner, stats)
+        it_c = safety.contact_resolution_item(hz)
+        if it_c and it_c["verdict"] == trust.UNKNOWN:
+            balls = [{"center_mm": p["at"], "radius_mm": 3 * p["hertz"]["a_mm"],
+                      "size_mm": p["hertz"]["a_mm"] / safety.CONTACT_REFINE_A_OVER_H} for p in hz if p.get("at")]
+            lv = copy.deepcopy(inner)
+            lv["refine_balls"] = list(lv.get("refine_balls") or []) + balls
+            try:
+                st_r, surf_r, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
+            except (solve.TooBig, RuntimeError) as e:
+                notes.append(f"接触区想加密到接触半径的 1/5 再算，没算成（{e}）")
+            else:
+                hz_r = _contact_hertz(lv, st_r)
+                it_r = safety.contact_resolution_item(hz_r)
+                if it_r:
+                    stats, surface, it_c = st_r, surf_r, it_r
+                    notes.append("接触区按 Hertz 估计的接触半径加密后重算（接触点附近单元 ≤ 接触半径的 1/5），"
+                                 "应力、位移、接触压力都取加密后的结果；上面的网格收敛核查是加密前做的")
+        if it_c:
+            items.append(it_c)
     if pre_note:
         notes.insert(0, pre_note)
     tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
@@ -427,6 +448,50 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                      for x, v_, h_ in zip(runs, vals if conv else [runs[0]["vm_max_mpa"]],
                                           hs if conv else [runs[0]["vm_max_local_h_mm"]])]}
     return stats, surface, tr
+
+
+def _contact_hertz(inner: dict, stats: dict) -> list[dict]:
+    """每个接触对：曲面（球 / 圆柱）压平面时按 Hertz 估接触半径（ADR-0208 F2-7）。对称面每过一个，合力乘 2（四分之一模型 × 4）"""
+    out = []
+    pairs = stats.get("contact", {}).get("pairs") or []
+    conns = [c for c in inner.get("connections") or [] if c["type"] == "contact"]
+    for c, pr in zip(conns, pairs):
+        sides = []
+        for side in ("a", "b"):
+            b = inner["bodies"][c[f"{side}_body"]]
+            try:
+                info = {f["id"]: f for f in geometry.faces(b["step_path"])[0]}
+            except Exception:  # noqa: BLE001
+                info = {}
+            kinds = [info.get(f, {}) for f in c[f"{side}_faces"]]
+            sides.append((b, kinds))
+        for b, ks in sides:
+            for k in ks:
+                if k.get("kind") == "sphere" and not k.get("radius_mm"):
+                    k["radius_mm"] = geometry.sphere_radius(b["step_path"], k["id"])
+        curved = [(b, k) for b, ks in sides for k in ks if k.get("kind") in ("sphere", "cylinder") and k.get("radius_mm")]
+        plane = [k for _b, ks in sides for k in ks if k.get("kind") == "plane"]
+        if len(curved) != 1 or not plane:
+            continue
+        body, face = curved[0]
+        nsym = sum(1 for ld in body.get("loads", []) if ld["type"] == "symmetry")
+        F = abs(pr["normal_force_n"]) * 2 ** min(nsym, 2)
+        if F <= 0:
+            continue
+        other = sides[1][0] if sides[0][0] is body else sides[0][0]
+        m1, m2 = body["material"], other["material"]
+        length = None
+        if face["kind"] == "cylinder":
+            bb = np.asarray(face["bbox"], float)
+            length = float(abs((bb[3:] - bb[:3]) @ np.asarray(face.get("axis") or [0, 0, 1], float)))
+            if not length:
+                continue
+        hz = safety.hertz(face["kind"], float(face["radius_mm"]), F, float(m1["elastic_modulus_mpa"]), float(m1["poisson_ratio"]),
+                          float(m2["elastic_modulus_mpa"]), float(m2["poisson_ratio"]), length)
+        ys = [float(m["yield_strength_mpa"]) for m in (m1, m2) if m.get("yield_strength_mpa")]
+        out.append({"hertz": hz, "local_h_mm": float(pr["local_h_mm"]), "at": pr.get("max_pressure_at"),
+                    "yield_mpa": min(ys) if ys else None})
+    return out
 
 
 def _concave_edges(inner: dict) -> list[dict]:

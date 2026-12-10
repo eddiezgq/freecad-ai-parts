@@ -1694,7 +1694,21 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     if conns and any(c["type"] == "contact" for c in conns):
         press = [v[3] for v in cont.values() if len(v) > 3]
         stats["contact"] = {"max_pressure_mpa": round(float(max(press)), 4) if press else 0.0,
-                            "nodes_in_contact": int(sum(1 for x in press if x > 1e-9))}
+                            "nodes_in_contact": int(sum(1 for x in press if x > 1e-9)), "pairs": []}
+        for c in conns:                                 # ADR-0208 F2-7：每个接触对的法向合力、最大压力位置、从面网格尺寸（估接触区分辨率）
+            if c["type"] != "contact":
+                continue
+            ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
+            pa = {int(n): float(cont[n][3]) for n in np.unique(ta.ravel()) if n in cont and len(cont[n]) > 3}
+            areas = nodal_areas(ta, P)
+            fn = sum(pa.get(int(n), 0.0) * a for n, a in areas.items())
+            nmax = max(pa, key=pa.get) if pa else None
+            near = [t for t in ta if nmax is not None and np.linalg.norm(P[int(t[0])] - P[nmax]) < 4 * _mean_edge(ta, P)]
+            stats["contact"]["pairs"].append({
+                "id": c.get("id"), "normal_force_n": round(float(fn), 4),
+                "max_pressure_mpa": round(max(pa.values()), 4) if pa else 0.0,
+                "max_pressure_at": [round(float(x), 4) for x in P[nmax]] if nmax is not None else None,
+                "local_h_mm": round(_mean_edge(np.array(near), P) if near else _mean_edge(ta, P), 4)})
     surface = {"positions": np.round(pos, 4), "triangles": tri_idx.astype(np.int32),
                "face_of_triangle": face_of.astype(np.int32), "vm": np.round(VM, 4), "u": np.round(U, 7)}
     if len(Bs) > 1:

@@ -1,6 +1,6 @@
 """问渠有限元的安全底线检查（ADR-0201，细则 F1）。
 
-F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附带屈曲）、F1-2（小变形越界）、F1-4（支承与载荷都写进了求解器输入）、F1-3（温度超出材料性能范围）、F1-6/F1-7（最大应力处的局部网格质量）。
+F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附带屈曲）、F1-2（小变形越界）、F1-4（支承与载荷都写进了求解器输入）、F1-3（温度超出材料性能范围）、F1-6/F1-7（最大应力处的局部网格质量）；ADR-0208 F2-7（接触区分辨率）。
 - rigid_check(inner, ccx)：粗网格、带支承做一次模态（不加载荷），频率 < RIGID_HZ 的振型是没有约束住的运动。
   把每个这样的振型投影到 6 个刚体运动（3 个平移、3 个绕形心的转动）上，说出是哪个方向；再看载荷对它做不做功：
   做功 → 零件会被载荷推着走，静力解没有意义，拒绝计算（ConstraintMissing）；不做功 → 照算，但位移不可信。
@@ -10,6 +10,7 @@ F1-5（算前约束检测）、F1-9（模态零频个数）、F1-1（受压附�
 from __future__ import annotations
 
 import copy
+import math
 
 import numpy as np
 
@@ -396,3 +397,38 @@ def ill_conditioning_item(mats: dict) -> dict | None:
         return trust.item("病态", trust.UNKNOWN,
                           f"实体 {bad[0]} 的泊松比 {nu[bad[0]]:.3g} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小", poisson_ratio=nu[bad[0]])
     return None
+
+
+# ---- ADR-0208 F2-7：集中接触的分辨率（Hertz 估计，线索 #64） ----
+CONTACT_A_OVER_H_MIN = 3.0
+CONTACT_REFINE_A_OVER_H = 5.0
+
+
+def hertz(kind: str, R_mm: float, F_n: float, E1: float, nu1: float, E2: float, nu2: float, length_mm: float | None = None) -> dict:
+    """曲面压平面（另一侧曲率并进 R）：球 → 圆形接触半径 a 与 p₀；圆柱（长 l）→ 半宽 b 与 p₀"""
+    es = 1 / ((1 - nu1 ** 2) / E1 + (1 - nu2 ** 2) / E2)
+    if kind == "sphere":
+        a = (3 * F_n * R_mm / (4 * es)) ** (1 / 3)
+        return {"a_mm": a, "p0_mpa": 3 * F_n / (2 * math.pi * a * a), "e_star_mpa": es}
+    b = math.sqrt(4 * F_n * R_mm / (math.pi * length_mm * es))
+    return {"a_mm": b, "p0_mpa": 2 * F_n / (math.pi * b * length_mm), "e_star_mpa": es}
+
+
+def contact_resolution_item(pairs: list[dict]) -> dict | None:
+    """pairs：[{hertz, local_h_mm, yield_mpa?}]。a/h < 3：接触区没被网格分辨——力与位移可用，接触应力不可信"""
+    if not pairs:
+        return None
+    worst = min(pairs, key=lambda p: p["hertz"]["a_mm"] / p["local_h_mm"])
+    a, h = worst["hertz"]["a_mm"], worst["local_h_mm"]
+    extra = ""
+    ys = worst.get("yield_mpa")
+    if ys and worst["hertz"]["p0_mpa"] > ys:
+        extra = f"；Hertz 最大接触压力 {worst['hertz']['p0_mpa']:.4g} MPa 超过屈服强度 {ys:.4g} MPa，接触处会局部屈服"
+    if a / h < CONTACT_A_OVER_H_MIN:
+        return trust.item("接触区分辨率", trust.UNKNOWN,
+                          f"按 Hertz 估计接触半径约 {a:.3g} mm，接触处单元约 {h:.3g} mm（只有 {a / h:.2g} 个单元宽，要 ≥ 3）："
+                          f"接触区没有被网格分辨——力与位移可用，接触应力不可信{extra}",
+                          hertz_a_mm=a, local_h_mm=h, p0_mpa=worst["hertz"]["p0_mpa"])
+    return trust.item("接触区分辨率", trust.PASS,
+                      f"按 Hertz 估计接触半径约 {a:.3g} mm，接触处单元约 {h:.3g} mm（{a / h:.2g} 个单元宽）{extra}",
+                      hertz_a_mm=a, local_h_mm=h, p0_mpa=worst["hertz"]["p0_mpa"])

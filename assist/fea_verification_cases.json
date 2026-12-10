@@ -694,6 +694,26 @@
     "en": "Exclusion zone sized physically, not shrinking with refinement"
    },
    "source": "《有限元》第 44 章（线索 #37(4)）/ FEM book ch. 44"
+  },
+  {
+   "id": "VM-67",
+   "test": "tests/test_fea_check_accuracy_contact.py::test_hertz_sphere_matches_book",
+   "category": "contact",
+   "title": {
+    "zh": "Hertz 估计：钢球 R = 20 压钢板 40 kN，a = 1.73 mm、p₀ = 6363 MPa",
+    "en": "Hertz estimate: steel ball R = 20 on steel plate at 40 kN, a = 1.73 mm, p₀ = 6363 MPa"
+   },
+   "source": "《有限元》第 34 章 ex34_3 / FEM book ch. 34"
+  },
+  {
+   "id": "VM-68",
+   "test": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines",
+   "category": "contact",
+   "title": {
+    "zh": "球压块网格太粗：判接触区未分辨并在接触点加密重算",
+    "en": "Ball on block with a coarse mesh: contact zone flagged unresolved and refined at the contact"
+   },
+   "source": "《有限元》第 34 章（线索 #64）/ FEM book ch. 34"
   }
  ]
 }
