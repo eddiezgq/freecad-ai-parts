@@ -96,7 +96,13 @@ def to_dict(res: R.Result, text: str) -> dict:
         d["gap"] = {"needs": [{"point": n.point, "push": list(n.push), "contact": list(n.contact), "height_mm": n.height_mm,
                                "room_mm": n.room_mm, "interface": n.interface, "force": n.force} for n in res.gap.needs],
                     "supplied": [[c, t] for c, t in res.gap.supplied], "ok_with": res.gap.ok_with,
-                    "design_why": res.gap.design_why, "design": res.gap.design}
+                    "design_why": res.gap.design_why, "design": res.gap.design,
+                    "decision": None if res.gap.decision is None else {
+                        "choice": None if res.gap.decision.choice is None else {
+                            "route": res.gap.decision.choice.route, "comp": res.gap.decision.choice.comp_id,
+                            "new_pieces": res.gap.decision.choice.new_pieces},
+                        "reason": res.gap.decision.reason,
+                        "options": [[o.route, o.comp_id, o.ok, o.new_pieces, o.total_pieces] for o in res.gap.decision.options]}}
     return d
 
 

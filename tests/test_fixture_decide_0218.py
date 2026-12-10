@@ -1,0 +1,105 @@
+"""ADR-0218 S3 补件决策：同一个缺口，三条路（现有件 / 目录件 / 自研）都试，按代价从低到高选一条，写明理由。
+
+验收（ADR-0218 第 S3 条）：同一个需求、三种库各跑一次，分别选出现有件、目录件、自研：
+- 现有件：带真实可调挡块的那套（库存里的 03083-12050 换用法当侧压就够）；
+- 目录件：测试件那套，候选里给一件顶丝孔正好 19 mm 的测试件当“目录件”（外形借 03083-12050，id 标明测试件，不是厂商数据）；
+- 自研：测试件那套，公开库候选的孔高都对不上 → 按族自研。
+另：选法与候选顺序无关（打乱顺序结论不变）。
+"""
+
+import copy
+import json
+import random
+from pathlib import Path
+
+from engine.fixture import decide as DC
+from engine.fixture import realpart as R
+from tools.fixture_m1 import run_job as J
+
+ROOT = Path(__file__).resolve().parent.parent
+JOB = ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10.json"
+REC = json.loads((ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10_result.json").read_text(encoding="utf-8"))
+
+
+def test_existing_route_for_adjstop_library():
+    d = REC["runs"]["adjstop"]["gap"]["decision"]
+    assert d["choice"]["route"] == "现有件" and d["choice"]["comp"].endswith("03083-12050")
+    assert d["choice"]["new_pieces"] == 0
+    assert "不用买、不用做" in d["reason"]
+
+
+def test_design_route_for_test_library():
+    d = REC["runs"]["test"]["gap"]["decision"]
+    assert d["choice"]["route"] == "自研" and "sc-m12-h19-" in d["choice"]["comp"]
+    assert any(o[0] == "目录件" and not o[2] for o in d["options"])        # 目录件试过、拼不上
+    lib = REC["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
+    assert any(m.startswith("补件决策：选自研——") for _, m in lib)
+
+
+def test_catalog_route_when_a_catalog_part_fits():
+    job, geom, setup, feats, rj = J.load(JOB)
+    real_plates, real_comps = J.real_library()
+    _, stock, comps, _ = J.D.load_stock(ROOT / job["libraries"]["test"]["stock"])
+    base = next(c for k, c in real_comps.items() if k.endswith("03083-12050"))
+    t = copy.deepcopy(base)
+    t["id"] = "fixture_element.test-only.side-clamp-h19"
+    t["vendor"] = "测试件（当目录件用，按需求改顶丝孔高度，不是厂商数据）"
+    t["params"]["stop_screw_heights_mm"]["value"] = [19.0]
+    res = R.run(geom, setup, feats, rj, real_plates, stock, comps, candidates={t["id"]: t})
+    d = res.gap.decision
+    assert d.choice.route == "目录件" and d.choice.comp_id == t["id"] and d.choice.new_pieces == 3
+    assert any(o.route == "自研" and o.ok for o in d.options)              # 自研也拼得上，但目录件优先
+    assert "也拼得上但没选：自研" in d.reason
+
+
+def _opt(route, cid, ok=True, new=0, total=10):
+    return DC.Option(route, cid, ok, new, total, "")
+
+
+def test_order_and_independence_from_input_order():
+    opts = [_opt("自研", "fixture_element.fap-design.sc-a", new=3), _opt("目录件", "fixture_element.v.b", new=3),
+            _opt("现有件补同型号", "fixture_element.v.c", new=1), _opt("现有件", "fixture_element.v.d", ok=False),
+            _opt("目录件", "fixture_element.v.e", new=2, total=12), _opt("现有件", "fixture_element.v.f", new=0, total=11)]
+    want = DC.decide(opts).choice.comp_id
+    assert want == "fixture_element.v.f"
+    for seed in range(20):
+        random.Random(seed).shuffle(opts)
+        assert DC.decide(opts).choice.comp_id == want
+    assert DC.decide([o for o in opts if o.route != "现有件"]).choice.comp_id == "fixture_element.v.c"   # 补同型号先于买新型号
+    assert DC.decide([o for o in opts if o.route in ("目录件", "自研")]).choice.comp_id == "fixture_element.v.e"
+    assert DC.decide([_opt("自研", "fixture_element.fap-design.x", ok=False)]).choice is None
+
+
+def test_short_keeps_decimal_in_model():
+    assert DC.short("fixture_element.fap-design.sc-m12-h39.5-k70-ab") == "sc-m12-h39.5-k70-ab"
+
+
+def test_option_routes():
+    from engine.fixture import assemble as A
+    a = A.Assembly("ok", "p", (0, 0, 0, 0), [], {"p": 1, "x": 3, "y": 4})
+    assert DC.option("x", a, {"x": 6}, False, "").route == "现有件"
+    o = DC.option("x", a, {"x": 1}, False, "")
+    assert o.route == "现有件补同型号" and o.new_pieces == 2
+    assert DC.option("x", a, {}, False, "").route == "目录件"
+    assert DC.option("x", a, {}, True, "").route == "自研"
+    assert not DC.option("z", a, {}, False, "").ok                       # 拼上了却没用到这一件：不算
+    assert not DC.option("x", A.Assembly("stuck"), {"x": 6}, False, "").ok
+
+
+def test_supply_uses_only_the_candidate():
+    """比较时只用这一种件：带真实可调挡块那套里，自研件那条拼出来的侧压全是自研件，不混用库存里的 03083"""
+    job, geom, setup, feats, rj = J.load(JOB)
+    real_plates, real_comps = J.real_library()
+    lib = job["libraries"]["adjstop"]
+    _, stock, comps, _ = J.D.load_stock(ROOT / lib["stock"])
+    comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] in lib["test_kinds"]}
+    stock = {k: n for k, n in stock.items() if k in comps}
+    for k, c in real_comps.items():
+        if c["params"]["element_kind"]["value"] in lib["real_kinds"]:
+            comps[k], stock[k] = c, J.REAL_STOCK
+    res = R.run(geom, setup, feats, rj, real_plates, stock, comps, candidates={})
+    a = res.gap.design_assembly
+    assert a is not None
+    clamps = [c.parts[-1].elem.comp_id for c in a.columns if c.press is not None]
+    assert clamps and all(cid == res.gap.design["id"] for cid in clamps)
+    assert "拼得上不等于夹得住" in res.gap.decision.reason
