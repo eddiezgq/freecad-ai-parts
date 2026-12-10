@@ -490,6 +490,15 @@
                 "maxItems": 3,
                 "description": "压紧点（底板坐标，mm）"
               },
+              "press_dir": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "夹紧力方向（单位向量，指向零件）：侧压是水平的；没写就是往下压 (0, 0, −1)（ADR-0215）"
+              },
               "contact": {
                 "type": "array",
                 "items": {

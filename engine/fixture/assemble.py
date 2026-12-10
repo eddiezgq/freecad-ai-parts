@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 
-from engine.fixture import conditions, connect
+from engine.fixture import chain, conditions, connect
 from engine.fixture import f8 as f8m
 from engine.fixture import f9 as f9m
 from engine.fixture.elements import (
@@ -483,7 +483,7 @@ def _bases(rigid: list[Elem], stock: Mapping[str, int], pitch) -> list[tuple[Ele
     """可作垫底的刚性叠法（自下而上，最多 MAX_BASE 件，含空）：库存够、上一件能装在下一件顶面。
     元件完全相同的叠法只留一种（脚印、孔位不同的都留，免得丢解）"""
     seen: dict = {}
-    for k in range(MAX_BASE + 1):
+    for k in range(chain.max_base() + 1):
         for seq in itertools.product(rigid, repeat=k):
             if any(Counter(e.comp_id for e in seq)[c] > stock[c] for c in {e.comp_id for e in seq}):
                 continue
@@ -768,8 +768,11 @@ class _Search:
             if m is None or connect.check(plate.port, m).status != "pass":
                 continue
             kind = comp["params"]["element_kind"]["value"]
+            # 长、宽、高每件都要（外形包络）；其余缺了就不用的参数由种类功能表的 needs 给（ADR-0215）；
+            # 压紧件、可调挡块其余参数缺时另有说明（clamp_lack、adj_lack）
+            need = chain.needs(comp)
             lack = [t for k, t in (("length_mm", "长"), ("width_mm", "宽"), ("height_mm", "高")) if _num(comp, k) is None]
-            if kind in ("adjustable_support", *WORK) and _pair(comp, "height_range_mm") is None:
+            if "height_range_mm" in need and _pair(comp, "height_range_mm") is None:
                 lack.append("调节范围")
             if lack:
                 self.skipped.append(f"{KIND_TEXT.get(kind, kind)} {cid} 缺{'、'.join(lack)}，没用")
@@ -781,7 +784,7 @@ class _Search:
             ok[cid] = e
         self.elems = ok
         self.pitch = (plate.px, plate.py)
-        rigid = [e for e in ok.values() if e.kind in RIGID]
+        rigid = [e for e in ok.values() if chain.stackable(prob.comps[e.comp_id])]
         self.bases = _bases(rigid, prob.stock, self.pitch)
         self.missing: list[str] = list(self.skipped)
         for e in ok.values():
@@ -796,10 +799,7 @@ class _Search:
                     if sh:
                         self.shapes["rigid"].append(replace(sh, height=sum(e.H for e in base[:-1])))
                 for e in ok.values():
-                    group = {"adjustable_support": "adjust", "stop": "side", "locating_plate": "side", "rest_pad": "pad",
-                             **dict.fromkeys(CLAMPS, "clamp"), **dict.fromkeys(WORK, "work")}.get(e.kind)
-                    if e.adj is not None:
-                        group = "adjstop"                # 可调挡块（ADR-0207）：接触点是顶丝端头，伸出量可调
+                    group = chain.group(prob.comps[e.comp_id])   # 分组由种类功能表定（ADR-0215）
                     if group is None or (group == "clamp" and (e.clamp_lack() or (
                             prob.clamp_actuation is not None and e.actuation != prob.clamp_actuation))):
                         continue

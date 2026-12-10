@@ -29,7 +29,8 @@ def _table(name: str) -> dict:
 
 def test_three_tables_present():
     names = {p.stem for p in TABLES}
-    assert names == {"iso273-clearance-holes", "iso286-fits", "feature-clamping-matrix", "bearing-fits"}
+    assert names == {"iso273-clearance-holes", "iso286-fits", "feature-clamping-matrix", "bearing-fits",
+                     "fixture-kind-functions", "fixture-compose-rules"}
 
 
 @pytest.mark.parametrize("path", TABLES, ids=lambda p: p.stem)
