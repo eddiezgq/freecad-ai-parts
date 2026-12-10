@@ -185,7 +185,7 @@ def chamfer_moves(shape, faces, tool: dict, f: float, f_plunge: float, safe: flo
 
 
 def _own(spec: dict) -> bool:
-    """问渠自己出刀路的：OWN 里的，加上带孔表的钻孔（FreeCAD 判为不能钻的孔，例如孔口在斜面上，ADR-0207）"""
+    """问渠自己出刀路的：OWN 里的，加上带孔表的钻孔（FreeCAD 判为不能钻的孔，例如孔口在斜面上，ADR-0209）"""
     return spec["type"] in OWN or (spec["type"] == "drill" and bool(spec.get("holes")))
 
 
