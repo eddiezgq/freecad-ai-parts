@@ -25,6 +25,7 @@ from dataclasses import dataclass, field, replace
 
 from engine.fixture import assemble as A
 from engine.fixture import chain
+from engine.fixture import decide as DC
 from engine.fixture import dfmf as DF
 from engine.fixture import family as FM
 from engine.fixture import gap as G
@@ -516,8 +517,9 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         pts = [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in pts]
         base = replace(prob, zones=[], side_clamps=[])
         res.gap = G.diagnose(plates, base, res.assembly, pts, candidates or {}, force_why)
-        if res.gap.ok_with is None and res.gap.needs:
-            # 现有件、候选件都不行：按自研元件族生成（ADR-0218 S2）。各点要的顶丝孔高度相同才合成一种件
+        if res.gap.needs:
+            # 自研也试一条（ADR-0218 S2），再和现有件、目录件一起比（S3）。各点要的顶丝孔高度相同才合成一种件
+            made = None
             hs = {round(n.height_mm, 3) for n in res.gap.needs}
             plate = next(p for p in plates if p["id"] == res.assembly.plate)
             if len(hs) != 1:
@@ -528,11 +530,16 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                 res.gap.design_why = made.why
                 if made.comp is not None:
                     v2 = G.diagnose(plates, base, res.assembly, pts, {made.comp["id"]: made.comp}, force_why)
-                    if v2.ok_with is not None:
-                        res.gap.design, res.gap.design_assembly = made.comp, v2.assembly
-                        res.gap.design_why += "；" + v2.supplied[0][1]
+                    mine = next((t for t in v2.tries if t[0] == made.comp["id"]), None)    # 只看自研这一件（库里已有的另算）
+                    if mine is not None and mine[1].status == "ok":
+                        res.gap.design, res.gap.design_assembly = made.comp, mine[1]
+                        res.gap.design_why += "；" + mine[2]
                     else:
-                        res.gap.design_why += "；生成了也拼不上：" + "；".join(t for _, t in v2.supplied)
+                        res.gap.design_why += "；生成了也拼不上：" + (mine[2] if mine else "没试成")
+            opts = [DC.option(cid, a_, prob.stock, False, t) for cid, a_, t in res.gap.tries]
+            if made is not None and made.comp is not None:
+                opts.append(DC.option(made.comp["id"], res.gap.design_assembly, prob.stock, True, res.gap.design_why))
+            res.gap.decision = DC.decide(opts)
     if res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         # 写的部位用不了这件事已经按规则改了、并且拼上了夹紧：不再挡结论，照实留着
         st.findings = [Finding(WARN, f.message + "（已按规则改，见下）") if f.status == FAIL and "夹紧部位" in f.message
@@ -809,7 +816,11 @@ def _report(res: Result, settings: P.Settings) -> Result:
             lib += [Finding(WARN, "缺口反推验证：" + t) for _, t in res.gap.supplied[:3]]
         elif not res.gap.design_why:
             lib.append(Finding(UNKNOWN, "缺口反推：库里和候选里都没有能侧压的元件，需求没验证（要按需求设计，ADR-0218 S2）"))
-        if res.gap.design_why:                          # 自研（ADR-0218 S2）
+        dc = res.gap.decision
+        if dc is not None:                              # 补件决策（ADR-0218 S3）
+            lib.append(Finding(WARN if dc.choice is not None else UNKNOWN,
+                               "补件决策：" + (f"选{dc.choice.route}——" if dc.choice is not None else "") + dc.reason))
+        if res.gap.design_why and (dc is None or dc.choice is None or dc.choice.route == "自研"):   # 自研（ADR-0218 S2）：选了自研或都不行时才单列
             d = res.gap.design
             tail = ""
             if d is not None:

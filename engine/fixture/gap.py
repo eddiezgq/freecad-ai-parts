@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from engine.fixture import assemble as A
 from engine.fixture import chain
@@ -49,6 +49,8 @@ class Verdict:
     design: dict | None = None                           # 候选都不行时按族生成的自研件（ADR-0218 S2）
     design_why: str = ""                                 # 生成说明，或生成不了 / 生成了也拼不上的原因
     design_assembly: A.Assembly | None = None            # 用自研件拼出的夹具
+    tries: list = field(default_factory=list)            # [(候选 id, 拼装, 说明)]：补件决策要比较每一条（ADR-0218 S3）
+    decision: object | None = None                       # decide.Decision
 
 
 def _dir(n) -> str:
@@ -95,14 +97,19 @@ def supply(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPoint
             located = A.search([pc], replace(prob, zones=[], side_clamps=[]))     # 定位只用原来的库存（补的件只拿来侧压）
             if located.status != "ok":
                 continue
-            a = add_side_clamps(pc, pr, located, side)
+            a = add_side_clamps(pc, pr, located, side, only=cid)
             if a is not None:
                 break
-        out.append((cid, a if a is not None else A.search(plates, pr)))
+        if a is None:                                   # 各块底板都加不上：整盘搜一次只为拿卡住的原因，结论一律算拼不上
+            full = A.search(plates, pr)
+            a = A.Assembly("stuck", stuck=full.stuck if full.status != "ok" else
+                           {"侧压": f"在定位拼好的位姿上加不上 {cid.split('.', 2)[-1]}（整盘重搜时混用了别的件，不算）"})
+        out.append((cid, a))
     return out
 
 
-def add_side_clamps(plate: Mapping, prob: A.Problem, located: A.Assembly, side: Sequence[A.LocPoint]) -> A.Assembly | None:
+def add_side_clamps(plate: Mapping, prob: A.Problem, located: A.Assembly, side: Sequence[A.LocPoint],
+                    only: str | None = None) -> A.Assembly | None:
     """在定位已拼好的位姿上加侧压柱：每个侧压点一根，不碰定位柱、零件、刀具扫掠区，孔不重用、库存够；回溯选。加不上返回 None"""
     from collections import Counter
 
@@ -123,7 +130,11 @@ def add_side_clamps(plate: Mapping, prob: A.Problem, located: A.Assembly, side: 
         P, n = A._pose_point(p.point, rot, t), A._pose_dir(p.normal, rot)
         if not (n[2] == 0 and (abs(n[0]) == 1 or abs(n[1]) == 1)):
             raise ValueError(f"侧压点 {p.name} 的推力方向只能是 ±x、±y")
-        doms.append(s.columns_for_side_clamp(p.name, P, n, p.slide_mm))
+        cols = s.columns_for_side_clamp(p.name, P, n, p.slide_mm)
+        if only is not None:                            # 只用这一种件侧压（比较各条路时不混用）；侧压柱最上面那件就是侧压件
+            assert all(c.press is not None for c in cols)
+            cols = [c for c in cols if c.parts[-1].elem.comp_id == only]
+        doms.append(cols)
     base = list(located.columns)
     used0 = Counter(q.elem.comp_id for c in base for q in c.parts)
 
@@ -164,6 +175,7 @@ def diagnose(plates: Sequence[Mapping], prob: A.Problem, located: A.Assembly, si
             msg = (f"在定位拼好的位姿上加侧压，用 {short} 共 {used} 件拼得上（{src}；全套 {sum(a.bom.values())} 件，"
                    f"底板 {a.plate.rsplit('.', 1)[-1]}）")
             v.supplied.append((cid, msg))
+            v.tries.append((cid, a, msg))
             if v.ok_with is None:
                 v.ok_with, v.assembly = cid, a
         else:
@@ -181,7 +193,9 @@ def diagnose(plates: Sequence[Mapping], prob: A.Problem, located: A.Assembly, si
                 if off:
                     why.append("、".join(f"{nd.point} 要 {nd.height_mm:.4g} mm" for nd in off)
                                + f"，{short} 的顶丝孔离本体底面 {'、'.join(f'{h:g}' for h in hs)} mm（直接装在底板上时对不上）")
-            v.supplied.append((cid, f"加 {short} 仍拼不上（在定位拼好的位姿上加侧压）：" + ("；".join(why) if why else
-                                                            "；".join(f"{k}：{w}" for k, w in a.stuck.items()))))
+            text = f"加 {short} 仍拼不上（在定位拼好的位姿上加侧压）：" + ("；".join(why) if why else
+                                                            "；".join(f"{k}：{w}" for k, w in a.stuck.items()))
+            v.supplied.append((cid, text))
+            v.tries.append((cid, a, text))
     v.supplied.sort(key=lambda t: t[0] != v.ok_with)
     return v
