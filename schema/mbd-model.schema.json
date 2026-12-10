@@ -1709,9 +1709,10 @@
             "static",
             "static_then_dynamic",
             "linear",
-            "static_then_linear"
+            "static_then_linear",
+            "stages"
           ],
-          "description": "linear：在初始状态（含初速度）线性化；static_then_linear：先求静平衡再线性化（D4）"
+          "description": "linear：在初始状态（含初速度）线性化；static_then_linear：先求静平衡再线性化（D4）；stages：多段仿真脚本，按 analysis.stages 依次做（ADR-0217）"
         },
         "end_time_s": {
           "type": "number",
@@ -1832,12 +1833,108 @@
             "reverse"
           ],
           "description": "运动学分析过死点（雅可比奇异）时走哪一支：continue（缺省）原动件推着越过、继续往前；reverse 倒回（牛顿初值取上一时刻的解，0.3.7 及以前的做法）。ADR-0130"
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "多段仿真脚本（ADR-0217，对标 Adams 仿真脚本 SIMULATE / DEACTIVATE / 改参数）：按顺序做，每段接着上一段结束时的位置、速度算；时刻连续",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "static",
+                  "kinematic",
+                  "dynamic"
+                ],
+                "description": "static：从当前状态求静平衡（时刻不变，速度清零）；kinematic / dynamic：算到 end_time_s"
+              },
+              "end_time_s": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 3600,
+                "description": "这一段算到的时刻（绝对时刻，同 Adams SIMULATE 的 END），要比上一段晚"
+              },
+              "output_steps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "这一段的输出点数"
+              },
+              "set": {
+                "type": "array",
+                "maxItems": 50,
+                "description": "这一段开始前改的参数（同参数研究的 JSON 指针），如 /forces/0/stiffness_n_per_mm",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "pattern": "^(/[^/]+)+$"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "deactivate": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "description": "这一段起停用的驱动（motions 的 id），之后各段都不再起作用"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "kinematic",
+                    "dynamic"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "end_time_s"
+              ]
+            }
+          }
         }
       },
       "required": [
         "type"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stages"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stages"
+            ]
+          }
+        }
+      ]
     },
     "source": {
       "type": "string",
