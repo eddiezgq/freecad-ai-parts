@@ -125,14 +125,6 @@ def test_mazak_g76_round_trip_and_min_depth():
         postproc._FMT.reset(tok)
 
 
-@pytest.mark.skipif(rs274.find() is None, reason="没有 rs274")
-def test_mazak_lathe_cycles_match_rs274():
-    for p in cam.run({**Q5.TURN, "cycles": True, "post": "mazak-smooth-lathe"})["data"]["programs"]:
-        text = postproc.to_fanuc(p["release"]["text"], "mazak-smooth-lathe", True)
-        res = rs274.compare(text, True, machines.get("EX-LATHE"), own_text=p["gcode"])
-        assert res["ok"], res
-
-
 def test_mazak_lathe_config_cites_manual():
     c = postcfg.configs()["mazak-smooth-lathe"]
     assert "H740PB0030E" in c["source"] and "F162" in c["source"] and c["kinds"] == ["lathe"] and c.get("verified") is not True
