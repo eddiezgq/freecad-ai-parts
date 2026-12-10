@@ -68,6 +68,12 @@ def group(comp: Mapping) -> str | None:
     return next(iter(groups), None)
 
 
+def can(comp: Mapping, role: str) -> bool:
+    """元件的功能面里有没有能做这件事（support / locate / clamp / aux_support）的"""
+    r = row(comp)
+    return bool(r) and any(role in f["can"] for f in r["faces"])
+
+
 def needs(comp: Mapping) -> list[str]:
     """这一行各功能面要用的参数（去重，保持表里的顺序）"""
     r = row(comp)

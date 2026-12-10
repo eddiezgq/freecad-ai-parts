@@ -332,6 +332,8 @@ def assembly_dict(a) -> dict:
         d = {"target": c.target, "cell": list(c.cell), "rot": int(c.rot), "parts": [p.elem.comp_id for p in c.parts]}
         if c.press is not None:
             d["press"] = [_r(v) for v in c.press]
+            if tuple(c.press_dir) != (0.0, 0.0, -1.0):          # 侧压（ADR-0215）：写明推力方向，没写的是往下压
+                d["press_dir"] = [_r(v) for v in c.press_dir]
         if c.contact is not None:
             d["contact"] = [_r(v) for v in c.contact]
         cols.append(d)

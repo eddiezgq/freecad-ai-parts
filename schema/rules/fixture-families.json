@@ -1,0 +1,167 @@
+{
+  "table": "fixture-families",
+  "version": "1",
+  "status": "draft",
+  "verification": "设计规则与公式由 Claude 按所列出处整理（2026-12-10）；公式出处是转引 VDI 2230 的二手来源（计算器网站、厂商技术资料），没有 VDI 2230 原文；手算对照题在 S2b（按族生成元件的代码）的测试里；未经实物试验",
+  "sources": [
+    {
+      "id": "vdi2230-torque",
+      "title": "VDI 2230 拧紧力矩与预紧力的关系 MA = FM·(0.16·P + 0.58·d2·μG + DKm/2·μK)",
+      "url": "https://amesweb.info/Screws/metric-bolt-torque-calculator.aspx",
+      "note": "二手来源转引 VDI 2230（Systematic calculation of high duty bolted joints），2026-12-10 查"
+    },
+    {
+      "id": "vdi2230-friction-class-b",
+      "title": "Bossard 技术资料 F044 Friction and friction coefficients：按 VDI 2230（2015 版）的摩擦系数等级，发黑或磷化钢、上油，B 级，μG、μK = 0.08–0.16",
+      "url": "https://www.bossard.com.cn/-/media/bossard-group/website/documents/technical-resources/en/f-044-en.pdf",
+      "note": "2026-12-10 查"
+    },
+    {
+      "id": "iso68-1",
+      "title": "ISO 68-1:1998 ISO general purpose screw threads — Basic profile：中径 d2 = d − 0.649 5 P（3√3/8 · P）",
+      "url": "https://cdn.standards.iteh.ai/samples/3707/43667a380e834371825604fbc6d63336/ISO-68-1-1998.pdf",
+      "note": "标准公开样页，2026-12-10 查；只引用公式"
+    },
+    {
+      "id": "iso261-coarse-pitch",
+      "title": "ISO 261 粗牙螺距：M6 1、M8 1.25、M10 1.5、M12 1.75、M16 2、M20 2.5",
+      "url": "https://en.wikipedia.org/wiki/ISO_metric_screw_thread",
+      "note": "二手来源转引 ISO 261，2026-12-10 查；只引用用到的几个螺距"
+    },
+    {
+      "id": "norelem-03083",
+      "title": "诺瑞勒 03083 可调挡块（目录 2022 第 1 册第 213 页，库里已录）：M12 本体对边 36、M16 本体对边 46 的做法作对照",
+      "note": "库里已录的厂家件 fixture_element.norelem-normelemente-gmbh-co-kg.03083-*（ADR-0207）"
+    }
+  ],
+  "families": [
+    {
+      "id": "side_clamp_screw",
+      "title": "侧压器（顶丝式）：方块本体用一颗螺钉压在孔系底板上，顶丝穿过本体、端头推零件",
+      "kind": "stop",
+      "function_row": "stop_screw_thread",
+      "params": [
+        {
+          "name": "stop_screw_thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "stop_screw_heights_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "body_across_flats_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "stop_screw_length_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）",
+          "reason": "设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了",
+          "sources": [
+            "norelem-03083"
+          ]
+        },
+        {
+          "id": "R2",
+          "text": "本体高 H = 顶丝孔中心高 h + d；且 h ≥ d（h 小于 d 的需求不生成，报原因）",
+          "reason": "设计选择：顶丝孔上下各留不小于半个公称直径的壁（孔半径 d/2 + 壁 d/2），防止攻丝时孔壁破、受力时壁裂"
+        },
+        {
+          "id": "R3",
+          "text": "顶丝长 K = F + 伸出上限，向下圆整到 5 mm 的倍数（实际伸出不超过上限）；伸出上限取需求里接触点到底板边的距离与 3d 中的小者，需求没给到底板边的距离时取 3d；还要 K − d ≥ 螺母高（ADR-0207 伸出量区间不空），不满足不生成",
+          "reason": "伸出量在 [螺母高, K − d] 里（ADR-0207 第 3 条），K 取够用的最短，伸出越短顶丝越不易弯；圆整到 5 mm 是设计选择，便于选用标准长度，订货时按 ISO 4026 现行规格核对（本表没有 ISO 4026 的长度系列出处）"
+        },
+        {
+          "id": "R4",
+          "text": "本体和顶丝用钢",
+          "reason": "设计选择：本体、顶丝用钢，夹紧力的螺纹摩擦按钢的摩擦系数等级取；具体牌号、硬度在出图时定（强度校核要用，没定前 F8 判不了）"
+        }
+      ],
+      "capacities": [
+        {
+          "name": "夹紧力（顶丝推力）",
+          "id": "set_screw_push",
+          "formula": "F[N] = 1000 · T[N·m] / (0.16·P + 0.58·d2·μG + rT·μT)[mm]：VDI 2230 拧紧力矩关系，把螺栓头支承面换成顶丝端头。适用条件：顶丝为平端（ISO 4026），端头直径不大于 d，端面压力均匀，此时等效摩擦半径 = 端头直径/3 ≤ d/3，取 rT = d/3 使分母偏大、F 偏小；螺纹上油（摩擦系数 B 级的条件，写进拼装说明）；锥端、球端顶丝不适用",
+          "inputs": [
+            {
+              "symbol": "T",
+              "meaning": "拧紧力矩（N·m）",
+              "how": "input",
+              "note": "使用时人给（作业设置），没给就判不了"
+            },
+            {
+              "symbol": "P",
+              "meaning": "螺距（mm）",
+              "how": "source",
+              "source": "iso261-coarse-pitch"
+            },
+            {
+              "symbol": "d2",
+              "meaning": "中径（mm）",
+              "how": "derived",
+              "source": "iso68-1",
+              "note": "d − 0.649519·P"
+            },
+            {
+              "symbol": "μG",
+              "meaning": "螺纹摩擦系数",
+              "how": "source",
+              "value": 0.16,
+              "source": "vdi2230-friction-class-b",
+              "note": "B 级（发黑或磷化钢、上油）0.08–0.16，取对夹紧力不利的上端；螺纹不上油时不适用"
+            },
+            {
+              "symbol": "rT",
+              "meaning": "端头等效摩擦半径（mm）",
+              "how": "derived",
+              "note": "d/3，见公式的适用条件"
+            },
+            {
+              "symbol": "μT",
+              "meaning": "端头与零件的摩擦系数",
+              "how": "input",
+              "note": "与零件材料、表面状态有关（干摩擦可能大于 0.16），使用时人给并写出处，没给就判不了"
+            }
+          ],
+          "sources": [
+            "vdi2230-torque",
+            "vdi2230-friction-class-b",
+            "iso68-1",
+            "iso261-coarse-pitch"
+          ],
+          "note": "计算值，未经实物试验；顶丝、本体强度没校核（F8 判不了）"
+        }
+      ],
+      "verified": false,
+      "note": "ADR-0218 S2 第一个元件族：S1 缺口反推推出“顶丝孔离底板 19 mm 的侧压件”，公开库没有，按本族生成"
+    }
+  ]
+}
