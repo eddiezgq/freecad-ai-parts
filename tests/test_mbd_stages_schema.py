@@ -1,4 +1,4 @@
-"""ADR-0217：多段仿真脚本 analysis.stages 的 schema 校验（求解见实现 PR 的标准题）。"""
+"""ADR-0220：多段仿真脚本 analysis.stages 的 schema 校验（求解见实现 PR 的标准题）。"""
 
 from __future__ import annotations
 

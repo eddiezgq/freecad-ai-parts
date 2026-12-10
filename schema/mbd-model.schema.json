@@ -1712,7 +1712,7 @@
             "static_then_linear",
             "stages"
           ],
-          "description": "linear：在初始状态（含初速度）线性化；static_then_linear：先求静平衡再线性化（D4）；stages：多段仿真脚本，按 analysis.stages 依次做（ADR-0217）"
+          "description": "linear：在初始状态（含初速度）线性化；static_then_linear：先求静平衡再线性化（D4）；stages：多段仿真脚本，按 analysis.stages 依次做（ADR-0220）"
         },
         "end_time_s": {
           "type": "number",
@@ -1838,7 +1838,7 @@
           "type": "array",
           "minItems": 1,
           "maxItems": 20,
-          "description": "多段仿真脚本（ADR-0217，对标 Adams 仿真脚本 SIMULATE / DEACTIVATE / 改参数）：按顺序做，每段接着上一段结束时的位置、速度算；时刻连续",
+          "description": "多段仿真脚本（ADR-0220，对标 Adams 仿真脚本 SIMULATE / DEACTIVATE / 改参数）：按顺序做，每段接着上一段结束时的位置、速度算；时刻连续",
           "items": {
             "type": "object",
             "properties": {

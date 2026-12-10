@@ -1,4 +1,4 @@
-# ADR-0217：多段仿真脚本 analysis.stages
+# ADR-0220：多段仿真脚本 analysis.stages
 
 - 状态：已接受（Eddie 2026-12-10 09:00“好”；wenquest-cad docs/细则-0.7.6.md 第十二节 ③，对标 Adams 2.4 仿真脚本）
 - 日期：2026-12-10
