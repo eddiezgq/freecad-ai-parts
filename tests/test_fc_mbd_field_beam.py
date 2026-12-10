@@ -4,7 +4,8 @@
 1. 场力：100 mm 钢块（7.8 kg）只靠质心处一个场力挂在机架上，刚度矩阵有耦合项 Fz–θx；重力 −z 静平衡，
    质心位移 = K⁻¹F 的平移部分（F = [0, 0, −m g, 0, 0, 0]），差 < 1e-9 mm；
 2. 梁：悬臂梁一端在机架、一端接 20 mm 钢块质心，矩形 10 × 10 mm、长 200 mm；重力 −z 静平衡，
-   端部挠度 = P·L³ / (3·E·Iyy)，端部转角 = P·L² / (2·E·Iyy)，P = m g（差 < 1e-6 相对）。
+   端部挠度 = P·L³ / (3·E·Iyy)，端部转角 = P·L² / (2·E·Iyy)，P = m g（差 < 1e-6 相对）；
+   梁应力（对标 3.6）：根部 σ = P·L·c/I、中点一半、端部 0。
 """
 from __future__ import annotations
 
@@ -127,7 +128,7 @@ def test_ui_beam_cantilever_tip(gui):  # noqa: F811
         assert el.ElementType == "beam" and not el.Shape.isNull()
         panel._sync_elements()
         e = next(x for x in panel.elements if x["id"] == "beam1")
-        assert "section" not in e and e["area_mm2"] == 100 and e["y_axis"] == pytest.approx([0, 0, 1])
+        assert e["section"] == {"kind": "rect", "b": 10, "h": 10} and e["area_mm2"] == 100 and e["y_axis"] == pytest.approx([0, 0, 1])
         panel.kind.setCurrentIndex(panel.kind.findData("static"))
         panel.gravity.setCurrentIndex(panel.gravity.findData("-z"))
         assert panel.compute() is True
@@ -142,6 +143,12 @@ def test_ui_beam_cantilever_tip(gui):  # noqa: F811
         ang = 2 * math.degrees(math.asin(min(1.0, math.sqrt(q[1] ** 2 + q[2] ** 2 + q[3] ** 2))))
         assert ang == pytest.approx(math.degrees(P * L ** 2 / (2 * EI)), rel=1e-6)
         assert panel.elem_show is not None and panel.elem_show.beams
+        # 梁应力（对标 Adams 3.6）：根部 σ = P·L·c/I，中点一半，端部 0；三维里按应力上色
+        sig = panel.data["beams"]["beam1"]["stress_mpa"][-1]
+        assert sig[0] == pytest.approx(P * L * 5 / e["izz_mm4"], rel=1e-6)
+        assert sig[5] == pytest.approx(sig[0] / 2, rel=1e-6) and abs(sig[-1]) < 1e-9
+        assert panel.elem_show.beams[0][3] is not None
+        panel.elem_show.apply(len(panel.data["times_s"]) - 1)
         panel.restore()
     finally:
         panel.close()

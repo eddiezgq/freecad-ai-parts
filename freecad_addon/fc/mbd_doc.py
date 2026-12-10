@@ -380,9 +380,9 @@ BUSHING_KEYS = (("BushK", "stiffness_n_per_mm"), ("BushC", "damping_n_s_per_mm")
 BUSHING_CIRCLE = 24
 FIELD_KEYS = ("stiffness_matrix", "damping_matrix", "preload", "reference")
 BEAM_GEOM = ("id", "type", "body_i", "body_j", "point_i_mm", "point_j_mm", "y_axis")
-# 模型文件 beam 的字段（schema）；Params 里另存界面的截面（section），只给对话框回填
+# 模型文件 beam 的字段（schema）；截面尺寸 section 只用来求应力（ADR-0221）
 BEAM_MODEL_KEYS = ("youngs_modulus_mpa", "shear_modulus_mpa", "area_mm2", "ixx_mm4", "iyy_mm4", "izz_mm4", "damping_ratio",
-                   "shear_area_ratio_y", "shear_area_ratio_z", "source")
+                   "shear_area_ratio_y", "shear_area_ratio_z", "section", "source")
 
 
 def bushing_symbol(p, s):
