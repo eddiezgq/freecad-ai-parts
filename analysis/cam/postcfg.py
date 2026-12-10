@@ -65,10 +65,12 @@ def check(cfg: dict, where: str = "") -> dict:
                               "；".join(f"{'/'.join(map(str, e.absolute_path)) or '（顶层）'}：{e.message}" for e in errs[:5]))
     fam = cfg["family"]
     dl = cfg.get("dialect") or {}
-    if fam == "okuma":                         # ADR-0214 第 4 条：只做加工中心（OSP-P200M），车床 OSP-L 是另一本手册
+    if fam == "okuma":                         # ADR-0214 第 4 条、ADR-0216 第 4 条：加工中心（OSP-P200M）、车床（OSP-P200L）两本手册，不混
         w = where + "：" if where else ""
-        if cfg["kinds"] != ["mill"]:
-            raise PostConfigError(f"{w}大隈只按 OSP-P200M 手册做了加工中心，车床（OSP-L）还没做（ADR-0214），kinds 只能写 mill")
+        if cfg["kinds"] not in (["mill"], ["lathe"]):
+            raise PostConfigError(f"{w}大隈加工中心（OSP-P200M）、车床（OSP-P200L）是两本手册、两套写法（ADR-0214、ADR-0216），kinds 只能单写 mill 或 lathe")
+        if cfg["kinds"] == ["lathe"] and (cfg.get("cycles") or {}).get("turn"):
+            raise PostConfigError(f"{w}大隈车床的 G71 / G76 是螺纹复合循环 / 自动倒圆，LAP 复合循环还没按手册做，请关掉 cycles.turn（ADR-0216）")
         if dl:
             raise PostConfigError(f"{w}大隈的写法已按编程手册固定（ADR-0214），不收 dialect")
         if (cfg.get("cycles") or {}).get("drill") or cfg.get("subprograms"):

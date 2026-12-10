@@ -7,6 +7,10 @@
 - `to_okuma(text)`：FANUC 写法 → 大隈写法（`postproc.render` 里 `postcfg.finish` 之后）。
 - `to_fanuc(text)`：大隈写法 → FANUC 写法（回读前；行尾的 `(#Ln)` 行号标记跟着走）。
 - `check_codes(text, extra_m)`：程序里每个 G、M 代码都要在手册代码表里且是本表用到的，否则不出。
+
+车床（OSP-P200L / P20L，ADR-0216）：`lathe=True`。依据 Okuma《OSP-P200L / P20L Programming Manual》3rd Edition，Pub No. 5238-E-R2
+（LE33-013-R3，2007-08；转载 douglasrudd.com/manuals/Okuma-OSP-P200L-Programming.pdf）。OSP-L 的 G21 是 ATC 原点返回、G32 是端面螺纹循环、
+G71 / G76 是螺纹复合循环 / 自动倒圆，所以第一行模态整行换、车螺纹 G32 → G34（从当前位置单段车，P-102），回读换回。
 """
 
 from __future__ import annotations
@@ -20,6 +24,11 @@ CODES_G = {"0": "P-32", "1": "P-34", "2": "P-38", "3": "P-38", "15": "P-45", "17
 CODES_M = {"0": "P-269", "1": "P-269", "2": "P-2", "3": "P-54", "4": "P-54", "5": "P-54", "6": "P-55", "8": "P-269",
            "9": "P-269", "30": "P-2", "53": "P-105", "54": "P-105"}
 MANUAL = "Okuma OSP-P200M Programming Manual 5228-E-R9"
+# 车床手册（5238-E-R2）代码表（P-331 起 G、P-337 起 M）里有、问渠CAM 会写的代码：代码 → 页码
+CODES_G_LATHE = {"0": "P-24", "1": "P-24", "34": "P-102", "40": "P-56", "50": "P-42", "95": "P-43", "96": "P-44", "97": "P-44"}
+CODES_M_LATHE = {"0": "P-47", "1": "P-47", "2": "P-47", "3": "P-47", "4": "P-47", "5": "P-47", "8": "P-337", "9": "P-337", "30": "P-47"}
+MANUAL_LATHE = "Okuma OSP-P200L Programming Manual 5238-E-R2"
+LATHE_MODAL = ("G21 G18 G40 G97 G99", "G40 G95")   # FANUC 车床第一行模态 → 大隈（G21 = ATC 原点返回，G99 → G95，G97 要带 S）
 HOME = "G30 P1 (HOME POSITION 1, CHECK PARAMETER)"
 
 
@@ -72,7 +81,7 @@ _WCS = {f"G{54 + k}": f"G15 H{k + 1}" for k in range(6)}
 _WCS_BACK = {v: k for k, v in _WCS.items()}
 
 
-def to_okuma(text: str) -> str:
+def to_okuma(text: str, lathe: bool = False) -> str:
     lines = text.rstrip("\n").split("\n")
     out, i, head_done, gline_done, z_now = [], 0, False, False, None
     while i < len(lines):
@@ -95,6 +104,11 @@ def to_okuma(text: str) -> str:
             i += 1
             continue
         tok = body.split()
+        if lathe:
+            out.append(_lathe_line(pre, body, tail, gline_done))
+            gline_done = gline_done or tok[0] == "G21"
+            i += 1
+            continue
         if not gline_done and tok[0] == "G21":                  # 第一行模态：G49 → G53（取消刀长补偿，P-57）；G21 是单位核对（P-46）
             out.append(pre + " ".join("G53" if t == "G49" else t for t in tok) + tail)
             gline_done = True
@@ -146,7 +160,29 @@ def to_okuma(text: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def to_fanuc(text: str) -> str:
+def _lathe_line(pre: str, body: str, tail: str, gline_done: bool) -> str:
+    """车床一行：第一行模态整行换（ADR-0216 第 2 条）；G32 → G34（P-102）；其余原样"""
+    if not gline_done and body.split()[0] == "G21":
+        if body != LATHE_MODAL[0]:
+            raise OkumaError(f"大隈车床只认问渠车床程序的第一行模态 {LATHE_MODAL[0]}：{body}")
+        return pre + LATHE_MODAL[1] + tail
+    if re.search(r"\bG(21|18|31|33|34|35|98|99|7\d)\b", body):
+        g = re.search(r"\bG(21|18|31|33|34|35|98|99|7\d)\b", body).group(0)
+        raise OkumaError(f"{g} 在大隈 OSP-L 意思不同或还没按手册做（ADR-0216），程序不出：{body}")
+    if re.search(r"(?<![A-Z(])[BCY]-?\d", re.sub(r"\([^)]*\)", "", body)):
+        raise OkumaError(f"大隈车床只做了 X、Z 两轴车削，B 轴、C 轴、Y 轴的程序不出（ADR-0216）：{body}")
+    return pre + " ".join("G34" if w == "G32" else w for w in body.split()) + tail
+
+
+def _lathe_back(pre: str, body: str, tail: str, gline_done: bool) -> str:
+    if not gline_done and body == LATHE_MODAL[1]:
+        return pre + LATHE_MODAL[0] + tail
+    if re.search(r"\bG(21|18|31|32|33|35|99)\b", body) or ("G34" in body.split() and _word(body, "E") is not None):
+        raise OkumaError(f"这一段在大隈 OSP-L 上意思不同，换不回 FANUC 写法：{body}")
+    return pre + " ".join("G32" if w == "G34" else w for w in body.split()) + tail
+
+
+def to_fanuc(text: str, lathe: bool = False) -> str:
     """to_okuma 的逆：换回 FANUC 写法（回读用）"""
     lines = text.rstrip("\n").split("\n")
     out, i, head_done, gline_done = [], 0, False, False
@@ -168,6 +204,11 @@ def to_fanuc(text: str) -> str:
             i += 1
             continue
         tok = body.split()
+        if lathe:
+            out.append(_lathe_back(pre, body, tail, gline_done))
+            gline_done = gline_done or body == LATHE_MODAL[1]
+            i += 1
+            continue
         if not gline_done and tok[0] == "G21":
             out.append(pre + " ".join("G49" if t == "G53" else t for t in tok) + tail)
             gline_done = True
@@ -205,19 +246,20 @@ def to_fanuc(text: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def check_codes(text: str, extra_m=()) -> None:
-    """大隈程序里的 G、M 代码都要在手册表里（CODES_G、CODES_M；配置换刀前后动作里的 M 代码也认），否则不出"""
+def check_codes(text: str, extra_m=(), lathe: bool = False) -> None:
+    """大隈程序里的 G、M 代码都要在手册表里（CODES_G、CODES_M；车床 CODES_G_LATHE、CODES_M_LATHE；配置换刀前后动作里的 M 代码也认），否则不出"""
     body = "\n".join(re.sub(r"\([^)]*\)", "", ln) for ln in text.split("\n"))
 
     def norm(c: str) -> str:
         a, _, b = c.partition(".")
         return str(int(a)) + (f".{b}" if b else "")
 
-    have_m = set(CODES_M) | {norm(m) for m in extra_m}
-    bad_g = sorted({norm(g) for g in re.findall(r"\bG(\d+(?:\.\d)?)", body) if norm(g) not in CODES_G}, key=float)
+    codes_g, codes_m = (CODES_G_LATHE, CODES_M_LATHE) if lathe else (CODES_G, CODES_M)
+    have_m = set(codes_m) | {norm(m) for m in extra_m}
+    bad_g = sorted({norm(g) for g in re.findall(r"\bG(\d+(?:\.\d)?)", body) if norm(g) not in codes_g}, key=float)
     bad_m = sorted({norm(m) for m in re.findall(r"\bM(\d+)", body)} - have_m, key=float)
     if bad_g or bad_m:
         miss = "、".join([f"G{g}" for g in bad_g] + [f"M{m}" for m in bad_m])
-        raise OkumaError(f"大隈程序里有手册代码表外（或还没按手册做）的 {miss}，程序不出（ADR-0214）")
+        raise OkumaError(f"大隈程序里有手册代码表外（或还没按手册做）的 {miss}，程序不出（{'ADR-0216' if lathe else 'ADR-0214'}）")
     if re.search(r"\b[ONGM]\d+\.", body.replace("G54.1", "")):
         raise OkumaError("大隈 O、N、G、M 不许带小数点（P-18），程序不出")

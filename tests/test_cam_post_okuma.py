@@ -8,7 +8,7 @@ import re
 import pytest
 
 from analysis import cam
-from analysis.cam import okuma, postcfg, postproc, progdiff
+from analysis.cam import machines, okuma, postcfg, postproc, progdiff, rs274
 from tests import test_cam_post_q5 as Q5
 from tests import test_cam_tilt_c2 as TC
 from tests.verification import record_verdict
@@ -76,7 +76,7 @@ def test_okuma_tilted_plane_refused():
     assert p["release"] is None and any("G68.2" in c["text"] for c in p["checks"] if c["level"] == "error")
 
 
-@pytest.mark.parametrize("extra,msg", [({"kinds": ["lathe"]}, "车床"), ({"cycles": {"drill": True}}, "钻孔固定循环"),
+@pytest.mark.parametrize("extra,msg", [({"kinds": ["mill", "lathe"]}, "两本手册"), ({"kinds": ["lathe"], "cycles": {"turn": True}}, "LAP"), ({"cycles": {"drill": True}}, "钻孔固定循环"),
                                        ({"dialect": {"spindle_limit": "G92 S{s}", "sources": [{"item": "spindle_limit", "doc": "d", "version": "v", "section": "s", "url": "https://x"}]}}, "不收 dialect")])
 def test_okuma_config_limits(extra, msg):
     cfg = {"format": "cam-post/1", "id": "o", "name": "o", "family": "okuma", "kinds": ["mill"], "source": "t", **extra}
@@ -95,3 +95,77 @@ def test_okuma_program_compare():
 def test_okuma_config_cites_manual():
     cfg = postcfg.configs()["okuma-osp-mill"]
     assert "5228-E-R9" in cfg["source"] and "P-45" in cfg["source"] and "P-57" in cfg["source"]
+
+
+# ---- 车床（OSP-P200L / P20L，ADR-0216）----
+
+def test_okuma_lathe_release():
+    """车床：粗精车、切槽、车螺纹能出；第一行模态只写 G40 G95（OSP-L 的 G21 是 ATC 原点返回），车螺纹 G34 Z F（G32 是端面螺纹循环）；
+    代码都在车床手册代码表里；回读换回 FANUC 写法与同一零件的 FANUC 程序逐行相同（除程序头的后处理名、指纹）"""
+    for cyc in (False, True):
+        ok = cam.run({**Q5.TURN, "cycles": cyc, "post": "okuma-osp-lathe"})["data"]["programs"]
+        fan = cam.run({**Q5.TURN, "cycles": False, "post": "fanuc"})["data"]["programs"]
+        assert len(ok) == len(fan)
+        for p, f in zip(ok, fan):
+            assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
+            t = p["release"]["text"]
+            body = _body(t)
+            lines = t.splitlines()
+            assert re.fullmatch(r"O\d{4}", lines[0]) and lines[1] == "(WENQUEST CAM)" and "%" not in t
+            assert "G40 G95" in lines and "G50 S3000" in t and "T0101" in t and lines[-1] == "M30"
+            assert not re.search(r"\bG(21|18|99|32|33|31|7\d)\b", body)
+            okuma.check_codes(t, lathe=True)
+            back = postproc.to_fanuc(t, "okuma-osp-lathe", True)
+            if not cyc:                         # 选了复合循环时刀路按循环排，FANUC 出 G71；大隈照旧出单段，只比回读能读
+                assert _strip(back) == [ln for ln in _strip(f["release"]["text"]) if ln != "%"]
+        assert any(re.fullmatch(r"G34 Z-?\d+\.\d* F1\.5", ln) for p in ok for ln in p["release"]["text"].splitlines())
+    record_verdict(("大隈车床：粗精车、切槽、车螺纹能出；第一行 G40 G95、车螺纹 G34，代码都在车床手册表里，回读与 FANUC 程序逐行一致",
+                    ("Okuma lathe: turning, grooving and threading programs output; first line G40 G95, threading G34; "
+                     "every code is in the lathe manual table; read-back matches the FANUC program line for line")),
+                   "pass", "pass")
+
+
+@pytest.mark.skipif(rs274.find() is None, reason="没有 rs274")
+@pytest.mark.parametrize("cyc", [False, True])
+def test_okuma_lathe_matches_rs274(cyc):
+    for p in cam.run({**Q5.TURN, "cycles": cyc, "post": "okuma-osp-lathe"})["data"]["programs"]:
+        text = postproc.to_fanuc(p["release"]["text"], "okuma-osp-lathe", True)
+        res = rs274.compare(text, True, machines.get("EX-LATHE"), own_text=p["gcode"])
+        assert res["ok"], res
+
+
+def test_okuma_lathe_conversion_round_trip():
+    src = ("%\nO1001 (T)\nG21 G18 G40 G97 G99\n(OP1 T04)\nG00 X200.0 Z150.0\nT0404\nG97 S796 M03\nG00 X28.0 Z3.0 M08\n"
+           "X23.508\nG32 Z-16.0 F1.5\nG00 X28.0\nZ3.0\nG00 X200.0 Z150.0 M09\nM05\nM30\n%\n")
+    ok = okuma.to_okuma(src, True)
+    assert "G40 G95" in ok and "G34 Z-16.0 F1.5" in ok and "G21" not in ok and "G32" not in ok
+    okuma.check_codes(ok, lathe=True)
+    assert okuma.to_fanuc(ok, True) == src.replace("%\n", "")
+
+
+@pytest.mark.parametrize("bad", ["G71 U1.0 R0.5", "G76 P010060 Q100 R0.02", "G04 X1.0", "G00 B90.0", "G01 C30.0 F0.1", "G99"])
+def test_okuma_lathe_refuses_codes_with_other_meaning(bad):
+    """G71 / G76（大隈是螺纹复合循环 / 自动倒圆）、G04（写法不同）、B / C 轴、第一行以外的 G99 一律不出"""
+    with pytest.raises(okuma.OkumaError):
+        ok = okuma.to_okuma(f"O1\nG21 G18 G40 G97 G99\n{bad}\nM30\n", True)
+        okuma.check_codes(ok, lathe=True)
+
+
+@pytest.mark.parametrize("bad", ["G33 X23.5 Z-16.0 F1.5", "G32 X10.0 Z-1.0 F1.0", "G34 Z-16.0 F1.5 E0.1"])
+def test_okuma_lathe_thread_cycles_not_read_back(bad):
+    """大隈的螺纹循环（G31 / G32 / G33）、变导程 G34 E 换不回 FANUC 写法，回读不了就不出"""
+    with pytest.raises(okuma.OkumaError):
+        okuma.to_fanuc(f"O1\nG40 G95\n{bad}\nM30\n", True)
+
+
+def test_okuma_lathe_program_compare():
+    """程序比对认得出大隈车床程序"""
+    for p in cam.run({**Q5.TURN, "cycles": False, "post": "okuma-osp-lathe"})["data"]["programs"]:
+        assert progdiff.detect(p["release"]["text"]) == "okuma"
+    record_verdict(("大隈车床：程序比对认得出大隈车床写法", "Okuma lathe: program compare recognises the Okuma lathe form"), "pass", "pass")
+
+
+def test_okuma_lathe_config_cites_manual():
+    cfg = postcfg.configs()["okuma-osp-lathe"]
+    assert cfg["kinds"] == ["lathe"] and cfg.get("verified") is not True and not (cfg.get("cycles") or {}).get("turn")
+    assert all(s in cfg["source"] for s in ("5238-E-R2", "P-102", "P-331", "P-46", "核对"))
