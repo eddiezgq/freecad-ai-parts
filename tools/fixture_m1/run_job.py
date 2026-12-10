@@ -95,7 +95,8 @@ def to_dict(res: R.Result, text: str) -> dict:
     if res.gap is not None:
         d["gap"] = {"needs": [{"point": n.point, "push": list(n.push), "contact": list(n.contact), "height_mm": n.height_mm,
                                "room_mm": n.room_mm, "interface": n.interface, "force": n.force} for n in res.gap.needs],
-                    "supplied": [[c, t] for c, t in res.gap.supplied], "ok_with": res.gap.ok_with}
+                    "supplied": [[c, t] for c, t in res.gap.supplied], "ok_with": res.gap.ok_with,
+                    "design_why": res.gap.design_why, "design": res.gap.design}
     return d
 
 
