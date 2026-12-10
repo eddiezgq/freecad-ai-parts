@@ -31,6 +31,7 @@ from typing import Any
 
 import numpy as np
 
+from assist import fea_draft_checks as checks
 from ingest.units import UnitError, to_standard
 
 PROMPT_VERSION = "fea-draft/2"
@@ -344,11 +345,17 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
     basis: list[dict] = []
     questions = [str(q)[:300] for q in tool_input.get("questions") or [] if str(q).strip()]
     rejected: list[dict] = []
+    n_ai = len(questions)
+    asked: dict[str, str] = {}                       # 程序补问 → 它问的是哪一类（归并用，F9-3）
+
+    def ask_(typ, text):
+        questions.append(text[:300])
+        asked.setdefault(text[:300], typ)
 
     def reject(i, typ, why, ask=None):
         rejected.append({"item": i, "type": typ, "reason": why})
         if ask:
-            questions.append(ask[:300])
+            ask_(typ, ask)
 
     # 实体与材料
     mats = {m["id"]: m for m in materials_catalog()}
@@ -385,9 +392,9 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
             body = {"id": bid[k], "step_path": p["path"]}
             if p.get("kind", "solid") != "solid":
                 body["kind"] = p["kind"]
-                questions.append(THIN_ASK[p["kind"]].format(k=k, name=Path(p["path"]).name))
+                ask_(p["kind"], THIN_ASK[p["kind"]].format(k=k, name=Path(p["path"]).name))
             bodies.append(body)
-            questions.append(f"零件 {k}（{Path(p['path']).name}）用什么材料（材料库里的牌号）？")
+            ask_("material", f"零件 {k}（{Path(p['path']).name}）用什么材料（材料库里的牌号）？")
 
     # 工况与组合
     cases, combos = [], []
@@ -601,7 +608,13 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         steps = [({"id": f"s_{c['id']}", "type": "static", "combination": c["id"]},
                   {"source": "statement", "quote": c["basis"], "note": f"按组合 {c['id']} 算"}) for c in combos] + rest
     if not supports:
-        questions.append("零件怎么支承（哪个面固定或限制哪些方向）？")
+        ask_("support", "零件怎么支承（哪个面固定或限制哪些方向）？")
+
+    # 补充核对（F9-2）：合规但可能选错的，只追问
+    flags = checks.check(tool_input, statement, checks.feature_table(parts))
+    for f in flags:
+        ask_("check", f["question"])
+    questions, merged = _merge_questions(questions, n_ai, asked)
 
     study: dict[str, Any] = {"format": "fea-study/1", "name": _name(tool_input.get("name")), "bodies": bodies,
                              "supports": [s for s, _ in supports], "loads": [x for x, _ in loads],
@@ -617,11 +630,11 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
     basis.append({"target": "/mesh", "source": "default", "note": "网格尺寸缺省（包围盒对角线 / 30，载荷面加密）"})
     basis.append({"target": "/checks", "source": "default", "note": "可信度核查缺省：反力平衡、网格质量、三层网格收敛"})
     study["provenance"] = {"drafted_by": "ai", "confirmed_by_human": False, "basis": basis,
-                           "questions": _dedupe(questions),
+                           "questions": questions,
                            "note": f"AI 起草（提示词 {PROMPT_VERSION}，模型 {model or '未记录'}，响应 {response_id or '未记录'}）；"
                                    "未采用的提议见起草记录。须工程师逐项核对、清掉追问后确认"}
     return {"study": study, "questions": study["provenance"]["questions"], "rejected": rejected,
-            "errors": check_study(study)}
+            "flags": flags, "merged_questions": merged, "errors": check_study(study)}
 
 
 def _same_axis(a: dict, b: dict) -> bool:
@@ -644,6 +657,47 @@ def _dedupe(xs: list[str]) -> list[str]:
             seen.add(x)
             out.append(x)
     return out
+
+
+ASPECTS = {"magnitude": ("大小", "多少", "多大", "数值", "magnitude", "how large", "how much"),
+           "direction": ("方向", "朝哪", "direction"),
+           "thickness": ("板厚", "厚度", "thickness"),
+           "section": ("截面", "section"),
+           "material": ("材料", "牌号", "material")}
+SUBJECT = {"bearing_load": ("轴承载荷", "径向力", "径向载荷", "bearing"), "force": ("力", "force", "load"),
+           "torque": ("扭矩", "转矩", "torque"), "pressure": ("压力", "pressure"), "gravity": ("重力", "自重", "gravity"),
+           "moment": ("力矩", "弯矩", "moment"), "shell": ("壳", "板", "shell", "plate"), "beam": ("梁", "截面", "beam"),
+           "material": ("材料", "material")}
+
+
+def _aspects(q: str) -> set[str]:
+    t = _norm(q)
+    return {a for a, ws in ASPECTS.items() if any(_norm(w) in t for w in ws)}
+
+
+def _merge_questions(questions: list[str], n_ai: int, asked: dict[str, str]) -> tuple[list[str], list[dict]]:
+    """追问按项归并（F9-3）：程序补问的事，AI 自己已经问过（问的是同一类事——大小、方向、板厚、截面、材料——
+    又说到同一样东西）就不再另起一条。一条 AI 的追问对上程序的几条时都保留，免得一句笼统的话盖掉几项"""
+    ai = questions[:n_ai]
+    prog = _dedupe([q for q in questions[n_ai:] if q not in ai])
+    hits: dict[str, list[int]] = {}
+    for q in prog:
+        typ = asked.get(q)
+        asp = _aspects(q)
+        quote = (re.search(r"“([^”]+)”", q) or [None, ""])[1]
+        if typ not in SUBJECT or not asp:
+            continue
+        for j, a in enumerate(ai):
+            if asp & _aspects(a) and (any(_norm(w) in _norm(a) for w in SUBJECT[typ])
+                                      or (quote and checks._common(_norm(quote), _norm(a)) >= 4)):
+                hits[q] = hits.get(q, []) + [j]
+                break
+    used: dict[int, int] = {}
+    for js in hits.values():
+        used[js[0]] = used.get(js[0], 0) + 1
+    drop = {q for q, js in hits.items() if used[js[0]] == 1}
+    merged = [{"dropped": q, "kept": ai[hits[q][0]]} for q in prog if q in drop]
+    return _dedupe(ai) + [q for q in prog if q not in drop], merged
 
 
 def check_study(study: dict) -> list[str]:
@@ -709,21 +763,63 @@ def _where(x: dict) -> set:
     return set(x.get("faces", ())) | {f"e{i}" for i in x.get("edges", ())} | {f"v{i}" for i in x.get("vertices", ())}
 
 
-def _groups(study: dict) -> dict[tuple[str, str], dict]:
-    """按（类型，实体）归并：面的并集与载荷大小（同一类型的多项合在一起比，分成几项写都算对）"""
-    out: dict[tuple[str, str], dict] = {}
-    for x in study["supports"] + study["loads"]:
-        g = out.setdefault((x["type"], x["body"]), {"faces": set(), "values": []})
-        g["faces"] |= _where(x)
+DIR_TOL = 1e-6
+
+
+def _unit(v) -> list[float] | None:
+    n = float(np.linalg.norm(v)) if v is not None else 0.0
+    return [float(x) / n for x in v] if n > 0 else None
+
+
+def _direction(d: Any) -> list[float] | None:
+    """标注答案里的方向：“-z”或向量"""
+    if isinstance(d, str):
+        m = re.fullmatch(r"\s*([+\-]?)\s*([xyz])\s*", d.casefold())
+        return _vec(("-" if m.group(1) == "-" else "+") + m.group(2), 1.0) if m else None
+    return _unit(d) if d is not None else None
+
+
+def _items(study: dict) -> list[dict]:
+    """逐项打分用的清单：载荷逐项（大小、方向各自比）；支承按（类型，实体）合并——
+    同一类支承分成几项写、或合成一项写，物理上一样（F9-1：只有支承这样合，载荷不合）"""
+    out, sup = [], {}
+    for x in study["supports"]:
+        g = sup.setdefault((x["type"], x["body"]), {"type": x["type"], "body": x["body"], "where": set(),
+                                                   "value": None, "dir": None})
+        g["where"] |= _where(x)
+    out += list(sup.values())
+    for x in study["loads"]:
         v = x.get("value_nm", x.get("value_mpa"))
-        if v is None:
-            vec = x.get("vector_n") or x.get("force_n") or x.get("acceleration_m_s2") or x.get("vector_nm")
-            v = float(np.linalg.norm(vec)) if vec else None
-        if v is not None:
-            g["values"].append(float(v))
+        vec = x.get("vector_n") or x.get("force_n") or x.get("acceleration_m_s2") or x.get("vector_nm")
+        if v is None and vec:
+            v = float(np.linalg.norm(vec))
+        out.append({"type": x["type"], "body": x["body"], "where": _where(x), "value": None if v is None else float(v),
+                    "dir": _unit(vec) if vec else None})
     for c in study.get("connections") or []:
-        out.setdefault(("bonded", c["a"]["body"]), {"faces": set(), "values": []})["faces"] |= set(c["a"]["faces"])
+        out.append({"type": c["type"], "body": c["a"]["body"], "where": set(c["a"]["faces"]), "value": None, "dir": None})
     return out
+
+
+def _pair(want: list[dict], got: list[dict]) -> list[tuple[int, int]]:
+    """逐项配对（同类型、同实体才配）：先比位置，再比大小，再比方向；配不上的一方算漏或多"""
+    from scipy.optimize import linear_sum_assignment
+
+    if not want or not got:
+        return []
+    big = 1e6
+    cost = np.full((len(want), len(got)), big)
+    for i, w in enumerate(want):
+        for j, g in enumerate(got):
+            if (w["type"], w["body"]) != (g["type"], g["body"]):
+                continue
+            c = 0.0 if w["where"] == g["where"] else 4.0 + len(w["where"] ^ g["where"]) / (1 + len(w["where"] | g["where"]))
+            if w["value"] is not None and (g["value"] is None or abs(g["value"] - w["value"]) > 1e-9 * max(1.0, abs(w["value"]))):
+                c += 2.0
+            if w["dir"] is not None and (g["dir"] is None or np.dot(w["dir"], g["dir"]) < 1 - DIR_TOL):
+                c += 1.0
+            cost[i, j] = c
+    rows, cols = linear_sum_assignment(cost)
+    return [(int(i), int(j)) for i, j in zip(rows, cols, strict=True) if cost[i, j] < big]
 
 
 def _round(x: Any) -> Any:
@@ -737,34 +833,47 @@ def _round(x: Any) -> Any:
 
 
 def score(result: dict, answer: dict) -> dict:
-    """与人工标注的答案比。answer：{"items": [{type, body, faces?, value?}], "questions": [[关键词…]…], "steps": [...]}。
-    面选错 = 该有的项面不对 + 不该有的项；漏掉 = 该有的项没起草（原话给全了却变成追问，也算漏）"""
-    got = _groups(result["study"])
-    want: dict[tuple[str, str], dict] = {}
-    for e in answer.get("items", []):
-        w = want.setdefault((e["type"], e["body"]), {"faces": set(), "values": []})
-        w["faces"] |= _where(e)
-        if "value" in e:
-            w["values"].append(float(e["value"]))
-    right = wrong_face = missing = wrong_value = 0
-    for k, w in want.items():
-        g = got.get(k)
-        if g is None:
-            missing += 1
-        elif g["faces"] != w["faces"]:
+    """与人工标注的答案逐项比（F9-1）。answer：{"items": [{type, body, faces | edges | vertices, value?, direction?}],
+    "bodies": [...], "questions": [[关键词…]…], "steps": [...]}。
+
+    每个标注项与草稿里同类型、同实体的一项配对（位置优先，其次大小、方向），配上的再看：位置不同 = 面选错，
+    大小不同 = 数错，方向不同 = 方向错；配不上的标注项 = 漏（原话给全了却变成追问，也算漏），配不上的草稿项 = 多（计入面选错）。
+    两个力的大小或方向对调，各自都判错。errors = 有错的项数（错误率的分子），expected = 标注项数 + 壳厚、梁截面等实体属性数"""
+    got = _items(result["study"])
+    want = [{"type": e["type"], "body": e["body"], "where": _where(e),
+             "value": float(e["value"]) if "value" in e else None, "dir": _direction(e.get("direction"))}
+            for e in answer.get("items", [])]
+    # 标注里同一类支承分几项写的，也合起来（与草稿同法）
+    merged: dict[tuple, dict] = {}
+    for w in want:
+        if w["type"] in SUPPORTS + ("displacement",) and w["value"] is None:
+            g = merged.setdefault((w["type"], w["body"]), {**w, "where": set()})
+            g["where"] = g["where"] | w["where"]
+    want = list(merged.values()) + [w for w in want if (w["type"], w["body"]) not in merged]
+    right = wrong_face = missing = wrong_value = wrong_dir = 0
+    pairs = _pair(want, got)
+    for i, j in pairs:
+        w, g = want[i], got[j]
+        if w["where"] != g["where"]:
             wrong_face += 1
-        elif w["values"] and sorted(round(v, 9) for v in g["values"]) != sorted(round(v, 9) for v in w["values"]):
+        elif w["value"] is not None and (g["value"] is None or abs(g["value"] - w["value"]) > 1e-9 * max(1.0, abs(w["value"]))):
             wrong_value += 1
+        elif w["dir"] is not None and (g["dir"] is None or np.dot(w["dir"], g["dir"]) < 1 - DIR_TOL):
+            wrong_dir += 1
         else:
             right += 1
-    extra = [k for k in got if k not in want]
+    missing = len(want) - len(pairs)
+    paired = {j for _, j in pairs}
+    extra = [[g["type"], g["body"]] for j, g in enumerate(got) if j not in paired]
     # 壳的厚度、梁的截面（answer.bodies：[{"body", "thickness_mm" | "section"}]）：没起草算漏，数不对算数错
     have = {b["id"]: b for b in result["study"]["bodies"]}
+    n_attr = 0
     for e in answer.get("bodies", []):
         b = have.get(e["body"], {})
         for key, val in e.items():
-            if key == "body":
+            if key in ("body", "kind"):
                 continue
+            n_attr += 1
             if key not in b:
                 missing += 1
             elif json.dumps(_round(b[key]), sort_keys=True) != json.dumps(_round(val), sort_keys=True):
@@ -775,31 +884,78 @@ def score(result: dict, answer: dict) -> dict:
     qs = " ".join(result["questions"]).casefold()
     q_hit = [any(w.casefold() in qs for w in group) for group in answer.get("questions", [])]
     steps = sorted(s["type"] for s in result["study"]["steps"])
-    return {"expected": len(want), "right": right, "wrong_face": wrong_face + len(extra), "extra": [list(k) for k in extra],
-            "wrong_value": wrong_value, "missing": missing, "face_error_rate": (wrong_face + len(extra)) / n,
+    errors = wrong_face + len(extra) + wrong_value + wrong_dir + missing
+    return {"expected": len(want) + n_attr, "right": right, "wrong_face": wrong_face + len(extra), "extra": extra,
+            "wrong_value": wrong_value, "wrong_direction": wrong_dir, "missing": missing, "errors": errors,
+            "face_error_rate": (wrong_face + len(extra)) / n,
             "questions_expected": len(q_hit), "questions_hit": sum(q_hit),
             "steps_ok": steps == sorted(answer["steps"]) if "steps" in answer else None}
 
 
-def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None) -> dict:
-    """跑全部样例并打分；门槛：面选错 ≤ 10 %、起草（不含 LLM）< 60 s。model 缺省用客户端的（网关客户端是它首选那家的模型）"""
+def upper_bound(k: int, n: int, alpha: float = 0.05) -> float:
+    """k 个错、n 项：错误率的 Clopper–Pearson 单侧 (1 − alpha) 上界（0 错时 n ≥ 29 才 ≤ 10 %）"""
+    from scipy.stats import beta
+
+    return 1.0 if n <= 0 or k >= n else float(beta.ppf(1 - alpha, k + 1, n - k))
+
+
+LIBRARY_SNAPSHOT = ROOT / "tests" / "fixtures" / "fea-draft" / "library-snapshot.json"
+
+
+def library_snapshot(path: Path = LIBRARY_SNAPSHOT) -> list[dict]:
+    """评测用的零件库快照（F9-1）：只留特征识别对照配合尺寸要用的字段（型号、端口的直径与止口、包络直径）。
+    零件库以后增删型号，特征清单里“与零件库相符”的说明就会变，录制按请求哈希就对不上——评测固定用这份快照"""
+    return json.loads(path.read_text(encoding="utf-8"))["components"]
+
+
+def write_library_snapshot(path: Path = LIBRARY_SNAPSHOT) -> int:
+    from kb.library import JsonLibrary
+
+    keep = []
+    for c in JsonLibrary(ROOT / "data" / "library").all():
+        ports = []
+        for q in c.get("ports") or []:
+            spec = {k: v for k, v in (q.get("spec") or {}).items() if k in ("diameter_mm", "pilot_diameter_mm", "pilot_kind")}
+            if spec:
+                ports.append({"id": q.get("id"), "type": q.get("type"), "spec": spec})
+        env = [{"diameter_mm": x["diameter_mm"]} for x in (c.get("envelope") or {}).get("parts") or [] if "diameter_mm" in x]
+        if ports or env:
+            keep.append({"id": c.get("id"), "model": c.get("model", c.get("id")), "ports": ports,
+                         **({"envelope": {"parts": env}} if env else {})})
+    path.write_text(json.dumps({"about": "AI 起草评测用的零件库快照（assist.fea_draft.write_library_snapshot 生成；"
+                                         "只含配合尺寸对照要用的字段）", "components": keep},
+                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return len(keep)
+
+
+def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None, library: list[dict] | None = None) -> dict:
+    """跑全部样例逐项打分（F9-1）。门槛：全部项的错误率单侧 95 % 上界 ≤ 10 %，并且没有漏项、数错、方向错，
+    该问的都问到，分析步对，起草（不含 LLM）< 60 s。零件库用快照。model 缺省用客户端的"""
     model = model or getattr(client, "model", None) or DEFAULT_MODEL
+    library = library_snapshot() if library is None else library
     samples = json.loads(samples_path.read_text(encoding="utf-8"))["samples"]
-    rows = []
+    rows, part_files = [], set()
     for s in samples:
-        r = draft(s["statement"], [str(ROOT / p) for p in s["parts"]], client, model=model)
+        part_files |= set(s["parts"])
+        r = draft(s["statement"], [str(ROOT / p) for p in s["parts"]], client, model=model, library=library)
         sc = score(r, s["answer"])
-        rows.append({"id": s["id"], **sc, "rejected": len(r["rejected"]), "elapsed_s": r["elapsed_s"],
-                     "simulated": r["simulated"]})
+        rows.append({"id": s["id"], **sc, "rejected": len(r["rejected"]), "flags": len(r["flags"]),
+                     "elapsed_s": r["elapsed_s"], "simulated": r["simulated"]})
     n = sum(x["expected"] for x in rows) or 1
     wrong = sum(x["wrong_face"] for x in rows)
+    errors = sum(x["errors"] for x in rows)
     q_exp = sum(x["questions_expected"] for x in rows)
-    return {"samples": rows, "face_error_rate": wrong / n, "items": n,
+    ub = upper_bound(errors, n)
+    max_s = max(x["elapsed_s"]["features"] + x["elapsed_s"]["check"] for x in rows)
+    return {"samples": rows, "n_samples": len(rows), "n_parts": len(part_files), "items": n,
+            "errors": errors, "error_rate": errors / n, "error_upper_95": ub,
+            "face_error_rate": wrong / n, "flags": sum(x["flags"] for x in rows),
             "question_hit_rate": (sum(x["questions_hit"] for x in rows) / q_exp) if q_exp else None,
-            "max_local_s": max(x["elapsed_s"]["features"] + x["elapsed_s"]["check"] for x in rows),
-            "passed": wrong / n <= 0.10 and all(x["missing"] == 0 and x["wrong_value"] == 0 and x["steps_ok"] is not False
-                                                and x["questions_hit"] == x["questions_expected"] for x in rows)
-            and max(x["elapsed_s"]["features"] + x["elapsed_s"]["check"] for x in rows) < 60}
+            "max_local_s": max_s,
+            "passed": ub <= 0.10 and all(x["missing"] == 0 and x["wrong_value"] == 0 and x["wrong_direction"] == 0
+                                         and x["steps_ok"] is not False
+                                         and x["questions_hit"] == x["questions_expected"] for x in rows)
+            and max_s < 60}
 
 
 # ---------------------------------------------------------------- 命令行

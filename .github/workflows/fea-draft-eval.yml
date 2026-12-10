@@ -1,8 +1,8 @@
 name: AI 起草算例与报告解释验收（手动运行）
 
-# ADR-0093 补充十一第 4 步：在云端用真实 LLM 跑六个真实零件样例，量面选对率（门槛：面选错 ≤ 10 %），并录制。
+# ADR-0093 补充十一第 4 步：在云端用真实 LLM 跑真实零件样例（ADR-0212 F9-1 扩到 34 个样例、32 个零件、逐项打分），量面选对率（门槛：面选错 ≤ 10 %），并录制。
 # 密钥用仓库 demo 环境里已有的 ANTHROPIC_API_KEY（与“真实数据”工作流同一个），不经过对话、不写进仓库。
-# 结果写在本次运行的摘要里；录制推到新分支 m38/fea-draft-rec-<运行号>，由人或 Claude 开 PR 合并。约 13 次模型调用（起草 10 次、解释 3 次）。
+# 结果写在本次运行的摘要里；录制推到新分支 m38/fea-draft-rec-<运行号>，由人或 Claude 开 PR 合并。约 40 次模型调用（起草 34 次、解释 6 次）。
 # ADR-0096 第 2 步：provider 选 deepseek 时经模型网关只用 DeepSeek（密钥 DEEPSEEK_API_KEY，同在 demo 环境），门槛与 Claude 相同。
 
 on:
@@ -56,15 +56,18 @@ jobs:
           import os
           print(f"## AI 起草算例验收（{os.environ['PROVIDER']}）\n")
           print(f"- 结论：{'达标' if r['passed'] else '未达标'}")
-          print(f"- 面选错率：{r['face_error_rate']:.0%}（门槛 ≤ 10 %，共 {r['items']} 项）")
+          print(f"- 逐项错误：{r['errors']} / {r['items']} 项（{r['n_samples']} 个样例、{r['n_parts']} 个零件），"
+                f"错误率单侧 95 % 上界 {r['error_upper_95']:.1%}（门槛 ≤ 10 %，ADR-0212 F9-1）")
+          print(f"- 面选错率：{r['face_error_rate']:.0%}；补充核对追问 {r['flags']} 条")
           q = r["question_hit_rate"]
           print(f"- 该问的问到：{'—' if q is None else f'{q:.0%}'}")
           print(f"- 起草最慢一份（不含模型）：{r['max_local_s']:.1f} s\n")
-          print("| 样例 | 应有 | 对 | 面错 | 漏 | 数错 | 追问 | 分析步 | 未采用 |")
-          print("|---|---|---|---|---|---|---|---|---|")
+          print("| 样例 | 应有 | 对 | 面错 | 漏 | 数错 | 方向错 | 追问 | 分析步 | 未采用 | 核对追问 |")
+          print("|---|---|---|---|---|---|---|---|---|---|---|")
           for x in r["samples"]:
               print(f"| {x['id']} | {x['expected']} | {x['right']} | {x['wrong_face']} | {x['missing']} | {x['wrong_value']} "
-                    f"| {x['questions_hit']}/{x['questions_expected']} | {'对' if x['steps_ok'] else '错'} | {x['rejected']} |")
+                    f"| {x['wrong_direction']} | {x['questions_hit']}/{x['questions_expected']} "
+                    f"| {'对' if x['steps_ok'] is not False else '错'} | {x['rejected']} | {x['flags']} |")
           EOF
           cat eval.json
           echo "评测退出码 $code（1 = 未达标；录制照样提交，便于分析）"
