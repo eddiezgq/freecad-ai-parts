@@ -160,6 +160,49 @@ class Ledger:
         return (", " if self.lang == "en" else "、").join(self.num(src, f"{ptr}/{i}") for i in range(len(v)))
 
 
+# ---------------------------------------------------------------- 复算按“关键量 + 容差”判一致（ADR-0212 F9-7）
+
+RECHECK_REL_TOL = 1e-3      # 关键量相对差 ≤ 0.1 % 判一致：直接法与迭代法（ITERATIVE SCALING）差 < 1e-4（F2-9 有测试），留十倍余量；
+#                             结果指纹按 6 位有效数字算，换求解器、线程数末位一变指纹就变（线索 #38(2)）
+
+
+def key_values(result: dict) -> dict[str, float]:
+    """改版记录里记的关键量：各静力步的最大应力、最大位移、安全系数，各模态步的固有频率（不含网格收敛各层、强度、换算的转速）"""
+    return {k: f["value"] for k, f in facts(result).items()
+            if ".conv" not in k and not k.endswith(("strength_mpa", "_rpm"))}
+
+
+def solver_names(result: dict) -> str:
+    """各分析步实际用的线性方程求解器（SPOOLES / ITERATIVE SCALING / PARDISO）；结果文件没记的写“未记录”"""
+    names = []
+    for s in (result.get("data") or {}).get("steps") or []:
+        n = s.get("solver") or "未记录"
+        if n not in names:
+            names.append(n)
+    return " / ".join(names) or "未记录"
+
+
+def recheck(entry: dict, result: dict, tol: float | None = None) -> dict:
+    """拿改版记录的一条（entry）对复算结果：关键量逐个比相对差。verdict：pass（都在容差内）、fail（有超出的）、
+    unknown（记录里没有关键量，或复算结果缺了某个关键量——缺数据不判一致）"""
+    tol = float(tol if tol is not None else entry.get("tolerance_rel", RECHECK_REL_TOL))
+    old = entry.get("key_values") or {}
+    new = key_values(result)
+    rows = []
+    for k, a in old.items():
+        b = new.get(k)
+        if b is None:
+            rows.append({"key": k, "recorded": a, "now": None, "rel_diff": None, "verdict": "unknown"})
+            continue
+        top = max(abs(a), abs(b))
+        d = abs(a - b) / top if top else 0.0
+        rows.append({"key": k, "recorded": a, "now": b, "rel_diff": d, "verdict": "pass" if d <= tol else "fail"})
+    vs = {r["verdict"] for r in rows}
+    verdict = "unknown" if not rows or "unknown" in vs and "fail" not in vs else ("fail" if "fail" in vs else "pass")
+    return {"verdict": verdict, "tolerance_rel": tol, "items": rows, "solver_then": entry.get("solver", "未记录"),
+            "solver_now": solver_names(result), "fingerprint_same": entry.get("result_fingerprint") == fingerprint(result.get("data"))}
+
+
 # ---------------------------------------------------------------- 事实清单（给 AI 与摘要用）
 
 
@@ -609,7 +652,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         files[f"step{i}"] = sha256_file(sp)
     files["result"] = fingerprint(result["data"])
     entry = {"revision": revision, "date": today.isoformat(), "reason": reason, "result_fingerprint": files["result"],
-             "study_sha256": files["study"]}
+             "study_sha256": files["study"], "key_values": key_values(result), "tolerance_rel": RECHECK_REL_TOL,
+             "solver": solver_names(result)}
     record["history"] = [h for h in record["history"] if h["revision"] != revision] + [entry]
     rec_path.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -868,12 +912,20 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         trace.append([f"STEP 文件 SHA-256（{L.txt('study', f'/bodies/{i}/step_path')}）", L.txt("files", f"/step{i}")])
     trace += [["结果指纹（SHA-256，同一算例重算应相同）", L.txt("files", "/result")],
               ["求解器", L.txt("env", "/solver")], ["网格程序", "gmsh " + L.txt("env", "/gmsh")],
-              ["分析模块", L.txt("env", "/module")], ["本项目代码版本（git 提交）", L.txt("env", "/code", True)]]
+              ["分析模块", L.txt("env", "/module")], ["本项目代码版本（git 提交）", L.txt("env", "/code", True)],
+              ["线性方程求解器", L.txt("record", f"/history/{last}/solver", True)],
+              ["复算判据", (f"下表关键量相对差都不超过 {L.num('record', f'/history/{last}/tolerance_rel')} 判为一致"
+                           "（结果指纹只证明是同一次计算：换求解器或线程数，末位一变指纹就变）")]]
     if lib:
         for k, x in enumerate(lib):
             trace.append([f"外购件数据出处（{L.txt('library', f'/{k}/model')}）",
                           f"{L.txt('library', f'/{k}/doc')}，第 {L.num('library', f'/{k}/page')} 页（{L.txt('library', f'/{k}/what', True)}）"])
     table(["项目", "内容"], trace)
+    kv = record["history"][last].get("key_values") or {}
+    if kv:
+        h("关键量（复算按容差比）", 2)
+        table(["分析步", "关键量", "本版值"], [[*_key_label(k, fx, L), L.num("record", f"/history/{last}/key_values/{_esc(k)}",
+                                                                       fx[k]["unit"] if k in fx else "")] for k in kv])
     h("改版记录", 2)
     table(["版次", "日期", "原因", "结果指纹"], [[L.txt("record", f"/history/{k}/revision", True), L.txt("record", f"/history/{k}/date"),
                                          L.txt("record", f"/history/{k}/reason", True), L.txt("record", f"/history/{k}/result_fingerprint")]
@@ -902,6 +954,17 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     led_path = out.with_suffix(".ledger.json")
     led_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return {"docx": out, "ledger": led_path, "record": rec_path}
+
+
+def _key_label(k: str, fx: dict, L: Ledger) -> list[str]:
+    """关键量的（分析步, 名称）：数字（阶次）从结果文件取、记账"""
+    if k not in fx:
+        return ["—", k]
+    ptr = fx[k]["pointer"]
+    step = re.match(r"(/data/steps/\d+)", ptr).group(1)
+    m = re.match(r"(/data/steps/\d+/freqs/\d+)/hz$", ptr)
+    name = f"第 {L.num('result', m.group(1) + '/mode')} 阶固有频率" if m else fx[k]["desc"]
+    return [L.txt("result", step + "/id"), name]
 
 
 def _esc(k: str) -> str:
@@ -1037,6 +1100,12 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--reason", default="首次出稿")
     r.add_argument("--explain", action="store_true", help="让 AI 写解释与建议（数字由程序填）")
     r.add_argument("--no-pdf", action="store_true")
+    c = sub.add_parser("recheck", help="复算并按改版记录的关键量与容差判一致（ADR-0212 F9-7）")
+    c.add_argument("study", type=Path)
+    c.add_argument("--record", type=Path, required=True, help="报告旁的 *.record.json")
+    c.add_argument("--revision", default=None, help="比哪一版（缺省最后一版）")
+    c.add_argument("--result", type=Path, default=None, help="用已算好的结果文件，不重算")
+    c.add_argument("--tol", type=float, default=None, help="相对容差（缺省用记录里的）")
     e = sub.add_parser("eval", help="在真实零件结果上核对 AI 解释")
     for p_ in (r, e):
         mode = p_.add_mutually_exclusive_group()
@@ -1052,6 +1121,24 @@ def main(argv: list[str] | None = None) -> int:
         res = evaluate(c, model=_model(c, a), lang=a.lang)
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 0 if res["passed"] else 1
+    if a.cmd == "recheck":
+        rec = json.loads(a.record.read_text(encoding="utf-8"))
+        hist = [h for h in rec.get("history") or [] if a.revision in (None, h["revision"])]
+        if not hist:
+            print(f"改版记录里没有版次 {a.revision}", file=sys.stderr)
+            return 2
+        if a.result:
+            res = json.loads(a.result.read_text(encoding="utf-8"))
+        else:
+            from analysis.fea import run_study
+
+            res = run_study(json.loads(a.study.read_text(encoding="utf-8")))
+            if res["status"] != "ok":
+                print("没有算出：" + "；".join(res["messages"]), file=sys.stderr)
+                return 2
+        out = recheck(hist[-1], res, a.tol)
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return 0 if out["verdict"] == "pass" else 1
     study = json.loads(a.study.read_text(encoding="utf-8"))
     if a.result:
         result = json.loads(a.result.read_text(encoding="utf-8"))

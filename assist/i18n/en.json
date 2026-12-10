@@ -6079,5 +6079,17 @@
 "文字里有英文单词写的数量（“{}”）：数值必须用占位符": "The text has a quantity written in English words (“{}”): values must use placeholders",
 "断言第 {} 条": "Claim {}",
 "每句末尾的标记：“已核对”是程序已与结果文件对照过；“须核对”是结果文件里没有的内容（位置、标准、推断、原因等），须工程师判断。": "Marks at the end of each sentence: “checked” means the program has compared it with the result file; “to verify” means the content is not in the result file (location, standard, inference, cause, etc.) and must be judged by an engineer.",
-"程序按结果文件判定为真的关系（AI 提出、程序核对后写成）：": "Relations the program found true in the result file (proposed by the AI, written by the program after checking):"
+"程序按结果文件判定为真的关系（AI 提出、程序核对后写成）：": "Relations the program found true in the result file (proposed by the AI, written by the program after checking):",
+"下表关键量相对差都不超过 {} 判为一致（结果指纹只证明是同一次计算：换求解器或线程数，末位一变指纹就变）": "Consistent when every key quantity in the table below differs by no more than {} (relative); the result fingerprint only proves the same computation — a different solver or thread count changes the last digits and hence the fingerprint",
+"关键量": "Key quantity",
+"关键量（复算按容差比）": "Key quantities (a recheck compares them within the tolerance)",
+"复算判据": "Recheck criterion",
+"复算并按改版记录的关键量与容差判一致（ADR-0212 F9-7）": "Recompute and judge consistency against the key quantities and tolerance in the revision record (ADR-0212 F9-7)",
+"报告旁的 *.record.json": "The *.record.json next to the report",
+"改版记录里没有版次 {}": "The revision record has no revision {}",
+"本版值": "This revision",
+"比哪一版（缺省最后一版）": "Revision to compare with (default: the last one)",
+"用已算好的结果文件，不重算": "Use an existing result file instead of recomputing",
+"相对容差（缺省用记录里的）": "Relative tolerance (default: the one in the record)",
+"线性方程求解器": "Linear equation solver"
 }
