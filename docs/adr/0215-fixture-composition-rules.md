@@ -108,9 +108,8 @@ Eddie 12-10：“我感觉你又一次陷入具体零件中了，是尽快跑通
 ## 施工顺序（每步一个 PR，独立审查修完即合；schema 单独成 PR）
 
 1. **G0 本 ADR**。
-2. **G1 格式**：种类功能表、组合规则表的格式，`schema/` 下只放格式（单独的 schema PR，附本 ADR）。
+2. **G1 格式与表**：照 ADR-0011 规则表的做法，种类功能表、组合规则表放 `schema/rules/`，每张表一个 `.schema.json` 加一个 `.json` 数据（`fixture-kind-functions`、`fixture-compose-rules`），CI 用格式核对数据。单独成 PR，不含实现代码。表由调用方读入传给引擎。
 3. **G2 通用搜索**：
-   - 表的数据放 `data/fixture/`（种类功能表、组合规则表），由调用方读入传给引擎；
    - 元件链展开和功能面匹配放 `engine/fixture/chain.py`（`engine/compose.py` 已被别的功能占用）：纯函数，不联网、不读数据库、不调 LLM；
    - 验收：第 6 节的新旧比对全绿（`tests/test_fixture_compose.py::test_new_search_matches_old`），规模不超过 3 倍，`assemble.py` 换成新搜索后全部原有夹具测试照过。
 4. **G3 零件关系**：夹紧点按规则给候选、经校核采用（顶面 → 侧面）。
