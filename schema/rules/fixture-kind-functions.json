@@ -46,6 +46,11 @@
           ],
           "can": [
             "support"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
           ]
         }
       ],
@@ -71,6 +76,11 @@
           ],
           "can": [
             "support"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
           ]
         }
       ],
@@ -99,6 +109,9 @@
           ],
           "adjust_param": "height_range_mm",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "height_range_mm"
           ]
         }
@@ -125,6 +138,11 @@
           ],
           "can": [
             "support"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
           ]
         }
       ],
@@ -168,13 +186,16 @@
             "locate"
           ],
           "adjust_param": "stop_screw_length_mm",
+          "note": "顶丝沿孔排中心线顶，伸出量在 [螺母高, 顶丝长 − 公称直径] 里；螺母高、对边取 ISO 4032 表（assemble.ISO4032，标准表留在代码）；顶丝螺纹不在表里或参数不全，这个元件不用，也不回退当普通挡块",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "stop_screw_thread",
             "stop_screw_length_mm",
             "body_across_flats_mm",
             "stop_screw_heights_mm"
-          ],
-          "note": "顶丝沿孔排中心线顶，伸出量在 [螺母高, 顶丝长 − 公称直径] 里"
+          ]
         }
       ],
       "rules": [
@@ -214,6 +235,11 @@
           ],
           "can": [
             "locate"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
           ]
         }
       ],
@@ -254,6 +280,11 @@
           ],
           "can": [
             "locate"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
           ]
         }
       ],
@@ -282,6 +313,9 @@
           ],
           "force_param": "clamping_force_n",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "clamp_reach_mm",
             "clamp_height_range_mm"
           ]
@@ -312,6 +346,9 @@
           ],
           "force_param": "clamping_force_n",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "clamp_reach_mm",
             "clamp_height_range_mm"
           ]
@@ -341,12 +378,19 @@
             "clamp"
           ],
           "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "arm_length_range_mm",
-            "clamp_height_range_mm",
             "swing_angle_deg",
             "swing_direction",
-            "clamp_stroke_mm"
+            "clamp_stroke_mm",
+            "swing_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
           ]
         }
       ],
@@ -374,12 +418,19 @@
             "clamp"
           ],
           "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "arm_length_range_mm",
-            "clamp_height_range_mm",
             "swing_angle_deg",
             "swing_direction",
-            "clamp_stroke_mm"
+            "clamp_stroke_mm",
+            "swing_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
           ]
         }
       ],
@@ -407,10 +458,16 @@
             "clamp"
           ],
           "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "clamp_reach_mm",
-            "clamp_height_range_mm",
-            "clamp_stroke_mm"
+            "clamp_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
           ]
         }
       ],
@@ -438,10 +495,16 @@
             "clamp"
           ],
           "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "clamp_reach_mm",
-            "clamp_height_range_mm",
-            "clamp_stroke_mm"
+            "clamp_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
           ]
         }
       ],
@@ -471,6 +534,9 @@
           "adjust_param": "height_range_mm",
           "force_param": "support_load_table",
           "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
             "height_range_mm"
           ]
         }

@@ -83,3 +83,41 @@ def test_limits_match_current_search():
     # G1 的表照现有搜索改写：垫底件数上限与 engine/fixture/assemble.py 的 MAX_BASE 相同
     from engine.fixture import assemble
     assert CR["limits"]["max_base"] == assemble.MAX_BASE
+
+
+def test_max_chain_is_base_plus_one():
+    assert CR["limits"]["max_chain"] == CR["limits"]["max_base"] + 1
+
+
+def test_used_kinds_match_current_search_groups():
+    # G1 照现有搜索改写：有功能面的种类集合、各自能做什么，与 assemble 的分组一一对应
+    from engine.fixture import assemble as A
+    can = {}
+    for e in KF["entries"]:
+        for f in e["faces"]:
+            can.setdefault(e["kind"], set()).update(f["can"])
+    role = {**dict.fromkeys(A.RIGID, "support"), **dict.fromkeys(A.PAD, "support"),
+            "adjustable_support": "support", **dict.fromkeys(A.SIDE, "locate"),
+            **dict.fromkeys(A.CLAMPS, "clamp"), **dict.fromkeys(A.WORK, "aux_support")}
+    groups = {k: {v} for k, v in role.items()}
+    assert can == groups
+    down = [0, 0, -1]
+    for e in KF["entries"]:
+        for f in e["faces"]:
+            if "clamp" in f["can"]:
+                assert f["normals"] == [down], e["kind"]
+    stack = {e["kind"] for e in KF["entries"] if e["stack"]}
+    assert stack == set(A.RIGID)
+
+
+def test_needs_are_real_param_names():
+    lib = ROOT / "data" / "library" / "fixture_element"
+    names = set()
+    for p in lib.glob("*.json"):
+        names |= set(_load(p)["params"])
+    names |= set(json.dumps(_load(ROOT / "schema" / "categories" / "fixture_element.schema.json")).split('"'))
+    for e in KF["entries"]:
+        for f in e["faces"]:
+            for n in f.get("needs", []) + [f.get("adjust_param"), f.get("force_param")]:
+                if n:
+                    assert n in names, (e["kind"], n)

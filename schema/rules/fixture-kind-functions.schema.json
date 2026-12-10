@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/fixture-kind-functions.schema.json",
   "title": "夹具元件种类功能表",
-  "description": "ADR-0215：每个元件种类一行，写它能不能往上叠、有哪些与零件接触的功能面、各能做什么。拼装搜索只认这张表，不认种类名。种类名必须是 categories/fixture_element 的 element_kind 之一（测试核对）。",
+  "description": "ADR-0215：每个元件种类一行，写它能不能往上叠、有哪些与零件接触的功能面、各能做什么。拼装搜索只认这张表，不认种类名。种类名必须是 categories/fixture_element 的 element_kind 之一（测试核对）。几何怎么算（at 指向的函数）、标准表（ISO 4032 螺母）、搜索设置（垫法保留数、转角缸臂长取样步长）留在代码里，不进这张表。",
   "type": "object",
   "properties": {
     "table": {
@@ -52,7 +52,7 @@
           "when_param": {
             "type": "string",
             "pattern": "^[a-z0-9_]+$",
-            "description": "只对写了这个参数的元件生效（例如可调挡块按 stop_screw_thread 认）；同一种类有写和没写两行时，写了的优先"
+            "description": "只对写了这个参数的元件生效（例如可调挡块按 stop_screw_thread 认）。写了这个参数的元件只按这一行用，整行覆盖基本行；这一行的 needs 不全或不合格时，元件不用，不回退到基本行"
           },
           "stack": {
             "type": "boolean",

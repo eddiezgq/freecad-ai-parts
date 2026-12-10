@@ -47,16 +47,17 @@
         "max_chain": {
           "type": "integer",
           "minimum": 1,
-          "description": "一条元件链最多几件（含工作元件，不含底板）"
+          "description": "一条元件链最多几件（含工作元件，不含底板）；现在等于 max_base + 1（测试核对）"
         },
         "max_base": {
           "type": "integer",
           "minimum": 0,
-          "description": "工作元件下面最多垫几件"
+          "description": "工作元件下面最多垫几件（与 assemble.MAX_BASE 相同，测试核对）"
         },
         "max_candidates_per_point": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "description": "每个功能点最多取几个候选（按离目标点由近到远），ADR-0215 第 5 节定的搜索设置，不是物理数据"
         }
       },
       "required": [

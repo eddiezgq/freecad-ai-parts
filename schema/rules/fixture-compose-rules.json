@@ -115,7 +115,7 @@
       ],
       "check": "connect.check_zero_point",
       "verified": false,
-      "source": "ADR-0177：零点端口（拼装搜索还不用）"
+      "source": "ADR-0177：零点端口（拼装搜索还不用；转角未经代码证实）"
     },
     {
       "id": "t_slot",
@@ -134,7 +134,7 @@
       ],
       "check": "connect.check_t_slot",
       "verified": false,
-      "source": "ADR-0177：T 形槽端口（拼装搜索还不用）"
+      "source": "ADR-0177：T 形槽端口（拼装搜索还不用；转角未经代码证实）"
     }
   ]
 }
