@@ -1,0 +1,184 @@
+"""缺口反推（ADR-0218 第 1 节，S1）：拼不出时推出“缺一件什么样的元件”，并用同一套拼装搜索验证。纯函数：不联网、不调 AI、不读文件。
+
+第一版只做侧压：按规则找的夹紧点（ADR-0215 第 4 节）都拼不出、夹具只拼了定位时，对每个侧压点推出元件需求：
+- 功能面：水平、朝零件，能夹紧（种类功能表的“能做什么”）；
+- 接口：拼出来的定位夹具所用底板的孔系（孔距、螺纹），单螺钉或定位孔装法都行；
+- 接触点：在定位拼好的位姿下，离底板顶面的高度、在孔排线上的位置（顶丝沿孔排中心线顶）；
+- 本体可用的空间：从接触点沿推力反方向到底板边的距离（元件本体和顶丝都得放在这一段里）；
+- 夹紧力下限：要切削力和摩擦系数，作业没给就判“判不了”，不给区间。
+
+验证：把调用方给的候选元件（例如公开库里能侧压的件）逐种加进库（件数 = 侧压点数），用同一套搜索重拼；拼得上就写
+“加 N 件 ×× 拼得上”。候选都拼不上时，写明每种卡在哪里——例如本体放不进接触点与底板边之间。
+需求是“一种最小能力组合”，不保证唯一。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+
+from engine.fixture import assemble as A
+from engine.fixture import chain
+
+
+@dataclass(frozen=True)
+class Need:
+    """一个功能点缺的元件"""
+
+    point: str
+    role: str                                            # clamp（第一版只做侧压）
+    push: tuple[float, float, float]                     # 推力方向（底板坐标，指向零件）
+    contact: tuple[float, float, float]                  # 接触点（底板坐标）
+    height_mm: float                                     # 接触点离底板顶面
+    room_mm: float | None                                # 接触点沿推力反方向到底板边的距离（本体、顶丝要放在这段里）
+    interface: str                                       # 接口说明（底板孔系）
+    force: str                                           # 夹紧力下限：数或“判不了”及原因
+
+    def text(self) -> str:
+        room = f"本体和顶丝要放在接触点外侧 {self.room_mm:.4g} mm 以内（到底板边）" if self.room_mm is not None else "到底板边的距离判不了"
+        return (f"{self.point}：缺一件能侧压的元件，功能面水平、朝 {_dir(self.push)} 推，接触点离底板顶面 {self.height_mm:.4g} mm、"
+                f"在孔排线上；接口 {self.interface}；{room}；夹紧力下限 {self.force}")
+
+
+@dataclass
+class Verdict:
+    needs: list[Need]
+    supplied: list[tuple[str, str]]                      # (候选元件, 结果说明)：拼得上的在前
+    ok_with: str | None = None                           # 加哪种候选就拼得上
+    assembly: A.Assembly | None = None                   # 加上那种候选后的拼装
+
+
+def _dir(n) -> str:
+    names = {(1, 0, 0): "+x", (-1, 0, 0): "−x", (0, 1, 0): "+y", (0, -1, 0): "−y", (0, 0, 1): "+z", (0, 0, -1): "−z"}
+    return names.get(tuple(round(v) for v in n), str(tuple(n)))
+
+
+def side_clamp_needs(a: A.Assembly, plate: Mapping, side: Sequence[A.LocPoint], force_why: str) -> list[Need]:
+    """定位已拼好（a.status == ok）时，每个侧压点（零件坐标）要什么元件"""
+    if a.status != "ok" or a.pose is None:
+        return []
+    pl = A.plate_info(plate)
+    rot, tx, ty, tz = a.pose
+    spec = pl.port["spec"]
+    th = spec.get("thread", {}).get("value") if isinstance(spec.get("thread"), Mapping) else None
+    iface = f"孔系，孔距 {pl.px:g} × {pl.py:g} mm" + (f"，螺纹 {th}" if th else "") + f"（底板 {plate['id'].rsplit('.', 1)[-1]}）"
+    out = []
+    for p in side:
+        P = A._pose_point(p.point, rot, (tx, ty, tz))
+        n = A._pose_dir(p.normal, rot)
+        axis = 0 if abs(n[0]) > 0.5 else 1
+        edge = -pl.L / 2 if axis == 0 and n[0] > 0 else pl.L / 2 if axis == 0 else (-pl.W / 2 if n[1] > 0 else pl.W / 2)
+        room = abs(P[axis] - edge)
+        out.append(Need(p.name, "clamp", n, P, P[2], room, iface, force_why))
+    return out
+
+
+def supply(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPoint], cands: Mapping[str, Mapping]) -> list:
+    """逐种候选加进库（件数 = 侧压点数）重拼：[(候选 id, 拼装)]，只试种类功能表里顶丝端头能夹紧的件。
+    库里已有的能侧压的件也试（再加 N 件：可能是件数不够）"""
+    out = []
+    pool = {**{k: c for k, c in prob.comps.items() if prob.stock.get(k, 0) > 0}, **cands}
+    for cid, comp in sorted(pool.items()):
+        if chain.row(comp) is None or not chain.can(comp, "clamp") or chain.group(comp) != "adjstop":
+            continue
+        stock = dict(prob.stock)
+        stock[cid] = stock.get(cid, 0) + len(side)
+        comps = {**prob.comps, cid: comp}
+        pr = replace(prob, stock=stock, comps=comps, zones=[], side_clamps=list(side))
+        # 验证只问“补上能不能拼”：底板从大到小逐块，先拼定位，再在这个位姿上把侧压一件件加上去（侧压只是补件，
+        # 不必和定位一起重新组合搜索；一起搜在大底板上候选太多，会在结点上限处停住）
+        a = None
+        for pc in sorted(plates, key=lambda c: -(A._num(c, "length_mm") or 0) * (A._num(c, "width_mm") or 0)):
+            located = A.search([pc], replace(prob, zones=[], side_clamps=[]))     # 定位只用原来的库存（补的件只拿来侧压）
+            if located.status != "ok":
+                continue
+            a = add_side_clamps(pc, pr, located, side)
+            if a is not None:
+                break
+        out.append((cid, a if a is not None else A.search(plates, pr)))
+    return out
+
+
+def add_side_clamps(plate: Mapping, prob: A.Problem, located: A.Assembly, side: Sequence[A.LocPoint]) -> A.Assembly | None:
+    """在定位已拼好的位姿上加侧压柱：每个侧压点一根，不碰定位柱、零件、刀具扫掠区，孔不重用、库存够；回溯选。加不上返回 None"""
+    from collections import Counter
+
+    pl = A.plate_info(plate)
+    s = A._Search(pl, prob)
+    rot, tx, ty, tz = located.pose
+    t = (tx, ty, tz)
+
+    def posed(boxes):
+        out = []
+        for b in boxes:
+            c1, c2 = A._pose_point(b.lo, rot, t), A._pose_point(b.hi, rot, t)
+            out.append(A.Box(tuple(map(min, c1, c2)), tuple(map(max, c1, c2))))
+        return out
+    part, keep = posed(prob.part.boxes), posed(prob.keepout)
+    doms = []
+    for p in side:
+        P, n = A._pose_point(p.point, rot, t), A._pose_dir(p.normal, rot)
+        if not (n[2] == 0 and (abs(n[0]) == 1 or abs(n[1]) == 1)):
+            raise ValueError(f"侧压点 {p.name} 的推力方向只能是 ±x、±y")
+        doms.append(s.columns_for_side_clamp(p.name, P, n, p.slide_mm))
+    base = list(located.columns)
+    used0 = Counter(q.elem.comp_id for c in base for q in c.parts)
+
+    def go(k, chosen, used):
+        if k == len(doms):
+            return chosen
+        for c in doms[k]:
+            if A._conflict(c, base + chosen, part, prob.stock, used, keep):
+                continue
+            r = go(k + 1, chosen + [c], used + Counter(q.elem.comp_id for q in c.parts))
+            if r is not None:
+                return r
+        return None
+    got = go(0, [], used0)
+    if got is None:
+        return None
+    return A._finish(pl, prob, rot, t, base + got, [*located.notes, "侧压柱加在定位拼好的位姿上（缺口反推验证，ADR-0218 S1）"])
+
+
+def pool_comp(prob: A.Problem, cands: Mapping[str, Mapping], cid: str) -> Mapping:
+    return cands.get(cid) or prob.comps[cid]
+
+
+def diagnose(plates: Sequence[Mapping], prob: A.Problem, located: A.Assembly, side: Sequence[A.LocPoint],
+             cands: Mapping[str, Mapping], force_why: str) -> Verdict:
+    """located：只拼了定位的夹具；side：按规则找的侧压点（零件坐标）；cands：可以补进来的候选元件（不在库存里的也行）"""
+    plate = next((p for p in plates if p["id"] == located.plate), None)
+    needs = side_clamp_needs(located, plate, side, force_why) if plate is not None else []
+    v = Verdict(needs, [])
+    tried = supply(plates, prob, side, cands)
+    for cid, a in tried:
+        short = cid.rsplit(".", 1)[-1]
+        if a.status == "ok":
+            have = prob.stock.get(cid, 0)
+            used = a.bom.get(cid, 0)
+            src = (f"库存原有 {have} 件，够用" if have >= used else
+                   f"库存原有 {have} 件，要补 {used - have} 件" if have else f"库存里没有，要补 {used} 件")
+            msg = (f"在定位拼好的位姿上加侧压，用 {short} 共 {used} 件拼得上（{src}；全套 {sum(a.bom.values())} 件，"
+                   f"底板 {a.plate.rsplit('.', 1)[-1]}）")
+            v.supplied.append((cid, msg))
+            if v.ok_with is None:
+                v.ok_with, v.assembly = cid, a
+        else:
+            why = []
+            e = A.elem_info(pool_comp(prob, cands, cid))
+            if e.adj is not None:                       # 本体中心离接触点至少 F/2 + 螺母高（ADR-0207），放不放得下
+                need_room = e.adj[3] / 2 + e.adj[4]
+                tight = [nd for nd in needs if nd.room_mm is not None and nd.room_mm < need_room]
+                if tight:
+                    why.append("在定位拼好的底板上，" + "、".join(f"{nd.point} 外侧只有 {nd.room_mm:.4g} mm" for nd in tight)
+                               + f"，{short} 本体中心离接触点至少要 {need_room:.4g} mm（按 ADR-0207 的最小距离估算：放不下，"
+                               "卡在底板边）")
+                hs = sorted(e.adj[2])
+                off = [nd for nd in needs if all(abs(nd.height_mm - h) > 1e-3 for h in hs)]
+                if off:
+                    why.append("、".join(f"{nd.point} 要 {nd.height_mm:.4g} mm" for nd in off)
+                               + f"，{short} 的顶丝孔离本体底面 {'、'.join(f'{h:g}' for h in hs)} mm（直接装在底板上时对不上）")
+            v.supplied.append((cid, f"加 {short} 仍拼不上（在定位拼好的位姿上加侧压）：" + ("；".join(why) if why else
+                                                            "；".join(f"{k}：{w}" for k, w in a.stuck.items()))))
+    v.supplied.sort(key=lambda t: t[0] != v.ok_with)
+    return v

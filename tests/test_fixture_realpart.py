@@ -76,7 +76,8 @@ def test_housing_op10_datums_and_points(housing):
 
 
 def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
-    """问渠写“压板压在底边法兰上”：工件倒放后法兰上面朝下，从上往下压不到——夹得住不通过；只报可考虑的面，不替人改"""
+    """问渠写“压板压在底边法兰上”：工件倒放后法兰上面朝下，从上往下压不到。ADR-0215 起按规则找夹紧点：先改压朝上的面
+    （F80、F73 只有 275 mm²，放不下两个压紧点），测试库没有能侧压的件，退到只拼定位——夹得住不通过，写明每一步卡在哪里"""
     r = housing["runs"]["test"]
     assert r["assembly"]["status"] == "ok" and "norelem" in r["assembly"]["plate"]
     it = r["items"]
@@ -85,8 +86,9 @@ def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
     assert it["库里的件够不够拼"]["status"] == UNKNOWN
     assert any(s == PASS and "拼得出来" in m for s, m in it["库里的件够不够拼"]["findings"])
     hold = it["夹得住"]["findings"]
-    assert [s for s, m in hold if "F108" in m and "不朝上" in m] == [FAIL]
-    assert any(s == WARN and "F80" in m and "F73" in m for s, m in hold)
+    assert [s for s, m in hold if "F108" in m and "不朝上" in m] == [FAIL]        # 按规则改了也没拼上夹紧：写的部位用不了照旧不通过
+    assert any(s == WARN and "F80" in m and "F73" in m and "按规则改压" in m for s, m in hold)
+    assert any(s == FAIL and "按规则找的夹紧点都拼不出" in m and "压紧 F80" in m for s, m in hold)   # 反例：找不到就逐点说清
     assert any(s == FAIL and "没有压紧件" in m for s, m in hold)
     assert it["刀够得着不碰"]["status"] == UNKNOWN
     assert any(s == PASS and "3 个禁区" in m for s, m in it["刀够得着不碰"]["findings"])
@@ -97,17 +99,68 @@ def test_real_library_assembles_with_adjustable_stops(housing):
     """M1b 第 2 批（ADR-0207）＋ ADR-0210：公开库只有真实件（底板、支承钉 02040、可调挡块 03083）。
     第 2 批时侧面点随便取（离零件底面 53.9 mm），压在底板上的挡块顶丝孔最高 50 mm，够不到；
     面向成组夹具的设计把侧面点取在元件顶得到的高度上（支承钉让零件底面离底板 10 mm，侧面点离零件底面 22 mm，
-    正好是 M12 挡块离底板 32 mm 的顶丝孔），并与底面点同在孔距 50 的网格上——只用真实件拼得出，7 件"""
+    正好是 M12 挡块离底板 32 mm 的顶丝孔），并与底面点同在孔距 50 的网格上——只用真实件拼得出。
+    ADR-0215 起再按规则侧压：库里没有往下压的件，三个可调挡块从对面把零件推向定位挡块，共 10 件，换大一号底板"""
     r = housing["runs"]["real"]
     lib = r["items"]["库里的件够不够拼"]["findings"]
     assert not any("底面支承" in m or "侧面挡块" in m for _, m in lib)
     a = r["assembly"]
     assert a["status"] == "ok" and not a.get("stuck")
     bom = {k.rsplit(".", 1)[1]: n for k, n in a["bom"].items()}
-    assert bom == {"01126-21240060": 1, "02040-110": 3, "03083-12050": 3}
+    assert bom == {"01126-21240080": 1, "02040-110": 3, "03083-12050": 6}
     pts = dict(r["points"])
     assert all(abs(pts[k][2] + 22.0) < 1e-6 for k in ("L2.1", "L2.2", "L3.1"))
     assert any("离零件底面 22 mm" in m for _, m in r["items"]["面向成组夹具的设计"]["findings"])
+
+
+def test_real_library_side_clamps_face_the_locators(housing):
+    """ADR-0215：侧压点 C2.1、C2.2、C3.1 正对定位点 L2.1、L2.2、L3.1（沿推力方向在零件另一侧），同一高度、同一孔排线上；
+    夹得住不再不通过（夹紧力元件没给，F3 判不了），报告里写明是对工艺的修改建议"""
+    r = housing["runs"]["real"]
+    cols = {c["target"]: c for c in r["assembly"]["columns"]}
+    for c_, l_, k in (("C2.1", "L2.1", 0), ("C2.2", "L2.2", 0), ("C3.1", "L3.1", 1)):
+        assert cols[c_]["press"] is not None and cols[c_].get("contact") is None
+        assert cols[c_]["press"][k] == pytest.approx(cols[l_]["contact"][k])
+        assert cols[c_]["press"][2] == pytest.approx(cols[l_]["contact"][2])
+    hold = r["items"]["夹得住"]
+    assert hold["status"] == UNKNOWN
+    assert [s for s, m in hold["findings"] if "F108" in m and "不朝上" in m] == [WARN]   # 拼上了夹紧：写的部位用不了降为提醒
+    assert any(s == WARN and "按规则改侧压" in m and "修改建议" in m for s, m in hold["findings"])
+    assert any("推向对面挡块" in t for t in r["assembly"]["steps"])
+    assert r["verdict"] == UNKNOWN
+
+
+def test_side_clamp_force_points_into_part():
+    """侧压柱的力方向水平、指向零件（F3 用它，不再一律按往下压）；推力方向与对应定位点的法向相反"""
+    _, geom, setup, feats, rj = J.load(JOB)
+    plates, comps = J.real_library()
+    res = R.run(geom, setup, feats, rj, plates, {k: J.REAL_STOCK for k in comps}, comps)
+    cols = {c.target: c for c in res.assembly.columns}
+    normal = {n: d for n, _, d in res.assembly.contacts}
+    for c_, l_ in (("C2.1", "L2.1"), ("C2.2", "L2.2"), ("C3.1", "L3.1")):
+        d = cols[c_].press_dir
+        assert d[2] == 0 and sum(abs(v) for v in d) == pytest.approx(1.0)
+        assert tuple(-v for v in d) == pytest.approx(normal[l_])
+
+
+def test_side_clamps_report_why_when_opposite_face_is_machined():
+    """反例：定位面对面只有要加工的面 → 找不到侧压点，写明哪个基准面的对面不行"""
+    F = R.Face.make
+    bottom = F("B", (50, 25, 0), (0, 0, -1), [(0, 0, 0), (100, 0, 0), (100, 50, 0), (0, 50, 0)])
+    front = F("S2", (50, 0, 20), (0, -1, 0), [(0, 0, 0), (100, 0, 0), (100, 0, 40), (0, 0, 40)])
+    right = F("S3", (100, 25, 20), (1, 0, 0), [(100, 0, 0), (100, 50, 0), (100, 50, 40), (100, 0, 40)])
+    back = F("S2o", (50, 50, 20), (0, 1, 0), [(0, 50, 0), (100, 50, 0), (100, 50, 40), (0, 50, 40)], machined=True)
+    left = F("S3o", (0, 25, 20), (-1, 0, 0), [(0, 0, 0), (0, 50, 0), (0, 50, 40), (0, 0, 40)])
+    pts = [R.P.CandPoint("L2.1", "S2", (20.0, 0.0, 20.0)), R.P.CandPoint("L2.2", "S2", (80.0, 0.0, 20.0)),
+           R.P.CandPoint("L3.1", "S3", (100.0, 25.0, 20.0))]
+    ext = ((0.0, 0.0, 0.0), (100.0, 50.0, 40.0))
+    got, why = R._side_clamps([bottom, front, right], pts, [bottom, front, right, back, left], ext, 3.0)
+    assert got == [] and "S2 的对面" in why
+    got, why = R._side_clamps([bottom, front, right], pts, [bottom, front, right, R.replace(back, machined=False), left],
+                              ext, 3.0, pitch=10.0, heights=[(20.0, 20.0)])
+    assert why == "" and [p.name for p in got] == ["C2.1", "C2.2", "C3.1"]
+    assert [p.point for p in got] == [(20.0, 50.0, 20.0), (80.0, 50.0, 20.0), (0.0, 25.0, 20.0)]
+    assert [p.normal for p in got] == [(0.0, -1.0, 0.0), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0)]
 
 
 def test_adjustable_stops_push_along_hole_rows(housing):
@@ -214,3 +267,19 @@ def test_pins_are_left_for_m1b():
     plates, _ = J.real_library()
     res = R.run(geom, s20, feats, rj, plates, stock, comps)
     assert res.assembly is None and any("M1b" in f.message for f in res.items["装得上"].findings)
+
+
+def test_side_clamp_tip_still_hits_a_boss_next_to_the_contact():
+    """侧压顶丝端头那一段（外包长方体多出的一层）：越过接触平面不超过这一层的外包（面本身，不论分成几块）不算碰，
+    越过更多的（旁边的凸台）照样算碰"""
+    from collections import Counter
+
+    A = R.A
+    tip = A.Box((0.0, -3.0, 27.0), (5.4, 3.0, 33.0))
+    col = A.Column("C", (0, 0), 0, [], frozenset(), press=(0.0, 0.0, 30.0), press_dir=(-1.0, 0.0, 0.0), tip=tip)
+    wall = A.Box((-5.4, -50.0, 0.0), (5.4, 50.0, 60.0))          # 夹紧点所在的墙（含夹紧点）
+    wall2 = A.Box((-5.4, 2.0, 0.0), (5.4, 50.0, 60.0))           # 同一面墙分出来的另一块外包（不含夹紧点，越过面也只有 5.4）
+    boss = A.Box((1.0, 2.0, 20.0), (12.0, 20.0, 40.0))            # 紧挨着的凸台（不含夹紧点）
+    assert not A._conflict(col, [], [wall], {}, Counter())
+    assert not A._conflict(col, [], [wall, wall2], {}, Counter())
+    assert A._conflict(col, [], [wall, boss], {}, Counter())
