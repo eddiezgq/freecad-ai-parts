@@ -3425,23 +3425,23 @@
   },
   {
    "id": "CAM-386",
-   "test": "tests/test_cam_holes_any_dir_0207.py::test_hole_setups_program_ac",
+   "test": "tests/test_cam_holes_any_dir_0209.py::test_hole_setups_program_ac",
    "category": "geom",
    "title": {
     "zh": "任意方向孔：AC 摇篮五轴按孔方向建 3 个倾斜面装夹钻 4 个孔，出 G68.2 程序，去除体积与手算（圆柱 − 盲孔钻尖锥）差 2 % 以内、不过切",
     "en": "Holes in any direction: AC trunnion 5-axis creates 3 tilted-plane setups by hole direction for 4 holes and outputs a G68.2 program; removed volume within 2 % of hand calculation (cylinders minus blind-hole drill-point cones), no gouge"
    },
-   "source": "Fusion 孔识别 Multi-Axis Machining（所有平面上的孔）；手算基准 ADR-0207 / Fusion Hole Recognition with Multi-Axis Machining; hand calculation, ADR-0207"
+   "source": "Fusion 孔识别 Multi-Axis Machining（所有平面上的孔）；手算基准 ADR-0209 / Fusion Hole Recognition with Multi-Axis Machining; hand calculation, ADR-0209"
   },
   {
    "id": "CAM-387",
-   "test": "tests/test_cam_holes_any_dir_0207.py::test_unreachable_direction_reported",
+   "test": "tests/test_cam_holes_any_dir_0209.py::test_unreachable_direction_reported",
    "category": "must",
    "title": {
     "zh": "任意方向孔：机床回转轴够不着的方向（AC 摇篮朝下）必须不编程、写进说明",
     "en": "Holes in any direction: a direction the rotary axes cannot reach (straight down on an AC trunnion) must be reported and not programmed"
    },
-   "source": "运动链逆解、回转轴行程 ADR-0207 / kinematic inverse and rotary travel, ADR-0207"
+   "source": "运动链逆解、回转轴行程 ADR-0209 / kinematic inverse and rotary travel, ADR-0209"
   },
   {
    "id": "CAM-388",

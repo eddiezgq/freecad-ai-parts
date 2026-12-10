@@ -615,7 +615,7 @@ def _mill_spec(job, op):
                 "plunge_mm_min": round(op.Feed * z * rpm / 3, 1), "faces": faces or hd.get("faces") or [], "width": float(hd.get("width", 0.0))}
     if op.OpKind == "drill":
         hd = _js(op, "HoleData", {}) if hasattr(op, "HoleData") else {}
-        if hd.get("holes"):                       # 问渠按孔表钻（FreeCAD 判为不能钻的孔，ADR-0207）
+        if hd.get("holes"):                       # 问渠按孔表钻（FreeCAD 判为不能钻的孔，ADR-0209）
             return {"type": "drill", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * rpm, 1),
                     "d": float(hd["d"]), "holes": [tuple(h) for h in hd["holes"]], "title": op.Label}
         return {"type": "drill", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * rpm, 1),
@@ -841,7 +841,7 @@ def _add_tilt_setup(job, fr: dict, fmt: str, what: str):
 
 def new_tilt_setup(job, sub: str):
     """铣削作业加一个倾斜面装夹（3+2，ADR-0106 C2a）：点的面定工作平面；面朝上（法向 +Z）的不用倾斜。
-    点的是孔的圆柱 / 圆锥面（ADR-0207）：工作平面的 Z 取这个孔的进刀方向，原点在孔口"""
+    点的是孔的圆柱 / 圆锥面（ADR-0209）：工作平面的 Z 取这个孔的进刀方向，原点在孔口"""
     if job.Kind == "turn":
         raise CamObjError("车削作业没有倾斜面")
     h = _hole_of(job, sub)
@@ -855,7 +855,7 @@ HOLE_SETUP_KINDS = ("drill", "cbore", "csink")   # 按孔方向建的装夹里�
 
 
 def hole_setups(job) -> dict:
-    """按孔方向自动建倾斜面装夹（ADR-0207，对标清单 C2，同 Fusion 孔识别勾“Multi-Axis Machining”：所有平面上的孔）：
+    """按孔方向自动建倾斜面装夹（ADR-0209，对标清单 C2，同 Fusion 孔识别勾“Multi-Axis Machining”：所有平面上的孔）：
     零件上不从顶面（+Z）进刀的孔按进刀方向归组（tilt.hole_groups），机床回转轴够得着的方向各建一个倾斜面装夹
     （已有同方向的装夹就加在那里），装夹里加钻孔、铣沉孔、锪孔口工序，只做归到这个方向的孔（通孔只钻一次）。
     → {"setups": [装夹], "ops": [工序], "notes": [够不着、两端不开口、孔口在斜面上、没刀等], "card": 工艺卡的工序行}"""
@@ -1724,7 +1724,7 @@ def draft(job, client=None, note: str = "") -> dict:
 
     flags = {"face": float(getattr(job, "StockTop", 0.0)) > 0, "pocket": True, "profile": False, "drill": True, "holes": True,
              "chamfer": True}
-    tilt_ok = any(a["type"] == "rotary" for a in _machine_model(job)["axes"])   # 能转回转轴的机床：侧面、斜孔按孔方向另建装夹（ADR-0207）
+    tilt_ok = any(a["type"] == "rotary" for a in _machine_model(job)["axes"])   # 能转回转轴的机床：侧面、斜孔按孔方向另建装夹（ADR-0209）
     plan = cam_doc.mill_plan(job.Model.Shape, _lib(job), S.iso_group(job.Kienzle), max_rpm=float(machines.get(job.Machine)["max_rpm"]),
                              stock_top=float(getattr(job, "StockTop", 0.0)), other_holes_note=not tilt_ok, **flags)
     s = setups(job)[0]
@@ -1780,7 +1780,7 @@ def _mill_op_from_plan(setup, spec, row):
     op = new_op(setup, spec["type"], tool_id=row["tool"], tool_n=spec["number"], vc=p["vc"], feed=p.get("fz", p.get("f", 0.0)),
                 ap=ap, stepover=p.get("stepover", 0.0), reason=row.get("reason", ""), src=src)
     op.Label = T(row["title"])
-    if spec["type"] in HOLE_KINDS or (spec["type"] == "drill" and spec.get("holes")):   # 钻孔带孔表：问渠自己出（ADR-0207）
+    if spec["type"] in HOLE_KINDS or (spec["type"] == "drill" and spec.get("holes")):   # 钻孔带孔表：问渠自己出（ADR-0209）
         op.HoleData = json.dumps({"d": spec["d"], "holes": [list(h) for h in spec["holes"]], **({"pitch": spec["pitch"]} if "pitch" in spec else {})})
     if spec["type"] == "chamfer":                  # 倒角：哪些倒角面、多宽
         op.HoleData = json.dumps({"faces": spec["faces"], "width": spec["width"]})

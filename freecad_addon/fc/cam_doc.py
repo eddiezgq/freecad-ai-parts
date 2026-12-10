@@ -390,11 +390,11 @@ def side_holes(shape) -> list[dict]:
     return out
 
 
-MOUTH_FLAT = 0.01   # 孔口边沿孔轴方向的高低差不超过它（mm）算孔口垂直于孔轴；超过 = 孔口在斜面 / 曲面上（ADR-0207）
+MOUTH_FLAT = 0.01   # 孔口边沿孔轴方向的高低差不超过它（mm）算孔口垂直于孔轴；超过 = 孔口在斜面 / 曲面上（ADR-0209）
 
 
 def all_holes(shape) -> list[dict]:
-    """任意方向的孔（ADR-0207，对标清单 A10）：每个孔（同一轴线上的整圈凹圆柱、圆锥面）→
+    """任意方向的孔（ADR-0209，对标清单 A10）：每个孔（同一轴线上的整圈凹圆柱、圆锥面）→
     {"d": 最小整圈圆柱的直径, "axis": 轴向（单位向量，第一个非零分量为正）, "open": 开口方向的列表（指向孔外）,
      "through", "mouth": {开口方向键: 孔口中心（轴线上，模型坐标）}, "length": 孔沿轴线的总长, "faces": 主孔圆柱面名,
      "mouth_tilt_deg": {开口方向键: 孔口斜角（孔口边沿轴线的高低差 / 孔口直径的反正切；0 = 孔口面垂直于孔轴）}}。
@@ -459,7 +459,7 @@ def mill_holes(shape) -> list[dict]:
             continue
         x, y = round(gr["c"].x, 3), round(gr["c"].y, 3)
         g = {"cyl": [], "cone": []}
-        for d, _i, f in gr["cyl"]:                     # 精确包围盒：倾斜面（ADR-0207）里孔面是斜着转过来的，BoundBox 会放大（孔底深 0.08）
+        for d, _i, f in gr["cyl"]:                     # 精确包围盒：倾斜面（ADR-0209）里孔面是斜着转过来的，BoundBox 会放大（孔底深 0.08）
             bb = f.optimalBoundingBox(False, False) if hasattr(f, "optimalBoundingBox") else f.BoundBox
             g["cyl"].append((d, bb.ZMin, bb.ZMax))
         for _i, f in gr["cone"]:
@@ -792,8 +792,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
     选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
     外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
-    只从底面进刀的孔、轴线不沿 Z 的孔不编程，写进说明（“未知”）；other_holes_note = False 时不写（按孔方向另建装夹的会自己报，ADR-0207）。
-    own_drill = True：FreeCAD 判为不能钻的孔（孔口在斜面上等）由问渠按孔表直接出钻孔循环（ADR-0207），不再报“没编程”。
+    只从底面进刀的孔、轴线不沿 Z 的孔不编程，写进说明（“未知”）；other_holes_note = False 时不写（按孔方向另建装夹的会自己报，ADR-0209）。
+    own_drill = True：FreeCAD 判为不能钻的孔（孔口在斜面上等）由问渠按孔表直接出钻孔循环（ADR-0209），不再报“没编程”。
     参数：刀具样本范围的中间值（assist.cam_process 的规则值）；转速 n = 1000·vc/(π·d)（不超过机床最高转速），进给 = fz·刃数·n。"""
     from assist import cam_process as CP
     from freecad_addon.fc import cam_fc
@@ -943,7 +943,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             mine = {f for h in grp for f in h["faces"]}
             ok = sorted(mine & fc_faces)
             refused = [h for h in grp if not set(h["faces"]) & fc_faces]
-            if own_drill and refused:           # 问渠按孔表直接钻（ADR-0207）：孔口最高处起 R 平面，钻尖到孔底；通孔多钻一个钻尖长
+            if own_drill and refused:           # 问渠按孔表直接钻（ADR-0209）：孔口最高处起 R 平面，钻尖到孔底；通孔多钻一个钻尖长
                 tip = float(t.get("tip_angle_deg") or 118.0)
                 ext = dd / 2 / math.tan(math.radians(tip / 2))
                 add("holes", f"钻孔 Ø{dd:g}", t, {"holes": [(h["x"], h["y"], h["z_top"] - top, h["z_bottom"] - top - (ext if h["through"] else 0.0))
