@@ -39,6 +39,7 @@ fea = [
 ]
 optimize = [
     "optuna>=4.0",
+    "ortools>=9.10",           # 组合夹具约束求解选柱（ADR-0218 S4）；没装时照旧用分支限界
 ]
 # 有限元报告（ADR-0093 补充十一）：Word 与云图；PDF 用本机的 LibreOffice 转
 report = [
