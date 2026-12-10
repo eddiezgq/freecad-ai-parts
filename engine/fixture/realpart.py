@@ -229,7 +229,7 @@ def _clip(boxes: Sequence[A.Box], axis: int, at: float, upper: bool) -> list[A.B
 
 def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, plates: Sequence[Mapping],
         stock: Mapping[str, int], comps: Mapping[str, Mapping], settings: P.Settings | None = None,
-        candidates: Mapping[str, Mapping] | None = None) -> Result:
+        candidates: Mapping[str, Mapping] | None = None, solver: str = "bnb") -> Result:
     """一道工序的一次装夹：取点、转向、拼装、校核、可行性五项。settings 给了 F3、F8、F9 要的数（摩擦、载荷、材料）时一并算。
     candidates：库存以外可以补进来的元件（例如公开库全部元件）；夹紧拼不出时缺口反推（ADR-0218 S1）拿它们验证需求"""
     settings = settings or P.Settings()
@@ -486,7 +486,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         lps.append(A.LocPoint(p.name, p.point, tuple(-x for x in by[p.face].normal), min(job.slide_mm, room)))
     side = [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in side]
     prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, zones, dict(stock), dict(comps), keepout=keep, align_holes=pitch is not None,
-                     side_clamps=side)
+                     side_clamps=side, solver=solver)
     res.assembly = A.search(plates, prob)
     auto = auto_top or bool(side)               # 夹紧点是按规则推出的（人写的部位能用时不走这里）
     if res.assembly.status != "ok" and auto and (zones or side):
