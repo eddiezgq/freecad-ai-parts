@@ -112,6 +112,115 @@ def _localize(root):
             w.setToolTip(T(w.toolTip()))
 
 
+def draw_curves(figure, t, cv, names, runs, compared, k):
+    """画曲线（面板和曲线窗口共用）：同单位一张图、不同单位上下分开；勾选的历次结果叠画虚线；竖线在第 k 帧。返回竖线"""
+    cur_n = runs[-1]["n"] if runs else None
+    others = [r for r in compared if r["n"] != cur_n]
+    names = [n for n in names if n in cv]
+    units = []
+    for n in names:
+        if cv[n][0] not in units:
+            units.append(cv[n][0])
+    figure.clear()
+    cursors = []
+    if not units:
+        return cursors
+    axes = figure.subplots(len(units), 1, sharex=True, squeeze=False)[:, 0]
+    for ax, u in zip(axes, units, strict=True):
+        mine = [n for n in names if cv[n][0] == u]
+        for n in mine:
+            lab = T(n) if not others else T("{} · {}").format(T(runs[-1]["name"]), T(n))
+            ax.plot(t, cv[n][1], label=lab)
+            for r in others:                            # 历次结果叠画（虚线），对标 Adams 3.9
+                if n in r["curves"]:
+                    ax.plot(r["times_s"], r["curves"][n][1], ls="--", label=T("{} · {}").format(T(r["name"]), T(n)))
+        ax.set_ylabel(u)
+        ax.grid(True, alpha=0.3)
+        ax.ticklabel_format(axis="y", useOffset=False)   # 常值曲线不要“1e-11+1.666”这种偏移刻度
+        ys = [y for n in mine for y in cv[n][1] if math.isfinite(y)]
+        if ys:
+            lo, hi = min(ys), max(ys)
+            mid = 0.5 * (lo + hi)
+            if hi - lo <= 1e-6 * max(abs(mid), 1e-12) and not others:    # 几乎是常数：上下留 2 %，刻度读得出数
+                pad = max(0.02 * abs(mid), 1e-9)
+                ax.set_ylim(mid - pad, mid + pad)
+        if len(mine) > 1 or others:
+            ax.legend(fontsize=7, loc="best")
+        if len(t):
+            cursors.append(ax.axvline(t[min(k, len(t) - 1)], color="#c0392b", lw=1))
+    axes[-1].set_xlabel("t / s")
+    return cursors
+
+
+class CurveWindow(QtWidgets.QWidget):
+    """另开的曲线窗口（0.7.6 第十一节④，对标 Adams 3.7 的多窗口）：自己勾曲线，画法同面板，竖线跟动画走；
+    关掉就从文档里去掉，开着的随文档保存、重开还原"""
+
+    def __init__(self, panel, curves, n):
+        super().__init__(None, QtCore.Qt.Window)
+        self.panel = panel
+        self.setWindowTitle(T("问渠动力学曲线 {}").format(n))
+        lay = QtWidgets.QVBoxLayout(self)
+        self.list = QtWidgets.QListWidget()
+        self.list.setMaximumHeight(110)
+        lay.addWidget(self.list)
+        self.figure, self.canvas = None, None
+        try:
+            from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+            from matplotlib.figure import Figure
+
+            _cjk_font()
+            self.figure = Figure(figsize=(5, 3), tight_layout=True)
+            self.canvas = FigureCanvasQTAgg(self.figure)
+            lay.addWidget(self.canvas, 1)
+        except Exception as exc:  # noqa: BLE001 — 没有 matplotlib 时只有列表
+            App.Console.PrintLog(f"问渠动力学：曲线窗口不能画图：{exc}\n")
+        self.cursors = []
+        self.refresh(curves)
+        self.list.itemChanged.connect(lambda *_: self._changed())
+        self.resize(560, 420)
+
+    def curves(self) -> list[str]:
+        return [self.list.item(i).data(QtCore.Qt.UserRole) for i in range(self.list.count())
+                if self.list.item(i).checkState() == QtCore.Qt.Checked]
+
+    def refresh(self, check=None):
+        """结果换了：重列曲线（保留勾选），重画"""
+        check = set(self.curves() if check is None else check)
+        self.list.blockSignals(True)
+        self.list.clear()
+        for name in self.panel.all_curves():
+            it = QtWidgets.QListWidgetItem(T(name))
+            it.setData(QtCore.Qt.UserRole, name)
+            it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
+            it.setCheckState(QtCore.Qt.Checked if name in check else QtCore.Qt.Unchecked)
+            self.list.addItem(it)
+        self.list.blockSignals(False)
+        self.draw()
+
+    def _changed(self):
+        self.draw()
+        self.panel._save_pages()
+
+    def draw(self):
+        if self.figure is None:
+            return
+        p = self.panel
+        k = p.slider.value() if p.animator is not None else 0
+        self.cursors = draw_curves(self.figure, p.times(), p.all_curves(), self.curves(), p.runs, p.compared_runs(), k)
+        self.canvas.draw_idle()
+
+    def move_cursor(self, t):
+        for c in self.cursors:
+            c.set_xdata([t, t])
+        if self.cursors and self.canvas is not None:
+            self.canvas.draw_idle()
+
+    def closeEvent(self, ev):
+        self.panel._window_closed(self)
+        super().closeEvent(ev)
+
+
 class MbdAssemblyPanel(QtWidgets.QDockWidget):
     done = QtCore.Signal(object)
     drafted = QtCore.Signal(object)                   # 一句话起草（问渠 CAD 0.7 第 5 项）的结果
@@ -284,7 +393,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.max_step = QtWidgets.QLineEdit()
         self.max_step.setPlaceholderText("不限")
         self.max_step.setToolTip("最大步长 s（同 Adams HMAX）：短时冲击、接触只在很短距离里出现时，限一下免得一步跨过去（ADR-0171）")
+        self.alpha = QtWidgets.QLineEdit()
+        self.alpha.setPlaceholderText("缺省 −0.1")
+        self.alpha.setToolTip("HHT 的 α（−1/3 ~ 0）：0 不耗散（梯形法，能量守恒），越负越耗掉高频振动；"
+                              "对应 Adams HHT 的 ALPHA（ADR-0098）。只在积分器选 HHT 时用")
+        self.integ.currentIndexChanged.connect(lambda _i: self.alpha.setEnabled(self.integ.currentData() == "HHT"))
+        self.alpha.setEnabled(False)
         sf.addRow("积分器", self.integ)
+        sf.addRow("HHT 的 α", self.alpha)
         sf.addRow("相对误差", self.rtol)
         sf.addRow("绝对误差", self.atol)
         sf.addRow("最大步长 s", self.max_step)
@@ -327,6 +443,19 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.verdict = _TrLabel("")
         self.verdict.setWordWrap(True)
         l3.addWidget(self.verdict)
+        prow = QtWidgets.QHBoxLayout()                     # 曲线多页、多窗口（0.7.6 第十一节④，对标 Adams 3.7）
+        self.page_bar = QtWidgets.QTabBar()
+        self.page_bar.setExpanding(False)
+        self.pages, self.page, self.windows = [{"name": T("页 1"), "curves": []}], 0, []
+        self.page_bar.addTab(self.pages[0]["name"])
+        self.new_page_btn = QtWidgets.QPushButton("新页")
+        self.new_page_btn.setToolTip(T("加一页曲线：各页各选要看的曲线，随文档保存"))
+        self.new_win_btn = QtWidgets.QPushButton("新窗口")
+        self.new_win_btn.setToolTip(T("再开一个曲线窗口，自己选曲线，竖线跟动画走；开着的窗口随文档保存"))
+        prow.addWidget(self.page_bar, 1)
+        prow.addWidget(self.new_page_btn)
+        prow.addWidget(self.new_win_btn)
+        l3.addLayout(prow)
         self.curve = QtWidgets.QComboBox()
         l3.addWidget(self.curve)
         self.curve_more = QtWidgets.QListWidget()           # 再叠加几条（勾选），同单位画在一张图，不同单位上下分开（对标 Adams 后处理 3.7）
@@ -350,7 +479,24 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.modes.setHorizontalHeaderLabels(["阶", "固有频率 Hz", "阻尼比"])
         self.modes.verticalHeader().setVisible(False)
         self.modes.setVisible(False)
+        self.modes.setToolTip(T("点一阶，三维视图里按这一阶的振型来回摆（对标 Adams 振型动画）"))
+        self.modes.cellClicked.connect(lambda r, _c: self.play_mode(r))
         l3.addWidget(self.modes)
+        mrow = QtWidgets.QHBoxLayout()
+        self.mode_amp = QtWidgets.QLineEdit("5")
+        self.mode_amp.setToolTip(T("振型动画的幅值：振型最大分量摆到这么多 mm（平移）或 °（转动）"))
+        self.mode_stop = QtWidgets.QPushButton("停止振型动画")
+        self.mode_stop.clicked.connect(self.stop_mode)
+        mrow.addWidget(QtWidgets.QLabel("振型幅值"))
+        mrow.addWidget(self.mode_amp)
+        mrow.addWidget(self.mode_stop)
+        self.mode_box = QtWidgets.QWidget()
+        self.mode_box.setLayout(mrow)
+        self.mode_box.setVisible(False)
+        l3.addWidget(self.mode_box)
+        self.mode_timer = QtCore.QTimer(self)
+        self.mode_timer.timeout.connect(self._mode_tick)
+        self.mode_index, self.mode_phase = None, 0.0
         row = QtWidgets.QHBoxLayout()
         self.first = QtWidgets.QPushButton("|◀")
         self.back = QtWidgets.QPushButton("◀")
@@ -460,8 +606,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.live_timer.setInterval(40)
         self.live_timer.timeout.connect(self._live_tick)
         self._live_latest, self._live_mover, self._paused, self._stop = None, None, False, False
-        self.curve.currentIndexChanged.connect(lambda *_: self._draw())
-        self.curve_more.itemChanged.connect(lambda *_: self._draw())
+        self.curve.currentIndexChanged.connect(lambda *_: self._selection_changed())
+        self.curve_more.itemChanged.connect(lambda *_: self._selection_changed())
+        self.page_bar.currentChanged.connect(lambda i: self.switch_page(i))
+        self.new_page_btn.clicked.connect(lambda *_: self.new_page())
+        self.new_win_btn.clicked.connect(lambda *_: self.new_window())
         self.slider.valueChanged.connect(lambda v: self.show_frame(v))
         self.play.clicked.connect(lambda *_: self.toggle_play())
         self.first.clicked.connect(lambda *_: self.slider.setValue(0))
@@ -520,6 +669,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.build_btn.setEnabled(False)
         self._watch(doc)
         ok = self.refresh_model()
+        self.sync_tree()
         if ok and self.study is not None:
             self._load_settings()
         self.runs = MD.load_runs(self.study) if self.study is not None else []
@@ -528,6 +678,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.derived = {}
             self._fill_curves()
             self.csv_btn.setEnabled(True)
+        self._restore_pages()
+        if self.data is None and self.runs:
             self._draw()
         self._fill_elements()
         self._fill_curve_label()
@@ -616,6 +768,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                     self._poke(obj)
 
                 def slotChangedObject(self, obj, prop):
+                    if prop == "Activated" and getattr(obj, "Document", None) is panel.doc:     # 关节在树里停用 / 启用（0.7.6 第十一节⑥）
+                        QtCore.QTimer.singleShot(0, panel._joint_toggled)
                     if prop in ("Label", "Active", "Stiffness", "Damping", "FreeLength", "Preload", "Magnitude",
                                 "Direction", "Group", "ElementId", "Friction", "Exponent", "Penetration", "Local", "Part"):
                         self._poke(obj)
@@ -636,6 +790,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.steps.setText(str(st["output_steps"]))
         for w, k in ((self.rtol, "rtol"), (self.atol, "atol"), (self.max_step, "max_step_s")):
             w.setText(f"{st[k]:g}" if st.get(k) else "")
+        self.alpha.setText(f"{st['hht_alpha']:g}" if st.get("hht_alpha") is not None else "")
         self.g.setText(f"{st['gravity_m_s2']:g}")
         for d in st["drives"]:
             v = d["value"]
@@ -696,6 +851,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.integ.setCurrentIndex(max(self.integ.findData(an.get("integrator", "auto")), 0))
         for w, k in ((self.rtol, "rtol"), (self.atol, "atol"), (self.max_step, "max_step_s")):
             w.setText(f"{an[k]:g}" if an.get(k) else "")
+        self.alpha.setText(f"{an['hht_alpha']:g}" if an.get("hht_alpha") is not None else "")
         self.cands.setRowCount(0)
         self.drives.setRowCount(0)
         self.flexparts.setRowCount(0)
@@ -893,6 +1049,28 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.build_btn.setEnabled(False)
         return self.refresh_model()
 
+    def _joint_toggled(self):
+        if self.assembly is not None and self.model_file is None and not self.busy:
+            self.refresh_model()
+            self.sync_tree()
+
+    def sync_tree(self) -> bool:
+        """模型树“问渠动力学”组里的零件、运动副对上装配体（0.7.6 第十一节⑥，对标 Adams 模型树 1.19）"""
+        from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.fc import mbd_tree as MT
+
+        if self.assembly is None:
+            return False
+        try:
+            self.study = MD.get_study(self.assembly)
+            parts, joints = MT.assembly_parts_and_joints(self.assembly)
+            MT.sync(self.study, parts, joints)
+            MT.watch_selection()
+        except Exception as exc:  # noqa: BLE001 — 树没对上不耽误计算
+            App.Console.PrintWarning(f"问渠动力学：模型树没更新：{exc}\n")
+            return False
+        return True
+
     def refresh_model(self) -> bool:
         """装配体 → 模型（检查材料、运动副），列出可加驱动的运动副"""
         from analysis.mbd.assembly import AssemblyError
@@ -976,7 +1154,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         return drives, an
 
     def solver_settings(self):
-        """求解器设置框 → analysis 里的 rtol、atol、max_step_s（空 = 缺省，不写）"""
+        """求解器设置框 → analysis 里的 rtol、atol、max_step_s、hht_alpha（空 = 缺省，不写）"""
         out = {}
         for w, k, name, hi in ((self.rtol, "rtol", "相对误差", 0.01), (self.atol, "atol", "绝对误差", 0.01),
                                (self.max_step, "max_step_s", "最大步长", None)):
@@ -990,6 +1168,15 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             if not v > 0 or (hi is not None and v > hi):
                 raise ValueError(f"{name}要大于 0" + (f"、不超过 {hi:g}" if hi is not None else ""))
             out[k] = v
+        txt = self.alpha.text().strip()
+        if txt and self.integ.currentData() == "HHT":
+            try:
+                a = float(txt)
+            except ValueError as exc:
+                raise ValueError("HHT 的 α 要是数字") from exc
+            if not -1 / 3 - 1e-12 <= a <= 0:
+                raise ValueError("HHT 的 α 要在 −1/3 到 0 之间")
+            out["hht_alpha"] = max(a, -1 / 3)
         return out
 
     # ------------------------------------------------------------ 力元与测量（0.7.2）
@@ -1558,7 +1745,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             _drives, an = self.settings()
             model = copy.deepcopy(self.model_file)
             model["analysis"] = {**(model.get("analysis") or {}), **an}
-            for k in ("integrator", "rtol", "atol", "max_step_s"):      # 窗口里空着 = 用缺省
+            for k in ("integrator", "rtol", "atol", "max_step_s", "hht_alpha"):      # 窗口里空着 = 用缺省
                 if k not in an:
                     model["analysis"].pop(k, None)
             return model, self.model_dir, {}
@@ -1766,7 +1953,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 # 柔性零件定下来以后再建议积分器。只取理由、不写进模型：写进去求解器就当成用户指定，
                 # 不再自动识别刚性换 Radau（0.7.3；run_model 没写积分器时自己按同一建议挑）
                 why = None if model["analysis"].get("integrator") else (advise.suggest(model) or {}).get("reason")
-                with SV.live(live_cb, every_s=0.03):
+                with SV.live(live_cb, every_s=0.03, on_record=self._live_record):
                     data, msgs = ST.run(model, partial_on_error=True)
                 if meshes:                                 # 0.7.1：齿轮啮合力补进轴承反力（对标 Adams 齿轮副）
                     from analysis.mbd.assembly import mesh_forces
@@ -1793,7 +1980,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             _drives, an = self.settings()
             model = copy.deepcopy(self.model_file)
             model["analysis"] = {**(model.get("analysis") or {}), **an}
-            for k in ("integrator", "rtol", "atol", "max_step_s"):      # 窗口里空着 = 用缺省
+            for k in ("integrator", "rtol", "atol", "max_step_s", "hht_alpha"):      # 窗口里空着 = 用缺省
                 if k not in an:
                     model["analysis"].pop(k, None)
             mbd_edition.gate(model)
@@ -1826,6 +2013,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         from freecad_addon.gui import mbd_viz
 
         self._live_end, self._live_latest, self._paused, self._stop = end, None, False, False
+        self._live_lock = threading.Lock()
+        self._live_t, self._live_cv, self._live_i0, self._live_drawn = [], {}, 0, 0
+        self._live_contacts, self._live_fmax, self.live_counts, self.live_contact_forces = {}, 0.0, [], []
         try:
             self._live_mover = mbd_viz.LiveMover(model, self.doc, self.resolved_traces(model)) if self.doc is not None else None
         except Exception:  # noqa: BLE001 — 拿不到零件就只显示进度
@@ -1838,6 +2028,48 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.live_label.setText(T("开始计算 …"))
         self.live_timer.start()
 
+    def _live_record(self, rec):
+        """算线程里（边算边画曲线、接触点，0.7.6 第十一节⑤，对标 Adams 1.17、2.2）：新记下的输出点换成曲线，存进缓冲"""
+        from analysis.mbd.dae import run as R
+
+        try:
+            part = R.live_series(rec, self._live_i0)
+            if part is None:
+                return
+            self._live_i0 = part["end"]
+            cv = ST.curves(part)
+        except Exception as exc:  # noqa: BLE001 — 边算边画出错不耽误计算
+            App.Console.PrintLog(f"问渠动力学：边算边画跳过一段：{exc}\n")
+            return
+        with self._live_lock:
+            self._live_t.extend(part["times_s"])
+            for name, (u, v) in cv.items():
+                self._live_cv.setdefault(name, (u, []))[1].extend(v)
+            for cid, c in (part.get("contacts") or {}).items():
+                pts = c.get("contact_points") or []
+                if pts:
+                    self._live_contacts[cid] = pts[-1]
+                    self._live_fmax = max([self._live_fmax] + [p[3] for fr in pts for p in fr])
+
+    def _live_curves(self):
+        """计算中：按当前选的曲线重画已算出的部分"""
+        lock = getattr(self, "_live_lock", None)
+        if lock is None or self.plot is None:
+            return
+        with lock:
+            n = len(self._live_t)
+            if n == self._live_drawn or n == 0:
+                return
+            names = [x for x in self.chosen_curves() if x in self._live_cv]
+            t = list(self._live_t)
+            cv = {k: (u, list(v[:n])) for k, (u, v) in self._live_cv.items() if k in names}
+            self._live_drawn = n
+        if not names:
+            return
+        self.cursors = draw_curves(self.figure, t, cv, names, [], [], n - 1)
+        self.plot.draw_idle()
+        self.live_counts.append(n)
+
     def _live_tick(self):
         got = self._live_latest
         if got is None:
@@ -1845,10 +2077,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         t, q = got
         if self._live_mover is not None:
             t0 = time.perf_counter()
+            lock = getattr(self, "_live_lock", None)
+            if lock is not None and self._live_contacts:
+                with lock:
+                    latest, fmax = dict(self._live_contacts), self._live_fmax
+                self._live_mover.set_contacts(latest, fmax)
+                self.live_contact_forces.append(sum(p[3] for pts in latest.values() for p in pts))
             self._live_mover.apply(q)
             self._follow_markers()
             # 画一帧的时间占界面线程太多会拖慢计算（两边抢 Python 的 GIL）：间隔取画一帧时间的 4 倍，至少 40 ms
             self.live_timer.setInterval(max(40, int(4000 * (time.perf_counter() - t0))))
+        self._live_curves()
         pct = 100.0 * t / self._live_end if self._live_end > 0 else 0.0
         state = T("（已暂停）") if self._paused else ""
         self.live_label.setText(f"t = {t:.4g} s / {self._live_end:g} s ({min(pct, 100):.0f}%){state}")
@@ -1891,7 +2130,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.verdict.setText("\n".join(ST.verdict(self.data)))
         self.derived = {}
         self._fill_curves()
+        self._apply_page()
         self._record_run()
+        for w in self.windows:
+            w.refresh()
         self.follow.blockSignals(True)
         self.follow.clear()
         self.follow.addItem(T("不跟随"), None)
@@ -1899,7 +2141,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.follow.addItem(b.get("name") or b["id"], b["id"])
         self.follow.blockSignals(False)
         lin = self.data.get("linear")
+        self.stop_mode()
         self.modes.setVisible(bool(lin))
+        self.mode_box.setVisible(bool(lin) and self.doc is not None)
         if lin:
             self.modes.setRowCount(len(lin["modes"]))
             for i, m in enumerate(lin["modes"]):
@@ -2162,42 +2406,106 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         names = self.chosen_curves()
         if not names:
             return
-        cv = self.all_curves()
-        cur_n = self.runs[-1]["n"] if self.runs else None
-        others = [r for r in self.compared_runs() if r["n"] != cur_n]
-        units = []
-        for n in names:
-            if cv[n][0] not in units:
-                units.append(cv[n][0])
-        self.figure.clear()
-        self.cursors = []
-        t = self.times()
-        axes = self.figure.subplots(len(units), 1, sharex=True, squeeze=False)[:, 0]
-        for ax, u in zip(axes, units, strict=True):
-            mine = [n for n in names if cv[n][0] == u]
-            for n in mine:
-                lab = T(n) if not others else T("{} · {}").format(T(self.runs[-1]["name"]), T(n))
-                ax.plot(t, cv[n][1], label=lab)
-                for r in others:                            # 历次结果叠画（虚线），对标 Adams 3.9
-                    if n in r["curves"]:
-                        ax.plot(r["times_s"], r["curves"][n][1], ls="--", label=T("{} · {}").format(T(r["name"]), T(n)))
-            ax.set_ylabel(u)
-            ax.grid(True, alpha=0.3)
-            ax.ticklabel_format(axis="y", useOffset=False)   # 常值曲线不要“1e-11+1.666”这种偏移刻度
-            ys = [y for n in mine for y in cv[n][1] if math.isfinite(y)]
-            if ys:
-                lo, hi = min(ys), max(ys)
-                mid = 0.5 * (lo + hi)
-                if hi - lo <= 1e-6 * max(abs(mid), 1e-12) and not others:    # 几乎是常数：上下留 2 %，刻度读得出数
-                    pad = max(0.02 * abs(mid), 1e-9)
-                    ax.set_ylim(mid - pad, mid + pad)
-            if len(mine) > 1 or others:
-                ax.legend(fontsize=7, loc="best")
-            k = self.slider.value() if self.animator is not None else 0
-            self.cursors.append(ax.axvline(t[min(k, len(t) - 1)], color="#c0392b", lw=1))
-        axes[-1].set_xlabel("t / s")
-        self.plot.setMinimumHeight(220 * len(units))
+        k = self.slider.value() if self.animator is not None else 0
+        self.cursors = draw_curves(self.figure, self.times(), self.all_curves(), names, self.runs, self.compared_runs(), k)
+        self.plot.setMinimumHeight(220 * max(1, len(self.figure.axes)))
         self.plot.draw_idle()
+
+    # ---- 曲线多页、多窗口（0.7.6 第十一节④，对标 Adams 3.7）
+    def _selection_changed(self):
+        """下拉框、勾选变了：记进当前页，存进文档，重画"""
+        if not getattr(self, "_paging", False) and self.pages:
+            self.pages[self.page]["curves"] = self.chosen_curves()
+            self._save_pages()
+        self._draw()
+
+    def new_page(self, name=None) -> int:
+        """加一页（标签页），各页各选曲线；返回新页序号"""
+        self.pages.append({"name": name or T("页 {}").format(len(self.pages) + 1), "curves": []})
+        self.page_bar.addTab(self.pages[-1]["name"])
+        self.page_bar.setCurrentIndex(len(self.pages) - 1)
+        self._save_pages()
+        return len(self.pages) - 1
+
+    def switch_page(self, i) -> None:
+        if not 0 <= i < len(self.pages):
+            return
+        self.page = i
+        if self.page_bar.currentIndex() != i:
+            self.page_bar.blockSignals(True)
+            self.page_bar.setCurrentIndex(i)
+            self.page_bar.blockSignals(False)
+        self._apply_page()
+        self._draw()
+
+    def _apply_page(self):
+        """当前页存的曲线 → 下拉框（第一条）+ 勾选（其余）；结果里没有的曲线跳过"""
+        cv = self.all_curves()
+        names = [n for n in self.pages[self.page]["curves"] if n in cv] if self.pages else []
+        self._paging = True
+        try:
+            if names:                                   # 空页（新页、头一次算）：下拉框留着当前那条
+                self.curve.blockSignals(True)
+                self.curve.setCurrentIndex(self.curve.findData(names[0]))
+                self.curve.blockSignals(False)
+            self.curve_more.blockSignals(True)
+            for i in range(self.curve_more.count()):
+                it = self.curve_more.item(i)
+                it.setCheckState(QtCore.Qt.Checked if it.data(QtCore.Qt.UserRole) in names[1:] else QtCore.Qt.Unchecked)
+            self.curve_more.blockSignals(False)
+            if self.pages and not names and self.curve.currentData():
+                self.pages[self.page]["curves"] = self.chosen_curves()
+        finally:
+            self._paging = False
+
+    def new_window(self, curves=None):
+        """再开一个曲线窗口（独立的顶层窗口，自己选曲线，竖线跟动画走）"""
+        w = CurveWindow(self, list(curves) if curves is not None else self.chosen_curves(), len(self.windows) + 1)
+        self.windows.append(w)
+        w.show()
+        self._save_pages()
+        return w
+
+    def _window_closed(self, w):
+        if w in self.windows and not getattr(self, "_closing", False):
+            self.windows.remove(w)
+            self._save_pages()
+
+    def _save_pages(self):
+        if self.study is None:
+            return
+        from freecad_addon.fc import mbd_doc as MD
+
+        try:
+            MD.save_curve_pages(self.study, self.pages, [w.curves() for w in self.windows])
+        except Exception as exc:  # noqa: BLE001 — 存不进不耽误看曲线
+            App.Console.PrintWarning(f"问渠动力学：曲线页没存进文档：{exc}\n")
+
+    def _restore_pages(self):
+        """打开文档：读回曲线页和窗口（结果在的时候窗口才开）"""
+        from freecad_addon.fc import mbd_doc as MD
+
+        for w in list(self.windows):
+            self._closing = True
+            w.close()
+            self._closing = False
+        self.windows = []
+        pages, wins = MD.curve_pages(self.study) if self.study is not None else ([], [])
+        self.pages = pages or [{"name": T("页 1"), "curves": []}]
+        self.page = 0
+        self.page_bar.blockSignals(True)
+        while self.page_bar.count():
+            self.page_bar.removeTab(0)
+        for pg in self.pages:
+            self.page_bar.addTab(pg["name"])
+        self.page_bar.setCurrentIndex(0)
+        self.page_bar.blockSignals(False)
+        if self.all_curves():
+            self._apply_page()
+            for c in wins:
+                w = CurveWindow(self, c, len(self.windows) + 1)
+                self.windows.append(w)
+                w.show()
 
     # ---- 历次结果（对标 Adams 3.9）
     def _run_settings(self) -> dict:
@@ -2297,6 +2605,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.drop_run(n)
 
     def _move_cursor(self, t):
+        for w in self.windows:
+            w.move_cursor(t)
         for c in self.cursors:
             c.set_xdata([t, t])
         if self.cursors and self.plot is not None:
@@ -2494,7 +2804,62 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.force_show.apply(self.slider.value())
         return self.force_show is not None
 
+    # ------------------------------------------------------------ 振型动画（0.7.6 第十一节③，对标 Adams 2.5）
+    def mode_scale(self) -> float:
+        try:
+            a = float(self.mode_amp.text())
+        except ValueError as exc:
+            raise ValueError(T("振型幅值要是数字")) from exc
+        if not a > 0:
+            raise ValueError(T("振型幅值要大于 0"))
+        return a
+
+    def play_mode(self, i) -> bool:
+        """点线性化结果的第 i 阶：零件在工作点附近按该阶振型来回摆（幅值 × sin），直到点“停止”或换一阶"""
+        lin = (self.data or {}).get("linear")
+        if not lin or self.animator is None or not 0 <= i < len(lin["modes"]):
+            return False
+        try:
+            self.mode_scale()
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return False
+        if self.timer.isActive():
+            self.toggle_play()
+        self.mode_index, self.mode_phase = i, 0.0
+        m = lin["modes"][i]
+        self.status.setText(T("振型动画：第 {} 阶，{:.4g} Hz").format(i + 1, m["frequency_hz"]))
+        self.mode_timer.start(40)
+        return True
+
+    def show_mode(self, i, phase) -> None:
+        """第 i 阶振型摆到相位 phase（rad）的位置：工作点 + 幅值·sin(phase)·振型"""
+        m = self.data["linear"]["modes"][i]
+        self.animator.apply_mode(m["shape"], self.mode_scale() * math.sin(phase))
+        if self.doc is not None:
+            self.doc.recompute()
+
+    def _mode_tick(self):
+        if self.mode_index is None or self.animator is None:
+            self.mode_timer.stop()
+            return
+        self.mode_phase = (self.mode_phase + 2 * math.pi / 40) % (2 * math.pi)
+        try:
+            self.show_mode(self.mode_index, self.mode_phase)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            self.stop_mode()
+
+    def stop_mode(self):
+        """停下振型动画，零件回到工作点"""
+        if self.mode_timer.isActive():
+            self.mode_timer.stop()
+        if self.mode_index is not None and self.animator is not None:
+            self.animator.apply_mode({}, 0.0)
+        self.mode_index = None
+
     def restore(self):
+        self.stop_mode()
         if self.timer.isActive():
             self.toggle_play()
         if self.force_show is not None:
@@ -2575,6 +2940,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 self._hidden.append(o)
 
     def closeEvent(self, ev):
+        self._closing = True                               # 面板关了，窗口跟着关，但文档里记着（重开还原）
+        for w in list(self.windows):
+            w.close()
+        self._closing = False
         self.restore()
         if self._observer is not None:
             App.removeDocumentObserver(self._observer)

@@ -80,6 +80,7 @@ class StudyProxy:
         _add(obj, "App::PropertyFloat", "RelTol", "相对误差 rtol（0 = 缺省）", 0.0)
         _add(obj, "App::PropertyFloat", "AbsTol", "绝对误差 atol（0 = 缺省）", 0.0)
         _add(obj, "App::PropertyFloat", "MaxStep", "最大步长 s（0 = 不限，ADR-0171）", 0.0)
+        _add(obj, "App::PropertyString", "HhtAlpha", "HHT 的 α（−1/3 ~ 0；空 = 缺省 −0.1，ADR-0098）", "")
         _add(obj, "App::PropertyString", "GravityDirection", "重力方向：-z -y +y -x +x +z none", "-z")
         _add(obj, "App::PropertyFloat", "Gravity", "重力大小 m/s²", 9.80665)
         _add(obj, "App::PropertyString", "Drives", "驱动（JSON 列表：joint、kind、value）", "[]", hidden=True)
@@ -92,6 +93,7 @@ class StudyProxy:
         _add(obj, "App::PropertyString", "Traces", "轨迹线（JSON）", "[]", hidden=True)
         # 导入的曲线（0.7.6，对标 Adams 1.16 样条 / 数据表）：mbd-model/1 的 splines 条目，函数里写 SPLINE(id, x)
         _add(obj, "App::PropertyString", "Curves", "导入的曲线（JSON：mbd-model/1 的 splines）", "[]", hidden=True)
+        _add(obj, "App::PropertyString", "CurvePages", "曲线页和曲线窗口（JSON：pages、windows，对标 Adams 3.7）", "{}", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -711,6 +713,8 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None, 
     study.RelTol = float(analysis.get("rtol", 0.0))
     study.AbsTol = float(analysis.get("atol", 0.0))
     study.MaxStep = float(analysis.get("max_step_s", 0.0))
+    if hasattr(study, "HhtAlpha"):
+        study.HhtAlpha = f"{analysis['hht_alpha']:g}" if "hht_alpha" in analysis else ""
     study.GravityDirection, study.Gravity = gravity_dir, float(gravity)
     study.Drives = json.dumps(drives, ensure_ascii=False)
     if couplers is not None:
@@ -831,9 +835,27 @@ def remove_curve(study, cid) -> bool:
     return len(keep) != len(cs)
 
 
+def curve_pages(study):
+    """曲线页 [{name, curves}] 和开着的曲线窗口 [[曲线名…]]（0.7.6 第十一节④）；旧文档没有这一项 → ([], [])"""
+    if study is None or not hasattr(study, "CurvePages"):
+        return [], []
+    d = _js(study, "CurvePages", {}) or {}
+    pages = [{"name": str(p.get("name") or ""), "curves": [str(c) for c in p.get("curves", [])]}
+             for p in d.get("pages", []) if isinstance(p, dict)]
+    wins = [[str(c) for c in w] for w in d.get("windows", []) if isinstance(w, list)]
+    return pages, wins
+
+
+def save_curve_pages(study, pages, windows) -> None:
+    if not hasattr(study, "CurvePages"):
+        _add(study, "App::PropertyString", "CurvePages", "曲线页和曲线窗口（JSON：pages、windows，对标 Adams 3.7）", "{}", hidden=True)
+    study.CurvePages = json.dumps({"pages": pages, "windows": windows}, ensure_ascii=False)
+
+
 def settings(study) -> dict:
     return {"analysis_type": study.AnalysisType, "end_time_s": study.EndTime, "output_steps": study.OutputSteps,
             "integrator": study.Integrator, "rtol": study.RelTol, "atol": study.AbsTol, "max_step_s": study.MaxStep,
+            "hht_alpha": float(study.HhtAlpha) if getattr(study, "HhtAlpha", "") else None,
             "gravity_dir": study.GravityDirection, "gravity_m_s2": study.Gravity,
             "drives": _js(study, "Drives", []), "couplers": _js(study, "Couplers", {}),
             "frictions": _js(study, "Frictions", {})}
