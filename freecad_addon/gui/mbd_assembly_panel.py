@@ -669,6 +669,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.build_btn.setEnabled(False)
         self._watch(doc)
         ok = self.refresh_model()
+        self.sync_tree()
         if ok and self.study is not None:
             self._load_settings()
         self.runs = MD.load_runs(self.study) if self.study is not None else []
@@ -767,6 +768,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                     self._poke(obj)
 
                 def slotChangedObject(self, obj, prop):
+                    if prop == "Activated" and getattr(obj, "Document", None) is panel.doc:     # 关节在树里停用 / 启用（0.7.6 第十一节⑥）
+                        QtCore.QTimer.singleShot(0, panel._joint_toggled)
                     if prop in ("Label", "Active", "Stiffness", "Damping", "FreeLength", "Preload", "Magnitude",
                                 "Direction", "Group", "ElementId", "Friction", "Exponent", "Penetration", "Local", "Part"):
                         self._poke(obj)
@@ -1045,6 +1048,28 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return False
         self.build_btn.setEnabled(False)
         return self.refresh_model()
+
+    def _joint_toggled(self):
+        if self.assembly is not None and self.model_file is None and not self.busy:
+            self.refresh_model()
+            self.sync_tree()
+
+    def sync_tree(self) -> bool:
+        """模型树“问渠动力学”组里的零件、运动副对上装配体（0.7.6 第十一节⑥，对标 Adams 模型树 1.19）"""
+        from freecad_addon.fc import mbd_doc as MD
+        from freecad_addon.fc import mbd_tree as MT
+
+        if self.assembly is None:
+            return False
+        try:
+            self.study = MD.get_study(self.assembly)
+            parts, joints = MT.assembly_parts_and_joints(self.assembly)
+            MT.sync(self.study, parts, joints)
+            MT.watch_selection()
+        except Exception as exc:  # noqa: BLE001 — 树没对上不耽误计算
+            App.Console.PrintWarning(f"问渠动力学：模型树没更新：{exc}\n")
+            return False
+        return True
 
     def refresh_model(self) -> bool:
         """装配体 → 模型（检查材料、运动副），列出可加驱动的运动副"""
