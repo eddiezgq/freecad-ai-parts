@@ -405,6 +405,79 @@ def _force_elements(sysm, rec):
     return out
 
 
+BEAM_STATIONS = 11
+
+
+def _fiber(sec):
+    """截面到中性轴最远距离（m）：矩形 (c_y, c_z) = (b/2, h/2)；圆、圆管返回半径（合成弯矩用）"""
+    if sec["kind"] == "rect":
+        return ("rect", sec["b"] / 2000, sec["h"] / 2000)
+    return ("round", sec["d"] / 2000, sec["d"] / 2000)
+
+
+def _beam_results(sysm, rec):
+    """梁沿长度的内力和应力（ADR-0221，对标 Adams 3.6 梁应力云图）。
+    做法同 _force_elements：只留这一根梁、重力置零，调同一个 body_wrenches 得到梁作用在 j 端零件上的力 F、对 Pⱼ 的力矩 T；
+    截面 X 处的内力矩 M(X) = T + (Pⱼ − X) × F，轴力 N = −F·x（拉为正）。分量沿梁坐标系（i 构件系里的 x 沿梁、y、z 截面主轴）。
+    应力 σ = |N|/A + |M_y|·c_z/I_y + |M_z|·c_y/I_z（矩形角点）或 |N|/A + √(M_y² + M_z²)·r/I（圆、圆管）"""
+    beams = [f for kind, f in sysm.forces if kind == "beam"]
+    if not beams:
+        return {}
+    out = {}
+    saved_f, saved_g = sysm.forces, sysm.g
+    s_list = np.linspace(0.0, 1.0, BEAM_STATIONS)
+    try:
+        sysm.g = np.zeros(3)
+        for f in beams:
+            sysm.forces = [("beam", f)]
+            i, j = f["i"], f["j"]
+            N, Mb, Mt, sig = [], [], [], []
+            fib = _fiber(f["section"]) if f.get("section") else None
+            for q, qd, t in zip(rec.q, rec.qd, rec.t, strict=True):
+                q, qd = np.asarray(q), np.asarray(qd)
+                Fb, Nb = sysm.body_wrenches(q, qd, t)
+                Pi = sysm._pv(q, qd, i, f["s_i"])[0]
+                Pj = sysm._pv(q, qd, j, f["s_j"])[0]
+                b = j if j >= 0 else i
+                sign = 1.0 if j >= 0 else -1.0                 # j 是地面：用 i 端零件受的力，反号就是梁给 j 端的（求解器把力加在 Pⱼ）
+                r = sysm.rp(q, b)[0]
+                F = sign * Fb[b]
+                T = sign * (Nb[b] - np.cross(Pj - r, Fb[b]))
+                Ai = np.eye(3) if i < 0 else A_of(sysm.rp(q, i)[1])
+                B = Ai @ f["Bm"]
+                n_row, mb_row, mt_row, s_row = [], [], [], []
+                for s in s_list:
+                    X = Pi + s * (Pj - Pi)
+                    M = T + np.cross(Pj - X, F)
+                    nx, my, mz, mx = -float(F @ B[:, 0]), float(M @ B[:, 1]), float(M @ B[:, 2]), float(M @ B[:, 0])
+                    n_row.append(nx)
+                    mb_row.append(math.hypot(my, mz))
+                    mt_row.append(mx)
+                    if fib is not None:
+                        if fib[0] == "rect":
+                            sv = abs(nx) / f["A"] + abs(my) * fib[2] / f["Iy"] + abs(mz) * fib[1] / f["Iz"]
+                        else:
+                            sv = abs(nx) / f["A"] + math.hypot(my, mz) * fib[1] / f["Iy"]
+                        s_row.append(sv / 1e6)
+                N.append(n_row)
+                Mb.append(mb_row)
+                Mt.append(mt_row)
+                if fib is not None:
+                    sig.append(s_row)
+            res = {"stations": s_list.tolist(), "length_mm": float(np.linalg.norm(f["d0"])) * 1000, "axial_n": N,
+                   "bending_n_m": Mb, "torsion_n_m": Mt,
+                   "note": "沿梁从端点 i（0）到端点 j（1）；轴力拉为正；弯矩是两个截面主轴方向的合成"}
+            if fib is not None:
+                arr = np.asarray(sig)
+                k, m = np.unravel_index(int(np.argmax(arr)), arr.shape)
+                res.update({"stress_mpa": sig, "max_stress_mpa": float(arr[k, m]), "max_time_s": float(rec.t[k]),
+                            "max_station": float(s_list[m])})
+            out[f["id"]] = res
+    finally:
+        sysm.forces, sysm.g = saved_f, saved_g
+    return out
+
+
 PID_KD_RATIO = 2.0       # K_d·Δt/J 超过它：增益可能按错的单位填了（线索第 45 条）
 
 
@@ -733,6 +806,11 @@ def run_model(model: dict, base_dir=None, partial_on_error=False):
                 joints[jid]["indeterminate"] = dirs
             messages += _indeterminate_txt(sysm, ind, info.get("redundant", []))
     fe = _force_elements(sysm, rec)
+    beams = _beam_results(sysm, rec)
+    for bid, b in beams.items():
+        if "max_stress_mpa" in b:
+            messages.append("梁 {} 最大正应力 {:.4g} MPa（t = {:.4g} s，离端点 i {:.4g} mm）".format(
+                bid, b["max_stress_mpa"], b["max_time_s"], b["max_station"] * b["length_mm"]))
     rigid_pairs = {frozenset((j["i"], j["j"])) for j in sysm.joints.values()}
     both = [f["id"] for kind, f in sysm.forces if kind in ("bushing", "beam", "field") and frozenset((f["i"], f["j"])) in rigid_pairs]
     if both:
@@ -795,7 +873,7 @@ def run_model(model: dict, base_dir=None, partial_on_error=False):
     data = {"model": model["name"], "analysis": typ, "dof": info["dof"], "redundant_constraints": info.get("redundant", []),
             "times_s": rec.t, "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs, "measures": meas,
             "contacts": cont, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm),
-            "force_elements": fe, "self_stress": stress or [],
+            "force_elements": fe, "beams": beams, "self_stress": stress or [],
             "verification": verification,
             "solver": {k: info[k] for k in ("rhs", "segments", "repartitions", "steps", "rejected", "jacobians", "newton",
                                                        "newton_fail", "error_fail", "h_min", "h_max", "max_step_s")

@@ -6225,5 +6225,7 @@
 "零力位置 x y z（mm）θx θy θz（°）": "Zero-force position x y z (mm) θx θy θz (°)",
 "零力位置": "Zero-force position",
 "面积 {:.6g} mm²，Iyy {:.6g} mm⁴，Izz {:.6g} mm⁴，扭转常数 J {:.6g} mm⁴": "Area {:.6g} mm², Iyy {:.6g} mm⁴, Izz {:.6g} mm⁴, torsion constant J {:.6g} mm⁴",
-"预载 Fx Fy Fz（N）Tx Ty Tz（N·m）": "Preload Fx Fy Fz (N) Tx Ty Tz (N·m)"
+"预载 Fx Fy Fz（N）Tx Ty Tz（N·m）": "Preload Fx Fy Fz (N) Tx Ty Tz (N·m)",
+"梁 {} 最大正应力 {:.4g} MPa（t = {:.4g} s，离端点 i {:.4g} mm）": "Beam {} maximum normal stress {:.4g} MPa (t = {:.4g} s, {:.4g} mm from end i)",
+"沿梁从端点 i（0）到端点 j（1）；轴力拉为正；弯矩是两个截面主轴方向的合成": "Along the beam from end i (0) to end j (1); axial force positive in tension; bending moment is the resultant about the two section principal axes"
 }
