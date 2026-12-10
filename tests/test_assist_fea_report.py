@@ -165,7 +165,7 @@ def test_report_refuses_mismatched_or_failed_result(tmp_path):
 
 GOOD = {"paragraphs": [
     "在花键段加载后，避开约束面的最大 von Mises 应力为 {{s1.vm_max_mpa}}，出现在轴肩过渡处；最大位移为 {{s1.u_max_mm}}。",
-    ("三层网格下该处应力依次为 {{s1.conv2.level0}}、{{s1.conv2.level1}}、{{s1.conv2.level2}}，随加密持续增大，"
+    ("各层网格下该处应力依次为 {{s1.conv2.level0}}、{{s1.conv2.level1}}、{{s1.conv2.level2}}，随加密持续增大，"
      "网格收敛核查不通过，疑似应力奇异点，因此程序没有给出安全系数。")],
     "suggestions": ["核对图纸上轴肩处是否有过渡圆角；如有，在模型中补上后重算。",
                     "若该处确为尖角，评定时避开奇异点，或改用名义应力法并由工程师判断。"]}
