@@ -468,8 +468,11 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                    "螺栓预紧怎么处理：把螺栓作为实体加进来，还是简化（例如螺栓孔处固定、或按等效压力加在螺栓头支承面）？")
             continue
         k = it.get("part")
+        owners = {q for q, x in by_part.items() for f in it.get("features") or [] if f in x["ids"]}
+        if k is None and typ != "gravity" and len(owners) == 1:
+            k = owners.pop()                      # 特征编号全局唯一：AI 漏写零件序号时，由所选特征定（不是猜）
         if (typ != "gravity" or k is not None) and k not in by_part:
-            reject(i, typ, f"零件序号 {k} 不存在")
+            reject(i, typ, f"零件序号 {k} 不存在", f"“{it['quote']}”作用在哪个零件的哪个面上？")
             continue
         fids = it.get("features") or []
         feats = []

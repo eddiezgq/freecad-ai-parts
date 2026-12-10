@@ -340,3 +340,16 @@ def test_recorded_drafts_raise_no_false_flags():
         assert r["flags"] == [], (sid, r["flags"])
     if not n:
         pytest.skip("没有录制")
+
+
+def test_missing_part_number_is_taken_from_the_features(parts):
+    """真实录制（fea-draft/3）里 AI 漏写了一项的零件序号：特征编号全局唯一，按特征定；特征也对不上时拒绝并追问"""
+    p = copy.deepcopy(GOOD["S2-LS101-shaft"])
+    for x in p["items"]:
+        if x["type"] == "cyl_support":
+            x.pop("part")
+    r = _run("S2-LS101-shaft", p, parts)
+    assert D.score(r, SAMPLES["S2-LS101-shaft"]["answer"])["errors"] == 0 and not r["rejected"]
+    p["items"][0]["features"] = ["F99"]
+    r = _run("S2-LS101-shaft", p, parts)
+    assert r["rejected"] and any(p["items"][0]["quote"] in q for q in r["questions"])
