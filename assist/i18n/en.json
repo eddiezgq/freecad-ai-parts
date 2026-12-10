@@ -6091,5 +6091,8 @@
 "问渠动力学：边算边画跳过一段：{}\n": "WenQuest MBD: skipped a piece of the live plot: {}\n",
 "参加计算（运动副：不勾 = 停用这个关节）": "Included in the analysis (joints: untick to deactivate this joint)",
 "指向装配体里的零件或关节": "Points to a part or joint in the assembly",
-"问渠动力学：模型树没更新：{}\n": "WenQuest MBD: the model tree was not updated: {}\n"
+"问渠动力学：模型树没更新：{}\n": "WenQuest MBD: the model tree was not updated: {}\n",
+"{}dialect.g_rename 要一一对应：一个号只换成一个号、换成的号不能又是要换的号（ADR-0213）": "{}dialect.g_rename must be one-to-one: each number is renamed to exactly one number, and a target number must not itself be renamed (ADR-0213)",
+"{}程序里已经有 G{}，再把别的代码换成它回读就分不清了（dialect.g_rename，ADR-0213）": "{}the program already contains G{}; renaming another code to it would make read-back ambiguous (dialect.g_rename, ADR-0213)",
+"回读：": "Read-back: "
 }
