@@ -1,4 +1,4 @@
-# ADR-0211：马扎克加工中心 EIA/ISO 后处理（MAZATROL SmoothEz / SmoothG / MATRIX，M 系列）
+# ADR-0211：马扎克 EIA/ISO 后处理（MAZATROL SmoothEz / SmoothG / MATRIX，加工中心 M 系列、车床 T 系列）
 
 - 状态：已接受（2026-12-09；项目负责人 12-09“你自己找”，此前“别依赖哪些资料，网上到处都是，自己找就是了”）
 - 日期：2026-12-09
@@ -28,7 +28,7 @@
      但要同步攻丝选购件（没有报警 952）。与参数、选购件都无关的写法：**G95 下 G84 F螺距**（非同步每转进给 = 螺距，同步 F = 螺距）——
      `tap` = `["G95", "G98 G84 X{x} Y{y} Z{z} R{r} F{p} S{s}", "G80", "G94"]`，与三菱、凯恩帝同法（ADR-0143）。不写 M29。
    - 钻孔：FANUC 写法缺省把钻孔展开成直线段，不用固定循环；马扎克 G81 是“点钻”、格式里没有 F（14-5-12），**不开** `cycles.drill`。
-4. 车床（T 系列，QT-Ez）另起一条：要核 4 位 T 代码、G50 限速、复合循环两段 / 单段写法，用 Fusion 640T 手册（C734PBT018E）与 MATRIX T 系列对照后再做。
+4. **车床配置 `mazak-smooth-lathe`**（同一本手册的 T 系列列，同一个 PR）：前提参数 F162 bit 4 = 0（4 位 T 代码 T0101，11-2）；G50 S 限速（10-3）、G96 / G97、G99；G32 车螺纹 F = 导程（6-13-1）；复合循环 G71 / G76 是马扎克单段写法（3-5 例 `G71 P Q I K D F`，地址与 FANUC 不同），没逐个核对，`turn_cycles: none` 出直线段；车铣（G12.1、G07.1、动力刀）不收。标准题 `test_mazak_lathe_release`（CAM-389）。
 
 ## 理由
 
@@ -37,5 +37,5 @@
 
 ## 影响
 
-- `analysis/cam/posts/mazak-smooth-mill.json` 新增；内置后处理 13 → 14 份；对标清单 G2 改写；帮助中英；STATUS 卡点改写。
+- `analysis/cam/posts/mazak-smooth-mill.json`、`mazak-smooth-lathe.json` 新增；内置后处理 13 → 15 份；对标清单 G2 改写；帮助中英；STATUS 卡点改写。
 - 标准题 `tests/test_cam_post_mazak.py`：开槽、钻孔、攻丝能出、回读一致，代码都在手册 M 系列表里，数值都带小数点；倾斜面程序因 G68.2 不在表里不出；配置写明手册号与 SHA-256。

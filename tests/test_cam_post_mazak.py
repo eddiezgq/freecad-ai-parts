@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from analysis import cam
-from analysis.cam import postcfg, postproc
+from analysis.cam import machines, postcfg, postproc, rs274
 from tests import test_cam_post_q5 as Q5
 from tests import test_cam_tilt_c2 as TC
 from tests.verification import record_verdict
@@ -72,3 +74,39 @@ def test_mazak_config_cites_manual():
     assert not {"43.4", "43.5", "68", "68.2", "12.1", "07.1"} & set(d["codes"]["g"])
     assert {"84", "94", "95"} <= set(d["codes"]["g"]) and "29" not in d["codes"]["m"]
     assert d["tap"] == ["G95", "G98 G84 X{x} Y{y} Z{z} R{r} F{p} S{s}", "G80", "G94"]
+
+
+@pytest.mark.parametrize("cycles", [True, False])
+def test_mazak_lathe_release(cycles):
+    """车床（T 系列）：粗精车、切槽、车螺纹能出、回读一致；复合循环不用（马扎克单段写法地址不同、没核对），车螺纹 G32；
+    T0101（4 位，参数 F162 bit 4 = 0 为前提）、G50 S 限速；代码都在手册 T 系列表里，能带小数点的都带"""
+    c = postcfg.configs()["mazak-smooth-lathe"]
+    codes = c["dialect"]["codes"]
+    for p in cam.run({**Q5.TURN, "cycles": cycles, "post": "mazak-smooth-lathe"})["data"]["programs"]:
+        assert p["release"] is not None, [x["text"] for x in p["checks"] if x["level"] == "error"]
+        t = p["release"]["text"]
+        body = _body(t)
+        gs = {postcfg._code_norm(g) for g in re.findall(r"\bG(\d+(?:\.\d)?)", body)}
+        ms = {postcfg._code_norm(m) for m in re.findall(r"\bM(\d+)", body)}
+        assert gs <= {postcfg._code_norm(g) for g in codes["g"]} and ms <= {postcfg._code_norm(m) for m in codes["m"]}
+        assert not re.search(r"\bG7[0-6]\b", body) and "T0101" in t and "G50 S" in t
+        assert not re.findall(rf"\b[{_DEC}]-?\d+(?![\d.])", body)
+    record_verdict(("马扎克车床（EIA/ISO）：粗精车、切槽、车螺纹能出，复合循环不用，代码都在手册 T 系列表里，回读一致",
+                    "Mazak lathe (EIA/ISO): turning, grooving and threading programs output without multiple repetitive cycles; every code is in the T-series table; read-back matches"),
+                   "pass", "pass")
+
+
+def test_mazak_lathe_config_cites_manual():
+    c = postcfg.configs()["mazak-smooth-lathe"]
+    assert "H740PB0030E" in c["source"] and "F162" in c["source"] and c["kinds"] == ["lathe"] and c.get("verified") is not True
+    d = c["dialect"]
+    assert d["turn_cycles"] == "none" and {s["item"] for s in d["sources"]} == {"codes", "turn_cycles"}
+    assert not {"12.1", "13.1", "07.1", "43.4", "68.5"} & set(d["codes"]["g"]) and {"32", "50", "96", "99"} <= set(d["codes"]["g"])
+
+
+@pytest.mark.skipif(rs274.find() is None, reason="没有 rs274")
+def test_mazak_lathe_matches_rs274():
+    for p in cam.run({**Q5.TURN, "cycles": False, "post": "mazak-smooth-lathe"})["data"]["programs"]:
+        text = postproc.to_fanuc(p["release"]["text"], "mazak-smooth-lathe", True)
+        res = rs274.compare(text, True, machines.get("EX-LATHE"), own_text=p["gcode"])
+        assert res["ok"], res
