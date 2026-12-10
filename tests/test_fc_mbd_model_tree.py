@@ -60,7 +60,7 @@ def test_ui_model_tree_parts_and_joints(gui, tmp_path):  # noqa: F811
         assert rd.Target in Gui.Selection.getSelection()                      # 点树里那一项，选中它指的关节
         assert panel.check_model(show=False)["dof"] == 1
         rd.Active = False                                                     # 树里停用
-        assert rd.Target.Activated is False
+        assert MT.joint_active(rd.Target) is False
         _pump(gui, lambda: not any(j["id"] == "RD" for j in panel.model["joints"]))
         assert panel.check_model(show=False)["dof"] == 3
         rd.Active = True

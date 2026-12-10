@@ -768,7 +768,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                     self._poke(obj)
 
                 def slotChangedObject(self, obj, prop):
-                    if prop == "Activated" and getattr(obj, "Document", None) is panel.doc:     # 关节在树里停用 / 启用（0.7.6 第十一节⑥）
+                    if prop in ("Activated", "Suppressed") and getattr(obj, "Document", None) is panel.doc:     # 关节在树里停用 / 启用（0.7.6 第十一节⑥）
                         QtCore.QTimer.singleShot(0, panel._joint_toggled)
                     if prop in ("Label", "Active", "Stiffness", "Damping", "FreeLength", "Preload", "Magnitude",
                                 "Direction", "Group", "ElementId", "Friction", "Exponent", "Penetration", "Local", "Part"):
