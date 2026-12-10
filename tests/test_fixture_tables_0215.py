@@ -94,6 +94,8 @@ def test_used_kinds_match_current_search_groups():
     from engine.fixture import assemble as A
     can = {}
     for e in KF["entries"]:
+        if e.get("when_param") == "stop_screw_thread":
+            continue                                   # 可调挡块的覆盖行下面另查
         for f in e["faces"]:
             can.setdefault(e["kind"], set()).update(f["can"])
     role = {**dict.fromkeys(A.RIGID, "support"), **dict.fromkeys(A.PAD, "support"),
@@ -101,10 +103,15 @@ def test_used_kinds_match_current_search_groups():
             **dict.fromkeys(A.CLAMPS, "clamp"), **dict.fromkeys(A.WORK, "aux_support")}
     groups = {k: {v} for k, v in role.items()}
     assert can == groups
+    # 可调挡块：顶丝端头能定位，也能侧压（ADR-0215 G3），推力水平
+    adj = next(e for e in KF["entries"] if e.get("when_param") == "stop_screw_thread")
+    assert [set(f["can"]) for f in adj["faces"]] == [{"locate", "clamp"}]
     down = [0, 0, -1]
     for e in KF["entries"]:
         for f in e["faces"]:
-            if "clamp" in f["can"]:
+            if "clamp" in f["can"] and f["at"] == "screw_tip":          # 顶丝端头侧压：推力水平
+                assert f["normals"] and all(n[2] == 0 for n in f["normals"]), e["kind"]
+            elif "clamp" in f["can"]:
                 assert f["normals"] == [down], e["kind"]
     stack = {e["kind"] for e in KF["entries"] if e["stack"]}
     assert stack == set(A.RIGID)
