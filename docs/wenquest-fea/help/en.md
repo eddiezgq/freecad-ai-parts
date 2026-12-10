@@ -126,6 +126,8 @@ Wording and evaluation (ADR-0208):
 
 Contact (ADR-0208): when a curved face (sphere, cylinder) presses on a plane, the Hertz contact radius is estimated and compared with the element size at the contact (at least 3 elements across). If the mesh is too coarse the verdict is **unknown** — forces and displacements are usable, contact stresses are not — and the run is repeated once with the mesh near the contact refined to 1/5 of the contact radius; a peak contact pressure above yield is flagged as local yielding.
 
+Note: with CalculiX 2.22 (shipped with FreeCAD and with the WenQuest CAD v0.19 installer), surface-to-surface contact forces do not balance (action and reaction differ), so the reaction-balance check fails for contact analyses. Use CalculiX 2.21 for contact; see docs/wenquest-fea/调查-CalculiX-2.22-接触.md.
+
 Temperatures and supports:
 
 - With a temperature load (or a thermo-mechanical run) the part temperature is compared with the material's melting point and the upper temperature its properties are valid for: at or above melting the run is **refused**; above the valid range it is **unknown** and no safety factor is given (properties are room-temperature values; strength loss and creep at high temperature are not included); a material without these two properties in the library is also **unknown** — nothing is guessed.
