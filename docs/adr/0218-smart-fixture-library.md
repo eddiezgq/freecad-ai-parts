@@ -200,3 +200,17 @@ Eddie 12-10 定了方向：
   - “放不下”的估算注明按 ADR-0207 的最小距离。
   - 偏差写清。
 - **测试**：`tests/test_fixture_gap_0218.py`，4 条。
+
+### S2a 格式（2026-12-10）
+
+- **元件**：`component.schema.json` 的 `status` 加 `design`，表示问渠自研设计件，未经实物验证。参数取值方式 `method` 加 `design`：设计值的 `source.doc` 写族表（`src-fap-fixture-families`），`note` 写规则号和理由。
+- **族表**：`schema/rules/fixture-families.{schema.json,json}`，照 ADR-0011 规则表的做法。第一个族是侧压器（顶丝式，`side_clamp_screw`），种类为挡块，按可调挡块那一行认。
+  - 参数怎么取：螺纹照底板；顶丝孔高度照缺口反推的需求；本体尺寸、顶丝长、材料按设计规则 R1–R4，每条带理由。
+  - 夹紧力：F = T / (0.16·P + 0.58·d2·μG + rT·μT)，即 VDI 2230 的拧紧力矩关系，把螺栓头支承面换成顶丝端头。输入的出处如下：
+    - 拧紧力矩 T：使用时人给，不给判不了；
+    - 螺距 P：ISO 261；
+    - 中径 d2：按 ISO 68-1 的公式算；
+    - 摩擦系数：按 VDI 2230 的 B 级（0.08–0.16），取对夹紧力不利的上端 0.16；
+    - 端头等效摩擦半径 rT：取 d/3，偏保守。
+  - 来源都写在族表的 `sources` 里：两项是二手来源转引 VDI 2230、ISO 261，一项是 ISO 68-1 的公开样页，均标明查询日期。
+- 测试：`tests/test_fixture_families_0218.py`。查族表的引用齐全，并查 `design` 状态、`design` 取值方式能通过格式、乱写的不能通过。
