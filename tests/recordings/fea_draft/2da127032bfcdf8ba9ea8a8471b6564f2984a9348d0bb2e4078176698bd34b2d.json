@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "2da127032bfcdf8ba9ea8a8471b6564f2984a9348d0bb2e4078176698bd34b2d",
+  "response": {
+    "id": "msg_011ChsAd9diRhyPJTCHe8wSr",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "210 N·m",
+            "unit": "N·m",
+            "value": 210
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+          "type": "torque"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø40 轴承位受径向力 1.2 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m；Ø40 轴承位受径向力 1.2 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE static",
+      "questions": []
+    }
+  }
+}

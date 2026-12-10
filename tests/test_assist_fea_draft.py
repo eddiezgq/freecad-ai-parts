@@ -182,7 +182,8 @@ def test_torque_axis_comes_from_the_feature(parts):
 def test_missing_magnitude_becomes_question_not_a_guess(parts):
     r = _run("S5-J2HSG-missing-load", GOOD["S5-J2HSG-missing-load"], parts)
     assert not [x for x in r["study"]["loads"] if x["type"] == "bearing_load"]
-    assert any("大小" in q for q in r["questions"])
+    # AI 自己问了“多大”，程序不再另起一条问大小（F9-3 追问归并）；问大小的追问一定在
+    assert any("大小" in q or "多大" in q for q in r["questions"])
     assert r["errors"]                                   # 没有载荷、没有分析步：草稿还不能算
 
 

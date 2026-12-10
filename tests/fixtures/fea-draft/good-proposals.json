@@ -1,0 +1,1691 @@
+{
+ "about": "S11–S34 的“正确提议”（一个正确的 AI 会给的工具输入），测试用它核对标注答案与特征清单一致、补充核对在正确起草上不误报",
+ "proposals": {
+  "S11-SH30-torque": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "45-QT",
+     "material_quote": "45 钢调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "z = 0 的端面固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø25 轴段上加扭矩 30 N·m",
+     "magnitude": {
+      "value": 30,
+      "unit": "N·m",
+      "quote": "扭矩 30 N·m"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S12-SHBRG-bearings-modal": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "40Cr-QT",
+     "material_quote": "40Cr 调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "cyl_support",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3"
+     ],
+     "quote": "两处 Ø30 轴承位只限制径向",
+     "dofs": [
+      "radial"
+     ]
+    },
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "Ø24 轴伸端面（z = 170）固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø40 轴段上加扭矩 120 N·m",
+     "magnitude": {
+      "value": 120,
+      "unit": "N·m",
+      "quote": "扭矩 120 N·m"
+     }
+    },
+    {
+     "type": "modal",
+     "quote": "另算前 6 阶固有频率",
+     "n_modes": {
+      "value": 6,
+      "quote": "前 6 阶固有频率"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S13-HOLLOW-two-pressures": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "45-QT",
+     "material_quote": "45 钢调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "-z 端面固定"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "+z 端面受均布压力 20 MPa",
+     "magnitude": {
+      "value": 20,
+      "unit": "MPa",
+      "quote": "压力 20 MPa"
+     }
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F2"
+     ],
+     "quote": "Ø30 内孔受内压 5 MPa",
+     "magnitude": {
+      "value": 5,
+      "unit": "MPa",
+      "quote": "内压 5 MPa"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S14-GEAR-radial-torque": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "40Cr-QT",
+     "material_quote": "40Cr 调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "cyl_support",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3"
+     ],
+     "quote": "两处 Ø35 轴承位只限制径向",
+     "dofs": [
+      "radial"
+     ]
+    },
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "z = 0 的端面固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+     "magnitude": {
+      "value": 4,
+      "unit": "kN",
+      "quote": "径向力 4 kN"
+     },
+     "direction": "+y",
+     "direction_quote": "方向 +y"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "Ø28 轴伸上加扭矩 85 N·m",
+     "magnitude": {
+      "value": 85,
+      "unit": "N·m",
+      "quote": "扭矩 85 N·m"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S15-PIN-radial": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "304",
+     "material_quote": "304 不锈钢"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3"
+     ],
+     "quote": "两端端面都固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+     "magnitude": {
+      "value": 1.5,
+      "unit": "kN",
+      "quote": "径向力 1.5 kN"
+     },
+     "direction": "-x",
+     "direction_quote": "方向 -x"
+    }
+   ],
+   "questions": []
+  },
+  "S16-SPLINE-torque-radial": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "20CrMnTi-CQ",
+     "material_quote": "20CrMnTi 渗碳淬火"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "Ø50 法兰的 -z 端面固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+     "magnitude": {
+      "value": 210,
+      "unit": "N·m",
+      "quote": "峰值扭矩 210 N·m"
+     }
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F2"
+     ],
+     "quote": "Ø40 轴承位受径向力 1.2 kN，方向 +x",
+     "magnitude": {
+      "value": 1.2,
+      "unit": "kN",
+      "quote": "径向力 1.2 kN"
+     },
+     "direction": "+x",
+     "direction_quote": "方向 +x"
+    }
+   ],
+   "questions": []
+  },
+  "S17-BLK-pin-load": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "底面（-z 面）固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+     "magnitude": {
+      "value": 3,
+      "unit": "kN",
+      "quote": "径向力 3 kN"
+     },
+     "direction": "+x",
+     "direction_quote": "方向 +x"
+    }
+   ],
+   "questions": []
+  },
+  "S18-COL-pressure-modal": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "HT200",
+     "material_quote": "HT200 灰铸铁"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "底面（-z 面）固定"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "顶面（+z 面）受压力 8 MPa",
+     "magnitude": {
+      "value": 8,
+      "unit": "MPa",
+      "quote": "压力 8 MPa"
+     }
+    },
+    {
+     "type": "modal",
+     "quote": "另算前 4 阶固有频率",
+     "n_modes": {
+      "value": 4,
+      "quote": "前 4 阶固有频率"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S19-FLG120-radial-torque": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "QT500-7",
+     "material_quote": "QT500-7"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "Ø120 法兰的 -z 端面固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F2"
+     ],
+     "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+     "magnitude": {
+      "value": 6,
+      "unit": "kN",
+      "quote": "径向力 6 kN"
+     },
+     "direction": "-y",
+     "direction_quote": "方向 -y"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "Ø40 孔上加扭矩 300 N·m",
+     "magnitude": {
+      "value": 300,
+      "unit": "N·m",
+      "quote": "扭矩 300 N·m"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S20-FLG80-shoulder": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "6061-T6",
+     "material_quote": "6061-T6"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "法兰台阶面（z = 10）固定"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "+z 端面受均布压力 1.5 MPa",
+     "magnitude": {
+      "value": 1.5,
+      "unit": "MPa",
+      "quote": "压力 1.5 MPa"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S21-ANG-two-forces": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q345",
+     "material_quote": "Q345"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "底面（-z 面）固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "立板顶面（z = 70）受力 2 kN，方向 -z",
+     "magnitude": {
+      "value": 2,
+      "unit": "kN",
+      "quote": "受力 2 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "立板外侧面（-x 面）受力 500 N，方向 +x",
+     "magnitude": {
+      "value": 500,
+      "unit": "N",
+      "quote": "受力 500 N"
+     },
+     "direction": "+x",
+     "direction_quote": "方向 +x"
+    }
+   ],
+   "questions": []
+  },
+  "S22-PB40-english": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "HT200",
+     "material_quote": "HT200 grey cast iron"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "Fix the bottom face (-z face)"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+     "magnitude": {
+      "value": 5,
+      "unit": "kN",
+      "quote": "radial load of 5 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "direction -z"
+    },
+    {
+     "type": "modal",
+     "quote": "Also compute the first 3 natural frequencies",
+     "n_modes": {
+      "value": 3,
+      "quote": "first 3 natural frequencies"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S23-PL300-clamped": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "thickness": {
+      "value": 3,
+      "unit": "mm",
+      "quote": "板厚 3 mm"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3",
+      "F4",
+      "F5"
+     ],
+     "quote": "四条边都固定"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "板面受均布压力 0.02 MPa",
+     "magnitude": {
+      "value": 0.02,
+      "unit": "MPa",
+      "quote": "压力 0.02 MPa"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S24-STRIP-edge-force": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "304",
+     "material_quote": "304 不锈钢",
+     "thickness": {
+      "value": 1.5,
+      "unit": "mm",
+      "quote": "板厚 1.5 mm"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "x = 0 那条边固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+     "magnitude": {
+      "value": 20,
+      "unit": "N",
+      "quote": "20 N"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    }
+   ],
+   "questions": []
+  },
+  "S25-PLSQ-missing-thickness": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "6061-T6",
+     "material_quote": "6061-T6"
+    }
+   ],
+   "items": [
+    {
+     "type": "pinned",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3",
+      "F4",
+      "F5"
+     ],
+     "quote": "四条边都简支"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "板面受均布压力 0.005 MPa",
+     "magnitude": {
+      "value": 0.005,
+      "unit": "MPa",
+      "quote": "压力 0.005 MPa"
+     }
+    }
+   ],
+   "questions": [
+    "板厚是多少（mm）？"
+   ]
+  },
+  "S26-SHTL2-edge-force": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "thickness": {
+      "value": 2,
+      "unit": "mm",
+      "quote": "板厚 2 mm"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "底板 x = 0 那条边固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F8"
+     ],
+     "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+     "magnitude": {
+      "value": 150,
+      "unit": "N",
+      "quote": "150 N"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    }
+   ],
+   "questions": []
+  },
+  "S27-SHTU-pressure-modal": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "thickness": {
+      "value": 2.5,
+      "unit": "mm",
+      "quote": "板厚 2.5 mm"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F4",
+      "F6"
+     ],
+     "quote": "y = 0 和 y = 300 两端的底边都固定"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "底板受均布压力 0.01 MPa",
+     "magnitude": {
+      "value": 0.01,
+      "unit": "MPa",
+      "quote": "压力 0.01 MPa"
+     }
+    },
+    {
+     "type": "modal",
+     "quote": "另算前 5 阶固有频率",
+     "n_modes": {
+      "value": 5,
+      "quote": "前 5 阶固有频率"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S28-BMSS-midspan": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "section": {
+      "shape": "circle",
+      "section_quote": "实心圆截面",
+      "diameter": {
+       "value": 50,
+       "unit": "mm",
+       "quote": "直径 50 mm"
+      }
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "pinned",
+     "part": 1,
+     "features": [
+      "F3",
+      "F5"
+     ],
+     "quote": "两端简支"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+     "magnitude": {
+      "value": 3,
+      "unit": "kN",
+      "quote": "3 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    }
+   ],
+   "questions": []
+  },
+  "S29-CANT2-two-forces": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "45-QT",
+     "material_quote": "45 钢调质",
+     "section": {
+      "shape": "rect",
+      "section_quote": "矩形截面宽 30 mm、高 60 mm",
+      "width": {
+       "value": 30,
+       "unit": "mm",
+       "quote": "宽 30 mm"
+      },
+      "height": {
+       "value": 60,
+       "unit": "mm",
+       "quote": "高 60 mm"
+      },
+      "orientation": "+y",
+      "orientation_quote": "宽度方向沿 +y"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "x = 0 的端点固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+     "magnitude": {
+      "value": 2,
+      "unit": "kN",
+      "quote": "2 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "自由端（x = 800）受 1 kN 的力，方向 +y",
+     "magnitude": {
+      "value": 1,
+      "unit": "kN",
+      "quote": "1 kN"
+     },
+     "direction": "+y",
+     "direction_quote": "方向 +y"
+    }
+   ],
+   "questions": []
+  },
+  "S30-ROD-pipe-modal": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "section": {
+      "shape": "pipe",
+      "section_quote": "Q235 钢管",
+      "outer_diameter": {
+       "value": 42,
+       "unit": "mm",
+       "quote": "外径 42 mm"
+      },
+      "wall": {
+       "value": 3,
+       "unit": "mm",
+       "quote": "壁厚 3 mm"
+      }
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F2"
+     ],
+     "quote": "底端（z = 0）固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "顶端（z = 600）受 800 N 的力，方向 +x",
+     "magnitude": {
+      "value": 800,
+      "unit": "N",
+      "quote": "800 N"
+     },
+     "direction": "+x",
+     "direction_quote": "方向 +x"
+    },
+    {
+     "type": "modal",
+     "quote": "另算前 3 阶固有频率",
+     "n_modes": {
+      "value": 3,
+      "quote": "前 3 阶固有频率"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S31-FRL-tip-force": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q345",
+     "material_quote": "Q345",
+     "section": {
+      "shape": "rect",
+      "section_quote": "矩形截面宽 40 mm、高 80 mm",
+      "width": {
+       "value": 40,
+       "unit": "mm",
+       "quote": "宽 40 mm"
+      },
+      "height": {
+       "value": 80,
+       "unit": "mm",
+       "quote": "高 80 mm"
+      },
+      "orientation": "+y",
+      "orientation_quote": "宽度方向沿 +y"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "立柱底端（z = 0 的端点）固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "横臂末端（x = 800 的端点）受 4 kN 的力，方向 -z",
+     "magnitude": {
+      "value": 4,
+      "unit": "kN",
+      "quote": "4 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    }
+   ],
+   "questions": []
+  },
+  "S32-PORTAL2-two-forces": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "section": {
+      "shape": "pipe",
+      "section_quote": "Q235 圆管",
+      "outer_diameter": {
+       "value": 89,
+       "unit": "mm",
+       "quote": "外径 89 mm"
+      },
+      "wall": {
+       "value": 5,
+       "unit": "mm",
+       "quote": "壁厚 5 mm"
+      }
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5",
+      "F9"
+     ],
+     "quote": "两根柱脚（z = 0 的两个端点）固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F7"
+     ],
+     "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+     "magnitude": {
+      "value": 10,
+      "unit": "kN",
+      "quote": "10 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "左柱顶（x = 0，z = 1500 的节点）受 3 kN 的力，方向 +x",
+     "magnitude": {
+      "value": 3,
+      "unit": "kN",
+      "quote": "3 kN"
+     },
+     "direction": "+x",
+     "direction_quote": "方向 +x"
+    }
+   ],
+   "questions": []
+  },
+  "S33-TRI-pinned": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "section": {
+      "shape": "circle",
+      "section_quote": "Q235 圆钢",
+      "diameter": {
+       "value": 30,
+       "unit": "mm",
+       "quote": "直径 30 mm"
+      }
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "pinned",
+     "part": 1,
+     "features": [
+      "F4",
+      "F5"
+     ],
+     "quote": "左下节点（x = 0，z = 0）和右下节点（x = 1000，z = 0）铰支"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "顶部节点（x = 500，z = 800）受 6 kN 的力，方向 -z",
+     "magnitude": {
+      "value": 6,
+      "unit": "kN",
+      "quote": "6 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    }
+   ],
+   "questions": []
+  },
+  "S34-STEP-missing-force": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "section": {
+      "shape": "rect",
+      "section_quote": "矩形截面宽 50 mm、高 100 mm",
+      "width": {
+       "value": 50,
+       "unit": "mm",
+       "quote": "宽 50 mm"
+      },
+      "height": {
+       "value": 100,
+       "unit": "mm",
+       "quote": "高 100 mm"
+      },
+      "orientation": "+y",
+      "orientation_quote": "宽度方向沿 +y"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F4",
+      "F7"
+     ],
+     "quote": "两端（x = 0、x = 900）固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "x = 300 的节点受集中力，方向 -z",
+     "magnitude": null,
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    }
+   ],
+   "questions": [
+    "x = 300 节点上的集中力多大？"
+   ]
+  },
+  "S35-GEAR-english": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "45-QT",
+     "material_quote": "45 steel quenched and tempered"
+    }
+   ],
+   "items": [
+    {
+     "type": "cyl_support",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3"
+     ],
+     "quote": "Both Ø35 bearing journals are radial supports only",
+     "dofs": [
+      "radial"
+     ]
+    },
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "fix the end face at z = 135"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+     "magnitude": {
+      "value": 60,
+      "unit": "N·m",
+      "quote": "torque of 60 N·m"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S36-SH30-radial": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "40Cr-QT",
+     "material_quote": "40Cr 调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "cyl_support",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3"
+     ],
+     "quote": "两处 Ø20 轴段只限制径向",
+     "dofs": [
+      "radial"
+     ]
+    },
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F7"
+     ],
+     "quote": "z = 30 的台阶面固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+     "magnitude": {
+      "value": 1.8,
+      "unit": "kN",
+      "quote": "径向力 1.8 kN"
+     },
+     "direction": "-x",
+     "direction_quote": "方向 -x"
+    }
+   ],
+   "questions": []
+  },
+  "S37-HOLLOW-torque-modal": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "40Cr-QT",
+     "material_quote": "40Cr 调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "+z 端面固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø60 外圆上加扭矩 400 N·m",
+     "magnitude": {
+      "value": 400,
+      "unit": "N·m",
+      "quote": "扭矩 400 N·m"
+     }
+    },
+    {
+     "type": "modal",
+     "quote": "另算前 6 阶固有频率",
+     "n_modes": {
+      "value": 6,
+      "quote": "前 6 阶固有频率"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S38-BLK-side-fixed": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "6061-T6",
+     "material_quote": "6061-T6"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F2"
+     ],
+     "quote": "x = 0 的端面固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+     "magnitude": {
+      "value": 1.2,
+      "unit": "kN",
+      "quote": "径向力 1.2 kN"
+     },
+     "direction": "-y",
+     "direction_quote": "方向 -y"
+    }
+   ],
+   "questions": []
+  },
+  "S39-FLG80-radial-pressure": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "QT500-7",
+     "material_quote": "QT500-7"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "-z 端面固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F2"
+     ],
+     "quote": "Ø45 凸台外圆受径向力 2.5 kN，方向 +x",
+     "magnitude": {
+      "value": 2.5,
+      "unit": "kN",
+      "quote": "径向力 2.5 kN"
+     },
+     "direction": "+x",
+     "direction_quote": "方向 +x"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "Ø25 孔受内压 3 MPa",
+     "magnitude": {
+      "value": 3,
+      "unit": "MPa",
+      "quote": "内压 3 MPa"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S40-ANG-pressure-modal": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "-z 面固定"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "立板顶面（z = 70）受压力 4 MPa",
+     "magnitude": {
+      "value": 4,
+      "unit": "MPa",
+      "quote": "压力 4 MPa"
+     }
+    },
+    {
+     "type": "modal",
+     "quote": "另算前 4 阶固有频率",
+     "n_modes": {
+      "value": 4,
+      "quote": "前 4 阶固有频率"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S41-PB40-radial-pressure": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "QT500-7",
+     "material_quote": "QT500-7"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "底面（-z 面）固定"
+    },
+    {
+     "type": "bearing_load",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø40 轴承孔受径向力 8 kN，方向 +x",
+     "magnitude": {
+      "value": 8,
+      "unit": "kN",
+      "quote": "径向力 8 kN"
+     },
+     "direction": "+x",
+     "direction_quote": "方向 +x"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "顶面（+z 面）受压力 1 MPa",
+     "magnitude": {
+      "value": 1,
+      "unit": "MPa",
+      "quote": "压力 1 MPa"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S42-PL300-english": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "6061-T6",
+     "material_quote": "6061-T6",
+     "thickness": {
+      "value": 4,
+      "unit": "mm",
+      "quote": "4 mm thick"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "pinned",
+     "part": 1,
+     "features": [
+      "F2",
+      "F3",
+      "F4",
+      "F5"
+     ],
+     "quote": "All four edges are simply supported"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "uniform pressure of 0.015 MPa on the plate face",
+     "magnitude": {
+      "value": 0.015,
+      "unit": "MPa",
+      "quote": "0.015 MPa"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S43-SHTL2-pressure": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "304",
+     "material_quote": "304 不锈钢",
+     "thickness": {
+      "value": 1.5,
+      "unit": "mm",
+      "quote": "板厚 1.5 mm"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F6"
+     ],
+     "quote": "底板 x = 0 那条边固定"
+    },
+    {
+     "type": "pressure",
+     "part": 1,
+     "features": [
+      "F2"
+     ],
+     "quote": "立板受均布压力 0.05 MPa",
+     "magnitude": {
+      "value": 0.05,
+      "unit": "MPa",
+      "quote": "压力 0.05 MPa"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S44-BMSS-english": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q345",
+     "material_quote": "Q345",
+     "section": {
+      "shape": "rect",
+      "section_quote": "rectangular section 60 mm wide and 120 mm high",
+      "width": {
+       "value": 60,
+       "unit": "mm",
+       "quote": "60 mm wide"
+      },
+      "height": {
+       "value": 120,
+       "unit": "mm",
+       "quote": "120 mm high"
+      },
+      "orientation": "+y",
+      "orientation_quote": "width along +y"
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "pinned",
+     "part": 1,
+     "features": [
+      "F3",
+      "F5"
+     ],
+     "quote": "Both ends are pinned"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+     "magnitude": {
+      "value": 12,
+      "unit": "kN",
+      "quote": "force of 12 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "direction -z"
+    }
+   ],
+   "questions": []
+  },
+  "S45-FRL-two-forces": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "section": {
+      "shape": "pipe",
+      "section_quote": "Q235 钢管",
+      "outer_diameter": {
+       "value": 60,
+       "unit": "mm",
+       "quote": "外径 60 mm"
+      },
+      "wall": {
+       "value": 3.5,
+       "unit": "mm",
+       "quote": "壁厚 3.5 mm"
+      }
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "立柱底端（z = 0）固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "横臂末端（x = 800）受 1.5 kN 的力，方向 +y",
+     "magnitude": {
+      "value": 1.5,
+      "unit": "kN",
+      "quote": "1.5 kN"
+     },
+     "direction": "+y",
+     "direction_quote": "方向 +y"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "拐角节点（x = 0，z = 1200）受 2 kN 的力，方向 -z",
+     "magnitude": {
+      "value": 2,
+      "unit": "kN",
+      "quote": "2 kN"
+     },
+     "direction": "-z",
+     "direction_quote": "方向 -z"
+    }
+   ],
+   "questions": []
+  },
+  "S46-CANT2-missing-direction": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "Q235",
+     "material_quote": "Q235",
+     "section": {
+      "shape": "circle",
+      "section_quote": "实心圆截面",
+      "diameter": {
+       "value": 40,
+       "unit": "mm",
+       "quote": "直径 40 mm"
+      }
+     }
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F3"
+     ],
+     "quote": "x = 0 的端点固定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "自由端（x = 800）受 600 N 的力，方向向下",
+     "magnitude": {
+      "value": 600,
+      "unit": "N",
+      "quote": "600 N"
+     }
+    }
+   ],
+   "questions": [
+    "“向下”是零件坐标的哪个方向（±x / ±y / ±z）？"
+   ]
+  },
+  "S47-SPLINE-english-missing": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "40Cr-QT",
+     "material_quote": "40Cr quenched and tempered"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "Fix the -z end face of the Ø50 flange"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "A torque acts on the Ø38.5 spline",
+     "magnitude": null
+    }
+   ],
+   "questions": [
+    "How large is the torque on the Ø38.5 spline?"
+   ]
+  }
+ }
+}

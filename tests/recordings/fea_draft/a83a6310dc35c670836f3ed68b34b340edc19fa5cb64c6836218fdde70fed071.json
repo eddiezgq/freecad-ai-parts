@@ -1,0 +1,82 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "a83a6310dc35c670836f3ed68b34b340edc19fa5cb64c6836218fdde70fed071",
+  "response": {
+    "id": "msg_011ChsAn354zkinzRBe13now",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q235 钢管，外径 60 mm、壁厚 3.5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 3.5 mm",
+              "unit": "mm",
+              "value": 3.5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "立柱底端（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "横臂末端（x = 800）受 1.5 kN 的力，方向 +y",
+          "type": "force"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "拐角节点（x = 0，z = 1200）受 2 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "受 1.5 kN 的力，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L bracket",
+      "questions": [
+        "钢管截面的弯曲方向对圆管无影响，无需补充；如需其他工况或组合请说明。"
+      ]
+    }
+  }
+}

@@ -85,6 +85,8 @@ A hand-built analysis can currently be taken over for a single solid part. For s
 
 The more specific the sentence, the fewer questions. Missing numbers (a load magnitude, say) are never invented; AI asks for them.
 
+The program then checks the faces AI chose against your words once more and asks when they disagree (it neither changes nor rejects them; you decide): you wrote Ø42.75 but a Ø42 segment was chosen; you wrote z = 297, -z face or end face but the chosen face is elsewhere or of another kind; you wrote "two" or "four edges" but only one was chosen; a magnitude or direction was quoted from another sentence; a support or load you described was not drafted at all. Questions AI has already asked are not repeated.
+
 # Compute and check
 
 After you click **Compute and check**, the software:
