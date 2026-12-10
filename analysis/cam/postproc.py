@@ -1162,7 +1162,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
             tc, mt = cfg["tool_change"], cfg.get("millturn") or {}
             own = tc["before"] + tc["after"] + [ln for k in ("live_on", "live_off", "c_on", "c_off") for ln in mt.get(k, [])]
             numcnc.check_codes(text, kind == "lathe", re.findall(r"\bM(\d+)", " ".join(own)))   # 配置里的 M 代码也认（ADR-0128）
-        elif fam == "okuma":                         # ADR-0214（加工中心）、ADR-0215（车床）：同 NUM 的做法，换成大隈 OSP 写法、查手册代码表
+        elif fam == "okuma":                         # ADR-0214（加工中心）、ADR-0216（车床）：同 NUM 的做法，换成大隈 OSP 写法、查手册代码表
             text = postcfg.finish(text, {**cfg, "family": "fanuc", "subprograms": False}, kind == "lathe", int(prog.get("number", 1)))
             text = okuma.to_okuma(text, kind == "lathe")
             tc = cfg["tool_change"]

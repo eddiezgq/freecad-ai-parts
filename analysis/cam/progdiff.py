@@ -22,14 +22,14 @@ _TAG = re.compile(r"\(#L(\d+)\)")
 
 
 def detect(text: str) -> str:
-    """认数控系统家族：BEGIN PGM → 海德汉；西门子特有的字（DIAMON、SUPA、G331、LIMS=、分号注释开头）→ 西门子；发格特有的写法（#MCS、G151、G192、T 刀号 D 刀补 M6，ADR-0126；局部子程序 %L、LL，ADR-0194）→ 发格；大隈特有的写法（G15 H、G56 Z、G30 P，ADR-0214；车床一行 G40 G95、G34 车螺纹，ADR-0215）→ 大隈；NUM 特有的写法（G52、G38、T D M06、第一行 G71 G17 / G18，ADR-0127）→ NUM；%号开头 → 华中；其余 FANUC"""
+    """认数控系统家族：BEGIN PGM → 海德汉；西门子特有的字（DIAMON、SUPA、G331、LIMS=、分号注释开头）→ 西门子；发格特有的写法（#MCS、G151、G192、T 刀号 D 刀补 M6，ADR-0126；局部子程序 %L、LL，ADR-0194）→ 发格；大隈特有的写法（G15 H、G56 Z、G30 P，ADR-0214；车床一行 G40 G95、G34 车螺纹，ADR-0216）→ 大隈；NUM 特有的写法（G52、G38、T D M06、第一行 G71 G17 / G18，ADR-0127）→ NUM；%号开头 → 华中；其余 FANUC"""
     if re.search(r"^\s*\d*\s*BEGIN PGM", text, re.MULTILINE):
         return "heidenhain"
     if re.search(r"\b(DIAMON|SUPA|G331|LIMS=)", text) or re.search(r"^\s*;", text, re.MULTILINE):
         return "siemens"
     if re.search(r"#MCS\b|\bG151\b|\bG192\b|\bT\d+ D\d+ M6\b|^\s*%L\s|^\s*LL\s", text, re.MULTILINE):
         return "fagor"
-    if re.search(r"\bG15 H\d|\bG56 Z|\bG30 P\d|\bG34 [XZ]|^\s*G40 G95\s*(\(#L\d+\))?\s*$", text, re.MULTILINE):   # 大隈 OSP 加工中心（ADR-0214）、车床（ADR-0215）
+    if re.search(r"\bG15 H\d|\bG56 Z|\bG30 P\d|\bG34 [XZ]|^\s*G40 G95\s*(\(#L\d+\))?\s*$", text, re.MULTILINE):   # 大隈 OSP 加工中心（ADR-0214）、车床（ADR-0216）
         return "okuma"
     if re.search(r"^\s*G71 G17\b", text, re.MULTILINE) and re.search(r"\bG43\b", text):   # 新代加工中心：公制 G71 + G43 刀长补偿（NUM 没有 G43，ADR-0213）
         return "syntec-mill"

@@ -186,7 +186,7 @@ def test_bad_fagor_configs_named(extra, msg):
 
 
 def test_okuma_mill_and_lathe_not_mixed():
-    """大隈加工中心（ADR-0214）、车床（ADR-0215）是两本手册，一份配置不能 mill、lathe 都写"""
+    """大隈加工中心（ADR-0214）、车床（ADR-0216）是两本手册，一份配置不能 mill、lathe 都写"""
     with pytest.raises(postcfg.PostConfigError, match="两本手册"):
         postcfg.check({"format": "cam-post/1", "id": "o", "name": "o", "family": "okuma", "kinds": ["mill", "lathe"], "source": "t"}, "t")
 

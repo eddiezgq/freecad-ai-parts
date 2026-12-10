@@ -6107,11 +6107,11 @@
 "{}dialect.g_rename 要一一对应：一个号只换成一个号、换成的号不能又是要换的号（ADR-0213）": "{}dialect.g_rename must be one-to-one: each number is renamed to exactly one number, and a target number must not itself be renamed (ADR-0213)",
 "{}程序里已经有 G{}，再把别的代码换成它回读就分不清了（dialect.g_rename，ADR-0213）": "{}the program already contains G{}; renaming another code to it would make read-back ambiguous (dialect.g_rename, ADR-0213)",
 "回读：": "Read-back: ",
-"{} 在大隈 OSP-L 意思不同或还没按手册做（ADR-0215），程序不出：{}": "{} means something different on Okuma OSP-L or is not yet done per the manual (ADR-0215); program not output: {}",
+"{} 在大隈 OSP-L 意思不同或还没按手册做（ADR-0216），程序不出：{}": "{} means something different on Okuma OSP-L or is not yet done per the manual (ADR-0216); program not output: {}",
 "大隈程序里有手册代码表外（或还没按手册做）的 {}，程序不出（{}）": "The Okuma program contains {}, which is outside the manual's code table (or not yet done per the manual); program not output ({})",
-"大隈车床只做了 X、Z 两轴车削，B 轴、C 轴、Y 轴的程序不出（ADR-0215）：{}": "Okuma lathe support covers X/Z two-axis turning only; programs with B, C or Y axes are not output (ADR-0215): {}",
+"大隈车床只做了 X、Z 两轴车削，B 轴、C 轴、Y 轴的程序不出（ADR-0216）：{}": "Okuma lathe support covers X/Z two-axis turning only; programs with B, C or Y axes are not output (ADR-0216): {}",
 "大隈车床只认问渠车床程序的第一行模态 {}：{}": "The Okuma lathe conversion only accepts WenQuest's first modal line {}: {}",
 "这一段在大隈 OSP-L 上意思不同，换不回 FANUC 写法：{}": "This block means something different on Okuma OSP-L and cannot be converted back to FANUC form: {}",
-"{}大隈加工中心（OSP-P200M）、车床（OSP-P200L）是两本手册、两套写法（ADR-0214、ADR-0215），kinds 只能单写 mill 或 lathe": "{}Okuma machining centers (OSP-P200M) and lathes (OSP-P200L) follow two manuals with two formats (ADR-0214, ADR-0215); kinds must be mill or lathe alone",
-"{}大隈车床的 G71 / G76 是螺纹复合循环 / 自动倒圆，LAP 复合循环还没按手册做，请关掉 cycles.turn（ADR-0215）": "{}on Okuma lathes G71 / G76 are a compound threading cycle / automatic rounding, and LAP compound cycles are not yet done per the manual; turn off cycles.turn (ADR-0215)"
+"{}大隈加工中心（OSP-P200M）、车床（OSP-P200L）是两本手册、两套写法（ADR-0214、ADR-0216），kinds 只能单写 mill 或 lathe": "{}Okuma machining centers (OSP-P200M) and lathes (OSP-P200L) follow two manuals with two formats (ADR-0214, ADR-0216); kinds must be mill or lathe alone",
+"{}大隈车床的 G71 / G76 是螺纹复合循环 / 自动倒圆，LAP 复合循环还没按手册做，请关掉 cycles.turn（ADR-0216）": "{}on Okuma lathes G71 / G76 are a compound threading cycle / automatic rounding, and LAP compound cycles are not yet done per the manual; turn off cycles.turn (ADR-0216)"
 }

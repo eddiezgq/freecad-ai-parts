@@ -97,7 +97,7 @@ def test_okuma_config_cites_manual():
     assert "5228-E-R9" in cfg["source"] and "P-45" in cfg["source"] and "P-57" in cfg["source"]
 
 
-# ---- 车床（OSP-P200L / P20L，ADR-0215）----
+# ---- 车床（OSP-P200L / P20L，ADR-0216）----
 
 def test_okuma_lathe_release():
     """车床：粗精车、切槽、车螺纹能出；第一行模态只写 G40 G95（OSP-L 的 G21 是 ATC 原点返回），车螺纹 G34 Z F（G32 是端面螺纹循环）；

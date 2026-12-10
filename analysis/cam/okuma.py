@@ -8,7 +8,7 @@
 - `to_fanuc(text)`：大隈写法 → FANUC 写法（回读前；行尾的 `(#Ln)` 行号标记跟着走）。
 - `check_codes(text, extra_m)`：程序里每个 G、M 代码都要在手册代码表里且是本表用到的，否则不出。
 
-车床（OSP-P200L / P20L，ADR-0215）：`lathe=True`。依据 Okuma《OSP-P200L / P20L Programming Manual》3rd Edition，Pub No. 5238-E-R2
+车床（OSP-P200L / P20L，ADR-0216）：`lathe=True`。依据 Okuma《OSP-P200L / P20L Programming Manual》3rd Edition，Pub No. 5238-E-R2
 （LE33-013-R3，2007-08；转载 douglasrudd.com/manuals/Okuma-OSP-P200L-Programming.pdf）。OSP-L 的 G21 是 ATC 原点返回、G32 是端面螺纹循环、
 G71 / G76 是螺纹复合循环 / 自动倒圆，所以第一行模态整行换、车螺纹 G32 → G34（从当前位置单段车，P-102），回读换回。
 """
@@ -161,16 +161,16 @@ def to_okuma(text: str, lathe: bool = False) -> str:
 
 
 def _lathe_line(pre: str, body: str, tail: str, gline_done: bool) -> str:
-    """车床一行：第一行模态整行换（ADR-0215 第 2 条）；G32 → G34（P-102）；其余原样"""
+    """车床一行：第一行模态整行换（ADR-0216 第 2 条）；G32 → G34（P-102）；其余原样"""
     if not gline_done and body.split()[0] == "G21":
         if body != LATHE_MODAL[0]:
             raise OkumaError(f"大隈车床只认问渠车床程序的第一行模态 {LATHE_MODAL[0]}：{body}")
         return pre + LATHE_MODAL[1] + tail
     if re.search(r"\bG(21|18|31|33|34|35|98|99|7\d)\b", body):
         g = re.search(r"\bG(21|18|31|33|34|35|98|99|7\d)\b", body).group(0)
-        raise OkumaError(f"{g} 在大隈 OSP-L 意思不同或还没按手册做（ADR-0215），程序不出：{body}")
+        raise OkumaError(f"{g} 在大隈 OSP-L 意思不同或还没按手册做（ADR-0216），程序不出：{body}")
     if re.search(r"(?<![A-Z(])[BCY]-?\d", re.sub(r"\([^)]*\)", "", body)):
-        raise OkumaError(f"大隈车床只做了 X、Z 两轴车削，B 轴、C 轴、Y 轴的程序不出（ADR-0215）：{body}")
+        raise OkumaError(f"大隈车床只做了 X、Z 两轴车削，B 轴、C 轴、Y 轴的程序不出（ADR-0216）：{body}")
     return pre + " ".join("G34" if w == "G32" else w for w in body.split()) + tail
 
 
@@ -260,6 +260,6 @@ def check_codes(text: str, extra_m=(), lathe: bool = False) -> None:
     bad_m = sorted({norm(m) for m in re.findall(r"\bM(\d+)", body)} - have_m, key=float)
     if bad_g or bad_m:
         miss = "、".join([f"G{g}" for g in bad_g] + [f"M{m}" for m in bad_m])
-        raise OkumaError(f"大隈程序里有手册代码表外（或还没按手册做）的 {miss}，程序不出（{'ADR-0215' if lathe else 'ADR-0214'}）")
+        raise OkumaError(f"大隈程序里有手册代码表外（或还没按手册做）的 {miss}，程序不出（{'ADR-0216' if lathe else 'ADR-0214'}）")
     if re.search(r"\b[ONGM]\d+\.", body.replace("G54.1", "")):
         raise OkumaError("大隈 O、N、G、M 不许带小数点（P-18），程序不出")
