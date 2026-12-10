@@ -9,6 +9,7 @@
 """
 
 import random
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -58,10 +59,80 @@ def test_price_when_known():
 
 
 def test_held_stock_is_free():
-    """已有 x 2 件：选 x 不用买"""
+    """已有 x 2 件：选 x 不用买；总件数比基线（y 1 件）多，但按目标（新买代价优先）不差，不报异常"""
     ops = [_fixed("A", {"y": 1}, {"x": 2})]
     p = S.plan(ops, held={"x": 2})
     assert p.need == {"x": 2} and p.buy == {}
+    assert p.total == 2 and p.baseline_total == 1
+    assert not any("异常" in n for n in p.notes)
+
+
+def test_partial_price_falls_back_to_pieces():
+    """只有一部分元件有价：判不了代价，按件数优化，cost 不给"""
+    ops = [_fixed("A", {"x": 2}, {"y": 3})]
+    p = S.plan(ops, price={"x": 100.0})
+    assert p.need == {"x": 2} and p.cost is None
+    assert any("价格缺" in n and "y" in n for n in p.notes)
+
+
+def test_bad_inputs_rejected():
+    ops = [_fixed("A", {"x": 1}), _fixed("B", {"x": 1})]
+    with pytest.raises(ValueError, match="工序名重复"):
+        S.plan([*ops, _fixed("A", {"y": 1})])
+    with pytest.raises(ValueError, match="不认识的工序"):
+        S.plan(ops, groups=[["A", "C"]])
+    with pytest.raises(ValueError, match="价格不对"):
+        S.plan(ops, price={"x": -1.0})
+
+
+def test_groups_dedup_and_overlap():
+    """组内重复的工序只算一次；一道工序在两个组里：各组相加后取最大"""
+    ops = [_fixed("A", {"x": 2}), _fixed("B", {"x": 1}), _fixed("C", {"x": 3})]
+    assert S.plan(ops, groups=[["A", "A"]]).need == {"x": 3}          # C 单独 3 件最多
+    p = S.plan(ops, groups=[["A", "B"], ["A", "C"]])                   # A+B = 3，A+C = 5
+    assert p.need == {"x": 5}
+    assert S.need_of({"A": {"x": 2}, "B": {"x": 1}, "C": {"x": 3}}, [["A", "B"], ["A", "C"]]) == {"x": 5}
+
+
+def test_shared_option_found_by_dropping_one_type():
+    """B 的默认方案不用 x；去掉默认方案里的一种（y 或 w）后，B 改用 A 也在用的 x，两道工序共用 2 件"""
+    def a(st):
+        if st.get("x", 0) >= 2:
+            return {"x": 2}
+        if st.get("z", 0) >= 2:
+            return {"z": 2}
+        return None
+
+    def b(st):
+        if st.get("y", 0) >= 2 and st.get("w", 0) >= 1:
+            return {"y": 2, "w": 1}
+        if st.get("x", 0) >= 2:
+            return {"x": 2}
+        return None
+    ops = [S.Op("A", a, {"x": 9, "z": 9}), S.Op("B", b, {"x": 9, "y": 9, "w": 9})]
+    first = {n: S.options(o) for n, o in zip("AB", ops)}
+    assert first["B"][0] == {"y": 2, "w": 1} and {"x": 2} in first["B"]
+    p = S.plan(ops)
+    assert p.need == {"x": 2} and p.total == 2
+
+
+def test_keeps_previous_round_when_a_later_round_fails(monkeypatch):
+    """后一轮在上限内没解出来：保留上一轮的解，写明"""
+    calls = []
+    real = S._choose
+
+    def flaky(*a, **k):
+        calls.append(1)
+        return real(*a, **k) if len(calls) == 1 else ("unknown", {}, {}, "模拟超时")
+    monkeypatch.setattr(S, "_choose", flaky)
+
+    def grow(st):                                       # 限在已备的件里时给出一个新（更差的）方案，逼出第二轮
+        x = st.get("x", 0)
+        return {"x": 1} if x >= 5 else ({"y": 2} if x == 0 else {"x": 1, "z": 1})
+    ops = [S.Op("A", grow, {"x": 9, "y": 9})]
+    p = S.plan(ops)
+    assert len(calls) == 2 and p.status == "optimal" and p.need == {"x": 1}
+    assert any("用的是上一轮的解" in n for n in p.notes)
 
 
 def test_infeasible_op_is_named():
@@ -70,20 +141,17 @@ def test_infeasible_op_is_named():
     assert p.status == "infeasible" and "B" in p.notes[0]
 
 
-def test_enumeration_fallback_matches_solver(monkeypatch):
-    """没装 OR-Tools 时穷举：结果与求解器相同"""
+@pytest.mark.parametrize("kw", [{}, {"price": {"x": 3.0, "y": 2.0, "z": 0.5}}, {"held": {"y": 2}}])
+def test_enumeration_fallback_matches_solver(monkeypatch, kw):
+    """没装 OR-Tools 时穷举：need、buy、cost 与求解器相同（有价格、有已有件各一次）"""
+    pytest.importorskip("ortools")
     ops = [_fixed("A", {"x": 2}, {"y": 2}), _fixed("B", {"y": 2}, {"x": 2}), _fixed("C", {"x": 1, "z": 1}, {"y": 3})]
-    want = S.plan(ops).total
-    import builtins
-    real = builtins.__import__
-
-    def no_ortools(name, *a, **k):
-        if name.startswith("ortools"):
-            raise ImportError
-        return real(name, *a, **k)
-    monkeypatch.setattr(builtins, "__import__", no_ortools)
-    p = S.plan(ops)
-    assert p.status == "optimal" and p.total == want
+    want = S.plan(ops, **kw)
+    for m in ("ortools", "ortools.sat", "ortools.sat.python", "ortools.sat.python.cp_model"):
+        monkeypatch.setitem(sys.modules, m, None)
+    p = S.plan(ops, **kw)
+    assert p.status == "optimal"
+    assert (p.need, p.buy, p.cost) == (want.need, want.buy, want.cost)
 
 
 def _part_op(name, make):

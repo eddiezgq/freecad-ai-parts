@@ -4,19 +4,21 @@
 做法：
 1. **每道工序多个可行方案**（候选方案集）：
    - 默认方案：库里的件都给，搜索拼出的那个；
-   - 逐种去掉：默认方案里用到的每一种元件，去掉这一种再拼一次（换别的件也拼得上，就多一个方案）；
-   - 往已备的件收：解完一次整数规划后，每道工序只用“已备的那些型号、件数不超过已备的”再拼一次，拼出新方案就加进去再解，
-     直到不再有新方案（方案集只增不减，所以结果只会更好或不变）。
+   - 逐种去掉：默认方案里用到的每一种元件，去掉这一种再拼一次（换别的件也拼得上，就多一个方案；不做同时去掉两种）；
+   - 往已备的件收：解完一次整数规划后，每道工序只用“已备的那些型号、件数不超过已备的”再拼一次（再加一档：已备或已有的取大），
+     拼出新方案就加进去再解，直到不再有新方案（方案集只增不减；某一轮没解出来或更差就保留上一轮的解）。
 2. **在方案之间选**：每道工序选一个方案；每种元件要备的件数 y_t 不少于任何一组“同时装着”的工序用量之和
    （不同时装的工序轮流用同一批件，取各工序用量的最大值；同批并行的要相加）。
-3. **目标**（按先后）：要新买的代价最少（有价格按价格，价格缺就按件数，并写明“判不了价格”）→ 要备的总件数最少 → 型号种数最少。
-4. **基线**：各工序默认方案的用量逐型号取最大值（同时装着的相加）——贪心。结果不会比基线多（基线就是一个可行解）。
+3. **目标**（按先后）：要新买的代价最少（价格到分；有价格按价格，价格缺就按件数，并写明“判不了价格”）→ 要备的总件数最少 → 型号种数最少。
+   求解器与穷举用同一个整数目标（`_key`）。
+4. **基线**：各工序默认方案的用量逐型号取最大值（同时装着的相加）——贪心。按同一目标比，结果不会比基线差（基线就是一个可行解）；有已有件或价格时，代价更低的解总件数可能比基线多。
 5. **最优的口径**：求解器证明了的才说“最优”，而且只在候选方案集里成立；超时报当前最好解和上下界差。
 """
 
 from __future__ import annotations
 
 import itertools
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -88,7 +90,19 @@ def options(op: Op) -> list[Bom]:
 def plan(ops: Sequence[Op], groups: Sequence[Sequence[str]] = (), held: Mapping[str, int] | None = None,
          price: Mapping[str, float] | None = None, rounds: int = MAX_ROUNDS,
          time_limit_s: float = TIME_LIMIT_S) -> Plan:
-    """ops：零件族的各道工序；groups：同时装着的工序组（工序名）；held：已有的件；price：元件 → 单价（缺的按件数）"""
+    """ops：零件族的各道工序；groups：同时装着的工序组（工序名）；held：已有的件；price：元件 → 单价（到分，缺的按件数）。
+    求解器每轮的上限是 time_limit_s，最多 rounds + 1 轮"""
+    names = [op.name for op in ops]
+    dup = sorted({n for n in names if names.count(n) > 1})
+    if dup:
+        raise ValueError(f"工序名重复：{'、'.join(dup)}")
+    unknown = sorted({n for g in groups for n in g if n not in names})
+    if unknown:
+        raise ValueError(f"同时装着的组里有不认识的工序：{'、'.join(unknown)}")
+    groups = [list(dict.fromkeys(g)) for g in groups]   # 组内同一工序只算一次
+    for t, v in (price or {}).items():
+        if not math.isfinite(v) or v < 0:
+            raise ValueError(f"{t} 的价格不对：{v}")
     held = dict(held or {})
     notes: list[str] = []
     opts: dict[str, list[Bom]] = {}
@@ -100,51 +114,66 @@ def plan(ops: Sequence[Op], groups: Sequence[Sequence[str]] = (), held: Mapping[
     base = need_of({n: o[0] for n, o in opts.items()}, groups)
     types = sorted({t for o in opts.values() for b in o for t in b})
     if price is not None and all(t in price for t in types):
-        unit = {t: float(price[t]) for t in types}
+        cents = {t: round(float(price[t]) * 100) for t in types}
         priced = True
     else:
-        unit = {t: 1.0 for t in types}
+        cents = {t: 1 for t in types}
         priced = False
         miss = [t.rsplit(".", 1)[-1] for t in types if price is None or t not in price]
         notes.append(f"价格缺（{'、'.join(miss[:5])}{' 等' if len(miss) > 5 else ''}），新买的代价判不了，只按件数优化")
     res = None
     for k in range(rounds + 1):
-        res = _choose(opts, groups, held, unit, time_limit_s)
-        if res is None or res[0] not in ("optimal", "feasible"):
+        r = _choose(opts, groups, held, cents, time_limit_s)
+        if r is None or r[0] not in ("optimal", "feasible"):
+            if res is not None:                          # 这一轮没解出来：保留上一轮的解
+                notes.append("“往已备的件收”后的一轮在上限内没解出来，用的是上一轮的解")
+            else:
+                res = r
             break
-        if k == rounds:
-            notes.append(f"“往已备的件收”做满 {rounds} 轮后停止：方案集可能还能再扩")
-            break
+        if res is None or _key(r[2], held, cents) <= _key(res[2], held, cents):
+            res = r
         need = res[2]
         grew = False
-        for op in ops:                                   # 往已备的件收：只用已备的型号、件数不超过已备的
-            st = {t: min(op.stock.get(t, 0), need.get(t, 0)) for t in op.stock}
-            b = op.solve(st)
-            if b is not None and b not in opts[op.name]:
-                opts[op.name].append(b)
-                grew = True
+        for op in ops:                                   # 往已备的件收：只用已备（或已有）的型号、件数不超过它
+            for cap in (need, {t: max(need.get(t, 0), held.get(t, 0)) for t in set(need) | set(held)}):
+                st = {t: min(op.stock.get(t, 0), cap.get(t, 0)) for t in op.stock}
+                b = op.solve(st)
+                if b is not None and b not in opts[op.name]:
+                    opts[op.name].append(b)
+                    grew = True
         if not grew:
             break
+        if k == rounds:
+            notes.append(f"“往已备的件收”做满 {rounds} 轮后还有新方案，没再解：结果只在前面的方案集里成立")
     if res is None:
         return Plan("unknown", options=opts, baseline=base, baseline_total=sum(base.values()),
                     notes=[*notes, "没装 OR-Tools，组合太多又穷举不完：只给基线（各工序默认方案逐型号取最大）"])
     status, pick, need, gap = res
+    if status not in ("optimal", "feasible"):
+        return Plan(status, options=opts, baseline=base, baseline_total=sum(base.values()), gap=gap,
+                    notes=[*notes, gap or "在给的方案集里没找到解"])
     buy = {t: n - held.get(t, 0) for t, n in need.items() if n > held.get(t, 0)}
     total = sum(need.values())
-    cost = sum(unit[t] * n for t, n in buy.items()) if priced else None
+    cost = sum(cents[t] * n for t, n in buy.items()) / 100 if priced else None
     if status == "optimal":
         notes.append("求解器证明了最优（只在候选方案集里成立：每道工序的方案是搜索给的，不是全部可能的夹具）")
-    if total > sum(base.values()):                       # 不该发生：基线本身就是可行解
-        notes.append(f"异常：优化结果 {total} 件比基线 {sum(base.values())} 件多")
+    if _key(need, held, cents) > _key(base, held, cents):  # 不该发生：基线本身就是可行解（按同一目标比）
+        notes.append(f"异常：优化结果按目标比基线差（{total} 件，基线 {sum(base.values())} 件）")
     return Plan(status, pick, need, buy, total, base, sum(base.values()), opts, cost, gap, notes)
 
 
-def _choose(opts: Mapping[str, list[Bom]], groups, held, unit, time_limit_s):
+def _key(need: Mapping[str, int], held: Mapping[str, int], cents: Mapping[str, int]) -> tuple[int, int, int]:
+    """目标（字典序）：新买的代价（分；价格缺时为新买件数）→ 要备的总件数 → 型号种数"""
+    return (sum(cents[t] * max(0, n - held.get(t, 0)) for t, n in need.items()),
+            sum(need.values()), sum(1 for n in need.values() if n > 0))
+
+
+def _choose(opts: Mapping[str, list[Bom]], groups, held, cents, time_limit_s):
     """在方案集里选：(状态, 工序 → 方案, 元件 → 要备几件, 上下界差说明)；OR-Tools 没装且穷举不完时 None"""
     try:
         from ortools.sat.python import cp_model
     except ImportError:
-        return _enumerate(opts, groups, held, unit)
+        return _enumerate(opts, groups, held, cents)
     names = sorted(opts)
     types = sorted({t for o in opts.values() for b in o for t in b})
     m = cp_model.CpModel()
@@ -162,7 +191,7 @@ def _choose(opts: Mapping[str, list[Bom]], groups, held, unit, time_limit_s):
         m.Add(y[t] <= ub[t] * z[t])
         m.Add(buy[t] >= y[t] - int(held.get(t, 0)))
     # 字典序目标：新买代价 → 总件数 → 型号种数（整数化；代价放大到分，权重保证前一项严格优先）
-    c = {t: round(unit[t] * 100) for t in types}
+    c = cents
     w3 = 1
     w2 = len(types) + 1
     w1 = w2 * (sum(ub.values()) + 1)
@@ -180,11 +209,14 @@ def _choose(opts: Mapping[str, list[Bom]], groups, held, unit, time_limit_s):
     need = need_of(pick, groups)
     gap = ""
     if st == cp_model.FEASIBLE:
-        gap = f"在 {time_limit_s:g} s 上限处停止：目标值 {sv.ObjectiveValue():.0f}，下界 {sv.BestObjectiveBound():.0f}，没证到最优"
+        k0 = _key(need, held, c)
+        lb = int(sv.BestObjectiveBound()) // w1          # 加权目标的下界折回“新买代价”那一项
+        gap = (f"在 {time_limit_s:g} s 上限处停止，没证到最优：当前解新买代价 {k0[0]}、要备 {k0[1]} 件；"
+               f"新买代价下界 {lb}（价格齐时单位是分，缺价格时是件）")
     return ("optimal" if st == cp_model.OPTIMAL else "feasible", pick, need, gap)
 
 
-def _enumerate(opts, groups, held, unit):
+def _enumerate(opts, groups, held, cents):
     """没装 OR-Tools：组合不多时穷举，结果同样是候选集里的最优"""
     names = sorted(opts)
     n = 1
@@ -196,8 +228,7 @@ def _enumerate(opts, groups, held, unit):
     for combo in itertools.product(*(range(len(opts[k])) for k in names)):
         pick = {k: opts[k][i] for k, i in zip(names, combo)}
         need = need_of(pick, groups)
-        key = (round(sum(unit[t] * max(0, v - held.get(t, 0)) for t, v in need.items()), 6),
-               sum(need.values()), len(need))
+        key = _key(need, held, cents)                   # 与求解器同一个目标
         if best is None or key < best[0]:
             best = (key, pick, need)
     return ("optimal", best[1], best[2], "")
