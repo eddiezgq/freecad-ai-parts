@@ -23,7 +23,13 @@ REC = json.loads((ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10_result.js
 
 def test_existing_route_for_adjstop_library(monkeypatch):
     """主搜索没拼上侧压时（模拟），库存里的 03083-12050 换用法当侧压就够：选现有件"""
-    d = _adjstop_run(monkeypatch, simulate_miss=True).gap.decision
+    res = _adjstop_run(monkeypatch, simulate_miss=True)
+    d = res.gap.decision
+    # 原 test_adjstop_library_supplied_on_a_bigger_plate、test_no_spurious_unknown_when_supplied 对这套库的断言，移到模拟结果上照样断言
+    assert res.gap.ok_with.endswith("03083-12050")
+    assert "库存原有" in res.gap.supplied[0][1] and "拼得上" in res.gap.supplied[0][1]
+    lib = res.items["库里的件够不够拼"].findings
+    assert not any("都没有能侧压的元件" in f.message for f in lib)
     assert d.choice.route == "现有件" and d.choice.comp_id.endswith("03083-12050")
     assert d.choice.new_pieces == 0
     assert "不用买、不用做" in d.reason
@@ -110,12 +116,16 @@ def _adjstop_run(monkeypatch=None, simulate_miss=False):
     for k, c in real_comps.items():
         if c["params"]["element_kind"]["value"] in lib["real_kinds"]:
             comps[k], stock[k] = c, J.REAL_STOCK
+    hit = []
     if simulate_miss:
         orig = A.search
 
         def miss(plates, prob):
             if prob.side_clamps and len(plates) > 1:
+                hit.append(1)
                 return A.Assembly("stuck", stuck={"侧压": "模拟：主搜索在位置上限内没拼上"})
             return orig(plates, prob)
         monkeypatch.setattr(A, "search", miss)
-    return R.run(geom, setup, feats, rj, real_plates, stock, comps, candidates={})
+    res = R.run(geom, setup, feats, rj, real_plates, stock, comps, candidates={})
+    assert not simulate_miss or hit, "模拟没触发：缺口反推的调用方式变了，这条测试测的已不是“主搜索没拼上”那条路"
+    return res

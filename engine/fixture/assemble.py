@@ -1293,15 +1293,17 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
         else:
             usable.append(pc)
     spans = _required_spans(prob)
+    pruned: list[str] = []
     for pc in sorted(usable, key=lambda c: _num(c, "length_mm") * _num(c, "width_mm")):
         plate = plate_info(pc)
         gx, gy = (plate.nx - 1) * plate.px, (plate.ny - 1) * plate.py        # 底板孔网跨度
         if spans and not any(sx <= plate.L + TOL and sy <= plate.W + TOL and hx <= gx + TOL and hy <= gy + TOL
                              for sx, sy, _, hx, hy in spans):
-            # 必要条件放不下（ADR-0218 S4b）：零件加两侧元件最少要占的长、宽超过底板，或两侧安装孔跨度超过孔网，不在这块底板上试位置
+            # 必要条件放不下（ADR-0218 S4b）：两侧元件最少要占的长、宽超过底板，或两侧安装孔跨度超过孔网，不在这块底板上试位置
             sx, sy, why, hx, hy = min(spans, key=lambda t: max(t[0] - plate.L, t[1] - plate.W, t[3] - gx, t[4] - gy))
-            notes.append(f"底板 {pc['id'].rsplit('.', 1)[-1]}（{plate.L:g}×{plate.W:g}，孔网跨 {gx:g}×{gy:g}）放不下：零件加两侧元件最少要 "
-                         f"{sx:.4g}×{sy:.4g} mm、两侧安装孔最少跨 {hx:.4g}×{hy:.4g} mm（{why}），没在这块底板上试")
+            pruned.append(f"底板 {pc['id'].rsplit('.', 1)[-1]}（{plate.L:g}×{plate.W:g}，孔网跨 {gx:g}×{gy:g}）放不下：两侧元件最少要占 "
+                          f"{sx:.4g}×{sy:.4g} mm、两侧安装孔最少跨 {hx:.4g}×{hy:.4g} mm（{why}），没在这块底板上试")
+            notes.append(pruned[-1])
             continue
         s = _Search(plate, prob)
         for z0 in _heights_to_try(s, prob):
@@ -1356,7 +1358,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
         s, rot, t = far[2]
         _, stuck, _ = _search_pose(s, prob, rot, t, [], early=False)
     if not stuck:
-        stuck = {"底板": "没有可用的底板" + ("：" + "；".join(skipped) if skipped else "")}
+        stuck = {"底板": "没有可用的底板" + ("：" + "；".join([*skipped, *pruned]) if skipped or pruned else "")}
     if limited:
         notes.append(f"每个高度、每个转角只试了离底板中心最近的 {POSES_PER_TURN} 个零件位置：拼不出是在这些位置里拼不出")
     return Assembly("stuck", stuck=stuck, notes=list(dict.fromkeys([*notes, *skipped])))
@@ -1390,43 +1392,46 @@ def _side_footprint(prob: Problem, role: str) -> tuple[float, float, str] | None
 
 
 def _required_spans(prob: Problem) -> list[tuple[float, float, str, float, float]]:
-    """每个转角下零件加两侧元件最少要占的长、宽，以及两侧元件安装孔之间最少要跨的长、宽（必要条件，ADR-0218 S4b）：
-    [(x 向, y 向, 说明, 孔跨 x, 孔跨 y)]。安装孔必须落在底板孔网上，所以孔跨不能超过底板孔网的跨度。
-    零件外形的范围，再加上每个侧面点（定位或侧压）沿法向往外、元件最少要占的深度——接触点不一定在零件最外面，
-    所以按接触点算，不按零件外形加。元件只能放在底板上，这个范围放不进底板，这块底板上什么位置都拼不出"""
-    if not prob.part.boxes:
-        return []
+    """每个转角下两侧元件最少要占的长、宽，以及两侧元件安装孔之间最少要跨的长、宽（必要条件，ADR-0218 S4b）：
+    [(x 向, y 向, 说明, 孔跨 x, 孔跨 y)]。元件只能放在底板上、安装孔必须落在孔网上，这两个范围放不进，这块底板上什么位置都拼不出。
+    - 占的范围：每个侧面点（定位或侧压）的接触点，和沿法向往外元件最少要到的外缘，都在元件本体上，都得在底板上。
+      零件本身可以悬出底板，所以不算零件外形；接触点不一定在零件最外面，按接触点算。
+    - 孔跨：法向 +（元件在接触点低侧）的元件，安装孔只有上界 P − d；法向 − 的只有下界 P + d。
+      只有两种方向都有时才有下界 max(P + d) − min(P − d)；只有一侧、或元件在内腔里两两相对，下界取 0。
+    - 安装孔按本体中心正对底板孔算（元件直接装在底板上，ADR-0207）；叠在垫底件上时孔位会偏，见 ADR-0218 S4b。
+    斜法向（不是 ±x、±y）不剪，交给搜索按原来的办法报错"""
     side = [(p, "locate") for p in prob.points if p.normal[2] == 0] + [(p, "clamp") for p in prob.side_clamps]
     if not side:
         return []
-    fps = {}
-    for role in ("locate", "clamp"):
-        fps[role] = _side_footprint(prob, role)
+    fps = {role: _side_footprint(prob, role) for role in ("locate", "clamp")}
     out = []
     for rot in ROTS:
         lo = [math.inf, math.inf]
         hi = [-math.inf, -math.inf]
-        hlo = [math.inf, math.inf]                      # 两侧元件安装孔的范围（只有侧面元件的轴才有）
-        hhi = [-math.inf, -math.inf]
-        for b in prob.part.boxes:
-            for c in (b.lo, b.hi):
-                x, y = _rot(c[0], c[1], rot)
-                lo = [min(lo[0], x), min(lo[1], y)]
-                hi = [max(hi[0], x), max(hi[1], y)]
+        up = [math.inf, math.inf]                       # 法向 + 的元件：安装孔坐标的上界里最小的
+        dn = [-math.inf, -math.inf]                     # 法向 − 的元件：安装孔坐标的下界里最大的
         why = []
         for p, role in side:
             fp = fps[role]
             if fp is None:
                 return []
             n = _pose_dir(p.normal, rot)                    # 指向零件（定位点的法向、侧压的推力方向）：元件在 −n 一侧
+            if abs(abs(n[0]) - 1) > 1e-9 and abs(abs(n[1]) - 1) > 1e-9:
+                return []
             P = _rot(p.point[0], p.point[1], rot)
             ax = 0 if abs(n[0]) > 0.5 else 1
-            edge = P[ax] - n[ax] * max(0.0, fp[0] - p.slide_mm)   # 点能挪 slide，元件最少少占这么多
+            sg = 1.0 if n[ax] > 0 else -1.0
+            edge = P[ax] - sg * max(0.0, fp[0] - p.slide_mm)   # 点能挪 slide，元件最少少占这么多（只会更保守）
+            hole = P[ax] - sg * max(0.0, fp[1] - p.slide_mm)
+            for k, v in ((0, P[0]), (1, P[1])):
+                lo[k], hi[k] = min(lo[k], v), max(hi[k], v)
             lo[ax], hi[ax] = min(lo[ax], edge), max(hi[ax], edge)
-            hole = P[ax] - n[ax] * max(0.0, fp[1] - p.slide_mm)
-            hlo[ax], hhi[ax] = min(hlo[ax], hole), max(hhi[ax], hole)
+            if sg > 0:
+                up[ax] = min(up[ax], hole)
+            else:
+                dn[ax] = max(dn[ax], hole)
             why.append(p.name)
-        hs = [max(0.0, hhi[k] - hlo[k]) if hhi[k] > -math.inf else 0.0 for k in range(2)]
+        hs = [max(0.0, dn[k] - up[k]) if dn[k] > -math.inf and up[k] < math.inf else 0.0 for k in range(2)]
         out.append((hi[0] - lo[0], hi[1] - lo[1], f"转 {rot}°，侧面点 {'、'.join(dict.fromkeys(why))} 的元件按最小的算", *hs))
     return out
 
