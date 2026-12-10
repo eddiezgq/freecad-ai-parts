@@ -155,7 +155,7 @@ def test_questions_block_confirmation(doc):
     s = _samples()["S5-J2HSG-missing-load"]
     part = _part(doc, J2)
     out = F.draft_into(doc, s["statement"], [part], D.FakeClient(GOOD["S5-J2HSG-missing-load"]))
-    assert any("大小" in q for q in out["questions"])
+    assert any("大小" in q or "多大" in q for q in out["questions"])     # AI 已问“多大”时程序不另问（F9-3）
     with pytest.raises(F.FlowError, match="追问"):
         F.confirm_analysis(out["analysis"], "测试工程师", False)
     with pytest.raises(F.FlowError, match="不能算"):                                     # 声明处理了，但载荷、分析步还没补
