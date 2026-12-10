@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 from engine.fixture import assemble as A
 from engine.fixture import chain
 from engine.fixture import dfmf as DF
+from engine.fixture import gap as G
 from engine.fixture import plan as P
 from engine.partreq.faces import ModelFace, find
 from engine.result import FAIL, NA, PASS, UNKNOWN, WARN, CheckResult, Finding, worst
@@ -91,6 +92,7 @@ class Result:
     part_boxes: list[A.Box] = field(default_factory=list)            # 转完的外包长方体（装得上、显示用）
     keepout: list[A.Box] = field(default_factory=list)               # 加工面上方的禁区（转完的零件坐标）
     clamp_zones: int = 0                                             # 交给拼装搜索的压紧区域个数
+    gap: G.Verdict | None = None                                     # 缺口反推（ADR-0218 S1）
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}
@@ -224,8 +226,10 @@ def _clip(boxes: Sequence[A.Box], axis: int, at: float, upper: bool) -> list[A.B
 
 
 def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, plates: Sequence[Mapping],
-        stock: Mapping[str, int], comps: Mapping[str, Mapping], settings: P.Settings | None = None) -> Result:
-    """一道工序的一次装夹：取点、转向、拼装、校核、可行性五项。settings 给了 F3、F8、F9 要的数（摩擦、载荷、材料）时一并算"""
+        stock: Mapping[str, int], comps: Mapping[str, Mapping], settings: P.Settings | None = None,
+        candidates: Mapping[str, Mapping] | None = None) -> Result:
+    """一道工序的一次装夹：取点、转向、拼装、校核、可行性五项。settings 给了 F3、F8、F9 要的数（摩擦、载荷、材料）时一并算。
+    candidates：库存以外可以补进来的元件（例如公开库全部元件）；夹紧拼不出时缺口反推（ADR-0218 S1）拿它们验证需求"""
     settings = settings or P.Settings()
     res = Result(setup.get("id", ""))
     st = CheckResult("结构")
@@ -404,11 +408,11 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         side_ok = any(chain.group(c) == "adjstop" and chain.can(c, "clamp") for c in held.values())
         written = "问渠写的夹紧部位用不了" if clamp_idx else "工序数据没写夹紧部位"
         side_why = ""
-        if side_ok and job.clamp_margin_mm is not None:
+        if job.clamp_margin_mm is not None:             # 库里没有侧压件也算出侧压点：缺口反推要用（ADR-0218 S1）
             hs = None
             if pitch is not None and pl_.reach is not None:   # 侧压点的高度也取在元件够得着的高度上（ADR-0210 的同一种算法）
                 hs = [(a - pl_.reach.z0, b - pl_.reach.z0) for a, b in pl_.reach.side]
-            side_alt, side_why = _side_clamps(tdatum, tpts, tfaces, ext, job.clamp_margin_mm, pitch, hs)
+            side_alt, side_why = _side_clamps(tdatum, tpts, tfaces, ext, job.clamp_margin_mm, pitch, hs, geom.cover_mm)
         if alt and top_ok:
             clamp_ok = [by[i] for _, i in alt]
             auto_top = True
@@ -503,6 +507,13 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             res.assembly = A.search(plates, replace(prob, zones=[], side_clamps=[]))
             st.findings.append(Finding(FAIL, "按规则找的夹紧点都拼不出，夹具只拼了定位、没有夹紧："
                                              + "；".join(f"{k}——{v}" for k, v in tried)))
+    if res.assembly.status == "ok" and side_alt and not any(c.press is not None for c in res.assembly.columns):
+        # 缺口反推（ADR-0218 S1）：夹紧没拼上——推出缺什么侧压件，拿候选元件验证
+        force_why = ("判不了：作业没给切削力工况和摩擦系数" if not (settings.cases and settings.friction is not None)
+                     else "按 F3 用给的工况算（第一版没反推，判不了）")
+        pts = _on_rows(side_alt, tfaces, res.assembly, plates, job.clamp_margin_mm, geom.cover_mm)
+        pts = [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in pts]
+        res.gap = G.diagnose(plates, replace(prob, zones=[], side_clamps=[]), res.assembly, pts, candidates or {}, force_why)
     if res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         # 写的部位用不了这件事已经按规则改了、并且拼上了夹紧：不再挡结论，照实留着
         st.findings = [Finding(WARN, f.message + "（已按规则改，见下）") if f.status == FAIL and "夹紧部位" in f.message
@@ -528,7 +539,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
 
 
 def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, margin: float, pitch: float | None = None,
-                 heights: Sequence[tuple[float, float]] | None = None):
+                 heights: Sequence[tuple[float, float]] | None = None, cover: float = 0.0):
     """侧压点（ADR-0215 第 4 节）：第二、第三基准面（侧面）的每个定位点，在零件另一侧最外面、朝向相反、不加工的平面上
     取一个对着它的点，推力方向指向定位面。面不一定是最外面，越靠外的越先用（元件放不放得下、碰不碰零件由拼装搜索查）。
     - 给了孔距和元件够得着的高度（离零件底面，面向成组夹具的设计算出的，ADR-0210）时：点只取在这些高度上、水平位置取在
@@ -571,7 +582,7 @@ def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, marg
                         for z in zs:
                             q = list(m)
                             q[ax], q[h], q[2] = g.origin[ax], p.point[h] + k * pitch, z
-                            if _inside_face(g, q) and _room(g, q) >= margin - 1e-9:
+                            if _inside_face(g, q) and _room(g, q) >= margin - 1e-9 and _tip_clear(q, d, tfaces, cover):
                                 grid.append(tuple(round(v, 6) + 0.0 for v in q))
                 if not grid:
                     why.append(f"{f.id} 的对面没有落在孔距 {pitch:g} 网格上、元件够得着的高度上、离边 ≥ {margin:g} mm 的点")
@@ -580,8 +591,11 @@ def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, marg
                 c = min(grid, key=lambda q: (round(abs(q[ax] - opp), 3), math.dist(q, m)))
                 if any(math.dist(c, o.point) < 1e-6 for o in out):
                     continue
+                # 侧压点可在面内挪（不出离边余量）：定位点若是刚性挡块的侧面、不在孔排线上，侧压点挪到孔排线上
+                g0 = next(g for g in faces if _inside_face(g, c))
+                room = max(0.0, (_room(g0, c) - margin) / math.sqrt(2))
                 out.append(A.LocPoint(f"C{p.name[1:]}" if p.name.startswith("L") else f"C-{p.name}", c,
-                                      tuple(float(x) for x in d), 0.0))
+                                      tuple(float(x) for x in d), room))
                 continue
             c = min(level or cand, key=lambda q: (round(abs(q[2] - m[2]), 3), math.dist(q, m)))
             room = max(0.0, (min(_room(g, c) for g in faces if _inside_face(g, c)) - margin) / math.sqrt(2)) \
@@ -589,6 +603,60 @@ def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, marg
             out.append(A.LocPoint(f"C{p.name[1:]}" if p.name.startswith("L") else f"C-{p.name}", c,
                                   tuple(float(x) for x in d), room))
     return (out, "") if not why else ([], "；".join(why))
+
+
+def _on_rows(side: Sequence[A.LocPoint], tfaces: Sequence[Face], a: A.Assembly, plates: Sequence[Mapping],
+             margin: float, cover: float = 0.0) -> list[A.LocPoint]:
+    """定位拼好后，把侧压点沿面内水平方向挪到底板的孔排线上（顶丝只能沿孔排中心线顶）：在离边余量以内、离原点最近的一条。
+    定位用的若是刚性挡块（接触点不一定在孔排线上），侧压点照定位点镜像过去也就不在孔排线上，要按拼好的位姿再对一次。
+    挪不到的照原样留着（搜索会报卡住）"""
+    pc = next((p for p in plates if p["id"] == a.plate), None)
+    if pc is None or a.pose is None:
+        return list(side)
+    pl = A.plate_info(pc)
+    rot, tx, ty, tz = a.pose
+    out = []
+    for p in side:
+        d = p.normal
+        ax = max(range(3), key=lambda k: abs(d[k]))
+        h = 1 - ax if ax < 2 else 0
+        e = [0.0, 0.0, 0.0]
+        e[h] = 1.0
+        wd = A._pose_dir(tuple(e), rot)                  # 面内水平方向在底板坐标里朝哪
+        wax = 0 if abs(wd[0]) > 0.5 else 1
+        sgn = wd[wax]
+        w = A._pose_point(p.point, rot, (tx, ty, tz))[wax]
+        o0, pitch = (pl.x0, pl.px) if wax == 0 else (pl.y0, pl.py)
+        faces = [g for g in tfaces if not g.machined and all(abs(g.normal[k] + d[k]) <= EPS for k in range(3))]
+        best = None
+        k0 = round((w - o0) / pitch)
+        count = pl.nx if wax == 0 else pl.ny
+        for k in sorted((k for k in range(k0 - 6, k0 + 7) if 0 <= k < count), key=lambda k: abs(o0 + k * pitch - w)):
+            q = list(p.point)
+            q[h] += (o0 + k * pitch - w) * sgn
+            g0 = next((g for g in faces if _inside_face(g, q) and _room(g, q) >= margin - 1e-9), None)
+            if g0 is not None and _tip_clear(q, d, tfaces, cover):
+                best = (tuple(round(v, 6) + 0.0 for v in q), max(0.0, (_room(g0, q) - margin) / math.sqrt(2)))
+                break
+        out.append(A.LocPoint(p.name, best[0], p.normal, best[1]) if best is not None else p)
+    return out
+
+
+def _tip_clear(q, d, tfaces: Sequence[Face], band: float) -> bool:
+    """侧压接触点外侧（推力反方向）band 以内、接触点周围 band 见方里，没有别的朝外的面（凸台、台阶）。
+    外包长方体分不清这么小的凸起（ADR-0215 G3 的端头豁免），这里用真实的面查"""
+    ax = max(range(3), key=lambda k: abs(d[k]))
+    for g in tfaces:
+        if not all(abs(g.normal[k] + d[k]) <= EPS for k in range(3)):
+            continue
+        out = (q[ax] - g.origin[ax]) * (1 if d[ax] > 0 else -1)          # 这个面在接触点外侧多远
+        if not 1e-3 < out <= band + 1e-3:
+            continue
+        lo = [min(p_[k] for p_ in g.outline) for k in range(3)]
+        hi = [max(p_[k] for p_ in g.outline) for k in range(3)]
+        if all(lo[k] < q[k] + band and hi[k] > q[k] - band for k in range(3) if k != ax):
+            return False
+    return True
 
 
 def _inside_face(g: Face, q) -> bool:
@@ -713,6 +781,15 @@ def _report(res: Result, settings: P.Settings) -> Result:
     res.items["变形可接受"] = item("变形可接受", ["F9 受力"], [] if "F9 受力" in c else
                                  [Finding(UNKNOWN, "F9 没算：缺材料、接触刚度或切削力")])
     lib = [f for f in st.findings if "元件库里没有" in f.message]
+    if res.gap is not None:                             # 缺口反推（ADR-0218 S1）：缺什么、补哪种拼得上
+        for nd in res.gap.needs:
+            lib.append(Finding(WARN, "缺口反推：" + nd.text()))
+        if res.gap.ok_with is not None:
+            lib.append(Finding(WARN, "缺口反推验证：" + res.gap.supplied[0][1] + "（补件建议）"))
+        elif res.gap.supplied:
+            lib += [Finding(WARN, "缺口反推验证：" + t) for _, t in res.gap.supplied[:3]]
+        else:
+            lib.append(Finding(UNKNOWN, "缺口反推：库里和候选里都没有能侧压的元件，需求没验证（要按需求设计，ADR-0218 S2）"))
     if built and not res.clamp_zones:
         lib.append(Finding(UNKNOWN, "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"))
     res.items["库里的件够不够拼"] = item("库里的件够不够拼", ["F5"], lib)

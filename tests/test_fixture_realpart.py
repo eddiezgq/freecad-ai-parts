@@ -270,13 +270,16 @@ def test_pins_are_left_for_m1b():
 
 
 def test_side_clamp_tip_still_hits_a_boss_next_to_the_contact():
-    """侧压顶丝端头那一段（外包长方体多出的一层）只和“不含夹紧点”的外包长方体豁免：顶的面本身不算碰，旁边的凸台照样算碰"""
+    """侧压顶丝端头那一段（外包长方体多出的一层）：越过接触平面不超过这一层的外包（面本身，不论分成几块）不算碰，
+    越过更多的（旁边的凸台）照样算碰"""
     from collections import Counter
 
     A = R.A
     tip = A.Box((0.0, -3.0, 27.0), (5.4, 3.0, 33.0))
     col = A.Column("C", (0, 0), 0, [], frozenset(), press=(0.0, 0.0, 30.0), press_dir=(-1.0, 0.0, 0.0), tip=tip)
     wall = A.Box((-5.4, -50.0, 0.0), (5.4, 50.0, 60.0))          # 夹紧点所在的墙（含夹紧点）
+    wall2 = A.Box((-5.4, 2.0, 0.0), (5.4, 50.0, 60.0))           # 同一面墙分出来的另一块外包（不含夹紧点，越过面也只有 5.4）
     boss = A.Box((1.0, 2.0, 20.0), (12.0, 20.0, 40.0))            # 紧挨着的凸台（不含夹紧点）
     assert not A._conflict(col, [], [wall], {}, Counter())
+    assert not A._conflict(col, [], [wall, wall2], {}, Counter())
     assert A._conflict(col, [], [wall, boss], {}, Counter())

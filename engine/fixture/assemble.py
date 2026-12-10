@@ -1077,10 +1077,15 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
         if any(_overlap(x, kb) for x in a.solid() for kb in keep):     # 刀具扫掠区（加工时压臂在压紧位置，不算装卸扫掠区）
             return True
     if col.tip is not None and col.press is not None:
-        # 侧压顶丝端头那一段：只和不含夹紧点的外包长方体查（含夹紧点的是端头要顶的面本身，ADR-0215），也不许进刀具扫掠区
-        q = col.press
-        own = [pb for pb in part_boxes if all(pb.lo[k] - 1e-6 <= q[k] <= pb.hi[k] + 1e-6 for k in range(3))]
-        if any(_overlap(col.tip, pb) for pb in part_boxes if pb not in own):
+        # 侧压顶丝端头那一段（ADR-0215）：外包长方体越过顶的那个面不超过“外包多出的一层”的，是这个面本身的外包，不算碰；
+        # 越过更多的（旁边的凸台、台阶）照样算碰。也不许进刀具扫掠区
+        q, d = col.press, col.press_dir
+        ax = max(range(3), key=lambda k: abs(d[k]))
+        cover = col.tip.hi[ax] - col.tip.lo[ax]
+
+        def beyond(pb):                                 # 外包长方体越过接触平面（往零件外、推力反方向）多少
+            return (q[ax] - pb.lo[ax]) if d[ax] > 0 else (pb.hi[ax] - q[ax])
+        if any(_overlap(col.tip, pb) and beyond(pb) > cover + 1e-6 for pb in part_boxes):
             return True
         if any(_overlap(col.tip, kb) for kb in keep):
             return True
