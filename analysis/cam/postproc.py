@@ -242,7 +242,7 @@ def _lathe(prog, machine, sim_res, post, dialect):
             L.append(f"G97 S{round(rpm)} M3" if sie else f"G97 S{round(rpm)} M03")
         pos = {"x": hx, "z": hz}
         mode, last_f, first = None, None, True
-        segs = {c["i0"]: c for c in op.get("cycles") or []} if use_cycles else {}
+        segs = {c["i0"]: c for c in op.get("cycles") or [] if not _g76_skip(c)} if use_cycles else {}
         moves = op["moves"]
         i = 0
         while i < len(moves):
@@ -585,6 +585,16 @@ def _blocks_key(seg):
     return tuple((round(x, 4), round(z, 4)) for x, z in seg["blocks"])
 
 
+def _g76_skip(seg) -> bool:
+    """马扎克写法（ADR-0217）没有最小切深 Q：最小切深卡住了各刀切深的那段螺纹不出 G76，照旧逐刀 G32"""
+    if seg["type"] != "G76" or not _fmt().get("g76_mm"):
+        return False
+    from analysis.cam import paths as P
+
+    k, dd = seg["k_um"] / 1000.0, seg["dd_um"] / 1000.0
+    return P.g76_depths(k, dd, 1, (seg.get("dmin_um") or 1) / 1000.0) != P.g76_depths(k, dd, 1, 0.0)
+
+
 def _cycle_lines(seg, g71_blocks, nblock):
     """一段固定循环的程序行（FANUC / 广数写法）。G71 后面紧跟轮廓段 N ns ~ N nf，G70 引用同一组段号"""
     t = seg["type"]
@@ -605,6 +615,10 @@ def _cycle_lines(seg, g71_blocks, nblock):
     # G76：P(m 精车次数)(r 倒角)(a 刀尖角 0 = 径向进刀) Q(最小切深 μm) R(精车余量)；X Z R(锥度 i) P(牙高 μm) Q(第一刀 μm) F(导程)
     second = f"G76 X{num(seg['x'])} Z{num(seg['z'])}" + (f" R{num(seg['i'])}" if abs(seg["i"]) > 5e-4 else "") + \
         f" P{int(seg['k_um'])} Q{int(seg['dd_um'])} F{num(seg['lead'], 4)}"
+    if _fmt().get("g76_mm"):                          # 马扎克（ADR-0217，手册 14-2-7、14-33 例子）：第一段没有 Q，牙高 P、第一刀 Q 写毫米带小数点
+        second = f"G76 X{num(seg['x'])} Z{num(seg['z'])}" + (f" R{num(seg['i'])}" if abs(seg["i"]) > 5e-4 else "") + \
+            f" P{num(seg['k_um'] / 1000.0)} Q{num(seg['dd_um'] / 1000.0)} F{num(seg['lead'], 4)}"
+        return [f"G76 P{int(seg['m']):02d}0000 R{num(0.0)}", second]
     return [f"G76 P{int(seg['m']):02d}0000 Q{int(seg.get('dmin_um') or 1)} R0", second]
 
 
@@ -1134,7 +1148,8 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
-                    "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "tap": (cfg.get("dialect") or {}).get("tap")})
+                    "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "tap": (cfg.get("dialect") or {}).get("tap"),
+                    "g76_mm": (cfg.get("dialect") or {}).get("turn_cycles") == "two_block_g76_mm"})
     if fam == "gsk" and any(op.get("simul5") for op in prog.get("ops") or []):
         _FMT.reset(tok)
         raise ReleaseError("广数系统没有刀尖跟随（RTCP），五轴联动程序不输出（ADR-0106 C3a）")
