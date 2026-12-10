@@ -639,7 +639,7 @@ class TiltSetupCommand:
 
 
 class HoleSetupsCommand:
-    """任意方向的孔（ADR-0207）：选中零件 → 不从顶面进刀的孔按进刀方向各建一个倾斜面装夹，加钻孔、沉孔、锪孔口工序"""
+    """任意方向的孔（ADR-0209）：选中零件 → 不从顶面进刀的孔按进刀方向各建一个倾斜面装夹，加钻孔、沉孔、锪孔口工序"""
 
     def GetResources(self):
         return {"MenuText": T("按孔方向建装夹"),

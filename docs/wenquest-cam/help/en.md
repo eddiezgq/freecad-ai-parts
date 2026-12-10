@@ -245,7 +245,7 @@ In the machining tree: choose a five-axis machine for the milling job (e.g. EX-5
 that plane, FreeCAD computes the paths in plane coordinates, and the stock is the real stock turned into plane coordinates (a tilted box) — so face
 the slope first, then machine the pocket in it. Calculation, replay, 3D comparison and program output work as usual.
 
-**Holes in any direction** (ADR-0207): holes on side and sloped faces need not be picked one by one. Select the part and press "Setups by Hole
+**Holes in any direction** (ADR-0209): holes on side and sloped faces need not be picked one by one. Select the part and press "Setups by Hole
 Direction": holes not reached from the top are grouped by approach direction, and for every direction the machine's rotary axes can reach a
 "Hole direction N" setup is created (Z along the hole, origin at the hole mouth) with drilling, counterbore and countersink operations for the holes
 of that direction only (a through hole is drilled once, preferably from a direction already in use or from the end whose axis is closer to vertical).
