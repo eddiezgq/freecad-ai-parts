@@ -5,7 +5,8 @@
 - 能往上叠（stack）的种类是垫底件；
 - 其余按功能面的位置算法（at）分组：顶面圆 → 可调支承、支承钉顶面 → 支承钉、侧面 → 挡块、顶丝端头 → 可调挡块、
   压紧点 / 转角压臂 / 缸推杆 → 压紧件、辅助支承顶面 → 液压支撑。
-- 带 when_param 的行整行覆盖基本行：元件写了这个参数，就只按这一行分组（例如可调挡块按 stop_screw_thread 认）。
+- 带 when_param 的行整行覆盖基本行：元件写了这个参数（值是字符串），就只按这一行分组（例如可调挡块按 stop_screw_thread 认）。
+  只对表里写了覆盖行的种类生效：别的种类写了 stop_screw_thread 不当可调挡块（G2 之前任何种类都当，库里没有这样的元件，ADR-0215 G2 实现记录）。
 """
 
 from __future__ import annotations
@@ -45,8 +46,9 @@ def row(comp: Mapping) -> Mapping | None:
     rows = _rows().get(comp["params"]["element_kind"]["value"], [])
     params = comp["params"]
     for r in rows:
-        if "when_param" in r and r["when_param"] in params:
-            return r
+        pv = params.get(r.get("when_param", ""))
+        if "when_param" in r and isinstance(pv, Mapping) and isinstance(pv.get("value"), str):
+            return r                                    # 与 assemble._text 同一个条件：值是字符串才算写了
     return next((r for r in rows if "when_param" not in r), None)
 
 
