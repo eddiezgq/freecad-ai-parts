@@ -238,6 +238,19 @@ def create_server(library_factory: Callable[[], Library] = default_library,
 
     @mcp.tool
     @_guard
+    def fea_question(
+        study: Annotated[dict, Field(description="算出这份结果的算例（fea-study/1）")],
+        result: Annotated[dict, Field(description="用户有疑问的那份结果")],
+        question: Annotated[str, Field(description="用户的原话：对结果的疑问或报错")],
+        kind: Annotated[str, Field(description="question（问对不对）或 error（报错）")] = "question",
+        out_dir: Annotated[str | None, Field(description="待审目录；不给用 FAP_FEA_REGRESSION_DIR 或当前目录下 fea-regression/pending")] = None,
+    ) -> dict:
+        """用户对有限元结果有疑问或报错时调用（ADR-0212 F9-9）：把算例、原话和当时的结果指纹写成回归题草稿放进待审目录。
+        草稿不进测试；工程师核对后用 python -m assist.fea regress-confirm 确认，才成为回归题。"""
+        return tools.fea_question(study, result, question, kind, out_dir)
+
+    @mcp.tool
+    @_guard
     def generate_fixture_element(
         kind: Annotated[str, Field(description="元件种类：base_plate、base_angle、base_cube、support_block、spacer、"
                                                "adjustable_support、locating_pin_round、locating_pin_diamond、locating_plate、"

@@ -522,12 +522,14 @@ def checklist(study: dict, result: dict) -> list[dict]:
     statics = [s for s in d.get("steps") or [] if s["type"] == "static"]
     rows = []
 
-    def row(item, verdict, basis):
-        rows.append({"item": item, "verdict": verdict, "basis": basis})
+    def row(item, verdict, basis, fix=None):
+        """没有判“通过”的行必须给改法（F9-9，tests/test_fea_fix_text.py 静态检查）"""
+        rows.append({"item": item, "verdict": verdict, "basis": basis, **({"fix": fix} if fix and verdict != "通过" else {})})
 
     row("几何与简化", "须人工判断", "按 STEP 原样划分网格，程序没有删除圆角、孔、倒角；STEP 与图纸是否一致、是否做过简化，由人核对")
     srcs = [bool((materials._table().get(b.get("material", "")) or {}).get("sources")) for b in study["bodies"]]
-    row("材料", "通过" if all(srcs) else "未知", "各实体的材料都在材料库里、带标准或手册出处" if all(srcs) else "有实体的材料没有出处")
+    row("材料", "通过" if all(srcs) else "未知", "各实体的材料都在材料库里、带标准或手册出处" if all(srcs) else "有实体的材料没有出处",
+        "换成材料库里带出处的材料，或在材料库里补上标准、手册出处")
     row("支承（是否过约束、是否符合实际安装）", "须人工判断",
         "程序只核对反力平衡；固定面是否过约束、与实际安装是否相符，由人判断")
     basis = (study.get("provenance") or {}).get("basis") or []
@@ -537,22 +539,25 @@ def checklist(study: dict, result: dict) -> list[dict]:
         row("载荷来源", "须人工判断", "算例没有记依据（人工建的算例），载荷出处由人核对")
     else:
         row("载荷来源", "通过" if load_ok else "须人工判断",
-            "每个载荷都有原话引用或人工依据" if load_ok else "有载荷没有原话或人工依据")
+            "每个载荷都有原话引用或人工依据" if load_ok else "有载荷没有原话或人工依据",
+            "为该载荷在算例依据里补上原话引用或人工依据")
     row("单位", "通过", "程序内部一律用标准单位（mm、N、MPa、N·m），字段名带单位，单位换算只在入口做")
     for s in statics:
         tr = s.get("trust") or {}
         for it in tr.get("items") or []:
             if it["name"].startswith(("网格收敛", "网格质量", "反力平衡", "载荷加完", "最大应力的位置")):
-                row(f"{it['name']}（{s['id']}）", VERDICT.get(it["verdict"]), it["text"])
+                row(f"{it['name']}（{s['id']}）", VERDICT.get(it["verdict"]), it["text"], it.get("fix"))
         singular = any("奇异" in (it.get("text") or "") and it["verdict"] != "pass" for it in tr.get("items") or [])
         row(f"奇异点处理（{s['id']}）", "须人工判断" if singular else "通过",
             "疑似奇异点：该处应力不能直接作设计依据，须人判断是改几何（加圆角）、换评定方法还是避开该处"
-            if singular else "最大应力处没有发现随网格加密而增大的趋势")
+            if singular else "最大应力处没有发现随网格加密而增大的趋势",
+            "把该处倒圆后重算，或改用离开奇异点的应力、热点应力等评定方法")
     row("与手算或经验对照", "须人工判断", "由审核人用手算（材料力学公式）或类似零件的经验对照主要结果")
     if (study.get("provenance") or {}).get("drafted_by") == "ai":
         pv = study["provenance"]
         row("AI 起草的算例", "通过" if pv.get("confirmed_by_human") and pv.get("confirmed_by") else "不通过",
-            "AI 起草，已由工程师确认" if pv.get("confirmed_by") else "AI 起草，没有确认人")
+            "AI 起草，已由工程师确认" if pv.get("confirmed_by") else "AI 起草，没有确认人",
+            "由工程师逐项核对 AI 起草的算例并签名确认（assist.fea confirm），再算一次")
     return rows
 
 
@@ -826,8 +831,10 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                         if all(k in x for x in lv)]                # 实体与壳、梁（ADR-0095）各层记的项不同：有哪项列哪项
                 table(["网格层"] + [t for _k, t in cols], [
                     [f"第{_cn(j)}层" if lang == "zh" else L.label(f"Level {j + 1}")] + [L.num("result", f"{b}/trust/levels/{j}/{k}") for k, _t in cols] for j in range(len(lv))])
-            table(["核查项", "结论", "说明"], [[L.txt("result", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]),
-                                           L.txt("result", f"{b}/trust/items/{k}/text", True)] for k, it in enumerate(s["trust"]["items"])])
+            table(["核查项", "结论", "原因", "改法"], [[L.txt("result", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]),
+                                                  L.txt("result", f"{b}/trust/items/{k}/text", True),
+                                                  L.txt("result", f"{b}/trust/items/{k}/fix", True) if it.get("fix") else "—"]
+                                                 for k, it in enumerate(s["trust"]["items"])])
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}", 2)
             p(f"节点 {L.num('result', b + '/nodes')}，单元 {L.num('result', b + '/elements')}。")
@@ -903,7 +910,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     h("七、审核清单")
     p("程序给出能确定核查的项的结论，其余标“须人工判断”；审核人逐项勾选并签字。清单项参考 NAFEMS 的有限元质量管理做法。")
     rows = checklist(study, result)
-    table(["项目", "程序结论", "依据", "审核人勾选", "备注"], [[r["item"], r["verdict"], _ltxt(L, r["basis"]), "☐", ""] for r in rows])
+    table(["项目", "程序结论", "依据", "改法", "审核人勾选", "备注"],
+          [[r["item"], r["verdict"], _ltxt(L, r["basis"]), _ltxt(L, r["fix"]) if r.get("fix") else "—", "☐", ""] for r in rows])
 
     # 八、可追溯信息
     h("八、可追溯信息")
@@ -976,13 +984,14 @@ def _cn(j: int) -> str:
 
 
 def _ltxt(L: Ledger, s: str) -> str:
-    """清单依据里带数字的文字来自结果（核查说明）：按值在结果里找到出处后记账"""
+    """清单依据、改法里带数字的文字来自结果（核查说明、改法）：按值在结果里找到出处后记账"""
     if not re.search(r"[0-9]", s):
         return s
     for i, st in enumerate(L.sources["result"]["data"].get("steps") or []):
         for k, it in enumerate((st.get("trust") or {}).get("items") or []):
-            if it.get("text") == s:
-                return L.txt("result", f"/data/steps/{i}/trust/items/{k}/text", True)
+            for key in ("text", "fix"):
+                if it.get(key) == s:
+                    return L.txt("result", f"/data/steps/{i}/trust/items/{k}/{key}", True)
     raise ValueError(f"审核清单里有来路不明的数字：{s}")
 
 

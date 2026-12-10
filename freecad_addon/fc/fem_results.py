@@ -63,6 +63,11 @@ def _annotate(o, st: dict) -> None:
     if st["type"] == "static":
         _prop(o, "FapTrust", T(VERDICT.get(v)) + T("：") + T("；").join(f"{T(i['name'])}{T('：')}{T(VERDICT.get(i['verdict']))}"
                                                                     for i in tr.get("items") or []))
+        bad = [i for i in tr.get("items") or [] if i.get("verdict") != "pass"]
+        if bad:                                   # F9-9：没过的项说原因与改法
+            from analysis.fea.trust import say
+
+            _prop(o, "FapTrustWhy", T("；").join(f"{T(i['name'])}{T('：')}{T(say(i))}" for i in bad))
         _prop(o, "FapVmMaxMpa", json.dumps({"value": st.get("vm_max_mpa"), "at_mm": st.get("vm_max_at"),
                                             "note": "避开约束面的最大 von Mises 应力（本仓库报告用这个值）"}, ensure_ascii=False))
         if st.get("safety_factor") is not None:
