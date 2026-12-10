@@ -330,6 +330,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_bushing = QtWidgets.QPushButton("加衬套…")
         self.add_bushing.setToolTip("先选零件 j 上的一个顶点或标记点（衬套位置）；对话框里选连到哪个零件（缺省机架），"
                                     "填六个方向的刚度、阻尼、预载（对标 Adams Bushing）")
+        self.add_field = QtWidgets.QPushButton("加场力…")
+        self.add_field.setToolTip("同衬套先选零件 j 上的一个顶点或标记点；对话框里填 6×6 刚度、阻尼矩阵（方向之间可以耦合），"
+                                  "预载、零力位置（对标 Adams Field，ADR-0221）")
+        self.add_beam = QtWidgets.QPushButton("加梁…")
+        self.add_beam.setToolTip("先选两个顶点（按住 Ctrl 选第二个，可以在两个零件上或一端在机架上）：两点之间的弹性梁；"
+                                 "选材料和截面（矩形、圆、圆管），程序算面积和惯性矩（对标 Adams Beam）")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
@@ -347,7 +353,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.import_curve_btn.setToolTip("读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；"
                                          "驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
                   self.part_props, self.import_curve_btn, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
@@ -595,6 +601,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_torque.clicked.connect(lambda *_: self._add_force("torque"))
         self.add_torsion.clicked.connect(lambda *_: self._add_torsion())
         self.add_bushing.clicked.connect(lambda *_: self._add_bushing())
+        self.add_field.clicked.connect(lambda *_: self._add_field())
+        self.add_beam.clicked.connect(lambda *_: self._add_beam())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
@@ -1484,6 +1492,37 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if dlg.exec() and dlg.result_element:
             self.add_element(dlg.result_element)
 
+    def _add_field(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a,), _ = self._picked(1)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        if a["body"] == "ground":
+            self.status.setText("场力位置要选在运动的零件上（选的点在机架上）")
+            return
+        bodies = [(b["id"], b.get("name") or b["id"]) for b in self.model["bodies"]]
+        dlg = ME.FieldDialog(self, self._next_id("field"), a, bodies)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_beam(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a, b), _ = self._picked(2)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        if a["body"] == b["body"]:
+            self.status.setText("梁的两端要在不同零件上（或一端在机架上）")
+            return
+        dlg = ME.BeamDialog(self, self._next_id("beam"), a, b)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
     def _add_torsion(self):
         from freecad_addon.gui import mbd_elements as ME
 
@@ -2206,7 +2245,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
             ui_joints = {e["id"] for e in self.elements if e["type"] == "joint"}
-            if any(f["type"] in ("spring_damper", "force", "torque", "rotational_spring_damper", "bushing")
+            if any(f["type"] in ("spring_damper", "force", "torque", "rotational_spring_damper", "bushing", "field", "beam")
                    for f in self.model.get("forces", [])) or ui_joints or \
                     any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()) or \
                     any(j.get("friction") for j in (self.data.get("joints") or {}).values()):
@@ -2982,7 +3021,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for o in MD.elements(self.study) if self.study is not None else []:
             vo = getattr(o, "ViewObject", None)
             if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force", "joint", "torque",
-                                                                      "rotational_spring_damper", "bushing"):
+                                                                      "rotational_spring_damper", "bushing", "field", "beam"):
                 vo.Visibility = False
                 self._hidden.append(o)
 
