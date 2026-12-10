@@ -1,0 +1,879 @@
+{
+  "table": "fixture-kind-functions",
+  "version": "1",
+  "status": "draft",
+  "verification": "照现有拼装代码改写，行为一一对应；ADR-0215 G2 的新旧搜索逐条比对一致后改 verified",
+  "sources": [
+    {
+      "id": "adr0215",
+      "title": "ADR-0215 组合夹具的通用拼装"
+    },
+    {
+      "id": "adr0164",
+      "title": "ADR-0164 第 4a 节、第 9 节（拼装搜索、气液压夹紧）"
+    },
+    {
+      "id": "adr0205",
+      "title": "ADR-0205 支承钉与外螺纹拧进孔网"
+    },
+    {
+      "id": "adr0207",
+      "title": "ADR-0207 可调挡块与单螺钉装法"
+    }
+  ],
+  "entries": [
+    {
+      "kind": "base_plate",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "基础板是拼装的起点（底板），不在元件链里；ADR-0164 第 4a 节"
+    },
+    {
+      "kind": "support_block",
+      "stack": true,
+      "faces": [
+        {
+          "id": "top",
+          "at": "box_top",
+          "normals": [
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "can": [
+            "support"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py RIGID：垫底件，也可当刚性支承，顶面托零件"
+    },
+    {
+      "kind": "spacer",
+      "stack": true,
+      "faces": [
+        {
+          "id": "top",
+          "at": "box_top",
+          "normals": [
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "can": [
+            "support"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py RIGID：同支承块"
+    },
+    {
+      "kind": "adjustable_support",
+      "stack": false,
+      "faces": [
+        {
+          "id": "top",
+          "at": "circle_top",
+          "normals": [
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "can": [
+            "support"
+          ],
+          "adjust_param": "height_range_mm",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "height_range_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py 分组 adjust：顶面按圆（直径取长、宽中小的），高度在调节范围内"
+    },
+    {
+      "kind": "rest_pad",
+      "stack": false,
+      "faces": [
+        {
+          "id": "top",
+          "at": "pad_top",
+          "normals": [
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "can": [
+            "support"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_thread"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py PAD：支承钉工作面按 contact_diameter_mm 的圆，球面只认中心一点；ADR-0205"
+    },
+    {
+      "kind": "stop",
+      "when_param": "stop_screw_thread",
+      "stack": false,
+      "faces": [
+        {
+          "id": "tip",
+          "at": "screw_tip",
+          "normals": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
+          "can": [
+            "locate"
+          ],
+          "adjust_param": "stop_screw_length_mm",
+          "note": "顶丝沿孔排中心线顶，伸出量在 [螺母高, 顶丝长 − 公称直径] 里；螺母高、对边取 ISO 4032 表（assemble.ISO4032，标准表留在代码）；顶丝螺纹不在表里或参数不全，这个元件不用，也不回退当普通挡块",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "stop_screw_thread",
+            "stop_screw_length_mm",
+            "body_across_flats_mm",
+            "stop_screw_heights_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_screw"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py _adj_side：可调挡块；ADR-0207"
+    },
+    {
+      "kind": "stop",
+      "stack": false,
+      "faces": [
+        {
+          "id": "side",
+          "at": "box_side",
+          "normals": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
+          "can": [
+            "locate"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py SIDE：挡块侧面"
+    },
+    {
+      "kind": "locating_plate",
+      "stack": false,
+      "faces": [
+        {
+          "id": "side",
+          "at": "box_side",
+          "normals": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
+          "can": [
+            "locate"
+          ],
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py SIDE：定位板侧面"
+    },
+    {
+      "kind": "clamp_strap",
+      "stack": false,
+      "faces": [
+        {
+          "id": "press",
+          "at": "strap_reach",
+          "normals": [
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "can": [
+            "clamp"
+          ],
+          "force_param": "clamping_force_n",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "clamp_reach_mm",
+            "clamp_height_range_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py CLAMPS：压紧点 = 安装孔 + 转角方向 × 压紧距离，高度在压紧高度范围内"
+    },
+    {
+      "kind": "toggle_clamp",
+      "stack": false,
+      "faces": [
+        {
+          "id": "press",
+          "at": "strap_reach",
+          "normals": [
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "can": [
+            "clamp"
+          ],
+          "force_param": "clamping_force_n",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "clamp_reach_mm",
+            "clamp_height_range_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py CLAMPS：同压板"
+    },
+    {
+      "kind": "hydraulic_swing_clamp",
+      "stack": false,
+      "faces": [
+        {
+          "id": "press",
+          "at": "swing_arm",
+          "normals": [
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "can": [
+            "clamp"
+          ],
+          "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "arm_length_range_mm",
+            "swing_angle_deg",
+            "swing_direction",
+            "clamp_stroke_mm",
+            "swing_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py SWING：臂长由搜索取，转角扫掠查干涉；ADR-0164 第 9 节"
+    },
+    {
+      "kind": "pneumatic_swing_clamp",
+      "stack": false,
+      "faces": [
+        {
+          "id": "press",
+          "at": "swing_arm",
+          "normals": [
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "can": [
+            "clamp"
+          ],
+          "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "arm_length_range_mm",
+            "swing_angle_deg",
+            "swing_direction",
+            "clamp_stroke_mm",
+            "swing_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py SWING：同液压转角缸"
+    },
+    {
+      "kind": "hydraulic_block_cylinder",
+      "stack": false,
+      "faces": [
+        {
+          "id": "press",
+          "at": "cylinder_push",
+          "normals": [
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "can": [
+            "clamp"
+          ],
+          "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "clamp_reach_mm",
+            "clamp_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py POWERED_CLAMPS：缸轴在元件中心"
+    },
+    {
+      "kind": "pneumatic_cylinder",
+      "stack": false,
+      "faces": [
+        {
+          "id": "press",
+          "at": "cylinder_push",
+          "normals": [
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "can": [
+            "clamp"
+          ],
+          "force_param": "clamping_force_n",
+          "note": "压紧高度范围 clamp_height_range_mm 没给时，可由 contact_bolt_length_range_mm、arm_bottom_height_mm、clamp_stroke_mm 推出（assemble.elem_info）；压紧螺钉伸出长 contact_bolt_length_mm 或其范围二者有一；驱动方式与工序要求不符的不用（assemble._Search）",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "clamp_reach_mm",
+            "clamp_stroke_mm",
+            "rod_diameter_mm",
+            "arm_width_mm",
+            "arm_thickness_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py POWERED_CLAMPS：同液压块式缸"
+    },
+    {
+      "kind": "hydraulic_work_support",
+      "stack": false,
+      "faces": [
+        {
+          "id": "top",
+          "at": "work_top",
+          "normals": [
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "can": [
+            "aux_support"
+          ],
+          "adjust_param": "height_range_mm",
+          "force_param": "support_load_table",
+          "needs": [
+            "length_mm",
+            "width_mm",
+            "height_mm",
+            "height_range_mm"
+          ]
+        }
+      ],
+      "rules": [
+        "grid_mount"
+      ],
+      "verified": false,
+      "source": "engine/fixture/assemble.py WORK：夹紧后顶上的辅助支承，不参与定位"
+    },
+    {
+      "kind": "base_angle",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "base_cube",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "locating_pin_round",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "locating_pin_diamond",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "v_block",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "side_clamp",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "connection_plate",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "t_slot_plate",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "tombstone",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "rail",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "zero_point_pallet",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "angle_support",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "riser_5axis",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "locating_disc",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "locating_key",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "mandrel",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "center",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "locating_bush",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "drill_bushing_press_fit",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "drill_bushing_renewable",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "drill_bushing_slip",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "bushing_liner",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "jig_plate",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "boring_support",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "t_slot_bolt",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "t_slot_nut",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "socket_screw",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "washer",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "locating_screw",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "pull_stud",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "hook_clamp",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "eccentric_clamp",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "wedge_clamp",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "clamping_screw",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "low_profile_clamp",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "vise",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "zero_point_chuck",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "indexing_unit",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "multi_clamp_block",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "adapter",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    },
+    {
+      "kind": "adjusting_element",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+    }
+  ]
+}

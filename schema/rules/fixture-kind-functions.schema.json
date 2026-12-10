@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/fixture-kind-functions.schema.json",
+  "title": "夹具元件种类功能表",
+  "description": "ADR-0215：每个元件种类一行，写它能不能往上叠、有哪些与零件接触的功能面、各能做什么。拼装搜索只认这张表，不认种类名。种类名必须是 categories/fixture_element 的 element_kind 之一（测试核对）。几何怎么算（at 指向的函数）、标准表（ISO 4032 螺母）、搜索设置（垫法保留数、转角缸臂长取样步长）留在代码里，不进这张表。",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "description": "核对说明：谁、对照什么、何时"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "when_param": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "只对写了这个参数的元件生效（例如可调挡块按 stop_screw_thread 认）。写了这个参数的元件只按这一行用，整行覆盖基本行；这一行的 needs 不全或不合格时，元件不用，不回退到基本行"
+          },
+          "stack": {
+            "type": "boolean",
+            "description": "能不能当垫底件，上面再装元件（要有顶面孔网 grid_top）"
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "at": {
+                  "enum": [
+                    "box_top",
+                    "circle_top",
+                    "pad_top",
+                    "box_side",
+                    "screw_tip",
+                    "strap_reach",
+                    "swing_arm",
+                    "cylinder_push",
+                    "work_top"
+                  ],
+                  "description": "接触位置怎么算：每个值对应 engine/fixture 里的一个现成几何函数，不在表里写数值常量"
+                },
+                "normals": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        -1,
+                        0,
+                        1
+                      ]
+                    },
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "description": "元件坐标里的单位法向，只取轴对齐方向（ADR-0215 第 5 节：法向用整数比较）"
+                  },
+                  "description": "这个功能面可以朝的方向（元件坐标）；功能面法向朝零件"
+                },
+                "can": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "support",
+                      "locate",
+                      "clamp",
+                      "aux_support"
+                    ]
+                  },
+                  "description": "能做什么：承力支承、定位、施力夹紧、辅助支承（夹紧后才顶上，不参与定位）"
+                },
+                "adjust_param": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+$",
+                  "description": "可调量（范围）取自哪个参数；没有就是刚性"
+                },
+                "force_param": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+$",
+                  "description": "施力或承载的数取自哪个参数；元件没给就缺着，校核判 unknown"
+                },
+                "needs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]+$",
+                    "description": "元件数据里参数的名字（data/library 里 params 的键）"
+                  },
+                  "description": "这个功能面要用、缺了就不用这个元件的参数"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "at",
+                "normals",
+                "can"
+              ],
+              "additionalProperties": false
+            },
+            "description": "空表示拼装搜索还不用这个种类"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "这个种类用哪几条组合规则装（fixture-compose-rules 的 id）"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "description": "这一行的依据（哪份 ADR、哪段现有代码）"
+          }
+        },
+        "required": [
+          "kind",
+          "stack",
+          "faces",
+          "rules",
+          "verified",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "entries"
+  ],
+  "additionalProperties": false
+}

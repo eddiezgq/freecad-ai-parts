@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/fixture-compose-rules.schema.json",
+  "title": "夹具元件组合规则表",
+  "description": "ADR-0215：端口和端口怎么接。每行一种配对：下件的端口、上件的端口、接上后位置怎么取、能转哪些角度、由哪个连接核对函数判定接不接得上。",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "description": "核对说明：谁、对照什么、何时"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "max_chain": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "一条元件链最多几件（含工作元件，不含底板）；现在等于 max_base + 1（测试核对）"
+        },
+        "max_base": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "工作元件下面最多垫几件（与 assemble.MAX_BASE 相同，测试核对）"
+        },
+        "max_candidates_per_point": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "每个功能点最多取几个候选（按离目标点由近到远），ADR-0215 第 5 节定的搜索设置，不是物理数据"
+        }
+      },
+      "required": [
+        "max_chain",
+        "max_base",
+        "max_candidates_per_point"
+      ],
+      "additionalProperties": false
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "lower": {
+            "type": "object",
+            "properties": {
+              "port_type": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "port": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "port_type"
+            ],
+            "additionalProperties": false
+          },
+          "upper": {
+            "type": "object",
+            "properties": {
+              "port_type": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "port": {
+                "type": "string"
+              },
+              "mount_kind": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "hole",
+                    "thread",
+                    "screw"
+                  ]
+                },
+                "description": "孔系 mount 的装法：hole = 定位孔加螺钉（没写 mount_kind 的都是这种），thread、screw 见 ADR-0205、0207"
+              }
+            },
+            "required": [
+              "port_type"
+            ],
+            "additionalProperties": false
+          },
+          "position": {
+            "enum": [
+              "grid_cell",
+              "slot_continuous",
+              "fixed"
+            ],
+            "description": "接上后的位置：孔网的格点、沿 T 形槽连续、只有一个位置（零点）"
+          },
+          "turns_deg": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                0,
+                90,
+                180,
+                270
+              ]
+            },
+            "description": "绕端口轴能转的角度"
+          },
+          "check": {
+            "enum": [
+              "connect.check",
+              "connect.check_t_slot",
+              "connect.check_zero_point"
+            ],
+            "description": "判定接不接得上的现成函数（engine/fixture/connect.py）"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "lower",
+          "upper",
+          "position",
+          "turns_deg",
+          "check",
+          "verified",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "limits",
+    "entries"
+  ],
+  "additionalProperties": false
+}
