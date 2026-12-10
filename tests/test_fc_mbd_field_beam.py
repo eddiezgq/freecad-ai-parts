@@ -35,7 +35,7 @@ def _doc(name, blk_shape, frame_box):
     return doc
 
 
-def test_beam_section_hand_values(gui):
+def test_beam_section_hand_values(gui):  # noqa: F811
     from freecad_addon.gui import mbd_elements as ME
 
     r = ME.beam_section("rect", b=10, h=20)
@@ -53,7 +53,7 @@ def test_beam_section_hand_values(gui):
     assert y == pytest.approx([0, 0, 1])
 
 
-def test_ui_field_coupled_static(gui):
+def test_ui_field_coupled_static(gui):  # noqa: F811
     import FreeCAD as App
     import Part
 
@@ -98,7 +98,7 @@ def test_ui_field_coupled_static(gui):
         App.closeDocument(doc.Name)
 
 
-def test_ui_beam_cantilever_tip(gui):
+def test_ui_beam_cantilever_tip(gui):  # noqa: F811
     import FreeCAD as App
     import Part
 
@@ -148,7 +148,7 @@ def test_ui_beam_cantilever_tip(gui):
         App.closeDocument(doc.Name)
 
 
-def test_field_and_beam_dialogs_english(gui, monkeypatch):
+def test_field_and_beam_dialogs_english(gui, monkeypatch):  # noqa: F811
     from assist.i18n import has_cjk
     from freecad_addon.gui import mbd_elements as ME
     from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
