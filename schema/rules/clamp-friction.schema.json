@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/clamp-friction.schema.json",
+  "title": "夹紧摩擦系数表",
+  "description": "ADR-0222 B 节：F3（ADR-0164 第 3 节）用的摩擦系数。照吴拓《简明机床夹具设计手册》第 78 页“摩擦系数”表逐行录入，7 行全收。区间取下限（夹紧力固定、载荷放大时 μ 越小越不利），单值的 mu_low = mu_high。怎么选行写在 ADR-0222 B 节，代码照办；applies_to=chuck 的行只用于卡盘和弹簧夹头，组合夹具不用。",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "description": "核对说明：谁、对照什么、何时"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "textbook"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "condition": {
+            "type": "string",
+            "description": "书上的摩擦条件原文"
+          },
+          "mu_low": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "mu_high": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "applies_to": {
+            "enum": [
+              "fixture",
+              "chuck"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "书中页码"
+          },
+          "source": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "condition",
+          "mu_low",
+          "mu_high",
+          "applies_to",
+          "page",
+          "source",
+          "verified"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "entries"
+  ],
+  "additionalProperties": false
+}

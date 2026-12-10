@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/clamp-safety-factors.schema.json",
+  "title": "计算实际所需夹紧力的安全系数表",
+  "description": "ADR-0222 B 节：K = K0·K1·…·K6，各因子按吴拓《简明机床夹具设计手册》表 3-1（第 69 页）选档，K2 按表 3-2（第 69–70 页）。选了哪几档、每档的值和页码、K 的乘积存进夹具记录。没选档时 F3 仍按人给的 required_safety（默认 1），并引用 rough_guide（第 67 页式 (3-1) 说明的粗略取值）作提示。书上给区间的，取哪一端由使用的人在选档时定、记进记录。",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "description": "核对说明：谁、对照什么、何时"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "textbook"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rough_guide": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value_low": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "value_high": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "value_low",
+          "value_high"
+        ],
+        "additionalProperties": false
+      },
+      "description": "第 67 页：粗略计算时粗加工 K = 2.5–3，精加工 K = 1.5–2；只作提示，不代替选档"
+    },
+    "rough_guide_page": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "书中页码"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "properties": {
+          "factor": {
+            "enum": [
+              "K0",
+              "K1",
+              "K2",
+              "K3",
+              "K4",
+              "K5",
+              "K6"
+            ]
+          },
+          "consideration": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "value_low": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "value_high": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "value_low",
+                "value_high"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "书中页码"
+          },
+          "source": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "factor",
+          "consideration",
+          "options",
+          "page",
+          "source",
+          "verified"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "k2_table": {
+      "type": "array",
+      "minItems": 1,
+      "description": "表 3-2 安全系数 K2：按加工方法、切削力情况（Mk 切削扭矩，Fc、Fp、Ff 切削分力，F 拉削力）、工件材料",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "method": {
+            "type": "string"
+          },
+          "force": {
+            "enum": [
+              "Mk",
+              "Fc",
+              "Fp",
+              "Ff",
+              "F"
+            ]
+          },
+          "cast_iron": {
+            "type": "object",
+            "properties": {
+              "value_low": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "value_high": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "value_low",
+              "value_high"
+            ],
+            "additionalProperties": false
+          },
+          "steel": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "value_low": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "value_high": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "condition": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value_low",
+                "value_high"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "书中页码"
+          },
+          "source": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "method",
+          "force",
+          "steel",
+          "page",
+          "source",
+          "verified"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "rough_guide",
+    "rough_guide_page",
+    "entries",
+    "k2_table"
+  ],
+  "additionalProperties": false
+}
