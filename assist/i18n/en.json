@@ -6079,5 +6079,8 @@
 "问渠动力学：曲线页没存进文档：{}\n": "WenQuest MBD: curve pages were not saved in the document: {}\n",
 "页 1": "Page 1",
 "页 {}": "Page {}",
-"问渠动力学：边算边画跳过一段：{}\n": "WenQuest MBD: skipped a piece of the live plot: {}\n"
+"问渠动力学：边算边画跳过一段：{}\n": "WenQuest MBD: skipped a piece of the live plot: {}\n",
+"参加计算（运动副：不勾 = 停用这个关节）": "Included in the analysis (joints: untick to deactivate this joint)",
+"指向装配体里的零件或关节": "Points to a part or joint in the assembly",
+"问渠动力学：模型树没更新：{}\n": "WenQuest MBD: the model tree was not updated: {}\n"
 }
