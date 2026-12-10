@@ -1,0 +1,44 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "9829a482fac88558aa7e61fe0ae5e2d83ec0922b5d93dd4070d25ceae64d1a8d",
+  "response": {
+    "id": "msg_011ChsAZke21D3JtbVu3txyc",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定在机座上",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "part": 1,
+          "quote": "Ø110 减速器座受减速器传来的径向力，大小还在算",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "J2-HSG housing",
+      "questions": [
+        "径向力的大小是多少（原话说还在算）？",
+        "径向力的方向是什么（±x、±y 或其他）？轴承载荷只压一侧，需要给出具体方向。",
+        "大小和方向补全后才能添加静力分析步。"
+      ]
+    }
+  }
+}

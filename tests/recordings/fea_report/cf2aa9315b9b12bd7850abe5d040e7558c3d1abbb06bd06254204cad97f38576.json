@@ -3,25 +3,25 @@
   "prompt_version": "fea-explain/1",
   "request_key": "cf2aa9315b9b12bd7850abe5d040e7558c3d1abbb06bd06254204cad97f38576",
   "response": {
-    "id": "msg_011ChsA5ZK6rAxhpB4bKXAY9",
+    "id": "msg_011ChsAqqJ1Vbj1Cv8F44szH",
     "model": "claude-sonnet-5-5",
     "provider": "claude",
     "simulated": false,
     "tool_input": {
       "paragraphs": [
-        "Overall credibility check result: not passed. For step s1 (static), reaction balance and mesh quality both passed, so the applied load is balanced by the support reactions and no inverted or badly shaped elements were found in significant numbers.",
-        "The maximum von Mises stress (excluding constrained faces) is {{s1.vm_max_mpa}}, against a material yield strength of {{s1.strength_mpa}}. However, the mesh convergence check on maximum stress did not pass: the value grows with each refinement ({{s1.conv2.level0}}, {{s1.conv2.level1}}, {{s1.conv2.level2}} on mesh levels 1 to 3) and does not converge. This pattern suggests a stress singularity, such as a sharp corner or point load, so this stress must not be used as a design basis and the result cannot be described as converged or reliable.",
-        "The maximum displacement of {{s1.u_max_mm}} did pass the convergence check, with levels 1 to 3 giving {{s1.conv3.level0}}, {{s1.conv3.level1}} and {{s1.conv3.level2}}. This indicates the global stiffness response is mesh-insensitive, but it does not make the peak stress reliable.",
-        "No safety factor is given, because the credibility check did not pass.",
-        "Limitations: the model is linear elastic with small deformation, contact is not modelled, and residual stress and surface hardening are not considered. Stresses near constrained and loaded faces come from idealised boundary conditions and were excluded from the maximum stress evaluation. Stress at sharp corners rises with mesh refinement (a theoretical singularity) and should not be used directly for design."
+        "Overall credibility check result: not passed. For static step s1, reaction balance passed (applied loads are balanced by support reactions) and mesh quality passed (no inverted elements, very few badly shaped elements).",
+        "The mesh convergence check on maximum stress did not pass. The maximum von Mises stress (excluding constrained faces) rose with each refinement: {{s1.conv2.level0}} on mesh level 1, {{s1.conv2.level1}} on level 2, and {{s1.conv2.level2}} on level 3. It does not converge, which suggests a stress singularity (sharp corner or point load). The reported value {{s1.vm_max_mpa}} must not be used as a design basis, and the result cannot be described as converged or reliable.",
+        "The maximum displacement check passed: values were {{s1.conv3.level0}}, {{s1.conv3.level1}} and {{s1.conv3.level2}} across the three mesh levels, giving a maximum displacement of {{s1.u_max_mm}}. The displacement is therefore insensitive to mesh size, but this does not make the stress result credible.",
+        "No safety factor is given, because the credibility checks did not pass. The material yield strength of {{s1.strength_mpa}} is listed for reference only and is not compared against the stress here.",
+        "Limitations: linear elastic, small deformation; contact, residual stress and surface hardening are not considered. Stresses near constrained and loaded faces come from idealized boundary conditions and were excluded from the maximum stress evaluation. Stress at sharp corners increases with refinement (theoretical singularity) and should not be used directly for design."
       ],
       "suggestions": [
-        "Have an engineer locate the position of the maximum stress and check whether it lies at a sharp corner or point load.",
-        "If the location is a sharp corner, model the real fillet radius there and rerun the analysis.",
-        "If the location is a point load, replace it with a distributed load over the actual contact area.",
-        "Refine the mesh locally around the high-stress location and repeat the convergence study on maximum stress.",
-        "Evaluate stress for design purposes at a location away from the singularity, or use a method such as linearised stress along a section, once convergence is demonstrated.",
-        "Provide the required design allowable or safety factor criteria only after the credibility checks pass, so a safety factor can be reported."
+        "Locate the position of the maximum stress in the level 3 mesh and check whether it lies at a sharp corner or a point load.",
+        "If the feature is a sharp corner, model the real fillet radius in the geometry and refine the mesh locally around it.",
+        "If the feature is a point load, replace it with a distributed pressure or traction over the actual contact area.",
+        "After modifying the model, repeat the mesh convergence study on maximum stress and confirm that the values stabilize across levels.",
+        "Have the engineer review the stress at this location, for example using a hot-spot or notch-stress method, before drawing any strength conclusion.",
+        "Provide the strength criterion and allowable stress basis, so that a safety factor can be considered once the credibility checks pass."
       ]
     }
   }

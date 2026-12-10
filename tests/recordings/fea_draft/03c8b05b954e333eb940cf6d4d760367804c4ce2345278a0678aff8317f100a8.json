@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "03c8b05b954e333eb940cf6d4d760367804c4ce2345278a0678aff8317f100a8",
+  "response": {
+    "id": "msg_011ChsAj8uUXvmUEqFNbjVex",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "z = 30 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "1.8 kN",
+            "unit": "kN",
+            "value": 1.8
+          },
+          "part": 1,
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 shaft static",
+      "questions": []
+    }
+  }
+}
