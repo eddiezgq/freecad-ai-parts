@@ -624,7 +624,7 @@ STAGE_KEYS = ("bodies", "joints", "motions", "requests", "measures", "contacts",
 
 
 def _run_stages(model, base_dir=None, partial_on_error=False):
-    """多段仿真脚本（ADR-0217，对标 Adams 仿真脚本）：按 analysis.stages 依次算，每段接着上一段的状态；结果按时间接起来"""
+    """多段仿真脚本（ADR-0220，对标 Adams 仿真脚本）：按 analysis.stages 依次算，每段接着上一段的状态；结果按时间接起来"""
     import copy
 
     from analysis.mbd.study import StudyError, _pointer_set
@@ -677,7 +677,7 @@ def _run_stages(model, base_dir=None, partial_on_error=False):
             break
     data["analysis"] = "stages"
     data["stages"] = spans
-    msgs.insert(0, "多段仿真脚本（ADR-0217）：{} 段，{}".format(len(spans), "；".join(
+    msgs.insert(0, "多段仿真脚本（ADR-0220）：{} 段，{}".format(len(spans), "；".join(
         f"{sp['stage']} {sp['type']} {sp['t_start_s']:g}–{sp['t_end_s']:g} s" for sp in spans)))
     return data, msgs
 
@@ -721,7 +721,7 @@ def _join_node(a, b, na, nb, skip):
 def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
     """partial_on_error（0.7.6 第十节 2.6）：动力学中途失败时不抛异常，已算好的部分照常出结果，
     data["problems"] 写明出错时刻和涉及的运动副（界面用它在模型上指出、动画停到出错时刻）。
-    _start = (q, qd, t)：多段脚本（ADR-0217）里接着上一段的状态算，end_time_s 是这一段的时长；结果里带 _final"""
+    _start = (q, qd, t)：多段脚本（ADR-0220）里接着上一段的状态算，end_time_s 是这一段的时长；结果里带 _final"""
     if model["analysis"]["type"] == "stages":
         return _run_stages(model, base_dir, partial_on_error)
     sysm = M.build(model, base_dir)
@@ -795,7 +795,7 @@ def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
     if typ == "kinematic":
         try:
             if t_s > 0:
-                raise M.ModelError("多段脚本里运动学段只能放在第一段（ADR-0217）：运动学从 t = 0 的装配位置按驱动函数算")
+                raise M.ModelError("多段脚本里运动学段只能放在第一段（ADR-0220）：运动学从 t = 0 的装配位置按驱动函数算")
             rec, info = S.kinematic(sysm, t_end, steps, branch=an.get("dead_point", "continue"))   # ADR-0130
         except S.SolveError as exc:
             if hint:

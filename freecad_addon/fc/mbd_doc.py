@@ -753,7 +753,7 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None, 
     study.Drives = json.dumps(drives, ensure_ascii=False)
     if "stages" in analysis or hasattr(study, "Stages"):
         if not hasattr(study, "Stages"):
-            _add(study, "App::PropertyString", "Stages", "多段仿真脚本的步骤（JSON，ADR-0217）", "[]", hidden=True)
+            _add(study, "App::PropertyString", "Stages", "多段仿真脚本的步骤（JSON，ADR-0220）", "[]", hidden=True)
         study.Stages = json.dumps(analysis.get("stages") or [], ensure_ascii=False)
     if couplers is not None:
         study.Couplers = json.dumps(couplers, ensure_ascii=False)

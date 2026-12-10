@@ -381,7 +381,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         form.addRow("时长 s", self.end)
         form.addRow("输出点数", self.steps)
         l2.addLayout(form)
-        # 多段仿真脚本（0.7.6 第十二节③，ADR-0217，对标 Adams 2.4）：分析选“多段仿真脚本”时显示步骤表
+        # 多段仿真脚本（0.7.6 第十二节③，ADR-0220，对标 Adams 2.4）：分析选“多段仿真脚本”时显示步骤表
         self.stage_box = QtWidgets.QGroupBox("计算步骤（依次算，每步接着上一步的状态）")
         sl = QtWidgets.QVBoxLayout(self.stage_box)
         self.stages = QtWidgets.QTableWidget(0, 6)
@@ -1193,7 +1193,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         an.update(self.solver_settings())
         return drives, an
 
-    # ---- 多段仿真脚本（0.7.6 第十二节③，ADR-0217）
+    # ---- 多段仿真脚本（0.7.6 第十二节③，ADR-0220）
     STAGE_TYPES = (("static", "静平衡"), ("kinematic", "运动学（只能第一步）"), ("dynamic", "动力学"))
 
     def _stage_params(self):
