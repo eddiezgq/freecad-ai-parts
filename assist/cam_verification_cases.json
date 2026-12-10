@@ -3442,6 +3442,16 @@
     "en": "Holes in any direction: a direction the rotary axes cannot reach (straight down on an AC trunnion) must be reported and not programmed"
    },
    "source": "运动链逆解、回转轴行程 ADR-0207 / kinematic inverse and rotary travel, ADR-0207"
+  },
+  {
+   "id": "CAM-388",
+   "test": "tests/test_cam_post_mazak.py::test_mazak_mill_slot_drill_and_tap_release",
+   "category": "post",
+   "title": {
+    "zh": "马扎克加工中心（EIA/ISO）：开槽、钻孔、攻丝能出；攻丝 G95 下 F 写螺距，与参数 F94、同步攻丝选购件无关；代码都在手册表里，回读一致",
+    "en": "Mazak machining center (EIA/ISO): slot, drill and tap programs output; tapping uses F = pitch under G95, independent of parameter F94 and the synchronous-tap option; every code is in the manual table; read-back matches"
+   },
+   "source": "马扎克 MAZATROL MATRIX Programming EIA/ISO H740PB0030E（2006-01）3-7、5-3、9-1、11-1、14-5-15、14-5-21 / Mazak MATRIX EIA/ISO programming manual H740PB0030E, sections 3-7, 5-3, 9-1, 11-1, 14-5-15, 14-5-21"
   }
  ]
 }
