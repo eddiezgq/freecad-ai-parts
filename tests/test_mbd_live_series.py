@@ -19,13 +19,13 @@ def _pendulum():
 def test_live_series_pieces_add_up_to_the_final_result():
     pieces, state = [], {"i0": 0}
 
-    def on_record(rec):
+    def collect(rec):
         part = R.live_series(rec, state["i0"])
         if part is not None:
             state["i0"] = part["end"]
             pieces.append(part)
 
-    with SV.live(lambda t, q: None, every_s=0.0, on_record=on_record, record_every_s=0.0):
+    with SV.live(lambda t, q: None, every_s=0.0, on_record=collect, record_every_s=0.0):
         data, _ = R.run_model(_pendulum())
     assert len(pieces) > 1
     t = [x for p in pieces for x in p["times_s"]]
