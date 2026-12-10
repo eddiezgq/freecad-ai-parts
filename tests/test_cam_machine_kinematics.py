@@ -68,7 +68,7 @@ def test_example_machines_load_and_legacy_view_matches_old_yaml():
         for k, val in o.items():
             assert v[k] == val, (mid, k)
     # 3+2 五轴、车铣中心进旧视图（ADR-0106 C2a、C2b：带回转轴列表）
-    assert {m["id"] for m in machines.all_machines()} == {"EX-LATHE", "EX-VMC", "EX-5AX-AC", "EX-5AX-BC", "EX-MT-CY", "EX-MT-B", "EX-MT-TS", "EX-MT-TT", "HAAS-VF-1", "HAAS-VF-2", "HAAS-VF-3", "HAAS-VF-4", "HAAS-DT-1", "HAAS-DT-2", "HAAS-DM-1", "HAAS-DM-2", "HAAS-VF-2SS", "HAAS-VF-3SS", "HAAS-VF-5-40", "HAAS-VF-6-40", "HAAS-VF-7-40", "HAAS-MINIMILL", "BROTHER-S300XD2", "BROTHER-S500XD2", "BROTHER-S700XD2"}
+    assert {m["id"] for m in machines.all_machines()} == {"EX-LATHE", "EX-VMC", "EX-5AX-AC", "EX-5AX-BC", "EX-MT-CY", "EX-MT-B", "EX-MT-TS", "EX-MT-TT", "HAAS-VF-1", "HAAS-VF-2", "HAAS-VF-3", "HAAS-VF-4", "HAAS-DT-1", "HAAS-DT-2", "HAAS-DM-1", "HAAS-DM-2", "HAAS-VF-2SS", "HAAS-VF-3SS", "HAAS-VF-5-40", "HAAS-VF-6-40", "HAAS-VF-7-40", "HAAS-MINIMILL", "BROTHER-S300XD2", "BROTHER-S500XD2", "BROTHER-S700XD2", "MAZAK-VC-EZ-16", "MAZAK-VC-EZ-20", "MAZAK-VC-EZ-26", "MAZAK-VC-EZ-32"}
     assert machines.get("EX-5AX-AC")["rotary"] == ["A", "C"] and machines.get("EX-MT-CY")["rotary"] == ["C"]
 
 
