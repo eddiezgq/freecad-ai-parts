@@ -43,7 +43,10 @@
     "zh": "悬臂块端部受力：支承反力平衡",
     "en": "Cantilever block with tip force: support reaction balance"
    },
-   "source": "静力平衡 / static equilibrium"
+   "source": "静力平衡 / static equilibrium",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-02",
@@ -53,7 +56,10 @@
     "zh": "Lamé 厚壁圆筒受内压",
     "en": "Lamé thick-walled cylinder under internal pressure"
    },
-   "source": "Timoshenko & Goodier, Theory of Elasticity（厚壁圆筒 / thick-walled cylinder）"
+   "source": "Timoshenko & Goodier, Theory of Elasticity（厚壁圆筒 / thick-walled cylinder）",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-03",
@@ -63,7 +69,11 @@
     "zh": "带圆孔的板单向拉伸（Kirsch）",
     "en": "Plate with a circular hole in uniaxial tension (Kirsch)"
    },
-   "source": "Kirsch (1898); Heywood finite-width correction"
+   "source": "Kirsch (1898); Heywood finite-width correction",
+   "catches": [
+    "NU25",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-04",
@@ -73,7 +83,8 @@
     "zh": "L 形板凹角：应力奇异点必须判不收敛",
     "en": "L-shaped plate re-entrant corner: stress singularity must be flagged"
    },
-   "source": "线弹性理论（凹角应力奇异）/ linear elasticity (re-entrant corner singularity)"
+   "source": "线弹性理论（凹角应力奇异）/ linear elasticity (re-entrant corner singularity)",
+   "catches": []
   },
   {
    "id": "VM-05",
@@ -83,7 +94,11 @@
     "zh": "强制位移拉杆（对称面）",
     "en": "Bar with prescribed displacement (symmetry planes)"
    },
-   "source": "材料力学 / strength of materials: σ = Eδ/L"
+   "source": "材料力学 / strength of materials: σ = Eδ/L",
+   "catches": [
+    "E101",
+    "E105"
+   ]
   },
   {
    "id": "VM-06",
@@ -93,7 +108,8 @@
     "zh": "自由热膨胀",
     "en": "Free thermal expansion"
    },
-   "source": "u = αΔT·L"
+   "source": "u = αΔT·L",
+   "catches": []
   },
   {
    "id": "VM-07",
@@ -103,7 +119,12 @@
     "zh": "自重悬臂梁",
     "en": "Cantilever under self-weight"
    },
-   "source": "材料力学 / strength of materials: δ = qL⁴/(8EI)"
+   "source": "材料力学 / strength of materials: δ = qL⁴/(8EI)",
+   "catches": [
+    "E105",
+    "RHO103",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-08",
@@ -113,7 +134,11 @@
     "zh": "旋转薄圆盘中心应力（离心载荷）",
     "en": "Rotating thin disc, centre stress (centrifugal load)"
    },
-   "source": "Timoshenko & Goodier, Theory of Elasticity（旋转圆盘 / rotating disc）"
+   "source": "Timoshenko & Goodier, Theory of Elasticity（旋转圆盘 / rotating disc）",
+   "catches": [
+    "RHO103",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-09",
@@ -123,7 +148,10 @@
     "zh": "弹性地基上的块",
     "en": "Block on an elastic foundation"
    },
-   "source": "p/k + pH/E"
+   "source": "p/k + pH/E",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-10",
@@ -133,7 +161,11 @@
     "zh": "远端载荷 = 端部力 + 力矩",
     "en": "Remote load equals tip force plus moment"
    },
-   "source": "材料力学 / strength of materials"
+   "source": "材料力学 / strength of materials",
+   "catches": [
+    "E105",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-11",
@@ -143,7 +175,10 @@
     "zh": "NAFEMS LE1 椭圆膜",
     "en": "NAFEMS LE1 elliptic membrane"
    },
-   "source": "NAFEMS TNSB Rev. 3 (1990) LE1; Davies, Fenner, Lewis, Background to Benchmarks (NAFEMS 1993)"
+   "source": "NAFEMS TNSB Rev. 3 (1990) LE1; Davies, Fenner, Lewis, Background to Benchmarks (NAFEMS 1993)",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-12",
@@ -153,7 +188,11 @@
     "zh": "NAFEMS LE10 厚板受压",
     "en": "NAFEMS LE10 thick plate under pressure"
    },
-   "source": "NAFEMS TNSB Rev. 3 (1990) LE10"
+   "source": "NAFEMS TNSB Rev. 3 (1990) LE10",
+   "catches": [
+    "NU25",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-13",
@@ -163,7 +202,10 @@
     "zh": "LE1 三层网格收敛核查应判通过",
     "en": "LE1: three-level mesh convergence check must pass"
    },
-   "source": "Roache (1998); Celik et al. (2008) GCI"
+   "source": "Roache (1998); Celik et al. (2008) GCI",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-14",
@@ -173,7 +215,12 @@
     "zh": "网格不一致的两块杆绑定",
     "en": "Two bars with mismatched meshes bonded together"
    },
-   "source": "材料力学 / strength of materials: σ = F/A, ΔL = σL/E"
+   "source": "材料力学 / strength of materials: σ = F/A, ΔL = σL/E",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-15",
@@ -183,7 +230,10 @@
     "zh": "过盈配合的接触压力（Lamé）",
     "en": "Press-fit contact pressure (Lamé)"
    },
-   "source": "Timoshenko & Goodier, Theory of Elasticity（厚壁圆筒 / thick-walled cylinder）"
+   "source": "Timoshenko & Goodier, Theory of Elasticity（厚壁圆筒 / thick-walled cylinder）",
+   "catches": [
+    "E105"
+   ]
   },
   {
    "id": "VM-16",
@@ -193,7 +243,10 @@
     "zh": "摩擦滑动：切向力 = μN",
     "en": "Frictional sliding: tangential force = μN"
    },
-   "source": "Coulomb friction"
+   "source": "Coulomb friction",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-17",
@@ -203,7 +256,10 @@
     "zh": "螺栓预紧：截面拉力",
     "en": "Bolt pretension: section force"
    },
-   "source": "σ = F/A"
+   "source": "σ = F/A",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-18",
@@ -213,7 +269,10 @@
     "zh": "螺栓连接受外载：载荷系数",
     "en": "Bolted joint under external load: load factor"
    },
-   "source": "VDI 2230"
+   "source": "VDI 2230",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-19",
@@ -223,7 +282,13 @@
     "zh": "欧拉压杆（一端固定一端自由）",
     "en": "Euler column (fixed–free)"
    },
-   "source": "Timoshenko & Gere, Theory of Elastic Stability, ch. 2"
+   "source": "Timoshenko & Gere, Theory of Elastic Stability, ch. 2",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-20",
@@ -233,7 +298,12 @@
     "zh": "四边简支方板单向受压屈曲",
     "en": "Simply supported square plate buckling under uniaxial compression"
    },
-   "source": "Timoshenko & Gere, Theory of Elastic Stability, ch. 9"
+   "source": "Timoshenko & Gere, Theory of Elastic Stability, ch. 9",
+   "catches": [
+    "E101",
+    "E105",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-21",
@@ -243,7 +313,11 @@
     "zh": "理想弹塑性拉杆",
     "en": "Elastic–perfectly plastic bar"
    },
-   "source": "定义 / definition: F = σy·A, εp = ε − σy/E"
+   "source": "定义 / definition: F = σy·A, εp = ε − σy/E",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-22",
@@ -253,7 +327,11 @@
     "zh": "线性硬化拉杆",
     "en": "Bar with linear hardening"
    },
-   "source": "σ = σ0 + H·εp"
+   "source": "σ = σ0 + H·εp",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-23",
@@ -263,7 +341,10 @@
     "zh": "厚壁筒极限压力（平面应变）",
     "en": "Thick cylinder limit pressure (plane strain)"
    },
-   "source": "Hill, The Mathematical Theory of Plasticity (1950), ch. 5"
+   "source": "Hill, The Mathematical Theory of Plasticity (1950), ch. 5",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-24",
@@ -273,7 +354,13 @@
     "zh": "大挠度悬臂梁",
     "en": "Large-deflection cantilever"
    },
-   "source": "Bisshopp & Drucker (1945), Quart. Appl. Math. 3; Mattiasson (1981)"
+   "source": "Bisshopp & Drucker (1945), Quart. Appl. Math. 3; Mattiasson (1981)",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-25",
@@ -283,7 +370,8 @@
     "zh": "Hertz 接触：球压平面",
     "en": "Hertz contact: sphere on flat"
    },
-   "source": "Johnson, Contact Mechanics (1985), ch. 4"
+   "source": "Johnson, Contact Mechanics (1985), ch. 4",
+   "catches": []
   },
   {
    "id": "VM-26",
@@ -293,7 +381,10 @@
     "zh": "单自由度：弹性地基上的刚块",
     "en": "Single degree of freedom: rigid block on elastic foundation"
    },
-   "source": "ωn = √(k/m)"
+   "source": "ωn = √(k/m)",
+   "catches": [
+    "RHO103"
+   ]
   },
   {
    "id": "VM-27",
@@ -303,7 +394,10 @@
     "zh": "单自由度谐响应",
     "en": "Single degree of freedom: harmonic response"
    },
-   "source": "Chopra, Dynamics of Structures, ch. 3"
+   "source": "Chopra, Dynamics of Structures, ch. 3",
+   "catches": [
+    "RHO103"
+   ]
   },
   {
    "id": "VM-28",
@@ -313,7 +407,10 @@
     "zh": "单自由度白噪声随机振动（Miles）",
     "en": "Single degree of freedom: white-noise random vibration (Miles)"
    },
-   "source": "Miles (1954); Crandall & Mark, Random Vibration in Mechanical Systems"
+   "source": "Miles (1954); Crandall & Mark, Random Vibration in Mechanical Systems",
+   "catches": [
+    "RHO103"
+   ]
   },
   {
    "id": "VM-29",
@@ -323,7 +420,10 @@
     "zh": "单自由度阶跃载荷瞬态",
     "en": "Single degree of freedom: step-load transient"
    },
-   "source": "Chopra, Dynamics of Structures, ch. 4"
+   "source": "Chopra, Dynamics of Structures, ch. 4",
+   "catches": [
+    "RHO103"
+   ]
   },
   {
    "id": "VM-30",
@@ -333,7 +433,13 @@
     "zh": "悬臂梁端部简谐力（连续梁精确解）",
     "en": "Cantilever under tip harmonic force (exact continuous-beam solution)"
    },
-   "source": "Bishop & Johnson, The Mechanics of Vibration"
+   "source": "Bishop & Johnson, The Mechanics of Vibration",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-31",
@@ -343,7 +449,12 @@
     "zh": "受轴力的两端铰支梁（预应力模态）",
     "en": "Pinned–pinned beam with axial force (prestressed modal)"
    },
-   "source": "Blevins, Formulas for Natural Frequency and Mode Shape"
+   "source": "Blevins, Formulas for Natural Frequency and Mode Shape",
+   "catches": [
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-32",
@@ -353,7 +464,8 @@
     "zh": "两段绑定的杆与整根杆的模态",
     "en": "Modal analysis: two bonded parts vs one bar"
    },
-   "source": "同一结构 / same structure"
+   "source": "同一结构 / same structure",
+   "catches": []
   },
   {
    "id": "VM-33",
@@ -363,7 +475,14 @@
     "zh": "端部附加质量的悬臂梁（静力、模态）",
     "en": "Cantilever with tip mass (static and modal)"
    },
-   "source": "Thomson, Theory of Vibration with Applications, ch. 2 (Rayleigh)"
+   "source": "Thomson, Theory of Vibration with Applications, ch. 2 (Rayleigh)",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103",
+    "LOAD102",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-34",
@@ -373,7 +492,13 @@
     "zh": "NAFEMS FV52 简支厚方板：弯曲模态",
     "en": "NAFEMS FV52 simply supported thick plate: flexural modes"
    },
-   "source": "NAFEMS TNSB Rev. 3 (1990) FV52; Ansys VM Benchmark C5; Altair OS-V: 0455"
+   "source": "NAFEMS TNSB Rev. 3 (1990) FV52; Ansys VM Benchmark C5; Altair OS-V: 0455",
+   "catches": [
+    "E101",
+    "E105",
+    "NU25",
+    "RHO103"
+   ]
   },
   {
    "id": "VM-35",
@@ -383,7 +508,12 @@
     "zh": "NAFEMS FV52 简支厚方板：面内模态",
     "en": "NAFEMS FV52 simply supported thick plate: in-plane mode"
    },
-   "source": "NAFEMS TNSB Rev. 3 (1990) FV52; Ansys VM Benchmark C5; Altair OS-V: 0455"
+   "source": "NAFEMS TNSB Rev. 3 (1990) FV52; Ansys VM Benchmark C5; Altair OS-V: 0455",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103"
+   ]
   },
   {
    "id": "VM-36",
@@ -393,7 +523,12 @@
     "zh": "梁单元悬臂梁端部受力（矩形截面）",
     "en": "Beam-element cantilever with tip force (rectangular section)"
    },
-   "source": "Euler–Bernoulli beam theory"
+   "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-37",
@@ -403,7 +538,12 @@
     "zh": "梁单元悬臂梁端部受力（实心圆截面）",
     "en": "Beam-element cantilever with tip force (solid round section)"
    },
-   "source": "Euler–Bernoulli beam theory"
+   "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-38",
@@ -413,7 +553,11 @@
     "zh": "梁单元悬臂梁端部受力（圆管截面）",
     "en": "Beam-element cantilever with tip force (tube section)"
    },
-   "source": "Euler–Bernoulli beam theory"
+   "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E105",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-39",
@@ -423,7 +567,13 @@
     "zh": "梁单元悬臂梁自重与一阶频率",
     "en": "Beam-element cantilever: self-weight and first frequency"
    },
-   "source": "Euler–Bernoulli beam theory"
+   "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103",
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-40",
@@ -433,7 +583,13 @@
     "zh": "壳单元四边简支方板（均布压力、一阶频率）",
     "en": "Shell-element simply supported square plate (uniform pressure, first frequency)"
    },
-   "source": "Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, ch. 5"
+   "source": "Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, ch. 5",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102",
+    "VMSHEAR"
+   ]
   },
   {
    "id": "VM-41",
@@ -443,7 +599,10 @@
     "zh": "梁单元 L 形框架",
     "en": "Beam-element L-frame"
    },
-   "source": "材料力学 / strength of materials"
+   "source": "材料力学 / strength of materials",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-42",
@@ -453,7 +612,10 @@
     "zh": "工况组合等于按系数叠加",
     "en": "Load combination equals factored superposition"
    },
-   "source": "线弹性叠加原理 / linear superposition"
+   "source": "线弹性叠加原理 / linear superposition",
+   "catches": [
+    "RHO103"
+   ]
   },
   {
    "id": "VM-43",
@@ -463,7 +625,8 @@
     "zh": "约束不足、载荷推得动零件：算前拒绝并说出缺哪个方向",
     "en": "Insufficient supports that the load can move: refused before solving, naming the missing direction"
    },
-   "source": "《有限元》第 3 章 ex3_4（圆轴只限径向 + 轴向、加扭矩）/ FEM book ch. 3"
+   "source": "《有限元》第 3 章 ex3_4（圆轴只限径向 + 轴向、加扭矩）/ FEM book ch. 3",
+   "catches": []
   },
   {
    "id": "VM-44",
@@ -473,7 +636,8 @@
     "zh": "有运动没约束、但载荷不推动：照算，位移判未知",
     "en": "Unconstrained motion not driven by the load: solved, displacement marked unknown"
    },
-   "source": "《有限元》第 3 章 ex3_4（圆轴绕轴转动自由、端部横向力）/ FEM book ch. 3"
+   "source": "《有限元》第 3 章 ex3_4（圆轴绕轴转动自由、端部横向力）/ FEM book ch. 3",
+   "catches": []
   },
   {
    "id": "VM-45",
@@ -483,7 +647,8 @@
     "zh": "载荷加在固定面上：算前拒绝",
     "en": "Load applied on a fixed face: refused before solving"
    },
-   "source": "《有限元》第 46 章 ex46_2（起草错误注入）/ FEM book ch. 46"
+   "source": "《有限元》第 46 章 ex46_2（起草错误注入）/ FEM book ch. 46",
+   "catches": []
   },
   {
    "id": "VM-46",
@@ -493,7 +658,10 @@
     "zh": "小变形静力超过屈曲载荷（悬臂柱 1.5 P_cr）：附带屈曲判不通过、不给安全系数",
     "en": "Linear static above the buckling load (cantilever column at 1.5 P_cr): added buckling check fails, no safety factor"
    },
-   "source": "《有限元》第 31 章 ex31_4（悬臂柱 10 × 10 × 200）/ FEM book ch. 31"
+   "source": "《有限元》第 31 章 ex31_4（悬臂柱 10 × 10 × 200）/ FEM book ch. 31",
+   "catches": [
+    "E105"
+   ]
   },
   {
    "id": "VM-47",
@@ -503,7 +671,10 @@
     "zh": "受压柱 0.2 P_cr：屈曲系数约 5，判通过",
     "en": "Column at 0.2 P_cr: buckling factor about 5, pass"
    },
-   "source": "《有限元》第 31 章 ex31_4 / FEM book ch. 31"
+   "source": "《有限元》第 31 章 ex31_4 / FEM book ch. 31",
+   "catches": [
+    "E105"
+   ]
   },
   {
    "id": "VM-48",
@@ -513,7 +684,10 @@
     "zh": "大转角用小变形算：提示打开大变形",
     "en": "Large rotation solved with small deformation: prompts large deformation"
    },
-   "source": "《有限元》第 30 章 ex30_4（悬臂端部横向力 k = 0.5、1、5）/ FEM book ch. 30"
+   "source": "《有限元》第 30 章 ex30_4（悬臂端部横向力 k = 0.5、1、5）/ FEM book ch. 30",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-49",
@@ -523,7 +697,8 @@
     "zh": "温度达到熔点：拒绝计算",
     "en": "Temperature at or above the melting point: refused"
    },
-   "source": "《有限元》第 35 章 ex35_3（45-QT 温升 2000 K）/ FEM book ch. 35"
+   "source": "《有限元》第 35 章 ex35_3（45-QT 温升 2000 K）/ FEM book ch. 35",
+   "catches": []
   },
   {
    "id": "VM-50",
@@ -533,7 +708,8 @@
     "zh": "6061-T6 温升 200 K：超出性能适用温度，判未知、不给安全系数",
     "en": "6061-T6 heated by 200 K: above the valid temperature range, unknown, no safety factor"
    },
-   "source": "《有限元》第 35 章 ex35_3 / FEM book ch. 35"
+   "source": "《有限元》第 35 章 ex35_3 / FEM book ch. 35",
+   "catches": []
   },
   {
    "id": "VM-51",
@@ -543,7 +719,8 @@
     "zh": "热—结构耦合：两端对称面与圆柱面支承结果相同（对称面不再被跳过）",
     "en": "Thermo-mechanical: symmetry ends give the same result as cylindrical supports (no longer skipped)"
    },
-   "source": "《有限元》第 37 章 ex37_3（厚壁圆筒）/ FEM book ch. 37"
+   "source": "《有限元》第 37 章 ex37_3（厚壁圆筒）/ FEM book ch. 37",
+   "catches": []
   },
   {
    "id": "VM-52",
@@ -553,7 +730,8 @@
     "zh": "谐响应应力峰值在局部模态（隔振机架上的小支架，1011 Hz）",
     "en": "Harmonic stress peak at a local mode (bracket on an isolated frame, 1011 Hz)"
    },
-   "source": "《有限元》第 29 章 ex29_2 / FEM book ch. 29"
+   "source": "《有限元》第 29 章 ex29_2 / FEM book ch. 29",
+   "catches": []
   },
   {
    "id": "VM-53",
@@ -563,7 +741,8 @@
     "zh": "最大应力处的扁单元：局部网格质量判未知",
     "en": "Flat element at the peak stress: local mesh quality unknown"
    },
-   "source": "《有限元》第 17 章 ex17_2（孔边扁单元）/ FEM book ch. 17"
+   "source": "《有限元》第 17 章 ex17_2（孔边扁单元）/ FEM book ch. 17",
+   "catches": []
   },
   {
    "id": "VM-54",
@@ -573,7 +752,8 @@
     "zh": "瞬态热短时长的假冷点：判未知",
     "en": "Spurious cold spot in a very short transient heat run: unknown"
    },
-   "source": "《有限元》第 36 章 ex36_3（方块一端突加温度）/ FEM book ch. 36"
+   "source": "《有限元》第 36 章 ex36_3（方块一端突加温度）/ FEM book ch. 36",
+   "catches": []
   },
   {
    "id": "VM-55",
@@ -583,7 +763,10 @@
     "zh": "带孔板受拉：光滑应力集中加第 4 层后收敛，不误判奇异",
     "en": "Plate with hole in tension: smooth concentration converges after a 4th level, not called singular"
    },
-   "source": "《有限元》第 42 章 ex42_3（Heywood K_t = 2.512）/ FEM book ch. 42"
+   "source": "《有限元》第 42 章 ex42_3（Heywood K_t = 2.512）/ FEM book ch. 42",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-56",
@@ -593,7 +776,10 @@
     "zh": "L 形支架内角不倒圆：判奇异并说出凹棱",
     "en": "L bracket with sharp inner corner: singular, concave edge named"
    },
-   "source": "《有限元》第 42 章 ex42_3 / FEM book ch. 42"
+   "source": "《有限元》第 42 章 ex42_3 / FEM book ch. 42",
+   "catches": [
+    "VMSHEAR"
+   ]
   },
   {
    "id": "VM-57",
@@ -603,7 +789,10 @@
     "zh": "收敛慢、无奇异：判未知；放宽容差能被抓住",
     "en": "Slow convergence without singularity: unknown; relaxed tolerance is caught"
    },
-   "source": "《有限元》第 52 章变异测试（线索 #45）/ FEM book ch. 52"
+   "source": "《有限元》第 52 章变异测试（线索 #45）/ FEM book ch. 52",
+   "catches": [
+    "TRUSTTOL"
+   ]
   },
   {
    "id": "VM-58",
@@ -613,7 +802,11 @@
     "zh": "实心圆轴受扭：von Mises = √3 τ（纯剪）",
     "en": "Solid shaft in torsion: von Mises = √3 τ (pure shear)"
    },
-   "source": "材料力学；《有限元》第 52 章（线索 #45）/ mechanics of materials"
+   "source": "材料力学；《有限元》第 52 章（线索 #45）/ mechanics of materials",
+   "catches": [
+    "LOAD102",
+    "VMSHEAR"
+   ]
   },
   {
    "id": "VM-59",
@@ -623,7 +816,8 @@
     "zh": "绑定连接交换 a、b 结果不变（从面取网格细的一侧）",
     "en": "Bonded connection with a and b swapped gives the same result (finer side is the slave)"
    },
-   "source": "《有限元》第 40 章（线索 #50）/ FEM book ch. 40"
+   "source": "《有限元》第 40 章（线索 #50）/ FEM book ch. 40",
+   "catches": []
   },
   {
    "id": "VM-60",
@@ -633,7 +827,8 @@
     "zh": "轴承支承缺省只限 1 mm 一圈：一阶低于整面夹死",
     "en": "Bearing support defaults to a 1 mm ring: first frequency below the clamped face"
    },
-   "source": "《有限元》第 26 章 LS-101 上轴（线索 #51）/ FEM book ch. 26"
+   "source": "《有限元》第 26 章 LS-101 上轴（线索 #51）/ FEM book ch. 26",
+   "catches": []
   },
   {
    "id": "VM-61",
@@ -643,7 +838,8 @@
     "zh": "迭代法 ITERATIVE SCALING 与直接法比应力差 < 1e-4",
     "en": "Iterative solver ITERATIVE SCALING matches the direct solver in stress within 1e-4"
    },
-   "source": "《有限元》第 22、51 章（线索 #48）/ FEM book ch. 22, 51"
+   "source": "《有限元》第 22、51 章（线索 #48）/ FEM book ch. 22, 51",
+   "catches": []
   },
   {
    "id": "VM-62",
@@ -653,7 +849,8 @@
     "zh": "单自由度阶跃：峰值在输出点之间也能找到（2 倍静位移）",
     "en": "SDOF step: peak found between output points (twice the static displacement)"
    },
-   "source": "《有限元》第 28 章（线索 #53）/ FEM book ch. 28"
+   "source": "《有限元》第 28 章（线索 #53）/ FEM book ch. 28",
+   "catches": []
   },
   {
    "id": "VM-63",
@@ -663,7 +860,8 @@
     "zh": "理想弹塑性拉杆：说出塑性极限载荷比",
     "en": "Perfectly plastic bar: plastic limit ratio stated"
    },
-   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32"
+   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32",
+   "catches": []
   },
   {
    "id": "VM-64",
@@ -673,7 +871,8 @@
     "zh": "弹塑性低于屈服：直接给线弹性结果并说不屈服",
     "en": "Elastoplastic below yield: linear result with no yielding"
    },
-   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32"
+   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32",
+   "catches": []
   },
   {
    "id": "VM-65",
@@ -683,7 +882,10 @@
     "zh": "悬臂根部薄膜 + 弯曲对梁理论 1 % 内",
     "en": "Cantilever root membrane + bending within 1 % of beam theory"
    },
-   "source": "《有限元》第 41 章（线索 #34）/ FEM book ch. 41"
+   "source": "《有限元》第 41 章（线索 #34）/ FEM book ch. 41",
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-66",
@@ -693,7 +895,8 @@
     "zh": "排除区按物理长度，不随加密缩小",
     "en": "Exclusion zone sized physically, not shrinking with refinement"
    },
-   "source": "《有限元》第 44 章（线索 #37(4)）/ FEM book ch. 44"
+   "source": "《有限元》第 44 章（线索 #37(4)）/ FEM book ch. 44",
+   "catches": []
   },
   {
    "id": "VM-67",
@@ -703,7 +906,8 @@
     "zh": "Hertz 估计：钢球 R = 20 压钢板 40 kN，a = 1.73 mm、p₀ = 6363 MPa",
     "en": "Hertz estimate: steel ball R = 20 on steel plate at 40 kN, a = 1.73 mm, p₀ = 6363 MPa"
    },
-   "source": "《有限元》第 34 章 ex34_3 / FEM book ch. 34"
+   "source": "《有限元》第 34 章 ex34_3 / FEM book ch. 34",
+   "catches": []
   },
   {
    "id": "VM-68",
@@ -713,7 +917,42 @@
     "zh": "球压块网格太粗：判接触区未分辨并在接触点加密重算",
     "en": "Ball on block with a coarse mesh: contact zone flagged unresolved and refined at the contact"
    },
-   "source": "《有限元》第 34 章（线索 #64）/ FEM book ch. 34"
+   "source": "《有限元》第 34 章（线索 #64）/ FEM book ch. 34",
+   "catches": []
   }
- ]
+ ],
+ "mutants": {
+  "E101": {
+   "zh": "求解器输入：弹性模量 +1 %",
+   "en": "solver input: Young's modulus +1 %"
+  },
+  "E105": {
+   "zh": "求解器输入：弹性模量 +5 %",
+   "en": "solver input: Young's modulus +5 %"
+  },
+  "NU25": {
+   "zh": "求解器输入：泊松比改为 0.25",
+   "en": "solver input: Poisson's ratio set to 0.25"
+  },
+  "RHO103": {
+   "zh": "求解器输入：密度 +3 %",
+   "en": "solver input: density +3 %"
+  },
+  "LOAD102": {
+   "zh": "求解器输入：集中力与分布载荷 +2 %",
+   "en": "solver input: concentrated and distributed loads +2 %"
+  },
+  "VMSHEAR": {
+   "zh": "后处理：von Mises 剪应力项系数 3 写成 1",
+   "en": "post-processing: von Mises shear term coefficient 3 written as 1"
+  },
+  "DATAE105": {
+   "zh": "数据：材料库的弹性模量 +5 %（求解与参考值同源时会同时错）",
+   "en": "data: Young's modulus in the material library +5 % (wrong in both solution and reference if both read it)"
+  },
+  "TRUSTTOL": {
+   "zh": "核查：网格收敛核查容差放宽 10 倍",
+   "en": "checks: mesh-convergence tolerance loosened tenfold"
+  }
+ }
 }
