@@ -1428,6 +1428,89 @@
                 "minimum": 0,
                 "description": "阻尼矩阵 = 系数 × 刚度矩阵（单位 s）"
               },
+              "section": {
+                "type": "object",
+                "description": "截面形状和尺寸（ADR-0221）：只用来求梁上的应力（σ = N/A + 弯矩 × 到中性轴最远距离 / 惯性矩），刚度仍按 area_mm2、i*_mm4；不写就只出内力、不出应力。矩形 b 沿截面 y 轴、h 沿 z 轴",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "rect",
+                      "circle",
+                      "tube"
+                    ]
+                  },
+                  "b": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "矩形宽 mm（沿截面 y 轴）"
+                  },
+                  "h": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "矩形高 mm（沿截面 z 轴）"
+                  },
+                  "d": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "圆、圆管外径 mm"
+                  },
+                  "t": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "圆管壁厚 mm"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "rect"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "b",
+                        "h"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "circle"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "d"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "tube"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "d",
+                        "t"
+                      ]
+                    }
+                  }
+                ],
+                "additionalProperties": false
+              },
               "source": {
                 "type": "string",
                 "maxLength": 500

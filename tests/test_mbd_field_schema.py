@@ -29,3 +29,18 @@ def test_field_needs_6x6():
     assert errors(SCHEMA, _m({"id": "f", "type": "field", "body_i": "ground", "body_j": "bar", "point_mm": [0, 0, 0],
                               "stiffness_matrix": K6[:5]}))
     assert errors(SCHEMA, _m({"id": "f", "type": "field", "body_i": "ground", "body_j": "bar", "point_mm": [0, 0, 0]}))
+
+
+def _beam(**kw):
+    return {"id": "b", "type": "beam", "body_i": "ground", "point_i_mm": [0, 0, 0], "body_j": "bar", "point_j_mm": [100, 0, 0],
+            "y_axis": [0, 0, 1], "youngs_modulus_mpa": 210000, "shear_modulus_mpa": 80769, "area_mm2": 100, "iyy_mm4": 833.3,
+            "izz_mm4": 833.3, "ixx_mm4": 1406, **kw}
+
+
+def test_beam_section_optional_and_checked():
+    assert not errors(SCHEMA, _m(_beam()))
+    assert not errors(SCHEMA, _m(_beam(section={"kind": "rect", "b": 10, "h": 10})))
+    assert not errors(SCHEMA, _m(_beam(section={"kind": "tube", "d": 10, "t": 1})))
+    assert errors(SCHEMA, _m(_beam(section={"kind": "rect", "b": 10})))
+    assert errors(SCHEMA, _m(_beam(section={"kind": "tube", "d": 10})))
+    assert errors(SCHEMA, _m(_beam(section={"kind": "hex", "d": 10})))
