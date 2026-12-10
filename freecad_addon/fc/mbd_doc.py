@@ -93,6 +93,7 @@ class StudyProxy:
         _add(obj, "App::PropertyString", "Traces", "轨迹线（JSON）", "[]", hidden=True)
         # 导入的曲线（0.7.6，对标 Adams 1.16 样条 / 数据表）：mbd-model/1 的 splines 条目，函数里写 SPLINE(id, x)
         _add(obj, "App::PropertyString", "Curves", "导入的曲线（JSON：mbd-model/1 的 splines）", "[]", hidden=True)
+        _add(obj, "App::PropertyString", "CurvePages", "曲线页和曲线窗口（JSON：pages、windows，对标 Adams 3.7）", "{}", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -832,6 +833,23 @@ def remove_curve(study, cid) -> bool:
     keep = [o for o in cs if o["id"] != cid]
     study.Curves = json.dumps(keep, ensure_ascii=False)
     return len(keep) != len(cs)
+
+
+def curve_pages(study):
+    """曲线页 [{name, curves}] 和开着的曲线窗口 [[曲线名…]]（0.7.6 第十一节④）；旧文档没有这一项 → ([], [])"""
+    if study is None or not hasattr(study, "CurvePages"):
+        return [], []
+    d = _js(study, "CurvePages", {}) or {}
+    pages = [{"name": str(p.get("name") or ""), "curves": [str(c) for c in p.get("curves", [])]}
+             for p in d.get("pages", []) if isinstance(p, dict)]
+    wins = [[str(c) for c in w] for w in d.get("windows", []) if isinstance(w, list)]
+    return pages, wins
+
+
+def save_curve_pages(study, pages, windows) -> None:
+    if not hasattr(study, "CurvePages"):
+        _add(study, "App::PropertyString", "CurvePages", "曲线页和曲线窗口（JSON：pages、windows，对标 Adams 3.7）", "{}", hidden=True)
+    study.CurvePages = json.dumps({"pages": pages, "windows": windows}, ensure_ascii=False)
 
 
 def settings(study) -> dict:
