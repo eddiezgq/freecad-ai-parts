@@ -1928,7 +1928,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 # 柔性零件定下来以后再建议积分器。只取理由、不写进模型：写进去求解器就当成用户指定，
                 # 不再自动识别刚性换 Radau（0.7.3；run_model 没写积分器时自己按同一建议挑）
                 why = None if model["analysis"].get("integrator") else (advise.suggest(model) or {}).get("reason")
-                with SV.live(live_cb, every_s=0.03):
+                with SV.live(live_cb, every_s=0.03, on_record=self._live_record):
                     data, msgs = ST.run(model, partial_on_error=True)
                 if meshes:                                 # 0.7.1：齿轮啮合力补进轴承反力（对标 Adams 齿轮副）
                     from analysis.mbd.assembly import mesh_forces
@@ -1988,6 +1988,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         from freecad_addon.gui import mbd_viz
 
         self._live_end, self._live_latest, self._paused, self._stop = end, None, False, False
+        self._live_lock = threading.Lock()
+        self._live_t, self._live_cv, self._live_i0, self._live_drawn = [], {}, 0, 0
+        self._live_contacts, self._live_fmax, self.live_counts, self.live_contact_forces = {}, 0.0, [], []
         try:
             self._live_mover = mbd_viz.LiveMover(model, self.doc, self.resolved_traces(model)) if self.doc is not None else None
         except Exception:  # noqa: BLE001 — 拿不到零件就只显示进度
@@ -2000,6 +2003,48 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.live_label.setText(T("开始计算 …"))
         self.live_timer.start()
 
+    def _live_record(self, rec):
+        """算线程里（边算边画曲线、接触点，0.7.6 第十一节⑤，对标 Adams 1.17、2.2）：新记下的输出点换成曲线，存进缓冲"""
+        from analysis.mbd.dae import run as R
+
+        try:
+            part = R.live_series(rec, self._live_i0)
+            if part is None:
+                return
+            self._live_i0 = part["end"]
+            cv = ST.curves(part)
+        except Exception as exc:  # noqa: BLE001 — 边算边画出错不耽误计算
+            App.Console.PrintLog(f"问渠动力学：边算边画跳过一段：{exc}\n")
+            return
+        with self._live_lock:
+            self._live_t.extend(part["times_s"])
+            for name, (u, v) in cv.items():
+                self._live_cv.setdefault(name, (u, []))[1].extend(v)
+            for cid, c in (part.get("contacts") or {}).items():
+                pts = c.get("contact_points") or []
+                if pts:
+                    self._live_contacts[cid] = pts[-1]
+                    self._live_fmax = max([self._live_fmax] + [p[3] for fr in pts for p in fr])
+
+    def _live_curves(self):
+        """计算中：按当前选的曲线重画已算出的部分"""
+        lock = getattr(self, "_live_lock", None)
+        if lock is None or self.plot is None:
+            return
+        with lock:
+            n = len(self._live_t)
+            if n == self._live_drawn or n == 0:
+                return
+            names = [x for x in self.chosen_curves() if x in self._live_cv]
+            t = list(self._live_t)
+            cv = {k: (u, list(v[:n])) for k, (u, v) in self._live_cv.items() if k in names}
+            self._live_drawn = n
+        if not names:
+            return
+        self.cursors = draw_curves(self.figure, t, cv, names, [], [], n - 1)
+        self.plot.draw_idle()
+        self.live_counts.append(n)
+
     def _live_tick(self):
         got = self._live_latest
         if got is None:
@@ -2007,10 +2052,17 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         t, q = got
         if self._live_mover is not None:
             t0 = time.perf_counter()
+            lock = getattr(self, "_live_lock", None)
+            if lock is not None and self._live_contacts:
+                with lock:
+                    latest, fmax = dict(self._live_contacts), self._live_fmax
+                self._live_mover.set_contacts(latest, fmax)
+                self.live_contact_forces.append(sum(p[3] for pts in latest.values() for p in pts))
             self._live_mover.apply(q)
             self._follow_markers()
             # 画一帧的时间占界面线程太多会拖慢计算（两边抢 Python 的 GIL）：间隔取画一帧时间的 4 倍，至少 40 ms
             self.live_timer.setInterval(max(40, int(4000 * (time.perf_counter() - t0))))
+        self._live_curves()
         pct = 100.0 * t / self._live_end if self._live_end > 0 else 0.0
         state = T("（已暂停）") if self._paused else ""
         self.live_label.setText(f"t = {t:.4g} s / {self._live_end:g} s ({min(pct, 100):.0f}%){state}")

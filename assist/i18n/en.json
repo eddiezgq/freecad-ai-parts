@@ -6078,5 +6078,6 @@
 "问渠动力学：曲线窗口不能画图：{}\n": "WenQuest MBD: the curve window cannot draw plots: {}\n",
 "问渠动力学：曲线页没存进文档：{}\n": "WenQuest MBD: curve pages were not saved in the document: {}\n",
 "页 1": "Page 1",
-"页 {}": "Page {}"
+"页 {}": "Page {}",
+"问渠动力学：边算边画跳过一段：{}\n": "WenQuest MBD: skipped a piece of the live plot: {}\n"
 }

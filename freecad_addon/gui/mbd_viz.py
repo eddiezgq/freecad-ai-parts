@@ -558,8 +558,22 @@ class LiveMover:
         self.frame = {"bodies": {bid: {"cm_mm": [list(self.cm0[bid])], "euler_parameters": [[1.0, 0.0, 0.0, 0.0]]}
                                  for bid in self.ids if bid in self.cm0}, "force_elements": {}, "contacts": {}}
         self.springs = None
-        if any(f["type"] == "spring_damper" for f in model.get("forces", [])):
+        cids = [c["id"] for c in model.get("contacts", []) if "id" in c]
+        for cid in cids:                                   # 接触点边算边画（0.7.6 第十一节⑤）：先占位，算出来再填
+            self.frame["contacts"][cid] = {"contact_points": [[]], "normal_force_n": [0.0]}
+        if any(f["type"] == "spring_damper" for f in model.get("forces", [])) or cids:
             self.springs = ElementShow(model, self.frame)
+
+    def set_contacts(self, latest, fmax):
+        """计算中途交来的各接触最新一帧的接触点（[x, y, z, |F|, Fx, Fy, Fz]…），按到目前的最大力定箭头比例"""
+        if self.springs is None:
+            return
+        for cid, pts in latest.items():
+            if cid in self.frame["contacts"]:
+                self.frame["contacts"][cid]["contact_points"][0] = pts
+                self.frame["contacts"][cid]["normal_force_n"][0] = float(sum(p[3] for p in pts))
+        if fmax > 0:
+            self.springs.cscale = 0.25 * model_size_mm(self.model) / fmax
 
     def apply(self, q):
         if len(q) < 7 * len(self.ids):
