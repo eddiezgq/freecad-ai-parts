@@ -53,8 +53,8 @@ class RefProxy:
         if prop != "Active" or getattr(obj, "RefKind", "") != "joint":
             return
         t = getattr(obj, "Target", None)
-        if t is not None and hasattr(t, "Activated") and bool(t.Activated) != bool(obj.Active):
-            t.Activated = bool(obj.Active)
+        if t is not None and joint_active(t) != bool(obj.Active):
+            set_joint_active(t, bool(obj.Active))
 
     def dumps(self):
         return None
@@ -130,8 +130,21 @@ def sync(study, parts, joints) -> None:
                 g.addObject(o)
             if o.Label != label(t):
                 o.Label = label(t)
-            if kind == "joint" and hasattr(t, "Activated") and bool(o.Active) != bool(t.Activated):
-                o.Active = bool(t.Activated)
+            if kind == "joint" and bool(o.Active) != joint_active(t):
+                o.Active = joint_active(t)
+
+
+def joint_active(t) -> bool:
+    """关节参不参加计算：FreeCAD 1.0 用 Activated；1.1 起有 Suppressed（两个都有时任一表示停用就算停用）"""
+    return not getattr(t, "Suppressed", False) and getattr(t, "Activated", True) is not False
+
+
+def set_joint_active(t, on: bool) -> None:
+    """停用 / 启用关节：两个属性都在就两个都设，和 mbd_assembly 读的规则一致"""
+    if hasattr(t, "Suppressed"):
+        t.Suppressed = not on
+    if hasattr(t, "Activated"):
+        t.Activated = on
 
 
 def label(target) -> str:
