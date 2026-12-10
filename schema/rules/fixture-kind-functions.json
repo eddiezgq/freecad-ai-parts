@@ -183,7 +183,8 @@
             ]
           ],
           "can": [
-            "locate"
+            "locate",
+            "clamp"
           ],
           "adjust_param": "stop_screw_length_mm",
           "note": "顶丝沿孔排中心线顶，伸出量在 [螺母高, 顶丝长 − 公称直径] 里；螺母高、对边取 ISO 4032 表（assemble.ISO4032，标准表留在代码）；顶丝螺纹不在表里或参数不全，这个元件不用，也不回退当普通挡块",
@@ -202,7 +203,7 @@
         "grid_screw"
       ],
       "verified": false,
-      "source": "engine/fixture/assemble.py _adj_side：可调挡块；ADR-0207"
+      "source": "engine/fixture/assemble.py _adj_side：可调挡块；ADR-0207。能夹紧（侧压，拧顶丝推零件）是 ADR-0215 G3 加的；夹紧力元件没给，F3 判不了"
     },
     {
       "kind": "stop",
