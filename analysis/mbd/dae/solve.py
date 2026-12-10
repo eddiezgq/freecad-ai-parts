@@ -698,14 +698,27 @@ _LIVE = threading.local()
 
 
 @contextlib.contextmanager
-def live(callback, every_s=0.05):
+def live(callback, every_s=0.05, on_record=None, record_every_s=0.2):
     """计算时把当前时刻、位形交给 callback(t, q)（最多每 every_s 秒一次，算线程里调）。callback 返回 "stop"
-    就在下一个输出点停下，已算好的部分照常返回（info["stopped"]）；要暂停就让 callback 不返回（界面在里面等）"""
+    就在下一个输出点停下，已算好的部分照常返回（info["stopped"]）；要暂停就让 callback 不返回（界面在里面等）。
+    on_record(rec)：记下输出点时（最多每 record_every_s 秒一次）把记录器交出去，界面据此边算边画曲线、接触点
+    （0.7.6 第十一节⑤，对标 Adams 1.17、2.2）"""
     _LIVE.cb, _LIVE.every, _LIVE.last, _LIVE.stop = callback, float(every_s), 0.0, False
+    _LIVE.rec_cb, _LIVE.rec_every, _LIVE.rec_last = on_record, float(record_every_s), 0.0
     try:
         yield
     finally:
-        _LIVE.cb, _LIVE.stop = None, False
+        _LIVE.cb, _LIVE.stop, _LIVE.rec_cb = None, False, None
+
+
+def _live_record(rec):
+    cb = getattr(_LIVE, "rec_cb", None)
+    if cb is None:
+        return
+    now = _time.monotonic()
+    if now - _LIVE.rec_last >= _LIVE.rec_every:
+        _LIVE.rec_last = now
+        cb(rec)
 
 
 def _live(t, q, force=False):
@@ -751,6 +764,7 @@ class Recorder:
         self.resid.append(float(np.max(np.abs(ph), initial=0.0)))
         _check_dropped(s, q, t, ph, rows_idx)
         _live(t, q)
+        _live_record(self)
 
 
 def friction_record(sysm, q, qd, react) -> dict:
