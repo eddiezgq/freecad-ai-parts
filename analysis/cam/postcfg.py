@@ -100,13 +100,18 @@ def check(cfg: dict, where: str = "") -> dict:
     if dl.get("turn_cycles") == "one_block":
         raise PostConfigError(f"{where + '：' if where else ''}复合循环的单段写法还没按官方手册做，请写 two_block 或 none（ADR-0124）")
     for key, v in dl.items():
-        if key in ("sources", "turn_cycles", "codes", "inverse_time"):
+        if key in ("sources", "turn_cycles", "codes", "inverse_time", "g_rename"):
             continue
         allowed = set(_TAP_PH) if key == "tap" else set(_PH)       # 攻丝模板的占位符另一套（ADR-0143）
         for t in (v if isinstance(v, list) else [v]):
             bad = set(re.findall(r"\{([a-z]+)\}", t)) - allowed
             if bad:
                 raise PostConfigError(f"{where + '：' if where else ''}dialect.{key} 里有不认识的占位符 {', '.join(sorted(bad))}")
+    if dl.get("g_rename"):                     # 整码改名（ADR-0213）：回读要能一一换回
+        keys = {_code_norm(k) for k in dl["g_rename"]}
+        vals = [_code_norm(v) for v in dl["g_rename"].values()]
+        if len(set(vals)) != len(vals) or keys & set(vals) or len(keys) != len(dl["g_rename"]):
+            raise PostConfigError(f"{where + '：' if where else ''}dialect.g_rename 要一一对应：一个号只换成一个号、换成的号不能又是要换的号（ADR-0213）")
     if dl.get("rtcp") and ("{h}" not in dl["rtcp"][0] or "{" in dl["rtcp"][1]):
         raise PostConfigError(f"{where + '：' if where else ''}dialect.rtcp 开的那行要带刀具长度补偿号 {{h}}，关的那行不带占位符（ADR-0154）")
     if dl:
@@ -350,6 +355,26 @@ def _split_n(line: str):
     return (m.group(1), m.group(2)) if m else ("", line)
 
 
+_GWORD = re.compile(r"(?<![A-Za-z0-9.])G(\d+(?:\.\d)?)(?![\d.])")
+
+
+def rename_g(lines: list, table: dict, where: str = "") -> list:
+    """整码改名（ADR-0213）：每行括号注释以外的独立 G 字按表换号（{"21": "71"}：G21 → G71，G210、G21.1 不动）；
+    换之前程序里不能已经有要换成的号，否则回读分不清，不出"""
+    tbl = {_code_norm(k): v for k, v in table.items()}
+    targets = {_code_norm(v) for v in table.values()}
+    out = []
+    for ln in lines:
+        parts = re.split(r"(\([^)]*\))", ln)
+        for k in range(0, len(parts), 2):          # 偶数段是括号外
+            for m in _GWORD.finditer(parts[k]):
+                if _code_norm(m.group(1)) in targets:
+                    raise PostConfigError(f"{where}程序里已经有 G{m.group(1)}，再把别的代码换成它回读就分不清了（dialect.g_rename，ADR-0213）")
+            parts[k] = _GWORD.sub(lambda m: "G" + tbl.get(_code_norm(m.group(1)), m.group(1)), parts[k])
+        out.append("".join(parts))
+    return out
+
+
 def apply_dialect(lines: list, cfg: dict, lathe: bool) -> list:
     """写好的 FANUC 写法逐行换成这家的写法（换刀、限速、车铣插补开关）"""
     from analysis.cam.post import num
@@ -430,6 +455,8 @@ def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
     from analysis.cam.post import num
 
     dl = cfg.get("dialect") or {}
+    if dl.get("g_rename"):                     # 整码改名先换回（ADR-0213；写的时候最后换）
+        text = "\n".join(rename_g(text.split("\n"), {v: k for k, v in dl["g_rename"].items()}, "回读："))
     if dl.get("tap") and not lathe:            # 整段攻丝模板（ADR-0143）先换回 FANUC 三行
         text = "\n".join(_undo_tap(text.split("\n"), dl["tap"]))
     rules = _rules(dl, lathe)
@@ -524,6 +551,9 @@ def finish(text: str, cfg: dict, lathe: bool, number: int) -> str:
     # 顺序号
     if cfg["sequence"]["enabled"]:
         body = _sequence(body, cfg, fam)
+    gr = (cfg.get("dialect") or {}).get("g_rename")
+    if gr and fam in ISO:                      # 整码改名（ADR-0213）：程序头、正文一起，最后换
+        head, body = rename_g(head, gr, f"{cfg['name']}："), rename_g(body, gr, f"{cfg['name']}：")
     if fam in ISO and cfg["program"]["percent"]:
         head = ["%"] + head
         body = body + ["%"]

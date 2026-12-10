@@ -6105,5 +6105,8 @@
 "{}大隈的写法已按编程手册固定（ADR-0214），不收 dialect": "{}the Okuma format is fixed by the programming manual (ADR-0214); dialect is not accepted",
 "{}大隈的钻孔固定循环、子程序还没按手册做，请关掉 cycles.drill、subprograms（ADR-0214）": "{}Okuma drilling canned cycles and subprograms are not yet done per the manual; turn off cycles.drill and subprograms (ADR-0214)",
 "{}大隈的双主轴、多通道、车铣还没做（ADR-0214）": "{}Okuma twin spindles, multiple channels and mill-turn are not done yet (ADR-0214)",
-"大隈程序回读不了：{}": "The Okuma program cannot be read back: {}"
+"大隈程序回读不了：{}": "The Okuma program cannot be read back: {}",
+"{}dialect.g_rename 要一一对应：一个号只换成一个号、换成的号不能又是要换的号（ADR-0213）": "{}dialect.g_rename must be one-to-one: each number is renamed to exactly one number, and a target number must not itself be renamed (ADR-0213)",
+"{}程序里已经有 G{}，再把别的代码换成它回读就分不清了（dialect.g_rename，ADR-0213）": "{}the program already contains G{}; renaming another code to it would make read-back ambiguous (dialect.g_rename, ADR-0213)",
+"回读：": "Read-back: "
 }
