@@ -16,13 +16,49 @@ KF = json.loads((ROOT / "schema" / "rules" / "fixture-kind-functions.json").read
 CAT = (ROOT / "schema" / "categories" / "fixture_element.schema.json").read_text(encoding="utf-8")
 
 
+def _cat_params() -> set[str]:
+    names = set()
+
+    def walk(o):
+        if isinstance(o, dict):
+            if "params" in o and isinstance(o["params"], dict) and "properties" in o["params"]:
+                names.update(o["params"]["properties"])
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(json.loads(CAT))
+    return names
+
+
+def test_every_rule_and_source_is_used():
+    used_src = set()
+    for f in FAM["families"]:
+        used_rules = {p["rule"] for p in f["params"] if p["how"] == "rule"}
+        assert used_rules == {r["id"] for r in f["rules"]}
+        for r in f["rules"]:
+            used_src |= set(r.get("sources", []))
+        for c in f["capacities"]:
+            used_src |= set(c["sources"]) | {i["source"] for i in c["inputs"] if "source" in i}
+    assert used_src == {s["id"] for s in FAM["sources"]}
+
+
+def test_design_doc_is_registered():
+    from kb.sources import SourceRegistry
+    reg = SourceRegistry.load()
+    assert reg.sources["fap-design"].approved
+    assert "src-fap-fixture-families" in {d.id if hasattr(d, "id") else d for d in reg.sources["fap-design"].documents}
+
+
 def test_references_resolve():
     srcs = {s["id"] for s in FAM["sources"]}
     for f in FAM["families"]:
         rules = {r["id"] for r in f["rules"]}
         assert len(rules) == len(f["rules"])
+        params = _cat_params()
         for p in f["params"]:
-            assert f'"{p["name"]}"' in CAT, p["name"]
+            assert p["name"] in params, p["name"]
             if p["how"] == "rule":
                 assert p.get("rule") in rules, p
         for r in f["rules"]:

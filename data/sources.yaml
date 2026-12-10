@@ -416,6 +416,20 @@ sources:
         version: 2022 年版，以 SHA-256 标识（2026-12-09 登记；张国庆 2026-12-08 发来，原件放 data/raw/norelem/，不入 git）
         url: https://www.norelem.de/en/（诺瑞勒公开发行的产品目录，张国庆下载后发来）
         sha256: "f46887c0e402a3cb4a15a14448c551df323e7435ac217b212e705e60ff3931f0"
+  # 问渠自研设计（ADR-0218 第 3 节）：设计值的来源是自研元件族表，不是外部文档
+  - id: fap-design
+    vendor: 问渠自研设计（freecad-ai-parts）
+    url: https://github.com/eddiezgq/freecad-ai-parts/blob/main/schema/rules/fixture-families.json
+    categories: [fixture_element]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      本项目自己的设计规则表，不涉及外部条款；表里引用的外部出处（VDI 2230 转引、ISO 68-1 样页、ISO 261 转引）
+      只引用公式和用到的几个数，列在表的 sources 里。
+    documents:
+      - id: src-fap-fixture-families
+        title: 自研夹具元件族表 schema/rules/fixture-families.json（设计规则 + 能力公式）
+        version: 随仓库版本
   - id: mujoco-menagerie
     vendor: Google DeepMind（MuJoCo Menagerie）
     url: https://github.com/google-deepmind/mujoco_menagerie
