@@ -24,6 +24,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from engine.fixture import assemble as A
+from engine.fixture import dfmf as DF
 from engine.fixture import plan as P
 from engine.partreq.faces import ModelFace, find
 from engine.result import FAIL, NA, PASS, UNKNOWN, WARN, CheckResult, Finding, worst
@@ -37,7 +38,7 @@ GRID_DIVISIONS = 60          # 取点时面内网格：沿长边分这么多格�
 KEEP_UP_MM = 1000.0          # 加工面上方禁区的高度：刀具从上面来，面上方整段都不许有元件（几何约定，不是工程数值）
 EPS = 1e-6
 
-ITEMS = ("装得上", "夹得住", "刀够得着不碰", "变形可接受", "库里的件够不够拼")
+ITEMS = ("面向成组夹具的设计", "装得上", "夹得住", "刀够得着不碰", "变形可接受", "库里的件够不够拼")
 
 
 # ---------------------------------------------------------------- 输入
@@ -283,7 +284,27 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         st.findings.append(Finding(UNKNOWN, "定位点离面边的余量没给，取不了点"))
         return _report(res, settings)
     cpoints: list[P.CandPoint] = []
+    # 面向成组夹具的设计（ADR-0210）：底板孔距一致时按孔距模数取点、侧面点取在库里元件顶得到的高度上；
+    # 面本身满足不了时判不通过、给修改建议，不去搜
+    dfm = CheckResult("面向成组夹具的设计")
+    res.checks["面向成组夹具的设计"] = dfm
+    pitch = DF.pitch_of(plates)
+    rs = DF.reaches(plates, comps, stock) if pitch is not None else []
+    if pitch is None:
+        dfm.findings.append(Finding(UNKNOWN, "底板孔距不一致或没有底板：不按孔距模数取点（ADR-0210）"))
+    elif not rs:
+        dfm.findings.append(Finding(UNKNOWN, "库里没有能装在底板上的支承或侧面元件：查不了（缺什么见“库里的件够不够拼”）"))
+        pitch = None
+    else:
+        pl_ = DF.plan(datum_faces, margin, pitch, rs)
+        dfm.findings += [Finding(stt, msg) for stt, msg in pl_.findings]
+        if pl_.points is None or pl_.reach is None:
+            return _report(res, settings)
+        for (lid, _), f, pts in zip(res.datums, datum_faces, pl_.points, strict=True):
+            cpoints += [P.CandPoint(f"{lid}.{k + 1}", f.id, p) for k, p in enumerate(pts)]
     for (lid, _), f, x in zip(res.datums, datum_faces, planes, strict=True):
+        if pitch is not None:
+            break
         along = None
         if x["dof"] == 2:                               # 第二基准面：两点沿第一基准面的面内方向拉开
             n1 = datum_faces[0].normal
@@ -426,7 +447,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     for p in tpts:
         room = max(0.0, (_room(by[p.face], p.point) - margin) / math.sqrt(2))
         lps.append(A.LocPoint(p.name, p.point, tuple(-x for x in by[p.face].normal), min(job.slide_mm, room)))
-    prob = A.Problem(A.Part(geom.name, boxes), lps, zones, dict(stock), dict(comps), keepout=keep)
+    prob = A.Problem(A.Part(geom.name, boxes), lps, zones, dict(stock), dict(comps), keepout=keep, align_holes=pitch is not None)
     res.assembly = A.search(plates, prob)
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
@@ -537,6 +558,10 @@ def _report(res: Result, settings: P.Settings) -> Result:
     if not built:
         lift.append(Finding(UNKNOWN, "夹具没拼出来，装不装得上判不了"))
     struct = [f for f in st.findings if not _about_clamp(f.message) and "元件库里没有" not in f.message]
+    dfm = CheckResult("面向成组夹具的设计")
+    dfm.findings = list(c["面向成组夹具的设计"].findings) if "面向成组夹具的设计" in c else [
+        Finding(UNKNOWN, "没有查（前面的步骤没走到）")]
+    res.items["面向成组夹具的设计"] = dfm
     res.items["装得上"] = item("装得上", ["F1", "F2"], [*struct, *lift])
     hold = []
     clamp_fail = [f for f in st.findings if _about_clamp(f.message)]

@@ -1035,13 +1035,13 @@
   },
   {
    "id": "CAM-102",
-   "test": "tests/test_cam_post_knd.py::test_knd_mill_slot_and_drill_release_tapping_refused",
+   "test": "tests/test_cam_post_knd.py::test_knd_mill_slot_drill_and_tap_release",
    "category": "must",
    "title": {
-    "zh": "凯恩帝加工中心：开槽、钻孔能出；攻丝 F 是导程还是进给随参数变，带攻丝的程序不出、点名 G84",
-    "en": "KND machining center: slot and drill programs output; tapping refused and G84 named (F is lead or feed depending on parameters)"
+    "zh": "凯恩帝加工中心：开槽、钻孔、攻丝都能出；攻丝按与参数无关的写法（G95 下 F 写螺距，标准、刚性、GTF = 1 都对），回读一致",
+    "en": "KND machining center: slot, drill and tap programs output; tapping uses the parameter-independent form (G95, F = pitch, valid for standard, rigid and GTF = 1), read-back matches"
    },
-   "source": "凯恩帝Fi系列铣床标准编程手册 V5.1（2022.4）第 2、12.3、14.1.7、14.2.2 节 / KND Fi series milling standard programming manual V5.1 (2022.4), sections 2, 12.3, 14.1.7, 14.2.2"
+   "source": "凯恩帝Fi系列铣床标准编程手册 V5.1（2022.4）第 2、5.2.2、12.3、14.1.7、14.2.2 节 / KND Fi series milling standard programming manual V5.1 (2022.4), sections 2, 5.2.2, 12.3, 14.1.7, 14.2.2"
   },
   {
    "id": "CAM-103",

@@ -1,0 +1,288 @@
+"""面向成组夹具的设计（ADR-0210）：定位基准按组合夹具系统（底板孔系 + 元件库）来定，拼装之前先查。
+
+两层：
+- 点在基准面上放哪儿是夹具设计这边定的：直接按孔距模数取点——底面三点、侧面点顺着底板方向的坐标都落在同一张
+  孔距网格上（同一个偏置），零件平移到底面点对上孔时，侧面点也正好在孔排线上；侧面点的高度取在库里元件顶得到的
+  高度上（零件底面离底板 z0 时，挡块接触面的高度范围、可调挡块顶丝孔的高度）。
+- 面本身满足不了（面上放不下这样的点、高度怎么取都够不到）：判不通过，给出具体的修改建议（交问渠），不去搜。
+
+纯函数：只用孔距和元件库里的数，不联网、不调用 AI。"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from engine.fixture import assemble as A
+from engine.workholding.faces import Face, _axes, _edge_distance, _inside
+from engine.workholding.linalg import dot, sub
+
+OFFSET_STEPS = 10          # 网格偏置在一个孔距内试几个（每个方向）
+H_SAMPLES = 5              # 挡块接触面高度范围内取几个高度试
+EPS = 1e-6
+
+
+@dataclass(frozen=True)
+class Reach:
+    """一块底板、一种支承高度下，侧面能顶到的高度"""
+
+    plate: str
+    area: float
+    z0: float                                       # 零件底面离底板顶面（支承顶面）
+    side: tuple[tuple[float, float], ...]           # 侧面元件能顶到的高度（离底板）：挡块接触面是区间，可调挡块顶丝孔是一点
+
+
+def pitch_of(plates: Sequence[Mapping]) -> float | None:
+    """所有底板孔距相同且 x、y 相同时返回孔距，否则 None（不按模数取点）"""
+    ps = set()
+    for pc in plates:
+        try:
+            pl = A.plate_info(pc)
+        except (KeyError, TypeError):
+            continue
+        ps.add((round(pl.px, 6), round(pl.py, 6)))
+    if len(ps) != 1:
+        return None
+    px, py = next(iter(ps))
+    return px if abs(px - py) < EPS else None
+
+
+def reaches(plates: Sequence[Mapping], comps: Mapping[str, Mapping], stock: Mapping[str, int]) -> list[Reach]:
+    """元件库在各块底板上能做到的“支承高度 → 侧面高度”，底板从小到大、支承从低到高"""
+    out = []
+    dummy = A.Part("零件", [A.Box((0.0, 0.0, 0.0), (0.0, 0.0, 0.0))])
+    for pc in plates:
+        try:
+            pl = A.plate_info(pc)
+        except (KeyError, TypeError):
+            continue
+        s = A._Search(pl, A.Problem(dummy, [], [], dict(stock), dict(comps)))
+        z0s = {round(sh.top.origin[2] + sh.top.elem.H, 6) for sh in s.shapes["rigid"] + s.shapes["pad"]}
+        for sh in s.shapes["adjust"]:
+            z0s |= {round(sh.height + a, 6) for a in sh.top.elem.adjust}
+        side = set()
+        for sh in s.shapes["side"]:
+            b = sh.top.box()
+            side.add((round(b.lo[2], 6), round(b.hi[2], 6)))
+        for sh in s.shapes.get("adjstop", []):             # 可调挡块（ADR-0207）：顶丝孔高度
+            side |= {(round(sh.top.origin[2] + h, 6),) * 2 for h in sh.top.elem.adj[2]}
+        for z0 in sorted(z0s):
+            if z0 > EPS and side:
+                out.append(Reach(pl.comp_id, pl.L * pl.W, z0, tuple(sorted(side))))
+    return sorted(out, key=lambda r: (r.area, r.z0))
+
+
+# ---------------------------------------------------------------- 面上的点
+class _FaceGeo:
+    def __init__(self, face: Face, margin: float):
+        self.f, self.margin = face, margin
+        self.u, self.v = _axes(face.normal)
+        self.outer = [self.flat(p) for p in face.outline]
+        self.holes = [[self.flat(p) for p in h] for h in face.holes]
+        self.lo = tuple(min(p[k] for p in face.outline) for k in range(3))
+        self.hi = tuple(max(p[k] for p in face.outline) for k in range(3))
+        self.kn = max(range(3), key=lambda k: abs(face.normal[k]))
+
+    def flat(self, p):
+        d = sub(p, self.f.origin)
+        return dot(d, self.u), dot(d, self.v)
+
+    def room(self, p) -> float:
+        q = self.flat(p)
+        return min([_edge_distance(q, self.outer)] + [_edge_distance(q, h) for h in self.holes])
+
+    def ok(self, p) -> bool:
+        q = self.flat(p)
+        if not _inside(q, self.outer) or _edge_distance(q, self.outer) < self.margin - EPS:
+            return False
+        return not any(_inside(q, h) or _edge_distance(q, h) < self.margin - EPS for h in self.holes)
+
+    def grid(self, k: int, off: float, pitch: float) -> list[float]:
+        """沿坐标轴 k、≡ off（mod 孔距）的取值"""
+        a = math.ceil((self.lo[k] - off) / pitch - EPS)
+        b = math.floor((self.hi[k] - off) / pitch + EPS)
+        return [off + i * pitch for i in range(a, b + 1)]
+
+
+def _r(p) -> tuple[float, float, float]:
+    return tuple(round(x, 6) + 0.0 for x in p)
+
+
+def _tri_area(a, b, c, ka, kb) -> float:
+    return abs((b[ka] - a[ka]) * (c[kb] - a[kb]) - (c[ka] - a[ka]) * (b[kb] - a[kb])) / 2
+
+
+def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch: float):
+    """底面：网格点里围成三角形面积最大的三点；放不下三点返回 None"""
+    plane = g.f.origin[g.kn]
+    pts = []
+    for x in g.grid(ka, off[0], pitch):
+        for y in g.grid(kb, off[1], pitch):
+            p = [0.0, 0.0, 0.0]
+            p[ka], p[kb], p[g.kn] = x, y, plane
+            if g.ok(p):
+                pts.append(_r(p))
+    if len(pts) < 3:
+        return None
+    best = max(itertools.combinations(_hull2(pts, ka, kb), 3), key=lambda t: _tri_area(*t, ka, kb), default=None)
+    if best is None or _tri_area(*best, ka, kb) <= EPS:
+        return None
+    return list(best), _tri_area(*best, ka, kb)
+
+
+def _hull2(pts, ka, kb):
+    """二维凸包（按 ka、kb 两个坐标）"""
+    ps = sorted(set(pts), key=lambda p: (p[ka], p[kb]))
+    if len(ps) <= 3:
+        return ps
+
+    def cross(o, a, b):
+        return (a[ka] - o[ka]) * (b[kb] - o[kb]) - (a[kb] - o[kb]) * (b[ka] - o[ka])
+    lo, up = [], []
+    for p in ps:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(ps):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0:
+            up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+def line_points(g: _FaceGeo, n: int, k_along: int, off: float, pitch: float, kv: int, zv: float):
+    """侧面：高度坐标 kv 取 zv，沿 k_along 落在网格上的点；2 点取拉得最开的一对，1 点取离边最远的。放不下返回 None"""
+    pts = []
+    for x in g.grid(k_along, off, pitch):
+        p = [0.0, 0.0, 0.0]
+        p[k_along], p[kv], p[g.kn] = x, zv, g.f.origin[g.kn]
+        if g.ok(p):
+            pts.append(_r(p))
+    if len(pts) < n:
+        return None
+    if n == 2:
+        return [min(pts, key=lambda p: p[k_along]), max(pts, key=lambda p: p[k_along])]
+    return [max(pts, key=g.room)]
+
+
+# ---------------------------------------------------------------- 取点 + 查高度
+@dataclass
+class Plan:
+    """取点结果：points[i] 对应 faces[i]（第一、第二、第三基准面），reach 是按哪块底板、哪种支承高度取的侧面高度"""
+
+    points: list[list[tuple[float, float, float]]] | None
+    reach: Reach | None
+    offset: tuple[float, float] | None
+    findings: list[tuple[str, str]]                 # (状态, 说明)
+
+
+def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]) -> Plan:
+    """faces：第一（底面，3 点）、第二（侧面，2 点，沿第一、第二基准面交线方向拉开）、第三（侧面，1 点）基准面。
+    先按库里能顶到的侧面高度取点（底板从小到大、支承从低到高，第一个三个面都取得到点的为准）；取不到就按面内拉开最大
+    取网格点，并判不通过、给出修改建议"""
+    n1 = faces[0].normal
+    kv = max(range(3), key=lambda k: abs(n1[k]))
+    ka, kb = [k for k in range(3) if k != kv]
+    up = -1.0 if n1[kv] > 0 else 1.0                     # 零件“往上”是第一基准面外法向的反方向
+    base = faces[0].origin[kv]
+    geo = [_FaceGeo(f, margin) for f in faces]
+    along2 = next(k for k in (ka, kb) if abs(faces[1].normal[k]) < 0.5)
+    along3 = next(k for k in (ka, kb) if abs(faces[2].normal[k]) < 0.5)
+    offs = [(i * pitch / OFFSET_STEPS, j * pitch / OFFSET_STEPS) for i in range(OFFSET_STEPS) for j in range(OFFSET_STEPS)]
+
+    def coord(axis, off):
+        return off[0] if axis == ka else off[1]
+
+    def h_range(g: _FaceGeo):
+        return sorted(((g.lo[kv] - base) * up, (g.hi[kv] - base) * up))
+
+    bottoms = {}
+    for off in offs:
+        got = bottom_points(geo[0], ka, kb, off, pitch)
+        if got:
+            bottoms[off] = got
+    if not bottoms:
+        return Plan(None, None, None, [("fail", f"底面 {faces[0].id} 上放不下 3 个落在孔距 {pitch:g} 网格上、离边 ≥ {margin:g} mm 的点")])
+
+    def side_hs(r: Reach, g: _FaceGeo) -> list[float]:
+        lo, hi = h_range(g)
+        hs = []
+        for a, b in r.side:
+            a, b = max(a - r.z0, lo), min(b - r.z0, hi)
+            if a > b + EPS:
+                continue
+            hs += [a] if b - a < EPS else [a + (b - a) * (i + 0.5) / H_SAMPLES for i in range(H_SAMPLES)]
+        return hs
+
+    for r in rs:
+        h2, h3 = side_hs(r, geo[1]), side_hs(r, geo[2])
+        if not h2 or not h3:
+            continue
+        best = None
+        for off, (bp, area) in bottoms.items():
+            s2 = _best_line(geo[1], 2, along2, coord(along2, off), pitch, kv, base, up, h2)
+            if s2 is None:
+                continue
+            s3 = _best_line(geo[2], 1, along3, coord(along3, off), pitch, kv, base, up, h3)
+            if s3 is None:
+                continue
+            key = (area, abs(s2[1][0][along2] - s2[1][1][along2]))
+            if best is None or key > best[0]:
+                best = (key, off, [bp, s2[1], s3[1]])
+        if best is not None:
+            _, off, pts = best
+            hs = sorted({round((p[kv] - base) * up, 3) for p in pts[1] + pts[2]})
+            grid = (f"定位点按孔距 {pitch:g} 取在同一张网格上（偏置 {off[0]:g}、{off[1]:g} mm）："
+                    f"底面点对上孔时，侧面点也在孔排线上")
+            high = (f"侧面点离零件底面 {'、'.join(f'{h:g}' for h in hs)} mm，在库里元件顶得到的高度上"
+                    f"（底板 {r.plate}，零件底面离底板 {r.z0:g} mm）")
+            return Plan(pts, r, off, [("pass", grid), ("pass", high)])
+    # 高度怎么取都够不到：按面内拉开最大取网格点，判不通过、给建议
+    off, (bp, _) = max(bottoms.items(), key=lambda kv_: kv_[1][1])
+    pts = [bp]
+    out = []
+    for g, n, along, name in ((geo[1], 2, along2, "第二"), (geo[2], 1, along3, "第三")):
+        lo, hi = h_range(g)
+        lo, hi = lo + margin, hi - margin                 # 点离面边不小于余量：能放点的高度
+        mid = (lo + hi) / 2
+        got = _best_line(g, n, along, coord(along, off), pitch, kv, base, up, [mid])
+        pts.append(got[1] if got else None)
+        out.append(("fail", _height_advice(name, g.f.id, lo, hi, rs)))
+    return Plan(pts if all(pts) else None, None, off, out)
+
+
+def _best_line(g, n, along, off, pitch, kv, base, up, hs):
+    """在候选高度 hs 里取第一个放得下点的；2 点按拉得最开的高度"""
+    best = None
+    for h in hs:
+        got = line_points(g, n, along, off, pitch, kv, base + h / up)
+        if got is None:
+            continue
+        spread = abs(got[0][along] - got[-1][along])
+        if best is None or spread > best[0]:
+            best = (spread, got)
+    return best
+
+
+def _height_advice(name: str, fid: str, lo: float, hi: float, rs: Sequence[Reach]) -> str:
+    """侧面高度够不到时的修改建议：这个面离零件底面 lo–hi mm，库里元件在各种支承高度下能顶到的高度"""
+    cands = []
+    for r in rs:
+        for a, b in r.side:
+            a, b = a - r.z0, b - r.z0
+            if b < -EPS:
+                continue
+            gap = lo - b if b < lo else (a - hi if a > hi else 0.0)
+            cands.append((gap, a, b, r))
+    if not cands:
+        return f"{name}基准面 {fid}（离零件底面 {lo:.4g}–{hi:.4g} mm）：库里没有能顶侧面的元件"
+    gap, a, b, r = min(cands, key=lambda c: (c[0], c[3].area, c[3].z0))
+    reach = f"{a:.4g} mm" if abs(b - a) < EPS else f"{a:.4g}–{b:.4g} mm"
+    if b < lo:
+        how = f"建议把这个基准面放低到离零件底面 {b:.4g} mm 以内，或给这个点的挡块垫高 {lo - b:.4g} mm 以上"
+    else:
+        how = f"建议把这个基准面抬高到离零件底面 {a:.4g} mm 以上，或用更矮的支承让零件放低 {a - hi:.4g} mm 以上"
+    return (f"{name}基准面 {fid} 能放点的高度离零件底面 {lo:.4g}–{hi:.4g} mm，库里元件最接近的能顶到 {reach}（差 {gap:.3g} mm；"
+            f"底板 {r.plate}，零件底面离底板 {r.z0:g} mm）：{how}")

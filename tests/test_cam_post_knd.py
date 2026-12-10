@@ -1,7 +1,7 @@
 """问渠CAM E3 凯恩帝 Fi 系列后处理（ADR-0106 E3，ADR-0124、0125）：按凯恩帝官网《凯恩帝Fi系列车床标准编程手册》《铣床标准编程手册》V5.1 写。
 车床按 G 代码体系 A（参数 GSP = 0，FANUC 写法）；不写小数点的数值随参数 PODI 变，凡能带小数点的地址都带小数点；
-复合螺纹循环 G76 的 P、Q 随 PQDOT、PODI、POD 变，复合循环不用；车铣没核对、不出；加工中心攻丝 F 是导程还是进给随参数变，G84 不收，
-FANUC 刚性攻丝的 M29 在凯恩帝是“冲屑关闭”。"""
+复合螺纹循环 G76 的 P、Q 随 PQDOT、PODI、POD 变，复合循环不用；车铣没核对、不出；加工中心攻丝按与参数无关的写法出（ADR-0143 补充：
+G95 下标准攻丝、刚性攻丝、GTF = 1 三种情况 F 都是螺距），FANUC 刚性攻丝的 M29 在凯恩帝是“冲屑关闭”、不写。"""
 
 from __future__ import annotations
 
@@ -63,8 +63,10 @@ def test_knd_lathe_matches_rs274():
         assert res["ok"], res
 
 
-def test_knd_mill_slot_and_drill_release_tapping_refused():
-    """加工中心：开槽、钻孔能出（T1 M06、G43 Z H01 同手册例子），数值都带小数点；带攻丝的程序不出、点名 G84"""
+def test_knd_mill_slot_drill_and_tap_release():
+    """加工中心：开槽、钻孔能出（T1 M06、G43 Z H01 同手册例子），数值都带小数点；攻丝按与参数无关的写法出（ADR-0143 补充）——
+    手册 14.1.7 标准攻丝 F 是进给速度、14.2.2 刚性攻丝 F 是导程、GTF（P3400.7）= 1 时 F 又是进给速度，三种情况在 G95（5.2.2 每转进给）下都等于螺距：
+    每个孔 G95 → G98 G84 X Y Z R F螺距（带小数点）S转速 → G80 → G94；不写 M29（凯恩帝的 M29 是冲屑关闭）；回读与仿真一致；代码都在手册代码表里"""
     codes = _cfg("knd-fi-mill")["dialect"]["codes"]
     prog = Q5._mill_prog()
     prog["ops"] = prog["ops"][:2]
@@ -78,9 +80,22 @@ def test_knd_mill_slot_and_drill_release_tapping_refused():
     assert {postcfg._code_norm(m) for m in re.findall(r"\bM(\d+)", body)} <= {postcfg._code_norm(m) for m in codes["m"]}
     assert not _no_bare_numbers(t), _no_bare_numbers(t)
     p2 = Q5._mill("knd-fi-mill")
-    assert p2["release"] is None and any("G84" in e for e in _errs(p2))
-    record_verdict(("凯恩帝加工中心：开槽、钻孔能出；攻丝 F 是导程还是进给随参数变，带攻丝的程序不出、点名 G84",
-                    "KND machining center: slot and drill programs output; tapping refused and G84 named (F is lead or feed depending on parameters)"),
+    assert p2["release"] is not None, _errs(p2)
+    t2 = p2["release"]["text"]
+    lines = t2.splitlines()
+    taps = [k for k, ln in enumerate(lines) if "G84" in ln]
+    assert len(taps) == 2
+    for k in taps:
+        assert lines[k - 1] == "G95" and lines[k + 1] == "G80" and lines[k + 2] == "G94", lines[k - 1:k + 3]
+        assert re.fullmatch(r"G98 G84 X-?\d+\.\d* Y-?\d+\.\d* Z-15\.0 R3\.0 F1\.5 S400", lines[k]), lines[k]
+    body2 = _body(t2)
+    assert not re.search(r"\bM29\b", body2) and not _no_bare_numbers(t2), _no_bare_numbers(t2)
+    assert {postcfg._code_norm(g) for g in re.findall(r"\bG(\d+(?:\.\d)?)", body2)} <= {postcfg._code_norm(g) for g in codes["g"]}
+    assert {postcfg._code_norm(m) for m in re.findall(r"\bM(\d+)", body2)} <= {postcfg._code_norm(m) for m in codes["m"]}
+    back = postproc.to_fanuc(t2, "knd-fi-mill", False)
+    assert back.count("M29 S400") == 2 and back.count("G98 G84") == 2 and "F600" in back and "G95" not in back
+    record_verdict(("凯恩帝加工中心：开槽、钻孔、攻丝都能出；攻丝按与参数无关的写法（G95 下 F 写螺距，标准、刚性、GTF = 1 都对），回读一致",
+                    "KND machining center: slot, drill and tap programs output; tapping uses the parameter-independent form (G95, F = pitch, valid for standard, rigid and GTF = 1), read-back matches"),
                    "pass", "pass")
 
 
@@ -91,4 +106,7 @@ def test_knd_configs_cite_manual():
         assert all("yangbentong.com" in s["url"] and "knd" in s["version"] for s in c["dialect"]["sources"])
     lg = _cfg("knd-fi-lathe")["dialect"]["codes"]["g"]
     assert not {"84", "84.5", "93", "12.1", "112", "07.1", "107"} & set(lg)
-    assert not {"84", "74", "93"} & set(_cfg("knd-fi-mill")["dialect"]["codes"]["g"])
+    m = _cfg("knd-fi-mill")["dialect"]
+    assert "84" in m["codes"]["g"] and not {"74", "93"} & set(m["codes"]["g"])
+    assert m["tap"] == ["G95", "G98 G84 X{x} Y{y} Z{z} R{r} F{p} S{s}", "G80", "G94"]
+    assert any(s["item"] == "tap" and "14.2.2" in s["section"] and "5.2.2" in s["section"] for s in m["sources"])

@@ -249,6 +249,21 @@ class Animator:
             fs.apply(k)
         return self.data["times_s"][k]
 
+    def apply_mode(self, shape, s):
+        """模态振型（对标 Adams 2.5 的振型动画，0.7.6 第十一节③）：在工作点（第 0 帧）上叠加 s 倍振型——
+        质心平移 s·translation_mm、绕质心转 s·rotation_deg（小转角，按转动矢量转）。s 来回变就是振型在摆"""
+        for bid, o in self.objs.items():
+            base = self.placement(bid, 0)
+            sh = (shape or {}).get(bid)
+            if not sh:
+                o.Placement = base
+                continue
+            c = App.Vector(*self.data["bodies"][bid]["cm_mm"][0])
+            tr = App.Vector(*sh["translation_mm"]) * s
+            rv = App.Vector(*sh["rotation_deg"]) * s
+            rot = App.Rotation(rv.normalize(), rv.Length) if rv.Length > 1e-12 else App.Rotation()
+            o.Placement = App.Placement(c + tr, rot).multiply(App.Placement(-c, App.Rotation())).multiply(base)
+
     def restore(self):
         for bid, o in self.objs.items():
             o.Placement = self.orig[bid]
