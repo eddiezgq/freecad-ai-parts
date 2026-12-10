@@ -157,6 +157,20 @@ def test_panel_imports_confirms_runs_and_animates(gui, step, tmp_path):
             w.setText(old)
         for w in (panel.rtol, panel.max_step):
             w.setText("")
+        # 0.7.6 第十一节②：HHT 的 α（对标 Adams HHT 的 ALPHA）——只在选 HHT 时可填、写进 analysis，范围 −1/3 ~ 0
+        assert not panel.alpha.isEnabled()
+        panel.integ.setCurrentIndex(panel.integ.findData("HHT"))
+        assert panel.alpha.isEnabled() and "hht_alpha" not in panel.settings()[1]
+        panel.alpha.setText("-0.3")
+        assert panel.settings()[1]["hht_alpha"] == -0.3
+        for bad, why in (("x", "要是数字"), ("0.1", "−1/3 到 0"), ("-0.4", "−1/3 到 0")):
+            panel.alpha.setText(bad)
+            with pytest.raises(ValueError, match=why):
+                panel.settings()
+        panel.alpha.setText("-0.3")
+        panel.integ.setCurrentIndex(panel.integ.findData("Radau"))
+        assert not panel.alpha.isEnabled() and "hht_alpha" not in panel.settings()[1]
+        panel.alpha.setText("")
         panel.integ.setCurrentIndex(panel.integ.findData("auto"))
         assert "通过" in panel.verdict.text() and panel.curve.count() > 5 and panel.slider.isEnabled()
         lever = next(o for o in panel.objs if o.Label == "挑线杆")

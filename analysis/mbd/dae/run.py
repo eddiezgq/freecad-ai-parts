@@ -16,6 +16,34 @@ ENERGY_LIMIT = 1e-6         # 保守系统能量相对漂移判据
 HHT_ENERGY_LIMIT = 1e-5     # HHT 的能量漂移下限（ADR-0139：α = 0、rtol 1e-5–1e-8 实测 2.4e-6–5.2e-6）
 
 
+class _Slice:
+    """记录器的一段（第 i0 到 i1 个输出点），给 _series 用：边算边画时只换算新记下的点"""
+
+    FIELDS = ("t", "q", "qd", "qdd", "react", "motion", "energy", "resid", "fric", "ctrl")
+
+    def __init__(self, rec, i0, i1):
+        for f in self.FIELDS:
+            v = getattr(rec, f, None)
+            if v is not None:
+                setattr(self, f, list(v[i0:i1]))
+
+
+def live_series(rec, i0):
+    """计算中途：记录器第 i0 个输出点以后的结果，同算完时的格式（times_s、bodies、joints、motions、measures、contacts、energy），
+    算线程里调。没有新点返回 None"""
+    i1 = len(rec.t)
+    if i1 <= i0:
+        return None
+    sl = _Slice(rec, i0, min(i1, len(rec.qdd), len(rec.react), len(rec.energy)))
+    if not sl.t:
+        return None
+    bodies, joints, motions, reqs, energy, meas, cont = _series(sl, rec.s)
+    bodies.pop("_flex", None)
+    bodies.pop("_act", None)
+    return {"times_s": list(sl.t), "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs,
+            "energy": energy, "measures": meas, "contacts": cont, "end": i0 + len(sl.t)}
+
+
 def _series(rec, sysm):
     s = sysm
     out_b = {}
