@@ -249,7 +249,7 @@ def _conservative(sysm) -> bool:
     if any(info.get("friction") for info in sysm.joints.values()):
         return False
     for kind, f in sysm.forces:
-        if kind in ("bushing", "beam", "clearance", "contact", "gear", "actuator", "nlbeam"):
+        if kind in ("bushing", "beam", "field", "clearance", "contact", "gear", "actuator", "nlbeam"):
             return False          # 衬套、梁的阻尼和间隙碰撞耗能；势能也没单独算
         if kind == "rspring" and (f["c"] > 0 or f["pre"]):
             return False
@@ -373,7 +373,7 @@ def _force_elements(sysm, rec):
     """弹簧、衬套、扭簧作用在 body_j 上的力（地面系，N）和对连接点的力矩（N·m）（线索第 26 条：原来衬套力不输出）。
     做法：只留这一个力元、重力置零，调用同一个 body_wrenches（不另写一份力元公式）"""
     out = {}
-    kinds = ("spring", "bushing", "rspring", "force", "torque")        # 0.7.2：外加力 / 力矩也输出（界面画箭头、出曲线）
+    kinds = ("spring", "bushing", "field", "rspring", "force", "torque")        # 0.7.2：外加力 / 力矩也输出（界面画箭头、出曲线）
     items = [(kind, f) for kind, f in sysm.forces if kind in kinds]
     if not items:
         return out
@@ -734,10 +734,14 @@ def run_model(model: dict, base_dir=None, partial_on_error=False):
             messages += _indeterminate_txt(sysm, ind, info.get("redundant", []))
     fe = _force_elements(sysm, rec)
     rigid_pairs = {frozenset((j["i"], j["j"])) for j in sysm.joints.values()}
-    both = [f["id"] for kind, f in sysm.forces if kind in ("bushing", "beam") and frozenset((f["i"], f["j"])) in rigid_pairs]
+    both = [f["id"] for kind, f in sysm.forces if kind in ("bushing", "beam", "field") and frozenset((f["i"], f["j"])) in rigid_pairs]
     if both:
         messages.append("衬套 / 梁 {} 与刚性运动副连在同样两个构件之间：刚性副方向上的载荷几乎全被刚性副吸走，衬套力很小；"
                         "要分配载荷就把这里的刚性副也写成衬套".format("、".join(both)))
+    asym = [f["id"] for kind, f in sysm.forces if kind == "field" and f["asym"]]
+    if asym:
+        messages.append("场力 {} 的刚度矩阵不对称：力会做功，能量不守恒（ADR-0221）；"
+                        "除非有意（例如有限元缩减出的非保守连接），一般应写成对称".format("、".join(asym)))
     flex = bodies.pop("_flex")
     act = bodies.pop("_act", {})
     resid = max(rec.resid) if rec.resid else 0.0

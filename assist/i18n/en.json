@@ -6169,5 +6169,6 @@
 "CAD 零件 {} · 尺寸 {}": "CAD part {} · dimension {}",
 "文档里没有对象 {}": "No object {} in the document",
 "改 CAD 失败：{}": "Changing the CAD failed: {}",
-"设计变量 {} 指向 CAD 参数（/cad:…），要在问渠 CAD 的参数研究窗口里算": "Design variables {} point to CAD parameters (/cad:…); run them from the WenQuest CAD parameter-study window"
+"设计变量 {} 指向 CAD 参数（/cad:…），要在问渠 CAD 的参数研究窗口里算": "Design variables {} point to CAD parameters (/cad:…); run them from the WenQuest CAD parameter-study window",
+"场力": "field elements"
 }

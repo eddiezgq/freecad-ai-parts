@@ -333,6 +333,8 @@ def build(model: dict, base_dir=None) -> System:
                                                 "C": arr("damping_n_s_per_mm", 1 / MM), "Kr": arr("rot_stiffness_n_m_per_deg", 1 / DEG),
                                                 "Cr": arr("rot_damping_n_m_s_per_deg", 1 / DEG), "F0": arr("preload_n", 1.0),
                                                 "T0": arr("preload_n_m", 1.0)}))
+            elif f["type"] == "field":
+                sysm.forces.append(("field", _field(f, body(f["body_i"], fid), body(f["body_j"], fid), local)))
             elif f["type"] == "actuator":
                 if f["joint"] not in sysm.joints:
                     raise ModelError(f"执行器 {fid}：没有运动副 {f['joint']}")
@@ -421,6 +423,24 @@ def _check_flex_use(sysm):
         js = sysm.joints.get(m.get("joint"), {})
         if {m.get("i"), m.get("j"), js.get("i"), js.get("j")} & flex:
             raise ModelError(f"测量量 {m['id']} 涉及柔性构件：D6a 还不支持（ADR-0097 补充十三）")
+
+
+def _field(f, i, j, local):
+    """场力（ADR-0221）：6×6 刚度、阻尼换成国际单位（列：m、rad；行：N、N·m），零力位置、预载"""
+    col = np.r_[np.full(3, 1 / MM), np.full(3, 1 / DEG)]
+
+    def mat(key):
+        m = np.asarray(f.get(key, np.zeros((6, 6))), float)
+        if m.shape != (6, 6):
+            raise ModelError(f"场力 {f['id']} 的 {key} 要 6×6")
+        return m * col[None, :]
+
+    P = _v(f["point_mm"], f["id"]) * MM
+    K = mat("stiffness_matrix")
+    return {"id": f["id"], "i": i, "j": j, "s_i": local(i, P), "s_j": local(j, P), "d0": np.zeros(3),
+            "K6": K, "C6": mat("damping_matrix"), "pre": np.asarray(f.get("preload", np.zeros(6)), float),
+            "x0": np.asarray(f.get("reference", np.zeros(6)), float) / col,
+            "asym": bool(not np.allclose(K, K.T, rtol=1e-9, atol=1e-9 * max(1.0, float(np.abs(K).max()))))}
 
 
 def _beam(f, i, j, local):
