@@ -149,6 +149,9 @@ Click **Report**, then choose the report language, enter a report number (option
 
 - The Chinese and English reports contain exactly the same numbers and the same result fingerprint.
 - The AI explanation is checked paragraph by paragraph: it may only quote numbers from the program, and a paragraph with anything that does not match is dropped; the report states which paragraphs were dropped and why.
+- The explanation may not contain any word that expresses a quantity ("three mesh levels", "half", "twofold" all count); values appear only through the program's placeholders. It may not say the part passes, is safe, is strong enough or is ready for production. A check verdict it states must match the result file, a placeholder must follow its own quantity (only a displacement after "maximum displacement"), and the reason for withholding the safety factor must be the one in the result file.
+- Relations such as "increases with mesh refinement", "very close" or "lower than the yield strength" are proposed by the AI and judged by the program against the results; only true ones are written into the report, false ones are dropped.
+- Every kept sentence ends with a mark: [checked] means the program has compared it with the result file; [to verify: location / standard / extrapolation / guess / cause] means the content is not in the result file and an engineer must judge it.
 - If the study was changed after solving, the software asks you to solve again before reporting.
 
 Sample reports are in the folders of getting-started examples 2 and 3 (`sample-report.zh.pdf`, `sample-report.en.pdf`).

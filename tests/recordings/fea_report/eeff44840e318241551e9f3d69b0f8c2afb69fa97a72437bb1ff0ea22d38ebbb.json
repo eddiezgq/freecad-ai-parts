@@ -1,0 +1,47 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-explain/2",
+  "request_key": "eeff44840e318241551e9f3d69b0f8c2afb69fa97a72437bb1ff0ea22d38ebbb",
+  "response": {
+    "id": "msg_011ChtKhYfxkc8ybtEmua87b",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "claims": [
+        {
+          "keys": [
+            "s_combo1.conv2.level0",
+            "s_combo1.conv2.level1",
+            "s_combo1.conv2.level2"
+          ],
+          "rel": "increasing"
+        },
+        {
+          "keys": [
+            "s_combo1.conv3.level0",
+            "s_combo1.conv3.level1",
+            "s_combo1.conv3.level2"
+          ],
+          "rel": "close"
+        }
+      ],
+      "paragraphs": [
+        "本分析步按组合工况做线弹性静力计算，整体可信度核查结论为不通过。反力平衡核查通过，外载与支承反力相抵。",
+        "避开约束面后，最大 von Mises 应力为 {{s_combo1.vm_max_mpa}}，材料屈服强度为 {{s_combo1.strength_mpa}}。最大位移为 {{s_combo1.u_max_mm}}。",
+        "最大应力的网格收敛核查不通过：各层网格的最大应力依次为 {{s_combo1.conv2.level0}}、{{s_combo1.conv2.level1}}、{{s_combo1.conv2.level2}}，越加密越大、不收敛。程序提示这是疑似应力奇异点（尖角、点载荷一类），该处应力不能当设计依据，也不能说最大应力已收敛。",
+        "最大位移的网格收敛核查通过：各层网格的最大位移依次为 {{s_combo1.conv3.level0}}、{{s_combo1.conv3.level1}}、{{s_combo1.conv3.level2}}。",
+        "网格质量核查结论为未知：曲面上升阶后的单元太扭曲，改用了直边单元，曲面按弦近似，曲面附近的应力可能偏差较大。",
+        "安全系数不给，原因：可信度核查没有通过（结论：不通过），不给安全系数。",
+        "局限：模型为线弹性、小变形，不计接触，不计残余应力与表面硬化；约束面、加载面附近的应力来自理想化边界条件，评估最大应力时已避开。"
+      ],
+      "suggestions": [
+        "请工程师核对最大应力所在位置，确认是否为尖角或点载荷处的奇异点。",
+        "若该处为尖角，建议在模型中补上实际圆角半径，或把点载荷改为按实际接触面积施加的分布载荷，再重新计算。",
+        "请把曲面及最大应力位置附近的网格尺寸调小，使曲面上有足够层数的单元，再重新做网格收敛核查。",
+        "请改用能反映真实几何的网格方案，使曲面不必按弦近似，以消除网格质量核查的未知项。",
+        "可在最大应力位置之外选取有代表性的区域，单独评估其应力随网格的变化，供工程师参考。"
+      ]
+    }
+  }
+}

@@ -14,6 +14,12 @@ on:
         default: claude
         type: choice
         options: [claude, deepseek]
+      part:
+        description: "录哪部分（all = 起草与报告解释；explain = 只录报告解释，起草录制不动）"
+        required: true
+        default: all
+        type: choice
+        options: [all, explain]
 
 permissions:
   contents: write
@@ -45,6 +51,7 @@ jobs:
           if [ -z "$k" ]; then echo "::error::demo 环境中没有 $n" ; echo "demo 环境中没有 $n" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
           echo "用 $PROVIDER（$n 已配置）" >> "$GITHUB_STEP_SUMMARY"
       - name: 跑样例并录制
+        if: ${{ inputs.part != 'explain' }}
         run: |
           set +e
           python -m assist.fea_draft eval --record --provider "$PROVIDER" > eval.json
@@ -85,12 +92,12 @@ jobs:
           import json, os
           r = json.load(open("explain.json"))
           print(f"\n## 报告解释验收（{os.environ['LANG_']}）\n")
-          print(f"- 结论：{'达标' if r['passed'] else '未达标'}（每份都有采用的段落、用了占位符、没有退回的段落）\n")
-          print("| 结果 | 采用段落 | 占位符 | 退回 |")
-          print("|---|---|---|---|")
+          print(f"- 结论：{'达标' if r['passed'] else '未达标'}（每份都有采用的段落、用了占位符、没有退回的段落或断言）\n")
+          print("| 结果 | 采用段落 | 占位符 | 断言 | 已核对句 | 须核对句 | 退回 |")
+          print("|---|---|---|---|---|---|---|")
           for x in r["samples"]:
               why = "；".join(f"{y['part']}：{y['reason']}" for y in x["rejected"]) or "—"
-              print(f"| {x['id']} | {x['kept']} | {x['placeholders']} | {why} |")
+              print(f"| {x['id']} | {x['kept']} | {x['placeholders']} | {x['claims']} | {x['checked']} | {x['to_verify']} | {why} |")
           EOF
           cat explain.json
           echo "解释评测（$lang）退出码 $code"
