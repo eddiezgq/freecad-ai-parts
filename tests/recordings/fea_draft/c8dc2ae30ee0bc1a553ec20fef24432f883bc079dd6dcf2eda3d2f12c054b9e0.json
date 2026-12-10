@@ -1,0 +1,68 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "c8dc2ae30ee0bc1a553ec20fef24432f883bc079dd6dcf2eda3d2f12c054b9e0",
+  "response": {
+    "id": "msg_011Chs9t6CPX6WBLSfmPRRDK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶",
+            "value": 6
+          },
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG input shaft",
+      "questions": [
+        "扭矩的方向（绕轴正向或负向）原话未说明，请确认；程序按所选特征轴线定轴线，但正负转向需要说明。",
+        "Ø24 轴伸端面固定与 Ø30 轴承位仅限径向，请确认静力分析中扭矩由端面固定反力平衡，无需其他约束。"
+      ]
+    }
+  }
+}

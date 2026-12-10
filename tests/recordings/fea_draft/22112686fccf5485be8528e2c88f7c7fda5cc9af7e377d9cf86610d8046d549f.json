@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "22112686fccf5485be8528e2c88f7c7fda5cc9af7e377d9cf86610d8046d549f",
+  "response": {
+    "id": "msg_011Chs9whwo9iUmeNfrRmtoK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受力 2 kN，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "500 N",
+            "unit": "N",
+            "value": 500
+          },
+          "part": 1,
+          "quote": "立板外侧面（-x 面）受力 500 N，方向 +x",
+          "type": "force"
+        }
+      ],
+      "name": "ANG-80 angle bracket static",
+      "questions": [
+        "F1（-x 面）受力 500 N 方向 +x，即指向零件内部（压向该面），请确认方向是否正确。"
+      ]
+    }
+  }
+}

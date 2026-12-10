@@ -3,7 +3,7 @@
   "prompt_version": "fea-draft/2",
   "request_key": "1197533b248b4afbd260a7d2a46ca0aaf9e605b2463a8256e7020e9e8ff13897",
   "response": {
-    "id": "msg_011ChBfzyNAxzmhc1Geaxwwm",
+    "id": "msg_011Chs9ofJaHbvkt5zc9UFu5",
     "model": "claude-sonnet-5-5",
     "provider": "claude",
     "simulated": false,
@@ -42,10 +42,9 @@
           "type": "static"
         }
       ],
-      "name": "RJ-201 hollow shaft torque",
+      "name": "RJ-201_shoulder_hollow_shaft_torque",
       "questions": [
-        "扭矩的转向（绕轴正向或反向）原话未说明，按哪个方向施加？",
-        "花键段扭矩按整个 Ø42.75 外圆面（F4）施加，是否合适？"
+        "扭矩的转向（绕轴正向还是反向）原话未说明，请确认。"
       ]
     }
   }

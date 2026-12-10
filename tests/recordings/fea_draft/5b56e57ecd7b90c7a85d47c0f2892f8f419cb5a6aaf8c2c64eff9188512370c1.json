@@ -1,0 +1,73 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "5b56e57ecd7b90c7a85d47c0f2892f8f419cb5a6aaf8c2c64eff9188512370c1",
+  "response": {
+    "id": "msg_011ChsA29Dw3WYNyVi1wWwLk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 100 mm",
+              "unit": "mm",
+              "value": 100
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 50 mm、高 100 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 50 mm",
+              "unit": "mm",
+              "value": 50
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "x = 300 的节点受集中力，方向 -z，大小还没定",
+          "type": "force"
+        },
+        {
+          "quote": "受集中力",
+          "type": "static"
+        }
+      ],
+      "name": "BM-STEP continuous beam",
+      "questions": [
+        "集中力的大小是多少（数值和单位）？原话说还没定。"
+      ]
+    }
+  }
+}

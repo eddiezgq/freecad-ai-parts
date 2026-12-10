@@ -1,0 +1,79 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "98145647a45f395e7481a617e97247a9004951407be31fef6adcc1d2f0dae8a0",
+  "response": {
+    "id": "msg_011Chs9ta1xzCUCuPb2VrGDC",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN",
+          "type": "force"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø45 齿轮段受径向力 4 kN",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR_static",
+      "questions": [
+        "扭矩的转向（绕轴线正向还是反向，即绕 +z 还是 -z）原话没说，请确认。",
+        "z=0 端面（F5）固定与 F3 轴承位仅径向约束同时存在：端面固定会限制该端的全部自由度，轴承位径向约束在该处是多余的，请确认是否符合本意（例如是否只想限制轴向）。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "9115c7a4834a538fe0260228c1685715817996fee1c261646e7a29cc712bef5e",
+  "response": {
+    "id": "msg_011Chs9zTZwUNME7LU539QwH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 50 mm",
+              "unit": "mm",
+              "value": 50
+            },
+            "section_quote": "实心圆截面，直径 50 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "简支梁 BM-SS",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS simply supported beam",
+      "questions": []
+    }
+  }
+}

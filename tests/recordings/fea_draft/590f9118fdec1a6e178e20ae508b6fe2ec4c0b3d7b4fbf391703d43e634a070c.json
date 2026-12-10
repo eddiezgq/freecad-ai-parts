@@ -3,7 +3,7 @@
   "prompt_version": "fea-draft/2",
   "request_key": "590f9118fdec1a6e178e20ae508b6fe2ec4c0b3d7b4fbf391703d43e634a070c",
   "response": {
-    "id": "msg_011ChBg21J3HBvFAQF2nsVAe",
+    "id": "msg_011Chs9pcH2kW7ibwAzMDNvS",
     "model": "claude-sonnet-5-5",
     "provider": "claude",
     "simulated": false,
@@ -38,15 +38,15 @@
           "type": "torque"
         },
         {
-          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "quote": "j3 峰值扭矩 46.4 N·m",
           "type": "static"
         }
       ],
-      "name": "ARM-UPPER_j3_peak_torque",
+      "name": "ARM-UPPER j3 peak torque",
       "questions": [
-        "扭矩绕 Ø107 座轴线的正负转向原话没有说明，请确认转向（或是否只看应力幅值、方向无关）。",
-        "是否需要考虑大臂自重（重力）？原话没提，暂未加入。",
-        "肩部固定是否仅约束 Ø138 座孔的圆柱面（F6），还是同时包含孔底台阶面（F12）？目前只选了 F6。"
+        "扭矩的转向（绕轴的正负方向）原话没有说明，请确认。",
+        "肩部固定是约束 Ø138 座的孔内圆面（F6），还是座底台阶面（F12/F13）？我先选了 F6，请确认。",
+        "肘部扭矩是施加在 Ø107 座孔面（F4）上，还是座底台阶面（F11）上？我先选了 F4，请确认。"
       ]
     }
   }

@@ -3,7 +3,7 @@
   "prompt_version": "fea-draft/2",
   "request_key": "f7f2f5827214a2de20b93b1a8026a42d651ac01c58e923a81f52dbe5a3ac4d0e",
   "response": {
-    "id": "msg_011ChBg1Pr4vfQimksnctQZR",
+    "id": "msg_011Chs9p7fLbhxRPQAjxjZF5",
     "model": "claude-sonnet-5-5",
     "provider": "claude",
     "simulated": false,
@@ -11,7 +11,7 @@
       "bodies": [
         {
           "material": "45-QT",
-          "material_quote": "材料 45 钢调质",
+          "material_quote": "45 钢调质",
           "part": 1
         }
       ],
@@ -50,22 +50,23 @@
           "type": "torque"
         },
         {
-          "quote": "峰值扭矩 2.82 N·m",
+          "quote": "加峰值扭矩 2.82 N·m",
           "type": "static"
         },
         {
           "n_modes": {
             "quote": "前 4 阶",
+            "unit": "阶",
             "value": 4
           },
           "quote": "另算前 4 阶固有频率",
           "type": "modal"
         }
       ],
-      "name": "LS-101_upper_shaft",
+      "name": "LS-101 upper shaft",
       "questions": [
-        "扭矩的转向（绕 +z 还是 -z）原话没有说明，请确认。",
-        "模态分析是否沿用同样的约束（两处 Ø12 轴承位仅径向约束 + z=297 端面固定）？"
+        "扭矩 2.82 N·m 的转向（绕 +z 还是 -z）原话未说明，请确认。",
+        "电机端端面 F7 固定的同时，轴承位只限制径向，这是原话的要求，已按此写入；请确认两者同时施加是否符合预期（端面全固定会约束轴向和转动）。"
       ]
     }
   }

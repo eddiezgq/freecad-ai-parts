@@ -1,0 +1,49 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "816d4c760ac830ba91603ef566376b11c124cef9c0b558e8c755933703a1695d",
+  "response": {
+    "id": "msg_011Chs9wQ4GVdyjNwkaN2Jmk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "固定，+z 端面受均布压力 1.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80 end cap static",
+      "questions": []
+    }
+  }
+}

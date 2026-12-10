@@ -1,0 +1,68 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "cdbee3ed69bb717f8896903689a73e1e54587b5378d6f92f44089541ec99ea5e",
+  "response": {
+    "id": "msg_011ChsA1vq4Cw9DPCGEAqL5r",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "Q235 圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "左下节点（x = 0，z = 0）和右下节点（x = 1000，z = 0）铰支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "左下节点（x = 0，z = 0）和右下节点（x = 1000，z = 0）铰支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "顶部节点（x = 500，z = 800）受 6 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "受 6 kN 的力",
+          "type": "static"
+        }
+      ],
+      "name": "FR-TRI",
+      "questions": []
+    }
+  }
+}

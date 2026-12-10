@@ -1,0 +1,56 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/2",
+  "request_key": "2ce1f1f9577562c2ce2a1b9db877960e0c1ab0d9185753e8b012a4820e933a0d",
+  "response": {
+    "id": "msg_011Chs9ya4pvXJ1xbMKpGDWj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2 mm",
+            "unit": "mm",
+            "value": 2
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "150 N",
+            "unit": "N",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "受 150 N 的力",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2 bracket static",
+      "questions": []
+    }
+  }
+}
