@@ -6,7 +6,8 @@
 C1 引用与特征对照：引用里写了 Ø 直径、“x/y/z = 值”的坐标、“-z 面”的朝向、“端面 / 轴段 / 孔 / 台阶”的种类，所选特征要对得上；
 C2 引用就近：数值、方向、阶数的引用要落在这一项自己的引用里，不能借别的句子；
 C3 条款覆盖：原话里每一个说支承、载荷、分析要求的分句，都要有一项（采用的或被拒后变成追问的）引用到它；
-C4 个数对照：引用里说了“两处、四条边、两根”，同一引用的各项所选特征（或面、边、顶点）的个数要对得上。
+C4 个数对照：引用里说了“两处、四条边、两根”，同一引用的各项所选特征（或面、边、顶点）的个数要对得上；
+C5 径向力：引用说径向力、选的是轴段或孔，却起草成均布力的，追问是否按轴承载荷加。
 
 C1–C3 移植自《有限元方法与 AI》第 48 章原型 `mini-fem/ch48_draft/extra_checks.py`；C4 是该章 48.8.2 节提出的补充。
 都是启发式：宁可多问一句，也不替人改。纯函数，不联网、不调用 LLM。
@@ -27,7 +28,7 @@ KIND_WORDS = {"end_face": ("端面", "end face"), "shoulder": ("台阶", "轴肩
 ACTION_WORDS = ("固定", "简支", "铰支", "支承", "支撑", "支座", "限制", "力", "扭矩", "压力", "载荷", "频率", "模态", "重力", "自重",
                 "fix", "support", "constrain", "load", "force", "torque", "moment", "pressure", "frequenc", "gravity")
 # 构件的名称不是支承条件：“简支梁 BM-SS”“固定板”里的词去掉后再看分句说没说支承、载荷
-NOUN_COMPOUND = re.compile(r"(简支|铰支|固定|支承|支撑)(梁|板|架)")
+NOUN_COMPOUND = re.compile(r"(简支|铰支|固定|支承|支撑)(梁|板|架)|(simplysupported|fixed|pinned)(beam|plate|frame)")
 MIN_COMMON = 6                                  # 分句与引用至少共有这么长的一段，才算引用到
 CN_NUM = {"两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "八": 8}
 EN_NUM = {"two": 2, "both": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8}
@@ -83,18 +84,21 @@ def feature_table(parts: list[dict]) -> dict:
     return out
 
 
-def c1_feature(item: dict, feats: dict) -> list[str]:
-    """引用里的直径、坐标、朝向、面的种类与所选特征对照；返回不符的说明"""
+def c1_feature(item: dict, feats: dict, pool: list[str] | None = None) -> list[str]:
+    """引用里的直径、坐标、朝向、面的种类与所选特征对照；返回不符的说明。
+    pool：同一引用、同一类型的各项合起来选的特征（AI 把“左下节点（x = 0）和右下节点（x = 1000）铰支”拆成两项时，
+    坐标对照看合起来的；不给就只看这一项）。pool 为空表（[]）时不做坐标对照（同组的另一项已经做过）"""
     q, out = item.get("quote") or "", []
     chosen = [(f, feats[f]) for f in item.get("features") or [] if f in feats]
+    near = chosen if pool is None else [(f, feats[f]) for f in pool if f in feats]
     ds = diameters(q)
     for f, x in chosen:
         if ds and "diameter_mm" in x and not any(abs(d - x["diameter_mm"]) <= TOL for d in ds):
             out.append(f"{f} 是 Ø{x['diameter_mm']:g}，引用里说的是 Ø{'/'.join(f'{d:g}' for d in ds)}")
     for ax, v in coords(q):
-        hit = [f for f, x in chosen if "bbox" in x and x["bbox"][ax] - TOL <= v <= x["bbox"][ax + 3] + TOL]
-        if chosen and not hit:
-            out.append(f"引用里说 {'xyz'[ax]} = {v:g}，所选特征 {'、'.join(f for f, _ in chosen)} 都不在那里")
+        hit = [f for f, x in near if "bbox" in x and x["bbox"][ax] - TOL <= v <= x["bbox"][ax + 3] + TOL]
+        if near and not hit:
+            out.append(f"引用里说 {'xyz'[ax]} = {v:g}，所选特征 {'、'.join(f for f, _ in near)} 都不在那里")
     for s, a in sides(q):
         for f, x in chosen:
             if x.get("type") == "end_face" and (x.get("axis"), x.get("side")) != (a, s):
@@ -121,6 +125,21 @@ def c2_nearby(item: dict) -> list[str]:
     if dq and norm(dq) not in q:
         out.append(f"方向的引用“{dq}”不在这一项的引用里")
     return out
+
+
+RADIAL_WORDS = ("径向", "radial")
+CYLINDER = ("shaft_segment", "bore")
+
+
+def c5_radial(item: dict, feats: dict) -> list[str]:
+    """引用说径向力、选的是圆柱面（轴段、孔），却用了均布力：径向力通常经配合件只压一侧，按轴承载荷加"""
+    if item.get("type") != "force" or not any(norm(w) in norm(item.get("quote")) for w in RADIAL_WORDS):
+        return []
+    cyl = [f for f in item.get("features") or [] if feats.get(f, {}).get("type") in CYLINDER]
+    if not cyl:
+        return []
+    return [(f"引用说的是径向力，所选 {'、'.join(cyl)} 是圆柱面，起草成了均布在整个圆柱面上的力；"
+             "经轴承、销、齿轮传来的径向力一般按轴承载荷加（只压一侧）")]
 
 
 def c4_count(items: list[dict], feats: dict) -> list[tuple[int, str]]:
@@ -172,22 +191,30 @@ def c3_coverage(statement: str, quotes: list[str | None], words=ACTION_WORDS) ->
 
 
 def check(tool_input: dict, statement: str, feats: dict, words=ACTION_WORDS) -> list[dict]:
-    """返回应当追问的核对结果：[{"check": "C1"…"C4", "item": 序号或 None, "quote", "message", "question"}]"""
+    """返回应当追问的核对结果：[{"check": "C1"…"C5", "item": 序号或 None, "quote", "message", "question"}]"""
     items = [it for it in tool_input.get("items") or [] if isinstance(it, dict)]
     out = []
 
     def add(code, i, msg):
         q = items[i].get("quote") if i is not None else None
         ask = (f"请核对“{q}”：{msg}。所选的面对吗？" if code in ("C1", "C4") else
+               f"请核对“{q}”：{msg}。按轴承载荷加吗？" if code == "C5" else
                f"请核对“{q}”：{msg}。这一项的数和方向是这句话里的吗？" if code == "C2" else
                f"原话“{msg}”没有起草成任何一项：它要求什么（作用在哪、多大）？")
         out.append({"check": code, "item": i, "quote": q, "message": msg, "question": ask[:300]})
 
+    group: dict[tuple, list[int]] = {}
     for i, it in enumerate(items):
-        for m in c1_feature(it, feats):
+        group.setdefault((it.get("type"), norm(it.get("quote"))), []).append(i)
+    for i, it in enumerate(items):
+        idx = group[(it.get("type"), norm(it.get("quote")))]
+        pool = [f for j in idx for f in items[j].get("features") or []] if i == idx[0] else []
+        for m in c1_feature(it, feats, pool):
             add("C1", i, m)
         for m in c2_nearby(it):
             add("C2", i, m)
+        for m in c5_radial(it, feats):
+            add("C5", i, m)
     for i, m in c4_count(items, feats):
         add("C4", i, m)
     quotes = [it.get("quote") for it in items] + [c.get("quote") for c in tool_input.get("load_cases") or [] if isinstance(c, dict)] \

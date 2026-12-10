@@ -69,6 +69,26 @@ def test_c4_counts():
     assert not X.c4_count(items, FEATS)
 
 
+def test_c1_coordinates_pool_items_split_from_one_quote():
+    """AI 把一句“左下（x = 0）和右下（x = 1000）铰支”拆成两项：坐标对照看两项合起来选的（真实录制里出现过的误报）"""
+    feats = {"F4": {"type": "beam_end", "bbox": [0, 0, 0, 0, 0, 0], "n": 1},
+             "F5": {"type": "beam_end", "bbox": [1000, 0, 0, 1000, 0, 0], "n": 1}}
+    q = "左下节点（x = 0，z = 0）和右下节点（x = 1000，z = 0）铰支"
+    ti = {"items": [{"type": "pinned", "quote": q, "features": ["F4"]}, {"type": "pinned", "quote": q, "features": ["F5"]}]}
+    assert [f for f in X.check(ti, q, feats) if f["check"] == "C1"] == []
+    ti["items"][1]["features"] = ["F4"]                                         # 两项都选了左下：x = 1000 没人选
+    assert [f["message"] for f in X.check(ti, q, feats) if f["check"] == "C1"]
+
+
+def test_c5_radial_force_on_cylinder_asks_for_bearing_load():
+    feats = {"F1": {"type": "shaft_segment", "diameter_mm": 45.0, "n": 1}, "F6": {"type": "end_face", "n": 1}}
+    it = {"type": "force", "quote": "Ø45 齿轮段受径向力 4 kN", "features": ["F1"]}
+    assert X.c5_radial(it, feats)
+    assert not X.c5_radial({**it, "type": "bearing_load"}, feats)
+    assert not X.c5_radial({**it, "features": ["F6"]}, feats)
+    assert not X.c5_radial({**it, "quote": "Ø45 齿轮段受力 4 kN"}, feats)
+
+
 def test_upper_bound():
     assert D.upper_bound(0, 19) == pytest.approx(0.1460, abs=1e-3)
     assert D.upper_bound(0, 29) <= 0.10 < D.upper_bound(0, 28)

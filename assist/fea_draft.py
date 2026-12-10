@@ -34,7 +34,7 @@ import numpy as np
 from assist import fea_draft_checks as checks
 from ingest.units import UnitError, to_standard
 
-PROMPT_VERSION = "fea-draft/2"
+PROMPT_VERSION = "fea-draft/3"
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "propose_fea_study"
 ROOT = Path(__file__).resolve().parent.parent
@@ -80,11 +80,14 @@ SYSTEM_PROMPT = """你是机械工程师的助手，把工程师的一句话起�
 规则：
 1. 零件的面只能用下面清单里的特征编号（F1、F2……）引用，不要写面号；清单里找不到合适的特征，就写进 questions。
 2. 每一项都要有 quote：从工程师原话里逐字摘一段（不改字、不翻译、不补字），作为这一项的依据。
+   这一项的数值、方向、阶数的引用（magnitude.quote、direction_quote、n_modes.quote）都应是它自己 quote 里的一段：
+   原话把方向写在后一个分句里的，quote 摘到那里为止。
 3. 数值（力、扭矩、压力、加速度、阶数、组合系数）只能用原话里出现的数，单位照原话写；原话没给的数一律不填（null），并在 questions 里问。
    不要用常识或经验补数，不要换算。
 4. 方向（力、轴承载荷、重力、力矩）写成 +x、-x、+y、-y、+z、-z 之一，并给出原话里说方向的那段 direction_quote；原话没说方向就不填，并提问。
 5. 材料用材料库的 id；原话没说材料就不填，并提问。
 6. 扭矩、圆柱支承、轴承载荷的轴线由程序按所选特征的轴线定，你只选特征。圆柱支承的约束方向（radial、tangential、axial）按原话写。
+   原话说径向力（经轴承、销、齿轮等配合件传来）作用在轴段或孔（圆柱面）上的，用 bearing_load（只压一侧），不用 force。
 7. 原话分了工况、给了组合系数才写 load_cases 和 combinations；系数只用原话里的数。
 8. 原话要求模态 / 固有频率才写 modal 分析步。
 9. 原话里有而你拿不准的（哪个面、哪个方向、载荷属于哪个工况），宁可提问，不要猜。
@@ -92,9 +95,11 @@ SYSTEM_PROMPT = """你是机械工程师的助手，把工程师的一句话起�
     （边界边上的固定、简支、力用边）。只能用 fixed、pinned、force、pressure、gravity。
 11. 清单里标“梁（STEP 是轴线）”的零件：bodies 里写 section（截面）：shape 为 rect（矩形实心）、circle（实心圆）、pipe（圆管）之一，
     尺寸只用原话里的数（rect 写 width、height 和 orientation——宽度方向，按零件坐标 ±x/±y/±z，附 orientation_quote；
-    circle 写 diameter；pipe 写 outer_diameter、wall），并附 section_quote（原话里说截面的那段）。
+    circle 写 diameter；pipe 写 outer_diameter、wall），并附 section_quote（原话里说截面的那段，
+    要包含说形状的词，如“矩形”“实心圆”“圆钢”“钢管”“圆管”）。
     支承、载荷选杆件（边）或端点、节点（顶点）。只能用 fixed、pinned、force、gravity。
 12. 原话说“简支 / 铰支 / pinned”的用 pinned（只限平动、不限转动）；说“固定 / 固支 / 夹紧”的用 fixed。
+13. 静力分析步（static）只在至少有一项载荷给全了（大小、方向都在原话里）时写；载荷都还缺数时不写，等工程师补上。
 """
 TOOL_INSTRUCTION = "\n必须调用一次工具 {name} 提交起草结果。"
 
@@ -929,7 +934,8 @@ def write_library_snapshot(path: Path = LIBRARY_SNAPSHOT) -> int:
 
 
 def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None, library: list[dict] | None = None) -> dict:
-    """跑全部样例逐项打分（F9-1）。门槛：全部项的错误率单侧 95 % 上界 ≤ 10 %，并且没有漏项、数错、方向错，
+    """跑全部样例逐项打分（F9-1）。门槛：全部项、留出样例（holdout，改提示词之后才写的）各自的错误率单侧 95 % 上界
+    都 ≤ 10 %，并且没有漏项、数错、方向错，
     该问的都问到，分析步对，起草（不含 LLM）< 60 s。零件库用快照。model 缺省用客户端的"""
     model = model or getattr(client, "model", None) or DEFAULT_MODEL
     library = library_snapshot() if library is None else library
@@ -939,20 +945,24 @@ def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None, 
         part_files |= set(s["parts"])
         r = draft(s["statement"], [str(ROOT / p) for p in s["parts"]], client, model=model, library=library)
         sc = score(r, s["answer"])
-        rows.append({"id": s["id"], **sc, "rejected": len(r["rejected"]), "flags": len(r["flags"]),
+        rows.append({"id": s["id"], "holdout": bool(s.get("holdout")), **sc, "rejected": len(r["rejected"]), "flags": len(r["flags"]),
                      "elapsed_s": r["elapsed_s"], "simulated": r["simulated"]})
     n = sum(x["expected"] for x in rows) or 1
     wrong = sum(x["wrong_face"] for x in rows)
     errors = sum(x["errors"] for x in rows)
     q_exp = sum(x["questions_expected"] for x in rows)
     ub = upper_bound(errors, n)
+    held = [x for x in rows if x["holdout"]]
+    h_n, h_err = sum(x["expected"] for x in held), sum(x["errors"] for x in held)
+    h_ub = upper_bound(h_err, h_n) if held else None
     max_s = max(x["elapsed_s"]["features"] + x["elapsed_s"]["check"] for x in rows)
     return {"samples": rows, "n_samples": len(rows), "n_parts": len(part_files), "items": n,
             "errors": errors, "error_rate": errors / n, "error_upper_95": ub,
+            "holdout": {"samples": len(held), "items": h_n, "errors": h_err, "error_upper_95": h_ub},
             "face_error_rate": wrong / n, "flags": sum(x["flags"] for x in rows),
             "question_hit_rate": (sum(x["questions_hit"] for x in rows) / q_exp) if q_exp else None,
             "max_local_s": max_s,
-            "passed": ub <= 0.10 and all(x["missing"] == 0 and x["wrong_value"] == 0 and x["wrong_direction"] == 0
+            "passed": ub <= 0.10 and (h_ub is None or h_ub <= 0.10) and all(x["missing"] == 0 and x["wrong_value"] == 0 and x["wrong_direction"] == 0
                                          and x["steps_ok"] is not False
                                          and x["questions_hit"] == x["questions_expected"] for x in rows)
             and max_s < 60}

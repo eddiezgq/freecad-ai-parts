@@ -1,5 +1,5 @@
 {
- "about": "ADR-0093 补充十一第 4 步的验收样例：本仓库真实设计过的零件，工况照各应用里的真实算法写（RJ-201 峰值扭矩 92.5 N·m 见 examples/apps/out/cobot_joint/report.json；LS-101 峰值扭矩 2.82 N·m、两轴承位径向支承、电机端固定见 lockstitch；大臂 j3 峰值扭矩 46.4 N·m 见 cobot_arm）。answer 是标注的正确答案：faces 是各 STEP 里的面号（与 examples/apps 里各应用选的面一致），questions 是应当追问的事（每组关键词命中一个即算问到）。S4 的组合系数 1.35 / 1.5 是工程师在原话里给的输入，程序不替人定系数。答案由 Claude 按各应用的算法标注，须项目负责人复核。 S7–S10（ADR-0096 第 1 步）是壳、梁的典型构件：方板、L 形钣金支架（壳，STEP 是中面）、门式框架、悬臂梁（梁，STEP 是轴线），几何由脚本按给定尺寸生成，工况是教科书式的典型题，不是某个真实设计；answer.bodies 是厚度、截面的正确答案，edges / vertices 是边、顶点编号。 S11–S34（ADR-0212 F9-1，评测扩到 32 个零件）是教科书式的典型构件（阶梯轴、空心轴、带孔块、法兰、角座、轴承座、方板、钣金、梁、框架），几何由 tests/fixtures/fea-draft/make_parts.py 按给定尺寸生成，工况是典型题，不是某个真实设计；answer 由 Claude 按特征清单标注，须项目负责人复核。items 里的 direction 是原话写明的力的方向，逐项打分时比方向。",
+ "about": "ADR-0093 补充十一第 4 步的验收样例：本仓库真实设计过的零件，工况照各应用里的真实算法写（RJ-201 峰值扭矩 92.5 N·m 见 examples/apps/out/cobot_joint/report.json；LS-101 峰值扭矩 2.82 N·m、两轴承位径向支承、电机端固定见 lockstitch；大臂 j3 峰值扭矩 46.4 N·m 见 cobot_arm）。answer 是标注的正确答案：faces 是各 STEP 里的面号（与 examples/apps 里各应用选的面一致），questions 是应当追问的事（每组关键词命中一个即算问到）。S4 的组合系数 1.35 / 1.5 是工程师在原话里给的输入，程序不替人定系数。答案由 Claude 按各应用的算法标注，须项目负责人复核。 S7–S10（ADR-0096 第 1 步）是壳、梁的典型构件：方板、L 形钣金支架（壳，STEP 是中面）、门式框架、悬臂梁（梁，STEP 是轴线），几何由脚本按给定尺寸生成，工况是教科书式的典型题，不是某个真实设计；answer.bodies 是厚度、截面的正确答案，edges / vertices 是边、顶点编号。 S11–S34（ADR-0212 F9-1，评测扩到 32 个零件）是教科书式的典型构件（阶梯轴、空心轴、带孔块、法兰、角座、轴承座、方板、钣金、梁、框架），几何由 tests/fixtures/fea-draft/make_parts.py 按给定尺寸生成，工况是典型题，不是某个真实设计；answer 由 Claude 按特征清单标注，须项目负责人复核。items 里的 direction 是原话写明的力的方向，逐项打分时比方向。 S35–S47 是留出样例（holdout: true）：提示词 fea-draft/3 是看着 S1–S34 第一次真录制的错误改的，这批在那之后、下一次录制之前写成，错误率上界在这批上单独报（ADR-0212 F9-1）。",
  "samples": [
   {
    "id": "S1-RJ201-torque",
@@ -1312,6 +1312,507 @@
       "多少",
       "多大",
       "magnitude"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S35-GEAR-english",
+   "holdout": true,
+   "statement": "Gear shaft SH-GEAR, 45 steel quenched and tempered. Both Ø35 bearing journals are radial supports only; fix the end face at z = 135. Apply a torque of 60 N·m on the Ø45 gear seat.",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-GEAR.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "cyl_support",
+      "body": "b1",
+      "faces": [
+       4,
+       5
+      ]
+     },
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       9
+      ]
+     },
+     {
+      "type": "torque",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 60
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S36-SH30-radial",
+   "holdout": true,
+   "statement": "传动轴 SH-30，40Cr 调质。两处 Ø20 轴段只限制径向，z = 30 的台阶面固定，Ø25 轴段受径向力 1.8 kN，方向 -x。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-30.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "cyl_support",
+      "body": "b1",
+      "faces": [
+       4,
+       5
+      ]
+     },
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       3
+      ]
+     },
+     {
+      "type": "bearing_load",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 1800,
+      "direction": "-x"
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S37-HOLLOW-torque-modal",
+   "holdout": true,
+   "statement": "空心轴 SH-HOLLOW，40Cr 调质。+z 端面固定，Ø60 外圆上加扭矩 400 N·m；另算前 6 阶固有频率。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-HOLLOW.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       2
+      ]
+     },
+     {
+      "type": "torque",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 400
+     }
+    ],
+    "steps": [
+     "modal",
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S38-BLK-side-fixed",
+   "holdout": true,
+   "statement": "连接块 BLK-HOLE，6061-T6。x = 0 的端面固定，Ø20 孔受销传来的径向力 1.2 kN，方向 -y。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/BLK-HOLE.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       1
+      ]
+     },
+     {
+      "type": "bearing_load",
+      "body": "b1",
+      "faces": [
+       7
+      ],
+      "value": 1200,
+      "direction": "-y"
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S39-FLG80-radial-pressure",
+   "holdout": true,
+   "statement": "端盖 FLG-80，QT500-7。-z 端面固定，Ø45 凸台外圆受径向力 2.5 kN，方向 +x；Ø25 孔受内压 3 MPa。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/FLG-80.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       3
+      ]
+     },
+     {
+      "type": "bearing_load",
+      "body": "b1",
+      "faces": [
+       4
+      ],
+      "value": 2500,
+      "direction": "+x"
+     },
+     {
+      "type": "pressure",
+      "body": "b1",
+      "faces": [
+       5
+      ],
+      "value": 3
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S40-ANG-pressure-modal",
+   "holdout": true,
+   "statement": "角座 ANG-80，Q235。-z 面固定；立板顶面（z = 70）受压力 4 MPa；另算前 4 阶固有频率。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/ANG-80.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       4
+      ]
+     },
+     {
+      "type": "pressure",
+      "body": "b1",
+      "faces": [
+       7
+      ],
+      "value": 4
+     }
+    ],
+    "steps": [
+     "modal",
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S41-PB40-radial-pressure",
+   "holdout": true,
+   "statement": "轴承座 PB-40，QT500-7。底面（-z 面）固定，Ø40 轴承孔受径向力 8 kN，方向 +x，顶面（+z 面）受压力 1 MPa。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/PB-40.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       5
+      ]
+     },
+     {
+      "type": "bearing_load",
+      "body": "b1",
+      "faces": [
+       7
+      ],
+      "value": 8000,
+      "direction": "+x"
+     },
+     {
+      "type": "pressure",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "value": 1
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S42-PL300-english",
+   "holdout": true,
+   "statement": "Cover plate PL-300, 6061-T6, 4 mm thick. All four edges are simply supported; uniform pressure of 0.015 MPa on the plate face.",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/PL-300.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "displacement",
+      "body": "b1",
+      "edges": [
+       1,
+       2,
+       3,
+       4
+      ]
+     },
+     {
+      "type": "pressure",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 0.015
+     }
+    ],
+    "bodies": [
+     {
+      "body": "b1",
+      "kind": "shell",
+      "thickness_mm": 4.0
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S43-SHTL2-pressure",
+   "holdout": true,
+   "statement": "钣金支架 SHT-L2，304 不锈钢，板厚 1.5 mm。底板 x = 0 那条边固定，立板受均布压力 0.05 MPa。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SHT-L2.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "edges": [
+       4
+      ]
+     },
+     {
+      "type": "pressure",
+      "body": "b1",
+      "faces": [
+       2
+      ],
+      "value": 0.05
+     }
+    ],
+    "bodies": [
+     {
+      "body": "b1",
+      "kind": "shell",
+      "thickness_mm": 1.5
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S44-BMSS-english",
+   "holdout": true,
+   "statement": "Simply supported beam BM-SS, Q345, rectangular section 60 mm wide and 120 mm high, width along +y. Both ends are pinned; a force of 12 kN acts at the node x = 1500, direction -z.",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/BM-SS.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "displacement",
+      "body": "b1",
+      "vertices": [
+       1,
+       3
+      ]
+     },
+     {
+      "type": "force",
+      "body": "b1",
+      "vertices": [
+       2
+      ],
+      "value": 12000,
+      "direction": "-z"
+     }
+    ],
+    "bodies": [
+     {
+      "body": "b1",
+      "kind": "beam",
+      "section": {
+       "shape": "rect",
+       "width_mm": 60.0,
+       "height_mm": 120.0,
+       "orientation": [
+        0.0,
+        1.0,
+        0.0
+       ]
+      }
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S45-FRL-two-forces",
+   "holdout": true,
+   "statement": "L 形支架 FR-L，Q235 钢管，外径 60 mm、壁厚 3.5 mm。立柱底端（z = 0）固定，横臂末端（x = 800）受 1.5 kN 的力，方向 +y；拐角节点（x = 0，z = 1200）受 2 kN 的力，方向 -z。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/FR-L.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "vertices": [
+       1
+      ]
+     },
+     {
+      "type": "force",
+      "body": "b1",
+      "vertices": [
+       3
+      ],
+      "value": 1500,
+      "direction": "+y"
+     },
+     {
+      "type": "force",
+      "body": "b1",
+      "vertices": [
+       2
+      ],
+      "value": 2000,
+      "direction": "-z"
+     }
+    ],
+    "bodies": [
+     {
+      "body": "b1",
+      "kind": "beam",
+      "section": {
+       "shape": "pipe",
+       "outer_diameter_mm": 60.0,
+       "wall_mm": 3.5
+      }
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S46-CANT2-missing-direction",
+   "holdout": true,
+   "statement": "悬臂梁 BM-CANT2，Q235 实心圆截面，直径 40 mm。x = 0 的端点固定，自由端（x = 800）受 600 N 的力，方向向下。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/BM-CANT2.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "vertices": [
+       1
+      ]
+     }
+    ],
+    "bodies": [
+     {
+      "body": "b1",
+      "kind": "beam",
+      "section": {
+       "shape": "circle",
+       "diameter_mm": 40.0
+      }
+     }
+    ],
+    "steps": [],
+    "questions": [
+     [
+      "方向",
+      "direction"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S47-SPLINE-english-missing",
+   "holdout": true,
+   "statement": "Spline shaft SH-SPLINE, 40Cr quenched and tempered. Fix the -z end face of the Ø50 flange. A torque acts on the Ø38.5 spline; its magnitude is not known yet.",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-SPLINE.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       3
+      ]
+     }
+    ],
+    "steps": [],
+    "questions": [
+     [
+      "大小",
+      "多少",
+      "多大",
+      "magnitude",
+      "how large",
+      "how much"
      ]
     ]
    }
