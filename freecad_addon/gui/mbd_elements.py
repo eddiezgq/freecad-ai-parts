@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 
 from PySide import QtWidgets
@@ -379,6 +380,236 @@ class BushingDialog(_Form):
         return out
 
 
+FIELD_DOFS = ("x", "y", "z", "θx", "θy", "θz")
+
+
+def _matrix_table(m):
+    t = QtWidgets.QTableWidget(6, 6)
+    t.setHorizontalHeaderLabels(list(FIELD_DOFS))
+    t.setVerticalHeaderLabels(["Fx", "Fy", "Fz", "Tx", "Ty", "Tz"])
+    for r in range(6):
+        t.setColumnWidth(r, 70)
+        for c in range(6):
+            t.setItem(r, c, QtWidgets.QTableWidgetItem(f"{float(m[r][c]):.6g}"))
+    t.setMinimumHeight(215)
+    t.setMinimumWidth(500)
+    return t
+
+
+def _read_matrix(t, name):
+    out = []
+    for r in range(6):
+        row = []
+        for c in range(6):
+            it = t.item(r, c)
+            try:
+                row.append(float(it.text() if it is not None else 0))
+            except ValueError as exc:
+                raise ValueError(f"{name}第 {r + 1} 行第 {c + 1} 列要是数字") from exc
+        out.append(row)
+    return out
+
+
+def _six(values, name):
+    box = QtWidgets.QHBoxLayout()
+    ws = [QtWidgets.QLineEdit(f"{float(x):.6g}") for x in values]
+    for w in ws:
+        w.setMaximumWidth(62)
+        box.addWidget(w)
+    box.setContentsMargins(0, 0, 0, 0)
+    wrap = QtWidgets.QWidget()
+    wrap.setLayout(box)
+    return wrap, ws
+
+
+class FieldDialog(_Form):
+    """场力（ADR-0221，对标 Adams 1.12 FIELD）：零件 j（选的点所在零件）通过一点和零件 i（缺省机架）相连，
+    6×6 刚度、阻尼矩阵（方向之间可以耦合），预载、零力位置；衬套是只填对角的特例"""
+
+    def __init__(self, parent, eid, at, bodies, values=None):
+        super().__init__(parent, "加场力" if values is None else "改场力")
+        self.form.setRowWrapPolicy(QtWidgets.QFormLayout.WrapAllRows)         # 标签在上一行：六格一排 + 英文长标签也不超 640 px
+        self.eid, self.at = eid, at
+        v = values or {}
+        self.row("位置（零件 j）", QtWidgets.QLabel(f"{at['name']} {_fmt(at['point_mm'])} mm"))
+        self.other = QtWidgets.QComboBox()
+        self.other.addItem(T("机架"), "ground")
+        for bid, label in bodies:
+            if bid != at["body"]:
+                self.other.addItem(label, bid)
+        self.other.setCurrentIndex(max(0, self.other.findData(v.get("body_i", "ground"))))
+        self.other.setEnabled(values is None)
+        self.row("连到零件 i", self.other)
+        k0 = v.get("stiffness_matrix") or [[(1000.0 if r < 3 else 10.0) if r == c else 0.0 for c in range(6)] for r in range(6)]
+        c0 = v.get("damping_matrix") or [[0.0] * 6 for _ in range(6)]
+        tabs = QtWidgets.QTabWidget()
+        self.K, self.C = _matrix_table(k0), _matrix_table(c0)
+        tabs.addTab(self.K, T("刚度矩阵"))
+        tabs.addTab(self.C, T("阻尼矩阵"))
+        self.form.addRow(tabs)
+        units = QtWidgets.QLabel(T("刚度：前三列 N/mm（力）、N·m/mm（力矩）；后三列 N/°、N·m/°。阻尼同上再乘 s。"
+                                   "第 r 行第 c 列 = 第 c 个位移变一个单位时第 r 个力的变化"))
+        units.setWordWrap(True)
+        units.setMaximumWidth(500)
+        self.form.addRow(units)
+        w, self.pre = _six(v.get("preload") or [0] * 6, "预载")
+        self.row("预载 Fx Fy Fz（N）Tx Ty Tz（N·m）", w)
+        w, self.ref = _six(v.get("reference") or [0] * 6, "零力位置")
+        self.row("零力位置 x y z（mm）θx θy θz（°）", w)
+        hint = QtWidgets.QLabel(T("分量沿装配好时的地面坐标轴；力 = −K（位移 − 零力位置）− C × 速度 + 预载，转动按小转角。"
+                                  "刚度矩阵一般对称（不对称时力会做功，结果里会提示）"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(500)
+        self.form.addRow(hint)
+
+    def build(self):
+        K = _read_matrix(self.K, "刚度矩阵")
+        if not any(any(r) for r in K):
+            raise ValueError("刚度矩阵不能全是 0")
+        out = {"id": self.eid, "type": "field", "body_i": self.other.currentData(), "body_j": self.at["body"],
+               "point_mm": list(self.at["point_mm"]), "stiffness_matrix": K}
+        C = _read_matrix(self.C, "阻尼矩阵")
+        if any(any(r) for r in C):
+            out["damping_matrix"] = C
+        pre = [_num(w, "预载") for w in self.pre]
+        ref = [_num(w, "零力位置") for w in self.ref]
+        if any(pre):
+            out["preload"] = pre
+        if any(ref):
+            out["reference"] = ref
+        return out
+
+
+# 材料（E、G，MPa）：缺省钢；截面：矩形 b × h（b 沿截面 y 轴、h 沿 z 轴）、实心圆、圆管
+BEAM_MATERIALS = (("钢", 210000.0, 80769.0), ("铝合金", 70000.0, 26300.0), ("自己填", None, None))
+BEAM_SECTIONS = (("rect", "矩形 b × h"), ("circle", "实心圆 d"), ("tube", "圆管 d × 壁厚 t"))
+
+
+def beam_section(kind, b=0.0, h=0.0, d=0.0, t=0.0):
+    """截面 → 面积 mm²、惯性矩 Iyy（绕 y，z 向弯曲）、Izz（绕 z，y 向弯曲）、扭转常数 J（mm⁴）。
+    矩形的扭转常数用 Roark 近似 J = a·c³·(1/3 − 0.21·c/a·(1 − c⁴/(12a⁴)))，a ≥ c（误差 < 0.5 %）"""
+    if kind == "rect":
+        if b <= 0 or h <= 0:
+            raise ValueError("矩形截面的 b、h 要大于 0")
+        a, c = max(b, h), min(b, h)
+        J = a * c ** 3 * (1 / 3 - 0.21 * c / a * (1 - c ** 4 / (12 * a ** 4)))
+        return {"area_mm2": b * h, "iyy_mm4": b * h ** 3 / 12, "izz_mm4": h * b ** 3 / 12, "ixx_mm4": J}
+    if kind == "circle":
+        if d <= 0:
+            raise ValueError("圆截面的直径要大于 0")
+        i = math.pi * d ** 4 / 64
+        return {"area_mm2": math.pi * d * d / 4, "iyy_mm4": i, "izz_mm4": i, "ixx_mm4": 2 * i}
+    if kind == "tube":
+        di = d - 2 * t
+        if d <= 0 or t <= 0 or di < 0:
+            raise ValueError("圆管的外径、壁厚要大于 0，壁厚不超过外径的一半")
+        i = math.pi * (d ** 4 - di ** 4) / 64
+        return {"area_mm2": math.pi * (d * d - di * di) / 4, "iyy_mm4": i, "izz_mm4": i, "ixx_mm4": 2 * i}
+    raise ValueError(f"不认识的截面 {kind}")
+
+
+def default_y_axis(a, b):
+    """梁轴 a→b，截面 y 轴缺省取与梁轴垂直、尽量靠近地面 z 的方向（竖直的梁取 x）"""
+    ax = [b[k] - a[k] for k in range(3)]
+    n = math.sqrt(sum(x * x for x in ax)) or 1.0
+    ax = [x / n for x in ax]
+    ref = [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0]
+    dot = sum(ref[k] * ax[k] for k in range(3))
+    y = [ref[k] - dot * ax[k] for k in range(3)]
+    m = math.sqrt(sum(x * x for x in y))
+    return [x / m for x in y]
+
+
+class BeamDialog(_Form):
+    """梁（对标 Adams 1.12 BEAM；模型文件 beam 早就有，ADR-0221 进界面）：两端点（各在一个零件或机架上）、材料、截面
+    （矩形 / 实心圆 / 圆管，程序算面积、惯性矩、扭转常数）、截面 y 轴方向、阻尼比"""
+
+    def __init__(self, parent, eid, a, b, values=None):
+        super().__init__(parent, "加梁" if values is None else "改梁")
+        self.eid, self.a, self.b = eid, a, b
+        v = values or {}
+        sec = v.get("section") or {"kind": "rect", "b": 20.0, "h": 20.0}
+        self.row("端点 i", QtWidgets.QLabel(f"{a['name']} {_fmt(a['point_mm'])} mm"))
+        self.row("端点 j", QtWidgets.QLabel(f"{b['name']} {_fmt(b['point_mm'])} mm"))
+        self.row("长度", QtWidgets.QLabel(f"{math.dist(a['point_mm'], b['point_mm']):.6g} mm"))
+        self.mat = self.row("材料", QtWidgets.QComboBox())
+        for name, E, G in BEAM_MATERIALS:
+            self.mat.addItem(T(name), (E, G))
+        self.E = self.row("弹性模量 E（MPa）", QtWidgets.QLineEdit(f"{v.get('youngs_modulus_mpa', 210000.0):.6g}"))
+        self.G = self.row("剪切模量 G（MPa）", QtWidgets.QLineEdit(f"{v.get('shear_modulus_mpa', 80769.0):.6g}"))
+        hit = next((k for k, (_n, E, _G) in enumerate(BEAM_MATERIALS) if E == v.get("youngs_modulus_mpa", 210000.0)), 2)
+        self.mat.setCurrentIndex(hit)
+        self.mat.currentIndexChanged.connect(self._material)
+        self.sec = self.row("截面", QtWidgets.QComboBox())
+        for k, label in BEAM_SECTIONS:
+            self.sec.addItem(T(label), k)
+        self.sec.setCurrentIndex(max(0, self.sec.findData(sec["kind"])))
+        self.dims = {}
+        for key, label in (("b", "b（沿截面 y 轴）mm"), ("h", "h（沿截面 z 轴）mm"), ("d", "外径 d mm"), ("t", "壁厚 t mm")):
+            self.dims[key] = self.row(label, QtWidgets.QLineEdit(f"{float(sec.get(key, 20.0 if key != 't' else 2.0)):.6g}"))
+        y = v.get("y_axis") or default_y_axis(a["point_mm"], b["point_mm"])
+        w, self.y = _six(list(y), "y 轴")
+        self.row("截面 y 轴方向（地面系）", w)
+        self.zeta = self.row("阻尼比（刚度比例阻尼，0 = 不计）", QtWidgets.QLineEdit(f"{v.get('damping_ratio', 0.0):.6g}"))
+        self.info = QtWidgets.QLabel("")
+        self.info.setWordWrap(True)
+        self.info.setMaximumWidth(460)
+        self.form.addRow(self.info)
+        self.sec.currentIndexChanged.connect(self._update)
+        for w in self.dims.values():
+            w.textChanged.connect(self._update)
+        self._update()
+
+    def _material(self, *_):
+        E, G = self.mat.currentData() or (None, None)
+        if E is not None:
+            self.E.setText(f"{E:.6g}")
+            self.G.setText(f"{G:.6g}")
+
+    def _section(self):
+        kind = self.sec.currentData()
+        dims = {k: _num(w, k, 0.0) for k, w in self.dims.items() if (k in ("b", "h")) == (kind == "rect")
+                and (k != "t" or kind == "tube")}
+        return kind, dims
+
+    def _update(self, *_):
+        kind = self.sec.currentData()
+        for k, w in self.dims.items():
+            show = (k in ("b", "h")) if kind == "rect" else (k == "d" or (k == "t" and kind == "tube"))
+            w.setVisible(show)
+            lab = self.form.labelForField(w)
+            if lab is not None:
+                lab.setVisible(show)
+        try:
+            kind, dims = self._section()
+            p = beam_section(kind, **dims)
+            self.info.setText(T("面积 {:.6g} mm²，Iyy {:.6g} mm⁴，Izz {:.6g} mm⁴，扭转常数 J {:.6g} mm⁴").format(
+                p["area_mm2"], p["iyy_mm4"], p["izz_mm4"], p["ixx_mm4"]))
+        except ValueError as exc:
+            self.info.setText(T(str(exc)))
+
+    def build(self):
+        E, G = _num(self.E, "弹性模量", 0.0), _num(self.G, "剪切模量", 0.0)
+        if E <= 0 or G <= 0:
+            raise ValueError("弹性模量、剪切模量要大于 0")
+        if math.dist(self.a["point_mm"], self.b["point_mm"]) < 1e-9:
+            raise ValueError("梁两端重合")
+        kind, dims = self._section()
+        y = [_num(w, "y 轴") for w in self.y]
+        ax = [self.b["point_mm"][k] - self.a["point_mm"][k] for k in range(3)]
+        cr = [ax[1] * y[2] - ax[2] * y[1], ax[2] * y[0] - ax[0] * y[2], ax[0] * y[1] - ax[1] * y[0]]
+        if math.sqrt(sum(x * x for x in cr)) < 1e-9 * max(1.0, math.sqrt(sum(x * x for x in ax))):
+            raise ValueError("截面 y 轴不能与梁轴平行")
+        out = {"id": self.eid, "type": "beam", "body_i": self.a["body"], "point_i_mm": list(self.a["point_mm"]),
+               "body_j": self.b["body"], "point_j_mm": list(self.b["point_mm"]), "y_axis": y,
+               "youngs_modulus_mpa": E, "shear_modulus_mpa": G, **beam_section(kind, **dims),
+               "section": {"kind": kind, **dims}}
+        z = _num(self.zeta, "阻尼比", 0.0)
+        if z > 0:
+            out["damping_ratio"] = z
+        return out
+
+
 class TorsionDialog(_Form):
     """扭簧（问渠 CAD 0.7.6，对标 Adams 1.11 Torsion Spring）：挂在一个转动副上（两零件、轴、中心都取这个运动副），
     刚度 N·m/°、阻尼 N·m·s/°、自由角 °、预载 N·m。力矩 = −k·(θ − θ₀) − c·ω + 预载，θ 是零件 j 相对 i 绕轴的转角
@@ -526,6 +757,15 @@ def describe(e) -> tuple[str, str]:
         kr = e.get("rot_stiffness_n_m_per_deg", [0, 0, 0])
         return T("衬套"), T("{} ↔ {} {}，k = {:g} / {:g} / {:g} N/mm，kr = {:g} / {:g} / {:g} N·m/°").format(
             e["body_i"], e["body_j"], _fmt(e["point_mm"]), *k, *kr)
+    if e["type"] == "field":
+        k = e.get("stiffness_matrix") or [[0] * 6] * 6
+        off = sum(1 for r in range(6) for c in range(6) if r != c and k[r][c])
+        return T("场力"), T("{} ↔ {} {}，对角 {:g} / {:g} / {:g} N/mm，{:g} / {:g} / {:g} N·m/°，耦合项 {} 个").format(
+            e["body_i"], e["body_j"], _fmt(e["point_mm"]), *(k[r][r] for r in range(6)), off)
+    if e["type"] == "beam":
+        L = math.dist(e["point_i_mm"], e["point_j_mm"])
+        return T("梁"), T("{} ↔ {}，长 {:g} mm，E = {:g} MPa，A = {:g} mm²，Iyy = {:g}，Izz = {:g} mm⁴").format(
+            e["body_i"], e["body_j"], L, e["youngs_modulus_mpa"], e["area_mm2"], e["iyy_mm4"], e["izz_mm4"])
     if e["type"] == "rotational_spring_damper":
         return T("扭簧"), T("{} ↔ {}，k = {:g} N·m/°，c = {:g}，θ₀ = {:g}°，预载 {:g} N·m").format(
             e["body_i"], e["body_j"], e["stiffness_n_m_per_deg"], e.get("damping_n_m_s_per_deg", 0), e.get("free_angle_deg", 0),
@@ -621,6 +861,26 @@ def edit_object(obj) -> bool:
         obj.Document.openTransaction(T("改衬套"))
         for prop, key in MD.BUSHING_KEYS:
             setattr(obj, prop, App.Vector(*e[key]))
+    elif obj.ElementType == "field":
+        vals = dict(MD._js(obj, "Params", {}))
+        vals["body_i"] = "i" if obj.PartI is not None else "ground"
+        at = {"name": b["name"], "body": "", "point_mm": list(pi)}
+        dlg = FieldDialog(parent, obj.ElementId, at, [("i", a["name"])] if obj.PartI is not None else [], vals)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改场力"))
+        obj.Params = json.dumps({k: e[k] for k in MD.FIELD_KEYS if k in e})
+    elif obj.ElementType == "beam":
+        y = MD._global_dir(obj.PartI, obj.AxisI)
+        vals = {**MD._js(obj, "Params", {}), "y_axis": [y.x, y.y, y.z]}
+        dlg = BeamDialog(parent, obj.ElementId, a, b, vals)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改梁"))
+        obj.AxisI = MD._local_dir(obj.PartI, e["y_axis"])
+        obj.Params = json.dumps({k: v for k, v in e.items() if k not in MD.BEAM_GEOM})
     elif obj.ElementType == "rotational_spring_damper":
         here = {"id": obj.ElementId, "body_i": a["name"], "body_j": b["name"], "axis": [0, 0, 1], "point_mm": [0, 0, 0]}
         dlg = TorsionDialog(parent, obj.ElementId, [here], {"stiffness_n_m_per_deg": obj.RotStiffness,
