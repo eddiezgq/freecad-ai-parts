@@ -144,4 +144,4 @@
   - 表 3-1 里 K2 那一档（1.0–1.9）只是范围提示，不当可选档；K2 按 `k2_table` 选。
 - **C1b 种类功能面和族，随 C2 做**：`side_clamp`、`connection_plate` 补功能面、族 `connection_plate_side_clamp` 不在 C1a 里。
   - 原因：`tests/test_fixture_tables_0215.py::test_used_kinds_match_current_search_groups` 要求“有功能面的种类”与 `engine/fixture/assemble.py` 的分组一一对应。只补表不改代码，这条测试会红；为了让它不红去改测试，等于放宽已有测试，不允许。族表单加一行也没有使用方。
-  - 做法：C2 先开一个只改规则表的 PR（C1b），紧接着开代码 PR；两者之间 main 上那条测试会红，所以 C1b 与对应代码改动和测试断言改动（把 `side_clamp` 加进分组，角色 locate/clamp）放在同一个 PR，按“规则表数据算 schema”的先例在 PR 说明里写明例外理由。
+  - 做法：分开两个 PR 时，中间 main 上那条测试会红。所以 C1b 的规则表改动与对应的拼装代码、那条测试断言的同步修改（把 `side_clamp` 加进分组，角色 locate/clamp，不放宽其他断言）放在同一个 PR，按“规则表数据算 schema”的先例在 PR 说明里写明这一例外和理由。
