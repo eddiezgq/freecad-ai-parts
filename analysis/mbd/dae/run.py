@@ -619,12 +619,115 @@ def _creep_summary(sysm, rec) -> list[str]:
     return out
 
 
-def run_model(model: dict, base_dir=None, partial_on_error=False):
+STAGE_KEYS = ("bodies", "joints", "motions", "requests", "measures", "contacts", "energy", "force_elements", "couplers",
+              "actuators")
+
+
+def _run_stages(model, base_dir=None, partial_on_error=False):
+    """多段仿真脚本（ADR-0217，对标 Adams 仿真脚本）：按 analysis.stages 依次算，每段接着上一段的状态；结果按时间接起来"""
+    import copy
+
+    from analysis.mbd.study import StudyError, _pointer_set
+
+    an = model["analysis"]
+    stages = an["stages"]
+    cur = copy.deepcopy(model)
+    off, t, state, data, msgs, spans = set(), 0.0, None, None, [], []
+    base = {k: v for k, v in an.items() if k not in ("type", "stages", "end_time_s", "output_steps")}
+    total = float(max((st.get("end_time_s", 0.0) for st in stages), default=1.0)) or 1.0
+    for k, st in enumerate(stages):
+        for item in st.get("set") or []:
+            try:
+                _pointer_set(cur, item["path"], float(item["value"]))
+            except (StudyError, KeyError, IndexError, ValueError, TypeError) as exc:
+                raise M.ModelError(f"第 {k + 1} 段：改不了 {item['path']}（{exc}）") from None
+        ids = {m_["id"] for m_ in cur.get("motions") or []}
+        bad = [x for x in st.get("deactivate") or [] if x not in ids]
+        if bad:
+            raise M.ModelError(f"第 {k + 1} 段：要停用的驱动不存在：{'、'.join(bad)}")
+        off |= set(st.get("deactivate") or [])
+        m = copy.deepcopy(cur)
+        m["motions"] = [x for x in m.get("motions") or [] if x["id"] not in off]
+        typ = st["type"]
+        if typ != "static":
+            end = float(st["end_time_s"])
+            if end <= t:
+                raise M.ModelError(f"第 {k + 1} 段：结束时刻 {end:g} s 要比上一段（{t:g} s）晚")
+            n = int(st.get("output_steps") or max(1, round(int(an.get("output_steps", 100)) * (end - t) / total)))
+            m["analysis"] = {**base, "type": typ, "end_time_s": end - t, "output_steps": n}
+        else:
+            m["analysis"] = {**base, "type": "static"}
+        try:
+            d, ms = run_model(m, base_dir, partial_on_error, _start=state if state is not None else (None, None, 0.0))
+        except S.SolveError as exc:
+            raise _more(exc, f"（多段脚本第 {k + 1} 段，{typ}，从 t = {t:g} s 起）") from None
+        fin = d.pop("_final", None)
+        i0 = 0 if data is None else len(data["times_s"])
+        data = d if data is None else _join(data, d)
+        spans.append({"stage": k + 1, "type": typ, "t_start_s": t, "t_end_s": float(data["times_s"][-1]),
+                      "first_point": i0, "points": len(data["times_s"]) - i0,
+                      "deactivated": sorted(off), "set": st.get("set") or []})
+        msgs += [f"第 {k + 1} 段（{typ}）：{x}" for x in ms]
+        if fin is None:
+            break
+        q, qd, t = fin
+        state = (q, qd, t)
+        if d.get("problems") or (d.get("verification") and any(v.get("key") == "completed" for v in d["verification"])):
+            msgs.append(f"第 {k + 1} 段没算完，后面的段不算了")
+            break
+    data["analysis"] = "stages"
+    data["stages"] = spans
+    msgs.insert(0, "多段仿真脚本（ADR-0217）：{} 段，{}".format(len(spans), "；".join(
+        f"{sp['stage']} {sp['type']} {sp['t_start_s']:g}–{sp['t_end_s']:g} s" for sp in spans)))
+    return data, msgs
+
+
+def _join(a, b):
+    """前段结果 a 接上后段 b：时间序列接起来（b 的第一个点与 a 的最后一点同一时刻，去掉）；后段没有的（停用的驱动）补 NaN"""
+    na, nb = len(a["times_s"]), len(b["times_s"])
+    skip = 1 if nb and na and abs(b["times_s"][0] - a["times_s"][-1]) < 1e-12 else 0
+    out = dict(a)
+    out["times_s"] = list(a["times_s"]) + list(b["times_s"][skip:])
+    for key in STAGE_KEYS:
+        if key in a or key in b:
+            out[key] = _join_node(a.get(key), b.get(key), na, nb, skip)
+    out["verification"] = list(a.get("verification") or []) + [
+        {**v, "name": f"{v['name']}（后段）"} for v in b.get("verification") or []]
+    for k in ("problems", "solver"):
+        if b.get(k):
+            out[k] = b[k]
+    return out
+
+
+def _nan_like(x):
+    if isinstance(x, list):
+        return [_nan_like(v) for v in x]
+    return float("nan")
+
+
+def _join_node(a, b, na, nb, skip):
+    if isinstance(a, dict) or isinstance(b, dict):
+        a, b = a or {}, b or {}
+        return {k: _join_node(a.get(k), b.get(k), na, nb, skip) for k in list(a) + [k for k in b if k not in a]}
+    if isinstance(a, list) and len(a) == na and na:
+        if isinstance(b, list) and len(b) == nb:
+            return list(a) + list(b[skip:])
+        return list(a) + [_nan_like(a[-1])] * (nb - skip)
+    if a is None and isinstance(b, list) and len(b) == nb and nb:
+        return [_nan_like(b[0])] * na + list(b[skip:])
+    return a if a is not None else b
+
+
+def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
     """partial_on_error（0.7.6 第十节 2.6）：动力学中途失败时不抛异常，已算好的部分照常出结果，
-    data["problems"] 写明出错时刻和涉及的运动副（界面用它在模型上指出、动画停到出错时刻）"""
+    data["problems"] 写明出错时刻和涉及的运动副（界面用它在模型上指出、动画停到出错时刻）。
+    _start = (q, qd, t)：多段脚本（ADR-0217）里接着上一段的状态算，end_time_s 是这一段的时长；结果里带 _final"""
+    if model["analysis"]["type"] == "stages":
+        return _run_stages(model, base_dir, partial_on_error)
     sysm = M.build(model, base_dir)
     an = model["analysis"]
     typ = an["type"]
+    q_s, qd_s, t_s = _start if _start is not None else (None, None, 0.0)
     steps = int(an.get("output_steps", 100))
     t_end = float(an.get("end_time_s", 1.0))
     from analysis.mbd.dae import advise
@@ -679,7 +782,7 @@ def run_model(model: dict, base_dir=None, partial_on_error=False):
                              max_step=an.get("max_step_s"), **kw)
     hint = _axis_hint(model)
     try:
-        S.check_structure(sysm, sysm.q0(), 0.0)          # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
+        S.check_structure(sysm, sysm.q0() if q_s is None else q_s, t_s)   # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
     except S.SolveError as exc:
         if hint:
             raise _more(exc, hint) from None
@@ -691,17 +794,19 @@ def run_model(model: dict, base_dir=None, partial_on_error=False):
     messages += samp_msgs
     if typ == "kinematic":
         try:
+            if t_s > 0:
+                raise M.ModelError("多段脚本里运动学段只能放在第一段（ADR-0217）：运动学从 t = 0 的装配位置按驱动函数算")
             rec, info = S.kinematic(sysm, t_end, steps, branch=an.get("dead_point", "continue"))   # ADR-0130
         except S.SolveError as exc:
             if hint:
                 raise _more(exc, hint) from None
             raise
     elif typ == "static":
-        rec, info = S.static(sysm, load_steps=int(an.get("load_steps", 1)))
+        rec, info = S.static(sysm, t=t_s, q=q_s, load_steps=int(an.get("load_steps", 1)))
         stab = _stability(sysm, rec.q[-1], rec.t[-1])
     elif typ == "dynamic":
         try:
-            rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol)
+            rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol, q=q_s, qd=qd_s, t0=t_s)
         except S.SolveError as exc:
             if partial_on_error and exc.partial is not None:
                 rec, info = exc.partial
@@ -892,6 +997,8 @@ def run_model(model: dict, base_dir=None, partial_on_error=False):
     probs = _problems(info, typ)
     if probs:
         data["problems"] = probs
+    if _start is not None and rec.q:
+        data["_final"] = (np.asarray(rec.q[-1]), np.asarray(rec.qd[-1]) if typ != "static" else None, float(rec.t[-1]))
     return data, messages
 
 

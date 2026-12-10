@@ -14,7 +14,8 @@ from analysis.mbd import mates as MT
 from assist.i18n import tr as T
 
 ANALYSES = [("kinematic", "运动学（给定驱动，反算驱动力）"), ("dynamic", "动力学"), ("static", "静平衡"),
-            ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化")]
+            ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化"),
+            ("stages", "多段仿真脚本（按步骤表依次算）")]
 DRIVE_KINDS = [("none", "不驱动"), ("speed", "匀速 rpm（转动副）或 mm/s（移动副）"), ("function", "位移函数（° 或 mm，time 为时间 s）"),
                ("velocity", "速度函数（°/s 或 mm/s，积分成位移）"),
                ("acceleration", "加速度函数（°/s² 或 mm/s²，积分两次；初速度在“函数…”里填）"),
