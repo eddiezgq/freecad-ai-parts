@@ -21,11 +21,12 @@ JOB = ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10.json"
 REC = json.loads((ROOT / "examples" / "fixtures" / "m1" / "wqls_l_op10_result.json").read_text(encoding="utf-8"))
 
 
-def test_existing_route_for_adjstop_library():
-    d = REC["runs"]["adjstop"]["gap"]["decision"]
-    assert d["choice"]["route"] == "现有件" and d["choice"]["comp"].endswith("03083-12050")
-    assert d["choice"]["new_pieces"] == 0
-    assert "不用买、不用做" in d["reason"]
+def test_existing_route_for_adjstop_library(monkeypatch):
+    """主搜索没拼上侧压时（模拟），库存里的 03083-12050 换用法当侧压就够：选现有件"""
+    d = _adjstop_run(monkeypatch, simulate_miss=True).gap.decision
+    assert d.choice.route == "现有件" and d.choice.comp_id.endswith("03083-12050")
+    assert d.choice.new_pieces == 0
+    assert "不用买、不用做" in d.reason
 
 
 def test_design_route_for_test_library():
@@ -86,8 +87,20 @@ def test_option_routes():
     assert not DC.option("x", A.Assembly("stuck"), {"x": 6}, False, "").ok
 
 
-def test_supply_uses_only_the_candidate():
-    """比较时只用这一种件：带真实可调挡块那套里，自研件那条拼出来的侧压全是自研件，不混用库存里的 03083"""
+def test_supply_uses_only_the_candidate(monkeypatch):
+    """比较时只用这一种件：自研件那条拼出来的侧压全是自研件，不混用库存里的 03083"""
+    res = _adjstop_run(monkeypatch, simulate_miss=True)
+    a = res.gap.design_assembly
+    assert a is not None
+    clamps = [c.parts[-1].elem.comp_id for c in a.columns if c.press is not None]
+    assert clamps and all(cid == res.gap.design["id"] for cid in clamps)
+    assert "拼得上不等于夹得住" in res.gap.decision.reason
+
+
+def _adjstop_run(monkeypatch=None, simulate_miss=False):
+    """带真实可调挡块的那套。S4b 起主搜索自己就拼得上侧压；simulate_miss 时模拟“主搜索在位置上限内没拼上侧压”
+    （多块底板一起搜、带侧压点的那一次直接返回拼不出），用来验证缺口反推与补件决策这条路"""
+    from engine.fixture import assemble as A
     job, geom, setup, feats, rj = J.load(JOB)
     real_plates, real_comps = J.real_library()
     lib = job["libraries"]["adjstop"]
@@ -97,9 +110,12 @@ def test_supply_uses_only_the_candidate():
     for k, c in real_comps.items():
         if c["params"]["element_kind"]["value"] in lib["real_kinds"]:
             comps[k], stock[k] = c, J.REAL_STOCK
-    res = R.run(geom, setup, feats, rj, real_plates, stock, comps, candidates={})
-    a = res.gap.design_assembly
-    assert a is not None
-    clamps = [c.parts[-1].elem.comp_id for c in a.columns if c.press is not None]
-    assert clamps and all(cid == res.gap.design["id"] for cid in clamps)
-    assert "拼得上不等于夹得住" in res.gap.decision.reason
+    if simulate_miss:
+        orig = A.search
+
+        def miss(plates, prob):
+            if prob.side_clamps and len(plates) > 1:
+                return A.Assembly("stuck", stuck={"侧压": "模拟：主搜索在位置上限内没拼上"})
+            return orig(plates, prob)
+        monkeypatch.setattr(A, "search", miss)
+    return R.run(geom, setup, feats, rj, real_plates, stock, comps, candidates={})

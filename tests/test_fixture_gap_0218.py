@@ -49,11 +49,15 @@ def test_counterexample_body_does_not_fit_before_plate_edge():
     assert any("C3.1 外侧只有 18 mm" in t and "卡在底板边" in t for _, t in res.gap.supplied)
 
 
-def test_adjstop_library_supplied_on_a_bigger_plate():
-    """带真实可调挡块的那套：主搜索在位置上限内没拼上侧压；缺口反推在定位拼好的位姿上补侧压，换大底板拼得上（库存原有的件够用）"""
-    g = REC["runs"]["adjstop"]["gap"]
-    assert g["ok_with"].endswith("03083-12050")
-    assert "库存原有" in g["supplied"][0][1] and "拼得上" in g["supplied"][0][1]
+def test_adjstop_library_now_clamps_in_main_search():
+    """带真实可调挡块的那套：S4b 前主搜索在 600×400 底板上把位置上限用完、侧压拼不上，靠缺口反推补；
+    S4b 起底板必要条件先剪掉放不下的底板，主搜索在 800×400 底板上直接拼上侧压，不再需要缺口反推"""
+    r = REC["runs"]["adjstop"]
+    a = r["assembly"]
+    assert a["status"] == "ok" and a["plate"].endswith("01126-21240080")
+    assert sum(1 for c in a["columns"] if c.get("press")) == 3
+    assert "gap" not in r
+    assert any("21240060" in n and "放不下" in n and "孔网跨" in n for n in a["notes"])
 
 
 def test_report_lists_needs_under_library_item():
@@ -98,8 +102,14 @@ def test_tip_clear_catches_a_boss_smaller_than_the_cover():
 
 def test_no_spurious_unknown_when_supplied():
     """补件验证拼得上时，不能再报“库里和候选里都没有能侧压的元件”"""
-    lib = REC["runs"]["adjstop"]["items"]["库里的件够不够拼"]["findings"]
-    assert not any("都没有能侧压的元件" in m for _, m in lib)
     lib = REC["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
     assert not any("都没有能侧压的元件" in m for _, m in lib)
     assert any("夹紧力没算，F3 判不了，拼得上不等于夹得住" in m for _, m in lib)
+
+
+def test_plate_bound_numbers():
+    """S4b 必要条件：工序 10 带真实可调挡块那套，0° 时零件加两侧可调挡块最少 598.7 mm 长、两侧安装孔最少跨 562.7 mm；
+    600×400 底板孔网只跨 550 mm，剪掉；800×400 孔网跨 750，留着"""
+    r = REC["runs"]["adjstop"]["assembly"]
+    note = next(n for n in r["notes"] if "21240060" in n and "放不下" in n)
+    assert "孔网跨 550×350" in note and "562.7" in note
