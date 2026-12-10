@@ -6068,5 +6068,15 @@
 "振型幅值": "Mode amplitude",
 "振型幅值要大于 0": "Mode amplitude must be greater than 0",
 "振型幅值要是数字": "Mode amplitude must be a number",
-"点一阶，三维视图里按这一阶的振型来回摆（对标 Adams 振型动画）": "Click a mode to animate its shape in the 3D view (like Adams mode-shape animation)"
+"点一阶，三维视图里按这一阶的振型来回摆（对标 Adams 振型动画）": "Click a mode to animate its shape in the 3D view (like Adams mode-shape animation)",
+"曲线页和曲线窗口（JSON：pages、windows，对标 Adams 3.7）": "Curve pages and curve windows (JSON: pages, windows; like Adams 3.7)",
+"再开一个曲线窗口，自己选曲线，竖线跟动画走；开着的窗口随文档保存": "Open another curve window with its own curves; the time line follows the animation; open windows are saved with the document",
+"加一页曲线：各页各选要看的曲线，随文档保存": "Add a curve page: each page has its own curves, saved with the document",
+"新窗口": "New window",
+"新页": "New page",
+"问渠动力学曲线 {}": "WenQuest MBD curves {}",
+"问渠动力学：曲线窗口不能画图：{}\n": "WenQuest MBD: the curve window cannot draw plots: {}\n",
+"问渠动力学：曲线页没存进文档：{}\n": "WenQuest MBD: curve pages were not saved in the document: {}\n",
+"页 1": "Page 1",
+"页 {}": "Page {}"
 }
