@@ -6160,5 +6160,10 @@
 "（大小）": " (magnitude)",
 "（线性化的固有频率）": "(natural frequency from linearization)",
 "；{} 次失败": "; {} failed",
-"；最好的一次（黄色）：": "; best run (yellow): "
+"；最好的一次（黄色）：": "; best run (yellow): ",
+"CAD 零件 {} · 位置 {}": "CAD part {} · position {}",
+"CAD 零件 {} · 尺寸 {}": "CAD part {} · dimension {}",
+"文档里没有对象 {}": "No object {} in the document",
+"改 CAD 失败：{}": "Changing the CAD failed: {}",
+"设计变量 {} 指向 CAD 参数（/cad:…），要在问渠 CAD 的参数研究窗口里算": "Design variables {} point to CAD parameters (/cad:…); run them from the WenQuest CAD parameter-study window"
 }
