@@ -97,6 +97,7 @@ class WorkZone:
 class Part:
     name: str
     boxes: list[Box]
+    cover_mm: float = 0.0       # 外包长方体最多比真实表面多出多少（单元边长 + 外扩）：夹紧件端头碰面时，这一段与外包的重叠不算（ADR-0215）
 
 
 # ---------------------------------------------------------------- 元件信息
@@ -309,6 +310,8 @@ class Column:
     press: tuple[float, float, float] | None = None    # 压紧点（压紧柱）
     contact: tuple[float, float, float] | None = None  # 实际接触点（定位柱）
     reach: float | None = None                         # 可调挡块：顶丝从本体平面伸出的长（ADR-0207）
+    press_dir: tuple[float, float, float] = (0.0, 0.0, -1.0)   # 夹紧力方向（指向零件）：压板往下压，侧压水平推（ADR-0215）
+    tip: Box | None = None     # 侧压顶丝端头碰面的那一段：只和“不含夹紧点”的零件外包长方体查碰（含夹紧点的那几块是端头要顶的面本身）
 
     @property
     def count(self) -> int:
@@ -452,6 +455,7 @@ class Problem:
     pressures: dict[str, float] = field(default_factory=dict)   # 系统压力 MPa（pneumatic / hydraulic），写进拼装说明
     keepout: list[Box] = field(default_factory=list)    # 刀具扫掠区（零件坐标，engine.fixture.cam_link.keepout）：元件不许进
     align_holes: bool = False                           # 定位点按孔距模数取过（ADR-0210）：平移优先让底面点正对孔位
+    side_clamps: list[LocPoint] = field(default_factory=list)   # 侧压点（ADR-0215）：法向是推力方向（指向零件、水平）
 
 
 @dataclass(frozen=True)
@@ -706,7 +710,7 @@ def _adj_why(s: _Search, P, n, slide: float) -> str:
     return ""
 
 
-def _adj_envelope(top: Placed, c, axis: int, sgn: float, z: float, reach: float) -> tuple[Box, ...]:
+def _adj_envelope(top: Placed, c, axis: int, sgn: float, z: float, reach: float, tip_free: float = 0.0) -> tuple[Box, ...]:
     """可调挡块的外形（ADR-0207）：本体（顶丝从一个六角平面穿出，沿顶丝方向长 F、横向取对角宽 J，高 E）
     + 伸向零件的顶丝（截面按螺纹公称直径）+ 锁紧螺母（ISO 4032，紧贴本体，截面按对边宽 s 的外接圆）
     + 顶丝另一头伸出本体的部分（K − p − F 大于 0 时）"""
@@ -725,7 +729,8 @@ def _adj_envelope(top: Placed, c, axis: int, sgn: float, z: float, reach: float)
         lo[axis], hi[axis] = sorted((c[axis] + sgn * a, c[axis] + sgn * b_))
         lo[other], hi[other] = c[other] - w / 2, c[other] + w / 2
         return Box(tuple(lo), tuple(hi))
-    out = [b, seg(F / 2, F / 2 + reach, d), seg(F / 2, F / 2 + m, e_nut)]
+    # tip_free：顶丝端头碰零件那一段不算进包络（侧压时端头顶在面上，零件外包长方体比真实表面多出的那一层会和它重叠）
+    out = [b, seg(F / 2, F / 2 + max(reach - tip_free, 0.0), d), seg(F / 2, F / 2 + m, e_nut)]
     back = K - reach - F
     if back > TOL:
         out.append(seg(-F / 2, -F / 2 - back, d))
@@ -908,7 +913,27 @@ class _Search:
         out += self._adj_side(name, P, n, slide)
         return self._prune(out)
 
-    def _adj_side(self, name, P, n, slide=0.0) -> list[Column]:
+    def columns_for_side_clamp(self, name, P, n, slide=0.0) -> list[Column]:
+        """侧压点（ADR-0215）：种类功能表里顶丝端头“能夹紧”的元件（可调挡块）从对面推向零件；夹紧点就是顶丝端头，
+        力的方向 n（水平、指向零件），不算定位点"""
+        cols = self._adj_side(name, P, n, slide, role="clamp")
+        out = []
+        cv = self.prob.part.cover_mm
+        for c in cols:
+            tip = None
+            if cv > 0:                                   # 端头最后 cover_mm 一段（包络里去掉了），另查
+                lo, hi = list(c.contact), list(c.contact)
+                d = c.parts[-1].elem.adj[0] / 2
+                for k in range(3):
+                    if n[k] != 0:
+                        lo[k], hi[k] = sorted((c.contact[k], c.contact[k] - n[k] * cv))
+                    else:
+                        lo[k], hi[k] = c.contact[k] - d, c.contact[k] + d
+                tip = Box(tuple(lo), tuple(hi))
+            out.append(replace(c, press=c.contact, contact=None, press_dir=tuple(float(v) for v in n), tip=tip))
+        return self._prune(out)
+
+    def _adj_side(self, name, P, n, slide=0.0, role="locate") -> list[Column]:
         """可调挡块（ADR-0207）够这个侧面点：本体中心离点沿 −n 方向 F/2 + p，p 在 [m, K − d] 里（m 是 ISO 4032 螺母高，
         K − d 保证顶丝在本体里至少旋合一倍公称直径）；顶丝轴线过本体中心，高度取某个顶丝孔；接触点按顶丝端头中心一点算。
         本体可绕压紧螺钉任意转（三个顶丝孔在不同的面上），外形按六角外接圆的外接方块算"""
@@ -919,6 +944,8 @@ class _Search:
         x0, p, cnt = (pl.x0, pl.px, pl.nx) if axis == 0 else (pl.y0, pl.py, pl.ny)
         o0, op, on = (pl.x0, pl.px, pl.nx) if other == 0 else (pl.y0, pl.py, pl.ny)
         for sh in self.shapes["adjstop"]:
+            if not chain.can(self.prob.comps[sh.top.elem.comp_id], role):
+                continue
             d, K, hs, F, m, _ = sh.top.elem.adj
             zs = [sh.top.origin[2] + h for h in hs if abs(sh.top.origin[2] + h - P[2]) <= slide + 1e-9]
             if not zs:
@@ -942,7 +969,8 @@ class _Search:
                     z = min(zs, key=lambda v: abs(v - P[2]))
                     q = [0.0, 0.0, z]
                     q[axis], q[other] = P[axis], cx[other]
-                    parts[-1] = replace(top, envelope=_adj_envelope(top, cx, axis, sgn, z, reach))
+                    free = self.prob.part.cover_mm if role == "clamp" else 0.0
+                    parts[-1] = replace(top, envelope=_adj_envelope(top, cx, axis, sgn, z, reach, free))
                     if any(not _on_plate(pl, bb) for pp in parts[:-1] for bb in pp.solid()) or not _on_plate(
                             pl, parts[-1].envelope[0]):
                         continue                         # 本体伸出底板边（顶丝、螺母伸出去不算）
@@ -1048,6 +1076,14 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
             return True
         if any(_overlap(x, kb) for x in a.solid() for kb in keep):     # 刀具扫掠区（加工时压臂在压紧位置，不算装卸扫掠区）
             return True
+    if col.tip is not None and col.press is not None:
+        # 侧压顶丝端头那一段：只和不含夹紧点的外包长方体查（含夹紧点的是端头要顶的面本身，ADR-0215），也不许进刀具扫掠区
+        q = col.press
+        own = [pb for pb in part_boxes if all(pb.lo[k] - 1e-6 <= q[k] <= pb.hi[k] + 1e-6 for k in range(3))]
+        if any(_overlap(col.tip, pb) for pb in part_boxes if pb not in own):
+            return True
+        if any(_overlap(col.tip, kb) for kb in keep):
+            return True
     add = Counter(p.elem.comp_id for p in col.parts)
     return any(used[c] + n > stock.get(c, 0) for c, n in add.items())
 
@@ -1085,6 +1121,19 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
             if early:
                 return None, stuck, len(slots)
         slots.append((p.name, ok, 1))
+    for p in prob.side_clamps:
+        P, n = _pose_point(p.point, rot, t), _pose_dir(p.normal, rot)
+        if not (n[2] == 0 and (abs(n[0]) == 1 or abs(n[1]) == 1)):
+            raise ValueError(f"侧压点 {p.name} 的推力方向只能是 ±x、±y")
+        cands = [c for c in s.columns_for_side_clamp(p.name, P, n, p.slide_mm)
+                 if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
+        if not cands:
+            stuck[p.name] = ("侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：可调挡块的顶丝；"
+                             "顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）"
+                             + _adj_why(s, P, n, p.slide_mm))
+            if early:
+                return None, stuck, len(slots)
+        slots.append((p.name, cands, 1))
     for z in prob.zones:
         poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
         cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
@@ -1187,7 +1236,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         notes.append(f"搜索结点超过 {NODE_LIMIT}，在上限处停止：结果拼得出，但不一定是件数最少的")
     if sum(z.count for z in prob.zones) > 1:
         # 同样件数下，保留非压紧柱，重选压紧柱让压紧点间距最大（结点用完就停在当前最好的）
-        fixed = [c for c in best["cols"] if c.press is None]
+        fixed = [c for c in best["cols"] if c.target not in zones]     # 侧压柱也留着（ADR-0215），只重选往下压的
         slots[:] = [sl for sl in slots if sl[0] not in zones] + [sl for sl in slots if sl[0] in zones]
         bounds()
         k0 = next(i for i, sl in enumerate(slots) if sl[0] in zones)
@@ -1325,7 +1374,7 @@ def _height_check(s: _Search, prob: Problem, z0: float) -> dict[str, str]:
 
 
 def _spread(cols) -> float:
-    ps = [c.press for c in cols if c.press]
+    ps = [c.press for c in cols if c.press and tuple(c.press_dir) == (0.0, 0.0, -1.0)]   # 往下压的压紧点之间
     return min((math.dist(a, b) for a, b in itertools.combinations(ps, 2)), default=0.0)
 
 
@@ -1459,6 +1508,11 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
             extra = f"，可调支承调到顶面离底板 {top.origin[2] + top.elem.H:.4g} mm"
         elif c.parts[-1].elem.kind in PAD and c.parts[-1].elem.tighten is not None:
             extra = f"，拧紧力矩不超过 {c.parts[-1].elem.tighten:g} N·m（厂商给的最大值）"
+        elif c.reach is not None and c.press is not None:
+            e = c.parts[-1].elem
+            extra = (f"，用一颗 DIN 912 内六角螺钉（{e.mount_thread}，不随挡块供货、另配）压紧；"
+                     f"顶丝装在离底板 {c.press[2]:.4g} mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块"
+                     f"（侧压，顶丝伸出约 {c.reach:.4g} mm），再用螺母锁紧")
         elif c.reach is not None:
             e = c.parts[-1].elem
             extra = (f"，用一颗 DIN 912 内六角螺钉（{e.mount_thread}，不随挡块供货、另配）压紧；"
@@ -1609,7 +1663,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
             if c.press is None:
                 continue
             f, src = force.get(id(c), (None, None))
-            cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, (0.0, 0.0, -1.0)), f, friction, src))
+            cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, c.press_dir), f, friction, src))
         out["F3"] = check_clamping(sup, cl, cases, required_safety).result
         if skipped:                                              # 没算进去偏保守：通过仍算通过，不通过就判不了
             st = PASS if out["F3"].status == PASS else UNKNOWN
@@ -1733,6 +1787,10 @@ def _f8_limits(a: Assembly, f8, sup, cl, cases, cap, pressures, torque) -> None:
                 if lim is not None:
                     c_lim.setdefault(name, []).append(lim)
             fc = next((x.force_n for x in cl if x.contact.name == name), None)
+            if tuple(c.press_dir) != (0.0, 0.0, -1.0):             # 侧压：下面垫的件受的是水平推力，不是竖直载荷（ADR-0215）
+                if any(f8m.limit_of("", p.elem.caps, "max_load_n", conditions.Actual()) for p in c.parts[:-1]):
+                    f8.findings.append(Finding(UNKNOWN, f"{name} 是侧压，下面垫的件受水平推力，允许载荷（竖直）没法比"))
+                continue
             for p in c.parts[:-1]:                                 # 压紧件下面垫的件：受的就是夹紧力
                 lim = f8m.limit_of(f"{name} 的{KIND_TEXT[p.elem.kind]} {p.elem.comp_id}", p.elem.caps, "max_load_n",
                                    conditions.Actual())

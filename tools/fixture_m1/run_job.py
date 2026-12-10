@@ -18,7 +18,7 @@ from engine.result import FAIL, PASS, UNKNOWN, WARN
 
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / "data" / "library" / "fixture_element"
-REAL_STOCK = 4              # 公开库真实件每种按 4 件算（只为拼装搜索，不是库存数据）
+REAL_STOCK = 6              # 公开库真实件每种按 6 件算（只为拼装搜索，不是库存数据；ADR-0215 侧压后可调挡块定位 3 件、侧压 3 件）
 WORD = {PASS: "通过", WARN: "提醒", FAIL: "不通过", UNKNOWN: "判不了", "not_applicable": "不适用"}
 
 
@@ -85,7 +85,9 @@ def to_dict(res: R.Result, text: str) -> dict:
                          "columns": [{"target": c.target, "cell": list(c.cell), "rot": c.rot,
                                       "parts": [{"id": p.elem.comp_id, "kind": p.elem.kind, "dims": [p.elem.L, p.elem.W, p.elem.H], "origin": list(p.origin), "rot": p.rot}
                                                 for p in c.parts],
-                                      "press": list(c.press) if c.press else None, "contact": list(c.contact) if c.contact else None}
+                                      "press": list(c.press) if c.press else None,
+                                      "press_dir": list(c.press_dir) if c.press else None,
+                                      "contact": list(c.contact) if c.contact else None}
                                      for c in a.columns]}
     d["keepout"] = [[list(b.lo), list(b.hi)] for b in res.keepout]
     return d

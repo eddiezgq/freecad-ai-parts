@@ -21,9 +21,10 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from engine.fixture import assemble as A
+from engine.fixture import chain
 from engine.fixture import dfmf as DF
 from engine.fixture import plan as P
 from engine.partreq.faces import ModelFace, find
@@ -49,13 +50,16 @@ class Geometry:
     boxes: list[A.Box]
     bbox: tuple[tuple[float, float, float], tuple[float, float, float]]
     step_sha256: str = ""
+    cover_mm: float = 0.0                   # 外包长方体最多比真实表面多出多少（单元边长 + 外扩）
 
     @staticmethod
     def from_dict(d: Mapping, name: str = "") -> Geometry:
         boxes = [A.Box(tuple(map(float, b[0])), tuple(map(float, b[1]))) for b in d["cover"]["boxes"]]
         bb = d["bbox_mm"]
+        cv = d["cover"]
+        extra = float(cv["cell_mm"]) + float(cv["pad_mm"]) if "cell_mm" in cv and "pad_mm" in cv else 0.0
         return Geometry(name or d.get("step", ""), list(d["faces"]), boxes, (tuple(map(float, bb[0])), tuple(map(float, bb[1]))),
-                        d.get("step_sha256", ""))
+                        d.get("step_sha256", ""), extra)
 
     def model_faces(self) -> list[ModelFace]:
         return [ModelFace.from_dict(f) for f in self.faces]
@@ -362,6 +366,9 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     # 5. 压紧区域、加工禁区
     zones: list[A.ClampZone] = []
     clamp_ok: list[Face] = []
+    side: list[A.LocPoint] = []
+    side_alt: list[A.LocPoint] = []                     # 侧压候选：顶面压拼不出时退到它（ADR-0215 第 4 节）
+    auto_top = False
     for i in clamp_idx:
         f = by.get(f"F{i}")
         if f is None:
@@ -390,13 +397,37 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                 continue                                 # 放不下一个离边不小于余量的压紧点
             alt.append((round(_poly_area(f)), f.id))
         alt.sort(reverse=True)
-        if alt:
-            st.findings.append(Finding(WARN, "朝上、不加工、上方没有零件挡着、放得下压紧点的面（可以考虑改压这里，要人定；"
-                                             "压紧件放不放得下、进不进加工禁区要拼的时候再查）："
+        # 夹紧点按规则推出（ADR-0215 第 4 节）：先压主基准的对面（朝上的面，往下压向支承）；库里没有往下压的件，
+        # 或没有能压的朝上面，再推向侧面挡块的对面（侧压）。写的部位用不了而改了的，作为对工艺的修改建议写进报告
+        held = {c["id"]: c for c in comps.values() if stock.get(c["id"], 0) > 0 and chain.row(c) is not None}
+        top_ok = any(chain.group(c) == "clamp" for c in held.values())
+        side_ok = any(chain.group(c) == "adjstop" and chain.can(c, "clamp") for c in held.values())
+        written = "问渠写的夹紧部位用不了" if clamp_idx else "工序数据没写夹紧部位"
+        side_why = ""
+        if side_ok and job.clamp_margin_mm is not None:
+            hs = None
+            if pitch is not None and pl_.reach is not None:   # 侧压点的高度也取在元件够得着的高度上（ADR-0210 的同一种算法）
+                hs = [(a - pl_.reach.z0, b - pl_.reach.z0) for a, b in pl_.reach.side]
+            side_alt, side_why = _side_clamps(tdatum, tpts, tfaces, ext, job.clamp_margin_mm, pitch, hs)
+        if alt and top_ok:
+            clamp_ok = [by[i] for _, i in alt]
+            auto_top = True
+            st.findings.append(Finding(WARN, f"{written}，按规则改压朝上、不加工、上方没有零件挡着的面（对工艺的修改建议）："
                                              + "、".join(f"{i}（{a} mm²）" for a, i in alt[:6])))
+        elif side_ok and job.clamp_margin_mm is not None:
+            side, why = side_alt, side_why
+            if side:
+                st.findings.append(Finding(WARN, f"{written}{'，朝上的面也没有能压的' if not alt else '，库里没有往下压的压紧件'}："
+                                                 "按规则改侧压——从定位面对面用可调挡块的顶丝把零件推向挡块（对工艺的修改建议）；"
+                                                 + "；".join(f"{p.name} 推向 {_dir(p.normal)}" for p in side)))
+            else:
+                st.findings.append(Finding(FAIL, f"侧压点找不到：{why}"))
+        elif alt:
+            st.findings.append(Finding(WARN, "朝上、不加工、上方没有零件挡着、放得下压紧点的面（库里没有往下压的压紧件，"
+                                             "也没有能侧压的件）：" + "、".join(f"{i}（{a} mm²）" for a, i in alt[:6])))
         else:
-            st.findings.append(Finding(FAIL, "转完以后没有朝上、不加工、上方又没有零件挡着的平面：从上往下压的压板压不了这个零件，"
-                                             "要改夹紧方式（如侧压推向定位面，或改定位让压紧面朝上）"))
+            st.findings.append(Finding(FAIL, "转完以后没有朝上、不加工、上方又没有零件挡着的平面，库里也没有能侧压的件："
+                                             "夹紧点找不到（要补侧压件，或改定位让压紧面朝上）"))
     keep: list[A.Box] = []
     for i, ref in sorted(made.items()):
         f = by.get(f"F{i}")
@@ -440,15 +471,42 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     lack = [t for t, ks in need if not kinds & ks]
     if lack:
         st.findings.append(Finding(FAIL, f"元件库里没有{'、'.join(lack)}：拼不出（M3 扩充元件库）"))
-        res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones)
+        res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones) + len(side)
         return _report(res, settings)
     # 点在面内挪动的范围：不超过人给的，也不让点挪出“离边不小于余量”的区域（搜索按 x、y 各不超过 slide 挪，斜着最多 √2 倍）
     lps = []
     for p in tpts:
         room = max(0.0, (_room(by[p.face], p.point) - margin) / math.sqrt(2))
         lps.append(A.LocPoint(p.name, p.point, tuple(-x for x in by[p.face].normal), min(job.slide_mm, room)))
-    prob = A.Problem(A.Part(geom.name, boxes), lps, zones, dict(stock), dict(comps), keepout=keep, align_holes=pitch is not None)
+    side = [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in side]
+    prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, zones, dict(stock), dict(comps), keepout=keep, align_holes=pitch is not None,
+                     side_clamps=side)
     res.assembly = A.search(plates, prob)
+    auto = auto_top or bool(side)               # 夹紧点是按规则推出的（人写的部位能用时不走这里）
+    if res.assembly.status != "ok" and auto and (zones or side):
+        # 按规则推出的夹紧点拼不出：顶面压 → 侧压 → 先不夹（只拼定位，夹得住判不通过），每一步都写明（ADR-0215 第 4 节）
+        def why(a):
+            return "；".join(f"{k}：{v}" for k, v in a.stuck.items())
+        tried = [("压朝上的面" if zones else "侧压", why(res.assembly))]
+        if zones and side_alt:
+            side = [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in side_alt]
+            zones = []
+            res.assembly = A.search(plates, replace(prob, zones=[], side_clamps=side))
+            if res.assembly.status == "ok":
+                st.findings.append(Finding(WARN, f"压朝上的面拼不出（{tried[0][1]}），按规则改侧压——从定位面对面用可调挡块的顶丝"
+                                                 "把零件推向挡块（对工艺的修改建议）；"
+                                                 + "；".join(f"{p.name} 推向 {_dir(p.normal)}" for p in side)))
+            else:
+                tried.append(("侧压", why(res.assembly)))
+        if res.assembly.status != "ok":
+            zones, side = [], []
+            res.assembly = A.search(plates, replace(prob, zones=[], side_clamps=[]))
+            st.findings.append(Finding(FAIL, "按规则找的夹紧点都拼不出，夹具只拼了定位、没有夹紧："
+                                             + "；".join(f"{k}——{v}" for k, v in tried)))
+    if res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
+        # 写的部位用不了这件事已经按规则改了、并且拼上了夹紧：不再挡结论，照实留着
+        st.findings = [Finding(WARN, f.message + "（已按规则改，见下）") if f.status == FAIL and "夹紧部位" in f.message
+                       else f for f in st.findings]
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
                     settings.stiffness_spread, settings.rigid_workpiece)
@@ -465,8 +523,78 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     else:
         pts = [Contact.make(p.name, p.point, tuple(-x for x in by[p.face].normal), p.face) for p in tpts]
     res.checks["F2"] = check_placement(pts, tfaces, margin)
-    res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones)
+    res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones) + len(side)
     return _report(res, settings)
+
+
+def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, margin: float, pitch: float | None = None,
+                 heights: Sequence[tuple[float, float]] | None = None):
+    """侧压点（ADR-0215 第 4 节）：第二、第三基准面（侧面）的每个定位点，在零件另一侧最外面、朝向相反、不加工的平面上
+    取一个对着它的点，推力方向指向定位面。面不一定是最外面，越靠外的越先用（元件放不放得下、碰不碰零件由拼装搜索查）。
+    - 给了孔距和元件够得着的高度（离零件底面，面向成组夹具的设计算出的，ADR-0210）时：点只取在这些高度上、水平位置取在
+      与定位点同一张孔距网格上（顶丝只能沿孔排中心线顶），离镜像点最近的；
+    - 没给时：先同一高度沿水平方向 1 mm 一步找，找不到退到面内网格点。
+    两个定位点对到同一个点时只留一个。正对定位点时夹紧力不产生绕定位点的力矩；不正对、翻不翻、滑不滑由 F3 按实际作用点
+    校核。返回 (侧压点, 找不到时的原因)"""
+    out, why = [], []
+    for f in tdatum[1:]:
+        d = f.normal
+        ax = max(range(3), key=lambda k: abs(d[k]))
+        opp = ext[0][ax] if d[ax] > 0 else ext[1][ax]
+        faces = [g for g in tfaces if not g.machined and all(abs(g.normal[k] + d[k]) <= EPS for k in range(3))]
+        cand = [to_3d(g, q) for g in faces for q in candidate_points(g, margin)]
+        if not cand:
+            why.append(f"{f.id} 的对面（{_dir(tuple(-x for x in d))} 侧最外面）没有不加工、放得下离边 ≥ {margin:g} mm 的点的平面")
+            continue
+        h = 1 - ax if ax < 2 else 0                      # 侧面上的水平方向（推力沿 x 时取 y，沿 y 时取 x）
+        for p in (p for p in tpts if p.face == f.id):
+            m = list(p.point)
+            m[ax] = opp
+            # 先在同一高度上沿水平方向找（定位点高度是元件够得着的高度，ADR-0210），1 mm 一步；找不到再退到面内网格点
+            level = []
+            for g in faces:
+                xs = [q[h] for q in g.outline]
+                for k in range(math.floor(min(xs)), math.ceil(max(xs)) + 1):
+                    q = list(m)
+                    q[h] = float(k)
+                    if _inside_face(g, q) and _room(g, q) >= margin - 1e-9:
+                        level.append(tuple(q))
+            if pitch is not None and heights is not None:
+                zs = []
+                for a, b in heights:
+                    zs += [a] if b - a < 1e-6 else [a + (b - a) * i / 20 for i in range(21)]
+                grid = []
+                for g in faces:
+                    xs = [q[h] for q in g.outline]
+                    k0, k1 = math.ceil((min(xs) - p.point[h]) / pitch), math.floor((max(xs) - p.point[h]) / pitch)
+                    for k in range(k0, k1 + 1):
+                        for z in zs:
+                            q = list(m)
+                            q[ax], q[h], q[2] = g.origin[ax], p.point[h] + k * pitch, z
+                            if _inside_face(g, q) and _room(g, q) >= margin - 1e-9:
+                                grid.append(tuple(round(v, 6) + 0.0 for v in q))
+                if not grid:
+                    why.append(f"{f.id} 的对面没有落在孔距 {pitch:g} 网格上、元件够得着的高度上、离边 ≥ {margin:g} mm 的点")
+                    break
+                # 越靠外的面越先用（外面挡着的少；元件放不放得下、碰不碰零件由拼装搜索查），同一层离镜像点最近的
+                c = min(grid, key=lambda q: (round(abs(q[ax] - opp), 3), math.dist(q, m)))
+                if any(math.dist(c, o.point) < 1e-6 for o in out):
+                    continue
+                out.append(A.LocPoint(f"C{p.name[1:]}" if p.name.startswith("L") else f"C-{p.name}", c,
+                                      tuple(float(x) for x in d), 0.0))
+                continue
+            c = min(level or cand, key=lambda q: (round(abs(q[2] - m[2]), 3), math.dist(q, m)))
+            room = max(0.0, (min(_room(g, c) for g in faces if _inside_face(g, c)) - margin) / math.sqrt(2)) \
+                if any(_inside_face(g, c) for g in faces) else 0.0
+            out.append(A.LocPoint(f"C{p.name[1:]}" if p.name.startswith("L") else f"C-{p.name}", c,
+                                  tuple(float(x) for x in d), room))
+    return (out, "") if not why else ([], "；".join(why))
+
+
+def _inside_face(g: Face, q) -> bool:
+    u, v = _axes(g.normal)
+    flat = lambda p: (dot(tuple(p[k] - g.origin[k] for k in range(3)), u), dot(tuple(p[k] - g.origin[k] for k in range(3)), v))
+    return abs(dot(tuple(q[k] - g.origin[k] for k in range(3)), g.normal)) <= 1e-3 and _inside(flat(q), [flat(p) for p in g.outline])
 
 
 def _room(face: Face, p) -> float:
