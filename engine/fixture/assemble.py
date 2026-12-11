@@ -1236,10 +1236,10 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
             return True
         if any(_overlap(col.tip, kb) for kb in keep):
             return True
-        if col.parts[-1].elem.kind in SIDE_CLAMPS and any(_overlap(col.tip, x) for c in chosen for p in c.parts for x in p.solid()):
+        if col.parts and col.parts[-1].elem.kind in SIDE_CLAMPS and any(_overlap(col.tip, x) for c in chosen for p in c.parts for x in p.solid()):
             return True                                 # 侧压器端头（连本体前面那一层，ADR-0222 C3）不许和别的柱子重叠
     for c in chosen:
-        if c.tip is not None and c.press is not None and c.parts[-1].elem.kind in SIDE_CLAMPS and any(
+        if c.tip is not None and c.press is not None and c.parts and c.parts[-1].elem.kind in SIDE_CLAMPS and any(
                 _overlap(c.tip, x) for p in col.parts for x in p.solid()):
             return True
     add = Counter(p.elem.comp_id for p in col.parts)
