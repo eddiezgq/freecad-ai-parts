@@ -343,7 +343,7 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
             s["levels"] = [{"mesh_size_mm": x["mesh_size_mm"], "elements": x["elements"], "vm_max_mpa": x["vm_max_mpa"],
                             "u_max_mm": x["u_max_mm"]} for x in runs]
         else:
-            items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查"))
+            items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查", "网格收敛核查取 3 层或更多后重算"))
         tr = {"verdict": trust.verdict(items), "items": items, "levels": s.pop("levels", [])}
         y = mat.get("yield_strength_mpa")
         res = {"id": st["id"], "type": "static", **{k: v for k, v in s.items() if k != "balance"}, "balance": s["balance"],
@@ -352,8 +352,7 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
             res.update(safety_factor=round(float(y) / s["vm_max_mpa"], 3), strength_mpa=y, strength_kind="屈服强度")
         elif y:
             res.update(safety_factor=None, strength_mpa=y, strength_kind="屈服强度",
-                       safety_factor_withheld="可信度核查没有通过（结论：{}），不给安全系数".format(
-                           {"fail": "不通过", "unknown": "未知"}[tr["verdict"]]))
+                       safety_factor_withheld=trust.withheld(tr["items"]))
         verdicts.append(tr["verdict"])
         steps.append(res)
     data = {"study": study.get("name", ""), "element_kind": body["kind"], "steps": steps,
@@ -367,10 +366,11 @@ def _named(it: dict, name: str) -> dict:
 
 def _balance_item(b: dict, tol: float) -> dict:
     if not b.get("available"):
-        return trust.item("反力平衡", trust.UNKNOWN, "没有读到支承反力")
+        return trust.item("反力平衡", trust.UNKNOWN, "没有读到支承反力", "检查支承是否加上、结果文件是否完整，再算一次")
     ok = b["force_error_ratio"] <= tol
     return trust.item("反力平衡", trust.PASS if ok else trust.FAIL,
                       "外载合力与支承反力相抵（只核对力）" if ok else "外载与支承反力不平衡：模型或求解有问题，结果不能用",
+                      "检查载荷是否都落在零件上、支承是否齐全、各实体是否连上，改好后重算",
                       force_error_ratio=b["force_error_ratio"], tolerance_ratio=tol)
 
 

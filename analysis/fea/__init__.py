@@ -85,7 +85,8 @@ def run(setup: dict) -> dict:
         if kind == "static":
             stats, surface, _ = solve.solve(step, inner, ccx)
             items = [trust.balance(stats["balance"]), trust.mesh_quality(stats["mesh_quality"]),
-                     trust.item("网格收敛", trust.UNKNOWN, "旧写法不做网格收敛核查；用算例模型（fea-study/1）计算可得收敛结论")]
+                     trust.item("网格收敛", trust.UNKNOWN, "旧写法不做网格收敛核查；用算例模型（fea-study/1）计算可得收敛结论",
+                                "用算例模型（fea-study/1）计算")]
             data = {**stats, "surface": _lists(surface), "trust": {"verdict": trust.verdict(items), "items": items}}
             if "safety_factor" in stats:
                 data["safety_factor_note"] = "安全系数未经网格收敛核查（旧写法）"

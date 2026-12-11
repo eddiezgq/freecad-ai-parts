@@ -33,31 +33,53 @@ FS_UNSURE = 3.0         # 观察阶不可靠时 GCI 的安全系数（Roache 199
 P_MAX = 6.0
 
 
-def item(name: str, verdict: str, text: str, **values) -> dict:
-    return {"name": name, "verdict": verdict, "text": text, **values}
+def item(name: str, verdict: str, text: str, fix: str | None = None, **values) -> dict:
+    """一项核查。text 说原因；判不通过 / 未知的项另给 fix（改法，ADR-0212 F9-9）——tests/test_fea_fix_text.py 静态检查每处都写了。
+    text 里已经写了改法时，fix 与那一句相同（显示时不重复，见 say）"""
+    out = {"name": name, "verdict": verdict, "text": text, **values}
+    if fix and verdict != PASS:
+        out["fix"] = fix
+    return out
+
+
+def say(it: dict) -> str:
+    """原因 + 改法，一句话显示（改法已在原因里的不重复）。英文在显示时整句翻（en.json 有“{}。改法：{}”）"""
+    text, fix = it.get("text") or "", it.get("fix") or ""
+    return text if not fix or fix in text else f"{text}。改法：{fix}"
+
+
+def withheld(items: list[dict]) -> str:
+    """不给安全系数的原因与改法（A11）：结论、没过的项，按各项改法改好后重算"""
+    v = verdict(items)
+    bad = [i["name"] for i in items if i["verdict"] != PASS]
+    head = "可信度核查没有通过（结论：{}），不给安全系数".format({FAIL: "不通过", UNKNOWN: "未知"}.get(v, v))
+    return head + "；没过的项：{}——按各项的改法改好后重算".format("、".join(bad)) if bad else head
 
 
 def balance(b: dict, tol: float = 1e-3) -> dict:
     if not b or not b.get("available"):
-        return item("反力平衡", UNKNOWN, "没有读到支承反力")
+        return item("反力平衡", UNKNOWN, "没有读到支承反力", "检查支承是否加上、结果文件是否完整，再算一次")
     ef, em = b["force_error_ratio"], b["moment_error_ratio"]
     ok = ef <= tol and em <= tol
     return item("反力平衡", PASS if ok else FAIL,
                 "外载与支承反力相抵" if ok else "外载与支承反力不平衡：模型或求解有问题，结果不能用",
+                "检查载荷是否都落在零件上、支承是否齐全、各实体是否连上，改好后重算",
                 force_error_ratio=ef, moment_error_ratio=em, tolerance_ratio=tol)
 
 
 def mesh_quality(q: dict) -> dict:
     if not q:
-        return item("网格质量", UNKNOWN, "没有网格质量数据")
+        return item("网格质量", UNKNOWN, "没有网格质量数据", "重新划分网格并计算")
     if q["inverted"] > 0:
-        return item("网格质量", FAIL, f"有 {q['inverted']} 个翻转单元（雅可比 ≤ 0），结果不能用", **q)
+        return item("网格质量", FAIL, f"有 {q['inverted']} 个翻转单元（雅可比 ≤ 0），结果不能用",
+                    "把网格尺寸调小，或修改几何（去掉细小面、尖角）后重新划分", **q)
     frac = q["gamma_below_0_1"] / max(q["elements"], 1)
     if frac > GAMMA_BAD_FRACTION:
-        return item("网格质量", UNKNOWN, f"形状很差的单元（gamma < {GAMMA_BAD}）占 {frac:.2%}，可能影响结果", **q)
+        return item("网格质量", UNKNOWN, f"形状很差的单元（gamma < {GAMMA_BAD}）占 {frac:.2%}，可能影响结果",
+                    "把网格尺寸调小，或修改几何（去掉细小面、尖角）后重新划分", **q)
     if q.get("straight_sided"):
         return item("网格质量", UNKNOWN, "曲面上的二阶单元升阶后太扭曲，改用了直边二阶单元（曲面按弦近似），曲面附近的应力可能偏差较大："
-                    "把网格尺寸调小（曲面上至少要有几层单元）", **q)
+                    "把网格尺寸调小（曲面上至少要有几层单元）", "把网格尺寸调小（曲面上至少要有几层单元）", **q)
     return item("网格质量", PASS, "没有翻转单元，形状很差的单元很少", **q)
 
 
@@ -101,7 +123,7 @@ def richardson(f: list[float], r: float, hs: list[float] | None = None) -> dict:
 
 def convergence(values: list[float], r: float, tol: float = 0.05, what: str = "最大应力", hs: list[float] | None = None) -> dict:
     if len(values) < 3:
-        return item(f"网格收敛（{what}）", UNKNOWN, "层数不够（至少 3 层）", values=values)
+        return item(f"网格收敛（{what}）", UNKNOWN, "层数不够（至少 3 层）", "网格收敛核查取 3 层或更多", values=values)
     rr = richardson(values, r, hs)
     q = rr["diff_ratio"]
     f1, f2, f3 = values[-3:]
@@ -112,18 +134,19 @@ def convergence(values: list[float], r: float, tol: float = 0.05, what: str = "�
     if q is not None and q >= 0.8 and growing:
         return item(f"网格收敛（{what}）", FAIL,
                     "越加密越大、不收敛：疑似应力奇异点（尖角、点载荷一类），这一点的应力不能当设计依据" if what == "最大应力"
-                    else "越加密越大、不收敛", **rr)
+                    else "越加密越大、不收敛",
+                    "把尖角倒圆、点载荷改成分布在一块面上后再算，或只看离开它的应力" if what == "最大应力" else "再加密网格，并检查该处是否有尖角或点载荷", **rr)
     if q is not None and q < 0:                                   # 振荡收敛
         u = 0.5 * (max(values[-3:]) - min(values[-3:])) / max(abs(f3), 1e-12)
         rr["oscillation_ratio"] = u
         if u <= tol:
             return item(f"网格收敛（{what}）", PASS, f"加密后在 ±{u:.2%} 内来回（≤ {tol:.0%}）", tolerance_ratio=tol, **rr)
-        return item(f"网格收敛（{what}）", UNKNOWN, f"加密后来回振荡 ±{u:.1%}，大于 {tol:.0%}：再加密网格", tolerance_ratio=tol, **rr)
+        return item(f"网格收敛（{what}）", UNKNOWN, f"加密后来回振荡 ±{u:.1%}，大于 {tol:.0%}：再加密网格", "再加密网格", tolerance_ratio=tol, **rr)
     p, gci = rr["order_p"], rr["gci_ratio"]
     if gci is not None and gci <= tol and (q == 0 or (p is not None and 0.5 <= p <= 6)):
         return item(f"网格收敛（{what}）", PASS, f"网格误差估计 {gci:.1%}（≤ {tol:.0%}）", tolerance_ratio=tol, **rr)
     if gci is not None and gci > tol and (p is None or p <= P_MAX):
-        return item(f"网格收敛（{what}）", UNKNOWN, f"网格误差估计 {gci:.1%}，大于 {tol:.0%}：再加密网格", tolerance_ratio=tol, **rr)
+        return item(f"网格收敛（{what}）", UNKNOWN, f"网格误差估计 {gci:.1%}，大于 {tol:.0%}：再加密网格", "再加密网格", tolerance_ratio=tol, **rr)
     if q is not None and 0 <= q < 1 and (q == 0 or (p is not None and p > P_MAX)):
         hh = rr.get("local_h_mm")
         rc, rf = (hh[-3] / hh[-2], hh[-2] / hh[-1]) if hh else (r, r)
@@ -136,8 +159,8 @@ def convergence(values: list[float], r: float, tol: float = 0.05, what: str = "�
                 return item(f"网格收敛（{what}）", PASS, f"{why}，按理论阶 2、安全系数 3 保守估计网格误差 {g:.1%}（≤ {tol:.0%}）",
                             tolerance_ratio=tol, **rr)
             return item(f"网格收敛（{what}）", UNKNOWN, f"{why}，按理论阶 2、安全系数 3 保守估计网格误差 {g:.1%}，大于 {tol:.0%}：再加密网格",
-                        tolerance_ratio=tol, **rr)
-    return item(f"网格收敛（{what}）", UNKNOWN, "加密后的变化不规则，估计不出网格误差", tolerance_ratio=tol, **rr)
+                        "再加密网格", tolerance_ratio=tol, **rr)
+    return item(f"网格收敛（{what}）", UNKNOWN, "加密后的变化不规则，估计不出网格误差", "再加密一层，或换一个加密比后重做收敛核查", tolerance_ratio=tol, **rr)
 
 
 def verdict(items: list[dict]) -> str:

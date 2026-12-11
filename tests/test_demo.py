@@ -48,7 +48,7 @@ def test_prompt_and_tool_list():
     assert tools == sorted(["server_info", "search_components", "get_component", "find_compatible",
                             "compose_chain", "verify_system", "export_system",
                             "place_component", "connect_ports", "check_interference", "snapshot",
-                            "suggest_replacements", "list_analyses", "run_analysis", "fea_draft", "fea_report",
+                            "suggest_replacements", "list_analyses", "run_analysis", "fea_draft", "fea_report", "fea_question",
                             "generate_structural", "generate_fixture_element", "restore_generated",
                             "attach_component", "set_joint", "set_ground", "turn_connection",
                             "fixture_stock", "fixture_receive", "fixture_mount", "fixture_dismount",

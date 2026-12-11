@@ -142,20 +142,20 @@ def free_motion_item(chk: dict) -> dict | None:
     names = "；".join("、".join(f["motion"]) for f in chk["free"])
     return trust.item("约束是否足够", trust.UNKNOWN,
                       f"有 {len(chk['free'])} 个运动没有被约束（{names}）；载荷不推动它，应力可用，但位移不可信：在这个方向上加约束",
-                      free_motions=[f["motion"] for f in chk["free"]])
+                      "在这个方向上加约束", free_motions=[f["motion"] for f in chk["free"]])
 
 
 def zero_freq_item(n_rigid: int, chk: dict) -> dict:
     """F1-9：模态里 < 1 Hz 的频率个数与算前检测允许的刚体运动个数比较"""
     if not chk.get("done"):
-        return trust.item("零频个数", trust.UNKNOWN, "没有做算前约束检测，零频个数无法核对", rigid_modes=n_rigid)
+        return trust.item("零频个数", trust.UNKNOWN, "没有做算前约束检测，零频个数无法核对", "打开算前约束检测后重算", rigid_modes=n_rigid)
     allowed = int(chk["allowed_rigid"])
     if n_rigid == allowed:
         return trust.item("零频个数", trust.PASS, f"低于 1 Hz 的频率 {n_rigid} 个，与支承允许的刚体运动个数相同",
                           rigid_modes=n_rigid, allowed=allowed)
     return trust.item("零频个数", trust.UNKNOWN,
                       f"低于 1 Hz 的频率 {n_rigid} 个，支承只允许 {allowed} 个刚体运动：多出的零频可能是机构或零能模（沙漏），没有丢掉，请检查",
-                      rigid_modes=n_rigid, allowed=allowed)
+                      "检查各实体是否都连上、支承是否齐全；确是机构的，把对应的阶次标为刚体运动", rigid_modes=n_rigid, allowed=allowed)
 
 
 # ---- F1-1：有显著压应力的线性静力，附带一次线性屈曲 ----
@@ -182,7 +182,7 @@ def compressive(stats: dict) -> bool:
 def buckling_item(factors: list | None, err: str | None = None) -> dict:
     """屈曲系数 λ（参考载荷 = 这一步的载荷）：λ < 1 不通过；1–3 未知；≥ 3 通过。只看正的系数（负的是反向载荷才屈曲）"""
     if err:
-        return trust.item("屈曲", trust.UNKNOWN, f"零件有明显压应力，但附带的屈曲核查没有做成（{err}）：请另做屈曲分析")
+        return trust.item("屈曲", trust.UNKNOWN, f"零件有明显压应力，但附带的屈曲核查没有做成（{err}）：请另做屈曲分析", "请另做屈曲分析")
     pos = sorted(f for f in factors or [] if f > 0)
     if not pos:
         return trust.item("屈曲", trust.PASS, "零件有明显压应力；附带的线性屈曲在算出的几阶里没有正的屈曲系数（这一载荷方向不会失稳）",
@@ -191,11 +191,11 @@ def buckling_item(factors: list | None, err: str | None = None) -> dict:
     if lam < 1:
         return trust.item("屈曲", trust.FAIL,
                           f"这个载荷下会失稳：线性屈曲系数 {lam:.3g} < 1（屈曲载荷只有所加载荷的 {lam:.0%}），静力结果不可用",
-                          buckling_factor=lam)
+                          "加大受压截面、缩短无支承长度或增加支承，使屈曲系数 ≥ 3", buckling_factor=lam)
     if lam < BUCKLE_MARGIN:
         return trust.item("屈曲", trust.UNKNOWN,
                           f"屈曲裕量不足 3 倍：线性屈曲系数 {lam:.3g}（实际结构有初始缺陷，屈曲载荷可能更低），请按屈曲设计",
-                          buckling_factor=lam)
+                          "请按屈曲设计", buckling_factor=lam)
     return trust.item("屈曲", trust.PASS, f"零件有明显压应力；线性屈曲系数 {lam:.3g} ≥ 3", buckling_factor=lam)
 
 
@@ -236,7 +236,7 @@ def small_deformation_item(stats: dict) -> dict | None:
     return trust.item("小变形假设", trust.UNKNOWN,
                       f"单元最大转角 {th:.3g} rad、最大位移为零件尺寸的 {ratio:.1%}，超出小变形范围（0.1 rad、5 %）：{est}，"
                       "请打开大变形（large_deformation）",
-                      rotation_max_rad=th, u_over_size=ratio)
+                      "请打开大变形（large_deformation）", rotation_max_rad=th, u_over_size=ratio)
 
 
 # ---- F1-4：每个支承、载荷都写进了求解器输入 ----
@@ -298,7 +298,8 @@ def temperature_items(mat: dict, t_max_c: float, where: str = "") -> list[dict]:
     if ts is None:
         return [trust.item("温度范围", trust.UNKNOWN,
                            f"{where}温度 {t_max_c:.4g} ℃；材料库没有 {name} 性能适用的温度上限（没有出处不写），"
-                           "无法判断弹性模量、屈服强度是否还能用室温值", t_max_c=t_max_c)]
+                           "无法判断弹性模量、屈服强度是否还能用室温值",
+                           "在材料库里补上带出处的性能适用温度上限，或换已有上限的材料", t_max_c=t_max_c)]
     items = []
     if t_max_c > ts:
         creep = ""                                          # 整句一个模板（英文按模板翻），蠕变那半句作为字段填进去
@@ -307,7 +308,7 @@ def temperature_items(mat: dict, t_max_c: float, where: str = "") -> list[dict]:
         items.append(trust.item("温度范围", trust.UNKNOWN,
                                 f"{where}温度 {t_max_c:.4g} ℃ 超过 {name} 性能适用的上限 {ts:.4g} ℃：材料性能取的是室温值，"
                                 f"没有计入高温下弹性模量、屈服强度的下降，也没有计入蠕变{creep}",
-                                t_max_c=t_max_c, service_temp_max_c=ts))
+                                "换适用温度更高的材料，或降低工作温度；按高温性能另行校核", t_max_c=t_max_c, service_temp_max_c=ts))
     return items
 
 
@@ -375,7 +376,7 @@ def local_quality_item(lq: dict | None) -> dict | None:
         return None
     more = f"；另有 {len(bad) - 1} 处，见 local_quality" if len(bad) > 1 else ""      # 整句一个模板，英文才翻得出
     return trust.item("局部网格质量", trust.UNKNOWN, f"{bad[0]}：这一处的结果可能不准，请在那里加密或修改几何（去掉细小面、尖角）{more}",
-                      local_quality=lq)
+                      "请在那里加密或修改几何（去掉细小面、尖角）", local_quality=lq)
 
 
 # ---- F1-5 补：病态（刚度比悬殊、近不可压缩）的算前提示（线索 #49） ----
@@ -391,11 +392,13 @@ def ill_conditioning_item(mats: dict) -> dict | None:
         hi, lo = max(E, key=E.get), min(E, key=E.get)
         return trust.item("病态", trust.UNKNOWN,
                           f"实体 {hi} 与 {lo} 的弹性模量相差 {E[hi] / E[lo]:.3g} 倍（> 1e6）：刚度矩阵病态，结果对舍入误差敏感；"
+                          "要表示刚性零件请用刚体约束，不要放大弹性模量",
                           "要表示刚性零件请用刚体约束，不要放大弹性模量", e_ratio=E[hi] / E[lo])
     bad = [k for k, v in nu.items() if v >= NU_MAX]
     if bad:
         return trust.item("病态", trust.UNKNOWN,
-                          f"实体 {bad[0]} 的泊松比 {nu[bad[0]]:.3g} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小", poisson_ratio=nu[bad[0]])
+                          f"实体 {bad[0]} 的泊松比 {nu[bad[0]]:.3g} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小",
+                          "泊松比按材料手册取 0.49 以下的值；橡胶类材料请用超弹性材料模型", poisson_ratio=nu[bad[0]])
     return None
 
 
@@ -428,7 +431,7 @@ def contact_resolution_item(pairs: list[dict]) -> dict | None:
         return trust.item("接触区分辨率", trust.UNKNOWN,
                           f"按 Hertz 估计接触半径约 {a:.3g} mm，接触处单元约 {h:.3g} mm（只有 {a / h:.2g} 个单元宽，要 ≥ 3）："
                           f"接触区没有被网格分辨——力与位移可用，接触应力不可信{extra}",
-                          hertz_a_mm=a, local_h_mm=h, p0_mpa=worst["hertz"]["p0_mpa"])
+                          "在接触点附近加密网格，使接触半径内至少有 3 个单元", hertz_a_mm=a, local_h_mm=h, p0_mpa=worst["hertz"]["p0_mpa"])
     return trust.item("接触区分辨率", trust.PASS,
                       f"按 Hertz 估计接触半径约 {a:.3g} mm，接触处单元约 {h:.3g} mm（{a / h:.2g} 个单元宽）{extra}",
                       hertz_a_mm=a, local_h_mm=h, p0_mpa=worst["hertz"]["p0_mpa"])

@@ -173,6 +173,9 @@ def envelope(steps: list[dict]) -> dict | None:
     else:
         out["safety_factor"] = None
         out["safety_withheld"] = "有组合的可信度核查没有通过，包络不给安全系数"
+        bad = [str(x["combination"]) for x in st if x.get("safety_factor") is None]
+        if bad:                                   # A11：说清是哪几个组合、该怎么改
+            out["safety_withheld"] += "；没过的组合：{}——按这些组合各自的改法改好后重算".format("、".join(bad))
     surf = [s.get("surface") or {} for s in st]
     if all(x.get("positions") == surf[0].get("positions") and x.get("vm") for x in surf):
         n = len(surf[0]["vm"])
@@ -364,11 +367,13 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             items.append(trust.item("载荷加完", trust.FAIL,
                                     f"只加到目标载荷的 {x:.3g} 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——"
                                     f"塑性极限载荷约为目标载荷的 {x:.3g} 倍；要承受目标载荷，加大截面或换屈服强度更高的材料",
-                                    load_fraction_reached=x, plastic_limit_ratio=x))
+                                    "要承受目标载荷，加大截面或换屈服强度更高的材料", load_fraction_reached=x, plastic_limit_ratio=x))
         else:
             items.append(trust.item("载荷加完", trust.FAIL,
                                     "只加到 {:.1%} 的载荷就算不下去了：结构在这一载荷下失去承载（塑性垮塌、失稳）或数值不收敛".format(
-                                        nl["load_fraction_reached"]), load_fraction_reached=nl["load_fraction_reached"]))
+                                        nl["load_fraction_reached"]),
+                                    "先看停下时的变形图：是垮塌或失稳就加大截面、加支承；变形正常的，减小载荷步长再算",
+                                    load_fraction_reached=nl["load_fraction_reached"]))
     notes = []
     if conv:
         vals = [x["vm_at_track_mpa"] for x in runs]
@@ -385,7 +390,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                 st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
             except (solve.TooBig, RuntimeError) as e:
                 it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
-                                  f"前三层越加密越大；想加第 4 层再判，没算成（{e}）：不能断定是奇异点还是网格不够细", values=vals)
+                                  f"前三层越加密越大；想加第 4 层再判，没算成（{e}）：不能断定是奇异点还是网格不够细",
+                                  "调小网格尺寸让第 4 层算得成，或检查该处是否有尖角、点载荷", values=vals)
             else:
                 runs.append(st_k)
                 stats, surface = st_k, surf_k
@@ -398,11 +404,13 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             if d <= 3 * hs[-1] or line_load:
                 it_s["text"] = (f"加密 {len(vals)} 层仍越加密越大：检查点离凹棱（没倒圆的内角）{d:.3g} mm，是应力奇异点，"
                                 "这一点的应力不能当设计依据——倒圆后再算，或只看离开它的应力" if d <= 3 * hs[-1] else it_s["text"])
+                if d <= 3 * hs[-1]:
+                    it_s["fix"] = "倒圆后再算，或只看离开它的应力"
                 it_s["concave_edge_distance_mm"] = d
             else:
                 it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
                                   f"加密 {len(vals)} 层仍在长，但附近没有凹棱或线载荷：多半是网格还不够细（不是奇异点），再加密网格",
-                                  values=vals, concave_edge_distance_mm=d if math.isfinite(d) else None)
+                                  "再加密网格", values=vals, concave_edge_distance_mm=d if math.isfinite(d) else None)
         items.append(it_s)
         far_ce = [e for e in ce if geometry.distance_to_edges(center, [e]) > rad]
         if far_ce:                                        # ADR-0208 F2-2：凹棱是奇异线，会污染别处的收敛（线索 #58）
@@ -415,9 +423,10 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         if far and top > vals[-1] * (1 + tol):
             items.append(trust.item("最大应力的位置", trust.UNKNOWN,
                                     f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{vals[-1]:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
-                                    other_vm_mpa=top, other_at=at))
+                                    "在那里另做核查", other_vm_mpa=top, other_at=at))
     else:
-        items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）"))
+        items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）",
+                                    "打开网格收敛核查（checks.convergence = true）后重算"))
     if stats.get("contact", {}).get("pairs"):            # ADR-0208 F2-7：集中接触的分辨率，不够时在接触点加密重算一次
         hz = _contact_hertz(inner, stats)
         it_c = safety.contact_resolution_item(hz)
@@ -514,7 +523,8 @@ def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
     lf = stats["load_factors"]
     stats["buckles_under_reference_load"] = bool(lf and min(lf) < 1)
     items = [trust.mesh_quality(stats["mesh_quality"]),
-             trust.item("网格收敛", trust.UNKNOWN, "屈曲系数没有做网格收敛核查")]
+             trust.item("网格收敛", trust.UNKNOWN, "屈曲系数没有做网格收敛核查",
+                        "用两种网格尺寸各算一次屈曲，比较屈曲系数")]
     return stats, {"verdict": trust.verdict(items), "items": items}
 
 
@@ -581,12 +591,12 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
         fmax = asd[-1][0]
         fr = res["effective_mass_fraction"]
         if fr is None:
-            items.append(trust.item("模态截断", trust.UNKNOWN, "没有读到有效质量"))
+            items.append(trust.item("模态截断", trust.UNKNOWN, "没有读到有效质量", "检查模态结果是否完整，重算模态"))
         else:
             ok = fr >= 0.9
             items.append(trust.item("模态截断", trust.PASS if ok else trust.UNKNOWN,
                                     f"所取 {len(m['freqs_hz'])} 阶在激励方向的有效质量占 {fr:.1%}" + ("" if ok else "，不到 90 %：加阶数"),
-                                    effective_mass_fraction=fr))
+                                    "加阶数", effective_mass_fraction=fr))
     else:
         amp = [(float(p["time_s"]), float(p["factor"])) for p in st["amplitude"]]
         dt = float(st["time_step_s"])
@@ -607,7 +617,7 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
         ok = err <= 0.05
         items.append(trust.item("模态截断", trust.PASS if ok else trust.UNKNOWN,
                                 f"0 Hz 时模态叠加的最大位移与静力解差 {err:.1%}" + ("" if ok else "，超过 5 %：加阶数"),
-                                static_u_max_mm=us, modal_u_max_mm=um, error_ratio=err))
+                                "加阶数", static_u_max_mm=us, modal_u_max_mm=um, error_ratio=err))
         # ADR-0201 F1-6：应力单独一项（应力收敛比位移慢，位移截断小不等于应力截断小；刚度很大的零件取多少阶都补不上内部应力）
         vs = float(cache["static"]["vm_peak_all_mpa"])
         vmod = float(dynamics.vm_amplitude(dynamics.static_stress_from_modes(m)).max())
@@ -617,13 +627,13 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
                                 (f"0 Hz 时模态叠加的最大应力与静力解差 {serr:.1%}" if ok else
                                  f"0 Hz 时模态叠加的最大应力与静力解差 {serr:.1%}，超过 5 %：应力结果不可信（位移可用）；"
                                  "加阶数，或零件刚度很大时改用静力乘动载系数"),
-                                static_vm_max_mpa=vs, modal_vm_max_mpa=vmod, stress_error_ratio=serr))
+                                "加阶数，或零件刚度很大时改用静力乘动载系数", static_vm_max_mpa=vs, modal_vm_max_mpa=vmod, stress_error_ratio=serr))
     if fmax is not None:
         top = float(m["freqs_hz"][-1])
         ok = top >= 1.5 * fmax
         items.append(trust.item("频率范围", trust.PASS if ok else trust.UNKNOWN,
                                 f"所取最高一阶 {top:.4g} Hz，分析上限 {fmax:.4g} Hz" + ("" if ok else "：不到 1.5 倍，加阶数"),
-                                highest_mode_hz=top, f_max_hz=fmax))
+                                "加阶数", highest_mode_hz=top, f_max_hz=fmax))
     res.update({"nodes": m["nodes"], "elements": m["elements"], "n_modes_used": len(m["freqs_hz"]),
                 "mode_freqs_hz": [round(float(x), 4) for x in m["freqs_hz"]], "damping_ratio": z})
     return res, {"verdict": trust.verdict(items), "items": items}
@@ -681,7 +691,8 @@ def _magnitude_item(stats: dict) -> dict | None:
     sf = stats.get("safety_factor")
     if sf is not None and sf > SAFETY_SF_MAX:
         return trust.item("量级", trust.UNKNOWN,
-                          f"安全系数 {sf:.3g} 大得离谱：零件几乎不受力，请检查载荷位置、方向和数值（是否加在支承面上）", safety_factor=sf)
+                          f"安全系数 {sf:.3g} 大得离谱：零件几乎不受力，请检查载荷位置、方向和数值（是否加在支承面上）",
+                          "请检查载荷位置、方向和数值（是否加在支承面上）", safety_factor=sf)
     return None
 
 
@@ -690,7 +701,7 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
     if not safety.compressive(stats):
         return None
     if base.get("bolts") or any(c["type"] == "contact" for c in base.get("connections") or []):
-        return trust.item("屈曲", trust.UNKNOWN, "零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析")
+        return trust.item("屈曲", trust.UNKNOWN, "零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析", "请另做屈曲分析")
     lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes")}
     try:
         res, _ = run_buckling(lv, ccx, 3)
@@ -810,8 +821,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                 res["safety_factor_withheld"] = "弹塑性计算不给“屈服强度 / 最大应力”的安全系数：看最大等效塑性应变和载荷是否加完"
             elif tr["verdict"] != trust.PASS and "safety_factor" in res:
                 res["safety_factor"] = None
-                res["safety_factor_withheld"] = "可信度核查没有通过（结论：{}），不给安全系数".format(
-                    {"fail": "不通过", "unknown": "未知"}[tr["verdict"]])
+                res["safety_factor_withheld"] = trust.withheld(tr["items"])
             verdicts.append(tr["verdict"])
             if res.get("solver_note") and res["solver_note"] not in limits:   # 大模型改用迭代法（ADR-0093 补充十二第 5 步）
                 limits.append(res["solver_note"])

@@ -467,6 +467,20 @@ def fea_report(study: dict, out_path: str, result: dict | None = None, number: s
     return out
 
 
+def fea_question(study: dict, result: dict, question: str, kind: str = "question", out_dir: str | None = None) -> dict:
+    """用户的疑问 / 报错 → 回归题草稿（待审，不进测试；ADR-0212 F9-9）"""
+    from assist import fea_feedback as FB
+
+    if not isinstance(study, dict) or not isinstance(result, dict):
+        raise ToolInputError("study、result 须为对象")
+    try:
+        path = FB.draft(study, result, question, kind=kind, out_dir=Path(out_dir) if out_dir else None)
+    except FB.FeedbackError as exc:
+        raise ToolInputError(str(exc)) from exc
+    return {"status": "pending", "draft": str(path),
+            "next": "草稿不进测试：工程师核对后用 python -m assist.fea regress-confirm 草稿 --by 姓名 --public 确认"}
+
+
 # ---------------------------------------------------------------- 结构件（ADR-0142 第 2 步）
 
 STRUCTURAL_PORTS = {"link": ("end_a", "end_b"), "u_bracket": ("side_a", "side_b", "base"),
