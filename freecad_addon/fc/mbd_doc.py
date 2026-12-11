@@ -751,6 +751,10 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None, 
         study.HhtAlpha = f"{analysis['hht_alpha']:g}" if "hht_alpha" in analysis else ""
     study.GravityDirection, study.Gravity = gravity_dir, float(gravity)
     study.Drives = json.dumps(drives, ensure_ascii=False)
+    if "stages" in analysis or hasattr(study, "Stages"):
+        if not hasattr(study, "Stages"):
+            _add(study, "App::PropertyString", "Stages", "多段仿真脚本的步骤（JSON，ADR-0220）", "[]", hidden=True)
+        study.Stages = json.dumps(analysis.get("stages") or [], ensure_ascii=False)
     if couplers is not None:
         study.Couplers = json.dumps(couplers, ensure_ascii=False)
     if frictions is not None:
@@ -892,7 +896,7 @@ def settings(study) -> dict:
             "hht_alpha": float(study.HhtAlpha) if getattr(study, "HhtAlpha", "") else None,
             "gravity_dir": study.GravityDirection, "gravity_m_s2": study.Gravity,
             "drives": _js(study, "Drives", []), "couplers": _js(study, "Couplers", {}),
-            "frictions": _js(study, "Frictions", {})}
+            "frictions": _js(study, "Frictions", {}), "stages": _js(study, "Stages", []) if hasattr(study, "Stages") else []}
 
 
 # ---------------------------------------------------------------- 图形（静止时在视图里的样子）
