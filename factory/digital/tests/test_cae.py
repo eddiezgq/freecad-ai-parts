@@ -67,10 +67,12 @@ def test_sh301_torsion_nominal_and_keyway_hotspot():
              {"type": "cyl_support", "faces": [out], "axis": AX, "dofs": ["tangential"]},
              {"type": "torque", "faces": [walls[0]["id"]], "value_nmm": 350e3, "axis": AX}]
     st, _, full = S.solve(step, {"material": M.get("45-QT"), "loads": loads, "mesh": {"size_mm": 5}})
-    # Ø35 光滑段中部：纯扭转 τ = 16T/πd³，Von Mises = √3·τ
+    # Ø35 轴承位上的名义扭转：τ = 16T/πd³，Von Mises = √3·τ。
+    # 这个面就是 brg[0]：ADR-0208 F2-4 起轴承支承缺省只限面中间宽 1 mm 的一圈，键的侧向力集中由这一圈承受，圈旁 ±3 mm 是支承的局部应力，
+    # 不是名义扭转——所以在离开支承圈 6 mm 的两侧各取一圈（离面两端的台肩也还有 6 mm 以上）。
     seg = next(f for f in faces if f.get("radius_mm") == 17.5 and 112 < f["center"][2] < 137)
     vals = [full["vm"][n] for n, p in full["nodes"].items()
-            if abs(p[2] - seg["center"][2]) < 3 and abs(math.hypot(p[0], p[1]) - 17.5) < 0.05]
+            if abs(abs(p[2] - seg["center"][2]) - 6) < 1.5 and abs(math.hypot(p[0], p[1]) - 17.5) < 0.05]
     theory = math.sqrt(3) * 16 * 350e3 / (math.pi * 35 ** 3)
     assert vals and abs(sum(vals) / len(vals) - theory) / theory < 0.03
     # 最危险的点在键槽根部（槽底面与侧壁相交处）
