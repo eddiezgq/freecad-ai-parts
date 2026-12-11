@@ -62,7 +62,7 @@ def _plain(choice: Mapping) -> dict:
 
 def _k2(sel) -> Tier:
     if not isinstance(sel, Mapping):
-        raise ValueError("K2 要按表 3-2 选：{row: 行 id, material: cast_iron 或 steel, condition: 钢有两档时写条件}")
+        raise TypeError("K2 要按表 3-2 选：写 row（行 id）、material（cast_iron 或 steel），钢有两档时写 condition")
     rows = {r["id"]: r for r in _table("clamp-safety-factors")["k2_table"]}
     row = rows.get(sel.get("row"))
     if row is None:
