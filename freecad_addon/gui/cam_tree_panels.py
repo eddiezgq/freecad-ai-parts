@@ -452,11 +452,15 @@ class OpPanel:
             af.addRow(T("底面余量 mm（0 = 不留）"), self.allow_z)
             af.addRow("", QtWidgets.QLabel(T("每层切深在“切削参数”页；留了余量要再加一道精铣")))
             self.tabs.addTab(a, T("余量与分层"))
+        self.wear = QtWidgets.QCheckBox(T("磨损模式刀补（G41 / G42 开、G40 关；机床 D 号几何半径填 0、只放磨损）"))
+        self.wear.setChecked(bool(getattr(op, "WearComp", False)))
         if not turn and op.OpKind in CO.MILL_FC_KINDS:
             h = QtWidgets.QWidget()
             hf = QtWidgets.QFormLayout(h)
             hf.addRow(T("安全高度：毛坯顶面以上 mm（0 = FreeCAD 缺省）"), self.clear)
             hf.addRow(T("快移高度：毛坯顶面以上 mm（0 = FreeCAD 缺省）"), self.retract)
+            if op.OpKind == "profile":                   # 外轮廓（ADR-0225）
+                hf.addRow("", self.wear)
             self.tabs.addTab(h, T("高度与进退刀"))
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
@@ -538,6 +542,10 @@ class OpPanel:
             op.Proxy.setup(op)
         op.AllowRadial, op.AllowAxial = self.allow_r.value(), self.allow_z.value()
         op.Clearance, op.Retract = self.clear.value(), self.retract.value()
+        if op.OpKind == "profile":
+            if not hasattr(op, "WearComp"):           # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            op.WearComp = self.wear.isChecked()
         if op.Status == "已确认":
             op.Status = "草稿"                      # 改了就要重新确认
 
