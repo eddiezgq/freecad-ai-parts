@@ -1,0 +1,72 @@
+{
+ "format": "fixture-job/m1",
+ "note": "M1（ADR-0164 第 14 节）验证：问渠机壳下件工序 10（毛坯：顶面铸面三点、前侧面两点、左端面一点；铣底面 A、钻铰两个工艺孔）",
+ "geometry": "examples/fixtures/m1/wqls_l_geometry.json",
+ "requirements": "examples/partreq/wqls_hsg_l.json",
+ "plan": "examples/process/wqls_hsg_plan.json",
+ "workpiece": "l",
+ "operation": 2010,
+ "setup": "S1",
+ "settings": {
+  "edge_margin_mm": {
+   "value": 3,
+   "source": "测试元件库的设置（examples/fixtures/stock.json，数值只用于测试）"
+  },
+  "clamp_margin_mm": {
+   "value": 5,
+   "source": "测试元件库的设置（examples/fixtures/stock.json，数值只用于测试）"
+  },
+  "clamp_count": {
+   "value": 4,
+   "source": "问渠 42a09ee HSG-LS-L_process.yaml 工序 10 clamping“手动压板 4 点压在底边法兰上”"
+  },
+  "slide_mm": {
+   "value": 20,
+   "source": "测试元件库的设置（examples/fixtures/stock.json，数值只用于测试）"
+  },
+  "tool_radius_mm": {
+   "l:bottom": {
+    "value": 50,
+    "source": "问渠 42a09ee HSG-LS-L_process.yaml tool_list T01“面铣刀 Ø100”（工序 10 工步 1、2）"
+   },
+   "l:proc": {
+    "value": 5,
+    "source": "问渠 42a09ee HSG-LS-L_process.yaml tool_list T03“铰刀 Ø10 H7”（工序 10 工步 3）"
+   }
+  }
+ },
+ "libraries": {
+  "real": {
+   "text": "公开库只有真实件：诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块（没有压板）"
+  },
+  "test": {
+   "text": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "stock": "examples/fixtures/stock.json"
+  },
+  "feet": {
+   "text": "诺瑞勒孔系基础板 ＋ 诺瑞勒支承钉 02040（真实件）＋ 测试元件库的支承块、挡块、定位板、压板（测试垫块、可调支承去掉；测试件尺寸只用于测试，不是厂商数据）",
+   "stock": "examples/fixtures/stock.json",
+   "test_kinds": [
+    "support_block",
+    "stop",
+    "locating_plate",
+    "clamp_strap"
+   ],
+   "real_kinds": [
+    "rest_pad"
+   ]
+  },
+  "adjstop": {
+   "text": "诺瑞勒孔系基础板 ＋ 诺瑞勒支承钉 02040、可调挡块 03083（真实件）＋ 测试元件库的支承块、压板（测试挡块、定位板、垫块、可调支承去掉；测试件尺寸只用于测试，不是厂商数据）",
+   "stock": "examples/fixtures/stock.json",
+   "test_kinds": [
+    "support_block",
+    "clamp_strap"
+   ],
+   "real_kinds": [
+    "rest_pad",
+    "stop"
+   ]
+  }
+ }
+}

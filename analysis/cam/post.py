@@ -45,6 +45,8 @@ def _header(prog, machine, lines):
     for op in prog["ops"]:
         t = op["tool"]
         lines.append(comment(f"T{t['n']:02d} {t.get('name', '')}" + (f" D{num(t['d'])}" if t.get("d") else "")))
+    if wear_comp(prog):                         # 磨损模式刀补（ADR-0223）
+        lines.append(comment("磨损模式刀补：D 号只放磨损，几何半径填 0"))
 
 
 def b_turn_note(op) -> str:
@@ -371,7 +373,11 @@ def post_mill(prog, machine):
         safe = op.get("safe", 50.0)
         op["_line"] = len(lines) + 1             # 这道工序从程序第几行起（仿真后按工序统计用，如自适应开粗的切宽）
         lines.append(comment(op.get("title", "")))
-        lines += [f"T{t['n']} M06", "G54", f"S{round(sp['rpm'])} M03"]
+        wcs = f"G{int(op.get('wcs', 54))}"
+        if op.get("keep_tool"):                  # 多工位同一把刀换工位（ADR-0206）：不换刀，回 Z 参考点后换工件坐标
+            lines += ["G91 G28 Z0.0", "G90", wcs, f"S{round(sp['rpm'])} M03"]
+        else:
+            lines += [f"T{t['n']} M06", wcs, f"S{round(sp['rpm'])} M03"]
         if op.get("simul5"):
             lines += simul5_lines(op, machine, safe)
             continue
@@ -454,6 +460,7 @@ def post_mill(prog, machine):
                 continue
             w = [g] if g != mode else []
             mode = g
+            w += comp_words(mv, t)
             w += ax
             if g == "G01" and mv.get("f") != last_f:
                 w.append("F" + num(mv["f"], 1))
@@ -461,11 +468,30 @@ def post_mill(prog, machine):
             lines.append(" ".join(w))
         if cyc is not None:
             lines.append("G80")
-        lines += [f"G00 Z{num(safe)} M09", "M05"]
+        if op.get("hold"):                       # 多工位：下一段同一把刀换工位，不停主轴、不关冷却（ADR-0206）
+            if pos.get("z") is None or abs(pos["z"] - safe) > 5e-4:
+                lines.append(f"G00 Z{num(safe)}")
+        else:
+            lines += [f"G00 Z{num(safe)} M09", "M05"]
         if op.get("frame"):
             lines.append("G69")
     lines += ["G91 G28 Z0.0", "G90", "M30", "%"]
     return "\n".join(lines) + "\n"
+
+
+def comp_words(mv, tool) -> list[str]:
+    """磨损模式刀补（ADR-0223）：切入段 G41（顺铣）/ G42 + D（与长度补偿 H 同号），切出段 G40"""
+    c = mv.get("comp")
+    if c == "off":
+        return ["G40"]
+    if c in ("left", "right"):
+        return ["G41" if c == "left" else "G42", f"D{tool.get('offset', tool['n']):02d}"]
+    return []
+
+
+def wear_comp(prog) -> bool:
+    """程序里有没有磨损模式刀补的段（ADR-0223）"""
+    return any(mv.get("comp") for op in (prog or {}).get("ops") or [] for mv in op.get("moves") or [])
 
 
 def post(prog, machine):

@@ -1,0 +1,149 @@
+{
+  "why": "只靠外螺纹拧进孔网（thread）要写螺纹（ADR-0205）",
+  "instance": {
+    "id": "fixture_element.fap-generated.rest-pad-m12-test",
+    "category": "fixture_element",
+    "vendor": "freecad-ai-parts (generated)",
+    "model": "REST-PAD-M12-test",
+    "status": "active",
+    "license": "open",
+    "params": {
+      "element_kind": {
+        "value": "rest_pad",
+        "source": {
+          "formula": "测试：支承钉"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "material": {
+        "value": "steel",
+        "source": {
+          "formula": "人选的材料"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "length_mm": {
+        "value": 22.0,
+        "source": {
+          "formula": "测试：外径"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "width_mm": {
+        "value": 22.0,
+        "source": {
+          "formula": "测试：外径"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "height_mm": {
+        "value": 15.0,
+        "source": {
+          "formula": "测试：板面以上高度"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      },
+      "thread": {
+        "value": "M12",
+        "source": {
+          "formula": "测试：外螺纹"
+        },
+        "method": "computed",
+        "confidence": 1.0,
+        "reviewed": false
+      }
+    },
+    "ports": [
+      {
+        "id": "mount",
+        "type": "mechanical.grid_hole",
+        "dir": "bidir",
+        "motion": "stationary",
+        "frame": {
+          "origin_mm": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "spec": {
+          "role": {
+            "value": "mount",
+            "source": {
+              "formula": "人给的孔系"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "positions_mm": [
+            [
+              0,
+              0
+            ]
+          ],
+          "mount_kind": {
+            "value": "thread",
+            "source": {
+              "formula": "测试：外螺纹拧进孔网的螺纹孔"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          }
+        }
+      }
+    ],
+    "envelope": {
+      "parts": [
+        {
+          "shape": "box",
+          "z_start_mm": 0,
+          "length_mm": {
+            "value": 3.0,
+            "source": {
+              "formula": "= 板厚"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "width_mm": {
+            "value": 124.0,
+            "source": {
+              "formula": "= 孔心距 + 板宽（两端各伸出半个板宽）"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "height_mm": {
+            "value": 24.0,
+            "source": {
+              "formula": "= 板宽"
+            },
+            "method": "computed",
+            "confidence": 1.0,
+            "reviewed": false
+          },
+          "label": "plate"
+        }
+      ]
+    }
+  }
+}

@@ -22,7 +22,14 @@ NEWTON_MAX = 30
 
 
 class SolveError(RuntimeError):
-    pass
+    """求解失败。where（0.7.6 第十节 2.6，对标 Adams 2.6）：{"joints": [...], "bodies": [...], "t_s": 时刻或 None}——
+    界面据此在模型上指出涉及的运动副、零件，停到出错时刻；partial：中途失败时已算好的 (rec, info)，可选"""
+
+    def __init__(self, msg="", *, joints=(), bodies=(), t_s=None):
+        super().__init__(msg)
+        self.where = {"joints": sorted({str(j) for j in joints if j}), "bodies": sorted({str(b) for b in bodies if b}),
+                      "t_s": None if t_s is None else float(t_s)}
+        self.partial = None
 
 
 # ---------------------------------------------------------------- 冗余约束与装配
@@ -74,7 +81,8 @@ def check_structure(sysm: System, q, t):
         raise SolveError(
             f"机构锁死或驱动多余：只看运动副，机构的自由度是 {st['dof']}，却加了 {len(drives)} 个驱动。"
             f"最可能卡住的是 {where}（这组约束的奇异值是最大值的 {sig}，高于按冗余处理的界限 {NEAR_REDUNDANT:g}，偏差已超出制造误差的量级）。"
-            "检查这几个运动副的位置、方向是否和设计一致；确实要按冗余（靠间隙）处理时，去掉其中一个或改成约束更少的运动副")
+            "检查这几个运动副的位置、方向是否和设计一致；确实要按冗余（靠间隙）处理时，去掉其中一个或改成约束更少的运动副",
+            joints=st["joints"], t_s=t)
 
 
 def independent_rows(sysm: System, q, t):
@@ -117,7 +125,9 @@ def assemble(sysm: System, q, t, rows, free=None):
     ph = sysm.phi(q, t, rows)
     if np.max(np.abs(ph), initial=0.0) > 1e-7:
         bad = int(np.argmax(np.abs(ph)))
-        raise SolveError(f"装配不上：约束“{rows[bad] if isinstance(rows[bad], str) else rows[bad].label}”残差 {ph[bad]:.3g}")
+        rb = rows[bad]
+        raise SolveError(f"装配不上：约束“{rb if isinstance(rb, str) else rb.label}”残差 {ph[bad]:.3g}",
+                         joints=[] if isinstance(rb, str) else [rb.joint or rb.label], t_s=t)
     return q
 
 
@@ -169,7 +179,7 @@ def finite_mobility(sysm: System, q, t):
             f"机构锁死或开始时在奇异位形：结构在开始位形只能瞬时可动、不能有限运动（例如三个铰点共线）——"
             f"沿可动方向走 {MOBILITY_STEP * L * 1000:.3g} mm 后约束收不回去（残差 {worst:.2g}），离开这个位形，"
             f"只看运动副的结构自由度是 {max(len(N) - stuck, 0)}；受横向力时内力趋于无穷，动力学算不下去。"
-            f"涉及运动副{jtxt}。请检查这些铰点是否共线；它本来就该是不动的结构的话用静力学分析")
+            f"涉及运动副{jtxt}。请检查这些铰点是否共线；它本来就该是不动的结构的话用静力学分析", joints=joints, t_s=t)
 
 
 def _nearby_dof(sysm: System, q, t, step=1e-2):
@@ -495,11 +505,13 @@ def _fp_iterate(sysm, t, g, x, key):
     if rate >= 1.0:
         # 增益 ≥ 1：摩擦力越算越大，没有解——机构在这里卡死。照样往下积分只会得到越来越大的假数（原来 μ = 2.0 给 35203 N·m）。
         # 积分器试步时碰上会把它当“步太大”缩步；真走到这里积分就会失败，dynamic 再用 friction_lock 报出原因
+        jmax = _max_friction_joint(sysm, react)
         msg = (f"可能自锁：t = {float(t):.6g} s 运动副摩擦的迭代增益约 {rate:.3g}（≥ 1，摩擦力越算越大，没有解），"
-               f"摩擦最大的是运动副“{_max_friction_joint(sysm, react)}”。机构在这个位置会卡死；请检查摩擦系数、销半径，"
+               f"摩擦最大的是运动副“{jmax}”。机构在这个位置会卡死；请检查摩擦系数、销半径，"
                "或确认这就是要找的自锁位置")
         sysm._friction_lock = msg
-        raise SolveError(msg)
+        sysm._friction_lock_where = {"joints": [jmax], "t_s": float(t)}
+        raise SolveError(msg, joints=[jmax], t_s=t)
     log["fail"] += 1
     log["rate"] = max(log["rate"], rate)
     if log["t_first"] is None:
@@ -686,14 +698,27 @@ _LIVE = threading.local()
 
 
 @contextlib.contextmanager
-def live(callback, every_s=0.05):
+def live(callback, every_s=0.05, on_record=None, record_every_s=0.2):
     """计算时把当前时刻、位形交给 callback(t, q)（最多每 every_s 秒一次，算线程里调）。callback 返回 "stop"
-    就在下一个输出点停下，已算好的部分照常返回（info["stopped"]）；要暂停就让 callback 不返回（界面在里面等）"""
+    就在下一个输出点停下，已算好的部分照常返回（info["stopped"]）；要暂停就让 callback 不返回（界面在里面等）。
+    on_record(rec)：记下输出点时（最多每 record_every_s 秒一次）把记录器交出去，界面据此边算边画曲线、接触点
+    （0.7.6 第十一节⑤，对标 Adams 1.17、2.2）"""
     _LIVE.cb, _LIVE.every, _LIVE.last, _LIVE.stop = callback, float(every_s), 0.0, False
+    _LIVE.rec_cb, _LIVE.rec_every, _LIVE.rec_last = on_record, float(record_every_s), 0.0
     try:
         yield
     finally:
-        _LIVE.cb, _LIVE.stop = None, False
+        _LIVE.cb, _LIVE.stop, _LIVE.rec_cb = None, False, None
+
+
+def _live_record(rec):
+    cb = getattr(_LIVE, "rec_cb", None)
+    if cb is None:
+        return
+    now = _time.monotonic()
+    if now - _LIVE.rec_last >= _LIVE.rec_every:
+        _LIVE.rec_last = now
+        cb(rec)
 
 
 def _live(t, q, force=False):
@@ -739,6 +764,7 @@ class Recorder:
         self.resid.append(float(np.max(np.abs(ph), initial=0.0)))
         _check_dropped(s, q, t, ph, rows_idx)
         _live(t, q)
+        _live_record(self)
 
 
 def friction_record(sysm, q, qd, react) -> dict:
@@ -780,7 +806,7 @@ def _check_dropped(sysm, q, t, ph, rows_idx):
         f"机构锁死或开始时在奇异位形：开始时按冗余删掉的约束“{row.label}”到 t = {t:.6g} s 拉开了 {gap}"
         f"——真冗余的约束会自动满足，它不是冗余。现在只看运动副的结构自由度是 {dof}。"
         f"开始位形多半是奇异位形（例如三个铰点共线），离开它机构就动不了。请检查运动副“{row.joint or row.label}”的位置，"
-        "或换一个不奇异的初始位形")
+        "或换一个不奇异的初始位形", joints=[row.joint or row.label], t_s=t)
 
 
 # ---------------------------------------------------------------- 分析
@@ -902,6 +928,8 @@ def _assembly_failure(sysm, q_ok, t_ok, t_bad, rows, raw):
     J = sysm.jac(q_lo, lo, rows)
     sv = np.linalg.svd(J, compute_uv=False)
     drv = _drive_values(sysm, lo)
+    where = {"joints": sorted({j for _m, j, _v, _u in drv} | set(_singular_joints(sysm, q_lo, lo, rows))), "bodies": [],
+             "t_s": float(lo)}
     dtxt = "、".join(f"驱动 {m}（运动副 {j}）{v:.4g}{u}" for m, j, v, u in drv) or "（没有驱动）"
     step_rot = max((abs(a - b) for (_, _, a, u), (_, _, b, _) in zip(drv, _drive_values(sysm, t_ok), strict=True)
                     if u == "°"), default=0.0)
@@ -918,7 +946,7 @@ def _assembly_failure(sysm, q_ok, t_ok, t_bad, rows, raw):
     else:
         reason = "assembly"
         msg = (f"运动学分析在 t ≈ {lo:.4g} s 装配不上（{raw}），此时 {dtxt}。0–{t_ok:.4g} s 的结果照常给出")
-    return {"t_s": lo, "t_fail_s": t_bad, "reason": reason, "message": msg}
+    return {"t_s": lo, "t_fail_s": t_bad, "reason": reason, "message": msg, "failed": True, "where": where}
 
 
 def _max_rot_deg(sysm, qa, qb):
@@ -1352,9 +1380,28 @@ def dynamic(sysm: System, t_end, steps, method="DOP853", rtol=1e-8, atol=1e-10, 
         stats["max_step_s"] = float(max_step)
     try:
         return _dynamic_loop(locals())
+    except SolveError as exc:
+        _attach_partial(exc, sysm, rec, dof, drop, stats)
+        raise
     finally:
         if ctrl:
             ctrl.close()
+
+
+def _attach_partial(exc, sysm, rec, dof, drop, stats):
+    """积分中途失败（0.7.6 第十节 2.6）：已算好的结果挂到异常上，界面可以照常出结果、停在出错时刻；时刻没写的补上"""
+    if len(rec.t) < 2:
+        return
+    t_fail = float(rec.t[-1])
+    lock = getattr(sysm, "_friction_lock_where", None)
+    if lock and not exc.where["joints"]:                 # 自锁：内层报的异常在外层换了一个，位置取内层记下的
+        exc.where["joints"], exc.where["t_s"] = lock["joints"], lock["t_s"]
+    if exc.where["t_s"] is None:
+        exc.where["t_s"] = t_fail
+    info = {"dof": dof, "redundant": [sysm.rows[k].label for k in drop], **stats,
+            "stopped": {"t_s": t_fail, "failed": True, "where": dict(exc.where),
+                        "message": f"计算在 t ≈ {t_fail:.6g} s 之后失败：{exc}。0–{t_fail:.6g} s 的结果照常给出"}}
+    exc.partial = (rec, info)
 
 
 STIFF_RHS_PER_OUT = 24        # 一段里平均每个输出间隔右端超过这么多次（两步以上）才去查刚性

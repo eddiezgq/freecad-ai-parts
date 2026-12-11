@@ -27,6 +27,7 @@
                     "support_block",
                     "spacer",
                     "adjustable_support",
+                    "rest_pad",
                     "locating_pin_round",
                     "locating_pin_diamond",
                     "locating_plate",
@@ -80,7 +81,7 @@
               }
             }
           ],
-          "description": "种类：基础板、基础角铁、方箱；支承块、垫块、可调支承；圆柱定位销、菱形定位销、定位板、V 形块、挡块；压板、侧压器、快速夹钳；连接板；气动、液压：液压转角缸、液压块式缸、气动转角缸、气动直压缸、液压支撑（ADR-0164 第 9 节）。第 2 版（ADR-0177）按八大类加：基础件 T 形槽板、卧加方箱（塔）、导轨、零点托盘；支承件 角度支承、五轴增高模块；定位件 定位盘、定位键、心轴、顶尖、定位衬套；导向件 压装钻套、可换钻套、快换钻套、钻套衬套、钻模板、镗孔支承；紧固件 T 形螺栓、T 形螺母、内六角螺钉、垫圈、定位螺钉、零点拉钉；压紧件 钩形压板、偏心轮、楔块、夹紧螺钉、低矮夹块；组合件 虎钳、零点卡盘、分度回转部件、多件夹紧块；其他件 过渡件、调整件"
+          "description": "种类：基础板、基础角铁、方箱；支承块、垫块、可调支承、支承钉（rest_pad：顶面或端面是工作面、不能再往上叠的支脚、支承钉，ADR-0205）；圆柱定位销、菱形定位销、定位板、V 形块、挡块；压板、侧压器、快速夹钳；连接板；气动、液压：液压转角缸、液压块式缸、气动转角缸、气动直压缸、液压支撑（ADR-0164 第 9 节）。第 2 版（ADR-0177）按八大类加：基础件 T 形槽板、卧加方箱（塔）、导轨、零点托盘；支承件 角度支承、五轴增高模块；定位件 定位盘、定位键、心轴、顶尖、定位衬套；导向件 压装钻套、可换钻套、快换钻套、钻套衬套、钻模板、镗孔支承；紧固件 T 形螺栓、T 形螺母、内六角螺钉、垫圈、定位螺钉、零点拉钉；压紧件 钩形压板、偏心轮、楔块、夹紧螺钉、低矮夹块；组合件 虎钳、零点卡盘、分度回转部件、多件夹紧块；其他件 过渡件、调整件"
         },
         "material": {
           "allOf": [
@@ -234,7 +235,7 @@
         },
         "body_height_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
-          "description": "气动、液压元件：缸体顶面离安装面的高度（液压支撑的柱塞从这里伸出；转角缸、直压缸的缸体高即元件的高）"
+          "description": "气动、液压元件：缸体顶面离安装面的高度（液压支撑的柱塞从这里伸出；转角缸、直压缸的缸体高即元件的高）；可调挡块：本体底面到顶面的高（ADR-0207）"
         },
         "body_diameter_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
@@ -804,6 +805,22 @@
         "jaw_height_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "虎钳：钳口高度（夹持深度的上限）"
+        },
+        "stop_screw_thread": {
+          "allOf": [{"$ref": "../common/param-value.schema.json#/$defs/string"}, {"properties": {"value": {"pattern": "^(M[0-9]+(\\.[0-9]+)?([x\u00d7][0-9]+(\\.[0-9]+)?)?|[0-9]+(/[0-9]+)?(-[0-9]+)? ?UN(C|F|EF|S)?(-[0-9][AB])?|#[0-9]+-[0-9]+ ?UN(C|F))$"}}}],
+          "description": "可调挡块：穿过本体、端头顶住零件的顶丝的公称螺纹（如 M12）；接触点是顶丝端头，伸出量由引擎按 ADR-0207 的设计规则限定"
+        },
+        "stop_screw_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "可调挡块：顶丝总长（ADR-0207）"
+        },
+        "stop_screw_heights_mm": {
+          "allOf": [{"$ref": "../common/param-value.schema.json"}, {"required": ["value"], "properties": {"value": {"type": "array", "minItems": 1, "items": {"type": "number", "exclusiveMinimum": 0}}}}],
+          "description": "可调挡块：各顶丝孔中心离本体底面的高度，即可选的接触高度（ADR-0207）"
+        },
+        "body_across_flats_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "六角本体的对边宽；可调挡块的顶丝伸出量从本体平面量起（ADR-0207）"
         }
       },
       "additionalProperties": false
@@ -1003,6 +1020,7 @@
                   "value": {
                     "enum": [
                       "adjustable_support",
+                      "rest_pad",
                       "locating_pin_round",
                       "locating_pin_diamond",
                       "locating_plate",
@@ -1052,6 +1070,29 @@
             ]
           }
         }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "params": {
+            "anyOf": [
+              {"required": ["stop_screw_thread"]},
+              {"required": ["stop_screw_length_mm"]},
+              {"required": ["stop_screw_heights_mm"]}
+            ]
+          }
+        },
+        "required": ["params"]
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "required": ["element_kind", "stop_screw_thread", "stop_screw_length_mm", "stop_screw_heights_mm", "body_across_flats_mm"],
+            "properties": {"element_kind": {"properties": {"value": {"const": "stop"}}}}
+          }
+        },
+        "description": "可调挡块（ADR-0207）：顶丝螺纹、顶丝长、顶丝孔高度、本体对边宽要一起写，且只用于挡块"
       }
     }
   ]

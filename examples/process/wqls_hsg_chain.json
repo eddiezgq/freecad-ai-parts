@@ -1,10 +1,10 @@
 {
  "what": "机壳余量、工序尺寸链、覆盖、基准原则（ADR-0164 第 13.2.2 节 B1c 第 3 步）",
- "plan_content_sha256": "6d18618735b9ff237baba8e777df58b0f9e2ebd6d5091d3ac307e2456e6be159",
+ "plan_content_sha256": "9666868a254ad51aceeaa883bbe00bdd71ec087cb0d77152ac2db28874feac96",
  "requirements_content_sha256": {
-  "l": "97ae8c34b2873ce11353cd8a5937fb575b9e72a2132268ca992d62c8bcbfd9f2",
-  "p": "3cf32c201738e11d3517eb6dad7420d036dc2a3079ea30e95995343f6d71b367",
-  "u": "ded69cb15aca4c4c12ac3b244ade93b909529536f2fbdee737b4bb2a134a8621"
+  "l": "7a0ceffb38793981b261f1239314e799812904d03dbe64756422d374f19070ae",
+  "p": "faae75d9dd80ec2a8ab8bbdc04c4fd19abd6f11e0ca62222fba33e4ef3bd250d",
+  "u": "e5466f3fed7f41ab6d6d9ede51c83b4a04628c8e7da735bb7756676d1ecedbe8"
  },
  "rule": "余量：Z_min ≤ 0 不通过、> 0 通过（只表示尺寸上余量为正）；名义余量与规程计划余量不一致提醒；图纸尺寸：工序公差带落在图纸公差带里通过，间接得到的按极值法算封闭环；覆盖：要有工步做出、有检验，只有零件要求写了检验方法的提醒；基准原则只提醒。待定项引到这一行的，通过、提醒改判不了",
  "status": "fail",
@@ -18,7 +18,7 @@
    "not_applicable": 5
   },
   "coverage": {
-   "pass": 58,
+   "pass": 63,
    "warn": 12,
    "fail": 4
   },
@@ -4461,12 +4461,11 @@
     "status": "pass",
     "message": "检验：工序 3090（cmm）",
     "data": {
-     "type": "note",
+     "type": "geometric",
      "realized": "工序 3070 工步 W19",
      "inspected": [
       "工序 3090（cmm）"
-     ],
-     "whole_part": true
+     ]
     },
     "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
    },
@@ -4499,6 +4498,76 @@
       "工序 3090（cmm）"
      ],
      "whole_part": true
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C43",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C44",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C45",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C46",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
+    },
+    "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
+   },
+   {
+    "section": "coverage",
+    "item": "p:C47",
+    "status": "pass",
+    "message": "检验：工序 3090（cmm）",
+    "data": {
+     "type": "geometric",
+     "realized": "工序 3070 工步 W19",
+     "inspected": [
+      "工序 3090（cmm）"
+     ]
     },
     "source": "问渠《机械制造技术》53.9.2 节评审检查清单"
    }

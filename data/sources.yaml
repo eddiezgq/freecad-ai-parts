@@ -374,6 +374,7 @@ sources:
       另查过 KIPP（同类现行孔系）：官网对脚本下载返回人机验证页，不绕过，没用；Halder 孔系底板 2026 年底停产，没用。
       2026-12-05：诺瑞勒官网也对脚本返回浏览器验证页，不绕过；第 2 批数据表（钻套、定位销、T 形螺栓、快速夹钳）由张国庆用浏览器下载后发来，
       照同样规矩录入（ingest/norelem_v2.py，对照原页图像逐行核对，测试不对 PDF 做自动文字抽取）。
+      2026-12-08：张国庆发来诺瑞勒 2022 年产品目录两册（公开发行），照同样规矩录入（ingest/norelem_cat2022.py，对照原页图像逐行核对，ADR-0205）。
     documents:
       - id: src-norelem-01126-baseplates-grid
         title: norelem 01126 Baseplates, grey cast iron, with grid holes（产品数据表，英文，2 页）
@@ -405,6 +406,30 @@ sources:
         version: 未印版本号，以 SHA-256 标识（2026-12-05 登记；诺瑞勒官网对脚本返回浏览器验证页，不绕过，由张国庆用浏览器从产品页下载）
         url: https://www.norelem.de/en/（产品页 agid.3192，张国庆用浏览器打开下载）
         sha256: "3a4e78390ada5f2eaca27c53925038ee3701ce3685fc2e795622f5d42283e289"
+      - id: src-norelem-catalogue-2022-b1
+        title: norelem THE BIG GREEN BOOK 2022, Book 1（产品目录第 1 册，英文，1380 页；印的页码即 PDF 页码）
+        version: 2022 年版，以 SHA-256 标识（2026-12-09 登记；张国庆 2026-12-08 发来，原件放 data/raw/norelem/，不入 git）
+        url: https://www.norelem.de/en/（诺瑞勒公开发行的产品目录，张国庆下载后发来）
+        sha256: "abc777f525db3169350b44a9e9a86a31d1742f2011603231513a71c0eeb2a1be"
+      - id: src-norelem-catalogue-2022-b2
+        title: norelem THE BIG GREEN BOOK 2022, Book 2（产品目录第 2 册，英文，1336 页；这批没录，后续批次用）
+        version: 2022 年版，以 SHA-256 标识（2026-12-09 登记；张国庆 2026-12-08 发来，原件放 data/raw/norelem/，不入 git）
+        url: https://www.norelem.de/en/（诺瑞勒公开发行的产品目录，张国庆下载后发来）
+        sha256: "f46887c0e402a3cb4a15a14448c551df323e7435ac217b212e705e60ff3931f0"
+  # 问渠自研设计（ADR-0218 第 3 节）：设计值的来源是自研元件族表，不是外部文档
+  - id: fap-design
+    vendor: 问渠自研设计（freecad-ai-parts）
+    url: https://github.com/eddiezgq/freecad-ai-parts/blob/main/schema/rules/fixture-families.json
+    categories: [fixture_element]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      本项目自己的设计规则表，不涉及外部条款；表里引用的外部出处（VDI 2230 转引、ISO 68-1 样页、ISO 261 转引）
+      只引用公式和用到的几个数，列在表的 sources 里。
+    documents:
+      - id: src-fap-fixture-families
+        title: 自研夹具元件族表 schema/rules/fixture-families.json（设计规则 + 能力公式）
+        version: 随仓库版本
   - id: mujoco-menagerie
     vendor: Google DeepMind（MuJoCo Menagerie）
     url: https://github.com/google-deepmind/mujoco_menagerie

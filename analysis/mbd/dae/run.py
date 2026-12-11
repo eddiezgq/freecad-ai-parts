@@ -16,6 +16,34 @@ ENERGY_LIMIT = 1e-6         # 保守系统能量相对漂移判据
 HHT_ENERGY_LIMIT = 1e-5     # HHT 的能量漂移下限（ADR-0139：α = 0、rtol 1e-5–1e-8 实测 2.4e-6–5.2e-6）
 
 
+class _Slice:
+    """记录器的一段（第 i0 到 i1 个输出点），给 _series 用：边算边画时只换算新记下的点"""
+
+    FIELDS = ("t", "q", "qd", "qdd", "react", "motion", "energy", "resid", "fric", "ctrl")
+
+    def __init__(self, rec, i0, i1):
+        for f in self.FIELDS:
+            v = getattr(rec, f, None)
+            if v is not None:
+                setattr(self, f, list(v[i0:i1]))
+
+
+def live_series(rec, i0):
+    """计算中途：记录器第 i0 个输出点以后的结果，同算完时的格式（times_s、bodies、joints、motions、measures、contacts、energy），
+    算线程里调。没有新点返回 None"""
+    i1 = len(rec.t)
+    if i1 <= i0:
+        return None
+    sl = _Slice(rec, i0, min(i1, len(rec.qdd), len(rec.react), len(rec.energy)))
+    if not sl.t:
+        return None
+    bodies, joints, motions, reqs, energy, meas, cont = _series(sl, rec.s)
+    bodies.pop("_flex", None)
+    bodies.pop("_act", None)
+    return {"times_s": list(sl.t), "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs,
+            "energy": energy, "measures": meas, "contacts": cont, "end": i0 + len(sl.t)}
+
+
 def _series(rec, sysm):
     s = sysm
     out_b = {}
@@ -152,11 +180,37 @@ def _series(rec, sysm):
 def _coupler_series(rec, sysm) -> dict:
     """传动比约束传过去的广义力（作用在 joint_j 的相对坐标上；0.7.1 装配体齿轮的啮合力由它和节圆半径算）"""
     out = {}
-    for cid, c in (getattr(sysm, "couplers", None) or {}).items():
+    cps = getattr(sysm, "couplers", None) or {}
+    for cid, c in cps.items():
         unit = "N" if sysm.joints[c["joint_j"]]["type"] == "translational" else "N·m"
         out[cid] = {"joint_i": c["joint_i"], "joint_j": c["joint_j"], "unit": unit,
                     "generalized_j": [r.get(("cp", cid), {}).get("generalized_j", float("nan")) for r in rec.react]}
+        if c.get("joint_k"):
+            out[cid]["joint_k"] = c["joint_k"]
+    _equal_share(cps, out)
     return out
+
+
+def _equal_share(cps, out) -> None:
+    """ADR-0208：几个相同的行星轮（同一太阳轮、同一行星架、同样的传动比）同时啮合时，传动比约束有冗余，求解器删掉的那几条
+    没有反力，载荷全落在留下的那个行星轮上——刚体模型定不了怎么分。按均载（ISO 6336 的 K_γ = 1）把同一组的总量平分，
+    并标出来；和这组行星轮同一批的另一组啮合（如固定内齿圈）一起平分"""
+    def sig(c):
+        return (c["joint_i"], c.get("joint_k"), round(c["ratio"], 9))
+
+    groups = {}
+    for cid, c in cps.items():
+        groups.setdefault(sig(c), []).append(cid)
+    groups = {k: v for k, v in groups.items() if len(v) > 1}
+    planets = {frozenset(cps[c]["joint_j"] for c in v) for v in groups.values()
+               if any(np.isnan(g) for c in v for g in out[c]["generalized_j"])}
+    for v in groups.values():
+        if frozenset(cps[c]["joint_j"] for c in v) not in planets:
+            continue
+        tot = np.nansum(np.array([out[c]["generalized_j"] for c in v], float), axis=0)
+        for c in v:
+            out[c]["generalized_j"] = (tot / len(v)).tolist()
+            out[c]["shared"] = {"rule": "equal", "with": sorted(v)}
 
 
 def _nlbeam_out(s, rec):
@@ -195,7 +249,7 @@ def _conservative(sysm) -> bool:
     if any(info.get("friction") for info in sysm.joints.values()):
         return False
     for kind, f in sysm.forces:
-        if kind in ("bushing", "beam", "clearance", "contact", "gear", "actuator", "nlbeam"):
+        if kind in ("bushing", "beam", "field", "clearance", "contact", "gear", "actuator", "nlbeam"):
             return False          # 衬套、梁的阻尼和间隙碰撞耗能；势能也没单独算
         if kind == "rspring" and (f["c"] > 0 or f["pre"]):
             return False
@@ -319,7 +373,7 @@ def _force_elements(sysm, rec):
     """弹簧、衬套、扭簧作用在 body_j 上的力（地面系，N）和对连接点的力矩（N·m）（线索第 26 条：原来衬套力不输出）。
     做法：只留这一个力元、重力置零，调用同一个 body_wrenches（不另写一份力元公式）"""
     out = {}
-    kinds = ("spring", "bushing", "rspring", "force", "torque")        # 0.7.2：外加力 / 力矩也输出（界面画箭头、出曲线）
+    kinds = ("spring", "bushing", "field", "rspring", "force", "torque")        # 0.7.2：外加力 / 力矩也输出（界面画箭头、出曲线）
     items = [(kind, f) for kind, f in sysm.forces if kind in kinds]
     if not items:
         return out
@@ -346,6 +400,79 @@ def _force_elements(sysm, rec):
             note = ("作用在这个构件上" if kind in ("force", "torque") else
                     "作用在 body_j 上（body_j 是地面时为 body_i）" if f["j"] >= 0 else "作用在 body_i 上（body_j 是地面）")
             out[f["id"]] = {"type": kind, "on": sysm.bodies[b].name, "force_n": Fs, "torque_n_m": Ts, "note": note}
+    finally:
+        sysm.forces, sysm.g = saved_f, saved_g
+    return out
+
+
+BEAM_STATIONS = 11
+
+
+def _fiber(sec):
+    """截面到中性轴最远距离（m）：矩形 (c_y, c_z) = (b/2, h/2)；圆、圆管返回半径（合成弯矩用）"""
+    if sec["kind"] == "rect":
+        return ("rect", sec["b"] / 2000, sec["h"] / 2000)
+    return ("round", sec["d"] / 2000, sec["d"] / 2000)
+
+
+def _beam_results(sysm, rec):
+    """梁沿长度的内力和应力（ADR-0221，对标 Adams 3.6 梁应力云图）。
+    做法同 _force_elements：只留这一根梁、重力置零，调同一个 body_wrenches 得到梁作用在 j 端零件上的力 F、对 Pⱼ 的力矩 T；
+    截面 X 处的内力矩 M(X) = T + (Pⱼ − X) × F，轴力 N = −F·x（拉为正）。分量沿梁坐标系（i 构件系里的 x 沿梁、y、z 截面主轴）。
+    应力 σ = |N|/A + |M_y|·c_z/I_y + |M_z|·c_y/I_z（矩形角点）或 |N|/A + √(M_y² + M_z²)·r/I（圆、圆管）"""
+    beams = [f for kind, f in sysm.forces if kind == "beam"]
+    if not beams:
+        return {}
+    out = {}
+    saved_f, saved_g = sysm.forces, sysm.g
+    s_list = np.linspace(0.0, 1.0, BEAM_STATIONS)
+    try:
+        sysm.g = np.zeros(3)
+        for f in beams:
+            sysm.forces = [("beam", f)]
+            i, j = f["i"], f["j"]
+            N, Mb, Mt, sig = [], [], [], []
+            fib = _fiber(f["section"]) if f.get("section") else None
+            for q, qd, t in zip(rec.q, rec.qd, rec.t, strict=True):
+                q, qd = np.asarray(q), np.asarray(qd)
+                Fb, Nb = sysm.body_wrenches(q, qd, t)
+                Pi = sysm._pv(q, qd, i, f["s_i"])[0]
+                Pj = sysm._pv(q, qd, j, f["s_j"])[0]
+                b = j if j >= 0 else i
+                sign = 1.0 if j >= 0 else -1.0                 # j 是地面：用 i 端零件受的力，反号就是梁给 j 端的（求解器把力加在 Pⱼ）
+                r = sysm.rp(q, b)[0]
+                F = sign * Fb[b]
+                T = sign * (Nb[b] - np.cross(Pj - r, Fb[b]))
+                Ai = np.eye(3) if i < 0 else A_of(sysm.rp(q, i)[1])
+                B = Ai @ f["Bm"]
+                n_row, mb_row, mt_row, s_row = [], [], [], []
+                for s in s_list:
+                    X = Pi + s * (Pj - Pi)
+                    M = T + np.cross(Pj - X, F)
+                    nx, my, mz, mx = -float(F @ B[:, 0]), float(M @ B[:, 1]), float(M @ B[:, 2]), float(M @ B[:, 0])
+                    n_row.append(nx)
+                    mb_row.append(math.hypot(my, mz))
+                    mt_row.append(mx)
+                    if fib is not None:
+                        if fib[0] == "rect":
+                            sv = abs(nx) / f["A"] + abs(my) * fib[2] / f["Iy"] + abs(mz) * fib[1] / f["Iz"]
+                        else:
+                            sv = abs(nx) / f["A"] + math.hypot(my, mz) * fib[1] / f["Iy"]
+                        s_row.append(sv / 1e6)
+                N.append(n_row)
+                Mb.append(mb_row)
+                Mt.append(mt_row)
+                if fib is not None:
+                    sig.append(s_row)
+            res = {"stations": s_list.tolist(), "length_mm": float(np.linalg.norm(f["d0"])) * 1000, "axial_n": N,
+                   "bending_n_m": Mb, "torsion_n_m": Mt,
+                   "note": "沿梁从端点 i（0）到端点 j（1）；轴力拉为正；弯矩是两个截面主轴方向的合成"}
+            if fib is not None:
+                arr = np.asarray(sig)
+                k, m = np.unravel_index(int(np.argmax(arr)), arr.shape)
+                res.update({"stress_mpa": sig, "max_stress_mpa": float(arr[k, m]), "max_time_s": float(rec.t[k]),
+                            "max_station": float(s_list[m])})
+            out[f["id"]] = res
     finally:
         sysm.forces, sysm.g = saved_f, saved_g
     return out
@@ -492,10 +619,115 @@ def _creep_summary(sysm, rec) -> list[str]:
     return out
 
 
-def run_model(model: dict, base_dir=None):
+STAGE_KEYS = ("bodies", "joints", "motions", "requests", "measures", "contacts", "energy", "force_elements", "couplers",
+              "actuators")
+
+
+def _run_stages(model, base_dir=None, partial_on_error=False):
+    """多段仿真脚本（ADR-0220，对标 Adams 仿真脚本）：按 analysis.stages 依次算，每段接着上一段的状态；结果按时间接起来"""
+    import copy
+
+    from analysis.mbd.study import StudyError, _pointer_set
+
+    an = model["analysis"]
+    stages = an["stages"]
+    cur = copy.deepcopy(model)
+    off, t, state, data, msgs, spans = set(), 0.0, None, None, [], []
+    base = {k: v for k, v in an.items() if k not in ("type", "stages", "end_time_s", "output_steps")}
+    total = float(max((st.get("end_time_s", 0.0) for st in stages), default=1.0)) or 1.0
+    for k, st in enumerate(stages):
+        for item in st.get("set") or []:
+            try:
+                _pointer_set(cur, item["path"], float(item["value"]))
+            except (StudyError, KeyError, IndexError, ValueError, TypeError) as exc:
+                raise M.ModelError(f"第 {k + 1} 段：改不了 {item['path']}（{exc}）") from None
+        ids = {m_["id"] for m_ in cur.get("motions") or []}
+        bad = [x for x in st.get("deactivate") or [] if x not in ids]
+        if bad:
+            raise M.ModelError(f"第 {k + 1} 段：要停用的驱动不存在：{'、'.join(bad)}")
+        off |= set(st.get("deactivate") or [])
+        m = copy.deepcopy(cur)
+        m["motions"] = [x for x in m.get("motions") or [] if x["id"] not in off]
+        typ = st["type"]
+        if typ != "static":
+            end = float(st["end_time_s"])
+            if end <= t:
+                raise M.ModelError(f"第 {k + 1} 段：结束时刻 {end:g} s 要比上一段（{t:g} s）晚")
+            n = int(st.get("output_steps") or max(1, round(int(an.get("output_steps", 100)) * (end - t) / total)))
+            m["analysis"] = {**base, "type": typ, "end_time_s": end - t, "output_steps": n}
+        else:
+            m["analysis"] = {**base, "type": "static"}
+        try:
+            d, ms = run_model(m, base_dir, partial_on_error, _start=state if state is not None else (None, None, 0.0))
+        except S.SolveError as exc:
+            raise _more(exc, f"（多段脚本第 {k + 1} 段，{typ}，从 t = {t:g} s 起）") from None
+        fin = d.pop("_final", None)
+        i0 = 0 if data is None else len(data["times_s"])
+        data = d if data is None else _join(data, d)
+        spans.append({"stage": k + 1, "type": typ, "t_start_s": t, "t_end_s": float(data["times_s"][-1]),
+                      "first_point": i0, "points": len(data["times_s"]) - i0,
+                      "deactivated": sorted(off), "set": st.get("set") or []})
+        msgs += [f"第 {k + 1} 段（{typ}）：{x}" for x in ms]
+        if fin is None:
+            break
+        q, qd, t = fin
+        state = (q, qd, t)
+        if d.get("problems") or (d.get("verification") and any(v.get("key") == "completed" for v in d["verification"])):
+            msgs.append(f"第 {k + 1} 段没算完，后面的段不算了")
+            break
+    data["analysis"] = "stages"
+    data["stages"] = spans
+    msgs.insert(0, "多段仿真脚本（ADR-0220）：{} 段，{}".format(len(spans), "；".join(
+        f"{sp['stage']} {sp['type']} {sp['t_start_s']:g}–{sp['t_end_s']:g} s" for sp in spans)))
+    return data, msgs
+
+
+def _join(a, b):
+    """前段结果 a 接上后段 b：时间序列接起来（b 的第一个点与 a 的最后一点同一时刻，去掉）；后段没有的（停用的驱动）补 NaN"""
+    na, nb = len(a["times_s"]), len(b["times_s"])
+    skip = 1 if nb and na and abs(b["times_s"][0] - a["times_s"][-1]) < 1e-12 else 0
+    out = dict(a)
+    out["times_s"] = list(a["times_s"]) + list(b["times_s"][skip:])
+    for key in STAGE_KEYS:
+        if key in a or key in b:
+            out[key] = _join_node(a.get(key), b.get(key), na, nb, skip)
+    out["verification"] = list(a.get("verification") or []) + [
+        {**v, "name": f"{v['name']}（后段）"} for v in b.get("verification") or []]
+    for k in ("problems", "solver"):
+        if b.get(k):
+            out[k] = b[k]
+    return out
+
+
+def _nan_like(x):
+    if isinstance(x, list):
+        return [_nan_like(v) for v in x]
+    return float("nan")
+
+
+def _join_node(a, b, na, nb, skip):
+    if isinstance(a, dict) or isinstance(b, dict):
+        a, b = a or {}, b or {}
+        return {k: _join_node(a.get(k), b.get(k), na, nb, skip) for k in list(a) + [k for k in b if k not in a]}
+    if isinstance(a, list) and len(a) == na and na:
+        if isinstance(b, list) and len(b) == nb:
+            return list(a) + list(b[skip:])
+        return list(a) + [_nan_like(a[-1])] * (nb - skip)
+    if a is None and isinstance(b, list) and len(b) == nb and nb:
+        return [_nan_like(b[0])] * na + list(b[skip:])
+    return a if a is not None else b
+
+
+def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
+    """partial_on_error（0.7.6 第十节 2.6）：动力学中途失败时不抛异常，已算好的部分照常出结果，
+    data["problems"] 写明出错时刻和涉及的运动副（界面用它在模型上指出、动画停到出错时刻）。
+    _start = (q, qd, t)：多段脚本（ADR-0220）里接着上一段的状态算，end_time_s 是这一段的时长；结果里带 _final"""
+    if model["analysis"]["type"] == "stages":
+        return _run_stages(model, base_dir, partial_on_error)
     sysm = M.build(model, base_dir)
     an = model["analysis"]
     typ = an["type"]
+    q_s, qd_s, t_s = _start if _start is not None else (None, None, 0.0)
     steps = int(an.get("output_steps", 100))
     t_end = float(an.get("end_time_s", 1.0))
     from analysis.mbd.dae import advise
@@ -550,10 +782,10 @@ def run_model(model: dict, base_dir=None):
                              max_step=an.get("max_step_s"), **kw)
     hint = _axis_hint(model)
     try:
-        S.check_structure(sysm, sysm.q0(), 0.0)          # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
+        S.check_structure(sysm, sysm.q0() if q_s is None else q_s, t_s)   # 问渠 CAD 0.3.6 细则 C3：锁死在分析入口报出来
     except S.SolveError as exc:
         if hint:
-            raise S.SolveError(f"{exc}。{hint}") from None
+            raise _more(exc, hint) from None
         raise
     messages = ([hint] if hint else []) + adv_msgs + list(getattr(sysm, "build_notes", []))
     messages += _thread_notes(sysm)
@@ -562,22 +794,27 @@ def run_model(model: dict, base_dir=None):
     messages += samp_msgs
     if typ == "kinematic":
         try:
+            if t_s > 0:
+                raise M.ModelError("多段脚本里运动学段只能放在第一段（ADR-0220）：运动学从 t = 0 的装配位置按驱动函数算")
             rec, info = S.kinematic(sysm, t_end, steps, branch=an.get("dead_point", "continue"))   # ADR-0130
         except S.SolveError as exc:
             if hint:
-                raise S.SolveError(f"{exc}。{hint}") from None
+                raise _more(exc, hint) from None
             raise
     elif typ == "static":
-        rec, info = S.static(sysm, load_steps=int(an.get("load_steps", 1)))
+        rec, info = S.static(sysm, t=t_s, q=q_s, load_steps=int(an.get("load_steps", 1)))
         stab = _stability(sysm, rec.q[-1], rec.t[-1])
     elif typ == "dynamic":
         try:
-            rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol)
+            rec, info = dyn(sysm, t_end, steps, method=method, rtol=rtol, atol=atol, q=q_s, qd=qd_s, t0=t_s)
         except S.SolveError as exc:
-            div = samp_div
-            if div:
-                raise S.SolveError(f"{exc}。{div[0]}") from None
-            raise
+            if partial_on_error and exc.partial is not None:
+                rec, info = exc.partial
+            else:
+                div = samp_div
+                if div:
+                    raise _more(exc, div[0]) from None
+                raise
     elif typ in ("linear", "static_then_linear"):
         return _run_linear(model, sysm, typ)
     else:  # static_then_dynamic
@@ -674,11 +911,20 @@ def run_model(model: dict, base_dir=None):
                 joints[jid]["indeterminate"] = dirs
             messages += _indeterminate_txt(sysm, ind, info.get("redundant", []))
     fe = _force_elements(sysm, rec)
+    beams = _beam_results(sysm, rec)
+    for bid, b in beams.items():
+        if "max_stress_mpa" in b:
+            messages.append("梁 {} 最大正应力 {:.4g} MPa（t = {:.4g} s，离端点 i {:.4g} mm）".format(
+                bid, b["max_stress_mpa"], b["max_time_s"], b["max_station"] * b["length_mm"]))
     rigid_pairs = {frozenset((j["i"], j["j"])) for j in sysm.joints.values()}
-    both = [f["id"] for kind, f in sysm.forces if kind in ("bushing", "beam") and frozenset((f["i"], f["j"])) in rigid_pairs]
+    both = [f["id"] for kind, f in sysm.forces if kind in ("bushing", "beam", "field") and frozenset((f["i"], f["j"])) in rigid_pairs]
     if both:
         messages.append("衬套 / 梁 {} 与刚性运动副连在同样两个构件之间：刚性副方向上的载荷几乎全被刚性副吸走，衬套力很小；"
                         "要分配载荷就把这里的刚性副也写成衬套".format("、".join(both)))
+    asym = [f["id"] for kind, f in sysm.forces if kind == "field" and f["asym"]]
+    if asym:
+        messages.append("场力 {} 的刚度矩阵不对称：力会做功，能量不守恒（ADR-0221）；"
+                        "除非有意（例如有限元缩减出的非保守连接），一般应写成对称".format("、".join(asym)))
     flex = bodies.pop("_flex")
     act = bodies.pop("_act", {})
     resid = max(rec.resid) if rec.resid else 0.0
@@ -732,7 +978,7 @@ def run_model(model: dict, base_dir=None):
     data = {"model": model["name"], "analysis": typ, "dof": info["dof"], "redundant_constraints": info.get("redundant", []),
             "times_s": rec.t, "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs, "measures": meas,
             "contacts": cont, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm),
-            "force_elements": fe, "self_stress": stress or [],
+            "force_elements": fe, "beams": beams, "self_stress": stress or [],
             "verification": verification,
             "solver": {k: info[k] for k in ("rhs", "segments", "repartitions", "steps", "rejected", "jacobians", "newton",
                                                        "newton_fail", "error_fail", "h_min", "h_max", "max_step_s")
@@ -748,7 +994,36 @@ def run_model(model: dict, base_dir=None):
             messages.append("静平衡不稳定：平衡位置有 {} 个特征值实部为正（最大 {:.3g} 1/s），一碰就会离开；"
                             "这是结论，不是计算错误。要找稳定平衡可换初始位置，或用 static_then_dynamic 加扰动和阻尼".format(
                                 stab["value"], stab["max_real"]))
+    probs = _problems(info, typ)
+    if probs:
+        data["problems"] = probs
+    if _start is not None and rec.q:
+        data["_final"] = (np.asarray(rec.q[-1]), np.asarray(rec.qd[-1]) if typ != "static" else None, float(rec.t[-1]))
     return data, messages
+
+
+def _more(exc, text):
+    """在错误信息后面补一句说明，涉及的运动副、时刻和已算好的部分照带（0.7.6 第十节 2.6）"""
+    w = getattr(exc, "where", None) or {}
+    err = S.SolveError(f"{exc}。{text}", joints=w.get("joints") or (), bodies=w.get("bodies") or (), t_s=w.get("t_s"))
+    err.partial = getattr(exc, "partial", None)
+    return err
+
+
+def _problems(info, typ) -> list[dict]:
+    """在模型上能指出来的问题（0.7.6 第十节 2.6，对标 Adams 2.6）：中途失败（时刻、涉及的运动副）、经过死点。
+    每条 {"level", "text", "joints", "bodies", "t_s"}，界面列出、点一条选中运动副并把动画停到这一时刻"""
+    out = []
+    st = info.get("stopped") or {}
+    if st.get("failed"):
+        w = st.get("where") or {}
+        out.append({"level": "error", "text": st["message"], "joints": list(w.get("joints") or []),
+                    "bodies": list(w.get("bodies") or []), "t_s": float(w.get("t_s", st["t_s"]) or st["t_s"])})
+    if typ == "kinematic":
+        for dp in info.get("dead_points") or []:
+            out.append({"level": "warning", "text": f"经过死点：{_dead_txt(dp)}",
+                        "joints": list(dp.get("joints") or []), "bodies": [], "t_s": float(dp["t_s"])})
+    return out
 
 
 SPIN_RATIO = 0.3     # 转速 / 第一阶弯曲频率超过它，几何刚化（离心刚化）不能忽略

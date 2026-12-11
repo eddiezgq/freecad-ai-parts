@@ -764,7 +764,8 @@ class System:
                 if b < 0:
                     continue
                 A = A_of(self.rp(q, b)[1])
-                Fw = A @ vec if f["frame"] == "body" else vec
+                ref = f.get("ref", b if f["frame"] == "body" else -1)
+                Fw = (A if ref == b else A_of(self.rp(q, ref)[1])) @ vec if ref >= 0 else vec
                 F[b] += Fw
                 N[b] += _cross(A @ f["s"], Fw)
             elif kind == "torque":
@@ -772,7 +773,8 @@ class System:
                 b = f["body"]
                 if b < 0:
                     continue
-                N[b] += A_of(self.rp(q, b)[1]) @ vec if f["frame"] == "body" else vec
+                ref = f.get("ref", b if f["frame"] == "body" else -1)
+                N[b] += A_of(self.rp(q, ref)[1]) @ vec if ref >= 0 else vec
             elif kind == "spring":
                 pi_, vi_ = self._pv(q, qd, f["i"], f["s_i"])
                 pj_, vj_ = self._pv(q, qd, f["j"], f["s_j"])
@@ -812,7 +814,7 @@ class System:
                 self._add(F, N, q, f["i"], None, T=-Tq * h)
             elif kind == "nlbeam":
                 continue                                    # 循环后成批算（ADR-0101 F2）
-            elif kind in ("bushing", "beam"):
+            elif kind in ("bushing", "beam", "field"):
                 i, j = f["i"], f["j"]
                 Ai = np.eye(3) if i < 0 else A_of(self.rp(q, i)[1])
                 Pi, Vi = self._pv(q, qd, i, f["s_i"])
@@ -828,6 +830,10 @@ class System:
                 if kind == "bushing":
                     fl = -f["K"] * d - f["C"] * dd + f["F0"]
                     tl = -f["Kr"] * th - f["Cr"] * wr + f["T0"]
+                elif kind == "field":
+                    # ADR-0221：g = −K(x − x₀) − C·ẋ + 预载，x = [d, θ]（i 构件系）
+                    g6 = -f["K6"] @ (np.r_[d, th] - f["x0"]) - f["C6"] @ np.r_[dd, wr] + f["pre"]
+                    fl, tl = g6[:3], g6[3:]
                 else:
                     Bm = f["Bm"]
                     x = np.r_[Bm.T @ d, Bm.T @ th]

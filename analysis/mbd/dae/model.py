@@ -297,14 +297,23 @@ def build(model: dict, base_dir=None) -> System:
             raise ModelError(f"力元 id 重复：{fid}")
         fids.add(fid)
         try:
+            ref = None
+            if f["type"] in ("force", "torque"):
+                # ADR-0204：分量方向跟着谁转——ref_body（任意构件或地面）；没写时 frame: body 跟受力构件，否则跟地面
+                if "ref_body" in f:
+                    ref = body(f["ref_body"], fid)
+                elif f.get("frame") == "body":
+                    ref = body(f["body"], fid)
+                else:
+                    ref = -1
             if f["type"] == "force":
                 b = body(f["body"], fid)
                 sysm.forces.append(("force", {"id": fid, "body": b, "s": local(b, _v(f["point_mm"], fid) * MM),
-                                              "frame": f.get("frame", "ground"),
+                                              "frame": f.get("frame", "ground"), "ref": ref,
                                               "fn": [fn_of(f.get(k, 0.0), 1.0, mnames, splines) for k in ("fx_n", "fy_n", "fz_n")]}))
             elif f["type"] == "torque":
                 b = body(f["body"], fid)
-                sysm.forces.append(("torque", {"id": fid, "body": b, "frame": f.get("frame", "ground"),
+                sysm.forces.append(("torque", {"id": fid, "body": b, "frame": f.get("frame", "ground"), "ref": ref,
                                                "fn": [fn_of(f.get(k, 0.0), 1.0, mnames, splines) for k in ("tx_n_m", "ty_n_m", "tz_n_m")]}))
             elif f["type"] == "rotational_spring_damper":
                 i, j = body(f["body_i"], fid), body(f["body_j"], fid)
@@ -324,6 +333,8 @@ def build(model: dict, base_dir=None) -> System:
                                                 "C": arr("damping_n_s_per_mm", 1 / MM), "Kr": arr("rot_stiffness_n_m_per_deg", 1 / DEG),
                                                 "Cr": arr("rot_damping_n_m_s_per_deg", 1 / DEG), "F0": arr("preload_n", 1.0),
                                                 "T0": arr("preload_n_m", 1.0)}))
+            elif f["type"] == "field":
+                sysm.forces.append(("field", _field(f, body(f["body_i"], fid), body(f["body_j"], fid), local)))
             elif f["type"] == "actuator":
                 if f["joint"] not in sysm.joints:
                     raise ModelError(f"执行器 {fid}：没有运动副 {f['joint']}")
@@ -414,6 +425,24 @@ def _check_flex_use(sysm):
             raise ModelError(f"测量量 {m['id']} 涉及柔性构件：D6a 还不支持（ADR-0097 补充十三）")
 
 
+def _field(f, i, j, local):
+    """场力（ADR-0221）：6×6 刚度、阻尼换成国际单位（列：m、rad；行：N、N·m），零力位置、预载"""
+    col = np.r_[np.full(3, 1 / MM), np.full(3, 1 / DEG)]
+
+    def mat(key):
+        m = np.asarray(f.get(key, np.zeros((6, 6))), float)
+        if m.shape != (6, 6):
+            raise ModelError(f"场力 {f['id']} 的 {key} 要 6×6")
+        return m * col[None, :]
+
+    P = _v(f["point_mm"], f["id"]) * MM
+    K = mat("stiffness_matrix")
+    return {"id": f["id"], "i": i, "j": j, "s_i": local(i, P), "s_j": local(j, P), "d0": np.zeros(3),
+            "K6": K, "C6": mat("damping_matrix"), "pre": np.asarray(f.get("preload", np.zeros(6)), float),
+            "x0": np.asarray(f.get("reference", np.zeros(6)), float) / col,
+            "asym": bool(not np.allclose(K, K.T, rtol=1e-9, atol=1e-9 * max(1.0, float(np.abs(K).max()))))}
+
+
 def _beam(f, i, j, local):
     """直梁的 6×6 刚度（梁坐标系：x 沿梁，y、z 截面主轴；j 端相对 i 端），欧拉–伯努利 + 可选剪切变形（Timoshenko 修正）"""
     Pi, Pj = _v(f["point_i_mm"], f["id"]) * MM, _v(f["point_j_mm"], f["id"]) * MM
@@ -442,7 +471,8 @@ def _beam(f, i, j, local):
     K[2, 4] = K[4, 2] = 6 * E * Iy / (L ** 2 * (1 + pz))
     K[4, 4] = (4 + pz) * E * Iy / (L * (1 + pz))
     return {"id": f["id"], "i": i, "j": j, "s_i": local(i, Pi), "s_j": local(j, Pj), "d0": Pj - Pi,
-            "Bm": np.column_stack([x, y, z]), "K6": K, "cr": float(f.get("damping_ratio", 0.0))}
+            "Bm": np.column_stack([x, y, z]), "K6": K, "cr": float(f.get("damping_ratio", 0.0)),
+            "A": A, "Iy": Iy, "Iz": Iz, "section": f.get("section")}
 
 
 def _gear(f, sysm):
@@ -640,7 +670,7 @@ def _node(bodies, b, P, where):
 
 
 def _couplers(model, sysm: System, coord) -> None:
-    """传动比约束（ADR-0144）：Δq_j = ratio·Δq_i，转动按 °、移动按 mm（内部换成 rad、m）"""
+    """传动比约束（ADR-0144）：Δq_j = ratio·Δq_i（+ ratio_k·Δq_k，行星轮系，ADR-0208），转动按 °、移动按 mm（内部换成 rad、m）"""
     sysm.couplers = {}
     unit = {"rotation": DEG, "translation": MM}
     for cp in model.get("couplers") or []:
@@ -648,7 +678,11 @@ def _couplers(model, sysm: System, coord) -> None:
         if cid in sysm.joints or cid in sysm.couplers:
             raise ModelError(f"传动比约束 id 重复：{cid}")
         ends, dofs = [], []
-        for side in ("i", "j"):
+        if ("joint_k" in cp) != ("ratio_k" in cp):
+            raise ModelError(f"传动比约束 {cid}：joint_k 和 ratio_k 要一起写（ADR-0208）")
+        if "joint_k" in cp and ("efficiency" in cp or "efficiency_back" in cp):
+            raise ModelError(f"传动比约束 {cid}：有第三项 joint_k 时不能写效率（行星轮系的损耗还没定，ADR-0208）")
+        for side in ("i", "j", "k") if "joint_k" in cp else ("i", "j"):
             jid = cp[f"joint_{side}"]
             info = sysm.joints.get(jid)
             if info is None:
@@ -663,15 +697,19 @@ def _couplers(model, sysm: System, coord) -> None:
                         "rot" if dof == "rotation" else "trans", info["node_i"], info["node_j"])
             ends.append((crd, unit[dof]))
             dofs.append(dof)
-        (ci, ui), (cj, uj) = ends
+        (ci, ui), (cj, uj) = ends[:2]
         r = float(cp["ratio"]) * uj / ui
-        row = Row("couple", -1, -1, joint=cid, label=f"{cid} 传动比", parts=((1.0, cj), (-r, ci)))
+        parts = ((1.0, cj), (-r, ci))
+        if len(ends) == 3:
+            ck, uk = ends[2]
+            parts += ((-float(cp["ratio_k"]) * uj / uk, ck),)
+        row = Row("couple", -1, -1, joint=cid, label=f"{cid} 传动比", parts=parts)
         sysm.rows.append(row)
         eta_f, eta_b = cp.get("efficiency"), cp.get("efficiency_back")
         if eta_b is not None and eta_f is None:
             raise ModelError(f"传动比约束 {cid}：写了反驱效率 efficiency_back，也要写正驱效率 efficiency（ADR-0160）")
         c = {"row": len(sysm.rows) - 1, "ratio": r, "efficiency": eta_f,
-             "efficiency_back": eta_f if eta_b is None else float(eta_b), "joint_i": cp["joint_i"], "joint_j": cp["joint_j"]}
+             "efficiency_back": eta_f if eta_b is None else float(eta_b), "joint_i": cp["joint_i"], "joint_j": cp["joint_j"], "joint_k": cp.get("joint_k")}
         if eta_f is not None:
             # ADR-0160：效率损失按跟着约束反力走的摩擦，正驱加在 joint_j、反驱加在 joint_i；pside 是沿该侧相对坐标加摩擦用的运动副描述
             for side, dof in (("i", dofs[0]), ("j", dofs[1])):

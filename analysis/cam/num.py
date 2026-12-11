@@ -20,7 +20,7 @@ import math
 import re
 
 # 手册 §5.1.1（G）、§5.1.2（M）里有、问渠CAM 会写的代码：代码 → 章节
-CODES_G = {"0": "5.6", "1": "5.7.1", "17": "5.4", "18": "5.4", "38": "5.13.2", "40": "5.11.4", "52": "5.16", "54": "5.16",
+CODES_G = {"0": "5.6", "1": "5.7.1", "17": "5.4", "18": "5.4", "38": "5.13.2", "40": "5.11.4", "41": "5.11.4", "42": "5.11.4", "52": "5.16", "54": "5.16",
            "71": "5.1.1", "77": "5.15.1", "80": "5.12.2", "84": "5.12.7", "90": "5.3", "92": "5.5.4", "94": "5.10", "95": "5.10", "96": "5.5.3",
            "97": "5.5.2"}
 CODES_G_LATHE = {"20": "5.18.1", "21": "5.18.3", "22": "5.18.4", "19": "5.4"}   # 车床 C 轴坐标（ADR-0128）；C 分度 + Y 轴铣（ADR-0132）
@@ -321,6 +321,11 @@ def to_num(text: str, lathe: bool) -> str:
                     raise NumError(f"NUM 的长度补偿随 D{tool} 生效，换刀后第一次 Z 移动要是 G43 … H{tool:02d}：{body}")
                 body = " ".join(t for t in tok if t not in ("G43", hs[0]))
                 want_h = False
+            mc = re.search(r"\b(G4[12]) D(\d+)\b", body)
+            if mc:                                              # 磨损模式刀补（ADR-0224）：D 随 T 选好（§5.11.3），G41 段不再写 D
+                if int(mc.group(2)) != tool:
+                    raise NumError(f"NUM 的刀补号随 T{tool} D{tool} 选好，G41 / G42 的 D 号要等于刀号：{body}")
+                body = body.replace(mc.group(0), mc.group(1))
         z = _word(body, "Z")
         if z is not None:
             z_now = z
@@ -408,7 +413,7 @@ def to_fanuc(text: str, lathe: bool) -> str:
     """回读前：NUM 写法 → FANUC 写法（to_num 的逆）"""
     text = from_subroutines(text)
     lines = text.rstrip("\n").split("\n")
-    out, i, gline_done, want_h, limit = [], 0, False, None, None
+    out, i, gline_done, want_h, limit, cur_tool = [], 0, False, None, None, 0
     st, trafo = {}, None
     while i < len(lines):
         pre, body, tail = _split(lines[i])
@@ -508,7 +513,7 @@ def to_fanuc(text: str, lathe: bool) -> str:
             if mt:
                 if mt.group(1) != mt.group(2):
                     raise NumError(f"NUM 铣床的刀补号要等于刀号才换得回 FANUC 的 H：{body}")
-                want_h = int(mt.group(1))
+                want_h = cur_tool = int(mt.group(1))
                 body = f"T{want_h} M06"
             elif want_h is not None and _word(body, "Z") is not None:
                 tok = body.split()
@@ -518,6 +523,8 @@ def to_fanuc(text: str, lathe: bool) -> str:
                 want_h = None
         if re.search(r"\bG(2[0-2]|38|52|71|84|92)\b|\bG96 X|\bD\d|\bK\d", body):
             raise NumError(f"NUM 程序这一行换不回 FANUC 写法：{body}")
+        if not lathe:                                   # 磨损模式刀补（ADR-0224）：补回 FANUC 的 D 号（= 刀号）
+            body = re.sub(r"\b(G4[12])\b", rf"\1 D{cur_tool:02d}", body)
         if lathe:
             _pos(body, st)
         out.append(pre + body + tail)

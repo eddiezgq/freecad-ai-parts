@@ -42,6 +42,9 @@ DEFAULTS["fagor"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "perce
 DEFAULTS["num"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "percent": False, "end": "M02"},
                    "cycles": {"drill": False, "turn": False}, "arcs": {"enabled": False, "fit_tol_mm": 0.002}}
 DEFAULTS["hnc"] = DEFAULTS["fanuc"]
+# 大隈 OSP 加工中心（ADR-0214）：按 FANUC 写好再换成大隈写法；钻孔循环、子程序不写；不写 %
+DEFAULTS["okuma"] = {**DEFAULTS["fanuc"], "program": {"number_digits": 4, "percent": False, "end": "M30"},
+                     "cycles": {"drill": False, "turn": False}}
 
 
 class PostConfigError(ValueError):
@@ -61,9 +64,19 @@ def check(cfg: dict, where: str = "") -> dict:
         raise PostConfigError(f"{where + '：' if where else ''}后处理配置不符合 cam-post/1：" +
                               "；".join(f"{'/'.join(map(str, e.absolute_path)) or '（顶层）'}：{e.message}" for e in errs[:5]))
     fam = cfg["family"]
-    if fam == "okuma":                         # ADR-0124：家族的基本写法要按厂商官方编程手册做（ADR-0106 E3 工业级标准）
-        raise PostConfigError(f"{where + '：' if where else ''}{fam} 家族的基本写法要按厂商官方编程手册做，手册还没到，还不能用（ADR-0106 E3）")
     dl = cfg.get("dialect") or {}
+    if fam == "okuma":                         # ADR-0214 第 4 条、ADR-0216 第 4 条：加工中心（OSP-P200M）、车床（OSP-P200L）两本手册，不混
+        w = where + "：" if where else ""
+        if cfg["kinds"] not in (["mill"], ["lathe"]):
+            raise PostConfigError(f"{w}大隈加工中心（OSP-P200M）、车床（OSP-P200L）是两本手册、两套写法（ADR-0214、ADR-0216），kinds 只能单写 mill 或 lathe")
+        if cfg["kinds"] == ["lathe"] and (cfg.get("cycles") or {}).get("turn"):
+            raise PostConfigError(f"{w}大隈车床的 G71 / G76 是螺纹复合循环 / 自动倒圆，LAP 复合循环还没按手册做，请关掉 cycles.turn（ADR-0216）")
+        if dl:
+            raise PostConfigError(f"{w}大隈的写法已按编程手册固定（ADR-0214），不收 dialect")
+        if (cfg.get("cycles") or {}).get("drill") or cfg.get("subprograms"):
+            raise PostConfigError(f"{w}大隈的钻孔固定循环、子程序还没按手册做，请关掉 cycles.drill、subprograms（ADR-0214）")
+        if cfg.get("twin") or cfg.get("channels") or cfg.get("millturn"):
+            raise PostConfigError(f"{w}大隈的双主轴、多通道、车铣还没做（ADR-0214）")
     if fam in ("fagor", "num") and (cfg.get("arcs") or {}).get("enabled"):     # ADR-0180：这两家的圆弧写法还没做
         raise PostConfigError(f"{where + '：' if where else ''}{'发格' if fam == 'fagor' else 'NUM'} 的圆弧写法还没做（ADR-0180），请关掉 arcs")
     if fam == "fagor":                         # ADR-0126 第 4 条
@@ -89,13 +102,18 @@ def check(cfg: dict, where: str = "") -> dict:
     if dl.get("turn_cycles") == "one_block":
         raise PostConfigError(f"{where + '：' if where else ''}复合循环的单段写法还没按官方手册做，请写 two_block 或 none（ADR-0124）")
     for key, v in dl.items():
-        if key in ("sources", "turn_cycles", "codes", "inverse_time"):
+        if key in ("sources", "turn_cycles", "codes", "inverse_time", "g_rename"):
             continue
         allowed = set(_TAP_PH) if key == "tap" else set(_PH)       # 攻丝模板的占位符另一套（ADR-0143）
         for t in (v if isinstance(v, list) else [v]):
             bad = set(re.findall(r"\{([a-z]+)\}", t)) - allowed
             if bad:
                 raise PostConfigError(f"{where + '：' if where else ''}dialect.{key} 里有不认识的占位符 {', '.join(sorted(bad))}")
+    if dl.get("g_rename"):                     # 整码改名（ADR-0213）：回读要能一一换回
+        keys = {_code_norm(k) for k in dl["g_rename"]}
+        vals = [_code_norm(v) for v in dl["g_rename"].values()]
+        if len(set(vals)) != len(vals) or keys & set(vals) or len(keys) != len(dl["g_rename"]):
+            raise PostConfigError(f"{where + '：' if where else ''}dialect.g_rename 要一一对应：一个号只换成一个号、换成的号不能又是要换的号（ADR-0213）")
     if dl.get("rtcp") and ("{h}" not in dl["rtcp"][0] or "{" in dl["rtcp"][1]):
         raise PostConfigError(f"{where + '：' if where else ''}dialect.rtcp 开的那行要带刀具长度补偿号 {{h}}，关的那行不带占位符（ADR-0154）")
     if dl:
@@ -339,6 +357,26 @@ def _split_n(line: str):
     return (m.group(1), m.group(2)) if m else ("", line)
 
 
+_GWORD = re.compile(r"(?<![A-Za-z0-9.])G(\d+(?:\.\d)?)(?![\d.])")
+
+
+def rename_g(lines: list, table: dict, where: str = "") -> list:
+    """整码改名（ADR-0213）：每行括号注释以外的独立 G 字按表换号（{"21": "71"}：G21 → G71，G210、G21.1 不动）；
+    换之前程序里不能已经有要换成的号，否则回读分不清，不出"""
+    tbl = {_code_norm(k): v for k, v in table.items()}
+    targets = {_code_norm(v) for v in table.values()}
+    out = []
+    for ln in lines:
+        parts = re.split(r"(\([^)]*\))", ln)
+        for k in range(0, len(parts), 2):          # 偶数段是括号外
+            for m in _GWORD.finditer(parts[k]):
+                if _code_norm(m.group(1)) in targets:
+                    raise PostConfigError(f"{where}程序里已经有 G{m.group(1)}，再把别的代码换成它回读就分不清了（dialect.g_rename，ADR-0213）")
+            parts[k] = _GWORD.sub(lambda m: "G" + tbl.get(_code_norm(m.group(1)), m.group(1)), parts[k])
+        out.append("".join(parts))
+    return out
+
+
 def apply_dialect(lines: list, cfg: dict, lathe: bool) -> list:
     """写好的 FANUC 写法逐行换成这家的写法（换刀、限速、车铣插补开关）"""
     from analysis.cam.post import num
@@ -414,11 +452,30 @@ def _undo_tap(lines: list, tpl: list) -> list:
     return out
 
 
+def undo_g76_mm(lines: list[str]) -> list[str]:
+    out = []
+    for ln in lines:
+        m1 = re.match(r"^(\s*(?:N\d+\s+)?)G76 P(\d{6}) R0\.0(\s*\(#L\d+\))?\s*$", ln)
+        m2 = re.match(rf"^(\s*(?:N\d+\s+)?G76 X{_NUM} Z{_NUM}(?: R{_NUM})?) P({_NUM}) Q({_NUM})( F{_NUM}(?:\s*\(#L\d+\))?)\s*$", ln)
+        if m1:
+            ln = f"{m1.group(1)}G76 P{m1.group(2)} Q1 R0{m1.group(3) or ''}"
+        elif m2:
+            ln = f"{m2.group(1)} P{round(float(m2.group(2)) * 1000)} Q{round(float(m2.group(3)) * 1000)}{m2.group(4)}"
+        elif re.search(r"\bG76\b", re.sub(r"\([^)]*\)", "", ln)):
+            raise PostConfigError(f"马扎克 G76 只认问渠写的两段（ADR-0217）：{ln.strip()}")
+        out.append(ln)
+    return out
+
+
 def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
     """回读前：这家的写法换回 FANUC 写法（apply_dialect 的逆）"""
     from analysis.cam.post import num
 
     dl = cfg.get("dialect") or {}
+    if dl.get("g_rename"):                     # 整码改名先换回（ADR-0213；写的时候最后换）
+        text = "\n".join(rename_g(text.split("\n"), {v: k for k, v in dl["g_rename"].items()}, "回读："))
+    if lathe and dl.get("turn_cycles") == "two_block_g76_mm":     # 马扎克 G76（ADR-0217）换回 FANUC 写法：第一段补 Q1，P、Q 换回微米
+        text = "\n".join(undo_g76_mm(text.split("\n")))
     if dl.get("tap") and not lathe:            # 整段攻丝模板（ADR-0143）先换回 FANUC 三行
         text = "\n".join(_undo_tap(text.split("\n"), dl["tap"]))
     rules = _rules(dl, lathe)
@@ -513,6 +570,9 @@ def finish(text: str, cfg: dict, lathe: bool, number: int) -> str:
     # 顺序号
     if cfg["sequence"]["enabled"]:
         body = _sequence(body, cfg, fam)
+    gr = (cfg.get("dialect") or {}).get("g_rename")
+    if gr and fam in ISO:                      # 整码改名（ADR-0213）：程序头、正文一起，最后换
+        head, body = rename_g(head, gr, f"{cfg['name']}："), rename_g(body, gr, f"{cfg['name']}：")
     if fam in ISO and cfg["program"]["percent"]:
         head = ["%"] + head
         body = body + ["%"]

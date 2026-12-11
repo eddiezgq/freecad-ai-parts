@@ -60,7 +60,12 @@ def test_builtin_id_refused(posts):
 
 
 def test_trial_names_refusal_reason(posts):
-    res = posttrial.trial("knd-fi-mill")
+    """车间配置删掉攻丝写法与 G84（手册代码表里没有）：试出不出、点名 G84（内置配置 12-09 起都能出攻丝，样本改用车间配置）"""
+    c = postcfg.copy_post("knd-fi-mill", "shop-knd-notap", "车间凯恩帝（不攻丝）")
+    del c["dialect"]["tap"]
+    c["dialect"]["codes"]["g"] = [g for g in c["dialect"]["codes"]["g"] if g != "84"]
+    postcfg.save_post(c)
+    res = posttrial.trial("shop-knd-notap")
     assert res[0]["ok"] is False and any("G84" in x for x in res[0]["reasons"])
     assert "不出" in posttrial.trial_text(res)
 

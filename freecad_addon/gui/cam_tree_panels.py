@@ -452,11 +452,15 @@ class OpPanel:
             af.addRow(T("底面余量 mm（0 = 不留）"), self.allow_z)
             af.addRow("", QtWidgets.QLabel(T("每层切深在“切削参数”页；留了余量要再加一道精铣")))
             self.tabs.addTab(a, T("余量与分层"))
+        self.wear = QtWidgets.QCheckBox(T("磨损模式刀补（G41 / G42 开、G40 关；机床 D 号几何半径填 0、只放磨损）"))
+        self.wear.setChecked(bool(getattr(op, "WearComp", False)))
         if not turn and op.OpKind in CO.MILL_FC_KINDS:
             h = QtWidgets.QWidget()
             hf = QtWidgets.QFormLayout(h)
             hf.addRow(T("安全高度：毛坯顶面以上 mm（0 = FreeCAD 缺省）"), self.clear)
             hf.addRow(T("快移高度：毛坯顶面以上 mm（0 = FreeCAD 缺省）"), self.retract)
+            if op.OpKind == "profile":                   # 外轮廓（ADR-0225）
+                hf.addRow("", self.wear)
             self.tabs.addTab(h, T("高度与进退刀"))
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
@@ -538,6 +542,10 @@ class OpPanel:
             op.Proxy.setup(op)
         op.AllowRadial, op.AllowAxial = self.allow_r.value(), self.allow_z.value()
         op.Clearance, op.Retract = self.clear.value(), self.retract.value()
+        if op.OpKind == "profile":
+            if not hasattr(op, "WearComp"):           # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            op.WearComp = self.wear.isChecked()
         if op.Status == "已确认":
             op.Status = "草稿"                      # 改了就要重新确认
 
@@ -609,7 +617,8 @@ class TiltSetupCommand:
     """3+2 倾斜面（ADR-0106 C2a）：在三维视图里点零件上的一个平面 → 铣削作业加一个倾斜面装夹，以后在这个装夹里加工序"""
 
     def GetResources(self):
-        return {"MenuText": T("新建倾斜面装夹"), "ToolTip": T("点零件上的一个平面：建一个倾斜面装夹（3+2 定位），这个装夹里的工序在这个平面上加工")}
+        return {"MenuText": T("新建倾斜面装夹"),
+                "ToolTip": T("点零件上的一个平面或一个孔的内壁：建一个倾斜面装夹（3+2 定位），这个装夹里的工序在这个平面上 / 沿这个孔的方向加工")}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None
@@ -635,6 +644,41 @@ class TiltSetupCommand:
             return
         FreeCADGui.Selection.clearSelection()
         FreeCADGui.Selection.addSelection(s)
+
+
+class HoleSetupsCommand:
+    """任意方向的孔（ADR-0209）：选中零件 → 不从顶面进刀的孔按进刀方向各建一个倾斜面装夹，加钻孔、沉孔、锪孔口工序"""
+
+    def GetResources(self):
+        return {"MenuText": T("按孔方向建装夹"),
+                "ToolTip": T("侧面、斜面上的孔按进刀方向归组，机床够得着的方向各建一个倾斜面装夹（3+2），加钻孔、沉孔、锪孔口工序")}
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def run(self, obj):
+        """选中的零件 → hole_setups 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业，再按孔方向建装夹")
+        return CO.hole_setups(jobs[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            r = self.run(sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        msg = T("建了 {} 个装夹、{} 道工序").format(len(r["setups"]), len(r["ops"]))
+        if r["notes"]:
+            msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
 
 
 class LiveOpCommand:
@@ -857,7 +901,7 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamJob": JobActionCommand("edit"), "FAP_CamOpRegen": OpCommand("regen"), "FAP_CamOpConfirm": OpCommand("confirm"),
             "FAP_CamOpUp": OpCommand("up"), "FAP_CamOpDown": OpCommand("down"), "FAP_CamOpCopy": OpEditCommand("copy"),
             "FAP_CamOpHide": OpEditCommand("hide"), **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
-            "FAP_CamTiltSetup": TiltSetupCommand(),
+            "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
 

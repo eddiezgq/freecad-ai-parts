@@ -14,7 +14,8 @@ from analysis.mbd import mates as MT
 from assist.i18n import tr as T
 
 ANALYSES = [("kinematic", "运动学（给定驱动，反算驱动力）"), ("dynamic", "动力学"), ("static", "静平衡"),
-            ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化")]
+            ("static_then_dynamic", "先静平衡再动力学"), ("linear", "线性化（模态）"), ("static_then_linear", "先静平衡再线性化"),
+            ("stages", "多段仿真脚本（按步骤表依次算）")]
 DRIVE_KINDS = [("none", "不驱动"), ("speed", "匀速 rpm（转动副）或 mm/s（移动副）"), ("function", "位移函数（° 或 mm，time 为时间 s）"),
                ("velocity", "速度函数（°/s 或 mm/s，积分成位移）"),
                ("acceleration", "加速度函数（°/s² 或 mm/s²，积分两次；初速度在“函数…”里填）"),
@@ -164,14 +165,14 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
     return model, msgs
 
 
-def run(model, base_dir=None):
+def run(model, base_dir=None, partial_on_error=False):
     """计算；问渠多体动力学免费版用到专业版功能（柔性体、接触、控制器、线性化……）时拒绝，说明是哪一项（ADR-0102 第 4 步）。
-    base_dir：模型文件里相对路径（FMU 等）的起点"""
+    base_dir：模型文件里相对路径（FMU 等）的起点；partial_on_error：中途失败时照常给出已算好的部分（0.7.6 第十节 2.6）"""
     from analysis.mbd.dae import run as R
     from assist import mbd_edition
 
     mbd_edition.gate(model)
-    return R.run_model(model, base_dir)
+    return R.run_model(model, base_dir, partial_on_error=partial_on_error)
 
 
 def write_report(model, data, out_dir, client=None, lang=None):
@@ -249,6 +250,21 @@ class Animator:
             fs.apply(k)
         return self.data["times_s"][k]
 
+    def apply_mode(self, shape, s):
+        """模态振型（对标 Adams 2.5 的振型动画，0.7.6 第十一节③）：在工作点（第 0 帧）上叠加 s 倍振型——
+        质心平移 s·translation_mm、绕质心转 s·rotation_deg（小转角，按转动矢量转）。s 来回变就是振型在摆"""
+        for bid, o in self.objs.items():
+            base = self.placement(bid, 0)
+            sh = (shape or {}).get(bid)
+            if not sh:
+                o.Placement = base
+                continue
+            c = App.Vector(*self.data["bodies"][bid]["cm_mm"][0])
+            tr = App.Vector(*sh["translation_mm"]) * s
+            rv = App.Vector(*sh["rotation_deg"]) * s
+            rot = App.Rotation(rv.normalize(), rv.Length) if rv.Length > 1e-12 else App.Rotation()
+            o.Placement = App.Placement(c + tr, rot).multiply(App.Placement(-c, App.Rotation())).multiply(base)
+
     def restore(self):
         for bid, o in self.objs.items():
             o.Placement = self.orig[bid]
@@ -298,6 +314,8 @@ def curves(data) -> dict:
         out[f"力元 {fid} 力大小（N）"] = ("N", [math.sqrt(sum(x * x for x in v)) for v in f["force_n"]])
     for cid, g in (data.get("gear_meshes") or {}).items():
         out[f"齿轮 {cid} 啮合切向力（N）"] = ("N", g["tangential_n"])
+        if g.get("radial_n"):                                   # 0.7.6 第十节：径向力 = 切向力 × tan 压力角
+            out[f"齿轮 {cid} 啮合径向力（N）"] = ("N", g["radial_n"])
     if data.get("energy"):
         out["动能（J）"] = ("J", data["energy"]["kinetic_j"])
     return out
