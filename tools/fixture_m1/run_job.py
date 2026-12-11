@@ -164,6 +164,11 @@ def deform(r: dict, job_path: Path, key: str, sha: str) -> None:
     if d["step_sha256"] != sha or sorted(d["info"]["supports"]) != names or d["info"]["clamps"] != clamps:
         it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件或夹具对不上（重跑 f9_job.py）"])
         return
+    if "error" in d:
+        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（模型自查不过的面见 ADR-0164 第 13 节，"
+                                     "已列进跨仓库需求），修好后重跑 f9_job.py")]]
+        it["status"] = UNKNOWN
+        return
     fs = [[x["status"], f"有限元（{m['name']}，网格 {'、'.join(f'{h:g}' for h in d['mesh_sizes_mm'])} mm）：{x['message']}"]
           for m in d["result"]["machined"] for x in m["findings"]]
     fs.append([WARN, f"有限元的输入：最不利切削工况“{d['info']['worst_case']}”按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"

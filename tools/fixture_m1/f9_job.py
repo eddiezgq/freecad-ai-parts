@@ -166,12 +166,47 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str) -> d
                  "poisson_ratio": float(dd["poisson_ratio"]["value"]), "density_kg_m3": float(dd["density_kg_m3"]["value"]),
                  "source": dd["elastic_modulus_mpa"]["source"]}}
     st, machined, mu, clamps, info = study(job, geom, feats, cond, res, step, sizes[0])
+    out = {"format": "fixture-f9/1", "job": str(job_path.relative_to(ROOT)), "library": key, "step_sha256": sha,
+           "mesh_sizes_mm": sizes, "info": info,
+           "note": "定位误差按 0 计：平面度是形状公差，与定位误差无关（ADR-0218 S8）"}
     with materials.job_materials(mat):
-        r = FD.evaluate(st, ccx, machined, mu=mu, clamp_loads=clamps, locating_mm={m["name"]: 0.0 for m in machined},
-                        mesh_sizes=sizes if len(sizes) > 1 else None)
-    return {"format": "fixture-f9/1", "job": str(job_path.relative_to(ROOT)), "library": key, "step_sha256": sha,
-            "mesh_sizes_mm": sizes, "info": info, "result": r,
-            "note": "定位误差按 0 计：平面度是形状公差，与定位误差无关（ADR-0218 S8）"}
+        try:
+            out["result"] = FD.evaluate(st, ccx, machined, mu=mu, clamp_loads=clamps,
+                                        locating_mm={m["name"]: 0.0 for m in machined},
+                                        mesh_sizes=sizes if len(sizes) > 1 else None)
+        except Exception as e:                       # 网格划不出（零件模型有自相交、重叠的面）等：照实记下，交给人修模型
+            if "mesh" not in str(e).lower():
+                raise
+            out["error"] = f"有限元网格划不出（{e}）：{diagnose(step)}"
+    return out
+
+
+def diagnose(step: Path) -> str:
+    """网格划不出时查是哪几个面：用 Delaunay 再划一次，它会点名边界网格重叠的面（gmsh 面号从 1 起，零件面号 = 它 − 1）"""
+    import re
+
+    import gmsh
+    if gmsh.isInitialized():                         # 有限元那一步出错时没收尾
+        gmsh.finalize()
+    gmsh.initialize()
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.occ.importShapes(str(step))
+        gmsh.model.occ.synchronize()
+        gmsh.option.setNumber("Mesh.Algorithm3D", 1)
+        try:
+            gmsh.model.mesh.generate(3)
+            if len(gmsh.model.mesh.getElementsByType(4)[0]):
+                return "换 Delaunay 能划出，原因不明"
+            return "换 Delaunay 也没有体单元"
+        except Exception as e:  # noqa: BLE001  gmsh 出错只抛 Exception
+            m = re.search(r"overlapping facets\) on surface (\d+) surface (\d+)", str(e))
+            if m:
+                a, b = int(m.group(1)) - 1, int(m.group(2)) - 1
+                return f"零件面 F{a} 与 F{b} 的表面网格重叠（模型有自相交的面）"
+            return str(e)[:200]
+    finally:
+        gmsh.finalize()
 
 
 def main() -> None:
@@ -181,7 +216,9 @@ def main() -> None:
     out = run(job, step, key, sizes, os.environ.get("FAP_CCX") or "ccx")
     path = job.with_name(job.stem + f"_f9_{key}.json")
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=FD_json) + "\n", encoding="utf-8")
-    for m in out["result"]["machined"]:
+    if "error" in out:
+        print(out["error"])
+    for m in out.get("result", {}).get("machined", []):
         print(m["name"], m["cutting_mm"], m["springback_mm"], [f["message"] for f in m["findings"]])
 
 
