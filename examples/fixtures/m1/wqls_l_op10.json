@@ -188,6 +188,68 @@
    "value": "family",
    "tier": "出处",
    "source": "族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）"
+  },
+  "deform": {
+   "note": "ADR-0218 S8：变形可接受——零件 STEP 在最终夹具的接触点上做有限元（本机 CalculiX，tools/fixture_m1/f9_job.py），算半精铣底面 A 的回弹（平面度）和让刀",
+   "feature": {
+    "value": "l:bottom",
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2“半精铣底面 A（留 0.3），平面度 0.05”"
+   },
+   "tol_mm": {
+    "value": 0.05,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2“平面度 0.05”"
+   },
+   "feed_per_rev_mm": {
+    "value": 1.0,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2 f: 1.0"
+   },
+   "ap_mm": {
+    "value": 0.5,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2 ap: 0.5"
+   },
+   "elastic_modulus_mpa": {
+    "value": 103000,
+    "tier": "出处",
+    "source": "EN-GJL-250 弹性模量 103–118 GPa（EN 1561 物理性能参考值，转引 matmatch.com “EN 1561 Grade GJL-250 cast condition”）；HT250 按 EN-GJL-250 认（GB/T 9439 与 EN 1561 同强度级别的对应牌号）；取下端，变形算大、偏安全"
+   },
+   "poisson_ratio": {
+    "value": 0.26,
+    "tier": "出处",
+    "source": "同上，泊松比 0.24–0.26；取 0.26（材料库 HT200 也是 0.26，GB/T 9439）"
+   },
+   "density_kg_m3": {
+    "value": 7200,
+    "tier": "示意值",
+    "source": "静力算例不加重力，密度不影响结果；照材料库 HT200 的 7200 填（有限元输入要求有这一项）"
+   },
+   "contact_diameter_mm": {
+    "value": 10,
+    "tier": "示意值",
+    "source": "支承、挡块、顶丝端头与零件的接触直径，元件资料没给；按 Boussinesq 平面接触算接触刚度，元件本身当刚体"
+   },
+   "friction": {
+    "value": 0.16,
+    "tier": "出处",
+    "source": "吴拓手册第 78 页的表各行里最小的 0.16（与 F3 同取法）"
+   },
+   "mesh_sizes_mm": {
+    "value": [
+     24,
+     18,
+     13.5
+    ],
+    "tier": "工艺选定",
+    "source": "三层网格从粗到细（比 4:3），判网格收敛"
+   },
+   "cut_patch_radius_mm": {
+    "value": 3,
+    "tier": "示意值",
+    "source": "切削力作用的片半径，按刀刃接触一小段取；只影响受力点附近的局部应力，对面形影响小"
+   }
   }
  }
 }

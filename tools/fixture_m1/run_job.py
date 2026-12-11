@@ -59,7 +59,9 @@ NAMES = {"step": "取哪个工步的切削力", "kienzle": "单位切削力表�
          "radial_ratio": "径向力比", "axial_ratio": "轴向力比", "safety_factor": "安全系数选档",
          "friction_by_rule": "摩擦系数按手册表选", "side_clamp_torque_nm": "顶丝式侧压件拧紧力矩 N·m",
          "tip_mu": "顶丝端头摩擦系数（表的行）", "tightening_torque_nm": "目录侧压器拧紧力矩 N·m",
-         "thread_friction": "螺纹摩擦系数"}
+         "thread_friction": "螺纹摩擦系数", "feature": "算变形的加工面", "tol_mm": "平面度公差 mm",
+         "elastic_modulus_mpa": "弹性模量 MPa", "poisson_ratio": "泊松比", "density_kg_m3": "密度 kg/m³",
+         "contact_diameter_mm": "接触直径 mm", "friction": "接触摩擦系数", "mesh_sizes_mm": "有限元网格 mm"}
 
 
 def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
@@ -104,6 +106,30 @@ def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
     return st, R.Conditions(cut, torque, tip, tuple(dict.fromkeys(ill)))
 
 
+def library(key: str, lib: dict, real_plates, real_comps):
+    """作业里一套元件库 → (底板, 库存, 元件, 缺口反推的候选)"""
+    if key == "real":
+        plates, comps, stock = real_plates, real_comps, {k: REAL_STOCK for k in real_comps}
+    else:
+        _, stock, comps, _ = D.load_stock(ROOT / lib["stock"])
+        plates = real_plates
+        if "test_kinds" in lib:            # 只留测试库里这几类，其余换成公开库的真实件
+            comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] in lib["test_kinds"]}
+            stock = {k: n for k, n in stock.items() if k in comps}
+        for k, c in real_comps.items():
+            if c["params"]["element_kind"]["value"] in lib.get("real_kinds", ()):
+                comps[k], stock[k] = c, REAL_STOCK
+        have = {c["params"]["element_kind"]["value"] for c in comps.values()}
+        if bad := [k for k in (*lib.get("test_kinds", ()), *lib.get("real_kinds", ())) if k not in have]:
+            raise ValueError(f"元件库 {key}：没有这几类元件 {bad}（类别写错或库里没有）")
+    # 缺口反推（ADR-0218 S1）的候选：公开库里库存以外的真实件，加上作业指定的候选文件（ADR-0222 C3：测试目录侧压器）
+    cands = {k: c for k, c in real_comps.items() if k not in comps}
+    for f in lib.get("candidates", ()):
+        c = json.loads((ROOT / f).read_text(encoding="utf-8"))
+        cands[c["id"]] = c
+    return plates, stock, comps, cands
+
+
 def run(job_path: Path, adopt: bool = True, only: str | None = None, use_conditions: bool = True) -> dict:
     """adopt：采用补件决策（ADR-0218 S6，默认）；only：只跑这一套库（测试用）；
     use_conditions：用作业里的工况数据（ADR-0218 S7，默认），False 时和 S7 以前一样（缺的判不了）"""
@@ -116,28 +142,59 @@ def run(job_path: Path, adopt: bool = True, only: str | None = None, use_conditi
     for key, lib in job["libraries"].items():
         if only is not None and key != only:
             continue
-        if key == "real":
-            plates, comps, stock = real_plates, real_comps, {k: REAL_STOCK for k in real_comps}
-        else:
-            _, stock, comps, _ = D.load_stock(ROOT / lib["stock"])
-            plates = real_plates
-            if "test_kinds" in lib:            # 只留测试库里这几类，其余换成公开库的真实件
-                comps = {k: c for k, c in comps.items() if c["params"]["element_kind"]["value"] in lib["test_kinds"]}
-                stock = {k: n for k, n in stock.items() if k in comps}
-            for k, c in real_comps.items():
-                if c["params"]["element_kind"]["value"] in lib.get("real_kinds", ()):
-                    comps[k], stock[k] = c, REAL_STOCK
-            have = {c["params"]["element_kind"]["value"] for c in comps.values()}
-            if bad := [k for k in (*lib.get("test_kinds", ()), *lib.get("real_kinds", ())) if k not in have]:
-                raise ValueError(f"元件库 {key}：没有这几类元件 {bad}（类别写错或库里没有）")
-        # 缺口反推（ADR-0218 S1）的候选：公开库里库存以外的真实件，加上作业指定的候选文件（ADR-0222 C3：测试目录侧压器）
-        cands = {k: c for k, c in real_comps.items() if k not in comps}
-        for f in lib.get("candidates", ()):
-            c = json.loads((ROOT / f).read_text(encoding="utf-8"))
-            cands[c["id"]] = c
+        plates, stock, comps, cands = library(key, lib, real_plates, real_comps)
         res = R.run(geom, setup, feats, rj, plates, stock, comps, settings=st, candidates=cands, adopt=adopt, cond=cond)
         out["runs"][key] = to_dict(res, lib["text"])
+        if use_conditions:
+            deform(out["runs"][key], job_path, key, geom.step_sha256, f9_input(job_path, key, job, geom, feats, cond, res))
     return out
+
+
+def f9_input(job_path: Path, key: str, job, geom, feats, cond, res) -> str | None:
+    """有结果文件时重算这次的有限元输入指纹（不跑求解器），给 deform 比对"""
+    if not job_path.with_name(job_path.stem + f"_f9_{key}.json").exists():
+        return None
+    from tools.fixture_m1 import f9_job as F
+    try:
+        st_, mach, mu, cl, _ = F.study(job, geom, feats, cond, res, Path("part.step"), 1.0)
+    except (ValueError, KeyError, StopIteration) as e:
+        return f"算不出：{e}"
+    return F.fingerprint(st_, mach, mu, cl, job)
+
+
+def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -> None:
+    """有限元变形结果（ADR-0218 S8，`f9_job.py` 写的 <作业名>_f9_<库>.json）填进“变形可接受”：零件指纹要对得上、
+    算的是同一套夹具（支承、夹紧点名一致）；对不上照旧判不了并写明"""
+    f = job_path.with_name(job_path.stem + f"_f9_{key}.json")
+    if not f.exists():
+        return
+    d = json.loads(f.read_text(encoding="utf-8"))
+    it = r["items"]["变形可接受"]
+    a = r.get("assembly") or {}
+    names = sorted(n for n, _, _ in a.get("contacts", []))
+    clamps = sorted(c["target"] for c in a.get("columns", []) if c.get("press"))
+    if (d.get("step_sha256") != sha or sorted(d.get("info", {}).get("supports", [])) != names
+            or d.get("info", {}).get("clamps") != clamps or d.get("input_sha256") != fp
+            or ("error" not in d and "result" not in d)):
+        it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件、夹具或输入数据对不上（重跑 f9_job.py）"])
+        return
+    if "error" in d:
+        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（模型自查不过的面见 ADR-0164 第 13 节，"
+                                     "已列进跨仓库需求），修好后重跑 f9_job.py")]]
+        it["status"] = UNKNOWN
+        return
+    fs = [[x["status"], f"有限元（{m['name']}，网格 {'、'.join(f'{h:g}' for h in d['mesh_sizes_mm'])} mm）：{x['message']}"]
+          for m in d["result"]["machined"] for x in m["findings"]]
+    fs.append([WARN, f"有限元的输入：F3 最不利的单一切削工况“{d['info']['worst_case']}”（不保证是让刀最大的）按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"
+                     "接触直径、密度用了示意值，弹性模量取 EN 1561 区间下端（见方案书开头的表）；" + d["note"]])
+    it["findings"] = fs
+    it["status"] = worst_status([x[0] for x in fs])
+    r["verdict"] = worst_status([x["status"] for x in r["items"].values()])
+
+
+def worst_status(ss) -> str:
+    from engine.result import worst
+    return worst(list(ss))
 
 
 def to_dict(res: R.Result, text: str) -> dict:
@@ -210,6 +267,7 @@ def solution_md(rec: dict) -> str:
     if c:
         rows = [(k, d) for k, d in c.items() if isinstance(d, dict) and "tier" in d]
         rows += [(k, d) for k, d in c.get("cutting", {}).items()]
+        rows += [(k, d) for k, d in c.get("deform", {}).items() if isinstance(d, dict)]
         out += ["### 要人确认、现场标定的数", "", c.get("note", ""), "", "| 哪一种 | 数 | 取值 | 理由或出处 |", "|---|---|---|---|"]
         order = ("示意值", "工艺选定", "理论计算")
         for k, d in sorted((x for x in rows if x[1]["tier"] in order), key=lambda x: order.index(x[1]["tier"])):

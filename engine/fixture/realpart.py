@@ -119,6 +119,7 @@ class Result:
     located_only: A.Assembly | None = None                           # 采用前原库只拼了定位的那套（照实留着）
     bom_lines: list[dict] = field(default_factory=list)              # 最终夹具的元件清单，按来源分（ADR-0218 S6）
     illustrative: list[tuple[str, str]] = field(default_factory=list)  # 用了示意值的项（ADR-0218 S7）
+    cases: tuple = ()                                                # F3 用的载荷工况（底板坐标；ADR-0218 S8 变形取最不利那一个）
     fill: bool = False                                               # 给了工况数据（ADR-0218 S7）：能下结论的都下
     hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
 
@@ -608,6 +609,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                        else f for f in st.findings]
     if cond.cutting is not None and res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         settings = replace(settings, cases=tuple(_milling_cases(cond.cutting, res.assembly, res.machined, by)))
+        res.cases = settings.cases
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
                     settings.stiffness_spread, settings.rigid_workpiece,

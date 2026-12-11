@@ -1963,7 +1963,11 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
                 continue
             f, src = force.get(id(c), (None, None))
             cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, c.press_dir), f, friction, src))
-        out["F3"] = check_clamping(sup, cl, cases, required_safety, safety=sk).result
+        cr = check_clamping(sup, cl, cases, required_safety, safety=sk)
+        out["F3"] = cr.result
+        # 给后面的变形计算用（ADR-0218 S8）：F3 实际用的夹紧力（压紧柱 → (力, 出处)）和最不利工况名，与 F3 同一套
+        out["F3"].clamp_forces = {(c.target, tuple(c.cell)): force.get(id(c), (None, None)) for c in a.columns if c.press is not None}
+        out["F3"].worst_case = cr.worst_case
         if skipped:                                              # 没算进去偏保守：通过仍算通过，不通过就判不了
             st = PASS if out["F3"].status == PASS else UNKNOWN
             out["F3"].findings.append(Finding(st, f"这些液压支撑的承载力不知道，没算进去（结果偏保守）：{'、'.join(skipped)}"))
