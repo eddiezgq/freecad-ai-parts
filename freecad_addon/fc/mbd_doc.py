@@ -23,9 +23,10 @@ from assist.i18n import tr as T
 
 GROUP = "问渠动力学"
 STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
-KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque", "rotational_spring_damper", "bushing"]
+KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque", "rotational_spring_damper", "bushing", "field", "beam"]
 KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副",
-              "torque": "力矩", "rotational_spring_damper": "扭簧", "bushing": "衬套"}
+              "torque": "力矩", "rotational_spring_damper": "扭簧", "bushing": "衬套",
+              "field": "场力", "beam": "梁"}
 # 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
 # ADR-0195（0.7.6 第六节）：方向一致 orientation——不要轴；ADR-0198（第八节）：恒速副 constant_velocity——两根轴是两根传动轴
 JOINT_TYPES = ["universal", "constant_velocity", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes",
@@ -39,6 +40,8 @@ FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "
           "torque": ("PartI", "PointI", "Direction", "Magnitude", "BodyFixed", "RefPart"),
           "rotational_spring_damper": ("PartI", "PointI", "PartJ", "AxisI", "RotStiffness", "RotDamping", "FreeAngle", "RotPreload"),
           "bushing": ("PartI", "PointI", "PartJ", "BushK", "BushC", "BushKr", "BushCr", "BushF0", "BushT0"),
+          "field": ("PartI", "PointI", "PartJ", "Params"),
+          "beam": ("PartI", "PointI", "PartJ", "PointJ", "AxisI", "Params"),
           "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
           "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction"),
           "joint": ("JointType", "PartI", "PointI", "PartJ", "AxisI", "AxisJ")}
@@ -144,6 +147,8 @@ class ElementProxy:
         _add(obj, "App::PropertyVector", "BushCr", "衬套转动阻尼 x y z，N·m·s/°", App.Vector(0, 0, 0))
         _add(obj, "App::PropertyVector", "BushF0", "衬套预载力 x y z，N", App.Vector(0, 0, 0))
         _add(obj, "App::PropertyVector", "BushT0", "衬套预载力矩 x y z，N·m", App.Vector(0, 0, 0))
+        # 场力、梁（ADR-0221，对标 Adams 1.12 FIELD、BEAM）：矩阵、材料、截面存成 JSON
+        _add(obj, "App::PropertyString", "Params", "场力的矩阵、梁的材料和截面（JSON）", "{}", hidden=True)
         _add(obj, "App::PropertyFloat", "Exponent", "接触力指数", 2.2)
         _add(obj, "App::PropertyFloat", "Penetration", "接触阻尼加满的穿透深度 mm", 0.1)
         _add(obj, "App::PropertyFloat", "Friction", "接触摩擦系数（0 = 不计）", 0.0)
@@ -227,7 +232,8 @@ class ElementVP(_VP):
         super().attach(vobj)
         colors = {"spring_damper": (0.10, 0.65, 0.25), "force": (0.15, 0.35, 0.95), "point_distance": (0.55, 0.55, 0.55),
                   "contact": (0.90, 0.45, 0.10), "joint": (0.55, 0.20, 0.75), "torque": (0.15, 0.35, 0.95),
-                  "rotational_spring_damper": (0.10, 0.65, 0.25), "bushing": (0.80, 0.55, 0.10)}
+                  "rotational_spring_damper": (0.10, 0.65, 0.25), "bushing": (0.80, 0.55, 0.10),
+                  "field": (0.80, 0.30, 0.10), "beam": (0.25, 0.45, 0.65)}
         try:
             vobj.LineColor = colors.get(vobj.Object.ElementType, (0.3, 0.3, 0.3))
             vobj.PointColor = vobj.LineColor
@@ -239,7 +245,8 @@ class ElementVP(_VP):
         self.icon = {"spring_damper": "wq-mbd-spring.svg", "force": "wq-mbd-force.svg",
                      "point_distance": "wq-mbd-measure.svg", "contact": "wq-mbd-contact.svg",
                      "joint": "wq-mbd-joint.svg", "torque": "wq-mbd-torque.svg",
-                     "rotational_spring_damper": "wq-mbd-torsion.svg", "bushing": "wq-mbd-bushing.svg"}.get(
+                     "rotational_spring_damper": "wq-mbd-torsion.svg", "bushing": "wq-mbd-bushing.svg",
+                     "field": "wq-mbd-bushing.svg", "beam": "wq-mbd-spring.svg"}.get(
             getattr(self.Object, "ElementType", ""), "wq-mbd.svg")
         return super().getIcon()
 
@@ -371,6 +378,11 @@ def joint_symbol(jtype, p, ai, aj, s):
 BUSHING_KEYS = (("BushK", "stiffness_n_per_mm"), ("BushC", "damping_n_s_per_mm"), ("BushKr", "rot_stiffness_n_m_per_deg"),
                 ("BushCr", "rot_damping_n_m_s_per_deg"), ("BushF0", "preload_n"), ("BushT0", "preload_n_m"))
 BUSHING_CIRCLE = 24
+FIELD_KEYS = ("stiffness_matrix", "damping_matrix", "preload", "reference")
+BEAM_GEOM = ("id", "type", "body_i", "body_j", "point_i_mm", "point_j_mm", "y_axis")
+# 模型文件 beam 的字段（schema）；截面尺寸 section 只用来求应力（ADR-0221）
+BEAM_MODEL_KEYS = ("youngs_modulus_mpa", "shear_modulus_mpa", "area_mm2", "ixx_mm4", "iyy_mm4", "izz_mm4", "damping_ratio",
+                   "shear_area_ratio_y", "shear_area_ratio_z", "section", "source")
 
 
 def bushing_symbol(p, s):
@@ -520,6 +532,19 @@ def add_element(study, e: dict, model: dict):
         o.PointI = _local(o.PartI, e["point_mm"])
         for prop, key in BUSHING_KEYS:
             setattr(o, prop, App.Vector(*e.get(key, [0.0, 0.0, 0.0])))
+    elif e["type"] == "field":                           # 场力（ADR-0221）：同衬套，一个点；矩阵等存 Params
+        o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
+        if o.PartI is None and o.PartJ is None:
+            raise ValueError(T("场力两边不能都是机架"))
+        o.PointI = _local(o.PartI, e["point_mm"])
+        o.Params = json.dumps({k: e[k] for k in FIELD_KEYS if k in e})
+    elif e["type"] == "beam":                            # 梁（ADR-0221 界面）：两端点、截面 y 轴（零件 i 坐标）、材料截面存 Params
+        o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
+        if o.PartI is None and o.PartJ is None:
+            raise ValueError(T("梁两端不能都是机架"))
+        o.PointI, o.PointJ = _local(o.PartI, e["point_i_mm"]), _local(o.PartJ, e["point_j_mm"])
+        o.AxisI = _local_dir(o.PartI, e["y_axis"])
+        o.Params = json.dumps({k: v for k, v in e.items() if k not in BEAM_GEOM})
     elif e["type"] == "rotational_spring_damper":      # 扭簧（0.7.6）：构件用模型 id；point_mm 只用来画盘簧
         o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
         if o.PartI is None and o.PartJ is None:
@@ -641,6 +666,15 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
                 if v.Length > 0 or key.startswith(("stiffness", "rot_stiffness")):
                     b[key] = [v.x, v.y, v.z]
             out.append(b)
+        elif o.ElementType == "field":
+            out.append({"id": o.ElementId, "type": "field", "body_i": body(part_i), "body_j": body(part_j), "point_mm": list(pi),
+                        **{k: v for k, v in _js(o, "Params", {}).items() if k in FIELD_KEYS}})
+        elif o.ElementType == "beam":
+            y = _global_dir(o.PartI, o.AxisI)
+            prm = {k: v for k, v in _js(o, "Params", {}).items() if k not in BEAM_GEOM}
+            out.append({"id": o.ElementId, "type": "beam", "body_i": body(part_i), "point_i_mm": list(pi), "body_j": body(part_j),
+                        "point_j_mm": list(pj), "y_axis": [y.x, y.y, y.z],
+                        **{k: v for k, v in prm.items() if k in BEAM_MODEL_KEYS}})
         elif o.ElementType == "rotational_spring_damper":
             a = _global_dir(o.PartI, o.AxisI)
             out.append({"id": o.ElementId, "type": "rotational_spring_damper", "body_i": body(part_i), "body_j": body(part_j),
@@ -717,6 +751,10 @@ def save_settings(study, drives, analysis, gravity_dir, gravity, couplers=None, 
         study.HhtAlpha = f"{analysis['hht_alpha']:g}" if "hht_alpha" in analysis else ""
     study.GravityDirection, study.Gravity = gravity_dir, float(gravity)
     study.Drives = json.dumps(drives, ensure_ascii=False)
+    if "stages" in analysis or hasattr(study, "Stages"):
+        if not hasattr(study, "Stages"):
+            _add(study, "App::PropertyString", "Stages", "多段仿真脚本的步骤（JSON，ADR-0220）", "[]", hidden=True)
+        study.Stages = json.dumps(analysis.get("stages") or [], ensure_ascii=False)
     if couplers is not None:
         study.Couplers = json.dumps(couplers, ensure_ascii=False)
     if frictions is not None:
@@ -858,7 +896,7 @@ def settings(study) -> dict:
             "hht_alpha": float(study.HhtAlpha) if getattr(study, "HhtAlpha", "") else None,
             "gravity_dir": study.GravityDirection, "gravity_m_s2": study.Gravity,
             "drives": _js(study, "Drives", []), "couplers": _js(study, "Couplers", {}),
-            "frictions": _js(study, "Frictions", {})}
+            "frictions": _js(study, "Frictions", {}), "stages": _js(study, "Stages", []) if hasattr(study, "Stages") else []}
 
 
 # ---------------------------------------------------------------- 图形（静止时在视图里的样子）
@@ -910,7 +948,10 @@ def element_shape(obj):
         for a, b in arrow(pi, obj.Direction, 0.15 * size):
             if (b - a).Length > 1e-9:
                 edges.append(Part.LineSegment(a, b).toShape())
-    elif obj.ElementType == "bushing":                    # 小圆柱（轴沿 z）
+    elif obj.ElementType == "beam":                       # 两端点连线
+        if (pj - pi).Length > 1e-9:
+            edges.append(Part.LineSegment(pi, pj).toShape())
+    elif obj.ElementType in ("bushing", "field"):         # 小圆柱（轴沿 z）
         pts_list = bushing_symbol(pi, 0.03 * _model_size(obj))
         for pts in pts_list:
             edges += [Part.LineSegment(a, b).toShape() for a, b in itertools.pairwise(pts) if (b - a).Length > 1e-9]

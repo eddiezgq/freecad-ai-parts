@@ -6,9 +6,9 @@
  "kinds": [
   "lathe"
  ],
- "source": "按马扎克《MAZATROL MATRIX Programming EIA/ISO》（H740PB0030E，2006-01）的 T 系列写（ADR-0211；非官网下载的原厂说明书，SHA-256 b102e4b1…ed68a5）。SmoothEz / SmoothG / SmoothX 的 EIA/ISO 沿用 MATRIX 的 G 代码表与地址，开机前按机床随机的 Smooth 说明书核对。前提（机床厂设定，开机前核对）：参数 F162 bit 4 = 0，4 位 T 代码 T0101（刀号 + 补偿号，11-2；= 1 时是 6 位）。G50 S 限速（10-3）、G96 / G97、G99 每转进给、G32 车螺纹 F = 导程（6-13-1）；不写小数点的数单位随参数 F91 bit 5 变（5-3），本配置凡能带小数点的地址都带小数点；复合循环 G71 / G76 是马扎克单段写法（I、K、D，3-5 例子），地址与 FANUC 不同、没逐个核对，不用：出直线段与 G32；车铣（G12.1、G07.1、动力刀 M 代码）没核对，不收、车铣程序不出。冷却 M08 / M09 按手册例子；M 代码最终由机床规格定（9-1）。",
+ "source": "按马扎克《MAZATROL MATRIX Programming EIA/ISO》（H740PB0030E，2006-01）的 T 系列写（ADR-0211；非官网下载的原厂说明书，SHA-256 b102e4b1…ed68a5）。SmoothEz / SmoothG / SmoothX 的 EIA/ISO 沿用 MATRIX 的 G 代码表与地址，开机前按机床随机的 Smooth 说明书核对。前提（机床厂设定，开机前核对）：参数 F162 bit 4 = 0，4 位 T 代码 T0101（刀号 + 补偿号，11-2；= 1 时是 6 位）。G50 S 限速（10-3）、G96 / G97、G99 每转进给、G32 车螺纹 F = 导程（6-13-1）；不写小数点的数单位随参数 F91 bit 5 变（5-3），本配置凡能带小数点的地址都带小数点；复合循环（14-2，ADR-0217）：G71 / G70 与 FANUC 两段写法相同；G76 第一段没有最小切深 Q、牙高 P 与第一刀切深 Q 写毫米带小数点（14-33 例子），最小切深卡住各刀切深的螺纹照旧出逐刀 G32；车铣（G12.1、G07.1、动力刀 M 代码）没核对，不收、车铣程序不出。冷却 M08 / M09 按手册例子；M 代码最终由机床规格定（9-1）。",
  "dialect": {
-  "turn_cycles": "none",
+  "turn_cycles": "two_block_g76_mm",
   "codes": {
    "g": [
     "00",
@@ -141,7 +141,7 @@
     "item": "turn_cycles",
     "doc": "Yamazaki Mazak, PROGRAMMING MANUAL for MAZATROL MATRIX (For INTEGREX IV) Programming EIA/ISO, Manual No. H740PB0030E, 01.2006",
     "version": "非官网下载：网上转载的原厂说明书（马扎克说明书只随机发，官网不给下载；ADR-0211 第 1 条），2026-12-09 下载，SHA-256 b102e4b1209fd1c6675d73d99852b22ed1e60f8e0d9318403a9953b71ced68a5",
-    "section": "3-5 例 N102 G71 P210 Q220 I0.2 K0.2 D0.5 F600（单段，精车余量 I / K、切深 D，地址与 FANUC 两段写法不同）；14-2 Compound Fixed Cycles 没逐个核对 → 不用，出直线段与 G32",
+    "section": "14-2 Compound Fixed Cycles：14-2-1 G71（G71 U∆d R; / G71 A P Q U W F S T;）、14-2-4 G70（G70 A P Q;）与 FANUC 两段写法相同；14-2-7 G76（G76 Pmra Rd; / G76 X Z Ri Pk Q∆d F;，第一段没有最小切深）、14-33 例子 G76 P011060 R0.2; G76 X60.64 Z-80. P3.68 Q1.8 F6.0;（P、Q 写毫米带小数点）；14-2-8 注意事项（形状段最多 100 段、单调）；ADR-0217 修订 ADR-0211 第 4 条",
     "url": "https://victoriacaruk.com/Mazak%20EIA%20-%20Programming%20Manula%20for%20Mazatrol%20Matrix.pdf"
    }
   ]

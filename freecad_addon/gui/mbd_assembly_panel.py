@@ -330,6 +330,12 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_bushing = QtWidgets.QPushButton("加衬套…")
         self.add_bushing.setToolTip("先选零件 j 上的一个顶点或标记点（衬套位置）；对话框里选连到哪个零件（缺省机架），"
                                     "填六个方向的刚度、阻尼、预载（对标 Adams Bushing）")
+        self.add_field = QtWidgets.QPushButton("加场力…")
+        self.add_field.setToolTip("同衬套先选零件 j 上的一个顶点或标记点；对话框里填 6×6 刚度、阻尼矩阵（方向之间可以耦合），"
+                                  "预载、零力位置（对标 Adams Field，ADR-0221）")
+        self.add_beam = QtWidgets.QPushButton("加梁…")
+        self.add_beam.setToolTip("先选两个顶点（按住 Ctrl 选第二个，可以在两个零件上或一端在机架上）：两点之间的弹性梁；"
+                                 "选材料和截面（矩形、圆、圆管），程序算面积和惯性矩（对标 Adams Beam）")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
@@ -347,7 +353,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.import_curve_btn.setToolTip("读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；"
                                          "驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
                   self.part_props, self.import_curve_btn, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
@@ -375,6 +381,26 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         form.addRow("时长 s", self.end)
         form.addRow("输出点数", self.steps)
         l2.addLayout(form)
+        # 多段仿真脚本（0.7.6 第十二节③，ADR-0220，对标 Adams 2.4）：分析选“多段仿真脚本”时显示步骤表
+        self.stage_box = QtWidgets.QGroupBox("计算步骤（依次算，每步接着上一步的状态）")
+        sl = QtWidgets.QVBoxLayout(self.stage_box)
+        self.stages = QtWidgets.QTableWidget(0, 6)
+        self.stages.setHorizontalHeaderLabels([T("做什么"), T("算到 s"), T("输出点数"), T("这一步前改的参数"), T("新值"),
+                                               T("这一步起停用的驱动")])
+        self.stages.setMinimumHeight(120)
+        sl.addWidget(self.stages)
+        srow = QtWidgets.QHBoxLayout()
+        self.add_stage_btn = QtWidgets.QPushButton("加一步")
+        self.del_stage_btn = QtWidgets.QPushButton("删一步")
+        srow.addWidget(self.add_stage_btn)
+        srow.addWidget(self.del_stage_btn)
+        sl.addLayout(srow)
+        self.stage_box.setVisible(False)
+        l2.addWidget(self.stage_box)
+        self.kind.currentIndexChanged.connect(lambda *_: self.stage_box.setVisible(self.kind.currentData() == "stages"))
+        self.add_stage_btn.clicked.connect(lambda *_: self.add_stage())
+        self.del_stage_btn.clicked.connect(lambda *_: self.stages.removeRow(
+            self.stages.currentRow() if self.stages.currentRow() >= 0 else self.stages.rowCount() - 1))
         # 求解器设置（问渠 CAD 0.7.3 第 2.3 行，对标 Adams 的 Solver Settings：积分器、误差、最大步长；存进文档）
         solver = QtWidgets.QGroupBox("求解器设置")
         sf = QtWidgets.QFormLayout(solver)
@@ -595,6 +621,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_torque.clicked.connect(lambda *_: self._add_force("torque"))
         self.add_torsion.clicked.connect(lambda *_: self._add_torsion())
         self.add_bushing.clicked.connect(lambda *_: self._add_bushing())
+        self.add_field.clicked.connect(lambda *_: self._add_field())
+        self.add_beam.clicked.connect(lambda *_: self._add_beam())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
@@ -800,6 +828,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for d in st["drives"]:
             v = d["value"]
             self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v, d.get("v0"))
+        if st.get("stages"):
+            self._load_stages(st["stages"])
         for cid, c in st["couplers"].items():
             if "efficiency" in c:
                 self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
@@ -1153,10 +1183,114 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         except ValueError as exc:
             raise ValueError("时长、输出点数要是数字") from exc
         an = {"type": self.kind.currentData(), "end_time_s": end, "output_steps": steps}
+        if an["type"] == "stages":
+            an["stages"] = self.stage_list()
+            ends = [st["end_time_s"] for st in an["stages"] if "end_time_s" in st]
+            if ends:
+                an["end_time_s"] = max(ends)
         if self.integ.currentData() != "auto":
             an["integrator"] = self.integ.currentData()
         an.update(self.solver_settings())
         return drives, an
+
+    # ---- 多段仿真脚本（0.7.6 第十二节③，ADR-0220）
+    STAGE_TYPES = (("static", "静平衡"), ("kinematic", "运动学（只能第一步）"), ("dynamic", "动力学"))
+
+    def _stage_params(self):
+        """“改参数”的候选：同参数研究，模型里的数（弹簧刚度、质量、力……）"""
+        from freecad_addon.gui.mbd_param_study import candidates
+
+        try:
+            model = self._current_model()[0] if self.kind.currentData() != "stages" else self._model_for_candidates()
+        except Exception:  # noqa: BLE001 — 模型建不出来就没有候选
+            return []
+        return candidates(model) if model else []
+
+    def _model_for_candidates(self):
+        """不按“多段脚本”建模型（步骤表还在填），只为列出能改的参数"""
+        i = self.kind.currentIndex()
+        self.kind.blockSignals(True)
+        self.kind.setCurrentIndex(self.kind.findData("dynamic"))
+        try:
+            return self._current_model()[0]
+        finally:
+            self.kind.setCurrentIndex(i)
+            self.kind.blockSignals(False)
+
+    def add_stage(self, typ="dynamic", end=None, steps=None, path=None, value=None, deactivate=None) -> int:
+        r = self.stages.rowCount()
+        self.stages.insertRow(r)
+        tc = QtWidgets.QComboBox()
+        for k, lab in self.STAGE_TYPES:
+            tc.addItem(T(lab), k)
+        tc.setCurrentIndex(max(0, tc.findData(typ)))
+        self.stages.setCellWidget(r, 0, tc)
+        self.stages.setItem(r, 1, QtWidgets.QTableWidgetItem("" if end is None else f"{end:g}"))
+        self.stages.setItem(r, 2, QtWidgets.QTableWidgetItem("" if steps is None else str(steps)))
+        pc = QtWidgets.QComboBox()
+        pc.addItem(T("（不改）"), None)
+        for lab, p in self._stage_params():
+            pc.addItem(lab, p)
+        if path:
+            i = pc.findData(path)
+            if i < 0:
+                pc.addItem(path, path)
+                i = pc.count() - 1
+            pc.setCurrentIndex(i)
+        self.stages.setCellWidget(r, 3, pc)
+        self.stages.setItem(r, 4, QtWidgets.QTableWidgetItem("" if value is None else f"{value:g}"))
+        dc = QtWidgets.QComboBox()
+        dc.addItem(T("（不停用）"), None)
+        for i in range(self.drives.rowCount()):
+            jid = self.drives.item(i, 0).text()
+            dc.addItem(T("运动副 {} 的驱动").format(jid), f"drive_{jid}"[:64])
+        if deactivate:
+            i = dc.findData(deactivate)
+            if i < 0:
+                dc.addItem(deactivate, deactivate)
+                i = dc.count() - 1
+            dc.setCurrentIndex(i)
+        self.stages.setCellWidget(r, 5, dc)
+        return r
+
+    def stage_list(self) -> list:
+        """步骤表 → analysis.stages；填错了抛 ValueError"""
+        out = []
+        for r in range(self.stages.rowCount()):
+            typ = self.stages.cellWidget(r, 0).currentData()
+            st = {"type": typ}
+            txt = (self.stages.item(r, 1).text() if self.stages.item(r, 1) else "").strip()
+            if typ != "static":
+                try:
+                    st["end_time_s"] = float(txt)
+                except ValueError as exc:
+                    raise ValueError(T("第 {} 步要填算到的时刻（s）").format(r + 1)) from exc
+                n = (self.stages.item(r, 2).text() if self.stages.item(r, 2) else "").strip()
+                if n:
+                    try:
+                        st["output_steps"] = int(n)
+                    except ValueError as exc:
+                        raise ValueError(T("第 {} 步的输出点数要是整数").format(r + 1)) from exc
+            path = self.stages.cellWidget(r, 3).currentData()
+            if path:
+                try:
+                    st["set"] = [{"path": path, "value": float(self.stages.item(r, 4).text())}]
+                except (ValueError, AttributeError) as exc:
+                    raise ValueError(T("第 {} 步改参数要填新值（数字）").format(r + 1)) from exc
+            dm = self.stages.cellWidget(r, 5).currentData()
+            if dm:
+                st["deactivate"] = [dm]
+            out.append(st)
+        if not out:
+            raise ValueError(T("多段仿真脚本至少要一步：在“计算步骤”表里加"))
+        return out
+
+    def _load_stages(self, stages):
+        self.stages.setRowCount(0)
+        for st in stages or []:
+            s0 = (st.get("set") or [{}])[0]
+            self.add_stage(st["type"], st.get("end_time_s"), st.get("output_steps"), s0.get("path"), s0.get("value"),
+                           (st.get("deactivate") or [None])[0])
 
     def solver_settings(self):
         """求解器设置框 → analysis 里的 rtol、atol、max_step_s、hht_alpha（空 = 缺省，不写）"""
@@ -1481,6 +1615,37 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return
         bodies = [(b["id"], b.get("name") or b["id"]) for b in self.model["bodies"]]
         dlg = ME.BushingDialog(self, self._next_id("bushing"), a, bodies)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_field(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a,), _ = self._picked(1)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        if a["body"] == "ground":
+            self.status.setText("场力位置要选在运动的零件上（选的点在机架上）")
+            return
+        bodies = [(b["id"], b.get("name") or b["id"]) for b in self.model["bodies"]]
+        dlg = ME.FieldDialog(self, self._next_id("field"), a, bodies)
+        if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_beam(self):
+        from freecad_addon.gui import mbd_elements as ME
+
+        try:
+            (a, b), _ = self._picked(2)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        if a["body"] == b["body"]:
+            self.status.setText("梁的两端要在不同零件上（或一端在机架上）")
+            return
+        dlg = ME.BeamDialog(self, self._next_id("beam"), a, b)
         if dlg.exec() and dlg.result_element:
             self.add_element(dlg.result_element)
 
@@ -2206,7 +2371,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.animator = ST.Animator(self.model, self.data, self.doc, flex_scale=getattr(self, "scale", 1.0))
             self.slider.setRange(0, self.animator.frames - 1)
             ui_joints = {e["id"] for e in self.elements if e["type"] == "joint"}
-            if any(f["type"] in ("spring_damper", "force", "torque", "rotational_spring_damper", "bushing")
+            if any(f["type"] in ("spring_damper", "force", "torque", "rotational_spring_damper", "bushing", "field", "beam")
                    for f in self.model.get("forces", [])) or ui_joints or \
                     any(c.get("contact_points") for c in (self.data.get("contacts") or {}).values()) or \
                     any(j.get("friction") for j in (self.data.get("joints") or {}).values()):
@@ -2982,7 +3147,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         for o in MD.elements(self.study) if self.study is not None else []:
             vo = getattr(o, "ViewObject", None)
             if vo is not None and vo.Visibility and o.ElementType in ("spring_damper", "force", "joint", "torque",
-                                                                      "rotational_spring_damper", "bushing"):
+                                                                      "rotational_spring_damper", "bushing", "field", "beam"):
                 vo.Visibility = False
                 self._hidden.append(o)
 

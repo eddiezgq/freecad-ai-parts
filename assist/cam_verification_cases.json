@@ -3458,10 +3458,10 @@
    "test": "tests/test_cam_post_mazak.py::test_mazak_lathe_release",
    "category": "post",
    "title": {
-    "zh": "马扎克车床（EIA/ISO）：粗精车、切槽、车螺纹能出，复合循环不用，代码都在手册 T 系列表里，回读一致",
-    "en": "Mazak lathe (EIA/ISO): turning, grooving and threading programs output without multiple repetitive cycles; every code is in the T-series table; read-back matches"
+    "zh": "马扎克车床（EIA/ISO）：粗精车、切槽、车螺纹能出；复合循环 G71 / G70 同 FANUC 两段、G76 按马扎克写法（P、Q 毫米），代码都在手册 T 系列表里，回读一致",
+    "en": "Mazak lathe (EIA/ISO): turning, grooving and threading programs output; compound cycles G71 / G70 in the FANUC two-block form and G76 in the Mazak form (P, Q in mm); every code is in the T-series table; read-back matches"
    },
-   "source": "马扎克 MAZATROL MATRIX Programming EIA/ISO H740PB0030E（2006-01）3-5、3-7、5-3、6-13-1、10-3、11-2 / Mazak MATRIX EIA/ISO programming manual H740PB0030E, sections 3-5, 3-7, 5-3, 6-13-1, 10-3, 11-2"
+   "source": "马扎克 MAZATROL MATRIX Programming EIA/ISO H740PB0030E（2006-01）3-5、3-7、5-3、6-13-1、10-3、11-2、14-2；ADR-0217 / Mazak MATRIX EIA/ISO programming manual H740PB0030E, sections 3-5, 3-7, 5-3, 6-13-1, 10-3, 11-2, 14-2; ADR-0217"
   },
   {
    "id": "CAM-390",
