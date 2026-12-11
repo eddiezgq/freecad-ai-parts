@@ -100,7 +100,8 @@ def test_used_kinds_match_current_search_groups():
             can.setdefault(e["kind"], set()).update(f["can"])
     role = {**dict.fromkeys(A.RIGID, "support"), **dict.fromkeys(A.PAD, "support"),
             "adjustable_support": "support", **dict.fromkeys(A.SIDE, "locate"),
-            **dict.fromkeys(A.CLAMPS, "clamp"), **dict.fromkeys(A.WORK, "aux_support")}
+            **dict.fromkeys(A.CLAMPS, "clamp"), **dict.fromkeys(A.WORK, "aux_support"),
+            **dict.fromkeys(A.SIDE_CLAMPS, "clamp")}                   # 侧压器（ADR-0222 C2b）
     groups = {k: {v} for k, v in role.items()}
     assert can == groups
     # 可调挡块：顶丝端头能定位，也能侧压（ADR-0215 G3），推力水平
@@ -109,7 +110,7 @@ def test_used_kinds_match_current_search_groups():
     down = [0, 0, -1]
     for e in KF["entries"]:
         for f in e["faces"]:
-            if "clamp" in f["can"] and f["at"] == "screw_tip":          # 顶丝端头侧压：推力水平
+            if "clamp" in f["can"] and f["at"] in ("screw_tip", "push_face"):   # 顶丝端头、侧压器推压面：推力水平
                 assert f["normals"] and all(n[2] == 0 for n in f["normals"]), e["kind"]
             elif "clamp" in f["can"]:
                 assert f["normals"] == [down], e["kind"]

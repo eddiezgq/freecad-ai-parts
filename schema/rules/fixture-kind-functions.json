@@ -591,10 +591,19 @@
     {
       "kind": "side_clamp",
       "stack": false,
-      "faces": [],
-      "rules": [],
+      "faces": [
+        {
+          "id": "push",
+          "at": "push_face",
+          "normals": [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]],
+          "can": ["clamp"],
+          "needs": ["length_mm", "width_mm", "height_mm", "push_face_height_range_mm", "push_face_width_mm", "push_reach_range_mm", "push_open_reach_mm"],
+          "note": "推的方向是元件坐标 +x，按 0°、90°、180°、270° 转出四个水平方向；推压面到接触面的距离在可用行程里才按标定夹紧力夹紧；松开后要让出间隙"
+        }
+      ],
+      "rules": ["grid_mount"],
       "verified": false,
-      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+      "source": "engine/fixture/assemble.py SIDE_CLAMPS：侧压器推压面；ADR-0222 C2b。只夹紧、不定位（定位、夹紧分开）"
     },
     {
       "kind": "connection_plate",
@@ -602,7 +611,7 @@
       "faces": [],
       "rules": [],
       "verified": false,
-      "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
+      "source": "拼装搜索还不用这个种类：转接板按族生成后与侧压器合成一件 side_clamp，不单独进搜索（ADR-0222 C2b）"
     },
     {
       "kind": "t_slot_plate",
