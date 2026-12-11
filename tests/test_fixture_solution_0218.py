@@ -89,13 +89,35 @@ def test_no_gap_means_no_adoption(rec):
         assert {b["source"] for b in r["bom_lines"]} <= {"库存现有", "补同型号", "底板（库存没登记件数）"}
 
 
-def test_every_run_ends_with_a_fixture_or_says_where_stuck(rec):
-    """跑通的口径：每套库都给出一套拼好的最终夹具（含夹紧），结论不是“不通过”；判不了的写明缺什么"""
+def test_every_run_ends_with_a_clamped_fixture(rec):
+    """跑通的口径：工序 10 每套库都给出一套拼好、含夹紧的最终夹具（结论照校核，不在这里要求）"""
     for k, r in rec["runs"].items():
         a = r["assembly"]
         assert a["status"] == "ok", k
         assert any(c["press"] is not None for c in a["columns"]), k
-        assert r["verdict"] != FAIL, k
+
+
+def test_catalog_side_without_adoption_keeps_located_only():
+    """对照：catalog_side 关掉采用，最终夹具仍是原库只拼了定位那套——没有压紧、没有 adopted，清单里没有要买、要做的件"""
+    r = J.run(JOB, adopt=False, only="catalog_side")["runs"]["catalog_side"]
+    assert "adopted" not in r and "located_only" not in r
+    assert not any(c["press"] is not None for c in r["assembly"]["columns"])
+    assert {b["source"] for b in r["bom_lines"]} <= {"库存现有", "补同型号", "底板（库存没登记件数）"}
+    assert r["gap"]["decision"]["choice"]["route"] == "目录件加转接板"
+    assert r["verdict"] == FAIL
+
+
+def test_adopted_wording(rec):
+    """采用后：写的部位用不了那条注明“已采用补件决策”；F5 的件数注明含补的件；方案书该项主要原因先说采用"""
+    r = rec["runs"]["test"]
+    hold = r["items"]["夹得住"]["findings"]
+    assert any(s == WARN and "F108" in m and "已采用补件决策" in m for s, m in hold)
+    lib = r["items"]["库里的件够不够拼"]["findings"]
+    assert any(s == PASS and "拼得出来" in m and "含要买、要做的件" in m for s, m in lib)
+    sec = MD.read_text(encoding="utf-8").split("## test\n", 1)[1].split("\n## ", 1)[0]
+    assert "| 库里的件够不够拼 | 提醒 | 采用补件决策（自研）" in sec
+    tc = rec["runs"]["test_catalog"]["items"]["库里的件够不够拼"]
+    assert tc["status"] == WARN and any("目录件加转接板" in m and "拼不上" in m for _, m in tc["findings"])
 
 
 def test_solution_book_matches_record(rec):

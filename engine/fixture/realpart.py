@@ -562,19 +562,20 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             if adopt and ch is not None and ch.assembly is not None and ch.assembly.status == "ok":
                 # 采用补件决策（ADR-0218 S6）：选中的那套就是最终夹具，后面的校核、可行性六项都按它算；原库只拼了定位的那套留着
                 made_ids: set[str] = set()
-                if ch.route == "自研" and res.gap.design is not None:
-                    made_ids.add(res.gap.design["id"])
+                if ch.route == "自研":
+                    made_ids.add(ch.comp_id)
                 if ch.route == "目录件加转接板":
                     made_ids |= {c["id"] for cid, _, _, mp in res.gap.plated if cid == ch.comp_id for c in mp}
                     carries = dict.fromkeys(made_ids, ch.comp_id)
                 res.located_only, res.assembly, res.adopted = res.assembly, ch.assembly, ch
                 made_now = made_ids
-                side = [p for p in pts if any(c.target == p.name and c.press is not None for c in ch.assembly.columns)]
+                side = [c for c in ch.assembly.columns if c.press is not None]     # 只用件数（clamp_zones），不靠点名对上
                 st.findings = [Finding(WARN, f.message + "（这是原库的结果；已采用补件决策补件后夹上，见“库里的件够不够拼”）")
                                if f.status == FAIL and "按规则找的夹紧点都拼不出" in f.message else f for f in st.findings]
     if res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         # 写的部位用不了这件事已经按规则改了、并且拼上了夹紧：不再挡结论，照实留着
-        st.findings = [Finding(WARN, f.message + "（已按规则改，见下）") if f.status == FAIL and "夹紧部位" in f.message
+        fixed = "（已采用补件决策，见“库里的件够不够拼”）" if res.adopted is not None else "（已按规则改，见下）"
+        st.findings = [Finding(WARN, f.message + fixed) if f.status == FAIL and "夹紧部位" in f.message
                        else f for f in st.findings]
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
@@ -856,7 +857,8 @@ def _report(res: Result, settings: P.Settings) -> Result:
             lib.append(Finding(WARN if dc.choice is not None else UNKNOWN,
                                "补件决策：" + (f"选{dc.choice.route}——" if dc.choice is not None else "") + dc.reason))
         for cid, a_, t, _ in res.gap.plated:            # 目录件加转接板（ADR-0222 C3）：每件目录侧压器一句
-            lib.append(Finding(WARN if a_ is not None else UNKNOWN, "目录件加转接板：" + t))
+            # 已采用别的路（S6）时，这条没走通的备选只作说明，不让这一项判不了
+            lib.append(Finding(WARN if a_ is not None or res.adopted is not None else UNKNOWN, "目录件加转接板：" + t))
         if res.gap.design_why and (dc is None or dc.choice is None or dc.choice.route == "自研"):   # 自研（ADR-0218 S2）：选了自研或都不行时才单列
             d = res.gap.design
             tail = ""
@@ -873,6 +875,10 @@ def _report(res: Result, settings: P.Settings) -> Result:
     if built and not res.clamp_zones:
         lib.append(Finding(UNKNOWN, "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"))
     res.items["库里的件够不够拼"] = item("库里的件够不够拼", ["F5"], lib)
+    if res.adopted is not None:                         # F5 的“拼得出来 N 件”含补的件，单独摘读时别当成库里现成就够
+        res.items["库里的件够不够拼"].findings = [
+            Finding(f.status, f.message + "（含要买、要做的件，见采用补件决策）") if f.status == PASS and "拼得出来" in f.message else f
+            for f in res.items["库里的件够不够拼"].findings]
     for k in ITEMS:
         res.items[k].findings = list({(f.status, f.message): f for f in res.items[k].findings}.values())
     return res

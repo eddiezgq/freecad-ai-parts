@@ -171,6 +171,7 @@ def solution_md(rec: dict) -> str:
         gaps = []
         for k, it in r["items"].items():
             bad = [m for st, m in it["findings"] if st == it["status"]] or [""]
+            bad.sort(key=lambda m: not m.startswith("采用补件决策"))     # 采用了补件决策时先说这一条
             out.append(f"| {k} | {WORD.get(it['status'], it['status'])} | {bad[0][:160].replace('|', '/')} |")
             gaps += [f"{k}：{m}" for st, m in it["findings"] if st == UNKNOWN]
         out += ["", "### 判不了的项缺什么（补上就能判）", ""]
