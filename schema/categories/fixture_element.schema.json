@@ -821,6 +821,22 @@
         "body_across_flats_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "六角本体的对边宽；可调挡块的顶丝伸出量从本体平面量起（ADR-0207）"
+        },
+        "push_face_height_range_mm": {
+          "allOf": [{"$ref": "../common/param-value.schema.json"}, {"required": ["value"], "properties": {"value": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0}}}}],
+          "description": "侧压器（side_clamp）：推压面在高度方向的范围 [下, 上]，从元件安装底面量起；接触点高度落在里面才推得到（ADR-0222 C2b）。假设推压面高度不随行程变，随行程升降的按最不利的那一段写"
+        },
+        "push_face_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "侧压器（side_clamp）：推压面宽（水平、垂直于推的方向），接触点横向要落在里面（ADR-0222 C2b）"
+        },
+        "push_reach_range_mm": {
+          "allOf": [{"$ref": "../common/param-value.schema.json"}, {"required": ["value"], "properties": {"value": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}}}],
+          "description": "侧压器（side_clamp）：[下限, 上限]，从元件推压侧外形面（元件坐标 +x 那一面，推的方向约定为 +x）量到零件接触面，在这段距离里按标定夹紧力夹紧（目录的可用行程，ADR-0222 C2b）"
+        },
+        "push_open_reach_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "侧压器（side_clamp）：松开后推压面最多退到离推压侧外形面多远（mm，负数表示退进外形以内）；装卸零件时的退让位置，拼装查装卸不碰（ADR-0222 C2b）"
         }
       },
       "additionalProperties": false
