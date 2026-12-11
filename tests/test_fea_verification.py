@@ -27,6 +27,9 @@ def test_catalog_matches_benchmark_tests():
         path, name = c["test"].split("::")
         fn = name.split("[")[0]
         assert fn in _functions(ROOT / path), c["test"]
+        # 清单里的题必须记下对照数或结论：没记的题手册里判“没过”（12-11 全量重跑：VM-57、60、61、64、66、67、68 测试都过了却没记数）
+        src = ast.unparse(_functions(ROOT / path)[fn])
+        assert "record(" in src or "record_verdict(" in src, f"{c['id']} {c['test']} 没有记对照数（tests.verification.record / record_verdict）"
         listed.add((path, fn))
     # 反过来：每个记了对照数的标准题测试都在清单里（新加的标准题不会漏进手册）
     for path in sorted(p for p in ROOT.glob("tests/test_fea_*.py") if p.name != "test_fea_verification.py"):
@@ -48,6 +51,9 @@ def test_record_is_silent_without_output(monkeypatch, tmp_path):
     rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
     assert [r["ok"] for r in rows] == [True, False, True] and rows[0]["case"] == "tests/test_x.py::test_y"
     assert abs(rows[0]["error"] - 0.01) < 1e-12
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "tests/test_x.py::test_z[ITERATIVE SCALING] (call)")   # 参数里有空格不能截断
+    verification.record_verdict(("核查", "check"), "pass", "pass")
+    assert json.loads(out.read_text(encoding="utf-8").splitlines()[-1])["case"] == "tests/test_x.py::test_z[ITERATIVE SCALING]"
 
 
 def _fake():

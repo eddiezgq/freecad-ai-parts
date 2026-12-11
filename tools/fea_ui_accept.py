@@ -1,0 +1,969 @@
+"""问渠有限元界面验收宏（细则-F2.5）：在问渠 CAD / FreeCAD 的界面里逐行做一遍，截图、读界面上的结果、对标准题。
+
+在 FreeCAD 的 Python 里跑（要界面；Linux 用 xvfb）：
+    FAP_ACCEPT_OUT=out xvfb-run -a -s "-screen 0 1600x1000x24" <FreeCAD 的 python> tools/fea_ui_accept.py
+Windows 服务器上由 wenquest-cad 的 accept-fea.yml 调用（装好的问渠 CAD + 叠最新的问渠界面层）。
+FAP_ACCEPT_ROWS=4.3,9.1 只跑这几行。
+
+“只用界面”的做法（细则-F2.5 决定 2）：
+- 零件用 Part 建（等于用户打开一个 STEP）；FEM 自带的约束、载荷、绑定用 `ObjectsFem.make*` 建——FEM 工作台的按钮背后就是这些函数，
+  建出来的对象与手点的一样（引用的面、方向、数值都在对象上）。
+- 问渠加的部分一律走按钮与面板：“分析设置”面板里选材料、材料模型、工况、组合、分析步，点“应用”；“计算并核查”按钮；
+  “结果曲线”按钮；热分析窗口里选零件、选面、加边界、勾瞬态、点“计算”。不写算例文件、不直接调计算函数。
+- 数值从界面上的东西读：FEM 结果对象（节点坐标、von Mises、位移）、FEM 后处理的探针与路径对象、热分析窗口的结果、
+  结果曲线用的结果文件（曲线窗口画的就是它）。
+每行另在真实零件 RJ-201（机器人关节空心轴）上算一次，记耗时与求解器峰值内存（工业级条件“规模”）。
+结果写 accept.json，截图存同一目录。
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import platform
+import subprocess
+import sys
+import threading
+import time
+import traceback
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.append(str(ROOT))          # 装好的 AI 工作台优先（服务器上要验的是装进去的那份；与本文件同一提交）
+OUT = Path(os.environ.get("FAP_ACCEPT_OUT") or (Path.cwd() / "accept-out")).resolve()
+RJ = ROOT / "examples/apps/out/cobot_joint/RJ-201.step"
+SKIP_REAL = bool(os.environ.get("FAP_ACCEPT_NO_REAL"))     # 本机调试：不算真实零件
+ROWS = ("4.3", "5.2", "5.5", "6.1", "7.5", "7.9", "7.10", "8.3", "9.1")
+
+
+# ------------------------------------------------------------------ 界面小工具
+
+
+def pump(sec: float = 0.3) -> None:
+    from PySide import QtWidgets
+
+    app = QtWidgets.QApplication.instance()
+    end = time.time() + sec
+    while time.time() < end:
+        app.processEvents()
+        time.sleep(0.01)
+
+
+def wait(cond, timeout: float, what: str):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        v = cond()
+        if v:
+            return v
+        pump(0.3)
+    raise TimeoutError(f"等了 {timeout:.0f} s 还没有：{what}")
+
+
+def shot(name: str, widget=None) -> str:
+    """从屏幕截（三维视图是 OpenGL，widget.grab() 截不到）"""
+    import FreeCADGui
+    from PySide import QtCore, QtGui
+
+    w = widget or FreeCADGui.getMainWindow()
+    pump(1.0)
+    top = w.mapToGlobal(QtCore.QPoint(0, 0))
+    pix = QtGui.QGuiApplication.primaryScreen().grabWindow(0, top.x(), top.y(), w.width(), w.height())
+    path = OUT / f"{name}.png"
+    pix.save(str(path))
+    return path.name
+
+
+BOXES: list[dict] = []
+
+
+def _capture_boxes() -> None:
+    """“计算并核查”等按钮算完会弹消息框（模态，会卡住宏）：换成不卡的框，记下文字、截图后关掉"""
+    from PySide import QtWidgets
+
+    from freecad_addon.gui import fem_commands
+
+    def say(title, text, warn=False):
+        from assist.i18n import tr as T
+
+        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Warning if warn else QtWidgets.QMessageBox.Information,
+                                    T(title), T(text), parent=fem_commands._mw())
+        box.setModal(False)
+        box.show()
+        n = len(BOXES) + 1
+        pump(0.8)
+        BOXES.append({"title": title, "text": text, "warn": warn, "png": shot(f"box-{n:02d}", box)})
+        box.close()
+
+    fem_commands._say = say
+
+
+class PeakMemory:
+    """求解器（ccx）进程的峰值内存，MB：每 0.5 s 看一次（Windows 用 tasklist，Linux 读 /proc）"""
+
+    def __init__(self):
+        self.peak = 0.0
+        self.error = None
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._run, daemon=True)
+
+    def _sample(self) -> float:
+        tot = 0.0
+        if platform.system() == "Windows":
+            r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq ccx.exe", "/FO", "CSV", "/NH"], capture_output=True, text=True,
+                               check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            for line in r.stdout.splitlines():
+                parts = [p.strip('"') for p in line.split('","')]
+                if len(parts) >= 5 and parts[0].lower().startswith("ccx"):
+                    tot += float("".join(c for c in parts[4] if c.isdigit()) or 0) / 1024
+        else:
+            for p in Path("/proc").iterdir():
+                if not p.name.isdigit():
+                    continue
+                try:
+                    if (p / "comm").read_text().strip().startswith("ccx"):
+                        for line in (p / "status").read_text().splitlines():
+                            if line.startswith("VmRSS:"):
+                                tot += float(line.split()[1]) / 1024
+                except OSError:
+                    continue
+        return tot
+
+    def _run(self):
+        while not self._stop.is_set():
+            try:
+                self.peak = max(self.peak, self._sample())
+            except Exception as exc:  # noqa: BLE001 — 量不到就是 0，照实写
+                self.error = str(exc)
+            self._stop.wait(0.5)
+
+    def __enter__(self):
+        self._t.start()
+        return self
+
+    def __exit__(self, *a):
+        self._stop.set()
+        self._t.join(timeout=5)
+
+
+# ------------------------------------------------------------------ 建模（等同 FEM 工作台的按钮）
+
+
+def new_doc(name: str):
+    import FreeCAD
+    import FreeCADGui
+
+    doc = FreeCAD.newDocument(name)
+    doc.saveAs(str(OUT / "work" / f"{name}.FCStd"))
+    FreeCADGui.activateWorkbench("FemWorkbench")
+    return doc
+
+
+def box(doc, name, lx, ly, lz, at=(0, 0, 0)):
+    import FreeCAD
+    import Part
+
+    o = doc.addObject("Part::Feature", name)
+    o.Shape = Part.makeBox(lx, ly, lz, FreeCAD.Vector(*at))
+    doc.recompute()
+    return o
+
+
+def step_part(doc, name, path: Path):
+    import Part
+
+    s = Part.Shape()
+    s.read(str(path))
+    o = doc.addObject("Part::Feature", name)
+    o.Shape = s
+    o.addProperty("App::PropertyString", "FapStepPath", "Fap", "")
+    o.FapStepPath = str(path)
+    doc.recompute()
+    return o
+
+
+def face(o, pred) -> str:
+    """满足条件的面（FreeCAD 面名）。pred(面) → bool；要正好一个"""
+    hits = [f"Face{i + 1}" for i, f in enumerate(o.Shape.Faces) if pred(f)]
+    if len(hits) != 1:
+        raise ValueError(f"{o.Label}：找到 {len(hits)} 个面（要 1 个）")
+    return hits[0]
+
+
+def plane_at(o, axis: int, at: float) -> str:
+    def pred(f):
+        n = f.normalAt(0, 0)
+        return abs(abs((n.x, n.y, n.z)[axis]) - 1) < 1e-6 and abs((f.CenterOfMass.x, f.CenterOfMass.y, f.CenterOfMass.z)[axis] - at) < 1e-6
+    return face(o, pred)
+
+
+def cyl(o, r: float, z: float | None = None) -> str:
+    def pred(f):
+        s = f.Surface
+        return getattr(s, "Radius", None) is not None and abs(s.Radius - r) < 1e-6 and "Cylinder" in type(s).__name__ \
+            and (z is None or abs(f.CenterOfMass.z - z) < 1e-6)
+    return face(o, pred)
+
+
+def analysis(doc):
+    import ObjectsFem
+
+    return ObjectsFem.makeAnalysis(doc, "Analysis")
+
+
+def fixed(doc, an, refs):
+    import ObjectsFem
+
+    c = ObjectsFem.makeConstraintFixed(doc, "Fixed")
+    c.References = refs
+    an.addObject(c)
+    return c
+
+
+def displacement(doc, an, refs, **fixed_dirs):
+    """FEM 的“位移约束”：fixed_dirs 如 x=0 表示 x 方向位移为 0（其余方向自由）"""
+    import FreeCAD
+    import ObjectsFem
+
+    c = ObjectsFem.makeConstraintDisplacement(doc, "Displacement")
+    c.References = refs
+    for ax in "xyz":
+        if ax in fixed_dirs:
+            setattr(c, f"{ax}Free", False)
+            setattr(c, f"{ax}Displacement", FreeCAD.Units.Quantity(f"{fixed_dirs[ax]} mm"))
+        else:
+            setattr(c, f"{ax}Free", True)
+    an.addObject(c)
+    return c
+
+
+def force(doc, an, refs, newton: float, direction, name="Force"):
+    import FreeCAD
+    import ObjectsFem
+
+    c = ObjectsFem.makeConstraintForce(doc, name)
+    c.References = refs
+    c.Force = FreeCAD.Units.Quantity(f"{newton} N")
+    line = doc.addObject("Part::Line", f"{name}Dir")
+    line.X1, line.Y1, line.Z1 = 0, 0, 0
+    line.X2, line.Y2, line.Z2 = (10 * d for d in direction)
+    line.Visibility = False
+    doc.recompute()
+    c.Direction = (line, ["Edge1"])
+    c.Reversed = False
+    an.addObject(c)
+    return c
+
+
+def centrif(doc, an, part, rpm: float, origin, direction):
+    import FreeCAD
+    import ObjectsFem
+
+    axis = doc.addObject("Part::Line", "Axis")
+    axis.X1, axis.Y1, axis.Z1 = origin
+    axis.X2, axis.Y2, axis.Z2 = (o + 10 * d for o, d in zip(origin, direction, strict=True))
+    axis.Visibility = False
+    doc.recompute()
+    c = ObjectsFem.makeConstraintCentrif(doc, "Centrif")
+    c.References = [(part, "Solid1")]
+    c.RotationAxis = [(axis, "Edge1")]
+    c.RotationFrequency = FreeCAD.Units.Quantity(f"{rpm / 60.0} 1/s")
+    an.addObject(c)
+    return c
+
+
+def tie(doc, an, ref_a, ref_b):
+    import ObjectsFem
+
+    c = ObjectsFem.makeConstraintTie(doc, "Tie")
+    c.References = [ref_a, ref_b]
+    an.addObject(c)
+    return c
+
+
+# ------------------------------------------------------------------ 问渠的按钮与面板
+
+
+def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None):
+    """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_setup_panel
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    FreeCADGui.runCommand("FAP_FemSetup")
+    pump(0.8)
+    p = fem_setup_panel._LAST
+    for r in range(p.parts.rowCount()):
+        name = p.parts.item(r, 0).data(256)
+        box_ = p.parts.cellWidget(r, 1)
+        box_.setCurrentIndex(box_.findData(materials[name]))
+        if plasticity and name in plasticity:
+            m = p.parts.cellWidget(r, 2)
+            m.setCurrentIndex(m.findData(plasticity[name]))
+    from freecad_addon.fc.fem_setup import CASE_NAMES
+
+    for c in cases or []:
+        r = p.cases.rowCount()
+        p._add_case({"id": c[0], "name": c[1], "kind": c[2]})
+        assert c[2] in CASE_NAMES and p.cases.rowCount() == r + 1
+    for r in range(p.loads.rowCount()):
+        name = p.loads.item(r, 0).data(256)
+        if load_case and name in load_case:
+            p.loads.item(r, 1).setText(load_case[name])
+    for c in combos or []:
+        p._add_combo({"id": c[0], "factors": c[1], "basis": c[2]})
+    while p.steps.rowCount():
+        p.steps.removeRow(0)
+    for i, s in enumerate(steps):
+        kind, text = s.split("|", 1)
+        p._add_step({"id": f"s{i + 1}", "type": kind})
+        p.steps.item(i, 2).setText(text)
+    pump(0.5)
+    png = shot("panel-" + an.Document.Name)
+    ok = p.apply()
+    info = p.info.text()
+    FreeCADGui.Control.closeDialog()
+    pump(0.3)
+    if not ok:
+        raise RuntimeError(f"分析设置没有应用：{info}")
+    return png
+
+
+def run(an, timeout=1800) -> dict:
+    """点“计算并核查”，等算完的消息框；返回 {box, result, seconds, peak_mb}"""
+    import FreeCADGui
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    n0 = len(BOXES)
+    t0 = time.time()
+    with PeakMemory() as mem:
+        FreeCADGui.runCommand("FAP_FemRun")
+        wait(lambda: len(BOXES) > n0, timeout, "“计算并核查”算完的消息框")
+    box_ = BOXES[n0]
+    res = None
+    wd = getattr(an, "FapWorkDir", "") if "FapWorkDir" in an.PropertiesList else ""
+    if wd and (Path(wd) / "result.json").is_file() and "算完" in box_["text"]:
+        res = json.loads((Path(wd) / "result.json").read_text(encoding="utf-8"))
+    return {"box": box_, "result": res, "seconds": round(time.time() - t0, 1), "peak_mb": round(mem.peak, 1)}
+
+
+def show_results(doc, field="von Mises Stress", name="result"):
+    import FreeCADGui
+
+    for o in doc.Objects:
+        if o.TypeId == "Part::Feature" and o.ViewObject:
+            o.ViewObject.Visibility = False
+    pipe = [o for o in doc.Objects if o.TypeId == "Fem::FemPostPipeline"]
+    if not pipe:
+        return None, None
+    p = pipe[0]
+    p.ViewObject.Visibility = True
+    p.ViewObject.Field = field
+    p.ViewObject.DisplayMode = "Surface"
+    doc.recompute()
+    v = FreeCADGui.activeDocument().activeView()
+    v.viewIsometric()
+    v.fitAll()
+    return p, shot(name)
+
+
+def result_object(doc, step: str | None = None):
+    objs = [o for o in doc.Objects if o.TypeId == "Fem::FemResultObjectPython"]
+    if step:
+        objs = [o for o in objs if getattr(o, "FapStep", None) == step]
+    return objs[0] if objs else None
+
+
+def nodal(res_obj, field: str):
+    """结果对象上的节点场：[(坐标, 值)]"""
+    nodes = res_obj.Mesh.FemMesh.Nodes
+    vals = getattr(res_obj, field)
+    return [(nodes[n], v) for n, v in zip(res_obj.NodeNumbers, vals, strict=True)]
+
+
+def nearest(pairs, x, y, z):
+    import FreeCAD
+
+    p = FreeCAD.Vector(x, y, z)
+    return min(pairs, key=lambda t: (t[0] - p).Length)
+
+
+def row(rid, title, checks, png, notes=None, scale=None, error=None) -> dict:
+    ok = bool(checks) and all(c["ok"] for c in checks) and error is None
+    return {"row": rid, "title": title, "checks": checks, "screenshots": png, "notes": notes or [], "scale": scale,
+            "error": error, "verdict": "pass" if ok else "fail"}
+
+
+def check(name, computed, reference, tol, unit="", rel=True) -> dict:
+    if computed is None:
+        return {"name": name, "computed": None, "reference": reference, "tol": tol, "ok": False, "note": "没有读到"}
+    err = (computed - reference) / reference if rel and reference else computed - reference
+    return {"name": name, "computed": round(float(computed), 6), "reference": round(float(reference), 6), "tol": tol, "rel": rel,
+            "error": round(float(err), 6), "unit": unit, "ok": bool(abs(err) <= tol)}
+
+
+def fact(name, ok: bool, detail: str = "") -> dict:
+    return {"name": name, "ok": bool(ok), "detail": detail}
+
+
+def trust_of(res: dict | None, step: int = 0) -> dict:
+    if not res:
+        return {}
+    st = res["data"]["steps"][step]
+    return {"verdict": (st.get("trust") or {}).get("verdict"), "items": [(i["name"], i["verdict"]) for i in (st.get("trust") or {}).get("items") or []]}
+
+
+def scale_run(label: str, out: dict) -> dict:
+    res = out.get("result") or {}
+    return {"part": "RJ-201", "case": label, "status": res.get("status") or out["box"]["text"][:80],
+            "seconds": out["seconds"], "solver_seconds": res.get("elapsed_s"), "ccx_peak_mb": out["peak_mb"],
+            "trust": trust_of(res) if res else {}}
+
+
+def rj(doc):
+    return step_part(doc, "RJ201", RJ)
+
+
+def rj_faces(o):
+    return {"flange_end": plane_at(o, 2, 0.0), "end": plane_at(o, 2, 96.0), "spline": cyl(o, 21.375)}
+
+
+# ------------------------------------------------------------------ 九行
+
+
+def material(mid: str) -> dict:
+    from analysis.common import materials
+
+    return materials.get(mid)
+
+
+def row_4_3():
+    """弹塑性：理想弹塑性拉杆 100×10×10（Q235），目标载荷 1.5 A·σy → 塑性极限载荷约为目标的 1/1.5（VM，容差 5 %）"""
+    m = material("Q235")
+    doc = new_doc("r43")
+    b = box(doc, "Bar", 100, 10, 10)
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    force(doc, an, [(b, plane_at(b, 0, 100))], 1.5 * m["yield_strength_mpa"] * 100, (1, 0, 0))
+    pngs = [setup_panel(an, {"Bar": "Q235"}, ["static|"], plasticity={"Bar": "perfectly_plastic"})]
+    out = run(an)
+    _p, png = show_results(doc, name="r43-result")
+    pngs += [out["box"]["png"], png]
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    it = next((i for i in (st.get("trust") or {}).get("items") or [] if i.get("name") == "载荷加完"), {})
+    checks = [check("塑性极限载荷比", it.get("plastic_limit_ratio"), 1 / 1.5, 0.05),
+              fact("结论说“塑性极限”", "塑性极限" in (it.get("text") or ""), it.get("text") or "")]
+    if SKIP_REAL:
+        return row("4.3", "弹塑性", checks, pngs)
+    doc2 = new_doc("r43rj")
+    p = rj(doc2)
+    f = rj_faces(p)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(p, f["flange_end"])])
+    force(doc2, an2, [(p, f["spline"])], 40000, (-1, 0, 0))
+    setup_panel(an2, {"RJ201": "Q235"}, ["static|"], plasticity={"RJ201": "perfectly_plastic"})
+    sc = scale_run("理想弹塑性，花键段侧向力 40 kN", run(an2))
+    return row("4.3", "弹塑性", checks, pngs, scale=sc)
+
+
+def row_5_2():
+    """离心：四分之一等厚实心圆盘 R = 100、厚 10（45-QT），10000 rpm 绕 z；两个对称面 + 底面 z = 0 → 中心应力 (3+ν)ρω²R²/8（3 %）"""
+    m = material("45-QT")
+    doc = new_doc("r52")
+    import Part
+
+    d = doc.addObject("Part::Feature", "Disc")
+    full = Part.makeCylinder(100, 10)
+    d.Shape = full.common(Part.makeBox(100, 100, 10))
+    doc.recompute()
+    an = analysis(doc)
+    displacement(doc, an, [(d, plane_at(d, 0, 0))], x=0)
+    displacement(doc, an, [(d, plane_at(d, 1, 0))], y=0)
+    displacement(doc, an, [(d, plane_at(d, 2, 0))], z=0)
+    rpm = 10000.0
+    centrif(doc, an, d, rpm, (0, 0, 0), (0, 0, 1))
+    pngs = [setup_panel(an, {"Disc": "45-QT"}, ["static|"])]
+    out = run(an)
+    _p, png = show_results(doc, name="r52-result")
+    pngs += [out["box"]["png"], png]
+    w = rpm * 2 * math.pi / 60
+    ref = (3 + m["poisson_ratio"]) / 8 * m["density_kg_m3"] * w ** 2 * 0.1 ** 2 / 1e6
+    ro = result_object(doc)
+    vm = nearest(nodal(ro, "vonMises"), 0, 0, 5)[1] if ro else None
+    checks = [check("圆盘中心 von Mises（= 径向 = 周向应力）", vm, ref, 0.03, "MPa")]
+    if SKIP_REAL:
+        return row("5.2", "离心载荷", checks, pngs)
+    doc2 = new_doc("r52rj")
+    p = rj(doc2)
+    f = rj_faces(p)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(p, f["flange_end"])])
+    centrif(doc2, an2, p, 6000, (0, 0, 0), (0, 0, 1))
+    setup_panel(an2, {"RJ201": "45-QT"}, ["static|"])
+    sc = scale_run("绕轴 6000 rpm", run(an2))
+    return row("5.2", "离心载荷", checks, pngs, scale=sc)
+
+
+def _beam_theory(p_n, length, b, h, e):
+    return p_n * length ** 3 / (3 * e * b * h ** 3 / 12)
+
+
+def row_5_5():
+    """工况组合：悬臂 100×10×10（45-QT），端面两个力：自重工况 100 N、工作工况 50 N（都向 -z），组合 1.35 / 1.5 → 210 N 的梁理论挠度（3 %）"""
+    m = material("45-QT")
+    doc = new_doc("r55")
+    b = box(doc, "Beam", 100, 10, 10)
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    f1 = force(doc, an, [(b, plane_at(b, 0, 100))], 100, (0, 0, -1), "Dead")
+    f2 = force(doc, an, [(b, plane_at(b, 0, 100))], 50, (0, 0, -1), "Op")
+    pngs = [setup_panel(an, {"Beam": "45-QT"}, ["static|组合=c1"], cases=[("dead", "自重", "dead"), ("op", "工作", "operating")],
+                        load_case={f1.Name: "dead", f2.Name: "op"}, combos=[("c1", {"dead": 1.35, "op": 1.5}, "用户指定（验收算例）")])]
+    out = run(an)
+    _p, png = show_results(doc, field="Displacement Magnitude", name="r55-result")
+    pngs += [out["box"]["png"], png]
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    ref = _beam_theory(1.35 * 100 + 1.5 * 50, 100, 10, 10, m["elastic_modulus_mpa"])
+    checks = [check("组合 c1 的端部挠度", st.get("u_max_mm"), ref, 0.03, "mm"),
+              fact("分析步按组合 c1 算", st.get("combination") == "c1", str(st.get("combination")))]
+    if SKIP_REAL:
+        return row("5.5", "工况组合", checks, pngs)
+    doc2 = new_doc("r55rj")
+    p = rj(doc2)
+    f = rj_faces(p)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(p, f["flange_end"])])
+    g1 = force(doc2, an2, [(p, f["spline"])], 5000, (-1, 0, 0), "Dead")
+    g2 = force(doc2, an2, [(p, f["spline"])], 8000, (0, -1, 0), "Op")
+    setup_panel(an2, {"RJ201": "45-QT"}, ["static|组合=c1"], cases=[("dead", "自重", "dead"), ("op", "工作", "operating")],
+                load_case={g1.Name: "dead", g2.Name: "op"}, combos=[("c1", {"dead": 1.35, "op": 1.5}, "用户指定（验收算例）")])
+    sc = scale_run("两工况组合（侧向力 5 kN、8 kN）", run(an2))
+    return row("5.5", "工况组合", checks, pngs, scale=sc)
+
+
+def row_6_1():
+    """绑定：两块 100×10×10 接成 200 长悬臂，交界面绑定；端部 100 N（-z）→ 梁理论挠度（3 %）"""
+    m = material("45-QT")
+    doc = new_doc("r61")
+    a = box(doc, "BlockA", 100, 10, 10)
+    b = box(doc, "BlockB", 100, 10, 10, (100, 0, 0))
+    an = analysis(doc)
+    fixed(doc, an, [(a, plane_at(a, 0, 0))])
+    tie(doc, an, (a, plane_at(a, 0, 100)), (b, plane_at(b, 0, 100)))
+    force(doc, an, [(b, plane_at(b, 0, 200))], 100, (0, 0, -1))
+    pngs = [setup_panel(an, {"BlockA": "45-QT", "BlockB": "45-QT"}, ["static|"])]
+    out = run(an)
+    _p, png = show_results(doc, name="r61-result")
+    pngs += [out["box"]["png"], png]
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    ref = _beam_theory(100, 200, 10, 10, m["elastic_modulus_mpa"])
+    checks = [check("两块绑定悬臂端部挠度", st.get("u_max_mm"), ref, 0.03, "mm")]
+    if SKIP_REAL:
+        return row("6.1", "绑定连接（两个零件）", checks, pngs)
+    doc2 = new_doc("r61rj")
+    p = rj(doc2)
+    f = rj_faces(p)
+    import FreeCAD
+    import Part
+
+    ring = doc2.addObject("Part::Feature", "Hub")
+    ring.Shape = Part.makeCylinder(35, 16, FreeCAD.Vector(0, 0, 68)).cut(Part.makeCylinder(21.375, 16, FreeCAD.Vector(0, 0, 68)))
+    doc2.recompute()
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(p, f["flange_end"])])
+    tie(doc2, an2, (ring, cyl(ring, 21.375)), (p, f["spline"]))
+    force(doc2, an2, [(ring, cyl(ring, 35))], 10000, (-1, 0, 0))
+    setup_panel(an2, {"RJ201": "45-QT", "Hub": "45-QT"}, ["static|"])
+    sc = scale_run("轴 + 套在花键段上的轮毂（绑定），轮毂侧向力 10 kN", run(an2))
+    return row("6.1", "绑定连接（两个零件）", checks, pngs, scale=sc)
+
+
+def row_7_5():
+    """谐响应：悬臂 200×20×20（45-QT），端部 500 N（-z），1–1000 Hz、阻尼比 0.02 → 1 Hz 处位移幅值对梁理论静挠度（2 %），
+    位移峰值频率对同一计算的一阶模态（1 %）、对欧拉梁一阶（3 %）；曲线窗口里两条曲线"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fea_panel
+
+    m = material("45-QT")
+    doc = new_doc("r75")
+    b = box(doc, "Beam", 200, 20, 20)
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    force(doc, an, [(b, plane_at(b, 0, 200))], 500, (0, 0, -1))
+    pngs = [setup_panel(an, {"Beam": "45-QT"}, ["harmonic|最低频率 Hz=1；最高频率 Hz=1000；阻尼比=0.02；点数=200；模态数=8"])]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    FreeCADGui.runCommand("FAP_FemCurves")
+    pump(1.0)
+    if fea_panel.LAST_CURVES is not None:
+        pngs.append(shot("r75-curves", fea_panel.LAST_CURVES))
+        fea_panel.LAST_CURVES.close()
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    e, rho = m["elastic_modulus_mpa"], m["density_kg_m3"]
+    i_m4, a_m2, length = 0.02 ** 4 / 12, 0.02 ** 2, 0.2
+    f1 = 1.8751 ** 2 / (2 * math.pi * length ** 2) * math.sqrt(e * 1e6 * i_m4 / (rho * a_m2))
+    u0 = (st.get("u_amp_max_mm") or [None])[0]
+    pk = (st.get("peak") or {}).get("frequency_hz")
+    fm = (st.get("mode_freqs_hz") or [None])[0]
+    checks = [check("1 Hz 处位移幅值（≈ 静挠度）", u0, _beam_theory(500, 200, 20, 20, e), 0.02, "mm"),
+              check("位移峰值频率对本次一阶模态", pk, fm, 0.01, "Hz") if fm else check("位移峰值频率对本次一阶模态", None, 1, 0.01),
+              check("位移峰值频率对欧拉梁一阶", pk, f1, 0.03, "Hz"),
+              fact("应力—频率曲线有数", bool(st.get("vm_amp_max_mpa")), "")]
+    if SKIP_REAL:
+        return row("7.5", "谐响应", checks, pngs)
+    doc2 = new_doc("r75rj")
+    p = rj(doc2)
+    f = rj_faces(p)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(p, f["flange_end"])])
+    force(doc2, an2, [(p, f["end"])], 1000, (-1, 0, 0))
+    setup_panel(an2, {"RJ201": "45-QT"}, ["harmonic|最低频率 Hz=10；最高频率 Hz=3000；阻尼比=0.02；点数=200"])
+    sc = scale_run("端面侧向 1 kN，10–3000 Hz 扫频", run(an2))
+    return row("7.5", "谐响应", checks, pngs, scale=sc)
+
+
+def thermal_panel():
+    import FreeCADGui
+    from PySide import QtCore
+
+    from freecad_addon.gui import fea_panel
+
+    mw = FreeCADGui.getMainWindow()
+    p = fea_panel.FeaPanel(mw)
+    mw.addDockWidget(QtCore.Qt.RightDockWidgetArea, p)
+    p.show()
+    pump(0.5)
+    return p
+
+
+def thermal_run(p, timeout=1800):
+    with PeakMemory() as mem:
+        t0 = time.time()
+        p.result = None
+        p.compute()
+        wait(lambda: not p.busy, timeout, "热分析算完")
+    return {"seconds": round(time.time() - t0, 1), "peak_mb": round(mem.peak, 1)}
+
+
+def thermal_add(p, obj, fname, kind, value=""):
+    import FreeCADGui
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(obj, fname)
+    p.load_kind.setCurrentIndex(p.load_kind.findData(kind))
+    p.load_value.setText(value)
+    if not p.add_from_selection():
+        raise RuntimeError(p.status.text())
+
+
+def thermal_pick(p, obj, material_id, kind):
+    import FreeCADGui
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(obj)
+    if not p.pick():
+        raise RuntimeError(p.status.text())
+    p.material.setCurrentIndex(p.material.findData(material_id))
+    p.kind.setCurrentIndex(p.kind.findData(kind))
+
+
+def surface_mean(result, axis: int, at: float, field="temp", tol=0.6) -> float | None:
+    s = result["data"]["surface"]
+    vals = [v for pos, v in zip(s["positions"], s[field], strict=True) if abs(pos[axis] - at) <= tol]
+    return sum(vals) / len(vals) if vals else None
+
+
+def row_7_9():
+    """热：平板厚 20（x 向）、50×50（45-QT）。稳态：x = 0 面 100 ℃、x = 20 面 20 ℃ → 中面 60 ℃（1 %）。
+    瞬态：初温 20 ℃，两面突加 100 ℃，Fo = 0.3 时中面温升对一维平板级数解（相对温差 3 %）"""
+    m = material("45-QT")
+    doc = new_doc("r79")
+    b = box(doc, "Slab", 20, 50, 50)
+    import FreeCADGui
+
+    FreeCADGui.activeDocument().activeView().viewIsometric()
+    p = thermal_panel()
+    thermal_pick(p, b, "45-QT", "thermal")
+    thermal_add(p, b, plane_at(b, 0, 0), "temperature", "100")
+    thermal_add(p, b, plane_at(b, 0, 20), "temperature", "20")
+    st = thermal_run(p)
+    pngs = [shot("r79-steady")]
+    mid = surface_mean(p.result, 0, 10.0) if p.result else None
+    checks = [check("稳态：中面温度", mid, 60.0, 0.01, "℃")]
+    alpha = m["thermal_conductivity_w_per_m_k"] / (m["density_kg_m3"] * m["specific_heat_j_per_kg_k"]) * 1e6   # mm²/s
+    half = 10.0
+    t_end = 0.3 * half ** 2 / alpha
+    theta = sum(4 * (-1) ** n / ((2 * n + 1) * math.pi) * math.exp(-((2 * n + 1) * math.pi / 2) ** 2 * 0.3) for n in range(50))
+    p.clear_loads()
+    thermal_add(p, b, plane_at(b, 0, 0), "temperature", "100")
+    thermal_add(p, b, plane_at(b, 0, 20), "temperature", "100")
+    p.transient.setChecked(True)
+    p.t_duration.setText(f"{t_end:.6g}")
+    p.t_steps.setText("60")
+    p.t_t0.setText("20")
+    tr = thermal_run(p)
+    pngs.append(shot("r79-transient"))
+    from freecad_addon.gui import fea_panel
+
+    if fea_panel.LAST_CURVES is not None:
+        pngs.append(shot("r79-curves", fea_panel.LAST_CURVES))
+        fea_panel.LAST_CURVES.close()
+    tc = surface_mean(p.result, 0, 10.0) if p.result else None
+    th = (100 - tc) / 80 if tc is not None else None
+    checks.append(check("瞬态：中面无量纲温差 (100 − T)/80，Fo = 0.3", th, theta, 0.03))
+    checks.append(fact("瞬态出了温度—时间曲线", bool((p.result or {}).get("data", {}).get("series")), ""))
+    if SKIP_REAL:
+        return row("7.9", "稳态、瞬态热", checks, pngs)
+    doc2 = new_doc("r79rj")
+    q = rj(doc2)
+    f = rj_faces(q)
+    thermal_pick(p, q, "45-QT", "thermal")
+    thermal_add(p, q, f["flange_end"], "temperature", "80")
+    p.transient.setChecked(True)
+    p.t_duration.setText("600")
+    p.t_steps.setText("30")
+    p.t_t0.setText("20")
+    trj = thermal_run(p)
+    sc = {"part": "RJ-201", "case": "法兰端面 80 ℃，瞬态 600 s", "status": (p.result or {}).get("status", p.status.text()[:80]),
+          "seconds": trj["seconds"], "ccx_peak_mb": trj["peak_mb"], "steady_seconds": st["seconds"], "transient_seconds": tr["seconds"]}
+    p.close()
+    return row("7.9", "稳态、瞬态热", checks, pngs, scale=sc)
+
+
+def row_7_10():
+    """热—结构：杆 100×10×10（Q235），全表面 100 ℃（参考 20 ℃），两端固定 → 中段 von Mises = EαΔT（2 %）"""
+    m = material("Q235")
+    doc = new_doc("r710")
+    b = box(doc, "Bar", 100, 10, 10)
+    p = thermal_panel()
+    thermal_pick(p, b, "Q235", "thermo_mech")
+    for i in range(len(b.Shape.Faces)):
+        thermal_add(p, b, f"Face{i + 1}", "temperature", "100")
+    thermal_add(p, b, plane_at(b, 0, 0), "fixed")
+    thermal_add(p, b, plane_at(b, 0, 100), "fixed")
+    sc0 = thermal_run(p)
+    pngs = [shot("r710-result")]
+    ref = m["elastic_modulus_mpa"] * m["thermal_expansion_per_k"] * 80
+    vm = surface_mean(p.result, 0, 50.0, "vm") if p.result else None
+    checks = [check("中段 von Mises = EαΔT", vm, ref, 0.02, "MPa")]
+    if SKIP_REAL:
+        return row("7.10", "热—结构耦合", checks, pngs)
+    doc2 = new_doc("r710rj")
+    q = rj(doc2)
+    f = rj_faces(q)
+    thermal_pick(p, q, "45-QT", "thermo_mech")
+    thermal_add(p, q, f["flange_end"], "temperature", "100")
+    thermal_add(p, q, f["flange_end"], "fixed")
+    p.transient.setChecked(False)
+    trj = thermal_run(p)
+    sc = {"part": "RJ-201", "case": "法兰端面 100 ℃ 并固定，其余面绝热", "status": (p.result or {}).get("status", p.status.text()[:80]),
+          "seconds": trj["seconds"], "ccx_peak_mb": trj["peak_mb"], "bar_seconds": sc0["seconds"]}
+    p.close()
+    return row("7.10", "热—结构耦合", checks, pngs, scale=sc)
+
+
+def row_8_3():
+    """算前检查：(a) 只限 z 向位移、载荷沿 x → 不计算，说“沿 X 平移”；(b) 力加在固定面上 → 不计算；
+    (c) 泊松比 ≥ 0.49 的材料：材料库没有、界面不能自定义材料，触发不了（如实记）"""
+    doc = new_doc("r83a")
+    b = box(doc, "Beam", 100, 10, 10)
+    an = analysis(doc)
+    displacement(doc, an, [(b, plane_at(b, 0, 0))], z=0)
+    force(doc, an, [(b, plane_at(b, 0, 100))], 100, (1, 0, 0))
+    setup_panel(an, {"Beam": "45-QT"}, ["static|"])
+    a = run(an)
+    doc2 = new_doc("r83b")
+    b2 = box(doc2, "Beam", 100, 10, 10)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(b2, plane_at(b2, 0, 0))])
+    force(doc2, an2, [(b2, plane_at(b2, 0, 0))], 100, (0, 0, -1))
+    setup_panel(an2, {"Beam": "45-QT"}, ["static|"])
+    bb = run(an2)
+    from analysis.common import materials
+
+    soft = [x["id"] for x in materials.all_materials() if x.get("poisson_ratio", 0) >= 0.49]
+    checks = [fact("约束不足：不计算并说出缺的方向", "约束不足" in a["box"]["text"] and "沿 X 平移" in a["box"]["text"], a["box"]["text"]),
+              fact("载荷在固定面上：不计算", a["result"] is None and bb["result"] is None and bb["box"]["warn"], bb["box"]["text"])]
+    notes = [(f"泊松比 ≥ 0.49 的提示：材料库里{'有 ' + '、'.join(soft) if soft else '没有这种材料'}，"
+              "界面也不能自定义材料，这一项在界面里触发不了（单元测试覆盖）")]
+    return row("8.3", "算前检查", checks, [a["box"]["png"], bb["box"]["png"]], notes=notes)
+
+
+def row_9_1():
+    """探针、截面、路径：悬臂 200×20×20（45-QT），端部 500 N（-z）。上表面 x = 100 处探针 von Mises = My/I（2 %）；
+    表面下 0.5 mm、x = 40…160 的路径：各点对 F(L − x)c/I，c = 9.5（2 %）；切截面看内部"""
+    import FreeCAD
+    import FreeCADGui
+
+    doc = new_doc("r91")
+    b = box(doc, "Beam", 200, 20, 20)
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    force(doc, an, [(b, plane_at(b, 0, 200))], 500, (0, 0, -1))
+    setup_panel(an, {"Beam": "45-QT"}, ["static|"])
+    out = run(an)
+    pipe, png = show_results(doc, name="r91-result")
+    pngs = [out["box"]["png"], png]
+    i_mm4, c = 20 ** 4 / 12, 10.0
+
+    def sig(x):
+        return 500 * (200 - x) * c / i_mm4
+    checks = []
+    if "Mode" in pipe.PropertiesList and "Parallel" in pipe.getEnumerationsOfProperty("Mode"):
+        pipe.Mode = "Parallel"            # 管线属性“模式”改并联：探针、路径、剖切都直接取结果（串联时后一个滤镜吃前一个的输出）
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(pipe)
+    FreeCADGui.runCommand("FEM_PostFilterDataAtPoint")
+    pump(1.0)
+    if FreeCADGui.Control.activeDialog():
+        FreeCADGui.Control.closeDialog()
+    pt = next((o for o in doc.Objects if o.TypeId == "Fem::FemPostDataAtPointFilter"), None)
+    val = None
+    if pt is not None:                        # 同探针任务面板：先选量，再给点；FreeCAD 的 VTK 结果是国际单位（Pa），任务面板按单位显示
+        pt.FieldName = "von Mises Stress"
+        pt.Center = FreeCAD.Vector(100, 10, 20)
+        doc.recompute()
+        pump(0.5)
+        vals = list(pt.PointData)
+        val = vals[-1] / 1e6 if vals else None
+    checks.append(check("探针：上表面 x = 100 的 von Mises", val, sig(100), 0.02, "MPa"))
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(pipe)
+    FreeCADGui.runCommand("FEM_PostFilterDataAlongLine")
+    pump(1.0)
+    if FreeCADGui.Control.activeDialog():
+        FreeCADGui.Control.closeDialog()
+    ln = next((o for o in doc.Objects if o.TypeId == "Fem::FemPostDataAlongLineFilter"), None)
+    worst = None
+    FreeCADGui.Selection.clearSelection()
+    if ln is not None:
+        ln.Point1 = FreeCAD.Vector(40, 10, 19.5)          # 路径放在表面下 0.5 mm：正好在表面上的点探针可能落在网格外取到 0
+        ln.Point2 = FreeCAD.Vector(160, 10, 19.5)
+        ln.Resolution = 24
+        doc.recompute()
+        pump(0.5)
+        if not ln.getEnumerationsOfProperty("PlotDataComponent"):   # 路径任务面板选量时会填分量表；没开面板就照它填
+            ln.PlotDataComponent = ["Magnitude"]
+        ln.PlotDataComponent = "Magnitude"
+        ln.PlotData = "von Mises Stress"
+        pump(0.5)
+        xs, ys = list(ln.XAxisData), [y / 1e6 for y in ln.YAxisData]
+        if len(xs) > 2 and len(xs) == len(ys):
+            errs = [(y - sig(40 + s) * 0.95) / (sig(40 + s) * 0.95) for s, y in zip(xs, ys, strict=True)]   # c = 9.5
+            worst = max(errs, key=abs)
+    c_path = check("路径：表面下 0.5 mm、x = 40…160 各点相对误差的最大值", worst, 0.0, 0.02, rel=False)
+    if ln is not None:
+        c_path["samples"] = [[round(x, 2), round(y / 1e6, 3)] for x, y in zip(ln.XAxisData, ln.YAxisData, strict=False)]
+    checks.append(c_path)
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(pipe)
+    FreeCADGui.runCommand("FEM_PostFilterClipRegion")
+    pump(1.0)
+    if FreeCADGui.Control.activeDialog():
+        FreeCADGui.Control.closeDialog()
+    clip = next((o for o in doc.Objects if o.TypeId == "Fem::FemPostClipFilter"), None)
+    if clip is not None:
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(pipe)
+        FreeCADGui.runCommand("FEM_PostCreateFunctions", 0)
+        pump(0.5)
+        plane = next((o for o in doc.Objects if o.TypeId == "Fem::FemPostPlaneFunction"), None)
+        if plane is not None:
+            plane.Origin = FreeCAD.Vector(100, 10, 10)
+            plane.Normal = FreeCAD.Vector(0, 1, 0)
+            clip.Function = plane
+            if plane.ViewObject:
+                plane.ViewObject.Visibility = False
+        doc.recompute()
+        pump(0.5)
+        fields = clip.ViewObject.getEnumerationsOfProperty("Field")
+        if "von Mises Stress" in fields:
+            clip.ViewObject.Field = "von Mises Stress"
+        clip.ViewObject.DisplayMode = "Surface"
+        pipe.ViewObject.Visibility = False
+        doc.recompute()
+        pngs.append(shot("r91-clip"))
+    checks.append(fact("截面（剖切）做得出来", clip is not None, ""))
+    if SKIP_REAL:
+        return row("9.1", "探针、截面、路径", checks, pngs)
+    doc2 = new_doc("r91rj")
+    p = rj(doc2)
+    f = rj_faces(p)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(p, f["flange_end"])])
+    force(doc2, an2, [(p, f["spline"])], 5000, (-1, 0, 0))
+    setup_panel(an2, {"RJ201": "45-QT"}, ["static|"])
+    sc = scale_run("花键段侧向力 5 kN", run(an2))
+    return row("9.1", "探针、截面、路径", checks, pngs, scale=sc)
+
+
+FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
+         "8.3": row_8_3, "9.1": row_9_1}
+
+
+def main() -> int:
+    import FreeCAD
+    import FreeCADGui
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "work").mkdir(exist_ok=True)
+    if not hasattr(FreeCADGui, "getMainWindow") or FreeCADGui.getMainWindow() is None:   # 在 Python 里跑：先开界面；在 FreeCAD 里当宏跑：已经开着
+        FreeCADGui.showMainWindow()
+    mw = FreeCADGui.getMainWindow()
+    mw.setGeometry(0, 0, 1600, 1000)
+    mw.show()
+    from assist import fea_edition
+    from freecad_addon.gui import fem_commands
+
+    fea_edition.pro_allowed = lambda: True          # 验收覆盖专业版的工况组合；授权另有测试
+    if FreeCADGui.Command.get("FAP_FemSetup") is None:
+        fem_commands.register()
+    _capture_boxes()
+    from analysis.common.solvers import ccx_version, find_ccx
+
+    ccx = find_ccx()
+    meta = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "freecad": ".".join(FreeCAD.Version()[:3]), "platform": platform.platform(),
+            "ccx": ccx_version(ccx) if ccx else None, "python": sys.version.split()[0]}
+    try:
+        meta["code"] = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                      check=False).stdout.strip()
+    except OSError:
+        meta["code"] = None
+    want = [r.strip() for r in os.environ.get("FAP_ACCEPT_ROWS", "").split(",") if r.strip()] or list(ROWS)
+    rows = []
+    for rid in want:
+        t0 = time.time()
+        print(f"== {rid}", flush=True)
+        try:
+            r = FUNCS[rid]()
+        except Exception as exc:  # noqa: BLE001 — 一行出错照实记，接着做下一行
+            r = row(rid, FUNCS[rid].__doc__.split("：")[0], [], [shot(f"error-{rid}")], error=f"{exc}\n{traceback.format_exc()[-1500:]}")
+        r["seconds"] = round(time.time() - t0, 1)
+        rows.append(r)
+        print(json.dumps({k: r[k] for k in ("row", "verdict", "checks")}, ensure_ascii=False), flush=True)
+        (OUT / "accept.json").write_text(json.dumps({"format": "fea-ui-accept/1", "meta": meta, "rows": rows, "boxes": BOXES},
+                                                    ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        for name in list(FreeCAD.listDocuments()):
+            FreeCAD.closeDocument(name)
+    bad = [r["row"] for r in rows if r["verdict"] != "pass"]
+    print("没过：" + "、".join(bad) if bad else "九行全过", flush=True)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except Exception:  # noqa: BLE001 — 宏自己出错也要让外面（gui-check.ps1）知道
+        traceback.print_exc()
+        code = 2
+    sys.stdout.flush()
+    if os.environ.get("WQ_FLAG"):              # gui-check.ps1 等这个文件
+        Path(os.environ["WQ_FLAG"]).write_text(f"accept-fea exit {code}", encoding="utf-8")
+    os._exit(code)

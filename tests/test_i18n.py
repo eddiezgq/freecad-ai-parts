@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py", ROOT / "assist/fea_draft.py", ROOT / "assist/fea_draft_checks.py", ROOT / "assist/fea_claims.py",
                   ROOT / "assist/features.py", ROOT / "assist/joint_model.py", ROOT / "freecad_addon/fc/fem_flow.py", ROOT / "freecad_addon/fc/fem_bridge.py",
                   ROOT / "freecad_addon/fc/fem_results.py", ROOT / "freecad_addon/gui/fem_commands.py",
+                  # 分析设置、结果曲线（细则-F2.5 G1–G3）
+                  ROOT / "freecad_addon/fc/fem_setup.py", ROOT / "freecad_addon/fc/fem_curves.py", ROOT / "freecad_addon/gui/fem_setup_panel.py",
                   ROOT / "freecad_addon/gui/fea_panel.py", ROOT / "assist/fea_edition.py",
                   ROOT / "freecad_addon/gui/fea_brand.py", ROOT / "licensing/license.py", ROOT / "licensing/runtime.py",
                   # 问渠多体动力学（ADR-0102 第 2 步）

@@ -1,0 +1,233 @@
+"""分析设置（细则-F2.5 G1）：不用 AI，手点写出多零件、弹塑性、工况组合、谐响应的算例。需要 FreeCAD。
+
+规矩 ①“手点也必须能做”：这里写出的算例与一句话起草写出的是同一种，同样过 validate、同样能算。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+
+import pytest
+
+from tests.test_fc_fem_flow import ROOT, _hand_built_cantilever
+
+pytestmark = pytest.mark.freecad
+
+
+@pytest.fixture
+def doc(monkeypatch, tmp_path):
+    import FreeCAD
+
+    if os.environ.get("DISPLAY"):
+        import FreeCADGui
+
+        FreeCADGui.showMainWindow()
+    monkeypatch.chdir(ROOT)
+    d = FreeCAD.newDocument("fem_setup_test")
+    d.saveAs(str(tmp_path / "setup.FCStd"))             # 存过盘：工作目录放在文档旁
+    name = d.Name
+    yield d
+    if name in FreeCAD.listDocuments():
+        FreeCAD.closeDocument(name)
+
+
+def _setup():
+    from freecad_addon.fc import fem_setup as S
+
+    return S
+
+
+def _two_blocks(doc):
+    """两块 100×10×10 接成 200 长的悬臂：A 的 x = 0 固定，A、B 在 x = 100 绑定，B 的 x = 200 受 100 N（-z）"""
+    import FreeCAD
+    import ObjectsFem
+    import Part
+
+    a = doc.addObject("Part::Feature", "BlockA")
+    a.Shape = Part.makeBox(100, 10, 10)
+    b = doc.addObject("Part::Feature", "BlockB")
+    b.Shape = Part.makeBox(100, 10, 10, FreeCAD.Vector(100, 0, 0))
+    doc.recompute()
+
+    def face(o, x):
+        return next(f"Face{i + 1}" for i, f in enumerate(o.Shape.Faces)
+                    if abs(f.normalAt(0, 0).x) > 0.99 and abs(f.CenterOfMass.x - x) < 1e-6)
+    an = ObjectsFem.makeAnalysis(doc, "Analysis")
+    fix = ObjectsFem.makeConstraintFixed(doc, "Fixed")
+    fix.References = [(a, face(a, 0))]
+    an.addObject(fix)
+    tie = ObjectsFem.makeConstraintTie(doc, "Tie")
+    tie.References = [(a, face(a, 100)), (b, face(b, 100))]
+    an.addObject(tie)
+    force = ObjectsFem.makeConstraintForce(doc, "Force")
+    force.References = [(b, face(b, 200))]
+    force.Force = FreeCAD.Units.Quantity("100 N")
+    line = doc.addObject("Part::Line", "Dir")
+    line.X1, line.Y1, line.Z1, line.X2, line.Y2, line.Z2 = 0, 0, 0, 0, 0, -10
+    doc.recompute()
+    force.Direction = (line, ["Edge1"])
+    force.Reversed = False
+    an.addObject(force)
+    doc.recompute()
+    return an
+
+
+def test_current_lists_parts_loads_and_solver_steps(doc, tmp_path):
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path, "frequency")
+    cur = S.current(an)
+    assert [p["name"] for p in cur["parts"]] == ["Beam"] and cur["parts"][0]["material"] is None
+    assert [x["name"] for x in cur["loads"]] == ["Force"]
+    assert cur["steps"][0]["type"] == "modal"                    # 没设置过：按求解器对象的分析类型
+
+
+def test_two_parts_bonded_without_ai(doc, tmp_path):
+    """手建分析原来只接管单个零件；分析设置接管两块，绑定连接读成 bonded，端部挠度对梁理论"""
+    from analysis.common import materials
+    from freecad_addon.fc import fem_flow as F
+
+    S = _setup()
+    an = _two_blocks(doc)
+    with pytest.raises(F.FlowError, match="单个零件"):
+        F.adopt(an, "45-QT", tmp_path / "p0")
+    cur = S.current(an)
+    assert sorted(p["name"] for p in cur["parts"]) == ["BlockA", "BlockB"]
+    for p in cur["parts"]:
+        p["material"] = "45-QT"
+    cur["steps"] = [{"id": "s1", "type": "static"}]
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert F.adopted(an) and len(study["bodies"]) == 2
+    assert [c["type"] for c in study["connections"]] == ["bonded"]
+    st, wd = F.prepare_run(an)
+    st["mesh"] = {"size_mm": 4.0}
+    st["checks"] = {"convergence": False}
+    res = F.compute(st, wd)
+    assert res["status"] == "ok", res.get("messages")
+    e = materials.get("45-QT")["elastic_modulus_mpa"]
+    theory = 100 * 200 ** 3 / (3 * e * 10 * 10 ** 3 / 12)
+    assert res["data"]["steps"][0]["u_max_mm"] == pytest.approx(theory, rel=0.05)
+
+
+def test_plasticity_cases_combination_and_harmonic(doc, tmp_path):
+    """材料模型、工况、组合（系数要写出处）、谐响应分析步都能手点写出，读回与写入一致"""
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path)
+    cur = S.current(an)
+    cur["parts"][0].update(material="Q235", plasticity="perfectly_plastic")
+    cur["load_cases"] = [{"id": "op", "name": "工作", "kind": "operating"}]
+    cur["loads"][0]["case"] = "op"
+    cur["combinations"] = [{"id": "c1", "factors": {"op": 1.5}}]
+    cur["steps"] = [{"id": "s1", "type": "static", "combination": "c1"},
+                    {"id": "h1", "type": "harmonic", "f_min_hz": 10, "f_max_hz": 2000, "n_points": 50, "damping_ratio": 0.02}]
+    with pytest.raises(S.SetupError, match="出处"):
+        S.apply(an, cur, tmp_path / "parts")
+    assert "FapStudy" not in an.PropertiesList                    # 出错不留半截
+    cur["combinations"][0]["basis"] = "用户指定"
+    with pytest.raises(S.SetupError, match="工况"):
+        bad = json.loads(json.dumps(cur))
+        bad["loads"][0]["case"] = None
+        S.apply(an, bad, tmp_path / "parts")
+    with pytest.raises(S.SetupError, match="线性"):           # 程序的校验原样说给人：弹塑性不能做谐响应
+        S.apply(an, cur, tmp_path / "parts")
+    harmonic = cur["steps"].pop()
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert study["bodies"][0]["plasticity"] == {"model": "perfectly_plastic"}
+    assert study["loads"][0]["case"] == "op" and study["combinations"][0]["factors"] == {"op": 1.5}
+    again = S.current(an)
+    assert again["parts"][0]["plasticity"] == "perfectly_plastic" and again["loads"][0]["case"] == "op"
+    again["parts"][0]["plasticity"] = "elastic"
+    again["steps"].append(harmonic)
+    study = S.apply(an, again, tmp_path / "parts")
+    assert "plasticity" not in study["bodies"][0]
+    assert [s["type"] for s in study["steps"]] == ["static", "harmonic"]
+    from freecad_addon.fc import fem_flow as F
+
+    st, _wd = F.prepare_run(an)
+    assert st["steps"] == study["steps"] and st["loads"][0]["case"] == "op"
+
+
+def test_curve_needs_points_and_source(doc, tmp_path):
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path)
+    cur = S.current(an)
+    cur["parts"][0].update(material="Q235", plasticity="curve", curve={"points": [{"true_stress_mpa": 235, "plastic_strain": 0}]})
+    with pytest.raises(S.SetupError, match="出处"):
+        S.apply(an, cur, tmp_path / "parts")
+    cur["parts"][0]["curve"] = {"points": [{"true_stress_mpa": 235, "plastic_strain": 0}, {"true_stress_mpa": 300, "plastic_strain": 0.05}],
+                                "source": "试验报告 QR-T-1"}
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert study["bodies"][0]["plasticity"]["model"] == "curve" and study["bodies"][0]["plasticity"]["source"] == "试验报告 QR-T-1"
+
+
+def test_setup_button_in_fem_workbench():
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("没有显示环境")
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_commands
+
+    FreeCADGui.showMainWindow()
+    fem_commands.register()
+    try:
+        assert "FAP_FemSetup" in fem_commands.CMDS and FreeCADGui.Command.get("FAP_FemSetup") is not None
+        assert "FAP_FemCurves" in fem_commands.CMDS and FreeCADGui.Command.get("FAP_FemCurves") is not None
+    finally:
+        FreeCADGui.removeWorkbenchManipulator(FreeCADGui._fap_fem_manipulator)
+        del FreeCADGui._fap_fem_manipulator
+
+
+def test_panel_round_trip_and_curves_window(doc, tmp_path):
+    """面板：选材料、改分析步为谐响应（参数文字）、应用；算完点“结果曲线”出两条曲线的图"""
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("没有显示环境")
+    import FreeCADGui
+
+    from freecad_addon.fc import fem_flow as F
+    from freecad_addon.gui import fea_panel, fem_commands, fem_setup_panel
+
+    FreeCADGui.showMainWindow()
+    an = _hand_built_cantilever(doc, tmp_path)
+    p = fem_setup_panel.SetupPanel(an)
+    assert "没有应用" in (p.apply() or p.info.text())              # 还没选材料
+    box = p.parts.cellWidget(0, 1)
+    box.setCurrentIndex(box.findData("45-QT"))
+    kind = p.steps.cellWidget(0, 1)
+    kind.setCurrentIndex(kind.findData("harmonic"))
+    assert "最低频率 Hz" in p.hint.text()
+    p.steps.item(0, 2).setText("最低频率 Hz=50；最高频率 Hz=3000；阻尼比=0.02；点数=60；模态数=6")
+    assert p.apply(), p.info.text()
+    assert "已写进分析节点" in p.info.text()
+    st, wd = F.prepare_run(an)
+    assert st["steps"][0]["type"] == "harmonic" and st["steps"][0]["f_max_hz"] == 3000
+    st["mesh"] = {"size_mm": 4.0}
+    res = F.compute(st, wd)
+    assert res["status"] == "ok", res.get("messages")
+    F.finish_run(an, res, wd)
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    fem_commands.FemCurvesCommand().Activated()
+    dlg = fea_panel.LAST_CURVES
+    assert dlg is not None and (wd / "curves.png").is_file()
+    dlg.close()
+
+
+def test_thermal_window_transient_fields():
+    """热分析窗口（细则-F2.5 G3）：勾“瞬态”就带上时长、步数、初温；没填数就说清楚，不猜"""
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("没有显示环境")
+    import FreeCADGui
+
+    from freecad_addon.gui import fea_panel
+
+    FreeCADGui.showMainWindow()
+    p = fea_panel.FeaPanel()
+    p.step_path = "x.step"
+    assert "transient" not in p.setup()
+    p.transient.setChecked(True)
+    with pytest.raises(ValueError):
+        p.setup()
+    p.t_duration.setText("60")
+    p.t_steps.setText("30")
+    p.t_t0.setText("20")
+    assert p.setup()["transient"] == {"duration_s": 60.0, "steps": 30, "t0_c": 20.0}

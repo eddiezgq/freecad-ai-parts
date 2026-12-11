@@ -38,7 +38,9 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
     for st in result["data"].get("steps") or []:
         frd = Path(keep_dir) / st["id"] / "job.frd"
         if st["type"] not in ("static", "modal"):
-            out["skipped"].append(f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，看报告里的数值")
+            out["skipped"].append(f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告"
+                                  if st["type"] in ("harmonic", "transient") else
+                                  f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，看报告里的数值")
             continue
         if not frd.is_file():
             out["skipped"].append(f"分析步 {st['id']}：没有留下结果文件（计算时要给 keep_dir）")
