@@ -49,11 +49,15 @@ def test_counterexample_body_does_not_fit_before_plate_edge():
     assert any("C3.1 外侧只有 18 mm" in t and "卡在底板边" in t for _, t in res.gap.supplied)
 
 
-def test_adjstop_library_supplied_on_a_bigger_plate():
-    """带真实可调挡块的那套：主搜索在位置上限内没拼上侧压；缺口反推在定位拼好的位姿上补侧压，换大底板拼得上（库存原有的件够用）"""
-    g = REC["runs"]["adjstop"]["gap"]
-    assert g["ok_with"].endswith("03083-12050")
-    assert "库存原有" in g["supplied"][0][1] and "拼得上" in g["supplied"][0][1]
+def test_adjstop_library_now_clamps_in_main_search():
+    """带真实可调挡块的那套：S4b 前主搜索在 600×400 底板上把位置上限用完、侧压拼不上，靠缺口反推补；
+    S4b 起底板必要条件先剪掉放不下的底板，主搜索在 800×400 底板上直接拼上侧压，不再需要缺口反推"""
+    r = REC["runs"]["adjstop"]
+    a = r["assembly"]
+    assert a["status"] == "ok" and a["plate"].endswith("01126-21240080")
+    assert sum(1 for c in a["columns"] if c.get("press")) == 3
+    assert "gap" not in r
+    assert any("21240060" in n and "放不下" in n and "孔网跨" in n for n in a["notes"])
 
 
 def test_report_lists_needs_under_library_item():
@@ -98,8 +102,66 @@ def test_tip_clear_catches_a_boss_smaller_than_the_cover():
 
 def test_no_spurious_unknown_when_supplied():
     """补件验证拼得上时，不能再报“库里和候选里都没有能侧压的元件”"""
-    lib = REC["runs"]["adjstop"]["items"]["库里的件够不够拼"]["findings"]
-    assert not any("都没有能侧压的元件" in m for _, m in lib)
     lib = REC["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
     assert not any("都没有能侧压的元件" in m for _, m in lib)
     assert any("夹紧力没算，F3 判不了，拼得上不等于夹得住" in m for _, m in lib)
+
+
+def test_plate_bound_numbers():
+    """S4b 必要条件：工序 10 带真实可调挡块那套，0° 时零件加两侧可调挡块最少 598.7 mm 长、两侧安装孔最少跨 562.7 mm；
+    600×400 底板孔网只跨 550 mm，剪掉；800×400 孔网跨 750，留着"""
+    r = REC["runs"]["adjstop"]["assembly"]
+    note = next(n for n in r["notes"] if "21240060" in n and "放不下" in n)
+    assert "孔网跨 550×350" in note and "562.7" in note
+
+
+def _spans(monkeypatch, pts, clamps=()):
+    """侧面元件外缘深度 10、安装孔深度 5（固定值），只看几何"""
+    from engine.fixture import assemble as A
+    monkeypatch.setattr(A, "_side_footprint", lambda prob, role: (10.0, 5.0, "x"))
+    prob = A.Problem(A.Part("p", [A.Box((0, 0, 0), (100, 100, 20))]), list(pts), [], {}, {}, side_clamps=list(clamps))
+    return {rot: t for rot, t in zip(A.ROTS, A._required_spans(prob))}
+
+
+def test_spans_one_sided_points_have_no_hole_span(monkeypatch):
+    """同向两点（台阶面 x = 30 与 x = 90，法向都是 +x）：两个安装孔可以落在同一处，孔跨下界 0；
+    占的范围只到外缘 30 − 10 = 20 到接触点 90"""
+    from engine.fixture.assemble import LocPoint
+    s = _spans(monkeypatch, [LocPoint("a", (30, 10, 5), (1, 0, 0)), LocPoint("b", (90, 50, 5), (1, 0, 0))])
+    sx, sy, _, hx, hy = s[0]
+    assert hx == 0 and hy == 0
+    assert abs(sx - 70) < 1e-9 and abs(sy - 40) < 1e-9
+
+
+def test_spans_cavity_points_have_no_hole_span(monkeypatch):
+    """内腔两两相对（x = 80 法向 +x、x = 20 法向 −x，元件都在 20..80 里）：孔跨下界 0"""
+    from engine.fixture.assemble import LocPoint
+    s = _spans(monkeypatch, [LocPoint("a", (80, 50, 5), (1, 0, 0)), LocPoint("b", (20, 50, 5), (-1, 0, 0))])
+    assert s[0][3] == 0
+
+
+def test_spans_opposite_points_bound(monkeypatch):
+    """外侧两两相对（x = 0 法向 +x、x = 100 法向 −x）：孔跨至少 (100 + 5) − (0 − 5) = 110，占的范围 120；
+    零件可以悬出底板，所以只在 y 向有点的那一维不加零件外形"""
+    from engine.fixture.assemble import LocPoint
+    s = _spans(monkeypatch, [LocPoint("a", (0, 50, 5), (1, 0, 0))], [LocPoint("c", (100, 50, 5), (-1, 0, 0))])
+    sx, sy, _, hx, hy = s[0]
+    assert abs(hx - 110) < 1e-9 and hy == 0 and abs(sx - 120) < 1e-9 and sy == 0
+    sx, sy, _, hx, hy = s[90]                                    # 转 90°：换到 y 向
+    assert abs(hy - 110) < 1e-9 and hx == 0
+
+
+def test_spans_oblique_normal_not_pruned(monkeypatch):
+    from engine.fixture.assemble import LocPoint
+    r = 2 ** -0.5
+    assert _spans(monkeypatch, [LocPoint("a", (0, 50, 5), (r, r, 0))]) == {}
+
+
+def test_all_plates_pruned_says_why(monkeypatch):
+    """全部底板都被必要条件剪掉：拼不出的原因写明每块底板为什么被剪"""
+    from engine.fixture import assemble as A
+    real_plates, _ = J.real_library()
+    monkeypatch.setattr(A, "_required_spans", lambda prob: [(1e5, 1e5, "测试", 0.0, 0.0)])
+    prob = A.Problem(A.Part("p", [A.Box((0, 0, 0), (100, 100, 20))]), [A.LocPoint("a", (0, 50, 5), (1, 0, 0))], [], {}, {})
+    a = A.search(real_plates, prob)
+    assert a.status == "stuck" and "放不下" in a.stuck["底板"] and "21240060" in a.stuck["底板"]
