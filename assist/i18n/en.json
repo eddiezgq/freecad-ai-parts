@@ -6261,11 +6261,21 @@
 "外轮廓用磨损模式刀补（G41 / G40，D 号与 H 同号）：机床 D 号的几何半径填 0、只填磨损；填了刀具半径会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0223）": "The contour uses wear-mode cutter compensation (G41 / G40, D number same as H): set the geometry radius of the machine's D register to 0 and enter only wear; entering the tool radius offsets the cutter by one extra radius (part one ring undersize). The simulation assumes zero wear (ADR-0223)",
 "第 {} 项 comp 只能是 computer（电脑补偿）或 wear（磨损模式，ADR-0223）：{}": "Item {}: comp must be computer (computer compensation) or wear (wear mode, ADR-0223): {}",
 "磨损模式刀补：D 号只放磨损，几何半径填 0": "Wear-mode cutter compensation: D register holds wear only, geometry radius 0",
-"{}：磨损模式刀补（G41 / G40）的写法还没按这家的手册逐条核对，程序不出；外轮廓改用电脑补偿（comp 不写或写 computer），见 ADR-0223": "{}: the wear-mode cutter compensation (G41 / G40) syntax has not yet been checked item by item against this control's manual, so the program is not output; use computer compensation for the contour (omit comp or write computer), see ADR-0223",
 "关刀具半径补偿的那一段要是 XY 平面里的 G00 / G01 直线，不能是圆弧或只走 Z（ADR-0223）": "The block that cancels cutter radius compensation must be a G00 / G01 line in the XY plane, not an arc or a Z-only move (ADR-0223)",
 "开刀具半径补偿的那一段要是 XY 平面里的 G00 / G01 直线，不能是圆弧或只走 Z（ADR-0223）": "The block that starts cutter radius compensation must be a G00 / G01 line in the XY plane, not an arc or a Z-only move (ADR-0223)",
 "刀具半径补偿中有只走 Z 的段：数控系统前瞻看不到下一段的方向，可能过切（ADR-0223）": "A Z-only block while cutter radius compensation is on: the control cannot see the next direction and may gouge (ADR-0223)",
 "刀具半径补偿没关（G40）就换了刀（ADR-0223）": "Tool changed while cutter radius compensation was still on (no G40) (ADR-0223)",
 "程序结束时刀具半径补偿还开着（没写 G40，ADR-0223）": "Cutter radius compensation is still on at program end (no G40, ADR-0223)",
-"第 {} 行：G4{} 没写 D 号（磨损模式要写 D，ADR-0223）": "Line {}: G4{} has no D number (wear mode needs D, ADR-0223)"
+"第 {} 行：G4{} 没写 D 号（磨损模式要写 D，ADR-0223）": "Line {}: G4{} has no D number (wear mode needs D, ADR-0223)",
+"外轮廓用磨损模式刀补（RL / R0）：TOOL CALL 写 DR 负的名义半径抵掉半径，刀具表 R 填刀具半径、磨损填刀具表 DR；TOOL CALL 的 DR 改掉或删掉会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0224）": "The contour uses wear-mode cutter compensation (RL / R0): TOOL CALL writes DR as minus the nominal radius to cancel it; set the tool-table R to the tool radius and enter wear in the tool-table DR; changing or deleting the TOOL CALL DR offsets the cutter by one extra radius (part one ring undersize). The simulation assumes zero wear (ADR-0224)",
+"发格的刀补随 T{} D1 选好，G41 / G42 的 D 号要等于刀号：{}": "On Fagor the offset is selected with T{} D1, so the G41 / G42 D number must equal the tool number: {}",
+"{}：RL、RR 之间要先有一段 R0（手册 140 页）": "{}: an R0 block is needed between RL and RR (manual p. 140)",
+"{}：半径补偿 {} 前的 TOOL CALL 没写 DR——磨损模式要用 DR 抵掉名义半径（ADR-0224）": "{}: the TOOL CALL before radius compensation {} has no DR — wear mode needs DR to cancel the nominal radius (ADR-0224)",
+"{}：半径补偿不在圆弧上开、关": "{}: radius compensation is not started or cancelled on an arc",
+"{}：半径补偿没取消（R0）就换刀": "{}: tool change before radius compensation was cancelled (R0)",
+"{}：调循环（M99）的段不能开关半径补偿": "{}: a cycle-call (M99) block cannot start or cancel radius compensation",
+"NUM 的刀补号随 T{} D{} 选好，G41 / G42 的 D 号要等于刀号：{}": "On NUM the offset is selected with T{} D{}, so the G41 / G42 D number must equal the tool number: {}",
+"工序 {}：海德汉磨损模式刀补要在 TOOL CALL 里写 DR，多工位不换刀的工序还没做（ADR-0224）": "Operation {}: HEIDENHAIN wear-mode compensation needs DR in TOOL CALL; multi-station operations without a tool change are not done yet (ADR-0224)",
+"工序 {}：海德汉磨损模式刀补要用刀具名义直径写 DR，刀具没有直径（ADR-0224）": "Operation {}: HEIDENHAIN wear-mode compensation writes DR from the nominal tool diameter, but the tool has no diameter (ADR-0224)",
+"磨损模式刀补：TOOL CALL 的 DR 抵掉名义半径，刀具表 R 填刀具半径，磨损填刀具表 DR": "Wear-mode compensation: TOOL CALL DR cancels the nominal radius; tool-table R = tool radius, wear in tool-table DR"
 }

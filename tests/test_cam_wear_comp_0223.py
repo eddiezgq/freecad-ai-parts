@@ -1,5 +1,5 @@
 """外轮廓的磨损模式刀补（ADR-0223）：刀心路径不变，切入段 G41 D、切出段 G40，机床 D 号只放磨损；
-仿真按磨损为 0 走，开关补偿按规则核对；第一批 8 家出程序、回读一致，西门子、海德汉、NUM、发格不出。"""
+仿真按磨损为 0 走，开关补偿按规则核对；第一批 8 家出程序、回读一致；西门子、海德汉、NUM、发格按各家手册写（ADR-0224）。"""
 
 from __future__ import annotations
 
@@ -75,14 +75,50 @@ def test_wear_mode_release_first_batch(post):
     record_verdict((f"磨损模式刀补（{post}）：出程序、回读一致", f"Wear-mode compensation ({post}): released, read-back matches"), "pass", "pass")
 
 
+# 西门子、海德汉、NUM、发格（ADR-0224）：开补偿那一段的写法、程序头
+LATER_FORM = {"siemens": (r"^G41 Y-5\.0", "T1 D1"), "num-flexium": (r"^G41 Y-5\.0", "D01"),
+              "fagor-8065": (r"^G41 Y-5\.0", "T1 D1"), "heidenhain": (r"^\d+ L Y-5\.0 RL F", "T1 R5.0")}
+
+
 @pytest.mark.parametrize("post", LATER)
-def test_wear_mode_not_released_yet(post):
-    """西门子、海德汉、NUM、发格：刀补写法没按手册核对，不出，提示改电脑补偿"""
+def test_wear_mode_release_later_batch(post):
+    """西门子、NUM、发格：G41 段不写 D（D 随 T 选好）；海德汉：TOOL CALL 写 DR-5.0、轮廓段 RL、切出 R0；
+    回读补回 G41 D01 / G40，与仿真刀路一致"""
     p = _run(post, "wear")
-    assert p["release"] is None
-    assert any("磨损模式刀补（G41 / G40）的写法还没按这家的手册逐条核对" in x["text"] for x in p["checks"] if x["level"] == "error")
-    assert _run(post)["release"] is not None
-    record_verdict((f"磨损模式刀补（{post}）：写法没核对，不出", f"Wear-mode compensation ({post}): syntax not checked, not released"),
+    assert p["release"] is not None, [x["text"] for x in p["checks"] if x["level"] == "error"]
+    t = p["release"]["text"]
+    pat, head = LATER_FORM[post]
+    assert re.search(pat, t, re.MULTILINE) and head in t
+    assert not re.search(r"\bG4[12] D", t)
+    if post == "heidenhain":
+        assert "TOOL CALL 1 Z S" in t and re.search(r"^\d+ TOOL CALL 1 Z S\d+ DR-5\.0$", t, re.MULTILINE)
+        assert re.search(r"^\d+ L Y-15\.0 R0$", t, re.MULTILINE) and "DR-" in t
+        assert any("TOOL CALL 写 DR" in x["text"] for x in p["checks"] if x["level"] == "warn")
+    else:
+        assert re.search(r"^G40 Y-15\.0$", t, re.MULTILINE)
+    back = postproc.to_fanuc(t, post, False)
+    rc = [(m["rc"], m["rcd"]) for m in sim.parse(back, machines.get("EX-VMC"), wear_comp=True)["moves"] if m.get("rc")]
+    assert rc and set(rc) == {(41, 1)}
+    record_verdict((f"磨损模式刀补（{post}）：出程序、回读一致", f"Wear-mode compensation ({post}): released, read-back matches"), "pass", "pass")
+
+
+def test_heidenhain_readback_refuses_bad_comp():
+    """海德汉回读：RL 前 TOOL CALL 没 DR、RL 直接换 RR、补偿中换刀、圆弧上开补偿，都回读不了"""
+    from analysis.cam import klartext
+
+    base = ["BEGIN PGM 1 MM", "TOOL CALL 1 Z S1000 DR-5.0", "L X+0.0 Y-20.0 R0 FMAX", "L Z-5.0 R0 F200.0"]
+    end = ["L Y-20.0 R0", "M30", "END PGM 1 MM"]
+    ok = base + ["L Y-10.0 RL", "L X+50.0 RL"] + end
+    assert "G41 D01 Y-10" in klartext.to_iso("\n".join(ok))
+    bad = [["BEGIN PGM 1 MM", "TOOL CALL 1 Z S1000", *base[2:], "L Y-10.0 RL", *end],
+           [*base, "L Y-10.0 RL", "L X+50.0 RR", *end],
+           [*base, "L Y-10.0 RL", "TOOL CALL 2 Z S1000 DR-5.0", *end],
+           [*base, "CC X+0.0 Y+0.0", "C X+10.0 Y-10.0 DR- RL", *end]]
+    for b in bad:
+        with pytest.raises(klartext.KlartextError):
+            klartext.to_iso("\n".join(b))
+    record_verdict(("海德汉回读：没 DR、RL 直接换 RR、补偿中换刀、圆弧上开补偿都拒收",
+                    "HEIDENHAIN read-back: no DR, RL straight to RR, tool change under comp, comp on an arc — all refused"),
                    "fail", "fail")
 
 
