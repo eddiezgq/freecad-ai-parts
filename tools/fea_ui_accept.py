@@ -966,7 +966,28 @@ def main() -> int:
     return 1 if bad else 0
 
 
-if __name__ == "__main__":
+class _Tee:
+    """Windows 上 FreeCAD 是窗口程序，stdout 不一定落到 gui-check.ps1 的文件里：同时写一份 accept.log"""
+
+    def __init__(self, a, path: Path):
+        self.a, self.f = a, open(path, "a", encoding="utf-8")  # noqa: SIM115 — 跑完 os._exit，不用关
+
+    def write(self, x):
+        for o in (self.a, self.f):
+            if o is None:
+                continue
+            o.write(x)
+            o.flush()
+        return len(x)
+
+    def flush(self):
+        pass
+
+
+def _entry() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    sys.stdout = _Tee(sys.stdout, OUT / "accept.log")
+    sys.stderr = _Tee(sys.stderr, OUT / "accept.log")
     try:
         code = main()
     except Exception:  # noqa: BLE001 — 宏自己出错也要让外面（gui-check.ps1）知道
@@ -976,3 +997,24 @@ if __name__ == "__main__":
     if os.environ.get("WQ_FLAG"):              # gui-check.ps1 等这个文件
         Path(os.environ["WQ_FLAG"]).write_text(f"accept-fea exit {code}", encoding="utf-8")
     os._exit(code)
+
+
+def _close_licence() -> None:
+    """问渠 CAD 没有授权时启动会弹授权对话框（模态）：关掉，只关这一种"""
+    from PySide import QtWidgets
+
+    w = QtWidgets.QApplication.activeModalWidget()
+    if w is not None and any(k in w.windowTitle().lower() for k in ("licen", "授权")):
+        print("关掉启动对话框：" + w.windowTitle(), flush=True)
+        w.reject()
+
+
+if __name__ == "__main__":                     # 在 Python 里直接跑（本机 xvfb）
+    _entry()
+elif __name__ == Path(__file__).stem:          # 在 FreeCAD 里当宏跑（命令行给宏文件）：__name__ 是文件名，不是 __main__
+    from PySide import QtCore
+
+    _closer = QtCore.QTimer()
+    _closer.timeout.connect(_close_licence)
+    _closer.start(1500)
+    QtCore.QTimer.singleShot(int(os.environ.get("WQ_DELAY_MS", "8000")), _entry)
