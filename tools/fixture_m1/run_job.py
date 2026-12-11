@@ -48,11 +48,14 @@ def load(job_path: Path):
     return job, geom, setup, feats, rj
 
 
-def run(job_path: Path) -> dict:
+def run(job_path: Path, adopt: bool = True, only: str | None = None) -> dict:
+    """adopt：采用补件决策（ADR-0218 S6，默认）；only：只跑这一套库（测试用）"""
     job, geom, setup, feats, rj = load(job_path)
     real_plates, real_comps = real_library()
     out = {"job": str(job_path.relative_to(ROOT)), "note": job["note"], "step_sha256": geom.step_sha256, "runs": {}}
     for key, lib in job["libraries"].items():
+        if only is not None and key != only:
+            continue
         if key == "real":
             plates, comps, stock = real_plates, real_comps, {k: REAL_STOCK for k in real_comps}
         else:
@@ -72,7 +75,7 @@ def run(job_path: Path) -> dict:
         for f in lib.get("candidates", ()):
             c = json.loads((ROOT / f).read_text(encoding="utf-8"))
             cands[c["id"]] = c
-        res = R.run(geom, setup, feats, rj, plates, stock, comps, candidates=cands)
+        res = R.run(geom, setup, feats, rj, plates, stock, comps, candidates=cands, adopt=adopt)
         out["runs"][key] = to_dict(res, lib["text"])
     return out
 
@@ -94,6 +97,12 @@ def to_dict(res: R.Result, text: str) -> dict:
                                       "press_dir": list(c.press_dir) if c.press else None,
                                       "contact": list(c.contact) if c.contact else None}
                                      for c in a.columns]}
+    if res.bom_lines:                                   # 最终夹具的元件清单按来源分（ADR-0218 S6）
+        d["bom_lines"] = res.bom_lines
+    if res.adopted is not None:
+        d["adopted"] = {"route": res.adopted.route, "comp": res.adopted.comp_id, "new_pieces": res.adopted.new_pieces}
+        lo = res.located_only
+        d["located_only"] = None if lo is None else {"status": lo.status, "plate": lo.plate, "bom": lo.bom}
     d["keepout"] = [[list(b.lo), list(b.hi)] for b in res.keepout]
     if res.gap is not None:
         d["gap"] = {"needs": [{"point": n.point, "push": list(n.push), "contact": list(n.contact), "height_mm": n.height_mm,
@@ -127,8 +136,52 @@ def text(rec: dict) -> str:
     return "\n".join(lines)
 
 
+def _short(cid: str) -> str:
+    parts = cid.split(".", 2)
+    return parts[2] if len(parts) == 3 else cid
+
+
+def solution_md(rec: dict) -> str:
+    """方案书（ADR-0218 S6）：每套元件库一节——结论、元件清单（按来源）、拼装步骤、可行性六项、判不了的缺什么。
+    全部取自记录（同一套确定性计算），这里只排版"""
+    out = [f"# 夹具方案书：{rec['job']}", "", rec["note"], "",
+           f"零件模型指纹 `{rec['step_sha256']}`。本文件由 `tools/fixture_m1/run_job.py` 从记录生成，不手改。", ""]
+    for key, r in rec["runs"].items():
+        out += [f"## {key}", "", r["library"], "", f"**结论：{WORD.get(r['verdict'], r['verdict'])}**", ""]
+        if key == "real":
+            out += [(f"这套库的库存件数是拼装搜索用的假设（公开库真实件每种按 {REAL_STOCK} 件算，不是库存数据），"
+                     "清单里的“库存现有”只表示库里有这种件。"), ""]
+        a, ad = r.get("assembly"), r.get("adopted")
+        if ad:
+            lo = r.get("located_only") or {}
+            out += [(f"原库拼不上夹紧（只拼了定位，{sum((lo.get('bom') or {}).values())} 件）；采用补件决策：**{ad['route']}**"
+                     f"（{_short(ad['comp'])}，新件 {ad['new_pieces']} 件）。下面的清单、步骤、六项都按采用后的夹具。"), ""]
+        if a and a["status"] == "ok":
+            out += [f"底板 {_short(a['plate'])}，拼装 {sum(a['bom'].values())} 件。", "", "### 元件清单", "",
+                    "| 来源 | 元件 | 件数 | 说明 |", "|---|---|---|---|"]
+            for b in r.get("bom_lines", []):
+                out.append(f"| {b['source']} | {_short(b['id'])} | {b['count']} | {b.get('note', '')} |")
+            out += ["", "### 拼装步骤", ""] + [f"{i}. {t}" for i, t in enumerate(a["steps"], 1)] + [""]
+        else:
+            out += ["夹具没拼出来。", ""]
+            for k, why in ((a or {}).get("stuck") or {}).items():
+                out.append(f"- 卡在 {k}：{why}")
+            out.append("")
+        out += ["### 可行性六项", "", "| 项 | 结论 | 主要原因 |", "|---|---|---|"]
+        gaps = []
+        for k, it in r["items"].items():
+            bad = [m for st, m in it["findings"] if st == it["status"]] or [""]
+            out.append(f"| {k} | {WORD.get(it['status'], it['status'])} | {bad[0][:160].replace('|', '/')} |")
+            gaps += [f"{k}：{m}" for st, m in it["findings"] if st == UNKNOWN]
+        out += ["", "### 判不了的项缺什么（补上就能判）", ""]
+        out += [f"- {g}" for g in dict.fromkeys(gaps)] or ["- 没有"]
+        out.append("")
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
     rec = run(Path(sys.argv[1]).resolve())
     if len(sys.argv) > 2:
         Path(sys.argv[2]).write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        Path(sys.argv[2]).with_suffix(".md").write_text(solution_md(rec), encoding="utf-8")
     print(text(rec))
