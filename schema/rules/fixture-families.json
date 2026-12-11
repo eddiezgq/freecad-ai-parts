@@ -2,7 +2,7 @@
   "table": "fixture-families",
   "version": "1",
   "status": "draft",
-  "verification": "设计规则与公式由 Claude 按所列出处整理（2026-12-10）；公式出处是转引 VDI 2230 的二手来源（计算器网站、厂商技术资料），没有 VDI 2230 原文；手算对照题在 S2b（按族生成元件的代码）的测试里；未经实物试验",
+  "verification": "设计规则与公式由 Claude 按所列出处整理（2026-12-10）；公式出处是转引 VDI 2230 的二手来源（计算器网站、厂商技术资料），没有 VDI 2230 原文；手算对照题在 S2b（按族生成元件的代码）的测试里；未经实物试验；connection_plate_side_clamp（ADR-0222 C2b，2026-12-11）同样只有二手来源，三项系数（防滑安全系数、嵌入损失、拧紧扭转的合成应力）没有原文，防滑、螺钉拉伸、板弯曲三项只判“不行”或“判不了”；旋合一项在出处表核对之前同样",
   "sources": [
     {
       "id": "vdi2230-torque",
@@ -32,6 +32,48 @@
       "id": "norelem-03083",
       "title": "诺瑞勒 03083 可调挡块（目录 2022 第 1 册第 213 页，库里已录）：M12 本体对边 36、M16 本体对边 46 的做法作对照",
       "note": "库里已录的厂家件 fixture_element.norelem-normelemente-gmbh-co-kg.03083-*（ADR-0207）"
+    },
+    {
+      "id": "bossard-f045",
+      "title": "Bossard 技术资料 F-045 TF.050–TF.051（按 VDI 2230）：拧紧系数 αA = FMmax/FMmin；结合面静摩擦 μT 钢–钢一般 0.1–0.3",
+      "url": "https://media.bossard.com/-/media/bossard-group/website/documents/technical-resources/en/f-045-en.pdf",
+      "note": "2026-12-10 查"
+    },
+    {
+      "id": "wuerth-dino-6",
+      "title": "Würth DINO 技术篇第 6 章：表 5（第 1790–1791 页）8.8 级粗牙、μG = 0.12、按 90% 屈服利用的装配预紧力和拧紧力矩：M8 18.6 kN / 24.6 N·m，M10 29.6 kN / 48 N·m，M12 43.0 kN / 84 N·m，M14 59.1 kN / 133 N·m，M16 80.9 kN / 206 N·m；第 1795 页：最小预紧力 = 最大预紧力 / αA；第 1789 页表 2：扭矩控制拧紧、摩擦估计（B 级）αA 1.6–2.0",
+      "url": "https://prueflabor.wuerth-industrie.com/web/media/de/pictures/wuerthindustrie/technikportal/dinokapitel/Kapitel_06_DINO_techn_Teil.pdf",
+      "note": "按 VDI 2230，2026-12-10 查"
+    },
+    {
+      "id": "bossard-f004",
+      "title": "Bossard 技术资料 F-004–F-006（ISO 898-1）：8.8 级 Rp0.2 ≥ 640 MPa；粗牙应力截面积 As M8 36.6、M10 58.0、M12 84.3、M14 115、M16 157 mm²；保证载荷 Fp M8 21 200、M10 33 700、M12 48 900、M14 66 700、M16 91 000 N",
+      "url": "https://media.bossard.com/-/media/bossard-group/website/documents/technical-resources/en/f-004-en.pdf",
+      "note": "2026-12-11 查；M12、M14 的保证载荷另有钢结构螺栓的值（脚注），本表不用钢结构螺栓"
+    },
+    {
+      "id": "bossard-f039",
+      "title": "Bossard 技术资料（文件 F-039，页标 T F.044）最小旋合长度（实验值，方括号内为 VDI 2230 理论值）：8.8 级粗牙拧进 S235（Rm > 360）1.0d、S355（Rm > 500）0.9d、调质钢（Rm > 800）0.8d、GJL 250 1.0d；要求螺纹孔周围壁厚足够",
+      "url": "https://media.bossard.com/-/media/bossard-group/website/documents/technical-resources/en/f-039-en.pdf",
+      "note": "2026-12-11 查；抽取的表格列对齐需按原 PDF 核对，出图前人工核一遍"
+    },
+    {
+      "id": "arvedi-en10025-2",
+      "title": "Arvedi 产品页，EN 10025-2 非合金结构钢：S355J2 上屈服强度 ReH 板厚 ≤ 16 mm 不小于 355 MPa、> 16 mm 不小于 345 MPa；抗拉 470–630 MPa（≥ 3 mm）",
+      "url": "https://www.arvedi.it/en/acciaieria/products/hot-rolled-steels/non-alloyed-structural-steels-as-per-en-10025-2/",
+      "note": "二手来源转引 EN 10025-2，2026-12-11 查；页面只分 ≤ 16、> 16 两档"
+    },
+    {
+      "id": "misumi-iso4762",
+      "title": "MISUMI 内六角圆柱头螺钉尺寸表（按 ISO）：头径最大 M8 13、M10 16、M12 18、M14 21、M16 24 mm；头高最大 M8 8、M10 10、M12 12、M14 14、M16 16 mm",
+      "url": "https://us.misumi-ec.com/blog/metric-socket-head-cap-screws-dimensions/",
+      "note": "二手来源，2026-12-11 查；ISO 4762 公开样页抽出的表列错位，没有用"
+    },
+    {
+      "id": "vdi2230-slip",
+      "title": "VDI 2230 防滑：所需夹紧力 FKQerf = FQmax/(qF·μTmin) + …（VDI 2230-1:2014 第 37 页 R12/2，HEXAGON 勘误转引）；FKR,min = FM,zul/αA − FPA，FQ,zul = μ·FKR,min/SG（TU Clausthal IMW 2016 式 6、7）；外拉力削减夹紧力：EC3 Fs,Rd = μ·(Fp,C − 0.8·Ft)·n/SG（同文式 18）",
+      "url": "https://old.imw.tu-clausthal.de/fileadmin/Forschung/InstMitt/2016/Konstruktion_und_Berechnung_von_Maschinenelementen/Berechnung.pdf",
+      "note": "二手来源，2026-12-10、12-11 查；SG 的推荐值、嵌入损失 fZ 两处都没有给数；FKQerf 式的页码出自 HEXAGON 对 VDI 2230-1:2014 的勘误 https://hexagon.de/rs/vdi2230.pdf"
     }
   ],
   "families": [
@@ -162,6 +204,288 @@
       ],
       "verified": false,
       "note": "ADR-0218 S2 第一个元件族：S1 缺口反推推出“顶丝孔离底板 19 mm 的侧压件”，公开库没有，按本族生成"
+    },
+    {
+      "id": "connection_plate_side_clamp",
+      "title": "转接板 + 目录侧压器（合成一件）：目录侧压器的装法对不上底板孔网时，按本族生成一块转接板，目录件装在板上，板用四颗螺钉装在孔网上，合成一件侧压器进搜索",
+      "kind": "side_clamp",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "adapter_holes_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "adapter_thickness_mm",
+          "how": "rule",
+          "rule": "R4"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R5"
+        },
+        {
+          "name": "push_face_height_range_mm",
+          "how": "rule",
+          "rule": "R5"
+        },
+        {
+          "name": "push_face_width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "push_reach_range_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "push_open_reach_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "clamping_force_n",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "strength_class",
+          "how": "rule",
+          "rule": "R6"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R6"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "目录件推压侧外形面与板前沿齐平（板不伸出推压侧）；推压面宽、可用行程、松开位置、标定夹紧力（连同工况）照目录件原样，出处照抄并写明“装在转接板上”",
+          "reason": "板前沿与目录件齐平，元件坐标 +x 那一面仍是目录件的外形面，行程和松开位置的量法不变；板不伸出推压侧，免得板比推压面先碰零件"
+        },
+        {
+          "id": "R2",
+          "text": "板用底板孔网上 2 × 2 个孔装（两排垂直于推的方向、两列在目录件两侧），每孔一颗内六角圆柱头螺钉，螺纹与孔网相同；螺钉头沉进板里（沉孔深 = 头高 + 0.5 mm，沉孔直径 = 头径 + 2 mm，通孔直径 = d + 1 mm）；目录件底面不压在沉孔上；前排取能放下的最靠推压侧的一排，两排、两列的孔距取孔网节距的最小整数倍",
+          "reason": "四颗螺钉两两对称，横向力和翻转力矩都有两颗螺钉分担；螺钉在目录件两侧，不拆目录件也能松开板；前排离板后边越远，翻转时前排螺钉的附加拉力越小。沉孔、通孔的余量是设计选择（ISO 273 通孔系列、沉孔标准本表没有出处，出图时核对）",
+          "sources": [
+            "misumi-iso4762"
+          ]
+        },
+        {
+          "id": "R3",
+          "text": "板外形取覆盖目录件底面、且每个螺钉轴线到板边不小于 2d 的最小矩形，长、宽向上圆整到 5 mm 的倍数；元件的长 × 宽就是板的外形（adapter_thickness_mm 的约定）",
+          "reason": "设计选择：2d 的边距放得下沉孔（头径 ≤ 1.5d + 2 mm 时沉孔边到板边还剩约 0.25d 以上），也给板弯曲校核留出受力宽度；圆整便于下料"
+        },
+        {
+          "id": "R4",
+          "text": "板厚 t 取 5 mm 的倍数，从下限向上圆整后起按 5 mm 递增，取强度校核都不判“不行”的最小值；下限取三者大者：目录件螺钉在板里的旋合长度 1.0·d_c（d_c 为目录件螺钉公称直径；T 形槽式目录件把 T 形螺栓换成同螺纹、同等级的螺钉拧进板上的螺纹孔）、沉孔深 + 0.5d、10 mm；t 超过 25 mm 不出件，报原因（M16 时下限已约 25 mm，基本只有 25 一档）",
+          "reason": "T 形槽式改成螺纹孔，免得在板上铣 T 形槽（T 形槽尺寸本表没有出处）；旋合长度按出处表 8.8 级拧进 S235（Rm > 360）一行的 1.0d：S355J2 的抗拉强度只保证不小于 470 MPa，够不上出处表 S355 一行要求的 Rm > 500，不能用那行的 0.9d；沉孔下留 0.5d 是设计选择（螺钉头下的承压、冲切没有原文出处，没校核）；10 mm 下限、5 mm 一档是设计选择，便于按常用板厚下料；上限 25 mm 是设计选择，板太厚说明目录件不适合这样装",
+          "sources": [
+            "bossard-f039",
+            "arvedi-en10025-2"
+          ]
+        },
+        {
+          "id": "R5",
+          "text": "合成件高 = t + 目录件高；推压面高度范围 = 目录件的各加 t",
+          "reason": "目录件装在板顶面上，离底板安装面的高度整体抬高一个板厚"
+        },
+        {
+          "id": "R6",
+          "text": "板材 S355J2；装板的螺钉 8.8 级，按出处表的拧紧力矩上紧（μG = 0.12 的工况，拼装说明写明）；元件 material 写 steel",
+          "reason": "设计选择：常用结构钢板，屈服强度有出处；8.8 级是孔系底板配套螺钉的常用等级。按表上力矩用扭矩扳手上紧、螺纹摩擦按 0.12 估计，属“估计摩擦”的拧紧，预紧力在表值 / αA 与表值之间",
+          "sources": [
+            "arvedi-en10025-2",
+            "wuerth-dino-6"
+          ]
+        }
+      ],
+      "capacities": [
+        {
+          "name": "防滑（板不在底板上滑）",
+          "id": "plate_slip",
+          "formula": "不行：F > μT·Σmax(FM,min − FA,i, 0)（按摩擦下限、预紧力下限，不计嵌入、不除 SG 已不满足）；可以：SG ≥ 1、FZ ≥ 0 都给了，且 F ≤ μT·Σmax(FM,min − FZ − FA,i, 0)/SG；其他判不了（SG < 1 或 FZ < 0 也判不了）。FM,min = FM,表/αA；FA,i 只算在前排两颗（后排受压不减），见 bolt_tension 的 FA；Σ 对四颗螺钉",
+          "inputs": [
+            {
+              "symbol": "F",
+              "meaning": "板受的横向力（N）：目录件的标定夹紧力",
+              "how": "param",
+              "note": "标定值当特征值，不乘载荷系数；切削力朝侧压器的分量不计，由人在 SG 里考虑（写进拼装说明）"
+            },
+            {
+              "symbol": "FM,表",
+              "meaning": "装配预紧力（N）",
+              "how": "source",
+              "source": "wuerth-dino-6"
+            },
+            {
+              "symbol": "αA",
+              "meaning": "拧紧系数",
+              "how": "source",
+              "value": 2.0,
+              "source": "wuerth-dino-6",
+              "note": "按表上力矩、螺纹摩擦估计（B 级）的拧紧 1.6–2.0，取对防滑不利的上端；出处表 1.4–1.6 只对带动态测矩的拧紧机等，拼装说明不限定拧紧方式，所以不用"
+            },
+            {
+              "symbol": "μT",
+              "meaning": "结合面静摩擦系数（钢–钢）",
+              "how": "source",
+              "value": 0.1,
+              "source": "bossard-f045",
+              "note": "0.1–0.3 取下端；底板不是钢的判不了"
+            },
+            {
+              "symbol": "FZ",
+              "meaning": "嵌入造成的预紧力损失（N，每颗）",
+              "how": "input",
+              "note": "出处里没有嵌入量，使用时人给并写出处；没给只能判“不行”或判不了"
+            },
+            {
+              "symbol": "SG",
+              "meaning": "防滑安全系数",
+              "how": "input",
+              "note": "没查到推荐值的原文，使用时人给并写出处；没给只能判“不行”或判不了"
+            }
+          ],
+          "sources": [
+            "bossard-f045",
+            "vdi2230-slip",
+            "wuerth-dino-6"
+          ],
+          "note": "外拉力把夹紧力减掉 1.0 倍（出处里 EC3 用 0.8 倍），偏保守"
+        },
+        {
+          "name": "螺钉拉伸（前排）",
+          "id": "bolt_tension",
+          "formula": "FA = F·h/(2·a)：翻转力矩 F·h 对板后边取矩，只由前排两颗螺钉承担；h 为推压面高度范围上端（离底板安装面），a 为前排螺钉轴线到板后边的距离。不行：FM,表 + FA > Fp；其他判不了（拧紧扭转留在螺钉里的应力没有原文出处可算）",
+          "inputs": [
+            {
+              "symbol": "F",
+              "meaning": "目录件的标定夹紧力（N）",
+              "how": "param"
+            },
+            {
+              "symbol": "h",
+              "meaning": "推压面高度上端（mm）",
+              "how": "param"
+            },
+            {
+              "symbol": "a",
+              "meaning": "前排螺钉到板后边（mm）",
+              "how": "derived",
+              "note": "由 R2、R3 的布置得出"
+            },
+            {
+              "symbol": "FM,表",
+              "meaning": "装配预紧力（N）",
+              "how": "source",
+              "source": "wuerth-dino-6"
+            },
+            {
+              "symbol": "Fp",
+              "meaning": "8.8 级保证载荷（N）",
+              "how": "source",
+              "source": "bossard-f004"
+            }
+          ],
+          "sources": [
+            "wuerth-dino-6",
+            "bossard-f004"
+          ],
+          "note": "外拉力全部算进螺钉（不按刚度分配），偏保守；后排和板后边的支反力不减前排"
+        },
+        {
+          "name": "螺钉旋合（拧进底板）",
+          "id": "base_thread_engagement",
+          "formula": "可以：底板材料牌号在出处表里、孔深给了、出处表已人工核对，且底板螺纹孔可用深度 l ≥ m·d；不行：l < m·d；其他判不了（底板只写 steel 没写牌号、孔深没给、出处表没核对）",
+          "inputs": [
+            {
+              "symbol": "m",
+              "meaning": "所需旋合长度系数（× d）",
+              "how": "source",
+              "source": "bossard-f039",
+              "note": "S235 1.0、S355 0.9（要 Rm > 500）、调质钢 0.8、GJL 250 1.0；只写 steel、没写牌号的判不了（低强度钢可能要更长）"
+            },
+            {
+              "symbol": "l",
+              "meaning": "底板螺纹孔可用深度（mm）",
+              "how": "input",
+              "note": "孔网端口没有孔深，使用时人给（底板图纸），没给判不了；螺钉长按 t − 沉孔深 + l 向下取到有货的长度，出图时定"
+            }
+          ],
+          "sources": [
+            "bossard-f039"
+          ]
+        },
+        {
+          "name": "板弯曲（前排螺钉到目录件之间）",
+          "id": "plate_bending",
+          "formula": "σ = 6·FA·c/((b − Dcb)·t²)；不行：σ > ReH；其他判不了（螺钉头下 0.5d 薄层的承压、冲切没有出处可校，本项不判“可以”）。c 为前排螺钉轴线到目录件侧面的横向距离，b = 4d（螺钉两侧各 2d 的板条），Dcb 为沉孔直径（R2），扣掉孔按净宽算",
+          "inputs": [
+            {
+              "symbol": "FA",
+              "meaning": "前排每颗螺钉的附加拉力（N）",
+              "how": "derived",
+              "note": "见 bolt_tension"
+            },
+            {
+              "symbol": "c",
+              "meaning": "悬臂长（mm）",
+              "how": "derived"
+            },
+            {
+              "symbol": "b",
+              "meaning": "受力板条宽（mm）",
+              "how": "derived",
+              "note": "设计选择 4d：螺钉轴线两侧各取到板边的边距 2d，不计更宽的板分担，偏保守"
+            },
+            {
+              "symbol": "t",
+              "meaning": "板厚（mm）",
+              "how": "param"
+            },
+            {
+              "symbol": "ReH",
+              "meaning": "S355J2 上屈服强度（MPa）",
+              "how": "source",
+              "value": 355,
+              "source": "arvedi-en10025-2",
+              "note": "t ≤ 16；t > 16 取 345"
+            },
+            {
+              "symbol": "Dcb",
+              "meaning": "沉孔直径（mm）",
+              "how": "derived",
+              "note": "R2：头径 + 2 mm"
+            }
+          ],
+          "sources": [
+            "arvedi-en10025-2"
+          ],
+          "note": "把板当作从目录件侧面伸出的悬臂、端头受前排螺钉拉力；板在两排之间的弯曲由目录件本体撑着，不另算"
+        }
+      ],
+      "verified": false,
+      "note": "ADR-0222 C2b 第 3 步（代码 B）按本族生成。三项系数（SG、嵌入损失、拧紧扭转的合成应力）要 VDI 2230 第 1 部分原文才有；有了原文后补进来源、把“判不了”的分支改成可判"
     }
   ]
 }
