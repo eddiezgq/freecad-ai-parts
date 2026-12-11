@@ -83,6 +83,13 @@
    "candidates": [
     "examples/fixtures/test_side_clamp_catalog.json"
    ]
+  },
+  "test_catalog": {
+   "text": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据） ＋ 候选：同一件测试目录侧压器（examples/fixtures/test_side_clamp_catalog.json；测试件，不是厂商数据；ADR-0222 C4：侧压点高度按目录件加转接板够得着的高度重选）",
+   "stock": "examples/fixtures/stock.json",
+   "candidates": [
+    "examples/fixtures/test_side_clamp_catalog.json"
+   ]
   }
  }
 }
