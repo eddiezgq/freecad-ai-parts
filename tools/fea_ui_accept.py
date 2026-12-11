@@ -761,7 +761,9 @@ def row_7_10():
     pngs = [shot("r710-result")]
     ref = m["elastic_modulus_mpa"] * m["thermal_expansion_per_k"] * 80
     vm = surface_mean(p.result, 0, 50.0, "vm") if p.result else None
-    checks = [check("中段 von Mises = EαΔT", vm, ref, 0.02, "MPa")]
+    checks = [check("中段 von Mises = EαΔT", vm, ref, 0.02, "MPa"),
+              fact("面板摘要写出热应力与安全系数（或不给的原因）", "MPa" in p.summary.text() and any(k in p.summary.text() for k in ("安全系数", "safety factor")),
+                   p.summary.text())]       # 服务器 run 48859205474：不给安全系数时摘要报错、面板空白
     if SKIP_REAL:
         return row("7.10", "热—结构耦合", checks, pngs)
     doc2 = new_doc("r710rj")
@@ -771,7 +773,9 @@ def row_7_10():
     thermal_add(p, q, f["flange_end"], "temperature", "100")
     thermal_add(p, q, f["flange_end"], "fixed")
     p.transient.setChecked(False)
+    p.summary.setText("")                  # 算不出时面板不改摘要：先清掉杆的那份，免得误判
     trj = thermal_run(p)
+    checks.append(fact("真实零件：面板摘要写出来", "MPa" in p.summary.text() and any(k in p.summary.text() for k in ("安全系数", "safety factor")), p.summary.text()))
     sc = {"part": "RJ-201", "case": "法兰端面 100 ℃ 并固定，其余面绝热", "status": (p.result or {}).get("status", p.status.text()[:80]),
           "seconds": trj["seconds"], "ccx_peak_mb": trj["peak_mb"], "bar_seconds": sc0["seconds"]}
     p.close()

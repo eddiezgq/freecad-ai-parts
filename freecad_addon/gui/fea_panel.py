@@ -318,8 +318,10 @@ class FeaPanel(QtWidgets.QDockWidget):
             self.summary.setText(T(f"最高 {d['t_max_c']:.1f} ℃、最低 {d['t_min_c']:.1f} ℃、表面平均 {d['t_surface_mean_c']:.1f} ℃；"
                                    f"输入 {d['heat_in_w']:g} W，对流散走 {d['heat_out_convection_w']:g} W"))
         elif kind == "thermo_mech":
-            self.summary.setText(T(f"最高 {d['t_max_c']:.1f} ℃；热应力最大 {d['vm_max_mpa']:.1f} MPa，"
-                                   f"安全系数 {d['safety_factor']:.2f}，最大热变形 {d['u_max_mm']:.4f} mm"))
+            sf = d.get("safety_factor")         # 温度超出材料适用范围时不给安全系数（F1），说明原因，不能报错
+            sf_txt = T(f"安全系数 {sf:.2f}") if sf is not None else T("不给安全系数：") + T(d.get("safety_factor_withheld") or "未知")
+            self.summary.setText(T(f"最高 {d['t_max_c']:.1f} ℃；热应力最大 {d['vm_max_mpa']:.1f} MPa，")
+                                 + sf_txt + T(f"，最大热变形 {d['u_max_mm']:.4f} mm"))
         self.show_surface(d["surface"], "temp" if kind == "thermal" else "vm")
         self.curves_png = None
         if d.get("series"):                    # 瞬态：最高 / 平均温度—时间曲线（细则-F2.5 G3）
