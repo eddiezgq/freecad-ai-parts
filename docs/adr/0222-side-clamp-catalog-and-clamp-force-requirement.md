@@ -185,7 +185,8 @@
 ### C2b 代码 A 实现记录（2026-12-10）
 
 - 种类功能表 `side_clamp` 补功能面 `push`（`at: push_face`，四个水平法向，只 `clamp`）；`chain.GROUP_OF_AT` 加 `push_face → sidepush`；`assemble.SIDE_CLAMPS`。`connection_plate` 行写明“与侧压器合成一件，不单独进搜索”。
-- 分组测试 `test_used_kinds_match_current_search_groups`：role 表加 `SIDE_CLAMPS → clamp`；“能夹紧的面法向朝下”那条的水平分支从 `screw_tip` 扩到 `push_face`。其他断言没动。
+- 分组测试 `test_used_kinds_match_current_search_groups`：role 表加 `SIDE_CLAMPS → clamp`；“能夹紧的面法向朝下”那条的水平分支从 `screw_tip` 扩到 `push_face`。其他断言没动。`test_fixture_chain_0215.py::test_every_kind_grouping_matches_old` 是 G2 新旧分组比对，旧代码没有侧压器分组：G2 之后新加的种类单列 `NEW_SINCE_G2`，照新定的组核，其余种类照旧和旧代码比。
+- 工序 10 记录 `examples/fixtures/m1/wqls_l_op10_result.json` 按 `run_job.py` 重跑：只有“没有能侧推的元件”那句提示多了“侧压器”三个字，结论不变。
 - 搜索 `_push_side`：元件 +x 转过来等于推力方向；推压面到接触点在可用行程里、接触点高度在推压面高度范围里、横向在推压面宽里（都允许面内挪动量）；包络 = 本体 + 伸出的推压段（推压面宽 × 推压面高度范围，碰零件的最后 `cover_mm` 一段另查，同可调挡块）；只查本体不出底板。
 - 松开：元件参数里松开后的位置必须小于行程下限（否则“夹着的零件松不开”，元件不用）；夹紧时推压面伸出不小于行程下限，所以松开总能让出间隙；只保证有间隙，没有最小间隙（数据里没有，不编）。零件装进去的路径不查，同现状。
 - 夹紧力：照已有的手动压紧件通路，`clamping_force_n` 的结构化工况 `{"tightening_torque_nm": 10}` 与人给的力矩对得上才进 F3；对不上或没给，F3 判 `unknown`。`f8.torque_for` 本来就按种类键找，`side_clamp` 不用改代码。

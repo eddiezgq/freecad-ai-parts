@@ -59,13 +59,19 @@ def test_compared_enough():
     assert len(_comps()) >= 200 and len(kinds) >= 5
 
 
+NEW_SINCE_G2 = {"side_clamp": "sidepush"}               # ADR-0222 C2b：侧压器推压面
+
+
 def test_every_kind_grouping_matches_old():
     # 每个种类造一个只有种类名的元件比对（覆盖库里没有真实件的种类）
     for e in chain.kind_table()["entries"]:
         comp = {"params": {"element_kind": {"value": e["kind"]}}}
         if "when_param" in e:
             comp["params"][e["when_param"]] = {"value": "M12"}
-        assert _new_group(comp) == _old_group(comp), e["kind"]
+        if e["kind"] in NEW_SINCE_G2:                    # G2 之后新加分组的种类：照新定的组核，不和旧代码比
+            assert _new_group(comp) == NEW_SINCE_G2[e["kind"]], e["kind"]
+        else:
+            assert _new_group(comp) == _old_group(comp), e["kind"]
         assert chain.stackable(comp) == (e["kind"] in A.RIGID), e["kind"]
 
 
