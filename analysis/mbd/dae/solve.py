@@ -1196,7 +1196,13 @@ def _static_newton(sysm, t, rows, x0, iters=60):
         try:
             dx = factor(K)(-r)
         except (np.linalg.LinAlgError, ValueError, RuntimeError):
-            return None
+            dx = None
+        if dx is None or not np.all(np.isfinite(dx)) or np.linalg.norm(K @ dx + r) > 1e-8 * max(1.0, float(np.linalg.norm(r))) \
+                or np.max(np.abs(dx[:n])) > 1e6 * max(1.0, float(np.max(np.abs(x[:n])))):
+            # 细则-0.7.6 第十三节 1：转动副间隙挂的零件绕销轴不受力矩，这个方向刚度为 0、K 奇异——
+            # 分解要么报错、要么给出 inf、解不对或沿零刚度方向 1e19 的步（看平台的 LAPACK），原来直接放弃
+            # （静平衡“没找到，残差 1.3e-5”）；改用最小二乘步（奇异方向不动，一步收敛到舍入噪声）
+            dx = np.linalg.lstsq(K, -r, rcond=None)[0]
         # 不做线搜索：大变形的第一步常把残差先放大（约束先满足、力再回来），完整牛顿步随后二次收敛
         x = x + dx
         r = resid(x)

@@ -288,7 +288,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         box2 = QtWidgets.QGroupBox("2 驱动与分析")
         l2 = QtWidgets.QVBoxLayout(box2)
         self.drives = QtWidgets.QTableWidget(0, 4)
-        self.drives.setHorizontalHeaderLabels(["运动副", "驱动", "值", "摩擦 μ"])
+        self.drives.setHorizontalHeaderLabels(["运动副", "驱动", "值", "摩擦 / 间隙"])
         self.drives.verticalHeader().setVisible(False)
         l2.addWidget(self.drives)
         row = QtWidgets.QHBoxLayout()
@@ -299,6 +299,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.drive_fric.setToolTip("给选中行的运动副（转动副、移动副）加摩擦：静 / 动摩擦系数、销半径、预载；"
                                    "算完有摩擦力矩曲线，动画里在运动副上画橙色弧形箭头")
         row.addWidget(self.drive_fric)
+        self.drive_clear = QtWidgets.QPushButton("间隙…")
+        self.drive_clear.setToolTip("给选中行的转动副加径向间隙：销在孔里能晃，间隙用完才有接触力（刚度、力指数、阻尼）；"
+                                    "与摩擦二选一（对标 Adams Joint Clearance）")
+        row.addWidget(self.drive_clear)
         row.addStretch(1)
         l2.addLayout(row)
         # 传动（齿轮、皮带）：比值由装配体关节的半径算出，效率在这里填（0.7.1 细则 V-2，对标 Adams 耦合副）
@@ -620,7 +624,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.build_btn.clicked.connect(lambda *_: self.confirm())
         self.drive_fn.clicked.connect(lambda *_: self._drive_function())
         self.drive_fric.clicked.connect(lambda *_: self._drive_friction())
-        self.drives.cellDoubleClicked.connect(lambda r, c: self._drive_friction(r) if c == 3 else None)
+        self.drive_clear.clicked.connect(lambda *_: self._drive_clearance())
+        self.drives.cellDoubleClicked.connect(lambda r, c: self._drive_cell3(r) if c == 3 else None)
         self.add_spring.clicked.connect(lambda *_: self._add_spring())
         self.add_force.clicked.connect(lambda *_: self._add_force())
         self.add_torque.clicked.connect(lambda *_: self._add_force("torque"))
@@ -1798,8 +1803,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         return next((j["type"] for j in (self.model or {}).get("joints", []) if j["id"] == jid), None)
 
     def set_friction(self, jid, friction) -> bool:
-        """运动副 jid 的摩擦（模型文件 joints[].friction 的写法；None = 不计）；只有转动副、移动副能加"""
+        """运动副 jid 的摩擦（模型文件 joints[].friction 的写法；None = 不计）；只有转动副、移动副能加。
+        写成 {"clearance": …} 是转动副间隙（细则-0.7.6 第十三节 1），与摩擦二选一、存在同一处"""
         if self._joint_type(jid) not in ST.FRICTION_TYPES:
+            return False
+        if friction and "clearance" in friction and self._joint_type(jid) != "revolute":
             return False
         if friction:
             self.frictions[jid] = dict(friction)
@@ -1818,7 +1826,32 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         if jtype not in ST.FRICTION_TYPES:
             self.status.setText(T("运动副 {} 是圆柱副：摩擦只能加在转动副、移动副上").format(jid))
             return None
-        return ME.FrictionDialog(self, jid, jtype, self.frictions.get(jid))
+        cur = self.frictions.get(jid)
+        return ME.FrictionDialog(self, jid, jtype, None if cur and "clearance" in cur else cur)
+
+    def clearance_dialog(self, row):
+        from freecad_addon.gui import mbd_elements as ME
+
+        jid = self.drives.item(row, 0).text()
+        if self._joint_type(jid) != "revolute":
+            self.status.setText(T("运动副 {} 不是转动副：间隙只能加在转动副上").format(jid))
+            return None
+        cur = self.frictions.get(jid) or {}
+        return ME.ClearanceDialog(self, jid, cur.get("clearance"), has_friction=bool(cur) and "clearance" not in cur)
+
+    def _drive_clearance(self, row=None):
+        r = self.drives.currentRow() if row is None else row
+        if r < 0:
+            self.status.setText("先在驱动表里点一行（要加间隙的转动副）")
+            return
+        dlg = self.clearance_dialog(r)
+        if dlg is not None and dlg.exec():
+            self.set_friction(dlg.jid, None if dlg.removed else dlg.result_element)
+
+    def _drive_cell3(self, row):
+        """双击“摩擦 / 间隙”一列：设了间隙开间隙对话框，否则开摩擦对话框"""
+        cur = self.frictions.get(self.drives.item(row, 0).text()) or {}
+        (self._drive_clearance if "clearance" in cur else self._drive_friction)(row)
 
     def _drive_friction(self, row=None):
         r = self.drives.currentRow() if row is None else row
