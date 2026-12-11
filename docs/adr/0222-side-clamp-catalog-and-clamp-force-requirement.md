@@ -164,7 +164,7 @@
      - 夹紧力用已有的 `clamping_force_n`，拧紧条件写进它的工况（ADR-0177 第 4 条）；MS1 写“拧紧力矩不小于 10 N·m”，人给的小于它 F3 判 `unknown`。
    - 目录件的装法用已有端口：T 形槽式用 `mechanical.t_slot`（role bolt）；孔销式用 `mechanical.grid_hole`（role mount，positions_mm 写孔、销位置）。
    - 族表 `connection_plate_side_clamp` 一行不在这里加：强度校核的式子、系数要先逐条查到原文出处，放在第 3 步之前另一个格式 PR。
-   - 种类功能表此时不动（`side_clamp` 的 `faces` 保持空，分组测试照绿）。
+   - 种类功能表的 schema 给功能面位置 `at` 加一个值 `push_face`（推压面）；表本身此时不动（`side_clamp` 的 `faces` 保持空，分组测试照绿）。
 2. **代码 PR A：推压件拼装**：
    - 种类功能表 `side_clamp` 补功能面 `push`（`at: push_face`，四个水平法向，`can: [clamp]`）；`assemble` 新建分组 `SIDE_CLAMPS`（角色 clamp），不并进 `CLAMPS`（那是往下压的，压紧区搜索会当顶压件用）。
    - 分组测试同步：role 表加 `SIDE_CLAMPS`；“能夹紧的面法向朝下”那条加一个分支——`at == push_face` 时法向全部水平（与 screw_tip 的分支同型）。只加分支，其他断言不动，PR 说明里写明。

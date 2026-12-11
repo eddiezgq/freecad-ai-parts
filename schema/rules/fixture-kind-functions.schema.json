@@ -76,9 +76,10 @@
                     "strap_reach",
                     "swing_arm",
                     "cylinder_push",
-                    "work_top"
+                    "work_top",
+                    "push_face"
                   ],
-                  "description": "接触位置怎么算：每个值对应 engine/fixture 里的一个现成几何函数，不在表里写数值常量"
+                  "description": "接触位置怎么算：每个值对应 engine/fixture 里的一个现成几何函数，不在表里写数值常量（push_face：侧压器推压面，ADR-0222 C2b，代码 PR 起用）"
                 },
                 "normals": {
                   "type": "array",
