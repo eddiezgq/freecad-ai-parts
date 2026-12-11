@@ -77,7 +77,7 @@ def test_ui_report_like_adams(gui, tmp_path):  # noqa: F811
         f = np.linalg.norm(np.asarray(data["joints"][jid]["force_n"]), axis=1)
         assert float(row[3].split()[0]) == pytest.approx(math.sqrt(float(np.mean(f * f))), rel=1e-3)
         summ = next(t for t in tables if t[0] == ["对象", "个数"])
-        assert ["运动构件", "1"] in summ and ["力元", "1"] in summ
+        assert ["运动构件", "1"] in summ and ["力元（弹簧、衬套等）", "1"] in summ
         ledger = json.loads(got["ledger"].read_text(encoding="utf-8"))
         assert any(e.get("op") == "rms_norm" for e in ledger["entries"] if isinstance(e, dict)) or \
             any(e.get("op") == "rms_norm" for e in ledger if isinstance(e, dict))

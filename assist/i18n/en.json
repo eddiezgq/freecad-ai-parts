@@ -6325,5 +6325,6 @@
 "动画截图": "Animation snapshots",
 "图：t = {} 时的三维画面（界面截图）": "Figure: 3-D view at t = {} (screen capture)",
 "最小模长": "Min magnitude",
-"模长均方根": "RMS magnitude"
+"模长均方根": "RMS magnitude",
+"力元（弹簧、衬套等）": "Force elements (springs, bushings, …)"
 }

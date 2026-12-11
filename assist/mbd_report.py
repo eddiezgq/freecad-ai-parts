@@ -765,7 +765,7 @@ def build_docx(model: dict, data: dict, out, *, number: str | None = None, revis
         p(f"自由度 {L.num('result', '/dof')}。")
     h("模型摘要", 2)                                         # Adams 后处理报告的模型摘要：各类对象个数
     summ = [[lab, L.op("model", f"/{key}", "count")] for key, lab in (
-        ("bodies", "运动构件"), ("joints", "运动副"), ("motions", "驱动"), ("forces", "力元"), ("contacts", "接触"),
+        ("bodies", "运动构件"), ("joints", "运动副"), ("motions", "驱动"), ("forces", "力元（弹簧、衬套等）"), ("contacts", "接触"),
         ("measures", "测量量"), ("controllers", "控制器")) if model.get(key)]
     if "dof" in data:
         summ.append(["自由度", L.num("result", "/dof")])
@@ -811,7 +811,7 @@ def build_docx(model: dict, data: dict, out, *, number: str | None = None, revis
              jbody(i, "body_j"), L.vec("model", f"/joints/{i}/point_mm", "mm")]
             for i, j in enumerate(model["joints"])])
     if model.get("forces"):
-        h("力元", 2)
+        h("力元（弹簧、衬套等）", 2)
 
         def fside(i, side):
             return L.txt("model", f"/forces/{i}/{side}") if side in model["forces"][i] else "—"
