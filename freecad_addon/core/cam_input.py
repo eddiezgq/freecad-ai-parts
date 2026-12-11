@@ -2,6 +2,7 @@
 
 铣削特征每行一项（数字用空格或逗号分隔，单位 mm）：
   外轮廓 x0 y0 x1 y1 圆角 深      型腔 x0 y0 x1 y1 圆角 深
+外轮廓一行末尾可加“磨损补偿”（ADR-0223）：程序出 G41 D / G40，机床 D 号只放磨损
   槽 ax ay bx by 宽 深             孔 直径 深 x1 y1 x2 y2 …
 孔一行末尾可加（ADR-0174）：全径深 | 钻尖深（孔深口径；不写报未知、按钻尖深出）、顶角 118、通孔（深写 0，钻到毛坯底再破出）、破出 1
 """
@@ -35,11 +36,15 @@ def parse_features(text: str) -> list[dict]:
         kind = KINDS.get(word.strip().lower())
         if kind is None:
             raise InputError(f"第 {n} 行：开头要是 外轮廓、型腔、槽 或 孔")
+        wear = False
+        if kind == "contour":
+            rest, k = re.subn(r"(^|\s)磨损补偿(?=\s|$)", " ", rest)
+            wear = bool(k)
         v = _nums(rest) if kind != "holes" else []
         if kind in ("contour", "pocket"):
             if len(v) != 6:
                 raise InputError(f"第 {n} 行：{word} 要 6 个数：x0 y0 x1 y1 圆角 深")
-            out.append({"type": kind, "rect": v[:4], "corner_r": v[4], "depth": v[5]})
+            out.append({"type": kind, "rect": v[:4], "corner_r": v[4], "depth": v[5], **({"comp": "wear"} if wear else {})})
         elif kind == "slot":
             if len(v) != 6:
                 raise InputError(f"第 {n} 行：槽要 6 个数：ax ay bx by 宽 深")
