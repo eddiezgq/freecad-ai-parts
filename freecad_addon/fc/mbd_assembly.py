@@ -86,6 +86,58 @@ def _members(assembly):
     return out
 
 
+# 缺材料时给零件选的材料（细则-0.7.6 第十三节 2，对标 Adams 1.1）：FreeCAD 材料库里的名字（不写死 UUID）；自填密度另建材料
+MATERIAL_CHOICES = (("钢", "Steel-Generic"), ("铝合金", "Aluminum-Generic"), ("铜", "Copper-Generic"),
+                    ("ABS 塑料", "ABS-Generic"), ("PLA 塑料", "PLA-Generic"), ("尼龙 PA6", "PA6-Generic"))
+DENSITY_MODEL = "454661e5-265b-4320-8e6f-fcf6223ac3af"   # FreeCAD 材料库的 Density 物理模型
+
+
+def missing_material(assembly) -> list:
+    """装配体里没设材料（或是 Default、没有密度）的零件实体对象，按出现顺序、不重复"""
+    from analysis.mbd.assembly import DEFAULT_MATERIALS
+
+    out, seen = [], set()
+    for top in assembly.Group:
+        if top.TypeId in SKIP_TYPES or top.TypeId.startswith("Assembly::") or not (hasattr(top, "Shape") or top.TypeId == "App::Link"):
+            continue
+        from freecad_addon.fc.template_assembly import mass_props
+
+        if mass_props(top):
+            continue
+        for _sub, leaf in _leaves(top):
+            name, rho = _density(leaf)
+            if (name in DEFAULT_MATERIALS or not rho) and leaf.Name not in seen and getattr(leaf, "Shape", None) is not None \
+                    and leaf.Shape.Solids:
+                seen.add(leaf.Name)
+                out.append(leaf)
+    return out
+
+
+def material(choice=None, density_kg_m3=None):
+    """材料库里按名字取一个材料；给了密度就新建一个只有密度的材料（名字写上密度）"""
+    import Materials
+
+    if density_kg_m3 is not None:
+        if density_kg_m3 <= 0:
+            raise ValueError("密度要大于 0")
+        m = Materials.Material()
+        m.Name = f"Density {density_kg_m3:g} kg/m^3"
+        m.addPhysicalModel(DENSITY_MODEL)
+        m.setPhysicalValue("Density", f"{density_kg_m3:g} kg/m^3")
+        return m
+    for m in Materials.MaterialManager().Materials.values():
+        if m.Name == choice:
+            return m
+    raise ValueError(f"材料库里没有 {choice}")
+
+
+def assign_material(objs, choice=None, density_kg_m3=None):
+    """给这些零件设材料（覆盖原来的 Default）"""
+    mat = material(choice, density_kg_m3)
+    for o in objs:
+        o.ShapeMaterial = mat
+
+
 def describe(assembly, mass_overrides=None) -> dict:
     """装配体 → 中性描述（见 analysis/mbd/assembly.py）"""
     from freecad_addon.fc.assembly_modules import load, moving_part

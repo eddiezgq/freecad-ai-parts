@@ -254,6 +254,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         row.addWidget(self.import_step)
         row.addWidget(self.open_model)
         row.addWidget(self.use_ai)
+        self.mat_btn = QtWidgets.QPushButton("给零件选材料…")
+        self.mat_btn.setToolTip("导入的零件没有材料时：逐个或一键选钢、铝、铜、塑料，或自填密度；质量、质心、惯量按实体精确积分（对标 Adams 导入 CAD）")
+        self.mat_btn.setVisible(False)
+        row.addWidget(self.mat_btn)
         l1.addLayout(row)
         row = FlowLayout()
         self.draft_btn = QtWidgets.QPushButton("用一句话起草…")
@@ -607,6 +611,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.timer.setInterval(40)
         self.timer.timeout.connect(self._tick)
         self.use_doc.clicked.connect(lambda *_: self.load_document())
+        self.mat_btn.clicked.connect(lambda *_: self.pick_materials())
         self.import_step.clicked.connect(lambda *_: self._pick_step())
         self.open_model.clicked.connect(lambda *_: self._pick_model())
         self.draft_btn.clicked.connect(lambda *_: self._ask_draft())
@@ -1106,6 +1111,35 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return False
         return True
 
+    def material_dialog(self):
+        """没材料的零件 → 选材料对话框（细则-0.7.6 第十三节 2）；都有材料时返回 None"""
+        from freecad_addon.fc import mbd_assembly as MA
+        from freecad_addon.gui import mbd_elements as ME
+
+        objs = MA.missing_material(self.assembly) if self.assembly is not None else []
+        return ME.MaterialDialog(self, objs) if objs else None
+
+    def apply_materials(self, picks) -> bool:
+        """[(对象, 材料名, 密度)] 写进零件，再重读装配体"""
+        from freecad_addon.fc import mbd_assembly as MA
+
+        self.doc.openTransaction(T("给零件选材料"))
+        try:
+            for o, lib, rho in picks:
+                MA.assign_material([o], lib, rho)
+        finally:
+            self.doc.commitTransaction()
+        self.doc.recompute()
+        return self.load_document(self.doc)
+
+    def pick_materials(self):
+        dlg = self.material_dialog()
+        if dlg is None:
+            self.status.setText("所有零件都有材料")
+            return
+        if dlg.exec() and dlg.result_element:
+            self.apply_materials(dlg.result_element)
+
     def refresh_model(self) -> bool:
         """装配体 → 模型（检查材料、运动副），列出可加驱动的运动副"""
         from analysis.mbd.assembly import AssemblyError
@@ -1113,10 +1147,16 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         try:
             self.model, msgs = ST.make_model(self.assembly, [], {"type": "dynamic", "end_time_s": 1.0})
         except AssemblyError as exc:
+            from freecad_addon.fc import mbd_assembly as MA
+
             self.model = None
             self._enable_run(False)
-            self.status.setText("还不能计算：\n" + "\n".join(f"· {p}" for p in exc.problems))
+            missing = MA.missing_material(self.assembly)
+            self.mat_btn.setVisible(bool(missing))
+            self.status.setText("还不能计算：\n" + "\n".join(f"· {p}" for p in exc.problems)
+                                + (T("\n点“给零件选材料…”一次设好。") if missing else ""))
             return False
+        self.mat_btn.setVisible(False)
         joints = [j for j in self.model["joints"] if j["type"] in ("revolute", "translational", "cylindrical")]
         keep = {}                                         # 同一个装配体重新读（改了零件属性等）时，已经设好的驱动留着
         for i in range(self.drives.rowCount() if getattr(self, "_model_asm", None) is self.assembly else 0):

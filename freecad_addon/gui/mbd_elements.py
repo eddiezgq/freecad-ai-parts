@@ -718,6 +718,67 @@ class FrictionDialog(_Form):
         return fr
 
 
+class MaterialDialog(_Form):
+    """导入的零件没有材料（细则-0.7.6 第十三节 2，对标 Adams 1.1）：逐个零件选材料，或一键全设同一种；自填密度也行。
+    result_element = [(对象, 材料名或 None, 密度或 None)]"""
+
+    def __init__(self, parent, objs):
+        from freecad_addon.fc import mbd_assembly as MA
+
+        super().__init__(parent, "给零件选材料")
+        self.objs = list(objs)
+        hint = QtWidgets.QLabel(T("这些零件没有材料，算不出质量和惯量。选一种材料（质量、质心、惯量按实体精确积分），"
+                                  "或选“自填密度”填 kg/m³。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        self.all = QtWidgets.QComboBox()
+        self.all.addItem(T("（逐个选）"), None)
+        self.combos, self.dens = [], []
+        for name, lib in MA.MATERIAL_CHOICES:
+            self.all.addItem(T(name), lib)
+        self.all.addItem(T("自填密度"), "custom")
+        self.row("全部设成", self.all)
+        for o in self.objs:
+            cb = QtWidgets.QComboBox()
+            for name, lib in MA.MATERIAL_CHOICES:
+                cb.addItem(T(name), lib)
+            cb.addItem(T("自填密度"), "custom")
+            d = QtWidgets.QLineEdit("7850")
+            d.setMaximumWidth(80)
+            d.setEnabled(False)
+            cb.currentIndexChanged.connect(lambda *_, cb=cb, d=d: d.setEnabled(cb.currentData() == "custom"))
+            box = QtWidgets.QHBoxLayout()
+            box.addWidget(cb)
+            box.addWidget(d)
+            box.addWidget(QtWidgets.QLabel("kg/m³"))
+            box.setContentsMargins(0, 0, 0, 0)
+            w = QtWidgets.QWidget()
+            w.setLayout(box)
+            self.form.addRow(QtWidgets.QLabel(o.Label), w)
+            self.combos.append(cb)
+            self.dens.append(d)
+        self.all.currentIndexChanged.connect(self._all)
+
+    def _all(self, *_):
+        k = self.all.currentIndex()
+        if k > 0:
+            for cb in self.combos:
+                cb.setCurrentIndex(k - 1)
+
+    def build(self):
+        out = []
+        for o, cb, d in zip(self.objs, self.combos, self.dens, strict=True):
+            if cb.currentData() == "custom":
+                rho = _num(d, "密度", 0.0)
+                if rho <= 0:
+                    raise ValueError("密度要大于 0")
+                out.append((o, None, rho))
+            else:
+                out.append((o, cb.currentData(), None))
+        return out
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦”一列的简述"""
     if not fr:

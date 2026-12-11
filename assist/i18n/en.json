@@ -6281,5 +6281,20 @@
 "第 {} 道工序：comp 只能写在 feed 段上，值是 left、right、off（ADR-0223）": "Operation {}: comp may only be on feed moves, with value left, right or off (ADR-0223)",
 "第 {} 道工序：五轴联动、倾斜面上的刀补还没做（ADR-0225）": "Operation {}: cutter compensation in simultaneous 5-axis or tilted-plane operations is not done yet (ADR-0225)",
 "外轮廓：磨损模式刀补（圆弧切入前、切出后各加一段直线，G41 / G42 开、G40 关；D 号只放磨损，ADR-0225）": "Contour: wear-mode cutter compensation (a straight line before the arc lead-in and after the arc lead-out; G41 / G42 on, G40 off; D holds wear only, ADR-0225)",
-"磨损模式刀补（G41 / G42 开、G40 关；机床 D 号几何半径填 0、只放磨损）": "Wear-mode cutter compensation (G41 / G42 on, G40 off; set the machine D geometry radius to 0, wear only)"
+"磨损模式刀补（G41 / G42 开、G40 关；机床 D 号几何半径填 0、只放磨损）": "Wear-mode cutter compensation (G41 / G42 on, G40 off; set the machine D geometry radius to 0, wear only)",
+"ABS 塑料": "ABS plastic",
+"PLA 塑料": "PLA plastic",
+"\n点“给零件选材料…”一次设好。": "\nClick \"Pick materials for parts…\" to set them in one go.",
+"全部设成": "Set all to",
+"密度要大于 0": "The density must be greater than 0",
+"导入的零件没有材料时：逐个或一键选钢、铝、铜、塑料，或自填密度；质量、质心、惯量按实体精确积分（对标 Adams 导入 CAD）": "When imported parts have no material: pick steel, aluminium, copper or plastic per part or for all at once, or type a density; mass, centre of mass and inertia are integrated exactly over the solids (like Adams CAD import)",
+"尼龙 PA6": "Nylon PA6",
+"所有零件都有材料": "All parts have a material",
+"材料库里没有 {}": "{} is not in the material library",
+"给零件选材料": "Pick materials for parts",
+"给零件选材料…": "Pick materials for parts…",
+"自填密度": "Custom density",
+"这些零件没有材料，算不出质量和惯量。选一种材料（质量、质心、惯量按实体精确积分），或选“自填密度”填 kg/m³。": "These parts have no material, so mass and inertia cannot be computed. Pick a material (mass, centre of mass and inertia are integrated exactly over the solids), or choose \"Custom density\" and enter kg/m³.",
+"铜": "Copper",
+"（逐个选）": "(pick per part)"
 }
