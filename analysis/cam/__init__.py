@@ -229,6 +229,16 @@ def _siemens_turn_cycles(setup) -> bool:
     return bool(pc and pc["family"] == "siemens" and pc["lathe"] and postcfg.resolved(pc["cfg"])["cycles"]["turn"])
 
 
+def _post_family(ctl):
+    """后处理配置的家族（没选、配置坏了都是 None）"""
+    if not ctl:
+        return None
+    try:
+        return (postproc.posts().get(ctl) or {}).get("family")
+    except postcfg.PostConfigError:
+        return None
+
+
 def _sim_gcode(prog, mach, setup):
     """仿真用的程序：post.post 的 FANUC 写法；选了后处理时加上配置里会动机床的换刀前后动作、选择停（与正式程序一致，ADR-0106 Q5a）；
     配置打开圆弧时，铣削按与正式程序同一个拟合写圆弧（ADR-0180）"""
@@ -2298,9 +2308,12 @@ def _mill(setup, mach):
     wear = post.wear_comp(prog)
     parsed = sim.parse(g, mach, wear_comp=wear)
     if wear:                                          # 磨损模式刀补（ADR-0223）：仿真按 D 号为 0 走刀心
-        feat_notes.append({"line": None, "level": "warn",
-                           "text": "外轮廓用磨损模式刀补（G41 / G40，D 号与 H 同号）：机床 D 号的几何半径填 0、只填磨损；"
-                                   "填了刀具半径会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0223）"})
+        fam = _post_family(setup.get("post"))
+        feat_notes.append({"line": None, "level": "warn", "text": (
+            "外轮廓用磨损模式刀补（RL / R0）：TOOL CALL 写 DR 负的名义半径抵掉半径，刀具表 R 填刀具半径、磨损填刀具表 DR；"
+            "TOOL CALL 的 DR 改掉或删掉会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0224）" if fam == "heidenhain" else
+            "外轮廓用磨损模式刀补（G41 / G40，D 号与 H 同号）：机床 D 号的几何半径填 0、只填磨损；"
+            "填了刀具半径会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0223）")})
     checks = hole_checks + feat_notes + station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)

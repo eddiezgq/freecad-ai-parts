@@ -134,6 +134,35 @@ def wear_d_numbers(prog) -> list[int]:
                    if any(mv.get("comp") for mv in op.get("moves") or [])})
 
 
+def _wear_tools(prog) -> list[dict]:
+    """有磨损模式刀补的工序用的刀（按刀号去重）"""
+    out = {}
+    for op in (prog or {}).get("ops") or []:
+        if any(mv.get("comp") for mv in op.get("moves") or []):
+            out.setdefault(int(op["tool"]["n"]), op["tool"])
+    return [out[k] for k in sorted(out)]
+
+
+def _wear_items(prog, post) -> list[tuple[str, str, str]]:
+    """程序头：磨损模式刀补的 D 号怎么填（ADR-0223；西门子、海德汉、NUM、发格 ADR-0224）"""
+    tools = _wear_tools(prog)
+    if not tools:
+        return []
+    try:
+        fam = postcfg.resolved(post.get("cfg") or {}).get("family")
+    except postcfg.PostConfigError:
+        fam = None
+    if fam == "heidenhain":                         # 补偿值 = R + DR表 + DR程序（TNC 640 手册 139 页）：TOOL CALL 写 DR−名义半径
+        return [("WEAR COMP - TOOL CALL DR CANCELS NOMINAL R, TOOL TABLE R = TOOL RADIUS, WEAR IN TABLE DR",
+                 "磨损模式刀补：TOOL CALL 的 DR 抵掉名义半径，刀具表 R 填刀具半径，磨损填刀具表 DR",
+                 " ".join(f"T{t['n']} R{num(float(t['d']) / 2)}" for t in tools))]
+    if fam in ("siemens", "fagor"):                 # 刀沿 D1 随 T（西门子 §10.1、发格 §6.13）
+        return [("WEAR COMP - D WEAR ONLY, GEOMETRY RADIUS 0", "磨损模式刀补：D 号只放磨损，几何半径填 0",
+                 " ".join(f"T{t['n']} D1" for t in tools))]
+    return [("WEAR COMP - D WEAR ONLY, GEOMETRY RADIUS 0", "磨损模式刀补：D 号只放磨损，几何半径填 0",
+             " ".join(f"D{d:02d}" for d in wear_d_numbers(prog)))]
+
+
 def _header_items(prog, machine, sim_res, post):
     m = machine.get("model") or machine
     items = [("MACHINE", "机床", f"{m['id']} {m['name']}"),
@@ -148,9 +177,7 @@ def _header_items(prog, machine, sim_res, post):
     for m in prog.get("measured_tools") or []:      # 按实测刀径出程序（ADR-0162 T9）：刀号、实测与名义
         items.append(("MEASURED DIAMETER", "按实测刀径出程序",
                       f"T{m['t']} D{m['d_mm']:g} (NOMINAL D{m['nominal_mm']:g}) {m.get('date') or ''}".rstrip()))
-    ds = wear_d_numbers(prog)
-    if ds:                                          # 磨损模式刀补（ADR-0223）：D 号只放磨损，几何半径填 0
-        items.append(("WEAR COMP - D WEAR ONLY, GEOMETRY RADIUS 0", "磨损模式刀补：D 号只放磨损，几何半径填 0", " ".join(f"D{d:02d}" for d in ds)))
+    items += _wear_items(prog, post)
     for c in (post.get("cfg") or {}).get("checks") or []:      # 实机之前核对到哪一级（ADR-0124）
         items.append(("CHECKED", "已核对", f"{c['level']} {c['tool']} {c['date']}"))
     for en, cn in _deviations(prog, machine, post):  # 配置里有意的偏离（书 28-⑥）：程序头逐项写明，免得在机床前当成漏写
@@ -973,7 +1000,8 @@ def _mill(prog, machine, sim_res, post, dialect):
                 continue
             w = [g] if g != mode else []
             mode = g
-            w += _post.comp_words(mv, t)          # 磨损模式刀补（ADR-0223）：G41 D / G40；西门子在 render 里挡住
+            cw = _post.comp_words(mv, t)          # 磨损模式刀补（ADR-0223）：G41 D / G40；西门子 D1 随 T，G41 不带 D（§10.1，ADR-0224）
+            w += [x for x in cw if not x.startswith("D")] if sie else cw
             w += ax
             if mv["t"] == "feed" and mv.get("f") != last_f:
                 w.append("F" + fnum(mv["f"], 1))
@@ -1043,10 +1071,17 @@ def _heidenhain_mill(prog, machine, sim_res, post):
         datum = (["CYCL DEF 247 DATUM SETTING ~", f"  Q339={h(str(int(op['wcs']) - 53))} ;DATUM NUMBER"]   # 多工位：预设点表第 n 行（ADR-0206）
                  if "wcs" in op else [])
         cm = _kl_comment(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "") + _st(op))
+        wear = any(mv.get("comp") for mv in mvs)
+        if wear and op.get("keep_tool"):
+            raise ReleaseError(f"工序 {k}：海德汉磨损模式刀补要在 TOOL CALL 里写 DR，多工位不换刀的工序还没做（ADR-0224）")
+        if wear and not t.get("d"):
+            raise ReleaseError(f"工序 {k}：海德汉磨损模式刀补要用刀具名义直径写 DR，刀具没有直径（ADR-0224）")
+        # 磨损模式（ADR-0224）：补偿值 = R + DR表 + DR程序（TNC 640 手册 139 页），TOOL CALL 写 DR−名义半径，补偿只剩刀具表的磨损
+        dr = f" DR{h(num(-float(t['d']) / 2))}" if wear else ""
         if op.get("keep_tool"):                    # 多工位同一把刀换工位：不换刀，退到机床 Z 上限后换预设点
             body += [cm, "M140 MB MAX", *datum]
         else:
-            body += [cm, f"TOOL CALL {t['n']} Z S{round(rpm)}", *datum, *_kl_tilt(op, machine)]
+            body += [cm, f"TOOL CALL {t['n']} Z S{round(rpm)}{dr}", *datum, *_kl_tilt(op, machine)]
         if op.get("frame"):                      # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
             zr = float(op.get("_zr", safe))
             body += [f"L Z{h(num(zr))} R0 FMAX M3", f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX",
@@ -1055,7 +1090,10 @@ def _heidenhain_mill(prog, machine, sim_res, post):
             body += [f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX M3", f"L Z{h(num(safe))} R0 FMAX M8"]
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         last_f, last_def = None, None
+        rc = "R0"                                    # 当前半径补偿：R0 / RL / RR（每个 L、C 段都写，手册 140 页）
         for mv in mvs:
+            if mv.get("comp"):
+                rc = {"left": "RL", "right": "RR", "off": "R0"}[mv["comp"]]
             if mv["t"] in ("drill", "tap"):           # CYCL DEF 200 / 207：表面 = R 平面 − 2，第二安全距离回到安全高度
                 sf = mv.get("safe", 5.0)
                 if sf < mv["r"] - 1e-9:
@@ -1093,7 +1131,7 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                     fw = " F" + fnum(mv["f"], 1)
                     last_f = mv["f"]
                 body += [f"CC X{h(num(mv['cx']))} Y{h(num(mv['cy']))}",
-                         f"C X{h(num(mv['x']))} Y{h(num(mv['y']))} DR{'-' if mv['cw'] else '+'} R0{fw}"]
+                         f"C X{h(num(mv['x']))} Y{h(num(mv['y']))} DR{'-' if mv['cw'] else '+'} {rc}{fw}"]
                 pos.update(x=mv["x"], y=mv["y"], z=mv["z"])
                 continue
             ax = []
@@ -1104,13 +1142,13 @@ def _heidenhain_mill(prog, machine, sim_res, post):
             if not ax:
                 continue
             if mv["t"] == "rapid":
-                body.append(f"L {' '.join(ax)} R0 FMAX")
+                body.append(f"L {' '.join(ax)} {rc} FMAX")
             else:
                 fw = ""
                 if mv.get("f") != last_f:
                     fw = " F" + fnum(mv["f"], 1)
                     last_f = mv["f"]
-                body.append(f"L {' '.join(ax)} R0{fw}")
+                body.append(f"L {' '.join(ax)} {rc}{fw}")
         if op.get("hold"):                         # 多工位：下一段同一把刀换工位，不停主轴、不关冷却（ADR-0206）
             body += [f"L Z{h(num(safe))} R0 FMAX"] if abs(pos["z"] - safe) > 5e-4 else []
         else:
@@ -1161,10 +1199,6 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
                     "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "tap": (cfg.get("dialect") or {}).get("tap"),
                     "g76_mm": (cfg.get("dialect") or {}).get("turn_cycles") == "two_block_g76_mm"})
-    if kind == "mill" and fam in ("siemens", "heidenhain", "num", "fagor") and wear_d_numbers(prog):
-        _FMT.reset(tok)
-        raise ReleaseError(f"{post['name']}：磨损模式刀补（G41 / G40）的写法还没按这家的手册逐条核对，程序不出；"
-                           "外轮廓改用电脑补偿（comp 不写或写 computer），见 ADR-0223")
     if fam == "gsk" and any(op.get("simul5") for op in prog.get("ops") or []):
         _FMT.reset(tok)
         raise ReleaseError("广数系统没有刀尖跟随（RTCP），五轴联动程序不输出（ADR-0106 C3a）")
@@ -1386,6 +1420,9 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
                 w = f"T{int(w[1:]):02d}{int(w[1:]):02d}"
             elif w in ("M3", "M5", "M6", "M8", "M9"):
                 w = "M0" + w[1]
+            elif w in ("G41", "G42") and not lathe:      # 磨损模式刀补（ADR-0224）：西门子刀沿 D1 随 T，回读补成 FANUC 的 D 号 = 刀号
+                conv += [w, f"D{cur_tool:02d}"]
+                continue
             conv.append(w)
         if lims and any(c == "G96" for c in conv):
             out.append(f"G50 S{lims}")

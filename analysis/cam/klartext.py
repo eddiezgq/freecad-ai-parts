@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import re
 
-TOOL_CALL = re.compile(r"^TOOL CALL (\d+) Z(?: S([\d.]+))?$")
+TOOL_CALL = re.compile(r"^TOOL CALL (\d+) Z(?: S([\d.]+))?(?: DR([+-]\d+(?:\.\d*)?))?$")
 _NUM = r"[+-]?\d+(?:\.\d*)?"
-_L = re.compile(rf"^L((?: [XYZABC]{_NUM})*) R0(?: (FMAX|F({_NUM})))?((?: M\d+)*)$")
+_L = re.compile(rf"^L((?: [XYZABC]{_NUM})*) (R[0LR])(?: (FMAX|F({_NUM})))?((?: M\d+)*)$")
 _LAX = re.compile(rf"([XYZABC])({_NUM})")
 _Q = re.compile(rf"^Q(\d+)=({_NUM})")
 
@@ -40,17 +40,33 @@ def action_iso(action: str) -> list[str]:
     if re.fullmatch(r"M\d+", s):
         return [f"M{int(s[1:]):02d}"]
     m = _L.match(s)
-    if m and m.group(2) == "FMAX" and m.group(1):
+    if m and m.group(2) == "R0" and m.group(3) == "FMAX" and m.group(1):
         return [_l_iso(m)]
     raise KlartextError(f"海德汉换刀前后动作 {action!r} 读不懂：只能写 M140 MB MAX、单独的 M 代码、或 L X/Y/Z… R0 FMAX 直线")
 
 
-def _l_iso(m) -> str:
+def _comp_word(r: str, st: dict, b: str) -> str:
+    """半径补偿 R0 / RL / RR → FANUC 的 G41 D / G42 D / G40（磨损模式，ADR-0224）：只在变的那一段写。
+    RL / RR 要 TOOL CALL 里有 DR（抵掉名义半径），RL、RR 之间要隔一段 R0（TNC 640 手册 140 页）"""
+    cur = st.get("rc", "R0")
+    if r == cur:
+        return ""
+    st["rc"] = r
+    if r == "R0":
+        return "G40 "
+    if cur != "R0":
+        raise KlartextError(f"{b!r}：RL、RR 之间要先有一段 R0（手册 140 页）")
+    if st.get("dr") is None:
+        raise KlartextError(f"{b!r}：半径补偿 {r} 前的 TOOL CALL 没写 DR——磨损模式要用 DR 抵掉名义半径（ADR-0224）")
+    return f"{'G41' if r == 'RL' else 'G42'} D{int(st.get('tool') or 0):02d} "
+
+
+def _l_iso(m, comp: str = "") -> str:
     ax = " ".join(f"{a}{_f(float(v))}" for a, v in _LAX.findall(m.group(1)))
-    g = "G00" if m.group(2) == "FMAX" else "G01"
-    f = f" F{_f(float(m.group(3)))}" if m.group(3) else ""
-    ms = "".join(f" M{int(x):02d}" for x in re.findall(r"M(\d+)", m.group(4) or ""))
-    return (f"{g} {ax}{f}{ms}").replace("  ", " ").strip()
+    g = "G00" if m.group(3) == "FMAX" else "G01"
+    f = f" F{_f(float(m.group(4)))}" if m.group(4) else ""
+    ms = "".join(f" M{int(x):02d}" for x in re.findall(r"M(\d+)", m.group(5) or ""))
+    return (f"{g} {comp}{ax}{f}{ms}").replace("  ", " ").strip()
 
 
 # ---------------------------------------------------------------- 写好以后按配置加工
@@ -182,7 +198,10 @@ def to_iso(text: str, *, tags: bool = False) -> str:
             break
         tm = TOOL_CALL.match(b)
         if tm:
+            if st.get("rc", "R0") != "R0":
+                raise KlartextError(f"{b!r}：半径补偿没取消（R0）就换刀")
             st["tool"] = int(tm.group(1))
+            st["dr"] = float(tm.group(3)) if tm.group(3) else None
             out.append(f"T{int(tm.group(1))} M06")
             out.append(f"G43 H{int(tm.group(1))}")  # 海德汉 TOOL CALL 自动带上这把刀的长度补偿（书 28 章④：回读还原长度补偿号）
             if tm.group(2):
@@ -241,31 +260,36 @@ def to_iso(text: str, *, tags: bool = False) -> str:
         if mcc:                                      # 圆心（ADR-0180）：只记下，下一段 C 用
             st["cc"] = (float(mcc.group(1)), float(mcc.group(2)))
             continue
-        mc = re.fullmatch(rf"C X({_NUM}) Y({_NUM}) DR([+-]) R0(?: F({_NUM}))?", b)
+        mc = re.fullmatch(rf"C X({_NUM}) Y({_NUM}) DR([+-]) (R[0LR])(?: F({_NUM}))?", b)
         if mc:                                       # 圆弧 → G02 / G03 X Y I J（I J 相对当前写出来的位置，与 FANUC 同义）
             if st.get("cc") is None or st.get("x") is None or st.get("y") is None:
                 raise KlartextError(f"圆弧 {b!r} 前没有 CC 或起点")
             x, y = float(mc.group(1)), float(mc.group(2))
+            if _comp_word(mc.group(4), st, b):     # 圆弧上不开关补偿（FANUC 也不许，ADR-0223）
+                raise KlartextError(f"{b!r}：半径补偿不在圆弧上开、关")
             w = ["G02" if mc.group(3) == "-" else "G03", f"X{_f(x)}", f"Y{_f(y)}",
                  f"I{_f(st['cc'][0] - st['x'])}", f"J{_f(st['cc'][1] - st['y'])}"]
-            if mc.group(4):
-                w.append(f"F{_f(float(mc.group(4)))}")
+            if mc.group(5):
+                w.append(f"F{_f(float(mc.group(5)))}")
             out.append(" ".join(w))
             st["x"], st["y"] = x, y
             continue
         m = _L.match(b)
         if not m:
             raise KlartextError(f"程序段 {b!r} 回读不认")
-        ms = [int(x) for x in re.findall(r"M(\d+)", m.group(4) or "")]
+        ms = [int(x) for x in re.findall(r"M(\d+)", m.group(5) or "")]
+        comp = _comp_word(m.group(2), st, b)
         call = 99 in ms
         if call:
             m2 = _L.match(b.replace(" M99", ""))
+            if comp:
+                raise KlartextError(f"{b!r}：调循环（M99）的段不能开关半径补偿")
             out.append(_l_iso(m2))
-            if not m2.group(1) and not m2.group(4):
+            if not m2.group(1) and not m2.group(5):
                 out.pop()
             out += _cycle(st)
         else:
-            out.append(_l_iso(m))
+            out.append(_l_iso(m, comp))
         for a, v in _LAX.findall(m.group(1)):
             if a in "XYZ":
                 st[a.lower()] = float(v)
