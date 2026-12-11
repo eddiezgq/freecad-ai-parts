@@ -127,8 +127,10 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
     ld = case.loads[0]
     c2 = cut_w2(job, cond)
     scale = c2.fc_n / cond.cutting.fc_n
-    face_idx = [i for i in res.machined if geom.faces[i]["surface"] == "plane"]
-    target = next(i for i in face_idx if R.feature_faces(feats[v("feature")], geom.model_faces())[0] == [i])
+    got, _ = R.feature_faces(feats[v("feature").split(":", 1)[-1]], geom.model_faces())
+    if len(got) != 1 or got[0] not in res.machined:
+        raise ValueError(f"算变形的加工面 {v('feature')} 要正好是这道工序做出的一个面，模型上是 {got}")
+    target = got[0]
     at = snap(geom, target, point(ld.point))
     loads.append({"type": "patch_force", "body": "b", "faces": [target + 1], "name": "Fc", "point_mm": list(at),
                   "radius_mm": 3.0, "vector_n": [x * scale for x in direction(ld.force)]})
