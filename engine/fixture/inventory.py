@@ -320,7 +320,10 @@ def settings_dict(s: P.Settings) -> dict:
         out["required_safety"] = s.required_safety
     if s.safety_factor is not None:                              # 选档、各档值和页码、K 照存（ADR-0222）
         from engine.workholding.clamp_factors import safety_factor
-        out["safety_factor"] = safety_factor(s.safety_factor).to_dict()
+        k = safety_factor(s.safety_factor)
+        if k.missing:
+            raise InventoryError(f"安全系数没选全档，存不进记录：缺 {'、'.join(k.missing)}")
+        out["safety_factor"] = k.to_dict()
     if s.friction_by_rule:
         out["friction_by_rule"] = True
     for k in SETTING_KEYS:
@@ -373,7 +376,7 @@ def settings_from(d: Mapping, base: P.Settings | None = None) -> P.Settings:
         from engine.workholding.clamp_factors import check_saved
         try:
             ch["safety_factor"] = check_saved(d["safety_factor"]).choice
-        except ValueError as e:
+        except (ValueError, TypeError, KeyError) as e:
             raise InventoryError(str(e)) from e
     if d.get("friction_by_rule"):
         ch["friction_by_rule"] = True

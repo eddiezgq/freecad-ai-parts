@@ -76,6 +76,8 @@ def _k2(sel) -> Tier:
         cells = row["steel"]
         if len(cells) == 1:
             cell, cond = cells[0], cells[0].get("condition")
+            if sel.get("condition") is not None and sel.get("condition") != cond:
+                raise ValueError(f"表 3-2 的 {row['method']} 钢只有一档，不用写条件")
         else:
             hit = [c for c in cells if c.get("condition") == sel.get("condition")]
             if len(hit) != 1:

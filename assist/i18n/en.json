@@ -6277,5 +6277,8 @@
 "安全系数 K = {} = {}（{}）{}{}": "Safety factor K = {} = {} ({}){}{}",
 "安全系数 {} 的选档": "the grade choice for safety factor {}",
 "（规则表为草稿）": " (the rule table is a draft)",
-"；人给的 {} 与 K 取大的": "; the larger of the given {} and K is used"
+"；人给的 {} 与 K 取大的": "; the larger of the given {} and K is used",
+"表 3-2 的 {} 钢只有一档，不用写条件": "Table 3-2 has only one steel grade for {}; no condition is needed",
+"安全系数没选全档，存不进记录：缺 {}": "Not every safety factor grade is chosen, so it cannot be saved to the record: missing {}",
+"选了安全系数档，但没给摩擦系数（或没开按手册选）或载荷工况，夹得住没算": "Safety factor grades were chosen, but no friction coefficient (or handbook rule) or load case was given, so holding was not checked"
 }

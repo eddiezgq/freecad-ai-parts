@@ -213,3 +213,27 @@ def test_friction_given_and_by_rule_is_an_input_error():
     s = replace(_settings(), friction=mu(0.1))
     with pytest.raises(ValueError, match="两样都给"):
         P.evaluate(HUMAN["box-b"], part("box-b"), PLATES, STOCK, COMPS, s)
+
+
+def test_review_fixes_partial_choice_bad_record_silent_skip_bad_condition():
+    from dataclasses import replace
+
+    from engine.fixture import inventory as I
+    from engine.fixture import plan as P
+    from tests.test_fixture_plan import COMPS, HUMAN, PLATES, SETTINGS, STOCK, part
+    with pytest.raises(I.InventoryError, match="没选全档"):
+        I.settings_dict(replace(SETTINGS, safety_factor={"K0": "base"}))
+    good = I.settings_dict(_settings())
+    for broken in ({"k": 1.0}, {"choice": dict(CHOICE, K2="x")}, {"choice": "x"}):
+        d = copy.deepcopy(good)
+        d["safety_factor"].update(broken)
+        with pytest.raises(I.InventoryError):
+            I.settings_from(d)
+    d = copy.deepcopy(good)
+    del d["safety_factor"]["tiers"]
+    with pytest.raises(I.InventoryError):
+        I.settings_from(d)
+    ev = P.evaluate(HUMAN["box-b"], part("box-b"), PLATES, STOCK, COMPS, replace(SETTINGS, safety_factor=CHOICE))
+    assert ev.results["F3"].status == UNKNOWN and "没算" in ev.results["F3"].findings[0].message
+    with pytest.raises(ValueError, match="只有一档"):
+        safety_factor(dict(CHOICE, K2={"row": "broach_f", "material": "steel", "condition": "zzz"}))

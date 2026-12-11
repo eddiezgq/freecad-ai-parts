@@ -1581,6 +1581,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     返回 {名: CheckResult}"""
     from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
     from engine.workholding.clamp_factors import friction_for, safety_factor
+    from engine.workholding.clamping import CHECK as CHECK_F3
     from engine.workholding.clamping import Clamp, Support, check_clamping
     from engine.workholding.contacts import Contact
     from engine.workholding.locating import check_locating
@@ -1680,6 +1681,8 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
             force[id(c)] = (val, f"夹紧力表插值（{p:g} MPa{arm}）" if val is not None else None)
     if pw.findings:
         out["气液压"] = pw
+    if sk is not None and (friction is None or not cases):     # 选了档却没跑 F3：照实说，别让人以为 K 生效了
+        out["F3"] = CheckResult(CHECK_F3, [Finding(UNKNOWN, "选了安全系数档，但没给摩擦系数（或没开按手册选）或载荷工况，夹得住没算")])
     if friction is not None and cases:
         sup = [Support(k, friction) for k in contacts]
         skipped = []
