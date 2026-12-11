@@ -3602,6 +3602,26 @@
    "en": "Lathe wear-mode compensation: all 12 lathe posts released with matching read-back, G41 / G42 without D, Okuma 6-digit T codes"
   },
   "source": "ADR-0227"
+ },
+ {
+  "id": "CAM-404",
+  "test": "tests/test_cam_pocket_wear_comp_0228.py::test_wear_pocket_program_and_checks",
+  "category": "must",
+  "title": {
+   "zh": "型腔磨损模式刀补：贴壁一圈 G41 D 开、回程 G40 关，刀心路径与电脑补偿相同",
+   "en": "Pocket wear-mode compensation: G41 D on the wall pass, G40 on the return move; tool-centre path identical to computer compensation"
+  },
+  "source": "ADR-0228"
+ },
+ {
+  "id": "CAM-405",
+  "test": "tests/test_cam_pocket_wear_comp_0228.py::test_wear_pocket_release_all_posts",
+  "category": "must",
+  "title": {
+   "zh": "型腔磨损模式刀补：12 家铣床后处理出程序、回读一致",
+   "en": "Pocket wear-mode compensation: all 12 milling posts released, read-back matches"
+  },
+  "source": "ADR-0228"
  }
  ]
 }

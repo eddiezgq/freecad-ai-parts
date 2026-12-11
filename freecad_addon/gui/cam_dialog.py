@@ -69,7 +69,7 @@ class CamDialog(QtWidgets.QDialog):
         self.box = QtWidgets.QLineEdit()
         self.box.setPlaceholderText("矩形毛坯 x0 y0 x1 y1（上表面 Z0），如 -5 -5 105 65")
         self.features = QtWidgets.QPlainTextEdit()
-        self.features.setPlaceholderText("每行一项：\n外轮廓 x0 y0 x1 y1 圆角 深（末尾可加 磨损补偿）\n型腔 x0 y0 x1 y1 圆角 深\n槽 ax ay bx by 宽 深\n孔 直径 深 x1 y1 x2 y2 … 全径深 顶角 118（或 钻尖深；通孔 破出 1）")
+        self.features.setPlaceholderText("每行一项：\n外轮廓 x0 y0 x1 y1 圆角 深（末尾可加 磨损补偿）\n型腔 x0 y0 x1 y1 圆角 深（末尾可加 磨损补偿）\n槽 ax ay bx by 宽 深\n孔 直径 深 x1 y1 x2 y2 … 全径深 顶角 118（或 钻尖深；通孔 破出 1）")
         for label, x in (("机床", self.mill_machine), ("毛坯", self.box), ("特征", self.features)):
             f.addRow(label, x)
         self.tabs.addTab(w, "铣削（2.5 轴）")
