@@ -3171,7 +3171,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             if client is None:
                 return None
         try:
-            got = ST.write_report(self.model, self.data, out_dir, client=client, lang=lang)
+            got = ST.write_report(self.model, self.data, out_dir, client=client, lang=lang, snapshots=self._snapshots(out_dir))
         except Exception as exc:  # noqa: BLE001 — 交给界面显示
             self.status.setText(f"报告没写成：{exc}")
             return None
@@ -3179,6 +3179,39 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.status.setText(f"报告写到 {got['pdf'] or got['docx']}（草稿，须工程师审核）"
                             + (f"；AI 有 {len(rej)} 段不合规，已退回" if rej else ""))
         return got
+
+    def _snapshots(self, out_dir):
+        """报告里的动画截图（对标 Adams 后处理报告，细则-0.7.6 第十三节 3）：开头、中间、结尾三帧的三维画面；
+        没有界面、没有动画时不截"""
+        from pathlib import Path
+
+        import FreeCADGui as Gui
+
+        if self.animator is None or self.data is None or self.doc is None:
+            return None
+        try:
+            view = Gui.getDocument(self.doc.Name).ActiveView
+        except Exception:  # noqa: BLE001 — 没有三维视图（命令行）就不截
+            return None
+        n = self.animator.frames
+        ks = sorted({0, n // 2, n - 1})
+        k0 = self.slider.value()
+        app = QtWidgets.QApplication.instance()
+        out = []
+        d = Path(out_dir) / "snapshots"
+        d.mkdir(parents=True, exist_ok=True)
+        try:
+            for k in ks:
+                self.show_frame(k)
+                app.processEvents()
+                path = d / f"frame_{k:05d}.png"
+                view.saveImage(str(path), 800, 600, "Current")
+                if path.is_file():
+                    out.append((path, k))
+        finally:
+            self.slider.setValue(k0)
+            self.show_frame(k0)
+        return out or None
 
     def _hide_static(self):
         """动画时弹簧、力由 ElementShow 跟着零件画，模型树里静止的图形先藏起来（复位时放回）"""

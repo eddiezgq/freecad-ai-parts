@@ -51,8 +51,10 @@ def _get(doc, ptr):
 
 
 def apply_op(doc, ptr, op):
-    """出处账里的运算：value、max_abs、max_norm、rms_abs、min、max；t_at_max_abs、t_at_max_norm（峰值时刻，取 /times_s）；
-    ratio_max_abs、ratio_max_norm（ptr 写成“分子指针;分母指针”，两者峰值之比）——线索第 84 条"""
+    """出处账里的运算：value、max_abs、max_norm、min、max；t_at_max_abs、t_at_max_norm（峰值时刻，取 /times_s）；
+    ratio_max_abs、ratio_max_norm（ptr 写成“分子指针;分母指针”，两者峰值之比）——线索第 84 条；
+    count（列表或表的个数）、rms（均方根）、min_norm、rms_norm（向量模长的最小、均方根）——报告对齐 Adams 后处理报告
+    （wenquest-cad 细则-0.7.6 第十三节 3）"""
     if op.startswith("ratio_"):
         a, b = ptr.split(";")
         return apply_op(doc, a, op[6:]) / apply_op(doc, b, op[6:])
@@ -63,6 +65,8 @@ def apply_op(doc, ptr, op):
     x = _get(doc, ptr)
     if op == "value":
         return float(x)
+    if op == "count":
+        return float(len(x))
     a = np.asarray([v for v in x if v is not None], float)
     if op == "max_abs":
         return float(np.max(np.abs(a)))
@@ -72,6 +76,12 @@ def apply_op(doc, ptr, op):
         return float(np.max(a))
     if op == "min":
         return float(np.min(a))
+    if op == "rms":
+        return float(np.sqrt(np.mean(a * a)))
+    if op == "min_norm":
+        return float(np.min(np.linalg.norm(a, axis=1)))
+    if op == "rms_norm":
+        return float(np.sqrt(np.mean(np.sum(a * a, axis=1))))
     raise ValueError(op)
 
 
@@ -584,7 +594,10 @@ def build(data: dict, out: str | Path, *, client=None, result_file: str = "resul
 JOINT_ZH = {"fixed": "固定", "revolute": "转动", "translational": "移动", "cylindrical": "圆柱", "spherical": "球",
             "universal": "万向"}
 FLEX_ZH = {"beam": "模态梁", "modal": "实体模态", "nonlinear_beam": "大变形梁"}
-OP_ZH = {"value": "取值", "max_abs": "最大绝对值", "max_norm": "最大模长", "max": "最大", "min": "最小"}
+FORCE_ZH = {"force": "力", "torque": "力矩", "spring_damper": "弹簧阻尼", "rotational_spring_damper": "扭簧", "bushing": "衬套",
+            "field": "场力", "beam": "梁", "gear_mesh": "齿轮啮合", "actuator": "执行器"}
+OP_ZH = {"value": "取值", "max_abs": "最大绝对值", "max_norm": "最大模长", "max": "最大", "min": "最小", "count": "个数",
+         "rms": "均方根", "min_norm": "最小模长", "rms_norm": "模长均方根"}
 
 
 class _DocLedger:
@@ -632,11 +645,33 @@ def checklist(model: dict, data: dict) -> list[dict]:
     return rows
 
 
+def stat_rows(data: dict) -> list[tuple[str, str, bool, str]]:
+    """“测量量统计”表的行：(名称, 结果指针, 是否向量, 单位)——驱动力、运动副反力 / 反力矩、测量量、力元力（Adams 后处理报告的统计表）"""
+    rows = []
+    n = len(data.get("times_s") or [])
+    if n < 2:
+        return rows
+    for mid, m in (data.get("motions") or {}).items():
+        rows.append((f"驱动 {mid}", f"/motions/{mid}/effort", False, m.get("unit", "")))
+    for jid in (data.get("joints") or {}):
+        rows.append((f"运动副 {jid} 反力", f"/joints/{jid}/force_n", True, "N"))
+        rows.append((f"运动副 {jid} 反力矩", f"/joints/{jid}/torque_n_m", True, "N·m"))
+    for mid, ms in (data.get("measures") or {}).items():
+        if isinstance(ms, dict) and ms.get("values") and len(ms["values"]) == n:
+            rows.append((f"测量量 {mid}", f"/measures/{mid}/values", False, ms.get("unit", "")))
+    for fid, fe in (data.get("force_elements") or {}).items():
+        if len(fe.get("force_n") or []) == n:
+            rows.append((f"力元 {fid} 力", f"/force_elements/{fid}/force_n", True, "N"))
+    return rows
+
+
 def build_docx(model: dict, data: dict, out, *, number: str | None = None, revision: str = "草稿", reason: str = "首次出稿",
                explanation: dict | None = None, today=None, lang: str = "zh", company: str | None = None,
-               figures_dir=None) -> dict:
+               figures_dir=None, snapshots=None) -> dict:
     """多体动力学正式报告（Word，旁边写出处账 *.ledger.json 与改版记录 *.record.json）。
-    数字一律经出处账从模型、结果、改版记录里取；AI 只写解释，数字用 {{键}} 占位（explain() 的输出）。"""
+    数字一律经出处账从模型、结果、改版记录里取；AI 只写解释，数字用 {{键}} 占位（explain() 的输出）。
+    栏目对齐 Adams 后处理报告（细则-0.7.6 第十三节 3）：模型摘要（各类个数、自由度）、构件表（质量、质心、惯量）、运动副表、
+    力元表、测量量统计（最大、最小、均方根、峰值时刻）、曲线、动画截图（snapshots：[(图片路径, 帧号)]，界面截的三维画面）。"""
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml.ns import qn
@@ -728,6 +763,13 @@ def build_docx(model: dict, data: dict, out, *, number: str | None = None, revis
     table(["分析类型", "时长", "输出点数", "积分器"], rows)
     if "dof" in data:
         p(f"自由度 {L.num('result', '/dof')}。")
+    h("模型摘要", 2)                                         # Adams 后处理报告的模型摘要：各类对象个数
+    summ = [[lab, L.op("model", f"/{key}", "count")] for key, lab in (
+        ("bodies", "运动构件"), ("joints", "运动副"), ("motions", "驱动"), ("forces", "力元（弹簧、衬套等）"), ("contacts", "接触"),
+        ("measures", "测量量"), ("controllers", "控制器")) if model.get(key)]
+    if "dof" in data:
+        summ.append(["自由度", L.num("result", "/dof")])
+    table(["对象", "个数"], summ)
     h("构件", 2)
     bidx = {b["id"]: i for i, b in enumerate(model["bodies"])}
 
@@ -752,12 +794,32 @@ def build_docx(model: dict, data: dict, out, *, number: str | None = None, revis
             brows.append([bname(i), F("刚体"), L.num("model", f"/bodies/{i}/mass_kg", "kg"),
                           L.vec("model", f"/bodies/{i}/cm_mm", "mm")])
     table(["名称", "类型", "质量", "质心"], brows)
+    irows = []
+    for i, b in enumerate(model["bodies"]):
+        ib = b.get("inertia_kg_m2")
+        if b.get("flex") or not isinstance(ib, dict):
+            continue
+        irows.append([bname(i)] + [L.num("model", f"/bodies/{i}/inertia_kg_m2/{k}") if k in ib else "—"
+                                   for k in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz")])
+    if irows:
+        h("构件惯量（对质心，kg·m²）", 2)
+        table(["名称", "Ixx", "Iyy", "Izz", "Ixy", "Ixz", "Iyz"], irows)
     if model.get("joints"):
         h("运动副", 2)
         table(["名称", "类型", "构件 i", "构件 j", "运动副中心"], [
             [L.txt("model", f"/joints/{i}/id"), F(JOINT_ZH.get(j["type"], j["type"])), jbody(i, "body_i"),
              jbody(i, "body_j"), L.vec("model", f"/joints/{i}/point_mm", "mm")]
             for i, j in enumerate(model["joints"])])
+    if model.get("forces"):
+        h("力元（弹簧、衬套等）", 2)
+
+        def fside(i, side):
+            return L.txt("model", f"/forces/{i}/{side}") if side in model["forces"][i] else "—"
+
+        table(["名称", "类型", "构件 i（或运动副）", "构件 j"], [
+            [L.txt("model", f"/forces/{i}/id"), F(FORCE_ZH.get(f["type"], f["type"])),
+             fside(i, "joint") if "joint" in f and "body_i" not in f else fside(i, "body_i"), fside(i, "body_j")]
+            for i, f in enumerate(model["forces"])])
     if data.get("redundant_constraints"):
         names = "、".join(L.txt("result", f"/redundant_constraints/{k}") for k in range(len(data["redundant_constraints"])))
         p(f"删去的冗余约束（反力里这些方向的分量不唯一）：{names}")
@@ -771,6 +833,14 @@ def build_docx(model: dict, data: dict, out, *, number: str | None = None, revis
 
     # 四、结果
     h("四、结果")
+    srows = stat_rows(data)
+    if srows:
+        h("测量量统计", 2)                                   # Adams 后处理报告的统计表
+        table(["量", "最大", "最小", "均方根", "峰值时刻"], [
+            [lab, L.op("result", ptr, "max_norm" if vec else "max", unit), L.op("result", ptr, "min_norm" if vec else "min", unit),
+             L.op("result", ptr, "rms_norm" if vec else "rms", unit), L.op("result", ptr, "t_at_max_norm" if vec else "t_at_max_abs", "s")]
+            for lab, ptr, vec, unit in srows])
+        p("向量量（反力、力元力）按模长统计；峰值时刻是绝对值（模长）最大的时刻。")
     tmp = Path(figures_dir) if figures_dir else Path(tempfile.mkdtemp(prefix="mbd-report-"))
     tmp.mkdir(parents=True, exist_ok=True)
     figs = []
@@ -790,6 +860,11 @@ def build_docx(model: dict, data: dict, out, *, number: str | None = None, revis
         if f:
             doc.add_picture(str(tmp / f), width=Cm(15))
             p(f"图：{cap}（按结果文件画）".replace(cap, cap if not re.search(r"[0-9]", cap) else L.label(cap)))
+    if snapshots:
+        h("动画截图", 2)
+        for path, k in snapshots:
+            doc.add_picture(str(path), width=Cm(12))
+            p(f"图：t = {L.num('result', f'/times_s/{int(k)}', 's')} 时的三维画面（界面截图）")
     lin = data.get("linear")
     if lin:
         h("固有频率", 2)

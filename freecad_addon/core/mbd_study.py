@@ -175,7 +175,7 @@ def run(model, base_dir=None, partial_on_error=False):
     return R.run_model(model, base_dir, partial_on_error=partial_on_error)
 
 
-def write_report(model, data, out_dir, client=None, lang=None):
+def write_report(model, data, out_dir, client=None, lang=None, snapshots=None):
     """结果 → 正式报告（Word，有 LibreOffice 时另出 PDF）与出处账、改版记录，另存 model.json、result.json（ADR-0102 第 1 步）；
     给了 client 就让 AI 写解释段落（数字仍由程序填，不合规的段落退回）。问渠多体动力学免费版拒绝（第 4 步）。
     返回 build_docx 的结果，另加 "explanation"：{"paragraphs", "rejected"}"""
@@ -192,7 +192,7 @@ def write_report(model, data, out_dir, client=None, lang=None):
     (out_dir / "model.json").write_text(json.dumps(model, ensure_ascii=False), encoding="utf-8")
     data = json.loads(json.dumps(data))
     ex = mbd_report.explain(data, mbd_report.facts(data), client, mbd_model=model) if client else None
-    got = mbd_report.build_docx(model, data, out_dir / "report.docx", explanation=ex, lang=lang)
+    got = mbd_report.build_docx(model, data, out_dir / "report.docx", explanation=ex, lang=lang, snapshots=snapshots)
     got["explanation"] = ex or {"paragraphs": [], "rejected": []}
     return got
 
