@@ -273,6 +273,10 @@
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "气动、液压元件：转接板（安装座）厚度。缸的法兰螺钉孔不对孔系，要一块转接板；给了它，元件的长 × 宽就是转接板的外形，安装位置取转接板上对孔系的孔"
         },
+        "adapter_top_size_mm": {
+          "allOf": [{"$ref": "../common/param-value.schema.json"}, {"required": ["value"], "properties": {"value": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "exclusiveMinimum": 0}}}}],
+          "description": "侧压器合成件（族 connection_plate_side_clamp）：装在转接板上的目录件外形 [长, 宽]（length_mm、width_mm 是板的外形），目录件前沿齐板前沿、横向在元件中线上；搜索按“板 + 目录件”两块查干涉，没写时退回整块方块（ADR-0222 C3）"
+        },
         "flange_length_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "气动、液压元件：法兰长（x 向；有转接板时与元件的长分开写）"
