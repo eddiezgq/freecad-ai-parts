@@ -3522,6 +3522,66 @@
     "en": "Okuma lathe: program compare recognises the Okuma lathe form"
    },
    "source": "ADR-0216 第 6 条 / ADR-0216 item 6"
-  }
+  },
+ {
+  "id": "CAM-396",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_writes_g41_g40_on_lead_moves",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：切入段 G41 D、切出段 G40，刀心路径与电脑补偿相同",
+   "en": "Contour wear-mode compensation: G41 D on the lead-in, G40 on the lead-out; tool-centre path identical to computer compensation"
+  },
+  "source": "ADR-0223 第 2、3 条 / ADR-0223 items 2, 3"
+ },
+ {
+  "id": "CAM-397",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_release_first_batch",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：FANUC、华中、哈斯、凯恩帝、马扎克、三菱、新代、大隈出程序，回读一致",
+   "en": "Contour wear-mode compensation: FANUC, HNC, Haas, KND, Mazak, Mitsubishi, Syntec and Okuma programs released; read-back matches"
+  },
+  "source": "ADR-0223 第 5、6 条 / ADR-0223 items 5, 6"
+ },
+ {
+  "id": "CAM-398",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_release_later_batch",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：西门子、NUM、发格 G41 不带 D，海德汉 TOOL CALL DR 抵名义半径、RL / R0；出程序，回读一致",
+   "en": "Contour wear-mode compensation: Siemens, NUM and Fagor G41 without D, HEIDENHAIN TOOL CALL DR cancels the nominal radius with RL / R0; released, read-back matches"
+  },
+  "source": "ADR-0224；SINUMERIK 6FC5398-1BP40-3BA1 §10.1、TNC 640 340590-11 第 139–140 页、NUM M00018EN-03 §5.11.3、发格 REF 2508 §13.1 / ADR-0224; manuals as cited"
+ },
+ {
+  "id": "CAM-399",
+  "test": "tests/test_cam_wear_comp_0223.py::test_comp_rules",
+  "category": "must",
+  "title": {
+   "zh": "刀具半径补偿规则：圆弧上开补偿、补偿中只走 Z、换刀、结束没关、没写 D 号都报错误",
+   "en": "Cutter-compensation rules: starting on an arc, Z-only move, tool change, comp left on at the end and missing D are errors"
+  },
+  "source": "ADR-0223 第 4 条 / ADR-0223 item 4"
+ },
+ {
+  "id": "CAM-400",
+  "test": "tests/test_cam_wear_comp_0223.py::test_heidenhain_readback_refuses_bad_comp",
+  "category": "must",
+  "title": {
+   "zh": "海德汉回读：RL 前没 DR、RL 直接换 RR、补偿中换刀、圆弧上开补偿都拒收",
+   "en": "HEIDENHAIN read-back: RL without DR, RL straight to RR, tool change under compensation and compensation on an arc are refused"
+  },
+  "source": "TNC 640 340590-11 第 139–140 页；ADR-0224 / TNC 640 340590-11 pp. 139–140; ADR-0224"
+ },
+ {
+  "id": "CAM-401",
+  "test": "tests/test_cam_wear_comp_bench_0225.py::test_bench_profile_wear_release",
+  "category": "must",
+  "title": {
+   "zh": "工作台外轮廓磨损模式刀补：圆弧切入前后加直线、直线上开关补偿，12 家出程序、回读一致",
+   "en": "Workbench contour wear-mode compensation: straight lines added before and after the arc leads, compensation switched on them; all 12 posts released, read-back matches"
+  },
+  "source": "ADR-0225"
+ }
  ]
 }

@@ -920,8 +920,9 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
     return mv
 
 
-def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
-    """矩形外轮廓（圆角 corner_r）：刀心在轮廓外偏一个刀具半径，顺铣（沿顺时针绕工件），分层；从下边中点外侧切入、切出。"""
+def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0, comp=None):
+    """矩形外轮廓（圆角 corner_r）：刀心在轮廓外偏一个刀具半径，顺铣（沿顺时针绕工件），分层；从下边中点外侧切入、切出。
+    comp="wear"（磨损模式，ADR-0223）：刀心路径不变，切入段记 comp left（顺铣刀在走向左侧，G41）、切出段记 comp off（G40）"""
     x0, y0, x1, y1 = rect
     rt = tool_d / 2
     ring = rounded_rect(x0 - rt, y0 - rt, x1 + rt, y1 + rt, corner_r + rt, ccw=False, outside=True)
@@ -935,8 +936,13 @@ def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
         z1 = -depth * (k + 1) / layers
         mv += [{"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}, {"t": "rapid", "x": lead[0], "y": lead[1], "z": 0.5},
                {"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f / 2}]
-        mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in seq]
-        mv += [{"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f}, {"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}]
+        ring_mv = [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in seq]
+        out_mv = {"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f}
+        if comp == "wear":
+            ring_mv[0]["comp"] = "left"
+            out_mv["comp"] = "off"
+        mv += ring_mv
+        mv += [out_mv, {"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}]
     return mv
 
 
@@ -1102,10 +1108,12 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     return mv
 
 
-def lead_arcs(moves, r, safe=5.0, seg_deg=5.0):
+def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
     """外轮廓加圆弧切入、切出（ADR-0106 Q3b）：每一层“在 P 直下刀 → 沿封闭轮廓走一圈回到 P”改成
     安全高度移到 S → 下到上一层深度上方 0.5 → 进给下刀到本层 → 四分之一圆弧（半径 r、与轮廓相切）切到 P → 走一圈 →
-    四分之一圆弧切出到 Q → 抬到安全高度。圆弧在轮廓外侧（外轮廓：轮廓走向的另一侧是零件）。不是“下刀 + 封闭一圈”的段原样保留。"""
+    四分之一圆弧切出到 Q → 抬到安全高度。圆弧在轮廓外侧（外轮廓：轮廓走向的另一侧是零件）。不是“下刀 + 封闭一圈”的段原样保留。
+    comp="wear"（磨损模式，ADR-0225）：圆弧前后各加一段长 r 的直线（顺着圆弧端点的切线、往外），刀补在进来的直线上开
+    （刀在走向哪一侧按轮廓转向定：顺时针绕 → 左 G41，逆时针 → 右 G42），在出去的直线上关；圆弧上不开关补偿"""
     def xy(m):
         return (m["x"], m["y"])
 
@@ -1137,8 +1145,14 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0):
         z_up = min(pv["z"] + 0.5, safe)
         if out and "x" in out[-1] and out[-1]["z"] < safe - 1e-9:
             out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
-        out += [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": z_up},
-                {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": m["f"]}]
+        if comp == "wear":                              # 直线 S'→S：切线方向（−u0）进来，长 r
+            S2 = (S[0] + r * u0[0], S[1] + r * u0[1])
+            out += [{"t": "rapid", "x": S2[0], "y": S2[1], "z": safe}, {"t": "rapid", "x": S2[0], "y": S2[1], "z": z_up},
+                    {"t": "feed", "x": S2[0], "y": S2[1], "z": z, "f": m["f"]},
+                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left"}]
+        else:
+            out += [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": z_up},
+                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": m["f"]}]
         for q in range(1, k + 1):                       # 切入：圆心 c0，从 −t0 方向（S）转到 −u0 方向（P）
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c0[0] - r * (t0[0] * math.cos(a) + u0[0] * math.sin(a)),
@@ -1150,6 +1164,9 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0):
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c1[0] + r * (-u1[0] * math.cos(a) + t1[0] * math.sin(a)),
                         "y": c1[1] + r * (-u1[1] * math.cos(a) + t1[1] * math.sin(a)), "z": z, "f": f})
+        if comp == "wear":                              # 直线 Q→Q'：切线方向（+u1）出去，长 r，关补偿
+            Q = (out[-1]["x"], out[-1]["y"])
+            out.append({"t": "feed", "x": Q[0] + r * u1[0], "y": Q[1] + r * u1[1], "z": z, "f": f, "comp": "off"})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
         i = j
     return out
