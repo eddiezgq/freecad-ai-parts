@@ -119,6 +119,7 @@ class Result:
     located_only: A.Assembly | None = None                           # 采用前原库只拼了定位的那套（照实留着）
     bom_lines: list[dict] = field(default_factory=list)              # 最终夹具的元件清单，按来源分（ADR-0218 S6）
     illustrative: list[tuple[str, str]] = field(default_factory=list)  # 用了示意值的项（ADR-0218 S7）
+    fill: bool = False                                               # 给了工况数据（ADR-0218 S7）：能下结论的都下
     hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
 
     def summary(self) -> dict[str, str]:
@@ -262,8 +263,10 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     adopt：补件决策选出能拼上的那套时，采用它当最终夹具（ADR-0218 S6，默认）；False 时只报决策、最终夹具仍是原库那套"""
     settings = settings or P.Settings()
     cond = cond or Conditions()
+    res_fill = cond != Conditions()
     comps, candidates = _screw_forces(comps, cond), _screw_forces(candidates or {}, cond)
     res = Result(setup.get("id", ""))
+    res.fill = res_fill
     st = CheckResult("结构")
     res.checks["结构"] = st
     mfaces = geom.model_faces()
@@ -932,7 +935,7 @@ def _report(res: Result, settings: P.Settings) -> Result:
         reach.append(Finding(PASS, f"这次要加工的面上方（外扩刀具半径）{len(res.keepout)} 个禁区里没有元件（拼装时就排除了）"))
     r4 = item("刀够得着不碰", ["F4"], reach)
     r4.findings = [f for f in r4.findings if not (f.status == UNKNOWN and "刀具扫掠区没查" in f.message and res.keepout)]
-    if built and res.keepout and not any(f.status in (FAIL, UNKNOWN) for f in reach):
+    if res.fill and built and res.keepout and not any(f.status in (FAIL, UNKNOWN) for f in reach):
         # 禁区（加工面外扩刀具半径、往上整段）比刀路扫掠更大，元件都在禁区外就是刀够得着、不碰（ADR-0218 S7：结论照给）
         r4.findings.append(Finding(WARN, "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞"
                                          "还要接问渠CAM 复查（F6），现场试切再确认"))
