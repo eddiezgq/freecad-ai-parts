@@ -74,6 +74,8 @@ class Settings:
     friction: object | None = None                   # engine.workholding.clamping.Friction；给了且有工况才跑 F3
     cases: tuple = ()
     required_safety: float | None = None
+    safety_factor: Mapping | None = None             # 安全系数按吴拓手册表 3-1、3-2 选档 {K0…K6: 档}（ADR-0222），F3 要求 s* ≥ K
+    friction_by_rule: bool = False                   # 摩擦系数按吴拓手册第 78 页的表选（ADR-0222），与 friction 二选一
     pressure_mpa: Mapping[str, float] = field(default_factory=dict)   # 系统压力：{"hydraulic": …, "pneumatic": …}
     clamp_actuation: str | None = None               # 只用这种压紧件：manual、pneumatic、hydraulic；None 不限
     work_supports: int = 0                           # 第一基准面上加几个液压支撑（定位后锁住，只加刚性）
@@ -219,7 +221,8 @@ def evaluate(cand: Candidate, part: PartDef, plates: Sequence[Mapping], stock: M
     ev.assembly = A.search(plates, prob)
     rest = A.checks(ev.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, part.material_id,
-                    settings.stiffness_spread, settings.rigid_workpiece)
+                    settings.stiffness_spread, settings.rigid_workpiece,
+                    safety=settings.safety_factor, friction_by_rule=settings.friction_by_rule)
     ev.results["F5"] = rest["F5"]
     if "F4" in rest:
         ev.results["F4"] = rest["F4"]
