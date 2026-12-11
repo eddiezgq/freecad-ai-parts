@@ -75,10 +75,16 @@ def test_housing_op10_datums_and_points(housing):
     assert r["machined"] == sorted(r["machined"]) and "F278" in r["machined"]   # 底面 A
 
 
-def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing):
+@pytest.fixture(scope="module")
+def housing_test_no_adopt():
+    return J.run(JOB, adopt=False, only="test")["runs"]["test"]
+
+
+def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing_test_no_adopt):
     """问渠写“压板压在底边法兰上”：工件倒放后法兰上面朝下，从上往下压不到。ADR-0215 起按规则找夹紧点：先改压朝上的面
-    （F80、F73 只有 275 mm²，放不下两个压紧点），测试库没有能侧压的件，退到只拼定位——夹得住不通过，写明每一步卡在哪里"""
-    r = housing["runs"]["test"]
+    （F80、F73 只有 275 mm²，放不下两个压紧点），测试库没有能侧压的件，退到只拼定位——夹得住不通过，写明每一步卡在哪里。
+    ADR-0218 S6 起默认采用补件决策；这里关掉采用（adopt=False），断言原库自己的结果照旧"""
+    r = housing_test_no_adopt
     assert r["assembly"]["status"] == "ok" and "norelem" in r["assembly"]["plate"]
     it = r["items"]
     assert it["装得上"]["status"] == PASS

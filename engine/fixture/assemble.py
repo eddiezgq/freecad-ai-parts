@@ -1790,7 +1790,7 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
             extra = f"，拧紧力矩不超过 {c.parts[-1].elem.tighten:g} N·m（厂商给的最大值）"
         elif c.parts[-1].elem.kind in SIDE_CLAMPS:
             e = c.parts[-1].elem
-            how = (f"，拧到 {cond}" if (cond := _force_when(e)) else "，按厂商说明拧紧")
+            how = (f"，按夹紧力标定工况拧紧（{cond}）" if (cond := _force_when(e)) else "，按厂商说明拧紧")
             extra = (f"；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 {c.reach:.4g} mm 顶住零件，推压点离底板 {c.press[2]:.4g} mm）"
                      + how + "；侧压器只夹紧、不作定位用"
                      + (f"；松开后装卸间隙约 {c.reach - e.push[5]:.4g} mm（间隙要多大没有出处，人核对）" if e.push else ""))

@@ -95,6 +95,9 @@ class Result:
     keepout: list[A.Box] = field(default_factory=list)               # 加工面上方的禁区（转完的零件坐标）
     clamp_zones: int = 0                                             # 交给拼装搜索的压紧区域个数
     gap: G.Verdict | None = None                                     # 缺口反推（ADR-0218 S1）
+    adopted: DC.Option | None = None                                 # 采用的补件决策（ADR-0218 S6）：最终夹具按它
+    located_only: A.Assembly | None = None                           # 采用前原库只拼了定位的那套（照实留着）
+    bom_lines: list[dict] = field(default_factory=list)              # 最终夹具的元件清单，按来源分（ADR-0218 S6）
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}
@@ -229,9 +232,10 @@ def _clip(boxes: Sequence[A.Box], axis: int, at: float, upper: bool) -> list[A.B
 
 def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, plates: Sequence[Mapping],
         stock: Mapping[str, int], comps: Mapping[str, Mapping], settings: P.Settings | None = None,
-        candidates: Mapping[str, Mapping] | None = None, solver: str = "bnb") -> Result:
+        candidates: Mapping[str, Mapping] | None = None, solver: str = "bnb", adopt: bool = True) -> Result:
     """一道工序的一次装夹：取点、转向、拼装、校核、可行性五项。settings 给了 F3、F8、F9 要的数（摩擦、载荷、材料）时一并算。
-    candidates：库存以外可以补进来的元件（例如公开库全部元件）；夹紧拼不出时缺口反推（ADR-0218 S1）拿它们验证需求"""
+    candidates：库存以外可以补进来的元件（例如公开库全部元件）；夹紧拼不出时缺口反推（ADR-0218 S1）拿它们验证需求。
+    adopt：补件决策选出能拼上的那套时，采用它当最终夹具（ADR-0218 S6，默认）；False 时只报决策、最终夹具仍是原库那套"""
     settings = settings or P.Settings()
     res = Result(setup.get("id", ""))
     st = CheckResult("结构")
@@ -509,6 +513,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             res.assembly = A.search(plates, replace(prob, zones=[], side_clamps=[]))
             st.findings.append(Finding(FAIL, "按规则找的夹紧点都拼不出，夹具只拼了定位、没有夹紧："
                                              + "；".join(f"{k}——{v}" for k, v in tried)))
+    made_now: set[str] = set()
+    carries: dict[str, str] = {}
     if res.assembly.status == "ok" and side_alt and not any(c.press is not None for c in res.assembly.columns):
         # 缺口反推（ADR-0218 S1）：夹紧没拼上——推出缺什么侧压件，拿候选元件验证
         force_why = ("判不了：作业没给切削力工况和摩擦系数" if not (settings.cases and settings.friction is not None)
@@ -552,9 +558,24 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                 res.gap.plated.append((cid, a_, t, mp))
                 opts.append(DC.plated(cid, a_, prob.stock, mp, t))
             res.gap.decision = DC.decide(opts)
+            ch = res.gap.decision.choice
+            if adopt and ch is not None and ch.assembly is not None and ch.assembly.status == "ok":
+                # 采用补件决策（ADR-0218 S6）：选中的那套就是最终夹具，后面的校核、可行性六项都按它算；原库只拼了定位的那套留着
+                made_ids: set[str] = set()
+                if ch.route == "自研":
+                    made_ids.add(ch.comp_id)
+                if ch.route == "目录件加转接板":
+                    made_ids |= {c["id"] for cid, _, _, mp in res.gap.plated if cid == ch.comp_id for c in mp}
+                    carries = dict.fromkeys(made_ids, ch.comp_id)
+                res.located_only, res.assembly, res.adopted = res.assembly, ch.assembly, ch
+                made_now = made_ids
+                side = [c for c in ch.assembly.columns if c.press is not None]     # 只用件数（clamp_zones），不靠点名对上
+                st.findings = [Finding(WARN, f.message + "（这是原库的结果；已采用补件决策补件后夹上，见“库里的件够不够拼”）")
+                               if f.status == FAIL and "按规则找的夹紧点都拼不出" in f.message else f for f in st.findings]
     if res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         # 写的部位用不了这件事已经按规则改了、并且拼上了夹紧：不再挡结论，照实留着
-        st.findings = [Finding(WARN, f.message + "（已按规则改，见下）") if f.status == FAIL and "夹紧部位" in f.message
+        fixed = "（已采用补件决策，见“库里的件够不够拼”）" if res.adopted is not None else "（已按规则改，见下）"
+        st.findings = [Finding(WARN, f.message + fixed) if f.status == FAIL and "夹紧部位" in f.message
                        else f for f in st.findings]
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
@@ -574,6 +595,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         pts = [Contact.make(p.name, p.point, tuple(-x for x in by[p.face].normal), p.face) for p in tpts]
     res.checks["F2"] = check_placement(pts, tfaces, margin)
     res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones) + len(side)
+    if res.assembly.status == "ok":
+        res.bom_lines = bom_lines(res.assembly.bom, prob.stock, made_now, {p["id"] for p in plates}, carries)
     return _report(res, settings)
 
 
@@ -834,7 +857,8 @@ def _report(res: Result, settings: P.Settings) -> Result:
             lib.append(Finding(WARN if dc.choice is not None else UNKNOWN,
                                "补件决策：" + (f"选{dc.choice.route}——" if dc.choice is not None else "") + dc.reason))
         for cid, a_, t, _ in res.gap.plated:            # 目录件加转接板（ADR-0222 C3）：每件目录侧压器一句
-            lib.append(Finding(WARN if a_ is not None else UNKNOWN, "目录件加转接板：" + t))
+            # 已采用别的路（S6）时，这条没走通的备选只作说明，不让这一项判不了
+            lib.append(Finding(WARN if a_ is not None or res.adopted is not None else UNKNOWN, "目录件加转接板：" + t))
         if res.gap.design_why and (dc is None or dc.choice is None or dc.choice.route == "自研"):   # 自研（ADR-0218 S2）：选了自研或都不行时才单列
             d = res.gap.design
             tail = ""
@@ -842,12 +866,59 @@ def _report(res: Result, settings: P.Settings) -> Result:
                 tail = "（自研设计件，未经实物验证" + ("" if "clamping_force_n" in d["params"] else
                                                    "；夹紧力没算，F3 判不了，拼得上不等于夹得住") + "）"
             lib.append(Finding(WARN if d is not None else UNKNOWN, "自研设计：" + res.gap.design_why + tail))
+    if res.adopted is not None and built:                 # 采用补件决策（ADR-0218 S6）
+        tally = {k: sum(r["count"] for r in res.bom_lines if r["source"] == k) for k in SOURCES}
+        split = "（转接板和装在上面的目录件拼装时算一件，清单里分开算）" if any("note" in r for r in res.bom_lines) else ""
+        lib.append(Finding(WARN, f"采用补件决策（{res.adopted.route}）：最终夹具拼装 {sum(res.assembly.bom.values())} 件；清单"
+                                 + "，".join(f"{k} {n} 件" for k, n in tally.items() if n) + split
+                                 + "；可行性各项按这套重算（原库只拼了定位、没有夹紧，那套照实留在记录里）"))
     if built and not res.clamp_zones:
         lib.append(Finding(UNKNOWN, "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"))
     res.items["库里的件够不够拼"] = item("库里的件够不够拼", ["F5"], lib)
+    if res.adopted is not None:                         # F5 的“拼得出来 N 件”含补的件，单独摘读时别当成库里现成就够
+        res.items["库里的件够不够拼"].findings = [
+            Finding(f.status, f.message + "（含要买、要做的件，见采用补件决策）") if f.status == PASS and "拼得出来" in f.message else f
+            for f in res.items["库里的件够不够拼"].findings]
     for k in ITEMS:
         res.items[k].findings = list({(f.status, f.message): f for f in res.items[k].findings}.values())
     return res
+
+
+SOURCES = ("库存现有", "补同型号", "要买（目录件）", "要做（自研设计件）", "底板（库存没登记件数）")
+
+
+def bom_lines(bom: Mapping[str, int], stock: Mapping[str, int], made: set[str], plate_ids: set[str],
+              carries: Mapping[str, str] | None = None) -> list[dict]:
+    """最终夹具的元件清单按来源分（ADR-0218 S6）：每种元件一行或两行（库存不够时拆成现有和补同型号）。
+    来源：生成的自研件（自研族、转接板）→ 要做；库存里有 → 现有（不够的部分补同型号）；底板不在库存里 → 照实写没登记；
+    其余 → 要买的目录件。carries：转接板合成件 → 它上面装的目录件（ADR-0222 C3：拼装时板和目录件算一件，
+    清单里拆开——板要做，目录件按库存再分现有、补、买）。按来源、再按 id 排"""
+    carries = carries or {}
+    need: dict[str, int] = {}
+    note: dict[str, str] = {}
+    for cid, n in bom.items():
+        need[cid] = need.get(cid, 0) + n
+        if cid in carries:
+            cat = carries[cid]
+            need[cat] = need.get(cat, 0) + n
+            note[cid] = f"转接板，上面装目录件 {DC.short(cat)}（拼装时算一件，清单里拆开）"
+            note[cat] = "装在转接板上"
+    out = []
+    for cid, n in need.items():
+        have = stock.get(cid, 0)
+        def row(k, m, cid=cid):
+            return {"id": cid, "count": m, "source": SOURCES[k], **({"note": note[cid]} if cid in note else {})}
+        if cid in made:
+            out.append(row(3, n))
+        elif have > 0:
+            out.append(row(0, min(n, have)))
+            if n > have:
+                out.append(row(1, n - have))
+        elif cid in plate_ids:
+            out.append(row(4, n))
+        else:
+            out.append(row(2, n))
+    return sorted(out, key=lambda r: (SOURCES.index(r["source"]), r["id"]))
 
 
 def _about_clamp(m: str) -> bool:
@@ -858,4 +929,4 @@ def verdict(res: Result) -> str:
     return worst([r.status for r in res.items.values()]) if res.items else UNKNOWN
 
 
-__all__ = ["ITEMS", "WARN", "Geometry", "Job", "Result", "candidate_points", "feature_faces", "pick", "run", "verdict"]
+__all__ = ["ITEMS", "SOURCES", "WARN", "Geometry", "Job", "Result", "bom_lines", "candidate_points", "feature_faces", "pick", "run", "verdict"]
