@@ -540,8 +540,15 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             if made is not None and made.comp is not None:
                 opts.append(DC.option(made.comp["id"], res.gap.design_assembly, prob.stock, True, res.gap.design_why))
             # 目录件加转接板（ADR-0222 C3）：库存、候选里装法对不上孔网的目录侧压器，按每个侧压点各生成一块转接板
+            def reselect(located, hs_plate):
+                # ADR-0222 C4：按这件目录件加转接板够得着的高度（离底板）减零件底面高度，换到零件坐标重选侧压点
+                z0 = located.pose[3]
+                got, gwhy = _side_clamps(tdatum, tpts, tfaces, ext, job.clamp_margin_mm, pitch,
+                                         [(a - z0, b - z0) for a, b in hs_plate], geom.cover_mm)
+                got = _on_rows(got, tfaces, located, plates, job.clamp_margin_mm, geom.cover_mm)
+                return [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in got], gwhy
             for cid, cat in G.catalog_side_clamps(prob, candidates or {}).items():
-                a_, t, mp = G.on_plates(plates, base, pts, cat, force_why)
+                a_, t, mp = G.on_plates(plates, base, pts, cat, force_why, reselect if pitch is not None else None)
                 res.gap.plated.append((cid, a_, t, mp))
                 opts.append(DC.plated(cid, a_, prob.stock, mp, t))
             res.gap.decision = DC.decide(opts)

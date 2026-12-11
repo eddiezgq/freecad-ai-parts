@@ -355,6 +355,10 @@ class Column:
     reach: float | None = None                         # 可调挡块：顶丝从本体平面伸出的长（ADR-0207）
     press_dir: tuple[float, float, float] = (0.0, 0.0, -1.0)   # 夹紧力方向（指向零件）：压板往下压，侧压水平推（ADR-0215）
     tip: Box | None = None     # 侧压顶丝端头碰面的那一段：只和“不含夹紧点”的零件外包长方体查碰（含夹紧点的那几块是端头要顶的面本身）
+    tip_more: tuple[Box, ...] = ()   # 合成件本体前面那一层按每块本体分别切出来的（ADR-0222 C4），和 tip 同样查
+
+    def tips(self) -> tuple[Box, ...]:
+        return (() if self.tip is None else (self.tip,)) + self.tip_more
 
     @property
     def count(self) -> int:
@@ -1057,6 +1061,7 @@ class _Search:
                     body = _push_body(top, bx, axis, sgn, f)
                     if not _on_plate(pl, body[0]) or any(not _on_plate(pl, bb) for pp in parts[:-1] for bb in pp.solid()[:1]):
                         continue                         # 本体伸出底板边（推压件伸出去不算）
+                    whole = body
                     slab = max(cv - reach, 0.0)          # 本体前面离接触平面不到 cover_mm 的那一层（ADR-0222 C3）：并进端头另查
                     if slab > TOL:
                         body = tuple(_cut_front(b, axis, sgn, f, slab) for b in body)
@@ -1065,19 +1070,25 @@ class _Search:
                             continue
                     env = (*body, Box(tuple(lo), tuple(hi))) if reach - cv > TOL else body
                     parts[-1] = replace(top, envelope=env)
-                    tip = None
+                    tip, more = None, ()
                     if cv > 0:
                         tl, th = list(q), list(q)
                         tl[axis], th[axis] = sorted((q[axis], q[axis] - sgn * min(cv, reach)))
                         tl[other], th[other] = c - w / 2, c + w / 2
                         tl[2], th[2] = top.origin[2] + hlo, top.origin[2] + hhi
-                        if slab > TOL:                   # 端头连本体前面那一层：横向、高度取本体的
-                            tl[axis], th[axis] = sorted((q[axis], f - sgn * slab))
-                            tl[other], th[other] = bx.lo[other], bx.hi[other]
-                            tl[2], th[2] = bx.lo[2], bx.hi[2]
-                        tip = Box(tuple(tl), tuple(th))
+                        if slab > TOL:
+                            # 端头连本体前面那一层：横向、高度按每块本体分别取（合成件的板和目录件各一块，ADR-0222 C4；
+                            # 合在一个盒子里会把板宽、目录件高拼成一大块，碰到其实碰不到的凸台）；单块本体的与原来一样
+                            ends = []
+                            for b in whole:
+                                el, eh = list(b.lo), list(b.hi)
+                                el[axis], eh[axis] = sorted((q[axis], f - sgn * slab))
+                                ends.append(Box(tuple(el), tuple(eh)))
+                            tip, more = ends[-1], tuple(ends[:-1])
+                        else:
+                            tip = Box(tuple(tl), tuple(th))
                     out.append(Column(name, cell, sh.rot, parts, holes, tuple(q), None, reach,
-                                      tuple(float(v) for v in n), tip))
+                                      tuple(float(v) for v in n), tip, more))
         return out
 
     def _adj_side(self, name, P, n, slide=0.0, role="locate") -> list[Column]:
@@ -1232,15 +1243,16 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
 
         def beyond(pb):                                 # 外包长方体越过接触平面（往零件外、推力反方向）多少
             return (q[ax] - pb.lo[ax]) if d[ax] > 0 else (pb.hi[ax] - q[ax])
-        if any(_overlap(col.tip, pb) and beyond(pb) > cover + 1e-6 for pb in part_boxes):
-            return True
-        if any(_overlap(col.tip, kb) for kb in keep):
-            return True
-        if col.parts and col.parts[-1].elem.kind in SIDE_CLAMPS and any(_overlap(col.tip, x) for c in chosen for p in c.parts for x in p.solid()):
-            return True                                 # 侧压器端头（连本体前面那一层，ADR-0222 C3）不许和别的柱子重叠
+        for tb in col.tips():
+            if any(_overlap(tb, pb) and beyond(pb) > cover + 1e-6 for pb in part_boxes):
+                return True
+            if any(_overlap(tb, kb) for kb in keep):
+                return True
+            if col.parts and col.parts[-1].elem.kind in SIDE_CLAMPS and any(_overlap(tb, x) for c in chosen for p in c.parts for x in p.solid()):
+                return True                             # 侧压器端头（连本体前面那一层，ADR-0222 C3）不许和别的柱子重叠
     for c in chosen:
         if c.tip is not None and c.press is not None and c.parts and c.parts[-1].elem.kind in SIDE_CLAMPS and any(
-                _overlap(c.tip, x) for p in col.parts for x in p.solid()):
+                _overlap(tb, x) for tb in c.tips() for p in col.parts for x in p.solid()):
             return True
     add = Counter(p.elem.comp_id for p in col.parts)
     return any(used[c] + n > stock.get(c, 0) for c, n in add.items())

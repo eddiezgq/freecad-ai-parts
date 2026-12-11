@@ -358,8 +358,7 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
     Wp = _ceil5(max(Wc, sy + 2.0 * abs(ey) + 4.0 * d))                           # R7：板以目录件为中线对称
     a = Lp - ef                                                                  # 前排到板后边（翻转力臂）
     c = sy / 2.0 - Wc / 2.0
-    t_low = max(1.0 * dc, cb_depth + 0.5 * d, 10.0)                              # R4
-    t0 = _ceil5(t_low)
+    t_low, t0 = _t_low(d, dc)                                                    # R4
     if t0 > T_MAX_MM:
         return PlateMade(None, f"板厚下限 {t_low:g} mm（旋合 1.0×{dc}、沉孔深 {cb_depth:g} + 0.5×{d}、10 中取大）向上圆整为 {t0:g} mm，"
                                f"超过 {T_MAX_MM:g} mm（R4），不出件")
@@ -431,6 +430,49 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
             "note": (f"问渠自研设计件（ADR-0222 C2b，族 {fid}），未经实物验证：{steps}。强度校核（{fid} capacities）：{ck_text}")}
     return PlateMade(comp, f"按族 {fid} 生成 {model}：板 {Lp:g}×{Wp:g}×{t:g}，四颗 M{d}，前排到板后边 {a:g}、到目录件侧面 {c:g}；{ck_text}",
                      tuple(cks), t)
+
+
+def _t_low(d: int, dc: float) -> tuple[float, float]:
+    """R4 板厚下限（旋合 1.0×装法螺纹、沉孔深 + 0.5×底板螺纹、10 中取大）和圆整到 5 mm 一档后的值"""
+    k = SHCS_HEAD_MM[d][1]
+    t_low = max(1.0 * dc, k + 0.5 + 0.5 * d, 10.0)
+    return t_low, _ceil5(t_low)
+
+
+def adapter_push_heights(catalog: Mapping, plate: Mapping) -> tuple[list[tuple[float, float]], str]:
+    """目录件装在这块底板的转接板上，推压面够得着的高度（离底板顶面，ADR-0222 C4）：板厚从 R4 下限起 5 mm 一档到
+    T_MAX_MM，每档 [t + 推压面下端, t + 推压面上端]，重叠的合起来。强度要更厚的那档照样列（生成时再报）。
+    缺数据返回 ([], 原因)"""
+    try:
+        pl = A.plate_info(plate)
+    except (KeyError, TypeError):
+        return [], f"底板 {plate.get('id')} 孔系没写全"
+    th = pl.port["spec"].get("thread", {}).get("value") if isinstance(pl.port["spec"].get("thread"), Mapping) else None
+    d = thread_d(th) if th else None
+    if d is None or d not in SHCS_HEAD_MM:
+        return [], f"底板孔系螺纹 {th} 不在出处表里"
+    mount = next((p for p in catalog.get("ports", []) if p.get("id") == "mount"), None)
+    mth = mount["spec"].get("thread", {}).get("value") if mount and isinstance(mount["spec"].get("thread"), Mapping) else None
+    dc = thread_d(mth) if mth else None
+    hr = _num_param(catalog, "push_face_height_range_mm")
+    if dc is None or not isinstance(hr, list) or len(hr) != 2:
+        return [], f"目录件 {catalog.get('id')} 缺装法螺纹或推压面高度范围"
+    try:
+        hlo, hhi = float(hr[0]), float(hr[1])
+    except (TypeError, ValueError):
+        return [], f"目录件 {catalog.get('id')} 的推压面高度范围不是数"
+    if not (math.isfinite(hlo) and math.isfinite(hhi) and 0 <= hlo <= hhi):
+        return [], f"目录件 {catalog.get('id')} 的推压面高度范围要 0 ≤ 下 ≤ 上"
+    _, t = _t_low(d, dc)
+    out: list[tuple[float, float]] = []
+    while t <= T_MAX_MM + 1e-9:
+        a, b = t + hlo, t + hhi
+        if out and a <= out[-1][1] + 1e-9:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+        t += 5.0
+    return out, ("" if out else f"板厚下限超过 {T_MAX_MM:g} mm（R4）")
 
 
 def side_clamp_for_point(catalog: Mapping, plate: Mapping, contact: tuple[float, float, float], push: tuple[float, float, float],

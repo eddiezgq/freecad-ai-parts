@@ -163,9 +163,12 @@ def catalog_side_clamps(prob: A.Problem, cands: Mapping[str, Mapping]) -> dict[s
             and "adapter_thickness_mm" not in c["params"]}
 
 
-def on_plates(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPoint], catalog: Mapping, force_why: str):
+def on_plates(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPoint], catalog: Mapping, force_why: str,
+              reselect=None):
     """目录件加转接板（ADR-0222 C3）：底板从大到小逐块，先拼定位，按这个位姿下每个侧压点的需求各生成一块转接板
-    （family.side_clamp_for_point），再在位姿上把这几件加上去。返回 (拼装或 None, 说明, [合成件])"""
+    （family.side_clamp_for_point），再在位姿上把这几件加上去。返回 (拼装或 None, 说明, [合成件])。
+    reselect(定位拼装, 够得着的高度（离底板顶面）) -> (侧压点, 选不出的原因)：给了就按这件目录件加转接板够得着的高度
+    重选侧压点（ADR-0222 C4），不给就用 side"""
     from engine.fixture import family as FM
     why = []
     short = catalog["id"].split(".", 2)[-1]
@@ -173,14 +176,24 @@ def on_plates(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPo
         located = A.search([pc], replace(prob, zones=[], side_clamps=[]))
         if located.status != "ok":
             continue
+        tag = f"底板 {pc['id'].rsplit('.', 1)[-1]}"
+        pts = side
+        if reselect is not None:
+            hs, hwhy = FM.adapter_push_heights(catalog, pc)
+            if not hs:
+                why.append(f"{tag}：够得着的高度算不出（{hwhy}）")
+                continue
+            pts, pwhy = reselect(located, hs)
+            if not pts:
+                why.append(f"{tag}：按转接板够得着的高度（离底板 {'、'.join(f'{a:g}–{b:g}' for a, b in hs)} mm）选不出侧压点：{pwhy}")
+                continue
         made, bad = {}, []
-        for nd in side_clamp_needs(located, pc, side, force_why):
+        for nd in side_clamp_needs(located, pc, pts, force_why):
             m = FM.side_clamp_for_point(catalog, pc, nd.contact, nd.push)
             if m.comp is None:
                 bad.append(f"{nd.point}：{m.why}")
             else:
                 made[nd.point] = m.comp
-        tag = f"底板 {pc['id'].rsplit('.', 1)[-1]}"
         if bad:
             why.append(f"{tag}：" + "；".join(bad))
             continue
@@ -188,8 +201,8 @@ def on_plates(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPo
         for c in made.values():
             comps[c["id"]] = c
             stock[c["id"]] = stock.get(c["id"], 0) + 1
-        pr = replace(prob, stock=stock, comps=comps, zones=[], side_clamps=list(side))
-        a = add_side_clamps(pc, pr, located, side, only={c["id"] for c in made.values()})
+        pr = replace(prob, stock=stock, comps=comps, zones=[], side_clamps=list(pts))
+        a = add_side_clamps(pc, pr, located, pts, only={c["id"] for c in made.values()})
         if a is not None:
             ids = sorted({c["id"] for c in made.values()})
             return a, (f"{short} 装在按点设计的转接板上，{len(made)} 个侧压点各一块（{'、'.join(i.rsplit('.', 1)[-1] for i in ids)}），"
