@@ -82,7 +82,7 @@ Every part needs a material (part property ShapeMaterial, from the FreeCAD mater
 # Step 2: drives and analysis
 
 1. **Drives**: in the table, give a joint "constant speed" (rpm for revolute, mm/s for translational), "displacement function" (degrees for revolute, mm for translational, `time` in s, 0 at t = 0),
-   "velocity function" (°/s or mm/s, integrated to displacement), "acceleration function" (°/s² or mm/s², integrated twice; initial velocity in "Function…", default 0), or "load" (torque N·m or force N along the axis).
+   "velocity function" (°/s or mm/s, integrated to displacement), "acceleration function" (°/s² or mm/s², integrated twice; initial velocity in "Function…", default 0), or "load" (torque N·m or force N along the axis), or "no drive, initial speed" (free motion with a starting speed in °/s or mm/s).
    Example: `60*(time - sin(2*pi*time)/(2*pi))` turns from 0 to 60° in 1 s with zero velocity and acceleration at both ends (cycloidal motion). The same motion written as displacement, velocity or acceleration gives results that agree to 1e-6.
    Select a row and click "Function…" for the function editor (templates, check, curve preview). For a switch use `IF(x, if negative, if zero, if positive)` (the Adams form `IF(x: …)` also works); for example `IF(time - 0.5, 100, 100, 0)` is 100 before 0.5 s and 0 after. Revolute and translational joints can get friction in the "Friction μ" column ("Friction…": static / dynamic coefficients, pin radius, preload and so on, defaults as in Adams);
    the results include a friction-torque curve.
