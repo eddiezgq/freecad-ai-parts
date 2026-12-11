@@ -292,6 +292,12 @@ def apply_frictions(model, frictions) -> list[str]:
         if j is None or j["type"] not in FRICTION_TYPES:
             gone.append(jid)
             continue
+        if "clearance" in fr:                             # 转动副间隙（细则-0.7.6 第十三节 1，对标 Adams 1.8）：与摩擦二选一
+            if j["type"] != "revolute":
+                gone.append(jid)
+                continue
+            j["clearance"] = dict(fr["clearance"])
+            continue
         j["friction"] = dict(fr)
     return gone
 

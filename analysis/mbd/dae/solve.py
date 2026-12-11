@@ -1068,7 +1068,7 @@ def _static_once(sysm: System, t=0.0, q=None):
         rec0, _ = dynamic(sysm, RELAX_TIME, 5, q=q, t0=t, qd=np.zeros(sysm.n))
     finally:
         sysm.relax_alpha = 0.0
-    rec, info = _static(sysm, t, rec0.q[-1])
+    rec, info = _static(sysm, t, rec0.q[-1], singular_ok=True)
     info["relaxed"] = True
     return rec, info
 
@@ -1099,7 +1099,7 @@ def apply_ctrl(sysm, q, qd, t, xc):
         sysm.act = ctrl.outputs(t, sysm.measures(q, qd), xc)
 
 
-def _static(sysm: System, t=0.0, q=None):
+def _static(sysm: System, t=0.0, q=None, singular_ok=False):
     """静平衡：Q(q) − Φ_qᵀλ = 0、Φ(q) = 0（速度为 0）。有控制器时执行器力按控制器输出算，
     要随系统求的控制器状态（PID 积分等）加进未知量，方程是它们的导数为 0（线索第 47 条：原来不计控制器，
     伺服臂的静平衡“没找到（残差 10.6）”）"""
@@ -1139,7 +1139,7 @@ def _static(sysm: System, t=0.0, q=None):
         if not nc and not _static_ok(sysm, t, x, F(x)):
             # 问渠 CAD 0.7.6 第 5 步：刚的衬套（5000 N/mm）挂在质心偏 1e-16 mm 的零件上，hybr 停在残差 0.2 N 不动；
             # 这时改用分组差分的牛顿法（ADR-0101，原来只给大变形梁用）再解一次
-            xn = _static_newton(sysm, t, rows, x0)
+            xn = _static_newton(sysm, t, rows, x0, singular_ok=singular_ok)
             if xn is not None:
                 x = xn
     res = F(x)
@@ -1166,7 +1166,7 @@ def _static_ok(sysm, t, x, res):
                 and np.max(np.abs(res[n:]), initial=0.0) <= 1e-9)
 
 
-def _static_newton(sysm, t, rows, x0, iters=60):
+def _static_newton(sysm, t, rows, x0, iters=60, singular_ok=False):
     """静平衡的牛顿法（ADR-0101）：雅可比 [[∂(Φqᵀλ − Q)/∂q, Φqᵀ], [Φq, 0]]，力的导数按构件耦合分组差分；回溯线搜索。
     大变形梁这类坐标多、强非线性的问题，scipy 的 hybr（逐列差分、信赖域）既慢又常卡住。收不住返回 None。"""
     from analysis.mbd.dae.hht import color_groups, grouped_fd
@@ -1196,7 +1196,17 @@ def _static_newton(sysm, t, rows, x0, iters=60):
         try:
             dx = factor(K)(-r)
         except (np.linalg.LinAlgError, ValueError, RuntimeError):
-            return None
+            dx = None
+        if not singular_ok:
+            if dx is None:
+                return None                                  # 原来的做法：分解失败就放弃
+        elif dx is None or not np.all(np.isfinite(dx)) or np.linalg.norm(K @ dx + r) > 1e-8 * max(1.0, float(np.linalg.norm(r))) \
+                or np.max(np.abs(dx[:n])) > 1e6 * max(1.0, float(np.max(np.abs(x[:n])))):
+            # 细则-0.7.6 第十三节 1：转动副间隙挂的零件绕销轴不受力矩，这个方向刚度为 0、K 奇异——
+            # 分解要么报错、要么给出 inf、解不对或沿零刚度方向 1e19 的步（看平台的 LAPACK），原来直接放弃
+            # （静平衡“没找到，残差 1.3e-5”）；改用最小二乘步（奇异方向不动，一步收敛到舍入噪声）。
+            # 只在重阻尼放松之后用（singular_ok）：没放松就用会在齿轮侧隙里跳到别的平衡位置
+            dx = np.linalg.lstsq(K, -r, rcond=None)[0]
         # 不做线搜索：大变形的第一步常把残差先放大（约束先满足、力再回来），完整牛顿步随后二次收敛
         x = x + dx
         r = resid(x)

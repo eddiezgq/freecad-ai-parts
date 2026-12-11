@@ -779,10 +779,67 @@ class MaterialDialog(_Form):
         return out
 
 
+class ClearanceDialog(_Form):
+    """转动副间隙（细则-0.7.6 第十三节 1，对标 Adams 1.8 Joint Clearance）：销与孔之间的径向间隙、接触刚度、力指数、阻尼。
+    间隙用完以后径向力 F = k·δ^e + 阻尼，两轴仍平行、轴向不动（模型文件 joints[].clearance，schema D2 早有）。
+    与摩擦二选一（间隙副的摩擦放在接触里）；result_element = {"clearance": …}，removed 为真表示去掉间隙"""
+
+    def __init__(self, parent, jid, values=None, has_friction=False):
+        super().__init__(parent, "运动副间隙")
+        self.jid, self.removed = jid, False
+        v = values or {}
+        self.row("运动副", QtWidgets.QLabel(T("{}（{}）").format(jid, T("转动副"))))
+        self.c = self.row("径向间隙 mm（孔半径 − 销半径）", QtWidgets.QLineEdit(f"{v.get('radial_mm', 0.05):.6g}"))
+        self.k = self.row("接触刚度 N/mm", QtWidgets.QLineEdit(f"{v.get('stiffness_n_per_mm', 1.0e5):.6g}"))
+        self.e = self.row("力指数（1 = 线性；点接触 1.5）", QtWidgets.QLineEdit(f"{v.get('exponent', 1.0):.6g}"))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.0):.6g}"))
+        self.dp = self.row("阻尼升满的压入深度 mm", QtWidgets.QLineEdit(f"{v.get('penetration_mm', 0.01):.6g}"))
+        text = T("销在孔里可以晃动：间隙用完才有接触力 F = 刚度 × 压入^指数 + 阻尼；两轴仍平行，轴向不动。"
+                 "静止时销偏到一边：偏心 = 间隙 +（载荷 / 刚度）^(1/指数)。")
+        if has_friction:
+            text += T("这个运动副原来设了摩擦，加间隙后摩擦去掉（二选一）。")
+        hint = QtWidgets.QLabel(text)
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        off = QtWidgets.QPushButton(T("不计间隙"))
+        off.clicked.connect(lambda *_: self._remove())
+        self.lay.insertWidget(self.lay.count() - 1, off)
+
+    def _remove(self):
+        self.removed, self.result_element = True, None
+        self.accept()
+
+    def build(self):
+        c, k, e = _num(self.c, "径向间隙", 0.0), _num(self.k, "接触刚度", 0.0), _num(self.e, "力指数", 1.0)
+        if c <= 0:
+            raise ValueError("径向间隙要大于 0")
+        if k <= 0:
+            raise ValueError("接触刚度要大于 0")
+        if e <= 0:
+            raise ValueError("力指数要大于 0")
+        out = {"radial_mm": c, "stiffness_n_per_mm": k}
+        if e != 1.0:
+            out["exponent"] = e
+        cd, dp = _num(self.cd, "阻尼", 0.0), _num(self.dp, "压入深度", 0.01)
+        if cd < 0:
+            raise ValueError("阻尼不能小于 0")
+        if dp <= 0:
+            raise ValueError("压入深度要大于 0")
+        if cd:
+            out["damping_n_s_per_mm"] = cd
+        if dp != 0.01:
+            out["penetration_mm"] = dp
+        return {"clearance": out}
+
+
 def friction_text(fr) -> str:
-    """驱动表“摩擦”一列的简述"""
+    """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:
         return ""
+    if "clearance" in fr:
+        c = fr["clearance"]
+        return T("间隙 {:g} mm, k {:g} N/mm").format(c["radial_mm"], c["stiffness_n_per_mm"])
     s = "μ {:g} / {:g}".format(fr["mu_static"], fr["mu_dynamic"])
     if "pin_radius_mm" in fr:
         s += ", R {:g} mm".format(fr["pin_radius_mm"])
