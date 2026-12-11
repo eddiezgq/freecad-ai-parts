@@ -95,6 +95,11 @@ def build(job_path: Path, key: str):
     return job, geom, feats, cond, res
 
 
+def fea_name(n: str) -> str:
+    """有限元算例的点名只许字母、数字、_、-（L1.1 → L1_1）"""
+    return n.replace(".", "_")
+
+
 def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.Result, step: Path, size: float):
     dd = job["conditions"]["deform"]
     v = lambda k: dd[k]["value"]
@@ -105,7 +110,7 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
     for n, q, d in res.assembly.contacts:
         p, dn = point(q), direction(d)
         idx, at = face_of(geom, p, tuple(-x for x in dn))
-        sup.append({"type": "point_spring", "body": "b", "faces": [idx + 1], "name": n, "point_mm": list(at), "direction": list(dn),
+        sup.append({"type": "point_spring", "body": "b", "faces": [idx + 1], "name": fea_name(n), "point_mm": list(at), "direction": list(dn),
                     "radius_mm": dc / 2, "normal_stiffness_n_per_mm": kn, "tangential_stiffness_n_per_mm": kt})
         names.append(n)
     loads, clamps = [], set()
@@ -117,9 +122,10 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
             raise ValueError(f"{c.target} 的夹紧力没有，算不了变形")
         p, dn = point(c.press), direction(c.press_dir)
         idx, at = face_of(geom, p, tuple(-x for x in dn))
-        loads.append({"type": "patch_force", "body": "b", "faces": [idx + 1], "name": c.target, "point_mm": list(at),
+        loads.append({"type": "patch_force", "body": "b", "faces": [idx + 1], "name": fea_name(c.target), "point_mm": list(at),
                       "radius_mm": dc / 2, "vector_n": [f * x for x in dn]})
         clamps.add(c.target)
+    fea_clamps = {fea_name(n) for n in clamps}
     # 切削：F3 最不利的那个工况（粗铣），按工步 2 的主切削力缩放（同一位置、同一方向；切削力与 fz^(1−mc)·ap 成正比由 Kienzle 算）
     f3 = res.checks["F3"]
     worst = next(f.message.split("“", 1)[1].split("”", 1)[0] for f in f3.findings if "工况“" in f.message)
@@ -140,7 +146,7 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
                  "tol_mm": float(v("tol_mm"))}]
     info = {"worst_case": worst, "cut_w1_n": cond.cutting.fc_n, "cut_w2_n": c2.fc_n, "cut_w2_text": c2.text,
             "contact_stiffness_n_per_mm": [kn, kt], "supports": names, "clamps": sorted(clamps)}
-    return st, machined, {n: float(v("friction")) for n in names}, clamps, info
+    return st, machined, {fea_name(n): float(v("friction")) for n in names}, fea_clamps, info
 
 
 def cut_w2(job: dict, cond: R.Conditions) -> R.Cutting:
