@@ -29,7 +29,11 @@ def _density(obj):
     rho = mat.PhysicalProperties.get("Density") if hasattr(mat, "PhysicalProperties") else None
     if not rho:
         return mat.Name, None
-    return mat.Name, float(App.Units.Quantity(rho).getValueAs("kg/m^3"))
+    try:                                  # 细则-0.7.6 第十三节 4：PhysicalProperties 的字符串只有 6 位有效数字（2925.375 → 2925.38），取原值
+        q = mat.getPhysicalValue("Density")
+        return mat.Name, float(App.Units.Quantity(q).getValueAs("kg/m^3"))
+    except Exception:  # noqa: BLE001 — 老版本没有 getPhysicalValue
+        return mat.Name, float(App.Units.Quantity(rho).getValueAs("kg/m^3"))
 
 
 def _leaves(obj):
@@ -121,9 +125,9 @@ def material(choice=None, density_kg_m3=None):
         if density_kg_m3 <= 0:
             raise ValueError("密度要大于 0")
         m = Materials.Material()
-        m.Name = f"Density {density_kg_m3:g} kg/m^3"
+        m.Name = f"Density {density_kg_m3:g} kg/m^3"                    # 名字取 6 位；数值写全（%g 只有 6 位有效数字，会差 1e-6）
         m.addPhysicalModel(DENSITY_MODEL)
-        m.setPhysicalValue("Density", f"{density_kg_m3:g} kg/m^3")
+        m.setPhysicalValue("Density", f"{float(density_kg_m3)!r} kg/m^3")
         return m
     for m in Materials.MaterialManager().Materials.values():
         if m.Name == choice:

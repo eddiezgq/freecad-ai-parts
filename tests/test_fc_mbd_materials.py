@@ -130,3 +130,20 @@ def test_material_dialog_english(gui, monkeypatch, tmp_path):  # noqa: F811
     finally:
         panel.close()
         App.closeDocument(doc.Name)
+
+
+def test_custom_density_keeps_all_digits(gui):  # noqa: F811
+    """自填密度不丢位数（第十三节 4：Adams 教程例 7 的方块 187.224 kg → 2925.375 kg/m³，6 位有效数字会多出 1.7e-6）"""
+    import FreeCAD as App
+    import Part
+
+    from freecad_addon.fc import mbd_assembly as MA
+
+    doc = App.newDocument("dens")
+    try:
+        o = doc.addObject("Part::Feature", "B")
+        o.Shape = Part.makeBox(400, 400, 400)
+        MA.assign_material([o], density_kg_m3=187.224 / 0.064)
+        assert MA._density(o)[1] == pytest.approx(2925.375, rel=1e-12)
+    finally:
+        App.closeDocument(doc.Name)
