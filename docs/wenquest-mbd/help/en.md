@@ -77,7 +77,7 @@ Box 1 of the window offers three ways to start:
 
 ![Importing STEP; AI selects the joints](img/en-step.png)
 
-Every part needs a material (part property ShapeMaterial, from the FreeCAD material library); mass, center of mass and inertia come from its density and the geometry. If a material is missing the window lists exactly what is missing; densities are never guessed.
+Every part needs a material (part property ShapeMaterial, from the FreeCAD material library); mass, center of mass and inertia come from its density and the geometry. If a material is missing the window lists exactly what is missing; densities are never guessed. Click "Pick materials for parts…" to set steel, aluminium, copper or plastic per part or for all at once, or type a density.
 
 # Step 2: drives and analysis
 

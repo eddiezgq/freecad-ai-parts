@@ -546,7 +546,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                        else f for f in st.findings]
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
-                    settings.stiffness_spread, settings.rigid_workpiece)
+                    settings.stiffness_spread, settings.rigid_workpiece,
+                    safety=settings.safety_factor, friction_by_rule=settings.friction_by_rule)
     res.checks.update(rest)
     from engine.workholding.contacts import Contact
     face_of = {p.name: p.face for p in tpts}
