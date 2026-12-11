@@ -424,8 +424,8 @@ sources:
     license: open
     terms_checked: true
     terms_note: >-
-      本项目自己的设计规则表，不涉及外部条款；表里引用的外部出处（VDI 2230 转引、ISO 68-1 样页、ISO 261 转引）
-      只引用公式和用到的几个数，列在表的 sources 里。
+      本项目自己的设计规则表，不涉及外部条款；表里引用的外部出处（VDI 2230 转引、ISO 68-1 样页、ISO 261 转引，
+      Bossard、Würth 技术资料，EN 10025-2、ISO 4762 转引）只引用公式和用到的几个数，人工录入，列在表的 sources 里。
     documents:
       - id: src-fap-fixture-families
         title: 自研夹具元件族表 schema/rules/fixture-families.json（设计规则 + 能力公式）
