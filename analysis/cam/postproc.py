@@ -25,6 +25,7 @@ from pathlib import Path
 from analysis.cam import arcfit as _arcfit
 from analysis.cam import fagor, klartext, okuma, postcfg
 from analysis.cam import num as numcnc
+from analysis.cam import post as _post
 from analysis.cam.post import drill_g as _drill_g
 from analysis.cam.post import dwell_ms as _dwell_ms
 from analysis.cam.post import num as _num
@@ -127,6 +128,12 @@ def _deviations(prog, machine, post) -> list[tuple[str, str]]:
     return out
 
 
+def wear_d_numbers(prog) -> list[int]:
+    """磨损模式刀补用到的 D 号（与长度补偿 H 同号，ADR-0223）"""
+    return sorted({int(op["tool"].get("offset", op["tool"]["n"])) for op in (prog or {}).get("ops") or []
+                   if any(mv.get("comp") for mv in op.get("moves") or [])})
+
+
 def _header_items(prog, machine, sim_res, post):
     m = machine.get("model") or machine
     items = [("MACHINE", "机床", f"{m['id']} {m['name']}"),
@@ -141,6 +148,9 @@ def _header_items(prog, machine, sim_res, post):
     for m in prog.get("measured_tools") or []:      # 按实测刀径出程序（ADR-0162 T9）：刀号、实测与名义
         items.append(("MEASURED DIAMETER", "按实测刀径出程序",
                       f"T{m['t']} D{m['d_mm']:g} (NOMINAL D{m['nominal_mm']:g}) {m.get('date') or ''}".rstrip()))
+    ds = wear_d_numbers(prog)
+    if ds:                                          # 磨损模式刀补（ADR-0223）：D 号只放磨损，几何半径填 0
+        items.append(("WEAR COMP - D WEAR ONLY, GEOMETRY RADIUS 0", "磨损模式刀补：D 号只放磨损，几何半径填 0", " ".join(f"D{d:02d}" for d in ds)))
     for c in (post.get("cfg") or {}).get("checks") or []:      # 实机之前核对到哪一级（ADR-0124）
         items.append(("CHECKED", "已核对", f"{c['level']} {c['tool']} {c['date']}"))
     for en, cn in _deviations(prog, machine, post):  # 配置里有意的偏离（书 28-⑥）：程序头逐项写明，免得在机床前当成漏写
@@ -963,6 +973,7 @@ def _mill(prog, machine, sim_res, post, dialect):
                 continue
             w = [g] if g != mode else []
             mode = g
+            w += _post.comp_words(mv, t)          # 磨损模式刀补（ADR-0223）：G41 D / G40；西门子在 render 里挡住
             w += ax
             if mv["t"] == "feed" and mv.get("f") != last_f:
                 w.append("F" + fnum(mv["f"], 1))
@@ -1150,6 +1161,10 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
                     "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "tap": (cfg.get("dialect") or {}).get("tap"),
                     "g76_mm": (cfg.get("dialect") or {}).get("turn_cycles") == "two_block_g76_mm"})
+    if kind == "mill" and fam in ("siemens", "heidenhain", "num", "fagor") and wear_d_numbers(prog):
+        _FMT.reset(tok)
+        raise ReleaseError(f"{post['name']}：磨损模式刀补（G41 / G40）的写法还没按这家的手册逐条核对，程序不出；"
+                           "外轮廓改用电脑补偿（comp 不写或写 computer），见 ADR-0223")
     if fam == "gsk" and any(op.get("simul5") for op in prog.get("ops") or []):
         _FMT.reset(tok)
         raise ReleaseError("广数系统没有刀尖跟随（RTCP），五轴联动程序不输出（ADR-0106 C3a）")

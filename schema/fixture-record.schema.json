@@ -385,6 +385,144 @@
           "exclusiveMinimum": 0,
           "description": "F3 要求的安全系数"
         },
+        "safety_factor": {
+          "type": "object",
+          "description": "F3 的安全系数按吴拓手册表 3-1、3-2 选档（ADR-0222 B 节）：choice 是人选的档，tiers 是各档的值和页码，k 是乘积；F3 要求 s* ≥ k（与 required_safety 都给时取大的）。照存以便复核",
+          "properties": {
+            "choice": {
+              "type": "object",
+              "properties": {
+                "K0": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "K1": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "K3": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "K4": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "K5": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "K6": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "K2": {
+                  "type": "object",
+                  "properties": {
+                    "row": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "material": {
+                      "enum": [
+                        "cast_iron",
+                        "steel"
+                      ]
+                    },
+                    "condition": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "row",
+                    "material"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "K0",
+                "K1",
+                "K2",
+                "K3",
+                "K4",
+                "K5",
+                "K6"
+              ],
+              "additionalProperties": false
+            },
+            "tiers": {
+              "type": "array",
+              "minItems": 7,
+              "maxItems": 7,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "factor": {
+                    "enum": [
+                      "K0",
+                      "K1",
+                      "K2",
+                      "K3",
+                      "K4",
+                      "K5",
+                      "K6"
+                    ]
+                  },
+                  "choice": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "type": "number",
+                    "minimum": 1
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "factor",
+                  "choice",
+                  "label",
+                  "value",
+                  "page"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "k": {
+              "type": "number",
+              "minimum": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "draft": {
+              "type": "boolean",
+              "description": "规则表还是草稿（verified 没全为 true）"
+            }
+          },
+          "required": [
+            "choice",
+            "tiers",
+            "k",
+            "source",
+            "draft"
+          ],
+          "additionalProperties": false
+        },
+        "friction_by_rule": {
+          "const": true,
+          "description": "F3 的摩擦系数按吴拓手册第 78 页的表逐个接触点选（ADR-0222 B 节：加工面 0.16，毛坯面配球面支承 0.2，毛坯面配平面元件取 0.16，齿纹且较大作用力 0.7）；与 friction 二选一"
+        },
         "stiffness_spread": {
           "type": "object",
           "description": "接触刚度的不确定范围（人给，出处必填，ADR-0184）：按公式或样本得到的各接触刚度分别乘 low 到 high（要盖住螺栓连接、结合面、平面接触的粗糙度和波纹度）；F9 按角点枚举都算，结论一致才定案。不给时 F9 的受力只作估计，不改 F8 的结论",
@@ -430,7 +568,13 @@
         }
       },
       "additionalProperties": false,
-      "description": "人或企业给的数，照存（没给的不写）"
+      "description": "人或企业给的数，照存（没给的不写）",
+      "not": {
+        "required": [
+          "friction",
+          "friction_by_rule"
+        ]
+      }
     },
     "assembly": {
       "type": "object",
