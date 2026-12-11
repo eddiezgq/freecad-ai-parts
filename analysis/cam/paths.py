@@ -920,8 +920,9 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
     return mv
 
 
-def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
-    """矩形外轮廓（圆角 corner_r）：刀心在轮廓外偏一个刀具半径，顺铣（沿顺时针绕工件），分层；从下边中点外侧切入、切出。"""
+def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0, comp=None):
+    """矩形外轮廓（圆角 corner_r）：刀心在轮廓外偏一个刀具半径，顺铣（沿顺时针绕工件），分层；从下边中点外侧切入、切出。
+    comp="wear"（磨损模式，ADR-0223）：刀心路径不变，切入段记 comp left（顺铣刀在走向左侧，G41）、切出段记 comp off（G40）"""
     x0, y0, x1, y1 = rect
     rt = tool_d / 2
     ring = rounded_rect(x0 - rt, y0 - rt, x1 + rt, y1 + rt, corner_r + rt, ccw=False, outside=True)
@@ -935,8 +936,13 @@ def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
         z1 = -depth * (k + 1) / layers
         mv += [{"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}, {"t": "rapid", "x": lead[0], "y": lead[1], "z": 0.5},
                {"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f / 2}]
-        mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in seq]
-        mv += [{"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f}, {"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}]
+        ring_mv = [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in seq]
+        out_mv = {"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f}
+        if comp == "wear":
+            ring_mv[0]["comp"] = "left"
+            out_mv["comp"] = "off"
+        mv += ring_mv
+        mv += [out_mv, {"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}]
     return mv
 
 

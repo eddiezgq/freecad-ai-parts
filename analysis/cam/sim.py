@@ -75,11 +75,13 @@ def _zhome(m: dict, tool) -> float:
     return float(m["z"][1])
 
 
-def parse(text, m):
+def parse(text, m, wear_comp=False):
     """→ {"moves": [...], "tools": [...], "warnings": [...], "rpm_max": ..}
     move：{"t": "rapid"|"feed", "a": (x, y, z), "b": (x, y, z), "line": 行号, "tool": 刀号, "f": 进给, "per_rev": bool,
            "css": 恒线速 m/min 或 None, "rpm": 转速, "smax": G50 限速, "home": 回参考点, "cycle": 钻孔循环}
-    车床的 x 是直径，y 恒为 0。"""
+    车床的 x 是直径，y 恒为 0。
+    wear_comp：问渠自己的磨损模式程序（ADR-0223）——G41 / G42 + D 按 D 号为 0 走刀心，不报未知；
+    各段记补偿状态 rc（41 / 42 / None）、rcd（D 号），开关补偿、补偿中各段按规则核对。外来程序检查不传，G41 / G42 照旧报未知"""
     lathe = m["kind"] in ("lathe", "mill_turn")          # 车铣中心：车削按车床读，铣削（G12.1 / G7.1）另记工件坐标（ADR-0106 C2b）
     st = {"pos": [0.0, 0.0, 0.0], "abs": True, "motion": 0, "f": 0.0, "per_rev": lathe, "css": None, "rpm": 0.0,
           "smax": None, "tool": 0, "scale": 1.0, "ret98": True, "plane": 18 if lathe else 17, "spin": False, "pending_tool": 0,
@@ -190,7 +192,7 @@ def parse(text, m):
                 kw = {**kw, "stop_before": True}
             moves.append(dict(t=t, a=aw, b=bw, line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], inv=st.get("inv", False), css=st["css"],
                               rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False),
-                              cool=st.get("cool", False), wcs=st.get("wcs"), tlo=st.get("tlo"), **kw))
+                              cool=st.get("cool", False), wcs=st.get("wcs"), tlo=st.get("tlo"), rc=st.get("rc"), rcd=st.get("rcd"), **kw))
         st["pos"] = list(b_mach)
 
     known = G_KNOWN | (G_KNOWN_LATHE if lathe else G_KNOWN_MILL)
@@ -251,9 +253,15 @@ def parse(text, m):
                 end_ln = ln
                 break
             continue
-        if 41 in g or 42 in g:
+        if (41 in g or 42 in g) and not wear_comp:
             unknown(ln, f"{'G41' if 41 in g else 'G42'} 刀具半径补偿：仿真按编程轮廓走，实际刀心偏一个刀具半径（D 号的半径）；"
                         "撞料、过切、整机碰撞都按没偏算，不可信")
+        elif 41 in g or 42 in g:                   # 磨损模式（ADR-0223）：D 号只放磨损，按 0 走刀心
+            if "D" not in w:
+                warns.append({"line": ln, "level": "error", "text": f"第 {ln} 行：G4{1 if 41 in g else 2} 没写 D 号（磨损模式要写 D，ADR-0223）"})
+            st["rc"], st["rcd"] = (41 if 41 in g else 42), (int(w["D"]) if "D" in w else None)
+        if 40 in g:
+            st["rc"], st["rcd"] = None, None
         tilt_line = False
         dwell = None
         for gg in g:
@@ -657,8 +665,37 @@ def parse(text, m):
         if after:
             warns.append({"line": after[0], "level": "warn",
                           "text": f"第 {after[0]} 行起 {len(after)} 段在 M30 / M02（第 {end_ln} 行）之后，不会执行：程序结束写早了？"})
+    if wear_comp:
+        warns += comp_rules(moves, st.get("rc"))
     return {"moves": moves, "tools": sorted(set(tools)), "tool_changes": tool_changes, "warnings": warns, "rpm_req": rpm_req,
             "lathe": lathe, "dwell_s": st.get("dwell_s", 0.0)}
+
+
+def comp_rules(moves, rc_end) -> list:
+    """磨损模式刀补的规则（ADR-0223 第 4 条）：开、关补偿的段是 G17 里 XY 有移动的直线（不是圆弧）；
+    补偿中每段 XY 都要动；补偿中不换刀；程序结束时补偿已关。违反报错误"""
+    out, prev = [], None
+
+    def err(mv, text):
+        out.append({"line": mv["line"], "level": "error", "text": f"第 {mv['line']} 行：{text}"})
+
+    for mv in moves:
+        if mv.get("home"):
+            continue
+        cur = mv.get("rc")
+        xy = abs(mv["b"][0] - mv["a"][0]) > 1e-9 or abs(mv["b"][1] - mv["a"][1]) > 1e-9
+        if cur != (prev or {}).get("rc"):
+            if mv.get("arc") or not xy:
+                err(mv, "开刀具半径补偿的那一段要是 XY 平面里的 G00 / G01 直线，不能是圆弧或只走 Z（ADR-0223）" if cur else
+                    "关刀具半径补偿的那一段要是 XY 平面里的 G00 / G01 直线，不能是圆弧或只走 Z（ADR-0223）")
+        elif cur and not xy:
+            err(mv, "刀具半径补偿中有只走 Z 的段：数控系统前瞻看不到下一段的方向，可能过切（ADR-0223）")
+        if cur and prev and prev.get("rc") and mv.get("tool") != prev.get("tool"):
+            err(mv, "刀具半径补偿没关（G40）就换了刀（ADR-0223）")
+        prev = mv
+    if rc_end:
+        out.append({"line": None, "level": "error", "text": "程序结束时刀具半径补偿还开着（没写 G40，ADR-0223）"})
+    return out
 
 
 def _cycle(old, w, st, sc):

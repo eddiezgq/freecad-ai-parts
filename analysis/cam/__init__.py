@@ -273,6 +273,8 @@ def _same_move(x, y, has):
         return False
     if x.get("tool") != y.get("tool"):
         return False
+    if "rc" in has and (x.get("rc"), x.get("rcd")) != (y.get("rc"), y.get("rcd")):   # 磨损模式刀补：开关在同一段、D 号相同（ADR-0223）
+        return False
     if "tlo" in has and x["t"] != "rapid" and x.get("tlo") != y.get("tlo"):   # 长度补偿只比切削段（海德汉换刀即带补偿，换刀后的快移早开不算）
         return False
     if "wcs" in has and (x.get("wcs") or 54) != (y.get("wcs") or 54):
@@ -302,13 +304,13 @@ def _same_feed(x, y):
     return abs(fx - fy) <= max(0.01 * abs(fx), 0.0051)
 
 
-def _same_path(a_text, b_text, mach, iso=False):
+def _same_path(a_text, b_text, mach, iso=False, wear=False):
     """两份程序回读后的刀路是否一致：逐段比类型、终点（容差 1e-3 mm）、刀号、主轴转向与转速、进给与进给方式（书 28 章②）。
     回读程序里写了长度补偿、工件坐标系、冷却、恒线速代码的，这几项也比（各家都比；海德汉回读把 TOOL CALL 还原成 G43 H、
     预设点还原成 G54，书 28 章④）；冷却只比切削段。
     iso：ISO 家族（FANUC、广数、华中）——正式程序里多出不带小数点、不是 0 的坐标字（按最小设定单位读，Z5 是 0.005 mm）也算不一致"""
-    pa = [m for m in sim.parse(a_text, mach)["moves"] if not m.get("home")]
-    pb = [m for m in sim.parse(b_text, mach)["moves"] if not m.get("home")]
+    pa = [m for m in sim.parse(a_text, mach, wear_comp=wear)["moves"] if not m.get("home")]
+    pb = [m for m in sim.parse(b_text, mach, wear_comp=wear)["moves"] if not m.get("home")]
     if len(pa) != len(pb) or (iso and _no_point(b_text) > _no_point(a_text)):
         return False
     for ms in (pa, pb):                             # G93 段（ADR-0188）：换成等效刀尖进给 F·L（L 是这一行的刀尖路程），与每分进给比
@@ -319,7 +321,7 @@ def _same_path(a_text, b_text, mach, iso=False):
         for m in ms:
             if m.get("inv") and m["t"] != "rapid":
                 m["f_eq"] = float(m["f"]) * blk[m["line"]]
-    pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])|G50[5-9]|CYCL DEF 247", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
+    pats = {"rc": r"G4[12](?![.\d])", "tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])|G50[5-9]|CYCL DEF 247", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
     has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])(?:" + pat + ")", b_text)}
     return all(_same_move(x, y, has) for x, y in zip(pa, pb, strict=True))
 
@@ -425,7 +427,7 @@ def _release(setup, mach, prog, out):
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
         back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach), noses=postproc.noses_of(prog))
         fam_ = (postproc.posts().get(ctl) or {}).get("family", ctl)
-        if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO):
+        if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO, wear=post.wear_comp(prog)):
             raise postproc.ReleaseError("后处理出的程序回读后与整机仿真用的刀路不一致，不输出")
     except postproc.ReleaseError as exc:
         out["release"] = None
@@ -2273,7 +2275,10 @@ def _mill(setup, mach):
                                        "text": f"铣型腔（第 {n} 项）：行距 {float(c['stepover']):g} 倍刀径大于 0.70，直角处环与环之间会留残岛，"
                                                f"按 0.70 倍刀径排环"})
             else:
-                mv = P.mill_contour((x0, y0, x1, y1), cr, depth, d, ap, feed)
+                comp = f.get("comp") or "computer"
+                if comp not in ("computer", "wear"):
+                    raise SetupError(f"第 {n} 项 comp 只能是 computer（电脑补偿）或 wear（磨损模式，ADR-0223）：{comp!r}")
+                mv = P.mill_contour((x0, y0, x1, y1), cr, depth, d, ap, feed, comp=comp if comp == "wear" else None)
                 name = "铣外轮廓"
                 ae = max(0.1, min(d, x0 - box[0], y0 - box[1], box[2] - x1, box[3] - y1))
             tools[n] = {"kind": "endmill", "d": d}
@@ -2290,7 +2295,12 @@ def _mill(setup, mach):
     pno, psrc = program_number(setup, 0, 5001)
     prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
-    parsed = sim.parse(g, mach)
+    wear = post.wear_comp(prog)
+    parsed = sim.parse(g, mach, wear_comp=wear)
+    if wear:                                          # 磨损模式刀补（ADR-0223）：仿真按 D 号为 0 走刀心
+        feat_notes.append({"line": None, "level": "warn",
+                           "text": "外轮廓用磨损模式刀补（G41 / G40，D 号与 H 同号）：机床 D 号的几何半径填 0、只填磨损；"
+                                   "填了刀具半径会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0223）"})
     checks = hole_checks + feat_notes + station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
