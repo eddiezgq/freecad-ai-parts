@@ -3622,6 +3622,26 @@
    "en": "Pocket wear-mode compensation: all 12 milling posts released, read-back matches"
   },
   "source": "ADR-0228"
+ },
+ {
+  "id": "CAM-406",
+  "test": "tests/test_cam_troch_slot_0229.py::test_sim_exact_and_faster_than_plain_slot",
+  "category": "must",
+  "title": {
+   "zh": "摆线铣槽：刀心绕圈前进、最后沿壁一圈，槽形仿真不过切不留料",
+   "en": "Trochoidal slot: looping tool centre plus a final wall pass; simulated slot has no gouge and no leftover"
+  },
+  "source": "ADR-0229"
+ },
+ {
+  "id": "CAM-407",
+  "test": "tests/test_cam_troch_slot_0229.py::test_release_all_posts",
+  "category": "must",
+  "title": {
+   "zh": "摆线铣槽：12 家铣床后处理出程序，打开圆弧的写 G03",
+   "en": "Trochoidal slot: all 12 milling posts released, G03 written where arcs are enabled"
+  },
+  "source": "ADR-0229"
  }
  ]
 }

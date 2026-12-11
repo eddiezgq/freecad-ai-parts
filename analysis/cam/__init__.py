@@ -13,7 +13,7 @@
         bore: {"segments": [[直径, 深度], ..]（从孔口往里）, "drill_d", "drill_depth"（缺省 = 内孔总深）, "from": "right" | "left"}
               先钻 T05（X0）再镗 T06；槽、螺纹按位置自动分到所在的那次装夹
   mill：stock: {"box": [x0, y0, x1, y1]}（上表面 Z0）；features: [
-          {"type": "slot", "a": [x, y], "b": [x, y], "width", "depth"},
+          {"type": "slot", "a": [x, y], "b": [x, y], "width", "depth", "troch": 摆线（ADR-0229）, "pitch": 摆线步距},
           {"type": "pocket", "rect": [x0, y0, x1, y1], "corner_r", "depth"},
           {"type": "contour", "rect": [..], "corner_r", "depth"},
           {"type": "holes", "d", "points": [[x, y], ..], "depth", "depth_ref": "full" | "tip", "tip_angle_deg",
@@ -2282,6 +2282,30 @@ def _mill(setup, mach):
             tools[n] = {"kind": "drill", "d": d, "z_bottom": zb, **({"tip_angle": tip} if tip else {})}
             name = f"钻孔 Ø{d:g}"
             items.append((name, "drill", {"vc": c["vc"], "f": c["f"], "d": d, "rpm": rpm, **({"tip_deg": tip} if tip else {})}))
+        elif kind == "slot" and f.get("troch"):      # 摆线铣槽（ADR-0229）：刀比槽窄，立铣刀切削参数，切宽 = 步距，每齿进给按切屑变薄放大
+            from analysis.cam import tools as TL
+
+            c = _cut(f.get("cut"), DEFAULT_CUT["endmill"])
+            w = float(f["width"])
+            if f.get("tool_d"):
+                d = float(f["tool_d"])
+            else:
+                fit = [t for t in ENDMILLS if t <= P.TROCH_TOOL_MAX * w + 1e-9 and (w - t) / 2 > P.TROCH_PITCH_D * t + 1e-9]
+                if not fit:
+                    raise SetupError(f"摆线铣槽：槽宽 {w:g} 太窄，没有合适的立铣刀（刀径不大于槽宽 {P.TROCH_TOOL_MAX:g} 倍）")
+                d = fit[0]
+            pitch = float(f["pitch"]) if f.get("pitch") is not None else P.TROCH_PITCH_D * d
+            ap = c["ap"] if c.get("ap") is not None else d * c["ap_d"]
+            fz = round(TL.thin_chip_fz(c["fz"], c["stepover"] * d, pitch, d), 4)
+            rpm = P.spindle_rpm(c["vc"], d, mach["max_rpm"])
+            feed = round(P.mill_feed(fz, c["z"], rpm), 1)
+            try:
+                mv = P.mill_slot_troch(f["a"], f["b"], w, depth, d, ap, feed, pitch=pitch)
+            except P.CamError as exc:
+                raise SetupError(str(exc)) from exc
+            tools[n] = {"kind": "endmill", "d": d}
+            name = f"摆线铣槽 宽 {w:g}"
+            items.append((name, "mill", {"fz": fz, "ap": min(ap, depth), "ae": round(pitch, 4), "d": d, "vf": feed, "rpm": rpm}))
         elif kind == "slot":
             c = _cut(f.get("cut"), DEFAULT_CUT["slot"])
             d = float(f.get("tool_d") or f["width"])

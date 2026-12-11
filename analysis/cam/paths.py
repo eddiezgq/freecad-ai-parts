@@ -846,7 +846,68 @@ def mill_slot(a, b, width, depth, tool_d, step_down, f, f_plunge, safe=5.0):
     return mv
 
 
-HELIX_R_FACTOR = 0.6       # 螺旋下刀：刀心圆半径 = 0.6 × 刀径（刀心圆直径 1.2 D，中间只留 0.2 D 的小芯）；算法选择，不是样本数据
+TROCH_PITCH_D = 0.10      # 摆线铣槽缺省步距（每圈前进量）= 0.1 × 刀径：最大径向切宽 ae 就是步距；算法选择，可在特征里写 pitch 改
+TROCH_TOOL_MAX = 0.70     # 摆线铣槽缺省选刀：刀径不大于槽宽的 0.7 倍（刀心圆才有余量摆）；算法选择，可写 tool_d 指定
+TROCH_SEG_DEG = 5.0       # 刀心圆每段圆心角（点都在圆上，后处理圆弧拟合 ADR-0180 合成 G02 / G03）
+
+
+def mill_slot_troch(a, b, width, depth, tool_d, step_down, f, pitch=None, safe=5.0):
+    """摆线铣槽（ADR-0229，对标清单 A6）：刀比槽窄，刀心绕槽中线上一串圆心走整圈（逆时针 = 顺铣），
+    每圈圆心沿 a→b 前进一个步距，圈与圈之间沿右侧壁直线接上；最大径向切宽 = 步距，可以吃大切深。
+    每层：在 a 端的刀心圆上螺旋下刀 → 一圈圈摆到 b → 沿槽壁（刀心偏置）绕一圈清掉圈间残留，正好回到起点。"""
+    tool_d = _step("刀具直径", tool_d)
+    width = _step("槽宽", width)
+    p = _step("摆线步距", pitch if pitch is not None else TROCH_PITCH_D * tool_d)
+    rc = (width - tool_d) / 2
+    if p >= tool_d:
+        raise CamError(f"摆线步距 {p:g} 要小于刀径 {tool_d:g}")
+    if rc <= p + 1e-9:
+        raise CamError(f"摆线铣槽：槽宽 {width:g}、刀 Ø{tool_d:g}，刀心圆半径 {rc:g} 不大于步距 {p:g}，摆不开；换小刀或用普通铣槽")
+    ax, ay = float(a[0]), float(a[1])
+    bx, by = float(b[0]), float(b[1])
+    L = math.hypot(bx - ax, by - ay)
+    ux, uy = ((bx - ax) / L, (by - ay) / L) if L > 1e-9 else (1.0, 0.0)
+    th0 = math.atan2(-ux, uy)                      # 右侧（走向的右手边）方向角
+    n = math.ceil(L / p - 1e-9) if L > 1e-9 else 0
+    pe = L / n if n else 0.0
+    cen = [(ax + ux * pe * k, ay + uy * pe * k) for k in range(n + 1)]
+    nseg = math.ceil(360 / TROCH_SEG_DEG - 1e-9)
+
+    def on(c, i):
+        t = th0 + 2 * math.pi * i / nseg
+        return c[0] + rc * math.cos(t), c[1] + rc * math.sin(t)
+
+    def _arc(c, back=False):
+        return {"cx": c[0], "cy": c[1], "cw": False, **({"half": 1} if back else {})}
+
+    sx, sy = on(cen[0], 0)
+    layers = _layers(depth, step_down)
+    mv = [{"t": "comment", "text": f"摆线铣槽：宽 {width:g} 深 {depth:g}，刀具 Ø{tool_d:g}，步距 {p:g}，分 {layers} 层"},
+          {"t": "rapid", "x": sx, "y": sy, "z": safe}, {"t": "rapid", "x": sx, "y": sy, "z": 0.5}]
+    ring = stadium((ax, ay), (bx, by), rc)
+    z0 = 0.5
+    for k in range(layers):
+        z1 = -depth * (k + 1) / layers
+        drop = z0 - z1
+        turns = max(1, math.ceil(drop / (2 * math.pi * rc * math.tan(math.radians(HELIX_ANGLE_DEG))) - 1e-9))
+        m = turns * nseg
+        mv += [{"t": "feed", "x": x, "y": y, "z": z0 - drop * i / m, "f": f}
+               for i in range(1, m + 1) for x, y in [on(cen[0], i)]]
+        for j, c in enumerate(cen):                # 每圈分前后两个半圆标真圆弧（arc 标注，ADR-0180 照写成 G03，不靠拟合）
+            mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f, "arc": _arc(c, 2 * i > nseg)}
+                   for i in range(1, nseg + 1) for x, y in [on(c, i)]]
+            if j < n:
+                x, y = on(cen[j + 1], 0)
+                mv.append({"t": "feed", "x": x, "y": y, "z": z1, "f": f})
+        h = (len(ring) - 2) // 2                   # 长圆：b 端半圆 ring[0..h]、直线到 a 端半圆起点 ring[h+1]、a 端半圆到 ring[-1]（= 起点）
+        mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f, **({"arc": _arc((bx, by))} if i <= h else {"arc": _arc((ax, ay))} if i > h + 1 else {})}
+               for i, (x, y) in enumerate(ring) if i > 0]
+        z0 = z1
+    mv.append({"t": "rapid", "x": sx, "y": sy, "z": safe})
+    return mv
+
+
+HELIX_R_FACTOR = 0.6      # 螺旋下刀：刀心圆半径 = 0.6 × 刀径（刀心圆直径 1.2 D，中间只留 0.2 D 的小芯）；算法选择，不是样本数据
 HELIX_ANGLE_DEG = 3.0      # 螺旋下刀的斜升角（教学示意值）
 HELIX_SEGS = 36            # 每圈段数
 
