@@ -101,10 +101,15 @@ def test_tip_clear_catches_a_boss_smaller_than_the_cover():
 
 
 def test_no_spurious_unknown_when_supplied():
-    """补件验证拼得上时，不能再报“库里和候选里都没有能侧压的元件”"""
-    lib = REC["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
+    """补件验证拼得上时，不能再报“库里和候选里都没有能侧压的元件”。
+    没给工况数据时夹紧力照旧没算（ADR-0218 S7 以前的口径，关掉工况数据原样断言）；给了时按族表公式算出"""
+    bare = J.run(JOB, only="test", use_conditions=False)
+    lib = bare["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
     assert not any("都没有能侧压的元件" in m for _, m in lib)
     assert any("夹紧力没算，F3 判不了，拼得上不等于夹得住" in m for _, m in lib)
+    lib = REC["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
+    assert not any("都没有能侧压的元件" in m for _, m in lib)
+    assert any("夹紧力 9578 N（拧紧力矩 20 N·m）" in m for _, m in lib)
 
 
 def test_plate_bound_numbers():
