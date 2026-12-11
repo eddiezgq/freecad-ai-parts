@@ -251,9 +251,12 @@ def _push(comp: Mapping) -> tuple:
     w, op = _num(comp, "push_face_width_mm"), _num(comp, "push_open_reach_mm")
     if hr is None or rr is None or w is None or op is None:
         return None, "缺推压面高度范围、推压面宽、可用行程或松开后的位置"
-    H = _num(comp, "height_mm")
-    if not (0 <= hr[0] <= hr[1] <= H and w > 0 and 0 <= rr[0] <= rr[1]):
-        return None, "推压参数不对（推压面高度要在 0 到元件高之间、下不大于上；推压面宽要大于 0；行程下限不小于 0、不大于上限）"
+    H, W = _num(comp, "height_mm"), _num(comp, "width_mm")
+    if H is None or W is None:
+        return None, "缺高或宽"
+    if not (0 <= hr[0] <= hr[1] <= H and 0 < w <= W and 0 <= rr[0] <= rr[1]):
+        return None, ("推压参数不对（推压面高度要在 0 到元件高之间、下不大于上；推压面宽要大于 0、不大于元件宽；"
+                      "行程下限不小于 0、不大于上限）")
     if op >= rr[0]:
         return None, f"松开后退到 {op:g} mm，不小于行程下限 {rr[0]:g} mm，夹着的零件松不开"
     return (float(hr[0]), float(hr[1]), float(w), float(rr[0]), float(rr[1]), float(op)), None
@@ -975,6 +978,8 @@ class _Search:
         o0, op, on = (pl.x0, pl.px, pl.nx) if other == 0 else (pl.y0, pl.py, pl.ny)
         cv = self.prob.part.cover_mm
         for sh in self.shapes["sidepush"]:
+            if not chain.can(self.prob.comps[sh.top.elem.comp_id], "clamp"):
+                continue
             d = _rot(1.0, 0.0, sh.rot)
             if abs(d[0] - n[0]) > 1e-9 or abs(d[1] - n[1]) > 1e-9:
                 continue
@@ -1474,7 +1479,7 @@ def _side_footprint(prob: Problem, role: str) -> tuple[float, float, str] | None
     """侧面元件从接触面往外最少要占多深（各种能做这件事的元件里最小的）：(到本体最外边, 到安装孔, 哪种元件)。
     挡块、定位板：接触面是本体侧面，本体往外至少 min(长, 宽)，安装孔在本体里，到安装孔至少 0；
     可调挡块：本体中心（安装孔）离接触点至少 F/2 + 螺母高，本体再往外 F/2，共 F + 螺母高（ADR-0207）。
-    侧压器：推压面离接触点至少行程下限，本体沿推的方向再往外长 L，安装孔在本体中心（ADR-0222 C2b）。
+    侧压器：推压面离接触点至少行程下限，本体沿推的方向再往外长 L；安装孔按 mount 端口里最靠推压端的那个算（ADR-0222 C2b）。
     库里没有能做的件返回 None（不剪，卡住的原因由搜索报）"""
     best = None
     for cid, comp in prob.comps.items():
@@ -1491,9 +1496,13 @@ def _side_footprint(prob: Problem, role: str) -> tuple[float, float, str] | None
             fp = (adj[3] + adj[4], adj[3] / 2 + adj[4])
         elif g == "sidepush" and L is not None:
             push, _ = _push(comp)
-            if push is None:
+            m = _port(comp, "mount")
+            if push is None or m is None:
                 continue
-            fp = (push[3] + L, push[3] + L / 2)           # 行程下限 + 本体沿推的方向的长；安装孔在本体中心
+            raw = m["spec"]["positions_mm"]
+            raw = raw.get("value") if isinstance(raw, Mapping) else raw
+            front = max(float(m["frame"]["origin_mm"][0]) + float(x) for x, _ in raw)   # 最靠推压端的安装孔（元件坐标 x）
+            fp = (push[3] + L, max(push[3] + L / 2 - front, 0.0))   # 行程下限 + 本体长；到最靠前的安装孔
         else:
             continue
         if best is None or fp[0] < best[0]:

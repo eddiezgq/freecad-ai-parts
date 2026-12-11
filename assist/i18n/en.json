@@ -6259,11 +6259,12 @@
 "（不改）": "(no change)",
 "（多段脚本第 {} 段，{}，从 t = {} s 起）": " (simulation script stage {}, {}, from t = {} s)",
 "侧压器 {}：{}，没用": "Side clamp {}: {}; not used",
-"推压参数不对（推压面高度要在 0 到元件高之间、下不大于上；推压面宽要大于 0；行程下限不小于 0、不大于上限）": "Push parameters are invalid (the push-face height must lie between 0 and the element height with lower ≤ upper; the push-face width must be greater than 0; the stroke lower limit must be ≥ 0 and ≤ the upper limit)",
 "松开后退到 {} mm，不小于行程下限 {} mm，夹着的零件松不开": "When released it retracts only to {} mm, not less than the stroke lower limit {} mm, so a clamped part cannot be released",
 "缺推压面高度范围、推压面宽、可用行程或松开后的位置": "missing the push-face height range, push-face width, usable stroke or released position",
 "，拧到 {}": ", tightened to {}",
 "，按厂商说明拧紧": ", tightened as the manufacturer specifies",
 "；侧压器只夹紧、不作定位用": "; the side clamp only clamps and is not used for locating",
-"；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 {} mm 顶住零件，推压点离底板 {} mm）": "; after the part rests against the stops, the side clamp push face pushes toward the part (the push face extends about {} mm from the body to bear on the part, push point {} mm above the base plate)"
+"；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 {} mm 顶住零件，推压点离底板 {} mm）": "; after the part rests against the stops, the side clamp push face pushes toward the part (the push face extends about {} mm from the body to bear on the part, push point {} mm above the base plate)",
+"缺高或宽": "missing height or width",
+"推压参数不对（推压面高度要在 0 到元件高之间、下不大于上；推压面宽要大于 0、不大于元件宽；行程下限不小于 0、不大于上限）": "Push parameters are invalid (the push-face height must lie between 0 and the element height with lower ≤ upper; the push-face width must be greater than 0 and not more than the element width; the stroke lower limit must be ≥ 0 and ≤ the upper limit)"
 }

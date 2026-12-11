@@ -110,3 +110,21 @@ def test_without_side_clamp_it_is_stuck_and_says_so():
 def test_push_height_out_of_reach_is_stuck():
     a = A.search(PLATES, problem([side_clamp(heights=(200.0, 210.0))], [PUSH_X]))
     assert a.status == "stuck"
+
+
+def test_review_missing_height_wide_face_and_off_centre_mount():
+    c = side_clamp()
+    del c["params"]["height_mm"]
+    pr = problem([c], [PUSH_X])
+    assert A._side_footprint(pr, "clamp") is None                        # 缺高不崩、不剪
+    s = A._Search(A.plate_info(PLATES[0]), pr)
+    assert any("缺高" in m for m in s.skipped)
+    wide = side_clamp()
+    wide["params"]["push_face_width_mm"]["value"] = 50.0                 # 比元件宽 40 还宽
+    s = A._Search(A.plate_info(PLATES[0]), problem([wide], [PUSH_X]))
+    assert any("推压参数不对" in m for m in s.skipped)
+    off = side_clamp()
+    m = A._port(off, "mount")
+    m["frame"]["origin_mm"][0] = 20.0                                    # 安装孔偏向推压端 20 mm
+    fp = A._side_footprint(problem([off], [PUSH_X]), "clamp")
+    assert fp[0] == pytest.approx(2 + 60) and fp[1] == pytest.approx(2 + 30 - 20)
