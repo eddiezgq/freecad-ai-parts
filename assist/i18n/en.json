@@ -6211,5 +6211,6 @@
 "组合：各工况乘系数后叠加；系数由人给，要写出处（标准与条款，或“用户指定”）": "Combinations: load cases times factors, added up; factors are yours to give, with a source (standard and clause, or “user specified”)",
 "编号": "Id",
 "零件：材料取材料库（数值有出处）；弹塑性曲线要写出处": "Parts: materials come from the material library (values have sources); an elastoplastic curve needs a source",
-"（选材料）": "(choose material)"
+"（选材料）": "(choose material)",
+"对称面（法向不动）": "Symmetry plane (no normal motion)"
 }

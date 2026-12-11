@@ -681,22 +681,27 @@ def surface_mean(result, axis: int, at: float, field="temp", tol=0.6) -> float |
 
 
 def row_7_9():
-    """热：平板厚 20（x 向）、50×50（45-QT）。稳态：x = 0 面 100 ℃、x = 20 面 20 ℃ → 中面 60 ℃（1 %）。
-    瞬态：初温 20 ℃，两面突加 100 ℃，Fo = 0.3 时中面温升对一维平板级数解（相对温差 3 %）"""
+    """热：平板厚 20（x 向）、10×10（45-QT），侧面绝热，网格 2 mm（窗口里填）。稳态：x = 0 面 100 ℃、x = 20 面 20 ℃ →
+    表面各点对线性分布 100 − 4x，最大偏差 ≤ 温差 80 K 的 1 %。瞬态：初温 20 ℃，两面突加 100 ℃，Fo = 0.3 时中面无量纲温差对一维平板级数解（3 %）"""
     m = material("45-QT")
     doc = new_doc("r79")
-    b = box(doc, "Slab", 20, 50, 50)
+    b = box(doc, "Slab", 20, 10, 10)
     import FreeCADGui
 
     FreeCADGui.activeDocument().activeView().viewIsometric()
     p = thermal_panel()
     thermal_pick(p, b, "45-QT", "thermal")
+    p.mesh.setText("2")
     thermal_add(p, b, plane_at(b, 0, 0), "temperature", "100")
     thermal_add(p, b, plane_at(b, 0, 20), "temperature", "20")
     st = thermal_run(p)
     pngs = [shot("r79-steady")]
-    mid = surface_mean(p.result, 0, 10.0) if p.result else None
-    checks = [check("稳态：中面温度", mid, 60.0, 0.01, "℃")]
+    notes = [f"稳态：{p.status.text()}"]
+    dev = None
+    if p.result:
+        s = p.result["data"]["surface"]
+        dev = max(abs(t - (100 - 4 * pos[0])) for pos, t in zip(s["positions"], s["temp"], strict=True)) / 80
+    checks = [check("稳态：表面各点对 100 − 4x 的最大偏差 / 80 K", dev, 0.0, 0.01, rel=False)]
     alpha = m["thermal_conductivity_w_per_m_k"] / (m["density_kg_m3"] * m["specific_heat_j_per_kg_k"]) * 1e6   # mm²/s
     half = 10.0
     t_end = 0.3 * half ** 2 / alpha
@@ -709,6 +714,7 @@ def row_7_9():
     p.t_steps.setText("60")
     p.t_t0.setText("20")
     tr = thermal_run(p)
+    notes.append(f"瞬态：{p.status.text()}")
     pngs.append(shot("r79-transient"))
     from freecad_addon.gui import fea_panel
 
@@ -720,11 +726,12 @@ def row_7_9():
     checks.append(check("瞬态：中面无量纲温差 (100 − T)/80，Fo = 0.3", th, theta, 0.03))
     checks.append(fact("瞬态出了温度—时间曲线", bool((p.result or {}).get("data", {}).get("series")), ""))
     if SKIP_REAL:
-        return row("7.9", "稳态、瞬态热", checks, pngs)
+        return row("7.9", "稳态、瞬态热", checks, pngs, notes=notes)
     doc2 = new_doc("r79rj")
     q = rj(doc2)
     f = rj_faces(q)
     thermal_pick(p, q, "45-QT", "thermal")
+    p.mesh.setText("")
     thermal_add(p, q, f["flange_end"], "temperature", "80")
     p.transient.setChecked(True)
     p.t_duration.setText("600")
@@ -733,12 +740,14 @@ def row_7_9():
     trj = thermal_run(p)
     sc = {"part": "RJ-201", "case": "法兰端面 80 ℃，瞬态 600 s", "status": (p.result or {}).get("status", p.status.text()[:80]),
           "seconds": trj["seconds"], "ccx_peak_mb": trj["peak_mb"], "steady_seconds": st["seconds"], "transient_seconds": tr["seconds"]}
+    notes.append(f"真实零件：{p.status.text()}")
     p.close()
-    return row("7.9", "稳态、瞬态热", checks, pngs, scale=sc)
+    return row("7.9", "稳态、瞬态热", checks, pngs, notes=notes, scale=sc)
 
 
 def row_7_10():
-    """热—结构：杆 100×10×10（Q235），全表面 100 ℃（参考 20 ℃），两端固定 → 中段 von Mises = EαΔT（2 %）"""
+    """热—结构：杆 100×10×10（Q235），全表面 100 ℃（参考 20 ℃）；两端面、y = 0、z = 0 四个对称面（轴向不能伸长、横向自由）
+    → 全杆单向应力，von Mises = EαΔT（2 %）。两端“固定”时端部横向也被限住，中段应力比 EαΔT 高约 3 %，不是这道题"""
     m = material("Q235")
     doc = new_doc("r710")
     b = box(doc, "Bar", 100, 10, 10)
@@ -746,8 +755,8 @@ def row_7_10():
     thermal_pick(p, b, "Q235", "thermo_mech")
     for i in range(len(b.Shape.Faces)):
         thermal_add(p, b, f"Face{i + 1}", "temperature", "100")
-    thermal_add(p, b, plane_at(b, 0, 0), "fixed")
-    thermal_add(p, b, plane_at(b, 0, 100), "fixed")
+    for ax, at in ((0, 0), (0, 100), (1, 0), (2, 0)):
+        thermal_add(p, b, plane_at(b, ax, at), "symmetry")
     sc0 = thermal_run(p)
     pngs = [shot("r710-result")]
     ref = m["elastic_modulus_mpa"] * m["thermal_expansion_per_k"] * 80

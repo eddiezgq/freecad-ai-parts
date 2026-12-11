@@ -20,7 +20,7 @@ from PySide import QtCore, QtWidgets
 
 from assist.i18n import tr as T
 
-LOAD_KINDS = (("fixed", "固定"), ("force", "力 N（x, y, z）"), ("torque", "扭矩 N·m（绕面的轴线）"), ("pressure", "压力 MPa"),
+LOAD_KINDS = (("fixed", "固定"), ("symmetry", "对称面（法向不动）"), ("force", "力 N（x, y, z）"), ("torque", "扭矩 N·m（绕面的轴线）"), ("pressure", "压力 MPa"),
               ("temperature", "定温 ℃"), ("convection", "对流 h W/(m²·K), 环境 ℃"), ("heat_flux", "发热 W"))
 THERMAL_KINDS = ("temperature", "convection", "heat_flux")
 
