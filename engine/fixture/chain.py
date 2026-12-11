@@ -20,6 +20,7 @@ from engine.rules import _table
 GROUP_OF_AT = {
     "circle_top": "adjust", "pad_top": "pad", "box_side": "side", "screw_tip": "adjstop",
     "strap_reach": "clamp", "swing_arm": "clamp", "cylinder_push": "clamp", "work_top": "work",
+    "push_face": "sidepush",
 }
 
 

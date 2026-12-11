@@ -195,3 +195,41 @@
      - 标定夹紧力按特征值用，是否乘载荷系数在族规则里写定并带理由；向下分力不计（偏安全的方向已在 A 节论证；对螺钉校核的影响写进注记）。
      - EN 1993-1-8 表 3.4（抗剪、孔壁挤压，要孔边距、孔距）只作“滑动后”的备用校核，写明它面向钢结构、夹具小螺钉是借用。每个系数写出处，查不到原文的不用。
    - 测试：每项校核与手算逐项对照；通不过的不出件并写明原因。
+
+### C2b 代码 A 实现记录（2026-12-10）
+
+- 种类功能表 `side_clamp` 补功能面 `push`（`at: push_face`，四个水平法向，只 `clamp`）；`chain.GROUP_OF_AT` 加 `push_face → sidepush`；`assemble.SIDE_CLAMPS`。`connection_plate` 行写明“与侧压器合成一件，不单独进搜索”。
+- 分组测试 `test_used_kinds_match_current_search_groups`：role 表加 `SIDE_CLAMPS → clamp`；“能夹紧的面法向朝下”那条的水平分支从 `screw_tip` 扩到 `push_face`。其他断言没动。`test_fixture_chain_0215.py::test_every_kind_grouping_matches_old` 是 G2 新旧分组比对，旧代码没有侧压器分组：G2 之后新加的种类单列 `NEW_SINCE_G2`，照新定的组核，其余种类照旧和旧代码比。
+- 工序 10 记录 `examples/fixtures/m1/wqls_l_op10_result.json` 按 `run_job.py` 重跑：只有“没有能侧推的元件”那句提示多了“侧压器”三个字，结论不变。
+- 搜索 `_push_side`：元件 +x 转过来等于推力方向；推压面到接触点在可用行程里、接触点高度在推压面高度范围里、横向在推压面宽里（都允许面内挪动量）；包络 = 本体 + 伸出的推压段（推压面宽 × 推压面高度范围，碰零件的最后 `cover_mm` 一段另查，同可调挡块）；只查本体不出底板。
+- 松开：元件参数里松开后的位置必须小于行程下限（否则“夹着的零件松不开”，元件不用）；夹紧时推压面伸出不小于行程下限，所以松开总能让出间隙；只保证有间隙，没有最小间隙（数据里没有，不编）。零件装进去的路径不查，同现状。
+- 夹紧力：照已有的手动压紧件通路，`clamping_force_n` 的结构化工况 `{"tightening_torque_nm": 10}` 与人给的力矩对得上才进 F3；对不上或没给，F3 判 `unknown`。`f8.torque_for` 本来就按种类键找，`side_clamp` 不用改代码。
+- `_side_footprint`（S4b 底板剪枝）加侧压器：从接触点往外至少“行程下限 + 本体长”；到安装孔按 mount 端口里最靠推压端的那个孔算（不假设在本体中心，免得剪掉可行解）。
+- 参数检查：缺高或宽、推压面宽大于元件宽的不用；搜索按种类功能表核“能夹紧”（同可调挡块）。
+- 拼装说明写拧紧条件（照工况原文）和“只夹紧、不作定位用”。
+- 没做：可达高度表（`dfmf` 选侧面点高度时用的可达高度）还不含侧压器推压面高度，侧压点高度由定位拼好的位姿定；T 形槽式（要转接板）留到代码 B。
+- 测试 `tests/test_fixture_side_clamp_0222.py`：种类行只夹紧、法向水平；两个侧压点（对面都有定位点）拼上，推压距离、高度、方向逐项核；F3 只在目录力矩下用标定力；松不开、参数不对、缺参数的不用；没有侧压器卡住时说清；推压高度够不到卡住。
+
+### C2b 代码 B 依据调研（2026-12-10，进行中）
+
+已查到、可引用（二手转引，照族表先例写 note）：
+- 拧紧系数 αA（VDI 2230:2015，Bossard F-045 TF.051）：扭矩扳手 / 带动态测矩的拧紧机 1.4–1.6；估计摩擦（B 级）1.6–2.0；手拧 2.5–4。https://media.bossard.com/-/media/bossard-group/website/documents/technical-resources/en/f-045-en.pdf
+- 结合面静摩擦 μT（同上 TF.050）：钢–钢一般 0.1–0.3（干/润滑 0.07–0.12）；GJS–GJS 0.25–0.52；铝–铝 0.19–0.41。
+- αA 定义：FMmax / FMmin（同上）。
+- 横向力所需夹紧力 FKQerf = FQmax/(qF·μTmin) + MYmax/(qM·ra·μTmin)（VDI 2230-1:2014 第 37 页 R12/2，转引自 HEXAGON 勘误 https://hexagon.de/rs/vdi2230.pdf）。
+- FKR,min = FM,zul/αA − FPA；FQ,zul,μ = FKR,min·μ/SG（TU Clausthal IMW 2016 https://old.imw.tu-clausthal.de/fileadmin/Forschung/InstMitt/2016/Konstruktion_und_Berechnung_von_Maschinenelementen/Berechnung.pdf 第 12 页 式 5–7）。
+- 拧紧力矩—预紧力：族表已有 vdi2230-torque。
+- EN 1993-1-8 表 3.4：αv 8.8 级 0.6、10.9 级 0.5；k2 0.9（沉头 0.63）；γM2 1.25（ArcelorMittal orangebook、Hilti 说明）。
+
+还没查到原文（不能用）：
+- 防滑安全系数 SG 的推荐值（静载 / 交变）；
+- 预紧力损失（嵌入）fZ、FZ；
+- FM,zul 的 ν = 0.9 定义原文；
+- EN 1993-1-8 的拉剪组合式、孔壁挤压 k1、αb。
+
+处理：查不到的不编。SG 由人给（族规则写“没给按 1 判并写明”）或改用手册 K；嵌入损失查到前，校核结果只能判“不保守”方向的 unknown。
+
+补充：
+- 8.8 级、μG = 0.12、90% 屈服利用时的装配预紧力和拧紧力矩（Würth DINO 技术篇第 1790–1791 页，表 5，按 VDI 2230）：M8 18.6 kN / 24.6 N·m；M10 29.6 kN / 48 N·m；M12 43.0 kN / 84 N·m；M14 59.1 kN / 133 N·m；M16 80.9 kN / 206 N·m。https://prueflabor.wuerth-industrie.com/web/media/de/pictures/wuerthindustrie/technikportal/dinokapitel/Kapitel_06_DINO_techn_Teil.pdf
+- 同上第 1789 页表 2 αA：扭矩控制、摩擦 B 级 1.6–2.0；C/D 级 1.4–1.6；冲击扳手 2.5–4。
+- 嵌入损失 fZ 表、防滑安全系数 SG：Würth、Bossard F-045/F-048、诺瑞勒技术说明都没有，仍缺。

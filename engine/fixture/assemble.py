@@ -44,6 +44,7 @@ RIGID = ("support_block", "spacer")
 SIDE = ("stop", "locating_plate")
 CLAMPS = ("clamp_strap", "toggle_clamp", *POWERED_CLAMPS)
 WORK = ("hydraulic_work_support",)
+SIDE_CLAMPS = ("side_clamp",)  # 侧压器（ADR-0222 C2b）：推压面水平推零件，只夹紧、不定位
 PAD = ("rest_pad",)       # 支承钉（ADR-0205）：固定高度，只能装在柱子最上面，顶面（端面）托零件
 # ISO 4032 六角螺母：公称直径 → (螺母高 m 最大值, 对边宽 s)，mm。可调挡块（ADR-0207 第 3 条）顶丝伸出量的下限取 m，
 # 锁紧螺母外形按 s 计入干涉
@@ -166,6 +167,8 @@ class Elem:
     tighten: float | None = None                       # 最大拧紧力矩（N·m，厂商给的），写进拼装说明
     adj: tuple | None = None                           # 可调挡块（ADR-0207）：(顶丝公称直径 d, 顶丝长 K, 顶丝孔高度, 对边宽 F, 螺母高 m, 螺母对边 s)
     adj_lack: str | None = None                        # 可调挡块缺什么（缺了不用）
+    push: tuple | None = None                          # 侧压器（ADR-0222 C2b）：(推压面高下, 高上, 推压面宽, 行程下, 行程上, 松开后)
+    push_lack: str | None = None                       # 侧压器缺什么或参数不对（不用）
 
     def g(self, name: str) -> float | None:
         return dict(self.shape).get(name)
@@ -231,7 +234,32 @@ def elem_info(comp: Mapping) -> Elem:
                 shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts,
                 conditions.caps_of(comp), _lock_params(comp), f9m.stiff_of(comp),
                 _spec_text(m_spec, "thread") if _spec_text(m_spec, "mount_kind") in ("thread", "screw") else None, top_thread,
-                _num(comp, "max_tightening_torque_nm"), *_adj_stop(comp))
+                _num(comp, "max_tightening_torque_nm"), *_adj_stop(comp), *_push(comp))
+
+
+def _force_when(e: Elem) -> str | None:
+    """标定夹紧力的工况原文（拼装说明照写拧紧条件）；没写返回 None"""
+    fc = conditions.find(e.caps, "clamping_force_n")
+    return fc.condition if fc is not None and (fc.condition or "").strip() else None
+
+
+def _push(comp: Mapping) -> tuple:
+    """侧压器的推压参数（ADR-0222 C2b）：(push, push_lack)。不是侧压器 → (None, None)"""
+    if comp["params"]["element_kind"]["value"] not in SIDE_CLAMPS:
+        return None, None
+    hr, rr = _pair(comp, "push_face_height_range_mm"), _pair(comp, "push_reach_range_mm")
+    w, op = _num(comp, "push_face_width_mm"), _num(comp, "push_open_reach_mm")
+    if hr is None or rr is None or w is None or op is None:
+        return None, "缺推压面高度范围、推压面宽、可用行程或松开后的位置"
+    H, W = _num(comp, "height_mm"), _num(comp, "width_mm")
+    if H is None or W is None:
+        return None, "缺高或宽"
+    if not (0 <= hr[0] <= hr[1] <= H and 0 < w <= W and 0 <= rr[0] <= rr[1]):
+        return None, ("推压参数不对（推压面高度要在 0 到元件高之间、下不大于上；推压面宽要大于 0、不大于元件宽；"
+                      "行程下限不小于 0、不大于上限）")
+    if op >= rr[0]:
+        return None, f"松开后退到 {op:g} mm，不小于行程下限 {rr[0]:g} mm，夹着的零件松不开"
+    return (float(hr[0]), float(hr[1]), float(w), float(rr[0]), float(rr[1]), float(op)), None
 
 
 def _adj_stop(comp: Mapping) -> tuple:
@@ -787,6 +815,9 @@ class _Search:
             if e.adj_lack:
                 self.skipped.append(f"可调挡块 {cid}：{e.adj_lack}，没用")
                 continue
+            if e.push_lack:
+                self.skipped.append(f"侧压器 {cid}：{e.push_lack}，没用")
+                continue
             ok[cid] = e
         self.elems = ok
         self.pitch = (plate.px, plate.py)
@@ -797,7 +828,7 @@ class _Search:
             if e.kind in CLAMPS and e.clamp_lack():
                 self.missing.append(f"{KIND_TEXT[e.kind]} {e.comp_id} 缺{'、'.join(e.clamp_lack())}，没用")
         self.shapes: dict[str, list[Shape]] = {"rigid": [], "adjust": [], "pad": [], "side": [], "adjstop": [], "clamp": [],
-                                               "work": []}
+                                               "work": [], "sidepush": []}
         for base in self.bases:
             for rot in ROTS:
                 if base:
@@ -915,10 +946,10 @@ class _Search:
         return self._prune(out)
 
     def columns_for_side_clamp(self, name, P, n, slide=0.0) -> list[Column]:
-        """侧压点（ADR-0215）：种类功能表里顶丝端头“能夹紧”的元件（可调挡块）从对面推向零件；夹紧点就是顶丝端头，
-        力的方向 n（水平、指向零件），不算定位点"""
+        """侧压点（ADR-0215）：种类功能表里能侧推夹紧的元件从对面推向零件——侧压器的推压面（ADR-0222 C2b），
+        可调挡块的顶丝端头；力的方向 n（水平、指向零件），不算定位点"""
         cols = self._adj_side(name, P, n, slide, role="clamp")
-        out = []
+        out = self._push_side(name, P, n, slide)
         cv = self.prob.part.cover_mm
         for c in cols:
             tip = None
@@ -933,6 +964,68 @@ class _Search:
                 tip = Box(tuple(lo), tuple(hi))
             out.append(replace(c, press=c.contact, contact=None, press_dir=tuple(float(v) for v in n), tip=tip))
         return self._prune(out)
+
+    def _push_side(self, name, P, n, slide=0.0) -> list[Column]:
+        """侧压器（ADR-0222 C2b）推这个侧面点：元件推的方向（元件坐标 +x 转过来）要等于 n；装在接触点外侧，
+        推压面（外形朝 n 的那一面）到接触点的距离落在可用行程里，接触点高度落在推压面高度范围里、横向落在推压面宽里
+        （都允许点在面内挪 slide）。夹紧点 = 接触点（高度、横向收进推压面里）；包络 = 本体 + 推压件伸出的那一段
+        （截面按推压面宽 × 推压面高度范围；碰零件的最后 cover_mm 一段另查，同可调挡块）"""
+        pl, out = self.plate, []
+        axis = 0 if abs(n[0]) > 0.5 else 1
+        other = 1 - axis
+        sgn = 1.0 if n[axis] > 0 else -1.0
+        x0, p, cnt = (pl.x0, pl.px, pl.nx) if axis == 0 else (pl.y0, pl.py, pl.ny)
+        o0, op, on = (pl.x0, pl.px, pl.nx) if other == 0 else (pl.y0, pl.py, pl.ny)
+        cv = self.prob.part.cover_mm
+        for sh in self.shapes["sidepush"]:
+            if not chain.can(self.prob.comps[sh.top.elem.comp_id], "clamp"):
+                continue
+            d = _rot(1.0, 0.0, sh.rot)
+            if abs(d[0] - n[0]) > 1e-9 or abs(d[1] - n[1]) > 1e-9:
+                continue
+            hlo, hhi, w, rlo, rhi, _ = sh.top.elem.push
+            z0 = sh.top.origin[2]
+            if not (z0 + hlo - slide - 1e-9 <= P[2] <= z0 + hhi + slide + 1e-9):
+                continue
+            b = sh.top.box()
+            face = b.hi[axis] if sgn > 0 else b.lo[axis]
+            mid = (b.lo[other] + b.hi[other]) / 2
+            a1, a2 = sorted((P[axis] - face - sgn * rhi, P[axis] - face - sgn * rlo))
+            for i in _range(a1, a2, x0, p, cnt):
+                for j in _range(P[other] - slide - w / 2 - mid, P[other] + slide + w / 2 - mid, o0, op, on):
+                    cell = (i, j) if axis == 0 else (j, i)
+                    got = sh.at(pl, cell)
+                    if got is None:
+                        continue
+                    parts, holes = got
+                    top = parts[-1]
+                    bx = top.box()
+                    f = bx.hi[axis] if sgn > 0 else bx.lo[axis]
+                    reach = sgn * (P[axis] - f)
+                    if not (rlo - 1e-9 <= reach <= rhi + 1e-9):
+                        continue
+                    c = (bx.lo[other] + bx.hi[other]) / 2
+                    q = [0.0, 0.0, min(max(P[2], top.origin[2] + hlo), top.origin[2] + hhi)]
+                    q[axis], q[other] = P[axis], min(max(P[other], c - w / 2), c + w / 2)
+                    if any(abs(u - v) > slide + 1e-9 for u, v in zip(q, P, strict=True)):
+                        continue
+                    lo, hi = [0.0, 0.0, top.origin[2] + hlo], [0.0, 0.0, top.origin[2] + hhi]
+                    lo[axis], hi[axis] = sorted((f, f + sgn * max(reach - cv, 0.0)))
+                    lo[other], hi[other] = c - w / 2, c + w / 2
+                    env = (bx, Box(tuple(lo), tuple(hi))) if reach - cv > TOL else (bx,)
+                    parts[-1] = replace(top, envelope=env)
+                    if any(not _on_plate(pl, bb) for pp in parts for bb in pp.solid()[:1]):
+                        continue                         # 本体伸出底板边（推压件伸出去不算）
+                    tip = None
+                    if cv > 0:
+                        tl, th = list(q), list(q)
+                        tl[axis], th[axis] = sorted((q[axis], q[axis] - sgn * min(cv, reach)))
+                        tl[other], th[other] = c - w / 2, c + w / 2
+                        tl[2], th[2] = top.origin[2] + hlo, top.origin[2] + hhi
+                        tip = Box(tuple(tl), tuple(th))
+                    out.append(Column(name, cell, sh.rot, parts, holes, tuple(q), None, reach,
+                                      tuple(float(v) for v in n), tip))
+        return out
 
     def _adj_side(self, name, P, n, slide=0.0, role="locate") -> list[Column]:
         """可调挡块（ADR-0207）够这个侧面点：本体中心离点沿 −n 方向 F/2 + p，p 在 [m, K − d] 里（m 是 ISO 4032 螺母高，
@@ -1134,7 +1227,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         cands = [c for c in s.columns_for_side_clamp(p.name, P, n, p.slide_mm)
                  if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
         if not cands:
-            stuck[p.name] = ("侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：可调挡块的顶丝；"
+            stuck[p.name] = ("侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；"
                              "顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）"
                              + _adj_why(s, P, n, p.slide_mm))
             if early:
@@ -1386,6 +1479,7 @@ def _side_footprint(prob: Problem, role: str) -> tuple[float, float, str] | None
     """侧面元件从接触面往外最少要占多深（各种能做这件事的元件里最小的）：(到本体最外边, 到安装孔, 哪种元件)。
     挡块、定位板：接触面是本体侧面，本体往外至少 min(长, 宽)，安装孔在本体里，到安装孔至少 0；
     可调挡块：本体中心（安装孔）离接触点至少 F/2 + 螺母高，本体再往外 F/2，共 F + 螺母高（ADR-0207）。
+    侧压器：推压面离接触点至少行程下限，本体沿推的方向再往外长 L；安装孔按 mount 端口里最靠推压端的那个算（ADR-0222 C2b）。
     库里没有能做的件返回 None（不剪，卡住的原因由搜索报）"""
     best = None
     for cid, comp in prob.comps.items():
@@ -1400,6 +1494,15 @@ def _side_footprint(prob: Problem, role: str) -> tuple[float, float, str] | None
             if adj is None:
                 continue
             fp = (adj[3] + adj[4], adj[3] / 2 + adj[4])
+        elif g == "sidepush" and L is not None:
+            push, _ = _push(comp)
+            m = _port(comp, "mount")
+            if push is None or m is None:
+                continue
+            raw = m["spec"]["positions_mm"]
+            raw = raw.get("value") if isinstance(raw, Mapping) else raw
+            front = max(float(m["frame"]["origin_mm"][0]) + float(x) for x, _ in raw)   # 最靠推压端的安装孔（元件坐标 x）
+            fp = (push[3] + L, max(push[3] + L / 2 - front, 0.0))   # 行程下限 + 本体长；到最靠前的安装孔
         else:
             continue
         if best is None or fp[0] < best[0]:
@@ -1614,6 +1717,11 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
             extra = f"，可调支承调到顶面离底板 {top.origin[2] + top.elem.H:.4g} mm"
         elif c.parts[-1].elem.kind in PAD and c.parts[-1].elem.tighten is not None:
             extra = f"，拧紧力矩不超过 {c.parts[-1].elem.tighten:g} N·m（厂商给的最大值）"
+        elif c.parts[-1].elem.kind in SIDE_CLAMPS:
+            e = c.parts[-1].elem
+            how = (f"，拧到 {cond}" if (cond := _force_when(e)) else "，按厂商说明拧紧")
+            extra = (f"；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 {c.reach:.4g} mm 顶住零件，推压点离底板 {c.press[2]:.4g} mm）"
+                     + how + "；侧压器只夹紧、不作定位用")
         elif c.reach is not None and c.press is not None:
             e = c.parts[-1].elem
             extra = (f"，用一颗 DIN 912 内六角螺钉（{e.mount_thread}，不随挡块供货、另配）压紧；"
