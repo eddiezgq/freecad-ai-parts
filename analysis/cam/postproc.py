@@ -143,15 +143,38 @@ def _wear_tools(prog) -> list[dict]:
     return [out[k] for k in sorted(out)]
 
 
-def _wear_items(prog, post) -> list[tuple[str, str, str]]:
-    """程序头：磨损模式刀补的 D 号怎么填（ADR-0223；西门子、海德汉、NUM、发格 ADR-0224）"""
-    tools = _wear_tools(prog)
-    if not tools:
+def _lathe_wear_items(prog, fam) -> list[tuple[str, str, str]]:
+    """程序头（车床，ADR-0227）：刀补号的刀尖 R 只放磨损；假想刀尖方位外圆 3（G42）、内孔 2（G41），FANUC 编号"""
+    tips: dict = {}
+    for op in (prog or {}).get("ops") or []:
+        for mv in op.get("moves") or []:
+            if mv.get("comp") in ("left", "right"):
+                tips.setdefault((int(op["tool"]["n"]), int(op["tool"].get("offset", op["tool"]["n"]))), 2 if mv["comp"] == "left" else 3)
+    if not tips:
         return []
+    if fam in ("siemens", "fagor"):                 # 刀沿 D1 随 T（西门子 §10.8 刀沿位置、发格 §13.1.1 位置码）
+        items = " ".join(f"T{n} D1 TIP{tip}" for (n, _o), tip in sorted(tips.items()))
+    elif fam == "num":                              # NUM 刀补号 D = 刀号，刀具表有刀尖方位 C
+        items = " ".join(f"T{n} D{n} TIP{tip}" for (n, _o), tip in sorted(tips.items()))
+    elif fam == "okuma":                            # T 码 6 位：刀尖半径补偿号、刀号、刀补号（P-46、P-60）
+        items = " ".join(f"T{o:02d}{n:02d}{o:02d} TIP{tip}" for (n, o), tip in sorted(tips.items()))
+    else:
+        items = " ".join(f"T{n:02d}{o:02d} TIP{tip}" for (n, o), tip in sorted(tips.items()))
+    return [("NOSE R WEAR COMP - NOSE R WEAR ONLY, GEOMETRY R 0, TIP 3 OD / 2 ID (X+ UP)",
+             "刀尖圆弧磨损模式补偿：刀尖 R 几何填 0、只放磨损；假想刀尖方位外圆 3、内孔 2（X+ 朝上看）", items)]
+
+
+def _wear_items(prog, post, lathe=False) -> list[tuple[str, str, str]]:
+    """程序头：磨损模式刀补的 D 号怎么填（ADR-0223；西门子、海德汉、NUM、发格 ADR-0224；车床 ADR-0227）"""
     try:
         fam = postcfg.resolved(post.get("cfg") or {}).get("family")
     except postcfg.PostConfigError:
         fam = None
+    if lathe:
+        return _lathe_wear_items(prog, fam)
+    tools = _wear_tools(prog)
+    if not tools:
+        return []
     if fam == "heidenhain":                         # 补偿值 = R + DR表 + DR程序（TNC 640 手册 139 页）：TOOL CALL 写 DR−名义半径
         return [("WEAR COMP - TOOL CALL DR CANCELS NOMINAL R, TOOL TABLE R = TOOL RADIUS, WEAR IN TABLE DR",
                  "磨损模式刀补：TOOL CALL 的 DR 抵掉名义半径，刀具表 R 填刀具半径，磨损填刀具表 DR",
@@ -165,6 +188,7 @@ def _wear_items(prog, post) -> list[tuple[str, str, str]]:
 
 def _header_items(prog, machine, sim_res, post):
     m = machine.get("model") or machine
+    lathe = "lathe" in (m.get("kind"), machine.get("kind")) or "mill_turn" in (m.get("kind"), machine.get("kind"))
     items = [("MACHINE", "机床", f"{m['id']} {m['name']}"),
              ("POST", "后处理", f"{post['name']} {VERSION}"),
              ("WENQUEST CAM", "问渠CAM 版本", cam_version()),
@@ -177,7 +201,7 @@ def _header_items(prog, machine, sim_res, post):
     for m in prog.get("measured_tools") or []:      # 按实测刀径出程序（ADR-0162 T9）：刀号、实测与名义
         items.append(("MEASURED DIAMETER", "按实测刀径出程序",
                       f"T{m['t']} D{m['d_mm']:g} (NOMINAL D{m['nominal_mm']:g}) {m.get('date') or ''}".rstrip()))
-    items += _wear_items(prog, post)
+    items += _wear_items(prog, post, lathe=lathe)
     for c in (post.get("cfg") or {}).get("checks") or []:      # 实机之前核对到哪一级（ADR-0124）
         items.append(("CHECKED", "已核对", f"{c['level']} {c['tool']} {c['date']}"))
     for en, cn in _deviations(prog, machine, post):  # 配置里有意的偏离（书 28-⑥）：程序头逐项写明，免得在机床前当成漏写
@@ -240,8 +264,6 @@ def _lathe(prog, machine, sim_res, post, dialect):
             if op.get("b_mill") is not None and not mt.get("b_tool_comp"):
                 raise ReleaseError("B 轴车铣中心的铣削：刀装在 B 轴主轴上，刀长要沿刀轴补，各家开这种补偿的写法不同；"
                                    "后处理配置 millturn 没写 b_tool_comp（按机床说明书填，ADR-0120），带铣削段的程序不出")
-            from analysis.cam import post as _post
-
             fnd = _fmt()["feed"] if _fmt()["feed"] is not None else 1
             hx, hz = op.get("home_xz") or home   # 副主轴一侧：换刀点按副主轴坐标（Z 反向，ADR-0151）
             if sie:
@@ -257,8 +279,6 @@ def _lathe(prog, machine, sim_res, post, dialect):
         if op.get("b_turn"):                    # B 轴车削（ADR-0106 C4a）：B 定位；X、Z 是 B 轴回转中心的位置（不用刀补）
             if dialect not in ("fanuc", "siemens"):
                 raise ReleaseError("B 轴车铣中心的程序只出 FANUC、西门子（ADR-0106 C4a）")
-            from analysis.cam import post as _post
-
             L += [_semi(_post.b_turn_note(op)) if sie else _paren(_post.b_turn_note(op)),
                   f"G0 B{num(op['b_turn']['deg'])}" if sie else f"G00 B{num(op['b_turn']['deg'])}"]
         threading = any(mv["t"] == "thread" for mv in op["moves"])
@@ -317,10 +337,16 @@ def _lathe(prog, machine, sim_res, post, dialect):
                 if abs(pos[a] - mv[a]) > 5e-4:
                     ax.append(a.upper() + num(mv[a]))
                     pos[a] = mv[a]
+            cw = _post.comp_words(mv, t, lathe=True)   # 磨损模式刀尖圆弧补偿（ADR-0227）：G42 / G41 / G40，不带 D（刀补号随 T）
+            if cw and op.get("b_turn"):
+                raise ReleaseError("B 轴车削的程序是 B 轴回转中心的位置，不用刀尖圆弧补偿（ADR-0227）")
+            if cw and not ax:
+                raise ReleaseError(f"工序 {k} 开、关刀尖圆弧补偿的那一段没有移动（大隈 P-65 / P-85 等要求开关段是有移动的 G00 / G01，ADR-0227）")
             if not ax:
                 continue
             w = [g] if g != mode else []
             mode = g
+            w += cw
             w += ax
             if mv["t"] == "thread":
                 w.append(("K" if sie else "F") + num(mv["pitch"], 4))

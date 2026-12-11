@@ -87,10 +87,14 @@ def post_lathe(prog, machine):
                 if a not in pos or abs(pos[a] - mv[a]) > 5e-4:
                     ax.append(a.upper() + num(mv[a]))
                     pos[a] = mv[a]
+            cw = comp_words(mv, t, lathe=True)       # 磨损模式刀尖圆弧补偿（ADR-0227）：G42 / G41 / G40，刀补号随 T
+            if not ax and cw:                        # 开关补偿的段没有移动：照写坐标（出正式程序时报错，postproc._lathe）
+                ax = [f"X{num(mv['x'])}", f"Z{num(mv['z'])}"]
             if not ax:
                 continue
             w = [g] if g != mode else []
             mode = g
+            w += cw
             w += ax
             if g == "G32":
                 w.append("F" + num(mv["pitch"], 4))
@@ -479,13 +483,15 @@ def post_mill(prog, machine):
     return "\n".join(lines) + "\n"
 
 
-def comp_words(mv, tool) -> list[str]:
-    """磨损模式刀补（ADR-0223）：切入段 G41（顺铣）/ G42 + D（与长度补偿 H 同号），切出段 G40"""
+def comp_words(mv, tool, lathe=False) -> list[str]:
+    """磨损模式刀补（ADR-0223）：切入段 G41（顺铣）/ G42 + D（与长度补偿 H 同号），切出段 G40。
+    车床（ADR-0227）：刀补号随 T，G41 / G42 不带 D"""
     c = mv.get("comp")
     if c == "off":
         return ["G40"]
     if c in ("left", "right"):
-        return ["G41" if c == "left" else "G42", f"D{tool.get('offset', tool['n']):02d}"]
+        g = "G41" if c == "left" else "G42"
+        return [g] if lathe else [g, f"D{tool.get('offset', tool['n']):02d}"]
     return []
 
 

@@ -229,11 +229,20 @@ def _siemens_turn_cycles(setup) -> bool:
     return bool(pc and pc["family"] == "siemens" and pc["lathe"] and postcfg.resolved(pc["cfg"])["cycles"]["turn"])
 
 
-def wear_notes(prog, setup) -> list[dict]:
-    """磨损模式刀补（ADR-0223、0224）的提醒：仿真按磨损为 0 走，机床上按所选系统怎么填"""
+def wear_notes(prog, setup, lathe=False) -> list[dict]:
+    """磨损模式刀补（ADR-0223、0224；车床 ADR-0227）的提醒：仿真按磨损为 0 走，机床上按所选系统怎么填"""
     if not post.wear_comp(prog):
         return []
     fam = _post_family(setup.get("post"))
+    if lathe:
+        return [{"line": None, "level": "warn", "text": (
+            "精车 / 精镗用磨损模式刀尖圆弧补偿（外圆 G42、内孔 G41，G40 关）：程序已按刀片名义 rε 补偿好，"
+            "机床刀补号的刀尖 R 几何填 0、只填磨损，假想刀尖方位外圆 3、内孔 2（X+ 朝上看的 FANUC 编号）；"
+            "填了名义 rε 会多补一个 rε。X+ 朝操作者的机床左右与方位号按说明书核对；大隈 T 码写 6 位，刀尖半径补偿号与刀补号相同。"
+            "仿真按磨损为 0 走（ADR-0227）" if fam == "okuma" else
+            "精车 / 精镗用磨损模式刀尖圆弧补偿（外圆 G42、内孔 G41，G40 关）：程序已按刀片名义 rε 补偿好，"
+            "机床刀补号的刀尖 R 几何填 0、只填磨损，假想刀尖方位外圆 3、内孔 2（X+ 朝上看的 FANUC 编号）；"
+            "填了名义 rε 会多补一个 rε。X+ 朝操作者的机床左右与方位号按说明书核对。仿真按磨损为 0 走（ADR-0227）")}]
     return [{"line": None, "level": "warn", "text": (
         "外轮廓用磨损模式刀补（RL / R0）：TOOL CALL 写 DR 负的名义半径抵掉半径，刀具表 R 填刀具半径、磨损填刀具表 DR；"
         "TOOL CALL 的 DR 改掉或删掉会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0224）" if fam == "heidenhain" else
@@ -943,6 +952,12 @@ def turn_default_cut(setup, sc, spec):
 def turn_build_op(ctx, sc, spec, c):
     """一道车削工序 → {"op": 程序里的工序, "tools": {刀号: 仿真用的刀}, "target": 比对用的增量}"""
     k, max_rpm, stock_d, tgt = spec["kind"], ctx["max_rpm"], ctx["stock_d"], sc["tgt"]
+    comp = c.get("comp")
+    if comp not in (None, "computer", "wear"):
+        raise SetupError(f"车削切削参数 comp 只能是 computer（电脑补偿）或 wear（磨损模式，ADR-0227）：{comp!r}")
+    if comp == "wear" and k not in ("finish", "bore"):
+        raise SetupError("磨损模式刀补（ADR-0227）只用于精车外圆、镗孔的精镗：别的车削工序不要写 comp")
+    comp = comp if comp == "wear" else None
     if k == "rough":
         e = ctx["e"]
         hz = _heights(c)
@@ -990,7 +1005,7 @@ def turn_build_op(ctx, sc, spec, c):
             mv += P.g70_expand(blocks, stock_d, hz["clear"], c["f"])
             op["cycles"] = [{"type": "G70", "i0": 2, "i1": len(mv), "x0": stock_d, "z0": hz["clear"], "blocks": blocks}]
         else:
-            mv = P.turn_finish(tgt, stock_d, c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"])
+            mv = P.turn_finish(tgt, stock_d, c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"], comp=comp)
         op["moves"] = mv
         return {"op": op, "tools": {2: {"kind": "turn", "nose_r": c.get("nose_r", 0.0)}}, "target": {}}
     if k == "groove":
@@ -1066,7 +1081,7 @@ def turn_build_op(ctx, sc, spec, c):
                 "tools": {5: {"kind": "drill", "d": dd}}, "target": {}}
     return {"op": {"tool": {"n": 6, "name": "镗刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm},
                    "moves": P.turn_bore(inner, dd, c["ap"], c["f"], c.get("allow_r", 0.3), f_finish=c.get("f_finish"),
-                                        nose_r=c.get("nose_r", 0.0), **_heights(c)),
+                                        nose_r=c.get("nose_r", 0.0), comp=comp, **_heights(c)),
                    "title": "镗孔"},
             "tools": {6: {"kind": "bore", "nose_r": c.get("nose_r", 0.0)}}, "target": {"inner": inner}}
 
@@ -1855,7 +1870,11 @@ def _turn(setup, mach):
         c95 = cyc_outer and _siemens_turn_cycles(setup)          # 西门子：粗、精车出 CYCLE95（ADR-0190）
         for spec in specs:
             c = cut_of(spec)
-            if (cyc_outer or spec["kind"] == "thread") and cyc and spec["kind"] in ("rough", "finish", "thread"):
+            if c.get("comp") == "wear" and (twin or MM.b_axis(mach["model"]) is not None):
+                raise SetupError("磨损模式刀补（ADR-0227）：双主轴（副主轴一侧 Z 反向）、B 轴车削（程序是 B 轴回转中心）还没做，"
+                                 "精车、镗孔改用电脑补偿（去掉 comp）")
+            wear_fin = spec["kind"] == "finish" and c.get("comp") == "wear"   # 磨损模式的精车不出 G70 / CYCLE95（ADR-0227 第 3 条）
+            if (cyc_outer or spec["kind"] == "thread") and cyc and spec["kind"] in ("rough", "finish", "thread") and not wear_fin:
                 c = {**c, "cycles": True}
                 if spec["kind"] == "rough":
                     c["finish_nose"] = (fin or c).get("nose_r", 0.0)
@@ -1915,8 +1934,8 @@ def _turn(setup, mach):
         tg["nose_outer"] = (tools_sim.get(nmap.get(2, 2)) or tools_sim.get(nmap.get(1, 1)) or {}).get("nose_r", 0.0)
         tg["nose_inner"] = (tools_sim.get(nmap.get(6, 6)) or {}).get("nose_r", 0.0)
         g = _sim_gcode(prog, mach, setup)
-        parsed = sim.parse(g, mach)
-        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre
+        parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
+        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre + wear_notes(prog, setup, lathe=True)
         tm = sim.timing(parsed, mach)
         ct = _compare_tol(setup)
         s = sim.simulate_turn(parsed, stock, tools_sim, target=tg, **({"h": min(0.02, ct / 2), "tol": ct} if ct else {}))   # ADR-0188：网格不超过公差的一半

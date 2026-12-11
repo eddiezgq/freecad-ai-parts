@@ -25,7 +25,8 @@ CODES_M = {"0": "P-269", "1": "P-269", "2": "P-2", "3": "P-54", "4": "P-54", "5"
            "9": "P-269", "30": "P-2", "53": "P-105", "54": "P-105"}
 MANUAL = "Okuma OSP-P200M Programming Manual 5228-E-R9"
 # 车床手册（5238-E-R2）代码表（P-331 起 G、P-337 起 M）里有、问渠CAM 会写的代码：代码 → 页码
-CODES_G_LATHE = {"0": "P-24", "1": "P-24", "34": "P-102", "40": "P-56", "50": "P-42", "95": "P-43", "96": "P-44", "97": "P-44"}
+CODES_G_LATHE = {"0": "P-24", "1": "P-24", "34": "P-102", "40": "P-56", "41": "P-60", "42": "P-60", "50": "P-42", "95": "P-43", "96": "P-44",
+                 "97": "P-44"}
 CODES_M_LATHE = {"0": "P-47", "1": "P-47", "2": "P-47", "3": "P-47", "4": "P-47", "5": "P-47", "8": "P-337", "9": "P-337", "30": "P-47"}
 MANUAL_LATHE = "Okuma OSP-P200L Programming Manual 5238-E-R2"
 LATHE_MODAL = ("G21 G18 G40 G97 G99", "G40 G95")   # FANUC 车床第一行模态 → 大隈（G21 = ATC 原点返回，G99 → G95，G97 要带 S）
@@ -81,9 +82,22 @@ _WCS = {f"G{54 + k}": f"G15 H{k + 1}" for k in range(6)}
 _WCS_BACK = {v: k for k, v in _WCS.items()}
 
 
+def _nose_t_lines(lines) -> set:
+    """车床：换刀后（下一次换刀前）开了刀尖半径补偿 G41 / G42 的 T 行（ADR-0227）"""
+    out, cur = set(), None
+    for k, ln in enumerate(lines):
+        body = _split(ln)[1]
+        if re.fullmatch(r"T\d{4}", body):
+            cur = k
+        elif cur is not None and re.search(r"\bG4[12]\b", body):
+            out.add(cur)
+    return out
+
+
 def to_okuma(text: str, lathe: bool = False) -> str:
     lines = text.rstrip("\n").split("\n")
     out, i, head_done, gline_done, z_now = [], 0, False, False, None
+    nose_t = _nose_t_lines(lines) if lathe else set()
     while i < len(lines):
         pre, body, tail = _split(lines[i])
         if body == "%":
@@ -105,6 +119,10 @@ def to_okuma(text: str, lathe: bool = False) -> str:
             continue
         tok = body.split()
         if lathe:
+            if i in nose_t:                                       # 刀尖半径补偿：T 码 6 位，刀尖半径补偿号 = 刀补号（P-46、P-60，ADR-0227）
+                out.append(f"{pre}T{body[3:5]}{body[1:5]}{tail}")
+                i += 1
+                continue
             out.append(_lathe_line(pre, body, tail, gline_done))
             gline_done = gline_done or tok[0] == "G21"
             i += 1
@@ -177,6 +195,11 @@ def _lathe_line(pre: str, body: str, tail: str, gline_done: bool) -> str:
 def _lathe_back(pre: str, body: str, tail: str, gline_done: bool) -> str:
     if not gline_done and body == LATHE_MODAL[1]:
         return pre + LATHE_MODAL[0] + tail
+    mt = re.fullmatch(r"T(\d\d)(\d\d)(\d\d)", body)
+    if mt:                                                         # 6 位 T（ADR-0227）：刀尖半径补偿号要等于刀补号
+        if mt.group(1) != mt.group(3):
+            raise OkumaError(f"刀尖半径补偿号与刀补号不同，问渠没这样写过：{body}")
+        return f"{pre}T{mt.group(2)}{mt.group(3)}{tail}"
     if re.search(r"\bG(21|18|31|32|33|35|99)\b", body) or ("G34" in body.split() and _word(body, "E") is not None):
         raise OkumaError(f"这一段在大隈 OSP-L 上意思不同，换不回 FANUC 写法：{body}")
     return pre + " ".join("G32" if w == "G34" else w for w in body.split()) + tail
