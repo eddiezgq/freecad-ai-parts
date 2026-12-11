@@ -67,6 +67,22 @@
     "rest_pad",
     "stop"
    ]
+  },
+  "catalog_side": {
+   "text": "诺瑞勒孔系基础板 ＋ 诺瑞勒支承钉 02040（真实件）＋ 测试元件库的支承块、挡块、定位板、压板 ＋ 候选：一件测试目录侧压器（examples/fixtures/test_side_clamp_catalog.json，装法两颗 M6 对不上孔网，要转接板；测试件，不是厂商数据；ADR-0222 C3）",
+   "stock": "examples/fixtures/stock.json",
+   "test_kinds": [
+    "support_block",
+    "stop",
+    "locating_plate",
+    "clamp_strap"
+   ],
+   "real_kinds": [
+    "rest_pad"
+   ],
+   "candidates": [
+    "examples/fixtures/test_side_clamp_catalog.json"
+   ]
   }
  }
 }

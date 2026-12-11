@@ -67,9 +67,12 @@ def run(job_path: Path) -> dict:
             have = {c["params"]["element_kind"]["value"] for c in comps.values()}
             if bad := [k for k in (*lib.get("test_kinds", ()), *lib.get("real_kinds", ())) if k not in have]:
                 raise ValueError(f"元件库 {key}：没有这几类元件 {bad}（类别写错或库里没有）")
-        # 缺口反推（ADR-0218 S1）的候选：公开库里库存以外的真实件
-        res = R.run(geom, setup, feats, rj, plates, stock, comps,
-                    candidates={k: c for k, c in real_comps.items() if k not in comps})
+        # 缺口反推（ADR-0218 S1）的候选：公开库里库存以外的真实件，加上作业指定的候选文件（ADR-0222 C3：测试目录侧压器）
+        cands = {k: c for k, c in real_comps.items() if k not in comps}
+        for f in lib.get("candidates", ()):
+            c = json.loads((ROOT / f).read_text(encoding="utf-8"))
+            cands[c["id"]] = c
+        res = R.run(geom, setup, feats, rj, plates, stock, comps, candidates=cands)
         out["runs"][key] = to_dict(res, lib["text"])
     return out
 
@@ -97,6 +100,7 @@ def to_dict(res: R.Result, text: str) -> dict:
                                "room_mm": n.room_mm, "interface": n.interface, "force": n.force} for n in res.gap.needs],
                     "supplied": [[c, t] for c, t in res.gap.supplied], "ok_with": res.gap.ok_with,
                     "design_why": res.gap.design_why, "design": res.gap.design,
+                    "plated": [[cid, a is not None, t, [c["id"] for c in mp]] for cid, a, t, mp in res.gap.plated],
                     "decision": None if res.gap.decision is None else {
                         "choice": None if res.gap.decision.choice is None else {
                             "route": res.gap.decision.choice.route, "comp": res.gap.decision.choice.comp_id,

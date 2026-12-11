@@ -187,10 +187,12 @@ def _grade(name: str | None) -> str | None:
 def plate_checks(*, d: int, force_n: float, h_mm: float, a_mm: float, c_mm: float, t_mm: float,
                  base_material: str | None, base_grade: tuple[str, str] | None = None,
                  tapped_depth_mm: tuple[float, str] | None = None, sg: tuple[float, str] | None = None,
-                 fz_n: tuple[float, str] | None = None) -> list[Check]:
+                 fz_n: tuple[float, str] | None = None, e_mm: float = 0.0, sy_mm: float | None = None) -> list[Check]:
     """族 connection_plate_side_clamp 的四项校核（公式照族表 capacities 原文）。d：装板螺钉公称直径（底板孔系螺纹）；
     force_n：目录件标定夹紧力；h_mm：推压面高度上端离底板安装面；a_mm：前排螺钉到板后边；c_mm：前排螺钉到目录件侧面；
-    t_mm：板厚；base_material：底板 material；base_grade、tapped_depth_mm、sg、fz_n：使用时人给的（值, 出处），没给的判不了"""
+    t_mm：板厚；base_material：底板 material；base_grade、tapped_depth_mm、sg、fz_n：使用时人给的（值, 出处），没给的判不了。
+    e_mm、sy_mm：目录件中心偏离两列螺钉中线的横向距离、两列孔距（ADR-0222 C3，R7）。e = 0 时两颗前排螺钉各分一半；
+    e ≠ 0 时按杠杆分：近的一颗 (sy/2 + |e|)/sy、远的一颗 (sy/2 − |e|)/sy，c 近 = c − |e|、c 远 = c + |e|"""
     from engine.result import FAIL, PASS, UNKNOWN
     if d not in FM_TABLE_N:
         raise ValueError(f"M{d} 不在出处表（M8–M16）里")
@@ -200,17 +202,28 @@ def plate_checks(*, d: int, force_n: float, h_mm: float, a_mm: float, c_mm: floa
     fm = FM_TABLE_N[d]
     alpha, mu = _cap_value("plate_slip", "αA"), _cap_value("plate_slip", "μT")
     fm_min = fm / alpha
-    fa = force_n * h_mm / (2.0 * a_mm)
-    fa_t = f"FA = F·h/(2·a) = {force_n:g}×{h_mm:g}/(2×{a_mm:g}) = {fa:.1f} N"
+    e = abs(float(e_mm))
+    if e > 1e-9 and (sy_mm is None or not (math.isfinite(sy_mm) and 2 * e < sy_mm and e < c_mm)):
+        raise ValueError("横向偏移要小于两列孔距的一半、也小于 c（目录件不压沉孔）")
+    if e <= 1e-9:
+        fa = fa_far = force_n * h_mm / (2.0 * a_mm)
+        fa_t = f"FA = F·h/(2·a) = {force_n:g}×{h_mm:g}/(2×{a_mm:g}) = {fa:.1f} N"
+    else:
+        fa = force_n * h_mm / a_mm * (sy_mm / 2 + e) / sy_mm
+        fa_far = force_n * h_mm / a_mm * (sy_mm / 2 - e) / sy_mm
+        fa_t = (f"前排两颗按杠杆分（目录件偏离两列中线 e = {e:g}，两列孔距 sy = {sy_mm:g}）：FA 近 = F·h/a·(sy/2 + e)/sy = "
+                f"{force_n:g}×{h_mm:g}/{a_mm:g}×{sy_mm / 2 + e:g}/{sy_mm:g} = {fa:.1f} N，FA 远 = {fa_far:.1f} N")
 
     # 防滑
     base = f"FM,min = FM,表/αA = {fm:g}/{alpha:g} = {fm_min:.1f} N；μT = {mu:g}；{fa_t}"
     if base_material != "steel":
         out.append(Check("plate_slip", UNKNOWN, f"防滑判不了：底板材料 {base_material or '没写'} 不是钢，μT 的出处只有钢–钢"))
     else:
-        bare = mu * (2 * max(fm_min - fa, 0.0) + 2 * fm_min)
+        bare = mu * (max(fm_min - fa, 0.0) + max(fm_min - fa_far, 0.0) + 2 * fm_min)
+        front = (f"2×{max(fm_min - fa, 0.0):.1f}" if e <= 1e-9 else
+                 f"{max(fm_min - fa, 0.0):.1f} + {max(fm_min - fa_far, 0.0):.1f}")
         if force_n > bare:
-            out.append(Check("plate_slip", FAIL, f"防滑不行：μT·Σmax(FM,min − FA, 0) = {mu:g}×(2×{max(fm_min - fa, 0.0):.1f} + "
+            out.append(Check("plate_slip", FAIL, f"防滑不行：μT·Σmax(FM,min − FA, 0) = {mu:g}×({front} + "
                                                   f"2×{fm_min:.1f}) = {bare:.1f} N < F = {force_n:g} N（不计嵌入、不除 SG 已不够）；{base}"))
         elif sg is None or fz_n is None or sg[0] < 1 or fz_n[0] < 0:
             why = "SG、FZ 没给" if sg is None or fz_n is None else "SG < 1 或 FZ < 0"
@@ -218,9 +231,11 @@ def plate_checks(*, d: int, force_n: float, h_mm: float, a_mm: float, c_mm: floa
                                                      f"{bare:.1f} N ≥ F = {force_n:g} N；{base}"))
         else:
             s, z = sg[0], fz_n[0]
-            lim = mu * (2 * max(fm_min - z - fa, 0.0) + 2 * max(fm_min - z, 0.0)) / s
+            lim = mu * (max(fm_min - z - fa, 0.0) + max(fm_min - z - fa_far, 0.0) + 2 * max(fm_min - z, 0.0)) / s
             st, word = (PASS, "可以") if force_n <= lim else (UNKNOWN, "判不了")
-            out.append(Check("plate_slip", st, f"防滑{word}：μT·Σmax(FM,min − FZ − FA, 0)/SG = {mu:g}×(2×{max(fm_min - z - fa, 0.0):.1f} + "
+            fz = (f"2×{max(fm_min - z - fa, 0.0):.1f}" if e <= 1e-9 else
+                  f"{max(fm_min - z - fa, 0.0):.1f} + {max(fm_min - z - fa_far, 0.0):.1f}")
+            out.append(Check("plate_slip", st, f"防滑{word}：μT·Σmax(FM,min − FZ − FA, 0)/SG = {mu:g}×({fz} + "
                                                f"2×{max(fm_min - z, 0.0):.1f})/{s:g} = {lim:.1f} N，F = {force_n:g} N；"
                                                f"SG 出处：{sg[1]}；FZ = {z:g} N 出处：{fz_n[1]}；{base}"))
 
@@ -252,9 +267,11 @@ def plate_checks(*, d: int, force_n: float, h_mm: float, a_mm: float, c_mm: floa
     dcb = dk + 2.0
     b = 4.0 * d
     reh = _cap_value("plate_bending", "ReH") if t_mm <= 16 else REH_THICK_MPA
-    sigma = 6.0 * fa * c_mm / ((b - dcb) * t_mm ** 2)
-    calc = (f"σ = 6·FA·c/((4d − Dcb)·t²) = 6×{fa:.1f}×{c_mm:g}/(({b:g} − {dcb:g})×{t_mm:g}²) = {sigma:.1f} MPa，"
-            f"ReH = {reh:g} MPa（S355J2，t {'≤' if t_mm <= 16 else '>'} 16）")
+    fb, cb = max(((fa, c_mm - e), (fa_far, c_mm + e)), key=lambda q: q[0] * q[1])
+    sigma = 6.0 * fb * cb / ((b - dcb) * t_mm ** 2)
+    calc = (f"σ = 6·FA·c/((4d − Dcb)·t²) = 6×{fb:.1f}×{cb:g}/(({b:g} − {dcb:g})×{t_mm:g}²) = {sigma:.1f} MPa"
+            + ("" if e <= 1e-9 else "（前排两颗里 FA·c 大的那颗）")
+            + f"，ReH = {reh:g} MPa（S355J2，t {'≤' if t_mm <= 16 else '>'} 16）")
     if sigma > reh:
         out.append(Check("plate_bending", FAIL, f"板弯曲不行：{calc}"))
     else:
@@ -286,10 +303,12 @@ def _copied(comp: Mapping, k: str) -> dict:
 
 def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[str, str] | None = None,
                         tapped_depth_mm: tuple[float, str] | None = None, sg: tuple[float, str] | None = None,
-                        fz_n: tuple[float, str] | None = None) -> PlateMade:
+                        fz_n: tuple[float, str] | None = None, overhang_mm: float = 0.0, lateral_mm: float = 0.0,
+                        need_height_mm: float | None = None) -> PlateMade:
     """按族 connection_plate_side_clamp 给一件目录侧压器（元件 +x 为推的方向）生成转接板，合成一件侧压器（status design）。
     板厚从下限起按 5 mm 递增，取四项校核都不判“不行”的最小值；超过 25 mm 或都不行时不出件，写明原因。
-    没有 VDI 2230 原文前，校核最好是“判不了”（见族表 note）"""
+    没有 VDI 2230 原文前，校核最好是“判不了”（见族表 note）。
+    overhang_mm（δ）、lateral_mm（e）、need_height_mm：按侧压点生成时用（R7、R4），一般由 side_clamp_for_point 算好传进来"""
     from engine.result import FAIL
     fid = PLATE_FAMILY
     pl = A.plate_info(plate)
@@ -322,11 +341,17 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
         return PlateMade(None, f"目录件 {catalog.get('id')} 的推压参数没写出处，照抄不了（R1），生成不了")
     dk, k = SHCS_HEAD_MM[d]
     cb_depth, dcb = k + 0.5, dk + 2.0                                            # R2
-    sy = pitch * math.ceil((Wc + dcb) / pitch - 1e-9)                            # R2：两列在目录件两侧，目录件不压沉孔
+    if not (math.isfinite(lateral_mm) and abs(lateral_mm) <= pitch / 2.0 + 1e-9):
+        return PlateMade(None, f"目录件横向偏移 {lateral_mm:g} mm 要在 ±孔距/2（±{pitch / 2:g}）以内（R7），生成不了")
+    ey = float(lateral_mm)
+    sy = pitch * math.ceil((Wc + dcb + 2.0 * abs(ey)) / pitch - 1e-9)           # R2、R7：两列在目录件两侧，目录件不压沉孔
     sx = pitch * max(1, math.ceil(dcb / pitch - 1e-9))                           # R2：两排孔距取节距的最小整数倍（两排沉孔不相交）
-    Lp = _ceil5(max(Lc, sx + 4.0 * d))                                           # R3
-    Wp = _ceil5(max(Wc, sy + 4.0 * d))
-    a = Lp - 2.0 * d                                                             # 前排离前沿 2d（R2 最靠推压侧、R3 边距）
+    if not (math.isfinite(overhang_mm) and 0.0 <= overhang_mm < pitch):
+        return PlateMade(None, f"前排到板前沿的加长量 {overhang_mm:g} mm 要在 0 到孔距 {pitch:g} 之间（R3），生成不了")
+    ef = 2.0 * d + overhang_mm                                                   # R3、R7：前排到板前沿 = 2d + δ
+    Lp = _ceil5(max(Lc, sx + 2.0 * d + ef))                                      # R3
+    Wp = _ceil5(max(Wc, sy + 2.0 * abs(ey) + 4.0 * d))                           # R7：板以目录件为中线对称
+    a = Lp - ef                                                                  # 前排到板后边（翻转力臂）
     c = sy / 2.0 - Wc / 2.0
     t_low = max(1.0 * dc, cb_depth + 0.5 * d, 10.0)                              # R4
     t0 = _ceil5(t_low)
@@ -335,20 +360,31 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
                                f"超过 {T_MAX_MM:g} mm（R4），不出件")
     kw = {"base_material": _num_param(plate, "material"), "base_grade": base_grade, "tapped_depth_mm": tapped_depth_mm,
           "sg": sg, "fz_n": fz_n}
-    first = None
     t = t0
+    if need_height_mm is not None:                                               # R4：按侧压点加厚到推压面盖住接触点
+        z = float(need_height_mm)
+        if z < t0 + hlo - 1e-9:
+            return PlateMade(None, f"侧压点离底板 {z:g} mm，最薄一档板（{t0:g} mm）上推压面最低 {t0 + hlo:g} mm，低 {t0 + hlo - z:.4g} mm（R4），不出件")
+        t = max(t0, _ceil5(z - hhi))
+    first = None
     while t <= T_MAX_MM + 1e-9:
-        cks = plate_checks(d=d, force_n=F, h_mm=t + hhi, a_mm=a, c_mm=c, t_mm=t, **kw)
+        if need_height_mm is not None and t + hlo > float(need_height_mm) + 1e-9:
+            t1 = first[0] if first else t
+            return PlateMade(None, f"侧压点离底板 {need_height_mm:g} mm：板厚 {t1:g}–{t:g} mm 的推压面高度范围盖不住它"
+                                   f"（推压面 {hlo:g}–{hhi:g} mm 加板厚，或强度不行要更厚，R4），不出件", tuple(first[1]) if first else ())
+        cks = plate_checks(d=d, force_n=F, h_mm=t + hhi, a_mm=a, c_mm=c, t_mm=t, e_mm=ey, sy_mm=sy, **kw)
         first = first or (t, cks)
         if not any(x.status == FAIL for x in cks):
             break
         t += 5.0
     else:
+        if first is None:
+            return PlateMade(None, f"侧压点离底板 {need_height_mm:g} mm，要板厚超过 {T_MAX_MM:g} mm 才够得着（R4），不出件")
         t1, cks1 = first
         bad = "；".join(x.text for x in cks1 if x.status == FAIL)
-        return PlateMade(None, f"板厚 {t0:g}–{T_MAX_MM:g} mm 都有校核判不行，不出件；t = {t1:g} mm 时：{bad}", tuple(cks1), None)
-    xf = Lp / 2.0 - 2.0 * d
-    holes = [[_r1(x), _r1(y)] for x in (xf - sx, xf) for y in (-sy / 2.0, sy / 2.0)]
+        return PlateMade(None, f"板厚 {t1:g}–{T_MAX_MM:g} mm 都有校核判不行，不出件；t = {t1:g} mm 时：{bad}", tuple(cks1), None)
+    xf = Lp / 2.0 - ef
+    holes = [[_r1(x), _r1(y)] for x in (xf - sx, xf) for y in (-ey - sy / 2.0, -ey + sy / 2.0)]
     params = {
         "element_kind": _given("side_clamp", f"{fid}：合成件按侧压器认（种类功能表 side_clamp 基本行）"),
         "layer": _given("holding", "按种类定（ADR-0177 第 2 条）：侧压器夹紧层"),
@@ -356,9 +392,10 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
         "strength_class": _design("8.8", fid, "R6"),
         "thread": _given(th, f"{fid}：照底板孔系螺纹（{plate['id'].rsplit('.', 1)[-1]}），装板的四颗螺钉"),
         "length_mm": _design(Lp, fid, "R3"),
-        "width_mm": _design(Wp, fid, "R3"),
+        "width_mm": _design(Wp, fid, "R7"),
         "adapter_thickness_mm": _design(t, fid, "R4"),
         "adapter_holes_mm": _design(holes, fid, "R2"),
+        "adapter_top_size_mm": _design([Lc, Wc], fid, "R3"),
         "height_mm": _design(t + Hc, fid, "R5"),
         "push_face_height_range_mm": _design([t + hlo, t + hhi], fid, "R5"),
         **{k: _copied(catalog, k) for k in ("push_face_width_mm", "push_reach_range_mm", "push_open_reach_mm",
@@ -369,7 +406,7 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
                      sort_keys=True, ensure_ascii=False)
     fp = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
     model = f"SCP-M{d}-{Lp:g}x{Wp:g}x{t:g}-{fp}"
-    x0, y0 = xf - sx, -sy / 2.0
+    x0, y0 = xf - sx, -ey - sy / 2.0
     port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
             "frame": {"origin_mm": [_r1(x0), _r1(y0), 0.0], "axis": [0.0, 0.0, -1.0]},
             "spec": {"role": _given("mount", "转接板底面，压在孔系底板顶面上"),
@@ -378,7 +415,8 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
                      "positions_mm": [[0.0, 0.0], [_r1(sx), 0.0], [0.0, _r1(sy)], [_r1(sx), _r1(sy)]]}}
     torque = TORQUE_TABLE_NM[d]
     ck_text = "；".join(x.text for x in cks)
-    steps = (f"转接板 S355J2，{Lp:g}×{Wp:g}×{t:g} mm；目录件 {catalog['id']} 推压侧外形面齐板前沿、横向居中，"
+    steps = (f"转接板 S355J2，{Lp:g}×{Wp:g}×{t:g} mm；目录件 {catalog['id']} 推压侧外形面齐板前沿、在板的横向中线上，"
+             f"前排螺钉离板前沿 {ef:g} mm（2d + δ，δ = {overhang_mm:g}），两列螺钉中线偏离目录件 {ey:g} mm（R7），"
              f"装法螺钉 M{dc} 拧进板上的螺纹孔（T 形槽式的 T 形螺栓换成同螺纹、同等级的螺钉），螺钉锁定、位置按说明；"
              f"板用四颗 M{d} 8.8 级内六角螺钉装在孔网上（沉孔深 {cb_depth:g}、沉孔径 {dcb:g}、通孔 {d + 1:g} mm），"
              f"按 {torque:g} N·m 上紧（μG = 0.12 的工况，wuerth-dino-6 表 5）；切削力朝侧压器的分量没计，使用时在 SG 里考虑")
@@ -388,6 +426,40 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
             "note": (f"问渠自研设计件（ADR-0222 C2b，族 {fid}），未经实物验证：{steps}。强度校核（{fid} capacities）：{ck_text}")}
     return PlateMade(comp, f"按族 {fid} 生成 {model}：板 {Lp:g}×{Wp:g}×{t:g}，四颗 M{d}，前排到板后边 {a:g}、到目录件侧面 {c:g}；{ck_text}",
                      tuple(cks), t)
+
+
+def side_clamp_for_point(catalog: Mapping, plate: Mapping, contact: tuple[float, float, float], push: tuple[float, float, float],
+                         **kw) -> PlateMade:
+    """按一个侧压点生成转接板（族 R7、R4）：contact 为接触点（底板坐标，z 从底板顶面量起），push 为推的方向（±x、±y）。
+    前后：推压面目标位置 = 接触点退后行程中点，δ 取让前排落在孔网线上的唯一值；横向：两列孔距 k·节距，k 从 1 起逐个试，
+    取第一个放得下“目录件宽 + 沉孔径 + 2|e_k|”的 k；板厚加厚到推压面盖住接触点。kw 照传给 side_clamp_on_plate"""
+    pl = A.plate_info(plate)
+    pitch = pl.px
+    if abs(pl.px - pl.py) > 1e-9:
+        return PlateMade(None, f"底板孔距 x {pl.px:g}、y {pl.py:g} 不等，本族这一版不生成（转过 90° 孔位对不上）")
+    th = pl.port["spec"].get("thread", {}).get("value") if isinstance(pl.port["spec"].get("thread"), Mapping) else None
+    d = thread_d(th) if th else None
+    rr, wc = _num_param(catalog, "push_reach_range_mm"), _num_param(catalog, "width_mm")
+    if d is None or d not in SHCS_HEAD_MM or not isinstance(rr, list) or len(rr) != 2 or wc is None:
+        return side_clamp_on_plate(catalog, plate, **kw)            # 缺数据：交给它报原因
+    axis = 0 if abs(push[0]) > 0.5 else 1
+    other = 1 - axis
+    sgn = 1.0 if push[axis] > 0 else -1.0
+    g0, o0 = (pl.x0, pl.y0) if axis == 0 else (pl.y0, pl.x0)
+    face = contact[axis] - sgn * (float(rr[0]) + float(rr[1])) / 2.0            # 推压面目标位置：接触点退后行程中点
+    delta = (sgn * (face - g0) - 2.0 * d) % pitch
+    if delta > pitch - 1e-6:
+        delta = 0.0
+    dcb = SHCS_HEAD_MM[d][0] + 2.0
+    ydir = (-push[1], push[0])                                                    # 元件 +y：推的方向转 +90°
+    for k in range(1, 100):
+        sy = k * pitch
+        ew = math.fmod(contact[other] - sy / 2.0 - o0, pitch)                     # 世界横向：目录件中心 − 两列中线
+        ew = ew - pitch if ew > pitch / 2.0 + 1e-9 else ew + pitch if ew <= -pitch / 2.0 + 1e-9 else ew
+        if sy >= float(wc) + dcb + 2.0 * abs(ew) - 1e-9:
+            break
+    ey = ew * ydir[other]
+    return side_clamp_on_plate(catalog, plate, overhang_mm=_r1(delta), lateral_mm=_r1(ey), need_height_mm=float(contact[2]), **kw)
 
 
 def _r1(v: float) -> float:
