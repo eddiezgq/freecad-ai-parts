@@ -77,13 +77,13 @@ def test_housing_op10_datums_and_points(housing):
 
 @pytest.fixture(scope="module")
 def housing_test_no_adopt():
-    return J.run(JOB, adopt=False, only="test")["runs"]["test"]
+    return J.run(JOB, adopt=False, only="test", use_conditions=False)["runs"]["test"]
 
 
 def test_housing_op10_assembles_on_real_plate_but_cannot_clamp(housing_test_no_adopt):
     """问渠写“压板压在底边法兰上”：工件倒放后法兰上面朝下，从上往下压不到。ADR-0215 起按规则找夹紧点：先改压朝上的面
     （F80、F73 只有 275 mm²，放不下两个压紧点），测试库没有能侧压的件，退到只拼定位——夹得住不通过，写明每一步卡在哪里。
-    ADR-0218 S6 起默认采用补件决策；这里关掉采用（adopt=False），断言原库自己的结果照旧"""
+    ADR-0218 S6 起默认采用补件决策、S7 起默认用工况数据；这里两样都关掉，断言原库自己的结果照旧"""
     r = housing_test_no_adopt
     assert r["assembly"]["status"] == "ok" and "norelem" in r["assembly"]["plate"]
     it = r["items"]
@@ -119,10 +119,16 @@ def test_real_library_assembles_with_adjustable_stops(housing):
     assert any("离零件底面 22 mm" in m for _, m in r["items"]["面向成组夹具的设计"]["findings"])
 
 
-def test_real_library_side_clamps_face_the_locators(housing):
+@pytest.fixture(scope="module")
+def housing_real_no_conditions():
+    return J.run(JOB, only="real", use_conditions=False)["runs"]["real"]
+
+
+def test_real_library_side_clamps_face_the_locators(housing_real_no_conditions):
     """ADR-0215：侧压点 C2.1、C2.2、C3.1 正对定位点 L2.1、L2.2、L3.1（沿推力方向在零件另一侧），同一高度、同一孔排线上；
-    夹得住不再不通过（夹紧力元件没给，F3 判不了），报告里写明是对工艺的修改建议"""
-    r = housing["runs"]["real"]
+    夹得住不再不通过（夹紧力元件没给，F3 判不了），报告里写明是对工艺的修改建议。
+    ADR-0218 S7 起默认用工况数据算出结论；这里关掉工况数据，断言没有数据时照旧判不了"""
+    r = housing_real_no_conditions
     cols = {c["target"]: c for c in r["assembly"]["columns"]}
     for c_, l_, k in (("C2.1", "L2.1", 0), ("C2.2", "L2.2", 0), ("C3.1", "L3.1", 1)):
         assert cols[c_]["press"] is not None and cols[c_].get("contact") is None

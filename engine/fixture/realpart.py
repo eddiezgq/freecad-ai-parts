@@ -79,6 +79,26 @@ class Job:
     slide_mm: float = 0.0
 
 
+@dataclass(frozen=True)
+class Cutting:
+    """这道工序的铣削载荷（ADR-0218 S7）：主切削力合力上限、刀径、径向力比、轴向力比；text 写算法和出处"""
+    fc_n: float
+    d_mm: float
+    radial_ratio: float
+    axial_ratio: float
+    text: str
+
+
+@dataclass(frozen=True)
+class Conditions:
+    """工况数据（ADR-0218 S7）：判不了的项用有出处的数、理论计算或示意值补上，结论照算；
+    illustrative 列出用了示意值的项和说明 ((可行性项, 说明), …)，结论旁边照写，补上真实数据重跑就成正式结论"""
+    cutting: Cutting | None = None
+    side_torque_nm: float | None = None              # 自研侧压器顶丝的拧紧力矩（族表 set_screw_push 的输入）
+    tip_mu: tuple[float, str] | None = None          # 顶丝端头摩擦系数与出处
+    illustrative: tuple[tuple, ...] = ()            # (项, 说明) 或 (项, 说明, "screw")：只在用了顶丝式侧压件时列
+
+
 @dataclass
 class Result:
     setup: str
@@ -98,6 +118,9 @@ class Result:
     adopted: DC.Option | None = None                                 # 采用的补件决策（ADR-0218 S6）：最终夹具按它
     located_only: A.Assembly | None = None                           # 采用前原库只拼了定位的那套（照实留着）
     bom_lines: list[dict] = field(default_factory=list)              # 最终夹具的元件清单，按来源分（ADR-0218 S6）
+    illustrative: list[tuple[str, str]] = field(default_factory=list)  # 用了示意值的项（ADR-0218 S7）
+    fill: bool = False                                               # 给了工况数据（ADR-0218 S7）：能下结论的都下
+    hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}
@@ -232,12 +255,18 @@ def _clip(boxes: Sequence[A.Box], axis: int, at: float, upper: bool) -> list[A.B
 
 def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, plates: Sequence[Mapping],
         stock: Mapping[str, int], comps: Mapping[str, Mapping], settings: P.Settings | None = None,
-        candidates: Mapping[str, Mapping] | None = None, solver: str = "bnb", adopt: bool = True) -> Result:
+        candidates: Mapping[str, Mapping] | None = None, solver: str = "bnb", adopt: bool = True,
+        cond: Conditions | None = None) -> Result:
     """一道工序的一次装夹：取点、转向、拼装、校核、可行性五项。settings 给了 F3、F8、F9 要的数（摩擦、载荷、材料）时一并算。
     candidates：库存以外可以补进来的元件（例如公开库全部元件）；夹紧拼不出时缺口反推（ADR-0218 S1）拿它们验证需求。
+    cond：工况数据（切削力、侧压器拧紧力矩等，ADR-0218 S7），给了就按最终夹具的位姿算 F3 的载荷工况。
     adopt：补件决策选出能拼上的那套时，采用它当最终夹具（ADR-0218 S6，默认）；False 时只报决策、最终夹具仍是原库那套"""
     settings = settings or P.Settings()
+    cond = cond or Conditions()
+    res_fill = cond != Conditions()
+    comps, candidates = _screw_forces(comps, cond), _screw_forces(candidates or {}, cond)
     res = Result(setup.get("id", ""))
+    res.fill = res_fill
     st = CheckResult("结构")
     res.checks["结构"] = st
     mfaces = geom.model_faces()
@@ -532,7 +561,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                 res.gap.design_why = f"各侧压点要的顶丝孔高度不同（{'、'.join(f'{h:g}' for h in sorted(hs))} mm），第一版只生成一种件"
             else:
                 rooms = [n.room_mm for n in res.gap.needs if n.room_mm is not None]
-                made = FM.side_clamp(hs.pop(), min(rooms) if rooms else None, plate)
+                made = FM.side_clamp(hs.pop(), min(rooms) if rooms else None, plate, cond.side_torque_nm, cond.tip_mu)
                 res.gap.design_why = made.why
                 if made.comp is not None:
                     v2 = G.diagnose(plates, base, res.assembly, pts, {made.comp["id"]: made.comp}, force_why)
@@ -577,11 +606,20 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         fixed = "（已采用补件决策，见“库里的件够不够拼”）" if res.adopted is not None else "（已按规则改，见下）"
         st.findings = [Finding(WARN, f.message + fixed) if f.status == FAIL and "夹紧部位" in f.message
                        else f for f in st.findings]
+    if cond.cutting is not None and res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
+        settings = replace(settings, cases=tuple(_milling_cases(cond.cutting, res.assembly, res.machined, by)))
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
                     settings.stiffness_spread, settings.rigid_workpiece,
                     safety=settings.safety_factor, friction_by_rule=settings.friction_by_rule)
     res.checks.update(rest)
+    presses = [c for c in res.assembly.columns if c.press is not None] if res.assembly.status == "ok" else []
+    used = any(c.parts[-1].elem.kind == "stop" for c in presses)              # 用了顶丝式侧压件
+    screw = bool(presses) and all(c.parts[-1].elem.kind == "stop" for c in presses)   # 全是顶丝式：力矩放大才等于夹紧力放大
+    capped = res.assembly.status == "ok" and any(p.elem.kind in A.WORK for c in res.assembly.columns for p in c.parts)
+    res.hints += _force_hint(rest.get("F3"), settings, cond, screw, capped)
+    if settings.cases:                                   # 示意值只在真算了 F3 时列
+        res.illustrative = [(k, w) for k, w, *t in cond.illustrative if not t or (t[0] == "screw" and used)]
     from engine.workholding.contacts import Contact
     face_of = {p.name: p.face for p in tpts}
     if res.assembly.status == "ok":                      # 拼好后按实际接触点（搜索可能在挪动范围内挪过）查落点
@@ -598,6 +636,70 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     if res.assembly.status == "ok":
         res.bom_lines = bom_lines(res.assembly.bom, prob.stock, made_now, {p["id"] for p in plates}, carries)
     return _report(res, settings)
+
+
+def _screw_forces(comps: Mapping[str, Mapping], cond: Conditions) -> dict[str, Mapping]:
+    """顶丝式侧推件（可调挡块的顶丝）没有标定夹紧力时，按族表 set_screw_push 的公式算（ADR-0218 S7 理论计算）：
+    拧紧力矩、端头摩擦系数取工况数据，螺纹摩擦 μG 取族表；算出的数记为“计算值”，写明公式。没给工况的照旧不算"""
+    if cond.side_torque_nm is None or cond.tip_mu is None:
+        return dict(comps)
+    out = {}
+    for k, c in comps.items():
+        p = c.get("params", {})
+        th = p.get("stop_screw_thread", {}).get("value") if isinstance(p.get("stop_screw_thread"), Mapping) else None
+        d = FM.thread_d(th) if th else None
+        if _kind(c) != "stop" or "clamping_force_n" in p or d not in FM.ISO261_COARSE:
+            out[k] = c
+            continue
+        f, text = FM.set_screw_push(cond.side_torque_nm, d, FM.ISO261_COARSE[d], FM.mu_thread(), cond.tip_mu[0])
+        q = dict(c)
+        q["params"] = {**p, "clamping_force_n": FM._computed(round(f, 1), text + f"；拧紧力矩 {cond.side_torque_nm:g} N·m、"
+                                                            f"端头摩擦系数 {cond.tip_mu[0]:g}（{cond.tip_mu[1]}）——工况数据，ADR-0218 S7")}
+        out[k] = q
+    return out
+
+
+def _force_hint(f3, settings: P.Settings, cond: Conditions, screw: bool, capped: bool = False) -> list[str]:
+    """夹不住时反算（ADR-0218 S7）：载荷全都参与放大（没有重力这种不放大的项）时，F3 的平衡条件对“夹紧力 × α、载荷 × s”
+    是齐次的，s* 与夹紧力成正比——夹紧力放大到 K / s* 倍正好满足。给人迭代用：加大拧紧力矩、换大一号或加夹紧点"""
+    if f3 is None or f3.status != FAIL or any(not ld.scaled for c in settings.cases for ld in c.loads) or capped:
+        return []                                   # 有不放大的载荷、或支承有承载上限（液压支撑）时不齐次，不反算
+    got = next((f.measured for f in f3.findings if f.status == FAIL and f.measured), None)
+    need = settings.required_safety
+    if settings.safety_factor is not None:                 # 与 F3 同口径：两样都给时取大的
+        from engine.workholding.clamp_factors import safety_factor
+        k = safety_factor(settings.safety_factor).value
+        need = k if need is None or (k is not None and k > need) else need
+    if not got or not need:
+        return []
+    a = need / got
+    out = f"反算：夹紧力要放大到 {a:.3g} 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）"
+    if cond.side_torque_nm is not None and screw:
+        out += (f"；顶丝式侧压件（自研侧压器、可调挡块的顶丝）推力与拧紧力矩成正比，力矩要从 {cond.side_torque_nm:g} 提到约 {cond.side_torque_nm * a:.3g} N·m"
+                "（还要核顶丝和螺纹能不能承受）")
+    out += "；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
+    return [out]
+
+
+def _milling_cases(c: Cutting, a: A.Assembly, made: Sequence[int], by: Mapping[str, Face]) -> list:
+    """铣削载荷工况（ADR-0218 S7）：刀心放在这次加工的每个朝上平面的四角和形心（转完、按拼装位姿放到底板坐标），
+    每个位置按 cutting.milling_cases 取 24 个方向 × 切向两向 × 轴向两向；平面外的特征（孔）不加"""
+    from engine.workholding.cutting import milling_cases
+    rot, tx, ty, tz = a.pose
+    out = []
+    for i in sorted(made):
+        f = by.get(f"F{i}")
+        if f is None or abs(f.normal[2] - 1.0) > EPS:
+            continue
+        xs, ys = [q[0] for q in f.outline], [q[1] for q in f.outline]
+        z = max(q[2] for q in f.outline)
+        spots = [(min(xs), min(ys)), (max(xs), min(ys)), (min(xs), max(ys)), (max(xs), max(ys)),
+                 (sum(xs) / len(xs), sum(ys) / len(ys))]
+        for k, (x, y) in enumerate(spots):
+            pc = A._pose_point((x, y, z), rot, (tx, ty, tz))
+            cases, _ = milling_cases(c.fc_n, pc, (0.0, 0.0, 1.0), c.d_mm, c.radial_ratio, c.axial_ratio, name=f"铣 F{i} 位置 {k + 1}")
+            out += cases
+    return out
 
 
 def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, margin: float, pitch: float | None = None,
@@ -838,7 +940,12 @@ def _report(res: Result, settings: P.Settings) -> Result:
         reach.append(Finding(PASS, f"这次要加工的面上方（外扩刀具半径）{len(res.keepout)} 个禁区里没有元件（拼装时就排除了）"))
     r4 = item("刀够得着不碰", ["F4"], reach)
     r4.findings = [f for f in r4.findings if not (f.status == UNKNOWN and "刀具扫掠区没查" in f.message and res.keepout)]
-    r4.findings.append(Finding(UNKNOWN, "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"))
+    if res.fill and built and res.keepout and not any(f.status in (FAIL, UNKNOWN) for f in reach):
+        # 禁区（加工面外扩刀具半径、往上整段）比刀路扫掠更大，元件都在禁区外就是刀够得着、不碰（ADR-0218 S7：结论照给）
+        r4.findings.append(Finding(WARN, "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞"
+                                         "还要接问渠CAM 复查（F6），现场试切再确认"))
+    else:
+        r4.findings.append(Finding(UNKNOWN, "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"))
     res.items["刀够得着不碰"] = r4
     res.items["变形可接受"] = item("变形可接受", ["F9 受力"], [] if "F9 受力" in c else
                                  [Finding(UNKNOWN, "F9 没算：缺材料、接触刚度或切削力")])
@@ -879,6 +986,11 @@ def _report(res: Result, settings: P.Settings) -> Result:
         res.items["库里的件够不够拼"].findings = [
             Finding(f.status, f.message + "（含要买、要做的件，见采用补件决策）") if f.status == PASS and "拼得出来" in f.message else f
             for f in res.items["库里的件够不够拼"].findings]
+    if res.hints and "夹得住" in res.items:
+        res.items["夹得住"].findings += [Finding(WARN, h) for h in res.hints]
+    for k, why in res.illustrative:                    # 用了示意值（ADR-0218 S7）：结论照给，旁边写明
+        if k in res.items:
+            res.items[k].findings.append(Finding(WARN, f"用了示意值：{why}（补上真实数据重跑，就是正式结论）"))
     for k in ITEMS:
         res.items[k].findings = list({(f.status, f.message): f for f in res.items[k].findings}.values())
     return res
@@ -929,4 +1041,4 @@ def verdict(res: Result) -> str:
     return worst([r.status for r in res.items.values()]) if res.items else UNKNOWN
 
 
-__all__ = ["ITEMS", "SOURCES", "WARN", "Geometry", "Job", "Result", "bom_lines", "candidate_points", "feature_faces", "pick", "run", "verdict"]
+__all__ = ["ITEMS", "SOURCES", "WARN", "Conditions", "Cutting", "Geometry", "Job", "Result", "bom_lines", "candidate_points", "feature_faces", "pick", "run", "verdict"]

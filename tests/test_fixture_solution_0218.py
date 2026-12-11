@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from engine.fixture import realpart as R
-from engine.result import FAIL, PASS, UNKNOWN, WARN
+from engine.result import FAIL, PASS, WARN
 from tools.fixture_m1 import run_job as J
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,7 +48,8 @@ def test_bom_lines_split_adapter_composite():
 
 def test_adopted_self_design_is_the_final_fixture(rec):
     """测试件那套（没有侧压件）：补件决策选自研，最终夹具就是用自研侧压器 3 件拼上的那套；
-    原库只拼了定位那套留在记录里；夹得住没有“不通过”了，但 F3 缺切削力和摩擦，判不了——不是通过"""
+    原库只拼了定位那套留在记录里；写的部位用不了、原库拼不出夹紧这两条不再挡结论。
+    S7 起有工况数据，F3 照算：夹得住的“不通过”只来自 F3（夹紧力不够），并给出反算"""
     r = rec["runs"]["test"]
     assert r["adopted"]["route"] == "自研" and r["adopted"]["new_pieces"] == 3
     a = r["assembly"]
@@ -59,9 +60,11 @@ def test_adopted_self_design_is_the_final_fixture(rec):
     lo = r["located_only"]
     assert lo["status"] == "ok" and sid not in lo["bom"] and sum(lo["bom"].values()) == 7
     hold = r["items"]["夹得住"]
-    assert hold["status"] == UNKNOWN and not any(s == FAIL for s, _ in hold["findings"])
+    fails = [m for s, m in hold["findings"] if s == FAIL]
+    assert fails and all(m.startswith("F3：") for m in fails)
+    assert any(s == WARN and m.startswith("反算：夹紧力要放大到") for s, m in hold["findings"])
     assert any(s == WARN and "按规则找的夹紧点都拼不出" in m and "已采用补件决策" in m for s, m in hold["findings"])
-    assert r["verdict"] == UNKNOWN
+    assert r["verdict"] == FAIL
     assert ("要做（自研设计件）", J._short(sid), 3) in src(r)
     assert sum(b["count"] for b in r["bom_lines"]) == sum(a["bom"].values())
     lib = r["items"]["库里的件够不够拼"]["findings"]
@@ -78,7 +81,8 @@ def test_adopted_catalog_with_adapter_lists_both(rec):
     assert sum(n for s, i, n in rows if s == "要做（自研设计件）" and i.startswith("scp-")) == 3
     assert sum(r["assembly"]["bom"].values()) == 11
     assert sum(1 for t in r["assembly"]["steps"] if "侧压器推压面推向零件" in t) == 3
-    assert r["items"]["夹得住"]["status"] == UNKNOWN
+    fails = [m for s, m in r["items"]["夹得住"]["findings"] if s == FAIL]
+    assert fails and all(m.startswith("F3：") for m in fails)
 
 
 def test_no_gap_means_no_adoption(rec):
