@@ -19,7 +19,8 @@ ANALYSES = [("kinematic", "运动学（给定驱动，反算驱动力）"), ("dy
 DRIVE_KINDS = [("none", "不驱动"), ("speed", "匀速 rpm（转动副）或 mm/s（移动副）"), ("function", "位移函数（° 或 mm，time 为时间 s）"),
                ("velocity", "速度函数（°/s 或 mm/s，积分成位移）"),
                ("acceleration", "加速度函数（°/s² 或 mm/s²，积分两次；初速度在“函数…”里填）"),
-               ("load", "负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）")]
+               ("load", "负载：力矩 N·m（转动副）或力 N（移动副），沿运动副轴、右手定则；填数或函数（可用 time 和测量量，如电机特性 20*(1 - speed_运动副/360)）"),
+               ("initial", "不驱动，给初速度 °/s（转动副）或 mm/s（移动副），对标 Adams 运动副初始条件")]
 
 
 def draft_from_step(path, doc, client=None, note=""):
@@ -116,6 +117,12 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
                 else:
                     loads.append({"id": lid, "type": "torque", "body": body, "frame": "body",
                                   "tx_n_m": cc[0], "ty_n_m": cc[1], "tz_n_m": cc[2]})
+            continue
+        if d["kind"] == "initial":                    # 只给初速度、自由运动（细则-0.7.6 第十三节 6：IFToMM 双四杆从初速度起摆）
+            j = joints.get(d["joint"])
+            if j is None or j["type"] not in ("revolute", "translational", "cylindrical"):
+                raise A.AssemblyError([f"运动副 {d['joint']} 不能给初速度（要转动、移动或圆柱副）"])
+            j["initial_speed"] = float(d["value"])
             continue
         j = joints.get(d["joint"])
         if j is None:

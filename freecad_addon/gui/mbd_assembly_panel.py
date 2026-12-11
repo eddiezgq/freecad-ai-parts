@@ -1210,7 +1210,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             if not val:
                 raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的驱动没填值")
             try:
-                num = float(val) if kind in ("speed", "load") else val
+                num = float(val) if kind in ("speed", "load", "initial") else val
             except ValueError as exc:
                 if kind != "load":                         # 负载可以写函数（0.7.3：电机特性等，对标 Adams SFORCE）
                     raise ValueError(f"运动副 {self.drives.item(i, 0).text()} 的值要是数字") from exc

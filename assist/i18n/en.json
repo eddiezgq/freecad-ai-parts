@@ -6351,5 +6351,7 @@
 "图：t = {} 时的三维画面（界面截图）": "Figure: 3-D view at t = {} (screen capture)",
 "最小模长": "Min magnitude",
 "模长均方根": "RMS magnitude",
-"力元（弹簧、衬套等）": "Force elements (springs, bushings, …)"
+"力元（弹簧、衬套等）": "Force elements (springs, bushings, …)",
+"不驱动，给初速度 °/s（转动副）或 mm/s（移动副），对标 Adams 运动副初始条件": "No drive, initial speed °/s (revolute) or mm/s (translational), like an Adams joint initial condition",
+"运动副 {} 不能给初速度（要转动、移动或圆柱副）": "Joint {} cannot take an initial speed (it must be revolute, translational or cylindrical)"
 }
