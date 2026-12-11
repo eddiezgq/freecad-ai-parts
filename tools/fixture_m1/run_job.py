@@ -54,6 +54,14 @@ def load(job_path: Path):
     return job, geom, setup, feats, rj
 
 
+NAMES = {"step": "取哪个工步的切削力", "kienzle": "单位切削力表的行", "d_mm": "刀径 mm", "teeth": "齿数",
+         "feed_per_rev_mm": "每转进给 mm", "ap_mm": "切深 mm", "ae_mm": "铣削宽度 mm", "kappa_deg": "主偏角 °",
+         "radial_ratio": "径向力比", "axial_ratio": "轴向力比", "safety_factor": "安全系数选档",
+         "friction_by_rule": "摩擦系数按手册表选", "side_clamp_torque_nm": "顶丝式侧压件拧紧力矩 N·m",
+         "tip_mu": "顶丝端头摩擦系数（表的行）", "tightening_torque_nm": "目录侧压器拧紧力矩 N·m",
+         "thread_friction": "螺纹摩擦系数"}
+
+
 def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
     """作业文件的工况数据（ADR-0218 S7）→ 设置和工况。数从出处表里读（Kienzle 表、吴拓手册摩擦表、族表），
     作业里只写选哪一行；示意值写明，结论旁边照列。没有 conditions 时返回空的（判不了照旧）"""
@@ -77,8 +85,8 @@ def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
         text = (f"Kienzle（{row['key']}：kc1.1 {row['kc11_MPa']} MPa、mc {row['mc']}）：fz {fz:g}、ap {v(m, 'ap_mm'):g}、ae {v(m, 'ae_mm'):g}、"
                 f"κ {v(m, 'kappa_deg'):g}°，每齿 {tooth:.0f} N × 同时切削 {n} 齿 = {tooth * n:.0f} N")
         cut = R.Cutting(tooth * n, v(m, "d_mm"), v(m, "radial_ratio"), v(m, "axial_ratio"), text)
-        for k, name in (("kappa_deg", "主偏角"), ("radial_ratio", "径向力比"), ("axial_ratio", "轴向力比"), ("ae_mm", "铣削宽度")):
-            tag("夹得住", name, m[k])
+        for k, d in m.items():                          # 凡标了示意值的都列（ADR-0218 S7）
+            tag("夹得住", NAMES.get(k, k), d)
     st = P.Settings(safety_factor=v(c, "safety_factor") if "safety_factor" in c else None,
                     friction_by_rule=bool(c.get("friction_by_rule", {}).get("value")),
                     tightening_torque_nm=dict(v(c, "tightening_torque_nm")) if "tightening_torque_nm" in c else {})
@@ -87,11 +95,12 @@ def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
     tip = None
     if "tip_mu" in c:
         rows = {e["id"]: e for e in json.loads((ROOT / "schema/rules/clamp-friction.json").read_text(encoding="utf-8"))["entries"]}
-        tip = (rows[v(c, "tip_mu")]["mu_low"], c["tip_mu"]["source"])
+        tip = (rows[v(c, "tip_mu")]["mu_high"], c["tip_mu"]["source"])     # 端头摩擦进推力公式分母：取上端，推力算小（偏安全）
+        tag("夹得住", NAMES["tip_mu"], c["tip_mu"], "screw")
     torque = None
     if "side_clamp_torque_nm" in c:
         torque = float(v(c, "side_clamp_torque_nm"))
-        tag("夹得住", "顶丝式侧压件拧紧力矩 N·m", c["side_clamp_torque_nm"], "screw")
+        tag("夹得住", NAMES["side_clamp_torque_nm"], c["side_clamp_torque_nm"], "screw")
     return st, R.Conditions(cut, torque, tip, tuple(dict.fromkeys(ill)))
 
 
@@ -199,19 +208,13 @@ def solution_md(rec: dict) -> str:
            f"零件模型指纹 `{rec['step_sha256']}`。本文件由 `tools/fixture_m1/run_job.py` 从记录生成，不手改。", ""]
     c = rec.get("conditions")
     if c:
-        names = {"step": "取哪个工步的切削力", "kienzle": "单位切削力表的行", "d_mm": "刀径 mm", "teeth": "齿数",
-                 "feed_per_rev_mm": "每转进给 mm", "ap_mm": "切深 mm", "ae_mm": "铣削宽度 mm", "kappa_deg": "主偏角 °",
-                 "radial_ratio": "径向力比", "axial_ratio": "轴向力比", "safety_factor": "安全系数选档",
-                 "friction_by_rule": "摩擦系数按手册表选", "side_clamp_torque_nm": "顶丝式侧压件拧紧力矩 N·m",
-                 "tip_mu": "顶丝端头摩擦系数（表的行）", "tightening_torque_nm": "目录侧压器拧紧力矩 N·m",
-                 "thread_friction": "螺纹摩擦系数"}
         rows = [(k, d) for k, d in c.items() if isinstance(d, dict) and "tier" in d]
         rows += [(k, d) for k, d in c.get("cutting", {}).items()]
         out += ["### 要人确认、现场标定的数", "", c.get("note", ""), "", "| 哪一种 | 数 | 取值 | 理由或出处 |", "|---|---|---|---|"]
         order = ("示意值", "工艺选定", "理论计算")
         for k, d in sorted((x for x in rows if x[1]["tier"] in order), key=lambda x: order.index(x[1]["tier"])):
             val = json.dumps(d["value"], ensure_ascii=False) if not isinstance(d["value"], str) else d["value"]
-            out.append(f"| {d['tier']} | {names.get(k, k)} | {val.replace('|', '/')} | {d['source']} |")
+            out.append(f"| {d['tier']} | {NAMES.get(k, k)} | {val.replace('|', '/')} | {d['source']} |")
         out.append("")
     for key, r in rec["runs"].items():
         out += [f"## {key}", "", r["library"], "", f"**结论：{WORD.get(r['verdict'], r['verdict'])}**", ""]

@@ -81,7 +81,8 @@ def test_adopted_catalog_with_adapter_lists_both(rec):
     assert sum(n for s, i, n in rows if s == "要做（自研设计件）" and i.startswith("scp-")) == 3
     assert sum(r["assembly"]["bom"].values()) == 11
     assert sum(1 for t in r["assembly"]["steps"] if "侧压器推压面推向零件" in t) == 3
-    assert all(m.startswith("F3：") for s, m in r["items"]["夹得住"]["findings"] if s == FAIL)
+    fails = [m for s, m in r["items"]["夹得住"]["findings"] if s == FAIL]
+    assert fails and all(m.startswith("F3：") for m in fails)
 
 
 def test_no_gap_means_no_adoption(rec):

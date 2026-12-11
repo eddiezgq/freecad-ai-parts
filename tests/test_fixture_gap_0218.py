@@ -109,7 +109,7 @@ def test_no_spurious_unknown_when_supplied():
     assert any("夹紧力没算，F3 判不了，拼得上不等于夹得住" in m for _, m in lib)
     lib = REC["runs"]["test"]["items"]["库里的件够不够拼"]["findings"]
     assert not any("都没有能侧压的元件" in m for _, m in lib)
-    assert any("夹紧力 9578 N（拧紧力矩 20 N·m）" in m for _, m in lib)
+    assert any("夹紧力 8741 N（拧紧力矩 20 N·m）" in m for _, m in lib)
 
 
 def test_plate_bound_numbers():

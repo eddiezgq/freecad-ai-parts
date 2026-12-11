@@ -37,9 +37,12 @@ def test_cutting_force_hand_calculation():
     assert (cond.cutting.radial_ratio, cond.cutting.axial_ratio) == (0.5, 0.5)
     assert st.friction_by_rule and st.safety_factor["K2"] == {"row": "face_mill_fc", "material": "cast_iron"}
     assert st.self_lock_friction["thread"]["mu"] == FM.mu_thread()
-    assert cond.tip_mu[0] == 0.2 and cond.side_torque_nm == 20
+    assert cond.tip_mu[0] == 0.25 and cond.side_torque_nm == 20
     names = [w for _, w, *_ in cond.illustrative]
-    assert any(w.startswith("主偏角 45") for w in names) and any(w.startswith("径向力比 0.5") for w in names)
+    assert any(w.startswith("主偏角 ° 45") for w in names) and any(w.startswith("径向力比 0.5") for w in names)
+    job = json.loads(JOB.read_text(encoding="utf-8"))["conditions"]      # 作业里凡标了示意值的都列出
+    flat = [*job["cutting"].values(), *(d for d in job.values() if isinstance(d, dict) and "tier" in d)]
+    assert sum(d["tier"] == "示意值" for d in flat) == len(cond.illustrative)
     assert not any("kc1.1" in w or "f 1.8" in w for w in names)          # 有出处的数不算示意值
 
 
@@ -105,3 +108,43 @@ def test_solution_book_lists_what_people_confirm(rec):
     assert "### 要人确认、现场标定的数" in head
     assert "| 示意值 | 径向力比" in head and "| 工艺选定 | 安全系数选档" in head and "| 理论计算 | 铣削宽度" in head
     assert "| 出处 |" not in head
+
+
+def test_milling_cases_tool_centres_follow_the_pose():
+    """刀心放在加工面四角和形心，按拼装位姿（转 90°、平移）换到底板坐标"""
+    from types import SimpleNamespace
+
+    f = R.Face.make("F7", (0.0, 0.0, 10.0), (0, 0, 1), [(0.0, 0.0, 10.0), (40.0, 0.0, 10.0), (40.0, 20.0, 10.0), (0.0, 20.0, 10.0)])
+    a = SimpleNamespace(pose=(90, 100.0, 50.0, 5.0))
+    cases = R._milling_cases(R.Cutting(1000.0, 20.0, 0.5, 0.5, ""), a, [7], {"F7": f})
+    assert len(cases) == 5 * 96
+    # 零件里的 (40, 0, 10) 转 90° 是 (0, 40, 10)，加平移 (100, 50, 5) → (100, 90, 15)；刀心在 (100, 90, 15) 时切削点离它 D/2
+    pts = {tuple(round(v, 6) for v in c.loads[0].point) for c in cases if c.name.startswith("铣 F7 位置 2 ")}
+    assert all(math.isclose(math.dist(q, (100.0, 90.0, 15.0)), 10.0, abs_tol=1e-5) for q in pts)
+    assert R._milling_cases(R.Cutting(1000.0, 20.0, 0.5, 0.5, ""), a, [8], {"F7": f}) == []
+
+
+def test_force_hint_preconditions():
+    """反算只在齐次时给：有不放大的载荷、或有承载上限的支承（液压支撑）不给；力矩一句只在全是顶丝式时说；
+    要求的倍数与 F3 同口径（安全系数和 required_safety 取大）"""
+    from dataclasses import replace
+
+    from engine.fixture import plan as P
+    from engine.result import CheckResult, Finding
+    f3 = CheckResult("F3")
+    f3.findings.append(Finding(FAIL, "夹不住", measured=0.5))
+    st = P.Settings(required_safety=2.0, cases=(LoadCase("c", (Load("F", (1.0, 0, 0), (0, 0, 0)),)),))
+    cond = R.Conditions(side_torque_nm=20.0)
+    h = R._force_hint(f3, st, cond, screw=True)
+    assert h and "放大到 4 倍" in h[0] and "提到约 80 N·m" in h[0]
+    assert "N·m" not in R._force_hint(f3, st, cond, screw=False)[0]
+    assert R._force_hint(f3, st, cond, screw=True, capped=True) == []
+    grav = replace(st, cases=(LoadCase("c", (Load("G", (0, 0, -1.0), (0, 0, 0), False),)),))
+    assert R._force_hint(f3, grav, cond, screw=True) == []
+    ok = CheckResult("F3")
+    ok.findings.append(Finding(UNKNOWN, "判不了"))
+    assert R._force_hint(ok, st, cond, screw=True) == []
+    big = replace(st, required_safety=10.0, safety_factor={"K0": "base", "K1": "rough",
+                  "K2": {"row": "face_mill_fc", "material": "cast_iron"}, "K3": "interrupted", "K4": "manual",
+                  "K5": "handle_convenient", "K6": "contact_definite"})
+    assert "放大到 20 倍" in R._force_hint(f3, big, cond, screw=False)[0]

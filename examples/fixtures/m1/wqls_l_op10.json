@@ -174,8 +174,8 @@
   },
   "tip_mu": {
    "value": "blank_spherical_support",
-   "tier": "出处",
-   "source": "吴拓手册第 78 页：工件为毛坯表面（铸件），取该行下端"
+   "tier": "工艺选定",
+   "source": "吴拓手册第 78 页“工件为毛坯表面（铸件）”那一行，取上端 0.25（端头摩擦进顶丝推力公式的分母，取大推力算小，偏安全）"
   },
   "tightening_torque_nm": {
    "value": {

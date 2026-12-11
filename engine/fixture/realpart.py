@@ -613,9 +613,13 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     settings.stiffness_spread, settings.rigid_workpiece,
                     safety=settings.safety_factor, friction_by_rule=settings.friction_by_rule)
     res.checks.update(rest)
-    screw = res.assembly.status == "ok" and any(c.press is not None and c.parts[-1].elem.kind == "stop" for c in res.assembly.columns)
-    res.hints += _force_hint(rest.get("F3"), settings, cond, screw)
-    res.illustrative = [(k, w) for k, w, *t in cond.illustrative if not t or (t[0] == "screw" and screw)]
+    presses = [c for c in res.assembly.columns if c.press is not None] if res.assembly.status == "ok" else []
+    used = any(c.parts[-1].elem.kind == "stop" for c in presses)              # 用了顶丝式侧压件
+    screw = bool(presses) and all(c.parts[-1].elem.kind == "stop" for c in presses)   # 全是顶丝式：力矩放大才等于夹紧力放大
+    capped = res.assembly.status == "ok" and any(p.elem.kind in A.WORK for c in res.assembly.columns for p in c.parts)
+    res.hints += _force_hint(rest.get("F3"), settings, cond, screw, capped)
+    if settings.cases:                                   # 示意值只在真算了 F3 时列
+        res.illustrative = [(k, w) for k, w, *t in cond.illustrative if not t or (t[0] == "screw" and used)]
     from engine.workholding.contacts import Contact
     face_of = {p.name: p.face for p in tpts}
     if res.assembly.status == "ok":                      # 拼好后按实际接触点（搜索可能在挪动范围内挪过）查落点
@@ -655,16 +659,17 @@ def _screw_forces(comps: Mapping[str, Mapping], cond: Conditions) -> dict[str, M
     return out
 
 
-def _force_hint(f3, settings: P.Settings, cond: Conditions, screw: bool) -> list[str]:
+def _force_hint(f3, settings: P.Settings, cond: Conditions, screw: bool, capped: bool = False) -> list[str]:
     """夹不住时反算（ADR-0218 S7）：载荷全都参与放大（没有重力这种不放大的项）时，F3 的平衡条件对“夹紧力 × α、载荷 × s”
     是齐次的，s* 与夹紧力成正比——夹紧力放大到 K / s* 倍正好满足。给人迭代用：加大拧紧力矩、换大一号或加夹紧点"""
-    if f3 is None or f3.status != FAIL or any(not ld.scaled for c in settings.cases for ld in c.loads):
-        return []
+    if f3 is None or f3.status != FAIL or any(not ld.scaled for c in settings.cases for ld in c.loads) or capped:
+        return []                                   # 有不放大的载荷、或支承有承载上限（液压支撑）时不齐次，不反算
     got = next((f.measured for f in f3.findings if f.status == FAIL and f.measured), None)
     need = settings.required_safety
-    if settings.safety_factor is not None:
+    if settings.safety_factor is not None:                 # 与 F3 同口径：两样都给时取大的
         from engine.workholding.clamp_factors import safety_factor
-        need = safety_factor(settings.safety_factor).value
+        k = safety_factor(settings.safety_factor).value
+        need = k if need is None or (k is not None and k > need) else need
     if not got or not need:
         return []
     a = need / got
