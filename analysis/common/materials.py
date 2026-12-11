@@ -43,14 +43,21 @@ class job_materials:
     写明出处和取法，只在这个 with 里可用、不进材料库。id 不许与材料库重名"""
 
     def __init__(self, mats: dict[str, dict]):
+        import math
         for k, m in mats.items():
             if k in _table():
                 raise ValueError(f"作业材料 {k} 与材料库重名")
             if not m.get("source"):
                 raise ValueError(f"作业材料 {k} 没写出处和取法")
+            for f in ("elastic_modulus_mpa", "poisson_ratio", "density_kg_m3"):
+                v = m.get(f)
+                if not (isinstance(v, (int, float)) and math.isfinite(v) and v > 0):
+                    raise ValueError(f"作业材料 {k} 的 {f} 要为正的有限数")
         self.mats = mats
 
     def __enter__(self):
+        if dup := [k for k in self.mats if k in _EXTRA]:
+            raise ValueError(f"作业材料 {dup} 已经在用（不许嵌套同名）")
         _EXTRA.update(self.mats)
         return self
 

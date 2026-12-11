@@ -146,11 +146,23 @@ def run(job_path: Path, adopt: bool = True, only: str | None = None, use_conditi
         res = R.run(geom, setup, feats, rj, plates, stock, comps, settings=st, candidates=cands, adopt=adopt, cond=cond)
         out["runs"][key] = to_dict(res, lib["text"])
         if use_conditions:
-            deform(out["runs"][key], job_path, key, geom.step_sha256)
+            deform(out["runs"][key], job_path, key, geom.step_sha256, f9_input(job_path, key, job, geom, feats, cond, res))
     return out
 
 
-def deform(r: dict, job_path: Path, key: str, sha: str) -> None:
+def f9_input(job_path: Path, key: str, job, geom, feats, cond, res) -> str | None:
+    """有结果文件时重算这次的有限元输入指纹（不跑求解器），给 deform 比对"""
+    if not job_path.with_name(job_path.stem + f"_f9_{key}.json").exists():
+        return None
+    from tools.fixture_m1 import f9_job as F
+    try:
+        st_, mach, mu, cl, _ = F.study(job, geom, feats, cond, res, Path("part.step"), 1.0)
+    except (ValueError, KeyError, StopIteration) as e:
+        return f"算不出：{e}"
+    return F.fingerprint(st_, mach, mu, cl, job)
+
+
+def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -> None:
     """有限元变形结果（ADR-0218 S8，`f9_job.py` 写的 <作业名>_f9_<库>.json）填进“变形可接受”：零件指纹要对得上、
     算的是同一套夹具（支承、夹紧点名一致）；对不上照旧判不了并写明"""
     f = job_path.with_name(job_path.stem + f"_f9_{key}.json")
@@ -161,8 +173,10 @@ def deform(r: dict, job_path: Path, key: str, sha: str) -> None:
     a = r.get("assembly") or {}
     names = sorted(n for n, _, _ in a.get("contacts", []))
     clamps = sorted(c["target"] for c in a.get("columns", []) if c.get("press"))
-    if d["step_sha256"] != sha or sorted(d["info"]["supports"]) != names or d["info"]["clamps"] != clamps:
-        it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件或夹具对不上（重跑 f9_job.py）"])
+    if (d.get("step_sha256") != sha or sorted(d.get("info", {}).get("supports", [])) != names
+            or d.get("info", {}).get("clamps") != clamps or d.get("input_sha256") != fp
+            or ("error" not in d and "result" not in d)):
+        it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件、夹具或输入数据对不上（重跑 f9_job.py）"])
         return
     if "error" in d:
         it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（模型自查不过的面见 ADR-0164 第 13 节，"
@@ -171,7 +185,7 @@ def deform(r: dict, job_path: Path, key: str, sha: str) -> None:
         return
     fs = [[x["status"], f"有限元（{m['name']}，网格 {'、'.join(f'{h:g}' for h in d['mesh_sizes_mm'])} mm）：{x['message']}"]
           for m in d["result"]["machined"] for x in m["findings"]]
-    fs.append([WARN, f"有限元的输入：最不利切削工况“{d['info']['worst_case']}”按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"
+    fs.append([WARN, f"有限元的输入：F3 最不利的单一切削工况“{d['info']['worst_case']}”（不保证是让刀最大的）按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"
                      "接触直径、密度用了示意值，弹性模量取 EN 1561 区间下端（见方案书开头的表）；" + d["note"]])
     it["findings"] = fs
     it["status"] = worst_status([x[0] for x in fs])

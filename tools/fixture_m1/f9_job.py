@@ -53,27 +53,34 @@ def frames(geom: R.Geometry, res: R.Result):
 
 
 def face_of(geom: R.Geometry, p, outward) -> tuple[int, tuple]:
-    """点所在的平面（法向与 outward 同向、点在面内或离面边不到 1 mm），返回 (面序号, 面内最近的点)"""
+    """点所在的平面（法向与 outward 同向、点离平面不到 0.5 mm、在面内或离面边不到 1 mm），返回 (面序号, 面内的点)；
+    几个面都合适时取离平面最近的"""
     best = None
     for f in geom.faces:
         if f["surface"] != "plane" or "outline" not in f:
             continue
         n = f["normal"]
-        if sum(n[k] * outward[k] for k in range(3)) < 0.999:
+        if sum(n[k] * outward[k] for k in range(3)) < 1.0 - 1e-6:
             continue
-        if abs(sum((p[k] - f["point"][k]) * n[k] for k in range(3))) > 0.5:
+        gap = abs(sum((p[k] - f["point"][k]) * n[k] for k in range(3)))
+        if gap > 0.5:
             continue
         face = R.to_face(f)
         if R._inside_face(face, p):
-            return f["index"], tuple(p)
-        cands = R.candidate_points(face, 1.0)
-        if cands:
+            cand = (gap, f["index"], tuple(p))
+        else:
+            cands = R.candidate_points(face, 1.0)
+            if not cands:
+                continue
             q = min((R.to_3d(face, c) for c in cands), key=lambda q: math.dist(q, p))
-            if math.dist(q, p) <= 1.0 and (best is None or math.dist(q, p) < best[2]):
-                best = (f["index"], q, math.dist(q, p))
+            if math.dist(q, p) > 1.0:
+                continue
+            cand = (math.dist(q, p), f["index"], q)
+        if best is None or cand[0] < best[0]:
+            best = cand
     if best is None:
         raise ValueError(f"点 {tuple(round(x, 2) for x in p)} 不在任何朝 {outward} 的平面上")
-    return best[0], best[1]
+    return best[1], best[2]
 
 
 def snap(geom: R.Geometry, idx: int, p, margin: float = 3.0):
@@ -113,13 +120,17 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
         sup.append({"type": "point_spring", "body": "b", "faces": [idx + 1], "name": fea_name(n), "point_mm": list(at), "direction": list(dn),
                     "radius_mm": dc / 2, "normal_stiffness_n_per_mm": kn, "tangential_stiffness_n_per_mm": kt})
         names.append(n)
-    loads, clamps = [], set()
+    f3 = res.checks.get("F3")
+    if f3 is None or getattr(f3, "worst_case", None) is None:
+        raise ValueError("F3 没算（缺工况数据或夹紧力），没有最不利切削工况，算不了变形")
+    loads, clamps, forces = [], set(), {}
     for c in res.assembly.columns:
         if c.press is None:
             continue
-        f = c.parts[-1].elem.force
+        f, src = f3.clamp_forces.get((c.target, tuple(c.cell)), (None, None))      # 与 F3 同一个数（表优先、工况核过）
         if f is None:
-            raise ValueError(f"{c.target} 的夹紧力没有，算不了变形")
+            raise ValueError(f"{c.target} 的夹紧力 F3 也没有，算不了变形")
+        forces[c.target] = [f, src]
         p, dn = point(c.press), direction(c.press_dir)
         idx, at = face_of(geom, p, tuple(-x for x in dn))
         loads.append({"type": "patch_force", "body": "b", "faces": [idx + 1], "name": fea_name(c.target), "point_mm": list(at),
@@ -127,8 +138,7 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
         clamps.add(c.target)
     fea_clamps = {fea_name(n) for n in clamps}
     # 切削：F3 最不利的那个工况（粗铣），按工步 2 的主切削力缩放（同一位置、同一方向；切削力与 fz^(1−mc)·ap 成正比由 Kienzle 算）
-    f3 = res.checks["F3"]
-    worst = next(f.message.split("“", 1)[1].split("”", 1)[0] for f in f3.findings if "工况“" in f.message)
+    worst = f3.worst_case
     case = next(c for c in res.cases if c.name == worst)
     ld = case.loads[0]
     c2 = cut_w2(job, cond)
@@ -139,14 +149,25 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
     target = got[0]
     at = snap(geom, target, point(ld.point))
     loads.append({"type": "patch_force", "body": "b", "faces": [target + 1], "name": "Fc", "point_mm": list(at),
-                  "radius_mm": 3.0, "vector_n": [x * scale for x in direction(ld.force)]})
+                  "radius_mm": float(v("cut_patch_radius_mm")), "vector_n": [x * scale for x in direction(ld.force)]})
     st = {"format": "fea-study/1", "name": "机壳下件工序 10 装夹变形", "bodies": [{"id": "b", "step_path": str(step), "material": MAT}],
           "supports": sup, "loads": loads, "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": size}, "time_limit_s": 6000}
     machined = [{"name": f"底面 A（面 {target}）", "faces": [target + 1], "normal": list(geom.faces[target]["normal"]),
                  "tol_mm": float(v("tol_mm"))}]
-    info = {"worst_case": worst, "cut_w1_n": cond.cutting.fc_n, "cut_w2_n": c2.fc_n, "cut_w2_text": c2.text,
+    info = {"worst_case": worst, "clamp_forces": forces, "cut_w1_n": cond.cutting.fc_n, "cut_w2_n": c2.fc_n, "cut_w2_text": c2.text,
             "contact_stiffness_n_per_mm": [kn, kt], "supports": names, "clamps": sorted(clamps)}
     return st, machined, {fea_name(n): float(v("friction")) for n in names}, fea_clamps, info
+
+
+def fingerprint(st: dict, machined: list, mu: dict, clamps: set, job: dict) -> str:
+    """输入指纹：算例（不含 STEP 路径）、加工面、摩擦、夹紧点、作业的变形数据。记录接回时重算比对，
+    夹紧力、点的位置、材料、网格、公差改了都对不上（ADR-0218 S8）"""
+    s2 = json.loads(json.dumps(st))
+    for b in s2["bodies"]:
+        b.pop("step_path", None)
+    s2["mesh"].pop("size_mm", None)
+    key = {"study": s2, "machined": machined, "mu": mu, "clamps": sorted(clamps), "deform": job["conditions"]["deform"]}
+    return hashlib.sha256(json.dumps(key, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def cut_w2(job: dict, cond: R.Conditions) -> R.Cutting:
@@ -164,10 +185,10 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str) -> d
     dd = job["conditions"]["deform"]
     mat = {MAT: {"id": MAT, "name": "HT250（作业给的弹性常数）", "elastic_modulus_mpa": float(dd["elastic_modulus_mpa"]["value"]),
                  "poisson_ratio": float(dd["poisson_ratio"]["value"]), "density_kg_m3": float(dd["density_kg_m3"]["value"]),
-                 "source": dd["elastic_modulus_mpa"]["source"]}}
+                 "source": "；".join(f"{k}：{dd[k]['source']}" for k in ("elastic_modulus_mpa", "poisson_ratio", "density_kg_m3"))}}
     st, machined, mu, clamps, info = study(job, geom, feats, cond, res, step, sizes[0])
     out = {"format": "fixture-f9/1", "job": str(job_path.relative_to(ROOT)), "library": key, "step_sha256": sha,
-           "mesh_sizes_mm": sizes, "info": info,
+           "input_sha256": fingerprint(st, machined, mu, clamps, job), "mesh_sizes_mm": sizes, "info": info,
            "note": "定位误差按 0 计：平面度是形状公差，与定位误差无关（ADR-0218 S8）"}
     with materials.job_materials(mat):
         try:
@@ -175,7 +196,7 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str) -> d
                                         locating_mm={m["name"]: 0.0 for m in machined},
                                         mesh_sizes=sizes if len(sizes) > 1 else None)
         except Exception as e:                       # 网格划不出（零件模型有自相交、重叠的面）等：照实记下，交给人修模型
-            if "mesh" not in str(e).lower():
+            if not any(w in str(e) for w in ("3D mesh failed", "Invalid boundary mesh", "overlapping facets")):
                 raise
             out["error"] = f"有限元网格划不出（{e}）：{diagnose(step)}"
     return out
