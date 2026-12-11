@@ -3545,13 +3545,13 @@
  },
  {
   "id": "CAM-398",
-  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_not_released_yet",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_release_later_batch",
   "category": "must",
   "title": {
-   "zh": "外轮廓磨损模式刀补：西门子、海德汉、NUM、发格写法没核对，不出",
-   "en": "Contour wear-mode compensation: Siemens, HEIDENHAIN, NUM and Fagor syntax not checked, not released"
+   "zh": "外轮廓磨损模式刀补：西门子、NUM、发格 G41 不带 D，海德汉 TOOL CALL DR 抵名义半径、RL / R0；出程序，回读一致",
+   "en": "Contour wear-mode compensation: Siemens, NUM and Fagor G41 without D, HEIDENHAIN TOOL CALL DR cancels the nominal radius with RL / R0; released, read-back matches"
   },
-  "source": "ADR-0223 第 6 条 / ADR-0223 item 6"
+  "source": "ADR-0224；SINUMERIK 6FC5398-1BP40-3BA1 §10.1、TNC 640 340590-11 第 139–140 页、NUM M00018EN-03 §5.11.3、发格 REF 2508 §13.1 / ADR-0224; manuals as cited"
  },
  {
   "id": "CAM-399",
@@ -3562,6 +3562,16 @@
    "en": "Cutter-compensation rules: starting on an arc, Z-only move, tool change, comp left on at the end and missing D are errors"
   },
   "source": "ADR-0223 第 4 条 / ADR-0223 item 4"
+ },
+ {
+  "id": "CAM-400",
+  "test": "tests/test_cam_wear_comp_0223.py::test_heidenhain_readback_refuses_bad_comp",
+  "category": "must",
+  "title": {
+   "zh": "海德汉回读：RL 前没 DR、RL 直接换 RR、补偿中换刀、圆弧上开补偿都拒收",
+   "en": "HEIDENHAIN read-back: RL without DR, RL straight to RR, tool change under compensation and compensation on an arc are refused"
+  },
+  "source": "TNC 640 340590-11 第 139–140 页；ADR-0224 / TNC 640 340590-11 pp. 139–140; ADR-0224"
  }
  ]
 }
