@@ -921,6 +921,16 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "8.3": row_8_3, "9.1": row_9_1}
 
 
+def _close_leftovers(mw) -> None:
+    """上一行留下的曲线窗口（非模态）会挡住下一行的截图（服务器 run 48859205474：9.1 剖切图被 7.9 的温度曲线盖住）"""
+    from PySide import QtWidgets
+
+    for w in QtWidgets.QApplication.topLevelWidgets():
+        if w is not mw and isinstance(w, QtWidgets.QDialog) and w.isVisible():
+            w.close()
+    pump(0.3)
+
+
 def main() -> int:
     import FreeCAD
     import FreeCADGui
@@ -965,6 +975,7 @@ def main() -> int:
                                                     ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         for name in list(FreeCAD.listDocuments()):
             FreeCAD.closeDocument(name)
+        _close_leftovers(mw)
     bad = [r["row"] for r in rows if r["verdict"] != "pass"]
     print("没过：" + "、".join(bad) if bad else "九行全过", flush=True)
     return 1 if bad else 0
