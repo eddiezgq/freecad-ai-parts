@@ -3522,6 +3522,46 @@
     "en": "Okuma lathe: program compare recognises the Okuma lathe form"
    },
    "source": "ADR-0216 第 6 条 / ADR-0216 item 6"
-  }
+  },
+ {
+  "id": "CAM-396",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_writes_g41_g40_on_lead_moves",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：切入段 G41 D、切出段 G40，刀心路径与电脑补偿相同",
+   "en": "Contour wear-mode compensation: G41 D on the lead-in, G40 on the lead-out; tool-centre path identical to computer compensation"
+  },
+  "source": "ADR-0223 第 2、3 条 / ADR-0223 items 2, 3"
+ },
+ {
+  "id": "CAM-397",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_release_first_batch",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：FANUC、华中、哈斯、凯恩帝、马扎克、三菱、新代、大隈出程序，回读一致",
+   "en": "Contour wear-mode compensation: FANUC, HNC, Haas, KND, Mazak, Mitsubishi, Syntec and Okuma programs released; read-back matches"
+  },
+  "source": "ADR-0223 第 5、6 条 / ADR-0223 items 5, 6"
+ },
+ {
+  "id": "CAM-398",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_not_released_yet",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：西门子、海德汉、NUM、发格写法没核对，不出",
+   "en": "Contour wear-mode compensation: Siemens, HEIDENHAIN, NUM and Fagor syntax not checked, not released"
+  },
+  "source": "ADR-0223 第 6 条 / ADR-0223 item 6"
+ },
+ {
+  "id": "CAM-399",
+  "test": "tests/test_cam_wear_comp_0223.py::test_comp_rules",
+  "category": "must",
+  "title": {
+   "zh": "刀具半径补偿规则：圆弧上开补偿、补偿中只走 Z、换刀、结束没关、没写 D 号都报错误",
+   "en": "Cutter-compensation rules: starting on an arc, Z-only move, tool change, comp left on at the end and missing D are errors"
+  },
+  "source": "ADR-0223 第 4 条 / ADR-0223 item 4"
+ }
  ]
 }
