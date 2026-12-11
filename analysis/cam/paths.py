@@ -867,9 +867,23 @@ def helix_entry(cx, cy, rh, z_top, z_bot, f, f_flat):
 POCKET_STEP_MAX = 0.70   # 环切行距上限（倍刀径）：相邻两环直角顶点间对角线中点离两边刀心 s·√2/2，要不大于 R → s ≤ 0.707D
 
 
-def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge, safe=5.0, entry="ramp"):
+def _pocket_layer(rings, z1, f, comp):
+    """一层的环（由里往外）；comp="wear"（ADR-0228）：从里一圈（或下刀点）直线走到贴壁一圈起点那一段开 G41（型腔里逆时针 = 顺铣，
+    刀在走向左侧），贴壁一圈走完再直线回到开补偿前那一点、这一段 G40。只多这一段回程，别的点不变"""
+    mv = []
+    for i, ring in enumerate(rings):
+        pts = [*ring, ring[0]] if len(ring) > 2 else ring
+        seg = [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in pts]
+        if comp == "wear" and i == len(rings) - 1:
+            seg[0]["comp"] = "left"
+        mv += seg
+    return mv
+
+
+def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge, safe=5.0, entry="ramp", comp=None):
     """矩形型腔（圆角 corner_r）：刀心可走的区域是向内偏一个刀具半径的矩形；每层从中心斜线下刀，由里往外一圈圈铣，
-    最外一圈贴着型腔壁。刀具半径大于转角圆角时转角会留料（检查里报残留）。"""
+    最外一圈贴着型腔壁。刀具半径大于转角圆角时转角会留料（检查里报残留）。
+    comp="wear"（磨损模式，ADR-0228）：贴壁一圈 G41 开、走完回到里面 G40 关，刀心路径不变"""
     x0, y0, x1, y1 = rect
     tool_d = _step("刀具直径", tool_d)
     stepover = _step("行距（刀径的倍数）stepover", stepover)
@@ -897,6 +911,8 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         rings.append(rounded_rect(rx0, ry0, rx1, ry1, r_off))
         k += 1
     rings = rings[::-1]  # 由里往外
+    if comp == "wear" and len(rings[-1]) <= 2:
+        raise CamError(f"型腔太窄：Ø{tool_d:g} 的刀只走一条中线、没有贴壁一圈，磨损模式刀补用不上（ADR-0228）")
     mv = [{"t": "comment", "text": f"铣型腔：深 {depth:g}，刀具 Ø{tool_d:g}，行距 {min(stepover, POCKET_STEP_MAX):g} 倍刀径，分 {layers} 层"}]
     cx, cy = (ix0 + ix1) / 2, (iy0 + iy1) / 2
     rh = min(HELIX_R_FACTOR * tool_d, (ix1 - ix0) / 2, (iy1 - iy0) / 2) if entry == "helix" else 0.0
@@ -906,9 +922,12 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         if helix:
             mv += [{"t": "rapid", "x": cx + rh, "y": cy, "z": safe}, {"t": "rapid", "x": cx + rh, "y": cy, "z": z0 + 0.5}]
             mv += helix_entry(cx, cy, rh, z0 + 0.5, z1, f_plunge, f)
-            for ring in rings:
-                pts = [*ring, ring[0]] if len(ring) > 2 else ring
-                mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in pts]
+            back = (mv[-1]["x"], mv[-1]["y"])
+            lay = _pocket_layer(rings, z1, f, comp)
+            back = next(((lay[i - 1]["x"], lay[i - 1]["y"]) for i, m in enumerate(lay) if m.get("comp") and i), back)
+            mv += lay
+            if comp == "wear":
+                mv.append({"t": "feed", "x": back[0], "y": back[1], "z": z1, "f": f, "comp": "off"})
             mv.append({"t": "rapid", "x": mv[-1]["x"], "y": mv[-1]["y"], "z": safe})
             continue
         mv += [{"t": "rapid", "x": cx, "y": cy, "z": safe}, {"t": "rapid", "x": cx, "y": cy, "z": z0 + 0.5}]
@@ -920,9 +939,12 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         else:
             mv += [{"t": "feed", "x": cx, "y": cy + ramp / 2, "z": (z0 + z1) / 2, "f": f_plunge},
                    {"t": "feed", "x": cx, "y": cy, "z": z1, "f": f_plunge}]
-        for ring in rings:  # 环都是同心的、在刀心可走区域内，直线连过去不会碰壁
-            pts = [*ring, ring[0]] if len(ring) > 2 else ring
-            mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in pts]
+        back = (cx, cy)
+        lay = _pocket_layer(rings, z1, f, comp)   # 环都是同心的、在刀心可走区域内，直线连过去不会碰壁
+        back = next(((lay[i - 1]["x"], lay[i - 1]["y"]) for i, m in enumerate(lay) if m.get("comp") and i), back)
+        mv += lay
+        if comp == "wear":                         # 回到开补偿前那一点（已铣过的里面）关补偿
+            mv.append({"t": "feed", "x": back[0], "y": back[1], "z": z1, "f": f, "comp": "off"})
         mv.append({"t": "rapid", "x": mv[-1]["x"], "y": mv[-1]["y"], "z": safe})
     return mv
 

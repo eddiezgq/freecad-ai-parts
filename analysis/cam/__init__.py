@@ -2306,8 +2306,12 @@ def _mill(setup, mach):
             rpm = P.spindle_rpm(c["vc"], d, mach["max_rpm"])
             feed = round(P.mill_feed(c["fz"], c["z"], rpm), 1)
             ap = c["ap"] if c.get("ap") is not None else d * c["ap_d"]   # 0 不当“没给”：交给刀路生成器报错
+            comp = f.get("comp") or "computer"
+            if comp not in ("computer", "wear"):
+                raise SetupError(f"第 {n} 项 comp 只能是 computer（电脑补偿）或 wear（磨损模式，ADR-0223）：{comp!r}")
             if kind == "pocket":
-                mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1), entry=f.get("entry") or "ramp")
+                mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1), entry=f.get("entry") or "ramp",
+                                   comp=comp if comp == "wear" else None)
                 name = "铣型腔"
                 ae = d
                 ring = {"ae_step": min(float(c["stepover"]), P.POCKET_STEP_MAX) * d}
@@ -2316,9 +2320,6 @@ def _mill(setup, mach):
                                        "text": f"铣型腔（第 {n} 项）：行距 {float(c['stepover']):g} 倍刀径大于 0.70，直角处环与环之间会留残岛，"
                                                f"按 0.70 倍刀径排环"})
             else:
-                comp = f.get("comp") or "computer"
-                if comp not in ("computer", "wear"):
-                    raise SetupError(f"第 {n} 项 comp 只能是 computer（电脑补偿）或 wear（磨损模式，ADR-0223）：{comp!r}")
                 mv = P.mill_contour((x0, y0, x1, y1), cr, depth, d, ap, feed, comp=comp if comp == "wear" else None)
                 name = "铣外轮廓"
                 ae = max(0.1, min(d, x0 - box[0], y0 - box[1], box[2] - x1, box[3] - y1))
