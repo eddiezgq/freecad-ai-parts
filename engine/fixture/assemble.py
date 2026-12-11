@@ -272,8 +272,8 @@ def _push(comp: Mapping) -> tuple:
     if not (0 <= hr[0] <= hr[1] <= H and 0 < w <= W and 0 <= rr[0] <= rr[1]):
         return None, ("推压参数不对（推压面高度要在 0 到元件高之间、下不大于上；推压面宽要大于 0、不大于元件宽；"
                       "行程下限不小于 0、不大于上限）")
-    if op >= rr[0]:
-        return None, f"松开后退到 {op:g} mm，不小于行程下限 {rr[0]:g} mm，夹着的零件松不开"
+    if op >= rr[1]:                                     # ADR-0222 C3（Eddie 12-11 定）：按位置判，哪个位置都松不开才不用
+        return None, f"松开后退到 {op:g} mm，不小于行程上限 {rr[1]:g} mm，夹着的零件哪个位置都松不开"
     return (float(hr[0]), float(hr[1]), float(w), float(rr[0]), float(rr[1]), float(op)), None
 
 
@@ -1025,7 +1025,7 @@ class _Search:
             d = _rot(1.0, 0.0, sh.rot)
             if abs(d[0] - n[0]) > 1e-9 or abs(d[1] - n[1]) > 1e-9:
                 continue
-            hlo, hhi, w, rlo, rhi, _ = sh.top.elem.push
+            hlo, hhi, w, rlo, rhi, rel = sh.top.elem.push
             z0 = sh.top.origin[2]
             if not (z0 + hlo - slide - 1e-9 <= P[2] <= z0 + hhi + slide + 1e-9):
                 continue
@@ -1044,8 +1044,8 @@ class _Search:
                     bx = top.box()
                     f = bx.hi[axis] if sgn > 0 else bx.lo[axis]
                     reach = sgn * (P[axis] - f)
-                    if not (rlo - 1e-9 <= reach <= rhi + 1e-9):
-                        continue
+                    if not (rlo - 1e-9 <= reach <= rhi + 1e-9) or reach <= rel + TOL:
+                        continue                         # 取的推压距离要大于松开位置，零件才取放得出（ADR-0222 C3）
                     c = (bx.lo[other] + bx.hi[other]) / 2
                     q = [0.0, 0.0, min(max(P[2], top.origin[2] + hlo), top.origin[2] + hhi)]
                     q[axis], q[other] = P[axis], min(max(P[other], c - w / 2), c + w / 2)
@@ -1055,12 +1055,14 @@ class _Search:
                     lo[axis], hi[axis] = sorted((f, f + sgn * max(reach - cv, 0.0)))
                     lo[other], hi[other] = c - w / 2, c + w / 2
                     body = _push_body(top, bx, axis, sgn, f)
-                    if not _on_plate(pl, body[0]) or any(not _on_plate(pl, bb) for pp in parts[:-1] for bb in pp.solid()):
+                    if not _on_plate(pl, body[0]) or any(not _on_plate(pl, bb) for pp in parts[:-1] for bb in pp.solid()[:1]):
                         continue                         # 本体伸出底板边（推压件伸出去不算）
                     slab = max(cv - reach, 0.0)          # 本体前面离接触平面不到 cover_mm 的那一层（ADR-0222 C3）：并进端头另查
                     if slab > TOL:
                         body = tuple(_cut_front(b, axis, sgn, f, slab) for b in body)
                         body = tuple(b for b in body if b is not None)
+                        if not body:                     # 本体沿推的方向比那一层还薄：不用（包络不能为空）
+                            continue
                     env = (*body, Box(tuple(lo), tuple(hi))) if reach - cv > TOL else body
                     parts[-1] = replace(top, envelope=env)
                     tip = None
@@ -1233,6 +1235,12 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
         if any(_overlap(col.tip, pb) and beyond(pb) > cover + 1e-6 for pb in part_boxes):
             return True
         if any(_overlap(col.tip, kb) for kb in keep):
+            return True
+        if col.parts[-1].elem.kind in SIDE_CLAMPS and any(_overlap(col.tip, x) for c in chosen for p in c.parts for x in p.solid()):
+            return True                                 # 侧压器端头（连本体前面那一层，ADR-0222 C3）不许和别的柱子重叠
+    for c in chosen:
+        if c.tip is not None and c.press is not None and c.parts[-1].elem.kind in SIDE_CLAMPS and any(
+                _overlap(c.tip, x) for p in col.parts for x in p.solid()):
             return True
     add = Counter(p.elem.comp_id for p in col.parts)
     return any(used[c] + n > stock.get(c, 0) for c, n in add.items())

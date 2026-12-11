@@ -158,3 +158,33 @@ def test_catalog_side_clamps_skip_composites():
     prob = problem([m.comp], [PUSH_X])
     got = G.catalog_side_clamps(prob, {CAT["id"]: CAT})
     assert list(got) == [CAT["id"]]
+
+
+@pytest.mark.parametrize("push", [(1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0)])
+@pytest.mark.parametrize("width", [25.0, 32.5, 40.0])
+def test_generated_holes_land_on_the_grid(push, width):
+    """审查补：按点生成的板，四个孔反推到底板坐标都落在孔网上（两列孔距由 k 定，不在板里重算，免得差半个节距）"""
+    c = json.loads(json.dumps(CAT))
+    c["params"]["width_mm"]["value"] = width
+    c["params"]["push_face_width_mm"]["value"] = min(20.0, width)
+    pl = A.plate_info(STEEL)
+    made = 0
+    for x in range(-60, 60, 7):
+        for y in range(-60, 60, 9):
+            m = FM.side_clamp_for_point(c, STEEL, (float(x), float(y), 30.0), push)
+            if m.comp is None:
+                continue
+            made += 1
+            port = m.comp["ports"][0]
+            o = port["frame"]["origin_mm"]
+            L = m.comp["params"]["length_mm"]["value"]
+            ex, ey = push[:2], (-push[1], push[0])
+            face = (x - push[0] * 2.5, y - push[1] * 2.5)                  # 推压距离取行程中点 2.5
+            cx, cy = face[0] - ex[0] * L / 2, face[1] - ex[1] * L / 2
+            for px, py in port["spec"]["positions_mm"]:
+                lx, ly = o[0] + px, o[1] + py
+                wx, wy = cx + lx * ex[0] + ly * ey[0], cy + lx * ex[1] + ly * ey[1]
+                assert (wx - pl.x0) / 50 == pytest.approx(round((wx - pl.x0) / 50), abs=1e-6)
+                assert (wy - pl.y0) / 50 == pytest.approx(round((wy - pl.y0) / 50), abs=1e-6)
+    assert made > 100
+    assert "整数倍" in FM.side_clamp_on_plate(CAT, STEEL, columns_mm=75.0).why

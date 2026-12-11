@@ -304,7 +304,7 @@ def _copied(comp: Mapping, k: str) -> dict:
 def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[str, str] | None = None,
                         tapped_depth_mm: tuple[float, str] | None = None, sg: tuple[float, str] | None = None,
                         fz_n: tuple[float, str] | None = None, overhang_mm: float = 0.0, lateral_mm: float = 0.0,
-                        need_height_mm: float | None = None) -> PlateMade:
+                        need_height_mm: float | None = None, columns_mm: float | None = None) -> PlateMade:
     """按族 connection_plate_side_clamp 给一件目录侧压器（元件 +x 为推的方向）生成转接板，合成一件侧压器（status design）。
     板厚从下限起按 5 mm 递增，取四项校核都不判“不行”的最小值；超过 25 mm 或都不行时不出件，写明原因。
     没有 VDI 2230 原文前，校核最好是“判不了”（见族表 note）。
@@ -345,6 +345,11 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
         return PlateMade(None, f"目录件横向偏移 {lateral_mm:g} mm 要在 ±孔距/2（±{pitch / 2:g}）以内（R7），生成不了")
     ey = float(lateral_mm)
     sy = pitch * math.ceil((Wc + dcb + 2.0 * abs(ey)) / pitch - 1e-9)           # R2、R7：两列在目录件两侧，目录件不压沉孔
+    if columns_mm is not None:                                                   # R7：按点生成时 sy 由 k 定（e 是按这个 k 的奇偶算的）
+        k = columns_mm / pitch
+        if not (abs(k - round(k)) < 1e-9 and columns_mm >= sy - 1e-9):
+            return PlateMade(None, f"两列孔距 {columns_mm:g} 要是孔距 {pitch:g} 的整数倍、且不小于 {sy:g}（R7），生成不了")
+        sy = float(columns_mm)
     sx = pitch * max(1, math.ceil(dcb / pitch - 1e-9))                           # R2：两排孔距取节距的最小整数倍（两排沉孔不相交）
     if not (math.isfinite(overhang_mm) and 0.0 <= overhang_mm < pitch):
         return PlateMade(None, f"前排到板前沿的加长量 {overhang_mm:g} mm 要在 0 到孔距 {pitch:g} 之间（R3），生成不了")
@@ -431,7 +436,7 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
 def side_clamp_for_point(catalog: Mapping, plate: Mapping, contact: tuple[float, float, float], push: tuple[float, float, float],
                          **kw) -> PlateMade:
     """按一个侧压点生成转接板（族 R7、R4）：contact 为接触点（底板坐标，z 从底板顶面量起），push 为推的方向（±x、±y）。
-    前后：推压面目标位置 = 接触点退后行程中点，δ 取让前排落在孔网线上的唯一值；横向：两列孔距 k·节距，k 从 1 起逐个试，
+    前后：推压面目标位置 = 接触点退后 (max(行程下限, 松开位置), 行程上限) 的中点，δ 取让前排落在孔网线上的唯一值；横向：两列孔距 k·节距，k 从 1 起逐个试，
     取第一个放得下“目录件宽 + 沉孔径 + 2|e_k|”的 k；板厚加厚到推压面盖住接触点。kw 照传给 side_clamp_on_plate"""
     pl = A.plate_info(plate)
     pitch = pl.px
@@ -439,14 +444,16 @@ def side_clamp_for_point(catalog: Mapping, plate: Mapping, contact: tuple[float,
         return PlateMade(None, f"底板孔距 x {pl.px:g}、y {pl.py:g} 不等，本族这一版不生成（转过 90° 孔位对不上）")
     th = pl.port["spec"].get("thread", {}).get("value") if isinstance(pl.port["spec"].get("thread"), Mapping) else None
     d = thread_d(th) if th else None
-    rr, wc = _num_param(catalog, "push_reach_range_mm"), _num_param(catalog, "width_mm")
-    if d is None or d not in SHCS_HEAD_MM or not isinstance(rr, list) or len(rr) != 2 or wc is None:
+    rr, wc, op = (_num_param(catalog, k) for k in ("push_reach_range_mm", "width_mm", "push_open_reach_mm"))
+    if (d is None or d not in SHCS_HEAD_MM or not isinstance(rr, list) or len(rr) != 2 or wc is None
+            or not isinstance(op, (int, float)) or op >= rr[1]):
         return side_clamp_on_plate(catalog, plate, **kw)            # 缺数据：交给它报原因
     axis = 0 if abs(push[0]) > 0.5 else 1
     other = 1 - axis
     sgn = 1.0 if push[axis] > 0 else -1.0
     g0, o0 = (pl.x0, pl.y0) if axis == 0 else (pl.y0, pl.x0)
-    face = contact[axis] - sgn * (float(rr[0]) + float(rr[1])) / 2.0            # 推压面目标位置：接触点退后行程中点
+    lo = max(float(rr[0]), float(op))                                            # 取的推压距离要大于松开位置（ADR-0222 C3）
+    face = contact[axis] - sgn * (lo + float(rr[1])) / 2.0                       # 推压面目标位置：接触点退后可用行程的中点
     delta = (sgn * (face - g0) - 2.0 * d) % pitch
     if delta > pitch - 1e-6:
         delta = 0.0
@@ -459,7 +466,8 @@ def side_clamp_for_point(catalog: Mapping, plate: Mapping, contact: tuple[float,
         if sy >= float(wc) + dcb + 2.0 * abs(ew) - 1e-9:
             break
     ey = ew * ydir[other]
-    return side_clamp_on_plate(catalog, plate, overhang_mm=_r1(delta), lateral_mm=_r1(ey), need_height_mm=float(contact[2]), **kw)
+    return side_clamp_on_plate(catalog, plate, overhang_mm=_r1(delta), lateral_mm=_r1(ey), need_height_mm=float(contact[2]),
+                               columns_mm=sy, **kw)
 
 
 def _r1(v: float) -> float:
