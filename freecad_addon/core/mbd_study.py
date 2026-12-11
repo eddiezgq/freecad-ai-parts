@@ -154,6 +154,10 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
                 raise A.AssemblyError([T("{}：和装配体里的运动副重名，改个名字").format(e["id"])])
             model["joints"].append(dict(e["joint"]))
             continue
+        if e["type"] == "controller":                      # 控制器 + 执行器（细则-0.7.6 第十三节 7，对标 Adams Controls）
+            model.setdefault("controllers", []).append(dict(e["controller"]))
+            model.setdefault("forces", []).extend(dict(a) for a in e["actuators"])
+            continue
         if e["type"] == "contact":                         # 实体对实体接触（ADR-0170）：几何 + 接触对
             model.setdefault("geometries", []).extend(dict(g) for g in e["geometries"])
             model.setdefault("contacts", []).append(dict(e["contact"]))

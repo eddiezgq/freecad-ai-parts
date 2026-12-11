@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import math
 
-from PySide import QtWidgets
+from PySide import QtCore, QtWidgets
 
 from assist.i18n import tr as T
 
@@ -610,6 +610,287 @@ class BeamDialog(_Form):
         return out
 
 
+def _matrix_text(m):
+    import json
+
+    return json.dumps(m) if m is not None else ""
+
+
+def _parse_matrix(text, name, rows=None, cols=None, allow_empty=False):
+    """“[[1, 0], [0, 1]]”或“1 0; 0 1”→ 列表的列表"""
+    import json
+
+    t = text.strip()
+    if not t:
+        if allow_empty:
+            return None
+        raise ValueError(f"{name}要填")
+    try:
+        m = json.loads(t) if t.startswith("[") else [[float(x) for x in r.replace(",", " ").split()] for r in t.split(";") if r.strip()]
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"{name}写法不对（例：[[0, 1], [-4, -0.4]] 或 0 1; -4 -0.4）") from exc
+    if isinstance(m, (int, float)):
+        m = [[float(m)]]
+    if not m or any(not isinstance(r, list) or len(r) != len(m[0]) for r in m):
+        raise ValueError(f"{name}每行个数要一样")
+    if (rows is not None and len(m) != rows) or (cols is not None and len(m[0]) != cols):
+        raise ValueError(f"{name}要 {rows} × {cols}")
+    return [[float(x) for x in r] for r in m]
+
+
+CONTROL_TYPES = (("pid", "PID（位置或速度闭环）"), ("state_space", "状态空间（ẋ = Ax + Bu，y = Cx + Du）"), ("fmu", "FMU（外部控制器，FMI 联合仿真）"))
+
+
+class ControllerDialog(_Form):
+    """控制器（细则-0.7.6 第十三节 7，对标 Adams Controls）：读测量量、驱动执行器（沿运动副轴的力矩或力）。
+    PID：选运动副和控制位置还是速度，设定值可写 time 的表达式；状态空间：选输入测量量、输出运动副，填 A、B、C、D；
+    FMU：选文件、采样周期、输入输出对应。求解器早有（schema D7），这里只是界面。result_element = {"type": "controller", ...}"""
+
+    def __init__(self, parent, eid, joints, measures, values=None):
+        super().__init__(parent, "加控制器" if values is None else "改控制器")
+        self.eid = eid
+        self.joints = [(j, t) for j, t in joints if t in ("revolute", "translational", "cylindrical")]
+        self.measures = list(measures)
+        c0 = (values or {}).get("controller") or {}
+        self.kind = self.row("控制器", QtWidgets.QComboBox())
+        for k, label in CONTROL_TYPES:
+            self.kind.addItem(T(label), k)
+        self.stack = QtWidgets.QStackedWidget()
+        self.form.addRow(self.stack)
+        self._pid_page(c0 if c0.get("type") == "pid" else {}, values)
+        self._ss_page(c0 if c0.get("type") == "state_space" else {}, values)
+        self._fmu_page(c0 if c0.get("type") == "fmu" else {}, values)
+        self.kind.currentIndexChanged.connect(lambda k: self.stack.setCurrentIndex(k))
+        self.kind.setCurrentIndex(max(0, self.kind.findData(c0.get("type", "pid"))))
+        self.stack.setCurrentIndex(self.kind.currentIndex())
+        hint = QtWidgets.QLabel(T("执行器的力矩单位 N·m（转动副）、力 N（移动副），沿运动副轴、右手定则；角度测量单位 °、°/s，位移 mm、mm/s。"
+                                  "例：PID 控制转角，kp 的单位是 N·m/°"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(480)
+        self.form.addRow(hint)
+
+    @staticmethod
+    def _form(page):
+        f = QtWidgets.QFormLayout(page)
+        f.setContentsMargins(0, 0, 0, 0)
+        return f
+
+    def _joint_combo(self, current=None):
+        cb = QtWidgets.QComboBox()
+        for j, t in self.joints:
+            cb.addItem(T("{}（{}）").format(j, T({"revolute": "转动副", "translational": "移动副", "cylindrical": "圆柱副"}[t])), j)
+        if current:
+            cb.setCurrentIndex(max(0, cb.findData(current)))
+        return cb
+
+    def _pid_page(self, c, values):
+        page = QtWidgets.QWidget()
+        f = self._form(page)
+        acts = (values or {}).get("actuators") or []
+        self.p_joint = self._joint_combo(acts[0]["joint"] if acts else None)
+        f.addRow(T("运动副"), self.p_joint)
+        self.p_mode = QtWidgets.QComboBox()
+        self.p_mode.addItem(T("位置（转角 ° 或位移 mm）"), "pos")
+        self.p_mode.addItem(T("速度（°/s 或 mm/s）"), "vel")
+        if c.get("sensor", "").startswith(("speed_", "vel_")):
+            self.p_mode.setCurrentIndex(1)
+        f.addRow(T("控制"), self.p_mode)
+        self.p_sp = QtWidgets.QLineEdit(c.get("setpoint", "30"))
+        f.addRow(T("设定值（可写 time 的表达式）"), self.p_sp)
+        self.p_k = {}
+        for k, label, dv in (("kp", "kp", "1"), ("ki", "ki", "0"), ("kd", "kd", "0")):
+            self.p_k[k] = QtWidgets.QLineEdit(f"{c[k]:.6g}" if k in c else dv)
+            f.addRow(label, self.p_k[k])
+        self.p_lo = QtWidgets.QLineEdit(f"{c['output_min']:.6g}" if "output_min" in c else "")
+        self.p_hi = QtWidgets.QLineEdit(f"{c['output_max']:.6g}" if "output_max" in c else "")
+        f.addRow(T("输出下限（可空）"), self.p_lo)
+        f.addRow(T("输出上限（可空）"), self.p_hi)
+        self.stack.addWidget(page)
+
+    def _checks(self, items, on):
+        lw = QtWidgets.QListWidget()
+        lw.setMaximumHeight(110)
+        for it in items:
+            w = QtWidgets.QListWidgetItem(it)
+            w.setFlags(w.flags() | QtCore.Qt.ItemIsUserCheckable)
+            w.setCheckState(QtCore.Qt.Checked if it in on else QtCore.Qt.Unchecked)
+            lw.addItem(w)
+        return lw
+
+    @staticmethod
+    def _checked(lw):
+        return [lw.item(i).text() for i in range(lw.count()) if lw.item(i).checkState() == QtCore.Qt.Checked]
+
+    def _ss_page(self, c, values):
+        page = QtWidgets.QWidget()
+        f = self._form(page)
+        acts = {a["id"]: a["joint"] for a in (values or {}).get("actuators") or []}
+        self.s_in = self._checks(self.measures, [x.get("measure") for x in c.get("inputs", [])])
+        self.s_out = self._checks([j for j, _t in self.joints], [acts.get(a) for a in c.get("outputs", [])])
+        f.addRow(T("输入（测量量）"), self.s_in)
+        f.addRow(T("输出（运动副执行器）"), self.s_out)
+        self.s_m = {}
+        for k in ("A", "B", "C", "D"):
+            self.s_m[k] = QtWidgets.QLineEdit(_matrix_text(c.get(k)))
+            self.s_m[k].setPlaceholderText(T("例：[[0, 1], [-4, -0.4]]；A、B、C 可空（纯增益只填 D）") if k == "A" else "")
+            f.addRow(k, self.s_m[k])
+        self.stack.addWidget(page)
+
+    def _fmu_page(self, c, values):
+        page = QtWidgets.QWidget()
+        f = self._form(page)
+        acts = {a["id"]: a["joint"] for a in (values or {}).get("actuators") or []}
+        box = QtWidgets.QHBoxLayout()
+        self.f_path = QtWidgets.QLineEdit(c.get("path", ""))
+        pick = QtWidgets.QPushButton(T("选文件…"))
+        pick.clicked.connect(lambda *_: self._pick_fmu())
+        box.addWidget(self.f_path)
+        box.addWidget(pick)
+        w = QtWidgets.QWidget()
+        w.setLayout(box)
+        box.setContentsMargins(0, 0, 0, 0)
+        f.addRow(T("FMU 文件"), w)
+        self.f_dt = QtWidgets.QLineEdit(f"{c.get('sample_time_s', 0.001):.6g}")
+        f.addRow(T("采样周期 s"), self.f_dt)
+        import json
+
+        self.f_struct = QtWidgets.QLineEdit(json.dumps(c["structural_parameters"]) if c.get("structural_parameters") else "")
+        self.f_struct.setPlaceholderText('{"n": 1}')
+        self.f_par = QtWidgets.QLineEdit(json.dumps(c["parameters"]) if c.get("parameters") else "")
+        self.f_par.setPlaceholderText('{"k": 2.5, "A": [0.0]}')
+        f.addRow(T("结构参数（JSON，可空）"), self.f_struct)
+        f.addRow(T("参数（JSON，可空）"), self.f_par)
+        self.f_in = QtWidgets.QTableWidget(0, 2)
+        self.f_in.setHorizontalHeaderLabels([T("FMU 输入变量"), T("测量量")])
+        self.f_out = QtWidgets.QTableWidget(0, 2)
+        self.f_out.setHorizontalHeaderLabels([T("FMU 输出变量"), T("运动副")])
+        for t in (self.f_in, self.f_out):
+            t.setMaximumHeight(110)
+        def vname(x):
+            return f"{x['variable']}[{x['index']}]" if "index" in x else x["variable"]
+
+        for x in c.get("inputs", []):
+            self._add_io(self.f_in, vname(x), x.get("measure") or x.get("expression"))
+        for x in c.get("outputs", []):
+            self._add_io(self.f_out, vname(x), acts.get(x["actuator"]))
+        f.addRow(T("输入"), self.f_in)
+        f.addRow(T("输出"), self.f_out)
+        btns = QtWidgets.QHBoxLayout()
+        a1, a2 = QtWidgets.QPushButton(T("加输入")), QtWidgets.QPushButton(T("加输出"))
+        a1.clicked.connect(lambda *_: self._add_io(self.f_in, "", None))
+        a2.clicked.connect(lambda *_: self._add_io(self.f_out, "", None))
+        btns.addWidget(a1)
+        btns.addWidget(a2)
+        bw = QtWidgets.QWidget()
+        bw.setLayout(btns)
+        btns.setContentsMargins(0, 0, 0, 0)
+        f.addRow(bw)
+        self.stack.addWidget(page)
+
+    def _add_io(self, table, var, sel):
+        r = table.rowCount()
+        table.insertRow(r)
+        table.setItem(r, 0, QtWidgets.QTableWidgetItem(var))
+        cb = QtWidgets.QComboBox()
+        for x in (self.measures if table is self.f_in else [j for j, _t in self.joints]):
+            cb.addItem(x, x)
+        if table is self.f_in:                            # 输入也可以直接写 time 的表达式（如设定值 30）
+            cb.setEditable(True)
+            cb.setToolTip(T("选测量量，或直接写 time 的表达式（如设定值 30）"))
+        if sel:
+            k = cb.findData(sel)
+            if k >= 0:
+                cb.setCurrentIndex(k)
+            else:
+                cb.setEditText(sel)
+        table.setCellWidget(r, 1, cb)
+
+    def _pick_fmu(self):
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, T("选 FMU 文件"), "", "FMU (*.fmu)")
+        if path:
+            self.f_path.setText(path)
+
+    def _act(self, j, k=0):
+        return {"id": f"act_{self.eid}_{k}"[:64] if k else f"act_{self.eid}"[:64], "type": "actuator", "joint": j}
+
+    def build(self):
+        kind = self.kind.currentData()
+        jt = dict(self.joints)
+        if kind == "pid":
+            j = self.p_joint.currentData()
+            if not j:
+                raise ValueError("没有能加执行器的运动副（要转动、移动或圆柱副）")
+            rot = jt[j] != "translational"
+            pos = self.p_mode.currentData() == "pos"
+            sensor = (("angle_" if rot else "disp_") if pos else ("speed_" if rot else "vel_")) + j
+            act = self._act(j)
+            if jt[j] == "cylindrical":
+                act["dof"] = "rotation"
+            c = {"id": self.eid, "type": "pid", "sensor": sensor[:64], "setpoint": self.p_sp.text().strip() or "0",
+                 "actuator": act["id"], "kp": _num(self.p_k["kp"], "kp")}
+            for k in ("ki", "kd"):
+                v = _num(self.p_k[k], k, 0.0)
+                if v:
+                    c[k] = v
+            if pos and c.get("kd"):                       # 位置环的微分用转速测量（不对误差差分），同 Adams 的速度反馈
+                c["rate_sensor"] = (("speed_" if rot else "vel_") + j)[:64]
+            for w, k in ((self.p_lo, "output_min"), (self.p_hi, "output_max")):
+                if w.text().strip():
+                    c[k] = _num(w, k)
+            if "output_min" in c and "output_max" in c and c["output_min"] >= c["output_max"]:
+                raise ValueError("输出下限要小于上限")
+            return {"id": self.eid, "type": "controller", "controller": c, "actuators": [act]}
+        if kind == "state_space":
+            ins, outs = self._checked(self.s_in), self._checked(self.s_out)
+            if not ins or not outs:
+                raise ValueError("状态空间要至少选一个输入、一个输出")
+            D = _parse_matrix(self.s_m["D"].text(), "D", len(outs), len(ins))
+            A = _parse_matrix(self.s_m["A"].text(), "A", allow_empty=True)
+            c = {"id": self.eid, "type": "state_space", "inputs": [{"measure": m} for m in ins], "D": D}
+            if A is not None:
+                n = len(A)
+                if len(A[0]) != n:
+                    raise ValueError("A 要是方阵")
+                c["A"] = A
+                c["B"] = _parse_matrix(self.s_m["B"].text(), "B", n, len(ins))
+                c["C"] = _parse_matrix(self.s_m["C"].text(), "C", len(outs), n)
+            acts = [self._act(j, k) for k, j in enumerate(outs)]
+            c["outputs"] = [a["id"] for a in acts]
+            return {"id": self.eid, "type": "controller", "controller": c, "actuators": acts}
+        path = self.f_path.text().strip()
+        if not path:
+            raise ValueError("选 FMU 文件")
+        dt = _num(self.f_dt, "采样周期", 0.0)
+        if dt <= 0:
+            raise ValueError("采样周期要大于 0")
+        ins = [(self.f_in.item(r, 0).text().strip(), self.f_in.cellWidget(r, 1).currentText().strip()) for r in range(self.f_in.rowCount())]
+        outs = [(self.f_out.item(r, 0).text().strip(), self.f_out.cellWidget(r, 1).currentData()) for r in range(self.f_out.rowCount())]
+        if not outs or any(not v or not x for v, x in ins + outs):
+            raise ValueError("FMU 的输入、输出要填变量名并选对应的测量量 / 运动副，至少一个输出")
+        import json
+        import re
+
+        def var(v):
+            """“u[1]”→ 数组变量 u 的第 1 个元素（FMI 3 数组）"""
+            m = re.fullmatch(r"\s*([A-Za-z_][\w.]*)\s*\[\s*(\d+)\s*\]\s*", v)
+            return {"variable": m.group(1), "index": int(m.group(2))} if m else {"variable": v}
+
+        acts = [self._act(j, k) for k, (_v, j) in enumerate(outs)]
+        c = {"id": self.eid, "type": "fmu", "path": path, "sample_time_s": dt,
+             "inputs": [{**var(v), **({"measure": m} if m in self.measures else {"expression": m})} for v, m in ins],
+             "outputs": [{**var(v), "actuator": a["id"]} for (v, _j), a in zip(outs, acts, strict=True)]}
+        for w, k in ((self.f_struct, "structural_parameters"), (self.f_par, "parameters")):
+            if w.text().strip():
+                try:
+                    val = json.loads(w.text())
+                except ValueError as exc:
+                    raise ValueError("参数要写成 JSON，例：{\"k\": 2.5}") from exc
+                if not isinstance(val, dict):
+                    raise ValueError("参数要写成 JSON，例：{\"k\": 2.5}")
+                c[k] = val
+        return {"id": self.eid, "type": "controller", "controller": c, "actuators": acts}
+
+
 class TorsionDialog(_Form):
     """扭簧（问渠 CAD 0.7.6，对标 Adams 1.11 Torsion Spring）：挂在一个转动副上（两零件、轴、中心都取这个运动副），
     刚度 N·m/°、阻尼 N·m·s/°、自由角 °、预载 N·m。力矩 = −k·(θ − θ₀) − c·ω + 预载，θ 是零件 j 相对 i 绕轴的转角
@@ -875,6 +1156,16 @@ def describe(e) -> tuple[str, str]:
         kr = e.get("rot_stiffness_n_m_per_deg", [0, 0, 0])
         return T("衬套"), T("{} ↔ {} {}，k = {:g} / {:g} / {:g} N/mm，kr = {:g} / {:g} / {:g} N·m/°").format(
             e["body_i"], e["body_j"], _fmt(e["point_mm"]), *k, *kr)
+    if e["type"] == "controller":
+        c = e["controller"]
+        outs = "、".join(a["joint"] for a in e["actuators"])
+        if c["type"] == "pid":
+            return T("控制器"), T("PID：{} → 运动副 {}，kp {:g}，ki {:g}，kd {:g}，设定 {}").format(
+                c["sensor"], outs, c["kp"], c.get("ki", 0), c.get("kd", 0), c["setpoint"])
+        if c["type"] == "state_space":
+            return T("控制器"), T("状态空间：{} 个状态，输入 {} → 运动副 {}").format(
+                len(c.get("A") or []), "、".join(x.get("measure", "?") for x in c["inputs"]), outs)
+        return T("控制器"), T("FMU {}，采样 {:g} s → 运动副 {}").format(c["path"], c["sample_time_s"], outs)
     if e["type"] == "field":
         k = e.get("stiffness_matrix") or [[0] * 6] * 6
         off = sum(1 for r in range(6) for c in range(6) if r != c and k[r][c])
@@ -925,6 +1216,23 @@ def _variables(obj):
     except Exception:  # noqa: BLE001, S110 — 没有面板时用文档里的
         pass
     return names + [n + "_rate" for n in names]
+
+
+def controller_choices(vals=None):
+    """控制器对话框的候选：打开着的面板的模型里的运动副（id, 类型）和测量量；没有面板时用控制器里记着的"""
+    from freecad_addon.core import mbd_study as ST
+    from freecad_addon.gui import mbd_assembly_panel as MP
+
+    panel = next((p for p in reversed(MP._CURRENT) if getattr(p, "model", None)), None)
+    if panel is not None:
+        model = panel.model
+        joints = [(j["id"], j["type"]) for j in model["joints"]]
+        joints += [(e["joint"]["id"], e["joint"]["type"]) for e in panel.elements if e["type"] == "joint"]
+        measures = [m["id"] for m in ST.joint_measures({"joints": [{"id": j, "type": t} for j, t in joints]})]
+        measures += [e["id"] for e in panel.elements if e["type"] in ("point_distance", "point_distance_rate")]
+        return joints, measures
+    acts = (vals or {}).get("actuators") or []
+    return [(a["joint"], "revolute") for a in acts], []
 
 
 def edit_object(obj) -> bool:
@@ -989,6 +1297,15 @@ def edit_object(obj) -> bool:
         e = dlg.result_element
         obj.Document.openTransaction(T("改场力"))
         obj.Params = json.dumps({k: e[k] for k in MD.FIELD_KEYS if k in e})
+    elif obj.ElementType == "controller":
+        vals = MD._js(obj, "Params", {})
+        joints, measures = controller_choices(vals)
+        dlg = ControllerDialog(parent, obj.ElementId, joints, measures, vals)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        e = dlg.result_element
+        obj.Document.openTransaction(T("改控制器"))
+        obj.Params = json.dumps({"controller": e["controller"], "actuators": e["actuators"]}, ensure_ascii=False)
     elif obj.ElementType == "beam":
         y = MD._global_dir(obj.PartI, obj.AxisI)
         vals = {**MD._js(obj, "Params", {}), "y_axis": [y.x, y.y, y.z]}
