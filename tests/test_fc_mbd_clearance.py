@@ -31,7 +31,7 @@ def _doc(name):
     return doc
 
 
-def _static(panel, gui):
+def _static(panel, gui):  # noqa: F811
     panel.kind.setCurrentIndex(panel.kind.findData("static"))
     panel.gravity.setCurrentIndex(panel.gravity.findData("-z"))
     assert panel.compute() is True
