@@ -165,6 +165,7 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "AllowAxial", "粗车留的轴向余量 mm（0 = 缺省 0.1）")
         _add(obj, "App::PropertyFloat", "Clearance", "安全距离 mm：快移到离工件这么远再切（0 = 缺省 2）")
         _add(obj, "App::PropertyFloat", "Retract", "退刀量 mm：每层切完斜着退开（0 = 缺省 0.5）")
+        _add(obj, "App::PropertyBool", "WearComp", "外轮廓：磨损模式刀补（圆弧切入前、切出后各加一段直线，G41 / G42 开、G40 关；D 号只放磨损，ADR-0225）")
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
         _add(obj, "App::PropertyString", "Moves", "刀路（JSON，中间格式）", hidden=True)
         _add(obj, "App::PropertyString", "Spindle", "主轴（JSON：rpm 或 css）", hidden=True)
@@ -626,6 +627,8 @@ def _mill_spec(job, op):
             "plunge_mm_min": round(feed / 3, 1), "step_down_mm": op.Ap or 5.0, "faces": faces}
     if op.OpKind in ("pocket", "adaptive", "rest", "rough3d", "rest3d") and op.StepOver > 0:
         spec["step_over_pct"] = 100 * op.StepOver
+    if op.OpKind == "profile" and getattr(op, "WearComp", False):   # 磨损模式刀补（ADR-0225）
+        spec["comp"] = "wear"
     if op.OpKind in ("surface", "waterline"):      # 曲面：行距 / 等高步距按目标残留高度（工序的 StepOver 存行距占刀径的比例）
         from freecad_addon.fc import cam_doc
 

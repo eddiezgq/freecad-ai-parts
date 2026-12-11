@@ -3572,6 +3572,16 @@
    "en": "HEIDENHAIN read-back: RL without DR, RL straight to RR, tool change under compensation and compensation on an arc are refused"
   },
   "source": "TNC 640 340590-11 第 139–140 页；ADR-0224 / TNC 640 340590-11 pp. 139–140; ADR-0224"
+ },
+ {
+  "id": "CAM-401",
+  "test": "tests/test_cam_wear_comp_bench_0225.py::test_bench_profile_wear_release",
+  "category": "must",
+  "title": {
+   "zh": "工作台外轮廓磨损模式刀补：圆弧切入前后加直线、直线上开关补偿，12 家出程序、回读一致",
+   "en": "Workbench contour wear-mode compensation: straight lines added before and after the arc leads, compensation switched on them; all 12 posts released, read-back matches"
+  },
+  "source": "ADR-0225"
  }
  ]
 }
