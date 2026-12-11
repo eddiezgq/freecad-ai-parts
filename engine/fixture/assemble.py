@@ -1759,18 +1759,29 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
            pressures: Mapping[str, float] | None = None, torque: Mapping[str, float] | None = None,
            self_lock: Mapping[str, Mapping] | None = None, materials: Mapping[str, Mapping] | None = None,
            part_material: str | None = None, stiffness_spread: Mapping | None = None,
-           rigid_workpiece: Mapping | None = None) -> dict:
+           rigid_workpiece: Mapping | None = None, *, safety: Mapping | None = None,
+           friction_by_rule: bool = False) -> dict:
     """拼好的夹具交给 F1、F4、F5（以及给了摩擦系数和载荷时的 F3）；用了气动、液压元件时再加“气液压”一项：
     系统压力在不在元件的工作压力范围里、夹紧力和液压支撑承载按数表插值（表外 unknown，不外推）。
     元件带了能力参数（允许载荷、侧向力、保持力、拧紧力矩……）时再加“F8 条件”（ADR-0181）：手动拧紧件的夹紧力按
     “拧紧力矩 → 夹紧力”表查出交 F3；接触力上下界对限值。torque：人给的拧紧力矩 {元件种类或 *: N·m}。
     压紧件带楔角、偏心距、螺纹等参数时再加“F8 自锁”；self_lock：自锁校核用的摩擦系数与出处。
     有允许载荷、承载力要核时再加“F9 受力”（弹性接触分力，ADR-0184）：materials 材料表 {编号: {elastic_modulus_mpa, poisson_ratio}}，
-    part_material 零件材料编号，stiffness_spread、rigid_workpiece 见夹具记录设置。返回 {名: CheckResult}"""
+    part_material 零件材料编号，stiffness_spread、rigid_workpiece 见夹具记录设置。
+    safety：安全系数按吴拓手册表 3-1、3-2 的选档；friction_by_rule：摩擦系数按第 78 页的表选、与 friction 二选一（ADR-0222）。
+    返回 {名: CheckResult}"""
     from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
+    from engine.workholding.clamp_factors import friction_for, safety_factor
+    from engine.workholding.clamping import CHECK as CHECK_F3
     from engine.workholding.clamping import Clamp, Support, check_clamping
     from engine.workholding.contacts import Contact
     from engine.workholding.locating import check_locating
+
+    if friction_by_rule:
+        if friction is not None:
+            raise ValueError("摩擦系数要么人给、要么按手册选，不能两样都给")
+        friction = friction_for()                    # 元件接触面、零件面加工过没有都没记：取适用各行里最小的
+    sk = safety_factor(safety) if safety is not None else None
 
     pressures = dict(pressures or {})
     out: dict = {}
@@ -1861,6 +1872,8 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
             force[id(c)] = (val, f"夹紧力表插值（{p:g} MPa{arm}）" if val is not None else None)
     if pw.findings:
         out["气液压"] = pw
+    if sk is not None and (friction is None or not cases):     # 选了档却没跑 F3：照实说，别让人以为 K 生效了
+        out["F3"] = CheckResult(CHECK_F3, [Finding(UNKNOWN, "选了安全系数档，但没给摩擦系数（或没开按手册选）或载荷工况，夹得住没算")])
     if friction is not None and cases:
         sup = [Support(k, friction) for k in contacts]
         skipped = []
@@ -1878,7 +1891,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
                 continue
             f, src = force.get(id(c), (None, None))
             cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, c.press_dir), f, friction, src))
-        out["F3"] = check_clamping(sup, cl, cases, required_safety).result
+        out["F3"] = check_clamping(sup, cl, cases, required_safety, safety=sk).result
         if skipped:                                              # 没算进去偏保守：通过仍算通过，不通过就判不了
             st = PASS if out["F3"].status == PASS else UNKNOWN
             out["F3"].findings.append(Finding(st, f"这些液压支撑的承载力不知道，没算进去（结果偏保守）：{'、'.join(skipped)}"))
