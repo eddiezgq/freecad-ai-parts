@@ -25,8 +25,15 @@ def _combo(items: list[tuple[str, str]], current: str | None) -> QtWidgets.QComb
     return c
 
 
+def _label(text: str) -> QtWidgets.QLabel:
+    lab = QtWidgets.QLabel(T(text))
+    lab.setWordWrap(True)               # 不换行的长说明会把任务面板撑得比窗口还宽
+    return lab
+
+
 def _table(headers: list[str]) -> QtWidgets.QTableWidget:
     t = QtWidgets.QTableWidget(0, len(headers))
+    t.setMinimumWidth(220)
     t.setHorizontalHeaderLabels([T(h) for h in headers])
     t.horizontalHeader().setStretchLastSection(True)
     t.verticalHeader().setVisible(False)
@@ -50,7 +57,7 @@ class SetupPanel:
         self.form.setWindowTitle(T("分析设置（不用 AI，手点）"))
         lay = QtWidgets.QVBoxLayout(self.form)
 
-        lay.addWidget(QtWidgets.QLabel(T("零件：材料取材料库（数值有出处）；弹塑性曲线要写出处")))
+        lay.addWidget(_label("零件：材料取材料库（数值有出处）；弹塑性曲线要写出处"))
         self.parts = _table(["零件", "材料", "材料模型", "曲线点（应力 MPa:塑性应变, …）", "曲线出处"])
         for p in self.cur["parts"]:
             r = self.parts.rowCount()
@@ -66,7 +73,7 @@ class SetupPanel:
             self.parts.setItem(r, 4, QtWidgets.QTableWidgetItem(c.get("source") or ""))
         lay.addWidget(self.parts)
 
-        lay.addWidget(QtWidgets.QLabel(T("工况（没有就留空）：每个载荷指定属于哪个工况")))
+        lay.addWidget(_label("工况（没有就留空）：每个载荷指定属于哪个工况"))
         self.cases = _table(["编号", "名称", "类别"])
         for c in self.cur["load_cases"]:
             self._add_case(c)
@@ -89,7 +96,7 @@ class SetupPanel:
             self.loads.setItem(r, 1, QtWidgets.QTableWidgetItem(x.get("case") or ""))
         lay.addWidget(self.loads)
 
-        lay.addWidget(QtWidgets.QLabel(T("组合：各工况乘系数后叠加；系数由人给，要写出处（标准与条款，或“用户指定”）")))
+        lay.addWidget(_label("组合：各工况乘系数后叠加；系数由人给，要写出处（标准与条款，或“用户指定”）"))
         self.combos = _table(["编号", "系数（工况=系数, …）", "出处"])
         for c in self.cur["combinations"]:
             self._add_combo(c)
@@ -98,7 +105,7 @@ class SetupPanel:
         b.clicked.connect(lambda: self._add_combo({"id": f"c{self.combos.rowCount() + 1}", "factors": {}}))
         lay.addWidget(b)
 
-        lay.addWidget(QtWidgets.QLabel(T("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间没有缺省值，要填")))
+        lay.addWidget(_label("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间没有缺省值，要填"))
         self.steps = _table(["编号", "类型", "参数"])
         for s in self.cur["steps"]:
             self._add_step(s)
