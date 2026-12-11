@@ -1,0 +1,44 @@
+"""界面验收宏（细则-F2.5）不开界面能测的部分：九行齐全、参考值公式、判定规则、accept.json 的样子。"""
+
+from __future__ import annotations
+
+import math
+import re
+from pathlib import Path
+
+import pytest
+
+from tools import fea_ui_accept as A
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_nine_rows_match_the_plan():
+    plan = (ROOT / "docs/wenquest-fea/细则-F2.5.md").read_text(encoding="utf-8")
+    table = re.findall(r"^\| (\d+\.\d+) [^|]*\|", plan.split("## 三、")[1].split("## 四、")[0], flags=re.MULTILINE)
+    assert tuple(table) == A.ROWS == tuple(A.FUNCS)
+    for rid, fn in A.FUNCS.items():
+        assert fn.__doc__ and "（" in fn.__doc__, rid          # 每行写明算例与容差
+
+
+def test_reference_formulas():
+    # 悬臂梁端部挠度 PL³/3EI
+    assert A._beam_theory(100, 100, 10, 10, 210000) == pytest.approx(100 * 100 ** 3 / (3 * 210000 * 10 * 10 ** 3 / 12))
+    # 一维平板突加表面温度，中面无量纲温差的级数解；Fo = 0.3 时高阶项已很小，与一项近似 4/π·e^(−π²Fo/4) ≈ 0.6074 相差 < 0.2 %
+    fo = 0.3
+    series = sum(4 * (-1) ** n / ((2 * n + 1) * math.pi) * math.exp(-((2 * n + 1) * math.pi / 2) ** 2 * fo) for n in range(50))
+    one_term = 4 / math.pi * math.exp(-(math.pi / 2) ** 2 * fo)
+    assert series == pytest.approx(one_term, rel=2e-3) and series == pytest.approx(0.6074, abs=2e-3)
+
+
+def test_check_and_row_rules():
+    ok = A.check("挠度", 1.01, 1.0, 0.02, "mm")
+    bad = A.check("挠度", 1.05, 1.0, 0.02, "mm")
+    miss = A.check("挠度", None, 1.0, 0.02)
+    assert ok["ok"] and not bad["ok"] and not miss["ok"] and miss["note"] == "没有读到"
+    assert A.check("误差", -0.01, 0.0, 0.02, rel=False)["ok"]
+    assert A.row("9.1", "x", [ok], [])["verdict"] == "pass"
+    assert A.row("9.1", "x", [ok, bad], [])["verdict"] == "fail"
+    assert A.row("9.1", "x", [], [])["verdict"] == "fail"                  # 什么都没核对不算过
+    assert A.row("9.1", "x", [ok], [], error="崩了")["verdict"] == "fail"
+    assert A.fact("提示", True)["ok"] and not A.fact("提示", False)["ok"]

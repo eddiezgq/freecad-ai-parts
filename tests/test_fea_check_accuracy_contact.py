@@ -11,12 +11,17 @@ import pytest
 from analysis.fea import safety
 from tests.test_fea_bench import _faces, _need_fea, _plane, _write
 from tests.test_fea_f4 import _body, _run
+from tests.verification import record, record_verdict
 
 
 def test_hertz_sphere_matches_book():
     hz = safety.hertz("sphere", 20.0, 40e3, 210000.0, 0.3, 210000.0, 0.3)
     assert hz["a_mm"] == pytest.approx(1.733, rel=2e-3)
     assert hz["p0_mpa"] == pytest.approx(6363, rel=3e-3)
+    record(("Hertz 接触半径 a（钢球 R = 20 压钢板 40 kN）", "Hertz contact radius a (steel ball R = 20 on steel plate, 40 kN)"),
+           hz["a_mm"], 1.733, tol=2e-3, unit="mm", formula="《有限元》第 34 章 ex34_3 / FEM book ch. 34")
+    record(("Hertz 最大接触压力 p₀", "Hertz peak contact pressure p₀"), hz["p0_mpa"], 6363, tol=3e-3, unit="MPa",
+           formula="《有限元》第 34 章 ex34_3 / FEM book ch. 34")
     cyl = safety.hertz("cylinder", 10.0, 1000.0, 210000.0, 0.3, 210000.0, 0.3, 20.0)
     es = 210000.0 / (2 * (1 - 0.09))
     assert cyl["a_mm"] == pytest.approx(math.sqrt(4 * 1000 * 10 / (math.pi * 20 * es)))
@@ -51,5 +56,9 @@ def test_sphere_on_flat_flags_and_refines(tmp_path):
     notes = s["trust"]["notes"]
     if any("接触区按 Hertz" in n for n in notes):          # 加密后重算成了：接触区已分辨
         assert it["verdict"] == "pass" and it["local_h_mm"] <= it["hertz_a_mm"] / 3
+        expected = "pass"
     else:                                                 # 加密后超时 / 超单元上限：如实说没算成，仍判未知
         assert any("没算成" in n for n in notes) and it["verdict"] == "unknown" and "没有被网格分辨" in it["text"]
+        expected = "unknown"
+    record_verdict(("球压块粗网格：先判接触区未分辨，在接触点加密后重算（重算成了判通过，没算成如实判未知）",
+                    "ball on block, coarse mesh: flagged unresolved, refined at the contact point and rerun"), it["verdict"], expected)

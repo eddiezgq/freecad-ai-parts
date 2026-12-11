@@ -48,7 +48,7 @@ When the free edition reaches a Pro feature, it says which feature and how to en
 
 # Where the commands are
 
-- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Compute and check, Report; the menu also has "Thermal · fatigue".
+- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Analysis setup, Compute and check, Report, Result curves; the menu also has "Thermal · fatigue".
 - **Help menu** (before "About FreeCAD"): WenQuest FEA: License…; WenQuest FEA: AI key…; About WenQuest FEA.
 
 ![The buttons in the FEM workbench](img/en-buttons.png)
@@ -67,7 +67,18 @@ For engineers who already use FreeCAD FEM. Getting-started example 1 (joint hous
 
 ![Choosing a library material](img/en-adopt.png)
 
-A hand-built analysis can currently be taken over for a single solid part. For several parts, contact, bolts and so on, use drafting from one sentence (Pro).
+To change the analysis type or use any of the following without AI, click **Analysis setup** (before "Compute and check"), fill in the panel and click "Apply".
+
+- **Parts**: the analysis may reference several parts (for example two parts joined with FEM's "Tie"); for each part choose a library material and a material model: linear elastic, perfectly plastic (yield strength from the library), or an elastoplastic curve (true stress:plastic strain points, with a source).
+- **Load cases and combinations**: create named load cases and assign each load to one; write combinations as "case=factor", with a source for the factors (standard and clause, or "user specified") — the program does not choose factors for you. Combinations are a Pro feature.
+- **Steps**: static (optionally large deformation, or for one combination), modal, buckling, harmonic, transient. Write parameters as "name=value" separated by semicolons, e.g. for harmonic "Min frequency Hz=10; Max frequency Hz=2000; Damping ratio=0.02". Damping ratio, frequency range and times have no defaults; you fill them in.
+- The panel says what is wrong (for example, an elastoplastic material cannot be used for a harmonic step) and leaves the analysis unchanged.
+
+When you add several filters to an FEM result pipeline — a probe (value at a point), a line (curve along a line), a clip — first set the pipeline's "Mode" property to "Parallel": in the default "Serial" mode each filter takes the previous filter's output, so a line added after a probe shows only zeros.
+
+Harmonic and transient results are curves and do not go into FEM post-processing: after solving, click **Result curves** to see displacement amplitude and stress amplitude against frequency (peaks marked), or displacement against time for transient probes. The chart is also saved in the result folder.
+
+Bolt preload, contact, elastic supports and so on still need drafting from one sentence (Pro).
 
 # Way 2: draft from one sentence (Pro)
 
@@ -163,7 +174,7 @@ Sample reports are in the folders of getting-started examples 2 and 3 (`sample-r
 
 **Thermal · fatigue** in the Solve menu opens a window for:
 
-- thermal analysis: pick a part, pick faces for thermal boundary conditions, and compute the temperature field and thermal stress on this computer;
+- thermal analysis: pick a part, pick faces for thermal boundary conditions, and compute the temperature field and thermal stress on this computer; tick "Transient" and enter duration, steps and initial temperature to follow the temperature over time, with a max / mean temperature–time chart at the end;
 - fatigue life: computed from the static result of the latest "Compute and check" and a load spectrum. Only for a single linear-elastic solid part, a single reference load, and a result whose credibility verdict is "pass".
 
 # License

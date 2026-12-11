@@ -15,7 +15,8 @@ def _out():
 
 
 def _case() -> str:
-    return (os.environ.get("PYTEST_CURRENT_TEST") or "").split(" ")[0]
+    # 形如 "tests/x.py::test_a[ITERATIVE SCALING] (call)"：参数里可以有空格，只去掉末尾的阶段名（12-11：VM-61 被截断没记上）
+    return (os.environ.get("PYTEST_CURRENT_TEST") or "").rsplit(" (", 1)[0]
 
 
 def record(quantity: tuple[str, str], computed: float, reference: float, *, tol: float, rel: bool = True,

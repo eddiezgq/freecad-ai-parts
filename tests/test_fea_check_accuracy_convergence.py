@@ -104,8 +104,12 @@ def test_far_concave_edge_noted(tmp_path):
 def test_slow_convergence_is_unknown_and_tolerance_matters():
     """F2-10（线索 #45(1)）：收敛慢、无奇异：容差 5 % 判未知；容差放宽 10 倍才通过——放宽容差的错误能被这道题抓住"""
     vals = [100.0, 110.0, 116.0]                         # 差值比 0.6，观察阶约 1.09，GCI 约 9.7 %
-    assert trust.convergence(vals, 1.6, 0.05)["verdict"] == "unknown"
-    assert trust.convergence(vals, 1.6, 0.5)["verdict"] == "pass"
+    strict, relaxed = trust.convergence(vals, 1.6, 0.05)["verdict"], trust.convergence(vals, 1.6, 0.5)["verdict"]
+    assert strict == "unknown"
+    assert relaxed == "pass"
+    record_verdict(("收敛慢、无奇异，容差 5 %：判未知", "slow convergence without singularity, 5 % tolerance: unknown"), strict, "unknown")
+    record_verdict(("同一组值，容差放宽 10 倍：通过（放宽容差的错误被这道题抓住）",
+                    "same values, tolerance relaxed tenfold: pass (relaxed tolerance is caught)"), relaxed, "pass")
 
 
 def test_torsion_shaft_von_mises_is_sqrt3_tau(tmp_path):

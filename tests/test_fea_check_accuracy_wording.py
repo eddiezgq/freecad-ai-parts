@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from analysis.fea import dynamics as D
-from tests.verification import record
+from tests.verification import record, record_verdict
 
 
 def _sdof(f_hz=50.0, k=1000.0):
@@ -67,8 +67,12 @@ def test_elastoplastic_below_yield_gives_linear_result(tmp_path):
     r = _bar(tmp_path, 2000.0)                           # σ ≈ 20 MPa，远低于 Q235 屈服
     assert r["status"] == "ok", r["messages"]
     s = r["data"]["steps"][0]
-    assert "nonlinear" not in s
-    assert any("不屈服" in n for n in s["trust"]["notes"])
+    linear, said = "nonlinear" not in s, any("不屈服" in n for n in s["trust"]["notes"])
+    assert linear
+    assert said
+    record_verdict(("弹塑性拉杆、应力远低于屈服：直接给线弹性结果并说“不屈服”",
+                    "elastoplastic bar far below yield: linear result given, note says it does not yield"),
+                   "pass" if linear and said else "fail", "pass")
 
 
 def test_plastic_limit_wording(tmp_path):
@@ -153,3 +157,5 @@ def test_evaluation_zone_is_physical(tmp_path, size):
     x = s["vm_max_at"][0]
     ref = F * (L - x) * (b / 2) / (b ** 4 / 12)
     assert s["vm_max_mpa"] == pytest.approx(ref, rel=0.05)
+    record(("悬臂梁评估最大应力（排除区按零件尺寸定）", "cantilever evaluated max stress (exclusion zone set by part size)"),
+           s["vm_max_mpa"], ref, tol=0.05, unit="MPa", formula="σ = F(L − x)c / I，x 为评估点 / x is the evaluation point")

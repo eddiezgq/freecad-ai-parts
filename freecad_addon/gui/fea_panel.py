@@ -20,7 +20,7 @@ from PySide import QtCore, QtWidgets
 
 from assist.i18n import tr as T
 
-LOAD_KINDS = (("fixed", "固定"), ("force", "力 N（x, y, z）"), ("torque", "扭矩 N·m（绕面的轴线）"), ("pressure", "压力 MPa"),
+LOAD_KINDS = (("fixed", "固定"), ("symmetry", "对称面（法向不动）"), ("force", "力 N（x, y, z）"), ("torque", "扭矩 N·m（绕面的轴线）"), ("pressure", "压力 MPa"),
               ("temperature", "定温 ℃"), ("convection", "对流 h W/(m²·K), 环境 ℃"), ("heat_flux", "发热 W"))
 THERMAL_KINDS = ("temperature", "convection", "heat_flux")
 
@@ -88,9 +88,21 @@ class FeaPanel(QtWidgets.QDockWidget):
         self.kind.addItem(T("热应力（温度 + 结构）"), "thermo_mech")
         self.mesh = QtWidgets.QLineEdit()
         self.mesh.setPlaceholderText(T("网格尺寸 mm（空 = 自动）"))
+        # 细则-F2.5 G3：瞬态温度场（时长、增量步数、初温；没有缺省值，要填）
+        self.transient = QtWidgets.QCheckBox(T("瞬态（温度随时间变）"))
+        trow = QtWidgets.QHBoxLayout()
+        self.t_duration = QtWidgets.QLineEdit()
+        self.t_duration.setPlaceholderText(T("时长 s"))
+        self.t_steps = QtWidgets.QLineEdit()
+        self.t_steps.setPlaceholderText(T("步数"))
+        self.t_t0 = QtWidgets.QLineEdit()
+        self.t_t0.setPlaceholderText(T("初温 ℃"))
+        for x in (self.transient, self.t_duration, self.t_steps, self.t_t0):
+            trow.addWidget(x)
         form.addRow(T("材料"), self.material)
         form.addRow(T("分析"), self.kind)
         form.addRow(T("网格"), self.mesh)
+        form.addRow(T("时间"), trow)
         lay.addLayout(form)
         box = QtWidgets.QGroupBox(T("约束与载荷（先在三维视图中选面）"))
         bl = QtWidgets.QVBoxLayout(box)
@@ -255,6 +267,9 @@ class FeaPanel(QtWidgets.QDockWidget):
             s["thermal"] = [ld for ld in self.loads if ld["type"] in THERMAL_KINDS]
         if self.mesh.text().strip():
             s["mesh"] = {"size_mm": float(self.mesh.text())}
+        if self.transient.isChecked():
+            s["transient"] = {"duration_s": float(self.t_duration.text()), "steps": int(self.t_steps.text()),
+                              "t0_c": float(self.t_t0.text())}
         return s
 
     def module(self) -> str:
@@ -274,7 +289,7 @@ class FeaPanel(QtWidgets.QDockWidget):
         try:
             setup = self.setup()
         except ValueError:
-            self.status.setText(T("网格尺寸须为数字"))
+            self.status.setText(T("网格尺寸、瞬态的时长、步数、初温须为数字"))
             return False
         self.busy = True
         self.run_button.setEnabled(False)
@@ -303,9 +318,19 @@ class FeaPanel(QtWidgets.QDockWidget):
             self.summary.setText(T(f"最高 {d['t_max_c']:.1f} ℃、最低 {d['t_min_c']:.1f} ℃、表面平均 {d['t_surface_mean_c']:.1f} ℃；"
                                    f"输入 {d['heat_in_w']:g} W，对流散走 {d['heat_out_convection_w']:g} W"))
         elif kind == "thermo_mech":
-            self.summary.setText(T(f"最高 {d['t_max_c']:.1f} ℃；热应力最大 {d['vm_max_mpa']:.1f} MPa，"
-                                   f"安全系数 {d['safety_factor']:.2f}，最大热变形 {d['u_max_mm']:.4f} mm"))
+            sf = d.get("safety_factor")         # 温度超出材料适用范围时不给安全系数（F1），说明原因，不能报错
+            sf_txt = T(f"安全系数 {sf:.2f}") if sf is not None else T("不给安全系数：") + T(d.get("safety_factor_withheld") or "未知")
+            self.summary.setText(T(f"最高 {d['t_max_c']:.1f} ℃；热应力最大 {d['vm_max_mpa']:.1f} MPa，")
+                                 + sf_txt + T(f"，最大热变形 {d['u_max_mm']:.4f} mm"))
         self.show_surface(d["surface"], "temp" if kind == "thermal" else "vm")
+        self.curves_png = None
+        if d.get("series"):                    # 瞬态：最高 / 平均温度—时间曲线（细则-F2.5 G3）
+            import tempfile
+
+            from freecad_addon.fc import fem_curves
+
+            self.curves_png = fem_curves.draw(fem_curves.thermal_charts(out), Path(tempfile.mkdtemp(prefix="fap_thermal_")) / "curves.png")
+            show_png(self.curves_png, T("瞬态温度场：温度—时间"), self)
         self.status.setText(T(f"算完（{out.get('elapsed_s', 0):.1f} s，CalculiX {out['solver']['version']}）。"
                               + "；".join(out["limitations"][:1])))
 
@@ -402,6 +427,29 @@ class FeaPanel(QtWidgets.QDockWidget):
             f"参考应力 {ref['stress_ref_mpa']:.1f} MPa（FEM 分析步 {ref['step']}，避开约束面），"
             f"对应参考载荷 {ref['load_ref']:g} {ref['load_unit']}；材料 {ref['material']}"))
         return True
+
+
+def show_png(png, title: str, parent=None):
+    """把一张图（结果曲线）放进一个可以滚动的窗口；返回窗口（测试、验收宏截图用）"""
+    from PySide import QtGui
+
+    dlg = QtWidgets.QDialog(parent)
+    dlg.setWindowTitle(title)
+    lay = QtWidgets.QVBoxLayout(dlg)
+    area = QtWidgets.QScrollArea()
+    lab = QtWidgets.QLabel()
+    lab.setPixmap(QtGui.QPixmap(str(png)))
+    area.setWidget(lab)
+    lay.addWidget(area)
+    lay.addWidget(QtWidgets.QLabel(T("图已存：") + str(png)))
+    dlg.resize(min(lab.pixmap().width() + 40, 1000), min(lab.pixmap().height() + 70, 900))
+    dlg.show()
+    global LAST_CURVES
+    LAST_CURVES = dlg
+    return dlg
+
+
+LAST_CURVES = None
 
 
 def _active_fem_analysis():

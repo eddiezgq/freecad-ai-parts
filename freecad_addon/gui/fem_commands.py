@@ -1,4 +1,5 @@
-"""FEM 工作台里加的三个按钮（ADR-0093 补充十二第 3 步）：一句话起草、计算并核查、出报告。
+"""FEM 工作台里加的按钮（ADR-0093 补充十二第 3 步）：一句话起草、计算并核查、出报告；
+细则-F2.5 加“分析设置”（不用 AI，手点材料模型、工况、组合、分析步）与“结果曲线”（谐响应、瞬态）。
 
 用 FreeCAD 1.0 的 `addWorkbenchManipulator` 放进 FEM 工作台的“求解”工具栏和菜单（插在“运行求解器”前面），不改 FreeCAD。
 逻辑在 `freecad_addon/fc/fem_flow.py`；这里只管输入、后台线程与显示。
@@ -17,7 +18,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemRun", "FAP_FemReport")
+CMDS = ("FAP_FemDraft", "FAP_FemSetup", "FAP_FemRun", "FAP_FemReport", "FAP_FemCurves")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -161,7 +162,8 @@ class DraftPanel:
     def getStandardButtons(self):
         from PySide import QtWidgets
 
-        return int(QtWidgets.QDialogButtonBox.Close)
+        b = QtWidgets.QDialogButtonBox.Close           # PySide6（FreeCAD 1.1）里是枚举，int() 不认，取 .value
+        return int(getattr(b, "value", b))
 
 
 class FemDraftCommand:
@@ -206,7 +208,8 @@ class FemRunCommand:
 
         def done(res):
             if isinstance(res, Exception) or res.get("status") != "ok":
-                _say("计算并核查", f"没有算出：{res if isinstance(res, Exception) else '；'.join(res['messages'])}", warn=True)
+                why = str(res) if isinstance(res, Exception) else "；".join(res["messages"])
+                _say("计算并核查", why if why.startswith("没有算出") else f"没有算出：{why}", warn=True)
                 return
             out = F.finish_run(an, res, wd)
             v = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "未知"}[res["data"].get("trust_verdict")]
@@ -284,6 +287,51 @@ class FemReportCommand:
         _say("出报告", f"报告：{out['docx']}" + (f"\nPDF：{out['pdf']}" if out["pdf"] else "\n（本机没有 LibreOffice，只出了 Word）"))
 
 
+class FemSetupCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_setup.svg"), "MenuText": T("分析设置"),
+                "ToolTip": T("不用 AI：手选零件的材料与材料模型（弹塑性）、工况与组合、分析步（静力、模态、屈曲、谐响应、瞬态）；多零件也可以")}
+
+    def IsActive(self):
+        return _analysis() is not None
+
+    def Activated(self):
+        from freecad_addon.gui import fem_setup_panel
+
+        try:
+            fem_setup_panel.show(_analysis())
+        except Exception as exc:  # noqa: BLE001 — 显示给人
+            _say("分析设置", f"打不开：{exc}", warn=True)
+
+
+class FemCurvesCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_curves.svg"), "MenuText": T("结果曲线"),
+                "ToolTip": T("谐响应的位移、应力幅值—频率，瞬态测点的位移—时间（这些结果是曲线，不进 FEM 的后处理）")}
+
+    def IsActive(self):
+        an = _analysis()
+        return an is not None and "FapWorkDir" in an.PropertiesList
+
+    def Activated(self):
+        import json
+
+        from freecad_addon.fc import fem_curves
+        from freecad_addon.gui.fea_panel import show_png
+
+        an = _analysis()
+        rp = Path(an.FapWorkDir) / "result.json"
+        if not rp.is_file():
+            _say("结果曲线", "还没有计算结果：先点“计算并核查”", warn=True)
+            return
+        items = fem_curves.charts(json.loads(rp.read_text(encoding="utf-8")))
+        if not items:
+            _say("结果曲线", "这次的结果没有曲线：谐响应、瞬态（加了测点）才有。静力、模态结果在 FEM 的后处理里看")
+            return
+        png = fem_curves.draw(items, Path(an.FapWorkDir) / "curves.png")
+        show_png(png, T("结果曲线"), _mw())
+
+
 class FemManipulator:
     """把三个按钮插到 FEM 工作台“运行求解器”前面（工具栏与菜单）；extra 只进菜单（问渠有限元版的热分析 · 疲劳）"""
 
@@ -299,8 +347,10 @@ class FemManipulator:
 
 def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemDraft", FemDraftCommand())
+    FreeCADGui.addCommand("FAP_FemSetup", FemSetupCommand())
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
+    FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
     if not hasattr(FreeCADGui, "_fap_fem_manipulator"):
         FreeCADGui._fap_fem_manipulator = FemManipulator(extra_menu)
         FreeCADGui.addWorkbenchManipulator(FreeCADGui._fap_fem_manipulator)

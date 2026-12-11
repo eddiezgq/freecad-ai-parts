@@ -15,7 +15,7 @@ import pytest
 import analysis
 from analysis.fea import solve
 from tests.test_fea_bench import _faces, _need_fea
-from tests.verification import record_verdict
+from tests.verification import record, record_verdict
 
 
 def _write(tmp_path, name, build):
@@ -96,6 +96,9 @@ def test_bearing_support_lowers_first_frequency(tmp_path):
     notes = brg["data"]["steps"][0]["trust"]["notes"]
     assert any("按轴承写" in n for n in notes) and any("附加质量" in n for n in notes)
     assert math.isfinite(f_brg)
+    record_verdict(("两轴承位的轴：缺省 1 mm 一圈的一阶低于整面夹死，说明里写明支承写法",
+                    "shaft on two bearing seats: 1 mm ring default gives a lower first mode than a clamped face, note states it"),
+                   "pass" if f_brg < f_clamp else "fail", "pass")
 
 
 @pytest.mark.parametrize("solver", ["ITERATIVE SCALING"])
@@ -116,4 +119,6 @@ def test_iterative_solver_matches_direct_in_stress(tmp_path, monkeypatch, solver
     b = run()
     assert b["vm_max_mpa"] == pytest.approx(a["vm_max_mpa"], rel=1e-4)
     assert b["u_max_mm"] == pytest.approx(a["u_max_mm"], rel=1e-4)
+    record(("迭代法（ITERATIVE SCALING）最大应力对直接法", "iterative solver (ITERATIVE SCALING) max stress vs direct"),
+           b["vm_max_mpa"], a["vm_max_mpa"], tol=1e-4, unit="MPa", formula="同题直接法 SPOOLES / same problem, direct SPOOLES")
     assert os.environ["FAP_CCX_SOLVER"] == solver

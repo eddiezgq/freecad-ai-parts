@@ -1,0 +1,224 @@
+"""“分析设置”任务面板（细则-F2.5 G1）：零件的材料与材料模型、工况、组合、分析步，手点写进分析节点。
+
+逻辑在 `freecad_addon/fc/fem_setup.py`；这里只管表格与按钮。表格里改完点“应用”，出错就在面板里说哪里不对、分析节点不变。
+"""
+
+from __future__ import annotations
+
+import FreeCADGui
+from PySide import QtWidgets
+
+from assist.i18n import tr as T
+from freecad_addon.fc import fem_setup as S
+
+_LAST = None          # 最近打开的面板（验收宏、测试用）
+
+
+def _combo(items: list[tuple[str, str]], current: str | None) -> QtWidgets.QComboBox:
+    c = QtWidgets.QComboBox()
+    for data, text in items:
+        c.addItem(text, data)
+    if current is not None:
+        i = c.findData(current)
+        if i >= 0:
+            c.setCurrentIndex(i)
+    return c
+
+
+def _label(text: str) -> QtWidgets.QLabel:
+    lab = QtWidgets.QLabel(T(text))
+    lab.setWordWrap(True)               # 不换行的长说明会把任务面板撑得比窗口还宽
+    return lab
+
+
+def _table(headers: list[str]) -> QtWidgets.QTableWidget:
+    t = QtWidgets.QTableWidget(0, len(headers))
+    t.setMinimumWidth(220)
+    t.setHorizontalHeaderLabels([T(h) for h in headers])
+    t.horizontalHeader().setStretchLastSection(True)
+    t.verticalHeader().setVisible(False)
+    return t
+
+
+def _text(t, r, c) -> str:
+    it = t.item(r, c)
+    return it.text().strip() if it else ""
+
+
+class SetupPanel:
+    def __init__(self, analysis):
+        from analysis.common import materials
+        from assist import i18n
+
+        self.analysis = analysis
+        self.cur = S.current(analysis)
+        self.mats = [(m["id"], f"{m['id']} — {i18n.tr(m['name'])}") for m in materials.all_materials()]
+        self.form = QtWidgets.QWidget()
+        self.form.setWindowTitle(T("分析设置（不用 AI，手点）"))
+        lay = QtWidgets.QVBoxLayout(self.form)
+
+        lay.addWidget(_label("零件：材料取材料库（数值有出处）；弹塑性曲线要写出处"))
+        self.parts = _table(["零件", "材料", "材料模型", "曲线点（应力 MPa:塑性应变, …）", "曲线出处"])
+        for p in self.cur["parts"]:
+            r = self.parts.rowCount()
+            self.parts.insertRow(r)
+            it = QtWidgets.QTableWidgetItem(p["label"])
+            it.setData(256, p["name"])
+            self.parts.setItem(r, 0, it)
+            self.parts.setCellWidget(r, 1, _combo([("", T("（选材料）")), *self.mats], p.get("material") or ""))
+            self.parts.setCellWidget(r, 2, _combo([(k, T(v)) for k, v in S.PLASTIC_NAMES.items()], p.get("plasticity")))
+            c = p.get("curve") or {}
+            self.parts.setItem(r, 3, QtWidgets.QTableWidgetItem(", ".join(f"{x['true_stress_mpa']:g}:{x['plastic_strain']:g}"
+                                                                        for x in c.get("points") or [])))
+            self.parts.setItem(r, 4, QtWidgets.QTableWidgetItem(c.get("source") or ""))
+        lay.addWidget(self.parts)
+
+        lay.addWidget(_label("工况（没有就留空）：每个载荷指定属于哪个工况"))
+        self.cases = _table(["编号", "名称", "类别"])
+        for c in self.cur["load_cases"]:
+            self._add_case(c)
+        lay.addWidget(self.cases)
+        row = QtWidgets.QHBoxLayout()
+        b = QtWidgets.QPushButton(T("加工况"))
+        b.clicked.connect(lambda: self._add_case({"id": f"lc{self.cases.rowCount() + 1}", "kind": "operating"}))
+        row.addWidget(b)
+        b = QtWidgets.QPushButton(T("删所选工况"))
+        b.clicked.connect(lambda: self.cases.removeRow(self.cases.currentRow()))
+        row.addWidget(b)
+        lay.addLayout(row)
+        self.loads = _table(["载荷", "工况编号"])
+        for x in self.cur["loads"]:
+            r = self.loads.rowCount()
+            self.loads.insertRow(r)
+            it = QtWidgets.QTableWidgetItem(x["label"])
+            it.setData(256, x["name"])
+            self.loads.setItem(r, 0, it)
+            self.loads.setItem(r, 1, QtWidgets.QTableWidgetItem(x.get("case") or ""))
+        lay.addWidget(self.loads)
+
+        lay.addWidget(_label("组合：各工况乘系数后叠加；系数由人给，要写出处（标准与条款，或“用户指定”）"))
+        self.combos = _table(["编号", "系数（工况=系数, …）", "出处"])
+        for c in self.cur["combinations"]:
+            self._add_combo(c)
+        lay.addWidget(self.combos)
+        b = QtWidgets.QPushButton(T("加组合"))
+        b.clicked.connect(lambda: self._add_combo({"id": f"c{self.combos.rowCount() + 1}", "factors": {}}))
+        lay.addWidget(b)
+
+        lay.addWidget(_label("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间没有缺省值，要填"))
+        self.steps = _table(["编号", "类型", "参数"])
+        for s in self.cur["steps"]:
+            self._add_step(s)
+        lay.addWidget(self.steps)
+        row = QtWidgets.QHBoxLayout()
+        b = QtWidgets.QPushButton(T("加分析步"))
+        b.clicked.connect(lambda: self._add_step({"id": f"s{self.steps.rowCount() + 1}", "type": "static"}))
+        row.addWidget(b)
+        b = QtWidgets.QPushButton(T("删所选分析步"))
+        b.clicked.connect(lambda: self.steps.removeRow(self.steps.currentRow()))
+        row.addWidget(b)
+        lay.addLayout(row)
+        self.hint = QtWidgets.QLabel("")
+        self.hint.setWordWrap(True)
+        lay.addWidget(self.hint)
+        self.ok = QtWidgets.QPushButton(T("应用"))
+        self.ok.clicked.connect(self.apply)
+        lay.addWidget(self.ok)
+        self.info = QtWidgets.QLabel("")
+        self.info.setWordWrap(True)
+        lay.addWidget(self.info)
+
+    def _add_case(self, c: dict) -> None:
+        r = self.cases.rowCount()
+        self.cases.insertRow(r)
+        self.cases.setItem(r, 0, QtWidgets.QTableWidgetItem(c["id"]))
+        self.cases.setItem(r, 1, QtWidgets.QTableWidgetItem(c.get("name") or ""))
+        self.cases.setCellWidget(r, 2, _combo([(k, T(v)) for k, v in S.CASE_NAMES.items()], c.get("kind")))
+
+    def _add_combo(self, c: dict) -> None:
+        r = self.combos.rowCount()
+        self.combos.insertRow(r)
+        self.combos.setItem(r, 0, QtWidgets.QTableWidgetItem(c["id"]))
+        self.combos.setItem(r, 1, QtWidgets.QTableWidgetItem(", ".join(f"{k}={v:g}" for k, v in (c.get("factors") or {}).items())))
+        self.combos.setItem(r, 2, QtWidgets.QTableWidgetItem(c.get("basis") or ""))
+
+    def _add_step(self, s: dict) -> None:
+        r = self.steps.rowCount()
+        self.steps.insertRow(r)
+        self.steps.setItem(r, 0, QtWidgets.QTableWidgetItem(s["id"]))
+        box = _combo([(k, T(v)) for k, v in S.STEP_NAMES.items()], s.get("type"))
+        box.currentIndexChanged.connect(lambda _i, b=box: self._show_hint(b.currentData()))
+        self.steps.setCellWidget(r, 1, box)
+        self.steps.setItem(r, 2, QtWidgets.QTableWidgetItem(S.format_params(s)))
+
+    def _show_hint(self, kind: str) -> None:
+        names = [label for _k, label, _t in S.PARAMS.get(kind, ())]
+        self.hint.setText(T(f"{S.STEP_NAMES.get(kind, kind)}可写的参数：") + T("；").join(T(n) for n in names))
+
+    def config(self) -> dict:
+        """表格 → fem_setup.apply 的输入。写错的就报 SetupError"""
+        parts = []
+        for r in range(self.parts.rowCount()):
+            model = self.parts.cellWidget(r, 2).currentData()
+            p = {"name": self.parts.item(r, 0).data(256), "label": _text(self.parts, r, 0),
+                 "material": self.parts.cellWidget(r, 1).currentData() or None, "plasticity": model}
+            if model == "curve":
+                pts = []
+                for pair in [x.strip() for x in _text(self.parts, r, 3).replace("，", ",").split(",") if x.strip()]:
+                    try:
+                        a, b = pair.split(":")
+                        pts.append({"true_stress_mpa": float(a), "plastic_strain": float(b)})
+                    except ValueError:
+                        raise S.SetupError(f"曲线点“{pair}”要写成 应力:塑性应变") from None
+                p["curve"] = {"points": pts, "source": _text(self.parts, r, 4)}
+            parts.append(p)
+        cases = [{"id": _text(self.cases, r, 0), **({"name": _text(self.cases, r, 1)} if _text(self.cases, r, 1) else {}),
+                  "kind": self.cases.cellWidget(r, 2).currentData()} for r in range(self.cases.rowCount()) if _text(self.cases, r, 0)]
+        loads = [{"name": self.loads.item(r, 0).data(256), "label": _text(self.loads, r, 0), "case": _text(self.loads, r, 1) or None}
+                 for r in range(self.loads.rowCount())]
+        combos = []
+        for r in range(self.combos.rowCount()):
+            if not _text(self.combos, r, 0):
+                continue
+            f = {}
+            for pair in [x.strip() for x in _text(self.combos, r, 1).replace("，", ",").split(",") if x.strip()]:
+                try:
+                    k, v = pair.split("=")
+                    f[k.strip()] = float(v)
+                except ValueError:
+                    raise S.SetupError(f"组合系数“{pair}”要写成 工况=系数") from None
+            combos.append({"id": _text(self.combos, r, 0), "factors": f, "basis": _text(self.combos, r, 2)})
+        steps = []
+        for r in range(self.steps.rowCount()):
+            kind = self.steps.cellWidget(r, 1).currentData()
+            steps.append({"id": _text(self.steps, r, 0), "type": kind, **S.parse_params(kind, _text(self.steps, r, 2))})
+        return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps}
+
+    def apply(self) -> bool:
+        try:
+            study = S.apply(self.analysis, self.config())
+        except Exception as exc:  # noqa: BLE001 — 显示给人
+            self.info.setText(T(f"没有应用：{exc}"))
+            return False
+        kinds = "、".join(S.STEP_NAMES[s["type"]] for s in study["steps"])
+        self.info.setText(T(f"已写进分析节点：{len(study['bodies'])} 个零件，分析步 {kinds}。下一步点“计算并核查”。"))
+        return True
+
+    def accept(self):
+        FreeCADGui.Control.closeDialog()
+        return True
+
+    def reject(self):
+        FreeCADGui.Control.closeDialog()
+        return True
+
+    def getStandardButtons(self):
+        b = QtWidgets.QDialogButtonBox.Close           # PySide6（FreeCAD 1.1）里是枚举，int() 不认，取 .value
+        return int(getattr(b, "value", b))
+
+
+def show(analysis) -> SetupPanel:
+    global _LAST
+    _LAST = SetupPanel(analysis)
+    FreeCADGui.Control.showDialog(_LAST)
+    return _LAST
