@@ -50,6 +50,7 @@ class Verdict:
     design_why: str = ""                                 # 生成说明，或生成不了 / 生成了也拼不上的原因
     design_assembly: A.Assembly | None = None            # 用自研件拼出的夹具
     tries: list = field(default_factory=list)            # [(候选 id, 拼装, 说明)]：补件决策要比较每一条（ADR-0218 S3）
+    plated: list = field(default_factory=list)           # [(目录侧压器 id, 拼装或 None, 说明, 生成的合成件)]：目录件加转接板（ADR-0222 C3）
     decision: object | None = None                       # decide.Decision
 
 
@@ -131,9 +132,10 @@ def add_side_clamps(plate: Mapping, prob: A.Problem, located: A.Assembly, side: 
         if not (n[2] == 0 and (abs(n[0]) == 1 or abs(n[1]) == 1)):
             raise ValueError(f"侧压点 {p.name} 的推力方向只能是 ±x、±y")
         cols = s.columns_for_side_clamp(p.name, P, n, p.slide_mm)
-        if only is not None:                            # 只用这一种件侧压（比较各条路时不混用）；侧压柱最上面那件就是侧压件
+        if only is not None:                            # 只用这一种（或这几件）侧压（比较各条路时不混用）；侧压柱最上面那件就是侧压件
             assert all(c.press is not None for c in cols)
-            cols = [c for c in cols if c.parts[-1].elem.comp_id == only]
+            ids = {only} if isinstance(only, str) else set(only)
+            cols = [c for c in cols if c.parts[-1].elem.comp_id in ids]
         doms.append(cols)
     base = list(located.columns)
     used0 = Counter(q.elem.comp_id for c in base for q in c.parts)
@@ -152,6 +154,48 @@ def add_side_clamps(plate: Mapping, prob: A.Problem, located: A.Assembly, side: 
     if got is None:
         return None
     return A._finish(pl, prob, rot, t, base + got, [*located.notes, "侧压柱加在定位拼好的位姿上（缺口反推验证，ADR-0218 S1）"])
+
+
+def catalog_side_clamps(prob: A.Problem, cands: Mapping[str, Mapping]) -> dict[str, Mapping]:
+    """库存和候选里的目录侧压器（种类 side_clamp、不是转接板合成件），按 id 排"""
+    pool = {**{k: c for k, c in prob.comps.items() if prob.stock.get(k, 0) > 0}, **cands}
+    return {k: c for k, c in sorted(pool.items()) if c["params"]["element_kind"]["value"] in A.SIDE_CLAMPS
+            and "adapter_thickness_mm" not in c["params"]}
+
+
+def on_plates(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPoint], catalog: Mapping, force_why: str):
+    """目录件加转接板（ADR-0222 C3）：底板从大到小逐块，先拼定位，按这个位姿下每个侧压点的需求各生成一块转接板
+    （family.side_clamp_for_point），再在位姿上把这几件加上去。返回 (拼装或 None, 说明, [合成件])"""
+    from engine.fixture import family as FM
+    why = []
+    short = catalog["id"].split(".", 2)[-1]
+    for pc in sorted(plates, key=lambda c: -(A._num(c, "length_mm") or 0) * (A._num(c, "width_mm") or 0)):
+        located = A.search([pc], replace(prob, zones=[], side_clamps=[]))
+        if located.status != "ok":
+            continue
+        made, bad = {}, []
+        for nd in side_clamp_needs(located, pc, side, force_why):
+            m = FM.side_clamp_for_point(catalog, pc, nd.contact, nd.push)
+            if m.comp is None:
+                bad.append(f"{nd.point}：{m.why}")
+            else:
+                made[nd.point] = m.comp
+        tag = f"底板 {pc['id'].rsplit('.', 1)[-1]}"
+        if bad:
+            why.append(f"{tag}：" + "；".join(bad))
+            continue
+        comps, stock = dict(prob.comps), dict(prob.stock)
+        for c in made.values():
+            comps[c["id"]] = c
+            stock[c["id"]] = stock.get(c["id"], 0) + 1
+        pr = replace(prob, stock=stock, comps=comps, zones=[], side_clamps=list(side))
+        a = add_side_clamps(pc, pr, located, side, only={c["id"] for c in made.values()})
+        if a is not None:
+            ids = sorted({c["id"] for c in made.values()})
+            return a, (f"{short} 装在按点设计的转接板上，{len(made)} 个侧压点各一块（{'、'.join(i.rsplit('.', 1)[-1] for i in ids)}），"
+                       f"在定位拼好的位姿上加得上（全套 {sum(a.bom.values())} 件，{tag}）"), list(made.values())
+        why.append(f"{tag}：生成了 {len(made)} 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）")
+    return None, f"{short} 加转接板拼不上：" + ("；".join(why[:3]) if why else "各块底板都没拼出定位"), []
 
 
 def pool_comp(prob: A.Problem, cands: Mapping[str, Mapping], cid: str) -> Mapping:

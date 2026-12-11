@@ -539,6 +539,11 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             opts = [DC.option(cid, a_, prob.stock, False, t) for cid, a_, t in res.gap.tries]
             if made is not None and made.comp is not None:
                 opts.append(DC.option(made.comp["id"], res.gap.design_assembly, prob.stock, True, res.gap.design_why))
+            # 目录件加转接板（ADR-0222 C3）：库存、候选里装法对不上孔网的目录侧压器，按每个侧压点各生成一块转接板
+            for cid, cat in G.catalog_side_clamps(prob, candidates or {}).items():
+                a_, t, mp = G.on_plates(plates, base, pts, cat, force_why)
+                res.gap.plated.append((cid, a_, t, mp))
+                opts.append(DC.plated(cid, a_, prob.stock, mp, t))
             res.gap.decision = DC.decide(opts)
     if res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         # 写的部位用不了这件事已经按规则改了、并且拼上了夹紧：不再挡结论，照实留着
@@ -821,6 +826,8 @@ def _report(res: Result, settings: P.Settings) -> Result:
         if dc is not None:                              # 补件决策（ADR-0218 S3）
             lib.append(Finding(WARN if dc.choice is not None else UNKNOWN,
                                "补件决策：" + (f"选{dc.choice.route}——" if dc.choice is not None else "") + dc.reason))
+        for cid, a_, t, _ in res.gap.plated:            # 目录件加转接板（ADR-0222 C3）：每件目录侧压器一句
+            lib.append(Finding(WARN if a_ is not None else UNKNOWN, "目录件加转接板：" + t))
         if res.gap.design_why and (dc is None or dc.choice is None or dc.choice.route == "自研"):   # 自研（ADR-0218 S2）：选了自研或都不行时才单列
             d = res.gap.design
             tail = ""

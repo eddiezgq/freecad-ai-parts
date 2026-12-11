@@ -90,9 +90,18 @@ def test_f3_uses_the_rated_force_only_at_the_catalog_torque():
 
 
 def test_cannot_release_or_bad_params_are_skipped():
-    bad = side_clamp(open_=2.0)                                          # 松开后还在行程下限里：松不开
+    bad = side_clamp(open_=60.0)                                         # 松开位置不小于行程上限：哪个位置都松不开（ADR-0222 C3，Eddie 12-11 定）
     s = A._Search(A.plate_info(PLATES[0]), problem([bad], [PUSH_X]))
     assert any("松不开" in m for m in s.skipped)
+    ok = side_clamp(open_=2.0)                                           # 松开位置等于行程下限：按位置判，能用
+    s = A._Search(A.plate_info(PLATES[0]), problem([ok], [PUSH_X]))
+    assert not any("松不开" in m for m in s.skipped)
+    a = A.search(PLATES, problem([ok], [PUSH_X]))
+    sc = [c for c in a.columns if c.parts[-1].elem.kind == "side_clamp"]
+    assert a.status == "ok" and sc and all(c.reach > 2.0 for c in sc)    # 取的推压距离等于松开位置的不用
+    tight = side_clamp(reach=(2.0, 60.0), open_=2.0)
+    tight["params"]["push_reach_range_mm"]["value"] = [2.0, 2.0 + 1e-9]   # 只能取在松开位置上：拼不上
+    assert A.search(PLATES, problem([tight], [PUSH_X])).status == "stuck"
     bad = side_clamp(heights=(20.0, 10.0))
     s = A._Search(A.plate_info(PLATES[0]), problem([bad], [PUSH_X]))
     assert any("推压参数不对" in m for m in s.skipped)
