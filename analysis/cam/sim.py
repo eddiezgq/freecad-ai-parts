@@ -256,8 +256,8 @@ def parse(text, m, wear_comp=False):
         if (41 in g or 42 in g) and not wear_comp:
             unknown(ln, f"{'G41' if 41 in g else 'G42'} 刀具半径补偿：仿真按编程轮廓走，实际刀心偏一个刀具半径（D 号的半径）；"
                         "撞料、过切、整机碰撞都按没偏算，不可信")
-        elif 41 in g or 42 in g:                   # 磨损模式（ADR-0223）：D 号只放磨损，按 0 走刀心
-            if "D" not in w:
+        elif 41 in g or 42 in g:                   # 磨损模式（ADR-0223）：D 号只放磨损，按 0 走刀心；车床刀补号随 T（ADR-0227）
+            if "D" not in w and not lathe:
                 warns.append({"line": ln, "level": "error", "text": f"第 {ln} 行：G4{1 if 41 in g else 2} 没写 D 号（磨损模式要写 D，ADR-0223）"})
             st["rc"], st["rcd"] = (41 if 41 in g else 42), (int(w["D"]) if "D" in w else None)
         if 40 in g:
@@ -666,14 +666,15 @@ def parse(text, m, wear_comp=False):
             warns.append({"line": after[0], "level": "warn",
                           "text": f"第 {after[0]} 行起 {len(after)} 段在 M30 / M02（第 {end_ln} 行）之后，不会执行：程序结束写早了？"})
     if wear_comp:
-        warns += comp_rules(moves, st.get("rc"))
+        warns += comp_rules(moves, st.get("rc"), lathe=lathe)
     return {"moves": moves, "tools": sorted(set(tools)), "tool_changes": tool_changes, "warnings": warns, "rpm_req": rpm_req,
             "lathe": lathe, "dwell_s": st.get("dwell_s", 0.0)}
 
 
-def comp_rules(moves, rc_end) -> list:
+def comp_rules(moves, rc_end, lathe=False) -> list:
     """磨损模式刀补的规则（ADR-0223 第 4 条）：开、关补偿的段是 G17 里 XY 有移动的直线（不是圆弧）；
-    补偿中每段 XY 都要动；补偿中不换刀；程序结束时补偿已关。违反报错误"""
+    补偿中每段 XY 都要动；补偿中不换刀；程序结束时补偿已关。违反报错误。
+    车床（G18，ADR-0227）：开、关补偿的段是有移动的 G00 / G01，补偿中可以只走 X 或只走 Z；补偿中不车螺纹"""
     out, prev = [], None
 
     def err(mv, text):
@@ -683,6 +684,15 @@ def comp_rules(moves, rc_end) -> list:
         if mv.get("home"):
             continue
         cur = mv.get("rc")
+        if lathe:
+            if cur and mv["t"] == "thread":
+                err(mv, "刀尖圆弧补偿中车螺纹：要先 G40 关补偿（大隈 P-90，ADR-0227）")
+            if cur != (prev or {}).get("rc") and (mv.get("arc") or mv["t"] not in ("rapid", "feed")):
+                err(mv, "开、关刀尖圆弧补偿的那一段要是 G00 / G01 直线，不能是圆弧（ADR-0227）")
+            if cur and prev and prev.get("rc") and mv.get("tool") != prev.get("tool"):
+                err(mv, "刀尖圆弧补偿没关（G40）就换了刀（ADR-0227）")
+            prev = mv
+            continue
         xy = abs(mv["b"][0] - mv["a"][0]) > 1e-9 or abs(mv["b"][1] - mv["a"][1]) > 1e-9
         if cur != (prev or {}).get("rc"):
             if mv.get("arc") or not xy:

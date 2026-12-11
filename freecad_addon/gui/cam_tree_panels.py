@@ -438,12 +438,17 @@ class OpPanel:
                 af.addRow(T("轴向余量 mm（0 = 缺省）"), self.allow_z)
             af.addRow("", QtWidgets.QLabel(T("每层切深在“切削参数”页；精车按设计轮廓、不留余量")))
             self.tabs.addTab(a, T("余量与分层"))
+        self.wear = QtWidgets.QCheckBox(T("磨损模式刀尖圆弧补偿（外圆 G42、内孔 G41 开，G40 关；机床刀补号的刀尖 R 几何填 0、只放磨损）")
+                                        if turn else T("磨损模式刀补（G41 / G42 开、G40 关；机床 D 号几何半径填 0、只放磨损）"))
+        self.wear.setChecked(bool(getattr(op, "WearComp", False)))
         if turn and op.OpKind in ("rough", "finish", "groove", "bore"):
             h = QtWidgets.QWidget()
             hf = QtWidgets.QFormLayout(h)
             hf.addRow(T("安全距离 mm（0 = 缺省 2）"), self.clear)
             if op.OpKind in ("rough", "bore"):
                 hf.addRow(T("退刀量 mm（0 = 缺省 0.5）"), self.retract)
+            if op.OpKind in ("finish", "bore"):           # 精车外圆、镗孔（ADR-0227）
+                hf.addRow("", self.wear)
             self.tabs.addTab(h, T("高度与进退刀"))
         if not turn and op.OpKind in CO.MILL_ALLOW_KINDS:      # 铣：侧壁 / 底面余量（ADR-0106 Q3b）
             a = QtWidgets.QWidget()
@@ -452,8 +457,6 @@ class OpPanel:
             af.addRow(T("底面余量 mm（0 = 不留）"), self.allow_z)
             af.addRow("", QtWidgets.QLabel(T("每层切深在“切削参数”页；留了余量要再加一道精铣")))
             self.tabs.addTab(a, T("余量与分层"))
-        self.wear = QtWidgets.QCheckBox(T("磨损模式刀补（G41 / G42 开、G40 关；机床 D 号几何半径填 0、只放磨损）"))
-        self.wear.setChecked(bool(getattr(op, "WearComp", False)))
         if not turn and op.OpKind in CO.MILL_FC_KINDS:
             h = QtWidgets.QWidget()
             hf = QtWidgets.QFormLayout(h)
@@ -542,7 +545,7 @@ class OpPanel:
             op.Proxy.setup(op)
         op.AllowRadial, op.AllowAxial = self.allow_r.value(), self.allow_z.value()
         op.Clearance, op.Retract = self.clear.value(), self.retract.value()
-        if op.OpKind == "profile":
+        if op.OpKind in ("profile", "finish", "bore"):
             if not hasattr(op, "WearComp"):           # 旧文档：补上新属性
                 op.Proxy.setup(op)
             op.WearComp = self.wear.isChecked()

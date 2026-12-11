@@ -3582,6 +3582,26 @@
    "en": "Workbench contour wear-mode compensation: straight lines added before and after the arc leads, compensation switched on them; all 12 posts released, read-back matches"
   },
   "source": "ADR-0225"
+ },
+ {
+  "id": "CAM-402",
+  "test": "tests/test_cam_lathe_wear_comp_0227.py::test_wear_mode_program_matches_computer_comp",
+  "category": "must",
+  "title": {
+   "zh": "车床刀尖圆弧磨损模式补偿：快移到起点开 G42、最后快移 G40，其余与电脑补偿逐行相同",
+   "en": "Lathe wear-mode nose radius compensation: G42 on the approach rapid, G40 on the final rapid, otherwise identical line by line to computer compensation"
+  },
+  "source": "ADR-0227"
+ },
+ {
+  "id": "CAM-403",
+  "test": "tests/test_cam_lathe_wear_comp_0227.py::test_wear_mode_release_all_lathes",
+  "category": "must",
+  "title": {
+   "zh": "车床磨损模式补偿：12 家车床后处理出程序、回读一致，G41 / G42 不带 D，大隈 T 码 6 位",
+   "en": "Lathe wear-mode compensation: all 12 lathe posts released with matching read-back, G41 / G42 without D, Okuma 6-digit T codes"
+  },
+  "source": "ADR-0227"
  }
  ]
 }

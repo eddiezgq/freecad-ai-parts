@@ -165,7 +165,8 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "AllowAxial", "粗车留的轴向余量 mm（0 = 缺省 0.1）")
         _add(obj, "App::PropertyFloat", "Clearance", "安全距离 mm：快移到离工件这么远再切（0 = 缺省 2）")
         _add(obj, "App::PropertyFloat", "Retract", "退刀量 mm：每层切完斜着退开（0 = 缺省 0.5）")
-        _add(obj, "App::PropertyBool", "WearComp", "外轮廓：磨损模式刀补（圆弧切入前、切出后各加一段直线，G41 / G42 开、G40 关；D 号只放磨损，ADR-0225）")
+        _add(obj, "App::PropertyBool", "WearComp", "磨损模式刀补——外轮廓：圆弧切入前、切出后各加一段直线，G41 / G42 开、G40 关，D 号只放磨损（ADR-0225）；"
+             "精车外圆、镗孔：G42 / G41 开、G40 关，刀补号的刀尖 R 只放磨损（ADR-0227）")
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
         _add(obj, "App::PropertyString", "Moves", "刀路（JSON，中间格式）", hidden=True)
         _add(obj, "App::PropertyString", "Spindle", "主轴（JSON：rpm 或 css）", hidden=True)
@@ -535,6 +536,8 @@ def _turn_cut(job, op) -> dict:
         v = float(getattr(op, prop, 0.0) or 0.0)
         if v > 0:
             c[key] = v
+    if k in ("finish", "bore") and getattr(op, "WearComp", False):    # 刀尖圆弧磨损模式补偿（ADR-0227）
+        c["comp"] = "wear"
     return c
 
 

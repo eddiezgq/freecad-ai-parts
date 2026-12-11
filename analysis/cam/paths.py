@@ -339,13 +339,16 @@ def nose_comp(profile, r_eps, inner=False, seg_deg=10.0):
     return simplify([(z + shift[0], 2 * (sgn * r + shift[1])) for z, r in out])
 
 
-def _follow(prof, f, stock_d, clear=CLEAR):
+def _follow(prof, f, stock_d, clear=CLEAR, comp=None):
+    """comp="wear"（ADR-0227）：快移到起点那一段开 G42、最后快移回安全距离那一段 G40，轨迹不变"""
     z0, d0 = prof[0]
     xo = max(stock_d, max(d for _, d in prof)) + 2 * clear
     mv = [{"t": "rapid", "x": d0, "z": clear}, {"t": "feed", "x": d0, "z": z0, "f": f}]
     mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in prof[1:]]
     zl = prof[-1][0]
     mv += [{"t": "feed", "x": xo, "z": zl, "f": f}, {"t": "rapid", "x": xo, "z": clear}]
+    if comp == "wear":
+        mv[0]["comp"], mv[-1]["comp"] = "right", "off"
     return mv
 
 
@@ -433,9 +436,12 @@ def _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract):
     return mv
 
 
-def turn_finish(profile, stock_d, f, nose_r=0.0, clear=CLEAR):
-    text = "精车轮廓" + (f"（刀尖圆弧 R{nose_r:g} 已补偿）" if nose_r > 0 else "")
-    return [{"t": "comment", "text": text}, *_follow(nose_comp(profile, nose_r), f, stock_d, clear=clear)]
+def turn_finish(profile, stock_d, f, nose_r=0.0, clear=CLEAR, comp=None):
+    if comp == "wear":
+        text = f"精车轮廓（刀尖圆弧 R{nose_r:g} 已补偿，磨损模式刀补 G42 / G40）" if nose_r > 0 else "精车轮廓（磨损模式刀补 G42 / G40）"
+    else:
+        text = "精车轮廓" + (f"（刀尖圆弧 R{nose_r:g} 已补偿）" if nose_r > 0 else "")
+    return [{"t": "comment", "text": text}, *_follow(nose_comp(profile, nose_r), f, stock_d, clear=clear, comp=comp)]
 
 
 def turn_groove(z, d_bottom, width, d_from, f, tool_width, clear=CLEAR, corner_r=0.0):
@@ -751,8 +757,9 @@ def z_reach_inner(prof, d):
     return last
 
 
-def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clear=CLEAR, retract=0.5):
-    """镗内孔：从已钻的孔 hole_d 起分层扩到留余量的内轮廓，再沿内轮廓精镗一刀。刀位点在镗刀刀尖，退刀往孔中心让 1 mm"""
+def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clear=CLEAR, retract=0.5, comp=None):
+    """镗内孔：从已钻的孔 hole_d 起分层扩到留余量的内轮廓，再沿内轮廓精镗一刀。刀位点在镗刀刀尖，退刀往孔中心让 1 mm。
+    comp="wear"（ADR-0227）：精镗那一刀快移到起点开 G41、最后快移退出 G40，轨迹不变"""
     dmax = max(d for _, d in inner)
     if hole_d >= min(d for _, d in inner) - 1e-9:
         raise CamError(f"预钻孔 Ø{hole_d:g} 不小于内孔最小直径")
@@ -772,13 +779,13 @@ def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clea
                    {"t": "feed", "x": d_new - 2 * retract, "z": zstop + retract, "f": f},
                    {"t": "rapid", "x": d_new - 2 * retract, "z": clear}]
         d = d_new
-    mv.append({"t": "comment", "text": "精镗内轮廓"})
+    mv.append({"t": "comment", "text": "精镗内轮廓（磨损模式刀补 G41 / G40）" if comp == "wear" else "精镗内轮廓"})
     ff = f_finish or f
     prof = nose_comp(inner, nose_r, inner=True)
-    mv += [{"t": "rapid", "x": prof[0][1], "z": clear}]
+    mv += [{"t": "rapid", "x": prof[0][1], "z": clear, **({"comp": "left"} if comp == "wear" else {})}]
     mv += [{"t": "feed", "x": dd, "z": z, "f": ff} for z, dd in prof]
     zl = prof[-1][0]
-    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff}, {"t": "rapid", "x": hole_d, "z": clear}]
+    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff}, {"t": "rapid", "x": hole_d, "z": clear, **({"comp": "off"} if comp == "wear" else {})}]
     return mv
 
 
