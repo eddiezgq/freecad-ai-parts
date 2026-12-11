@@ -1,0 +1,190 @@
+"""ADR-0218 S8：工序装夹的零件变形（F9 有限元，变形可接受）。要本机 CalculiX（ccx）和零件 STEP（不入库，按指纹核对）。
+
+    python -m tools.fixture_m1.f9_job <作业.json> <零件.step> <库 key> [网格尺寸 …]
+
+拼装、校核照 `run_job.py`（同一套纯函数）；这里把最终夹具的接触点、夹紧点、最不利的切削载荷换回零件 STEP 的坐标，
+交给 `analysis.fea.fixture_deform`：支承、挡块是只推不拉的点弹簧（接触刚度按 Boussinesq 平面接触，元件当刚体），
+夹紧力、切削力是片上的力；先只夹紧（算回弹 = 平面度），再加切削（算让刀）。数和出处见作业文件 conditions.deform。
+写 `<作业名>_f9_<库 key>.json`，`run_job.py` 读它填“变形可接受”。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+from analysis.common import materials
+from analysis.fea import fixture_deform as FD
+from engine.fixture import assemble as A
+from engine.fixture import plan as P
+from engine.fixture import realpart as R
+from engine.workholding import stiffness as K
+from tools.fixture_m1 import run_job as J
+
+ROOT = J.ROOT
+MAT = "HT250（作业工况）"
+
+
+def _t(m):
+    return [[m[c][r] for c in range(3)] for r in range(3)]
+
+
+def frames(geom: R.Geometry, res: R.Result):
+    """底板坐标 → 零件 STEP 坐标（点、方向）：先退掉拼装位姿，再退掉转向与平移（realpart.run 里的 T）"""
+    m = res.rotation
+    lo, hi = geom.bbox
+    corners = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    off = tuple(-min(P._apply(m, c)[k] for c in corners) for k in range(3))
+    rot, tx, ty, tz = res.assembly.pose
+    mt = _t(m)
+
+    def point(q):
+        x, y = A._rot(q[0] - tx, q[1] - ty, -rot)
+        return P._apply(mt, (x - off[0], y - off[1], q[2] - tz - off[2]))
+
+    def direction(d):
+        x, y = A._rot(d[0], d[1], -rot)
+        return P._apply(mt, (x, y, d[2]))
+    return point, direction
+
+
+def face_of(geom: R.Geometry, p, outward) -> tuple[int, tuple]:
+    """点所在的平面（法向与 outward 同向、点在面内或离面边不到 1 mm），返回 (面序号, 面内最近的点)"""
+    best = None
+    for f in geom.faces:
+        if f["surface"] != "plane" or "outline" not in f:
+            continue
+        n = f["normal"]
+        if sum(n[k] * outward[k] for k in range(3)) < 0.999:
+            continue
+        if abs(sum((p[k] - f["point"][k]) * n[k] for k in range(3))) > 0.5:
+            continue
+        face = R.to_face(f)
+        if R._inside_face(face, p):
+            return f["index"], tuple(p)
+        cands = R.candidate_points(face, 1.0)
+        if cands:
+            q = min((R.to_3d(face, c) for c in cands), key=lambda q: math.dist(q, p))
+            if math.dist(q, p) <= 1.0 and (best is None or math.dist(q, p) < best[2]):
+                best = (f["index"], q, math.dist(q, p))
+    if best is None:
+        raise ValueError(f"点 {tuple(round(x, 2) for x in p)} 不在任何朝 {outward} 的平面上")
+    return best[0], best[1]
+
+
+def snap(geom: R.Geometry, idx: int, p, margin: float = 3.0):
+    """把切削力作用点挪到加工面内离它最近的点（刀心在面角上时，刀刃上的点可能落在面外）"""
+    face = R.to_face(geom.faces[idx])
+    if R._inside_face(face, p):
+        return tuple(p)
+    return min((R.to_3d(face, c) for c in R.candidate_points(face, margin)), key=lambda q: math.dist(q, p))
+
+
+def build(job_path: Path, key: str):
+    job, geom, setup, feats, rj = J.load(job_path)
+    st, cond = J.conditions(job)
+    rp, rc = J.real_library()
+    plates, stock, comps, cands = J.library(key, job["libraries"][key], rp, rc)
+    res = R.run(geom, setup, feats, rj, plates, stock, comps, settings=st, candidates=cands, cond=cond)
+    if res.assembly is None or res.assembly.status != "ok":
+        raise ValueError(f"{key}：夹具没拼出来，算不了变形")
+    return job, geom, feats, cond, res
+
+
+def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.Result, step: Path, size: float):
+    dd = job["conditions"]["deform"]
+    v = lambda k: dd[k]["value"]
+    E, nu, dc = float(v("elastic_modulus_mpa")), float(v("poisson_ratio")), float(v("contact_diameter_mm"))
+    point, direction = frames(geom, res)
+    kn, kt = K.flat_normal(dc, E, nu), K.flat_tangential(dc, E, nu)
+    sup, names = [], []
+    for n, q, d in res.assembly.contacts:
+        p, dn = point(q), direction(d)
+        idx, at = face_of(geom, p, tuple(-x for x in dn))
+        sup.append({"type": "point_spring", "body": "b", "faces": [idx + 1], "name": n, "point_mm": list(at), "direction": list(dn),
+                    "radius_mm": dc / 2, "normal_stiffness_n_per_mm": kn, "tangential_stiffness_n_per_mm": kt})
+        names.append(n)
+    loads, clamps = [], set()
+    for c in res.assembly.columns:
+        if c.press is None:
+            continue
+        f = c.parts[-1].elem.force
+        if f is None:
+            raise ValueError(f"{c.target} 的夹紧力没有，算不了变形")
+        p, dn = point(c.press), direction(c.press_dir)
+        idx, at = face_of(geom, p, tuple(-x for x in dn))
+        loads.append({"type": "patch_force", "body": "b", "faces": [idx + 1], "name": c.target, "point_mm": list(at),
+                      "radius_mm": dc / 2, "vector_n": [f * x for x in dn]})
+        clamps.add(c.target)
+    # 切削：F3 最不利的那个工况（粗铣），按工步 2 的主切削力缩放（同一位置、同一方向；切削力与 fz^(1−mc)·ap 成正比由 Kienzle 算）
+    f3 = res.checks["F3"]
+    worst = next(f.message.split("“", 1)[1].split("”", 1)[0] for f in f3.findings if "工况“" in f.message)
+    case = next(c for c in res.cases if c.name == worst)
+    ld = case.loads[0]
+    c2 = cut_w2(job, cond)
+    scale = c2.fc_n / cond.cutting.fc_n
+    face_idx = [i for i in res.machined if geom.faces[i]["surface"] == "plane"]
+    target = next(i for i in face_idx if R.feature_faces(feats[v("feature")], geom.model_faces())[0] == [i])
+    at = snap(geom, target, point(ld.point))
+    loads.append({"type": "patch_force", "body": "b", "faces": [target + 1], "name": "Fc", "point_mm": list(at),
+                  "radius_mm": 3.0, "vector_n": [x * scale for x in direction(ld.force)]})
+    st = {"format": "fea-study/1", "name": "机壳下件工序 10 装夹变形", "bodies": [{"id": "b", "step_path": str(step), "material": MAT}],
+          "supports": sup, "loads": loads, "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": size}, "time_limit_s": 6000}
+    machined = [{"name": f"底面 A（面 {target}）", "faces": [target + 1], "normal": list(geom.faces[target]["normal"]),
+                 "tol_mm": float(v("tol_mm"))}]
+    info = {"worst_case": worst, "cut_w1_n": cond.cutting.fc_n, "cut_w2_n": c2.fc_n, "cut_w2_text": c2.text,
+            "contact_stiffness_n_per_mm": [kn, kt], "supports": names, "clamps": sorted(clamps)}
+    return st, machined, {n: float(v("friction")) for n in names}, clamps, info
+
+
+def cut_w2(job: dict, cond: R.Conditions) -> R.Cutting:
+    j = json.loads(json.dumps(job))
+    c, d = j["conditions"]["cutting"], j["conditions"]["deform"]
+    c["feed_per_rev_mm"], c["ap_mm"] = d["feed_per_rev_mm"], d["ap_mm"]
+    return J.conditions(j)[1].cutting
+
+
+def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str) -> dict:
+    job, geom, feats, cond, res = build(job_path, key)
+    sha = hashlib.sha256(step.read_bytes()).hexdigest()
+    if sha != geom.step_sha256:
+        raise ValueError(f"STEP 指纹 {sha[:12]} 与零件几何 {geom.step_sha256[:12]} 对不上")
+    dd = job["conditions"]["deform"]
+    mat = {MAT: {"id": MAT, "name": "HT250（作业给的弹性常数）", "elastic_modulus_mpa": float(dd["elastic_modulus_mpa"]["value"]),
+                 "poisson_ratio": float(dd["poisson_ratio"]["value"]), "density_kg_m3": float(dd["density_kg_m3"]["value"]),
+                 "source": dd["elastic_modulus_mpa"]["source"]}}
+    st, machined, mu, clamps, info = study(job, geom, feats, cond, res, step, sizes[0])
+    with materials.job_materials(mat):
+        r = FD.evaluate(st, ccx, machined, mu=mu, clamp_loads=clamps, locating_mm={m["name"]: 0.0 for m in machined},
+                        mesh_sizes=sizes if len(sizes) > 1 else None)
+    return {"format": "fixture-f9/1", "job": str(job_path.relative_to(ROOT)), "library": key, "step_sha256": sha,
+            "mesh_sizes_mm": sizes, "info": info, "result": r,
+            "note": "定位误差按 0 计：平面度是形状公差，与定位误差无关（ADR-0218 S8）"}
+
+
+def main() -> None:
+    job, step, key = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), sys.argv[3]
+    jd = json.loads(job.read_text(encoding="utf-8"))
+    sizes = [float(x) for x in sys.argv[4:]] or [float(x) for x in jd["conditions"]["deform"]["mesh_sizes_mm"]["value"]]
+    out = run(job, step, key, sizes, os.environ.get("FAP_CCX") or "ccx")
+    path = job.with_name(job.stem + f"_f9_{key}.json")
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=FD_json) + "\n", encoding="utf-8")
+    for m in out["result"]["machined"]:
+        print(m["name"], m["cutting_mm"], m["springback_mm"], [f["message"] for f in m["findings"]])
+
+
+def FD_json(o):
+    import numpy as np
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    if isinstance(o, np.floating | np.integer):
+        return o.item()
+    raise TypeError(type(o))
+
+
+if __name__ == "__main__":
+    main()
