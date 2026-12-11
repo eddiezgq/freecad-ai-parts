@@ -229,6 +229,18 @@ def _siemens_turn_cycles(setup) -> bool:
     return bool(pc and pc["family"] == "siemens" and pc["lathe"] and postcfg.resolved(pc["cfg"])["cycles"]["turn"])
 
 
+def wear_notes(prog, setup) -> list[dict]:
+    """磨损模式刀补（ADR-0223、0224）的提醒：仿真按磨损为 0 走，机床上按所选系统怎么填"""
+    if not post.wear_comp(prog):
+        return []
+    fam = _post_family(setup.get("post"))
+    return [{"line": None, "level": "warn", "text": (
+        "外轮廓用磨损模式刀补（RL / R0）：TOOL CALL 写 DR 负的名义半径抵掉半径，刀具表 R 填刀具半径、磨损填刀具表 DR；"
+        "TOOL CALL 的 DR 改掉或删掉会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0224）" if fam == "heidenhain" else
+        "外轮廓用磨损模式刀补（G41 / G40，D 号与 H 同号）：机床 D 号的几何半径填 0、只填磨损；"
+        "填了刀具半径会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0223）")}]
+
+
 def _post_family(ctl):
     """后处理配置的家族（没选、配置坏了都是 None）"""
     if not ctl:
@@ -2305,15 +2317,8 @@ def _mill(setup, mach):
     pno, psrc = program_number(setup, 0, 5001)
     prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
-    wear = post.wear_comp(prog)
-    parsed = sim.parse(g, mach, wear_comp=wear)
-    if wear:                                          # 磨损模式刀补（ADR-0223）：仿真按 D 号为 0 走刀心
-        fam = _post_family(setup.get("post"))
-        feat_notes.append({"line": None, "level": "warn", "text": (
-            "外轮廓用磨损模式刀补（RL / R0）：TOOL CALL 写 DR 负的名义半径抵掉半径，刀具表 R 填刀具半径、磨损填刀具表 DR；"
-            "TOOL CALL 的 DR 改掉或删掉会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0224）" if fam == "heidenhain" else
-            "外轮廓用磨损模式刀补（G41 / G40，D 号与 H 同号）：机床 D 号的几何半径填 0、只填磨损；"
-            "填了刀具半径会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0223）")})
+    parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
+    feat_notes += wear_notes(prog, setup)
     checks = hole_checks + feat_notes + station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
@@ -2474,6 +2479,11 @@ def _program(setup, mach):
                 raise SetupError(f"第 {k} 道工序有不认识的动作 {mv.get('t')!r}")
             if any(mv.get(x) is None for x in need):
                 raise SetupError(f"第 {k} 道工序的 {mv['t']} 动作缺 {', '.join(x for x in need if mv.get(x) is None)}")
+            if mv.get("comp") is not None:            # 磨损模式刀补（ADR-0223）：只在三轴平面工序的直线切削段上
+                if mv["comp"] not in ("left", "right", "off") or mv["t"] != "feed":
+                    raise SetupError(f"第 {k} 道工序：comp 只能写在 feed 段上，值是 left、right、off（ADR-0223）")
+                if op.get("simul5") or op.get("frame"):
+                    raise SetupError(f"第 {k} 道工序：五轴联动、倾斜面上的刀补还没做（ADR-0225）")
         tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
                               **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d", "half_angle", "corner_r", "L") if t.get(k) is not None},
                               **({"tip_angle": float(t["tip_angle_deg"])} if t.get("kind") == "drill" and t.get("tip_angle_deg") else {})}
@@ -2527,8 +2537,9 @@ def _program(setup, mach):
         g = _sim_gcode(prog, mach, setup)
     except _FA.FiveAxisError as exc:                  # 五轴联动：刀轴机床达不到、回转轴超程
         raise SetupError(f"五轴联动刀路：{exc}") from exc
-    parsed = sim.parse(g, mach)
+    parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
     checks = station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
+    checks += wear_notes(prog, setup)
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除

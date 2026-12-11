@@ -537,7 +537,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     from analysis.cam import paths as P
 
                     mv = P.lead_arcs(mv, float(spec["tool"]["diameter_mm"]) / 2,
-                                     safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0))
+                                     safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"))
             if not mv:
                 raise CamFcError(f"FreeCAD 的 {label} 没有出刀路")
             t = spec["tool"]
