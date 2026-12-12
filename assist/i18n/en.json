@@ -6656,5 +6656,8 @@
 "绳从第一个点经过中间各点到最后一个点；中间的点当滑轮（无摩擦、不计半径），每个点受两边绳的合力。拉力 = EA ×（总长 − 自由长度）/ 自由长度，绳松了拉力为零。": "The cable runs from the first point through the middle points to the last; middle points act as pulleys (frictionless, radius ignored) and each takes the resultant of the cable on both sides. Tension = EA × (total length − free length) / free length; a slack cable has zero tension.",
 "绳索至少要两个点": "A cable needs at least two points",
 "自由长度 mm（空 = 现在总长）": "Free length mm (empty = current total length)",
-"自由长度要大于 0": "Free length must be greater than 0"
+"自由长度要大于 0": "Free length must be greater than 0",
+"-反": "-reverse",
+"定位销与孔间隙配合，按无摩擦算": "Locating pin in a clearance-fit hole: taken as frictionless",
+"螺纹拉杆拧在零件螺孔里，不在零件面上，不另加摩擦（摩擦在下面的支承上已算）": "Threaded pull rod in a tapped hole of the part, not on a part face: no friction added (friction is counted at the supports below)"
 }

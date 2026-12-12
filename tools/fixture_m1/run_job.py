@@ -45,12 +45,21 @@ def load(job_path: Path):
     plan = json.loads((ROOT / job["plan"]).read_text(encoding="utf-8"))
     feats = {f["id"]: f for f in req["features"]}
     feats.update({a["id"]: a for a in plan.get("aux_features", []) if a["workpiece"] == job["workpiece"]})
+    # 带件号的键（ADR-0218 S9）：工序引用别的件的特征（合件 p:b40 在上件上加工）时按件号找；面照几何条件在本件模型上找
+    for wp in plan.get("workpieces", []):
+        rq = wp.get("requirements", {}).get("path")
+        if rq:
+            for f in json.loads((ROOT / rq).read_text(encoding="utf-8"))["features"]:
+                feats[f"{wp['id']}:{f['id']}"] = f
+    feats.update({f"{a['workpiece']}:{a['id']}": a for a in plan.get("aux_features", [])})
     op = next(o for o in plan["operations"] if o["seq"] == job["operation"])
     setup = next(s for s in op["setups"] if s["id"] == job["setup"])
     s = job["settings"]
     v = lambda k: s[k]["value"] if k in s else None
     rj = R.Job(v("edge_margin_mm"), v("clamp_margin_mm"), v("clamp_count"),
-               {k: x["value"] for k, x in s.get("tool_radius_mm", {}).items()}, float(v("slide_mm") or 0.0))
+               {k: x["value"] for k, x in s.get("tool_radius_mm", {}).items()}, float(v("slide_mm") or 0.0),
+               v("spindle"), {k: x["value"] for k, x in s["pin_plate"].items()} if "pin_plate" in s else None,
+               tuple(tuple(map(float, d)) for d in v("aux_push")) if "aux_push" in s else None)
     return job, geom, setup, feats, rj
 
 
@@ -61,7 +70,9 @@ NAMES = {"step": "取哪个工步的切削力", "kienzle": "单位切削力表�
          "tip_mu": "顶丝端头摩擦系数（表的行）", "tightening_torque_nm": "目录侧压器拧紧力矩 N·m",
          "thread_friction": "螺纹摩擦系数", "feature": "算变形的加工面", "tol_mm": "平面度公差 mm",
          "elastic_modulus_mpa": "弹性模量 MPa", "poisson_ratio": "泊松比", "density_kg_m3": "密度 kg/m³",
-         "contact_diameter_mm": "接触直径 mm", "friction": "接触摩擦系数", "mesh_sizes_mm": "有限元网格 mm"}
+         "contact_diameter_mm": "接触直径 mm", "friction": "接触摩擦系数", "mesh_sizes_mm": "有限元网格 mm",
+         "edges": "刃数", "force_n": "轴向力 N", "direction": "力的方向", "pull_force_n": "拉紧件每点夹紧力 N",
+         "spindle": "主轴方向", "margin_mm": "定位板外沿离销心 mm", "gap_mm": "板面比零件底面低 mm", "engage_mm": "销伸进孔 mm"}
 
 
 def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
@@ -89,6 +100,18 @@ def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
         cut = R.Cutting(tooth * n, v(m, "d_mm"), v(m, "radial_ratio"), v(m, "axial_ratio"), text)
         for k, d in m.items():                          # 凡标了示意值的都列（ADR-0218 S7）
             tag("夹得住", NAMES.get(k, k), d)
+    cuts = []
+    for m in c.get("cuts", []):                         # 按工步类型的切削载荷（ADR-0218 S9）
+        cuts.append(_cut(m))
+        for k, d in m.items():
+            if isinstance(d, dict) and "tier" in d:
+                tag("夹得住", f"{m['name']} {NAMES.get(k, k)}", d)
+    for k, d in job.get("settings", {}).get("pin_plate", {}).items():   # 一面两销定位板的设计数（ADR-0218 S9）
+        tag("装得上", "一面两销定位板" + NAMES.get(k, k), d)
+    pull = None
+    if "pull_force_n" in c:
+        pull = (float(v(c, "pull_force_n")), c["pull_force_n"]["source"])
+        tag("夹得住", NAMES["pull_force_n"], c["pull_force_n"])
     st = P.Settings(safety_factor=v(c, "safety_factor") if "safety_factor" in c else None,
                     friction_by_rule=bool(c.get("friction_by_rule", {}).get("value")),
                     tightening_torque_nm=dict(v(c, "tightening_torque_nm")) if "tightening_torque_nm" in c else {})
@@ -103,7 +126,36 @@ def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
     if "side_clamp_torque_nm" in c:
         torque = float(v(c, "side_clamp_torque_nm"))
         tag("夹得住", NAMES["side_clamp_torque_nm"], c["side_clamp_torque_nm"], "screw")
-    return st, R.Conditions(cut, torque, tip, tuple(dict.fromkeys(ill)))
+    return st, R.Conditions(cut, torque, tip, tuple(dict.fromkeys(ill)), tuple(cuts), pull)
+
+
+def _cut(m: dict) -> R.Cut:
+    """作业里一个工步的切削数据 → R.Cut；主切削力按 Kienzle 从表里算（表的行由作业选）"""
+    v = lambda k: m[k]["value"]
+    feats = tuple(m["features"])
+    if m["kind"] == "axial":
+        return R.Cut("axial", feats, float(v("force_n")), f"轴向力 {v('force_n'):g} N（{m['force_n']['source']}）",
+                     direction=tuple(map(float, v("direction"))), name=m["name"])
+    rows = {r["key"]: r for r in yaml.safe_load((ROOT / "analysis/common/kienzle.yaml").read_text(encoding="utf-8"))["rows"]}
+    row = rows[v("kienzle")]
+    head = f"Kienzle（{row['key']}：kc1.1 {row['kc11_MPa']} MPa、mc {row['mc']}）"
+    if m["kind"] == "mill":
+        fz = v("feed_per_rev_mm") / v("teeth")
+        tooth = CUT.tooth_force_max_n(row["kc11_MPa"], row["mc"], fz, v("ap_mm"), v("ae_mm"), v("d_mm"), v("kappa_deg"))
+        n = CUT.teeth_engaged(v("teeth"), v("ae_mm"), v("d_mm"))
+        text = (f"{head}：fz {fz:g}、ap {v('ap_mm'):g}、ae {v('ae_mm'):g}、κ {v('kappa_deg'):g}°，"
+                f"每齿 {tooth:.0f} N × 同时切削 {n} 齿 = {tooth * n:.0f} N")
+        return R.Cut("mill", feats, tooth * n, text, v("d_mm"), v("radial_ratio"), v("axial_ratio"), name=m["name"])
+    if m["kind"] == "bore":
+        e = int(v("edges"))
+        fe = v("feed_per_rev_mm") / e
+        f1 = CUT.edge_force_n(row["kc11_MPa"], row["mc"], fe, v("ap_mm"), v("kappa_deg"))
+        text = (f"{head}：每刃进给 {fe:g}（{v('feed_per_rev_mm'):g} / {e} 刃）、ap {v('ap_mm'):g}、κ {v('kappa_deg'):g}°，"
+                f"每刃 {f1:.0f} N；进给力 = {v('axial_ratio'):g} × {f1:.0f} × {e}"
+                + (f"；径向力 = {v('radial_ratio'):g} × 主切削力（多刃均布时抵消）" if "radial_ratio" in m else ""))
+        rr = v("radial_ratio") if "radial_ratio" in m else None
+        return R.Cut("bore", feats, f1, text, None, rr, v("axial_ratio"), e, name=m["name"])
+    raise ValueError(f"切削工况类型只能是 mill、bore、axial：{m['kind']!r}")
 
 
 def library(key: str, lib: dict, real_plates, real_comps):
@@ -139,6 +191,8 @@ def run(job_path: Path, adopt: bool = True, only: str | None = None, use_conditi
     out = {"job": str(job_path.relative_to(ROOT)), "note": job["note"], "step_sha256": geom.step_sha256, "runs": {}}
     if use_conditions and job.get("conditions"):
         out["conditions"] = job["conditions"]
+        if "pin_plate" in job.get("settings", {}):
+            out["pin_plate"] = job["settings"]["pin_plate"]
     for key, lib in job["libraries"].items():
         if only is not None and key != only:
             continue
@@ -268,6 +322,9 @@ def solution_md(rec: dict) -> str:
         rows = [(k, d) for k, d in c.items() if isinstance(d, dict) and "tier" in d]
         rows += [(k, d) for k, d in c.get("cutting", {}).items()]
         rows += [(k, d) for k, d in c.get("deform", {}).items() if isinstance(d, dict)]
+        for m in c.get("cuts", []):                     # 按工步的切削数据（ADR-0218 S9）：数名前加工步
+            rows += [(f"{m['name']}：{NAMES.get(k, k)}", d) for k, d in m.items() if isinstance(d, dict) and "tier" in d]
+        rows += [(f"一面两销定位板：{NAMES.get(k, k)}", d) for k, d in (rec.get("pin_plate") or {}).items()]
         out += ["### 要人确认、现场标定的数", "", c.get("note", ""), "", "| 哪一种 | 数 | 取值 | 理由或出处 |", "|---|---|---|---|"]
         order = ("示意值", "工艺选定", "理论计算")
         for k, d in sorted((x for x in rows if x[1]["tier"] in order), key=lambda x: order.index(x[1]["tier"])):
@@ -302,6 +359,9 @@ def solution_md(rec: dict) -> str:
             bad.sort(key=lambda m: not m.startswith("采用补件决策"))     # 采用了补件决策时先说这一条
             out.append(f"| {k} | {WORD.get(it['status'], it['status'])} | {bad[0][:160].replace('|', '/')} |")
             gaps += [f"{k}：{m}" for st, m in it["findings"] if st == UNKNOWN]
+        fix = [m for it in r["items"].values() for st, m in it["findings"] if m.startswith("反算")]
+        if fix:
+            out += ["", "### 不通过的项怎么改（给人迭代）", ""] + [f"- {m}" for m in dict.fromkeys(fix)]
         out += ["", "### 判不了的项缺什么（补上就能判）", ""]
         out += [f"- {g}" for g in dict.fromkeys(gaps)] or ["- 没有"]
         out.append("")

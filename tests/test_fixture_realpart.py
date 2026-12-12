@@ -271,14 +271,19 @@ def test_missing_margin_is_unknown_not_pass():
     assert res.assembly is None and res.items["装得上"].status == UNKNOWN and R.verdict(res) in (UNKNOWN, FAIL)
 
 
-def test_pins_are_left_for_m1b():
+def test_pins_go_to_pin_path_and_missing_plate_data_is_unknown():
+    """S9 起一面两销走销定位分支（原来这里断言“留给 M1b”、不拼）：用下件工序 10 的作业设置跑上件工序 20，
+    认出主基准与两销；作业里没给定位板设计数，装得上必须是判不了，不能判通过"""
     _, geom, _, feats, rj = J.load(JOB)
     plan = json.loads((ROOT / "examples" / "process" / "wqls_hsg_plan.json").read_text(encoding="utf-8"))
     s20 = next(s for o in plan["operations"] if o["seq"] == 2020 for s in o["setups"])
     _, stock, comps, _ = J.D.load_stock(ROOT / "examples" / "fixtures" / "stock.json")
     plates, _ = J.real_library()
     res = R.run(geom, s20, feats, rj, plates, stock, comps)
-    assert res.assembly is None and any("M1b" in f.message for f in res.items["装得上"].findings)
+    msgs = [f.message for f in res.items["装得上"].findings]
+    assert any("一面两销" in m and "圆柱销" in m and "菱形销" in m for m in msgs)
+    assert any("定位板" in m and "没给" in m for m in msgs)
+    assert res.items["装得上"].status == UNKNOWN and R.verdict(res) in (UNKNOWN, FAIL)
 
 
 def test_side_clamp_tip_still_hits_a_boss_next_to_the_contact():
