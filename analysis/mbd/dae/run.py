@@ -40,8 +40,9 @@ def live_series(rec, i0):
     bodies, joints, motions, reqs, energy, meas, cont = _series(sl, rec.s)
     bodies.pop("_flex", None)
     bodies.pop("_act", None)
+    mach = bodies.pop("_mach", {})
     return {"times_s": list(sl.t), "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs,
-            "energy": energy, "measures": meas, "contacts": cont, "end": i0 + len(sl.t)}
+            "energy": energy, "measures": meas, "contacts": cont, "machinery": mach, "end": i0 + len(sl.t)}
 
 
 def _series(rec, sysm):
@@ -171,6 +172,8 @@ def _series(rec, sysm):
                          "interface_nodes_mm": nodes}
     flex.update(_nlbeam_out(s, rec))
     out_b["_flex"] = flex
+    from analysis.mbd.dae import machinery
+    out_b["_mach"] = machinery.series(s, rec)
     if getattr(rec, "ctrl", None):
         acts = sorted({a for d in rec.ctrl for a in d} | {f["id"] for kind, f in s.forces if kind == "actuator"})
         out_b["_act"] = {a: [float(d.get(a, 0.0)) for d in rec.ctrl] for a in acts}
@@ -249,7 +252,8 @@ def _conservative(sysm) -> bool:
     if any(info.get("friction") for info in sysm.joints.values()):
         return False
     for kind, f in sysm.forces:
-        if kind in ("bushing", "beam", "field", "clearance", "contact", "gear", "actuator", "nlbeam"):
+        if kind in ("bushing", "beam", "field", "clearance", "contact", "gear", "actuator", "nlbeam",
+                    "motor", "belt", "chain", "bearing", "cable"):
             return False          # 衬套、梁的阻尼和间隙碰撞耗能；势能也没单独算
         if kind == "rspring" and (f["c"] > 0 or f["pre"]):
             return False
@@ -927,6 +931,7 @@ def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
                         "除非有意（例如有限元缩减出的非保守连接），一般应写成对称".format("、".join(asym)))
     flex = bodies.pop("_flex")
     act = bodies.pop("_act", {})
+    mach = bodies.pop("_mach", {})
     resid = max(rec.resid) if rec.resid else 0.0
     mag = _magnitude_check(model)
     verification = [{"key": "constraint_residual", "name": "约束残差（全部约束，含删掉的冗余约束）", "value": resid,
@@ -977,7 +982,7 @@ def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
                                  "Grübler 数只作参考（有冗余约束时它偏小）"})
     data = {"model": model["name"], "analysis": typ, "dof": info["dof"], "redundant_constraints": info.get("redundant", []),
             "times_s": rec.t, "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs, "measures": meas,
-            "contacts": cont, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm),
+            "contacts": cont, "machinery": mach, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm),
             "force_elements": fe, "beams": beams, "self_stress": stress or [],
             "verification": verification,
             "solver": {k: info[k] for k in ("rhs", "segments", "repartitions", "steps", "rejected", "jacobians", "newton",
@@ -1412,6 +1417,7 @@ def _run_linear(model, sysm, typ):
     bodies, joints, motions, reqs, energy, meas, cont = _series(rec, sysm)
     flex = bodies.pop("_flex")
     act = bodies.pop("_act", {})
+    mach = bodies.pop("_mach", {})
     resid = max(rec.resid) if rec.resid else 0.0
     unstable = [m for m in lin["modes"] if not m.get("rigid_body")
                 and m["eigenvalue"][0] > 1e-6 * max(1.0, abs(complex(*m["eigenvalue"])))]
@@ -1438,6 +1444,6 @@ def _run_linear(model, sysm, typ):
         messages.append("删掉了 {} 条冗余约束：{}".format(len(lin["redundant"]), "、".join(lin["redundant"])))
     data = {"model": model["name"], "analysis": typ, "dof": lin["dof"], "redundant_constraints": lin["redundant"],
             "times_s": rec.t, "bodies": bodies, "joints": joints, "motions": motions, "requests": reqs, "measures": meas,
-            "contacts": cont, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm), "linear": {k: v for k, v in lin.items() if k != "redundant"},
+            "contacts": cont, "machinery": mach, "flex": flex, "actuators": act, "energy": energy, "couplers": _coupler_series(rec, sysm), "linear": {k: v for k, v in lin.items() if k != "redundant"},
             "verification": verification, "solver": {"linearization": "中心差分（相对步长 1e-6），B 精确"}}
     return data, messages

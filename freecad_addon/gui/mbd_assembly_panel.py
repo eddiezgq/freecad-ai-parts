@@ -348,6 +348,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_ctrl = QtWidgets.QPushButton("加控制器…")
         self.add_ctrl.setToolTip("读测量量（运动副转角、转速、位移……）、驱动运动副上的执行器：PID、状态空间或 FMU 外部控制器"
                                  "（对标 Adams Controls）")
+        self.add_motor = QtWidgets.QPushButton("加电机…")
+        self.add_motor.setToolTip("转动副上装电机：直流电机、伺服电机（可从零件库选真实型号）或自填转矩—转速曲线，"
+                                  "可加减速比和效率（对标 Adams Machinery 电机）")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
@@ -365,7 +368,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.import_curve_btn.setToolTip("读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；"
                                          "驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_ctrl, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_ctrl, self.add_motor, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
                   self.part_props, self.import_curve_btn, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
@@ -638,6 +641,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_field.clicked.connect(lambda *_: self._add_field())
         self.add_beam.clicked.connect(lambda *_: self._add_beam())
         self.add_ctrl.clicked.connect(lambda *_: self._add_controller())
+        self.add_motor.clicked.connect(lambda *_: self._add_motor())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
@@ -1700,6 +1704,21 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         joints, measures = ME.controller_choices()
         dlg = ME.ControllerDialog(self, self._next_id("controller"), joints, measures)
         if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def motor_dialog(self, values=None, motors=None):
+        """“加电机…”对话框（界面测试、服务器实测直接拿来填）；没有装配体返回 None"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return None
+        joints, _measures = ME.controller_choices()
+        return ME.MotorDialog(self, self._next_id("motor"), joints, values, motors)
+
+    def _add_motor(self):
+        dlg = self.motor_dialog()
+        if dlg is not None and dlg.exec() and dlg.result_element:
             self.add_element(dlg.result_element)
 
     def _add_beam(self):

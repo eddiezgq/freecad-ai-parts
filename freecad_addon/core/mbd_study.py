@@ -338,6 +338,12 @@ def curves(data) -> dict:
         out[f"齿轮 {cid} 啮合切向力（N）"] = ("N", g["tangential_n"])
         if g.get("radial_n"):                                   # 0.7.6 第十节：径向力 = 切向力 × tan 压力角
             out[f"齿轮 {cid} 啮合径向力（N）"] = ("N", g["radial_n"])
+    for mid, mc in (data.get("machinery") or {}).items():          # Machinery 力元（ADR-0230）
+        if mc.get("type") == "motor":
+            out[f"电机 {mid} 转速（rpm）"] = ("rpm", mc["motor_speed_rpm"])
+            out[f"电机 {mid} 转矩（N·m）"] = ("N·m", mc["motor_torque_n_m"])
+            out[f"电机 {mid} 运动副上的力矩（N·m）"] = ("N·m", mc["joint_torque_n_m"])
+            out[f"电机 {mid} 功率（W）"] = ("W", mc["power_w"])
     if data.get("energy"):
         out["动能（J）"] = ("J", data["energy"]["kinetic_j"])
     return out

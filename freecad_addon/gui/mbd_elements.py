@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 
@@ -1211,6 +1212,130 @@ def mesh_text(mesh) -> str:
     return T("{} k {:g} N/mm").format(tag, mesh["stiffness_n_per_mm"])
 
 
+def library_items(category: str) -> list[dict]:
+    """零件库里某一类的组件 [{"id", "label", "values"}]（values：参数名 → 数值，只取有值的）；打不开零件库返回空表"""
+    try:
+        from freecad_addon.gui.panel import panel_library
+
+        comps = panel_library().all(category)
+    except Exception:  # noqa: BLE001 — 零件库打不开时对话框照样能手填
+        return []
+    out = []
+    for c in comps:
+        vals = {k: v["value"] for k, v in (c.get("params") or {}).items() if isinstance(v, dict) and "value" in v}
+        out.append({"id": c["id"], "label": f"{c.get('vendor', '')} {c.get('model', c['id'])}".strip(), "values": vals})
+    return out
+
+
+class MotorDialog(_Form):
+    """电机（ADR-0230，细则-0.7.6 第十四节 5，对标 Adams Machinery 电机）：转动副上按转矩—转速特性出力矩。
+    特性三选一：直流（堵转转矩、空载转速）、伺服包络（峰值转矩、最高转速，可从零件库选真实伺服电机）、自填转矩—转速点；
+    可经减速比、效率接到运动副；没有控制器时按油门出力，控制器可把它当执行器给命令（按特性削顶）"""
+
+    LAWS = (("dc", "直流电机（堵转转矩、空载转速）"), ("envelope", "伺服电机（峰值转矩、最高转速）"), ("curve", "转矩—转速曲线（自填点）"))
+
+    def __init__(self, parent, eid, joints, values=None, motors=None):
+        super().__init__(parent, "加电机" if values is None else "改电机")
+        self.eid = eid
+        v = values or {}
+        self.joint = self.row("运动副（转动副）", QtWidgets.QComboBox())
+        for jid, jt in joints:
+            if jt == "revolute":
+                self.joint.addItem(jid, jid)
+        if v.get("joint"):
+            self.joint.setCurrentIndex(max(0, self.joint.findData(v["joint"])))
+        self.motors = motors if motors is not None else library_items("servo_motor")
+        self.part = self.row("零件库", QtWidgets.QComboBox())
+        self.part.addItem(T("（不用零件库，自己填）"), None)
+        for m in self.motors:
+            vals = m["values"]
+            if "peak_torque_nm" in vals and "max_speed_rpm" in vals:
+                self.part.addItem(T("{}（峰值 {:g} N·m，最高 {:g} rpm）").format(m["label"], vals["peak_torque_nm"],
+                                                                         vals["max_speed_rpm"]), m["id"])
+        self.law = self.row("特性", QtWidgets.QComboBox())
+        for k, label in self.LAWS:
+            self.law.addItem(T(label), k)
+        self.law.setCurrentIndex(max(0, self.law.findData(v.get("law", "dc"))))
+        self.ts = self.row("堵转转矩 N·m（电机轴）", QtWidgets.QLineEdit(f"{v.get('stall_torque_n_m', 0.5):.6g}"))
+        self.n0 = self.row("空载转速 rpm（电机轴）", QtWidgets.QLineEdit(f"{v.get('no_load_speed_rpm', 3000):.6g}"))
+        self.tp = self.row("峰值转矩 N·m（电机轴）", QtWidgets.QLineEdit(f"{v.get('peak_torque_n_m', 1.0):.6g}"))
+        self.nmax = self.row("最高转速 rpm（电机轴）", QtWidgets.QLineEdit(f"{v.get('max_speed_rpm', 6000):.6g}"))
+        pts = v.get("curve_points") or [[0, 1.0], [3000, 1.0], [6000, 0.3]]
+        self.curve = self.row("转矩—转速点（rpm N·m；分号隔开）", QtWidgets.QLineEdit("; ".join(f"{a:g} {b:g}" for a, b in pts)))
+        self.ratio = self.row("减速比（电机转速 / 运动副转速）", QtWidgets.QLineEdit(f"{v.get('ratio', 1.0):.6g}"))
+        self.eff = self.row("减速器效率（0–1）", QtWidgets.QLineEdit(f"{v.get('efficiency', 1.0):.6g}"))
+        self.thr = self.row("油门（−1 到 1，没有控制器时用）", QtWidgets.QLineEdit(f"{v.get('throttle', 1.0):.6g}"))
+        self.part_id = v.get("part")
+        if self.part_id:
+            self.part.setCurrentIndex(max(0, self.part.findData(self.part_id)))
+        hint = QtWidgets.QLabel(T("电机按转矩—转速特性出力：直流电机 T = 堵转转矩 ×（油门 − 转速 / 空载转速）；伺服电机在最高转速以内最多出峰值转矩"
+                                  "（零件库没有额定到最高转速之间的下降段，不编）；运动副上的力矩 = 减速比 × 效率 × 电机转矩。"
+                                  "控制器可以把电机当执行器，命令超过特性时削顶。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        self.part.currentIndexChanged.connect(lambda *_: self._from_part())
+        self.law.currentIndexChanged.connect(lambda *_: self._show())
+        self._show()
+
+    def _from_part(self):
+        pid = self.part.currentData()
+        self.part_id = pid
+        m = next((x for x in self.motors if x["id"] == pid), None)
+        if m is None:
+            return
+        self.law.setCurrentIndex(self.law.findData("envelope"))
+        self.tp.setText(f"{m['values']['peak_torque_nm']:g}")
+        self.nmax.setText(f"{m['values']['max_speed_rpm']:g}")
+
+    def _show(self):
+        law = self.law.currentData()
+        for w, laws in ((self.ts, ("dc",)), (self.n0, ("dc",)), (self.tp, ("envelope",)), (self.nmax, ("envelope",)),
+                        (self.curve, ("curve",))):
+            w.setVisible(law in laws)
+            lab = self.form.labelForField(w)
+            if lab is not None:
+                lab.setVisible(law in laws)
+
+    def build(self):
+        jid = self.joint.currentData()
+        if not jid:
+            raise ValueError("装配体里没有转动副，电机没处装")
+        law = self.law.currentData()
+        e = {"id": self.eid, "type": "motor", "joint": jid, "law": law}
+        if law == "dc":
+            e["stall_torque_n_m"], e["no_load_speed_rpm"] = _num(self.ts, "堵转转矩"), _num(self.n0, "空载转速")
+            if e["stall_torque_n_m"] <= 0 or e["no_load_speed_rpm"] <= 0:
+                raise ValueError("堵转转矩、空载转速要大于 0")
+        elif law == "envelope":
+            e["peak_torque_n_m"], e["max_speed_rpm"] = _num(self.tp, "峰值转矩"), _num(self.nmax, "最高转速")
+            if e["peak_torque_n_m"] <= 0 or e["max_speed_rpm"] <= 0:
+                raise ValueError("峰值转矩、最高转速要大于 0")
+        else:
+            try:
+                pts = [[float(x) for x in seg.split()] for seg in self.curve.text().replace("，", ";").split(";") if seg.strip()]
+            except ValueError as exc:
+                raise ValueError("转矩—转速点要写成“转速 转矩; 转速 转矩; …”") from exc
+            if len(pts) < 2 or any(len(p) != 2 for p in pts):
+                raise ValueError("转矩—转速点至少两个，每个写“转速 转矩”")
+            if pts[0][0] != 0 or any(b[0] <= a[0] for a, b in itertools.pairwise(pts)) or any(p[1] < 0 for p in pts):
+                raise ValueError("转矩—转速点要从 0 rpm 开始、转速递增、转矩不小于 0")
+            e["curve_points"] = pts
+        ratio, eff, thr = _num(self.ratio, "减速比"), _num(self.eff, "效率"), _num(self.thr, "油门")
+        if ratio <= 0:
+            raise ValueError("减速比要大于 0")
+        if not 0 < eff <= 1:
+            raise ValueError("效率要在 0 到 1 之间（写小数）")
+        if not -1 <= thr <= 1:
+            raise ValueError("油门要在 −1 到 1 之间")
+        for k, val, dflt in (("ratio", ratio, 1.0), ("efficiency", eff, 1.0), ("throttle", thr, 1.0)):
+            if val != dflt:
+                e[k] = val
+        if self.part_id and law == "envelope":
+            e["part"] = self.part_id
+        return e
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:
@@ -1263,6 +1388,15 @@ def describe(e) -> tuple[str, str]:
             return T("控制器"), T("状态空间：{} 个状态，输入 {} → 运动副 {}").format(
                 len(c.get("A") or []), "、".join(x.get("measure", "?") for x in c["inputs"]), outs)
         return T("控制器"), T("FMU {}，采样 {:g} s → 运动副 {}").format(c["path"], c["sample_time_s"], outs)
+    if e["type"] == "motor":
+        ratio = T("，减速比 {:g}，效率 {:g}").format(e.get("ratio", 1.0), e.get("efficiency", 1.0)) if e.get("ratio", 1.0) != 1.0 else ""
+        if e["law"] == "dc":
+            return T("电机"), T("运动副 {}，直流：堵转 {:g} N·m，空载 {:g} rpm").format(e["joint"], e["stall_torque_n_m"],
+                                                                         e["no_load_speed_rpm"]) + ratio
+        if e["law"] == "envelope":
+            return T("电机"), T("运动副 {}，伺服：峰值 {:g} N·m，最高 {:g} rpm").format(e["joint"], e["peak_torque_n_m"],
+                                                                         e["max_speed_rpm"]) + ratio
+        return T("电机"), T("运动副 {}，转矩—转速曲线 {} 点").format(e["joint"], len(e["curve_points"])) + ratio
     if e["type"] == "field":
         k = e.get("stiffness_matrix") or [[0] * 6] * 6
         off = sum(1 for r in range(6) for c in range(6) if r != c and k[r][c])
@@ -1339,6 +1473,19 @@ def edit_object(obj) -> bool:
 
     from freecad_addon.fc import mbd_doc as MD
 
+    if obj.ElementType in MD.PARAM_ONLY:                 # 电机等（ADR-0230）：没有几何，整条在 Params 里
+        vals = {"id": obj.ElementId, "type": obj.ElementType, **MD._js(obj, "Params", {})}
+        joints, _m = controller_choices()
+        if vals.get("joint") and all(j != vals["joint"] for j, _t in joints):
+            joints = [*joints, (vals["joint"], "revolute")]
+        dlg = MotorDialog(Gui.getMainWindow(), obj.ElementId, joints, vals)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        obj.Document.openTransaction(T("改电机"))
+        obj.Params = json.dumps({k: v for k, v in dlg.result_element.items() if k not in ("id", "type")}, ensure_ascii=False)
+        obj.Document.commitTransaction()
+        obj.recompute()
+        return True
     pi, pj = MD.points(obj)
     def end(p):
         return {"name": p.Label if p is not None else T("机架"), "body": "", "point_mm": None}
