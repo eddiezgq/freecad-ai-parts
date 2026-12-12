@@ -150,7 +150,7 @@
 | 运动副 | `joints` | 固定、转动、移动、圆柱、球、万向、螺旋 `screw`（ADR-0144）；点在面上、点在线上、平面副、两轴平行、两轴垂直（ADR-0149）、方向一致 `orientation`（ADR-0195）、恒速副 `constant_velocity`（ADR-0198）；可加摩擦（`law: stick_slip` 能真正静止，ADR-0145），转动副可加间隙 |
 | 传动比约束 | `couplers` | 两个运动副按固定比值联动（齿轮、带、链）；`efficiency` 正驱效率、`efficiency_back` 反驱效率，反驱 ≤ 0 自锁（ADR-0160）；行星轮系加第三项 `joint_k`、`ratio_k`（行星架副，ADR-0208） |
 | 驱动 | `motions` | 匀速或位移函数 |
-| 力元 | `forces` | 力与力矩（恒定或函数，函数里可用 IMPACT、SPLINE）、弹簧阻尼、扭簧、衬套、梁、齿轮啮合 `gear_mesh`、执行器 `actuator` |
+| 力元 | `forces` | 力与力矩（恒定或函数，函数里可用 IMPACT、SPLINE）、弹簧阻尼、扭簧、衬套、梁、场力 `field`、齿轮啮合 `gear_mesh`、执行器 `actuator`；机械部件（ADR-0230）：电机 `motor`、轴承 `bearing`、皮带 `belt`、链 `chain`、绳索 `cable` |
 | 接触 | `geometries`、`contacts` | 球、平面、圆柱、曲线、网格；IMPACT 型法向力 + 光滑摩擦 |
 | 控制 | `controllers` | PID、状态空间、FMU（FMI 2.0 / 3.0 Co-Simulation）。**PID 增益按测量量的单位计**：转角测量是 N·m/°（不是 N·m/rad），位移测量是 N/mm；按国际单位填会大 57.3 倍（或 1000 倍），算完会提示 |
 | 测量与输出 | `measures`、`requests` | 测量量供控制器和研究用；输出点给位置速度 |
