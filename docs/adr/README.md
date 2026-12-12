@@ -35,3 +35,4 @@
 | 0204 | [0204-mbd-force-reference-body.md](0204-mbd-force-reference-body.md) | 力、力矩的参考零件 ref_body |
 | 0230 | [0230-mbd-machinery-elements.md](0230-mbd-machinery-elements.md) | Machinery 五种力元（皮带、链、轴承、电机、绳索） |
 | 0231 | [0231-spiral-radial-finish.md](0231-spiral-radial-finish.md) | 螺旋精加工与放射精加工（原与 0230 撞号，后合并方改号） |
+| 0233 | [0233-hht-default-alpha-zero.md](0233-hht-default-alpha-zero.md) | HHT 没填 α 时用 0；α 取负值对高速转动、主惯量不等的零件只有一阶精度 |
