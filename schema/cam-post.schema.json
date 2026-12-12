@@ -425,10 +425,11 @@
     "turn_cycles": {
      "enum": [
       "two_block",
+      "two_block_g76_mm",
       "one_block",
       "none"
      ],
-     "description": "车削复合循环 G71 / G76 的写法：FANUC 两段、单段（D 切深）、不用（出直线段）"
+     "description": "车削复合循环 G71 / G76 的写法：FANUC 两段、两段但 G76 牙高 P 与第一刀切深 Q 写毫米且没有最小切深（马扎克，ADR-0217）、单段（D 切深）、不用（出直线段）"
     },
     "head": {
      "type": "array",
@@ -531,6 +532,18 @@
       "pattern": "^[A-Z0-9 .=+\\-()\\[\\],#]*(\\{[a-z]+\\}[A-Z0-9 .=+\\-()\\[\\],#]*)*$"
      },
      "description": "一个刚性攻丝孔的整段写法（ADR-0143），代替 FANUC 的 M29 S / G98 G84 … F（每分）/ G80 三行；占位符 {x} {y} {z} {r} 孔位、孔底、R 平面，{s} 转速，{p} 螺距（mm，带小数点）。例：三菱 [\"G95\", \"G98 G84 X{x} Y{y} Z{z} R{r} F{p} S{s} ,R1\", \"G80\", \"G94\"]。写了 tap 就不再用 rigid_tap"
+    },
+    "g_rename": {
+     "type": "object",
+     "description": "整码改名（ADR-0213）：按 FANUC 写好后，程序里独立的 G 字按表换号，回读前换回；例：新代铣床公制 {\"21\": \"71\"}，新代 B 型车床 {\"99\": \"95\", \"98\": \"94\", \"32\": \"33\"}。换号后的代码仍要在 codes.g 里",
+     "propertyNames": {
+      "pattern": "^\\d{1,3}(\\.\\d)?$"
+     },
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^\\d{1,3}(\\.\\d)?$"
+     },
+     "minProperties": 1
     },
     "inverse_time": {
      "type": "object",

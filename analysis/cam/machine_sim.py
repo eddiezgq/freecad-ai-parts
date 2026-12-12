@@ -213,6 +213,18 @@ def _samples(a, b, step):
     return [a + (b - a) * (i / n) for i in range(n + 1)]
 
 
+def station_offsets(cfg: dict) -> list[tuple[int, np.ndarray]] | None:
+    """多工位（ADR-0206）：station_offsets_mm = {"54": [x, y, z], "55": …} → [(54, 零点), …]；没写 → None"""
+    raw = cfg.get("station_offsets_mm")
+    if not raw:
+        return None
+    out = []
+    for k, v in sorted(raw.items(), key=lambda kv: int(kv[0])):
+        o = work_offset({"work_offset_mm": v})
+        out.append((int(k), o))
+    return out
+
+
 def work_offset(cfg: dict) -> np.ndarray:
     """工件零点 work_offset_mm：只收 [x, y, z] 三个有限数；转角（绕 Z、X、Y）还不支持（要 ADR，第 37 章②）"""
     raw = cfg.get("work_offset_mm")
@@ -429,7 +441,10 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
     collisions=False：只算采样点的姿态、不查碰撞（回放画面用，快），trace 与查碰撞时记的一样。
     rapid_only=True：只查快移段的碰撞（各轴独立走法那一遍，ADR-0172），其余段只算姿态接着往下走"""
     lathe = machine["kind"] in ("lathe", "mill_turn")
-    off = work_offset(cfg)
+    off = off0 = work_offset(cfg)
+    soffs = station_offsets(cfg)                       # 多工位（ADR-0206）：每段按它的工件坐标（G54–G59）取零点；夹具、毛坯每个工位一份
+    soff_map = dict(soffs) if soffs else {}
+    places = soffs or [(None, off0)]
     margin = float(cfg.get("clearance_mm", DEFAULT_CLEARANCE_MM))
     floor = max(margin, 0.02) / 2                      # 离得近时每步最多挪这么多（见上面的说明）
     step = float(cfg.get("step_mm", 5.0))
@@ -448,14 +463,19 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
         s = CL.shape(fx)
         if s is None:
             raise SimSetupError(f"夹具 {fx.get('id')} 要写 box_mm 或 cylinder_mm")
-        fixtures.append({"id": fx["id"], "name": fx.get("name", fx["id"]), "shape": s.moved(_translate(off))})
+        for code, o in places:
+            fixtures.append({"id": fx["id"] if code is None else f"{fx['id']}@G{code}",
+                             "name": fx.get("name", fx["id"]) + ("" if code is None else f"（G{code}）"), "shape": s.moved(_translate(o))})
     specs, tchecks = tool_specs(machine, cfg, parsed)
     checks += tchecks
     stock_shape = None
+    stock_shapes: list = []
     if stock and not lathe and stock.get("box") and stock.get("height"):
         x0, y0, x1, y1 = stock["box"]
         top = float(stock.get("top", 0.0))
-        stock_shape = CL.Box.from_minmax([x0, y0, top - float(stock["height"]), x1, y1, top]).moved(_translate(off))
+        sb = CL.Box.from_minmax([x0, y0, top - float(stock["height"]), x1, y1, top])
+        stock_shapes = [(code, sb.moved(_translate(o))) for code, o in places]
+        stock_shape = stock_shapes[0][1]
     seen: dict = {}
     prefer, n, n_evals = {}, 0, 0                     # n：采样点数（回放 trace 的点数）；n_evals：查过的姿态数（含保守推进加密的）
 
@@ -492,7 +512,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
 
     mbodies = [(c, body(c["shape"], _chain_of(machine, c["attached"]), c["side"], c["name"])) for c in comps]
     fbodies = [(f, body(f["shape"], work_ch, "workpiece", f["name"])) for f in fixtures]
-    sbody = body(stock_shape, work_ch, "workpiece", "毛坯") if stock_shape is not None else None
+    sbodies = [(code, body(s, work_ch, "workpiece", "毛坯" if code is None else f"毛坯（G{code}）")) for code, s in stock_shapes]
     base_comps = [(c, b) for c, b in mbodies if c["side"] == "base"]
 
     def pairs_for(mach_u, sp, tool_no, line):
@@ -522,8 +542,8 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                     out.append((A, B, ("cc", c["id"], c2["id"]), f"机床的{c['name']}碰到{c2['name']}（第 {line} 行）", False))
             for f, B in fbodies:
                 out.append((A, B, ("cf", c["id"], f["id"]), f"机床的{c['name']}碰到{kind}“{f['name']}”（第 {line} 行）", False))
-            if sbody is not None:
-                out.append((A, sbody, ("cs", c["id"]), f"机床的{c['name']}碰到毛坯（第 {line} 行）", False))
+            for code, sbody in sbodies:
+                out.append((A, sbody, ("cs", c["id"]) + ((code,) if code else ()), f"机床的{c['name']}碰到{sbody['name']}（第 {line} 行）", False))
         # 3. 工件一侧部件、夹具、毛坯 ↔ 床身（不动的）部件（附录 F.26.3 第 5 条）：只在工件一侧的轴动了的时候查
         for b, B in base_comps:
             for c, A in mbodies:
@@ -531,8 +551,9 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
                     out.append((A, B, ("wb", c["id"], b["id"]), f"机床的{c['name']}碰到{b['name']}（第 {line} 行，工件一侧的轴走动时）", True))
             for f, A in fbodies:
                 out.append((A, B, ("fb", f["id"], b["id"]), f"夹具“{f['name']}”碰到机床的{b['name']}（第 {line} 行，工件一侧的轴走动时）", True))
-            if sbody is not None:
-                out.append((sbody, B, ("sb", b["id"]), f"毛坯碰到机床的{b['name']}（第 {line} 行，工件一侧的轴走动时）", True))
+            for code, sbody in sbodies:
+                out.append((sbody, B, ("sb", b["id"]) + ((code,) if code else ()),
+                            f"{sbody['name']}碰到机床的{b['name']}（第 {line} 行，工件一侧的轴走动时）", True))
         return out, tip0
 
     def shapes_at(q):
@@ -566,7 +587,11 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
     capped: list = []
     bhead = lathe and _b_head(machine)
     live_pre = _live_by_tool(machine, parsed)
+    prev_end = None                               # 上一段末了：(工件坐标, 工件坐标系)，换工位时把起点换到新工位的坐标里
     for mi, mv in enumerate(parsed["moves"]):
+        w_prev, prev_end = prev_end, (mv.get("b"), mv.get("wcs") or 54)
+        if soff_map:
+            off = soff_map.get(mv.get("wcs") or 54, off0)
         if mv.get("home"):
             continue
         cur["feed"] = mv.get("t") != "rapid"
@@ -617,6 +642,8 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
         mach_u = {**machine, "tool": lt} if lt else machine   # 动力刀在插补前后的定位段：刀还是那把动力刀，朝向照旧
         w = _unit3(live["direction"]) if live else mv.get("axis")
         a_, b_ = np.asarray(mv["a"], float), np.asarray(mv["b"], float)
+        if soff_map and w_prev is not None and w_prev[0] is not None and w_prev[1] != (mv.get("wcs") or 54):
+            a_ = np.asarray(w_prev[0], float) + soff_map.get(w_prev[1], off0) - off    # 换工位的第一段：起点是上一个工位里停的地方（机床上同一点）
         k_old = max(1, math.ceil(np.linalg.norm(b_ - a_) / step))     # 原来的取样点（每 step_mm 一个）照查
         L = sp["L"]
         try:

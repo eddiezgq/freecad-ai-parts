@@ -1,0 +1,6037 @@
+{
+ "job": "examples/fixtures/m1/wqls_l_op10.json",
+ "note": "M1（ADR-0164 第 14 节）验证：问渠机壳下件工序 10（毛坯：顶面铸面三点、前侧面两点、左端面一点；铣底面 A、钻铰两个工艺孔）",
+ "step_sha256": "edd111a354b353be6940f4d08114c73d9aafc35180004e5562b25e9c98e3f8b4",
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件：诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块（没有压板）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F276"
+    ],
+    [
+     "L2",
+     "F277"
+    ],
+    [
+     "L3",
+     "F41"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -95.0,
+      -50.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      405.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      -95.0,
+      100.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -45.0,
+      -62.0,
+      -22.0
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      355.0,
+      -62.0,
+      -22.0
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      -105.0,
+      50.0,
+      -22.0
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F108",
+    "F109"
+   ],
+   "machined": [
+    "F234",
+    "F278",
+    "F305"
+   ],
+   "rotation": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、0 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 22 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F276 内，离边 4.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F276 内，离边 3.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F276 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F277 内，离边 18.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F277 内，离边 18.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F41 内，离边 16.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F276、L2 = F277、L3 = F41；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F3：夹不住：工况“铣 F278 位置 2 90°−+”载荷只能承受到 0.988 倍，要求不小于 3.9312 倍"
+      ],
+      [
+       "fail",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.1@(12, 6) 的挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.2@(4, 6) 的挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C3.1@(1, 4) 的挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "warn",
+       "夹紧部位 F108 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已按规则改，见下）"
+      ],
+      [
+       "warn",
+       "夹紧部位 F109 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已按规则改，见下）"
+      ],
+      [
+       "warn",
+       "问渠写的夹紧部位用不了，库里没有往下压的压紧件：按规则改侧压——从定位面对面用可调挡块的顶丝把零件推向挡块（对工艺的修改建议）；C2.1 推向 −y；C2.2 推向 −y；C3.1 推向 +x"
+      ],
+      [
+       "warn",
+       "反算：夹紧力要放大到 3.98 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）；顶丝式侧压件（自研侧压器、可调挡块的顶丝）推力与拧紧力矩成正比，力矩要从 20 提到约 79.5 N·m（还要核顶丝和螺纹能不能承受）；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
+      ],
+      [
+       "warn",
+       "用了示意值：主偏角 ° 45（刀片 SEKN 1203 常配 45° 主偏角刀体，刀体型号问渠没写）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小））（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：顶丝式侧压件拧紧力矩 N·m 20（顶丝式侧压件（自研侧压器、可调挡块的顶丝）的拧紧力矩，没有出处；用扭力扳手按这个值拧）（补上真实数据重跑，就是正式结论）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "pass",
+       "这次要加工的面上方（外扩刀具半径）3 个禁区里没有元件（拼装时就排除了）"
+      ],
+      [
+       "warn",
+       "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞还要接问渠CAM 复查（F6），现场试切再确认"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "变形没算成：有限元网格划不出（HXT 3D mesh failed）：零件面 F15 与 F36 的表面网格重叠（模型有自相交的面）；零件模型要先修（模型自查不过的面见 ADR-0164 第 13 节，已列进跨仓库需求），修好后重跑 f9_job.py"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：10 件（含底板）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+    "pose": [
+     0,
+     -232.0,
+     -87.0,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080": 1,
+     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 6,
+     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080 放平。",
+     "L1.1：在底板第 (13, 2) 孔装 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110，逆时针转 0°，拧紧力矩不超过 60 N·m（厂商给的最大值）。",
+     "L1.2：在底板第 (3, 3) 孔装 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110，逆时针转 0°，拧紧力矩不超过 60 N·m（厂商给的最大值）。",
+     "L1.3：在底板第 (13, 5) 孔装 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110，逆时针转 0°，拧紧力矩不超过 60 N·m（厂商给的最大值）。",
+     "L2.1：在底板第 (12, 0) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，朝零件伸出 70 mm（从本体平面量起）后用螺母锁紧。",
+     "L2.2：在底板第 (4, 0) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，朝零件伸出 70 mm（从本体平面量起）后用螺母锁紧。",
+     "L3.1：在底板第 (14, 4) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，朝零件伸出 22 mm（从本体平面量起）后用螺母锁紧。",
+     "C2.1：在底板第 (12, 6) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 16 mm），再用螺母锁紧。",
+     "C2.2：在底板第 (4, 6) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 16 mm），再用螺母锁紧。",
+     "C3.1：在底板第 (1, 4) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 75 mm），再用螺母锁紧。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+    ],
+    "stuck": {},
+    "notes": [
+     "底板 01126-21240060（600×400，孔网跨 550×350）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
+     "底板 01126-21640060（600×400，孔网跨 550×350）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
+     "底板 01126-21250060（600×500，孔网跨 550×450）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
+     "底板 01126-21650060（600×500，孔网跨 550×450）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试"
+    ],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       275.0,
+       -75.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       -225.0,
+       -25.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       275.0,
+       75.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L2.1",
+      [
+       225.0,
+       -87.0,
+       32.0
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L2.2",
+      [
+       -175.0,
+       -87.0,
+       32.0
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L3.1",
+      [
+       285.0,
+       25.0,
+       32.0
+      ],
+      [
+       -1.0,
+       0.0,
+       -0.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L2.1",
+      "cell": [
+       12,
+       0
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         -175.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       225.0,
+       -87.0,
+       32.0
+      ]
+     },
+     {
+      "target": "L2.2",
+      "cell": [
+       4,
+       0
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         -175.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -175.0,
+       -87.0,
+       32.0
+      ]
+     },
+     {
+      "target": "L3.1",
+      "cell": [
+       14,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         325.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       285.0,
+       25.0,
+       32.0
+      ]
+     },
+     {
+      "target": "C2.1",
+      "cell": [
+       12,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       225.0,
+       91.0,
+       32.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C2.2",
+      "cell": [
+       4,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -175.0,
+       91.0,
+       32.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C3.1",
+      "cell": [
+       1,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         -325.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -232.0,
+       25.0,
+       32.0
+      ],
+      "press_dir": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "L1.1",
+      "cell": [
+       13,
+       2
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+        "kind": "rest_pad",
+        "dims": [
+         25.2,
+         25.2,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       275.0,
+       -75.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.2",
+      "cell": [
+       3,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+        "kind": "rest_pad",
+        "dims": [
+         25.2,
+         25.2,
+         10.0
+        ],
+        "origin": [
+         -225.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -225.0,
+       -25.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.3",
+      "cell": [
+       13,
+       5
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+        "kind": "rest_pad",
+        "dims": [
+         25.2,
+         25.2,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       275.0,
+       75.0,
+       10.0
+      ]
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+     "count": 3,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+     "count": 6,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "keepout": [
+    [
+     [
+      496.4,
+      22.0,
+      59.0
+     ],
+     [
+      516.4,
+      42.0,
+      1059.0
+     ]
+    ],
+    [
+     [
+      -50.0,
+      -50.0,
+      62.0
+     ],
+     [
+      567.0,
+      228.0,
+      1062.0
+     ]
+    ],
+    [
+     [
+      0.5999999999999996,
+      132.0,
+      59.0
+     ],
+     [
+      20.6,
+      152.0,
+      1059.0
+     ]
+    ]
+   ]
+  },
+  "test": {
+   "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F276"
+    ],
+    [
+     "L2",
+     "F277"
+    ],
+    [
+     "L3",
+     "F41"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -95.0,
+      -50.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      405.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      -95.0,
+      100.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -45.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      355.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      -105.0,
+      50.0,
+      -8.8
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F108",
+    "F109"
+   ],
+   "machined": [
+    "F234",
+    "F278",
+    "F305"
+   ],
+   "rotation": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、0 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 8.8 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F276 内，离边 4.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F276 内，离边 3.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F276 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F41 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F276、L2 = F277、L3 = F41；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F3：夹不住：工况“铣 F278 位置 2 300°++”载荷只能承受到 0.901 倍，要求不小于 3.9312 倍"
+      ],
+      [
+       "fail",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.1@(16, 8) 的挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.2@(8, 8) 的挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C3.1@(5, 5) 的挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "warn",
+       "夹紧部位 F108 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "夹紧部位 F109 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "问渠写的夹紧部位用不了，按规则改压朝上、不加工、上方没有零件挡着的面（对工艺的修改建议）：F80（275 mm²）、F73（275 mm²）"
+      ],
+      [
+       "warn",
+       "按规则找的夹紧点都拼不出，夹具只拼了定位、没有夹紧：压朝上的面——压紧 F80：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；压紧 F73：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；侧压——C2.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C2.2：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C3.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）（这是原库的结果；已采用补件决策补件后夹上，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "反算：夹紧力要放大到 4.36 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）；顶丝式侧压件（自研侧压器、可调挡块的顶丝）推力与拧紧力矩成正比，力矩要从 20 提到约 87.3 N·m（还要核顶丝和螺纹能不能承受）；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
+      ],
+      [
+       "warn",
+       "用了示意值：主偏角 ° 45（刀片 SEKN 1203 常配 45° 主偏角刀体，刀体型号问渠没写）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小））（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：顶丝式侧压件拧紧力矩 N·m 20（顶丝式侧压件（自研侧压器、可调挡块的顶丝）的拧紧力矩，没有出处；用扭力扳手按这个值拧）（补上真实数据重跑，就是正式结论）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "pass",
+       "这次要加工的面上方（外扩刀具半径）3 个禁区里没有元件（拼装时就排除了）"
+      ],
+      [
+       "warn",
+       "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞还要接问渠CAM 复查（F6），现场试切再确认"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：10 件（含底板）（含要买、要做的件，见采用补件决策）"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.1：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 19 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.2：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 19 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C3.1：缺一件能侧压的元件，功能面水平、朝 +x 推，接触点离底板顶面 19 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 48 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "补件决策：选自研——现有件、目录件都不行，按元件族自研 sc-m12-h19-k70-c37e928b72，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看"
+      ],
+      [
+       "warn",
+       "自研设计：按族 side_clamp_screw 生成 SC-M12-H19-K70-c37e928b72：本体 36×36×31，顶丝 M12×70，孔高 19；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）；在定位拼好的位姿上加侧压，用 sc-m12-h19-k70-c37e928b72 共 3 件拼得上（库存里没有，要补 3 件；全套 10 件，底板 01126-21260120）（自研设计件，未经实物验证）"
+      ],
+      [
+       "warn",
+       "采用补件决策（自研）：最终夹具拼装 10 件；清单库存现有 6 件，要做（自研设计件） 3 件，底板（库存没登记件数） 1 件；可行性各项按这套重算（原库只拼了定位、没有夹紧，那套照实留在记录里）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+    "pose": [
+     0,
+     -252.0,
+     -115.0,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120": 1,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+     "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72": 3
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120 放平。",
+     "L1.1：在底板第 (17, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.2：在底板第 (7, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.3：在底板第 (17, 6) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L2.1：在底板第 (16, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L2.2：在底板第 (8, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L3.1：在底板第 (17, 5) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+     "C2.1：在底板第 (16, 8) 孔装 挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 19 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 44 mm），再用螺母锁紧。",
+     "C2.2：在底板第 (8, 8) 孔装 挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 19 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 44 mm），再用螺母锁紧。",
+     "C3.1：在底板第 (5, 5) 孔装 挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 19 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 55 mm），再用螺母锁紧。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+    ],
+    "stuck": {},
+    "notes": [
+     "侧压柱加在定位拼好的位姿上（缺口反推验证，ADR-0218 S1）"
+    ],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       255.0,
+       -103.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       -245.0,
+       -53.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       255.0,
+       47.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L2.1",
+      [
+       205.001,
+       -115.0,
+       18.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L2.2",
+      [
+       -194.999,
+       -115.0,
+       18.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L3.1",
+      [
+       265.0,
+       -3.0,
+       18.8
+      ],
+      [
+       -1.0,
+       0.0,
+       -0.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L3.1",
+      "cell": [
+       17,
+       5
+      ],
+      "rot": 90,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+        "kind": "locating_plate",
+        "dims": [
+         50.0,
+         20.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 90
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       265.0,
+       -3.0,
+       18.8
+      ]
+     },
+     {
+      "target": "L1.1",
+      "cell": [
+       17,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       -103.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.2",
+      "cell": [
+       7,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         -225.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -245.0,
+       -53.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.3",
+      "cell": [
+       17,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       47.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L2.1",
+      "cell": [
+       16,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       205.001,
+       -115.0,
+       18.8
+      ]
+     },
+     {
+      "target": "L2.2",
+      "cell": [
+       8,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -194.999,
+       -115.0,
+       18.8
+      ]
+     },
+     {
+      "target": "C2.1",
+      "cell": [
+       16,
+       8
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         31.0
+        ],
+        "origin": [
+         225.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       225.0,
+       63.0,
+       19.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C2.2",
+      "cell": [
+       8,
+       8
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         31.0
+        ],
+        "origin": [
+         -175.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -175.0,
+       63.0,
+       19.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C3.1",
+      "cell": [
+       5,
+       5
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         31.0
+        ],
+        "origin": [
+         -325.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -252.0,
+       -25.0,
+       19.0
+      ],
+      "press_dir": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": null
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+     "count": 3,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+     "count": 2,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+     "count": 3,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "adopted": {
+    "route": "自研",
+    "comp": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+    "new_pieces": 3
+   },
+   "located_only": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2
+    }
+   },
+   "keepout": [
+    [
+     [
+      496.4,
+      22.0,
+      59.0
+     ],
+     [
+      516.4,
+      42.0,
+      1059.0
+     ]
+    ],
+    [
+     [
+      -50.0,
+      -50.0,
+      62.0
+     ],
+     [
+      567.0,
+      228.0,
+      1062.0
+     ]
+    ],
+    [
+     [
+      0.5999999999999996,
+      132.0,
+      59.0
+     ],
+     [
+      20.6,
+      152.0,
+      1059.0
+     ]
+    ]
+   ],
+   "gap": {
+    "needs": [
+     {
+      "point": "C2.1",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       225.0,
+       63.0,
+       19.0
+      ],
+      "height_mm": 19.0,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C2.2",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       -175.0,
+       63.0,
+       19.0
+      ],
+      "height_mm": 19.0,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C3.1",
+      "push": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": [
+       -252.0,
+       -25.0,
+       19.0
+      ],
+      "height_mm": 19.0,
+      "room_mm": 48.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     }
+    ],
+    "supplied": [
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+      "加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+      "加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+     ]
+    ],
+    "ok_with": null,
+    "design_why": "按族 side_clamp_screw 生成 SC-M12-H19-K70-c37e928b72：本体 36×36×31，顶丝 M12×70，孔高 19；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）；在定位拼好的位姿上加侧压，用 sc-m12-h19-k70-c37e928b72 共 3 件拼得上（库存里没有，要补 3 件；全套 10 件，底板 01126-21260120）",
+    "design": {
+     "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+     "category": "fixture_element",
+     "vendor": "问渠自研设计（freecad-ai-parts）",
+     "model": "SC-M12-H19-K70-c37e928b72",
+     "status": "design",
+     "license": "open",
+     "params": {
+      "element_kind": {
+       "value": "stop",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：种类挡块，按可调挡块那一行认（种类功能表 when_param = stop_screw_thread）"
+       }
+      },
+      "layer": {
+       "value": "contact",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"
+       }
+      },
+      "material": {
+       "value": "steel",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R4：本体和顶丝用钢（设计选择：本体、顶丝用钢，夹紧力的螺纹摩擦按钢的摩擦系数等级取；具体牌号、硬度在出图时定（强度校核要用，没定前 F8 判不了））"
+       }
+      },
+      "stop_screw_thread": {
+       "value": "M12",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照底板孔系螺纹（01126-21240060）"
+       }
+      },
+      "stop_screw_heights_mm": {
+       "value": [
+        19.0
+       ],
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照缺口反推的需求（接触点离底板 19 mm）"
+       }
+      },
+      "body_across_flats_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "length_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "width_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "height_mm": {
+       "value": 31.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R2：本体高 H = 顶丝孔中心高 h + d；且 h ≥ d（h 小于 d 的需求不生成，报原因）（设计选择：顶丝孔上下各留不小于半个公称直径的壁（孔半径 d/2 + 壁 d/2），防止攻丝时孔壁破、受力时壁裂）"
+       }
+      },
+      "stop_screw_length_mm": {
+       "value": 70.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R3：顶丝长 K = F + 伸出上限，向下圆整到 5 mm 的倍数（实际伸出不超过上限）；伸出上限取需求里接触点到底板边的距离与 3d 中的小者，需求没给到底板边的距离时取 3d；还要 K − d ≥ 螺母高（ADR-0207 伸出量区间不空），不满足不生成（伸出量在 [螺母高, K − d] 里（ADR-0207 第 3 条），K 取够用的最短，伸出越短顶丝越不易弯；圆整到 5 mm 是设计选择，便于选用标准长度，订货时按 ISO 4026 现行规格核对（本表没有 ISO 4026 的长度系列出处））"
+       }
+      },
+      "clamping_force_n": {
+       "value": 8740.8,
+       "method": "computed",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "formula": "F = 1000·T/(0.16·P + 0.58·d2·μG + rT·μT) = 1000×20/(0.16×1.75 + 0.58×10.8633×0.16 + 4.0000×0.25) = 8740.8 N（VDI 2230 拧紧力矩关系，顶丝端头代替螺栓头支承面；d2 = d − 0.649519·P，ISO 68-1；rT = d/3；族表 side_clamp_screw；计算值、未经实物试验）；端头摩擦系数 0.25 出处：吴拓手册第 78 页“工件为毛坯表面（铸件）”那一行，取上端 0.25（端头摩擦进顶丝推力公式的分母，取大推力算小，偏安全）"
+       }
+      }
+     },
+     "ports": [
+      {
+       "id": "mount",
+       "type": "mechanical.grid_hole",
+       "dir": "bidir",
+       "motion": "stationary",
+       "frame": {
+        "origin_mm": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "axis": [
+         0.0,
+         0.0,
+         -1.0
+        ]
+       },
+       "spec": {
+        "role": {
+         "value": "mount",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "本体底面，压在孔系底板顶面上"
+         }
+        },
+        "mount_kind": {
+         "value": "screw",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：一颗内六角螺钉穿过本体中心孔拧进孔网（ADR-0207 的装法）"
+         }
+        },
+        "thread": {
+         "value": "M12",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：照底板孔系螺纹"
+         }
+        },
+        "positions_mm": [
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      }
+     ],
+     "envelope": {
+      "parts": [
+       {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+         "value": 31.0,
+         "source": {
+          "formula": "= 高"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "width_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 长"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "height_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 宽"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "label": "body"
+       }
+      ]
+     },
+     "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×31 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 19 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）"
+    },
+    "plated": [],
+    "decision": {
+     "choice": {
+      "route": "自研",
+      "comp": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+      "new_pieces": 3
+     },
+     "reason": "现有件、目录件都不行，按元件族自研 sc-m12-h19-k70-c37e928b72，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看",
+     "options": [
+      [
+       "自研",
+       "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+       true,
+       3,
+       10
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+       false,
+       0,
+       0
+      ]
+     ]
+    }
+   }
+  },
+  "feet": {
+   "library": "诺瑞勒孔系基础板 ＋ 诺瑞勒支承钉 02040（真实件）＋ 测试元件库的支承块、挡块、定位板、压板（测试垫块、可调支承去掉；测试件尺寸只用于测试，不是厂商数据）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F276"
+    ],
+    [
+     "L2",
+     "F277"
+    ],
+    [
+     "L3",
+     "F41"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -95.0,
+      -50.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      405.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      -95.0,
+      100.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -45.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      355.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      -105.0,
+      50.0,
+      -8.8
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F108",
+    "F109"
+   ],
+   "machined": [
+    "F234",
+    "F278",
+    "F305"
+   ],
+   "rotation": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、0 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 8.8 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F276 内，离边 4.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F276 内，离边 3.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F276 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F41 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F276、L2 = F277、L3 = F41；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F3：夹不住：工况“铣 F278 位置 2 300°++”载荷只能承受到 0.916 倍，要求不小于 3.9312 倍"
+      ],
+      [
+       "fail",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.1@(16, 8) 的挡块 fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.2@(8, 8) 的挡块 fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C3.1@(5, 5) 的挡块 fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "warn",
+       "夹紧部位 F108 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "夹紧部位 F109 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "问渠写的夹紧部位用不了，按规则改压朝上、不加工、上方没有零件挡着的面（对工艺的修改建议）：F80（275 mm²）、F73（275 mm²）"
+      ],
+      [
+       "warn",
+       "按规则找的夹紧点都拼不出，夹具只拼了定位、没有夹紧：压朝上的面——压紧 F80：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；压紧 F73：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；侧压——C2.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C2.2：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C3.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）（这是原库的结果；已采用补件决策补件后夹上，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "反算：夹紧力要放大到 4.29 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）；顶丝式侧压件（自研侧压器、可调挡块的顶丝）推力与拧紧力矩成正比，力矩要从 20 提到约 85.9 N·m（还要核顶丝和螺纹能不能承受）；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
+      ],
+      [
+       "warn",
+       "用了示意值：主偏角 ° 45（刀片 SEKN 1203 常配 45° 主偏角刀体，刀体型号问渠没写）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小））（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：顶丝式侧压件拧紧力矩 N·m 20（顶丝式侧压件（自研侧压器、可调挡块的顶丝）的拧紧力矩，没有出处；用扭力扳手按这个值拧）（补上真实数据重跑，就是正式结论）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "pass",
+       "这次要加工的面上方（外扩刀具半径）3 个禁区里没有元件（拼装时就排除了）"
+      ],
+      [
+       "warn",
+       "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞还要接问渠CAM 复查（F6），现场试切再确认"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：11 件（含底板）（含要买、要做的件，见采用补件决策）"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.1：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 39.5 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.2：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 39.5 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C3.1：缺一件能侧压的元件，功能面水平、朝 +x 推，接触点离底板顶面 39.5 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 48 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "补件决策：选自研——现有件、目录件都不行，按元件族自研 sc-m12-h39.5-k70-e9a2698db1，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看"
+      ],
+      [
+       "warn",
+       "自研设计：按族 side_clamp_screw 生成 SC-M12-H39.5-K70-e9a2698db1：本体 36×36×51.5，顶丝 M12×70，孔高 39.5；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）；在定位拼好的位姿上加侧压，用 5-k70-e9a2698db1 共 3 件拼得上（库存里没有，要补 3 件；全套 11 件，底板 01126-21260120）（自研设计件，未经实物验证）"
+      ],
+      [
+       "warn",
+       "采用补件决策（自研）：最终夹具拼装 11 件；清单库存现有 7 件，要做（自研设计件） 3 件，底板（库存没登记件数） 1 件；可行性各项按这套重算（原库只拼了定位、没有夹紧，那套照实留在记录里）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+    "pose": [
+     0,
+     -252.0,
+     -115.0,
+     30.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120": 1,
+     "fixture_element.fap-generated.sb-50x50x30-a6d142": 4,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+     "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1": 3
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120 放平。",
+     "L1.1：在底板第 (17, 3) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，逆时针转 0°。",
+     "L1.2：在底板第 (7, 4) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，逆时针转 0°。",
+     "L1.3：在底板第 (17, 6) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，逆时针转 0°。",
+     "L2.1：在底板第 (16, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L2.2：在底板第 (8, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L3.1：在底板第 (17, 5) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+     "C2.1：在底板第 (16, 8) 孔装 挡块 fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 39.5 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 44 mm），再用螺母锁紧。",
+     "C2.2：在底板第 (8, 8) 孔装 挡块 fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 39.5 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 44 mm），再用螺母锁紧。",
+     "C3.1：在底板第 (5, 5) 孔装 挡块 fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 39.5 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 55 mm），再用螺母锁紧。",
+     "零件转 0° 放上，底面离底板顶面 30 mm，靠紧挡块后压紧。"
+    ],
+    "stuck": {},
+    "notes": [
+     "侧压柱加在定位拼好的位姿上（缺口反推验证，ADR-0218 S1）"
+    ],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       255.0,
+       -103.0,
+       30.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       -245.0,
+       -53.0,
+       30.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       255.0,
+       47.0,
+       30.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L2.1",
+      [
+       205.001,
+       -115.0,
+       38.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L2.2",
+      [
+       -194.999,
+       -115.0,
+       38.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L3.1",
+      [
+       265.0,
+       -3.0,
+       38.8
+      ],
+      [
+       -1.0,
+       0.0,
+       -0.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L3.1",
+      "cell": [
+       17,
+       5
+      ],
+      "rot": 90,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 90
+       },
+       {
+        "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+        "kind": "locating_plate",
+        "dims": [
+         50.0,
+         20.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -25.0,
+         30.0
+        ],
+        "rot": 90
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       265.0,
+       -3.0,
+       38.8
+      ]
+     },
+     {
+      "target": "L1.1",
+      "cell": [
+       17,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       -103.0,
+       30.0
+      ]
+     },
+     {
+      "target": "L1.2",
+      "cell": [
+       7,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         -225.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -245.0,
+       -53.0,
+       30.0
+      ]
+     },
+     {
+      "target": "L1.3",
+      "cell": [
+       17,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       47.0,
+       30.0
+      ]
+     },
+     {
+      "target": "L2.1",
+      "cell": [
+       16,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       205.001,
+       -115.0,
+       38.8
+      ]
+     },
+     {
+      "target": "L2.2",
+      "cell": [
+       8,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -194.999,
+       -115.0,
+       38.8
+      ]
+     },
+     {
+      "target": "C2.1",
+      "cell": [
+       16,
+       8
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         51.5
+        ],
+        "origin": [
+         225.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       225.0,
+       63.0,
+       39.5
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C2.2",
+      "cell": [
+       8,
+       8
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         51.5
+        ],
+        "origin": [
+         -175.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -175.0,
+       63.0,
+       39.5
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C3.1",
+      "cell": [
+       5,
+       5
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         51.5
+        ],
+        "origin": [
+         -325.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -252.0,
+       -25.0,
+       39.5
+      ],
+      "press_dir": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": null
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+     "count": 4,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+     "count": 2,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+     "count": 3,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "adopted": {
+    "route": "自研",
+    "comp": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+    "new_pieces": 3
+   },
+   "located_only": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.fap-generated.sb-50x50x30-a6d142": 4,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2
+    }
+   },
+   "keepout": [
+    [
+     [
+      496.4,
+      22.0,
+      59.0
+     ],
+     [
+      516.4,
+      42.0,
+      1059.0
+     ]
+    ],
+    [
+     [
+      -50.0,
+      -50.0,
+      62.0
+     ],
+     [
+      567.0,
+      228.0,
+      1062.0
+     ]
+    ],
+    [
+     [
+      0.5999999999999996,
+      132.0,
+      59.0
+     ],
+     [
+      20.6,
+      152.0,
+      1059.0
+     ]
+    ]
+   ],
+   "gap": {
+    "needs": [
+     {
+      "point": "C2.1",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       225.0,
+       63.0,
+       39.5
+      ],
+      "height_mm": 39.5,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C2.2",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       -175.0,
+       63.0,
+       39.5
+      ],
+      "height_mm": 39.5,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C3.1",
+      "push": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": [
+       -252.0,
+       -25.0,
+       39.5
+      ],
+      "height_mm": 39.5,
+      "room_mm": 48.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     }
+    ],
+    "supplied": [
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+      "加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+      "加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+     ]
+    ],
+    "ok_with": null,
+    "design_why": "按族 side_clamp_screw 生成 SC-M12-H39.5-K70-e9a2698db1：本体 36×36×51.5，顶丝 M12×70，孔高 39.5；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）；在定位拼好的位姿上加侧压，用 5-k70-e9a2698db1 共 3 件拼得上（库存里没有，要补 3 件；全套 11 件，底板 01126-21260120）",
+    "design": {
+     "id": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+     "category": "fixture_element",
+     "vendor": "问渠自研设计（freecad-ai-parts）",
+     "model": "SC-M12-H39.5-K70-e9a2698db1",
+     "status": "design",
+     "license": "open",
+     "params": {
+      "element_kind": {
+       "value": "stop",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：种类挡块，按可调挡块那一行认（种类功能表 when_param = stop_screw_thread）"
+       }
+      },
+      "layer": {
+       "value": "contact",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"
+       }
+      },
+      "material": {
+       "value": "steel",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R4：本体和顶丝用钢（设计选择：本体、顶丝用钢，夹紧力的螺纹摩擦按钢的摩擦系数等级取；具体牌号、硬度在出图时定（强度校核要用，没定前 F8 判不了））"
+       }
+      },
+      "stop_screw_thread": {
+       "value": "M12",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照底板孔系螺纹（01126-21240060）"
+       }
+      },
+      "stop_screw_heights_mm": {
+       "value": [
+        39.5
+       ],
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照缺口反推的需求（接触点离底板 39.5 mm）"
+       }
+      },
+      "body_across_flats_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "length_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "width_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "height_mm": {
+       "value": 51.5,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R2：本体高 H = 顶丝孔中心高 h + d；且 h ≥ d（h 小于 d 的需求不生成，报原因）（设计选择：顶丝孔上下各留不小于半个公称直径的壁（孔半径 d/2 + 壁 d/2），防止攻丝时孔壁破、受力时壁裂）"
+       }
+      },
+      "stop_screw_length_mm": {
+       "value": 70.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R3：顶丝长 K = F + 伸出上限，向下圆整到 5 mm 的倍数（实际伸出不超过上限）；伸出上限取需求里接触点到底板边的距离与 3d 中的小者，需求没给到底板边的距离时取 3d；还要 K − d ≥ 螺母高（ADR-0207 伸出量区间不空），不满足不生成（伸出量在 [螺母高, K − d] 里（ADR-0207 第 3 条），K 取够用的最短，伸出越短顶丝越不易弯；圆整到 5 mm 是设计选择，便于选用标准长度，订货时按 ISO 4026 现行规格核对（本表没有 ISO 4026 的长度系列出处））"
+       }
+      },
+      "clamping_force_n": {
+       "value": 8740.8,
+       "method": "computed",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "formula": "F = 1000·T/(0.16·P + 0.58·d2·μG + rT·μT) = 1000×20/(0.16×1.75 + 0.58×10.8633×0.16 + 4.0000×0.25) = 8740.8 N（VDI 2230 拧紧力矩关系，顶丝端头代替螺栓头支承面；d2 = d − 0.649519·P，ISO 68-1；rT = d/3；族表 side_clamp_screw；计算值、未经实物试验）；端头摩擦系数 0.25 出处：吴拓手册第 78 页“工件为毛坯表面（铸件）”那一行，取上端 0.25（端头摩擦进顶丝推力公式的分母，取大推力算小，偏安全）"
+       }
+      }
+     },
+     "ports": [
+      {
+       "id": "mount",
+       "type": "mechanical.grid_hole",
+       "dir": "bidir",
+       "motion": "stationary",
+       "frame": {
+        "origin_mm": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "axis": [
+         0.0,
+         0.0,
+         -1.0
+        ]
+       },
+       "spec": {
+        "role": {
+         "value": "mount",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "本体底面，压在孔系底板顶面上"
+         }
+        },
+        "mount_kind": {
+         "value": "screw",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：一颗内六角螺钉穿过本体中心孔拧进孔网（ADR-0207 的装法）"
+         }
+        },
+        "thread": {
+         "value": "M12",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：照底板孔系螺纹"
+         }
+        },
+        "positions_mm": [
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      }
+     ],
+     "envelope": {
+      "parts": [
+       {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+         "value": 51.5,
+         "source": {
+          "formula": "= 高"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "width_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 长"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "height_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 宽"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "label": "body"
+       }
+      ]
+     },
+     "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×51.5 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 39.5 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）"
+    },
+    "plated": [],
+    "decision": {
+     "choice": {
+      "route": "自研",
+      "comp": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+      "new_pieces": 3
+     },
+     "reason": "现有件、目录件都不行，按元件族自研 sc-m12-h39.5-k70-e9a2698db1，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看",
+     "options": [
+      [
+       "自研",
+       "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+       true,
+       3,
+       11
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+       false,
+       0,
+       0
+      ]
+     ]
+    }
+   }
+  },
+  "adjstop": {
+   "library": "诺瑞勒孔系基础板 ＋ 诺瑞勒支承钉 02040、可调挡块 03083（真实件）＋ 测试元件库的支承块、压板（测试挡块、定位板、垫块、可调支承去掉；测试件尺寸只用于测试，不是厂商数据）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F276"
+    ],
+    [
+     "L2",
+     "F277"
+    ],
+    [
+     "L3",
+     "F41"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -95.0,
+      -50.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      405.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      -95.0,
+      100.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -45.0,
+      -62.0,
+      -22.0
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      355.0,
+      -62.0,
+      -22.0
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      -105.0,
+      50.0,
+      -22.0
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F108",
+    "F109"
+   ],
+   "machined": [
+    "F234",
+    "F278",
+    "F305"
+   ],
+   "rotation": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、0 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 22 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F276 内，离边 4.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F276 内，离边 3.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F276 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F277 内，离边 18.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F277 内，离边 18.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F41 内，离边 16.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F276、L2 = F277、L3 = F41；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F3：夹不住：工况“铣 F278 位置 2 90°−+”载荷只能承受到 0.988 倍，要求不小于 3.9312 倍"
+      ],
+      [
+       "fail",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.1@(12, 6) 的挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.2@(4, 6) 的挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C3.1@(1, 4) 的挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "warn",
+       "夹紧部位 F108 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已按规则改，见下）"
+      ],
+      [
+       "warn",
+       "夹紧部位 F109 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已按规则改，见下）"
+      ],
+      [
+       "warn",
+       "问渠写的夹紧部位用不了，按规则改压朝上、不加工、上方没有零件挡着的面（对工艺的修改建议）：F80（275 mm²）、F73（275 mm²）"
+      ],
+      [
+       "warn",
+       "压朝上的面拼不出（压紧 F80：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；压紧 F73：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）），按规则改侧压——从定位面对面用可调挡块的顶丝把零件推向挡块（对工艺的修改建议）；C2.1 推向 −y；C2.2 推向 −y；C3.1 推向 +x"
+      ],
+      [
+       "warn",
+       "反算：夹紧力要放大到 3.98 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）；顶丝式侧压件（自研侧压器、可调挡块的顶丝）推力与拧紧力矩成正比，力矩要从 20 提到约 79.5 N·m（还要核顶丝和螺纹能不能承受）；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
+      ],
+      [
+       "warn",
+       "用了示意值：主偏角 ° 45（刀片 SEKN 1203 常配 45° 主偏角刀体，刀体型号问渠没写）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小））（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：顶丝式侧压件拧紧力矩 N·m 20（顶丝式侧压件（自研侧压器、可调挡块的顶丝）的拧紧力矩，没有出处；用扭力扳手按这个值拧）（补上真实数据重跑，就是正式结论）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "pass",
+       "这次要加工的面上方（外扩刀具半径）3 个禁区里没有元件（拼装时就排除了）"
+      ],
+      [
+       "warn",
+       "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞还要接问渠CAM 复查（F6），现场试切再确认"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：10 件（含底板）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+    "pose": [
+     0,
+     -232.0,
+     -87.0,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080": 1,
+     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 6,
+     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080 放平。",
+     "L1.1：在底板第 (13, 2) 孔装 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110，逆时针转 0°，拧紧力矩不超过 60 N·m（厂商给的最大值）。",
+     "L1.2：在底板第 (3, 3) 孔装 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110，逆时针转 0°，拧紧力矩不超过 60 N·m（厂商给的最大值）。",
+     "L1.3：在底板第 (13, 5) 孔装 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110，逆时针转 0°，拧紧力矩不超过 60 N·m（厂商给的最大值）。",
+     "L2.1：在底板第 (12, 0) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，朝零件伸出 70 mm（从本体平面量起）后用螺母锁紧。",
+     "L2.2：在底板第 (4, 0) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，朝零件伸出 70 mm（从本体平面量起）后用螺母锁紧。",
+     "L3.1：在底板第 (14, 4) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，朝零件伸出 22 mm（从本体平面量起）后用螺母锁紧。",
+     "C2.1：在底板第 (12, 6) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 16 mm），再用螺母锁紧。",
+     "C2.2：在底板第 (4, 6) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 16 mm），再用螺母锁紧。",
+     "C3.1：在底板第 (1, 4) 孔装 挡块 fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 32 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 75 mm），再用螺母锁紧。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+    ],
+    "stuck": {},
+    "notes": [
+     "底板 01126-21240060（600×400，孔网跨 550×350）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
+     "底板 01126-21640060（600×400，孔网跨 550×350）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
+     "底板 01126-21250060（600×500，孔网跨 550×450）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
+     "底板 01126-21650060（600×500，孔网跨 550×450）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试"
+    ],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       275.0,
+       -75.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       -225.0,
+       -25.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       275.0,
+       75.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L2.1",
+      [
+       225.0,
+       -87.0,
+       32.0
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L2.2",
+      [
+       -175.0,
+       -87.0,
+       32.0
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L3.1",
+      [
+       285.0,
+       25.0,
+       32.0
+      ],
+      [
+       -1.0,
+       0.0,
+       -0.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L2.1",
+      "cell": [
+       12,
+       0
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         -175.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       225.0,
+       -87.0,
+       32.0
+      ]
+     },
+     {
+      "target": "L2.2",
+      "cell": [
+       4,
+       0
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         -175.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -175.0,
+       -87.0,
+       32.0
+      ]
+     },
+     {
+      "target": "L3.1",
+      "cell": [
+       14,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         325.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       285.0,
+       25.0,
+       32.0
+      ]
+     },
+     {
+      "target": "C2.1",
+      "cell": [
+       12,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       225.0,
+       91.0,
+       32.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C2.2",
+      "cell": [
+       4,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -175.0,
+       91.0,
+       32.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C3.1",
+      "cell": [
+       1,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+        "kind": "stop",
+        "dims": [
+         41.6,
+         41.6,
+         60.0
+        ],
+        "origin": [
+         -325.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -232.0,
+       25.0,
+       32.0
+      ],
+      "press_dir": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "L1.1",
+      "cell": [
+       13,
+       2
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+        "kind": "rest_pad",
+        "dims": [
+         25.2,
+         25.2,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       275.0,
+       -75.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.2",
+      "cell": [
+       3,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+        "kind": "rest_pad",
+        "dims": [
+         25.2,
+         25.2,
+         10.0
+        ],
+        "origin": [
+         -225.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -225.0,
+       -25.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.3",
+      "cell": [
+       13,
+       5
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+        "kind": "rest_pad",
+        "dims": [
+         25.2,
+         25.2,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       275.0,
+       75.0,
+       10.0
+      ]
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+     "count": 3,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+     "count": 6,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "keepout": [
+    [
+     [
+      496.4,
+      22.0,
+      59.0
+     ],
+     [
+      516.4,
+      42.0,
+      1059.0
+     ]
+    ],
+    [
+     [
+      -50.0,
+      -50.0,
+      62.0
+     ],
+     [
+      567.0,
+      228.0,
+      1062.0
+     ]
+    ],
+    [
+     [
+      0.5999999999999996,
+      132.0,
+      59.0
+     ],
+     [
+      20.6,
+      152.0,
+      1059.0
+     ]
+    ]
+   ]
+  },
+  "catalog_side": {
+   "library": "诺瑞勒孔系基础板 ＋ 诺瑞勒支承钉 02040（真实件）＋ 测试元件库的支承块、挡块、定位板、压板 ＋ 候选：一件测试目录侧压器（examples/fixtures/test_side_clamp_catalog.json，装法两颗 M6 对不上孔网，要转接板；测试件，不是厂商数据；ADR-0222 C3）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F276"
+    ],
+    [
+     "L2",
+     "F277"
+    ],
+    [
+     "L3",
+     "F41"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -95.0,
+      -50.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      405.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      -95.0,
+      100.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -45.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      355.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      -105.0,
+      50.0,
+      -8.8
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F108",
+    "F109"
+   ],
+   "machined": [
+    "F234",
+    "F278",
+    "F305"
+   ],
+   "rotation": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、0 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 8.8 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F276 内，离边 4.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F276 内，离边 3.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F276 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F41 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F276、L2 = F277、L3 = F41；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F3：夹不住：工况“铣 F278 位置 2 300°++”载荷只能承受到 0.414 倍，要求不小于 3.9312 倍"
+      ],
+      [
+       "fail",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "pass",
+       "F8 自锁：C2.1@(15, 9) 的侧压器 fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+      ],
+      [
+       "pass",
+       "F8 自锁：C2.2@(7, 9) 的侧压器 fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+      ],
+      [
+       "pass",
+       "F8 自锁：C3.1@(4, 4) 的侧压器 fixture_element.fap-design.scp-m12-145x150x25-949f7955ac：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+      ],
+      [
+       "warn",
+       "夹紧部位 F108 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "夹紧部位 F109 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "问渠写的夹紧部位用不了，按规则改压朝上、不加工、上方没有零件挡着的面（对工艺的修改建议）：F80（275 mm²）、F73（275 mm²）"
+      ],
+      [
+       "warn",
+       "按规则找的夹紧点都拼不出，夹具只拼了定位、没有夹紧：压朝上的面——压紧 F80：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；压紧 F73：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；侧压——C2.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C2.2：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C3.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）（这是原库的结果；已采用补件决策补件后夹上，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "反算：夹紧力要放大到 9.5 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
+      ],
+      [
+       "warn",
+       "用了示意值：主偏角 ° 45（刀片 SEKN 1203 常配 45° 主偏角刀体，刀体型号问渠没写）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小））（补上真实数据重跑，就是正式结论）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "pass",
+       "这次要加工的面上方（外扩刀具半径）3 个禁区里没有元件（拼装时就排除了）"
+      ],
+      [
+       "warn",
+       "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞还要接问渠CAM 复查（F6），现场试切再确认"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：11 件（含底板）（含要买、要做的件，见采用补件决策）"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.1：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 39.5 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.2：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 39.5 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C3.1：缺一件能侧压的元件，功能面水平、朝 +x 推，接触点离底板顶面 39.5 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 48 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "补件决策：选目录件加转接板——现有件、能直接装的目录件都不行，目录侧压器 side-clamp-catalog-30x40x20 加按点设计的转接板拼得上，新件 6 件（买目录件、做转接板；转接板是自研设计件，未经实物验证，强度校核见说明）；拼得上不等于夹得住：夹紧力和 F3 另看；也拼得上但没选：自研 sc-m12-h39.5-k70-e9a2698db1（新件 3）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：side-clamp-catalog-30x40x20 装在按点设计的转接板上，3 个侧压点各一块（scp-m12-135x150x25-ad6741d3a9、scp-m12-145x150x25-949f7955ac），在定位拼好的位姿上加得上（全套 11 件，底板 01126-21260120）"
+      ],
+      [
+       "warn",
+       "采用补件决策（目录件加转接板）：最终夹具拼装 11 件；清单库存现有 7 件，要买（目录件） 3 件，要做（自研设计件） 3 件，底板（库存没登记件数） 1 件（转接板和装在上面的目录件拼装时算一件，清单里分开算）；可行性各项按这套重算（原库只拼了定位、没有夹紧，那套照实留在记录里）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+    "pose": [
+     0,
+     -252.0,
+     -115.0,
+     30.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120": 1,
+     "fixture_element.fap-generated.sb-50x50x30-a6d142": 4,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+     "fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9": 2,
+     "fixture_element.fap-design.scp-m12-145x150x25-949f7955ac": 1
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120 放平。",
+     "L1.1：在底板第 (17, 3) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，逆时针转 0°。",
+     "L1.2：在底板第 (7, 4) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，逆时针转 0°。",
+     "L1.3：在底板第 (17, 6) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，逆时针转 0°。",
+     "L2.1：在底板第 (16, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L2.2：在底板第 (8, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L3.1：在底板第 (17, 5) 孔装 支承块 fixture_element.fap-generated.sb-50x50x30-a6d142，其上 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+     "C2.1：在底板第 (15, 9) 孔装 侧压器 fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9，逆时针转 270°；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 2.5 mm 顶住零件，推压点离底板 39.1 mm），按夹紧力标定工况拧紧（用扭力扳手拧到 10 N·m（测试件））；侧压器只夹紧、不作定位用；松开后装卸间隙约 2.5 mm（间隙要多大没有出处，人核对）。",
+     "C2.2：在底板第 (7, 9) 孔装 侧压器 fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9，逆时针转 270°；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 2.5 mm 顶住零件，推压点离底板 39.1 mm），按夹紧力标定工况拧紧（用扭力扳手拧到 10 N·m（测试件））；侧压器只夹紧、不作定位用；松开后装卸间隙约 2.5 mm（间隙要多大没有出处，人核对）。",
+     "C3.1：在底板第 (4, 4) 孔装 侧压器 fixture_element.fap-design.scp-m12-145x150x25-949f7955ac，逆时针转 0°；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 2.5 mm 顶住零件，推压点离底板 39.1 mm），按夹紧力标定工况拧紧（用扭力扳手拧到 10 N·m（测试件））；侧压器只夹紧、不作定位用；松开后装卸间隙约 2.5 mm（间隙要多大没有出处，人核对）。",
+     "零件转 0° 放上，底面离底板顶面 30 mm，靠紧挡块后压紧。"
+    ],
+    "stuck": {},
+    "notes": [
+     "侧压柱加在定位拼好的位姿上（缺口反推验证，ADR-0218 S1）"
+    ],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       255.0,
+       -103.0,
+       30.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       -245.0,
+       -53.0,
+       30.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       255.0,
+       47.0,
+       30.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L2.1",
+      [
+       205.001,
+       -115.0,
+       38.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L2.2",
+      [
+       -194.999,
+       -115.0,
+       38.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L3.1",
+      [
+       265.0,
+       -3.0,
+       38.8
+      ],
+      [
+       -1.0,
+       0.0,
+       -0.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L3.1",
+      "cell": [
+       17,
+       5
+      ],
+      "rot": 90,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 90
+       },
+       {
+        "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+        "kind": "locating_plate",
+        "dims": [
+         50.0,
+         20.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -25.0,
+         30.0
+        ],
+        "rot": 90
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       265.0,
+       -3.0,
+       38.8
+      ]
+     },
+     {
+      "target": "L1.1",
+      "cell": [
+       17,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       -103.0,
+       30.0
+      ]
+     },
+     {
+      "target": "L1.2",
+      "cell": [
+       7,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         -225.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -245.0,
+       -53.0,
+       30.0
+      ]
+     },
+     {
+      "target": "L1.3",
+      "cell": [
+       17,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+        "kind": "support_block",
+        "dims": [
+         50.0,
+         50.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       47.0,
+       30.0
+      ]
+     },
+     {
+      "target": "L2.1",
+      "cell": [
+       16,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       205.001,
+       -115.0,
+       38.8
+      ]
+     },
+     {
+      "target": "L2.2",
+      "cell": [
+       8,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -194.999,
+       -115.0,
+       38.8
+      ]
+     },
+     {
+      "target": "C2.1",
+      "cell": [
+       15,
+       9
+      ],
+      "rot": 270,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9",
+        "kind": "side_clamp",
+        "dims": [
+         135.0,
+         150.0,
+         45.0
+        ],
+        "origin": [
+         225.0,
+         133.0,
+         0.0
+        ],
+        "rot": 270
+       }
+      ],
+      "press": [
+       225.0,
+       63.0,
+       39.1
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C2.2",
+      "cell": [
+       7,
+       9
+      ],
+      "rot": 270,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9",
+        "kind": "side_clamp",
+        "dims": [
+         135.0,
+         150.0,
+         45.0
+        ],
+        "origin": [
+         -175.0,
+         133.0,
+         0.0
+        ],
+        "rot": 270
+       }
+      ],
+      "press": [
+       -175.0,
+       63.0,
+       39.1
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C3.1",
+      "cell": [
+       4,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.scp-m12-145x150x25-949f7955ac",
+        "kind": "side_clamp",
+        "dims": [
+         145.0,
+         150.0,
+         45.0
+        ],
+        "origin": [
+         -327.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -252.0,
+       -25.0,
+       39.1
+      ],
+      "press_dir": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": null
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.sb-50x50x30-a6d142",
+     "count": 4,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+     "count": 2,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+     "count": 3,
+     "source": "要买（目录件）",
+     "note": "装在转接板上"
+    },
+    {
+     "id": "fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9",
+     "count": 2,
+     "source": "要做（自研设计件）",
+     "note": "转接板，上面装目录件 side-clamp-catalog-30x40x20（拼装时算一件，清单里拆开）"
+    },
+    {
+     "id": "fixture_element.fap-design.scp-m12-145x150x25-949f7955ac",
+     "count": 1,
+     "source": "要做（自研设计件）",
+     "note": "转接板，上面装目录件 side-clamp-catalog-30x40x20（拼装时算一件，清单里拆开）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "adopted": {
+    "route": "目录件加转接板",
+    "comp": "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+    "new_pieces": 6
+   },
+   "located_only": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.fap-generated.sb-50x50x30-a6d142": 4,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2
+    }
+   },
+   "keepout": [
+    [
+     [
+      496.4,
+      22.0,
+      59.0
+     ],
+     [
+      516.4,
+      42.0,
+      1059.0
+     ]
+    ],
+    [
+     [
+      -50.0,
+      -50.0,
+      62.0
+     ],
+     [
+      567.0,
+      228.0,
+      1062.0
+     ]
+    ],
+    [
+     [
+      0.5999999999999996,
+      132.0,
+      59.0
+     ],
+     [
+      20.6,
+      152.0,
+      1059.0
+     ]
+    ]
+   ],
+   "gap": {
+    "needs": [
+     {
+      "point": "C2.1",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       225.0,
+       63.0,
+       39.5
+      ],
+      "height_mm": 39.5,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C2.2",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       -175.0,
+       63.0,
+       39.5
+      ],
+      "height_mm": 39.5,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C3.1",
+      "push": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": [
+       -252.0,
+       -25.0,
+       39.5
+      ],
+      "height_mm": 39.5,
+      "room_mm": 48.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     }
+    ],
+    "supplied": [
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+      "加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+      "加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 39.5 mm、C2.2 要 39.5 mm、C3.1 要 39.5 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+     ]
+    ],
+    "ok_with": null,
+    "design_why": "按族 side_clamp_screw 生成 SC-M12-H39.5-K70-e9a2698db1：本体 36×36×51.5，顶丝 M12×70，孔高 39.5；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）；在定位拼好的位姿上加侧压，用 5-k70-e9a2698db1 共 3 件拼得上（库存里没有，要补 3 件；全套 11 件，底板 01126-21260120）",
+    "design": {
+     "id": "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+     "category": "fixture_element",
+     "vendor": "问渠自研设计（freecad-ai-parts）",
+     "model": "SC-M12-H39.5-K70-e9a2698db1",
+     "status": "design",
+     "license": "open",
+     "params": {
+      "element_kind": {
+       "value": "stop",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：种类挡块，按可调挡块那一行认（种类功能表 when_param = stop_screw_thread）"
+       }
+      },
+      "layer": {
+       "value": "contact",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"
+       }
+      },
+      "material": {
+       "value": "steel",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R4：本体和顶丝用钢（设计选择：本体、顶丝用钢，夹紧力的螺纹摩擦按钢的摩擦系数等级取；具体牌号、硬度在出图时定（强度校核要用，没定前 F8 判不了））"
+       }
+      },
+      "stop_screw_thread": {
+       "value": "M12",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照底板孔系螺纹（01126-21240060）"
+       }
+      },
+      "stop_screw_heights_mm": {
+       "value": [
+        39.5
+       ],
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照缺口反推的需求（接触点离底板 39.5 mm）"
+       }
+      },
+      "body_across_flats_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "length_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "width_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "height_mm": {
+       "value": 51.5,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R2：本体高 H = 顶丝孔中心高 h + d；且 h ≥ d（h 小于 d 的需求不生成，报原因）（设计选择：顶丝孔上下各留不小于半个公称直径的壁（孔半径 d/2 + 壁 d/2），防止攻丝时孔壁破、受力时壁裂）"
+       }
+      },
+      "stop_screw_length_mm": {
+       "value": 70.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R3：顶丝长 K = F + 伸出上限，向下圆整到 5 mm 的倍数（实际伸出不超过上限）；伸出上限取需求里接触点到底板边的距离与 3d 中的小者，需求没给到底板边的距离时取 3d；还要 K − d ≥ 螺母高（ADR-0207 伸出量区间不空），不满足不生成（伸出量在 [螺母高, K − d] 里（ADR-0207 第 3 条），K 取够用的最短，伸出越短顶丝越不易弯；圆整到 5 mm 是设计选择，便于选用标准长度，订货时按 ISO 4026 现行规格核对（本表没有 ISO 4026 的长度系列出处））"
+       }
+      },
+      "clamping_force_n": {
+       "value": 8740.8,
+       "method": "computed",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "formula": "F = 1000·T/(0.16·P + 0.58·d2·μG + rT·μT) = 1000×20/(0.16×1.75 + 0.58×10.8633×0.16 + 4.0000×0.25) = 8740.8 N（VDI 2230 拧紧力矩关系，顶丝端头代替螺栓头支承面；d2 = d − 0.649519·P，ISO 68-1；rT = d/3；族表 side_clamp_screw；计算值、未经实物试验）；端头摩擦系数 0.25 出处：吴拓手册第 78 页“工件为毛坯表面（铸件）”那一行，取上端 0.25（端头摩擦进顶丝推力公式的分母，取大推力算小，偏安全）"
+       }
+      }
+     },
+     "ports": [
+      {
+       "id": "mount",
+       "type": "mechanical.grid_hole",
+       "dir": "bidir",
+       "motion": "stationary",
+       "frame": {
+        "origin_mm": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "axis": [
+         0.0,
+         0.0,
+         -1.0
+        ]
+       },
+       "spec": {
+        "role": {
+         "value": "mount",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "本体底面，压在孔系底板顶面上"
+         }
+        },
+        "mount_kind": {
+         "value": "screw",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：一颗内六角螺钉穿过本体中心孔拧进孔网（ADR-0207 的装法）"
+         }
+        },
+        "thread": {
+         "value": "M12",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：照底板孔系螺纹"
+         }
+        },
+        "positions_mm": [
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      }
+     ],
+     "envelope": {
+      "parts": [
+       {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+         "value": 51.5,
+         "source": {
+          "formula": "= 高"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "width_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 长"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "height_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 宽"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "label": "body"
+       }
+      ]
+     },
+     "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×51.5 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 39.5 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）"
+    },
+    "plated": [
+     [
+      "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+      true,
+      "side-clamp-catalog-30x40x20 装在按点设计的转接板上，3 个侧压点各一块（scp-m12-135x150x25-ad6741d3a9、scp-m12-145x150x25-949f7955ac），在定位拼好的位姿上加得上（全套 11 件，底板 01126-21260120）",
+      [
+       "fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9",
+       "fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9",
+       "fixture_element.fap-design.scp-m12-145x150x25-949f7955ac"
+      ]
+     ]
+    ],
+    "decision": {
+     "choice": {
+      "route": "目录件加转接板",
+      "comp": "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+      "new_pieces": 6
+     },
+     "reason": "现有件、能直接装的目录件都不行，目录侧压器 side-clamp-catalog-30x40x20 加按点设计的转接板拼得上，新件 6 件（买目录件、做转接板；转接板是自研设计件，未经实物验证，强度校核见说明）；拼得上不等于夹得住：夹紧力和 F3 另看；也拼得上但没选：自研 sc-m12-h39.5-k70-e9a2698db1（新件 3）",
+     "options": [
+      [
+       "目录件加转接板",
+       "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+       true,
+       6,
+       11
+      ],
+      [
+       "自研",
+       "fixture_element.fap-design.sc-m12-h39.5-k70-e9a2698db1",
+       true,
+       3,
+       11
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+       false,
+       0,
+       0
+      ]
+     ]
+    }
+   }
+  },
+  "test_catalog": {
+   "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据） ＋ 候选：同一件测试目录侧压器（examples/fixtures/test_side_clamp_catalog.json；测试件，不是厂商数据；ADR-0222 C4：侧压点高度按目录件加转接板够得着的高度重选）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F276"
+    ],
+    [
+     "L2",
+     "F277"
+    ],
+    [
+     "L3",
+     "F41"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -95.0,
+      -50.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      405.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      -95.0,
+      100.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -45.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      355.0,
+      -62.0,
+      -8.8
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      -105.0,
+      50.0,
+      -8.8
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F108",
+    "F109"
+   ],
+   "machined": [
+    "F234",
+    "F278",
+    "F305"
+   ],
+   "rotation": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、0 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 8.8 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F276 内，离边 4.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F276 内，离边 3.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F276 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F277 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F41 内，离边 4.8 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F276、L2 = F277、L3 = F41；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F3：夹不住：工况“铣 F278 位置 2 300°++”载荷只能承受到 0.901 倍，要求不小于 3.9312 倍"
+      ],
+      [
+       "fail",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.1@(16, 8) 的挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C2.2@(8, 8) 的挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：C3.1@(5, 5) 的挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72：夹紧力的工况没写成能核的格式（只有文字：无）；F3 仍按这个数算"
+      ],
+      [
+       "warn",
+       "夹紧部位 F108 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "夹紧部位 F109 转完朝 下，不朝上：压板从上往下压不到它，压了也是把零件推离定位面（已采用补件决策，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "问渠写的夹紧部位用不了，按规则改压朝上、不加工、上方没有零件挡着的面（对工艺的修改建议）：F80（275 mm²）、F73（275 mm²）"
+      ],
+      [
+       "warn",
+       "按规则找的夹紧点都拼不出，夹具只拼了定位、没有夹紧：压朝上的面——压紧 F80：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；压紧 F73：压紧点落不到区域里（够到的 0 个，要 2 个；进了刀具扫掠区的不算）；侧压——C2.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C2.2：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）；C3.1：侧压：没有能从这一侧推到该点的元件（种类功能表里能夹紧的侧推件：侧压器、可调挡块的顶丝；顶丝够得着的位置伸出底板边、和零件干涉或进了刀具扫掠区的不算）（这是原库的结果；已采用补件决策补件后夹上，见“库里的件够不够拼”）"
+      ],
+      [
+       "warn",
+       "反算：夹紧力要放大到 4.36 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）；顶丝式侧压件（自研侧压器、可调挡块的顶丝）推力与拧紧力矩成正比，力矩要从 20 提到约 87.3 N·m（还要核顶丝和螺纹能不能承受）；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
+      ],
+      [
+       "warn",
+       "用了示意值：主偏角 ° 45（刀片 SEKN 1203 常配 45° 主偏角刀体，刀体型号问渠没写）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大）（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小））（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：顶丝式侧压件拧紧力矩 N·m 20（顶丝式侧压件（自研侧压器、可调挡块的顶丝）的拧紧力矩，没有出处；用扭力扳手按这个值拧）（补上真实数据重跑，就是正式结论）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "pass",
+       "这次要加工的面上方（外扩刀具半径）3 个禁区里没有元件（拼装时就排除了）"
+      ],
+      [
+       "warn",
+       "按“加工面上方整段不许有元件”查（比刀路扫掠保守）；进退刀路径和整机碰撞还要接问渠CAM 复查（F6），现场试切再确认"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：10 件（含底板）（含要买、要做的件，见采用补件决策）"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.1：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 19 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C2.2：缺一件能侧压的元件，功能面水平、朝 −y 推，接触点离底板顶面 19 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 137 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推：C3.1：缺一件能侧压的元件，功能面水平、朝 +x 推，接触点离底板顶面 19 mm、在孔排线上；接口 孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）；本体和顶丝要放在接触点外侧 48 mm 以内（到底板边）；夹紧力下限 判不了：作业没给切削力工况和摩擦系数"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "缺口反推验证：加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+      ],
+      [
+       "warn",
+       "补件决策：选自研——现有件、目录件都不行，按元件族自研 sc-m12-h19-k70-c37e928b72，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看"
+      ],
+      [
+       "warn",
+       "目录件加转接板：side-clamp-catalog-30x40x20 加转接板拼不上：底板 01126-21260120：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21250100：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21260060：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）"
+      ],
+      [
+       "warn",
+       "自研设计：按族 side_clamp_screw 生成 SC-M12-H19-K70-c37e928b72：本体 36×36×31，顶丝 M12×70，孔高 19；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）；在定位拼好的位姿上加侧压，用 sc-m12-h19-k70-c37e928b72 共 3 件拼得上（库存里没有，要补 3 件；全套 10 件，底板 01126-21260120）（自研设计件，未经实物验证）"
+      ],
+      [
+       "warn",
+       "采用补件决策（自研）：最终夹具拼装 10 件；清单库存现有 6 件，要做（自研设计件） 3 件，底板（库存没登记件数） 1 件；可行性各项按这套重算（原库只拼了定位、没有夹紧，那套照实留在记录里）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+    "pose": [
+     0,
+     -252.0,
+     -115.0,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120": 1,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2,
+     "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72": 3
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120 放平。",
+     "L1.1：在底板第 (17, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.2：在底板第 (7, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.3：在底板第 (17, 6) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L2.1：在底板第 (16, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L2.2：在底板第 (8, 3) 孔装 挡块 fixture_element.fap-generated.st-40x20x60-b7e813，逆时针转 0°。",
+     "L3.1：在底板第 (17, 5) 孔装 定位板 fixture_element.fap-generated.lp-50x20x30-b7e813，逆时针转 90°。",
+     "C2.1：在底板第 (16, 8) 孔装 挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 19 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 44 mm），再用螺母锁紧。",
+     "C2.2：在底板第 (8, 8) 孔装 挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 19 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 44 mm），再用螺母锁紧。",
+     "C3.1：在底板第 (5, 5) 孔装 挡块 fixture_element.fap-design.sc-m12-h19-k70-c37e928b72，逆时针转 0°，用一颗 DIN 912 内六角螺钉（M12，不随挡块供货、另配）压紧；顶丝装在离底板 19 mm 的孔里，零件靠好挡块后拧顶丝把零件推向对面挡块（侧压，顶丝伸出约 55 mm），再用螺母锁紧。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，靠紧挡块后压紧。"
+    ],
+    "stuck": {},
+    "notes": [
+     "侧压柱加在定位拼好的位姿上（缺口反推验证，ADR-0218 S1）"
+    ],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       255.0,
+       -103.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       -245.0,
+       -53.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       255.0,
+       47.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L2.1",
+      [
+       205.001,
+       -115.0,
+       18.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L2.2",
+      [
+       -194.999,
+       -115.0,
+       18.8
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0
+      ]
+     ],
+     [
+      "L3.1",
+      [
+       265.0,
+       -3.0,
+       18.8
+      ],
+      [
+       -1.0,
+       0.0,
+       -0.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L3.1",
+      "cell": [
+       17,
+       5
+      ],
+      "rot": 90,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+        "kind": "locating_plate",
+        "dims": [
+         50.0,
+         20.0,
+         30.0
+        ],
+        "origin": [
+         275.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 90
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       265.0,
+       -3.0,
+       18.8
+      ]
+     },
+     {
+      "target": "L1.1",
+      "cell": [
+       17,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       -103.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.2",
+      "cell": [
+       7,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         -225.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -245.0,
+       -53.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.3",
+      "cell": [
+       17,
+       6
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       255.0,
+       47.0,
+       10.0
+      ]
+     },
+     {
+      "target": "L2.1",
+      "cell": [
+       16,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         225.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       205.001,
+       -115.0,
+       18.8
+      ]
+     },
+     {
+      "target": "L2.2",
+      "cell": [
+       8,
+       3
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+        "kind": "stop",
+        "dims": [
+         40.0,
+         20.0,
+         60.0
+        ],
+        "origin": [
+         -175.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -194.999,
+       -115.0,
+       18.8
+      ]
+     },
+     {
+      "target": "C2.1",
+      "cell": [
+       16,
+       8
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         31.0
+        ],
+        "origin": [
+         225.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       225.0,
+       63.0,
+       19.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C2.2",
+      "cell": [
+       8,
+       8
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         31.0
+        ],
+        "origin": [
+         -175.0,
+         125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -175.0,
+       63.0,
+       19.0
+      ],
+      "press_dir": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "C3.1",
+      "cell": [
+       5,
+       5
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+        "kind": "stop",
+        "dims": [
+         36.0,
+         36.0,
+         31.0
+        ],
+        "origin": [
+         -325.0,
+         -25.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": [
+       -252.0,
+       -25.0,
+       19.0
+      ],
+      "press_dir": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": null
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+     "count": 3,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
+     "count": 2,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+     "count": 3,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260120",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "adopted": {
+    "route": "自研",
+    "comp": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+    "new_pieces": 3
+   },
+   "located_only": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.fap-generated.lp-50x20x30-b7e813": 1,
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+     "fixture_element.fap-generated.st-40x20x60-b7e813": 2
+    }
+   },
+   "keepout": [
+    [
+     [
+      496.4,
+      22.0,
+      59.0
+     ],
+     [
+      516.4,
+      42.0,
+      1059.0
+     ]
+    ],
+    [
+     [
+      -50.0,
+      -50.0,
+      62.0
+     ],
+     [
+      567.0,
+      228.0,
+      1062.0
+     ]
+    ],
+    [
+     [
+      0.5999999999999996,
+      132.0,
+      59.0
+     ],
+     [
+      20.6,
+      152.0,
+      1059.0
+     ]
+    ]
+   ],
+   "gap": {
+    "needs": [
+     {
+      "point": "C2.1",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       225.0,
+       63.0,
+       19.0
+      ],
+      "height_mm": 19.0,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C2.2",
+      "push": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "contact": [
+       -175.0,
+       63.0,
+       19.0
+      ],
+      "height_mm": 19.0,
+      "room_mm": 137.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     },
+     {
+      "point": "C3.1",
+      "push": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "contact": [
+       -252.0,
+       -25.0,
+       19.0
+      ],
+      "height_mm": 19.0,
+      "room_mm": 48.0,
+      "interface": "孔系，孔距 50 × 50 mm，螺纹 M12（底板 01126-21240060）",
+      "force": "判不了：作业没给切削力工况和摩擦系数"
+     }
+    ],
+    "supplied": [
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+      "加 03083-12050 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-12050 的顶丝孔离本体底面 32、40、50 mm（直接装在底板上时对不上）"
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+      "加 03083-16063 仍拼不上（在定位拼好的位姿上加侧压）：C2.1 要 19 mm、C2.2 要 19 mm、C3.1 要 19 mm，03083-16063 的顶丝孔离本体底面 40、50、63 mm（直接装在底板上时对不上）"
+     ]
+    ],
+    "ok_with": null,
+    "design_why": "按族 side_clamp_screw 生成 SC-M12-H19-K70-c37e928b72：本体 36×36×31，顶丝 M12×70，孔高 19；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）；在定位拼好的位姿上加侧压，用 sc-m12-h19-k70-c37e928b72 共 3 件拼得上（库存里没有，要补 3 件；全套 10 件，底板 01126-21260120）",
+    "design": {
+     "id": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+     "category": "fixture_element",
+     "vendor": "问渠自研设计（freecad-ai-parts）",
+     "model": "SC-M12-H19-K70-c37e928b72",
+     "status": "design",
+     "license": "open",
+     "params": {
+      "element_kind": {
+       "value": "stop",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：种类挡块，按可调挡块那一行认（种类功能表 when_param = stop_screw_thread）"
+       }
+      },
+      "layer": {
+       "value": "contact",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"
+       }
+      },
+      "material": {
+       "value": "steel",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R4：本体和顶丝用钢（设计选择：本体、顶丝用钢，夹紧力的螺纹摩擦按钢的摩擦系数等级取；具体牌号、硬度在出图时定（强度校核要用，没定前 F8 判不了））"
+       }
+      },
+      "stop_screw_thread": {
+       "value": "M12",
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照底板孔系螺纹（01126-21240060）"
+       }
+      },
+      "stop_screw_heights_mm": {
+       "value": [
+        19.0
+       ],
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw：照缺口反推的需求（接触点离底板 19 mm）"
+       }
+      },
+      "body_across_flats_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "length_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "width_mm": {
+       "value": 36.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R1：本体为方块，沿顶丝方向的长 F、宽都取 3d（d 为螺纹公称直径）（设计选择：本体里的顶丝旋合长 F 不小于 1 倍公称直径（ADR-0207 的同一条规则），3d 留出余量；M12 时与库里诺瑞勒 03083-12050 的本体对边 36 相同，可作对照（03083 是六角本体，M16 对边 46 小于 3d = 48，本族不照它）。中间压紧螺钉的沉孔放不放得下，生成时按选用螺钉的头部尺寸另查，没给就判不了）"
+       }
+      },
+      "height_mm": {
+       "value": 31.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R2：本体高 H = 顶丝孔中心高 h + d；且 h ≥ d（h 小于 d 的需求不生成，报原因）（设计选择：顶丝孔上下各留不小于半个公称直径的壁（孔半径 d/2 + 壁 d/2），防止攻丝时孔壁破、受力时壁裂）"
+       }
+      },
+      "stop_screw_length_mm": {
+       "value": 70.0,
+       "method": "design",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "doc": "src-fap-fixture-families",
+        "note": "side_clamp_screw R3：顶丝长 K = F + 伸出上限，向下圆整到 5 mm 的倍数（实际伸出不超过上限）；伸出上限取需求里接触点到底板边的距离与 3d 中的小者，需求没给到底板边的距离时取 3d；还要 K − d ≥ 螺母高（ADR-0207 伸出量区间不空），不满足不生成（伸出量在 [螺母高, K − d] 里（ADR-0207 第 3 条），K 取够用的最短，伸出越短顶丝越不易弯；圆整到 5 mm 是设计选择，便于选用标准长度，订货时按 ISO 4026 现行规格核对（本表没有 ISO 4026 的长度系列出处））"
+       }
+      },
+      "clamping_force_n": {
+       "value": 8740.8,
+       "method": "computed",
+       "confidence": 1.0,
+       "reviewed": false,
+       "source": {
+        "formula": "F = 1000·T/(0.16·P + 0.58·d2·μG + rT·μT) = 1000×20/(0.16×1.75 + 0.58×10.8633×0.16 + 4.0000×0.25) = 8740.8 N（VDI 2230 拧紧力矩关系，顶丝端头代替螺栓头支承面；d2 = d − 0.649519·P，ISO 68-1；rT = d/3；族表 side_clamp_screw；计算值、未经实物试验）；端头摩擦系数 0.25 出处：吴拓手册第 78 页“工件为毛坯表面（铸件）”那一行，取上端 0.25（端头摩擦进顶丝推力公式的分母，取大推力算小，偏安全）"
+       }
+      }
+     },
+     "ports": [
+      {
+       "id": "mount",
+       "type": "mechanical.grid_hole",
+       "dir": "bidir",
+       "motion": "stationary",
+       "frame": {
+        "origin_mm": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "axis": [
+         0.0,
+         0.0,
+         -1.0
+        ]
+       },
+       "spec": {
+        "role": {
+         "value": "mount",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "本体底面，压在孔系底板顶面上"
+         }
+        },
+        "mount_kind": {
+         "value": "screw",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：一颗内六角螺钉穿过本体中心孔拧进孔网（ADR-0207 的装法）"
+         }
+        },
+        "thread": {
+         "value": "M12",
+         "method": "design",
+         "confidence": 1.0,
+         "reviewed": false,
+         "source": {
+          "doc": "src-fap-fixture-families",
+          "note": "side_clamp_screw：照底板孔系螺纹"
+         }
+        },
+        "positions_mm": [
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      }
+     ],
+     "envelope": {
+      "parts": [
+       {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+         "value": 31.0,
+         "source": {
+          "formula": "= 高"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "width_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 长"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "height_mm": {
+         "value": 36.0,
+         "source": {
+          "formula": "= 宽"
+         },
+         "method": "computed",
+         "confidence": 1.0,
+         "reviewed": false
+        },
+        "label": "body"
+       }
+      ]
+     },
+     "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×31 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 19 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）"
+    },
+    "plated": [
+     [
+      "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+      false,
+      "side-clamp-catalog-30x40x20 加转接板拼不上：底板 01126-21260120：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21250100：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21260060：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）",
+      []
+     ]
+    ],
+    "decision": {
+     "choice": {
+      "route": "自研",
+      "comp": "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+      "new_pieces": 3
+     },
+     "reason": "现有件、目录件都不行，按元件族自研 sc-m12-h19-k70-c37e928b72，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看",
+     "options": [
+      [
+       "自研",
+       "fixture_element.fap-design.sc-m12-h19-k70-c37e928b72",
+       true,
+       3,
+       10
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+       false,
+       0,
+       0
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "conditions": {
+  "note": "ADR-0218 S7：判不了的项用有出处的数、理论计算或示意值补上，结论照算；每个数写明是哪一种（tier：出处 / 理论计算 / 工艺选定 / 示意值）。示意值没有出处，只为把流程算通；补上真实数据替换后重跑，结论就是正式的。所有方案实际使用时仍要现场标定、调整",
+  "cutting": {
+   "step": {
+    "value": "W1",
+    "tier": "工艺选定",
+    "source": "工序 10 三个工步里切削力最大的是粗铣（ap 2.2、f 1.8 都最大）"
+   },
+   "kienzle": {
+    "value": "GJL250",
+    "tier": "出处",
+    "source": "analysis/common/kienzle.yaml 行 GJL250（灰铸铁 HT250；零件材料 HT250 见问渠工艺文件 blank spec）"
+   },
+   "d_mm": {
+    "value": 100,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml tool_list T01“面铣刀 Ø100”"
+   },
+   "teeth": {
+    "value": 10,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml tool_list T01“Ø100 十刃可转位面铣刀”"
+   },
+   "feed_per_rev_mm": {
+    "value": 1.8,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 1 f: 1.8"
+   },
+   "ap_mm": {
+    "value": 2.2,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 1 ap: 2.2"
+   },
+   "ae_mm": {
+    "value": 100,
+    "tier": "理论计算",
+    "source": "取等于刀径（满刀宽，同时切削齿数最多，偏安全）"
+   },
+   "kappa_deg": {
+    "value": 45,
+    "tier": "示意值",
+    "source": "刀片 SEKN 1203 常配 45° 主偏角刀体，刀体型号问渠没写"
+   },
+   "radial_ratio": {
+    "value": 0.5,
+    "tier": "示意值",
+    "source": "径向力与主切削力之比，没有出处，取中等偏大"
+   },
+   "axial_ratio": {
+    "value": 0.5,
+    "tier": "示意值",
+    "source": "轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小）"
+   }
+  },
+  "safety_factor": {
+   "value": {
+    "K0": "base",
+    "K1": "rough",
+    "K2": {
+     "row": "face_mill_fc",
+     "material": "cast_iron"
+    },
+    "K3": "interrupted",
+    "K4": "manual",
+    "K5": "handle_convenient",
+    "K6": "contact_definite"
+   },
+   "tier": "工艺选定",
+   "source": "吴拓手册表 3-1、3-2：粗铣、端面铣削主切削力、铸铁、断续切削（底面有法兰和凹腔）、手动夹紧、操作方便、接触点确定"
+  },
+  "friction_by_rule": {
+   "value": true,
+   "tier": "出处",
+   "source": "吴拓手册第 78 页的表（ADR-0222）"
+  },
+  "side_clamp_torque_nm": {
+   "value": 20,
+   "tier": "示意值",
+   "source": "顶丝式侧压件（自研侧压器、可调挡块的顶丝）的拧紧力矩，没有出处；用扭力扳手按这个值拧"
+  },
+  "tip_mu": {
+   "value": "blank_spherical_support",
+   "tier": "工艺选定",
+   "source": "吴拓手册第 78 页“工件为毛坯表面（铸件）”那一行，取上端 0.25（端头摩擦进顶丝推力公式的分母，取大推力算小，偏安全）"
+  },
+  "tightening_torque_nm": {
+   "value": {
+    "side_clamp": 10
+   },
+   "tier": "工艺选定",
+   "source": "目录侧压器按厂商标定工况拧（测试件标定 10 N·m）"
+  },
+  "thread_friction": {
+   "value": "family",
+   "tier": "出处",
+   "source": "族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）"
+  },
+  "deform": {
+   "note": "ADR-0218 S8：变形可接受——零件 STEP 在最终夹具的接触点上做有限元（本机 CalculiX，tools/fixture_m1/f9_job.py），算半精铣底面 A 的回弹（平面度）和让刀",
+   "feature": {
+    "value": "l:bottom",
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2“半精铣底面 A（留 0.3），平面度 0.05”"
+   },
+   "tol_mm": {
+    "value": 0.05,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2“平面度 0.05”"
+   },
+   "feed_per_rev_mm": {
+    "value": 1.0,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2 f: 1.0"
+   },
+   "ap_mm": {
+    "value": 0.5,
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-L_process.yaml 工序 10 工步 2 ap: 0.5"
+   },
+   "elastic_modulus_mpa": {
+    "value": 103000,
+    "tier": "出处",
+    "source": "EN-GJL-250 弹性模量 103–118 GPa（EN 1561 物理性能参考值，转引 matmatch.com “EN 1561 Grade GJL-250 cast condition”）；HT250 按 EN-GJL-250 认（GB/T 9439 与 EN 1561 同强度级别的对应牌号）；取下端，变形算大、偏安全"
+   },
+   "poisson_ratio": {
+    "value": 0.26,
+    "tier": "出处",
+    "source": "同上，泊松比 0.24–0.26；取 0.26（材料库 HT200 也是 0.26，GB/T 9439）"
+   },
+   "density_kg_m3": {
+    "value": 7200,
+    "tier": "示意值",
+    "source": "静力算例不加重力，密度不影响结果；照材料库 HT200 的 7200 填（有限元输入要求有这一项）"
+   },
+   "contact_diameter_mm": {
+    "value": 10,
+    "tier": "示意值",
+    "source": "支承、挡块、顶丝端头与零件的接触直径，元件资料没给；按 Boussinesq 平面接触算接触刚度，元件本身当刚体"
+   },
+   "friction": {
+    "value": 0.16,
+    "tier": "出处",
+    "source": "吴拓手册第 78 页的表各行里最小的 0.16（与 F3 同取法）"
+   },
+   "mesh_sizes_mm": {
+    "value": [
+     24,
+     18,
+     13.5
+    ],
+    "tier": "工艺选定",
+    "source": "三层网格从粗到细（比 4:3），判网格收敛"
+   },
+   "cut_patch_radius_mm": {
+    "value": 3,
+    "tier": "示意值",
+    "source": "切削力作用的片半径，按刀刃接触一小段取；只影响受力点附近的局部应力，对面形影响小"
+   }
+  }
+ }
+}

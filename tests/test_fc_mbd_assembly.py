@@ -344,6 +344,11 @@ def test_elements_are_document_objects_saved_in_the_file(env, tmp_path):
     s = MD.settings(st)
     assert s["drives"] == [{"joint": "Guide", "kind": "load", "value": 2.0}] and s["end_time_s"] == 2.0
     assert (s["integrator"], s["rtol"], s["atol"], s["max_step_s"]) == ("Radau", 1e-9, 0.0, 0.002)   # 0.7.3 求解器设置
+    assert s["hht_alpha"] is None                                                                    # 没填 α = 用缺省
+    MD.save_settings(st, [], {"type": "dynamic", "end_time_s": 1.0, "integrator": "HHT", "hht_alpha": -0.3}, "-z", 9.81)
+    assert MD.settings(st)["hht_alpha"] == -0.3                                                      # 0.7.6 第十一节②
+    MD.save_settings(st, [], {"type": "dynamic", "end_time_s": 1.0, "integrator": "HHT", "hht_alpha": 0.0}, "-z", 9.81)
+    assert MD.settings(st)["hht_alpha"] == 0.0                                                       # 0 是有效值，不当“没填”
     model, _ = ST.make_model(asm, [], {"type": "static"})
     els = MD.to_elements(st, model, MP.grounded_members(asm))
     got = {x["id"]: x for x in els}

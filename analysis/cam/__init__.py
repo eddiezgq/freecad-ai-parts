@@ -13,7 +13,7 @@
         bore: {"segments": [[直径, 深度], ..]（从孔口往里）, "drill_d", "drill_depth"（缺省 = 内孔总深）, "from": "right" | "left"}
               先钻 T05（X0）再镗 T06；槽、螺纹按位置自动分到所在的那次装夹
   mill：stock: {"box": [x0, y0, x1, y1]}（上表面 Z0）；features: [
-          {"type": "slot", "a": [x, y], "b": [x, y], "width", "depth"},
+          {"type": "slot", "a": [x, y], "b": [x, y], "width", "depth", "troch": 摆线（ADR-0229）, "pitch": 摆线步距},
           {"type": "pocket", "rect": [x0, y0, x1, y1], "corner_r", "depth"},
           {"type": "contour", "rect": [..], "corner_r", "depth"},
           {"type": "holes", "d", "points": [[x, y], ..], "depth", "depth_ref": "full" | "tip", "tip_angle_deg",
@@ -229,6 +229,37 @@ def _siemens_turn_cycles(setup) -> bool:
     return bool(pc and pc["family"] == "siemens" and pc["lathe"] and postcfg.resolved(pc["cfg"])["cycles"]["turn"])
 
 
+def wear_notes(prog, setup, lathe=False) -> list[dict]:
+    """磨损模式刀补（ADR-0223、0224；车床 ADR-0227）的提醒：仿真按磨损为 0 走，机床上按所选系统怎么填"""
+    if not post.wear_comp(prog):
+        return []
+    fam = _post_family(setup.get("post"))
+    if lathe:
+        return [{"line": None, "level": "warn", "text": (
+            "精车 / 精镗用磨损模式刀尖圆弧补偿（外圆 G42、内孔 G41，G40 关）：程序已按刀片名义 rε 补偿好，"
+            "机床刀补号的刀尖 R 几何填 0、只填磨损，假想刀尖方位外圆 3、内孔 2（X+ 朝上看的 FANUC 编号）；"
+            "填了名义 rε 会多补一个 rε。X+ 朝操作者的机床左右与方位号按说明书核对；大隈 T 码写 6 位，刀尖半径补偿号与刀补号相同。"
+            "仿真按磨损为 0 走（ADR-0227）" if fam == "okuma" else
+            "精车 / 精镗用磨损模式刀尖圆弧补偿（外圆 G42、内孔 G41，G40 关）：程序已按刀片名义 rε 补偿好，"
+            "机床刀补号的刀尖 R 几何填 0、只填磨损，假想刀尖方位外圆 3、内孔 2（X+ 朝上看的 FANUC 编号）；"
+            "填了名义 rε 会多补一个 rε。X+ 朝操作者的机床左右与方位号按说明书核对。仿真按磨损为 0 走（ADR-0227）")}]
+    return [{"line": None, "level": "warn", "text": (
+        "外轮廓用磨损模式刀补（RL / R0）：TOOL CALL 写 DR 负的名义半径抵掉半径，刀具表 R 填刀具半径、磨损填刀具表 DR；"
+        "TOOL CALL 的 DR 改掉或删掉会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0224）" if fam == "heidenhain" else
+        "外轮廓用磨损模式刀补（G41 / G40，D 号与 H 同号）：机床 D 号的几何半径填 0、只填磨损；"
+        "填了刀具半径会多偏一个半径（零件小一圈）。仿真按磨损为 0 走（ADR-0223）")}]
+
+
+def _post_family(ctl):
+    """后处理配置的家族（没选、配置坏了都是 None）"""
+    if not ctl:
+        return None
+    try:
+        return (postproc.posts().get(ctl) or {}).get("family")
+    except postcfg.PostConfigError:
+        return None
+
+
 def _sim_gcode(prog, mach, setup):
     """仿真用的程序：post.post 的 FANUC 写法；选了后处理时加上配置里会动机床的换刀前后动作、选择停（与正式程序一致，ADR-0106 Q5a）；
     配置打开圆弧时，铣削按与正式程序同一个拟合写圆弧（ADR-0180）"""
@@ -273,6 +304,8 @@ def _same_move(x, y, has):
         return False
     if x.get("tool") != y.get("tool"):
         return False
+    if "rc" in has and (x.get("rc"), x.get("rcd")) != (y.get("rc"), y.get("rcd")):   # 磨损模式刀补：开关在同一段、D 号相同（ADR-0223）
+        return False
     if "tlo" in has and x["t"] != "rapid" and x.get("tlo") != y.get("tlo"):   # 长度补偿只比切削段（海德汉换刀即带补偿，换刀后的快移早开不算）
         return False
     if "wcs" in has and (x.get("wcs") or 54) != (y.get("wcs") or 54):
@@ -302,13 +335,13 @@ def _same_feed(x, y):
     return abs(fx - fy) <= max(0.01 * abs(fx), 0.0051)
 
 
-def _same_path(a_text, b_text, mach, iso=False):
+def _same_path(a_text, b_text, mach, iso=False, wear=False):
     """两份程序回读后的刀路是否一致：逐段比类型、终点（容差 1e-3 mm）、刀号、主轴转向与转速、进给与进给方式（书 28 章②）。
     回读程序里写了长度补偿、工件坐标系、冷却、恒线速代码的，这几项也比（各家都比；海德汉回读把 TOOL CALL 还原成 G43 H、
     预设点还原成 G54，书 28 章④）；冷却只比切削段。
     iso：ISO 家族（FANUC、广数、华中）——正式程序里多出不带小数点、不是 0 的坐标字（按最小设定单位读，Z5 是 0.005 mm）也算不一致"""
-    pa = [m for m in sim.parse(a_text, mach)["moves"] if not m.get("home")]
-    pb = [m for m in sim.parse(b_text, mach)["moves"] if not m.get("home")]
+    pa = [m for m in sim.parse(a_text, mach, wear_comp=wear)["moves"] if not m.get("home")]
+    pb = [m for m in sim.parse(b_text, mach, wear_comp=wear)["moves"] if not m.get("home")]
     if len(pa) != len(pb) or (iso and _no_point(b_text) > _no_point(a_text)):
         return False
     for ms in (pa, pb):                             # G93 段（ADR-0188）：换成等效刀尖进给 F·L（L 是这一行的刀尖路程），与每分进给比
@@ -319,8 +352,8 @@ def _same_path(a_text, b_text, mach, iso=False):
         for m in ms:
             if m.get("inv") and m["t"] != "rapid":
                 m["f_eq"] = float(m["f"]) * blk[m["line"]]
-    pats = {"tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
-    has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])" + pat, b_text)}
+    pats = {"rc": r"G4[12](?![.\d])", "tlo": r"G43(?![.\d])", "wcs": r"G5[4-9](?![.\d])|G50[5-9]|CYCL DEF 247", "cool": r"M0?[789](?!\d)", "css": r"G96(?!\d)"}
+    has = {k for k, pat in pats.items() if re.search(r"(?<![A-Z\d.])(?:" + pat + ")", b_text)}
     return all(_same_move(x, y, has) for x, y in zip(pa, pb, strict=True))
 
 
@@ -425,7 +458,7 @@ def _release(setup, mach, prog, out):
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
         back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach), noses=postproc.noses_of(prog))
         fam_ = (postproc.posts().get(ctl) or {}).get("family", ctl)
-        if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO):
+        if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO, wear=post.wear_comp(prog)):
             raise postproc.ReleaseError("后处理出的程序回读后与整机仿真用的刀路不一致，不输出")
     except postproc.ReleaseError as exc:
         out["release"] = None
@@ -919,6 +952,12 @@ def turn_default_cut(setup, sc, spec):
 def turn_build_op(ctx, sc, spec, c):
     """一道车削工序 → {"op": 程序里的工序, "tools": {刀号: 仿真用的刀}, "target": 比对用的增量}"""
     k, max_rpm, stock_d, tgt = spec["kind"], ctx["max_rpm"], ctx["stock_d"], sc["tgt"]
+    comp = c.get("comp")
+    if comp not in (None, "computer", "wear"):
+        raise SetupError(f"车削切削参数 comp 只能是 computer（电脑补偿）或 wear（磨损模式，ADR-0227）：{comp!r}")
+    if comp == "wear" and k not in ("finish", "bore"):
+        raise SetupError("磨损模式刀补（ADR-0227）只用于精车外圆、镗孔的精镗：别的车削工序不要写 comp")
+    comp = comp if comp == "wear" else None
     if k == "rough":
         e = ctx["e"]
         hz = _heights(c)
@@ -966,7 +1005,7 @@ def turn_build_op(ctx, sc, spec, c):
             mv += P.g70_expand(blocks, stock_d, hz["clear"], c["f"])
             op["cycles"] = [{"type": "G70", "i0": 2, "i1": len(mv), "x0": stock_d, "z0": hz["clear"], "blocks": blocks}]
         else:
-            mv = P.turn_finish(tgt, stock_d, c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"])
+            mv = P.turn_finish(tgt, stock_d, c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"], comp=comp)
         op["moves"] = mv
         return {"op": op, "tools": {2: {"kind": "turn", "nose_r": c.get("nose_r", 0.0)}}, "target": {}}
     if k == "groove":
@@ -1042,7 +1081,7 @@ def turn_build_op(ctx, sc, spec, c):
                 "tools": {5: {"kind": "drill", "d": dd}}, "target": {}}
     return {"op": {"tool": {"n": 6, "name": "镗刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm},
                    "moves": P.turn_bore(inner, dd, c["ap"], c["f"], c.get("allow_r", 0.3), f_finish=c.get("f_finish"),
-                                        nose_r=c.get("nose_r", 0.0), **_heights(c)),
+                                        nose_r=c.get("nose_r", 0.0), comp=comp, **_heights(c)),
                    "title": "镗孔"},
             "tools": {6: {"kind": "bore", "nose_r": c.get("nose_r", 0.0)}}, "target": {"inner": inner}}
 
@@ -1546,18 +1585,41 @@ def _mirror_z(text: str) -> str:
     return "\n".join(re.sub(r"Z(-?\d+(?:\.\d*)?)", flip, ln) if not ln.lstrip().startswith("(") else ln for ln in text.split("\n"))
 
 
+def _y_axis(raw: dict, cid: int | None = None) -> tuple[str, list[float]] | None:
+    """沿机床 Y 的直线轴（方向主分量沿 Y）：两个刀架时只在通道 cid 的轴里找；没有 None"""
+    axes = {a["id"]: a for a in raw.get("axes") or []}
+    ids = next(c["axes"] for c in raw["channels"] if c["id"] == cid) if cid is not None and raw.get("channels") else list(axes)
+    for a in ids:
+        ax = axes[a]
+        if ax["type"] != "linear":
+            continue
+        d = [float(v) for v in ax["direction"]]
+        if max(range(3), key=lambda i: abs(d[i])) == 1:
+            return a, d
+    return None
+
+
 def lower_y_sign(raw: dict, cid: int) -> int | None:
     """两个刀架：干副主轴那个通道（下刀架）沿机床 Y 的轴朝哪（ADR-0197）：+1 朝机床 +Y，−1 朝 −Y；没有这根轴 None。
-    轴斜着装（不正沿 Y）→ SetupError"""
-    axes = {a["id"]: a for a in raw.get("axes") or []}
-    ch = next(c for c in raw["channels"] if c["id"] == cid)
-    for a in ch["axes"]:
-        d = [float(v) for v in axes[a]["direction"]]
-        if max(range(3), key=lambda i: abs(d[i])) == 1:
-            if abs(abs(d[1]) - 1.0) > 1e-9:
-                raise SetupError(f"下刀架的 Y 轴 {a} 不正沿机床 Y（斜装 Y 轴还没做），背面的动力刀工序做不了（ADR-0197）")
-            return 1 if d[1] > 0 else -1
-    return None
+    斜装的 Y 轴按主分量的正负算：程序按直角坐标写 Y，由数控系统的斜轴控制换到斜轴上（ADR-0200）"""
+    y = _y_axis(raw, cid)
+    return None if y is None else (1 if y[1][1] > 0 else -1)
+
+
+def y_tilt_note(raw: dict, cid: int | None = None) -> dict | None:
+    """Y 轴斜装（不正沿机床 Y）时的检查清单提示（ADR-0200）；正装或没有 Y 轴 None"""
+    y = _y_axis(raw, cid)
+    if y is None:
+        return None
+    a, d = y
+    n = math.sqrt(sum(v * v for v in d))
+    ang = math.degrees(math.acos(min(1.0, abs(d[1]) / n)))
+    if ang < 1e-6:
+        return None
+    toward = " / ".join(f"{'+' if v * d[1] > 0 else '−'}{k}" for k, v in (("X", d[0]), ("Z", d[2])) if abs(v) > 1e-9)
+    zh = (f"Y 轴 {a} 斜装（与机床 Y 成 {ang:.2f}°，偏向 {toward}）：分度 + Y 轴铣的程序按直角坐标写 Y，整机仿真按斜轴算行程；"
+          f"数控系统要开斜轴控制（FANUC 斜轴控制、西门子 TRAANG、三菱斜轴控制），角度设 {ang:.2f}°，没开的机床不能直接用这个程序（ADR-0200）")
+    return {"line": None, "level": "warn", "text": zh}
 
 
 def sub_c_sign(raw: dict) -> int:
@@ -1808,7 +1870,11 @@ def _turn(setup, mach):
         c95 = cyc_outer and _siemens_turn_cycles(setup)          # 西门子：粗、精车出 CYCLE95（ADR-0190）
         for spec in specs:
             c = cut_of(spec)
-            if (cyc_outer or spec["kind"] == "thread") and cyc and spec["kind"] in ("rough", "finish", "thread"):
+            if c.get("comp") == "wear" and (twin or MM.b_axis(mach["model"]) is not None):
+                raise SetupError("磨损模式刀补（ADR-0227）：双主轴（副主轴一侧 Z 反向）、B 轴车削（程序是 B 轴回转中心）还没做，"
+                                 "精车、镗孔改用电脑补偿（去掉 comp）")
+            wear_fin = spec["kind"] == "finish" and c.get("comp") == "wear"   # 磨损模式的精车不出 G70 / CYCLE95（ADR-0227 第 3 条）
+            if (cyc_outer or spec["kind"] == "thread") and cyc and spec["kind"] in ("rough", "finish", "thread") and not wear_fin:
                 c = {**c, "cycles": True}
                 if spec["kind"] == "rough":
                     c["finish_nose"] = (fin or c).get("nose_r", 0.0)
@@ -1868,8 +1934,8 @@ def _turn(setup, mach):
         tg["nose_outer"] = (tools_sim.get(nmap.get(2, 2)) or tools_sim.get(nmap.get(1, 1)) or {}).get("nose_r", 0.0)
         tg["nose_inner"] = (tools_sim.get(nmap.get(6, 6)) or {}).get("nose_r", 0.0)
         g = _sim_gcode(prog, mach, setup)
-        parsed = sim.parse(g, mach)
-        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre
+        parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
+        checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + pre + wear_notes(prog, setup, lathe=True)
         tm = sim.timing(parsed, mach)
         ct = _compare_tol(setup)
         s = sim.simulate_turn(parsed, stock, tools_sim, target=tg, **({"h": min(0.02, ct / 2), "tol": ct} if ct else {}))   # ADR-0188：网格不超过公差的一半
@@ -2070,6 +2136,120 @@ def _mill_target(features, tools=None):
     return target
 
 
+# ---------------------------------------------------------------- 多工位（ADR-0206，对标清单 A12）
+STATION_MAX = 6                                       # G54–G59；扩展工件坐标（G54.1 P、G154 P、G505 以后）另做
+
+
+def stations(setup) -> dict | None:
+    """多工位设置 stations = {count, start, order, pitch_mm | offsets_mm} → {"codes": [54…], "order", "offsets"}；
+    没写、或只有一个工位且用 G54 → None（程序与原来逐字相同）"""
+    st = setup.get("stations")
+    if not st:
+        return None
+    if not isinstance(st, dict):
+        raise SetupError("stations 要写成 {count, start, order, pitch_mm}（ADR-0206）")
+    try:
+        count, start = int(st.get("count", 1)), int(st.get("start", 1))
+    except (TypeError, ValueError) as exc:
+        raise SetupError(f"stations.count、start 要是整数：{st!r}") from exc
+    order = st.get("order", "tool")
+    if count < 1 or start < 1:
+        raise SetupError(f"工位数 count、起始工位 start 都从 1 起（start 1 = G54）：count={count}、start={start}")
+    if start + count - 1 > STATION_MAX:
+        raise SetupError(f"多工位最多用到 G59（第 {STATION_MAX} 个工件坐标）：start={start}、count={count} 用到了第 {start + count - 1} 个；"
+                         "扩展工件坐标（FANUC G54.1 P、哈斯 G154 P、西门子 G507 以后）还没做（ADR-0206）")
+    if order not in ("tool", "station"):
+        raise SetupError(f"stations.order 要是 tool（按刀具：一把刀干完所有工位再换刀）或 station（按工位：一个工位干完再到下一个）：{order!r}")
+    if count == 1 and start == 1:
+        return None
+    return {"codes": [53 + start + i for i in range(count)], "order": order,
+            "pitch": st.get("pitch_mm"), "offsets": st.get("offsets_mm")}
+
+
+def expand_stations(ops: list, info: dict | None) -> list:
+    """工序按工位复制（ADR-0206）：每份记 wcs（54–59）；按刀具排时同一把刀连着干下一个工位（keep_tool：不换刀，
+    回 Z 参考点后换工件坐标再下刀），上一份标 hold（工序末了不停主轴、不关冷却）。倾斜面、五轴联动的工序照常换刀"""
+    if not info:
+        return ops
+    codes = info["codes"]
+    pairs = [(op, c) for op in ops for c in codes] if info["order"] == "tool" else [(op, c) for c in codes for op in ops]
+    out: list = []
+    for op, c in pairs:
+        o = {k: v for k, v in op.items() if k not in ("keep_tool", "hold", "_line")}
+        o["wcs"] = c
+        prev = out[-1] if out else None
+        plain = not (op.get("frame") or op.get("simul5"))
+        if prev is not None and plain and not (prev.get("frame") or prev.get("simul5")) and prev["tool"]["n"] == op["tool"]["n"] \
+                and float(prev["spindle"]["rpm"]) == float(op["spindle"]["rpm"]):
+            o["keep_tool"] = True
+            prev["hold"] = True
+        out.append(o)
+    return out
+
+
+def station_offsets(setup, info: dict | None) -> dict | None:
+    """各工位的工件零点（整机仿真用，machine_sim 坐标）：{wcs: [x, y, z]}。第一个工位 = machine_sim.work_offset_mm（或 offsets_mm[0]）；
+    其余按 pitch_mm 递增或 offsets_mm 逐个给。各工位 Z 要相同（工作台上一排虎钳，ADR-0206 第 4 条）"""
+    ms = setup.get("machine_sim")
+    if not info or not ms:
+        return None
+    n = len(info["codes"])
+    if info.get("offsets") is not None:
+        offs = info["offsets"]
+        if not isinstance(offs, (list, tuple)) or len(offs) != n:
+            raise SetupError(f"stations.offsets_mm 要给 {n} 个工位的工件零点 [x, y, z]")
+    elif info.get("pitch") is not None:
+        p = info["pitch"]
+        if not isinstance(p, (list, tuple)) or len(p) != 3:
+            raise SetupError(f"stations.pitch_mm 要是 [dx, dy, dz]：{p!r}")
+        base = [float(v) for v in (ms.get("work_offset_mm") or [0.0, 0.0, 0.0])]
+        offs = [[base[j] + i * float(p[j]) for j in range(3)] for i in range(n)]
+    else:
+        raise SetupError("多工位要写各工位的工件零点：stations.pitch_mm（相邻工位间距）或 offsets_mm（逐个），整机仿真按它查行程和碰撞（ADR-0206）")
+    try:
+        offs = [[float(v) for v in o] for o in offs]
+    except (TypeError, ValueError) as exc:
+        raise SetupError(f"工位的工件零点要是三个数：{offs!r}") from exc
+    if any(len(o) != 3 or not all(math.isfinite(v) for v in o) for o in offs):
+        raise SetupError(f"工位的工件零点要是三个有限数：{offs!r}")
+    if any(abs(o[2] - offs[0][2]) > 1e-6 for o in offs):
+        raise SetupError("各工位的工件零点 Z 要相同（工作台上的一排虎钳、夹具）；高度不同的（如立柱、多面夹具）还没做（ADR-0206）")
+    box = (setup.get("stock") or {}).get("box")
+    for i, a in enumerate(offs):
+        for j in range(i + 1, len(offs)):
+            b = offs[j]
+            if math.dist(a, b) < 1e-6:
+                raise SetupError("两个工位的工件零点重合：pitch_mm 或 offsets_mm 写错了")
+            if box and len(box) == 4:                 # 毛坯在工作台上的投影不能重叠（零点间距小于毛坯尺寸）
+                w, h = abs(float(box[2]) - float(box[0])), abs(float(box[3]) - float(box[1]))
+                if abs(a[0] - b[0]) < w - 1e-6 and abs(a[1] - b[1]) < h - 1e-6:
+                    raise SetupError(f"工位 G{info['codes'][i]} 与 G{info['codes'][j]} 的毛坯重叠：零点相距 X {abs(a[0] - b[0]):g}、"
+                                     f"Y {abs(a[1] - b[1]):g} mm，毛坯 {w:g} × {h:g} mm")
+    return {c: o for c, o in zip(info["codes"], offs, strict=True)}
+
+
+def _station_setup(setup) -> tuple[dict, dict | None]:
+    """多工位：machine_sim 补上各工位零点（station_offsets_mm），第一个工位的零点就是 work_offset_mm"""
+    info = stations(setup)
+    offs = station_offsets(setup, info)
+    if offs:
+        first = offs[info["codes"][0]]
+        setup = {**setup, "machine_sim": {**setup["machine_sim"], "work_offset_mm": first,
+                                          "station_offsets_mm": {str(k): v for k, v in offs.items()}}}
+    return setup, info
+
+
+def station_notes(info: dict | None, ops: list) -> list[dict]:
+    if not info:
+        return []
+    codes = "、".join(f"G{c}" for c in info["codes"])
+    keep = sum(1 for op in ops if op.get("keep_tool"))
+    return [{"line": None, "level": "info",
+             "text": f"多工位：{len(info['codes'])} 个工位（{codes}），{'按刀具' if info['order'] == 'tool' else '按工位'}排序，"
+                     f"共 {len(ops)} 段工序、少换刀 {keep} 次；换工位不换刀时先回 Z 参考点再换工件坐标（ADR-0206）。"
+                     "上机前逐个工位对刀、核对工件坐标"}]
+
+
 def _mill(setup, mach):
     if mach["kind"] != "mill":
         raise SetupError(f"{mach['name']} 不是铣床 / 加工中心")
@@ -2102,6 +2282,30 @@ def _mill(setup, mach):
             tools[n] = {"kind": "drill", "d": d, "z_bottom": zb, **({"tip_angle": tip} if tip else {})}
             name = f"钻孔 Ø{d:g}"
             items.append((name, "drill", {"vc": c["vc"], "f": c["f"], "d": d, "rpm": rpm, **({"tip_deg": tip} if tip else {})}))
+        elif kind == "slot" and f.get("troch"):      # 摆线铣槽（ADR-0229）：刀比槽窄，立铣刀切削参数，切宽 = 步距，每齿进给按切屑变薄放大
+            from analysis.cam import tools as TL
+
+            c = _cut(f.get("cut"), DEFAULT_CUT["endmill"])
+            w = float(f["width"])
+            if f.get("tool_d"):
+                d = float(f["tool_d"])
+            else:
+                fit = [t for t in ENDMILLS if t <= P.TROCH_TOOL_MAX * w + 1e-9 and (w - t) / 2 > P.TROCH_PITCH_D * t + 1e-9]
+                if not fit:
+                    raise SetupError(f"摆线铣槽：槽宽 {w:g} 太窄，没有合适的立铣刀（刀径不大于槽宽 {P.TROCH_TOOL_MAX:g} 倍）")
+                d = fit[0]
+            pitch = float(f["pitch"]) if f.get("pitch") is not None else P.TROCH_PITCH_D * d
+            ap = c["ap"] if c.get("ap") is not None else d * c["ap_d"]
+            fz = round(TL.thin_chip_fz(c["fz"], c["stepover"] * d, pitch, d), 4)
+            rpm = P.spindle_rpm(c["vc"], d, mach["max_rpm"])
+            feed = round(P.mill_feed(fz, c["z"], rpm), 1)
+            try:
+                mv = P.mill_slot_troch(f["a"], f["b"], w, depth, d, ap, feed, pitch=pitch)
+            except P.CamError as exc:
+                raise SetupError(str(exc)) from exc
+            tools[n] = {"kind": "endmill", "d": d}
+            name = f"摆线铣槽 宽 {w:g}"
+            items.append((name, "mill", {"fz": fz, "ap": min(ap, depth), "ae": round(pitch, 4), "d": d, "vf": feed, "rpm": rpm}))
         elif kind == "slot":
             c = _cut(f.get("cut"), DEFAULT_CUT["slot"])
             d = float(f.get("tool_d") or f["width"])
@@ -2126,8 +2330,12 @@ def _mill(setup, mach):
             rpm = P.spindle_rpm(c["vc"], d, mach["max_rpm"])
             feed = round(P.mill_feed(c["fz"], c["z"], rpm), 1)
             ap = c["ap"] if c.get("ap") is not None else d * c["ap_d"]   # 0 不当“没给”：交给刀路生成器报错
+            comp = f.get("comp") or "computer"
+            if comp not in ("computer", "wear"):
+                raise SetupError(f"第 {n} 项 comp 只能是 computer（电脑补偿）或 wear（磨损模式，ADR-0223）：{comp!r}")
             if kind == "pocket":
-                mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1), entry=f.get("entry") or "ramp")
+                mv = P.mill_pocket((x0, y0, x1, y1), cr, depth, d, c["stepover"], ap, feed, round(feed / 3, 1), entry=f.get("entry") or "ramp",
+                                   comp=comp if comp == "wear" else None)
                 name = "铣型腔"
                 ae = d
                 ring = {"ae_step": min(float(c["stepover"]), P.POCKET_STEP_MAX) * d}
@@ -2136,7 +2344,7 @@ def _mill(setup, mach):
                                        "text": f"铣型腔（第 {n} 项）：行距 {float(c['stepover']):g} 倍刀径大于 0.70，直角处环与环之间会留残岛，"
                                                f"按 0.70 倍刀径排环"})
             else:
-                mv = P.mill_contour((x0, y0, x1, y1), cr, depth, d, ap, feed)
+                mv = P.mill_contour((x0, y0, x1, y1), cr, depth, d, ap, feed, comp=comp if comp == "wear" else None)
                 name = "铣外轮廓"
                 ae = max(0.1, min(d, x0 - box[0], y0 - box[1], box[2] - x1, box[3] - y1))
             tools[n] = {"kind": "endmill", "d": d}
@@ -2148,11 +2356,14 @@ def _mill(setup, mach):
                     "spindle": {"rpm": round(rpm)}, "moves": mv, "title": name, **ring})
     if not ops:
         raise SetupError("没有能出程序的工序：孔都没写顶角，全径深算不出钻尖到哪；在刀具库或特征里写 tip_angle_deg")
+    st_info = stations(setup)
+    ops = expand_stations(ops, st_info)
     pno, psrc = program_number(setup, 0, 5001)
     prog = {"number": pno, "number_src": psrc, "title": f"{setup.get('item') or '零件'} 铣削", "header": {"item": setup.get("item")}, "ops": ops}
     g = _sim_gcode(prog, mach, setup)
-    parsed = sim.parse(g, mach)
-    checks = hole_checks + feat_notes + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
+    feat_notes += wear_notes(prog, setup)
+    checks = hole_checks + feat_notes + station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
     tm = sim.timing(parsed, mach)
     hook, extra = _msim_hook(setup, mach, parsed)
     ct = _compare_tol(setup)
@@ -2281,6 +2492,9 @@ def _program(setup, mach):
         raise SetupError("program 里没有工序")
     if setup.get("tilt_output") not in (None, "plane", "machine"):
         raise SetupError(f"tilt_output 要是 plane（倾斜面指令）或 machine（预转程序）：{setup.get('tilt_output')!r}")
+    st_info = stations(setup)
+    if st_info and (setup.get("tilt_output") == "machine" or any(op.get("simul5") for op in ops)):
+        raise SetupError("多工位还没做五轴联动、预转程序的工序（要按每个工位的零点重算机床各轴位置，ADR-0206）")
     frames = [op["frame"] for op in ops if op.get("frame")]
     if setup.get("tilt_output") == "machine" and frames:
         ops = _pre_rotated(ops, setup.get("stock") or {})                        # 预转程序（ADR-0188，书 17 章③）：倾斜面工序改写机床各轴位置
@@ -2309,10 +2523,18 @@ def _program(setup, mach):
                 raise SetupError(f"第 {k} 道工序有不认识的动作 {mv.get('t')!r}")
             if any(mv.get(x) is None for x in need):
                 raise SetupError(f"第 {k} 道工序的 {mv['t']} 动作缺 {', '.join(x for x in need if mv.get(x) is None)}")
+            if mv.get("comp") is not None:            # 磨损模式刀补（ADR-0223）：只在三轴平面工序的直线切削段上
+                if mv["comp"] not in ("left", "right", "off") or mv["t"] != "feed":
+                    raise SetupError(f"第 {k} 道工序：comp 只能写在 feed 段上，值是 left、right、off（ADR-0223）")
+                if op.get("simul5") or op.get("frame"):
+                    raise SetupError(f"第 {k} 道工序：五轴联动、倾斜面上的刀补还没做（ADR-0225）")
         tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
                               **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d", "half_angle", "corner_r", "L") if t.get(k) is not None},
                               **({"tip_angle": float(t["tip_angle_deg"])} if t.get("kind") == "drill" and t.get("tip_angle_deg") else {})}
         tnames.setdefault(int(t["n"]), {k: t[k] for k in ("name", "flutes", "tip_angle_deg") if t.get(k) is not None})
+    if st_info:
+        ops = expand_stations(ops, st_info)
+        prog["ops"] = ops
     mach = _with_home_z(mach, setup.get("machine_sim") or {})
     rtcp = ((mach.get("model") or {}).get("features") or {}).get("rtcp")
     s5 = [op for op in ops if op.get("simul5") and (op.get("_pre32") or not rtcp)]
@@ -2359,8 +2581,9 @@ def _program(setup, mach):
         g = _sim_gcode(prog, mach, setup)
     except _FA.FiveAxisError as exc:                  # 五轴联动：刀轴机床达不到、回转轴超程
         raise SetupError(f"五轴联动刀路：{exc}") from exc
-    parsed = sim.parse(g, mach)
-    checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
+    parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
+    checks = station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
+    checks += wear_notes(prog, setup)
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除
@@ -2592,6 +2815,11 @@ def _millturn(setup, mach):
     g = _sim_gcode(prog, mach, setup)
     parsed = sim.parse(g, mach)
     checks = sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach)
+    if any(isinstance(op.get("interp"), dict) and "index" in op["interp"] for op in ops):    # 分度 + Y 轴铣：Y 轴斜装要开斜轴控制（ADR-0200）
+        raw_m = M.model(mach["id"])
+        yn = y_tilt_note(raw_m, mach["model"].get("channel", 1) if raw_m.get("channels") else None)
+        if yn:
+            checks.append(yn)
     tm = sim.timing(parsed, mach)
     st = {"d": float(stock["d"]), "z_right": float(stock["z_right"]), "z_left": float(stock["z_left"])}
     ts = sim.simulate_turn(parsed, st, turn_tools)
@@ -2900,6 +3128,10 @@ def run(setup: dict) -> dict:
         if bad:
             raise SetupError("设置里有非有限数（NaN 或无穷）：" + "、".join(bad[:5]))
         mach = M.get(setup.get("machine", ""))
+        if setup.get("stations") and stations(setup):   # 多工位（ADR-0206）：只做了铣削；各工位零点补进 machine_sim
+            if mode not in ("mill", "program"):
+                raise SetupError("多工位（stations）只做了铣削（mode = mill、program）")
+            setup, _ = _station_setup(setup)
         if mode in ("mill", "check", "program"):        # 回参考点的程序 Z（书 2 章②）
             mach = _with_home_z(mach, setup.get("machine_sim") or {})
         fn = {"turn": _turn, "mill": _mill, "check": _check, "program": _program, "millturn": _millturn}.get(mode)

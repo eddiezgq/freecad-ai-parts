@@ -12,6 +12,8 @@
 | `port.schema.json` | 任意端口：按 `type` 分派到对应端口类型 | M1 issue #2 |
 | `rules/` | ISO 286 配合表、轴孔形式与紧固方式兼容矩阵、ISO 273 间隙孔表；格式与核对状态见 [ADR-0011](../docs/adr/0011-rule-tables.md) | M1 issue #3，草稿待人工核对 |
 | `rules/bearing-fits.json` | 轴承配合推荐表（轴、轴承座公差带）；判定方式见 [ADR-0017](../docs/adr/0017-bearing-fit-judgement.md) | M1 issue #14，草稿待人工核对 |
+| `rules/fixture-kind-functions.json`、`rules/fixture-compose-rules.json` | 组合夹具的种类功能表（每个元件种类能不能往上叠、与零件接触的功能面、各能做什么）和组合规则表（端口怎么接、位置怎么取、能转哪些角度、由哪个连接核对判定）；拼装搜索只认这两张表；见 [ADR-0215](../docs/adr/0215-fixture-composition-rules.md) | M50 |
+| `rules/fixture-families.json` | 自研夹具元件族：接口、参数怎么取（照底板、照需求、按设计规则、使用时人给）、设计规则（每条带理由）、能力怎么算（公式、输入、出处）；生成的元件状态 `design`、设计值的取值方式 `design`；见 [ADR-0218](../docs/adr/0218-smart-fixture-library.md) 第 3 节 | M50 |
 | `component.schema.json` | 组件：基本信息、参数表、端口列表、分段包络；结构见 [ADR-0012](../docs/adr/0012-component-system-requirement.md) | M1 issue #4 |
 | `requirement.schema.json` | 需求：与 C4–C11 对应的需求值 | M1 issue #4 |
 | `system.schema.json` | 系统：需求、组件实例、端口连接 | M1 issue #4 |

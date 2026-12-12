@@ -184,8 +184,14 @@ def chamfer_moves(shape, faces, tool: dict, f: float, f_plunge: float, safe: flo
     return mv
 
 
+def _own(spec: dict) -> bool:
+    """问渠自己出刀路的：OWN 里的，加上带孔表的钻孔（FreeCAD 判为不能钻的孔，例如孔口在斜面上，ADR-0209）"""
+    return spec["type"] in OWN or (spec["type"] == "drill" and bool(spec.get("holes")))
+
+
 def own_moves(spec: dict, shape=None) -> list[dict]:
     """spec["holes"]：程序坐标（Z0 在零件顶面）。csink [(x, y, 孔口 z)]；tap [(x, y, 孔口 z, 攻到 z)]；cbore [(x, y, 孔口 z, 深)]；
+    drill [(x, y, 孔口最高处 z, 钻到 z)]；
     chamfer 按 spec["faces"]（要零件形体）"""
     from analysis.cam import paths as P
 
@@ -197,6 +203,8 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
                             tip_d=float(t.get("tip_diameter_mm", 0.0)))
     if k == "tap":
         return P.mill_tap(spec["holes"], float(t["pitch_mm"]))
+    if k == "drill":
+        return P.mill_drill(spec["holes"], spec["feed_mm_min"])
     if k == "thread_mill":
         teeth = float(t.get("flute_length_mm", 0.0)) if t.get("pitch_mm") else 0.0     # 多齿（写了螺距）按有齿长度；单齿走多圈
         return P.mill_thread(spec["holes"], spec["d"], spec["pitch"], float(t["diameter_mm"]), spec["feed_mm_min"], teeth_len=teeth)
@@ -491,7 +499,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         from . import cam_finish3d, cam_rough3d
 
         mine = cam_rough3d.KINDS + cam_finish3d.KINDS
-        fc_ops = [o for o in ops if o["type"] not in OWN and o["type"] not in mine]
+        fc_ops = [o for o in ops if not _own(o) and o["type"] not in mine]
         _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box) if fc_ops else (None, [], shape.BoundBox.ZMax)
         done = iter(made)
         prog_ops = []
@@ -517,7 +525,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 except cam_rough3d.Rough3dError as e:
                     raise CamFcError(str(e)) from e
                 spec, label = spec0, spec0.get("title", "三维残料开粗" if spec0["type"] == "rest3d" else "三维开粗")
-            elif spec0["type"] in OWN:
+            elif _own(spec0):
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
             else:
                 spec, op = next(done)
@@ -529,7 +537,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     from analysis.cam import paths as P
 
                     mv = P.lead_arcs(mv, float(spec["tool"]["diameter_mm"]) / 2,
-                                     safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0))
+                                     safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"))
             if not mv:
                 raise CamFcError(f"FreeCAD 的 {label} 没有出刀路")
             t = spec["tool"]

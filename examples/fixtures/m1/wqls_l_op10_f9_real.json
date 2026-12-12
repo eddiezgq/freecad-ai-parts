@@ -1,0 +1,51 @@
+{
+ "format": "fixture-f9/1",
+ "job": "examples/fixtures/m1/wqls_l_op10.json",
+ "library": "real",
+ "step_sha256": "edd111a354b353be6940f4d08114c73d9aafc35180004e5562b25e9c98e3f8b4",
+ "input_sha256": "e8ce5a60da44fffb491acf74f2f52fe3899f873d0d0fa141ca2db604950c07a7",
+ "mesh_sizes_mm": [
+  24.0,
+  18.0,
+  13.5
+ ],
+ "info": {
+  "worst_case": "铣 F278 位置 2 90°−+",
+  "clamp_forces": {
+   "C2.1": [
+    8740.8,
+    "元件参数 clamping_force_n"
+   ],
+   "C2.2": [
+    8740.8,
+    "元件参数 clamping_force_n"
+   ],
+   "C3.1": [
+    8740.8,
+    "元件参数 clamping_force_n"
+   ]
+  },
+  "cut_w1_n": 3925.4208742790047,
+  "cut_w2_n": 577.4732844491427,
+  "cut_w2_text": "Kienzle（GJL250：kc1.1 1160 MPa、mc 0.26）：fz 0.1、ap 0.5、ae 100、κ 45°，每齿 115 N × 同时切削 5 齿 = 577 N",
+  "contact_stiffness_n_per_mm": [
+   1104676.1046761046,
+   939609.5602992154
+  ],
+  "supports": [
+   "L1.1",
+   "L1.2",
+   "L1.3",
+   "L2.1",
+   "L2.2",
+   "L3.1"
+  ],
+  "clamps": [
+   "C2.1",
+   "C2.2",
+   "C3.1"
+  ]
+ },
+ "note": "定位误差按 0 计：平面度是形状公差，与定位误差无关（ADR-0218 S8）",
+ "error": "有限元网格划不出（HXT 3D mesh failed）：零件面 F15 与 F36 的表面网格重叠（模型有自相交的面）"
+}

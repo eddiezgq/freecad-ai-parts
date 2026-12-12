@@ -4,6 +4,7 @@
 - 编号不重复：特征号、基准字母、基准体系号、特性号、球标、视图号、待定项号；
 - 引用都存在：基准指的特征、基准体系里的字母、特性指的特征和基准体系、视图和待定项里的特性；
 - 数值自洽：上偏差不小于下偏差、抽检件数不多于批量、方向向量不为零；
+- 宽度带方向（ADR-0202）：被测轴线时垂直于轴线、被测平面时沿法向；轴线的宽度带没写方向判 unknown；
 - 配合代号在 ISO 286 表里查得到（`ingest/iso286.py` 只收 3–80 mm 的常用公差带，查不到判 unknown，不猜），另填了上下偏差的要与代号一致；
 - 给了模型的面：每个几何条件正好指到一个面；填的尺寸与模型读到的对得上；模型指纹变了要重新核对；
 - 待人定的项涉及的特性判 unknown；基准在别的零件上的，提示要经过两件之间的尺寸链（warn）。
@@ -166,6 +167,60 @@ def _check_values(doc: Mapping, marks: _Marks) -> CheckResult:
             marks.put(c["id"], FAIL)
         bad += mine
     r.findings += [Finding(FAIL, m) for m in bad] or [Finding(PASS, "偏差、抽检件数、方向向量自洽")]
+    return r
+
+
+WIDTH_DIR_SYMBOLS = {"straightness", "parallelism", "perpendicularity", "angularity", "position", "symmetry"}
+DIR_TOL = 1e-6   # 方向判垂直、平行的余量（单位向量点积）
+
+
+def _unit(v) -> tuple[float, ...]:
+    n = math.sqrt(sum(x * x for x in v))
+    return tuple(x / n for x in v)
+
+
+def _check_zone_direction(doc: Mapping, marks: _Marks) -> CheckResult:
+    """宽度带方向（ADR-0202）：零向量 fail；被测是轴线时方向要垂直于轴线，被测是平面时要沿法向（直线度除外）；
+    被测是轴线、宽度带、没写方向的判 unknown——两平行面朝哪边没写，判不了，不猜。"""
+    r = CheckResult("partreq_zone_direction")
+    feats = {f["id"]: f for f in doc.get("features", [])}
+    for c in doc.get("characteristics", []):
+        if c["type"] != "geometric" or c.get("symbol") not in WIDTH_DIR_SYMBOLS or c.get("zone", "width") != "width":
+            continue
+        tag = f"特性 {c['id']}（球标 {c['balloon']}）"
+        faces = [s for fid in c.get("features", []) for s in feats.get(fid, {}).get("faces", [])]
+        axes = [s["axis_dir"] for s in faces if s.get("axis_dir") and not _zero(s["axis_dir"])]
+        normals = [s["normal"] for s in faces if s.get("normal") and not _zero(s["normal"])]
+        is_axis = bool(faces) and len(axes) == len(faces)
+        is_plane = bool(faces) and len(normals) == len(faces)
+        d = c.get("zone_direction")
+        if d is None:
+            if is_axis:
+                marks.put(c["id"], UNKNOWN)
+                r.findings.append(Finding(UNKNOWN, f"{tag}：被测是轴线、公差带是两平行面，没写方向（zone_direction），判 unknown"))
+            continue
+        if _zero(d):
+            marks.put(c["id"], FAIL)
+            r.findings.append(Finding(FAIL, f"{tag}：宽度带方向是零向量"))
+            continue
+        u = _unit(d)
+        if is_axis:
+            bad = [a for a in axes if abs(sum(x * y for x, y in zip(u, _unit(a), strict=True))) > DIR_TOL]
+            st = FAIL if bad else PASS
+            msg = (f"{tag}：宽度带方向 {list(d)} 与被测轴线 {list(bad[0])} 不垂直（两平行面之间的距离要在垂直于轴线的方向量）"
+                   if bad else f"{tag}：宽度带方向 {list(d)} 垂直于被测轴线")
+        elif is_plane and c["symbol"] != "straightness":
+            bad = [n for n in normals if abs(sum(x * y for x, y in zip(u, _unit(n), strict=True))) < 1 - DIR_TOL]
+            st = FAIL if bad else PASS
+            msg = (f"{tag}：被测是平面，宽度带方向 {list(d)} 不沿平面法向 {list(bad[0])}" if bad
+                   else f"{tag}：宽度带方向沿被测平面法向")
+        else:
+            r.findings.append(Finding(NA, f"{tag}：写了宽度带方向 {list(d)}；被测要素不是单纯的轴线或平面，方向没核对（不记通过）"))
+            continue
+        marks.put(c["id"], st)
+        r.findings.append(Finding(st, msg))
+    if not r.findings:
+        r.reason = "没有要写方向的宽度带"
     return r
 
 
@@ -353,7 +408,7 @@ def check(doc: Mapping, faces: Sequence[ModelFace] | None = None, model_sha256: 
     chars = doc.get("characteristics", [])
     marks = _Marks(chars)
     hits: dict[str, list[int]] = {}
-    results = [_check_ids(doc), _check_refs(doc, marks), _check_values(doc, marks), _check_fits(doc, marks),
+    results = [_check_ids(doc), _check_refs(doc, marks), _check_values(doc, marks), _check_zone_direction(doc, marks), _check_fits(doc, marks),
                _check_open(doc, marks), _check_external(doc, marks)]
     if faces is not None:
         results += _check_model(doc, faces, model_sha256, marks, hits)

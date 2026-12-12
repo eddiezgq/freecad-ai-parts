@@ -66,6 +66,11 @@ def suggest(model: dict) -> dict:
         return {"integrator": "HHT", "rtol": 1e-8, "atol": 1e-10,
                 "reason": f"有实体接触 {', '.join(solid_c)}：接触硬、零件轻，"
                           "显式积分器步长被接触卡住，用 HHT 隐式（同 Adams 缺省用隐式 GSTIFF）；接触不光滑，容差 1e-8"}
+    belts = [f["id"] for f in model.get("forces", []) if f.get("type") in ("belt", "chain", "cable")]
+    if belts and not flex and not beams and not fs:     # ADR-0230：带、链、绳索是只受拉的硬弹簧，显式积分器在粗输出间隔下会接受错步
+        return {"integrator": "HHT", "rtol": 1e-8, "atol": 1e-10,
+                "reason": f"有皮带、链或绳索 {', '.join(belts[:3])}：只受拉的弹性传动，刚、不光滑，"
+                          "用 HHT 隐式积分（同 Adams 缺省用隐式 GSTIFF），容差 1e-8"}
     if not flex and not beams:
         if fs:
             return {"integrator": "DOP853", "rtol": 1e-10, "atol": 1e-12, "fast": fs,

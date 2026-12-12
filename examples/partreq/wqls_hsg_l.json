@@ -2,7 +2,7 @@
  "format": "part-requirements/1",
  "part": {
   "name": "WQ-LS 机壳下件 HSG-LS-L（机座，F 版）",
-  "step_sha256": "eaecaabd6f024c8bbcbb492a35a8390eb61c58adaab2f397bec46faca3e1a9bb",
+  "step_sha256": "edd111a354b353be6940f4d08114c73d9aafc35180004e5562b25e9c98e3f8b4",
   "model_source": "问渠仓库 tools/wqls/cad/housing.py（问渠 42a09ee，外观 B；上下分件，HT250 砂型铸件）"
  },
  "units": "mm",

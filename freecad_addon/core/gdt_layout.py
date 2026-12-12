@@ -143,6 +143,25 @@ def _frame_row(lay: Layout, y: float, sym: str | None, c: Mapping, tol: float, r
     return x
 
 
+def direction_label(v: Sequence[float]) -> str:
+    """宽度带方向的短写（ADR-0202）：坐标轴写 x、-y 等，其余写成 (a,b,c)；只用 ASCII（三维文字的字体没有中文）。"""
+    n = math.sqrt(sum(x * x for x in v)) or 1.0
+    for i, name in enumerate("xyz"):
+        if abs(abs(v[i]) / n - 1) < 1e-9:
+            return ("-" if v[i] < 0 else "") + name
+    return "(" + ",".join(_num(x) for x in v) + ")"
+
+
+def _direction_box(lay: Layout, x: float, v: Sequence[float]) -> float:
+    """框格右边另一个小框：箭头 + 方向（宽度带两平行面之间的距离沿这个方向量）。"""
+    ty = (H - 1) / 2
+    lay.lines += _arrow(x + PAD, H / 2, x + PAD + 1.0, H / 2)
+    tx = x + PAD + 1.2
+    tx += lay.text(tx, ty, direction_label(v))
+    lay.box(x, 0, tx + PAD, H)
+    return tx + PAD
+
+
 def characteristic(c: Mapping, systems: Mapping[str, Sequence[str]] | None = None) -> Layout:
     """一条要求的版面：形位公差画框格（复合公差两行），其余写成一行文字；左边一个球标。"""
     systems = systems or {}
@@ -153,6 +172,8 @@ def characteristic(c: Mapping, systems: Mapping[str, Sequence[str]] | None = Non
         if "refinement" not in c:
             w = _frame_row(lay, 0.0, c["symbol"], c, c["tolerance_mm"], refs)
             lay.box(0, 0, w, H)
+            if c.get("zone_direction"):
+                w = _direction_box(lay, w + PAD, c["zone_direction"])
             lay.width, lay.height = w, H
         else:
             # 复合公差（ISO 1101 组合公差带）：符号格跨两行，上格是 tolerance_mm，下格是 refinement

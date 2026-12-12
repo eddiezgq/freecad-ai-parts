@@ -157,6 +157,20 @@ def test_panel_imports_confirms_runs_and_animates(gui, step, tmp_path):
             w.setText(old)
         for w in (panel.rtol, panel.max_step):
             w.setText("")
+        # 0.7.6 第十一节②：HHT 的 α（对标 Adams HHT 的 ALPHA）——只在选 HHT 时可填、写进 analysis，范围 −1/3 ~ 0
+        assert not panel.alpha.isEnabled()
+        panel.integ.setCurrentIndex(panel.integ.findData("HHT"))
+        assert panel.alpha.isEnabled() and "hht_alpha" not in panel.settings()[1]
+        panel.alpha.setText("-0.3")
+        assert panel.settings()[1]["hht_alpha"] == -0.3
+        for bad, why in (("x", "要是数字"), ("0.1", "−1/3 到 0"), ("-0.4", "−1/3 到 0")):
+            panel.alpha.setText(bad)
+            with pytest.raises(ValueError, match=why):
+                panel.settings()
+        panel.alpha.setText("-0.3")
+        panel.integ.setCurrentIndex(panel.integ.findData("Radau"))
+        assert not panel.alpha.isEnabled() and "hht_alpha" not in panel.settings()[1]
+        panel.alpha.setText("")
         panel.integ.setCurrentIndex(panel.integ.findData("auto"))
         assert "通过" in panel.verdict.text() and panel.curve.count() > 5 and panel.slider.isEnabled()
         lever = next(o for o in panel.objs if o.Label == "挑线杆")
@@ -777,7 +791,8 @@ def test_english_ui_has_no_chinese_fixed_text(gui, monkeypatch):
             assert jd.width() <= 600, jd.width()
             jd.close()
         for kind in ("force", "torque"):                                      # 0.7.6 第 3 步：力 / 力矩对话框
-            fd = ME.ForceDialog(panel, "F1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, kind=kind)
+            fd = ME.ForceDialog(panel, "F1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, kind=kind,
+                                parts=[("Crank", "Crank")])                       # ADR-0204：方向跟着别的零件转
             bad = [t for t in _fixed_texts(fd) if has_cjk(t)]
             assert not bad, (kind, bad)
         bd = ME.BushingDialog(panel, "bushing1", {"name": "Punch", "body": "b", "point_mm": [0, 0, 0]}, [("c", "Crank")])
@@ -1540,6 +1555,120 @@ def test_ui_constant_velocity_joint_equal_speeds_and_torque(gui):
         assert np.max(np.abs(np.abs(w2) - 360.0)) < 1e-6
         eff = np.abs(np.array(next(iter(panel.data["motions"].values()))["effort"]))
         assert np.max(np.abs(eff - 0.5)) < 1e-6
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+def test_ui_verify_model_before_solving(gui):
+    """计算前“检查模型”（wenquest-cad 细则-0.7.6 第九节第 1 项，对标 Adams 1.18）：两根钢轴各用转动副装在机架上、
+    夹角 30°，再用恒速副连起来——手算 Grübler 12 − 5 − 5 − 4 = −2，实际自由度 1 → 冗余 3 条（恒速副里的球铰三行
+    与两个转动副重复）；加驱动后剩 0。对话框列出结果，点冗余那条在模型树里选中涉及的对象"""
+    import FreeCAD as App
+    import FreeCADGui as Gui
+    from PySide import QtWidgets
+
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc, _asm, _s1, _s2, ax2 = _cardan_doc("verify", 30.0)
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        assert panel.check_btn.isEnabled()
+        r0 = panel.check_model(show=False)
+        assert (r0["dof"], r0["drives"], r0["redundant"]) == (2, 0, 0), r0
+        assert panel.add_element({"id": "CV1", "type": "joint", "joint_type": "constant_velocity", "part_i": "ShaftIn",
+                                  "part_j": "ShaftOut", "point_mm": [0, 0, 0], "axis_i": [1, 0, 0],
+                                  "axis_j": [ax2.x, ax2.y, ax2.z]})
+        bodies = {b["id"]: b.get("source", "") for b in panel.model["bodies"]}
+        drive = next(j["id"] for j in panel.model["joints"] if j["type"] == "revolute" and "ShaftIn" in bodies.get(j["body_j"], ""))
+        assert panel.set_drive(drive, "speed", 60)
+        panel.kind.setCurrentIndex(panel.kind.findData("kinematic"))
+        r = panel.check_model()
+        assert r["ok"] and (r["dof"], r["grubler"], r["redundant"], r["free_dof"]) == (1, -2, 3, 0), r
+        assert "自由度 1" in panel.status.text()
+        lst = panel.check_dialog.findChild(QtWidgets.QListWidget)
+        assert lst.count() == len(r["items"]) >= 2
+        warn = next(i for i in r["items"] if i["level"] == "warning")
+        objs = panel.select_refs(_model_for(panel), warn)
+        assert objs and {o.Name for o in Gui.Selection.getSelection()} == {o.Name for o in objs}
+        out = next(b for b, s in bodies.items() if "ShaftOut" in s)
+        objs = panel.select_refs(_model_for(panel), {"bodies": [out], "joints": []})
+        assert [o.Name for o in objs] == ["ShaftOut"]
+        panel.check_dialog.close()
+    finally:
+        panel.close()
+        App.closeDocument(doc.Name)
+
+
+def _model_for(panel):
+    """面板“检查模型”用的同一个模型"""
+    return panel._current_model()[0]
+
+
+def test_ui_reaction_torque_arrows(gui):
+    """反力矩箭头（wenquest-cad 细则-0.7.6 第九节第 2 项，对标 Adams 3.3）：1 kg 质点用固定副焊在机架上、离焊点 100 mm，
+    重力 −z：手算焊点对零件的反力矩 = −(r × mg) = (0, −0.980665, 0) N·m。紫色双头箭头从焊点沿这个方向画，
+    长度 = |T| / 全程最大力矩 × 机构尺度的 40 %；反力箭头（红色）照旧"""
+    import FreeCAD as App
+
+    from analysis.mbd.dae import run as R
+    from freecad_addon.gui import mbd_viz
+    from tests.test_mbd_dae import box, model
+
+    md = model([box("arm", 1.0, (100, 0, 0))],
+               [{"id": "W", "type": "fixed", "body_i": "ground", "body_j": "arm", "point_mm": [0, 0, 0]}],
+               analysis_={"type": "kinematic", "end_time_s": 0.1, "output_steps": 2}, gravity=[0, 0, -9806.65])
+    data, _ = R.run_model(md)
+    T = np.array(data["joints"]["W"]["torque_n_m"][0])
+    assert np.allclose(T, [0, -0.980665, 0], atol=1e-9), T
+    fa = mbd_viz.ForceArrows(md, data)
+    try:
+        fa.apply(0)
+        p, q = fa.last_moments["W"]
+        v = q - p
+        assert v.Length == pytest.approx(0.4 * mbd_viz.model_size_mm(md), rel=1e-12)
+        assert abs(v.normalize().dot(App.Vector(0, -1, 0)) - 1) < 1e-12
+        a = mbd_viz.moment_arrow(App.Vector(0, 0, 0), [0, 0, 0], 1.0)
+        assert a is None
+    finally:
+        fa.remove()
+
+
+def test_ui_force_direction_follows_another_part(gui):
+    """ADR-0204（细则-0.7.6 第九节第 5 项）：力的对话框“方向跟着谁转”选另一个零件——元素对象存 RefPart，
+    求解用的条目写 ref_body（frame 不再是 body），双击改回“受力零件”后 RefPart 清空、frame 回到 body"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import mbd_doc as MD
+    from freecad_addon.gui import mbd_elements as ME
+    from freecad_addon.gui.mbd_assembly_panel import MbdAssemblyPanel
+
+    doc, _asm, s1, s2, _ax2 = _cardan_doc("refbody", 30.0)
+    panel = MbdAssemblyPanel()
+    try:
+        assert panel.load_document(doc) is True, panel.status.text()
+        bodies = {b["id"]: b.get("source", "") for b in panel.model["bodies"]}
+        b_in = next(b for b, v in bodies.items() if "ShaftIn" in v)
+        b_out = next(b for b, v in bodies.items() if "ShaftOut" in v)
+        others = ME.assembly_parts(panel.assembly)
+        assert ("ShaftIn", s1.Label) in others and ("ShaftOut", s2.Label) in others
+        fd = ME.ForceDialog(panel, "F1", {"name": s2.Label, "body": b_out, "part": "ShaftOut", "point_mm": [50, 0, 0]},
+                            [0, 0, -1], parts=others)
+        assert fd.follow.findData("ShaftOut") < 0                       # 受力零件自己不重复列
+        fd.follow.setCurrentIndex(fd.follow.findData("ShaftIn"))
+        e = fd.build()
+        assert e["ref_part"] == "ShaftIn" and e["frame"] == "ground"
+        assert panel.add_element(e), panel.status.text()
+        el = next(o for o in MD.elements(panel.study) if o.ElementId == "F1")
+        assert el.RefPart is s1
+        out = next(x for x in panel.elements if x["id"] == "F1")
+        assert out["ref_body"] == b_in and out["frame"] == "ground"
+        assert "ShaftIn" in ME.describe(out)[1] or b_in in ME.describe(out)[1]
+        el.RefPart, el.BodyFixed = None, True
+        panel._sync_elements()
+        out = next(x for x in panel.elements if x["id"] == "F1")
+        assert "ref_body" not in out and out["frame"] == "body"
     finally:
         panel.close()
         App.closeDocument(doc.Name)
