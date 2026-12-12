@@ -193,7 +193,7 @@ def compare(base: dict, other: dict) -> dict:
     return {"same": same, "different": len(diff), "max_rel": worst, "missing": missing, "worst": diff[:10]}
 
 
-def cmd_repro(a) -> dict:
+def cmd_repro(a, save=lambda d: None) -> dict:
     from assist.fea_verification import load_cases
 
     cases = load_cases()["cases"]
@@ -202,6 +202,7 @@ def cmd_repro(a) -> dict:
     base, oc, sec = _one_run(cases, thread_env("serial", 1), work)
     out["base"] = {"seconds": round(sec, 1), "values": len(base), "failed": sorted(k for k, v in oc.items() if v == "fail")}
     print("base", out["base"], flush=True)
+    save(out)
     if not base:
         raise SystemExit("基准一遍一个数都没记下（依赖没装全？）：不往下比")
     for i in range(a.runs):
@@ -209,7 +210,8 @@ def cmd_repro(a) -> dict:
         c = compare(base, vals)
         c.update(run=i + 1, seconds=round(sec, 1), failed=sorted(k for k, v in oc.items() if v == "fail"))
         out["runs"].append(c)
-        print(a.config, i + 1, {k: c[k] for k in ("same", "different", "max_rel", "seconds")}, flush=True)
+        print(a.config, i + 1, {k: c[k] for k in ("same", "different", "max_rel", "seconds", "missing", "failed")}, flush=True)
+        save(out)                          # 每遍存一次：任务到时限被取消也留下已算的（12-12 两台都在第 4、5 遍被取消）
     out["reproducible"] = all(r["different"] == 0 and not r["missing"] for r in out["runs"])
     out["max_rel"] = max((r["max_rel"] for r in out["runs"]), default=0.0)
     return out
@@ -228,9 +230,13 @@ def main(argv=None) -> int:
     r.add_argument("--runs", type=int, default=5)
     r.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    res = cmd_solvers(a) if a.cmd == "solvers" else cmd_repro(a)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def save(d):
+        Path(a.out).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    res = cmd_solvers(a) if a.cmd == "solvers" else cmd_repro(a, save)
+    save(res)
     return 0
 
 
