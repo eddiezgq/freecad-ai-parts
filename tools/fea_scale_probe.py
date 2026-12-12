@@ -199,6 +199,8 @@ def cmd_repro(a) -> dict:
     base, oc, sec = _one_run(cases, thread_env("base", 1), work)
     out["base"] = {"seconds": round(sec, 1), "values": len(base), "failed": sorted(k for k, v in oc.items() if v == "fail")}
     print("base", out["base"], flush=True)
+    if not base:
+        raise SystemExit("基准一遍一个数都没记下（依赖没装全？）：不往下比")
     for i in range(a.runs):
         vals, oc, sec = _one_run(cases, thread_env(a.config, a.threads), work)
         c = compare(base, vals)
