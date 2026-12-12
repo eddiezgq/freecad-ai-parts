@@ -348,6 +348,8 @@ def coupling(sysm, ctrl=None):
         elif kind == "bearing":
             if f["mode"] == "elastic":
                 link(f["i"], f["j"])
+        elif kind == "cable":
+            link(*f["bodies"])
         elif kind in ("belt", "chain"):
             j1, j2 = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
             link(j1["i"], j1["j"], j2["i"], j2["j"])

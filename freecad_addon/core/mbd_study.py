@@ -341,6 +341,8 @@ def curves(data) -> dict:
         if g.get("radial_n"):                                   # 0.7.6 第十节：径向力 = 切向力 × tan 压力角
             out[f"齿轮 {cid} 啮合径向力（N）"] = ("N", g["radial_n"])
     for mid, mc in (data.get("machinery") or {}).items():          # Machinery 力元（ADR-0230）
+        if mc.get("type") == "cable":
+            out[f"绳索 {mid} 拉力（N）"] = ("N", mc["tension_n"])
         if mc.get("type") == "chain":
             out[f"链 {mid} 紧边拉力（N）"] = ("N", mc["tight_n"])
             out[f"链 {mid} 链速（mm/s）"] = ("mm/s", mc["chain_speed_mm_s"])

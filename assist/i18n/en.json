@@ -6639,5 +6639,22 @@
 "节距、刚度要大于 0": "Pitch and stiffness must be greater than 0",
 "装配体里要有两个转动副（两个链轮）": "The assembly needs two revolute joints (two sprockets)",
 "链刚度": "Chain stiffness",
-"链轮按正多边形啮合：节圆半径 R = p / (2 sin(π/z))，主动轮匀速时链速按 ωR·cos φ 周期波动，波动幅度 1 − cos(π/z)（多边形效应）；两段链只受拉、不打滑。": "Sprockets engage as regular polygons: pitch radius R = p / (2 sin(π/z)); with the driver at constant speed the chain speed varies periodically as ωR·cos φ, with fluctuation 1 − cos(π/z) (polygon effect); both spans carry tension only and do not slip."
+"链轮按正多边形啮合：节圆半径 R = p / (2 sin(π/z))，主动轮匀速时链速按 ωR·cos φ 周期波动，波动幅度 1 − cos(π/z)（多边形效应）；两段链只受拉、不打滑。": "Sprockets engage as regular polygons: pitch radius R = p / (2 sin(π/z)); with the driver at constant speed the chain speed varies periodically as ωR·cos φ, with fluctuation 1 − cos(π/z) (polygon effect); both spans carry tension only and do not slip.",
+"绳索 {}：从第 {} 个输出点起有松弛（拉力为零）": "Cable {}: slack (zero tension) from output point {}",
+"绳索 {}：自由长度要大于 0（几个点不能重合在一起）": "Cable {}: free length must be greater than 0 (the points cannot all coincide)",
+"绳索 {} 拉力（N）": "Cable {} tension (N)",
+"加绳索…": "Add cable…",
+"按顺序选两个以上顶点：绳从第一个点经过中间各点（滑轮）到最后一个点，只受拉、可松弛（对标 Adams Machinery 绳索与滑轮）": "Pick two or more vertices in order: the cable runs from the first through the middle points (pulleys) to the last, carrying tension only and able to go slack (as in Adams Machinery cables and pulleys)",
+"加绳索": "Add cable",
+"抗拉刚度 EA（N）": "Axial stiffness EA (N)",
+"抗拉刚度": "Axial stiffness",
+"抗拉刚度要大于 0": "Axial stiffness must be greater than 0",
+"改绳索": "Edit cable",
+"现在总长": "Current total length",
+"经过 {} 个点，现在总长 {:.4g} mm，EA {:g} N": "Through {} points, current total length {:.4g} mm, EA {:g} N",
+"经过的点（按顺序）": "Points passed (in order)",
+"绳从第一个点经过中间各点到最后一个点；中间的点当滑轮（无摩擦、不计半径），每个点受两边绳的合力。拉力 = EA ×（总长 − 自由长度）/ 自由长度，绳松了拉力为零。": "The cable runs from the first point through the middle points to the last; middle points act as pulleys (frictionless, radius ignored) and each takes the resultant of the cable on both sides. Tension = EA × (total length − free length) / free length; a slack cable has zero tension.",
+"绳索至少要两个点": "A cable needs at least two points",
+"自由长度 mm（空 = 现在总长）": "Free length mm (empty = current total length)",
+"自由长度要大于 0": "Free length must be greater than 0"
 }

@@ -686,6 +686,16 @@
     "en": "Belt angular acceleration beyond the Euler slip limit"
    },
    "source": "欧拉公式 F1/F2 = e^{μθ} / Euler (capstan) equation F1/F2 = e^{μθ}"
+  },
+  {
+   "id": "MB-67",
+   "test": "tests/test_mbd_cable.py::test_static_two_falls",
+   "category": "forces",
+   "title": {
+    "zh": "滑轮组静伸长（两股绳）",
+    "en": "Block-and-tackle static drop (two falls)"
+   },
+   "source": "静平衡 T = W/n，y = W·L0/(n²·EA) / statics T = W/n, y = W·L0/(n²·EA)"
   }
  ]
 }
