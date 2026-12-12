@@ -1657,6 +1657,496 @@
               "joint"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "皮带（ADR-0230，对标 Adams Machinery 带传动，集中参数）：两个轴线平行、同一支承构件的转动副上的带轮；紧边、松边各一段只受拉的弹性带（初拉力 F0），有效拉力差超过欧拉公式 2F0(e^{μθ}−1)/(e^{μθ}+1) 就打滑（θ 为小轮包角，按中心距和两轮半径算）",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "const": "belt"
+              },
+              "joint_i": {
+                "$ref": "#/$defs/id"
+              },
+              "joint_j": {
+                "$ref": "#/$defs/id"
+              },
+              "radius_i_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "radius_j_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "span_stiffness_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "每一段带（紧边、松边各一段）沿带方向的刚度"
+              },
+              "preload_n": {
+                "type": "number",
+                "minimum": 0,
+                "description": "初拉力 F0（每段带静止时的拉力）"
+              },
+              "friction_coefficient": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "带与轮的摩擦系数 μ（V 带填当量摩擦系数 μ / sin(φ/2)）"
+              },
+              "damping_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "crossed": {
+                "type": "boolean",
+                "description": "交叉带（两轮反向转），缺省 false"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "joint_i",
+              "joint_j",
+              "radius_i_mm",
+              "radius_j_mm",
+              "span_stiffness_n_per_mm",
+              "preload_n",
+              "friction_coefficient"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "滚子链（ADR-0230，对标 Adams Machinery 链传动，集中参数）：两个轴线平行、同一支承构件的转动副上的链轮；链节在链轮上按正多边形啮合（多边形效应：链速按 ωR·cos φ 周期波动，R = p / (2 sin(π/z))），紧边、松边只受拉",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "const": "chain"
+              },
+              "joint_i": {
+                "$ref": "#/$defs/id"
+              },
+              "joint_j": {
+                "$ref": "#/$defs/id"
+              },
+              "teeth_i": {
+                "type": "integer",
+                "minimum": 6
+              },
+              "teeth_j": {
+                "type": "integer",
+                "minimum": 6
+              },
+              "pitch_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "span_stiffness_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "每一段链（紧边、松边各一段）的刚度"
+              },
+              "preload_n": {
+                "type": "number",
+                "minimum": 0,
+                "description": "初拉力（缺省 0：松边不受力）"
+              },
+              "damping_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "phase_i": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 1,
+                "description": "链轮 i 的初始啮合位置（一个齿距内的比例，缺省 0 = 链节在节圆最高点正中）"
+              },
+              "phase_j": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "joint_i",
+              "joint_j",
+              "teeth_i",
+              "teeth_j",
+              "pitch_mm",
+              "span_stiffness_n_per_mm"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "滚动轴承（ADR-0230，对标 Adams Machinery 轴承）：两种用法——① 写 joint：挂在一个转动副上，只按该副反力算寿命（不加柔度）；② 写 body_i（轴承座）、body_j（轴）、point_mm、axis：弹性支承，径向力 F = k·δ^n、轴向线性刚度、可选倾覆刚度，绕轴线自由转动。都按 ISO 281 由当量动载荷 P 算 L10 = (C/P)^p × 10⁶ 转",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "const": "bearing"
+              },
+              "joint": {
+                "$ref": "#/$defs/id"
+              },
+              "body_i": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_\\-]{0,63}$",
+                "description": "构件 id；地面写 ground"
+              },
+              "body_j": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_\\-]{0,63}$",
+                "description": "构件 id；地面写 ground"
+              },
+              "point_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "axis": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "bearing_kind": {
+                "enum": [
+                  "deep_groove",
+                  "angular_contact",
+                  "cylindrical_roller",
+                  "tapered_roller"
+                ],
+                "description": "球轴承寿命指数 3，滚子轴承 10/3（ISO 281）"
+              },
+              "dynamic_load_rating_n": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "基本额定动载荷 C（厂家规格书）"
+              },
+              "static_load_rating_n": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "基本额定静载荷 C0（有轴向力时查 e、X、Y 要用）"
+              },
+              "f0": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "系数 f0（深沟球轴承有轴向力时 ISO 281 表 3 要用；不给且有轴向力时当量动载荷记为 unknown）"
+              },
+              "radial_stiffness_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "径向刚度系数 k（单位 N/mm^n）"
+              },
+              "radial_exponent": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 2,
+                "description": "径向载荷—变形指数 n（缺省 1 线性；球轴承赫兹接触 1.5，滚子 10/9）"
+              },
+              "axial_stiffness_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "tilt_stiffness_n_m_per_deg": {
+                "type": "number",
+                "minimum": 0
+              },
+              "damping_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "part": {
+                "type": "string",
+                "minLength": 1,
+                "description": "零件库 id（如 bearing.nsk-ltd.6000），C、C0 从这里取时写上"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "bearing_kind",
+              "dynamic_load_rating_n"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "joint"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "body_i"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "body_j"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "point_mm"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "axis"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "radial_stiffness_n_per_mm"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "body_i",
+                  "body_j",
+                  "point_mm",
+                  "axis",
+                  "radial_stiffness_n_per_mm",
+                  "axial_stiffness_n_per_mm"
+                ],
+                "not": {
+                  "required": [
+                    "joint"
+                  ]
+                }
+              }
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "电机（ADR-0230，对标 Adams Machinery 电机）：转动副上按转矩—转速特性出力矩（j 上 +、i 上 −）。law：dc 直流电机 T = Ts(1 − ω/ω0)·throttle；envelope 只限峰值转矩和最高转速（零件库伺服电机）；curve 按给的转矩—转速点线性插值。可经减速比 ratio、效率 efficiency 接到运动副。controllers 可把它当执行器给命令，命令按特性削顶",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "const": "motor"
+              },
+              "joint": {
+                "$ref": "#/$defs/id"
+              },
+              "law": {
+                "enum": [
+                  "dc",
+                  "envelope",
+                  "curve"
+                ]
+              },
+              "stall_torque_n_m": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "dc：堵转转矩（电机轴）"
+              },
+              "no_load_speed_rpm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "dc：空载转速（电机轴）"
+              },
+              "peak_torque_n_m": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "envelope：峰值转矩（电机轴）"
+              },
+              "max_speed_rpm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "envelope：最高转速（电机轴），超过后不出力"
+              },
+              "curve_points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 200,
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "description": "curve：[[转速 rpm, 最大转矩 N·m], …]，转速从 0 递增"
+              },
+              "throttle": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1,
+                "description": "没有控制器时的油门（−1 到 1，缺省 1 = 正向全力）"
+              },
+              "ratio": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "减速比（电机转速 / 运动副转速，缺省 1）"
+              },
+              "efficiency": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "减速器效率（缺省 1）"
+              },
+              "part": {
+                "type": "string",
+                "minLength": 1,
+                "description": "零件库 id（如 servo_motor.yaskawa-electric-corporation.sgm7j-01a-6）"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "joint",
+              "law"
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "law": {
+                      "const": "dc"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "stall_torque_n_m",
+                    "no_load_speed_rpm"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "law": {
+                      "const": "envelope"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "peak_torque_n_m",
+                    "max_speed_rpm"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "law": {
+                      "const": "curve"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "curve_points"
+                  ]
+                }
+              }
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "绳索（ADR-0230，对标 Adams Machinery 绳索与滑轮）：依次经过 points（第一点、最后一点是两端，中间是滑轮，当无摩擦的点，不计半径）；绳只受拉、可松弛，拉力 T = EA·(L − L0)/L0 + c·dL/dt（L 为各段长度之和），每个中间点受两侧绳的合力",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "const": "cable"
+              },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "body": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_\\-]{0,63}$",
+                      "description": "构件 id；地面写 ground"
+                    },
+                    "point_mm": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
+                  },
+                  "required": [
+                    "body",
+                    "point_mm"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "axial_stiffness_n": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "绳的抗拉刚度 EA（N）"
+              },
+              "free_length_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "自由长度 L0（缺省为装配位置的总长）"
+              },
+              "damping_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "points",
+              "axial_stiffness_n"
+            ],
+            "additionalProperties": false
           }
         ]
       }
