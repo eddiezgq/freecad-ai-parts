@@ -357,6 +357,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_belt = QtWidgets.QPushButton("加皮带…")
         self.add_belt.setToolTip("两个带轮（各装在一个转动副上）之间加皮带：紧边、松边只受拉，超过欧拉公式极限打滑；可选交叉带"
                                  "（对标 Adams Machinery 带传动）")
+        self.add_chain = QtWidgets.QPushButton("加链…")
+        self.add_chain.setToolTip("两个链轮（各装在一个转动副上）之间加滚子链：按多边形效应算链速波动，两段链只受拉"
+                                  "（对标 Adams Machinery 链传动）")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
@@ -374,7 +377,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.import_curve_btn.setToolTip("读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；"
                                          "驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_ctrl, self.add_motor, self.add_bearing, self.add_belt, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_ctrl, self.add_motor, self.add_bearing, self.add_belt, self.add_chain, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
                   self.part_props, self.import_curve_btn, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
@@ -650,6 +653,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_motor.clicked.connect(lambda *_: self._add_motor())
         self.add_bearing.clicked.connect(lambda *_: self._add_bearing())
         self.add_belt.clicked.connect(lambda *_: self._add_belt())
+        self.add_chain.clicked.connect(lambda *_: self._add_chain())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
@@ -1755,6 +1759,21 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             return None
         joints, _measures = ME.controller_choices()
         return ME.BeltDialog(self, self._next_id("belt"), joints)
+
+    def chain_dialog(self):
+        """“加链…”对话框"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return None
+        joints, _measures = ME.controller_choices()
+        return ME.ChainDialog(self, self._next_id("chain"), joints)
+
+    def _add_chain(self):
+        dlg = self.chain_dialog()
+        if dlg is not None and dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
 
     def _add_belt(self):
         dlg = self.belt_dialog()
