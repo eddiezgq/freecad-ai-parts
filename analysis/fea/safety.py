@@ -1,0 +1,157 @@
+"""问渠有限元的安全底线检查（ADR-0201，细则 F1）。
+
+本文件先放 F1-5（算前约束检测）与 F1-9（模态零频个数）。
+- rigid_check(inner, ccx)：粗网格、带支承做一次模态（不加载荷），频率 < RIGID_HZ 的振型是没有约束住的运动。
+  把每个这样的振型投影到 6 个刚体运动（3 个平移、3 个绕形心的转动）上，说出是哪个方向；再看载荷对它做不做功：
+  做功 → 零件会被载荷推着走，静力解没有意义，拒绝计算（ConstraintMissing）；不做功 → 照算，但位移不可信。
+  投影残差大（不像刚体运动）的零频振型是机构或零能模，单独列出。
+- zero_freq_item(n_rigid, allowed)：模态结果里 < 1 Hz 的频率个数与算前检测允许的个数比较（F1-9）。
+"""
+from __future__ import annotations
+
+import copy
+
+import numpy as np
+
+from analysis.fea import trust
+
+NAMES = ("沿 X 平移", "沿 Y 平移", "沿 Z 平移", "绕 X 轴转动", "绕 Y 轴转动", "绕 Z 轴转动")
+WORK_TOL = 1e-3          # 载荷在该运动上做的功 / (载荷模之和 × 最大位移) 超过它，算“做功”
+RIGID_RESIDUAL = 0.2     # 投影残差 / 振型范数超过它，不算刚体运动（机构或零能模）
+N_MODES = 12
+
+
+class ConstraintMissing(ValueError):
+    """约束不足、载荷会推动零件：拒绝计算；消息说缺哪个方向。"""
+
+
+def rigid_basis(xyz: np.ndarray) -> np.ndarray:
+    """节点上 6 个刚体运动（各列已归一化）：(n·3, 6)"""
+    c = xyz.mean(axis=0)
+    r = xyz - c
+    cols = []
+    for k in range(3):
+        t = np.zeros_like(xyz)
+        t[:, k] = 1.0
+        cols.append(t.ravel())
+    for k in range(3):
+        w = np.zeros(3)
+        w[k] = 1.0
+        cols.append(np.cross(w, r).ravel())
+    B = np.array(cols).T
+    return B / np.maximum(np.linalg.norm(B, axis=0), 1e-30)
+
+
+def describe(phi: np.ndarray, B: np.ndarray) -> tuple[list[str], float]:
+    """振型 phi (n, 3) 在刚体运动上的分解：返回占比 ≥ 20 % 的运动名称与投影残差比"""
+    v = phi.ravel()
+    a, *_ = np.linalg.lstsq(B, v, rcond=None)
+    res = float(np.linalg.norm(v - B @ a) / max(np.linalg.norm(v), 1e-30))
+    share = a ** 2 / max(float(np.sum(a ** 2)), 1e-30)
+    return [NAMES[k] for k in np.argsort(-share) if share[k] >= 0.2], res
+
+
+def _check_setup(inner: dict) -> dict | None:
+    """把算例换成只带支承的粗网格模态。有接触、螺栓时不做（模态只用于线性模型）：返回 None"""
+    if any(c["type"] == "contact" for c in inner.get("connections") or []) or inner.get("bolts"):
+        return None
+    lv = copy.deepcopy(inner)
+    for b in lv["bodies"]:
+        b["refine_faces"] = []
+        b["plastic"] = None
+        keep = []
+        for ld in b["loads"]:
+            if ld.get("delta_t_k"):
+                continue
+            if ld["type"] == "displacement":            # 强制位移当作约束（值改为 0）：只看约束住了什么
+                ld = dict(ld, **{k: 0.0 for k in ("ux_mm", "uy_mm", "uz_mm") if ld.get(k)})
+            keep.append(ld)
+        b["loads"] = keep
+    lv.pop("refine_faces", None)
+    lv.pop("nlgeom", None)
+    lv["rigid_check"] = True
+    lv["frequency"] = N_MODES
+    return lv
+
+
+def _reset_gmsh() -> None:
+    """Gmsh 划网格中途失败后会留下半截状态，接着划正式网格会出“没有生成二阶四面体”：关掉会话，下次重新开"""
+    import gmsh
+
+    from analysis.fea.geometry import _LOCK
+    with _LOCK:
+        if gmsh.isInitialized():
+            gmsh.finalize()
+
+
+def _mesh_failure(e: Exception) -> bool:
+    """是网格划不出（值得换细网格再试），还是别的原因（没有支承、求解失败：再试也一样）"""
+    t = str(e).lower()
+    return "mesh" in t or "网格" in t
+
+
+def rigid_check(inner: dict, ccx: str) -> dict:
+    """返回 {"done": bool, "allowed_rigid": k, "free": [{"motion": [...], "residual": r}], "mechanisms": n, "note": ...}；
+    载荷推得动零件时抛 ConstraintMissing。"""
+    from analysis.fea import solve
+
+    lv = _check_setup(inner)
+    if lv is None:
+        return {"done": False, "note": "有接触或螺栓预紧：本版不做算前约束检测"}
+    m = None
+    for fine in (False, True):            # 粗网格（对角线 / 10）在薄壁件上可能划不出：换正式计算的缺省尺寸再试一次
+        lv["rigid_check_fine"] = fine
+        try:
+            m = solve.solve_bodies(lv["bodies"], lv, ccx)[0]
+            break
+        except Exception as e:  # noqa: BLE001  没有支承（自由模态）、网格划不出（Gmsh 抛 Exception）、求解失败：不拦，交给正式计算
+            _reset_gmsh()
+            err = e
+            if not _mesh_failure(e):
+                break
+    if m is None:
+        return {"done": False, "note": f"算前约束检测没有做成（{err}）"}
+    R = m["rigid_phi"]
+    if R.shape[2] == 0:
+        return {"done": True, "allowed_rigid": 0, "free": [], "mechanisms": 0}
+    B = rigid_basis(m["xyz"])
+    F = m["load"]
+    fscale = float(np.abs(F).sum()) or 1.0
+    free, mech, pushed = [], 0, []
+    for j in range(R.shape[2]):
+        phi = R[:, :, j]
+        names, res = describe(phi, B)
+        work = abs(float(np.sum(F * phi))) / (fscale * max(float(np.abs(phi).max()), 1e-30))
+        if res > RIGID_RESIDUAL:
+            mech += 1
+            continue
+        free.append({"motion": names, "residual": round(res, 4), "work_ratio": work})
+        if work > WORK_TOL:
+            pushed.append("、".join(names))
+    if pushed:
+        raise ConstraintMissing("约束不足：载荷会推动零件（{}），静力解没有意义。请在这个方向上加支承或对称面，再计算".format(
+            "；".join(pushed)))
+    return {"done": True, "allowed_rigid": len(free), "free": free, "mechanisms": mech}
+
+
+def free_motion_item(chk: dict) -> dict | None:
+    """有不受约束、但载荷不推动的运动：位移不可信（应力照常）。没有时返回 None"""
+    if not chk.get("done") or not chk.get("free"):
+        return None
+    names = "；".join("、".join(f["motion"]) for f in chk["free"])
+    return trust.item("约束是否足够", trust.UNKNOWN,
+                      f"有 {len(chk['free'])} 个运动没有被约束（{names}）；载荷不推动它，应力可用，但位移不可信：在这个方向上加约束",
+                      free_motions=[f["motion"] for f in chk["free"]])
+
+
+def zero_freq_item(n_rigid: int, chk: dict) -> dict:
+    """F1-9：模态里 < 1 Hz 的频率个数与算前检测允许的刚体运动个数比较"""
+    if not chk.get("done"):
+        return trust.item("零频个数", trust.UNKNOWN, "没有做算前约束检测，零频个数无法核对", rigid_modes=n_rigid)
+    allowed = int(chk["allowed_rigid"])
+    if n_rigid == allowed:
+        return trust.item("零频个数", trust.PASS, f"低于 1 Hz 的频率 {n_rigid} 个，与支承允许的刚体运动个数相同",
+                          rigid_modes=n_rigid, allowed=allowed)
+    return trust.item("零频个数", trust.UNKNOWN,
+                      f"低于 1 Hz 的频率 {n_rigid} 个，支承只允许 {allowed} 个刚体运动：多出的零频可能是机构或零能模（沙漏），没有丢掉，请检查",
+                      rigid_modes=n_rigid, allowed=allowed)
