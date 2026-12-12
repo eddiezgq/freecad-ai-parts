@@ -416,7 +416,7 @@ def _check_flex_use(sysm):
         return
     name = {k: sysm.bodies[k].name for k in flex}
     for kind, f in sysm.forces:
-        used = {f.get(x) for x in ("body", "i", "j")}
+        used = {f.get(x) for x in ("body", "i", "j")} | set(f.get("bodies", ()))
         if kind == "contact":
             used |= {f["ga"].body, f["gb"].body}
         if kind == "gear":

@@ -1583,6 +1583,45 @@ class ChainDialog(_Form):
         return e
 
 
+class CableDialog(_Form):
+    """绳索（ADR-0230，细则-0.7.6 第十四节 6，对标 Adams Machinery 绳索与滑轮）：按选点的先后经过各点（第一、最后一点是两端，
+    中间是滑轮，当无摩擦的点）；只受拉、可松弛，T = EA·(L − L0)/L0 + 阻尼"""
+
+    def __init__(self, parent, eid, points, values=None):
+        super().__init__(parent, "加绳索" if values is None else "改绳索")
+        self.eid, self.points = eid, points
+        v = values or {}
+        lst = QtWidgets.QLabel("\n".join(f"{k + 1}. {p['name']} {_fmt(p['point_mm'])} mm" for k, p in enumerate(points)))
+        self.row("经过的点（按顺序）", lst)
+        L = sum(math.dist(a["point_mm"], b["point_mm"]) for a, b in itertools.pairwise(points))
+        self.row("现在总长", QtWidgets.QLabel(f"{L:.6g} mm"))
+        self.ea = self.row("抗拉刚度 EA（N）", QtWidgets.QLineEdit(f"{v.get('axial_stiffness_n', 2.0e5):.6g}"))
+        self.l0 = self.row("自由长度 mm（空 = 现在总长）", QtWidgets.QLineEdit(f"{v['free_length_mm']:.6g}" if "free_length_mm" in v else ""))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.0):.6g}"))
+        hint = QtWidgets.QLabel(T("绳从第一个点经过中间各点到最后一个点；中间的点当滑轮（无摩擦、不计半径），每个点受两边绳的合力。"
+                                  "拉力 = EA ×（总长 − 自由长度）/ 自由长度，绳松了拉力为零。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        if len(self.points) < 2:
+            raise ValueError("绳索至少要两个点")
+        ea, cd = _num(self.ea, "抗拉刚度"), _num(self.cd, "阻尼", 0.0)
+        if ea <= 0:
+            raise ValueError("抗拉刚度要大于 0")
+        e = {"id": self.eid, "type": "cable", "points": [{"body": p["body"], "point_mm": list(p["point_mm"])} for p in self.points],
+             "axial_stiffness_n": ea}
+        if self.l0.text().strip():
+            l0 = _num(self.l0, "自由长度")
+            if l0 <= 0:
+                raise ValueError("自由长度要大于 0")
+            e["free_length_mm"] = l0
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        return e
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:
@@ -1635,6 +1674,9 @@ def describe(e) -> tuple[str, str]:
             return T("控制器"), T("状态空间：{} 个状态，输入 {} → 运动副 {}").format(
                 len(c.get("A") or []), "、".join(x.get("measure", "?") for x in c["inputs"]), outs)
         return T("控制器"), T("FMU {}，采样 {:g} s → 运动副 {}").format(c["path"], c["sample_time_s"], outs)
+    if e["type"] == "cable":
+        L = sum(math.dist(a["point_mm"], b["point_mm"]) for a, b in itertools.pairwise(e["points"]))
+        return T("绳索"), T("经过 {} 个点，现在总长 {:.4g} mm，EA {:g} N").format(len(e["points"]), L, e["axial_stiffness_n"])
     if e["type"] == "chain":
         return T("链"), T("{} → {}，{} / {} 齿，节距 {:g} mm，k {:g} N/mm").format(
             e["joint_i"], e["joint_j"], e["teeth_i"], e["teeth_j"], e["pitch_mm"], e["span_stiffness_n_per_mm"])
@@ -1734,6 +1776,23 @@ def edit_object(obj) -> bool:
 
     from freecad_addon.fc import mbd_doc as MD
 
+    if obj.ElementType == "cable":                        # 绳索（ADR-0230）：点不改（要换点删掉重加），改刚度、自由长度、阻尼
+        prm = MD._js(obj, "Params", {})
+        pts = []
+        for pt in prm.get("points", []):
+            part = obj.Document.getObject(pt["part"]) if pt.get("part") else None
+            g = MD._global(part, App.Vector(*pt["local"]))
+            pts.append({"name": part.Label if part is not None else T("机架"), "body": "", "point_mm": [g.x, g.y, g.z]})
+        dlg = CableDialog(Gui.getMainWindow(), obj.ElementId, pts, prm)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        obj.Document.openTransaction(T("改绳索"))
+        r = dlg.result_element
+        obj.Params = json.dumps({**{k: v for k, v in r.items() if k not in ("id", "type", "points")}, "points": prm["points"]},
+                                ensure_ascii=False)
+        obj.Document.commitTransaction()
+        obj.recompute()
+        return True
     if obj.ElementType == "bearing":                      # 轴承（ADR-0230）
         prm = MD._js(obj, "Params", {})
         joints, _m = controller_choices()

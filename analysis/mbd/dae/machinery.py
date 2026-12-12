@@ -6,11 +6,12 @@ state（某一时刻的输出量，给结果和曲线）。单位：内部 SI（
 
 from __future__ import annotations
 
+import itertools
 import math
 
 import numpy as np
 
-KINDS = ("motor", "bearing", "belt", "chain")
+KINDS = ("motor", "bearing", "belt", "chain", "cable")
 RPM = 2 * math.pi / 60
 ENVELOPE_RAMP = 0.02            # envelope / curve：最高转速前 2 % 内转矩线性降到零，免得在最高转速处来回跳（数值上）
 
@@ -343,6 +344,54 @@ def _chain_wrenches(sysm, q, qd, f, F, N):
     _hub(sysm, q, qd, f, (st["_ta"] + st["_tb"]) * math.cos(f["beta"]), F, N)
 
 
+# ------------------------------------------------------------------ 绳索
+def _cable(f, sysm, body, local):
+    fid = f["id"]
+    pts = []
+    for k, pt in enumerate(f["points"]):
+        b = body(pt["body"], f"{fid}.points[{k}]")
+        P = np.asarray(pt["point_mm"], float) / 1000.0
+        pts.append((b, local(b, P), P))
+    L = sum(float(np.linalg.norm(b[2] - a[2])) for a, b in itertools.pairwise(pts))
+    L0 = float(f["free_length_mm"]) / 1000 if "free_length_mm" in f else L
+    if L0 <= 0:
+        raise MachineryError(f"绳索 {fid}：自由长度要大于 0（几个点不能重合在一起）")
+    return {"id": fid, "pts": [(b, s) for b, s, _P in pts], "EA": float(f["axial_stiffness_n"]), "L0": L0,
+            "c": float(f.get("damping_n_s_per_mm", 0.0)) * 1000, "bodies": sorted({b for b, _s, _P in pts if b >= 0})}
+
+
+def cable_state(sysm, q, qd, f):
+    P, V = zip(*(sysm._pv(q, qd, b, s) for b, s in f["pts"]), strict=True)
+    L, Ld, units = 0.0, 0.0, []
+    for k in range(len(P) - 1):
+        d = P[k + 1] - P[k]
+        n = float(np.linalg.norm(d))
+        u = d / n if n > 1e-15 else np.zeros(3)
+        units.append(u)
+        L += n
+        Ld += float(u @ (V[k + 1] - V[k]))
+    T = max(0.0, f["EA"] * (L - f["L0"]) / f["L0"] + f["c"] * Ld)
+    return {"tension_n": T, "length_mm": L * 1000, "slack": T == 0.0, "_P": P, "_u": units}
+
+
+def _cable_wrenches(sysm, q, qd, f, F, N):
+    st = cable_state(sysm, q, qd, f)
+    T = st["tension_n"]
+    if T == 0.0:
+        return
+    P, u = st["_P"], st["_u"]
+    for k, (b, _s) in enumerate(f["pts"]):
+        if b < 0:
+            continue
+        Fw = np.zeros(3)
+        if k + 1 < len(P):
+            Fw += T * u[k]                                # 被拉向下一个点
+        if k > 0:
+            Fw -= T * u[k - 1]                            # 被拉向上一个点
+        F[b] += Fw
+        N[b] += np.cross(P[k] - sysm.rp(q, b)[0], Fw)
+
+
 # ------------------------------------------------------------------ 公共入口
 def build(f, sysm, body=None, local=None):
     """模型 forces[] 里的一条 → (kind, 求解器字典)；body、local 是 model.py 里查构件、换局部坐标的函数"""
@@ -354,6 +403,8 @@ def build(f, sysm, body=None, local=None):
         return "belt", _belt(f, sysm)
     if f["type"] == "chain":
         return "chain", _chain(f, sysm)
+    if f["type"] == "cable":
+        return "cable", _cable(f, sysm, body, local)
     raise MachineryError(f"不认识的 Machinery 力元 {f['type']}")
 
 
@@ -363,6 +414,9 @@ def wrenches(sysm, q, qd, kind, f, F, N):
         return
     if kind == "chain":
         _chain_wrenches(sysm, q, qd, f, F, N)
+        return
+    if kind == "cable":
+        _cable_wrenches(sysm, q, qd, f, F, N)
         return
     if kind == "bearing":
         if f["mode"] != "elastic":
@@ -393,6 +447,8 @@ def state(sysm, q, qd, kind, f, act=None, react=None):
         return {k: v for k, v in belt_state(sysm, q, qd, f).items() if not k.startswith("_")}
     if kind == "chain":
         return {k: v for k, v in chain_state(sysm, q, qd, f).items() if not k.startswith("_")}
+    if kind == "cable":
+        return {k: v for k, v in cable_state(sysm, q, qd, f).items() if not k.startswith("_")}
     if kind == "bearing":
         if f["mode"] == "joint":
             jt = sysm.joints[f["joint"]]
@@ -476,6 +532,9 @@ def notes(data) -> list[str]:
             k = next(i for i, v in enumerate(mc["slip"]) if v)
             out.append(f"皮带 {mid}：有效拉力差到了打滑极限 {mc['slip_limit_n']:.4g} N（欧拉公式，小轮包角 {mc['wrap_angle_deg']:.4g}°），"
                        f"从第 {k + 1} 个输出点起打滑；打滑不记状态，打滑后再卸载的那一段只作参考")
+        elif mc.get("type") == "cable" and any(mc.get("slack") or []) and not all(mc["slack"]):
+            k = next(i for i, v in enumerate(mc["slack"]) if v)
+            out.append(f"绳索 {mid}：从第 {k + 1} 个输出点起有松弛（拉力为零）")
         elif mc.get("type") == "motor" and any(mc.get("saturated") or []):
             k = next(i for i, v in enumerate(mc["saturated"]) if v)
             out.append(f"电机 {mid}：控制器命令超过电机特性，按特性削顶（第一次在第 {k + 1} 个输出点）")
