@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 
 import numpy as np
@@ -22,12 +23,59 @@ import numpy as np
 from analysis.common import materials
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 
-MAX_ELEMENTS = 200000
-TIME_LIMIT_S = 300
+MAX_ELEMENTS = None    # 细则-F3 第二节第 2 条：不再硬卡单元数，由内存估计把关；免费版的 20 万单元另由 fem_flow 按版本加（ADR-0096）
+TIME_LIMIT_S = 1800    # 没有人在旁边确认的计算（AI 起草后直接算、脚本、批量）的每次求解时限；界面里人确认过估计的传 0 = 不限
 
 
 class TooBig(ValueError):
     pass
+
+
+class Cancelled(Exception):
+    """用户点了“停止”。不继承 RuntimeError / ValueError：流程里按“求解失败”处理的地方不会把它吞掉"""
+
+
+CANCEL = threading.Event()     # 界面的“停止”按钮置位；每次计算开始前清掉
+_progress = None               # 界面给的回调 fn(text, seconds)：在算哪一部分、这次求解已用几秒（None = 刚开始这一部分）
+
+
+def set_progress(fn) -> None:
+    """界面设进度回调 fn(text, seconds)（None 取消）。回调在计算线程里调，界面自己转回界面线程；text 是可翻译的整句"""
+    global _progress
+    _progress = fn
+
+
+def progress(text: str, seconds: float | None = None) -> None:
+    if _progress:
+        try:
+            _progress(text, seconds)
+        except Exception:  # noqa: BLE001, S110 — 进度显示出错不影响计算
+            pass
+
+
+_stage = threading.local()
+_interactive = threading.local()
+
+
+class interactive:
+    """界面里人确认过估计、能随时点“停止”的计算：这个线程里的求解不设时限（细则-F3 第二节第 2 条）"""
+
+    def __enter__(self):
+        _interactive.on = True
+        CANCEL.clear()
+        return self
+
+    def __exit__(self, *exc):
+        _interactive.on = False
+        stage(None)
+        return False
+
+
+def stage(text: str | None) -> None:
+    """当前在算哪一部分（如“网格收敛第 2/3 层”）：进度里和已用时间一起报"""
+    _stage.text = text
+    if text:
+        progress(text)
 
 
 def ccx_env(env=None) -> dict:
@@ -44,11 +92,34 @@ def ccx_env(env=None) -> dict:
 
 
 def _ccx(ccx, tmp, limit):
-    try:
-        return subprocess.run([ccx, "-i", "job"], cwd=tmp, capture_output=True, text=True, timeout=limit, check=False,
-                              env=ccx_env())
-    except subprocess.TimeoutExpired:
-        raise TooBig(f"计算超过 {limit} 秒：请把网格尺寸调大") from None
+    """跑 CalculiX：limit 秒（0 或 None = 不限）；边算边看“停止”、报已用时间。输出写到 tmp/ccx.out（迭代法每步一行，
+    用管道会塞满）。返回 CompletedProcess（stdout 是合并的输出，stderr 为空）"""
+    out_path = os.path.join(tmp, "ccx.out")
+    t0 = time.monotonic()
+    last = t0
+    with open(out_path, "w", encoding="utf-8", errors="replace") as out:
+        p = subprocess.Popen([ccx, "-i", "job"], cwd=tmp, stdout=out, stderr=subprocess.STDOUT, env=ccx_env())
+        while True:
+            try:
+                rc = p.wait(timeout=0.2)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            now = time.monotonic()
+            if CANCEL.is_set():
+                p.kill()
+                p.wait()
+                raise Cancelled("已停止，没有留下结果")
+            if limit and not getattr(_interactive, "on", False) and now - t0 > limit:
+                p.kill()
+                p.wait()
+                raise TooBig(f"计算超过 {limit} 秒：请把网格尺寸调大")
+            if now - last >= 1.0:
+                last = now
+                progress(getattr(_stage, "text", None) or "求解", now - t0)
+    with open(out_path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    return subprocess.CompletedProcess([ccx, "-i", "job"], rc, stdout=text, stderr="")
 
 
 # 二阶四面体边中点顺序：gmsh（类型 11）01,12,20,03,23,13；CalculiX C3D10 01,12,20,03,13,23 —— 最后两个对调
@@ -164,7 +235,7 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
         raise ValueError("网格没有生成二阶四面体")
     k = list(etypes).index(11)
     tets = np.asarray(enodes[k], np.int64).reshape(-1, 10)
-    if len(tets) > max_elements:
+    if max_elements and len(tets) > max_elements:
         raise TooBig(f"网格 {len(tets)} 个单元，超过上限 {max_elements}：请把网格尺寸调大" + _smallest_face_hint(gmsh, size_mm))
     ntags, xyz, _ = gmsh.model.mesh.getNodes()
     return np.asarray(ntags, np.int64), np.asarray(xyz, float).reshape(-1, 3), tets

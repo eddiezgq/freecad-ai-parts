@@ -1,0 +1,305 @@
+{
+ "machine": {
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "python": "3.11.18",
+  "ccx": "/usr/bin/ccx",
+  "ccx_version": "2.21",
+  "available_mb": 14540.48828125
+ },
+ "part": "RJ-201.step",
+ "force_n": 1000.0,
+ "parallel": {
+  "levels": [
+   {
+    "size_mm": 4.5966,
+    "nodes": 19598,
+    "elements": 10675,
+    "mesh_seconds": 2.2
+   },
+   {
+    "size_mm": 2.8729,
+    "nodes": 54783,
+    "elements": 32310,
+    "mesh_seconds": 2.9
+   },
+   {
+    "size_mm": 1.7956,
+    "nodes": 170380,
+    "elements": 107740,
+    "mesh_seconds": 5.2
+   }
+  ],
+  "sequential": {
+   "seconds": 177.8,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.62,
+     "peak_mb": 243.1,
+     "errors": [],
+     "u_max_mm": 0.007315402700135953
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 15.8,
+     "peak_mb": 911.7,
+     "errors": [],
+     "u_max_mm": 0.007348952369337327
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 158.6,
+     "peak_mb": 4184.1,
+     "errors": [],
+     "u_max_mm": 0.007373682614165562
+    }
+   ]
+  },
+  "parallel": {
+   "seconds": 160.5,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.98,
+     "peak_mb": 243.4,
+     "errors": [],
+     "u_max_mm": 0.007315402700135953
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 16.54,
+     "peak_mb": 911.7,
+     "errors": [],
+     "u_max_mm": 0.007348952369337327
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 160.02,
+     "peak_mb": 4183.9,
+     "errors": [],
+     "u_max_mm": 0.007373682614165562
+    }
+   ],
+   "peak_sum_mb": 5339.0
+  },
+  "speedup": 1.108,
+  "bitwise_same": [
+   true,
+   true,
+   true
+  ]
+ },
+ "calib": [
+  {
+   "div": 15,
+   "size_mm": 9.1932,
+   "nodes": 6215,
+   "elements": 3085,
+   "mesh_seconds": 1.7,
+   "available_mb": 14377.9296875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.57,
+     "peak_mb": 56.0,
+     "errors": [],
+     "u_max_mm": 0.0074194311955430945
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 1.02,
+     "peak_mb": 23.3,
+     "errors": [],
+     "u_max_mm": 0.0074194408015792485
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.82,
+     "peak_mb": 24.2,
+     "errors": [],
+     "u_max_mm": 0.007419246221250295
+    }
+   }
+  },
+  {
+   "div": 22,
+   "size_mm": 6.2681,
+   "nodes": 10140,
+   "elements": 5155,
+   "mesh_seconds": 1.8,
+   "available_mb": 14487.32421875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.97,
+     "peak_mb": 105.8,
+     "errors": [],
+     "u_max_mm": 0.007308533917955224
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.07,
+     "peak_mb": 33.2,
+     "errors": [],
+     "u_max_mm": 0.007308546288491165
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 1.32,
+     "peak_mb": 35.0,
+     "errors": [],
+     "u_max_mm": 0.007309127324470778
+    }
+   }
+  },
+  {
+   "div": 32,
+   "size_mm": 4.3093,
+   "nodes": 22035,
+   "elements": 12045,
+   "mesh_seconds": 2.2,
+   "available_mb": 14559.0234375,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 3.12,
+     "peak_mb": 278.1,
+     "errors": [],
+     "u_max_mm": 0.007321864807507581
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 5.43,
+     "peak_mb": 68.7,
+     "errors": [],
+     "u_max_mm": 0.007321874425308787
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 3.77,
+     "peak_mb": 69.5,
+     "errors": [],
+     "u_max_mm": 0.007322047471818746
+    }
+   }
+  },
+  {
+   "div": 46,
+   "size_mm": 2.9978,
+   "nodes": 49728,
+   "elements": 29127,
+   "mesh_seconds": 2.7,
+   "available_mb": 14586.1875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 13.45,
+     "peak_mb": 803.7,
+     "errors": [],
+     "u_max_mm": 0.0073475803963627805
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 17.61,
+     "peak_mb": 155.9,
+     "errors": [],
+     "u_max_mm": 0.007347580396273118
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 11.39,
+     "peak_mb": 155.8,
+     "errors": [],
+     "u_max_mm": 0.007347537836452153
+    }
+   }
+  },
+  {
+   "div": 66,
+   "size_mm": 2.0894,
+   "nodes": 116924,
+   "elements": 72372,
+   "mesh_seconds": 4.1,
+   "available_mb": 14559.5078125,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 69.26,
+     "peak_mb": 2486.1,
+     "errors": [],
+     "u_max_mm": 0.007367862716123634
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 70.7,
+     "peak_mb": 378.8,
+     "errors": [],
+     "u_max_mm": 0.007367859974717048
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 41.88,
+     "peak_mb": 378.9,
+     "errors": [],
+     "u_max_mm": 0.007367737751648098
+    }
+   }
+  },
+  {
+   "div": 95,
+   "size_mm": 1.4516,
+   "nodes": 293412,
+   "elements": 190867,
+   "mesh_seconds": 7.8,
+   "available_mb": 14401.54296875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 497.44,
+     "peak_mb": 8825.8,
+     "errors": [],
+     "u_max_mm": 0.007379860963266087
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 282.48,
+     "peak_mb": 994.4,
+     "errors": [],
+     "u_max_mm": 0.00737986096319501
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 142.65,
+     "peak_mb": 994.4,
+     "errors": [],
+     "u_max_mm": 0.007379674161953337
+    }
+   }
+  }
+ ]
+}

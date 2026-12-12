@@ -225,11 +225,16 @@ def prepare_run(analysis) -> tuple[dict, Path]:
 
 def compute(study: dict, wd: Path) -> dict:
     """计算（带可信度核查），可在后台线程里调；算例、结果写进工作目录"""
-    from analysis.fea import run_study
+    from analysis.fea import run_study, solve
+    from assist import fea_edition
 
     _pro(study)
+    cap = fea_edition.element_cap()
+    if cap and not (study.get("mesh") or {}).get("max_elements"):
+        study = {**study, "mesh": {**(study.get("mesh") or {}), "max_elements": cap}}
     (wd / "study.json").write_text(json.dumps(study, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    res = run_study(study, keep_dir=str(wd / "solver"))
+    with solve.interactive():          # 界面里算：不设时限，能点“停止”（细则-F3 第二节第 2 条）
+        res = run_study(study, keep_dir=str(wd / "solver"))
     (wd / "result.json").write_text(json.dumps(res, ensure_ascii=False) + "\n", encoding="utf-8")
     return res
 

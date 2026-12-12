@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 
 import FreeCAD
@@ -72,6 +73,51 @@ def _in_background(work, done) -> None:
 
     timer.timeout.connect(poll)
     timer.start(100)
+
+
+class RunProgress:
+    """计算中的小窗：在算哪一层、已用多久，和“停止”按钮（细则-F3 第二节第 2 条）。停了不留半截结果"""
+
+    def __init__(self, title: str):
+        from PySide import QtCore, QtWidgets
+
+        from analysis.fea import solve
+
+        self.solve = solve
+        self.t0 = time.monotonic()
+        self.text, self.sec = "准备网格……", None
+        self.dlg = QtWidgets.QDialog(_mw())
+        self.dlg.setWindowTitle(T(title))
+        self.dlg.setModal(False)
+        lay = QtWidgets.QVBoxLayout(self.dlg)
+        self.label = QtWidgets.QLabel(T(self.text))
+        self.label.setMinimumWidth(380)
+        lay.addWidget(self.label)
+        self.stop = QtWidgets.QPushButton(T("停止"))
+        self.stop.clicked.connect(self.cancel)
+        lay.addWidget(self.stop)
+        self.timer = QtCore.QTimer(self.dlg)
+        self.timer.timeout.connect(self.refresh)
+        solve.set_progress(self.on_progress)
+        self.dlg.show()
+        self.timer.start(500)
+
+    def on_progress(self, text: str, seconds) -> None:      # 计算线程里调：只存下来，界面线程的计时器去显示
+        self.text, self.sec = text, seconds
+
+    def refresh(self) -> None:
+        part = T(f"，这次求解已用 {self.sec:.0f} 秒") if self.sec is not None else ""
+        self.label.setText(T(self.text) + part + T(f"（共已用 {time.monotonic() - self.t0:.0f} 秒）"))
+
+    def cancel(self) -> None:
+        self.solve.CANCEL.set()
+        self.stop.setEnabled(False)
+        self.text, self.sec = "正在停止……", None
+
+    def close(self) -> None:
+        self.timer.stop()
+        self.solve.set_progress(None)
+        self.dlg.close()
 
 
 class DraftPanel:
@@ -206,7 +252,15 @@ class FemRunCommand:
             return
         FreeCAD.Console.PrintMessage(T("零件库有限元：开始计算（带可信度核查，可能要几分钟）……\n"))
 
+        prog = RunProgress("计算并核查")
+
         def done(res):
+            prog.close()
+            from analysis.fea import solve
+
+            if isinstance(res, solve.Cancelled):
+                FreeCAD.Console.PrintMessage(T("零件库有限元：已停止，没有留下结果。\n"))
+                return
             if isinstance(res, Exception) or res.get("status") != "ok":
                 why = str(res) if isinstance(res, Exception) else "；".join(res["messages"])
                 _say("计算并核查", why if why.startswith("没有算出") else f"没有算出：{why}", warn=True)

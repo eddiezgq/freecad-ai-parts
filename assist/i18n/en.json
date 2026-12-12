@@ -6215,5 +6215,17 @@
 "编号": "Id",
 "零件：材料取材料库（数值有出处）；弹塑性曲线要写出处": "Parts: materials come from the material library (values have sources); an elastoplastic curve needs a source",
 "（选材料）": "(choose material)",
-"对称面（法向不动）": "Symmetry plane (no normal motion)"
+"对称面（法向不动）": "Symmetry plane (no normal motion)",
+"算前约束检测": "Pre-solve constraint check",
+"已停止，没有留下结果": "Stopped; no results were kept",
+"求解": "Solving",
+"网格收敛核查：加第 4 层再判": "Mesh convergence check: adding a 4th level before judging",
+"网格收敛核查：第 {}/{} 层（在最大应力处加密）": "Mesh convergence check: level {}/{} (refined at the peak stress)",
+"附带屈曲核查": "Accompanying buckling check",
+"静力：第 1 层网格": "Static: mesh level 1",
+"准备网格……": "Preparing the mesh…",
+"正在停止……": "Stopping…",
+"零件库有限元：已停止，没有留下结果。\n": "Parts-library FEA: stopped; no results were kept.\n",
+"，这次求解已用 {} 秒": ", this solve has run {} s",
+"（共已用 {} 秒）": " ({} s in total)"
 }

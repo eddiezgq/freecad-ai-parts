@@ -21,6 +21,7 @@ import time
 
 import numpy as np
 
+from analysis.fea import solve as S
 from analysis.fea import trust
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 from analysis.fea.solve import _ccx, read_frd_rf, von_mises
@@ -217,7 +218,7 @@ def _frd_nodes(frd) -> dict[int, np.ndarray]:
 
 
 def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, size_mm: float, frequency: int = 0,
-               keep_dir: str | None = None, time_limit: int = 300) -> dict:
+               keep_dir: str | None = None, time_limit: int | None = None) -> dict:
     """壳或梁算一次。返回统计"""
     kind = body["kind"]
     t0 = time.time()
@@ -276,7 +277,7 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
                        "gamma_below_0_1": int((gam < 0.1).sum()), "inverted": 0, "min_sj_min": 1.0}
         inp = os.path.join(tmp, "job.inp")
         _write(inp, kind, body, mat, P, elems, sups, forces, frequency)
-        r = _ccx(ccx, tmp, time_limit)
+        r = _ccx(ccx, tmp, S.TIME_LIMIT_S if time_limit is None else time_limit)
         frd, dat = os.path.join(tmp, "job.frd"), os.path.join(tmp, "job.dat")
         if r.returncode != 0 or not os.path.exists(frd) or "*ERROR" in r.stdout:
             err = [x for x in (r.stdout + r.stderr).splitlines() if "ERROR" in x or "error" in x]

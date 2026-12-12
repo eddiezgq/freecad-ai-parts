@@ -80,6 +80,11 @@ def pro_needs(study: dict) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def element_cap() -> int | None:
+    """免费版的单元数上限（20 万）；全功能版、有专业版授权时不设（细则-F3：求解层不再硬卡单元数，只按版本卡）"""
+    return None if pro_allowed() else FREE_MAX_ELEMENTS
+
+
 def gate(study: dict | None = None, *, feature: str | None = None) -> None:
     """免费版用了专业版功能就拒绝：study 给算例（看用到哪些），feature 给按钮名（AI 起草、正式报告……）"""
     if pro_allowed():

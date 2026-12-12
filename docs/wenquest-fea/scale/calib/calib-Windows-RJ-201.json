@@ -1,0 +1,305 @@
+{
+ "machine": {
+  "platform": "Windows-10-10.0.20348-SP0",
+  "cpus": 4,
+  "python": "3.11.9",
+  "ccx": "D:\\a\\_temp\\wqcad\\env\\Library\\bin\\ccx.exe",
+  "ccx_version": "2.22",
+  "available_mb": 12976.69140625
+ },
+ "part": "RJ-201.step",
+ "force_n": 1000.0,
+ "parallel": {
+  "levels": [
+   {
+    "size_mm": 4.5966,
+    "nodes": 19601,
+    "elements": 10678,
+    "mesh_seconds": 4.6
+   },
+   {
+    "size_mm": 2.8729,
+    "nodes": 54825,
+    "elements": 32351,
+    "mesh_seconds": 5.8
+   },
+   {
+    "size_mm": 1.7956,
+    "nodes": 170296,
+    "elements": 107682,
+    "mesh_seconds": 10.4
+   }
+  ],
+  "sequential": {
+   "seconds": 222.4,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 4.32,
+     "peak_mb": 252.9,
+     "errors": [],
+     "u_max_mm": 0.007315472814022552
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 23.29,
+     "peak_mb": 941.2,
+     "errors": [],
+     "u_max_mm": 0.007348488185158319
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 193.66,
+     "peak_mb": 4218.4,
+     "errors": [],
+     "u_max_mm": 0.0073743378680234594
+    }
+   ]
+  },
+  "parallel": {
+   "seconds": 189.1,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 5.79,
+     "peak_mb": 253.2,
+     "errors": [],
+     "u_max_mm": 0.007315472814022552
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 26.44,
+     "peak_mb": 940.9,
+     "errors": [],
+     "u_max_mm": 0.007348488185158319
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 188.33,
+     "peak_mb": 4219.5,
+     "errors": [],
+     "u_max_mm": 0.0073743378680234594
+    }
+   ],
+   "peak_sum_mb": 5413.6
+  },
+  "speedup": 1.176,
+  "bitwise_same": [
+   true,
+   true,
+   true
+  ]
+ },
+ "calib": [
+  {
+   "div": 15,
+   "size_mm": 9.1932,
+   "nodes": 6199,
+   "elements": 3073,
+   "mesh_seconds": 3.1,
+   "available_mb": 13655.0,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.93,
+     "peak_mb": 66.4,
+     "errors": [],
+     "u_max_mm": 0.007419605547878627
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.36,
+     "peak_mb": 23.9,
+     "errors": [],
+     "u_max_mm": 0.007419608308720313
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 1.37,
+     "peak_mb": 24.7,
+     "errors": [],
+     "u_max_mm": 0.007419543998221863
+    }
+   }
+  },
+  {
+   "div": 22,
+   "size_mm": 6.2681,
+   "nodes": 10140,
+   "elements": 5155,
+   "mesh_seconds": 3.4,
+   "available_mb": 13686.9921875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 1.67,
+     "peak_mb": 113.5,
+     "errors": [],
+     "u_max_mm": 0.007308533917955224
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 4.48,
+     "peak_mb": 34.7,
+     "errors": [],
+     "u_max_mm": 0.0073085462881874695
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.25,
+     "peak_mb": 36.0,
+     "errors": [],
+     "u_max_mm": 0.007309286652438099
+    }
+   }
+  },
+  {
+   "div": 32,
+   "size_mm": 4.3093,
+   "nodes": 22404,
+   "elements": 12321,
+   "mesh_seconds": 4.1,
+   "available_mb": 13672.30859375,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 4.89,
+     "peak_mb": 293.4,
+     "errors": [],
+     "u_max_mm": 0.0073205104960659025
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 12.18,
+     "peak_mb": 69.7,
+     "errors": [],
+     "u_max_mm": 0.00732049814061861
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 6.41,
+     "peak_mb": 69.9,
+     "errors": [],
+     "u_max_mm": 0.0073200256734994385
+    }
+   }
+  },
+  {
+   "div": 46,
+   "size_mm": 2.9978,
+   "nodes": 49723,
+   "elements": 29129,
+   "mesh_seconds": 4.9,
+   "available_mb": 13664.57421875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 18.17,
+     "peak_mb": 820.7,
+     "errors": [],
+     "u_max_mm": 0.00734812314457457
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 27.99,
+     "peak_mb": 155.5,
+     "errors": [],
+     "u_max_mm": 0.007348113532909546
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 16.3,
+     "peak_mb": 155.5,
+     "errors": [],
+     "u_max_mm": 0.007347905035099248
+    }
+   }
+  },
+  {
+   "div": 66,
+   "size_mm": 2.0894,
+   "nodes": 116924,
+   "elements": 72393,
+   "mesh_seconds": 7.3,
+   "available_mb": 13610.84375,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 88.82,
+     "peak_mb": 2553.2,
+     "errors": [],
+     "u_max_mm": 0.007367155277069385
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 118.0,
+     "peak_mb": 378.8,
+     "errors": [],
+     "u_max_mm": 0.007367155277083941
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 45.7,
+     "peak_mb": 378.8,
+     "errors": [],
+     "u_max_mm": 0.007367195100157633
+    }
+   }
+  },
+  {
+   "div": 95,
+   "size_mm": 1.4516,
+   "nodes": 293209,
+   "elements": 190749,
+   "mesh_seconds": 13.7,
+   "available_mb": 13565.96875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 576.86,
+     "peak_mb": 7772.1,
+     "errors": [],
+     "u_max_mm": 0.007380700240642917
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 514.47,
+     "peak_mb": 993.9,
+     "errors": [],
+     "u_max_mm": 0.007380700240633629
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 180.71,
+     "peak_mb": 993.8,
+     "errors": [],
+     "u_max_mm": 0.007380503860019124
+    }
+   }
+  }
+ ]
+}

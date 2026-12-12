@@ -100,11 +100,14 @@ def rigid_check(inner: dict, ccx: str) -> dict:
     if lv is None:
         return {"done": False, "note": "有接触或螺栓预紧：本版不做算前约束检测"}
     m = None
+    solve.stage("算前约束检测")
     for fine in (False, True):            # 粗网格（对角线 / 10）在薄壁件上可能划不出：换正式计算的缺省尺寸再试一次
         lv["rigid_check_fine"] = fine
         try:
             m = solve.solve_bodies(lv["bodies"], lv, ccx)[0]
             break
+        except solve.Cancelled:
+            raise
         except Exception as e:  # noqa: BLE001  没有支承（自由模态）、网格划不出（Gmsh 抛 Exception）、求解失败：不拦，交给正式计算
             _reset_gmsh()
             err = e

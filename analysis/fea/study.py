@@ -337,6 +337,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             inner = lin
             pre_note = (f"先按线弹性算：全部节点的最大应力 {ls['vm_peak_all_mpa']:.4g} MPa 低于屈服强度 {ys:.4g} MPa，不屈服——"
                         "直接给线弹性结果，没有做弹塑性计算")
+    solve.stage("静力：第 1 层网格" if conv else "静力")
     stats, surface, _ = solve.solve_bodies(inner["bodies"], inner, ccx)
     runs = [stats]
     center = stats["vm_max_at"]
@@ -353,6 +354,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             if not k:                                     # 第 0 层：原网格，只补算加密球内的最大值
                 stats["vm_at_track_mpa"], stats["track_local_h_mm"] = stats["vm_max_mpa"], s0
                 continue
+            solve.stage(f"网格收敛核查：第 {k + 1}/{levels} 层（在最大应力处加密）")
             st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
             runs.append(st_k)
             stats, surface = st_k, surf_k
@@ -386,6 +388,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             lv["refine"] = {"center_mm": center, "radius_mm": rad, "size_mm": s0 / r ** len(runs)}
             lv["exclude_h_mm"] = h0
             lv["track_point_mm"], lv["track_radius_mm"] = center, rad
+            solve.stage("网格收敛核查：加第 4 层再判")
             try:
                 st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
             except (solve.TooBig, RuntimeError) as e:
@@ -703,8 +706,13 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
     if base.get("bolts") or any(c["type"] == "contact" for c in base.get("connections") or []):
         return trust.item("屈曲", trust.UNKNOWN, "零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析", "请另做屈曲分析")
     lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes")}
+    from analysis.fea import solve
+
+    solve.stage("附带屈曲核查")
     try:
         res, _ = run_buckling(lv, ccx, 3)
+    except solve.Cancelled:
+        raise
     except Exception as e:  # noqa: BLE001  网格划不出（Gmsh 抛 Exception）、求解失败：如实说没做成
         return safety.buckling_item(None, str(e))
     return safety.buckling_item(res.get("load_factors"))
