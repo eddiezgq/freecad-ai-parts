@@ -18,7 +18,8 @@ PRO = "mbd_pro"
 FREE_MAX_BODIES = 15
 FREE_ANALYSES = ("kinematic", "dynamic", "static", "static_then_dynamic")
 FREE_FORCES = ("force", "torque", "spring_damper", "rotational_spring_damper", "bushing")
-FORCE_NAMES = {"beam": "梁元件", "field": "场力", "gear_mesh": "齿轮啮合", "actuator": "执行器"}
+FORCE_NAMES = {"beam": "梁元件", "field": "场力", "gear_mesh": "齿轮啮合", "actuator": "执行器", "motor": "电机", "belt": "皮带",
+               "chain": "链", "bearing": "轴承", "cable": "绳索"}
 
 
 class NeedsPro(Exception):

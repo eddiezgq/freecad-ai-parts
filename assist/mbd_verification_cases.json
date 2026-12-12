@@ -636,6 +636,16 @@
     "en": "Constant velocity joint: input torque equals load torque"
    },
    "source": "功率守恒，速比 1 / power balance with speed ratio 1"
+  },
+  {
+   "id": "MB-62",
+   "test": "tests/test_mbd_motor.py::test_dc_motor_startup_matches_exponential",
+   "category": "forces",
+   "title": {
+    "zh": "直流电机带飞轮起动转速",
+    "en": "DC motor start-up speed with a flywheel"
+   },
+   "source": "一阶系统解析解 ω(t) = (ω0/N)(1 − e^{−t/τ}) / first-order closed-form solution"
   }
  ]
 }

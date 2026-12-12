@@ -340,6 +340,9 @@ def coupling(sysm, ctrl=None):
         elif kind == "gear":
             j1, j2 = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
             link(j1["i"], j1["j"], j2["i"], j2["j"])
+        elif kind == "motor":
+            jt = sysm.joints[f["joint"]]
+            link(jt["i"], jt["j"], *(env_bodies if ctrl_on else ()))
         elif kind == "contact":
             link(f["ga"].body, f["gb"].body)
         elif kind in ("force", "torque"):

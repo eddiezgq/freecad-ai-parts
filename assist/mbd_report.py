@@ -595,7 +595,8 @@ JOINT_ZH = {"fixed": "固定", "revolute": "转动", "translational": "移动", 
             "universal": "万向"}
 FLEX_ZH = {"beam": "模态梁", "modal": "实体模态", "nonlinear_beam": "大变形梁"}
 FORCE_ZH = {"force": "力", "torque": "力矩", "spring_damper": "弹簧阻尼", "rotational_spring_damper": "扭簧", "bushing": "衬套",
-            "field": "场力", "beam": "梁", "gear_mesh": "齿轮啮合", "actuator": "执行器"}
+            "field": "场力", "beam": "梁", "gear_mesh": "齿轮啮合", "actuator": "执行器", "motor": "电机", "belt": "皮带",
+            "chain": "链", "bearing": "轴承", "cable": "绳索"}
 OP_ZH = {"value": "取值", "max_abs": "最大绝对值", "max_norm": "最大模长", "max": "最大", "min": "最小", "count": "个数",
          "rms": "均方根", "min_norm": "最小模长", "rms_norm": "模长均方根"}
 

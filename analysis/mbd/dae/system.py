@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+MACH_KINDS = ("motor", "belt", "chain", "bearing", "cable")      # 与 machinery.KINDS 一致（这里不导入，免得循环导入）
+
 from analysis.mbd.dae.expr import Jet, compile_expr
 
 I3 = np.eye(3)
@@ -757,6 +759,10 @@ class System:
             if kind == "gear":
                 from analysis.mbd.dae.contact import gear_wrenches
                 gear_wrenches(self, q, qd, f, F, N)
+                continue
+            if kind in MACH_KINDS:                         # Machinery 力元（ADR-0230）
+                from analysis.mbd.dae import machinery
+                machinery.wrenches(self, q, qd, kind, f, F, N)
                 continue
             if kind == "force":
                 vec = ls * np.array([fn(t, env) for fn in f["fn"]])

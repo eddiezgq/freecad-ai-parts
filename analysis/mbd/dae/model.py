@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+from analysis.mbd.dae import machinery as MACH
 from analysis.mbd.dae.expr import ExprError, Spline
 from analysis.mbd.dae.system import Body, Coord, Row, System, fn_of, frame_from_axis, integrated_fn
 
@@ -347,6 +348,11 @@ def build(model: dict, base_dir=None) -> System:
                 sysm.forces.append(("actuator", {"id": fid, "joint": f["joint"], "dof": dof}))
             elif f["type"] == "gear_mesh":
                 sysm.forces.append(("gear", _gear(f, sysm)))
+            elif f["type"] in MACH.KINDS:                  # Machinery 力元（ADR-0230，对标 Adams Machinery）
+                try:
+                    sysm.forces.append(MACH.build(f, sysm))
+                except MACH.MachineryError as exc:
+                    raise ModelError(str(exc)) from exc
             elif f["type"] == "beam":
                 sysm.forces.append(("beam", _beam(f, body(f["body_i"], fid), body(f["body_j"], fid), local)))
             else:
@@ -392,7 +398,7 @@ def build(model: dict, base_dir=None) -> System:
     from analysis.mbd.dae.control import ControlError, Controllers
     try:
         sysm.ctrl = Controllers(model.get("controllers") or [], {m["id"] for m in sysm.measure_defs},
-                                {f["id"] for kind, f in sysm.forces if kind == "actuator"}, base_dir)
+                                {f["id"] for kind, f in sysm.forces if kind in ("actuator", "motor")}, base_dir)
     except ControlError as exc:
         raise ModelError(str(exc)) from exc
     sysm.act = {}
