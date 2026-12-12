@@ -348,6 +348,21 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_ctrl = QtWidgets.QPushButton("加控制器…")
         self.add_ctrl.setToolTip("读测量量（运动副转角、转速、位移……）、驱动运动副上的执行器：PID、状态空间或 FMU 外部控制器"
                                  "（对标 Adams Controls）")
+        self.add_motor = QtWidgets.QPushButton("加电机…")
+        self.add_motor.setToolTip("转动副上装电机：直流电机、伺服电机（可从零件库选真实型号）或自填转矩—转速曲线，"
+                                  "可加减速比和效率（对标 Adams Machinery 电机）")
+        self.add_bearing = QtWidgets.QPushButton("加轴承…")
+        self.add_bearing.setToolTip("滚动轴承：装在转动副上按反力算 ISO 281 寿命，或先选一个顶点做弹性支承（径向赫兹刚度、轴向刚度）；"
+                                    "C、C0 可从零件库选真实轴承（对标 Adams Machinery 轴承）")
+        self.add_belt = QtWidgets.QPushButton("加皮带…")
+        self.add_belt.setToolTip("两个带轮（各装在一个转动副上）之间加皮带：紧边、松边只受拉，超过欧拉公式极限打滑；可选交叉带"
+                                 "（对标 Adams Machinery 带传动）")
+        self.add_chain = QtWidgets.QPushButton("加链…")
+        self.add_chain.setToolTip("两个链轮（各装在一个转动副上）之间加滚子链：按多边形效应算链速波动，两段链只受拉"
+                                  "（对标 Adams Machinery 链传动）")
+        self.add_cable = QtWidgets.QPushButton("加绳索…")
+        self.add_cable.setToolTip("按顺序选两个以上顶点：绳从第一个点经过中间各点（滑轮）到最后一个点，只受拉、可松弛"
+                                  "（对标 Adams Machinery 绳索与滑轮）")
         self.add_meas = QtWidgets.QPushButton("加测量…")
         self.add_meas.setToolTip("先选两个顶点：测两点距离和距离变化率，可以在力的函数里当变量用")
         self.add_contact = QtWidgets.QPushButton("加接触…")
@@ -365,7 +380,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.import_curve_btn.setToolTip("读两列数表（CSV，第一列 x、第二列 y，可带表头）存进文档（对标 Adams 样条 / 数据表）；"
                                          "驱动、力的函数里写 SPLINE(名, time) 或 SPLINE(名, 测量量)。同名再导入就替换")
         row = FlowLayout()                                  # 七个按钮放不下就折行（0.7.4 分两排，0.7.5 改成自动折行）
-        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_ctrl, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
+        for x in (self.add_spring, self.add_force, self.add_torque, self.add_torsion, self.add_bushing, self.add_field, self.add_beam, self.add_ctrl, self.add_motor, self.add_bearing, self.add_belt, self.add_chain, self.add_cable, self.add_meas, self.add_contact, self.add_joint, self.add_marker,
                   self.part_props, self.import_curve_btn, self.del_elem):
             row.addWidget(x)
         l2.addLayout(row)
@@ -638,6 +653,11 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.add_field.clicked.connect(lambda *_: self._add_field())
         self.add_beam.clicked.connect(lambda *_: self._add_beam())
         self.add_ctrl.clicked.connect(lambda *_: self._add_controller())
+        self.add_motor.clicked.connect(lambda *_: self._add_motor())
+        self.add_bearing.clicked.connect(lambda *_: self._add_bearing())
+        self.add_belt.clicked.connect(lambda *_: self._add_belt())
+        self.add_chain.clicked.connect(lambda *_: self._add_chain())
+        self.add_cable.clicked.connect(lambda *_: self._add_cable())
         self.add_meas.clicked.connect(lambda *_: self._add_measure())
         self.add_contact.clicked.connect(lambda *_: self._add_contact())
         self.add_marker.clicked.connect(lambda *_: self._add_marker())
@@ -1468,7 +1488,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             k += 1
         return f"{prefix}{k}"
 
-    def _picked(self, need):
+    def _picked(self, need, upto=None):
         """当前选中的顶点或标记点 → [{"name", "body", "point_mm", "marker"}]；另返回选中的直边方向"""
         from freecad_addon.fc import mbd_markers as MM
         from freecad_addon.fc import mbd_pick as MP
@@ -1492,7 +1512,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 edge = x["dir"]
         if len(out) < need:
             raise ValueError(f"要先在三维视图里选 {need} 个顶点或标记点（现在选了 {len(out)} 个）；按住 Ctrl 可以多选")
-        return out[:need], edge
+        return out[:upto or need], edge
 
     def add_marker_at(self, mid, part_name, origin_mm, z=None):
         """在零件上放标记点（地面系坐标）；返回标记点对象"""
@@ -1700,6 +1720,90 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         joints, measures = ME.controller_choices()
         dlg = ME.ControllerDialog(self, self._next_id("controller"), joints, measures)
         if dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def motor_dialog(self, values=None, motors=None):
+        """“加电机…”对话框（界面测试、服务器实测直接拿来填）；没有装配体返回 None"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return None
+        joints, _measures = ME.controller_choices()
+        return ME.MotorDialog(self, self._next_id("motor"), joints, values, motors)
+
+    def bearing_dialog(self, at=None, items=None):
+        """“加轴承…”对话框；at = 选的顶点（弹性支承的中心，在轴上）"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return None
+        joints, _measures = ME.controller_choices()
+        bodies = [(b["id"], b.get("name") or b["id"]) for b in self.model["bodies"]]
+        return ME.BearingDialog(self, self._next_id("bearing"), joints, at, bodies, None, items)
+
+    def _add_bearing(self):
+        try:
+            (a,), _ = self._picked(1)
+            if a["body"] == "ground":
+                a = None
+        except ValueError:
+            a = None
+        dlg = self.bearing_dialog(a)
+        if dlg is not None and dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def belt_dialog(self):
+        """“加皮带…”对话框"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return None
+        joints, _measures = ME.controller_choices()
+        return ME.BeltDialog(self, self._next_id("belt"), joints)
+
+    def chain_dialog(self):
+        """“加链…”对话框"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if self.model is None:
+            self.status.setText("先点“用当前文档的装配体”")
+            return None
+        joints, _measures = ME.controller_choices()
+        return ME.ChainDialog(self, self._next_id("chain"), joints)
+
+    def cable_dialog(self, points=None):
+        """“加绳索…”对话框；points 不给时取三维视图里按顺序选的顶点"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if points is None:
+            try:
+                points, _ = self._picked(2, upto=20)
+            except ValueError as exc:
+                self.status.setText(str(exc))
+                return None
+        return ME.CableDialog(self, self._next_id("cable"), points)
+
+    def _add_cable(self):
+        dlg = self.cable_dialog()
+        if dlg is not None and dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_chain(self):
+        dlg = self.chain_dialog()
+        if dlg is not None and dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_belt(self):
+        dlg = self.belt_dialog()
+        if dlg is not None and dlg.exec() and dlg.result_element:
+            self.add_element(dlg.result_element)
+
+    def _add_motor(self):
+        dlg = self.motor_dialog()
+        if dlg is not None and dlg.exec() and dlg.result_element:
             self.add_element(dlg.result_element)
 
     def _add_beam(self):

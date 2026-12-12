@@ -1496,6 +1496,13 @@ def _contact_event(c, t, fn):
     c["last"] = (t, fn)
 
 
+def MACH_accept(sysm, q, qd):
+    if any("unwrap" in f for _k, f in sysm.forces):
+        from analysis.mbd.dae.machinery import accept
+
+        accept(sysm, q, qd)
+
+
 def _dynamic_loop(v):
     """dynamic 的积分循环（拆出来是为了 FMU 用 try/finally 关掉）"""
     sysm, rec, rows, keep, drop, steps, times, method, rtol, atol, stats, state = (
@@ -1517,6 +1524,7 @@ def _dynamic_loop(v):
             break
         dep, ind = partition(q_cur, t_cur)
         stats["segments"] += 1
+        MACH_accept(sysm, q_cur, qd_cur)                     # 皮带、链的多圈转角参考挪到段首（ADR-0230）
         state["q"] = q_cur.copy()
         y0 = np.concatenate([q_cur[ind], qd_cur[ind], xc_cur])
         cond0 = np.linalg.cond(sysm.jac(q_cur, t_cur, rows)[:, dep])

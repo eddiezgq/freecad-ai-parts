@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 
@@ -1211,6 +1212,416 @@ def mesh_text(mesh) -> str:
     return T("{} k {:g} N/mm").format(tag, mesh["stiffness_n_per_mm"])
 
 
+def library_items(category: str) -> list[dict]:
+    """零件库里某一类的组件 [{"id", "label", "values"}]（values：参数名 → 数值，只取有值的）；打不开零件库返回空表"""
+    try:
+        from freecad_addon.gui.panel import panel_library
+
+        comps = panel_library().all(category)
+    except Exception:  # noqa: BLE001 — 零件库打不开时对话框照样能手填
+        return []
+    out = []
+    for c in comps:
+        vals = {k: v["value"] for k, v in (c.get("params") or {}).items() if isinstance(v, dict) and "value" in v}
+        out.append({"id": c["id"], "label": f"{c.get('vendor', '')} {c.get('model', c['id'])}".strip(), "values": vals})
+    return out
+
+
+class MotorDialog(_Form):
+    """电机（ADR-0230，细则-0.7.6 第十四节 5，对标 Adams Machinery 电机）：转动副上按转矩—转速特性出力矩。
+    特性三选一：直流（堵转转矩、空载转速）、伺服包络（峰值转矩、最高转速，可从零件库选真实伺服电机）、自填转矩—转速点；
+    可经减速比、效率接到运动副；没有控制器时按油门出力，控制器可把它当执行器给命令（按特性削顶）"""
+
+    LAWS = (("dc", "直流电机（堵转转矩、空载转速）"), ("envelope", "伺服电机（峰值转矩、最高转速）"), ("curve", "转矩—转速曲线（自填点）"))
+
+    def __init__(self, parent, eid, joints, values=None, motors=None):
+        super().__init__(parent, "加电机" if values is None else "改电机")
+        self.eid = eid
+        v = values or {}
+        self.joint = self.row("运动副（转动副）", QtWidgets.QComboBox())
+        for jid, jt in joints:
+            if jt == "revolute":
+                self.joint.addItem(jid, jid)
+        if v.get("joint"):
+            self.joint.setCurrentIndex(max(0, self.joint.findData(v["joint"])))
+        self.motors = motors if motors is not None else library_items("servo_motor")
+        self.part = self.row("零件库", QtWidgets.QComboBox())
+        self.part.addItem(T("（不用零件库，自己填）"), None)
+        for m in self.motors:
+            vals = m["values"]
+            if "peak_torque_nm" in vals and "max_speed_rpm" in vals:
+                self.part.addItem(T("{}（峰值 {:g} N·m，最高 {:g} rpm）").format(m["label"], vals["peak_torque_nm"],
+                                                                         vals["max_speed_rpm"]), m["id"])
+        self.law = self.row("特性", QtWidgets.QComboBox())
+        for k, label in self.LAWS:
+            self.law.addItem(T(label), k)
+        self.law.setCurrentIndex(max(0, self.law.findData(v.get("law", "dc"))))
+        self.ts = self.row("堵转转矩 N·m（电机轴）", QtWidgets.QLineEdit(f"{v.get('stall_torque_n_m', 0.5):.6g}"))
+        self.n0 = self.row("空载转速 rpm（电机轴）", QtWidgets.QLineEdit(f"{v.get('no_load_speed_rpm', 3000):.6g}"))
+        self.tp = self.row("峰值转矩 N·m（电机轴）", QtWidgets.QLineEdit(f"{v.get('peak_torque_n_m', 1.0):.6g}"))
+        self.nmax = self.row("最高转速 rpm（电机轴）", QtWidgets.QLineEdit(f"{v.get('max_speed_rpm', 6000):.6g}"))
+        pts = v.get("curve_points") or [[0, 1.0], [3000, 1.0], [6000, 0.3]]
+        self.curve = self.row("转矩—转速点（rpm N·m；分号隔开）", QtWidgets.QLineEdit("; ".join(f"{a:g} {b:g}" for a, b in pts)))
+        self.ratio = self.row("减速比（电机转速 / 运动副转速）", QtWidgets.QLineEdit(f"{v.get('ratio', 1.0):.6g}"))
+        self.eff = self.row("减速器效率（0–1）", QtWidgets.QLineEdit(f"{v.get('efficiency', 1.0):.6g}"))
+        self.thr = self.row("油门（−1 到 1，没有控制器时用）", QtWidgets.QLineEdit(f"{v.get('throttle', 1.0):.6g}"))
+        self.part_id = v.get("part")
+        if self.part_id:
+            self.part.setCurrentIndex(max(0, self.part.findData(self.part_id)))
+        hint = QtWidgets.QLabel(T("电机按转矩—转速特性出力：直流电机 T = 堵转转矩 ×（油门 − 转速 / 空载转速）；伺服电机在最高转速以内最多出峰值转矩"
+                                  "（零件库没有额定到最高转速之间的下降段，不编）；运动副上的力矩 = 减速比 × 效率 × 电机转矩。"
+                                  "控制器可以把电机当执行器，命令超过特性时削顶。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        self.part.currentIndexChanged.connect(lambda *_: self._from_part())
+        self.law.currentIndexChanged.connect(lambda *_: self._show())
+        self._show()
+
+    def _from_part(self):
+        pid = self.part.currentData()
+        self.part_id = pid
+        m = next((x for x in self.motors if x["id"] == pid), None)
+        if m is None:
+            return
+        self.law.setCurrentIndex(self.law.findData("envelope"))
+        self.tp.setText(f"{m['values']['peak_torque_nm']:g}")
+        self.nmax.setText(f"{m['values']['max_speed_rpm']:g}")
+
+    def _show(self):
+        law = self.law.currentData()
+        for w, laws in ((self.ts, ("dc",)), (self.n0, ("dc",)), (self.tp, ("envelope",)), (self.nmax, ("envelope",)),
+                        (self.curve, ("curve",))):
+            w.setVisible(law in laws)
+            lab = self.form.labelForField(w)
+            if lab is not None:
+                lab.setVisible(law in laws)
+
+    def build(self):
+        jid = self.joint.currentData()
+        if not jid:
+            raise ValueError("装配体里没有转动副，电机没处装")
+        law = self.law.currentData()
+        e = {"id": self.eid, "type": "motor", "joint": jid, "law": law}
+        if law == "dc":
+            e["stall_torque_n_m"], e["no_load_speed_rpm"] = _num(self.ts, "堵转转矩"), _num(self.n0, "空载转速")
+            if e["stall_torque_n_m"] <= 0 or e["no_load_speed_rpm"] <= 0:
+                raise ValueError("堵转转矩、空载转速要大于 0")
+        elif law == "envelope":
+            e["peak_torque_n_m"], e["max_speed_rpm"] = _num(self.tp, "峰值转矩"), _num(self.nmax, "最高转速")
+            if e["peak_torque_n_m"] <= 0 or e["max_speed_rpm"] <= 0:
+                raise ValueError("峰值转矩、最高转速要大于 0")
+        else:
+            try:
+                pts = [[float(x) for x in seg.split()] for seg in self.curve.text().replace("，", ";").split(";") if seg.strip()]
+            except ValueError as exc:
+                raise ValueError("转矩—转速点要写成“转速 转矩; 转速 转矩; …”") from exc
+            if len(pts) < 2 or any(len(p) != 2 for p in pts):
+                raise ValueError("转矩—转速点至少两个，每个写“转速 转矩”")
+            if pts[0][0] != 0 or any(b[0] <= a[0] for a, b in itertools.pairwise(pts)) or any(p[1] < 0 for p in pts):
+                raise ValueError("转矩—转速点要从 0 rpm 开始、转速递增、转矩不小于 0")
+            e["curve_points"] = pts
+        ratio, eff, thr = _num(self.ratio, "减速比"), _num(self.eff, "效率"), _num(self.thr, "油门")
+        if ratio <= 0:
+            raise ValueError("减速比要大于 0")
+        if not 0 < eff <= 1:
+            raise ValueError("效率要在 0 到 1 之间（写小数）")
+        if not -1 <= thr <= 1:
+            raise ValueError("油门要在 −1 到 1 之间")
+        for k, val, dflt in (("ratio", ratio, 1.0), ("efficiency", eff, 1.0), ("throttle", thr, 1.0)):
+            if val != dflt:
+                e[k] = val
+        if self.part_id and law == "envelope":
+            e["part"] = self.part_id
+        return e
+
+
+class BearingDialog(_Form):
+    """滚动轴承（ADR-0230，细则-0.7.6 第十四节 4，对标 Adams Machinery 轴承）。两种装法：
+    ① 装在转动副上：不加柔度，按这个转动副的反力和转速算 ISO 281 寿命；
+    ② 弹性支承：选的点是轴承中心、点所在零件是轴，另选轴承座（缺省机架）和轴线；径向 F = k·δⁿ（球轴承赫兹 n = 1.5）、
+    轴向线性刚度、倾覆刚度，绕轴线自由。C、C0 可从零件库选真实轴承"""
+
+    KINDS_B = (("deep_groove", "深沟球轴承"), ("angular_contact", "角接触球轴承"), ("cylindrical_roller", "圆柱滚子轴承"),
+               ("tapered_roller", "圆锥滚子轴承"))
+
+    def __init__(self, parent, eid, joints, at=None, bodies=(), values=None, items=None):
+        super().__init__(parent, "加轴承" if values is None else "改轴承")
+        self.eid, self.at = eid, at
+        v = values or {}
+        self.mode = self.row("装法", QtWidgets.QComboBox())
+        self.mode.addItem(T("装在转动副上（只按反力算寿命）"), "joint")
+        if at is not None or "body_j" in v:
+            self.mode.addItem(T("弹性支承（选的点是轴承中心）"), "elastic")
+        self.mode.setCurrentIndex(max(0, self.mode.findData("elastic" if "body_j" in v else "joint")))
+        self.joint = self.row("运动副（转动副）", QtWidgets.QComboBox())
+        for jid, jt in joints:
+            if jt == "revolute":
+                self.joint.addItem(jid, jid)
+        if v.get("joint"):
+            self.joint.setCurrentIndex(max(0, self.joint.findData(v["joint"])))
+        where = at or ({"name": v.get("body_j", ""), "point_mm": v.get("point_mm", [0, 0, 0])} if "body_j" in v else None)
+        self.where = self.row("轴承中心（轴）", QtWidgets.QLabel(f"{where['name']} {_fmt(where['point_mm'])} mm" if where else ""))
+        self.house = self.row("轴承座", QtWidgets.QComboBox())
+        self.house.addItem(T("机架"), "ground")
+        for bid, label in bodies:
+            if at is None or bid != at["body"]:
+                self.house.addItem(label, bid)
+        self.house.setCurrentIndex(max(0, self.house.findData(v.get("body_i", "ground"))))
+        self.axis = self.row("轴线（x, y, z）", QtWidgets.QLineEdit(", ".join(f"{x:g}" for x in v.get("axis", [0, 0, 1]))))
+        self.items = items if items is not None else library_items("bearing")
+        self.part = self.row("零件库", QtWidgets.QComboBox())
+        self.part.addItem(T("（不用零件库，自己填）"), None)
+        for it in self.items:
+            vals = it["values"]
+            if "dynamic_load_rating_n" in vals:
+                self.part.addItem(T("{}（C {:g} N）").format(it["label"], vals["dynamic_load_rating_n"]), it["id"])
+        self.kind = self.row("类型", QtWidgets.QComboBox())
+        for k, label in self.KINDS_B:
+            self.kind.addItem(T(label), k)
+        self.kind.setCurrentIndex(max(0, self.kind.findData(v.get("bearing_kind", "deep_groove"))))
+        self.C = self.row("基本额定动载荷 C（N）", QtWidgets.QLineEdit(f"{v['dynamic_load_rating_n']:g}" if "dynamic_load_rating_n" in v else ""))
+        self.C0 = self.row("基本额定静载荷 C0（N，可空）", QtWidgets.QLineEdit(f"{v['static_load_rating_n']:g}" if "static_load_rating_n" in v else ""))
+        self.f0 = self.row("系数 f0（深沟球有轴向力时用，可空）", QtWidgets.QLineEdit(f"{v['f0']:g}" if "f0" in v else ""))
+        self.kr = self.row("径向刚度系数 k（N/mmⁿ）", QtWidgets.QLineEdit(f"{v.get('radial_stiffness_n_per_mm', 3.0e4):.6g}"))
+        self.n = self.row("径向载荷—变形指数 n（1 线性，球 1.5）", QtWidgets.QLineEdit(f"{v.get('radial_exponent', 1.5):.6g}"))
+        self.ka = self.row("轴向刚度 N/mm", QtWidgets.QLineEdit(f"{v.get('axial_stiffness_n_per_mm', 1.0e4):.6g}"))
+        self.kt = self.row("倾覆刚度 N·m/°（单个轴承支一根轴时要填）", QtWidgets.QLineEdit(f"{v.get('tilt_stiffness_n_m_per_deg', 0.0):.6g}"))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.0):.6g}"))
+        self.part_id = v.get("part")
+        if self.part_id:
+            self.part.setCurrentIndex(max(0, self.part.findData(self.part_id)))
+        hint = QtWidgets.QLabel(T("寿命按 ISO 281：L10 = (C/P)ᵖ × 10⁶ 转（球轴承 p = 3，滚子 10/3），变载荷按转数加权取当量载荷。"
+                                  "有轴向力时深沟球轴承要 C0 和 f0 查 e、X、Y，缺了寿命不判，不估。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        self.part.currentIndexChanged.connect(lambda *_: self._from_part())
+        self.mode.currentIndexChanged.connect(lambda *_: self._show())
+        self._show()
+
+    def _from_part(self):
+        pid = self.part.currentData()
+        self.part_id = pid
+        it = next((x for x in self.items if x["id"] == pid), None)
+        if it is None:
+            return
+        vals = it["values"]
+        self.C.setText(f"{vals['dynamic_load_rating_n']:g}")
+        self.C0.setText(f"{vals['static_load_rating_n']:g}" if "static_load_rating_n" in vals else "")
+        if vals.get("bearing_kind") in dict(self.KINDS_B):
+            self.kind.setCurrentIndex(self.kind.findData(vals["bearing_kind"]))
+
+    def _show(self):
+        el = self.mode.currentData() == "elastic"
+        for w, on in ((self.joint, not el), (self.where, el), (self.house, el), (self.axis, el), (self.kr, el), (self.n, el),
+                      (self.ka, el), (self.kt, el), (self.cd, el)):
+            w.setVisible(on)
+            lab = self.form.labelForField(w)
+            if lab is not None:
+                lab.setVisible(on)
+
+    def build(self):
+        C = _num(self.C, "基本额定动载荷 C")
+        if C <= 0:
+            raise ValueError("基本额定动载荷 C 要大于 0")
+        e = {"id": self.eid, "type": "bearing", "bearing_kind": self.kind.currentData(), "dynamic_load_rating_n": C}
+        for w, key, name in ((self.C0, "static_load_rating_n", "C0"), (self.f0, "f0", "f0")):
+            if w.text().strip():
+                val = _num(w, name)
+                if val <= 0:
+                    raise ValueError(f"{name} 要大于 0")
+                e[key] = val
+        if self.part_id:
+            e["part"] = self.part_id
+        if self.mode.currentData() == "joint":
+            if not self.joint.currentData():
+                raise ValueError("装配体里没有转动副，轴承没处装")
+            e["joint"] = self.joint.currentData()
+            return e
+        at = self.at
+        e |= {"body_i": self.house.currentData(), "body_j": at["body"], "point_mm": list(at["point_mm"]),
+              "axis": _vec(self.axis.text(), "轴线")}
+        kr, n, ka = _num(self.kr, "径向刚度"), _num(self.n, "指数"), _num(self.ka, "轴向刚度")
+        if kr <= 0 or ka <= 0:
+            raise ValueError("径向、轴向刚度要大于 0")
+        if not 1 <= n <= 2:
+            raise ValueError("径向载荷—变形指数要在 1 到 2 之间")
+        e |= {"radial_stiffness_n_per_mm": kr, "axial_stiffness_n_per_mm": ka}
+        if n != 1.0:
+            e["radial_exponent"] = n
+        kt, cd = _num(self.kt, "倾覆刚度", 0.0), _num(self.cd, "阻尼", 0.0)
+        if kt:
+            e["tilt_stiffness_n_m_per_deg"] = kt
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        return e
+
+
+class BeltDialog(_Form):
+    """皮带（ADR-0230，细则-0.7.6 第十四节 2，对标 Adams Machinery 带传动）：两个带轮各装在一个转动副上（同一个支承、轴平行），
+    紧边、松边只受拉（初拉力 F0、每段刚度），有效拉力差到欧拉公式极限 2F0(e^{μθ}−1)/(e^{μθ}+1) 就打滑；可选交叉带"""
+
+    def __init__(self, parent, eid, joints, values=None):
+        super().__init__(parent, "加皮带" if values is None else "改皮带")
+        self.eid = eid
+        v = values or {}
+        self.ji = self.row("主动轮的转动副", QtWidgets.QComboBox())
+        self.jj = self.row("从动轮的转动副", QtWidgets.QComboBox())
+        rev = [jid for jid, jt in joints if jt == "revolute"]
+        for w in (self.ji, self.jj):
+            for jid in rev:
+                w.addItem(jid, jid)
+        if len(rev) > 1:
+            self.jj.setCurrentIndex(1)
+        for w, key in ((self.ji, "joint_i"), (self.jj, "joint_j")):
+            if v.get(key):
+                w.setCurrentIndex(max(0, w.findData(v[key])))
+        self.ri = self.row("主动轮半径 mm", QtWidgets.QLineEdit(f"{v.get('radius_i_mm', 50):.6g}"))
+        self.rj = self.row("从动轮半径 mm", QtWidgets.QLineEdit(f"{v.get('radius_j_mm', 50):.6g}"))
+        self.k = self.row("每段带刚度 N/mm", QtWidgets.QLineEdit(f"{v.get('span_stiffness_n_per_mm', 500):.6g}"))
+        self.f0 = self.row("初拉力 F0（N）", QtWidgets.QLineEdit(f"{v.get('preload_n', 200):.6g}"))
+        self.mu = self.row("摩擦系数 μ（V 带填当量值）", QtWidgets.QLineEdit(f"{v.get('friction_coefficient', 0.3):.6g}"))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.1):.6g}"))
+        self.crossed = QtWidgets.QCheckBox(T("交叉带（两轮反向转）"))
+        self.crossed.setChecked(bool(v.get("crossed")))
+        self.form.addRow("", self.crossed)
+        hint = QtWidgets.QLabel(T("集中参数带传动：轮缘相对位移拉长紧边、放松松边（都只受拉），有效拉力差超过欧拉公式的打滑极限就打滑；"
+                                  "两轴互相拉近的力算进轴承反力。装配体里已有 FreeCAD 皮带关节的两个轮不要再加皮带（会重复）。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        ji, jj = self.ji.currentData(), self.jj.currentData()
+        if not ji or not jj:
+            raise ValueError("装配体里要有两个转动副（两个带轮）")
+        if ji == jj:
+            raise ValueError("主动轮、从动轮要是两个不同的转动副")
+        ri, rj, k = _num(self.ri, "主动轮半径"), _num(self.rj, "从动轮半径"), _num(self.k, "带刚度")
+        f0, mu, cd = _num(self.f0, "初拉力"), _num(self.mu, "摩擦系数"), _num(self.cd, "阻尼", 0.0)
+        if min(ri, rj, k, mu) <= 0:
+            raise ValueError("半径、刚度、摩擦系数要大于 0")
+        if f0 < 0:
+            raise ValueError("初拉力不能小于 0")
+        e = {"id": self.eid, "type": "belt", "joint_i": ji, "joint_j": jj, "radius_i_mm": ri, "radius_j_mm": rj,
+             "span_stiffness_n_per_mm": k, "preload_n": f0, "friction_coefficient": mu}
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        if self.crossed.isChecked():
+            e["crossed"] = True
+        return e
+
+
+class ChainDialog(_Form):
+    """滚子链（ADR-0230，细则-0.7.6 第十四节 3，对标 Adams Machinery 链传动）：两个链轮各装在一个转动副上，
+    链轮当正多边形（多边形效应：链速按 ωR·cos φ 波动），紧边、松边只受拉"""
+
+    def __init__(self, parent, eid, joints, values=None):
+        super().__init__(parent, "加链" if values is None else "改链")
+        self.eid = eid
+        v = values or {}
+        self.ji = self.row("主动链轮的转动副", QtWidgets.QComboBox())
+        self.jj = self.row("从动链轮的转动副", QtWidgets.QComboBox())
+        rev = [jid for jid, jt in joints if jt == "revolute"]
+        for w in (self.ji, self.jj):
+            for jid in rev:
+                w.addItem(jid, jid)
+        if len(rev) > 1:
+            self.jj.setCurrentIndex(1)
+        for w, key in ((self.ji, "joint_i"), (self.jj, "joint_j")):
+            if v.get(key):
+                w.setCurrentIndex(max(0, w.findData(v[key])))
+        self.zi = self.row("主动链轮齿数", QtWidgets.QLineEdit(f"{v.get('teeth_i', 11)}"))
+        self.zj = self.row("从动链轮齿数", QtWidgets.QLineEdit(f"{v.get('teeth_j', 22)}"))
+        self.p = self.row("节距 mm（08A 为 12.7）", QtWidgets.QLineEdit(f"{v.get('pitch_mm', 12.7):.6g}"))
+        self.k = self.row("每段链刚度 N/mm", QtWidgets.QLineEdit(f"{v.get('span_stiffness_n_per_mm', 2.0e4):.6g}"))
+        self.f0 = self.row("初拉力 N（可 0）", QtWidgets.QLineEdit(f"{v.get('preload_n', 0.0):.6g}"))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 1.0):.6g}"))
+        self.radii = self.row("节圆半径", QtWidgets.QLabel(""))
+        hint = QtWidgets.QLabel(T("链轮按正多边形啮合：节圆半径 R = p / (2 sin(π/z))，主动轮匀速时链速按 ωR·cos φ 周期波动，"
+                                  "波动幅度 1 − cos(π/z)（多边形效应）；两段链只受拉、不打滑。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        for w in (self.zi, self.zj, self.p):
+            w.textChanged.connect(lambda *_: self._radii())
+        self._radii()
+
+    def _z(self, w, name):
+        try:
+            z = int(w.text())
+        except ValueError as exc:
+            raise ValueError(f"{name}要是整数") from exc
+        if z < 6:
+            raise ValueError(f"{name}至少 6 齿")
+        return z
+
+    def _radii(self):
+        try:
+            zi, zj, p = self._z(self.zi, "主动链轮齿数"), self._z(self.zj, "从动链轮齿数"), _num(self.p, "节距", 0.0)
+            self.radii.setText(T("{:.4f} / {:.4f} mm").format(p / (2 * math.sin(math.pi / zi)), p / (2 * math.sin(math.pi / zj))))
+        except ValueError as exc:
+            self.radii.setText(T(str(exc)))
+
+    def build(self):
+        ji, jj = self.ji.currentData(), self.jj.currentData()
+        if not ji or not jj:
+            raise ValueError("装配体里要有两个转动副（两个链轮）")
+        if ji == jj:
+            raise ValueError("主动、从动链轮要是两个不同的转动副")
+        zi, zj = self._z(self.zi, "主动链轮齿数"), self._z(self.zj, "从动链轮齿数")
+        p, k, f0, cd = _num(self.p, "节距"), _num(self.k, "链刚度"), _num(self.f0, "初拉力", 0.0), _num(self.cd, "阻尼", 0.0)
+        if p <= 0 or k <= 0:
+            raise ValueError("节距、刚度要大于 0")
+        e = {"id": self.eid, "type": "chain", "joint_i": ji, "joint_j": jj, "teeth_i": zi, "teeth_j": zj, "pitch_mm": p,
+             "span_stiffness_n_per_mm": k}
+        if f0:
+            e["preload_n"] = f0
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        return e
+
+
+class CableDialog(_Form):
+    """绳索（ADR-0230，细则-0.7.6 第十四节 6，对标 Adams Machinery 绳索与滑轮）：按选点的先后经过各点（第一、最后一点是两端，
+    中间是滑轮，当无摩擦的点）；只受拉、可松弛，T = EA·(L − L0)/L0 + 阻尼"""
+
+    def __init__(self, parent, eid, points, values=None):
+        super().__init__(parent, "加绳索" if values is None else "改绳索")
+        self.eid, self.points = eid, points
+        v = values or {}
+        lst = QtWidgets.QLabel("\n".join(f"{k + 1}. {p['name']} {_fmt(p['point_mm'])} mm" for k, p in enumerate(points)))
+        self.row("经过的点（按顺序）", lst)
+        L = sum(math.dist(a["point_mm"], b["point_mm"]) for a, b in itertools.pairwise(points))
+        self.row("现在总长", QtWidgets.QLabel(f"{L:.6g} mm"))
+        self.ea = self.row("抗拉刚度 EA（N）", QtWidgets.QLineEdit(f"{v.get('axial_stiffness_n', 2.0e5):.6g}"))
+        self.l0 = self.row("自由长度 mm（空 = 现在总长）", QtWidgets.QLineEdit(f"{v['free_length_mm']:.6g}" if "free_length_mm" in v else ""))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.0):.6g}"))
+        hint = QtWidgets.QLabel(T("绳从第一个点经过中间各点到最后一个点；中间的点当滑轮（无摩擦、不计半径），每个点受两边绳的合力。"
+                                  "拉力 = EA ×（总长 − 自由长度）/ 自由长度，绳松了拉力为零。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        if len(self.points) < 2:
+            raise ValueError("绳索至少要两个点")
+        ea, cd = _num(self.ea, "抗拉刚度"), _num(self.cd, "阻尼", 0.0)
+        if ea <= 0:
+            raise ValueError("抗拉刚度要大于 0")
+        e = {"id": self.eid, "type": "cable", "points": [{"body": p["body"], "point_mm": list(p["point_mm"])} for p in self.points],
+             "axial_stiffness_n": ea}
+        if self.l0.text().strip():
+            l0 = _num(self.l0, "自由长度")
+            if l0 <= 0:
+                raise ValueError("自由长度要大于 0")
+            e["free_length_mm"] = l0
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        return e
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:
@@ -1263,6 +1674,32 @@ def describe(e) -> tuple[str, str]:
             return T("控制器"), T("状态空间：{} 个状态，输入 {} → 运动副 {}").format(
                 len(c.get("A") or []), "、".join(x.get("measure", "?") for x in c["inputs"]), outs)
         return T("控制器"), T("FMU {}，采样 {:g} s → 运动副 {}").format(c["path"], c["sample_time_s"], outs)
+    if e["type"] == "cable":
+        L = sum(math.dist(a["point_mm"], b["point_mm"]) for a, b in itertools.pairwise(e["points"]))
+        return T("绳索"), T("经过 {} 个点，现在总长 {:.4g} mm，EA {:g} N").format(len(e["points"]), L, e["axial_stiffness_n"])
+    if e["type"] == "chain":
+        return T("链"), T("{} → {}，{} / {} 齿，节距 {:g} mm，k {:g} N/mm").format(
+            e["joint_i"], e["joint_j"], e["teeth_i"], e["teeth_j"], e["pitch_mm"], e["span_stiffness_n_per_mm"])
+    if e["type"] == "belt":
+        return T("皮带"), T("{} → {}，半径 {:g} / {:g} mm，k {:g} N/mm，F0 {:g} N，μ {:g}").format(
+            e["joint_i"], e["joint_j"], e["radius_i_mm"], e["radius_j_mm"], e["span_stiffness_n_per_mm"], e["preload_n"],
+            e["friction_coefficient"]) + (T("，交叉") if e.get("crossed") else "")
+    if e["type"] == "bearing":
+        lab = dict(BearingDialog.KINDS_B).get(e["bearing_kind"], e["bearing_kind"])
+        if "joint" in e:
+            return T("轴承"), T("运动副 {}，{}，C = {:g} N（只算寿命）").format(e["joint"], T(lab), e["dynamic_load_rating_n"])
+        return T("轴承"), T("{} ↔ {} {}，{}，C = {:g} N，k = {:g}，n = {:g}").format(
+            e["body_i"], e["body_j"], _fmt(e["point_mm"]), T(lab), e["dynamic_load_rating_n"], e["radial_stiffness_n_per_mm"],
+            e.get("radial_exponent", 1.0))
+    if e["type"] == "motor":
+        ratio = T("，减速比 {:g}，效率 {:g}").format(e.get("ratio", 1.0), e.get("efficiency", 1.0)) if e.get("ratio", 1.0) != 1.0 else ""
+        if e["law"] == "dc":
+            return T("电机"), T("运动副 {}，直流：堵转 {:g} N·m，空载 {:g} rpm").format(e["joint"], e["stall_torque_n_m"],
+                                                                         e["no_load_speed_rpm"]) + ratio
+        if e["law"] == "envelope":
+            return T("电机"), T("运动副 {}，伺服：峰值 {:g} N·m，最高 {:g} rpm").format(e["joint"], e["peak_torque_n_m"],
+                                                                         e["max_speed_rpm"]) + ratio
+        return T("电机"), T("运动副 {}，转矩—转速曲线 {} 点").format(e["joint"], len(e["curve_points"])) + ratio
     if e["type"] == "field":
         k = e.get("stiffness_matrix") or [[0] * 6] * 6
         off = sum(1 for r in range(6) for c in range(6) if r != c and k[r][c])
@@ -1339,6 +1776,62 @@ def edit_object(obj) -> bool:
 
     from freecad_addon.fc import mbd_doc as MD
 
+    if obj.ElementType == "cable":                        # 绳索（ADR-0230）：点不改（要换点删掉重加），改刚度、自由长度、阻尼
+        prm = MD._js(obj, "Params", {})
+        pts = []
+        for pt in prm.get("points", []):
+            part = obj.Document.getObject(pt["part"]) if pt.get("part") else None
+            g = MD._global(part, App.Vector(*pt["local"]))
+            pts.append({"name": part.Label if part is not None else T("机架"), "body": "", "point_mm": [g.x, g.y, g.z]})
+        dlg = CableDialog(Gui.getMainWindow(), obj.ElementId, pts, prm)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        obj.Document.openTransaction(T("改绳索"))
+        r = dlg.result_element
+        obj.Params = json.dumps({**{k: v for k, v in r.items() if k not in ("id", "type", "points")}, "points": prm["points"]},
+                                ensure_ascii=False)
+        obj.Document.commitTransaction()
+        obj.recompute()
+        return True
+    if obj.ElementType == "bearing":                      # 轴承（ADR-0230）
+        prm = MD._js(obj, "Params", {})
+        joints, _m = controller_choices()
+        if prm.get("joint") and all(j != prm["joint"] for j, _t in joints):
+            joints = [*joints, (prm["joint"], "revolute")]
+        vals = dict(prm)
+        if "joint" not in prm:
+            c = MD._global(obj.PartI, obj.PointI)
+            a = MD._global_dir(obj.PartI, obj.AxisI)
+            vals |= {"body_i": "ground" if obj.PartI is None else obj.PartI.Label,
+                     "body_j": obj.PartJ.Label if obj.PartJ is not None else "", "point_mm": [c.x, c.y, c.z], "axis": [a.x, a.y, a.z]}
+        dlg = BearingDialog(Gui.getMainWindow(), obj.ElementId, joints, None, (), vals)
+        dlg.house.setEnabled(False)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        obj.Document.openTransaction(T("改轴承"))
+        r = dlg.result_element
+        if "joint" in prm:
+            obj.Params = json.dumps({k: v for k, v in r.items() if k not in ("id", "type")}, ensure_ascii=False)
+        else:
+            obj.AxisI = MD._local_dir(obj.PartI, r["axis"])
+            obj.Params = json.dumps({k: v for k, v in r.items() if k not in MD.BEARING_GEOM}, ensure_ascii=False)
+        obj.Document.commitTransaction()
+        obj.recompute()
+        return True
+    if obj.ElementType in MD.PARAM_ONLY:                 # 电机等（ADR-0230）：没有几何，整条在 Params 里
+        vals = {"id": obj.ElementId, "type": obj.ElementType, **MD._js(obj, "Params", {})}
+        joints, _m = controller_choices()
+        if vals.get("joint") and all(j != vals["joint"] for j, _t in joints):
+            joints = [*joints, (vals["joint"], "revolute")]
+        cls = {"belt": BeltDialog, "chain": ChainDialog}.get(obj.ElementType, MotorDialog)
+        dlg = cls(Gui.getMainWindow(), obj.ElementId, joints, vals)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        obj.Document.openTransaction({"belt": T("改皮带"), "chain": T("改链")}.get(obj.ElementType, T("改电机")))
+        obj.Params = json.dumps({k: v for k, v in dlg.result_element.items() if k not in ("id", "type")}, ensure_ascii=False)
+        obj.Document.commitTransaction()
+        obj.recompute()
+        return True
     pi, pj = MD.points(obj)
     def end(p):
         return {"name": p.Label if p is not None else T("机架"), "body": "", "point_mm": None}

@@ -23,10 +23,14 @@ from assist.i18n import tr as T
 
 GROUP = "问渠动力学"
 STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
-KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque", "rotational_spring_damper", "bushing", "field", "beam", "controller"]
+KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque", "rotational_spring_damper", "bushing", "field", "beam", "controller",
+         "motor", "bearing", "belt", "chain", "cable"]
+# Machinery（ADR-0230，细则-0.7.6 第十四节）：只连运动副、没有几何的力元——整条模型条目（除 id、type）存 Params
+PARAM_ONLY = ("motor", "belt", "chain")
+BEARING_GEOM = ("id", "type", "body_i", "body_j", "point_mm", "axis")
 KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副",
               "torque": "力矩", "rotational_spring_damper": "扭簧", "bushing": "衬套",
-              "field": "场力", "beam": "梁", "controller": "控制器"}
+              "field": "场力", "beam": "梁", "controller": "控制器", "motor": "电机", "bearing": "轴承", "belt": "皮带", "chain": "链", "cable": "绳索"}
 # 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
 # ADR-0195（0.7.6 第六节）：方向一致 orientation——不要轴；ADR-0198（第八节）：恒速副 constant_velocity——两根轴是两根传动轴
 JOINT_TYPES = ["universal", "constant_velocity", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes",
@@ -43,6 +47,11 @@ FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "
           "field": ("PartI", "PointI", "PartJ", "Params"),
           "beam": ("PartI", "PointI", "PartJ", "PointJ", "AxisI", "Params"),
           "controller": ("Params",),
+          "motor": ("Params",),
+          "belt": ("Params",),
+          "chain": ("Params",),
+          "cable": ("Params",),
+          "bearing": ("PartI", "PointI", "PartJ", "AxisI", "Params"),
           "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
           "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction"),
           "joint": ("JointType", "PartI", "PointI", "PartJ", "AxisI", "AxisJ")}
@@ -546,6 +555,22 @@ def add_element(study, e: dict, model: dict):
         o.PointI, o.PointJ = _local(o.PartI, e["point_i_mm"]), _local(o.PartJ, e["point_j_mm"])
         o.AxisI = _local_dir(o.PartI, e["y_axis"])
         o.Params = json.dumps({k: v for k, v in e.items() if k not in BEAM_GEOM})
+    elif e["type"] == "bearing" and "joint" not in e:     # 弹性轴承（ADR-0230）：轴承座 i、轴 j、中心点和轴线（i 坐标），其余存 Params
+        o.PartI, o.PartJ = _part(asm, e["body_i"], model), _part(asm, e["body_j"], model)
+        if o.PartJ is None:
+            raise ValueError(T("轴承的轴不能是机架"))
+        o.PointI = _local(o.PartI, e["point_mm"])
+        o.AxisI = _local_dir(o.PartI, e["axis"])
+        o.Params = json.dumps({k: v for k, v in e.items() if k not in BEARING_GEOM}, ensure_ascii=False)
+    elif e["type"] == "cable":                           # 绳索（ADR-0230）：各点存成所在零件的局部坐标
+        pts = []
+        for pt in e["points"]:
+            part = _part(asm, pt["body"], model)
+            v = _local(part, pt["point_mm"])
+            pts.append({"part": part.Name if part is not None else None, "local": [v.x, v.y, v.z]})
+        o.Params = json.dumps({**{k: v for k, v in e.items() if k not in ("id", "type", "points")}, "points": pts}, ensure_ascii=False)
+    elif e["type"] in PARAM_ONLY or e["type"] == "bearing":     # 电机、装在转动副上的轴承（ADR-0230）：整条存 Params
+        o.Params = json.dumps({k: v for k, v in e.items() if k not in ("id", "type")}, ensure_ascii=False)
     elif e["type"] == "controller":                      # 控制器（细则-0.7.6 第十三节 7，对标 Adams Controls）：控制器 + 执行器存 Params
         o.Params = json.dumps({"controller": e["controller"], "actuators": e["actuators"]}, ensure_ascii=False)
     elif e["type"] == "rotational_spring_damper":      # 扭簧（0.7.6）：构件用模型 id；point_mm 只用来画盘簧
@@ -632,6 +657,9 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
             prm = _js(o, "Params", {})
             out.append({"id": o.ElementId, "type": "controller", "controller": prm["controller"], "actuators": prm["actuators"]})
             continue
+        if o.ElementType in PARAM_ONLY or (o.ElementType == "bearing" and "joint" in _js(o, "Params", {})):
+            out.append({"id": o.ElementId, "type": o.ElementType, **_js(o, "Params", {})})
+            continue
         pi, pj = points(o)
         part_i, part_j = parts(o)
         if o.ElementType == "spring_damper":
@@ -673,6 +701,18 @@ def to_elements(study, model: dict, grounded: set) -> list[dict]:
                 if v.Length > 0 or key.startswith(("stiffness", "rot_stiffness")):
                     b[key] = [v.x, v.y, v.z]
             out.append(b)
+        elif o.ElementType == "cable":
+            prm = _js(o, "Params", {})
+            pts = []
+            for pt in prm.get("points", []):
+                part = o.Document.getObject(pt["part"]) if pt.get("part") else None
+                g = _global(part, App.Vector(*pt["local"]))
+                pts.append({"body": body(part), "point_mm": [g.x, g.y, g.z]})
+            out.append({"id": o.ElementId, "type": "cable", **{k: v for k, v in prm.items() if k != "points"}, "points": pts})
+        elif o.ElementType == "bearing":
+            a = _global_dir(o.PartI, o.AxisI)
+            out.append({"id": o.ElementId, "type": "bearing", "body_i": body(part_i), "body_j": body(part_j), "point_mm": list(pi),
+                        "axis": [a.x, a.y, a.z], **{k: v for k, v in _js(o, "Params", {}).items() if k not in BEARING_GEOM}})
         elif o.ElementType == "field":
             out.append({"id": o.ElementId, "type": "field", "body_i": body(part_i), "body_j": body(part_j), "point_mm": list(pi),
                         **{k: v for k, v in _js(o, "Params", {}).items() if k in FIELD_KEYS}})
@@ -942,8 +982,26 @@ def arrow(p, d, length):
 
 
 def element_shape(obj):
-    if obj.ElementType == "controller":                   # 控制器没有几何（在模型树和力元表里）
+    if obj.ElementType == "controller" or obj.ElementType in PARAM_ONLY:     # 控制器、电机没有几何（在模型树和力元表里）
         return Part.Shape()
+    if obj.ElementType == "cable":                        # 绳索：按经过的点画折线
+        try:
+            pts = []
+            for pt in _js(obj, "Params", {}).get("points", []):
+                part = obj.Document.getObject(pt["part"]) if pt.get("part") else None
+                pts.append(_global(part, App.Vector(*pt["local"])))
+            return Part.Compound([Part.LineSegment(a, b).toShape() for a, b in itertools.pairwise(pts) if (b - a).Length > 1e-9])
+        except Exception:  # noqa: BLE001 — 打开文件时链接还没恢复
+            return Part.Shape()
+    if obj.ElementType == "bearing":                      # 轴承：装在转动副上的没有几何；弹性的画内外两个圈
+        if "joint" in _js(obj, "Params", {}):
+            return Part.Shape()
+        try:
+            c = _global(obj.PartI, obj.PointI)
+            a = _global_dir(obj.PartI, obj.AxisI)
+            return Part.Compound([Part.Circle(c, a, r).toShape() for r in (8.0, 12.0)])
+        except Exception:  # noqa: BLE001 — 打开文件时链接还没恢复
+            return Part.Shape()
     try:
         pi, pj = points(obj)
     except Exception:  # noqa: BLE001 — 打开文件时链接还没恢复
