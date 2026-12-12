@@ -1458,6 +1458,61 @@ class BearingDialog(_Form):
         return e
 
 
+class BeltDialog(_Form):
+    """皮带（ADR-0230，细则-0.7.6 第十四节 2，对标 Adams Machinery 带传动）：两个带轮各装在一个转动副上（同一个支承、轴平行），
+    紧边、松边只受拉（初拉力 F0、每段刚度），有效拉力差到欧拉公式极限 2F0(e^{μθ}−1)/(e^{μθ}+1) 就打滑；可选交叉带"""
+
+    def __init__(self, parent, eid, joints, values=None):
+        super().__init__(parent, "加皮带" if values is None else "改皮带")
+        self.eid = eid
+        v = values or {}
+        self.ji = self.row("主动轮的转动副", QtWidgets.QComboBox())
+        self.jj = self.row("从动轮的转动副", QtWidgets.QComboBox())
+        rev = [jid for jid, jt in joints if jt == "revolute"]
+        for w in (self.ji, self.jj):
+            for jid in rev:
+                w.addItem(jid, jid)
+        if len(rev) > 1:
+            self.jj.setCurrentIndex(1)
+        for w, key in ((self.ji, "joint_i"), (self.jj, "joint_j")):
+            if v.get(key):
+                w.setCurrentIndex(max(0, w.findData(v[key])))
+        self.ri = self.row("主动轮半径 mm", QtWidgets.QLineEdit(f"{v.get('radius_i_mm', 50):.6g}"))
+        self.rj = self.row("从动轮半径 mm", QtWidgets.QLineEdit(f"{v.get('radius_j_mm', 50):.6g}"))
+        self.k = self.row("每段带刚度 N/mm", QtWidgets.QLineEdit(f"{v.get('span_stiffness_n_per_mm', 500):.6g}"))
+        self.f0 = self.row("初拉力 F0（N）", QtWidgets.QLineEdit(f"{v.get('preload_n', 200):.6g}"))
+        self.mu = self.row("摩擦系数 μ（V 带填当量值）", QtWidgets.QLineEdit(f"{v.get('friction_coefficient', 0.3):.6g}"))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.1):.6g}"))
+        self.crossed = QtWidgets.QCheckBox(T("交叉带（两轮反向转）"))
+        self.crossed.setChecked(bool(v.get("crossed")))
+        self.form.addRow("", self.crossed)
+        hint = QtWidgets.QLabel(T("集中参数带传动：轮缘相对位移拉长紧边、放松松边（都只受拉），有效拉力差超过欧拉公式的打滑极限就打滑；"
+                                  "两轴互相拉近的力算进轴承反力。装配体里已有 FreeCAD 皮带关节的两个轮不要再加皮带（会重复）。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+
+    def build(self):
+        ji, jj = self.ji.currentData(), self.jj.currentData()
+        if not ji or not jj:
+            raise ValueError("装配体里要有两个转动副（两个带轮）")
+        if ji == jj:
+            raise ValueError("主动轮、从动轮要是两个不同的转动副")
+        ri, rj, k = _num(self.ri, "主动轮半径"), _num(self.rj, "从动轮半径"), _num(self.k, "带刚度")
+        f0, mu, cd = _num(self.f0, "初拉力"), _num(self.mu, "摩擦系数"), _num(self.cd, "阻尼", 0.0)
+        if min(ri, rj, k, mu) <= 0:
+            raise ValueError("半径、刚度、摩擦系数要大于 0")
+        if f0 < 0:
+            raise ValueError("初拉力不能小于 0")
+        e = {"id": self.eid, "type": "belt", "joint_i": ji, "joint_j": jj, "radius_i_mm": ri, "radius_j_mm": rj,
+             "span_stiffness_n_per_mm": k, "preload_n": f0, "friction_coefficient": mu}
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        if self.crossed.isChecked():
+            e["crossed"] = True
+        return e
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:
@@ -1510,6 +1565,10 @@ def describe(e) -> tuple[str, str]:
             return T("控制器"), T("状态空间：{} 个状态，输入 {} → 运动副 {}").format(
                 len(c.get("A") or []), "、".join(x.get("measure", "?") for x in c["inputs"]), outs)
         return T("控制器"), T("FMU {}，采样 {:g} s → 运动副 {}").format(c["path"], c["sample_time_s"], outs)
+    if e["type"] == "belt":
+        return T("皮带"), T("{} → {}，半径 {:g} / {:g} mm，k {:g} N/mm，F0 {:g} N，μ {:g}").format(
+            e["joint_i"], e["joint_j"], e["radius_i_mm"], e["radius_j_mm"], e["span_stiffness_n_per_mm"], e["preload_n"],
+            e["friction_coefficient"]) + (T("，交叉") if e.get("crossed") else "")
     if e["type"] == "bearing":
         lab = dict(BearingDialog.KINDS_B).get(e["bearing_kind"], e["bearing_kind"])
         if "joint" in e:
@@ -1632,10 +1691,10 @@ def edit_object(obj) -> bool:
         joints, _m = controller_choices()
         if vals.get("joint") and all(j != vals["joint"] for j, _t in joints):
             joints = [*joints, (vals["joint"], "revolute")]
-        dlg = MotorDialog(Gui.getMainWindow(), obj.ElementId, joints, vals)
+        dlg = (BeltDialog if obj.ElementType == "belt" else MotorDialog)(Gui.getMainWindow(), obj.ElementId, joints, vals)
         if not dlg.exec() or not dlg.result_element:
             return True
-        obj.Document.openTransaction(T("改电机"))
+        obj.Document.openTransaction(T("改皮带") if obj.ElementType == "belt" else T("改电机"))
         obj.Params = json.dumps({k: v for k, v in dlg.result_element.items() if k not in ("id", "type")}, ensure_ascii=False)
         obj.Document.commitTransaction()
         obj.recompute()

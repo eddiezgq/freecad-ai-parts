@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-KINDS = ("motor", "bearing")
+KINDS = ("motor", "bearing", "belt")
 RPM = 2 * math.pi / 60
 ENVELOPE_RAMP = 0.02            # envelope / curve：最高转速前 2 % 内转矩线性降到零，免得在最高转速处来回跳（数值上）
 
@@ -181,6 +181,106 @@ def bearing_life(b, t, Fr, Fa, w):
     return out | {"status": "ok", "equivalent_load_n": Pm, "mean_speed_rpm": n_m, "l10_rev": L10, "l10_h": L10 / (60 * n_m)}
 
 
+# ------------------------------------------------------------------ 皮带
+def _two_pulleys(f, sysm, what):
+    """两个转动副：同一支承构件、轴线平行、不同的运动构件。返回 (j1, j2, 轴向符号, 中心距 m, 中心线单位向量 i→j 地面系)"""
+    fid = f["id"]
+    for k in ("joint_i", "joint_j"):
+        if f[k] not in sysm.joints or sysm.joints[f[k]]["type"] != "revolute":
+            raise MachineryError(f"{what} {fid}：{f[k]} 要是转动副")
+    j1, j2 = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
+    if j1["i"] != j2["i"]:
+        raise MachineryError(f"{what} {fid}：两个转动副要装在同一个支承构件上（body_i 相同）")
+    if j1["j"] < 0 or j2["j"] < 0 or j1["j"] == j2["j"]:
+        raise MachineryError(f"{what} {fid}：两个轮要是不同的运动构件（body_j）")
+    s = float(j1["h"] @ j2["h"])
+    if abs(abs(s) - 1) > 1e-6:
+        raise MachineryError(f"{what} {fid}：两轴要平行")
+    d = j2["P"] - j1["P"]
+    d = d - (d @ j1["h"]) * j1["h"]
+    a = float(np.linalg.norm(d))
+    if a < 1e-9:
+        raise MachineryError(f"{what} {fid}：两轴重合")
+    return j1, j2, math.copysign(1.0, s), a
+
+
+def _belt(f, sysm):
+    fid = f["id"]
+    j1, j2, sax, a = _two_pulleys(f, sysm, "皮带")
+    r1, r2 = float(f["radius_i_mm"]) / 1000, float(f["radius_j_mm"]) / 1000
+    crossed = bool(f.get("crossed", False))
+    if crossed:
+        if a <= r1 + r2:
+            raise MachineryError(f"皮带 {fid}：交叉带的中心距 {a * 1000:.4g} mm 要大于两轮半径之和")
+        theta, beta = math.pi + 2 * math.asin((r1 + r2) / a), math.asin((r1 + r2) / a)
+    else:
+        if a <= abs(r1 - r2):
+            raise MachineryError(f"皮带 {fid}：中心距 {a * 1000:.4g} mm 要大于两轮半径之差")
+        theta, beta = math.pi - 2 * math.asin(abs(r1 - r2) / a), math.asin(abs(r1 - r2) / a)
+    mu, F0 = float(f["friction_coefficient"]), float(f["preload_n"])
+    e = math.exp(mu * theta)
+    return {"id": fid, "joint_i": f["joint_i"], "joint_j": f["joint_j"], "i": j1["j"], "j": j2["j"], "r1": r1, "r2": r2,
+            "sgn": (-1.0 if crossed else 1.0) * sax, "sax": sax, "k": float(f["span_stiffness_n_per_mm"]) * 1000,
+            "c": float(f.get("damping_n_s_per_mm", 0.0)) * 1000, "F0": F0, "wrap_rad": theta, "beta": beta,
+            "fmax": 2 * F0 * (e - 1) / (e + 1), "unwrap": (f["joint_i"], f["joint_j"]), "ref": [0.0, 0.0]}
+
+
+def _unwrapped(sysm, q, qd, jid, f, k):
+    """转动副转角取离参考最近的一支（可多圈）。参考只在积分器接受的状态上更新（accept；积分每段转角不超过 0.5 rad），
+    试探步再远也不改参考；返回 (角, 角速度)"""
+    ang, w, _x, _v = sysm.joint_kin(q, qd, sysm.joints[jid])
+    ref = f["ref"][k]
+    return ref + math.remainder(ang - ref, 2 * math.pi), w
+
+
+def accept(sysm, q, qd=None):
+    """积分器接受了状态 q：把皮带、链的多圈转角参考挪到这里（每次离上一次接受的状态转角小于 π）"""
+    for _kind, f in getattr(sysm, "forces", ()):
+        if "unwrap" in f:
+            for k, jid in enumerate(f["unwrap"]):
+                ang = sysm.joint_kin(q, np.zeros_like(q) if qd is None else qd, sysm.joints[jid])[0]
+                f["ref"][k] += math.remainder(ang - f["ref"][k], 2 * math.pi)
+
+
+def belt_state(sysm, q, qd, f):
+    t1, w1 = _unwrapped(sysm, q, qd, f["joint_i"], f, 0)
+    t2, w2 = _unwrapped(sysm, q, qd, f["joint_j"], f, 1)
+    dl = f["r1"] * t1 - f["sgn"] * f["r2"] * t2
+    dd = f["r1"] * w1 - f["sgn"] * f["r2"] * w2
+    stretch = f["k"] * dl + f["c"] * dd
+    ta, tb = max(0.0, f["F0"] + stretch), max(0.0, f["F0"] - stretch)
+    fd = ta - tb
+    slip = abs(fd) > f["fmax"]
+    if slip:                                              # 欧拉公式打滑：有效拉力差封顶；带长不变，两段拉力之和回到 2F0
+        fd = math.copysign(f["fmax"], fd)                 # （不记打滑量：否则累计的打滑位移会把两段拉力之和越拉越大）
+        ta, tb = f["F0"] + 0.5 * fd, f["F0"] - 0.5 * fd
+    return {"tight_n": max(ta, tb), "slack_n": min(ta, tb), "effective_n": fd, "slip": bool(slip), "_ta": ta, "_tb": tb}
+
+
+def _belt_wrenches(sysm, q, qd, f, F, N):
+    st = belt_state(sysm, q, qd, f)
+    fd = st["effective_n"]
+    for jid, gen in ((f["joint_i"], -fd * f["r1"]), (f["joint_j"], fd * f["sgn"] * f["r2"])):
+        jt = sysm.joints[jid]
+        h = sysm.joint_frame(q, jt)[2]
+        if jt["j"] >= 0:
+            N[jt["j"]] += gen * h
+        if jt["i"] >= 0:
+            N[jt["i"]] -= gen * h
+    hub = (st["_ta"] + st["_tb"]) * math.cos(f["beta"])  # 两轴互相拉近（沿中心线）
+    if hub:
+        Pa = sysm._pv(q, qd, sysm.joints[f["joint_i"]]["j"], sysm.joints[f["joint_i"]]["sj"])[0]
+        Pb = sysm._pv(q, qd, sysm.joints[f["joint_j"]]["j"], sysm.joints[f["joint_j"]]["sj"])[0]
+        h = sysm.joint_frame(q, sysm.joints[f["joint_i"]])[2]
+        d = Pb - Pa
+        d = d - (d @ h) * h
+        u = d / np.linalg.norm(d)
+        for b, P, sign in ((f["i"], Pa, 1.0), (f["j"], Pb, -1.0)):
+            Fw = sign * hub * u
+            F[b] += Fw
+            N[b] += np.cross(P - sysm.rp(q, b)[0], Fw)
+
+
 # ------------------------------------------------------------------ 公共入口
 def build(f, sysm, body=None, local=None):
     """模型 forces[] 里的一条 → (kind, 求解器字典)；body、local 是 model.py 里查构件、换局部坐标的函数"""
@@ -188,10 +288,15 @@ def build(f, sysm, body=None, local=None):
         return "motor", _motor(f, sysm)
     if f["type"] == "bearing":
         return "bearing", _bearing(f, sysm, body, local)
+    if f["type"] == "belt":
+        return "belt", _belt(f, sysm)
     raise MachineryError(f"不认识的 Machinery 力元 {f['type']}")
 
 
 def wrenches(sysm, q, qd, kind, f, F, N):
+    if kind == "belt":
+        _belt_wrenches(sysm, q, qd, f, F, N)
+        return
     if kind == "bearing":
         if f["mode"] != "elastic":
             return
@@ -217,6 +322,8 @@ def wrenches(sysm, q, qd, kind, f, F, N):
 
 
 def state(sysm, q, qd, kind, f, act=None, react=None):
+    if kind == "belt":
+        return {k: v for k, v in belt_state(sysm, q, qd, f).items() if not k.startswith("_")}
     if kind == "bearing":
         if f["mode"] == "joint":
             jt = sysm.joints[f["joint"]]
@@ -254,11 +361,27 @@ def series(sysm, rec) -> dict:
     react = getattr(rec, "react", None) or []
     out = {}
     for kind, f in items:
-        rows = [state(sysm, q, qd, kind, f, ctrl[k] if k < len(ctrl) else None, react[k] if k < len(react) else None)
-                for k, (q, qd) in enumerate(zip(rec.q, rec.qd, strict=True))]
+        rows = []
+        saved = list(f["ref"]) if "unwrap" in f else None  # 边算边画时积分还在跑：参考用完要还回去
+        if "unwrap" in f:                                 # 多圈转角从头跟：按上一点的转角加转速 × 时间预估，取离预估最近的一支
+            f["ref"] = [0.0] * len(f["ref"])
+            prev = None
+        for k, (q, qd) in enumerate(zip(rec.q, rec.qd, strict=True)):
+            if "unwrap" in f:
+                ws = [sysm.joint_kin(q, qd, sysm.joints[jid])[1] for jid in f["unwrap"]]
+                if prev is not None:
+                    dt = rec.t[k] - rec.t[k - 1]
+                    f["ref"] = [r + 0.5 * (w0 + w1) * dt for r, w0, w1 in zip(prev[0], prev[1], ws, strict=True)]
+                accept(sysm, q, qd)
+                prev = (list(f["ref"]), ws)
+            rows.append(state(sysm, q, qd, kind, f, ctrl[k] if k < len(ctrl) else None, react[k] if k < len(react) else None))
+        if saved is not None:
+            f["ref"] = saved
         d = {"type": kind}
         for key in rows[0] if rows else []:
             d[key] = [r[key] for r in rows]
+        if kind == "belt":
+            d |= {"wrap_angle_deg": math.degrees(f["wrap_rad"]), "slip_limit_n": f["fmax"]}
         if kind == "bearing" and rows:
             d["mode"] = f["mode"]
             d["life"] = bearing_life(f, rec.t[:len(rows)], d["radial_n"], d["axial_n"], [x * RPM for x in d["speed_rpm"]])
@@ -277,6 +400,10 @@ def notes(data) -> list[str]:
                     mid, life["l10_rev"], life["l10_h"], life["equivalent_load_n"], life["mean_speed_rpm"], life["C_n"]))
             elif life:
                 out.append("轴承 {}：寿命不判——{}".format(mid, life.get("reason", "")))
+        elif mc.get("type") == "belt" and any(mc.get("slip") or []):
+            k = next(i for i, v in enumerate(mc["slip"]) if v)
+            out.append(f"皮带 {mid}：有效拉力差到了打滑极限 {mc['slip_limit_n']:.4g} N（欧拉公式，小轮包角 {mc['wrap_angle_deg']:.4g}°），"
+                       f"从第 {k + 1} 个输出点起打滑；打滑不记状态，打滑后再卸载的那一段只作参考")
         elif mc.get("type") == "motor" and any(mc.get("saturated") or []):
             k = next(i for i, v in enumerate(mc["saturated"]) if v)
             out.append(f"电机 {mid}：控制器命令超过电机特性，按特性削顶（第一次在第 {k + 1} 个输出点）")

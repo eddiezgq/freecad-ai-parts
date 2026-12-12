@@ -666,6 +666,26 @@
     "en": "Ball bearing Hertz radial deflection"
    },
    "source": "赫兹接触 F = k·δ^1.5 / Hertz contact F = k·δ^1.5"
+  },
+  {
+   "id": "MB-65",
+   "test": "tests/test_mbd_belt.py::test_static_tension_difference_and_rotation",
+   "category": "forces",
+   "title": {
+    "zh": "皮带静载从动轮转角",
+    "en": "Belt static driven-pulley rotation"
+   },
+   "source": "两段带串联刚度 T/(2k·r²) / two belt spans in series, T/(2k·r²)"
+  },
+  {
+   "id": "MB-66",
+   "test": "tests/test_mbd_belt.py::test_slip_above_euler_limit",
+   "category": "forces",
+   "title": {
+    "zh": "皮带超过欧拉打滑极限后的角加速度",
+    "en": "Belt angular acceleration beyond the Euler slip limit"
+   },
+   "source": "欧拉公式 F1/F2 = e^{μθ} / Euler (capstan) equation F1/F2 = e^{μθ}"
   }
  ]
 }
