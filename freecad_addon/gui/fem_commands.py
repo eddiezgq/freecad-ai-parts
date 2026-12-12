@@ -99,13 +99,35 @@ class RunProgress:
         self.timer = QtCore.QTimer(self.dlg)
         self.timer.timeout.connect(self.refresh)
         solve.set_progress(self.on_progress)
+        from analysis.fea import scale
+
+        self.scale = scale
+        self.ask, self.answer, self.answered = None, False, threading.Event()
+        scale.set_confirm(self.on_confirm)
         self.dlg.show()
         self.timer.start(500)
+
+    def on_confirm(self, pl, what) -> bool:        # 计算线程里调：交给界面线程问，等人回答（细则-F3 第二节第 2 条）
+        self.answered.clear()
+        self.ask = (pl, what)
+        while not self.answered.wait(0.2):
+            if self.solve.CANCEL.is_set():
+                return False
+        return self.answer
 
     def on_progress(self, text: str, seconds) -> None:      # 计算线程里调：只存下来，界面线程的计时器去显示
         self.text, self.sec = text, seconds
 
     def refresh(self) -> None:
+        if self.ask:
+            from PySide import QtWidgets
+
+            pl, what = self.ask
+            self.ask = None
+            text = self.scale.describe(pl, what, T) + T("。算吗？")
+            r = QtWidgets.QMessageBox.question(self.dlg, T("算前估计"), text)
+            self.answer = r == QtWidgets.QMessageBox.Yes
+            self.answered.set()
         part = T(f"，这次求解已用 {self.sec:.0f} 秒") if self.sec is not None else ""
         self.label.setText(T(self.text) + part + T(f"（共已用 {time.monotonic() - self.t0:.0f} 秒）"))
 
@@ -117,6 +139,8 @@ class RunProgress:
     def close(self) -> None:
         self.timer.stop()
         self.solve.set_progress(None)
+        self.scale.set_confirm(None)
+        self.answered.set()
         self.dlg.close()
 
 

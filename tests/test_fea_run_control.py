@@ -87,3 +87,16 @@ def test_no_element_cap_in_solver_free_edition_keeps_200k(monkeypatch):
     monkeypatch.setattr(fea_edition, "pro_allowed", lambda: False)
     assert fea_edition.element_cap() == 200000
     assert os.environ["FAP_EDITION"] == "fea"
+
+
+def test_crash_codes():
+    """Windows 安装包 CalculiX 2.22 大模型直接法崩溃退出码 0xC0000005（12-12 标定）；正常报错（*ERROR）不算崩溃"""
+    import subprocess
+
+    def r(rc, out=""):
+        return subprocess.CompletedProcess(["ccx"], rc, stdout=out, stderr="")
+
+    assert S._crashed(r(3221225477))
+    assert S._crashed(r(-9))
+    assert not S._crashed(r(201, "*ERROR in linstatic: the PASTIX library is not linked"))
+    assert not S._crashed(r(0))

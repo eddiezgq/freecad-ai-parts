@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -97,6 +98,7 @@ def _ccx(ccx, tmp, limit):
     out_path = os.path.join(tmp, "ccx.out")
     t0 = time.monotonic()
     last = t0
+    peak = 0.0
     with open(out_path, "w", encoding="utf-8", errors="replace") as out:
         p = subprocess.Popen([ccx, "-i", "job"], cwd=tmp, stdout=out, stderr=subprocess.STDOUT, env=ccx_env())
         while True:
@@ -105,6 +107,7 @@ def _ccx(ccx, tmp, limit):
                 break
             except subprocess.TimeoutExpired:
                 pass
+            peak = max(peak, _peak_mb(p) or 0.0)
             now = time.monotonic()
             if CANCEL.is_set():
                 p.kill()
@@ -119,7 +122,45 @@ def _ccx(ccx, tmp, limit):
                 progress(getattr(_stage, "text", None) or "求解", now - t0)
     with open(out_path, encoding="utf-8", errors="replace") as f:
         text = f.read()
-    return subprocess.CompletedProcess([ccx, "-i", "job"], rc, stdout=text, stderr="")
+    r = subprocess.CompletedProcess([ccx, "-i", "job"], rc, stdout=text, stderr="")
+    r.seconds = time.monotonic() - t0          # 求解耗时与内存峰值（试算外推用，细则-F3 第二节第 3 条）
+    r.peak_mb = peak or None
+    return r
+
+
+def _peak_mb(p) -> float | None:
+    """求解器进程到现在的内存峰值（MB），操作系统记的：Linux 读 /proc/<pid>/status 的 VmHWM；Windows 取 PeakWorkingSetSize
+    （有 psutil 用它，没有用 ctypes 调 K32GetProcessMemoryInfo）。量不到返回 None"""
+    try:
+        if os.name == "posix" and os.path.exists(f"/proc/{p.pid}/status"):
+            with open(f"/proc/{p.pid}/status") as f:
+                for line in f:
+                    if line.startswith("VmHWM:"):
+                        return int(line.split()[1]) / 1024
+            return None
+        if os.name == "nt":
+            try:
+                import psutil
+
+                return psutil.Process(p.pid).memory_info().peak_wset / 2 ** 20
+            except ImportError:
+                import ctypes
+                from ctypes import wintypes
+
+                class PMC(ctypes.Structure):
+                    _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                                ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                                ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+
+                c = PMC()
+                c.cb = ctypes.sizeof(PMC)
+                if ctypes.windll.kernel32.K32GetProcessMemoryInfo(wintypes.HANDLE(int(p._handle)), ctypes.byref(c), c.cb):
+                    return c.PeakWorkingSetSize / 2 ** 20
+    except Exception:  # noqa: BLE001, S110 — 进程刚退出等：量不到就不报
+        pass
+    return None
 
 
 # 二阶四面体边中点顺序：gmsh（类型 11）01,12,20,03,23,13；CalculiX C3D10 01,12,20,03,13,23 —— 最后两个对调
@@ -606,6 +647,70 @@ MEM_DIRECT_SHARE = 0.9               # 直接法估计值（标定时偏高约 5
 MEM_SHARE = 0.7                      # 放不下直接法时，迭代法估计值不超过七成才用
 
 
+class _Held:
+    """拿着锁，可中途先放（gmsh 锁只管划网格那一段）；出 with 时没放的再放"""
+
+    def __init__(self, lock):
+        self.lock, self.on = lock, False
+
+    def __enter__(self):
+        self.lock.acquire()
+        self.on = True
+        return self
+
+    def release(self):
+        if self.on:
+            self.on = False
+            self.lock.release()
+
+    def __exit__(self, *exc):
+        self.release()
+        return False
+
+
+def interactive_flag() -> bool:
+    return bool(getattr(_interactive, "on", False))
+
+
+def run_in_thread_like_me(fn):
+    """把当前线程的“界面里算（不设时限）”标记带到工作线程（并排算第 2、3 层用）"""
+    on = interactive_flag()
+
+    def wrapped(*a, **k):
+        _interactive.on = on
+        try:
+            return fn(*a, **k)
+        finally:
+            _interactive.on = False
+            stage(None)
+    return wrapped
+
+
+def _crashed(r) -> bool:
+    """求解器不是正常报错、而是被杀或崩溃：POSIX 是负的信号号；Windows 是 0xC0000000 起的异常码（如 0xC0000005 访问冲突）"""
+    rc = r.returncode
+    return rc < 0 or (rc >= 0xC0000000 and "*ERROR" not in (r.stdout or ""))
+
+
+def _set_solver(inp_path: str, solver: str) -> None:
+    """把 job.inp 里 *STATIC 那一行的求解器换掉"""
+    with open(inp_path, encoding="utf-8") as f:
+        text = f.read()
+    text = re.sub(r"^\*STATIC[^\n]*", f"*STATIC, SOLVER={solver}", text, count=1, flags=re.MULTILINE | re.IGNORECASE)
+    with open(inp_path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def _probe_runs(ccx, tmp, solvers, setup) -> dict:
+    out = {}
+    for sv in solvers:
+        _set_solver(os.path.join(tmp, "job.inp"), sv)
+        r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
+        ok = r.returncode == 0 and "*ERROR" not in r.stdout
+        out[sv] = {"seconds": round(r.seconds, 3), "peak_mb": round(r.peak_mb, 1) if r.peak_mb else None, "ok": ok}
+    return out
+
+
 def estimate_mb(solver: str, n_nodes: int) -> float:
     x = n_nodes / 1e4
     if solver == "SPOOLES":
@@ -725,8 +830,15 @@ def _prep_body(gmsh, body, setup, tmp):
     fine = [f for l in loads if l["type"] not in skip for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
     if setup.get("rigid_check"):
         fine = []
-    ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=setup.get("refine"),
-                            balls=setup.get("refine_balls"), size_div=10 if setup.get("rigid_check") and not setup.get("rigid_check_fine") else 30)
+    div = 10 if setup.get("rigid_check") and not setup.get("rigid_check_fine") else 30
+    refine, balls = setup.get("refine"), setup.get("refine_balls")
+    sc = float(setup.get("probe_scale") or 1.0)       # 试算网格（细则-F3 第二节第 3 条）：各处尺寸都放大 sc 倍
+    if sc != 1.0:
+        size = size * sc if size else None
+        div = div / sc
+        refine = dict(refine, size_mm=refine["size_mm"] * sc) if refine else None
+        balls = [dict(b, size_mm=b["size_mm"] * sc) for b in balls] if balls else balls
+    ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div)
     h = float(gmsh.option.getNumber("Mesh.MeshSizeMax"))
     qual = quality(gmsh)
     P = {int(t): p for t, p in zip(ntags, xyz)}
@@ -1476,7 +1588,7 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     if not any(l["type"] not in (*SUPPORTS, "mass") for l in allloads) and not moved and not bolts_in and not pressed \
             and (not frequency or prestress):
         raise ValueError("还没有加载荷")
-    with _LOCK, tempfile.TemporaryDirectory(dir=workdir) as tmp:
+    with tempfile.TemporaryDirectory(dir=workdir) as tmp, _Held(_LOCK) as held:
         gmsh = _gmsh()
         Bs, off = [], 0
         for k, body in enumerate(bodies):
@@ -1546,15 +1658,41 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
         if frequency and (any(B["delta_t"] for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
         linear_static = not (frequency or buckle or contact or nonlin or bolts)
+        if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
+            return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
         solver, solver_note = pick_solver(n_nodes, linear_static)
+        if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
+            solver, solver_note = setup["solver"], setup.get("solver_note") or ""
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver)
         _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress))
+        held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
+        if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
+            return {"nodes": n_nodes, "elements": n_el, "runs": _probe_runs(ccx, tmp, setup["probe"], setup)}
         r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
+        if solver.startswith("ITERATIVE") and "no convergence" in r.stdout:
+            # 迭代法没收敛（CalculiX 报“*ERROR in PCG: no convergence”）：放得下就改直接法重算，并照实写进说明
+            avail = available_mb()
+            if avail is not None and estimate_mb("SPOOLES", n_nodes) > MEM_DIRECT_SHARE * avail:
+                raise RuntimeError(f"迭代法（{solver}）没有收敛，直接法估计要 {estimate_mb('SPOOLES', n_nodes):.0f} MB、"
+                                   f"本机可用 {avail:.0f} MB 放不下：请把网格尺寸调大，或检查约束是否足够、材料刚度是否相差太大")
+            _set_solver(os.path.join(tmp, "job.inp"), "SPOOLES")
+            solver_note = (solver_note + "；" if solver_note else "") + f"迭代法（{solver}）没有收敛，改用直接法 SPOOLES 重算"
+            solver = "SPOOLES"
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
+        if solver == "SPOOLES" and linear_static and _crashed(r) \
+                and estimate_mb(ITERATIVE, n_nodes) <= MEM_SHARE * (available_mb() or float("inf")):
+            # 12-12 标定：Windows 安装包的 CalculiX 2.22 在约 39 万节点、9.5 GB 时直接法崩溃（退出码 0xC0000005，不出错误信息）。
+            # 线性静力改用迭代法重算，并照实写进说明
+            _set_solver(os.path.join(tmp, "job.inp"), "ITERATIVE CHOLESKY")
+            solver_note = (solver_note + "；" if solver_note else "") + (
+                f"直接法求解器异常退出（退出码 {r.returncode}，多半是内存不够），改用迭代法 ITERATIVE CHOLESKY 重算")
+            solver = "ITERATIVE CHOLESKY"
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
         frd = os.path.join(tmp, "job.frd")
         dat = os.path.join(tmp, "job.dat")
-        if r.returncode < 0:
-            raise TooBig("计算被系统中止（多半是内存不够）：请把网格尺寸调大")
+        if r.returncode < 0 or _crashed(r):
+            raise TooBig(f"计算被系统中止（退出码 {r.returncode}，多半是内存不够）：请把网格尺寸调大")
         history = _read_dat_totals(dat, {n for n, _ in sup_sets}) if nonlin else []
         partial = False
         if nonlin and (r.returncode != 0 or "*ERROR" in r.stdout) and history and os.path.exists(frd):

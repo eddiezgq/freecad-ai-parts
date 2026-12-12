@@ -1,0 +1,90 @@
+"""细则-F3 第二节第 3–5 条：试算外推选求解器、算前确认、第 2/3 层与附带屈曲同时算（结果与顺序算逐位相同）"""
+
+from __future__ import annotations
+
+import pytest
+
+from analysis.fea import scale
+from analysis.fea import solve as S
+from tests.test_fea_bench import _need_fea, _write
+
+
+def _pl(sp, it, linear=True, n_probe=20000):
+    runs = {"SPOOLES": {"seconds": sp[0], "peak_mb": sp[1], "ok": True}}
+    if it:
+        runs[scale.ITER] = {"seconds": it[0], "peak_mb": it[1], "ok": True}
+    return {"linear_static": linear, "nonlinear": not linear, "probe": {"nodes": n_probe, "runs": runs}}
+
+
+def test_extrapolation_matches_calibration():
+    """标定（Windows，RJ-201）：5 万节点那次外推 29.3 万节点，耗时、内存都在 ±30 % 内"""
+    e = scale.extrapolate({"seconds": 18.2, "peak_mb": 821}, 49723, 293209, "SPOOLES")
+    assert e["seconds"] == pytest.approx(576.9, rel=0.3) and e["mb"] == pytest.approx(7772, rel=0.3)
+    e = scale.extrapolate({"seconds": 16.3, "peak_mb": 156}, 49723, 293209, scale.ITER)
+    assert e["seconds"] == pytest.approx(180.7, rel=0.3) and e["mb"] == pytest.approx(994, rel=0.3)
+
+
+def test_choose_by_part(monkeypatch):
+    monkeypatch.setattr(S, "available_mb", lambda: 14000.0)
+    hollow = scale.choose(_pl((4.4, 277), (5.6, 93)), 120000)        # 空心轴：迭代法外推快一半以上 → 用它
+    assert hollow["solver"] == scale.ITER and "试算外推" in hollow["note"]
+    plate = scale.choose(_pl((0.8, 50), (14.0, 40)), 120000)         # 薄板：迭代法慢得多 → 直接法
+    assert plate["solver"] == "SPOOLES" and plate["note"] == ""
+    big = scale.choose(_pl((4.4, 2000), (40.0, 93)), 120000)         # 直接法放不下、迭代法放得下 → 迭代法（即使慢）
+    assert big["solver"] == scale.ITER and "放不下" in big["note"]
+    nonlin = scale.choose(_pl((4.4, 277), None, linear=False), 120000)
+    assert nonlin["solver"] == "SPOOLES"
+    assert "增量" in scale.describe({**nonlin, "nodes": 120000}, "静力")
+
+
+def test_confirm_only_when_long_and_someone_is_there():
+    pl = {"seconds": 300.0, "mb": 2048, "nodes": 100000}
+    scale.set_confirm(None)
+    scale.confirm(pl, "静力")                                      # 没人在旁边（AI、批量）：不问
+    asked = []
+    scale.set_confirm(lambda p, w: asked.append(w) or False)
+    try:
+        scale.confirm({**pl, "seconds": 30.0}, "静力")              # 1 分钟以内不问
+        assert asked == []
+        with pytest.raises(scale.Declined, match="选了不算"):
+            scale.confirm(pl, "静力")
+        assert asked == ["静力"]
+    finally:
+        scale.set_confirm(None)
+    assert "约 5 分钟" in scale.describe(pl, "静力") and "2.0 GB" in scale.describe(pl, "静力")
+
+
+def _column_study(tmp_path):
+    """细长受压柱：有明显压应力 → 附带屈曲；收敛核查 3 层"""
+    from analysis.fea.geometry import faces
+
+    step = _write(tmp_path / "col.step", lambda o: o.addBox(0, 0, 0, 12, 12, 160))
+    fs = faces(step)[0]
+    z0 = next(f["id"] for f in fs if abs(f["center"][2]) < 1e-6)
+    z1 = next(f["id"] for f in fs if abs(f["center"][2] - 160) < 1e-6)
+    return {"format": "fea-study/1", "name": "col", "bodies": [{"id": "b", "step_path": step, "material": "45-QT"}],
+            "supports": [{"type": "fixed", "body": "b", "faces": [z0]}],
+            "loads": [{"type": "force", "body": "b", "faces": [z1], "vector_n": [0, 0, -2000]}],
+            "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 4}}
+
+
+def test_parallel_levels_and_buckling_bitwise_same_as_sequential(tmp_path, monkeypatch):
+    _need_fea()
+    import os
+
+    from analysis.fea import run_study
+
+    study = _column_study(tmp_path)
+    out = {}
+    for cpus in (1, 4):                                  # 1 核：顺序算；4 核：第 2/3 层与屈曲同时算
+        monkeypatch.setattr(os, "cpu_count", lambda c=cpus: c)
+        r = run_study(study)
+        assert r["status"] == "ok", r["messages"]
+        out[cpus] = r["data"]
+    a, b = out[1]["steps"][0], out[4]["steps"][0]
+    for k in ("u_max_mm", "vm_max_mpa", "elements"):
+        assert a[k] == b[k], k
+    ia = {i["name"]: (i["verdict"], i["text"]) for i in a["trust"]["items"]}
+    ib = {i["name"]: (i["verdict"], i["text"]) for i in b["trust"]["items"]}
+    assert ia == ib and "屈曲" in ia
+    assert a["trust"]["levels"] == b["trust"]["levels"]
