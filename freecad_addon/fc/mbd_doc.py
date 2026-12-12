@@ -24,13 +24,13 @@ from assist.i18n import tr as T
 GROUP = "问渠动力学"
 STUDY, ELEMENT = "WqMbdStudy", "WqMbdElement"
 KINDS = ["spring_damper", "force", "point_distance", "contact", "joint", "torque", "rotational_spring_damper", "bushing", "field", "beam", "controller",
-         "motor", "bearing", "belt"]
+         "motor", "bearing", "belt", "chain"]
 # Machinery（ADR-0230，细则-0.7.6 第十四节）：只连运动副、没有几何的力元——整条模型条目（除 id、type）存 Params
-PARAM_ONLY = ("motor", "belt")
+PARAM_ONLY = ("motor", "belt", "chain")
 BEARING_GEOM = ("id", "type", "body_i", "body_j", "point_mm", "axis")
 KIND_LABEL = {"spring_damper": "弹簧", "force": "力", "point_distance": "测量", "contact": "接触", "joint": "运动副",
               "torque": "力矩", "rotational_spring_damper": "扭簧", "bushing": "衬套",
-              "field": "场力", "beam": "梁", "controller": "控制器", "motor": "电机", "bearing": "轴承", "belt": "皮带"}
+              "field": "场力", "beam": "梁", "controller": "控制器", "motor": "电机", "bearing": "轴承", "belt": "皮带", "chain": "链"}
 # 0.7.6（对标 Adams 1.4、1.5）：界面里加的运动副——FreeCAD 装配体没有的几种；模型文件里早就有（0.6）
 # ADR-0195（0.7.6 第六节）：方向一致 orientation——不要轴；ADR-0198（第八节）：恒速副 constant_velocity——两根轴是两根传动轴
 JOINT_TYPES = ["universal", "constant_velocity", "planar", "point_on_plane", "point_on_line", "parallel_axes", "perpendicular_axes",
@@ -49,6 +49,7 @@ FIELDS = {"spring_damper": ("PartI", "PointI", "PartJ", "PointJ", "Stiffness", "
           "controller": ("Params",),
           "motor": ("Params",),
           "belt": ("Params",),
+          "chain": ("Params",),
           "bearing": ("PartI", "PointI", "PartJ", "AxisI", "Params"),
           "point_distance": ("PartI", "PointI", "PartJ", "PointJ"),
           "contact": ("PartI", "PartJ", "Stiffness", "Exponent", "Damping", "Penetration", "Friction"),

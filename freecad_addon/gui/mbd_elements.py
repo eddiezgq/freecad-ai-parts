@@ -1513,6 +1513,76 @@ class BeltDialog(_Form):
         return e
 
 
+class ChainDialog(_Form):
+    """滚子链（ADR-0230，细则-0.7.6 第十四节 3，对标 Adams Machinery 链传动）：两个链轮各装在一个转动副上，
+    链轮当正多边形（多边形效应：链速按 ωR·cos φ 波动），紧边、松边只受拉"""
+
+    def __init__(self, parent, eid, joints, values=None):
+        super().__init__(parent, "加链" if values is None else "改链")
+        self.eid = eid
+        v = values or {}
+        self.ji = self.row("主动链轮的转动副", QtWidgets.QComboBox())
+        self.jj = self.row("从动链轮的转动副", QtWidgets.QComboBox())
+        rev = [jid for jid, jt in joints if jt == "revolute"]
+        for w in (self.ji, self.jj):
+            for jid in rev:
+                w.addItem(jid, jid)
+        if len(rev) > 1:
+            self.jj.setCurrentIndex(1)
+        for w, key in ((self.ji, "joint_i"), (self.jj, "joint_j")):
+            if v.get(key):
+                w.setCurrentIndex(max(0, w.findData(v[key])))
+        self.zi = self.row("主动链轮齿数", QtWidgets.QLineEdit(f"{v.get('teeth_i', 11)}"))
+        self.zj = self.row("从动链轮齿数", QtWidgets.QLineEdit(f"{v.get('teeth_j', 22)}"))
+        self.p = self.row("节距 mm（08A 为 12.7）", QtWidgets.QLineEdit(f"{v.get('pitch_mm', 12.7):.6g}"))
+        self.k = self.row("每段链刚度 N/mm", QtWidgets.QLineEdit(f"{v.get('span_stiffness_n_per_mm', 2.0e4):.6g}"))
+        self.f0 = self.row("初拉力 N（可 0）", QtWidgets.QLineEdit(f"{v.get('preload_n', 0.0):.6g}"))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 1.0):.6g}"))
+        self.radii = self.row("节圆半径", QtWidgets.QLabel(""))
+        hint = QtWidgets.QLabel(T("链轮按正多边形啮合：节圆半径 R = p / (2 sin(π/z))，主动轮匀速时链速按 ωR·cos φ 周期波动，"
+                                  "波动幅度 1 − cos(π/z)（多边形效应）；两段链只受拉、不打滑。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        for w in (self.zi, self.zj, self.p):
+            w.textChanged.connect(lambda *_: self._radii())
+        self._radii()
+
+    def _z(self, w, name):
+        try:
+            z = int(w.text())
+        except ValueError as exc:
+            raise ValueError(f"{name}要是整数") from exc
+        if z < 6:
+            raise ValueError(f"{name}至少 6 齿")
+        return z
+
+    def _radii(self):
+        try:
+            zi, zj, p = self._z(self.zi, "主动链轮齿数"), self._z(self.zj, "从动链轮齿数"), _num(self.p, "节距", 0.0)
+            self.radii.setText(T("{:.4f} / {:.4f} mm").format(p / (2 * math.sin(math.pi / zi)), p / (2 * math.sin(math.pi / zj))))
+        except ValueError as exc:
+            self.radii.setText(T(str(exc)))
+
+    def build(self):
+        ji, jj = self.ji.currentData(), self.jj.currentData()
+        if not ji or not jj:
+            raise ValueError("装配体里要有两个转动副（两个链轮）")
+        if ji == jj:
+            raise ValueError("主动、从动链轮要是两个不同的转动副")
+        zi, zj = self._z(self.zi, "主动链轮齿数"), self._z(self.zj, "从动链轮齿数")
+        p, k, f0, cd = _num(self.p, "节距"), _num(self.k, "链刚度"), _num(self.f0, "初拉力", 0.0), _num(self.cd, "阻尼", 0.0)
+        if p <= 0 or k <= 0:
+            raise ValueError("节距、刚度要大于 0")
+        e = {"id": self.eid, "type": "chain", "joint_i": ji, "joint_j": jj, "teeth_i": zi, "teeth_j": zj, "pitch_mm": p,
+             "span_stiffness_n_per_mm": k}
+        if f0:
+            e["preload_n"] = f0
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        return e
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:
@@ -1565,6 +1635,9 @@ def describe(e) -> tuple[str, str]:
             return T("控制器"), T("状态空间：{} 个状态，输入 {} → 运动副 {}").format(
                 len(c.get("A") or []), "、".join(x.get("measure", "?") for x in c["inputs"]), outs)
         return T("控制器"), T("FMU {}，采样 {:g} s → 运动副 {}").format(c["path"], c["sample_time_s"], outs)
+    if e["type"] == "chain":
+        return T("链"), T("{} → {}，{} / {} 齿，节距 {:g} mm，k {:g} N/mm").format(
+            e["joint_i"], e["joint_j"], e["teeth_i"], e["teeth_j"], e["pitch_mm"], e["span_stiffness_n_per_mm"])
     if e["type"] == "belt":
         return T("皮带"), T("{} → {}，半径 {:g} / {:g} mm，k {:g} N/mm，F0 {:g} N，μ {:g}").format(
             e["joint_i"], e["joint_j"], e["radius_i_mm"], e["radius_j_mm"], e["span_stiffness_n_per_mm"], e["preload_n"],
@@ -1691,10 +1764,11 @@ def edit_object(obj) -> bool:
         joints, _m = controller_choices()
         if vals.get("joint") and all(j != vals["joint"] for j, _t in joints):
             joints = [*joints, (vals["joint"], "revolute")]
-        dlg = (BeltDialog if obj.ElementType == "belt" else MotorDialog)(Gui.getMainWindow(), obj.ElementId, joints, vals)
+        cls = {"belt": BeltDialog, "chain": ChainDialog}.get(obj.ElementType, MotorDialog)
+        dlg = cls(Gui.getMainWindow(), obj.ElementId, joints, vals)
         if not dlg.exec() or not dlg.result_element:
             return True
-        obj.Document.openTransaction(T("改皮带") if obj.ElementType == "belt" else T("改电机"))
+        obj.Document.openTransaction({"belt": T("改皮带"), "chain": T("改链")}.get(obj.ElementType, T("改电机")))
         obj.Params = json.dumps({k: v for k, v in dlg.result_element.items() if k not in ("id", "type")}, ensure_ascii=False)
         obj.Document.commitTransaction()
         obj.recompute()

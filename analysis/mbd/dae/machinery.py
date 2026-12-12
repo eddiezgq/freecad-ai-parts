@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-KINDS = ("motor", "bearing", "belt")
+KINDS = ("motor", "bearing", "belt", "chain")
 RPM = 2 * math.pi / 60
 ENVELOPE_RAMP = 0.02            # envelope / curve：最高转速前 2 % 内转矩线性降到零，免得在最高转速处来回跳（数值上）
 
@@ -267,18 +267,80 @@ def _belt_wrenches(sysm, q, qd, f, F, N):
             N[jt["j"]] += gen * h
         if jt["i"] >= 0:
             N[jt["i"]] -= gen * h
-    hub = (st["_ta"] + st["_tb"]) * math.cos(f["beta"])  # 两轴互相拉近（沿中心线）
-    if hub:
-        Pa = sysm._pv(q, qd, sysm.joints[f["joint_i"]]["j"], sysm.joints[f["joint_i"]]["sj"])[0]
-        Pb = sysm._pv(q, qd, sysm.joints[f["joint_j"]]["j"], sysm.joints[f["joint_j"]]["sj"])[0]
-        h = sysm.joint_frame(q, sysm.joints[f["joint_i"]])[2]
-        d = Pb - Pa
-        d = d - (d @ h) * h
-        u = d / np.linalg.norm(d)
-        for b, P, sign in ((f["i"], Pa, 1.0), (f["j"], Pb, -1.0)):
-            Fw = sign * hub * u
-            F[b] += Fw
-            N[b] += np.cross(P - sysm.rp(q, b)[0], Fw)
+    _hub(sysm, q, qd, f, (st["_ta"] + st["_tb"]) * math.cos(f["beta"]), F, N)
+
+
+def _hub(sysm, q, qd, f, hub, F, N):
+    """两轴互相拉近（沿中心线，两段拉力之和 × cos β）"""
+    if not hub:
+        return
+    ji, jj = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
+    Pa = sysm._pv(q, qd, ji["j"], ji["sj"])[0]
+    Pb = sysm._pv(q, qd, jj["j"], jj["sj"])[0]
+    h = sysm.joint_frame(q, ji)[2]
+    d = Pb - Pa
+    d = d - (d @ h) * h
+    u = d / np.linalg.norm(d)
+    for b, P, sign in ((f["i"], Pa, 1.0), (f["j"], Pb, -1.0)):
+        Fw = sign * hub * u
+        F[b] += Fw
+        N[b] += np.cross(P - sysm.rp(q, b)[0], Fw)
+
+
+# ------------------------------------------------------------------ 滚子链
+def _chain(f, sysm):
+    fid = f["id"]
+    j1, j2, sax, a = _two_pulleys(f, sysm, "链")
+    p = float(f["pitch_mm"]) / 1000
+    z1, z2 = int(f["teeth_i"]), int(f["teeth_j"])
+    R1, R2 = p / (2 * math.sin(math.pi / z1)), p / (2 * math.sin(math.pi / z2))
+    if a <= abs(R1 - R2) + 1e-9:
+        raise MachineryError(f"链 {fid}：中心距 {a * 1000:.4g} mm 要大于两链轮节圆半径之差")
+    return {"id": fid, "joint_i": f["joint_i"], "joint_j": f["joint_j"], "i": j1["j"], "j": j2["j"], "p": p, "z1": z1, "z2": z2,
+            "R1": R1, "R2": R2, "ph1": float(f.get("phase_i", 0.0)), "ph2": float(f.get("phase_j", 0.0)), "sgn": sax,
+            "k": float(f["span_stiffness_n_per_mm"]) * 1000, "c": float(f.get("damping_n_s_per_mm", 0.0)) * 1000,
+            "F0": float(f.get("preload_n", 0.0)), "beta": math.asin(abs(R1 - R2) / a),
+            "unwrap": (f["joint_i"], f["joint_j"]), "ref": [0.0, 0.0]}
+
+
+def _sprocket_raw(theta, z, R, p, phase):
+    s = theta / (2 * math.pi / z) + phase
+    n = math.floor(s + 0.5)
+    phi = (s - n) * 2 * math.pi / z
+    return n * p + R * math.sin(phi), R * math.cos(phi)
+
+
+def sprocket(theta, z, R, p, phase=0.0):
+    """正多边形链轮：转角 θ（装配位置为 0）时链在链轮上走过的长度 x（装配位置为 0）和 dx/dθ = R cos φ
+    （φ ∈ [−π/z, π/z)，多边形效应；phase 是装配位置在一个齿距里的位置，0 = 链节正在节圆最高点正中）"""
+    x, g = _sprocket_raw(theta, z, R, p, phase)
+    return x - _sprocket_raw(0.0, z, R, p, phase)[0], g
+
+
+def chain_state(sysm, q, qd, f):
+    t1, w1 = _unwrapped(sysm, q, qd, f["joint_i"], f, 0)
+    t2, w2 = _unwrapped(sysm, q, qd, f["joint_j"], f, 1)
+    x1, g1 = sprocket(t1, f["z1"], f["R1"], f["p"], f["ph1"])
+    x2, g2 = sprocket(t2, f["z2"], f["R2"], f["p"], f["ph2"])
+    dl = x1 - f["sgn"] * x2
+    dd = g1 * w1 - f["sgn"] * g2 * w2
+    stretch = f["k"] * dl + f["c"] * dd
+    ta, tb = max(0.0, f["F0"] + stretch), max(0.0, f["F0"] - stretch)
+    return {"tight_n": max(ta, tb), "slack_n": min(ta, tb), "effective_n": ta - tb, "chain_speed_mm_s": g1 * w1 * 1000,
+            "_ta": ta, "_tb": tb, "_g1": g1, "_g2": g2}
+
+
+def _chain_wrenches(sysm, q, qd, f, F, N):
+    st = chain_state(sysm, q, qd, f)
+    fd = st["effective_n"]
+    for jid, gen in ((f["joint_i"], -fd * st["_g1"]), (f["joint_j"], fd * f["sgn"] * st["_g2"])):
+        jt = sysm.joints[jid]
+        h = sysm.joint_frame(q, jt)[2]
+        if jt["j"] >= 0:
+            N[jt["j"]] += gen * h
+        if jt["i"] >= 0:
+            N[jt["i"]] -= gen * h
+    _hub(sysm, q, qd, f, (st["_ta"] + st["_tb"]) * math.cos(f["beta"]), F, N)
 
 
 # ------------------------------------------------------------------ 公共入口
@@ -290,12 +352,17 @@ def build(f, sysm, body=None, local=None):
         return "bearing", _bearing(f, sysm, body, local)
     if f["type"] == "belt":
         return "belt", _belt(f, sysm)
+    if f["type"] == "chain":
+        return "chain", _chain(f, sysm)
     raise MachineryError(f"不认识的 Machinery 力元 {f['type']}")
 
 
 def wrenches(sysm, q, qd, kind, f, F, N):
     if kind == "belt":
         _belt_wrenches(sysm, q, qd, f, F, N)
+        return
+    if kind == "chain":
+        _chain_wrenches(sysm, q, qd, f, F, N)
         return
     if kind == "bearing":
         if f["mode"] != "elastic":
@@ -324,6 +391,8 @@ def wrenches(sysm, q, qd, kind, f, F, N):
 def state(sysm, q, qd, kind, f, act=None, react=None):
     if kind == "belt":
         return {k: v for k, v in belt_state(sysm, q, qd, f).items() if not k.startswith("_")}
+    if kind == "chain":
+        return {k: v for k, v in chain_state(sysm, q, qd, f).items() if not k.startswith("_")}
     if kind == "bearing":
         if f["mode"] == "joint":
             jt = sysm.joints[f["joint"]]
@@ -380,6 +449,9 @@ def series(sysm, rec) -> dict:
         d = {"type": kind}
         for key in rows[0] if rows else []:
             d[key] = [r[key] for r in rows]
+        if kind == "chain":
+            d |= {"pitch_radius_i_mm": f["R1"] * 1000, "pitch_radius_j_mm": f["R2"] * 1000,
+                  "speed_fluctuation": 1 - math.cos(math.pi / f["z1"])}
         if kind == "belt":
             d |= {"wrap_angle_deg": math.degrees(f["wrap_rad"]), "slip_limit_n": f["fmax"]}
         if kind == "bearing" and rows:
