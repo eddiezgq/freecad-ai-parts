@@ -240,6 +240,11 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
           for m in d["result"]["machined"] for x in m["findings"]]
     fs.append([WARN, f"有限元的输入：F3 最不利的单一切削工况“{d['info']['worst_case']}”（不保证是让刀最大的）按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"
                      "接触直径、密度用了示意值，弹性模量取 EN 1561 区间下端（见方案书开头的表）；" + d["note"]])
+    lv = [x for x in d["result"].get("levels", []) if x.get("ok")]
+    off = {k: (lv[-1].get(k) or {}).get("removed") or [] for k in ("clamp", "full")} if lv else {}
+    if off.get("clamp") or off.get("full"):
+        fs.append([WARN, (f"有限元里受拉离开的支承点（只推不拉、去掉后重算）：只夹紧时 {'、'.join(off['clamp']) or '无'}；"
+                          f"加切削后 {'、'.join(off['full']) or '无'}——这些点没压住零件，夹紧力的方向、位置要人看")])
     if d.get("friction"):
         fs.append([WARN, f"摩擦按{d['friction']}：支承、挡块与零件之间不滑，结果只作近似（ADR-0218 S10）"])
     h = d.get("heal") or {}
@@ -369,6 +374,9 @@ def solution_md(rec: dict) -> str:
             out.append(f"| {k} | {WORD.get(it['status'], it['status'])} | {bad[0][:160].replace('|', '/')} |")
             gaps += [f"{k}：{m}" for st, m in it["findings"] if st == UNKNOWN]
         fix = [m for it in r["items"].values() for st, m in it["findings"] if m.startswith("反算")]
+        dv = r["items"].get("变形可接受") or {}
+        if dv.get("status") == FAIL:                    # 变形不通过：把超差的数和没压住零件的支承点列出来，给人改夹紧方案（ADR-0218 S10）
+            fix += [f"变形：{m}" for st, m in dv["findings"] if st == FAIL or m.startswith("有限元里受拉离开")]
         if fix:
             out += ["", "### 不通过的项怎么改（给人迭代）", ""] + [f"- {m}" for m in dict.fromkeys(fix)]
         out += ["", "### 判不了的项缺什么（补上就能判）", ""]
