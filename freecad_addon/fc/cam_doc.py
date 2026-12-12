@@ -921,7 +921,9 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             for h in Drillable.getDrillableTargets(o):
                 can.setdefault(round(2 * o.Shape.getElement(h[1]).Surface.Radius, 4), set()).add(h[1])
         finally:
-            FreeCAD.closeDocument(doc.Name)
+            from freecad_addon.fc import tempdoc
+
+            tempdoc.close(doc)   # 撤销步骤进行中先不关（ADR-0233）
         # 钻哪些孔按问渠的孔表（主孔直径）定，Drillable 只用来核对 FreeCAD 能不能钻（30-⑧：沉孔的 Ø11 圆柱不是要钻的孔）
         for dd in sorted({h["d"] for h in hs_up}):
             grp = [h for h in hs_up if abs(h["d"] - dd) < 1e-3]

@@ -64,19 +64,24 @@ def undoable(doc, name: str):
     key = doc.Name
     depth = _TX_DEPTH.get(key, 0)
     own = depth == 0 and not getattr(doc, "HasPendingTransaction", False)
+    from freecad_addon.fc import tempdoc
+
     if own:
         doc.openTransaction(T(name))
     _TX_DEPTH[key] = depth + 1
+    tempdoc.hold()                                    # 这一步里开的临时文档等这一步结束再关（带界面时关文档会提前提交事务）
     try:
         yield
     except BaseException:
         _TX_DEPTH[key] = depth
         if own:
             doc.abortTransaction()
+        tempdoc.release()
         raise
     _TX_DEPTH[key] = depth
     if own:
         doc.commitTransaction()
+    tempdoc.release()
 
 
 def _undo_step(name: str):

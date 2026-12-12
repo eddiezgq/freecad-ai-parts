@@ -1,0 +1,55 @@
+"""CAM 计算用的临时 FreeCAD 文档的关闭（ADR-0233）。
+
+FreeCAD 1.0 带界面时，关闭任何一个文档会提交当前打开的撤销事务——CAM 的一步操作（如“添加工序”）里重算刀路要开临时文档，
+一关就把这一步提前提交了：之后的改动不在这一步里，取消、出错也撤不回。所以撤销步骤进行中时临时文档先不关，
+等最外层的撤销步骤结束（提交或撤回）后再关。不在撤销步骤里就当场关。
+"""
+
+from __future__ import annotations
+
+_HOLD = 0
+_PENDING: list[str] = []
+_ACTIVE: str | None = None
+
+
+def hold() -> None:
+    """最外层撤销步骤开始时调：记下当前文档，临时文档攒着不关时把它设回当前"""
+    global _HOLD, _ACTIVE
+    if _HOLD == 0:
+        try:
+            import FreeCAD
+        except ImportError:                           # 不在 FreeCAD 里（单元测试的假文档）
+            FreeCAD = None
+        _ACTIVE = FreeCAD.ActiveDocument.Name if (FreeCAD is not None and FreeCAD.ActiveDocument) else None
+    _HOLD += 1
+
+
+def release() -> None:
+    """最外层撤销步骤结束时调：关掉这期间攒下的临时文档"""
+    global _HOLD
+    _HOLD = max(0, _HOLD - 1)
+    if _HOLD == 0:
+        flush()
+
+
+def flush() -> None:
+    if not _PENDING:
+        return
+    import FreeCAD
+
+    while _PENDING:
+        name = _PENDING.pop()
+        if name in FreeCAD.listDocuments():
+            FreeCAD.closeDocument(name)
+
+
+def close(doc) -> None:
+    """关临时文档：撤销步骤进行中就先攒着"""
+    import FreeCAD
+
+    if _HOLD > 0:
+        _PENDING.append(doc.Name)
+        if _ACTIVE and _ACTIVE in FreeCAD.listDocuments() and (FreeCAD.ActiveDocument is None or FreeCAD.ActiveDocument.Name == doc.Name):
+            FreeCAD.setActiveDocument(_ACTIVE)
+    else:
+        FreeCAD.closeDocument(doc.Name)

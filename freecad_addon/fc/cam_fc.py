@@ -491,7 +491,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
     import FreeCAD
 
     _reload_draft_for_gui()
-    doc = FreeCAD.newDocument("WenQuestCamTmp")
+    doc = FreeCAD.newDocument("WenQuestCamTmp", hidden=True, temp=True)   # 隐藏、临时；关闭见 tempdoc（ADR-0233）
     try:
         m = doc.addObject("Part::Feature", "Part")
         m.Shape = shape
@@ -560,4 +560,6 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 "fc_precision": {"area_accuracy_mm": AREA_ACCURACY, "area_deflection_mm": AREA_DEFLECTION,
                                  "surface_deflection_mm": SURF_DEFLECTION, "arc_sag_mm": ARC_SAG}}, stock
     finally:
-        FreeCAD.closeDocument(doc.Name)
+        from freecad_addon.fc import tempdoc
+
+        tempdoc.close(doc)

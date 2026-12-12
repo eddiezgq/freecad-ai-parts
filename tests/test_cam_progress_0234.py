@@ -100,13 +100,31 @@ def test_gui_hook_scales_and_cancels():
 @pytest.mark.freecad
 def test_cancel_rolls_back_cam_step():
     """工作台：添加工序中途取消，整步撤回——没有多出工序，撤销栈不多一步"""
+    _cancel_case()
+
+
+@pytest.mark.freecad
+def test_cancel_rolls_back_with_gui():
+    """带界面时同样整步撤回：重算刀路开的临时文档一关，FreeCAD 会提交当前事务——临时文档要等这一步结束再关（tempdoc）；
+    正常添加的工序一次撤销整个撤掉"""
+    import os
+
+    import FreeCADGui
+
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("没有显示环境")
+    FreeCADGui.showMainWindow()
+    _cancel_case(undo_whole=True)
+
+
+def _cancel_case(undo_whole=False):
     import FreeCAD as App
 
     from freecad_addon.fc import cam_objects as CO
     from tests.test_cam_finish3d_ui_0173 import _cavity
 
     lib = str(Path(__file__).resolve().parents[1] / "analysis" / "cam" / "libraries" / "zcc-ct.json")
-    doc = App.newDocument("progress0234")
+    doc = App.newDocument("progress0234g" if undo_whole else "progress0234")
     try:
         doc.UndoMode = 1
         m = doc.addObject("Part::Feature", "Cavity")
@@ -123,7 +141,10 @@ def test_cancel_rolls_back_cam_step():
             CO.add_op(s, "steep_shallow")
         assert sorted(o.Name for o in doc.Objects) == names and doc.UndoCount == undo
         op = CO.add_op(s, "steep_shallow")                 # 取消后照常能加
-        assert CO.ops(s) == [op]
+        assert CO.ops(s) == [op] and doc.UndoCount == undo + 1
+        if undo_whole:
+            doc.undo()
+            assert sorted(o.Name for o in doc.Objects) == names and not [d for d in App.listDocuments() if "WenQuestCamTmp" in d]
     finally:
         App.closeDocument(doc.Name)
 
