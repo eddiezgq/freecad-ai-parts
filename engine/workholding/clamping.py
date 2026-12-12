@@ -10,11 +10,15 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
 from engine.workholding.contacts import Contact, _perp
 from engine.workholding.linalg import Vec, add, cross, norm, scale, sub
 from engine.workholding.lp import maximize
+
+if TYPE_CHECKING:
+    from engine.workholding.clamp_factors import SafetyK
 
 CHECK = "clamping_balance"
 G = 9.80665                      # 标准重力加速度 m/s²
@@ -77,6 +81,8 @@ class Clamping:
     s_star: float | None = None                     # 最小的最大载荷倍数（各工况里最小的）
     worst_case: str | None = None
     per_case: dict[str, float | None] = field(default_factory=dict)   # None：夹紧力本身就平衡不了
+    required: float | None = None                   # 实际用的要求倍数
+    safety: dict | None = None                      # 按手册选的安全系数档（ADR-0222），照存进记录
 
     @property
     def status(self) -> str:
@@ -138,11 +144,14 @@ def _solve(supports, clamps, case: LoadCase, c: Vec, L: float, fref: float) -> f
 
 
 def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: Sequence[LoadCase],
-                   required_safety: float | None = None, missing: Sequence[str] = ()) -> Clamping:
+                   required_safety: float | None = None, missing: Sequence[str] = (),
+                   safety: SafetyK | None = None) -> Clamping:
     """F3。required_safety：要求的载荷安全系数（人或企业给）；没给按 s* ≥ 1 判。
+    safety：按吴拓手册表 3-1、3-2 选档的 K（ADR-0222），给了就要求 s* ≥ K；与 required_safety 都给时取大的。
+    没选全档判 unknown。两样都没给时结果里加第 67 页粗略取值的提示，判法不变。
     missing：调用者已知缺的数据（如切削力的径向力比例），非空就判 unknown"""
     res = CheckResult(CHECK)
-    out = Clamping(res)
+    out = Clamping(res, safety=safety.to_dict() if safety is not None else None)
     if required_safety is not None and not (math.isfinite(required_safety) and required_safety >= 1):
         raise ValueError("要求的安全系数要为不小于 1 的有限数")
     for s in supports:
@@ -152,6 +161,8 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     lack += [f"{cl.contact.name} 的摩擦系数" for cl in clamps if not cl.friction.ok()]
     lack += [f"{cl.contact.name} 的夹紧力" for cl in clamps
              if cl.force_n is None or not math.isfinite(cl.force_n) or cl.force_n < 0 or not (cl.force_source or "").strip()]
+    if safety is not None and safety.missing:
+        lack.append(f"安全系数 {'、'.join(safety.missing)} 的选档")
     lack += list(missing)
     if lack:
         res.findings.append(Finding(UNKNOWN, f"数据不全，判不了：缺 {'、'.join(lack)}（要带出处）"))
@@ -188,6 +199,9 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     worst = min(out.per_case, key=lambda n: out.per_case[n])
     out.s_star, out.worst_case = out.per_case[worst], worst
     need = required_safety if required_safety is not None else 1.0
+    if safety is not None:
+        need = max(need, safety.value)
+    out.required = need
     if math.isinf(out.s_star):
         res.findings.append(Finding(PASS, "各工况的载荷放大 10⁶ 倍仍能平衡：载荷方向被定位件顶住，或比夹紧力小得多"))
     elif out.s_star >= need:
@@ -196,4 +210,15 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     else:
         res.findings.append(Finding(FAIL, f"夹不住：工况“{worst}”载荷只能承受到 {out.s_star:.3g} 倍，要求不小于 {need:g} 倍",
                                     measured=round(out.s_star, 6)))
+    if math.isinf(out.s_star):
+        return out
+    st = res.status                                  # 附注跟主结论同状态，不改结论
+    if safety is not None:
+        parts = " × ".join(f"{t.factor} {t.value:g}" for t in safety.tiers)
+        both = (f"；人给的 {required_safety:g} 与 K 取大的" if required_safety is not None else "")
+        draft = "（规则表为草稿）" if safety.draft else ""
+        res.findings.append(Finding(st, f"安全系数 K = {parts} = {safety.value:.4g}（{safety.source}）{draft}{both}"))
+    elif required_safety is None:
+        from engine.workholding.clamp_factors import rough_guide
+        res.findings.append(Finding(st, rough_guide()))
     return out

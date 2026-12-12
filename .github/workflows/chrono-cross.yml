@@ -1,0 +1,35 @@
+name: Chrono cross-check
+
+# 与 Project Chrono 交叉对比（对标表 6.4，ADR-0226）：只在手动触发和每周一次时跑，不在 push、PR 上跑。
+# Chrono 只从 conda-forge 装（PyPI 上同名的 pychrono 是无关的包）。
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 9 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  chrono:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: chrono
+          create-args: >-
+            python=3.11
+            pychrono=10
+            numpy
+            scipy
+            jsonschema
+            pytest
+          channels: conda-forge
+      - name: MuJoCo (reads the template arm MJCF)
+        shell: bash -el {0}
+        run: python -m pip install mujoco
+      - name: Cross-check
+        shell: bash -el {0}
+        run: python -m pytest -v -p no:cacheprovider tests/test_mbd_chrono_cross.py -rs

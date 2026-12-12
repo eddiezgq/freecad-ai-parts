@@ -21,7 +21,7 @@ import math
 import re
 
 # 手册 §1.5（G）、§1.6（M）里有、问渠CAM 会写的代码：代码 → 章节
-CODES_G = {"0": "8.1", "1": "8.2", "2": "8.3", "3": "8.3", "17": "4.2", "18": "4.2", "19": "4.2", "33": "10.1", "40": "13.1", "54": "5.5",
+CODES_G = {"0": "8.1", "1": "8.2", "2": "8.3", "3": "8.3", "17": "4.2", "18": "4.2", "19": "4.2", "33": "10.1", "40": "13.1", "41": "13.1", "42": "13.1", "54": "5.5", "55": "5.5", "56": "5.5", "57": "5.5", "58": "5.5", "59": "5.5",
            "63": "10.3", "71": "3.1", "80": "1.5", "90": "3.2", "94": "6.2", "95": "6.2", "96": "7.2.2", "97": "7.2.2", "151": "3.4", "152": "3.4",
            "192": "7.2.1"}
 CODES_M = {"0": "14.2", "1": "14.3", "2": "1.2.1", "3": "7.3", "4": "7.3", "5": "7.3", "6": "6.14", "17": "16.2", "19": "7.5", "30": "1.2.1"}
@@ -179,6 +179,8 @@ def to_fagor(text: str, lathe: bool) -> str:
             continue
         if body == "G91 G28 Z0.0":                              # 回机床 Z 零点（§5.1；与西门子 G0 SUPA Z0 同一约定）
             out.append(f"{pre}#MCS Z0{tail}")
+            if not lathe and tool is not None:                  # 多工位不换刀换工位（ADR-0206）：之后第一次 Z 移动的 G43 … H 同换刀后
+                want_h = True
             i += 1
             continue
         if lathe:
@@ -206,6 +208,11 @@ def to_fagor(text: str, lathe: bool) -> str:
                     raise FagorError(f"发格的长度补偿随 D1 生效，换刀后第一次 Z 移动要是 G43 … H{tool:02d}：{body}")
                 body = " ".join(t for t in tok if t not in ("G43", hs[0]))
                 want_h = False
+            mc = re.search(r"\b(G4[12]) D(\d+)\b", body)
+            if mc:                                              # 磨损模式刀补（ADR-0224）：刀沿 D1 随 T（§6.13），G41 段不写 D（§13.1.3）
+                if int(mc.group(2)) != tool:
+                    raise FagorError(f"发格的刀补随 T{tool} D1 选好，G41 / G42 的 D 号要等于刀号：{body}")
+                body = body.replace(mc.group(0), mc.group(1))
         z = _z(body)
         if z is not None:
             z_now = z
@@ -295,7 +302,7 @@ def to_fanuc(text: str, lathe: bool) -> str:
     """回读前：发格写法 → FANUC 写法（to_fagor 的逆）；有局部子程序先展开（ADR-0194）"""
     text = from_subroutines(text)
     lines = text.rstrip("\n").split("\n")
-    out, i, gline_done, want_h = [], 0, False, None
+    out, i, gline_done, want_h, cur_tool = [], 0, False, None, None
     trafo, idx = None, False
     while i < len(lines):
         pre, body, tail = _split(lines[i])
@@ -374,6 +381,8 @@ def to_fanuc(text: str, lathe: bool) -> str:
                 continue
         if body == "#MCS Z0":
             out.append(f"{pre}G91 G28 Z0.0{tail}")
+            if not lathe and cur_tool is not None:              # 多工位不换刀换工位（ADR-0206）：之后第一次 Z 移动还原 G43 … H
+                want_h = cur_tool
             i += 1
             continue
         if lathe:
@@ -389,7 +398,7 @@ def to_fanuc(text: str, lathe: bool) -> str:
         else:
             mt = re.fullmatch(r"T(\d+) D1 M6", body)
             if mt:
-                want_h = int(mt.group(1))
+                want_h = cur_tool = int(mt.group(1))
                 body = f"T{want_h} M06"
             elif want_h is not None and _z(body) is not None:
                 tok = body.split()
@@ -400,6 +409,8 @@ def to_fanuc(text: str, lathe: bool) -> str:
         left = re.search(r"#|\bG15[12]\b|\bG192\b|\bG63\b|\bD\d", body)
         if left:
             raise FagorError(f"发格程序这一行换不回 FANUC 写法：{body}")
+        if not lathe and cur_tool is not None:          # 磨损模式刀补（ADR-0224）：补回 FANUC 的 D 号（= 刀号）
+            body = re.sub(r"\b(G4[12])\b", rf"\1 D{cur_tool:02d}", body)
         out.append(pre + body + tail)
         i += 1
     return "\n".join(out) + "\n"

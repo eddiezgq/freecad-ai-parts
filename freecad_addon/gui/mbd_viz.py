@@ -1,6 +1,7 @@
 """多体动力学结果在三维视图里的显示（问渠 CAD 0.7.1，对标 Adams 后处理 3.2 相机、3.3 力矢量）：
 
 - ForceArrows：每个运动副作用在 body_j 上的约束反力画成箭头，随动画走（位置跟着运动副中心，长短按力的大小、全程最大力定比例）；
+  约束反力矩画成紫色双头箭头（右手定则：四指绕的方向就是力矩转向，长短按全程最大力矩定比例；对标 Adams 3.3，细则-0.7.6 第九节第 2 项）；
 - CameraFollow：相机跟着某个零件的质心平移（视角方向不变），像 Adams 的“跟随”。
 
 只读结果、只动三维视图里的显示节点，不改零件和模型。"""
@@ -41,8 +42,24 @@ def model_size_mm(model) -> float:
     return max(10.0, math.sqrt(sum(s * s for s in span)))
 
 
+def moment_arrow(p, m, scale):
+    """反力矩的双头箭头：从运动副中心 p 沿力矩方向画，长度 = |m| × scale；返回 (起点, 终点, 两个箭头尖的位置, 方向)。
+    力矩为零时返回 None"""
+    m = App.Vector(*m)
+    L = m.Length * scale
+    if L < 1e-9:
+        return None
+    d = App.Vector(m)
+    d.normalize()
+    q = p + d * L
+    h = max(0.15 * L, 1e-3)
+    return p, q, (q - d * (h / 2), q - d * (1.5 * h)), d
+
+
 class ForceArrows:
-    """运动副反力箭头（红色），长度 = 力 / 全程最大力 × 机构尺度的 40 %"""
+    """运动副反力箭头（红色），长度 = 力 / 全程最大力 × 机构尺度的 40 %；反力矩（紫色双头箭头）同样按全程最大力矩定比例"""
+
+    TORQUE_COLOR = (0.55, 0.15, 0.75)
 
     def __init__(self, model, data, color=(0.85, 0.1, 0.1)):
         from pivy import coin
@@ -84,18 +101,79 @@ class ForceArrows:
             sep.addChild(tip)
             self.root.addChild(sep)
             self.arrows[jid] = (coords, tr, cone, sep)
+        tmax = 0.0
+        for jid in self.ids:
+            for t in self.data["joints"][jid].get("torque_n_m") or []:
+                tmax = max(tmax, math.sqrt(sum(x * x for x in t)))
+        self.tmax = tmax
+        self.tscale = 0.4 * model_size_mm(model) / tmax if tmax > 0 else 0.0
+        self.tarrows = {}
+        if tmax > 0:
+            tsep = coin.SoSeparator()
+            tmat = coin.SoMaterial()
+            tmat.diffuseColor.setValue(*self.TORQUE_COLOR)
+            tmat.emissiveColor.setValue(*self.TORQUE_COLOR)
+            tsep.addChild(tmat)
+            for jid in self.ids:
+                if not self.data["joints"][jid].get("torque_n_m"):
+                    continue
+                sep = coin.SoSeparator()
+                coords = coin.SoCoordinate3()
+                coords.point.setValues(0, 2, [[0, 0, 0], [0, 0, 0]])
+                line = coin.SoLineSet()
+                line.numVertices.setValue(2)
+                sep.addChild(coords)
+                sep.addChild(line)
+                tips = []
+                for _ in range(2):                          # 双头：两个圆锥叠在末端
+                    tip = coin.SoSeparator()
+                    tr = coin.SoTransform()
+                    cone = coin.SoCone()
+                    tip.addChild(tr)
+                    tip.addChild(cone)
+                    sep.addChild(tip)
+                    tips.append((tr, cone))
+                tsep.addChild(sep)
+                self.tarrows[jid] = (coords, tips)
+            self.root.addChild(tsep)
+        self.last_moments = {}
         self.view = _view()
         if self.view is not None:
             self.view.getSceneGraph().addChild(self.root)
 
+    def _apply_moments(self, k):
+        from pivy import coin
+
+        self.last_moments = {}
+        for jid, (coords, tips) in self.tarrows.items():
+            p = joint_point(self.model, self.data, jid, k)
+            a = moment_arrow(p, self.data["joints"][jid]["torque_n_m"][k], self.tscale)
+            if a is None:
+                coords.point.setValues(0, 2, [[p.x, p.y, p.z], [p.x, p.y, p.z]])
+                for _tr, cone in tips:
+                    cone.height = 0.0
+                    cone.bottomRadius = 0.0
+                continue
+            p0, q, centers, d = a
+            self.last_moments[jid] = (p0, q)
+            coords.point.setValues(0, 2, [[p0.x, p0.y, p0.z], [q.x, q.y, q.z]])
+            h = max(0.15 * (q - p0).Length, 1e-3)
+            rot = App.Rotation(App.Vector(0, 1, 0), d)
+            for (tr, cone), c in zip(tips, centers, strict=True):
+                cone.height = h
+                cone.bottomRadius = 0.35 * h
+                tr.translation.setValue(c.x, c.y, c.z)
+                tr.rotation.setValue(coin.SbVec3f(*rot.Axis), rot.Angle)
+
     def apply(self, k):
         from pivy import coin
 
+        self._apply_moments(k)
         for jid, (coords, tr, cone, _sep) in self.arrows.items():
-            if isinstance(jid, tuple):                       # 齿轮啮合力：画在啮合点（定轴轮系，点不动）
+            if isinstance(jid, tuple):                       # 齿轮啮合力：画在啮合点（定轴轮系点不动；行星轮系每帧一个点，ADR-0208）
                 g = self.meshes[jid[1]]
                 f = App.Vector(*g[f"force_on_{jid[2]}_n"][k])
-                p = App.Vector(*g[f"point_{jid[2]}_mm"])
+                p = App.Vector(*(g[f"point_{jid[2]}_mm"][k] if g.get("moving") else g[f"point_{jid[2]}_mm"]))
             else:
                 f = App.Vector(*self.data["joints"][jid]["force_n"][k])
                 p = joint_point(self.model, self.data, jid, k)
@@ -162,6 +240,14 @@ def fit_view(objs=()):
     Gui.Selection.clearSelection()
 
 
+def stress_color(x):
+    """0 → 蓝、0.5 → 绿、1 → 红（同有限元云图的冷暖色）"""
+    x = min(1.0, max(0.0, float(x)))
+    if x < 0.5:
+        return (0.0, 2 * x, 1 - 2 * x)
+    return (2 * x - 1, 2 - 2 * x, 0.0)
+
+
 def body_point(model, data, bid, p0, k):
     """构件 bid 上 t = 0 时在 p0（地面系 mm）的点，第 k 帧在哪（机架上的点不动）"""
     p0 = App.Vector(*p0)
@@ -219,12 +305,32 @@ class ElementShow:
         # 衬套（0.7.6，对标 Adams 1.12）：橙色小圆柱，跟着零件 j 走
         self.bushings = []
         for f in model.get("forces", []):
-            if f["type"] != "bushing":
+            if f["type"] not in ("bushing", "field"):
                 continue
             for pts in MD.bushing_symbol(f["point_mm"], 0.03 * size):
                 sep, coords = self._line(coin, (0.8, 0.55, 0.1), len(pts))
                 self.bushings.append((f["body_j"] if f["body_j"] != "ground" else f["body_i"], [list(p) for p in pts], coords))
                 self.root.addChild(sep)
+        # 梁（ADR-0221）：沿长度 11 个点的折线，两端各跟自己的零件走；有截面尺寸时按应力上色（蓝 0 → 红 全程最大，对标 Adams 3.6）
+        self.beams = []
+        br = data.get("beams") or {}
+        self.beam_max = max([1e-12] + [br[f["id"]]["max_stress_mpa"] for f in model.get("forces", [])
+                                       if f["type"] == "beam" and "max_stress_mpa" in br.get(f["id"], {})])
+        for f in model.get("forces", []):
+            if f["type"] != "beam":
+                continue
+            res = br.get(f["id"]) or {}
+            n = len(res.get("stations") or [0.0, 1.0])
+            sep, coords = self._line(coin, (0.25, 0.45, 0.65), n)
+            mat = None
+            if "stress_mpa" in res:
+                mat = sep.getChild(0)
+                bind = coin.SoMaterialBinding()
+                bind.value = coin.SoMaterialBinding.PER_VERTEX
+                sep.insertChild(bind, 1)
+                sep.getChild(2).lineWidth = 5.0
+            self.beams.append((f, res, coords, mat))
+            self.root.addChild(sep)
         # 扭簧（0.7.6，对标 Adams 1.11）：绿色盘簧画在运动副中心，内端随零件 i、外端随零件 j，按相对转角绕紧 / 放松
         self.rsprings = []
         for f in model.get("forces", []):
@@ -412,6 +518,15 @@ class ElementShow:
         for bid, pts, coords in self.joints + self.bushings:
             q = [body_point(self.model, self.data, bid, p, k) for p in pts]
             coords.point.setValues(0, len(q), [[v.x, v.y, v.z] for v in q])
+        for f, res, coords, mat in self.beams:
+            a = body_point(self.model, self.data, f["body_i"], f["point_i_mm"], k)
+            b = body_point(self.model, self.data, f["body_j"], f["point_j_mm"], k)
+            st = res.get("stations") or [0.0, 1.0]
+            coords.point.setValues(0, len(st), [[a.x + s * (b.x - a.x), a.y + s * (b.y - a.y), a.z + s * (b.z - a.z)] for s in st])
+            if mat is not None:
+                cols = [stress_color(v / self.beam_max) for v in res["stress_mpa"][k]]
+                mat.diffuseColor.setValues(0, len(cols), cols)
+                mat.emissiveColor.setValues(0, len(cols), cols)
         for kind, f, coords, tr, cone in self.items:
             if kind == "spring":
                 a = body_point(self.model, self.data, f["body_i"], f["point_i_mm"], k)
@@ -480,8 +595,22 @@ class LiveMover:
         self.frame = {"bodies": {bid: {"cm_mm": [list(self.cm0[bid])], "euler_parameters": [[1.0, 0.0, 0.0, 0.0]]}
                                  for bid in self.ids if bid in self.cm0}, "force_elements": {}, "contacts": {}}
         self.springs = None
-        if any(f["type"] == "spring_damper" for f in model.get("forces", [])):
+        cids = [c["id"] for c in model.get("contacts", []) if "id" in c]
+        for cid in cids:                                   # 接触点边算边画（0.7.6 第十一节⑤）：先占位，算出来再填
+            self.frame["contacts"][cid] = {"contact_points": [[]], "normal_force_n": [0.0]}
+        if any(f["type"] == "spring_damper" for f in model.get("forces", [])) or cids:
             self.springs = ElementShow(model, self.frame)
+
+    def set_contacts(self, latest, fmax):
+        """计算中途交来的各接触最新一帧的接触点（[x, y, z, |F|, Fx, Fy, Fz]…），按到目前的最大力定箭头比例"""
+        if self.springs is None:
+            return
+        for cid, pts in latest.items():
+            if cid in self.frame["contacts"]:
+                self.frame["contacts"][cid]["contact_points"][0] = pts
+                self.frame["contacts"][cid]["normal_force_n"][0] = float(sum(p[3] for p in pts))
+        if fmax > 0:
+            self.springs.cscale = 0.25 * model_size_mm(self.model) / fmax
 
     def apply(self, q):
         if len(q) < 7 * len(self.ids):

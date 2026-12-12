@@ -41,6 +41,16 @@ def tooth_force_max_n(kc11_mpa: float, mc: float, fz_mm: float, ap_mm: float, ae
     return kc11_mpa * (ap_mm / math.sin(k)) * h ** (1.0 - mc)
 
 
+def edge_force_n(kc11_mpa: float, mc: float, f_edge_mm: float, ap_mm: float, kappa_deg: float = 90.0) -> float:
+    """车、镗每刃主切削力 N（Kienzle）：切削厚度 h = f_刃·sin κr，切削宽度 b = ap / sin κr，Fc = kc1.1·b·h^(1−mc)。
+    多刃镗刀每刃进给 f_刃 = 每转进给 / 刃数（ADR-0218 S9）"""
+    _positive(kc11_mpa=kc11_mpa, f_edge_mm=f_edge_mm, ap_mm=ap_mm, kappa_deg=kappa_deg)
+    if not 0 <= mc < 1:
+        raise ValueError("Kienzle 指数 m_c 要在 [0, 1)")
+    k = math.radians(kappa_deg)
+    return kc11_mpa * (ap_mm / math.sin(k)) * (f_edge_mm * math.sin(k)) ** (1.0 - mc)
+
+
 def teeth_engaged(z: int, ae_mm: float, d_mm: float) -> int:
     _positive(ae_mm=ae_mm, d_mm=d_mm)
     if z < 1:

@@ -32,3 +32,6 @@
 | 0184 | [0184-f9-stiffness-schema.md](0184-f9-stiffness-schema.md) | F9 刚度与变形数据格式 |
 | 0191 | [0191-process-plan-schema.md](0191-process-plan-schema.md) | 工序数据格式 process-plan/1 |
 | 0191 | [0191-siemens-program-sections.md](0191-siemens-program-sections.md) | 西门子子程序（REPEAT） |
+| 0204 | [0204-mbd-force-reference-body.md](0204-mbd-force-reference-body.md) | 力、力矩的参考零件 ref_body |
+| 0230 | [0230-mbd-machinery-elements.md](0230-mbd-machinery-elements.md) | Machinery 五种力元（皮带、链、轴承、电机、绳索） |
+| 0231 | [0231-spiral-radial-finish.md](0231-spiral-radial-finish.md) | 螺旋精加工与放射精加工（原与 0230 撞号，后合并方改号） |

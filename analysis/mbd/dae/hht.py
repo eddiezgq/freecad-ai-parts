@@ -267,7 +267,8 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
             stats["newton_fail" if not ok else "error_fail"] = stats.get("newton_fail" if not ok else "error_fail", 0) + 1
             h_free = h * (0.25 if not ok else max(0.2, 0.8 * err ** (-1 / 3)))
             if h_free < H_MIN:
-                raise S.SolveError(f"HHT 步长缩到 {h_free:.2g} s 仍不收敛（t = {t:.6g} s；最后一次：{last_fail.get('why', '误差超限')}）")
+                raise S.SolveError(f"HHT 步长缩到 {h_free:.2g} s 仍不收敛（t = {t:.6g} s；最后一次：{last_fail.get('why', '误差超限')}）",
+                                   t_s=t)
             fresh = False
             continue
         # 接受这一步
@@ -280,6 +281,8 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         qd1 = project_velocity(q1, qd1, t1)
         f_n = c_f * f_n - c_a * (Mh(q1) @ a1)
         q, qd, a, lam, t = q1, qd1, a1, lam1, t1
+        from analysis.mbd.dae.machinery import accept as mach_accept
+        mach_accept(sysm, q, qd)                               # 皮带、链的多圈转角参考（ADR-0230）
         if slow and not fresh:
             cache = None
         fresh = False
@@ -331,12 +334,23 @@ def coupling(sysm, ctrl=None):
     for r in sysm.rows:
         link(r.i, r.j)
     for kind, f in sysm.forces:
-        if kind in ("spring", "rspring", "bushing", "beam", "clearance", "nlbeam"):
+        if kind in ("spring", "rspring", "bushing", "beam", "field", "clearance", "nlbeam"):
             link(f["i"], f["j"])
         elif kind == "actuator":
             jt = sysm.joints[f["joint"]]
             link(jt["i"], jt["j"], *(env_bodies if ctrl_on else ()))
         elif kind == "gear":
+            j1, j2 = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
+            link(j1["i"], j1["j"], j2["i"], j2["j"])
+        elif kind == "motor":
+            jt = sysm.joints[f["joint"]]
+            link(jt["i"], jt["j"], *(env_bodies if ctrl_on else ()))
+        elif kind == "bearing":
+            if f["mode"] == "elastic":
+                link(f["i"], f["j"])
+        elif kind == "cable":
+            link(*f["bodies"])
+        elif kind in ("belt", "chain"):
             j1, j2 = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
             link(j1["i"], j1["j"], j2["i"], j2["j"])
         elif kind == "contact":

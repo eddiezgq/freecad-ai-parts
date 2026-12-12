@@ -77,11 +77,14 @@ def test_housing_classes():
     assert {k for k, v in cls.items() if v == COINCIDENT} == {"l:C4", "l:C6", "l:C9", "p:C9", "p:C15"}
     assert not [k for k, v in cls.items() if v == CHAIN]
     for k in ("u:C6", "u:C11", "l:C7", "l:C10", "l:C12", "p:C7", "p:C8", "p:C12", "p:C16", "p:C17", "p:C18", "p:C21", "p:C22",
-              "p:C32", "p:C35", "p:C38", "p:C39"):
+              "p:C32", "p:C35", "p:C38", "p:C39", "p:C40", "p:C43", "p:C44", "p:C45", "p:C46", "p:C47"):
         assert cls[k] == SAME_SETUP, k
-        assert rows[k].delta_mm == 0.0 and rows[k].status == PASS
+        # 零件要求有待定项的（公差带形状 p Q3 / u Q1、P27 基准体系 p Q6、下件工艺孔中心距 l Q1）判 unknown，其余通过
+        assert rows[k].delta_mm == 0.0 and rows[k].status == (UNKNOWN if rows[k].req_questions else PASS), k
+    assert {k for k in rows if rows[k].req_questions and cls[k] == SAME_SETUP} == {
+        "u:C11", "l:C12", "p:C17", "p:C18", "p:C38", "p:C39", "p:C40", "p:C43", "p:C44", "p:C45", "p:C46", "p:C47"}
     texts = {k for k, v in cls.items() if v == TEXT}
-    assert {"p:C24", "p:C40", "p:C41"} <= texts
+    assert {"p:C24", "p:C41"} <= texts and "p:C40" not in texts      # C40 已结构化（ADR-0202）
     for k in texts:
         assert rows[k].status == NA and rows[k].missing, k
     for k, r in rows.items():
@@ -452,3 +455,65 @@ def test_evaluate_does_not_mutate_input():
     before = copy.deepcopy(plan)
     evaluate(plan, _reqs())
     assert plan == before
+
+
+# ---------------------------------------------------------------- 宽度带方向（ADR-0202）
+POS_A_H3 = {"id": "C1", "type": "geometric", "features": ["h3"], "symbol": "position", "tolerance_mm": 0.2, "zone": "width",
+            "datum_system": "DS-A"}
+
+
+@pytest.mark.parametrize("zd", [[0, 0, 1], [0, 0, -2]])
+def test_plane_datum_width_zone_direction_along_normal(zd):
+    """同 test_plane_datum_independent_hand_calculation：沿支承法向的偏移 3 × 0.012 = 0.036（单边）；宽度带沿法向 → ΔD = 0.072"""
+    char = dict(POS_A_H3, zone_direction=zd)
+    plan, reqs = _mini(char, [_base([[0, 0, 0], [100, 0, 0], [0, 100, 0]], eq=0.004)], ["h3"], datums=("L1",))
+    r = evaluate(plan, reqs).rows[0]
+    assert r.cls == COINCIDENT and not r.missing and r.delta_mm == pytest.approx(0.072)
+
+
+@pytest.mark.parametrize("zd,lower", [([0, 1, 0], 0.0), ([0, 0.6, 0.8], 0.8 * 0.072)])
+def test_plane_datum_width_zone_direction_off_normal_is_unknown(zd, lower):
+    """方向不沿法向：零件倾斜带来的面内横移（约 θ·h，h3 离支承面 20）本步没算，不能判通过；下限只取沿法向的分量 |cos| × 0.072"""
+    char = dict(POS_A_H3, zone_direction=zd)
+    plan, reqs = _mini(char, [_base([[0, 0, 0], [100, 0, 0], [0, 100, 0]], eq=0.004)], ["h3"], datums=("L1",))
+    r = evaluate(plan, reqs).rows[0]
+    assert r.status == UNKNOWN and r.delta_mm is None and r.lower_mm == pytest.approx(lower)
+    assert any("面内偏移" in m for m in r.missing)
+
+
+def test_requirement_question_holds_same_setup_row():
+    """零件要求的待定项涉及这条（如基准体系没定）：同一次装夹也判 unknown，并列出待定项"""
+    plan, reqs = _mini(POS_B, [_base(), _pin(clr=0.008)], ["h1", "h2"])
+    assert evaluate(plan, reqs).rows[0].status == PASS
+    reqs["w"]["open_questions"] = [{"id": "Q1", "text": "基准体系是不是 A|B", "ask": "测试", "characteristics": ["C1"]}]
+    r = evaluate(plan, reqs).rows[0]
+    assert r.cls == SAME_SETUP and r.delta_mm == 0.0 and r.status == UNKNOWN and r.req_questions == ["w Q1"]
+
+
+def test_probe_width_zone_direction_only_that_direction():
+    """被测 h1 竖直（z）、基准 H 沿 x：Ø 带要看 y（x 沿基准不受约束）；宽度带写 y 也只看 y，测量给了 y → 0.004；
+    写 x：这个方向不由在机测量决定，判不了"""
+    def case(zd):
+        char = dict(H3_TO_B, zone="width", zone_direction=zd)
+        plan, reqs = _mini(char, [_base(), _probe()], ["h3"], datums=("L1", "L4"))
+        reqs["w"]["datums"].append({"label": "H", "feature": "h3"})
+        reqs["w"]["datum_systems"].append({"id": "DS-H3", "refs": ["H"]})
+        return evaluate(plan, reqs).rows[0]
+    r = case([0, 1, 0])
+    assert r.cls == MEASURED and r.status == PASS and r.delta_mm == pytest.approx(0.004)
+    r = case([1, 0, 0])
+    assert r.status == UNKNOWN and any("不全由在机测量决定" in m for m in r.missing)
+
+
+def test_probe_width_zone_direction_projected_off_axis():
+    """写的方向带一点沿被测轴线（z）的分量：先投影到垂直于轴线的平面再比；全沿轴线的判不了"""
+    def case(zd):
+        char = dict(H3_TO_B, zone="width", zone_direction=zd)
+        plan, reqs = _mini(char, [_base(), _probe()], ["h3"], datums=("L1", "L4"))
+        reqs["w"]["datums"].append({"label": "H", "feature": "h3"})
+        reqs["w"]["datum_systems"].append({"id": "DS-H3", "refs": ["H"]})
+        return evaluate(plan, reqs).rows[0]
+    r = case([0, 0.6, 0.8])
+    assert r.status == PASS and r.delta_mm == pytest.approx(0.004)
+    r = case([0, 0, 1])
+    assert r.status == UNKNOWN and any("沿被测轴线" in m for m in r.missing)

@@ -1,0 +1,215 @@
+{
+ "id": "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+ "category": "fixture_element",
+ "vendor": "测试件，不是厂商数据",
+ "model": "TEST-SIDE-CLAMP-30x40x20",
+ "status": "active",
+ "license": "open",
+ "params": {
+  "element_kind": {
+   "value": "side_clamp",
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "layer": {
+   "value": "holding",
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "material": {
+   "value": "steel",
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "length_mm": {
+   "value": 30.0,
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "width_mm": {
+   "value": 40.0,
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "height_mm": {
+   "value": 20.0,
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "clamping_force_n": {
+   "value": 4000.0,
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false,
+   "condition": "用扭力扳手拧到 10 N·m（测试件）",
+   "when": {
+    "tightening_torque_nm": 10.0
+   }
+  },
+  "push_face_height_range_mm": {
+   "value": [
+    2.0,
+    16.0
+   ],
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "push_face_width_mm": {
+   "value": 20.0,
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "push_reach_range_mm": {
+   "value": [
+    1.0,
+    4.0
+   ],
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  },
+  "push_open_reach_mm": {
+   "value": 0.0,
+   "source": {
+    "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+   },
+   "method": "computed",
+   "confidence": 1.0,
+   "reviewed": false
+  }
+ },
+ "ports": [
+  {
+   "id": "mount",
+   "type": "mechanical.grid_hole",
+   "dir": "bidir",
+   "motion": "stationary",
+   "frame": {
+    "origin_mm": [
+     -5.0,
+     -15.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ]
+   },
+   "spec": {
+    "role": {
+     "value": "mount",
+     "source": {
+      "formula": "装到孔网上的底面"
+     },
+     "method": "computed",
+     "confidence": 1.0,
+     "reviewed": false
+    },
+    "positions_mm": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      30.0
+     ]
+    ],
+    "mount_kind": {
+     "value": "screw",
+     "source": {
+      "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+     },
+     "method": "computed",
+     "confidence": 1.0,
+     "reviewed": false
+    },
+    "thread": {
+     "value": "M6",
+     "source": {
+      "formula": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）"
+     },
+     "method": "computed",
+     "confidence": 1.0,
+     "reviewed": false
+    }
+   }
+  }
+ ],
+ "envelope": {
+  "parts": [
+   {
+    "shape": "box",
+    "z_start_mm": 0,
+    "length_mm": {
+     "value": 30.0,
+     "source": {
+      "formula": "= 高"
+     },
+     "method": "computed",
+     "confidence": 1.0,
+     "reviewed": false
+    },
+    "width_mm": {
+     "value": 60.0,
+     "source": {
+      "formula": "= 长"
+     },
+     "method": "computed",
+     "confidence": 1.0,
+     "reviewed": false
+    },
+    "height_mm": {
+     "value": 40.0,
+     "source": {
+      "formula": "= 宽"
+     },
+     "method": "computed",
+     "confidence": 1.0,
+     "reviewed": false
+    },
+    "label": "body"
+   }
+  ]
+ },
+ "note": "测试件，不是厂商数据（ADR-0222 C3：公开 CI 用；数值取整，只为走通“目录件加转接板”这条路）；装法两颗 M6、孔距 30，横跨推的方向，对不上孔距 50 的孔网，要转接板"
+}
