@@ -93,6 +93,7 @@ class JobProxy:
         _add(obj, "App::PropertyString", "StationPitch", "铣：相邻工位的零点间距“X, Y”mm（整机仿真按它放各工位的夹具和毛坯）", "")
         _add(obj, "App::PropertyFloat", "StockTop", "铣：面铣余量——毛坯顶面高出零件顶面 mm（0 = 毛坯顶面就是零件顶面，不面铣）", 0.0)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
+        _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
         _add(obj, "App::PropertyString", "Result", "计算结果摘要（JSON）", hidden=True)
         _add(obj, "App::PropertyString", "AckUnknowns", "已逐条确认的未知项（JSON：编号 U… 列表，写进正式程序头）", hidden=True)
         _add(obj, "App::PropertyString", "Programs", "正式程序（JSON：文件名 → 文本）", hidden=True)
@@ -2058,6 +2059,8 @@ def build_setup(job) -> dict:
                  "target_triangles": _part_triangles(job.Model.Shape, float(d.get("z_top", 0.0)))}
         if job.Kienzle:
             setup["kienzle"] = job.Kienzle
+        if float(getattr(job, "FeedOpt", 0.0) or 0.0) > 0:       # 按去除量优化进给（ADR-0232）
+            setup["feed_opt"] = {"max_increase": max(1.0, float(job.FeedOpt))}
         st = station_setup(job)
         if st:
             setup["stations"] = st

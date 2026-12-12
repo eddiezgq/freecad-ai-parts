@@ -2481,6 +2481,68 @@ def program_power_items(parsed, tools, info):
     return items, unk
 
 
+def _feed_opt(prog, mach, setup, tools, tnames, sim_stock):
+    """按去除量优化进给（ADR-0232）：按原进给出一遍仿真程序（不拟合圆弧）、仿真，逐段改中间格式的 f。
+    → (改过进给的 prog, 结果摘要或 None, 检查条目)"""
+    from analysis.cam import dynamics as _D
+    from analysis.cam import feedopt as FO
+
+    ops = prog["ops"]
+    if any(op.get("frame") or op.get("simul5") for op in ops):
+        return prog, None, [{"line": None, "level": "unknown",
+                             "text": "进给优化还没做倾斜面、五轴联动工序：这份程序没优化进给（ADR-0232）"}]
+    try:
+        opts = FO.options(setup.get("feed_opt"))
+    except FO.FeedOptError as exc:
+        raise SetupError(str(exc)) from exc
+    g0 = post.post(prog, mach)
+    parsed0 = sim.parse(g0, mach, wear_comp=post.wear_comp(prog))
+    t0 = sim.timing(parsed0, mach)["total_s"]
+    sim.simulate_mill(parsed0, sim_stock, tools, machine=mach, profile=True)
+    pm = [mv for mv in parsed0["moves"] if mv["t"] == "feed" and not mv.get("cycle") and not mv.get("home")]
+    refs = [(k, j) for k, op in enumerate(ops) for j, m in enumerate(op.get("moves") or []) if m.get("t") == "feed"]
+    same = len(pm) == len(refs) and all(
+        max(abs(mv["b"][0] - float(ops[k]["moves"][j]["x"])), abs(mv["b"][1] - float(ops[k]["moves"][j]["y"])),
+            abs(mv["b"][2] - float(ops[k]["moves"][j]["z"]))) < 1e-3 for mv, (k, j) in zip(pm, refs, strict=False))
+    if not same:
+        return prog, None, [{"line": None, "level": "unknown",
+                             "text": "进给优化：仿真程序的切削段与工序刀路对不上（后处理改写了刀路），这份程序没优化进给（ADR-0232）"}]
+    ax = _D.axes_dynamics(mach.get("model") or {}, "XYZ")
+    mf = [v["max_feed"] for v in ax.values()]
+    max_feed = min(mf) if all(v is not None for v in mf) else None
+    skip = {i for i, (k, _j) in enumerate(refs) if ops[k].get("feed_opt") is False}
+    flutes = {t: int(v["flutes"]) for t, v in tnames.items() if v.get("flutes")}
+    r = FO.plan(pm, tools, flutes, opts, max_feed, skip)
+    rep = {}                                          # (工序, 段) → 拆成的几段（同一条直线上加中间点，各段自己的进给）
+    for pcs, mv, (k, j) in zip(r["pieces"], pm, refs, strict=True):
+        if pcs is None:
+            continue
+        m0 = ops[k]["moves"][j]
+        if m0.get("comp") is not None:                # 开关刀补的段不拆，取最小的进给
+            pcs = [(1.0, min(v for _e, v in pcs))]
+        a, b = np.array(mv["a"], float), np.array(mv["b"], float)
+        seg = []
+        for e, f in pcs[:-1]:
+            p = a + e * (b - a)
+            seg.append({**{key: v for key, v in m0.items() if key != "comp"}, "x": float(p[0]), "y": float(p[1]), "z": float(p[2]), "f": f})
+        seg.append({**m0, "f": pcs[-1][1]})
+        rep[(k, j)] = seg
+    new_ops = []
+    for k, op in enumerate(ops):
+        mvs = []
+        for j, m in enumerate(op.get("moves") or []):
+            mvs += rep.get((k, j), [dict(m)])
+        new_ops.append(dict(op, moves=mvs))
+    notes = []
+    if max_feed is None:
+        notes.append({"line": None, "level": "unknown",
+                      "text": f"进给优化：{mach['name']} 的机床文件没写最大切削进给，优化后的进给只受提速上限（{opts['max_increase']:g} 倍）约束"})
+    info = {"tools": {str(t): {k: round(v, 6) if isinstance(v, float) else v for k, v in ti.items()} for t, ti in r["tools"].items()},
+            "raised": r["raised"], "lowered": r["lowered"], "air": r["air"], "time_before_s": round(t0, 3),
+            "max_increase": float(opts["max_increase"]), "max_feed_mm_min": max_feed}
+    return {**prog, "ops": new_ops}, info, notes
+
+
 def _program(setup, mach):
     """中间格式程序（ADR-0104：FreeCAD CAM 的 2.5 轴刀路换过来，freecad_addon/fc/cam_fc.py）→ 同一套仿真、整机仿真、后处理"""
     if mach["kind"] != "mill":
@@ -2577,6 +2639,11 @@ def _program(setup, mach):
             op["_zr"] = post.tilt_retract(op["frame"], box, top, bottom, op.get("safe", 50.0))
     from analysis.cam import fiveaxis as _FA
 
+    fo_info, fo_notes = None, []
+    if setup.get("feed_opt"):                         # 按去除量优化进给（ADR-0232）：改过进给后整份程序照原流程再走一遍
+        sstock = {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})}
+        prog, fo_info, fo_notes = _feed_opt(prog, mach, setup, tools, tnames, sstock)
+        ops = prog["ops"]
     try:
         g = _sim_gcode(prog, mach, setup)
     except _FA.FiveAxisError as exc:                  # 五轴联动：刀轴机床达不到、回转轴超程
@@ -2632,6 +2699,13 @@ def _program(setup, mach):
            "tools": {str(k): v for k, v in tools.items()}, "generator": prog.get("generator", ""),
            "replay_in": {"kind": "mill", "stock": {"box": box, "top": top, "height": stock.get("height")},
                          "tools": {str(k): v for k, v in tools.items()}}}
+    out["checks"] += fo_notes
+    if fo_info is not None:
+        fo_info["time_after_s"] = round(tm["total_s"], 3)
+        out["feed_opt"] = fo_info
+        out["checks"].append({"line": None, "level": "info",
+                              "text": f"进给优化（ADR-0232）：{fo_info['raised']} 段按切屑厚度、去除率提速，{fo_info['lowered']} 段降速，"
+                                      f"{fo_info['air']} 段走空提速；加工时间 {fo_info['time_before_s']:.0f} s → {tm['total_s']:.0f} s"})
     if "dev_min" in s:
         under = int(s["under_mask"].sum())
         out["sim"].update({"over_cells": s.get("over", 0), "under_cells": under, "dev_min_mm": round(s["dev_min"], 4),
