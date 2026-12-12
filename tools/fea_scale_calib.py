@@ -82,11 +82,11 @@ def make_inp(step: str, size_mm: float, dest: Path) -> dict:
 
     orig = SV._ccx
 
-    def grab(ccx, tmp, limit):
+    def grab(ccx, tmp, limit, budget=None):
         src = os.path.join(tmp, "job.inp")
         with open(src, encoding="utf-8") as f:
             if not re.search(r"^\*STATIC", f.read(), re.IGNORECASE | re.MULTILINE):
-                return orig(ccx, tmp, limit)        # 流程里先算的辅助步（如约束检查的模态）照常算
+                return orig(ccx, tmp, limit, budget)        # 流程里先算的辅助步（如约束检查的模态）照常算
         shutil.copy(src, dest)
         raise _Got
 
@@ -305,13 +305,13 @@ def size_for_nodes(step: str, target: int, tries: int = 5) -> tuple[float, int]:
         got = {}
         orig = SV._ccx
 
-        def grab(c, tmp, limit, budget=None, _g=got, _o=orig):
+        def grab(c, tmp, limit, budget=None, *, _g=got, _o=orig):
             with open(os.path.join(tmp, "job.inp"), encoding="utf-8") as f:
                 text = f.read()
             if re.search(r"^\*STATIC", text, re.IGNORECASE | re.MULTILINE):
                 _g["n"] = _count(text, "NODE")
                 raise _Got
-            return _o(c, tmp, limit)
+            return _o(c, tmp, limit, budget)
 
         from analysis.fea import scale
 
@@ -349,8 +349,8 @@ def estimate_check(step: str, targets=(80000, 200000)) -> list[dict]:
             _g["plan"] = _o(*a)
             return _g["plan"]
 
-        def ccx(c, tmp, limit, _o=orig_ccx, _g=got):
-            r = _o(c, tmp, limit)
+        def ccx(c, tmp, limit, budget=None, *, _o=orig_ccx, _g=got):
+            r = _o(c, tmp, limit, budget)
             with open(os.path.join(tmp, "job.inp"), encoding="utf-8") as f:
                 m = re.search(r"^\*(STATIC[^\n]*|FREQUENCY|BUCKLE)", f.read(), re.MULTILINE | re.IGNORECASE)
             _g["runs"].append({"after_plan": _g["plan"] is not None, "kind": m.group(1) if m else None,
