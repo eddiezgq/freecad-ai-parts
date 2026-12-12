@@ -3645,23 +3645,23 @@
  },
  {
   "id": "CAM-408",
-  "test": "tests/test_cam_spiral_radial_0230.py::test_spiral_turns_one_stepover_apart_and_on_surface",
+  "test": "tests/test_cam_spiral_radial_0231.py::test_spiral_turns_one_stepover_apart_and_on_surface",
   "category": "must",
   "title": {
    "zh": "螺旋精加工：相邻两圈半径差 = 行距，刀位在精确刀位面上、无过切",
    "en": "Spiral finishing: adjacent turns one stepover apart, tool positions on the exact cutter-location surface, no gouge"
   },
-  "source": "ADR-0230"
+  "source": "ADR-0231"
  },
  {
   "id": "CAM-409",
-  "test": "tests/test_cam_spiral_radial_0230.py::test_radial_spoke_spacing_and_thinning",
+  "test": "tests/test_cam_spiral_radial_0231.py::test_radial_spoke_spacing_and_thinning",
   "category": "must",
   "title": {
    "zh": "放射精加工：任一半径上相邻辐条弧长不超过行距，中心附近分级少走",
    "en": "Radial finishing: active spoke gap never exceeds the stepover at any radius; spokes thinned near the centre"
   },
-  "source": "ADR-0230"
+  "source": "ADR-0231"
  }
  ]
 }
