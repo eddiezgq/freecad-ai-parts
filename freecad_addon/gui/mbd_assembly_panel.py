@@ -447,7 +447,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.max_step.setPlaceholderText("不限")
         self.max_step.setToolTip("最大步长 s（同 Adams HMAX）：短时冲击、接触只在很短距离里出现时，限一下免得一步跨过去（ADR-0171）")
         self.alpha = QtWidgets.QLineEdit()
-        self.alpha.setPlaceholderText("缺省 −0.1")
+        self.alpha.setPlaceholderText("缺省 0")
         self.alpha.setToolTip("HHT 的 α（−1/3 ~ 0）：0 不耗散（梯形法，能量守恒），越负越耗掉高频振动；"
                               "对应 Adams HHT 的 ALPHA（ADR-0098）。只在积分器选 HHT 时用")
         self.integ.currentIndexChanged.connect(lambda _i: self.alpha.setEnabled(self.integ.currentData() == "HHT"))

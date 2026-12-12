@@ -93,7 +93,7 @@ class StudyProxy:
         _add(obj, "App::PropertyFloat", "RelTol", "相对误差 rtol（0 = 缺省）", 0.0)
         _add(obj, "App::PropertyFloat", "AbsTol", "绝对误差 atol（0 = 缺省）", 0.0)
         _add(obj, "App::PropertyFloat", "MaxStep", "最大步长 s（0 = 不限，ADR-0171）", 0.0)
-        _add(obj, "App::PropertyString", "HhtAlpha", "HHT 的 α（−1/3 ~ 0；空 = 缺省 −0.1，ADR-0098）", "")
+        _add(obj, "App::PropertyString", "HhtAlpha", "HHT 的 α（−1/3 ~ 0；空 = 缺省 0，ADR-0233）", "")
         _add(obj, "App::PropertyString", "GravityDirection", "重力方向：-z -y +y -x +x +z none", "-z")
         _add(obj, "App::PropertyFloat", "Gravity", "重力大小 m/s²", 9.80665)
         _add(obj, "App::PropertyString", "Drives", "驱动（JSON 列表：joint、kind、value）", "[]", hidden=True)

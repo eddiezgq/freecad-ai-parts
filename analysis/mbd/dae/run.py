@@ -14,6 +14,9 @@ PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
 RESID_LIMIT_M = 1e-8        # 约束残差判据（m 或无量纲）
 ENERGY_LIMIT = 1e-6         # 保守系统能量相对漂移判据
 HHT_ENERGY_LIMIT = 1e-5     # HHT 的能量漂移下限（ADR-0139：α = 0、rtol 1e-5–1e-8 实测 2.4e-6–5.2e-6）
+# ADR-0233：没填 α 时 HHT 用 0（梯形法，二阶、不耗散）。原缺省 −0.1 对高速转动、主惯量不等的零件只有一阶精度：
+# 平缝机整机起动动能比电机做功多 12 %（wenquest-cad 细则-0.7.6 第十五节）
+HHT_ALPHA_DEFAULT = 0.0
 
 
 class _Slice:
@@ -776,7 +779,7 @@ def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
 
         def dyn(sysm_, t_end_, steps_, **kw):
             kw.pop("method")
-            return hht.dynamic(sysm_, t_end_, steps_, alpha=float(an.get("hht_alpha", -0.1)),
+            return hht.dynamic(sysm_, t_end_, steps_, alpha=float(an.get("hht_alpha", HHT_ALPHA_DEFAULT)),
                                max_step=an.get("max_step_s"), **kw)
     else:
         def dyn(sysm_, t_end_, steps_, **kw):
@@ -940,7 +943,10 @@ def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
                          "status": UNKNOWN if mag else PASS,
                          "note": "量级可疑，见消息；确认模型没写错之前结果不判" if mag else ""})
     messages += mag
-    hht_alpha = float(an.get("hht_alpha", -0.1)) if method == "HHT" else None
+    hht_alpha = float(an.get("hht_alpha", HHT_ALPHA_DEFAULT)) if method == "HHT" else None
+    if hht_alpha is not None and hht_alpha < 0:
+        messages.append(f"HHT 的 α = {hht_alpha:g}：负值有数值阻尼，但对转得快、三个主惯量不相等的零件（细长轴、带平衡块的曲轴）"
+                        "误差随步长线性增长，速度、动能会偏大（ADR-0233）；要准就把 α 填 0，或收紧 rtol、减小最大步长")
     if typ in ("dynamic", "static_then_dynamic"):
         if _conservative(sysm):
             tot = [k + p for k, p in zip(energy["kinetic_j"], energy["potential_j"], strict=True)]
