@@ -1,4 +1,10 @@
 {
+"螺旋精加工": "Spiral finishing",
+"放射精加工": "Radial finishing",
+"螺旋精加工：行距要大于 0（现在 {}）": "Spiral finishing: the stepover must be greater than 0 (now {})",
+"螺旋精加工：外半径 {} 要大于内半径 {}": "Spiral finishing: the outer radius {} must be larger than the inner radius {}",
+"放射精加工：行距要大于 0（现在 {}）": "Radial finishing: the stepover must be greater than 0 (now {})",
+"放射精加工：外半径 {} 要大于内半径 {}": "Radial finishing: the outer radius {} must be larger than the inner radius {}",
 "摆线铣槽 宽 {}": "Trochoidal slot, width {}",
 "摆线铣槽：槽宽 {} 太窄，没有合适的立铣刀（刀径不大于槽宽 {} 倍）": "Trochoidal slot: width {} is too narrow, no suitable end mill (tool diameter at most {} × slot width)",
 "摆线步距 {} 要小于刀径 {}": "Trochoidal step {} must be smaller than the tool diameter {}",
