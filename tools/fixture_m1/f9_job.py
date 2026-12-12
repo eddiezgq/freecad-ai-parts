@@ -180,12 +180,11 @@ def cut_w2(job: dict, cond: R.Conditions) -> R.Cutting:
 def heal_step(job: dict, step: Path, st: dict, machined: list, workdir: Path) -> dict:
     """有限元前查模型（ADR-0218 S10）：有相切零壁厚就补料修掉、去小圆角，算例和加工面的面号换成修过的模型的面号，
     study 里的 STEP 换成修过的；修不了照实返回原因（列出接触位置）。返回 {ok, why?, record}"""
-    from analysis.fea import heal as H
     dd = job["conditions"]["deform"]
     rmax = float(dd["defeature_radius_mm"]["value"]) if "defeature_radius_mm" in dd else None
     used = sorted({f - 1 for x in st["supports"] + st["loads"] for f in x.get("faces", [])} | {f - 1 for m in machined for f in m["faces"]})
     out_step = workdir / (step.stem + "_healed.step")
-    r = H.repair(step, out_step, defeature_radius_mm=rmax, keep_faces=used)
+    r = repair_isolated(step, out_step, rmax, used)
     c = r["contacts"]
     n_con = len(c["edges"]) + len(c["vertices"]) + len(c["zero_length_edges"])
     rec = {"contacts": n_con, "contact_list": (c["edges"] + c["vertices"] + c["zero_length_edges"])[:40],
@@ -222,6 +221,22 @@ def friction_stuck(result: dict) -> bool:
     lv = (result.get("levels") or [{}])[0]
     return not lv.get("ok", True) and any(str((lv.get(k) or {}).get("message", "")).find("轮还没收住") >= 0
                                           and (lv.get(k) or {}).get("status") == "no_converge" for k in ("clamp", "full"))
+
+
+def repair_isolated(step: Path, out_step: Path, rmax, used) -> dict:
+    """在子进程里跑 heal.repair：cadquery-ocp 与 gmsh 各带一份 OpenCascade，同一进程先后用会段错误（CI 上出现过）"""
+    import subprocess
+    code = ("import json, sys\nfrom analysis.fea import heal as H\na = json.loads(sys.argv[1])\n"
+            "r = H.repair(a['step'], a['out'], defeature_radius_mm=a['r'], keep_faces=a['keep'])\n"
+            "r['face_map'] = {str(k): v for k, v in r.get('face_map', {}).items()}\n"
+            "sys.stdout.write('\\n@@' + json.dumps(r))\n")
+    arg = json.dumps({"step": str(step), "out": str(out_step), "r": rmax, "keep": list(used)})
+    p = subprocess.run([sys.executable, "-c", code, arg], capture_output=True, text=True, cwd=ROOT, check=False)
+    if p.returncode or "@@" not in p.stdout:
+        raise RuntimeError(f"查模型的子进程出错：{p.stderr[-500:]}")
+    r = json.loads(p.stdout.rsplit("@@", 1)[1])
+    r["face_map"] = {int(k): v for k, v in r.get("face_map", {}).items()}
+    return r
 
 
 def contact_text(c: dict, n: int = 6) -> str:
