@@ -6448,5 +6448,6 @@
 "采样周期": "Sample time",
 "采样周期要大于 0": "The sample time must be greater than 0",
 "-反": "-reverse",
-"定位销与孔间隙配合，按无摩擦算": "Locating pin in a clearance-fit hole: taken as frictionless"
+"定位销与孔间隙配合，按无摩擦算": "Locating pin in a clearance-fit hole: taken as frictionless",
+"螺纹拉杆拧在零件螺孔里，不在零件面上，不另加摩擦（摩擦在下面的支承上已算）": "Threaded pull rod in a tapped hole of the part, not on a part face: no friction added (friction is counted at the supports below)"
 }

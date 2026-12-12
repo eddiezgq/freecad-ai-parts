@@ -56,7 +56,19 @@ def _hole_center(fd: Mapping, p0, n) -> tuple[float, float, float] | None:
     a = _unit(fd["axis_dir"])
     if abs(abs(dot(a, n)) - 1.0) > 1e-6:
         return None
+    r = float(fd.get("radius_mm") or 0.0)            # 孔要开口在这个平面上：孔面中心离平面不超过孔长的一半（孔长 = 面积 / 周长）
+    half = float(fd["area_mm2"]) / (2 * math.pi * r) / 2 if r > 0 else 0.0
+    if abs(dot(sub(fd["center"], p0), n)) > half + PLANE_TOL_MM:
+        return None
     return _on_plane(fd["axis_point"], p0, n)
+
+
+def _on_axis(fd: Mapping) -> tuple[float, float, float]:
+    """圆柱面的面心投到轴线上（不是整圈的孔面，面心不在轴线上）"""
+    a = _unit(fd["axis_dir"])
+    ap = tuple(map(float, fd["axis_point"]))
+    t = dot(sub(fd["center"], ap), a)
+    return tuple(ap[k] + t * a[k] for k in range(3))
 
 
 def _in_face(q, f: Face) -> bool:
@@ -188,29 +200,33 @@ def cut_cases(cuts: Sequence[R.Cut], a: A.Assembly, faces_of: Callable, geom: R.
             if not bores:
                 notes.append(f"{c.name}：没有圆柱孔面")
                 continue
-            ff = (c.axial_ratio or 0.0) * c.fc_n * c.edges
-            for sgn in (1.0, -1.0):
+            ff = (c.axial_ratio or 0.0) * c.fc_n * c.edges      # 每个孔一把刀，每把刀的进给力都取满
+            ref = _unit(turn(P._apply(m, bores[0][1]["axis_dir"])))   # 同一根镗杆：各孔轴向统一到同一朝向
+            for sgn, rot_ in ((1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)):   # 进给正反 × 转向正反（模型轴向的符号是任意的）
+                if not ff and sgn < 0:
+                    continue
                 for j in range(BORE_ANGLES):
                     th = 2 * math.pi * j / BORE_ANGLES
                     loads = []
                     for i, fd in bores:
                         ax = _unit(turn(P._apply(m, fd["axis_dir"])))
-                        cen = place(T(fd["center"]))
+                        if dot(ax, ref) < 0:
+                            ax = tuple(-x for x in ax)
+                        cen = place(T(_on_axis(fd)))
                         u = _perp(ax)
                         v = cross(ax, u)
                         rr = float(fd["radius_mm"])
                         for e in range(c.edges):                    # 各刃均布：径向力抵消，主切削力成力偶
                             ph = th + 2 * math.pi * e / c.edges
                             rad = tuple(math.cos(ph) * u[k] + math.sin(ph) * v[k] for k in range(3))
-                            tan = cross(ax, rad)
+                            tan = tuple(rot_ * x for x in cross(ax, rad))
                             p = tuple(cen[k] + rr * rad[k] for k in range(3))
                             fr = c.radial_ratio or 0.0          # 径向力指向孔心外的刀（推零件向外）：多刃均布时合起来抵消
                             loads.append(Load(f"F{i} 刃 {e + 1}", tuple(c.fc_n * (tan[k] + fr * rad[k]) for k in range(3)), p))
                         if ff:
-                            loads.append(Load(f"F{i} 进给力", tuple(sgn * ff / len(bores) * x for x in ax), cen))
-                    out.append(LoadCase(f"{c.name} 转角 {j * 360 // BORE_ANGLES}° 进给{'正' if sgn > 0 else '反'}向", tuple(loads)))
-                if not ff:
-                    break
+                            loads.append(Load(f"F{i} 进给力", tuple(sgn * ff * x for x in ax), cen))
+                    out.append(LoadCase(f"{c.name} 转角 {j * 360 // BORE_ANGLES}° 进给{'正' if sgn > 0 else '反'}向"
+                                        f" 转向{'正' if rot_ > 0 else '反'}", tuple(loads)))
         elif c.kind == "axial":
             if c.direction is None:
                 notes.append(f"{c.name}：没给轴向力方向，没加工况")
@@ -218,9 +234,7 @@ def cut_cases(cuts: Sequence[R.Cut], a: A.Assembly, faces_of: Callable, geom: R.
             d = _unit(turn(P._apply(m, c.direction)))
             for i in idx:
                 fd = geom.faces[i]
-                p = place(T(fd.get("axis_point") or fd["center"]))
-                if fd.get("surface") == "cylinder":
-                    p = place(T(fd["center"]))
+                p = place(T(_on_axis(fd) if fd.get("surface") == "cylinder" else fd["center"]))
                 out.append(LoadCase(f"{c.name} F{i}", (Load(f"F{i} 轴向力", tuple(c.fc_n * x for x in d), p),)))
         else:
             raise ValueError(f"切削工况类型只能是 mill、bore、axial：{c.kind!r}")
@@ -399,10 +413,10 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         a_, c_ = T(b.lo), T(b.hi)
         boxes.append(A.Box(tuple(min(a_[k], c_[k]) for k in range(3)), tuple(max(a_[k], c_[k]) for k in range(3))))
     zb = T(p0)[2]
-    if abs(zb) > 1e-3:
-        res.notes.append(f"主基准面不是零件最低的面（差 {zb:.3f} mm），外包长方体没截平")
-    else:
-        boxes = R._clip(boxes, 2, 0.0, False)
+    if abs(zb) > 1e-3:                                  # 零件有东西比主基准面还低：支承、销的高度要另算，这一版不拼
+        st.findings.append(Finding(UNKNOWN, f"主基准面不是零件最低的面（零件还有 {zb:.3f} mm 在它下面），一面两销这一版不拼"))
+        return R._report(res, settings)
+    boxes = R._clip(boxes, 2, 0.0, False)
     res.points = [(nm, T(q)) for nm, q in spts]
     st.findings.append(Finding(PASS, f"一面两销：主基准 {pl['id']} = {'、'.join(f.id for f in prim)}；圆柱销 {pins[0][0]} = F{pins[0][1]}、"
                                      f"菱形销 {pins[1][0]} = F{pins[1][1]}（孔 Ø{pins[0][3]:g}、相距 {norm(d):.4g} mm）；支承点 {len(spts)} 个"))
@@ -489,6 +503,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 if a.bom[p.elem.comp_id] <= 0:
                     del a.bom[p.elem.comp_id]
         a.bom[comp["id"]] = a.bom.get(comp["id"], 0) + 1
+        res.shown = [("定位板", env[0]), *(("定位销", b) for b in env[1:])]
         at = next((k + 1 for k, t in enumerate(a.steps) if t.startswith("底板")), 0)
         a.steps.insert(at, f"{comp['name']}装在底板上（底板孔 {comp['params']['mount_holes']['value']}），"
                            f"两销 Ø{pins[0][3]:g}（圆柱销、菱形销）压装在板上")

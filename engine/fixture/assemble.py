@@ -1971,7 +1971,8 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
         free = Friction(0.0, "定位销与孔间隙配合，按无摩擦算")
         sup += [Support(Contact.make(f"{n}{t}", p, tuple(s_ * x for x in d)), free) for n, p, d in pins
                 for t, s_ in (("", 1.0), ("-反", -1.0))]
-        cl += [Clamp(Contact.make(n, p, d), f, friction, src) for n, p, d, f, src in extra_clamps]
+        rod = Friction(0.0, "螺纹拉杆拧在零件螺孔里，不在零件面上，不另加摩擦（摩擦在下面的支承上已算）")
+        cl += [Clamp(Contact.make(n, p, d), f, rod, src) for n, p, d, f, src in extra_clamps]
         cr = check_clamping(sup, cl, cases, required_safety, safety=sk)
         out["F3"] = cr.result
         # 给后面的变形计算用（ADR-0218 S8）：F3 实际用的夹紧力（压紧柱 → (力, 出处)）和最不利工况名，与 F3 同一套

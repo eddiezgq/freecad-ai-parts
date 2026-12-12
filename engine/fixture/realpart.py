@@ -146,6 +146,7 @@ class Result:
     fill: bool = False                                               # 给了工况数据（ADR-0218 S7）：能下结论的都下
     hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
     deform_why: str = ""                                             # 变形可接受判不了的具体原因（ADR-0218 S9）
+    shown: list[tuple[str, A.Box]] = field(default_factory=list)     # 不是元件柱的自研件包络（底板坐标，显示用；ADR-0218 S9 定位板、销）
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}

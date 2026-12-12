@@ -115,7 +115,7 @@ def test_one_face_two_pins_assembles(part, lib):
 def test_pull_force_goes_into_f3(part, lib):
     res = go(part, lib)
     f3 = res.checks["F3"]
-    assert f3.status in (PASS, FAIL)
+    assert f3.status in (PASS, FAIL) and any(f.measured for f in f3.findings)
     pulls = {k: v for k, v in f3.clamp_forces.items() if k[0].startswith("拉紧")}
     assert len(pulls) == 4 and all(v == (5000.0, "测试") for v in pulls.values())
     res0 = go(part, lib, cond=R.Conditions(cuts=(MILL,)))
@@ -127,9 +127,17 @@ def test_pins_are_frictionless_in_f3(part, lib):
     up = R.Cut("axial", ("t:top",), 1.0, "测试", direction=(0.0, 0.0, 1.0), name="往上")
     res = go(part, lib, cond=R.Conditions(cuts=(up,), pull_force=(5000.0, "测试")))
     f3 = res.checks["F3"]
-    s = next(f.measured for f in f3.findings if f.measured is not None) if any(f.measured for f in f3.findings) else None
+    s = next(f.measured for f in f3.findings if f.measured is not None)
     assert f3.status == PASS
-    assert s is None or s < 1e5                         # 有限：靠拉紧力，不是销的摩擦
+    # 手算：支承只能推、销不出摩擦，往上的力只靠 4 个拉紧力（支承就在拉紧点正下方）。力在两排支承之间，
+    # 先翘起的一侧决定：F·(到另一排的距离) = 2 × 5000 × 两排间距，取 x、y 两个方向里小的
+    ld = res.cases[0].loads[0].point
+    sup = [q for n_, q, _ in res.assembly.contacts if n_.startswith("L1.")]
+    want = []
+    for k in (0, 1):
+        a_, b_ = min(q[k] for q in sup), max(q[k] for q in sup)
+        want += [10000.0 * (b_ - a_) / (b_ - ld[k]), 10000.0 * (b_ - a_) / (ld[k] - a_)]
+    assert s == pytest.approx(min(want), rel=2e-3)      # 有限、等于手算：销若带摩擦会大到 10⁶
 
 
 def test_horizontal_keepout_and_vertical_spindle(part, lib):
@@ -161,24 +169,31 @@ def test_aux_supports(part, lib):
 
 
 def test_bore_cases_couple_and_feed():
-    """双刃镗：两刃主切削力成力偶（合力只剩进给力），力偶矩 = 2·Fc·r；单刃带径向力时合力 Fc·√(1 + 比²)"""
+    """双刃镗：两刃主切削力成力偶（合力只剩进给力），力偶矩 = 2·Fc·r，绕孔轴线；单刃带径向力时合力 Fc·√(1 + 比²)。
+    孔面是半圈（面心不在轴线上）：力的作用点照样在轴线周围半径 r 的圆上。两孔轴向符号相反时统一成同一朝向，进给力各取满"""
     from engine.workholding.linalg import cross
 
-    geom = R.Geometry("孔", [{"index": 0, "surface": "cylinder", "center": [0.0, 0.0, 50.0], "area_mm2": 1.0,
-                              "axis_point": [0.0, 0.0, 0.0], "axis_dir": [1.0, 0.0, 0.0], "radius_mm": 20.0}], [], ((0, 0, 0), (1, 1, 1)))
+    half = {"surface": "cylinder", "center": [30.0, 0.0, 12.7], "area_mm2": 1.0, "axis_point": [0.0, 0.0, 0.0],
+            "axis_dir": [1.0, 0.0, 0.0], "radius_mm": 20.0}                       # 半圈孔面：面心离轴线 12.7
+    other = {**half, "center": [130.0, 0.0, 12.7], "axis_dir": [-1.0, 0.0, 0.0]}     # 同轴第二孔，轴向符号反
+    geom = R.Geometry("孔", [{"index": 0, **half}, {"index": 1, **other}], [], ((0, 0, 0), (1, 1, 1)))
     a = A.Assembly("ok", pose=(0, 0.0, 0.0, 0.0))
     ident = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
     c2 = R.Cut("bore", ("x",), 1000.0, "测试", radial_ratio=0.4, axial_ratio=0.5, edges=2, name="镗")
-    cases, notes = RP.cut_cases([c2], a, lambda r: [0], geom, ident, lambda v: tuple(v), {})
-    assert not notes and len(cases) == 2 * RP.BORE_ANGLES
+    cases, notes = RP.cut_cases([c2], a, lambda r: [0, 1], geom, ident, lambda v: tuple(v), {})
+    assert not notes and len(cases) == 4 * RP.BORE_ANGLES          # 进给正反 × 转向正反
     for cs in cases:
+        for ld in cs.loads:
+            if "刃" in ld.name:
+                assert math.hypot(ld.point[1], ld.point[2]) == pytest.approx(20.0)   # 在轴线周围半径 r 上
         f = [sum(ld.force[k] for ld in cs.loads) for k in range(3)]
-        assert f == pytest.approx([1000.0 * 0.5 * 2 * (1 if "正" in cs.name else -1), 0, 0], abs=1e-6)
-        mx = sum(cross(tuple(ld.point[k] - (0, 0, 50)[k] for k in range(3)), ld.force)[0] for ld in cs.loads)
-        assert abs(mx) == pytest.approx(2 * 1000.0 * 20.0)
+        assert f == pytest.approx([2 * 1000.0 * 0.5 * 2 * (1 if "进给正" in cs.name else -1), 0, 0], abs=1e-6)   # 两孔进给力各取满、同向
+        mx = sum(cross(ld.point, ld.force)[0] for ld in cs.loads)
+        assert abs(mx) == pytest.approx(2 * 2 * 1000.0 * 20.0)    # 两孔力偶同向相加，不抵消
+    assert {"转向正" in cs.name for cs in cases} == {True, False}
     c1 = R.Cut("bore", ("x",), 1000.0, "测试", radial_ratio=0.4, axial_ratio=0.0, edges=1, name="单刃")
     cases, _ = RP.cut_cases([c1], a, lambda r: [0], geom, ident, lambda v: tuple(v), {})
-    assert len(cases) == RP.BORE_ANGLES                 # 没有进给力：不分正反
+    assert len(cases) == 2 * RP.BORE_ANGLES             # 没有进给力：只分转向
     for cs in cases:
         f = [sum(ld.force[k] for ld in cs.loads) for k in range(3)]
         assert math.hypot(*f) == pytest.approx(1000.0 * math.sqrt(1 + 0.4**2))
@@ -223,3 +238,38 @@ def test_supports_become_pads_when_library_cannot_reach(part):
     want = sorted((round(A._pose_point((x, y, 0), rot, (tx, ty, tz))[0], 6), round(A._pose_point((x, y, 0), rot, (tx, ty, tz))[1], 6))
                   for x, y in PULLS)
     assert got == want                                  # 垫在螺孔正下方
+
+
+def test_primary_not_lowest_is_unknown(tmp_path, lib):
+    """主基准面下面还有零件（底面上的凸台）：支承、销高度要另算，判不了，不拼"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+    shape = BRepPrimAPI_MakeBox(300.0, 160.0, 60.0).Shape()
+    for (x, y) in PINS:
+        shape = BRepAlgoAPI_Cut(shape, BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, y, -1.0), gp_Dir(0, 0, 1)), 5.0, 16.0).Shape()).Shape()
+    shape = BRepAlgoAPI_Fuse(shape, BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(150, 140, -10.0), gp_Dir(0, 0, 1)), 8.0, 10.0).Shape()).Shape()
+    p = tmp_path / "boss.step"
+    w = STEPControl_Writer()
+    w.Transfer(shape, STEPControl_AsIs)
+    w.Write(str(p))
+    d = X.extract(str(p))
+    g = R.Geometry.from_dict(d)
+    F = d["faces"]
+    sel = lambda i: {k: F[i][k] for k in ("surface", "center", "area_mm2", "normal", "point", "axis_point", "axis_dir", "radius_mm") if k in F[i]}
+    bottom = max((i for i, f in enumerate(F) if f["surface"] == "plane" and f["normal"] == pytest.approx([0, 0, -1])),
+                 key=lambda i: F[i]["area_mm2"])
+    holes = [i for i, f in enumerate(F) if f["surface"] == "cylinder" and f["radius_mm"] == pytest.approx(5.0)]
+    holes.sort(key=lambda i: F[i]["axis_point"][0])
+    feats = {"t:bottom": {"id": "b", "faces": [sel(bottom)]}, "t:pin": {"id": "p", "faces": [sel(i) for i in holes]}}
+    plates, stock, comps = lib
+    res = R.run(g, setup(produces=(), clamp=()), feats, JOB, plates, stock, comps, settings=ST, cond=R.Conditions())
+    assert res.assembly is None
+    assert any(s == UNKNOWN and "不是零件最低的面" in m for s, m in msgs(res, "装得上"))
+
+
+def test_hole_must_open_on_primary_plane(part):
+    """与主基准面平行、但开在别处（顶面）的孔，不当销孔、拉紧孔"""
+    _, feats = part
+    fd = dict(feats["t:pin"]["faces"][0], area_mm2=2 * math.pi * 5.0 * 15.0)
+    assert RP._hole_center(dict(fd, inner=True), (0, 0, 0), (0.0, 0.0, -1.0)) is not None
+    moved = dict(fd, inner=True, center=[fd["center"][0], fd["center"][1], 52.5])
+    assert RP._hole_center(moved, (0, 0, 0), (0.0, 0.0, -1.0)) is None
