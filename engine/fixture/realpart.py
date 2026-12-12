@@ -145,6 +145,7 @@ class Result:
     cases: tuple = ()                                                # F3 用的载荷工况（底板坐标；ADR-0218 S8 变形取最不利那一个）
     fill: bool = False                                               # 给了工况数据（ADR-0218 S7）：能下结论的都下
     hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
+    deform_why: str = ""                                             # 变形可接受判不了的具体原因（ADR-0218 S9）
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}
@@ -978,7 +979,7 @@ def _report(res: Result, settings: P.Settings) -> Result:
         r4.findings.append(Finding(UNKNOWN, "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"))
     res.items["刀够得着不碰"] = r4
     res.items["变形可接受"] = item("变形可接受", ["F9 受力"], [] if "F9 受力" in c else
-                                 [Finding(UNKNOWN, "F9 没算：缺材料、接触刚度或切削力")])
+                                 [Finding(UNKNOWN, res.deform_why or "F9 没算：缺材料、接触刚度或切削力")])
     lib = [f for f in st.findings if "元件库里没有" in f.message]
     if res.gap is not None:                             # 缺口反推（ADR-0218 S1）：缺什么、补哪种拼得上
         for nd in res.gap.needs:
@@ -1064,7 +1065,7 @@ def bom_lines(bom: Mapping[str, int], stock: Mapping[str, int], made: set[str], 
 
 
 def _about_clamp(m: str) -> bool:
-    return any(w in m for w in ("夹紧部位", "压紧", "压板", "改压"))
+    return any(w in m for w in ("夹紧部位", "压紧", "压板", "改压", "拉紧"))
 
 
 def verdict(res: Result) -> str:

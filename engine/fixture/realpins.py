@@ -139,7 +139,7 @@ def below(made: Mapping[int, str], geom: R.Geometry, m, T: Callable, job: R.Job,
     离底板顶面的高度。直角铣头和刀具要多大空间没有数据，只报数，由人核（ADR-0218 S9）"""
     if job.spindle != "horizontal" or a.pose is None:
         return []
-    rot, tx, ty, tz = a.pose
+    tz = a.pose[3]
     out = []
     for i, ref in sorted(made.items()):
         fd = geom.faces[i]
@@ -251,8 +251,9 @@ def pin_plate(a: A.Assembly, plates: Sequence[Mapping], pins_xy, z_bottom: float
         return None, [], f"零件底面离底板只有 {z_bottom:.4g} mm，减去板面间隙 {gap:g} mm 放不下定位板"
     xs, ys = [p[0] for p in pins_xy], [p[1] for p in pins_xy]
     lo, hi = [min(xs) - mg, min(ys) - mg], [max(xs) + mg, max(ys) + mg]
-    for _, (rl, rh), _ in pads:
-        lo, hi = [min(lo[0], rl[0]), min(lo[1], rl[1])], [max(hi[0], rh[0]), max(hi[1], rh[1])]
+    for _, (rl, rh), q in pads:                         # 罩住原来的元件柱和支承点（垫子四周留 margin 的一半）
+        lo = [min(lo[0], rl[0], q[0] - mg / 2), min(lo[1], rl[1], q[1] - mg / 2)]
+        hi = [max(hi[0], rh[0], q[0] + mg / 2), max(hi[1], rh[1], q[1] + mg / 2)]
     holes = _plate_holes(plate, A.Box((lo[0], lo[1], 0), (hi[0], hi[1], top)))
     if len(holes) < 2:                                          # 往最近的底板孔扩，直到罩住 2 个（孔边再留 margin 的一半）
         c = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
@@ -422,6 +423,18 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     dfm.findings.append(Finding(WARN, "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；"
                                       "两销装在按孔位做的定位板上（ADR-0218 S9）"))
     res.checks["面向成组夹具的设计"] = dfm
+    res.deform_why = ("零件有限元（tools/fixture_m1/f9_job.py）这一版只接了三平面定位、压板压紧的夹具；"
+                      "一面两销、拉紧、辅助支承的接触还没接进去，变形判不了")
+    merge_all = False
+    if a.status != "ok" and pulls and job.slide_mm > 0:
+        # 库里的支承放不到拉紧孔正下方（支承点不能挪）：让支承在面内挪着拼，只为定底板、位姿和高度；
+        # 拼上了就把支承全部做成定位支承板上的支承垫（要做），垫在拉紧孔正下方（ADR-0218 S9）
+        b = A.search(plates, replace(prob, points=[replace(p, slide_mm=job.slide_mm) for p in lps]))
+        if b.status == "ok":
+            stuck = "；".join(f"{k}：{v}" for k, v in a.stuck.items())
+            st.findings.append(Finding(WARN, f"库里的支承放不到螺孔正下方（{stuck}）：支承全部改成定位支承板上的支承垫（要做）"))
+            res.assembly = a = b
+            merge_all = True
     if a.status != "ok":
         res.checks.update(A.checks(a))                  # F5 写明卡在哪
         return R._report(res, settings)
@@ -440,7 +453,13 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         pbox.append(A.Box(tuple(min(x0[k], x1[k]) for k in range(3)), tuple(max(x0[k], x1[k]) for k in range(3))))
     pads: list = []
     merged: list[A.Column] = []
+    if merge_all:                                       # 支承点回到拉紧孔正下方（挪着拼只为定位姿）
+        true = {nm: place(T(q)) for nm, q in spts}
+        a.contacts = [(nm, (*true[nm][:2], q[2]) if nm in true else q, d_) for nm, q, d_ in a.contacts]
     contact_of = {n: q for n, q, _ in a.contacts}
+    if merge_all:
+        merged = [c for c in a.columns if c.press is None and c.target in contact_of]
+        pads = [(c.target, _footprint(c), contact_of[c.target][:2]) for c in merged]
     while True:                                         # 碰到支承柱：把它并进板里做支承垫，再查（最多并完所有支承）
         rest = [c for c in a.columns if c not in merged]
         comp, env, why = pin_plate(a, plates, pxy, tz, pins[0][3], job.pin_plate, pads)
@@ -461,6 +480,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                                              "（定位板要改形状或支承挪位，人定）"))
         else:
             st.findings.append(Finding(PASS, why + "；与元件柱、零件不干涉"))
+        drop = {c.target for c in merged}
+        a.steps = [t for t in a.steps if t.split("：", 1)[0] not in drop]
         for c in merged:                                # 并进板里的支承柱去掉
             a.columns.remove(c)
             for p in c.parts:
@@ -468,7 +489,9 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 if a.bom[p.elem.comp_id] <= 0:
                     del a.bom[p.elem.comp_id]
         a.bom[comp["id"]] = a.bom.get(comp["id"], 0) + 1
-        a.steps.insert(0, f"{comp['name']}装在底板上（底板孔 {comp['params']['mount_holes']['value']}）")
+        at = next((k + 1 for k, t in enumerate(a.steps) if t.startswith("底板")), 0)
+        a.steps.insert(at, f"{comp['name']}装在底板上（底板孔 {comp['params']['mount_holes']['value']}），"
+                           f"两销 Ø{pins[0][3]:g}（圆柱销、菱形销）压装在板上")
         made_now.add(comp["id"])
         comps = {**comps, comp["id"]: comp}
     zc = tz + float(job.pin_plate["engage_mm"]) / 2
@@ -511,6 +534,12 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                                          "它们的立柱这一版没拼（标“要做：专用支架”），装不装得上要人查"))
     extra_sup += aux
 
+    # 装件顺序：一面两销 → 拉紧 → 辅助支承（照工序数据的装夹顺序）
+    for k, t in enumerate(a.steps):
+        if t.startswith("零件转") and "靠紧挡块后压紧" in t:
+            a.steps[k] = (t.replace("靠紧挡块后压紧。", "")
+                          + f"两销插进工艺孔、零件落在支承上；{len(pulls)} 个拉缸拉紧" * bool(pulls)
+                          + ("；辅助支承伸出、锁紧（只撑不定位）" if aux else "") + "。")
     # 工况、校核
     if cond.cuts:
         cases, cn = cut_cases(cond.cuts, a, faces_of, geom, m, T, by)

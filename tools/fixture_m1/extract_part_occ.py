@@ -29,10 +29,10 @@ from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
 from OCP.BRepTools import BRepTools
+from OCP.ElSLib import ElSLib
 from OCP.GCPnts import GCPnts_UniformDeflection
 from OCP.GeomAbs import GeomAbs_SurfaceType as ST
 from OCP.GeomAdaptor import GeomAdaptor_Surface
-from OCP.ElSLib import ElSLib
 from OCP.gp import gp_Pnt, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone

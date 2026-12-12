@@ -10,16 +10,16 @@ import pytest
 
 pytest.importorskip("OCP")
 
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut  # noqa: E402
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder  # noqa: E402
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt  # noqa: E402
-from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer  # noqa: E402
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "fixture_m1"))
-import extract_part_occ as X  # noqa: E402
+import extract_part_occ as X
 
-from engine.fixture.realpart import Geometry  # noqa: E402
+from engine.fixture.realpart import Geometry
 
 
 @pytest.fixture(scope="module")

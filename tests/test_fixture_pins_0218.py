@@ -10,23 +10,23 @@ import pytest
 
 pytest.importorskip("OCP")
 
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut  # noqa: E402
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder  # noqa: E402
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt  # noqa: E402
-from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer  # noqa: E402
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "fixture_m1"))
-import extract_part_occ as X  # noqa: E402
+import extract_part_occ as X
 
-from assist import fixture_design as D  # noqa: E402
-from engine.fixture import assemble as A  # noqa: E402
-from engine.fixture import plan as P  # noqa: E402
-from engine.fixture import realpart as R  # noqa: E402
-from engine.fixture import realpins as RP  # noqa: E402
-from engine.result import FAIL, PASS, UNKNOWN  # noqa: E402
-from engine.workholding import cutting as CUT  # noqa: E402
-from engine.workholding.clamping import Friction  # noqa: E402
+from assist import fixture_design as D
+from engine.fixture import assemble as A
+from engine.fixture import plan as P
+from engine.fixture import realpart as R
+from engine.fixture import realpins as RP
+from engine.result import FAIL, PASS, UNKNOWN
+from engine.workholding import cutting as CUT
+from engine.workholding.clamping import Friction
 
 PINS = [(100.0, 60.0), (200.0, 100.0)]
 PULLS = [(40.0, 25.0), (220.0, 25.0), (40.0, 135.0), (220.0, 135.0)]
@@ -195,3 +195,31 @@ def test_rotation_pin_line_to_x():
     m = RP._rotation((0.0, 0.0, -1.0), (10.0, 80.0, 0.0))
     assert P._apply(m, (0.0, 0.0, -1.0)) == (0.0, 0.0, -1.0)
     assert abs(P._apply(m, (0.0, 1.0, 0.0))[0]) == pytest.approx(1.0)   # 两销连线接近 y，转完沿 x
+
+
+def test_plate_merges_clashing_supports(part, lib):
+    """定位板外沿放大到碰支承柱：支承并进板里做支承垫，原来的元件柱去掉"""
+    job = R.Job(**{**JOB.__dict__, "pin_plate": {"margin_mm": 60, "gap_mm": 2, "engage_mm": 8}})
+    res = go(part, lib, job=job)
+    st = msgs(res, "装得上")
+    assert any(s == PASS and "定位支承板" in m and "支承垫" in m and "不干涉" in m for s, m in st), st
+    plate = next(k for k in res.assembly.bom if k.startswith(RP.PIN_PLATE))
+    assert res.assembly.bom[plate] == 1
+    assert len([c for c in res.assembly.columns if c.target.startswith("L1.")]) < 4
+
+
+def test_supports_become_pads_when_library_cannot_reach(part):
+    """公开库只有支承钉（装在底板孔上）：放不到螺孔正下方，挪着拼定位姿，支承全部做成定位支承板上的垫"""
+    from tools.fixture_m1 import run_job as J
+    plates, comps = J.real_library()
+    stock = {k: J.REAL_STOCK for k in comps}
+    res = go(part, (plates, stock, comps))
+    st = msgs(res, "装得上")
+    assert any(s == "warn" and "放不到螺孔正下方" in m for s, m in st), st
+    assert res.assembly.status == "ok"
+    assert not [c for c in res.assembly.columns if c.target.startswith("L1.")]
+    rot, tx, ty, tz = res.assembly.pose
+    got = sorted((round(q[0], 6), round(q[1], 6)) for n, q, _ in res.assembly.contacts if n.startswith("L1."))
+    want = sorted((round(A._pose_point((x, y, 0), rot, (tx, ty, tz))[0], 6), round(A._pose_point((x, y, 0), rot, (tx, ty, tz))[1], 6))
+                  for x, y in PULLS)
+    assert got == want                                  # 垫在螺孔正下方

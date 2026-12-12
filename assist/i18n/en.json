@@ -6446,5 +6446,7 @@
 "速度（°/s 或 mm/s）": "Speed (°/s or mm/s)",
 "采样周期 s": "Sample time s",
 "采样周期": "Sample time",
-"采样周期要大于 0": "The sample time must be greater than 0"
+"采样周期要大于 0": "The sample time must be greater than 0",
+"-反": "-reverse",
+"定位销与孔间隙配合，按无摩擦算": "Locating pin in a clearance-fit hole: taken as frictionless"
 }

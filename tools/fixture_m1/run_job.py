@@ -191,6 +191,8 @@ def run(job_path: Path, adopt: bool = True, only: str | None = None, use_conditi
     out = {"job": str(job_path.relative_to(ROOT)), "note": job["note"], "step_sha256": geom.step_sha256, "runs": {}}
     if use_conditions and job.get("conditions"):
         out["conditions"] = job["conditions"]
+        if "pin_plate" in job.get("settings", {}):
+            out["pin_plate"] = job["settings"]["pin_plate"]
     for key, lib in job["libraries"].items():
         if only is not None and key != only:
             continue
@@ -320,6 +322,9 @@ def solution_md(rec: dict) -> str:
         rows = [(k, d) for k, d in c.items() if isinstance(d, dict) and "tier" in d]
         rows += [(k, d) for k, d in c.get("cutting", {}).items()]
         rows += [(k, d) for k, d in c.get("deform", {}).items() if isinstance(d, dict)]
+        for m in c.get("cuts", []):                     # 按工步的切削数据（ADR-0218 S9）：数名前加工步
+            rows += [(f"{m['name']}：{NAMES.get(k, k)}", d) for k, d in m.items() if isinstance(d, dict) and "tier" in d]
+        rows += [(f"一面两销定位板：{NAMES.get(k, k)}", d) for k, d in (rec.get("pin_plate") or {}).items()]
         out += ["### 要人确认、现场标定的数", "", c.get("note", ""), "", "| 哪一种 | 数 | 取值 | 理由或出处 |", "|---|---|---|---|"]
         order = ("示意值", "工艺选定", "理论计算")
         for k, d in sorted((x for x in rows if x[1]["tier"] in order), key=lambda x: order.index(x[1]["tier"])):
@@ -354,6 +359,9 @@ def solution_md(rec: dict) -> str:
             bad.sort(key=lambda m: not m.startswith("采用补件决策"))     # 采用了补件决策时先说这一条
             out.append(f"| {k} | {WORD.get(it['status'], it['status'])} | {bad[0][:160].replace('|', '/')} |")
             gaps += [f"{k}：{m}" for st, m in it["findings"] if st == UNKNOWN]
+        fix = [m for it in r["items"].values() for st, m in it["findings"] if m.startswith("反算")]
+        if fix:
+            out += ["", "### 不通过的项怎么改（给人迭代）", ""] + [f"- {m}" for m in dict.fromkeys(fix)]
         out += ["", "### 判不了的项缺什么（补上就能判）", ""]
         out += [f"- {g}" for g in dict.fromkeys(gaps)] or ["- 没有"]
         out.append("")
