@@ -1,0 +1,160 @@
+{
+ "machine": {
+  "platform": "Windows-10-10.0.20348-SP0",
+  "cpus": 4,
+  "python": "3.11.9",
+  "ccx": "D:\\a\\_temp\\wqcad\\env\\Library\\bin\\ccx.exe",
+  "ccx_version": "2.22"
+ },
+ "config": "res",
+ "threads": 4,
+ "cases": 68,
+ "runs": [
+  {
+   "same": 87,
+   "different": 2,
+   "max_rel": 3.6016143927067846e-09,
+   "missing": [],
+   "worst": [
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944895,
+     "run": 8.051944866,
+     "rel": 3.6016143927067846e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397727,
+     "run": 5.380397728,
+     "rel": 1.8585988127274574e-10
+    }
+   ],
+   "run": 1,
+   "seconds": 2477.6,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 87,
+   "different": 2,
+   "max_rel": 3.6016143927067846e-09,
+   "missing": [],
+   "worst": [
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944895,
+     "run": 8.051944866,
+     "rel": 3.6016143927067846e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397727,
+     "run": 5.380397728,
+     "rel": 1.8585988127274574e-10
+    }
+   ],
+   "run": 2,
+   "seconds": 2481.6,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 87,
+   "different": 2,
+   "max_rel": 3.6016143927067846e-09,
+   "missing": [],
+   "worst": [
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944895,
+     "run": 8.051944866,
+     "rel": 3.6016143927067846e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397727,
+     "run": 5.380397728,
+     "rel": 1.8585988127274574e-10
+    }
+   ],
+   "run": 3,
+   "seconds": 2481.9,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 87,
+   "different": 2,
+   "max_rel": 3.6016143927067846e-09,
+   "missing": [],
+   "worst": [
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944895,
+     "run": 8.051944866,
+     "rel": 3.6016143927067846e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397727,
+     "run": 5.380397728,
+     "rel": 1.8585988127274574e-10
+    }
+   ],
+   "run": 4,
+   "seconds": 2474.8,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 87,
+   "different": 2,
+   "max_rel": 3.6016143927067846e-09,
+   "missing": [],
+   "worst": [
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944895,
+     "run": 8.051944866,
+     "rel": 3.6016143927067846e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397727,
+     "run": 5.380397728,
+     "rel": 1.8585988127274574e-10
+    }
+   ],
+   "run": 5,
+   "seconds": 2467.0,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  }
+ ],
+ "base": {
+  "seconds": 2472.0,
+  "values": 89,
+  "failed": [
+   "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+   "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+   "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+  ]
+ },
+ "reproducible": false,
+ "max_rel": 3.6016143927067846e-09
+}

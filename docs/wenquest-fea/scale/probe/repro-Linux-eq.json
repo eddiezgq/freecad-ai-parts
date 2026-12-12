@@ -1,0 +1,400 @@
+{
+ "machine": {
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "python": "3.11.18",
+  "ccx": "/usr/bin/ccx",
+  "ccx_version": "2.21"
+ },
+ "config": "eq",
+ "threads": 4,
+ "cases": 68,
+ "runs": [
+  {
+   "same": 80,
+   "different": 10,
+   "max_rel": 0.0003922258915007215,
+   "missing": [
+    "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes | 悬臂柱 0.2 P_cr：屈曲裕量 5 倍判通过 / cantilever column at 0.2 P_cr: buckling margin 5, pass",
+    "tests/test_fea_safety_floor_buckling.py::test_large_rotation_linear_flags_small_deformation[1.0] | 悬臂 k = 1 小变形静力：提示打开大变形 / cantilever k = 1, small-deformation static: switch to large deformation"
+   ],
+   "worst": [
+    {
+     "key": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines | 球压块粗网格：先判接触区未分辨，在接触点加密后重算（重算成了判通过，没算成如实判未知） / ball on block, coarse mesh: flagged unresolved, refined at the contact point and rerun",
+     "base": "unknown",
+     "run": "pass",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_bonded_bodies_modal_equals_single_bar | 两段绑定与整根杆的一阶频率 / first frequency, two bonded parts vs one bar",
+     "base": 209.0632,
+     "run": 208.9812,
+     "rel": 0.0003922258915007215
+    },
+    {
+     "key": "tests/test_fea_check_accuracy_wording.py::test_plastic_limit_wording | 理想弹塑性拉杆：塑性极限载荷比 / perfectly plastic bar: plastic limit ratio",
+     "base": 0.666648,
+     "run": 0.666514,
+     "rel": 0.00020100562815753963
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_prestressed_pinned_beam | 受拉（T = Pcr）频率比 / frequency ratio in tension (T = Pcr)",
+     "base": 1.4184808461685705,
+     "run": 1.418497902962007,
+     "rel": 1.2024690698239407e-05
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 2.00） / displacement amplitude (f/fn = 2.00)",
+     "base": 1.344750928,
+     "run": 1.344737389,
+     "rel": 1.0068035439204286e-05
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944883,
+     "run": 8.051966345,
+     "rel": 2.6654429844309454e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397729,
+     "run": 5.380411154,
+     "rel": 2.495168698648129e-06
+    },
+    {
+     "key": "tests/test_fea_f4.py::test_thick_cylinder_limit_pressure | 极限压力 / limit pressure",
+     "base": 284.16464306884615,
+     "run": 284.1640179740791,
+     "rel": 2.1997626456277382e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_random_miles | 相对位移均方根 / RMS relative displacement",
+     "base": 0.158588733,
+     "run": 0.158588734,
+     "rel": 6.3056181896203435e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 1.00） / displacement amplitude (f/fn = 1.00)",
+     "base": 100.807332589,
+     "run": 100.807332704,
+     "rel": 1.140790089459997e-09
+    }
+   ],
+   "run": 1,
+   "seconds": 1679.9,
+   "failed": [
+    "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes",
+    "tests/test_fea_safety_floor_buckling.py::test_large_rotation_linear_flags_small_deformation[1.0]"
+   ]
+  },
+  {
+   "same": 82,
+   "different": 9,
+   "max_rel": 0.00016428683782783698,
+   "missing": [
+    "tests/test_fea_check_accuracy_wording.py::test_elastoplastic_below_yield_gives_linear_result | 弹塑性拉杆、应力远低于屈服：直接给线弹性结果并说“不屈服” / elastoplastic bar far below yield: linear result given, note says it does not yield"
+   ],
+   "worst": [
+    {
+     "key": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines | 球压块粗网格：先判接触区未分辨，在接触点加密后重算（重算成了判通过，没算成如实判未知） / ball on block, coarse mesh: flagged unresolved, refined at the contact point and rerun",
+     "base": "unknown",
+     "run": "pass",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_nafems_fv.py::test_nafems_fv52_inplane_mode | 第 8 阶（面内）固有频率 / natural frequency, mode 8 (in-plane)",
+     "base": 200.2595,
+     "run": 200.2924,
+     "rel": 0.00016428683782783698
+    },
+    {
+     "key": "tests/test_fea_check_accuracy_wording.py::test_plastic_limit_wording | 理想弹塑性拉杆：塑性极限载荷比 / perfectly plastic bar: plastic limit ratio",
+     "base": 0.666648,
+     "run": 0.666644,
+     "rel": 6.000168004710132e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 0.5·f1） / tip receptance (f = 0.5·f1)",
+     "base": 0.01980154,
+     "run": 0.019801541,
+     "rel": 5.050112261337473e-08
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944883,
+     "run": 8.051944825,
+     "rel": 7.203228796148707e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_random_miles | 相对位移均方根 / RMS relative displacement",
+     "base": 0.158588733,
+     "run": 0.158588734,
+     "rel": 6.3056181896203435e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 2.00） / displacement amplitude (f/fn = 2.00)",
+     "base": 1.344750928,
+     "run": 1.344750921,
+     "rel": 5.20542502655435e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397729,
+     "run": 5.380397748,
+     "rel": 3.531337412716057e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 1.00） / displacement amplitude (f/fn = 1.00)",
+     "base": 100.807332589,
+     "run": 100.807332718,
+     "rel": 1.2796688167646564e-09
+    }
+   ],
+   "run": 2,
+   "seconds": 1657.6,
+   "failed": [
+    "tests/test_fea_check_accuracy_wording.py::test_elastoplastic_below_yield_gives_linear_result",
+    "tests/test_fea_shell_beam.py::test_cantilever_tip_load[rect]"
+   ]
+  },
+  {
+   "same": 80,
+   "different": 8,
+   "max_rel": 0.020854937645649666,
+   "missing": [
+    "tests/test_fea_check_accuracy_wording.py::test_elastoplastic_below_yield_gives_linear_result | 弹塑性拉杆、应力远低于屈服：直接给线弹性结果并说“不屈服” / elastoplastic bar far below yield: linear result given, note says it does not yield",
+    "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes | 悬臂柱 0.2 P_cr：屈曲裕量 5 倍判通过 / cantilever column at 0.2 P_cr: buckling margin 5, pass",
+    "tests/test_fea_shell_beam.py::test_simply_supported_plate | 方板一阶固有频率 / plate first natural frequency",
+    "tests/test_fea_shell_beam.py::test_simply_supported_plate | 角点应力收敛核查（应判不收敛） / corner stress convergence (must fail)"
+   ],
+   "worst": [
+    {
+     "key": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines | 球压块粗网格：先判接触区未分辨，在接触点加密后重算（重算成了判通过，没算成如实判未知） / ball on block, coarse mesh: flagged unresolved, refined at the contact point and rerun",
+     "base": "unknown",
+     "run": "pass",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_bonded_bodies_modal_equals_single_bar | 两段绑定与整根杆的一阶频率 / first frequency, two bonded parts vs one bar",
+     "base": 209.0632,
+     "run": 204.7032,
+     "rel": 0.020854937645649666
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 0.5·f1） / tip receptance (f = 0.5·f1)",
+     "base": 0.01980154,
+     "run": 0.019801541,
+     "rel": 5.050112261337473e-08
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_step_load | 阶跃载荷峰值位移 / peak displacement under step load",
+     "base": 8.051944883,
+     "run": 8.051945043,
+     "rel": 1.9870975441649035e-08
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_random_miles | 相对位移均方根 / RMS relative displacement",
+     "base": 0.158588733,
+     "run": 0.158588734,
+     "rel": 6.3056181896203435e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 2.00） / displacement amplitude (f/fn = 2.00)",
+     "base": 1.344750928,
+     "run": 1.34475093,
+     "rel": 1.4872642225357415e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 1.00） / displacement amplitude (f/fn = 1.00)",
+     "base": 100.807332589,
+     "run": 100.807332702,
+     "rel": 1.1209501907190761e-09
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 0.50） / displacement amplitude (f/fn = 0.50)",
+     "base": 5.380397729,
+     "run": 5.380397732,
+     "rel": 5.575794785342519e-10
+    }
+   ],
+   "run": 3,
+   "seconds": 1662.0,
+   "failed": [
+    "tests/test_fea_check_accuracy_wording.py::test_elastoplastic_below_yield_gives_linear_result",
+    "tests/test_fea_f5.py::test_bonded_bodies_modal_equals_single_bar",
+    "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes",
+    "tests/test_fea_shell_beam.py::test_cantilever_tip_load[rect]",
+    "tests/test_fea_shell_beam.py::test_simply_supported_plate"
+   ]
+  },
+  {
+   "same": 75,
+   "different": 14,
+   "max_rel": 0.04583106879814096,
+   "missing": [
+    "tests/test_fea_safety_floor_rigid.py::test_free_rotation_not_pushed_runs_but_flags_displacement | 绕轴转动自由、载荷不推动：约束是否足够 / free rotation not driven: constraint check",
+    "tests/test_fea_shell_beam.py::test_simply_supported_plate | 方板一阶固有频率 / plate first natural frequency",
+    "tests/test_fea_shell_beam.py::test_simply_supported_plate | 角点应力收敛核查（应判不收敛） / corner stress convergence (must fail)"
+   ],
+   "worst": [
+    {
+     "key": "tests/test_fea_bench.py::test_kirsch_plate_with_hole | 可信度核查 / trust check",
+     "base": "pass",
+     "run": "fail",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_bench.py::test_l_shape_reentrant_corner_is_flagged | 凹角应力收敛核查（应判不收敛） / stress convergence at the re-entrant corner (must fail)",
+     "base": "fail",
+     "run": "unknown",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines | 球压块粗网格：先判接触区未分辨，在接触点加密后重算（重算成了判通过，没算成如实判未知） / ball on block, coarse mesh: flagged unresolved, refined at the contact point and rerun",
+     "base": "unknown",
+     "run": "pass",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_prestressed_pinned_beam | 受拉（T = Pcr）频率比 / frequency ratio in tension (T = Pcr)",
+     "base": 1.4184808461685705,
+     "run": 1.3534703529189736,
+     "rel": 0.04583106879814096
+    },
+    {
+     "key": "tests/test_fea_nafems_fv.py::test_nafems_fv52_inplane_mode | 第 8 阶（面内）固有频率 / natural frequency, mode 8 (in-plane)",
+     "base": 200.2595,
+     "run": 200.5121,
+     "rel": 0.0012613633810131407
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 3·f1） / tip receptance (f = 3·f1)",
+     "base": 0.001206208,
+     "run": 0.001206248,
+     "rel": 3.316177641002156e-05
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 2·f1） / tip receptance (f = 2·f1)",
+     "base": 0.004437056,
+     "run": 0.004437096,
+     "rel": 9.014986513526637e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 0.2·f1） / tip receptance (f = 0.2·f1)",
+     "base": 0.015806773,
+     "run": 0.015806733,
+     "rel": 2.530560791868299e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 0.5·f1） / tip receptance (f = 0.5·f1)",
+     "base": 0.01980154,
+     "run": 0.0198015,
+     "rel": 2.0200449055862547e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_random_miles | 相对位移均方根 / RMS relative displacement",
+     "base": 0.158588733,
+     "run": 0.158588734,
+     "rel": 6.3056181896203435e-09
+    }
+   ],
+   "run": 4,
+   "seconds": 1638.8,
+   "failed": [
+    "tests/test_fea_bench.py::test_kirsch_plate_with_hole",
+    "tests/test_fea_bench.py::test_l_shape_reentrant_corner_is_flagged",
+    "tests/test_fea_f5.py::test_prestressed_pinned_beam",
+    "tests/test_fea_safety_floor_rigid.py::test_free_rotation_not_pushed_runs_but_flags_displacement",
+    "tests/test_fea_shell_beam.py::test_cantilever_tip_load[rect]",
+    "tests/test_fea_shell_beam.py::test_simply_supported_plate"
+   ]
+  },
+  {
+   "same": 76,
+   "different": 14,
+   "max_rel": 0.9269337876880075,
+   "missing": [
+    "tests/test_fea_f2.py::test_prescribed_displacement_bar_and_symmetry | 杆中轴向应力 / axial stress at mid-bar",
+    "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes | 悬臂柱 0.2 P_cr：屈曲裕量 5 倍判通过 / cantilever column at 0.2 P_cr: buckling margin 5, pass"
+   ],
+   "worst": [
+    {
+     "key": "tests/test_fea_bench.py::test_kirsch_plate_with_hole | 可信度核查 / trust check",
+     "base": "pass",
+     "run": "fail",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_bench.py::test_lame_thick_cylinder | 可信度核查 / trust check",
+     "base": "pass",
+     "run": "fail",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines | 球压块粗网格：先判接触区未分辨，在接触点加密后重算（重算成了判通过，没算成如实判未知） / ball on block, coarse mesh: flagged unresolved, refined at the contact point and rerun",
+     "base": "unknown",
+     "run": "pass",
+     "rel": null
+    },
+    {
+     "key": "tests/test_fea_f4.py::test_simply_supported_plate_buckling | 临界应力 / critical stress",
+     "base": 1936.2259999999999,
+     "run": 141.4727,
+     "rel": 0.9269337876880075
+    },
+    {
+     "key": "tests/test_fea_bench.py::test_lame_thick_cylinder | 内壁 von Mises 应力 / inner-wall von Mises stress",
+     "base": 233.854,
+     "run": 233.916,
+     "rel": 0.00026512268338357864
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 3·f1） / tip receptance (f = 3·f1)",
+     "base": 0.001206208,
+     "run": 0.00120623,
+     "rel": 1.823897702544894e-05
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 2·f1） / tip receptance (f = 2·f1)",
+     "base": 0.004437056,
+     "run": 0.004437078,
+     "rel": 4.958242582400554e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 0.2·f1） / tip receptance (f = 0.2·f1)",
+     "base": 0.015806773,
+     "run": 0.015806751,
+     "rel": 1.3918084354617172e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_cantilever_harmonic_exact | 端部位移 / 力（f = 0.5·f1） / tip receptance (f = 0.5·f1)",
+     "base": 0.01980154,
+     "run": 0.019801519,
+     "rel": 1.0605235754065022e-06
+    },
+    {
+     "key": "tests/test_fea_f5.py::test_sdof_harmonic_amplification | 位移幅值（f/fn = 2.00） / displacement amplitude (f/fn = 2.00)",
+     "base": 1.344750928,
+     "run": 1.34475091,
+     "rel": 1.3385378498180183e-08
+    }
+   ],
+   "run": 5,
+   "seconds": 1630.3,
+   "failed": [
+    "tests/test_fea_bench.py::test_kirsch_plate_with_hole",
+    "tests/test_fea_bench.py::test_lame_thick_cylinder",
+    "tests/test_fea_f2.py::test_prescribed_displacement_bar_and_symmetry",
+    "tests/test_fea_f4.py::test_simply_supported_plate_buckling",
+    "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes"
+   ]
+  }
+ ],
+ "base": {
+  "seconds": 1956.6,
+  "values": 92,
+  "failed": []
+ },
+ "reproducible": false,
+ "max_rel": 0.9269337876880075
+}
