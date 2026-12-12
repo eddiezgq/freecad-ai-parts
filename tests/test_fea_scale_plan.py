@@ -88,3 +88,29 @@ def test_parallel_levels_and_buckling_bitwise_same_as_sequential(tmp_path, monke
     ib = {i["name"]: (i["verdict"], i["text"]) for i in b["trust"]["items"]}
     assert ia == ib and "屈曲" in ia
     assert a["trust"]["levels"] == b["trust"]["levels"]
+
+
+def test_iterative_over_budget_falls_back_to_direct(tmp_path, monkeypatch):
+    """细则-F3 第二节第 4 条：迭代法超过预算还没收敛（细长梁，方程病态）——停下改直接法重算并写明，不给未收敛的结果"""
+    _need_fea()
+    from analysis.fea import run_study
+    from analysis.fea.geometry import faces
+
+    step = _write(tmp_path / "slender.step", lambda o: o.addBox(0, 0, 0, 1000, 4, 4))
+    fs = faces(step)[0]
+    x0 = next(f["id"] for f in fs if abs(f["center"][0]) < 1e-6)
+    x1 = next(f["id"] for f in fs if abs(f["center"][0] - 1000) < 1e-6)
+    study = {"format": "fea-study/1", "name": "slender", "bodies": [{"id": "b", "step_path": step, "material": "45-QT"}],
+             "supports": [{"type": "fixed", "body": "b", "faces": [x0]}],
+             "loads": [{"type": "force", "body": "b", "faces": [x1], "vector_n": [0, 0, -0.01]}],
+             "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 2}, "checks": {"convergence": False}}
+    monkeypatch.setenv("FAP_CCX_SOLVER", scale.ITER)
+    monkeypatch.setenv("FAP_ITER_BUDGET_S", "1")
+    r = run_study(study)
+    assert r["status"] == "ok", r["messages"]
+    s = r["data"]["steps"][0]
+    assert s["solver"] == "SPOOLES" and "还没收敛" in s["solver_note"] and "直接法" in s["solver_note"]
+    monkeypatch.delenv("FAP_CCX_SOLVER")
+    monkeypatch.delenv("FAP_ITER_BUDGET_S")
+    ref = run_study(study)["data"]["steps"][0]
+    assert s["u_max_mm"] == ref["u_max_mm"]                   # 重算的就是直接法的结果

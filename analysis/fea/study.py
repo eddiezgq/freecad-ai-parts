@@ -337,7 +337,7 @@ def _plan_levels(pl: dict, lvs: list, ccx: str) -> tuple[list, dict]:
         tot += e.get("seconds") or 0.0
         mbs.append(e.get("mb") or 0)
         ns.append(n)
-        out.append({**lv, "solver": e["solver"], "solver_note": e["note"]} if e.get("solver") else lv)
+        out.append({**lv, **scale.solver_setup(e)})
     return out, {"seconds": round(tot, 1), "mb": max(mbs) if mbs else None, "nodes": max(ns) if ns else 0,
                  "nonlinear": pl.get("nonlinear"), "each_mb": mbs}
 
@@ -413,7 +413,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
     except scale.Declined as e:
         raise solve.Cancelled(str(e)) from None
     if pl.get("solver"):
-        inner = {**inner, "solver": pl["solver"], "solver_note": pl["note"]}
+        inner = {**inner, **scale.solver_setup(pl)}
     if any(b.get("plastic") for b in inner["bodies"]) and not inner.get("nlgeom"):
         # ADR-0208 F2-6（线索 #62(2)）：弹塑性前先线弹性；最大应力低于屈服就直接给线弹性结果，说“不屈服”
         lin = copy.deepcopy(inner)
@@ -810,7 +810,7 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
         return None
     if base.get("bolts") or any(c["type"] == "contact" for c in base.get("connections") or []):
         return trust.item("屈曲", trust.UNKNOWN, "零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析", "请另做屈曲分析")
-    lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes", "solver", "solver_note")}
+    lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes", "solver", "solver_note", "iter_budget_s")}
     from analysis.fea import solve
 
     solve.stage("附带屈曲核查")

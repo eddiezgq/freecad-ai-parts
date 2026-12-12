@@ -92,7 +92,11 @@ def ccx_env(env=None) -> dict:
     return env
 
 
-def _ccx(ccx, tmp, limit):
+class SlowIterative(Exception):
+    """迭代法超过预算（试算外推的 3 倍）还没算完：多半是方程病态、迭代收敛很慢"""
+
+
+def _ccx(ccx, tmp, limit, budget=None):
     """跑 CalculiX：limit 秒（0 或 None = 不限）；边算边看“停止”、报已用时间。输出写到 tmp/ccx.out（迭代法每步一行，
     用管道会塞满）。返回 CompletedProcess（stdout 是合并的输出，stderr 为空）"""
     out_path = os.path.join(tmp, "ccx.out")
@@ -113,6 +117,10 @@ def _ccx(ccx, tmp, limit):
                 p.kill()
                 p.wait()
                 raise Cancelled("已停止，没有留下结果")
+            if budget and now - t0 > budget:
+                p.kill()
+                p.wait()
+                raise SlowIterative(f"{now - t0:.0f}")
             if limit and not getattr(_interactive, "on", False) and now - t0 > limit:
                 p.kill()
                 p.wait()
@@ -1669,7 +1677,15 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
             return {"nodes": n_nodes, "elements": n_el, "runs": _probe_runs(ccx, tmp, setup["probe"], setup)}
-        r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
+        budget = None
+        if solver.startswith("ITERATIVE"):
+            budget = float(os.environ.get("FAP_ITER_BUDGET_S") or 0) or setup.get("iter_budget_s")
+        slow = None
+        try:
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget)
+        except SlowIterative as e:
+            slow = str(e)
+            r = subprocess.CompletedProcess([ccx], 1, stdout="no convergence", stderr="")
         if solver.startswith("ITERATIVE") and "no convergence" in r.stdout:
             # 迭代法没收敛（CalculiX 报“*ERROR in PCG: no convergence”）：放得下就改直接法重算，并照实写进说明
             avail = available_mb()
@@ -1677,7 +1693,9 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
                 raise RuntimeError(f"迭代法（{solver}）没有收敛，直接法估计要 {estimate_mb('SPOOLES', n_nodes):.0f} MB、"
                                    f"本机可用 {avail:.0f} MB 放不下：请把网格尺寸调大，或检查约束是否足够、材料刚度是否相差太大")
             _set_solver(os.path.join(tmp, "job.inp"), "SPOOLES")
-            solver_note = (solver_note + "；" if solver_note else "") + f"迭代法（{solver}）没有收敛，改用直接法 SPOOLES 重算"
+            again = (f"迭代法（{solver}）算了 {slow} 秒还没收敛（超过算前估计的 3 倍，多半是方程病态），改用直接法 SPOOLES 重算" if slow
+                     else f"迭代法（{solver}）没有收敛，改用直接法 SPOOLES 重算")
+            solver_note = (solver_note + "；" if solver_note else "") + again
             solver = "SPOOLES"
             r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
         if solver == "SPOOLES" and linear_static and _crashed(r) \

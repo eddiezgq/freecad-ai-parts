@@ -24,6 +24,7 @@ ITER = "ITERATIVE CHOLESKY"
 # 薄板 1.47），取 1.3；内存 1.0
 EXPONENTS = {"SPOOLES": (2.0, 1.34), ITER: (1.3, 1.0)}
 FASTER = 1.5
+ITER_BUDGET, ITER_BUDGET_MIN_S = 3.0, 60.0   # 迭代法算到外推的 3 倍（至少 1 分钟）还没完：停下改直接法（细则-F3 第二节第 4 条）
 ASK_SECONDS = 60.0               # 估计超过 1 分钟才在界面里问（细则-F3 第二节第 2 条）
 
 
@@ -51,7 +52,7 @@ def _probe_case(bodies: list, setup: dict) -> tuple[list, dict]:
     bs = copy.deepcopy(bodies)
     for b in bs:
         b.pop("plastic", None)
-    st = {k: v for k, v in setup.items() if k not in ("keep_dir", "probes", "nlgeom", "solver", "solver_note")}
+    st = {k: v for k, v in setup.items() if k not in ("keep_dir", "probes", "nlgeom", "solver", "solver_note", "iter_budget_s")}
     return bs, st
 
 
@@ -105,7 +106,18 @@ def choose(pl: dict, n: int) -> dict:
             note = (f"算前试算外推：迭代法 ITERATIVE CHOLESKY 约 {est[ITER]['seconds']:.0f} 秒，直接法约 "
                     f"{est['SPOOLES']['seconds']:.0f} 秒，用迭代法（应力与直接法差约万分之五，标定实测）")
     pl.update(solver=sv, note=note, seconds=round(est[sv]["seconds"], 1), mb=round(est[sv]["mb"]) if est[sv]["mb"] else None)
+    pl["iter_budget_s"] = max(ITER_BUDGET_MIN_S, ITER_BUDGET * est[sv]["seconds"]) if sv == ITER else None
     return pl
+
+
+def solver_setup(pl: dict) -> dict:
+    """计划里给求解那一步的设置：求解器、说明、迭代法的时间预算"""
+    if not pl.get("solver"):
+        return {}
+    out = {"solver": pl["solver"], "solver_note": pl.get("note") or ""}
+    if pl.get("iter_budget_s"):
+        out["iter_budget_s"] = round(pl["iter_budget_s"], 1)
+    return out
 
 
 def describe(pl: dict, what: str, tr=lambda x: x) -> str:
