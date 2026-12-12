@@ -646,6 +646,26 @@
     "en": "DC motor start-up speed with a flywheel"
    },
    "source": "一阶系统解析解 ω(t) = (ω0/N)(1 − e^{−t/τ}) / first-order closed-form solution"
+  },
+  {
+   "id": "MB-63",
+   "test": "tests/test_mbd_bearing.py::test_joint_mode_life_matches_iso281",
+   "category": "forces",
+   "title": {
+    "zh": "深沟球轴承 L10 寿命",
+    "en": "Deep-groove ball bearing L10 life"
+   },
+   "source": "ISO 281：L10 = (C/P)³ × 10⁶ / ISO 281: L10 = (C/P)^3 × 10^6"
+  },
+  {
+   "id": "MB-64",
+   "test": "tests/test_mbd_bearing.py::test_elastic_bearing_hertz_static_deflection",
+   "category": "forces",
+   "title": {
+    "zh": "球轴承赫兹径向变形",
+    "en": "Ball bearing Hertz radial deflection"
+   },
+   "source": "赫兹接触 F = k·δ^1.5 / Hertz contact F = k·δ^1.5"
   }
  ]
 }

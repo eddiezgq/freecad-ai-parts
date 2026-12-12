@@ -1336,6 +1336,128 @@ class MotorDialog(_Form):
         return e
 
 
+class BearingDialog(_Form):
+    """滚动轴承（ADR-0230，细则-0.7.6 第十四节 4，对标 Adams Machinery 轴承）。两种装法：
+    ① 装在转动副上：不加柔度，按这个转动副的反力和转速算 ISO 281 寿命；
+    ② 弹性支承：选的点是轴承中心、点所在零件是轴，另选轴承座（缺省机架）和轴线；径向 F = k·δⁿ（球轴承赫兹 n = 1.5）、
+    轴向线性刚度、倾覆刚度，绕轴线自由。C、C0 可从零件库选真实轴承"""
+
+    KINDS_B = (("deep_groove", "深沟球轴承"), ("angular_contact", "角接触球轴承"), ("cylindrical_roller", "圆柱滚子轴承"),
+               ("tapered_roller", "圆锥滚子轴承"))
+
+    def __init__(self, parent, eid, joints, at=None, bodies=(), values=None, items=None):
+        super().__init__(parent, "加轴承" if values is None else "改轴承")
+        self.eid, self.at = eid, at
+        v = values or {}
+        self.mode = self.row("装法", QtWidgets.QComboBox())
+        self.mode.addItem(T("装在转动副上（只按反力算寿命）"), "joint")
+        if at is not None or "body_j" in v:
+            self.mode.addItem(T("弹性支承（选的点是轴承中心）"), "elastic")
+        self.mode.setCurrentIndex(max(0, self.mode.findData("elastic" if "body_j" in v else "joint")))
+        self.joint = self.row("运动副（转动副）", QtWidgets.QComboBox())
+        for jid, jt in joints:
+            if jt == "revolute":
+                self.joint.addItem(jid, jid)
+        if v.get("joint"):
+            self.joint.setCurrentIndex(max(0, self.joint.findData(v["joint"])))
+        where = at or ({"name": v.get("body_j", ""), "point_mm": v.get("point_mm", [0, 0, 0])} if "body_j" in v else None)
+        self.where = self.row("轴承中心（轴）", QtWidgets.QLabel(f"{where['name']} {_fmt(where['point_mm'])} mm" if where else ""))
+        self.house = self.row("轴承座", QtWidgets.QComboBox())
+        self.house.addItem(T("机架"), "ground")
+        for bid, label in bodies:
+            if at is None or bid != at["body"]:
+                self.house.addItem(label, bid)
+        self.house.setCurrentIndex(max(0, self.house.findData(v.get("body_i", "ground"))))
+        self.axis = self.row("轴线（x, y, z）", QtWidgets.QLineEdit(", ".join(f"{x:g}" for x in v.get("axis", [0, 0, 1]))))
+        self.items = items if items is not None else library_items("bearing")
+        self.part = self.row("零件库", QtWidgets.QComboBox())
+        self.part.addItem(T("（不用零件库，自己填）"), None)
+        for it in self.items:
+            vals = it["values"]
+            if "dynamic_load_rating_n" in vals:
+                self.part.addItem(T("{}（C {:g} N）").format(it["label"], vals["dynamic_load_rating_n"]), it["id"])
+        self.kind = self.row("类型", QtWidgets.QComboBox())
+        for k, label in self.KINDS_B:
+            self.kind.addItem(T(label), k)
+        self.kind.setCurrentIndex(max(0, self.kind.findData(v.get("bearing_kind", "deep_groove"))))
+        self.C = self.row("基本额定动载荷 C（N）", QtWidgets.QLineEdit(f"{v['dynamic_load_rating_n']:g}" if "dynamic_load_rating_n" in v else ""))
+        self.C0 = self.row("基本额定静载荷 C0（N，可空）", QtWidgets.QLineEdit(f"{v['static_load_rating_n']:g}" if "static_load_rating_n" in v else ""))
+        self.f0 = self.row("系数 f0（深沟球有轴向力时用，可空）", QtWidgets.QLineEdit(f"{v['f0']:g}" if "f0" in v else ""))
+        self.kr = self.row("径向刚度系数 k（N/mmⁿ）", QtWidgets.QLineEdit(f"{v.get('radial_stiffness_n_per_mm', 3.0e4):.6g}"))
+        self.n = self.row("径向载荷—变形指数 n（1 线性，球 1.5）", QtWidgets.QLineEdit(f"{v.get('radial_exponent', 1.5):.6g}"))
+        self.ka = self.row("轴向刚度 N/mm", QtWidgets.QLineEdit(f"{v.get('axial_stiffness_n_per_mm', 1.0e4):.6g}"))
+        self.kt = self.row("倾覆刚度 N·m/°（单个轴承支一根轴时要填）", QtWidgets.QLineEdit(f"{v.get('tilt_stiffness_n_m_per_deg', 0.0):.6g}"))
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.0):.6g}"))
+        self.part_id = v.get("part")
+        if self.part_id:
+            self.part.setCurrentIndex(max(0, self.part.findData(self.part_id)))
+        hint = QtWidgets.QLabel(T("寿命按 ISO 281：L10 = (C/P)ᵖ × 10⁶ 转（球轴承 p = 3，滚子 10/3），变载荷按转数加权取当量载荷。"
+                                  "有轴向力时深沟球轴承要 C0 和 f0 查 e、X、Y，缺了寿命不判，不估。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        self.part.currentIndexChanged.connect(lambda *_: self._from_part())
+        self.mode.currentIndexChanged.connect(lambda *_: self._show())
+        self._show()
+
+    def _from_part(self):
+        pid = self.part.currentData()
+        self.part_id = pid
+        it = next((x for x in self.items if x["id"] == pid), None)
+        if it is None:
+            return
+        vals = it["values"]
+        self.C.setText(f"{vals['dynamic_load_rating_n']:g}")
+        self.C0.setText(f"{vals['static_load_rating_n']:g}" if "static_load_rating_n" in vals else "")
+        if vals.get("bearing_kind") in dict(self.KINDS_B):
+            self.kind.setCurrentIndex(self.kind.findData(vals["bearing_kind"]))
+
+    def _show(self):
+        el = self.mode.currentData() == "elastic"
+        for w, on in ((self.joint, not el), (self.where, el), (self.house, el), (self.axis, el), (self.kr, el), (self.n, el),
+                      (self.ka, el), (self.kt, el), (self.cd, el)):
+            w.setVisible(on)
+            lab = self.form.labelForField(w)
+            if lab is not None:
+                lab.setVisible(on)
+
+    def build(self):
+        C = _num(self.C, "基本额定动载荷 C")
+        if C <= 0:
+            raise ValueError("基本额定动载荷 C 要大于 0")
+        e = {"id": self.eid, "type": "bearing", "bearing_kind": self.kind.currentData(), "dynamic_load_rating_n": C}
+        for w, key, name in ((self.C0, "static_load_rating_n", "C0"), (self.f0, "f0", "f0")):
+            if w.text().strip():
+                val = _num(w, name)
+                if val <= 0:
+                    raise ValueError(f"{name} 要大于 0")
+                e[key] = val
+        if self.part_id:
+            e["part"] = self.part_id
+        if self.mode.currentData() == "joint":
+            if not self.joint.currentData():
+                raise ValueError("装配体里没有转动副，轴承没处装")
+            e["joint"] = self.joint.currentData()
+            return e
+        at = self.at
+        e |= {"body_i": self.house.currentData(), "body_j": at["body"], "point_mm": list(at["point_mm"]),
+              "axis": _vec(self.axis.text(), "轴线")}
+        kr, n, ka = _num(self.kr, "径向刚度"), _num(self.n, "指数"), _num(self.ka, "轴向刚度")
+        if kr <= 0 or ka <= 0:
+            raise ValueError("径向、轴向刚度要大于 0")
+        if not 1 <= n <= 2:
+            raise ValueError("径向载荷—变形指数要在 1 到 2 之间")
+        e |= {"radial_stiffness_n_per_mm": kr, "axial_stiffness_n_per_mm": ka}
+        if n != 1.0:
+            e["radial_exponent"] = n
+        kt, cd = _num(self.kt, "倾覆刚度", 0.0), _num(self.cd, "阻尼", 0.0)
+        if kt:
+            e["tilt_stiffness_n_m_per_deg"] = kt
+        if cd:
+            e["damping_n_s_per_mm"] = cd
+        return e
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:
@@ -1388,6 +1510,13 @@ def describe(e) -> tuple[str, str]:
             return T("控制器"), T("状态空间：{} 个状态，输入 {} → 运动副 {}").format(
                 len(c.get("A") or []), "、".join(x.get("measure", "?") for x in c["inputs"]), outs)
         return T("控制器"), T("FMU {}，采样 {:g} s → 运动副 {}").format(c["path"], c["sample_time_s"], outs)
+    if e["type"] == "bearing":
+        lab = dict(BearingDialog.KINDS_B).get(e["bearing_kind"], e["bearing_kind"])
+        if "joint" in e:
+            return T("轴承"), T("运动副 {}，{}，C = {:g} N（只算寿命）").format(e["joint"], T(lab), e["dynamic_load_rating_n"])
+        return T("轴承"), T("{} ↔ {} {}，{}，C = {:g} N，k = {:g}，n = {:g}").format(
+            e["body_i"], e["body_j"], _fmt(e["point_mm"]), T(lab), e["dynamic_load_rating_n"], e["radial_stiffness_n_per_mm"],
+            e.get("radial_exponent", 1.0))
     if e["type"] == "motor":
         ratio = T("，减速比 {:g}，效率 {:g}").format(e.get("ratio", 1.0), e.get("efficiency", 1.0)) if e.get("ratio", 1.0) != 1.0 else ""
         if e["law"] == "dc":
@@ -1473,6 +1602,31 @@ def edit_object(obj) -> bool:
 
     from freecad_addon.fc import mbd_doc as MD
 
+    if obj.ElementType == "bearing":                      # 轴承（ADR-0230）
+        prm = MD._js(obj, "Params", {})
+        joints, _m = controller_choices()
+        if prm.get("joint") and all(j != prm["joint"] for j, _t in joints):
+            joints = [*joints, (prm["joint"], "revolute")]
+        vals = dict(prm)
+        if "joint" not in prm:
+            c = MD._global(obj.PartI, obj.PointI)
+            a = MD._global_dir(obj.PartI, obj.AxisI)
+            vals |= {"body_i": "ground" if obj.PartI is None else obj.PartI.Label,
+                     "body_j": obj.PartJ.Label if obj.PartJ is not None else "", "point_mm": [c.x, c.y, c.z], "axis": [a.x, a.y, a.z]}
+        dlg = BearingDialog(Gui.getMainWindow(), obj.ElementId, joints, None, (), vals)
+        dlg.house.setEnabled(False)
+        if not dlg.exec() or not dlg.result_element:
+            return True
+        obj.Document.openTransaction(T("改轴承"))
+        r = dlg.result_element
+        if "joint" in prm:
+            obj.Params = json.dumps({k: v for k, v in r.items() if k not in ("id", "type")}, ensure_ascii=False)
+        else:
+            obj.AxisI = MD._local_dir(obj.PartI, r["axis"])
+            obj.Params = json.dumps({k: v for k, v in r.items() if k not in MD.BEARING_GEOM}, ensure_ascii=False)
+        obj.Document.commitTransaction()
+        obj.recompute()
+        return True
     if obj.ElementType in MD.PARAM_ONLY:                 # 电机等（ADR-0230）：没有几何，整条在 Params 里
         vals = {"id": obj.ElementId, "type": obj.ElementType, **MD._js(obj, "Params", {})}
         joints, _m = controller_choices()

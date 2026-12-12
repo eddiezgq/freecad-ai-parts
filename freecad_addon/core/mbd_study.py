@@ -179,11 +179,13 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
 def run(model, base_dir=None, partial_on_error=False):
     """计算；问渠多体动力学免费版用到专业版功能（柔性体、接触、控制器、线性化……）时拒绝，说明是哪一项（ADR-0102 第 4 步）。
     base_dir：模型文件里相对路径（FMU 等）的起点；partial_on_error：中途失败时照常给出已算好的部分（0.7.6 第十节 2.6）"""
+    from analysis.mbd.dae import machinery as MACH
     from analysis.mbd.dae import run as R
     from assist import mbd_edition
 
     mbd_edition.gate(model)
-    return R.run_model(model, base_dir, partial_on_error=partial_on_error)
+    data, msgs = R.run_model(model, base_dir, partial_on_error=partial_on_error)
+    return data, list(msgs) + MACH.notes(data)
 
 
 def write_report(model, data, out_dir, client=None, lang=None, snapshots=None):
@@ -339,6 +341,11 @@ def curves(data) -> dict:
         if g.get("radial_n"):                                   # 0.7.6 第十节：径向力 = 切向力 × tan 压力角
             out[f"齿轮 {cid} 啮合径向力（N）"] = ("N", g["radial_n"])
     for mid, mc in (data.get("machinery") or {}).items():          # Machinery 力元（ADR-0230）
+        if mc.get("type") == "bearing":
+            out[f"轴承 {mid} 径向载荷（N）"] = ("N", mc["radial_n"])
+            out[f"轴承 {mid} 轴向载荷（N）"] = ("N", mc["axial_n"])
+            if "radial_deflection_mm" in mc:
+                out[f"轴承 {mid} 径向变形（mm）"] = ("mm", mc["radial_deflection_mm"])
         if mc.get("type") == "motor":
             out[f"电机 {mid} 转速（rpm）"] = ("rpm", mc["motor_speed_rpm"])
             out[f"电机 {mid} 转矩（N·m）"] = ("N·m", mc["motor_torque_n_m"])
