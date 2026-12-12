@@ -53,6 +53,7 @@ def _run(study: dict, ccx: str, mats: dict):
 
     inner = S._inner(study, mats)
     inner["contact_iteration"] = True
+    inner["strength_optional"] = True        # 夹具接触迭代只要位移和反力；材料没给强度不报错（ADR-0218 S10：作业材料只有弹性常数）
     inner["refine_balls"] = (study.get("mesh") or {}).get("_balls") or []
     stats, surface, _ = solve.solve_bodies(inner["bodies"], inner, ccx)
     return stats, surface
