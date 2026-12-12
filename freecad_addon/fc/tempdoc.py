@@ -7,6 +7,8 @@ FreeCAD 1.0 带界面时，关闭任何一个文档会提交当前打开的撤�
 
 from __future__ import annotations
 
+import contextlib
+
 _HOLD = 0
 _PENDING: list[str] = []
 _ACTIVE: str | None = None
@@ -53,3 +55,24 @@ def close(doc) -> None:
             FreeCAD.setActiveDocument(_ACTIVE)
     else:
         FreeCAD.closeDocument(doc.Name)
+
+
+@contextlib.contextmanager
+def opened(name: str):
+    """开一个临时文档做 FreeCAD CAM 的计算：隐藏（不建界面文档）、设为当前文档、期间 FreeCAD.GuiUp 置 0——
+    带界面时 FreeCAD CAM 建作业会提交当前撤销事务（FreeCAD 1.0.2 实测），这样它只在“无界面”的路径上走，不碰用户文档的事务。
+    结束后恢复 GuiUp 和当前文档，文档按 close() 的规则关"""
+    import FreeCAD
+
+    prev = FreeCAD.ActiveDocument.Name if FreeCAD.ActiveDocument else None
+    gui = getattr(FreeCAD, "GuiUp", 0)
+    doc = FreeCAD.newDocument(name, hidden=True, temp=True)
+    FreeCAD.setActiveDocument(doc.Name)
+    FreeCAD.GuiUp = 0
+    try:
+        yield doc
+    finally:
+        FreeCAD.GuiUp = gui
+        if prev and prev in FreeCAD.listDocuments():
+            FreeCAD.setActiveDocument(prev)
+        close(doc)

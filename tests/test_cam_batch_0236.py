@@ -43,7 +43,12 @@ def test_batch_regen_confirm_one_undo_step():
         assert a.Status == "已确认" and b.Status != "已确认" and [f[0] for f in fails] == [b.Label]
         doc.undo()
         assert a.Status != "已确认"
-        assert CO.batch([s], "regen") == [] and doc.UndoCount == n0 + 1
+        with CO.undoable(doc, "修改工序"):
+            a.Ap = a.Ap / 2                                   # 改了切深：重算会改刀路（刀路没变时 FreeCAD 不记空的撤销步骤）
+        moves = a.Moves
+        assert CO.batch([s], "regen") == [] and doc.UndoCount == n0 + 2 and a.Moves != moves
+        doc.undo()
+        assert a.Moves == moves
     finally:
         App.closeDocument(doc.Name)
 

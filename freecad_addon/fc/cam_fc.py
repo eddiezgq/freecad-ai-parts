@@ -488,11 +488,11 @@ def _reload_draft_for_gui() -> None:
 def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴铣（FreeCAD CAM 刀路）", stock_top: float = 0.0,
             stock_box: dict | None = None) -> dict:
     """零件（Part.Shape，Z 向上）+ 工序 → (中间格式程序, 毛坯)。毛坯取零件包围盒，顶面为程序 Z0"""
-    import FreeCAD
 
     _reload_draft_for_gui()
-    doc = FreeCAD.newDocument("WenQuestCamTmp")   # 关闭见 tempdoc（ADR-0233）
-    try:
+    from freecad_addon.fc import tempdoc
+
+    with tempdoc.opened("WenQuestCamTmp") as doc:     # 隐藏临时文档、期间按无界面走：不提交用户文档的撤销事务（ADR-0233）
         m = doc.addObject("Part::Feature", "Part")
         m.Shape = shape
         doc.recompute()
@@ -559,7 +559,3 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         return {"number": number, "title": title, "ops": prog_ops, "generator": "FreeCAD CAM",
                 "fc_precision": {"area_accuracy_mm": AREA_ACCURACY, "area_deflection_mm": AREA_DEFLECTION,
                                  "surface_deflection_mm": SURF_DEFLECTION, "arc_sag_mm": ARC_SAG}}, stock
-    finally:
-        from freecad_addon.fc import tempdoc
-
-        tempdoc.close(doc)
