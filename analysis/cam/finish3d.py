@@ -730,7 +730,7 @@ def parallel(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float
     return out
 
 
-# ---------------------------------------------------------------- 螺旋、放射（ADR-0230，对标清单 B9）
+# ---------------------------------------------------------------- 螺旋、放射（ADR-0231，对标清单 B9）
 SPIRAL_MAX_DEG = 10.0      # 螺旋靠中心处每段转角上限
 
 
@@ -778,7 +778,7 @@ def spiral_xy(stepover: float, c0, r_in: float, r_out: float, ds: float) -> np.n
 
 def spiral(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, center=None, r_in: float = 0.0, r_out: float | None = None,
            inward: bool = False, tol: float = 0.01, floor: float | None = None, keep=None) -> list[np.ndarray]:
-    """螺旋精加工（ADR-0230）：中心缺省是 XY 范围中点，外半径缺省盖住整个范围；每圈半径正好增加一个行距；
+    """螺旋精加工（ADR-0231）：中心缺省是 XY 范围中点，外半径缺省盖住整个范围；每圈半径正好增加一个行距；
     超出范围或 keep 为 False 的点剪掉分段。inward = True 由外向里。返回折线列表 (M,3)，按走刀顺序"""
     lo, hi, c0, r_out = _center_radii(lo, hi, center, r_out)
     fl = mesh.zmin if floor is None else float(floor)
@@ -807,7 +807,7 @@ def radial_spokes(stepover: float, r_in: float, r_out: float) -> tuple[float, li
 
 def radial(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, center=None, r_in: float = 0.0, r_out: float | None = None,
            tol: float = 0.01, floor: float | None = None, keep=None) -> list[np.ndarray]:
-    """放射精加工（ADR-0230）：辐条按角度排，相邻方向相反（偶数条向外、奇数条向里），首尾在外圈相连；中心附近按二进制分级少走。
+    """放射精加工（ADR-0231）：辐条按角度排，相邻方向相反（偶数条向外、奇数条向里），首尾在外圈相连；中心附近按二进制分级少走。
     返回折线列表 (M,3)，按走刀顺序"""
     lo, hi, c0, r_out = _center_radii(lo, hi, center, r_out)
     fl = mesh.zmin if floor is None else float(floor)

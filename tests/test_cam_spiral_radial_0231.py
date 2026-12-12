@@ -1,4 +1,4 @@
-"""ADR-0230（对标清单 B9）：螺旋精加工、放射精加工。"""
+"""ADR-0231（对标清单 B9）：螺旋精加工、放射精加工。"""
 
 from __future__ import annotations
 
@@ -117,7 +117,7 @@ def test_ui_spiral_radial_ops():
     from tests.test_cam_finish3d_ui_0173 import _cavity
 
     lib = str(Path(__file__).resolve().parents[1] / "analysis" / "cam" / "libraries" / "zcc-ct.json")
-    doc = App.newDocument("spiral0230")
+    doc = App.newDocument("spiral0231")
     try:
         m = doc.addObject("Part::Feature", "Cavity")
         m.Shape = _cavity()
