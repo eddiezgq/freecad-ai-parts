@@ -77,6 +77,9 @@ class Job:
     clamp_count: int | None = None                  # 一共几个压紧点（按压紧面的面积分）
     tool_radius_mm: dict[str, float] = field(default_factory=dict)   # 做出的特征 → 刀具半径（加工面上方禁区外扩）
     slide_mm: float = 0.0
+    spindle: str | None = None                      # 主轴 vertical / horizontal（ADR-0218 S9；None 按立式，与以前相同）
+    pin_plate: Mapping | None = None                # 一面两销定位板的设计数（ADR-0218 S9）：margin_mm、gap_mm、engage_mm
+    aux_push: tuple | None = None                   # 辅助支承各点推零件的方向（零件坐标，按工序数据的点序；ADR-0218 S9）
 
 
 @dataclass(frozen=True)
@@ -90,6 +93,24 @@ class Cutting:
 
 
 @dataclass(frozen=True)
+class Cut:
+    """一个工步的切削载荷（ADR-0218 S9，按工步类型）：
+    mill 面铣——fc_n 主切削力合力上限（同 Cutting），刀轴沿面外法向；
+    bore 双刃（或多刃）镗——fc_n 每刃主切削力，刃数 edges，径向力两刃抵消、主切削力成力偶，进给力 = axial_ratio × fc_n × edges；
+    axial 钻孔等只给轴向力——fc_n 轴向力，direction 零件坐标里的方向。features 是这个工步同时加工的特征"""
+    kind: str
+    features: tuple[str, ...]
+    fc_n: float
+    text: str
+    d_mm: float | None = None
+    radial_ratio: float | None = None
+    axial_ratio: float | None = None
+    edges: int = 1
+    direction: tuple[float, float, float] | None = None
+    name: str = ""
+
+
+@dataclass(frozen=True)
 class Conditions:
     """工况数据（ADR-0218 S7）：判不了的项用有出处的数、理论计算或示意值补上，结论照算；
     illustrative 列出用了示意值的项和说明 ((可行性项, 说明), …)，结论旁边照写，补上真实数据重跑就成正式结论"""
@@ -97,6 +118,8 @@ class Conditions:
     side_torque_nm: float | None = None              # 自研侧压器顶丝的拧紧力矩（族表 set_screw_push 的输入）
     tip_mu: tuple[float, str] | None = None          # 顶丝端头摩擦系数与出处
     illustrative: tuple[tuple, ...] = ()            # (项, 说明) 或 (项, 说明, "screw")：只在用了顶丝式侧压件时列
+    cuts: tuple[Cut, ...] = ()                       # 按工步类型的切削载荷（ADR-0218 S9；一面两销那条路用）
+    pull_force: tuple[float, str] | None = None      # 拉紧件每点的夹紧力与出处（ADR-0218 S9）
 
 
 @dataclass
@@ -273,7 +296,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     mfaces = geom.model_faces()
 
     def faces_of(ref: str) -> list[int]:
-        fid = ref.split(":", 1)[-1].split("#")[0]
+        full = ref.split("#")[0]
+        fid = full if full in feats else ref.split(":", 1)[-1].split("#")[0]     # 带件号的键（u:joint、p:b40）优先
         if fid not in feats:
             st.findings.append(Finding(UNKNOWN, f"特征 {ref} 没有定义"))
             return []
@@ -289,8 +313,11 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     pins = [x for x in locs if x["method"] in PIN_LOCATING]
     planes = [x for x in locs if x["method"] in PLANE_LOCATING]
     others = [x for x in locs if x not in pins and x not in planes]
+    if pins and not others:                             # 一面两销（ADR-0218 S9）
+        from engine.fixture import realpins
+        return realpins.run(geom, setup, feats, job, plates, stock, comps, settings, cond, res, faces_of, solver)
     if pins:
-        st.findings.append(Finding(UNKNOWN, f"一面两销（{'、'.join(x['id'] for x in pins)}）：拼装搜索还不会摆定位销，M1b 做"))
+        st.findings.append(Finding(UNKNOWN, f"一面两销（{'、'.join(x['id'] for x in pins)}）和别的定位方式混用，这一版不拼"))
     if others:
         st.findings.append(Finding(UNKNOWN, f"定位方式 {'、'.join(x['method'] for x in others)} 这一版不拼（M1 只做平面、支承点）"))
     if pins or others or len(planes) != 3 or sorted(x.get("dof", 0) for x in planes) != [1, 2, 3]:
@@ -938,6 +965,7 @@ def _report(res: Result, settings: P.Settings) -> Result:
     res.items["夹得住"] = item("夹得住", ["F3", "F8 条件", "F8 自锁", "气液压"], hold)
     reach = [Finding(FAIL, n) for n in res.notes if "够不着" in n]
     reach += [Finding(UNKNOWN, n) for n in res.notes if "刀具半径没给" in n]
+    reach += [Finding(WARN, n) for n in res.notes if "直角铣头" in n]          # 卧式加工中心朝上下的面、孔（ADR-0218 S9）
     if built and res.keepout:
         reach.append(Finding(PASS, f"这次要加工的面上方（外扩刀具半径）{len(res.keepout)} 个禁区里没有元件（拼装时就排除了）"))
     r4 = item("刀够得着不碰", ["F4"], reach)
@@ -1043,4 +1071,4 @@ def verdict(res: Result) -> str:
     return worst([r.status for r in res.items.values()]) if res.items else UNKNOWN
 
 
-__all__ = ["ITEMS", "SOURCES", "WARN", "Conditions", "Cutting", "Geometry", "Job", "Result", "bom_lines", "candidate_points", "feature_faces", "pick", "run", "verdict"]
+__all__ = ["ITEMS", "SOURCES", "WARN", "Conditions", "Cut", "Cutting", "Geometry", "Job", "Result", "bom_lines", "candidate_points", "feature_faces", "pick", "run", "verdict"]

@@ -1,0 +1,563 @@
+"""一面两销的工序装夹（ADR-0218 S9）：主基准平面 + 圆柱销 + 菱形销，拉紧或压紧，主轴竖直或水平，辅助支承。纯函数。
+
+由 `realpart.run` 在定位方式是一面两销时调用，共用它的取面、拼装搜索、校核和可行性六项。做法（规则通用，不针对某个零件）：
+1. 主基准：定位特征的面都要是同一平面上的平面（可以几块）；支承点取在拉紧孔的位置（拉紧时），否则在最大的那块上按 3 点取；
+2. 两销：照工艺孔的轴线（要与主基准面垂直），孔中心取在主基准平面上；
+3. 转向：主基准面朝下，绕竖直轴取让两销连线最接近 x 轴的转角；
+4. 拉紧：夹紧部位是主基准面上的螺孔——拉杆从下往上穿过支承，沿主基准面法向把零件拉向支承（作用点在孔中心）；
+5. 禁区：主轴竖直照旧（做出的面朝上、往上整段）；主轴水平时面外法向一侧、孔轴线两侧整段（ADR-0218 S9 第 4 条）；
+6. 拼装搜索只摆支承；两销装在自研“一面两销定位板”上（标“要做”），板的位置由销定，与元件、零件查干涉，
+   板面下装在底板孔上（板下至少罩住 2 个底板孔）；
+7. 辅助支承照工序数据给的点，法向取所在面的内法向，只进 F3（只推不拉）；
+8. 切削工况按工步类型（面铣、镗、只给轴向力），都放进同一个装夹一起核。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from collections.abc import Callable, Mapping, Sequence
+
+from engine.fixture import assemble as A
+from engine.fixture import plan as P
+from engine.fixture import realpart as R
+from engine.result import FAIL, PASS, UNKNOWN, WARN, CheckResult, Finding
+from engine.workholding.contacts import Contact, _perp, diamond_pin, round_pin
+from engine.workholding.faces import Face, _inside, check_placement
+from engine.workholding.linalg import cross, dot, norm, sub
+
+EPS = 1e-6
+PLANE_TOL_MM = 1e-3          # 几块面算同一平面：面心到平面的距离
+KEEP_MM = R.KEEP_UP_MM       # 禁区沿刀具来向伸出的长度（几何约定，同立式）
+AXES = ((1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0))
+BORE_ANGLES = 8              # 镗刀转角：孔壁上取几个位置
+PIN_PLATE = "MADE-PIN-PLATE"
+
+
+def _r(v) -> tuple[float, float, float]:
+    return tuple(round(float(x), 9) + 0.0 for x in v)
+
+
+def _unit(v) -> tuple[float, float, float]:
+    n = norm(v)
+    return tuple(x / n for x in v)
+
+
+def _on_plane(p, p0, n) -> tuple[float, float, float]:
+    """点沿 n 投到过 p0、法向 n 的平面上"""
+    d = dot(sub(p, p0), n)
+    return tuple(p[k] - d * n[k] for k in range(3))
+
+
+def _hole_center(fd: Mapping, p0, n) -> tuple[float, float, float] | None:
+    """孔（内圆柱面、轴线与 n 平行）的轴线与平面的交点；不是这样的孔返回 None"""
+    if fd.get("surface") != "cylinder" or fd.get("inner") is not True:
+        return None
+    a = _unit(fd["axis_dir"])
+    if abs(abs(dot(a, n)) - 1.0) > 1e-6:
+        return None
+    return _on_plane(fd["axis_point"], p0, n)
+
+
+def _in_face(q, f: Face) -> bool:
+    """平面上的点落在面的外轮廓里（含内孔里：拉紧孔正是面上的内孔）"""
+    from engine.workholding.faces import _flat
+    return _inside(_flat(f, q), [_flat(f, p) for p in f.outline])
+
+
+def _rotation(n1, d) -> tuple | None:
+    """主基准外法向 n1 转到 −z；两销连线 d 转到最接近 ±x"""
+    best = None
+    for a in AXES:
+        if abs(dot(a, n1)) > EPS:
+            continue
+        n2 = _r(cross(n1, a))
+        for s in (1.0, -1.0):
+            m = P._orientation(n1, tuple(s * x + 0.0 for x in n2))
+            if m is None:
+                continue
+            k = abs(P._apply(m, d)[0]) / max(norm(d), EPS)
+            if best is None or k > best[0] + EPS:
+                best = (k, m)
+    return best[1] if best else None
+
+
+def keepouts(made: Mapping[int, str], geom: R.Geometry, m, T: Callable, job: R.Job, by: Mapping[str, Face]):
+    """做出的面、孔 → 元件不许进的禁区（转完的零件坐标）与说明。主轴竖直（或没写）：只有朝上的才够得着，禁区往上整段
+    （同 realpart）；主轴水平（B 轴转台）：面外法向任一方向都够得着——朝下、朝上的要用直角铣头，写进说明；
+    平面的禁区在面外法向一侧，孔的禁区在轴线两侧，截面外扩刀具半径"""
+    keep: list[A.Box] = []
+    notes: list[str] = []
+    horiz = job.spindle == "horizontal"
+    for i, ref in sorted(made.items()):
+        f = by.get(f"F{i}")
+        fd = geom.faces[i]
+        r = job.tool_radius_mm.get(ref)
+        if r is None:
+            notes.append(f"做出的面 F{i}（{ref}）的刀具半径没给：禁区没往外扩")
+            r = 0.0
+        if f is not None:
+            n = f.normal
+            ax = max(range(3), key=lambda k: abs(n[k]))
+            if abs(abs(n[ax]) - 1.0) > 1e-6:
+                notes.append(f"做出的面 F{i}（{ref}）转完不朝坐标轴方向：禁区没设（这一版只按坐标轴方向设）")
+                continue
+            if not horiz and n[2] < 1.0 - EPS:
+                notes.append(f"做出的面 F{i}（{ref}）转完朝 {R._dir(n)}：立式加工中心主轴竖直，够不着")
+                continue
+            if horiz and ax == 2:
+                notes.append(f"做出的面 F{i}（{ref}）转完朝 {R._dir(n)}：卧式加工中心要用直角铣头")
+            lo = [min(q[k] for q in f.outline) - r for k in range(3)]
+            hi = [max(q[k] for q in f.outline) + r for k in range(3)]
+            at = f.origin[ax]
+            lo[ax], hi[ax] = (at, at + KEEP_MM) if n[ax] > 0 else (at - KEEP_MM, at)
+            keep.append(A.Box(tuple(lo), tuple(hi)))
+        elif fd.get("axis_dir"):
+            a = P._apply(m, fd["axis_dir"])
+            ax = max(range(3), key=lambda k: abs(a[k]))
+            if abs(abs(a[ax]) - 1.0) > 1e-6:
+                notes.append(f"做出的孔 F{i}（{ref}）轴线转完不沿坐标轴：禁区没设")
+                continue
+            if not horiz and ax != 2:
+                notes.append(f"做出的孔 F{i}（{ref}）轴线转完是水平的：立式加工中心主轴竖直，够不着")
+                continue
+            if horiz and ax == 2:
+                notes.append(f"做出的孔 F{i}（{ref}）轴线竖直：卧式加工中心要用直角铣头")
+            c = T(fd["axis_point"])
+            w = float(fd.get("radius_mm") or 0.0) + r
+            lo = [c[k] - w for k in range(3)]
+            hi = [c[k] + w for k in range(3)]
+            lo[ax], hi[ax] = c[ax] - KEEP_MM, c[ax] + KEEP_MM
+            if not horiz:                                   # 立式：刀从上面来，孔下方不设（从孔面中心往上）
+                lo[ax] = T(fd["center"])[2]
+            keep.append(A.Box(tuple(lo), tuple(hi)))
+    return keep, notes
+
+
+def below(made: Mapping[int, str], geom: R.Geometry, m, T: Callable, job: R.Job, a: A.Assembly, boxes) -> list[str]:
+    """主轴水平、孔轴线竖直（直角铣头从下方加工）时，孔下方到底板顶面还有多少空间：零件在孔轴线上最低的外包长方体底面
+    离底板顶面的高度。直角铣头和刀具要多大空间没有数据，只报数，由人核（ADR-0218 S9）"""
+    if job.spindle != "horizontal" or a.pose is None:
+        return []
+    rot, tx, ty, tz = a.pose
+    out = []
+    for i, ref in sorted(made.items()):
+        fd = geom.faces[i]
+        if fd.get("surface") != "cylinder":
+            continue
+        ax = P._apply(m, fd["axis_dir"])
+        if abs(abs(ax[2]) - 1.0) > 1e-6:
+            continue
+        c = T(fd["axis_point"])
+        r = float(fd.get("radius_mm") or 0.0)
+        low = [b.lo[2] for b in boxes if b.lo[0] <= c[0] + r and c[0] - r <= b.hi[0] and b.lo[1] <= c[1] + r and c[1] - r <= b.hi[1]]
+        if low:
+            out.append(f"从下方加工 F{i}（{ref}，直角铣头）：孔下方到底板顶面 {min(low) + tz:.4g} mm，直角铣头和刀具装不装得下要人核"
+                       "（这一版没有直角铣头的尺寸数据）")
+    return out
+
+
+def cut_cases(cuts: Sequence[R.Cut], a: A.Assembly, faces_of: Callable, geom: R.Geometry, m, T: Callable,
+              by: Mapping[str, Face]) -> tuple[list, list[str]]:
+    """按工步类型生成 F3 载荷工况（底板坐标）。返回 (工况, 说明)"""
+    from engine.workholding.clamping import Load, LoadCase
+    from engine.workholding.cutting import milling_cases
+    rot, tx, ty, tz = a.pose
+    place = lambda p: A._pose_point(p, rot, (tx, ty, tz))
+    turn = lambda d: A._pose_dir(d, rot)
+    out, notes = [], []
+    for c in cuts:
+        idx = [i for ref in c.features for i in faces_of(ref)]
+        if not idx:
+            notes.append(f"{c.name}：特征 {'、'.join(c.features)} 在模型上没找到面，没加工况")
+            continue
+        if c.kind == "mill":
+            for i in idx:
+                f = by.get(f"F{i}")
+                if f is None:
+                    continue
+                spots = [*f.outline[:: max(1, len(f.outline) // 4)][:4]]
+                spots.append(tuple(sum(q[k] for q in f.outline) / len(f.outline) for k in range(3)))
+                for k, q in enumerate(spots):
+                    cs, miss = milling_cases(c.fc_n, place(q), turn(f.normal), c.d_mm, c.radial_ratio, c.axial_ratio,
+                                             name=f"{c.name} F{i} 位置 {k + 1}")
+                    out += cs
+                    notes += [f"{c.name}：缺{x}" for x in miss]
+        elif c.kind == "bore":
+            bores = [(i, geom.faces[i]) for i in idx if geom.faces[i].get("surface") == "cylinder"]
+            if not bores:
+                notes.append(f"{c.name}：没有圆柱孔面")
+                continue
+            ff = (c.axial_ratio or 0.0) * c.fc_n * c.edges
+            for sgn in (1.0, -1.0):
+                for j in range(BORE_ANGLES):
+                    th = 2 * math.pi * j / BORE_ANGLES
+                    loads = []
+                    for i, fd in bores:
+                        ax = _unit(turn(P._apply(m, fd["axis_dir"])))
+                        cen = place(T(fd["center"]))
+                        u = _perp(ax)
+                        v = cross(ax, u)
+                        rr = float(fd["radius_mm"])
+                        for e in range(c.edges):                    # 各刃均布：径向力抵消，主切削力成力偶
+                            ph = th + 2 * math.pi * e / c.edges
+                            rad = tuple(math.cos(ph) * u[k] + math.sin(ph) * v[k] for k in range(3))
+                            tan = cross(ax, rad)
+                            p = tuple(cen[k] + rr * rad[k] for k in range(3))
+                            fr = c.radial_ratio or 0.0          # 径向力指向孔心外的刀（推零件向外）：多刃均布时合起来抵消
+                            loads.append(Load(f"F{i} 刃 {e + 1}", tuple(c.fc_n * (tan[k] + fr * rad[k]) for k in range(3)), p))
+                        if ff:
+                            loads.append(Load(f"F{i} 进给力", tuple(sgn * ff / len(bores) * x for x in ax), cen))
+                    out.append(LoadCase(f"{c.name} 转角 {j * 360 // BORE_ANGLES}° 进给{'正' if sgn > 0 else '反'}向", tuple(loads)))
+                if not ff:
+                    break
+        elif c.kind == "axial":
+            if c.direction is None:
+                notes.append(f"{c.name}：没给轴向力方向，没加工况")
+                continue
+            d = _unit(turn(P._apply(m, c.direction)))
+            for i in idx:
+                fd = geom.faces[i]
+                p = place(T(fd.get("axis_point") or fd["center"]))
+                if fd.get("surface") == "cylinder":
+                    p = place(T(fd["center"]))
+                out.append(LoadCase(f"{c.name} F{i}", (Load(f"F{i} 轴向力", tuple(c.fc_n * x for x in d), p),)))
+        else:
+            raise ValueError(f"切削工况类型只能是 mill、bore、axial：{c.kind!r}")
+    return out, notes
+
+
+def _plate_holes(plate: A.Plate, pose_box: A.Box) -> list[tuple[int, int]]:
+    out = []
+    for i in range(plate.nx):
+        for j in range(plate.ny):
+            x, y = plate.hole(i, j)
+            if pose_box.lo[0] + EPS < x < pose_box.hi[0] - EPS and pose_box.lo[1] + EPS < y < pose_box.hi[1] - EPS:
+                out.append((i, j))
+    return out
+
+
+def pin_plate(a: A.Assembly, plates: Sequence[Mapping], pins_xy, z_bottom: float, d_pin: float,
+              pp: Mapping, pads: Sequence = ()) -> tuple[dict | None, list[A.Box], str]:
+    """一面两销定位板（自研设计件）：按两销位置开孔，板面比零件底面低 gap_mm，板外沿离销心 margin_mm；
+    板下至少罩住 2 个底板孔（不够就往最近的孔扩）。pads：并进板里的支承 [(点名, 原来那根元件柱占的长方形 (lo, hi), 支承点 xy)]——
+    板扩到罩住它们，支承点上做高 gap_mm 的支承垫（ADR-0218 S9：定位板碰支承时合成一块定位支承板）。
+    返回 (元件字典, 包络 [板, 销 …], 说明)；放不下时元件为 None"""
+    pc = next(p for p in plates if p["id"] == a.plate)
+    plate = A.plate_info(pc)
+    mg, gap, eng = float(pp["margin_mm"]), float(pp["gap_mm"]), float(pp["engage_mm"])
+    top = z_bottom - gap
+    if top <= 0:
+        return None, [], f"零件底面离底板只有 {z_bottom:.4g} mm，减去板面间隙 {gap:g} mm 放不下定位板"
+    xs, ys = [p[0] for p in pins_xy], [p[1] for p in pins_xy]
+    lo, hi = [min(xs) - mg, min(ys) - mg], [max(xs) + mg, max(ys) + mg]
+    for _, (rl, rh), _ in pads:
+        lo, hi = [min(lo[0], rl[0]), min(lo[1], rl[1])], [max(hi[0], rh[0]), max(hi[1], rh[1])]
+    holes = _plate_holes(plate, A.Box((lo[0], lo[1], 0), (hi[0], hi[1], top)))
+    if len(holes) < 2:                                          # 往最近的底板孔扩，直到罩住 2 个（孔边再留 margin 的一半）
+        c = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
+        cells = sorted(((i, j) for i in range(plate.nx) for j in range(plate.ny)), key=lambda ij: math.dist(plate.hole(*ij), c))
+        for ij in cells[:2]:
+            x, y = plate.hole(*ij)
+            lo = [min(lo[0], x - mg / 2), min(lo[1], y - mg / 2)]
+            hi = [max(hi[0], x + mg / 2), max(hi[1], y + mg / 2)]
+        holes = _plate_holes(plate, A.Box((lo[0], lo[1], 0), (hi[0], hi[1], top)))
+    if not A._on_plate(plate, A.Box((lo[0], lo[1], 0.0), (hi[0], hi[1], top))):
+        return None, [], f"定位板（{lo[0]:.4g}…{hi[0]:.4g} × {lo[1]:.4g}…{hi[1]:.4g}，底板坐标）伸出底板外"
+    body = A.Box((lo[0], lo[1], 0.0), (hi[0], hi[1], top))
+    if not all(lo[0] < q[0] < hi[0] and lo[1] < q[1] < hi[1] for _, _, q in pads):
+        return None, [], "支承点落到板外"
+    pins = [A.Box((x - d_pin / 2, y - d_pin / 2, top), (x + d_pin / 2, y + d_pin / 2, z_bottom + eng)) for x, y in pins_xy]
+    L, W = hi[0] - lo[0], hi[1] - lo[1]
+    key = hashlib.sha256(f"{L:.3f}|{W:.3f}|{top:.3f}|{pins_xy}".encode()).hexdigest()[:8]
+    comp = {"id": f"{PIN_PLATE}-{key}", "name": f"一面两销定位板 {L:.0f}×{W:.0f}×{top:.0f}（自研设计件）",
+            "params": {"element_kind": {"value": "locating_plate"},
+                       "length_mm": {"value": round(L, 3)}, "width_mm": {"value": round(W, 3)}, "height_mm": {"value": round(top, 3)},
+                       "pin_diameter_mm": {"value": d_pin},
+                       "pins_xy_mm": {"value": [[round(x - lo[0], 3), round(y - lo[1], 3)] for x, y in pins_xy]},
+                       "mount_holes": {"value": [list(h) for h in holes]}}}
+    if pads:
+        comp["name"] = f"一面两销定位支承板 {L:.0f}×{W:.0f}×{top:.0f}（自研设计件，带 {len(pads)} 个支承垫）"
+        comp["params"]["pads_xy_mm"] = {"value": [[round(q[0] - lo[0], 3), round(q[1] - lo[1], 3)] for _, _, q in pads]}
+        comp["params"]["pad_height_mm"] = {"value": gap}
+    what = "一面两销定位支承板" if pads else "一面两销定位板"
+    why = (f"{what} {L:.0f}×{W:.0f}×{top:.0f} mm：两销 Ø{d_pin:g}（圆柱销、菱形销按孔配做）相距 {math.dist(*pins_xy):.4g} mm，"
+           f"板面比零件底面低 {gap:g} mm，销伸进孔 {eng:g} mm；板下罩住底板孔 {len(holes)} 个"
+           + (f"；支承 {'、'.join(n for n, _, _ in pads)} 改成板上的支承垫（高 {gap:g} mm，原来的元件柱去掉）" if pads else "")
+           + ("" if len(holes) >= 2 else "（不够 2 个，固定不住）"))
+    if len(holes) < 2:
+        return None, [], why
+    return comp, [body, *pins], why
+
+
+def _clash(boxes: Sequence[A.Box], cols: Sequence[A.Column], part: Sequence[A.Box]) -> tuple[list[A.Column], bool]:
+    """(碰到的元件柱, 板体碰不碰零件)"""
+    hit = [c for c in cols if any(A._overlap(b, x) for b in boxes for p in c.parts for x in p.solid())]
+    return hit, any(A._overlap(boxes[0], x) for x in part)
+
+
+def _footprint(c: A.Column) -> tuple[tuple[float, float], tuple[float, float]]:
+    bs = [x for p in c.parts for x in p.solid()]
+    return (min(b.lo[0] for b in bs), min(b.lo[1] for b in bs)), (max(b.hi[0] for b in bs), max(b.hi[1] for b in bs))
+
+
+def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, stock, comps, settings: P.Settings,
+        cond: R.Conditions, res: R.Result, faces_of: Callable, solver: str) -> R.Result:
+    from dataclasses import replace
+
+    st = res.checks["结构"]
+    locs = setup.get("locating", [])
+    planes = [x for x in locs if x["method"] in R.PLANE_LOCATING]
+    rp = [x for x in locs if x["method"] in ("round_pin", "expanding_pin")]
+    dp = [x for x in locs if x["method"] in ("diamond_pin", "diamond_expanding_pin")]
+    if len(planes) != 1 or planes[0].get("dof") != 3 or len(rp) != 1 or len(dp) != 1:
+        st.findings.append(Finding(UNKNOWN, "一面两销要正好一个主基准平面（自由度 3）、一个圆柱销、一个菱形销"))
+        return R._report(res, settings)
+    pl = planes[0]
+    idx = [i for ref in pl["features"] for i in faces_of(ref)]
+    if not idx or any(geom.faces[i]["surface"] != "plane" or "outline" not in geom.faces[i] for i in idx):
+        st.findings.append(Finding(UNKNOWN, f"主基准 {pl['id']}（{'、'.join(pl['features'])}）要是平面，模型上对上的面不全是平面"))
+        return R._report(res, settings)
+    prim = [R.to_face(geom.faces[i]) for i in idx]
+    n, p0 = prim[0].normal, prim[0].origin
+    if any(dot(f.normal, n) < 1 - 1e-6 or abs(dot(sub(f.origin, p0), n)) > PLANE_TOL_MM for f in prim):
+        st.findings.append(Finding(FAIL, f"主基准 {pl['id']} 的 {len(prim)} 块面不在同一平面上"))
+        return R._report(res, settings)
+    res.datums.append((pl["id"], idx[0]))
+    pins = []
+    for x in (rp[0], dp[0]):
+        hi = [i for ref in x["features"] for i in faces_of(ref)]
+        c = _hole_center(geom.faces[hi[0]], p0, n) if len(hi) == 1 else None
+        if c is None:
+            st.findings.append(Finding(FAIL, f"定位销 {x['id']}（{'、'.join(x['features'])}）要对上一个与主基准面垂直的孔"))
+            return R._report(res, settings)
+        pins.append((x["id"], hi[0], c, 2 * float(geom.faces[hi[0]]["radius_mm"])))
+        res.datums.append((x["id"], hi[0]))
+    d = sub(pins[1][2], pins[0][2])
+    if norm(d) < EPS:
+        st.findings.append(Finding(FAIL, "两个销孔是同一个孔"))
+        return R._report(res, settings)
+
+    # 夹紧：主基准面上的孔 → 拉紧（支承点取在孔的位置）；别的部位这一版不拼
+    pulls, other = [], []
+    for c in setup.get("clamping", []):
+        for ref in c.get("at", []):
+            for i in faces_of(ref):
+                q = _hole_center(geom.faces[i], p0, n)
+                if q is not None and any(_in_face(q, f) for f in prim):
+                    pulls.append((f"拉紧 F{i}", i, q))
+                else:
+                    other.append(f"F{i}")
+    res.clamp_faces = [i for _, i, _ in pulls]
+    if other:
+        st.findings.append(Finding(UNKNOWN, f"夹紧部位 {'、'.join(other)} 不是主基准面上的螺孔：一面两销这一版只配拉紧（ADR-0218 S9）"))
+    margin = job.edge_margin_mm
+    if pulls:
+        spts = [(f"{pl['id']}.{k + 1}", q) for k, (_, _, q) in enumerate(pulls)]
+        st.findings.append(Finding(PASS, f"拉紧：{len(pulls)} 个螺孔在主基准面上，支承点取在孔的位置（拉杆从支承中间穿上来）"))
+    else:
+        if margin is None:
+            st.findings.append(Finding(UNKNOWN, "定位点离面边的余量没给，取不了点"))
+            return R._report(res, settings)
+        big = max(prim, key=R._poly_area)
+        got = R.pick(big, 3, margin)
+        if got is None:
+            st.findings.append(Finding(FAIL, f"主基准面 {big.id} 上放不下 3 个离边 ≥ {margin:g} mm 的点"))
+            return R._report(res, settings)
+        spts = [(f"{pl['id']}.{k + 1}", q) for k, q in enumerate(got)]
+
+    # 转向、平移
+    m = _rotation(_r(n), d)
+    if m is None:
+        st.findings.append(Finding(FAIL, "主基准面要垂直于坐标轴（拼装搜索只会底面支承）"))
+        return R._report(res, settings)
+    res.rotation = m
+    lo, hi = geom.bbox
+    corners = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    off = tuple(-min(P._apply(m, c)[k] for c in corners) for k in range(3))
+
+    def T(v):
+        r = P._apply(m, v)
+        return tuple(round(r[k] + off[k], 9) + 0.0 for k in range(3))
+
+    made: dict[int, str] = {}
+    for stp in setup.get("steps", []):
+        for p in stp.get("produces", []):
+            for i in faces_of(p["feature"]):
+                made[i] = p["feature"]
+    res.machined = sorted(made)
+    tfaces = []
+    for i, f in enumerate(geom.faces):
+        if f["surface"] == "plane" and "outline" in f:
+            g = R.to_face(f, i in made)
+            tfaces.append(Face(g.id, T(g.origin), P._apply(m, g.normal), tuple(T(q) for q in g.outline),
+                               tuple(tuple(T(q) for q in h) for h in g.holes), g.machined))
+    by = {f.id: f for f in tfaces}
+    boxes = []
+    for b in geom.boxes:
+        a_, c_ = T(b.lo), T(b.hi)
+        boxes.append(A.Box(tuple(min(a_[k], c_[k]) for k in range(3)), tuple(max(a_[k], c_[k]) for k in range(3))))
+    zb = T(p0)[2]
+    if abs(zb) > 1e-3:
+        res.notes.append(f"主基准面不是零件最低的面（差 {zb:.3f} mm），外包长方体没截平")
+    else:
+        boxes = R._clip(boxes, 2, 0.0, False)
+    res.points = [(nm, T(q)) for nm, q in spts]
+    st.findings.append(Finding(PASS, f"一面两销：主基准 {pl['id']} = {'、'.join(f.id for f in prim)}；圆柱销 {pins[0][0]} = F{pins[0][1]}、"
+                                     f"菱形销 {pins[1][0]} = F{pins[1][1]}（孔 Ø{pins[0][3]:g}、相距 {norm(d):.4g} mm）；支承点 {len(spts)} 个"))
+
+    keep, kn = keepouts(made, geom, m, T, job, by)
+    res.notes += kn
+    kinds = {R._kind(c) for c in comps.values() if stock.get(c["id"], 0) > 0}
+    if not kinds & {*A.RIGID, "adjustable_support", *A.PAD}:
+        st.findings.append(Finding(FAIL, "元件库里没有底面支承（支承块、垫块、可调支承、支承钉）：拼不出（M3 扩充元件库）"))
+        res.part_boxes, res.keepout = boxes, keep
+        return R._report(res, settings)
+    slide = 0.0 if pulls else job.slide_mm
+    lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), slide) for nm, q in spts]
+    prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, [], dict(stock), dict(comps), keepout=keep, solver=solver)
+    res.assembly = a = A.search(plates, prob)
+    res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(pulls)
+    dfm = CheckResult("面向成组夹具的设计")
+    dfm.findings.append(Finding(WARN, "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；"
+                                      "两销装在按孔位做的定位板上（ADR-0218 S9）"))
+    res.checks["面向成组夹具的设计"] = dfm
+    if a.status != "ok":
+        res.checks.update(A.checks(a))                  # F5 写明卡在哪
+        return R._report(res, settings)
+    res.notes += below(made, geom, m, T, job, a, boxes)
+
+    # 两销：定位板（要做）、接触
+    rot, tx, ty, tz = a.pose
+    place = lambda p: A._pose_point(p, rot, (tx, ty, tz))
+    pxy = [place(T(c))[:2] for _, _, c, _ in pins]
+    if job.pin_plate is None:
+        st.findings.append(Finding(UNKNOWN, "一面两销定位板的设计数（板外沿余量、板面间隙、销伸进孔的长）没给：定位板没设计"))
+        return R._report(res, settings)
+    pbox = []
+    for b in boxes:
+        x0, x1 = place(b.lo), place(b.hi)
+        pbox.append(A.Box(tuple(min(x0[k], x1[k]) for k in range(3)), tuple(max(x0[k], x1[k]) for k in range(3))))
+    pads: list = []
+    merged: list[A.Column] = []
+    contact_of = {n: q for n, q, _ in a.contacts}
+    while True:                                         # 碰到支承柱：把它并进板里做支承垫，再查（最多并完所有支承）
+        rest = [c for c in a.columns if c not in merged]
+        comp, env, why = pin_plate(a, plates, pxy, tz, pins[0][3], job.pin_plate, pads)
+        if comp is None:
+            break
+        hit, on_part = _clash(env, rest, pbox)
+        sup = [c for c in hit if c.press is None and c.target in contact_of]
+        if not sup or len(sup) < len(hit) or on_part:
+            break
+        merged += sup
+        pads += [(c.target, _footprint(c), contact_of[c.target][:2]) for c in sup]
+    made_now: set[str] = set()
+    if comp is None:
+        st.findings.append(Finding(FAIL, f"一面两销定位板放不下：{why}"))
+    else:
+        if hit or on_part:
+            st.findings.append(Finding(FAIL, f"{why}；碰{'、'.join([*(c.target + ' 的元件柱' for c in hit), *(['零件'] if on_part else [])])}"
+                                             "（定位板要改形状或支承挪位，人定）"))
+        else:
+            st.findings.append(Finding(PASS, why + "；与元件柱、零件不干涉"))
+        for c in merged:                                # 并进板里的支承柱去掉
+            a.columns.remove(c)
+            for p in c.parts:
+                a.bom[p.elem.comp_id] -= 1
+                if a.bom[p.elem.comp_id] <= 0:
+                    del a.bom[p.elem.comp_id]
+        a.bom[comp["id"]] = a.bom.get(comp["id"], 0) + 1
+        a.steps.insert(0, f"{comp['name']}装在底板上（底板孔 {comp['params']['mount_holes']['value']}）")
+        made_now.add(comp["id"])
+        comps = {**comps, comp["id"]: comp}
+    zc = tz + float(job.pin_plate["engage_mm"]) / 2
+    pin_c = [(x, y, zc) for x, y in pxy]
+    line = sub(pin_c[0], pin_c[1])
+    pc = round_pin(pins[0][0], pin_c[0], (0, 0, 1)) + diamond_pin(pins[1][0], pin_c[1], (0, 0, 1), line)
+    pin_contacts = [(c.name, c.point, c.normal) for c in pc]
+    extra_sup = []
+
+    # 拉紧点、辅助支承
+    extra_cl = []
+    if pulls:
+        f_ = cond.pull_force
+        for nm, i, q in pulls:
+            extra_cl.append((nm, place(T(q)), (0.0, 0.0, -1.0), f_[0] if f_ else None, f_[1] if f_ else None))
+        if f_ is None:
+            st.findings.append(Finding(UNKNOWN, "拉紧件的夹紧力没给（工况数据 pull_force）"))
+    aux = []
+    qs = [q for sp in setup.get("aux_supports", []) for q in sp.get("points_mm", [])]
+    push = job.aux_push if job.aux_push is not None and len(job.aux_push) == len(qs) else None
+    if job.aux_push is not None and push is None:
+        st.findings.append(Finding(UNKNOWN, f"辅助支承推的方向给了 {len(job.aux_push)} 个，点有 {len(qs)} 个：对不上，按所在面的法向找"))
+    for k, q in enumerate(qs):
+        if not any(all(b.lo[i] - EPS <= q[i] <= b.hi[i] + EPS for i in range(3)) for b in geom.boxes):
+            st.findings.append(Finding(UNKNOWN, f"辅助支承点 {list(q)} 不在零件表面上（不在“只多不少”外包长方体里；"
+                                                "模型和工序数据可能不是同一版），没算进 F3"))
+            continue
+        f = _face_at(q, geom)
+        if push is not None:                            # 工序数据写明的推向（零件坐标）
+            nrm = A._pose_dir(P._apply(m, _unit(push[k])), rot)
+            aux.append((f"辅助支承 {k + 1}" + (f"（F{f.id[1:]}）" if f is not None else ""), place(T(q)), nrm))
+            continue
+        if f is None:
+            st.findings.append(Finding(UNKNOWN, f"辅助支承点 {q} 不在零件的平面上（那里是曲面，或点不在面上），法向定不了，没算进 F3"))
+            continue
+        nrm = A._pose_dir(P._apply(m, tuple(-x for x in f.normal)), rot)
+        aux.append((f"辅助支承 {k + 1}（F{f.id[1:]}）", place(T(q)), nrm))
+    if aux:
+        st.findings.append(Finding(WARN, f"辅助支承 {len(aux)} 个照工序数据的位置算进 F3（只推不拉、承载力没设上限）；"
+                                         "它们的立柱这一版没拼（标“要做：专用支架”），装不装得上要人查"))
+    extra_sup += aux
+
+    # 工况、校核
+    if cond.cuts:
+        cases, cn = cut_cases(cond.cuts, a, faces_of, geom, m, T, by)
+        res.notes += cn
+        settings = replace(settings, cases=tuple(cases))
+        res.cases = settings.cases
+    rest = A.checks(a, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
+                    settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
+                    settings.stiffness_spread, settings.rigid_workpiece, safety=settings.safety_factor,
+                    friction_by_rule=settings.friction_by_rule, extra_supports=extra_sup, extra_clamps=extra_cl,
+                    pins=pin_contacts)
+    res.checks.update(rest)
+    res.hints += R._force_hint(rest.get("F3"), settings, cond, False, False)
+    if settings.cases:
+        res.illustrative = [(k, w) for k, w, *t in cond.illustrative if not t]
+    pts = []
+    for nm, q, dd in a.contacts:
+        x, y = A._rot(q[0] - tx, q[1] - ty, -rot)
+        dx, dy = A._rot(dd[0], dd[1], -rot)
+        pts.append(Contact.make(nm, (x, y, q[2] - tz), (dx, dy, dd[2]), None))
+    on = [p for p in pts if p.name.startswith(pl["id"] + ".")]
+    if pulls:
+        res.checks["F2"] = CheckResult("F2 落点", [Finding(PASS, f"支承点 {len(on)} 个取在主基准面的拉紧孔上（支承件带穿杆孔，"
+                                                               "接触面是孔外一圈，孔边到面边的距离照模型）")])
+    else:
+        res.checks["F2"] = check_placement([replace(p, face=prim[0].id) for p in on], tfaces, margin)
+    for nm in ("要做：辅助支承专用支架",) if aux else ():
+        res.notes.append(nm)
+    res.bom_lines = R.bom_lines(a.bom, prob.stock, made_now, {p["id"] for p in plates})
+    if pulls:
+        res.bom_lines.append({"id": "液压拉缸（目录件，型号待选）", "count": len(pulls), "source": R.SOURCES[2],
+                              "note": "拉杆拧进零件螺孔、从支承中间穿过；夹紧力见工况数据"})
+    if aux:
+        res.bom_lines.append({"id": "液压浮动辅助支承（目录件，型号待选）", "count": len(aux), "source": R.SOURCES[2],
+                              "note": "拉紧后伸出锁紧，只撑不定位；立柱、支架要做（这一版没拼）"})
+    return R._report(res, settings)
+
+
+def _face_at(q, geom: R.Geometry) -> Face | None:
+    """点所在的平面（点在面的平面上、落在外轮廓里），取面积最大的那块"""
+    best = None
+    for f in geom.faces:
+        if f.get("surface") != "plane" or "outline" not in f:
+            continue
+        g = R.to_face(f)
+        if abs(dot(sub(q, g.origin), g.normal)) > 0.5 or not _in_face(q, g):
+            continue
+        if best is None or f["area_mm2"] > best[0]:
+            best = (f["area_mm2"], g)
+    return best[1] if best else None

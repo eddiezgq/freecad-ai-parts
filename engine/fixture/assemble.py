@@ -1832,7 +1832,8 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
            self_lock: Mapping[str, Mapping] | None = None, materials: Mapping[str, Mapping] | None = None,
            part_material: str | None = None, stiffness_spread: Mapping | None = None,
            rigid_workpiece: Mapping | None = None, *, safety: Mapping | None = None,
-           friction_by_rule: bool = False) -> dict:
+           friction_by_rule: bool = False, extra_supports: Sequence = (), extra_clamps: Sequence = (),
+           pins: Sequence = ()) -> dict:
     """拼好的夹具交给 F1、F4、F5（以及给了摩擦系数和载荷时的 F3）；用了气动、液压元件时再加“气液压”一项：
     系统压力在不在元件的工作压力范围里、夹紧力和液压支撑承载按数表插值（表外 unknown，不外推）。
     元件带了能力参数（允许载荷、侧向力、保持力、拧紧力矩……）时再加“F8 条件”（ADR-0181）：手动拧紧件的夹紧力按
@@ -1841,11 +1842,14 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     有允许载荷、承载力要核时再加“F9 受力”（弹性接触分力，ADR-0184）：materials 材料表 {编号: {elastic_modulus_mpa, poisson_ratio}}，
     part_material 零件材料编号，stiffness_spread、rigid_workpiece 见夹具记录设置。
     safety：安全系数按吴拓手册表 3-1、3-2 的选档；friction_by_rule：摩擦系数按第 78 页的表选、与 friction 二选一（ADR-0222）。
+    extra_supports、extra_clamps（ADR-0218 S9）：不是元件柱、只进 F3 的接触——定位销的反向接触、辅助支承 (名, 点, 法向)；
+    拉紧点 (名, 点, 力方向, 夹紧力, 出处)。pins：定位销在孔里的接触 (名, 点, 法向)——进 F1；F3 里正反两个方向各一个、
+    按无摩擦算（销与孔间隙配合，同一时刻只有一边贴着；带摩擦的一对反向接触能凭空夹出任意大的摩擦力）。都在底板坐标。
     返回 {名: CheckResult}"""
     from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
     from engine.workholding.clamp_factors import friction_for, safety_factor
     from engine.workholding.clamping import CHECK as CHECK_F3
-    from engine.workholding.clamping import Clamp, Support, check_clamping
+    from engine.workholding.clamping import Clamp, Friction, Support, check_clamping
     from engine.workholding.contacts import Contact
     from engine.workholding.locating import check_locating
 
@@ -1872,7 +1876,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     f4.findings.append(Finding(UNKNOWN, "刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"))
     out["F4"] = f4
     contacts = [Contact.make(n, p, d) for n, p, d in a.contacts]
-    out["F1"] = check_locating(contacts).result
+    out["F1"] = check_locating(contacts + [Contact.make(n, p, d) for n, p, d in pins]).result
 
     pw = CheckResult("气液压")
     f8 = CheckResult(f8m.CHECK)
@@ -1963,10 +1967,16 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
                 continue
             f, src = force.get(id(c), (None, None))
             cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, c.press_dir), f, friction, src))
+        sup += [Support(Contact.make(n, p, d), friction) for n, p, d in extra_supports]
+        free = Friction(0.0, "定位销与孔间隙配合，按无摩擦算")
+        sup += [Support(Contact.make(f"{n}{t}", p, tuple(s_ * x for x in d)), free) for n, p, d in pins
+                for t, s_ in (("", 1.0), ("-反", -1.0))]
+        cl += [Clamp(Contact.make(n, p, d), f, friction, src) for n, p, d, f, src in extra_clamps]
         cr = check_clamping(sup, cl, cases, required_safety, safety=sk)
         out["F3"] = cr.result
         # 给后面的变形计算用（ADR-0218 S8）：F3 实际用的夹紧力（压紧柱 → (力, 出处)）和最不利工况名，与 F3 同一套
         out["F3"].clamp_forces = {(c.target, tuple(c.cell)): force.get(id(c), (None, None)) for c in a.columns if c.press is not None}
+        out["F3"].clamp_forces.update({(n, ()): (f, src) for n, _, _, f, src in extra_clamps})
         out["F3"].worst_case = cr.worst_case
         if skipped:                                              # 没算进去偏保守：通过仍算通过，不通过就判不了
             st = PASS if out["F3"].status == PASS else UNKNOWN
