@@ -4,6 +4,7 @@
   外轮廓 x0 y0 x1 y1 圆角 深      型腔 x0 y0 x1 y1 圆角 深
 外轮廓、型腔一行末尾可加“磨损补偿”（ADR-0223、0228）：程序出 G41 D / G40，机床 D 号只放磨损
   槽 ax ay bx by 宽 深             孔 直径 深 x1 y1 x2 y2 …
+槽一行末尾可加“摆线”（ADR-0229）：刀比槽窄、绕圈前进，可再写“步距 1.5”（每圈前进量 mm，缺省 0.1 倍刀径）
 孔一行末尾可加（ADR-0174）：全径深 | 钻尖深（孔深口径；不写报未知、按钻尖深出）、顶角 118、通孔（深写 0，钻到毛坯底再破出）、破出 1
 """
 
@@ -40,6 +41,17 @@ def parse_features(text: str) -> list[dict]:
         if kind in ("contour", "pocket"):              # 外轮廓（ADR-0223）、型腔（ADR-0228）
             rest, k = re.subn(r"(^|\s)磨损补偿(?=\s|$)", " ", rest)
             wear = bool(k)
+        troch = {}
+        if kind == "slot":                                  # 摆线铣槽（ADR-0229）：“摆线”，可再写“步距 1.5”
+            rest, k = re.subn(r"(^|\s)摆线(?=\s|$)", " ", rest)
+            if k:
+                troch["troch"] = True
+                m = re.search(r"(^|\s)步距\s+(\S+)", rest)
+                if m:
+                    troch["pitch"] = _nums(m.group(2))[0]
+                    rest = rest[:m.start()] + " " + rest[m.end():]
+            elif re.search(r"(^|\s)步距(?=\s|$)", rest):
+                raise InputError(f"第 {n} 行：步距只用于摆线铣槽（行里要写“摆线”）")
         v = _nums(rest) if kind != "holes" else []
         if kind in ("contour", "pocket"):
             if len(v) != 6:
@@ -48,7 +60,7 @@ def parse_features(text: str) -> list[dict]:
         elif kind == "slot":
             if len(v) != 6:
                 raise InputError(f"第 {n} 行：槽要 6 个数：ax ay bx by 宽 深")
-            out.append({"type": "slot", "a": v[:2], "b": v[2:4], "width": v[4], "depth": v[5]})
+            out.append({"type": "slot", "a": v[:2], "b": v[2:4], "width": v[4], "depth": v[5], **troch})
         else:
             extra: dict = {}
             toks = re.split(r"[\s,，;；]+", rest.strip())
