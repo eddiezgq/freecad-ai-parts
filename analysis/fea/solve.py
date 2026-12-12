@@ -1578,7 +1578,35 @@ def _read_dat_sof(path, sets):
     return out
 
 
+ITER_BALANCE_TOL = 1e-3     # 迭代法的结果反力平衡误差超过它就不认（细则-F3 第二节第 4 条：用反力平衡判断是否真收敛）
+
+
 def solve_bodies(bodies, setup, ccx, workdir=None):
+    """见 _solve_bodies_once。迭代法算出的结果先核对反力平衡：误差超过 ITER_BALANCE_TOL（迭代停得太早，多见于约束弱、
+    方程病态的模型；12-12 厚壁圆筒只限切向时 CHOLESKY 力误差 5.5 %）就改用直接法重算并写明；直接法放不下就照原样交回，
+    由可信度核查的反力平衡一项判不通过"""
+    out = _solve_bodies_once(bodies, setup, ccx, workdir)
+    if isinstance(out, dict):                       # 只划网格 / 试算
+        return out
+    st = out[0]
+    if not str(st.get("solver") or "").startswith("ITERATIVE"):
+        return out
+    b = st.get("balance") or {}
+    err = max(b.get("force_error_ratio") or 0.0, b.get("moment_error_ratio") or 0.0) if b.get("available") else None
+    if err is not None and err <= ITER_BALANCE_TOL:
+        return out
+    avail = available_mb()
+    n = st.get("nodes") or 0
+    if avail is not None and n and estimate_mb("SPOOLES", n) > MEM_DIRECT_SHARE * avail:
+        return out
+    note = (f"迭代法（{st['solver']}）的结果反力平衡误差 {err:.2g}，超过 {ITER_BALANCE_TOL:g}（迭代停得太早），改用直接法 SPOOLES 重算"
+            if err is not None else f"迭代法（{st['solver']}）的结果读不到反力，改用直接法 SPOOLES 重算")
+    prev = setup.get("solver_note")
+    return _solve_bodies_once(bodies, {**setup, "solver": "SPOOLES", "solver_note": (prev + "；" if prev else "") + note},
+                              ccx, workdir)
+
+
+def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     """线性静力；多个实体（各自的材料）、绑定、接触、螺栓预紧（ADR-0093 F3）。
     bodies：[{id, step_path, material, loads, refine_faces?, connection_faces?, contact_faces?, passive?}]；
     setup["connections"]：[{type: bonded / contact, a_body, a_faces, b_body, b_faces, mu?, tolerance_mm?}]（a_body 为下标）；

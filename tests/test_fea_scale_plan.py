@@ -116,3 +116,25 @@ def test_iterative_over_budget_falls_back_to_direct(tmp_path, monkeypatch):
     monkeypatch.delenv("FAP_ITER_BUDGET_S")
     ref = run_study(study)["data"]["steps"][0]
     assert s["u_max_mm"] == ref["u_max_mm"]                   # 重算的就是直接法的结果
+
+
+def test_iterative_result_with_bad_balance_is_resolved_direct(monkeypatch):
+    """迭代法结果反力平衡误差超过 1e-3（停得太早；厚壁圆筒只限切向时 CHOLESKY 力误差 5.5 %）：改直接法重算并写明"""
+    calls = []
+
+    def once(bodies, setup, ccx, workdir=None):
+        calls.append(setup.get("solver"))
+        if setup.get("solver") == "SPOOLES":
+            return ({"solver": "SPOOLES", "solver_note": setup.get("solver_note"), "nodes": 50000,
+                     "balance": {"available": True, "force_error_ratio": 1e-8, "moment_error_ratio": 1e-8}}, {}, None)
+        return ({"solver": scale.ITER, "nodes": 50000,
+                 "balance": {"available": True, "force_error_ratio": 0.0545, "moment_error_ratio": 1e-4}}, {}, None)
+
+    monkeypatch.setattr(S, "_solve_bodies_once", once)
+    monkeypatch.setattr(S, "available_mb", lambda: 14000.0)
+    st, _, _ = S.solve_bodies([], {"solver": scale.ITER}, "ccx")
+    assert calls == [scale.ITER, "SPOOLES"] and st["solver"] == "SPOOLES" and "反力平衡误差 0.054" in st["solver_note"]
+    calls.clear()
+    monkeypatch.setattr(S, "available_mb", lambda: 100.0)          # 直接法放不下：照原样交回，由核查判不通过
+    st, _, _ = S.solve_bodies([], {"solver": scale.ITER}, "ccx")
+    assert calls == [scale.ITER] and st["solver"] == scale.ITER
