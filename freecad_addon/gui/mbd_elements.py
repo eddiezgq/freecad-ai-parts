@@ -1114,6 +1114,103 @@ class ClearanceDialog(_Form):
         return {"clearance": out}
 
 
+class GearMeshDialog(_Form):
+    """齿轮啮合刚度（细则-0.7.6 第十四节 1，对标 Adams Machinery 齿轮啮合刚度）：把传动表里一对齿轮的传动比约束换成弹性啮合力
+    （模型文件 forces[].gear_mesh，求解器 D3 / ADR-0138 早有）：模数、常值或时变（单 / 双齿交替）刚度、阻尼、侧隙；
+    “按 ISO 6336 估算”按齿宽填刚度并写明出处。result_element = {"mesh": …}，removed 为真表示改回刚性传动比"""
+
+    def __init__(self, parent, cid, r_a_mm, r_b_mm, alpha_deg=20.0, values=None):
+        super().__init__(parent, "齿轮啮合刚度")
+        self.cid, self.ra, self.rb, self.alpha, self.removed = cid, float(r_a_mm), float(r_b_mm), float(alpha_deg), False
+        v = values or {}
+        self.row("传动", QtWidgets.QLabel(T("{}（节圆半径 {:g} / {:g} mm）").format(cid, self.ra, self.rb)))
+        self.m = self.row("模数 mm", QtWidgets.QLineEdit(f"{v.get('module_mm', 2.0):.6g}"))
+        self.teeth = self.row("齿数", QtWidgets.QLabel(""))
+        self.law = self.row("刚度", QtWidgets.QComboBox())
+        self.law.addItem(T("常值（平均啮合刚度）"), "constant")
+        self.law.addItem(T("时变（单对齿刚度，单 / 双齿交替）"), "time_varying")
+        self.law.setCurrentIndex(max(0, self.law.findData(v.get("law", "constant"))))
+        self.k = self.row("刚度 N/mm（沿啮合线）", QtWidgets.QLineEdit(f"{v.get('stiffness_n_per_mm', 4.0e5):.6g}"))
+        self.b = self.row("齿宽 mm（估算用）", QtWidgets.QLineEdit(f"{v.get('face_width_mm', 20.0):.6g}"))
+        est = QtWidgets.QPushButton(T("按 ISO 6336 估算"))
+        est.clicked.connect(lambda *_: self._estimate())
+        self.form.addRow("", est)
+        self.cd = self.row("阻尼 N·s/mm", QtWidgets.QLineEdit(f"{v.get('damping_n_s_per_mm', 0.0):.6g}"))
+        self.bl = self.row("侧隙 mm（沿啮合线）", QtWidgets.QLineEdit(f"{v.get('backlash_mm', 0.0):.6g}"))
+        self.src = v.get("source", "")
+        hint = QtWidgets.QLabel(T("刚性传动比换成沿啮合线的弹性啮合力：能算出轮齿变形、传动误差、啮合冲击和侧隙敲击；"
+                                  "时变刚度会按齿数 × 转速激起啮合频率的振动。节圆半径要是模数一半的整数倍。"
+                                  "ISO 6336 估算取 c′ = 14 N/(mm·μm)，有有限元或实测值就填那个。"))
+        hint.setWordWrap(True)
+        hint.setMaximumWidth(460)
+        self.form.addRow(hint)
+        off = QtWidgets.QPushButton(T("改回刚性传动比"))
+        off.clicked.connect(lambda *_: self._remove())
+        self.lay.insertWidget(self.lay.count() - 1, off)
+        self.m.textChanged.connect(lambda *_: self._teeth())
+        self._teeth()
+
+    def _z(self):
+        from analysis.mbd.assembly import gear_teeth
+
+        m = _num(self.m, "模数", 0.0)
+        if m <= 0:
+            raise ValueError("模数要大于 0")
+        za, zb = gear_teeth(self.ra, m), gear_teeth(self.rb, m)
+        if za is None or zb is None:
+            raise ValueError(T("节圆半径 {:g} / {:g} mm 不是模数一半的整数倍（齿数要是整数）").format(self.ra, self.rb))
+        return m, za, zb
+
+    def _teeth(self):
+        try:
+            _m, za, zb = self._z()
+            self.teeth.setText(f"{za} / {zb}")
+        except ValueError as exc:
+            self.teeth.setText(T(str(exc)))
+
+    def _estimate(self):
+        from analysis.mbd.assembly import gear_mesh_estimate
+
+        try:
+            m, za, zb = self._z()
+            est = gear_mesh_estimate(m, _num(self.b, "齿宽", 0.0), za, zb, self.alpha)
+        except ValueError as exc:
+            self.err.setText(T(str(exc)))
+            return
+        tv = self.law.currentData() == "time_varying"
+        self.k.setText(f"{est['single_tooth_n_per_mm' if tv else 'mesh_n_per_mm']:.6g}")
+        self.src = est["source"]
+        self.err.setText(T(est["source"]))
+
+    def _remove(self):
+        self.removed, self.result_element = True, None
+        self.accept()
+
+    def build(self):
+        m, _za, _zb = self._z()
+        k = _num(self.k, "刚度", 0.0)
+        if k <= 0:
+            raise ValueError("刚度要大于 0")
+        cd, bl = _num(self.cd, "阻尼", 0.0), _num(self.bl, "侧隙", 0.0)
+        out = {"module_mm": m, "law": self.law.currentData(), "stiffness_n_per_mm": k,
+               "face_width_mm": _num(self.b, "齿宽", 0.0)}
+        if cd:
+            out["damping_n_s_per_mm"] = cd
+        if bl:
+            out["backlash_mm"] = bl
+        if self.src:
+            out["source"] = self.src
+        return {"mesh": out}
+
+
+def mesh_text(mesh) -> str:
+    """传动表“啮合”一列的简述"""
+    if not mesh:
+        return T("刚性")
+    tag = T("时变") if mesh.get("law") == "time_varying" else T("常值")
+    return T("{} k {:g} N/mm").format(tag, mesh["stiffness_n_per_mm"])
+
+
 def friction_text(fr) -> str:
     """驱动表“摩擦 / 间隙”一列的简述"""
     if not fr:

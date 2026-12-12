@@ -237,6 +237,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.pending_draft, self.draft_provenance = None, None   # 一句话起草：待确认的草稿、确认后的出处
         self.busy = False
         self.frictions = {}                               # 运动副摩擦（0.7.6）：运动副 id → joints[].friction
+        self.gear_meshes = {}                             # 齿轮啮合刚度（第十四节 1）：传动 id → GearMeshDialog 的 mesh
         self.drive_v0 = {}                                # 加速度驱动的初速度（ADR-0186）：运动副 id → °/s 或 mm/s
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
@@ -308,8 +309,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         # 传动（齿轮、皮带）：比值由装配体关节的半径算出，效率在这里填（0.7.1 细则 V-2，对标 Adams 耦合副）
         self.couplers_label = QtWidgets.QLabel("传动（效率不填就是无损；反驱 ≤ 0 是自锁）")
         self.couplers_label.setWordWrap(True)
-        self.couplers = QtWidgets.QTableWidget(0, 6)
-        self.couplers.setHorizontalHeaderLabels(["传动", "主动 → 从动", "传动比", "正驱效率", "反驱效率", "压力角 °"])
+        self.couplers = QtWidgets.QTableWidget(0, 7)
+        self.couplers.setHorizontalHeaderLabels(["传动", "主动 → 从动", "传动比", "正驱效率", "反驱效率", "压力角 °", "啮合"])
         self.couplers.verticalHeader().setVisible(False)
         for x in (self.couplers_label, self.couplers):
             x.setVisible(False)
@@ -844,11 +845,14 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.set_drive(d["joint"], d["kind"], f"{v:g}" if isinstance(v, float) else v, d.get("v0"))
         if st.get("stages"):
             self._load_stages(st["stages"])
+        self.gear_meshes = {}
         for cid, c in st["couplers"].items():
             if "efficiency" in c:
                 self.set_efficiency(cid, c["efficiency"], c.get("efficiency_back"))
             if "pressure_angle_deg" in c:
                 self.set_pressure_angle(cid, c["pressure_angle_deg"])
+            if c.get("mesh"):
+                self.set_gear_mesh(cid, c["mesh"])
         self.frictions = {}
         for jid, fr in st.get("frictions", {}).items():
             self.set_friction(jid, fr)
@@ -860,6 +864,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         cps = {cid: dict(v) for cid, v in self.coupler_settings().items()}
         for cid, a in self.pressure_angles().items():              # 压力角只存在文档里（后处理用），不进模型文件
             cps.setdefault(cid, {})["pressure_angle_deg"] = a
+        for cid, mesh in self.gear_meshes.items():                  # 啮合刚度（第十四节 1）
+            cps.setdefault(cid, {})["mesh"] = dict(mesh)
         MD.save_settings(self.study, drives, an, self.gravity.currentData(), float(self.g.text()), cps, self.frictions)
 
     def _pick_model(self):
@@ -1154,7 +1160,9 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         from analysis.mbd.assembly import AssemblyError
 
         try:
-            self.model, msgs = ST.make_model(self.assembly, [], {"type": "dynamic", "end_time_s": 1.0})
+            meshes = []
+            self.model, msgs = ST.make_model(self.assembly, [], {"type": "dynamic", "end_time_s": 1.0}, meshes=meshes)
+            self.mesh_info = {m["coupler"]: m for m in meshes}
         except AssemblyError as exc:
             from freecad_addon.fc import mbd_assembly as MA
 
@@ -1878,6 +1886,8 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             self.set_friction(dlg.jid, None if dlg.removed else dlg.result_element)
 
     def _fill_couplers(self):
+        from freecad_addon.gui import mbd_elements as ME
+
         cps = (self.model or {}).get("couplers") or []
         for x in (self.couplers_label, self.couplers):
             x.setVisible(bool(cps))
@@ -1897,7 +1907,63 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             pa = QtWidgets.QTableWidgetItem("")
             pa.setToolTip(T("齿轮压力角（空 = 20°，标准直齿轮）：啮合径向力 = 切向力 × tan 压力角，算进轴承反力；皮带不用填"))
             self.couplers.setItem(i, 5, pa)
+            btn = QtWidgets.QPushButton(ME.mesh_text(self.gear_meshes.get(c["id"])))
+            btn.setToolTip(T("齿轮啮合刚度（对标 Adams Machinery）：刚性传动比换成弹性啮合力，可设常值或时变刚度、阻尼、侧隙"))
+            btn.clicked.connect(lambda *_, cid=c["id"]: self._mesh_clicked(cid))
+            self.couplers.setCellWidget(i, 6, btn)
         self.couplers.resizeColumnsToContents()
+
+    def mesh_dialog(self, cid):
+        """传动 cid 的“啮合…”对话框（界面测试和服务器实测直接拿来填）；不是轴线固定的外啮合齿轮返回 None 并在状态栏说明"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        m = getattr(self, "mesh_info", {}).get(cid)
+        if m is None or m.get("moving") or m.get("internal"):
+            self.status.setText(T("传动 {}：只有轴线固定的外啮合齿轮能设啮合刚度（皮带、内齿圈、行星轮系不行）").format(cid))
+            return None
+        try:
+            alpha = self.pressure_angles().get(cid, 20.0)
+        except ValueError:
+            alpha = 20.0
+        return ME.GearMeshDialog(self, cid, m["r_a_mm"], m["r_b_mm"], alpha, self.gear_meshes.get(cid))
+
+    def _mesh_clicked(self, cid):
+        dlg = self.mesh_dialog(cid)
+        if dlg is not None and dlg.exec():
+            self.set_gear_mesh(cid, None if dlg.removed else dlg.result_element["mesh"])
+
+    def set_gear_mesh(self, cid, mesh) -> bool:
+        """设（mesh = dict）或去掉（None）传动 cid 的啮合刚度，刷新“啮合”一列"""
+        from freecad_addon.gui import mbd_elements as ME
+
+        if mesh:
+            self.gear_meshes[cid] = dict(mesh)
+        else:
+            self.gear_meshes.pop(cid, None)
+        for i in range(self.couplers.rowCount()):
+            if self.couplers.item(i, 0).text() == cid:
+                w = self.couplers.cellWidget(i, 6)
+                if w is not None:
+                    w.setText(ME.mesh_text(self.gear_meshes.get(cid)))
+                return True
+        return False
+
+    def _apply_meshes(self, model, meshes):
+        """设了啮合刚度的齿轮：传动比约束换成弹性啮合力（第十四节 1）；有问题就报出来不算"""
+        if not self.gear_meshes:
+            return
+        from analysis.mbd.assembly import apply_gear_meshes
+
+        probs = apply_gear_meshes(model, meshes, self._coupler_all(), self.pressure_angles())
+        if probs:
+            raise ValueError("；".join(T(p) for p in probs))
+
+    def _coupler_all(self) -> dict:
+        """传动表的全部设置（效率 + 啮合刚度），给 apply_gear_meshes"""
+        out = {cid: dict(v) for cid, v in self.coupler_settings().items()}
+        for cid, mesh in self.gear_meshes.items():
+            out.setdefault(cid, {})["mesh"] = dict(mesh)
+        return out
 
     def set_pressure_angle(self, cid, deg) -> bool:
         for i in range(self.couplers.rowCount()):
@@ -2054,8 +2120,10 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         effs = self.coupler_settings()
         self.restore()
         self._sync_elements()
-        model, _ = ST.make_model(self.assembly, drives, an, meshes=[], elements=self.elements,
+        meshes = []
+        model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
                                  gravity_mm_s2=self.gravity_setting())
+        self._apply_meshes(model, meshes)
         for c in model.get("couplers", []):
             c.update(effs.get(c["id"], {}))
         gone = ST.apply_frictions(model, self.frictions)
@@ -2208,6 +2276,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
             model, _ = ST.make_model(self.assembly, drives, an, meshes=meshes, elements=self.elements,
                                      gravity_mm_s2=self.gravity_setting())
             self._add_curves(model)
+            self._apply_meshes(model, meshes)
             moving = sorted(m["coupler"] for m in meshes if m.get("moving") and m["coupler"] in effs)
             if moving:
                 raise ValueError(T("行星轮系的传动不能填效率（损耗按相对行星架的啮合功率算，还没做，ADR-0208）：{}").format("、".join(moving)))
