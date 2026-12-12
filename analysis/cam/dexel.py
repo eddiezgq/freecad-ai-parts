@@ -30,6 +30,8 @@ import math
 
 import numpy as np
 
+from analysis.common import progress as _PG
+
 AIR = np.nan
 _EPS = 1e-9
 
@@ -1170,7 +1172,9 @@ def simulate(parsed, stock: Dexel, tools: dict, part: Dexel | None = None, tol=0
     built = {t: Tool.from_spec(s) for t, s in tools.items()}
     issues, out, removed = [], [], 0.0
     checkpoints = [(0, stock.copy())] if keep_every else []
+    n_mv = len(parsed["moves"])
     for i, mv in enumerate(parsed["moves"]):
+        _PG.tick(i, n_mv)                            # 进度、中断（ADR-0234）
         if on_move is not None:
             on_move(i, mv, stock)
         tl = built.get(mv["tool"])
