@@ -47,6 +47,14 @@ def pick_faces(faces: list[dict], bbox: list[float]) -> tuple[list[int], list[in
     b = min(range(3), key=lambda i: ext[i])
     lo = [f["id"] for f in faces if f["bbox"][a + 3] <= bbox[a] + 0.5]
     hi = [f["id"] for f in faces if f["bbox"][a] >= bbox[a + 3] - 0.5]
+    if not lo or not hi:                         # 两端是圆头之类：取整个落在两端 5 % 长度以内的面
+        band = 0.05 * ext[a]
+        lo = lo or [f["id"] for f in faces if f["bbox"][a + 3] <= bbox[a] + band]
+        hi = hi or [f["id"] for f in faces if f["bbox"][a] >= bbox[a + 3] - band]
+    if not lo or not hi:                         # 还没有（两端都是跨得很长的柱面）：取中心最靠两端的各一个面
+        mid = {f["id"]: (f["bbox"][a] + f["bbox"][a + 3]) / 2 for f in faces}
+        lo = lo or [min(mid, key=mid.get)]
+        hi = hi or [max(mid, key=mid.get)]
     if not lo or not hi:
         raise SystemExit(f"最长方向两端找不到面（a={a}）")
     return lo, hi, a, b
@@ -232,7 +240,7 @@ def calib(step: str, work: Path, max_nodes: int, timeout: float, rows: list, sav
         except Exception as exc:  # noqa: BLE001 — 网格失败照实记，停在这里
             rows.append({"div": n, "size_mm": size, "error": f"{type(exc).__name__}: {exc}"[:300]})
             break
-        row = {"div": n, "size_mm": size, **info, "available_mb": available_mb(), "solvers": {}}
+        row = {"target_nodes": n, "size_mm": size, **info, "available_mb": available_mb(), "solvers": {}}
         print(json.dumps({k: v for k, v in row.items() if k != "solvers"}), flush=True)
         inp = (d / "job.inp").read_text(encoding="utf-8")
         for s in SOLVERS:
@@ -283,18 +291,57 @@ def parallel(step: str, work: Path, timeout: float, levels: int = 3, ratio: floa
             "speedup": round(seq_sec / par_sec, 3) if par_sec else None, "bitwise_same": same}
 
 
-def estimate_check(step: str, divs=(60, 90)) -> list[dict]:
-    """细则-F3 验收“估计”：按正常流程算（含算前试算外推，收敛核查关掉、只算一次），比外推的耗时、内存与正式求解实测"""
+def size_for_nodes(step: str, target: int, tries: int = 5) -> tuple[float, int]:
+    """找一个网格尺寸，使节点数在 target 的 ±25 % 内（只划网格不算；节点数大约 ∝ 尺寸^-2.2）"""
+    from analysis.common.solvers import find_ccx
+    from analysis.fea import solve as SV
+    from analysis.fea import study as S
+
+    bb = _bbox(step)
+    size = math.dist(bb[:3], bb[3:]) / 30
+    n = 0
+    for _ in range(tries):
+        st = study_for(step, size)
+        got = {}
+        orig = SV._ccx
+
+        def grab(c, tmp, limit, budget=None, _g=got, _o=orig):
+            with open(os.path.join(tmp, "job.inp"), encoding="utf-8") as f:
+                text = f.read()
+            if re.search(r"^\*STATIC", text, re.IGNORECASE | re.MULTILINE):
+                _g["n"] = _count(text, "NODE")
+                raise _Got
+            return _o(c, tmp, limit)
+
+        from analysis.fea import scale
+
+        SV._ccx, keep = grab, scale.PROBE_MIN_NODES
+        scale.PROBE_MIN_NODES = 10 ** 12           # 找尺寸时不试算：第一个静力输入就是正式网格
+        try:
+            st["checks"] = {"convergence": False}
+            S.run(st, find_ccx())
+        except _Got:
+            pass
+        finally:
+            SV._ccx, scale.PROBE_MIN_NODES = orig, keep
+        n = got.get("n", 0)
+        if not n or abs(n / target - 1) <= 0.25:
+            break
+        size *= (n / target) ** (1 / 2.2)
+    return round(size, 4), n
+
+
+def estimate_check(step: str, targets=(80000, 200000)) -> list[dict]:
+    """细则-F3 验收“估计”：按正常流程算（含算前试算外推，收敛核查关掉、只算一次），比外推的耗时、内存与正式求解实测。
+    网格尺寸按目标节点数找（各零件曲率加密不同，按对角线比例取的尺寸节点数差很多）"""
     from analysis.common.solvers import find_ccx
     from analysis.fea import scale
     from analysis.fea import solve as SV
     from analysis.fea import study as S
 
-    bb = _bbox(step)
-    diag = math.dist(bb[:3], bb[3:])
     rows = []
-    for n in divs:
-        size = round(diag / n, 4)
+    for n in targets:
+        size, _n_found = size_for_nodes(step, n)
         got = {"plan": None, "runs": []}
         orig_plan, orig_ccx = scale.plan, SV._ccx
 
@@ -323,7 +370,7 @@ def estimate_check(step: str, divs=(60, 90)) -> list[dict]:
             scale.plan, SV._ccx = orig_plan, orig_ccx
         pl = got["plan"] or {}
         main = [r for r in got["runs"] if r["after_plan"] and (r["kind"] or "").upper().startswith("STATIC")]
-        row = {"div": n, "size_mm": size, "seconds_total": round(time.perf_counter() - t, 1), "error": err, "messages": msgs[:5],
+        row = {"target_nodes": n, "size_mm": size, "seconds_total": round(time.perf_counter() - t, 1), "error": err, "messages": msgs[:5],
                "nodes": pl.get("nodes"), "probe": pl.get("probe"), "estimates": pl.get("estimates"), "solver": pl.get("solver"),
                "estimate_seconds": pl.get("seconds"), "estimate_mb": pl.get("mb"), "runs": got["runs"]}
         if main and pl.get("seconds"):
@@ -331,7 +378,7 @@ def estimate_check(step: str, divs=(60, 90)) -> list[dict]:
             row["err_seconds"] = round(pl["seconds"] / main[0]["seconds"] - 1, 3)
             row["err_mb"] = round(pl["mb"] / main[0]["peak_mb"] - 1, 3) if pl.get("mb") and main[0]["peak_mb"] else None
         rows.append(row)
-        print(json.dumps({k: row.get(k) for k in ("div", "nodes", "solver", "estimate_seconds", "actual_seconds", "err_seconds",
+        print(json.dumps({k: row.get(k) for k in ("target_nodes", "nodes", "solver", "estimate_seconds", "actual_seconds", "err_seconds",
                                                   "estimate_mb", "actual_mb", "err_mb", "error")}, ensure_ascii=False), flush=True)
     return rows
 

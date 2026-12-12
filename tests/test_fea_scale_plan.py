@@ -18,7 +18,7 @@ def _pl(sp, it, linear=True, n_probe=20000):
 
 def test_extrapolation_matches_calibration():
     """标定（Windows，RJ-201）：5 万节点那次外推 29.3 万节点，耗时、内存都在 ±30 % 内"""
-    e = scale.extrapolate({"seconds": 18.2, "peak_mb": 821}, 49723, 293209, "SPOOLES")
+    e = scale.extrapolate({"seconds": 18.2, "peak_mb": 821}, 49723, 293209, "SPOOLES")   # 实测 577 s、7772 MB
     assert e["seconds"] == pytest.approx(576.9, rel=0.3) and e["mb"] == pytest.approx(7772, rel=0.3)
     e = scale.extrapolate({"seconds": 16.3, "peak_mb": 156}, 49723, 293209, scale.ITER)
     assert e["seconds"] == pytest.approx(180.7, rel=0.3) and e["mb"] == pytest.approx(994, rel=0.3)
@@ -26,11 +26,13 @@ def test_extrapolation_matches_calibration():
 
 def test_choose_by_part(monkeypatch):
     monkeypatch.setattr(S, "available_mb", lambda: 14000.0)
-    hollow = scale.choose(_pl((4.4, 277), (5.6, 93)), 120000)        # 空心轴：迭代法外推快一半以上 → 用它
+    mid = scale.choose(_pl((4.4, 277), (5.6, 93), n_probe=21720), 84198)   # 空心轴 8 万节点：两者差不多 → 直接法（更准）
+    assert mid["solver"] == "SPOOLES"
+    hollow = scale.choose(_pl((18.2, 821), (16.3, 156), n_probe=49723), 293209)   # 空心轴 29 万节点：迭代法快 3 倍 → 用它
     assert hollow["solver"] == scale.ITER and "试算外推" in hollow["note"]
     plate = scale.choose(_pl((0.8, 50), (14.0, 40)), 120000)         # 薄板：迭代法慢得多 → 直接法
     assert plate["solver"] == "SPOOLES" and plate["note"] == ""
-    big = scale.choose(_pl((4.4, 2000), (40.0, 93)), 120000)         # 直接法放不下、迭代法放得下 → 迭代法（即使慢）
+    big = scale.choose(_pl((4.4, 2500), (40.0, 93)), 120000)         # 直接法放不下、迭代法放得下 → 迭代法（即使慢）
     assert big["solver"] == scale.ITER and "放不下" in big["note"]
     nonlin = scale.choose(_pl((4.4, 277), None, linear=False), 120000)
     assert nonlin["solver"] == "SPOOLES"

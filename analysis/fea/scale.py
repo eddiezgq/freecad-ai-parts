@@ -5,7 +5,7 @@
 1. 正式网格先划一次（只划网格、数节点，不算）；节点数小于 PROBE_MIN_NODES 的直接算，不估。
 2. 把各处网格尺寸放大约 6^(1/3) 倍，得到节点数约为正式 1/6 的试算网格；线性静力用直接法（SPOOLES）和
    ITERATIVE CHOLESKY 各算一次、记耗时与内存峰值；非线性只用直接法试算它的线性化版本（每个载荷增量大致解一次这样的方程）。
-3. 按 EXPONENTS 外推到正式节点数：耗时 ∝ n^a，内存 ∝ n^b。
+3. 外推到正式节点数：耗时 ∝ n^a（直接法的 a 随规模变，见 time_exponent），内存 ∝ n^b（EXPONENTS）。
 4. 线性静力里 CHOLESKY 外推比直接法快 FASTER 倍以上、内存放得下就用它，否则用直接法；直接法放不下而 CHOLESKY 放得下也用它。
 不联网、不调用 LLM。
 """
@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import copy
+import math
 import os
 
 from analysis.fea import solve
@@ -20,7 +21,7 @@ from analysis.fea import solve
 PROBE_MIN_NODES = 40000          # 标定：直接法 5 万节点约 13–18 秒，再小的不值得先试算
 PROBE_FRACTION = 6.0             # 试算网格节点数约为正式的 1/6（耗时约为正式的 3 %）
 ITER = "ITERATIVE CHOLESKY"
-# 标定（细则-F3 第六节 4）：直接法耗时指数 2.0、内存 1.34；CHOLESKY 耗时指数各零件不同（RJ-201 1.36–1.50、J2-HSG 0.75–1.29、
+# 标定（细则-F3 第六节 4）：直接法内存指数 1.34（耗时指数随规模变，见 time_exponent；这里的 2.0 不用）；CHOLESKY 耗时指数各零件不同（RJ-201 1.36–1.50、J2-HSG 0.75–1.29、
 # 薄板 1.47），取 1.3；内存 1.0
 EXPONENTS = {"SPOOLES": (2.0, 1.34), ITER: (1.3, 1.0)}
 FASTER = 1.5
@@ -41,8 +42,19 @@ def set_confirm(fn) -> None:
     _confirm = fn
 
 
+def time_exponent(solver: str, n_probe: int, n: int) -> float:
+    """耗时指数。直接法的指数随规模变（标定：1–2 万节点 1.35，5–12 万 1.85，12–29 万 2.03；小模型固定开销占比大）：
+    按试算与正式节点数的几何平均 n̄ 取 1.45 + 0.55·lg(n̄/3 万)/lg(20 万/3 万)，限在 1.3–2.0；迭代法取固定值"""
+    if solver != "SPOOLES":
+        return EXPONENTS.get(solver, EXPONENTS[ITER])[0]
+    nbar = math.sqrt(max(n_probe, 1) * max(n, 1))
+    e = 1.45 + 0.55 * math.log10(nbar / 3e4) / math.log10(2e5 / 3e4)
+    return min(2.0, max(1.3, e))
+
+
 def extrapolate(run: dict, n_probe: int, n: int, solver: str) -> dict:
-    a, b = EXPONENTS.get(solver, EXPONENTS["SPOOLES"])
+    a = time_exponent(solver, n_probe, n)
+    b = EXPONENTS.get(solver, EXPONENTS["SPOOLES"])[1]
     k = n / max(n_probe, 1)
     return {"seconds": run["seconds"] * k ** a, "mb": run["peak_mb"] * k ** b if run.get("peak_mb") else None}
 
