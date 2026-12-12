@@ -233,14 +233,23 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
         it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件、夹具或输入数据对不上（重跑 f9_job.py）"])
         return
     if "error" in d:
-        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（模型自查不过的面见 ADR-0164 第 13 节，"
-                                     "已列进跨仓库需求），修好后重跑 f9_job.py")]]
+        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（已列进跨仓库需求），修好后重跑 f9_job.py")]]
         it["status"] = UNKNOWN
         return
     fs = [[x["status"], f"有限元（{m['name']}，网格 {'、'.join(f'{h:g}' for h in d['mesh_sizes_mm'])} mm）：{x['message']}"]
           for m in d["result"]["machined"] for x in m["findings"]]
     fs.append([WARN, f"有限元的输入：F3 最不利的单一切削工况“{d['info']['worst_case']}”（不保证是让刀最大的）按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"
                      "接触直径、密度用了示意值，弹性模量取 EN 1561 区间下端（见方案书开头的表）；" + d["note"]])
+    if d.get("friction"):
+        fs.append([WARN, f"摩擦按{d['friction']}：支承、挡块与零件之间不滑，结果只作近似（ADR-0218 S10）"])
+    h = d.get("heal") or {}
+    if h.get("fills") or h.get("defeatured"):
+        v0, v1 = h["volume_before_mm3"], h["volume_after_mm3"]
+        frac = abs(v1 - v0) / v0
+        fs.append([WARN if frac > 1e-4 else PASS,
+                   (f"有限元前修了零件模型（ADR-0218 S10）：相切零壁厚补料 {len(h.get('fills', []))} 处、共 {h.get('added_mm3') or 0:.1f} mm³；"
+                   f"去掉半径不超过 {h.get('defeature_radius_mm') or 0:g} mm 的小圆角 {len(h.get('defeatured', []))} 处；"
+                   f"体积 {v0:.0f} → {v1:.0f} mm³（变化 {100 * frac:.2f}%）")])
     it["findings"] = fs
     it["status"] = worst_status([x[0] for x in fs])
     r["verdict"] = worst_status([x["status"] for x in r["items"].values()])

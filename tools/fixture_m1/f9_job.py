@@ -177,8 +177,53 @@ def cut_w2(job: dict, cond: R.Conditions) -> R.Cutting:
     return J.conditions(j)[1].cutting
 
 
-def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str) -> dict:
+def heal_step(job: dict, step: Path, st: dict, machined: list, workdir: Path) -> dict:
+    """有限元前查模型（ADR-0218 S10）：有相切零壁厚就补料修掉、去小圆角，算例和加工面的面号换成修过的模型的面号，
+    study 里的 STEP 换成修过的；修不了照实返回原因（列出接触位置）。返回 {ok, why?, record}"""
+    from analysis.fea import heal as H
+    dd = job["conditions"]["deform"]
+    rmax = float(dd["defeature_radius_mm"]["value"]) if "defeature_radius_mm" in dd else None
+    used = sorted({f - 1 for x in st["supports"] + st["loads"] for f in x.get("faces", [])} | {f - 1 for m in machined for f in m["faces"]})
+    out_step = workdir / (step.stem + "_healed.step")
+    r = H.repair(step, out_step, defeature_radius_mm=rmax, keep_faces=used)
+    c = r["contacts"]
+    n_con = len(c["edges"]) + len(c["vertices"]) + len(c["zero_length_edges"])
+    rec = {"contacts": n_con, "contact_list": (c["edges"] + c["vertices"] + c["zero_length_edges"])[:40],
+           "fills": r.get("fills", []), "added_mm3": r.get("added_mm3"), "volume_before_mm3": r["volume_before_mm3"],
+           "volume_after_mm3": r.get("volume_after_mm3"), "defeatured": r.get("defeatured", []), "defeature_radius_mm": rmax}
+    if not r["ok"]:
+        return {"ok": False, "why": f"有限元前查模型：{r['why']}；{contact_text(c)}", "record": rec}
+    fm = r["face_map"]
+    for x in st["supports"] + st["loads"]:
+        if "faces" in x:
+            x["faces"] = sorted({j + 1 for f in x["faces"] for j in fm[f - 1]})
+    for m in machined:
+        m["faces"] = sorted({j + 1 for f in m["faces"] for j in fm[f - 1]})
+    for b in st["bodies"]:
+        b["step_path"] = str(out_step)
+    return {"ok": True, "record": rec}
+
+
+def friction_stuck(result: dict) -> bool:
+    """第一层网格就因摩擦回映没收住（“轮还没收住”）而停下"""
+    lv = (result.get("levels") or [{}])[0]
+    return not lv.get("ok", True) and any(str((lv.get(k) or {}).get("message", "")).find("轮还没收住") >= 0
+                                          and (lv.get(k) or {}).get("status") == "no_converge" for k in ("clamp", "full"))
+
+
+def contact_text(c: dict, n: int = 6) -> str:
+    """接触清单的文字：零件面号（从 0 起，与零件几何文件一致）和位置"""
+    parts = [f"F{'/F'.join(str(i) for i in e['owners'])} 的边贴在 F{e['face']} 上 @({', '.join(f'{v:g}' for v in e['point'])})" for e in c["edges"]]
+    parts += [f"F{'/F'.join(str(i) for i in v['owners'])} 的角点落在 F{v['face']} 上 @({', '.join(f'{x:g}' for x in v['point'])})" for v in c["vertices"]]
+    parts += [f"零长度边（F{'/F'.join(str(i) for i in z['owners'])}）@({', '.join(f'{x:g}' for x in z['point'])})" for z in c["zero_length_edges"]]
+    total = len(parts)
+    return f"共 {total} 处接触：" + "；".join(parts[:n]) + ("……" if total > n else "") if total else "没查出接触"
+
+
+def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, workdir: Path | None = None,
+        previous: dict | None = None) -> dict:
     job, geom, feats, cond, res = build(job_path, key)
+    workdir = workdir or step.parent
     sha = hashlib.sha256(step.read_bytes()).hexdigest()
     if sha != geom.step_sha256:
         raise ValueError(f"STEP 指纹 {sha[:12]} 与零件几何 {geom.step_sha256[:12]} 对不上")
@@ -190,11 +235,29 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str) -> d
     out = {"format": "fixture-f9/1", "job": str(job_path.relative_to(ROOT)), "library": key, "step_sha256": sha,
            "input_sha256": fingerprint(st, machined, mu, clamps, job), "mesh_sizes_mm": sizes, "info": info,
            "note": "定位误差按 0 计：平面度是形状公差，与定位误差无关（ADR-0218 S8）"}
+    healed = heal_step(job, step, st, machined, workdir)
+    out["heal"] = healed["record"]
+    if not healed["ok"]:
+        out["error"] = healed["why"]
+        return out
     with materials.job_materials(mat):
         try:
-            out["result"] = FD.evaluate(st, ccx, machined, mu=mu, clamp_loads=clamps,
-                                        locating_mm={m["name"]: 0.0 for m in machined},
-                                        mesh_sizes=sizes if len(sizes) > 1 else None)
+            prev = previous or {}
+            if (prev.get("input_sha256") == out["input_sha256"] and prev.get("mesh_sizes_mm") == sizes
+                    and friction_stuck(prev.get("friction_stuck_result") or prev.get("result") or {})):
+                out["result"] = prev.get("friction_stuck_result") or prev["result"]     # 同一输入上次摩擦没收住：不重算那一次（约 100 分钟）
+            else:
+                out["result"] = FD.evaluate(st, ccx, machined, mu=mu, clamp_loads=clamps,
+                                            locating_mm={m["name"]: 0.0 for m in machined},
+                                            mesh_sizes=sizes if len(sizes) > 1 else None)
+            if friction_stuck(out["result"]):
+                # 摩擦回映 40 轮没收住（ADR-0218 S10）：改按全粘着（切向弹簧不设 μN 上限、不滑）再算，结论只作近似、至少提醒；
+                # 加工面的回弹、让刀主要沿法向，切向按粘着算对它们影响小。原来那次照实留在 friction_stuck_result 里
+                out["friction_stuck_result"] = out["result"]
+                out["friction"] = "全粘着（摩擦回映没收住，见 friction_stuck_result）"
+                out["result"] = FD.evaluate(st, ccx, machined, mu={}, clamp_loads=clamps,
+                                            locating_mm={m["name"]: 0.0 for m in machined},
+                                            mesh_sizes=sizes if len(sizes) > 1 else None)
         except Exception as e:                       # 网格划不出（零件模型有自相交、重叠的面）等：照实记下，交给人修模型
             if not any(w in str(e) for w in ("3D mesh failed", "Invalid boundary mesh", "overlapping facets")):
                 raise
@@ -234,8 +297,9 @@ def main() -> None:
     job, step, key = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), sys.argv[3]
     jd = json.loads(job.read_text(encoding="utf-8"))
     sizes = [float(x) for x in sys.argv[4:]] or [float(x) for x in jd["conditions"]["deform"]["mesh_sizes_mm"]["value"]]
-    out = run(job, step, key, sizes, os.environ.get("FAP_CCX") or "ccx")
     path = job.with_name(job.stem + f"_f9_{key}.json")
+    prev = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    out = run(job, step, key, sizes, os.environ.get("FAP_CCX") or "ccx", previous=prev)
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=FD_json) + "\n", encoding="utf-8")
     if "error" in out:
         print(out["error"])

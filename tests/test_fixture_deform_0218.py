@@ -56,6 +56,19 @@ def test_result_fills_the_item_and_verdict(tmp_path, st):
         assert r["verdict"] == FAIL
 
 
+def test_healed_model_is_reported(tmp_path):
+    """有限元前修了模型（ADR-0218 S10）：补料几处、去小圆角几处、体积变化写进“变形可接受”；
+    体积变化超过 0.01% 至少提醒，不到只注明"""
+    for v1, want in ((1180000.0, WARN), (1178700.0, PASS)):
+        body = dict(ok_body(), heal={"fills": [{"edge": 1}], "added_mm3": 34.0, "defeatured": [15, 32], "defeature_radius_mm": 5,
+                                     "volume_before_mm3": 1178664.0, "volume_after_mm3": v1})
+        r = run_rec()
+        J.deform(r, f9(tmp_path, body), "real", REC["step_sha256"], "fp")
+        got = [(st, m) for st, m in r["items"]["变形可接受"]["findings"] if "修了零件模型" in m]
+        assert len(got) == 1 and got[0][0] == want
+        assert "补料 1 处" in got[0][1] and "34.0 mm³" in got[0][1] and "小圆角 2 处" in got[0][1]
+
+
 def test_mismatch_is_not_used(tmp_path):
     """零件指纹、支承点名、夹紧点名、输入指纹（夹紧力、点的位置、材料、网格、公差）对不上，或既没结果也没错误：
     不用，照旧判不了并写明要重跑"""
