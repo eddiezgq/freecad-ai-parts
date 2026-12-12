@@ -1,4 +1,13 @@
 {
+"进给优化还没做倾斜面、五轴联动工序：这份程序没优化进给（ADR-0232）": "Feed optimisation does not yet support tilted-plane or simultaneous 5-axis operations: feeds in this program were not optimised (ADR-0232)",
+"进给优化（ADR-0232）：{} 段按切屑厚度、去除率提速，{} 段降速，{} 段走空提速；加工时间 {} s → {} s": "Feed optimisation (ADR-0232): {} pieces sped up by chip thickness and removal rate, {} slowed down, {} air moves sped up; cycle time {} s → {} s",
+"进给优化：{} 的机床文件没写最大切削进给，优化后的进给只受提速上限（{} 倍）约束": "Feed optimisation: the machine file of {} has no maximum cutting feed, so optimised feeds are limited only by the speed-up cap ({}×)",
+"进给优化：仿真程序的切削段与工序刀路对不上（后处理改写了刀路），这份程序没优化进给（ADR-0232）": "Feed optimisation: the cutting blocks of the simulation program do not match the operation toolpaths (the post rewrote them), so feeds in this program were not optimised (ADR-0232)",
+"刀径要大于 0（现在 {}）": "Tool diameter must be greater than 0 (now {})",
+"进给优化：{} 要大于 0（现在 {}）": "Feed optimisation: {} must be greater than 0 (now {})",
+"进给优化：取整 round_mm_min 要大于 0（现在 {}）": "Feed optimisation: rounding step round_mm_min must be greater than 0 (now {})",
+"进给优化：提速上限 max_increase 不能小于 1（现在 {}）": "Feed optimisation: speed-up cap max_increase cannot be less than 1 (now {})",
+"铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）": "Mill: maximum speed-up factor for engagement-based feed optimisation (0 = off; F is changed piece by piece from the simulation without exceeding the program's heaviest chip thickness and removal rate, ADR-0232)",
 "螺旋精加工": "Spiral finishing",
 "放射精加工": "Radial finishing",
 "螺旋精加工：行距要大于 0（现在 {}）": "Spiral finishing: the stepover must be greater than 0 (now {})",
