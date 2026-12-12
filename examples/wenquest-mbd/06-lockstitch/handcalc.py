@@ -104,7 +104,7 @@ class Mechanism:
         self.P0 = np.array(pts["tk_crank_pin"][1:3], float)
         self.M0 = np.array(pts["tk_M"][1:3], float)
         self.Q = np.array(pts["tk_Q"][1:3], float)
-        yz = lambda k: np.array(mp[k]["cm"][1:3], float)              # noqa: E731
+        yz = lambda k: np.array(mp[k]["cm"][1:3], float)
         self.g_shaft = yz("UpperShaft") - self.O
         self.g_rod = self._local(yz("NeedleRod"), self.U0, self.L0)
         self.g_bar = yz("NeedleBar") - self.L0
@@ -135,7 +135,7 @@ class Mechanism:
         P = O + np.array([P_zy[1], P_zy[0]])
         M = O + np.array([M_zy[1], M_zy[0]])
         E = O + np.array([E_zy[1], E_zy[0]])
-        ang = lambda a, b: math.atan2(b[1] - a[1], b[0] - a[0])       # noqa: E731
+        ang = lambda a, b: math.atan2(b[1] - a[1], b[0] - a[0])
         return {
             "UpperShaft": (O + rot(self.g_shaft, th), th),
             "NeedleRod": (self._world(self.g_rod, U, L), ang(U, L)),
