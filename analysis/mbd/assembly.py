@@ -445,6 +445,92 @@ def _on_ground(jt) -> bool:
 PRESSURE_ANGLE_DEG = 20.0          # 标准压力角（GB/T 1356、ISO 53）；FreeCAD 齿轮关节里没有压力角，在面板传动表里填
 
 
+ISO6336_C_PRIME = 14.0             # N/(mm·μm)：ISO 6336-1 单对齿刚度 c′ 的典型值（钢制实心直齿轮，c′th·C_M·C_R·C_B ≈ 17.5·0.8）
+
+
+def standard_contact_ratio(module_mm: float, z1: int, z2: int, alpha_deg: float = PRESSURE_ANGLE_DEG) -> float:
+    """标准齿高（齿顶高 = 模数，ISO 53 基本齿条）外啮合直齿轮的端面重合度 ε（与求解器 gear_mesh 不给 contact_ratio 时同一公式）"""
+    m, a = float(module_mm), math.radians(alpha_deg)
+    r1, r2 = m * z1 / 2, m * z2 / 2
+    rb1, rb2 = r1 * math.cos(a), r2 * math.cos(a)
+    L = math.sqrt((r1 + m) ** 2 - rb1 ** 2) + math.sqrt((r2 + m) ** 2 - rb2 ** 2) - (r1 + r2) * math.sin(a)
+    return L / (math.pi * m * math.cos(a))
+
+
+def gear_mesh_estimate(module_mm: float, face_width_mm: float, z1: int, z2: int, alpha_deg: float = PRESSURE_ANGLE_DEG) -> dict:
+    """ISO 6336-1 估算啮合刚度（细则-0.7.6 第十四节 1，对标 Adams Machinery 齿轮）：单对齿 k₁ = c′·b，
+    平均啮合刚度 k = c′(0.75ε + 0.25)·b（c′ 取典型值 14 N/(mm·μm)）。只是估算，界面上写明出处；有有限元或实测值就填那个"""
+    if module_mm <= 0 or face_width_mm <= 0:
+        raise ValueError("模数、齿宽要大于 0")
+    eps = standard_contact_ratio(module_mm, z1, z2, alpha_deg)
+    k1 = ISO6336_C_PRIME * 1000.0 * face_width_mm                  # N/μm → N/mm
+    return {"single_tooth_n_per_mm": k1, "mesh_n_per_mm": k1 * (0.75 * eps + 0.25), "contact_ratio": eps,
+            "source": f"ISO 6336-1 估算：c′ = {ISO6336_C_PRIME:g} N/(mm·μm)，齿宽 {face_width_mm:g} mm，重合度 {eps:.4f}"}
+
+
+def gear_teeth(radius_mm: float, module_mm: float) -> int | None:
+    """节圆半径 = 模数 × 齿数 / 2；不是整数齿返回 None"""
+    z = 2.0 * radius_mm / module_mm
+    return round(z) if abs(z - round(z)) < 1e-6 * max(1.0, z) else None
+
+
+def apply_gear_meshes(model: dict, meshes: list, settings: dict, pressure_angles: dict | None = None) -> list[str]:
+    """面板传动表里设了“啮合刚度”的齿轮（细则-0.7.6 第十四节 1，对标 Adams Machinery 齿轮啮合刚度）：传动比约束换成弹性啮合力
+    gear_mesh（D3 / ADR-0138，求解器早有），id 不变。settings = {传动 id: {"mesh": {...}, "efficiency": …}}。
+    返回问题清单（空 = 都换好了）：只有定轴外啮合直齿轮能换；节圆半径要是模数一半的整数倍；啮合刚度与效率二选一"""
+    problems = []
+    pressure_angles = pressure_angles or {}
+    cps = model.get("couplers") or []
+    info = {m["coupler"]: m for m in meshes}
+    keep, forces = [], []
+    for c in cps:
+        st = (settings or {}).get(c["id"]) or {}
+        mesh = st.get("mesh")
+        if not mesh:
+            keep.append(c)
+            continue
+        m = info.get(c["id"])
+        if m is None or m.get("moving") or m.get("internal"):
+            problems.append(f"传动 {c['id']}：只有轴线固定的外啮合齿轮能设啮合刚度（皮带、内齿圈、行星轮系不行）")
+            keep.append(c)
+            continue
+        if "efficiency" in st:
+            problems.append(f"传动 {c['id']}：设了啮合刚度就不能再填效率（弹性啮合力没有效率，二选一）")
+            keep.append(c)
+            continue
+        mod = float(mesh["module_mm"])
+        za, zb = gear_teeth(m["r_a_mm"], mod), gear_teeth(m["r_b_mm"], mod)
+        if za is None or zb is None:
+            problems.append(f"传动 {c['id']}：节圆半径 {m['r_a_mm']:g} / {m['r_b_mm']:g} mm 不是模数 {mod:g} mm 一半的整数倍（齿数要是整数）")
+            keep.append(c)
+            continue
+        if min(za, zb) < 5:
+            problems.append(f"传动 {c['id']}：齿数 {za} / {zb} 太少（至少 5 齿）")
+            keep.append(c)
+            continue
+        f = {"id": c["id"], "type": "gear_mesh", "joint_i": m["joint_a"], "joint_j": m["joint_b"], "module_mm": mod,
+             "teeth_i": za, "teeth_j": zb, "pressure_angle_deg": float(pressure_angles.get(c["id"], PRESSURE_ANGLE_DEG))}
+        if mesh.get("law") == "time_varying":
+            f["single_tooth_stiffness_n_per_mm"] = float(mesh["stiffness_n_per_mm"])
+        else:
+            f["mesh_stiffness_n_per_mm"] = float(mesh["stiffness_n_per_mm"])
+        for k in ("damping_n_s_per_mm", "backlash_mm"):
+            if mesh.get(k):
+                f[k] = float(mesh[k])
+        f["source"] = (f"问渠 CAD 齿轮传动“{m['name']}”；{mesh['source']}" if mesh.get("source")
+                       else f"问渠 CAD 齿轮传动“{m['name']}”")
+        forces.append(f)
+    if forces:
+        if keep:
+            model["couplers"] = keep
+        else:
+            model.pop("couplers", None)
+        model.setdefault("forces", []).extend(forces)
+        gone = {f["id"] for f in forces}
+        meshes[:] = [m for m in meshes if m["coupler"] not in gone]
+    return problems
+
+
 def mesh_forces(model: dict, data: dict, meshes: list, pressure_angles: dict | None = None) -> list[str]:
     """齿轮啮合力（0.7.1，对标 Adams 齿轮副：反力作用在啮合点、由轴承承受）。传动比约束只传转矩，这里按节圆半径换成
     啮合点的切向力：作用在 A 上的力矩 = τ_A，F_A = τ_A / r_A 沿 z × u（u 从 A 中心指向 B 中心），F_B = −τ_B / r_B 同方向；

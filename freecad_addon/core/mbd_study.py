@@ -326,6 +326,11 @@ def curves(data) -> dict:
             else:
                 out[f"运动副 {jid} 摩擦力（N）"] = ("N", j["friction"]["values"])
     for cid, c in data.get("contacts", {}).items():
+        if c.get("type") == "gear_mesh":                       # 弹性啮合力（第十四节 1，对标 Adams Machinery 齿轮）
+            out[f"齿轮 {cid} 啮合法向力（N）"] = ("N", c["normal_force_n"])
+            if c.get("transmission_error_um"):
+                out[f"齿轮 {cid} 传动误差（μm）"] = ("μm", c["transmission_error_um"])
+            continue
         out[f"接触 {cid} 法向力（N）"] = ("N", c["normal_force_n"])
     for fid, f in (data.get("force_elements") or {}).items():
         out[f"力元 {fid} 力大小（N）"] = ("N", [math.sqrt(sum(x * x for x in v)) for v in f["force_n"]])
