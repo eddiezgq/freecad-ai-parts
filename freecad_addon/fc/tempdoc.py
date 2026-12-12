@@ -59,20 +59,27 @@ def close(doc) -> None:
 
 @contextlib.contextmanager
 def opened(name: str):
-    """开一个临时文档做 FreeCAD CAM 的计算：隐藏（不建界面文档）、设为当前文档、期间 FreeCAD.GuiUp 置 0——
-    带界面时 FreeCAD CAM 建作业会提交当前撤销事务（FreeCAD 1.0.2 实测），这样它只在“无界面”的路径上走，不碰用户文档的事务。
-    结束后恢复 GuiUp 和当前文档，文档按 close() 的规则关"""
+    """开一个临时文档做 FreeCAD CAM 的计算：隐藏（不建界面文档）、设为当前文档，期间刀具工厂换成无界面的那个——
+    带界面时 FreeCAD CAM 的 ToolBitGuiFactory.Create 自己开、提交一个事务（Path/Tool/Gui/Bit.py），会把用户文档正在进行的
+    撤销步骤提前提交（FreeCAD 1.0.2 实测）。结束后恢复刀具工厂和当前文档，文档按 close() 的规则关"""
     import FreeCAD
 
     prev = FreeCAD.ActiveDocument.Name if FreeCAD.ActiveDocument else None
-    gui = getattr(FreeCAD, "GuiUp", 0)
+    bit = fac = None
+    try:
+        import Path.Tool.Bit as bit
+
+        fac = bit.Factory
+        bit.Factory = bit.ToolBitFactory()
+    except (ImportError, AttributeError):
+        bit = None
     doc = FreeCAD.newDocument(name, hidden=True, temp=True)
     FreeCAD.setActiveDocument(doc.Name)
-    FreeCAD.GuiUp = 0
     try:
         yield doc
     finally:
-        FreeCAD.GuiUp = gui
+        if bit is not None:
+            bit.Factory = fac
         if prev and prev in FreeCAD.listDocuments():
             FreeCAD.setActiveDocument(prev)
         close(doc)
