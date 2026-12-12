@@ -343,6 +343,9 @@ def coupling(sysm, ctrl=None):
         elif kind == "motor":
             jt = sysm.joints[f["joint"]]
             link(jt["i"], jt["j"], *(env_bodies if ctrl_on else ()))
+        elif kind == "bearing":
+            if f["mode"] == "elastic":
+                link(f["i"], f["j"])
         elif kind == "contact":
             link(f["ga"].body, f["gb"].body)
         elif kind in ("force", "torque"):

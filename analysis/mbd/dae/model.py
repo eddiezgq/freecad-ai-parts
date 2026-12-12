@@ -350,7 +350,7 @@ def build(model: dict, base_dir=None) -> System:
                 sysm.forces.append(("gear", _gear(f, sysm)))
             elif f["type"] in MACH.KINDS:                  # Machinery 力元（ADR-0230，对标 Adams Machinery）
                 try:
-                    sysm.forces.append(MACH.build(f, sysm))
+                    sysm.forces.append(MACH.build(f, sysm, body, local))
                 except MACH.MachineryError as exc:
                     raise ModelError(str(exc)) from exc
             elif f["type"] == "beam":
