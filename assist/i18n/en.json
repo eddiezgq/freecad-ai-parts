@@ -6659,5 +6659,13 @@
 "自由长度要大于 0": "Free length must be greater than 0",
 "-反": "-reverse",
 "定位销与孔间隙配合，按无摩擦算": "Locating pin in a clearance-fit hole: taken as frictionless",
-"螺纹拉杆拧在零件螺孔里，不在零件面上，不另加摩擦（摩擦在下面的支承上已算）": "Threaded pull rod in a tapped hole of the part, not on a part face: no friction added (friction is counted at the supports below)"
+"螺纹拉杆拧在零件螺孔里，不在零件面上，不另加摩擦（摩擦在下面的支承上已算）": "Threaded pull rod in a tapped hole of the part, not on a part face: no friction added (friction is counted at the supports below)",
+"STEP 写不出：{}": "Cannot write STEP: {}",
+"STEP 读不出：{}": "Cannot read STEP: {}",
+"STEP 里没有实体：{}": "No solid in STEP: {}",
+"有 {} 处接触不是“圆柱与平面沿直母线相切”，不自动修（要在模型里修）": "{} contact(s) are not a cylinder tangent to a plane along a straight generator; not repaired automatically (fix the model)",
+"查模型要 OpenCascade：pip install -e \".[occ]\"": "Model checking needs OpenCascade: pip install -e \".[occ]\"",
+"算例要用的面修完对不上：{}": "Faces used by the study cannot be matched after the repair: {}",
+"补料后仍有接触": "Contacts remain after filling",
+"补料的布尔运算有 {} 块做不成": "The Boolean fill failed for {} block(s)"
 }
