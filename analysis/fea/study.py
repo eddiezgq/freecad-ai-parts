@@ -407,7 +407,12 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
     conv_declined = None
     buckle_fut = None
     # 细则-F3 第二节第 3、4 条：算前试算外推耗时与内存、选求解器；界面里估计超过 1 分钟先问
-    pl = scale.plan(inner["bodies"], inner, ccx)
+    try:
+        pl = scale.plan(inner["bodies"], inner, ccx)
+    except solve.Cancelled:
+        raise
+    except Exception as e:  # noqa: BLE001 — 估计本身失败（如试算的粗网格划不出）不挡正式计算：不估、照常算
+        pl = {"plan_error": f"{type(e).__name__}: {e}"[:200]}
     try:
         scale.confirm(pl, "静力第 1 层网格" if conv else "静力")
     except scale.Declined as e:
