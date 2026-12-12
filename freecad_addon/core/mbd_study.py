@@ -57,6 +57,22 @@ def gravity_vector(direction: str, g_m_s2: float = 9.80665) -> list[float]:
     return v
 
 
+def drop_flex_joint_measures(model) -> list[str]:
+    """零件定成柔性体以后：自动加的运动副测量量（joint_measures 起的 angle_/speed_/disp_/vel_）涉及柔性零件的去掉。
+    测量量还不能挂在柔性零件上（D6a），原来这会让任何“柔性零件 + 转动副”的装配体整个算不了（wenquest-cad 细则-0.7.6
+    第十五节平缝机整机柔体查出）。用户自己加的测量量不动（照旧报错说明）。返回去掉的 id"""
+    flex_ids = {b["id"] for b in model.get("bodies", []) if b.get("flex")}
+    if not flex_ids:
+        return []
+    joints = {j["id"]: j for j in model.get("joints", [])}
+    auto = {m["id"] for m in joint_measures(model)}
+    drop = [m["id"] for m in model.get("measures", []) if m["id"] in auto and m.get("joint") in joints
+            and {joints[m["joint"]].get("body_i"), joints[m["joint"]].get("body_j")} & flex_ids]
+    if drop:
+        model["measures"] = [m for m in model["measures"] if m["id"] not in drop]
+    return drop
+
+
 def joint_measures(model) -> list[dict]:
     """每个转动 / 移动 / 圆柱副自动有的测量量（对标 Adams 运动副测量，对标表 1.17）：角度、角速度或位移、速度"""
     out = []
@@ -173,6 +189,7 @@ def make_model(assembly, drives, analysis, *, gravity_mm_s2=None, mass_overrides
             msgs = list(msgs) + MF.make_flexible(model, body_objects(model, assembly.Document), flex_parts)
         except (MF.FlexSetupError, ValueError) as exc:
             raise A.AssemblyError([str(exc)]) from exc
+        drop_flex_joint_measures(model)
     return model, msgs
 
 

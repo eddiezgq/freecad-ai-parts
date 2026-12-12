@@ -454,6 +454,36 @@
     "en": "Load combination equals factored superposition"
    },
    "source": "线弹性叠加原理 / linear superposition"
+  },
+  {
+   "id": "VM-43",
+   "test": "tests/test_fea_safety_floor_rigid.py::test_torque_with_radial_support_only_is_refused",
+   "category": "trust",
+   "title": {
+    "zh": "约束不足、载荷推得动零件：算前拒绝并说出缺哪个方向",
+    "en": "Insufficient supports that the load can move: refused before solving, naming the missing direction"
+   },
+   "source": "《有限元》第 3 章 ex3_4（圆轴只限径向 + 轴向、加扭矩）/ FEM book ch. 3"
+  },
+  {
+   "id": "VM-44",
+   "test": "tests/test_fea_safety_floor_rigid.py::test_free_rotation_not_pushed_runs_but_flags_displacement",
+   "category": "trust",
+   "title": {
+    "zh": "有运动没约束、但载荷不推动：照算，位移判未知",
+    "en": "Unconstrained motion not driven by the load: solved, displacement marked unknown"
+   },
+   "source": "《有限元》第 3 章 ex3_4（圆轴绕轴转动自由、端部横向力）/ FEM book ch. 3"
+  },
+  {
+   "id": "VM-45",
+   "test": "tests/test_fea_safety_floor_rigid.py::test_load_on_fixed_face_refused",
+   "category": "trust",
+   "title": {
+    "zh": "载荷加在固定面上：算前拒绝",
+    "en": "Load applied on a fixed face: refused before solving"
+   },
+   "source": "《有限元》第 46 章 ex46_2（起草错误注入）/ FEM book ch. 46"
   }
  ]
 }

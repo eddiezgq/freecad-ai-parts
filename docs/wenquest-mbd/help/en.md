@@ -42,7 +42,8 @@ The accuracy is documented in the WenQuest MBD Verification Manual installed wit
 | Unlimited number of parts | | ✓ |
 | AI joint selection | | ✓ |
 | Flexible parts: modal beams, solids (stress contours), large-deformation beams | | ✓ |
-| Contact, friction, clearance, gear mesh, beam elements, actuators | | ✓ |
+| Contact, friction, clearance, gear mesh, beam elements, field elements, actuators | | ✓ |
+| Machinery: motors, bearings (life), belts, chains, cables | | ✓ |
 | Controllers: PID, state space, FMU co-simulation | | ✓ |
 | HHT implicit integration; linearization and modes | | ✓ |
 | Formal reports (Word / PDF, review checklist, traceability, AI explanation) | | ✓ |
@@ -137,7 +138,7 @@ Everything the window can do can be written in a model file, and features withou
 | Joints | `joints`: fixed, revolute, translational, cylindrical, spherical, universal, screw; point-on-plane, point-on-line, planar, parallel axes, perpendicular axes, orientation, constant velocity; optional friction, clearance on revolute joints |
 | Couplers | `couplers`: fixed ratios for gears, belts, chains, optionally with efficiency (see "Transmissions") |
 | Drives | `motions`: constant speed, displacement, velocity or acceleration function (`kind`), or load |
-| Force elements | `forces`: forces and torques, spring-dampers, torsion springs, bushings, beams, gear mesh, actuators |
+| Force elements | `forces`: forces and torques, spring-dampers, torsion springs, bushings, field elements, beams, gear mesh, actuators; machinery motors, bearings, belts, chains, cables |
 | Contact | `geometries`, `contacts` |
 | Control | `controllers`: PID, state space, FMU |
 | Analysis | `analysis`: type, duration, output steps, integrator, `load_steps` (load stepping for large-deformation statics) |
