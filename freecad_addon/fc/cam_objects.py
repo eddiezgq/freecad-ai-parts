@@ -2041,6 +2041,53 @@ def add_op(setup, kind: str):
     return op
 
 
+def ops_in(objs) -> list:
+    """选中的作业、装夹、工序 → 其中的工序（按加工树顺序，不重复；ADR-0236 批量操作）"""
+    out, seen = [], set()
+    for o in objs:
+        if is_job(o):
+            cand = [x for s in setups(o) for x in ops(s)]
+        elif is_setup(o):
+            cand = ops(o)
+        elif is_op(o):
+            cand = [o]
+        else:
+            cand = []
+        for x in cand:
+            if x.Name not in seen:
+                seen.add(x.Name)
+                out.append(x)
+    return out
+
+
+BATCH = {"regen": "批量重算刀路", "confirm": "批量确认工序"}
+
+
+def batch(objs, action: str) -> list[tuple[str, str]]:
+    """对选中范围里的每道工序重算刀路（regen）或确认（confirm），整批是一个撤销步骤（ADR-0236）。
+    某道失败不影响其余各道，失败的记下来 → [(工序名, 原因)]；取消（ADR-0234）整批撤回"""
+    from analysis.common import progress as PG
+
+    todo = ops_in(objs)
+    if action not in BATCH:
+        raise CamObjError(f"不认识的批量操作 {action!r}")
+    if not todo:
+        return []
+    fails = []
+    fn = regenerate if action == "regen" else confirm
+    with undoable(todo[0].Document, BATCH[action]):
+        for k, op in enumerate(todo):
+            PG.tick(k, len(todo), op.Label)
+            try:
+                with PG.stage(op.Label, k / len(todo), (k + 1) / len(todo)) if PG.active() else contextlib.nullcontext():
+                    fn(op)
+            except PG.Cancelled:
+                raise
+            except Exception as exc:  # noqa: BLE001 — 记下来继续批量里的下一道
+                fails.append((op.Label, str(exc)))
+    return fails
+
+
 @_undo_step("复制工序")
 def copy_op(op):
     """复制一道工序（草稿），放在原工序后面"""

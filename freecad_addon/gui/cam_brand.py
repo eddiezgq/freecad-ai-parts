@@ -26,6 +26,7 @@ CMDS = ("FAP_CamNewTurnJob", "FAP_CamNewMillJob", "FAP_CamTiltSetup", "FAP_CamHo
         "FAP_CamOpCopy", "FAP_CamOpUp", "FAP_CamOpDown", "FAP_CamOpHide", "Separator", "FAP_CamOp_reverse", "FAP_CamOp_reorder", "FAP_CamOp_drop", "FAP_CamOp_split", "FAP_CamOp_clear", "Separator", "FAP_CamTools", "FAP_CamMachines", "FAP_CamPosts", "Separator",
         "FAP_CamCheck", "Separator",
         "FAP_CamLicense", "FAP_CamSetup", "FAP_CamFeedback", "FAP_CamAbout")
+JOB_MENU = ["FAP_CamJob", "FAP_CamOpRegen", "FAP_CamOpConfirm", "FAP_CamReplay"]
 OP_MENU = ["FAP_CamOpRegen", "FAP_CamOpConfirm", "FAP_CamOpCopy", "FAP_CamOpUp", "FAP_CamOpDown", "FAP_CamOpHide", "Separator",
            "FAP_CamOp_reverse", "FAP_CamOp_reorder", "FAP_CamOp_drop", "FAP_CamOp_split", "FAP_CamOp_clear"]
 
@@ -208,8 +209,11 @@ class CamWorkbench(FreeCADGui.Workbench):
     def ContextMenu(self, recipient):
         from freecad_addon.fc import cam_objects as CO
 
-        if any(CO.is_op(o) for o in FreeCADGui.Selection.getSelection()):
+        sel = FreeCADGui.Selection.getSelection()
+        if any(CO.is_op(o) for o in sel):
             self.appendContextMenu("", list(OP_MENU))
+        elif any(CO.is_job(o) or CO.is_setup(o) for o in sel):     # 作业、装夹：设置与计算、批量重算 / 确认、回放（ADR-0236）
+            self.appendContextMenu("", list(JOB_MENU))
 
     def Activated(self):
         from PySide import QtCore

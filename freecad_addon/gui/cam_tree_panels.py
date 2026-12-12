@@ -778,34 +778,42 @@ class FiveOpCommand:
         edit(op)
 
 
+OP_ACCEL = {"regen": "W, R", "confirm": "W, C", "up": "W, U", "down": "W, D"}   # 快捷键（ADR-0236）：W 开头的两键序列
+
+
 class OpCommand:
-    """对选中的工序：重算刀路 / 确认 / 上移 / 下移"""
+    """对选中的工序：重算刀路 / 确认 / 上移 / 下移。重算、确认可以选装夹或作业，一次处理里面所有工序（ADR-0236）"""
 
     def __init__(self, action):
         self.action = action
 
     def GetResources(self):
-        text = {"regen": ("重算刀路", "按工序现在的刀具和参数重算刀路"), "confirm": ("确认工序", "参数在刀具样本范围内就记为已确认"),
+        text = {"regen": ("重算刀路", "按工序现在的刀具和参数重算刀路（选装夹或作业就重算其中所有工序）"),
+                "confirm": ("确认工序", "参数在刀具样本范围内就记为已确认（选装夹或作业就确认其中所有工序）"),
                 "up": ("上移", "在本装夹里往前挪一道"), "down": ("下移", "在本装夹里往后挪一道")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": OP_ACCEL[self.action]}
 
     def IsActive(self):
+        if self.action in ("regen", "confirm"):
+            return bool(CO.ops_in(FreeCADGui.Selection.getSelection()))
         return bool(_selected(CO.is_op))
 
     def Activated(self):
         from PySide import QtWidgets
 
-        for op in _selected(CO.is_op):
-            try:
-                if self.action == "regen":
-                    _busy("重算刀路", CO.regenerate, op)
-                elif self.action == "confirm":
-                    CO.confirm(op)
-                else:
+        try:
+            if self.action in ("regen", "confirm"):
+                sel = FreeCADGui.Selection.getSelection()
+                fails = (_busy("重算刀路", CO.batch, sel, "regen") if self.action == "regen" else CO.batch(sel, "confirm"))
+                if fails:
+                    QtWidgets.QMessageBox.warning(None, T("问渠CAM"), "\n".join(f"{n}：{T(e)}" for n, e in fails[:12])
+                                                  + ("\n…" if len(fails) > 12 else ""))
+            else:
+                for op in _selected(CO.is_op):
                     CO.move(op, -1 if self.action == "up" else 1)
-            except Exception as exc:  # noqa: BLE001
-                QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
-                return
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
         FreeCAD.ActiveDocument.recompute()
 
 
@@ -815,7 +823,7 @@ class JobActionCommand:
 
     def GetResources(self):
         text = {"edit": ("作业设置与计算…", "机床、数控系统、材料、夹具；起草、计算并检查、保存程序")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": "W, J"}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None and any(CO.is_job(o) for o in FreeCAD.ActiveDocument.Objects)
@@ -895,7 +903,8 @@ class OpEditCommand:
                 "drop": ("删除刀路段", "输入段号删掉这些段（如 2, 5-7）"),
                 "split": ("拆分工序", "在某一段前把工序拆成两道（后一道放在紧跟着的副本里）"),
                 "clear": ("清除刀路编辑", "去掉这道工序的反向、重排、删段、拆分，按参数重算刀路")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+        accel = {"copy": "W, P", "hide": "W, H", "reverse": "W, V", "reorder": "W, O"}.get(self.action)
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), **({"Accel": accel} if accel else {})}
 
     def IsActive(self):
         return bool(_selected(CO.is_op))
