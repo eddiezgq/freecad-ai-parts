@@ -779,13 +779,14 @@ def finish3d_tools(balls: list[dict], radii: dict) -> dict:
 
 
 RULE_KIND = {"rough3d": "adaptive", "rest3d": "adaptive",   # 三维开粗按自适应开粗的规则取切削参数（ADR-0167）
-             "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface", "flat": "surface"}   # 三维精加工按曲面精铣（ADR-0168）
+             "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface", "flat": "surface",
+             "spiral": "surface", "radial": "surface"}   # 三维精加工按曲面精铣（ADR-0168）
 
 
 def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool = False, rest: bool = False, profile: bool = True,
               surface: bool = False, waterline: bool = False, rough3d: bool = False, rest3d: bool = False,
               steep_shallow: bool = False, scallop: bool = False, pencil: bool = False, rest_finish: bool = False,
-              flat: bool = False, drill: bool = True,
+              flat: bool = False, spiral: bool = False, radial: bool = False, drill: bool = True,
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
               max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False) -> dict:
@@ -830,7 +831,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 notes.append(f"{title}：刀 {tool['id']} 没写刃数，按 {z} 刃算进给，待确认")
             feed = params["fz"] * z * rpm
             spec = {"type": kind if kind in ("pocket", "cbore", "face", "adaptive", "rest", "helix", "surface", "waterline", "rough3d", "rest3d",
-                                                  "steep_shallow", "scallop", "pencil", "rest_finish", "flat")
+                                                  "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")
                     else "profile",
                     "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": round(feed, 1), "plunge_mm_min": round(feed / 3, 1), "step_down_mm": params["ap"], **extra}
@@ -1000,7 +1001,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                     ap2 = min(1.0, 0.25 * t2["diameter_mm"])
                     add("rest3d", "三维残料开粗", t2, {"step_over_pct": 20.0})
                     ops[-1]["step_down_mm"] = ap2         # 残料层深取小：大刀留下的台阶都要铣到（层深 1 mm 或 1/4 刀径）
-    if steep_shallow or scallop or pencil or rest_finish:   # 三维精加工四件套（ADR-0168）：最大的球头刀精加工，残料精加工、清根用比它小的
+    if steep_shallow or scallop or pencil or rest_finish or spiral or radial:   # 三维精加工四件套（螺旋、放射 ADR-0230 同选刀）（ADR-0168）：最大的球头刀精加工，残料精加工、清根用比它小的
         balls = sorted((t for t in lib["tools"] if t["kind"] == "ball_endmill" and "diameter_mm" in t), key=lambda t: t["diameter_mm"])
         if not balls:
             notes.append("三维精加工：刀具库里没有球头刀")
@@ -1013,6 +1014,10 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 add("steep_shallow", "陡缓分区精加工", big, {})
             if scallop:
                 add("scallop", "等残高精加工", big, {})
+            if spiral:
+                add("spiral", "螺旋精加工", big, {})
+            if radial:
+                add("radial", "放射精加工", big, {})
             if rest_finish:
                 if ch["rest"]:
                     for k, t in enumerate(ch["rest"]):
