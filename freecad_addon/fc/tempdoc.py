@@ -59,7 +59,7 @@ def close(doc) -> None:
 
 @contextlib.contextmanager
 def opened(name: str):
-    """开一个临时文档做 FreeCAD CAM 的计算：隐藏（不建界面文档）、设为当前文档，期间刀具工厂换成无界面的那个——
+    """开一个临时文档做 FreeCAD CAM 的计算：设为当前文档，期间刀具工厂换成无界面的那个——
     带界面时 FreeCAD CAM 的 ToolBitGuiFactory.Create 自己开、提交一个事务（Path/Tool/Gui/Bit.py），会把用户文档正在进行的
     撤销步骤提前提交（FreeCAD 1.0.2 实测）。结束后恢复刀具工厂和当前文档，文档按 close() 的规则关"""
     import FreeCAD
@@ -73,7 +73,13 @@ def opened(name: str):
         bit.Factory = bit.ToolBitFactory()
     except (ImportError, AttributeError):
         bit = None
-    doc = FreeCAD.newDocument(name, hidden=True, temp=True)
+    reuse = [n for n in _PENDING if n in FreeCAD.listDocuments()]
+    if reuse:                                         # 这一步里已有攒着没关的临时文档：清空了接着用（再开一个，FreeCAD CAM 会把作业建到旧的里）
+        doc = FreeCAD.getDocument(reuse[-1])
+        _PENDING.remove(doc.Name)
+        doc.clearDocument()
+    else:
+        doc = FreeCAD.newDocument(name, temp=True)   # 不能隐藏：隐藏文档在界面里设不成当前文档，FreeCAD CAM 按当前文档找作业会找错
     FreeCAD.setActiveDocument(doc.Name)
     try:
         yield doc
