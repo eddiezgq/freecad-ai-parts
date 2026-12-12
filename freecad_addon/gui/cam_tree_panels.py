@@ -778,7 +778,7 @@ class FiveOpCommand:
         edit(op)
 
 
-OP_ACCEL = {"regen": "W, R", "confirm": "W, C", "up": "W, U", "down": "W, D"}   # 快捷键（ADR-0236）：W 开头的两键序列
+OP_ACCEL = {"regen": "Y, R", "confirm": "Y, C", "up": "Y, U", "down": "Y, D"}   # 快捷键（ADR-0236）：Y 开头的两键序列
 
 
 class OpCommand:
@@ -823,7 +823,7 @@ class JobActionCommand:
 
     def GetResources(self):
         text = {"edit": ("作业设置与计算…", "机床、数控系统、材料、夹具；起草、计算并检查、保存程序")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": "W, J"}
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": "Y, J"}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None and any(CO.is_job(o) for o in FreeCAD.ActiveDocument.Objects)
@@ -903,7 +903,7 @@ class OpEditCommand:
                 "drop": ("删除刀路段", "输入段号删掉这些段（如 2, 5-7）"),
                 "split": ("拆分工序", "在某一段前把工序拆成两道（后一道放在紧跟着的副本里）"),
                 "clear": ("清除刀路编辑", "去掉这道工序的反向、重排、删段、拆分，按参数重算刀路")}[self.action]
-        accel = {"copy": "W, P", "hide": "W, H", "reverse": "W, V", "reorder": "W, O"}.get(self.action)
+        accel = {"copy": "Y, P", "hide": "Y, H", "reverse": "Y, V", "reorder": "Y, O"}.get(self.action)
         return {"MenuText": T(text[0]), "ToolTip": T(text[1]), **({"Accel": accel} if accel else {})}
 
     def IsActive(self):

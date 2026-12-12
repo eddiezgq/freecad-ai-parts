@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-ACCELS = {"FAP_CamOpRegen": "W, R", "FAP_CamOpConfirm": "W, C", "FAP_CamOpUp": "W, U", "FAP_CamOpDown": "W, D", "FAP_CamJob": "W, J",
-          "FAP_CamOpCopy": "W, P", "FAP_CamOpHide": "W, H", "FAP_CamOp_reverse": "W, V", "FAP_CamOp_reorder": "W, O", "FAP_CamReplay": "W, S"}
+ACCELS = {"FAP_CamOpRegen": "Y, R", "FAP_CamOpConfirm": "Y, C", "FAP_CamOpUp": "Y, U", "FAP_CamOpDown": "Y, D", "FAP_CamJob": "Y, J",
+          "FAP_CamOpCopy": "Y, P", "FAP_CamOpHide": "Y, H", "FAP_CamOp_reverse": "Y, V", "FAP_CamOp_reorder": "Y, O", "FAP_CamReplay": "Y, S"}
 
 
 def test_batch_unknown_action_and_empty():
@@ -50,7 +50,7 @@ def test_batch_regen_confirm_one_undo_step():
 
 @pytest.mark.freecad
 def test_shortcuts_unique_and_context_menus():
-    """快捷键都登记上了，且整个 FreeCAD 里没有别的命令用同一个；作业、装夹有右键菜单"""
+    """工作台激活后快捷键都挂上了；FreeCAD 自带与零件、零件设计、草图、CAM、草图绘制、有限元工作台的命令里没有别的用同一个；作业、装夹有右键菜单"""
     import FreeCADGui
 
     if not os.environ.get("DISPLAY"):
@@ -59,6 +59,10 @@ def test_shortcuts_unique_and_context_menus():
     from freecad_addon.gui import cam_brand
 
     cam_brand.register()
+    for wb in ("PartWorkbench", "PartDesignWorkbench", "SketcherWorkbench", "CAMWorkbench", "DraftWorkbench", "FemWorkbench"):
+        if wb in FreeCADGui.listWorkbenches():               # 常用工作台的命令也建出来，一起查重
+            FreeCADGui.activateWorkbench(wb)
+    FreeCADGui.activateWorkbench(cam_brand.WORKBENCH)          # 快捷键在命令的动作建出来（工作台激活）时才挂上
     for cmd, acc in ACCELS.items():
         assert FreeCADGui.Command.get(cmd).getInfo()["shortcut"].replace(" ", "") == acc.replace(" ", ""), cmd
         assert FreeCADGui.Command.listByShortcut(acc) == [cmd], (acc, FreeCADGui.Command.listByShortcut(acc))

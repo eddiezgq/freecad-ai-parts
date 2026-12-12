@@ -862,7 +862,7 @@ def install_observer():
 
 class ReplayCommand:
     def GetResources(self):
-        return {"MenuText": T("回放与程序…"), "ToolTip": T("按程序回放：刀具怎么走、在哪一行撞；程序窗口与刀路联动；算完看色差"), "Accel": "W, S"}
+        return {"MenuText": T("回放与程序…"), "ToolTip": T("按程序回放：刀具怎么走、在哪一行撞；程序窗口与刀路联动；算完看色差"), "Accel": "Y, S"}
 
     def IsActive(self):
         return _selected_job() is not None
