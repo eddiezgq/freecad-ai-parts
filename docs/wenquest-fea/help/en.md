@@ -93,6 +93,13 @@ After you click **Compute and check**, the software:
 - checks that the external loads balance the support reactions;
 - checks whether the peak stress sits at a singularity caused by a sharp corner or point load (stress there grows without limit as the mesh is refined and cannot be used for judgement).
 
+Before solving it also checks the supports (one vibration run with supports only, on a coarse mesh):
+
+- if the loads can move the part (for example a torque with only a radial support), it **does not solve** and names the missing constraint (such as "rotation about X"); add a support or symmetry plane and run again;
+- if some motion is unconstrained but the loads do not drive it, it solves; the check "Supports sufficient" is **unknown**: stresses are usable, displacements are not;
+- a load placed on a fixed face is refused (the force would go straight into the support); a safety factor above 10,000 prompts you to check where the loads are.
+- in modal analysis the number of frequencies below 1 Hz must match the rigid-body motions the supports allow; a mismatch (extra ones may be a mechanism) is **unknown** and nothing is silently dropped.
+
 The overall credibility verdict is one of three:
 
 - **Pass**: the results can be used to judge strength and stiffness; static results include a safety factor (based on the material's yield strength).

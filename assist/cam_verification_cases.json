@@ -3662,6 +3662,26 @@
    "en": "Radial finishing: active spoke gap never exceeds the stepover at any radius; spokes thinned near the centre"
   },
   "source": "ADR-0231"
+ },
+ {
+  "id": "CAM-410",
+  "test": "tests/test_cam_feedopt_0232.py::test_chip_factor_matches_sin_phi",
+  "category": "must",
+  "title": {
+   "zh": "进给优化：径向切屑变薄系数 k = sin φ（a_e < D/2），a_e = D(1 − cos30°)/2 时为 0.5",
+   "en": "Feed optimisation: radial chip-thinning factor k = sin φ (a_e < D/2), 0.5 at a_e = D(1 − cos30°)/2"
+  },
+  "source": "ADR-0232"
+ },
+ {
+  "id": "CAM-411",
+  "test": "tests/test_cam_feedopt_0232.py::test_contour_raised_within_reference",
+  "category": "must",
+  "title": {
+   "zh": "进给优化：轻切段提速、没有段变慢；按新进给重新仿真，最大切屑厚度、去除率不超程序里最重处",
+   "en": "Feed optimisation: light cuts sped up, none slowed; re-simulated with the new feeds, max chip thickness and removal rate stay within the program's heaviest cut"
+  },
+  "source": "ADR-0232"
  }
  ]
 }

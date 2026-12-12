@@ -2421,6 +2421,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                     from freecad_addon.fc import mbd_flex as MF
 
                     MF.make_flexible(model, objs, flex)
+                    ST.drop_flex_joint_measures(model)       # 自动的运动副测量量不挂柔性零件（细则-0.7.6 第十五节）
                 from analysis.mbd.dae import advise
 
                 # 柔性零件定下来以后再建议积分器。只取理由、不写进模型：写进去求解器就当成用户指定，

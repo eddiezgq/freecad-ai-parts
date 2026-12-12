@@ -1708,7 +1708,7 @@ RING_OFFSET = 0.0   # 接触角取样圈就在刀具圆周上（M49 P1 包 G）�
 # 四个格心双线性加权过半判。与精确几何对照：侧铣（h = 0.05）差 0.1° 以内，FreeCAD 自适应开粗各分位差 2° 以内
 
 
-def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None):
+def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None, profile=False):
     """stock：{"box": (xmin, ymin, xmax, ymax), "top": 0} 或 {"polygon": [[x, y], ..], "top": 0}（轴上铣键槽另给 "cyl_r"）
     tools：{刀号: {"kind": "endmill" | "ballend" | "drill" | "tap" | "chamfer" | "thread_mill", "d": 直径, "pitch": 丝锥螺距, "tip_d": 倒角刀刀尖直径,
            "angle": 倒角刀锥角, "core_d": 螺纹铣刀齿根直径}；"taper"（锥度立铣刀）另给 "half_angle" 半锥角、"L" 刃长}
@@ -1716,7 +1716,8 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     on_move(mv, H, xs, ys)：每段走刀切削之前调用（整机仿真查刀杆、刀柄碰剩下的材料，machine_sim.heightmap_hook）
     machine：旧字段视图（machines.get）。给了就按机床文件的快移方式查快移段（ADR-0161 A5）：linear 按直线；dogleg 各轴按自己的快移速度
     同时起步、先到先停（折线）；没写 / unknown：直线、折线两种走法和轴向长方体包络都查——两种走法都撞报错误，
-    只有一种撞或只有包络相交报“未知：可能撞，取决于快移方式”；不给 machine 沿用原来的直线查法"""
+    只有一种撞或只有包络相交报“未知：可能撞，取决于快移方式”；不给 machine 沿用原来的直线查法
+    profile：进给优化（ADR-0232）用——每段切削记逐刀位剖面 mv["_prof"] = (s 离段起点的距离, φ 接触角°（没料为 0）, 累计切掉的体积 mm³)"""
     poly = np.asarray(stock["polygon"], float) if stock.get("polygon") else None
     if poly is not None:
         bx0, by0 = poly.min(0)
@@ -1812,12 +1813,18 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
         vol, plen = 0.0, 0.0                         # 这段切掉的体积、走过的长度：切下截面积 = vol / plen（ADR-0176 补充）
         n_conv = n_climb = 0                         # 顺逆铣（书 10 章④）：有料的一侧在走刀方向左边 = 逆铣（主轴正转）
         prev_p = None
+        prof = [] if (profile and mv["t"] == "feed") else None
         for x, y, z in pts:
             if prev_p is not None:
                 d_ = math.dist(prev_p, (x, y, z))
                 cum += d_
                 plen += d_
             prev_p = (x, y, z)
+            if prof is not None:
+                if prof:
+                    prof.append([plen, 0.0, prof[-1][2]])
+                else:
+                    prof.append([plen, 0.0, 0.0])
             ix, iy = int((x - xmin) / h), int((y - ymin) / h)
             a0, a1 = max(ix - k, 0), min(ix + k + 1, nx)
             b0, b1 = max(iy - k, 0), min(iy + k + 1, ny)
@@ -1864,13 +1871,19 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                     if not phis or phi > max(phis):
                         phi_at = (float(x), float(y), float(z))
                     phis.append(phi)
+                    if prof is not None:
+                        prof[-1][1] = phi
                 newz = zt[hit] if (cone is not None or ball) else z
                 if mv["t"] != "rapid" and hc.any():
                     vol += float(np.sum(sub[hc] - (zt[hc] if (cone is not None or ball) else z))) * h * h
+                    if prof is not None:
+                        prof[-1][2] = vol
                 sub[hit] = newz
                 S[a0:a1, b0:b1][hit] = cum
             if tl.get("kind") == "drill" and cone is None and mv["t"] != "rapid":
                 flat_drill[a0:a1, b0:b1] |= msk
+        if prof:
+            mv["_prof"] = np.asarray(prof, float)
         if legs and rmode == "unknown":
             def _depth(pp, pre=pre, R=R, h=h, xmin=xmin, ymin=ymin, ball=ball, cone=cone, k=k):
                 w_ = 0.0
