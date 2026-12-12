@@ -30,6 +30,11 @@ def load_step(gmsh, step_path, tmp, require_solid=True):
     p = str(Path(tmp) / "part.step")
     shutil.copyfile(step_path, p)
     gmsh.clear()
+    # 选项恢复缺省：网格不受同一进程里上一次划分的影响（细则-F3：算前试算会先划一次粗网格，划失败时留下的选项曾让正式网格
+    # 生成不出二阶单元）。随后照 _gmsh() 的设置关掉终端输出
+    gmsh.option.restoreDefaults()
+    gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.option.setNumber("General.Verbosity", 1)
     gmsh.model.add("part")
     gmsh.option.setString("Geometry.OCCTargetUnit", "MM")
     gmsh.model.occ.importShapes(p)
