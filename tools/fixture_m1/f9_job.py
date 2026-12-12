@@ -190,7 +190,8 @@ def heal_step(job: dict, step: Path, st: dict, machined: list, workdir: Path) ->
     n_con = len(c["edges"]) + len(c["vertices"]) + len(c["zero_length_edges"])
     rec = {"contacts": n_con, "contact_list": (c["edges"] + c["vertices"] + c["zero_length_edges"])[:40],
            "fills": r.get("fills", []), "added_mm3": r.get("added_mm3"), "volume_before_mm3": r["volume_before_mm3"],
-           "volume_after_mm3": r.get("volume_after_mm3"), "defeatured": r.get("defeatured", []), "defeature_radius_mm": rmax}
+           "volume_after_mm3": r.get("volume_after_mm3"), "defeatured": r.get("defeatured", []), "defeature_radius_mm": rmax,
+           "defeature_failed": bool(r.get("defeature_failed"))}
     if not r["ok"]:
         return {"ok": False, "why": f"有限元前查模型：{r['why']}；{contact_text(c)}", "record": rec}
     fm = r["face_map"]
@@ -202,6 +203,18 @@ def heal_step(job: dict, step: Path, st: dict, machined: list, workdir: Path) ->
     for b in st["bodies"]:
         b["step_path"] = str(out_step)
     return {"ok": True, "record": rec}
+
+
+HEAL_KEYS = ("fills", "defeatured", "added_mm3", "volume_before_mm3", "volume_after_mm3", "defeature_radius_mm")
+
+
+def reusable(prev: dict, out: dict) -> bool:
+    """上次摩擦没收住的那次能不能拿来用（不重算约 100 分钟）：零件 STEP 指纹、输入指纹、网格尺寸、修模型的结果都要一样"""
+    if not friction_stuck(prev.get("friction_stuck_result") or prev.get("result") or {}):
+        return False
+    same = all(prev.get(k) == out.get(k) for k in ("step_sha256", "input_sha256", "mesh_sizes_mm"))
+    ph, oh = prev.get("heal") or {}, out.get("heal") or {}
+    return same and all(ph.get(k) == oh.get(k) for k in HEAL_KEYS)
 
 
 def friction_stuck(result: dict) -> bool:
@@ -243,8 +256,7 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, work
     with materials.job_materials(mat):
         try:
             prev = previous or {}
-            if (prev.get("input_sha256") == out["input_sha256"] and prev.get("mesh_sizes_mm") == sizes
-                    and friction_stuck(prev.get("friction_stuck_result") or prev.get("result") or {})):
+            if reusable(prev, out):
                 out["result"] = prev.get("friction_stuck_result") or prev["result"]     # 同一输入上次摩擦没收住：不重算那一次（约 100 分钟）
             else:
                 out["result"] = FD.evaluate(st, ccx, machined, mu=mu, clamp_loads=clamps,
@@ -254,7 +266,7 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, work
                 # 摩擦回映 40 轮没收住（ADR-0218 S10）：改按全粘着（切向弹簧不设 μN 上限、不滑）再算，结论只作近似、至少提醒；
                 # 加工面的回弹、让刀主要沿法向，切向按粘着算对它们影响小。原来那次照实留在 friction_stuck_result 里
                 out["friction_stuck_result"] = out["result"]
-                out["friction"] = "全粘着（摩擦回映没收住，见 friction_stuck_result）"
+                out["friction"] = "全粘着（摩擦回映没收住，见 friction_stuck_result；全粘着偏刚，回弹、让刀偏小）"
                 out["result"] = FD.evaluate(st, ccx, machined, mu={}, clamp_loads=clamps,
                                             locating_mm={m["name"]: 0.0 for m in machined},
                                             mesh_sizes=sizes if len(sizes) > 1 else None)

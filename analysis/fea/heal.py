@@ -197,7 +197,7 @@ def tangent_lines(shape, tol: float = TOL) -> list[dict]:
         d, o = ax.Direction(), ax.Location()
         for pi, pl in planes:
             n = pl.Axis().Direction()
-            if abs(d.X() * n.X() + d.Y() * n.Y() + d.Z() * n.Z()) > 1e-9:
+            if abs(d.X() * n.X() + d.Y() * n.Y() + d.Z() * n.Z()) > 1e-7:       # 轴与平面平行（留一点 STEP 导出的数值噪声）
                 continue
             q = pl.Location()
             h = (o.X() - q.X()) * n.X() + (o.Y() - q.Y()) * n.Y() + (o.Z() - q.Z()) * n.Z()   # 轴到平面的有向距离
@@ -243,6 +243,11 @@ def _fill_box(t: dict):
     return BRepPrimAPI_MakeBox(gp_Ax2(corner, gp_Dir(*u), gp_Dir(*n)), th, 2 * w, L).Shape()
 
 
+def _solids(shape) -> int:
+    from OCP.TopAbs import TopAbs_SOLID
+    return len(_items(shape, TopAbs_SOLID))
+
+
 def _valid(shape) -> bool:
     from OCP.BRepCheck import BRepCheck_Analyzer
     return not shape.IsNull() and BRepCheck_Analyzer(shape).IsValid()
@@ -264,7 +269,7 @@ def _fuse_all(shape, tools: list):
             fu.SetTools(b)
             fu.Build()
             out = fu.Shape() if fu.IsDone() else None
-            if out is not None and _valid(out) and volume(out) >= volume(res) - 1e-6 and faces(out):
+            if out is not None and _valid(out) and _solids(out) == 1 and volume(out) >= volume(res) - 1e-6 and faces(out):
                 res = out
             else:
                 left.append(k)

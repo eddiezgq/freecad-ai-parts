@@ -137,7 +137,8 @@
    156,
    300
   ],
-  "defeature_radius_mm": 5.0
+  "defeature_radius_mm": 5.0,
+  "defeature_failed": false
  },
  "result": {
   "levels": [
@@ -791,5 +792,5 @@
    "回弹按扣掉最小二乘平面后的极差（平面度）；加工面相对定位基准的整体平移、倾斜（尺寸、平行度）不在内"
   ]
  },
- "friction": "全粘着（摩擦回映没收住，见 friction_stuck_result）"
+ "friction": "全粘着（摩擦回映没收住，见 friction_stuck_result；全粘着偏刚，回弹、让刀偏小）"
 }

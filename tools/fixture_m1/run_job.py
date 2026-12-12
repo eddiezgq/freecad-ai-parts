@@ -233,7 +233,7 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
         it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件、夹具或输入数据对不上（重跑 f9_job.py）"])
         return
     if "error" in d:
-        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（已列进跨仓库需求），修好后重跑 f9_job.py")]]
+        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（请列进跨仓库需求），修好后重跑 f9_job.py")]]
         it["status"] = UNKNOWN
         return
     fs = [[x["status"], f"有限元（{m['name']}，网格 {'、'.join(f'{h:g}' for h in d['mesh_sizes_mm'])} mm）：{x['message']}"]
@@ -246,8 +246,12 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
         fs.append([WARN, (f"有限元里受拉离开的支承点（只推不拉、去掉后重算）：只夹紧时 {'、'.join(off['clamp']) or '无'}；"
                           f"加切削后 {'、'.join(off['full']) or '无'}——这些点没压住零件，夹紧力的方向、位置要人看")])
     if d.get("friction"):
+        # 全粘着偏刚、变形偏小：算出的“通过”不可信，降成提醒；“不通过”在偏小的前提下仍成立
+        fs = [[WARN if st == PASS else st, m] for st, m in fs]
         fs.append([WARN, f"摩擦按{d['friction']}：支承、挡块与零件之间不滑，结果只作近似（ADR-0218 S10）"])
     h = d.get("heal") or {}
+    if h.get("defeature_failed"):
+        fs.append([WARN, f"去小圆角（半径不超过 {h.get('defeature_radius_mm') or 0:g} mm）没做成，按没去圆角的模型算（ADR-0218 S10）"])
     if h.get("fills") or h.get("defeatured"):
         v0, v1 = h["volume_before_mm3"], h["volume_after_mm3"]
         frac = abs(v1 - v0) / v0
