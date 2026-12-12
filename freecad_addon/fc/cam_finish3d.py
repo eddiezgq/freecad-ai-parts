@@ -1,6 +1,6 @@
 """问渠CAM 三维精加工四件套（ADR-0168，对标清单 B5–B8）：FreeCAD 里把零件三角化，交给 analysis.cam.finish3d 出刀路，
 再拼成中间格式动作：陡缓分区（steep_shallow）、等残高（scallop）、清根（pencil）、三维残料精加工（rest_finish）、
-平坦区（flat，ADR-0188）、螺旋（spiral）、放射（radial，ADR-0230）。
+平坦区（flat，ADR-0188）、螺旋（spiral）、放射（radial，ADR-0231）。
 
 程序坐标：XY 与零件相同，Z0 在零件顶面（同 cam_fc）。刀轴竖直（三轴）。
 """
@@ -51,7 +51,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     step_down_fixed_mm（固定层深）、threshold_deg（分界角，缺省 45）、overlap_mm（重叠距离，缺省 = 行距）、
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
-    center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0230）、
+    center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
     auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
@@ -99,7 +99,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             raw = F3.order_paths(res["paths"])
             so_ = res["stepover"]
             info = {"passes": len(raw), "slope_max_deg": round(res["slope_max_deg"], 2)}
-        elif kind in ("spiral", "radial"):          # 螺旋、放射（ADR-0230）：中心缺省零件 XY 范围中点，外半径缺省盖住整个范围
+        elif kind in ("spiral", "radial"):          # 螺旋、放射（ADR-0231）：中心缺省零件 XY 范围中点，外半径缺省盖住整个范围
             so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
             keep = None
             if region is not None:

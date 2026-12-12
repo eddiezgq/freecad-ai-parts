@@ -1001,7 +1001,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                     ap2 = min(1.0, 0.25 * t2["diameter_mm"])
                     add("rest3d", "三维残料开粗", t2, {"step_over_pct": 20.0})
                     ops[-1]["step_down_mm"] = ap2         # 残料层深取小：大刀留下的台阶都要铣到（层深 1 mm 或 1/4 刀径）
-    if steep_shallow or scallop or pencil or rest_finish or spiral or radial:   # 三维精加工四件套（螺旋、放射 ADR-0230 同选刀）（ADR-0168）：最大的球头刀精加工，残料精加工、清根用比它小的
+    if steep_shallow or scallop or pencil or rest_finish or spiral or radial:   # 三维精加工四件套（螺旋、放射 ADR-0231 同选刀）（ADR-0168）：最大的球头刀精加工，残料精加工、清根用比它小的
         balls = sorted((t for t in lib["tools"] if t["kind"] == "ball_endmill" and "diameter_mm" in t), key=lambda t: t["diameter_mm"])
         if not balls:
             notes.append("三维精加工：刀具库里没有球头刀")
