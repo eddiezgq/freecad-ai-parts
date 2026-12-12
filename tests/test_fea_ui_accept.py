@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_nine_rows_match_the_plan():
     plan = (ROOT / "docs/wenquest-fea/细则-F2.5.md").read_text(encoding="utf-8")
     table = re.findall(r"^\| (\d+\.\d+) [^|]*\|", plan.split("## 三、")[1].split("## 四、")[0], flags=re.MULTILINE)
-    assert tuple(table) == A.ROWS == tuple(A.FUNCS)
+    assert tuple(table) == A.ROWS
+    assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3                 # F3 加的两行（细则-F3 第三节）
     for rid, fn in A.FUNCS.items():
         assert fn.__doc__ and "（" in fn.__doc__, rid          # 每行写明算例与容差
 

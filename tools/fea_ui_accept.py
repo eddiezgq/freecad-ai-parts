@@ -36,6 +36,7 @@ OUT = Path(os.environ.get("FAP_ACCEPT_OUT") or (Path.cwd() / "accept-out")).reso
 RJ = ROOT / "examples/apps/out/cobot_joint/RJ-201.step"
 SKIP_REAL = bool(os.environ.get("FAP_ACCEPT_NO_REAL"))     # 本机调试：不算真实零件
 ROWS = ("4.3", "5.2", "5.5", "6.1", "7.5", "7.9", "7.10", "8.3", "9.1")
+ROWS_F3 = ("8.1", "2.6")          # 细则-F3 第三节（估计、迭代法、停止；百万单元）：只在 FAP_ACCEPT_ROWS 点名时跑
 
 
 # ------------------------------------------------------------------ 界面小工具

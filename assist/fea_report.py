@@ -55,18 +55,22 @@ def sha256_file(path: str | Path) -> str:
     return h.hexdigest()
 
 
+# 每次都会变的量：计算用时、求解耗时与内存峰值、算前估计（试算量的时间，细则-F3）——不进指纹
+_VOLATILE = ("seconds", "elapsed_s", "solve_seconds", "solve_peak_mb", "estimate")
+
+
 def _round(x: Any) -> Any:
     if isinstance(x, float):
         return float(f"{x:.6g}") if math.isfinite(x) else str(x)
     if isinstance(x, dict):
-        return {k: _round(v) for k, v in sorted(x.items()) if k not in ("seconds", "elapsed_s")}
+        return {k: _round(v) for k, v in sorted(x.items()) if k not in _VOLATILE}
     if isinstance(x, list):
         return [_round(v) for v in x]
     return x
 
 
 def fingerprint(obj: Any) -> str:
-    """结果指纹：浮点按 6 位有效数字、去掉计算用时后的 SHA-256。同一算例重算，指纹相同即可复现"""
+    """结果指纹：浮点按 6 位有效数字、去掉计算用时（_VOLATILE）后的 SHA-256。同一算例重算，指纹相同即可复现"""
     s = json.dumps(_round(obj), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
