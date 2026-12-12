@@ -4,6 +4,7 @@
 那条线不是两面的公共边（相切零壁厚），gmsh 划不出网格。"""
 
 import math
+from pathlib import Path
 
 import pytest
 
@@ -96,23 +97,24 @@ def f_side(path):
 
 
 def test_healed_part_meshes(tmp_path):
-    gmsh = pytest.importorskip("gmsh")
-    from analysis.fea import solve as S
+    """原模型 gmsh 划不出、修过的划得出。gmsh 自带一份 OpenCascade，与 cadquery-ocp 的那份同进程会冲突
+    （CI 上原模型划网格那一步段错误），所以划网格放到子进程里"""
+    pytest.importorskip("gmsh")
+    import subprocess
+    import sys
     src = _part(tmp_path / "m.step", [(35.0, 15.0, 5.0)])
     r = H.repair(src, tmp_path / "m_h.step")
+    code = ("import sys, gmsh\nfrom analysis.fea import solve as S\ngmsh.initialize()\ngmsh.option.setNumber('General.Terminal', 0)\n"
+            "gmsh.model.occ.importShapes(sys.argv[1])\ngmsh.model.occ.synchronize()\n"
+            "try:\n    print('TETS', len(S.mesh(gmsh, 3.0)[2]))\nexcept Exception as e:\n    print('FAIL', e)\n")
 
     def mesh(p):
-        gmsh.initialize()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.model.occ.importShapes(str(p))
-            gmsh.model.occ.synchronize()
-            return len(S.mesh(gmsh, 3.0)[2])
-        finally:
-            gmsh.finalize()
-    with pytest.raises(Exception, match="mesh failed|overlapping|intersect"):   # 原模型划不出
-        mesh(src)
-    assert r["ok"] and mesh(tmp_path / "m_h.step") > 0
+        out = subprocess.run([sys.executable, "-c", code, str(p)], capture_output=True, text=True, timeout=300, check=False,
+                             cwd=Path(__file__).resolve().parents[1])
+        return out.stdout
+    bad = mesh(src)
+    assert "TETS" not in bad and ("FAIL" in bad or bad == "")                  # 原模型划不出（报错，或子进程崩溃）
+    assert r["ok"] and "TETS" in mesh(tmp_path / "m_h.step")
 
 
 def test_unrecognized_contact_is_not_repaired(tmp_path):
