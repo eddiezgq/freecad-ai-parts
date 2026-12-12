@@ -491,7 +491,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
     import FreeCAD
 
     _reload_draft_for_gui()
-    doc = FreeCAD.newDocument("WenQuestCamTmp", hidden=True, temp=True)   # 隐藏、临时；关闭见 tempdoc（ADR-0233）
+    doc = FreeCAD.newDocument("WenQuestCamTmp")   # 关闭见 tempdoc（ADR-0233）
     try:
         m = doc.addObject("Part::Feature", "Part")
         m.Shape = shape
