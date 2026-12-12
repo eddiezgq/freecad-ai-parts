@@ -118,6 +118,13 @@ class SetupPanel:
         b.clicked.connect(lambda: self.steps.removeRow(self.steps.currentRow()))
         row.addWidget(b)
         lay.addLayout(row)
+
+        row = QtWidgets.QHBoxLayout()                 # 细则-F3：大模型在界面里调网格；算前会估计耗时与内存，超过 1 分钟先问
+        row.addWidget(_label("网格尺寸（mm，空 = 自动：包络对角线 / 30）："))
+        self.mesh_size = QtWidgets.QLineEdit("" if self.cur.get("mesh_size_mm") is None else f"{self.cur['mesh_size_mm']:g}")
+        self.mesh_size.setObjectName("fapMeshSize")
+        row.addWidget(self.mesh_size)
+        lay.addLayout(row)
         self.hint = QtWidgets.QLabel("")
         self.hint.setWordWrap(True)
         lay.addWidget(self.hint)
@@ -192,7 +199,13 @@ class SetupPanel:
         for r in range(self.steps.rowCount()):
             kind = self.steps.cellWidget(r, 1).currentData()
             steps.append({"id": _text(self.steps, r, 0), "type": kind, **S.parse_params(kind, _text(self.steps, r, 2))})
-        return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps}
+        ms = self.mesh_size.text().strip()
+        try:
+            mesh_size = float(ms) if ms else None
+        except ValueError:
+            raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
+        return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
+                "mesh_size_mm": mesh_size}
 
     def apply(self) -> bool:
         try:

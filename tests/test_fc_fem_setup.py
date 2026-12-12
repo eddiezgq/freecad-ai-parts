@@ -231,3 +231,20 @@ def test_thermal_window_transient_fields():
     p.t_steps.setText("30")
     p.t_t0.setText("20")
     assert p.setup()["transient"] == {"duration_s": 60.0, "steps": 30, "t0_c": 20.0}
+
+
+def test_mesh_size(doc, tmp_path):
+    """细则-F3：网格尺寸在分析设置里手填；空 = 自动；不是正数报错"""
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path)
+    cur = S.current(an)
+    cur["parts"][0]["material"] = "45-QT"
+    cur["mesh_size_mm"] = -1
+    with pytest.raises(S.SetupError, match="网格尺寸"):
+        S.apply(an, cur, tmp_path / "parts")
+    cur["mesh_size_mm"] = 1.5
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert study["mesh"]["size_mm"] == 1.5 and S.current(an)["mesh_size_mm"] == 1.5
+    cur["mesh_size_mm"] = None
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert "size_mm" not in (study.get("mesh") or {})

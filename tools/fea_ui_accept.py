@@ -99,6 +99,30 @@ def _capture_boxes() -> None:
     fem_commands._say = say
 
 
+ESTIMATES: list[dict] = []
+ANSWER = {"yes": True}
+
+
+def _answer_estimates(mw) -> None:
+    """算前估计框（细则-F3）是模态的：每 0.5 s 看一次，记下文字、截图，按 ANSWER 点“是 / 否”"""
+    from PySide import QtCore, QtWidgets
+
+    from assist.i18n import tr as T
+
+    def tick():
+        for w in QtWidgets.QApplication.topLevelWidgets():
+            if isinstance(w, QtWidgets.QMessageBox) and w.isVisible() and w.windowTitle() == T("算前估计"):
+                n = len(ESTIMATES) + 1
+                ESTIMATES.append({"text": w.text(), "t": time.time(), "png": shot(f"estimate-{n:02d}", w)})
+                btn = w.button(QtWidgets.QMessageBox.Yes if ANSWER["yes"] else QtWidgets.QMessageBox.No)
+                if btn:
+                    btn.click()
+    t = QtCore.QTimer(mw)
+    t.timeout.connect(tick)
+    t.start(500)
+    _answer_estimates.timer = t
+
+
 class PeakMemory:
     """求解器（ccx）进程的峰值内存，MB：每 0.5 s 看一次（Windows 用 tasklist，Linux 读 /proc）"""
 
@@ -285,7 +309,8 @@ def tie(doc, an, ref_a, ref_b):
 # ------------------------------------------------------------------ 问渠的按钮与面板
 
 
-def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None):
+def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
+                mesh_size: float | None = None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”"""
     import FreeCADGui
 
@@ -321,6 +346,8 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         kind, text = s.split("|", 1)
         p._add_step({"id": f"s{i + 1}", "type": kind})
         p.steps.item(i, 2).setText(text)
+    if mesh_size is not None:                         # 细则-F3：网格尺寸在分析设置里手填
+        p.mesh_size.setText(f"{mesh_size:g}")
     pump(0.5)
     png = shot("panel-" + an.Document.Name)
     ok = p.apply()
@@ -917,8 +944,88 @@ def row_9_1():
     return row("9.1", "探针、截面、路径", checks, pngs, scale=sc)
 
 
+def _wait_stop(an, after_s: float) -> dict:
+    """点“计算并核查”，答完估计框后再等 after_s 秒点进度小窗的“停止”；返回停下用了几秒、有没有弹完成框、结果文件变没变"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_commands
+
+    wd = Path(getattr(an, "FapWorkDir", "") or ".")
+    res_file = wd / "result.json"
+    before = res_file.stat().st_mtime if res_file.is_file() else None
+    n_box, n_est = len(BOXES), len(ESTIMATES)
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    FreeCADGui.runCommand("FAP_FemRun")
+    prog = fem_commands._LAST_PROGRESS
+    wait(lambda: len(ESTIMATES) > n_est, 1800, "算前估计框")
+    t_go = time.time()
+    wait(lambda: time.time() - t_go > after_s, after_s + 60, f"开算后 {after_s:.0f} 秒")
+    png = shot("progress-before-stop", prog.dlg)
+    t_stop = time.time()
+    prog.stop.click()
+    wait(lambda: not prog.dlg.isVisible(), 300, "点“停止”后进度小窗关掉")
+    dt = time.time() - t_stop
+    pump(2.0)
+    after = res_file.stat().st_mtime if res_file.is_file() else None
+    return {"stop_seconds": round(dt, 1), "new_box": len(BOXES) > n_box, "result_changed": after != before, "png": png}
+
+
+def row_8_1():
+    """算前估计、迭代法、停止：RJ-201（45-QT），法兰端面固定、花键段侧向 5 kN，网格 1.45 mm（约 30 万节点）。
+    算前弹出估计框；第 1 层估计耗时、内存与实测差 ±30 % 内；线性静力选了迭代法、结果说明写明；再算一次，开算 20 秒后点“停止”，
+    10 秒内停下、不弹完成框、不改结果"""
+    doc = new_doc("r81")
+    p = rj(doc)
+    f = rj_faces(p)
+    an = analysis(doc)
+    fixed(doc, an, [(p, f["flange_end"])])
+    force(doc, an, [(p, f["spline"])], 5000, (-1, 0, 0))
+    pngs = [setup_panel(an, {"RJ201": "45-QT"}, ["static|"], mesh_size=1.45)]
+    n_est = len(ESTIMATES)
+    out = run(an, timeout=7200)
+    est_box = ESTIMATES[n_est] if len(ESTIMATES) > n_est else None
+    st = ((out["result"] or {}).get("data") or {}).get("steps", [{}])[0]
+    e = st.get("estimate") or {}
+    pngs += [x for x in (est_box or {}).get("png", "").split() if x] + [out["box"]["png"]]
+    checks = [fact("算前弹出估计框", est_box is not None, (est_box or {}).get("text", "")),
+              check("第 1 层估计耗时 / 实测", e.get("seconds"), e.get("actual_seconds") or 1, 0.30, "s"),
+              check("第 1 层估计内存 / 实测", e.get("mb"), e.get("actual_mb") or 1, 0.30, "MB"),
+              fact("线性静力选了迭代法并写明", st.get("solver") == "ITERATIVE CHOLESKY" and "迭代法" in (st.get("solver_note") or ""),
+                   f"{st.get('solver')}：{st.get('solver_note')}")]
+    stop = _wait_stop(an, 20)
+    pngs.append(stop["png"])
+    checks += [fact("点“停止”后 10 秒内停下", stop["stop_seconds"] <= 10, f"{stop['stop_seconds']} s"),
+               fact("停了不弹完成框、不改结果", not stop["new_box"] and not stop["result_changed"], json.dumps(stop, ensure_ascii=False))]
+    sc = scale_run("侧向 5 kN，网格 1.45 mm", out)
+    sc.update(estimate=e, nodes=e.get("nodes"))
+    return row("8.1", "算前估计、迭代法、停止", checks, pngs, scale=sc)
+
+
+J2 = ROOT / "examples/apps/out/cobot_joint/J2-HSG.step"
+
+
+def row_2_6():
+    """百万单元：J2-HSG 壳体（6061-T6），底面固定、顶面侧向 10 kN，网格 1.56 mm（约 100 万单元）。算前估计、迭代法算完，记耗时与内存"""
+    doc = new_doc("r26")
+    p = step_part(doc, "J2HSG", J2)
+    an = analysis(doc)
+    fixed(doc, an, [(p, plane_at(p, 2, 0.0))])
+    force(doc, an, [(p, plane_at(p, 2, 90.0))], 10000, (1, 0, 0))
+    pngs = [setup_panel(an, {"J2HSG": "6061-T6"}, ["static|"], mesh_size=1.56)]
+    out = run(an, timeout=6 * 3600)
+    st = ((out["result"] or {}).get("data") or {}).get("steps", [{}])[0]
+    pngs.append(out["box"]["png"])
+    lv0 = (st.get("trust") or {}).get("levels", [{}])[0]
+    checks = [fact("算完", (out["result"] or {}).get("status") == "ok", out["box"]["text"][:200]),
+              fact("第 1 层不少于 90 万单元", (lv0.get("elements") or 0) >= 900000, str(lv0.get("elements")))]
+    sc = scale_run("J2-HSG 侧向 10 kN，网格 1.56 mm", out)
+    sc.update(part="J2-HSG", estimate=st.get("estimate"), elements=lv0.get("elements"), solver=st.get("solver"))
+    return row("2.6", "百万单元", checks, pngs, scale=sc)
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
-         "8.3": row_8_3, "9.1": row_9_1}
+         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6}
 
 
 def _close_leftovers(mw) -> None:
@@ -949,6 +1056,7 @@ def main() -> int:
     if FreeCADGui.Command.get("FAP_FemSetup") is None:
         fem_commands.register()
     _capture_boxes()
+    _answer_estimates(mw)
     from analysis.common.solvers import ccx_version, find_ccx
 
     ccx = find_ccx()

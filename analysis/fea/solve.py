@@ -1925,6 +1925,9 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     stats["solver"] = solver
     if solver_note:
         stats["solver_note"] = solver_note
+    stats["solve_seconds"] = round(r.seconds, 2)           # 这一次求解本身（细则-F3：估计与实测对比）
+    if r.peak_mb:
+        stats["solve_peak_mb"] = round(r.peak_mb, 1)
     return stats, surface, {"vm": vm_all, "nodes": P}
 
 

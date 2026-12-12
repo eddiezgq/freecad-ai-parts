@@ -154,7 +154,8 @@ def current(analysis) -> dict:
         except F.FlowError:
             steps = [{"id": "s1", "type": "static"}]
     return {"parts": parts, "loads": loads, "load_cases": copy.deepcopy(rest.get("load_cases") or []),
-            "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps)}
+            "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
+            "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm")}
 
 
 def _check(cfg: dict) -> None:
@@ -174,6 +175,9 @@ def _check(cfg: dict) -> None:
             c = p.get("curve") or {}
             if not (c.get("points") and str(c.get("source") or "").strip()):
                 raise SetupError(f"零件 {p.get('label') or p['name']} 的弹塑性曲线要填点表和出处")
+    ms = cfg.get("mesh_size_mm")
+    if ms is not None and not (isinstance(ms, (int, float)) and ms > 0):
+        raise SetupError("网格尺寸要是正数（mm），或留空 = 自动")
     if not cfg.get("steps"):
         raise SetupError("至少要一个分析步")
     ids = [s.get("id") for s in cfg["steps"]]
@@ -253,13 +257,21 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             bodies.append(b)
         rest["bodies"] = bodies
         rest["steps"] = copy.deepcopy(cfg["steps"])
+        if "mesh_size_mm" in cfg:                    # 细则-F3：大模型在界面里调网格（空 = 自动：包络对角线 / 30）
+            mesh = {k: v for k, v in (rest.get("mesh") or {}).items() if k != "size_mm"}
+            if cfg["mesh_size_mm"]:
+                mesh["size_mm"] = float(cfg["mesh_size_mm"])
+            if mesh:
+                rest["mesh"] = mesh
+            else:
+                rest.pop("mesh", None)
         for k in ("load_cases", "combinations"):
             if cfg.get(k):
                 rest[k] = copy.deepcopy(cfg[k])
             else:
                 rest.pop(k, None)
         pv = rest.get("provenance")
-        if pv and old_rest and any(old_rest.get(k) != rest.get(k) for k in ("bodies", "steps", "load_cases", "combinations")):
+        if pv and old_rest and any(old_rest.get(k) != rest.get(k) for k in ("bodies", "steps", "load_cases", "combinations", "mesh")):
             basis = [x for x in pv.get("basis") or [] if x.get("target") != "/steps"]
             basis.append({"target": "/steps", "source": "human", "note": "在“分析设置”里改过"})
             pv["basis"] = basis

@@ -557,6 +557,11 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                       "vm_checked_mpa": v_, "vm_max_mpa": x["vm_max_mpa"], "u_max_mm": x["u_max_mm"]}
                      for x, v_, h_ in zip(runs, vals if conv else [runs[0]["vm_max_mpa"]],
                                           hs if conv else [runs[0]["vm_max_local_h_mm"]])]}
+    if pl.get("seconds"):                                  # 算前估计与第 1 层实测（细则-F3 验收“估计”）
+        stats["estimate"] = {"nodes": pl["nodes"], "solver": pl.get("solver"), "seconds": pl["seconds"], "mb": pl.get("mb"),
+                             "probe_nodes": pl["probe"]["nodes"], "per_increment": bool(pl.get("nonlinear")),
+                             "actual_seconds": runs[0].get("solve_seconds"),
+                             "actual_mb": runs[0].get("solve_peak_mb")}
     if buckle_fut is not None:
         stats["_buckle_future"] = buckle_fut      # 外层按最终结果决定用不用（_buckling_check 的说明）
     return stats, surface, tr

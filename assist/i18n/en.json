@@ -6248,5 +6248,8 @@
 "。算吗？": ". Compute?",
 "算前估计": "Pre-solve estimate",
 "直接法求解器异常退出（退出码 {}，多半是内存不够），改用迭代法 ITERATIVE CHOLESKY 重算": "The direct solver exited abnormally (exit code {}, most likely out of memory); re-solved with the iterative solver ITERATIVE CHOLESKY",
-"计算被系统中止（退出码 {}，多半是内存不够）：请把网格尺寸调大": "The computation was terminated by the system (exit code {}, most likely out of memory): use a larger mesh size"
+"计算被系统中止（退出码 {}，多半是内存不够）：请把网格尺寸调大": "The computation was terminated by the system (exit code {}, most likely out of memory): use a larger mesh size",
+"网格尺寸要是正数（mm），或留空 = 自动": "The mesh size must be a positive number (mm), or empty = automatic",
+"网格尺寸“{}”不是数": "Mesh size \"{}\" is not a number",
+"网格尺寸（mm，空 = 自动：包络对角线 / 30）：": "Mesh size (mm, empty = automatic: bounding-box diagonal / 30):"
 }

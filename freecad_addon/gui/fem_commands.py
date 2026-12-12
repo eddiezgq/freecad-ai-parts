@@ -75,6 +75,9 @@ def _in_background(work, done) -> None:
     timer.start(100)
 
 
+_LAST_PROGRESS = None          # 最近一次的进度小窗（验收宏点它的“停止”）
+
+
 class RunProgress:
     """计算中的小窗：在算哪一层、已用多久，和“停止”按钮（细则-F3 第二节第 2 条）。停了不留半截结果"""
 
@@ -276,7 +279,8 @@ class FemRunCommand:
             return
         FreeCAD.Console.PrintMessage(T("零件库有限元：开始计算（带可信度核查，可能要几分钟）……\n"))
 
-        prog = RunProgress("计算并核查")
+        global _LAST_PROGRESS
+        prog = _LAST_PROGRESS = RunProgress("计算并核查")
 
         def done(res):
             prog.close()
