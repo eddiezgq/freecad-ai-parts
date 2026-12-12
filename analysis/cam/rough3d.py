@@ -23,6 +23,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from analysis.common import progress as _PG
+
 NO_PART = -np.inf      # 这一格上面没有零件
 
 
@@ -412,7 +414,8 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
         # 这样上面各层就把它一层层铣掉；原来只看刀心下方，上面各层跳过，到下面一层侧刃一次刮 12 mm。刀径收一个 tol，墙上同样余量的一层不算
         st = cutter_map(st, g, spec, -tol, 0.0, tol=tol)
     out = []
-    for z in zs:
+    for kz, z in enumerate(zs):
+        _PG.tick(kz, len(zs))                          # 进度、中断（ADR-0234）
         reach = level_mask(cl, z)
         have = in_stock if st is None else rest_mask(st, cl, z, ignore)
         if not (reach & have).any():

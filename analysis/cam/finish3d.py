@@ -20,6 +20,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from analysis.common import progress as _PG
+
 NO_PART = -np.inf          # 刀下面没有零件
 _GOLD = (math.sqrt(5.0) - 1.0) / 2.0
 
@@ -248,14 +250,23 @@ def _seg_argmax(v, starts, cnt):
 def _run_spans(work, spans) -> None:
     """分块并行（ADR-0169 第 4 条）：numpy 的大数组运算会放开 GIL，用线程（FreeCAD 里也能用，不另起进程）；块少时不开线程"""
     if len(spans) < 4:
-        for sp in spans:
+        for k, sp in enumerate(spans):
+            _PG.tick(k, len(spans))                      # 进度、中断（ADR-0234）：只在调用的线程上报
             work(sp)
         return
     import os
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=max(1, min(os.cpu_count() or 1, 16))) as ex:
-        list(ex.map(work, spans))
+        futs = [ex.submit(work, sp) for sp in spans]
+        try:
+            for k, f in enumerate(futs):
+                f.result()
+                _PG.tick(k + 1, len(futs))
+        except BaseException:
+            for f in futs:                               # 取消了（或出错）：没开始的块不再算
+                f.cancel()
+            raise
 
 
 def _drop_flat(mesh: Mesh, c: Cutter, P, ix, iy, order, starts, z, cc, nrm, kind, chunk: int) -> None:

@@ -15,6 +15,7 @@ import FreeCADGui
 
 from assist.i18n import tr as T
 from freecad_addon.fc import cam_objects as CO
+from freecad_addon.gui import cam_progress
 
 COLORS = {"error": "#c62828", "warn": "#b26a00", "unknown": "#6b6b6b", "pass": "#2e7d32"}
 TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "thread": ("thread_turn",), "bore": ("bore",),
@@ -23,6 +24,12 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "live_incl_hole": ("drill", "flat_endmill"),
               "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",)}
 _LAST = None                  # 最近打开的面板（测试用）
+
+
+def _busy(title, fn, *a, **kw):
+    """带进度框、可取消地跑一个长计算（ADR-0234）"""
+    return cam_progress.run(FreeCADGui.getMainWindow(), title, fn, *a, **kw)
+
 
 
 def _close():
@@ -168,7 +175,10 @@ class JobPanel:
         self.show_result()
 
     def apply(self):
+        with CO.undoable(self.job.Document, "修改作业设置"):      # 一次“应用”是一个撤销步骤（ADR-0233）
+            self._apply()
 
+    def _apply(self):
         j = self.job
         j.Machine, j.Post, j.Kienzle = self.machine.currentData(), self.post.currentData(), self.kienzle.currentData()
         i = self.library.findText(self.library.currentText())
@@ -208,7 +218,7 @@ class JobPanel:
                 if self.job.Kind != "turn":
                     raise CO.CamObjError("铣削件的 AI 起草还没有（C1 先做车削件），请用规则起草")
                 client = fem_flow.llm_client()
-            self.draft_doc = CO.draft(self.job, client)
+            self.draft_doc = _busy("AI 起草工序", CO.draft, self.job, client)
             n = sum(len(CO.ops(s)) for s in CO.setups(self.job))
             notes = self.draft_doc.get("notes") or []
             self.status.setText(T("起草了 {} 道工序（草稿）：在模型树里双击逐个确认").format(n)
@@ -219,7 +229,7 @@ class JobPanel:
     def do_calculate(self):
         try:
             self.apply()
-            self.result = CO.calculate(self.job)
+            self.result = _busy("计算并检查", CO.calculate, self.job)
             self.job.Document.recompute()
             self.show_result()
             self.status.setText(T("算完；可以保存程序") if json.loads(self.job.Programs or "{}") else T("没有正式程序：看上面的检查项"))
@@ -554,8 +564,11 @@ class OpPanel:
 
     def apply(self):
         try:
-            self._write()
-            CO.regenerate(self.op)
+            def work():
+                with CO.undoable(self.op.Document, "修改工序"):  # 改参数 + 重算刀路是一个撤销步骤；重算失败、取消参数一起撤回（ADR-0233）
+                    self._write()
+                    CO.regenerate(self.op)
+            _busy("重算刀路", work)
             self.status.setText(T("刀路已重算"))
             return True
         except Exception as exc:  # noqa: BLE001
@@ -674,7 +687,7 @@ class HoleSetupsCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
             return
         try:
-            r = self.run(sel[0])
+            r = _busy("按孔方向建装夹", self.run, sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -717,7 +730,7 @@ class LiveOpCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在三维视图里点槽底或型腔底（一个平面）"))
             return
         try:
-            op = self.run(*sel[0])
+            op = _busy("添加工序", self.run, *sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -757,7 +770,7 @@ class FiveOpCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在三维视图里点边" if self.kind == "curve5" else "先在三维视图里点面"))
             return
         try:
-            op = self.run(*sel[0])
+            op = _busy("添加工序", self.run, *sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -785,7 +798,7 @@ class OpCommand:
         for op in _selected(CO.is_op):
             try:
                 if self.action == "regen":
-                    CO.regenerate(op)
+                    _busy("重算刀路", CO.regenerate, op)
                 elif self.action == "confirm":
                     CO.confirm(op)
                 else:
@@ -844,7 +857,7 @@ class AddOpCommand:
 
         s = _target_setup()
         try:
-            op = CO.add_op(s, self.kind)
+            op = _busy("添加工序", CO.add_op, s, self.kind)
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
