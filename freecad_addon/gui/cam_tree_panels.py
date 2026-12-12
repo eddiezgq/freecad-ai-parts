@@ -889,19 +889,48 @@ class OpEditCommand:
 
     def GetResources(self):
         text = {"copy": ("复制工序", "复制选中的工序，放在它后面（草稿）"),
-                "hide": ("隐藏 / 显示刀路", "切换选中工序的刀路线框")}[self.action]
+                "hide": ("隐藏 / 显示刀路", "切换选中工序的刀路线框"),
+                "reverse": ("刀路反向", "选中工序的各段倒过来走（顺铣变逆铣，计算时会提示）；斜线、螺旋下刀的段、磨损刀补的段不能反向"),
+                "reorder": ("按最短空走重排", "同一层里按最近的下一段重排，减少空走；层与层的先后不变"),
+                "drop": ("删除刀路段", "输入段号删掉这些段（如 2, 5-7）"),
+                "split": ("拆分工序", "在某一段前把工序拆成两道（后一道放在紧跟着的副本里）"),
+                "clear": ("清除刀路编辑", "去掉这道工序的反向、重排、删段、拆分，按参数重算刀路")}[self.action]
         return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
 
     def IsActive(self):
         return bool(_selected(CO.is_op))
 
     def Activated(self):
+        from PySide import QtWidgets
+
+        from analysis.cam import pathedit as _PE
+
         for op in _selected(CO.is_op):
-            if self.action == "copy":
-                CO.copy_op(op)
-            else:
-                op.ViewObject.Visibility = not op.ViewObject.Visibility
+            try:
+                if self.action == "copy":
+                    CO.copy_op(op)
+                elif self.action == "hide":
+                    op.ViewObject.Visibility = not op.ViewObject.Visibility
+                elif self.action in ("reverse", "reorder"):
+                    CO.edit_path(op, {"op": self.action})
+                elif self.action == "clear":
+                    _busy("重算刀路", CO.clear_edits, op)
+                else:
+                    n = CO.path_blocks(op)
+                    if self.action == "drop":
+                        txt, ok = QtWidgets.QInputDialog.getText(None, T("问渠CAM"), T("{}：共 {} 段，输入要删的段号（如 2, 5-7）").format(op.Label, n))
+                        if ok and txt.strip():
+                            CO.edit_path(op, {"op": "drop", "blocks": _PE.parse_blocks(txt)})
+                    else:
+                        k, ok = QtWidgets.QInputDialog.getInt(None, T("问渠CAM"), T("{}：共 {} 段，在第几段前拆开").format(op.Label, n),
+                                                              2, 2, max(2, n), 1)
+                        if ok:
+                            CO.split_op(op, k)
+            except Exception as exc:  # noqa: BLE001
+                QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+                return
         FreeCAD.ActiveDocument.recompute()
+
 
 
 def _replay_cmd():
@@ -916,7 +945,7 @@ ADD_OPS = {**{f"FAP_CamAddTurn_{k}": AddOpCommand(k, True) for k in CO.TURN_KIND
 COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": NewJobCommand("mill"),
             "FAP_CamJob": JobActionCommand("edit"), "FAP_CamOpRegen": OpCommand("regen"), "FAP_CamOpConfirm": OpCommand("confirm"),
             "FAP_CamOpUp": OpCommand("up"), "FAP_CamOpDown": OpCommand("down"), "FAP_CamOpCopy": OpEditCommand("copy"),
-            "FAP_CamOpHide": OpEditCommand("hide"), **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
+            "FAP_CamOpHide": OpEditCommand("hide"), **{f"FAP_CamOp_{a}": OpEditCommand(a) for a in ("reverse", "reorder", "drop", "split", "clear")}, **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
             "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}

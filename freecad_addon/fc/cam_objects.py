@@ -200,6 +200,7 @@ class OpProxy:
             obj.Status = STATUS
         _add(obj, "App::PropertyString", "Reason", "起草理由")
         _add(obj, "App::PropertyString", "Check", "参数核对结论")
+        _add(obj, "App::PropertyString", "Edits", "刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0235）", "[]", readonly=True)
         _add(obj, "App::PropertyString", "ParamSrc", "起草时每个数与出处（JSON：vc / feed / ap / stepover → [值, rule|teach|ai|learned|human]；ADR-0163 第 2 节）",
              "", hidden=True)
         _add(obj, "App::PropertyString", "Cert", "学习型推荐的认证与在本作业的适用结论（JSON；ADR-0163 第 1 节）", "", hidden=True)
@@ -1026,7 +1027,60 @@ def regenerate(op) -> None:
         regenerate_five(op)
     else:
         (regenerate_turn if job_of(op).Kind == "turn" else regenerate_mill)(op)
+    eds = _js(op, "Edits", [])
+    if eds:                                           # 刀路编辑（ADR-0235）：重算后按顺序重新套用；段号对不上就报错（整步撤回），不猜
+        op.Moves = json.dumps(_apply_edits(json.loads(op.Moves or "[]"), eds))
     op.recompute()
+
+
+def _apply_edits(moves, eds):
+    from analysis.cam import pathedit as PE
+
+    try:
+        return PE.apply(moves, eds)
+    except PE.PathEditError as exc:
+        raise CamObjError(str(exc)) from exc
+
+
+@_undo_step("编辑刀路")
+def edit_path(op, edit: dict) -> None:
+    """给工序加一条刀路编辑（ADR-0235）：先在当前刀路上试，成了才记进 Edits；工序回到草稿"""
+    if op.OpKind in FIVE_KINDS or op.OpKind in LIVE_KINDS:
+        raise CamObjError("五轴、动力刀工序的刀路编辑还没做")
+    mv = _apply_edits(json.loads(op.Moves or "[]"), [edit])
+    if not hasattr(op, "Edits"):
+        op.Proxy.setup(op)
+    op.Edits = json.dumps(_js(op, "Edits", []) + [edit], ensure_ascii=False)
+    op.Moves = json.dumps(mv)
+    op.Status = "草稿"
+    op.recompute()
+
+
+@_undo_step("清除刀路编辑")
+def clear_edits(op) -> None:
+    if not _js(op, "Edits", []):
+        return
+    op.Edits = "[]"
+    regenerate(op)
+    op.Status = "草稿"
+
+
+def path_blocks(op) -> int:
+    from analysis.cam import pathedit as PE
+
+    return PE.count(json.loads(op.Moves or "[]"))
+
+
+@_undo_step("拆分工序")
+def split_op(op, at: int):
+    """在第 at 段前把工序拆成两道：原工序留 1 … at−1 段，后面的放进紧跟着的副本（ADR-0235）"""
+    n = path_blocks(op)
+    if not 2 <= at <= n:
+        raise CamObjError(f"拆分：要在第 2 … {n} 段之间选（现在 {at}）")
+    c = copy_op(op)
+    edit_path(c, {"op": "keep", "from": at, "to": n})
+    edit_path(op, {"op": "keep", "from": 1, "to": at - 1})
+    return c
 
 
 # ---------------------------------------------------------------- 车铣中心的动力刀工序（ADR-0106 C2b 界面）
@@ -1998,6 +2052,8 @@ def copy_op(op):
         c.HoleData = op.HoleData
     c.Label = op.Label + T("（副本）")
     c.Moves, c.Spindle, c.Check = op.Moves, op.Spindle, "待确认"
+    if hasattr(op, "Edits"):
+        c.Edits = op.Edits
     g = list(s.Group)
     g.remove(c)
     g.insert(g.index(op) + 1, c)
