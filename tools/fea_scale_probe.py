@@ -8,7 +8,8 @@ solvers：同一个悬臂模型（二阶四面体，约 3 万节点），*STATIC
   耗时与端部位移。
 repro：验证手册的全部题目（assist/fea_verification_cases.json）先单线程算 1 遍当基准，再按 --config 开线程算 --runs 遍，
   每遍记下的每个数和基准逐位比（相对差 0 才算“相同”；另记最大相对差）。配置：
-  base（全单线程，用来看单线程自己可不可复现）、eq（只开方程求解 CCX_NPROC_EQUATION_SOLVER）、
+  基准一律按 serial（全单线程、收敛核查各层与附带屈曲顺序算）；
+  base（全单线程，各层与屈曲同时算——细则-F3 第 5 条：与 serial 应逐位相同）、eq（只开方程求解 CCX_NPROC_EQUATION_SOLVER）、
   stiff（只开刚度组装 CCX_NPROC_STIFFNESS）、res（只开结果计算 CCX_NPROC_RESULTS）、all（OMP_NUM_THREADS 全开，即 #543 的情形）。
 CalculiX 由 analysis.common.solvers.find_ccx 找（环境变量 FAP_CCX 优先）。不联网、不调用 LLM。
 """
@@ -42,6 +43,8 @@ def thread_env(config: str, n: int) -> dict:
     OMP_NUM_THREADS 给 n（ccx_env 取 FAP_CCX_THREADS），不开的几处 CCX_NPROC_* 单独设 1。"""
     if config == "base":
         return {"FAP_CCX_THREADS": "1", **{k: "1" for k in THREAD_VARS[1:4]}}
+    if config == "serial":                   # 基准：全单线程，而且收敛核查各层、附带屈曲按顺序算（细则-F3 第 5 条的对照）
+        return {"FAP_CCX_THREADS": "1", "FAP_FEA_SERIAL": "1", **{k: "1" for k in THREAD_VARS[1:4]}}
     if config == "all":
         return {"FAP_CCX_THREADS": str(n)}       # 只给 OMP_NUM_THREADS，各处都按它开（#543 的情形）
     env = {"FAP_CCX_THREADS": str(n), **{k: "1" for k in THREAD_VARS[1:4]}}
@@ -196,7 +199,7 @@ def cmd_repro(a) -> dict:
     cases = load_cases()["cases"]
     work = Path(tempfile.mkdtemp(prefix="fea-repro-"))
     out = {"machine": machine(), "config": a.config, "threads": a.threads, "cases": len(cases), "runs": []}
-    base, oc, sec = _one_run(cases, thread_env("base", 1), work)
+    base, oc, sec = _one_run(cases, thread_env("serial", 1), work)
     out["base"] = {"seconds": round(sec, 1), "values": len(base), "failed": sorted(k for k, v in oc.items() if v == "fail")}
     print("base", out["base"], flush=True)
     if not base:

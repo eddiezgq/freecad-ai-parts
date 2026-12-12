@@ -283,6 +283,59 @@ def parallel(step: str, work: Path, timeout: float, levels: int = 3, ratio: floa
             "speedup": round(seq_sec / par_sec, 3) if par_sec else None, "bitwise_same": same}
 
 
+def estimate_check(step: str, divs=(60, 90)) -> list[dict]:
+    """细则-F3 验收“估计”：按正常流程算（含算前试算外推，收敛核查关掉、只算一次），比外推的耗时、内存与正式求解实测"""
+    from analysis.common.solvers import find_ccx
+    from analysis.fea import scale
+    from analysis.fea import solve as SV
+    from analysis.fea import study as S
+
+    bb = _bbox(step)
+    diag = math.dist(bb[:3], bb[3:])
+    rows = []
+    for n in divs:
+        size = round(diag / n, 4)
+        got = {"plan": None, "runs": []}
+        orig_plan, orig_ccx = scale.plan, SV._ccx
+
+        def plan(*a, _o=orig_plan, _g=got):
+            _g["plan"] = _o(*a)
+            return _g["plan"]
+
+        def ccx(c, tmp, limit, _o=orig_ccx, _g=got):
+            r = _o(c, tmp, limit)
+            with open(os.path.join(tmp, "job.inp"), encoding="utf-8") as f:
+                m = re.search(r"^\*(STATIC[^\n]*|FREQUENCY|BUCKLE)", f.read(), re.MULTILINE | re.IGNORECASE)
+            _g["runs"].append({"after_plan": _g["plan"] is not None, "kind": m.group(1) if m else None,
+                               "seconds": round(r.seconds, 2), "peak_mb": round(r.peak_mb, 1) if r.peak_mb else None})
+            return r
+
+        scale.plan, SV._ccx = plan, ccx
+        t = time.perf_counter()
+        try:
+            st = study_for(step, size)
+            st["checks"] = {"convergence": False}
+            _res, msgs = S.run(st, find_ccx())
+            err = None
+        except Exception as exc:  # noqa: BLE001 — 照实记
+            msgs, err = [], f"{type(exc).__name__}: {exc}"[:300]
+        finally:
+            scale.plan, SV._ccx = orig_plan, orig_ccx
+        pl = got["plan"] or {}
+        main = [r for r in got["runs"] if r["after_plan"] and (r["kind"] or "").upper().startswith("STATIC")]
+        row = {"div": n, "size_mm": size, "seconds_total": round(time.perf_counter() - t, 1), "error": err, "messages": msgs[:5],
+               "nodes": pl.get("nodes"), "probe": pl.get("probe"), "estimates": pl.get("estimates"), "solver": pl.get("solver"),
+               "estimate_seconds": pl.get("seconds"), "estimate_mb": pl.get("mb"), "runs": got["runs"]}
+        if main and pl.get("seconds"):
+            row["actual_seconds"], row["actual_mb"] = main[0]["seconds"], main[0]["peak_mb"]
+            row["err_seconds"] = round(pl["seconds"] / main[0]["seconds"] - 1, 3)
+            row["err_mb"] = round(pl["mb"] / main[0]["peak_mb"] - 1, 3) if pl.get("mb") and main[0]["peak_mb"] else None
+        rows.append(row)
+        print(json.dumps({k: row.get(k) for k in ("div", "nodes", "solver", "estimate_seconds", "actual_seconds", "err_seconds",
+                                                  "estimate_mb", "actual_mb", "err_mb", "error")}, ensure_ascii=False), flush=True)
+    return rows
+
+
 def machine() -> dict:
     from analysis.common.solvers import ccx_version, find_ccx
 
@@ -298,6 +351,7 @@ def main(argv=None) -> int:
     ap.add_argument("--max-nodes", type=int, default=1_200_000)
     ap.add_argument("--timeout", type=float, default=3600)
     ap.add_argument("--skip", choices=("calib", "parallel"), action="append", default=[])
+    ap.add_argument("--estimate", action="store_true", help="只做验收“估计”：外推与实测对比（细则-F3 第三节）")
     a = ap.parse_args(argv)
     work = Path(tempfile.mkdtemp(prefix="fea-calib-"))
     step = str(Path(a.part).resolve())
@@ -308,6 +362,10 @@ def main(argv=None) -> int:
     def save():
         out.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
 
+    if a.estimate:
+        res["estimate"] = estimate_check(step)
+        save()
+        return 0
     if "parallel" not in a.skip:
         res["parallel"] = parallel(step, work / "par", a.timeout)
         print("parallel", {k: res["parallel"][k] for k in ("speedup", "bitwise_same")}, flush=True)

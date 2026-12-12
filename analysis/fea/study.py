@@ -317,6 +317,11 @@ def _inner(study: dict, mats: dict) -> dict:
     return inner
 
 
+def _cores() -> int:
+    """可用于同时算的核数；环境变量 FAP_FEA_SERIAL=1 时按 1（顺序算：验收里拿它当对照，证明同时算结果逐位相同）"""
+    return 1 if os.environ.get("FAP_FEA_SERIAL") == "1" else (os.cpu_count() or 1)
+
+
 def _plan_levels(pl: dict, lvs: list, ccx: str) -> tuple[list, dict]:
     """收敛核查的加密层：有试算（大模型）就先只划网格数节点，按试算外推各层耗时、内存并给各层选求解器；
     返回 (各层算例, 合计估计 {seconds, mb, nodes, nonlinear})。小模型没有试算，估计为空（不问）"""
@@ -351,7 +356,7 @@ def _solve_levels(lvs: list, est: dict, ccx: str, levels: int):
 
     avail = solve.available_mb()
     need = sum(est.get("each_mb") or [])
-    parallel = len(lvs) > 1 and (os.cpu_count() or 1) >= 2 and (avail is None or need <= solve.MEM_SHARE * avail)
+    parallel = len(lvs) > 1 and _cores() >= 2 and (avail is None or need <= solve.MEM_SHARE * avail)
     if not parallel:
         return [one(k, lv) for k, lv in enumerate(lvs)]
     with ThreadPoolExecutor(max_workers=len(lvs)) as ex:
@@ -376,7 +381,7 @@ def _early_buckling(inner: dict, ccx: str, stats0: dict, pl: dict, est: dict):
 
     if inner.get("nlgeom") or any(b.get("plastic") for b in inner["bodies"]) or not safety.compressive(stats0):
         return None
-    if (os.cpu_count() or 1) < 2:
+    if _cores() < 2:
         return None
     avail = solve.available_mb()
     need = ((pl.get("estimates") or {}).get("SPOOLES") or {}).get("mb") or 0
