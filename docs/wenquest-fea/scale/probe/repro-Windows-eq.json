@@ -1,0 +1,95 @@
+{
+ "machine": {
+  "platform": "Windows-10-10.0.20348-SP0",
+  "cpus": 4,
+  "python": "3.11.9",
+  "ccx": "D:\\a\\_temp\\wqcad\\env\\Library\\bin\\ccx.exe",
+  "ccx_version": "2.22"
+ },
+ "config": "eq",
+ "threads": 4,
+ "cases": 68,
+ "runs": [
+  {
+   "same": 89,
+   "different": 0,
+   "max_rel": 0.0,
+   "missing": [],
+   "worst": [],
+   "run": 1,
+   "seconds": 2403.1,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 89,
+   "different": 0,
+   "max_rel": 0.0,
+   "missing": [],
+   "worst": [],
+   "run": 2,
+   "seconds": 2409.4,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 89,
+   "different": 0,
+   "max_rel": 0.0,
+   "missing": [],
+   "worst": [],
+   "run": 3,
+   "seconds": 2414.8,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 89,
+   "different": 0,
+   "max_rel": 0.0,
+   "missing": [],
+   "worst": [],
+   "run": 4,
+   "seconds": 2401.2,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  },
+  {
+   "same": 89,
+   "different": 0,
+   "max_rel": 0.0,
+   "missing": [],
+   "worst": [],
+   "run": 5,
+   "seconds": 2417.1,
+   "failed": [
+    "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+    "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+    "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+   ]
+  }
+ ],
+ "base": {
+  "seconds": 2427.0,
+  "values": 89,
+  "failed": [
+   "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
+   "tests/test_fea_f3.py::test_press_fit_contact_pressure",
+   "tests/test_fea_f4.py::test_hertz_sphere_on_flat"
+  ]
+ },
+ "reproducible": true,
+ "max_rel": 0.0
+}

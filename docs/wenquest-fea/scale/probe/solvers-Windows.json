@@ -1,0 +1,138 @@
+{
+ "machine": {
+  "platform": "Windows-10-10.0.20348-SP0",
+  "cpus": 4,
+  "python": "3.11.9",
+  "ccx": "D:\\a\\_temp\\wqcad\\env\\Library\\bin\\ccx.exe",
+  "ccx_version": "2.22"
+ },
+ "nodes": 84115,
+ "solvers": {
+  "SPOOLES": {
+   "rc": 0,
+   "seconds": 47.77,
+   "using": [
+    "Using up to 1 cpu(s) for setting up the structure of the matrix",
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.4778772344278721
+  },
+  "PASTIX": {
+   "rc": 201,
+   "seconds": 6.98,
+   "using": [
+    "Using up to 1 cpu(s) for setting up the structure of the matrix",
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [
+    "*ERROR in linstatic: the PASTIX library is not linked"
+   ],
+   "frd": true,
+   "u_max_mm": null
+  },
+  "PARDISO": {
+   "rc": 201,
+   "seconds": 6.95,
+   "using": [
+    "Using up to 1 cpu(s) for setting up the structure of the matrix",
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [
+    "*ERROR in linstatic: the PARDISO library is not linked"
+   ],
+   "frd": true,
+   "u_max_mm": null
+  },
+  "ITERATIVE SCALING": {
+   "rc": 0,
+   "seconds": 124.76,
+   "using": [
+    "Using up to 1 cpu(s) for setting up the structure of the matrix",
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.47787723443082114
+  },
+  "ITERATIVE CHOLESKY": {
+   "rc": 0,
+   "seconds": 66.27,
+   "using": [
+    "Using up to 1 cpu(s) for setting up the structure of the matrix",
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.4778772344278899
+  }
+ },
+ "threads": {
+  "base": {
+   "rc": 0,
+   "seconds": 47.98,
+   "using": [
+    "Using up to 1 cpu(s) for setting up the structure of the matrix",
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.4778772344278721
+  },
+  "eq": {
+   "rc": 0,
+   "seconds": 47.41,
+   "using": [
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions",
+    "Using up to 4 cpu(s) for setting up the structure of the matrix"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.4778772344278721
+  },
+  "stiff": {
+   "rc": 0,
+   "seconds": 46.88,
+   "using": [
+    "Using up to 1 cpu(s) for the stress calculation",
+    "Using up to 4 cpu(s) for setting up the structure of the matrix",
+    "Using up to 4 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.4778772344278721
+  },
+  "res": {
+   "rc": 0,
+   "seconds": 47.73,
+   "using": [
+    "Using up to 1 cpu(s) for the symmetric stiffness/mass contributions",
+    "Using up to 4 cpu(s) for setting up the structure of the matrix",
+    "Using up to 4 cpu(s) for the stress calculation"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.4778772344278721
+  },
+  "all": {
+   "rc": 0,
+   "seconds": 47.17,
+   "using": [
+    "Using up to 4 cpu(s) for setting up the structure of the matrix",
+    "Using up to 4 cpu(s) for the stress calculation",
+    "Using up to 4 cpu(s) for the symmetric stiffness/mass contributions"
+   ],
+   "errors": [],
+   "frd": true,
+   "u_max_mm": 0.4778772344278721
+  }
+ }
+}
