@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import functools
 import itertools
 import json
 import math
@@ -46,6 +48,52 @@ FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲
 
 class CamObjError(ValueError):
     pass
+
+
+# ---------------------------------------------------------------- 撤销 / 重做（ADR-0234，对标清单 H6）
+_TX_DEPTH: dict[str, int] = {}
+
+
+@contextlib.contextmanager
+def undoable(doc, name: str):
+    """把一次改动包成 FreeCAD 文档的一个撤销步骤（编辑菜单“撤销 / 重做 <name>”）。
+    嵌套只认最外层；外面已经有打开的事务（FreeCAD 自己的命令、宏）就并进去，不另开；出错撤回这一步的全部改动再抛出"""
+    if doc is None:
+        yield
+        return
+    key = doc.Name
+    depth = _TX_DEPTH.get(key, 0)
+    own = depth == 0 and not getattr(doc, "HasPendingTransaction", False)
+    from freecad_addon.fc import tempdoc
+
+    if own:
+        doc.openTransaction(T(name))
+    _TX_DEPTH[key] = depth + 1
+    tempdoc.hold()                                    # 这一步里开的临时文档等这一步结束再关（带界面时关文档会提前提交事务）
+    try:
+        yield
+    except BaseException:
+        _TX_DEPTH[key] = depth
+        if own:
+            doc.abortTransaction()
+        tempdoc.release()
+        raise
+    _TX_DEPTH[key] = depth
+    if own:
+        doc.commitTransaction()
+    tempdoc.release()
+
+
+def _undo_step(name: str):
+    """装饰器：第一个参数是文档（new_job）或文档里的对象，整个函数是一个撤销步骤"""
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrap(first, *a, **kw):
+            doc = first if hasattr(first, "openTransaction") else getattr(first, "Document", None)
+            with undoable(doc, name):
+                return fn(first, *a, **kw)
+        return wrap
+    return deco
 
 
 def _add(obj, typ, name, doc, value=None, hidden=False, readonly=False):
@@ -157,6 +205,7 @@ class OpProxy:
             obj.Status = STATUS
         _add(obj, "App::PropertyString", "Reason", "起草理由")
         _add(obj, "App::PropertyString", "Check", "参数核对结论")
+        _add(obj, "App::PropertyString", "Edits", "刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0236）", "[]", readonly=True)
         _add(obj, "App::PropertyString", "ParamSrc", "起草时每个数与出处（JSON：vc / feed / ap / stepover → [值, rule|teach|ai|learned|human]；ADR-0163 第 2 节）",
              "", hidden=True)
         _add(obj, "App::PropertyString", "Cert", "学习型推荐的认证与在本作业的适用结论（JSON；ADR-0163 第 1 节）", "", hidden=True)
@@ -289,6 +338,7 @@ def _attach_vp(obj, vp_cls):
         vp_cls(obj.ViewObject)
 
 
+@_undo_step("新建加工作业")
 def new_job(doc, model, kind: str, *, machine: str | None = None, post: str = "fanuc", kienzle: str = "C45E",
             tool_library: str = "", threads: str = ""):
     """选中的零件 → 作业（车：读回转体轮廓；铣：零件包围盒当毛坯）+ 装夹"""
@@ -346,6 +396,7 @@ def machine_mode(job) -> dict:
     return {"twin": twin, "channels": twin and bool(MM.channels(raw))}
 
 
+@_undo_step("同步机床")
 def sync_machine(job) -> dict:
     """机床、切断变了以后同步装夹（ADR-0106 C4d）：装夹名（只改还是缺省名的）、通道号；干法变了时左端车削工序的缺省刀号（双主轴 +10，换回去还原）"""
     m = machine_mode(job)
@@ -445,6 +496,7 @@ def _threads(text: str) -> list:
     return parse_threads(text)
 
 
+@_undo_step("新建工序")
 def new_op(setup, kind: str, *, index: int = -1, tool_id: str = "", tool_n: int = 1, vc=0.0, feed=0.0, ap=0.0, stepover=0.0,
            reason: str = "", status: str = "草稿", src: dict | None = None, cert: dict | None = None):
     """src：起草结果里这道工序每个数的出处（vc / f / fz / ap / stepover → 出处）；没给就不记（工艺卡上这道工序不印出处）"""
@@ -847,6 +899,7 @@ def _add_tilt_setup(job, fr: dict, fmt: str, what: str):
     return s
 
 
+@_undo_step("新建倾斜面装夹")
 def new_tilt_setup(job, sub: str):
     """铣削作业加一个倾斜面装夹（3+2，ADR-0106 C2a）：点的面定工作平面；面朝上（法向 +Z）的不用倾斜。
     点的是孔的圆柱 / 圆锥面（ADR-0209）：工作平面的 Z 取这个孔的进刀方向，原点在孔口"""
@@ -862,6 +915,7 @@ def new_tilt_setup(job, sub: str):
 HOLE_SETUP_KINDS = ("drill", "cbore", "csink")   # 按孔方向建的装夹里自动加的孔工序；攻丝、铣螺纹照旧要人确认螺纹后自己加（螺纹孔是推测的）
 
 
+@_undo_step("按孔方向建装夹")
 def hole_setups(job) -> dict:
     """按孔方向自动建倾斜面装夹（ADR-0209，对标清单 C2，同 Fusion 孔识别勾“Multi-Axis Machining”：所有平面上的孔）：
     零件上不从顶面（+Z）进刀的孔按进刀方向归组（tilt.hole_groups），机床回转轴够得着的方向各建一个倾斜面装夹
@@ -970,6 +1024,7 @@ def _vec_text(v) -> str:
     return "(" + ", ".join(f"{0.0 if abs(float(x)) < 5e-5 else float(x):.4g}" for x in v) + ")"
 
 
+@_undo_step("重算刀路")
 def regenerate(op) -> None:
     if op.OpKind in LIVE_KINDS:
         regenerate_live(op)
@@ -977,7 +1032,60 @@ def regenerate(op) -> None:
         regenerate_five(op)
     else:
         (regenerate_turn if job_of(op).Kind == "turn" else regenerate_mill)(op)
+    eds = _js(op, "Edits", [])
+    if eds:                                           # 刀路编辑（ADR-0236）：重算后按顺序重新套用；段号对不上就报错（整步撤回），不猜
+        op.Moves = json.dumps(_apply_edits(json.loads(op.Moves or "[]"), eds))
     op.recompute()
+
+
+def _apply_edits(moves, eds):
+    from analysis.cam import pathedit as PE
+
+    try:
+        return PE.apply(moves, eds)
+    except PE.PathEditError as exc:
+        raise CamObjError(str(exc)) from exc
+
+
+@_undo_step("编辑刀路")
+def edit_path(op, edit: dict) -> None:
+    """给工序加一条刀路编辑（ADR-0236）：先在当前刀路上试，成了才记进 Edits；工序回到草稿"""
+    if op.OpKind in FIVE_KINDS or op.OpKind in LIVE_KINDS:
+        raise CamObjError("五轴、动力刀工序的刀路编辑还没做")
+    mv = _apply_edits(json.loads(op.Moves or "[]"), [edit])
+    if not hasattr(op, "Edits"):
+        op.Proxy.setup(op)
+    op.Edits = json.dumps(_js(op, "Edits", []) + [edit], ensure_ascii=False)
+    op.Moves = json.dumps(mv)
+    op.Status = "草稿"
+    op.recompute()
+
+
+@_undo_step("清除刀路编辑")
+def clear_edits(op) -> None:
+    if not _js(op, "Edits", []):
+        return
+    op.Edits = "[]"
+    regenerate(op)
+    op.Status = "草稿"
+
+
+def path_blocks(op) -> int:
+    from analysis.cam import pathedit as PE
+
+    return PE.count(json.loads(op.Moves or "[]"))
+
+
+@_undo_step("拆分工序")
+def split_op(op, at: int):
+    """在第 at 段前把工序拆成两道：原工序留 1 … at−1 段，后面的放进紧跟着的副本（ADR-0236）"""
+    n = path_blocks(op)
+    if not 2 <= at <= n:
+        raise CamObjError(f"拆分：要在第 2 … {n} 段之间选（现在 {at}）")
+    c = copy_op(op)
+    edit_path(c, {"op": "keep", "from": at, "to": n})
+    edit_path(op, {"op": "keep", "from": 1, "to": at - 1})
+    return c
 
 
 # ---------------------------------------------------------------- 车铣中心的动力刀工序（ADR-0106 C2b 界面）
@@ -1208,6 +1316,7 @@ def _endmills(job, d_max: float, exact: float | None = None):
     return sorted([t for t in em if float(t["diameter_mm"]) <= d_max + 1e-9], key=lambda t: -float(t["diameter_mm"]))
 
 
+@_undo_step("添加动力刀工序")
 def add_live_op(setup, kind: str, sub: str):
     """车铣中心的车削作业：右端装夹加一道动力刀工序（点的面定特征；刀从刀具库里按槽宽 / 圆角挑；参数取样本的中间值）"""
     from freecad_addon.core import cam_study as S
@@ -1350,6 +1459,7 @@ def _has_rotary(job) -> bool:
     return bool(machines.get(job.Machine).get("rotary"))
 
 
+@_undo_step("添加五轴工序")
 def add_five_op(setup, kind: str, subs: list[str]):
     """铣削作业的装夹加一道五轴联动工序：subs 是点的面（侧刃铣、曲面精加工）或边（沿曲线）"""
     from analysis.cam import tools as TL
@@ -1682,6 +1792,7 @@ def path_shape(op):
 
 
 # ---------------------------------------------------------------- 起草
+@_undo_step("AI 起草工序")
 def draft(job, client=None, note: str = "") -> dict:
     """起草：在每个装夹下建草稿工序（已有的工序先删掉）。返回 cam_process 的草稿（工艺卡用）"""
     from assist import cam_edition
@@ -1834,6 +1945,7 @@ def _computed_checks(job):
     return r.get("checks") if isinstance(r, dict) and isinstance(r.get("checks"), list) else None
 
 
+@_undo_step("确认工序")
 def confirm(op, by: str | None = None) -> None:
     """确认工序：样本范围核对 + 最近一次计算的检查（功率、扭矩等）一起看；有错误不让确认，没算过只能“待确认”（P0-3）。
     确认人 by 缺省取 FAP_USER，再取登录用户名；与确认时间一起记下，工艺卡“确认”栏印（ADR-0163 第 4 节）"""
@@ -1860,6 +1972,7 @@ def confirm(op, by: str | None = None) -> None:
     op.ConfirmedAt = datetime.now(UTC).isoformat(timespec="seconds")
 
 
+@_undo_step("添加工序")
 def add_op(setup, kind: str):
     """新建一道工序（草稿）：刀和参数按规则起草的同一套办法定（能用的刀里取、样本范围的中间值），加在本装夹最后。
     车削的切槽 / 车螺纹取本装夹里还没有工序的第一个槽 / 螺纹。"""
@@ -1933,6 +2046,54 @@ def add_op(setup, kind: str):
     return op
 
 
+def ops_in(objs) -> list:
+    """选中的作业、装夹、工序 → 其中的工序（按加工树顺序，不重复；ADR-0237 批量操作）"""
+    out, seen = [], set()
+    for o in objs:
+        if is_job(o):
+            cand = [x for s in setups(o) for x in ops(s)]
+        elif is_setup(o):
+            cand = ops(o)
+        elif is_op(o):
+            cand = [o]
+        else:
+            cand = []
+        for x in cand:
+            if x.Name not in seen:
+                seen.add(x.Name)
+                out.append(x)
+    return out
+
+
+BATCH = {"regen": "批量重算刀路", "confirm": "批量确认工序"}
+
+
+def batch(objs, action: str) -> list[tuple[str, str]]:
+    """对选中范围里的每道工序重算刀路（regen）或确认（confirm），整批是一个撤销步骤（ADR-0237）。
+    某道失败不影响其余各道，失败的记下来 → [(工序名, 原因)]；取消（ADR-0235）整批撤回"""
+    from analysis.common import progress as PG
+
+    todo = ops_in(objs)
+    if action not in BATCH:
+        raise CamObjError(f"不认识的批量操作 {action!r}")
+    if not todo:
+        return []
+    fails = []
+    fn = regenerate if action == "regen" else confirm
+    with undoable(todo[0].Document, BATCH[action]):
+        for k, op in enumerate(todo):
+            PG.tick(k, len(todo), op.Label)
+            try:
+                with PG.stage(op.Label, k / len(todo), (k + 1) / len(todo)) if PG.active() else contextlib.nullcontext():
+                    fn(op)
+            except PG.Cancelled:
+                raise
+            except Exception as exc:  # noqa: BLE001 — 记下来继续批量里的下一道
+                fails.append((op.Label, str(exc)))
+    return fails
+
+
+@_undo_step("复制工序")
 def copy_op(op):
     """复制一道工序（草稿），放在原工序后面"""
     s = setup_of(op)
@@ -1943,6 +2104,8 @@ def copy_op(op):
         c.HoleData = op.HoleData
     c.Label = op.Label + T("（副本）")
     c.Moves, c.Spindle, c.Check = op.Moves, op.Spindle, "待确认"
+    if hasattr(op, "Edits"):
+        c.Edits = op.Edits
     g = list(s.Group)
     g.remove(c)
     g.insert(g.index(op) + 1, c)
@@ -1951,6 +2114,7 @@ def copy_op(op):
     return c
 
 
+@_undo_step("移动工序")
 def move(op, delta: int) -> None:
     """在本装夹里上移（-1）/ 下移（+1）"""
     s = setup_of(op)
@@ -2086,6 +2250,7 @@ def station_setup(job) -> dict | None:
     return st
 
 
+@_undo_step("计算并检查")
 def calculate(job) -> dict:
     """计算并检查。全部工序确认后才出正式程序（给数控系统）；还有草稿时只仿真"""
     from analysis import cam
@@ -2165,6 +2330,7 @@ def unknown_id(text: str) -> str:
     return cam.unknown_id(text)
 
 
+@_undo_step("确认未知项")
 def acknowledge_unknowns(job, ids) -> None:
     """人逐条确认未知项（ids 是未知项编号 U…，见 analysis.cam.unknown_id；也认检查原文）；改了参数后检查文字变了编号就变，要重新确认"""
     if not hasattr(job, "AckUnknowns"):

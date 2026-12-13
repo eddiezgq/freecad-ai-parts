@@ -60,7 +60,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   # 问渠CAM（ADR-0104 产品化第 3 步）
                   *ROOT.glob("analysis/cam/*.py"), ROOT / "assist/cam_process.py", ROOT / "assist/cam_edition.py",
                   ROOT / "freecad_addon/core/cam_study.py", ROOT / "freecad_addon/fc/cam_doc.py", ROOT / "freecad_addon/fc/cam_fc.py",
-                  ROOT / "freecad_addon/gui/cam_tree_panels.py", ROOT / "freecad_addon/fc/cam_objects.py",
+                  ROOT / "freecad_addon/gui/cam_tree_panels.py", ROOT / "freecad_addon/gui/cam_progress.py", ROOT / "freecad_addon/fc/cam_objects.py",
                   ROOT / "freecad_addon/gui/cam_brand.py", ROOT / "freecad_addon/gui/cam_replay.py",
                   ROOT / "freecad_addon/fc/cam_deviation.py", ROOT / "freecad_addon/gui/cam_library.py",
                   ROOT / "freecad_addon/fc/cam_surface_eval.py", ROOT / "freecad_addon/core/cam_feedback.py",

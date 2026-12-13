@@ -57,6 +57,7 @@ from analysis.cam import machine_sim as MS
 from analysis.cam import machines as M
 from analysis.cam import paths as P
 from analysis.cam import toolprops as TP
+from analysis.common import progress as _PG
 from analysis.common import result
 
 MODULE = {
@@ -2642,7 +2643,8 @@ def _program(setup, mach):
     fo_info, fo_notes = None, []
     if setup.get("feed_opt"):                         # 按去除量优化进给（ADR-0232）：改过进给后整份程序照原流程再走一遍
         sstock = {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})}
-        prog, fo_info, fo_notes = _feed_opt(prog, mach, setup, tools, tnames, sstock)
+        with _PG.stage("进给优化", 0.0, 0.25):
+            prog, fo_info, fo_notes = _feed_opt(prog, mach, setup, tools, tnames, sstock)
         ops = prog["ops"]
     try:
         g = _sim_gcode(prog, mach, setup)
@@ -2655,7 +2657,8 @@ def _program(setup, mach):
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除
         hook = None
-        s = _dexel_mill(parsed, box, top, stock, tools, setup.get("machine_sim"))
+        with _PG.stage("切削仿真", 0.25, 0.6):
+            s = _dexel_mill(parsed, box, top, stock, tools, setup.get("machine_sim"))
         extra = [c for c in s["issues"] if c["level"] == "error"]      # 快移切到材料：扣下程序（经整机仿真结论报出）
         s = {**s, "issues": [c for c in s["issues"] if c["level"] != "error"]}
     else:
@@ -2665,8 +2668,9 @@ def _program(setup, mach):
         if tris is not None and len(tris):            # 零件网格（程序坐标）：逐格比对过切、残留（M49 P1 包 K1，书 10 章②、14 章③）
             def tgt(X, Y, tris=tris):
                 return sim.mesh_height(tris, X[:, 0], Y[0, :])
-        s = sim.simulate_mill(parsed, {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})},
-                              tools, tgt, on_move=hook, machine=mach, tol=TARGET_TOL if tgt else 0.01)
+        with _PG.stage("切削仿真", 0.25, 0.6):
+            s = sim.simulate_mill(parsed, {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})},
+                                  tools, tgt, on_move=hook, machine=mach, tol=TARGET_TOL if tgt else 0.01)
     fa_err = [c for c in checks if c.get("simul5") and c["level"] == "error"]   # 五轴联动的突变、没开 RTCP：经整机仿真结论扣下程序
     extra += fa_err
     checks = [c for c in checks if c not in fa_err]
@@ -2720,8 +2724,9 @@ def _program(setup, mach):
     if tilted and not setup.get("machine_sim"):
         out["checks"].append({"line": None, "level": "unknown",
                               "text": "倾斜面上的移动：直线轴超程、碰撞要按回转后的机床坐标查，没跑整机仿真就没查"})
-    _msim(setup, mach, parsed, g, {"box": box, "top": top, "height": stock.get("height")}, extra, out, withhold=True,
-          expect_d={k: v["d"] for k, v in tools.items()})
+    with _PG.stage("整机仿真", 0.6, 0.98):
+        _msim(setup, mach, parsed, g, {"box": box, "top": top, "height": stock.get("height")}, extra, out, withhold=True,
+              expect_d={k: v["d"] for k, v in tools.items()})
     _release(setup, mach, prog, out)
     if frames and mach.get("rotary"):                 # 装夹方向建议（ADR-0188，书 17 章③）：只看回转轴转多少、够不够得着
         from analysis.cam import tilt as _TT

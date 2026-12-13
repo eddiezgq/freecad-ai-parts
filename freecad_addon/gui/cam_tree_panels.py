@@ -15,6 +15,7 @@ import FreeCADGui
 
 from assist.i18n import tr as T
 from freecad_addon.fc import cam_objects as CO
+from freecad_addon.gui import cam_progress
 
 COLORS = {"error": "#c62828", "warn": "#b26a00", "unknown": "#6b6b6b", "pass": "#2e7d32"}
 TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "thread": ("thread_turn",), "bore": ("bore",),
@@ -23,6 +24,12 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "live_incl_hole": ("drill", "flat_endmill"),
               "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",)}
 _LAST = None                  # 最近打开的面板（测试用）
+
+
+def _busy(title, fn, *a, **kw):
+    """带进度框、可取消地跑一个长计算（ADR-0235）"""
+    return cam_progress.run(FreeCADGui.getMainWindow(), title, fn, *a, **kw)
+
 
 
 def _close():
@@ -168,7 +175,10 @@ class JobPanel:
         self.show_result()
 
     def apply(self):
+        with CO.undoable(self.job.Document, "修改作业设置"):      # 一次“应用”是一个撤销步骤（ADR-0234）
+            self._apply()
 
+    def _apply(self):
         j = self.job
         j.Machine, j.Post, j.Kienzle = self.machine.currentData(), self.post.currentData(), self.kienzle.currentData()
         i = self.library.findText(self.library.currentText())
@@ -208,7 +218,7 @@ class JobPanel:
                 if self.job.Kind != "turn":
                     raise CO.CamObjError("铣削件的 AI 起草还没有（C1 先做车削件），请用规则起草")
                 client = fem_flow.llm_client()
-            self.draft_doc = CO.draft(self.job, client)
+            self.draft_doc = _busy("AI 起草工序", CO.draft, self.job, client)
             n = sum(len(CO.ops(s)) for s in CO.setups(self.job))
             notes = self.draft_doc.get("notes") or []
             self.status.setText(T("起草了 {} 道工序（草稿）：在模型树里双击逐个确认").format(n)
@@ -219,7 +229,7 @@ class JobPanel:
     def do_calculate(self):
         try:
             self.apply()
-            self.result = CO.calculate(self.job)
+            self.result = _busy("计算并检查", CO.calculate, self.job)
             self.job.Document.recompute()
             self.show_result()
             self.status.setText(T("算完；可以保存程序") if json.loads(self.job.Programs or "{}") else T("没有正式程序：看上面的检查项"))
@@ -554,8 +564,11 @@ class OpPanel:
 
     def apply(self):
         try:
-            self._write()
-            CO.regenerate(self.op)
+            def work():
+                with CO.undoable(self.op.Document, "修改工序"):  # 改参数 + 重算刀路是一个撤销步骤；重算失败、取消参数一起撤回（ADR-0234）
+                    self._write()
+                    CO.regenerate(self.op)
+            _busy("重算刀路", work)
             self.status.setText(T("刀路已重算"))
             return True
         except Exception as exc:  # noqa: BLE001
@@ -674,7 +687,7 @@ class HoleSetupsCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
             return
         try:
-            r = self.run(sel[0])
+            r = _busy("按孔方向建装夹", self.run, sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -717,7 +730,7 @@ class LiveOpCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在三维视图里点槽底或型腔底（一个平面）"))
             return
         try:
-            op = self.run(*sel[0])
+            op = _busy("添加工序", self.run, *sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -757,7 +770,7 @@ class FiveOpCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在三维视图里点边" if self.kind == "curve5" else "先在三维视图里点面"))
             return
         try:
-            op = self.run(*sel[0])
+            op = _busy("添加工序", self.run, *sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -765,34 +778,42 @@ class FiveOpCommand:
         edit(op)
 
 
+OP_ACCEL = {"regen": "Y, R", "confirm": "Y, C", "up": "Y, U", "down": "Y, D"}   # 快捷键（ADR-0237）：Y 开头的两键序列
+
+
 class OpCommand:
-    """对选中的工序：重算刀路 / 确认 / 上移 / 下移"""
+    """对选中的工序：重算刀路 / 确认 / 上移 / 下移。重算、确认可以选装夹或作业，一次处理里面所有工序（ADR-0237）"""
 
     def __init__(self, action):
         self.action = action
 
     def GetResources(self):
-        text = {"regen": ("重算刀路", "按工序现在的刀具和参数重算刀路"), "confirm": ("确认工序", "参数在刀具样本范围内就记为已确认"),
+        text = {"regen": ("重算刀路", "按工序现在的刀具和参数重算刀路（选装夹或作业就重算其中所有工序）"),
+                "confirm": ("确认工序", "参数在刀具样本范围内就记为已确认（选装夹或作业就确认其中所有工序）"),
                 "up": ("上移", "在本装夹里往前挪一道"), "down": ("下移", "在本装夹里往后挪一道")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": OP_ACCEL[self.action]}
 
     def IsActive(self):
+        if self.action in ("regen", "confirm"):
+            return bool(CO.ops_in(FreeCADGui.Selection.getSelection()))
         return bool(_selected(CO.is_op))
 
     def Activated(self):
         from PySide import QtWidgets
 
-        for op in _selected(CO.is_op):
-            try:
-                if self.action == "regen":
-                    CO.regenerate(op)
-                elif self.action == "confirm":
-                    CO.confirm(op)
-                else:
+        try:
+            if self.action in ("regen", "confirm"):
+                sel = FreeCADGui.Selection.getSelection()
+                fails = (_busy("重算刀路", CO.batch, sel, "regen") if self.action == "regen" else CO.batch(sel, "confirm"))
+                if fails:
+                    QtWidgets.QMessageBox.warning(None, T("问渠CAM"), "\n".join(f"{n}：{T(e)}" for n, e in fails[:12])
+                                                  + ("\n…" if len(fails) > 12 else ""))
+            else:
+                for op in _selected(CO.is_op):
                     CO.move(op, -1 if self.action == "up" else 1)
-            except Exception as exc:  # noqa: BLE001
-                QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
-                return
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
         FreeCAD.ActiveDocument.recompute()
 
 
@@ -802,7 +823,7 @@ class JobActionCommand:
 
     def GetResources(self):
         text = {"edit": ("作业设置与计算…", "机床、数控系统、材料、夹具；起草、计算并检查、保存程序")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": "Y, J"}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None and any(CO.is_job(o) for o in FreeCAD.ActiveDocument.Objects)
@@ -844,7 +865,7 @@ class AddOpCommand:
 
         s = _target_setup()
         try:
-            op = CO.add_op(s, self.kind)
+            op = _busy("添加工序", CO.add_op, s, self.kind)
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -876,19 +897,49 @@ class OpEditCommand:
 
     def GetResources(self):
         text = {"copy": ("复制工序", "复制选中的工序，放在它后面（草稿）"),
-                "hide": ("隐藏 / 显示刀路", "切换选中工序的刀路线框")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+                "hide": ("隐藏 / 显示刀路", "切换选中工序的刀路线框"),
+                "reverse": ("刀路反向", "选中工序的各段倒过来走（顺铣变逆铣，计算时会提示）；斜线、螺旋下刀的段、磨损刀补的段不能反向"),
+                "reorder": ("按最短空走重排", "同一层里按最近的下一段重排，减少空走；层与层的先后不变"),
+                "drop": ("删除刀路段", "输入段号删掉这些段（如 2, 5-7）"),
+                "split": ("拆分工序", "在某一段前把工序拆成两道（后一道放在紧跟着的副本里）"),
+                "clear": ("清除刀路编辑", "去掉这道工序的反向、重排、删段、拆分，按参数重算刀路")}[self.action]
+        accel = {"copy": "Y, P", "hide": "Y, H", "reverse": "Y, V", "reorder": "Y, O"}.get(self.action)
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), **({"Accel": accel} if accel else {})}
 
     def IsActive(self):
         return bool(_selected(CO.is_op))
 
     def Activated(self):
+        from PySide import QtWidgets
+
+        from analysis.cam import pathedit as _PE
+
         for op in _selected(CO.is_op):
-            if self.action == "copy":
-                CO.copy_op(op)
-            else:
-                op.ViewObject.Visibility = not op.ViewObject.Visibility
+            try:
+                if self.action == "copy":
+                    CO.copy_op(op)
+                elif self.action == "hide":
+                    op.ViewObject.Visibility = not op.ViewObject.Visibility
+                elif self.action in ("reverse", "reorder"):
+                    CO.edit_path(op, {"op": self.action})
+                elif self.action == "clear":
+                    _busy("重算刀路", CO.clear_edits, op)
+                else:
+                    n = CO.path_blocks(op)
+                    if self.action == "drop":
+                        txt, ok = QtWidgets.QInputDialog.getText(None, T("问渠CAM"), T("{}：共 {} 段，输入要删的段号（如 2, 5-7）").format(op.Label, n))
+                        if ok and txt.strip():
+                            CO.edit_path(op, {"op": "drop", "blocks": _PE.parse_blocks(txt)})
+                    else:
+                        k, ok = QtWidgets.QInputDialog.getInt(None, T("问渠CAM"), T("{}：共 {} 段，在第几段前拆开").format(op.Label, n),
+                                                              2, 2, max(2, n), 1)
+                        if ok:
+                            CO.split_op(op, k)
+            except Exception as exc:  # noqa: BLE001
+                QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+                return
         FreeCAD.ActiveDocument.recompute()
+
 
 
 def _replay_cmd():
@@ -903,7 +954,7 @@ ADD_OPS = {**{f"FAP_CamAddTurn_{k}": AddOpCommand(k, True) for k in CO.TURN_KIND
 COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": NewJobCommand("mill"),
             "FAP_CamJob": JobActionCommand("edit"), "FAP_CamOpRegen": OpCommand("regen"), "FAP_CamOpConfirm": OpCommand("confirm"),
             "FAP_CamOpUp": OpCommand("up"), "FAP_CamOpDown": OpCommand("down"), "FAP_CamOpCopy": OpEditCommand("copy"),
-            "FAP_CamOpHide": OpEditCommand("hide"), **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
+            "FAP_CamOpHide": OpEditCommand("hide"), **{f"FAP_CamOp_{a}": OpEditCommand(a) for a in ("reverse", "reorder", "drop", "split", "clear")}, **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
             "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
