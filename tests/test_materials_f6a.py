@@ -4,7 +4,8 @@ import pytest
 
 from analysis.common import materials as M
 
-NEW = ["2024-T351", "5052-H32", "6063-T6", "Ti-6Al-4V", "PA66-dry", "PA66-cond", "PA66-GF30-dry", "PA66-GF30-cond", "PC"]
+NEW = ["2024-T351", "5052-H32", "6063-T6", "Ti-6Al-4V", "PA66-dry", "PA66-cond", "PA66-GF30-dry", "PA66-GF30-cond", "PC",
+       "HT250", "HT300", "QT450-10", "QT600-3", "42CrMo-QT", "316L", "PEEK", "A356-T6", "ABS"]
 E_RANGE = {"steel": (190e3, 220e3), "stainless": (185e3, 205e3), "cast_iron": (80e3, 180e3), "aluminum": (65e3, 75e3),
            "titanium": (100e3, 125e3), "polymer": (500, 15e3)}
 
@@ -63,7 +64,7 @@ def test_choices_grouped_by_family():
     assert label.startswith("工程塑料 · ") and label.endswith("（典型值）")
 
 
-@pytest.mark.parametrize("mid", ["PA66-dry", "PA66-GF30-cond", "Ti-6Al-4V"])
+@pytest.mark.parametrize("mid", ["PA66-dry", "PA66-GF30-cond", "Ti-6Al-4V", "HT250", "ABS"])
 def test_cantilever_with_new_material(tmp_path, mid):
     """新材料能直接算：悬臂端部挠度对 PL³/3EI（剪切变形另计，5 %），安全系数 = 强度 / 最大应力，说明里有出处（塑料另有提示）"""
     from tests.test_fea_bench import _faces, _need_fea, _plane, _write

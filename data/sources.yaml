@@ -449,6 +449,36 @@ sources:
         title: Produkt Information Ultramid® A3EG6（PA66-GF30，德文）
         version: 09/2026（印在页眉）
         url: https://download.basf.com/p1/8a8082587fd4b608017fd6587a9757d9/de/ULTRAMID%253Csup%253E%25C2%25AE%253Csup%253E_A3EG6
+  - id: victrex
+    vendor: Victrex plc（PEEK 聚合物）
+    url: https://www.victrex.com/en/products/polymers/peek-polymers/450g
+    terms_url: https://www.victrex.com/en/terms-of-use
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-13 查（ADR-0040）：Victrex 网站使用条款说网站内容只供个人使用，商业使用须取得许可。本库与 Harmonic Drive 等来源同样处理：
+      只收公开数据表里的物性数值（事实数据）并注明出处与“典型值”，不复制、不转载文档、图片与成段原文，也不链接下载件代替原文。以上不构成法律意见。
+    documents:
+      - id: src-victrex-peek-450g
+        title: VICTREX® PEEK 450G 数据表网页
+        version: 网页，Last updated 2026-03-17
+        url: https://www.victrex.com/en/downloads/datasheets/victrex-peek-450g
+  - id: ineos-styrolution
+    vendor: INEOS Styrolution（Terluran ABS）
+    url: https://ineos-styrolution.com/Product/Terluran_Terluran-GP-35_SKU300600120829.html
+    terms_url: https://www.ineos.com/businesses/ineos-styrolution/disclaimer/
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-13 查（ADR-0040）：INEOS Styrolution 免责声明说网站权利归其所有、产品信息不构成保证、使用者须自行试验；
+      没有限制引用技术数值的条文。本库只收产品页的物性数值并注明出处与“典型值”，不复制文档与图片。以上不构成法律意见。
+    documents:
+      - id: src-ineos-terluran-gp35
+        title: Terluran® GP-35 产品页
+        version: 网页，2026-12-13 读取
+        url: https://ineos-styrolution.com/Product/Terluran_Terluran-GP-35_SKU300600120829.html
   - id: covestro
     vendor: Covestro AG（Makrolon 聚碳酸酯）
     url: https://solutions.covestro.com/en/products/makrolon
