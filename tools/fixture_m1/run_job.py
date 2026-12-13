@@ -15,6 +15,7 @@ from pathlib import Path
 
 import yaml
 
+from analysis.fea import heal as HEAL
 from assist import fixture_design as D
 from engine.fixture import family as FM
 from engine.fixture import plan as P
@@ -266,14 +267,15 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
         frac = abs(v1 - v0) / v0
         txt = f"有限元前修了零件模型（ADR-0218 S10）：相切零壁厚补料 {len(h.get('fills', []))} 处、共 {h.get('added_mm3') or 0:.1f} mm³"
         if h.get("outside_mm3"):
-            txt += f"（补块两端伸出接触线 0.5 mm，其中落在零件外形外的 {h['outside_mm3']:.1f} mm³，ADR-0218 S13）"
+            txt += f"（补块两端伸出接触线 {HEAL.FILL_EXT:g} mm，其中落在零件外形外的 {h['outside_mm3']:.1f} mm³，ADR-0218 S13）"
         if h.get("defeature_radius_mm"):
             txt += f"；去掉半径不超过 {h['defeature_radius_mm']:g} mm 的小圆角 {len(h.get('defeatured', []))} 处"
         if h.get("notches"):
-            txt += (f"；坏角（顶点公差超过 0.5 mm，圆角没做全）{len(h['bad_vertices'])} 个，连同周围挖掉 {len(h['notches'])} 块、"
+            txt += (f"；坏角（顶点公差超过 {HEAL.BAD_TOL:g} mm，圆角没做全）{len(h['bad_vertices'])} 个，连同周围挖掉 {len(h['notches'])} 块、"
                     f"共 {h.get('notch_removed_mm3') or 0:.1f} mm³（少了材料、变形算大，偏保守；原模型坏角处面没封闭，"
                     f"OpenCascade 算的原体积不准，体积变化按补、挖的量看，ADR-0218 S13）")
-        fs.append([WARN if frac > 1e-4 else PASS, txt + f"；体积 {v0:.0f} → {v1:.0f} mm³（变化 {100 * frac:.2f}%）"])
+        changed = frac > 1e-4 or h.get("notches") or h.get("outside_mm3")     # 挖了坏角、补块伸出外形：不管体积变化多少都提醒
+        fs.append([WARN if changed else PASS, txt + f"；体积 {v0:.0f} → {v1:.0f} mm³（变化 {100 * frac:.2f}%）"])
     it["findings"] = fs
     it["status"] = worst_status([x[0] for x in fs])
     r["verdict"] = worst_status([x["status"] for x in r["items"].values()])

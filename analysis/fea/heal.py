@@ -25,6 +25,7 @@ FILL_T_MAX = 2.0                  # 补块最厚（mm）：大半径相切时 R/
 SMALL_EDGE = 1e-4                 # 零长度边：短于它的边用 ShapeFix_Wireframe 去掉（ADR-0218 S13）
 BAD_TOL = 0.5                     # 顶点公差超过它（mm）：几条边在这点差这么远、靠公差“接上”（圆角没做全），网格器在那里划不出（S13）
 NOTCH_MARGIN = 1.0                # 挖掉坏角的方块在公差球外再放出（mm）
+NOTCH_MAX = 20.0                  # 挖的方块最长边（mm）：超过就不挖（几个坏角并成大块，挖掉的材料太多）
 
 
 def _occ():
@@ -321,7 +322,7 @@ def _fill_box(t: dict):
     th = min(R / 4, FILL_T_MAX)
     w = math.sqrt(2 * R * th) + th
     ff = bool(t.get("freeform") or t.get("wrap"))
-    pen = th if ff else 0.0                          # 贴在曲面（拔模壁）上：补块往壁里伸进一个厚度，壁略弯也不留缝
+    pen = th if t.get("freeform") else 0.0           # 贴在曲面（拔模壁）上：补块往壁里伸进一个厚度，壁略弯也不留缝（平面不用）
     ext = FILL_EXT if ff else 0.0                    # 两端各伸出一点：端面与凸台顶面、底面共面时布尔结果无效或留接触（上件四角凸台）
     corner = gp_Pnt(*(p0[k] - w * lat[k] - pen * n[k] - ext * u[k] for k in range(3)))
     t.update({"thickness_mm": th, "half_width_mm": w, "into_wall_mm": pen, "end_ext_mm": ext})
@@ -421,6 +422,24 @@ def _notch(shape, boxes):
         if m.IsDone():
             removed += volume(m.Shape())
     return sol[0], removed
+
+
+def _in_wall(t: dict, old) -> bool:
+    """补块往壁里伸 into_wall_mm 的那一层（厚 into_wall_mm、宽 2w、长同补块）要整个在原零件材料里：减去原零件后剩下的
+    不到这层体积的 10⁻³，否则伸穿了薄壁。用布尔运算而不是取点判内外（取点的射线在相切处判不准）"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    p0, p1 = t["line"]
+    n, w, pen, ext = t["normal"], t["half_width_mm"], t["into_wall_mm"], t.get("end_ext_mm", 0.0)
+    u = [p1[k] - p0[k] for k in range(3)]
+    L = math.sqrt(sum(x * x for x in u))
+    u = [x / L for x in u]
+    lat = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]]
+    c = gp_Pnt(*(p0[k] - w * lat[k] - pen * n[k] - ext * u[k] for k in range(3)))
+    layer = BRepPrimAPI_MakeBox(gp_Ax2(c, gp_Dir(*u), gp_Dir(*n)), pen, 2 * w, L + 2 * ext).Shape()
+    cut = BRepAlgoAPI_Cut(layer, old)
+    return cut.IsDone() and volume(cut.Shape()) <= 1e-3 * pen * 2 * w * (L + 2 * ext)
 
 
 def _drop_small_edges(shape):
@@ -613,8 +632,11 @@ def repair(step_in: str | Path, step_out: str | Path, *, defeature_radius_mm: fl
             if any(_dist(x, f) < 10 * TOL for x in parts for f in kf):
                 out.update(ok=False, why=f"补块（圆柱面 {t['cyl']} 贴面 {t['plane']}）伸出零件外形、碰到算例要用的面，不自动修")
                 return out
+            if t["into_wall_mm"] and not _in_wall(t, old):
+                out.update(ok=False, why=f"补块（圆柱面 {t['cyl']} 贴面 {t['plane']}）往壁里伸 {t['into_wall_mm']:g} mm 穿出了壁，不自动修")
+                return out
         out["outside_mm3"] = sum(t["outside_mm3"] for t in lines)
-    filled = volume(shape)                                    # 补料后、挖坏角前：补进的体积按这个算
+    filled = volume(shape) - volume(base)                     # 补进的体积：补料前后之差（原模型有坏角时整体体积不准，差是准的）
     bad = bad_vertices(shape)
     if bad:
         # 坏角（顶点公差大于 BAD_TOL，圆角没做全）：连同周围挖掉一小块。少了材料，刚度略小、变形算大，偏保守；
@@ -624,6 +646,10 @@ def repair(step_in: str | Path, step_out: str | Path, *, defeature_radius_mm: fl
         from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
         from OCP.gp import gp_Pnt
         kf = [faces(old)[i] for i in keep_faces]
+        big = [b for b in boxes if max(b[1][k] - b[0][k] for k in range(3)) > NOTCH_MAX]
+        if big:
+            out.update(ok=False, why=f"坏角（顶点公差超过 {BAD_TOL} mm）要挖的方块最长边超过 {NOTCH_MAX:g} mm，不自动修（要在模型里修）")
+            return out
         for lo, hi in boxes:
             bx = BRepPrimAPI_MakeBox(gp_Pnt(*lo), gp_Pnt(*hi)).Shape()
             if any(_dist(bx, f) < 10 * TOL for f in kf):
@@ -668,5 +694,5 @@ def repair(step_in: str | Path, step_out: str | Path, *, defeature_radius_mm: fl
         out.update(ok=False, why=f"算例要用的面修完对不上：{lost}")
         return out
     out["defeatured"] = sorted(i for i, js in fm.items() if not js)          # 实际去掉的原始面
-    out.update(ok=True, volume_after_mm3=volume(new), added_mm3=filled - v0, face_map=fm)
+    out.update(ok=True, volume_after_mm3=volume(new), added_mm3=filled, face_map=fm)
     return out

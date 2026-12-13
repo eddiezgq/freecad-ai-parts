@@ -57,8 +57,8 @@ def test_contact_line_ends_are_exact():
 
 
 def test_boss_flush_top_needs_second_pass_and_outside_volume_matches_hand_calc(tmp_path):
-    """第一遍补块端面与凸台顶面齐平、补完还有接触；第二遍两端伸 0.5、往壁里伸 t。
-    伸出零件外形的只有凸台顶上那一片：厚 t = R/4 = 1.25（往壁里那部分在壁里）、宽 2w、高 0.5；底下那端伸进底板，不算"""
+    """第一遍补块端面与凸台顶面齐平、补完还有接触；第二遍两端伸 0.5（贴平面的不往壁里伸）。
+    伸出零件外形的只有凸台顶上那一片：厚 t = R/4 = 1.25、宽 2w、高 0.5；底下那端伸进底板，不算"""
     src = _boss_part(tmp_path / "b.step")
     c = H.contacts(H.load(src))
     assert c["tangents"] and all(t["line"][0][2] == pytest.approx(5.0, abs=1e-4) and t["line"][1][2] == pytest.approx(TOP, abs=1e-4)
@@ -68,7 +68,7 @@ def test_boss_flush_top_needs_second_pass_and_outside_volume_matches_hand_calc(t
     f = r["fills"][0]
     t = R / 4
     w = math.sqrt(2 * R * t) + t
-    assert f["end_ext_mm"] == pytest.approx(H.FILL_EXT) and f["into_wall_mm"] == pytest.approx(t)
+    assert f["end_ext_mm"] == pytest.approx(H.FILL_EXT) and f["into_wall_mm"] == 0.0
     assert r["outside_mm3"] == pytest.approx(t * 2 * w * H.FILL_EXT, rel=1e-6)
     assert _clean(tmp_path / "b_h.step")
 
@@ -137,3 +137,34 @@ def test_repair_notches_bad_corner_or_refuses_when_it_touches_used_face(tmp_path
     side = next(i for i, f in enumerate(H.faces(_bloated_box())) if H._box(f, 0).CornerMin().X() == pytest.approx(40))
     r2 = H.repair(src, tmp_path / "t_k.step", keep_faces=[side])
     assert not r2["ok"] and "碰到算例要用的面" in r2["why"] and not (tmp_path / "t_k.step").exists()
+
+
+def test_freeform_wall_off_by_gap_or_point_contact_is_not_tangent(tmp_path):
+    """反例：凸台离 B 样条壁 0.5 mm（轴到面距离 ≠ R）不算相切；凸台斜放（轴不与壁平行，只在一点碰）也不当沿母线相切补"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_NurbsConvert
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    floor = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), 40, 30, 5).Shape()
+    wall = BRepBuilderAPI_NurbsConvert(BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), 5, 30, 30).Shape(), True).Shape()
+    gap = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(10.5, 15, 0), gp_Dir(0, 0, 1)), R, TOP).Shape()
+    H.save(BRepAlgoAPI_Fuse(BRepAlgoAPI_Fuse(floor, wall).Shape(), gap).Shape(), tmp_path / "g.step")
+    assert H.contacts(H.load(tmp_path / "g.step"))["tangents"] == []
+    tilt = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(14, 15, 0), gp_Dir(-0.2, 0, 1)), R, TOP).Shape()
+    H.save(BRepAlgoAPI_Fuse(BRepAlgoAPI_Fuse(floor, wall).Shape(), tilt).Shape(), tmp_path / "t.step")
+    assert all(not t.get("freeform") for t in H.contacts(H.load(tmp_path / "t.step"))["tangents"])
+
+
+def test_fill_piercing_thin_wall_is_refused(tmp_path):
+    """立壁只有 1 mm 厚（比补块往壁里伸的 t = 1.25 薄）：补块会穿出壁外，不自动修"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_NurbsConvert
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    floor = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), 40, 30, 5).Shape()
+    wall = BRepBuilderAPI_NurbsConvert(BRepPrimAPI_MakeBox(gp_Pnt(4, 0, 0), 1, 30, 30).Shape(), True).Shape()
+    boss = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(10, 15, 0), gp_Dir(0, 0, 1)), R, TOP).Shape()
+    src = tmp_path / "w.step"
+    H.save(BRepAlgoAPI_Fuse(BRepAlgoAPI_Fuse(floor, wall).Shape(), boss).Shape(), src)
+    r = H.repair(src, tmp_path / "w_h.step")
+    assert not r["ok"] and "穿出了壁" in r["why"] and not (tmp_path / "w_h.step").exists()
