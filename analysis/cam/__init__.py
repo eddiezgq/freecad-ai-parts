@@ -2690,6 +2690,11 @@ def _program(setup, mach):
         if tris is not None and len(tris):            # 零件网格（程序坐标）：逐格比对过切、残留（M49 P1 包 K1，书 10 章②、14 章③）
             def tgt(X, Y, tris=tris):
                 return sim.mesh_height(tris, X[:, 0], Y[0, :])
+        eng = [op for op in ops if op.get("engrave")]
+        if tgt is not None and eng:                   # 刻字 / 刻线（ADR-0241）：刻进零件是有意的，比对目标按刻字刀扫过的地方降下去
+            tgt = _engrave_target(tgt, prog, eng, mach, setup, box, tools)
+            checks.append({"line": None, "level": "info",
+                           "text": f"刻字 / 刻线 {len(eng)} 道：刻进零件模型的部分按刻字处理，不算过切；其余工序照常比对"})
         with _PG.stage("切削仿真", 0.25, 0.6):
             s = sim.simulate_mill(parsed, {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})},
                                   tools, tgt, on_move=hook, machine=mach, tol=TARGET_TOL if tgt else 0.01)
@@ -2726,6 +2731,10 @@ def _program(setup, mach):
            "replay_in": {"kind": "mill", "stock": {"box": box, "top": top, "height": stock.get("height")},
                          "tools": {str(k): v for k, v in tools.items()}}}
     out["checks"] += fo_notes
+    eng_all = [op for op in ops if op.get("engrave") and not op.get("frame")]
+    if eng_all:                                       # 刻字 / 刻线（ADR-0241）：三维比对时零件模型先按这些刀路刻掉
+        out["engrave"] = [{"tool": op["tool"], "moves": [[m_["x"], m_["y"], m_["z"], m_["t"] == "feed"] for m_ in op["moves"]
+                                                         if m_.get("t") in ("rapid", "feed")]} for op in eng_all]
     if fo_info is not None:
         fo_info["time_after_s"] = round(tm["total_s"], 3)
         out["feed_opt"] = fo_info
@@ -2789,6 +2798,26 @@ def _shank_tools(tools, cfg):
             continue
         out[int(t)] = DX.Tool([(float(lf), float(L), rs, rs)])
     return out, miss
+
+
+def _engrave_target(tgt, prog, eng, mach, setup, box, tools):
+    """比对目标 = min(零件高度, 刻字刀扫过的最低面)（ADR-0241）：只走刻字工序、毛坯顶面取得很高地仿真一遍，
+    网格与正式仿真相同（同一毛坯框、同一组刀）"""
+    g = _sim_gcode({**prog, "ops": eng}, mach, setup)
+    pe = sim.parse(g, mach)
+    hi = 1.0e3
+    se = sim.simulate_mill(pe, {"box": box, "top": hi}, tools, None)
+    xs, ys, He = se["x"], se["y"], se["H"]
+
+    def tgt2(X, Y, tgt=tgt):
+        T = tgt(X, Y)
+        ix = np.clip(np.searchsorted(xs, X[:, 0] - 1e-9), 0, len(xs) - 1)
+        iy = np.clip(np.searchsorted(ys, Y[0, :] - 1e-9), 0, len(ys) - 1)
+        E = He[np.ix_(ix, iy)]
+        E = np.where(E < hi - 1e-6, E, np.inf)
+        with np.errstate(invalid="ignore"):
+            return np.where(np.isnan(T), T, np.minimum(T, E))
+    return tgt2
 
 
 def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
