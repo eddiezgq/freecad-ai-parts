@@ -347,3 +347,44 @@ def test_machine_motion_replay_turning_both_setups(gui):
         dock.close()
     finally:
         App.closeDocument(doc.Name)
+
+
+def test_replay_section_and_probe(gui):
+    """剖切与测量（ADR-0238）：拖到最后，Z 剖面、X 剖面在视图里画出边界线、写出面积与比零件留料 / 过切；
+    竖直量写出有料的高度段；入门例子按零件加工完，剖面里没有过切；拖回开头，剖面面积比最后大（还没切）"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_replay
+
+    doc = App.newDocument("camsection")
+    try:
+        _m, job = _mill_job(doc)
+        CO.calculate(job)
+        doc.recompute()
+        dock = cam_replay.open_for(job)
+        gui.processEvents()
+        dock.goto_frame(len(dock.rp.frames) - 1)
+        final = dock.rp.stock_after(len(dock.rp.frames))
+        mid = [float((a + b) / 2) for a, b in zip(final.lo, final.hi, strict=True)]
+        dock.sec_pos.setValue(mid[0])
+        dock.sec_axis.setCurrentIndex(1)                       # X 剖面
+        gui.processEvents()
+        info = dock.section_info("X", mid[0])
+        assert info["cmp"] is not None and info["sec"]["area_mm2"] > 0
+        assert info["cmp"]["gouge_max_mm"] < 0.05, info["text"]
+        assert dock._sec_lines.numVertices.getNum() == len(info["sec"]["edges"]) > 0
+        assert "剖面" in dock.sec_label.text() or "section" in dock.sec_label.text().lower()
+        end_area = info["sec"]["area_mm2"]
+        dock.px.setValue(mid[0])
+        dock.py.setValue(mid[1])
+        dock._show_probe()
+        assert "Z" in dock.sec_label.text()
+        dock.goto_frame(0, end=False)
+        gui.processEvents()
+        assert dock.section_info("X", mid[0])["sec"]["area_mm2"] >= end_area
+        dock.sec_axis.setCurrentIndex(0)
+        assert dock._sec_lines.numVertices.getNum() == 0
+        dock.close()
+    finally:
+        App.closeDocument(doc.Name)
