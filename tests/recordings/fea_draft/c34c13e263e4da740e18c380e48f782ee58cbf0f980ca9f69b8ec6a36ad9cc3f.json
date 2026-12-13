@@ -1,0 +1,91 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "c34c13e263e4da740e18c380e48f782ee58cbf0f980ca9f69b8ec6a36ad9cc3f",
+  "response": {
+    "id": "msg_011ChyqkbYT3bP2PsSPJy5HV",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "combinations": [
+        {
+          "factors": [
+            {
+              "case": "LC_dead",
+              "value": 1.35
+            },
+            {
+              "case": "LC_work",
+              "value": 1.5
+            }
+          ],
+          "id": "COMB1",
+          "name": "1.35自重+1.5工作",
+          "quote": "1.35 × 自重 + 1.5 × 工作"
+        }
+      ],
+      "items": [
+        {
+          "case": "LC_dead",
+          "part": 1,
+          "quote": "自重（重力竖直向下）",
+          "type": "gravity"
+        },
+        {
+          "case": "LC_work",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上的扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "quote": "按 1.35 × 自重 + 1.5 × 工作 组合校核",
+          "type": "static"
+        }
+      ],
+      "load_cases": [
+        {
+          "id": "LC_dead",
+          "kind": "dead",
+          "name": "自重",
+          "quote": "自重（重力竖直向下）"
+        },
+        {
+          "id": "LC_work",
+          "kind": "operating",
+          "name": "工作载荷",
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m"
+        }
+      ],
+      "name": "ARM-UPPER_static",
+      "questions": [
+        "重力“竖直向下”对应零件坐标系的哪个方向（-x、-y 还是 -z）？原话没有给出零件坐标轴与竖直方向的对应关系，所以重力方向暂未填写。",
+        "扭矩 46.4 N·m 绕 Ø107 座轴线（沿 y 方向）的转向（正/负，右手定则）是什么？",
+        "肩部 Ø138 减速器座固定：约束的是孔面 F6（圆柱面），是否还需要同时约束孔底台阶面 F12/F13？目前仅选了 F6。"
+      ]
+    }
+  }
+}
