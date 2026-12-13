@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "fa25f7f61b68f5c285c96328177d1c019c717ffd77e73ec4d9abe3a90ae72708",
+  "response": {
+    "id": "msg_011Chyqk8RnmDHfMNUtFqCy1",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "ARM-UPPER j3 peak torque",
+      "questions": [
+        "扭矩的转向（绕轴正向还是反向）原话未说明，需要确认；程序按所选特征 F4 的轴线施加。",
+        "肩部固定是约束 Ø138 座孔的圆柱面（F6），还是同时约束其孔底台阶面（F12）？目前只选了 F6。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "7603567cee54daa47a743267b1655ddaaab7df262656b53f9a05310ba12f2a3e",
+  "response": {
+    "id": "msg_011Chyqtto13Zm43TjFi8bV8",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 50 mm",
+              "unit": "mm",
+              "value": 50
+            },
+            "section_quote": "实心圆截面，直径 50 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "-z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS simply supported beam",
+      "questions": []
+    }
+  }
+}

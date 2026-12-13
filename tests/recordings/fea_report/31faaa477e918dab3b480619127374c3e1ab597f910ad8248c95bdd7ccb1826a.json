@@ -3,7 +3,7 @@
   "prompt_version": "fea-explain/2",
   "request_key": "31faaa477e918dab3b480619127374c3e1ab597f910ad8248c95bdd7ccb1826a",
   "response": {
-    "id": "msg_011ChtKkzy6UXF5m8CQqEvMy",
+    "id": "msg_011Chyr3xqqSNrqLvxULjdyA",
     "model": "claude-sonnet-5-5",
     "provider": "claude",
     "simulated": false,
@@ -34,40 +34,26 @@
         },
         {
           "keys": [
-            "m1.f3_hz"
-          ],
-          "rel": "greater",
-          "than": "m1.f2_hz"
-        },
-        {
-          "keys": [
             "m1.f4_hz"
           ],
           "rel": "greater",
           "than": "m1.f3_hz"
-        },
-        {
-          "keys": [
-            "s1.vm_max_mpa"
-          ],
-          "rel": "less",
-          "than": "s1.strength_mpa"
         }
       ],
       "paragraphs": [
-        "Overall credibility for step s1 (static) is unknown, so the results below are for engineer review only. The reaction balance check passed: the applied load is balanced by the support reactions.",
-        "The mesh quality check is unknown. Second-order elements on curved surfaces became too distorted after being upgraded, so straight-edge second-order elements were used instead and the curved surfaces are approximated by chords. Stresses near curved surfaces may therefore deviate noticeably.",
-        "The maximum von Mises stress, excluding the constrained faces, is {{s1.vm_max_mpa}} and the maximum displacement is {{s1.u_max_mm}}. The material yield strength is {{s1.strength_mpa}}. The mesh-convergence checks on maximum stress and on maximum displacement both passed. Maximum stress across the mesh levels is {{s1.conv2.level0}}, {{s1.conv2.level1}} and {{s1.conv2.level2}}, and maximum displacement is {{s1.conv3.level0}}, {{s1.conv3.level1}} and {{s1.conv3.level2}}. Because the mesh quality check is unknown, these results are not presented as reliable.",
+        "Static step s1: the maximum von Mises stress, taken away from the constrained faces, is {{s1.vm_max_mpa}}, and the maximum displacement is {{s1.u_max_mm}}. The material yield strength used for reference is {{s1.strength_mpa}}. The reaction-balance check passed: the applied load and the support reactions cancel.",
+        "The overall credibility conclusion for s1 is unknown, because the mesh-quality check is unknown. On the curved surfaces, the second-order elements became too distorted after being upgraded, so straight-edge second-order elements were used and the curved surfaces are approximated by chords. Stress near the curved surfaces may therefore deviate noticeably. This report does not state that the results are reliable.",
+        "The mesh-convergence checks for maximum stress and for maximum displacement both passed. Maximum stress across the mesh levels is {{s1.conv2.level0}}, {{s1.conv2.level1}} and {{s1.conv2.level2}}. Maximum displacement across the mesh levels is {{s1.conv3.level0}}, {{s1.conv3.level1}} and {{s1.conv3.level2}}. These checks do not remove the open mesh-quality question near the curved surfaces.",
         "No safety factor is given. The reason: the credibility checks did not pass (conclusion: unknown), so no safety factor is given.",
-        "In the modal step m1, the lowest natural frequency is {{m1.f1_hz}} ({{m1.f1_rpm}}), followed by {{m1.f2_hz}} ({{m1.f2_rpm}}), {{m1.f3_hz}} ({{m1.f3_rpm}}) and {{m1.f4_hz}} ({{m1.f4_rpm}}). The model counts only the mass and stiffness of the part itself, and the supports are ideal constraints. Real bearing stiffness would lower the frequencies.",
-        "Stated limitations: linear elastic, small deformation; no contact; no residual stress or surface hardening. Stresses near constrained and loaded faces come from idealised boundary conditions and were excluded from the maximum stress. Stress at sharp corners grows with mesh refinement (a theoretical singularity), so it should not be used directly as a design basis."
+        "Modal step m1: the natural frequencies of the modes are {{m1.f1_hz}}, {{m1.f2_hz}}, {{m1.f3_hz}} and {{m1.f4_hz}}, which correspond to rotational speeds of {{m1.f1_rpm}}, {{m1.f2_rpm}}, {{m1.f3_rpm}} and {{m1.f4_rpm}} respectively. Supports are modelled as ideal constraints, so real bearing stiffness would lower the frequencies. Only the mass and stiffness of the part itself are included; attached masses are not.",
+        "Limitations: the analysis is linear elastic with small deformation, with no contact, residual stress or surface hardening. Stresses near the constrained and loaded faces come from idealized boundary conditions and were excluded when evaluating the maximum stress. Stress at sharp corners grows with mesh refinement (a theoretical singularity), so it should not be used directly as a design basis."
       ],
       "suggestions": [
-        "Refine the mesh on the curved surfaces so that several element layers span the curved features, then rerun the mesh quality check.",
-        "Have an engineer check whether the maximum stress location lies near a curved surface or a sharp corner, since the stress there may be unreliable.",
-        "Review sharp corners in the model and consider adding the actual fillet radii, or evaluate those locations with a hot-spot or submodel approach.",
-        "Provide the mass of any attached components and the real bearing stiffness so the natural frequencies can be recomputed.",
-        "Have an engineer compare the natural frequencies and their equivalent speeds with the actual operating speed range and excitation sources, since this report does not assess resonance."
+        "Refine the mesh on the curved surfaces, with several element layers across the curvature, so that the second-order elements can be upgraded without excessive distortion, then rerun and recheck mesh quality.",
+        "Have an engineer review the stress near the curved surfaces and sharp corners, and check whether the location of the maximum stress lies in a singular region.",
+        "Provide measured or supplier bearing stiffness and the attached masses, and rerun the modal step to get frequencies closer to the real assembly.",
+        "Have an engineer compare the natural frequencies with the actual excitation frequencies and operating speed range of the application, since no excitation data is given here.",
+        "Rerun the static step after the mesh fix and re-evaluate the credibility checks before considering a safety factor."
       ]
     }
   }
