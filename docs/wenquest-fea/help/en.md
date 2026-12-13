@@ -74,6 +74,13 @@ To change the analysis type or use any of the following without AI, click **Anal
 - **Steps**: static (optionally large deformation, or for one combination), modal, buckling, harmonic, transient. Write parameters as "name=value" separated by semicolons, e.g. for harmonic "Min frequency Hz=10; Max frequency Hz=2000; Damping ratio=0.02". Damping ratio, frequency range and times have no defaults; you fill them in.
 - The panel says what is wrong (for example, an elastoplastic material cannot be used for a harmonic step) and leaves the analysis unchanged.
 
+**Material library** (28 materials; the list is grouped: steel, stainless steel, cast iron, aluminum, titanium, plastics):
+
+- Each material says whether its strength is a **guaranteed value** (the minimum a national standard specifies, e.g. GB/T 699, GB/T 9439) or a **typical value** (the average from a vendor datasheet or handbook; real parts may be lower). The trust notes in the result and report list the basis and sources of the materials used.
+- Where a standard only gives a range (gray-iron modulus 103–118 GPa, for example), the lower bound is used: deflections come out larger, which is conservative.
+- **Plastics**: values are vendor-datasheet typical values for test bars at 23 °C. Datasheets do not give Poisson's ratio, so it is taken from DuPont's design guide bands (lower modulus, larger ratio). Plastics creep and lose strength with temperature and moisture; the calculation is linear-elastic at room temperature, so parts under long-term load or heat need a separate check — the result says so. Nylon comes dry and conditioned (moisture-saturated, much lower modulus and strength); pick the one that matches the part's environment. Glass-filled nylon is treated as brittle (safety factor on breaking strength), and its modulus and strength are flow-direction values.
+- If a material lacks a value (ABS has no thermal expansion coefficient, for example), any analysis that needs it is **unknown**; nothing is estimated.
+
 When you add several filters to an FEM result pipeline — a probe (value at a point), a line (curve along a line), a clip — first set the pipeline's "Mode" property to "Parallel": in the default "Serial" mode each filter takes the previous filter's output, so a line added after a probe shows only zeros.
 
 Harmonic and transient results are curves and do not go into FEM post-processing: after solving, click **Result curves** to see displacement amplitude and stress amplitude against frequency (peaks marked), or displacement against time for transient probes. The chart is also saved in the result folder.
