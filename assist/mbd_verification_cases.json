@@ -699,11 +699,11 @@
   },
   {
    "id": "MB-68",
-   "test": "tests/test_mbd_hht_spin_warning_0233.py::test_dop853_is_accurate_on_unequal_inertia_spin",
+   "test": "tests/test_mbd_hht_genalpha_0238.py::test_hht_default_alpha_accurate_on_unequal_inertia_spin",
    "category": "implicit",
    "title": {
-    "zh": "主惯量不等的转子恒力矩加速（DOP853；HHT α < 0 的已知误差，ADR-0233）",
-    "en": "Unequal-inertia rotor under constant torque (DOP853; known HHT alpha < 0 error, ADR-0233)"
+    "zh": "主惯量不等的转子恒力矩加速（HHT 缺省 α 与 DOP853，ADR-0238）",
+    "en": "Unequal-inertia rotor under constant torque (HHT default alpha and DOP853, ADR-0238)"
    },
    "source": "ω = T·t / I_xx / omega = T t / Ixx"
   }
