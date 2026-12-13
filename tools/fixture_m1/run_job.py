@@ -261,13 +261,19 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
     h = d.get("heal") or {}
     if h.get("defeature_failed"):
         fs.append([WARN, f"去小圆角（半径不超过 {h.get('defeature_radius_mm') or 0:g} mm）没做成，按没去圆角的模型算（ADR-0218 S10）"])
-    if h.get("fills") or h.get("defeatured"):
+    if h.get("fills") or h.get("defeatured") or h.get("notches"):
         v0, v1 = h["volume_before_mm3"], h["volume_after_mm3"]
         frac = abs(v1 - v0) / v0
-        fs.append([WARN if frac > 1e-4 else PASS,
-                   (f"有限元前修了零件模型（ADR-0218 S10）：相切零壁厚补料 {len(h.get('fills', []))} 处、共 {h.get('added_mm3') or 0:.1f} mm³；"
-                   f"去掉半径不超过 {h.get('defeature_radius_mm') or 0:g} mm 的小圆角 {len(h.get('defeatured', []))} 处；"
-                   f"体积 {v0:.0f} → {v1:.0f} mm³（变化 {100 * frac:.2f}%）")])
+        txt = f"有限元前修了零件模型（ADR-0218 S10）：相切零壁厚补料 {len(h.get('fills', []))} 处、共 {h.get('added_mm3') or 0:.1f} mm³"
+        if h.get("outside_mm3"):
+            txt += f"（补块两端伸出接触线 0.5 mm，其中落在零件外形外的 {h['outside_mm3']:.1f} mm³，ADR-0218 S13）"
+        if h.get("defeature_radius_mm"):
+            txt += f"；去掉半径不超过 {h['defeature_radius_mm']:g} mm 的小圆角 {len(h.get('defeatured', []))} 处"
+        if h.get("notches"):
+            txt += (f"；坏角（顶点公差超过 0.5 mm，圆角没做全）{len(h['bad_vertices'])} 个，连同周围挖掉 {len(h['notches'])} 块、"
+                    f"共 {h.get('notch_removed_mm3') or 0:.1f} mm³（少了材料、变形算大，偏保守；原模型坏角处面没封闭，"
+                    f"OpenCascade 算的原体积不准，体积变化按补、挖的量看，ADR-0218 S13）")
+        fs.append([WARN if frac > 1e-4 else PASS, txt + f"；体积 {v0:.0f} → {v1:.0f} mm³（变化 {100 * frac:.2f}%）"])
     it["findings"] = fs
     it["status"] = worst_status([x[0] for x in fs])
     r["verdict"] = worst_status([x["status"] for x in r["items"].values()])

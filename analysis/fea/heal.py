@@ -4,6 +4,7 @@
 不是两面的公共边）。OpenCascade 的严格检查（BRepCheck）照样通过，网格器（gmsh、Netgen）却在接触线上分不清两侧。
 
 - `contacts(shape)`：每条边取中点、每个顶点，各与不含它的面算距离，小于 tol 的就是接触；零长度边单列。
+- `bad_vertices(shape)`：公差大于 BAD_TOL 的顶点（坏角）；`repair` 把它们连同周围挖掉一小块（偏保守：少了材料，变形算大）。
 - `repair(step_in, step_out, ...)`：接触全是“圆柱与平面沿直母线相切”时补料修掉（从平面朝圆柱轴补一块长方体，
   厚 t = R/4，宽 2w，w = √(2Rt) + t，补块边与圆柱面约 30° 相交、不留薄片）；有不认得的接触就不修、照实返回。
   可选去小圆角（半径不超过上限、转角不超过 100° 的圆柱面、圆环面，和球面；孔不去；算例要用的面保留），只为划网格。原始面号按几何对到新面号。
@@ -19,6 +20,11 @@ from pathlib import Path
 TOL = 1e-4                 # 接触判定（mm）
 SAME = 1e-6                # 对面号时“点在面上”（mm）
 FILLET_SPAN = math.radians(100)   # 去小特征时算圆角的最大转角（标准圆角 90°）
+FILL_EXT = 0.5                    # 第二遍（或贴在曲面上）的补块两端各伸出（mm）
+FILL_T_MAX = 2.0                  # 补块最厚（mm）：大半径相切时 R/4 太厚（ADR-0218 S13）
+SMALL_EDGE = 1e-4                 # 零长度边：短于它的边用 ShapeFix_Wireframe 去掉（ADR-0218 S13）
+BAD_TOL = 0.5                     # 顶点公差超过它（mm）：几条边在这点差这么远、靠公差“接上”（圆角没做全），网格器在那里划不出（S13）
+NOTCH_MARGIN = 1.0                # 挖掉坏角的方块在公差球外再放出（mm）
 
 
 def _occ():
@@ -170,6 +176,29 @@ def _edge_list(f) -> list:
     return out
 
 
+def _ends(test, on: list, v0: float, v1: float) -> tuple[float, float]:
+    """沿母线取样得到的接触段两端（取样点）往外二分到 1e-4 mm：取样只有 21 个点，端点差一个步长，补块会短一截、留下一段接触"""
+    step = (v1 - v0) / 20
+    a, b = min(on), max(on)
+    lo, hi = max(v0, a - step), a                       # lo 不在接触上（或已到面的边界）
+    if lo < a and not test(lo):
+        for _ in range(40):
+            if hi - lo < 1e-4:
+                break
+            m = (lo + hi) / 2
+            lo, hi = (lo, m) if test(m) else (m, hi)
+        a = hi
+    lo, hi = b, min(v1, b + step)
+    if hi > b and not test(hi):
+        for _ in range(40):
+            if hi - lo < 1e-4:
+                break
+            m = (lo + hi) / 2
+            lo, hi = (m, hi) if test(m) else (lo, m)
+        b = lo
+    return a, b
+
+
 def tangent_lines(shape, tol: float = TOL) -> list[dict]:
     """圆柱面与平面相切、又不是两面的公共边的地方（相切零壁厚）：圆柱轴与平面平行、轴到平面的距离等于半径，
     切线上有一段既在圆柱面上、又在平面上，而且那段不在两面的公共边上（圆角与平面正常相接时切线就是公共边，不算）。
@@ -206,23 +235,77 @@ def tangent_lines(shape, tol: float = TOL) -> list[dict]:
             sg = 1.0 if h > 0 else -1.0                                                    # 平面朝轴的一侧
             foot = (o.X() - h * n.X(), o.Y() - h * n.Y(), o.Z() - h * n.Z())               # 轴在平面上的投影：切线过它
             shared = [e for e in _edge_list(fs[ci]) if e.__hash__() in edges[pi]]
-            on = []
-            for k in range(21):                    # 沿切线取点：两面都含、又不在两面公共边上的点（公共边上是圆角正常相接）
-                v = v0 + (v1 - v0) * k / 20
+            def test(v, ci=ci, pi=pi, foot=foot, d=d, shared=shared):
                 pt = gp_Pnt(foot[0] + v * d.X(), foot[1] + v * d.Y(), foot[2] + v * d.Z())
                 if boxes[ci].IsOut(pt) or boxes[pi].IsOut(pt):
-                    continue
+                    return False
                 vx = BRepBuilderAPI_MakeVertex(pt).Vertex()
-                if _dist(vx, fs[ci]) < tol and _dist(vx, fs[pi]) < tol and all(_dist(vx, e) >= tol for e in shared):
-                    on.append(v)
+                return _dist(vx, fs[ci]) < tol and _dist(vx, fs[pi]) < tol and all(_dist(vx, e) >= tol for e in shared)
+            # 沿切线取点：两面都含、又不在两面公共边上的点（公共边上是圆角正常相接）
+            on = [v for v in (v0 + (v1 - v0) * k / 20 for k in range(21)) if test(v)]
             if len(on) < 2:
                 continue
-            a_, b_ = min(on), max(on)
+            a_, b_ = _ends(test, on, v0, v1)
             p0 = [foot[k] + a_ * (d.X(), d.Y(), d.Z())[k] for k in range(3)]
             p1 = [foot[k] + b_ * (d.X(), d.Y(), d.Z())[k] for k in range(3)]
             out.append({"cyl": ci, "plane": pi, "line": ([round(x, 6) for x in p0], [round(x, 6) for x in p1]),
                         "radius_mm": R, "normal": [sg * n.X(), sg * n.Y(), sg * n.Z()], "length_mm": abs(b_ - a_)})
+    out += _tangent_freeform(fs, cyls, boxes, edges, tol, {(t["cyl"], t["plane"]) for t in out})
     del BRep_Tool
+    return out
+
+
+def _tangent_freeform(fs, cyls, boxes, edges, tol, done) -> list[dict]:
+    """圆柱面贴在一般曲面（铸件拔模壁常是 B 样条）上：圆柱轴线段到那个面的距离等于半径，接触点处取面朝轴的方向当法向，
+    沿轴取点核对“既在圆柱面上、又在那个面上、又不在公共边上”的一段（ADR-0218 S13）"""
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeVertex
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
+    from OCP.gp import gp_Pnt
+    from OCP.TopoDS import TopoDS
+    out = []
+    kinds = [BRepAdaptor_Surface(TopoDS.Face_s(f)).GetType() for f in fs]
+    for ci, cy, (_u0, _u1, v0, v1) in cyls:
+        ax, R = cy.Axis(), cy.Radius()
+        d, o = ax.Direction(), ax.Location()
+        dv = (d.X(), d.Y(), d.Z())
+        A = gp_Pnt(o.X() + v0 * dv[0], o.Y() + v0 * dv[1], o.Z() + v0 * dv[2])
+        B = gp_Pnt(o.X() + v1 * dv[0], o.Y() + v1 * dv[1], o.Z() + v1 * dv[2])
+        if A.Distance(B) < 1e-6:
+            continue
+        seg = BRepBuilderAPI_MakeEdge(A, B).Edge()
+        sb = _box(seg, R + tol)
+        for fi, f in enumerate(fs):
+            if fi == ci or kinds[fi] in (GeomAbs_Plane, GeomAbs_Cylinder) or (ci, fi) in done or sb.IsOut(boxes[fi]):
+                continue
+            ex = BRepExtrema_DistShapeShape(seg, f)
+            ex.Perform()
+            if not ex.IsDone() or abs(ex.Value() - R) > tol:
+                continue
+            pa, pf = ex.PointOnShape1(1), ex.PointOnShape2(1)
+            nn = [pa.X() - pf.X(), pa.Y() - pf.Y(), pa.Z() - pf.Z()]
+            L = math.sqrt(sum(x * x for x in nn))
+            if L < 1e-9:
+                continue
+            nn = [x / L for x in nn]                                   # 面朝圆柱轴
+            if abs(sum(nn[k] * dv[k] for k in range(3))) > 1e-6:      # 只认与轴垂直的接触（沿母线贴着）
+                continue
+            shared = [e for e in _edge_list(fs[ci]) if e.__hash__() in edges[fi]]
+            def test(v, ci=ci, fi=fi, f=f, nn=nn, shared=shared, o=o, dv=dv, R=R):
+                pt = gp_Pnt(o.X() + v * dv[0] - R * nn[0], o.Y() + v * dv[1] - R * nn[1], o.Z() + v * dv[2] - R * nn[2])
+                if boxes[ci].IsOut(pt) or boxes[fi].IsOut(pt):
+                    return False
+                vx = BRepBuilderAPI_MakeVertex(pt).Vertex()
+                return _dist(vx, fs[ci]) < tol and _dist(vx, f) < tol and all(_dist(vx, e) >= tol for e in shared)
+            on = [v for v in (v0 + (v1 - v0) * k / 20 for k in range(21)) if test(v)]
+            if len(on) < 2:
+                continue
+            a_, b_ = _ends(test, on, v0, v1)
+            p0 = [o.X() + a_ * dv[0] - R * nn[0], o.Y() + a_ * dv[1] - R * nn[1], o.Z() + a_ * dv[2] - R * nn[2]]
+            p1 = [o.X() + b_ * dv[0] - R * nn[0], o.Y() + b_ * dv[1] - R * nn[1], o.Z() + b_ * dv[2] - R * nn[2]]
+            out.append({"cyl": ci, "plane": fi, "line": ([round(x, 6) for x in p0], [round(x, 6) for x in p1]),
+                        "radius_mm": R, "normal": nn, "length_mm": abs(b_ - a_), "freeform": True})
     return out
 
 
@@ -235,12 +318,120 @@ def _fill_box(t: dict):
     L = math.sqrt(sum(x * x for x in u))
     u = [x / L for x in u]
     lat = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]]
-    th = R / 4
+    th = min(R / 4, FILL_T_MAX)
     w = math.sqrt(2 * R * th) + th
-    corner = gp_Pnt(*(p0[k] - w * lat[k] for k in range(3)))
-    t.update({"thickness_mm": th, "half_width_mm": w})
+    ff = bool(t.get("freeform") or t.get("wrap"))
+    pen = th if ff else 0.0                          # 贴在曲面（拔模壁）上：补块往壁里伸进一个厚度，壁略弯也不留缝
+    ext = FILL_EXT if ff else 0.0                    # 两端各伸出一点：端面与凸台顶面、底面共面时布尔结果无效或留接触（上件四角凸台）
+    corner = gp_Pnt(*(p0[k] - w * lat[k] - pen * n[k] - ext * u[k] for k in range(3)))
+    t.update({"thickness_mm": th, "half_width_mm": w, "into_wall_mm": pen, "end_ext_mm": ext})
     # gp_Ax2(原点, Z = 接触线方向, X = 平面朝轴的法向)：长方体 dx 沿法向（厚）、dy 沿 Z×X（宽）、dz 沿接触线（长）
-    return BRepPrimAPI_MakeBox(gp_Ax2(corner, gp_Dir(*u), gp_Dir(*n)), th, 2 * w, L).Shape()
+    return BRepPrimAPI_MakeBox(gp_Ax2(corner, gp_Dir(*u), gp_Dir(*n)), th + pen, 2 * w, L + 2 * ext).Shape()
+
+
+def _end_slabs(t: dict) -> list:
+    """补块伸出接触线两端的部分（各长 end_ext_mm）"""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    ext = t.get("end_ext_mm", 0.0)
+    if not ext:
+        return []
+    p0, p1 = t["line"]
+    n, th, w, pen = t["normal"], t["thickness_mm"], t["half_width_mm"], t["into_wall_mm"]
+    u = [p1[k] - p0[k] for k in range(3)]
+    L = math.sqrt(sum(x * x for x in u))
+    u = [x / L for x in u]
+    lat = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]]
+    out = []
+    for s0 in (-ext, L):
+        c = gp_Pnt(*(p0[k] - w * lat[k] - pen * n[k] + s0 * u[k] for k in range(3)))
+        out.append(BRepPrimAPI_MakeBox(gp_Ax2(c, gp_Dir(*u), gp_Dir(*n)), th + pen, 2 * w, ext).Shape())
+    return out
+
+
+def _outside(t: dict, old) -> list:
+    """伸出部分里落在原零件外面（空气里）的块：补料真正“长出”零件外形的地方"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.TopAbs import TopAbs_SOLID
+    out = []
+    for sl in _end_slabs(t):
+        c = BRepAlgoAPI_Cut(sl, old)
+        if c.IsDone():
+            out += [x for x in _items(c.Shape(), TopAbs_SOLID) if volume(x) > 1e-6]
+    return out
+
+
+def bad_vertices(shape, thr: float = BAD_TOL) -> list[dict]:
+    """公差大于 thr 的顶点：[{point, tol_mm}]。BRepCheck 照样通过（顶点公差把差着的边“包”在一起），网格器在那里一维网格就自相交"""
+    from OCP.BRep import BRep_Tool
+    from OCP.TopAbs import TopAbs_VERTEX
+    from OCP.TopoDS import TopoDS
+    out = []
+    for v in _items(shape, TopAbs_VERTEX):
+        t = BRep_Tool.Tolerance_s(TopoDS.Vertex_s(v))
+        if t > thr:
+            out.append({"point": _xyz(BRep_Tool.Pnt_s(TopoDS.Vertex_s(v))), "tol_mm": t})
+    return out
+
+
+def _notch_boxes(bad: list[dict], margin: float = NOTCH_MARGIN) -> list[tuple[list, list]]:
+    """每个坏顶点取边长 2(公差 + margin) 的方块，相交的并成一块（包围盒），直到不再相交"""
+    boxes = [([b["point"][k] - b["tol_mm"] - margin for k in range(3)], [b["point"][k] + b["tol_mm"] + margin for k in range(3)])
+             for b in bad]
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                (a0, a1), (b0, b1) = boxes[i], boxes[j]
+                if all(a0[k] <= b1[k] and b0[k] <= a1[k] for k in range(3)):
+                    boxes[i] = ([min(a0[k], b0[k]) for k in range(3)], [max(a1[k], b1[k]) for k in range(3)])
+                    del boxes[j]
+                    merged = True
+                    break
+            if merged:
+                break
+    return boxes
+
+
+def _notch(shape, boxes):
+    """把方块从零件里挖掉；返回 (新实体或 None, 挖掉的体积 = 各方块与零件的交的体积)"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Pnt
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopTools import TopTools_ListOfShape
+    tools = [BRepPrimAPI_MakeBox(gp_Pnt(*lo), gp_Pnt(*hi)).Shape() for lo, hi in boxes]
+    a, b = TopTools_ListOfShape(), TopTools_ListOfShape()
+    a.Append(shape)
+    for t in tools:
+        b.Append(t)
+    c = BRepAlgoAPI_Cut()
+    c.SetArguments(a)
+    c.SetTools(b)
+    c.Build()
+    if not c.IsDone():
+        return None, None
+    sol = _items(c.Shape(), TopAbs_SOLID)
+    if len(sol) != 1 or not _valid(sol[0]):
+        return None, None
+    removed = 0.0
+    for t in tools:
+        m = BRepAlgoAPI_Common(shape, t)
+        if m.IsDone():
+            removed += volume(m.Shape())
+    return sol[0], removed
+
+
+def _drop_small_edges(shape):
+    from OCP.ShapeFix import ShapeFix_Wireframe
+    from OCP.TopAbs import TopAbs_SOLID
+    w = ShapeFix_Wireframe(shape)
+    w.SetPrecision(SMALL_EDGE)
+    w.ModeDropSmallEdges = True
+    w.FixSmallEdges()
+    sol = _items(w.Shape(), TopAbs_SOLID)
+    return sol[0] if len(sol) == 1 and _valid(sol[0]) else None
 
 
 def _solids(shape) -> int:
@@ -363,7 +554,21 @@ def repair(step_in: str | Path, step_out: str | Path, *, defeature_radius_mm: fl
     con = contacts(old)
     v0 = volume(old)
     out = {"contacts": con, "volume_before_mm3": v0, "fills": [], "defeatured": []}
-    lines, odd = list(con["tangents"]), []
+    base = old
+    if con["zero_length_edges"]:
+        # 零长度边（两个曲面在一点上收成尖）：ShapeFix_Wireframe 去掉短边；体积变化不到 10⁻⁵、实体有效、再查不到才用（ADR-0218 S13）
+        fixed = _drop_small_edges(old)
+        if fixed is not None and abs(volume(fixed) - v0) <= 1e-5 * v0:
+            c2 = contacts(fixed)
+            if not c2["zero_length_edges"]:
+                base, con = fixed, c2
+                out["small_edges_dropped"] = len(out["contacts"]["zero_length_edges"])
+    lines, odd = [], []
+    def key(t):
+        return (tuple(sorted(tuple(round(x, 3) for x in q) for q in t["line"])), tuple(round(x, 3) for x in t["normal"]))
+    for t in con["tangents"]:                        # 同一条切线（凸台分成两半个圆柱面时各报一次）只补一块
+        if all(key(t) != key(u_) for u_ in lines):
+            lines.append(t)
     def on_line(p):
         for t in lines:
             a, b = t["line"]
@@ -377,20 +582,63 @@ def repair(step_in: str | Path, step_out: str | Path, *, defeature_radius_mm: fl
     odd += [v for v in con["vertices"] if not on_line(v["point"])]
     odd += con["zero_length_edges"]
     if odd:
-        out.update(ok=False, why=f"有 {len(odd)} 处接触不是“圆柱与平面沿直母线相切”，不自动修（要在模型里修）", unrecognized=odd)
+        out.update(ok=False, why=f"有 {len(odd)} 处接触不是“圆柱沿母线贴在平面或壁面上”，不自动修（要在模型里修）", unrecognized=odd)
         return out
-    shape = old
+    shape = base
     if lines:
-        tools = [_fill_box(t) for t in lines]
-        shape, left = _fuse_all(old, tools)
-        if shape is None:
-            out.update(ok=False, why=f"补料的布尔运算有 {len(left)} 块做不成", fills=lines)
+        # 第一遍：补块只填接触线那一段；补不上或补完还有接触（补块端面与凸台顶面、底面齐平），第二遍所有补块两端各伸 FILL_EXT、
+        # 往壁里伸一个厚度（ADR-0218 S13）。伸到零件外面的部分记体积，不许碰算例要用的面
+        for wrap in (False, True):
+            for t in lines:
+                t["wrap"] = wrap
+            tools = [_fill_box(t) for t in lines]
+            shape, left = _fuse_all(base, tools)
+            if shape is None:
+                out.update(ok=False, why=f"补料的布尔运算有 {len(left)} 块做不成", fills=lines)
+                continue
+            again = contacts(shape)
+            if again["edges"] or again["vertices"] or again["zero_length_edges"] or again["tangents"]:
+                out.update(ok=False, why="补料后仍有接触", after=again, fills=lines)
+                continue
+            out.pop("why", None)
+            out.pop("after", None)
+            break
+        if out.get("why"):
             return out
-        out["fills"] = lines
-        again = contacts(shape)
-        if again["edges"] or again["vertices"] or again["zero_length_edges"] or again["tangents"]:
-            out.update(ok=False, why="补料后仍有接触", after=again)
+        out["fills"], out["fill_pass"] = lines, 2 if lines[0]["wrap"] else 1
+        kf = [faces(old)[i] for i in keep_faces]
+        for t in lines:
+            parts = _outside(t, old)
+            t["outside_mm3"] = sum(volume(x) for x in parts)
+            if any(_dist(x, f) < 10 * TOL for x in parts for f in kf):
+                out.update(ok=False, why=f"补块（圆柱面 {t['cyl']} 贴面 {t['plane']}）伸出零件外形、碰到算例要用的面，不自动修")
+                return out
+        out["outside_mm3"] = sum(t["outside_mm3"] for t in lines)
+    filled = volume(shape)                                    # 补料后、挖坏角前：补进的体积按这个算
+    bad = bad_vertices(shape)
+    if bad:
+        # 坏角（顶点公差大于 BAD_TOL，圆角没做全）：连同周围挖掉一小块。少了材料，刚度略小、变形算大，偏保守；
+        # 方块碰到算例要用的面就不修（ADR-0218 S13）
+        boxes = _notch_boxes(bad)
+        out["bad_vertices"], out["notches"] = bad, [{"min_mm": lo, "max_mm": hi} for lo, hi in boxes]
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+        from OCP.gp import gp_Pnt
+        kf = [faces(old)[i] for i in keep_faces]
+        for lo, hi in boxes:
+            bx = BRepPrimAPI_MakeBox(gp_Pnt(*lo), gp_Pnt(*hi)).Shape()
+            if any(_dist(bx, f) < 10 * TOL for f in kf):
+                out.update(ok=False, why=f"坏角（顶点公差超过 {BAD_TOL} mm）挖掉的方块碰到算例要用的面，不自动修（要在模型里修）")
+                return out
+        cut, removed = _notch(shape, boxes)
+        if cut is None:
+            out.update(ok=False, why=f"坏角（顶点公差超过 {BAD_TOL} mm）挖不掉（布尔运算不成），要在模型里修")
             return out
+        left = bad_vertices(cut)
+        again = contacts(cut)
+        if left or again["edges"] or again["vertices"] or again["zero_length_edges"] or again["tangents"]:
+            out.update(ok=False, why="挖掉坏角后仍有坏角或接触", after=again, bad_left=left)
+            return out
+        shape, out["notch_removed_mm3"] = cut, removed
     mid = shape
     if defeature_radius_mm:
         from OCP.BRepAlgoAPI import BRepAlgoAPI_Defeaturing
@@ -420,5 +668,5 @@ def repair(step_in: str | Path, step_out: str | Path, *, defeature_radius_mm: fl
         out.update(ok=False, why=f"算例要用的面修完对不上：{lost}")
         return out
     out["defeatured"] = sorted(i for i, js in fm.items() if not js)          # 实际去掉的原始面
-    out.update(ok=True, volume_after_mm3=volume(new), added_mm3=volume(mid) - v0, face_map=fm)
+    out.update(ok=True, volume_after_mm3=volume(new), added_mm3=filled - v0, face_map=fm)
     return out
