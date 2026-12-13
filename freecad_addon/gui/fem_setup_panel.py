@@ -65,12 +65,16 @@ class SetupPanel:
             it = QtWidgets.QTableWidgetItem(p["label"])
             it.setData(256, p["name"])
             self.parts.setItem(r, 0, it)
-            self.parts.setCellWidget(r, 1, _combo([("", T("（选材料）")), *self.mats], p.get("material") or ""))
+            mc = _combo([("", T("（选材料）")), *self.mats], p.get("material") or "")
+            mc.setToolTip(mc.currentText())
+            mc.currentTextChanged.connect(mc.setToolTip)      # 列窄时看不全，悬停看全名（细则-F6a 验收截图）
+            self.parts.setCellWidget(r, 1, mc)
             self.parts.setCellWidget(r, 2, _combo([(k, T(v)) for k, v in S.PLASTIC_NAMES.items()], p.get("plasticity")))
             c = p.get("curve") or {}
             self.parts.setItem(r, 3, QtWidgets.QTableWidgetItem(", ".join(f"{x['true_stress_mpa']:g}:{x['plastic_strain']:g}"
                                                                         for x in c.get("points") or [])))
             self.parts.setItem(r, 4, QtWidgets.QTableWidgetItem(c.get("source") or ""))
+        self.parts.setColumnWidth(1, 260)                     # 材料名带类别前缀，默认列宽只露出“工程塑料”（细则-F6a 验收截图）
         lay.addWidget(self.parts)
 
         lay.addWidget(_label("工况（没有就留空）：每个载荷指定属于哪个工况"))

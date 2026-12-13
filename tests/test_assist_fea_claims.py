@@ -132,6 +132,9 @@ def test_verdicts_and_binding():
     assert kinds("若反力平衡核查没通过，就要检查约束。") == []             # 条件句不是在下结论
     assert kinds("最大位移为 {{s1.vm_max_mpa}}。") == [("bad", "绑定")]
     assert kinds("最大位移为 {{s1.u_max_mm}}。") == [("ok", "绑定")]
+    # 12-13 录制里查出的两处误判：“通过前”是条件；已闭合括号里的量名管不到括号后面
+    assert kinds("在反力平衡核查通过前不要据此计算。") == []
+    assert all(k == ("ok", "绑定") for k in kinds("最大位移 {{s1.u_max_mm}}（最大应力 {{s1.vm_max_mpa}}）、{{s1.u_max_mm}}。"))
 
 
 def test_safety_factor_reason_must_come_from_facts():

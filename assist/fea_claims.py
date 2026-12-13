@@ -150,7 +150,7 @@ def _verdict_said(c: str):
     return None
 
 
-_IF = re.compile(r"若|如果|一旦|假如|是否|能否|之前|之后|以后|(?:通过|完成)后|\bafter\b|\bif\b|\bunless\b|\bwhether\b|\bbefore\b|\buntil\b|\bonce\b", re.IGNORECASE)
+_IF = re.compile(r"若|如果|一旦|假如|是否|能否|之前|之后|以后|(?:通过|完成)[后前]|\bafter\b|\bif\b|\bunless\b|\bwhether\b|\bbefore\b|\buntil\b|\bonce\b", re.IGNORECASE)
 
 
 def k2_verdict(s: str, summ: dict) -> list[tuple]:
@@ -186,7 +186,7 @@ def k3_binding(s: str, facts: dict) -> list[tuple]:
             k = m.group(1)
             if k not in facts:
                 continue
-            before = PLACE.sub("", c[:m.start()])
+            before = re.sub(r"（[^（）]*）|\([^()]*\)", "", PLACE.sub("", c[:m.start()]))   # 已闭合的括号里的量名管不到括号后面（12-13 录制）
             last, pos = None, -1
             for zh, pat in QTY:
                 for mm in re.finditer(pat, before, re.IGNORECASE):
