@@ -52,7 +52,7 @@ def test_contact_line_ends_are_exact():
     a, b = H._ends(test, on, 0.0, 32.0)
     assert a == pytest.approx(3.3, abs=1e-4) and b == pytest.approx(17.1, abs=1e-4)
     assert a >= 3.3 and b <= 17.1                                                  # 端点取在接触段里面
-    a, b = H._ends(lambda v: v <= 32.0, list(32 * k / 20 for k in range(21)), 0.0, 32.0)
+    a, b = H._ends(lambda v: v <= 32.0, [32 * k / 20 for k in range(21)], 0.0, 32.0)
     assert (a, b) == (0.0, 32.0)                                                   # 到面的边界就不再往外找
 
 
