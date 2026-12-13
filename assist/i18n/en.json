@@ -1681,6 +1681,7 @@
 "网格误差估计 {}，大于 {}：再加密网格": "Estimated mesh error {}, more than {}: refine the mesh further",
 "网格质量": "Mesh quality",
 "能量守恒（无驱动、无阻尼、无外力时的相对漂移）": "Energy conservation (relative drift with no drives, damping or external forces)",
+"HHT（α = {}）对转得快、三个主惯量不相等的零件只有一阶精度，速度、动能会偏大（ADR-0233）：{} 最大 {} rad/s。要准就在“积分器”里选 DOP853（刚时选 Radau），或收紧 rtol、减小最大步长": "HHT (α = {}) is only first-order accurate for fast-spinning parts with unequal principal moments of inertia; speeds and kinetic energy come out too high (ADR-0233): {} reaches {} rad/s. For accuracy choose DOP853 under Integrator (Radau when stiff), or tighten rtol and reduce the maximum step",
 "能量核查不通过：守恒系统的总能量相对漂移 {}（限值 {}），积分结果不可信。请收紧 rtol、增加输出步数，或检查高速转动、很硬的力元": "Energy check failed: the total energy of this conservative system drifted by {} (limit {}); the integration result is not reliable. Tighten rtol, add output steps, or check fast rotation and very stiff force elements",
 "自制件": "Custom part",
 "自由度": "Degrees of freedom",

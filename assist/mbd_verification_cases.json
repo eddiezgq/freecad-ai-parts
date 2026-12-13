@@ -696,6 +696,16 @@
     "en": "Block-and-tackle static drop (two falls)"
    },
    "source": "静平衡 T = W/n，y = W·L0/(n²·EA) / statics T = W/n, y = W·L0/(n²·EA)"
+  },
+  {
+   "id": "MB-68",
+   "test": "tests/test_mbd_hht_spin_warning_0233.py::test_dop853_is_accurate_on_unequal_inertia_spin",
+   "category": "implicit",
+   "title": {
+    "zh": "主惯量不等的转子恒力矩加速（DOP853；HHT α < 0 的已知误差，ADR-0233）",
+    "en": "Unequal-inertia rotor under constant torque (DOP853; known HHT alpha < 0 error, ADR-0233)"
+   },
+   "source": "ω = T·t / I_xx / omega = T t / Ixx"
   }
  ]
 }
