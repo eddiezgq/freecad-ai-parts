@@ -239,6 +239,8 @@ Three examples are in the `examples` folder of the installation (Start menu: Get
 
 Each folder has a description (`README.md`), a results summary (`results.json`) and sample reports in Chinese and English.
 
+There is also a **whole-machine case** (repository `examples/wenquest-mbd/06-lockstitch`): the WQ-LS lockstitch machine with upper shaft, needle bar, take-up, rotary hook, timing belt, two 6201 bearings and a servo motor, solved rigid and with a flexible upper shaft; more than ten results are checked one by one against independent hand calculations (needle displacement within 1e-11 mm, start-up time within 0.02 %, bearing loads within about 1 % RMS), and the problems found during validation are recorded.
+
 # FAQ
 
 **"Cannot compute yet: … material".** Give every part a material (part property ShapeMaterial), then click "Use the assembly in the current document" again.
