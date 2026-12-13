@@ -1,4 +1,4 @@
-# ADR-0239：柔性构件按惯性不变量积分（每步与网格节点数无关）
+# ADR-0241：柔性构件按惯性不变量积分（每步与网格节点数无关）
 
 - 状态：已接受（2026-12-13，wenquest-cad 细则-0.7.6 十六第 2 项，Eddie 12-13“好”）
 - 关联：ADR-0097（浮动参考系柔性构件）、ADR-0238
@@ -41,5 +41,5 @@
 
 ## 影响
 
-只改 `flex.py`、`system.py`（能量、a_eff）；模型格式、界面、输出都不变。新测试 `tests/test_mbd_flex_invariants_0239.py`：随机节点与斜放梁
+只改 `flex.py`、`system.py`（能量、a_eff）；模型格式、界面、输出都不变。新测试 `tests/test_mbd_flex_invariants_0241.py`：随机节点与斜放梁
 （Craig-Bampton）两题，不变量写法与按节点求和相对差 < 1e-9；已有柔性体测试全过。
