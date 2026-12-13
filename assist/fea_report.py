@@ -312,7 +312,7 @@ def build_request(result: dict, *, model: str = DEFAULT_MODEL, lang: str = "zh")
 PLACE = re.compile(r"\{\{\s*([A-Za-z0-9_.\-]+)\s*\}\}")
 # ADR-0212 F9-4：数量改白名单。汉字数字一律算数量，只放过下面这些不表达数量的固定说法（与序数“第一阶、第二层”）
 _ZH_DIGIT = r"[零〇一二两三四五六七八九十百千万亿半壹贰叁肆伍陆柒捌玖拾佰仟]"
-_ZH_OK = re.compile(r"一致|一般|一定|一起|一下|一些|一旦|一直|一并|一律|一样|一方面|一体|一侧|一端|一处|一项|一次|一种|一个|一条|一步|"
+_ZH_OK = re.compile(r"这一点|一致|一般|一定|一起|一下|一些|一旦|一直|一并|一律|一样|一方面|一体|一侧|一端|一处|一项|一次|一种|一个|一条|一步|"
                     r"一部分|一类|前几阶|进一步|同一|唯一|统一|单一|逐一|之一|另一|万一|十分|两者|两端|两侧|两项|千万|三维|二维|半径|半圆|"
                     r"零件|零部件|四面体|六面体|五面体|三角形|四边形|十字|万向|三通|"
                     r"[一二]阶单元|[一二]次单元|[一二]阶四面体|[一二]次四面体|高阶|低阶|"
@@ -369,7 +369,7 @@ def _item_words(name: str) -> list[str]:
     en = i18n.t(name)
     m = re.match(r"Mesh convergence \((.+)\)", en)
     out += [m.group(1), m.group(1).removeprefix("max ")] if m else [en, en.lower()]
-    return out
+    return out + [w.replace(" ", "-") for w in out if " " in w]     # “reaction-balance check passed”（12-13 英文录制里查出的误判）
 
 
 def _context(result: dict) -> tuple[list[str], list[str], list[str]]:
@@ -764,6 +764,12 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         rows.append([L.txt("study", f"/bodies/{i}/id"), L.txt("study", f"/bodies/{i}/step_path"), mat, src or "—"])
     h("零件与材料", 2)
     table(["实体", "STEP 文件", "材料与性能", "材料数据出处"], rows)
+    basis_txt = {"standard_min": "强度为标准的最小保证值", "typical": "强度为典型值（不是保证值，安全系数宜多留余量）"}
+    for mid, m in mats.items():                      # 强度依据（细则-F6a：family、basis 见 ADR-0213）
+        if m.get("basis") in basis_txt:
+            p(f"{L.txt('materials', f'/materials/{_esc(mid)}/id')}：{basis_txt[m['basis']]}")
+    if any(m.get("family") == "polymer" for m in mats.values()):
+        p(materials.POLYMER_NOTE)
 
     def basis_of(target):
         for k, bb in enumerate(pv.get("basis") or []):

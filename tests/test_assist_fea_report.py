@@ -199,6 +199,15 @@ def test_bad_explanation_paragraphs_are_rejected(bad, why):
     assert len(e["paragraphs"]) == 1 and e["rejected"] and why in e["rejected"][0]["reason"], e["rejected"]
 
 
+def test_demonstrative_yi_is_not_a_quantity():
+    """“这一点”是“这个地方”，不是数量（录制 49118220399 被误拒）；“大一点”这类比较仍然拒"""
+    _s, r = R.load_fixture("rj201-torque")
+    e = R.verify_explanation({"paragraphs": ["这一点的应力不能当设计依据。"], "suggestions": []}, r)
+    assert not e["rejected"], e["rejected"]
+    e = R.verify_explanation({"paragraphs": ["网格再加密一点会更好。"], "suggestions": []}, r)
+    assert e["rejected"] and "汉字" in e["rejected"][0]["reason"]
+
+
 def test_no_judgement_phrase_allowed():
     _s, r = R.load_fixture("rj201-torque")
     e = R.verify_explanation({"paragraphs": ["本说明不作合格判定，是否合格由审核人按清单判断。"], "suggestions": []}, r)

@@ -6260,6 +6260,7 @@
 "钛合金": "Titanium alloy",
 "工程塑料": "Engineering plastic",
 "保证值": "guaranteed minimum",
+"；出处：": "; sources: ",
 "典型值": "typical value",
 "{} 缺少{}需要的性能：{}（材料库只收有出处的值）": "{} lacks the properties needed for {}: {} (the material library only holds values with a source)",
 "出处：": "Source: ",

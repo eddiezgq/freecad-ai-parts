@@ -295,8 +295,12 @@ class FemRunCommand:
                 return
             out = F.finish_run(an, res, wd)
             v = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "未知"}[res["data"].get("trust_verdict")]
+            from analysis.common import materials
+
+            used = [materials._table()[b["material"]] for b in study["bodies"] if b.get("material") in materials._table()]
+            mat = [n.split("；出处：")[0] for n in materials.notes(used)]     # 强度依据与塑料提示；出处在报告里（细则-F6a）
             _say("计算并核查", f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n"
-                 + ("\n".join(out["skipped"]) if out["skipped"] else ""))
+                 + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
 
         _in_background(lambda: F.compute(study, wd), done)
 
