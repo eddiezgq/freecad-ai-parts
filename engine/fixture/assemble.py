@@ -1979,6 +1979,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
         out["F3"].clamp_forces = {(c.target, tuple(c.cell)): force.get(id(c), (None, None)) for c in a.columns if c.press is not None}
         out["F3"].clamp_forces.update({(n, ()): (f, src) for n, _, _, f, src in extra_clamps})
         out["F3"].worst_case = cr.worst_case
+        out["F3"].per_case = dict(cr.per_case)                   # 各工况的 s*（ADR-0218 S11：变形取某一工步里最不利的那个工况）
         if skipped:                                              # 没算进去偏保守：通过仍算通过，不通过就判不了
             st = PASS if out["F3"].status == PASS else UNKNOWN
             out["F3"].findings.append(Finding(st, f"这些液压支撑的承载力不知道，没算进去（结果偏保守）：{'、'.join(skipped)}"))

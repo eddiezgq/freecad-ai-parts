@@ -147,6 +147,9 @@ class Result:
     hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
     deform_why: str = ""                                             # 变形可接受判不了的具体原因（ADR-0218 S9）
     shown: list[tuple[str, A.Box]] = field(default_factory=list)     # 不是元件柱的自研件包络（底板坐标，显示用；ADR-0218 S9 定位板、销）
+    # 一面两销的有限元输入（ADR-0218 S11，底板坐标）：pins [(名, 点, 法向, 销孔面号)]、pulls [(名, 螺孔面号, 孔口点, 力方向, 力, 出处)]、
+    # aux [(名, 点, 法向)]（辅助支承，不进有限元，只为写明）
+    fea_pins: dict = field(default_factory=dict)
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}

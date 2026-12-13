@@ -49,6 +49,9 @@ def _on_plane(p, p0, n) -> tuple[float, float, float]:
     return tuple(p[k] - d * n[k] for k in range(3))
 
 
+CHAMFER_MM = 1.5                                   # 孔口倒角最多让出这么多（mm）
+
+
 def _hole_center(fd: Mapping, p0, n) -> tuple[float, float, float] | None:
     """孔（内圆柱面、轴线与 n 平行）的轴线与平面的交点；不是这样的孔返回 None"""
     if fd.get("surface") != "cylinder" or fd.get("inner") is not True:
@@ -58,7 +61,9 @@ def _hole_center(fd: Mapping, p0, n) -> tuple[float, float, float] | None:
         return None
     r = float(fd.get("radius_mm") or 0.0)            # 孔要开口在这个平面上：孔面中心离平面不超过孔长的一半（孔长 = 面积 / 周长）
     half = float(fd["area_mm2"]) / (2 * math.pi * r) / 2 if r > 0 else 0.0
-    if abs(dot(sub(fd["center"], p0), n)) > half + PLANE_TOL_MM:
+    # 孔口常有倒角（锥面），圆柱面从倒角下沿才开始：让出倒角的量级 min(r, 1.5 mm)（机壳上件 M10 螺孔孔口倒角 1 mm，ADR-0218 S11）；
+    # 从背面钻、底厚超过它的盲孔仍不收
+    if abs(dot(sub(fd["center"], p0), n)) > half + max(PLANE_TOL_MM, min(r, CHAMFER_MM)):
         return None
     return _on_plane(fd["axis_point"], p0, n)
 
@@ -437,8 +442,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     dfm.findings.append(Finding(WARN, "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；"
                                       "两销装在按孔位做的定位板上（ADR-0218 S9）"))
     res.checks["面向成组夹具的设计"] = dfm
-    res.deform_why = ("零件有限元（tools/fixture_m1/f9_job.py）这一版只接了三平面定位、压板压紧的夹具；"
-                      "一面两销、拉紧、辅助支承的接触还没接进去，变形判不了")
+    res.deform_why = ("零件有限元没算（tools/fixture_m1/f9_job.py 已接一面两销、拉紧，ADR-0218 S11）：要跑 f9_job.py，"
+                      "记录接回来才判得了")
     merge_all = False
     if a.status != "ok" and pulls and job.slide_mm > 0:
         # 库里的支承放不到拉紧孔正下方（支承点不能挪）：让支承在面内挪着拼，只为定底板、位姿和高度；
@@ -514,6 +519,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     line = sub(pin_c[0], pin_c[1])
     pc = round_pin(pins[0][0], pin_c[0], (0, 0, 1)) + diamond_pin(pins[1][0], pin_c[1], (0, 0, 1), line)
     pin_contacts = [(c.name, c.point, c.normal) for c in pc]
+    holes_of = {**{c.name: pins[0][1] for c in pc[:len(pc) - 1]}, pc[-1].name: pins[1][1]}       # 菱形销只有最后一个接触
     extra_sup = []
 
     # 拉紧点、辅助支承
@@ -567,6 +573,9 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                     friction_by_rule=settings.friction_by_rule, extra_supports=extra_sup, extra_clamps=extra_cl,
                     pins=pin_contacts)
     res.checks.update(rest)
+    res.fea_pins = {"pins": [(n, q, d, holes_of[n]) for n, q, d in pin_contacts],
+                    "pulls": [(nm, i, c[1], c[2], c[3], c[4]) for (nm, i, _), c in zip(pulls, extra_cl)],
+                    "aux": list(aux)}
     res.hints += R._force_hint(rest.get("F3"), settings, cond, False, False)
     if settings.cases:
         res.illustrative = [(k, w) for k, w, *t in cond.illustrative if not t]

@@ -228,7 +228,8 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
     names = sorted(n for n, _, _ in a.get("contacts", []))
     clamps = sorted(c["target"] for c in a.get("columns", []) if c.get("press"))
     if (d.get("step_sha256") != sha or sorted(d.get("info", {}).get("supports", [])) != names
-            or d.get("info", {}).get("clamps") != clamps or d.get("input_sha256") != fp
+            or (d.get("info", {}).get("clamps") != clamps and not d.get("info", {}).get("pins"))   # 一面两销的拉紧点不是压紧柱，靠输入指纹核
+            or d.get("input_sha256") != fp
             or ("error" not in d and "result" not in d)):
         it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件、夹具或输入数据对不上（重跑 f9_job.py）"])
         return

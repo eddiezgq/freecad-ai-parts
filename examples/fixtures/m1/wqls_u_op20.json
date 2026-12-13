@@ -409,6 +409,68 @@
    "value": 8000,
    "tier": "示意值",
    "source": "液压拉缸每点夹紧力：库里没有拉缸、厂商数据没录，取 M10 拉杆常见量级；补上选型的缸径、油压重跑"
+  },
+  "deform": {
+   "note": "ADR-0218 S11：一面两销夹具的零件有限元（tools/fixture_m1/f9_job.py）：评工步 4 粗铣面板口端面的回弹（夹紧下的平面度）和让刀；辅助支承不进（偏保守）",
+   "feature": {
+    "value": "p:panel",
+    "tier": "出处",
+    "source": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 4“B 0°（机头端）：粗铣面板口端面（余量 3 → 0.5）”"
+   },
+   "cut": {
+    "value": "工步 4 粗铣面板口端面",
+    "tier": "出处",
+    "source": "本作业工况 cuts 里同名的那一项（工序 20 工步 4）"
+   },
+   "tol_mm": {
+    "value": 0.5,
+    "tier": "工艺选定",
+    "source": "粗加工工序文件没写这个面的平面度；单边留 0.5 给合件工序 70 精加工，回弹加让刀超过余量精铣就清不干净，取余量作上限（问渠 42a09ee HSG-LS-U_process.yaml 工序 20“各面单边留 0.5”）"
+   },
+   "elastic_modulus_mpa": {
+    "value": 103000,
+    "tier": "出处",
+    "source": "EN-GJL-250 弹性模量 103–118 GPa（EN 1561 物理性能参考值，转引 matmatch.com “EN 1561 Grade GJL-250 cast condition”）；HT250 按 EN-GJL-250 认（GB/T 9439 与 EN 1561 同强度级别的对应牌号）；取下端，变形算大、偏安全"
+   },
+   "poisson_ratio": {
+    "value": 0.26,
+    "tier": "出处",
+    "source": "同上，泊松比 0.24–0.26；取 0.26（材料库 HT200 也是 0.26，GB/T 9439）"
+   },
+   "density_kg_m3": {
+    "value": 7200,
+    "tier": "示意值",
+    "source": "静力算例不加重力，密度不影响结果；照材料库 HT200 的 7200 填（有限元输入要求有这一项）"
+   },
+   "contact_diameter_mm": {
+    "value": 10,
+    "tier": "示意值",
+    "source": "支承、挡块、顶丝端头与零件的接触直径，元件资料没给；按 Boussinesq 平面接触算接触刚度，元件本身当刚体"
+   },
+   "friction": {
+    "value": 0.16,
+    "tier": "出处",
+    "source": "吴拓手册第 78 页的表各行里最小的 0.16（与 F3 同取法）"
+   },
+   "mesh_sizes_mm": {
+    "value": [
+     24,
+     18,
+     13.5
+    ],
+    "tier": "工艺选定",
+    "source": "三层网格从粗到细（比 4:3），判网格收敛"
+   },
+   "defeature_radius_mm": {
+    "value": 5,
+    "tier": "示意值",
+    "source": "有限元前去掉半径不超过它的小圆角（转角不超过 100°；孔不去；支承、夹紧、切削、加工面保留，ADR-0218 S10），只为网格不被小圆角撑大；整体变形影响小，局部应力不算"
+   },
+   "cut_patch_radius_mm": {
+    "value": 3,
+    "tier": "示意值",
+    "source": "切削力作用的片半径，按刀刃接触一小段取；只影响受力点附近的局部应力，对面形影响小"
+   }
   }
  }
 }
