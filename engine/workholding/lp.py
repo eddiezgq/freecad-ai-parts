@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 EPS = 1e-9
 MAX_ITER = 20000
+NEG_RHS = 1e-7          # 右端项比 −NEG_RHS 还负就不是舍入误差（ADR-0218 S11：比值按 max(右端, 0) 只吞舍入误差）
 
 try:                     # 有 numpy 时同一算法（同样的进基、出基规则）按数组算，快一个量级（ADR-0218 S9：一道工序上千个工况）
     import numpy as _np
@@ -45,6 +46,8 @@ def _simplex(t: list[list[float]], basis: list[int], cost: Sequence[float], ncol
         best, leave = None, None
         for i, row in enumerate(t):
             if row[enter] > EPS:
+                if row[-1] < -NEG_RHS:
+                    raise RuntimeError(f"单纯形表右端项为负 {row[-1]:.3g}：不是舍入误差")
                 ratio = max(row[-1], 0.0) / row[enter]      # 舍入出来的极小负右端项按 0：否则比值为负、Bland 规则也会循环（ADR-0218 S11）
                 if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
                     best, leave = ratio, i
@@ -76,6 +79,8 @@ def _simplex_np(t, basis: list[int], cost, ncols: int) -> str:
         best, leave = None, None
         col, rhs = t[:, enter], t[:, -1]
         for i in _np.flatnonzero(col > EPS):
+            if rhs[i] < -NEG_RHS:
+                raise RuntimeError(f"单纯形表右端项为负 {rhs[i]:.3g}：不是舍入误差")
             ratio = max(rhs[i], 0.0) / col[i]           # 同 _simplex：极小负右端项按 0
             if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
                 best, leave = ratio, int(i)

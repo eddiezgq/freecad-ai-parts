@@ -49,6 +49,9 @@ def _on_plane(p, p0, n) -> tuple[float, float, float]:
     return tuple(p[k] - d * n[k] for k in range(3))
 
 
+CHAMFER_MM = 1.5                                   # 孔口倒角最多让出这么多（mm）
+
+
 def _hole_center(fd: Mapping, p0, n) -> tuple[float, float, float] | None:
     """孔（内圆柱面、轴线与 n 平行）的轴线与平面的交点；不是这样的孔返回 None"""
     if fd.get("surface") != "cylinder" or fd.get("inner") is not True:
@@ -58,8 +61,9 @@ def _hole_center(fd: Mapping, p0, n) -> tuple[float, float, float] | None:
         return None
     r = float(fd.get("radius_mm") or 0.0)            # 孔要开口在这个平面上：孔面中心离平面不超过孔长的一半（孔长 = 面积 / 周长）
     half = float(fd["area_mm2"]) / (2 * math.pi * r) / 2 if r > 0 else 0.0
-    # 孔口常有倒角（锥面），圆柱面从倒角下沿才开始：再让出一个孔半径（机壳上件 M10 螺孔孔口倒角 1 mm，ADR-0218 S11）
-    if abs(dot(sub(fd["center"], p0), n)) > half + max(PLANE_TOL_MM, r):
+    # 孔口常有倒角（锥面），圆柱面从倒角下沿才开始：让出倒角的量级 min(r, 1.5 mm)（机壳上件 M10 螺孔孔口倒角 1 mm，ADR-0218 S11）；
+    # 从背面钻、底厚超过它的盲孔仍不收
+    if abs(dot(sub(fd["center"], p0), n)) > half + max(PLANE_TOL_MM, min(r, CHAMFER_MM)):
         return None
     return _on_plane(fd["axis_point"], p0, n)
 

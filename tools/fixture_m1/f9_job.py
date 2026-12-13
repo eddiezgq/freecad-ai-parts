@@ -205,6 +205,17 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
     return st, machined, {fea_name(n): float(v("friction")) for n in names}, fea_clamps, info
 
 
+def along_hole(fd: dict, p, inset: float) -> tuple:
+    """孔轴上的点 p 沿轴挪进圆柱面的轴向范围里（离两端至少 inset；面太短就取面中点）。圆柱面的轴向范围：面心 ± 孔长/2，孔长 = 面积 / 周长"""
+    a, u, r = fd["axis_point"], fd["axis_dir"], float(fd["radius_mm"])
+    tc = sum((fd["center"][k] - a[k]) * u[k] for k in range(3))
+    half = float(fd["area_mm2"]) / (2 * math.pi * r) / 2
+    t = sum((p[k] - a[k]) * u[k] for k in range(3))
+    lo, hi = tc - half + inset, tc + half - inset
+    t = tc if lo > hi else min(max(t, lo), hi)
+    return tuple(a[k] + t * u[k] for k in range(3))
+
+
 def feat(feats: dict, key: str) -> dict:
     """特征：先按带前缀的键（“l:bottom”），再按不带前缀的（S9 起两种都有）"""
     return feats[key] if key in feats else feats[key.split(":", 1)[-1]]
@@ -231,7 +242,7 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
     for k, (n, q, d, hole) in enumerate(fp["pins"]):
         # 销顶孔壁：沿接触法向 ±n 各一个只推不拉的点弹簧，挂在孔壁上正对的两点（插入段中点那一圈上）；受拉的那一侧自动去掉
         r = float(geom.faces[hole]["radius_mm"])
-        c, dn = point(q), direction(d)
+        c, dn = along_hole(geom.faces[hole], point(q), 0.5), direction(d)
         for sgn, tag in ((1.0, "a"), (-1.0, "b")):
             nm = f"pin{k + 1}{tag}"
             sup.append({"type": "point_spring", "body": "b", "faces": [hole + 1], "name": nm,
@@ -247,7 +258,8 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
             raise ValueError(f"{nm} 的拉紧力没给（工况数据 pull_force），算不了变形")
         r = float(geom.faces[hole]["radius_mm"])
         dn = direction(d)
-        loads.append({"type": "patch_force", "body": "b", "faces": [hole + 1], "name": f"pull_F{hole}", "point_mm": list(point(q)),
+        at = along_hole(geom.faces[hole], point(q), r)          # 孔口有倒角时圆柱面从倒角下沿起：中心挪到圆柱面起点以里一个半径
+        loads.append({"type": "patch_force", "body": "b", "faces": [hole + 1], "name": f"pull_F{hole}", "point_mm": list(at),
                       "radius_mm": 1.5 * r, "vector_n": [f * x for x in dn]})
         forces[nm] = [f, src]
     clamps = {x["name"] for x in loads}
@@ -257,13 +269,17 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
     if not cands:
         raise ValueError(f"变形数据的工步“{cut}”在 F3 工况里没有")
     known = [c for c in cands if per.get(c.name) is not None]
-    case = min(known, key=lambda c: per[c.name]) if known else cands[0]
+    if not known:
+        raise ValueError(f"工步“{cut}”的工况 F3 都没算出 s*，算不了变形")
+    case = min(known, key=lambda c: per[c.name])
     rc = float(v("cut_patch_radius_mm"))
     spec = next((c for c in cond.cuts if c.name == cut), None)
     cut_faces = sorted({i for f in (spec.features if spec else ()) for i in R.feature_faces(feat(feats, f), geom.model_faces())[0]})
     for k, ld in enumerate(x for x in case.loads if x.scaled):
         p = point(ld.point)
         try:
+            if spec is not None and spec.kind == "mill":          # 铣削力的点在刀心：直接挪到这一工步的加工面上，不找“碰巧近”的别的面
+                raise ValueError
             idx, at = near_face(geom, p)
         except ValueError:
             # 铣削的作用点在刀心（可能在面外）：挪到这一工步加工面上离它最近的点（同 S8 的 snap）
@@ -282,7 +298,8 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
     got, _ = R.feature_faces(feat(feats, v("feature")), geom.model_faces())
     nrm = [geom.faces[i].get("normal") for i in got]
     coplanar = got and all(geom.faces[i]["surface"] == "plane" for i in got) and all(
-        n == nrm[0] and abs(sum((geom.faces[i]["point"][k] - geom.faces[got[0]]["point"][k]) * nrm[0][k] for k in range(3))) < 1e-6
+        sum(n[k] * nrm[0][k] for k in range(3)) > 1 - 1e-9
+        and abs(sum((geom.faces[i]["point"][k] - geom.faces[got[0]]["point"][k]) * nrm[0][k] for k in range(3))) < 1e-6
         for i, n in zip(got, nrm))
     if not coplanar or any(i not in res.machined for i in got):
         raise ValueError(f"算变形的加工面 {v('feature')} 要是这道工序做出的、共面的平面，模型上是 {got}")

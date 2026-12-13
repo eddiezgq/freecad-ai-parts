@@ -74,7 +74,7 @@ def test_pulls_are_patch_forces_in_tapped_holes(built):
         f = g.faces[x["faces"][0] - 1]
         assert f["surface"] == "cylinder" and f["radius_mm"] == pytest.approx(4.25)
         assert x["vector_n"] == pytest.approx([0.0, 0.0, -F_PULL], abs=1e-6)      # 往主基准面拉（主基准是底面 z = 0）
-        assert x["point_mm"][2] == pytest.approx(0.0, abs=1e-6)
+        assert x["point_mm"][2] == pytest.approx(4.25, abs=1e-6)                   # 圆柱面起点（z 0）以里一个孔半径
     assert sorted((round(x["point_mm"][0]), round(x["point_mm"][1])) for x in pulls) == sorted(PULLS)
     sup = [s for s in st["supports"] if not s["name"].startswith("pin")]
     assert len(sup) == 4 and all(s["direction"] == pytest.approx([0, 0, 1]) for s in sup)
@@ -221,6 +221,9 @@ def test_tapped_hole_with_mouth_chamfer_still_opens_on_the_plane():
     assert RP._hole_center(fd, (0.0, 0.0, 0.0), (0.0, 0.0, -1.0)) == pytest.approx((319.8, -42.2, 0.0))
     far = dict(fd, center=[319.8, -42.2, 40.0])                                  # 圆柱面在 z 29.5…50.5：不开口在 z = 0
     assert RP._hole_center(far, (0.0, 0.0, 0.0), (0.0, 0.0, -1.0)) is None
+    thin = {"surface": "cylinder", "inner": True, "axis_dir": [0.0, 0.0, 1.0], "axis_point": [0.0, 0.0, 0.0], "radius_mm": 5.0,
+            "center": [0.0, 0.0, 13.0], "area_mm2": 2 * math.pi * 5.0 * 20.0}   # 背面钻的 Ø10 盲孔，圆柱面 z 3…23：底厚 3 mm，不收（审查意见）
+    assert RP._hole_center(thin, (0.0, 0.0, 0.0), (0.0, 0.0, -1.0)) is None
 
 
 def test_upper_housing_record_says_why_deform_is_unknown():
@@ -238,3 +241,22 @@ def test_upper_housing_record_says_why_deform_is_unknown():
     assert (root / "examples/fixtures/m1/wqls_u_op20_result.md").read_text(encoding="utf-8") == J.solution_md(rec)
     f9 = json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))
     assert len([p for p in f9["info"]["pins"]]) == 6 and len(f9["info"]["clamps"]) == 4 and f9["heal"]["contacts"] >= 1
+
+
+def test_points_are_moved_into_the_cylinder_face():
+    """孔口有倒角时圆柱面从倒角下沿起：销弹簧、拉紧力的中心沿孔轴挪进圆柱面范围（审查意见）"""
+    fd = {"axis_point": [0.0, 0.0, 0.0], "axis_dir": [0.0, 0.0, 1.0], "radius_mm": 4.25, "center": [0.0, 4.25, 11.5],
+          "area_mm2": 2 * math.pi * 4.25 * 21.0}                                  # 圆柱面 z 1…22
+    assert F.along_hole(fd, (0.0, 0.0, 0.0), 4.25)[2] == pytest.approx(5.25)
+    assert F.along_hole(fd, (0.0, 0.0, 4.0), 0.5)[2] == pytest.approx(4.0)       # 已在范围里不动
+    assert F.along_hole(fd, (0.0, 0.0, 30.0), 0.5)[2] == pytest.approx(21.5)
+
+
+def test_lp_refuses_a_real_negative_rhs():
+    """比值按 max(右端, 0) 只吞舍入误差：表里出现明显为负的右端项就报错（审查意见）"""
+    import numpy as np
+
+    from engine.workholding import lp
+    t = np.array([[1.0, 1.0, -1e-3]])
+    with pytest.raises(RuntimeError, match="右端项为负"):
+        lp._simplex_np(t, [1], [1.0, 0.0], 2)
