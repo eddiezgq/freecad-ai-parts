@@ -17,7 +17,7 @@ def test_nine_rows_match_the_plan():
     plan = (ROOT / "docs/wenquest-fea/细则-F2.5.md").read_text(encoding="utf-8")
     table = re.findall(r"^\| (\d+\.\d+) [^|]*\|", plan.split("## 三、")[1].split("## 四、")[0], flags=re.MULTILINE)
     assert tuple(table) == A.ROWS
-    assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3                 # F3 加的两行（细则-F3 第三节）
+    assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3 + A.ROWS_F6A    # F3 加的两行（细则-F3 第三节）、F6a 的材料库一行
     for rid, fn in A.FUNCS.items():
         assert fn.__doc__ and "（" in fn.__doc__, rid          # 每行写明算例与容差
 
@@ -43,3 +43,13 @@ def test_check_and_row_rules():
     assert A.row("9.1", "x", [], [])["verdict"] == "fail"                  # 什么都没核对不算过
     assert A.row("9.1", "x", [ok], [], error="崩了")["verdict"] == "fail"
     assert A.fact("提示", True)["ok"] and not A.fact("提示", False)["ok"]
+
+
+def test_f6a_cases_match_the_library():
+    """细则-F6a 第五节第 4 步：5 个算例的材料都在库里，覆盖脆性塑料、区间下限模量、钛、未增强塑料、铸铝"""
+    from analysis.common import materials as M
+
+    ms = [M.get(mid) for mid in A.F6A_CASES]
+    assert len(ms) == 5 and {m["family"] for m in ms} >= {"polymer", "cast_iron", "titanium", "aluminum"}
+    assert any(m.get("brittle") and m["family"] == "polymer" for m in ms)
+    assert any(m["family"] == "polymer" and not m.get("brittle") for m in ms)

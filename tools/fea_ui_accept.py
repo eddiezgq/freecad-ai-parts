@@ -36,6 +36,7 @@ OUT = Path(os.environ.get("FAP_ACCEPT_OUT") or (Path.cwd() / "accept-out")).reso
 RJ = ROOT / "examples/apps/out/cobot_joint/RJ-201.step"
 SKIP_REAL = bool(os.environ.get("FAP_ACCEPT_NO_REAL"))     # 本机调试：不算真实零件
 ROWS = ("4.3", "5.2", "5.5", "6.1", "7.5", "7.9", "7.10", "8.3", "9.1")
+ROWS_F6A = ("4.1",)              # 细则-F6a 第五节第 4 步（材料库）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F3 = ("8.1", "2.6")          # 细则-F3 第三节（估计、迭代法、停止；百万单元）：只在 FAP_ACCEPT_ROWS 点名时跑
 
 
@@ -546,6 +547,47 @@ def _beam_theory(p_n, length, b, h, e):
     return p_n * length ** 3 / (3 * e * b * h ** 3 / 12)
 
 
+F6A_CASES = ("PA66-GF30-cond", "HT250", "Ti-6Al-4V", "PEEK", "A356-T6")   # 脆性塑料、区间下限模量、钛、未增强塑料、铸铝
+
+
+def row_4_1():
+    """材料库：悬臂 100×10×10、端部 50 N，界面里依次选 5 种新材料——挠度对梁理论加剪切变形（2 %），强度依据、安全系数、出处说明、塑料提示、分组下拉"""
+    from analysis.common import materials
+
+    L, b, h, P = 100.0, 10.0, 10.0, 50.0
+    labels = dict(materials.choices())
+    checks, pngs, notes = [], [], []
+    for mid in F6A_CASES:
+        m = material(mid)
+        doc = new_doc("r41" + mid.replace("-", "").replace(".", "")[:10])
+        bm = box(doc, "Beam", L, b, h)
+        an = analysis(doc)
+        fixed(doc, an, [(bm, plane_at(bm, 0, 0))])
+        force(doc, an, [(bm, plane_at(bm, 0, L))], P, (0, 0, -1))
+        pngs.append(setup_panel(an, {"Beam": mid}, ["static|"]))
+        out = run(an)
+        _p, png = show_results(doc, field="Displacement Magnitude", name=f"r41-{mid}")
+        pngs += [out["box"]["png"], png]
+        st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+        e, nu = m["elastic_modulus_mpa"], m["poisson_ratio"]
+        ref = _beam_theory(P, L, b, h, e) + P * L / (5 / 6 * e / (2 * (1 + nu)) * b * h)     # Timoshenko：弯曲 + 剪切
+        strength, kind = materials.strength_mpa(m)
+        checks.append(check(f"{mid} 端部挠度", st.get("u_max_mm"), ref, 0.02, "mm"))
+        checks.append(fact(f"{mid} 强度依据", st.get("strength_mpa") == strength and st.get("strength_kind") == kind,
+                           f"{st.get('strength_kind')} {st.get('strength_mpa')}，应为 {kind} {strength}"))
+        if st.get("safety_factor") is not None:
+            checks.append(check(f"{mid} 安全系数 = 强度 / 最大应力", st["safety_factor"], strength / st["vm_max_mpa"], 0.01))
+        else:
+            notes.append(f"{mid}：安全系数没给（{(st.get('trust') or {}).get('verdict')}），只核强度依据")
+        tn = (st.get("trust") or {}).get("notes") or []
+        checks.append(fact(f"{mid} 结果说明写出处", any(n.startswith(f"材料 {m['name']}") for n in tn),
+                           next((n for n in tn if n.startswith("材料 ")), "没有")[:160]))
+        checks.append(fact(f"{mid} 塑料提示", (materials.POLYMER_NOTE in tn) == (m["family"] == "polymer")))
+        fam = dict(materials.FAMILIES)[m["family"]]
+        checks.append(fact(f"{mid} 下拉按类别标注", labels.get(mid, "").startswith(fam), labels.get(mid, "")))
+    return row("4.1", "材料库", checks, pngs, notes)
+
+
 def row_5_5():
     """工况组合：悬臂 100×10×10（45-QT），端面两个力：自重工况 100 N、工作工况 50 N（都向 -z），组合 1.35 / 1.5 → 210 N 的梁理论挠度（3 %）"""
     m = material("45-QT")
@@ -1038,7 +1080,7 @@ def row_2_6():
 
 
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
-         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6}
+         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1}
 
 
 def _close_leftovers(mw) -> None:
