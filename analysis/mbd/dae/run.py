@@ -580,33 +580,6 @@ def _fast_spin(sysm, rec, info):
     return best
 
 
-HHT_SPIN_W = 100.0        # rad/s：ADR-0233 提示的“转得快”
-HHT_SPIN_ANISO = 0.2      # 三个主惯量 (最大 − 最小) / 最大
-
-
-def _hht_spin_note(sysm, rec, hht_alpha):
-    """ADR-0233：HHT α < 0 对转得快、三个主惯量不等的零件只有一阶精度（速度、动能偏大）。算完查一遍，有这类零件就提示改用 DOP853。
-    平缝机整机起动动能比电机做功多 12 %（wenquest-cad 细则-0.7.6 第十五节）"""
-    if hht_alpha is None or hht_alpha >= 0:
-        return None
-    hits = []
-    for k, b in enumerate(sysm.bodies):
-        if getattr(b, "flex", None):
-            continue
-        ev = np.linalg.eigvalsh(np.asarray(sysm.Jbody[k], float))
-        if ev[-1] <= 0 or (ev[-1] - ev[0]) / ev[-1] < HHT_SPIN_ANISO:
-            continue
-        w = max(2 * float(np.linalg.norm(G_of(q[7 * k + 3:7 * k + 7]) @ qd[7 * k + 3:7 * k + 7]))
-                for q, qd in zip(rec.q, rec.qd, strict=True))
-        if w >= HHT_SPIN_W:
-            hits.append((w, b.name))
-    if not hits:
-        return None
-    w, name = max(hits)
-    return (f"HHT（α = {hht_alpha:g}）对转得快、三个主惯量不相等的零件只有一阶精度，速度、动能会偏大（ADR-0233）：{name} 最大 {w:.4g} rad/s。"
-            "要准就在“积分器”里选 DOP853（刚时选 Radau），或收紧 rtol、减小最大步长")
-
-
 def _thread_notes(sysm) -> list[str]:
     """ADR-0144 第二步：螺旋副的螺纹摩擦——导程角、当量摩擦角、正驱 / 反驱效率与是否自锁；传动比约束的效率（ADR-0160）"""
     out = []
@@ -990,9 +963,6 @@ def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
             verification.append(_work_balance(sysm, rec, hht_alpha))
     if typ in ("dynamic", "static_then_dynamic"):
         _spin_stiffening(model, sysm, rec, messages)
-        note = _hht_spin_note(sysm, rec, hht_alpha)
-        if note:
-            messages.append(note)
     if info.get("stopped"):                         # 线索第 14、75 条：没算完要标出来
         verification.append({"key": "completed", "name": "分析算完了要求的时间", "value": info["stopped"]["t_s"],
                              "limit": float(an.get("end_time_s", 1.0)), "status": FAIL})
