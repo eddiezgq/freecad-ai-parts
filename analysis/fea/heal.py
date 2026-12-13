@@ -177,6 +177,21 @@ def _edge_list(f) -> list:
     return out
 
 
+def _run(test, v0: float, v1: float) -> list[float]:
+    """沿母线取 21 个点，返回最长一段相邻取样点都接触的那段（取样值）。只有两头两个点接触、中间不接触（比如平面在那里挖了缺口，
+    只在两个公共顶点上碰着）不算一段接触线（ADR-0218 S13：上件 F287/F112 那样）"""
+    vals = [v0 + (v1 - v0) * k / 20 for k in range(21)]
+    best, cur = [], []
+    for v in vals:
+        if test(v):
+            cur.append(v)
+            if len(cur) > len(best):
+                best = list(cur)
+        else:
+            cur = []
+    return best
+
+
 def _ends(test, on: list, v0: float, v1: float) -> tuple[float, float]:
     """沿母线取样得到的接触段两端（取样点）往外二分到 1e-4 mm：取样只有 21 个点，端点差一个步长，补块会短一截、留下一段接触"""
     step = (v1 - v0) / 20
@@ -243,7 +258,7 @@ def tangent_lines(shape, tol: float = TOL) -> list[dict]:
                 vx = BRepBuilderAPI_MakeVertex(pt).Vertex()
                 return _dist(vx, fs[ci]) < tol and _dist(vx, fs[pi]) < tol and all(_dist(vx, e) >= tol for e in shared)
             # 沿切线取点：两面都含、又不在两面公共边上的点（公共边上是圆角正常相接）
-            on = [v for v in (v0 + (v1 - v0) * k / 20 for k in range(21)) if test(v)]
+            on = _run(test, v0, v1)
             if len(on) < 2:
                 continue
             a_, b_ = _ends(test, on, v0, v1)
@@ -299,7 +314,7 @@ def _tangent_freeform(fs, cyls, boxes, edges, tol, done) -> list[dict]:
                     return False
                 vx = BRepBuilderAPI_MakeVertex(pt).Vertex()
                 return _dist(vx, fs[ci]) < tol and _dist(vx, f) < tol and all(_dist(vx, e) >= tol for e in shared)
-            on = [v for v in (v0 + (v1 - v0) * k / 20 for k in range(21)) if test(v)]
+            on = _run(test, v0, v1)
             if len(on) < 2:
                 continue
             a_, b_ = _ends(test, on, v0, v1)
@@ -322,7 +337,9 @@ def _fill_box(t: dict):
     th = min(R / 4, FILL_T_MAX)
     w = math.sqrt(2 * R * th) + th
     ff = bool(t.get("freeform") or t.get("wrap"))
-    pen = th if t.get("freeform") else 0.0           # 贴在曲面（拔模壁）上：补块往壁里伸进一个厚度，壁略弯也不留缝（平面不用）
+    # 往壁里伸：贴在曲面（拔模壁）上伸一个厚度，壁略弯也不留缝；贴平面的第二遍只伸 FILL_EXT——背面与壁面共面时布尔运算做不成
+    # （上件 5 块），伸一个厚度又会穿出薄壁（上件 R38 那处）
+    pen = th if t.get("freeform") else (FILL_EXT if ff else 0.0)
     ext = FILL_EXT if ff else 0.0                    # 两端各伸出一点：端面与凸台顶面、底面共面时布尔结果无效或留接触（上件四角凸台）
     corner = gp_Pnt(*(p0[k] - w * lat[k] - pen * n[k] - ext * u[k] for k in range(3)))
     t.update({"thickness_mm": th, "half_width_mm": w, "into_wall_mm": pen, "end_ext_mm": ext})

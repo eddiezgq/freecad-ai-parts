@@ -57,7 +57,7 @@ def test_contact_line_ends_are_exact():
 
 
 def test_boss_flush_top_needs_second_pass_and_outside_volume_matches_hand_calc(tmp_path):
-    """第一遍补块端面与凸台顶面齐平、补完还有接触；第二遍两端伸 0.5（贴平面的不往壁里伸）。
+    """第一遍补块端面与凸台顶面齐平、补完还有接触；第二遍两端伸 0.5、往壁里伸 0.5（贴平面的只伸这么多）。
     伸出零件外形的只有凸台顶上那一片：厚 t = R/4 = 1.25、宽 2w、高 0.5；底下那端伸进底板，不算"""
     src = _boss_part(tmp_path / "b.step")
     c = H.contacts(H.load(src))
@@ -68,7 +68,7 @@ def test_boss_flush_top_needs_second_pass_and_outside_volume_matches_hand_calc(t
     f = r["fills"][0]
     t = R / 4
     w = math.sqrt(2 * R * t) + t
-    assert f["end_ext_mm"] == pytest.approx(H.FILL_EXT) and f["into_wall_mm"] == 0.0
+    assert f["end_ext_mm"] == pytest.approx(H.FILL_EXT) and f["into_wall_mm"] == pytest.approx(H.FILL_EXT)
     assert r["outside_mm3"] == pytest.approx(t * 2 * w * H.FILL_EXT, rel=1e-6)
     assert _clean(tmp_path / "b_h.step")
 
@@ -168,3 +168,10 @@ def test_fill_piercing_thin_wall_is_refused(tmp_path):
     H.save(BRepAlgoAPI_Fuse(BRepAlgoAPI_Fuse(floor, wall).Shape(), boss).Shape(), src)
     r = H.repair(src, tmp_path / "w_h.step")
     assert not r["ok"] and "穿出了壁" in r["why"] and not (tmp_path / "w_h.step").exists()
+
+
+def test_contact_only_at_two_ends_is_not_a_line():
+    """只有两头两个取样点接触（中间是平面上的缺口，只在两个公共顶点上碰着）：不算接触线；取最长的一段相邻取样点"""
+    assert len(H._run(lambda v: v in (0.0, 32.0), 0.0, 32.0)) < 2                 # 调用处要求至少两个相邻点
+    got = H._run(lambda v: v <= 4.8 or 12.0 <= v <= 24.1, 0.0, 32.0)
+    assert got[0] == pytest.approx(12.8) and got[-1] == pytest.approx(24.0)
