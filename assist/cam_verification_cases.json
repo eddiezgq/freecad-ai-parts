@@ -3727,17 +3727,17 @@
  },
  {
   "id": "CAM-418",
-  "test": "tests/test_cam_axis_0242.py::test_interp_keys_and_bisector",
+  "test": "tests/test_cam_axis_0244.py::test_interp_keys_and_bisector",
   "category": "must",
   "title": {"zh": "刀轴插值：两个关键刀位正中间的刀轴是两关键刀轴的角平分线（0° 与 45° → 22.5°）", "en": "Tool axis interpolation: midway between two key positions the axis bisects the key axes (0° and 45° → 22.5°)"},
-  "source": "ADR-0242"
+  "source": "ADR-0244"
  },
  {
   "id": "CAM-419",
-  "test": "tests/test_cam_axis_0242.py::test_tilt_max_clamps_only_outside",
+  "test": "tests/test_cam_axis_0244.py::test_tilt_max_clamps_only_outside",
   "category": "must",
   "title": {"zh": "刀轴倾角上限 30°：超出的刀轴转回 30° 且方位角不变，范围内的不动", "en": "Tool axis tilt limit 30°: axes beyond it are turned back to 30° keeping their azimuth; axes inside are unchanged"},
-  "source": "ADR-0242"
+  "source": "ADR-0244"
  }
  ]
 }

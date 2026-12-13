@@ -485,7 +485,7 @@ class OpPanel:
             self.tabs.addTab(h, T("高度与进退刀"))
         if op.OpKind == "engrave":                         # 刻字 / 刻线（ADR-0241）
             self._engrave_tab(spin)
-        if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0242）
+        if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0244）
             self._axis_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
