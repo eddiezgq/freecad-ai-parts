@@ -1,0 +1,188 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-13 05:01:07",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.22",
+  "python": "3.11.14",
+  "code": "0f1e041f097139d47d187da2ad644203838206ba"
+ },
+ "rows": [
+  {
+   "row": "4.3",
+   "title": "弹塑性",
+   "checks": [
+    {
+     "name": "塑性极限载荷比",
+     "computed": 0.666648,
+     "reference": 0.666667,
+     "tol": 0.05,
+     "rel": true,
+     "error": -2.8e-05,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "结论说“塑性极限”",
+     "ok": true,
+     "detail": "只加到目标载荷的 0.667 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——塑性极限载荷约为目标载荷的 0.667 倍；要承受目标载荷，加大截面或换屈服强度更高的材料"
+    }
+   ],
+   "screenshots": [
+    "panel-r43.png",
+    "box-01.png",
+    "r43-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "理想弹塑性，花键段侧向力 40 kN（收敛核查答“否”）",
+    "status": "ok",
+    "seconds": 494.2,
+    "solver_seconds": 452.472,
+    "ccx_peak_mb": 763.4,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "载荷加完",
+       "pass"
+      ],
+      [
+       "网格收敛",
+       "unknown"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 676.8
+  },
+  {
+   "row": "8.1",
+   "title": "算前估计、迭代法、停止",
+   "checks": [
+    {
+     "name": "算前弹出估计框",
+     "ok": true,
+     "detail": "静力第 1 层网格：434975 个节点，估计约 3 分钟、内存约 1.4 GB。算吗？"
+    },
+    {
+     "name": "第 1 层估计耗时 / 实测",
+     "computed": 205.9,
+     "reference": 207.05,
+     "tol": 0.3,
+     "rel": true,
+     "error": -0.005554,
+     "unit": "s",
+     "ok": true
+    },
+    {
+     "name": "第 1 层估计内存 / 实测",
+     "computed": 1447.0,
+     "reference": 1491.5,
+     "tol": 0.3,
+     "rel": true,
+     "error": -0.029836,
+     "unit": "MB",
+     "ok": true
+    },
+    {
+     "name": "线性静力选了迭代法并写明",
+     "ok": true,
+     "detail": "ITERATIVE CHOLESKY：算前试算外推：迭代法 ITERATIVE CHOLESKY 约 206 秒，直接法约 831 秒，用迭代法（应力与直接法差约万分之五，标定实测）"
+    },
+    {
+     "name": "点“停止”后 10 秒内停下",
+     "ok": true,
+     "detail": "0.3 s"
+    },
+    {
+     "name": "停了不弹完成框、不改结果",
+     "ok": true,
+     "detail": "{\"stop_seconds\": 0.3, \"new_box\": false, \"result_changed\": false, \"png\": \"progress-before-stop.png\"}"
+    }
+   ],
+   "screenshots": [
+    "panel-r81.png",
+    "estimate-02.png",
+    "box-03.png",
+    "progress-before-stop.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "侧向 5 kN，网格 1.45 mm",
+    "status": "ok",
+    "seconds": 1167.3,
+    "solver_seconds": 1136.756,
+    "ccx_peak_mb": 11095.1,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "网格收敛",
+       "unknown"
+      ],
+      [
+       "屈曲",
+       "unknown"
+      ]
+     ]
+    },
+    "estimate": {
+     "nodes": 434975,
+     "solver": "ITERATIVE CHOLESKY",
+     "seconds": 205.9,
+     "mb": 1447,
+     "probe_nodes": 124648,
+     "per_increment": false,
+     "actual_seconds": 207.05,
+     "actual_mb": 1491.5
+    },
+    "nodes": 434975
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 1322.7
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：不通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-03.png"
+  }
+ ]
+}

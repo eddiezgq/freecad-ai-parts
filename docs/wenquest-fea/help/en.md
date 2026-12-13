@@ -129,7 +129,7 @@ Some defaults (ADR-0208):
 
 - **Bonded connections**: the side with the finer mesh is used as the slave automatically (previously face a was always the slave, and a coarse slave gave wrong interface stresses).
 - **Bearing supports**: a cylindrical support that leaves the tangential direction free (used as a bearing) by default constrains only a ring 1 mm wide in the middle of the bearing seat, so the shaft can tilt slightly; write `band_mm: 0` to constrain the whole face. Modal results state how the supports were modelled and remind you when no added mass (pulleys, rotors) is included.
-- **Iterative solver**: when the model is too large for the direct solver, ITERATIVE SCALING is used (stresses within 1e-4 of the direct solver) instead of the less accurate ITERATIVE CHOLESKY.
+- **Solver**: for large models (80,000 nodes and up) a trial run before the solve extrapolates time and memory and picks the direct solver or the iterative ITERATIVE CHOLESKY (see "Large models" below). If an iterative result has a reaction-balance error above 0.1 %, or it is still running at 3 times the estimate, the model is re-solved with the direct solver and the result notes say so.
 
 Wording and evaluation (ADR-0208):
 
@@ -145,6 +145,14 @@ Temperatures and supports:
 
 - With a temperature load (or a thermo-mechanical run) the part temperature is compared with the material's melting point and the upper temperature its properties are valid for: at or above melting the run is **refused**; above the valid range it is **unknown** and no safety factor is given (properties are room-temperature values; strength loss and creep at high temperature are not included); a material without these two properties in the library is also **unknown** — nothing is guessed.
 - Every support and load must actually reach the solver input: a face with no mesh nodes, or a card that was not written, **refuses** the run and names the item. Thermo-mechanical runs now accept fixed, cylindrical support, symmetry, prescribed displacement, force, pressure, torque and moment; elastic supports and other types are **refused** (they used to be skipped silently).
+
+Large models (F3):
+
+- **Mesh size**: enter "Mesh size (mm)" at the bottom of "Analysis settings"; empty means automatic (bounding-box diagonal / 30). The free edition is limited to 200,000 elements; Pro has no limit.
+- **Pre-solve estimate**: for models of 80,000 nodes and up, a trial run at about 1/6 of the nodes estimates how long the solve will take and how much memory it needs, and picks the solver. If the estimate is over 1 minute you are asked whether to compute; if the refinement levels of the convergence check add up to more than 5 minutes you are asked again — answering "No" keeps the level-1 result and records the convergence check as not done.
+- **Progress and Stop**: a small window shows which level is running and for how long; click **Stop** at any time — it stops within seconds, keeps no partial result and leaves the previous result unchanged. Computations started in the interface have no time limit; unattended ones (scripts, batches) are capped at 30 minutes per solve.
+- **In parallel**: levels 2 and 3 of the convergence check and the accompanying buckling check do not depend on each other; with two or more cores and enough memory they run at the same time, with results bit-for-bit identical to running them in sequence.
+- **For reference**: on a 4-core, 16 GB server, level 1 of a 435,000-node hollow shaft takes about 3.5 minutes; level 1 of a 1.16-million-element housing takes about 21 minutes and 6 GB, and the full three-level convergence check about 82 minutes.
 
 The overall credibility verdict is one of three:
 
