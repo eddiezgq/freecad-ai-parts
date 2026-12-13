@@ -190,6 +190,9 @@ def test_twin_from_runin_and_field(db, monkeypatch):
 def test_real_device_without_record_and_seed(db, monkeypatch):
     from hub import twin as TW
     monkeypatch.setattr(TW, "FIELD_MODES", ["teach"])
+    # 情景设备的编号带起始年月、故障按“今天”往前推：下面几条“恰好一台”的断言与日期有关（2026-12-13 那天轴承振动超限的有两台），
+    # 定死现场时钟的起点日期，测试才不随跑的那天变
+    monkeypatch.setattr(TW, "_today", lambda: dt.date(2026, 12, 10))
     # 情景台账按“今天”往回补历史：轴承故障那台的温升残差随日期在 6 °C 上下（12-13 起 6.03），
     # 判据不变，只把“今天”固定在写这条测试的日子，结论不随运行日期漂
     monkeypatch.setattr(TW, "_today", lambda: dt.date(2026, 11, 23))
