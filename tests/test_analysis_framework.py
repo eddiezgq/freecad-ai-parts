@@ -19,16 +19,20 @@ def test_materials_have_sources_and_no_estimates():
     for m in ms:
         assert errors("material.schema.json", m) == []
         assert m["sources"] and all(s.strip() for s in m["sources"])
-    # 原表中的估算值不收：Q345 的疲劳极限、HT200 的弹性模量、铝的 S-N 斜率
+    # 原表中的估算值不收：Q345 的疲劳极限、铝的 S-N 斜率
     assert "fatigue_limit_bending_mpa" not in materials.get("Q345")
-    assert "elastic_modulus_mpa" not in materials.get("HT200")
+    # 标准只给区间的取下限并写明（细则-F6a 第二节第 3 条，12-13 改老规矩）：HT200 模量 88–113 GPa 取 88，不取中值
+    ht = materials.get("HT200")
+    assert ht["elastic_modulus_mpa"] == 88000 and "下限" in ht["note"]
     assert "sn_exponent" not in materials.get("6061-T6")
     assert materials.get("45-QT")["yield_strength_mpa"] == 355
 
 
 def test_missing_data_is_reported_not_estimated():
     with pytest.raises(materials.MissingData, match="弹性模量|elastic_modulus_mpa"):
-        materials.require(materials.get("HT200"), ["elastic_modulus_mpa"], "有限元")
+        materials.require({"name": "无模量材料"}, ["elastic_modulus_mpa"], "有限元")
+    with pytest.raises(materials.MissingData, match="yield_strength_mpa"):  # 库里真缺的：HT250 不给屈服强度
+        materials.require(materials.get("HT250"), ["yield_strength_mpa"], "塑性分析")
     with pytest.raises(materials.MissingData):
         materials.get("unobtainium")
     assert materials.strength_mpa(materials.get("45-QT")) == (355, "屈服强度")

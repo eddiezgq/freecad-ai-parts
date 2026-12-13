@@ -16,6 +16,17 @@ from analysis.common import materials
 from analysis.common.solvers import find_ccx
 
 
+def _without_modulus(monkeypatch, mid: str) -> None:
+    """材料库里已没有缺模量的材料（HT200 12-13 按区间下限补了），缺数据路径用去掉模量的副本测：同一条代码路径"""
+    real = materials._table
+
+    def patched():
+        t = real()
+        t[mid] = {k: v for k, v in t[mid].items() if k != "elastic_modulus_mpa"}
+        return t
+    monkeypatch.setattr(materials, "_table", patched)
+
+
 def _need():
     if os.environ.get("CI"):
         import gmsh  # noqa: F401
@@ -110,8 +121,9 @@ def test_thermal_stress_fixed_bar(tmp_path):
     assert mid == pytest.approx(m["elastic_modulus_mpa"] * m["thermal_expansion_per_k"] * 100, rel=0.03)  # E·α·ΔT
 
 
-def test_thermal_missing_data(tmp_path):
+def test_thermal_missing_data(tmp_path, monkeypatch):
     _need()
+    _without_modulus(monkeypatch, "HT200")
     path = _step(tmp_path, "c", lambda g: g.model.occ.addBox(0, 0, 0, 10, 10, 10))
     out = analysis.run("thermal", {"analysis": "thermo_mech", "step_path": path, "material": "HT200",
                                    "thermal": [{"type": "convection", "faces": "rest", "h_w_m2k": 10, "t_inf_c": 20}]})
