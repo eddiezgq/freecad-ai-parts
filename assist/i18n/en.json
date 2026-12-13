@@ -3936,6 +3936,8 @@
 "{}是 {:.4g} rad/s，每个输出间隔转 {:.3g} rad：高速转动，建议输出点加到 {} 个以上、rtol 收紧到 1e-10": "{} is {:.4g} rad/s, turning {:.3g} rad per output interval: fast rotation; use at least {} output steps and tighten rtol to 1e-10",
 "模型没写积分器，按模型选了 {}（rtol {:.0e}）：{}": "The model names no integrator; chose {} (rtol {:.0e}) from its contents: {}",
 "功能平衡（动能变化 = 外力和驱动做的功）": "Work–energy balance (change in kinetic energy = work of external forces and drives)",
+"动能变化与做功对不上：积分结果可能不可信；可收紧 rtol、减小最大步长": "the change in kinetic energy does not match the work done: the integration may be unreliable; use a tighter rtol or a smaller maximum step",
+"按积分步累加": "accumulated over integration steps",
 "动能变化与做功对不上：积分结果可能不可信，或输出点太稀（功按输出点积分）；可加密输出点、收紧 rtol": "the change in kinetic energy does not match the work done: the integration may be unreliable, or the output points are too sparse (work is integrated over output points); use more output steps or a tighter rtol",
 "有{}，它们做的功没单独算，不判": "has {}, whose work is not computed separately; not judged",
 "柔性构件": "flexible bodies",
