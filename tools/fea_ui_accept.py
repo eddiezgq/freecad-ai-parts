@@ -101,7 +101,7 @@ def _capture_boxes() -> None:
 
 
 ESTIMATES: list[dict] = []
-ANSWER = {"yes": True}
+ANSWER = {"yes": True, "seq": []}     # seq 里有值就按顺序一个一个用（True = 是），用完回到 yes
 
 
 def _answer_estimates(mw) -> None:
@@ -115,7 +115,9 @@ def _answer_estimates(mw) -> None:
             if isinstance(w, QtWidgets.QMessageBox) and w.isVisible() and w.windowTitle() == T("算前估计"):
                 n = len(ESTIMATES) + 1
                 ESTIMATES.append({"text": w.text(), "t": time.time(), "png": shot(f"estimate-{n:02d}", w)})
-                btn = w.button(QtWidgets.QMessageBox.Yes if ANSWER["yes"] else QtWidgets.QMessageBox.No)
+                yes = ANSWER["seq"].pop(0) if ANSWER["seq"] else ANSWER["yes"]
+                ESTIMATES[-1]["answer"] = "yes" if yes else "no"
+                btn = w.button(QtWidgets.QMessageBox.Yes if yes else QtWidgets.QMessageBox.No)
                 if btn:
                     btn.click()
     t = QtCore.QTimer(mw)
@@ -494,7 +496,11 @@ def row_4_3():
     fixed(doc2, an2, [(p, f["flange_end"])])
     force(doc2, an2, [(p, f["spline"])], 40000, (-1, 0, 0))
     setup_panel(an2, {"RJ201": "Q235"}, ["static|"], plasticity={"RJ201": "perfectly_plastic"})
-    sc = scale_run("理想弹塑性，花键段侧向力 40 kN", run(an2))
+    # F3：弹塑性的收敛核查加密层要几十分钟（12-13 第一次验收等了 30 分钟没算完）；算前会按第 1 层实测估计并问——这里答“否”，
+    # 只量第 1 层（与 F2.5 时加密层 300 秒超时放弃同一口径），收敛核查记“没做”
+    ANSWER["seq"] = [False]
+    sc = scale_run("理想弹塑性，花键段侧向力 40 kN（收敛核查答“否”）", run(an2, timeout=3600))
+    ANSWER["seq"] = []
     return row("4.3", "弹塑性", checks, pngs, scale=sc)
 
 
@@ -984,7 +990,9 @@ def row_8_1():
     force(doc, an, [(p, f["spline"])], 5000, (-1, 0, 0))
     pngs = [setup_panel(an, {"RJ201": "45-QT"}, ["static|"], mesh_size=1.45)]
     n_est = len(ESTIMATES)
+    ANSWER["seq"] = [True, False]          # 第 1 层算；收敛核查加密层答“否”（它们要十几分钟，本行只验估计、迭代法、停止）
     out = run(an, timeout=7200)
+    ANSWER["seq"] = []
     est_box = ESTIMATES[n_est] if len(ESTIMATES) > n_est else None
     st = ((out["result"] or {}).get("data") or {}).get("steps", [{}])[0]
     e = st.get("estimate") or {}
@@ -994,7 +1002,11 @@ def row_8_1():
               check("第 1 层估计内存 / 实测", e.get("mb"), e.get("actual_mb") or 1, 0.30, "MB"),
               fact("线性静力选了迭代法并写明", st.get("solver") == "ITERATIVE CHOLESKY" and "迭代法" in (st.get("solver_note") or ""),
                    f"{st.get('solver')}：{st.get('solver_note')}")]
-    stop = _wait_stop(an, 20)
+    try:
+        stop = _wait_stop(an, 20)
+    except Exception as exc:  # noqa: BLE001 — 停止那一半出错照实记，前面的检查照样留下
+        stop = {"stop_seconds": 1e9, "new_box": True, "result_changed": True, "png": shot("error-stop", None),
+                "error": f"{type(exc).__name__}: {exc}"[:300]}
     pngs.append(stop["png"])
     checks += [fact("点“停止”后 10 秒内停下", stop["stop_seconds"] <= 10, f"{stop['stop_seconds']} s"),
                fact("停了不弹完成框、不改结果", not stop["new_box"] and not stop["result_changed"], json.dumps(stop, ensure_ascii=False))]

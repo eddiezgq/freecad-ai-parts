@@ -481,7 +481,10 @@ def fem_to_study(analysis, *, tables: dict[str, list] | None = None) -> tuple[di
         if "FapPartOf" in o.PropertiesList or "FapMaterialId" in o.PropertiesList or "FapGeomOf" in o.PropertiesList:
             continue
         if o.TypeId.startswith("Fem::FemMesh") or o.TypeId.startswith("Fem::FemSolver") or "Result" in o.TypeId \
+                or o.TypeId.startswith("Fem::FemPost") \
                 or o.TypeId.startswith("App::MaterialObject") or o.TypeId == "Fem::FemSolverObjectPython":
+            # 上一次算完留下的结果（含后处理管线 FemPostPipeline 与它的剖切等）：不是算例的一部分，重算时跳过、算完由 finish_run 换掉
+            # （12-13 F3 验收 8.1：同一分析第二次“计算并核查”被这里判成“求解链不支持”而不能算）
             continue
         stored = _jget(o, "FapItem")
         key = getattr(o, "FapKey", "") if "FapKey" in o.PropertiesList else ""

@@ -29,7 +29,8 @@ EXPONENTS = {"SPOOLES": (2.0, 1.34), ITER: (1.3, 1.0)}
 FASTER = 1.5
 ITER_WORTH_S = 60.0              # 直接法估计不到 1 分钟的不换迭代法：省不了多少，迭代法反力不平衡还得重算（12-12 厚壁圆筒题）
 ITER_BUDGET, ITER_BUDGET_MIN_S = 3.0, 60.0   # 迭代法算到外推的 3 倍（至少 1 分钟）还没完：停下改直接法（细则-F3 第二节第 4 条）
-ASK_SECONDS = 60.0               # 估计超过 1 分钟才在界面里问（细则-F3 第二节第 2 条）
+ASK_SECONDS = 60.0
+LEVELS_ASK_SECONDS = 300.0       # 收敛核查的加密层合计估计超过 5 分钟才问（主结果已有；F3 以前这些层 300 秒超时就放弃）               # 估计超过 1 分钟才在界面里问（细则-F3 第二节第 2 条）
 
 
 class Declined(RuntimeError):
@@ -144,10 +145,10 @@ def describe(pl: dict, what: str, tr=lambda x: x) -> str:
     return tr(what) + tr(f"：{pl['nodes']} 个节点，估计") + t + mem + per
 
 
-def confirm(pl: dict, what: str) -> None:
-    """估计超过 ASK_SECONDS 且界面在等着问：问；人说不算就抛 Declined。没有估计、或没人在旁边（AI、批量）就不问。
+def confirm(pl: dict, what: str, threshold: float = ASK_SECONDS) -> None:
+    """估计超过 threshold（缺省 ASK_SECONDS）且界面在等着问：问；人说不算就抛 Declined。没有估计、或没人在旁边（AI、批量）就不问。
     回调拿到 (pl, what)，自己用 describe(pl, what, 翻译函数) 组句"""
-    if _confirm is None or not pl.get("seconds") or pl["seconds"] < ASK_SECONDS:
+    if _confirm is None or not pl.get("seconds") or pl["seconds"] < threshold:
         return
     if not _confirm(pl, what):
         raise Declined(f"看了估计（{describe(pl, what)}）选了不算")

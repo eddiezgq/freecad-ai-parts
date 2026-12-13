@@ -325,22 +325,32 @@ def _cores() -> int:
     return 1 if os.environ.get("FAP_FEA_SERIAL") == "1" else (os.cpu_count() or 1)
 
 
-def _plan_levels(pl: dict, lvs: list, ccx: str) -> tuple[list, dict]:
-    """收敛核查的加密层：有试算（大模型）就先只划网格数节点，按试算外推各层耗时、内存并给各层选求解器；
-    返回 (各层算例, 合计估计 {seconds, mb, nodes, nonlinear})。小模型没有试算，估计为空（不问）"""
+def _plan_levels(pl: dict, lvs: list, ccx: str, base: dict | None = None) -> tuple[list, dict]:
+    """收敛核查的加密层：先只划网格数节点，外推各层耗时、内存。有试算（大模型）按试算外推并给各层选求解器；
+    没有试算的按第 1 层正式求解的实测（base：节点数、求解耗时、内存峰值）外推、求解器不变（弹塑性等非线性的
+    每层载荷增量数差不多，按同一比例外推）。返回 (各层算例, 合计估计 {seconds, mb, nodes, nonlinear})；都没有时估计为空（不问）"""
     from analysis.fea import scale, solve
 
-    if not pl.get("probe"):
+    ref = pl if pl.get("probe") else None
+    if ref is None and base and base.get("solve_seconds") and base.get("nodes") \
+            and base["solve_seconds"] * 6.25 * len(lvs) >= scale.LEVELS_ASK_SECONDS:
+        # 加密层节点数一般不到第 1 层的 2.5 倍（耗时 ≤ 6.25 倍）：第 1 层算得快的，加密层合计到不了要问的时间，不必先划网格估
+        sv = base.get("solver") or "SPOOLES"
+        ref = {"linear_static": False, "nonlinear": bool(base.get("nonlinear")),
+               "probe": {"nodes": base["nodes"], "runs": {"SPOOLES" if sv.startswith("SPOOLES") else sv:
+                                                          {"seconds": base["solve_seconds"], "peak_mb": base.get("solve_peak_mb"),
+                                                           "ok": True}}}}
+    if ref is None:
         return lvs, {}
     out, tot, mbs, ns = [], 0.0, [], []
     for lv in lvs:
         solve.stage("网格收敛核查：划分加密网格")
         n = solve.solve_bodies(lv["bodies"], {**lv, "dry": True}, ccx)["nodes"]
-        e = scale.choose(dict(pl), n)
+        e = scale.choose(dict(ref), n)
         tot += e.get("seconds") or 0.0
         mbs.append(e.get("mb") or 0)
         ns.append(n)
-        out.append({**lv, **scale.solver_setup(e)})
+        out.append({**lv, **scale.solver_setup(e)} if ref is pl else lv)
     return out, {"seconds": round(tot, 1), "mb": max(mbs) if mbs else None, "nodes": max(ns) if ns else 0,
                  "nonlinear": pl.get("nonlinear"), "each_mb": mbs}
 
@@ -450,8 +460,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             lv["track_point_mm"], lv["track_radius_mm"] = center, rad
             lvs.append(lv)
         try:
-            lvs, est = _plan_levels(pl, lvs, ccx)
-            scale.confirm(est, f"网格收敛核查第 2–{levels} 层")
+            lvs, est = _plan_levels(pl, lvs, ccx, runs[0])
+            scale.confirm(est, f"网格收敛核查第 2–{levels} 层", scale.LEVELS_ASK_SECONDS)
         except scale.Declined as e:
             conv, conv_declined = False, str(e)
         else:
@@ -490,8 +500,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             lv["exclude_h_mm"] = h0
             lv["track_point_mm"], lv["track_radius_mm"] = center, rad
             try:
-                (lv,), est4 = _plan_levels(pl, [lv], ccx)
-                scale.confirm(est4, "网格收敛核查第 4 层")
+                (lv,), est4 = _plan_levels(pl, [lv], ccx, runs[0])
+                scale.confirm(est4, "网格收敛核查第 4 层", scale.LEVELS_ASK_SECONDS)
                 solve.stage("网格收敛核查：加第 4 层再判")
                 st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
             except (solve.TooBig, RuntimeError) as e:
