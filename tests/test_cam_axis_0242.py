@@ -175,16 +175,18 @@ def test_curve_away_line_tilts_outward():
         op.AxisMode, op.AxisRef, op.TiltMax = "away_line", "[[30, 30, 0], [0, 0, 1]]", 20.0
         CO.regenerate(op)
         fd = _feeds(op)
-        assert len(fd) == len(base)
         R = 3.0
-        for b, x in zip(base, fd):
+        cz = max(x["z"] for x in base if x["z"] < 0) + R                      # 原来刀轴竖直：球心 = 刀尖 + R
+        cut = [x for x in fd if x["z"] < 1.0]                                  # 切削刀位（进退刀点在上面）
+        assert cut and len(cut) == len([x for x in base if x["z"] < 0])
+        for x in fd:
             a = np.array(x["axis"])
             assert _ang(a, [0, 0, 1]) == pytest.approx(20.0, abs=1e-4)
-            radial = np.array([x["x"] - 30.0, x["y"] - 30.0])
-            assert float(a[:2] @ radial) > 0                                   # 往外倒
-            c0 = np.array([b["x"], b["y"], b["z"]]) + R * np.array(b["axis"])
-            c1 = np.array([x["x"], x["y"], x["z"]]) + R * a
-            assert np.allclose(c0, c1, atol=1e-6)
+            assert float(a[:2] @ np.array([x["x"] - 30.0, x["y"] - 30.0])) > 0      # 往外倒
+        for x in cut:                                                          # 球心不动：还在 R15 的圆上、高度不变
+            c = np.array([x["x"], x["y"], x["z"]]) + R * np.array(x["axis"])
+            assert math.hypot(c[0] - 30.0, c[1] - 30.0) == pytest.approx(15.0, abs=1e-6)
+            assert c[2] == pytest.approx(cz, abs=1e-6)
     finally:
         App.closeDocument(doc.Name)
 
@@ -192,11 +194,14 @@ def test_curve_away_line_tilts_outward():
 @pytest.mark.freecad
 def test_panel_axis_tab_writes_and_regenerates():
     """工序窗口“刀轴”页：改成固定方向 + 上限，应用后属性写回、刀路重算；参考没填报错不改"""
+    import os
+
     import FreeCAD as App
     import FreeCADGui
 
-    if not FreeCADGui.getMainWindow():
-        pytest.skip("要 FreeCAD 界面")
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("没有显示环境")
+    FreeCADGui.showMainWindow()
     from freecad_addon.fc import cam_objects as CO
     from freecad_addon.gui import cam_tree_panels as P
 
