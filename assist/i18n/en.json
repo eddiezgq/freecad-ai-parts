@@ -6696,5 +6696,7 @@
 "补料后仍有接触": "Contacts remain after filling",
 "补料的布尔运算有 {} 块做不成": "The Boolean fill failed for {} block(s)",
 "单纯形表右端项为负 {}：不是舍入误差": "Negative right-hand side {} in the simplex tableau: not a rounding error",
-"主轴转向只能是 M03、M04：{}": "Spindle rotation must be M03 or M04: {}"
+"主轴转向只能是 M03、M04：{}": "Spindle rotation must be M03 or M04: {}",
+"走刀方向沿刀轴（投到加工面内为零）": "The feed direction is along the tool axis (its projection onto the machined face is zero)",
+"轴向力符号只能是 +1、−1：{}": "The axial force sign must be +1 or −1: {}"
 }

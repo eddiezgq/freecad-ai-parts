@@ -3,14 +3,14 @@
  "job": "examples/fixtures/m1/wqls_u_op20.json",
  "library": "real",
  "step_sha256": "409e24f139691eddb7dea130981fbf72d0204024781da7fba877146ae8f56469",
- "input_sha256": "7281cf4df5b647e686b08a35f198adeedbe738ddbb4217fdba92f3884a660031",
+ "input_sha256": "e20280e959363e850e432fb67cdb43422b3ed66b0517f6d32daa733e6af4c55e",
  "mesh_sizes_mm": [
   24.0,
   18.0,
   13.5
  ],
  "info": {
-  "worst_case": "工步 4 粗铣面板口端面 走刀2 F238 位置 1 135°−−",
+  "worst_case": "工步 4 粗铣面板口端面 走刀2 F238 位置 1 135°−+",
   "clamp_forces": {
    "拉紧 F650": [
     8000.0,

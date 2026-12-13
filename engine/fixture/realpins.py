@@ -175,6 +175,19 @@ def below(made: Mapping[int, str], geom: R.Geometry, m, T: Callable, job: R.Job,
     return out
 
 
+def _edge_dir(fd: Mapping, n) -> tuple:
+    """加工面最长的一条直边的方向（投到面内）；面没有轮廓时退到与法向垂直的任意方向"""
+    pts = fd.get("outline") or []
+    best, d = 0.0, None
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        e = sub(tuple(b), tuple(a))
+        e = tuple(e[k] - dot(e, n) * n[k] for k in range(3))
+        L = math.sqrt(dot(e, e))
+        if L > best:
+            best, d = L, e
+    return _unit(d) if d is not None and best > 1e-6 else _perp(n)
+
+
 def cut_cases(cuts: Sequence[R.Cut], a: A.Assembly, faces_of: Callable, geom: R.Geometry, m, T: Callable,
               by: Mapping[str, Face], auto: dict | None = None) -> tuple[list, list[str]]:
     """按工步类型生成 F3 载荷工况（底板坐标）。返回 (工况, 说明)；auto 给了 dict 就填走刀方向待选
@@ -199,9 +212,14 @@ def cut_cases(cuts: Sequence[R.Cut], a: A.Assembly, faces_of: Callable, geom: R.
                 spots = [*f.outline[:: max(1, len(f.outline) // 4)][:4]]
                 spots.append(tuple(sum(q[k] for q in f.outline) / len(f.outline) for k in range(3)))
                 feeds = [(None, "", None)]
-                if isinstance(c.feed, str):                         # "auto"：面内 8 个走刀方向都算，F3 后挑最小 s* 最大的（ADR-0218 S12）
-                    npart = tuple(geom.faces[i]["normal"])
-                    u0 = _perp(npart)
+                if isinstance(c.feed, str) and c.feed != "auto":
+                    raise ValueError(f"{c.name}：走刀方向只能是向量或 \"auto\"：{c.feed!r}")
+                if c.feed == "auto":                                # 面内 8 个走刀方向都算，F3 后挑最小 s* 最大的（ADR-0218 S12）
+                    n0 = tuple(geom.faces[idx[0]]["normal"])
+                    if any(dot(tuple(geom.faces[j]["normal"]), n0) < 1 - 1e-9 for j in idx):
+                        raise ValueError(f"{c.name}：走刀方向“auto”要求这一工步的加工面法向相同（各面共用一套走刀方向）")
+                    npart = n0
+                    u0 = _edge_dir(geom.faces[idx[0]], npart)       # 第一个方向沿加工面最长的一条直边，其余每 45° 一个
                     v0 = cross(npart, u0)
                     feeds = []
                     for j in range(FEED_DIRS):
@@ -213,7 +231,8 @@ def cut_cases(cuts: Sequence[R.Cut], a: A.Assembly, faces_of: Callable, geom: R.
                 for fdir, tag, dp in feeds:
                     for k, q in enumerate(spots):
                         cs, miss = milling_cases(c.fc_n, place(q), turn(f.normal), c.d_mm, c.radial_ratio, c.axial_ratio,
-                                                 name=f"{c.name}{tag} F{i} 位置 {k + 1}", spindle=c.spindle, feed=fdir)
+                                                 name=f"{c.name}{tag} F{i} 位置 {k + 1}", spindle=c.spindle, feed=fdir,
+                                                 axial_sign=c.axial_sign)
                         out += cs
                         notes += [f"{c.name}：缺{x}" for x in miss]
                         if dp is not None:
@@ -608,19 +627,22 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 res.notes.append(f"{cut}：走刀方向“auto”的工况有算不出 s* 的，没有选方向，8 个方向照包络判")
                 continue
             best = max(ok, key=lambda t: (ok[t], -int(t[2:])))
-            worst = min(ok.values())
+            nb = int(best[2:])
+            side = [score.get(f"走刀{(nb - 1 + d) % FEED_DIRS + 1}") for d in (-1, 1)]     # 相邻 ±45° 的两个方向
             dp = dirs[best][0]
             drop |= {n for t, (_, names) in dirs.items() if t != best for n in names}
-            res.feed_choice.append((cut, [round(x, 6) for x in dp], ok[best], worst))
+            res.feed_choice.append((cut, [round(x, 6) for x in dp], ok[best], min(ok.values()), side, len(score) - len(ok)))
         if drop:
             settings = replace(settings, cases=tuple(c for c in settings.cases if c.name not in drop))
             res.cases = settings.cases
             rest = run_checks(settings)
-            for cut, dp, best_s, worst_s in res.feed_choice:
+            for cut, dp, best_s, worst_s, side, n_bad in res.feed_choice:
+                sd = "、".join("平衡不了" if v is None else f"{v:.3g}" for v in side)
                 rest["F3"].findings.append(Finding(WARN, (
                     f"{cut}：走刀方向由系统选（工艺要求走刀方向使合力压向支承）——零件坐标 ({', '.join(f'{x:.3g}' for x in dp)})，"
-                    f"这个方向最小 s* {best_s:.3g}，8 个方向里最差的 {worst_s:.3g}；夹得住按这个方向判，加工时要照这个方向走刀"
-                    "（ADR-0218 S12）")))
+                    f"这个方向最小 s* {best_s:.3g}，相邻 ±45° 的方向 {sd}，8 个方向里最差的 {worst_s:.3g}"
+                    + (f"（另有 {n_bad} 个方向夹紧力平衡不了）" if n_bad else "")
+                    + "；夹得住按这个方向判，是有条件的：整个工步要单向、照这个方向走刀，不能往复（ADR-0218 S12）")))
     res.checks.update(rest)
     res.fea_pins = {"pins": [(n, q, d, holes_of[n]) for n, q, d in pin_contacts],
                     "pulls": [(nm, i, c[1], c[2], c[3], c[4]) for (nm, i, _), c in zip(pulls, extra_cl)],

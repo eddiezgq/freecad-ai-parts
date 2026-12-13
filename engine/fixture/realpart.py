@@ -110,6 +110,7 @@ class Cut:
     name: str = ""
     spindle: str | None = None                       # 面铣主轴转向 "M03"/"M04"（ADR-0218 S12）
     feed: tuple[float, float, float] | str | None = None   # 面铣走刀方向（零件坐标）或 "auto"（系统按 s* 选）
+    axial_sign: int | None = None                    # 面铣轴向力符号（+1 拉向主轴、−1 推离；由刀的几何定），不给正反都算
 
 
 @dataclass(frozen=True)

@@ -62,11 +62,12 @@ def teeth_engaged(z: int, ae_mm: float, d_mm: float) -> int:
 def milling_cases(fc_n: float, tool_center: Sequence[float], tool_axis: Sequence[float], d_mm: float,
                   radial_ratio: float | None, axial_ratio: float | None, name: str = "铣削",
                   extra: Sequence[Load] = (), spindle: str | None = None,
-                  feed: Sequence[float] | None = None) -> tuple[list[LoadCase], list[str]]:
+                  feed: Sequence[float] | None = None, axial_sign: int | None = None) -> tuple[list[LoadCase], list[str]]:
     """主切削力合力上限 fc_n → 载荷工况；extra（如重力）加到每个工况里。返回 (工况, 缺的数据)。
     tool_axis：加工面外法向（指向主轴）。spindle（ADR-0218 S12）："M03"/"M04" 给了，主切削力方向按刀齿速度定
-    （M03 从主轴往工件看顺时针，角速度沿 −刀轴；工件受力沿刀齿速度），轴向力定为把工件推离主轴（−刀轴）；不给正反都算。
-    feed：走刀方向（会投到面内），给了只算刀前半圈的切削点（满刀宽时切的正是前半圈）"""
+    （M03 从主轴往工件看顺时针，角速度沿 −刀轴；工件受力沿刀齿速度）；不给正反都算。轴向力的符号由刀的几何（轴向前角、螺旋方向）定，
+    与转向无关：axial_sign 给了（+1 拉向主轴、−1 推离主轴）才定，不给正反都算。
+    feed：走刀方向（会投到面内），给了只算刀前半圈的切削点（切屑厚度与径矢·走刀方向成正比，后半圈切不到）"""
     if not (math.isfinite(fc_n) and fc_n >= 0):
         raise ValueError("主切削力要为不小于 0 的有限数")
     _positive(d_mm=d_mm)
@@ -92,10 +93,14 @@ def milling_cases(fc_n: float, tool_center: Sequence[float], tool_axis: Sequence
     if feed is not None:
         f = tuple(map(float, feed))
         f = tuple(f[k] - sum(f[j] * ax[j] for j in range(3)) * ax[k] for k in range(3))   # 投到面内
+        if math.sqrt(sum(x * x for x in f)) < 1e-9:
+            raise ValueError("走刀方向沿刀轴（投到加工面内为零）")
         fd = unit(f)
     # 刀齿速度 = 角速度 × 径矢；M03 角速度沿 −刀轴：速度 = −(ax × p) → 主切削力取 tang 的 −1 倍；M04 取 +1
     st_set = (1, -1) if spindle is None else ((-1,) if spindle == "M03" else (1,))
-    sa_set = (1, -1) if spindle is None else (-1,)
+    if axial_sign not in (None, 1, -1):
+        raise ValueError(f"轴向力符号只能是 +1、−1：{axial_sign!r}")
+    sa_set = (1, -1) if axial_sign is None else (axial_sign,)
     cases = []
     for i in range(DIRECTIONS):
         t = 2 * math.pi * i / DIRECTIONS
