@@ -344,3 +344,11 @@ def test_document_of_other_vendor_rejected():
 def test_distributor_document_accepted_when_vendor_listed():
     comp = _as_real(_fixture(MOTOR), "src-acme-catalog")
     assert check_component(comp, _vendor_registry("Distributor Ltd", ["Test Vendor"])) == []
+
+
+def test_design_status_can_be_imported(db):
+    """ADR-0218 S2a：自研设计件 status = design 能入库（迁移 0003 放开了约束）"""
+    comp = _fixture(MOTOR)
+    comp["status"] = "design"
+    assert import_component(db, comp, registry=EMPTY, changed_by="test", allow_test=True)["status"] == "created"
+    assert get_component(db, MOTOR)["status"] == "design"

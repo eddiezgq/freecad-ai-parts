@@ -1,0 +1,238 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 41.6
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 60.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 41.6
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+  "license": "params-only",
+  "model": "03083-12050",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_cat2022.py）；03083 Stops adjustable；六角本体用一颗 DIN 912 M12 内六角螺钉压在孔系底板上（ADR-0207，螺钉不随货、另配），顶丝 M12 长 100 mm 穿过本体、端头顶住零件，伸出量由引擎按 ADR-0207 第 3 条的设计规则限定；外形长、宽取六角对角 J（对边 F 36）；目录不给质量、允许载荷、伸出量范围",
+  "params": {
+    "body_across_flats_mm": {
+      "condition": "F（六角对边宽）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": 36.0
+    },
+    "body_height_mm": {
+      "condition": "E（本体高）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": 60.0
+    },
+    "element_kind": {
+      "condition": "可调挡块：接触点是顶丝端头（ADR-0207）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083 Stops adjustable”",
+        "page": 213
+      },
+      "value": "stop"
+    },
+    "height_mm": {
+      "condition": "E（本体高）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": 60.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）：挡块直接碰零件，接触层"
+      },
+      "value": "contact"
+    },
+    "length_mm": {
+      "condition": "外形 = J（六角对角）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": 41.6
+    },
+    "material": {
+      "condition": "本体和顶丝",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“Material: Body and set screw carbon steel.”",
+        "page": 213
+      },
+      "value": "steel"
+    },
+    "stop_screw_heights_mm": {
+      "condition": "D、C、B（三个顶丝孔中心离本体底面的高度；三孔在不同的六角面上，Note: The adjustable stops have three tapped holes to accept the set screws.）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": [
+        32.0,
+        40.0,
+        50.0
+      ]
+    },
+    "stop_screw_length_mm": {
+      "condition": "K（顶丝全长）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": 100.0
+    },
+    "stop_screw_thread": {
+      "condition": "A（顶丝螺纹）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": "M12"
+    },
+    "width_mm": {
+      "condition": "外形 = J（六角对角）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+        "page": 213
+      },
+      "value": 41.6
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "一颗 DIN 912 螺钉穿过本体中心孔拧进孔网，没有定位孔（ADR-0207）"
+          },
+          "value": "screw"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "本体底面，压在孔系底板顶面上"
+          },
+          "value": "mount"
+        },
+        "thread": {
+          "condition": "G（hole for DIN 912 cap screw）",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-09），目录第 213 页原文“03083-12050 M12 50 40 32 60 36 M12 12 41,6 100”",
+            "page": 213
+          },
+          "value": "M12"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

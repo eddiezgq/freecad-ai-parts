@@ -14,7 +14,7 @@
     "vendor": {"type": "string", "minLength": 1, "description": "厂商名称（原文）"},
     "model": {"type": "string", "minLength": 1, "description": "厂商完整型号（原文）"},
     "series": {"type": "string"},
-    "status": {"enum": ["active", "discontinued"], "description": "停产或规格书改版时标记，不删除"},
+    "status": {"enum": ["active", "discontinued", "design"], "description": "停产或规格书改版时标记，不删除；design：问渠自研设计件，尺寸按设计规则、能力按计算，未经实物验证（ADR-0218 第 3 节）"},
     "superseded_by": {"type": "string", "description": "替代型号的组件 id"},
     "license": {
       "enum": ["params-only", "open", "partner", "standard", "enterprise"],

@@ -20,6 +20,7 @@ import numpy as np
 
 from analysis.cam import paths as _P
 from analysis.cam.paths import d_at
+from analysis.common import progress as _PG
 
 WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 
@@ -75,11 +76,13 @@ def _zhome(m: dict, tool) -> float:
     return float(m["z"][1])
 
 
-def parse(text, m):
+def parse(text, m, wear_comp=False):
     """→ {"moves": [...], "tools": [...], "warnings": [...], "rpm_max": ..}
     move：{"t": "rapid"|"feed", "a": (x, y, z), "b": (x, y, z), "line": 行号, "tool": 刀号, "f": 进给, "per_rev": bool,
            "css": 恒线速 m/min 或 None, "rpm": 转速, "smax": G50 限速, "home": 回参考点, "cycle": 钻孔循环}
-    车床的 x 是直径，y 恒为 0。"""
+    车床的 x 是直径，y 恒为 0。
+    wear_comp：问渠自己的磨损模式程序（ADR-0223）——G41 / G42 + D 按 D 号为 0 走刀心，不报未知；
+    各段记补偿状态 rc（41 / 42 / None）、rcd（D 号），开关补偿、补偿中各段按规则核对。外来程序检查不传，G41 / G42 照旧报未知"""
     lathe = m["kind"] in ("lathe", "mill_turn")          # 车铣中心：车削按车床读，铣削（G12.1 / G7.1）另记工件坐标（ADR-0106 C2b）
     st = {"pos": [0.0, 0.0, 0.0], "abs": True, "motion": 0, "f": 0.0, "per_rev": lathe, "css": None, "rpm": 0.0,
           "smax": None, "tool": 0, "scale": 1.0, "ret98": True, "plane": 18 if lathe else 17, "spin": False, "pending_tool": 0,
@@ -190,7 +193,7 @@ def parse(text, m):
                 kw = {**kw, "stop_before": True}
             moves.append(dict(t=t, a=aw, b=bw, line=line, tool=st["tool"], f=st["f"], per_rev=st["per_rev"], inv=st.get("inv", False), css=st["css"],
                               rpm=st["rpm"], smax=st["smax"], spin=st["spin"], ccw=st.get("ccw", False),
-                              cool=st.get("cool", False), wcs=st.get("wcs"), tlo=st.get("tlo"), **kw))
+                              cool=st.get("cool", False), wcs=st.get("wcs"), tlo=st.get("tlo"), rc=st.get("rc"), rcd=st.get("rcd"), **kw))
         st["pos"] = list(b_mach)
 
     known = G_KNOWN | (G_KNOWN_LATHE if lathe else G_KNOWN_MILL)
@@ -251,9 +254,15 @@ def parse(text, m):
                 end_ln = ln
                 break
             continue
-        if 41 in g or 42 in g:
+        if (41 in g or 42 in g) and not wear_comp:
             unknown(ln, f"{'G41' if 41 in g else 'G42'} 刀具半径补偿：仿真按编程轮廓走，实际刀心偏一个刀具半径（D 号的半径）；"
                         "撞料、过切、整机碰撞都按没偏算，不可信")
+        elif 41 in g or 42 in g:                   # 磨损模式（ADR-0223）：D 号只放磨损，按 0 走刀心；车床刀补号随 T（ADR-0227）
+            if "D" not in w and not lathe:
+                warns.append({"line": ln, "level": "error", "text": f"第 {ln} 行：G4{1 if 41 in g else 2} 没写 D 号（磨损模式要写 D，ADR-0223）"})
+            st["rc"], st["rcd"] = (41 if 41 in g else 42), (int(w["D"]) if "D" in w else None)
+        if 40 in g:
+            st["rc"], st["rcd"] = None, None
         tilt_line = False
         dwell = None
         for gg in g:
@@ -657,8 +666,47 @@ def parse(text, m):
         if after:
             warns.append({"line": after[0], "level": "warn",
                           "text": f"第 {after[0]} 行起 {len(after)} 段在 M30 / M02（第 {end_ln} 行）之后，不会执行：程序结束写早了？"})
+    if wear_comp:
+        warns += comp_rules(moves, st.get("rc"), lathe=lathe)
     return {"moves": moves, "tools": sorted(set(tools)), "tool_changes": tool_changes, "warnings": warns, "rpm_req": rpm_req,
             "lathe": lathe, "dwell_s": st.get("dwell_s", 0.0)}
+
+
+def comp_rules(moves, rc_end, lathe=False) -> list:
+    """磨损模式刀补的规则（ADR-0223 第 4 条）：开、关补偿的段是 G17 里 XY 有移动的直线（不是圆弧）；
+    补偿中每段 XY 都要动；补偿中不换刀；程序结束时补偿已关。违反报错误。
+    车床（G18，ADR-0227）：开、关补偿的段是有移动的 G00 / G01，补偿中可以只走 X 或只走 Z；补偿中不车螺纹"""
+    out, prev = [], None
+
+    def err(mv, text):
+        out.append({"line": mv["line"], "level": "error", "text": f"第 {mv['line']} 行：{text}"})
+
+    for mv in moves:
+        if mv.get("home"):
+            continue
+        cur = mv.get("rc")
+        if lathe:
+            if cur and mv["t"] == "thread":
+                err(mv, "刀尖圆弧补偿中车螺纹：要先 G40 关补偿（大隈 P-90，ADR-0227）")
+            if cur != (prev or {}).get("rc") and (mv.get("arc") or mv["t"] not in ("rapid", "feed")):
+                err(mv, "开、关刀尖圆弧补偿的那一段要是 G00 / G01 直线，不能是圆弧（ADR-0227）")
+            if cur and prev and prev.get("rc") and mv.get("tool") != prev.get("tool"):
+                err(mv, "刀尖圆弧补偿没关（G40）就换了刀（ADR-0227）")
+            prev = mv
+            continue
+        xy = abs(mv["b"][0] - mv["a"][0]) > 1e-9 or abs(mv["b"][1] - mv["a"][1]) > 1e-9
+        if cur != (prev or {}).get("rc"):
+            if mv.get("arc") or not xy:
+                err(mv, "开刀具半径补偿的那一段要是 XY 平面里的 G00 / G01 直线，不能是圆弧或只走 Z（ADR-0223）" if cur else
+                    "关刀具半径补偿的那一段要是 XY 平面里的 G00 / G01 直线，不能是圆弧或只走 Z（ADR-0223）")
+        elif cur and not xy:
+            err(mv, "刀具半径补偿中有只走 Z 的段：数控系统前瞻看不到下一段的方向，可能过切（ADR-0223）")
+        if cur and prev and prev.get("rc") and mv.get("tool") != prev.get("tool"):
+            err(mv, "刀具半径补偿没关（G40）就换了刀（ADR-0223）")
+        prev = mv
+    if rc_end:
+        out.append({"line": None, "level": "error", "text": "程序结束时刀具半径补偿还开着（没写 G40，ADR-0223）"})
+    return out
 
 
 def _cycle(old, w, st, sc):
@@ -1240,7 +1288,9 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
         k = np.ceil((np.asarray(zs) - z0) / h - 0.5).astype(int)
         return k
 
-    for mv in parsed["moves"]:
+    n_mv = len(parsed["moves"])
+    for i_mv, mv in enumerate(parsed["moves"]):
+        _PG.tick(i_mv, n_mv)                       # 进度、中断（ADR-0235）
         if mv.get("mill"):                         # 车铣的铣削段（动力刀）不是车削：车削仿真不算它（ADR-0106 C2b）
             if history is not None:                 # 回放的帧与历史一一对应：铣削段记一份没变的
                 history.append((zc, r.copy(), ri.copy()))
@@ -1661,7 +1711,7 @@ RING_OFFSET = 0.0   # 接触角取样圈就在刀具圆周上（M49 P1 包 G）�
 # 四个格心双线性加权过半判。与精确几何对照：侧铣（h = 0.05）差 0.1° 以内，FreeCAD 自适应开粗各分位差 2° 以内
 
 
-def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None):
+def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None, profile=False):
     """stock：{"box": (xmin, ymin, xmax, ymax), "top": 0} 或 {"polygon": [[x, y], ..], "top": 0}（轴上铣键槽另给 "cyl_r"）
     tools：{刀号: {"kind": "endmill" | "ballend" | "drill" | "tap" | "chamfer" | "thread_mill", "d": 直径, "pitch": 丝锥螺距, "tip_d": 倒角刀刀尖直径,
            "angle": 倒角刀锥角, "core_d": 螺纹铣刀齿根直径}；"taper"（锥度立铣刀）另给 "half_angle" 半锥角、"L" 刃长}
@@ -1669,7 +1719,8 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     on_move(mv, H, xs, ys)：每段走刀切削之前调用（整机仿真查刀杆、刀柄碰剩下的材料，machine_sim.heightmap_hook）
     machine：旧字段视图（machines.get）。给了就按机床文件的快移方式查快移段（ADR-0161 A5）：linear 按直线；dogleg 各轴按自己的快移速度
     同时起步、先到先停（折线）；没写 / unknown：直线、折线两种走法和轴向长方体包络都查——两种走法都撞报错误，
-    只有一种撞或只有包络相交报“未知：可能撞，取决于快移方式”；不给 machine 沿用原来的直线查法"""
+    只有一种撞或只有包络相交报“未知：可能撞，取决于快移方式”；不给 machine 沿用原来的直线查法
+    profile：进给优化（ADR-0232）用——每段切削记逐刀位剖面 mv["_prof"] = (s 离段起点的距离, φ 接触角°（没料为 0）, 累计切掉的体积 mm³)"""
     poly = np.asarray(stock["polygon"], float) if stock.get("polygon") else None
     if poly is not None:
         bx0, by0 = poly.min(0)
@@ -1698,7 +1749,9 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     win: list = []                                   # 最近几段（同一把刀、连续切削）的 (切掉体积, 走过长度)：切下截面积按 ≥ 2 格长度的窗口算
     flat_drill = np.zeros(H.shape, bool)             # 没写顶角、按平底钻出来的格（ADR-0174：攻丝底孔核对报未知）
     tap_flat: list = []
-    for mv in parsed["moves"]:
+    n_mv = len(parsed["moves"])
+    for i_mv, mv in enumerate(parsed["moves"]):
+        _PG.tick(i_mv, n_mv)                          # 进度、中断（ADR-0235）
         if on_move is not None:
             on_move(mv, H, xs, ys)
         tl = tools.get(mv["tool"])
@@ -1765,12 +1818,18 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
         vol, plen = 0.0, 0.0                         # 这段切掉的体积、走过的长度：切下截面积 = vol / plen（ADR-0176 补充）
         n_conv = n_climb = 0                         # 顺逆铣（书 10 章④）：有料的一侧在走刀方向左边 = 逆铣（主轴正转）
         prev_p = None
+        prof = [] if (profile and mv["t"] == "feed") else None
         for x, y, z in pts:
             if prev_p is not None:
                 d_ = math.dist(prev_p, (x, y, z))
                 cum += d_
                 plen += d_
             prev_p = (x, y, z)
+            if prof is not None:
+                if prof:
+                    prof.append([plen, 0.0, prof[-1][2]])
+                else:
+                    prof.append([plen, 0.0, 0.0])
             ix, iy = int((x - xmin) / h), int((y - ymin) / h)
             a0, a1 = max(ix - k, 0), min(ix + k + 1, nx)
             b0, b1 = max(iy - k, 0), min(iy + k + 1, ny)
@@ -1817,13 +1876,19 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                     if not phis or phi > max(phis):
                         phi_at = (float(x), float(y), float(z))
                     phis.append(phi)
+                    if prof is not None:
+                        prof[-1][1] = phi
                 newz = zt[hit] if (cone is not None or ball) else z
                 if mv["t"] != "rapid" and hc.any():
                     vol += float(np.sum(sub[hc] - (zt[hc] if (cone is not None or ball) else z))) * h * h
+                    if prof is not None:
+                        prof[-1][2] = vol
                 sub[hit] = newz
                 S[a0:a1, b0:b1][hit] = cum
             if tl.get("kind") == "drill" and cone is None and mv["t"] != "rapid":
                 flat_drill[a0:a1, b0:b1] |= msk
+        if prof:
+            mv["_prof"] = np.asarray(prof, float)
         if legs and rmode == "unknown":
             def _depth(pp, pre=pre, R=R, h=h, xmin=xmin, ymin=ymin, ball=ball, cone=cone, k=k):
                 w_ = 0.0

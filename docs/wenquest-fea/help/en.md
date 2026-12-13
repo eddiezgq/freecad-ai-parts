@@ -161,6 +161,13 @@ Large models (F3):
 - **In parallel**: levels 2 and 3 of the convergence check and the accompanying buckling check do not depend on each other; with two or more cores and enough memory they run at the same time, with results bit-for-bit identical to running them in sequence.
 - **For reference**: on a 4-core, 16 GB server, level 1 of a 435,000-node hollow shaft takes about 3.5 minutes; level 1 of a 1.16-million-element housing takes about 21 minutes and 6 GB, and the full three-level convergence check about 82 minutes.
 
+Before solving it also checks the supports (one vibration run with supports only, on a coarse mesh):
+
+- if the loads can move the part (for example a torque with only a radial support), it **does not solve** and names the missing constraint (such as "rotation about X"); add a support or symmetry plane and run again;
+- if some motion is unconstrained but the loads do not drive it, it solves; the check "Supports sufficient" is **unknown**: stresses are usable, displacements are not;
+- a load placed on a fixed face is refused (the force would go straight into the support); a safety factor above 10,000 prompts you to check where the loads are.
+- in modal analysis the number of frequencies below 1 Hz must match the rigid-body motions the supports allow; a mismatch (extra ones may be a mechanism) is **unknown** and nothing is silently dropped.
+
 The overall credibility verdict is one of three:
 
 - **Pass**: the results can be used to judge strength and stiffness; static results include a safety factor (based on the material's yield strength).

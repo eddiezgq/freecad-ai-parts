@@ -77,8 +77,8 @@ def merge_lines(moves: list[dict], tol: float = FIT_TOL_MM) -> list[dict]:
     k, n = 0, len(moves)
     while k < n:
         mv = moves[k]
-        if mv.get("t") != "feed" or pos is None or not all(a in mv for a in ("x", "y", "z")):
-            out.append(mv)
+        if mv.get("t") != "feed" or pos is None or not all(a in mv for a in ("x", "y", "z")) or mv.get("comp"):
+            out.append(mv)                         # 开、关刀补的段（ADR-0223）照写
             t = mv.get("t")
             if t in ("rapid", "feed", "arc") and all(a in mv for a in ("x", "y", "z")):
                 pos = (mv["x"], mv["y"], mv["z"])
@@ -89,7 +89,7 @@ def merge_lines(moves: list[dict], tol: float = FIT_TOL_MM) -> list[dict]:
         f0 = mv.get("f")
         e = k
         while e < n and moves[e].get("t") == "feed" and all(a in moves[e] for a in ("x", "y", "z")) and moves[e].get("f") == f0 \
-                and moves[e].get("arc") is None:
+                and moves[e].get("arc") is None and not moves[e].get("comp"):
             e += 1
         run = moves[k:e] if e > k else [mv]
         e = max(e, k + 1)
@@ -233,8 +233,8 @@ def fit(moves: list[dict], tol: float = FIT_TOL_MM) -> list[dict]:
     n = len(moves)
     while k < n:
         mv = moves[k]
-        if mv.get("t") != "feed" or pos is None or not all(a in mv for a in ("x", "y", "z")):
-            out.append(mv)
+        if mv.get("t") != "feed" or pos is None or not all(a in mv for a in ("x", "y", "z")) or mv.get("comp"):
+            out.append(mv)                         # 开、关刀补的段（ADR-0223）照写，不并进圆弧
             t = mv.get("t")
             if t in ("rapid", "feed"):
                 base = pos or [None, None, None]
@@ -249,7 +249,7 @@ def fit(moves: list[dict], tol: float = FIT_TOL_MM) -> list[dict]:
         z0, f0 = pos[2], mv.get("f")
         e = k
         while e < n and moves[e].get("t") == "feed" and all(a in moves[e] for a in ("x", "y", "z")) \
-                and abs(moves[e]["z"] - z0) <= _ZTOL and moves[e].get("f") == f0:
+                and abs(moves[e]["z"] - z0) <= _ZTOL and moves[e].get("f") == f0 and not moves[e].get("comp"):
             e += 1
         run = moves[k:e]
         if not run:                                # 第一段就换了 Z（下刀）或进给：单独照写

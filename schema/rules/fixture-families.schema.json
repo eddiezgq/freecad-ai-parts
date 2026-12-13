@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/fixture-families.schema.json",
+  "title": "自研夹具元件族",
+  "description": "ADR-0218 第 3 节：每个元件族写接口、参数怎么取（照底板、照需求、按设计规则、使用时人给）、设计规则（每条带理由）、能力怎么算（公式、输入、出处）。生成的元件状态为 design，厂家写“问渠自研设计”。代码按规则号、公式 id 实现，测试核对。",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "生成的元件种类（元件品类的 element_kind）"
+          },
+          "function_row": {
+            "type": "string",
+            "description": "在种类功能表里按哪一行认（when_param 的参数名；没有写 base）"
+          },
+          "params": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+$",
+                  "description": "元件参数名（与元件品类 schema 一致）"
+                },
+                "how": {
+                  "enum": [
+                    "from_plate",
+                    "from_need",
+                    "rule",
+                    "input"
+                  ],
+                  "description": "取值方式：from_plate 照底板孔系；from_need 照缺口反推的需求；rule 按设计规则（rule 写规则号）；input 是使用时人给的（如拧紧力矩），不在元件里定"
+                },
+                "rule": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "how"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rules": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Z][0-9]+$"
+                },
+                "text": {
+                  "type": "string",
+                  "description": "规则本身（怎么取值）"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "为什么这样取"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "依据的来源 id（本表 sources 里的）；纯设计选择可以为空，但 reason 必须写"
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "capacities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "能力名，如夹紧力"
+                },
+                "formula": {
+                  "type": "string",
+                  "description": "公式（文字），代码按 id 实现，测试核对手算题"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "inputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "symbol": {
+                        "type": "string"
+                      },
+                      "meaning": {
+                        "type": "string"
+                      },
+                      "how": {
+                        "enum": [
+                          "param",
+                          "source",
+                          "input",
+                          "derived"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      },
+                      "source": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "symbol",
+                      "meaning",
+                      "how"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "formula",
+                "id",
+                "inputs",
+                "sources"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "function_row",
+          "params",
+          "rules",
+          "capacities",
+          "verified"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "families"
+  ],
+  "additionalProperties": false
+}

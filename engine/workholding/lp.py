@@ -12,6 +12,12 @@ from dataclasses import dataclass, field
 
 EPS = 1e-9
 MAX_ITER = 20000
+NEG_RHS = 1e-9          # 右端项比 −NEG_RHS × max(1, 表里右端项最大绝对值) 还负就不是舍入误差（ADR-0218 S11：比值按 max(右端, 0) 只吞舍入误差）
+
+try:                     # 有 numpy 时同一算法（同样的进基、出基规则）按数组算，快一个量级（ADR-0218 S9：一道工序上千个工况）
+    import numpy as _np
+except ImportError:      # pragma: no cover
+    _np = None
 
 
 @dataclass
@@ -33,6 +39,7 @@ def _pivot(t: list[list[float]], r: int, c: int) -> None:
 def _simplex(t: list[list[float]], basis: list[int], cost: Sequence[float], ncols: int) -> str:
     """在表 t（每行 [B⁻¹A | B⁻¹b]）上最大化 cost·x；只在前 ncols 列里选进基列"""
     for _ in range(MAX_ITER):
+        neg = NEG_RHS * max(1.0, max((abs(row[-1]) for row in t), default=0.0))
         rc = [cost[j] - sum(cost[basis[i]] * t[i][j] for i in range(len(t))) for j in range(ncols)]
         enter = next((j for j in range(ncols) if rc[j] > EPS and j not in basis), None)
         if enter is None:
@@ -40,7 +47,9 @@ def _simplex(t: list[list[float]], basis: list[int], cost: Sequence[float], ncol
         best, leave = None, None
         for i, row in enumerate(t):
             if row[enter] > EPS:
-                ratio = row[-1] / row[enter]
+                if row[-1] < -neg:
+                    raise RuntimeError(f"单纯形表右端项为负 {row[-1]:.3g}：不是舍入误差")
+                ratio = max(row[-1], 0.0) / row[enter]      # 舍入出来的极小负右端项按 0：否则比值为负、Bland 规则也会循环（ADR-0218 S11）
                 if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
                     best, leave = ratio, i
         if leave is None:
@@ -50,7 +59,82 @@ def _simplex(t: list[list[float]], basis: list[int], cost: Sequence[float], ncol
     raise RuntimeError("单纯形法迭代次数超限")
 
 
+def _pivot_np(t, r: int, c: int) -> None:
+    t[r] /= t[r, c]
+    f = t[:, c].copy()
+    f[r] = 0.0
+    nz = f != 0.0
+    if nz.any():
+        t[nz] -= _np.outer(f[nz], t[r])
+
+
+def _simplex_np(t, basis: list[int], cost, ncols: int) -> str:
+    """同 _simplex（Bland 规则），表是 numpy 数组"""
+    cost = _np.asarray(cost, dtype=float)
+    for _ in range(MAX_ITER):
+        rc = cost[:ncols] - cost[basis] @ t[:, :ncols]
+        inb = set(basis)
+        enter = next((int(j) for j in _np.flatnonzero(rc > EPS) if int(j) not in inb), None)
+        if enter is None:
+            return "optimal"
+        best, leave = None, None
+        col, rhs = t[:, enter], t[:, -1]
+        neg = NEG_RHS * max(1.0, float(_np.abs(rhs).max()) if rhs.size else 0.0)
+        for i in _np.flatnonzero(col > EPS):
+            if rhs[i] < -neg:
+                raise RuntimeError(f"单纯形表右端项为负 {rhs[i]:.3g}：不是舍入误差")
+            ratio = max(rhs[i], 0.0) / col[i]           # 同 _simplex：极小负右端项按 0
+            if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
+                best, leave = ratio, int(i)
+        if leave is None:
+            return "unbounded"
+        _pivot_np(t, leave, enter)
+        basis[leave] = enter
+    raise RuntimeError("单纯形法迭代次数超限")
+
+
 def maximize(c: Sequence[float], a_eq: Sequence[Sequence[float]], b_eq: Sequence[float]) -> LPResult:
+    if _np is not None:
+        return _maximize_np(c, a_eq, b_eq)
+    return _maximize_py(c, a_eq, b_eq)
+
+
+def _maximize_np(c, a_eq, b_eq) -> LPResult:
+    m, n = len(a_eq), len(c)
+    t = _np.zeros((m, n + m + 1))
+    for i, (row, b) in enumerate(zip(a_eq, b_eq, strict=True)):
+        r = _np.asarray(row, dtype=float)
+        b = float(b)
+        k = float(_np.abs(r).max()) if r.size else 0.0
+        if k > 0:
+            r, b = r / k, b / k
+        if b < 0:
+            r, b = -r, -b
+        t[i, :n], t[i, n + i], t[i, -1] = r, 1.0, b
+    basis = [n + i for i in range(m)]
+    _simplex_np(t, basis, [0.0] * n + [-1.0] * m, n + m)
+    if sum(t[i, -1] for i in range(m) if basis[i] >= n) > 1e-7:
+        return LPResult("infeasible")
+    keep = []
+    for i in range(m):
+        if basis[i] >= n:
+            j = int(_np.argmax(_np.abs(t[i, :n])))
+            if abs(t[i, j]) <= EPS:
+                continue
+            _pivot_np(t, i, j)
+            basis[i] = j
+        keep.append(i)
+    t = _np.hstack([t[keep, :n], t[keep, -1:]])
+    basis = [basis[i] for i in keep]
+    if _simplex_np(t, basis, list(map(float, c)), n) == "unbounded":
+        return LPResult("unbounded")
+    x = [0.0] * n
+    for i, j in enumerate(basis):
+        x[j] = float(t[i, -1])
+    return LPResult("optimal", x, sum(ci * xi for ci, xi in zip(c, x, strict=True)))
+
+
+def _maximize_py(c: Sequence[float], a_eq: Sequence[Sequence[float]], b_eq: Sequence[float]) -> LPResult:
     m, n = len(a_eq), len(c)
     t = []
     for i, (row, b) in enumerate(zip(a_eq, b_eq, strict=True)):

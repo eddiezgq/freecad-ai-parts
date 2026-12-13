@@ -1,0 +1,140 @@
+{
+  "table": "fixture-compose-rules",
+  "version": "1",
+  "status": "draft",
+  "verification": "照现有拼装代码改写，行为一一对应；ADR-0215 G2 的新旧搜索逐条比对一致后改 verified",
+  "sources": [
+    {
+      "id": "adr0215",
+      "title": "ADR-0215 组合夹具的通用拼装"
+    },
+    {
+      "id": "adr0164",
+      "title": "ADR-0164 第 4a 节、第 9 节（拼装搜索、气液压夹紧）"
+    },
+    {
+      "id": "adr0205",
+      "title": "ADR-0205 支承钉与外螺纹拧进孔网"
+    },
+    {
+      "id": "adr0207",
+      "title": "ADR-0207 可调挡块与单螺钉装法"
+    }
+  ],
+  "limits": {
+    "max_chain": 4,
+    "max_base": 3,
+    "max_candidates_per_point": 2000
+  },
+  "entries": [
+    {
+      "id": "grid_mount",
+      "lower": {
+        "port_type": "mechanical.grid_hole",
+        "role": "grid"
+      },
+      "upper": {
+        "port_type": "mechanical.grid_hole",
+        "role": "mount",
+        "mount_kind": [
+          "hole"
+        ]
+      },
+      "position": "grid_cell",
+      "turns_deg": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "check": "connect.check",
+      "verified": false,
+      "source": "ADR-0164 第 2a 节；engine/fixture/assemble.py _fits_top、_shape：上一件按孔装在下一件顶面孔网上，转角相同"
+    },
+    {
+      "id": "grid_thread",
+      "lower": {
+        "port_type": "mechanical.grid_hole",
+        "role": "grid"
+      },
+      "upper": {
+        "port_type": "mechanical.grid_hole",
+        "role": "mount",
+        "mount_kind": [
+          "thread"
+        ]
+      },
+      "position": "grid_cell",
+      "turns_deg": [
+        0
+      ],
+      "check": "connect.check",
+      "verified": false,
+      "source": "ADR-0205：外螺纹拧进孔网的螺纹孔，转角没有意义"
+    },
+    {
+      "id": "grid_screw",
+      "lower": {
+        "port_type": "mechanical.grid_hole",
+        "role": "grid"
+      },
+      "upper": {
+        "port_type": "mechanical.grid_hole",
+        "role": "mount",
+        "mount_kind": [
+          "screw"
+        ]
+      },
+      "position": "grid_cell",
+      "turns_deg": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "check": "connect.check",
+      "verified": false,
+      "source": "ADR-0207：一个螺钉穿过本体拧进孔网，本体绕螺钉可转"
+    },
+    {
+      "id": "zero_point",
+      "lower": {
+        "port_type": "mechanical.zero_point",
+        "role": "chuck"
+      },
+      "upper": {
+        "port_type": "mechanical.zero_point",
+        "role": "pallet"
+      },
+      "position": "fixed",
+      "turns_deg": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "check": "connect.check_zero_point",
+      "verified": false,
+      "source": "ADR-0177：零点端口（拼装搜索还不用；转角未经代码证实）"
+    },
+    {
+      "id": "t_slot",
+      "lower": {
+        "port_type": "mechanical.t_slot",
+        "role": "slot"
+      },
+      "upper": {
+        "port_type": "mechanical.t_slot",
+        "role": "bolt"
+      },
+      "position": "slot_continuous",
+      "turns_deg": [
+        0,
+        180
+      ],
+      "check": "connect.check_t_slot",
+      "verified": false,
+      "source": "ADR-0177：T 形槽端口（拼装搜索还不用；转角未经代码证实）"
+    }
+  ]
+}

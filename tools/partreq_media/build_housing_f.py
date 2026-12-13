@@ -425,13 +425,35 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
     c["P27b"] = d.add_characteristic("geometric", ["lift_f", "lift_r"], src("P", "P27", "L 对下轴公共轴线 D 的平行度 0.05/100；被测是两孔公共轴线 L（CZ）"),
                                      symbol="parallelism", tolerance_mm=0.05, per_length_mm=100, modifiers=["CZ"], datum_system=D,
                                      inspection=insp("P", "P27"))
-    c["P27c"] = d.add_characteristic("note", [], src("P", "P27", "送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）"),
-                                     scope="part", inspection=insp("P", "P27"),
-                                     text="送布摆轴 F、抬牙摆轴 L、调节器轴孔的位置：对旋梭轴孔轴线 E 在 y、z 两向各 ± 0.1")
+    # P27 位置（ADR-0202）：三个摆轴孔对 E 在 y、z 两向各 ± 0.1 → 6 条宽度带位置度（全宽 0.2），每条一个方向、一个球标
+    p27_pos = []
+    for key, fids, label in (("F", ["feed"], "送布摆轴 F"), ("L", ["lift_f", "lift_r"], "抬牙摆轴 L"), ("R", ["reg"], "调节器轴孔")):
+        ap, ad = axis_of(F, feat[fids[0]][2][0])
+        assert abs(abs(ad[0]) - 1) < 1e-9, f"{label} 轴线不沿 x"
+        t = -ap[0] / ad[0]
+        pt = [0.0, round(ap[1] + t * ad[1], 6) + 0.0, round(ap[2] + t * ad[2], 6) + 0.0]
+        for ax, vec in (("y", [0, 1, 0]), ("z", [0, 0, 1])):
+            p27_pos.append((key, ax, fids, label, pt, vec))
+    P27_NOTE = ("理论正确位置取问渠模型（{wq} 的 housing.py）：轴线过 {pt}、沿 x。y、z 方向由问渠工序 90 的测量坐标系（以下件底面 A 与两工艺孔建坐标系）"
+                "定；问渠原文基准只写了 E（旋梭轴孔），只有 E 时绕 E 的转动不受约束、y、z 两向定不下来——已问问渠是否应为 E + A（+ 两工艺孔）")
+
+    def p27(i: int, **ids) -> str:
+        _key, ax, fids, label, pt, vec = p27_pos[i]
+        cz = {"modifiers": ["CZ"]} if sum(len(feat[f][2]) for f in fids) > 1 else {}     # 两孔按一条公共轴线评
+        return d.add_characteristic("geometric", fids, src("P", "P27", f"送布摆轴、抬牙摆轴、调节器轴的位置对旋梭轴孔 ± 0.1（y、z）："
+                                                         f"{label} {ax} 向 ± 0.1，宽度带全宽 0.2（ADR-0202）" + ("；被测是两孔公共轴线（CZ）" if cz else "")),
+                                    symbol="position", tolerance_mm=0.2, zone="width", zone_direction=vec, **cz, datum_system=E,
+                                    inspection=insp("P", "P27"), basic={"point_mm": pt, "direction": [1, 0, 0], "note": P27_NOTE.format(wq=WQ, pt=pt)},
+                                    **ids)
+
+    c["P27c"] = p27(0)            # 送布摆轴 y 向保留原 C40、球标 40；其余 5 条接在 P29（C42）后面，见下
     c["P28"] = d.add_characteristic("note", [], src("P", "P28", "十几个小孔，各有单一要素，这一版只作整件要求列出"), scope="part",
                                     inspection=insp("P", "P28"), text=spec("P", "P28"))
     c["P29"] = d.add_characteristic("note", [], src("P", "P29"), scope="part", inspection=insp("P", "P29"),
                                     text=spec("P", "P29"))
+    for i in range(1, len(p27_pos)):
+        key, ax = p27_pos[i][:2]
+        c[f"P27{key}{ax}"] = p27(i, id=f"C{42 + i}", balloon=42 + i)
     d.add_question("电机法兰端面粗糙度：问渠合件特性表 P16 只写垂直度、没写粗糙度；按 Eddie 12-04 定的 Ra 3.2 录入（出处写 Eddie 12-04）。"
                    "请问渠仓库在特性表 P16 补上，两边一致。", "问渠仓库（补特性表）", [], [YAML.format("P", WQ, "P16"), D5["ref"]])
     d.add_question("前盖板（前窗口）法兰面平面度 0.1（第 138 轮 G5 表“盖板法兰面”）：问渠合件特性表里没有这一条，模型前窗口外侧也还没有"
@@ -443,6 +465,11 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
                    "（针杆是轴线要素，用 Ø 带）录成 Ø0.05；请问渠在特性表里删掉“即 y 向偏离 ±0.025”或改成只限 y 向的两平行面。",
                    "问渠仓库（统一写法）", [], [YAML.format("P", WQ, "P1")])
     d.add_question("毛坯余量（RMAG）等级跟铸造厂签（Eddie 12-04 定）；B1c 做工序余量链时核对每道工序余量够不够。", "铸造厂", [], [D5["ref"]])
+    d.add_question("P27 摆轴孔位置“对旋梭轴孔 ± 0.1（y、z）”只写了基准 E：只有 E 时绕 E 的转动不受约束，y、z 两向定不下来（送布摆轴离 E 约 "
+                   "78 mm，转 1.3 mrad 就偏出 0.1）。问渠工序 90 测量时“以下件 A 与两工艺孔建坐标系”，y、z 实际由它定。请问渠确认 P27 的基准"
+                   "体系是不是 E + A（+ 两工艺孔），定了改基准体系；没定前这 6 条判 unknown（ADR-0202）。",
+                   "问渠仓库（定基准体系）", [c[k] for k in ("P27c", "P27Fz", "P27Ly", "P27Lz", "P27Ry", "P27Rz")],
+                   [YAML.format("P", WQ, "P27"), "问渠仓库 factory/digital/std/HSG-LS-P_process.yaml 工序 90"])
     a0 = F[feat["bottom"][2][0]]["point"][2]
     pb, db = axis_of(F, feat["b40"][2][0])
     ph, _ = axis_of(F, feat["hook"][2][0])
@@ -459,7 +486,7 @@ def pair(upper_step: str, lower_step: str) -> tuple[ReqDoc, list]:
     d.add_view("针杆、旋梭与下轴", [c[k] for k in ("P1", "P2", "P7", "Pra_d", "P8", "P9", "Pra_e", "P10", "P11", "P12")],
                _camera((0.25, 1.0, -0.25), ctr))
     d.add_view("电机座与面板口", [c[k] for k in ("P14", "Pra_s", "P15", "P16", "Pra_f", "P21a", "P21b", "P21c")], _camera((-0.9, 0.6, -0.35), ctr))
-    d.add_view("送布、抬牙、调节器", [c[k] for k in ("P22", "P23", "P24a", "P24b", "P25", "P26", "Pra_x", "P27a", "P27b", "P27c")],
+    d.add_view("送布、抬牙、调节器", [c[k] for k in ("P22", "P23", "P24a", "P24b", "P25", "P26", "Pra_x", "P27a", "P27b", "P27c", "P27Fz", "P27Ly", "P27Lz", "P27Ry", "P27Rz")],
                _camera((0.3, 0.8, 0.5), ctr))
     d.add_view("合箱与整件", [c[k] for k in ("P17", "P18", "P19", "P20", "P28", "P29")], _camera((0.35, 1.0, -0.45), ctr))
     d.add_view("全部", list(c.values()), _camera((0.35, 1.0, -0.45), ctr))

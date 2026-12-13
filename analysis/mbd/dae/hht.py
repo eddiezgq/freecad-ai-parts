@@ -1,12 +1,14 @@
 """隐式积分器 HHT-I3（ADR-0098 E1）：在全部坐标上直接解指标 3 的 DAE，硬系统（梁链、硬接触、柔性体高阶模态）用。
 
-第 n+1 步未知量是加速度 a 和乘子 λ（Negrut、Rampalli、Ottarsson、Sajdak 2007，ADAMS 的 HHT）：
+第 n+1 步未知量是“算法加速度” a 和乘子 λ（广义 α 的加速度平均形式，Chung–Hulbert 1993，α_m = 0、α_f = −α；
+约束系统的二阶收敛见 Arnold、Brüls 2007）。ADR-0238：原来用 Negrut 等 2007 的力平均形式，把 α 加权的力历史 fₙ 带到下一步，
+在欧拉参数坐标里对转得快、主惯量不等的零件只有一阶（ADR-0233）；现在动力学方程在 tₙ₊₁ 精确成立：
     q  = qₙ + h q̇ₙ + h²[(½ − β) aₙ + β a]，q̇ = q̇ₙ + h[(1 − γ) aₙ + γ a]
-    M(q) a /(1+α) + f(q, q̇, λ) − α/(1+α) fₙ = 0，f = Φqᵀλ − Q
-    Φ(q, t)/(β h²) = 0
+    真实加速度 ẍ = (a − α_f ẍₙ)/(1 − α_f) = (a + α ẍₙ)/(1 + α)
+    M(q) ẍ + Φqᵀλ − Q(q, q̇) = 0，Φ(q, t)/(β h²) = 0
 α ∈ [−⅓, 0]，γ = ½ − α，β = (1 − α)²/4。α = 0 是梯形法（不耗散）；α < 0 时高频被阻尼掉。
 
-牛顿迭代矩阵 [[M/(1+α) + β h² g_q + γ h g_q̇, Φqᵀ], [Φq, 0]]，g = M a/(1+α) + Φqᵀλ − Q。g 的导数用差分（E1），
+牛顿迭代矩阵 [[M/(1+α) + β h² g_q + γ h g_q̇, Φqᵀ], [Φq, 0]]，g = M ẍ + Φqᵀλ − Q（与原形式同一矩阵，只改残差和历史量）。g 的导数用差分（E1），
 只在收敛变慢时重算；步长变了只重新组合、分解。步长按局部截断误差估计 h²|β − ⅙||a − aₙ| 调。
 每步之后把 q̇ 投影到速度约束上。记录点的加速度和反力用 solve.accel 重新算（和显式积分的输出同一口径）。
 """
@@ -37,7 +39,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
     gam = 0.5 - al
     beta = (1 - al) ** 2 / 4
     c_a = 1.0 / (1 + al)
-    c_f = al / (1 + al)
+    a_f = -al                              # 广义 α 的 α_f（α_m = 0）
     est_c = abs(beta - 1 / 6)
 
     q = sysm.q0() if q is None else q.copy()
@@ -144,7 +146,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
     a, lam = S.accel(sysm, q, qd, t0, rows)
     rec.add(float(t0), q, qd, a, keep, lam)
     rec.ctrl.append(dict(getattr(sysm, "act", {})))
-    f_n = -(Mh(q) @ a)                     # t0 上 M a + f = 0
+    x_n = a.copy()                         # 上一步的真加速度（t0 上伪加速度 = 真加速度）
     t = t0
     k = 1
     h_free = min(times[1] - times[0], 1e-3) if steps else t_end     # 不受输出点截短的步长
@@ -218,7 +220,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
                     xc_pred = xc_trap(q1, qd1, xc_pred)
                 set_act(t1, q1, qd1, xc_pred)
                 J1 = sysm.jac(q1, t1, rows)
-                r1 = c_a * (Mh(q1) @ a1) + J1.T @ lam1 - Qtot(q1, qd1, t1, lam1, J1) - c_f * f_n
+                r1 = Mh(q1) @ (c_a * (a1 - a_f * x_n)) + J1.T @ lam1 - Qtot(q1, qd1, t1, lam1, J1)
                 r2 = sysm.phi(q1, t1, rows) / (beta * h * h)
                 if not (np.all(np.isfinite(r1)) and np.all(np.isfinite(r2))):
                     last_fail.update(why="力或约束算出 NaN", it=it)
@@ -267,7 +269,8 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
             stats["newton_fail" if not ok else "error_fail"] = stats.get("newton_fail" if not ok else "error_fail", 0) + 1
             h_free = h * (0.25 if not ok else max(0.2, 0.8 * err ** (-1 / 3)))
             if h_free < H_MIN:
-                raise S.SolveError(f"HHT 步长缩到 {h_free:.2g} s 仍不收敛（t = {t:.6g} s；最后一次：{last_fail.get('why', '误差超限')}）")
+                raise S.SolveError(f"HHT 步长缩到 {h_free:.2g} s 仍不收敛（t = {t:.6g} s；最后一次：{last_fail.get('why', '误差超限')}）",
+                                   t_s=t)
             fresh = False
             continue
         # 接受这一步
@@ -278,8 +281,10 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         if nxc:
             xc = xc_trap(q1, qd1, xc_pred)
         qd1 = project_velocity(q1, qd1, t1)
-        f_n = c_f * f_n - c_a * (Mh(q1) @ a1)
+        x_n = c_a * (a1 - a_f * x_n)                # 这一步的真加速度：动力学方程在 tₙ₊₁ 上精确成立
         q, qd, a, lam, t = q1, qd1, a1, lam1, t1
+        from analysis.mbd.dae.machinery import accept as mach_accept
+        mach_accept(sysm, q, qd)                               # 皮带、链的多圈转角参考（ADR-0230）
         if slow and not fresh:
             cache = None
         fresh = False
@@ -331,12 +336,23 @@ def coupling(sysm, ctrl=None):
     for r in sysm.rows:
         link(r.i, r.j)
     for kind, f in sysm.forces:
-        if kind in ("spring", "rspring", "bushing", "beam", "clearance", "nlbeam"):
+        if kind in ("spring", "rspring", "bushing", "beam", "field", "clearance", "nlbeam"):
             link(f["i"], f["j"])
         elif kind == "actuator":
             jt = sysm.joints[f["joint"]]
             link(jt["i"], jt["j"], *(env_bodies if ctrl_on else ()))
         elif kind == "gear":
+            j1, j2 = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
+            link(j1["i"], j1["j"], j2["i"], j2["j"])
+        elif kind == "motor":
+            jt = sysm.joints[f["joint"]]
+            link(jt["i"], jt["j"], *(env_bodies if ctrl_on else ()))
+        elif kind == "bearing":
+            if f["mode"] == "elastic":
+                link(f["i"], f["j"])
+        elif kind == "cable":
+            link(*f["bodies"])
+        elif kind in ("belt", "chain"):
             j1, j2 = sysm.joints[f["joint_i"]], sysm.joints[f["joint_j"]]
             link(j1["i"], j1["j"], j2["i"], j2["j"])
         elif kind == "contact":

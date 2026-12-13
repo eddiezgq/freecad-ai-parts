@@ -32,3 +32,8 @@
 | 0184 | [0184-f9-stiffness-schema.md](0184-f9-stiffness-schema.md) | F9 刚度与变形数据格式 |
 | 0191 | [0191-process-plan-schema.md](0191-process-plan-schema.md) | 工序数据格式 process-plan/1 |
 | 0191 | [0191-siemens-program-sections.md](0191-siemens-program-sections.md) | 西门子子程序（REPEAT） |
+| 0204 | [0204-mbd-force-reference-body.md](0204-mbd-force-reference-body.md) | 力、力矩的参考零件 ref_body |
+| 0230 | [0230-mbd-machinery-elements.md](0230-mbd-machinery-elements.md) | Machinery 五种力元（皮带、链、轴承、电机、绳索） |
+| 0231 | [0231-spiral-radial-finish.md](0231-spiral-radial-finish.md) | 螺旋精加工与放射精加工（原与 0230 撞号，后合并方改号） |
+| 0233 | [0233-hht-alpha-first-order.md](0233-hht-alpha-first-order.md) | HHT 缺省 α = −0.1 对高速转动、主惯量不等的零件只有一阶精度——暂行对策（提示改用 DOP853） |
+| 0238 | [0238-hht-generalized-alpha.md](0238-hht-generalized-alpha.md) | HHT 改成广义 α 的加速度平均形式，根治 ADR-0233 的一阶误差（取代其暂行提示） |

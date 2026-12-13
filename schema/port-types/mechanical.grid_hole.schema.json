@@ -29,9 +29,36 @@
         "properties": {
           "spec": {
             "required": [
-              "role",
-              "locating_bore_diameter_mm"
-            ]
+              "role"
+            ],
+            "if": {
+              "properties": {
+                "mount_kind": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "thread",
+                        "screw"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "mount_kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "thread"
+              ],
+              "description": "只靠外螺纹拧进孔网（thread，ADR-0205），或一个螺钉穿过本体拧进孔网（screw，ADR-0207）：要写螺纹，没有定位孔直径"
+            },
+            "else": {
+              "required": [
+                "locating_bore_diameter_mm"
+              ]
+            }
           }
         }
       }
@@ -140,13 +167,15 @@
                   "enum": [
                     "locating_screw",
                     "pin_and_screw",
-                    "pin"
+                    "pin",
+                    "thread",
+                    "screw"
                   ]
                 }
               }
             }
           ],
-          "description": "mount：怎么装——定位螺钉（定位兼紧固）、定位销加螺钉、只用销"
+          "description": "mount：怎么装——定位螺钉（定位兼紧固）、定位销加螺钉、只用销、只靠外螺纹拧进孔网的螺纹孔（thread：没有定位孔配合，面内位置只靠螺纹间隙，ADR-0205）、一个螺钉穿过本体通孔拧进孔网（screw：本体可绕螺钉转任意角度，面内位置靠压紧摩擦、没有定位，ADR-0207）"
         },
         "pitch_tolerance_mm": {
           "allOf": [

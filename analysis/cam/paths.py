@@ -339,13 +339,16 @@ def nose_comp(profile, r_eps, inner=False, seg_deg=10.0):
     return simplify([(z + shift[0], 2 * (sgn * r + shift[1])) for z, r in out])
 
 
-def _follow(prof, f, stock_d, clear=CLEAR):
+def _follow(prof, f, stock_d, clear=CLEAR, comp=None):
+    """comp="wear"（ADR-0227）：快移到起点那一段开 G42、最后快移回安全距离那一段 G40，轨迹不变"""
     z0, d0 = prof[0]
     xo = max(stock_d, max(d for _, d in prof)) + 2 * clear
     mv = [{"t": "rapid", "x": d0, "z": clear}, {"t": "feed", "x": d0, "z": z0, "f": f}]
     mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in prof[1:]]
     zl = prof[-1][0]
     mv += [{"t": "feed", "x": xo, "z": zl, "f": f}, {"t": "rapid", "x": xo, "z": clear}]
+    if comp == "wear":
+        mv[0]["comp"], mv[-1]["comp"] = "right", "off"
     return mv
 
 
@@ -373,6 +376,81 @@ def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=T
         return mv
     mv.append({"t": "comment", "text": "沿留余量的轮廓走一刀"})
     return mv + _follow(nose_comp(tgt, nose_r), f, stock_d, clear=clear)
+
+
+def offset_profile(profile, delta, step=0.05):
+    """回转体轮廓 [(z, d), …] 向外均匀偏置 delta（mm，按半径）→ 新轮廓：零件截面（轮廓与轴线之间）做闵可夫斯基和，
+    轴肩、端面也都留 delta（铸锻件毛坯的均匀余量，ADR-0239）；两端各往外伸 delta。轮廓按 step 加密后逐点求包络"""
+    if delta <= 0:
+        raise CamError(f"毛坯余量要大于 0（现在 {delta:g}）")
+    pts = []
+    for (z0, d0), (z1, d1) in itertools.pairwise(profile):
+        n = max(1, math.ceil(math.hypot(z1 - z0, (d1 - d0) / 2) / step))
+        pts += [(z0 + (z1 - z0) * k / n, (d0 + (d1 - d0) * k / n) / 2) for k in range(n)]
+    pts.append((profile[-1][0], profile[-1][1] / 2))
+    P = np.array(pts)
+    zs = np.arange(P[:, 0].min() - delta, P[:, 0].max() + delta + step / 2, step)
+    r = np.zeros_like(zs)
+    for zp, rp in P:
+        m = np.abs(zs - zp) <= delta
+        r[m] = np.maximum(r[m], rp + np.sqrt(np.maximum(delta * delta - (zs[m] - zp) ** 2, 0.0)))
+    out = [(float(z), float(2 * rr)) for z, rr in zip(zs, r, strict=True)]
+    if profile[0][0] > profile[-1][0]:                 # 保持原来的走向
+        out.reverse()
+    return simplify(out, tol=1e-3)
+
+
+def _pt_seg_dist(p, a, b):
+    """点 p 到线段 ab 的距离（标量）"""
+    ax, ay = b[0] - a[0], b[1] - a[1]
+    t = 0.0 if ax == ay == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * ax + (p[1] - a[1]) * ay) / (ax * ax + ay * ay)))
+    return math.hypot(p[0] - a[0] - t * ax, p[1] - a[1] - t * ay)
+
+
+def turn_pattern(profile, stock_profile, ap, f, allow_r=0.3, allow_z=0.1, nose_r=0.0, clear=CLEAR, retract=0.5):
+    """仿形粗车（铸锻件毛坯，相当于 FANUC G73 的仿形，ADR-0239）：留余量、按刀尖圆弧补偿后的轮廓向外等距偏置出 n 层
+    （层距 = 毛坯离它最远处 ÷ n ≤ ap；等距偏置而不是 G73 的整体平移——轴肩内角、端面也是每层不超过 ap），从外往里一层层车；
+    每层只从它第一次进到毛坯里的地方车到最后一次离开毛坯的地方（两头的空走不车），中间偶有出毛坯的短段照常进给过去；
+    各层都只车到本次装夹轮廓的左端为止。profile、stock_profile：本次装夹坐标 [(z, d), …]（Z0 在右端面，向左为负）。"""
+    ap = _step("仿形粗车切深 ap", ap)
+    T = nose_comp(with_allowance(profile, allow_r, allow_z), nose_r)
+    zs = [z for z, _ in T]
+    zmin_t, zmax_t = min(zs), max(zs)
+    Tr = [(z, d / 2) for z, d in T]
+    far = 0.0                                         # 毛坯边界离留余量轮廓最远多少（半径平面里的距离；毛坯在轮廓里面的点不算）
+    for z in np.arange(zmin_t, zmax_t + 1e-9, 0.1).tolist() + [z for z, _ in stock_profile if zmin_t <= z <= zmax_t]:
+        rs = d_at(stock_profile, z) / 2
+        if rs <= d_at(T, z) / 2 + 1e-9:
+            continue
+        far = max(far, min(_pt_seg_dist((z, rs), a, b) for a, b in itertools.pairwise(Tr)))
+    if far <= 1e-6:
+        return [{"t": "comment", "text": "仿形粗车：毛坯已经在留余量的轮廓以内，不用粗车"}]
+    n = _passes("仿形粗车", math.ceil(far / ap - 1e-9))
+    xo = max(d for _, d in stock_profile) + 2 * clear
+    mv = [{"t": "comment", "text": f"仿形粗车（铸锻件毛坯：离轮廓最远 {far:.3f} mm，{n} 层、层距 {far / n:.3f} mm，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
+    for i in range(n - 1, -1, -1):
+        path = T if i == 0 else offset_profile(T, far * i / n)
+        path = [(z, d) for z, d in path if z >= zmin_t - 1e-9]
+        if path[-1][0] > zmin_t + 1e-9:               # 只车到本次装夹轮廓的左端
+            path.append((zmin_t, d_at(offset_profile(T, far * i / n), zmin_t) if i else T[-1][1]))
+        inside = [d < d_at(stock_profile, z) - 1e-9 for z, d in path]
+        segs_in = [k for k in range(len(path) - 1) if inside[k] or inside[k + 1]
+                   or (path[k][1] + path[k + 1][1]) / 2 < d_at(stock_profile, (path[k][0] + path[k + 1][0]) / 2) - 1e-9]
+        if not segs_in:
+            continue
+        a, b = segs_in[0], segs_in[-1] + 1
+        run = path[a:b + 1]
+        z0, d0 = run[0]
+        if a == 0 and z0 >= -1e-9:                    # 从右端（端面已车平，右边是空的）沿 Z 进刀
+            mv += [{"t": "rapid", "x": d0, "z": max(clear, z0 + clear)}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+        else:                                         # 起点在毛坯外面：在毛坯最大直径以外快移过去，沿 X 快移到离它 retract、进给到点
+            mv += [{"t": "rapid", "x": xo, "z": max(clear, z0)}, {"t": "rapid", "x": xo, "z": z0},
+                   {"t": "rapid", "x": d0 + 2 * retract, "z": z0}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+        mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in run[1:]]
+        ze, de = run[-1]
+        mv += [{"t": "feed", "x": de + 2 * retract, "z": ze, "f": f} if ze > zmin_t + 1e-9 else {"t": "feed", "x": xo, "z": ze, "f": f},
+               {"t": "rapid", "x": xo, "z": ze}, {"t": "rapid", "x": xo, "z": max(clear, ze)}]     # 终点在毛坯外（或轮廓左端）：沿 X 退出
+    return mv
 
 
 def _cut_levels(poly, levels):
@@ -433,9 +511,12 @@ def _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract):
     return mv
 
 
-def turn_finish(profile, stock_d, f, nose_r=0.0, clear=CLEAR):
-    text = "精车轮廓" + (f"（刀尖圆弧 R{nose_r:g} 已补偿）" if nose_r > 0 else "")
-    return [{"t": "comment", "text": text}, *_follow(nose_comp(profile, nose_r), f, stock_d, clear=clear)]
+def turn_finish(profile, stock_d, f, nose_r=0.0, clear=CLEAR, comp=None):
+    if comp == "wear":
+        text = f"精车轮廓（刀尖圆弧 R{nose_r:g} 已补偿，磨损模式刀补 G42 / G40）" if nose_r > 0 else "精车轮廓（磨损模式刀补 G42 / G40）"
+    else:
+        text = "精车轮廓" + (f"（刀尖圆弧 R{nose_r:g} 已补偿）" if nose_r > 0 else "")
+    return [{"t": "comment", "text": text}, *_follow(nose_comp(profile, nose_r), f, stock_d, clear=clear, comp=comp)]
 
 
 def turn_groove(z, d_bottom, width, d_from, f, tool_width, clear=CLEAR, corner_r=0.0):
@@ -751,8 +832,9 @@ def z_reach_inner(prof, d):
     return last
 
 
-def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clear=CLEAR, retract=0.5):
-    """镗内孔：从已钻的孔 hole_d 起分层扩到留余量的内轮廓，再沿内轮廓精镗一刀。刀位点在镗刀刀尖，退刀往孔中心让 1 mm"""
+def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clear=CLEAR, retract=0.5, comp=None):
+    """镗内孔：从已钻的孔 hole_d 起分层扩到留余量的内轮廓，再沿内轮廓精镗一刀。刀位点在镗刀刀尖，退刀往孔中心让 1 mm。
+    comp="wear"（ADR-0227）：精镗那一刀快移到起点开 G41、最后快移退出 G40，轨迹不变"""
     dmax = max(d for _, d in inner)
     if hole_d >= min(d for _, d in inner) - 1e-9:
         raise CamError(f"预钻孔 Ø{hole_d:g} 不小于内孔最小直径")
@@ -772,13 +854,13 @@ def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clea
                    {"t": "feed", "x": d_new - 2 * retract, "z": zstop + retract, "f": f},
                    {"t": "rapid", "x": d_new - 2 * retract, "z": clear}]
         d = d_new
-    mv.append({"t": "comment", "text": "精镗内轮廓"})
+    mv.append({"t": "comment", "text": "精镗内轮廓（磨损模式刀补 G41 / G40）" if comp == "wear" else "精镗内轮廓"})
     ff = f_finish or f
     prof = nose_comp(inner, nose_r, inner=True)
-    mv += [{"t": "rapid", "x": prof[0][1], "z": clear}]
+    mv += [{"t": "rapid", "x": prof[0][1], "z": clear, **({"comp": "left"} if comp == "wear" else {})}]
     mv += [{"t": "feed", "x": dd, "z": z, "f": ff} for z, dd in prof]
     zl = prof[-1][0]
-    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff}, {"t": "rapid", "x": hole_d, "z": clear}]
+    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff}, {"t": "rapid", "x": hole_d, "z": clear, **({"comp": "off"} if comp == "wear" else {})}]
     return mv
 
 
@@ -839,7 +921,68 @@ def mill_slot(a, b, width, depth, tool_d, step_down, f, f_plunge, safe=5.0):
     return mv
 
 
-HELIX_R_FACTOR = 0.6       # 螺旋下刀：刀心圆半径 = 0.6 × 刀径（刀心圆直径 1.2 D，中间只留 0.2 D 的小芯）；算法选择，不是样本数据
+TROCH_PITCH_D = 0.10      # 摆线铣槽缺省步距（每圈前进量）= 0.1 × 刀径：最大径向切宽 ae 就是步距；算法选择，可在特征里写 pitch 改
+TROCH_TOOL_MAX = 0.70     # 摆线铣槽缺省选刀：刀径不大于槽宽的 0.7 倍（刀心圆才有余量摆）；算法选择，可写 tool_d 指定
+TROCH_SEG_DEG = 5.0       # 刀心圆每段圆心角（点都在圆上，后处理圆弧拟合 ADR-0180 合成 G02 / G03）
+
+
+def mill_slot_troch(a, b, width, depth, tool_d, step_down, f, pitch=None, safe=5.0):
+    """摆线铣槽（ADR-0229，对标清单 A6）：刀比槽窄，刀心绕槽中线上一串圆心走整圈（逆时针 = 顺铣），
+    每圈圆心沿 a→b 前进一个步距，圈与圈之间沿右侧壁直线接上；最大径向切宽 = 步距，可以吃大切深。
+    每层：在 a 端的刀心圆上螺旋下刀 → 一圈圈摆到 b → 沿槽壁（刀心偏置）绕一圈清掉圈间残留，正好回到起点。"""
+    tool_d = _step("刀具直径", tool_d)
+    width = _step("槽宽", width)
+    p = _step("摆线步距", pitch if pitch is not None else TROCH_PITCH_D * tool_d)
+    rc = (width - tool_d) / 2
+    if p >= tool_d:
+        raise CamError(f"摆线步距 {p:g} 要小于刀径 {tool_d:g}")
+    if rc <= p + 1e-9:
+        raise CamError(f"摆线铣槽：槽宽 {width:g}、刀 Ø{tool_d:g}，刀心圆半径 {rc:g} 不大于步距 {p:g}，摆不开；换小刀或用普通铣槽")
+    ax, ay = float(a[0]), float(a[1])
+    bx, by = float(b[0]), float(b[1])
+    L = math.hypot(bx - ax, by - ay)
+    ux, uy = ((bx - ax) / L, (by - ay) / L) if L > 1e-9 else (1.0, 0.0)
+    th0 = math.atan2(-ux, uy)                      # 右侧（走向的右手边）方向角
+    n = math.ceil(L / p - 1e-9) if L > 1e-9 else 0
+    pe = L / n if n else 0.0
+    cen = [(ax + ux * pe * k, ay + uy * pe * k) for k in range(n + 1)]
+    nseg = math.ceil(360 / TROCH_SEG_DEG - 1e-9)
+
+    def on(c, i):
+        t = th0 + 2 * math.pi * i / nseg
+        return c[0] + rc * math.cos(t), c[1] + rc * math.sin(t)
+
+    def _arc(c, back=False):
+        return {"cx": c[0], "cy": c[1], "cw": False, **({"half": 1} if back else {})}
+
+    sx, sy = on(cen[0], 0)
+    layers = _layers(depth, step_down)
+    mv = [{"t": "comment", "text": f"摆线铣槽：宽 {width:g} 深 {depth:g}，刀具 Ø{tool_d:g}，步距 {p:g}，分 {layers} 层"},
+          {"t": "rapid", "x": sx, "y": sy, "z": safe}, {"t": "rapid", "x": sx, "y": sy, "z": 0.5}]
+    ring = stadium((ax, ay), (bx, by), rc)
+    z0 = 0.5
+    for k in range(layers):
+        z1 = -depth * (k + 1) / layers
+        drop = z0 - z1
+        turns = max(1, math.ceil(drop / (2 * math.pi * rc * math.tan(math.radians(HELIX_ANGLE_DEG))) - 1e-9))
+        m = turns * nseg
+        mv += [{"t": "feed", "x": x, "y": y, "z": z0 - drop * i / m, "f": f}
+               for i in range(1, m + 1) for x, y in [on(cen[0], i)]]
+        for j, c in enumerate(cen):                # 每圈分前后两个半圆标真圆弧（arc 标注，ADR-0180 照写成 G03，不靠拟合）
+            mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f, "arc": _arc(c, 2 * i > nseg)}
+                   for i in range(1, nseg + 1) for x, y in [on(c, i)]]
+            if j < n:
+                x, y = on(cen[j + 1], 0)
+                mv.append({"t": "feed", "x": x, "y": y, "z": z1, "f": f})
+        h = (len(ring) - 2) // 2                   # 长圆：b 端半圆 ring[0..h]、直线到 a 端半圆起点 ring[h+1]、a 端半圆到 ring[-1]（= 起点）
+        mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f, **({"arc": _arc((bx, by))} if i <= h else {"arc": _arc((ax, ay))} if i > h + 1 else {})}
+               for i, (x, y) in enumerate(ring) if i > 0]
+        z0 = z1
+    mv.append({"t": "rapid", "x": sx, "y": sy, "z": safe})
+    return mv
+
+
+HELIX_R_FACTOR = 0.6      # 螺旋下刀：刀心圆半径 = 0.6 × 刀径（刀心圆直径 1.2 D，中间只留 0.2 D 的小芯）；算法选择，不是样本数据
 HELIX_ANGLE_DEG = 3.0      # 螺旋下刀的斜升角（教学示意值）
 HELIX_SEGS = 36            # 每圈段数
 
@@ -860,9 +1003,23 @@ def helix_entry(cx, cy, rh, z_top, z_bot, f, f_flat):
 POCKET_STEP_MAX = 0.70   # 环切行距上限（倍刀径）：相邻两环直角顶点间对角线中点离两边刀心 s·√2/2，要不大于 R → s ≤ 0.707D
 
 
-def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge, safe=5.0, entry="ramp"):
+def _pocket_layer(rings, z1, f, comp):
+    """一层的环（由里往外）；comp="wear"（ADR-0228）：从里一圈（或下刀点）直线走到贴壁一圈起点那一段开 G41（型腔里逆时针 = 顺铣，
+    刀在走向左侧），贴壁一圈走完再直线回到开补偿前那一点、这一段 G40。只多这一段回程，别的点不变"""
+    mv = []
+    for i, ring in enumerate(rings):
+        pts = [*ring, ring[0]] if len(ring) > 2 else ring
+        seg = [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in pts]
+        if comp == "wear" and i == len(rings) - 1:
+            seg[0]["comp"] = "left"
+        mv += seg
+    return mv
+
+
+def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge, safe=5.0, entry="ramp", comp=None):
     """矩形型腔（圆角 corner_r）：刀心可走的区域是向内偏一个刀具半径的矩形；每层从中心斜线下刀，由里往外一圈圈铣，
-    最外一圈贴着型腔壁。刀具半径大于转角圆角时转角会留料（检查里报残留）。"""
+    最外一圈贴着型腔壁。刀具半径大于转角圆角时转角会留料（检查里报残留）。
+    comp="wear"（磨损模式，ADR-0228）：贴壁一圈 G41 开、走完回到里面 G40 关，刀心路径不变"""
     x0, y0, x1, y1 = rect
     tool_d = _step("刀具直径", tool_d)
     stepover = _step("行距（刀径的倍数）stepover", stepover)
@@ -890,6 +1047,8 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         rings.append(rounded_rect(rx0, ry0, rx1, ry1, r_off))
         k += 1
     rings = rings[::-1]  # 由里往外
+    if comp == "wear" and len(rings[-1]) <= 2:
+        raise CamError(f"型腔太窄：Ø{tool_d:g} 的刀只走一条中线、没有贴壁一圈，磨损模式刀补用不上（ADR-0228）")
     mv = [{"t": "comment", "text": f"铣型腔：深 {depth:g}，刀具 Ø{tool_d:g}，行距 {min(stepover, POCKET_STEP_MAX):g} 倍刀径，分 {layers} 层"}]
     cx, cy = (ix0 + ix1) / 2, (iy0 + iy1) / 2
     rh = min(HELIX_R_FACTOR * tool_d, (ix1 - ix0) / 2, (iy1 - iy0) / 2) if entry == "helix" else 0.0
@@ -899,9 +1058,12 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         if helix:
             mv += [{"t": "rapid", "x": cx + rh, "y": cy, "z": safe}, {"t": "rapid", "x": cx + rh, "y": cy, "z": z0 + 0.5}]
             mv += helix_entry(cx, cy, rh, z0 + 0.5, z1, f_plunge, f)
-            for ring in rings:
-                pts = [*ring, ring[0]] if len(ring) > 2 else ring
-                mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in pts]
+            back = (mv[-1]["x"], mv[-1]["y"])
+            lay = _pocket_layer(rings, z1, f, comp)
+            back = next(((lay[i - 1]["x"], lay[i - 1]["y"]) for i, m in enumerate(lay) if m.get("comp") and i), back)
+            mv += lay
+            if comp == "wear":
+                mv.append({"t": "feed", "x": back[0], "y": back[1], "z": z1, "f": f, "comp": "off"})
             mv.append({"t": "rapid", "x": mv[-1]["x"], "y": mv[-1]["y"], "z": safe})
             continue
         mv += [{"t": "rapid", "x": cx, "y": cy, "z": safe}, {"t": "rapid", "x": cx, "y": cy, "z": z0 + 0.5}]
@@ -913,15 +1075,19 @@ def mill_pocket(rect, corner_r, depth, tool_d, stepover, step_down, f, f_plunge,
         else:
             mv += [{"t": "feed", "x": cx, "y": cy + ramp / 2, "z": (z0 + z1) / 2, "f": f_plunge},
                    {"t": "feed", "x": cx, "y": cy, "z": z1, "f": f_plunge}]
-        for ring in rings:  # 环都是同心的、在刀心可走区域内，直线连过去不会碰壁
-            pts = [*ring, ring[0]] if len(ring) > 2 else ring
-            mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in pts]
+        back = (cx, cy)
+        lay = _pocket_layer(rings, z1, f, comp)   # 环都是同心的、在刀心可走区域内，直线连过去不会碰壁
+        back = next(((lay[i - 1]["x"], lay[i - 1]["y"]) for i, m in enumerate(lay) if m.get("comp") and i), back)
+        mv += lay
+        if comp == "wear":                         # 回到开补偿前那一点（已铣过的里面）关补偿
+            mv.append({"t": "feed", "x": back[0], "y": back[1], "z": z1, "f": f, "comp": "off"})
         mv.append({"t": "rapid", "x": mv[-1]["x"], "y": mv[-1]["y"], "z": safe})
     return mv
 
 
-def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
-    """矩形外轮廓（圆角 corner_r）：刀心在轮廓外偏一个刀具半径，顺铣（沿顺时针绕工件），分层；从下边中点外侧切入、切出。"""
+def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0, comp=None):
+    """矩形外轮廓（圆角 corner_r）：刀心在轮廓外偏一个刀具半径，顺铣（沿顺时针绕工件），分层；从下边中点外侧切入、切出。
+    comp="wear"（磨损模式，ADR-0223）：刀心路径不变，切入段记 comp left（顺铣刀在走向左侧，G41）、切出段记 comp off（G40）"""
     x0, y0, x1, y1 = rect
     rt = tool_d / 2
     ring = rounded_rect(x0 - rt, y0 - rt, x1 + rt, y1 + rt, corner_r + rt, ccw=False, outside=True)
@@ -935,8 +1101,13 @@ def mill_contour(rect, corner_r, depth, tool_d, step_down, f, safe=5.0):
         z1 = -depth * (k + 1) / layers
         mv += [{"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}, {"t": "rapid", "x": lead[0], "y": lead[1], "z": 0.5},
                {"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f / 2}]
-        mv += [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in seq]
-        mv += [{"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f}, {"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}]
+        ring_mv = [{"t": "feed", "x": x, "y": y, "z": z1, "f": f} for x, y in seq]
+        out_mv = {"t": "feed", "x": lead[0], "y": lead[1], "z": z1, "f": f}
+        if comp == "wear":
+            ring_mv[0]["comp"] = "left"
+            out_mv["comp"] = "off"
+        mv += ring_mv
+        mv += [out_mv, {"t": "rapid", "x": lead[0], "y": lead[1], "z": safe}]
     return mv
 
 
@@ -1026,6 +1197,14 @@ def mill_csink(holes, d_cs, angle, f, tip_d=0.0, safe=5.0):
     return mv + [{"t": "drill", "x": x, "y": y, "z": ze - dz, "r": ze + 2.0, "f": f, "safe": safe} for x, y, ze in holes]
 
 
+def mill_drill(holes, f, safe=5.0, clear=2.0):
+    """钻孔（G81，同 FreeCAD 钻孔工序缺省的不排屑）：holes [(x, y, 孔口最高处 z, 钻到 z)]；R 平面在孔口最高处之上 clear。
+    给 FreeCAD 判为不能钻的孔用（孔口在斜面上，ADR-0209）"""
+    holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
+    mv = [{"t": "comment", "text": "钻孔"}]
+    return mv + [{"t": "drill", "x": x, "y": y, "z": zb, "r": ze + clear, "q": 0.0, "f": f, "safe": safe} for x, y, ze, zb in holes]
+
+
 def mill_tap(holes, pitch, safe=5.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）"""
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
@@ -1094,10 +1273,12 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     return mv
 
 
-def lead_arcs(moves, r, safe=5.0, seg_deg=5.0):
+def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
     """外轮廓加圆弧切入、切出（ADR-0106 Q3b）：每一层“在 P 直下刀 → 沿封闭轮廓走一圈回到 P”改成
     安全高度移到 S → 下到上一层深度上方 0.5 → 进给下刀到本层 → 四分之一圆弧（半径 r、与轮廓相切）切到 P → 走一圈 →
-    四分之一圆弧切出到 Q → 抬到安全高度。圆弧在轮廓外侧（外轮廓：轮廓走向的另一侧是零件）。不是“下刀 + 封闭一圈”的段原样保留。"""
+    四分之一圆弧切出到 Q → 抬到安全高度。圆弧在轮廓外侧（外轮廓：轮廓走向的另一侧是零件）。不是“下刀 + 封闭一圈”的段原样保留。
+    comp="wear"（磨损模式，ADR-0225）：圆弧前后各加一段长 r 的直线（顺着圆弧端点的切线、往外），刀补在进来的直线上开
+    （刀在走向哪一侧按轮廓转向定：顺时针绕 → 左 G41，逆时针 → 右 G42），在出去的直线上关；圆弧上不开关补偿"""
     def xy(m):
         return (m["x"], m["y"])
 
@@ -1129,8 +1310,14 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0):
         z_up = min(pv["z"] + 0.5, safe)
         if out and "x" in out[-1] and out[-1]["z"] < safe - 1e-9:
             out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
-        out += [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": z_up},
-                {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": m["f"]}]
+        if comp == "wear":                              # 直线 S'→S：切线方向（−u0）进来，长 r
+            S2 = (S[0] + r * u0[0], S[1] + r * u0[1])
+            out += [{"t": "rapid", "x": S2[0], "y": S2[1], "z": safe}, {"t": "rapid", "x": S2[0], "y": S2[1], "z": z_up},
+                    {"t": "feed", "x": S2[0], "y": S2[1], "z": z, "f": m["f"]},
+                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left"}]
+        else:
+            out += [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": z_up},
+                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": m["f"]}]
         for q in range(1, k + 1):                       # 切入：圆心 c0，从 −t0 方向（S）转到 −u0 方向（P）
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c0[0] - r * (t0[0] * math.cos(a) + u0[0] * math.sin(a)),
@@ -1142,6 +1329,9 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0):
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c1[0] + r * (-u1[0] * math.cos(a) + t1[0] * math.sin(a)),
                         "y": c1[1] + r * (-u1[1] * math.cos(a) + t1[1] * math.sin(a)), "z": z, "f": f})
+        if comp == "wear":                              # 直线 Q→Q'：切线方向（+u1）出去，长 r，关补偿
+            Q = (out[-1]["x"], out[-1]["y"])
+            out.append({"t": "feed", "x": Q[0] + r * u1[0], "y": Q[1] + r * u1[1], "z": z, "f": f, "comp": "off"})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
         i = j
     return out
@@ -1155,3 +1345,65 @@ def mill_feed(fz, z_teeth, rpm):
 def basic_time_min(length, passes, vc, d, f):
     """车削基本时间 t_b = L·i / (n·f)，n = 1000·v_c / (π·d)（分钟）。"""
     return length * passes / (1000.0 * vc / (math.pi * d) * f)
+
+
+# ---------------------------------------------------------------- 刻线、刻字、V 刻（ADR-0241，对标清单 A11）
+def _closed(poly, tol=1e-6) -> bool:
+    return len(poly) > 2 and math.dist(poly[0][:2], poly[-1][:2]) < tol and abs(poly[0][2] - poly[-1][2]) < tol
+
+
+def order_curves(polys, start=(0.0, 0.0)):
+    """曲线按最近端点排顺序：开口曲线可以倒着走，封闭曲线从离上一条终点最近的点开始（起点挪过去）。返回新的曲线表"""
+    left = [list(p) for p in polys if len(p) >= 2]
+    out, cur = [], tuple(start[:2])
+    while left:
+        best = None
+        for i, p in enumerate(left):
+            if _closed(p):
+                j = min(range(len(p) - 1), key=lambda k: math.dist(cur, p[k][:2]))
+                d, cand = math.dist(cur, p[j][:2]), p[j:-1] + p[:j] + [p[j]]
+            else:
+                d0, d1 = math.dist(cur, p[0][:2]), math.dist(cur, p[-1][:2])
+                d, cand = (d0, p) if d0 <= d1 else (d1, p[::-1])
+            if best is None or d < best[0] - 1e-12:
+                best = (d, i, cand)
+        _d, i, cand = best
+        left.pop(i)
+        out.append(cand)
+        cur = tuple(cand[-1][:2])
+    return out
+
+
+def engrave(polys, step_down, f, f_plunge, clear=5.0, retract=2.0, note=""):
+    """刻线 / V 刻的刀路：polys 每条是 [(x, y, 表面 z, 刻到 z), …]（程序坐标）。
+    每条按最深处分 n = ⌈最深 / step_down⌉ 层，层距 = 最深 / n，第 k 层刀尖 z = max(刻到 z, 表面 z − 层距·k)；
+    封闭曲线每层整圈走、在起点直接下到下一层；开口曲线来回走（下一层反向）；层间不抬刀，曲线之间抬到 clear。
+    曲线按最近端点排顺序（order_curves）。"""
+    if step_down <= 0:
+        raise CamError("刻线：每层切深要大于 0")
+    mv = [{"t": "comment", "text": note or "刻线"}]
+    for p in order_curves(polys):
+        deep = max(zs - zf for _x, _y, zs, zf in p)
+        if deep <= 1e-9:
+            continue
+        n = _layers(deep, step_down)
+        h = deep / n
+        x0, y0, zs0, _ = p[0]
+        mv += [{"t": "rapid", "x": x0, "y": y0, "z": clear}, {"t": "rapid", "x": x0, "y": y0, "z": zs0 + retract}]
+        closed = _closed(p)
+        seq = p
+        for k in range(1, n + 1):
+            if k > 1 and not closed:
+                seq = seq[::-1]
+            first = True
+            for x, y, zs, zf in seq:
+                z = max(zf, zs - h * k)
+                mv.append({"t": "feed", "x": x, "y": y, "z": z, "f": f_plunge if first else f})
+                first = False
+        mv.append({"t": "rapid", "x": seq[-1][0], "y": seq[-1][1], "z": clear})
+    return mv
+
+
+def vbit_width(depth, half_angle_deg, tip_d=0.0):
+    """V 形刀刻深 depth 时的线宽：刀尖直径 + 2·刻深·tan(半锥角)"""
+    return tip_d + 2 * depth * math.tan(math.radians(half_angle_deg))

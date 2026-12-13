@@ -318,6 +318,14 @@ def settings_dict(s: P.Settings) -> dict:
                                                     for ld in c.loads]} for c in s.cases]
     if s.required_safety is not None:
         out["required_safety"] = s.required_safety
+    if s.safety_factor is not None:                              # 选档、各档值和页码、K 照存（ADR-0222）
+        from engine.workholding.clamp_factors import safety_factor
+        k = safety_factor(s.safety_factor)
+        if k.missing:
+            raise InventoryError(f"安全系数没选全档，存不进记录：缺 {'、'.join(k.missing)}")
+        out["safety_factor"] = k.to_dict()
+    if s.friction_by_rule:
+        out["friction_by_rule"] = True
     for k in SETTING_KEYS:
         v = getattr(s, k)
         if v is None or (k in _DICT_KEYS and not v) or (k == "work_supports" and not v):
@@ -332,6 +340,8 @@ def assembly_dict(a) -> dict:
         d = {"target": c.target, "cell": list(c.cell), "rot": int(c.rot), "parts": [p.elem.comp_id for p in c.parts]}
         if c.press is not None:
             d["press"] = [_r(v) for v in c.press]
+            if tuple(c.press_dir) != (0.0, 0.0, -1.0):          # 侧压（ADR-0215）：写明推力方向，没写的是往下压
+                d["press_dir"] = [_r(v) for v in c.press_dir]
         if c.contact is not None:
             d["contact"] = [_r(v) for v in c.contact]
         cols.append(d)
@@ -362,6 +372,14 @@ def settings_from(d: Mapping, base: P.Settings | None = None) -> P.Settings:
                                                        for x in c["loads"])) for c in d["cases"])
     if "required_safety" in d:
         ch["required_safety"] = d["required_safety"]
+    if "safety_factor" in d:                                     # 按规则表重算核对，对不上报错（ADR-0222）
+        from engine.workholding.clamp_factors import check_saved
+        try:
+            ch["safety_factor"] = check_saved(d["safety_factor"]).choice
+        except (ValueError, TypeError, KeyError) as e:
+            raise InventoryError(str(e)) from e
+    if d.get("friction_by_rule"):
+        ch["friction_by_rule"] = True
     return replace(base or P.Settings(), **ch)
 
 
