@@ -20,6 +20,7 @@ import numpy as np
 
 MACH_KINDS = ("motor", "belt", "chain", "bearing", "cable")      # 与 machinery.KINDS 一致（这里不导入，免得循环导入）
 
+from analysis.mbd.dae import flex as FX
 from analysis.mbd.dae.expr import Jet, compile_expr
 
 I3 = np.eye(3)
@@ -571,7 +572,7 @@ class System:
             if not flex(b, node):
                 return np.asarray(a, float)
             a = np.asarray(a, float)
-            return a + np.cross(self.bodies[b].flex.Phir[node] @ self.eta(q, b), a)
+            return a + FX.cross3(self.bodies[b].flex.Phir[node] @ self.eta(q, b), a)
 
         def wvec(b, a, node):
             return np.asarray(a, float) if b < 0 else A(b) @ a_eff(b, a, node)
@@ -1060,7 +1061,7 @@ class System:
             fx = self.bodies[k].flex
             if fx is not None:
                 eta = self.eta(q, k)
-                S = fx.m @ fx.x(eta)
+                S = fx.S(eta)
                 pe += -self.g @ (A_of(self.rp(q, k)[1]) @ S) + 0.5 * eta @ fx.K @ eta
         for kind, f in self.forces:
             if kind == "spring":
