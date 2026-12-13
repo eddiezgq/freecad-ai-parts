@@ -128,12 +128,13 @@ def test_surface_fixed_and_limited_axes():
         m, job, face = _cap_job(doc)
         op = P.FiveOpCommand("surface5").run(m, [face])
         op.Vc, op.Feed = op.Vc or 150.0, op.Feed or 0.04
+        op.AvoidCollision, op.StepOver = False, 0.5            # 测刀轴，不测避碰；行距放大省时间
         op.AxisMode, op.AxisRef = "fixed", "[0, 0.2, 1]"
         CO.regenerate(op)
         fd = _feeds(op)
         want = FA._unit([0, 0.2, 1])
         assert fd and all(np.allclose(x["axis"], want, atol=1e-6) for x in fd)
-        op.AxisMode, op.AxisRef, op.TiltMax = "away_point", "[30, 30, -200]", 8.0
+        op.AxisMode, op.AxisRef, op.TiltMax = "away_point", "[30, 30, -35]", 8.0      # 背离球心 = 法向（最大约 24°）
         CO.regenerate(op)
         fd = _feeds(op)
         assert fd and max(_ang(x["axis"], [0, 0, 1]) for x in fd) <= 8.0 + 1e-4
@@ -211,6 +212,7 @@ def test_panel_axis_tab_writes_and_regenerates():
         m, _job, face = _cap_job(doc)
         op = P.FiveOpCommand("surface5").run(m, [face])
         op.Vc, op.Feed = op.Vc or 150.0, op.Feed or 0.04
+        op.AvoidCollision, op.StepOver = False, 0.5
         CO.regenerate(op)
         panel = P.OpPanel(op)
         names = [panel.tabs.tabText(i) for i in range(panel.tabs.count())]
