@@ -35,6 +35,16 @@ def all_materials() -> list[dict]:
     return [dict(m) for m in _table().values()]
 
 
+# 结构 / 机器人设计提示（assist/design.py、joint_design.py、robot_design.py）只列 F6a 之前的 10 种金属：
+# 提示里有材料清单，清单一变这些流程的录制全部失效；把新材料（塑料、铸铁等）开放给 AI 设计是另一件事，
+# 要重录、要看 AI 选塑料时强度核查是否够，单独开 issue（细则-F6a 第七节）。有限元起草用全库。
+DESIGN_IDS = ("45-QT", "40Cr-QT", "20CrMnTi-CQ", "Q235", "Q345", "HT200", "QT500-7", "6061-T6", "7075-T6", "304")
+
+
+def design_materials() -> list[dict]:
+    return [dict(_table()[i]) for i in DESIGN_IDS]
+
+
 def get(mid: str) -> dict:
     m = _table().get(mid)
     if m is None:
