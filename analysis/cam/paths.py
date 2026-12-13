@@ -378,6 +378,81 @@ def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=T
     return mv + _follow(nose_comp(tgt, nose_r), f, stock_d, clear=clear)
 
 
+def offset_profile(profile, delta, step=0.05):
+    """回转体轮廓 [(z, d), …] 向外均匀偏置 delta（mm，按半径）→ 新轮廓：零件截面（轮廓与轴线之间）做闵可夫斯基和，
+    轴肩、端面也都留 delta（铸锻件毛坯的均匀余量，ADR-0239）；两端各往外伸 delta。轮廓按 step 加密后逐点求包络"""
+    if delta <= 0:
+        raise CamError(f"毛坯余量要大于 0（现在 {delta:g}）")
+    pts = []
+    for (z0, d0), (z1, d1) in itertools.pairwise(profile):
+        n = max(1, math.ceil(math.hypot(z1 - z0, (d1 - d0) / 2) / step))
+        pts += [(z0 + (z1 - z0) * k / n, (d0 + (d1 - d0) * k / n) / 2) for k in range(n)]
+    pts.append((profile[-1][0], profile[-1][1] / 2))
+    P = np.array(pts)
+    zs = np.arange(P[:, 0].min() - delta, P[:, 0].max() + delta + step / 2, step)
+    r = np.zeros_like(zs)
+    for zp, rp in P:
+        m = np.abs(zs - zp) <= delta
+        r[m] = np.maximum(r[m], rp + np.sqrt(np.maximum(delta * delta - (zs[m] - zp) ** 2, 0.0)))
+    out = [(float(z), float(2 * rr)) for z, rr in zip(zs, r, strict=True)]
+    if profile[0][0] > profile[-1][0]:                 # 保持原来的走向
+        out.reverse()
+    return simplify(out, tol=1e-3)
+
+
+def _pt_seg_dist(p, a, b):
+    """点 p 到线段 ab 的距离（标量）"""
+    ax, ay = b[0] - a[0], b[1] - a[1]
+    t = 0.0 if ax == ay == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * ax + (p[1] - a[1]) * ay) / (ax * ax + ay * ay)))
+    return math.hypot(p[0] - a[0] - t * ax, p[1] - a[1] - t * ay)
+
+
+def turn_pattern(profile, stock_profile, ap, f, allow_r=0.3, allow_z=0.1, nose_r=0.0, clear=CLEAR, retract=0.5):
+    """仿形粗车（铸锻件毛坯，相当于 FANUC G73 的仿形，ADR-0239）：留余量、按刀尖圆弧补偿后的轮廓向外等距偏置出 n 层
+    （层距 = 毛坯离它最远处 ÷ n ≤ ap；等距偏置而不是 G73 的整体平移——轴肩内角、端面也是每层不超过 ap），从外往里一层层车；
+    每层只从它第一次进到毛坯里的地方车到最后一次离开毛坯的地方（两头的空走不车），中间偶有出毛坯的短段照常进给过去；
+    各层都只车到本次装夹轮廓的左端为止。profile、stock_profile：本次装夹坐标 [(z, d), …]（Z0 在右端面，向左为负）。"""
+    ap = _step("仿形粗车切深 ap", ap)
+    T = nose_comp(with_allowance(profile, allow_r, allow_z), nose_r)
+    zs = [z for z, _ in T]
+    zmin_t, zmax_t = min(zs), max(zs)
+    Tr = [(z, d / 2) for z, d in T]
+    far = 0.0                                         # 毛坯边界离留余量轮廓最远多少（半径平面里的距离；毛坯在轮廓里面的点不算）
+    for z in np.arange(zmin_t, zmax_t + 1e-9, 0.1).tolist() + [z for z, _ in stock_profile if zmin_t <= z <= zmax_t]:
+        rs = d_at(stock_profile, z) / 2
+        if rs <= d_at(T, z) / 2 + 1e-9:
+            continue
+        far = max(far, min(_pt_seg_dist((z, rs), a, b) for a, b in itertools.pairwise(Tr)))
+    if far <= 1e-6:
+        return [{"t": "comment", "text": "仿形粗车：毛坯已经在留余量的轮廓以内，不用粗车"}]
+    n = _passes("仿形粗车", math.ceil(far / ap - 1e-9))
+    xo = max(d for _, d in stock_profile) + 2 * clear
+    mv = [{"t": "comment", "text": f"仿形粗车（铸锻件毛坯：离轮廓最远 {far:.3f} mm，{n} 层、层距 {far / n:.3f} mm，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
+    for i in range(n - 1, -1, -1):
+        path = T if i == 0 else offset_profile(T, far * i / n)
+        path = [(z, d) for z, d in path if z >= zmin_t - 1e-9]
+        if path[-1][0] > zmin_t + 1e-9:               # 只车到本次装夹轮廓的左端
+            path.append((zmin_t, d_at(offset_profile(T, far * i / n), zmin_t) if i else T[-1][1]))
+        inside = [d < d_at(stock_profile, z) - 1e-9 for z, d in path]
+        segs_in = [k for k in range(len(path) - 1) if inside[k] or inside[k + 1]
+                   or (path[k][1] + path[k + 1][1]) / 2 < d_at(stock_profile, (path[k][0] + path[k + 1][0]) / 2) - 1e-9]
+        if not segs_in:
+            continue
+        a, b = segs_in[0], segs_in[-1] + 1
+        run = path[a:b + 1]
+        z0, d0 = run[0]
+        if a == 0 and z0 >= -1e-9:                    # 从右端（端面已车平，右边是空的）沿 Z 进刀
+            mv += [{"t": "rapid", "x": d0, "z": max(clear, z0 + clear)}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+        else:                                         # 起点在毛坯外面：在毛坯最大直径以外快移过去，沿 X 快移到离它 retract、进给到点
+            mv += [{"t": "rapid", "x": xo, "z": max(clear, z0)}, {"t": "rapid", "x": xo, "z": z0},
+                   {"t": "rapid", "x": d0 + 2 * retract, "z": z0}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+        mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in run[1:]]
+        ze, de = run[-1]
+        mv += [{"t": "feed", "x": de + 2 * retract, "z": ze, "f": f} if ze > zmin_t + 1e-9 else {"t": "feed", "x": xo, "z": ze, "f": f},
+               {"t": "rapid", "x": xo, "z": ze}, {"t": "rapid", "x": xo, "z": max(clear, ze)}]     # 终点在毛坯外（或轮廓左端）：沿 X 退出
+    return mv
+
+
 def _cut_levels(poly, levels):
     """折线 [(z, d)] 上插入与各水平线 d = L 的交点"""
     out = [poly[0]]

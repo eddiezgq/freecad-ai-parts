@@ -566,6 +566,21 @@ def turn_context(setup, mach):
     if stock_d < dmax:
         raise SetupError(f"毛坯直径 {stock_d:g} 小于零件最大直径 {dmax:g}")
     e = float(setup.get("face_allow_mm", 1.0))
+    sp = None                                         # 铸锻件毛坯的外形（ADR-0239）：给轮廓，或给均匀余量由零件轮廓偏置
+    if setup.get("stock_profile"):
+        sp = P.simplify([(float(t), float(d)) for t, d in setup["stock_profile"]])
+        if any(b[0] < a[0] - 1e-9 for a, b in itertools.pairwise(sp)):
+            raise SetupError("毛坯轮廓 stock_profile 要按 t 从左到右（t 不减），与零件轮廓同一坐标")
+    elif setup.get("stock_allow_mm"):
+        sp = P.offset_profile(prof, float(setup["stock_allow_mm"]))
+    if sp:
+        bad = [t for t, d_ in prof if P.d_at(sp, t) < d_ - 1e-6]
+        if bad:
+            raise SetupError(f"毛坯轮廓在 t = {bad[0]:g} 处比零件还细：毛坯要把零件包住")
+        stock_d = max(d_ for _, d_ in sp)
+        if sp[-1][0] < total - 1e-9:
+            raise SetupError(f"毛坯轮廓右端 t = {sp[-1][0]:g} 没到零件右端 {total:g}")
+        e = max(e, sp[-1][0] - total)
     max_rpm = min(float(setup.get("max_rpm", 3000)), mach["max_rpm"])
     # 第一次装夹最多车到哪里：毛坯左端要留够卡爪夹的长度（min_grip_mm，缺省 8）再加 2 mm 间隙；最大直径段太靠左时在中间分开
     ta, tb, _ = P.plateau(prof)
@@ -589,6 +604,8 @@ def turn_context(setup, mach):
                       "face_grooves": [{**fg, "fi": i} for i, fg in enumerate(setup.get("face_grooves") or [])
                                        if fg.get("side", "right") == side],
                       "parting": setup.get("parting") if side == "right" else None,
+                      "stock": (None if not sp else [(t - total, d_) for t, d_ in reversed(sp)] if side == "right"
+                                else [(-t, d_) for t, d_ in sp]),
                       "title": "右端（第一次装夹）" if side == "right" else "左端（调头装夹）"})
     # 棒料切断、调头那边只剩左端一个 45° 倒角（没有别的特征）：倒角在切断前用切断刀倒，不再调头装夹
     if setup.get("parting") and len(sides) == 2:
@@ -966,7 +983,10 @@ def turn_build_op(ctx, sc, spec, c):
                P.turn_face(stock_d, e, max(min(c["ap"], 2.0), 0.2), c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"])]
               if e > 1e-3 else [])                     # face：车端面这几步（B 轴车削可另转一个 B，书 5 章①）
         op = {"tool": {"n": 1, "name": "外圆粗车刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm}, "moves": mv, "title": "粗车"}
-        if c.get("cycle95"):                       # 西门子 CYCLE95 粗车（ADR-0190）：程序里写零件轮廓，循环按本刀刀尖半径补偿、沿轮廓留 FAL
+        if sc.get("stock"):                        # 铸锻件毛坯：仿形粗车（ADR-0239），展开成直线段（不出 G73 循环）
+            mv += P.turn_pattern(tgt, sc["stock"], c["ap"], c["f"], c.get("allow_r", ctx["allow"]), c.get("allow_z", 0.1),
+                                 nose_r=c.get("nose_r", 0.0), **hz)
+        elif c.get("cycle95"):                     # 西门子 CYCLE95 粗车（ADR-0190）：程序里写零件轮廓，循环按本刀刀尖半径补偿、沿轮廓留 FAL
             cont, x0, z0 = _c95_contour(tgt), float(post.num(stock_d)), float(post.num(hz["clear"]))
             mid, fal, vrt = float(post.num(c["ap"])), float(post.num(c.get("allow_r", ctx["allow"]))), float(post.num(hz["retract"]))
             mv += [{"t": "comment", "text": f"CYCLE95 分层粗车（每层 ap≤{mid:g}，沿轮廓留余量 {fal:g}）"}, {"t": "rapid", "x": x0, "z": z0}]
@@ -1931,6 +1951,8 @@ def _turn(setup, mach):
         part_w = float((sc.get("parting") or {}).get("tool_w") or 0.0)
         slen = _bar_len(setup, total, e) if part_w else total + e   # 棒料切断：卡爪、卡盘按棒料伸出的长度放
         stock = {"d": stock_d, "z_right": e, "z_left": -(total + e + (part_w + 10.0 if part_w else 0.0))}
+        if sc.get("stock"):                        # 铸锻件毛坯（ADR-0239）：仿真按毛坯外形
+            stock["profile"] = sc["stock"]
         # 精车（没有精车就粗车）、镗刀的刀尖圆弧：轴肩根部、内孔台阶根部车出来是 R rε 的圆角，按“做得到的轮廓”比
         tg["nose_outer"] = (tools_sim.get(nmap.get(2, 2)) or tools_sim.get(nmap.get(1, 1)) or {}).get("nose_r", 0.0)
         tg["nose_inner"] = (tools_sim.get(nmap.get(6, 6)) or {}).get("nose_r", 0.0)
