@@ -3696,6 +3696,20 @@
   "category": "must",
   "title": {"zh": "剖切比对：零件槽深 6、毛坯铣到 5，留料 1.000 mm；反之过切 1.000 mm", "en": "Section compare: part slot 6 deep, stock milled to 5 → 1.000 mm left; reversed → 1.000 mm gouge"},
   "source": "ADR-0238"
+ },
+ {
+  "id": "CAM-414",
+  "test": "tests/test_cam_pattern_turn_0239.py::test_offset_profile_is_minkowski",
+  "category": "must",
+  "title": {"zh": "仿形粗车：铸锻件毛坯均匀偏置——直线段直径 + 2δ、外角为半径 δ 的圆弧", "en": "Pattern turning: uniform cast stock offset — diameter + 2δ on straights, radius-δ arc at outer corners"},
+  "source": "ADR-0239"
+ },
+ {
+  "id": "CAM-415",
+  "test": "tests/test_cam_pattern_turn_0239.py::test_cast_stock_program_clean",
+  "category": "must",
+  "title": {"zh": "仿形粗车：铸件毛坯程序每刀切深不超过 ap，车完无过切、无残留", "en": "Pattern turning: cast-stock program never cuts deeper than ap and finishes without gouge or leftover"},
+  "source": "ADR-0239"
  }
  ]
 }
