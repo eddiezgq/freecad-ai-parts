@@ -29,7 +29,7 @@ def model_triangles(shape, z_shift: float, tol: float = TESS) -> np.ndarray:
 
 
 def part_dexel(rp: R.Replay, shape, z_top: float):
-    """零件模型 → 与回放毛坯同一网格的 dexel（程序坐标）→ (dexel, 三角形)；剖切比对（ADR-0238）、色差共用"""
+    """零件模型 → 与回放毛坯同一网格的 dexel（程序坐标）→ (dexel, 三角形)；剖切比对（ADR-0240）、色差共用"""
     final = rp.stock_after(len(rp.frames))
     part = DX.Dexel(final.lo, final.hi, final.h)
     tris = model_triangles(shape, z_top)
