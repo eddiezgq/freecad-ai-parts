@@ -28,12 +28,19 @@ def model_triangles(shape, z_shift: float, tol: float = TESS) -> np.ndarray:
     return P[F] if len(F) else np.zeros((0, 3, 3))
 
 
-def mill_deviation(rp: R.Replay, shape, z_top: float, tol: float = TOL) -> dict:
+def part_dexel(rp: R.Replay, shape, z_top: float):
+    """零件模型 → 与回放毛坯同一网格的 dexel（程序坐标）→ (dexel, 三角形)；剖切比对（ADR-0238）、色差共用"""
     final = rp.stock_after(len(rp.frames))
     part = DX.Dexel(final.lo, final.hi, final.h)
     tris = model_triangles(shape, z_top)
     for k in range(3):
         part._set_from_triangles(k, tris)
+    return part, tris
+
+
+def mill_deviation(rp: R.Replay, shape, z_top: float, tol: float = TOL) -> dict:
+    final = rp.stock_after(len(rp.frames))
+    part, tris = part_dexel(rp, shape, z_top)
     c = DX.compare(final, part, tol, tris=tris)
     # 画面：Z 向每格的顶面差
     top_s = np.fmax.reduce(np.nan_to_num(final.E[2], nan=-np.inf), -1)
