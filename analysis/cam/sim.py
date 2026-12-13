@@ -20,6 +20,7 @@ import numpy as np
 
 from analysis.cam import paths as _P
 from analysis.cam.paths import d_at
+from analysis.common import progress as _PG
 
 WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 
@@ -1287,7 +1288,9 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
         k = np.ceil((np.asarray(zs) - z0) / h - 0.5).astype(int)
         return k
 
-    for mv in parsed["moves"]:
+    n_mv = len(parsed["moves"])
+    for i_mv, mv in enumerate(parsed["moves"]):
+        _PG.tick(i_mv, n_mv)                       # 进度、中断（ADR-0235）
         if mv.get("mill"):                         # 车铣的铣削段（动力刀）不是车削：车削仿真不算它（ADR-0106 C2b）
             if history is not None:                 # 回放的帧与历史一一对应：铣削段记一份没变的
                 history.append((zc, r.copy(), ri.copy()))
@@ -1746,7 +1749,9 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     win: list = []                                   # 最近几段（同一把刀、连续切削）的 (切掉体积, 走过长度)：切下截面积按 ≥ 2 格长度的窗口算
     flat_drill = np.zeros(H.shape, bool)             # 没写顶角、按平底钻出来的格（ADR-0174：攻丝底孔核对报未知）
     tap_flat: list = []
-    for mv in parsed["moves"]:
+    n_mv = len(parsed["moves"])
+    for i_mv, mv in enumerate(parsed["moves"]):
+        _PG.tick(i_mv, n_mv)                          # 进度、中断（ADR-0235）
         if on_move is not None:
             on_move(mv, H, xs, ys)
         tl = tools.get(mv["tool"])
