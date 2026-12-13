@@ -22,7 +22,8 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "drill": ("drill",), "pocket": ("flat_endmill", "bull_endmill"), "profile": ("flat_endmill", "bull_endmill"),
               "live_face": ("flat_endmill",), "live_keyway": ("flat_endmill",), "live_flat": ("flat_endmill",),
               "live_incl_hole": ("drill", "flat_endmill"),
-              "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",)}
+              "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
+              "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill")}
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -426,7 +427,7 @@ class OpPanel:
         if op.OpKind != "thread":
             cf.addRow(feed_label, self.feed)
         self.ap = spin(op.Ap, 0, 100, 3)
-        if op.OpKind in ("rough", "bore", "pocket", "profile"):
+        if op.OpKind in ("rough", "bore", "pocket", "profile", "engrave"):
             cf.addRow(T("切深 ap mm") if turn else T("每层切深 mm"), self.ap)
         self.stepover = spin(op.StepOver, 0, 1, 3)
         if op.OpKind == "pocket":
@@ -475,6 +476,8 @@ class OpPanel:
             if op.OpKind == "profile":                   # 外轮廓（ADR-0225）
                 hf.addRow("", self.wear)
             self.tabs.addTab(h, T("高度与进退刀"))
+        if op.OpKind == "engrave":                         # 刻字 / 刻线（ADR-0241）
+            self._engrave_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -501,6 +504,8 @@ class OpPanel:
                 return T("内孔：{}").format(", ".join(f"Ø{a:g}×{b:g}" for a, b in d.get("bore") or []))
             return T("外圆各段：{}").format(", ".join(f"Ø{a:g}×{b:g}" for a, b in d.get("segments") or []))
         subs = [s for (_o, ss) in op.Geometry for s in ss] if op.Geometry else []
+        if op.OpKind == "engrave":
+            return T("沿这些边刻：{}").format(", ".join(subs)) if subs else T("没有点选边：只刻“刻字”页里的文字")
         return T("选中的面：{}").format(", ".join(subs)) if subs else T("没有点选：自动找（型腔底面 / 直径相同的孔）")
 
     def refresh(self, *_):
@@ -547,8 +552,51 @@ class OpPanel:
         self.op.Geometry = []
         self.refresh()
 
+    def _engrave_tab(self, spin):
+        from PySide import QtWidgets
+
+        e = {**CO.ENGRAVE_DEFAULT, **CO._js(self.op, "Engrave", {})}
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.eng_mode = QtWidgets.QComboBox()
+        self.eng_mode.addItem(T("沿线刻（刻深不变）"), "trace")
+        self.eng_mode.addItem(T("V 刻（走中轴线，刻深随笔画宽变，要 V 形刀）"), "vcarve")
+        self.eng_mode.setCurrentIndex(max(self.eng_mode.findData(e.get("mode", "trace")), 0))
+        f.addRow(T("方式"), self.eng_mode)
+        self.eng_depth = spin(float(e.get("depth", 0.2)), 0.001, 20, 3)
+        f.addRow(T("刻深 mm（V 刻：最大刻深）"), self.eng_depth)
+        self.eng_text = QtWidgets.QLineEdit(str(e.get("text", "")))
+        f.addRow(T("文字（空 = 只刻选中的边）"), self.eng_text)
+        self.eng_font = QtWidgets.QLineEdit(str(e.get("font", "")))
+        self.eng_font.setPlaceholderText(T("空 = FreeCAD 自带的 osifont（没有中文）"))
+        f.addRow(T("字体文件"), self.eng_font)
+        self.eng_size = spin(float(e.get("size", 5.0)), 0.1, 500, 2)
+        f.addRow(T("字高 mm"), self.eng_size)
+        self.eng_x = spin(float(e.get("x", 0.0)), -1e4, 1e4, 3)
+        self.eng_y = spin(float(e.get("y", 0.0)), -1e4, 1e4, 3)
+        self.eng_angle = spin(float(e.get("angle", 0.0)), -360, 360, 2)
+        self.eng_z = spin(float(e.get("z", 0.0)), -1e3, 1e3, 3)
+        f.addRow(T("文字左下角 X（程序坐标）"), self.eng_x)
+        f.addRow(T("文字左下角 Y（程序坐标）"), self.eng_y)
+        f.addRow(T("文字转角 °"), self.eng_angle)
+        f.addRow(T("刻在 Z（程序坐标，0 = 零件顶面）"), self.eng_z)
+        self.tabs.addTab(w, T("刻字"))
+
+    def engrave_settings(self) -> dict:
+        e = {"mode": self.eng_mode.currentData(), "depth": self.eng_depth.value(), "size": self.eng_size.value(),
+             "x": self.eng_x.value(), "y": self.eng_y.value(), "angle": self.eng_angle.value(), "z": self.eng_z.value()}
+        if self.eng_text.text().strip():
+            e["text"] = self.eng_text.text()
+        if self.eng_font.text().strip():
+            e["font"] = self.eng_font.text().strip()
+        return e
+
     def _write(self):
         op = self.op
+        if op.OpKind == "engrave":
+            if not hasattr(op, "Engrave"):
+                op.Proxy.setup(op)
+            op.Engrave = json.dumps(self.engrave_settings(), ensure_ascii=False)
         op.ToolId, op.ToolNumber = self.tool.currentData() or "", self.tno.value()
         op.Vc, op.Feed, op.Ap, op.StepOver = self.vc.value(), self.feed.value(), self.ap.value(), self.stepover.value()
         if not hasattr(op, "AllowRadial"):        # Q1、Q2 存的文档
@@ -848,6 +896,22 @@ def _target_setup():
     return CO.setups(jobs[-1])[0] if jobs else None
 
 
+def engrave_input(setup):
+    """刻字 / 刻线的输入：视图里选了零件的边 → {"edges": [...]}；没选 → 弹框填文字（缺省放在零件左下角往里 2 mm），取消返回 None"""
+    from PySide import QtWidgets
+
+    job = CO.job_of(setup)
+    sel = FreeCADGui.Selection.getSelectionEx()
+    edges = [n for x in sel if x.Object == job.Model for n in x.SubElementNames if n.startswith("Edge")]
+    if edges:
+        return {"edges": edges}
+    text, ok = QtWidgets.QInputDialog.getText(None, T("刻字"), T("要刻的文字（没选边时刻文字；要沿线刻就先在视图里点选零件上的边）："))
+    if not ok or not text.strip():
+        return None
+    bb = job.Model.Shape.BoundBox
+    return {"engrave": {"text": text, "x": bb.XMin + 2.0, "y": bb.YMin + 2.0}}     # 刻在零件顶面（z 缺省 0），位置、字高在工序面板里改
+
+
 class AddOpCommand:
     def __init__(self, kind, turn):
         self.kind, self.turn = kind, turn
@@ -864,8 +928,13 @@ class AddOpCommand:
         from PySide import QtWidgets
 
         s = _target_setup()
+        kw = {}
+        if self.kind == "engrave":                    # 刻字 / 刻线（ADR-0241）：选了零件上的边就沿边刻，没选就填文字
+            kw = engrave_input(s)
+            if kw is None:
+                return
         try:
-            op = _busy("添加工序", CO.add_op, s, self.kind)
+            op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
