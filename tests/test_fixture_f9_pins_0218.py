@@ -260,3 +260,25 @@ def test_lp_refuses_a_real_negative_rhs():
     t = np.array([[1.0, 1.0, -1e-3]])
     with pytest.raises(RuntimeError, match="右端项为负"):
         lp._simplex_np(t, [1], [1.0, 0.0], 2)
+
+
+def test_f9_main_stick_flag(tmp_path, monkeypatch):
+    """--stick（ADR-0218 S13）：从参数里拿掉、传给 run；其余参数照旧（网格尺寸）"""
+    import json as _json
+    import sys as _sys
+
+    from tools.fixture_m1 import f9_job as F
+    job = tmp_path / "j.json"
+    job.write_text(_json.dumps({"conditions": {"deform": {"mesh_sizes_mm": {"value": [24, 18]}}}}), encoding="utf-8")
+    got = {}
+
+    def fake(job_path, step, key, sizes, ccx, previous=None, stick=False):
+        got.update(sizes=sizes, stick=stick, key=key)
+        return {"result": {"machined": []}}
+    monkeypatch.setattr(F, "run", fake)
+    monkeypatch.setattr(_sys, "argv", ["f9_job", str(job), "p.step", "real", "24", "--stick"])
+    F.main()
+    assert got == {"sizes": [24.0], "stick": True, "key": "real"}
+    monkeypatch.setattr(_sys, "argv", ["f9_job", str(job), "p.step", "real"])
+    F.main()
+    assert got == {"sizes": [24.0, 18.0], "stick": False, "key": "real"}

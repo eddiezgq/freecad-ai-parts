@@ -1,6 +1,8 @@
 """ADR-0218 S8：工序装夹的零件变形（F9 有限元，变形可接受）。要本机 CalculiX（ccx）和零件 STEP（不入库，按指纹核对）。
 
-    python -m tools.fixture_m1.f9_job <作业.json> <零件.step> <库 key> [网格尺寸 …]
+    python -m tools.fixture_m1.f9_job <作业.json> <零件.step> <库 key> [网格尺寸 …] [--stick]
+
+--stick：不先试摩擦，直接按全粘着算（零件大、摩擦回映跑不完时用，结论只作近似，ADR-0218 S13）。
 
 拼装、校核照 `run_job.py`（同一套纯函数）；这里把最终夹具的接触点、夹紧点、最不利的切削载荷换回零件 STEP 的坐标，
 交给 `analysis.fea.fixture_deform`：支承、挡块是只推不拉的点弹簧（接触刚度按 Boussinesq 平面接触，元件当刚体），
@@ -410,7 +412,7 @@ def contact_text(c: dict, n: int = 6) -> str:
 
 
 def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, workdir: Path | None = None,
-        previous: dict | None = None) -> dict:
+        previous: dict | None = None, stick: bool = False) -> dict:
     job, geom, feats, cond, res = build(job_path, key)
     workdir = workdir or step.parent
     sha = hashlib.sha256(step.read_bytes()).hexdigest()
@@ -432,6 +434,14 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, work
     with materials.job_materials(mat):
         try:
             prev = previous or {}
+            if stick:
+                # 直接按全粘着算（ADR-0218 S13）：大零件摩擦回映一层要几十轮、每轮约 10 分钟，本环境跑不完；
+                # 与“摩擦没收住”的退路同一口径，结论只作近似（全粘着偏刚，通过降为提醒，不通过仍成立）
+                out["friction"] = "全粘着（直接按全粘着算、没先试摩擦：零件大、摩擦回映要几十小时；全粘着偏刚，回弹、让刀偏小）"
+                out["result"] = FD.evaluate(st, ccx, machined, mu={}, clamp_loads=clamps,
+                                            locating_mm={m["name"]: 0.0 for m in machined},
+                                            mesh_sizes=sizes if len(sizes) > 1 else None)
+                return out
             if reusable(prev, out):
                 out["result"] = prev.get("friction_stuck_result") or prev["result"]     # 同一输入上次摩擦没收住：不重算那一次（约 100 分钟）
             else:
@@ -482,12 +492,14 @@ def diagnose(step: Path) -> str:
 
 
 def main() -> None:
-    job, step, key = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), sys.argv[3]
+    args = [a for a in sys.argv[1:] if a != "--stick"]
+    stick = "--stick" in sys.argv[1:]
+    job, step, key = Path(args[0]).resolve(), Path(args[1]), args[2]
     jd = json.loads(job.read_text(encoding="utf-8"))
-    sizes = [float(x) for x in sys.argv[4:]] or [float(x) for x in jd["conditions"]["deform"]["mesh_sizes_mm"]["value"]]
+    sizes = [float(x) for x in args[3:]] or [float(x) for x in jd["conditions"]["deform"]["mesh_sizes_mm"]["value"]]
     path = job.with_name(job.stem + f"_f9_{key}.json")
     prev = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-    out = run(job, step, key, sizes, os.environ.get("FAP_CCX") or "ccx", previous=prev)
+    out = run(job, step, key, sizes, os.environ.get("FAP_CCX") or "ccx", previous=prev, stick=stick)
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=FD_json) + "\n", encoding="utf-8")
     if "error" in out:
         print(out["error"])
