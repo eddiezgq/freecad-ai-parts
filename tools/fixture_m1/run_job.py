@@ -145,7 +145,15 @@ def _cut(m: dict) -> R.Cut:
         n = CUT.teeth_engaged(v("teeth"), v("ae_mm"), v("d_mm"))
         text = (f"{head}：fz {fz:g}、ap {v('ap_mm'):g}、ae {v('ae_mm'):g}、κ {v('kappa_deg'):g}°，"
                 f"每齿 {tooth:.0f} N × 同时切削 {n} 齿 = {tooth * n:.0f} N")
-        return R.Cut("mill", feats, tooth * n, text, v("d_mm"), v("radial_ratio"), v("axial_ratio"), name=m["name"])
+        sp = v("spindle") if "spindle" in m else None
+        fd = v("feed") if "feed" in m else None
+        if fd == "auto" and m["feed"].get("tier") != "出处":
+            raise ValueError(f"{m['name']}：走刀方向“auto”只在工艺写了走刀要求时用，等级要是“出处”（ADR-0218 S12）")
+        fd = fd if fd is None or isinstance(fd, str) else tuple(map(float, fd))
+        if sp or fd:
+            text += f"；主轴 {sp or '正反都算'}、走刀 {('系统选' if fd == 'auto' else fd) if fd else '各方向都算'}（ADR-0218 S12）"
+        return R.Cut("mill", feats, tooth * n, text, v("d_mm"), v("radial_ratio"), v("axial_ratio"), name=m["name"],
+                     spindle=sp, feed=fd, axial_sign=int(v("axial_sign")) if "axial_sign" in m else None)
     if m["kind"] == "bore":
         e = int(v("edges"))
         fe = v("feed_per_rev_mm") / e
