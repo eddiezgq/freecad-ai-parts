@@ -1345,3 +1345,65 @@ def mill_feed(fz, z_teeth, rpm):
 def basic_time_min(length, passes, vc, d, f):
     """车削基本时间 t_b = L·i / (n·f)，n = 1000·v_c / (π·d)（分钟）。"""
     return length * passes / (1000.0 * vc / (math.pi * d) * f)
+
+
+# ---------------------------------------------------------------- 刻线、刻字、V 刻（ADR-0241，对标清单 A11）
+def _closed(poly, tol=1e-6) -> bool:
+    return len(poly) > 2 and math.dist(poly[0][:2], poly[-1][:2]) < tol and abs(poly[0][2] - poly[-1][2]) < tol
+
+
+def order_curves(polys, start=(0.0, 0.0)):
+    """曲线按最近端点排顺序：开口曲线可以倒着走，封闭曲线从离上一条终点最近的点开始（起点挪过去）。返回新的曲线表"""
+    left = [list(p) for p in polys if len(p) >= 2]
+    out, cur = [], tuple(start[:2])
+    while left:
+        best = None
+        for i, p in enumerate(left):
+            if _closed(p):
+                j = min(range(len(p) - 1), key=lambda k: math.dist(cur, p[k][:2]))
+                d, cand = math.dist(cur, p[j][:2]), p[j:-1] + p[:j] + [p[j]]
+            else:
+                d0, d1 = math.dist(cur, p[0][:2]), math.dist(cur, p[-1][:2])
+                d, cand = (d0, p) if d0 <= d1 else (d1, p[::-1])
+            if best is None or d < best[0] - 1e-12:
+                best = (d, i, cand)
+        _d, i, cand = best
+        left.pop(i)
+        out.append(cand)
+        cur = tuple(cand[-1][:2])
+    return out
+
+
+def engrave(polys, step_down, f, f_plunge, clear=5.0, retract=2.0, note=""):
+    """刻线 / V 刻的刀路：polys 每条是 [(x, y, 表面 z, 刻到 z), …]（程序坐标）。
+    每条按最深处分 n = ⌈最深 / step_down⌉ 层，层距 = 最深 / n，第 k 层刀尖 z = max(刻到 z, 表面 z − 层距·k)；
+    封闭曲线每层整圈走、在起点直接下到下一层；开口曲线来回走（下一层反向）；层间不抬刀，曲线之间抬到 clear。
+    曲线按最近端点排顺序（order_curves）。"""
+    if step_down <= 0:
+        raise CamError("刻线：每层切深要大于 0")
+    mv = [{"t": "comment", "text": note or "刻线"}]
+    for p in order_curves(polys):
+        deep = max(zs - zf for _x, _y, zs, zf in p)
+        if deep <= 1e-9:
+            continue
+        n = _layers(deep, step_down)
+        h = deep / n
+        x0, y0, zs0, _ = p[0]
+        mv += [{"t": "rapid", "x": x0, "y": y0, "z": clear}, {"t": "rapid", "x": x0, "y": y0, "z": zs0 + retract}]
+        closed = _closed(p)
+        seq = p
+        for k in range(1, n + 1):
+            if k > 1 and not closed:
+                seq = seq[::-1]
+            first = True
+            for x, y, zs, zf in seq:
+                z = max(zf, zs - h * k)
+                mv.append({"t": "feed", "x": x, "y": y, "z": z, "f": f_plunge if first else f})
+                first = False
+        mv.append({"t": "rapid", "x": seq[-1][0], "y": seq[-1][1], "z": clear})
+    return mv
+
+
+def vbit_width(depth, half_angle_deg, tip_d=0.0):
+    """V 形刀刻深 depth 时的线宽：刀尖直径 + 2·刻深·tan(半锥角)"""
+    return tip_d + 2 * depth * math.tan(math.radians(half_angle_deg))
