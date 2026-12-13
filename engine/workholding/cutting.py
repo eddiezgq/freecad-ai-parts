@@ -61,8 +61,12 @@ def teeth_engaged(z: int, ae_mm: float, d_mm: float) -> int:
 
 def milling_cases(fc_n: float, tool_center: Sequence[float], tool_axis: Sequence[float], d_mm: float,
                   radial_ratio: float | None, axial_ratio: float | None, name: str = "铣削",
-                  extra: Sequence[Load] = ()) -> tuple[list[LoadCase], list[str]]:
-    """主切削力合力上限 fc_n → 载荷工况；extra（如重力）加到每个工况里。返回 (工况, 缺的数据)"""
+                  extra: Sequence[Load] = (), spindle: str | None = None,
+                  feed: Sequence[float] | None = None) -> tuple[list[LoadCase], list[str]]:
+    """主切削力合力上限 fc_n → 载荷工况；extra（如重力）加到每个工况里。返回 (工况, 缺的数据)。
+    tool_axis：加工面外法向（指向主轴）。spindle（ADR-0218 S12）："M03"/"M04" 给了，主切削力方向按刀齿速度定
+    （M03 从主轴往工件看顺时针，角速度沿 −刀轴；工件受力沿刀齿速度），轴向力定为把工件推离主轴（−刀轴）；不给正反都算。
+    feed：走刀方向（会投到面内），给了只算刀前半圈的切削点（满刀宽时切的正是前半圈）"""
     if not (math.isfinite(fc_n) and fc_n >= 0):
         raise ValueError("主切削力要为不小于 0 的有限数")
     _positive(d_mm=d_mm)
@@ -82,14 +86,26 @@ def milling_cases(fc_n: float, tool_center: Sequence[float], tool_axis: Sequence
     u = _perp(ax)
     v = cross(ax, u)
     c0 = tuple(map(float, tool_center))
+    if spindle not in (None, "M03", "M04"):
+        raise ValueError(f"主轴转向只能是 M03、M04：{spindle!r}")
+    fd = None
+    if feed is not None:
+        f = tuple(map(float, feed))
+        f = tuple(f[k] - sum(f[j] * ax[j] for j in range(3)) * ax[k] for k in range(3))   # 投到面内
+        fd = unit(f)
+    # 刀齿速度 = 角速度 × 径矢；M03 角速度沿 −刀轴：速度 = −(ax × p) → 主切削力取 tang 的 −1 倍；M04 取 +1
+    st_set = (1, -1) if spindle is None else ((-1,) if spindle == "M03" else (1,))
+    sa_set = (1, -1) if spindle is None else (-1,)
     cases = []
     for i in range(DIRECTIONS):
         t = 2 * math.pi * i / DIRECTIONS
         p = add(scale(u, math.cos(t)), scale(v, math.sin(t)))      # 刀心 → 切削点
+        if fd is not None and sum(p[k] * fd[k] for k in range(3)) < -1e-9:
+            continue                                                # 刀后半圈不切（满刀宽时切前半圈）
         tang = cross(ax, p)
         point = add(c0, scale(p, d_mm / 2))
-        for st in (1, -1):
-            for sa in (1, -1):
+        for st in st_set:
+            for sa in sa_set:
                 f = add(add(scale(tang, st * fc_n), scale(p, radial_ratio * fc_n)), scale(ax, sa * axial_ratio * fc_n))
                 cases.append(LoadCase(f"{name} {360 * i / DIRECTIONS:g}°{'+' if st > 0 else '−'}{'+' if sa > 0 else '−'}",
                                       (Load("切削力", f, point), *extra)))

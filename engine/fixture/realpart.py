@@ -108,6 +108,8 @@ class Cut:
     edges: int = 1
     direction: tuple[float, float, float] | None = None
     name: str = ""
+    spindle: str | None = None                       # 面铣主轴转向 "M03"/"M04"（ADR-0218 S12）
+    feed: tuple[float, float, float] | str | None = None   # 面铣走刀方向（零件坐标）或 "auto"（系统按 s* 选）
 
 
 @dataclass(frozen=True)
@@ -150,6 +152,8 @@ class Result:
     # 一面两销的有限元输入（ADR-0218 S11，底板坐标）：pins [(名, 点, 法向, 销孔面号)]、pulls [(名, 螺孔面号, 孔口点, 力方向, 力, 出处)]、
     # aux [(名, 点, 法向)]（辅助支承，不进有限元，只为写明）
     fea_pins: dict = field(default_factory=dict)
+    # 系统选的面铣走刀方向（ADR-0218 S12）：[(工步名, 零件坐标方向, 这个方向的最小 s*, 8 个方向里最差的最小 s*)]
+    feed_choice: list = field(default_factory=list)
 
     def summary(self) -> dict[str, str]:
         return {k: r.status for k, r in self.items.items()}

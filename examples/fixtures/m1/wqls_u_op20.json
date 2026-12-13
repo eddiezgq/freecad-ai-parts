@@ -232,6 +232,16 @@
      "value": 0.5,
      "tier": "示意值",
      "source": "轴向力与主切削力之比，没有出处，取中等偏大（同工序 10）"
+    },
+    "spindle": {
+     "value": "M03",
+     "tier": "工艺选定",
+     "source": "加工中心面铣常规的右手刀正转；问渠工艺没写主轴转向（ADR-0218 S12）"
+    },
+    "feed": {
+     "value": "auto",
+     "tier": "出处",
+     "source": "问渠 42a09ee factory/digital/std/HSG-LS-U_process.yaml 工序 20 工步 4“走刀方向选得使切削合力把机头压向底面和后侧的支承”：方向由系统在面内 8 个方向里按最小 s* 最大选（ADR-0218 S12）"
     }
    },
    {
