@@ -428,3 +428,39 @@ sources:
       2026-11-30 查（ADR-0142 第 8 节）：登记本身是 Apache-2.0；每个模型在各自的原仓库，许可证以原仓库为准。
       问渠零件库已按 robot_descriptions 的登记与原仓库 LICENSE 逐个核对，记下原仓库固定提交（4 个写成标签或分支名的，
       导入时换成 git ls-remote 查到的提交号）；本库只收 MIT、BSD、Apache 的，只存来源、许可证、署名与自由度，不存模型文件。
+  # 细则-F6a（12-13）：工程塑料的厂商公开数据表。只收数据表里的物性参数（事实数据），不转存文件，按 ADR-0040 逐份登记。
+  - id: basf-plastics
+    vendor: BASF SE（Ultramid 工程塑料）
+    url: https://plastics-rubber.basf.com/global/en/performance_polymers/products/ultramid
+    terms_url: https://www.basf.com/us/en/legal/disclaimer
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-13 查（ADR-0040）：BASF 网站法律声明说网站内容受著作权保护，超出著作权法许可的复制、加工、分发须书面同意；
+      技术与产品信息按现有认知提供，使用者须自行试验。本库只收公开产品数据表里的物性数值（事实数据）并注明出处，
+      不复制文档、图片与成段原文。以上不构成法律意见。
+    documents:
+      - id: src-basf-ultramid-a3k
+        title: Ultramid® A3K Product Information（PA66）
+        version: 09/2026（印在页眉）
+        url: https://download.basf.com/p1/8a8082587fd4b608017fd64108ab6d3b/en/ULTRAMID_A3K_Product_Data_Sheet_Asia_PacificEurope_English.pdf
+      - id: src-basf-ultramid-a3eg6
+        title: Produkt Information Ultramid® A3EG6（PA66-GF30，德文）
+        version: 09/2026（印在页眉）
+        url: https://download.basf.com/p1/8a8082587fd4b608017fd6587a9757d9/de/ULTRAMID%253Csup%253E%25C2%25AE%253Csup%253E_A3EG6
+  - id: covestro
+    vendor: Covestro AG（Makrolon 聚碳酸酯）
+    url: https://solutions.covestro.com/en/products/makrolon
+    terms_url: https://solutions.covestro.com/es/footersites/disclaimer
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-13 查（ADR-0040）：Covestro Solution Center 免责声明说页面数值是典型值、不是规格或保证值，使用者须自行试验；
+      没有限制引用技术数值的条文。本库只收产品数据页的物性数值并注明出处与“典型值”，不复制文档与图片。以上不构成法律意见。
+    documents:
+      - id: src-covestro-makrolon-2405
+        title: Makrolon® 2405 产品数据页
+        version: 网页，2026-12-13 读取
+        url: https://solutions.covestro.com/en/products/makrolon/makrolon-2405_00945088-00009643

@@ -81,8 +81,8 @@ class FeaPanel(QtWidgets.QDockWidget):
         self.material = QtWidgets.QComboBox()
         from analysis.common import materials
 
-        for m in materials.all_materials():
-            self.material.addItem(T(m["name"]), m["id"])
+        for mid, label in materials.choices(T):          # 按类别排、标保证值 / 典型值（细则-F6a）
+            self.material.addItem(label, mid)
         self.kind = QtWidgets.QComboBox()
         self.kind.addItem(T("温度场"), "thermal")
         self.kind.addItem(T("热应力（温度 + 结构）"), "thermo_mech")

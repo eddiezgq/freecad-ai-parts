@@ -973,6 +973,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             first += "；不计残余应力与表面硬化"
             limits += [x for x in [first, *LIMITS_STATIC[1:]] if x not in limits]
         res["seconds"] = round(time.time() - t0, 1)
+        if isinstance(res.get("trust"), dict):        # 材料的强度依据、出处与塑料提示（细则-F6a）：只写进说明，不改核查结论
+            res["trust"]["notes"] = list(res["trust"].get("notes") or []) + materials.notes(mats.values())
         steps.append(res)
     env = envelope(steps)
     data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}),

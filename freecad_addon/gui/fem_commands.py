@@ -308,8 +308,8 @@ def _adopt(an) -> bool:
     from analysis.common import materials
     from assist import i18n
 
-    mats = materials.all_materials()
-    items = [f"{m['id']} — {i18n.tr(m['name'])}" for m in mats]
+    mats = [{"id": mid} for mid, _ in materials.choices(i18n.tr)]   # 按类别排、标保证值 / 典型值（细则-F6a）
+    items = [label for _, label in materials.choices(i18n.tr)]
     pick, ok = QtWidgets.QInputDialog.getItem(
         _mw(), T("计算并核查"), T("这个分析是用 FEM 工具手建的。选零件的材料（材料库，数值有出处，报告里列明；"
                                   "FEM 自己的材料卡不用）："), items, 0, False)

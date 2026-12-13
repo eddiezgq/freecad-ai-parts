@@ -52,7 +52,7 @@ class SetupPanel:
 
         self.analysis = analysis
         self.cur = S.current(analysis)
-        self.mats = [(m["id"], f"{m['id']} — {i18n.tr(m['name'])}") for m in materials.all_materials()]
+        self.mats = materials.choices(i18n.tr)              # 按类别排、标保证值 / 典型值（细则-F6a）
         self.form = QtWidgets.QWidget()
         self.form.setWindowTitle(T("分析设置（不用 AI，手点）"))
         lay = QtWidgets.QVBoxLayout(self.form)

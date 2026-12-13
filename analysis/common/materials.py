@@ -65,3 +65,41 @@ def strength_mpa(m: dict) -> tuple[float, str]:
         return m["ultimate_strength_mpa"], "抗拉强度"
     require(m, ["yield_strength_mpa"], "强度校核")
     return m["yield_strength_mpa"], "屈服强度"
+
+
+POLYMER_NOTE = ("塑料按室温、短时拉伸数据：长期载荷下的蠕变、吸湿（尼龙）与温度对模量和强度的影响没有计入（F6）；"
+                "泊松比为 DuPont 设计手册按模量分档的经验值，不是本牌号实测")
+
+
+def notes(mats) -> list[str]:
+    """结果说明里的材料一节（细则-F6a 第二节第 2、5 条）：每种用到的材料写强度依据与出处；有塑料时加塑料提示（不进核查）"""
+    out, seen, polymer = [], set(), False
+    for m in mats:
+        if m["id"] in seen:
+            continue
+        seen.add(m["id"])
+        basis = {"standard_min": "强度为标准的最小保证值", "typical": "强度为典型值（不是保证值，安全系数宜多留余量）"}.get(m.get("basis"))
+        out.append(f"材料 {m['name']}：" + (basis + "；" if basis else "") + "出处：" + "；".join(m.get("sources") or []))
+        polymer = polymer or m.get("family") == "polymer"
+    if polymer:
+        out.append(POLYMER_NOTE)
+    return out
+
+
+FAMILIES = (("steel", "钢"), ("stainless", "不锈钢"), ("cast_iron", "铸铁"), ("aluminum", "铝合金"), ("titanium", "钛合金"),
+            ("polymer", "工程塑料"))
+
+
+def choices(tr=lambda x: x) -> list[tuple[str, str]]:
+    """界面下拉框用：(id, 显示文字)，按类别排（ADR-0213），文字带类别和“保证值 / 典型值”；tr 是界面的翻译函数"""
+    order = {f: i for i, (f, _) in enumerate(FAMILIES)}
+    label = {"steel": tr("钢"), "stainless": tr("不锈钢"), "cast_iron": tr("铸铁"), "aluminum": tr("铝合金"),
+             "titanium": tr("钛合金"), "polymer": tr("工程塑料")}
+    basis = {"standard_min": tr("保证值"), "typical": tr("典型值")}
+    out = []
+    for m in sorted(all_materials(), key=lambda m: order.get(m.get("family"), len(order))):
+        fam = label[m["family"]] + " · " if m.get("family") in label else ""
+        b = f"（{basis[m['basis']]}）" if m.get("basis") in basis else ""
+        out.append((m["id"], f"{fam}{m['id']} — {tr(m['name'])}{b}"))
+    return out
+

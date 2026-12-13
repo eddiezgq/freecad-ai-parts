@@ -6255,5 +6255,20 @@
 "迭代法（{}）算了 {} 秒还没收敛（超过算前估计的 3 倍，多半是方程病态），改用直接法 SPOOLES 重算": "The iterative solver ({}) had not converged after {} s (more than 3 times the pre-solve estimate, most likely an ill-conditioned system); re-solved with the direct solver SPOOLES",
 "迭代法（{}）的结果反力平衡误差 {}，超过 {}（迭代停得太早），改用直接法 SPOOLES 重算": "The iterative solver ({}) result has a reaction-balance error of {}, above {} (the iteration stopped too early); re-solved with the direct solver SPOOLES",
 "迭代法（{}）的结果读不到反力，改用直接法 SPOOLES 重算": "No reactions could be read from the iterative solver ({}) result; re-solved with the direct solver SPOOLES",
-"附加的加密重算超过 {} 秒，没有算完": "The additional refined re-solve exceeded {} s and was not completed"
+"附加的加密重算超过 {} 秒，没有算完": "The additional refined re-solve exceeded {} s and was not completed",
+"不锈钢": "Stainless steel",
+"钛合金": "Titanium alloy",
+"工程塑料": "Engineering plastic",
+"保证值": "guaranteed minimum",
+"典型值": "typical value",
+"{} 缺少{}需要的性能：{}（材料库只收有出处的值）": "{} lacks the properties needed for {}: {} (the material library only holds values with a source)",
+"出处：": "Source: ",
+"塑料按室温、短时拉伸数据：长期载荷下的蠕变、吸湿（尼龙）与温度对模量和强度的影响没有计入（F6）；泊松比为 DuPont 设计手册按模量分档的经验值，不是本牌号实测": "Plastics use room-temperature, short-term tensile data: creep under sustained load, moisture uptake (nylon) and the effect of temperature on modulus and strength are not included (F6); Poisson's ratio is the DuPont design-guide value by modulus band, not a measurement of this grade",
+"强度为典型值（不是保证值，安全系数宜多留余量）": "strength values are typical (not guaranteed minimums; keep a larger safety margin)",
+"强度为标准的最小保证值": "strength values are the standard's guaranteed minimums",
+"强度校核": "strength check",
+"抗拉强度": "tensile strength",
+"材料 {} 不符合 schema：{}": "Material {} does not match the schema: {}",
+"材料 {}：": "Material {}: ",
+"材料库里没有 {}": "The material library has no {}"
 }
