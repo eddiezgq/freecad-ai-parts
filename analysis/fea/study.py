@@ -433,7 +433,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
     if pl.get("solver"):
         inner = {**inner, **scale.solver_setup(pl)}
     if any(b.get("plastic") for b in inner["bodies"]) and not inner.get("nlgeom"):
-        # ADR-0208 F2-6（线索 #62(2)）：弹塑性前先线弹性；最大应力低于屈服就直接给线弹性结果，说“不屈服”
+        # ADR-0245 F2-6（线索 #62(2)）：弹塑性前先线弹性；最大应力低于屈服就直接给线弹性结果，说“不屈服”
         lin = copy.deepcopy(inner)
         for b in lin["bodies"]:
             b["plastic"] = None
@@ -475,7 +475,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         if nl["completed"]:
             items.append(trust.item("载荷加完", trust.PASS, "全部载荷都加上了", load_fraction_reached=1.0))
         elif nl.get("plasticity") and nl["load_fraction_reached"] >= 0.5:
-            # ADR-0208 F2-6（线索 #62(1)）：弹塑性停在 x 倍目标载荷——说清这是塑性极限、极限载荷是多少
+            # ADR-0245 F2-6（线索 #62(1)）：弹塑性停在 x 倍目标载荷——说清这是塑性极限、极限载荷是多少
             x = nl["load_fraction_reached"]
             items.append(trust.item("载荷加完", trust.FAIL,
                                     f"只加到目标载荷的 {x:.3g} 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——"
@@ -494,7 +494,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         it_s = trust.convergence(vals, r, tol, "最大应力", hs)
         ce = _concave_edges(inner)
         if it_s["verdict"] == trust.FAIL and len(runs) < 4:
-            # ADR-0208 F2-1：光滑的应力集中在前三层也可能“越加密越大”（带孔板 61.0 / 62.0 / 63.2），先加第 4 层再判
+            # ADR-0245 F2-1：光滑的应力集中在前三层也可能“越加密越大”（带孔板 61.0 / 62.0 / 63.2），先加第 4 层再判
             lv = copy.deepcopy(inner)
             lv["refine"] = {"center_mm": center, "radius_mm": rad, "size_mm": s0 / r ** len(runs)}
             lv["exclude_h_mm"] = h0
@@ -529,7 +529,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                   "再加密网格", values=vals, concave_edge_distance_mm=d if math.isfinite(d) else None)
         items.append(it_s)
         far_ce = [e for e in ce if geometry.distance_to_edges(center, [e]) > rad]
-        if far_ce:                                        # ADR-0208 F2-2：凹棱是奇异线，会污染别处的收敛（线索 #58）
+        if far_ce:                                        # ADR-0245 F2-2：凹棱是奇异线，会污染别处的收敛（线索 #58）
             notes.append("零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，"
                          "不要读那里的应力；离它近的结果也可能偏".format(len(far_ce), far_ce[0]["points"][len(far_ce[0]["points"]) // 2]))
         items.append(trust.convergence([x["u_max_mm"] for x in runs], r, tol, "最大位移"))
@@ -546,7 +546,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
     else:
         items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）",
                                     "打开网格收敛核查（checks.convergence = true）后重算"))
-    if stats.get("contact", {}).get("pairs"):            # ADR-0208 F2-7：集中接触的分辨率，不够时在接触点加密重算一次
+    if stats.get("contact", {}).get("pairs"):            # ADR-0245 F2-7：集中接触的分辨率，不够时在接触点加密重算一次
         hz = _contact_hertz(inner, stats)
         it_c = safety.contact_resolution_item(hz)
         if it_c and it_c["verdict"] == trust.UNKNOWN:
@@ -589,7 +589,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
 
 
 def _contact_hertz(inner: dict, stats: dict) -> list[dict]:
-    """每个接触对：曲面（球 / 圆柱）压平面时按 Hertz 估接触半径（ADR-0208 F2-7）。对称面每过一个，合力乘 2（四分之一模型 × 4）"""
+    """每个接触对：曲面（球 / 圆柱）压平面时按 Hertz 估接触半径（ADR-0245 F2-7）。对称面每过一个，合力乘 2（四分之一模型 × 4）"""
     out = []
     pairs = stats.get("contact", {}).get("pairs") or []
     conns = [c for c in inner.get("connections") or [] if c["type"] == "contact"]
@@ -633,7 +633,7 @@ def _contact_hertz(inner: dict, stats: dict) -> list[dict]:
 
 
 def _concave_edges(inner: dict) -> list[dict]:
-    """各实体 STEP 上的凹棱（ADR-0208）；读不出就当没有（不影响计算）"""
+    """各实体 STEP 上的凹棱（ADR-0245）；读不出就当没有（不影响计算）"""
     out = []
     for b in inner["bodies"]:
         if b.get("step_path") and not b.get("kind"):
@@ -658,7 +658,7 @@ def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
 
 
 def _modal_notes(study: dict) -> list[str]:
-    """ADR-0208 F2-4：模态结果写明柱面支承的写法、有没有计入附加质量（线索 #51(2)(3)）"""
+    """ADR-0245 F2-4：模态结果写明柱面支承的写法、有没有计入附加质量（线索 #51(2)(3)）"""
     from analysis.fea import solve
 
     notes = []
@@ -731,7 +731,7 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
         dt = float(st["time_step_s"])
         res = dynamics.transient(m, amp, float(st["end_time_s"]), dt, z, probes)
         tmin = res.get("shortest_period_s")
-        if tmin and dt > tmin / 10:                       # ADR-0208 F2-5：输出间隔粗，曲线上看不到峰值；报告的峰值已在区间内加密求出
+        if tmin and dt > tmin / 10:                       # ADR-0245 F2-5：输出间隔粗，曲线上看不到峰值；报告的峰值已在区间内加密求出
             low = (1 - math.cos(math.pi * min(dt / tmin, 1.0))) / 2
             items.append(trust.item("输出间隔", trust.PASS,
                                     f"输出间隔 {dt:.3g} s 大于所取最高阶周期 {tmin:.3g} s 的 1/10：时间曲线上的峰值最多可能低 {low:.0%}；"

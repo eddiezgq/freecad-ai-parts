@@ -765,7 +765,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     h("零件与材料", 2)
     table(["实体", "STEP 文件", "材料与性能", "材料数据出处"], rows)
     basis_txt = {"standard_min": "强度为标准的最小保证值", "typical": "强度为典型值（不是保证值，安全系数宜多留余量）"}
-    for mid, m in mats.items():                      # 强度依据（细则-F6a：family、basis 见 ADR-0213）
+    for mid, m in mats.items():                      # 强度依据（细则-F6a：family、basis 见 ADR-0246）
         if m.get("basis") in basis_txt:
             p(f"{L.txt('materials', f'/materials/{_esc(mid)}/id')}：{basis_txt[m['basis']]}")
     if any(m.get("family") == "polymer" for m in mats.values()):
