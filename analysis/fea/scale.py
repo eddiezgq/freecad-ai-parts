@@ -19,7 +19,8 @@ import os
 
 from analysis.fea import solve
 
-PROBE_MIN_NODES = 40000          # 标定：直接法 5 万节点约 13–18 秒，再小的不值得先试算
+PROBE_MIN_NODES = 80000          # 标定与验收：直接法 8 万节点约 20–35 秒（问也不问、也不值得换迭代法），再小的不试算
+                                 # （12-12 原取 4 万：验证手册整套按顺序算多花 6 %，都花在 4–8 万节点那几题的试算上）
 PROBE_FRACTION = 6.0             # 试算网格节点数约为正式的 1/6（耗时约为正式的 3 %）
 ITER = "ITERATIVE CHOLESKY"
 # 标定（细则-F3 第六节 4）：直接法内存指数 1.34（耗时指数随规模变，见 time_exponent；这里的 2.0 不用）；CHOLESKY 耗时指数各零件不同（RJ-201 1.36–1.50、J2-HSG 0.75–1.29、
