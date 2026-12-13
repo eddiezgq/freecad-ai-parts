@@ -96,7 +96,7 @@ class SlowIterative(Exception):
     """迭代法超过预算（试算外推的 3 倍）还没算完：多半是方程病态、迭代收敛很慢"""
 
 
-def _ccx(ccx, tmp, limit, budget=None):
+def _ccx(ccx, tmp, limit, budget=None, hard=None):
     """跑 CalculiX：limit 秒（0 或 None = 不限）；边算边看“停止”、报已用时间。输出写到 tmp/ccx.out（迭代法每步一行，
     用管道会塞满）。返回 CompletedProcess（stdout 是合并的输出，stderr 为空）"""
     out_path = os.path.join(tmp, "ccx.out")
@@ -121,6 +121,10 @@ def _ccx(ccx, tmp, limit, budget=None):
                 p.kill()
                 p.wait()
                 raise SlowIterative(f"{now - t0:.0f}")
+            if hard and now - t0 > hard:
+                p.kill()
+                p.wait()
+                raise TooBig(f"附加的加密重算超过 {hard:.0f} 秒，没有算完")
             if limit and not getattr(_interactive, "on", False) and now - t0 > limit:
                 p.kill()
                 p.wait()
@@ -1710,7 +1714,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             budget = float(os.environ.get("FAP_ITER_BUDGET_S") or 0) or setup.get("iter_budget_s")
         slow = None
         try:
-            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget)
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget, setup.get("hard_limit_s"))
         except SlowIterative as e:
             slow = str(e)
             r = subprocess.CompletedProcess([ccx], 1, stdout="no convergence", stderr="")

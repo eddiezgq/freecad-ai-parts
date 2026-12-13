@@ -317,6 +317,9 @@ def _inner(study: dict, mats: dict) -> dict:
     return inner
 
 
+AUX_REFINE_LIMIT_S = 300      # 附加的接触区加密重算的封顶时间（F3 以前的总时限）
+
+
 def _cores() -> int:
     """可用于同时算的核数；环境变量 FAP_FEA_SERIAL=1 时按 1（顺序算：验收里拿它当对照，证明同时算结果逐位相同）"""
     return 1 if os.environ.get("FAP_FEA_SERIAL") == "1" else (os.cpu_count() or 1)
@@ -541,6 +544,9 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                       "size_mm": p["hertz"]["a_mm"] / safety.CONTACT_REFINE_A_OVER_H} for p in hz if p.get("at")]
             lv = copy.deepcopy(inner)
             lv["refine_balls"] = list(lv.get("refine_balls") or []) + balls
+            # 这是锦上添花的加密重算（主结果已有）：照 F3 以前的 300 秒封顶，界面里也一样——接触非线性在细网格上可能算几十分钟
+            # （12-12 Hertz 球压平面：3.9 万节点 1500 秒），不能因为时限放宽到 1800 秒、界面不设时限就默默多算这么久
+            lv["hard_limit_s"] = AUX_REFINE_LIMIT_S
             try:
                 st_r, surf_r, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
             except (solve.TooBig, RuntimeError) as e:

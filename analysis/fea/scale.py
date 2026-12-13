@@ -6,7 +6,8 @@
 2. 把各处网格尺寸放大约 6^(1/3) 倍，得到节点数约为正式 1/6 的试算网格；线性静力用直接法（SPOOLES）和
    ITERATIVE CHOLESKY 各算一次、记耗时与内存峰值；非线性只用直接法试算它的线性化版本（每个载荷增量大致解一次这样的方程）。
 3. 外推到正式节点数：耗时 ∝ n^a（直接法的 a 随规模变，见 time_exponent），内存 ∝ n^b（EXPONENTS）。
-4. 线性静力里 CHOLESKY 外推比直接法快 FASTER 倍以上、内存放得下就用它，否则用直接法；直接法放不下而 CHOLESKY 放得下也用它。
+4. 线性静力里直接法估计超过 ITER_WORTH_S、CHOLESKY 外推比直接法快 FASTER 倍以上、内存放得下就用它，否则用直接法；
+   直接法放不下而 CHOLESKY 放得下也用它。迭代法的结果还要过反力平衡（solve.solve_bodies），不过就改直接法重算。
 不联网、不调用 LLM。
 """
 
@@ -25,6 +26,7 @@ ITER = "ITERATIVE CHOLESKY"
 # 薄板 1.47），取 1.3；内存 1.0
 EXPONENTS = {"SPOOLES": (2.0, 1.34), ITER: (1.3, 1.0)}
 FASTER = 1.5
+ITER_WORTH_S = 60.0              # 直接法估计不到 1 分钟的不换迭代法：省不了多少，迭代法反力不平衡还得重算（12-12 厚壁圆筒题）
 ITER_BUDGET, ITER_BUDGET_MIN_S = 3.0, 60.0   # 迭代法算到外推的 3 倍（至少 1 分钟）还没完：停下改直接法（细则-F3 第二节第 4 条）
 ASK_SECONDS = 60.0               # 估计超过 1 分钟才在界面里问（细则-F3 第二节第 2 条）
 
@@ -113,7 +115,7 @@ def choose(pl: dict, n: int) -> dict:
     if pl["linear_static"] and ITER in est and fits(ITER, solve.MEM_SHARE):
         if "SPOOLES" not in est or not fits("SPOOLES", solve.MEM_DIRECT_SHARE):
             sv, note = ITER, "直接法放不下，用迭代法 ITERATIVE CHOLESKY（预条件共轭梯度）"
-        elif est[ITER]["seconds"] * FASTER <= est["SPOOLES"]["seconds"]:
+        elif est["SPOOLES"]["seconds"] >= ITER_WORTH_S and est[ITER]["seconds"] * FASTER <= est["SPOOLES"]["seconds"]:
             sv = ITER
             note = (f"算前试算外推：迭代法 ITERATIVE CHOLESKY 约 {est[ITER]['seconds']:.0f} 秒，直接法约 "
                     f"{est['SPOOLES']['seconds']:.0f} 秒，用迭代法（应力与直接法差约万分之五，标定实测）")

@@ -6254,5 +6254,6 @@
 "网格尺寸（mm，空 = 自动：包络对角线 / 30）：": "Mesh size (mm, empty = automatic: bounding-box diagonal / 30):",
 "迭代法（{}）算了 {} 秒还没收敛（超过算前估计的 3 倍，多半是方程病态），改用直接法 SPOOLES 重算": "The iterative solver ({}) had not converged after {} s (more than 3 times the pre-solve estimate, most likely an ill-conditioned system); re-solved with the direct solver SPOOLES",
 "迭代法（{}）的结果反力平衡误差 {}，超过 {}（迭代停得太早），改用直接法 SPOOLES 重算": "The iterative solver ({}) result has a reaction-balance error of {}, above {} (the iteration stopped too early); re-solved with the direct solver SPOOLES",
-"迭代法（{}）的结果读不到反力，改用直接法 SPOOLES 重算": "No reactions could be read from the iterative solver ({}) result; re-solved with the direct solver SPOOLES"
+"迭代法（{}）的结果读不到反力，改用直接法 SPOOLES 重算": "No reactions could be read from the iterative solver ({}) result; re-solved with the direct solver SPOOLES",
+"附加的加密重算超过 {} 秒，没有算完": "The additional refined re-solve exceeded {} s and was not completed"
 }
