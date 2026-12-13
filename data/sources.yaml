@@ -449,6 +449,10 @@ sources:
         title: Produkt Information Ultramid® A3EG6（PA66-GF30，德文）
         version: 09/2026（印在页眉）
         url: https://download.basf.com/p1/8a8082587fd4b608017fd6587a9757d9/de/ULTRAMID%253Csup%253E%25C2%25AE%253Csup%253E_A3EG6
+      - id: src-basf-ultramid-b3k
+        title: Produkt Information ULTRAMID® B3K（PA6，德文）
+        version: 09/2026（印在页眉）
+        url: https://download.basf.com/p1/8a8082587fd4b608017fd637941722b5/de/ULTRAMID%25C2%25AE_B3K
   - id: victrex
     vendor: Victrex plc（PEEK 聚合物）
     url: https://www.victrex.com/en/products/polymers/peek-polymers/450g

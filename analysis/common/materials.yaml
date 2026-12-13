@@ -29,6 +29,7 @@ sources:
   VA-TI: "voestalpine Specialty Metals《Titanium Grade 5 (Ti6Al4V)》产品页（退火态 Rm 900–1070 MPa、Rp0.2 830–1000 MPa、密度 4.45 g/cm³、导热 7.1 W/m·K、线膨胀 8.6e-6/K；核对用）"
   BASF-A3K: "BASF《Ultramid® A3K Product Information》（PA66，版次 09/2026；ISO 527-1/-2、ISO 1183、ISO 11359、DIN 52612、ISO 11357；IEC 60216 温度指数 20000 h 101 ℃）"
   BASF-A3EG6: "BASF《Produkt Information Ultramid® A3EG6》（PA66-GF30，德文版，版次 09/2026；同上测试标准；IEC 60216 温度指数 20000 h 135 ℃）"
+  BASF-B3K: "BASF《Produkt Information ULTRAMID® B3K》（PA6，德文版，版次 09/2026；ISO 527、ISO 1183、ISO 11359、DIN 52612-1、DSC；IEC 60216 温度指数 20000 h 100 ℃）"
   COV-2405: "Covestro《Makrolon® 2405》产品数据页（solutions.covestro.com，2026-12-13 读取；ISO 527-1/-2、ISO 1183-1、ISO 11359、ISO 8302；UL 746B RTI 拉伸强度 125 ℃，1.5 mm）"
   DP-NU: "DuPont《General Design Principles for DuPont Engineering Polymers》Module I 第 21 页：塑料泊松比按拉伸模量分档——E > 2500 MPa 取 0.35，500–2500 MPa 取 0.40，< 500 MPa 取 0.45（经验取值）"
   "9439-2010": "GB/T 9439-2010《灰铸铁件》附录 A（资料性）表 A.1（φ30 mm 试棒弹性模量区间、泊松比）、表 A.2（密度）；HT200 88–113、HT250 103–118、HT300 108–137 kN/mm²（取下限）；2023 版附录待核"
@@ -111,6 +112,14 @@ materials:
      poisson_ratio: 0.35, density_kg_m3: 1360, ultimate_strength_mpa: 130, brittle: true, thermal_conductivity_w_per_m_k: 0.35,
      specific_heat_j_per_kg_k: 1260, melting_point_c: 260, service_temp_max_c: 135, src: [BASF-A3EG6, DP-NU],
      note: BASF Ultramid A3EG6 调湿；同干态的说明}
+  - {id: PA6-dry, name: 尼龙 6（干态）, family: polymer, basis: typical, elastic_modulus_mpa: 3100, poisson_ratio: 0.35,
+     density_kg_m3: 1130, yield_strength_mpa: 80, thermal_conductivity_w_per_m_k: 0.33, specific_heat_j_per_kg_k: 1700,
+     thermal_expansion_per_k: 1.02e-4, melting_point_c: 220, service_temp_max_c: 100, src: [BASF-B3K, DP-NU],
+     note: BASF Ultramid B3K 干态；泊松比按 DuPont 分档（E > 2500 MPa）；线膨胀为 23–55 ℃ 流动方向值；适用温度上限取 IEC 60216 温度指数（20000 h）；吸湿后见 PA6-cond}
+  - {id: PA6-cond, name: 尼龙 6（调湿）, family: polymer, basis: typical, elastic_modulus_mpa: 1000, poisson_ratio: 0.40,
+     density_kg_m3: 1130, yield_strength_mpa: 40, thermal_conductivity_w_per_m_k: 0.33, specific_heat_j_per_kg_k: 1700,
+     thermal_expansion_per_k: 1.02e-4, melting_point_c: 220, service_temp_max_c: 100, src: [BASF-B3K, DP-NU],
+     note: BASF Ultramid B3K 调湿；泊松比按 DuPont 分档（500–2500 MPa）；物理、热性能数据表只给一个值，与干态同}
   - {id: PC, name: 聚碳酸酯 PC, family: polymer, basis: typical, elastic_modulus_mpa: 2400, poisson_ratio: 0.40,
      density_kg_m3: 1200, yield_strength_mpa: 65, thermal_conductivity_w_per_m_k: 0.2, thermal_expansion_per_k: 6.5e-5,
      service_temp_max_c: 125, src: [COV-2405, DP-NU],
