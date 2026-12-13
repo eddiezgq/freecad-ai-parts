@@ -233,14 +233,32 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
         it["findings"].append([UNKNOWN, f"有限元结果 {f.name} 与这次的零件、夹具或输入数据对不上（重跑 f9_job.py）"])
         return
     if "error" in d:
-        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（模型自查不过的面见 ADR-0164 第 13 节，"
-                                     "已列进跨仓库需求），修好后重跑 f9_job.py")]]
+        it["findings"] = [[UNKNOWN, (f"变形没算成：{d['error']}；零件模型要先修（请列进跨仓库需求），修好后重跑 f9_job.py")]]
         it["status"] = UNKNOWN
         return
     fs = [[x["status"], f"有限元（{m['name']}，网格 {'、'.join(f'{h:g}' for h in d['mesh_sizes_mm'])} mm）：{x['message']}"]
           for m in d["result"]["machined"] for x in m["findings"]]
     fs.append([WARN, f"有限元的输入：F3 最不利的单一切削工况“{d['info']['worst_case']}”（不保证是让刀最大的）按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"
                      "接触直径、密度用了示意值，弹性模量取 EN 1561 区间下端（见方案书开头的表）；" + d["note"]])
+    lv = [x for x in d["result"].get("levels", []) if x.get("ok")]
+    off = {k: (lv[-1].get(k) or {}).get("removed") or [] for k in ("clamp", "full")} if lv else {}
+    if off.get("clamp") or off.get("full"):
+        fs.append([WARN, (f"有限元里受拉离开的支承点（只推不拉、去掉后重算）：只夹紧时 {'、'.join(off['clamp']) or '无'}；"
+                          f"加切削后 {'、'.join(off['full']) or '无'}——这些点没压住零件，夹紧力的方向、位置要人看")])
+    if d.get("friction"):
+        # 全粘着偏刚、变形偏小：算出的“通过”不可信，降成提醒；“不通过”在偏小的前提下仍成立
+        fs = [[WARN if st == PASS else st, m] for st, m in fs]
+        fs.append([WARN, f"摩擦按{d['friction']}：支承、挡块与零件之间不滑，结果只作近似（ADR-0218 S10）"])
+    h = d.get("heal") or {}
+    if h.get("defeature_failed"):
+        fs.append([WARN, f"去小圆角（半径不超过 {h.get('defeature_radius_mm') or 0:g} mm）没做成，按没去圆角的模型算（ADR-0218 S10）"])
+    if h.get("fills") or h.get("defeatured"):
+        v0, v1 = h["volume_before_mm3"], h["volume_after_mm3"]
+        frac = abs(v1 - v0) / v0
+        fs.append([WARN if frac > 1e-4 else PASS,
+                   (f"有限元前修了零件模型（ADR-0218 S10）：相切零壁厚补料 {len(h.get('fills', []))} 处、共 {h.get('added_mm3') or 0:.1f} mm³；"
+                   f"去掉半径不超过 {h.get('defeature_radius_mm') or 0:g} mm 的小圆角 {len(h.get('defeatured', []))} 处；"
+                   f"体积 {v0:.0f} → {v1:.0f} mm³（变化 {100 * frac:.2f}%）")])
     it["findings"] = fs
     it["status"] = worst_status([x[0] for x in fs])
     r["verdict"] = worst_status([x["status"] for x in r["items"].values()])
@@ -360,6 +378,9 @@ def solution_md(rec: dict) -> str:
             out.append(f"| {k} | {WORD.get(it['status'], it['status'])} | {bad[0][:160].replace('|', '/')} |")
             gaps += [f"{k}：{m}" for st, m in it["findings"] if st == UNKNOWN]
         fix = [m for it in r["items"].values() for st, m in it["findings"] if m.startswith("反算")]
+        dv = r["items"].get("变形可接受") or {}
+        if dv.get("status") == FAIL:                    # 变形不通过：把超差的数和没压住零件的支承点列出来，给人改夹紧方案（ADR-0218 S10）
+            fix += [f"变形：{m}" for st, m in dv["findings"] if st == FAIL or m.startswith("有限元里受拉离开")]
         if fix:
             out += ["", "### 不通过的项怎么改（给人迭代）", ""] + [f"- {m}" for m in dict.fromkeys(fix)]
         out += ["", "### 判不了的项缺什么（补上就能判）", ""]

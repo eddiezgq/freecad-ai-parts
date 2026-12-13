@@ -1,0 +1,92 @@
+{
+ "source": "wenquest textbook/web-editions/sewing/models/proto_lockstitch.py（《缝纫机设计与制造》第 3–8 章算例），φ = 0 针杆上止点",
+ "units": "mm",
+ "axes": "y 向上、x 沿上轴、z 指向操作者",
+ "RN": 15.5,
+ "LN": 55.0,
+ "XN": -17.0,
+ "X_TK": -34.0,
+ "HS": 165.5,
+ "YL": -52.00997877807511,
+ "YH": -21.00997877807511,
+ "RH": 13.5,
+ "TIP_TDC": 18.0,
+ "phc0_deg": 206.06695748529916,
+ "LK": {
+  "r": 20.7,
+  "d": -6.8,
+  "Qz": 21.5,
+  "Qy": -45.5,
+  "a": 43.4,
+  "b": 40.9,
+  "c": 65.7,
+  "al": 2.8
+ },
+ "points": {
+  "upper_axis": [
+   0,
+   165.5,
+   0
+  ],
+  "lower_axis": [
+   0,
+   -52.00997877807511,
+   0
+  ],
+  "hook_axis": [
+   0,
+   -21.00997877807511,
+   0
+  ],
+  "crank_pin": [
+   -17.0,
+   181.0,
+   0
+  ],
+  "rod_lower_pin": [
+   -17.0,
+   126.0,
+   0
+  ],
+  "tk_crank_pin": [
+   -34.0,
+   144.9456139821947,
+   2.4509621439445697
+  ],
+  "tk_M": [
+   -34.0,
+   153.47099389601888,
+   45.00537316471846
+  ],
+  "tk_Q": [
+   -34.0,
+   120.0,
+   21.5
+  ],
+  "tk_eye": [
+   -34.0,
+   160.98303691042912,
+   66.16352814015085
+  ],
+  "needle_tip": [
+   -17.0,
+   18.0,
+   0
+  ]
+ },
+ "gear_radius_mm": {
+  "lower": 20.7,
+  "hook": 10.3
+ },
+ "pulley_radius_mm": 22.5,
+ "parts": {
+  "Frame": "Frame.step",
+  "UpperShaft": "UpperShaft.step",
+  "NeedleRod": "NeedleRod.step",
+  "NeedleBar": "NeedleBar.step",
+  "TakeupLever": "TakeupLever.step",
+  "TakeupLink": "TakeupLink.step",
+  "LowerShaft": "LowerShaft.step",
+  "Hook": "Hook.step"
+ }
+}

@@ -37,11 +37,18 @@ def ok_body(status=PASS, supports=None, clamps=None):
             "result": {"machined": [{"name": "底面 A（面 278）", "findings": [{"status": status, "message": "回弹 0.01 mm"}]}]}}
 
 
-def test_committed_record_says_why_deform_was_not_computed():
-    """工序 10 公开库那套：零件模型有自相交的面，网格划不出——变形判不了，点名重叠的面、写明要修模型"""
+def test_committed_record_has_the_fea_verdict():
+    """工序 10 公开库那套（ADR-0218 S10 起）：有限元前修掉两处相切零壁厚、去小圆角，三层网格都算成——变形有结论：
+    回弹超公差，不通过；修了模型、摩擦按全粘着、没压住零件的支承点都写明"""
     it = REC["runs"]["real"]["items"]["变形可接受"]
-    assert it["status"] == UNKNOWN
-    assert any("F15 与 F36" in m and "零件模型要先修" in m for _, m in it["findings"])
+    assert it["status"] == FAIL
+    ms = [m for _, m in it["findings"]]
+    assert any(m.startswith("有限元（底面 A") and "网格 24、18、13.5 mm" in m and "超过公差" in m for m in ms)
+    assert any("修了零件模型" in m and "补料 2 处" in m for m in ms)
+    assert any("全粘着" in m for m in ms) and any("受拉离开的支承点" in m for m in ms)
+    d = json.loads((ROOT / "examples/fixtures/m1/wqls_l_op10_f9_real.json").read_text(encoding="utf-8"))
+    assert d["heal"]["contacts"] >= 1 and len(d["heal"]["fills"]) == 2
+    assert all(lv["ok"] for lv in d["result"]["levels"]) and len(d["result"]["levels"]) == 3
 
 
 @pytest.mark.parametrize("st", [PASS, WARN, FAIL])
@@ -54,6 +61,19 @@ def test_result_fills_the_item_and_verdict(tmp_path, st):
     assert any("示意值" in m and "577 N" in m for _, m in it["findings"])
     if st == FAIL:
         assert r["verdict"] == FAIL
+
+
+def test_healed_model_is_reported(tmp_path):
+    """有限元前修了模型（ADR-0218 S10）：补料几处、去小圆角几处、体积变化写进“变形可接受”；
+    体积变化超过 0.01% 至少提醒，不到只注明"""
+    for v1, want in ((1180000.0, WARN), (1178700.0, PASS)):
+        body = dict(ok_body(), heal={"fills": [{"edge": 1}], "added_mm3": 34.0, "defeatured": [15, 32], "defeature_radius_mm": 5,
+                                     "volume_before_mm3": 1178664.0, "volume_after_mm3": v1})
+        r = run_rec()
+        J.deform(r, f9(tmp_path, body), "real", REC["step_sha256"], "fp")
+        got = [(st, m) for st, m in r["items"]["变形可接受"]["findings"] if "修了零件模型" in m]
+        assert len(got) == 1 and got[0][0] == want
+        assert "补料 1 处" in got[0][1] and "34.0 mm³" in got[0][1] and "小圆角 2 处" in got[0][1]
 
 
 def test_mismatch_is_not_used(tmp_path):
@@ -167,3 +187,46 @@ def test_job_materials_rules():
                 {"HT200": dict(good["X1"], id="HT200")}):
         with pytest.raises(ValueError):
             M.job_materials(bad)
+
+
+def test_friction_stuck_detection():
+    """摩擦回映 40 轮没收住才改按全粘着（ADR-0218 S10）；接触来回变、求解失败、算成了都不算"""
+    stuck = {"levels": [{"ok": False, "clamp": {"status": "no_converge", "message": "40 轮还没收住：接触状态在变，或摩擦还没收敛"}, "full": {}}]}
+    flip = {"levels": [{"ok": False, "clamp": {"status": "no_converge", "message": "接触状态来回变，没收敛"}, "full": {}}]}
+    bad = {"levels": [{"ok": False, "clamp": {"status": "unstable", "message": "第 1 轮算不出"}, "full": {}}]}
+    good = {"levels": [{"ok": True, "clamp": {"status": "ok"}, "full": {"status": "ok"}}]}
+    assert F.friction_stuck(stuck) and not F.friction_stuck(flip) and not F.friction_stuck(bad) and not F.friction_stuck(good)
+
+
+def test_full_stick_and_lifted_supports_are_reported(tmp_path):
+    body = dict(ok_body(), friction="全粘着（摩擦回映没收住）")
+    body["result"] = dict(body["result"], levels=[{"ok": True, "clamp": {"removed": ["L1_2"]}, "full": {"removed": []}}])
+    r = run_rec()
+    J.deform(r, f9(tmp_path, body), "real", REC["step_sha256"], "fp")
+    ms = [(st, m) for st, m in r["items"]["变形可接受"]["findings"]]
+    assert any(st == WARN and "全粘着" in m and "近似" in m for st, m in ms)
+    assert any(st == WARN and "只夹紧时 L1_2；加切削后 无" in m for st, m in ms)
+
+
+def test_reuse_needs_same_step_input_mesh_and_heal():
+    """上次摩擦没收住的那次只在零件 STEP 指纹、输入指纹、网格尺寸、修模型结果都一样时才复用（审查意见）"""
+    stuck = {"levels": [{"ok": False, "clamp": {"status": "no_converge", "message": "40 轮还没收住"}, "full": {}}]}
+    heal = {"fills": [1], "defeatured": [2], "added_mm3": 3.0, "volume_before_mm3": 1.0, "volume_after_mm3": 2.0, "defeature_radius_mm": 5}
+    cur = {"step_sha256": "a", "input_sha256": "b", "mesh_sizes_mm": [24, 18], "heal": heal}
+    prev = dict(cur, friction_stuck_result=stuck)
+    assert F.reusable(prev, cur)
+    for k, v in (("step_sha256", "x"), ("input_sha256", "x"), ("mesh_sizes_mm", [24])):
+        assert not F.reusable(dict(prev, **{k: v}), cur)
+    assert not F.reusable(dict(prev, heal=dict(heal, added_mm3=4.0)), cur)
+    assert not F.reusable(dict(cur, result={"levels": [{"ok": True}]}), cur)
+
+
+def test_full_stick_pass_is_only_a_warning_and_defeature_failure_is_reported(tmp_path):
+    """全粘着偏刚、变形偏小：算出的“通过”降成提醒；去小圆角没做成也写明"""
+    body = dict(ok_body(PASS), friction="全粘着", heal={"defeature_failed": True, "defeature_radius_mm": 5})
+    r = run_rec()
+    J.deform(r, f9(tmp_path, body), "real", REC["step_sha256"], "fp")
+    ms = r["items"]["变形可接受"]["findings"]
+    assert all(st != PASS for st, _ in ms)
+    assert any(st == WARN and m.startswith("有限元（底面 A") for st, m in ms)
+    assert any("去小圆角" in m and "没做成" in m for _, m in ms)
