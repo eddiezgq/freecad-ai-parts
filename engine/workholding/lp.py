@@ -45,7 +45,7 @@ def _simplex(t: list[list[float]], basis: list[int], cost: Sequence[float], ncol
         best, leave = None, None
         for i, row in enumerate(t):
             if row[enter] > EPS:
-                ratio = row[-1] / row[enter]
+                ratio = max(row[-1], 0.0) / row[enter]      # 舍入出来的极小负右端项按 0：否则比值为负、Bland 规则也会循环（ADR-0218 S11）
                 if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
                     best, leave = ratio, i
         if leave is None:
@@ -76,7 +76,7 @@ def _simplex_np(t, basis: list[int], cost, ncols: int) -> str:
         best, leave = None, None
         col, rhs = t[:, enter], t[:, -1]
         for i in _np.flatnonzero(col > EPS):
-            ratio = rhs[i] / col[i]
+            ratio = max(rhs[i], 0.0) / col[i]           # 同 _simplex：极小负右端项按 0
             if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
                 best, leave = ratio, int(i)
         if leave is None:

@@ -88,7 +88,11 @@ def snap(geom: R.Geometry, idx: int, p, margin: float = 3.0):
     face = R.to_face(geom.faces[idx])
     if R._inside_face(face, p):
         return tuple(p)
-    return min((R.to_3d(face, c) for c in R.candidate_points(face, margin)), key=lambda q: math.dist(q, p))
+    for m in (margin, 1.0, 0.2):                         # 窄面上离边 margin 的点可能一个都没有：退到更小的边距
+        cands = R.candidate_points(face, m)
+        if cands:
+            return min((R.to_3d(face, c) for c in cands), key=lambda q: math.dist(q, p))
+    raise ValueError(f"面 {idx} 太窄，面内取不到点")
 
 
 def build(job_path: Path, key: str):
@@ -107,7 +111,49 @@ def fea_name(n: str) -> str:
     return n.replace(".", "_")
 
 
+def near_face(geom: R.Geometry, p, tol: float = 0.5) -> tuple[int, tuple]:
+    """离点最近的零件面（平面：点到平面距离且在面内或离面边不到 1 mm；圆柱面：点到轴的距离与半径之差），返回 (面序号, 面上的点)；
+    都不到 tol 时报错。圆柱面没有轴向范围，同轴几段都合适时取面心最近的"""
+    best = None
+    for f in geom.faces:
+        if f["surface"] == "plane" and "outline" in f:
+            n = f["normal"]
+            gap = abs(sum((p[k] - f["point"][k]) * n[k] for k in range(3)))
+            if gap > tol:
+                continue
+            q = tuple(p[k] - sum((p[j] - f["point"][j]) * n[j] for j in range(3)) * n[k] for k in range(3))
+            face = R.to_face(f)
+            if not R._inside_face(face, q):
+                cands = R.candidate_points(face, 1.0)
+                if not cands:
+                    continue
+                q2 = min((R.to_3d(face, c) for c in cands), key=lambda c: math.dist(c, q))
+                if math.dist(q2, q) > 1.0:
+                    continue
+                q = q2
+            cand = (gap, math.dist(p, f["center"]), f["index"], q)
+        elif f["surface"] == "cylinder":
+            a, u, r = f["axis_point"], f["axis_dir"], f["radius_mm"]
+            w = [p[k] - a[k] for k in range(3)]
+            t = sum(w[k] * u[k] for k in range(3))
+            rad = [w[k] - t * u[k] for k in range(3)]
+            d = math.sqrt(sum(x * x for x in rad))
+            if abs(d - r) > tol or d < 1e-9:
+                continue
+            q = tuple(a[k] + t * u[k] + rad[k] * r / d for k in range(3))
+            cand = (abs(d - r), math.dist(p, f["center"]), f["index"], q)
+        else:
+            continue
+        if best is None or cand[:2] < best[:2]:
+            best = cand
+    if best is None:
+        raise ValueError(f"点 {[round(x, 2) for x in p]} 附近没有零件面（平面、圆柱面）")
+    return best[2], best[3]
+
+
 def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.Result, step: Path, size: float):
+    if res.fea_pins:
+        return study_pins(job, geom, feats, cond, res, step, size)
     dd = job["conditions"]["deform"]
     v = lambda k: dd[k]["value"]
     E, nu, dc = float(v("elastic_modulus_mpa")), float(v("poisson_ratio")), float(v("contact_diameter_mm"))
@@ -157,6 +203,100 @@ def study(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.R
     info = {"worst_case": worst, "clamp_forces": forces, "cut_w1_n": cond.cutting.fc_n, "cut_w2_n": c2.fc_n, "cut_w2_text": c2.text,
             "contact_stiffness_n_per_mm": [kn, kt], "supports": names, "clamps": sorted(clamps)}
     return st, machined, {fea_name(n): float(v("friction")) for n in names}, fea_clamps, info
+
+
+def feat(feats: dict, key: str) -> dict:
+    """特征：先按带前缀的键（“l:bottom”），再按不带前缀的（S9 起两种都有）"""
+    return feats[key] if key in feats else feats[key.split(":", 1)[-1]]
+
+
+def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.Result, step: Path, size: float):
+    """一面两销夹具的有限元算例（ADR-0218 S11）：主基准面支承同 S8；定位销每个接触方向在孔壁正对的两点各一个只推不拉的法向弹簧
+    （不设切向、不加摩擦）；
+    拉紧缸是螺孔孔口一圈上的分布力（F3 的拉紧力）；辅助支承不进（偏保守）；切削取 deform.cut 那一工步在 F3 里 s* 最小的工况"""
+    dd = job["conditions"]["deform"]
+    v = lambda k: dd[k]["value"]
+    E, nu, dc = float(v("elastic_modulus_mpa")), float(v("poisson_ratio")), float(v("contact_diameter_mm"))
+    point, direction = frames(geom, res)
+    kn, kt = K.flat_normal(dc, E, nu), K.flat_tangential(dc, E, nu)
+    sup, names = [], []
+    for n, q, d in res.assembly.contacts:
+        p, dn = point(q), direction(d)
+        idx, at = face_of(geom, p, tuple(-x for x in dn))
+        sup.append({"type": "point_spring", "body": "b", "faces": [idx + 1], "name": fea_name(n), "point_mm": list(at), "direction": list(dn),
+                    "radius_mm": dc / 2, "normal_stiffness_n_per_mm": kn, "tangential_stiffness_n_per_mm": kt})
+        names.append(n)
+    fp = res.fea_pins
+    pin_names = []
+    for k, (n, q, d, hole) in enumerate(fp["pins"]):
+        # 销顶孔壁：沿接触法向 ±n 各一个只推不拉的点弹簧，挂在孔壁上正对的两点（插入段中点那一圈上）；受拉的那一侧自动去掉
+        r = float(geom.faces[hole]["radius_mm"])
+        c, dn = point(q), direction(d)
+        for sgn, tag in ((1.0, "a"), (-1.0, "b")):
+            nm = f"pin{k + 1}{tag}"
+            sup.append({"type": "point_spring", "body": "b", "faces": [hole + 1], "name": nm,
+                        "point_mm": [c[j] + sgn * r * dn[j] for j in range(3)], "direction": [sgn * x for x in dn],
+                        "radius_mm": dc / 2, "normal_stiffness_n_per_mm": kn})
+            pin_names.append([nm, n, hole])
+    f3 = res.checks.get("F3")
+    if f3 is None or getattr(f3, "worst_case", None) is None:
+        raise ValueError("F3 没算（缺工况数据或夹紧力），算不了变形")
+    loads, forces = [], {}
+    for nm, hole, q, d, f, src in fp["pulls"]:
+        if f is None:
+            raise ValueError(f"{nm} 的拉紧力没给（工况数据 pull_force），算不了变形")
+        r = float(geom.faces[hole]["radius_mm"])
+        dn = direction(d)
+        loads.append({"type": "patch_force", "body": "b", "faces": [hole + 1], "name": f"pull_F{hole}", "point_mm": list(point(q)),
+                      "radius_mm": 1.5 * r, "vector_n": [f * x for x in dn]})
+        forces[nm] = [f, src]
+    clamps = {x["name"] for x in loads}
+    cut = v("cut")
+    per = getattr(f3, "per_case", {}) or {}
+    cands = [c for c in res.cases if c.name == cut or c.name.startswith(cut + " ")]
+    if not cands:
+        raise ValueError(f"变形数据的工步“{cut}”在 F3 工况里没有")
+    known = [c for c in cands if per.get(c.name) is not None]
+    case = min(known, key=lambda c: per[c.name]) if known else cands[0]
+    rc = float(v("cut_patch_radius_mm"))
+    spec = next((c for c in cond.cuts if c.name == cut), None)
+    cut_faces = sorted({i for f in (spec.features if spec else ()) for i in R.feature_faces(feat(feats, f), geom.model_faces())[0]})
+    for k, ld in enumerate(x for x in case.loads if x.scaled):
+        p = point(ld.point)
+        try:
+            idx, at = near_face(geom, p)
+        except ValueError:
+            # 铣削的作用点在刀心（可能在面外）：挪到这一工步加工面上离它最近的点（同 S8 的 snap）
+            got_ = []
+            for i in cut_faces:
+                if geom.faces[i]["surface"] == "plane":
+                    try:
+                        got_.append((math.dist(snap(geom, i, p), p), i, snap(geom, i, p)))
+                    except ValueError:
+                        continue
+            if not got_:
+                raise
+            _, idx, at = min(got_)
+        loads.append({"type": "patch_force", "body": "b", "faces": [idx + 1], "name": f"Fc{k + 1}", "point_mm": list(at),
+                      "radius_mm": rc, "vector_n": list(direction(ld.force))})
+    got, _ = R.feature_faces(feat(feats, v("feature")), geom.model_faces())
+    nrm = [geom.faces[i].get("normal") for i in got]
+    coplanar = got and all(geom.faces[i]["surface"] == "plane" for i in got) and all(
+        n == nrm[0] and abs(sum((geom.faces[i]["point"][k] - geom.faces[got[0]]["point"][k]) * nrm[0][k] for k in range(3))) < 1e-6
+        for i, n in zip(got, nrm))
+    if not coplanar or any(i not in res.machined for i in got):
+        raise ValueError(f"算变形的加工面 {v('feature')} 要是这道工序做出的、共面的平面，模型上是 {got}")
+    target = got[0]
+    st = {"format": "fea-study/1", "name": str(dd.get("study_name", {}).get("value", "一面两销装夹变形")),
+          "bodies": [{"id": "b", "step_path": str(step), "material": MAT}],
+          "supports": sup, "loads": loads, "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": size}, "time_limit_s": 6000}
+    machined = [{"name": f"{v('feature').split(':', 1)[-1]}（面 {'、'.join(map(str, got))}）", "faces": [i + 1 for i in got],
+                 "normal": list(geom.faces[target]["normal"]), "tol_mm": float(v("tol_mm"))}]
+    info = {"worst_case": case.name, "clamp_forces": forces, "contact_stiffness_n_per_mm": [kn, kt], "supports": names,
+            "pins": pin_names, "clamps": sorted(clamps),
+            "aux_not_in_fea": [a[0] for a in fp["aux"]],
+            "note": "辅助支承没进有限元（拉紧后才伸出锁住，只夹紧那一步不该有它；不进偏保守，回弹、让刀算大）（ADR-0218 S11）" if fp["aux"] else ""}
+    return st, machined, {fea_name(n): float(v("friction")) for n in names}, clamps, info
 
 
 def fingerprint(st: dict, machined: list, mu: dict, clamps: set, job: dict) -> str:
@@ -245,7 +385,8 @@ def contact_text(c: dict, n: int = 6) -> str:
     parts += [f"F{'/F'.join(str(i) for i in v['owners'])} 的角点落在 F{v['face']} 上 @({', '.join(f'{x:g}' for x in v['point'])})" for v in c["vertices"]]
     parts += [f"零长度边（F{'/F'.join(str(i) for i in z['owners'])}）@({', '.join(f'{x:g}' for x in z['point'])})" for z in c["zero_length_edges"]]
     total = len(parts)
-    return f"共 {total} 处接触：" + "；".join(parts[:n]) + ("……" if total > n else "") if total else "没查出接触"
+    tg = f"（另按几何查出圆柱与平面相切 {len(c['tangents'])} 段）" if c.get("tangents") else ""
+    return (f"共 {total} 处接触{tg}：" + "；".join(parts[:n]) + ("……" if total > n else "")) if total else f"没查出边、角点接触{tg}"
 
 
 def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, workdir: Path | None = None,
