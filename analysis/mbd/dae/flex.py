@@ -1,6 +1,10 @@
 """柔性构件（ADR-0097 D6，补充十三）：集中质量节点 + 模态坐标的浮动参考系模型，梁柔性体的有限元与 Craig-Bampton 缩减。
 
 内部 SI。构件参考系原点在未变形时的质心，t = 0 与地面同向。节点 i：位置 xᵢ(η) = x₀ᵢ + Φtᵢ η（构件系），小转角 Φrᵢ η。
+
+质量阵、二次速度力按惯性不变量算（细则-0.7.6 十六第 2 项，ADR-0239；Shabana《Dynamics of Multibody Systems》第 5 章的浮动坐标法不变量）：
+建模时把对节点求和的量一次算成与 η 无关的 3×3、3×nm、3×nm×3×nm 张量，积分时每次只做模态数量级的运算，与节点数无关。
+_mass_v_nodes、_quad_nodes 是按节点求和的原写法，留作对照（测试里两种写法差 < 1e-9）。
 """
 
 from __future__ import annotations
@@ -13,6 +17,13 @@ RIGID_TOL = 1e-6           # 去刚体模态：特征值 < 这个数 × 最大�
 
 class FlexError(ValueError):
     pass
+
+
+def cross3(a, b):
+    """两个 3 维向量的叉乘（np.cross 对单个小向量要做轴处理，慢约 20 倍；公式与它相同）"""
+    a0, a1, a2 = a
+    b0, b1, b2 = b
+    return np.array([a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0])
 
 
 def skew_batch(x):
@@ -44,13 +55,65 @@ class FlexData:
         self.Psi = np.einsum("i,iab->ab", self.m, self.Phit)                       # Σ mᵢ Φtᵢ
         self.Mff = (np.einsum("i,iak,ial->kl", self.m, self.Phit, self.Phit)
                     + np.einsum("iak,iab,ibl->kl", self.Phir, self.Jn, self.Phir))
+        self._invariants()
+
+    def _invariants(self):
+        N, nm, m = len(self.m), self.nm, self.m
+        x0, Pt, Pr = self.x0, self.Phit, self.Phir
+        eps = np.zeros((3, 3, 3))
+        eps[0, 1, 2] = eps[1, 2, 0] = eps[2, 0, 1] = 1.0
+        eps[0, 2, 1] = eps[2, 1, 0] = eps[1, 0, 2] = -1.0
+        self._S0 = m @ x0                                                    # Σ m x₀
+        self._P0 = (m[:, None] * x0).T @ x0                                  # Σ m x₀x₀ᵀ
+        mPt = (m[:, None, None] * Pt).reshape(N, 3 * nm)
+        self._B = np.einsum("ia,ibk->kab", m[:, None] * x0, Pt)             # B[k,a,b] = Σ m x₀ₐ Φt_bk
+        self._C = (mPt.T @ Pt.reshape(N, 3 * nm)).reshape(3, nm, 3, nm)     # C[a,k,b,l] = Σ m Φt_ak Φt_bl
+        self._G = np.einsum("abc,blck->akl", eps, self._C)                   # G[:,k,l] = Σ m Φt_l × Φt_k
+        self._M0 = np.einsum("abc,kbc->ak", eps, self._B)                    # Σ m x₀ × Φt_k
+        self._Jsum = self.Jn.sum(0)
+        JP = np.einsum("iab,ibk->iak", self.Jn, Pr)                          # Jᵢ Φr_i
+        self._JPr = JP.sum(0)                                                # Σ Jᵢ Φr_i（3×nm）
+        D = (JP.reshape(N, 3 * nm).T @ Pr.reshape(N, 3 * nm)).reshape(3, nm, 3, nm)   # D[b,l,c,k] = Σ (JΦr)_bl Φr_ck
+        self._E = np.einsum("abc,blck->akl", eps, D)                         # E[:,k,l] = Σ (JᵢΦr_il) × Φr_ik
+        sk = skew_batch(Pr.transpose(0, 2, 1).reshape(N * nm, 3)).reshape(N, nm, 3, 3)
+        self._T = np.einsum("ikab,ibc->kac", sk, self.Jn)                   # T_k = Σ skew(Φr_ik) Jᵢ
+
+    def S(self, eta):
+        """Σ mᵢ xᵢ（构件系）"""
+        return self._S0 + self.Psi @ eta
+
+    def _P(self, eta):
+        Be = np.einsum("kab,k->ab", self._B, eta)
+        return self._P0 + Be + Be.T + np.einsum("akbl,k,l->ab", self._C, eta, eta)
 
     # ---------------------------------------------------- 随 η 变的量
     def x(self, eta):
         return self.x0 + self.Phit @ eta
 
     def mass_v(self, eta):
-        """(S, J, M_ωf)：S = Σmᵢxᵢ，J = Σmᵢ x̃ᵢᵀx̃ᵢ + ΣJᵢ，M_ωf = Σ(mᵢ x̃ᵢΦtᵢ + JᵢΦrᵢ)"""
+        """(S, J, M_ωf)：S = Σmᵢxᵢ，J = Σmᵢ x̃ᵢᵀx̃ᵢ + ΣJᵢ，M_ωf = Σ(mᵢ x̃ᵢΦtᵢ + JᵢΦrᵢ)（不变量写法）"""
+        P = self._P(eta)
+        J = np.eye(3) * np.trace(P) - P + self._Jsum
+        Mwf = self._M0 + self._G @ eta + self._JPr
+        return self.S(eta), J, Mwf
+
+    def quad(self, w, eta, etad):
+        """二次速度力（构件系的 r 部分未乘 A）：(c_r, Q_ω, Q_f)，Q_r = −A·c_r（不变量写法）"""
+        S = self.S(eta)
+        U = self.Psi @ etad
+        cr = cross3(w, cross3(w, S)) + 2 * cross3(w, U)
+        P = self._P(eta)
+        R = np.einsum("k,kba->ab", etad, self._B) + np.einsum("akbl,k,l->ab", self._C, etad, eta)
+        Qw = (-cross3(P @ w, w) - 2 * (w * np.trace(R) - R @ w)
+              - cross3(w, self._Jsum @ w + self._JPr @ etad))
+        F = self._B.transpose(0, 2, 1) + np.einsum("akbl,l->kab", self._C, eta)   # F_k = Σ m Φt_k xᵀ
+        ww = w @ w
+        Qf = -(np.einsum("a,kab,b->k", w, F, w) - ww * np.einsum("kaa->k", F) + 2 * np.einsum("a,akl,l->k", w, self._G, etad))
+        Qf += np.einsum("a,kab,b->k", w, self._T, w) - np.einsum("a,akl,l->k", w, self._E, etad)
+        return cr, Qw, Qf
+
+    def _mass_v_nodes(self, eta):
+        """mass_v 的按节点求和写法（对照用）"""
         x = self.x(eta)
         S = self.m @ x
         xx = np.einsum("i,ia,ia->i", self.m, x, x)
@@ -58,8 +121,8 @@ class FlexData:
         Mwf = np.einsum("i,iab,ibk->ak", self.m, skew_batch(x), self.Phit) + np.einsum("iab,ibk->ak", self.Jn, self.Phir)
         return S, J, Mwf
 
-    def quad(self, w, eta, etad):
-        """二次速度力（构件系的 r 部分未乘 A）：(c_r, Q_ω, Q_f)，Q_r = −A·c_r"""
+    def _quad_nodes(self, w, eta, etad):
+        """quad 的按节点求和写法（对照用）"""
         x = self.x(eta)
         u = self.Phit @ etad                                      # N×3 节点弹性速度
         c = np.cross(w, np.cross(w, x)) + 2 * np.cross(w, u)       # N×3
@@ -74,8 +137,7 @@ class FlexData:
 
     def gravity(self, gb, eta):
         """构件系重力 gb：(Q_ω, Q_f)；Q_r = m g 由刚体部分给"""
-        S = self.m @ self.x(eta)
-        return np.cross(S, gb), self.Psi.T @ gb
+        return cross3(self.S(eta), gb), self.Psi.T @ gb
 
 
 # ---------------------------------------------------------------- 梁
