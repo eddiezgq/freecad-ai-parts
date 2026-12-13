@@ -6694,5 +6694,6 @@
 "查模型要 OpenCascade：pip install -e \".[occ]\"": "Model checking needs OpenCascade: pip install -e \".[occ]\"",
 "算例要用的面修完对不上：{}": "Faces used by the study cannot be matched after the repair: {}",
 "补料后仍有接触": "Contacts remain after filling",
-"补料的布尔运算有 {} 块做不成": "The Boolean fill failed for {} block(s)"
+"补料的布尔运算有 {} 块做不成": "The Boolean fill failed for {} block(s)",
+"单纯形表右端项为负 {}：不是舍入误差": "Negative right-hand side {} in the simplex tableau: not a rounding error"
 }
