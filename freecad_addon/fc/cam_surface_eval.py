@@ -130,7 +130,7 @@ def run_case(shape, kind: str, *, d: float = 6.0, s: float = 2.0, dz: float = 0.
     finally:
         from freecad_addon.fc import tempdoc
 
-        tempdoc.close(doc)   # 撤销步骤进行中先不关（ADR-0233）
+        tempdoc.close(doc)   # 撤销步骤进行中先不关（ADR-0234）
 
 
 def theory_parallel(r: float, s: float, theta_deg: float = 0.0) -> float:

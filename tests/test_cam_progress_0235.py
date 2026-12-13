@@ -1,4 +1,4 @@
-"""ADR-0234：长计算的进度与取消（对标清单 H7）"""
+"""ADR-0235：长计算的进度与取消（对标清单 H7）"""
 
 from pathlib import Path
 
@@ -124,7 +124,7 @@ def _cancel_case(undo_whole=False):
     from tests.test_cam_finish3d_ui_0173 import _cavity
 
     lib = str(Path(__file__).resolve().parents[1] / "analysis" / "cam" / "libraries" / "zcc-ct.json")
-    doc = App.newDocument("progress0234g" if undo_whole else "progress0234")
+    doc = App.newDocument("progress0235g" if undo_whole else "progress0235")
     try:
         doc.UndoMode = 1
         m = doc.addObject("Part::Feature", "Cavity")

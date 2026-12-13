@@ -1,4 +1,4 @@
-"""ADR-0235：刀路编辑——反向、按最短空走重排、删段、截取 / 拆分（对标清单 H5）"""
+"""ADR-0236：刀路编辑——反向、按最短空走重排、删段、截取 / 拆分（对标清单 H5）"""
 
 import itertools
 import json
@@ -105,7 +105,7 @@ def test_workbench_edits_survive_regenerate_and_undo():
     from tests.test_cam_finish3d_ui_0173 import _cavity
 
     lib = str(Path(__file__).resolve().parents[1] / "analysis" / "cam" / "libraries" / "zcc-ct.json")
-    doc = App.newDocument("pathedit0235")
+    doc = App.newDocument("pathedit0236")
     try:
         doc.UndoMode = 1
         m = doc.addObject("Part::Feature", "Cavity")

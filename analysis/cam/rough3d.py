@@ -415,7 +415,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
         st = cutter_map(st, g, spec, -tol, 0.0, tol=tol)
     out = []
     for kz, z in enumerate(zs):
-        _PG.tick(kz, len(zs))                          # 进度、中断（ADR-0234）
+        _PG.tick(kz, len(zs))                          # 进度、中断（ADR-0235）
         reach = level_mask(cl, z)
         have = in_stock if st is None else rest_mask(st, cl, z, ignore)
         if not (reach & have).any():

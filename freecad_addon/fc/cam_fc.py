@@ -492,7 +492,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
     _reload_draft_for_gui()
     from freecad_addon.fc import tempdoc
 
-    with tempdoc.opened("WenQuestCamTmp") as doc:     # 隐藏临时文档、期间按无界面走：不提交用户文档的撤销事务（ADR-0233）
+    with tempdoc.opened("WenQuestCamTmp") as doc:     # 隐藏临时文档、期间按无界面走：不提交用户文档的撤销事务（ADR-0234）
         m = doc.addObject("Part::Feature", "Part")
         m.Shape = shape
         doc.recompute()

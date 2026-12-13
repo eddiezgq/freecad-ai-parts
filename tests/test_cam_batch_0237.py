@@ -1,4 +1,4 @@
-"""ADR-0236：快捷键、作业 / 装夹右键菜单、批量重算与确认（对标清单 H12）"""
+"""ADR-0237：快捷键、作业 / 装夹右键菜单、批量重算与确认（对标清单 H12）"""
 
 import os
 from pathlib import Path
@@ -26,7 +26,7 @@ def test_batch_regen_confirm_one_undo_step():
     from tests.test_cam_finish3d_ui_0173 import _cavity
 
     lib = str(Path(__file__).resolve().parents[1] / "analysis" / "cam" / "libraries" / "zcc-ct.json")
-    doc = App.newDocument("batch0236")
+    doc = App.newDocument("batch0237")
     try:
         doc.UndoMode = 1
         m = doc.addObject("Part::Feature", "Cavity")

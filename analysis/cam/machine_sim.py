@@ -591,7 +591,7 @@ def _run_body(machine: dict, parsed: dict, cfg: dict, stock: dict | None = None,
     prev_end = None                               # 上一段末了：(工件坐标, 工件坐标系)，换工位时把起点换到新工位的坐标里
     n_mv = len(parsed["moves"])
     for mi, mv in enumerate(parsed["moves"]):
-        _PG.tick(mi, n_mv)                        # 进度、中断（ADR-0234）
+        _PG.tick(mi, n_mv)                        # 进度、中断（ADR-0235）
         w_prev, prev_end = prev_end, (mv.get("b"), mv.get("wcs") or 54)
         if soff_map:
             off = soff_map.get(mv.get("wcs") or 54, off0)

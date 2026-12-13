@@ -1,4 +1,4 @@
-# ADR-0233：CAM 工作台的撤销 / 重做（undo / redo）
+# ADR-0234：CAM 工作台的撤销 / 重做（undo / redo）
 
 - 状态：已接受（2026-12-12；项目负责人“不要问了，我都同意”，对标清单逐项做）
 - 日期：2026-12-12
@@ -41,5 +41,5 @@ FreeCAD 本身有撤销栈，但只记录“事务”（`openTransaction` … `c
   - 不要 FreeCAD：嵌套只开一次事务、出错撤回且深度复原、外面已有事务不另开、`doc` 为 None 不报错；15 个改加工树的函数都是撤销步骤；
   - FreeCAD 1.0.2：新建作业占一步、`add_op` 占一步；移动工序撤销 / 重做顺序还原；改作业属性撤销 / 重做；
     连续撤销到只剩零件、再重做，工序的刀路 JSON 一字不差、代理能重算刀路；`undoable` 里出错，属性改动撤回；
-  - `tests/test_cam_progress_0234.py::test_cancel_rolls_back_with_gui`：带界面时取消整步撤回、正常添加的工序一次撤销整个撤掉、临时文档都关掉了。
+  - `tests/test_cam_progress_0235.py::test_cancel_rolls_back_with_gui`：带界面时取消整步撤回、正常添加的工序一次撤销整个撤掉、临时文档都关掉了。
 - 对标清单 H6 由 ○ 改 ◐（撤销后面板刷新没做）。

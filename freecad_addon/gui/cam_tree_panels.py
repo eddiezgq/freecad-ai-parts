@@ -27,7 +27,7 @@ _LAST = None                  # 最近打开的面板（测试用）
 
 
 def _busy(title, fn, *a, **kw):
-    """带进度框、可取消地跑一个长计算（ADR-0234）"""
+    """带进度框、可取消地跑一个长计算（ADR-0235）"""
     return cam_progress.run(FreeCADGui.getMainWindow(), title, fn, *a, **kw)
 
 
@@ -175,7 +175,7 @@ class JobPanel:
         self.show_result()
 
     def apply(self):
-        with CO.undoable(self.job.Document, "修改作业设置"):      # 一次“应用”是一个撤销步骤（ADR-0233）
+        with CO.undoable(self.job.Document, "修改作业设置"):      # 一次“应用”是一个撤销步骤（ADR-0234）
             self._apply()
 
     def _apply(self):
@@ -565,7 +565,7 @@ class OpPanel:
     def apply(self):
         try:
             def work():
-                with CO.undoable(self.op.Document, "修改工序"):  # 改参数 + 重算刀路是一个撤销步骤；重算失败、取消参数一起撤回（ADR-0233）
+                with CO.undoable(self.op.Document, "修改工序"):  # 改参数 + 重算刀路是一个撤销步骤；重算失败、取消参数一起撤回（ADR-0234）
                     self._write()
                     CO.regenerate(self.op)
             _busy("重算刀路", work)
@@ -778,11 +778,11 @@ class FiveOpCommand:
         edit(op)
 
 
-OP_ACCEL = {"regen": "Y, R", "confirm": "Y, C", "up": "Y, U", "down": "Y, D"}   # 快捷键（ADR-0236）：Y 开头的两键序列
+OP_ACCEL = {"regen": "Y, R", "confirm": "Y, C", "up": "Y, U", "down": "Y, D"}   # 快捷键（ADR-0237）：Y 开头的两键序列
 
 
 class OpCommand:
-    """对选中的工序：重算刀路 / 确认 / 上移 / 下移。重算、确认可以选装夹或作业，一次处理里面所有工序（ADR-0236）"""
+    """对选中的工序：重算刀路 / 确认 / 上移 / 下移。重算、确认可以选装夹或作业，一次处理里面所有工序（ADR-0237）"""
 
     def __init__(self, action):
         self.action = action

@@ -1290,7 +1290,7 @@ def simulate_turn(parsed, stock, tools, target=None, h=0.02, tol=0.01, history=N
 
     n_mv = len(parsed["moves"])
     for i_mv, mv in enumerate(parsed["moves"]):
-        _PG.tick(i_mv, n_mv)                       # 进度、中断（ADR-0234）
+        _PG.tick(i_mv, n_mv)                       # 进度、中断（ADR-0235）
         if mv.get("mill"):                         # 车铣的铣削段（动力刀）不是车削：车削仿真不算它（ADR-0106 C2b）
             if history is not None:                 # 回放的帧与历史一一对应：铣削段记一份没变的
                 history.append((zc, r.copy(), ri.copy()))
@@ -1751,7 +1751,7 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     tap_flat: list = []
     n_mv = len(parsed["moves"])
     for i_mv, mv in enumerate(parsed["moves"]):
-        _PG.tick(i_mv, n_mv)                          # 进度、中断（ADR-0234）
+        _PG.tick(i_mv, n_mv)                          # 进度、中断（ADR-0235）
         if on_move is not None:
             on_move(mv, H, xs, ys)
         tl = tools.get(mv["tool"])

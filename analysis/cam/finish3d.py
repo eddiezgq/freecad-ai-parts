@@ -251,7 +251,7 @@ def _run_spans(work, spans) -> None:
     """分块并行（ADR-0169 第 4 条）：numpy 的大数组运算会放开 GIL，用线程（FreeCAD 里也能用，不另起进程）；块少时不开线程"""
     if len(spans) < 4:
         for k, sp in enumerate(spans):
-            _PG.tick(k, len(spans))                      # 进度、中断（ADR-0234）：只在调用的线程上报
+            _PG.tick(k, len(spans))                      # 进度、中断（ADR-0235）：只在调用的线程上报
             work(sp)
         return
     import os

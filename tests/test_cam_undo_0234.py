@@ -1,4 +1,4 @@
-"""ADR-0233：CAM 工作台的撤销 / 重做（对标清单 H6）"""
+"""ADR-0234：CAM 工作台的撤销 / 重做（对标清单 H6）"""
 
 import json
 from pathlib import Path
@@ -59,7 +59,7 @@ def test_undo_redo_cam_tree():
     from tests.test_cam_finish3d_ui_0173 import _cavity
 
     lib = str(Path(__file__).resolve().parents[1] / "analysis" / "cam" / "libraries" / "zcc-ct.json")
-    doc = App.newDocument("undo0233")
+    doc = App.newDocument("undo0234")
     try:
         doc.UndoMode = 1
         m = doc.addObject("Part::Feature", "Cavity")

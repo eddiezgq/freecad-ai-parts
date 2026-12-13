@@ -16,7 +16,7 @@
 "这段是斜线 / 螺旋下刀进刀的：反向后要在材料里竖直下刀，不能反向": "This block enters by ramp / helix: reversed it would plunge straight into material, so it cannot be reversed",
 "这段里有钻孔、攻丝等固定动作，不能反向": "This block contains drilling, tapping or other canned motions, so it cannot be reversed",
 "五轴、动力刀工序的刀路编辑还没做": "Toolpath editing of 5-axis and live-tool operations is not available yet",
-"刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0235）": "Toolpath edits (JSON: reverse, reorder, delete blocks, keep range; reapplied in order after every toolpath regeneration, ADR-0235)",
+"刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0236）": "Toolpath edits (JSON: reverse, reorder, delete blocks, keep range; reapplied in order after every toolpath regeneration, ADR-0236)",
 "拆分工序": "Split operation",
 "拆分：要在第 2 … {} 段之间选（现在 {}）": "Split: choose a block between 2 and {} (now {})",
 "按最短空走重排": "Reorder by shortest air travel",

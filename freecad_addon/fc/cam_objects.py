@@ -50,7 +50,7 @@ class CamObjError(ValueError):
     pass
 
 
-# ---------------------------------------------------------------- 撤销 / 重做（ADR-0233，对标清单 H6）
+# ---------------------------------------------------------------- 撤销 / 重做（ADR-0234，对标清单 H6）
 _TX_DEPTH: dict[str, int] = {}
 
 
@@ -205,7 +205,7 @@ class OpProxy:
             obj.Status = STATUS
         _add(obj, "App::PropertyString", "Reason", "起草理由")
         _add(obj, "App::PropertyString", "Check", "参数核对结论")
-        _add(obj, "App::PropertyString", "Edits", "刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0235）", "[]", readonly=True)
+        _add(obj, "App::PropertyString", "Edits", "刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0236）", "[]", readonly=True)
         _add(obj, "App::PropertyString", "ParamSrc", "起草时每个数与出处（JSON：vc / feed / ap / stepover → [值, rule|teach|ai|learned|human]；ADR-0163 第 2 节）",
              "", hidden=True)
         _add(obj, "App::PropertyString", "Cert", "学习型推荐的认证与在本作业的适用结论（JSON；ADR-0163 第 1 节）", "", hidden=True)
@@ -1033,7 +1033,7 @@ def regenerate(op) -> None:
     else:
         (regenerate_turn if job_of(op).Kind == "turn" else regenerate_mill)(op)
     eds = _js(op, "Edits", [])
-    if eds:                                           # 刀路编辑（ADR-0235）：重算后按顺序重新套用；段号对不上就报错（整步撤回），不猜
+    if eds:                                           # 刀路编辑（ADR-0236）：重算后按顺序重新套用；段号对不上就报错（整步撤回），不猜
         op.Moves = json.dumps(_apply_edits(json.loads(op.Moves or "[]"), eds))
     op.recompute()
 
@@ -1049,7 +1049,7 @@ def _apply_edits(moves, eds):
 
 @_undo_step("编辑刀路")
 def edit_path(op, edit: dict) -> None:
-    """给工序加一条刀路编辑（ADR-0235）：先在当前刀路上试，成了才记进 Edits；工序回到草稿"""
+    """给工序加一条刀路编辑（ADR-0236）：先在当前刀路上试，成了才记进 Edits；工序回到草稿"""
     if op.OpKind in FIVE_KINDS or op.OpKind in LIVE_KINDS:
         raise CamObjError("五轴、动力刀工序的刀路编辑还没做")
     mv = _apply_edits(json.loads(op.Moves or "[]"), [edit])
@@ -1078,7 +1078,7 @@ def path_blocks(op) -> int:
 
 @_undo_step("拆分工序")
 def split_op(op, at: int):
-    """在第 at 段前把工序拆成两道：原工序留 1 … at−1 段，后面的放进紧跟着的副本（ADR-0235）"""
+    """在第 at 段前把工序拆成两道：原工序留 1 … at−1 段，后面的放进紧跟着的副本（ADR-0236）"""
     n = path_blocks(op)
     if not 2 <= at <= n:
         raise CamObjError(f"拆分：要在第 2 … {n} 段之间选（现在 {at}）")
@@ -2047,7 +2047,7 @@ def add_op(setup, kind: str):
 
 
 def ops_in(objs) -> list:
-    """选中的作业、装夹、工序 → 其中的工序（按加工树顺序，不重复；ADR-0236 批量操作）"""
+    """选中的作业、装夹、工序 → 其中的工序（按加工树顺序，不重复；ADR-0237 批量操作）"""
     out, seen = [], set()
     for o in objs:
         if is_job(o):
@@ -2069,8 +2069,8 @@ BATCH = {"regen": "批量重算刀路", "confirm": "批量确认工序"}
 
 
 def batch(objs, action: str) -> list[tuple[str, str]]:
-    """对选中范围里的每道工序重算刀路（regen）或确认（confirm），整批是一个撤销步骤（ADR-0236）。
-    某道失败不影响其余各道，失败的记下来 → [(工序名, 原因)]；取消（ADR-0234）整批撤回"""
+    """对选中范围里的每道工序重算刀路（regen）或确认（confirm），整批是一个撤销步骤（ADR-0237）。
+    某道失败不影响其余各道，失败的记下来 → [(工序名, 原因)]；取消（ADR-0235）整批撤回"""
     from analysis.common import progress as PG
 
     todo = ops_in(objs)

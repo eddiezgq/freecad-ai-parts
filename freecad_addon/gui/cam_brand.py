@@ -212,7 +212,7 @@ class CamWorkbench(FreeCADGui.Workbench):
         sel = FreeCADGui.Selection.getSelection()
         if any(CO.is_op(o) for o in sel):
             self.appendContextMenu("", list(OP_MENU))
-        elif any(CO.is_job(o) or CO.is_setup(o) for o in sel):     # 作业、装夹：设置与计算、批量重算 / 确认、回放（ADR-0236）
+        elif any(CO.is_job(o) or CO.is_setup(o) for o in sel):     # 作业、装夹：设置与计算、批量重算 / 确认、回放（ADR-0237）
             self.appendContextMenu("", list(JOB_MENU))
 
     def Activated(self):
