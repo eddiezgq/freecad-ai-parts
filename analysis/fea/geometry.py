@@ -143,11 +143,11 @@ def faces(step_path, size_hint=None, with_mesh=False):
     return (out, solid, meshes) if with_mesh else (out, solid)
 
 
-CONCAVE_DOT = 0.1          # ADR-0208：t₁·n₂ > 0.1（两面夹角约 > 186°）算凹棱；相切的圆角过渡（≈ 0）不算
+CONCAVE_DOT = 0.1          # ADR-0245：t₁·n₂ > 0.1（两面夹角约 > 186°）算凹棱；相切的圆角过渡（≈ 0）不算
 
 
 def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
-    """实体上的凹棱（两面夹角 > 180°，没倒圆的内角）：理论上的应力奇异线（ADR-0208，线索 #58(2)）。
+    """实体上的凹棱（两面夹角 > 180°，没倒圆的内角）：理论上的应力奇异线（ADR-0245，线索 #58(2)）。
     判据：棱上取点 p，面 1 上垂直于棱、指向面 1 内部的切向 t₁，面 2 的外法向 n₂；t₁·n₂ > 0 即面 1 伸到面 2 的外侧 = 凹。
     返回 [{"id", "points": [[x, y, z], ...], "length_mm"}]"""
     out = []
@@ -224,7 +224,7 @@ def distance_to_edges(point, edges: list[dict]) -> float:
 
 
 def sphere_radius(step_path: str, face_id: int) -> float | None:
-    """球面的半径（mm）：面中心处的曲率取倒数（ADR-0208 F2-7 用；faces() 只给圆柱的半径）"""
+    """球面的半径（mm）：面中心处的曲率取倒数（ADR-0245 F2-7 用；faces() 只给圆柱的半径）"""
     with _LOCK, tempfile.TemporaryDirectory() as tmp:
         gmsh = _gmsh()
         load_step(gmsh, step_path, tmp)

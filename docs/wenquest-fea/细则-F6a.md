@@ -25,7 +25,7 @@
    - 塑料的 `service_temp_max_c` 取数据表里 UL 746B 的长期使用温度指数（RTI，力学、不含冲击）；数据表没有 RTI 的不写，带温度载荷时温度检查判“未知”（现有规则）。
 6. **两个来源对一对**：每种材料至少一个主要性能（弹性模量或强度）找第二份资料核对，差 10 % 以上在 note 里写明两个数和取哪个、为什么。核对结果列进第七节。
 7. **8.3 照旧留“半”**：刚度比 > 1e6、泊松比 ≥ 0.49 的提示要橡胶类材料才触发得了，橡胶要超弹模型（F6），本轮不加线弹性的“橡胶”凑数。
-8. **schema 单独一个 PR**（仓库规矩：schema 改动单独成 PR 并附 ADR）：`material.schema.json` 加两个可选字段：`family`（steel / stainless / cast_iron / aluminum / titanium / polymer）和 `basis`（standard_min / typical），写 ADR-0213。实现和数据另一个 PR。
+8. **schema 单独一个 PR**（仓库规矩：schema 改动单独成 PR 并附 ADR）：`material.schema.json` 加两个可选字段：`family`（steel / stainless / cast_iron / aluminum / titanium / polymer）和 `basis`（standard_min / typical），写 ADR-0246。实现和数据另一个 PR。
 9. **界面**：“分析设置”和有限元面板的材料下拉框按 `family` 分组，每项后面标“保证值 / 典型值”；结果说明列出用到的材料及其出处。不新增按钮。
 
 ## 三、新增材料清单（数值在施工第 1 步查实后填，查不到出处的不收、在第六节说明）
@@ -59,14 +59,14 @@
 
 ## 四、交付物
 
-1. PR-A（schema）：ADR-0213、`schema/material.schema.json` 加 `family`、`basis`，schema 单元测试。
+1. PR-A（schema）：ADR-0246、`schema/material.schema.json` 加 `family`、`basis`，schema 单元测试。
 2. PR-B（数据与实现）：`materials.yaml` 新增 22 条、补 HT200；`data/sources.yaml` 登记厂商数据表来源；材料下拉分组、结果说明列材料出处、塑料提示；中英文名称；测试（每条有出处、数值在物理合理范围内、`basis` 与来源一致、塑料提示出现、HT200 能算）。
 3. 文档：本细则第六、七节；对标表 4.1；帮助“材料”一节（列表、保证值与典型值的区别、塑料提示）。
 
 ## 五、施工顺序与验收
 
 1. **查实**：逐条找出处（标准条文号、手册表号、厂商数据表页码），核实厂商网站条款，登记 `data/sources.yaml`；做第二节第 5 条的双源核对。结果列进第六节，查不到的不收并说明。
-2. **PR-A**：ADR-0213 与 schema。
+2. **PR-A**：ADR-0246 与 schema。
 3. **PR-B**：数据、界面、结果说明、测试；本机全量回归。
 4. **服务器界面验收**（规矩④，`accept-fea.yml`）：界面里各选一种算一次——POM-H、PA66-GF30-cond（脆性，按断裂应力）、HT250（范围下限模量）、ADC12、Ti-6Al-4V——同一个悬臂 100×10×10，端部挠度对梁理论 PL³/3EI（2 %），安全系数对 σ/强度 手算（1 %）；截图里看得到分组下拉、出处说明、塑料提示。
    - **施工中改动（12-13）**：POM、ADC12 没找到合规出处、没进库，换成 PEEK（未增强塑料）、A356-T6（铸铝）；挠度参考值改为梁理论加剪切变形（Timoshenko，κ = 5/6——L/h = 10 时剪切占 1 % 左右，2 % 容差里不能不计）；固定端应力集中使最大应力不等于 6PL/bh²，安全系数改核“界面给出的安全系数 = 强度 / 最大应力”（1 %）与强度依据（屈服 / 抗拉）是否取对。界面验收宏 `tools/fea_ui_accept.py` 第 4.1 行。

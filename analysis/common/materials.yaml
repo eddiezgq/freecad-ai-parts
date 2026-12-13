@@ -80,7 +80,7 @@ materials:
      yield_strength_mpa: 205, ultimate_strength_mpa: 520, fatigue_limit_bending_mpa: 240, thermal_conductivity_w_per_m_k: 16.2,
      specific_heat_j_per_kg_k: 500, thermal_expansion_per_k: 1.73e-5, service_temp_max_c: 20, melting_point_c: 1399, src: ["1220", ASM1, TH-ASM, EC3F, MP-ATI],
      note: 耐腐蚀件；ASM 退火态疲劳极限；S-N 曲线缺数据；适用温度上限 20 ℃——EN 1993-1-2 附录 C（1.4301）100 ℃ 时 k_0.2p = 0.82，屈服已降 18 %，室温屈服强度不能用于受热工况}
-  # ---- 细则-F6a 第一批（12-13）：family、basis 见 ADR-0213 ----
+  # ---- 细则-F6a 第一批（12-13）：family、basis 见 ADR-0246 ----
   - {id: 2024-T351, name: 2024-T351 铝合金, family: aluminum, basis: typical, elastic_modulus_mpa: 72400, poisson_ratio: 0.33,
      density_kg_m3: 2770, yield_strength_mpa: 324, ultimate_strength_mpa: 469, thermal_conductivity_w_per_m_k: 120.0,
      specific_heat_j_per_kg_k: 875, thermal_expansion_per_k: 2.29e-5, melting_point_c: 502, src: [ASM2-W],

@@ -134,7 +134,7 @@ FAMILIES = (("steel", "钢"), ("stainless", "不锈钢"), ("cast_iron", "铸铁"
 
 
 def choices(tr=lambda x: x) -> list[tuple[str, str]]:
-    """界面下拉框用：(id, 显示文字)，按类别排（ADR-0213），文字带类别和“保证值 / 典型值”；tr 是界面的翻译函数"""
+    """界面下拉框用：(id, 显示文字)，按类别排（ADR-0246），文字带类别和“保证值 / 典型值”；tr 是界面的翻译函数"""
     order = {f: i for i, (f, _) in enumerate(FAMILIES)}
     label = {"steel": tr("钢"), "stainless": tr("不锈钢"), "cast_iron": tr("铸铁"), "aluminum": tr("铝合金"),
              "titanium": tr("钛合金"), "polymer": tr("工程塑料")}
