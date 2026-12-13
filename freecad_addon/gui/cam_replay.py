@@ -139,7 +139,7 @@ class ReplayDock:
         self.legend = QtWidgets.QLabel()
         self.legend.setVisible(False)
         right.addWidget(self.legend)
-        # 剖切与测量（ADR-0238）
+        # 剖切与测量（ADR-0240）
         srow = QtWidgets.QHBoxLayout()
         self.sec_axis = QtWidgets.QComboBox()
         self.sec_axis.addItems([T("不剖切"), T("X 剖面"), T("Y 剖面"), T("Z 剖面")])
@@ -503,7 +503,7 @@ class ReplayDock:
             self.frame = -1
             self.seek(self.t)
 
-    # ---- 剖切与测量（ADR-0238）
+    # ---- 剖切与测量（ADR-0240）
     def _part(self):
         """零件模型在回放网格上的 dexel（没有模型、车削时 None）"""
         if self._part_dx is None and not self.rp.lathe and getattr(self.job, "Model", None) is not None:

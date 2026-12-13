@@ -350,7 +350,7 @@ def test_machine_motion_replay_turning_both_setups(gui):
 
 
 def test_replay_section_and_probe(gui):
-    """剖切与测量（ADR-0238）：拖到最后，Z 剖面、X 剖面在视图里画出边界线、写出面积与比零件留料 / 过切；
+    """剖切与测量（ADR-0240）：拖到最后，Z 剖面、X 剖面在视图里画出边界线、写出面积与比零件留料 / 过切；
     竖直量写出有料的高度段；入门例子按零件加工完，剖面里没有过切；拖回开头，剖面面积比最后大（还没切）"""
     import FreeCAD as App
 

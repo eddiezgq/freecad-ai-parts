@@ -3685,17 +3685,17 @@
  },
  {
   "id": "CAM-412",
-  "test": "tests/test_cam_section_0238.py::test_box_section_area_and_perimeter",
+  "test": "tests/test_cam_section_0240.py::test_box_section_area_and_perimeter",
   "category": "must",
   "title": {"zh": "剖切：长方体毛坯 X 剖面面积 40 × 20、边界总长 120", "en": "Section: box stock X-section area 40 × 20, outline length 120"},
-  "source": "ADR-0238"
+  "source": "ADR-0240"
  },
  {
   "id": "CAM-413",
-  "test": "tests/test_cam_section_0238.py::test_compare_left_and_gouge",
+  "test": "tests/test_cam_section_0240.py::test_compare_left_and_gouge",
   "category": "must",
   "title": {"zh": "剖切比对：零件槽深 6、毛坯铣到 5，留料 1.000 mm；反之过切 1.000 mm", "en": "Section compare: part slot 6 deep, stock milled to 5 → 1.000 mm left; reversed → 1.000 mm gouge"},
-  "source": "ADR-0238"
+  "source": "ADR-0240"
  },
  {
   "id": "CAM-414",
