@@ -128,7 +128,7 @@ def test_surface_fixed_and_limited_axes():
         m, job, face = _cap_job(doc)
         op = P.FiveOpCommand("surface5").run(m, [face])
         op.Vc, op.Feed = op.Vc or 150.0, op.Feed or 0.04
-        op.AvoidCollision, op.StepOver = False, 0.5            # 测刀轴，不测避碰；行距放大省时间
+        op.AvoidCollision, op.StepOver, op.PoleMin = False, 0.5, 0.0   # 测刀轴，不测避碰、不让奇异点（让开会再倒刀轴）；行距放大省时间
         op.AxisMode, op.AxisRef = "fixed", "[0, 0.2, 1]"
         CO.regenerate(op)
         fd = _feeds(op)
@@ -222,9 +222,10 @@ def test_panel_axis_tab_writes_and_regenerates():
         panel.ax_ref.setText("")
         assert not panel.apply() and op.AxisMode == ""
         panel.ax_ref.setText("[0, 0.1, 1]")
-        panel.ax_tmax.setValue(5.0)
+        panel.ax_tmax.setValue(8.0)                                    # 固定方向 5.7°，在上限以内
+        panel.ax_pole.setValue(0.0)                                     # 不让奇异点（让开会再倒刀轴）
         assert panel.apply(), panel.status.text()
-        assert op.AxisMode == "fixed" and op.TiltMax == 5.0
+        assert op.AxisMode == "fixed" and op.TiltMax == 8.0 and op.PoleMin == 0.0
         fd = _feeds(op)
         assert fd and all(np.allclose(x["axis"], FA._unit([0, 0.1, 1]), atol=1e-6) for x in fd)
     finally:
