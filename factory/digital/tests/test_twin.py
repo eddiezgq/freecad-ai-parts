@@ -190,6 +190,9 @@ def test_twin_from_runin_and_field(db, monkeypatch):
 def test_real_device_without_record_and_seed(db, monkeypatch):
     from hub import twin as TW
     monkeypatch.setattr(TW, "FIELD_MODES", ["teach"])
+    # 情景台账按“今天”往回补历史：轴承故障那台的温升残差随日期在 6 °C 上下（12-13 起 6.03），
+    # 判据不变，只把“今天”固定在写这条测试的日子，结论不随运行日期漂
+    monkeypatch.setattr(TW, "_today", lambda: dt.date(2026, 11, 23))
     tw, sent, hist = _service(db)
     # 真设备：按格式发一条（没建过档）
     data = {"serial": "REAL-0001", "day": "2026-09-30", "period_h": 24, "run_h": 10, "starts": 3, "n_in_rpm": 1450,
