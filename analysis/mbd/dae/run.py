@@ -1151,12 +1151,12 @@ def _flex_residual(sysm, rec, flex, messages):
             if near:
                 tpl = ("柔性零件“{}”没有阻尼：末段{}里整机固有频率 {:.4g} Hz 附近的振动幅值约为平均值的 {:.0f} %，"
                                 "与驱动转速的 {} 倍（{:.4g} Hz）相差不到 5 %，可能是共振；起动、变速激起的振动也不会衰减。"
-                                "可避开这个转速、放慢起动，或在模型文件该零件 flex 的 damping_ratio 按实测或手册填模态阻尼比（界面暂不能填）")
+                                "可避开这个转速、放慢起动，或在“按柔性体算”表的“阻尼比”一栏（模型文件里是该零件 flex 的 damping_ratio）按实测或手册填模态阻尼比")
                 messages.append(tpl.format(bd.name, what, best[0], best[2] * 100, near[0][0], near[0][1]))
             else:
                 tpl = ("柔性零件“{}”没有阻尼：末段{}里整机固有频率 {:.4g} Hz 附近的振动幅值约为平均值的 {:.0f} %，"
                                 "起动、变速激起的这种振动不会衰减。"
-                                "可放慢起动、变速，或在模型文件该零件 flex 的 damping_ratio 按实测或手册填模态阻尼比（界面暂不能填）")
+                                "可放慢起动、变速，或在“按柔性体算”表的“阻尼比”一栏（模型文件里是该零件 flex 的 damping_ratio）按实测或手册填模态阻尼比")
                 messages.append(tpl.format(bd.name, what, best[0], best[2] * 100))
 
 def _dirs_txt(dirs, vert):
