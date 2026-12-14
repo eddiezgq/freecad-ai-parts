@@ -1,0 +1,54 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "94e391b3e5911af8a8f1eeed304ff33579d9a69c967a6691fc8c73735723e1bb",
+  "response": {
+    "id": "msg_011ChsAajYKQHkrofxxn79nE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "-z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "200 N",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L static",
+      "questions": [
+        "钣金厚度是多少（mm）？原话没有给出，壳单元必须有厚度。"
+      ]
+    }
+  }
+}

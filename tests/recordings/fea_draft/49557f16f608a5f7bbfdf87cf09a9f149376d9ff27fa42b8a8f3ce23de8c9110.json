@@ -1,0 +1,47 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "49557f16f608a5f7bbfdf87cf09a9f149376d9ff27fa42b8a8f3ce23de8c9110",
+  "response": {
+    "id": "msg_011ChsAZyMVoiL8AzEkVCJsv",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201 hollow shaft",
+      "questions": [
+        "径向轴承载荷的大小是多少（原话说还在计算中）？请在算出后补充数值和单位。",
+        "径向轴承载荷在垂直于轴线的平面内沿哪个方向（+x、-x、+y 或 -y）？",
+        "确认固定面：Ø70 法兰端的端面选 F6（z=0 的端面）是否正确？",
+        "载荷大小未定，暂不写静力分析步，待补充载荷大小和方向后再加。"
+      ]
+    }
+  }
+}

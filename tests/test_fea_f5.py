@@ -97,7 +97,10 @@ def test_sdof_harmonic_amplification(sdof):
         assert a == pytest.approx((F0 / k) / math.sqrt((1 - rr * rr) ** 2 + (2 * ZETA * rr) ** 2), rel=0.005)
     assert h["peak"]["frequency_hz"] == pytest.approx(fn, rel=0.002)                  # 共振峰没有落在频率点之间
     v = _verdicts(h)
-    assert v["模态截断"] == "pass" and v["频率范围"] == "pass" and h["trust"]["verdict"] == "pass"
+    assert v["模态截断"] == "pass" and v["频率范围"] == "pass"
+    # ADR-0201 F1-6（Eddie 2026-12-09 定）：地基弹簧上的刚块，刚块自身的弹性模态极高，模态叠加补不出它内部的应力
+    # （取 30、80、150 阶都差约 21 %），应力单独判未知，整体结论随之为未知；位移照常可用
+    assert v["模态截断（应力）"] == "unknown" and h["trust"]["verdict"] == "unknown"
 
 
 def test_sdof_random_miles(sdof):
@@ -127,7 +130,7 @@ def test_sdof_step_load(sdof):
            formula="u_max ≈ 2F/k (Chopra)")
     assert t["u_max_mm"] == pytest.approx(2 * ust, rel=0.01)
     assert t["u_max_time_s"] == pytest.approx(math.pi / wd, rel=0.02)
-    assert _verdicts(t)["模态截断"] == "pass"
+    assert _verdicts(t)["模态截断"] == "pass" and _verdicts(t)["模态截断（应力）"] == "unknown"    # 同上，ADR-0201 F1-6
 
 
 def test_piecewise_linear_integrator_is_exact():

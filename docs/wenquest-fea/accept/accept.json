@@ -1,0 +1,710 @@
+{
+ "format": "fea-ui-accept/1",
+ "rows": [
+  {
+   "row": "4.3",
+   "title": "弹塑性",
+   "checks": [
+    {
+     "name": "塑性极限载荷比",
+     "computed": 0.666648,
+     "reference": 0.666667,
+     "tol": 0.05,
+     "rel": true,
+     "error": -2.8e-05,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "结论说“塑性极限”",
+     "ok": true,
+     "detail": "只加到目标载荷的 0.667 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——塑性极限载荷约为目标载荷的 0.667 倍；要承受目标载荷，加大截面或换屈服强度更高的材料"
+    }
+   ],
+   "screenshots": [
+    "panel-r43.png",
+    "box-01.png",
+    "r43-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "理想弹塑性，花键段侧向力 40 kN",
+    "status": "没有算出：计算超过 300 秒：请把网格尺寸调大",
+    "seconds": 329.4,
+    "solver_seconds": null,
+    "ccx_peak_mb": 766.2,
+    "trust": {}
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 671.8
+  },
+  {
+   "row": "5.2",
+   "title": "离心载荷",
+   "checks": [
+    {
+     "name": "圆盘中心 von Mises（= 径向 = 周向应力）",
+     "computed": 35.529527,
+     "reference": 35.510014,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.00055,
+     "unit": "MPa",
+     "ok": true
+    }
+   ],
+   "screenshots": [
+    "panel-r52.png",
+    "box-03.png",
+    "r52-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "绕轴 6000 rpm",
+    "status": "ok",
+    "seconds": 45.3,
+    "solver_seconds": 39.617,
+    "ccx_peak_mb": 591.0,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "pass"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 70.8
+  },
+  {
+   "row": "5.5",
+   "title": "工况组合",
+   "checks": [
+    {
+     "name": "组合 c1 的端部挠度",
+     "computed": 0.401315,
+     "reference": 0.4,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.003287,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "分析步按组合 c1 算",
+     "ok": true,
+     "detail": "c1"
+    }
+   ],
+   "screenshots": [
+    "panel-r55.png",
+    "box-05.png",
+    "r55-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "两工况组合（侧向力 5 kN、8 kN）",
+    "status": "ok",
+    "seconds": 213.8,
+    "solver_seconds": 201.822,
+    "ccx_peak_mb": 2150.5,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 234.8
+  },
+  {
+   "row": "6.1",
+   "title": "绑定连接（两个零件）",
+   "checks": [
+    {
+     "name": "两块绑定悬臂端部挠度",
+     "computed": 1.522178,
+     "reference": 1.52381,
+     "tol": 0.03,
+     "rel": true,
+     "error": -0.001071,
+     "unit": "mm",
+     "ok": true
+    }
+   ],
+   "screenshots": [
+    "panel-r61.png",
+    "box-07.png",
+    "r61-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "轴 + 套在花键段上的轮毂（绑定），轮毂侧向力 10 kN",
+    "status": "ok",
+    "seconds": 296.9,
+    "solver_seconds": 281.839,
+    "ccx_peak_mb": 2651.8,
+    "trust": {
+     "verdict": "fail",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "fail"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 321.3
+  },
+  {
+   "row": "7.5",
+   "title": "谐响应",
+   "checks": [
+    {
+     "name": "1 Hz 处位移幅值（≈ 静挠度）",
+     "computed": 0.476283,
+     "reference": 0.47619,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.000194,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "位移峰值频率对本次一阶模态",
+     "computed": 416.8081,
+     "reference": 416.8081,
+     "tol": 0.01,
+     "rel": true,
+     "error": 0.0,
+     "unit": "Hz",
+     "ok": true
+    },
+    {
+     "name": "位移峰值频率对欧拉梁一阶",
+     "computed": 416.8081,
+     "reference": 417.756484,
+     "tol": 0.03,
+     "rel": true,
+     "error": -0.00227,
+     "unit": "Hz",
+     "ok": true
+    },
+    {
+     "name": "应力—频率曲线有数",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r75.png",
+    "box-09.png",
+    "r75-curves.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "端面侧向 1 kN，10–3000 Hz 扫频",
+    "status": "ok",
+    "seconds": 45.5,
+    "solver_seconds": 42.985,
+    "ccx_peak_mb": 287.1,
+    "trust": {
+     "verdict": "pass",
+     "items": [
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "模态截断",
+       "pass"
+      ],
+      [
+       "模态截断（应力）",
+       "pass"
+      ],
+      [
+       "频率范围",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 63.1
+  },
+  {
+   "row": "7.9",
+   "title": "稳态、瞬态热",
+   "checks": [
+    {
+     "name": "稳态：表面各点对 100 − 4x 的最大偏差 / 80 K",
+     "computed": 3e-06,
+     "reference": 0.0,
+     "tol": 0.01,
+     "rel": false,
+     "error": 3e-06,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "瞬态：中面无量纲温差 (100 − T)/80，Fo = 0.3",
+     "computed": 0.607355,
+     "reference": 0.606804,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.000908,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "瞬态出了温度—时间曲线",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "r79-steady.png",
+    "r79-transient.png",
+    "r79-curves.png"
+   ],
+   "notes": [
+    "稳态：算完（0.5 s，CalculiX 未知）。材料热物性取 20–100 ℃ 的典型值，不随温度变化",
+    "瞬态：算完（26.1 s，CalculiX 未知）。材料热物性取 20–100 ℃ 的典型值，不随温度变化",
+    "真实零件：算完（144.8 s，CalculiX 未知）。材料热物性取 20–100 ℃ 的典型值，不随温度变化"
+   ],
+   "scale": {
+    "part": "RJ-201",
+    "case": "法兰端面 80 ℃，瞬态 600 s",
+    "status": "ok",
+    "seconds": 145.3,
+    "ccx_peak_mb": 44.1,
+    "steady_seconds": 0.8,
+    "transient_seconds": 26.5
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 178.7
+  },
+  {
+   "row": "7.10",
+   "title": "热—结构耦合",
+   "checks": [
+    {
+     "name": "中段 von Mises = EαΔT",
+     "computed": 192.814,
+     "reference": 192.816,
+     "tol": 0.02,
+     "rel": true,
+     "error": -1e-05,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "面板摘要写出热应力与安全系数（或不给的原因）",
+     "ok": true,
+     "detail": "最高 100.0 ℃；热应力最大 192.8 MPa，安全系数 1.22，最大热变形 0.0172 mm"
+    },
+    {
+     "name": "真实零件：面板摘要写出来",
+     "ok": true,
+     "detail": "最高 100.0 ℃；热应力最大 280.9 MPa，不给安全系数：温度超出材料性能适用范围，屈服强度不能用室温值，不给安全系数，最大热变形 0.0956 mm"
+    }
+   ],
+   "screenshots": [
+    "r710-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "法兰端面 100 ℃ 并固定，其余面绝热",
+    "status": "ok",
+    "seconds": 11.3,
+    "ccx_peak_mb": 228.7,
+    "bar_seconds": 2.4
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 19.2
+  },
+  {
+   "row": "8.3",
+   "title": "算前检查",
+   "checks": [
+    {
+     "name": "约束不足：不计算并说出缺的方向",
+     "ok": true,
+     "detail": "没有算出：约束不足：载荷会推动零件（绕 Z 轴转动、沿 Y 平移；沿 X 平移；沿 Z 平移、绕 Y 轴转动；沿 Y 平移、绕 Z 轴转动），静力解没有意义。请在这个方向上加支承或对称面，再计算"
+    },
+    {
+     "name": "载荷在固定面上：不计算",
+     "ok": true,
+     "detail": "没有算出：载荷 force 加在固定面 [1] 上：力会直接进支座、零件不受力。请把载荷加到受力的面上"
+    }
+   ],
+   "screenshots": [
+    "box-11.png",
+    "box-12.png"
+   ],
+   "notes": [
+    "泊松比 ≥ 0.49 的提示：材料库里没有这种材料，界面也不能自定义材料，这一项在界面里触发不了（单元测试覆盖）"
+   ],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 11.3
+  },
+  {
+   "row": "9.1",
+   "title": "探针、截面、路径",
+   "checks": [
+    {
+     "name": "探针：上表面 x = 100 的 von Mises",
+     "computed": 37.564178,
+     "reference": 37.5,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.001711,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "路径：表面下 0.5 mm、x = 40…160 各点相对误差的最大值",
+     "computed": -0.010564,
+     "reference": 0.0,
+     "tol": 0.02,
+     "rel": false,
+     "error": -0.010564,
+     "unit": "",
+     "ok": true,
+     "samples": [
+      [
+       0.0,
+       56.988
+      ],
+      [
+       5.0,
+       55.242
+      ],
+      [
+       10.0,
+       53.458
+      ],
+      [
+       15.0,
+       51.685
+      ],
+      [
+       20.0,
+       49.869
+      ],
+      [
+       25.0,
+       48.032
+      ],
+      [
+       30.0,
+       46.298
+      ],
+      [
+       35.0,
+       44.479
+      ],
+      [
+       40.0,
+       42.779
+      ],
+      [
+       45.0,
+       40.99
+      ],
+      [
+       50.0,
+       39.229
+      ],
+      [
+       55.0,
+       37.315
+      ],
+      [
+       60.0,
+       35.698
+      ],
+      [
+       65.0,
+       33.798
+      ],
+      [
+       70.0,
+       32.107
+      ],
+      [
+       75.0,
+       30.142
+      ],
+      [
+       80.0,
+       28.512
+      ],
+      [
+       85.0,
+       26.648
+      ],
+      [
+       90.0,
+       24.926
+      ],
+      [
+       95.0,
+       23.169
+      ],
+      [
+       100.0,
+       21.304
+      ],
+      [
+       105.0,
+       19.741
+      ],
+      [
+       110.0,
+       17.698
+      ],
+      [
+       115.0,
+       15.915
+      ],
+      [
+       120.0,
+       14.099
+      ]
+     ]
+    },
+    {
+     "name": "截面（剖切）做得出来",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "box-01.png",
+    "r91-result.png",
+    "r91-clip.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "花键段侧向力 5 kN",
+    "status": "ok",
+    "seconds": 231.8,
+    "solver_seconds": 220.472,
+    "ccx_peak_mb": 2263.0,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 264.6
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：不通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "没有算出：计算超过 300 秒：请把网格尺寸调大",
+   "warn": true,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-03.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-04.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-05.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-06.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-07.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：不通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-08.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n分析步 s1（harmonic）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告",
+   "warn": false,
+   "png": "box-09.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n分析步 s1（harmonic）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告",
+   "warn": false,
+   "png": "box-10.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "没有算出：约束不足：载荷会推动零件（绕 Z 轴转动、沿 Y 平移；沿 X 平移；沿 Z 平移、绕 Y 轴转动；沿 Y 平移、绕 Z 轴转动），静力解没有意义。请在这个方向上加支承或对称面，再计算",
+   "warn": true,
+   "png": "box-11.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "没有算出：载荷 force 加在固定面 [1] 上：力会直接进支座、零件不受力。请把载荷加到受力的面上",
+   "warn": true,
+   "png": "box-12.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-13.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-14.png"
+  }
+ ],
+ "runs": [
+  {
+   "run": "eddiezgq/wenquest-cad 48859205474",
+   "rows": "all",
+   "meta": {
+    "date": "2026-12-11 19:38:22",
+    "freecad": "1.1.4",
+    "platform": "Windows-10-10.0.20348",
+    "ccx": "2.22",
+    "python": "3.11.14",
+    "code": "801ba10d1535c0550446e1656603ea18e7538304"
+   }
+  },
+  {
+   "run": "eddiezgq/wenquest-cad 48868166350",
+   "rows": "7.10,9.1",
+   "meta": {
+    "date": "2026-12-11 20:29:38",
+    "freecad": "1.1.4",
+    "platform": "Windows-10-10.0.20348",
+    "ccx": "2.22",
+    "python": "3.11.14",
+    "code": "2db4d173134f9bc8295f683df9561909b002df55"
+   }
+  }
+ ]
+}

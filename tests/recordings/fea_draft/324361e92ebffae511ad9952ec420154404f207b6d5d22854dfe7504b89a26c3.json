@@ -1,0 +1,51 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "324361e92ebffae511ad9952ec420154404f207b6d5d22854dfe7504b89a26c3",
+  "response": {
+    "id": "msg_011ChsAXgEZ191srEVUc69T4",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "92.5 N·m",
+            "unit": "N·m",
+            "value": 92.5
+          },
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "加峰值扭矩 92.5 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "RJ-201 shoulder hollow shaft torque",
+      "questions": [
+        "扭矩的转向（绕 +z 还是 -z）原话未说明，程序按轴线 +z 取值；如需反向请告知（对应力大小结果通常无影响）。"
+      ]
+    }
+  }
+}

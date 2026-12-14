@@ -1,0 +1,69 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "4038bf5c9cfe601d13f021aa3fa32c9b14e14eb8e007bee225d5e205858bc84a",
+  "response": {
+    "id": "msg_011Chyqvap5SoYpaJxfYrgJQ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 100 mm",
+              "unit": "mm",
+              "value": 100
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 50 mm、高 100 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 50 mm",
+              "unit": "mm",
+              "value": 50
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "x = 300 的节点受集中力，方向 -z",
+          "type": "force"
+        }
+      ],
+      "name": "BM-STEP continuous beam",
+      "questions": [
+        "集中力的大小是多少（含单位）？原话说还没定。大小确定后才能写静力分析步。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,2399 @@
+{
+ "about": "AI 起草评测用的零件库快照（assist.fea_draft.write_library_snapshot 生成；只含配合尺寸对照要用的字段）",
+ "components": [
+  {
+   "id": "bearing.nsk-ltd.6000",
+   "model": "6000",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.7,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-11-18），对照规格书第 11 页",
+        "page": 11
+       },
+       "value": 10.0
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 26.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 26.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bearing.nsk-ltd.6001",
+   "model": "6001",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-11-18），对照规格书第 11 页",
+        "page": 11
+       },
+       "value": 12
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 28.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 28.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bearing.nsk-ltd.6008",
+   "model": "6008",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-11-18），对照规格书第 13 页",
+        "page": 13
+       },
+       "value": 40
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 13
+       },
+       "value": 68.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 13
+       },
+       "value": 68.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bearing.nsk-ltd.6009",
+   "model": "6009",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-11-18），对照规格书第 13 页",
+        "page": 13
+       },
+       "value": 45
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.88,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 13
+       },
+       "value": 75.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.88,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 13
+       },
+       "value": 75.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bearing.nsk-ltd.6010",
+   "model": "6010",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-11-18），对照规格书第 14 页",
+        "page": 14
+       },
+       "value": 50
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 14
+       },
+       "value": 80.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 14
+       },
+       "value": 80.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bearing.nsk-ltd.6011",
+   "model": "6011",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-11-18），对照规格书第 14 页",
+        "page": 14
+       },
+       "value": 55
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 14
+       },
+       "value": 90.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 14
+       },
+       "value": 90.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bearing.nsk-ltd.6200",
+   "model": "6200",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-11-18），对照规格书第 11 页",
+        "page": 11
+       },
+       "value": 10
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 30.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 30.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bearing.nsk-ltd.6201",
+   "model": "6201",
+   "ports": [
+    {
+     "id": "inner",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.5,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 12.0
+      }
+     }
+    },
+    {
+     "id": "outer",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 32.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-nsk-e1103c-part-c",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 32.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-10",
+   "model": "SPF 10",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工录入：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），规格书第 6 页原文“| SPF | 10 | 5.5 | 7.2 | 9.6 | 12.0 | 10.5 | 8.5 | 4.2 | 1.0 |”",
+        "page": 6
+       },
+       "value": 12.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-15",
+   "model": "SPF 15",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工录入：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），规格书第 6 页原文“| SPF | 15 | 7.5 | 10.4 | 13.0 | 18.5 | 16.4 | 10.0 | 4.6 | 1.5 |”",
+        "page": 6
+       },
+       "value": 18.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-20",
+   "model": "SPF 20",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工录入：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），规格书第 6 页原文“| SPF | 20 | 7.5 | 10.5 | 15.1 | 23.3 | 21.4 | 11.0 | 4.6 | 2.0 |”",
+        "page": 6
+       },
+       "value": 23.3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-25",
+   "model": "SPF 25",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工录入：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），规格书第 6 页原文“| SPF | 25 | 7.5 | 10.5 | 15.1 | 28.0 | 26.4 | 11.0 | 4.6 | 2.0 |”",
+        "page": 6
+       },
+       "value": 28.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-30",
+   "model": "SPF 30",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工确认：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），对照规格书第 6 页",
+        "page": 6
+       },
+       "value": 33.6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-40",
+   "model": "SPF 40",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工录入：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），规格书第 6 页原文“| SPF | 40 | 11.0 | 17.5 | 21.6 | 43.7 | 41.4 | 15.0 | 7.0 | 2.5 |”",
+        "page": 6
+       },
+       "value": 43.7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-50",
+   "model": "SPF 50",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工录入：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），规格书第 6 页原文“| SPF | 50 | 11.0 | 17.5 | 21.6 | 53.9 | 51.4 | 16.0 | 7.0 | 3.5 |”",
+        "page": 6
+       },
+       "value": 53.9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gripper.j-schmalz-gmbh.spf-60",
+   "model": "SPF 60",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-schmalz-spf",
+        "note": "人工录入：Claude（对照数据表原页核对，经张国庆授权）（2026-11-25），规格书第 6 页原文“| SPF | 60 | 10.5 | 17.5 | 22.1 | 65.0 | 61.2 | 18.1 | 7.5 | 5.1 |”",
+        "page": 6
+       },
+       "value": 65.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-14-100-2uh",
+   "model": "CSF-14-100-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.6,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 10 页",
+        "page": 10
+       },
+       "value": 6.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 10
+       },
+       "value": 73.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-14-50-2uh",
+   "model": "CSF-14-50-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.55,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 6.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 73.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-17-100-2uh",
+   "model": "CSF-17-100-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.65,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 11 页",
+        "page": 11
+       },
+       "value": 8.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 79.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-17-50-2uh",
+   "model": "CSF-17-50-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.7,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 10 页",
+        "page": 10
+       },
+       "value": 8.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 79.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-20-100-2uh",
+   "model": "CSF-20-100-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.6,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 10 页",
+        "page": 10
+       },
+       "value": 12.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.85,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 93.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-20-50-2uh",
+   "model": "CSF-20-50-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.5,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 10
+       },
+       "value": 12.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 93.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-25-100-2uh",
+   "model": "CSF-25-100-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 11 页",
+        "page": 11
+       },
+       "value": 14.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 107.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "reducer.harmonic-drive-llc.csf-32-100-2uh",
+   "model": "CSF-32-100-2UH",
+   "ports": [
+    {
+     "id": "input_bore",
+     "type": "mechanical.cyl_female",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.7,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 11 页",
+        "page": 11
+       },
+       "value": 14.0
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "reviewed": true,
+       "source": {
+        "doc": "src-hd-csg-csf-gear-units",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 11
+       },
+       "value": 138.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-01a",
+   "model": "SGM7J-01A",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 30.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 64
+       },
+       "tol_lower": -0.021,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 64 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 64
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-01a-6",
+   "model": "SGM7J-01A（轴端代码 6）",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 30.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 64
+       },
+       "tol_lower": -0.021,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 64 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 64
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-02a",
+   "model": "SGM7J-02A",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.85,
+       "method": "extracted",
+       "nominal": 50.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.025,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-02a-6",
+   "model": "SGM7J-02A（轴端代码 6）",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.85,
+       "method": "extracted",
+       "nominal": 50.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.025,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-04），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-04a",
+   "model": "SGM7J-04A",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.85,
+       "method": "extracted",
+       "nominal": 50.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.025,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-04a-6",
+   "model": "SGM7J-04A（轴端代码 6）",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.85,
+       "method": "extracted",
+       "nominal": 50.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.025,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-06a",
+   "model": "SGM7J-06A",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.85,
+       "method": "extracted",
+       "nominal": 50.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.025,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-06a-6",
+   "model": "SGM7J-06A（轴端代码 6）",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.85,
+       "method": "extracted",
+       "nominal": 50.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.025,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1,
+       "method": "manual",
+       "nominal": 14.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 66 页",
+        "page": 66
+       },
+       "tol_lower": -0.011,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-08a",
+   "model": "SGM7J-08A",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "nominal": 19.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.013,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.9,
+       "method": "extracted",
+       "nominal": 70.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.03,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "nominal": 19.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.013,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-08a-6",
+   "model": "SGM7J-08A（轴端代码 6）",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "nominal": 19.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.013,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "condition": "法兰止口（图中 LB dia.，凸出法兰面 LE）",
+       "confidence": 0.9,
+       "method": "extracted",
+       "nominal": 70.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.03,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 65 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 65
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.9,
+       "method": "extracted",
+       "nominal": 19.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 65 页",
+        "page": 65
+       },
+       "tol_lower": -0.013,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-a5a",
+   "model": "SGM7J-A5A",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 30.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 64
+       },
+       "tol_lower": -0.021,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 64 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 64
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-a5a-6",
+   "model": "SGM7J-A5A（轴端代码 6）",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 30.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 64
+       },
+       "tol_lower": -0.021,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 64 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 64
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.8,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-c2a",
+   "model": "SGM7J-C2A",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.82,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 30.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 64
+       },
+       "tol_lower": -0.021,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 64 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 64
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.82,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-c2a-6",
+   "model": "SGM7J-C2A（轴端代码 6）",
+   "ports": [
+    {
+     "id": "shaft",
+     "type": "mechanical.cyl_male",
+     "spec": {
+      "diameter_mm": {
+       "confidence": 0.82,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    },
+    {
+     "id": "mount_flange",
+     "type": "mechanical.flange",
+     "spec": {
+      "pilot_diameter_mm": {
+       "confidence": 0.75,
+       "method": "extracted",
+       "nominal": 30.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "claude（AI 复核）：claude-sonnet-5-5 与 claude-opus-5-5 两次独立抽取一致",
+        "page": 64
+       },
+       "tol_lower": -0.021,
+       "tol_upper": 0.0
+      },
+      "pilot_kind": {
+       "condition": "外形图：止口为法兰面上的凸台",
+       "confidence": 1,
+       "method": "manual",
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工录入：Claude（对照规格书原页核对，经张国庆授权）（2026-10-06），规格书第 64 页原文“LB dia.（止口凸出法兰面，高 LE）”",
+        "page": 64
+       },
+       "value": "male"
+      }
+     }
+    }
+   ],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 0.82,
+       "method": "extracted",
+       "nominal": 8.0,
+       "reviewed": true,
+       "source": {
+        "doc": "src-yaskawa-sgm7-rotary-manual",
+        "note": "人工确认：Claude（对照规格书原页核对，经张国庆授权）（2026-10-05），对照规格书第 64 页",
+        "page": 64
+       },
+       "tol_lower": -0.009,
+       "tol_upper": 0.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xd540-t150",
+   "model": "XD540-T150",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xd540-t270",
+   "model": "XD540-T270",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xh540-v150",
+   "model": "XH540-V150",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xh540-v270",
+   "model": "XH540-V270",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xh540-w150",
+   "model": "XH540-W150",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xh540-w270",
+   "model": "XH540-W270",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xm540-w150",
+   "model": "XM540-W150",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "smart_actuator.robotis.xm540-w270",
+   "model": "XM540-W270",
+   "ports": [],
+   "envelope": {
+    "parts": [
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "output_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "idler_horn：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 26.0
+      }
+     },
+     {
+      "diameter_mm": {
+       "confidence": 1.0,
+       "method": "measured",
+       "reviewed": true,
+       "source": {
+        "doc": "src-robotis-x540-step",
+        "note": "boss：FreeCAD 从 STEP 量得（几何精确值，容差 ±0.01 mm），与图纸标注核对一致（2026-11-22 Claude，经张国庆授权，ADR-0040）",
+        "page": 1
+       },
+       "value": 10.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

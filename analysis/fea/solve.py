@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 
 import numpy as np
@@ -22,12 +24,59 @@ import numpy as np
 from analysis.common import materials
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 
-MAX_ELEMENTS = 200000
-TIME_LIMIT_S = 300
+MAX_ELEMENTS = None    # 细则-F3 第二节第 2 条：不再硬卡单元数，由内存估计把关；免费版的 20 万单元另由 fem_flow 按版本加（ADR-0096）
+TIME_LIMIT_S = 1800    # 没有人在旁边确认的计算（AI 起草后直接算、脚本、批量）的每次求解时限；界面里人确认过估计的传 0 = 不限
 
 
 class TooBig(ValueError):
     pass
+
+
+class Cancelled(Exception):
+    """用户点了“停止”。不继承 RuntimeError / ValueError：流程里按“求解失败”处理的地方不会把它吞掉"""
+
+
+CANCEL = threading.Event()     # 界面的“停止”按钮置位；每次计算开始前清掉
+_progress = None               # 界面给的回调 fn(text, seconds)：在算哪一部分、这次求解已用几秒（None = 刚开始这一部分）
+
+
+def set_progress(fn) -> None:
+    """界面设进度回调 fn(text, seconds)（None 取消）。回调在计算线程里调，界面自己转回界面线程；text 是可翻译的整句"""
+    global _progress
+    _progress = fn
+
+
+def progress(text: str, seconds: float | None = None) -> None:
+    if _progress:
+        try:
+            _progress(text, seconds)
+        except Exception:  # noqa: BLE001, S110 — 进度显示出错不影响计算
+            pass
+
+
+_stage = threading.local()
+_interactive = threading.local()
+
+
+class interactive:
+    """界面里人确认过估计、能随时点“停止”的计算：这个线程里的求解不设时限（细则-F3 第二节第 2 条）"""
+
+    def __enter__(self):
+        _interactive.on = True
+        CANCEL.clear()
+        return self
+
+    def __exit__(self, *exc):
+        _interactive.on = False
+        stage(None)
+        return False
+
+
+def stage(text: str | None) -> None:
+    """当前在算哪一部分（如“网格收敛第 2/3 层”）：进度里和已用时间一起报"""
+    _stage.text = text
+    if text:
+        progress(text)
 
 
 def ccx_env(env=None) -> dict:
@@ -43,16 +92,115 @@ def ccx_env(env=None) -> dict:
     return env
 
 
-def _ccx(ccx, tmp, limit):
+class SlowIterative(Exception):
+    """迭代法超过预算（试算外推的 3 倍）还没算完：多半是方程病态、迭代收敛很慢"""
+
+
+def _ccx(ccx, tmp, limit, budget=None, hard=None):
+    """跑 CalculiX：limit 秒（0 或 None = 不限）；边算边看“停止”、报已用时间。输出写到 tmp/ccx.out（迭代法每步一行，
+    用管道会塞满）。返回 CompletedProcess（stdout 是合并的输出，stderr 为空）"""
+    out_path = os.path.join(tmp, "ccx.out")
+    t0 = time.monotonic()
+    last = t0
+    peak = 0.0
+    with open(out_path, "w", encoding="utf-8", errors="replace") as out:
+        p = subprocess.Popen([ccx, "-i", "job"], cwd=tmp, stdout=out, stderr=subprocess.STDOUT, env=ccx_env())
+        while True:
+            try:
+                rc = p.wait(timeout=0.2)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            peak = max(peak, _peak_mb(p) or 0.0)
+            now = time.monotonic()
+            if CANCEL.is_set():
+                p.kill()
+                p.wait()
+                raise Cancelled("已停止，没有留下结果")
+            if budget and now - t0 > budget:
+                p.kill()
+                p.wait()
+                raise SlowIterative(f"{now - t0:.0f}")
+            if hard and now - t0 > hard:
+                p.kill()
+                p.wait()
+                raise TooBig(f"附加的加密重算超过 {hard:.0f} 秒，没有算完")
+            if limit and not getattr(_interactive, "on", False) and now - t0 > limit:
+                p.kill()
+                p.wait()
+                raise TooBig(f"计算超过 {limit} 秒：请把网格尺寸调大")
+            if now - last >= 1.0:
+                last = now
+                progress(getattr(_stage, "text", None) or "求解", now - t0)
+    with open(out_path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    r = subprocess.CompletedProcess([ccx, "-i", "job"], rc, stdout=text, stderr="")
+    r.seconds = time.monotonic() - t0          # 求解耗时与内存峰值（试算外推用，细则-F3 第二节第 3 条）
+    r.peak_mb = peak or None
+    return r
+
+
+def _peak_mb(p) -> float | None:
+    """求解器进程到现在的内存峰值（MB），操作系统记的：Linux 读 /proc/<pid>/status 的 VmHWM；Windows 取 PeakWorkingSetSize
+    （有 psutil 用它，没有用 ctypes 调 K32GetProcessMemoryInfo）。量不到返回 None"""
     try:
-        return subprocess.run([ccx, "-i", "job"], cwd=tmp, capture_output=True, text=True, timeout=limit, check=False,
-                              env=ccx_env())
-    except subprocess.TimeoutExpired:
-        raise TooBig(f"计算超过 {limit} 秒：请把网格尺寸调大") from None
+        if os.name == "posix" and os.path.exists(f"/proc/{p.pid}/status"):
+            with open(f"/proc/{p.pid}/status") as f:
+                for line in f:
+                    if line.startswith("VmHWM:"):
+                        return int(line.split()[1]) / 1024
+            return None
+        if os.name == "nt":
+            try:
+                import psutil
+
+                return psutil.Process(p.pid).memory_info().peak_wset / 2 ** 20
+            except ImportError:
+                import ctypes
+                from ctypes import wintypes
+
+                class PMC(ctypes.Structure):
+                    _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                                ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                                ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+
+                c = PMC()
+                c.cb = ctypes.sizeof(PMC)
+                if ctypes.windll.kernel32.K32GetProcessMemoryInfo(wintypes.HANDLE(int(p._handle)), ctypes.byref(c), c.cb):
+                    return c.PeakWorkingSetSize / 2 ** 20
+    except Exception:  # noqa: BLE001, S110 — 进程刚退出等：量不到就不报
+        pass
+    return None
 
 
 # 二阶四面体边中点顺序：gmsh（类型 11）01,12,20,03,23,13；CalculiX C3D10 01,12,20,03,13,23 —— 最后两个对调
 GMSH2CCX_TET10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
+
+
+def _smallest_face_hint(gmsh, size_mm) -> str:
+    """网格超限时点名把局部尺寸压得最小的那个面（小圆角、小孔，按曲率加密造成；ADR-0245，线索 #33）"""
+    ntags, xyz, _ = gmsh.model.mesh.getNodes()
+    pos = dict(zip(np.asarray(ntags, np.int64).tolist(), np.asarray(xyz, float).reshape(-1, 3)))
+    best = None
+    for _, f in gmsh.model.getEntities(2):
+        types, _g, en = gmsh.model.mesh.getElements(2, f)
+        if not len(types):
+            continue
+        nn = gmsh.model.mesh.getElementProperties(int(types[0]))[3]
+        tri = np.asarray(en[0], np.int64).reshape(-1, nn)[:, :3]
+        if not len(tri):
+            continue
+        P = np.array([[pos[int(n)] for n in t] for t in tri])
+        h = float(np.median(np.linalg.norm(P[:, 1] - P[:, 0], axis=1)))
+        if best is None or h < best[0]:
+            best = (h, f)
+    if best is None or best[0] > 0.5 * size_mm:
+        return ""
+    h, f = best
+    return (f"。局部尺寸最小的是面 {f}（{gmsh.model.getType(2, f)}，约 {h:.3g} mm，全局尺寸 {size_mm:.3g} mm）："
+            "多半是小圆角、小孔按曲率加密造成的——可以去掉这个特征、只看远处的应力，或把网格尺寸调大")
 
 
 def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30):
@@ -140,8 +288,8 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
         raise ValueError("网格没有生成二阶四面体")
     k = list(etypes).index(11)
     tets = np.asarray(enodes[k], np.int64).reshape(-1, 10)
-    if len(tets) > max_elements:
-        raise TooBig(f"网格 {len(tets)} 个单元，超过上限 {max_elements}：请把网格尺寸调大")
+    if max_elements and len(tets) > max_elements:
+        raise TooBig(f"网格 {len(tets)} 个单元，超过上限 {max_elements}：请把网格尺寸调大" + _smallest_face_hint(gmsh, size_mm))
     ntags, xyz, _ = gmsh.model.mesh.getNodes()
     return np.asarray(ntags, np.int64), np.asarray(xyz, float).reshape(-1, 3), tets
 
@@ -211,6 +359,41 @@ def _subdivided(rule, levels):
 # 轴承载荷 p0·max(cosθ, 0) 在受压半圈的边界上有折点，7 点规则在跨边界的三角形上不精确（侧向合力漏出约 4e-6 倍载荷）；
 # 这类载荷改用每个三角形均分 16 份的规则（0.3.6 细则 B1 连带：权重改对后，原来碰巧抵消的误差不再抵消）
 _T6_TAB_FINE = [(*_t6(x, y), w) for x, y, w in _subdivided(_T6_GAUSS, 2)]
+
+
+def _section(tris, P) -> dict | None:
+    """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0245 F2-8）"""
+    pts = tri_points(tris, P)
+    if not pts:
+        return None
+    ns = np.array([q[3] for q in pts])
+    n = ns.mean(0)
+    if np.linalg.norm(n) < 1e-9 or np.min(np.abs(ns @ (n / np.linalg.norm(n)))) < 1 - 1e-6:
+        return None                                     # 不是平面：不算截面
+    n /= np.linalg.norm(n)
+    A = sum(q[4] for q in pts)
+    c = sum(q[2] * q[4] for q in pts) / A
+    e1 = np.cross(n, [1, 0, 0] if abs(n[0]) < 0.9 else [0, 1, 0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(n, e1)
+    y = np.array([[(q[2] - c) @ e1, (q[2] - c) @ e2] for q in pts])
+    w = np.array([q[4] for q in pts])
+    corners = np.array([[(P[int(k)] - c) @ e1, (P[int(k)] - c) @ e2] for k in np.unique(np.asarray(tris)[:, :3])])
+    return {"area_mm2": float(A), "centroid": c, "n": n, "e1": e1, "e2": e2,
+            "I11": float(w @ y[:, 0] ** 2), "I22": float(w @ y[:, 1] ** 2), "I12": float(w @ (y[:, 0] * y[:, 1])), "y": corners}
+
+
+def section_stress(sec: dict, R, M) -> dict:
+    """支承面的反力 R、对原点的反力矩 M → 截面上的薄膜应力 F_n/A 与线性分布的弯曲应力最大值（节点力法，线索 #34）"""
+    R, M = np.asarray(R, float), np.asarray(M, float)
+    Mc = M - np.cross(sec["centroid"], R)               # 对形心
+    m1, m2 = float(Mc @ sec["e1"]), float(Mc @ sec["e2"])
+    # σ = a·y1 + b·y2；∫σ·y2 dA = m1，−∫σ·y1 dA = m2（e1 × n = −e2，e2 × n = e1）
+    K = np.array([[sec["I12"], sec["I22"]], [-sec["I11"], -sec["I12"]]])
+    a, b = np.linalg.solve(K, [m1, m2])
+    sb = float(np.max(np.abs(sec["y"] @ [a, b])))
+    sm = abs(float(R @ sec["n"])) / sec["area_mm2"]
+    return {"membrane_mpa": round(sm, 4), "bending_mpa": round(sb, 4), "membrane_plus_bending_mpa": round(sm + sb, 4)}
 
 
 def tri_points(tris, P, tab=None):
@@ -467,13 +650,77 @@ def von_mises(s):
 
 
 SOLVER = os.environ.get("FAP_CCX_SOLVER", "SPOOLES")
-ITERATIVE = "ITERATIVE CHOLESKY"
+ITERATIVE = "ITERATIVE SCALING"   # ADR-0245 F2-9：ITERATIVE CHOLESKY 停得早，应力误差可达千分之几（线索 #48）
 # 求解器内存估算（ADR-0093 补充十二第 5 步；CalculiX 2.21、二阶四面体，本机实测标定，见施工记录）：
 # 直接法 SPOOLES ≈ A·(节点数 / 1e4)^B MB；迭代法（预条件共轭梯度）≈ C + D·(节点数 / 1e4) MB
 MEM_SPOOLES = (206.0, 1.35)
 MEM_ITERATIVE = (40.0, 43.0)
 MEM_DIRECT_SHARE = 0.9               # 直接法估计值（标定时偏高约 5 %）不超过可用内存的九成就用直接法（快、多核）
 MEM_SHARE = 0.7                      # 放不下直接法时，迭代法估计值不超过七成才用
+
+
+class _Held:
+    """拿着锁，可中途先放（gmsh 锁只管划网格那一段）；出 with 时没放的再放"""
+
+    def __init__(self, lock):
+        self.lock, self.on = lock, False
+
+    def __enter__(self):
+        self.lock.acquire()
+        self.on = True
+        return self
+
+    def release(self):
+        if self.on:
+            self.on = False
+            self.lock.release()
+
+    def __exit__(self, *exc):
+        self.release()
+        return False
+
+
+def interactive_flag() -> bool:
+    return bool(getattr(_interactive, "on", False))
+
+
+def run_in_thread_like_me(fn):
+    """把当前线程的“界面里算（不设时限）”标记带到工作线程（并排算第 2、3 层用）"""
+    on = interactive_flag()
+
+    def wrapped(*a, **k):
+        _interactive.on = on
+        try:
+            return fn(*a, **k)
+        finally:
+            _interactive.on = False
+            stage(None)
+    return wrapped
+
+
+def _crashed(r) -> bool:
+    """求解器不是正常报错、而是被杀或崩溃：POSIX 是负的信号号；Windows 是 0xC0000000 起的异常码（如 0xC0000005 访问冲突）"""
+    rc = r.returncode
+    return rc < 0 or (rc >= 0xC0000000 and "*ERROR" not in (r.stdout or ""))
+
+
+def _set_solver(inp_path: str, solver: str) -> None:
+    """把 job.inp 里 *STATIC 那一行的求解器换掉"""
+    with open(inp_path, encoding="utf-8") as f:
+        text = f.read()
+    text = re.sub(r"^\*STATIC[^\n]*", f"*STATIC, SOLVER={solver}", text, count=1, flags=re.MULTILINE | re.IGNORECASE)
+    with open(inp_path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def _probe_runs(ccx, tmp, solvers, setup) -> dict:
+    out = {}
+    for sv in solvers:
+        _set_solver(os.path.join(tmp, "job.inp"), sv)
+        r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
+        ok = r.returncode == 0 and "*ERROR" not in r.stdout
+        out[sv] = {"seconds": round(r.seconds, 3), "peak_mb": round(r.peak_mb, 1) if r.peak_mb else None, "ok": ok}
+    return out
 
 
 def estimate_mb(solver: str, n_nodes: int) -> float:
@@ -512,12 +759,32 @@ def pick_solver(n_nodes: int, iterative_ok: bool, avail: float | None = None) ->
     ei = estimate_mb(ITERATIVE, n_nodes)
     if iterative_ok and ei <= MEM_SHARE * avail:
         return ITERATIVE, (f"直接法估计要 {es:.0f} MB，超过本机可用内存 {avail:.0f} MB 的九成，改用迭代法"
-                           f"（预条件共轭梯度，估计 {ei:.0f} MB；与直接法的结果一致性有测试）")
+                           f"（ITERATIVE SCALING，对角缩放预条件共轭梯度，估计 {ei:.0f} MB；应力与直接法差 < 1e-4 有测试）")
     need = ei if iterative_ok else es
     raise TooBig(f"{n_nodes} 个节点估计要 {need:.0f} MB 内存，本机可用 {avail:.0f} MB：请把网格尺寸调大，或换内存更大的机器")
 SUPPORT_DOFS = {"radial": 1, "tangential": 2, "axial": 3}
 SUPPORTS = ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "point_spring")
 BODY_LOADS = ("gravity", "centrifugal", "temperature")
+
+
+def _mean_edge(tris, P) -> float:
+    """面三角形（角点前三列）的平均边长 mm"""
+    T = np.asarray(tris)[:, :3]
+    if not len(T):
+        return math.inf
+    X = np.array([[P[int(n)] for n in t] for t in T], float)
+    return float(np.mean(np.linalg.norm(X - np.roll(X, 1, axis=1), axis=2)))
+
+
+BEARING_BAND_MM = 1.0
+
+
+def bearing_band(l: dict) -> float | None:
+    """ADR-0245 F2-4：柱面支承不限切向（= 当轴承用）时，缺省只限轴承位中间宽 1 mm 的一圈（线索 #51：整个轴承位都限径向
+    相当于把轴夹死，LS-101 上轴一阶频率高 41 %）。显式写 band_mm: 0 仍是整个面"""
+    if "band_mm" in l:
+        return l["band_mm"]
+    return None if "tangential" in (l.get("dofs") or ["radial"]) else BEARING_BAND_MM
 
 
 def band_nodes(nodes, P, o, d, band_mm):
@@ -575,8 +842,15 @@ def _prep_body(gmsh, body, setup, tmp):
     fine = [f for l in loads if l["type"] not in skip for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
     if setup.get("rigid_check"):
         fine = []
-    ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=setup.get("refine"),
-                            balls=setup.get("refine_balls"), size_div=10 if setup.get("rigid_check") and not setup.get("rigid_check_fine") else 30)
+    div = 10 if setup.get("rigid_check") and not setup.get("rigid_check_fine") else 30
+    refine, balls = setup.get("refine"), setup.get("refine_balls")
+    sc = float(setup.get("probe_scale") or 1.0)       # 试算网格（细则-F3 第二节第 3 条）：各处尺寸都放大 sc 倍
+    if sc != 1.0:
+        size = size * sc if size else None
+        div = div / sc
+        refine = dict(refine, size_mm=refine["size_mm"] * sc) if refine else None
+        balls = [dict(b, size_mm=b["size_mm"] * sc) for b in balls] if balls else balls
+    ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div)
     h = float(gmsh.option.getNumber("Mesh.MeshSizeMax"))
     qual = quality(gmsh)
     P = {int(t): p for t, p in zip(ntags, xyz)}
@@ -584,6 +858,7 @@ def _prep_body(gmsh, body, setup, tmp):
     dsp, rect, springs, dload = [], [], [], []
     dsprings, pinfo, coarse_loads = [], {}, []         # 点弹簧（ADR-0184）：(节点, 方向, 刚度, 接触名, n/t)；各点的信息；网格粗的片上的力
     sup_dofs = []                                      # 各支承：(设置, 节点, 限制的整体自由度)——报各支承的反力
+    sections = []                                      # 平面固定支承的截面几何（ADR-0245 F2-8：薄膜 + 弯曲）
     body_f, delta_t = {}, 0.0                          # 体力的等效节点力（只用于核对平衡）
     masses = {}                                        # 附加质量：节点 → t
     rho = mat["density_kg_m3"] * 1e-12
@@ -623,16 +898,23 @@ def _prep_body(gmsh, body, setup, tmp):
         else:
             tris = np.concatenate([face_tris(gmsh, f) for f in l["faces"]]) if l.get("faces") else np.zeros((0, 6), np.int64)
             nodes = {int(n) for n in tris.ravel()}
+        if not nodes:                                      # ADR-0201 F1-4：没落到节点上的支承、载荷不悄悄丢掉
+            from analysis.fea import safety
+            raise safety.no_nodes(l.get("name") or l.get("id") or t, l.get("faces") or l.get("edges") or "没有给面")
         if t == "fixed":
             sup_dofs.append((l, set(nodes), (1, 2, 3)))
             fixed |= nodes
             constrained |= nodes
+            sec = _section(tris, P)
+            if sec:
+                sections.append({"l": l, **sec})
             continue
         if t == "cyl_support":
             o, d = _axis(l)
             dofs = sorted({SUPPORT_DOFS[k] for k in l.get("dofs") or ["radial"]})
-            nodes = band_nodes(nodes, P, o, d, l.get("band_mm"))
-            if l.get("band_mm") and 3 in dofs and len(dofs) > 1:
+            band = bearing_band(l)
+            nodes = band_nodes(nodes, P, o, d, band)
+            if band and 3 in dofs and len(dofs) > 1:
                 # 铰支的止推：轴向只限一个节点（只消除沿轴线的刚体移动）；整圈都限轴向会把截面夹住、不让它转角
                 n0 = min(nodes)
                 cyl.append((nodes - {n0}, o, d, [x for x in dofs if x != 3]))
@@ -654,6 +936,8 @@ def _prep_body(gmsh, body, setup, tmp):
             m = ns.mean(0)
             m /= np.linalg.norm(m)
             if np.min(np.abs(ns @ m)) < 1 - 1e-6:
+                if len(l["faces"]) > 1:                    # ADR-0245 F2-6（线索 #62(4)）：几个面各自是平面、但不共面
+                    raise ValueError("对称面 {} 不在同一个平面上：请每个对称面单独写一项".format(l["faces"]))
                 raise ValueError("对称面必须是平面：面 {} 不是".format(l["faces"]))
             ax = int(np.argmax(np.abs(m)))
             if abs(m[ax]) > 1 - 1e-9:                         # 与坐标轴平行：直接限该方向
@@ -764,7 +1048,7 @@ def _prep_body(gmsh, body, setup, tmp):
             "P": P, "fixed": fixed, "cyl": cyl, "dsp": dsp, "rect": rect, "springs": springs, "forces": forces,
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t,
-            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses}
+            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections}
 
 
 def _shift(B, off):
@@ -926,6 +1210,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             Ba, Bb = Bs[c["a_body"]], Bs[c["b_body"]]
             ta = np.concatenate([Ba["conn"][f] for f in c["a_faces"]])
             tb = np.concatenate([Bb["conn"][f] for f in c["b_faces"]])
+            if c["type"] == "bonded" and _mean_edge(tb, Bb["P"]) < _mean_edge(ta, Ba["P"]):
+                # ADR-0245 F2-3：绑定的从面取网格细的一侧（粗的作从面，细侧节点不受约束，交界应力可错 2.6 倍；线索 #50）
+                Ba, Bb, ta, tb = Bb, Ba, tb, ta
+                c["slave_side"] = "b"
             sb = _element_faces(Bb["ccx"], Bb["eid0"], tb)
             w.write(f"*SURFACE, NAME=M{k}, TYPE=ELEMENT\n" + "".join(f"{e},S{f}\n" for e, f in sb))
             if c["type"] == "bonded":
@@ -1045,6 +1333,29 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         w.write(out + "*END STEP\n")
         if prestress:
             w.write(freq_step + "*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
+
+
+def _verify_multi(path, Bs, loads_too=True):
+    """ADR-0201 F1-4：写完输入后核对每个支承、载荷都在文件里（节点集合非空、卡片在）"""
+    from analysis.fea import safety
+
+    fixed = set().union(*(B["fixed"] for B in Bs))
+    cyl = [c for B in Bs for c in B["cyl"]]
+    rect = [c for B in Bs for c in B["rect"]]
+    dsp = [c for B in Bs for c in B["dsp"] if c[0]]
+    nsets = {"FIX": "固定支承"} if fixed else {}
+    nsets.update({f"CYL{k}": "圆柱面支承" for k in range(1, len(cyl) + 1)})
+    nsets.update({f"REC{k}": "对称面" for k in range(1, len(rect) + 1)})
+    nsets.update({f"DSP{k}": "给定位移 / 对称面" for k in range(1, len(dsp) + 1)})
+    cards = {"BOUNDARY": "支承"} if (fixed or cyl or rect or dsp) else {}
+    if loads_too:
+        if any(B["forces"] for B in Bs):
+            cards["CLOAD"] = "面载荷"
+        if any(B["dload"] for B in Bs):
+            cards["DLOAD"] = "重力 / 离心载荷"
+        if any(B["delta_t"] for B in Bs):
+            cards["TEMPERATURE"] = "温度载荷"
+    safety.verify_inp(path, cards, nsets)
 
 
 def _read_blocks(path, upto=None):
@@ -1271,7 +1582,35 @@ def _read_dat_sof(path, sets):
     return out
 
 
+ITER_BALANCE_TOL = 1e-3     # 迭代法的结果反力平衡误差超过它就不认（细则-F3 第二节第 4 条：用反力平衡判断是否真收敛）
+
+
 def solve_bodies(bodies, setup, ccx, workdir=None):
+    """见 _solve_bodies_once。迭代法算出的结果先核对反力平衡：误差超过 ITER_BALANCE_TOL（迭代停得太早，多见于约束弱、
+    方程病态的模型；12-12 厚壁圆筒只限切向时 CHOLESKY 力误差 5.5 %）就改用直接法重算并写明；直接法放不下就照原样交回，
+    由可信度核查的反力平衡一项判不通过"""
+    out = _solve_bodies_once(bodies, setup, ccx, workdir)
+    if isinstance(out, dict):                       # 只划网格 / 试算
+        return out
+    st = out[0]
+    if not str(st.get("solver") or "").startswith("ITERATIVE"):
+        return out
+    b = st.get("balance") or {}
+    err = max(b.get("force_error_ratio") or 0.0, b.get("moment_error_ratio") or 0.0) if b.get("available") else None
+    if err is not None and err <= ITER_BALANCE_TOL:
+        return out
+    avail = available_mb()
+    n = st.get("nodes") or 0
+    if avail is not None and n and estimate_mb("SPOOLES", n) > MEM_DIRECT_SHARE * avail:
+        return out
+    note = (f"迭代法（{st['solver']}）的结果反力平衡误差 {err:.2g}，超过 {ITER_BALANCE_TOL:g}（迭代停得太早），改用直接法 SPOOLES 重算"
+            if err is not None else f"迭代法（{st['solver']}）的结果读不到反力，改用直接法 SPOOLES 重算")
+    prev = setup.get("solver_note")
+    return _solve_bodies_once(bodies, {**setup, "solver": "SPOOLES", "solver_note": (prev + "；" if prev else "") + note},
+                              ccx, workdir)
+
+
+def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     """线性静力；多个实体（各自的材料）、绑定、接触、螺栓预紧（ADR-0093 F3）。
     bodies：[{id, step_path, material, loads, refine_faces?, connection_faces?, contact_faces?, passive?}]；
     setup["connections"]：[{type: bonded / contact, a_body, a_faces, b_body, b_faces, mu?, tolerance_mm?}]（a_body 为下标）；
@@ -1289,7 +1628,7 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     if not any(l["type"] not in (*SUPPORTS, "mass") for l in allloads) and not moved and not bolts_in and not pressed \
             and (not frequency or prestress):
         raise ValueError("还没有加载荷")
-    with _LOCK, tempfile.TemporaryDirectory(dir=workdir) as tmp:
+    with tempfile.TemporaryDirectory(dir=workdir) as tmp, _Held(_LOCK) as held:
         gmsh = _gmsh()
         Bs, off = [], 0
         for k, body in enumerate(bodies):
@@ -1359,14 +1698,51 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
         if frequency and (any(B["delta_t"] for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
         linear_static = not (frequency or buckle or contact or nonlin or bolts)
+        if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
+            return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
         solver, solver_note = pick_solver(n_nodes, linear_static)
+        if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
+            solver, solver_note = setup["solver"], setup.get("solver_note") or ""
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver)
-        r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
+        _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress))
+        held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
+        if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
+            return {"nodes": n_nodes, "elements": n_el, "runs": _probe_runs(ccx, tmp, setup["probe"], setup)}
+        budget = None
+        if solver.startswith("ITERATIVE"):
+            budget = float(os.environ.get("FAP_ITER_BUDGET_S") or 0) or setup.get("iter_budget_s")
+        slow = None
+        try:
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget, setup.get("hard_limit_s"))
+        except SlowIterative as e:
+            slow = str(e)
+            r = subprocess.CompletedProcess([ccx], 1, stdout="no convergence", stderr="")
+        if solver.startswith("ITERATIVE") and "no convergence" in r.stdout:
+            # 迭代法没收敛（CalculiX 报“*ERROR in PCG: no convergence”）：放得下就改直接法重算，并照实写进说明
+            avail = available_mb()
+            if avail is not None and estimate_mb("SPOOLES", n_nodes) > MEM_DIRECT_SHARE * avail:
+                raise RuntimeError(f"迭代法（{solver}）没有收敛，直接法估计要 {estimate_mb('SPOOLES', n_nodes):.0f} MB、"
+                                   f"本机可用 {avail:.0f} MB 放不下：请把网格尺寸调大，或检查约束是否足够、材料刚度是否相差太大")
+            _set_solver(os.path.join(tmp, "job.inp"), "SPOOLES")
+            again = (f"迭代法（{solver}）算了 {slow} 秒还没收敛（超过算前估计的 3 倍，多半是方程病态），改用直接法 SPOOLES 重算" if slow
+                     else f"迭代法（{solver}）没有收敛，改用直接法 SPOOLES 重算")
+            solver_note = (solver_note + "；" if solver_note else "") + again
+            solver = "SPOOLES"
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
+        if solver == "SPOOLES" and linear_static and _crashed(r) \
+                and estimate_mb(ITERATIVE, n_nodes) <= MEM_SHARE * (available_mb() or float("inf")):
+            # 12-12 标定：Windows 安装包的 CalculiX 2.22 在约 39 万节点、9.5 GB 时直接法崩溃（退出码 0xC0000005，不出错误信息）。
+            # 线性静力改用迭代法重算，并照实写进说明
+            _set_solver(os.path.join(tmp, "job.inp"), "ITERATIVE CHOLESKY")
+            solver_note = (solver_note + "；" if solver_note else "") + (
+                f"直接法求解器异常退出（退出码 {r.returncode}，多半是内存不够），改用迭代法 ITERATIVE CHOLESKY 重算")
+            solver = "ITERATIVE CHOLESKY"
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
         frd = os.path.join(tmp, "job.frd")
         dat = os.path.join(tmp, "job.dat")
-        if r.returncode < 0:
-            raise TooBig("计算被系统中止（多半是内存不够）：请把网格尺寸调大")
+        if r.returncode < 0 or _crashed(r):
+            raise TooBig(f"计算被系统中止（退出码 {r.returncode}，多半是内存不够）：请把网格尺寸调大")
         history = _read_dat_totals(dat, {n for n, _ in sup_sets}) if nonlin else []
         partial = False
         if nonlin and (r.returncode != 0 or "*ERROR" in r.stdout) and history and os.path.exists(frd):
@@ -1430,11 +1806,17 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     for k, B in enumerate(Bs):
         node_body[np.isin(allid, np.fromiter(B["P"].keys(), np.int64))] = k
     ok = np.ones(len(allid), bool)
+    stats_excl = None
     if constrained:
         from scipy.spatial import cKDTree
         cp = np.array([P[n] for n in constrained])
         dist, _ = cKDTree(cp).query(allp)
-        ok = dist > 1.5 * float(setup.get("exclude_h_mm") or h)     # 收敛核查时各层都按原网格尺寸避开，评估区域不变
+        # ADR-0245 F2-8（线索 #34、#37(4)）：排除区用物理长度——至少 1.5 × 缺省网格尺寸（对角线 / 30），不随用户加密而缩小
+        pall_ = np.array(list(P.values()), float)
+        diag_ = float(np.linalg.norm(pall_.max(axis=0) - pall_.min(axis=0)))
+        excl = 1.5 * max(float(setup.get("exclude_h_mm") or h), diag_ / 30)
+        ok = dist > excl
+        stats_excl = (excl, dist)
     if not ok.any():
         ok[:] = True
     ie = int(np.argmax(np.where(ok, allvm, -1)))
@@ -1451,6 +1833,17 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
              "vm_peak_all_mpa": round(float(allvm[ia]), 3), "vm_peak_all_at": [round(float(x), 3) for x in allp[ia]],
              "u_max_mm": round(float(umag.max()), 6), "u_max_at": [round(float(x), 3) for x in pos[jmax]],
              "applied_force_n": [round(float(x), 3) for x in sum(forces.values(), np.zeros(3))]}
+    if stats_excl:                                      # ADR-0245 F2-8：报告排除区大小与评估点离约束面多远
+        stats["exclusion_mm"] = round(stats_excl[0], 4)
+        stats["eval_to_constraint_mm"] = round(float(stats_excl[1][ie]), 4)
+    from analysis.fea import safety  # ADR-0201 F1-1、F1-2
+    stats["principal_min_mpa"] = round(float(safety.principal_min(stress, allid[ok]).min()), 3) if ok.any() else None
+    pall = np.array(list(P.values()), float)
+    stats["bbox_diag_mm"] = round(float(np.linalg.norm(pall.max(axis=0) - pall.min(axis=0))), 4)
+    stats["rotation_max_rad"] = round(safety.max_rotation(tets_all, P, disp), 6)
+    stats["local_quality"] = {                                        # ADR-0201 F1-7：两倍局部单元尺寸之内
+        "最大应力": safety.local_quality(tets_all, P, allp[ie], 2 * _local_h(tets_all, P, int(allid[ie]), h)),
+        "最大位移": safety.local_quality(tets_all, P, pos[jmax], 2 * _local_h(tets_all, P, int(used_nodes[jmax]), h))}
     if not ok[ia] and allvm[ia] > 1.1 * allvm[ie]:
         over = 100 * (allvm[ia] / allvm[ie] - 1)
         stats["vm_peak_excluded_note"] = (
@@ -1511,6 +1904,16 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
         stats["body_force_n"] = [round(float(x), 6) for x in sum(body_f.values(), np.zeros(3))]
     stats["probes"] = _probes(setup.get("probes") or [], P, disp, stress)
     stats["support_reactions"] = _support_reactions(sup_dofs, forc, ext, spring_r, P)
+    secs = []
+    for B in Bs:                                        # ADR-0245 F2-8：平面固定支承截面上的薄膜 + 弯曲（约束面附近的评定量）
+        for sec in B.get("sections") or []:
+            i = next((k for k, (l, _n, _d) in enumerate(sup_dofs) if l is sec["l"]), None)
+            if i is None:
+                continue
+            rr = stats["support_reactions"][i]
+            secs.append({"faces": sec["l"].get("faces"), **section_stress(sec, rr["force_n"], rr["moment_nmm"])})
+    if secs:
+        stats["support_sections"] = secs
     stats["vm_max_node"] = int(allid[ie])
     stats["vm_max_local_h_mm"] = _local_h(tets_all, P, int(allid[ie]), h)
     if setup.get("track_point_mm") is not None:              # 收敛核查：加密球内（各层同一区域）的最大应力
@@ -1550,7 +1953,21 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     if conns and any(c["type"] == "contact" for c in conns):
         press = [v[3] for v in cont.values() if len(v) > 3]
         stats["contact"] = {"max_pressure_mpa": round(float(max(press)), 4) if press else 0.0,
-                            "nodes_in_contact": int(sum(1 for x in press if x > 1e-9))}
+                            "nodes_in_contact": int(sum(1 for x in press if x > 1e-9)), "pairs": []}
+        for c in conns:                                 # ADR-0245 F2-7：每个接触对的法向合力、最大压力位置、从面网格尺寸（估接触区分辨率）
+            if c["type"] != "contact":
+                continue
+            ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
+            pa = {int(n): float(cont[n][3]) for n in np.unique(ta.ravel()) if n in cont and len(cont[n]) > 3}
+            areas = nodal_areas(ta, P)
+            fn = sum(pa.get(int(n), 0.0) * a for n, a in areas.items())
+            nmax = max(pa, key=pa.get) if pa else None
+            near = [t for t in ta if nmax is not None and np.linalg.norm(P[int(t[0])] - P[nmax]) < 4 * _mean_edge(ta, P)]
+            stats["contact"]["pairs"].append({
+                "id": c.get("id"), "normal_force_n": round(float(fn), 4),
+                "max_pressure_mpa": round(max(pa.values()), 4) if pa else 0.0,
+                "max_pressure_at": [round(float(x), 4) for x in P[nmax]] if nmax is not None else None,
+                "local_h_mm": round(_mean_edge(np.array(near), P) if near else _mean_edge(ta, P), 4)})
     surface = {"positions": np.round(pos, 4), "triangles": tri_idx.astype(np.int32),
                "face_of_triangle": face_of.astype(np.int32), "vm": np.round(VM, 4), "u": np.round(U, 7)}
     if len(Bs) > 1:
@@ -1558,6 +1975,9 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     stats["solver"] = solver
     if solver_note:
         stats["solver_note"] = solver_note
+    stats["solve_seconds"] = round(r.seconds, 2)           # 这一次求解本身（细则-F3：估计与实测对比）
+    if r.peak_mb:
+        stats["solve_peak_mb"] = round(r.peak_mb, 1)
     return stats, surface, {"vm": vm_all, "nodes": P}
 
 

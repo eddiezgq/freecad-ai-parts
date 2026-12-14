@@ -1,0 +1,51 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "f21358c7ab34ab5f38f7e67cbcbdf8d8613126dcbd80f429ecba3ad63369a5c5",
+  "response": {
+    "id": "msg_011ChsAYdTe3rpiXxGrnYgbJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "ARM-UPPER j3 peak torque",
+      "questions": [
+        "扭矩的转向（绕轴正/负方向）原话未说明，请确认是否需要指定；当前按所选特征轴线施加。"
+      ]
+    }
+  }
+}

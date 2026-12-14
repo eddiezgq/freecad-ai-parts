@@ -1,0 +1,42 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "5cb411982925d8facdda67e22bf34a259515e75aa20b81daac93a873c0a06fc9",
+  "response": {
+    "id": "msg_011ChyqmcJNHtzCUjPzh2yEi",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201 shaft",
+      "questions": [
+        "径向轴承载荷的大小是多少（原话说还在计算中）？",
+        "径向载荷的方向（±x/±y/±z）是什么？",
+        "Ø70 法兰端的端面固定选的是 F6（z=0 端面），请确认。"
+      ]
+    }
+  }
+}

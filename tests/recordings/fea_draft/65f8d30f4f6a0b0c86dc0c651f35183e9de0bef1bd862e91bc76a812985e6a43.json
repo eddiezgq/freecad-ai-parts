@@ -1,0 +1,79 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "65f8d30f4f6a0b0c86dc0c651f35183e9de0bef1bd862e91bc76a812985e6a43",
+  "response": {
+    "id": "msg_011ChyqpEEeigvC71XbBahYe",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR shaft static",
+      "questions": [
+        "扭矩的转向（绕轴线正向还是反向，如绕 +z 右手定则方向）原话没说，请确认。",
+        "z = 0 端面固定的同时 Ø35 轴承位只限径向：按原话两者都施加，请确认这是你要的约束（z = 0 端面固定已限制全部自由度）。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "8b3f256289ac6853898eb916d162e2fa26e1fc635146bc50460fd637bab4fa16",
+  "response": {
+    "id": "msg_011ChsAdaSiFcymPBPPFAy7h",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE pin bearing load",
+      "questions": []
+    }
+  }
+}

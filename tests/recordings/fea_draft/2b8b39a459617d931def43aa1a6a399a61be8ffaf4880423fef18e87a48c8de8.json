@@ -1,0 +1,82 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "2b8b39a459617d931def43aa1a6a399a61be8ffaf4880423fef18e87a48c8de8",
+  "response": {
+    "id": "msg_011ChsAhLDKKVDmoecWAQEnj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 30 mm、高 60 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 30 mm",
+              "unit": "mm",
+              "value": 30
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1 kN",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 1 kN 的力，方向 +y",
+          "type": "force"
+        },
+        {
+          "quote": "悬臂梁 BM-CANT2",
+          "type": "static"
+        }
+      ],
+      "name": "BM-CANT2 cantilever",
+      "questions": []
+    }
+  }
+}

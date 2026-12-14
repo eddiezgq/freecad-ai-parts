@@ -24,44 +24,137 @@ sources:
   MP-AA: "熔点（固相线）：ASM Aerospace Specialty Metals《Aluminum 6061-T6; 6061-T651》数据表，Solidus 582 °C（注明由 Aluminum Association 提供，典型成分）"
   MP-ATI: "熔点（固相线）：ATI《ATI 302/304/304L/305 Technical Data Sheet》第 4 页 Physical Properties，Melting Range 1399–1421 °C，取下限"
   MP-MIF: "熔点（固相线）：MakeItFrom.com 材料性能页 SAE-AISI 1045、EN 1.0038 S235JR、EN 1.0570 S355J2G3，Melting Onset (Solidus) 1420 °C（二手汇编资料；45 钢按 1045、Q235 按 S235JR、Q345 按 S355 对应牌号取）"
+  ASM2-W: "ASM Handbook Vol.2《Properties of Wrought Aluminum and Aluminum Alloys》，ASM International 1990，第 62–122 页（DOI 10.1361/asmhba0001060；NIST materialsdata 收录本）：2024 见第 70–73 页表 23–25，5052 见第 90–91 页表 58，6061 见第 102–103 页表 83，6063 见第 103 页表 86"
+  ASM-TI: "ASM Aerospace Specialty Metals 数据表《Titanium Ti-6Al-4V (Grade 5), Annealed》（注明数据由 Allvac 提供；Aerospace Metals 网站转载本，2026-12-13 读取）"
+  VA-TI: "voestalpine Specialty Metals《Titanium Grade 5 (Ti6Al4V)》产品页（退火态 Rm 900–1070 MPa、Rp0.2 830–1000 MPa、密度 4.45 g/cm³、导热 7.1 W/m·K、线膨胀 8.6e-6/K；核对用）"
+  BASF-A3K: "BASF《Ultramid® A3K Product Information》（PA66，版次 09/2026；ISO 527-1/-2、ISO 1183、ISO 11359、DIN 52612、ISO 11357；IEC 60216 温度指数 20000 h 101 ℃）"
+  BASF-A3EG6: "BASF《Produkt Information Ultramid® A3EG6》（PA66-GF30，德文版，版次 09/2026；同上测试标准；IEC 60216 温度指数 20000 h 135 ℃）"
+  BASF-B3K: "BASF《Produkt Information ULTRAMID® B3K》（PA6，德文版，版次 09/2026；ISO 527、ISO 1183、ISO 11359、DIN 52612-1、DSC；IEC 60216 温度指数 20000 h 100 ℃）"
+  COV-2405: "Covestro《Makrolon® 2405》产品数据页（solutions.covestro.com，2026-12-13 读取；ISO 527-1/-2、ISO 1183-1、ISO 11359、ISO 8302；UL 746B RTI 拉伸强度 125 ℃，1.5 mm）"
+  DP-NU: "DuPont《General Design Principles for DuPont Engineering Polymers》Module I 第 21 页：塑料泊松比按拉伸模量分档——E > 2500 MPa 取 0.35，500–2500 MPa 取 0.40，< 500 MPa 取 0.45（经验取值）"
+  "9439-2010": "GB/T 9439-2010《灰铸铁件》附录 A（资料性）表 A.1（φ30 mm 试棒弹性模量区间、泊松比）、表 A.2（密度）；HT200 88–113、HT250 103–118、HT300 108–137 kN/mm²（取下限）；2023 版附录待核"
+  MH31-CI: "Machinery's Handbook 第 31 版第 429 页表 13（ASTM A48 灰铸铁拉伸模量，Msi）：class 25 为 14.2、35 为 16.0、40 为 17（核对用；按强度更低的最近 class 对照，偏保守）"
+  "1348-A": "GB/T 1348-2009/2019 球墨铸铁件附录（资料性）：球墨铸铁的力学性能和物理性能参考值（与 EN 1563 附录 E 相同；嘉立创机械设计手册转载本 2026-12-13 读取）"
+  VX-450G: "Victrex《VICTREX® PEEK 450G》数据表网页（victrex.com，2026-03-17 更新；ISO 527-1/-2、ISO 1183、ISO 11359-2、ISO 22007-4、ISO 11357；UL 746B RTI 机械无冲击 240 ℃、有冲击 180 ℃；玻璃化起始 143 ℃）"
+  AA-SC: "Aluminum Association《Standards for Aluminum Sand and Permanent Mold Castings》砂型铸造单铸试棒力学性能最小值（与 ASTM B26 一致；Engineers Edge 转载本 2026-12-13 读取）：A356.0-T6 抗拉 34 ksi、屈服 24 ksi、伸长 3.5 %"
+  MIF-A356: "MakeItFrom.com《A356.0 (SG70B, A13560) Cast Aluminum》材料性能页（二手汇编资料，五种状态的汇总值）：E 70 GPa、ν 0.33、密度 2.6 g/cm³、导热 150、比热 900、线膨胀 21 µm/m·K、固相线 570 ℃"
+  INS-GP35: "INEOS Styrolution《Terluran® GP-35》产品页（ineos-styrolution.com，2026-12-13 读取；未着色典型值，ASTM D638/D792）：拉伸模量 362 ksi、屈服应力 6520 psi、断裂伸长 2.4 %、密度 1.04 g/cm³"
 materials:
-  - {id: 45-QT, name: 45 钢（调质）, elastic_modulus_mpa: 210000, poisson_ratio: 0.30, density_kg_m3: 7850,
+  - {id: 45-QT, name: 45 钢（调质）, family: steel, basis: standard_min, elastic_modulus_mpa: 210000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 355, ultimate_strength_mpa: 640, fatigue_limit_bending_mpa: 275, fatigue_limit_torsion_mpa: 155,
      sn_knee_cycles: 1.0e+7, sn_exponent: 9, thermal_conductivity_w_per_m_k: 49.8, specific_heat_j_per_kg_k: 486,
      thermal_expansion_per_k: 1.12e-5, melting_point_c: 1420, src: [PU, PU-SN, "699", HB, TH-ASM, MP-MIF], note: 减速器轴最常用；强度取表 15-1（直径 ≤ 200 mm）}
-  - {id: 40Cr-QT, name: 40Cr（调质）, elastic_modulus_mpa: 210000, poisson_ratio: 0.30, density_kg_m3: 7850,
+  - {id: 40Cr-QT, name: 40Cr（调质）, family: steel, basis: standard_min, elastic_modulus_mpa: 210000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 540, ultimate_strength_mpa: 735, fatigue_limit_bending_mpa: 355, fatigue_limit_torsion_mpa: 200,
      sn_knee_cycles: 1.0e+7, sn_exponent: 9, thermal_conductivity_w_per_m_k: 42.6, specific_heat_j_per_kg_k: 473,
      thermal_expansion_per_k: 1.22e-5, src: [PU, PU-SN, "3077", HB, TH-ASM], note: 受载较大的轴、齿轮；表 15-1（直径 ≤ 100 mm）}
-  - {id: 20CrMnTi-CQ, name: 20CrMnTi（渗碳淬火回火）, elastic_modulus_mpa: 207000, poisson_ratio: 0.30, density_kg_m3: 7850,
+  - {id: 20CrMnTi-CQ, name: 20CrMnTi（渗碳淬火回火）, family: steel, basis: standard_min, elastic_modulus_mpa: 207000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 835, ultimate_strength_mpa: 1080, fatigue_limit_bending_mpa: 525, fatigue_limit_torsion_mpa: 300,
      sn_knee_cycles: 1.0e+7, sn_exponent: 9, thermal_conductivity_w_per_m_k: 46.6, specific_heat_j_per_kg_k: 477,
      thermal_expansion_per_k: 1.19e-5, src: [PU, PU-SN, "3077", TH-ASM], note: 齿轮轴、高速重载；表 15-1（直径 ≤ 15 mm 时的芯部性能）}
-  - {id: Q235, name: Q235, elastic_modulus_mpa: 206000, poisson_ratio: 0.30, density_kg_m3: 7850,
+  - {id: Q235, name: Q235, family: steel, basis: standard_min, elastic_modulus_mpa: 206000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 235, ultimate_strength_mpa: 440, fatigue_limit_bending_mpa: 180, fatigue_limit_torsion_mpa: 105,
      sn_knee_cycles: 1.0e+7, sn_exponent: 9, thermal_conductivity_w_per_m_k: 51.9, specific_heat_j_per_kg_k: 486,
      thermal_expansion_per_k: 1.17e-5, service_temp_max_c: 100, melting_point_c: 1420, src: ["700", PU, PU-SN, TH-ASM, EC3F, MP-MIF],
      note: 屈服强度按 GB/T 700（≤ 16 mm），抗拉强度与疲劳极限取表 15-1 的 Q235-A；适用温度上限按 EN 1993-1-2 碳钢曲线（100 ℃ 时 k_y = k_p = k_E = 1，200 ℃ 时 k_E = 0.9；Q235 与 S235 不完全等同）}
-  - {id: Q345, name: Q345（Q355）, elastic_modulus_mpa: 206000, poisson_ratio: 0.30, density_kg_m3: 7850,
+  - {id: Q345, name: Q345（Q355）, family: steel, basis: standard_min, elastic_modulus_mpa: 206000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 355, ultimate_strength_mpa: 470, thermal_conductivity_w_per_m_k: 46.0, specific_heat_j_per_kg_k: 480,
      thermal_expansion_per_k: 1.20e-5, service_temp_max_c: 100, melting_point_c: 1420, src: ["1591", HB, TH-ASM, EC3F, MP-MIF],
      note: 焊接结构、机架；GB/T 1591 不给疲劳值，疲劳计算缺数据；适用温度上限按 EN 1993-1-2 碳钢曲线（同 Q235）}
-  - {id: HT200, name: HT200 灰铸铁, poisson_ratio: 0.26, density_kg_m3: 7200, ultimate_strength_mpa: 200, brittle: true,
+  - {id: HT200, name: HT200 灰铸铁, family: cast_iron, basis: standard_min, poisson_ratio: 0.26, density_kg_m3: 7200, ultimate_strength_mpa: 200, brittle: true,
      thermal_conductivity_w_per_m_k: 50.0, specific_heat_j_per_kg_k: 460, thermal_expansion_per_k: 1.05e-5,
      src: ["9439", HB, TH-CI], note: 脆性材料，安全系数按抗拉强度；标准只给弹性模量区间，没有单值，强度计算缺数据}
-  - {id: QT500-7, name: QT500-7 球墨铸铁, elastic_modulus_mpa: 169000, poisson_ratio: 0.275, density_kg_m3: 7100,
+  - {id: QT500-7, name: QT500-7 球墨铸铁, family: cast_iron, basis: standard_min, elastic_modulus_mpa: 169000, poisson_ratio: 0.275, density_kg_m3: 7100,
      yield_strength_mpa: 320, ultimate_strength_mpa: 500, fatigue_limit_bending_mpa: 224, thermal_conductivity_w_per_m_k: 35.2,
      specific_heat_j_per_kg_k: 515, thermal_expansion_per_k: 1.25e-5, src: ["1348", TH-CI], note: 箱体、轮毂；无缺口疲劳极限，S-N 斜率缺数据}
-  - {id: 6061-T6, name: 6061-T6 铝合金, elastic_modulus_mpa: 68900, poisson_ratio: 0.33, density_kg_m3: 2700,
+  - {id: 6061-T6, name: 6061-T6 铝合金, family: aluminum, basis: typical, elastic_modulus_mpa: 68900, poisson_ratio: 0.33, density_kg_m3: 2700,
      yield_strength_mpa: 276, ultimate_strength_mpa: 310, fatigue_limit_bending_mpa: 96.5, sn_knee_cycles: 5.0e+8,
      thermal_conductivity_w_per_m_k: 167.0, specific_heat_j_per_kg_k: 896, thermal_expansion_per_k: 2.36e-5,
      service_temp_max_c: 100, melting_point_c: 582, src: ["3191", ASM, TH-ASM, EC9F, MP-AA],
      note: 铝没有真正的疲劳极限：取 5×10⁸ 次的值（ASM，R.R. Moore 旋转弯曲）；S-N 斜率缺数据；适用温度上限按 EN 1999-1-2（EN AW-6061 T6：100 ℃ 时 k_0.2 = 0.95、E 降 3 %，150 ℃ 时 0.91、降 7 %；只适用于 2 小时以内的受热）}
-  - {id: 7075-T6, name: 7075-T6 铝合金, elastic_modulus_mpa: 71700, poisson_ratio: 0.33, density_kg_m3: 2810,
+  - {id: 7075-T6, name: 7075-T6 铝合金, family: aluminum, basis: typical, elastic_modulus_mpa: 71700, poisson_ratio: 0.33, density_kg_m3: 2810,
      yield_strength_mpa: 503, ultimate_strength_mpa: 572, fatigue_limit_bending_mpa: 159, sn_knee_cycles: 5.0e+8,
      thermal_conductivity_w_per_m_k: 130.0, specific_heat_j_per_kg_k: 960, thermal_expansion_per_k: 2.36e-5,
      src: ["3191", ASM, TH-ASM], note: 同 6061-T6}
-  - {id: "304", name: 304 不锈钢（固溶）, elastic_modulus_mpa: 193000, poisson_ratio: 0.29, density_kg_m3: 7930,
+  - {id: "304", name: 304 不锈钢（固溶）, family: stainless, basis: standard_min, elastic_modulus_mpa: 193000, poisson_ratio: 0.29, density_kg_m3: 7930,
      yield_strength_mpa: 205, ultimate_strength_mpa: 520, fatigue_limit_bending_mpa: 240, thermal_conductivity_w_per_m_k: 16.2,
      specific_heat_j_per_kg_k: 500, thermal_expansion_per_k: 1.73e-5, service_temp_max_c: 20, melting_point_c: 1399, src: ["1220", ASM1, TH-ASM, EC3F, MP-ATI],
      note: 耐腐蚀件；ASM 退火态疲劳极限；S-N 曲线缺数据；适用温度上限 20 ℃——EN 1993-1-2 附录 C（1.4301）100 ℃ 时 k_0.2p = 0.82，屈服已降 18 %，室温屈服强度不能用于受热工况}
+  # ---- 细则-F6a 第一批（12-13）：family、basis 见 ADR-0246 ----
+  - {id: 2024-T351, name: 2024-T351 铝合金, family: aluminum, basis: typical, elastic_modulus_mpa: 72400, poisson_ratio: 0.33,
+     density_kg_m3: 2770, yield_strength_mpa: 324, ultimate_strength_mpa: 469, thermal_conductivity_w_per_m_k: 120.0,
+     specific_heat_j_per_kg_k: 875, thermal_expansion_per_k: 2.29e-5, melting_point_c: 502, src: [ASM2-W],
+     note: 强度取 ASM 表 23 的 T4/T351（板）典型值；表 25 板材（6.35–12.7 mm）最小抗拉 440 MPa；模量为拉伸模量；熔点取固相线}
+  - {id: 5052-H32, name: 5052-H32 铝合金, family: aluminum, basis: typical, elastic_modulus_mpa: 69300, poisson_ratio: 0.33,
+     density_kg_m3: 2680, yield_strength_mpa: 195, ultimate_strength_mpa: 230, thermal_expansion_per_k: 2.38e-5,
+     melting_point_c: 607, src: [ASM2-W], note: 钣金件常用；ASM 表 58 典型值；导热、比热这一版没收（读到的段落里没有），热分析缺数据}
+  - {id: 6063-T6, name: 6063-T6 铝合金, family: aluminum, basis: typical, elastic_modulus_mpa: 68300, poisson_ratio: 0.33,
+     density_kg_m3: 2690, yield_strength_mpa: 214, ultimate_strength_mpa: 241, thermal_conductivity_w_per_m_k: 201.0,
+     specific_heat_j_per_kg_k: 900, thermal_expansion_per_k: 2.34e-5, melting_point_c: 615, src: [ASM2-W],
+     note: 型材常用；ASM 表 86 典型值；导热为 25 ℃ 值}
+  - {id: Ti-6Al-4V, name: TC4 钛合金（Ti-6Al-4V，退火）, family: titanium, basis: typical, elastic_modulus_mpa: 113800,
+     poisson_ratio: 0.342, density_kg_m3: 4430, yield_strength_mpa: 880, ultimate_strength_mpa: 950,
+     thermal_conductivity_w_per_m_k: 6.7, specific_heat_j_per_kg_k: 526, thermal_expansion_per_k: 8.6e-6, melting_point_c: 1604,
+     src: [ASM-TI, VA-TI], note: 典型值；与 voestalpine 产品页核对：强度落在其 900–1070 / 830–1000 MPa 区间内，密度差 0.5 %，导热差 6 %，线膨胀相同；熔点取固相线}
+  - {id: PA66-dry, name: 尼龙 66（干态）, family: polymer, basis: typical, elastic_modulus_mpa: 3000, poisson_ratio: 0.35,
+     density_kg_m3: 1130, yield_strength_mpa: 85, thermal_conductivity_w_per_m_k: 0.33, specific_heat_j_per_kg_k: 1700,
+     thermal_expansion_per_k: 9.8e-5, melting_point_c: 260, service_temp_max_c: 101, src: [BASF-A3K, DP-NU],
+     note: BASF Ultramid A3K 干态；屈服应力 50 mm/min；泊松比按 DuPont 分档（E > 2500 MPa）；适用温度上限取 IEC 60216 温度指数（20000 h、拉伸强度降一半）；吸湿后见 PA66-cond}
+  - {id: PA66-cond, name: 尼龙 66（调湿）, family: polymer, basis: typical, elastic_modulus_mpa: 1100, poisson_ratio: 0.40,
+     density_kg_m3: 1130, yield_strength_mpa: 50, thermal_conductivity_w_per_m_k: 0.33, specific_heat_j_per_kg_k: 1700,
+     thermal_expansion_per_k: 9.8e-5, melting_point_c: 260, service_temp_max_c: 101, src: [BASF-A3K, DP-NU],
+     note: BASF Ultramid A3K 调湿（23 ℃、50 % 相对湿度平衡）；泊松比按 DuPont 分档（500–2500 MPa）；物理、热性能数据表只给一个值，与干态同}
+  - {id: PA66-GF30-dry, name: 30 % 玻纤尼龙 66（干态）, family: polymer, basis: typical, elastic_modulus_mpa: 10000,
+     poisson_ratio: 0.35, density_kg_m3: 1360, ultimate_strength_mpa: 190, brittle: true, thermal_conductivity_w_per_m_k: 0.35,
+     specific_heat_j_per_kg_k: 1260, melting_point_c: 260, service_temp_max_c: 135, src: [BASF-A3EG6, DP-NU],
+     note: BASF Ultramid A3EG6 干态；没有屈服点，安全系数按断裂应力；模量、强度是流动方向的注塑试样值，零件里随纤维取向变化；线膨胀各向异性（流动方向 28e-6/K、垂直 88e-6/K），各向同性模型表达不了，没收（热应力缺数据）}
+  - {id: PA66-GF30-cond, name: 30 % 玻纤尼龙 66（调湿）, family: polymer, basis: typical, elastic_modulus_mpa: 7200,
+     poisson_ratio: 0.35, density_kg_m3: 1360, ultimate_strength_mpa: 130, brittle: true, thermal_conductivity_w_per_m_k: 0.35,
+     specific_heat_j_per_kg_k: 1260, melting_point_c: 260, service_temp_max_c: 135, src: [BASF-A3EG6, DP-NU],
+     note: BASF Ultramid A3EG6 调湿；同干态的说明}
+  - {id: PA6-dry, name: 尼龙 6（干态）, family: polymer, basis: typical, elastic_modulus_mpa: 3100, poisson_ratio: 0.35,
+     density_kg_m3: 1130, yield_strength_mpa: 80, thermal_conductivity_w_per_m_k: 0.33, specific_heat_j_per_kg_k: 1700,
+     thermal_expansion_per_k: 1.02e-4, melting_point_c: 220, service_temp_max_c: 100, src: [BASF-B3K, DP-NU],
+     note: BASF Ultramid B3K 干态；泊松比按 DuPont 分档（E > 2500 MPa）；线膨胀为 23–55 ℃ 流动方向值；适用温度上限取 IEC 60216 温度指数（20000 h）；吸湿后见 PA6-cond}
+  - {id: PA6-cond, name: 尼龙 6（调湿）, family: polymer, basis: typical, elastic_modulus_mpa: 1000, poisson_ratio: 0.40,
+     density_kg_m3: 1130, yield_strength_mpa: 40, thermal_conductivity_w_per_m_k: 0.33, specific_heat_j_per_kg_k: 1700,
+     thermal_expansion_per_k: 1.02e-4, melting_point_c: 220, service_temp_max_c: 100, src: [BASF-B3K, DP-NU],
+     note: BASF Ultramid B3K 调湿；泊松比按 DuPont 分档（500–2500 MPa）；物理、热性能数据表只给一个值，与干态同}
+  - {id: PC, name: 聚碳酸酯 PC, family: polymer, basis: typical, elastic_modulus_mpa: 2400, poisson_ratio: 0.40,
+     density_kg_m3: 1200, yield_strength_mpa: 65, thermal_conductivity_w_per_m_k: 0.2, thermal_expansion_per_k: 6.5e-5,
+     service_temp_max_c: 125, src: [COV-2405, DP-NU],
+     note: Covestro Makrolon 2405；屈服应力 50 mm/min；泊松比按 DuPont 分档（500–2500 MPa）；无定形塑料没有熔点；比热数据页没给，瞬态热缺数据；适用温度上限取 UL 746B RTI（拉伸强度，1.5 mm）}
+  # ---- 细则-F6a 第二批（12-13）----
+  - {id: HT250, name: HT250 灰铸铁, family: cast_iron, basis: standard_min, elastic_modulus_mpa: 103000, poisson_ratio: 0.26,
+     density_kg_m3: 7200, ultimate_strength_mpa: 250, brittle: true, src: ["9439", "9439-2010", MH31-CI],
+     note: 机床床身、箱体；脆性，安全系数按抗拉强度（φ30 mm 单铸试棒最小值）；模量取标准区间 103–118 GPa 下限；双源核对：ASTM class 35 为 110 GPa，差 7 %；热物性这一版没找到可核对的值，热分析缺数据}
+  - {id: HT300, name: HT300 灰铸铁, family: cast_iron, basis: standard_min, elastic_modulus_mpa: 108000, poisson_ratio: 0.26,
+     density_kg_m3: 7250, ultimate_strength_mpa: 300, brittle: true, src: ["9439", "9439-2010", MH31-CI],
+     note: 同 HT250；模量取区间 108–137 GPa 下限；双源核对：ASTM class 40 为 117 GPa，差 8 %}
+  - {id: QT450-10, name: QT450-10 球墨铸铁, family: cast_iron, basis: standard_min, elastic_modulus_mpa: 169000, poisson_ratio: 0.275,
+     density_kg_m3: 7100, yield_strength_mpa: 310, ultimate_strength_mpa: 450, fatigue_limit_bending_mpa: 210,
+     thermal_conductivity_w_per_m_k: 36.2, specific_heat_j_per_kg_k: 515, thermal_expansion_per_k: 1.25e-5, src: ["1348", "1348-A"],
+     note: 韧性好的球铁，支座、轮毂；强度为单铸试样最小值；疲劳极限为无缺口旋转弯曲（φ10.6 mm），有缺口 128 MPa；导热为 300 ℃ 值、线膨胀为 20–400 ℃ 平均，与 QT500-7 同口径}
+  - {id: QT600-3, name: QT600-3 球墨铸铁, family: cast_iron, basis: standard_min, elastic_modulus_mpa: 174000, poisson_ratio: 0.275,
+     density_kg_m3: 7200, yield_strength_mpa: 370, ultimate_strength_mpa: 600, fatigue_limit_bending_mpa: 248,
+     thermal_conductivity_w_per_m_k: 32.5, specific_heat_j_per_kg_k: 515, thermal_expansion_per_k: 1.25e-5, src: ["1348", "1348-A"],
+     note: 高强度球铁，曲轴、齿轮坯；有缺口疲劳极限 149 MPa；其余同 QT450-10}
+  - {id: 42CrMo-QT, name: 42CrMo（调质）, family: steel, basis: standard_min, elastic_modulus_mpa: 210000, poisson_ratio: 0.30,
+     density_kg_m3: 7850, yield_strength_mpa: 930, ultimate_strength_mpa: 1080, thermal_conductivity_w_per_m_k: 42.6,
+     specific_heat_j_per_kg_k: 473, thermal_expansion_per_k: 1.22e-5, src: ["3077", HB, TH-ASM],
+     note: 高强度轴、螺栓、法兰；强度为 GB/T 3077 表 3 的 25 mm 试样（850 ℃ 油淬、560 ℃ 回火）最小值，大截面实际偏低；热物性取对应牌号 AISI 4140 典型值；疲劳极限 PU 表 15-1 没收，疲劳缺数据}
+  - {id: 316L, name: 316L 不锈钢（固溶）, family: stainless, basis: standard_min, elastic_modulus_mpa: 193000, poisson_ratio: 0.29,
+     density_kg_m3: 8000, yield_strength_mpa: 177, ultimate_strength_mpa: 480, thermal_conductivity_w_per_m_k: 16.3,
+     specific_heat_j_per_kg_k: 500, thermal_expansion_per_k: 1.59e-5, src: ["1220", ASM1, HB, TH-ASM],
+     note: 耐蚀更好（含钼），医疗、食品、海洋；强度为 GB/T 1220 022Cr17Ni12Mo2 固溶态最小值；疲劳极限、适用温度上限这一版没收（缺数据）}
+  - {id: PEEK, name: 聚醚醚酮 PEEK, family: polymer, basis: typical, elastic_modulus_mpa: 4000, poisson_ratio: 0.35,
+     density_kg_m3: 1300, yield_strength_mpa: 98, thermal_conductivity_w_per_m_k: 0.29, thermal_expansion_per_k: 5.5e-5,
+     melting_point_c: 343, service_temp_max_c: 143, src: [VX-450G, DP-NU],
+     note: Victrex PEEK 450G；泊松比按 DuPont 分档（E > 2500 MPa）；线膨胀取玻璃化以下平均值；适用温度上限取玻璃化起始 143 ℃（比 UL RTI 240 ℃ 保守——过了玻璃化模量明显下降，室温模量不再适用）；比热数据表没给，瞬态热缺数据}
+  - {id: A356-T6, name: A356-T6 铸造铝合金, family: aluminum, basis: standard_min, elastic_modulus_mpa: 70000, poisson_ratio: 0.33,
+     density_kg_m3: 2600, yield_strength_mpa: 165, ultimate_strength_mpa: 234, thermal_conductivity_w_per_m_k: 150.0,
+     specific_heat_j_per_kg_k: 900, thermal_expansion_per_k: 2.1e-5, melting_point_c: 570, src: [AA-SC, MIF-A356],
+     note: 铸铝壳体、支架；强度为砂型单铸试棒最小值（零件本体常低于试棒）；模量、密度、热物性取二手汇编资料的汇总值（不分状态，密度只到两位有效数字），待换 ASM 原表；疲劳缺数据}
+  - {id: ABS, name: ABS 塑料, family: polymer, basis: typical, elastic_modulus_mpa: 2496, poisson_ratio: 0.40,
+     density_kg_m3: 1040, yield_strength_mpa: 45.0, src: [INS-GP35, DP-NU],
+     note: INEOS Styrolution Terluran GP-35；原表英制（362 ksi、6520 psi）换算；泊松比按 DuPont 分档（500–2500 MPa）；断裂伸长只有 2.4 %，屈服后很快断；线膨胀、导热、比热、适用温度上限产品页没给（热分析缺数据；HDT 1.8 MPa 未退火 75 ℃ 仅供参考，不当作适用温度）}

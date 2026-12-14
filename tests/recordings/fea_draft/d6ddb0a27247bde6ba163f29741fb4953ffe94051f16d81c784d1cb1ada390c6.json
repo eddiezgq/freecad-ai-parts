@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "d6ddb0a27247bde6ba163f29741fb4953ffe94051f16d81c784d1cb1ada390c6",
+  "response": {
+    "id": "msg_011ChsAcxxGkHFtvGRUQ2jqR",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端端面都固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-PIN pin radial load",
+      "questions": []
+    }
+  }
+}

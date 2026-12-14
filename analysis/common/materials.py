@@ -35,6 +35,16 @@ def all_materials() -> list[dict]:
     return [dict(m) for m in _table().values()]
 
 
+# 结构 / 机器人设计提示（assist/design.py、joint_design.py、robot_design.py）只列 F6a 之前的 10 种金属：
+# 提示里有材料清单，清单一变这些流程的录制全部失效；把新材料（塑料、铸铁等）开放给 AI 设计是另一件事，
+# 要重录、要看 AI 选塑料时强度核查是否够，单独开 issue（细则-F6a 第七节）。有限元起草用全库。
+DESIGN_IDS = ("45-QT", "40Cr-QT", "20CrMnTi-CQ", "Q235", "Q345", "HT200", "QT500-7", "6061-T6", "7075-T6", "304")
+
+
+def design_materials() -> list[dict]:
+    return [dict(_table()[i]) for i in DESIGN_IDS]
+
+
 _EXTRA: dict[str, dict] = {}
 
 
@@ -98,3 +108,41 @@ def strength_mpa(m: dict) -> tuple[float, str]:
         return m["ultimate_strength_mpa"], "抗拉强度"
     require(m, ["yield_strength_mpa"], "强度校核")
     return m["yield_strength_mpa"], "屈服强度"
+
+
+POLYMER_NOTE = ("塑料按室温、短时拉伸数据：长期载荷下的蠕变、吸湿（尼龙）与温度对模量和强度的影响没有计入（F6）；"
+                "泊松比为 DuPont 设计手册按模量分档的经验值，不是本牌号实测")
+
+
+def notes(mats) -> list[str]:
+    """结果说明里的材料一节（细则-F6a 第二节第 2、5 条）：每种用到的材料写强度依据与出处；有塑料时加塑料提示（不进核查）"""
+    out, seen, polymer = [], set(), False
+    for m in mats:
+        if m["id"] in seen:
+            continue
+        seen.add(m["id"])
+        basis = {"standard_min": "强度为标准的最小保证值", "typical": "强度为典型值（不是保证值，安全系数宜多留余量）"}.get(m.get("basis"))
+        out.append(f"材料 {m['name']}：" + (basis + "；" if basis else "") + "出处：" + "；".join(m.get("sources") or []))
+        polymer = polymer or m.get("family") == "polymer"
+    if polymer:
+        out.append(POLYMER_NOTE)
+    return out
+
+
+FAMILIES = (("steel", "钢"), ("stainless", "不锈钢"), ("cast_iron", "铸铁"), ("aluminum", "铝合金"), ("titanium", "钛合金"),
+            ("polymer", "工程塑料"))
+
+
+def choices(tr=lambda x: x) -> list[tuple[str, str]]:
+    """界面下拉框用：(id, 显示文字)，按类别排（ADR-0246），文字带类别和“保证值 / 典型值”；tr 是界面的翻译函数"""
+    order = {f: i for i, (f, _) in enumerate(FAMILIES)}
+    label = {"steel": tr("钢"), "stainless": tr("不锈钢"), "cast_iron": tr("铸铁"), "aluminum": tr("铝合金"),
+             "titanium": tr("钛合金"), "polymer": tr("工程塑料")}
+    basis = {"standard_min": tr("保证值"), "typical": tr("典型值")}
+    out = []
+    for m in sorted(all_materials(), key=lambda m: order.get(m.get("family"), len(order))):
+        fam = label[m["family"]] + " · " if m.get("family") in label else ""
+        b = f"（{basis[m['basis']]}）" if m.get("basis") in basis else ""
+        out.append((m["id"], f"{fam}{m['id']} — {tr(m['name'])}{b}"))
+    return out
+

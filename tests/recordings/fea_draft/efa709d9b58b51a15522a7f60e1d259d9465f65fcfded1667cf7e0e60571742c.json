@@ -1,0 +1,74 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "efa709d9b58b51a15522a7f60e1d259d9465f65fcfded1667cf7e0e60571742c",
+  "response": {
+    "id": "msg_011ChyqnSVHzcZ9zgMVkpFtx",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q235 圆管，外径 60 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "4 阶",
+            "value": 4
+          },
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "FRAME-2000 portal frame",
+      "questions": []
+    }
+  }
+}

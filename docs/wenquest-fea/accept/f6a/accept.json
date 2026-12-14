@@ -1,0 +1,273 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-13 14:19:40",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.22",
+  "python": "3.11.14",
+  "code": "b027750e71e4078ac8fb681b2f1fb0fdf04d3727"
+ },
+ "rows": [
+  {
+   "row": "4.1",
+   "title": "材料库",
+   "checks": [
+    {
+     "name": "PA66-GF30-cond 端部挠度",
+     "computed": 2.779176,
+     "reference": 2.800278,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.007536,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "PA66-GF30-cond 强度依据",
+     "ok": true,
+     "detail": "抗拉强度 130，应为 抗拉强度 130"
+    },
+    {
+     "name": "PA66-GF30-cond 安全系数 = 强度 / 最大应力",
+     "computed": 4.587,
+     "reference": 4.586994,
+     "tol": 0.01,
+     "rel": true,
+     "error": 1e-06,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "PA66-GF30-cond 结果说明写出处",
+     "ok": true,
+     "detail": "材料 30 % 玻纤尼龙 66（调湿）：强度为典型值（不是保证值，安全系数宜多留余量）；出处：BASF《Produkt Information Ultramid® A3EG6》（PA66-GF30，德文版，版次 09/2026；同上测试标准；IEC 60216 温度指数 20000 h 135 ℃）；DuPont《Ge"
+    },
+    {
+     "name": "PA66-GF30-cond 塑料提示",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "PA66-GF30-cond 下拉按类别标注",
+     "ok": true,
+     "detail": "工程塑料 · PA66-GF30-cond — 30 % 玻纤尼龙 66（调湿）（典型值）"
+    },
+    {
+     "name": "HT250 端部挠度",
+     "computed": 0.195137,
+     "reference": 0.195643,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.002585,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "HT250 强度依据",
+     "ok": true,
+     "detail": "抗拉强度 250，应为 抗拉强度 250"
+    },
+    {
+     "name": "HT250 安全系数 = 强度 / 最大应力",
+     "computed": 8.825,
+     "reference": 8.825191,
+     "tol": 0.01,
+     "rel": true,
+     "error": -2.2e-05,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "HT250 结果说明写出处",
+     "ok": true,
+     "detail": "材料 HT250 灰铸铁：强度为标准的最小保证值；出处：GB/T 9439-2023《灰铸铁件》；GB/T 9439-2010《灰铸铁件》附录 A（资料性）表 A.1（φ30 mm 试棒弹性模量区间、泊松比）、表 A.2（密度）；HT200 88–113、HT250 103–118、HT300 108–137 kN/m"
+    },
+    {
+     "name": "HT250 塑料提示",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "HT250 下拉按类别标注",
+     "ok": true,
+     "detail": "铸铁 · HT250 — HT250 灰铸铁（保证值）"
+    },
+    {
+     "name": "Ti-6Al-4V 端部挠度",
+     "computed": 0.175917,
+     "reference": 0.177162,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.007028,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "Ti-6Al-4V 强度依据",
+     "ok": true,
+     "detail": "屈服强度 880，应为 屈服强度 880"
+    },
+    {
+     "name": "Ti-6Al-4V 安全系数 = 强度 / 最大应力",
+     "computed": 31.058,
+     "reference": 31.058093,
+     "tol": 0.01,
+     "rel": true,
+     "error": -3e-06,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "Ti-6Al-4V 结果说明写出处",
+     "ok": true,
+     "detail": "材料 TC4 钛合金（Ti-6Al-4V，退火）：强度为典型值（不是保证值，安全系数宜多留余量）；出处：ASM Aerospace Specialty Metals 数据表《Titanium Ti-6Al-4V (Grade 5), Annealed》（注明数据由 Allvac 提供；Aerospace Metals "
+    },
+    {
+     "name": "Ti-6Al-4V 塑料提示",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Ti-6Al-4V 下拉按类别标注",
+     "ok": true,
+     "detail": "钛合金 · Ti-6Al-4V — TC4 钛合金（Ti-6Al-4V，退火）（典型值）"
+    },
+    {
+     "name": "PEEK 端部挠度",
+     "computed": 5.002505,
+     "reference": 5.0405,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.007538,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "PEEK 强度依据",
+     "ok": true,
+     "detail": "屈服强度 98，应为 屈服强度 98"
+    },
+    {
+     "name": "PEEK 安全系数 = 强度 / 最大应力",
+     "computed": 3.458,
+     "reference": 3.457888,
+     "tol": 0.01,
+     "rel": true,
+     "error": 3.2e-05,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "PEEK 结果说明写出处",
+     "ok": true,
+     "detail": "材料 聚醚醚酮 PEEK：强度为典型值（不是保证值，安全系数宜多留余量）；出处：Victrex《VICTREX® PEEK 450G》数据表网页（victrex.com，2026-03-17 更新；ISO 527-1/-2、ISO 1183、ISO 11359-2、ISO 22007-4、ISO 11357；UL 74"
+    },
+    {
+     "name": "PEEK 塑料提示",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "PEEK 下拉按类别标注",
+     "ok": true,
+     "detail": "工程塑料 · PEEK — 聚醚醚酮 PEEK（典型值）"
+    },
+    {
+     "name": "A356-T6 端部挠度",
+     "computed": 0.286181,
+     "reference": 0.287994,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.006296,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "A356-T6 强度依据",
+     "ok": true,
+     "detail": "屈服强度 165，应为 屈服强度 165"
+    },
+    {
+     "name": "A356-T6 安全系数 = 强度 / 最大应力",
+     "computed": 5.825,
+     "reference": 5.825037,
+     "tol": 0.01,
+     "rel": true,
+     "error": -6e-06,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "A356-T6 结果说明写出处",
+     "ok": true,
+     "detail": "材料 A356-T6 铸造铝合金：强度为标准的最小保证值；出处：Aluminum Association《Standards for Aluminum Sand and Permanent Mold Castings》砂型铸造单铸试棒力学性能最小值（与 ASTM B26 一致；Engineers Edge 转载本 20"
+    },
+    {
+     "name": "A356-T6 塑料提示",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A356-T6 下拉按类别标注",
+     "ok": true,
+     "detail": "铝合金 · A356-T6 — A356-T6 铸造铝合金（保证值）"
+    }
+   ],
+   "screenshots": [
+    "panel-r41PA66GF30co.png",
+    "box-01.png",
+    "r41-PA66-GF30-cond.png",
+    "panel-r41HT250.png",
+    "box-02.png",
+    "r41-HT250.png",
+    "panel-r41Ti6Al4V.png",
+    "box-03.png",
+    "r41-Ti-6Al-4V.png",
+    "panel-r41PEEK.png",
+    "box-04.png",
+    "r41-PEEK.png",
+    "panel-r41A356T6.png",
+    "box-05.png",
+    "r41-A356-T6.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 65.9
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 30 % 玻纤尼龙 66（调湿）：强度为典型值（不是保证值，安全系数宜多留余量）\n塑料按室温、短时拉伸数据：长期载荷下的蠕变、吸湿（尼龙）与温度对模量和强度的影响没有计入（F6）；泊松比为 DuPont 设计手册按模量分档的经验值，不是本牌号实测",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 HT250 灰铸铁：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 TC4 钛合金（Ti-6Al-4V，退火）：强度为典型值（不是保证值，安全系数宜多留余量）",
+   "warn": false,
+   "png": "box-03.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 聚醚醚酮 PEEK：强度为典型值（不是保证值，安全系数宜多留余量）\n塑料按室温、短时拉伸数据：长期载荷下的蠕变、吸湿（尼龙）与温度对模量和强度的影响没有计入（F6）；泊松比为 DuPont 设计手册按模量分档的经验值，不是本牌号实测",
+   "warn": false,
+   "png": "box-04.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 A356-T6 铸造铝合金：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-05.png"
+  }
+ ]
+}
