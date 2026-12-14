@@ -1,0 +1,168 @@
+{
+ "machine": {
+  "platform": "Windows-10-10.0.20348-SP0",
+  "cpus": 4,
+  "python": "3.11.9",
+  "ccx": "D:\\a\\_temp\\wqcad\\env\\Library\\bin\\ccx.exe",
+  "ccx_version": "2.22",
+  "available_mb": 13030.69921875
+ },
+ "part": "LS-101.step",
+ "force_n": 1000.0,
+ "estimate": [
+  {
+   "target_nodes": 80000,
+   "size_mm": 1.6185,
+   "seconds_total": 165.3,
+   "error": null,
+   "messages": [
+    "线弹性、小变形；不计接触；不计残余应力与表面硬化",
+    "约束面、加载面附近的应力来自理想化的边界条件，评估最大应力时已避开",
+    "尖角处的应力随网格加密而增大（理论奇异点），不宜直接作为设计依据"
+   ],
+   "nodes": 86055,
+   "probe": {
+    "nodes": 20546,
+    "scale": 1.817,
+    "runs": {
+     "SPOOLES": {
+      "seconds": 3.75,
+      "peak_mb": 250.9,
+      "ok": true
+     },
+     "ITERATIVE CHOLESKY": {
+      "seconds": 16.578,
+      "peak_mb": 67.4,
+      "ok": true
+     }
+    }
+   },
+   "estimates": {
+    "SPOOLES": {
+     "seconds": 34.4,
+     "mb": 1710
+    },
+    "ITERATIVE CHOLESKY": {
+     "seconds": 106.7,
+     "mb": 282
+    }
+   },
+   "solver": "SPOOLES",
+   "estimate_seconds": 34.4,
+   "estimate_mb": 1710,
+   "runs": [
+    {
+     "after_plan": false,
+     "kind": "FREQUENCY",
+     "seconds": 2.51,
+     "peak_mb": 72.4
+    },
+    {
+     "after_plan": false,
+     "kind": "STATIC, SOLVER=SPOOLES",
+     "seconds": 3.75,
+     "peak_mb": 250.9
+    },
+    {
+     "after_plan": false,
+     "kind": "STATIC, SOLVER=ITERATIVE CHOLESKY",
+     "seconds": 16.58,
+     "peak_mb": 67.4
+    },
+    {
+     "after_plan": true,
+     "kind": "STATIC, SOLVER=SPOOLES",
+     "seconds": 34.23,
+     "peak_mb": 1616.7
+    },
+    {
+     "after_plan": true,
+     "kind": "BUCKLE",
+     "seconds": 75.55,
+     "peak_mb": 1708.1
+    }
+   ],
+   "actual_seconds": 34.23,
+   "actual_mb": 1616.7,
+   "err_seconds": 0.005,
+   "err_mb": 0.058
+  },
+  {
+   "target_nodes": 200000,
+   "size_mm": 1.2235,
+   "seconds_total": 532.0,
+   "error": null,
+   "messages": [
+    "线弹性、小变形；不计接触；不计残余应力与表面硬化",
+    "约束面、加载面附近的应力来自理想化的边界条件，评估最大应力时已避开",
+    "尖角处的应力随网格加密而增大（理论奇异点），不宜直接作为设计依据"
+   ],
+   "nodes": 182751,
+   "probe": {
+    "nodes": 37900,
+    "scale": 1.817,
+    "runs": {
+     "SPOOLES": {
+      "seconds": 8.969,
+      "peak_mb": 547.2,
+      "ok": true
+     },
+     "ITERATIVE CHOLESKY": {
+      "seconds": 47.0,
+      "peak_mb": 126.4,
+      "ok": true
+     }
+    }
+   },
+   "estimates": {
+    "SPOOLES": {
+     "seconds": 139.8,
+     "mb": 4505
+    },
+    "ITERATIVE CHOLESKY": {
+     "seconds": 363.3,
+     "mb": 609
+    }
+   },
+   "solver": "SPOOLES",
+   "estimate_seconds": 139.8,
+   "estimate_mb": 4505,
+   "runs": [
+    {
+     "after_plan": false,
+     "kind": "FREQUENCY",
+     "seconds": 2.5,
+     "peak_mb": 72.5
+    },
+    {
+     "after_plan": false,
+     "kind": "STATIC, SOLVER=SPOOLES",
+     "seconds": 8.97,
+     "peak_mb": 547.2
+    },
+    {
+     "after_plan": false,
+     "kind": "STATIC, SOLVER=ITERATIVE CHOLESKY",
+     "seconds": 47.0,
+     "peak_mb": 126.4
+    },
+    {
+     "after_plan": true,
+     "kind": "STATIC, SOLVER=SPOOLES",
+     "seconds": 137.87,
+     "peak_mb": 4445.2
+    },
+    {
+     "after_plan": true,
+     "kind": "BUCKLE",
+     "seconds": 293.19,
+     "peak_mb": 4664.4
+    }
+   ],
+   "actual_seconds": 137.87,
+   "actual_mb": 4445.2,
+   "err_seconds": 0.014,
+   "err_mb": 0.013
+  }
+ ]
+}

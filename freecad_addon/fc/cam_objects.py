@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import functools
 import itertools
 import json
 import math
@@ -31,10 +33,12 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-              "flat": "平坦区精加工"}
+              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "engrave": "刻字 / 刻线",
+              "probe": "测头测量"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
-FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat")   # 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）
-MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat")             # 铣：可留侧壁 / 底面余量
+FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")   # 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
+MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
+                    "spiral", "radial")             # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -43,8 +47,65 @@ LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线"}           # 五轴联动（ADR-0106 C3d）
 
 
+PROBE_FEED = 3000.0          # 测头保护定位进给缺省（雷尼绍 Inspection Plus 手册示例 G65P9810Z10.F3000，ADR-0245）
+PROBE_SAFE_ABOVE = 10.0      # 测头工序的安全高度：毛坯顶面以上 10 mm（两倍雷尼绍让刀距离 R，ADR-0245）
+
+
 class CamObjError(ValueError):
     pass
+
+
+def cam_fc_exact_top(shape) -> float:
+    """零件最高点（精确包围盒；B 样条面的 BoundBox 偏大，ADR-0248）"""
+    from freecad_addon.fc import cam_fc
+
+    return float(cam_fc.exact_bbox(shape).ZMax)
+
+
+# ---------------------------------------------------------------- 撤销 / 重做（ADR-0234，对标清单 H6）
+_TX_DEPTH: dict[str, int] = {}
+
+
+@contextlib.contextmanager
+def undoable(doc, name: str):
+    """把一次改动包成 FreeCAD 文档的一个撤销步骤（编辑菜单“撤销 / 重做 <name>”）。
+    嵌套只认最外层；外面已经有打开的事务（FreeCAD 自己的命令、宏）就并进去，不另开；出错撤回这一步的全部改动再抛出"""
+    if doc is None:
+        yield
+        return
+    key = doc.Name
+    depth = _TX_DEPTH.get(key, 0)
+    own = depth == 0 and not getattr(doc, "HasPendingTransaction", False)
+    from freecad_addon.fc import tempdoc
+
+    if own:
+        doc.openTransaction(T(name))
+    _TX_DEPTH[key] = depth + 1
+    tempdoc.hold()                                    # 这一步里开的临时文档等这一步结束再关（带界面时关文档会提前提交事务）
+    try:
+        yield
+    except BaseException:
+        _TX_DEPTH[key] = depth
+        if own:
+            doc.abortTransaction()
+        tempdoc.release()
+        raise
+    _TX_DEPTH[key] = depth
+    if own:
+        doc.commitTransaction()
+    tempdoc.release()
+
+
+def _undo_step(name: str):
+    """装饰器：第一个参数是文档（new_job）或文档里的对象，整个函数是一个撤销步骤"""
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrap(first, *a, **kw):
+            doc = first if hasattr(first, "openTransaction") else getattr(first, "Document", None)
+            with undoable(doc, name):
+                return fn(first, *a, **kw)
+        return wrap
+    return deco
 
 
 def _add(obj, typ, name, doc, value=None, hidden=False, readonly=False):
@@ -84,8 +145,16 @@ class JobProxy:
         _add(obj, "App::PropertyString", "PartData", "零件数据（JSON）", hidden=True)
         _add(obj, "App::PropertyString", "Fixture", "夹具：车 = 卡爪夹持长度, 外径；铣 = 平口钳夹持高度", "")
         _add(obj, "App::PropertyFloat", "WorkOffsetZ", "铣：工件顶面离工作台 mm", 40.0)
+        _add(obj, "App::PropertyInteger", "Stations", "铣：工位数（工作台上一排虎钳夹同样的零件，每个工位一个工件坐标；1 = 单件，ADR-0206）", 1)
+        _add(obj, "App::PropertyInteger", "StationStart", "铣：第一个工位用第几个工件坐标（1 = G54 … 6 = G59）", 1)
+        _add(obj, "App::PropertyEnumeration", "StationOrder", "铣：多工位排序——tool 按刀具（一把刀干完所有工位再换刀）/ station 按工位")
+        if not obj.getEnumerationsOfProperty("StationOrder"):
+            obj.StationOrder = ["tool", "station"]
+        _add(obj, "App::PropertyString", "StationPitch", "铣：相邻工位的零点间距“X, Y”mm（整机仿真按它放各工位的夹具和毛坯）", "")
+        _add(obj, "App::PropertyFloat", "StockAllow", "车：铸锻件毛坯的均匀余量 mm（0 = 棒料；大于 0 时毛坯按零件外形放大这么多，粗车改仿形车，ADR-0239）", 0.0)
         _add(obj, "App::PropertyFloat", "StockTop", "铣：面铣余量——毛坯顶面高出零件顶面 mm（0 = 毛坯顶面就是零件顶面，不面铣）", 0.0)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
+        _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
         _add(obj, "App::PropertyString", "Result", "计算结果摘要（JSON）", hidden=True)
         _add(obj, "App::PropertyString", "AckUnknowns", "已逐条确认的未知项（JSON：编号 U… 列表，写进正式程序头）", hidden=True)
         _add(obj, "App::PropertyString", "Programs", "正式程序（JSON：文件名 → 文本）", hidden=True)
@@ -149,6 +218,7 @@ class OpProxy:
             obj.Status = STATUS
         _add(obj, "App::PropertyString", "Reason", "起草理由")
         _add(obj, "App::PropertyString", "Check", "参数核对结论")
+        _add(obj, "App::PropertyString", "Edits", "刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0236）", "[]", readonly=True)
         _add(obj, "App::PropertyString", "ParamSrc", "起草时每个数与出处（JSON：vc / feed / ap / stepover → [值, rule|teach|ai|learned|human]；ADR-0163 第 2 节）",
              "", hidden=True)
         _add(obj, "App::PropertyString", "Cert", "学习型推荐的认证与在本作业的适用结论（JSON；ADR-0163 第 1 节）", "", hidden=True)
@@ -159,7 +229,11 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "AllowAxial", "粗车留的轴向余量 mm（0 = 缺省 0.1）")
         _add(obj, "App::PropertyFloat", "Clearance", "安全距离 mm：快移到离工件这么远再切（0 = 缺省 2）")
         _add(obj, "App::PropertyFloat", "Retract", "退刀量 mm：每层切完斜着退开（0 = 缺省 0.5）")
+        _add(obj, "App::PropertyBool", "WearComp", "磨损模式刀补——外轮廓：圆弧切入前、切出后各加一段直线，G41 / G42 开、G40 关，D 号只放磨损（ADR-0225）；"
+             "精车外圆、镗孔：G42 / G41 开、G40 关，刀补号的刀尖 R 只放磨损（ADR-0227）")
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
+        _add(obj, "App::PropertyString", "Engrave", "刻字 / 刻线：刻什么（JSON：text、font、size、x、y、angle、z、depth、mode = trace | vcarve；"
+             "点选的边放 Geometry，ADR-0241）", "{}", hidden=True)
         _add(obj, "App::PropertyString", "Moves", "刀路（JSON，中间格式）", hidden=True)
         _add(obj, "App::PropertyString", "Spindle", "主轴（JSON：rpm 或 css）", hidden=True)
         _add(obj, "App::PropertyString", "Frame", "倾斜面工序的工作平面（JSON，刀路是平面坐标；重算刀路时按装夹的倾斜面定，平面 Z0 在零件沿法向的最高处）",
@@ -167,14 +241,24 @@ class OpProxy:
         # 五轴联动（ADR-0106 C3d）：只对 swarf5 / surface5 / curve5 有用
         _add(obj, "App::PropertyFloat", "Lead", "五轴：前倾角（度，刀轴往走刀方向或固定方向倒）——先前倾、再侧倾（ADR-0188）")
         _add(obj, "App::PropertyFloat", "Tilt", "五轴：侧倾角（度，往走刀方向左侧倒）——在前倾之后倒（先前倾、再侧倾）")
-        _add(obj, "App::PropertyString", "AxisMode", "五轴曲面：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line = 刀轴指向点 / 背离点 / 指向线，ADR-0188）")
-        _add(obj, "App::PropertyString", "AxisRef", "五轴曲面：刀轴策略的点 [x, y, z] 或线 [[x, y, z], [dx, dy, dz]]（JSON，工件坐标）")
+        _add(obj, "App::PropertyString", "AxisMode", "五轴曲面 / 沿曲线：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line / away_line = "
+             "刀轴指向点 / 背离点 / 指向线 / 背离线，fixed = 固定方向，interp = 关键刀位插值；ADR-0188、ADR-0244）")
+        _add(obj, "App::PropertyString", "AxisRef", "五轴：刀轴策略的参考（JSON，工件坐标）：点 [x, y, z]；线 [[x, y, z], [dx, dy, dz]]；方向 [dx, dy, dz]；"
+             "插值 [[[x, y, z], [ax, ay, az]], …]")
+        _add(obj, "App::PropertyFloat", "TiltMin", "五轴：刀轴与 +Z 夹角下限（度，0 = 不限，ADR-0244）")
+        _add(obj, "App::PropertyFloat", "TiltMax", "五轴：刀轴与 +Z 夹角上限（度，0 = 不限；与法向夹角冲突时以它为准）")
+        _add(obj, "App::PropertyFloat", "NormalMax", "五轴：刀轴与曲面法向最大夹角（度，0 = 不限）")
         _add(obj, "App::PropertyString", "LeadDir", "五轴：固定前倾方向（空 = 跟走刀方向；x / y = 往工件 +X / +Y 倒，之字形用）")
         _add(obj, "App::PropertyFloat", "Below", "五轴侧刃铣：刀尖比直纹面底边再往下伸（mm）")
         _add(obj, "App::PropertyFloat", "Depth5", "五轴沿曲线：往面里进给的深度（mm）")
         _add(obj, "App::PropertyFloat", "PoleMin", "五轴：刀轴离回转轴至少几度（让开奇异点；0 = 不让）")
         _add(obj, "App::PropertyBool", "AvoidCollision", "五轴：刀杆、刀柄碰零件时自动加大倾角")
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
+        # 测头测量（ADR-0245）：只对 probe 有用
+        _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
+        _add(obj, "App::PropertyFloat", "ProbeTol", "测头：只测量时的尺寸公差（mm，雷尼绍 H）")
+        _add(obj, "App::PropertyFloat", "ProbeFeed", "测头：保护定位进给（mm/min）", PROBE_FEED)
+        _add(obj, "App::PropertyString", "ProbeData", "测头：测量项（JSON，程序坐标；重算时按点选的面定）", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -279,6 +363,7 @@ def _attach_vp(obj, vp_cls):
         vp_cls(obj.ViewObject)
 
 
+@_undo_step("新建加工作业")
 def new_job(doc, model, kind: str, *, machine: str | None = None, post: str = "fanuc", kienzle: str = "C45E",
             tool_library: str = "", threads: str = ""):
     """选中的零件 → 作业（车：读回转体轮廓；铣：零件包围盒当毛坯）+ 装夹"""
@@ -336,6 +421,7 @@ def machine_mode(job) -> dict:
     return {"twin": twin, "channels": twin and bool(MM.channels(raw))}
 
 
+@_undo_step("同步机床")
 def sync_machine(job) -> dict:
     """机床、切断变了以后同步装夹（ADR-0106 C4d）：装夹名（只改还是缺省名的）、通道号；干法变了时左端车削工序的缺省刀号（双主轴 +10，换回去还原）"""
     m = machine_mode(job)
@@ -435,6 +521,7 @@ def _threads(text: str) -> list:
     return parse_threads(text)
 
 
+@_undo_step("新建工序")
 def new_op(setup, kind: str, *, index: int = -1, tool_id: str = "", tool_n: int = 1, vc=0.0, feed=0.0, ap=0.0, stepover=0.0,
            reason: str = "", status: str = "草稿", src: dict | None = None, cert: dict | None = None):
     """src：起草结果里这道工序每个数的出处（vc / f / fz / ap / stepover → 出处）；没给就不记（工艺卡上这道工序不印出处）"""
@@ -468,6 +555,8 @@ def turn_setup(job) -> dict:
          "cycles": bool(getattr(job, "Cycles", False))}
     if job.Kienzle:
         s["kienzle"] = job.Kienzle
+    if float(getattr(job, "StockAllow", 0.0) or 0.0) > 0:      # 铸锻件毛坯：零件外形均匀放大，粗车改仿形（ADR-0239）
+        s["stock_allow_mm"] = float(job.StockAllow)
     if d.get("grooves"):
         s["grooves"] = [dict(g) for g in d["grooves"]]
     if d.get("profile"):
@@ -528,6 +617,8 @@ def _turn_cut(job, op) -> dict:
         v = float(getattr(op, prop, 0.0) or 0.0)
         if v > 0:
             c[key] = v
+    if k in ("finish", "bore") and getattr(op, "WearComp", False):    # 刀尖圆弧磨损模式补偿（ADR-0227）
+        c["comp"] = "wear"
     return c
 
 
@@ -602,12 +693,22 @@ def _mill_spec(job, op):
             spec["feed_mm_min"] = round(op.Feed * (tool.get("flutes") or 4) * rpm, 1)
             spec["step_down_mm"] = op.Ap or 2.0
         return spec
+    if op.OpKind == "engrave":                     # 刻字 / 刻线（ADR-0241）：点选的边 + 文字
+        z = tool.get("flutes") or 2
+        eng = _js(op, "Engrave", {}) if hasattr(op, "Engrave") else {}
+        return {"type": "engrave", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * z * rpm, 1),
+                "plunge_mm_min": round(op.Feed * z * rpm / 3, 1), "step_down_mm": op.Ap or float(eng.get("depth") or 0.2),
+                "edges": faces, "engrave": eng, "title": op.Label}
     if op.OpKind == "chamfer":
         hd = _js(op, "HoleData", {})
         z = tool.get("flutes") or 2
         return {"type": "chamfer", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * z * rpm, 1),
                 "plunge_mm_min": round(op.Feed * z * rpm / 3, 1), "faces": faces or hd.get("faces") or [], "width": float(hd.get("width", 0.0))}
     if op.OpKind == "drill":
+        hd = _js(op, "HoleData", {}) if hasattr(op, "HoleData") else {}
+        if hd.get("holes"):                       # 问渠按孔表钻（FreeCAD 判为不能钻的孔，ADR-0209）
+            return {"type": "drill", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * rpm, 1),
+                    "d": float(hd["d"]), "holes": [tuple(h) for h in hd["holes"]], "title": op.Label}
         return {"type": "drill", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * rpm, 1),
                 "faces": faces, **_mill_heights(op)}
     z = tool.get("flutes") or 4
@@ -616,6 +717,8 @@ def _mill_spec(job, op):
             "plunge_mm_min": round(feed / 3, 1), "step_down_mm": op.Ap or 5.0, "faces": faces}
     if op.OpKind in ("pocket", "adaptive", "rest", "rough3d", "rest3d") and op.StepOver > 0:
         spec["step_over_pct"] = 100 * op.StepOver
+    if op.OpKind == "profile" and getattr(op, "WearComp", False):   # 磨损模式刀补（ADR-0225）
+        spec["comp"] = "wear"
     if op.OpKind in ("surface", "waterline"):      # 曲面：行距 / 等高步距按目标残留高度（工序的 StepOver 存行距占刀径的比例）
         from freecad_addon.fc import cam_doc
 
@@ -748,7 +851,7 @@ def plane_stock_top(job, fr) -> float:
     R = np.asarray(sb["rotation"], float)                  # 平面坐标 = corner + R·(长方体局部坐标)，R = 倾斜面旋转的转置
     c = np.asarray(sb["corner"], float)
     zs = [float((c + R @ (np.asarray(e, float) * sb["extent"]))[2]) for e in product((0, 1), repeat=3)]
-    return max(0.0, max(zs) - plane_shape(job, fr).BoundBox.ZMax)
+    return max(0.0, max(zs) - cam_fc_exact_top(plane_shape(job, fr)))
 
 
 def face_frame(job, sub: str) -> dict:
@@ -767,34 +870,305 @@ def face_frame(job, sub: str) -> dict:
     return {"origin": fr["origin"], "x": [float(v) for v in R[:, 0]], "z": [float(v) for v in R[:, 2]]}
 
 
-def new_tilt_setup(job, sub: str):
-    """铣削作业加一个倾斜面装夹（3+2，ADR-0106 C2a）：点的面定工作平面；面朝上（法向 +Z）的不用倾斜"""
-    if job.Kind == "turn":
-        raise CamObjError("车削作业没有倾斜面")
-    fr = face_frame(job, sub)
-    if abs(fr["z"][2] - 1.0) < 1e-9:
-        raise CamObjError(f"{sub} 朝上，不用倾斜：直接在装夹 1 里加工序")
+def _machine_model(job):
+    from analysis.cam import machines
+
+    return machines.model(job.Machine)
+
+
+def _hole_of(job, sub: str) -> dict | None:
+    """点的面是某个孔的圆柱 / 圆锥面（主孔、沉孔、孔口锥都算）→ 这个孔（cam_doc.all_holes 的一项）；不是孔的面为 None"""
+    from freecad_addon.fc import cam_doc
+
+    shape = job.Model.Shape
+    f = shape.getElement(sub)
+    if type(f.Surface).__name__ not in ("Cylinder", "Cone"):
+        return None
+    ax = f.Surface.Axis
+    c = f.Surface.Center if type(f.Surface).__name__ == "Cylinder" else f.Surface.Apex
+    for h in cam_doc.all_holes(shape):
+        a = np.asarray(h["axis"], float)
+        if abs(abs(float(a @ [ax.x, ax.y, ax.z])) / ax.Length - 1) > 1e-6:
+            continue
+        m = np.asarray(next(iter(h["mouth"].values()), [0, 0, 0]), float) if h["mouth"] else None
+        if m is None:
+            continue
+        v = np.asarray([c.x, c.y, c.z], float) - m
+        if np.linalg.norm(v - a * float(v @ a)) < 1e-3:
+            return h
+    return None
+
+
+def hole_frame(job, h: dict, z=None) -> dict:
+    """孔 → 倾斜面（工件坐标）：Z = 进刀方向（指向孔外；不给时按 tilt.hole_groups 的规则从开口里挑），原点在孔口中心"""
+    from analysis.cam import tilt
+
+    if not h["open"]:
+        raise CamObjError(f"孔 Ø{h['d']:g} 两端都不开口，钻不了")
+    if z is None:
+        mm = _machine_model(job)
+        z = tilt.hole_groups([h], reachable=lambda k: tilt.reach(mm, k) is not None)[0]["z"]
+    k = tilt.key_text(z)
+    z = next((d for d in h["open"] if tilt._key(d) == tilt._key(z)), z)    # 用孔的精确开口方向（归组的键只到 4 位小数）
+    o = h["mouth"][k]
+    z_top = _js(job, "PartData", {}).get("z_top", 0.0)
+    fr = {"origin": [o[0], o[1], o[2] - z_top], "z": [float(v) for v in z]}
+    R = tilt.matrix(fr)
+    return {"origin": fr["origin"], "x": [float(v) for v in R[:, 0]], "z": [float(v) for v in R[:, 2]]}
+
+
+def _add_tilt_setup(job, fr: dict, fmt: str, what: str):
+    """fmt：标签格式（"倾斜面 {}（{}）" 或 "孔方向 {}（{}）"，翻译后填装夹号、点的面 / 方向）"""
     doc = job.Document
     s = doc.addObject("App::DocumentObjectGroupPython", "WqCamSetup")
     SetupProxy(s)
     _attach_vp(s, SetupVP)
     n = len(setups(job)) + 1
     s.Side = str(n)
-    s.Label = T("倾斜面 {}（{}）").format(n, sub)
+    s.Label = T(fmt).format(n, what)
     s.Frame = json.dumps(fr)
     job.addObject(s)
     doc.recompute()
     return s
 
 
+@_undo_step("新建倾斜面装夹")
+def new_tilt_setup(job, sub: str):
+    """铣削作业加一个倾斜面装夹（3+2，ADR-0106 C2a）：点的面定工作平面；面朝上（法向 +Z）的不用倾斜。
+    点的是孔的圆柱 / 圆锥面（ADR-0209）：工作平面的 Z 取这个孔的进刀方向，原点在孔口"""
+    if job.Kind == "turn":
+        raise CamObjError("车削作业没有倾斜面")
+    h = _hole_of(job, sub)
+    fr = hole_frame(job, h) if h is not None else face_frame(job, sub)
+    if abs(fr["z"][2] - 1.0) < 1e-9:
+        raise CamObjError(f"{sub} 朝上，不用倾斜：直接在装夹 1 里加工序")
+    return _add_tilt_setup(job, fr, "孔方向 {}（{}）" if h is not None else "倾斜面 {}（{}）", sub)
+
+
+HOLE_SETUP_KINDS = ("drill", "cbore", "csink")   # 按孔方向建的装夹里自动加的孔工序；攻丝、铣螺纹照旧要人确认螺纹后自己加（螺纹孔是推测的）
+
+
+@_undo_step("按孔方向建装夹")
+def hole_setups(job) -> dict:
+    """按孔方向自动建倾斜面装夹（ADR-0209，对标清单 C2，同 Fusion 孔识别勾“Multi-Axis Machining”：所有平面上的孔）：
+    零件上不从顶面（+Z）进刀的孔按进刀方向归组（tilt.hole_groups），机床回转轴够得着的方向各建一个倾斜面装夹
+    （已有同方向的装夹就加在那里），装夹里加钻孔、铣沉孔、锪孔口工序，只做归到这个方向的孔（通孔只钻一次）。
+    → {"setups": [装夹], "ops": [工序], "notes": [够不着、两端不开口、孔口在斜面上、没刀等], "card": 工艺卡的工序行}"""
+    from analysis.cam import tilt
+    from freecad_addon.core import cam_study as S
+    from freecad_addon.fc import cam_doc
+
+    if job.Kind != "mill":
+        raise CamObjError("按孔方向建装夹只用于铣削作业")
+    mm = _machine_model(job)
+    shape = job.Model.Shape
+    up = (0.0, 0.0, 1.0)
+    holes = [h for h in cam_doc.all_holes(shape) if not any(tilt._key(o) == up for o in h["open"])]
+    notes = [f"未知：孔 Ø{h['d']:g}（轴线 {_vec_text(h['axis'])}）两端都不开口，没编程" for h in holes if not h["open"]]
+    holes = [h for h in holes if h["open"]]
+    rotary = any(a["type"] == "rotary" for a in mm["axes"])
+    groups = tilt.hole_groups(holes, reachable=lambda k: tilt.reach(mm, k) is not None)
+    made_s, made_o, card = [], [], []
+    z_top = _js(job, "PartData", {}).get("z_top", 0.0)
+    for g in groups:
+        z = g["z"]
+        k = tilt.key_text(z)
+        what = "、".join(f"Ø{d:g}×{sum(1 for h in g['holes'] if h['d'] == d)}" for d in sorted({h["d"] for h in g["holes"]}))
+        if tilt.reach(mm, z) is None:
+            why = "这台机床没有回转轴" if not rotary else "回转轴行程够不着"
+            notes.append(f"未知：进刀方向 {_vec_text(z)} 的孔 {what}：{why}，要另一次装夹（翻面 / 侧放），没编程")
+            continue
+        for h in g["holes"]:
+            if h["mouth_tilt_deg"].get(k, 0.0) > 0:
+                notes.append(f"未知：孔 Ø{h['d']:g}（孔口 {_vec_text(h['mouth'][k])}）孔口在斜面上（斜 {h['mouth_tilt_deg'][k]:g}°），"
+                             "钻头起钻会偏：先点钻或铣出孔口平台，要人定")
+        s = next((x for x in setups(job) if getattr(x, "Frame", "") and tilt._key(_js(x, "Frame", {})["z"]) == tilt._key(z)), None)
+        if s is None:
+            fr = hole_frame(job, g["holes"][0], z)
+            s = _add_tilt_setup(job, fr, "孔方向 {}（{}）", _vec_text(z))
+            made_s.append(s)
+        fr = _js(s, "Frame", {})
+        try:
+            plan = cam_doc.mill_plan(plane_shape(job, fr), _lib(job), S.iso_group(job.Kienzle), max_rpm=_max_rpm(job),
+                                     stock_top=plane_stock_top(job, fr), face=False, pocket=False, profile=False, chamfer=False,
+                                     drill=True, holes=True, other_holes_note=False, own_drill=True)
+        except cam_doc.CamDocError as exc:          # 这个方向一道工序也出不了（例如没有合适的钻头）：写进说明，别的方向照做
+            notes.append(f"进刀方向 {_vec_text(z)}（{s.Label}）：{exc}")
+            continue
+        mine_faces = {f for h in g["holes"] for f in h["faces"]}
+        mine_xy = [tilt.to_plane(fr, np.asarray(h["mouth"][k], float) - [0, 0, z_top])[:2] for h in g["holes"]]
+        notes += [n for n in plan["notes"] if not n.startswith("未知：孔")]
+        for spec, row in zip(plan["ops"], plan["card"], strict=True):
+            if spec["type"] not in (*HOLE_SETUP_KINDS, "helix"):
+                continue
+            if spec["type"] == "drill" and not spec.get("holes"):
+                faces = sorted(set(spec.get("faces") or _faces_of_d(job, g["holes"], row)) & mine_faces)
+                if not faces:
+                    continue
+                spec = {**spec, "faces": faces}
+            else:
+                keep = [hh for hh in spec["holes"] if any(math.hypot(hh[0] - p[0], hh[1] - p[1]) < 1e-2 for p in mine_xy)]
+                if not keep:
+                    continue
+                spec = {**spec, "holes": keep}
+            if any(o.OpKind == spec["type"] and o.ToolId == row["tool"] and _op_targets(o) == _spec_targets(spec) for o in ops(s)):
+                continue                              # 再按一次：装夹里已有同样的工序，不重复加
+            same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == row["tool"]]
+            taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+            spec = {**spec, "number": same[0] if same else max(taken, default=0) + 1}
+            title = f"{row['title']}（{s.Label}）"            # 带装夹名：各方向同直径的钻孔不重名（FreeCAD 会改重名标签末尾的数字）
+            if spec.get("holes") and spec["type"] == "drill":
+                title = f"{row['title']}（孔口在斜面上，{s.Label}）"
+            row = {**row, "title": title}
+            op = _mill_op_from_plan(s, spec, row)
+            op.Check = "待确认"
+            made_o.append(op)
+            card.append({**row, "id": f"h{len(card) + 1}"})
+    job.Document.recompute()
+    return {"setups": made_s, "ops": made_o, "notes": list(dict.fromkeys(notes)), "card": card}
+
+
+def _op_targets(op):
+    """工序加工哪些孔：按面点选的面名，或孔表（程序坐标，取 3 位小数）"""
+    faces = sorted(sub for (_o, subs) in op.Geometry for sub in subs) if op.Geometry else []
+    hd = _js(op, "HoleData", {}) if hasattr(op, "HoleData") else {}
+    return faces, sorted(tuple(round(float(v), 3) for v in h) for h in hd.get("holes", []))
+
+
+def _spec_targets(spec):
+    return sorted(spec.get("faces") or []), sorted(tuple(round(float(v), 3) for v in h) for h in spec.get("holes", []))
+
+
+def _faces_of_d(job, holes, row) -> list[str]:
+    """起草没按面点选（同直径能钻的面都是本方向的孔）：按刀径取这一组里直径相同的孔的面"""
+    from analysis.cam import tools as TL
+
+    d = float(TL.get(_lib(job), row["tool"]).get("diameter_mm", -1))
+    return [f for h in holes if abs(h["d"] - d) < 1e-3 for f in h["faces"]]
+
+
+def _max_rpm(job) -> float:
+    from analysis.cam import machines
+
+    return float(machines.get(job.Machine)["max_rpm"])
+
+
+def _vec_text(v) -> str:
+    return "(" + ", ".join(f"{0.0 if abs(float(x)) < 5e-5 else float(x):.4g}" for x in v) + ")"
+
+
+def regenerate_probe(op) -> None:
+    """测头测量（ADR-0245）：点选的面 → 测量项（ProbeData）；刀路只画测针走过的路（显示用，程序按测量项写测量循环）"""
+    from analysis.cam import probe as PR
+    from analysis.cam import tools as TL
+    from freecad_addon.fc import cam_fc
+
+    job = job_of(op)
+    if job.Kind != "mill":
+        raise CamObjError("测头测量只在铣削作业里做（车床测头还没做，ADR-0245 第 7 条）")
+    if setup_of(op) is not None and getattr(setup_of(op), "Frame", ""):
+        raise CamObjError("倾斜面装夹上的测头测量还没做（ADR-0245 第 7 条）")
+    tool = TL.get(_lib(job), op.ToolId)
+    if tool.get("kind") != "probe":
+        raise CamObjError("测头测量的刀要是测头（刀具库 kind = probe）")
+    faces = [sub for (_o, subs) in op.Geometry for sub in subs] if op.Geometry else []
+    try:
+        items = cam_fc.probe_items(job.Model.Shape, faces, float(tool["diameter_mm"]))
+    except cam_fc.CamFcError as exc:
+        raise CamObjError(str(exc)) from exc
+    act = (getattr(op, "ProbeAction", "") or "set_wcs").strip()
+    for it in items:
+        it["action"] = act
+        it["feed"] = float(getattr(op, "ProbeFeed", 0.0) or PROBE_FEED)
+        if act == "inspect":
+            it["tol"] = float(getattr(op, "ProbeTol", 0.0) or 0.0)
+        try:
+            PR.validate(it, float(tool["diameter_mm"]) / 2)
+        except PR.ProbeError as exc:
+            raise CamObjError(str(exc)) from exc
+    safe = float(getattr(job, "StockTop", 0.0)) + PROBE_SAFE_ABOVE
+    op.ProbeData = json.dumps({"items": items, "safe": safe}, ensure_ascii=False)
+    r = float(tool["diameter_mm"]) / 2
+    mv, pos = [], None
+    for it in items:                                  # 显示用的测针路径：与 sim.parse 展开的一样
+        sx, sy, sz = PR.start(it, r)
+        mv += [{"t": "rapid", "x": sx, "y": sy, "z": safe}, {"t": "feed", "x": sx, "y": sy, "z": sz, "f": it["feed"]}]
+        pos = (sx, sy, sz)
+        line = PR.iso_cycle({**it, "wcs": 54}, lambda v: f"{v:.4f}")
+        w = {k: float(v) for k, v in re.findall(r"([A-Z])([-+]?\d+(?:\.\d*)?)", line.split(" ", 2)[2])}
+        for tgt, _touch in PR.expand(int(line.split()[1][1:]), w, pos, r):
+            mv.append({"t": "feed", "x": tgt[0], "y": tgt[1], "z": tgt[2], "f": it["feed"]})
+        mv.append({"t": "rapid", "x": sx, "y": sy, "z": safe})
+    op.Moves = json.dumps(mv)
+    op.Spindle = json.dumps({"rpm": 0})
+
+
+@_undo_step("重算刀路")
 def regenerate(op) -> None:
+    if op.OpKind == "probe":
+        regenerate_probe(op)
+        op.recompute()
+        return
     if op.OpKind in LIVE_KINDS:
         regenerate_live(op)
     elif op.OpKind in FIVE_KINDS:
         regenerate_five(op)
     else:
         (regenerate_turn if job_of(op).Kind == "turn" else regenerate_mill)(op)
+    eds = _js(op, "Edits", [])
+    if eds:                                           # 刀路编辑（ADR-0236）：重算后按顺序重新套用；段号对不上就报错（整步撤回），不猜
+        op.Moves = json.dumps(_apply_edits(json.loads(op.Moves or "[]"), eds))
     op.recompute()
+
+
+def _apply_edits(moves, eds):
+    from analysis.cam import pathedit as PE
+
+    try:
+        return PE.apply(moves, eds)
+    except PE.PathEditError as exc:
+        raise CamObjError(str(exc)) from exc
+
+
+@_undo_step("编辑刀路")
+def edit_path(op, edit: dict) -> None:
+    """给工序加一条刀路编辑（ADR-0236）：先在当前刀路上试，成了才记进 Edits；工序回到草稿"""
+    if op.OpKind in FIVE_KINDS or op.OpKind in LIVE_KINDS or op.OpKind == "probe":
+        raise CamObjError("五轴、动力刀、测头工序的刀路编辑还没做")
+    mv = _apply_edits(json.loads(op.Moves or "[]"), [edit])
+    if not hasattr(op, "Edits"):
+        op.Proxy.setup(op)
+    op.Edits = json.dumps(_js(op, "Edits", []) + [edit], ensure_ascii=False)
+    op.Moves = json.dumps(mv)
+    op.Status = "草稿"
+    op.recompute()
+
+
+@_undo_step("清除刀路编辑")
+def clear_edits(op) -> None:
+    if not _js(op, "Edits", []):
+        return
+    op.Edits = "[]"
+    regenerate(op)
+    op.Status = "草稿"
+
+
+def path_blocks(op) -> int:
+    from analysis.cam import pathedit as PE
+
+    return PE.count(json.loads(op.Moves or "[]"))
+
+
+@_undo_step("拆分工序")
+def split_op(op, at: int):
+    """在第 at 段前把工序拆成两道：原工序留 1 … at−1 段，后面的放进紧跟着的副本（ADR-0236）"""
+    n = path_blocks(op)
+    if not 2 <= at <= n:
+        raise CamObjError(f"拆分：要在第 2 … {n} 段之间选（现在 {at}）")
+    c = copy_op(op)
+    edit_path(c, {"op": "keep", "from": at, "to": n})
+    edit_path(op, {"op": "keep", "from": 1, "to": at - 1})
+    return c
 
 
 # ---------------------------------------------------------------- 车铣中心的动力刀工序（ADR-0106 C2b 界面）
@@ -1025,6 +1399,7 @@ def _endmills(job, d_max: float, exact: float | None = None):
     return sorted([t for t in em if float(t["diameter_mm"]) <= d_max + 1e-9], key=lambda t: -float(t["diameter_mm"]))
 
 
+@_undo_step("添加动力刀工序")
 def add_live_op(setup, kind: str, sub: str):
     """车铣中心的车削作业：右端装夹加一道动力刀工序（点的面定特征；刀从刀具库里按槽宽 / 圆角挑；参数取样本的中间值）"""
     from freecad_addon.core import cam_study as S
@@ -1167,6 +1542,7 @@ def _has_rotary(job) -> bool:
     return bool(machines.get(job.Machine).get("rotary"))
 
 
+@_undo_step("添加五轴工序")
 def add_five_op(setup, kind: str, subs: list[str]):
     """铣削作业的装夹加一道五轴联动工序：subs 是点的面（侧刃铣、曲面精加工）或边（沿曲线）"""
     from analysis.cam import tools as TL
@@ -1275,6 +1651,54 @@ def _part_distance(shape, z_top: float):
     return dist
 
 
+def axis_ref_kwargs(mode: str, ref) -> dict:
+    """刀轴策略 AxisRef（JSON 已解析）→ strategy_axes 的参数（ADR-0244）"""
+    if mode in ("toward_point", "away_point"):
+        return {"point": ref}
+    if mode in ("toward_line", "away_line"):
+        return {"line": ref}
+    if mode == "fixed":
+        return {"direction": ref}
+    if mode == "interp":
+        return {"keys": ref}
+    return {}
+
+
+def _strategy_axes(op, centers):
+    """工序的刀轴策略（AxisMode / AxisRef）→ 各刀位刀轴；没设策略返回 None（按前倾、侧倾）"""
+    from analysis.cam import fiveaxis as FA
+
+    mode = (getattr(op, "AxisMode", "") or "").strip()
+    if not mode:
+        return None
+    try:
+        ref = json.loads(getattr(op, "AxisRef", "") or "null")
+    except ValueError as e:
+        raise CamObjError(f"{op.Label}：刀轴参考不是合法的 JSON：{e}") from e
+    if mode not in FA.STRATEGIES:
+        raise CamObjError(f"{op.Label}：不认识的刀轴策略：{mode}")
+    try:
+        return FA.strategy_axes(centers, mode, **axis_ref_kwargs(mode, ref))
+    except (FA.FiveAxisError, TypeError, ValueError, IndexError) as e:
+        raise CamObjError(f"{op.Label}：刀轴参考格式不对（{mode}）：{e}") from e
+
+
+def _limit_axes(op, axes, normals, acc: dict):
+    """工序的倾角范围限定（TiltMin / TiltMax / NormalMax，ADR-0244）；统计累加进 acc"""
+    from analysis.cam import fiveaxis as FA
+
+    lo, hi, nm = (float(getattr(op, k, 0.0) or 0.0) for k in ("TiltMin", "TiltMax", "NormalMax"))
+    if not (lo or hi or nm):
+        return np.asarray(axes, float)
+    try:
+        out, st = FA.limit_axes(axes, normals, lo, hi, nm)
+    except FA.FiveAxisError as e:
+        raise CamObjError(f"{op.Label}：{e}") from e
+    for k, v in st.items():
+        acc[k] = acc.get(k, 0) + v
+    return out
+
+
 def regenerate_five(op) -> None:
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
@@ -1312,6 +1736,7 @@ def regenerate_five(op) -> None:
     lead_dir = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0]}.get((op.LeadDir or "").strip().lower())
     segs, note = [], rpm_note
     parts, dist = [], None                       # 曲面多轴精加工开了避碰才有（让开奇异点后再查一遍，书 22 章②）
+    lim_st: dict = {}                            # 刀轴限定统计（ADR-0244）
     if op.OpKind == "swarf5":
         left = 0.0
         for s_ in subs:
@@ -1361,25 +1786,22 @@ def regenerate_five(op) -> None:
             raise CamObjError(f"{op.Label}：球头刀 Ø{d:g} 在这个面上处处会切进旁边的面，换小一点的刀")
         if len(cut_rows) < len(rows) or sum(len(r[0]) for r in cut_rows) < sum(len(r[0]) for r in rows):
             note += "；旁边的面挡着的地方（球头刀会切进去）没走刀"
-        mode = (getattr(op, "AxisMode", "") or "").strip()
-        ref = json.loads(getattr(op, "AxisRef", "") or "null") if mode else None
         rc = R if str(t.get("kind")).startswith("ball") else float(t.get("corner_radius_mm") or 0.0)
         for pts, nrm in cut_rows:
-            if mode:                                      # 刀轴策略（ADR-0188，书 22 章⑥）：刀轴过点 / 线，不按前倾、侧倾
-                ctr = pts + shift + rc * np.asarray(nrm, float)
-                try:
-                    ax_ = FA.strategy_axes(ctr, mode, point=ref if mode != "toward_line" else None,
-                                           line=ref if mode == "toward_line" else None)
-                except FA.FiveAxisError as e:
-                    raise CamObjError(f"{op.Label}：{e}") from e
-            else:
-                ax_ = None
-            if rc < R - 1e-9:                             # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
-                tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir, axes=ax_)
-            elif ax_ is not None:
-                tips, axes = ctr - R * ax_, ax_
-            else:
-                tips, axes = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
+            ctr = pts + shift + rc * np.asarray(nrm, float)
+            ax_ = _strategy_axes(op, ctr)                 # 刀轴策略（ADR-0188、ADR-0244）：过点 / 线、固定方向、插值，不按前倾、侧倾
+            if ax_ is None and rc >= R - 1e-9:
+                _t, ax_ = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
+            elif ax_ is None:
+                _t, ax_ = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir)
+            ax_ = _limit_axes(op, ax_, nrm, lim_st)         # 倾角范围限定（ADR-0244）
+            try:
+                if rc < R - 1e-9:                         # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
+                    tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, axes=ax_)
+                else:                                     # 球头刀：球心不动
+                    tips, axes = ctr - R * ax_, ax_
+            except FA.FiveAxisError as e:
+                raise CamObjError(f"{op.Label}：{e}") from e
             if parts:
                 r = FA.avoid_collision(tips, axes, R, parts, dist, slope_deg_mm=slope)
                 err = [x for x in r["issues"] if x["level"] == "error"]
@@ -1400,7 +1822,13 @@ def regenerate_five(op) -> None:
             fc = max(faces, key=lambda x: x.normalAt(*x.Surface.parameter(e.valueAt(e.FirstParameter))).z)
             pts, nrm = C5.edge_points(e, fc, max(0.2, d / 4))
             tips, axes = FA.curve_follow(pts + shift, nrm, depth=op.Depth5, lead=op.Lead)
+            ctr = tips + R * np.asarray(nrm, float)              # 球心（刀轴取法向时）；改刀轴时球心不动（ADR-0244）
+            na = _strategy_axes(op, ctr)
+            na = _limit_axes(op, axes if na is None else na, nrm, lim_st)
+            if not np.allclose(na, axes):
+                tips, axes = ctr - R * na, na
             segs.append((tips, axes))
+    note += FA.limit_text(lim_st)
     if op.PoleMin > 0 and op.OpKind != "swarf5":                 # 侧刃铣的刀轴由曲面定，改了形状就变，不让
         pz = FA.pole(mach["model"])
         if pz is not None:
@@ -1499,6 +1927,7 @@ def path_shape(op):
 
 
 # ---------------------------------------------------------------- 起草
+@_undo_step("AI 起草工序")
 def draft(job, client=None, note: str = "") -> dict:
     """起草：在每个装夹下建草稿工序（已有的工序先删掉）。返回 cam_process 的草稿（工艺卡用）"""
     from assist import cam_edition
@@ -1549,14 +1978,20 @@ def draft(job, client=None, note: str = "") -> dict:
 
     flags = {"face": float(getattr(job, "StockTop", 0.0)) > 0, "pocket": True, "profile": False, "drill": True, "holes": True,
              "chamfer": True}
+    tilt_ok = any(a["type"] == "rotary" for a in _machine_model(job)["axes"])   # 能转回转轴的机床：侧面、斜孔按孔方向另建装夹（ADR-0209）
     plan = cam_doc.mill_plan(job.Model.Shape, _lib(job), S.iso_group(job.Kienzle), max_rpm=float(machines.get(job.Machine)["max_rpm"]),
-                             stock_top=float(getattr(job, "StockTop", 0.0)), **flags)
+                             stock_top=float(getattr(job, "StockTop", 0.0)), other_holes_note=not tilt_ok, **flags)
     s = setups(job)[0]
     for spec, row in zip(plan["ops"], plan["card"], strict=True):
         _mill_op_from_plan(s, spec, row)
+    notes, card = list(plan["notes"]), list(plan["card"])
+    if tilt_ok:
+        hs = hole_setups(job)
+        notes += hs["notes"]
+        card += hs["card"]
     doc.recompute()
-    d = {"setup": {"mode": "program", "machine": job.Machine, "item": job.Item, "kienzle": job.Kienzle}, "card": plan["card"],
-         "notes": plan["notes"], "by": "规则（没有用 AI）", "source_kind": "rule", "explanation": "", "iso_group": S.iso_group(job.Kienzle),
+    d = {"setup": {"mode": "program", "machine": job.Machine, "item": job.Item, "kienzle": job.Kienzle}, "card": card,
+         "notes": notes, "by": "规则（没有用 AI）", "source_kind": "rule", "explanation": "", "iso_group": S.iso_group(job.Kienzle),
          "ai": None}
     _draft_info(job, d)
     return d
@@ -1599,7 +2034,7 @@ def _mill_op_from_plan(setup, spec, row):
     op = new_op(setup, spec["type"], tool_id=row["tool"], tool_n=spec["number"], vc=p["vc"], feed=p.get("fz", p.get("f", 0.0)),
                 ap=ap, stepover=p.get("stepover", 0.0), reason=row.get("reason", ""), src=src)
     op.Label = T(row["title"])
-    if spec["type"] in HOLE_KINDS:
+    if spec["type"] in HOLE_KINDS or (spec["type"] == "drill" and spec.get("holes")):   # 钻孔带孔表：问渠自己出（ADR-0209）
         op.HoleData = json.dumps({"d": spec["d"], "holes": [list(h) for h in spec["holes"]], **({"pitch": spec["pitch"]} if "pitch" in spec else {})})
     if spec["type"] == "chamfer":                  # 倒角：哪些倒角面、多宽
         op.HoleData = json.dumps({"faces": spec["faces"], "width": spec["width"]})
@@ -1620,6 +2055,8 @@ def check_op(op) -> list[dict]:
     if not op.ToolId:
         return [{"item": "刀具", "level": "error", "text": "没有选刀"}]
     tool = TL.get(_lib(job), op.ToolId)
+    if op.OpKind == "probe":                          # 测头不切削：没有切削参数要核（ADR-0245）
+        return [] if tool.get("kind") == "probe" else [{"item": "刀具", "level": "error", "text": "测头测量的刀要是测头（kind = probe）"}]
     iso = S.iso_group(job.Kienzle)
     kw = {"vc": op.Vc}
     turn = job.Kind == "turn" and op.OpKind not in LIVE_KINDS          # 动力刀工序按铣刀核对每齿进给（ADR-0106 C2b）
@@ -1645,6 +2082,7 @@ def _computed_checks(job):
     return r.get("checks") if isinstance(r, dict) and isinstance(r.get("checks"), list) else None
 
 
+@_undo_step("确认工序")
 def confirm(op, by: str | None = None) -> None:
     """确认工序：样本范围核对 + 最近一次计算的检查（功率、扭矩等）一起看；有错误不让确认，没算过只能“待确认”（P0-3）。
     确认人 by 缺省取 FAP_USER，再取登录用户名；与确认时间一起记下，工艺卡“确认”栏印（ADR-0163 第 4 节）"""
@@ -1671,13 +2109,73 @@ def confirm(op, by: str | None = None) -> None:
     op.ConfirmedAt = datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def add_op(setup, kind: str):
+ENGRAVE_DEFAULT = {"depth": 0.2, "size": 5.0, "mode": "trace"}     # 刻字缺省：刻深 0.2、字高 5（铭牌常用），沿线刻
+
+
+def engrave_tool(lib: dict) -> dict | None:
+    """刻字用的刀：V 形刀（倒角刀）取刀尖最小的；没有就取最小的平底刀 / 球头刀"""
+    vs = [t for t in lib["tools"] if t["kind"] == "chamfer_mill" and "diameter_mm" in t and "tip_angle_deg" in t]
+    if vs:
+        return min(vs, key=lambda t: (float(t.get("tip_diameter_mm", 0.0)), float(t["tip_angle_deg"]), float(t["diameter_mm"])))
+    es = [t for t in lib["tools"] if t["kind"] in ("flat_endmill", "ball_endmill") and "diameter_mm" in t]
+    return min(es, key=lambda t: float(t["diameter_mm"])) if es else None
+
+
+def _add_engrave(setup, job, engrave: dict | None, edges: list | None):
+    from assist import cam_process as CP
+    from freecad_addon.core import cam_study as S
+
+    t = engrave_tool(_lib(job))
+    if t is None:
+        raise CamObjError("刀具库里没有倒角刀（V 形刀），也没有平底刀、球头刀，刻不了字")
+    params, status = CP._rule_params({"kind": "chamfer"}, t, S.iso_group(job.Kienzle))
+    same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"]]
+    taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+    eng = {**ENGRAVE_DEFAULT, **(engrave or {})}
+    op = new_op(setup, "engrave", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=params["vc"],
+                feed=params.get("fz", 0.0), ap=float(eng["depth"]), reason="刻字：V 形刀优先（刀尖最小），刻深一刀到底",
+                src={k: ("rule" if status == "pass" else "teach") for k in params})
+    op.Engrave = json.dumps(eng, ensure_ascii=False)
+    if edges:
+        op.Geometry = [(job.Model, list(edges))]
+    op.Check = "待确认"
+    regenerate(op)
+    return op
+
+
+def _add_probe(setup, job, faces: list | None):
+    """测头测量（ADR-0245）：刀具库里的测头（kind = probe），刀号用它在刀具库里的号（测头一般占固定刀位），被别的刀占了就另排"""
+    ps = [t for t in _lib(job)["tools"] if t["kind"] == "probe"]
+    if not ps:
+        raise CamObjError("刀具库里没有测头（kind = probe，要写测针球直径 diameter_mm 和刀长 stickout_mm）")
+    if not faces:
+        raise CamObjError("测头测量：先在视图里点选要测的面（一个孔 / 外圆的圆柱面、槽 / 凸台的两侧面或一个平面）")
+    t = ps[0]
+    used = {o.ToolNumber: o.ToolId for s_ in setups(job) for o in ops(s_)}
+    n = int(t.get("number") or 0)
+    if n <= 0 or used.get(n, t["id"]) != t["id"]:
+        same = [k for k, v in used.items() if v == t["id"]]
+        n = same[0] if same else max(used, default=0) + 1
+    op = new_op(setup, "probe", tool_id=t["id"], tool_n=n, reason="测头测量：按点选的面定测什么，测完改本工位的工件零点")
+    op.Geometry = [(job.Model, list(faces))]
+    op.Check = "待确认"
+    regenerate(op)
+    return op
+
+
+@_undo_step("添加工序")
+def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = None):
     """新建一道工序（草稿）：刀和参数按规则起草的同一套办法定（能用的刀里取、样本范围的中间值），加在本装夹最后。
-    车削的切槽 / 车螺纹取本装夹里还没有工序的第一个槽 / 螺纹。"""
+    车削的切槽 / 车螺纹取本装夹里还没有工序的第一个槽 / 螺纹。
+    刻字 / 刻线（engrave，ADR-0241）：edges 是点选的零件边名，engrave 是文字等设置（见属性 Engrave）。"""
     from analysis.cam import machines
     from freecad_addon.core import cam_study as S
 
     job = job_of(setup) or next(p for p in setup.InList if is_job(p))
+    if kind == "engrave" and job.Kind != "turn":
+        return _add_engrave(setup, job, engrave, edges)
+    if kind == "probe" and job.Kind != "turn":
+        return _add_probe(setup, job, edges)
     if job.Kind == "turn":
         if kind not in TURN_KINDS:
             raise CamObjError(f"车削没有这种工序：{kind}")
@@ -1713,8 +2211,9 @@ def add_op(setup, kind: str):
         from freecad_addon.fc import cam_doc
 
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
-                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat")}
+                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")}
         flags["holes"] = kind in HOLE_KINDS
+        flags["drill"] = kind in ("drill", "helix")         # 螺旋铣孔在钻孔规划里出（没有同径钻头的孔）；原来单加“螺旋铣孔”找不到孔（ADR-0248 例子 11 查出）
         flags["taps"] = kind == "tap"
         flags["thread_mill"] = kind == "thread_mill"
         fr = _js(setup, "Frame", None) if getattr(setup, "Frame", "") else None
@@ -1744,6 +2243,54 @@ def add_op(setup, kind: str):
     return op
 
 
+def ops_in(objs) -> list:
+    """选中的作业、装夹、工序 → 其中的工序（按加工树顺序，不重复；ADR-0237 批量操作）"""
+    out, seen = [], set()
+    for o in objs:
+        if is_job(o):
+            cand = [x for s in setups(o) for x in ops(s)]
+        elif is_setup(o):
+            cand = ops(o)
+        elif is_op(o):
+            cand = [o]
+        else:
+            cand = []
+        for x in cand:
+            if x.Name not in seen:
+                seen.add(x.Name)
+                out.append(x)
+    return out
+
+
+BATCH = {"regen": "批量重算刀路", "confirm": "批量确认工序"}
+
+
+def batch(objs, action: str) -> list[tuple[str, str]]:
+    """对选中范围里的每道工序重算刀路（regen）或确认（confirm），整批是一个撤销步骤（ADR-0237）。
+    某道失败不影响其余各道，失败的记下来 → [(工序名, 原因)]；取消（ADR-0235）整批撤回"""
+    from analysis.common import progress as PG
+
+    todo = ops_in(objs)
+    if action not in BATCH:
+        raise CamObjError(f"不认识的批量操作 {action!r}")
+    if not todo:
+        return []
+    fails = []
+    fn = regenerate if action == "regen" else confirm
+    with undoable(todo[0].Document, BATCH[action]):
+        for k, op in enumerate(todo):
+            PG.tick(k, len(todo), op.Label)
+            try:
+                with PG.stage(op.Label, k / len(todo), (k + 1) / len(todo)) if PG.active() else contextlib.nullcontext():
+                    fn(op)
+            except PG.Cancelled:
+                raise
+            except Exception as exc:  # noqa: BLE001 — 记下来继续批量里的下一道
+                fails.append((op.Label, str(exc)))
+    return fails
+
+
+@_undo_step("复制工序")
 def copy_op(op):
     """复制一道工序（草稿），放在原工序后面"""
     s = setup_of(op)
@@ -1754,6 +2301,8 @@ def copy_op(op):
         c.HoleData = op.HoleData
     c.Label = op.Label + T("（副本）")
     c.Moves, c.Spindle, c.Check = op.Moves, op.Spindle, "待确认"
+    if hasattr(op, "Edits"):
+        c.Edits = op.Edits
     g = list(s.Group)
     g.remove(c)
     g.insert(g.index(op) + 1, c)
@@ -1762,6 +2311,7 @@ def copy_op(op):
     return c
 
 
+@_undo_step("移动工序")
 def move(op, delta: int) -> None:
     """在本装夹里上移（-1）/ 下移（+1）"""
     s = setup_of(op)
@@ -1846,6 +2396,13 @@ def build_setup(job) -> dict:
             from analysis.cam import tools as TL
 
             t = TL.get(_lib(job), o.ToolId)
+            if o.OpKind == "probe":                   # 测头测量（ADR-0245）：程序按测量项写测量循环，不带走刀
+                from freecad_addon.fc import cam_fc
+
+                pd = _js(o, "ProbeData", {})
+                prog_ops.append({"tool": cam_fc.sim_tool(t, o.ToolNumber), "spindle": {"rpm": 0}, "moves": [], "title": o.Label,
+                                 "safe": float(pd.get("safe", 10.0)), "probe": pd.get("items") or []})
+                continue
             from freecad_addon.core import cam_study as _S
 
             cc = TL.cutting_for(t, _S.iso_group(job.Kienzle), TL.operation_for(o.OpKind)) or {}          # 刀具样本的 ap、ae 上限：仿真逐段核对（ADR-0106 Q3b）
@@ -1862,7 +2419,8 @@ def build_setup(job) -> dict:
                              "spindle": _js(o, "Spindle", {}), "moves": mv, "title": o.Label,
                              "safe": max((x["z"] for x in mv if x.get("t") == "rapid"), default=5.0),
                              **({"frame": _js(o, "Frame", None)} if getattr(o, "Frame", "") else {}),
-                             **({"simul5": True} if o.OpKind in FIVE_KINDS else {})})
+                             **({"simul5": True} if o.OpKind in FIVE_KINDS else {}),
+                             **({"engrave": True} if o.OpKind == "engrave" else {})})
         st = float(getattr(job, "StockTop", 0.0))
         stock = {**d["stock"], "top": st, "height": float(d["stock"]["height"]) + st}
         setup = {"mode": "program", "machine": job.Machine, "item": job.Item, "stock": stock,
@@ -1870,10 +2428,34 @@ def build_setup(job) -> dict:
                  "target_triangles": _part_triangles(job.Model.Shape, float(d.get("z_top", 0.0)))}
         if job.Kienzle:
             setup["kienzle"] = job.Kienzle
+        if float(getattr(job, "FeedOpt", 0.0) or 0.0) > 0:       # 按去除量优化进给（ADR-0232）
+            setup["feed_opt"] = {"max_increase": max(1.0, float(job.FeedOpt))}
+        st = station_setup(job)
+        if st:
+            setup["stations"] = st
     setup["machine_sim"] = _ms(job, tool_rows)
     return setup
 
 
+def station_setup(job) -> dict | None:
+    """作业的多工位属性 → analysis.cam 的 stations（ADR-0206）；单件（1 个工位、G54）→ None"""
+    n, start = int(getattr(job, "Stations", 1) or 1), int(getattr(job, "StationStart", 1) or 1)
+    if n <= 1 and start <= 1:
+        return None
+    st = {"count": n, "start": start, "order": getattr(job, "StationOrder", "tool") or "tool"}
+    raw = (getattr(job, "StationPitch", "") or "").replace("，", ",")
+    if raw.strip():
+        try:
+            v = [float(x) for x in raw.split(",") if x.strip()]
+        except ValueError as exc:
+            raise CamObjError(f"工位间距要写“X, Y”两个数：{raw!r}") from exc
+        if len(v) != 2:
+            raise CamObjError(f"工位间距要写“X, Y”两个数：{raw!r}")
+        st["pitch_mm"] = [v[0], v[1], 0.0]
+    return st
+
+
+@_undo_step("计算并检查")
 def calculate(job) -> dict:
     """计算并检查。全部工序确认后才出正式程序（给数控系统）；还有草稿时只仿真"""
     from analysis import cam
@@ -1938,7 +2520,7 @@ def _mill_deviation_checks(job, r, progs):
         if not p.get("replay_in"):
             continue
         rp = R.Replay(p.get("gcode"), mach, p["replay_in"])
-        extra = CD.checks_for(job, rp, p.get("side", ""))
+        extra = CD.checks_for(job, rp, p.get("side", ""), p.get("engrave"))
         p["checks"] += extra
         if any(c["level"] == "error" for c in extra) and p.get("release"):
             progs.pop(cam.program_filename(job.Item, p), None)
@@ -1953,6 +2535,7 @@ def unknown_id(text: str) -> str:
     return cam.unknown_id(text)
 
 
+@_undo_step("确认未知项")
 def acknowledge_unknowns(job, ids) -> None:
     """人逐条确认未知项（ids 是未知项编号 U…，见 analysis.cam.unknown_id；也认检查原文）；改了参数后检查文字变了编号就变，要重新确认"""
     if not hasattr(job, "AckUnknowns"):
@@ -2024,5 +2607,5 @@ def card_doc(job) -> dict:
         from freecad_addon.fc import cam_figures_fc as FF
 
         shape = job.Model.Shape
-        out["figures"] = {"part_views": FF.part_views(shape, -shape.BoundBox.ZMax)}
+        out["figures"] = {"part_views": FF.part_views(shape, -cam_fc_exact_top(shape))}
     return out

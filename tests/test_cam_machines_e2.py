@@ -247,19 +247,42 @@ def test_gauge_still_required_with_rotary():
         assert any("gauge_point_mm" in e for e in MM.validate({**m, "tool": {"direction": m["tool"]["direction"]}})), mid
 
 
-@pytest.mark.parametrize("mid,inch", [("MAZAK-VC-EZ-16", (30, 16.14, 20.08)), ("MAZAK-VC-EZ-20", (41.34, 20.08, 25)),
-                                      ("MAZAK-VC-EZ-26", (50, 25.98, 25)), ("MAZAK-VC-EZ-32", (64.17, 32.08, 30.12))])
-def test_mazak_vc_ez_from_product_page(mid, inch):
-    """马扎克美国官网 VC-Ez 产品页“Machine Specifications”弹窗（英制原文）：行程按 25.4 换毫米；12000 rpm、18 kW 照抄；
-    没公开快移、主轴端面到工作台距离、换刀时间、哪个轴带工作台动——都不写，编程前三项一起报出来"""
+MAZAK_VC = [   # 马扎克美国公司《VC-Ez Series》样本 08_24 第 30–33 页“Machine Specifications – VC-Ez”表：行程 in、主轴端面到工作台 mm、快移 ipm
+    ("MAZAK-VC-EZ-16", (30, 16.14, 20.08), (100, 610), 1417),
+    ("MAZAK-VC-EZ-20", (41.34, 20.08, 25), (100, 735), 1654),
+    ("MAZAK-VC-EZ-26", (50, 25.98, 25), (100, 735), 1417),
+    ("MAZAK-VC-EZ-32", (64.17, 32.08, 30.12), (100, 865), 1259)]
+
+
+@pytest.mark.parametrize("mid,inch,nose,ipm", MAZAK_VC)
+def test_mazak_vc_ez_from_catalog(mid, inch, nose, ipm):
+    """行程照官网产品页（英制按 25.4 换毫米）；2026-12-09 按马扎克样本补齐：主轴端面到工作台 min–max（max − min = Z 行程，样本自洽），
+    刀具基准点 = (min + max) / 2（Z 零点在行程中间，ADR-0141）；快移 ipm × 25.4；换刀 刀到刀 2.2 s；18.5 kW、95.5 N·m。
+    哪个轴带工作台动没公开，仍不写；编程前不再报缺数"""
     m = M.model(mid)
-    assert not MM.validate(m) and m["example"] is False and "mazak.com" in m["source"] and "没公开" in m["source"]
+    assert not MM.validate(m) and m["example"] is False and "mazak.com" in m["source"] and "VC-Ez Series" in m["source"]
     ax = {a["id"]: a for a in m["axes"]}
     for k, v in zip("XYZ", inch):
-        assert ax[k]["max"] - ax[k]["min"] == pytest.approx(v * 25.4) and "rapid" not in ax[k] and "carrier" not in ax[k]
-    assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"]) == (12000, 18.0) and "gauge_point_mm" not in m["tool"]
-    with pytest.raises(M.MachineError, match="没公开快移速度、主轴端面到工作台距离、换刀时间"):
-        M.get(mid)
+        assert ax[k]["max"] - ax[k]["min"] == pytest.approx(v * 25.4) and "carrier" not in ax[k]
+        assert ax[k]["rapid"] == pytest.approx(ipm * 25.4, abs=0.1)
+    assert nose[1] - nose[0] == pytest.approx(inch[2] * 25.4, abs=0.1)
+    assert m["tool"]["gauge_point_mm"] == [0, 0, pytest.approx(sum(nose) / 2)]
+    assert (m["spindle"]["max_rpm"], m["spindle"]["power_kw"], m["spindle"]["torque_n_m"], m["tool_change_s"]) == (12000, 18.5, 95.5, 2.2)
+    assert not M._missing(m)
+    M.get(mid)
+    record_verdict(("真实机床：马扎克 VC-Ez 立加按马扎克样本补齐快移、主轴端面到工作台、换刀时间，能编程",
+                    "real machine: Mazak VC-Ez mills completed from the Mazak catalog (rapid, spindle nose to table, tool change), ready to program"),
+                   "pass", "pass")
+
+
+def test_mazak_vc_ez_program_releases():
+    """数全：马扎克 VC-Ez 20 用 FANUC 后处理出开槽、钻孔、攻丝的正式程序"""
+    from tests import test_cam_post_q5 as Q5
+
+    r = cam.run({"mode": "program", "machine": "MAZAK-VC-EZ-20", "program": Q5._mill_prog(), "stock": {"box": [0, 0, 100, 60], "height": 40},
+                 "machine_sim": Q5.MSIM_MILL, "post": "fanuc"})
+    p = r["data"]["programs"][0]
+    assert r["status"] == "ok" and p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
 
 
 HAAS_MORE = [   # 哈斯官网规格页原文（2026-11-29 浏览器读）：行程、主轴端面到工作台最大值、快移 ipm、转速、功率、切削到切削换刀时间

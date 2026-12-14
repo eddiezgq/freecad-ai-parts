@@ -1,0 +1,66 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-explain/2",
+  "request_key": "31faaa477e918dab3b480619127374c3e1ab597f910ad8248c95bdd7ccb1826a",
+  "response": {
+    "id": "msg_011Chyrodt3NaP5g8WtP6Qp4",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "claims": [
+        {
+          "keys": [
+            "s1.conv2.level0",
+            "s1.conv2.level1",
+            "s1.conv2.level2"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "s1.conv3.level0",
+            "s1.conv3.level1",
+            "s1.conv3.level2"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "m1.f1_hz",
+            "m1.f2_hz"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "s1.vm_max_mpa"
+          ],
+          "rel": "less",
+          "than": "s1.strength_mpa"
+        },
+        {
+          "keys": [
+            "m1.f4_hz"
+          ],
+          "rel": "greater",
+          "than": "m1.f3_hz"
+        }
+      ],
+      "paragraphs": [
+        "Overall credibility for this report is unknown. For static step s1, the reaction-balance check passed (external load balanced by support reactions). The mesh-quality check is unknown: second-order elements on curved faces became too distorted after promotion, so straight-edged second-order elements were used and the curved faces are approximated by chords. Stress near curved faces may therefore deviate noticeably.",
+        "The maximum von Mises stress, excluding constrained faces, is {{s1.vm_max_mpa}}, against a material yield strength of {{s1.strength_mpa}}. The maximum displacement is {{s1.u_max_mm}}. These are reported as results only, with no pass/fail judgement, and they carry the unknown credibility status above.",
+        "The mesh-convergence checks for maximum stress and maximum displacement are both marked as passed. Maximum stress across the mesh levels is {{s1.conv2.level0}}, {{s1.conv2.level1}} and {{s1.conv2.level2}}. Maximum displacement across the levels is {{s1.conv3.level0}}, {{s1.conv3.level1}} and {{s1.conv3.level2}}. This does not override the unknown mesh-quality check.",
+        "No safety factor is given, because the credibility checks did not pass (conclusion: unknown).",
+        "For modal step m1, the lowest natural frequencies are {{m1.f1_hz}} ({{m1.f1_rpm}}), {{m1.f2_hz}} ({{m1.f2_rpm}}), {{m1.f3_hz}} ({{m1.f3_rpm}}) and {{m1.f4_hz}} ({{m1.f4_rpm}}). The model is linear elastic with small deformation, includes only the part's own mass and stiffness, and assumes ideal supports."
+      ],
+      "suggestions": [
+        "Reduce the mesh size on the curved faces so that several element layers span each curved region, then rerun and recheck mesh quality.",
+        "Have an engineer review stress locations near curved faces and sharp corners, since corner stress rises with refinement (theoretical singularity) and should not be used directly as a design basis.",
+        "Confirm where the maximum stress occurs in the structure and whether it lies in a region affected by the chord approximation.",
+        "Supply actual bearing stiffness and any attached masses, and rerun the modal step, because ideal supports tend to overestimate frequencies and attached mass is not included.",
+        "Have an engineer compare the natural frequencies and corresponding speeds with the actual operating speed range and excitation sources."
+      ]
+    }
+  }
+}

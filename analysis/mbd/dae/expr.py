@@ -10,6 +10,8 @@
 函数：sin cos tan asin acos atan atan2 sqrt exp log abs min max sign，
      STEP(x, x0, h0, x1, h1)（三次过渡，ADAMS 同名函数）、STEP5（五次过渡）、HAVSIN（半正弦过渡）；
      D2 起：IMPACT（单边接触力）、SPLINE(名, x)；力元里可用测量量的 id 当变量。
+     0.7.6 起（对标 Adams 1.15）：IF(x, 负时, 零时, 正时)，Adams 的写法 IF(x: 负时, 零时, 正时) 也认；
+     按 x 的正负取其中一支（值和对时间的导数都取那一支）。
 常数：PI、DTOR（π/180）、RTOD（180/π）。函数名不分大小写。
 """
 
@@ -223,7 +225,7 @@ FUNCS = {"sin": (1, _sin), "cos": (1, _cos), "tan": (1, _tan), "asin": (1, _asin
          "min": (2, _min), "max": (2, _max), "step": (5, _step), "step5": (5, _step5), "havsin": (5, _havsin),
          "impact": (7, _impact)}
 CONSTS = {"pi": math.pi, "dtor": math.pi / 180, "rtod": 180 / math.pi}
-TOKEN = re.compile(r"\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\*\*|[-+*/^(),]))")
+TOKEN = re.compile(r"\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\*\*|[-+*/^(),:]))")
 
 
 def _tokens(src: str):
@@ -319,6 +321,19 @@ class _Parser:
                 arg = self.expr()
                 self.take("op", ")")
                 return ("spline", self.splines[name], arg)
+            if v == "if":
+                self.take("op", "(")
+                cond = self.expr()
+                if self.peek() in (("op", ":"), ("op", ",")):
+                    self.take()
+                else:
+                    raise ExprError("IF 写成 IF(x, 负时, 零时, 正时) 或 IF(x: 负时, 零时, 正时)")
+                br = [self.expr()]
+                for _ in range(2):
+                    self.take("op", ",")
+                    br.append(self.expr())
+                self.take("op", ")")
+                return ("if", cond, *br)
             if v in self.vars:
                 return ("var", v)
             if v in FUNCS:
@@ -354,6 +369,9 @@ def _eval(node, t: Jet, env=None) -> Jet:
         return FUNCS[node[1]][1](*[_eval(a, t, env) for a in node[2]])
     if k == "spline":
         return node[1].jet(_eval(node[2], t, env))
+    if k == "if":
+        x = _eval(node[1], t, env)
+        return _eval(node[2] if x.v < 0 else node[3] if x.v == 0 else node[4], t, env)
     a, b = _eval(node[1], t, env), _eval(node[2], t, env)
     if k == "+":
         return a + b
@@ -400,7 +418,20 @@ def _breaks(node, out):
         for a in node[2]:
             _breaks(a, out)
     elif node[0] == "spline":
+        # SPLINE(名, time)：样条的节点就是曲线可能转折的时刻（折线、导入的测量曲线），进变步长积分的必经点（0.7.6 导入曲线）
+        if node[2] == ("time",):
+            out.extend((float(v), float(v)) for v in node[1].x)
         _breaks(node[2], out)
+    elif node[0] == "if":
+        # IF 的条件是 time 的一次式（如 time − 0.5）时，换支的时刻 t* 也要踩到，不然变步长一步跨过去（开关力差 1e-7 m 量级）
+        c = node[1]
+        if _uses(c, "time") and not _uses(c, "var"):
+            a, b = _eval(c, Jet(0.0, 1.0, 0.0)), _eval(c, Jet(1.0, 1.0, 0.0))
+            if a.d != 0 and a.dd == 0 and b.dd == 0 and abs(b.d - a.d) <= 1e-12 * abs(a.d):
+                ts = -a.v / a.d
+                out.append((float(ts), float(ts)))
+        for x in node[1:]:
+            _breaks(x, out)
     else:
         for x in node[1:]:
             if isinstance(x, tuple):
@@ -436,6 +467,7 @@ class Spline:
         from scipy.interpolate import Akima1DInterpolator, CubicSpline, make_interp_spline
 
         x, y = np.asarray(x, float), np.asarray(y, float)
+        self.x = x
         if x.shape != y.shape or x.size < 2 or np.any(np.diff(x) <= 0):
             raise ExprError("样条的 x 要严格递增、与 y 一样多、至少 2 个点")
         if method == "linear" or x.size < 4:
@@ -444,7 +476,9 @@ class Spline:
             self.f = Akima1DInterpolator(x, y, extrapolate=True)
         else:
             self.f = CubicSpline(x, y, bc_type="not-a-knot")
-        self.d1, self.d2 = self.f.derivative(1), self.f.derivative(2)
+        self.d1 = self.f.derivative(1)
+        # 折线（一次样条）没有二阶导数可求（scipy 报错），分段上二阶导数就是 0（问渠 CAD 0.7.6 导入曲线时查出：method linear 原来建不起来）
+        self.d2 = (lambda v: np.zeros_like(np.asarray(v, float))) if (method == "linear" or x.size < 4) else self.f.derivative(2)
 
     def jet(self, x: Jet) -> Jet:
         return _chain(x, float(self.f(x.v)), float(self.d1(x.v)), float(self.d2(x.v)))

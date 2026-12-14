@@ -30,6 +30,8 @@ import math
 
 import numpy as np
 
+from analysis.common import progress as _PG
+
 AIR = np.nan
 _EPS = 1e-9
 
@@ -496,6 +498,48 @@ class Dexel:
             segr, loc, tin, tout = plan
             self._apply_many(k, segr, loc, tin, tout, vols, depth if k == 2 else None)
         return [{"volume": vols[i][0] + vols[i][1] + vols[i][2], "depth": depth[i]} for i in range(N)]
+
+    def cut_union(self, tool: Tool, A, B, w=(0, 0, 1), step=None) -> None:
+        """一串刀轴不变的走刀一次减去全部扫掠（ADR-0247）：最后的毛坯与按段先后逐段 cut_many 逐射线相同（减区间与先后无关），
+        但不算每段的去除体积、切深。三维偏差比对只要最后的毛坯时用。"""
+        A = np.asarray(A, float).reshape(-1, 3)
+        B = np.asarray(B, float).reshape(-1, 3)
+        if not len(A):
+            return
+        w0 = _unit(w)
+        step = step or self.h
+        M = B - A
+        lo0, hi0 = _bbox_many(tool, A, w0)
+        mnorm = [float(np.linalg.norm(M[i])) for i in range(len(A))]
+        exact = _round_vertical(tool) and w0[0] == 0.0 and w0[1] == 0.0 and w0[2] == 1.0
+        for k in range(3):
+            plan = (self._plan_exact(tool, A, M, lo0, hi0, k) if exact
+                    else self._plan_many(tool, A, M, w0, lo0, hi0, k, step, mnorm))
+            if plan is not None:
+                _segr, loc, tin, tout = plan
+                self._subtract_union(k, loc, tin, tout)
+
+    def _subtract_union(self, k, loc, tin, tout) -> None:
+        """第 k 组：各射线上的区间先合并成并集，再按“每根射线一次一个”分几轮减（ADR-0247）"""
+        nv = int(self.n[[i for i in range(3) if i != k][1]])
+        o = np.lexsort((tin, loc))
+        loc, tin, tout = loc[o], tin[o], tout[o]
+        g0 = float(min(tin.min(), tout.min()))
+        span = float(tout.max() - g0) + 1.0
+        key = loc.astype(np.float64) * span + (tout - g0)
+        run = np.maximum.accumulate(key) - loc.astype(np.float64) * span + g0     # 同一射线里到这里为止的最远离开点
+        prev = np.r_[-np.inf, run[:-1]]
+        new = np.r_[True, loc[1:] != loc[:-1]] | (tin > prev + 1e-9)
+        st = np.nonzero(new)[0]
+        en = np.r_[st[1:], len(loc)] - 1
+        uloc, ua, ub = loc[st], tin[st], run[en]
+        first = np.r_[True, uloc[1:] != uloc[:-1]]
+        grp = np.cumsum(first) - 1
+        rank = np.arange(len(uloc)) - np.nonzero(first)[0][grp]
+        for r in range(int(rank.max()) + 1 if len(rank) else 0):
+            m = rank == r
+            L = uloc[m]
+            self.subtract(k, L // nv, L % nv, ua[m], ub[m])
 
     def _plan_many(self, tool, A, M, w0, lo0, hi0, k, step, mnorm):
         """cut_many 的第 k 组射线：返回 (每根射线属于第几段, 射线下标 iu·n_v + iv, t_in, t_out)，按段、射线排好；没有就 None"""
@@ -1162,6 +1206,12 @@ def surface_deviation(stock: Dexel, part: Dexel):
 
 
 # ---------------------------------------------------------------- 按程序仿真
+def _touch_trim(a, b, h):
+    from analysis.cam.probe import touch_trim
+
+    return touch_trim(a, b, h)
+
+
 def simulate(parsed, stock: Dexel, tools: dict, part: Dexel | None = None, tol=0.01, keep_every=0, on_move=None):
     """按 sim.parse 的走刀在 dexel 毛坯上切（会改 stock）。tools：{刀号: Tool.from_spec 的 spec}；
     走刀可带 "axis"（刀轴，缺省 [0, 0, 1]）与 "axis_b"（走到终点时的刀轴，五轴联动）。
@@ -1170,17 +1220,24 @@ def simulate(parsed, stock: Dexel, tools: dict, part: Dexel | None = None, tol=0
     built = {t: Tool.from_spec(s) for t, s in tools.items()}
     issues, out, removed = [], [], 0.0
     checkpoints = [(0, stock.copy())] if keep_every else []
+    n_mv = len(parsed["moves"])
     for i, mv in enumerate(parsed["moves"]):
+        _PG.tick(i, n_mv)                            # 进度、中断（ADR-0235）
         if on_move is not None:
             on_move(i, mv, stock)
         tl = built.get(mv["tool"])
         if tl is None or mv.get("home"):
             out.append({"i": i, "line": mv["line"], "volume": 0.0, "depth": 0.0})
             continue
-        r = stock.cut(tl, mv["a"], mv["b"], w=mv.get("axis", (0, 0, 1)), w_end=mv.get("axis_b"))
+        probe = bool((tools.get(mv["tool"]) or {}).get("probe"))     # 测头（ADR-0245）：碰到材料就报错；碰面那一段停在碰面前两个网格
+        b_ = _touch_trim(mv["a"], mv["b"], 2 * stock.h) if probe and mv.get("touch") else mv["b"]
+        r = stock.cut(tl, mv["a"], b_, w=mv.get("axis", (0, 0, 1)), w_end=mv.get("axis_b"))
         removed += r["volume"]
         out.append({"i": i, "line": mv["line"], **r})
-        if r["volume"] > (stock.h ** 3) and mv["t"] == "rapid":
+        if probe and r["volume"] > (stock.h ** 3):
+            issues.append({"line": mv["line"], "level": "error",
+                           "text": f"测头碰到工件：碰掉 {r['volume']:.1f} mm³（测针只能碰被测面，要测的特征还没加工出来或测量位置不对）"})
+        elif r["volume"] > (stock.h ** 3) and mv["t"] == "rapid":
             issues.append({"line": mv["line"], "level": "error",
                            "text": f"快移撞到工件：切掉 {r['volume']:.1f} mm³（快移不能切削）"})
         if keep_every and (i + 1) % keep_every == 0:

@@ -18,6 +18,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+MACH_KINDS = ("motor", "belt", "chain", "bearing", "cable")      # 与 machinery.KINDS 一致（这里不导入，免得循环导入）
+
+from analysis.mbd.dae import flex as FX
 from analysis.mbd.dae.expr import Jet, compile_expr
 
 I3 = np.eye(3)
@@ -569,7 +572,7 @@ class System:
             if not flex(b, node):
                 return np.asarray(a, float)
             a = np.asarray(a, float)
-            return a + np.cross(self.bodies[b].flex.Phir[node] @ self.eta(q, b), a)
+            return a + FX.cross3(self.bodies[b].flex.Phir[node] @ self.eta(q, b), a)
 
         def wvec(b, a, node):
             return np.asarray(a, float) if b < 0 else A(b) @ a_eff(b, a, node)
@@ -758,13 +761,18 @@ class System:
                 from analysis.mbd.dae.contact import gear_wrenches
                 gear_wrenches(self, q, qd, f, F, N)
                 continue
+            if kind in MACH_KINDS:                         # Machinery 力元（ADR-0230）
+                from analysis.mbd.dae import machinery
+                machinery.wrenches(self, q, qd, kind, f, F, N)
+                continue
             if kind == "force":
                 vec = ls * np.array([fn(t, env) for fn in f["fn"]])
                 b = f["body"]
                 if b < 0:
                     continue
                 A = A_of(self.rp(q, b)[1])
-                Fw = A @ vec if f["frame"] == "body" else vec
+                ref = f.get("ref", b if f["frame"] == "body" else -1)
+                Fw = (A if ref == b else A_of(self.rp(q, ref)[1])) @ vec if ref >= 0 else vec
                 F[b] += Fw
                 N[b] += _cross(A @ f["s"], Fw)
             elif kind == "torque":
@@ -772,7 +780,8 @@ class System:
                 b = f["body"]
                 if b < 0:
                     continue
-                N[b] += A_of(self.rp(q, b)[1]) @ vec if f["frame"] == "body" else vec
+                ref = f.get("ref", b if f["frame"] == "body" else -1)
+                N[b] += A_of(self.rp(q, ref)[1]) @ vec if ref >= 0 else vec
             elif kind == "spring":
                 pi_, vi_ = self._pv(q, qd, f["i"], f["s_i"])
                 pj_, vj_ = self._pv(q, qd, f["j"], f["s_j"])
@@ -812,7 +821,7 @@ class System:
                 self._add(F, N, q, f["i"], None, T=-Tq * h)
             elif kind == "nlbeam":
                 continue                                    # 循环后成批算（ADR-0101 F2）
-            elif kind in ("bushing", "beam"):
+            elif kind in ("bushing", "beam", "field"):
                 i, j = f["i"], f["j"]
                 Ai = np.eye(3) if i < 0 else A_of(self.rp(q, i)[1])
                 Pi, Vi = self._pv(q, qd, i, f["s_i"])
@@ -828,6 +837,10 @@ class System:
                 if kind == "bushing":
                     fl = -f["K"] * d - f["C"] * dd + f["F0"]
                     tl = -f["Kr"] * th - f["Cr"] * wr + f["T0"]
+                elif kind == "field":
+                    # ADR-0221：g = −K(x − x₀) − C·ẋ + 预载，x = [d, θ]（i 构件系）
+                    g6 = -f["K6"] @ (np.r_[d, th] - f["x0"]) - f["C6"] @ np.r_[dd, wr] + f["pre"]
+                    fl, tl = g6[:3], g6[3:]
                 else:
                     Bm = f["Bm"]
                     x = np.r_[Bm.T @ d, Bm.T @ th]
@@ -1048,7 +1061,7 @@ class System:
             fx = self.bodies[k].flex
             if fx is not None:
                 eta = self.eta(q, k)
-                S = fx.m @ fx.x(eta)
+                S = fx.S(eta)
                 pe += -self.g @ (A_of(self.rp(q, k)[1]) @ S) + 0.5 * eta @ fx.K @ eta
         for kind, f in self.forces:
             if kind == "spring":

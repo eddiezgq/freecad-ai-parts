@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "d64e0d0343a3aea6508741e719f51fdc8e6607115589ca34e0a83a828ae3c70c",
+  "response": {
+    "id": "msg_011ChsAjUL2LRPpqNDSCcgZg",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "+z 端面固定，Ø60 外圆上加扭矩 400 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶",
+            "value": 6
+          },
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-HOLLOW torque and modal",
+      "questions": [
+        "扭矩的转向（绕轴正向还是反向）原话未说明，程序按所选外圆特征的轴线定轴线；如需指定转向请补充。"
+      ]
+    }
+  }
+}

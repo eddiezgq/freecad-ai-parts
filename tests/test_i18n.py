@@ -11,9 +11,11 @@ import pytest
 from assist import i18n
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py", ROOT / "assist/fea_draft.py",
+MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/materials.py", ROOT / "assist/fea_report.py", ROOT / "assist/fea_draft.py", ROOT / "assist/fea_draft_checks.py", ROOT / "assist/fea_claims.py",
                   ROOT / "assist/features.py", ROOT / "assist/joint_model.py", ROOT / "freecad_addon/fc/fem_flow.py", ROOT / "freecad_addon/fc/fem_bridge.py",
                   ROOT / "freecad_addon/fc/fem_results.py", ROOT / "freecad_addon/gui/fem_commands.py",
+                  # 分析设置、结果曲线（细则-F2.5 G1–G3）
+                  ROOT / "freecad_addon/fc/fem_setup.py", ROOT / "freecad_addon/fc/fem_curves.py", ROOT / "freecad_addon/gui/fem_setup_panel.py",
                   ROOT / "freecad_addon/gui/fea_panel.py", ROOT / "assist/fea_edition.py",
                   ROOT / "freecad_addon/gui/fea_brand.py", ROOT / "licensing/license.py", ROOT / "licensing/runtime.py",
                   # 问渠多体动力学（ADR-0102 第 2 步）
@@ -22,7 +24,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   ROOT / "analysis/mbd/loads.py", ROOT / "assist/mbd_report.py", ROOT / "assist/mbd_mates.py",
                   ROOT / "freecad_addon/core/mbd_study.py", ROOT / "freecad_addon/core/mbd_curves.py", ROOT / "freecad_addon/core/mbd_runs.py", ROOT / "freecad_addon/core/mbd_video.py", *ROOT.glob("freecad_addon/fc/mbd_*.py"),
                   ROOT / "freecad_addon/gui/mbd_assembly_panel.py", ROOT / "assist/mbd_edition.py", ROOT / "assist/mbd_draft.py",
-                  ROOT / "freecad_addon/gui/mbd_brand.py", ROOT / "freecad_addon/gui/mbd_elements.py", ROOT / "freecad_addon/gui/mbd_viz.py",
+                  ROOT / "freecad_addon/gui/mbd_brand.py", ROOT / "freecad_addon/gui/mbd_elements.py", ROOT / "freecad_addon/gui/mbd_viz.py", ROOT / "freecad_addon/gui/mbd_param_study.py",
                   # 问渠 CAD「AI 设计零件」（ADR-0100 42.4）
                   ROOT / "freecad_addon/core/ai_design.py", ROOT / "freecad_addon/gui/ai_design_panel.py",
                   ROOT / "freecad_addon/fc/ai_design_doc.py", ROOT / "assist/shaft_design.py", ROOT / "assist/shaft_model.py",
@@ -32,7 +34,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   # 孔系组合夹具：元件按尺寸生成、孔系连接（ADR-0164 第 1a 步）
                   ROOT / "freecad_addon/core/fixture_form.py", ROOT / "freecad_addon/gui/fixture_dialog.py",
                   ROOT / "engine/fixture/elements.py", ROOT / "engine/fixture/connect.py",
-                  ROOT / "engine/fixture/assemble.py", ROOT / "engine/fixture/f8.py", ROOT / "engine/fixture/conditions.py", ROOT / "engine/fixture/f9.py",
+                  ROOT / "engine/fixture/assemble.py", ROOT / "engine/fixture/dfmf.py", ROOT / "engine/fixture/f8.py", ROOT / "engine/fixture/conditions.py", ROOT / "engine/fixture/f9.py",
                   ROOT / "engine/fixture/plan.py", ROOT / "freecad_addon/core/fixture_plan_model.py",
                   ROOT / "engine/fixture/cam_link.py", ROOT / "freecad_addon/fc/fixture_cam.py",
                   ROOT / "freecad_addon/fc/fixture_deform_view.py",
@@ -60,7 +62,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "assist/fea_report.py"
                   # 问渠CAM（ADR-0104 产品化第 3 步）
                   *ROOT.glob("analysis/cam/*.py"), ROOT / "assist/cam_process.py", ROOT / "assist/cam_edition.py",
                   ROOT / "freecad_addon/core/cam_study.py", ROOT / "freecad_addon/fc/cam_doc.py", ROOT / "freecad_addon/fc/cam_fc.py",
-                  ROOT / "freecad_addon/gui/cam_tree_panels.py", ROOT / "freecad_addon/fc/cam_objects.py",
+                  ROOT / "freecad_addon/gui/cam_tree_panels.py", ROOT / "freecad_addon/gui/cam_progress.py", ROOT / "freecad_addon/fc/cam_objects.py",
                   ROOT / "freecad_addon/gui/cam_brand.py", ROOT / "freecad_addon/gui/cam_replay.py",
                   ROOT / "freecad_addon/fc/cam_deviation.py", ROOT / "freecad_addon/gui/cam_library.py",
                   ROOT / "freecad_addon/fc/cam_surface_eval.py", ROOT / "freecad_addon/core/cam_feedback.py",

@@ -1,5 +1,5 @@
 """ADR-0197：两个刀架的双主轴，背面下刀架的分度 + Y 轴铣——C 再加 180°（同 ADR-0193），Y2 = −(Y2 朝向)·仿真 y。
-换算按几何逐点验算；EX-MT-TT 加一根 Y2（朝 +Y、朝 −Y 两种）背面平底槽两条程序都出、回读一致；没有 Y2、Y2 斜装写明不出。"""
+换算按几何逐点验算；EX-MT-TT 加一根 Y2（朝 +Y、朝 −Y 两种）背面平底槽两条程序都出、回读一致；没有 Y2 写明不出（斜装见 ADR-0200）。"""
 
 from __future__ import annotations
 
@@ -110,10 +110,8 @@ def test_lower_turret_flat_slot_by_y2(env, dy):
 
 
 def test_lower_turret_without_y2_refused(env):
-    """下刀架没有 Y 轴（原样的 EX-MT-TT）：背面分度 + Y 轴铣两条程序都不出，写明；Y2 斜装：作业不算，写明"""
+    """下刀架没有 Y 轴（原样的 EX-MT-TT）：背面分度 + Y 轴铣两条程序都不出，写明（Y2 斜装见 ADR-0200 的测试）"""
     r = _run(env(None))
     right, left = r["data"]["programs"]
     assert right["release"] is None and left["release"] is None
     assert any("下刀架没有沿机床 Y 的轴" in c["text"] for c in right["checks"])
-    r = _run(env([0, 0.8, 0.6]))
-    assert r["status"] == "failed" and "斜装" in r["messages"][0]

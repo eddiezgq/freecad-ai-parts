@@ -1,0 +1,300 @@
+{
+ "machine": {
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "python": "3.11.18",
+  "ccx": "/usr/bin/ccx",
+  "ccx_version": "2.21",
+  "available_mb": 14605.359375
+ },
+ "part": "J2-HSG.step",
+ "force_n": 1000.0,
+ "parallel": {
+  "levels": [
+   {
+    "size_mm": 7.2495,
+    "nodes": 56919,
+    "elements": 34711,
+    "mesh_seconds": 2.7
+   },
+   {
+    "size_mm": 4.531,
+    "nodes": 146660,
+    "elements": 92022,
+    "mesh_seconds": 5.7
+   },
+   {
+    "size_mm": 2.8318,
+    "nodes": 390729,
+    "elements": 255015,
+    "mesh_seconds": 13.1
+   }
+  ],
+  "sequential": {
+   "seconds": 753.8,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 19.02,
+     "peak_mb": 1031.0,
+     "errors": [],
+     "u_max_mm": 0.0025647096920700654
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 93.08,
+     "peak_mb": 3264.5,
+     "errors": [],
+     "u_max_mm": 0.0025669710481051673
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 640.17,
+     "peak_mb": 11794.4,
+     "errors": [],
+     "u_max_mm": 0.002567927484605499
+    }
+   ]
+  },
+  "parallel": {
+   "seconds": 649.6,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 21.51,
+     "peak_mb": 1031.2,
+     "errors": [],
+     "u_max_mm": 0.0025647096920700654
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 97.51,
+     "peak_mb": 3264.6,
+     "errors": [],
+     "u_max_mm": 0.0025669710481051673
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 648.56,
+     "peak_mb": 11794.2,
+     "errors": [],
+     "u_max_mm": 0.002567927484605499
+    }
+   ],
+   "peak_sum_mb": 16090.0
+  },
+  "speedup": 1.16,
+  "bitwise_same": [
+   true,
+   true,
+   true
+  ]
+ },
+ "calib": [
+  {
+   "div": 15,
+   "size_mm": 14.499,
+   "nodes": 14184,
+   "elements": 8124,
+   "mesh_seconds": 1.2,
+   "available_mb": 14117.86328125,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.32,
+     "peak_mb": 195.3,
+     "errors": [],
+     "u_max_mm": 0.0025507604110726247
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 3.47,
+     "peak_mb": 48.9,
+     "errors": [],
+     "u_max_mm": 0.0025507604110459187
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.67,
+     "peak_mb": 49.5,
+     "errors": [],
+     "u_max_mm": 0.0025507959294187245
+    }
+   }
+  },
+  {
+   "div": 22,
+   "size_mm": 9.8857,
+   "nodes": 30025,
+   "elements": 17852,
+   "mesh_seconds": 1.7,
+   "available_mb": 14272.01953125,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 7.13,
+     "peak_mb": 477.7,
+     "errors": [],
+     "u_max_mm": 0.002559978120857005
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 9.24,
+     "peak_mb": 99.5,
+     "errors": [],
+     "u_max_mm": 0.002559978119506799
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 7.99,
+     "peak_mb": 99.5,
+     "errors": [],
+     "u_max_mm": 0.0025600888851088515
+    }
+   }
+  },
+  {
+   "div": 32,
+   "size_mm": 6.7964,
+   "nodes": 64816,
+   "elements": 39667,
+   "mesh_seconds": 2.9,
+   "available_mb": 14462.5546875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 23.79,
+     "peak_mb": 1204.3,
+     "errors": [],
+     "u_max_mm": 0.0025651654663054074
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 35.36,
+     "peak_mb": 213.1,
+     "errors": [],
+     "u_max_mm": 0.0025651610752214947
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 23.74,
+     "peak_mb": 212.9,
+     "errors": [],
+     "u_max_mm": 0.0025651744506585772
+    }
+   }
+  },
+  {
+   "div": 46,
+   "size_mm": 4.7279,
+   "nodes": 134221,
+   "elements": 83929,
+   "mesh_seconds": 5.2,
+   "available_mb": 14487.01171875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 81.7,
+     "peak_mb": 2939.9,
+     "errors": [],
+     "u_max_mm": 0.002566894943861344
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 105.54,
+     "peak_mb": 443.5,
+     "errors": [],
+     "u_max_mm": 0.0025668993354864486
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 69.37,
+     "peak_mb": 443.5,
+     "errors": [],
+     "u_max_mm": 0.0025668903737173414
+    }
+   }
+  },
+  {
+   "div": 66,
+   "size_mm": 3.2952,
+   "nodes": 282853,
+   "elements": 181910,
+   "mesh_seconds": 9.9,
+   "available_mb": 14382.8515625,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 379.99,
+     "peak_mb": 7863.1,
+     "errors": [],
+     "u_max_mm": 0.0025677709658056052
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 294.16,
+     "peak_mb": 953.3,
+     "errors": [],
+     "u_max_mm": 0.002567770965806242
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 121.55,
+     "peak_mb": 953.6,
+     "errors": [],
+     "u_max_mm": 0.002567731242551065
+    }
+   }
+  },
+  {
+   "div": 95,
+   "size_mm": 2.2893,
+   "nodes": 627583,
+   "elements": 418056,
+   "mesh_seconds": 19.2,
+   "available_mb": 14118.3515625,
+   "solvers": {
+    "SPOOLES": {
+     "skipped": "旧公式估计 55046 MB（按一半 27523），可用 14118 MB"
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 942.23,
+     "peak_mb": 2184.4,
+     "errors": [],
+     "u_max_mm": 0.002568159865845344
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 339.63,
+     "peak_mb": 2184.6,
+     "errors": [],
+     "u_max_mm": 0.002568177274138983
+    }
+   }
+  }
+ ]
+}

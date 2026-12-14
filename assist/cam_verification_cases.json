@@ -851,7 +851,7 @@
     "zh": "写法差别：没出处、不认识、家族不对的配置不收",
     "en": "Dialect: unsourced or invalid configs are rejected"
    },
-   "source": "ADR-0124 sources required; okuma / fagor wait for official manuals"
+   "source": "ADR-0124 sources required; Okuma lathe not done (ADR-0214)"
   },
   {
    "id": "CAM-84",
@@ -1035,13 +1035,13 @@
   },
   {
    "id": "CAM-102",
-   "test": "tests/test_cam_post_knd.py::test_knd_mill_slot_and_drill_release_tapping_refused",
+   "test": "tests/test_cam_post_knd.py::test_knd_mill_slot_drill_and_tap_release",
    "category": "must",
    "title": {
-    "zh": "凯恩帝加工中心：开槽、钻孔能出；攻丝 F 是导程还是进给随参数变，带攻丝的程序不出、点名 G84",
-    "en": "KND machining center: slot and drill programs output; tapping refused and G84 named (F is lead or feed depending on parameters)"
+    "zh": "凯恩帝加工中心：开槽、钻孔、攻丝都能出；攻丝按与参数无关的写法（G95 下 F 写螺距，标准、刚性、GTF = 1 都对），回读一致",
+    "en": "KND machining center: slot, drill and tap programs output; tapping uses the parameter-independent form (G95, F = pitch, valid for standard, rigid and GTF = 1), read-back matches"
    },
-   "source": "凯恩帝Fi系列铣床标准编程手册 V5.1（2022.4）第 2、12.3、14.1.7、14.2.2 节 / KND Fi series milling standard programming manual V5.1 (2022.4), sections 2, 12.3, 14.1.7, 14.2.2"
+   "source": "凯恩帝Fi系列铣床标准编程手册 V5.1（2022.4）第 2、5.2.2、12.3、14.1.7、14.2.2 节 / KND Fi series milling standard programming manual V5.1 (2022.4), sections 2, 5.2.2, 12.3, 14.1.7, 14.2.2"
   },
   {
    "id": "CAM-103",
@@ -1165,13 +1165,13 @@
   },
   {
    "id": "CAM-115",
-   "test": "tests/test_cam_machines_e2.py::test_mazak_vc_ez_from_product_page",
+   "test": "tests/test_cam_machines_e2.py::test_mazak_vc_ez_from_catalog",
    "category": "kin",
    "title": {
-    "zh": "真实机床：马扎克 VC-Ez 16 / 20 / 26 / 32 按官网产品页规格弹窗录入（英制换毫米），没公开的快移、主轴端面到工作台距离、换刀时间不编，编程前报出来",
-    "en": "Real machine: Mazak VC-Ez 16 / 20 / 26 / 32 from the official product-page spec popups (inch to mm); unpublished rapids, spindle-to-table distance and tool change time are not invented and are reported before programming"
+    "zh": "真实机床：马扎克 VC-Ez 16 / 20 / 26 / 32 按官网产品页与马扎克样本录入（英制换毫米）：快移、主轴端面到工作台、换刀时间按样本补齐，能编程",
+    "en": "Real machine: Mazak VC-Ez 16 / 20 / 26 / 32 from the official product page and the Mazak catalog (inch to mm); rapids, spindle-to-table distance and tool change time completed from the catalog, ready to program"
    },
-   "source": "mazak.com/us-en/products/vc-ez Machine Specifications, 2026-11-29"
+   "source": "mazak.com/us-en/products/vc-ez Machine Specifications, 2026-11-29; Mazak Corporation VC-Ez Series catalog 08_24, pp. 30-33, 2026-12-09"
   },
   {
    "id": "CAM-116",
@@ -3392,6 +3392,366 @@
     "en": "Two turrets: lower turret mills a back flat slot by C indexing + Y, C turned another 180° and Y by the Y2 direction; both programs read back, removed volume matches the integral"
    },
    "source": "几何推导 ADR-0197 / geometric derivation ADR-0197"
-  }
+  },
+  {
+   "id": "CAM-383",
+   "test": "tests/test_cam_inclined_y_0200.py::test_lower_turret_inclined_y2",
+   "category": "kin",
+   "title": {
+    "zh": "Y 轴斜装：下刀架 Y2 偏 15°，程序按直角坐标写、整机仿真按斜轴算，两条程序回读一致，去料与积分值一致，提示开斜轴控制",
+    "en": "Inclined Y axis: lower-turret Y2 tilted 15°, program in Cartesian Y and machine simulation on the inclined axis; both programs read back, removed volume matches the integral, angular axis control flagged"
+   },
+   "source": "FANUC 斜轴控制（Angular axis control）/ 西门子 TRAANG 的直角坐标编程约定 ADR-0200 / Cartesian programming with angular axis control, ADR-0200"
+  },
+  {
+   "id": "CAM-384",
+   "test": "tests/test_cam_stations_0206.py::test_tool_order_fanuc",
+   "category": "post",
+   "title": {
+    "zh": "多工位按刀具排：3 个工位 3 把刀换刀 3 次，各工位 G54–G56，同刀换工位先回 Z 参考点，正式程序回读与仿真一致",
+    "en": "Multiple work offsets ordered by tool: 3 stations, 3 tools, 3 tool changes, G54–G56, Z home before each offset change with the same tool; released program reads back identical to the simulated one"
+   },
+   "source": "Fusion Post Process 页 Multiple WCS Offsets、Mastercam Transform Toolpath 的工件坐标递增；手算基准 ADR-0206 / Fusion Multiple WCS Offsets, Mastercam transform work offsets; hand-count baseline, ADR-0206"
+  },
+  {
+   "id": "CAM-385",
+   "test": "tests/test_cam_stations_0206.py::test_travel_checked_per_station",
+   "category": "must",
+   "title": {
+    "zh": "多工位：第 2 个工位超出 X 行程必须报错、不出程序",
+    "en": "Multiple work offsets: a station beyond X travel must be an error and no program is output"
+   },
+   "source": "整机仿真按各工位零点逆解 ADR-0206 / machine simulation per station zero, ADR-0206"
+  },
+  {
+   "id": "CAM-386",
+   "test": "tests/test_cam_holes_any_dir_0209.py::test_hole_setups_program_ac",
+   "category": "geom",
+   "title": {
+    "zh": "任意方向孔：AC 摇篮五轴按孔方向建 3 个倾斜面装夹钻 4 个孔，出 G68.2 程序，去除体积与手算（圆柱 − 盲孔钻尖锥）差 2 % 以内、不过切",
+    "en": "Holes in any direction: AC trunnion 5-axis creates 3 tilted-plane setups by hole direction for 4 holes and outputs a G68.2 program; removed volume within 2 % of hand calculation (cylinders minus blind-hole drill-point cones), no gouge"
+   },
+   "source": "Fusion 孔识别 Multi-Axis Machining（所有平面上的孔）；手算基准 ADR-0209 / Fusion Hole Recognition with Multi-Axis Machining; hand calculation, ADR-0209"
+  },
+  {
+   "id": "CAM-387",
+   "test": "tests/test_cam_holes_any_dir_0209.py::test_unreachable_direction_reported",
+   "category": "must",
+   "title": {
+    "zh": "任意方向孔：机床回转轴够不着的方向（AC 摇篮朝下）必须不编程、写进说明",
+    "en": "Holes in any direction: a direction the rotary axes cannot reach (straight down on an AC trunnion) must be reported and not programmed"
+   },
+   "source": "运动链逆解、回转轴行程 ADR-0209 / kinematic inverse and rotary travel, ADR-0209"
+  },
+  {
+   "id": "CAM-388",
+   "test": "tests/test_cam_post_mazak.py::test_mazak_mill_slot_drill_and_tap_release",
+   "category": "post",
+   "title": {
+    "zh": "马扎克加工中心（EIA/ISO）：开槽、钻孔、攻丝能出；攻丝 G95 下 F 写螺距，与参数 F94、同步攻丝选购件无关；代码都在手册表里，回读一致",
+    "en": "Mazak machining center (EIA/ISO): slot, drill and tap programs output; tapping uses F = pitch under G95, independent of parameter F94 and the synchronous-tap option; every code is in the manual table; read-back matches"
+   },
+   "source": "马扎克 MAZATROL MATRIX Programming EIA/ISO H740PB0030E（2006-01）3-7、5-3、9-1、11-1、14-5-15、14-5-21 / Mazak MATRIX EIA/ISO programming manual H740PB0030E, sections 3-7, 5-3, 9-1, 11-1, 14-5-15, 14-5-21"
+  },
+  {
+   "id": "CAM-389",
+   "test": "tests/test_cam_post_mazak.py::test_mazak_lathe_release",
+   "category": "post",
+   "title": {
+    "zh": "马扎克车床（EIA/ISO）：粗精车、切槽、车螺纹能出；复合循环 G71 / G70 同 FANUC 两段、G76 按马扎克写法（P、Q 毫米），代码都在手册 T 系列表里，回读一致",
+    "en": "Mazak lathe (EIA/ISO): turning, grooving and threading programs output; compound cycles G71 / G70 in the FANUC two-block form and G76 in the Mazak form (P, Q in mm); every code is in the T-series table; read-back matches"
+   },
+   "source": "马扎克 MAZATROL MATRIX Programming EIA/ISO H740PB0030E（2006-01）3-5、3-7、5-3、6-13-1、10-3、11-2、14-2；ADR-0217 / Mazak MATRIX EIA/ISO programming manual H740PB0030E, sections 3-5, 3-7, 5-3, 6-13-1, 10-3, 11-2, 14-2; ADR-0217"
+  },
+  {
+   "id": "CAM-390",
+   "test": "tests/test_cam_post_syntec.py::test_syntec_mill_slot_drill_and_tap_release",
+   "category": "must",
+   "title": {
+    "zh": "新代加工中心：开槽、钻孔、攻丝能出；公制 G71，攻丝 G95 下 F 写螺距；代码都在手册表里，回读一致",
+    "en": "Syntec machining center: slot, drill and tap programs output; metric G71, tapping F = pitch under G95; every code is in the manual table; read-back matches"
+   },
+   "source": "新代 Mill Machine Program Manual V8.20（2015-11-13）1.1、1.2.31、1.2.39、第 2 章；ADR-0213 / Syntec Mill Machine Program Manual V8.20, sections 1.1, 1.2.31, 1.2.39, chapter 2; ADR-0213"
+  },
+  {
+   "id": "CAM-391",
+   "test": "tests/test_cam_post_syntec.py::test_syntec_lathe_release",
+   "category": "must",
+   "title": {
+    "zh": "新代车床（B 型）：粗精车、切槽、车螺纹能出，G95 / G33 / G92 S 按说明书，代码都在 B 型表里，回读一致",
+    "en": "Syntec lathe (type B): turning, grooving and threading programs output with G95 / G33 / G92 S per the manual; every code is in the type-B table; read-back matches"
+   },
+   "source": "新代 Instruction Guide of Lathe Programming V7.13（2015-11-13）1.1、1.18、1.40、第 2 章；ADR-0213 / Syntec Instruction Guide of Lathe Programming V7.13, sections 1.1, 1.18, 1.40, chapter 2; ADR-0213"
+  },
+  {
+   "id": "CAM-392",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_mill_slot_drill_and_tap_release",
+   "category": "must",
+   "title": {
+    "zh": "大隈加工中心：开槽、钻孔、攻丝能出；G15 H 选坐标系、G56 Z H 刀长补偿、G84 F螺距 M53，回读与 FANUC 程序逐行一致",
+    "en": "Okuma machining center: slot, drill and tap programs output; G15 H work offset, G56 Z H tool length, G84 F = pitch with M53; read-back matches the FANUC program line for line"
+   },
+   "source": "大隈 OSP-P200M Programming Manual 5228-E-R9 P-45、P-57、P-105、P-122、P-126；ADR-0214 / Okuma OSP-P200M Programming Manual 5228-E-R9, ADR-0214"
+  },
+  {
+   "id": "CAM-393",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_program_compare",
+   "category": "must",
+   "title": {
+    "zh": "大隈加工中心：程序比对认得出大隈写法",
+    "en": "Okuma machining center: program compare recognises the Okuma form"
+   },
+   "source": "ADR-0214 第 6 条 / ADR-0214 item 6"
+  },
+  {
+   "id": "CAM-394",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_lathe_release",
+   "category": "must",
+   "title": {
+    "zh": "大隈车床：粗精车、切槽、车螺纹能出；第一行 G40 G95、车螺纹 G34，代码都在车床手册表里，回读与 FANUC 程序逐行一致",
+    "en": "Okuma lathe: turning, grooving and threading programs output; first line G40 G95, threading G34; every code is in the lathe manual table; read-back matches the FANUC program line for line"
+   },
+   "source": "大隈 OSP-P200L Programming Manual 5238-E-R2 P-2、P-42、P-43、P-44、P-46、P-97、P-102、P-331；ADR-0216 / Okuma OSP-P200L Programming Manual 5238-E-R2, ADR-0216"
+  },
+  {
+   "id": "CAM-395",
+   "test": "tests/test_cam_post_okuma.py::test_okuma_lathe_program_compare",
+   "category": "must",
+   "title": {
+    "zh": "大隈车床：程序比对认得出大隈车床写法",
+    "en": "Okuma lathe: program compare recognises the Okuma lathe form"
+   },
+   "source": "ADR-0216 第 6 条 / ADR-0216 item 6"
+  },
+ {
+  "id": "CAM-396",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_writes_g41_g40_on_lead_moves",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：切入段 G41 D、切出段 G40，刀心路径与电脑补偿相同",
+   "en": "Contour wear-mode compensation: G41 D on the lead-in, G40 on the lead-out; tool-centre path identical to computer compensation"
+  },
+  "source": "ADR-0223 第 2、3 条 / ADR-0223 items 2, 3"
+ },
+ {
+  "id": "CAM-397",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_release_first_batch",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：FANUC、华中、哈斯、凯恩帝、马扎克、三菱、新代、大隈出程序，回读一致",
+   "en": "Contour wear-mode compensation: FANUC, HNC, Haas, KND, Mazak, Mitsubishi, Syntec and Okuma programs released; read-back matches"
+  },
+  "source": "ADR-0223 第 5、6 条 / ADR-0223 items 5, 6"
+ },
+ {
+  "id": "CAM-398",
+  "test": "tests/test_cam_wear_comp_0223.py::test_wear_mode_release_later_batch",
+  "category": "must",
+  "title": {
+   "zh": "外轮廓磨损模式刀补：西门子、NUM、发格 G41 不带 D，海德汉 TOOL CALL DR 抵名义半径、RL / R0；出程序，回读一致",
+   "en": "Contour wear-mode compensation: Siemens, NUM and Fagor G41 without D, HEIDENHAIN TOOL CALL DR cancels the nominal radius with RL / R0; released, read-back matches"
+  },
+  "source": "ADR-0224；SINUMERIK 6FC5398-1BP40-3BA1 §10.1、TNC 640 340590-11 第 139–140 页、NUM M00018EN-03 §5.11.3、发格 REF 2508 §13.1 / ADR-0224; manuals as cited"
+ },
+ {
+  "id": "CAM-399",
+  "test": "tests/test_cam_wear_comp_0223.py::test_comp_rules",
+  "category": "must",
+  "title": {
+   "zh": "刀具半径补偿规则：圆弧上开补偿、补偿中只走 Z、换刀、结束没关、没写 D 号都报错误",
+   "en": "Cutter-compensation rules: starting on an arc, Z-only move, tool change, comp left on at the end and missing D are errors"
+  },
+  "source": "ADR-0223 第 4 条 / ADR-0223 item 4"
+ },
+ {
+  "id": "CAM-400",
+  "test": "tests/test_cam_wear_comp_0223.py::test_heidenhain_readback_refuses_bad_comp",
+  "category": "must",
+  "title": {
+   "zh": "海德汉回读：RL 前没 DR、RL 直接换 RR、补偿中换刀、圆弧上开补偿都拒收",
+   "en": "HEIDENHAIN read-back: RL without DR, RL straight to RR, tool change under compensation and compensation on an arc are refused"
+  },
+  "source": "TNC 640 340590-11 第 139–140 页；ADR-0224 / TNC 640 340590-11 pp. 139–140; ADR-0224"
+ },
+ {
+  "id": "CAM-401",
+  "test": "tests/test_cam_wear_comp_bench_0225.py::test_bench_profile_wear_release",
+  "category": "must",
+  "title": {
+   "zh": "工作台外轮廓磨损模式刀补：圆弧切入前后加直线、直线上开关补偿，12 家出程序、回读一致",
+   "en": "Workbench contour wear-mode compensation: straight lines added before and after the arc leads, compensation switched on them; all 12 posts released, read-back matches"
+  },
+  "source": "ADR-0225"
+ },
+ {
+  "id": "CAM-402",
+  "test": "tests/test_cam_lathe_wear_comp_0227.py::test_wear_mode_program_matches_computer_comp",
+  "category": "must",
+  "title": {
+   "zh": "车床刀尖圆弧磨损模式补偿：快移到起点开 G42、最后快移 G40，其余与电脑补偿逐行相同",
+   "en": "Lathe wear-mode nose radius compensation: G42 on the approach rapid, G40 on the final rapid, otherwise identical line by line to computer compensation"
+  },
+  "source": "ADR-0227"
+ },
+ {
+  "id": "CAM-403",
+  "test": "tests/test_cam_lathe_wear_comp_0227.py::test_wear_mode_release_all_lathes",
+  "category": "must",
+  "title": {
+   "zh": "车床磨损模式补偿：12 家车床后处理出程序、回读一致，G41 / G42 不带 D，大隈 T 码 6 位",
+   "en": "Lathe wear-mode compensation: all 12 lathe posts released with matching read-back, G41 / G42 without D, Okuma 6-digit T codes"
+  },
+  "source": "ADR-0227"
+ },
+ {
+  "id": "CAM-404",
+  "test": "tests/test_cam_pocket_wear_comp_0228.py::test_wear_pocket_program_and_checks",
+  "category": "must",
+  "title": {
+   "zh": "型腔磨损模式刀补：贴壁一圈 G41 D 开、回程 G40 关，刀心路径与电脑补偿相同",
+   "en": "Pocket wear-mode compensation: G41 D on the wall pass, G40 on the return move; tool-centre path identical to computer compensation"
+  },
+  "source": "ADR-0228"
+ },
+ {
+  "id": "CAM-405",
+  "test": "tests/test_cam_pocket_wear_comp_0228.py::test_wear_pocket_release_all_posts",
+  "category": "must",
+  "title": {
+   "zh": "型腔磨损模式刀补：12 家铣床后处理出程序、回读一致",
+   "en": "Pocket wear-mode compensation: all 12 milling posts released, read-back matches"
+  },
+  "source": "ADR-0228"
+ },
+ {
+  "id": "CAM-406",
+  "test": "tests/test_cam_troch_slot_0229.py::test_sim_exact_and_faster_than_plain_slot",
+  "category": "must",
+  "title": {
+   "zh": "摆线铣槽：刀心绕圈前进、最后沿壁一圈，槽形仿真不过切不留料",
+   "en": "Trochoidal slot: looping tool centre plus a final wall pass; simulated slot has no gouge and no leftover"
+  },
+  "source": "ADR-0229"
+ },
+ {
+  "id": "CAM-407",
+  "test": "tests/test_cam_troch_slot_0229.py::test_release_all_posts",
+  "category": "must",
+  "title": {
+   "zh": "摆线铣槽：12 家铣床后处理出程序，打开圆弧的写 G03",
+   "en": "Trochoidal slot: all 12 milling posts released, G03 written where arcs are enabled"
+  },
+  "source": "ADR-0229"
+ },
+ {
+  "id": "CAM-408",
+  "test": "tests/test_cam_spiral_radial_0231.py::test_spiral_turns_one_stepover_apart_and_on_surface",
+  "category": "must",
+  "title": {
+   "zh": "螺旋精加工：相邻两圈半径差 = 行距，刀位在精确刀位面上、无过切",
+   "en": "Spiral finishing: adjacent turns one stepover apart, tool positions on the exact cutter-location surface, no gouge"
+  },
+  "source": "ADR-0231"
+ },
+ {
+  "id": "CAM-409",
+  "test": "tests/test_cam_spiral_radial_0231.py::test_radial_spoke_spacing_and_thinning",
+  "category": "must",
+  "title": {
+   "zh": "放射精加工：任一半径上相邻辐条弧长不超过行距，中心附近分级少走",
+   "en": "Radial finishing: active spoke gap never exceeds the stepover at any radius; spokes thinned near the centre"
+  },
+  "source": "ADR-0231"
+ },
+ {
+  "id": "CAM-410",
+  "test": "tests/test_cam_feedopt_0232.py::test_chip_factor_matches_sin_phi",
+  "category": "must",
+  "title": {
+   "zh": "进给优化：径向切屑变薄系数 k = sin φ（a_e < D/2），a_e = D(1 − cos30°)/2 时为 0.5",
+   "en": "Feed optimisation: radial chip-thinning factor k = sin φ (a_e < D/2), 0.5 at a_e = D(1 − cos30°)/2"
+  },
+  "source": "ADR-0232"
+ },
+ {
+  "id": "CAM-411",
+  "test": "tests/test_cam_feedopt_0232.py::test_contour_raised_within_reference",
+  "category": "must",
+  "title": {
+   "zh": "进给优化：轻切段提速、没有段变慢；按新进给重新仿真，最大切屑厚度、去除率不超程序里最重处",
+   "en": "Feed optimisation: light cuts sped up, none slowed; re-simulated with the new feeds, max chip thickness and removal rate stay within the program's heaviest cut"
+  },
+  "source": "ADR-0232"
+ },
+ {
+  "id": "CAM-412",
+  "test": "tests/test_cam_section_0240.py::test_box_section_area_and_perimeter",
+  "category": "must",
+  "title": {"zh": "剖切：长方体毛坯 X 剖面面积 40 × 20、边界总长 120", "en": "Section: box stock X-section area 40 × 20, outline length 120"},
+  "source": "ADR-0240"
+ },
+ {
+  "id": "CAM-413",
+  "test": "tests/test_cam_section_0240.py::test_compare_left_and_gouge",
+  "category": "must",
+  "title": {"zh": "剖切比对：零件槽深 6、毛坯铣到 5，留料 1.000 mm；反之过切 1.000 mm", "en": "Section compare: part slot 6 deep, stock milled to 5 → 1.000 mm left; reversed → 1.000 mm gouge"},
+  "source": "ADR-0240"
+ },
+ {
+  "id": "CAM-414",
+  "test": "tests/test_cam_pattern_turn_0239.py::test_offset_profile_is_minkowski",
+  "category": "must",
+  "title": {"zh": "仿形粗车：铸锻件毛坯均匀偏置——直线段直径 + 2δ、外角为半径 δ 的圆弧", "en": "Pattern turning: uniform cast stock offset — diameter + 2δ on straights, radius-δ arc at outer corners"},
+  "source": "ADR-0239"
+ },
+ {
+  "id": "CAM-415",
+  "test": "tests/test_cam_pattern_turn_0239.py::test_cast_stock_program_clean",
+  "category": "must",
+  "title": {"zh": "仿形粗车：铸件毛坯程序每刀切深不超过 ap，车完无过切、无残留", "en": "Pattern turning: cast-stock program never cuts deeper than ap and finishes without gouge or leftover"},
+  "source": "ADR-0239"
+ },
+ {
+  "id": "CAM-416",
+  "test": "tests/test_cam_engrave_0241.py::test_vbit_line_width_measured",
+  "category": "must",
+  "title": {"zh": "V 形刀刻线：仿真剖切实测线宽 = 刀尖直径 + 2·刻深·tan(半锥角)", "en": "V-bit engraving: simulated line width measured by section = tip diameter + 2·depth·tan(half angle)"},
+  "source": "ADR-0241"
+ },
+ {
+  "id": "CAM-417",
+  "test": "tests/test_cam_engrave_0241.py::test_vcarve_strip_depth_and_centerline",
+  "category": "must",
+  "title": {"zh": "V 刻：宽 2 的长条走中轴线，刻深 = (w/2 − 刀尖半径)/tan(半锥角)，角上刻深 → 0", "en": "V-carve: a 2 mm strip follows its medial axis at depth (w/2 − tip radius)/tan(half angle), zero at the corners"},
+  "source": "ADR-0241"
+ },
+ {
+  "id": "CAM-418",
+  "test": "tests/test_cam_axis_0244.py::test_interp_keys_and_bisector",
+  "category": "must",
+  "title": {"zh": "刀轴插值：两个关键刀位正中间的刀轴是两关键刀轴的角平分线（0° 与 45° → 22.5°）", "en": "Tool axis interpolation: midway between two key positions the axis bisects the key axes (0° and 45° → 22.5°)"},
+  "source": "ADR-0244"
+ },
+ {
+  "id": "CAM-419",
+  "test": "tests/test_cam_axis_0244.py::test_tilt_max_clamps_only_outside",
+  "category": "must",
+  "title": {"zh": "刀轴倾角上限 30°：超出的刀轴转回 30° 且方位角不变，范围内的不动", "en": "Tool axis tilt limit 30°: axes beyond it are turned back to 30° keeping their azimuth; axes inside are unchanged"},
+  "source": "ADR-0244"
+ },
+ {
+  "id": "CAM-420",
+  "test": "tests/test_cam_probe_0245.py::test_expand_bore_touch_points",
+  "category": "must",
+  "title": {"zh": "测头测孔 Ø20、测针球 Ø6：四个碰点在中心 ±7（名义半径减球半径）", "en": "Probing a Ø20 bore with a Ø6 stylus ball: the four touch points are at centre ±7 (nominal radius minus ball radius)"},
+  "source": "ADR-0245"
+ },
+ {
+  "id": "CAM-421",
+  "test": "tests/test_cam_probe_0245.py::test_release_reads_back_same_path",
+  "category": "must",
+  "title": {"zh": "测头程序（雷尼绍宏、西门子 CYCLE977 / 978、海德汉 TCH PROBE）回读后与仿真用的测针路径逐段一致", "en": "Probing programs (Renishaw macros, Siemens CYCLE977 / 978, HEIDENHAIN TCH PROBE) read back to the same stylus path as the simulation"},
+  "source": "ADR-0245"
+ }
  ]
 }

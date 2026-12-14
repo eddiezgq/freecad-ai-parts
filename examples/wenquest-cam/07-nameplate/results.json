@@ -1,0 +1,13 @@
+{
+ "total_time_s": 431.08,
+ "programs": [
+  "铭牌（示例）_O6001_fanuc_791044ca.nc",
+  "铭牌（示例）_O6001_siemens_8e658c70.nc"
+ ],
+ "machine": {
+  "id": "EX-VMC",
+  "name": "示例立式加工中心（虚构）",
+  "example": true
+ },
+ "errors": []
+}

@@ -81,7 +81,8 @@
       "turn",
       "groove",
       "thread_turn",
-      "bore"
+      "bore",
+      "probe"
      ]
     },
     "internal": {
@@ -710,6 +711,36 @@
        ]
       }
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "probe"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "diameter_mm",
+       "stickout_mm"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "insert"
+         ]
+        },
+        {
+         "required": [
+          "cutting"
+         ]
+        }
+       ]
+      }
+     },
+     "description": "测头（ADR-0245）：diameter_mm = 测针球直径，stickout_mm = 测头装上后从刀柄端面到球心的长度（刀长），shank_diameter_mm = 测针杆直径，holder = 测头本体外形；不切削，不写切削参数和刀片"
     }
    ]
   },

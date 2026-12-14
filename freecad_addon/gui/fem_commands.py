@@ -1,4 +1,5 @@
-"""FEM 工作台里加的三个按钮（ADR-0093 补充十二第 3 步）：一句话起草、计算并核查、出报告。
+"""FEM 工作台里加的按钮（ADR-0093 补充十二第 3 步）：一句话起草、计算并核查、出报告；
+细则-F2.5 加“分析设置”（不用 AI，手点材料模型、工况、组合、分析步）与“结果曲线”（谐响应、瞬态）。
 
 用 FreeCAD 1.0 的 `addWorkbenchManipulator` 放进 FEM 工作台的“求解”工具栏和菜单（插在“运行求解器”前面），不改 FreeCAD。
 逻辑在 `freecad_addon/fc/fem_flow.py`；这里只管输入、后台线程与显示。
@@ -7,6 +8,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 
 import FreeCAD
@@ -17,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemRun", "FAP_FemReport")
+CMDS = ("FAP_FemDraft", "FAP_FemSetup", "FAP_FemRun", "FAP_FemReport", "FAP_FemCurves")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -71,6 +73,78 @@ def _in_background(work, done) -> None:
 
     timer.timeout.connect(poll)
     timer.start(100)
+
+
+_LAST_PROGRESS = None          # 最近一次的进度小窗（验收宏点它的“停止”）
+
+
+class RunProgress:
+    """计算中的小窗：在算哪一层、已用多久，和“停止”按钮（细则-F3 第二节第 2 条）。停了不留半截结果"""
+
+    def __init__(self, title: str):
+        from PySide import QtCore, QtWidgets
+
+        from analysis.fea import solve
+
+        self.solve = solve
+        self.t0 = time.monotonic()
+        self.text, self.sec = "准备网格……", None
+        self.dlg = QtWidgets.QDialog(_mw())
+        self.dlg.setWindowTitle(T(title))
+        self.dlg.setModal(False)
+        lay = QtWidgets.QVBoxLayout(self.dlg)
+        self.label = QtWidgets.QLabel(T(self.text))
+        self.label.setMinimumWidth(380)
+        lay.addWidget(self.label)
+        self.stop = QtWidgets.QPushButton(T("停止"))
+        self.stop.clicked.connect(self.cancel)
+        lay.addWidget(self.stop)
+        self.timer = QtCore.QTimer(self.dlg)
+        self.timer.timeout.connect(self.refresh)
+        solve.set_progress(self.on_progress)
+        from analysis.fea import scale
+
+        self.scale = scale
+        self.ask, self.answer, self.answered = None, False, threading.Event()
+        scale.set_confirm(self.on_confirm)
+        self.dlg.show()
+        self.timer.start(500)
+
+    def on_confirm(self, pl, what) -> bool:        # 计算线程里调：交给界面线程问，等人回答（细则-F3 第二节第 2 条）
+        self.answered.clear()
+        self.ask = (pl, what)
+        while not self.answered.wait(0.2):
+            if self.solve.CANCEL.is_set():
+                return False
+        return self.answer
+
+    def on_progress(self, text: str, seconds) -> None:      # 计算线程里调：只存下来，界面线程的计时器去显示
+        self.text, self.sec = text, seconds
+
+    def refresh(self) -> None:
+        if self.ask:
+            from PySide import QtWidgets
+
+            pl, what = self.ask
+            self.ask = None
+            text = self.scale.describe(pl, what, T) + T("。算吗？")
+            r = QtWidgets.QMessageBox.question(self.dlg, T("算前估计"), text)
+            self.answer = r == QtWidgets.QMessageBox.Yes
+            self.answered.set()
+        part = T(f"，这次求解已用 {self.sec:.0f} 秒") if self.sec is not None else ""
+        self.label.setText(T(self.text) + part + T(f"（共已用 {time.monotonic() - self.t0:.0f} 秒）"))
+
+    def cancel(self) -> None:
+        self.solve.CANCEL.set()
+        self.stop.setEnabled(False)
+        self.text, self.sec = "正在停止……", None
+
+    def close(self) -> None:
+        self.timer.stop()
+        self.solve.set_progress(None)
+        self.scale.set_confirm(None)
+        self.answered.set()
+        self.dlg.close()
 
 
 class DraftPanel:
@@ -161,7 +235,8 @@ class DraftPanel:
     def getStandardButtons(self):
         from PySide import QtWidgets
 
-        return int(QtWidgets.QDialogButtonBox.Close)
+        b = QtWidgets.QDialogButtonBox.Close           # PySide6（FreeCAD 1.1）里是枚举，int() 不认，取 .value
+        return int(getattr(b, "value", b))
 
 
 class FemDraftCommand:
@@ -204,14 +279,28 @@ class FemRunCommand:
             return
         FreeCAD.Console.PrintMessage(T("零件库有限元：开始计算（带可信度核查，可能要几分钟）……\n"))
 
+        global _LAST_PROGRESS
+        prog = _LAST_PROGRESS = RunProgress("计算并核查")
+
         def done(res):
+            prog.close()
+            from analysis.fea import solve
+
+            if isinstance(res, solve.Cancelled):
+                FreeCAD.Console.PrintMessage(T("零件库有限元：已停止，没有留下结果。\n"))
+                return
             if isinstance(res, Exception) or res.get("status") != "ok":
-                _say("计算并核查", f"没有算出：{res if isinstance(res, Exception) else '；'.join(res['messages'])}", warn=True)
+                why = str(res) if isinstance(res, Exception) else "；".join(res["messages"])
+                _say("计算并核查", why if why.startswith("没有算出") else f"没有算出：{why}", warn=True)
                 return
             out = F.finish_run(an, res, wd)
             v = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "未知"}[res["data"].get("trust_verdict")]
+            from analysis.common import materials
+
+            used = [materials._table()[b["material"]] for b in study["bodies"] if b.get("material") in materials._table()]
+            mat = [n.split("；出处：")[0] for n in materials.notes(used)]     # 强度依据与塑料提示；出处在报告里（细则-F6a）
             _say("计算并核查", f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n"
-                 + ("\n".join(out["skipped"]) if out["skipped"] else ""))
+                 + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
 
         _in_background(lambda: F.compute(study, wd), done)
 
@@ -223,8 +312,8 @@ def _adopt(an) -> bool:
     from analysis.common import materials
     from assist import i18n
 
-    mats = materials.all_materials()
-    items = [f"{m['id']} — {i18n.tr(m['name'])}" for m in mats]
+    mats = [{"id": mid} for mid, _ in materials.choices(i18n.tr)]   # 按类别排、标保证值 / 典型值（细则-F6a）
+    items = [label for _, label in materials.choices(i18n.tr)]
     pick, ok = QtWidgets.QInputDialog.getItem(
         _mw(), T("计算并核查"), T("这个分析是用 FEM 工具手建的。选零件的材料（材料库，数值有出处，报告里列明；"
                                   "FEM 自己的材料卡不用）："), items, 0, False)
@@ -284,6 +373,51 @@ class FemReportCommand:
         _say("出报告", f"报告：{out['docx']}" + (f"\nPDF：{out['pdf']}" if out["pdf"] else "\n（本机没有 LibreOffice，只出了 Word）"))
 
 
+class FemSetupCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_setup.svg"), "MenuText": T("分析设置"),
+                "ToolTip": T("不用 AI：手选零件的材料与材料模型（弹塑性）、工况与组合、分析步（静力、模态、屈曲、谐响应、瞬态）；多零件也可以")}
+
+    def IsActive(self):
+        return _analysis() is not None
+
+    def Activated(self):
+        from freecad_addon.gui import fem_setup_panel
+
+        try:
+            fem_setup_panel.show(_analysis())
+        except Exception as exc:  # noqa: BLE001 — 显示给人
+            _say("分析设置", f"打不开：{exc}", warn=True)
+
+
+class FemCurvesCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_curves.svg"), "MenuText": T("结果曲线"),
+                "ToolTip": T("谐响应的位移、应力幅值—频率，瞬态测点的位移—时间（这些结果是曲线，不进 FEM 的后处理）")}
+
+    def IsActive(self):
+        an = _analysis()
+        return an is not None and "FapWorkDir" in an.PropertiesList
+
+    def Activated(self):
+        import json
+
+        from freecad_addon.fc import fem_curves
+        from freecad_addon.gui.fea_panel import show_png
+
+        an = _analysis()
+        rp = Path(an.FapWorkDir) / "result.json"
+        if not rp.is_file():
+            _say("结果曲线", "还没有计算结果：先点“计算并核查”", warn=True)
+            return
+        items = fem_curves.charts(json.loads(rp.read_text(encoding="utf-8")))
+        if not items:
+            _say("结果曲线", "这次的结果没有曲线：谐响应、瞬态（加了测点）才有。静力、模态结果在 FEM 的后处理里看")
+            return
+        png = fem_curves.draw(items, Path(an.FapWorkDir) / "curves.png")
+        show_png(png, T("结果曲线"), _mw())
+
+
 class FemManipulator:
     """把三个按钮插到 FEM 工作台“运行求解器”前面（工具栏与菜单）；extra 只进菜单（问渠有限元版的热分析 · 疲劳）"""
 
@@ -299,8 +433,10 @@ class FemManipulator:
 
 def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemDraft", FemDraftCommand())
+    FreeCADGui.addCommand("FAP_FemSetup", FemSetupCommand())
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
+    FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
     if not hasattr(FreeCADGui, "_fap_fem_manipulator"):
         FreeCADGui._fap_fem_manipulator = FemManipulator(extra_menu)
         FreeCADGui.addWorkbenchManipulator(FreeCADGui._fap_fem_manipulator)

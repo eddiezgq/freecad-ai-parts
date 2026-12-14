@@ -555,27 +555,116 @@ def ball_surface(contacts, normals, radius: float, lead: float = 0.0, tilt: floa
     return np.array(tips), np.array(axes)
 
 
-def strategy_axes(centers, mode: str, point=None, line=None) -> np.ndarray:
-    """刀轴策略（ADR-0188，书 22 章⑥）：刀轴过一个点或一条线（不按前倾、侧倾）。centers：各刀位上刀轴必须经过的点（球头刀是球心）。
+STRATEGIES = ("toward_point", "away_point", "toward_line", "away_line", "fixed", "interp")
+
+
+def strategy_axes(centers, mode: str, point=None, line=None, direction=None, keys=None) -> np.ndarray:
+    """刀轴策略（ADR-0188、ADR-0244，书 22 章⑥）：不按前倾、侧倾，按点、线、方向或关键刀位定刀轴。centers：各刀位上刀轴必须经过的点（球头刀是球心）。
     mode："toward_point"（刀轴指向 point：刀柄朝着它，如型腔里朝开口上方一点）、"away_point"（背离 point：如凸台朝外）、
-    "toward_line"（指向直线 line = (点, 方向) 上最近的点）"""
+    "toward_line" / "away_line"（指向 / 背离直线 line = (点, 方向) 上最近的点）、"fixed"（固定方向 direction）、
+    "interp"（插值：keys = [(点, 刀轴), …] 至少 2 个，按到各关键点距离的平方反比加权平均再单位化，与关键点重合取它的刀轴）"""
     C = np.asarray(centers, float)
+    if mode == "fixed":
+        if direction is None or float(np.linalg.norm(np.asarray(direction, float))) < 1e-12:
+            raise FiveAxisError("固定刀轴方向要给一个非零方向")
+        return np.broadcast_to(_unit(direction), C.shape).copy()
+    if mode == "interp":
+        if not keys or len(keys) < 2:
+            raise FiveAxisError("刀轴插值至少要 2 个关键刀位（点、刀轴）")
+        KP = np.array([np.asarray(k[0], float) for k in keys])
+        KA = np.array([_unit(k[1]) for k in keys])
+        out = np.empty_like(C)
+        for i, c in enumerate(C):
+            d2 = ((KP - c) ** 2).sum(axis=1)
+            j = int(np.argmin(d2))
+            if d2[j] < 1e-18:
+                out[i] = KA[j]
+                continue
+            v = (KA / d2[:, None]).sum(axis=0)
+            nv = float(np.linalg.norm(v))
+            if nv < 1e-9 * float((1.0 / d2).sum()):
+                raise FiveAxisError(f"第 {i + 1} 个刀位处几个关键刀轴互相抵消（方向相反），插值定不了刀轴")
+            out[i] = v / nv
+        return out
     if mode in ("toward_point", "away_point"):
         if point is None:
             raise FiveAxisError("刀轴指向点 / 背离点要给点")
         Q = np.broadcast_to(np.asarray(point, float), C.shape)
-    elif mode == "toward_line":
+    elif mode in ("toward_line", "away_line"):
         if line is None:
-            raise FiveAxisError("刀轴指向线要给线（点、方向）")
+            raise FiveAxisError("刀轴指向线 / 背离线要给线（点、方向）")
         p0, dd = np.asarray(line[0], float), _unit(line[1])
         Q = p0 + ((C - p0) @ dd)[:, None] * dd
     else:
         raise FiveAxisError(f"不认识的刀轴策略：{mode}")
-    V = Q - C if mode != "away_point" else C - Q
+    V = Q - C if mode.startswith("toward") else C - Q
     nv = np.linalg.norm(V, axis=1)
     if (nv < 1e-9).any():
         raise FiveAxisError(f"第 {int(np.argmax(nv < 1e-9)) + 1} 个刀位就在指向的点 / 线上，刀轴定不了")
     return V / nv[:, None]
+
+
+def _turn_to(a, b, deg: float) -> np.ndarray:
+    """从 b 出发沿 b→a 的大圆转 deg 度（a 与 b 不共线时）"""
+    h = a - float(np.dot(a, b)) * b
+    nh = float(np.linalg.norm(h))
+    if nh < 1e-12:
+        return b.copy()
+    r = math.radians(deg)
+    return _unit(math.cos(r) * b + math.sin(r) * h / nh)
+
+
+def limit_axes(axes, normals=None, tilt_min: float = 0.0, tilt_max: float = 0.0, normal_max: float = 0.0,
+               up=(0.0, 0.0, 1.0)) -> tuple[np.ndarray, dict]:
+    """刀轴倾角范围限定（ADR-0244，对标 PowerMill Tool Axis Limits）：先把与法向夹角超过 normal_max 的刀轴沿大圆转回法向一侧，
+    再把与 up（工件 +Z）的夹角限在 [tilt_min, tilt_max]（超上限往 up 转回、低于下限往外倒；刀轴正好竖直时往法向水平分量方向倒，
+    法向也竖直时往 +X）。0 = 不限。两个限制冲突时以 Z 向范围为准（机床走得到），记冲突数。
+    返回 (刀轴, {"normal": 按法向改了几个, "max": 按上限, "min": 按下限, "conflict": 冲突几个})"""
+    A = np.array([_unit(a) for a in np.asarray(axes, float)])
+    N = None if normals is None else np.array([_unit(n) for n in np.asarray(normals, float)])
+    if tilt_max and tilt_min > tilt_max:
+        raise FiveAxisError(f"倾角下限 {tilt_min:g}° 大于上限 {tilt_max:g}°")
+    if tilt_min < 0 or tilt_max < 0 or normal_max < 0 or tilt_max > 180:
+        raise FiveAxisError("倾角限定要在 0 到 180° 之间")
+    z = _unit(up)
+    st = {"normal": 0, "max": 0, "min": 0, "conflict": 0}
+    tol = 1e-6
+    for i in range(len(A)):
+        w = A[i]
+        if normal_max and N is not None and angle_deg(w, N[i]) > normal_max + tol:
+            w = _turn_to(w, N[i], normal_max)
+            st["normal"] += 1
+        th = angle_deg(w, z)
+        if tilt_max and th > tilt_max + tol:
+            w = _turn_to(w, z, tilt_max)
+            st["max"] += 1
+        elif tilt_min and th < tilt_min - tol:
+            h = w - float(np.dot(w, z)) * z
+            if float(np.linalg.norm(h)) < 1e-9:
+                h = (N[i] - float(np.dot(N[i], z)) * z) if N is not None else np.zeros(3)
+                if float(np.linalg.norm(h)) < 1e-9:
+                    h = np.array([1.0, 0.0, 0.0]) - z[0] * z
+            r = math.radians(tilt_min)
+            w = _unit(math.cos(r) * z + math.sin(r) * _unit(h))
+            st["min"] += 1
+        if normal_max and N is not None and angle_deg(w, N[i]) > normal_max + 1e-3:
+            st["conflict"] += 1
+        A[i] = w
+    return A, st
+
+
+def limit_text(st: dict) -> str:
+    """limit_axes 的统计 → 工序理由里的一句话（没改返回空）"""
+    bits = []
+    if st.get("normal"):
+        bits.append(f"{st['normal']} 个刀位按与法向最大夹角转回")
+    if st.get("max"):
+        bits.append(f"{st['max']} 个按倾角上限转回")
+    if st.get("min"):
+        bits.append(f"{st['min']} 个按倾角下限倒开")
+    if st.get("conflict"):
+        bits.append(f"{st['conflict']} 个倾角范围与法向夹角限制冲突，按倾角范围走")
+    return "；刀轴限定：" + "，".join(bits) if bits else ""
 
 
 def torus_surface(contacts, normals, radius: float, corner_r: float, lead: float = 0.0, tilt: float = 0.0, lead_dir=None,

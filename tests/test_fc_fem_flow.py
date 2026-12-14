@@ -77,6 +77,8 @@ def test_sentence_to_report(doc):
     assert res["status"] == "ok", res.get("messages")
     got = F.finish_run(an, res, wd)
     assert got["results"] and got["pipelines"]
+    study2, _wd2 = F.prepare_run(an)                     # 留着上次结果（含后处理管线）再算一次：不能被判成“不支持”（12-13 F3 验收）
+    assert study2["supports"] == study["supports"] and study2["loads"] == study["loads"]
     rep = F.make_report(an, number="QR-T-1", revision="A", reason="首次出稿")
     assert Path(rep["docx"]).is_file() and Path(rep["ledger"]).is_file()
     # 疲劳（ADR-0096 第 1 步）：RJ-201 的可信度没判“通过”（轴肩疑似奇异点），与安全系数同一规则——不给疲劳寿命
@@ -155,7 +157,7 @@ def test_questions_block_confirmation(doc):
     s = _samples()["S5-J2HSG-missing-load"]
     part = _part(doc, J2)
     out = F.draft_into(doc, s["statement"], [part], D.FakeClient(GOOD["S5-J2HSG-missing-load"]))
-    assert any("大小" in q for q in out["questions"])
+    assert any("大小" in q or "多大" in q for q in out["questions"])     # AI 已问“多大”时程序不另问（F9-3）
     with pytest.raises(F.FlowError, match="追问"):
         F.confirm_analysis(out["analysis"], "测试工程师", False)
     with pytest.raises(F.FlowError, match="不能算"):                                     # 声明处理了，但载荷、分析步还没补

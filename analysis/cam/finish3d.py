@@ -20,6 +20,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from analysis.common import progress as _PG
+
 NO_PART = -np.inf          # 刀下面没有零件
 _GOLD = (math.sqrt(5.0) - 1.0) / 2.0
 
@@ -248,14 +250,23 @@ def _seg_argmax(v, starts, cnt):
 def _run_spans(work, spans) -> None:
     """分块并行（ADR-0169 第 4 条）：numpy 的大数组运算会放开 GIL，用线程（FreeCAD 里也能用，不另起进程）；块少时不开线程"""
     if len(spans) < 4:
-        for sp in spans:
+        for k, sp in enumerate(spans):
+            _PG.tick(k, len(spans))                      # 进度、中断（ADR-0235）：只在调用的线程上报
             work(sp)
         return
     import os
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=max(1, min(os.cpu_count() or 1, 16))) as ex:
-        list(ex.map(work, spans))
+        futs = [ex.submit(work, sp) for sp in spans]
+        try:
+            for k, f in enumerate(futs):
+                f.result()
+                _PG.tick(k + 1, len(futs))
+        except BaseException:
+            for f in futs:                               # 取消了（或出错）：没开始的块不再算
+                f.cancel()
+            raise
 
 
 def _drop_flat(mesh: Mesh, c: Cutter, P, ix, iy, order, starts, z, cc, nrm, kind, chunk: int) -> None:
@@ -428,6 +439,60 @@ def refine_many(mesh: Mesh, c: Cutter, lines, tol: float, *, floor: float, max_r
     Q = np.column_stack([P, z])
     cut = np.nonzero(lid[1:] != lid[:-1])[0] + 1
     return np.split(Q, cut)
+
+
+def thin_paths(paths, tol: float) -> list[np.ndarray]:
+    """出刀路前去掉多余的点（ADR-0247）：refine_many 按 tol 加密（离真刀位 ≤ tol/2）之后，抽稀到离加密点 ≤ tol/2，
+    合起来离真刀位不超过 tol——与原来的公差承诺相同。闭环、首尾点保留"""
+    paths = [np.asarray(p, float) for p in paths if len(p)]
+    if not paths:
+        return []
+    Q = np.vstack(paths)
+    lid = np.concatenate([np.full(len(p), i) for i, p in enumerate(paths)])
+    k = thin_keep(Q, lid, tol / 2)
+    Qk, lk = Q[k], lid[k]
+    return np.split(Qk, np.nonzero(lk[1:] != lk[:-1])[0] + 1)
+
+
+def thin_keep(Q: np.ndarray, lid: np.ndarray, eps: float) -> np.ndarray:
+    """道格拉斯–普克（Douglas–Peucker）抽稀，多条折线一起、成批算（ADR-0247）：每条折线保留首尾，
+    中间的点离“相邻两个保留点的连线”（三维距离）都不超过 eps 才去掉。Q (n,3)，lid 每点属于哪条折线。返回保留与否 (n,)"""
+    n = len(Q)
+    keep = np.zeros(n, bool)
+    if n == 0:
+        return keep
+    first = np.r_[True, lid[1:] != lid[:-1]]
+    last = np.r_[lid[1:] != lid[:-1], True]
+    keep |= first | last
+    s, e = np.nonzero(first)[0], np.nonzero(last)[0]
+    while True:
+        act = e - s > 1
+        s, e = s[act], e[act]
+        if not len(s):
+            break
+        cnt = e - s - 1
+        off = np.cumsum(cnt) - cnt
+        idx = np.repeat(s - off, cnt) + np.arange(int(cnt.sum())) + 1
+        seg = np.repeat(np.arange(len(s)), cnt)
+        a, b = Q[s][seg], Q[e][seg]
+        ab = b - a
+        L2 = (ab * ab).sum(-1)
+        t = np.where(L2 > 1e-24, np.clip(((Q[idx] - a) * ab).sum(-1) / np.where(L2 > 1e-24, L2, 1.0), 0.0, 1.0), 0.0)
+        d = np.sqrt(((Q[idx] - (a + t[:, None] * ab)) ** 2).sum(-1))
+        dmax = np.maximum.reduceat(d, off)
+        bad = dmax > eps
+        if not bad.any():
+            break
+        # 每段里离得最远的点：先按段内最大值找位置（同值取第一个）
+        is_max = d == np.repeat(dmax, cnt)
+        pos = np.full(len(s), -1)
+        cand = np.nonzero(is_max)[0]
+        rev = cand[::-1]
+        pos[seg[rev]] = idx[rev]
+        m = pos[bad]
+        keep[m] = True
+        s, e = np.r_[s[bad], m], np.r_[m, e[bad]]
+    return keep
 
 
 def check(mesh: Mesh, c: Cutter, path, tol: float, *, step: float = 0.2, floor: float = -np.inf) -> list[str]:
@@ -727,6 +792,107 @@ def parallel(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float
         for _ in parts:
             Q = next(done)
             out.append(Q if kk % 2 == 0 else Q[::-1])
+    return out
+
+
+# ---------------------------------------------------------------- 螺旋、放射（ADR-0231，对标清单 B9）
+SPIRAL_MAX_DEG = 10.0      # 螺旋靠中心处每段转角上限
+
+
+def _center_radii(lo, hi, center, r_out):
+    lo = np.asarray(lo, float)[:2]
+    hi = np.asarray(hi, float)[:2]
+    c0 = (lo + hi) / 2 if center is None else np.asarray(center, float)[:2]
+    if r_out is None:
+        corners = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]])
+        r_out = float(np.hypot(*(corners - c0).T).max())
+    return lo, hi, c0, float(r_out)
+
+
+def _clip_parts(P: np.ndarray, lo, hi, keep) -> list[np.ndarray]:
+    """XY 折线按矩形范围和 keep 剪成连续段（每段至少 2 点）"""
+    inb = (P[:, 0] >= lo[0] - 1e-9) & (P[:, 0] <= hi[0] + 1e-9) & (P[:, 1] >= lo[1] - 1e-9) & (P[:, 1] <= hi[1] + 1e-9)
+    if keep is not None:
+        inb &= np.asarray(keep(P), bool)
+    idx = np.nonzero(inb)[0]
+    if not len(idx):
+        return []
+    cuts = np.nonzero(np.diff(idx) > 1)[0]
+    return [P[part] for part in np.split(idx, cuts + 1) if len(part) >= 2]
+
+
+def spiral_xy(stepover: float, c0, r_in: float, r_out: float, ds: float) -> np.ndarray:
+    """阿基米德螺线 r = r_in + stepover·θ/2π（逆时针由里向外），沿线点距不超过 ds、每段转角不超过 SPIRAL_MAX_DEG"""
+    if stepover <= 0:
+        raise ValueError(f"螺旋精加工：行距要大于 0（现在 {stepover:g}）")
+    if r_out <= r_in:
+        raise ValueError(f"螺旋精加工：外半径 {r_out:g} 要大于内半径 {r_in:g}")
+    a = stepover / (2 * math.pi)
+    th_end = (r_out - r_in) / a
+    dmax = math.radians(SPIRAL_MAX_DEG)
+    th = [0.0]
+    t = 0.0
+    while t < th_end:
+        r = r_in + a * t
+        t = min(th_end, t + min(dmax, ds / math.hypot(r, a)))
+        th.append(t)
+    th = np.asarray(th)
+    r = r_in + a * th
+    return np.column_stack([c0[0] + r * np.cos(th), c0[1] + r * np.sin(th)])
+
+
+def spiral(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, center=None, r_in: float = 0.0, r_out: float | None = None,
+           inward: bool = False, tol: float = 0.01, floor: float | None = None, keep=None) -> list[np.ndarray]:
+    """螺旋精加工（ADR-0231）：中心缺省是 XY 范围中点，外半径缺省盖住整个范围；每圈半径正好增加一个行距；
+    超出范围或 keep 为 False 的点剪掉分段。inward = True 由外向里。返回折线列表 (M,3)，按走刀顺序"""
+    lo, hi, c0, r_out = _center_radii(lo, hi, center, r_out)
+    fl = mesh.zmin if floor is None else float(floor)
+    xy = spiral_xy(float(stepover), c0, float(r_in), r_out, min(0.5, c.R / 2))
+    parts = _clip_parts(xy, lo, hi, keep)
+    out = refine_many(mesh, c, parts, tol, floor=fl) if parts else []
+    return [q[::-1] for q in out[::-1]] if inward else out
+
+
+def radial_spokes(stepover: float, r_in: float, r_out: float) -> tuple[float, list[float]]:
+    """放射辐条：N 取 2 的幂，外圈相邻辐条弧长 ≤ 行距；第 i 条（i 二进制末尾 k 个 0）从 行距 / (2^(k+1)·Δθ) 走到外圈，
+    i = 0、N/2 走到 r_in。返回 (Δθ, 各条起始半径)"""
+    if stepover <= 0:
+        raise ValueError(f"放射精加工：行距要大于 0（现在 {stepover:g}）")
+    if r_out <= r_in:
+        raise ValueError(f"放射精加工：外半径 {r_out:g} 要大于内半径 {r_in:g}")
+    n = max(4, 1 << math.ceil(math.log2(2 * math.pi * r_out / stepover)))
+    dth = 2 * math.pi / n
+    top = int(math.log2(n)) - 1
+    starts = []
+    for i in range(n):
+        k = top if i == 0 else min(top, (i & -i).bit_length() - 1)
+        starts.append(float(r_in) if k >= top else max(float(r_in), stepover / (2 ** (k + 1) * dth)))
+    return dth, starts
+
+
+def radial(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, center=None, r_in: float = 0.0, r_out: float | None = None,
+           tol: float = 0.01, floor: float | None = None, keep=None) -> list[np.ndarray]:
+    """放射精加工（ADR-0231）：辐条按角度排，相邻方向相反（偶数条向外、奇数条向里），首尾在外圈相连；中心附近按二进制分级少走。
+    返回折线列表 (M,3)，按走刀顺序"""
+    lo, hi, c0, r_out = _center_radii(lo, hi, center, r_out)
+    fl = mesh.zmin if floor is None else float(floor)
+    dth, starts = radial_spokes(float(stepover), float(r_in), r_out)
+    ds = min(0.5, c.R / 2)
+    todo: list[tuple[int, list]] = []
+    for i, r0 in enumerate(starts):
+        if r0 >= r_out - 1e-9:
+            continue
+        r = np.linspace(r0, r_out, max(2, math.ceil((r_out - r0) / ds) + 1))
+        P = np.column_stack([c0[0] + r * math.cos(i * dth), c0[1] + r * math.sin(i * dth)])
+        parts = _clip_parts(P, lo, hi, keep)
+        if parts:
+            todo.append((i, parts))
+    flat = [p for _, parts in todo for p in parts]
+    done = iter(refine_many(mesh, c, flat, tol, floor=fl)) if flat else iter(())
+    out: list[np.ndarray] = []
+    for i, parts in todo:
+        qs = [next(done) for _ in parts]
+        out += qs if i % 2 == 0 else [q[::-1] for q in qs[::-1]]
     return out
 
 

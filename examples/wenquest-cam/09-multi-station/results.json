@@ -1,0 +1,13 @@
+{
+ "total_time_s": 90.82,
+ "programs": [
+  "多工位小块（示例）_O6001_fanuc_33840995.nc",
+  "多工位小块（示例）_O6001_siemens_a10e20c7.nc"
+ ],
+ "machine": {
+  "id": "EX-VMC",
+  "name": "示例立式加工中心（虚构）",
+  "example": true
+ },
+ "errors": []
+}

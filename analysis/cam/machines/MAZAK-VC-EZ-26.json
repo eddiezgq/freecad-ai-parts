@@ -3,7 +3,7 @@
  "id": "MAZAK-VC-EZ-26",
  "name": "Mazak VC-Ez 26 立式加工中心",
  "example": false,
- "source": "马扎克美国官网产品页 https://www.mazak.com/us-en/products/vc-ez/ 的 VC-Ez 26“Machine Specifications”弹窗（2026-11-29 用浏览器读原文，英制）：行程 X 50\"、Y 25.98\"、Z 25\"（按 1 in = 25.4 mm 换算为 1270、659.892、635 mm）；工作台 55.12\" × 24.02\"；CAT No.40；主轴最高 12000 rpm、电机 18 kW（25 HP，5 分钟额定）；刀库 30 把；数控系统 MAZATROL SmoothEz（产品页，SmoothG 选配）。按 ADR-0106 E2 的约定：X、Y、Z 零点在行程中间。产品页没公开：快移速度、主轴端面到工作台距离（不写刀具基准点，ADR-0141）、换刀时间、哪个轴带工作台动（各轴不写 carrier，ADR-0140）、传动效率、部件外形——其中快移、主轴端面到工作台距离、换刀时间按实机填好后才能编程",
+ "source": "马扎克美国官网产品页 https://www.mazak.com/us-en/products/vc-ez/ 的 VC-Ez 26“Machine Specifications”弹窗（2026-11-29 用浏览器读原文，英制）：行程 X 50\"、Y 25.98\"、Z 25\"（按 1 in = 25.4 mm 换算为 1270、659.892、635 mm）；工作台 55.12\" × 24.02\"；CAT No.40；主轴最高 12000 rpm、电机 18 kW（25 HP，5 分钟额定）；刀库 30 把；数控系统 MAZATROL SmoothEz（产品页，SmoothG 选配）。按 ADR-0106 E2 的约定：X、Y、Z 零点在行程中间。产品页没公开：快移速度、主轴端面到工作台距离（不写刀具基准点，ADR-0141）、换刀时间、哪个轴带工作台动（各轴不写 carrier，ADR-0140）、传动效率、部件外形；2026-12-09 补（Eddie“你自己找”）：马扎克美国公司（Mazak Corporation, Florence, KY）的《VC-Ez Series》样本（08_24_SERIES_VC-Ez，经销商 A.W. Miller 网站转挂 https://awmiller.com/wp-content/uploads/2026/04/VC-Ez-6-25.pdf，下载后逐行读第 30–33 页“Machine Specifications – VC-Ez”表）：主轴端面到工作台 100 – 735 mm（与 Z 行程 635 mm 对得上），刀具基准点 = 行程中间时端面离工作台 (100 + 735) / 2 = 417.5 mm（ADR-0141）；快移 X、Y、Z 1,417 ipm（× 25.4 = 35991.8 mm/min）；换刀 刀到刀 2.2 s（样本只给刀到刀，不给切削到切削；第 9 页正文写 2.3 s，与表里 CAT50 那列相同，按型号取表值）；主轴电机 18.5 kW（25 hp，5 分钟额定）、扭矩 95.5 N·m（产品页写 18 kW，按样本表改）。仍没公开：哪个轴带工作台动（各轴不写 carrier）、传动效率、部件外形",
  "kind": "mill",
  "controller": {
   "family": "other",
@@ -11,7 +11,8 @@
  },
  "spindle": {
   "max_rpm": 12000,
-  "power_kw": 18.0
+  "power_kw": 18.5,
+  "torque_n_m": 95.5
  },
  "axes": [
   {
@@ -23,7 +24,8 @@
     0
    ],
    "min": -635.0,
-   "max": 635.0
+   "max": 635.0,
+   "rapid": 35991.8
   },
   {
    "id": "Y",
@@ -34,7 +36,8 @@
     0
    ],
    "min": -329.946,
-   "max": 329.946
+   "max": 329.946,
+   "rapid": 35991.8
   },
   {
    "id": "Z",
@@ -45,7 +48,8 @@
     1
    ],
    "min": -317.5,
-   "max": 317.5
+   "max": 317.5,
+   "rapid": 35991.8
   }
  ],
  "tool": {
@@ -53,6 +57,12 @@
    0,
    0,
    1
+  ],
+  "gauge_point_mm": [
+   0,
+   0,
+   417.5
   ]
- }
+ },
+ "tool_change_s": 2.2
 }

@@ -128,7 +128,9 @@ def run_case(shape, kind: str, *, d: float = 6.0, s: float = 2.0, dz: float = 0.
                 "scallop_max_mm": round(float(dev.max()), 4), "scallop_p95_mm": round(float(np.percentile(dev, 95)), 4),
                 "cell_mm": h, "sample_mm": sample}
     finally:
-        FreeCAD.closeDocument(doc.Name)
+        from freecad_addon.fc import tempdoc
+
+        tempdoc.close(doc)   # 撤销步骤进行中先不关（ADR-0234）
 
 
 def theory_parallel(r: float, s: float, theta_deg: float = 0.0) -> float:

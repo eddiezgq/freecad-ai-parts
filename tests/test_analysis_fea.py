@@ -20,6 +20,18 @@ STEEL = materials.get("45-QT")
 E = STEEL["elastic_modulus_mpa"]
 
 
+
+def _without_modulus(monkeypatch, mid: str) -> None:
+    """材料库里已没有缺模量的材料（HT200 12-13 按区间下限补了），缺数据路径用去掉模量的副本测：同一条代码路径"""
+    real = materials._table
+
+    def patched():
+        t = dict(real())  # 复制一层，不改 @cache 缓存里的原表
+        t[mid] = {k: v for k, v in t[mid].items() if k != "elastic_modulus_mpa"}
+        return t
+    monkeypatch.setattr(materials, "_table", patched)
+
+
 def _need_fea():
     if os.environ.get("CI"):
         import gmsh  # noqa: F401 — CI 中必须装
@@ -105,8 +117,9 @@ def test_cantilever_first_frequency(box):
     assert r["data"]["freqs"][0]["hz"] == pytest.approx(theory, rel=0.03)
 
 
-def test_fea_errors(box, tmp_path):
+def test_fea_errors(box, tmp_path, monkeypatch):
     path, root, _tip = box
+    _without_modulus(monkeypatch, "HT200")
     assert analysis.run("fea", {"step_path": str(tmp_path / "nope.step")})["status"] == "failed"
     out = analysis.run("fea", {"step_path": path, "material": "HT200", "loads": [{"type": "fixed", "faces": [root]}]})
     assert out["status"] == "failed" and "elastic_modulus_mpa" in out["messages"][0]  # 缺数据不估

@@ -1,0 +1,4 @@
+{
+  "why": "family 只能取枚举里的类别（ADR-0246）",
+  "instance": {"id": "X", "name": "X", "family": "plastic", "sources": ["s"]}
+}

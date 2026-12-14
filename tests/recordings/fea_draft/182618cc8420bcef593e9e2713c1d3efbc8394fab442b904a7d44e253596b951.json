@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "182618cc8420bcef593e9e2713c1d3efbc8394fab442b904a7d44e253596b951",
+  "response": {
+    "id": "msg_011Chyqwa6hAkzscRxNqwvQu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶",
+            "value": 6
+          },
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-HOLLOW torque and modal",
+      "questions": [
+        "扭矩的转向（绕轴正向还是反向）原话未说明，需要指定吗？（对线性静力应力大小无影响，仅影响结果符号）"
+      ]
+    }
+  }
+}

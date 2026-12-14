@@ -67,7 +67,7 @@ def load(path: str | Path = EXAMPLE) -> dict:
 
 # ---------------- 刀具库窗口用（ADR-0106 Q4a）----------------
 TOOL_KINDS = ("flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "drill", "center_drill", "chamfer_mill", "face_mill", "tap", "reamer",
-              "thread_mill", "turn", "groove", "thread_turn", "bore")
+              "thread_mill", "turn", "groove", "thread_turn", "bore", "probe")       # probe：测头（ADR-0245）
 
 
 def user_dir(env=None) -> Path:
@@ -155,7 +155,7 @@ OPERATIONS = ("side", "slot", "face", "general")
 MILL_CUT_KINDS = {"flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "face_mill", "chamfer_mill", "thread_mill"}
 OP_NAME = {"side": "侧铣", "slot": "铣槽", "face": "面铣", "general": "通用"}
 _OP_OF_KIND = {"slot": "slot", "face": "face", "pocket": "side", "contour": "side", "adaptive": "side", "rest": "side",
-               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side"}
+               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side", "engrave": "side"}
 
 
 def operation_for(kind: str | None) -> str | None:

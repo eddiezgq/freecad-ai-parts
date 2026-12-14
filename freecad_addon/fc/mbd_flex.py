@@ -39,10 +39,35 @@ def _interfaces(model, bid, shape, size_mm):
         raise FlexSetupError(f"零件 {bid} 上没有运动副，柔性体至少要一个界面")
     out = []
     for k, p in enumerate(pts):
-        d = shape.distToShape(Part.Vertex(App.Vector(*p)))[0]
+        v = Part.Vertex(App.Vector(*p))
+        d = shape.distToShape(v)[0]
+        face = _plane_face_at(shape, v) if d <= SNAP_SURFACE_MM else None
+        if face is not None:
+            # 细则-0.7.6 第十三节 5：运动副落在平面上（例如固定副焊在端面中心）：取这个平面上的节点（Adams Flex 的端面连接），
+            # 原来取 2 倍网格尺寸的球，把侧面一截也焊死了，悬臂梁等效变短、频率高 13 %
+            n = face.normalAt(*face.Surface.parameter(App.Vector(*p)))
+            out.append({"name": f"i{k}", "center_mm": p, "radius_mm": face.BoundBox.DiagonalLength, "normal": [n.x, n.y, n.z]})
+            continue
         r = 1.5 * d if d > SNAP_SURFACE_MM else 2.0 * size_mm
         out.append({"name": f"i{k}", "center_mm": p, "radius_mm": r})
     return out
+
+
+def _plane_face_at(shape, vertex):
+    """点所在的平面面（没有就 None）"""
+    for f in shape.Faces:
+        if f.Surface.TypeId == "Part::GeomPlane" and f.distToShape(vertex)[0] <= SNAP_SURFACE_MM:
+            return f
+    return None
+
+
+def default_mesh_size(shape) -> float:
+    """缺省网格尺寸（mm）：对角线的 1/30，但不超过最薄方向的一半（细长杆、薄件厚度方向至少两层二阶单元；
+    原来 400 × 10 × 10 杆取 13 mm，厚度方向一层，弯曲偏硬）；单元数大约不超过 2 万个"""
+    bb = shape.BoundBox
+    thin = min(bb.XLength, bb.YLength, bb.ZLength)
+    cap = (shape.Volume * 6 / 20000.0) ** (1 / 3)
+    return max(min(bb.DiagonalLength / 30.0, thin / 2.0), cap, 1.0)
 
 
 def make_flexible(model: dict, objects: dict, flex_parts: dict, *, workdir=None) -> list[str]:
@@ -77,7 +102,7 @@ def make_flexible(model: dict, objects: dict, flex_parts: dict, *, workdir=None)
                          f"{flex.get('elements', 20)} 段）" + (f"；梁质量 {m_beam:.4g} kg，实体 {m_solid:.4g} kg（孔、倒角不计）"
                                                              if m_solid else ""))
             continue
-        size = float(spec.get("size_mm") or max(shape.BoundBox.DiagonalLength / 30.0, 1.0))
+        size = float(spec.get("size_mm") or default_mesh_size(shape))
         itf = _interfaces(model, bid, shape, size)
         wd = workdir or tempfile.mkdtemp(prefix="fap_flex_")
         path = os.path.join(wd, f"{bid}.step")

@@ -54,10 +54,14 @@ class MachineView:
         self.components = [{"id": c["id"], "name": c["name"], "attached": c["attached"], "side": c["side"],
                             "shape": shape_spec(c["shape"])} for c in comps]
         self.fixtures = []
+        places = MS.station_offsets(cfg) or [(None, self.off)]      # 多工位（ADR-0206）：每个工位画一份夹具（相对第一个工位平移）
         for fx in cfg.get("fixtures") or []:
             s = CL.shape(fx)
             if s is not None:
-                self.fixtures.append({"id": fx["id"], "name": fx.get("name", fx["id"]), "shape": shape_spec(s)})
+                for code, o in places:
+                    sh = s if code is None else s.moved(MS._translate(np.asarray(o, float) - self.off))
+                    self.fixtures.append({"id": fx["id"] if code is None else f"{fx['id']}@G{code}",
+                                          "name": fx.get("name", fx["id"]) + ("" if code is None else f"（G{code}）"), "shape": shape_spec(sh)})
         self.specs, _ = MS.tool_specs(model, cfg, parsed)
         self.home = {k: 0.0 for k in self.ids}
         self.lathe = model["kind"] in ("lathe", "mill_turn")

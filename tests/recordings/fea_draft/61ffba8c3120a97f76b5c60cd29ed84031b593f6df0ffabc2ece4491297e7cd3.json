@@ -1,0 +1,92 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "61ffba8c3120a97f76b5c60cd29ed84031b593f6df0ffabc2ece4491297e7cd3",
+  "response": {
+    "id": "msg_011ChsAZ4DRA1a5XCgsejXBM",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "combinations": [
+        {
+          "factors": [
+            {
+              "case": "dead",
+              "value": 1.35
+            },
+            {
+              "case": "operating",
+              "value": 1.5
+            }
+          ],
+          "id": "combo1",
+          "name": "1.35自重+1.5工作",
+          "quote": "1.35 × 自重 + 1.5 × 工作"
+        }
+      ],
+      "items": [
+        {
+          "case": "dead",
+          "part": 1,
+          "quote": "自重（重力竖直向下）",
+          "type": "gravity"
+        },
+        {
+          "case": "operating",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上的扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "quote": "按 1.35 × 自重 + 1.5 × 工作 组合校核",
+          "type": "static"
+        }
+      ],
+      "load_cases": [
+        {
+          "id": "dead",
+          "kind": "dead",
+          "name": "自重",
+          "quote": "自重（重力竖直向下）"
+        },
+        {
+          "id": "operating",
+          "kind": "operating",
+          "name": "工作载荷",
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m"
+        }
+      ],
+      "name": "ARM-UPPER 自重+工作扭矩组合",
+      "questions": [
+        "重力“竖直向下”对应零件坐标的哪个方向（±x/±y/±z）？零件坐标轴与竖直方向的关系原话未给，我没有猜。",
+        "46.4 N·m 扭矩的转向（绕 Ø107 座轴线的正反方向）未说明，请确认。",
+        "肩部 Ø138 减速器座固定：我选了 F6（Ø138 孔，面 13）作为固定面，如需同时固定其底部台阶面 F12 请告知。",
+        "重力加速度的数值原话未给，请确认取值。"
+      ]
+    }
+  }
+}

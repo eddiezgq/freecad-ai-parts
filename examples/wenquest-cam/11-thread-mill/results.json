@@ -1,0 +1,13 @@
+{
+ "total_time_s": 208.97,
+ "programs": [
+  "铣螺纹（示例）_O6001_fanuc_d4c03767.nc",
+  "铣螺纹（示例）_O6001_siemens_22963120.nc"
+ ],
+ "machine": {
+  "id": "EX-VMC",
+  "name": "示例立式加工中心（虚构）",
+  "example": true
+ },
+ "errors": []
+}

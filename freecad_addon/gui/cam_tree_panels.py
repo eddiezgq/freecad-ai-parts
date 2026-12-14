@@ -15,14 +15,22 @@ import FreeCADGui
 
 from assist.i18n import tr as T
 from freecad_addon.fc import cam_objects as CO
+from freecad_addon.gui import cam_progress
 
 COLORS = {"error": "#c62828", "warn": "#b26a00", "unknown": "#6b6b6b", "pass": "#2e7d32"}
 TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "thread": ("thread_turn",), "bore": ("bore",),
               "drill": ("drill",), "pocket": ("flat_endmill", "bull_endmill"), "profile": ("flat_endmill", "bull_endmill"),
               "live_face": ("flat_endmill",), "live_keyway": ("flat_endmill",), "live_flat": ("flat_endmill",),
               "live_incl_hole": ("drill", "flat_endmill"),
-              "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",)}
+              "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
+              "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",)}
 _LAST = None                  # 最近打开的面板（测试用）
+
+
+def _busy(title, fn, *a, **kw):
+    """带进度框、可取消地跑一个长计算（ADR-0235）"""
+    return cam_progress.run(FreeCADGui.getMainWindow(), title, fn, *a, **kw)
+
 
 
 def _close():
@@ -168,7 +176,10 @@ class JobPanel:
         self.show_result()
 
     def apply(self):
+        with CO.undoable(self.job.Document, "修改作业设置"):      # 一次“应用”是一个撤销步骤（ADR-0234）
+            self._apply()
 
+    def _apply(self):
         j = self.job
         j.Machine, j.Post, j.Kienzle = self.machine.currentData(), self.post.currentData(), self.kienzle.currentData()
         i = self.library.findText(self.library.currentText())
@@ -208,7 +219,7 @@ class JobPanel:
                 if self.job.Kind != "turn":
                     raise CO.CamObjError("铣削件的 AI 起草还没有（C1 先做车削件），请用规则起草")
                 client = fem_flow.llm_client()
-            self.draft_doc = CO.draft(self.job, client)
+            self.draft_doc = _busy("AI 起草工序", CO.draft, self.job, client)
             n = sum(len(CO.ops(s)) for s in CO.setups(self.job))
             notes = self.draft_doc.get("notes") or []
             self.status.setText(T("起草了 {} 道工序（草稿）：在模型树里双击逐个确认").format(n)
@@ -219,7 +230,7 @@ class JobPanel:
     def do_calculate(self):
         try:
             self.apply()
-            self.result = CO.calculate(self.job)
+            self.result = _busy("计算并检查", CO.calculate, self.job)
             self.job.Document.recompute()
             self.show_result()
             self.status.setText(T("算完；可以保存程序") if json.loads(self.job.Programs or "{}") else T("没有正式程序：看上面的检查项"))
@@ -345,6 +356,13 @@ class JobPanel:
 
 
 # ---------------------------------------------------------------- 工序
+AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
+              ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
+AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
+              "toward_line": "[[x, y, z], [dx, dy, dz]]（线上一点、方向）", "away_line": "[[x, y, z], [dx, dy, dz]]（线上一点、方向）",
+              "fixed": "[dx, dy, dz]", "interp": "[[[x, y, z], [ax, ay, az]], …]（至少 2 个：点、刀轴）"}
+
+
 class OpPanel:
     def __init__(self, op):
         from PySide import QtWidgets
@@ -416,7 +434,7 @@ class OpPanel:
         if op.OpKind != "thread":
             cf.addRow(feed_label, self.feed)
         self.ap = spin(op.Ap, 0, 100, 3)
-        if op.OpKind in ("rough", "bore", "pocket", "profile"):
+        if op.OpKind in ("rough", "bore", "pocket", "profile", "engrave"):
             cf.addRow(T("切深 ap mm") if turn else T("每层切深 mm"), self.ap)
         self.stepover = spin(op.StepOver, 0, 1, 3)
         if op.OpKind == "pocket":
@@ -424,7 +442,9 @@ class OpPanel:
         self.range = QtWidgets.QLabel("")
         self.range.setWordWrap(True)
         cf.addRow("", self.range)
-        self.tabs.addTab(c, T("切削参数"))
+        self._cut_page = c                                 # 测头不加这一页，也要留着引用（不然页上的控件被 Qt 删掉）
+        if op.OpKind != "probe":                          # 测头不切削（ADR-0245）
+            self.tabs.addTab(c, T("切削参数"))
         # 余量与分层、高度与进退刀（0 = 缺省值）
         self.allow_r = spin(getattr(op, "AllowRadial", 0.0), 0, 10, 3)
         self.allow_z = spin(getattr(op, "AllowAxial", 0.0), 0, 10, 3)
@@ -438,12 +458,17 @@ class OpPanel:
                 af.addRow(T("轴向余量 mm（0 = 缺省）"), self.allow_z)
             af.addRow("", QtWidgets.QLabel(T("每层切深在“切削参数”页；精车按设计轮廓、不留余量")))
             self.tabs.addTab(a, T("余量与分层"))
+        self.wear = QtWidgets.QCheckBox(T("磨损模式刀尖圆弧补偿（外圆 G42、内孔 G41 开，G40 关；机床刀补号的刀尖 R 几何填 0、只放磨损）")
+                                        if turn else T("磨损模式刀补（G41 / G42 开、G40 关；机床 D 号几何半径填 0、只放磨损）"))
+        self.wear.setChecked(bool(getattr(op, "WearComp", False)))
         if turn and op.OpKind in ("rough", "finish", "groove", "bore"):
             h = QtWidgets.QWidget()
             hf = QtWidgets.QFormLayout(h)
             hf.addRow(T("安全距离 mm（0 = 缺省 2）"), self.clear)
             if op.OpKind in ("rough", "bore"):
                 hf.addRow(T("退刀量 mm（0 = 缺省 0.5）"), self.retract)
+            if op.OpKind in ("finish", "bore"):           # 精车外圆、镗孔（ADR-0227）
+                hf.addRow("", self.wear)
             self.tabs.addTab(h, T("高度与进退刀"))
         if not turn and op.OpKind in CO.MILL_ALLOW_KINDS:      # 铣：侧壁 / 底面余量（ADR-0106 Q3b）
             a = QtWidgets.QWidget()
@@ -457,7 +482,15 @@ class OpPanel:
             hf = QtWidgets.QFormLayout(h)
             hf.addRow(T("安全高度：毛坯顶面以上 mm（0 = FreeCAD 缺省）"), self.clear)
             hf.addRow(T("快移高度：毛坯顶面以上 mm（0 = FreeCAD 缺省）"), self.retract)
+            if op.OpKind == "profile":                   # 外轮廓（ADR-0225）
+                hf.addRow("", self.wear)
             self.tabs.addTab(h, T("高度与进退刀"))
+        if op.OpKind == "engrave":                         # 刻字 / 刻线（ADR-0241）
+            self._engrave_tab(spin)
+        if op.OpKind == "probe":                           # 测头测量（ADR-0245）
+            self._probe_tab(spin)
+        if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0244）
+            self._axis_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -484,6 +517,10 @@ class OpPanel:
                 return T("内孔：{}").format(", ".join(f"Ø{a:g}×{b:g}" for a, b in d.get("bore") or []))
             return T("外圆各段：{}").format(", ".join(f"Ø{a:g}×{b:g}" for a, b in d.get("segments") or []))
         subs = [s for (_o, ss) in op.Geometry for s in ss] if op.Geometry else []
+        if op.OpKind == "engrave":
+            return T("沿这些边刻：{}").format(", ".join(subs)) if subs else T("没有点选边：只刻“刻字”页里的文字")
+        if op.OpKind == "probe":
+            return T("测这些面：{}").format(", ".join(subs)) if subs else T("没有点选面：先在视图里点选要测的面，再点“用视图里选中的面”")
         return T("选中的面：{}").format(", ".join(subs)) if subs else T("没有点选：自动找（型腔底面 / 直径相同的孔）")
 
     def refresh(self, *_):
@@ -501,6 +538,9 @@ class OpPanel:
                 f"r{ins['nose_radius_mm']:g}" if "nose_radius_mm" in ins else "",
                 T("刃长 {}").format(f"{t['flute_length_mm']:g}") if "flute_length_mm" in t else ""]
         self.tool_info.setText(" · ".join(b for b in bits if b) + "\n" + T(t["source"]["ref"]))
+        if self.op.OpKind == "probe":                      # 测头不切削：不核切削参数（ADR-0245）
+            self.ok = True
+            return
         try:
             iso = S.iso_group(self.job.Kienzle)
         except S.StudyError as exc:
@@ -530,21 +570,187 @@ class OpPanel:
         self.op.Geometry = []
         self.refresh()
 
+    def _engrave_tab(self, spin):
+        from PySide import QtWidgets
+
+        e = {**CO.ENGRAVE_DEFAULT, **CO._js(self.op, "Engrave", {})}
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.eng_mode = QtWidgets.QComboBox()
+        self.eng_mode.addItem(T("沿线刻（刻深不变）"), "trace")
+        self.eng_mode.addItem(T("V 刻（走中轴线，刻深随笔画宽变，要 V 形刀）"), "vcarve")
+        self.eng_mode.setCurrentIndex(max(self.eng_mode.findData(e.get("mode", "trace")), 0))
+        f.addRow(T("方式"), self.eng_mode)
+        self.eng_depth = spin(float(e.get("depth", 0.2)), 0.001, 20, 3)
+        f.addRow(T("刻深 mm（V 刻：最大刻深）"), self.eng_depth)
+        self.eng_text = QtWidgets.QLineEdit(str(e.get("text", "")))
+        f.addRow(T("文字（空 = 只刻选中的边）"), self.eng_text)
+        self.eng_font = QtWidgets.QLineEdit(str(e.get("font", "")))
+        self.eng_font.setPlaceholderText(T("空 = FreeCAD 自带的 osifont（没有中文）"))
+        f.addRow(T("字体文件"), self.eng_font)
+        self.eng_size = spin(float(e.get("size", 5.0)), 0.1, 500, 2)
+        f.addRow(T("字高 mm"), self.eng_size)
+        self.eng_x = spin(float(e.get("x", 0.0)), -1e4, 1e4, 3)
+        self.eng_y = spin(float(e.get("y", 0.0)), -1e4, 1e4, 3)
+        self.eng_angle = spin(float(e.get("angle", 0.0)), -360, 360, 2)
+        self.eng_z = spin(float(e.get("z", 0.0)), -1e3, 1e3, 3)
+        f.addRow(T("文字左下角 X（程序坐标）"), self.eng_x)
+        f.addRow(T("文字左下角 Y（程序坐标）"), self.eng_y)
+        f.addRow(T("文字转角 °"), self.eng_angle)
+        f.addRow(T("刻在 Z（程序坐标，0 = 零件顶面）"), self.eng_z)
+        self.tabs.addTab(w, T("刻字"))
+
+    def engrave_settings(self) -> dict:
+        e = {"mode": self.eng_mode.currentData(), "depth": self.eng_depth.value(), "size": self.eng_size.value(),
+             "x": self.eng_x.value(), "y": self.eng_y.value(), "angle": self.eng_angle.value(), "z": self.eng_z.value()}
+        if self.eng_text.text().strip():
+            e["text"] = self.eng_text.text()
+        if self.eng_font.text().strip():
+            e["font"] = self.eng_font.text().strip()
+        return e
+
+    def _probe_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.pr_what = QtWidgets.QLabel(self._probe_text())
+        self.pr_what.setWordWrap(True)
+        f.addRow(T("测什么"), self.pr_what)
+        self.pr_action = QtWidgets.QComboBox()
+        self.pr_action.addItem(T("设定工件零点（测到的偏差写进本工位的 G54–G59）"), "set_wcs")
+        self.pr_action.addItem(T("只测量（超差按机床上宏程序的设定报警）"), "inspect")
+        self.pr_action.setCurrentIndex(max(self.pr_action.findData((getattr(op, "ProbeAction", "") or "set_wcs").strip()), 0))
+        f.addRow(T("测完做什么"), self.pr_action)
+        self.pr_tol = spin(float(getattr(op, "ProbeTol", 0.0) or 0.0), 0, 10, 3)
+        f.addRow(T("尺寸公差 mm（只测量时必填）"), self.pr_tol)
+        self.pr_feed = spin(float(getattr(op, "ProbeFeed", 0.0) or CO.PROBE_FEED), 1, 20000, 0)
+        f.addRow(T("保护定位进给 mm/min"), self.pr_feed)
+        f.addRow("", QtWidgets.QLabel(T("测量进给在宏程序 / 测量循环里，按测头标定值走")))
+        self.tabs.addTab(w, T("测量"))
+
+    def _probe_text(self) -> str:
+        names = {"bore": "孔", "boss": "外圆", "pocket": "槽", "web": "凸台", "surface": "单面"}
+        out = []
+        for it in (CO._js(self.op, "ProbeData", {}) or {}).get("items") or []:
+            k = it.get("kind")
+            if k in ("bore", "boss"):
+                out.append(T("{} Ø{}，中心 X{} Y{}").format(T(names[k]), f"{it['d']:g}", f"{it['x']:.3f}", f"{it['y']:.3f}"))
+            elif k in ("pocket", "web"):
+                out.append(T("{} 宽 {}（沿 {}），中心 X{} Y{}").format(T(names[k]), f"{it['w']:g}", it["axis"].upper(), f"{it['x']:.3f}", f"{it['y']:.3f}"))
+            elif k == "surface":
+                a = it["axis"]
+                out.append(T("{} {}{}").format(T(names[k]), a.upper(), f"{it[a]:.3f}"))
+        return "；".join(out) or T("还没有测量项：点选面后应用")
+
+    def probe_settings(self) -> dict:
+        act = self.pr_action.currentData() or "set_wcs"
+        if act == "inspect" and self.pr_tol.value() <= 0:
+            raise CO.CamObjError(T("只测量要填尺寸公差（mm，大于 0）"))
+        return {"ProbeAction": act, "ProbeTol": self.pr_tol.value(), "ProbeFeed": self.pr_feed.value()}
+
+    def _axis_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.ax_mode = QtWidgets.QComboBox()
+        for k, label in AXIS_MODES:
+            self.ax_mode.addItem(T(label), k)
+        self.ax_mode.setCurrentIndex(max(self.ax_mode.findData((getattr(op, "AxisMode", "") or "").strip()), 0))
+        f.addRow(T("刀轴方式"), self.ax_mode)
+        self.ax_ref = QtWidgets.QLineEdit(getattr(op, "AxisRef", "") or "")
+        f.addRow(T("参考（工件坐标，Z0 在零件顶面）"), self.ax_ref)
+        self.ax_lead = spin(float(op.Lead or 0.0), -89, 89, 2)
+        self.ax_tilt = spin(float(op.Tilt or 0.0), -89, 89, 2)
+        f.addRow(T("前倾角 °"), self.ax_lead)
+        f.addRow(T("侧倾角 °"), self.ax_tilt)
+        self.ax_leaddir = QtWidgets.QComboBox()
+        for k, label in (("", "跟走刀方向"), ("x", "往 +X 倒（之字形）"), ("y", "往 +Y 倒（之字形）")):
+            self.ax_leaddir.addItem(T(label), k)
+        self.ax_leaddir.setCurrentIndex(max(self.ax_leaddir.findData((op.LeadDir or "").strip().lower()), 0))
+        f.addRow(T("前倾方向"), self.ax_leaddir)
+        self.ax_tmin = spin(float(getattr(op, "TiltMin", 0.0) or 0.0), 0, 180, 2)
+        self.ax_tmax = spin(float(getattr(op, "TiltMax", 0.0) or 0.0), 0, 180, 2)
+        self.ax_nmax = spin(float(getattr(op, "NormalMax", 0.0) or 0.0), 0, 180, 2)
+        f.addRow(T("刀轴与 +Z 夹角下限 °（0 = 不限）"), self.ax_tmin)
+        f.addRow(T("刀轴与 +Z 夹角上限 °（0 = 不限）"), self.ax_tmax)
+        f.addRow(T("刀轴与曲面法向最大夹角 °（0 = 不限）"), self.ax_nmax)
+        self.ax_pole = spin(float(op.PoleMin or 0.0), 0, 30, 2)
+        f.addRow(T("离回转轴至少 °（让开奇异点，0 = 不让）"), self.ax_pole)
+        self.ax_avoid = QtWidgets.QCheckBox(T("刀杆、刀柄碰零件时自动加大倾角"))
+        self.ax_avoid.setChecked(bool(op.AvoidCollision))
+        f.addRow("", self.ax_avoid)
+        self.ax_hint = QtWidgets.QLabel("")
+        self.ax_hint.setWordWrap(True)
+        f.addRow("", self.ax_hint)
+        self.ax_mode.currentIndexChanged.connect(self._axis_mode_changed)
+        self._axis_mode_changed()
+        self.tabs.addTab(w, T("刀轴"))
+
+    def _axis_mode_changed(self, *_):
+        k = self.ax_mode.currentData() or ""
+        self.ax_ref.setEnabled(bool(k))
+        self.ax_ref.setPlaceholderText(T(AXIS_HINTS.get(k, "")))
+        for x in (self.ax_lead, self.ax_tilt, self.ax_leaddir):
+            x.setEnabled(not k)
+        self.ax_hint.setText(T("用了刀轴方式就不按前倾、侧倾；倾角限定在方式之后套用，与法向夹角冲突时以 +Z 夹角范围为准") if k
+                             else T("刀轴 = 曲面法向先前倾、再侧倾；倾角限定在之后套用"))
+
+    def axis_settings(self) -> dict:
+        k = self.ax_mode.currentData() or ""
+        ref = self.ax_ref.text().strip() if k else ""
+        if k:
+            try:
+                json.loads(ref or "null")
+            except ValueError as exc:
+                raise CO.CamObjError(T("刀轴参考不是合法的 JSON：{}").format(exc)) from exc
+            if not ref:
+                raise CO.CamObjError(T("刀轴方式“{}”要填参考：{}").format(T(dict(AXIS_MODES)[k]), T(AXIS_HINTS[k])))
+        return {"AxisMode": k, "AxisRef": ref, "Lead": self.ax_lead.value(), "Tilt": self.ax_tilt.value(),
+                "LeadDir": self.ax_leaddir.currentData() or "", "TiltMin": self.ax_tmin.value(), "TiltMax": self.ax_tmax.value(),
+                "NormalMax": self.ax_nmax.value(), "PoleMin": self.ax_pole.value(), "AvoidCollision": self.ax_avoid.isChecked()}
+
     def _write(self):
         op = self.op
+        if op.OpKind in ("surface5", "curve5"):
+            a = self.axis_settings()
+            if not hasattr(op, "TiltMax"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "probe":
+            p = self.probe_settings()
+            if not hasattr(op, "ProbeAction"):
+                op.Proxy.setup(op)
+            for k, v in p.items():
+                setattr(op, k, v)
+        if op.OpKind == "engrave":
+            if not hasattr(op, "Engrave"):
+                op.Proxy.setup(op)
+            op.Engrave = json.dumps(self.engrave_settings(), ensure_ascii=False)
         op.ToolId, op.ToolNumber = self.tool.currentData() or "", self.tno.value()
         op.Vc, op.Feed, op.Ap, op.StepOver = self.vc.value(), self.feed.value(), self.ap.value(), self.stepover.value()
         if not hasattr(op, "AllowRadial"):        # Q1、Q2 存的文档
             op.Proxy.setup(op)
         op.AllowRadial, op.AllowAxial = self.allow_r.value(), self.allow_z.value()
         op.Clearance, op.Retract = self.clear.value(), self.retract.value()
+        if op.OpKind in ("profile", "finish", "bore"):
+            if not hasattr(op, "WearComp"):           # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            op.WearComp = self.wear.isChecked()
         if op.Status == "已确认":
             op.Status = "草稿"                      # 改了就要重新确认
 
     def apply(self):
         try:
-            self._write()
-            CO.regenerate(self.op)
+            def work():
+                with CO.undoable(self.op.Document, "修改工序"):  # 改参数 + 重算刀路是一个撤销步骤；重算失败、取消参数一起撤回（ADR-0234）
+                    self._write()
+                    CO.regenerate(self.op)
+            _busy("重算刀路", work)
             self.status.setText(T("刀路已重算"))
             return True
         except Exception as exc:  # noqa: BLE001
@@ -609,7 +815,8 @@ class TiltSetupCommand:
     """3+2 倾斜面（ADR-0106 C2a）：在三维视图里点零件上的一个平面 → 铣削作业加一个倾斜面装夹，以后在这个装夹里加工序"""
 
     def GetResources(self):
-        return {"MenuText": T("新建倾斜面装夹"), "ToolTip": T("点零件上的一个平面：建一个倾斜面装夹（3+2 定位），这个装夹里的工序在这个平面上加工")}
+        return {"MenuText": T("新建倾斜面装夹"),
+                "ToolTip": T("点零件上的一个平面或一个孔的内壁：建一个倾斜面装夹（3+2 定位），这个装夹里的工序在这个平面上 / 沿这个孔的方向加工")}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None
@@ -635,6 +842,41 @@ class TiltSetupCommand:
             return
         FreeCADGui.Selection.clearSelection()
         FreeCADGui.Selection.addSelection(s)
+
+
+class HoleSetupsCommand:
+    """任意方向的孔（ADR-0209）：选中零件 → 不从顶面进刀的孔按进刀方向各建一个倾斜面装夹，加钻孔、沉孔、锪孔口工序"""
+
+    def GetResources(self):
+        return {"MenuText": T("按孔方向建装夹"),
+                "ToolTip": T("侧面、斜面上的孔按进刀方向归组，机床够得着的方向各建一个倾斜面装夹（3+2），加钻孔、沉孔、锪孔口工序")}
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def run(self, obj):
+        """选中的零件 → hole_setups 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业，再按孔方向建装夹")
+        return CO.hole_setups(jobs[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            r = _busy("按孔方向建装夹", self.run, sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        msg = T("建了 {} 个装夹、{} 道工序").format(len(r["setups"]), len(r["ops"]))
+        if r["notes"]:
+            msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
 
 
 class LiveOpCommand:
@@ -670,7 +912,7 @@ class LiveOpCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在三维视图里点槽底或型腔底（一个平面）"))
             return
         try:
-            op = self.run(*sel[0])
+            op = _busy("添加工序", self.run, *sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -710,7 +952,7 @@ class FiveOpCommand:
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在三维视图里点边" if self.kind == "curve5" else "先在三维视图里点面"))
             return
         try:
-            op = self.run(*sel[0])
+            op = _busy("添加工序", self.run, *sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -718,34 +960,42 @@ class FiveOpCommand:
         edit(op)
 
 
+OP_ACCEL = {"regen": "Y, R", "confirm": "Y, C", "up": "Y, U", "down": "Y, D"}   # 快捷键（ADR-0237）：Y 开头的两键序列
+
+
 class OpCommand:
-    """对选中的工序：重算刀路 / 确认 / 上移 / 下移"""
+    """对选中的工序：重算刀路 / 确认 / 上移 / 下移。重算、确认可以选装夹或作业，一次处理里面所有工序（ADR-0237）"""
 
     def __init__(self, action):
         self.action = action
 
     def GetResources(self):
-        text = {"regen": ("重算刀路", "按工序现在的刀具和参数重算刀路"), "confirm": ("确认工序", "参数在刀具样本范围内就记为已确认"),
+        text = {"regen": ("重算刀路", "按工序现在的刀具和参数重算刀路（选装夹或作业就重算其中所有工序）"),
+                "confirm": ("确认工序", "参数在刀具样本范围内就记为已确认（选装夹或作业就确认其中所有工序）"),
                 "up": ("上移", "在本装夹里往前挪一道"), "down": ("下移", "在本装夹里往后挪一道")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": OP_ACCEL[self.action]}
 
     def IsActive(self):
+        if self.action in ("regen", "confirm"):
+            return bool(CO.ops_in(FreeCADGui.Selection.getSelection()))
         return bool(_selected(CO.is_op))
 
     def Activated(self):
         from PySide import QtWidgets
 
-        for op in _selected(CO.is_op):
-            try:
-                if self.action == "regen":
-                    CO.regenerate(op)
-                elif self.action == "confirm":
-                    CO.confirm(op)
-                else:
+        try:
+            if self.action in ("regen", "confirm"):
+                sel = FreeCADGui.Selection.getSelection()
+                fails = (_busy("重算刀路", CO.batch, sel, "regen") if self.action == "regen" else CO.batch(sel, "confirm"))
+                if fails:
+                    QtWidgets.QMessageBox.warning(None, T("问渠CAM"), "\n".join(f"{n}：{T(e)}" for n, e in fails[:12])
+                                                  + ("\n…" if len(fails) > 12 else ""))
+            else:
+                for op in _selected(CO.is_op):
                     CO.move(op, -1 if self.action == "up" else 1)
-            except Exception as exc:  # noqa: BLE001
-                QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
-                return
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
         FreeCAD.ActiveDocument.recompute()
 
 
@@ -755,7 +1005,7 @@ class JobActionCommand:
 
     def GetResources(self):
         text = {"edit": ("作业设置与计算…", "机床、数控系统、材料、夹具；起草、计算并检查、保存程序")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), "Accel": "Y, J"}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None and any(CO.is_job(o) for o in FreeCAD.ActiveDocument.Objects)
@@ -780,6 +1030,22 @@ def _target_setup():
     return CO.setups(jobs[-1])[0] if jobs else None
 
 
+def engrave_input(setup):
+    """刻字 / 刻线的输入：视图里选了零件的边 → {"edges": [...]}；没选 → 弹框填文字（缺省放在零件左下角往里 2 mm），取消返回 None"""
+    from PySide import QtWidgets
+
+    job = CO.job_of(setup)
+    sel = FreeCADGui.Selection.getSelectionEx()
+    edges = [n for x in sel if x.Object == job.Model for n in x.SubElementNames if n.startswith("Edge")]
+    if edges:
+        return {"edges": edges}
+    text, ok = QtWidgets.QInputDialog.getText(None, T("刻字"), T("要刻的文字（没选边时刻文字；要沿线刻就先在视图里点选零件上的边）："))
+    if not ok or not text.strip():
+        return None
+    bb = job.Model.Shape.BoundBox
+    return {"engrave": {"text": text, "x": bb.XMin + 2.0, "y": bb.YMin + 2.0}}     # 刻在零件顶面（z 缺省 0），位置、字高在工序面板里改
+
+
 class AddOpCommand:
     def __init__(self, kind, turn):
         self.kind, self.turn = kind, turn
@@ -796,8 +1062,22 @@ class AddOpCommand:
         from PySide import QtWidgets
 
         s = _target_setup()
+        kw = {}
+        if self.kind == "engrave":                    # 刻字 / 刻线（ADR-0241）：选了零件上的边就沿边刻，没选就填文字
+            kw = engrave_input(s)
+            if kw is None:
+                return
+        if self.kind == "probe":                      # 测头测量（ADR-0245）：先点选要测的面
+            job = CO.job_of(s)
+            faces = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
+                     for n in x.SubElementNames if n.startswith("Face")]
+            if not faces:
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"),
+                                                  T("先在视图里点选要测的面：一个孔 / 外圆的圆柱面、槽 / 凸台的两侧面或一个平面"))
+                return
+            kw = {"edges": faces}
         try:
-            op = CO.add_op(s, self.kind)
+            op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -829,19 +1109,49 @@ class OpEditCommand:
 
     def GetResources(self):
         text = {"copy": ("复制工序", "复制选中的工序，放在它后面（草稿）"),
-                "hide": ("隐藏 / 显示刀路", "切换选中工序的刀路线框")}[self.action]
-        return {"MenuText": T(text[0]), "ToolTip": T(text[1])}
+                "hide": ("隐藏 / 显示刀路", "切换选中工序的刀路线框"),
+                "reverse": ("刀路反向", "选中工序的各段倒过来走（顺铣变逆铣，计算时会提示）；斜线、螺旋下刀的段、磨损刀补的段不能反向"),
+                "reorder": ("按最短空走重排", "同一层里按最近的下一段重排，减少空走；层与层的先后不变"),
+                "drop": ("删除刀路段", "输入段号删掉这些段（如 2, 5-7）"),
+                "split": ("拆分工序", "在某一段前把工序拆成两道（后一道放在紧跟着的副本里）"),
+                "clear": ("清除刀路编辑", "去掉这道工序的反向、重排、删段、拆分，按参数重算刀路")}[self.action]
+        accel = {"copy": "Y, P", "hide": "Y, H", "reverse": "Y, V", "reorder": "Y, O"}.get(self.action)
+        return {"MenuText": T(text[0]), "ToolTip": T(text[1]), **({"Accel": accel} if accel else {})}
 
     def IsActive(self):
         return bool(_selected(CO.is_op))
 
     def Activated(self):
+        from PySide import QtWidgets
+
+        from analysis.cam import pathedit as _PE
+
         for op in _selected(CO.is_op):
-            if self.action == "copy":
-                CO.copy_op(op)
-            else:
-                op.ViewObject.Visibility = not op.ViewObject.Visibility
+            try:
+                if self.action == "copy":
+                    CO.copy_op(op)
+                elif self.action == "hide":
+                    op.ViewObject.Visibility = not op.ViewObject.Visibility
+                elif self.action in ("reverse", "reorder"):
+                    CO.edit_path(op, {"op": self.action})
+                elif self.action == "clear":
+                    _busy("重算刀路", CO.clear_edits, op)
+                else:
+                    n = CO.path_blocks(op)
+                    if self.action == "drop":
+                        txt, ok = QtWidgets.QInputDialog.getText(None, T("问渠CAM"), T("{}：共 {} 段，输入要删的段号（如 2, 5-7）").format(op.Label, n))
+                        if ok and txt.strip():
+                            CO.edit_path(op, {"op": "drop", "blocks": _PE.parse_blocks(txt)})
+                    else:
+                        k, ok = QtWidgets.QInputDialog.getInt(None, T("问渠CAM"), T("{}：共 {} 段，在第几段前拆开").format(op.Label, n),
+                                                              2, 2, max(2, n), 1)
+                        if ok:
+                            CO.split_op(op, k)
+            except Exception as exc:  # noqa: BLE001
+                QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+                return
         FreeCAD.ActiveDocument.recompute()
+
 
 
 def _replay_cmd():
@@ -856,8 +1166,8 @@ ADD_OPS = {**{f"FAP_CamAddTurn_{k}": AddOpCommand(k, True) for k in CO.TURN_KIND
 COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": NewJobCommand("mill"),
             "FAP_CamJob": JobActionCommand("edit"), "FAP_CamOpRegen": OpCommand("regen"), "FAP_CamOpConfirm": OpCommand("confirm"),
             "FAP_CamOpUp": OpCommand("up"), "FAP_CamOpDown": OpCommand("down"), "FAP_CamOpCopy": OpEditCommand("copy"),
-            "FAP_CamOpHide": OpEditCommand("hide"), **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
-            "FAP_CamTiltSetup": TiltSetupCommand(),
+            "FAP_CamOpHide": OpEditCommand("hide"), **{f"FAP_CamOp_{a}": OpEditCommand(a) for a in ("reverse", "reorder", "drop", "split", "clear")}, **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
+            "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
 

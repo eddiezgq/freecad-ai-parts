@@ -139,6 +139,33 @@ class ReplayDock:
         self.legend = QtWidgets.QLabel()
         self.legend.setVisible(False)
         right.addWidget(self.legend)
+        # 剖切与测量（ADR-0240）
+        srow = QtWidgets.QHBoxLayout()
+        self.sec_axis = QtWidgets.QComboBox()
+        self.sec_axis.addItems([T("不剖切"), T("X 剖面"), T("Y 剖面"), T("Z 剖面")])
+        self.sec_axis.setToolTip(T("用垂直于 X / Y / Z 轴的平面剖开当前的在制毛坯：视图里画出剖面边界，下面写出剖面面积、比零件多留多少、过切多少"))
+        self.sec_pos = QtWidgets.QDoubleSpinBox()
+        self.sec_pos.setRange(-100000.0, 100000.0)
+        self.sec_pos.setDecimals(2)
+        self.sec_pos.setSuffix(" mm")
+        self.sec_pos.setToolTip(T("剖切平面的位置（程序坐标）"))
+        self.px, self.py = QtWidgets.QDoubleSpinBox(), QtWidgets.QDoubleSpinBox()
+        for w, t in ((self.px, "X"), (self.py, "Y")):
+            w.setRange(-100000.0, 100000.0)
+            w.setDecimals(2)
+            w.setPrefix(t + " ")
+        self.btn_probe = QtWidgets.QPushButton(T("竖直量"))
+        self.btn_probe.setToolTip(T("在程序坐标 (X, Y) 处竖直量在制毛坯：有料的高度段、厚度，与零件比还留多少"))
+        for w in (self.sec_axis, self.sec_pos, self.px, self.py, self.btn_probe):
+            srow.addWidget(w)
+        self.sec_axis.currentIndexChanged.connect(lambda _i: self._draw_section())
+        self.sec_pos.editingFinished.connect(self._draw_section)
+        self.btn_probe.clicked.connect(self._show_probe)
+        right.addLayout(srow)
+        self.sec_label = QtWidgets.QLabel()
+        self.sec_label.setWordWrap(True)
+        right.addWidget(self.sec_label)
+        self._part_dx = None
         self.events = QtWidgets.QListWidget()
         self.events.itemClicked.connect(self._event_clicked)
         right.addWidget(self.events, 1)
@@ -175,6 +202,7 @@ class ReplayDock:
         for e in self.rp.events:
             self.events.addItem(f"{T('第 {} 行').format(e['line'])}  {T(e['text'])}")
         self._dev_cache = None
+        self._part_dx = None
         self.frame = -1
         self.seek(0.0)
 
@@ -398,6 +426,8 @@ class ReplayDock:
         if n != self.frame:
             self.frame = n
             self._draw_stock(n)
+            if self.sec_axis.currentIndex() > 0:
+                self._draw_section()
         if self._mroot is not None:
             self._draw_machine(i, s)
 
@@ -472,6 +502,104 @@ class ReplayDock:
         elif self.rp:
             self.frame = -1
             self.seek(self.t)
+
+    # ---- 剖切与测量（ADR-0240）
+    def _part(self):
+        """零件模型在回放网格上的 dexel（没有模型、车削时 None）"""
+        if self._part_dx is None and not self.rp.lathe and getattr(self.job, "Model", None) is not None:
+            from freecad_addon.fc import cam_deviation as CD
+
+            z_top = CO.to_model(self.job, self.side, 0.0, 0.0, 0.0)[2]
+            self._part_dx = CD.part_dexel(self.rp, self.job.Model.Shape, z_top)[0]
+        return self._part_dx
+
+    def section_info(self, axis: str, c: float) -> dict:
+        """当前帧在制毛坯的剖面（与零件比对）→ {"sec", "cmp" 或 None, "text"}"""
+        from analysis.cam import section as SC
+
+        if self.rp.lathe:
+            raise SC.SectionError("车削的剖切还没做（车出来的外形看轮廓即可）")
+        dx = self.rp.stock_after(max(0, self.frame))
+        part = self._part()
+        if part is None:
+            sec = SC.section(dx, axis, c)
+            return {"sec": sec, "cmp": None, "text": T("{} = {:.2f} 剖面：材料面积 {:.1f} mm²（没有零件模型可比）").format(axis, sec["c"], sec["area_mm2"])}
+        cmp_ = SC.compare_section(dx, part, axis, c)
+        sec = cmp_["stock"]
+        txt = T("{} = {:.2f} 剖面：材料面积 {:.1f} mm²；比零件最多还留 {:.3f} mm，最深过切 {:.3f} mm").format(
+            axis, sec["c"], sec["area_mm2"], cmp_["left_max_mm"], cmp_["gouge_max_mm"])
+        return {"sec": sec, "cmp": cmp_, "text": txt}
+
+    def probe_info(self, x: float, y: float) -> str:
+        from analysis.cam import section as SC
+
+        if self.rp.lathe:
+            raise SC.SectionError("车削的竖直测量还没做")
+        dx = self.rp.stock_after(max(0, self.frame))
+        iv = SC.probe(dx, x, y)
+        txt = T("(X {:.2f}, Y {:.2f}) 竖直：").format(x, y) + ("；".join(T("Z {:.3f} … {:.3f}（厚 {:.3f}）").format(a, b, b - a) for a, b in iv)
+                                                             if iv else T("没有材料"))
+        part = self._part()
+        if part is not None:
+            left = SC._diff(iv, SC.probe(part, x, y))
+            gouge = SC._diff(SC.probe(part, x, y), iv)
+            txt += T("；比零件还留 {:.3f} mm，过切 {:.3f} mm").format(sum(b - a for a, b in left), sum(b - a for a, b in gouge))
+        return txt
+
+    def _draw_section(self):
+        from analysis.cam import section as SC
+
+        coin = _coin()
+        root = self._scene()
+        if root is None or not self.rp:
+            return
+        if getattr(self, "_sec_sep", None) is None:
+            self._sec_sep = coin.SoSeparator()
+            m = coin.SoMaterial()
+            m.diffuseColor = (1.0, 0.85, 0.1)
+            m.emissiveColor = (1.0, 0.85, 0.1)
+            st = coin.SoDrawStyle()
+            st.lineWidth = 2
+            self._sec_coords = coin.SoCoordinate3()
+            self._sec_lines = coin.SoLineSet()
+            for n in (m, st, self._sec_coords, self._sec_lines):
+                self._sec_sep.addChild(n)
+            root.addChild(self._sec_sep)
+        k = self.sec_axis.currentIndex()
+        if k == 0:
+            self._sec_coords.point.setNum(0)
+            self._sec_lines.numVertices.setNum(0)
+            self.sec_label.setText("")
+            return
+        axis = "XYZ"[k - 1]
+        try:
+            info = self.section_info(axis, self.sec_pos.value())
+        except SC.SectionError as exc:
+            self.sec_label.setText(T(str(exc)))
+            return
+        sec, cc = info["sec"], info["sec"]["c"]
+        pts = []
+        for u1, v1, u2, v2 in sec["edges"]:
+            for u, v in ((u1, v1), (u2, v2)):
+                p = (cc, u, v) if axis == "X" else (u, cc, v) if axis == "Y" else (u, v, cc)
+                pts.append(tuple(map(float, self._to_model(*p))))
+        self._sec_coords.point.setNum(len(pts))
+        if pts:
+            self._sec_coords.point.setValues(0, len(pts), pts)
+        self._sec_lines.numVertices.setNum(len(pts) // 2)
+        if pts:
+            self._sec_lines.numVertices.setValues(0, len(pts) // 2, [2] * (len(pts) // 2))
+        self.sec_label.setText(info["text"])
+
+    def _show_probe(self):
+        from analysis.cam import section as SC
+
+        if not self.rp:
+            return
+        try:
+            self.sec_label.setText(self.probe_info(self.px.value(), self.py.value()))
+        except SC.SectionError as exc:
+            self.sec_label.setText(T(str(exc)))
 
     def deviation(self):
         """加工完的毛坯与零件模型的偏差（铣：dexel 比对；车：半径网格比对）。返回 {"over_max", "under_max", "points", "dev"}"""
@@ -703,6 +831,7 @@ class ReplayDock:
             except Exception as exc:  # noqa: BLE001  视图已经关了
                 FreeCAD.Console.PrintLog(f"问渠CAM 回放：清理视图 {exc}\n")
             self._root = None
+            self._sec_sep = None
         self.dock.close()
 
 
@@ -862,7 +991,7 @@ def install_observer():
 
 class ReplayCommand:
     def GetResources(self):
-        return {"MenuText": T("回放与程序…"), "ToolTip": T("按程序回放：刀具怎么走、在哪一行撞；程序窗口与刀路联动；算完看色差")}
+        return {"MenuText": T("回放与程序…"), "ToolTip": T("按程序回放：刀具怎么走、在哪一行撞；程序窗口与刀路联动；算完看色差"), "Accel": "Y, S"}
 
     def IsActive(self):
         return _selected_job() is not None
