@@ -180,7 +180,7 @@ GMSH2CCX_TET10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
 
 
 def _smallest_face_hint(gmsh, size_mm) -> str:
-    """网格超限时点名把局部尺寸压得最小的那个面（小圆角、小孔，按曲率加密造成；ADR-0245，线索 #33）"""
+    """网格超限时点名把局部尺寸压得最小的那个面（小圆角、小孔，按曲率加密造成；ADR-0249，线索 #33）"""
     ntags, xyz, _ = gmsh.model.mesh.getNodes()
     pos = dict(zip(np.asarray(ntags, np.int64).tolist(), np.asarray(xyz, float).reshape(-1, 3)))
     best = None
@@ -362,7 +362,7 @@ _T6_TAB_FINE = [(*_t6(x, y), w) for x, y, w in _subdivided(_T6_GAUSS, 2)]
 
 
 def _section(tris, P) -> dict | None:
-    """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0245 F2-8）"""
+    """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0249 F2-8）"""
     pts = tri_points(tris, P)
     if not pts:
         return None
@@ -650,7 +650,7 @@ def von_mises(s):
 
 
 SOLVER = os.environ.get("FAP_CCX_SOLVER", "SPOOLES")
-ITERATIVE = "ITERATIVE SCALING"   # ADR-0245 F2-9：ITERATIVE CHOLESKY 停得早，应力误差可达千分之几（线索 #48）
+ITERATIVE = "ITERATIVE SCALING"   # ADR-0249 F2-9：ITERATIVE CHOLESKY 停得早，应力误差可达千分之几（线索 #48）
 # 求解器内存估算（ADR-0093 补充十二第 5 步；CalculiX 2.21、二阶四面体，本机实测标定，见施工记录）：
 # 直接法 SPOOLES ≈ A·(节点数 / 1e4)^B MB；迭代法（预条件共轭梯度）≈ C + D·(节点数 / 1e4) MB
 MEM_SPOOLES = (206.0, 1.35)
@@ -780,7 +780,7 @@ BEARING_BAND_MM = 1.0
 
 
 def bearing_band(l: dict) -> float | None:
-    """ADR-0245 F2-4：柱面支承不限切向（= 当轴承用）时，缺省只限轴承位中间宽 1 mm 的一圈（线索 #51：整个轴承位都限径向
+    """ADR-0249 F2-4：柱面支承不限切向（= 当轴承用）时，缺省只限轴承位中间宽 1 mm 的一圈（线索 #51：整个轴承位都限径向
     相当于把轴夹死，LS-101 上轴一阶频率高 41 %）。显式写 band_mm: 0 仍是整个面"""
     if "band_mm" in l:
         return l["band_mm"]
@@ -858,7 +858,7 @@ def _prep_body(gmsh, body, setup, tmp):
     dsp, rect, springs, dload = [], [], [], []
     dsprings, pinfo, coarse_loads = [], {}, []         # 点弹簧（ADR-0184）：(节点, 方向, 刚度, 接触名, n/t)；各点的信息；网格粗的片上的力
     sup_dofs = []                                      # 各支承：(设置, 节点, 限制的整体自由度)——报各支承的反力
-    sections = []                                      # 平面固定支承的截面几何（ADR-0245 F2-8：薄膜 + 弯曲）
+    sections = []                                      # 平面固定支承的截面几何（ADR-0249 F2-8：薄膜 + 弯曲）
     body_f, delta_t = {}, 0.0                          # 体力的等效节点力（只用于核对平衡）
     masses = {}                                        # 附加质量：节点 → t
     rho = mat["density_kg_m3"] * 1e-12
@@ -936,7 +936,7 @@ def _prep_body(gmsh, body, setup, tmp):
             m = ns.mean(0)
             m /= np.linalg.norm(m)
             if np.min(np.abs(ns @ m)) < 1 - 1e-6:
-                if len(l["faces"]) > 1:                    # ADR-0245 F2-6（线索 #62(4)）：几个面各自是平面、但不共面
+                if len(l["faces"]) > 1:                    # ADR-0249 F2-6（线索 #62(4)）：几个面各自是平面、但不共面
                     raise ValueError("对称面 {} 不在同一个平面上：请每个对称面单独写一项".format(l["faces"]))
                 raise ValueError("对称面必须是平面：面 {} 不是".format(l["faces"]))
             ax = int(np.argmax(np.abs(m)))
@@ -1211,7 +1211,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             ta = np.concatenate([Ba["conn"][f] for f in c["a_faces"]])
             tb = np.concatenate([Bb["conn"][f] for f in c["b_faces"]])
             if c["type"] == "bonded" and _mean_edge(tb, Bb["P"]) < _mean_edge(ta, Ba["P"]):
-                # ADR-0245 F2-3：绑定的从面取网格细的一侧（粗的作从面，细侧节点不受约束，交界应力可错 2.6 倍；线索 #50）
+                # ADR-0249 F2-3：绑定的从面取网格细的一侧（粗的作从面，细侧节点不受约束，交界应力可错 2.6 倍；线索 #50）
                 Ba, Bb, ta, tb = Bb, Ba, tb, ta
                 c["slave_side"] = "b"
             sb = _element_faces(Bb["ccx"], Bb["eid0"], tb)
@@ -1811,7 +1811,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         from scipy.spatial import cKDTree
         cp = np.array([P[n] for n in constrained])
         dist, _ = cKDTree(cp).query(allp)
-        # ADR-0245 F2-8（线索 #34、#37(4)）：排除区用物理长度——至少 1.5 × 缺省网格尺寸（对角线 / 30），不随用户加密而缩小
+        # ADR-0249 F2-8（线索 #34、#37(4)）：排除区用物理长度——至少 1.5 × 缺省网格尺寸（对角线 / 30），不随用户加密而缩小
         pall_ = np.array(list(P.values()), float)
         diag_ = float(np.linalg.norm(pall_.max(axis=0) - pall_.min(axis=0)))
         excl = 1.5 * max(float(setup.get("exclude_h_mm") or h), diag_ / 30)
@@ -1833,7 +1833,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
              "vm_peak_all_mpa": round(float(allvm[ia]), 3), "vm_peak_all_at": [round(float(x), 3) for x in allp[ia]],
              "u_max_mm": round(float(umag.max()), 6), "u_max_at": [round(float(x), 3) for x in pos[jmax]],
              "applied_force_n": [round(float(x), 3) for x in sum(forces.values(), np.zeros(3))]}
-    if stats_excl:                                      # ADR-0245 F2-8：报告排除区大小与评估点离约束面多远
+    if stats_excl:                                      # ADR-0249 F2-8：报告排除区大小与评估点离约束面多远
         stats["exclusion_mm"] = round(stats_excl[0], 4)
         stats["eval_to_constraint_mm"] = round(float(stats_excl[1][ie]), 4)
     from analysis.fea import safety  # ADR-0201 F1-1、F1-2
@@ -1905,7 +1905,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     stats["probes"] = _probes(setup.get("probes") or [], P, disp, stress)
     stats["support_reactions"] = _support_reactions(sup_dofs, forc, ext, spring_r, P)
     secs = []
-    for B in Bs:                                        # ADR-0245 F2-8：平面固定支承截面上的薄膜 + 弯曲（约束面附近的评定量）
+    for B in Bs:                                        # ADR-0249 F2-8：平面固定支承截面上的薄膜 + 弯曲（约束面附近的评定量）
         for sec in B.get("sections") or []:
             i = next((k for k, (l, _n, _d) in enumerate(sup_dofs) if l is sec["l"]), None)
             if i is None:
@@ -1954,7 +1954,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         press = [v[3] for v in cont.values() if len(v) > 3]
         stats["contact"] = {"max_pressure_mpa": round(float(max(press)), 4) if press else 0.0,
                             "nodes_in_contact": int(sum(1 for x in press if x > 1e-9)), "pairs": []}
-        for c in conns:                                 # ADR-0245 F2-7：每个接触对的法向合力、最大压力位置、从面网格尺寸（估接触区分辨率）
+        for c in conns:                                 # ADR-0249 F2-7：每个接触对的法向合力、最大压力位置、从面网格尺寸（估接触区分辨率）
             if c["type"] != "contact":
                 continue
             ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
