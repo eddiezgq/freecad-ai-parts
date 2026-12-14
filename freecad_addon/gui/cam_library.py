@@ -24,7 +24,7 @@ from assist.i18n import tr as T
 
 KIND_CN = {"flat_endmill": "平底立铣刀", "ball_endmill": "球头刀", "bull_endmill": "牛鼻刀", "taper_endmill": "锥度立铣刀", "drill": "钻头", "center_drill": "中心钻",
            "chamfer_mill": "倒角刀", "face_mill": "面铣刀", "tap": "丝锥", "reamer": "铰刀", "thread_mill": "螺纹铣刀",
-           "turn": "车刀", "groove": "切槽刀", "thread_turn": "螺纹车刀", "bore": "镗刀"}
+           "turn": "车刀", "groove": "切槽刀", "thread_turn": "螺纹车刀", "bore": "镗刀", "probe": "测头（直径 = 测针球直径）"}
 # 基本页：(字段, 中文名, 小数位)；空 = 不写
 BASIC = (("diameter_mm", "直径 mm", 3), ("corner_radius_mm", "圆角半径 mm", 3), ("flutes", "刃数", 0), ("flute_length_mm", "刃长 mm", 2),
          ("overall_length_mm", "总长 mm", 2), ("stickout_mm", "伸出长 mm", 2), ("shank_diameter_mm", "柄径 mm", 3),

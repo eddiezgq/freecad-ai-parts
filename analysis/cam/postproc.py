@@ -26,6 +26,7 @@ from analysis.cam import arcfit as _arcfit
 from analysis.cam import fagor, klartext, okuma, postcfg
 from analysis.cam import num as numcnc
 from analysis.cam import post as _post
+from analysis.cam import probe as _PR
 from analysis.cam.post import drill_g as _drill_g
 from analysis.cam.post import dwell_ms as _dwell_ms
 from analysis.cam.post import num as _num
@@ -212,6 +213,9 @@ def _header_items(prog, machine, sim_res, post):
         fam = None
     for en, cn in _tilt_notes(prog, machine, fam):      # 倾斜面挑解（ADR-0161 D1）
         items.append(("TILT", "倾斜面挑解", f"{en} / {cn}"))
+    if any(op.get("probe") for op in prog.get("ops") or []):     # 测头测量（ADR-0245）：要装测头、宏程序或测量循环，测头已标定
+        items.append(("PROBE", "测头", _PR.NOTE_ISO_EN if fam not in ("siemens", "heidenhain") else
+                      "CONTROL MEASURING CYCLES REQUIRED, PROBE CALIBRATED"))
     if not post["verified"]:
         items.append(("", "", "POST NOT VERIFIED ON A REAL MACHINE"))
     if machine.get("example") or m.get("example"):
@@ -928,6 +932,17 @@ def _mill(prog, machine, sim_res, post, dialect):
         rpm = float(sp["rpm"])
         if rpm > max_rpm + 1e-9:
             raise ReleaseError(f"工序 {k} 转速 {rpm:.0f} 超过机床最高转速 {max_rpm:g}")
+        if op.get("probe"):                       # 测头测量（ADR-0245）：雷尼绍宏 / 西门子 CYCLE977、978，不开主轴、不开冷却
+            try:
+                if sie:
+                    L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", wcs_word(op, True),
+                          *_PR.op_body(op, "siemens", num, fnum)]
+                else:
+                    L += [_paren(f"OP{k} T{t['n']:02d} PROBE D{num(t['d'])}"), f"T{t['n']} M06", wcs_word(op),
+                          *_PR.op_body(op, "fanuc", num, fnum)]
+            except _PR.ProbeError as exc:
+                raise ReleaseError(f"工序 {k}：{exc}") from exc
+            continue
         if op.get("simul5"):
             if sie:
                 L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_simul5(op, machine, "siemens", inv)]
@@ -1088,6 +1103,14 @@ def _heidenhain_mill(prog, machine, sim_res, post):
         rpm = float(sp["rpm"])
         if rpm > max_rpm + 1e-9:
             raise ReleaseError(f"工序 {k} 转速 {rpm:.0f} 超过机床最高转速 {max_rpm:g}")
+        if op.get("probe"):                       # 测头测量（ADR-0245）：TCH PROBE 408 / 409 / 412 / 413 / 417 / 419
+            datum = (["CYCL DEF 247 DATUM SETTING ~", f"  Q339={h(str(int(op['wcs']) - 53))} ;DATUM NUMBER"] if "wcs" in op else [])
+            try:
+                body += [_kl_comment(f"OP{k} T{t['n']:02d} PROBE D{num(t['d'])}"), f"TOOL CALL {t['n']} Z", *datum,
+                         *_PR.op_body(op, "heidenhain", num, fnum, h)]
+            except _PR.ProbeError as exc:
+                raise ReleaseError(f"工序 {k}：{exc}") from exc
+            continue
         if op.get("simul5"):
             body += [_kl_comment(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"TOOL CALL {t['n']} Z S{round(rpm)}",
                      "M3", *_simul5(op, machine, "heidenhain")]
@@ -1225,6 +1248,9 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
                     "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "tap": (cfg.get("dialect") or {}).get("tap"),
                     "g76_mm": (cfg.get("dialect") or {}).get("turn_cycles") == "two_block_g76_mm"})
+    if any(op.get("probe") for op in prog.get("ops") or []) and fam not in _PR.FAMILIES:
+        _FMT.reset(tok)
+        raise ReleaseError(f"{post['name']}：本系统的测头循环还没做（ADR-0245 第 4 条），有测头工序的程序不出")
     if fam == "gsk" and any(op.get("simul5") for op in prog.get("ops") or []):
         _FMT.reset(tok)
         raise ReleaseError("广数系统没有刀尖跟随（RTCP），五轴联动程序不输出（ADR-0106 C3a）")
@@ -1280,6 +1306,11 @@ def tag(i: int) -> str:
     return f"(#L{i})"
 
 
+def probes_of(prog) -> dict:
+    """测头工序的 {刀号: 测针球直径}（回读海德汉 TCH PROBE 用，ADR-0245）"""
+    return {int(op["tool"]["n"]): float(op["tool"]["d"]) for op in prog.get("ops") or [] if op.get("probe")}
+
+
 def noses_of(prog) -> dict:
     """程序里各把车刀的刀尖圆弧半径 {刀号: rε}（西门子 CYCLE95 回读要用，相当于机床 D 号里的刀尖半径，ADR-0190）"""
     out = {}
@@ -1290,7 +1321,8 @@ def noses_of(prog) -> dict:
     return out
 
 
-def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, noses: dict | None = None) -> str:
+def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, noses: dict | None = None,
+             probes: dict | None = None) -> str:
     """把程序换回 FANUC 写法，交给 sim.parse 回读（验证后处理与中间格式一致）：先按配置还原（子程序展开、华中程序头），
     西门子再换写法；ISO 家族其余原样。tags：每行末尾记原程序行号（tag）。
     noses：车刀刀尖半径 {刀号: rε}，西门子 CYCLE95 按它展开（ADR-0190）"""
@@ -1298,7 +1330,7 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
     fam = post["family"] if post else controller
     if fam == "heidenhain":
         try:
-            return klartext.to_iso(text, tags=tags)
+            return klartext.to_iso(text, tags=tags, probes=probes)
         except klartext.KlartextError as exc:
             raise ReleaseError(f"海德汉程序回读不了：{exc}") from exc
     if tags and fam in (*postcfg.ISO, "fagor", "num", "okuma"):
@@ -1386,6 +1418,14 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
             lines, end = _cycle95_back([x.strip() for x in m95.group(1).split(",")], sections, cur_xy, cur_tool, noses, line)
             out += lines
             cur_xy[0], cur_xy[2] = end
+            continue
+        if re.fullmatch(r"CYCLE97[78]\(.*\)", line):    # 西门子测量循环（ADR-0245）→ 同样的雷尼绍宏行（只认问渠写的参数）
+            if None in cur_xy:
+                raise ReleaseError(f"西门子测量循环回读：循环前测头位置不明：{line}")
+            iso = _PR.sie_to_iso(line, cur_xy, _num)
+            if iso is None:
+                raise ReleaseError(f"西门子测量循环回读只认问渠写的参数：{line}")
+            out.append(iso)
             continue
         mcy = re.fullmatch(r"(CYCLE8[13])\((.*)\)", line)
         if mcy:                                  # 西门子钻孔循环（ADR-0106 F2）→ FANUC G98 G81 / G83（只认问渠写的那种参数，别的不猜）

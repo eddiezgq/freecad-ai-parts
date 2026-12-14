@@ -574,6 +574,19 @@
     "kind": "example",
     "ref": "虚构示例"
    }
+  },
+  {
+   "id": "PR6",
+   "number": 30,
+   "name": "Ø6 触发式测头（示例）",
+   "kind": "probe",
+   "diameter_mm": 6.0,
+   "stickout_mm": 100.0,
+   "shank_diameter_mm": 4.5,
+   "source": {
+    "kind": "example",
+    "ref": "虚构示例"
+   }
   }
  ]
 }

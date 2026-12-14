@@ -19,6 +19,7 @@ import re
 import numpy as np
 
 from analysis.cam import paths as _P
+from analysis.cam import probe as _PR
 from analysis.cam.paths import d_at
 from analysis.common import progress as _PG
 
@@ -239,6 +240,22 @@ def parse(text, m, wear_comp=False):
             continue
         if any(x in mc for x in (97, 98, 99)):
             unknown(ln, "子程序调用 / 返回（M97 / M98 / M99）读不了：子程序里的刀路没仿真")
+            continue
+        if 65 in g and not lathe and st["frame"] is None and int(w.get("P", 0)) in _PR.MACROS and len(g) == 1:
+            # 雷尼绍 Inspection Plus 测头宏（ADR-0245）：按问渠的动作模型展开成直线段；碰面那一段标 touch，仿真停在碰面前一个网格
+            p = int(w["P"])
+            if p == _PR.P_MOVE and "F" in w:
+                st["f"] = w["F"]
+            ball = (m.get("probe_balls") or {}).get(st["tool"])
+            if ball is None and p not in (_PR.P_ON, _PR.P_OFF, _PR.P_MOVE):
+                unknown(ln, f"G65 P{p} 测头测量：T{st['tool']} 的测针球径没给，测量动作没仿真（只仿真了保护定位）")
+            try:
+                pts = _PR.expand(p, {k: v for k, v in w.items() if k != "P"}, st["pos"], None if ball is None else ball / 2)
+            except _PR.ProbeError as exc:
+                warns.append({"line": ln, "level": "error", "text": f"第 {ln} 行：{exc}"})
+                continue
+            for tgt, touch in pts:
+                emit("feed", tgt, ln, probe=True, touch=touch)
             continue
         bad = [gg for gg in g if gg not in known]
         if bad:
@@ -1133,7 +1150,7 @@ def machine_checks(parsed, m):
                 seen.add((name, mv["line"]))
                 out.append({"line": mv["line"], "level": "error",
                             "text": "{} 超程：{}{:.3f}，{} 行程 {:g} ~ {:g}".format(name, name, v, m["name"], lo, hi)})
-        if mv["t"] == "feed" and not mv["spin"] and ("spin", 0) not in seen:
+        if mv["t"] == "feed" and not mv["spin"] and not mv.get("probe") and ("spin", 0) not in seen:   # 测头不开主轴（ADR-0245）
             seen.add(("spin", 0))
             out.append({"line": mv["line"], "level": "error", "text": "主轴没有转（缺 M03）就开始切削"})
         if mv["t"] == "feed" and ("feed", 0) not in seen and not mv.get("pieces"):
@@ -1763,6 +1780,18 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
         if tl.get("kind") == "taper":                 # 锥度立铣刀（ADR-0188）：刃长内锥面张开，按刃长处的半径算覆盖范围
             R += float(tl.get("L") or 3 * tl["d"]) * math.tan(math.radians(float(tl["half_angle"])))
         k = math.ceil(R / h) + 1
+        if tl.get("kind") == "probe":                 # 测头（ADR-0245）：不切料；测针球、杆碰到材料就是错误。碰面那一段停在碰面前一个网格
+            b_ = _PR.touch_trim(mv["a"], mv["b"], 2 * h) if mv.get("touch") else mv["b"]
+            for x, y, z in _seg_points(np.array(mv["a"]), np.array(b_), h / 2):
+                ix, iy = int((x - xmin) / h), int((y - ymin) / h)
+                a0, a1, b0, b1 = max(ix - k, 0), min(ix + k + 1, nx), max(iy - k, 0), min(iy + k + 1, ny)
+                d2 = (xs[a0:a1, None] - x) ** 2 + (ys[None, b0:b1] - y) ** 2
+                zb = z + R - np.sqrt(np.clip(R * R - d2, 0.0, None))
+                if ((d2 <= R * R) & (H[a0:a1, b0:b1] > zb + 1e-6)).any():
+                    issues.append({"line": mv["line"], "level": "error",
+                                   "text": f"测头碰到工件（X{x:.2f} Y{y:.2f} Z{z:.2f}）：测针只能碰被测面，要测的特征还没加工出来或测量位置不对"})
+                    break
+            continue
         if mv.get("tap") is not None or tl.get("kind") == "tap":   # 丝锥：不按切削去料；查底孔钻到位、螺距与丝锥一致（ADR-0106 Q3b）
             if mv["t"] != "rapid" and mv["b"][2] < mv["a"][2]:
                 pt = float(tl.get("pitch") or 0.0)
