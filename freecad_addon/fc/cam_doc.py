@@ -510,7 +510,9 @@ def hole_ops(shape, lib: dict) -> list[dict]:
     """孔特征 → 孔工序（钻孔以外的）：[{"kind": "cbore" | "csink" | "tap", "title", "tool" | None, "d", "holes": 程序坐标, "note"}]。
     同一种（直径、锥角、螺纹）的孔归一道工序；刀具库里没有合适的刀，tool 为 None、note 写明。
     只取从顶面（+Z）进刀的孔；只在底面开口的孔要翻面装夹，由 mill_plan 写进说明。"""
-    top = shape.BoundBox.ZMax
+    from freecad_addon.fc import cam_fc
+
+    top = cam_fc.exact_bbox(shape).ZMax          # 程序 Z0：精确包围盒（B 样条面的 BoundBox 偏大，ADR-0248）
     hs = [h for h in mill_holes(shape) if h["approach"] == "+Z"]      # 只从底面开口的孔不在这次（+Z）装夹里做（30-②）
     out = []
     ends = sorted((t for t in lib["tools"] if t["kind"] == "flat_endmill" and "diameter_mm" in t), key=lambda t: -t["diameter_mm"])
@@ -554,7 +556,9 @@ def hole_ops(shape, lib: dict) -> list[dict]:
 def chamfer_faces(shape) -> list[dict]:
     """零件顶部边上的倒角面（ADR-0106 Q3b）：斜面（平面或竖直轴的锥面），顶边在零件顶面；孔口的锥面归锪孔口，不算。
     → [{"face": "FaceN", "width": 水平宽, "angle": 倒角刀锥角（= 2 ×（90° − 斜面与水平的夹角））}]，按宽、角归组前的逐面表"""
-    top = shape.BoundBox.ZMax
+    from freecad_addon.fc import cam_fc
+
+    top = cam_fc.exact_bbox(shape).ZMax          # 程序 Z0：精确包围盒（B 样条面的 BoundBox 偏大，ADR-0248）
     holes = [(h["x"], h["y"]) for h in mill_holes(shape)]
     out = []
     for i, f in enumerate(shape.Faces):
@@ -799,7 +803,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
     from assist import cam_process as CP
     from freecad_addon.fc import cam_fc
 
-    top = shape.BoundBox.ZMax
+    top = cam_fc.exact_bbox(shape).ZMax          # 程序 Z0：精确包围盒（B 样条面的 BoundBox 偏大，ADR-0248）
     ends = [t for t in lib["tools"] if t["kind"] == "flat_endmill" and "diameter_mm" in t]
     ops, card, notes = [], [], []
 

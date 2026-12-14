@@ -151,7 +151,7 @@ def chamfer_moves(shape, faces, tool: dict, f: float, f_plunge: float, safe: flo
     import FreeCAD
     import Part
 
-    top = shape.BoundBox.ZMax
+    top = exact_bbox(shape).ZMax                 # 零件顶面 = 程序 Z0：按几何精确算（B 样条面的 BoundBox 偏大，ADR-0248 例子 06 查出）
     half = math.radians(float(tool["tip_angle_deg"]) / 2)
     r0 = float(tool.get("tip_diameter_mm", 0.0)) / 2
     fs = [shape.getElement(n) for n in faces]
@@ -231,7 +231,7 @@ def engrave_moves(shape, edges, eng: dict, tool: dict, f: float, f_plunge: float
     from analysis.cam import paths as P
     from analysis.cam import vcarve as VC
 
-    top = shape.BoundBox.ZMax
+    top = exact_bbox(shape).ZMax                 # 零件顶面 = 程序 Z0：按几何精确算（B 样条面的 BoundBox 偏大，ADR-0248 例子 06 查出）
     depth = float(eng.get("depth") or 0.0)
     if depth <= 0:
         raise CamFcError("刻字 / 刻线：刻深要大于 0")
@@ -379,7 +379,7 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
         job.Stock.ExtZpos = float(stock_top)
         doc.recompute()
     jm = job.Model.Group[0]
-    top = jm.Shape.BoundBox.ZMax
+    top = exact_bbox(jm.Shape).ZMax
     made = []
     for spec in ops:
         k = spec["type"]
@@ -600,7 +600,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
 
         mine = cam_rough3d.KINDS + cam_finish3d.KINDS
         fc_ops = [o for o in ops if not _own(o) and o["type"] not in mine]
-        _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box) if fc_ops else (None, [], shape.BoundBox.ZMax)
+        _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box) if fc_ops else (None, [], exact_bbox(shape).ZMax)
         done = iter(made)
         prog_ops = []
         kinds_done: list[tuple[str, dict]] = []        # 已出工序的 (类型, 刀具外形)：三维残料精加工取参考刀

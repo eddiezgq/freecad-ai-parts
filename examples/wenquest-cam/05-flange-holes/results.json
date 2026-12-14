@@ -1,0 +1,13 @@
+{
+ "total_time_s": 69.23,
+ "programs": [
+  "法兰盘（示例）_O6001_fanuc_0c64aae5.nc",
+  "法兰盘（示例）_O6001_siemens_2e19554a.nc"
+ ],
+ "machine": {
+  "id": "EX-VMC",
+  "name": "示例立式加工中心（虚构）",
+  "example": true
+ },
+ "errors": []
+}

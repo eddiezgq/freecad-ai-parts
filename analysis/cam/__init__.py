@@ -2751,8 +2751,18 @@ def _program(setup, mach):
     out["checks"] += fo_notes
     eng_all = [op for op in ops if op.get("engrave") and not op.get("frame")]
     if eng_all:                                       # 刻字 / 刻线（ADR-0241）：三维比对时零件模型先按这些刀路刻掉
-        out["engrave"] = [{"tool": op["tool"], "moves": [[m_["x"], m_["y"], m_["z"], m_["t"] == "feed"] for m_ in op["moves"]
-                                                         if m_.get("t") in ("rapid", "feed")]} for op in eng_all]
+        # 按仿真用的同一份程序写法（选了后处理且开了圆弧时同样拟合成圆弧）读回来的走刀刻，与回放切毛坯的几何逐段相同
+        # （ADR-0248 例子 07 查出：两道刻字、开了圆弧拟合时，按工序原始折线刻零件、按圆弧切毛坯，差出 0.02 mm 的“过切”）
+        pe = sim.parse(_sim_gcode({**prog, "ops": eng_all}, mach, setup), mach)
+        by_n = {int(op["tool"]["n"]): op["tool"] for op in eng_all}
+        groups: list = []
+        for mv in pe["moves"]:
+            if mv.get("home") or mv["tool"] not in by_n:
+                continue
+            if not groups or groups[-1]["n"] != mv["tool"]:
+                groups.append({"n": mv["tool"], "tool": by_n[mv["tool"]], "moves": [[*map(float, mv["a"]), False]]})
+            groups[-1]["moves"].append([*map(float, mv["b"]), mv["t"] == "feed"])
+        out["engrave"] = [{"tool": g_["tool"], "moves": g_["moves"]} for g_ in groups]
     if fo_info is not None:
         fo_info["time_after_s"] = round(tm["total_s"], 3)
         out["feed_opt"] = fo_info
