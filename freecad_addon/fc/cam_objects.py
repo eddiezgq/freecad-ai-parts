@@ -229,8 +229,13 @@ class OpProxy:
         # 五轴联动（ADR-0106 C3d）：只对 swarf5 / surface5 / curve5 有用
         _add(obj, "App::PropertyFloat", "Lead", "五轴：前倾角（度，刀轴往走刀方向或固定方向倒）——先前倾、再侧倾（ADR-0188）")
         _add(obj, "App::PropertyFloat", "Tilt", "五轴：侧倾角（度，往走刀方向左侧倒）——在前倾之后倒（先前倾、再侧倾）")
-        _add(obj, "App::PropertyString", "AxisMode", "五轴曲面：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line = 刀轴指向点 / 背离点 / 指向线，ADR-0188）")
-        _add(obj, "App::PropertyString", "AxisRef", "五轴曲面：刀轴策略的点 [x, y, z] 或线 [[x, y, z], [dx, dy, dz]]（JSON，工件坐标）")
+        _add(obj, "App::PropertyString", "AxisMode", "五轴曲面 / 沿曲线：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line / away_line = "
+             "刀轴指向点 / 背离点 / 指向线 / 背离线，fixed = 固定方向，interp = 关键刀位插值；ADR-0188、ADR-0242）")
+        _add(obj, "App::PropertyString", "AxisRef", "五轴：刀轴策略的参考（JSON，工件坐标）：点 [x, y, z]；线 [[x, y, z], [dx, dy, dz]]；方向 [dx, dy, dz]；"
+             "插值 [[[x, y, z], [ax, ay, az]], …]")
+        _add(obj, "App::PropertyFloat", "TiltMin", "五轴：刀轴与 +Z 夹角下限（度，0 = 不限，ADR-0242）")
+        _add(obj, "App::PropertyFloat", "TiltMax", "五轴：刀轴与 +Z 夹角上限（度，0 = 不限；与法向夹角冲突时以它为准）")
+        _add(obj, "App::PropertyFloat", "NormalMax", "五轴：刀轴与曲面法向最大夹角（度，0 = 不限）")
         _add(obj, "App::PropertyString", "LeadDir", "五轴：固定前倾方向（空 = 跟走刀方向；x / y = 往工件 +X / +Y 倒，之字形用）")
         _add(obj, "App::PropertyFloat", "Below", "五轴侧刃铣：刀尖比直纹面底边再往下伸（mm）")
         _add(obj, "App::PropertyFloat", "Depth5", "五轴沿曲线：往面里进给的深度（mm）")
@@ -1579,6 +1584,54 @@ def _part_distance(shape, z_top: float):
     return dist
 
 
+def axis_ref_kwargs(mode: str, ref) -> dict:
+    """刀轴策略 AxisRef（JSON 已解析）→ strategy_axes 的参数（ADR-0242）"""
+    if mode in ("toward_point", "away_point"):
+        return {"point": ref}
+    if mode in ("toward_line", "away_line"):
+        return {"line": ref}
+    if mode == "fixed":
+        return {"direction": ref}
+    if mode == "interp":
+        return {"keys": ref}
+    return {}
+
+
+def _strategy_axes(op, centers):
+    """工序的刀轴策略（AxisMode / AxisRef）→ 各刀位刀轴；没设策略返回 None（按前倾、侧倾）"""
+    from analysis.cam import fiveaxis as FA
+
+    mode = (getattr(op, "AxisMode", "") or "").strip()
+    if not mode:
+        return None
+    try:
+        ref = json.loads(getattr(op, "AxisRef", "") or "null")
+    except ValueError as e:
+        raise CamObjError(f"{op.Label}：刀轴参考不是合法的 JSON：{e}") from e
+    if mode not in FA.STRATEGIES:
+        raise CamObjError(f"{op.Label}：不认识的刀轴策略：{mode}")
+    try:
+        return FA.strategy_axes(centers, mode, **axis_ref_kwargs(mode, ref))
+    except (FA.FiveAxisError, TypeError, ValueError, IndexError) as e:
+        raise CamObjError(f"{op.Label}：刀轴参考格式不对（{mode}）：{e}") from e
+
+
+def _limit_axes(op, axes, normals, acc: dict):
+    """工序的倾角范围限定（TiltMin / TiltMax / NormalMax，ADR-0242）；统计累加进 acc"""
+    from analysis.cam import fiveaxis as FA
+
+    lo, hi, nm = (float(getattr(op, k, 0.0) or 0.0) for k in ("TiltMin", "TiltMax", "NormalMax"))
+    if not (lo or hi or nm):
+        return np.asarray(axes, float)
+    try:
+        out, st = FA.limit_axes(axes, normals, lo, hi, nm)
+    except FA.FiveAxisError as e:
+        raise CamObjError(f"{op.Label}：{e}") from e
+    for k, v in st.items():
+        acc[k] = acc.get(k, 0) + v
+    return out
+
+
 def regenerate_five(op) -> None:
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
@@ -1616,6 +1669,7 @@ def regenerate_five(op) -> None:
     lead_dir = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0]}.get((op.LeadDir or "").strip().lower())
     segs, note = [], rpm_note
     parts, dist = [], None                       # 曲面多轴精加工开了避碰才有（让开奇异点后再查一遍，书 22 章②）
+    lim_st: dict = {}                            # 刀轴限定统计（ADR-0242）
     if op.OpKind == "swarf5":
         left = 0.0
         for s_ in subs:
@@ -1665,25 +1719,22 @@ def regenerate_five(op) -> None:
             raise CamObjError(f"{op.Label}：球头刀 Ø{d:g} 在这个面上处处会切进旁边的面，换小一点的刀")
         if len(cut_rows) < len(rows) or sum(len(r[0]) for r in cut_rows) < sum(len(r[0]) for r in rows):
             note += "；旁边的面挡着的地方（球头刀会切进去）没走刀"
-        mode = (getattr(op, "AxisMode", "") or "").strip()
-        ref = json.loads(getattr(op, "AxisRef", "") or "null") if mode else None
         rc = R if str(t.get("kind")).startswith("ball") else float(t.get("corner_radius_mm") or 0.0)
         for pts, nrm in cut_rows:
-            if mode:                                      # 刀轴策略（ADR-0188，书 22 章⑥）：刀轴过点 / 线，不按前倾、侧倾
-                ctr = pts + shift + rc * np.asarray(nrm, float)
-                try:
-                    ax_ = FA.strategy_axes(ctr, mode, point=ref if mode != "toward_line" else None,
-                                           line=ref if mode == "toward_line" else None)
-                except FA.FiveAxisError as e:
-                    raise CamObjError(f"{op.Label}：{e}") from e
-            else:
-                ax_ = None
-            if rc < R - 1e-9:                             # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
-                tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir, axes=ax_)
-            elif ax_ is not None:
-                tips, axes = ctr - R * ax_, ax_
-            else:
-                tips, axes = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
+            ctr = pts + shift + rc * np.asarray(nrm, float)
+            ax_ = _strategy_axes(op, ctr)                 # 刀轴策略（ADR-0188、ADR-0242）：过点 / 线、固定方向、插值，不按前倾、侧倾
+            if ax_ is None and rc >= R - 1e-9:
+                _t, ax_ = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
+            elif ax_ is None:
+                _t, ax_ = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir)
+            ax_ = _limit_axes(op, ax_, nrm, lim_st)         # 倾角范围限定（ADR-0242）
+            try:
+                if rc < R - 1e-9:                         # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
+                    tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, axes=ax_)
+                else:                                     # 球头刀：球心不动
+                    tips, axes = ctr - R * ax_, ax_
+            except FA.FiveAxisError as e:
+                raise CamObjError(f"{op.Label}：{e}") from e
             if parts:
                 r = FA.avoid_collision(tips, axes, R, parts, dist, slope_deg_mm=slope)
                 err = [x for x in r["issues"] if x["level"] == "error"]
@@ -1704,7 +1755,13 @@ def regenerate_five(op) -> None:
             fc = max(faces, key=lambda x: x.normalAt(*x.Surface.parameter(e.valueAt(e.FirstParameter))).z)
             pts, nrm = C5.edge_points(e, fc, max(0.2, d / 4))
             tips, axes = FA.curve_follow(pts + shift, nrm, depth=op.Depth5, lead=op.Lead)
+            ctr = tips + R * np.asarray(nrm, float)              # 球心（刀轴取法向时）；改刀轴时球心不动（ADR-0242）
+            na = _strategy_axes(op, ctr)
+            na = _limit_axes(op, axes if na is None else na, nrm, lim_st)
+            if not np.allclose(na, axes):
+                tips, axes = ctr - R * na, na
             segs.append((tips, axes))
+    note += FA.limit_text(lim_st)
     if op.PoleMin > 0 and op.OpKind != "swarf5":                 # 侧刃铣的刀轴由曲面定，改了形状就变，不让
         pz = FA.pole(mach["model"])
         if pz is not None:

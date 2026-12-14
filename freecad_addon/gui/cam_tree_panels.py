@@ -356,6 +356,13 @@ class JobPanel:
 
 
 # ---------------------------------------------------------------- 工序
+AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
+              ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
+AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
+              "toward_line": "[[x, y, z], [dx, dy, dz]]（线上一点、方向）", "away_line": "[[x, y, z], [dx, dy, dz]]（线上一点、方向）",
+              "fixed": "[dx, dy, dz]", "interp": "[[[x, y, z], [ax, ay, az]], …]（至少 2 个：点、刀轴）"}
+
+
 class OpPanel:
     def __init__(self, op):
         from PySide import QtWidgets
@@ -478,6 +485,8 @@ class OpPanel:
             self.tabs.addTab(h, T("高度与进退刀"))
         if op.OpKind == "engrave":                         # 刻字 / 刻线（ADR-0241）
             self._engrave_tab(spin)
+        if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0242）
+            self._axis_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -591,8 +600,77 @@ class OpPanel:
             e["font"] = self.eng_font.text().strip()
         return e
 
+    def _axis_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.ax_mode = QtWidgets.QComboBox()
+        for k, label in AXIS_MODES:
+            self.ax_mode.addItem(T(label), k)
+        self.ax_mode.setCurrentIndex(max(self.ax_mode.findData((getattr(op, "AxisMode", "") or "").strip()), 0))
+        f.addRow(T("刀轴方式"), self.ax_mode)
+        self.ax_ref = QtWidgets.QLineEdit(getattr(op, "AxisRef", "") or "")
+        f.addRow(T("参考（工件坐标，Z0 在零件顶面）"), self.ax_ref)
+        self.ax_lead = spin(float(op.Lead or 0.0), -89, 89, 2)
+        self.ax_tilt = spin(float(op.Tilt or 0.0), -89, 89, 2)
+        f.addRow(T("前倾角 °"), self.ax_lead)
+        f.addRow(T("侧倾角 °"), self.ax_tilt)
+        self.ax_leaddir = QtWidgets.QComboBox()
+        for k, label in (("", "跟走刀方向"), ("x", "往 +X 倒（之字形）"), ("y", "往 +Y 倒（之字形）")):
+            self.ax_leaddir.addItem(T(label), k)
+        self.ax_leaddir.setCurrentIndex(max(self.ax_leaddir.findData((op.LeadDir or "").strip().lower()), 0))
+        f.addRow(T("前倾方向"), self.ax_leaddir)
+        self.ax_tmin = spin(float(getattr(op, "TiltMin", 0.0) or 0.0), 0, 180, 2)
+        self.ax_tmax = spin(float(getattr(op, "TiltMax", 0.0) or 0.0), 0, 180, 2)
+        self.ax_nmax = spin(float(getattr(op, "NormalMax", 0.0) or 0.0), 0, 180, 2)
+        f.addRow(T("刀轴与 +Z 夹角下限 °（0 = 不限）"), self.ax_tmin)
+        f.addRow(T("刀轴与 +Z 夹角上限 °（0 = 不限）"), self.ax_tmax)
+        f.addRow(T("刀轴与曲面法向最大夹角 °（0 = 不限）"), self.ax_nmax)
+        self.ax_pole = spin(float(op.PoleMin or 0.0), 0, 30, 2)
+        f.addRow(T("离回转轴至少 °（让开奇异点，0 = 不让）"), self.ax_pole)
+        self.ax_avoid = QtWidgets.QCheckBox(T("刀杆、刀柄碰零件时自动加大倾角"))
+        self.ax_avoid.setChecked(bool(op.AvoidCollision))
+        f.addRow("", self.ax_avoid)
+        self.ax_hint = QtWidgets.QLabel("")
+        self.ax_hint.setWordWrap(True)
+        f.addRow("", self.ax_hint)
+        self.ax_mode.currentIndexChanged.connect(self._axis_mode_changed)
+        self._axis_mode_changed()
+        self.tabs.addTab(w, T("刀轴"))
+
+    def _axis_mode_changed(self, *_):
+        k = self.ax_mode.currentData() or ""
+        self.ax_ref.setEnabled(bool(k))
+        self.ax_ref.setPlaceholderText(T(AXIS_HINTS.get(k, "")))
+        for x in (self.ax_lead, self.ax_tilt, self.ax_leaddir):
+            x.setEnabled(not k)
+        self.ax_hint.setText(T("用了刀轴方式就不按前倾、侧倾；倾角限定在方式之后套用，与法向夹角冲突时以 +Z 夹角范围为准") if k
+                             else T("刀轴 = 曲面法向先前倾、再侧倾；倾角限定在之后套用"))
+
+    def axis_settings(self) -> dict:
+        k = self.ax_mode.currentData() or ""
+        ref = self.ax_ref.text().strip() if k else ""
+        if k:
+            try:
+                json.loads(ref or "null")
+            except ValueError as exc:
+                raise CO.CamObjError(T("刀轴参考不是合法的 JSON：{}").format(exc)) from exc
+            if not ref:
+                raise CO.CamObjError(T("刀轴方式“{}”要填参考：{}").format(T(dict(AXIS_MODES)[k]), T(AXIS_HINTS[k])))
+        return {"AxisMode": k, "AxisRef": ref, "Lead": self.ax_lead.value(), "Tilt": self.ax_tilt.value(),
+                "LeadDir": self.ax_leaddir.currentData() or "", "TiltMin": self.ax_tmin.value(), "TiltMax": self.ax_tmax.value(),
+                "NormalMax": self.ax_nmax.value(), "PoleMin": self.ax_pole.value(), "AvoidCollision": self.ax_avoid.isChecked()}
+
     def _write(self):
         op = self.op
+        if op.OpKind in ("surface5", "curve5"):
+            a = self.axis_settings()
+            if not hasattr(op, "TiltMax"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
