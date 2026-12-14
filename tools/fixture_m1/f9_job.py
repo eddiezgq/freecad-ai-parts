@@ -2,7 +2,7 @@
 
     python -m tools.fixture_m1.f9_job <作业.json> <零件.step> <库 key> [网格尺寸 …] [--stick]
 
---stick：不先试摩擦，直接按全粘着算（零件大、摩擦回映跑不完时用，结论只作近似，ADR-0218 S13）。
+--stick：不先试摩擦，直接按全粘着算（零件大、摩擦回映跑不完时用，结论只作近似，ADR-0218 S14）。
 
 拼装、校核照 `run_job.py`（同一套纯函数）；这里把最终夹具的接触点、夹紧点、最不利的切削载荷换回零件 STEP 的坐标，
 交给 `analysis.fea.fixture_deform`：支承、挡块是只推不拉的点弹簧（接触刚度按 Boussinesq 平面接触，元件当刚体），
@@ -435,7 +435,7 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, work
         try:
             prev = previous or {}
             if stick:
-                # 直接按全粘着算（ADR-0218 S13）：大零件摩擦回映一层要几十轮、每轮约 10 分钟，本环境跑不完；
+                # 直接按全粘着算（ADR-0218 S14）：大零件摩擦回映一层要几十轮、每轮约 10 分钟，本环境跑不完；
                 # 与“摩擦没收住”的退路同一口径，结论只作近似（全粘着偏刚，通过降为提醒，不通过仍成立）
                 out["friction"] = "全粘着（直接按全粘着算、没先试摩擦：零件大、摩擦回映要几十小时；全粘着偏刚，回弹、让刀偏小）"
                 out["result"] = FD.evaluate(st, ccx, machined, mu={}, clamp_loads=clamps,
