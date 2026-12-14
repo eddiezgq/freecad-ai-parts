@@ -60,7 +60,9 @@ def load(job_path: Path):
     rj = R.Job(v("edge_margin_mm"), v("clamp_margin_mm"), v("clamp_count"),
                {k: x["value"] for k, x in s.get("tool_radius_mm", {}).items()}, float(v("slide_mm") or 0.0),
                v("spindle"), {k: x["value"] for k, x in s["pin_plate"].items()} if "pin_plate" in s else None,
-               tuple(tuple(map(float, d)) for d in v("aux_push")) if "aux_push" in s else None)
+               tuple(tuple(map(float, d)) for d in v("aux_push")) if "aux_push" in s else None,
+               tuple((tuple(map(float, q)), tuple(map(float, d))) for q, d in zip(s["side_push"]["points_mm"], s["side_push"]["dirs"]))
+               if "side_push" in s else None)
     return job, geom, setup, feats, rj
 
 
@@ -72,7 +74,7 @@ NAMES = {"step": "取哪个工步的切削力", "kienzle": "单位切削力表�
          "thread_friction": "螺纹摩擦系数", "feature": "算变形的加工面", "tol_mm": "平面度公差 mm",
          "elastic_modulus_mpa": "弹性模量 MPa", "poisson_ratio": "泊松比", "density_kg_m3": "密度 kg/m³",
          "contact_diameter_mm": "接触直径 mm", "friction": "接触摩擦系数", "mesh_sizes_mm": "有限元网格 mm",
-         "edges": "刃数", "force_n": "轴向力 N", "direction": "力的方向", "pull_force_n": "拉紧件每点夹紧力 N",
+         "edges": "刃数", "force_n": "轴向力 N", "direction": "力的方向", "pull_force_n": "拉紧件每点夹紧力 N", "side_push_force_n": "侧推缸每个推力 N",
          "spindle": "主轴方向", "margin_mm": "定位板外沿离销心 mm", "gap_mm": "板面比零件底面低 mm", "engage_mm": "销伸进孔 mm"}
 
 
@@ -113,6 +115,12 @@ def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
     if "pull_force_n" in c:
         pull = (float(v(c, "pull_force_n")), c["pull_force_n"]["source"])
         tag("夹得住", NAMES["pull_force_n"], c["pull_force_n"])
+    push = None
+    if "side_push_force_n" in c:                         # 侧推缸推力（ADR-0218 S15）
+        push = (float(v(c, "side_push_force_n")), c["side_push_force_n"]["source"])
+        tag("夹得住", NAMES["side_push_force_n"], c["side_push_force_n"])
+    if "side_push" in job.get("settings", {}):
+        tag("装得上", "侧推的位置和方向", job["settings"]["side_push"])
     st = P.Settings(safety_factor=v(c, "safety_factor") if "safety_factor" in c else None,
                     friction_by_rule=bool(c.get("friction_by_rule", {}).get("value")),
                     tightening_torque_nm=dict(v(c, "tightening_torque_nm")) if "tightening_torque_nm" in c else {})
@@ -127,7 +135,7 @@ def conditions(job: dict) -> tuple[P.Settings, R.Conditions]:
     if "side_clamp_torque_nm" in c:
         torque = float(v(c, "side_clamp_torque_nm"))
         tag("夹得住", NAMES["side_clamp_torque_nm"], c["side_clamp_torque_nm"], "screw")
-    return st, R.Conditions(cut, torque, tip, tuple(dict.fromkeys(ill)), tuple(cuts), pull)
+    return st, R.Conditions(cut, torque, tip, tuple(dict.fromkeys(ill)), tuple(cuts), pull, push)
 
 
 def _cut(m: dict) -> R.Cut:
