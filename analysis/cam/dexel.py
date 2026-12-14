@@ -499,6 +499,48 @@ class Dexel:
             self._apply_many(k, segr, loc, tin, tout, vols, depth if k == 2 else None)
         return [{"volume": vols[i][0] + vols[i][1] + vols[i][2], "depth": depth[i]} for i in range(N)]
 
+    def cut_union(self, tool: Tool, A, B, w=(0, 0, 1), step=None) -> None:
+        """一串刀轴不变的走刀一次减去全部扫掠（ADR-0247）：最后的毛坯与按段先后逐段 cut_many 逐射线相同（减区间与先后无关），
+        但不算每段的去除体积、切深。三维偏差比对只要最后的毛坯时用。"""
+        A = np.asarray(A, float).reshape(-1, 3)
+        B = np.asarray(B, float).reshape(-1, 3)
+        if not len(A):
+            return
+        w0 = _unit(w)
+        step = step or self.h
+        M = B - A
+        lo0, hi0 = _bbox_many(tool, A, w0)
+        mnorm = [float(np.linalg.norm(M[i])) for i in range(len(A))]
+        exact = _round_vertical(tool) and w0[0] == 0.0 and w0[1] == 0.0 and w0[2] == 1.0
+        for k in range(3):
+            plan = (self._plan_exact(tool, A, M, lo0, hi0, k) if exact
+                    else self._plan_many(tool, A, M, w0, lo0, hi0, k, step, mnorm))
+            if plan is not None:
+                _segr, loc, tin, tout = plan
+                self._subtract_union(k, loc, tin, tout)
+
+    def _subtract_union(self, k, loc, tin, tout) -> None:
+        """第 k 组：各射线上的区间先合并成并集，再按“每根射线一次一个”分几轮减（ADR-0247）"""
+        nv = int(self.n[[i for i in range(3) if i != k][1]])
+        o = np.lexsort((tin, loc))
+        loc, tin, tout = loc[o], tin[o], tout[o]
+        g0 = float(min(tin.min(), tout.min()))
+        span = float(tout.max() - g0) + 1.0
+        key = loc.astype(np.float64) * span + (tout - g0)
+        run = np.maximum.accumulate(key) - loc.astype(np.float64) * span + g0     # 同一射线里到这里为止的最远离开点
+        prev = np.r_[-np.inf, run[:-1]]
+        new = np.r_[True, loc[1:] != loc[:-1]] | (tin > prev + 1e-9)
+        st = np.nonzero(new)[0]
+        en = np.r_[st[1:], len(loc)] - 1
+        uloc, ua, ub = loc[st], tin[st], run[en]
+        first = np.r_[True, uloc[1:] != uloc[:-1]]
+        grp = np.cumsum(first) - 1
+        rank = np.arange(len(uloc)) - np.nonzero(first)[0][grp]
+        for r in range(int(rank.max()) + 1 if len(rank) else 0):
+            m = rank == r
+            L = uloc[m]
+            self.subtract(k, L // nv, L % nv, ua[m], ub[m])
+
     def _plan_many(self, tool, A, M, w0, lo0, hi0, k, step, mnorm):
         """cut_many 的第 k 组射线：返回 (每根射线属于第几段, 射线下标 iu·n_v + iv, t_in, t_out)，按段、射线排好；没有就 None"""
         N = len(A)

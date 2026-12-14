@@ -441,6 +441,60 @@ def refine_many(mesh: Mesh, c: Cutter, lines, tol: float, *, floor: float, max_r
     return np.split(Q, cut)
 
 
+def thin_paths(paths, tol: float) -> list[np.ndarray]:
+    """出刀路前去掉多余的点（ADR-0247）：refine_many 按 tol 加密（离真刀位 ≤ tol/2）之后，抽稀到离加密点 ≤ tol/2，
+    合起来离真刀位不超过 tol——与原来的公差承诺相同。闭环、首尾点保留"""
+    paths = [np.asarray(p, float) for p in paths if len(p)]
+    if not paths:
+        return []
+    Q = np.vstack(paths)
+    lid = np.concatenate([np.full(len(p), i) for i, p in enumerate(paths)])
+    k = thin_keep(Q, lid, tol / 2)
+    Qk, lk = Q[k], lid[k]
+    return np.split(Qk, np.nonzero(lk[1:] != lk[:-1])[0] + 1)
+
+
+def thin_keep(Q: np.ndarray, lid: np.ndarray, eps: float) -> np.ndarray:
+    """道格拉斯–普克（Douglas–Peucker）抽稀，多条折线一起、成批算（ADR-0247）：每条折线保留首尾，
+    中间的点离“相邻两个保留点的连线”（三维距离）都不超过 eps 才去掉。Q (n,3)，lid 每点属于哪条折线。返回保留与否 (n,)"""
+    n = len(Q)
+    keep = np.zeros(n, bool)
+    if n == 0:
+        return keep
+    first = np.r_[True, lid[1:] != lid[:-1]]
+    last = np.r_[lid[1:] != lid[:-1], True]
+    keep |= first | last
+    s, e = np.nonzero(first)[0], np.nonzero(last)[0]
+    while True:
+        act = e - s > 1
+        s, e = s[act], e[act]
+        if not len(s):
+            break
+        cnt = e - s - 1
+        off = np.cumsum(cnt) - cnt
+        idx = np.repeat(s - off, cnt) + np.arange(int(cnt.sum())) + 1
+        seg = np.repeat(np.arange(len(s)), cnt)
+        a, b = Q[s][seg], Q[e][seg]
+        ab = b - a
+        L2 = (ab * ab).sum(-1)
+        t = np.where(L2 > 1e-24, np.clip(((Q[idx] - a) * ab).sum(-1) / np.where(L2 > 1e-24, L2, 1.0), 0.0, 1.0), 0.0)
+        d = np.sqrt(((Q[idx] - (a + t[:, None] * ab)) ** 2).sum(-1))
+        dmax = np.maximum.reduceat(d, off)
+        bad = dmax > eps
+        if not bad.any():
+            break
+        # 每段里离得最远的点：先按段内最大值找位置（同值取第一个）
+        is_max = d == np.repeat(dmax, cnt)
+        pos = np.full(len(s), -1)
+        cand = np.nonzero(is_max)[0]
+        rev = cand[::-1]
+        pos[seg[rev]] = idx[rev]
+        m = pos[bad]
+        keep[m] = True
+        s, e = np.r_[s[bad], m], np.r_[m, e[bad]]
+    return keep
+
+
 def check(mesh: Mesh, c: Cutter, path, tol: float, *, step: float = 0.2, floor: float = -np.inf) -> list[str]:
     """刀路自查（path：一条 (M,3) 或多条的列表）：每段按 step 抽点，刀路比真刀位低超过 tol、
     而且水平往哪边挪 tol 都放不下刀的（真切进零件超过 tol），报出来（最多 5 处）。"""

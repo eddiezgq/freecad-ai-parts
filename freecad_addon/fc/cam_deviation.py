@@ -51,7 +51,7 @@ def engrave_part(part, engrave) -> None:
 def part_dexel(rp: R.Replay, shape, z_top: float, engrave=None):
     """零件模型 → 与回放毛坯同一网格的 dexel（程序坐标）→ (dexel, 三角形)；剖切比对（ADR-0240）、色差共用。
     engrave：刻字 / 刻线工序的刀路，零件先按它刻掉（ADR-0241）"""
-    final = rp.stock_after(len(rp.frames))
+    final = rp.final_stock()
     part = DX.Dexel(final.lo, final.hi, final.h)
     tris = model_triangles(shape, z_top)
     for k in range(3):
@@ -61,7 +61,7 @@ def part_dexel(rp: R.Replay, shape, z_top: float, engrave=None):
 
 
 def mill_deviation(rp: R.Replay, shape, z_top: float, tol: float = TOL, engrave=None) -> dict:
-    final = rp.stock_after(len(rp.frames))
+    final = rp.final_stock()                                       # 只要最后的毛坯：一次减去全部扫掠（ADR-0247）
     part, tris = part_dexel(rp, shape, z_top, engrave)
     c = DX.compare(final, part, tol, tris=None if engrave else tris)   # 刻过字的零件和模型网格不一样：距离按刻后零件的表面点算
     # 画面：Z 向每格的顶面差
