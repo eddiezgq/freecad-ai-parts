@@ -142,6 +142,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
         raise Finish3dError(str(e)) from e
     if not raw:
         raise Finish3dError(f"{title}没有刀路（零件上没有要铣的地方）")
+    raw = F3.thin_paths(raw, tol)                      # 按公差去掉多余的点（ADR-0247）：离真刀位仍不超过 tol，点数少一个数量级
     off = axial                                        # 放大的刀（加径向余量）刀尖比真刀尖低 radial；真刀尖按轴向余量抬：刀位 + axial
     safe = float(stock_hi_z) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])

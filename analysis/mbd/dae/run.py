@@ -972,6 +972,7 @@ def run_model(model: dict, base_dir=None, partial_on_error=False, _start=None):
             verification.append(_work_balance(sysm, rec, hht_alpha))
     if typ in ("dynamic", "static_then_dynamic"):
         _spin_stiffening(model, sysm, rec, messages)
+        _flex_residual(sysm, rec, flex, messages)
     if info.get("stopped"):                         # 线索第 14、75 条：没算完要标出来
         verification.append({"key": "completed", "name": "分析算完了要求的时间", "value": info["stopped"]["t_s"],
                              "limit": float(an.get("end_time_s", 1.0)), "status": FAIL})
@@ -1072,6 +1073,91 @@ def _spin_stiffening(model, sysm, rec, messages):
                             "（超过 {}）。模态柔性梁（beam）不计几何刚化（离心力使梁变硬），变形会算大、频率会算低；"
                             "请改用大变形梁 nonlinear_beam".format(b["id"], w, w1, w / w1, SPIN_RATIO))
 
+
+RESIDUAL_SHARE = 0.05   # 无阻尼柔性零件末段固有频率附近的振动占应力（或弹性变形）超过它就提示（ADR-0250）
+
+
+def _fit_amp(t, y, f):
+    """y 用 [1, t, cos 2πft, sin 2πft] 最小二乘拟合，返回正弦振幅"""
+    w = 2 * math.pi * f * (t - t[0])
+    A = np.column_stack([np.ones_like(t), t - t.mean(), np.cos(w), np.sin(w)])
+    c = np.linalg.lstsq(A, y, rcond=None)[0]
+    return float(math.hypot(c[2], c[3]))
+
+
+def _drive_speeds_hz(sysm, t):
+    """终点时刻各转角驱动的转速（Hz），用来判断固有频率是否接近驱动转速的整数倍（共振）"""
+    out, h = [], 1e-6
+    for mo in sysm.motions.values():
+        if mo.get("dof") == "rotation":
+            fn = sysm.rows[mo["row"]].fn
+            w = abs(fn(t + h) - fn(t - h)) / (2 * h)
+            if w > 0:
+                out.append(w / (2 * math.pi))
+    return out
+
+
+def _flex_residual(sysm, rec, flex, messages):
+    """细则-0.7.6 第十七节（ADR-0250）：柔性零件模态阻尼比全为 0 时，起动、变速激起的弹性振动永不衰减，接近共振的强迫振动
+    也没有阻尼限制，稳速段应力里一直混着它们（平缝机柔性上轴：5000 r/min 的两倍转频 166.7 Hz 紧挨整机固有频率 165.8 Hz）。
+    在终点状态线性化求整机（含约束、驱动、转动）的固有频率——柔性零件自己的模态频率是自由–自由的，装上约束后振动频率不是它们。
+    取最后 1/4 时段的最大 von Mises 应力（没有应力振型时用弹性变形 √(ηᵀKη)），对每个能看清（末段至少 3 个周期、采样够密）的
+    固有频率在 ±5 % 内扫频拟合正弦（固有频率随机构位形变），振幅最大的那个超过平均值的 RESIDUAL_SHARE 就提示。
+    只提示不判；阻尼比不替用户填"""
+    t_all = np.asarray(rec.t, float)
+    cand = [bd for bd in sysm.bodies if bd.flex is not None and bd.name in flex and "eta" in flex[bd.name]
+            and not np.any(np.asarray(bd.flex.zeta) != 0)]
+    if not cand or len(t_all) < 16:
+        return
+    late = t_all >= t_all[0] + 0.75 * (t_all[-1] - t_all[0])
+    t = t_all[late]
+    Tw = float(t[-1] - t[0])
+    if len(t) < 16 or Tw <= 0:
+        return
+    fs = (len(t) - 1) / Tw
+    from analysis.mbd.dae import linear as L
+    try:
+        lin = L.linearize(sysm, np.asarray(rec.q[-1], float), np.asarray(rec.qd[-1], float), float(t_all[-1]))[0]
+    except Exception:              # noqa: BLE001 —— 线性化不成（奇异位形等）就不查，不影响结果
+        return
+    freqs = sorted({round(m["damped_frequency_hz"], 9) for m in lin["modes"]
+                    if m["oscillatory"] and not m["rigid_body"] and 3.0 / Tw <= m["damped_frequency_hz"] <= fs / 2.5})
+    if not freqs:
+        return
+    drives = _drive_speeds_hz(sysm, float(t_all[-1]))
+    for bd in cand:
+        fx = bd.flex
+        st = flex[bd.name].get("stress")
+        if st is not None:
+            y = np.asarray(st["max_von_mises_mpa"], float)[late]
+        else:
+            y = np.array([math.sqrt(max(float(e @ fx.K @ e), 0.0)) for e in np.asarray(flex[bd.name]["eta"], float)[late]])
+        base = float(np.mean(y))
+        if base <= 0:
+            continue
+        best = None
+        for fe in freqs:
+            for f in np.linspace(0.95 * fe, 1.05 * fe, 101):
+                share = _fit_amp(t, y, f) / base
+                if best is None or share > best[2]:
+                    best = (fe, float(f), share)
+        near = [(k, k * fd) for fd in drives for k in range(1, 7) if abs(k * fd - best[0]) <= 0.05 * best[0]]
+        flex[bd.name]["residual_vibration"] = {"frequency_hz": float(best[0]), "fit_frequency_hz": best[1], "share": best[2],
+                                               "basis": "stress" if st is not None else "elastic_deformation",
+                                               "near_drive_harmonic": ({"order": near[0][0], "frequency_hz": near[0][1]}
+                                                                       if near else None)}
+        if best[2] > RESIDUAL_SHARE:
+            what = "应力" if st is not None else "弹性变形"
+            if near:
+                tpl = ("柔性零件“{}”没有阻尼：末段{}里整机固有频率 {:.4g} Hz 附近的振动幅值约为平均值的 {:.0f} %，"
+                                "与驱动转速的 {} 倍（{:.4g} Hz）相差不到 5 %，可能是共振；起动、变速激起的振动也不会衰减。"
+                                "可避开这个转速、放慢起动，或在“按柔性体算”表的“阻尼比”一栏（模型文件里是该零件 flex 的 damping_ratio）按实测或手册填模态阻尼比")
+                messages.append(tpl.format(bd.name, what, best[0], best[2] * 100, near[0][0], near[0][1]))
+            else:
+                tpl = ("柔性零件“{}”没有阻尼：末段{}里整机固有频率 {:.4g} Hz 附近的振动幅值约为平均值的 {:.0f} %，"
+                                "起动、变速激起的这种振动不会衰减。"
+                                "可放慢起动、变速，或在“按柔性体算”表的“阻尼比”一栏（模型文件里是该零件 flex 的 damping_ratio）按实测或手册填模态阻尼比")
+                messages.append(tpl.format(bd.name, what, best[0], best[2] * 100))
 
 def _dirs_txt(dirs, vert):
     """["Fx", "Fz", "Tx", "Ty"] → “沿 x、z（竖直）的力，绕 x、y 的力矩”"""

@@ -40,3 +40,4 @@
 | 0242 | [0242-flex-inertia-invariants.md](0242-flex-inertia-invariants.md) | 柔性构件按惯性不变量积分，每步与网格节点数无关（平缝机柔性上轴每步 1 s → 0.055 s；原写 0239、0241 都与 M43 撞号，改号） |
 | 0243 | [0243-hht-stepwise-work.md](0243-hht-stepwise-work.md) | HHT 的功能平衡核查按积分步累加功，α < 0 也判（数值耗散单独列出） |
 | 0244 | [0244-tool-axis-control.md](0244-tool-axis-control.md) | 五轴刀轴控制全套（原 0242 与 M48 惯性不变量撞号，后合并方改号） |
+| 0250 | [0250-flex-undamped-residual-hint.md](0250-flex-undamped-residual-hint.md) | 柔性零件没有阻尼时，提示整机固有频率附近不衰减的振动（接近驱动倍频说可能共振） |

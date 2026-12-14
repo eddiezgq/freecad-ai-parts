@@ -706,6 +706,16 @@
     "en": "Unequal-inertia rotor under constant torque (HHT default alpha and DOP853, ADR-0238)"
    },
    "source": "ω = T·t / I_xx / omega = T t / Ixx"
+  },
+  {
+   "id": "MB-69",
+   "test": "tests/test_mbd_flex_residual_0250.py::test_undamped_cantilever_reports_residual_vibration_at_first_bending_frequency",
+   "category": "flex",
+   "title": {
+    "zh": "无阻尼悬臂梁突加自重后的残余振动频率（整机线性化，ADR-0250）",
+    "en": "Residual vibration frequency of an undamped cantilever after sudden self-weight (system linearization, ADR-0250)"
+   },
+   "source": "f₁ = 1.8751²√(EI/ρAL⁴)/2π（Blevins） / f1 = 1.8751^2 sqrt(EI/(rho A L^4)) / 2 pi (Blevins)"
   }
  ]
 }
