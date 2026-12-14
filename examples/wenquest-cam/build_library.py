@@ -64,12 +64,12 @@ def nameplate():
 
 
 def probe_block():
-    """测头找正：80 × 60 × 30 块，中心 Ø30 深 15 的基准孔（毛坯上预先做好的），旁边要铣的 30 × 20 × 6 型腔"""
+    """测头检测：80 × 60 × 30 块，Ø20 深 15 的平底孔（Ø10 立铣刀螺旋铣）、旁边 20 × 30 × 6 的型腔"""
     import FreeCAD as App
     import Part
 
     b = Part.makeBox(80, 60, 30)
-    b = b.cut(Part.makeCylinder(15, 15, App.Vector(25, 30, 15)))
+    b = b.cut(Part.makeCylinder(10, 15, App.Vector(25, 30, 15)))
     return b.cut(Part.makeBox(20, 30, 6, App.Vector(50, 15, 24))).removeSplitter()
 
 
@@ -154,7 +154,7 @@ def release(job, extra_posts=()) -> dict:
         left = [e for e in errs if "millturn" not in e]
         if left:
             raise RuntimeError(f"{job.Label}：确认后有错误：{left[:3]}")
-        return {"r": r, "programs": {}}
+        return {"r": r, "programs": {}, "not_released": errs}
     if errs:
         raise RuntimeError(f"{job.Label}：确认后有错误：{errs[:3]}")
     progs = dict(json.loads(job.Programs or "{}"))
@@ -217,17 +217,21 @@ def ex07():
 
 
 def ex08():
-    """测头找正：测基准孔改 G54，再铣型腔"""
+    """测头在机检测：铣完孔和型腔，测头测孔径、孔位（只测量，不改零点）"""
     from freecad_addon.fc import cam_objects as CO
 
     doc, p = _doc("ProbeBlock", probe_block())
     job = CO.new_job(doc, p, "mill", machine="EX-VMC", post="fanuc")
-    job.Item = "测头找正（示例）"
+    job.Item = "测头在机检测（示例）"
     s = CO.setups(job)[0]
+    CO.add_op(s, "pocket")                          # 铣削作业的毛坯是方料：孔要先铣出来，测头才有东西可测
+    CO.add_op(s, "helix")                           # 平底孔归孔加工（ADR-0106 Q3b），型腔工序不铣
     cyl = next(f"Face{i + 1}" for i, f in enumerate(p.Shape.Faces) if type(f.Surface).__name__ == "Cylinder")
-    CO.add_op(s, "probe", edges=[cyl])
-    CO.add_op(s, "pocket")
-    return doc, job, ("siemens", "heidenhain")
+    op = CO.add_op(s, "probe", edges=[cyl])
+    op.ProbeAction = "inspect"
+    op.ProbeTol = 0.05                              # 例子设的尺寸公差 ±0.05 mm，超差由机床上的宏程序报警
+    CO.regenerate_probe(op)
+    return doc, job, ("siemens",)
 
 
 def ex09():
@@ -331,17 +335,17 @@ EXAMPLES = {
                         "Add another engraving: “CAM 2026”, height 10, mode V-carve, maximum depth 1 (the V bit follows the medial axis, deeper where strokes are wider).",
                         "Calculate and check: cuts into the part model by engraving are not overcuts; confirm and write FANUC and Siemens programs."],
            "limits_zh": "", "limits_en": ""},
-    "08": {"dir": "08-probe-setup", "file": "probe-block", "build": ex08,
-           "zh": "测头找正：测基准孔改 G54，再铣型腔", "en": "Probing: probe the datum bore to set G54, then mill a pocket",
-           "steps_zh": ["新建铣削作业：选零件“ProbeBlock”（中心 Ø30 基准孔是毛坯上预先做好的）。",
-                        "在视图里点基准孔的圆柱面 → 新建工序 → 测头测量：自动认出“孔 Ø30”，测完改 G54。",
-                        "新建工序 → 铣型腔。",
-                        "计算并检查：测针碰料会报错；确认后出程序——FANUC 写雷尼绍宏 G65 P9814，西门子写 CYCLE977，海德汉写 TCH PROBE 412。"],
-           "steps_en": ["New milling job: select the part “ProbeBlock” (the Ø30 datum bore is pre-made in the blank).",
-                        "Click the bore’s cylinder face in the view → New operation → Probing: recognised as “bore Ø30”, sets G54.",
-                        "New operation → Pocket.",
-                        "Calculate and check: the stylus touching material is an error; after confirming, FANUC gets Renishaw G65 P9814, Siemens CYCLE977, HEIDENHAIN TCH PROBE 412."],
-           "limits_zh": "机床要装测头与宏程序 / 测量循环，测头已标定。", "limits_en": "The machine needs a probe and the macros / measuring cycles, with the probe calibrated."},
+    "08": {"dir": "08-probe-inspect", "file": "probe-block", "build": ex08,
+           "zh": "测头在机检测：铣完孔和型腔，测孔径、孔位", "en": "Probing: mill a bore and a pocket, then inspect the bore on the machine",
+           "steps_zh": ["新建铣削作业：选零件“ProbeBlock”。",
+                        "新建工序 → 铣型腔，再新建工序 → 螺旋铣孔（Ø20 平底孔归孔加工，型腔工序不铣它）。",
+                        "在视图里点孔的圆柱面 → 新建工序 → 测头测量：自动认出“孔 Ø20”；工序窗口“测头”页，测完做什么选“只测量”、尺寸公差填 0.05（要用测量结果改零点就选“改工件零点”）。",
+                        "计算并检查：测针碰料会报错；确认后出程序——FANUC 写雷尼绍宏 G65 P9814，西门子写 CYCLE977。"],
+           "steps_en": ["New milling job: select the part “ProbeBlock”.",
+                        "New operation → Pocket, then New operation → Helical milling (the Ø20 flat-bottom bore counts as a hole, not a pocket).",
+                        "Click the bore’s cylinder face in the view → New operation → Probing: recognised as “bore Ø20”; on the “Probing” page choose “measure only”, tolerance 0.05 (choose “set work offset” to use the result as G54).",
+                        "Calculate and check: the stylus touching material is an error; after confirming, FANUC gets Renishaw G65 P9814, Siemens CYCLE977."],
+           "limits_zh": "机床要装测头与宏程序 / 测量循环，测头已标定。海德汉只测量（TCH PROBE 421 等）参数还没按手册核对，暂不出；改成“改工件零点”时海德汉写 TCH PROBE 412。", "limits_en": "The machine needs a probe and the macros / measuring cycles, with the probe calibrated. HEIDENHAIN measure-only (TCH PROBE 421 etc.) is not yet checked against the manual and is not written; with “set work offset” HEIDENHAIN gets TCH PROBE 412."},
     "09": {"dir": "09-multi-station", "file": "small-block", "build": ex09,
            "zh": "多工位：一排 4 个工位", "en": "Multiple stations: four vises in a row",
            "steps_zh": ["新建铣削作业：选零件“SmallBlock”。", "作业设置：工位数 4、相邻工位零点间距“70, 0”、按刀具排序。",
@@ -412,7 +416,9 @@ def save(n: str, doc, job, res) -> list[Path]:
     summary = {"total_time_s": round(float(res["r"]["data"]["total_time_s"]), 2),
                "programs": sorted(res["programs"]),
                "machine": res["r"]["data"]["machine"],
-               "errors": _errors(res["r"])}
+               "errors": [e for e in _errors(res["r"]) if e not in res.get("not_released", [])]}
+    if res.get("not_released"):                       # 只仿真的例子：不出正式程序的原因（见 README“限制”），不算错误
+        summary["not_released"] = res["not_released"]
     (out / "results.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     files.append(out / "results.json")
     (out / "README.md").write_text(readme(n, meta, {**res, "summary": summary}) + "\n", encoding="utf-8")

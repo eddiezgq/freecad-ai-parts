@@ -1,0 +1,13 @@
+{
+ "total_time_s": 83.8,
+ "programs": [
+  "测头在机检测（示例）_O6001_fanuc_ec8b81af.nc",
+  "测头在机检测（示例）_O6001_siemens_91ec9116.nc"
+ ],
+ "machine": {
+  "id": "EX-VMC",
+  "name": "示例立式加工中心（虚构）",
+  "example": true
+ },
+ "errors": []
+}

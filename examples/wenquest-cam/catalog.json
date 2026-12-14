@@ -52,10 +52,10 @@
   },
   {
    "id": "08",
-   "dir": "08-probe-setup",
+   "dir": "08-probe-inspect",
    "file": "probe-block.FCStd",
-   "zh": "测头找正：测基准孔改 G54，再铣型腔",
-   "en": "Probing: probe the datum bore to set G54, then mill a pocket"
+   "zh": "测头在机检测：铣完孔和型腔，测孔径、孔位",
+   "en": "Probing: mill a bore and a pocket, then inspect the bore on the machine"
   },
   {
    "id": "09",

@@ -6,7 +6,8 @@
   "name": "示例车铣中心 C/Y 轴动力刀（虚构）",
   "example": true
  },
- "errors": [
+ "errors": [],
+ "not_released": [
   "正式程序没有输出：后处理配置没写动力刀、C 轴的 M 代码（millturn，按机床说明书填，ADR-0110），带铣削段的车铣程序不出"
  ]
 }
