@@ -33,7 +33,7 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工"}
+              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "engrave": "刻字 / 刻线"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
 FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")   # 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
@@ -220,6 +220,8 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "WearComp", "磨损模式刀补——外轮廓：圆弧切入前、切出后各加一段直线，G41 / G42 开、G40 关，D 号只放磨损（ADR-0225）；"
              "精车外圆、镗孔：G42 / G41 开、G40 关，刀补号的刀尖 R 只放磨损（ADR-0227）")
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
+        _add(obj, "App::PropertyString", "Engrave", "刻字 / 刻线：刻什么（JSON：text、font、size、x、y、angle、z、depth、mode = trace | vcarve；"
+             "点选的边放 Geometry，ADR-0241）", "{}", hidden=True)
         _add(obj, "App::PropertyString", "Moves", "刀路（JSON，中间格式）", hidden=True)
         _add(obj, "App::PropertyString", "Spindle", "主轴（JSON：rpm 或 css）", hidden=True)
         _add(obj, "App::PropertyString", "Frame", "倾斜面工序的工作平面（JSON，刀路是平面坐标；重算刀路时按装夹的倾斜面定，平面 Z0 在零件沿法向的最高处）",
@@ -227,8 +229,13 @@ class OpProxy:
         # 五轴联动（ADR-0106 C3d）：只对 swarf5 / surface5 / curve5 有用
         _add(obj, "App::PropertyFloat", "Lead", "五轴：前倾角（度，刀轴往走刀方向或固定方向倒）——先前倾、再侧倾（ADR-0188）")
         _add(obj, "App::PropertyFloat", "Tilt", "五轴：侧倾角（度，往走刀方向左侧倒）——在前倾之后倒（先前倾、再侧倾）")
-        _add(obj, "App::PropertyString", "AxisMode", "五轴曲面：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line = 刀轴指向点 / 背离点 / 指向线，ADR-0188）")
-        _add(obj, "App::PropertyString", "AxisRef", "五轴曲面：刀轴策略的点 [x, y, z] 或线 [[x, y, z], [dx, dy, dz]]（JSON，工件坐标）")
+        _add(obj, "App::PropertyString", "AxisMode", "五轴曲面 / 沿曲线：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line / away_line = "
+             "刀轴指向点 / 背离点 / 指向线 / 背离线，fixed = 固定方向，interp = 关键刀位插值；ADR-0188、ADR-0242）")
+        _add(obj, "App::PropertyString", "AxisRef", "五轴：刀轴策略的参考（JSON，工件坐标）：点 [x, y, z]；线 [[x, y, z], [dx, dy, dz]]；方向 [dx, dy, dz]；"
+             "插值 [[[x, y, z], [ax, ay, az]], …]")
+        _add(obj, "App::PropertyFloat", "TiltMin", "五轴：刀轴与 +Z 夹角下限（度，0 = 不限，ADR-0242）")
+        _add(obj, "App::PropertyFloat", "TiltMax", "五轴：刀轴与 +Z 夹角上限（度，0 = 不限；与法向夹角冲突时以它为准）")
+        _add(obj, "App::PropertyFloat", "NormalMax", "五轴：刀轴与曲面法向最大夹角（度，0 = 不限）")
         _add(obj, "App::PropertyString", "LeadDir", "五轴：固定前倾方向（空 = 跟走刀方向；x / y = 往工件 +X / +Y 倒，之字形用）")
         _add(obj, "App::PropertyFloat", "Below", "五轴侧刃铣：刀尖比直纹面底边再往下伸（mm）")
         _add(obj, "App::PropertyFloat", "Depth5", "五轴沿曲线：往面里进给的深度（mm）")
@@ -669,6 +676,12 @@ def _mill_spec(job, op):
             spec["feed_mm_min"] = round(op.Feed * (tool.get("flutes") or 4) * rpm, 1)
             spec["step_down_mm"] = op.Ap or 2.0
         return spec
+    if op.OpKind == "engrave":                     # 刻字 / 刻线（ADR-0241）：点选的边 + 文字
+        z = tool.get("flutes") or 2
+        eng = _js(op, "Engrave", {}) if hasattr(op, "Engrave") else {}
+        return {"type": "engrave", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * z * rpm, 1),
+                "plunge_mm_min": round(op.Feed * z * rpm / 3, 1), "step_down_mm": op.Ap or float(eng.get("depth") or 0.2),
+                "edges": faces, "engrave": eng, "title": op.Label}
     if op.OpKind == "chamfer":
         hd = _js(op, "HoleData", {})
         z = tool.get("flutes") or 2
@@ -1571,6 +1584,54 @@ def _part_distance(shape, z_top: float):
     return dist
 
 
+def axis_ref_kwargs(mode: str, ref) -> dict:
+    """刀轴策略 AxisRef（JSON 已解析）→ strategy_axes 的参数（ADR-0242）"""
+    if mode in ("toward_point", "away_point"):
+        return {"point": ref}
+    if mode in ("toward_line", "away_line"):
+        return {"line": ref}
+    if mode == "fixed":
+        return {"direction": ref}
+    if mode == "interp":
+        return {"keys": ref}
+    return {}
+
+
+def _strategy_axes(op, centers):
+    """工序的刀轴策略（AxisMode / AxisRef）→ 各刀位刀轴；没设策略返回 None（按前倾、侧倾）"""
+    from analysis.cam import fiveaxis as FA
+
+    mode = (getattr(op, "AxisMode", "") or "").strip()
+    if not mode:
+        return None
+    try:
+        ref = json.loads(getattr(op, "AxisRef", "") or "null")
+    except ValueError as e:
+        raise CamObjError(f"{op.Label}：刀轴参考不是合法的 JSON：{e}") from e
+    if mode not in FA.STRATEGIES:
+        raise CamObjError(f"{op.Label}：不认识的刀轴策略：{mode}")
+    try:
+        return FA.strategy_axes(centers, mode, **axis_ref_kwargs(mode, ref))
+    except (FA.FiveAxisError, TypeError, ValueError, IndexError) as e:
+        raise CamObjError(f"{op.Label}：刀轴参考格式不对（{mode}）：{e}") from e
+
+
+def _limit_axes(op, axes, normals, acc: dict):
+    """工序的倾角范围限定（TiltMin / TiltMax / NormalMax，ADR-0242）；统计累加进 acc"""
+    from analysis.cam import fiveaxis as FA
+
+    lo, hi, nm = (float(getattr(op, k, 0.0) or 0.0) for k in ("TiltMin", "TiltMax", "NormalMax"))
+    if not (lo or hi or nm):
+        return np.asarray(axes, float)
+    try:
+        out, st = FA.limit_axes(axes, normals, lo, hi, nm)
+    except FA.FiveAxisError as e:
+        raise CamObjError(f"{op.Label}：{e}") from e
+    for k, v in st.items():
+        acc[k] = acc.get(k, 0) + v
+    return out
+
+
 def regenerate_five(op) -> None:
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
@@ -1608,6 +1669,7 @@ def regenerate_five(op) -> None:
     lead_dir = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0]}.get((op.LeadDir or "").strip().lower())
     segs, note = [], rpm_note
     parts, dist = [], None                       # 曲面多轴精加工开了避碰才有（让开奇异点后再查一遍，书 22 章②）
+    lim_st: dict = {}                            # 刀轴限定统计（ADR-0242）
     if op.OpKind == "swarf5":
         left = 0.0
         for s_ in subs:
@@ -1657,25 +1719,22 @@ def regenerate_five(op) -> None:
             raise CamObjError(f"{op.Label}：球头刀 Ø{d:g} 在这个面上处处会切进旁边的面，换小一点的刀")
         if len(cut_rows) < len(rows) or sum(len(r[0]) for r in cut_rows) < sum(len(r[0]) for r in rows):
             note += "；旁边的面挡着的地方（球头刀会切进去）没走刀"
-        mode = (getattr(op, "AxisMode", "") or "").strip()
-        ref = json.loads(getattr(op, "AxisRef", "") or "null") if mode else None
         rc = R if str(t.get("kind")).startswith("ball") else float(t.get("corner_radius_mm") or 0.0)
         for pts, nrm in cut_rows:
-            if mode:                                      # 刀轴策略（ADR-0188，书 22 章⑥）：刀轴过点 / 线，不按前倾、侧倾
-                ctr = pts + shift + rc * np.asarray(nrm, float)
-                try:
-                    ax_ = FA.strategy_axes(ctr, mode, point=ref if mode != "toward_line" else None,
-                                           line=ref if mode == "toward_line" else None)
-                except FA.FiveAxisError as e:
-                    raise CamObjError(f"{op.Label}：{e}") from e
-            else:
-                ax_ = None
-            if rc < R - 1e-9:                             # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
-                tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir, axes=ax_)
-            elif ax_ is not None:
-                tips, axes = ctr - R * ax_, ax_
-            else:
-                tips, axes = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
+            ctr = pts + shift + rc * np.asarray(nrm, float)
+            ax_ = _strategy_axes(op, ctr)                 # 刀轴策略（ADR-0188、ADR-0242）：过点 / 线、固定方向、插值，不按前倾、侧倾
+            if ax_ is None and rc >= R - 1e-9:
+                _t, ax_ = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
+            elif ax_ is None:
+                _t, ax_ = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir)
+            ax_ = _limit_axes(op, ax_, nrm, lim_st)         # 倾角范围限定（ADR-0242）
+            try:
+                if rc < R - 1e-9:                         # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
+                    tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, axes=ax_)
+                else:                                     # 球头刀：球心不动
+                    tips, axes = ctr - R * ax_, ax_
+            except FA.FiveAxisError as e:
+                raise CamObjError(f"{op.Label}：{e}") from e
             if parts:
                 r = FA.avoid_collision(tips, axes, R, parts, dist, slope_deg_mm=slope)
                 err = [x for x in r["issues"] if x["level"] == "error"]
@@ -1696,7 +1755,13 @@ def regenerate_five(op) -> None:
             fc = max(faces, key=lambda x: x.normalAt(*x.Surface.parameter(e.valueAt(e.FirstParameter))).z)
             pts, nrm = C5.edge_points(e, fc, max(0.2, d / 4))
             tips, axes = FA.curve_follow(pts + shift, nrm, depth=op.Depth5, lead=op.Lead)
+            ctr = tips + R * np.asarray(nrm, float)              # 球心（刀轴取法向时）；改刀轴时球心不动（ADR-0242）
+            na = _strategy_axes(op, ctr)
+            na = _limit_axes(op, axes if na is None else na, nrm, lim_st)
+            if not np.allclose(na, axes):
+                tips, axes = ctr - R * na, na
             segs.append((tips, axes))
+    note += FA.limit_text(lim_st)
     if op.PoleMin > 0 and op.OpKind != "swarf5":                 # 侧刃铣的刀轴由曲面定，改了形状就变，不让
         pz = FA.pole(mach["model"])
         if pz is not None:
@@ -1975,14 +2040,51 @@ def confirm(op, by: str | None = None) -> None:
     op.ConfirmedAt = datetime.now(UTC).isoformat(timespec="seconds")
 
 
+ENGRAVE_DEFAULT = {"depth": 0.2, "size": 5.0, "mode": "trace"}     # 刻字缺省：刻深 0.2、字高 5（铭牌常用），沿线刻
+
+
+def engrave_tool(lib: dict) -> dict | None:
+    """刻字用的刀：V 形刀（倒角刀）取刀尖最小的；没有就取最小的平底刀 / 球头刀"""
+    vs = [t for t in lib["tools"] if t["kind"] == "chamfer_mill" and "diameter_mm" in t and "tip_angle_deg" in t]
+    if vs:
+        return min(vs, key=lambda t: (float(t.get("tip_diameter_mm", 0.0)), float(t["tip_angle_deg"]), float(t["diameter_mm"])))
+    es = [t for t in lib["tools"] if t["kind"] in ("flat_endmill", "ball_endmill") and "diameter_mm" in t]
+    return min(es, key=lambda t: float(t["diameter_mm"])) if es else None
+
+
+def _add_engrave(setup, job, engrave: dict | None, edges: list | None):
+    from assist import cam_process as CP
+    from freecad_addon.core import cam_study as S
+
+    t = engrave_tool(_lib(job))
+    if t is None:
+        raise CamObjError("刀具库里没有倒角刀（V 形刀），也没有平底刀、球头刀，刻不了字")
+    params, status = CP._rule_params({"kind": "chamfer"}, t, S.iso_group(job.Kienzle))
+    same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"]]
+    taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+    eng = {**ENGRAVE_DEFAULT, **(engrave or {})}
+    op = new_op(setup, "engrave", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=params["vc"],
+                feed=params.get("fz", 0.0), ap=float(eng["depth"]), reason="刻字：V 形刀优先（刀尖最小），刻深一刀到底",
+                src={k: ("rule" if status == "pass" else "teach") for k in params})
+    op.Engrave = json.dumps(eng, ensure_ascii=False)
+    if edges:
+        op.Geometry = [(job.Model, list(edges))]
+    op.Check = "待确认"
+    regenerate(op)
+    return op
+
+
 @_undo_step("添加工序")
-def add_op(setup, kind: str):
+def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = None):
     """新建一道工序（草稿）：刀和参数按规则起草的同一套办法定（能用的刀里取、样本范围的中间值），加在本装夹最后。
-    车削的切槽 / 车螺纹取本装夹里还没有工序的第一个槽 / 螺纹。"""
+    车削的切槽 / 车螺纹取本装夹里还没有工序的第一个槽 / 螺纹。
+    刻字 / 刻线（engrave，ADR-0241）：edges 是点选的零件边名，engrave 是文字等设置（见属性 Engrave）。"""
     from analysis.cam import machines
     from freecad_addon.core import cam_study as S
 
     job = job_of(setup) or next(p for p in setup.InList if is_job(p))
+    if kind == "engrave" and job.Kind != "turn":
+        return _add_engrave(setup, job, engrave, edges)
     if job.Kind == "turn":
         if kind not in TURN_KINDS:
             raise CamObjError(f"车削没有这种工序：{kind}")
@@ -2218,7 +2320,8 @@ def build_setup(job) -> dict:
                              "spindle": _js(o, "Spindle", {}), "moves": mv, "title": o.Label,
                              "safe": max((x["z"] for x in mv if x.get("t") == "rapid"), default=5.0),
                              **({"frame": _js(o, "Frame", None)} if getattr(o, "Frame", "") else {}),
-                             **({"simul5": True} if o.OpKind in FIVE_KINDS else {})})
+                             **({"simul5": True} if o.OpKind in FIVE_KINDS else {}),
+                             **({"engrave": True} if o.OpKind == "engrave" else {})})
         st = float(getattr(job, "StockTop", 0.0))
         stock = {**d["stock"], "top": st, "height": float(d["stock"]["height"]) + st}
         setup = {"mode": "program", "machine": job.Machine, "item": job.Item, "stock": stock,
@@ -2318,7 +2421,7 @@ def _mill_deviation_checks(job, r, progs):
         if not p.get("replay_in"):
             continue
         rp = R.Replay(p.get("gcode"), mach, p["replay_in"])
-        extra = CD.checks_for(job, rp, p.get("side", ""))
+        extra = CD.checks_for(job, rp, p.get("side", ""), p.get("engrave"))
         p["checks"] += extra
         if any(c["level"] == "error" for c in extra) and p.get("release"):
             progs.pop(cam.program_filename(job.Item, p), None)

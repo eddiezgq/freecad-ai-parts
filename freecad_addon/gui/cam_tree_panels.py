@@ -22,7 +22,8 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "drill": ("drill",), "pocket": ("flat_endmill", "bull_endmill"), "profile": ("flat_endmill", "bull_endmill"),
               "live_face": ("flat_endmill",), "live_keyway": ("flat_endmill",), "live_flat": ("flat_endmill",),
               "live_incl_hole": ("drill", "flat_endmill"),
-              "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",)}
+              "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
+              "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill")}
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -355,6 +356,13 @@ class JobPanel:
 
 
 # ---------------------------------------------------------------- 工序
+AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
+              ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
+AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
+              "toward_line": "[[x, y, z], [dx, dy, dz]]（线上一点、方向）", "away_line": "[[x, y, z], [dx, dy, dz]]（线上一点、方向）",
+              "fixed": "[dx, dy, dz]", "interp": "[[[x, y, z], [ax, ay, az]], …]（至少 2 个：点、刀轴）"}
+
+
 class OpPanel:
     def __init__(self, op):
         from PySide import QtWidgets
@@ -426,7 +434,7 @@ class OpPanel:
         if op.OpKind != "thread":
             cf.addRow(feed_label, self.feed)
         self.ap = spin(op.Ap, 0, 100, 3)
-        if op.OpKind in ("rough", "bore", "pocket", "profile"):
+        if op.OpKind in ("rough", "bore", "pocket", "profile", "engrave"):
             cf.addRow(T("切深 ap mm") if turn else T("每层切深 mm"), self.ap)
         self.stepover = spin(op.StepOver, 0, 1, 3)
         if op.OpKind == "pocket":
@@ -475,6 +483,10 @@ class OpPanel:
             if op.OpKind == "profile":                   # 外轮廓（ADR-0225）
                 hf.addRow("", self.wear)
             self.tabs.addTab(h, T("高度与进退刀"))
+        if op.OpKind == "engrave":                         # 刻字 / 刻线（ADR-0241）
+            self._engrave_tab(spin)
+        if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0242）
+            self._axis_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -501,6 +513,8 @@ class OpPanel:
                 return T("内孔：{}").format(", ".join(f"Ø{a:g}×{b:g}" for a, b in d.get("bore") or []))
             return T("外圆各段：{}").format(", ".join(f"Ø{a:g}×{b:g}" for a, b in d.get("segments") or []))
         subs = [s for (_o, ss) in op.Geometry for s in ss] if op.Geometry else []
+        if op.OpKind == "engrave":
+            return T("沿这些边刻：{}").format(", ".join(subs)) if subs else T("没有点选边：只刻“刻字”页里的文字")
         return T("选中的面：{}").format(", ".join(subs)) if subs else T("没有点选：自动找（型腔底面 / 直径相同的孔）")
 
     def refresh(self, *_):
@@ -547,8 +561,120 @@ class OpPanel:
         self.op.Geometry = []
         self.refresh()
 
+    def _engrave_tab(self, spin):
+        from PySide import QtWidgets
+
+        e = {**CO.ENGRAVE_DEFAULT, **CO._js(self.op, "Engrave", {})}
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.eng_mode = QtWidgets.QComboBox()
+        self.eng_mode.addItem(T("沿线刻（刻深不变）"), "trace")
+        self.eng_mode.addItem(T("V 刻（走中轴线，刻深随笔画宽变，要 V 形刀）"), "vcarve")
+        self.eng_mode.setCurrentIndex(max(self.eng_mode.findData(e.get("mode", "trace")), 0))
+        f.addRow(T("方式"), self.eng_mode)
+        self.eng_depth = spin(float(e.get("depth", 0.2)), 0.001, 20, 3)
+        f.addRow(T("刻深 mm（V 刻：最大刻深）"), self.eng_depth)
+        self.eng_text = QtWidgets.QLineEdit(str(e.get("text", "")))
+        f.addRow(T("文字（空 = 只刻选中的边）"), self.eng_text)
+        self.eng_font = QtWidgets.QLineEdit(str(e.get("font", "")))
+        self.eng_font.setPlaceholderText(T("空 = FreeCAD 自带的 osifont（没有中文）"))
+        f.addRow(T("字体文件"), self.eng_font)
+        self.eng_size = spin(float(e.get("size", 5.0)), 0.1, 500, 2)
+        f.addRow(T("字高 mm"), self.eng_size)
+        self.eng_x = spin(float(e.get("x", 0.0)), -1e4, 1e4, 3)
+        self.eng_y = spin(float(e.get("y", 0.0)), -1e4, 1e4, 3)
+        self.eng_angle = spin(float(e.get("angle", 0.0)), -360, 360, 2)
+        self.eng_z = spin(float(e.get("z", 0.0)), -1e3, 1e3, 3)
+        f.addRow(T("文字左下角 X（程序坐标）"), self.eng_x)
+        f.addRow(T("文字左下角 Y（程序坐标）"), self.eng_y)
+        f.addRow(T("文字转角 °"), self.eng_angle)
+        f.addRow(T("刻在 Z（程序坐标，0 = 零件顶面）"), self.eng_z)
+        self.tabs.addTab(w, T("刻字"))
+
+    def engrave_settings(self) -> dict:
+        e = {"mode": self.eng_mode.currentData(), "depth": self.eng_depth.value(), "size": self.eng_size.value(),
+             "x": self.eng_x.value(), "y": self.eng_y.value(), "angle": self.eng_angle.value(), "z": self.eng_z.value()}
+        if self.eng_text.text().strip():
+            e["text"] = self.eng_text.text()
+        if self.eng_font.text().strip():
+            e["font"] = self.eng_font.text().strip()
+        return e
+
+    def _axis_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.ax_mode = QtWidgets.QComboBox()
+        for k, label in AXIS_MODES:
+            self.ax_mode.addItem(T(label), k)
+        self.ax_mode.setCurrentIndex(max(self.ax_mode.findData((getattr(op, "AxisMode", "") or "").strip()), 0))
+        f.addRow(T("刀轴方式"), self.ax_mode)
+        self.ax_ref = QtWidgets.QLineEdit(getattr(op, "AxisRef", "") or "")
+        f.addRow(T("参考（工件坐标，Z0 在零件顶面）"), self.ax_ref)
+        self.ax_lead = spin(float(op.Lead or 0.0), -89, 89, 2)
+        self.ax_tilt = spin(float(op.Tilt or 0.0), -89, 89, 2)
+        f.addRow(T("前倾角 °"), self.ax_lead)
+        f.addRow(T("侧倾角 °"), self.ax_tilt)
+        self.ax_leaddir = QtWidgets.QComboBox()
+        for k, label in (("", "跟走刀方向"), ("x", "往 +X 倒（之字形）"), ("y", "往 +Y 倒（之字形）")):
+            self.ax_leaddir.addItem(T(label), k)
+        self.ax_leaddir.setCurrentIndex(max(self.ax_leaddir.findData((op.LeadDir or "").strip().lower()), 0))
+        f.addRow(T("前倾方向"), self.ax_leaddir)
+        self.ax_tmin = spin(float(getattr(op, "TiltMin", 0.0) or 0.0), 0, 180, 2)
+        self.ax_tmax = spin(float(getattr(op, "TiltMax", 0.0) or 0.0), 0, 180, 2)
+        self.ax_nmax = spin(float(getattr(op, "NormalMax", 0.0) or 0.0), 0, 180, 2)
+        f.addRow(T("刀轴与 +Z 夹角下限 °（0 = 不限）"), self.ax_tmin)
+        f.addRow(T("刀轴与 +Z 夹角上限 °（0 = 不限）"), self.ax_tmax)
+        f.addRow(T("刀轴与曲面法向最大夹角 °（0 = 不限）"), self.ax_nmax)
+        self.ax_pole = spin(float(op.PoleMin or 0.0), 0, 30, 2)
+        f.addRow(T("离回转轴至少 °（让开奇异点，0 = 不让）"), self.ax_pole)
+        self.ax_avoid = QtWidgets.QCheckBox(T("刀杆、刀柄碰零件时自动加大倾角"))
+        self.ax_avoid.setChecked(bool(op.AvoidCollision))
+        f.addRow("", self.ax_avoid)
+        self.ax_hint = QtWidgets.QLabel("")
+        self.ax_hint.setWordWrap(True)
+        f.addRow("", self.ax_hint)
+        self.ax_mode.currentIndexChanged.connect(self._axis_mode_changed)
+        self._axis_mode_changed()
+        self.tabs.addTab(w, T("刀轴"))
+
+    def _axis_mode_changed(self, *_):
+        k = self.ax_mode.currentData() or ""
+        self.ax_ref.setEnabled(bool(k))
+        self.ax_ref.setPlaceholderText(T(AXIS_HINTS.get(k, "")))
+        for x in (self.ax_lead, self.ax_tilt, self.ax_leaddir):
+            x.setEnabled(not k)
+        self.ax_hint.setText(T("用了刀轴方式就不按前倾、侧倾；倾角限定在方式之后套用，与法向夹角冲突时以 +Z 夹角范围为准") if k
+                             else T("刀轴 = 曲面法向先前倾、再侧倾；倾角限定在之后套用"))
+
+    def axis_settings(self) -> dict:
+        k = self.ax_mode.currentData() or ""
+        ref = self.ax_ref.text().strip() if k else ""
+        if k:
+            try:
+                json.loads(ref or "null")
+            except ValueError as exc:
+                raise CO.CamObjError(T("刀轴参考不是合法的 JSON：{}").format(exc)) from exc
+            if not ref:
+                raise CO.CamObjError(T("刀轴方式“{}”要填参考：{}").format(T(dict(AXIS_MODES)[k]), T(AXIS_HINTS[k])))
+        return {"AxisMode": k, "AxisRef": ref, "Lead": self.ax_lead.value(), "Tilt": self.ax_tilt.value(),
+                "LeadDir": self.ax_leaddir.currentData() or "", "TiltMin": self.ax_tmin.value(), "TiltMax": self.ax_tmax.value(),
+                "NormalMax": self.ax_nmax.value(), "PoleMin": self.ax_pole.value(), "AvoidCollision": self.ax_avoid.isChecked()}
+
     def _write(self):
         op = self.op
+        if op.OpKind in ("surface5", "curve5"):
+            a = self.axis_settings()
+            if not hasattr(op, "TiltMax"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "engrave":
+            if not hasattr(op, "Engrave"):
+                op.Proxy.setup(op)
+            op.Engrave = json.dumps(self.engrave_settings(), ensure_ascii=False)
         op.ToolId, op.ToolNumber = self.tool.currentData() or "", self.tno.value()
         op.Vc, op.Feed, op.Ap, op.StepOver = self.vc.value(), self.feed.value(), self.ap.value(), self.stepover.value()
         if not hasattr(op, "AllowRadial"):        # Q1、Q2 存的文档
@@ -848,6 +974,22 @@ def _target_setup():
     return CO.setups(jobs[-1])[0] if jobs else None
 
 
+def engrave_input(setup):
+    """刻字 / 刻线的输入：视图里选了零件的边 → {"edges": [...]}；没选 → 弹框填文字（缺省放在零件左下角往里 2 mm），取消返回 None"""
+    from PySide import QtWidgets
+
+    job = CO.job_of(setup)
+    sel = FreeCADGui.Selection.getSelectionEx()
+    edges = [n for x in sel if x.Object == job.Model for n in x.SubElementNames if n.startswith("Edge")]
+    if edges:
+        return {"edges": edges}
+    text, ok = QtWidgets.QInputDialog.getText(None, T("刻字"), T("要刻的文字（没选边时刻文字；要沿线刻就先在视图里点选零件上的边）："))
+    if not ok or not text.strip():
+        return None
+    bb = job.Model.Shape.BoundBox
+    return {"engrave": {"text": text, "x": bb.XMin + 2.0, "y": bb.YMin + 2.0}}     # 刻在零件顶面（z 缺省 0），位置、字高在工序面板里改
+
+
 class AddOpCommand:
     def __init__(self, kind, turn):
         self.kind, self.turn = kind, turn
@@ -864,8 +1006,13 @@ class AddOpCommand:
         from PySide import QtWidgets
 
         s = _target_setup()
+        kw = {}
+        if self.kind == "engrave":                    # 刻字 / 刻线（ADR-0241）：选了零件上的边就沿边刻，没选就填文字
+            kw = engrave_input(s)
+            if kw is None:
+                return
         try:
-            op = _busy("添加工序", CO.add_op, s, self.kind)
+            op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return

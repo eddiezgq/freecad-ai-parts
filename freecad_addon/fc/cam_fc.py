@@ -113,7 +113,7 @@ def _on_hole(face, axes) -> bool:
     return any(all(abs(cx - x) < 1e-3 and abs(cy - y) < 1e-3 for cx, cy in cs) for x, y in axes)
 
 
-OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
+OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix", "engrave")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
                                              # 倒角 FreeCAD Deburr 遇到型腔口的倒角算不出来，改为按倒角面自己算）
 SURF_SAMPLE = 0.05       # 曲面刀路的采样间距（mm）：等高线的位置按它取整，0.25 时 20° 斜面上多留 0.09（ADR-0106 Q3c 评估）
 CHAMFER_EXTRA = 0.5      # 倒角刀刀尖比倒角底边再低 0.5 mm，不用刀尖切
@@ -184,6 +184,102 @@ def chamfer_moves(shape, faces, tool: dict, f: float, f_plunge: float, safe: flo
     return mv
 
 
+def default_font() -> str:
+    """刻字缺省字体：FreeCAD 自带的 osifont（TechDraw 的字体，LGPL；没有中文）"""
+    import FreeCAD
+
+    return str(Path(FreeCAD.getResourceDir()) / "Mod" / "TechDraw" / "Resources" / "fonts" / "osifont-lgpl3fe.ttf")
+
+
+def text_wires(eng: dict):
+    """刻字：文字 → 笔画轮廓线（Part.Wire 表，程序坐标的 XY，Z = eng["z"]）"""
+    import FreeCAD
+    import Part
+
+    text = str(eng.get("text") or "")
+    if not text.strip():
+        raise CamFcError("刻字：没有文字")
+    font = str(eng.get("font") or "") or default_font()
+    if not Path(font).is_file():
+        raise CamFcError(f"刻字：找不到字体文件 {font}")
+    size = float(eng.get("size") or 0)
+    if size <= 0:
+        raise CamFcError("刻字：字高要大于 0")
+    chars = Part.makeWireString(text, font, size, 0)
+    ws = [w for c in chars for w in c]
+    if not ws:
+        raise CamFcError(f"刻字：字体 {Path(font).name} 里没有这些字（写中文要给一个带中文的字体文件）")
+    m = FreeCAD.Matrix()
+    m.rotateZ(math.radians(float(eng.get("angle") or 0.0)))
+    m.move(FreeCAD.Vector(float(eng.get("x") or 0.0), float(eng.get("y") or 0.0), float(eng.get("z") or 0.0)))
+    out = []
+    for w in ws:
+        w2 = w.copy()
+        w2.transformShape(m)
+        out.append(w2)
+    return out
+
+
+def engrave_moves(shape, edges, eng: dict, tool: dict, f: float, f_plunge: float, step_down: float, safe: float = 5.0,
+                  seg: float = ARC_SAG) -> list[dict]:
+    """刻线 / 刻字 / V 刻（ADR-0241）。程序坐标 Z0 在零件顶面。
+    edges：零件上点选的边（沿边本身走，刀尖跟着边的 Z）；eng["text"]：文字笔画轮廓（Z = eng["z"]）。
+    eng["mode"] = "vcarve"：封闭轮廓走中轴线，刻深随笔画宽变（要 V 形刀）"""
+    import Part
+
+    from analysis.cam import paths as P
+    from analysis.cam import vcarve as VC
+
+    top = shape.BoundBox.ZMax
+    depth = float(eng.get("depth") or 0.0)
+    if depth <= 0:
+        raise CamFcError("刻字 / 刻线：刻深要大于 0")
+    mode = eng.get("mode") or "trace"
+    vbit = tool["kind"] == "chamfer_mill"
+    half = float(tool.get("tip_angle_deg", 0.0)) / 2
+    r0 = float(tool.get("tip_diameter_mm", 0.0)) / 2
+    if vbit:
+        h_cone = (float(tool["diameter_mm"]) / 2 - r0) / math.tan(math.radians(half))
+        if depth > h_cone + 1e-9:
+            raise CamFcError(f"刻深 {depth:g} 超过 V 形刀锥面高度 {h_cone:.3f}：刀杆会蹭到工件")
+    wires = []
+    for n in edges or []:
+        e = shape.getElement(n)
+        if not isinstance(e, Part.Edge):
+            raise CamFcError(f"刻线只能选边：{n} 不是边")
+        wires.append(e)
+    groups = [Part.Wire(es) for es in Part.sortEdges(wires)] if wires else []
+    edge_z = True
+    if eng.get("text"):
+        groups += text_wires(eng)
+    if not groups:
+        raise CamFcError("刻字 / 刻线：先在视图里点选要刻的边，或者填要刻的文字")
+
+    def pts_of(w, from_model):
+        ps = w.discretize(Deflection=seg)
+        dz = -top if from_model else 0.0
+        return [(p.x, p.y, p.z + dz) for p in ps]
+
+    n_edge = len(Part.sortEdges(wires)) if wires else 0
+    curves = [pts_of(w, i < n_edge and edge_z) for i, w in enumerate(groups)]
+    if mode == "vcarve":
+        if not vbit:
+            raise CamFcError("V 刻要用 V 形刀（倒角刀）")
+        for c in curves:
+            if math.dist(c[0][:2], c[-1][:2]) > 1e-3:
+                raise CamFcError("V 刻只能刻封闭轮廓（文字、封闭的边）")
+        zs = {round(c[0][2], 6) for c in curves}
+        if len(zs) != 1 or any(abs(p[2] - c[0][2]) > 1e-6 for c in curves for p in c):
+            raise CamFcError("V 刻的轮廓要在同一个平面上（同一个 Z）")
+        polys, note = VC.vcarve([[p[:2] for p in c] for c in curves], depth, half, 2 * r0, z_surface=zs.pop())
+    else:
+        polys = [[(x, y, z, z - depth) for x, y, z in c] for c in curves]
+        note = f"刻线：刻深 {depth:g}"
+        if vbit:
+            note += f"，{2 * half:g}° V 形刀线宽 {P.vbit_width(depth, half, 2 * r0):.3f}"
+    return P.engrave(polys, step_down, f, f_plunge, clear=safe, note=note)
+
+
 def _own(spec: dict) -> bool:
     """问渠自己出刀路的：OWN 里的，加上带孔表的钻孔（FreeCAD 判为不能钻的孔，例如孔口在斜面上，ADR-0209）"""
     return spec["type"] in OWN or (spec["type"] == "drill" and bool(spec.get("holes")))
@@ -196,6 +292,9 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
     from analysis.cam import paths as P
 
     t, k = spec["tool"], spec["type"]
+    if k == "engrave":
+        return engrave_moves(shape, spec.get("edges") or [], spec.get("engrave") or {}, t, spec["feed_mm_min"],
+                             spec.get("plunge_mm_min", spec["feed_mm_min"]), spec.get("step_down_mm") or 1.0)
     if k == "chamfer":
         return chamfer_moves(shape, spec["faces"], t, spec["feed_mm_min"], spec.get("plunge_mm_min", spec["feed_mm_min"]))
     if k == "csink":
