@@ -343,7 +343,8 @@ def _work_balance(sysm, rec, hht_alpha=None):
             why.append(txt)
     if any(b.flex is not None for b in sysm.bodies):
         why.append("柔性构件")
-    if hht_alpha:
+    stepwise = len(getattr(rec, "work", None) or []) == len(rec.t)      # ADR-0243：积分器逐步累加了功（HHT）
+    if hht_alpha and not stepwise:
         why.append(f"HHT 的数值阻尼（α = {hht_alpha:g}，专门耗掉高频能量）")
     if getattr(getattr(sysm, "ctrl", None), "items", None):
         why.append("控制器")
@@ -360,7 +361,9 @@ def _work_balance(sysm, rec, hht_alpha=None):
         P.append(p)
     T, P, ts = np.array(T), np.array(P), np.array(rec.t, float)
     W = np.concatenate([[0.0], np.cumsum(0.5 * (P[1:] + P[:-1]) * np.diff(ts))])
-    if len(ts) >= 3 and np.allclose(np.diff(ts), ts[1] - ts[0], rtol=1e-9):
+    if stepwise:
+        W = np.asarray(rec.work, float)
+    elif len(ts) >= 3 and np.allclose(np.diff(ts), ts[1] - ts[0], rtol=1e-9):
         # 端点修正的梯形公式（误差 −h²/12·(P′(t) − P′(0))，P′ 用二阶差分）：输出点稀时也到 h⁴ 级
         h = float(ts[1] - ts[0])
         dP = np.gradient(P, h, edge_order=2)
@@ -368,9 +371,15 @@ def _work_balance(sysm, rec, hht_alpha=None):
     Wabs = np.concatenate([[0.0], np.cumsum(0.5 * (np.abs(P[1:]) + np.abs(P[:-1])) * np.diff(ts))])
     scale = max(float(np.max(np.abs(T))), float(Wabs[-1]), 1e-12)
     err = float(np.max(np.abs(T - T[0] - W))) / scale
-    return {"key": "energy_drift", "name": name, "value": err, "limit": WORK_LIMIT, "status": PASS if err <= WORK_LIMIT else FAIL,
-            "work_j": float(W[-1]), "kinetic_change_j": float(T[-1] - T[0]),
-            "note": "" if err <= WORK_LIMIT else "动能变化与做功对不上：积分结果可能不可信，或输出点太稀（功按输出点积分）；可加密输出点、收紧 rtol"}
+    out = {"key": "energy_drift", "name": name, "value": err, "limit": WORK_LIMIT, "status": PASS if err <= WORK_LIMIT else FAIL,
+           "work_j": float(W[-1]), "kinetic_change_j": float(T[-1] - T[0]),
+           "note": "" if err <= WORK_LIMIT else ("动能变化与做功对不上：积分结果可能不可信；可收紧 rtol、减小最大步长" if stepwise else
+                                                  "动能变化与做功对不上：积分结果可能不可信，或输出点太稀（功按输出点积分）；可加密输出点、收紧 rtol")}
+    if stepwise:
+        out["work_method"] = "按积分步累加"
+        if hht_alpha:                                   # HHT 数值耗散掉的能量：做功 − 动能变化（正值 = 被耗掉）
+            out["numerical_dissipation_j"] = float(W[-1] - (T[-1] - T[0]))
+    return out
 
 
 def _force_elements(sysm, rec):
