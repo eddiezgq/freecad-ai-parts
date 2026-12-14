@@ -919,6 +919,16 @@
    },
    "source": "《有限元》第 34 章（线索 #64）/ FEM book ch. 34",
    "catches": []
+  },
+  {
+   "id": "VM-69",
+   "test": "tests/test_fea_buckling_coarse_0253.py::test_column_buckling_on_coarse_mesh_matches_euler",
+   "category": "trust",
+   "title": {
+    "zh": "受压柱 0.2 P_cr、内存不够：屈曲改用放大网格，系数约 5，判通过（ADR-0253）",
+    "en": "Column at 0.2 P_cr, short of memory: buckling on a coarsened mesh, factor about 5, pass (ADR-0253)"
+   },
+   "source": "《有限元》第 31 章 ex31_4 / FEM book ch. 31"
   }
  ],
  "mutants": {
