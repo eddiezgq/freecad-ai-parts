@@ -227,8 +227,8 @@ def test_tapped_hole_with_mouth_chamfer_still_opens_on_the_plane():
 
 
 def test_upper_housing_record_says_why_deform_is_unknown():
-    """机壳上件工序 20 的记录（ADR-0218 S11）：有限元前查模型，凸台与内壁相切那类接触自动修不了——变形判不了，原因里列出接触位置；
-    方案书由记录生成"""
+    """机壳上件工序 20 的记录（ADR-0218 S11）：S13 改了作业（删去小圆角半径）、修好了模型，旧记录与这次的输入对不上——
+    变形判不了，写明要重跑；方案书由记录生成"""
     import json
     from pathlib import Path
 
@@ -237,7 +237,7 @@ def test_upper_housing_record_says_why_deform_is_unknown():
     rec = json.loads((root / "examples/fixtures/m1/wqls_u_op20_result.json").read_text(encoding="utf-8"))
     it = rec["runs"]["real"]["items"]["变形可接受"]
     assert it["status"] == "unknown"
-    assert any("有限元前查模型" in m and "F599" in m and "不自动修" in m for _, m in it["findings"])
+    assert any("对不上" in m and "重跑 f9_job.py" in m for _, m in it["findings"])
     assert (root / "examples/fixtures/m1/wqls_u_op20_result.md").read_text(encoding="utf-8") == J.solution_md(rec)
     f9 = json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))
     assert len([p for p in f9["info"]["pins"]]) == 6 and len(f9["info"]["clamps"]) == 4 and f9["heal"]["contacts"] >= 1
