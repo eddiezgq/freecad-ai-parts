@@ -44,3 +44,4 @@
 | 0251 | [0251-cam-tool-life.md](0251-cam-tool-life.md) | 问渠CAM 刀具寿命（每刃件数、批量备刃数；刀具库加 life） |
 | 0252 | [0252-fea-connection-elements.md](0252-fea-connection-elements.md) | 有限元算例加弹簧、衬套、轴承、关节四种连接（零件对零件，不写 b = 接地；刚度不估） |
 | 0254 | [0254-cam-dnc-transfer.md](0254-cam-dnc-transfer.md) | 问渠CAM DNC 传输：按数控系统出文件、送前检查、串口 / FTP / 网络盘、读回按 SHA-256 核对（对标清单 G7） |
+| 0255 | [0255-cam-prime-turning.md](0255-cam-prime-turning.md) | 问渠CAM 高效车削：全向反向纵车（f = hex ÷ sin κ）、粗车变切深（对标清单 D6） |
