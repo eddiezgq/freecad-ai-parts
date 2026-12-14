@@ -458,11 +458,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         sf.addRow("绝对误差", self.atol)
         sf.addRow("最大步长 s", self.max_step)
         l2.addWidget(solver)
-        self.flexparts = QtWidgets.QTableWidget(0, 2)
-        self.flexparts.setHorizontalHeaderLabels(["零件", "按柔性体算（选材料）"])
+        self.flexparts = QtWidgets.QTableWidget(0, 3)
+        self.flexparts.setHorizontalHeaderLabels(["零件", "按柔性体算（选材料）", "阻尼比"])
         self.flexparts.verticalHeader().setVisible(False)
         self.flexparts.setToolTip("选材料：零件用 gmsh + CalculiX 缩减成实体柔性体（小变形，要几十秒），能看应力云图；"
-                                  "选“大变形梁：材料”：细长等截面直杆按大变形梁算（大挠度、屈曲、旋转刚化，ADR-0101）")
+                                  "选“大变形梁：材料”：细长等截面直杆按大变形梁算（大挠度、屈曲、旋转刚化，ADR-0101）。"
+                                  "阻尼比：实体柔性体各阶模态的阻尼比（0 ≤ ζ < 1），按实测或手册填；空着按 0——"
+                                  "起动、变速激起的弹性振动不衰减，算完会提示（ADR-0250）。大变形梁不用这一栏")
         l2.addWidget(self.flexparts)
         row = QtWidgets.QHBoxLayout()
         row.addWidget(QtWidgets.QLabel("变形放大倍数"))
@@ -2137,9 +2139,13 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 box.addItem(T(f"大变形梁：{m['name']}"), "beam:" + m["id"])
             _narrow_cell_combo(box)
             self.flexparts.setCellWidget(i, 1, box)
+            zeta = QtWidgets.QLineEdit()
+            zeta.setPlaceholderText("0")
+            self.flexparts.setCellWidget(i, 2, zeta)
         self.flexparts.resizeColumnsToContents()
 
-    def set_flex(self, body_id, material_id, kind="modal") -> bool:
+    def set_flex(self, body_id, material_id, kind="modal", damping_ratio=None) -> bool:
+        """damping_ratio：阻尼比一栏填的字（数或字符串）；None 清空（ADR-0250 补充）"""
         key = ("beam:" + material_id) if kind == "nonlinear_beam" and material_id else material_id
         for i in range(self.flexparts.rowCount()):
             if self.flexparts.item(i, 0).text() == body_id:
@@ -2148,17 +2154,34 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
                 if k < 0:
                     return False
                 w.setCurrentIndex(k)
+                self.flexparts.cellWidget(i, 2).setText("" if damping_ratio is None else str(damping_ratio))
                 return True
         return False
 
     def flex_settings(self) -> dict:
+        """零件 → {"material", "kind"?, "damping_ratio"?}。阻尼比空着不写（按 0）；不是数、超出 [0, 1)、
+        或给大变形梁填了就报错（ValueError，计算前显示在状态栏）"""
         out = {}
         for i in range(self.flexparts.rowCount()):
+            bid = self.flexparts.item(i, 0).text()
             mid = self.flexparts.cellWidget(i, 1).currentData()
-            if mid and mid.startswith("beam:"):
-                out[self.flexparts.item(i, 0).text()] = {"material": mid[5:], "kind": "nonlinear_beam"}
-            elif mid:
-                out[self.flexparts.item(i, 0).text()] = {"material": mid}
+            txt = self.flexparts.cellWidget(i, 2).text().strip() if self.flexparts.cellWidget(i, 2) else ""
+            if not mid:
+                continue
+            if mid.startswith("beam:"):
+                if txt:
+                    raise ValueError(T("零件 {} 按大变形梁算，不用模态阻尼比：把阻尼比一栏清空").format(bid))
+                out[bid] = {"material": mid[5:], "kind": "nonlinear_beam"}
+                continue
+            out[bid] = {"material": mid}
+            if txt:
+                try:
+                    z = float(txt)
+                except ValueError:
+                    z = None
+                if z is None or not 0.0 <= z < 1.0:
+                    raise ValueError(T("零件 {} 的阻尼比“{}”不对：要填 0 到 1 之间的数（不含 1），例如 0.02").format(bid, txt))
+                out[bid]["damping_ratio"] = z
         return out
 
     def _enable_run(self, on: bool) -> None:
