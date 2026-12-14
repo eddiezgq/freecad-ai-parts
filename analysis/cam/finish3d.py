@@ -437,8 +437,51 @@ def refine_many(mesh: Mesh, c: Cutter, lines, tol: float, *, floor: float, max_r
         todo = np.insert(todo, ins + 1, True)          # 插点后：原段 ins 变成两段，两段都要再查
         todo[ins + np.arange(len(ins))] = True
     Q = np.column_stack([P, z])
+    keep = thin_keep(Q, lid, tol / 2)                   # 去掉多余的点（ADR-0247）：留下的折线离加密后的每个点不超过 tol/2，合起来离真刀位不超过 tol
+    Q, lid = Q[keep], lid[keep]
     cut = np.nonzero(lid[1:] != lid[:-1])[0] + 1
     return np.split(Q, cut)
+
+
+def thin_keep(Q: np.ndarray, lid: np.ndarray, eps: float) -> np.ndarray:
+    """道格拉斯–普克（Douglas–Peucker）抽稀，多条折线一起、成批算（ADR-0247）：每条折线保留首尾，
+    中间的点离“相邻两个保留点的连线”（三维距离）都不超过 eps 才去掉。Q (n,3)，lid 每点属于哪条折线。返回保留与否 (n,)"""
+    n = len(Q)
+    keep = np.zeros(n, bool)
+    if n == 0:
+        return keep
+    first = np.r_[True, lid[1:] != lid[:-1]]
+    last = np.r_[lid[1:] != lid[:-1], True]
+    keep |= first | last
+    s, e = np.nonzero(first)[0], np.nonzero(last)[0]
+    while True:
+        act = e - s > 1
+        s, e = s[act], e[act]
+        if not len(s):
+            break
+        cnt = e - s - 1
+        off = np.cumsum(cnt) - cnt
+        idx = np.repeat(s - off, cnt) + np.arange(int(cnt.sum())) + 1
+        seg = np.repeat(np.arange(len(s)), cnt)
+        a, b = Q[s][seg], Q[e][seg]
+        ab = b - a
+        L2 = (ab * ab).sum(-1)
+        t = np.where(L2 > 1e-24, np.clip(((Q[idx] - a) * ab).sum(-1) / np.where(L2 > 1e-24, L2, 1.0), 0.0, 1.0), 0.0)
+        d = np.sqrt(((Q[idx] - (a + t[:, None] * ab)) ** 2).sum(-1))
+        dmax = np.maximum.reduceat(d, off)
+        bad = dmax > eps
+        if not bad.any():
+            break
+        # 每段里离得最远的点：先按段内最大值找位置（同值取第一个）
+        is_max = d == np.repeat(dmax, cnt)
+        pos = np.full(len(s), -1)
+        cand = np.nonzero(is_max)[0]
+        rev = cand[::-1]
+        pos[seg[rev]] = idx[rev]
+        m = pos[bad]
+        keep[m] = True
+        s, e = np.r_[s[bad], m], np.r_[m, e[bad]]
+    return keep
 
 
 def check(mesh: Mesh, c: Cutter, path, tol: float, *, step: float = 0.2, floor: float = -np.inf) -> list[str]:
@@ -1513,6 +1556,19 @@ def _scallop_correct(mesh: Mesh, c: Cutter, loops, sa, sb, target: float, band: 
     return out
 
 
+SCALLOP_THIN = 0.002   # 等残高：上一圈抽稀的容差（mm）——算下一圈的距离误差不超过它，行距 0.3 mm 时不到 1 %（ADR-0247）
+
+
+def _thin_loops(loops, eps):
+    if not loops:
+        return loops
+    Q = np.vstack(loops)
+    lid = np.concatenate([np.full(len(L), i) for i, L in enumerate(loops)])
+    k = thin_keep(Q, lid, eps)
+    Qk, lk = Q[k], lid[k]
+    return np.split(Qk, np.nonzero(lk[1:] != lk[:-1])[0] + 1)
+
+
 def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
             region=None, floor: float | None = None, max_passes: int = 2000) -> dict:
     """等残高（ADR-0168 第 2 节 4）：从区域边界往里一圈圈偏置，相邻两圈沿刀位面的距离 = 行距（残留高度处处相等）。
@@ -1554,8 +1610,9 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
     for _ in range(max_passes):
         if not cur:
             break
-        sa = np.vstack([C[:-1] for C in cur])
-        sb = np.vstack([C[1:] for C in cur])
+        cs = _thin_loops(cur, SCALLOP_THIN)              # 上一圈抽稀后再算距离（ADR-0247）：距离误差 ≤ SCALLOP_THIN
+        sa = np.vstack([C[:-1] for C in cs])
+        sb = np.vstack([C[1:] for C in cs])
         lo_xy = np.minimum(sa[:, :2], sb[:, :2]).min(0) - band
         hi_xy = np.maximum(sa[:, :2], sb[:, :2]).max(0) + band
         j0, j1 = max(0, math.floor((lo_xy[0] - g.x0) / h)), min(g.nx, math.ceil((hi_xy[0] - g.x0) / h) + 1)
@@ -1576,7 +1633,7 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
         loops = [L for L in contours(Df, g, nxt_level) if len(L) >= 4]
         if not loops:
             break
-        cur = _scallop_correct(mesh, c, loops, sa, sb, step, band, fl, h)   # 已带刀位高度
+        cur = _scallop_correct(mesh, c, loops, sa, sb, step, band, fl, max(h, min(so, c.R / 2)))   # 已带刀位高度；校正点间距取行距（ADR-0247）
         levels.append(nxt_level)
         rings.append([L[:, :2] for L in cur])
         base = nxt_level

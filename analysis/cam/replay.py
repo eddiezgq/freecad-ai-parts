@@ -192,6 +192,39 @@ class Replay:
             for p0, p1, w in f["pieces"]:
                 dx.cut(tl, p0, p1, w=w)
 
+    def final_stock(self):
+        """铣：全部走完以后的毛坯（ADR-0247）。没建过回放时不逐段减料，按刀、刀轴分批一次减去全部扫掠
+        （Dexel.cut_union，最后的毛坯与逐段减相同）；已经建过就直接用。车、车铣照旧"""
+        if self._built or self.lathe:
+            return self.stock_after(len(self.frames))
+        if getattr(self, "_fast_final", None) is not None:
+            return self._fast_final
+        st = self._stock_in
+        x0, y0, x1, y1 = (float(v) for v in st["box"])
+        top = float(st.get("top", 0.0))
+        depth = max([top - min(f["b"][2] for f in self.frames)] + [1.0])
+        height = float(st.get("height") or depth + 5.0)
+        h = self._h or math.ceil(max(0.2, max(x1 - x0, y1 - y0) / 250.0) * 100 - 1e-9) / 100   # 与 _build 同一个网格
+        pad = max([v.get("d", 10.0) for v in self.tools.values()] + [10.0])
+        dx = DX.Dexel.box([x0, y0, top - height], [x1, y1, top], h, pad=pad)
+        if all(f["home"] or (f.get("axis_b") is None and np.allclose(f["axis"], (0.0, 0.0, 1.0))) for f in self.frames):
+            dx.vol_k = 2                                # 同 _build：三轴竖直刀具只用 Z 组算体积
+        specs = {k: {**v, "L": v.get("L") or 3 * v.get("d", 10.0)} for k, v in self.tools.items() if v.get("kind") != "probe"}
+        built = {k: DX.Tool.from_spec(v) for k, v in specs.items()}
+        groups: dict = {}
+        for f in self.frames:
+            tl = built.get(f["tool"])
+            if tl is None or f["home"]:
+                continue
+            if f.get("axis_b") is not None:
+                dx.cut(tl, f["a"], f["b"], w=f["axis"], w_end=f["axis_b"])
+                continue
+            groups.setdefault((f["tool"], tuple(f["axis"])), []).append(f)
+        for (t, w), fs in groups.items():
+            dx.cut_union(built[t], [f["a"] for f in fs], [f["b"] for f in fs], w=w)
+        self._fast_final = dx
+        return dx
+
     def stock_after(self, n: int):
         """前 n 段走完以后的在制毛坯：铣 → Dexel；车 → (z, r, ri)；车铣过了第一段铣削 → Dexel"""
         self._build()
