@@ -1,0 +1,233 @@
+"""接触诊断（细则-F4 决定 1、2、4、5；对标 ANSYS Contact Tool）。纯计算：不联网、不调用 LLM、不调用求解器。
+
+- 求解器版本表：已知在接触上有问题的 CalculiX 版本，算前就说；
+- 算前初始间隙：每个接触对从面节点到主面的带符号距离（正 = 间隙，负 = 穿透）；
+- 算后状态：开 / 粘着 / 滑动 各占从面面积的多少；最大穿透、最大滑移、开着的地方最大间隙；
+- 作用—反作用：两侧零件各自的受力平衡算出的接触力，大小相等、方向相反；
+- 稳定弹簧：零件只靠接触挂着时加的很软的接地弹簧，算完报它分走的力。
+
+CalculiX 的接触结果块 CONTACT（`*CONTACT FILE` 里的 CSTR）每个从面节点 6 个数：COPEN（接触开度，压紧时为负 = 穿透）、
+CSLIP1、CSLIP2（累计滑移）、CPRESS、CSHEAR1、CSHEAR2。开着的从面节点 6 个数都是 0，所以间隙要自己按几何算。
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from analysis.fea import trust
+
+# 已知在接触上有问题的 CalculiX 版本（确定性数据；查实过程见 docs/wenquest-fea/调查-CalculiX-2.22-接触.md）
+KNOWN_BAD_CCX = {
+    "2.22": "CalculiX 2.22 的面—面罚函数接触作用力与反作用力不相等（同一输入 2.21 平衡、2.22 差 1049 N；2.24 已修好）",
+}
+STICK_RATIO = 0.98          # 切向应力 < 0.98 μp 判粘着，否则滑动（回映后滑动节点的 τ/μp 为 1，留 2 % 余量）
+PEN_RATIO_MAX = 0.10        # 最大穿透 / 局部单元尺寸 超过它判接触太软（ANSYS 缺省穿透容差：单元厚度的 10 %）
+PENALTY_RAISE = 10.0        # 穿透超标时罚刚度加大的倍数（只加一次）
+AR_TOL = 0.01               # 作用—反作用：两侧接触力合力之差 / 较大者
+STAB_SHARE_MAX = 0.01       # 稳定弹簧分走的力 / 总载荷 超过它判“未知”
+STAB_K_REL = 1e-6           # 稳定弹簧总刚度 = STAB_K_REL × E × 零件对角线长（N/mm），分到 STAB_NODES 个节点、三个方向
+STAB_NODES = 200
+INIT_TOUCH_REL = 0.01       # 初始距离 ≤ 局部单元尺寸的 1 % 算“贴着”
+
+
+def ccx_warning(version: str | None, has_contact: bool) -> str | None:
+    """求解器版本在已知问题表里、模型又有接触时返回提示（算前就说）"""
+    if has_contact and version and version in KNOWN_BAD_CCX:
+        return KNOWN_BAD_CCX[version]
+    return None
+
+
+def ccx_item(version: str | None, has_contact: bool) -> dict | None:
+    msg = ccx_warning(version, has_contact)
+    if not msg:
+        return None
+    return trust.item("求解器版本", trust.FAIL, f"{msg}：接触结果不能用",
+                      "接触分析请用 CalculiX 2.21（问渠 CAD 下一版自带）或 2.24", ccx_version=version)
+
+
+def _tri_normal(p0, p1, p2):
+    n = np.cross(p1 - p0, p2 - p0)
+    a = float(np.linalg.norm(n))
+    return (n / a, a / 2) if a > 0 else (np.zeros(3), 0.0)
+
+
+def _closest_on_tri(p, a, b, c):
+    """点 p 到三角形 abc 的最近点（Ericson《Real-Time Collision Detection》5.1.5）"""
+    ab, ac, ap = b - a, c - a, p - a
+    d1, d2 = ab @ ap, ac @ ap
+    if d1 <= 0 and d2 <= 0:
+        return a
+    bp = p - b
+    d3, d4 = ab @ bp, ac @ bp
+    if d3 >= 0 and d4 <= d3:
+        return b
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0:
+        return a + d1 / (d1 - d3) * ab
+    cp = p - c
+    d5, d6 = ab @ cp, ac @ cp
+    if d6 >= 0 and d5 <= d6:
+        return c
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0:
+        return a + d2 / (d2 - d6) * ac
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0:
+        return b + (d4 - d3) / ((d4 - d3) + (d5 - d6)) * (c - b)
+    den = 1.0 / (va + vb + vc)
+    return a + ab * (vb * den) + ac * (vc * den)
+
+
+def signed_gaps(points: np.ndarray, master_tris: np.ndarray, X: dict, k: int = 8) -> np.ndarray:
+    """每个点到主面（三角形角点 master_tris[:, :3]，坐标 X[节点]）的带符号距离：沿主面外法线为正（间隙），负为穿透。
+    主面三角形按外法线定向（与 solve.patch_normal 同一约定）"""
+    from scipy.spatial import cKDTree
+    tri = np.asarray(master_tris)[:, :3]
+    A = np.array([[X[int(n)] for n in t] for t in tri], float)          # (m, 3, 3)
+    cen = A.mean(axis=1)
+    tree = cKDTree(cen)
+    kk = min(k, len(tri))
+    out = np.empty(len(points))
+    for i, p in enumerate(np.asarray(points, float)):
+        _d, js = tree.query(p, kk)
+        best, sgn = math.inf, 1.0
+        for j in np.atleast_1d(js):
+            a, b, c = A[j]
+            q = _closest_on_tri(p, a, b, c)
+            d = float(np.linalg.norm(p - q))
+            if d < best:
+                n, _ = _tri_normal(a, b, c)
+                best, sgn = d, (1.0 if float((p - q) @ n) >= 0 else -1.0)
+        out[i] = sgn * best
+    return out
+
+
+def initial_gap(slave_tris: np.ndarray, master_tris: np.ndarray, X: dict, local_h: float) -> dict:
+    """算前初始间隙（ANSYS Initial Information）：从面角点到主面的带符号距离"""
+    nodes = np.unique(np.asarray(slave_tris)[:, :3].ravel())
+    g = signed_gaps(np.array([X[int(n)] for n in nodes], float), master_tris, X)
+    tol = INIT_TOUCH_REL * local_h
+    return {"min_gap_mm": round(float(g.min()), 6), "max_gap_mm": round(float(g.max()), 6),
+            "max_penetration_mm": round(float(max(0.0, -g.min())), 6),
+            "touching_fraction": round(float(np.mean(np.abs(g) <= tol)), 4),
+            "closed_fraction": round(float(np.mean(g <= tol)), 4)}
+
+
+def initial_notes(pair_id: str, ini: dict, local_h: float, interference_expected: bool) -> list[str]:
+    """初始间隙的提示：几何压进去比局部单元还深、又不是有意的过盈；整对都开着"""
+    out = []
+    if ini["max_penetration_mm"] > local_h and not interference_expected:
+        out.append(f"接触对 {pair_id}：算前两面已互相压进 {ini['max_penetration_mm']:.3g} mm（比局部单元 {local_h:.3g} mm 还深）——"
+                   "是过盈配合吗？不是的话几何有问题（零件位置重叠）")
+    if ini["closed_fraction"] == 0:
+        out.append(f"接触对 {pair_id}：算前两面没有一处贴着（最小间隙 {ini['min_gap_mm']:.3g} mm），要靠变形才会接触")
+    return out
+
+
+def pair_status(slave_tris: np.ndarray, X: dict, cont: dict, mu: float, areas: dict) -> dict:
+    """算后状态：按从面节点的分摊面积统计 开 / 粘着 / 滑动；最大穿透、最大滑移"""
+    nodes = [int(n) for n in np.unique(np.asarray(slave_tris).ravel())]
+    tot = sum(areas.get(n, 0.0) for n in nodes) or 1.0
+    a_open = a_stick = a_slide = 0.0
+    pen, slip = 0.0, 0.0
+    for n in nodes:
+        a = areas.get(n, 0.0)
+        v = cont.get(n)
+        p = float(v[3]) if v and len(v) > 3 else 0.0
+        if p <= 1e-9:
+            a_open += a
+            continue
+        pen = max(pen, -float(v[0]))
+        slip = max(slip, math.hypot(float(v[1]), float(v[2])))
+        tau = math.hypot(float(v[4]), float(v[5])) if len(v) > 5 else 0.0
+        if mu > 0 and tau >= STICK_RATIO * mu * p:
+            a_slide += a
+        else:
+            a_stick += a
+    out = {"open_fraction": round(a_open / tot, 4), "max_penetration_mm": round(pen, 7), "max_slip_mm": round(slip, 6)}
+    if mu > 0:
+        out.update(stick_fraction=round(a_stick / tot, 4), slide_fraction=round(a_slide / tot, 4))
+    else:
+        out["closed_fraction"] = round((a_stick + a_slide) / tot, 4)
+    return out
+
+
+def open_gap(slave_tris: np.ndarray, master_tris: np.ndarray, X: dict, disp: dict, cont: dict) -> float:
+    """开着的从面角点在变形后的位置上到主面的最大间隙（CalculiX 对开着的节点不给开度）"""
+    nodes = [int(n) for n in np.unique(np.asarray(slave_tris)[:, :3].ravel())
+             if not (cont.get(int(n)) and len(cont[int(n)]) > 3 and cont[int(n)][3] > 1e-9)]
+    if not nodes:
+        return 0.0
+    Xd = {}
+    for t in np.asarray(master_tris)[:, :3]:
+        for n in t:
+            Xd[int(n)] = np.asarray(X[int(n)], float) + np.asarray(disp.get(int(n), [0, 0, 0])[:3], float)
+    pts = np.array([np.asarray(X[n], float) + np.asarray(disp.get(n, [0, 0, 0])[:3], float) for n in nodes])
+    return round(float(max(0.0, signed_gaps(pts, master_tris, Xd).max())), 6)
+
+
+def free_body_force(nodes, ext: dict, rf: dict, springs: dict) -> np.ndarray:
+    """一个零件上外载、支承反力、弹簧力的合力；它的相反数就是这个零件从接触上受的合力（零件只有这一对连接时）"""
+    s = np.zeros(3)
+    for n in nodes:
+        for d in (ext, rf, springs):
+            v = d.get(int(n))
+            if v is not None:
+                s += np.asarray(v, float)[:3]
+    return -s
+
+
+def action_reaction(f_a: np.ndarray, f_b: np.ndarray) -> dict:
+    """两侧零件受的接触合力应等大反向：差 = |F_a + F_b| / max(|F_a|, |F_b|)"""
+    big = max(float(np.linalg.norm(f_a)), float(np.linalg.norm(f_b)))
+    rel = float(np.linalg.norm(f_a + f_b)) / big if big > 0 else 0.0
+    return {"force_a_n": [round(float(x), 4) for x in f_a], "force_b_n": [round(float(x), 4) for x in f_b],
+            "mismatch": round(rel, 6)}
+
+
+def action_reaction_item(pairs: list[dict]) -> dict | None:
+    """pairs：[{id, action_reaction}]（只有两侧零件都只有这一对连接时才核得了）"""
+    done = [p for p in pairs if p.get("action_reaction")]
+    if not done:
+        return None
+    worst = max(done, key=lambda p: p["action_reaction"]["mismatch"])
+    m = worst["action_reaction"]["mismatch"]
+    fa, fb = worst["action_reaction"]["force_a_n"], worst["action_reaction"]["force_b_n"]
+    if m > AR_TOL:
+        return trust.item("接触力作用—反作用", trust.FAIL,
+                          f"接触对 {worst['id']} 两侧受的接触力不相等（一侧 {np.linalg.norm(fa):.4g} N、另一侧 {np.linalg.norm(fb):.4g} N，"
+                          f"差 {m:.1%}）：求解器的接触力不对，结果不能用",
+                          "换 CalculiX 2.21 或 2.24 重算；仍不平衡请把算例发给我们", pair=worst["id"], mismatch=m)
+    return trust.item("接触力作用—反作用", trust.PASS,
+                      f"{len(done)} 个接触对两侧的接触力等大反向（最大差 {m:.2%}）", mismatch=m)
+
+
+def penetration_item(pairs: list[dict], raised: bool) -> dict | None:
+    done = [p for p in pairs if p.get("local_h_mm")]
+    if not done:
+        return None
+    worst = max(done, key=lambda p: p.get("max_penetration_mm", 0.0) / p["local_h_mm"])
+    r = worst.get("max_penetration_mm", 0.0) / worst["local_h_mm"]
+    tail = "（罚刚度已自动加大 10 倍重算过）" if raised else ""
+    if r > PEN_RATIO_MAX:
+        return trust.item("接触穿透", trust.UNKNOWN,
+                          f"接触对 {worst['id']} 最大穿透 {worst['max_penetration_mm']:.3g} mm，是接触处单元 {worst['local_h_mm']:.3g} mm 的 "
+                          f"{r:.0%}（要 ≤ {PEN_RATIO_MAX:.0%}）{tail}：接触太软，位移和接触区偏大",
+                          "加密接触处网格，或检查接触压力是否大得不合理（载荷单位）", pair=worst["id"], ratio=r)
+    return trust.item("接触穿透", trust.PASS,
+                      f"最大穿透是接触处单元尺寸的 {r:.2%}（≤ {PEN_RATIO_MAX:.0%}）{tail}", ratio=r)
+
+
+def stab_item(share: float | None, bodies: list[str]) -> dict | None:
+    if share is None:
+        return None
+    names = "、".join(bodies)
+    if share > STAB_SHARE_MAX:
+        return trust.item("稳定弹簧", trust.UNKNOWN,
+                          f"{names} 没有别的约束、只靠接触挂着，加了很软的稳定弹簧才算得下去；弹簧分走了总载荷的 {share:.2%}"
+                          f"（要 ≤ {STAB_SHARE_MAX:.0%}）：接触没有把它托住，结果不可信",
+                          f"给 {names} 加支承或连接（比如一侧固定、加轴承），或检查接触面是否选对、两面是否贴着", share=share)
+    return trust.item("稳定弹簧", trust.PASS,
+                      f"{names} 只靠接触挂着，加了稳定弹簧；弹簧只分走总载荷的 {share:.2%}，对结果没有影响", share=share)
