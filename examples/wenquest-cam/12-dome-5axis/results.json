@@ -1,0 +1,13 @@
+{
+ "total_time_s": 266.29,
+ "programs": [
+  "五轴半球顶（示例）_O6001_fanuc_45ad2d3b.nc",
+  "五轴半球顶（示例）_O6001_siemens_03e32cff.nc"
+ ],
+ "machine": {
+  "id": "EX-5AX-AC",
+  "name": "示例摇篮式五轴加工中心 AC（虚构）",
+  "example": true
+ },
+ "errors": []
+}

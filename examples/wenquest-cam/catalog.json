@@ -1,0 +1,89 @@
+{
+ "format": "wenquest-cam-examples/1",
+ "examples": [
+  {
+   "id": "01",
+   "dir": "01-shaft-turning",
+   "file": "shaft.step",
+   "zh": "带螺纹的阶梯轴：车削两次装夹",
+   "en": "Threaded stepped shaft: two-setup turning"
+  },
+  {
+   "id": "02",
+   "dir": "02-block-milling",
+   "file": "block.step",
+   "zh": "带型腔和孔的块：2.5 轴铣、平口钳",
+   "en": "Block with a pocket and a hole: 2.5-axis milling, vise"
+  },
+  {
+   "id": "03",
+   "dir": "03-cone-5axis",
+   "file": "cone.step",
+   "zh": "五轴联动侧刃铣圆锥台",
+   "en": "5-axis swarf milling of a cone"
+  },
+  {
+   "id": "04",
+   "dir": "04-four-faces-32",
+   "file": "",
+   "zh": "3+2 定位铣四个斜面",
+   "en": "3+2 milling of four inclined faces"
+  },
+  {
+   "id": "05",
+   "dir": "05-flange-holes",
+   "file": "flange.FCStd",
+   "zh": "法兰盘：钻孔、攻丝、锪孔口、螺旋铣孔",
+   "en": "Flange: drilling, tapping, countersinking, helical hole milling"
+  },
+  {
+   "id": "06",
+   "dir": "06-mold-cavity",
+   "file": "mold-cavity.FCStd",
+   "zh": "模具型腔：三维开粗、等残高精加工、清根",
+   "en": "Mould cavity: 3D roughing, scallop finishing, pencil cleanup"
+  },
+  {
+   "id": "07",
+   "dir": "07-nameplate",
+   "file": "nameplate.FCStd",
+   "zh": "铭牌：沿线刻字、V 刻",
+   "en": "Nameplate: trace engraving and V-carving"
+  },
+  {
+   "id": "08",
+   "dir": "08-probe-setup",
+   "file": "probe-block.FCStd",
+   "zh": "测头找正：测基准孔改 G54，再铣型腔",
+   "en": "Probing: probe the datum bore to set G54, then mill a pocket"
+  },
+  {
+   "id": "09",
+   "dir": "09-multi-station",
+   "file": "small-block.FCStd",
+   "zh": "多工位：一排 4 个工位",
+   "en": "Multiple stations: four vises in a row"
+  },
+  {
+   "id": "10",
+   "dir": "10-millturn-shaft",
+   "file": "millturn-shaft.FCStd",
+   "zh": "车铣轴：两头车外圆 + 动力刀铣键槽",
+   "en": "Mill-turn shaft: turning plus a live-tool keyway"
+  },
+  {
+   "id": "11",
+   "dir": "11-thread-mill",
+   "file": "thread-block.FCStd",
+   "zh": "铣螺纹：螺旋铣底孔、铣 M20 螺纹",
+   "en": "Thread milling: helical-mill the bores, mill an M20 thread"
+  },
+  {
+   "id": "12",
+   "dir": "12-dome-5axis",
+   "file": "dome.FCStd",
+   "zh": "五轴半球顶：曲面精加工、刀轴控制",
+   "en": "5-axis dome: surface finishing with tool axis control"
+  }
+ ]
+}
