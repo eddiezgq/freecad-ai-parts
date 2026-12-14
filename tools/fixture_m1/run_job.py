@@ -283,9 +283,15 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
             # 可信度没过（如只算了一层、没判网格收敛）：照写算出的数，只作量级，不进判定（ADR-0218 S15）
             fs.append([WARN, (f"有限元算出的量级（{m['name']}，{m.get('why_not_trusted') or '可信度没过'}，不进判定）：让刀 {m['cutting_mm']:.3g} mm、"
                               f"夹紧回弹 {m['springback_mm']:.3g} mm，公差 {m['tol_mm']:g} mm")])
+    aux = dict(d["info"].get("aux", []))             # 辅助支承（ADR-0218 S16）单列，用工序数据的名字
+    off_aux = {k: [aux[n] for n in v if n in aux] for k, v in off.items()}
+    off = {k: [n for n in v if n not in aux] for k, v in off.items()}
     if off.get("clamp") or off.get("full"):
         fs.append([WARN, (f"有限元里受拉离开的支承点（只推不拉、去掉后重算）：只夹紧时 {'、'.join(off['clamp']) or '无'}；"
                           f"加切削后 {'、'.join(off['full']) or '无'}——这些点没压住零件，夹紧力的方向、位置要人看")])
+    if off_aux.get("full"):
+        fs.append([WARN, (f"加切削后离开零件的辅助支承：{'、'.join(off_aux['full'])}——切削力把零件从它上面拉开，"
+                          "这一工步它不起作用，位置、撑的方向要人看")])
     if d.get("friction"):
         # 全粘着偏刚、变形偏小：算出的“通过”不可信，降成提醒；“不通过”在偏小的前提下仍成立
         fs = [[WARN if st == PASS else st, m] for st, m in fs]

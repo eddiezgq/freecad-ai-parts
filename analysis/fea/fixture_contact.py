@@ -230,7 +230,14 @@ def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict
         return True
     for n in sorted(removed):                                       # 被去掉的点压进了支承、挂回弹簧会受压超过门槛：加回来
         a = np.asarray(pts[n]["direction"], float)
-        if -float(_patch_u(surf, pts[n]) @ a) * float(pts[n]["normal_stiffness_n_per_mm"]) > tol:
+        k = float(pts[n]["normal_stiffness_n_per_mm"])
+        if pts[n].get("preload_n") and "u_late" in surf:
+            # 带预载的点（锁住的压紧件、液压支撑）：弹簧从锁住时量起，挂回来的力 = 预载 + k × 锁住后压进的量；
+            # 用总位移会把锁住前（夹紧那一步）的移动也算进去，误加回、再受拉去掉，来回变（ADR-0218 S16）
+            f = float(pts[n]["preload_n"]) - float(_patch_u(dict(surf, u=surf["u_late"]), pts[n]) @ a) * k
+        else:
+            f = -float(_patch_u(surf, pts[n]) @ a) * k
+        if f > tol:
             removed.discard(n)
             if info is not None:
                 info["contact"] = True
@@ -315,12 +322,14 @@ def _zero() -> dict:
 
 def _two_steps(base, ccx, mats, pts, pre, removed, slip, clamp_loads):
     active_pre = pre - removed
-    if active_pre:
+    if pre:                                                      # 有预载点就总分两步（全被去掉也分）：加回判据要第二步的位移
         s1 = _variant(base, pts, removed=removed, slip=slip, as_force=active_pre,
                       loads_filter=lambda x: x.get("name") in clamp_loads, add_friction=False)
         s2 = _variant(base, pts, removed=removed, slip=slip, as_force=set(),
                       loads_filter=lambda x: x.get("name") not in clamp_loads, add_friction=True)
-        runs = [_run(s1, ccx, mats)] + ([_run(s2, ccx, mats)] if s2["loads"] else [])
+        r1 = _run(s1, ccx, mats) if s1["loads"] or not s2["loads"] else None
+        r2 = _run(s2, ccx, mats) if s2["loads"] else None
+        runs = [r for r in (r1, r2) if r is not None]
     else:
         s = _variant(base, pts, removed=removed, slip=slip, as_force=set(),
                      loads_filter=lambda x: True, add_friction=True)
@@ -348,6 +357,8 @@ def _two_steps(base, ccx, mats, pts, pre, removed, slip, clamp_loads):
             if s_["positions"].shape != surf["positions"].shape or not np.allclose(s_["positions"], surf["positions"]):
                 raise MeshMismatch("两步的网格不一致，位移不能相加")
             surf["u"] = surf["u"] + s_["u"]
+    if pre and surf is not None:                                 # 锁住以后的位移（只第二步）：带预载的点的弹簧从锁住时量起
+        surf["u_late"] = np.asarray(r2[1]["u"], float) if r2 is not None else np.zeros_like(np.asarray(surf["u"], float))
     for t in totals.values():
         t["normal_n"] = round(float(t["normal_n"]), 6)
         t["tangential_n"] = [round(float(x), 6) for x in t["tangential_n"]]

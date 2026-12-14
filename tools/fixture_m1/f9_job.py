@@ -258,20 +258,24 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
     aux_k = dd.get("aux_stiffness_n_per_mm", {}).get("value")
     aux_f = dd.get("aux_preload_n", {}).get("value")
     if fp["aux"] and aux_k is not None and aux_f is not None:
-        faces = dd.get("aux_faces", {}).get("value", {})
+        faces = {str(k): int(f) for k, f in dd.get("aux_faces", {}).get("value", {}).items()}
         for n, q, d in fp["aux"]:
-            no = re.match(r"辅助支承 (\d+)", n).group(1)          # 工序数据里的序号（不在零件上的点 F3 已跳过，序号照原样）
+            mt = re.match(r"辅助支承 (\d+)", n)                   # 工序数据里的序号（不在零件上的点 F3 已跳过，序号照原样）
+            if mt is None:
+                raise ValueError(f"辅助支承名“{n}”里没有序号，对不上作业 aux_faces")
+            no = mt.group(1)
             p, dn = point(q), direction(d)
-            try:
-                idx, at = face_of(geom, p, tuple(-x for x in dn))
-            except ValueError:
+            if no in faces:
+                # 作业给了面号（撑在曲面上，零件几何里曲面只有面心；在 STEP 上量的，见出处）：先用它，不让“附近的面”误认
+                idx, at = faces[no], tuple(p)
+            else:
                 try:
-                    idx, at = near_face(geom, p)
+                    idx, at = face_of(geom, p, tuple(-x for x in dn))
                 except ValueError:
-                    # 撑在曲面（拉伸面、B 样条面）上：零件几何里曲面只有面心，用作业给的面号（在 STEP 上量的，见出处）
-                    if no not in faces:
+                    try:
+                        idx, at = near_face(geom, p)
+                    except ValueError:
                         raise ValueError(f"{n} 的点不在零件的平面、圆柱面上，作业变形数据 aux_faces 也没给面号，算不了变形") from None
-                    idx, at = int(faces[no]), tuple(p)
             nm = f"aux{no}"
             sup.append({"type": "point_spring", "body": "b", "faces": [idx + 1], "name": nm, "point_mm": list(at),
                         "direction": list(dn), "radius_mm": dc / 2, "normal_stiffness_n_per_mm": float(aux_k),
