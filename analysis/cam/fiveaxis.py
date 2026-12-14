@@ -559,7 +559,7 @@ STRATEGIES = ("toward_point", "away_point", "toward_line", "away_line", "fixed",
 
 
 def strategy_axes(centers, mode: str, point=None, line=None, direction=None, keys=None) -> np.ndarray:
-    """刀轴策略（ADR-0188、ADR-0242，书 22 章⑥）：不按前倾、侧倾，按点、线、方向或关键刀位定刀轴。centers：各刀位上刀轴必须经过的点（球头刀是球心）。
+    """刀轴策略（ADR-0188、ADR-0244，书 22 章⑥）：不按前倾、侧倾，按点、线、方向或关键刀位定刀轴。centers：各刀位上刀轴必须经过的点（球头刀是球心）。
     mode："toward_point"（刀轴指向 point：刀柄朝着它，如型腔里朝开口上方一点）、"away_point"（背离 point：如凸台朝外）、
     "toward_line" / "away_line"（指向 / 背离直线 line = (点, 方向) 上最近的点）、"fixed"（固定方向 direction）、
     "interp"（插值：keys = [(点, 刀轴), …] 至少 2 个，按到各关键点距离的平方反比加权平均再单位化，与关键点重合取它的刀轴）"""
@@ -616,7 +616,7 @@ def _turn_to(a, b, deg: float) -> np.ndarray:
 
 def limit_axes(axes, normals=None, tilt_min: float = 0.0, tilt_max: float = 0.0, normal_max: float = 0.0,
                up=(0.0, 0.0, 1.0)) -> tuple[np.ndarray, dict]:
-    """刀轴倾角范围限定（ADR-0242，对标 PowerMill Tool Axis Limits）：先把与法向夹角超过 normal_max 的刀轴沿大圆转回法向一侧，
+    """刀轴倾角范围限定（ADR-0244，对标 PowerMill Tool Axis Limits）：先把与法向夹角超过 normal_max 的刀轴沿大圆转回法向一侧，
     再把与 up（工件 +Z）的夹角限在 [tilt_min, tilt_max]（超上限往 up 转回、低于下限往外倒；刀轴正好竖直时往法向水平分量方向倒，
     法向也竖直时往 +X）。0 = 不限。两个限制冲突时以 Z 向范围为准（机床走得到），记冲突数。
     返回 (刀轴, {"normal": 按法向改了几个, "max": 按上限, "min": 按下限, "conflict": 冲突几个})"""
