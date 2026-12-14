@@ -21,7 +21,7 @@ def _without_modulus(monkeypatch, mid: str) -> None:
     real = materials._table
 
     def patched():
-        t = real()
+        t = dict(real())  # 复制一层，不改 @cache 缓存里的原表
         t[mid] = {k: v for k, v in t[mid].items() if k != "elastic_modulus_mpa"}
         return t
     monkeypatch.setattr(materials, "_table", patched)
