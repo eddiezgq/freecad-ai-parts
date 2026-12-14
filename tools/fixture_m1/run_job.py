@@ -76,6 +76,7 @@ NAMES = {"step": "取哪个工步的切削力", "kienzle": "单位切削力表�
          "thread_friction": "螺纹摩擦系数", "feature": "算变形的加工面", "tol_mm": "平面度公差 mm",
          "elastic_modulus_mpa": "弹性模量 MPa", "poisson_ratio": "泊松比", "density_kg_m3": "密度 kg/m³",
          "contact_diameter_mm": "接触直径 mm", "friction": "接触摩擦系数", "mesh_sizes_mm": "有限元网格 mm",
+         "aux_stiffness_n_per_mm": "辅助支承锁紧后刚度 N/mm", "aux_preload_n": "辅助支承弹簧推力 N", "aux_faces": "辅助支承所在曲面的面号",
          "edges": "刃数", "force_n": "轴向力 N", "direction": "力的方向", "pull_force_n": "拉紧件每点夹紧力 N", "side_push_force_n": "侧推缸每个推力 N",
          "spindle": "主轴方向", "margin_mm": "定位板外沿离销心 mm", "gap_mm": "板面比零件底面低 mm", "engage_mm": "销伸进孔 mm"}
 

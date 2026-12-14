@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -226,7 +227,7 @@ def feat(feats: dict, key: str) -> dict:
 def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res: R.Result, step: Path, size: float):
     """一面两销夹具的有限元算例（ADR-0218 S11）：主基准面支承同 S8；定位销每个接触方向在孔壁正对的两点各一个只推不拉的法向弹簧
     （不设切向、不加摩擦）；
-    拉紧缸是螺孔孔口一圈上的分布力（F3 的拉紧力）；辅助支承不进（偏保守）；切削取 deform.cut 那一工步在 F3 里 s* 最小的工况"""
+    拉紧缸是螺孔孔口一圈上的分布力（F3 的拉紧力）；辅助支承作业给了刚度、推力才进（S16：预载 + 只受压弹簧），否则不进（偏保守）；切削取 deform.cut 那一工步在 F3 里 s* 最小的工况"""
     dd = job["conditions"]["deform"]
     v = lambda k: dd[k]["value"]
     E, nu, dc = float(v("elastic_modulus_mpa")), float(v("poisson_ratio")), float(v("contact_diameter_mm"))
@@ -251,6 +252,31 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
                         "point_mm": [c[j] + sgn * r * dn[j] for j in range(3)], "direction": [sgn * x for x in dn],
                         "radius_mm": dc / 2, "normal_stiffness_n_per_mm": kn})
             pin_names.append([nm, n, hole])
+    # 辅助支承（ADR-0218 S16）：拉紧时只有弹簧推着（预载，第一步当力），锁紧后是只受压的法向弹簧（第二步）；
+    # 两项数据都给了才进，缺一项照旧不进（S11）
+    aux_names = []
+    aux_k = dd.get("aux_stiffness_n_per_mm", {}).get("value")
+    aux_f = dd.get("aux_preload_n", {}).get("value")
+    if fp["aux"] and aux_k is not None and aux_f is not None:
+        faces = dd.get("aux_faces", {}).get("value", {})
+        for n, q, d in fp["aux"]:
+            no = re.match(r"辅助支承 (\d+)", n).group(1)          # 工序数据里的序号（不在零件上的点 F3 已跳过，序号照原样）
+            p, dn = point(q), direction(d)
+            try:
+                idx, at = face_of(geom, p, tuple(-x for x in dn))
+            except ValueError:
+                try:
+                    idx, at = near_face(geom, p)
+                except ValueError:
+                    # 撑在曲面（拉伸面、B 样条面）上：零件几何里曲面只有面心，用作业给的面号（在 STEP 上量的，见出处）
+                    if no not in faces:
+                        raise ValueError(f"{n} 的点不在零件的平面、圆柱面上，作业变形数据 aux_faces 也没给面号，算不了变形") from None
+                    idx, at = int(faces[no]), tuple(p)
+            nm = f"aux{no}"
+            sup.append({"type": "point_spring", "body": "b", "faces": [idx + 1], "name": nm, "point_mm": list(at),
+                        "direction": list(dn), "radius_mm": dc / 2, "normal_stiffness_n_per_mm": float(aux_k),
+                        "preload_n": float(aux_f)})
+            aux_names.append([nm, n])
     f3 = res.checks.get("F3")
     if f3 is None or getattr(f3, "worst_case", None) is None:
         raise ValueError("F3 没算（缺工况数据或夹紧力），算不了变形")
@@ -328,8 +354,13 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
                  "normal": list(geom.faces[target]["normal"]), "tol_mm": float(v("tol_mm"))}]
     info = {"worst_case": case.name, "clamp_forces": forces, "contact_stiffness_n_per_mm": [kn, kt], "supports": names,
             "pins": pin_names, "clamps": sorted(clamps),
-            "aux_not_in_fea": [a[0] for a in fp["aux"]],
-            "note": "辅助支承没进有限元（拉紧后才伸出锁住，只夹紧那一步不该有它；不进偏保守，回弹、让刀算大）（ADR-0218 S11）" if fp["aux"] else ""}
+            **({"aux": aux_names, "aux_stiffness_n_per_mm": float(aux_k), "aux_preload_n": float(aux_f),
+                "note": (f"辅助支承 {len(aux_names)} 个进了有限元（ADR-0218 S16）：只夹紧时只有弹簧推力 {float(aux_f):g} N，"
+                         f"锁紧后加切削时是只受压的弹簧、刚度 {float(aux_k):g} N/mm；推力、刚度都是示意值（没选型号）")}
+               if aux_names else
+               {"aux_not_in_fea": [a[0] for a in fp["aux"]],
+                "note": ("辅助支承没进有限元（作业变形数据没给 aux_stiffness_n_per_mm、aux_preload_n；"
+                         "不进偏保守，回弹、让刀算大）（ADR-0218 S11、S16）") if fp["aux"] else ""})}
     return st, machined, {fea_name(n): float(v("friction")) for n in names}, clamps, info
 
 

@@ -112,6 +112,63 @@ def test_aux_supports_stay_out_and_are_written_down(part, lib):  # noqa: F811
     assert not any("辅助" in s["name"] for s in st["supports"])
 
 
+def _aux_deform(**extra):
+    d = deform()
+    tag = lambda v: {"value": v, "tier": "测试", "source": "测试"}
+    d["conditions"]["deform"].update({k: tag(v) for k, v in extra.items()})
+    return d
+
+
+def test_aux_supports_enter_as_preloaded_compression_springs(part, lib):  # noqa: F811
+    """ADR-0218 S16：给了刚度和推力，每个辅助支承一个点弹簧——带预载（拉紧时只有弹簧推力）、法向刚度、没有切向、只推不拉"""
+    from tests.test_fixture_pins_0218 import setup
+    g, feats = part
+    res = go(part, lib, s=setup(aux=[(150.0, 80.0, 60.0)]))
+    st, _machined, mu, _clamps, info = F.study(_aux_deform(aux_stiffness_n_per_mm=60000, aux_preload_n=10), g, feats,
+                                               R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    aux = [s for s in st["supports"] if s["name"].startswith("aux")]
+    assert [s["name"] for s in aux] == ["aux1"]
+    a = aux[0]
+    assert a["preload_n"] == 10.0 and a["normal_stiffness_n_per_mm"] == 60000.0
+    assert "tangential_stiffness_n_per_mm" not in a and a.get("compression_only", True)
+    assert math.dist(a["point_mm"], F.frames(g, res)[0](res.fea_pins["aux"][0][1])) < 1e-6
+    assert "aux1" not in mu                                       # 浮动支承只撑法向，不核摩擦
+    assert info["aux"] == [["aux1", res.fea_pins["aux"][0][0]]] and "aux_not_in_fea" not in info
+    assert "示意值" in info["note"]
+
+
+def test_aux_supports_need_both_numbers(part, lib):  # noqa: F811
+    from tests.test_fixture_pins_0218 import setup
+    g, feats = part
+    res = go(part, lib, s=setup(aux=[(150.0, 80.0, 60.0)]))
+    st, *_rest, info = F.study(_aux_deform(aux_stiffness_n_per_mm=60000), g, feats, R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    assert not any(s["name"].startswith("aux") for s in st["supports"])
+    assert info["aux_not_in_fea"] and "aux_preload_n" in info["note"]
+
+
+def test_aux_on_curved_face_uses_the_job_face_number(part, lib, monkeypatch):  # noqa: F811
+    """点不在平面、圆柱面上（零件几何里曲面只有面心）：用作业 aux_faces 给的面号；没给就拒算"""
+    from tests.test_fixture_pins_0218 import setup
+    g, feats = part
+    res = go(part, lib, s=setup(aux=[(150.0, 80.0, 60.0)]))
+
+    at = F.frames(g, res)[0](res.fea_pins["aux"][0][1])
+    face_of = F.face_of
+
+    def nope(*_a, **_k):
+        raise ValueError("测试：不在平面上")
+
+    def face_of_but_aux(geom, p, outward):
+        return nope() if math.dist(p, at) < 1e-9 else face_of(geom, p, outward)
+    monkeypatch.setattr(F, "face_of", face_of_but_aux)
+    monkeypatch.setattr(F, "near_face", nope)
+    with pytest.raises(ValueError, match="aux_faces"):
+        F.study(_aux_deform(aux_stiffness_n_per_mm=6e4, aux_preload_n=10), g, feats, R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    st, *_ = F.study(_aux_deform(aux_stiffness_n_per_mm=6e4, aux_preload_n=10, aux_faces={"1": 7}), g, feats,
+                     R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    assert next(s for s in st["supports"] if s["name"] == "aux1")["faces"] == [8]
+
+
 needs_fea = pytest.mark.skipif(shutil.which("ccx") is None, reason="要 CalculiX")
 
 
