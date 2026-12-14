@@ -348,6 +348,9 @@ def heal_step(job: dict, step: Path, st: dict, machined: list, workdir: Path) ->
            "fills": r.get("fills", []), "added_mm3": r.get("added_mm3"), "volume_before_mm3": r["volume_before_mm3"],
            "volume_after_mm3": r.get("volume_after_mm3"), "defeatured": r.get("defeatured", []), "defeature_radius_mm": rmax,
            "defeature_failed": bool(r.get("defeature_failed"))}
+    for k in ("fill_pass", "outside_mm3", "small_edges_dropped", "bad_vertices", "notches", "notch_removed_mm3"):  # ADR-0218 S13
+        if k in r:
+            rec[k] = r[k]
     if not r["ok"]:
         return {"ok": False, "why": f"有限元前查模型：{r['why']}；{contact_text(c)}", "record": rec}
     fm = r["face_map"]

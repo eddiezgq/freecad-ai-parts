@@ -6849,7 +6849,6 @@
 "STEP 写不出：{}": "Cannot write STEP: {}",
 "STEP 读不出：{}": "Cannot read STEP: {}",
 "STEP 里没有实体：{}": "No solid in STEP: {}",
-"有 {} 处接触不是“圆柱与平面沿直母线相切”，不自动修（要在模型里修）": "{} contact(s) are not a cylinder tangent to a plane along a straight generator; not repaired automatically (fix the model)",
 "查模型要 OpenCascade：pip install -e \".[occ]\"": "Model checking needs OpenCascade: pip install -e \".[occ]\"",
 "算例要用的面修完对不上：{}": "Faces used by the study cannot be matched after the repair: {}",
 "补料后仍有接触": "Contacts remain after filling",
@@ -6857,5 +6856,12 @@
 "单纯形表右端项为负 {}：不是舍入误差": "Negative right-hand side {} in the simplex tableau: not a rounding error",
 "主轴转向只能是 M03、M04：{}": "Spindle rotation must be M03 or M04: {}",
 "走刀方向沿刀轴（投到加工面内为零）": "The feed direction is along the tool axis (its projection onto the machined face is zero)",
-"轴向力符号只能是 +1、−1：{}": "The axial force sign must be +1 or −1: {}"
+"轴向力符号只能是 +1、−1：{}": "The axial force sign must be +1 or −1: {}",
+"坏角（顶点公差超过 {} mm）挖不掉（布尔运算不成），要在模型里修": "The bad corner(s) (vertex tolerance above {} mm) could not be cut out (Boolean failed); fix the model",
+"坏角（顶点公差超过 {} mm）挖掉的方块碰到算例要用的面，不自动修（要在模型里修）": "The block cut out around a bad corner (vertex tolerance above {} mm) touches a face used by the study; not repaired automatically (fix the model)",
+"挖掉坏角后仍有坏角或接触": "Bad corners or contacts remain after cutting out the bad corners",
+"有 {} 处接触不是“圆柱沿母线贴在平面或壁面上”，不自动修（要在模型里修）": "{} contact(s) are not a cylinder lying along its generator on a plane or wall; not repaired automatically (fix the model)",
+"补块（圆柱面 {} 贴面 {}）伸出零件外形、碰到算例要用的面，不自动修": "The fill block (cylinder face {} on face {}) sticks out of the part and touches a face used by the study; not repaired automatically",
+"补块（圆柱面 {} 贴面 {}）往壁里伸 {} mm 穿出了壁，不自动修": "The fill block (cylinder face {} on face {}) reaching {} mm into the wall goes through the wall; not repaired automatically",
+"坏角（顶点公差超过 {} mm）要挖的方块最长边超过 {} mm，不自动修（要在模型里修）": "The block to cut out around bad corner(s) (vertex tolerance above {} mm) has an edge longer than {} mm; not repaired automatically (fix the model)"
 }
