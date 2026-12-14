@@ -445,6 +445,7 @@ def _release(setup, mach, prog, out):
     ctl = setup.get("post")
     if not ctl:
         return
+    _tool_life_one(setup, out)                    # 寿命的未知项也要逐条确认（ADR-0251）
     out["checks"] += _number_checks(prog, ctl)
     errs = [c for c in out["checks"] if c["level"] == "error"]
     if errs:                                      # 安全底线第 1 条：“有一项不通过”不出程序（ADR-0104），工艺检查的错误也算
@@ -3298,6 +3299,7 @@ def run(setup: dict) -> dict:
         if fn is None:
             raise SetupError(f"mode 要是 turn、mill、check、program 或 millturn：{mode!r}")
         progs, extra = fn(setup, mach)
+        _tool_life(setup, progs)
     except (SetupError, P.CamError, M.MachineError, MS.SimSetupError) as exc:
         return result.failed("cam", MODULE["version"], _finite_copy(setup), str(exc))
     except (ValueError, MemoryError) as exc:          # 没预料到的坏输入：也给结构化的“计算失败”，不把异常抛给调用方（ADR-0104）
@@ -3314,6 +3316,32 @@ def run(setup: dict) -> dict:
             "programs": progs, "total_time_s": round(sum(p["time"]["total_s"] for p in progs), 3), "verdict": _verdict(progs),
             "complete": _unknowns(progs) == 0, "unknowns": _unknowns(progs), **extra}
     return result.make("cam", MODULE["version"], setup, data, limitations=LIMITS, messages=msgs, elapsed_s=time.time() - t0)
+
+
+def _tool_life(setup, progs) -> None:
+    """刀具寿命核对（ADR-0251）：设置写了 tool_life 才做；每个程序加 checks 条目与 tool_life 表。
+    出正式程序的在 _release 开头已经做过（寿命的未知项要和别的未知项一样逐条确认、写进程序头），这里补没出正式程序的"""
+    for pr in progs:
+        _tool_life_one(setup, pr)
+
+
+def _tool_life_one(setup, out) -> None:
+    from analysis.cam import toollife as LF
+
+    if "tool_life" in out:
+        return
+    try:
+        opts = LF.options(setup.get("tool_life"))
+    except LF.LifeSetupError as exc:
+        raise SetupError(str(exc)) from exc
+    if opts is None:
+        return
+    lib = _lib_tools(setup)
+    row = power.row(setup["kienzle"]) if setup.get("kienzle") else None
+    iso = (row or {}).get("iso_group") or None
+    checks, rows = LF.check((out.get("time") or {}).get("by_tool") or {}, lib, iso, opts)
+    out.setdefault("checks", []).extend(checks)     # 原地加：调用方手里的 checks 列表还会接着用
+    out["tool_life"] = rows
 
 
 def feed_limit_unknowns(parsed, mach) -> list[dict]:
