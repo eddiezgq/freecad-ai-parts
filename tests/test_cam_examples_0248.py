@@ -65,8 +65,8 @@ def test_fast_examples_rebuild_and_release(n):
 def test_open_example_opens_job():
     import FreeCAD as App
 
+    from freecad_addon.core import cam_examples as cam_brand
     from freecad_addon.fc import cam_objects as CO
-    from freecad_addon.gui import cam_brand
 
     exs = [e for e in cam_brand.examples() if e["path"].endswith(".FCStd")]
     assert len(exs) >= 8

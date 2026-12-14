@@ -70,45 +70,6 @@ class CamCheckCommand:
         dlg.show()
 
 
-def examples_dir():
-    """例子目录（ADR-0248）：安装目录的 examples（安装包按例子目录原样装），或源码里的 examples/wenquest-cam；找不到返回 None"""
-    from pathlib import Path
-
-    here = Path(__file__).resolve()
-    for up in here.parents:
-        for cand in (up / "examples" / "catalog.json", up / "examples" / "wenquest-cam" / "catalog.json"):
-            if cand.is_file():
-                return cand.parent
-    return None
-
-
-def examples() -> list[dict]:
-    import json
-
-    d = examples_dir()
-    if d is None:
-        return []
-    cat = json.loads((d / "catalog.json").read_text(encoding="utf-8"))
-    out = []
-    for e in cat.get("examples") or []:
-        f = d / e["dir"] / e["file"] if e.get("file") else None
-        out.append({**e, "path": str(f) if f is not None and f.is_file() else ""})
-    return out
-
-
-def open_example(path: str):
-    """打开例子：.FCStd 直接打开；.step 导入成新文档"""
-    import FreeCAD as App
-
-    if path.lower().endswith(".fcstd"):
-        return App.openDocument(path)
-    import Import
-
-    doc = App.newDocument()
-    Import.insert(path, doc.Name)
-    return doc
-
-
 class CamExamplesCommand:
     def GetResources(self):
         return {"MenuText": T("打开例子…"), "ToolTip": T("问渠CAM 的例子零件：设好的作业，打开就能计算、回放、照着改")}
@@ -120,8 +81,9 @@ class CamExamplesCommand:
         from PySide import QtWidgets
 
         from assist.i18n import lang
+        from freecad_addon.core import cam_examples
 
-        exs = [e for e in examples() if e["path"]]
+        exs = [e for e in cam_examples.examples() if e["path"]]
         if not exs:
             QtWidgets.QMessageBox.information(fea_brand._mw(), T("问渠CAM"), T("没找到例子目录（安装目录或源码里的 examples）"))
             return
@@ -132,7 +94,7 @@ class CamExamplesCommand:
             return
         e = exs[items.index(item)]
         try:
-            open_example(e["path"])
+            cam_examples.open_example(e["path"])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(fea_brand._mw(), T("问渠CAM"), T(str(exc)))
 
