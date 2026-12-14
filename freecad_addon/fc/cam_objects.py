@@ -1050,7 +1050,6 @@ def _vec_text(v) -> str:
     return "(" + ", ".join(f"{0.0 if abs(float(x)) < 5e-5 else float(x):.4g}" for x in v) + ")"
 
 
-@_undo_step("重算刀路")
 def regenerate_probe(op) -> None:
     """测头测量（ADR-0245）：点选的面 → 测量项（ProbeData）；刀路只画测针走过的路（显示用，程序按测量项写测量循环）"""
     from analysis.cam import probe as PR
@@ -1097,6 +1096,7 @@ def regenerate_probe(op) -> None:
     op.Spindle = json.dumps({"rpm": 0})
 
 
+@_undo_step("重算刀路")
 def regenerate(op) -> None:
     if op.OpKind == "probe":
         regenerate_probe(op)

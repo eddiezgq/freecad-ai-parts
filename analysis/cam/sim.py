@@ -241,8 +241,9 @@ def parse(text, m, wear_comp=False):
         if any(x in mc for x in (97, 98, 99)):
             unknown(ln, "子程序调用 / 返回（M97 / M98 / M99）读不了：子程序里的刀路没仿真")
             continue
-        if 65 in g and not lathe and st["frame"] is None and int(w.get("P", 0)) in _PR.MACROS and len(g) == 1:
-            # 雷尼绍 Inspection Plus 测头宏（ADR-0245）：按问渠的动作模型展开成直线段；碰面那一段标 touch，仿真停在碰面前一个网格
+        if 65 in g and m.get("probe_balls") and not lathe and st["frame"] is None and int(w.get("P", 0)) in _PR.MACROS and len(g) == 1:
+            # 雷尼绍 Inspection Plus 测头宏（ADR-0245）：只认问渠自己出的有测头工序的程序（给了 probe_balls）——外来程序里的 G65
+            # 不知道机床上装的是不是这套宏，照旧报未知。按问渠的动作模型展开成直线段；碰面那一段标 touch，仿真停在碰面前一个网格
             p = int(w["P"])
             if p == _PR.P_MOVE and "F" in w:
                 st["f"] = w["F"]

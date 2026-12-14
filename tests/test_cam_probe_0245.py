@@ -191,9 +191,11 @@ def test_readback_rejects_foreign_cycles():
 
 def test_parse_without_ball_reports_unknown():
     g = "T20 M06\nG54\nG00 X30. Y30.\nG43 Z50. H20\nG65 P9832\nG65 P9810 Z-10. F3000.\nG65 P9814 D20. S1\nG00 Z50.\nG65 P9833\nM30\n"
-    ps = sim.parse(g, machines.get("BROTHER-S500XD2"))
-    assert any("球径没给" in w["text"] for w in ps["warnings"])
-    assert not any(mv.get("touch") for mv in ps["moves"])
+    ps = sim.parse(g, machines.get("BROTHER-S500XD2"))           # 外来程序（没有测头工序）：G65 照旧报未知，不展开
+    assert any("G65 宏程序调用" in w["text"] for w in ps["warnings"])
+    assert not any(mv.get("probe") for mv in ps["moves"])
+    ps1 = sim.parse(g, {**machines.get("BROTHER-S500XD2"), "probe_balls": {7: BALL}})   # 有测头工序但这把刀的球径没给
+    assert any("球径没给" in w["text"] for w in ps1["warnings"]) and not any(mv.get("touch") for mv in ps1["moves"])
     ps2 = sim.parse(g, _mach())
     assert sum(1 for mv in ps2["moves"] if mv.get("touch")) == 4
     assert not any(w["level"] == "error" for w in sim.machine_checks(ps2, _mach()))       # 测头不开主轴不报“主轴没转”
