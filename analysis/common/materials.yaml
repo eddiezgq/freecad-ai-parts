@@ -61,9 +61,10 @@ materials:
      yield_strength_mpa: 355, ultimate_strength_mpa: 470, thermal_conductivity_w_per_m_k: 46.0, specific_heat_j_per_kg_k: 480,
      thermal_expansion_per_k: 1.20e-5, service_temp_max_c: 100, melting_point_c: 1420, src: ["1591", HB, TH-ASM, EC3F, MP-MIF],
      note: 焊接结构、机架；GB/T 1591 不给疲劳值，疲劳计算缺数据；适用温度上限按 EN 1993-1-2 碳钢曲线（同 Q235）}
-  - {id: HT200, name: HT200 灰铸铁, family: cast_iron, basis: standard_min, poisson_ratio: 0.26, density_kg_m3: 7200, ultimate_strength_mpa: 200, brittle: true,
-     thermal_conductivity_w_per_m_k: 50.0, specific_heat_j_per_kg_k: 460, thermal_expansion_per_k: 1.05e-5,
-     src: ["9439", HB, TH-CI], note: 脆性材料，安全系数按抗拉强度；标准只给弹性模量区间，没有单值，强度计算缺数据}
+  - {id: HT200, name: HT200 灰铸铁, family: cast_iron, basis: standard_min, elastic_modulus_mpa: 88000, poisson_ratio: 0.26, density_kg_m3: 7200,
+     ultimate_strength_mpa: 200, brittle: true, thermal_conductivity_w_per_m_k: 50.0, specific_heat_j_per_kg_k: 460, thermal_expansion_per_k: 1.05e-5,
+     src: ["9439", "9439-2010", HB, TH-CI, MH31-CI],
+     note: 脆性材料，安全系数按抗拉强度；模量取标准区间 88–113 GPa 下限（细则-F6a 第二节第 3 条）；双源核对：ASTM class 25 为 97.9 GPa，差 11 %（超 10 %：灰铸铁模量随截面和组织变化大，取下限位移算大、偏保守）}
   - {id: QT500-7, name: QT500-7 球墨铸铁, family: cast_iron, basis: standard_min, elastic_modulus_mpa: 169000, poisson_ratio: 0.275, density_kg_m3: 7100,
      yield_strength_mpa: 320, ultimate_strength_mpa: 500, fatigue_limit_bending_mpa: 224, thermal_conductivity_w_per_m_k: 35.2,
      specific_heat_j_per_kg_k: 515, thermal_expansion_per_k: 1.25e-5, src: ["1348", TH-CI], note: 箱体、轮毂；无缺口疲劳极限，S-N 斜率缺数据}
