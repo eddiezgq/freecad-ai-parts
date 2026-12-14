@@ -1,4 +1,4 @@
-"""ADR-0242：五轴刀轴控制全套——背离线、固定方向、插值、倾角范围限定；曲面精加工与沿曲线都认，工序窗口“刀轴”页。"""
+"""ADR-0244：五轴刀轴控制全套——背离线、固定方向、插值、倾角范围限定；曲面精加工与沿曲线都认，工序窗口“刀轴”页。"""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def test_surface_fixed_and_limited_axes():
     from freecad_addon.fc import cam_objects as CO
     from freecad_addon.gui import cam_tree_panels as P
 
-    doc = App.newDocument("ax0242s")
+    doc = App.newDocument("ax0244s")
     try:
         m, job, face = _cap_job(doc)
         op = P.FiveOpCommand("surface5").run(m, [face])
@@ -160,7 +160,7 @@ def test_curve_away_line_tilts_outward():
     from freecad_addon.fc import cam_objects as CO
     from freecad_addon.gui import cam_tree_panels as P
 
-    doc = App.newDocument("ax0242c")
+    doc = App.newDocument("ax0244c")
     try:
         m = doc.addObject("Part::Feature", "Part")
         m.Shape = Part.makeBox(60, 60, 20).fuse(Part.makeCylinder(15, 10, App.Vector(30, 30, 20))).removeSplitter()
@@ -206,7 +206,7 @@ def test_panel_axis_tab_writes_and_regenerates():
     from freecad_addon.fc import cam_objects as CO
     from freecad_addon.gui import cam_tree_panels as P
 
-    doc = App.newDocument("ax0242p")
+    doc = App.newDocument("ax0244p")
     doc.UndoMode = 1
     try:
         m, _job, face = _cap_job(doc)
