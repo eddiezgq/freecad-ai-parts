@@ -132,19 +132,19 @@ Other checks:
 - **Harmonic response**: the peak stress amplitude over the whole model is computed at every frequency; the frequencies of the displacement peak and of the stress peak are reported separately (a small part vibrating locally moves little but is highly stressed, so the two often differ). The mode-truncation check compares stress as well as displacement.
 - **Transient heat**: the lowest and highest temperatures over the whole run must stay within the range of the initial and prescribed temperatures; going outside by more than 1 % of the temperature span (spurious cold or hot spots) is **unknown**. When the duration is very short for the mesh, fewer increments are used automatically.
 
-Some defaults (ADR-0245):
+Some defaults (ADR-0247):
 
 - **Bonded connections**: the side with the finer mesh is used as the slave automatically (previously face a was always the slave, and a coarse slave gave wrong interface stresses).
 - **Bearing supports**: a cylindrical support that leaves the tangential direction free (used as a bearing) by default constrains only a ring 1 mm wide in the middle of the bearing seat, so the shaft can tilt slightly; write `band_mm: 0` to constrain the whole face. Modal results state how the supports were modelled and remind you when no added mass (pulleys, rotors) is included.
 - **Solver**: for large models (80,000 nodes and up) a trial run before the solve extrapolates time and memory and picks the direct solver or the iterative ITERATIVE CHOLESKY (see "Large models" below). If an iterative result has a reaction-balance error above 0.1 %, or it is still running at 3 times the estimate, the model is re-solved with the direct solver and the result notes say so.
 
-Wording and evaluation (ADR-0245):
+Wording and evaluation (ADR-0247):
 
 - **Transient peaks**: the peak displacement and stress are not taken only at output times; they are searched with 20× finer sampling near the peaks. When the output interval exceeds 1/10 of the shortest mode period, the checks say that peaks on the time curves look low and suggest an interval.
 - **Elastoplastic**: a linear-elastic run comes first; if the peak stress stays below yield, the linear result is given with "no yielding". When the load cannot be fully applied, the result says this is the plastic limit and how many times the target load it is. Write non-coplanar symmetry faces as separate items.
 - **Near supports**: the zone excluded from the evaluated peak stress is sized from the part (at least 1.5 × diagonal / 30) and no longer shrinks with mesh refinement; the result gives the excluded size and the distance from the evaluated point to the support. Planar fixed supports also report membrane + bending stress on the section, computed from the support reactions (close to the beam-theory reading).
 
-Contact (ADR-0245): when a curved face (sphere, cylinder) presses on a plane, the Hertz contact radius is estimated and compared with the element size at the contact (at least 3 elements across). If the mesh is too coarse the verdict is **unknown** — forces and displacements are usable, contact stresses are not — and the run is repeated once with the mesh near the contact refined to 1/5 of the contact radius; a peak contact pressure above yield is flagged as local yielding.
+Contact (ADR-0247): when a curved face (sphere, cylinder) presses on a plane, the Hertz contact radius is estimated and compared with the element size at the contact (at least 3 elements across). If the mesh is too coarse the verdict is **unknown** — forces and displacements are usable, contact stresses are not — and the run is repeated once with the mesh near the contact refined to 1/5 of the contact radius; a peak contact pressure above yield is flagged as local yielding.
 
 Note: with CalculiX 2.22 (shipped with FreeCAD and with the WenQuest CAD v0.19 installer), surface-to-surface contact forces do not balance (action and reaction differ), so the reaction-balance check fails for contact analyses. Use CalculiX 2.21 for contact; see docs/wenquest-fea/调查-CalculiX-2.22-接触.md.
 

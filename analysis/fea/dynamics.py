@@ -242,7 +242,7 @@ def transient(m, amp, t_end, dt, zeta, probes=()):
         j = np.unravel_index(int(np.argmax(V)), V.shape)
         if V[j] > vmax:
             vmax, vat, vt = float(V[j]), int(j[0]), float(t_out[k + j[1]])
-    # ADR-0245 F2-5（线索 #53）：峰值不只在输出时刻上取——在采样最大值附近的几个区间里加密 20 倍再找（精确积分，不插值）
+    # ADR-0247 F2-5（线索 #53）：峰值不只在输出时刻上取——在采样最大值附近的几个区间里加密 20 倍再找（精确积分，不插值）
     t_min = 2 * math.pi / float(om.max()) if len(om) and om.max() > 0 else math.inf
     sub = []
     for g in (gu, gv):
