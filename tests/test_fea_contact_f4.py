@@ -188,10 +188,22 @@ def test_sliding_reports_slip(tmp_path):
 def test_soft_contact_raises_penalty_once(tmp_path, monkeypatch):
     _need_fea()
     from analysis.fea import solve
-    # 故意设软（缺省 10 → 0.05）：压下 1 mm 时罚弹簧与两块串联，穿透约 0.8 mm（单元 4 mm 的 20 %），加大 10 倍后约 0.29 mm（7 %）
-    monkeypatch.setattr(solve, "PENALTY_FACTOR", 0.05)
+    # 故意设软（缺省 10 → 0.25）：压下 1 mm 时罚弹簧与两块串联，本机实测穿透约 0.56 mm（接触处单元约 2.8 mm 的 20 %），
+    # 加大 10 倍后约 0.11 mm（4 %）。0.05 时加大后仍有 0.41 mm（15 %），会判未知——那是另一条路径
+    monkeypatch.setattr(solve, "PENALTY_FACTOR", 0.25)
     s = _gap_model(tmp_path, 0.0, 1.0)
     cs = s["contact"]
     assert cs["penalty_raised"]["scale"] == pytest.approx(10.0)
     assert cs["penalty_raised"]["first_max_penetration_mm"] > CD.PEN_RATIO_MAX * cs["pairs"][0]["local_h_mm"]
     assert _verdicts(s)["接触穿透"] == "pass"
+
+
+def test_still_soft_after_raise_is_unknown(tmp_path, monkeypatch):
+    _need_fea()
+    from analysis.fea import solve
+    monkeypatch.setattr(solve, "PENALTY_FACTOR", 0.05)    # 加大 10 倍后穿透仍约 0.41 mm（单元的 15 %）：只加一次，照实判未知
+    s = _gap_model(tmp_path, 0.0, 1.0)
+    assert s["contact"]["penalty_raised"]["scale"] == pytest.approx(10.0)
+    it = next(x for x in s["trust"]["items"] if x["name"] == "接触穿透")
+    assert it["verdict"] == "unknown" and "10 倍" in it["text"]
+    assert s["safety_factor"] is None
