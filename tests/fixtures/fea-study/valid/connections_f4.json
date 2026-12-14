@@ -1,0 +1,218 @@
+{
+ "instance": {
+  "format": "fea-study/1",
+  "name": "connections_f4",
+  "bodies": [
+   {
+    "id": "b1",
+    "step_path": "box.step",
+    "material": "45-QT"
+   },
+   {
+    "id": "bolt",
+    "step_path": "bolt.step",
+    "material": "45-QT"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b1",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b1",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     -100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s1",
+    "type": "static"
+   }
+  ],
+  "connections": [
+   {
+    "type": "spring",
+    "id": "k1",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      2
+     ]
+    },
+    "b": {
+     "body": "b1",
+     "faces": [
+      6
+     ]
+    },
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "stiffness_n_per_mm": 500,
+    "preload_n": 50
+   },
+   {
+    "type": "spring",
+    "id": "k0",
+    "a": {
+     "body": "b1",
+     "faces": [
+      3
+     ]
+    },
+    "direction": [
+     1,
+     0,
+     0
+    ],
+    "stiffness_n_per_mm": 100
+   },
+   {
+    "type": "bushing",
+    "id": "bu1",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      3
+     ]
+    },
+    "b": {
+     "body": "b1",
+     "faces": [
+      5
+     ]
+    },
+    "axis_dir": [
+     0,
+     0,
+     1
+    ],
+    "ref_dir": [
+     1,
+     0,
+     0
+    ],
+    "translational_stiffness_n_per_mm": [
+     2000,
+     2000,
+     5000
+    ],
+    "rotational_stiffness_nmm_per_rad": [
+     1000000.0,
+     1000000.0,
+     0
+    ]
+   },
+   {
+    "type": "bearing",
+    "id": "br1",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      4
+     ]
+    },
+    "b": {
+     "body": "b1",
+     "faces": [
+      7
+     ]
+    },
+    "axis_dir": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "type": "bearing",
+    "id": "br2",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      5
+     ]
+    },
+    "axis_dir": [
+     0,
+     0,
+     1
+    ],
+    "radial_stiffness_n_per_mm": 200000.0,
+    "axial": "fixed",
+    "axial_stiffness_n_per_mm": 100000.0
+   },
+   {
+    "type": "joint",
+    "id": "j1",
+    "kind": "revolute",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      6
+     ]
+    },
+    "b": {
+     "body": "b1",
+     "faces": [
+      8
+     ]
+    },
+    "axis_dir": [
+     0,
+     1,
+     0
+    ],
+    "point_mm": [
+     0,
+     0,
+     20
+    ]
+   },
+   {
+    "type": "joint",
+    "id": "j2",
+    "kind": "spherical",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      7
+     ]
+    }
+   },
+   {
+    "type": "joint",
+    "id": "j3",
+    "kind": "fixed",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      8
+     ]
+    },
+    "b": {
+     "body": "b1",
+     "faces": [
+      9
+     ]
+    }
+   }
+  ]
+ }
+}

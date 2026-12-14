@@ -612,7 +612,7 @@
     "connections": {
       "type": "array",
       "maxItems": 100,
-      "description": "实体之间的连接（F3）",
+      "description": "实体之间的连接（F3）；弹簧、衬套、轴承、关节（ADR-0252，细则-F4）",
       "items": {
         "oneOf": [
           {
@@ -623,6 +623,18 @@
           },
           {
             "$ref": "#/$defs/bolt_preload"
+          },
+          {
+            "$ref": "#/$defs/spring"
+          },
+          {
+            "$ref": "#/$defs/bushing"
+          },
+          {
+            "$ref": "#/$defs/bearing"
+          },
+          {
+            "$ref": "#/$defs/joint"
           }
         ]
       }
@@ -1364,6 +1376,201 @@
         "axis_dir",
         "force_n"
       ],
+      "additionalProperties": false
+    },
+    "spring": {
+      "type": "object",
+      "description": "弹簧连接（ADR-0252）：a、b 两组面各用分布耦合连到一个参考点（不把面变硬），两参考点之间沿 direction 一根弹簧，刚度 stiffness_n_per_mm；不写 b = 接地。preload_n：装配时已带的压力（正为压），叠加在弹簧力上",
+      "properties": {
+        "type": {
+          "const": "spring"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "a": {
+          "$ref": "#/$defs/side"
+        },
+        "b": {
+          "$ref": "#/$defs/side"
+        },
+        "direction": {
+          "$ref": "#/$defs/vec3"
+        },
+        "stiffness_n_per_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "preload_n": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "a",
+        "direction",
+        "stiffness_n_per_mm"
+      ],
+      "additionalProperties": false
+    },
+    "bushing": {
+      "type": "object",
+      "description": "衬套（ADR-0252）：a、b 两组面的参考点之间 6 个方向各一个刚度，在局部坐标系（z = axis_dir，x = ref_dir 在垂直于 z 的面上的投影；不写 = 全局坐标）里给；某方向刚度 0 = 该方向放开；不写 b = 接地",
+      "properties": {
+        "type": {
+          "const": "bushing"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "a": {
+          "$ref": "#/$defs/side"
+        },
+        "b": {
+          "$ref": "#/$defs/side"
+        },
+        "axis_dir": {
+          "$ref": "#/$defs/vec3"
+        },
+        "ref_dir": {
+          "$ref": "#/$defs/vec3"
+        },
+        "translational_stiffness_n_per_mm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "沿局部 x、y、z"
+        },
+        "rotational_stiffness_nmm_per_rad": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "绕局部 x、y、z（N·mm/rad）"
+        }
+      },
+      "required": [
+        "type",
+        "a",
+        "translational_stiffness_n_per_mm",
+        "rotational_stiffness_nmm_per_rad"
+      ],
+      "dependentRequired": {
+        "ref_dir": [
+          "axis_dir"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "bearing": {
+      "type": "object",
+      "description": "轴承连接（ADR-0252）：a 为轴颈面、b 为轴承座孔面（不写 = 接地），绕 axis_dir 的转动和偏摆不限；径向刚度 radial_stiffness_n_per_mm 不写 = 理想刚性（不按尺寸估刚度）；axial：free（缺省，游动端）或 fixed（止推 / 固定端，轴向刚度 axial_stiffness_n_per_mm 不写 = 理想刚性）",
+      "properties": {
+        "type": {
+          "const": "bearing"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "a": {
+          "$ref": "#/$defs/side"
+        },
+        "b": {
+          "$ref": "#/$defs/side"
+        },
+        "axis_dir": {
+          "$ref": "#/$defs/vec3"
+        },
+        "radial_stiffness_n_per_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "axial": {
+          "enum": [
+            "free",
+            "fixed"
+          ]
+        },
+        "axial_stiffness_n_per_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "a",
+        "axis_dir"
+      ],
+      "dependentRequired": {
+        "axial_stiffness_n_per_mm": [
+          "axial"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "joint": {
+      "type": "object",
+      "description": "关节（ADR-0252）：a、b 两组面的参考点之间按 kind 限相对运动——fixed 全限；revolute 只放开绕 axis_dir 的转动；cylindrical 放开沿、绕 axis_dir；translational 只放开沿 axis_dir 的移动；spherical 只限三个移动。point_mm 为关节位置（不写 = a 面的形心）；不写 b = 接地",
+      "properties": {
+        "type": {
+          "const": "joint"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "fixed",
+            "revolute",
+            "cylindrical",
+            "translational",
+            "spherical"
+          ]
+        },
+        "a": {
+          "$ref": "#/$defs/side"
+        },
+        "b": {
+          "$ref": "#/$defs/side"
+        },
+        "axis_dir": {
+          "$ref": "#/$defs/vec3"
+        },
+        "point_mm": {
+          "$ref": "#/$defs/vec3"
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "a"
+      ],
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "revolute",
+              "cylindrical",
+              "translational"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "axis_dir"
+        ]
+      },
       "additionalProperties": false
     },
     "buckling": {
