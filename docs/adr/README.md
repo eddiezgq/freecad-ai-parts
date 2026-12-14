@@ -41,3 +41,4 @@
 | 0243 | [0243-hht-stepwise-work.md](0243-hht-stepwise-work.md) | HHT 的功能平衡核查按积分步累加功，α < 0 也判（数值耗散单独列出） |
 | 0244 | [0244-tool-axis-control.md](0244-tool-axis-control.md) | 五轴刀轴控制全套（原 0242 与 M48 惯性不变量撞号，后合并方改号） |
 | 0250 | [0250-flex-undamped-residual-hint.md](0250-flex-undamped-residual-hint.md) | 柔性零件没有阻尼时，提示整机固有频率附近不衰减的振动（接近驱动倍频说可能共振） |
+| 0252 | [0252-fea-connection-elements.md](0252-fea-connection-elements.md) | 有限元算例加弹簧、衬套、轴承、关节四种连接（零件对零件，不写 b = 接地；刚度不估） |
