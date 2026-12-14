@@ -1,0 +1,13 @@
+{
+ "total_time_s": 6369.06,
+ "programs": [
+  "模具型腔（示例）_O6001_fanuc_0b769789.nc",
+  "模具型腔（示例）_O6001_heidenhain_98793895.nc"
+ ],
+ "machine": {
+  "id": "EX-VMC",
+  "name": "示例立式加工中心（虚构）",
+  "example": true
+ },
+ "errors": []
+}
