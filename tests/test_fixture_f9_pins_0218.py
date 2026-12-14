@@ -420,3 +420,20 @@ def test_removed_preloaded_point_is_readded_by_motion_after_locking():
     plain = {k: v for k, v in pt.items() if k != "preload_n"}   # 不带预载的点照旧按总位移
     removed = {"aux1"}
     assert FC._update({"aux1": plain}, {"aux1": FC._zero()}, dict(surf, u_late=np.zeros((1, 3))), removed, {}, {}) is True
+
+
+def test_clamp_only_friction_step_has_no_locked_springs(monkeypatch):
+    """只夹紧那次若有摩擦滑移修正（第二步只有滑移的片上的力），带预载的点还没锁，不进第二步（审查建议 1）"""
+    import numpy as np
+
+    from analysis.fea import fixture_contact as FC
+    runs = []
+    monkeypatch.setattr(FC, "_run", lambda st, *_a: (runs.append(st) or ({"point_springs": {}},
+                                                                         {"positions": np.zeros((1, 3)), "u": np.zeros((1, 3))})))
+    spring = lambda n, **k: {"type": "point_spring", "body": "b", "faces": [1], "name": n, "point_mm": [0, 0, 0],
+                             "direction": [0, 0, 1], "radius_mm": 5, "normal_stiffness_n_per_mm": 1e4, **k}
+    base = {"supports": [spring("S1", tangential_stiffness_n_per_mm=1e3), spring("aux1", preload_n=10.0)],
+            "loads": [{"type": "patch_force", "name": "pull", "faces": [1], "point_mm": [0, 0, 0], "radius_mm": 5, "vector_n": [0, 0, -100]}]}
+    pts = {x["name"]: x for x in base["supports"]}
+    FC._two_steps(base, "ccx", {}, pts, {"aux1"}, set(), {"S1": np.array([0.001, 0, 0])}, {"pull"})
+    assert len(runs) == 2 and [x["name"] for x in runs[1]["supports"]] == ["S1"]

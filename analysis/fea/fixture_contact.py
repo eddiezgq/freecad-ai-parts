@@ -325,7 +325,9 @@ def _two_steps(base, ccx, mats, pts, pre, removed, slip, clamp_loads):
     if pre:                                                      # 有预载点就总分两步（全被去掉也分）：加回判据要第二步的位移
         s1 = _variant(base, pts, removed=removed, slip=slip, as_force=active_pre,
                       loads_filter=lambda x: x.get("name") in clamp_loads, add_friction=False)
-        s2 = _variant(base, pts, removed=removed, slip=slip, as_force=set(),
+        # 只有夹紧力（“只夹紧”那次）：第二步只剩摩擦的滑移修正，它属于锁住以前，带预载的点这时还没锁、不当弹簧
+        clamp_only = not any(x.get("name") not in clamp_loads for x in base.get("loads", []))
+        s2 = _variant(base, pts, removed=removed | pre if clamp_only else removed, slip=slip, as_force=set(),
                       loads_filter=lambda x: x.get("name") not in clamp_loads, add_friction=True)
         r1 = _run(s1, ccx, mats) if s1["loads"] or not s2["loads"] else None
         r2 = _run(s2, ccx, mats) if s2["loads"] else None
