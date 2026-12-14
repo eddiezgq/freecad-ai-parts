@@ -135,6 +135,10 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
             x = np.linalg.lstsq(K, np.concatenate([np.zeros(n), r]), rcond=None)[0]
         return qd_ + x[:n]
 
+    def power(q_, qd_, t, lam_):
+        """外力（含重力、弹簧、阻尼、力元）和驱动的功率：Q·q̇ − λᵀν（理想约束不做功，ν = −Φ_t 只在驱动等随时间变的行上非零）"""
+        return float(sysm.Q(q_, qd_, t) @ qd_ - lam_ @ sysm.nu(q_, t, rows))
+
     # 初始状态
     xc = ctrl.x0.copy() if ctrl else np.zeros(0)
     times = np.linspace(t0, t0 + t_end, steps + 1)
@@ -146,6 +150,9 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
     a, lam = S.accel(sysm, q, qd, t0, rows)
     rec.add(float(t0), q, qd, a, keep, lam)
     rec.ctrl.append(dict(getattr(sysm, "act", {})))
+    # ADR-0243：功在每个接受步上按梯形累加（步长远小于输出间隔，与积分器同一状态），输出点只记累计值——功能平衡核查不再受输出点疏密影响
+    work, p_n = 0.0, power(q, qd, t0, lam)
+    rec.work = [0.0]
     x_n = a.copy()                         # 上一步的真加速度（t0 上伪加速度 = 真加速度）
     t = t0
     k = 1
@@ -282,6 +289,9 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
             xc = xc_trap(q1, qd1, xc_pred)
         qd1 = project_velocity(q1, qd1, t1)
         x_n = c_a * (a1 - a_f * x_n)                # 这一步的真加速度：动力学方程在 tₙ₊₁ 上精确成立
+        p_1 = power(q1, qd1, t1, lam1)
+        work += 0.5 * h * (p_n + p_1)
+        p_n = p_1
         q, qd, a, lam, t = q1, qd1, a1, lam1, t1
         from analysis.mbd.dae.machinery import accept as mach_accept
         mach_accept(sysm, q, qd)                               # 皮带、链的多圈转角参考（ADR-0230）
@@ -296,6 +306,7 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
             qdd_o, lam_o = S.accel(sysm, q, qd, t, rows)
             rec.add(float(t), q, qd, qdd_o, keep, lam_o)
             rec.ctrl.append(dict(getattr(sysm, "act", {})))
+            rec.work.append(work)
             k += 1
         grow = min(2.0, 0.8 * err ** (-1 / 3)) if err > 0 else 2.0
         h_free = max((max(h, h_free) if landing else h) * min(grow, 1.0 if landing else grow), H_MIN)
