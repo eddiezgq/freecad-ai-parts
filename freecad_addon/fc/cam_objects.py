@@ -230,10 +230,10 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "Lead", "五轴：前倾角（度，刀轴往走刀方向或固定方向倒）——先前倾、再侧倾（ADR-0188）")
         _add(obj, "App::PropertyFloat", "Tilt", "五轴：侧倾角（度，往走刀方向左侧倒）——在前倾之后倒（先前倾、再侧倾）")
         _add(obj, "App::PropertyString", "AxisMode", "五轴曲面 / 沿曲线：刀轴策略（空 = 按前倾、侧倾；toward_point / away_point / toward_line / away_line = "
-             "刀轴指向点 / 背离点 / 指向线 / 背离线，fixed = 固定方向，interp = 关键刀位插值；ADR-0188、ADR-0242）")
+             "刀轴指向点 / 背离点 / 指向线 / 背离线，fixed = 固定方向，interp = 关键刀位插值；ADR-0188、ADR-0244）")
         _add(obj, "App::PropertyString", "AxisRef", "五轴：刀轴策略的参考（JSON，工件坐标）：点 [x, y, z]；线 [[x, y, z], [dx, dy, dz]]；方向 [dx, dy, dz]；"
              "插值 [[[x, y, z], [ax, ay, az]], …]")
-        _add(obj, "App::PropertyFloat", "TiltMin", "五轴：刀轴与 +Z 夹角下限（度，0 = 不限，ADR-0242）")
+        _add(obj, "App::PropertyFloat", "TiltMin", "五轴：刀轴与 +Z 夹角下限（度，0 = 不限，ADR-0244）")
         _add(obj, "App::PropertyFloat", "TiltMax", "五轴：刀轴与 +Z 夹角上限（度，0 = 不限；与法向夹角冲突时以它为准）")
         _add(obj, "App::PropertyFloat", "NormalMax", "五轴：刀轴与曲面法向最大夹角（度，0 = 不限）")
         _add(obj, "App::PropertyString", "LeadDir", "五轴：固定前倾方向（空 = 跟走刀方向；x / y = 往工件 +X / +Y 倒，之字形用）")
@@ -1585,7 +1585,7 @@ def _part_distance(shape, z_top: float):
 
 
 def axis_ref_kwargs(mode: str, ref) -> dict:
-    """刀轴策略 AxisRef（JSON 已解析）→ strategy_axes 的参数（ADR-0242）"""
+    """刀轴策略 AxisRef（JSON 已解析）→ strategy_axes 的参数（ADR-0244）"""
     if mode in ("toward_point", "away_point"):
         return {"point": ref}
     if mode in ("toward_line", "away_line"):
@@ -1617,7 +1617,7 @@ def _strategy_axes(op, centers):
 
 
 def _limit_axes(op, axes, normals, acc: dict):
-    """工序的倾角范围限定（TiltMin / TiltMax / NormalMax，ADR-0242）；统计累加进 acc"""
+    """工序的倾角范围限定（TiltMin / TiltMax / NormalMax，ADR-0244）；统计累加进 acc"""
     from analysis.cam import fiveaxis as FA
 
     lo, hi, nm = (float(getattr(op, k, 0.0) or 0.0) for k in ("TiltMin", "TiltMax", "NormalMax"))
@@ -1669,7 +1669,7 @@ def regenerate_five(op) -> None:
     lead_dir = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0]}.get((op.LeadDir or "").strip().lower())
     segs, note = [], rpm_note
     parts, dist = [], None                       # 曲面多轴精加工开了避碰才有（让开奇异点后再查一遍，书 22 章②）
-    lim_st: dict = {}                            # 刀轴限定统计（ADR-0242）
+    lim_st: dict = {}                            # 刀轴限定统计（ADR-0244）
     if op.OpKind == "swarf5":
         left = 0.0
         for s_ in subs:
@@ -1722,12 +1722,12 @@ def regenerate_five(op) -> None:
         rc = R if str(t.get("kind")).startswith("ball") else float(t.get("corner_radius_mm") or 0.0)
         for pts, nrm in cut_rows:
             ctr = pts + shift + rc * np.asarray(nrm, float)
-            ax_ = _strategy_axes(op, ctr)                 # 刀轴策略（ADR-0188、ADR-0242）：过点 / 线、固定方向、插值，不按前倾、侧倾
+            ax_ = _strategy_axes(op, ctr)                 # 刀轴策略（ADR-0188、ADR-0244）：过点 / 线、固定方向、插值，不按前倾、侧倾
             if ax_ is None and rc >= R - 1e-9:
                 _t, ax_ = FA.ball_surface(pts + shift, nrm, R, op.Lead, op.Tilt, lead_dir=lead_dir)
             elif ax_ is None:
                 _t, ax_ = FA.torus_surface(pts + shift, nrm, R, rc, op.Lead, op.Tilt, lead_dir=lead_dir)
-            ax_ = _limit_axes(op, ax_, nrm, lim_st)         # 倾角范围限定（ADR-0242）
+            ax_ = _limit_axes(op, ax_, nrm, lim_st)         # 倾角范围限定（ADR-0244）
             try:
                 if rc < R - 1e-9:                         # 平底、圆鼻刀（ADR-0188）：接触点落在刀底圆角上
                     tips, axes = FA.torus_surface(pts + shift, nrm, R, rc, axes=ax_)
@@ -1755,7 +1755,7 @@ def regenerate_five(op) -> None:
             fc = max(faces, key=lambda x: x.normalAt(*x.Surface.parameter(e.valueAt(e.FirstParameter))).z)
             pts, nrm = C5.edge_points(e, fc, max(0.2, d / 4))
             tips, axes = FA.curve_follow(pts + shift, nrm, depth=op.Depth5, lead=op.Lead)
-            ctr = tips + R * np.asarray(nrm, float)              # 球心（刀轴取法向时）；改刀轴时球心不动（ADR-0242）
+            ctr = tips + R * np.asarray(nrm, float)              # 球心（刀轴取法向时）；改刀轴时球心不动（ADR-0244）
             na = _strategy_axes(op, ctr)
             na = _limit_axes(op, axes if na is None else na, nrm, lim_st)
             if not np.allclose(na, axes):
