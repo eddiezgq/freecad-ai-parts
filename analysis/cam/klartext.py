@@ -152,9 +152,9 @@ def _blocks(text: str) -> list[tuple[int, str]]:
     return out
 
 
-def to_iso(text: str, *, tags: bool = False) -> str:
+def to_iso(text: str, *, tags: bool = False, probes: dict | None = None) -> str:
     """对话格式 → FANUC 写法（回读用）。子程序展开；钻孔、攻丝循环按 G98 G81 / G83 / G84 写（与 sim.parse 的展开规则相同）。
-    tags：每行末尾记原程序行号 (#L行号)"""
+    tags：每行末尾记原程序行号 (#L行号)。probes：测头 {刀号: 测针球直径}，TCH PROBE 换成雷尼绍宏要用（ADR-0245）"""
     blocks = _blocks(text)
     main, labels, cur = [], {}, None
     for ib in blocks:
@@ -236,6 +236,18 @@ def to_iso(text: str, *, tags: bool = False) -> str:
             if n != int(n) or not 1 <= n <= 6:
                 raise KlartextError(f"CYCL DEF 247 预设点号 {m247.group(1)}：回读只认 1–6（对应 G54–G59）")
             out.append(f"G{53 + int(n)}")
+            continue
+        if b.startswith("TCH PROBE"):                # 测头循环（ADR-0245）→ 同样的雷尼绍宏行（只认问渠写的参数）
+            from analysis.cam import probe as _PR
+
+            q = {k: float(v) for k, v in (_Q.match(w).groups() for w in b.split() if _Q.match(w))}
+            d = (probes or {}).get(st.get("tool"))
+            if d is None:
+                raise KlartextError(f"{b.split(' Q')[0]}：T{st.get('tool')} 的测针球径不知道，回读不了")
+            try:
+                out.append(_PR.kl_to_iso(b[len("TCH PROBE "):].split(" Q")[0], q, float(d) / 2, _f))
+            except _PR.ProbeError as exc:
+                raise KlartextError(str(exc)) from exc
             continue
         if b.startswith("CYCL DEF"):
             q = {int(k): float(v) for k, v in (_Q.match(w).groups() for w in b.split() if _Q.match(w))}

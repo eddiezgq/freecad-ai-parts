@@ -248,8 +248,17 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
         return
     fs = [[x["status"], f"有限元（{m['name']}，网格 {'、'.join(f'{h:g}' for h in d['mesh_sizes_mm'])} mm）：{x['message']}"]
           for m in d["result"]["machined"] for x in m["findings"]]
-    fs.append([WARN, f"有限元的输入：F3 最不利的单一切削工况“{d['info']['worst_case']}”（不保证是让刀最大的）按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N；"
+    if "cut_w2_n" in d["info"]:
+        cut_txt = f"F3 最不利的单一切削工况“{d['info']['worst_case']}”（不保证是让刀最大的）按半精铣缩放为 {d['info']['cut_w2_n']:.0f} N"
+    else:                                          # 一面两销那条路（ADR-0218 S11）：变形工步在 F3 里 s* 最小的工况，力不缩放
+        cut_txt = f"变形数据指定的工步在 F3 里 s* 最小的工况“{d['info']['worst_case']}”的切削力（不缩放，不保证是让刀最大的）"
+    fs.append([WARN, f"有限元的输入：{cut_txt}；"
                      "接触直径、密度用了示意值，弹性模量取 EN 1561 区间下端（见方案书开头的表）；" + d["note"]])
+    for x in d["result"].get("levels", []):          # 没算成的那层写明卡在哪一步、为什么（ADR-0218 S14）
+        for k, nm in (("clamp", "只夹紧"), ("full", "加切削")):
+            y = x.get(k) or {}
+            if y.get("status") not in (None, "ok"):
+                fs.append([UNKNOWN, f"有限元网格 {x.get('mesh_size_mm'):g} mm 那层{nm}没算成（{y.get('status')}）：{y.get('message', '')}"])
     lv = [x for x in d["result"].get("levels", []) if x.get("ok")]
     off = {k: (lv[-1].get(k) or {}).get("removed") or [] for k in ("clamp", "full")} if lv else {}
     if off.get("clamp") or off.get("full"):

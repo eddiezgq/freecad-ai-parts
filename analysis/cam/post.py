@@ -378,6 +378,11 @@ def post_mill(prog, machine):
         op["_line"] = len(lines) + 1             # 这道工序从程序第几行起（仿真后按工序统计用，如自适应开粗的切宽）
         lines.append(comment(op.get("title", "")))
         wcs = f"G{int(op.get('wcs', 54))}"
+        if op.get("probe"):                      # 测头测量（ADR-0245）：雷尼绍 Inspection Plus 宏，不开主轴、不开冷却
+            from analysis.cam import probe as _PR
+
+            lines += [f"T{t['n']} M06", wcs, *_PR.op_body(op, "fanuc", num, num)]
+            continue
         if op.get("keep_tool"):                  # 多工位同一把刀换工位（ADR-0206）：不换刀，回 Z 参考点后换工件坐标
             lines += ["G91 G28 Z0.0", "G90", wcs, f"S{round(sp['rpm'])} M03"]
         else:

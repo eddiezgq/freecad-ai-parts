@@ -23,7 +23,7 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "live_face": ("flat_endmill",), "live_keyway": ("flat_endmill",), "live_flat": ("flat_endmill",),
               "live_incl_hole": ("drill", "flat_endmill"),
               "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
-              "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill")}
+              "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",)}
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -442,7 +442,9 @@ class OpPanel:
         self.range = QtWidgets.QLabel("")
         self.range.setWordWrap(True)
         cf.addRow("", self.range)
-        self.tabs.addTab(c, T("切削参数"))
+        self._cut_page = c                                 # 测头不加这一页，也要留着引用（不然页上的控件被 Qt 删掉）
+        if op.OpKind != "probe":                          # 测头不切削（ADR-0245）
+            self.tabs.addTab(c, T("切削参数"))
         # 余量与分层、高度与进退刀（0 = 缺省值）
         self.allow_r = spin(getattr(op, "AllowRadial", 0.0), 0, 10, 3)
         self.allow_z = spin(getattr(op, "AllowAxial", 0.0), 0, 10, 3)
@@ -485,6 +487,8 @@ class OpPanel:
             self.tabs.addTab(h, T("高度与进退刀"))
         if op.OpKind == "engrave":                         # 刻字 / 刻线（ADR-0241）
             self._engrave_tab(spin)
+        if op.OpKind == "probe":                           # 测头测量（ADR-0245）
+            self._probe_tab(spin)
         if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0244）
             self._axis_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -515,6 +519,8 @@ class OpPanel:
         subs = [s for (_o, ss) in op.Geometry for s in ss] if op.Geometry else []
         if op.OpKind == "engrave":
             return T("沿这些边刻：{}").format(", ".join(subs)) if subs else T("没有点选边：只刻“刻字”页里的文字")
+        if op.OpKind == "probe":
+            return T("测这些面：{}").format(", ".join(subs)) if subs else T("没有点选面：先在视图里点选要测的面，再点“用视图里选中的面”")
         return T("选中的面：{}").format(", ".join(subs)) if subs else T("没有点选：自动找（型腔底面 / 直径相同的孔）")
 
     def refresh(self, *_):
@@ -532,6 +538,9 @@ class OpPanel:
                 f"r{ins['nose_radius_mm']:g}" if "nose_radius_mm" in ins else "",
                 T("刃长 {}").format(f"{t['flute_length_mm']:g}") if "flute_length_mm" in t else ""]
         self.tool_info.setText(" · ".join(b for b in bits if b) + "\n" + T(t["source"]["ref"]))
+        if self.op.OpKind == "probe":                      # 测头不切削：不核切削参数（ADR-0245）
+            self.ok = True
+            return
         try:
             iso = S.iso_group(self.job.Kienzle)
         except S.StudyError as exc:
@@ -599,6 +608,47 @@ class OpPanel:
         if self.eng_font.text().strip():
             e["font"] = self.eng_font.text().strip()
         return e
+
+    def _probe_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.pr_what = QtWidgets.QLabel(self._probe_text())
+        self.pr_what.setWordWrap(True)
+        f.addRow(T("测什么"), self.pr_what)
+        self.pr_action = QtWidgets.QComboBox()
+        self.pr_action.addItem(T("设定工件零点（测到的偏差写进本工位的 G54–G59）"), "set_wcs")
+        self.pr_action.addItem(T("只测量（超差按机床上宏程序的设定报警）"), "inspect")
+        self.pr_action.setCurrentIndex(max(self.pr_action.findData((getattr(op, "ProbeAction", "") or "set_wcs").strip()), 0))
+        f.addRow(T("测完做什么"), self.pr_action)
+        self.pr_tol = spin(float(getattr(op, "ProbeTol", 0.0) or 0.0), 0, 10, 3)
+        f.addRow(T("尺寸公差 mm（只测量时必填）"), self.pr_tol)
+        self.pr_feed = spin(float(getattr(op, "ProbeFeed", 0.0) or CO.PROBE_FEED), 1, 20000, 0)
+        f.addRow(T("保护定位进给 mm/min"), self.pr_feed)
+        f.addRow("", QtWidgets.QLabel(T("测量进给在宏程序 / 测量循环里，按测头标定值走")))
+        self.tabs.addTab(w, T("测量"))
+
+    def _probe_text(self) -> str:
+        names = {"bore": "孔", "boss": "外圆", "pocket": "槽", "web": "凸台", "surface": "单面"}
+        out = []
+        for it in (CO._js(self.op, "ProbeData", {}) or {}).get("items") or []:
+            k = it.get("kind")
+            if k in ("bore", "boss"):
+                out.append(T("{} Ø{}，中心 X{} Y{}").format(T(names[k]), f"{it['d']:g}", f"{it['x']:.3f}", f"{it['y']:.3f}"))
+            elif k in ("pocket", "web"):
+                out.append(T("{} 宽 {}（沿 {}），中心 X{} Y{}").format(T(names[k]), f"{it['w']:g}", it["axis"].upper(), f"{it['x']:.3f}", f"{it['y']:.3f}"))
+            elif k == "surface":
+                a = it["axis"]
+                out.append(T("{} {}{}").format(T(names[k]), a.upper(), f"{it[a]:.3f}"))
+        return "；".join(out) or T("还没有测量项：点选面后应用")
+
+    def probe_settings(self) -> dict:
+        act = self.pr_action.currentData() or "set_wcs"
+        if act == "inspect" and self.pr_tol.value() <= 0:
+            raise CO.CamObjError(T("只测量要填尺寸公差（mm，大于 0）"))
+        return {"ProbeAction": act, "ProbeTol": self.pr_tol.value(), "ProbeFeed": self.pr_feed.value()}
 
     def _axis_tab(self, spin):
         from PySide import QtWidgets
@@ -670,6 +720,12 @@ class OpPanel:
             if not hasattr(op, "TiltMax"):                # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "probe":
+            p = self.probe_settings()
+            if not hasattr(op, "ProbeAction"):
+                op.Proxy.setup(op)
+            for k, v in p.items():
                 setattr(op, k, v)
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
@@ -1011,6 +1067,15 @@ class AddOpCommand:
             kw = engrave_input(s)
             if kw is None:
                 return
+        if self.kind == "probe":                      # 测头测量（ADR-0245）：先点选要测的面
+            job = CO.job_of(s)
+            faces = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
+                     for n in x.SubElementNames if n.startswith("Face")]
+            if not faces:
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"),
+                                                  T("先在视图里点选要测的面：一个孔 / 外圆的圆柱面、槽 / 凸台的两侧面或一个平面"))
+                return
+            kw = {"edges": faces}
         try:
             op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001

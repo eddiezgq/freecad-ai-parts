@@ -3738,6 +3738,20 @@
   "category": "must",
   "title": {"zh": "刀轴倾角上限 30°：超出的刀轴转回 30° 且方位角不变，范围内的不动", "en": "Tool axis tilt limit 30°: axes beyond it are turned back to 30° keeping their azimuth; axes inside are unchanged"},
   "source": "ADR-0244"
+ },
+ {
+  "id": "CAM-420",
+  "test": "tests/test_cam_probe_0245.py::test_expand_bore_touch_points",
+  "category": "must",
+  "title": {"zh": "测头测孔 Ø20、测针球 Ø6：四个碰点在中心 ±7（名义半径减球半径）", "en": "Probing a Ø20 bore with a Ø6 stylus ball: the four touch points are at centre ±7 (nominal radius minus ball radius)"},
+  "source": "ADR-0245"
+ },
+ {
+  "id": "CAM-421",
+  "test": "tests/test_cam_probe_0245.py::test_release_reads_back_same_path",
+  "category": "must",
+  "title": {"zh": "测头程序（雷尼绍宏、西门子 CYCLE977 / 978、海德汉 TCH PROBE）回读后与仿真用的测针路径逐段一致", "en": "Probing programs (Renishaw macros, Siemens CYCLE977 / 978, HEIDENHAIN TCH PROBE) read back to the same stylus path as the simulation"},
+  "source": "ADR-0245"
  }
  ]
 }

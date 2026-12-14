@@ -67,7 +67,7 @@ def load(path: str | Path = EXAMPLE) -> dict:
 
 # ---------------- 刀具库窗口用（ADR-0106 Q4a）----------------
 TOOL_KINDS = ("flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "drill", "center_drill", "chamfer_mill", "face_mill", "tap", "reamer",
-              "thread_mill", "turn", "groove", "thread_turn", "bore")
+              "thread_mill", "turn", "groove", "thread_turn", "bore", "probe")       # probe：测头（ADR-0245）
 
 
 def user_dir(env=None) -> Path:
