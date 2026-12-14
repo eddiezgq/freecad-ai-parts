@@ -18,6 +18,7 @@ import numpy as np
 from analysis.common import materials
 from analysis.fea import contact_diag as CD
 from analysis.fea import geometry, safety, trust
+from analysis.fea.ccx_selftest import contact_selftest
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
@@ -576,9 +577,9 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                  "应力、位移、接触压力都取加密后的结果；上面的网格收敛核查是加密前做的")
         if it_c:
             items.append(it_c)
-    if stats.get("contact"):                             # 细则-F4：求解器版本、作用—反作用、穿透、稳定弹簧
+    if stats.get("contact"):                             # 细则-F4：求解器接触自检、作用—反作用、穿透、稳定弹簧
         cs = stats["contact"]
-        for it in (CD.ccx_item(stats.get("solver_version"), True), CD.action_reaction_item(cs.get("pairs") or []),
+        for it in (CD.ccx_item(contact_selftest(ccx), True), CD.action_reaction_item(cs.get("pairs") or []),
                    CD.penetration_item(cs.get("pairs") or [], bool(cs.get("penalty_raised"))),
                    CD.stab_item((cs.get("stabilized") or {}).get("share"), (cs.get("stabilized") or {}).get("bodies") or [])):
             if it:

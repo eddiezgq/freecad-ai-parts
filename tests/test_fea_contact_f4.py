@@ -22,12 +22,24 @@ STEEL = "45-QT"
 
 # ---------- 纯计算（不调用求解器） ----------
 
-def test_known_bad_solver_version_is_named_before_trusting_contact():
-    it = CD.ccx_item("2.22", True)
-    assert it["verdict"] == trust.FAIL and "2.22" in it["text"] and "2.21" in it["fix"]
-    assert CD.ccx_item("2.21", True) is None
-    assert CD.ccx_item("2.22", False) is None            # 没有接触就不提
-    assert CD.ccx_item(None, True) is None               # 版本读不到：不猜
+def test_solver_selftest_item():
+    bad = {"ok": False, "fixed_z_n": 1548.6, "indenter_z_n": -499.2, "mismatch": 0.6776}
+    it = CD.ccx_item(bad, True)
+    assert it["verdict"] == trust.FAIL and "1549" in it["text"]
+    assert CD.ccx_item({"ok": True, "fixed_z_n": 1013.2, "indenter_z_n": -1013.2, "mismatch": 0.0}, True)["verdict"] == trust.PASS
+    assert CD.ccx_item({"ok": None, "note": "超时"}, True)["verdict"] == trust.UNKNOWN    # 没做成：不给“通过”
+    assert CD.ccx_item(bad, False) is None                                                # 没有接触就不提
+
+
+def test_solver_selftest_runs_on_this_ccx():
+    """本机 / CI / 服务器上的 CalculiX 过接触自检（坏的编译在这里就红：服务器实测 FreeCAD 0.21.2、1.0.2 的 Windows 包）"""
+    from analysis.common.solvers import find_ccx
+    from analysis.fea.ccx_selftest import contact_selftest
+    ccx = find_ccx()
+    if not ccx:
+        pytest.skip("没有 CalculiX")
+    r = contact_selftest(ccx)
+    assert r["ok"] is True, r
 
 
 def _square(z=0.0, flip=False):

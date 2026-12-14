@@ -2013,7 +2013,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     if len(Bs) > 1:
         surface["body_of_triangle"] = body_of.astype(np.int32)
     stats["solver"] = solver
-    stats["solver_version"] = ccx_version(ccx)                 # 细则-F4 决定 1：已知有问题的版本由可信度一项点名
+    stats["solver_version"] = ccx_version(ccx)                 # 细则-F4：结果里记下求解器版本
     if solver_note:
         stats["solver_note"] = solver_note
     stats["solve_seconds"] = round(r.seconds, 2)           # 这一次求解本身（细则-F3：估计与实测对比）

@@ -1,6 +1,6 @@
 """接触诊断（细则-F4 决定 1、2、4、5；对标 ANSYS Contact Tool）。纯计算：不联网、不调用 LLM、不调用求解器。
 
-- 求解器版本表：已知在接触上有问题的 CalculiX 版本，算前就说；
+- 求解器接触自检：当前这份 CalculiX 在小算例上接触力是否等大反向（问题跟着编译走、不跟着版本号走，见 ccx_selftest）；
 - 算前初始间隙：每个接触对从面节点到主面的带符号距离（正 = 间隙，负 = 穿透）；
 - 算后状态：开 / 粘着 / 滑动 各占从面面积的多少；最大穿透、最大滑移、开着的地方最大间隙；
 - 作用—反作用：两侧零件各自的受力平衡算出的接触力，大小相等、方向相反；
@@ -18,10 +18,6 @@ import numpy as np
 
 from analysis.fea import trust
 
-# 已知在接触上有问题的 CalculiX 版本（确定性数据；查实过程见 docs/wenquest-fea/调查-CalculiX-2.22-接触.md）
-KNOWN_BAD_CCX = {
-    "2.22": "CalculiX 2.22 的面—面罚函数接触作用力与反作用力不相等（同一输入 2.21 平衡、2.22 差 1049 N；2.24 已修好）",
-}
 STICK_RATIO = 0.98          # 切向应力 < 0.98 μp 判粘着，否则滑动（回映后滑动节点的 τ/μp 为 1，留 2 % 余量）
 PEN_RATIO_MAX = 0.10        # 最大穿透 / 局部单元尺寸 超过它判接触太软（ANSYS 缺省穿透容差：单元厚度的 10 %）
 PENALTY_RAISE = 10.0        # 穿透超标时罚刚度加大的倍数（只加一次）
@@ -32,19 +28,19 @@ STAB_NODES = 200
 INIT_TOUCH_REL = 0.01       # 初始距离 ≤ 局部单元尺寸的 1 % 算“贴着”
 
 
-def ccx_warning(version: str | None, has_contact: bool) -> str | None:
-    """求解器版本在已知问题表里、模型又有接触时返回提示（算前就说）"""
-    if has_contact and version and version in KNOWN_BAD_CCX:
-        return KNOWN_BAD_CCX[version]
-    return None
-
-
-def ccx_item(version: str | None, has_contact: bool) -> dict | None:
-    msg = ccx_warning(version, has_contact)
-    if not msg:
+def ccx_item(selftest: dict | None, has_contact: bool) -> dict | None:
+    """求解器接触自检（ccx_selftest.contact_selftest 的结果）：不平衡判不通过、算不成判未知；没有接触不提"""
+    if not has_contact or selftest is None:
         return None
-    return trust.item("求解器版本", trust.FAIL, f"{msg}：接触结果不能用",
-                      "接触分析请用 CalculiX 2.21（问渠 CAD 下一版自带）或 2.24", ccx_version=version)
+    if selftest.get("ok") is None:
+        return trust.item("求解器接触自检", trust.UNKNOWN, f"求解器接触自检没做成：{selftest.get('note')}——接触力对不对没核实",
+                          "检查求解器能否正常运行")
+    if not selftest["ok"]:
+        return trust.item("求解器接触自检", trust.FAIL,
+                          f"当前这份 CalculiX 在接触自检小算例上两侧反力不相等（固定面 {selftest['fixed_z_n']:.4g} N、"
+                          f"压头 {selftest['indenter_z_n']:.4g} N，差 {selftest['mismatch']:.1%}）：它算的接触力不对，接触结果不能用",
+                          "换一份接触力正确的 CalculiX（问渠 CAD 下一版会自带并在出包时过这一道自检）", **selftest)
+    return trust.item("求解器接触自检", trust.PASS, "当前求解器在接触自检小算例上两侧反力等大反向", **selftest)
 
 
 def _tri_normal(p0, p1, p2):
