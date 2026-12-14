@@ -12,8 +12,8 @@
    Right-click the job, “Draft”: roughing and finishing.
 3. 在视图里点键槽底面 → 动力刀工序 → 圆柱面键槽：C 轴定位、动力铣刀沿 Z 铣。
    Click the keyway floor in the view → Live-tool operation → Keyway on a cylinder: C-axis positioning, live end mill along Z.
-4. 计算并检查、确认、出 FANUC 程序（车铣写法）。
-   Calculate and check, confirm, write the FANUC mill-turn program.
+4. 计算并检查、确认：车削、动力刀铣键槽、整机仿真都通过（出正式程序见“限制”）。
+   Calculate and check, confirm: turning, live-tool keyway and machine simulation pass (for the released program see “Limits”).
 
 ## 结果 / Results
 
