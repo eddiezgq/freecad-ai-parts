@@ -24,7 +24,7 @@ TOOLBAR = ["FAP_CamNewTurnJob", "FAP_CamNewMillJob", "FAP_CamTiltSetup", "FAP_Ca
            "FAP_CamOpRegen", "FAP_CamOpConfirm", "FAP_CamOpUp", "FAP_CamOpDown"]
 CMDS = ("FAP_CamNewTurnJob", "FAP_CamNewMillJob", "FAP_CamTiltSetup", "FAP_CamHoleSetups", "FAP_CamJob", "FAP_CamReplay", "Separator", "FAP_CamOpRegen", "FAP_CamOpConfirm",
         "FAP_CamOpCopy", "FAP_CamOpUp", "FAP_CamOpDown", "FAP_CamOpHide", "Separator", "FAP_CamOp_reverse", "FAP_CamOp_reorder", "FAP_CamOp_drop", "FAP_CamOp_split", "FAP_CamOp_clear", "Separator", "FAP_CamTools", "FAP_CamMachines", "FAP_CamPosts", "Separator",
-        "FAP_CamCheck", "Separator",
+        "FAP_CamCheck", "FAP_CamExamples", "Separator",
         "FAP_CamLicense", "FAP_CamSetup", "FAP_CamFeedback", "FAP_CamAbout")
 JOB_MENU = ["FAP_CamJob", "FAP_CamOpRegen", "FAP_CamOpConfirm", "FAP_CamReplay"]
 OP_MENU = ["FAP_CamOpRegen", "FAP_CamOpConfirm", "FAP_CamOpCopy", "FAP_CamOpUp", "FAP_CamOpDown", "FAP_CamOpHide", "Separator",
@@ -68,6 +68,73 @@ class CamCheckCommand:
         dlg = CamDialog(fea_brand._mw())
         dlg.tabs.setCurrentIndex(dlg.tabs.count() - 1)
         dlg.show()
+
+
+def examples_dir():
+    """例子目录（ADR-0248）：安装目录的 examples（安装包按例子目录原样装），或源码里的 examples/wenquest-cam；找不到返回 None"""
+    from pathlib import Path
+
+    here = Path(__file__).resolve()
+    for up in here.parents:
+        for cand in (up / "examples" / "catalog.json", up / "examples" / "wenquest-cam" / "catalog.json"):
+            if cand.is_file():
+                return cand.parent
+    return None
+
+
+def examples() -> list[dict]:
+    import json
+
+    d = examples_dir()
+    if d is None:
+        return []
+    cat = json.loads((d / "catalog.json").read_text(encoding="utf-8"))
+    out = []
+    for e in cat.get("examples") or []:
+        f = d / e["dir"] / e["file"] if e.get("file") else None
+        out.append({**e, "path": str(f) if f is not None and f.is_file() else ""})
+    return out
+
+
+def open_example(path: str):
+    """打开例子：.FCStd 直接打开；.step 导入成新文档"""
+    import FreeCAD as App
+
+    if path.lower().endswith(".fcstd"):
+        return App.openDocument(path)
+    import Import
+
+    doc = App.newDocument()
+    Import.insert(path, doc.Name)
+    return doc
+
+
+class CamExamplesCommand:
+    def GetResources(self):
+        return {"MenuText": T("打开例子…"), "ToolTip": T("问渠CAM 的例子零件：设好的作业，打开就能计算、回放、照着改")}
+
+    def IsActive(self):
+        return True
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        from assist.i18n import lang
+
+        exs = [e for e in examples() if e["path"]]
+        if not exs:
+            QtWidgets.QMessageBox.information(fea_brand._mw(), T("问渠CAM"), T("没找到例子目录（安装目录或源码里的 examples）"))
+            return
+        en = lang() == "en"
+        items = [f"{e['id']}  {e['en'] if en else e['zh']}" for e in exs]
+        item, ok = QtWidgets.QInputDialog.getItem(fea_brand._mw(), T("打开例子"), T("选一个例子："), items, 0, False)
+        if not ok:
+            return
+        e = exs[items.index(item)]
+        try:
+            open_example(e["path"])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(fea_brand._mw(), T("问渠CAM"), T(str(exc)))
 
 
 class CamLicenseCommand:
@@ -258,6 +325,7 @@ def register() -> None:
 
     cam_library.register()
     FreeCADGui.addCommand("FAP_CamCheck", CamCheckCommand())
+    FreeCADGui.addCommand("FAP_CamExamples", CamExamplesCommand())
     FreeCADGui.addCommand("FAP_CamLicense", CamLicenseCommand())
     FreeCADGui.addCommand("FAP_CamSetup", CamSetupCommand())
     FreeCADGui.addCommand("FAP_CamAbout", CamAboutCommand())

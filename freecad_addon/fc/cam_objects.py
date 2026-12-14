@@ -55,6 +55,13 @@ class CamObjError(ValueError):
     pass
 
 
+def cam_fc_exact_top(shape) -> float:
+    """零件最高点（精确包围盒；B 样条面的 BoundBox 偏大，ADR-0248）"""
+    from freecad_addon.fc import cam_fc
+
+    return float(cam_fc.exact_bbox(shape).ZMax)
+
+
 # ---------------------------------------------------------------- 撤销 / 重做（ADR-0234，对标清单 H6）
 _TX_DEPTH: dict[str, int] = {}
 
@@ -844,7 +851,7 @@ def plane_stock_top(job, fr) -> float:
     R = np.asarray(sb["rotation"], float)                  # 平面坐标 = corner + R·(长方体局部坐标)，R = 倾斜面旋转的转置
     c = np.asarray(sb["corner"], float)
     zs = [float((c + R @ (np.asarray(e, float) * sb["extent"]))[2]) for e in product((0, 1), repeat=3)]
-    return max(0.0, max(zs) - plane_shape(job, fr).BoundBox.ZMax)
+    return max(0.0, max(zs) - cam_fc_exact_top(plane_shape(job, fr)))
 
 
 def face_frame(job, sub: str) -> dict:
@@ -2206,6 +2213,7 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
                                         "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")}
         flags["holes"] = kind in HOLE_KINDS
+        flags["drill"] = kind in ("drill", "helix")         # 螺旋铣孔在钻孔规划里出（没有同径钻头的孔）；原来单加“螺旋铣孔”找不到孔（ADR-0248 例子 11 查出）
         flags["taps"] = kind == "tap"
         flags["thread_mill"] = kind == "thread_mill"
         fr = _js(setup, "Frame", None) if getattr(setup, "Frame", "") else None
@@ -2599,5 +2607,5 @@ def card_doc(job) -> dict:
         from freecad_addon.fc import cam_figures_fc as FF
 
         shape = job.Model.Shape
-        out["figures"] = {"part_views": FF.part_views(shape, -shape.BoundBox.ZMax)}
+        out["figures"] = {"part_views": FF.part_views(shape, -cam_fc_exact_top(shape))}
     return out
