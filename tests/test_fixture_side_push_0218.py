@@ -44,3 +44,30 @@ def test_parallel_pin_directions_cannot_be_solved():
     pins = [(C1, (1.0, 0.0, 0.0)), (C1, (-1.0, 0.0, 0.0)), (C3, (1.0, 0.0, 0.0))]
     assert pin_reactions(pins, [((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))]) is None
     assert pin_reactions(_pins()[:2], []) is None
+
+
+def test_push_point_must_be_on_part():
+    """侧推点：空气里的点判不了；平面上的点直接认；曲面上的点要作业给面号，认但提醒人核（零件几何里曲面只有面心）"""
+    import json
+    from pathlib import Path
+
+    from engine.fixture import realpart as R
+    from engine.fixture.realpins import push_on_part
+    from engine.result import UNKNOWN, WARN
+    root = Path(__file__).resolve().parents[1]
+    g = R.Geometry.from_dict(json.loads((root / "examples/fixtures/m1/wqls_u_geometry.json").read_text(encoding="utf-8")))
+    assert push_on_part((1000.0, 0.0, 0.0), None, g).status == UNKNOWN              # 零件外
+    assert push_on_part((397.68, -20.0, 15.0), None, g).status == UNKNOWN            # 曲面上、没给面号
+    f = push_on_part((397.68, -20.0, 15.0), 415, g)
+    assert f.status == WARN and "F415" in f.message                                  # 上件作业的侧推点
+    assert push_on_part((397.68, -20.0, 15.0), 599, g).status == UNKNOWN              # 给的是平面的面号：不认
+
+
+def test_direction_scale_independent_of_origin():
+    """退化判据与坐标原点无关：整体平移 1e5 mm 结果不变"""
+    sh = 1e5
+    pins = [((p[0] + sh, p[1] + sh, p[2]), n) for p, n in _pins()]
+    q = (397.68 + sh, -20.0 + sh, 15.0)
+    a = pin_reactions(_pins(), [((397.68, -20.0, 15.0), (-2000.0, 0.0, 0.0))])
+    b = pin_reactions(pins, [(q, (-2000.0, 0.0, 0.0))])
+    assert b is not None and b == pytest.approx(a, rel=1e-6)

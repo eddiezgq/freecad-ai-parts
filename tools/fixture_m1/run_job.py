@@ -61,7 +61,9 @@ def load(job_path: Path):
                {k: x["value"] for k, x in s.get("tool_radius_mm", {}).items()}, float(v("slide_mm") or 0.0),
                v("spindle"), {k: x["value"] for k, x in s["pin_plate"].items()} if "pin_plate" in s else None,
                tuple(tuple(map(float, d)) for d in v("aux_push")) if "aux_push" in s else None,
-               tuple((tuple(map(float, q)), tuple(map(float, d))) for q, d in zip(s["side_push"]["points_mm"], s["side_push"]["dirs"]))
+               tuple((tuple(map(float, q)), tuple(map(float, d)), f) for q, d, f in
+                     zip(s["side_push"]["points_mm"], s["side_push"]["dirs"],
+                         list(s["side_push"].get("faces", [])) + [None] * len(s["side_push"]["points_mm"])))
                if "side_push" in s else None)
     return job, geom, setup, feats, rj
 
@@ -270,7 +272,11 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
     lv = [x for x in d["result"].get("levels", []) if x.get("ok")]
     # 销在孔壁正对的两点各一个只推不拉的弹簧（ADR-0218 S11），总有一侧离开，不算“没压住”；只列支承点
     pins = {p[0] if isinstance(p, (list, tuple)) else p for p in d["info"].get("pins", [])}
-    off = {k: [n for n in ((lv[-1].get(k) or {}).get("removed") or []) if n not in pins] for k in ("clamp", "full")} if lv else {}
+
+    def _off(names):                                 # 销只一侧离开不列；两侧都离开（销完全没受力）照列
+        names = list(names or [])
+        return [n for n in names if n not in pins or (n[:-1] + ("b" if n.endswith("a") else "a")) in names]
+    off = {k: _off((lv[-1].get(k) or {}).get("removed")) for k in ("clamp", "full")} if lv else {}
     for m in d["result"]["machined"]:
         if not m.get("trusted") and m.get("cutting_mm") is not None and m.get("springback_mm") is not None:
             # 可信度没过（如只算了一层、没判网格收敛）：照写算出的数，只作量级，不进判定（ADR-0218 S15）

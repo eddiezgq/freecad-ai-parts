@@ -239,6 +239,8 @@ def test_upper_housing_record_says_why_deform_is_unknown():
     assert it["status"] == "unknown"
     msgs = [m for _, m in it["findings"]]
     assert not any("没算成" in m for m in msgs) and any("算出的量级" in m and "不进判定" in m for m in msgs)
+    mm = json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))["result"]["machined"][0]
+    assert not mm["trusted"] and mm["cutting_mm"] == pytest.approx(1.054, abs=1e-3) and mm["springback_mm"] < 1e-3
     assert all(lv["clamp"]["status"] == "ok" == lv["full"]["status"] for lv in
                json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))["result"]["levels"])
     assert any("全粘着" in m for m in msgs) and any("坏角" in m and "补料 10 处" in m for m in msgs)

@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import math
 from collections.abc import Callable, Mapping, Sequence
 
@@ -594,10 +595,14 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
 
     # 侧推（ADR-0218 S15）：作业给点和方向（零件坐标）、工况给推力；当夹紧力进 F3，并核对三个销接触方向都靠实
     pushes = []
-    for k, (q, dq) in enumerate(job.side_push or ()):
-        if not any(all(b.lo[i] - EPS <= q[i] <= b.hi[i] + EPS for i in range(3)) for b in geom.boxes):
-            st.findings.append(Finding(UNKNOWN, f"侧推点 {list(q)} 不在零件表面上（不在“只多不少”外包长方体里），没算进 F3"))
-            continue
+    for k, (q, dq, *fc) in enumerate(job.side_push or ()):
+        chk = push_on_part(q, fc[0] if fc else None, geom)
+        if chk is not None:
+            st.findings.append(chk)
+            if chk.status == UNKNOWN:
+                continue
+        if abs(_unit(dq)[2]) > 1e-6:
+            st.findings.append(Finding(WARN, f"侧推 {k + 1} 的方向有竖直分量：销的反力只按水平面内的力和力矩算，竖直分量和翻转力矩由支承担"))
         nm = f"侧推 {k + 1}"
         f_ = cond.side_push_force
         pushes.append((nm, place(T(q)), A._pose_dir(P._apply(m, _unit(dq)), rot), f_[0] if f_ else None, f_[1] if f_ else None))
@@ -608,8 +613,10 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         known = [(c[1], tuple(c[3] * x for x in c[2])) for c in pushes if c[3] is not None]
         rs = pin_reactions([(c[1], c[2]) for c in pin_contacts], known) if known else None
         tot = math.hypot(sum(f[0] for _, f in known), sum(f[1] for _, f in known)) if known else 0.0
-        if rs is None or tot <= 0:
-            st.findings.append(Finding(UNKNOWN, "侧推下三个销的反力算不出（销接触方向不是三个、或推力没给）"))
+        if not known:
+            pass                                        # 推力没给：上面已报
+        elif rs is None or tot <= 0:
+            st.findings.append(Finding(UNKNOWN, "侧推下三个销的反力算不出（销接触方向不是三个、方向平行，或推力水平分量为零）"))
         else:
             weak = [c[0] for c, r in zip(pin_contacts, rs) if abs(r) < PUSH_MIN * tot]
             txt = "、".join(f"{c[0]} {r:+.0f} N" for c, r in zip(pin_contacts, rs))
@@ -723,14 +730,28 @@ def pin_reactions(pins, pushes) -> list[float] | None:
         return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
                 + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
     d = det(rows)
-    scale = max(1.0, max(abs(x) for r in rows for x in r)) ** 3
-    if abs(d) < 1e-9 * scale:
+    # d 与坐标原点无关、量纲是长度（前两行无量纲、第三行是长度）：用销点之间的最大距离作尺度
+    span = max(math.dist(a[:2], b[:2]) for (a, _), (b, _) in itertools.combinations(pins, 2))
+    if abs(d) < 1e-9 * max(span, 1.0):
         return None
     out = []
     for j in range(3):
         m = [[b[i] if k == j else rows[i][k] for k in range(3)] for i in range(3)]
         out.append(det(m) / d)
     return out
+
+
+def push_on_part(q, fid, geom: R.Geometry) -> Finding | None:
+    """侧推点在不在零件上（ADR-0218 S15）：要落在“只多不少”外包里；在某块平面上即可（返回 None）；不在平面上时，作业要给它所在
+    曲面的面号——零件几何里曲面只有面心，点在不在那个曲面上核不了，提醒人核；都不满足判不了（不进 F3）"""
+    if not any(all(b.lo[i] - EPS <= q[i] <= b.hi[i] + EPS for i in range(3)) for b in geom.boxes):
+        return Finding(UNKNOWN, f"侧推点 {list(q)} 不在零件上（不在“只多不少”外包长方体里），没算进 F3")
+    if _face_at(q, geom) is not None:
+        return None
+    if fid is None or not 0 <= fid < len(geom.faces) or geom.faces[fid].get("surface") == "plane":
+        return Finding(UNKNOWN, f"侧推点 {list(q)} 不在零件的平面上，作业也没给它所在曲面的面号，没算进 F3")
+    return Finding(WARN, f"侧推点 {list(q)} 在曲面 F{fid} 上（作业给的面号）：零件几何里曲面只有面心，"
+                         "只核对了点落在零件外包里，点在不在那个曲面上要人核（ADR-0218 S15）")
 
 
 def _face_at(q, geom: R.Geometry) -> Face | None:
