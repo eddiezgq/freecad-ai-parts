@@ -1,0 +1,5 @@
+{
+  "instance": {"id": "PEEK", "name": "PEEK", "family": "polymer", "basis": "typical",
+               "elastic_modulus_mpa": 4000, "poisson_ratio": 0.35, "density_kg_m3": 1300, "yield_strength_mpa": 98,
+               "sources": ["Victrex 450G 数据表（ISO 527）"]}
+}

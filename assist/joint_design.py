@@ -82,7 +82,7 @@ def _bearings_text(bearings: list[dict]) -> str:
 def conditions_request(statement: str, *, model: str = DEFAULT_MODEL) -> dict:
     from analysis.common import materials
 
-    mats = "\n".join(f"- {m['id']}：{m['name']}" for m in materials.all_materials())
+    mats = "\n".join(f"- {m['id']}：{m['name']}" for m in materials.design_materials())
     return {"model": model, "prompt_version": PROMPT_VERSION, "system": SYSTEM_CONDITIONS,
             "user": f"材料清单：\n{mats}\n\n工程师原话：\n{statement}", "tool": CONDITIONS_TOOL}
 

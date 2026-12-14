@@ -165,7 +165,7 @@ def test_report_refuses_mismatched_or_failed_result(tmp_path):
 
 GOOD = {"paragraphs": [
     "在花键段加载后，避开约束面的最大 von Mises 应力为 {{s1.vm_max_mpa}}，出现在轴肩过渡处；最大位移为 {{s1.u_max_mm}}。",
-    ("三层网格下该处应力依次为 {{s1.conv2.level0}}、{{s1.conv2.level1}}、{{s1.conv2.level2}}，随加密持续增大，"
+    ("各层网格下该处应力依次为 {{s1.conv2.level0}}、{{s1.conv2.level1}}、{{s1.conv2.level2}}，随加密持续增大，"
      "网格收敛核查不通过，疑似应力奇异点，因此程序没有给出安全系数。")],
     "suggestions": ["核对图纸上轴肩处是否有过渡圆角；如有，在模型中补上后重算。",
                     "若该处确为尖角，评定时避开奇异点，或改用名义应力法并由工程师判断。"]}
@@ -197,6 +197,15 @@ def test_bad_explanation_paragraphs_are_rejected(bad, why):
     _s, r = R.load_fixture("rj201-torque")
     e = R.verify_explanation({"paragraphs": [bad, GOOD["paragraphs"][0]], "suggestions": []}, r)
     assert len(e["paragraphs"]) == 1 and e["rejected"] and why in e["rejected"][0]["reason"], e["rejected"]
+
+
+def test_demonstrative_yi_is_not_a_quantity():
+    """“这一点”是“这个地方”，不是数量（录制 49118220399 被误拒）；“大一点”这类比较仍然拒"""
+    _s, r = R.load_fixture("rj201-torque")
+    e = R.verify_explanation({"paragraphs": ["这一点的应力不能当设计依据。"], "suggestions": []}, r)
+    assert not e["rejected"], e["rejected"]
+    e = R.verify_explanation({"paragraphs": ["网格再加密一点会更好。"], "suggestions": []}, r)
+    assert e["rejected"] and "汉字" in e["rejected"][0]["reason"]
 
 
 def test_no_judgement_phrase_allowed():

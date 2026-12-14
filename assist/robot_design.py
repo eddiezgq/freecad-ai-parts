@@ -157,7 +157,7 @@ def _cond_text(c: dict) -> str:
 def _materials() -> str:
     from analysis.common import materials
 
-    return "\n".join(f"- {m['id']}：{m['name']}" for m in materials.all_materials())
+    return "\n".join(f"- {m['id']}：{m['name']}" for m in materials.design_materials())
 
 
 def proposal_request(cond: dict, history: list[dict], *, model: str = DEFAULT_MODEL) -> dict:
@@ -261,7 +261,7 @@ def evaluate(concept: Any, cond: dict) -> dict:
                            "同一个 module_group 的关节数" if best >= 2 else "没有两个关节用同一种模组"))
     from analysis.common import materials
 
-    known = {x["id"] for x in materials.all_materials()}
+    known = {x["id"] for x in materials.design_materials()}
     bad_mat = sorted({lk["material"] for lk in c.get("links") or [] if lk.get("material") and lk["material"] not in known})
     if bad_mat:
         items.append(_item("杆件材料", "fail", "、".join(bad_mat), None, "材料库里没有；请从给出的材料 id 里选"))

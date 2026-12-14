@@ -1,10 +1,10 @@
 {
  "env": {
-  "code": "03020ccaa05ac1b6c288ee0a12c58cd04badbeec",
-  "date": "2026-11-17",
+  "code": "375da800766d72875eefee8b15b0d09c28755f45",
+  "date": "2026-12-11",
   "solver": "CalculiX 2.21",
-  "gmsh": "4.13.1",
-  "python": "Python 3.13.18 / Linux 6.18.44-fc-v553"
+  "gmsh": "4.15.2",
+  "python": "Python 3.13.18 / Linux 6.18.44-fc-v1523"
  },
  "cases": [
   {
@@ -16,6 +16,9 @@
     "en": "Cantilever block with tip force: support reaction balance"
    },
    "source": "静力平衡 / static equilibrium",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_bench.py::test_cantilever_balance_and_legacy_trust_block",
@@ -24,11 +27,11 @@
       "支承竖向反力",
       "vertical support reaction"
      ],
-     "computed": 100.000054,
+     "computed": 100.000014,
      "reference": 100.0,
      "tol": 0.0001,
      "rel": true,
-     "error": 5.400000000577165e-07,
+     "error": 1.3999999993075107e-07,
      "unit": "N",
      "formula": "ΣF = 0",
      "ok": true
@@ -45,6 +48,9 @@
     "en": "Lamé thick-walled cylinder under internal pressure"
    },
    "source": "Timoshenko & Goodier, Theory of Elasticity（厚壁圆筒 / thick-walled cylinder）",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_bench.py::test_lame_thick_cylinder",
@@ -53,11 +59,11 @@
       "内壁 von Mises 应力",
       "inner-wall von Mises stress"
      ],
-     "computed": 235.214,
+     "computed": 233.854,
      "reference": 233.33333333333331,
      "tol": 0.02,
      "rel": true,
-     "error": 0.008060000000000076,
+     "error": 0.0022314285714287105,
      "unit": "MPa",
      "formula": "σθ = p(b² + a²)/(b² − a²), σr = −p, σz = 0",
      "ok": true
@@ -85,6 +91,10 @@
     "en": "Plate with a circular hole in uniaxial tension (Kirsch)"
    },
    "source": "Kirsch (1898); Heywood finite-width correction",
+   "catches": [
+    "NU25",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_bench.py::test_kirsch_plate_with_hole",
@@ -125,6 +135,7 @@
     "en": "L-shaped plate re-entrant corner: stress singularity must be flagged"
    },
    "source": "线弹性理论（凹角应力奇异）/ linear elasticity (re-entrant corner singularity)",
+   "catches": [],
    "rows": [
     {
      "case": "tests/test_fea_bench.py::test_l_shape_reentrant_corner_is_flagged",
@@ -160,6 +171,10 @@
     "en": "Bar with prescribed displacement (symmetry planes)"
    },
    "source": "材料力学 / strength of materials: σ = Eδ/L",
+   "catches": [
+    "E101",
+    "E105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_prescribed_displacement_bar_and_symmetry",
@@ -189,6 +204,7 @@
     "en": "Free thermal expansion"
    },
    "source": "u = αΔT·L",
+   "catches": [],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_free_thermal_expansion",
@@ -218,6 +234,11 @@
     "en": "Cantilever under self-weight"
    },
    "source": "材料力学 / strength of materials: δ = qL⁴/(8EI)",
+   "catches": [
+    "E105",
+    "RHO103",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_gravity_cantilever",
@@ -247,6 +268,10 @@
     "en": "Rotating thin disc, centre stress (centrifugal load)"
    },
    "source": "Timoshenko & Goodier, Theory of Elasticity（旋转圆盘 / rotating disc）",
+   "catches": [
+    "RHO103",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_rotating_disk_centre_stress",
@@ -276,6 +301,9 @@
     "en": "Block on an elastic foundation"
    },
    "source": "p/k + pH/E",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_block_on_elastic_foundation",
@@ -305,6 +333,10 @@
     "en": "Remote load equals tip force plus moment"
    },
    "source": "材料力学 / strength of materials",
+   "catches": [
+    "E105",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_remote_load_equals_tip_force_plus_moment",
@@ -313,11 +345,11 @@
       "端部挠度",
       "tip deflection"
      ],
-     "computed": 0.758915,
+     "computed": 0.75892,
      "reference": 0.7619047619047619,
      "tol": 0.03,
      "rel": true,
-     "error": -0.003924062499999936,
+     "error": -0.003917499999999893,
      "unit": "mm",
      "formula": "δ = FL³/(3EI) + ML²/(2EI)",
      "ok": true
@@ -334,6 +366,9 @@
     "en": "NAFEMS LE1 elliptic membrane"
    },
    "source": "NAFEMS TNSB Rev. 3 (1990) LE1; Davies, Fenner, Lewis, Background to Benchmarks (NAFEMS 1993)",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_nafems_le1_elliptic_membrane",
@@ -363,6 +398,10 @@
     "en": "NAFEMS LE10 thick plate under pressure"
    },
    "source": "NAFEMS TNSB Rev. 3 (1990) LE10",
+   "catches": [
+    "NU25",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_nafems_le10_thick_plate",
@@ -371,11 +410,11 @@
       "D 点 σyy",
       "σyy at point D"
      ],
-     "computed": -5.38373,
+     "computed": -5.38385,
      "reference": -5.38,
      "tol": 0.02,
      "rel": true,
-     "error": 0.0006933085501858757,
+     "error": 0.0007156133828996114,
      "unit": "MPa",
      "formula": "NAFEMS LE10 target",
      "ok": true
@@ -392,6 +431,9 @@
     "en": "LE1: three-level mesh convergence check must pass"
    },
    "source": "Roache (1998); Celik et al. (2008) GCI",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f2.py::test_le1_convergence_check_passes",
@@ -416,6 +458,11 @@
     "en": "Two bars with mismatched meshes bonded together"
    },
    "source": "材料力学 / strength of materials: σ = F/A, ΔL = σL/E",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f3.py::test_bonded_bars_with_mismatched_meshes",
@@ -424,11 +471,11 @@
       "绑定后杆端伸长",
       "elongation of the bonded bars"
      ],
-     "computed": 0.023832,
+     "computed": 0.0238168,
      "reference": 0.023809523809523808,
      "tol": 0.005,
      "rel": true,
-     "error": 0.0009440000000000143,
+     "error": 0.00030560000000001697,
      "unit": "mm",
      "formula": "ΔL = σL/E",
      "ok": true
@@ -445,6 +492,9 @@
     "en": "Press-fit contact pressure (Lamé)"
    },
    "source": "Timoshenko & Goodier, Theory of Elasticity（厚壁圆筒 / thick-walled cylinder）",
+   "catches": [
+    "E105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f3.py::test_press_fit_contact_pressure",
@@ -490,6 +540,9 @@
     "en": "Frictional sliding: tangential force = μN"
    },
    "source": "Coulomb friction",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f3.py::test_friction_sliding_force_is_mu_n",
@@ -498,11 +551,11 @@
       "滑动摩擦力",
       "sliding friction force"
      ],
-     "computed": 2400.002162,
+     "computed": 2400.002533,
      "reference": 2400.0,
      "tol": 0.02,
      "rel": true,
-     "error": 9.008333334274235e-07,
+     "error": 1.055416666607319e-06,
      "unit": "N",
      "formula": "F = μN (Coulomb)",
      "ok": true
@@ -519,6 +572,9 @@
     "en": "Bolt pretension: section force"
    },
    "source": "σ = F/A",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f3.py::test_bolt_preload_in_fixed_bar",
@@ -548,6 +604,9 @@
     "en": "Bolted joint under external load: load factor"
    },
    "source": "VDI 2230",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f3.py::test_bolted_joint_load_factor",
@@ -556,11 +615,11 @@
       "外载使螺栓力增加的部分",
       "bolt force increase from external load"
      ],
-     "computed": 1355.0599999999995,
+     "computed": 1355.0699999999997,
      "reference": 1404.494382022472,
      "tol": 0.05,
      "rel": true,
-     "error": -0.0351972800000005,
+     "error": -0.035190160000000345,
      "unit": "N",
      "formula": "ΔF = Φ·P, Φ = kb/(kb + kc) (VDI 2230)",
      "ok": true
@@ -577,6 +636,12 @@
     "en": "Euler column (fixed–free)"
    },
    "source": "Timoshenko & Gere, Theory of Elastic Stability, ch. 2",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f4.py::test_euler_column_buckling",
@@ -606,6 +671,11 @@
     "en": "Simply supported square plate buckling under uniaxial compression"
    },
    "source": "Timoshenko & Gere, Theory of Elastic Stability, ch. 9",
+   "catches": [
+    "E101",
+    "E105",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f4.py::test_simply_supported_plate_buckling",
@@ -614,11 +684,11 @@
       "临界应力",
       "critical stress"
      ],
-     "computed": 1936.956,
+     "computed": 1936.2259999999999,
      "reference": 1898.0008463633385,
      "tol": 0.03,
      "rel": true,
-     "error": 0.02052430783226539,
+     "error": 0.020139692619159065,
      "unit": "MPa",
      "formula": "σ = kπ²E/(12(1 − ν²))·(t/b)², k = 4",
      "ok": true
@@ -635,6 +705,10 @@
     "en": "Elastic–perfectly plastic bar"
    },
    "source": "定义 / definition: F = σy·A, εp = ε − σy/E",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f4.py::test_perfectly_plastic_bar_plateau",
@@ -680,6 +754,10 @@
     "en": "Bar with linear hardening"
    },
    "source": "σ = σ0 + H·εp",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f4.py::test_hardening_curve_bar",
@@ -709,6 +787,9 @@
     "en": "Thick cylinder limit pressure (plane strain)"
    },
    "source": "Hill, The Mathematical Theory of Plasticity (1950), ch. 5",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f4.py::test_thick_cylinder_limit_pressure",
@@ -749,6 +830,12 @@
     "en": "Large-deflection cantilever"
    },
    "source": "Bisshopp & Drucker (1945), Quart. Appl. Math. 3; Mattiasson (1981)",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f4.py::test_large_deflection_cantilever",
@@ -794,6 +881,7 @@
     "en": "Hertz contact: sphere on flat"
    },
    "source": "Johnson, Contact Mechanics (1985), ch. 4",
+   "catches": [],
    "rows": [
     {
      "case": "tests/test_fea_f4.py::test_hertz_sphere_on_flat",
@@ -803,10 +891,10 @@
       "max contact pressure"
      ],
      "computed": 7431.58,
-     "reference": 7516.606670719777,
+     "reference": 7516.606349703928,
      "tol": 0.05,
      "rel": true,
-     "error": -0.011311842490174496,
+     "error": -0.01131180026572455,
      "unit": "MPa",
      "formula": "p0 = 3F/(2πa²), a = (3FR/(4E*))^(1/3) (Hertz)",
      "ok": true
@@ -823,6 +911,9 @@
     "en": "Single degree of freedom: rigid block on elastic foundation"
    },
    "source": "ωn = √(k/m)",
+   "catches": [
+    "RHO103"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f5.py::test_sdof_frequency_and_effective_mass",
@@ -852,6 +943,9 @@
     "en": "Single degree of freedom: harmonic response"
    },
    "source": "Chopra, Dynamics of Structures, ch. 3",
+   "catches": [
+    "RHO103"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f5.py::test_sdof_harmonic_amplification",
@@ -860,11 +954,11 @@
       "位移幅值（f/fn = 0.50）",
       "displacement amplitude (f/fn = 0.50)"
      ],
-     "computed": 5.381002747,
-     "reference": 5.380947374740032,
+     "computed": 5.380397729,
+     "reference": 5.380342372670695,
      "tol": 0.005,
      "rel": true,
-     "error": 1.0290429567897012e-05,
+     "error": 1.0288625792011424e-05,
      "unit": "mm",
      "formula": "(F/k)/√((1 − r²)² + (2ζr)²)",
      "ok": true
@@ -876,11 +970,11 @@
       "位移幅值（f/fn = 1.00）",
       "displacement amplitude (f/fn = 1.00)"
      ],
-     "computed": 100.807332396,
+     "computed": 100.807332589,
      "reference": 100.80658524489911,
      "tol": 0.005,
      "rel": true,
-     "error": 7.4117290956808306e-06,
+     "error": 7.413643653054548e-06,
      "unit": "mm",
      "formula": "(F/k)/√((1 − r²)² + (2ζr)²)",
      "ok": true
@@ -892,11 +986,11 @@
       "位移幅值（f/fn = 2.00）",
       "displacement amplitude (f/fn = 2.00)"
      ],
-     "computed": 1.344659191,
-     "reference": 1.3446557618205568,
+     "computed": 1.344750928,
+     "reference": 1.3447474982152594,
      "tol": 0.005,
      "rel": true,
-     "error": 2.5502284976267532e-06,
+     "error": 2.5505046450821205e-06,
      "unit": "mm",
      "formula": "(F/k)/√((1 − r²)² + (2ζr)²)",
      "ok": true
@@ -913,6 +1007,9 @@
     "en": "Single degree of freedom: white-noise random vibration (Miles)"
    },
    "source": "Miles (1954); Crandall & Mark, Random Vibration in Mechanical Systems",
+   "catches": [
+    "RHO103"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f5.py::test_sdof_random_miles",
@@ -921,11 +1018,11 @@
       "相对位移均方根",
       "RMS relative displacement"
      ],
-     "computed": 0.158588789,
+     "computed": 0.158588733,
      "reference": 0.15869782726273873,
      "tol": 0.01,
      "rel": true,
-     "error": -0.0006870810055779945,
+     "error": -0.0006874338774538368,
      "unit": "mm",
      "formula": "√(G/(8ζωn³)) (Miles)",
      "ok": true
@@ -942,6 +1039,9 @@
     "en": "Single degree of freedom: step-load transient"
    },
    "source": "Chopra, Dynamics of Structures, ch. 4",
+   "catches": [
+    "RHO103"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f5.py::test_sdof_step_load",
@@ -950,11 +1050,11 @@
       "阶跃载荷峰值位移",
       "peak displacement under step load"
      ],
-     "computed": 8.051944955,
+     "computed": 8.051944883,
      "reference": 8.064516129032258,
      "tol": 0.01,
      "rel": true,
-     "error": -0.0015588255800000254,
+     "error": -0.001558834507999883,
      "unit": "mm",
      "formula": "u_max ≈ 2F/k (Chopra)",
      "ok": true
@@ -971,6 +1071,12 @@
     "en": "Cantilever under tip harmonic force (exact continuous-beam solution)"
    },
    "source": "Bishop & Johnson, The Mechanics of Vibration",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f5.py::test_cantilever_harmonic_exact",
@@ -1064,6 +1170,11 @@
     "en": "Pinned–pinned beam with axial force (prestressed modal)"
    },
    "source": "Blevins, Formulas for Natural Frequency and Mode Shape",
+   "catches": [
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_f5.py::test_prestressed_pinned_beam",
@@ -1072,11 +1183,11 @@
       "受拉（T = Pcr）频率比",
       "frequency ratio in tension (T = Pcr)"
      ],
-     "computed": 1.4184856703121687,
+     "computed": 1.4184808461685705,
      "reference": 1.4142135623730951,
      "tol": 0.015,
      "rel": true,
-     "error": 0.0030208364936797653,
+     "error": 0.003017425309028097,
      "unit": "",
      "formula": "fn/fn0 = √(1 + TL²/(π²EI))",
      "ok": true
@@ -1093,6 +1204,7 @@
     "en": "Modal analysis: two bonded parts vs one bar"
    },
    "source": "同一结构 / same structure",
+   "catches": [],
    "rows": [
     {
      "case": "tests/test_fea_f5.py::test_bonded_bodies_modal_equals_single_bar",
@@ -1101,11 +1213,11 @@
       "两段绑定与整根杆的一阶频率",
       "first frequency, two bonded parts vs one bar"
      ],
-     "computed": 209.0625,
+     "computed": 209.0632,
      "reference": 209.1206,
      "tol": 0.005,
      "rel": true,
-     "error": -0.00027783011334127795,
+     "error": -0.0002744827625781546,
      "unit": "Hz",
      "formula": "same structure",
      "ok": true
@@ -1122,6 +1234,13 @@
     "en": "Cantilever with tip mass (static and modal)"
    },
    "source": "Thomson, Theory of Vibration with Applications, ch. 2 (Rayleigh)",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103",
+    "LOAD102",
+    "DATAE105"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_mass.py::test_tip_mass_static_and_modal",
@@ -1130,11 +1249,11 @@
       "端部挠度（端部质量 + 自重）",
       "tip deflection (tip mass + self-weight)"
      ],
-     "computed": 0.307023,
+     "computed": 0.307038,
      "reference": 0.3077724,
      "tol": 0.01,
      "rel": true,
-     "error": -0.0024349161913154367,
+     "error": -0.0023861788776382287,
      "unit": "mm",
      "formula": "MgL³/(3EI) + qL⁴/(8EI)",
      "ok": true
@@ -1146,11 +1265,11 @@
       "一阶固有频率（端部质量）",
       "first natural frequency (tip mass)"
      ],
-     "computed": 28.5942,
+     "computed": 28.5934,
      "reference": 28.56659738413117,
      "tol": 0.01,
      "rel": true,
-     "error": 0.0009662549409599252,
+     "error": 0.0009382502055956045,
      "unit": "Hz",
      "formula": "(1/2π)·√(3EI/L³/(M + 33/140·m_beam)) (Rayleigh)",
      "ok": true
@@ -1167,6 +1286,12 @@
     "en": "NAFEMS FV52 simply supported thick plate: flexural modes"
    },
    "source": "NAFEMS TNSB Rev. 3 (1990) FV52; Ansys VM Benchmark C5; Altair OS-V: 0455",
+   "catches": [
+    "E101",
+    "E105",
+    "NU25",
+    "RHO103"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_nafems_fv.py::test_nafems_fv52_flexural_modes",
@@ -1276,6 +1401,11 @@
     "en": "NAFEMS FV52 simply supported thick plate: in-plane mode"
    },
    "source": "NAFEMS TNSB Rev. 3 (1990) FV52; Ansys VM Benchmark C5; Altair OS-V: 0455",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_nafems_fv.py::test_nafems_fv52_inplane_mode",
@@ -1305,6 +1435,11 @@
     "en": "Beam-element cantilever with tip force (rectangular section)"
    },
    "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_shell_beam.py::test_cantilever_tip_load[rect]",
@@ -1334,6 +1469,11 @@
     "en": "Beam-element cantilever with tip force (solid round section)"
    },
    "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_shell_beam.py::test_cantilever_tip_load[circle]",
@@ -1363,6 +1503,10 @@
     "en": "Beam-element cantilever with tip force (tube section)"
    },
    "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E105",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_shell_beam.py::test_cantilever_tip_load[pipe]",
@@ -1392,6 +1536,12 @@
     "en": "Beam-element cantilever: self-weight and first frequency"
    },
    "source": "Euler–Bernoulli beam theory",
+   "catches": [
+    "E101",
+    "E105",
+    "RHO103",
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_shell_beam.py::test_cantilever_self_weight_and_first_frequency",
@@ -1437,6 +1587,12 @@
     "en": "Shell-element simply supported square plate (uniform pressure, first frequency)"
    },
    "source": "Timoshenko & Woinowsky-Krieger, Theory of Plates and Shells, ch. 5",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102",
+    "VMSHEAR"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_shell_beam.py::test_simply_supported_plate",
@@ -1493,6 +1649,9 @@
     "en": "Beam-element L-frame"
    },
    "source": "材料力学 / strength of materials",
+   "catches": [
+    "LOAD102"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_shell_beam.py::test_frame_segments_are_joined",
@@ -1522,6 +1681,9 @@
     "en": "Load combination equals factored superposition"
    },
    "source": "线弹性叠加原理 / linear superposition",
+   "catches": [
+    "RHO103"
+   ],
    "rows": [
     {
      "case": "tests/test_fea_cases.py::test_combination_equals_superposition",
@@ -1541,12 +1703,751 @@
     }
    ],
    "result": "pass"
+  },
+  {
+   "id": "VM-43",
+   "test": "tests/test_fea_safety_floor_rigid.py::test_torque_with_radial_support_only_is_refused",
+   "category": "trust",
+   "title": {
+    "zh": "约束不足、载荷推得动零件：算前拒绝并说出缺哪个方向",
+    "en": "Insufficient supports that the load can move: refused before solving, naming the missing direction"
+   },
+   "source": "《有限元》第 3 章 ex3_4（圆轴只限径向 + 轴向、加扭矩）/ FEM book ch. 3",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_rigid.py::test_torque_with_radial_support_only_is_refused",
+     "kind": "verdict",
+     "quantity": [
+      "扭矩只靠径向 + 轴向支承：算前拒绝",
+      "torque with radial + axial support only: refused"
+     ],
+     "computed": "fail",
+     "reference": "fail",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-44",
+   "test": "tests/test_fea_safety_floor_rigid.py::test_free_rotation_not_pushed_runs_but_flags_displacement",
+   "category": "trust",
+   "title": {
+    "zh": "有运动没约束、但载荷不推动：照算，位移判未知",
+    "en": "Unconstrained motion not driven by the load: solved, displacement marked unknown"
+   },
+   "source": "《有限元》第 3 章 ex3_4（圆轴绕轴转动自由、端部横向力）/ FEM book ch. 3",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_rigid.py::test_free_rotation_not_pushed_runs_but_flags_displacement",
+     "kind": "verdict",
+     "quantity": [
+      "绕轴转动自由、载荷不推动：约束是否足够",
+      "free rotation not driven: constraint check"
+     ],
+     "computed": "unknown",
+     "reference": "unknown",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-45",
+   "test": "tests/test_fea_safety_floor_rigid.py::test_load_on_fixed_face_refused",
+   "category": "trust",
+   "title": {
+    "zh": "载荷加在固定面上：算前拒绝",
+    "en": "Load applied on a fixed face: refused before solving"
+   },
+   "source": "《有限元》第 46 章 ex46_2（起草错误注入）/ FEM book ch. 46",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_rigid.py::test_load_on_fixed_face_refused",
+     "kind": "verdict",
+     "quantity": [
+      "载荷加在固定面上：算前拒绝",
+      "load on a fixed face: refused"
+     ],
+     "computed": "fail",
+     "reference": "fail",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-46",
+   "test": "tests/test_fea_safety_floor_buckling.py::test_column_above_euler_load_fails",
+   "category": "trust",
+   "title": {
+    "zh": "小变形静力超过屈曲载荷（悬臂柱 1.5 P_cr）：附带屈曲判不通过、不给安全系数",
+    "en": "Linear static above the buckling load (cantilever column at 1.5 P_cr): added buckling check fails, no safety factor"
+   },
+   "source": "《有限元》第 31 章 ex31_4（悬臂柱 10 × 10 × 200）/ FEM book ch. 31",
+   "catches": [
+    "E105"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_buckling.py::test_column_above_euler_load_fails",
+     "kind": "verdict",
+     "quantity": [
+      "悬臂柱 1.5 P_cr 小变形静力：附带屈曲判不通过",
+      "cantilever column at 1.5 P_cr, linear static: buckling fail"
+     ],
+     "computed": "fail",
+     "reference": "fail",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-47",
+   "test": "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes",
+   "category": "trust",
+   "title": {
+    "zh": "受压柱 0.2 P_cr：屈曲系数约 5，判通过",
+    "en": "Column at 0.2 P_cr: buckling factor about 5, pass"
+   },
+   "source": "《有限元》第 31 章 ex31_4 / FEM book ch. 31",
+   "catches": [
+    "E105"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_buckling.py::test_column_low_load_passes",
+     "kind": "verdict",
+     "quantity": [
+      "悬臂柱 0.2 P_cr：屈曲裕量 5 倍判通过",
+      "cantilever column at 0.2 P_cr: buckling margin 5, pass"
+     ],
+     "computed": "pass",
+     "reference": "pass",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-48",
+   "test": "tests/test_fea_safety_floor_buckling.py::test_large_rotation_linear_flags_small_deformation[1.0]",
+   "category": "trust",
+   "title": {
+    "zh": "大转角用小变形算：提示打开大变形",
+    "en": "Large rotation solved with small deformation: prompts large deformation"
+   },
+   "source": "《有限元》第 30 章 ex30_4（悬臂端部横向力 k = 0.5、1、5）/ FEM book ch. 30",
+   "catches": [
+    "LOAD102"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_buckling.py::test_large_rotation_linear_flags_small_deformation[1.0]",
+     "kind": "verdict",
+     "quantity": [
+      "悬臂 k = 1 小变形静力：提示打开大变形",
+      "cantilever k = 1, small-deformation static: switch to large deformation"
+     ],
+     "computed": "unknown",
+     "reference": "unknown",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-49",
+   "test": "tests/test_fea_safety_floor_temp.py::test_melting_refused",
+   "category": "trust",
+   "title": {
+    "zh": "温度达到熔点：拒绝计算",
+    "en": "Temperature at or above the melting point: refused"
+   },
+   "source": "《有限元》第 35 章 ex35_3（45-QT 温升 2000 K）/ FEM book ch. 35",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_temp.py::test_melting_refused",
+     "kind": "verdict",
+     "quantity": [
+      "温升 2000 K 超过熔点：拒绝计算",
+      "temperature rise of 2000 K above melting point: refused"
+     ],
+     "computed": "fail",
+     "reference": "fail",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-50",
+   "test": "tests/test_fea_safety_floor_temp.py::test_hot_part_flags_temperature_range[6061-T6-200.0]",
+   "category": "trust",
+   "title": {
+    "zh": "6061-T6 温升 200 K：超出性能适用温度，判未知、不给安全系数",
+    "en": "6061-T6 heated by 200 K: above the valid temperature range, unknown, no safety factor"
+   },
+   "source": "《有限元》第 35 章 ex35_3 / FEM book ch. 35",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_temp.py::test_hot_part_flags_temperature_range[6061-T6-200.0]",
+     "kind": "verdict",
+     "quantity": [
+      "6061-T6 温升 200 K：超出性能适用温度，判未知",
+      "6061-T6 heated by 200 K: above service temperature, unknown"
+     ],
+     "computed": "unknown",
+     "reference": "unknown",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-51",
+   "test": "tests/test_fea_safety_floor_temp.py::test_thermo_mech_symmetry_matches_cyl_support",
+   "category": "trust",
+   "title": {
+    "zh": "热—结构耦合：两端对称面与圆柱面支承结果相同（对称面不再被跳过）",
+    "en": "Thermo-mechanical: symmetry ends give the same result as cylindrical supports (no longer skipped)"
+   },
+   "source": "《有限元》第 37 章 ex37_3（厚壁圆筒）/ FEM book ch. 37",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_temp.py::test_thermo_mech_symmetry_matches_cyl_support",
+     "kind": "verdict",
+     "quantity": [
+      "热—结构耦合：两端对称面与圆柱面支承结果相同",
+      "thermo-mechanical: symmetry ends match cylindrical support"
+     ],
+     "computed": "pass",
+     "reference": "pass",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-52",
+   "test": "tests/test_fea_safety_floor_dynamics.py::test_harmonic_stress_peak_at_local_mode",
+   "category": "trust",
+   "title": {
+    "zh": "谐响应应力峰值在局部模态（隔振机架上的小支架，1011 Hz）",
+    "en": "Harmonic stress peak at a local mode (bracket on an isolated frame, 1011 Hz)"
+   },
+   "source": "《有限元》第 29 章 ex29_2 / FEM book ch. 29",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_dynamics.py::test_harmonic_stress_peak_at_local_mode",
+     "kind": "value",
+     "quantity": [
+      "隔振机架小支架：谐响应应力峰值",
+      "isolated frame bracket: harmonic stress peak"
+     ],
+     "computed": 1.237621,
+     "reference": 1.237868926169432,
+     "tol": 0.01,
+     "rel": true,
+     "error": -0.0002002846700410571,
+     "unit": "MPa",
+     "formula": "两自由度细扫频（20 万点）应力幅值最大值",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-53",
+   "test": "tests/test_fea_safety_floor_dynamics.py::test_tet_shape_and_local_quality_item",
+   "category": "trust",
+   "title": {
+    "zh": "最大应力处的扁单元：局部网格质量判未知",
+    "en": "Flat element at the peak stress: local mesh quality unknown"
+   },
+   "source": "《有限元》第 17 章 ex17_2（孔边扁单元）/ FEM book ch. 17",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_dynamics.py::test_tet_shape_and_local_quality_item",
+     "kind": "verdict",
+     "quantity": [
+      "孔边扁单元在最大应力处：局部网格质量判未知",
+      "sliver element at the peak stress: local mesh quality unknown"
+     ],
+     "computed": "unknown",
+     "reference": "unknown",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-54",
+   "test": "tests/test_fea_safety_floor_dynamics.py::test_transient_thermal_undershoot[0.005-True]",
+   "category": "trust",
+   "title": {
+    "zh": "瞬态热短时长的假冷点：判未知",
+    "en": "Spurious cold spot in a very short transient heat run: unknown"
+   },
+   "source": "《有限元》第 36 章 ex36_3（方块一端突加温度）/ FEM book ch. 36",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_safety_floor_dynamics.py::test_transient_thermal_undershoot[0.005-True]",
+     "kind": "verdict",
+     "quantity": [
+      "方块突加温度 0.005 s：报温度下冲",
+      "block, sudden temperature, 0.005 s: undershoot reported"
+     ],
+     "computed": "unknown",
+     "reference": "unknown",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-55",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_plate_hole_converges_with_fourth_level",
+   "category": "trust",
+   "title": {
+    "zh": "带孔板受拉：光滑应力集中加第 4 层后收敛，不误判奇异",
+    "en": "Plate with hole in tension: smooth concentration converges after a 4th level, not called singular"
+   },
+   "source": "《有限元》第 42 章 ex42_3（Heywood K_t = 2.512）/ FEM book ch. 42",
+   "catches": [
+    "LOAD102"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_convergence.py::test_plate_hole_converges_with_fourth_level",
+     "kind": "value",
+     "quantity": [
+      "带孔板受拉：第 4 层后收敛（不再误判奇异）",
+      "plate with hole in tension: converges after a 4th level"
+     ],
+     "computed": 63.487,
+     "reference": 62.8,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.010939490445859948,
+     "unit": "MPa",
+     "formula": "Heywood K_t = 2.512",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-56",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_sharp_inner_corner_still_singular_with_reason",
+   "category": "trust",
+   "title": {
+    "zh": "L 形支架内角不倒圆：判奇异并说出凹棱",
+    "en": "L bracket with sharp inner corner: singular, concave edge named"
+   },
+   "source": "《有限元》第 42 章 ex42_3 / FEM book ch. 42",
+   "catches": [
+    "VMSHEAR"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_convergence.py::test_sharp_inner_corner_still_singular_with_reason",
+     "kind": "verdict",
+     "quantity": [
+      "L 形支架内角不倒圆：判奇异并说出凹棱",
+      "L bracket with sharp inner corner: singular, concave edge named"
+     ],
+     "computed": "fail",
+     "reference": "fail",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-57",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_slow_convergence_is_unknown_and_tolerance_matters",
+   "category": "trust",
+   "title": {
+    "zh": "收敛慢、无奇异：判未知；放宽容差能被抓住",
+    "en": "Slow convergence without singularity: unknown; relaxed tolerance is caught"
+   },
+   "source": "《有限元》第 52 章变异测试（线索 #45）/ FEM book ch. 52",
+   "catches": [
+    "TRUSTTOL"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_convergence.py::test_slow_convergence_is_unknown_and_tolerance_matters",
+     "kind": "verdict",
+     "quantity": [
+      "收敛慢、无奇异，容差 5 %：判未知",
+      "slow convergence without singularity, 5 % tolerance: unknown"
+     ],
+     "computed": "unknown",
+     "reference": "unknown",
+     "ok": true
+    },
+    {
+     "case": "tests/test_fea_check_accuracy_convergence.py::test_slow_convergence_is_unknown_and_tolerance_matters",
+     "kind": "verdict",
+     "quantity": [
+      "同一组值，容差放宽 10 倍：通过（放宽容差的错误被这道题抓住）",
+      "same values, tolerance relaxed tenfold: pass (relaxed tolerance is caught)"
+     ],
+     "computed": "pass",
+     "reference": "pass",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-58",
+   "test": "tests/test_fea_check_accuracy_convergence.py::test_torsion_shaft_von_mises_is_sqrt3_tau",
+   "category": "static",
+   "title": {
+    "zh": "实心圆轴受扭：von Mises = √3 τ（纯剪）",
+    "en": "Solid shaft in torsion: von Mises = √3 τ (pure shear)"
+   },
+   "source": "材料力学；《有限元》第 52 章（线索 #45）/ mechanics of materials",
+   "catches": [
+    "LOAD102",
+    "VMSHEAR"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_convergence.py::test_torsion_shaft_von_mises_is_sqrt3_tau",
+     "kind": "value",
+     "quantity": [
+      "实心圆轴受扭：von Mises = √3 τ",
+      "solid shaft in torsion: von Mises = √3 τ"
+     ],
+     "computed": 111.642,
+     "reference": 110.2657790843584,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.012480943109182805,
+     "unit": "MPa",
+     "formula": "√3 · 16T/(πd³)",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-59",
+   "test": "tests/test_fea_check_accuracy_defaults.py::test_bonded_slave_is_finer_side",
+   "category": "contact",
+   "title": {
+    "zh": "绑定连接交换 a、b 结果不变（从面取网格细的一侧）",
+    "en": "Bonded connection with a and b swapped gives the same result (finer side is the slave)"
+   },
+   "source": "《有限元》第 40 章（线索 #50）/ FEM book ch. 40",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_defaults.py::test_bonded_slave_is_finer_side",
+     "kind": "verdict",
+     "quantity": [
+      "绑定连接交换 a、b：结果不变（从面取细侧）",
+      "bonded connection with a and b swapped: same result (finer side is slave)"
+     ],
+     "computed": "pass",
+     "reference": "pass",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-60",
+   "test": "tests/test_fea_check_accuracy_defaults.py::test_bearing_support_lowers_first_frequency",
+   "category": "modal",
+   "title": {
+    "zh": "轴承支承缺省只限 1 mm 一圈：一阶低于整面夹死",
+    "en": "Bearing support defaults to a 1 mm ring: first frequency below the clamped face"
+   },
+   "source": "《有限元》第 26 章 LS-101 上轴（线索 #51）/ FEM book ch. 26",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_defaults.py::test_bearing_support_lowers_first_frequency",
+     "kind": "verdict",
+     "quantity": [
+      "两轴承位的轴：缺省 1 mm 一圈的一阶低于整面夹死，说明里写明支承写法",
+      "shaft on two bearing seats: 1 mm ring default gives a lower first mode than a clamped face, note states it"
+     ],
+     "computed": "pass",
+     "reference": "pass",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-61",
+   "test": "tests/test_fea_check_accuracy_defaults.py::test_iterative_solver_matches_direct_in_stress[ITERATIVE SCALING]",
+   "category": "static",
+   "title": {
+    "zh": "迭代法 ITERATIVE SCALING 与直接法比应力差 < 1e-4",
+    "en": "Iterative solver ITERATIVE SCALING matches the direct solver in stress within 1e-4"
+   },
+   "source": "《有限元》第 22、51 章（线索 #48）/ FEM book ch. 22, 51",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_defaults.py::test_iterative_solver_matches_direct_in_stress[ITERATIVE SCALING]",
+     "kind": "value",
+     "quantity": [
+      "迭代法（ITERATIVE SCALING）最大应力对直接法",
+      "iterative solver (ITERATIVE SCALING) max stress vs direct"
+     ],
+     "computed": 82.349,
+     "reference": 82.349,
+     "tol": 0.0001,
+     "rel": true,
+     "error": 0.0,
+     "unit": "MPa",
+     "formula": "同题直接法 SPOOLES / same problem, direct SPOOLES",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-62",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_transient_peak_between_output_points",
+   "category": "dynamic",
+   "title": {
+    "zh": "单自由度阶跃：峰值在输出点之间也能找到（2 倍静位移）",
+    "en": "SDOF step: peak found between output points (twice the static displacement)"
+   },
+   "source": "《有限元》第 28 章（线索 #53）/ FEM book ch. 28",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_wording.py::test_transient_peak_between_output_points",
+     "kind": "value",
+     "quantity": [
+      "单自由度阶跃：峰值在输出点之间也能找到",
+      "SDOF step: peak found between output points"
+     ],
+     "computed": 0.002,
+     "reference": 0.002,
+     "tol": 0.002,
+     "rel": true,
+     "error": 0.0,
+     "unit": "mm",
+     "formula": "无阻尼阶跃响应峰值 2F/k",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-63",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_plastic_limit_wording",
+   "category": "nonlinear",
+   "title": {
+    "zh": "理想弹塑性拉杆：说出塑性极限载荷比",
+    "en": "Perfectly plastic bar: plastic limit ratio stated"
+   },
+   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_wording.py::test_plastic_limit_wording",
+     "kind": "value",
+     "quantity": [
+      "理想弹塑性拉杆：塑性极限载荷比",
+      "perfectly plastic bar: plastic limit ratio"
+     ],
+     "computed": 0.666648,
+     "reference": 0.6666666666666666,
+     "tol": 0.05,
+     "rel": true,
+     "error": -2.799999999991698e-05,
+     "unit": "",
+     "formula": "P_L = A·σ_y",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-64",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_elastoplastic_below_yield_gives_linear_result",
+   "category": "nonlinear",
+   "title": {
+    "zh": "弹塑性低于屈服：直接给线弹性结果并说不屈服",
+    "en": "Elastoplastic below yield: linear result with no yielding"
+   },
+   "source": "《有限元》第 32 章（线索 #62）/ FEM book ch. 32",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_wording.py::test_elastoplastic_below_yield_gives_linear_result",
+     "kind": "verdict",
+     "quantity": [
+      "弹塑性拉杆、应力远低于屈服：直接给线弹性结果并说“不屈服”",
+      "elastoplastic bar far below yield: linear result given, note says it does not yield"
+     ],
+     "computed": "pass",
+     "reference": "pass",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-65",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_root_section_membrane_bending_matches_beam_theory",
+   "category": "static",
+   "title": {
+    "zh": "悬臂根部薄膜 + 弯曲对梁理论 1 % 内",
+    "en": "Cantilever root membrane + bending within 1 % of beam theory"
+   },
+   "source": "《有限元》第 41 章（线索 #34）/ FEM book ch. 41",
+   "catches": [
+    "LOAD102"
+   ],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_wording.py::test_root_section_membrane_bending_matches_beam_theory",
+     "kind": "value",
+     "quantity": [
+      "悬臂根部薄膜 + 弯曲（节点力法）",
+      "cantilever root membrane + bending (nodal-force method)"
+     ],
+     "computed": 75.0,
+     "reference": 75.0,
+     "tol": 0.01,
+     "rel": true,
+     "error": 0.0,
+     "unit": "MPa",
+     "formula": "σ = F·L·c / I",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-66",
+   "test": "tests/test_fea_check_accuracy_wording.py::test_evaluation_zone_is_physical[2.0]",
+   "category": "trust",
+   "title": {
+    "zh": "排除区按物理长度，不随加密缩小",
+    "en": "Exclusion zone sized physically, not shrinking with refinement"
+   },
+   "source": "《有限元》第 44 章（线索 #37(4)）/ FEM book ch. 44",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_wording.py::test_evaluation_zone_is_physical[2.0]",
+     "kind": "value",
+     "quantity": [
+      "悬臂梁评估最大应力（排除区按零件尺寸定）",
+      "cantilever evaluated max stress (exclusion zone set by part size)"
+     ],
+     "computed": 70.873,
+     "reference": 71.16749999999999,
+     "tol": 0.05,
+     "rel": true,
+     "error": -0.0041381248463130665,
+     "unit": "MPa",
+     "formula": "σ = F(L − x)c / I，x 为评估点 / x is the evaluation point",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-67",
+   "test": "tests/test_fea_check_accuracy_contact.py::test_hertz_sphere_matches_book",
+   "category": "contact",
+   "title": {
+    "zh": "Hertz 估计：钢球 R = 20 压钢板 40 kN，a = 1.73 mm、p₀ = 6363 MPa",
+    "en": "Hertz estimate: steel ball R = 20 on steel plate at 40 kN, a = 1.73 mm, p₀ = 6363 MPa"
+   },
+   "source": "《有限元》第 34 章 ex34_3 / FEM book ch. 34",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_contact.py::test_hertz_sphere_matches_book",
+     "kind": "value",
+     "quantity": [
+      "Hertz 接触半径 a（钢球 R = 20 压钢板 40 kN）",
+      "Hertz contact radius a (steel ball R = 20 on steel plate, 40 kN)"
+     ],
+     "computed": 1.7324782106818055,
+     "reference": 1.733,
+     "tol": 0.002,
+     "rel": true,
+     "error": -0.00030109020092012494,
+     "unit": "mm",
+     "formula": "《有限元》第 34 章 ex34_3 / FEM book ch. 34",
+     "ok": true
+    },
+    {
+     "case": "tests/test_fea_check_accuracy_contact.py::test_hertz_sphere_matches_book",
+     "kind": "value",
+     "quantity": [
+      "Hertz 最大接触压力 p₀",
+      "Hertz peak contact pressure p₀"
+     ],
+     "computed": 6363.057023746418,
+     "reference": 6363.0,
+     "tol": 0.003,
+     "rel": true,
+     "error": 8.961770614184133e-06,
+     "unit": "MPa",
+     "formula": "《有限元》第 34 章 ex34_3 / FEM book ch. 34",
+     "ok": true
+    }
+   ],
+   "result": "pass"
+  },
+  {
+   "id": "VM-68",
+   "test": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines",
+   "category": "contact",
+   "title": {
+    "zh": "球压块网格太粗：判接触区未分辨并在接触点加密重算",
+    "en": "Ball on block with a coarse mesh: contact zone flagged unresolved and refined at the contact"
+   },
+   "source": "《有限元》第 34 章（线索 #64）/ FEM book ch. 34",
+   "catches": [],
+   "rows": [
+    {
+     "case": "tests/test_fea_check_accuracy_contact.py::test_sphere_on_flat_flags_and_refines",
+     "kind": "verdict",
+     "quantity": [
+      "球压块粗网格：先判接触区未分辨，在接触点加密后重算（重算成了判通过，没算成如实判未知）",
+      "ball on block, coarse mesh: flagged unresolved, refined at the contact point and rerun"
+     ],
+     "computed": "unknown",
+     "reference": "unknown",
+     "ok": true
+    }
+   ],
+   "result": "pass"
   }
  ],
- "n": 42,
- "ok": 42,
+ "n": 68,
+ "ok": 68,
  "bad": 0,
  "skip": 0,
- "rows": 64,
- "rows_ok": 64
+ "rows": 92,
+ "rows_ok": 92
 }

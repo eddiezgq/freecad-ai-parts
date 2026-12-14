@@ -38,3 +38,4 @@ Thumbs.db
 .freecad/
 factory/digital/help-media/
 examples/robots/*/out/cad/*.step
+.mutation-work/

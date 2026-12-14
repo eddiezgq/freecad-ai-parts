@@ -4,6 +4,9 @@
 `*.ledger.json`），每个印出来的数字或带数字的文字都记着来自哪个文件的哪一处；测试把 Word 里的全部数字逐个对回这些文件。
 AI 只写解释和建议的文字，数字一律用 `{{键}}` 占位、由程序从事实清单填；AI 的段落里出现数字、说“合格”、在核查没通过时说
 “收敛 / 可信”，那一段就退回不用。AI 不判定合格；报告页眉写“草稿，须工程师审核”，编制 / 审核 / 批准三栏只留栏位，不代签。
+
+ADR-0212 F9-4～F9-6：数量改白名单（表达数量的字词一律退回）；关系、核查结论、占位符绑定、安全系数原因逐句与结果文件对照
+（`assist.fea_claims`），关系由 AI 交结构化断言、程序判真才写；保留的每句标“已核对 / 须核对”。
 """
 
 from __future__ import annotations
@@ -25,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-PROMPT_VERSION = "fea-explain/1"
+PROMPT_VERSION = "fea-explain/2"                  # ADR-0212 F9-4～F9-6：数量白名单、结构化断言、逐句标记
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "write_fea_explanation"
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_report"
@@ -52,18 +55,22 @@ def sha256_file(path: str | Path) -> str:
     return h.hexdigest()
 
 
+# 每次都会变的量：计算用时、求解耗时与内存峰值、算前估计（试算量的时间，细则-F3）——不进指纹
+_VOLATILE = ("seconds", "elapsed_s", "solve_seconds", "solve_peak_mb", "estimate")
+
+
 def _round(x: Any) -> Any:
     if isinstance(x, float):
         return float(f"{x:.6g}") if math.isfinite(x) else str(x)
     if isinstance(x, dict):
-        return {k: _round(v) for k, v in sorted(x.items()) if k not in ("seconds", "elapsed_s")}
+        return {k: _round(v) for k, v in sorted(x.items()) if k not in _VOLATILE}
     if isinstance(x, list):
         return [_round(v) for v in x]
     return x
 
 
 def fingerprint(obj: Any) -> str:
-    """结果指纹：浮点按 6 位有效数字、去掉计算用时后的 SHA-256。同一算例重算，指纹相同即可复现"""
+    """结果指纹：浮点按 6 位有效数字、去掉计算用时（_VOLATILE）后的 SHA-256。同一算例重算，指纹相同即可复现"""
     s = json.dumps(_round(obj), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
@@ -157,6 +164,49 @@ class Ledger:
         return (", " if self.lang == "en" else "、").join(self.num(src, f"{ptr}/{i}") for i in range(len(v)))
 
 
+# ---------------------------------------------------------------- 复算按“关键量 + 容差”判一致（ADR-0212 F9-7）
+
+RECHECK_REL_TOL = 1e-3      # 关键量相对差 ≤ 0.1 % 判一致：直接法与迭代法（ITERATIVE SCALING）差 < 1e-4（F2-9 有测试），留十倍余量；
+#                             结果指纹按 6 位有效数字算，换求解器、线程数末位一变指纹就变（线索 #38(2)）
+
+
+def key_values(result: dict) -> dict[str, float]:
+    """改版记录里记的关键量：各静力步的最大应力、最大位移、安全系数，各模态步的固有频率（不含网格收敛各层、强度、换算的转速）"""
+    return {k: f["value"] for k, f in facts(result).items()
+            if ".conv" not in k and not k.endswith(("strength_mpa", "_rpm"))}
+
+
+def solver_names(result: dict) -> str:
+    """各分析步实际用的线性方程求解器（SPOOLES / ITERATIVE SCALING / PARDISO）；结果文件没记的写“未记录”"""
+    names = []
+    for s in (result.get("data") or {}).get("steps") or []:
+        n = s.get("solver") or "未记录"
+        if n not in names:
+            names.append(n)
+    return " / ".join(names) or "未记录"
+
+
+def recheck(entry: dict, result: dict, tol: float | None = None) -> dict:
+    """拿改版记录的一条（entry）对复算结果：关键量逐个比相对差。verdict：pass（都在容差内）、fail（有超出的）、
+    unknown（记录里没有关键量，或复算结果缺了某个关键量——缺数据不判一致）"""
+    tol = float(tol if tol is not None else entry.get("tolerance_rel", RECHECK_REL_TOL))
+    old = entry.get("key_values") or {}
+    new = key_values(result)
+    rows = []
+    for k, a in old.items():
+        b = new.get(k)
+        if b is None:
+            rows.append({"key": k, "recorded": a, "now": None, "rel_diff": None, "verdict": "unknown"})
+            continue
+        top = max(abs(a), abs(b))
+        d = abs(a - b) / top if top else 0.0
+        rows.append({"key": k, "recorded": a, "now": b, "rel_diff": d, "verdict": "pass" if d <= tol else "fail"})
+    vs = {r["verdict"] for r in rows}
+    verdict = "unknown" if not rows or "unknown" in vs and "fail" not in vs else ("fail" if "fail" in vs else "pass")
+    return {"verdict": verdict, "tolerance_rel": tol, "items": rows, "solver_then": entry.get("solver", "未记录"),
+            "solver_now": solver_names(result), "fingerprint_same": entry.get("result_fingerprint") == fingerprint(result.get("data"))}
+
+
 # ---------------------------------------------------------------- 事实清单（给 AI 与摘要用）
 
 
@@ -217,12 +267,20 @@ SYSTEM_PROMPT = """你是结构分析工程师的助手，为一份有限元分�
 
 规则：
 1. 只用下面“事实”里的内容，不要补充事实里没有的结果或结论。
-2. 文字里不许出现任何数字（包括阿拉伯数字和带单位的汉字数字）。要引用数值，就写事实里给出的占位符，例如 {{s1.vm_max_mpa}}，
-   程序会填上数值和单位；没有占位符的数值就不要提。
-3. 不写“合格”“满足要求”“安全”一类判定。可信度核查没通过或未知时，要如实说明，并且不得说结果已收敛、可信。
-4. 安全系数没给时，说明没给的原因（照事实里的原因），不要估计。
-5. 建议要具体、可操作（例如在哪里改网格、补什么数据、哪个结构细节要人核对），每条一句。
-6. 中文，书面、简洁。
+2. 文字里不许出现任何表达数量的字词：阿拉伯数字、汉字数字、英文数词，也包括“三层网格”“前四阶”“一半”“一成”“几倍”“百分之”
+   “two”“half”这类说法。要引用数值，就写事实里给出的占位符，例如 {{s1.vm_max_mpa}}，程序会填上数值和单位；没有占位符的数值
+   就不要提。说网格层、阶次时写“各层网格”“第一层网格”“各阶”“第一阶”，不写个数。
+3. 占位符紧跟它自己的量名：“最大位移为 {{s1.u_max_mm}}”，不要把应力的占位符写在“位移”后面。
+4. 不写“合格”“满足要求”“安全”“强度足够”“可以投产”“没有问题”“可作设计依据”一类判定。可信度核查没通过或未知时，要如实说明，
+   并且不得说结果已收敛、可信、准确、稳定。说某项核查的结论，要与事实里这一项的结论一致。
+5. 安全系数没给时，说明没给的原因，照抄事实里的原因，不要另找原因，不要估计。
+6. 数值之间的关系（随网格加密增大 / 减小、很接近、高于 / 低于）不写在文字里，放进 claims：每条
+   {"rel": "increasing" | "decreasing" | "close" | "greater" | "less", "keys": [占位符的键……], "than": 键（只有 greater / less 要）}。
+   程序按结果判真假，真的才由程序写成句子放进报告，假的退回。
+7. 事实里没有的内容——应力出现在哪个结构部位、标准条文、共振或疲劳一类推断、原因推测——只能写成请工程师核对的建议，
+   不要当作结论写在解释里。
+8. 建议要具体、可操作（例如在哪里改网格、补什么数据、哪个结构细节要人核对），每条一句。
+9. 中文，书面、简洁。paragraphs 和 suggestions 都是字符串数组（每段、每条一个字符串），不要写成一整个字符串。
 """
 TOOL_INSTRUCTION = "\n必须调用一次工具 {name} 提交。"
 TOOL_SCHEMA = {
@@ -230,12 +288,17 @@ TOOL_SCHEMA = {
     "properties": {
         "paragraphs": {"type": "array", "items": {"type": "string"}, "description": "解释，每段一条（数值只用占位符）"},
         "suggestions": {"type": "array", "items": {"type": "string"}, "description": "建议，每条一句（数值只用占位符）"},
+        "claims": {"type": "array", "description": "数值之间的关系，由程序判真假后写成句子",
+                   "items": {"type": "object", "properties": {
+                       "rel": {"type": "string", "enum": ["increasing", "decreasing", "close", "greater", "less"]},
+                       "keys": {"type": "array", "items": {"type": "string"}},
+                       "than": {"type": "string"}}, "required": ["rel", "keys"]}},
     },
     "required": ["paragraphs", "suggestions"],
 }
 
 
-EN_RULE = "\n7. 本次报告是英文的：解释与建议都用英文写（书面、简洁），代替第 6 条；占位符照写。\n"
+EN_RULE = "\n10. 本次报告是英文的：解释与建议都用英文写（书面、简洁），代替第 9 条（数组的要求照旧）；占位符照写。\n"
 
 
 def build_request(result: dict, *, model: str = DEFAULT_MODEL, lang: str = "zh") -> dict:
@@ -247,18 +310,40 @@ def build_request(result: dict, *, model: str = DEFAULT_MODEL, lang: str = "zh")
 
 
 PLACE = re.compile(r"\{\{\s*([A-Za-z0-9_.\-]+)\s*\}\}")
-_CN_NUM = re.compile(r"[零〇一二两三四五六七八九十百千万亿]+\s*(?:兆帕|千帕|帕|牛|千牛|毫米|厘米|米|赫兹|赫|转|倍|个百分点|摄氏度|度|公斤|千克)")
-_NEG = r"(?<!不)(?<!未)(?<!没有)(?<!无法)(?<!不能)(?<!尚未)"
-# 判定合格与否是人的事：说“合格”“不合格”“满足要求”“不满足要求”都退回；只说“不作合格判定”“是否合格由审核人定”可以
-ACCEPT = re.compile(r"合格|满足(?:强度|刚度|设计|使用)?要求|安全可靠|足够安全|可以放心|可以使用|可放心使用|approved|acceptable"
-                    r"|safe to use|meets? the requirements?", re.IGNORECASE)
+# ADR-0212 F9-4：数量改白名单。汉字数字一律算数量，只放过下面这些不表达数量的固定说法（与序数“第一阶、第二层”）
+_ZH_DIGIT = r"[零〇一二两三四五六七八九十百千万亿半壹贰叁肆伍陆柒捌玖拾佰仟]"
+_ZH_OK = re.compile(r"这一点|一致|一般|一定|一起|一下|一些|一旦|一直|一并|一律|一样|一方面|一体|一侧|一端|一处|一项|一次|一种|一个|一条|一步|"
+                    r"一部分|一类|前几阶|进一步|同一|唯一|统一|单一|逐一|之一|另一|万一|十分|两者|两端|两侧|两项|千万|三维|二维|半径|半圆|"
+                    r"零件|零部件|四面体|六面体|五面体|三角形|四边形|十字|万向|三通|"
+                    r"[一二]阶单元|[一二]次单元|[一二]阶四面体|[一二]次四面体|高阶|低阶|"
+                    rf"(?<!前)(?<!后){_ZH_DIGIT}阶(?=(?:固有)?(?:频率|模态|振型))|"
+                    rf"第{_ZH_DIGIT}+(?:阶|层|项|步|种|条|类|主应力|组|个分析步)")
+_ZH_QTY = re.compile(_ZH_DIGIT + r"|百分|分之|倍|几(?!乎|何)|若干|成以上|成左右")
+_EN_WORDS = (r"zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|"
+             r"eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|"
+             r"half|halves|twice|thrice|double|triple|quadruple|quarters?|percent|per cent|percentage|dozens?|\w+fold|tenfold")
+_EN_OK = re.compile(r"\bone of\b|\bno one\b|\bone another\b|\beach one\b|\bany one\b|\bthis one\b|\bdouble[- ]check(?:ed|ing)?\b"
+                    r"|\bone[- ]sided\b|\bhalf[- ]space\b", re.IGNORECASE)
+_EN_NUM = re.compile(rf"\b(?:{_EN_WORDS})\b", re.IGNORECASE)
+_CN_NUM = _ZH_QTY                                   # 旧名，书第 45 章例子引用过
+# 判定合格与否是人的事（F9-4 白名单补全）：说“合格”“满足要求”“安全”“强度足够”“可以投产 / 出图”“没有问题”“可作设计依据”都退回；
+# 下结论的判别：疑问、条件、交给人判断、禁止语气（不应 / 不宜 / 不能）、“之前 / 以前”的句子不是在下结论
+ACCEPT = re.compile(r"合格|满足.{0,6}要求|符合.{0,6}(?:要求|标准|规范)|安全可靠|安全(?!系数|裕度|角度)的?|(?:强度|刚度|承载力?)(?:是)?(?:足够|充足|充分)|"
+                    r"足够(?:安全|可靠|结实|牢固)|没有问题|没问题|无问题|可以投入|投入(?:生产|使用)|投产|可以使用|可以放心|可放心|出图|"
+                    r"直接(?:按|采用|使用|用于)|(?:可以|可|能)(?:作为|作|当作|当)设计依据|可以接受|"
+                    r"approved|acceptable|\bsafe\b|meets? the requirements?|complies|compliant|(?:is|are) adequate|sufficient(?:ly)? (?:strong|stiff)|"
+                    r"no problem|\bok\b for|ready for (?:production|use|manufactur)|fit for (?:purpose|use)|good to go|"
+                    r"can be used (?:as|for) (?:a |the )?design|release (?:it )?(?:for|to) production", re.IGNORECASE)
 ACCEPT_OK = re.compile(r"合格判定|判定合格|是否合格|合格与否")
-TRUSTED = re.compile(r"(已收敛|收敛良好|结果可信|结果可靠|可信度(?:核查)?(?:已|均|全部)?通过|核查(?:均|全部)?通过|converged|reliable"
-                     r"|trustworthy|(?:all |every )?(?:the )?(?:trust )?checks? (?:have |has |all )?passed)", re.IGNORECASE)
-# 英文写的数值（数词紧跟单位或倍数）
-_EN_NUM = re.compile(r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|"
-                     r"million|half|twice|double|triple)\b[\s-]*(?:MPa|kPa|Pa|N|kN|mm|cm|m|Hz|rpm|percent|per cent|%|times|fold|degrees?)\b",
-                     re.IGNORECASE)
+TRUSTED = re.compile(r"(已收敛|收敛良好|结果(?:是)?(?:可信|可靠|准确|精确|稳定)的?|足够细|足够密|网格足够|"
+                     r"可信度(?:核查)?(?:已|均|全部)?通过|核查(?:均|全部)?通过|converged|reliable|"
+                     r"(?:results?|values?|stress(?:es)?|displacements?) (?:is|are) (?:accurate|precise|stable|valid)|"
+                     r"fine enough|trustworthy|credible|"
+                     r"(?:all |every )?(?:the )?(?:trust )?checks? (?:have |has |all )?passed)", re.IGNORECASE)
+# “是否在下结论”：疑问、条件、交给人判断、禁止语气、时间在前
+_NOT_CONCLUDING = re.compile(r"是否|能否|若|如果|假如|一旦|之前|以前|直到|待|不应|不宜|不能|不得|不要|不可|无法|尚不|由.{0,8}(?:判断|判定|决定|确定|核对|审核)|"
+                             r"须.{0,6}(?:人|审核|工程师)|请.{0,6}(?:审核|工程师|核对)|\bwhether\b|\bif\b|\bunless\b|\bbefore\b|\buntil\b|"
+                             r"should not|must not|cannot|can't|do not|don't|not be|reviewer|engineer", re.IGNORECASE)
 
 
 # 说某项核查“没通过”。问渠 CAD 0.3.6 细则 B4（《有限元》书第 49 章线索第 42 条第 1 款）：原来只拦“把没通过说成通过”，
@@ -268,7 +353,7 @@ NOT_PASSED = re.compile(r"(未通过|没有通过|没通过|不通过|未能通�
 _COND = re.compile(r"若|如果|一旦|假如|是否|能否|\bif\b|\bunless\b|\bwhether\b|\bshould\b", re.IGNORECASE)
 _CHECK_WORD = re.compile(r"核查|可信度|收敛|校核|\bchecks?\b|\bconverg", re.IGNORECASE)
 _HEDGE = re.compile(r"不|未|没有|无法|不能|尚未|若|如果|一旦|直到|待|before|until|unless|not|cannot", re.IGNORECASE)
-_HEDGE_AFTER = re.compile(r"^\s*(之前|以前|前|为止)")
+_HEDGE_AFTER = re.compile(r"^\s*(之前|以前|前|为止|之后|以后|后)")  # “核查通过后再……”是时间条件（12-10 录制里的误退）
 _CLAUSE = re.compile(r"[，。；;,.!?！？\n]")
 
 
@@ -284,7 +369,7 @@ def _item_words(name: str) -> list[str]:
     en = i18n.t(name)
     m = re.match(r"Mesh convergence \((.+)\)", en)
     out += [m.group(1), m.group(1).removeprefix("max ")] if m else [en, en.lower()]
-    return out
+    return out + [w.replace(" ", "-") for w in out if " " in w]     # “reaction-balance check passed”（12-13 英文录制里查出的误判）
 
 
 def _context(result: dict) -> tuple[list[str], list[str], list[str]]:
@@ -320,15 +405,18 @@ def check_text(text: str, facts_: dict, all_pass: bool, result: dict | None = No
         named = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(x)}(?![A-Za-z0-9_])", "", named)
     if re.search(r"[0-9０-９]", named):
         return "文字里有数字（数值必须用占位符）"
-    if _CN_NUM.search(bare) or "百分之" in bare:
-        return "文字里有汉字写的数值"
-    if _EN_NUM.search(bare):
-        return "文字里有英文单词写的数值"
+    m = _ZH_QTY.search(_ZH_OK.sub("", bare))
+    if m:
+        return f"文字里有汉字写的数量（“{m.group(0)}”）：数值必须用占位符"
+    m = _EN_NUM.search(_EN_OK.sub("", bare))
+    if m:
+        return f"文字里有英文单词写的数量（“{m.group(0)}”）：数值必须用占位符"
     if "{" in bare or "}" in bare:
         return "占位符格式不对"
-    m = ACCEPT.search(ACCEPT_OK.sub("", bare))
-    if m:
-        return f"做了合格判定（“{m.group(0)}”）：AI 不判定合格"
+    for clause in _CLAUSE.split(ACCEPT_OK.sub("", bare)):
+        m = ACCEPT.search(clause)
+        if m and not _NOT_CONCLUDING.search(clause):
+            return f"做了合格判定（“{m.group(0)}”）：AI 不判定合格"
     if not all_pass:
         for clause in _CLAUSE.split(bare):
             m = TRUSTED.search(clause)
@@ -349,27 +437,71 @@ def check_text(text: str, facts_: dict, all_pass: bool, result: dict | None = No
     return None
 
 
-def verify_explanation(tool_input: Any, result: dict) -> dict:
-    """核对 AI 的解释：逐段核对，不合规的整段退回。返回 {"paragraphs", "suggestions", "rejected"}"""
+def _as_list(v: Any) -> list:
+    """数组字段：模型偶尔把数组写成一整个 JSON 字符串（2026-12-09 录制里见过，原来被逐字拆成“空段落”）——解析回数组；解析不了当一段"""
+    if v is None:
+        return []
+    if isinstance(v, list):
+        return v
+    if isinstance(v, str):
+        s = v.strip()
+        if s.startswith("["):
+            try:
+                got, _end = json.JSONDecoder().raw_decode(s)
+                if isinstance(got, list):
+                    return got
+            except ValueError:
+                pass
+        return [v]
+    return [v]
+
+
+def verify_explanation(tool_input: Any, result: dict, lang: str = "zh") -> dict:
+    """核对 AI 的解释：逐段核对，不合规的整段退回；结构化断言判真才收（F9-5）；保留下来的每句标“已核对 / 须核对”（F9-6）。
+    返回 {"paragraphs", "suggestions", "claims", "marks", "rejected"}；marks = {"paragraphs": [[{sentence, mark, why}…]…], "suggestions": …}"""
+    from assist import fea_claims as K
+
     fx = facts(result)
     all_pass = result["data"].get("trust_verdict") == "pass"
-    out: dict[str, list] = {"paragraphs": [], "suggestions": [], "rejected": []}
+    summ = K.summary(result)
+    out: dict[str, Any] = {"paragraphs": [], "suggestions": [], "claims": [], "rejected": [],
+                           "marks": {"paragraphs": [], "suggestions": []}}
     if not isinstance(tool_input, dict):
         out["rejected"].append({"part": "全部", "reason": "AI 的输出不是一个对象"})
         return out
     for part in ("paragraphs", "suggestions"):
-        for i, t in enumerate(tool_input.get(part) or []):
+        for i, t in enumerate(_as_list(tool_input.get(part))):
+            name = f"{'解释' if part == 'paragraphs' else '建议'}第 {i + 1} 段"
             why = check_text(t, fx, all_pass, result)
+            rows = [] if why else K.audit(str(t)[:1500], summ)
+            why = why or K.bad(rows)
             if why:
-                out["rejected"].append({"part": f"{'解释' if part == 'paragraphs' else '建议'}第 {i + 1} 段", "reason": why})
+                out["rejected"].append({"part": name, "reason": why})
             else:
                 out[part].append(str(t)[:1500])
+                out["marks"][part].append([{"sentence": r["sentence"], "mark": r["mark"], "why": r["why"]} for r in rows])
+    for i, c in enumerate(_as_list(tool_input.get("claims"))):
+        ok, text = K.assert_claim(c, fx, lang)
+        if ok:
+            out["claims"].append(text)
+        else:
+            out["rejected"].append({"part": f"断言第 {i + 1} 条", "reason": text})
     return out
+
+
+def mark_text(m: dict, lang: str = "zh") -> str:
+    """句末的标记：〔已核对〕或〔须核对：位置、推测〕（F9-6）"""
+    from assist import i18n
+
+    if m["mark"] == "已核对":
+        return i18n.t("〔已核对〕", lang)
+    sep = ", " if lang == "en" else "、"
+    return i18n.t("〔须核对：{}〕", lang).replace("{}", sep.join(i18n.t(w, lang) for w in m.get("why") or []))
 
 
 def explain(result: dict, client, *, model: str = DEFAULT_MODEL, lang: str = "zh") -> dict:
     resp = client.complete(build_request(result, model=model, lang=lang))
-    out = verify_explanation(resp.get("tool_input"), result)
+    out = verify_explanation(resp.get("tool_input"), result, lang)
     model = resp.get("model") or model                   # 网关换了另一家时，报告写实际回答的模型（ADR-0096 第 2 步）
     out.update(lang=lang, model=model, response_id=resp.get("id", ""), prompt_version=PROMPT_VERSION, simulated=bool(resp.get("simulated")))
     return out
@@ -394,12 +526,14 @@ def checklist(study: dict, result: dict) -> list[dict]:
     statics = [s for s in d.get("steps") or [] if s["type"] == "static"]
     rows = []
 
-    def row(item, verdict, basis):
-        rows.append({"item": item, "verdict": verdict, "basis": basis})
+    def row(item, verdict, basis, fix=None):
+        """没有判“通过”的行必须给改法（F9-9，tests/test_fea_fix_text.py 静态检查）"""
+        rows.append({"item": item, "verdict": verdict, "basis": basis, **({"fix": fix} if fix and verdict != "通过" else {})})
 
     row("几何与简化", "须人工判断", "按 STEP 原样划分网格，程序没有删除圆角、孔、倒角；STEP 与图纸是否一致、是否做过简化，由人核对")
     srcs = [bool((materials._table().get(b.get("material", "")) or {}).get("sources")) for b in study["bodies"]]
-    row("材料", "通过" if all(srcs) else "未知", "各实体的材料都在材料库里、带标准或手册出处" if all(srcs) else "有实体的材料没有出处")
+    row("材料", "通过" if all(srcs) else "未知", "各实体的材料都在材料库里、带标准或手册出处" if all(srcs) else "有实体的材料没有出处",
+        "换成材料库里带出处的材料，或在材料库里补上标准、手册出处")
     row("支承（是否过约束、是否符合实际安装）", "须人工判断",
         "程序只核对反力平衡；固定面是否过约束、与实际安装是否相符，由人判断")
     basis = (study.get("provenance") or {}).get("basis") or []
@@ -409,22 +543,25 @@ def checklist(study: dict, result: dict) -> list[dict]:
         row("载荷来源", "须人工判断", "算例没有记依据（人工建的算例），载荷出处由人核对")
     else:
         row("载荷来源", "通过" if load_ok else "须人工判断",
-            "每个载荷都有原话引用或人工依据" if load_ok else "有载荷没有原话或人工依据")
+            "每个载荷都有原话引用或人工依据" if load_ok else "有载荷没有原话或人工依据",
+            "为该载荷在算例依据里补上原话引用或人工依据")
     row("单位", "通过", "程序内部一律用标准单位（mm、N、MPa、N·m），字段名带单位，单位换算只在入口做")
     for s in statics:
         tr = s.get("trust") or {}
         for it in tr.get("items") or []:
             if it["name"].startswith(("网格收敛", "网格质量", "反力平衡", "载荷加完", "最大应力的位置")):
-                row(f"{it['name']}（{s['id']}）", VERDICT.get(it["verdict"]), it["text"])
+                row(f"{it['name']}（{s['id']}）", VERDICT.get(it["verdict"]), it["text"], it.get("fix"))
         singular = any("奇异" in (it.get("text") or "") and it["verdict"] != "pass" for it in tr.get("items") or [])
         row(f"奇异点处理（{s['id']}）", "须人工判断" if singular else "通过",
             "疑似奇异点：该处应力不能直接作设计依据，须人判断是改几何（加圆角）、换评定方法还是避开该处"
-            if singular else "最大应力处没有发现随网格加密而增大的趋势")
+            if singular else "最大应力处没有发现随网格加密而增大的趋势",
+            "把该处倒圆后重算，或改用离开奇异点的应力、热点应力等评定方法")
     row("与手算或经验对照", "须人工判断", "由审核人用手算（材料力学公式）或类似零件的经验对照主要结果")
     if (study.get("provenance") or {}).get("drafted_by") == "ai":
         pv = study["provenance"]
         row("AI 起草的算例", "通过" if pv.get("confirmed_by_human") and pv.get("confirmed_by") else "不通过",
-            "AI 起草，已由工程师确认" if pv.get("confirmed_by") else "AI 起草，没有确认人")
+            "AI 起草，已由工程师确认" if pv.get("confirmed_by") else "AI 起草，没有确认人",
+            "由工程师逐项核对 AI 起草的算例并签名确认（assist.fea confirm），再算一次")
     return rows
 
 
@@ -524,7 +661,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         files[f"step{i}"] = sha256_file(sp)
     files["result"] = fingerprint(result["data"])
     entry = {"revision": revision, "date": today.isoformat(), "reason": reason, "result_fingerprint": files["result"],
-             "study_sha256": files["study"]}
+             "study_sha256": files["study"], "key_values": key_values(result), "tolerance_rel": RECHECK_REL_TOL,
+             "solver": solver_names(result)}
     record["history"] = [h for h in record["history"] if h["revision"] != revision] + [entry]
     rec_path.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -626,6 +764,12 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         rows.append([L.txt("study", f"/bodies/{i}/id"), L.txt("study", f"/bodies/{i}/step_path"), mat, src or "—"])
     h("零件与材料", 2)
     table(["实体", "STEP 文件", "材料与性能", "材料数据出处"], rows)
+    basis_txt = {"standard_min": "强度为标准的最小保证值", "typical": "强度为典型值（不是保证值，安全系数宜多留余量）"}
+    for mid, m in mats.items():                      # 强度依据（细则-F6a：family、basis 见 ADR-0246）
+        if m.get("basis") in basis_txt:
+            p(f"{L.txt('materials', f'/materials/{_esc(mid)}/id')}：{basis_txt[m['basis']]}")
+    if any(m.get("family") == "polymer" for m in mats.values()):
+        p(materials.POLYMER_NOTE)
 
     def basis_of(target):
         for k, bb in enumerate(pv.get("basis") or []):
@@ -697,8 +841,10 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                         if all(k in x for x in lv)]                # 实体与壳、梁（ADR-0095）各层记的项不同：有哪项列哪项
                 table(["网格层"] + [t for _k, t in cols], [
                     [f"第{_cn(j)}层" if lang == "zh" else L.label(f"Level {j + 1}")] + [L.num("result", f"{b}/trust/levels/{j}/{k}") for k, _t in cols] for j in range(len(lv))])
-            table(["核查项", "结论", "说明"], [[L.txt("result", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]),
-                                           L.txt("result", f"{b}/trust/items/{k}/text", True)] for k, it in enumerate(s["trust"]["items"])])
+            table(["核查项", "结论", "原因", "改法"], [[L.txt("result", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]),
+                                                  L.txt("result", f"{b}/trust/items/{k}/text", True),
+                                                  L.txt("result", f"{b}/trust/items/{k}/fix", True) if it.get("fix") else "—"]
+                                                 for k, it in enumerate(s["trust"]["items"])])
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}", 2)
             p(f"节点 {L.num('result', b + '/nodes')}，单元 {L.num('result', b + '/elements')}。")
@@ -741,12 +887,27 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         p("没有生成 AI 解释（本次出稿没有调用 AI）。")
     else:
         p("下面的文字由 AI 起草；文字里的数值由程序从结果文件填入，AI 不判定合格。")
+        marks = explanation.get("marks") or {}
+        if marks:
+            p("每句末尾的标记：“已核对”是程序已与结果文件对照过；“须核对”是结果文件里没有的内容（位置、标准、推断、原因等），须工程师判断。")
+
+        def marked(part, k, t):
+            ms = (marks.get(part) or [])[k] if k < len(marks.get(part) or []) else None
+            if not ms:
+                return _fill(t, fx, L)
+            sep = " " if lang == "en" else ""
+            return sep.join(_fill(m["sentence"], fx, L) + sep + mark_text(m, lang) for m in ms)
+
         for k, t in enumerate(explanation.get("paragraphs") or []):
-            p(_fill(t, fx, L))
+            p(marked("paragraphs", k, t))
+        if explanation.get("claims"):
+            p("程序按结果文件判定为真的关系（AI 提出、程序核对后写成）：")
+            for t in explanation["claims"]:
+                p(_fill(t, fx, L) + (" " if lang == "en" else "") + mark_text({"mark": "已核对"}, lang), "List Bullet")
         if explanation.get("suggestions"):
             p("建议：")
-            for t in explanation["suggestions"]:
-                p(_fill(t, fx, L), "List Bullet")
+            for k, t in enumerate(explanation["suggestions"]):
+                p(marked("suggestions", k, t), "List Bullet")
         if explanation.get("rejected"):
             p("退回不用的 AI 段落：" + "；".join(f"{r['part']}（{r['reason']}）" for r in explanation["rejected"]))
 
@@ -759,7 +920,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     h("七、审核清单")
     p("程序给出能确定核查的项的结论，其余标“须人工判断”；审核人逐项勾选并签字。清单项参考 NAFEMS 的有限元质量管理做法。")
     rows = checklist(study, result)
-    table(["项目", "程序结论", "依据", "审核人勾选", "备注"], [[r["item"], r["verdict"], _ltxt(L, r["basis"]), "☐", ""] for r in rows])
+    table(["项目", "程序结论", "依据", "改法", "审核人勾选", "备注"],
+          [[r["item"], r["verdict"], _ltxt(L, r["basis"]), _ltxt(L, r["fix"]) if r.get("fix") else "—", "☐", ""] for r in rows])
 
     # 八、可追溯信息
     h("八、可追溯信息")
@@ -768,12 +930,20 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         trace.append([f"STEP 文件 SHA-256（{L.txt('study', f'/bodies/{i}/step_path')}）", L.txt("files", f"/step{i}")])
     trace += [["结果指纹（SHA-256，同一算例重算应相同）", L.txt("files", "/result")],
               ["求解器", L.txt("env", "/solver")], ["网格程序", "gmsh " + L.txt("env", "/gmsh")],
-              ["分析模块", L.txt("env", "/module")], ["本项目代码版本（git 提交）", L.txt("env", "/code", True)]]
+              ["分析模块", L.txt("env", "/module")], ["本项目代码版本（git 提交）", L.txt("env", "/code", True)],
+              ["线性方程求解器", L.txt("record", f"/history/{last}/solver", True)],
+              ["复算判据", (f"下表关键量相对差都不超过 {L.num('record', f'/history/{last}/tolerance_rel')} 判为一致"
+                           "（结果指纹只证明是同一次计算：换求解器或线程数，末位一变指纹就变）")]]
     if lib:
         for k, x in enumerate(lib):
             trace.append([f"外购件数据出处（{L.txt('library', f'/{k}/model')}）",
                           f"{L.txt('library', f'/{k}/doc')}，第 {L.num('library', f'/{k}/page')} 页（{L.txt('library', f'/{k}/what', True)}）"])
     table(["项目", "内容"], trace)
+    kv = record["history"][last].get("key_values") or {}
+    if kv:
+        h("关键量（复算按容差比）", 2)
+        table(["分析步", "关键量", "本版值"], [[*_key_label(k, fx, L), L.num("record", f"/history/{last}/key_values/{_esc(k)}",
+                                                                       fx[k]["unit"] if k in fx else "")] for k in kv])
     h("改版记录", 2)
     table(["版次", "日期", "原因", "结果指纹"], [[L.txt("record", f"/history/{k}/revision", True), L.txt("record", f"/history/{k}/date"),
                                          L.txt("record", f"/history/{k}/reason", True), L.txt("record", f"/history/{k}/result_fingerprint")]
@@ -804,6 +974,17 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     return {"docx": out, "ledger": led_path, "record": rec_path}
 
 
+def _key_label(k: str, fx: dict, L: Ledger) -> list[str]:
+    """关键量的（分析步, 名称）：数字（阶次）从结果文件取、记账"""
+    if k not in fx:
+        return ["—", k]
+    ptr = fx[k]["pointer"]
+    step = re.match(r"(/data/steps/\d+)", ptr).group(1)
+    m = re.match(r"(/data/steps/\d+/freqs/\d+)/hz$", ptr)
+    name = f"第 {L.num('result', m.group(1) + '/mode')} 阶固有频率" if m else fx[k]["desc"]
+    return [L.txt("result", step + "/id"), name]
+
+
 def _esc(k: str) -> str:
     return str(k).replace("~", "~0").replace("/", "~1")
 
@@ -813,13 +994,14 @@ def _cn(j: int) -> str:
 
 
 def _ltxt(L: Ledger, s: str) -> str:
-    """清单依据里带数字的文字来自结果（核查说明）：按值在结果里找到出处后记账"""
+    """清单依据、改法里带数字的文字来自结果（核查说明、改法）：按值在结果里找到出处后记账"""
     if not re.search(r"[0-9]", s):
         return s
     for i, st in enumerate(L.sources["result"]["data"].get("steps") or []):
         for k, it in enumerate((st.get("trust") or {}).get("items") or []):
-            if it.get("text") == s:
-                return L.txt("result", f"/data/steps/{i}/trust/items/{k}/text", True)
+            for key in ("text", "fix"):
+                if it.get(key) == s:
+                    return L.txt("result", f"/data/steps/{i}/trust/items/{k}/{key}", True)
     raise ValueError(f"审核清单里有来路不明的数字：{s}")
 
 
@@ -895,9 +1077,11 @@ def evaluate(client, *, model: str | None = None, lang: str = "zh") -> dict:
     for n in fixture_names():
         _s, r = load_fixture(n)
         e = explain(r, client, model=model, lang=lang)
-        used = sum(len(PLACE.findall(t)) for t in e["paragraphs"] + e["suggestions"])
+        used = sum(len(PLACE.findall(t)) for t in e["paragraphs"] + e["suggestions"] + e["claims"])
+        ms = [m for part in ("paragraphs", "suggestions") for para in e["marks"][part] for m in para]
         rows.append({"id": n, "kept": len(e["paragraphs"]) + len(e["suggestions"]), "rejected": e["rejected"],
-                     "placeholders": used, "simulated": e["simulated"]})
+                     "placeholders": used, "simulated": e["simulated"], "claims": len(e["claims"]),
+                     "checked": sum(m["mark"] == "已核对" for m in ms), "to_verify": sum(m["mark"] == "须核对" for m in ms)})
     return {"samples": rows, "passed": all(not x["rejected"] and x["kept"] and x["placeholders"] for x in rows)}
 
 
@@ -935,6 +1119,12 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--reason", default="首次出稿")
     r.add_argument("--explain", action="store_true", help="让 AI 写解释与建议（数字由程序填）")
     r.add_argument("--no-pdf", action="store_true")
+    c = sub.add_parser("recheck", help="复算并按改版记录的关键量与容差判一致（ADR-0212 F9-7）")
+    c.add_argument("study", type=Path)
+    c.add_argument("--record", type=Path, required=True, help="报告旁的 *.record.json")
+    c.add_argument("--revision", default=None, help="比哪一版（缺省最后一版）")
+    c.add_argument("--result", type=Path, default=None, help="用已算好的结果文件，不重算")
+    c.add_argument("--tol", type=float, default=None, help="相对容差（缺省用记录里的）")
     e = sub.add_parser("eval", help="在真实零件结果上核对 AI 解释")
     for p_ in (r, e):
         mode = p_.add_mutually_exclusive_group()
@@ -950,6 +1140,24 @@ def main(argv: list[str] | None = None) -> int:
         res = evaluate(c, model=_model(c, a), lang=a.lang)
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 0 if res["passed"] else 1
+    if a.cmd == "recheck":
+        rec = json.loads(a.record.read_text(encoding="utf-8"))
+        hist = [h for h in rec.get("history") or [] if a.revision in (None, h["revision"])]
+        if not hist:
+            print(f"改版记录里没有版次 {a.revision}", file=sys.stderr)
+            return 2
+        if a.result:
+            res = json.loads(a.result.read_text(encoding="utf-8"))
+        else:
+            from analysis.fea import run_study
+
+            res = run_study(json.loads(a.study.read_text(encoding="utf-8")))
+            if res["status"] != "ok":
+                print("没有算出：" + "；".join(res["messages"]), file=sys.stderr)
+                return 2
+        out = recheck(hist[-1], res, a.tol)
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return 0 if out["verdict"] == "pass" else 1
     study = json.loads(a.study.read_text(encoding="utf-8"))
     if a.result:
         result = json.loads(a.result.read_text(encoding="utf-8"))

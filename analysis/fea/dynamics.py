@@ -62,6 +62,21 @@ def _vm(s):
     return np.sqrt(np.maximum(np.einsum("...i,ij,...j->...", s, MISES, s), 0.0))
 
 
+def vm_amplitude(S):
+    """应力相量 S（(..., 6) 复数）→ 一个周期内 Von Mises 的最大值（解析式，不用逐相位取样）。
+    σ(t) = a·cos t − b·sin t（a = Re S，b = Im S）：σ_vm² = P cos²t + Q sin²t − 2R sin t cos t，最大值 (P+Q)/2 + √(((P−Q)/2)² + R²)"""
+    a, b = np.real(S), np.imag(S)
+    P = np.einsum("...i,ij,...j->...", a, MISES, a)
+    Q = np.einsum("...i,ij,...j->...", b, MISES, b)
+    R = np.einsum("...i,ij,...j->...", a, MISES, b)
+    return np.sqrt(np.maximum((P + Q) / 2 + np.sqrt(((P - Q) / 2) ** 2 + R ** 2), 0.0))
+
+
+def static_stress_from_modes(m):
+    """0 Hz 时模态叠加的应力（与静力解比较，ADR-0201 F1-6）：(节点, 6)"""
+    return np.einsum("nkm,m->nk", m["sig"], modal_loads(m) / _omega(m) ** 2)
+
+
 def harmonic(m, f1, f2, n_points, zeta, probes=()):
     """谐响应：载荷幅值 F、同相位。返回各频率下探针的位移幅值与相位、全模型最大位移幅值、峰值频率处的最大 Von Mises 幅值"""
     om = _omega(m)
@@ -78,13 +93,23 @@ def harmonic(m, f1, f2, n_points, zeta, probes=()):
         where[k:k + 64] = mag.argmax(axis=0)
     ip = int(np.argmax(amp))
     S = np.einsum("nkm,m->nk", m["sig"], Q[:, ip])                     # 峰值频率处各节点的应力相量
-    phases = np.linspace(0, 2 * math.pi, 36, endpoint=False)
-    vm = np.max([_vm(np.real(S * np.exp(1j * t))) for t in phases], axis=0)
+    vm = vm_amplitude(S)
     jv = int(np.argmax(vm))
+    # ADR-0201 F1-6：应力峰值不一定在位移峰值的频率上（局部模态位移小、应力大）——每个频率点都算全模型最大应力幅值
+    svm = np.empty(len(f))
+    swhere = np.empty(len(f), np.int64)
+    for k in range(0, len(f), 8):
+        V = vm_amplitude(np.moveaxis(np.einsum("nkm,mf->nfk", m["sig"], Q[:, k:k + 8]), 1, 0))   # (频率, 节点)
+        svm[k:k + 8] = V.max(axis=1)
+        swhere[k:k + 8] = V.argmax(axis=1)
+    js = int(np.argmax(svm))
     out = {"frequencies_hz": [round(float(x), 6) for x in f], "u_amp_max_mm": [round(float(x), 9) for x in amp],
            "peak": {"frequency_hz": round(float(f[ip]), 6), "u_amp_mm": round(float(amp[ip]), 9),
                     "u_at_mm": [round(float(x), 3) for x in m["xyz"][where[ip]]],
                     "vm_amp_max_mpa": round(float(vm[jv]), 6), "vm_at_mm": [round(float(x), 3) for x in m["xyz"][jv]]},
+           "stress_peak": {"frequency_hz": round(float(f[js]), 6), "vm_amp_max_mpa": round(float(svm[js]), 6),
+                           "vm_at_mm": [round(float(x), 3) for x in m["xyz"][swhere[js]]]},
+           "vm_amp_max_mpa": [round(float(x), 6) for x in svm],
            "probes": []}
     for p in probes:
         j = nearest(m, p["point_mm"])
@@ -186,6 +211,9 @@ def amplitude_at(amp, t):
     return np.interp(t, ts, fs, left=fs[0], right=fs[-1])
 
 
+PEAK_CANDIDATES = 5
+
+
 def transient(m, amp, t_end, dt, zeta, probes=()):
     """瞬态：载荷 F × a(t)，a 分段线性。积分网格 = 输出时刻 ∪ 载荷折点，故按分段线性载荷精确积分"""
     t_out = np.arange(0, t_end + dt * 0.5, dt)
@@ -201,19 +229,46 @@ def transient(m, amp, t_end, dt, zeta, probes=()):
     phi, sig = m["phi"], m["sig"]
     umax, uat, ut = 0.0, 0, 0.0
     vmax, vat, vt = 0.0, 0, 0.0
+    gu, gv = np.zeros(len(t_out)), np.zeros(len(t_out))      # 各输出时刻全模型的最大位移、最大应力（找候选峰值区间用）
     for k in range(0, len(t_out), 100):
         U = np.einsum("nkm,mt->ntk", phi, Q[:, k:k + 100])
         mag = np.linalg.norm(U, axis=2)
+        gu[k:k + 100] = mag.max(axis=0)
         j = np.unravel_index(int(np.argmax(mag)), mag.shape)
         if mag[j] > umax:
             umax, uat, ut = float(mag[j]), int(j[0]), float(t_out[k + j[1]])
         V = _vm(np.einsum("nim,mt->nti", sig, Q[:, k:k + 100]))
+        gv[k:k + 100] = V.max(axis=0)
         j = np.unravel_index(int(np.argmax(V)), V.shape)
         if V[j] > vmax:
             vmax, vat, vt = float(V[j]), int(j[0]), float(t_out[k + j[1]])
+    # ADR-0245 F2-5（线索 #53）：峰值不只在输出时刻上取——在采样最大值附近的几个区间里加密 20 倍再找（精确积分，不插值）
+    t_min = 2 * math.pi / float(om.max()) if len(om) and om.max() > 0 else math.inf
+    sub = []
+    for g in (gu, gv):
+        loc = [i for i in range(len(g)) if (i == 0 or g[i] >= g[i - 1]) and (i == len(g) - 1 or g[i] >= g[i + 1])]
+        for i in sorted(loc, key=lambda i: -g[i])[:PEAK_CANDIDATES]:
+            lo, hi = t_out[max(i - 1, 0)], t_out[min(i + 1, len(t_out) - 1)]
+            sub += list(np.linspace(lo, hi, 41)[1:-1])
+    if sub:
+        ts = np.unique(np.concatenate([t_all, sub]))
+        Qs = np.array([sdof_piecewise_linear(float(om[i]), zeta, ts, pl[i] * amplitude_at(amp, ts)) for i in range(len(om))])
+        keep = np.searchsorted(ts, np.unique(sub))
+        Qk, tk = Qs[:, keep], ts[keep]
+        U = np.einsum("nkm,mt->ntk", phi, Qk)
+        mag = np.linalg.norm(U, axis=2)
+        j = np.unravel_index(int(np.argmax(mag)), mag.shape)
+        if mag[j] > umax:
+            umax, uat, ut = float(mag[j]), int(j[0]), float(tk[j[1]])
+        V = _vm(np.einsum("nim,mt->nti", sig, Qk))
+        j = np.unravel_index(int(np.argmax(V)), V.shape)
+        if V[j] > vmax:
+            vmax, vat, vt = float(V[j]), int(j[0]), float(tk[j[1]])
     out = {"times_s": [round(float(x), 9) for x in t_out], "u_max_mm": round(umax, 9), "u_max_time_s": round(ut, 9),
            "u_max_at_mm": [round(float(x), 3) for x in m["xyz"][uat]],
            "vm_max_mpa": round(vmax, 6), "vm_max_time_s": round(vt, 9), "vm_max_at_mm": [round(float(x), 3) for x in m["xyz"][vat]],
+           "shortest_period_s": round(t_min, 9) if math.isfinite(t_min) else None,
+           "sampled_peaks": {"u_max_mm": round(float(gu.max()), 9), "vm_max_mpa": round(float(gv.max()), 6)},
            "probes": []}
     for p in probes:
         j = nearest(m, p["point_mm"])

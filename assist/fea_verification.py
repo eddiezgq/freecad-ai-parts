@@ -52,6 +52,16 @@ TEXT = {
     "verdict_names": {"zh": {"pass": "通过", "fail": "不通过", "unknown": "未知"}, "en": {"pass": "pass", "fail": "fail",
                                                                                           "unknown": "unknown"}},
     "notes": {"zh": "说明", "en": "Notes"},
+    "catches": {"zh": "能抓住的错误（变异测试）", "en": "Errors it catches (mutation testing)"},
+    "catches_none": {"zh": "注入的几种错误都没有让这一题失败（这一题查的是别的方面，见题目）",
+                     "en": "None of the injected errors makes this problem fail (it checks something else; see the title)"},
+    "note_mutation": {"zh": "“能抓住的错误”来自变异测试（tools/fea_mutation.py）：在求解器输入、后处理、材料数据或核查里注入一处错误"
+                            "（例如弹性模量 +5 %、载荷 +2 %、von Mises 剪应力项写错、收敛核查容差放宽 10 倍），这一题由通过变为失败，"
+                            "就记它能抓住这种错误。新加的题要先在注入错误的版本上确认会失败。",
+                      "en": "“Errors it catches” comes from mutation testing (tools/fea_mutation.py): one error is injected into the solver "
+                            "input, post-processing, material data or checks (for example Young's modulus +5 %, loads +2 %, a wrong shear "
+                            "term in von Mises, a mesh-convergence tolerance loosened tenfold); if the problem then changes from pass to fail, "
+                            "it is recorded as catching that error. New problems must first be shown to fail on a version with an injected error."},
     "note_scale": {"zh": "NAFEMS 模态题的材料为 E = 200 GPa、ρ = 8000 kg/m³，本手册用材料库的 45-QT（E = 210 GPa、ρ = 7850 kg/m³，"
                          "ν 同为 0.3）；线弹性的固有频率与 √(E/ρ) 成正比，参考频率按此换算后再比（换算系数写在“参考值依据”栏）。",
                    "en": "The NAFEMS modal problems use E = 200 GPa and ρ = 8000 kg/m³; this manual uses the library material 45-QT "
@@ -144,7 +154,7 @@ def _source(src: str, lang: str) -> str:
 
 
 def build(summary: dict, env: dict, out: Path, lang: str, *, text: dict | None = None, cats: dict | None = None,
-          notes: tuple[str, ...] = ("note_scale", "note_fv52"), env_rows: list[tuple[str, str]] | None = None) -> Path:
+          notes: tuple[str, ...] = ("note_scale", "note_fv52", "note_mutation"), env_rows: list[tuple[str, str]] | None = None) -> Path:
     """text / cats / notes / env_rows 留给别的产品的验证手册（如多体动力学，assist/mbd_verification.py）换用自己的文字"""
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -207,6 +217,10 @@ def build(summary: dict, env: dict, out: Path, lang: str, *, text: dict | None =
             doc.add_heading(f"{c['id']}  {c['title'][lang]}", 2)
             doc.add_paragraph(f"{T['source']}: {_source(c['source'], lang)}")
             doc.add_paragraph(f"{T['test']}: {c['test']}    {T['result']}: {T[c['result']]}")
+            if "catches" in c and "catches" in T:
+                mut = load_cases().get("mutants") or {}
+                doc.add_paragraph(f"{T['catches']}: " + ("; ".join(f"{m} {mut.get(m, {}).get(lang, '')}".strip() for m in c["catches"])
+                                                          if c["catches"] else T["catches_none"]))
             if not c["rows"]:
                 doc.add_paragraph(T["norows"])
                 continue

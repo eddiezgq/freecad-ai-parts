@@ -1,0 +1,397 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-13 02:59:13",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.22",
+  "python": "3.11.14",
+  "code": "2bf0800fb6e07b75d194ee5aa1dcfc15b0548d0c"
+ },
+ "rows": [
+  {
+   "row": "4.3",
+   "title": "弹塑性",
+   "checks": [],
+   "screenshots": [
+    "error-4.3.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": "等了 1800 s 还没有：“计算并核查”算完的消息框\nTraceback (most recent call last):\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 1077, in main\n    r = FUNCS[rid]()\n        ^^^^^^^^^^^^\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 497, in row_4_3\n    sc = scale_run(\"理想弹塑性，花键段侧向力 40 kN\", run(an2))\n                                                     ^^^^^^^^\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 373, in run\n    wait(lambda: len(BOXES) > n0, timeout, \"“计算并核查”算完的消息框\")\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 62, in wait\n    raise TimeoutError(f\"等了 {timeout:.0f} s 还没有：{what}\")\nTimeoutError: 等了 1800 s 还没有：“计算并核查”算完的消息框\n",
+   "verdict": "fail",
+   "seconds": 2238.7
+  },
+  {
+   "row": "5.5",
+   "title": "工况组合",
+   "checks": [
+    {
+     "name": "组合 c1 的端部挠度",
+     "computed": 0.401315,
+     "reference": 0.4,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.003287,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "分析步按组合 c1 算",
+     "ok": true,
+     "detail": "c1"
+    }
+   ],
+   "screenshots": [
+    "panel-r55.png",
+    "box-03.png",
+    "r55-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "两工况组合（侧向力 5 kN、8 kN）",
+    "status": "ok",
+    "seconds": 182.1,
+    "solver_seconds": 169.875,
+    "ccx_peak_mb": 2160.1,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 201.1
+  },
+  {
+   "row": "6.1",
+   "title": "绑定连接（两个零件）",
+   "checks": [
+    {
+     "name": "两块绑定悬臂端部挠度",
+     "computed": 1.522309,
+     "reference": 1.52381,
+     "tol": 0.03,
+     "rel": true,
+     "error": -0.000985,
+     "unit": "mm",
+     "ok": true
+    }
+   ],
+   "screenshots": [
+    "panel-r61.png",
+    "box-05.png",
+    "r61-result.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "轴 + 套在花键段上的轮毂（绑定），轮毂侧向力 10 kN",
+    "status": "ok",
+    "seconds": 239.3,
+    "solver_seconds": 224.287,
+    "ccx_peak_mb": 2702.1,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 263.2
+  },
+  {
+   "row": "9.1",
+   "title": "探针、截面、路径",
+   "checks": [
+    {
+     "name": "探针：上表面 x = 100 的 von Mises",
+     "computed": 37.564178,
+     "reference": 37.5,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.001711,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "路径：表面下 0.5 mm、x = 40…160 各点相对误差的最大值",
+     "computed": -0.010564,
+     "reference": 0.0,
+     "tol": 0.02,
+     "rel": false,
+     "error": -0.010564,
+     "unit": "",
+     "ok": true,
+     "samples": [
+      [
+       0.0,
+       56.988
+      ],
+      [
+       5.0,
+       55.242
+      ],
+      [
+       10.0,
+       53.458
+      ],
+      [
+       15.0,
+       51.685
+      ],
+      [
+       20.0,
+       49.869
+      ],
+      [
+       25.0,
+       48.032
+      ],
+      [
+       30.0,
+       46.298
+      ],
+      [
+       35.0,
+       44.479
+      ],
+      [
+       40.0,
+       42.779
+      ],
+      [
+       45.0,
+       40.99
+      ],
+      [
+       50.0,
+       39.229
+      ],
+      [
+       55.0,
+       37.315
+      ],
+      [
+       60.0,
+       35.698
+      ],
+      [
+       65.0,
+       33.798
+      ],
+      [
+       70.0,
+       32.107
+      ],
+      [
+       75.0,
+       30.142
+      ],
+      [
+       80.0,
+       28.512
+      ],
+      [
+       85.0,
+       26.648
+      ],
+      [
+       90.0,
+       24.926
+      ],
+      [
+       95.0,
+       23.169
+      ],
+      [
+       100.0,
+       21.304
+      ],
+      [
+       105.0,
+       19.741
+      ],
+      [
+       110.0,
+       17.698
+      ],
+      [
+       115.0,
+       15.915
+      ],
+      [
+       120.0,
+       14.099
+      ]
+     ]
+    },
+    {
+     "name": "截面（剖切）做得出来",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "box-07.png",
+    "r91-result.png",
+    "r91-clip.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "RJ-201",
+    "case": "花键段侧向力 5 kN",
+    "status": "ok",
+    "seconds": 182.3,
+    "solver_seconds": 169.832,
+    "ccx_peak_mb": 2261.4,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "unknown"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "pass"
+      ]
+     ]
+    }
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 208.4
+  },
+  {
+   "row": "8.1",
+   "title": "算前估计、迭代法、停止",
+   "checks": [],
+   "screenshots": [
+    "error-8.1.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": "等了 1800 s 还没有：算前估计框\nTraceback (most recent call last):\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 1077, in main\n    r = FUNCS[rid]()\n        ^^^^^^^^^^^^\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 997, in row_8_1\n    stop = _wait_stop(an, 20)\n           ^^^^^^^^^^^^^^^^^^\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 962, in _wait_stop\n    wait(lambda: len(ESTIMATES) > n_est, 1800, \"算前估计框\")\n  File \"D:\\a/wenquest-cad/wenquest-cad/ai/tools\\fea_ui_accept.py\", line 62, in wait\n    raise TimeoutError(f\"等了 {timeout:.0f} s 还没有：{what}\")\nTimeoutError: 等了 1800 s 还没有：算前估计框\n",
+   "verdict": "fail",
+   "seconds": 3810.8
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：不通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-03.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-04.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-05.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-06.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-07.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-08.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：不通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-09.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "不能算：有对象本仓库算不了：Pipeline_s1_Results（Fem::FemPostPipeline）：本仓库的求解链不支持，不计算",
+   "warn": true,
+   "png": "box-10.png"
+  }
+ ]
+}

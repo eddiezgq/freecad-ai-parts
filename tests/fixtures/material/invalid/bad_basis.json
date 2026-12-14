@@ -1,0 +1,4 @@
+{
+  "why": "basis 只能是 standard_min 或 typical（ADR-0246）",
+  "instance": {"id": "X", "name": "X", "basis": "minimum", "sources": ["s"]}
+}

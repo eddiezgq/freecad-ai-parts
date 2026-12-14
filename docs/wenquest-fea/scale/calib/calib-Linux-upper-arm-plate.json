@@ -1,0 +1,305 @@
+{
+ "machine": {
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "python": "3.11.18",
+  "ccx": "/usr/bin/ccx",
+  "ccx_version": "2.21",
+  "available_mb": 14656.69921875
+ },
+ "part": "upper-arm-plate.step",
+ "force_n": 1000.0,
+ "parallel": {
+  "levels": [
+   {
+    "size_mm": 15.1313,
+    "nodes": 8268,
+    "elements": 3632,
+    "mesh_seconds": 5.1
+   },
+   {
+    "size_mm": 9.4571,
+    "nodes": 12600,
+    "elements": 5673,
+    "mesh_seconds": 4.6
+   },
+   {
+    "size_mm": 5.9107,
+    "nodes": 29842,
+    "elements": 13724,
+    "mesh_seconds": 4.9
+   }
+  ],
+  "sequential": {
+   "seconds": 4.1,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.52,
+     "peak_mb": 46.5,
+     "errors": [],
+     "u_max_mm": 102.36092394640232
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.82,
+     "peak_mb": 67.5,
+     "errors": [],
+     "u_max_mm": 103.5200193174992
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.27,
+     "peak_mb": 238.1,
+     "errors": [],
+     "u_max_mm": 104.82115546944851
+    }
+   ]
+  },
+  "parallel": {
+   "seconds": 2.5,
+   "runs": [
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.67,
+     "peak_mb": 61.3,
+     "errors": [],
+     "u_max_mm": 102.36092394640232
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.94,
+     "peak_mb": 86.5,
+     "errors": [],
+     "u_max_mm": 103.5200193174992
+    },
+    {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.41,
+     "peak_mb": 237.6,
+     "errors": [],
+     "u_max_mm": 104.82115546944851
+    }
+   ],
+   "peak_sum_mb": 385.4
+  },
+  "speedup": 1.65,
+  "bitwise_same": [
+   true,
+   true,
+   true
+  ]
+ },
+ "calib": [
+  {
+   "div": 15,
+   "size_mm": 30.2627,
+   "nodes": 6301,
+   "elements": 2712,
+   "mesh_seconds": 4.2,
+   "available_mb": 14816.8515625,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.41,
+     "peak_mb": 37.3,
+     "errors": [],
+     "u_max_mm": 100.90884828902931
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 11.59,
+     "peak_mb": 22.7,
+     "errors": [],
+     "u_max_mm": 100.90884828902932
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 5.28,
+     "peak_mb": 23.7,
+     "errors": [],
+     "u_max_mm": 100.90884828902347
+    }
+   }
+  },
+  {
+   "div": 22,
+   "size_mm": 20.6336,
+   "nodes": 7024,
+   "elements": 3045,
+   "mesh_seconds": 4.3,
+   "available_mb": 14918.97265625,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.47,
+     "peak_mb": 52.8,
+     "errors": [],
+     "u_max_mm": 102.12190648944977
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 13.54,
+     "peak_mb": 24.4,
+     "errors": [],
+     "u_max_mm": 102.12190648944978
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 5.73,
+     "peak_mb": 25.7,
+     "errors": [],
+     "u_max_mm": 102.12190660575014
+    }
+   }
+  },
+  {
+   "div": 32,
+   "size_mm": 14.1856,
+   "nodes": 8739,
+   "elements": 3866,
+   "mesh_seconds": 4.3,
+   "available_mb": 14935.25,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.57,
+     "peak_mb": 48.8,
+     "errors": [],
+     "u_max_mm": 102.58493879258344
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 18.0,
+     "peak_mb": 28.6,
+     "errors": [],
+     "u_max_mm": 102.58493879258344
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 9.99,
+     "peak_mb": 30.2,
+     "errors": [],
+     "u_max_mm": 102.58493879258293
+    }
+   }
+  },
+  {
+   "div": 46,
+   "size_mm": 9.8683,
+   "nodes": 12365,
+   "elements": 5553,
+   "mesh_seconds": 4.4,
+   "available_mb": 14909.4375,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 0.82,
+     "peak_mb": 66.3,
+     "errors": [],
+     "u_max_mm": 103.522021400561
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 27.37,
+     "peak_mb": 37.7,
+     "errors": [],
+     "u_max_mm": 103.522021400561
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 12.89,
+     "peak_mb": 39.8,
+     "errors": [],
+     "u_max_mm": 103.52202140056289
+    }
+   }
+  },
+  {
+   "div": 66,
+   "size_mm": 6.8779,
+   "nodes": 15975,
+   "elements": 7340,
+   "mesh_seconds": 4.5,
+   "available_mb": 14911.21484375,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 1.12,
+     "peak_mb": 122.1,
+     "errors": [],
+     "u_max_mm": 103.64102415779016
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 38.3,
+     "peak_mb": 46.9,
+     "errors": [],
+     "u_max_mm": 103.64102415779018
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 17.1,
+     "peak_mb": 49.8,
+     "errors": [],
+     "u_max_mm": 103.64102415778379
+    }
+   }
+  },
+  {
+   "div": 95,
+   "size_mm": 4.7783,
+   "nodes": 34895,
+   "elements": 16342,
+   "mesh_seconds": 4.9,
+   "available_mb": 14927.32421875,
+   "solvers": {
+    "SPOOLES": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 2.82,
+     "peak_mb": 291.3,
+     "errors": [],
+     "u_max_mm": 104.85215814628734
+    },
+    "ITERATIVE SCALING": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 112.9,
+     "peak_mb": 94.1,
+     "errors": [],
+     "u_max_mm": 104.85215814628734
+    },
+    "ITERATIVE CHOLESKY": {
+     "rc": 0,
+     "timed_out": false,
+     "seconds": 49.07,
+     "peak_mb": 100.4,
+     "errors": [],
+     "u_max_mm": 104.85215814628755
+    }
+   }
+  }
+ ]
+}
