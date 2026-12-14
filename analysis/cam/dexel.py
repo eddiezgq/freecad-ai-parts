@@ -1164,6 +1164,12 @@ def surface_deviation(stock: Dexel, part: Dexel):
 
 
 # ---------------------------------------------------------------- 按程序仿真
+def _touch_trim(a, b, h):
+    from analysis.cam.probe import touch_trim
+
+    return touch_trim(a, b, h)
+
+
 def simulate(parsed, stock: Dexel, tools: dict, part: Dexel | None = None, tol=0.01, keep_every=0, on_move=None):
     """按 sim.parse 的走刀在 dexel 毛坯上切（会改 stock）。tools：{刀号: Tool.from_spec 的 spec}；
     走刀可带 "axis"（刀轴，缺省 [0, 0, 1]）与 "axis_b"（走到终点时的刀轴，五轴联动）。
@@ -1181,10 +1187,15 @@ def simulate(parsed, stock: Dexel, tools: dict, part: Dexel | None = None, tol=0
         if tl is None or mv.get("home"):
             out.append({"i": i, "line": mv["line"], "volume": 0.0, "depth": 0.0})
             continue
-        r = stock.cut(tl, mv["a"], mv["b"], w=mv.get("axis", (0, 0, 1)), w_end=mv.get("axis_b"))
+        probe = bool((tools.get(mv["tool"]) or {}).get("probe"))     # 测头（ADR-0245）：碰到材料就报错；碰面那一段停在碰面前两个网格
+        b_ = _touch_trim(mv["a"], mv["b"], 2 * stock.h) if probe and mv.get("touch") else mv["b"]
+        r = stock.cut(tl, mv["a"], b_, w=mv.get("axis", (0, 0, 1)), w_end=mv.get("axis_b"))
         removed += r["volume"]
         out.append({"i": i, "line": mv["line"], **r})
-        if r["volume"] > (stock.h ** 3) and mv["t"] == "rapid":
+        if probe and r["volume"] > (stock.h ** 3):
+            issues.append({"line": mv["line"], "level": "error",
+                           "text": f"测头碰到工件：碰掉 {r['volume']:.1f} mm³（测针只能碰被测面，要测的特征还没加工出来或测量位置不对）"})
+        elif r["volume"] > (stock.h ** 3) and mv["t"] == "rapid":
             issues.append({"line": mv["line"], "level": "error",
                            "text": f"快移撞到工件：切掉 {r['volume']:.1f} mm³（快移不能切削）"})
         if keep_every and (i + 1) % keep_every == 0:

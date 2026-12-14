@@ -56,6 +56,7 @@ from analysis.cam import machine_model as MM
 from analysis.cam import machine_sim as MS
 from analysis.cam import machines as M
 from analysis.cam import paths as P
+from analysis.cam import probe as _PRB
 from analysis.cam import toolprops as TP
 from analysis.common import progress as _PG
 from analysis.common import result
@@ -457,7 +458,7 @@ def _release(setup, mach, prog, out):
     prog["measured_tools"] = out.get("measured_tools") or []        # 按实测刀径出的程序：程序头写明（ADR-0162 T9）
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
-        back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach), noses=postproc.noses_of(prog))
+        back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach), noses=postproc.noses_of(prog), probes=postproc.probes_of(prog))
         fam_ = (postproc.posts().get(ctl) or {}).get("family", ctl)
         if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO, wear=post.wear_comp(prog)):
             raise postproc.ReleaseError("后处理出的程序回读后与整机仿真用的刀路不一致，不输出")
@@ -2578,6 +2579,8 @@ def _program(setup, mach):
     if setup.get("tilt_output") not in (None, "plane", "machine"):
         raise SetupError(f"tilt_output 要是 plane（倾斜面指令）或 machine（预转程序）：{setup.get('tilt_output')!r}")
     st_info = stations(setup)
+    if st_info and any(op.get("probe") for op in ops):
+        raise SetupError("多工位的测头测量还没做（每个工位要各测各改，ADR-0245 第 7 条）")
     if st_info and (setup.get("tilt_output") == "machine" or any(op.get("simul5") for op in ops)):
         raise SetupError("多工位还没做五轴联动、预转程序的工序（要按每个工位的零点重算机床各轴位置，ADR-0206）")
     frames = [op["frame"] for op in ops if op.get("frame")]
@@ -2589,8 +2592,20 @@ def _program(setup, mach):
         t = op.get("tool") or {}
         if "n" not in t or not t.get("d"):
             raise SetupError(f"第 {k} 道工序要写刀号 tool.n 和刀径 tool.d")
-        if not (op.get("spindle") or {}).get("rpm"):
+        if not (op.get("spindle") or {}).get("rpm") and not op.get("probe"):     # 测头工序不开主轴（ADR-0245）
             raise SetupError(f"第 {k} 道工序没有转速")
+        if op.get("probe"):                           # 测头测量（ADR-0245）：测头刀、三轴、测量项各自成立
+            if t.get("kind") != "probe":
+                raise SetupError(f"第 {k} 道工序（测头测量）的刀要是测头（kind = probe）")
+            if op.get("frame") or op.get("simul5") or op.get("moves"):
+                raise SetupError(f"第 {k} 道工序（测头测量）只能是三轴、不带走刀：倾斜面、五轴上的测量还没做（ADR-0245 第 7 条）")
+            for m_ in op["probe"]:
+                try:
+                    _PRB.validate({**m_, "wcs": op.get("wcs", 54)}, float(t["d"]) / 2)
+                except _PRB.ProbeError as exc:
+                    raise SetupError(f"第 {k} 道工序：{exc}") from exc
+        elif t.get("kind") == "probe":
+            raise SetupError(f"第 {k} 道工序用了测头（kind = probe）但不是测头测量工序：测头不能切削")
         if op.get("simul5"):                          # 五轴联动（ADR-0106 C3a）：机床要有回转轴；走刀点都要带刀轴；不和倾斜面混用
             if not mach.get("rotary"):
                 raise SetupError(f"{mach['name']} 没有回转轴，做不了五轴联动（第 {k} 道工序）")
@@ -2621,6 +2636,9 @@ def _program(setup, mach):
         ops = expand_stations(ops, st_info)
         prog["ops"] = ops
     mach = _with_home_z(mach, setup.get("machine_sim") or {})
+    balls = {n: v["d"] for n, v in tools.items() if v["kind"] == "probe"}
+    if balls:                                         # 测头（ADR-0245）：sim.parse 按测针球径展开测量动作
+        mach = {**mach, "probe_balls": balls}
     rtcp = ((mach.get("model") or {}).get("features") or {}).get("rtcp")
     s5 = [op for op in ops if op.get("simul5") and (op.get("_pre32") or not rtcp)]
     nr_notes: list[dict] = []
@@ -2829,10 +2847,12 @@ def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
     lo, hi = [box[0], box[1], top - h_st], [box[2], box[3], top]
     h = max(0.5, max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 200.0)
     kinds = {"endmill": "endmill", "ballend": "ballend", "drill": "drill", "chamfer": "chamfer", "tap": "tap",
-             "bullnose": "bullnose", "taper": "taper"}
+             "bullnose": "bullnose", "taper": "taper", "probe": "ballend"}
     specs = {}
     for t, v in tools.items():
         sp = {"kind": kinds.get(v.get("kind", "endmill"), "endmill"), "d": v["d"]}
+        if v.get("kind") == "probe":                 # 测头（ADR-0245）：按球头刀的形状查碰，不切料
+            sp["probe"] = True
         if sp["kind"] == "bullnose" and not v.get("corner_r"):
             sp["kind"] = "endmill"
         for k in ("tip_d", "angle", "half_angle", "corner_r", "L"):     # 锥度刀（ADR-0188）：半锥角、刃长、刀尖圆角

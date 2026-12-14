@@ -29,11 +29,14 @@ class Replay:
         if replay_in.get("nonrtcp") and not machine.get("nonrtcp"):
             # 没开刀尖跟随的五轴联动：程序是机床各轴位置，解析要按出程序时的刀长、工件零点正解回工件坐标（书稿 M49 → M43）
             machine = {**machine, "nonrtcp": {int(k): v for k, v in replay_in["nonrtcp"].items()}}
+        self.tools = {int(k): v for k, v in (replay_in.get("tools") or {}).items()}
+        balls = {k: float(v["d"]) for k, v in self.tools.items() if v.get("kind") == "probe"}
+        if balls:                                    # 测头（ADR-0245）：测量动作按测针球径展开
+            machine = {**machine, "probe_balls": {**(machine.get("probe_balls") or {}), **balls}}
         self.machine = machine
         self.kind = replay_in["kind"]
         self.parsed = S.parse(gcode, machine)
         self.lathe = self.parsed["lathe"]
-        self.tools = {int(k): v for k, v in (replay_in.get("tools") or {}).items()}
         self.frames = []
         tm = S.timing(self.parsed, machine)        # 每段 dt：没有加速度时就是 move_time；有就是两遍规划的时间（与程序时间一致，ADR-0161）
         self.time_model = tm.get("time_model", "lower_bound")
@@ -170,7 +173,8 @@ class Replay:
             self._stock0 = DX.Dexel.box([x0, y0, top - height], [x1, y1, top], h, pad=pad)
             if all(f["home"] or (f.get("axis_b") is None and np.allclose(f["axis"], (0.0, 0.0, 1.0))) for f in self.frames):
                 self._stock0.vol_k = 2                  # 三轴竖直刀具：去除体积只用 Z 组（X、Y 组在水平面上有一阶误差，书 25 章⑤）
-            self._specs = {k: {**v, "L": v.get("L") or 3 * v.get("d", 10.0)} for k, v in self.tools.items()}
+            self._specs = {k: {**v, "L": v.get("L") or 3 * v.get("d", 10.0)} for k, v in self.tools.items()
+                           if v.get("kind") != "probe"}          # 测头不切料（ADR-0245）
             self._ckpt = {0: self._stock0.copy()}
             dx = self._stock0.copy()
             built = {k: DX.Tool.from_spec(v) for k, v in self._specs.items()}
