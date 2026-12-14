@@ -42,3 +42,4 @@
 | 0244 | [0244-tool-axis-control.md](0244-tool-axis-control.md) | 五轴刀轴控制全套（原 0242 与 M48 惯性不变量撞号，后合并方改号） |
 | 0250 | [0250-flex-undamped-residual-hint.md](0250-flex-undamped-residual-hint.md) | 柔性零件没有阻尼时，提示整机固有频率附近不衰减的振动（接近驱动倍频说可能共振） |
 | 0251 | [0251-cam-tool-life.md](0251-cam-tool-life.md) | 问渠CAM 刀具寿命（每刃件数、批量备刃数；刀具库加 life） |
+| 0253 | [0253-buckling-coarse-mesh.md](0253-buckling-coarse-mesh.md) | 附带屈曲核查内存不够时整体放大网格（≤ 2 倍）重算，粗网格判据 ≥ 3.3 |

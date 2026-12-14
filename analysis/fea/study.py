@@ -839,9 +839,55 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
         res, _ = run_buckling(lv, ccx, 3)
     except solve.Cancelled:
         raise
+    except solve.TooBig as e:               # ADR-0253：静力网格放不下直接法，整体放大网格（≤ 2 倍）重算一次
+        return _coarse_buckling(lv, ccx, str(e))
     except Exception as e:  # noqa: BLE001  网格划不出（Gmsh 抛 Exception）、求解失败：如实说没做成
         return safety.buckling_item(None, str(e))
     return safety.buckling_item(res.get("load_factors"))
+
+
+COARSE_MAX = 2.0           # ADR-0253：粗网格最多放大 2 倍（静力网格板厚两层，放大 2 倍还有一层二阶单元）
+COARSE_MARGIN = 0.9        # 直接法估计 ≤ 可用内存九成（pick_solver 的门槛）之外再留一成
+
+
+def _coarse_scale(n_nodes: int, avail_mb: float | None, scale_now: float = 1.0) -> float | None:
+    """按直接法内存公式求网格放大倍数：使估计 ≤ 可用内存 × MEM_DIRECT_SHARE × COARSE_MARGIN；节点数按放大倍数的三次方减少。
+    可用内存不知道时返回 None"""
+    from analysis.fea import solve
+
+    if not avail_mb:
+        return None
+    budget = solve.MEM_DIRECT_SHARE * COARSE_MARGIN * avail_mb
+    a, b = solve.MEM_SPOOLES
+    n_target = 1e4 * (budget / a) ** (1 / b)
+    return scale_now * max(n_nodes / n_target, 1.0) ** (1 / 3) * 1.02
+
+
+def _coarse_buckling(lv: dict, ccx: str, why: str) -> dict:
+    """ADR-0253：附带屈曲核查放不下时，整体放大网格（probe_scale，与试算网格同一机制）重算；放大到 2 倍还放不下照旧判待确认。
+    粗网格偏刚、屈曲系数偏高，判据从严（safety.buckling_item 的 coarse）"""
+    from analysis.fea import solve
+
+    sc = 1.0
+    for _ in range(3):
+        n = solve.solve_bodies(lv["bodies"], {**lv, "dry": True, "probe_scale": sc}, ccx)["nodes"]
+        new = _coarse_scale(n, solve.available_mb(), sc)
+        if new is None:
+            return safety.buckling_item(None, why)
+        if new > COARSE_MAX:
+            return safety.buckling_item(None, f"{why}；网格整体放大到 {COARSE_MAX:g} 倍也放不下（约要放大 {new:.2g} 倍）")
+        sc = new
+        solve.stage(f"附带屈曲核查（网格放大 {sc:.2g} 倍）")
+        try:
+            res, _ = run_buckling({**lv, "probe_scale": sc}, ccx, 3)
+        except solve.Cancelled:
+            raise
+        except solve.TooBig:
+            continue                         # 节点数没按三次方减少（局部加密等）：按实际节点数再放大一次
+        except Exception as e:  # noqa: BLE001  同上：如实说没做成
+            return safety.buckling_item(None, f"{why}；放大 {sc:.2g} 倍的粗网格也没算成：{e}")
+        return safety.buckling_item(res.get("load_factors"), coarse={"scale": round(sc, 3), "nodes": res.get("nodes")})
+    return safety.buckling_item(None, f"{why}；网格放大 {sc:.2g} 倍仍放不下")
 
 
 def _temperature_items(study: dict, mats: dict) -> list[dict]:
