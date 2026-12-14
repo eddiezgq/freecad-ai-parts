@@ -62,14 +62,17 @@ def test_parallel_thinned_still_within_tolerance():
     mesh = F3.Mesh(_bumps())
     c = F3.Cutter.from_spec({"kind": "ballend", "d": 6})
     tol = 0.01
-    paths = F3.parallel(mesh, c, (2, 2), (58, 38), stepover=1.0, tol=tol, floor=-20)
-    n = sum(len(p) for p in paths)
-    # 抽稀前按 tol 加密的点数要多得多（同一组线，不抽稀：按 0.05 mm 取点上限也有 56 / 0.05 × 37 ≈ 4 万）
-    assert n < 15000
-    for p in paths[:10]:                                             # 每段中间的真刀位离连线不超过 tol
-        mids = 0.5 * (p[1:, :2] + p[:-1, :2])
-        z = np.maximum(F3.drop(mesh, c, mids)["z"], -20)
-        assert np.abs(z - 0.5 * (p[1:, 2] + p[:-1, 2])).max() <= tol + 1e-9
+    dense = F3.parallel(mesh, c, (2, 2), (58, 38), stepover=1.0, tol=tol, floor=-20)
+    paths = F3.thin_paths(dense, tol)
+    n0, n = sum(len(p) for p in dense), sum(len(p) for p in paths)
+    assert len(paths) == len(dense) and n < 0.6 * n0
+    for p, q in zip(paths, dense, strict=True):
+        assert np.allclose(p[0], q[0]) and np.allclose(p[-1], q[-1])     # 首尾不动
+    for p in paths:                                                  # 每段 1/4、1/2、3/4 处的真刀位离连线不超过 tol
+        for f in (0.25, 0.5, 0.75):
+            mids = p[:-1, :2] + f * (p[1:, :2] - p[:-1, :2])
+            z = np.maximum(F3.drop(mesh, c, mids)["z"], -20)
+            assert np.abs(z - (p[:-1, 2] + f * (p[1:, 2] - p[:-1, 2]))).max() <= tol + 1e-9
     assert not F3.check(mesh, c, paths[5], tol, floor=-20)            # 过切检查照样通过
 
 
@@ -77,12 +80,12 @@ def test_scallop_stepover_after_thinning():
     mesh = F3.Mesh(_bumps())
     c = F3.Cutter.from_spec({"kind": "ballend", "d": 6})
     res = F3.scallop(mesh, c, (5, 5), (55, 35), tol=0.01, cusp=0.005, floor=-20, max_passes=6)
-    rings = res["paths"]
-    assert len(rings) >= 4
+    rings = F3.thin_paths(res["paths"], 0.01)
+    assert len(rings) >= 4 and sum(map(len, rings)) < 0.6 * sum(map(len, res["paths"]))
     so = res["stepover"]
-    # 相邻两圈：内圈各点到外圈的三维距离 ≈ 行距（误差 2 % 内，取中位数）
+    # 抽稀后相邻两圈：内圈各点到外圈的三维距离 ≈ 行距（误差 2 % 内，取中位数）
     for out_, in_ in itertools.pairwise(rings[:4]):
-        d = F3._dist3(in_[::5], out_[:-1], out_[1:], 3 * so)
+        d = F3._dist3(in_, out_[:-1], out_[1:], 3 * so)
         d = d[np.isfinite(d)]
         assert abs(float(np.median(d)) - so) <= 0.02 * so
 

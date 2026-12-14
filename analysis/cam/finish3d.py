@@ -437,10 +437,21 @@ def refine_many(mesh: Mesh, c: Cutter, lines, tol: float, *, floor: float, max_r
         todo = np.insert(todo, ins + 1, True)          # 插点后：原段 ins 变成两段，两段都要再查
         todo[ins + np.arange(len(ins))] = True
     Q = np.column_stack([P, z])
-    keep = thin_keep(Q, lid, tol / 2)                   # 去掉多余的点（ADR-0247）：留下的折线离加密后的每个点不超过 tol/2，合起来离真刀位不超过 tol
-    Q, lid = Q[keep], lid[keep]
     cut = np.nonzero(lid[1:] != lid[:-1])[0] + 1
     return np.split(Q, cut)
+
+
+def thin_paths(paths, tol: float) -> list[np.ndarray]:
+    """出刀路前去掉多余的点（ADR-0247）：refine_many 按 tol 加密（离真刀位 ≤ tol/2）之后，抽稀到离加密点 ≤ tol/2，
+    合起来离真刀位不超过 tol——与原来的公差承诺相同。闭环、首尾点保留"""
+    paths = [np.asarray(p, float) for p in paths if len(p)]
+    if not paths:
+        return []
+    Q = np.vstack(paths)
+    lid = np.concatenate([np.full(len(p), i) for i, p in enumerate(paths)])
+    k = thin_keep(Q, lid, tol / 2)
+    Qk, lk = Q[k], lid[k]
+    return np.split(Qk, np.nonzero(lk[1:] != lk[:-1])[0] + 1)
 
 
 def thin_keep(Q: np.ndarray, lid: np.ndarray, eps: float) -> np.ndarray:
@@ -1556,19 +1567,6 @@ def _scallop_correct(mesh: Mesh, c: Cutter, loops, sa, sb, target: float, band: 
     return out
 
 
-SCALLOP_THIN = 0.002   # 等残高：上一圈抽稀的容差（mm）——算下一圈的距离误差不超过它，行距 0.3 mm 时不到 1 %（ADR-0247）
-
-
-def _thin_loops(loops, eps):
-    if not loops:
-        return loops
-    Q = np.vstack(loops)
-    lid = np.concatenate([np.full(len(L), i) for i, L in enumerate(loops)])
-    k = thin_keep(Q, lid, eps)
-    Qk, lk = Q[k], lid[k]
-    return np.split(Qk, np.nonzero(lk[1:] != lk[:-1])[0] + 1)
-
-
 def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
             region=None, floor: float | None = None, max_passes: int = 2000) -> dict:
     """等残高（ADR-0168 第 2 节 4）：从区域边界往里一圈圈偏置，相邻两圈沿刀位面的距离 = 行距（残留高度处处相等）。
@@ -1610,9 +1608,8 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
     for _ in range(max_passes):
         if not cur:
             break
-        cs = _thin_loops(cur, SCALLOP_THIN)              # 上一圈抽稀后再算距离（ADR-0247）：距离误差 ≤ SCALLOP_THIN
-        sa = np.vstack([C[:-1] for C in cs])
-        sb = np.vstack([C[1:] for C in cs])
+        sa = np.vstack([C[:-1] for C in cur])
+        sb = np.vstack([C[1:] for C in cur])
         lo_xy = np.minimum(sa[:, :2], sb[:, :2]).min(0) - band
         hi_xy = np.maximum(sa[:, :2], sb[:, :2]).max(0) + band
         j0, j1 = max(0, math.floor((lo_xy[0] - g.x0) / h)), min(g.nx, math.ceil((hi_xy[0] - g.x0) / h) + 1)
@@ -1633,7 +1630,7 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
         loops = [L for L in contours(Df, g, nxt_level) if len(L) >= 4]
         if not loops:
             break
-        cur = _scallop_correct(mesh, c, loops, sa, sb, step, band, fl, max(h, min(so, c.R / 2)))   # 已带刀位高度；校正点间距取行距（ADR-0247）
+        cur = _scallop_correct(mesh, c, loops, sa, sb, step, band, fl, h)   # 已带刀位高度
         levels.append(nxt_level)
         rings.append([L[:, :2] for L in cur])
         base = nxt_level
