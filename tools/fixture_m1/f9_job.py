@@ -264,6 +264,21 @@ def study_pins(job: dict, geom: R.Geometry, feats: dict, cond: R.Conditions, res
         loads.append({"type": "patch_force", "body": "b", "faces": [hole + 1], "name": f"pull_F{hole}", "point_mm": list(at),
                       "radius_mm": 1.5 * r, "vector_n": [f * x for x in dn]})
         forces[nm] = [f, src]
+    for k, (nm, q, d, f, src) in enumerate(fp.get("pushes", [])):
+        # 侧推（ADR-0218 S15）：推力是零件外表面上一小片的力（片半径取接触直径的一半，同支承），夹紧载荷
+        if f is None:
+            raise ValueError(f"{nm} 的推力没给（工况数据 side_push_force_n），算不了变形")
+        try:
+            idx, at = near_face(geom, point(q))
+        except ValueError:
+            # 顶在曲面（铸件拔模的 B 样条外表面）上：零件几何里曲面只有面心，用作业给的面号和点（射线打出来的，见出处）
+            sp = job["settings"].get("side_push", {})
+            if k >= len(sp.get("faces", [])):
+                raise ValueError(f"{nm} 的点不在零件的平面、圆柱面上，作业 side_push 也没给面号，算不了变形") from None
+            idx, at = int(sp["faces"][k]), tuple(point(q))
+        loads.append({"type": "patch_force", "body": "b", "faces": [idx + 1], "name": f"push_{k + 1}", "point_mm": list(at),
+                      "radius_mm": dc / 2, "vector_n": [f * x for x in direction(d)]})
+        forces[nm] = [f, src]
     clamps = {x["name"] for x in loads}
     cut = v("cut")
     per = getattr(f3, "per_case", {}) or {}

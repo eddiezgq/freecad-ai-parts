@@ -227,8 +227,8 @@ def test_tapped_hole_with_mouth_chamfer_still_opens_on_the_plane():
 
 
 def test_upper_housing_record_says_why_deform_is_unknown():
-    """机壳上件工序 20 的记录（ADR-0218 S14）：模型修好后按一层 24 mm、全粘着算；只夹紧那一步 pin2b 受压受拉来回变、没收敛——
-    变形判不了，写明卡在哪一步、为什么，以及修模型、全粘着；方案书由记录生成"""
+    """机壳上件工序 20 的记录（ADR-0218 S15）：加了侧推后一层 24 mm、全粘着两步都算成；只有一层、没判网格收敛——
+    变形判不了，照写算出的量级（不进判定），以及修模型、全粘着；方案书由记录生成"""
     import json
     from pathlib import Path
 
@@ -238,11 +238,15 @@ def test_upper_housing_record_says_why_deform_is_unknown():
     it = rec["runs"]["real"]["items"]["变形可接受"]
     assert it["status"] == "unknown"
     msgs = [m for _, m in it["findings"]]
-    assert any("只夹紧没算成" in m and "pin2b" in m for m in msgs)
+    assert not any("没算成" in m for m in msgs) and any("算出的量级" in m and "不进判定" in m for m in msgs)
+    mm = json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))["result"]["machined"][0]
+    assert not mm["trusted"] and mm["cutting_mm"] == pytest.approx(1.054, abs=1e-3) and mm["springback_mm"] < 1e-3
+    assert all(lv["clamp"]["status"] == "ok" == lv["full"]["status"] for lv in
+               json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))["result"]["levels"])
     assert any("全粘着" in m for m in msgs) and any("坏角" in m and "补料 10 处" in m for m in msgs)
     assert (root / "examples/fixtures/m1/wqls_u_op20_result.md").read_text(encoding="utf-8") == J.solution_md(rec)
     f9 = json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))
-    assert len([p for p in f9["info"]["pins"]]) == 6 and len(f9["info"]["clamps"]) == 4 and f9["heal"]["contacts"] >= 1
+    assert len([p for p in f9["info"]["pins"]]) == 6 and f9["info"]["clamps"] == ["pull_F650", "pull_F651", "pull_F664", "pull_F665", "push_1"] and f9["heal"]["contacts"] >= 1
 
 
 def test_points_are_moved_into_the_cylinder_face():
@@ -295,7 +299,7 @@ def test_deform_reports_failed_level_and_downgrades_pass_for_stick(tmp_path):
     from tools.fixture_m1 import run_job as J
     job = tmp_path / "j.json"
     rec = {"step_sha256": "s", "input_sha256": "fp", "mesh_sizes_mm": [24.0], "note": "注",
-           "info": {"worst_case": "工步 4 走刀2", "supports": ["L1.1"], "pins": ["pin1a"], "clamps": ["pull_F1"]},
+           "info": {"worst_case": "工步 4 走刀2", "supports": ["L1.1"], "pins": [["pin1a", "L2-1", 1]], "clamps": ["pull_F1"]},
            "friction": "全粘着（直接按全粘着算）",
            "result": {"machined": [{"name": "panel", "findings": [{"status": PASS, "message": "平面度通过"}]}],
                       "levels": [{"mesh_size_mm": 24.0, "ok": False,

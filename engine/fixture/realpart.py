@@ -80,6 +80,7 @@ class Job:
     spindle: str | None = None                      # 主轴 vertical / horizontal（ADR-0218 S9；None 按立式，与以前相同）
     pin_plate: Mapping | None = None                # 一面两销定位板的设计数（ADR-0218 S9）：margin_mm、gap_mm、engage_mm
     aux_push: tuple | None = None                   # 辅助支承各点推零件的方向（零件坐标，按工序数据的点序；ADR-0218 S9）
+    side_push: tuple | None = None                  # 侧推：((点, 方向), …)，零件坐标；一面两销时把零件推向两销（ADR-0218 S15）
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,7 @@ class Conditions:
     illustrative: tuple[tuple, ...] = ()            # (项, 说明) 或 (项, 说明, "screw")：只在用了顶丝式侧压件时列
     cuts: tuple[Cut, ...] = ()                       # 按工步类型的切削载荷（ADR-0218 S9；一面两销那条路用）
     pull_force: tuple[float, str] | None = None      # 拉紧件每点的夹紧力与出处（ADR-0218 S9）
+    side_push_force: tuple[float, str] | None = None  # 侧推缸每个的推力与出处（ADR-0218 S15）
 
 
 @dataclass
