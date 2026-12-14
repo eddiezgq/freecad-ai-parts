@@ -510,6 +510,77 @@
      "exclusiveMinimum": 0,
      "description": "实测与名义刀径之差的允许范围 mm（企业标准，ADR-0162 T10）；没有缺省值，不写 = 实测偏差判不了，报未知"
     },
+    "life": {
+     "type": "array",
+     "minItems": 1,
+     "description": "刀具寿命（ADR-0251）：企业按自己的材料、参数定，没有缺省值；不写 = 寿命核对报未知。每条至少写 limit_min 或 limit_count；出处写在 field_sources.life，没写沿用 source",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "iso_group": {
+        "enum": [
+         "P",
+         "M",
+         "K",
+         "N",
+         "S",
+         "H"
+        ],
+        "description": "这条寿命对应的工件材料组（ISO 513）；不写 = 不分材料；同一把刀同一材料组只能一条（加载时查）"
+       },
+       "limit_min": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "时间寿命，分钟，按切削进给时间计（FANUC 时间型、西门子 $TC_MOP11、海德汉 TIME1 同口径）"
+       },
+       "limit_count": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "次数寿命：程序运行几遍（几件）（FANUC 次数型、西门子 $TC_MOP13）"
+       },
+       "warn_min": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "时间预警值，分钟（西门子 $TC_MOP1）；要小于 limit_min（加载时查）"
+       },
+       "warn_count": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "次数预警值（西门子 $TC_MOP3）；要小于 limit_count（加载时查）"
+       },
+       "vc_m_min": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "定这个寿命时用的切削速度 m/min；程序里更快 → 寿命核对报未知（不按泰勒公式换算）"
+       },
+       "note": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "anyOf": [
+       {
+        "required": [
+         "limit_min"
+        ]
+       },
+       {
+        "required": [
+         "limit_count"
+        ]
+       }
+      ],
+      "dependentRequired": {
+       "warn_min": [
+        "limit_min"
+       ],
+       "warn_count": [
+        "limit_count"
+       ]
+      }
+     }
+    },
     "field_sources": {
      "$ref": "#/$defs/fieldSources"
     },
@@ -736,11 +807,16 @@
          "required": [
           "cutting"
          ]
+        },
+        {
+         "required": [
+          "life"
+         ]
         }
        ]
       }
      },
-     "description": "测头（ADR-0245）：diameter_mm = 测针球直径，stickout_mm = 测头装上后从刀柄端面到球心的长度（刀长），shank_diameter_mm = 测针杆直径，holder = 测头本体外形；不切削，不写切削参数和刀片"
+     "description": "测头（ADR-0245）：diameter_mm = 测针球直径，stickout_mm = 测头装上后从刀柄端面到球心的长度（刀长），shank_diameter_mm = 测针杆直径，holder = 测头本体外形；不切削，不写切削参数、刀片和寿命"
     }
    ]
   },
