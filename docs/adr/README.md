@@ -41,3 +41,4 @@
 | 0243 | [0243-hht-stepwise-work.md](0243-hht-stepwise-work.md) | HHT 的功能平衡核查按积分步累加功，α < 0 也判（数值耗散单独列出） |
 | 0244 | [0244-tool-axis-control.md](0244-tool-axis-control.md) | 五轴刀轴控制全套（原 0242 与 M48 惯性不变量撞号，后合并方改号） |
 | 0250 | [0250-flex-undamped-residual-hint.md](0250-flex-undamped-residual-hint.md) | 柔性零件没有阻尼时，提示整机固有频率附近不衰减的振动（接近驱动倍频说可能共振） |
+| 0251 | [0251-cam-tool-life.md](0251-cam-tool-life.md) | 问渠CAM 刀具寿命（每刃件数、批量备刃数；刀具库加 life） |
