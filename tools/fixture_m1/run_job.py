@@ -268,7 +268,14 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
             if y.get("status") not in (None, "ok"):
                 fs.append([UNKNOWN, f"有限元网格 {x.get('mesh_size_mm'):g} mm 那层{nm}没算成（{y.get('status')}）：{y.get('message', '')}"])
     lv = [x for x in d["result"].get("levels", []) if x.get("ok")]
-    off = {k: (lv[-1].get(k) or {}).get("removed") or [] for k in ("clamp", "full")} if lv else {}
+    # 销在孔壁正对的两点各一个只推不拉的弹簧（ADR-0218 S11），总有一侧离开，不算“没压住”；只列支承点
+    pins = {p[0] if isinstance(p, (list, tuple)) else p for p in d["info"].get("pins", [])}
+    off = {k: [n for n in ((lv[-1].get(k) or {}).get("removed") or []) if n not in pins] for k in ("clamp", "full")} if lv else {}
+    for m in d["result"]["machined"]:
+        if not m.get("trusted") and m.get("cutting_mm") is not None and m.get("springback_mm") is not None:
+            # 可信度没过（如只算了一层、没判网格收敛）：照写算出的数，只作量级，不进判定（ADR-0218 S15）
+            fs.append([WARN, (f"有限元算出的量级（{m['name']}，{m.get('why_not_trusted') or '可信度没过'}，不进判定）：让刀 {m['cutting_mm']:.3g} mm、"
+                              f"夹紧回弹 {m['springback_mm']:.3g} mm，公差 {m['tol_mm']:g} mm")])
     if off.get("clamp") or off.get("full"):
         fs.append([WARN, (f"有限元里受拉离开的支承点（只推不拉、去掉后重算）：只夹紧时 {'、'.join(off['clamp']) or '无'}；"
                           f"加切削后 {'、'.join(off['full']) or '无'}——这些点没压住零件，夹紧力的方向、位置要人看")])
