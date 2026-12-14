@@ -48,7 +48,7 @@ When the free edition reaches a Pro feature, it says which feature and how to en
 
 # Where the commands are
 
-- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Compute and check, Report; the menu also has "Thermal · fatigue".
+- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Analysis setup, Compute and check, Report, Result curves; the menu also has "Thermal · fatigue".
 - **Help menu** (before "About FreeCAD"): WenQuest FEA: License…; WenQuest FEA: AI key…; About WenQuest FEA.
 
 ![The buttons in the FEM workbench](img/en-buttons.png)
@@ -67,7 +67,25 @@ For engineers who already use FreeCAD FEM. Getting-started example 1 (joint hous
 
 ![Choosing a library material](img/en-adopt.png)
 
-A hand-built analysis can currently be taken over for a single solid part. For several parts, contact, bolts and so on, use drafting from one sentence (Pro).
+To change the analysis type or use any of the following without AI, click **Analysis setup** (before "Compute and check"), fill in the panel and click "Apply".
+
+- **Parts**: the analysis may reference several parts (for example two parts joined with FEM's "Tie"); for each part choose a library material and a material model: linear elastic, perfectly plastic (yield strength from the library), or an elastoplastic curve (true stress:plastic strain points, with a source).
+- **Load cases and combinations**: create named load cases and assign each load to one; write combinations as "case=factor", with a source for the factors (standard and clause, or "user specified") — the program does not choose factors for you. Combinations are a Pro feature.
+- **Steps**: static (optionally large deformation, or for one combination), modal, buckling, harmonic, transient. Write parameters as "name=value" separated by semicolons, e.g. for harmonic "Min frequency Hz=10; Max frequency Hz=2000; Damping ratio=0.02". Damping ratio, frequency range and times have no defaults; you fill them in.
+- The panel says what is wrong (for example, an elastoplastic material cannot be used for a harmonic step) and leaves the analysis unchanged.
+
+**Material library** (30 materials; the list is grouped: steel, stainless steel, cast iron, aluminum, titanium, plastics):
+
+- Each material says whether its strength is a **guaranteed value** (the minimum a national standard specifies, e.g. GB/T 699, GB/T 9439) or a **typical value** (the average from a vendor datasheet or handbook; real parts may be lower). The trust notes in the result and report list the basis and sources of the materials used.
+- Where a standard only gives a range (gray-iron modulus 103–118 GPa, for example), the lower bound is used: deflections come out larger, which is conservative.
+- **Plastics**: values are vendor-datasheet typical values for test bars at 23 °C. Datasheets do not give Poisson's ratio, so it is taken from DuPont's design guide bands (lower modulus, larger ratio). Plastics creep and lose strength with temperature and moisture; the calculation is linear-elastic at room temperature, so parts under long-term load or heat need a separate check — the result says so. Nylon comes dry and conditioned (moisture-saturated, much lower modulus and strength); pick the one that matches the part's environment. Glass-filled nylon is treated as brittle (safety factor on breaking strength), and its modulus and strength are flow-direction values.
+- If a material lacks a value (ABS has no thermal expansion coefficient, for example), any analysis that needs it is **unknown**; nothing is estimated.
+
+When you add several filters to an FEM result pipeline — a probe (value at a point), a line (curve along a line), a clip — first set the pipeline's "Mode" property to "Parallel": in the default "Serial" mode each filter takes the previous filter's output, so a line added after a probe shows only zeros.
+
+Harmonic and transient results are curves and do not go into FEM post-processing: after solving, click **Result curves** to see displacement amplitude and stress amplitude against frequency (peaks marked), or displacement against time for transient probes. The chart is also saved in the result folder.
+
+Bolt preload, contact, elastic supports and so on still need drafting from one sentence (Pro).
 
 # Way 2: draft from one sentence (Pro)
 
@@ -85,6 +103,8 @@ A hand-built analysis can currently be taken over for a single solid part. For s
 
 The more specific the sentence, the fewer questions. Missing numbers (a load magnitude, say) are never invented; AI asks for them.
 
+The program then checks the faces AI chose against your words once more and asks when they disagree (it neither changes nor rejects them; you decide): you wrote Ø42.75 but a Ø42 segment was chosen; you wrote z = 297, -z face or end face but the chosen face is elsewhere or of another kind; you wrote "two" or "four edges" but only one was chosen; a magnitude or direction was quoted from another sentence; a support or load you described was not drafted at all. Questions AI has already asked are not repeated.
+
 # Compute and check
 
 After you click **Compute and check**, the software:
@@ -92,6 +112,54 @@ After you click **Compute and check**, the software:
 - solves on three meshes from coarse to fine and checks that the results converge;
 - checks that the external loads balance the support reactions;
 - checks whether the peak stress sits at a singularity caused by a sharp corner or point load (stress there grows without limit as the mesh is refined and cannot be used for judgement).
+  If the three levels keep growing, a 4th level is added before deciding: a smooth stress concentration (hole, fillet) converges with one more level; only a check point right at an unfilleted inner corner (concave edge) or a line load is called a singularity, with its distance to the edge; otherwise the verdict is unknown and you should refine further. Unfilleted concave edges elsewhere on the part are listed in the check notes — do not read stresses there. If the mesh exceeds the element limit, the small face (fillet, hole) that forced the fine mesh is named.
+
+Before solving it also checks the supports (one vibration run with supports only, on a coarse mesh):
+
+- if the loads can move the part (for example a torque with only a radial support), it **does not solve** and names the missing constraint (such as "rotation about X"); add a support or symmetry plane and run again;
+- if some motion is unconstrained but the loads do not drive it, it solves; the check "Supports sufficient" is **unknown**: stresses are usable, displacements are not;
+- a load placed on a fixed face is refused (the force would go straight into the support); a safety factor above 10,000 prompts you to check where the loads are.
+- in modal analysis the number of frequencies below 1 Hz must match the rigid-body motions the supports allow; a mismatch (extra ones may be a mechanism) is **unknown** and nothing is silently dropped.
+
+After a small-deformation static solve (the default) two more checks run:
+
+- **Buckling**: when the part carries significant compression (minimum principal stress below −0.2 × the peak equivalent stress), a linear buckling run with the same loads is added. A buckling factor below 1 (the part buckles under this load) is **fail** and the static result is not usable; between 1 and 3 is **unknown** (design against buckling); 3 or more passes.
+- **Small-deformation assumption**: an element rotation above 0.1 rad, or a peak displacement above 5 % of the part size (bounding-box diagonal), is **unknown** with an estimate of the small-deformation error; switch on "Large deformation" in the step and run again.
+
+Other checks:
+
+- **Local mesh quality**: if the elements around the peak stress or peak displacement (within twice the element size) include a badly shaped one (gamma < 0.1) or a flat one (largest dihedral angle > 165°), the verdict is **unknown** and the location is given — a good mesh overall does not mean the spot that matters is good.
+- **Harmonic response**: the peak stress amplitude over the whole model is computed at every frequency; the frequencies of the displacement peak and of the stress peak are reported separately (a small part vibrating locally moves little but is highly stressed, so the two often differ). The mode-truncation check compares stress as well as displacement.
+- **Transient heat**: the lowest and highest temperatures over the whole run must stay within the range of the initial and prescribed temperatures; going outside by more than 1 % of the temperature span (spurious cold or hot spots) is **unknown**. When the duration is very short for the mesh, fewer increments are used automatically.
+
+Some defaults (ADR-0245):
+
+- **Bonded connections**: the side with the finer mesh is used as the slave automatically (previously face a was always the slave, and a coarse slave gave wrong interface stresses).
+- **Bearing supports**: a cylindrical support that leaves the tangential direction free (used as a bearing) by default constrains only a ring 1 mm wide in the middle of the bearing seat, so the shaft can tilt slightly; write `band_mm: 0` to constrain the whole face. Modal results state how the supports were modelled and remind you when no added mass (pulleys, rotors) is included.
+- **Solver**: for large models (80,000 nodes and up) a trial run before the solve extrapolates time and memory and picks the direct solver or the iterative ITERATIVE CHOLESKY (see "Large models" below). If an iterative result has a reaction-balance error above 0.1 %, or it is still running at 3 times the estimate, the model is re-solved with the direct solver and the result notes say so.
+
+Wording and evaluation (ADR-0245):
+
+- **Transient peaks**: the peak displacement and stress are not taken only at output times; they are searched with 20× finer sampling near the peaks. When the output interval exceeds 1/10 of the shortest mode period, the checks say that peaks on the time curves look low and suggest an interval.
+- **Elastoplastic**: a linear-elastic run comes first; if the peak stress stays below yield, the linear result is given with "no yielding". When the load cannot be fully applied, the result says this is the plastic limit and how many times the target load it is. Write non-coplanar symmetry faces as separate items.
+- **Near supports**: the zone excluded from the evaluated peak stress is sized from the part (at least 1.5 × diagonal / 30) and no longer shrinks with mesh refinement; the result gives the excluded size and the distance from the evaluated point to the support. Planar fixed supports also report membrane + bending stress on the section, computed from the support reactions (close to the beam-theory reading).
+
+Contact (ADR-0245): when a curved face (sphere, cylinder) presses on a plane, the Hertz contact radius is estimated and compared with the element size at the contact (at least 3 elements across). If the mesh is too coarse the verdict is **unknown** — forces and displacements are usable, contact stresses are not — and the run is repeated once with the mesh near the contact refined to 1/5 of the contact radius; a peak contact pressure above yield is flagged as local yielding.
+
+Note: with CalculiX 2.22 (shipped with FreeCAD and with the WenQuest CAD v0.19 installer), surface-to-surface contact forces do not balance (action and reaction differ), so the reaction-balance check fails for contact analyses. Use CalculiX 2.21 for contact; see docs/wenquest-fea/调查-CalculiX-2.22-接触.md.
+
+Temperatures and supports:
+
+- With a temperature load (or a thermo-mechanical run) the part temperature is compared with the material's melting point and the upper temperature its properties are valid for: at or above melting the run is **refused**; above the valid range it is **unknown** and no safety factor is given (properties are room-temperature values; strength loss and creep at high temperature are not included); a material without these two properties in the library is also **unknown** — nothing is guessed.
+- Every support and load must actually reach the solver input: a face with no mesh nodes, or a card that was not written, **refuses** the run and names the item. Thermo-mechanical runs now accept fixed, cylindrical support, symmetry, prescribed displacement, force, pressure, torque and moment; elastic supports and other types are **refused** (they used to be skipped silently).
+
+Large models (F3):
+
+- **Mesh size**: enter "Mesh size (mm)" at the bottom of "Analysis settings"; empty means automatic (bounding-box diagonal / 30). The free edition is limited to 200,000 elements; Pro has no limit.
+- **Pre-solve estimate**: for models of 80,000 nodes and up, a trial run at about 1/6 of the nodes estimates how long the solve will take and how much memory it needs, and picks the solver. If the estimate is over 1 minute you are asked whether to compute; if the refinement levels of the convergence check add up to more than 5 minutes you are asked again — answering "No" keeps the level-1 result and records the convergence check as not done.
+- **Progress and Stop**: a small window shows which level is running and for how long; click **Stop** at any time — it stops within seconds, keeps no partial result and leaves the previous result unchanged. Computations started in the interface have no time limit; unattended ones (scripts, batches) are capped at 30 minutes per solve.
+- **In parallel**: levels 2 and 3 of the convergence check and the accompanying buckling check do not depend on each other; with two or more cores and enough memory they run at the same time, with results bit-for-bit identical to running them in sequence.
+- **For reference**: on a 4-core, 16 GB server, level 1 of a 435,000-node hollow shaft takes about 3.5 minutes; level 1 of a 1.16-million-element housing takes about 21 minutes and 6 GB, and the full three-level convergence check about 82 minutes.
 
 Before solving it also checks the supports (one vibration run with supports only, on a coarse mesh):
 
@@ -114,6 +182,12 @@ Click **Report**, then choose the report language, enter a report number (option
 
 - The Chinese and English reports contain exactly the same numbers and the same result fingerprint.
 - The AI explanation is checked paragraph by paragraph: it may only quote numbers from the program, and a paragraph with anything that does not match is dropped; the report states which paragraphs were dropped and why.
+- The explanation may not contain any word that expresses a quantity ("three mesh levels", "half", "twofold" all count); values appear only through the program's placeholders. It may not say the part passes, is safe, is strong enough or is ready for production. A check verdict it states must match the result file, a placeholder must follow its own quantity (only a displacement after "maximum displacement"), and the reason for withholding the safety factor must be the one in the result file.
+- Relations such as "increases with mesh refinement", "very close" or "lower than the yield strength" are proposed by the AI and judged by the program against the results; only true ones are written into the report, false ones are dropped.
+- Every kept sentence ends with a mark: [checked] means the program has compared it with the result file; [to verify: location / standard / extrapolation / guess / cause] means the content is not in the result file and an engineer must judge it.
+- The revision record (the `.record.json` next to the report) stores the key quantities (maximum stress, maximum displacement, safety factor, natural frequencies), a relative tolerance (0.001 by default) and the linear equation solver used. To recheck later, run `python -m assist.fea recheck study.json --record report.record.json`: consistent when every key quantity is within the tolerance, inconsistent when one is not, unknown when data is missing. The result fingerprint only proves the same computation — a different solver (direct / iterative) or thread count changes the last digits — so a recheck compares within the tolerance, not by fingerprint.
+- Every check item judged "fail" or "unknown" states two things: the reason and the fix. The report's trust-check table has separate "Reason" and "Fix" columns, and the review checklist has a "Fix" column; when no safety factor is given, the report names the items that did not pass and says to apply each fix and recompute.
+- If you doubt a result or find it wrong, record it with `python -m assist.fea question study.json --result result.json --text "your words"` (or let the AI assistant call `fea_question`): the program writes the study, your words and the result fingerprint at that moment as a regression-case draft in `fea-regression/pending/` next to the result. Drafts never enter the tests on their own; after checking, an engineer confirms with `python -m assist.fea regress-confirm draft --by NAME --public` (if the result was right, it is locked; if it was wrong, add `--expect corrected --value key=correct_value`). `--public` confirms the part may be published; parts that cannot be published stay on your machine.
 - If the study was changed after solving, the software asks you to solve again before reporting.
 
 Sample reports are in the folders of getting-started examples 2 and 3 (`sample-report.zh.pdf`, `sample-report.en.pdf`).
@@ -122,7 +196,7 @@ Sample reports are in the folders of getting-started examples 2 and 3 (`sample-r
 
 **Thermal · fatigue** in the Solve menu opens a window for:
 
-- thermal analysis: pick a part, pick faces for thermal boundary conditions, and compute the temperature field and thermal stress on this computer;
+- thermal analysis: pick a part, pick faces for thermal boundary conditions, and compute the temperature field and thermal stress on this computer; tick "Transient" and enter duration, steps and initial temperature to follow the temperature over time, with a max / mean temperature–time chart at the end;
 - fatigue life: computed from the static result of the latest "Compute and check" and a load spectrum. Only for a single linear-elastic solid part, a single reference load, and a result whose credibility verdict is "pass".
 
 # License

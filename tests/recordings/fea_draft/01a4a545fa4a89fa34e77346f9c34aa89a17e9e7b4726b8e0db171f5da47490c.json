@@ -1,0 +1,51 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "01a4a545fa4a89fa34e77346f9c34aa89a17e9e7b4726b8e0db171f5da47490c",
+  "response": {
+    "id": "msg_011ChsAjsGAK9VR2UZXQiyco",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE pin load",
+      "questions": []
+    }
+  }
+}

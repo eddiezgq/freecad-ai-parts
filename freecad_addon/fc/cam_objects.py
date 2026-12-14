@@ -33,7 +33,8 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "engrave": "刻字 / 刻线"}
+              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "engrave": "刻字 / 刻线",
+              "probe": "测头测量"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
 FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")   # 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
@@ -44,6 +45,10 @@ AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认�
 LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）",
               "live_incl_hole": "斜孔（B 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线"}           # 五轴联动（ADR-0106 C3d）
+
+
+PROBE_FEED = 3000.0          # 测头保护定位进给缺省（雷尼绍 Inspection Plus 手册示例 G65P9810Z10.F3000，ADR-0245）
+PROBE_SAFE_ABOVE = 10.0      # 测头工序的安全高度：毛坯顶面以上 10 mm（两倍雷尼绍让刀距离 R，ADR-0245）
 
 
 class CamObjError(ValueError):
@@ -242,6 +247,11 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "PoleMin", "五轴：刀轴离回转轴至少几度（让开奇异点；0 = 不让）")
         _add(obj, "App::PropertyBool", "AvoidCollision", "五轴：刀杆、刀柄碰零件时自动加大倾角")
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
+        # 测头测量（ADR-0245）：只对 probe 有用
+        _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
+        _add(obj, "App::PropertyFloat", "ProbeTol", "测头：只测量时的尺寸公差（mm，雷尼绍 H）")
+        _add(obj, "App::PropertyFloat", "ProbeFeed", "测头：保护定位进给（mm/min）", PROBE_FEED)
+        _add(obj, "App::PropertyString", "ProbeData", "测头：测量项（JSON，程序坐标；重算时按点选的面定）", hidden=True)
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
@@ -1040,8 +1050,58 @@ def _vec_text(v) -> str:
     return "(" + ", ".join(f"{0.0 if abs(float(x)) < 5e-5 else float(x):.4g}" for x in v) + ")"
 
 
+def regenerate_probe(op) -> None:
+    """测头测量（ADR-0245）：点选的面 → 测量项（ProbeData）；刀路只画测针走过的路（显示用，程序按测量项写测量循环）"""
+    from analysis.cam import probe as PR
+    from analysis.cam import tools as TL
+    from freecad_addon.fc import cam_fc
+
+    job = job_of(op)
+    if job.Kind != "mill":
+        raise CamObjError("测头测量只在铣削作业里做（车床测头还没做，ADR-0245 第 7 条）")
+    if setup_of(op) is not None and getattr(setup_of(op), "Frame", ""):
+        raise CamObjError("倾斜面装夹上的测头测量还没做（ADR-0245 第 7 条）")
+    tool = TL.get(_lib(job), op.ToolId)
+    if tool.get("kind") != "probe":
+        raise CamObjError("测头测量的刀要是测头（刀具库 kind = probe）")
+    faces = [sub for (_o, subs) in op.Geometry for sub in subs] if op.Geometry else []
+    try:
+        items = cam_fc.probe_items(job.Model.Shape, faces, float(tool["diameter_mm"]))
+    except cam_fc.CamFcError as exc:
+        raise CamObjError(str(exc)) from exc
+    act = (getattr(op, "ProbeAction", "") or "set_wcs").strip()
+    for it in items:
+        it["action"] = act
+        it["feed"] = float(getattr(op, "ProbeFeed", 0.0) or PROBE_FEED)
+        if act == "inspect":
+            it["tol"] = float(getattr(op, "ProbeTol", 0.0) or 0.0)
+        try:
+            PR.validate(it, float(tool["diameter_mm"]) / 2)
+        except PR.ProbeError as exc:
+            raise CamObjError(str(exc)) from exc
+    safe = float(getattr(job, "StockTop", 0.0)) + PROBE_SAFE_ABOVE
+    op.ProbeData = json.dumps({"items": items, "safe": safe}, ensure_ascii=False)
+    r = float(tool["diameter_mm"]) / 2
+    mv, pos = [], None
+    for it in items:                                  # 显示用的测针路径：与 sim.parse 展开的一样
+        sx, sy, sz = PR.start(it, r)
+        mv += [{"t": "rapid", "x": sx, "y": sy, "z": safe}, {"t": "feed", "x": sx, "y": sy, "z": sz, "f": it["feed"]}]
+        pos = (sx, sy, sz)
+        line = PR.iso_cycle({**it, "wcs": 54}, lambda v: f"{v:.4f}")
+        w = {k: float(v) for k, v in re.findall(r"([A-Z])([-+]?\d+(?:\.\d*)?)", line.split(" ", 2)[2])}
+        for tgt, _touch in PR.expand(int(line.split()[1][1:]), w, pos, r):
+            mv.append({"t": "feed", "x": tgt[0], "y": tgt[1], "z": tgt[2], "f": it["feed"]})
+        mv.append({"t": "rapid", "x": sx, "y": sy, "z": safe})
+    op.Moves = json.dumps(mv)
+    op.Spindle = json.dumps({"rpm": 0})
+
+
 @_undo_step("重算刀路")
 def regenerate(op) -> None:
+    if op.OpKind == "probe":
+        regenerate_probe(op)
+        op.recompute()
+        return
     if op.OpKind in LIVE_KINDS:
         regenerate_live(op)
     elif op.OpKind in FIVE_KINDS:
@@ -1066,8 +1126,8 @@ def _apply_edits(moves, eds):
 @_undo_step("编辑刀路")
 def edit_path(op, edit: dict) -> None:
     """给工序加一条刀路编辑（ADR-0236）：先在当前刀路上试，成了才记进 Edits；工序回到草稿"""
-    if op.OpKind in FIVE_KINDS or op.OpKind in LIVE_KINDS:
-        raise CamObjError("五轴、动力刀工序的刀路编辑还没做")
+    if op.OpKind in FIVE_KINDS or op.OpKind in LIVE_KINDS or op.OpKind == "probe":
+        raise CamObjError("五轴、动力刀、测头工序的刀路编辑还没做")
     mv = _apply_edits(json.loads(op.Moves or "[]"), [edit])
     if not hasattr(op, "Edits"):
         op.Proxy.setup(op)
@@ -1988,6 +2048,8 @@ def check_op(op) -> list[dict]:
     if not op.ToolId:
         return [{"item": "刀具", "level": "error", "text": "没有选刀"}]
     tool = TL.get(_lib(job), op.ToolId)
+    if op.OpKind == "probe":                          # 测头不切削：没有切削参数要核（ADR-0245）
+        return [] if tool.get("kind") == "probe" else [{"item": "刀具", "level": "error", "text": "测头测量的刀要是测头（kind = probe）"}]
     iso = S.iso_group(job.Kienzle)
     kw = {"vc": op.Vc}
     turn = job.Kind == "turn" and op.OpKind not in LIVE_KINDS          # 动力刀工序按铣刀核对每齿进给（ADR-0106 C2b）
@@ -2074,6 +2136,26 @@ def _add_engrave(setup, job, engrave: dict | None, edges: list | None):
     return op
 
 
+def _add_probe(setup, job, faces: list | None):
+    """测头测量（ADR-0245）：刀具库里的测头（kind = probe），刀号用它在刀具库里的号（测头一般占固定刀位），被别的刀占了就另排"""
+    ps = [t for t in _lib(job)["tools"] if t["kind"] == "probe"]
+    if not ps:
+        raise CamObjError("刀具库里没有测头（kind = probe，要写测针球直径 diameter_mm 和刀长 stickout_mm）")
+    if not faces:
+        raise CamObjError("测头测量：先在视图里点选要测的面（一个孔 / 外圆的圆柱面、槽 / 凸台的两侧面或一个平面）")
+    t = ps[0]
+    used = {o.ToolNumber: o.ToolId for s_ in setups(job) for o in ops(s_)}
+    n = int(t.get("number") or 0)
+    if n <= 0 or used.get(n, t["id"]) != t["id"]:
+        same = [k for k, v in used.items() if v == t["id"]]
+        n = same[0] if same else max(used, default=0) + 1
+    op = new_op(setup, "probe", tool_id=t["id"], tool_n=n, reason="测头测量：按点选的面定测什么，测完改本工位的工件零点")
+    op.Geometry = [(job.Model, list(faces))]
+    op.Check = "待确认"
+    regenerate(op)
+    return op
+
+
 @_undo_step("添加工序")
 def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = None):
     """新建一道工序（草稿）：刀和参数按规则起草的同一套办法定（能用的刀里取、样本范围的中间值），加在本装夹最后。
@@ -2085,6 +2167,8 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
     job = job_of(setup) or next(p for p in setup.InList if is_job(p))
     if kind == "engrave" and job.Kind != "turn":
         return _add_engrave(setup, job, engrave, edges)
+    if kind == "probe" and job.Kind != "turn":
+        return _add_probe(setup, job, edges)
     if job.Kind == "turn":
         if kind not in TURN_KINDS:
             raise CamObjError(f"车削没有这种工序：{kind}")
@@ -2304,6 +2388,13 @@ def build_setup(job) -> dict:
             from analysis.cam import tools as TL
 
             t = TL.get(_lib(job), o.ToolId)
+            if o.OpKind == "probe":                   # 测头测量（ADR-0245）：程序按测量项写测量循环，不带走刀
+                from freecad_addon.fc import cam_fc
+
+                pd = _js(o, "ProbeData", {})
+                prog_ops.append({"tool": cam_fc.sim_tool(t, o.ToolNumber), "spindle": {"rpm": 0}, "moves": [], "title": o.Label,
+                                 "safe": float(pd.get("safe", 10.0)), "probe": pd.get("items") or []})
+                continue
             from freecad_addon.core import cam_study as _S
 
             cc = TL.cutting_for(t, _S.iso_group(job.Kienzle), TL.operation_for(o.OpKind)) or {}          # 刀具样本的 ap、ae 上限：仿真逐段核对（ADR-0106 Q3b）

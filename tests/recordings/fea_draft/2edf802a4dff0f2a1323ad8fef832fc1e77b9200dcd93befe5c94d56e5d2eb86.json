@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "2edf802a4dff0f2a1323ad8fef832fc1e77b9200dcd93befe5c94d56e5d2eb86",
+  "response": {
+    "id": "msg_011ChyqvpMfE6cWdVUXPRPwx",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "fix the end face at z = 135",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "torque"
+        },
+        {
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR torque",
+      "questions": [
+        "The torque's sense of rotation (about +z or -z) isn't stated; the program takes the axis from F1. Please confirm the direction if it matters.",
+        "Fixing the z = 135 end face (F6) fully constrains it, including the radial direction. Please confirm this is what you want together with the radial-only journal supports."
+      ]
+    }
+  }
+}

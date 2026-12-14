@@ -43,12 +43,20 @@ def find_ccx() -> str | None:
     return None
 
 
+_VERSIONS: dict[str, str] = {}
+
+
 def ccx_version(ccx: str) -> str | None:
+    """求解器版本；问到过就记住（Windows 界面里另起线程再问一次偶尔拿不到，结果里就成了“未知”）"""
+    if ccx in _VERSIONS:
+        return _VERSIONS[ccx]
     try:
         out = subprocess.run([ccx, "-v"], capture_output=True, text=True, timeout=20, input="", check=False).stdout
     except (OSError, subprocess.SubprocessError):
         return None
-    m = re.search(r"Version\s+([0-9.]+)", out)
+    m = re.search(r"Version\s+([0-9.]+)", out or "")
+    if m:
+        _VERSIONS[ccx] = m.group(1)
     return m.group(1) if m else None
 
 

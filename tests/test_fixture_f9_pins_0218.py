@@ -227,8 +227,8 @@ def test_tapped_hole_with_mouth_chamfer_still_opens_on_the_plane():
 
 
 def test_upper_housing_record_says_why_deform_is_unknown():
-    """机壳上件工序 20 的记录（ADR-0218 S11）：S13 改了作业（删去小圆角半径）、修好了模型，旧记录与这次的输入对不上——
-    变形判不了，写明要重跑；方案书由记录生成"""
+    """机壳上件工序 20 的记录（ADR-0218 S14）：模型修好后按一层 24 mm、全粘着算；只夹紧那一步 pin2b 受压受拉来回变、没收敛——
+    变形判不了，写明卡在哪一步、为什么，以及修模型、全粘着；方案书由记录生成"""
     import json
     from pathlib import Path
 
@@ -237,7 +237,9 @@ def test_upper_housing_record_says_why_deform_is_unknown():
     rec = json.loads((root / "examples/fixtures/m1/wqls_u_op20_result.json").read_text(encoding="utf-8"))
     it = rec["runs"]["real"]["items"]["变形可接受"]
     assert it["status"] == "unknown"
-    assert any("对不上" in m and "重跑 f9_job.py" in m for _, m in it["findings"])
+    msgs = [m for _, m in it["findings"]]
+    assert any("只夹紧没算成" in m and "pin2b" in m for m in msgs)
+    assert any("全粘着" in m for m in msgs) and any("坏角" in m and "补料 10 处" in m for m in msgs)
     assert (root / "examples/fixtures/m1/wqls_u_op20_result.md").read_text(encoding="utf-8") == J.solution_md(rec)
     f9 = json.loads((root / "examples/fixtures/m1/wqls_u_op20_f9_real.json").read_text(encoding="utf-8"))
     assert len([p for p in f9["info"]["pins"]]) == 6 and len(f9["info"]["clamps"]) == 4 and f9["heal"]["contacts"] >= 1
@@ -260,3 +262,49 @@ def test_lp_refuses_a_real_negative_rhs():
     t = np.array([[1.0, 1.0, -1e-3]])
     with pytest.raises(RuntimeError, match="右端项为负"):
         lp._simplex_np(t, [1], [1.0, 0.0], 2)
+
+
+def test_f9_main_stick_flag(tmp_path, monkeypatch):
+    """--stick（ADR-0218 S14）：从参数里拿掉、传给 run；其余参数照旧（网格尺寸）"""
+    import json as _json
+    import sys as _sys
+
+    from tools.fixture_m1 import f9_job as F
+    job = tmp_path / "j.json"
+    job.write_text(_json.dumps({"conditions": {"deform": {"mesh_sizes_mm": {"value": [24, 18]}}}}), encoding="utf-8")
+    got = {}
+
+    def fake(job_path, step, key, sizes, ccx, previous=None, stick=False):
+        got.update(sizes=sizes, stick=stick, key=key)
+        return {"result": {"machined": []}}
+    monkeypatch.setattr(F, "run", fake)
+    monkeypatch.setattr(_sys, "argv", ["f9_job", str(job), "p.step", "real", "24", "--stick"])
+    F.main()
+    assert got == {"sizes": [24.0], "stick": True, "key": "real"}
+    monkeypatch.setattr(_sys, "argv", ["f9_job", str(job), "p.step", "real"])
+    F.main()
+    assert got == {"sizes": [24.0, 18.0], "stick": False, "key": "real"}
+
+
+def test_deform_reports_failed_level_and_downgrades_pass_for_stick(tmp_path):
+    """run_job.deform（ADR-0218 S14）：一面两销记录（没有半精铣缩放力）、全粘着、只夹紧没收敛：
+    写明哪层哪一步没算成；全粘着下的“通过”降成提醒；不报 KeyError"""
+    import json as _json
+
+    from engine.result import PASS, UNKNOWN, WARN
+    from tools.fixture_m1 import run_job as J
+    job = tmp_path / "j.json"
+    rec = {"step_sha256": "s", "input_sha256": "fp", "mesh_sizes_mm": [24.0], "note": "注",
+           "info": {"worst_case": "工步 4 走刀2", "supports": ["L1.1"], "pins": ["pin1a"], "clamps": ["pull_F1"]},
+           "friction": "全粘着（直接按全粘着算）",
+           "result": {"machined": [{"name": "panel", "findings": [{"status": PASS, "message": "平面度通过"}]}],
+                      "levels": [{"mesh_size_mm": 24.0, "ok": False,
+                                  "clamp": {"status": "no_converge", "message": "pin2b 来回变"}, "full": {"status": "ok"}}]}}
+    (tmp_path / "j_f9_real.json").write_text(_json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    r = {"items": {"变形可接受": {"status": UNKNOWN, "findings": []}},
+         "assembly": {"contacts": [["L1.1", [0, 0, 0], [0, 0, 1]]], "columns": []}}
+    J.deform(r, job, "real", "s", "fp")
+    fs = r["items"]["变形可接受"]["findings"]
+    assert [UNKNOWN, "有限元网格 24 mm 那层只夹紧没算成（no_converge）：pin2b 来回变"] in fs
+    assert all(st != PASS for st, _ in fs) and any(st == WARN and "平面度通过" in m for st, m in fs)
+    assert any("不缩放" in m and "工步 4 走刀2" in m for _, m in fs) and r["items"]["变形可接受"]["status"] == UNKNOWN

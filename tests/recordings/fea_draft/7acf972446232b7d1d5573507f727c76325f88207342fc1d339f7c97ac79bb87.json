@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "7acf972446232b7d1d5573507f727c76325f88207342fc1d339f7c97ac79bb87",
+  "response": {
+    "id": "msg_011ChyqzzVicy6K4x2CxZNSS",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face of the Ø50 flange",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "A torque acts on the Ø38.5 spline",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-SPLINE torque",
+      "questions": [
+        "扭矩的大小是多少（数值和单位）？原话说尚未知道。",
+        "扭矩的方向（绕轴正向或负向）如何？",
+        "扭矩大小未给，暂不写静力分析步；补上扭矩后再加。"
+      ]
+    }
+  }
+}

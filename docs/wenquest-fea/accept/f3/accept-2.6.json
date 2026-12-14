@@ -1,0 +1,90 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-13 02:58:51",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.22",
+  "python": "3.11.14",
+  "code": "2bf0800fb6e07b75d194ee5aa1dcfc15b0548d0c"
+ },
+ "rows": [
+  {
+   "row": "2.6",
+   "title": "百万单元",
+   "checks": [
+    {
+     "name": "算完",
+     "ok": true,
+     "detail": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n"
+    },
+    {
+     "name": "第 1 层不少于 90 万单元",
+     "ok": true,
+     "detail": "1158903"
+    }
+   ],
+   "screenshots": [
+    "panel-r26.png",
+    "box-01.png"
+   ],
+   "notes": [],
+   "scale": {
+    "part": "J2-HSG",
+    "case": "J2-HSG 侧向 10 kN，网格 1.56 mm",
+    "status": "ok",
+    "seconds": 4892.7,
+    "solver_seconds": 4732.839,
+    "ccx_peak_mb": 13662.4,
+    "trust": {
+     "verdict": "unknown",
+     "items": [
+      [
+       "反力平衡",
+       "pass"
+      ],
+      [
+       "网格质量",
+       "pass"
+      ],
+      [
+       "网格收敛（最大应力）",
+       "pass"
+      ],
+      [
+       "网格收敛（最大位移）",
+       "pass"
+      ],
+      [
+       "屈曲",
+       "unknown"
+      ]
+     ]
+    },
+    "estimate": {
+     "nodes": 1684320,
+     "solver": "ITERATIVE CHOLESKY",
+     "seconds": 1314.6,
+     "mb": 5760,
+     "probe_nodes": 402217,
+     "per_increment": false,
+     "actual_seconds": 1241.53,
+     "actual_mb": 6031.5
+    },
+    "elements": 1158903,
+    "solver": "ITERATIVE CHOLESKY"
+   },
+   "error": null,
+   "verdict": "pass",
+   "seconds": 4897.4
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n",
+   "warn": false,
+   "png": "box-01.png"
+  }
+ ]
+}

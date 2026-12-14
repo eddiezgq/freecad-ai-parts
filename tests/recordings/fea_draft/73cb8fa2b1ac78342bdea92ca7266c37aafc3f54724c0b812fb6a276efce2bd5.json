@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "73cb8fa2b1ac78342bdea92ca7266c37aafc3f54724c0b812fb6a276efce2bd5",
+  "response": {
+    "id": "msg_011ChsAm1TJxv7YUanccLQZh",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "4 mm thick",
+            "unit": "mm",
+            "value": 4
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "All four edges are simply supported",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "0.015 MPa",
+            "unit": "MPa",
+            "value": 0.015
+          },
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "pressure"
+        },
+        {
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "static"
+        }
+      ],
+      "name": "PL-300 cover plate pressure",
+      "questions": [
+        "Which direction does the pressure act: toward +z or -z (into the plate face from which side)? Your description does not say, so I assumed the default pressure sense and did not set a direction."
+      ]
+    }
+  }
+}

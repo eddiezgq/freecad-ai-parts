@@ -1,0 +1,75 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "77ed7a800f7130e0203bf049f5f552ee17af9150bf71b7e1fc79901990575918",
+  "response": {
+    "id": "msg_011ChsAmpKrmF4yCX5Q5DzZD",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "120 mm high",
+              "unit": "mm",
+              "value": 120
+            },
+            "orientation": "+y",
+            "orientation_quote": "width along +y",
+            "section_quote": "rectangular section 60 mm wide and 120 mm high",
+            "shape": "rect",
+            "width": {
+              "quote": "60 mm wide",
+              "unit": "mm",
+              "value": 60
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "12 kN",
+            "unit": "kN",
+            "value": 12
+          },
+          "part": 1,
+          "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+          "type": "force"
+        },
+        {
+          "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS simply supported beam",
+      "questions": []
+    }
+  }
+}

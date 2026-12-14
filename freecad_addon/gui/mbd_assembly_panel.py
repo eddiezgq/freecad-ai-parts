@@ -464,7 +464,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.flexparts.setToolTip("选材料：零件用 gmsh + CalculiX 缩减成实体柔性体（小变形，要几十秒），能看应力云图；"
                                   "选“大变形梁：材料”：细长等截面直杆按大变形梁算（大挠度、屈曲、旋转刚化，ADR-0101）。"
                                   "阻尼比：实体柔性体各阶模态的阻尼比（0 ≤ ζ < 1），按实测或手册填；空着按 0——"
-                                  "起动、变速激起的弹性振动不衰减，算完会提示（ADR-0245）。大变形梁不用这一栏")
+                                  "起动、变速激起的弹性振动不衰减，算完会提示（ADR-0250）。大变形梁不用这一栏")
         l2.addWidget(self.flexparts)
         row = QtWidgets.QHBoxLayout()
         row.addWidget(QtWidgets.QLabel("变形放大倍数"))
@@ -2145,7 +2145,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.flexparts.resizeColumnsToContents()
 
     def set_flex(self, body_id, material_id, kind="modal", damping_ratio=None) -> bool:
-        """damping_ratio：阻尼比一栏填的字（数或字符串）；None 清空（ADR-0245 补充）"""
+        """damping_ratio：阻尼比一栏填的字（数或字符串）；None 清空（ADR-0250 补充）"""
         key = ("beam:" + material_id) if kind == "nonlinear_beam" and material_id else material_id
         for i in range(self.flexparts.rowCount()):
             if self.flexparts.item(i, 0).text() == body_id:

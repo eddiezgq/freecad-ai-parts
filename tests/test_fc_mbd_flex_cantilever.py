@@ -62,7 +62,7 @@ def test_cantilever_frequencies_vs_euler_bernoulli(bar):
 
 
 def test_damping_column_reaches_model_and_silences_residual_hint(bar):
-    """ADR-0245：突加自重后无阻尼悬臂梁一直振，算完提示；“阻尼比”一栏填 0.1（面板 flex_settings 给出的格式）传进模型，末段已衰减，不提示"""
+    """ADR-0250：突加自重后无阻尼悬臂梁一直振，算完提示；“阻尼比”一栏填 0.1（面板 flex_settings 给出的格式）传进模型，末段已衰减，不提示"""
     from analysis.mbd.dae.run import run_model
     from freecad_addon.fc import mbd_flex as MF
 

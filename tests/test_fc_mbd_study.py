@@ -185,7 +185,7 @@ def test_panel_imports_confirms_runs_and_animates(gui, step, tmp_path):
         assert panel.set_flex(lever.Name, "45-QT", "nonlinear_beam")                 # ADR-0101 F3
         assert panel.flex_settings() == {lever.Name: {"material": "45-QT", "kind": "nonlinear_beam"}}
         assert panel.set_flex(lever.Name, None) and panel.flex_settings() == {}
-        # ADR-0245 补充：阻尼比一栏——空着不写（按 0），填数传给实体柔性体；大变形梁填了、不是数、超范围都报错
+        # ADR-0250 补充：阻尼比一栏——空着不写（按 0），填数传给实体柔性体；大变形梁填了、不是数、超范围都报错
         assert panel.flexparts.columnCount() == 3
         assert panel.set_flex(lever.Name, "45-QT", damping_ratio="0.02")
         assert panel.flex_settings() == {lever.Name: {"material": "45-QT", "damping_ratio": 0.02}}

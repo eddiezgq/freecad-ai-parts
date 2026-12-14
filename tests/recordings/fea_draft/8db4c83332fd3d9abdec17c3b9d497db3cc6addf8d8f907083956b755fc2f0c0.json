@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/3",
+  "request_key": "8db4c83332fd3d9abdec17c3b9d497db3cc6addf8d8f907083956b755fc2f0c0",
+  "response": {
+    "id": "msg_011ChsAfDyi6US1MSk5R8Gsv",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 grey cast iron",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the bottom face (-z face)",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "first 3 natural frequencies",
+            "value": 3
+          },
+          "quote": "compute the first 3 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "PB-40 pillow block",
+      "questions": []
+    }
+  }
+}

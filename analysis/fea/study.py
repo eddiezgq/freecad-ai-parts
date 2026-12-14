@@ -9,13 +9,14 @@ from __future__ import annotations
 import copy
 import itertools
 import math
+import os
 import time
 from pathlib import Path
 
 import numpy as np
 
 from analysis.common import materials
-from analysis.fea import safety, trust
+from analysis.fea import geometry, safety, trust
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
@@ -173,6 +174,9 @@ def envelope(steps: list[dict]) -> dict | None:
     else:
         out["safety_factor"] = None
         out["safety_withheld"] = "有组合的可信度核查没有通过，包络不给安全系数"
+        bad = [str(x["combination"]) for x in st if x.get("safety_factor") is None]
+        if bad:                                   # A11：说清是哪几个组合、该怎么改
+            out["safety_withheld"] += "；没过的组合：{}——按这些组合各自的改法改好后重算".format("、".join(bad))
     surf = [s.get("surface") or {} for s in st]
     if all(x.get("positions") == surf[0].get("positions") and x.get("vm") for x in surf):
         n = len(surf[0]["vm"])
@@ -313,15 +317,133 @@ def _inner(study: dict, mats: dict) -> dict:
     return inner
 
 
+AUX_REFINE_LIMIT_S = 300      # 附加的接触区加密重算的封顶时间（F3 以前的总时限）
+
+
+def _cores() -> int:
+    """可用于同时算的核数；环境变量 FAP_FEA_SERIAL=1 时按 1（顺序算：验收里拿它当对照，证明同时算结果逐位相同）"""
+    return 1 if os.environ.get("FAP_FEA_SERIAL") == "1" else (os.cpu_count() or 1)
+
+
+def _plan_levels(pl: dict, lvs: list, ccx: str, base: dict | None = None) -> tuple[list, dict]:
+    """收敛核查的加密层：先只划网格数节点，外推各层耗时、内存。有试算（大模型）按试算外推并给各层选求解器；
+    没有试算的按第 1 层正式求解的实测（base：节点数、求解耗时、内存峰值）外推、求解器不变（弹塑性等非线性的
+    每层载荷增量数差不多，按同一比例外推）。返回 (各层算例, 合计估计 {seconds, mb, nodes, nonlinear})；都没有时估计为空（不问）"""
+    from analysis.fea import scale, solve
+
+    ref = pl if pl.get("probe") else None
+    if ref is None and base and base.get("solve_seconds") and base.get("nodes") \
+            and base["solve_seconds"] * 6.25 * len(lvs) >= scale.LEVELS_ASK_SECONDS:
+        # 加密层节点数一般不到第 1 层的 2.5 倍（耗时 ≤ 6.25 倍）：第 1 层算得快的，加密层合计到不了要问的时间，不必先划网格估
+        sv = base.get("solver") or "SPOOLES"
+        ref = {"linear_static": False, "nonlinear": bool(base.get("nonlinear")),
+               "probe": {"nodes": base["nodes"], "runs": {"SPOOLES" if sv.startswith("SPOOLES") else sv:
+                                                          {"seconds": base["solve_seconds"], "peak_mb": base.get("solve_peak_mb"),
+                                                           "ok": True}}}}
+    if ref is None:
+        return lvs, {}
+    out, tot, mbs, ns = [], 0.0, [], []
+    for lv in lvs:
+        solve.stage("网格收敛核查：划分加密网格")
+        n = solve.solve_bodies(lv["bodies"], {**lv, "dry": True}, ccx)["nodes"]
+        e = scale.choose(dict(ref), n)
+        tot += e.get("seconds") or 0.0
+        mbs.append(e.get("mb") or 0)
+        ns.append(n)
+        out.append({**lv, **scale.solver_setup(e)} if ref is pl else lv)
+    return out, {"seconds": round(tot, 1), "mb": max(mbs) if mbs else None, "nodes": max(ns) if ns else 0,
+                 "nonlinear": pl.get("nonlinear"), "each_mb": mbs}
+
+
+def _solve_levels(lvs: list, est: dict, ccx: str, levels: int):
+    """细则-F3 第二节第 5 条：第 2、3 层互不依赖，内存够（各层估计之和不超过可用的七成）、有两个以上核就同时算
+    （各一个单线程求解进程，结果与顺序算逐位相同）；否则按顺序。按层的顺序交回 (结果, 表面结果)"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from analysis.fea import solve
+
+    def one(k, lv):
+        solve.stage(f"网格收敛核查：第 {k + 2}/{levels} 层（在最大应力处加密）")
+        st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
+        return st_k, surf_k
+
+    avail = solve.available_mb()
+    need = sum(est.get("each_mb") or [])
+    parallel = len(lvs) > 1 and _cores() >= 2 and (avail is None or need <= solve.MEM_SHARE * avail)
+    if not parallel:
+        return [one(k, lv) for k, lv in enumerate(lvs)]
+    with ThreadPoolExecutor(max_workers=len(lvs)) as ex:
+        futs = [ex.submit(solve.run_in_thread_like_me(one), k, lv) for k, lv in enumerate(lvs)]
+        try:
+            return [f.result() for f in futs]
+        except BaseException:
+            solve.CANCEL.set()          # 一层出错（或停止）：另一层也停下，不留半截
+            for f in futs:
+                f.exception()
+            solve.CANCEL.clear()
+            raise
+
+
+def _early_buckling(inner: dict, ccx: str, stats0: dict, pl: dict, est: dict):
+    """细则-F3 第二节第 5 条：附带屈曲核查只依赖第 1 层的网格与载荷，和收敛核查的加密层互不依赖——第 1 层已有明显压应力时，
+    和加密层同时算（另一个单线程求解进程）。用不用由外层按最终结果的压应力判断定（与原来顺序算完全相同）；
+    内存不够（屈曲按直接法估计加各加密层之和超过可用的七成）或只有一个核时不提前"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from analysis.fea import safety, solve
+
+    if inner.get("nlgeom") or any(b.get("plastic") for b in inner["bodies"]) or not safety.compressive(stats0):
+        return None
+    if _cores() < 2:
+        return None
+    avail = solve.available_mb()
+    need = ((pl.get("estimates") or {}).get("SPOOLES") or {}).get("mb") or 0
+    need += sum(est.get("each_mb") or [])
+    if avail is not None and need > solve.MEM_SHARE * avail:
+        return None
+    ex = ThreadPoolExecutor(max_workers=1)
+    fut = ex.submit(solve.run_in_thread_like_me(_buckling_check), inner, ccx, stats0)
+    ex.shutdown(wait=False)
+    return fut
+
+
 def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dict, dict, dict]:
     """静力 + 可信度核查。返回 (这一步的结果, 表面结果, 核查)"""
-    from analysis.fea import solve
+    from analysis.fea import scale, solve
 
     conv = checks.get("convergence", True)
     levels = int(checks.get("levels", 3))
     r = float(checks.get("refine_ratio", 1.6))
     tol = float(checks.get("tolerance_ratio", 0.05))
     btol = float(checks.get("balance_tolerance_ratio", 1e-3))
+    pre_note = None
+    conv_declined = None
+    buckle_fut = None
+    # 细则-F3 第二节第 3、4 条：算前试算外推耗时与内存、选求解器；界面里估计超过 1 分钟先问
+    try:
+        pl = scale.plan(inner["bodies"], inner, ccx)
+    except solve.Cancelled:
+        raise
+    except Exception as e:  # noqa: BLE001 — 估计本身失败（如试算的粗网格划不出）不挡正式计算：不估、照常算
+        pl = {"plan_error": f"{type(e).__name__}: {e}"[:200]}
+    try:
+        scale.confirm(pl, "静力第 1 层网格" if conv else "静力")
+    except scale.Declined as e:
+        raise solve.Cancelled(str(e)) from None
+    if pl.get("solver"):
+        inner = {**inner, **scale.solver_setup(pl)}
+    if any(b.get("plastic") for b in inner["bodies"]) and not inner.get("nlgeom"):
+        # ADR-0245 F2-6（线索 #62(2)）：弹塑性前先线弹性；最大应力低于屈服就直接给线弹性结果，说“不屈服”
+        lin = copy.deepcopy(inner)
+        for b in lin["bodies"]:
+            b["plastic"] = None
+        ls, _ls, _ = solve.solve_bodies(lin["bodies"], lin, ccx)
+        ys = min(float(b["plastic"][0][0]) for b in inner["bodies"] if b.get("plastic"))   # 塑性表的第一点 = 初始屈服
+        if ls["vm_peak_all_mpa"] < ys:
+            inner = lin
+            pre_note = (f"先按线弹性算：全部节点的最大应力 {ls['vm_peak_all_mpa']:.4g} MPa 低于屈服强度 {ys:.4g} MPa，不屈服——"
+                        "直接给线弹性结果，没有做弹塑性计算")
+    solve.stage("静力：第 1 层网格" if conv else "静力")
     stats, surface, _ = solve.solve_bodies(inner["bodies"], inner, ccx)
     runs = [stats]
     center = stats["vm_max_at"]
@@ -329,31 +451,87 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         h0 = stats["mesh_size_mm"]
         s0 = stats["vm_max_local_h_mm"]
         rad = max(2 * h0, 4 * s0)
-        for k in range(levels):
+        stats["vm_at_track_mpa"], stats["track_local_h_mm"] = stats["vm_max_mpa"], s0   # 第 0 层：原网格，只补算加密球内的最大值
+        lvs = []
+        for k in range(1, levels):
             lv = copy.deepcopy(inner)
-            if k:
-                lv["refine"] = {"center_mm": center, "radius_mm": rad, "size_mm": s0 / r ** k}
+            lv["refine"] = {"center_mm": center, "radius_mm": rad, "size_mm": s0 / r ** k}
             lv["exclude_h_mm"] = h0
             lv["track_point_mm"], lv["track_radius_mm"] = center, rad
-            if not k:                                     # 第 0 层：原网格，只补算加密球内的最大值
-                stats["vm_at_track_mpa"], stats["track_local_h_mm"] = stats["vm_max_mpa"], s0
-                continue
-            st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
-            runs.append(st_k)
-            stats, surface = st_k, surf_k
+            lvs.append(lv)
+        try:
+            lvs, est = _plan_levels(pl, lvs, ccx, runs[0])
+            scale.confirm(est, f"网格收敛核查第 2–{levels} 层", scale.LEVELS_ASK_SECONDS)
+        except scale.Declined as e:
+            conv, conv_declined = False, str(e)
+        else:
+            buckle_fut = _early_buckling(inner, ccx, stats, pl, est)
+            for st_k, surf_k in _solve_levels(lvs, est, ccx, levels):
+                runs.append(st_k)
+                stats, surface = st_k, surf_k
     items = [trust.balance(stats["balance"], btol), trust.mesh_quality(stats["mesh_quality"])]
     nl = stats.get("nonlinear")
     if nl:
         if nl["completed"]:
             items.append(trust.item("载荷加完", trust.PASS, "全部载荷都加上了", load_fraction_reached=1.0))
+        elif nl.get("plasticity") and nl["load_fraction_reached"] >= 0.5:
+            # ADR-0245 F2-6（线索 #62(1)）：弹塑性停在 x 倍目标载荷——说清这是塑性极限、极限载荷是多少
+            x = nl["load_fraction_reached"]
+            items.append(trust.item("载荷加完", trust.FAIL,
+                                    f"只加到目标载荷的 {x:.3g} 倍就加不上去了：这是塑性极限（全截面屈服、变形不再受限）——"
+                                    f"塑性极限载荷约为目标载荷的 {x:.3g} 倍；要承受目标载荷，加大截面或换屈服强度更高的材料",
+                                    "要承受目标载荷，加大截面或换屈服强度更高的材料", load_fraction_reached=x, plastic_limit_ratio=x))
         else:
             items.append(trust.item("载荷加完", trust.FAIL,
                                     "只加到 {:.1%} 的载荷就算不下去了：结构在这一载荷下失去承载（塑性垮塌、失稳）或数值不收敛".format(
-                                        nl["load_fraction_reached"]), load_fraction_reached=nl["load_fraction_reached"]))
+                                        nl["load_fraction_reached"]),
+                                    "先看停下时的变形图：是垮塌或失稳就加大截面、加支承；变形正常的，减小载荷步长再算",
+                                    load_fraction_reached=nl["load_fraction_reached"]))
+    notes = []
     if conv:
         vals = [x["vm_at_track_mpa"] for x in runs]
         hs = [x["track_local_h_mm"] for x in runs]
-        items.append(trust.convergence(vals, r, tol, "最大应力", hs))
+        it_s = trust.convergence(vals, r, tol, "最大应力", hs)
+        ce = _concave_edges(inner)
+        if it_s["verdict"] == trust.FAIL and len(runs) < 4:
+            # ADR-0245 F2-1：光滑的应力集中在前三层也可能“越加密越大”（带孔板 61.0 / 62.0 / 63.2），先加第 4 层再判
+            lv = copy.deepcopy(inner)
+            lv["refine"] = {"center_mm": center, "radius_mm": rad, "size_mm": s0 / r ** len(runs)}
+            lv["exclude_h_mm"] = h0
+            lv["track_point_mm"], lv["track_radius_mm"] = center, rad
+            try:
+                (lv,), est4 = _plan_levels(pl, [lv], ccx, runs[0])
+                scale.confirm(est4, "网格收敛核查第 4 层", scale.LEVELS_ASK_SECONDS)
+                solve.stage("网格收敛核查：加第 4 层再判")
+                st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
+            except (solve.TooBig, RuntimeError) as e:
+                it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
+                                  f"前三层越加密越大；想加第 4 层再判，没算成（{e}）：不能断定是奇异点还是网格不够细",
+                                  "调小网格尺寸让第 4 层算得成，或检查该处是否有尖角、点载荷", values=vals)
+            else:
+                runs.append(st_k)
+                stats, surface = st_k, surf_k
+                vals.append(st_k["vm_at_track_mpa"])
+                hs.append(st_k["track_local_h_mm"])
+                it_s = trust.convergence(vals, r, tol, "最大应力", hs)
+        if it_s["verdict"] == trust.FAIL:
+            d = geometry.distance_to_edges(center, ce)
+            line_load = any(ld.get("edges") for b in inner["bodies"] for ld in b.get("loads", []))
+            if d <= 3 * hs[-1] or line_load:
+                it_s["text"] = (f"加密 {len(vals)} 层仍越加密越大：检查点离凹棱（没倒圆的内角）{d:.3g} mm，是应力奇异点，"
+                                "这一点的应力不能当设计依据——倒圆后再算，或只看离开它的应力" if d <= 3 * hs[-1] else it_s["text"])
+                if d <= 3 * hs[-1]:
+                    it_s["fix"] = "倒圆后再算，或只看离开它的应力"
+                it_s["concave_edge_distance_mm"] = d
+            else:
+                it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
+                                  f"加密 {len(vals)} 层仍在长，但附近没有凹棱或线载荷：多半是网格还不够细（不是奇异点），再加密网格",
+                                  "再加密网格", values=vals, concave_edge_distance_mm=d if math.isfinite(d) else None)
+        items.append(it_s)
+        far_ce = [e for e in ce if geometry.distance_to_edges(center, [e]) > rad]
+        if far_ce:                                        # ADR-0245 F2-2：凹棱是奇异线，会污染别处的收敛（线索 #58）
+            notes.append("零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，"
+                         "不要读那里的应力；离它近的结果也可能偏".format(len(far_ce), far_ce[0]["points"][len(far_ce[0]["points"]) // 2]))
         items.append(trust.convergence([x["u_max_mm"] for x in runs], r, tol, "最大位移"))
         # 最细一层里别处（没有加密的地方）的应力比核查的那一点还大：那一处没有核查过收敛
         top, at = runs[-1]["vm_max_mpa"], runs[-1]["vm_max_at"]
@@ -361,16 +539,109 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         if far and top > vals[-1] * (1 + tol):
             items.append(trust.item("最大应力的位置", trust.UNKNOWN,
                                     f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{vals[-1]:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
-                                    other_vm_mpa=top, other_at=at))
+                                    "在那里另做核查", other_vm_mpa=top, other_at=at))
+    elif conv_declined:
+        items.append(trust.item("网格收敛", trust.UNKNOWN, f"没有做网格收敛核查：{conv_declined}",
+                                "有时间时重算并让收敛核查算完"))
     else:
-        items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）"))
-    tr = {"verdict": trust.verdict(items), "items": items,
+        items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查（checks.convergence = false）",
+                                    "打开网格收敛核查（checks.convergence = true）后重算"))
+    if stats.get("contact", {}).get("pairs"):            # ADR-0245 F2-7：集中接触的分辨率，不够时在接触点加密重算一次
+        hz = _contact_hertz(inner, stats)
+        it_c = safety.contact_resolution_item(hz)
+        if it_c and it_c["verdict"] == trust.UNKNOWN:
+            balls = [{"center_mm": p["at"], "radius_mm": 3 * p["hertz"]["a_mm"],
+                      "size_mm": p["hertz"]["a_mm"] / safety.CONTACT_REFINE_A_OVER_H} for p in hz if p.get("at")]
+            lv = copy.deepcopy(inner)
+            lv["refine_balls"] = list(lv.get("refine_balls") or []) + balls
+            # 这是锦上添花的加密重算（主结果已有）：照 F3 以前的 300 秒封顶，界面里也一样——接触非线性在细网格上可能算几十分钟
+            # （12-12 Hertz 球压平面：3.9 万节点 1500 秒），不能因为时限放宽到 1800 秒、界面不设时限就默默多算这么久
+            lv["hard_limit_s"] = AUX_REFINE_LIMIT_S
+            try:
+                st_r, surf_r, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
+            except (solve.TooBig, RuntimeError) as e:
+                notes.append(f"接触区想加密到接触半径的 1/5 再算，没算成（{e}）")
+            else:
+                hz_r = _contact_hertz(lv, st_r)
+                it_r = safety.contact_resolution_item(hz_r)
+                if it_r:
+                    stats, surface, it_c = st_r, surf_r, it_r
+                    notes.append("接触区按 Hertz 估计的接触半径加密后重算（接触点附近单元 ≤ 接触半径的 1/5），"
+                                 "应力、位移、接触压力都取加密后的结果；上面的网格收敛核查是加密前做的")
+        if it_c:
+            items.append(it_c)
+    if pre_note:
+        notes.insert(0, pre_note)
+    tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
           "checked_at": center if conv else None,
           "levels": [{"mesh_size_mm": x["mesh_size_mm"], "local_h_mm": h_, "elements": x["elements"],
                       "vm_checked_mpa": v_, "vm_max_mpa": x["vm_max_mpa"], "u_max_mm": x["u_max_mm"]}
                      for x, v_, h_ in zip(runs, vals if conv else [runs[0]["vm_max_mpa"]],
                                           hs if conv else [runs[0]["vm_max_local_h_mm"]])]}
+    if pl.get("seconds"):                                  # 算前估计与第 1 层实测（细则-F3 验收“估计”）
+        stats["estimate"] = {"nodes": pl["nodes"], "solver": pl.get("solver"), "seconds": pl["seconds"], "mb": pl.get("mb"),
+                             "probe_nodes": pl["probe"]["nodes"], "per_increment": bool(pl.get("nonlinear")),
+                             "actual_seconds": runs[0].get("solve_seconds"),
+                             "actual_mb": runs[0].get("solve_peak_mb")}
+    if buckle_fut is not None:
+        stats["_buckle_future"] = buckle_fut      # 外层按最终结果决定用不用（_buckling_check 的说明）
     return stats, surface, tr
+
+
+def _contact_hertz(inner: dict, stats: dict) -> list[dict]:
+    """每个接触对：曲面（球 / 圆柱）压平面时按 Hertz 估接触半径（ADR-0245 F2-7）。对称面每过一个，合力乘 2（四分之一模型 × 4）"""
+    out = []
+    pairs = stats.get("contact", {}).get("pairs") or []
+    conns = [c for c in inner.get("connections") or [] if c["type"] == "contact"]
+    for c, pr in zip(conns, pairs):
+        sides = []
+        for side in ("a", "b"):
+            b = inner["bodies"][c[f"{side}_body"]]
+            try:
+                info = {f["id"]: f for f in geometry.faces(b["step_path"])[0]}
+            except Exception:  # noqa: BLE001
+                info = {}
+            kinds = [info.get(f, {}) for f in c[f"{side}_faces"]]
+            sides.append((b, kinds))
+        for b, ks in sides:
+            for k in ks:
+                if k.get("kind") == "sphere" and not k.get("radius_mm"):
+                    k["radius_mm"] = geometry.sphere_radius(b["step_path"], k["id"])
+        curved = [(b, k) for b, ks in sides for k in ks if k.get("kind") in ("sphere", "cylinder") and k.get("radius_mm")]
+        plane = [k for _b, ks in sides for k in ks if k.get("kind") == "plane"]
+        if len(curved) != 1 or not plane:
+            continue
+        body, face = curved[0]
+        nsym = sum(1 for ld in body.get("loads", []) if ld["type"] == "symmetry")
+        F = abs(pr["normal_force_n"]) * 2 ** min(nsym, 2)
+        if F <= 0:
+            continue
+        other = sides[1][0] if sides[0][0] is body else sides[0][0]
+        m1, m2 = body["material"], other["material"]
+        length = None
+        if face["kind"] == "cylinder":
+            bb = np.asarray(face["bbox"], float)
+            length = float(abs((bb[3:] - bb[:3]) @ np.asarray(face.get("axis") or [0, 0, 1], float)))
+            if not length:
+                continue
+        hz = safety.hertz(face["kind"], float(face["radius_mm"]), F, float(m1["elastic_modulus_mpa"]), float(m1["poisson_ratio"]),
+                          float(m2["elastic_modulus_mpa"]), float(m2["poisson_ratio"]), length)
+        ys = [float(m["yield_strength_mpa"]) for m in (m1, m2) if m.get("yield_strength_mpa")]
+        out.append({"hertz": hz, "local_h_mm": float(pr["local_h_mm"]), "at": pr.get("max_pressure_at"),
+                    "yield_mpa": min(ys) if ys else None})
+    return out
+
+
+def _concave_edges(inner: dict) -> list[dict]:
+    """各实体 STEP 上的凹棱（ADR-0245）；读不出就当没有（不影响计算）"""
+    out = []
+    for b in inner["bodies"]:
+        if b.get("step_path") and not b.get("kind"):
+            try:
+                out += geometry.concave_edges(b["step_path"])
+            except Exception:  # noqa: BLE001, S110  读不出凹棱不影响计算
+                pass
+    return out
 
 
 def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
@@ -381,8 +652,25 @@ def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
     lf = stats["load_factors"]
     stats["buckles_under_reference_load"] = bool(lf and min(lf) < 1)
     items = [trust.mesh_quality(stats["mesh_quality"]),
-             trust.item("网格收敛", trust.UNKNOWN, "屈曲系数没有做网格收敛核查")]
+             trust.item("网格收敛", trust.UNKNOWN, "屈曲系数没有做网格收敛核查",
+                        "用两种网格尺寸各算一次屈曲，比较屈曲系数")]
     return stats, {"verdict": trust.verdict(items), "items": items}
+
+
+def _modal_notes(study: dict) -> list[str]:
+    """ADR-0245 F2-4：模态结果写明柱面支承的写法、有没有计入附加质量（线索 #51(2)(3)）"""
+    from analysis.fea import solve
+
+    notes = []
+    for s in study.get("supports") or []:
+        if s["type"] != "cyl_support":
+            continue
+        band = solve.bearing_band(s)
+        notes.append(f"柱面支承（面 {s['faces']}）按轴承写：只限轴承位中间宽 {band:g} mm 的一圈，轴可以在轴承里转一点角度"
+                     if band else f"柱面支承（面 {s['faces']}）限住整个面：相当于把轴夹死，频率偏高；当轴承用时写 band_mm: 1（缺省）")
+    if not any(ld["type"] == "mass" for ld in study.get("loads") or []):
+        notes.append("没有计入附加质量（带轮、齿轮、转子、电机等装在零件上的东西）：有这些时实际频率更低，用 mass 载荷加上")
+    return notes
 
 
 def _modal(inner: dict, ccx: str, n: int, prestress: bool, cache: dict) -> dict:
@@ -432,15 +720,23 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
         fmax = asd[-1][0]
         fr = res["effective_mass_fraction"]
         if fr is None:
-            items.append(trust.item("模态截断", trust.UNKNOWN, "没有读到有效质量"))
+            items.append(trust.item("模态截断", trust.UNKNOWN, "没有读到有效质量", "检查模态结果是否完整，重算模态"))
         else:
             ok = fr >= 0.9
             items.append(trust.item("模态截断", trust.PASS if ok else trust.UNKNOWN,
                                     f"所取 {len(m['freqs_hz'])} 阶在激励方向的有效质量占 {fr:.1%}" + ("" if ok else "，不到 90 %：加阶数"),
-                                    effective_mass_fraction=fr))
+                                    "加阶数", effective_mass_fraction=fr))
     else:
         amp = [(float(p["time_s"]), float(p["factor"])) for p in st["amplitude"]]
-        res = dynamics.transient(m, amp, float(st["end_time_s"]), float(st["time_step_s"]), z, probes)
+        dt = float(st["time_step_s"])
+        res = dynamics.transient(m, amp, float(st["end_time_s"]), dt, z, probes)
+        tmin = res.get("shortest_period_s")
+        if tmin and dt > tmin / 10:                       # ADR-0245 F2-5：输出间隔粗，曲线上看不到峰值；报告的峰值已在区间内加密求出
+            low = (1 - math.cos(math.pi * min(dt / tmin, 1.0))) / 2
+            items.append(trust.item("输出间隔", trust.PASS,
+                                    f"输出间隔 {dt:.3g} s 大于所取最高阶周期 {tmin:.3g} s 的 1/10：时间曲线上的峰值最多可能低 {low:.0%}；"
+                                    f"报告的最大位移、最大应力已在峰值附近加密 20 倍求出，不受影响。要看清曲线，间隔取 {tmin / 10:.3g} s",
+                                    time_step_s=dt, shortest_period_s=tmin, curve_underestimate_max_ratio=low))
     if st["type"] in ("harmonic", "transient"):                    # 0 Hz 时的模态叠加 vs 真正的静力解
         if "static" not in cache:
             cache["static"] = solve.solve_bodies(inner["bodies"], inner, ccx)[0]
@@ -450,13 +746,23 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
         ok = err <= 0.05
         items.append(trust.item("模态截断", trust.PASS if ok else trust.UNKNOWN,
                                 f"0 Hz 时模态叠加的最大位移与静力解差 {err:.1%}" + ("" if ok else "，超过 5 %：加阶数"),
-                                static_u_max_mm=us, modal_u_max_mm=um, error_ratio=err))
+                                "加阶数", static_u_max_mm=us, modal_u_max_mm=um, error_ratio=err))
+        # ADR-0201 F1-6：应力单独一项（应力收敛比位移慢，位移截断小不等于应力截断小；刚度很大的零件取多少阶都补不上内部应力）
+        vs = float(cache["static"]["vm_peak_all_mpa"])
+        vmod = float(dynamics.vm_amplitude(dynamics.static_stress_from_modes(m)).max())
+        serr = abs(vmod - vs) / max(vs, 1e-30)
+        ok = serr <= 0.05
+        items.append(trust.item("模态截断（应力）", trust.PASS if ok else trust.UNKNOWN,
+                                (f"0 Hz 时模态叠加的最大应力与静力解差 {serr:.1%}" if ok else
+                                 f"0 Hz 时模态叠加的最大应力与静力解差 {serr:.1%}，超过 5 %：应力结果不可信（位移可用）；"
+                                 "加阶数，或零件刚度很大时改用静力乘动载系数"),
+                                "加阶数，或零件刚度很大时改用静力乘动载系数", static_vm_max_mpa=vs, modal_vm_max_mpa=vmod, stress_error_ratio=serr))
     if fmax is not None:
         top = float(m["freqs_hz"][-1])
         ok = top >= 1.5 * fmax
         items.append(trust.item("频率范围", trust.PASS if ok else trust.UNKNOWN,
                                 f"所取最高一阶 {top:.4g} Hz，分析上限 {fmax:.4g} Hz" + ("" if ok else "：不到 1.5 倍，加阶数"),
-                                highest_mode_hz=top, f_max_hz=fmax))
+                                "加阶数", highest_mode_hz=top, f_max_hz=fmax))
     res.update({"nodes": m["nodes"], "elements": m["elements"], "n_modes_used": len(m["freqs_hz"]),
                 "mode_freqs_hz": [round(float(x), 4) for x in m["freqs_hz"]], "damping_ratio": z})
     return res, {"verdict": trust.verdict(items), "items": items}
@@ -514,8 +820,46 @@ def _magnitude_item(stats: dict) -> dict | None:
     sf = stats.get("safety_factor")
     if sf is not None and sf > SAFETY_SF_MAX:
         return trust.item("量级", trust.UNKNOWN,
-                          f"安全系数 {sf:.3g} 大得离谱：零件几乎不受力，请检查载荷位置、方向和数值（是否加在支承面上）", safety_factor=sf)
+                          f"安全系数 {sf:.3g} 大得离谱：零件几乎不受力，请检查载荷位置、方向和数值（是否加在支承面上）",
+                          "请检查载荷位置、方向和数值（是否加在支承面上）", safety_factor=sf)
     return None
+
+
+def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
+    """ADR-0201 F1-1：线弹性小变形静力里有显著压应力，同载荷附带一次 3 阶线性屈曲。有接触、螺栓时不做（线性屈曲不适用）"""
+    if not safety.compressive(stats):
+        return None
+    if base.get("bolts") or any(c["type"] == "contact" for c in base.get("connections") or []):
+        return trust.item("屈曲", trust.UNKNOWN, "零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析", "请另做屈曲分析")
+    lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes", "solver", "solver_note", "iter_budget_s")}
+    from analysis.fea import solve
+
+    solve.stage("附带屈曲核查")
+    try:
+        res, _ = run_buckling(lv, ccx, 3)
+    except solve.Cancelled:
+        raise
+    except Exception as e:  # noqa: BLE001  网格划不出（Gmsh 抛 Exception）、求解失败：如实说没做成
+        return safety.buckling_item(None, str(e))
+    return safety.buckling_item(res.get("load_factors"))
+
+
+def _temperature_items(study: dict, mats: dict) -> list[dict]:
+    """ADR-0201 F1-3：温度载荷的终温（参考 20 ℃ + ΔT）与材料熔点、性能适用上限比较；达到熔点拒绝计算"""
+    items = []
+    for b in study["bodies"]:
+        tl = [ld for ld in study.get("loads", []) if ld["type"] == "temperature" and ld["body"] == b["id"]]
+        if not tl:
+            continue
+        base = sum(float(ld["delta_t_k"]) for ld in tl if not ld.get("case"))     # 不属于工况的温度载荷各工况都有
+        cases = {ld["case"] for ld in tl if ld.get("case")}
+        dt = max([base] + [base + sum(float(ld["delta_t_k"]) for ld in tl if ld.get("case") == c) for c in cases])
+        where = f"实体 {b['id']} 的" if len(study["bodies"]) > 1 else ""
+        try:
+            items += safety.temperature_items(mats[b["id"]], 20.0 + dt, where)
+        except safety.TooHot as e:
+            raise StudyInvalid(str(e)) from e
+    return items
 
 
 def _loads_on_fixed(study: dict) -> None:
@@ -551,6 +895,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
 
         return structural.run(study, ccx, mats, keep_dir)
     _loads_on_fixed(study)
+    temp_items = _temperature_items(study, mats)
     inner = _inner(study, mats)
     checks = study.get("checks") or {}
     steps, limits, verdicts, cache = [], [], [], {}
@@ -567,7 +912,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         elif st["type"] == "modal":                       # 算例里的模态都走多实体求解（支承类型齐全、可加预应力，ADR-0093 F5）
             mres, surface = run_modal(dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if keep_dir else inner, ccx, st,
                                       {} if keep_dir else cache)
-            ztr = {"items": [safety.zero_freq_item(int(mres.get("rigid_modes") or 0), chk)]}
+            ztr = {"items": [safety.zero_freq_item(int(mres.get("rigid_modes") or 0), chk)], "notes": _modal_notes(study)}
             ztr["verdict"] = trust.verdict(ztr["items"])
             res = {"id": st["id"], "type": "modal", **mres, "surface": _lists(surface), "trust": ztr}
             verdicts.append(ztr["verdict"])
@@ -589,7 +934,19 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if keep_dir:
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
-            extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats)) if x]
+            extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
+                                 safety.local_quality_item(stats.get("local_quality")),
+                                 safety.ill_conditioning_item(mats)) if x] + temp_items
+            linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
+            fut = stats.pop("_buckle_future", None)
+            if linear:
+                if not safety.compressive(stats):
+                    bk = None
+                elif fut is not None:                # 已和收敛核查的加密层同时算了（结果与这里现算相同）
+                    bk = fut.result()
+                else:
+                    bk = _buckling_check(base, ccx, stats)
+                extra += [x for x in (safety.small_deformation_item(stats), bk) if x]
             if extra:
                 tr["items"] += extra
                 tr["verdict"] = trust.verdict(tr["items"])
@@ -605,8 +962,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                 res["safety_factor_withheld"] = "弹塑性计算不给“屈服强度 / 最大应力”的安全系数：看最大等效塑性应变和载荷是否加完"
             elif tr["verdict"] != trust.PASS and "safety_factor" in res:
                 res["safety_factor"] = None
-                res["safety_factor_withheld"] = "可信度核查没有通过（结论：{}），不给安全系数".format(
-                    {"fail": "不通过", "unknown": "未知"}[tr["verdict"]])
+                res["safety_factor_withheld"] = trust.withheld(tr["items"])
             verdicts.append(tr["verdict"])
             if res.get("solver_note") and res["solver_note"] not in limits:   # 大模型改用迭代法（ADR-0093 补充十二第 5 步）
                 limits.append(res["solver_note"])
@@ -617,6 +973,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             first += "；不计残余应力与表面硬化"
             limits += [x for x in [first, *LIMITS_STATIC[1:]] if x not in limits]
         res["seconds"] = round(time.time() - t0, 1)
+        if isinstance(res.get("trust"), dict):        # 材料的强度依据、出处与塑料提示（细则-F6a）：只写进说明，不改核查结论
+            res["trust"]["notes"] = list(res["trust"].get("notes") or []) + materials.notes(mats.values())
         steps.append(res)
     env = envelope(steps)
     data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}),

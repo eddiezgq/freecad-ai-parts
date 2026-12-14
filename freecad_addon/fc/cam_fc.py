@@ -121,7 +121,8 @@ CHAMFER_EXTRA = 0.5      # 倒角刀刀尖比倒角底边再低 0.5 mm，不用�
 
 def sim_tool(t: dict, n: int) -> dict:
     """cam-tool/1 刀具 → 中间格式程序里的刀（仿真用的种类、直径；丝锥的螺距，倒角刀的锥角、刀尖直径）"""
-    kind = {"drill": "drill", "tap": "tap", "chamfer_mill": "chamfer", "thread_mill": "thread_mill", "ball_endmill": "ballend"}.get(t["kind"], "endmill")
+    kind = {"drill": "drill", "tap": "tap", "chamfer_mill": "chamfer", "thread_mill": "thread_mill", "ball_endmill": "ballend",
+            "probe": "probe"}.get(t["kind"], "endmill")      # 测头（ADR-0245）：d = 测针球直径，仿真按球头形状查碰、不切料
     out = {"n": n, "name": t.get("name", t["id"]), "d": float(t["diameter_mm"]), "kind": kind}
     if kind == "tap":
         out["pitch"] = float(t["pitch_mm"])
@@ -658,3 +659,100 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         return {"number": number, "title": title, "ops": prog_ops, "generator": "FreeCAD CAM",
                 "fc_precision": {"area_accuracy_mm": AREA_ACCURACY, "area_deflection_mm": AREA_DEFLECTION,
                                  "surface_deflection_mm": SURF_DEFLECTION, "arc_sag_mm": ARC_SAG}}, stock
+
+
+# ---------------------------------------------------------------- 测头测量（ADR-0245）
+PROBE_AXIS_TOL = 1e-6        # 竖直圆柱、法向沿坐标轴：方向余弦差不超过它
+
+
+def _axis_of(v):
+    """单位向量沿哪根坐标轴：('x' | 'y' | 'z', ±1)，都不沿返回 None"""
+    for i, a in enumerate("xyz"):
+        c = (v.x, v.y, v.z)[i]
+        if abs(abs(c) - 1.0) < PROBE_AXIS_TOL:
+            return a, (1 if c > 0 else -1)
+    return None
+
+
+def _plane_normal(f):
+    u0, u1, v0, v1 = f.ParameterRange
+    return f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+
+
+def probe_items(shape, faces, ball_d: float) -> list[dict]:
+    """点选的面 → 测量项（ADR-0245 第 2 条，程序坐标：Z0 在零件顶面）。
+    一个竖直圆柱面：凹 = 孔、凸 = 外圆；两个平行竖直平面（法向沿 X 或 Y）：法向相对 = 槽、相背 = 凸台；一个平面：单面（±X、±Y、+Z）"""
+    top = shape.BoundBox.ZMax
+    r = float(ball_d) / 2
+    need_h = float(ball_d) + 2.0
+    fs = [shape.getElement(n) for n in faces]
+    if not fs:
+        raise CamFcError("测头测量：先在视图里点选要测的面")
+
+    def mid_z(zlo, zhi, what):
+        if zhi - zlo < need_h - 1e-9:
+            raise CamFcError(f"测头测量：{what}高 {zhi - zlo:.3f} mm，放不下 Ø{ball_d:g} 的测针球（至少要球径 + 2 mm）")
+        return (zlo + zhi) / 2 - r - top          # 球心在面的高度中间；Z 写刀尖（球最低点）
+
+    if len(fs) == 1 and type(fs[0].Surface).__name__ == "Cylinder":
+        f = fs[0]
+        c = f.Surface
+        if _axis_of(c.Axis) is None or _axis_of(c.Axis)[0] != "z":
+            raise CamFcError("测头测量：圆柱面的轴线要竖直（沿 Z）")
+        u0, u1, v0, v1 = f.ParameterRange
+        if u1 - u0 < 2 * math.pi - 1e-6:
+            raise CamFcError("测头测量：圆柱面不是整圈（四个测点要都在面上）")
+        p = f.valueAt(u0, (v0 + v1) / 2)
+        n = f.normalAt(u0, (v0 + v1) / 2)
+        out = (p.x - c.Center.x) * n.x + (p.y - c.Center.y) * n.y
+        bb = f.BoundBox
+        kind = "boss" if out > 0 else "bore"
+        it = {"kind": kind, "x": float(c.Center.x), "y": float(c.Center.y), "z": mid_z(bb.ZMin, bb.ZMax, "圆柱面"),
+              "d": 2 * float(c.Radius)}
+        if kind == "boss":
+            it["top"] = float(bb.ZMax) - top
+        return [it]
+    if any(type(f.Surface).__name__ != "Plane" for f in fs) or len(fs) > 2:
+        raise CamFcError("测头测量：只认一个竖直圆柱面（孔 / 外圆）、两个平行竖直平面（槽 / 凸台）或一个平面（单面）")
+    if len(fs) == 1:
+        f = fs[0]
+        ax = _axis_of(_plane_normal(f))
+        if ax is None or ax == ("z", -1):
+            raise CamFcError("测头测量：单面的法向要沿 ±X、±Y 或 +Z（朝下的面测不到）")
+        a, s = ax
+        cm = f.CenterOfMass
+        if not f.isInside(cm, 1e-6, True):
+            raise CamFcError("测头测量：面的中心不在面上（环形或不规则的面），换一个面测")
+        bb = f.BoundBox
+        if a == "z":
+            return [{"kind": "surface", "axis": "z", "sign": -1, "x": float(cm.x), "y": float(cm.y), "z": float(bb.ZMax) - top}]
+        it = {"kind": "surface", "axis": a, "sign": -s, "x": float(cm.x), "y": float(cm.y), "z": mid_z(bb.ZMin, bb.ZMax, "平面")}
+        return [it]
+    (fa, fb) = fs
+    na, nb = _axis_of(_plane_normal(fa)), _axis_of(_plane_normal(fb))
+    if na is None or nb is None or na[0] != nb[0] or na[0] == "z" or na[1] == nb[1]:
+        raise CamFcError("测头测量：两个面要平行、法向沿 X 或 Y 且方向相反（槽或凸台的两侧）")
+    a = na[0]
+    i = "xyz".index(a)
+    pa, pb = (fa.BoundBox, fb.BoundBox)
+    ca = (pa.XMin + pa.XMax) / 2 if a == "x" else (pa.YMin + pa.YMax) / 2
+    cb = (pb.XMin + pb.XMax) / 2 if a == "x" else (pb.YMin + pb.YMax) / 2
+    lo_f, hi_f, lo_n = (fa, fb, na[1]) if ca < cb else (fb, fa, nb[1])
+    kind = "pocket" if lo_n > 0 else "web"           # 槽：低的那面法向朝 +（朝槽里）；凸台：朝 −（朝外）
+    w = abs(cb - ca)
+    o = "y" if a == "x" else "x"
+    j = "xyz".index(o)
+    blo = [lo_f.BoundBox.XMin, lo_f.BoundBox.YMin][j], [lo_f.BoundBox.XMax, lo_f.BoundBox.YMax][j]
+    bhi = [hi_f.BoundBox.XMin, hi_f.BoundBox.YMin][j], [hi_f.BoundBox.XMax, hi_f.BoundBox.YMax][j]
+    olo, ohi = max(blo[0], bhi[0]), min(blo[1], bhi[1])
+    if ohi - olo < float(ball_d) - 1e-9:
+        raise CamFcError("测头测量：两个面在侧向重叠的部分放不下测针球")
+    zlo = max(fa.BoundBox.ZMin, fb.BoundBox.ZMin)
+    zhi = min(fa.BoundBox.ZMax, fb.BoundBox.ZMax)
+    ctr = [0.0, 0.0]
+    ctr[i] = (ca + cb) / 2
+    ctr[j] = (olo + ohi) / 2
+    it = {"kind": kind, "axis": a, "x": ctr[0], "y": ctr[1], "z": mid_z(zlo, zhi, "两面重叠部分"), "w": float(w)}
+    if kind == "web":
+        it["top"] = float(max(fa.BoundBox.ZMax, fb.BoundBox.ZMax)) - top
+    return [it]
