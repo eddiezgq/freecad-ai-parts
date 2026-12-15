@@ -203,13 +203,19 @@ def open_gap(slave_tris: np.ndarray, master_tris: np.ndarray, X: dict, disp: dic
 
 
 def free_body_force(nodes, ext: dict, rf: dict, springs: dict) -> np.ndarray:
-    """一个零件上外载、支承反力、弹簧力的合力；它的相反数就是这个零件从接触上受的合力（零件只有这一对连接时）"""
+    """一个零件上外载、支承反力、弹簧力的合力；它的相反数就是这个零件从接触上受的合力（零件只有这一对连接时）。
+    rf 是 CalculiX 的节点力（被约束的节点上 = 支承反力 + 加在这个节点上的载荷，见 solve._constrained_rf）：
+    这种节点只取 rf，不再加 ext（12-15 界面验收查出：载荷和强制位移加在同一个面上时外载算了两遍，作用—反作用差 49 %）"""
     s = np.zeros(3)
     for n in nodes:
-        for d in (ext, rf, springs):
-            v = d.get(int(n))
-            if v is not None:
-                s += np.asarray(v, float)[:3]
+        n = int(n)
+        v = rf.get(n)
+        if v is None:
+            v = ext.get(n)
+        if v is not None:
+            s += np.asarray(v, float)[:3]
+        if springs.get(n) is not None:
+            s += np.asarray(springs[n], float)[:3]
     return -s
 
 

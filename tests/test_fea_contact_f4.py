@@ -97,6 +97,14 @@ def test_node_fields_for_ui():
     assert CD.node_fields([], X, cont) == {}
 
 
+def test_free_body_force_counts_loaded_support_nodes_once():
+    """被约束的节点上 CalculiX 的节点力已含加在这个节点上的载荷：压力和强制位移加在同一个面上时外载只算一遍"""
+    ext = {1: [0, 0, -4000.0], 2: [0, 0, -4000.0], 3: [5.0, 0, 0]}
+    rf = {1: [1200.0, 0, -4000.0], 2: [1200.0, 0, -4000.0]}          # 节点 1、2 被约束（x、y），z 方向是载荷本身
+    f = CD.free_body_force([1, 2, 3], ext, rf, {3: [0, 1.0, 0]})
+    assert f == pytest.approx([-2405.0, -1.0, 8000.0])
+
+
 def test_action_reaction_catches_ccx_222():
     bad = CD.action_reaction(np.array([0, 0, 1548.6]), np.array([0, 0, -499.2]))
     it = CD.action_reaction_item([{"id": "c1", "action_reaction": bad}])

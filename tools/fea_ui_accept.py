@@ -755,8 +755,13 @@ def row_6_2():
     _pl, png2 = show_contact(doc, "接触压力（MPa）", "r62-contact-pressure")
     pngs.append(png2)
     res_o = result_object(doc, "s1")
+    ar = pr.get("action_reaction") or {}
+    fb = (ar.get("force_b_n") or [None, None, None])[2]
     checks = [check("最大滑移", pr.get("max_slip_mm"), 0.2, 0.02, "mm"),
-              check("法向合力", pr.get("normal_force_n"), 8000, 0.02, "N"),
+              check("底座受的接触法向力（受力平衡）", -fb if fb is not None else None, 8000, 0.01, "N"),
+              check("作用—反作用差", ar.get("mismatch"), 0.0, 0.01, rel=False),
+              # 按节点接触压力积分：压块棱边处压力集中，4 mm 网格偏大约 4 %（12-15 实测 8302 N）
+              check("法向合力（接触压力积分）", pr.get("normal_force_n"), 8000, 0.05, "N"),
               fact("滑动占从面面积 ≥ 95 %", (pr.get("slide_fraction") or 0) >= 0.95, str(pr.get("slide_fraction"))),
               fact("接触结果管线", png is not None and png2 is not None),
               fact("求解器接触自检通过", any(i.get("name") == "求解器接触自检" and i.get("verdict") == "pass"
