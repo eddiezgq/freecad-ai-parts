@@ -22,6 +22,8 @@ import time
 import numpy as np
 
 from analysis.common import materials
+from analysis.common.solvers import ccx_version
+from analysis.fea import contact_diag as CD
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 
 MAX_ELEMENTS = None    # 细则-F3 第二节第 2 条：不再硬卡单元数，由内存估计把关；免费版的 20 万单元另由 fem_flow 按版本加（ADR-0096）
@@ -649,6 +651,7 @@ def von_mises(s):
     return math.sqrt(0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2) + 3 * (sxy ** 2 + syz ** 2 + szx ** 2))
 
 
+PENALTY_FACTOR = 10.0     # 接触罚刚度 = PENALTY_FACTOR × E / h（N/mm³）
 SOLVER = os.environ.get("FAP_CCX_SOLVER", "SPOOLES")
 ITERATIVE = "ITERATIVE SCALING"   # ADR-0249 F2-9：ITERATIVE CHOLESKY 停得早，应力误差可达千分之几（线索 #48）
 # 求解器内存估算（ADR-0093 补充十二第 5 步；CalculiX 2.21、二阶四面体，本机实测标定，见施工记录）：
@@ -1585,6 +1588,20 @@ def _read_dat_sof(path, sets):
 ITER_BALANCE_TOL = 1e-3     # 迭代法的结果反力平衡误差超过它就不认（细则-F3 第二节第 4 条：用反力平衡判断是否真收敛）
 
 
+def _raise_penalty_if_soft(out, bodies, setup, ccx, workdir):
+    """细则-F4 决定 4：接触穿透超过局部单元尺寸的 10 % 判接触太软，罚刚度加大 10 倍重算一次（只一次）；
+    重算后的结果带 penalty_raised，仍超标由可信度“接触穿透”一项判未知"""
+    pairs = (out[0].get("contact") or {}).get("pairs") or []
+    soft = [p for p in pairs if p.get("local_h_mm") and p.get("max_penetration_mm", 0.0) > CD.PEN_RATIO_MAX * p["local_h_mm"]]
+    if not soft or setup.get("penalty_raised"):
+        return out
+    scale = float(setup.get("contact_penalty_scale") or 1.0) * CD.PENALTY_RAISE
+    again = _solve_bodies_once(bodies, {**setup, "contact_penalty_scale": scale, "penalty_raised": True}, ccx, workdir)
+    again[0]["contact"]["penalty_raised"] = {"from_pairs": [p.get("id") for p in soft], "scale": scale,
+                                             "first_max_penetration_mm": max(p["max_penetration_mm"] for p in soft)}
+    return again
+
+
 def solve_bodies(bodies, setup, ccx, workdir=None):
     """见 _solve_bodies_once。迭代法算出的结果先核对反力平衡：误差超过 ITER_BALANCE_TOL（迭代停得太早，多见于约束弱、
     方程病态的模型；12-12 厚壁圆筒只限切向时 CHOLESKY 力误差 5.5 %）就改用直接法重算并写明；直接法放不下就照原样交回，
@@ -1592,6 +1609,7 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
     out = _solve_bodies_once(bodies, setup, ccx, workdir)
     if isinstance(out, dict):                       # 只划网格 / 试算
         return out
+    out = _raise_penalty_if_soft(out, bodies, setup, ccx, workdir)
     st = out[0]
     if not str(st.get("solver") or "").startswith("ITERATIVE"):
         return out
@@ -1674,12 +1692,13 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             if c["type"] == "bonded":
                 c["tolerance_mm"] = float(c.get("tolerance_mm") or 0.1 * hmin)
             else:
-                # 罚刚度（N/mm³）：10·E/h——穿透量约为接触压力的 h/(10E)，与单元变形相比可忽略、又不至于让迭代难收敛
-                c["penalty"] = 10 * emax / hmin
+                # 罚刚度（N/mm³）：PENALTY_FACTOR·E/h，缺省 10·E/h——穿透量约为接触压力的 h/(10E)，与单元变形相比可忽略、又不至于让迭代难收敛
+                c["penalty"] = PENALTY_FACTOR * emax / hmin * float(setup.get("contact_penalty_scale") or 1.0)
                 c["mu"] = float(c.get("mu") or 0)
                 c["stick_slope"] = c["penalty"] / 10
             conns.append(c)
         contact = any(c["type"] == "contact" for c in conns)
+        stab = _contact_prep(Bs, conns, bolts, pressed_expected=bool(setup.get("interference_expected"))) if contact else None
         n_el = sum(len(B["tets"]) for B in Bs)
         n_nodes = sum(len(B["ntags"]) for B in Bs)
         nlgeom = bool(setup.get("nlgeom"))
@@ -1899,7 +1918,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     slip_m = sum(_contact_couple(c, Bs, P, disp, blocks.get("CONTACT") or {}) for c in conns if c["type"] == "contact")
     # 大变形：平衡在变形后的位置上成立，力矩按变形后的位置算（节点力的方向 CalculiX 已按整体坐标给出，载荷方向不随转动）
     Pb = {n: np.asarray(p) + np.asarray(disp.get(n, [0, 0, 0])[:3]) for n, p in P.items()} if nlgeom else P
-    stats["balance"] = _balance(ext, _constrained_rf(sup_dofs, forc, ext), Pb, springs=spring_r, slip_moment=slip_m)
+    rf_c = _constrained_rf(sup_dofs, forc, ext)
+    stats["balance"] = _balance(ext, rf_c, Pb, springs=spring_r, slip_moment=slip_m)
     if body_f:
         stats["body_force_n"] = [round(float(x), 6) for x in sum(body_f.values(), np.zeros(3))]
     stats["probes"] = _probes(setup.get("probes") or [], P, disp, stress)
@@ -1968,17 +1988,83 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 "max_pressure_mpa": round(max(pa.values()), 4) if pa else 0.0,
                 "max_pressure_at": [round(float(x), 4) for x in P[nmax]] if nmax is not None else None,
                 "local_h_mm": round(_mean_edge(np.array(near), P) if near else _mean_edge(ta, P), 4)})
+            pr = stats["contact"]["pairs"][-1]
+            tb = np.concatenate([Bs[c["b_body"]]["conn"][f] for f in c["b_faces"]])
+            pr.update(CD.pair_status(ta, P, cont, float(c.get("mu") or 0.0), areas))       # 细则-F4 决定 4：状态、穿透、滑移
+            pr["max_gap_mm"] = CD.open_gap(ta, tb, P, disp, cont)
+            pr["contact_local_h_mm"] = round(_mean_edge(ta, P), 4)
+            if c.get("initial"):
+                pr["initial"] = c["initial"]
+            # 决定 2：两侧零件都只有这一对连接（也没有螺栓）时，各自受力平衡算出的接触力应等大反向
+            if all(_only_link(c, conns, side) for side in ("a", "b")) and not bolts:
+                fa = CD.free_body_force(Bs[c["a_body"]]["P"].keys(), ext, rf_c, spring_r)
+                fb = CD.free_body_force(Bs[c["b_body"]]["P"].keys(), ext, rf_c, spring_r)
+                pr["action_reaction"] = CD.action_reaction(fa, fb)
+        if stab:
+            ref = max(sum(float(np.linalg.norm(f)) for f in ext.values()), sum(float(np.linalg.norm(f)) for f in rf_c.values()))
+            got = sum(float(np.linalg.norm(spring_r.get(int(n), [0, 0, 0]))) for n in stab["nodes"])
+            stats["contact"]["stabilized"] = {"bodies": stab["bodies"], "share": round(got / ref, 6) if ref > 0 else None,
+                                              "stiffness_n_per_mm": stab["k_total"]}
+        cnotes = [x for c in conns for x in c.get("notes") or []]
+        if cnotes:
+            stats["contact"]["notes"] = cnotes
     surface = {"positions": np.round(pos, 4), "triangles": tri_idx.astype(np.int32),
                "face_of_triangle": face_of.astype(np.int32), "vm": np.round(VM, 4), "u": np.round(U, 7)}
     if len(Bs) > 1:
         surface["body_of_triangle"] = body_of.astype(np.int32)
     stats["solver"] = solver
+    stats["solver_version"] = ccx_version(ccx)                 # 细则-F4：结果里记下求解器版本
     if solver_note:
         stats["solver_note"] = solver_note
     stats["solve_seconds"] = round(r.seconds, 2)           # 这一次求解本身（细则-F3：估计与实测对比）
     if r.peak_mb:
         stats["solve_peak_mb"] = round(r.peak_mb, 1)
     return stats, surface, {"vm": vm_all, "nodes": P}
+
+
+def _only_link(c, conns, side) -> bool:
+    """接触对 c 的 side 一侧零件只有这一个连接"""
+    k = c[side + "_body"]
+    return sum(1 for x in conns if k in (x["a_body"], x["b_body"])) == 1
+
+
+def _contact_prep(Bs, conns, bolts, pressed_expected=False):
+    """细则-F4 决定 5：算前查每个接触对的初始间隙；零件没有支承、也没有绑定到有支承的零件、只靠接触挂着时，
+    加很软的接地稳定弹簧（总刚度 STAB_K_REL × E × 对角线长，分到最多 STAB_NODES 个角点、三个方向），返回加了哪些"""
+    P = {}
+    for B in Bs:
+        P.update(B["P"])
+    for k, c in enumerate(conns, 1):
+        if c["type"] != "contact":
+            continue
+        ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
+        tb = np.concatenate([Bs[c["b_body"]]["conn"][f] for f in c["b_faces"]])
+        h = _mean_edge(ta, P)
+        c["initial"] = CD.initial_gap(ta, tb, P, h)
+        c["notes"] = CD.initial_notes(c.get("id") or f"接触{k}", c["initial"], h, pressed_expected)
+    anch = {k for k, B in enumerate(Bs) if B["sup_dofs"] or B["springs"] or B.get("dsprings")}
+    grew = True
+    while grew:
+        grew = False
+        for c in conns:
+            if c["type"] == "bonded" and (c["a_body"] in anch) != (c["b_body"] in anch):
+                anch |= {c["a_body"], c["b_body"]}
+                grew = True
+    floating = [k for k in range(len(Bs)) if k not in anch
+                and any(c["type"] == "contact" and k in (c["a_body"], c["b_body"]) for c in conns)]
+    if not floating:
+        return None
+    nodes, ktot = [], 0.0
+    for k in floating:
+        B = Bs[k]
+        corners = np.unique(B["tets"][:, :4].ravel())
+        pick = corners[np.linspace(0, len(corners) - 1, min(CD.STAB_NODES, len(corners))).astype(int)]
+        pts = np.array([B["P"][int(n)] for n in corners], float)
+        kt = CD.STAB_K_REL * B["mat"]["elastic_modulus_mpa"] * float(np.linalg.norm(pts.max(axis=0) - pts.min(axis=0)))
+        B["springs"] = list(B["springs"]) + [(int(n), kt / len(pick)) for n in pick]
+        nodes += [int(n) for n in pick]
+        ktot += kt
+    return {"bodies": [Bs[k]["id"] for k in floating], "nodes": nodes, "k_total": round(ktot, 6)}
 
 
 def _contact_couple(c, Bs, P, disp, cst):

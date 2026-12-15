@@ -187,7 +187,8 @@ def other_operations(tool: dict, iso_group: str) -> list[str]:
 
 
 def cutting_errors(lib: dict) -> list[str]:
-    """schema 表达不了的规则（加载时查）：同一把刀 (iso_group, operation) 不重复；ap_min_mm 不大于 ap_max_mm"""
+    """schema 表达不了的规则（加载时查）：同一把刀 (iso_group, operation) 不重复；ap_min_mm 不大于 ap_max_mm；
+    寿命同一材料组一条、预警值小于寿命（ADR-0251）"""
     out = []
     for t in lib.get("tools") or []:
         seen = set()
@@ -201,6 +202,15 @@ def cutting_errors(lib: dict) -> list[str]:
             seen.add(key)
             if "ap_min_mm" in c and "ap_max_mm" in c and c["ap_min_mm"] > c["ap_max_mm"]:
                 out.append(f"{t.get('id')}：{c.get('iso_group')} 组 ap_min_mm {c['ap_min_mm']:g} 大于 ap_max_mm {c['ap_max_mm']:g}")
+        groups = set()
+        for e in t.get("life") or []:                  # 刀具寿命（ADR-0251 第 1 条）
+            g = e.get("iso_group")
+            if g in groups:
+                out.append(f"{t.get('id')}：寿命{f'（{g} 组）' if g else '（不分材料）'}写了两条，只能一条")
+            groups.add(g)
+            for w, lim in (("warn_min", "limit_min"), ("warn_count", "limit_count")):
+                if w in e and lim in e and e[w] >= e[lim]:
+                    out.append(f"{t.get('id')}：寿命预警值 {w} {e[w]:g} 要小于 {lim} {e[lim]:g}")
     return out
 
 

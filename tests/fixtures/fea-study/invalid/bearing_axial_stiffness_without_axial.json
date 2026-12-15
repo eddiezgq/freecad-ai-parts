@@ -1,0 +1,65 @@
+{
+ "why": "给了轴向刚度却没说轴向是否限住",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "connections_f4",
+  "bodies": [
+   {
+    "id": "b1",
+    "step_path": "box.step",
+    "material": "45-QT"
+   },
+   {
+    "id": "bolt",
+    "step_path": "bolt.step",
+    "material": "45-QT"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b1",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b1",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     -100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s1",
+    "type": "static"
+   }
+  ],
+  "connections": [
+   {
+    "type": "bearing",
+    "a": {
+     "body": "bolt",
+     "faces": [
+      4
+     ]
+    },
+    "axis_dir": [
+     0,
+     0,
+     1
+    ],
+    "axial_stiffness_n_per_mm": 100000.0
+   }
+  ]
+ }
+}

@@ -155,6 +155,7 @@ class JobProxy:
         _add(obj, "App::PropertyFloat", "StockTop", "铣：面铣余量——毛坯顶面高出零件顶面 mm（0 = 毛坯顶面就是零件顶面，不面铣）", 0.0)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
+        _add(obj, "App::PropertyInteger", "BatchParts", "刀具寿命：这一批的件数（0 = 不核对寿命；大于 0 时按刀具库写的寿命算一刃做几件、这批要备几刃，ADR-0251）", 0)
         _add(obj, "App::PropertyString", "Result", "计算结果摘要（JSON）", hidden=True)
         _add(obj, "App::PropertyString", "AckUnknowns", "已逐条确认的未知项（JSON：编号 U… 列表，写进正式程序头）", hidden=True)
         _add(obj, "App::PropertyString", "Programs", "正式程序（JSON：文件名 → 文本）", hidden=True)
@@ -229,6 +230,11 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "AllowAxial", "粗车留的轴向余量 mm（0 = 缺省 0.1）")
         _add(obj, "App::PropertyFloat", "Clearance", "安全距离 mm：快移到离工件这么远再切（0 = 缺省 2）")
         _add(obj, "App::PropertyFloat", "Retract", "退刀量 mm：每层切完斜着退开（0 = 缺省 0.5）")
+        # 高效车削（ADR-0255）：只对车削粗车 rough 有用
+        _add(obj, "App::PropertyString", "TurnStrategy", "粗车方式：空 = 常规分层（往 −Z 车）；prime = 全向反向纵车（从轴肩切入、往 +Z 车出，ADR-0255）")
+        _add(obj, "App::PropertyFloat", "KappaPrime", "全向反向纵车：刀片朝 +Z 走刀那条刃的主偏角（度，照刀具样本填；选 prime 必填）")
+        _add(obj, "App::PropertyFloat", "Hex", "全向反向纵车：最大切屑厚度 hex mm（0 = 不用，进给按 Feed；大于 0 时进给 = hex ÷ sin κ）")
+        _add(obj, "App::PropertyFloat", "ApVary", "变切深比例（0 ~ 0.5；0 = 每层同一切深；大于 0 时各层切深轮流取 ap、ap ×（1 − 比例），分散沟槽磨损，ADR-0255）")
         _add(obj, "App::PropertyBool", "WearComp", "磨损模式刀补——外轮廓：圆弧切入前、切出后各加一段直线，G41 / G42 开、G40 关，D 号只放磨损（ADR-0225）；"
              "精车外圆、镗孔：G42 / G41 开、G40 关，刀补号的刀尖 R 只放磨损（ADR-0227）")
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
@@ -617,6 +623,15 @@ def _turn_cut(job, op) -> dict:
         v = float(getattr(op, prop, 0.0) or 0.0)
         if v > 0:
             c[key] = v
+    if k == "rough":                                                 # 高效车削（ADR-0255）
+        if (getattr(op, "TurnStrategy", "") or "").strip():
+            c["strategy"] = op.TurnStrategy.strip()
+        if float(getattr(op, "KappaPrime", 0.0) or 0.0) > 0:
+            c["kappa_deg"] = float(op.KappaPrime)
+        if float(getattr(op, "Hex", 0.0) or 0.0) > 0:
+            c["hex"] = float(op.Hex)
+        if float(getattr(op, "ApVary", 0.0) or 0.0) > 0:
+            c["ap_vary"] = float(op.ApVary)
     if k in ("finish", "bore") and getattr(op, "WearComp", False):    # 刀尖圆弧磨损模式补偿（ADR-0227）
         c["comp"] = "wear"
     return c
@@ -2433,6 +2448,8 @@ def build_setup(job) -> dict:
         st = station_setup(job)
         if st:
             setup["stations"] = st
+    if int(getattr(job, "BatchParts", 0) or 0) > 0:          # 刀具寿命（ADR-0251）
+        setup["tool_life"] = {"parts": int(job.BatchParts)}
     setup["machine_sim"] = _ms(job, tool_rows)
     return setup
 
