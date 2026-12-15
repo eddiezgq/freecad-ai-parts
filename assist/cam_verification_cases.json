@@ -3780,6 +3780,34 @@
   "category": "post",
   "title": {"zh": "走心机双主轴：送料段在副主轴退回之后、下一件开始之前", "en": "Swiss-type twin spindle: bar feed after the sub-spindle retracts and before the next part starts"},
   "source": "ADR-0257"
+ },
+ {
+  "id": "CAM-426",
+  "test": "tests/test_cam_rest5x_0258.py::test_tilted_stock_top_matches_box",
+  "category": "geom",
+  "title": {"zh": "倾斜 30° 平面坐标里长方体毛坯的料顶：处处不低于解析料顶，多出不超过两个射线间距加坡度量", "en": "Stock top of a block in a plane tilted 30°: never below the analytic top, excess within two ray spacings plus slope"},
+  "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-427",
+  "test": "tests/test_cam_rest5x_0258.py::test_cross_direction_step_by_hand",
+  "category": "geom",
+  "title": {"zh": "从 +X 面铣掉 5 mm 后在竖直方向看到的料顶台阶在 x = 35（手算 40 − 5）", "en": "Stock top seen from +Z after cutting 5 mm off the +X face steps at x = 35 (hand: 40 − 5)"},
+  "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-428",
+  "test": "tests/test_cam_rest5x_0258.py::test_auto_direction_side_pocket",
+  "category": "geom",
+  "title": {"zh": "按残料自动定向：侧面方腔只选 +X，顶面方向一个残料点都铣不到", "en": "Auto orientation by rest material: a side pocket picks +X only; no rest point reachable from the top"},
+  "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-429",
+  "test": "tests/test_cam_rest5x_0258.py::test_rest_setups_side_pocket_program",
+  "category": "geom",
+  "title": {"zh": "五轴残料开粗出程序：顶层 + 侧面方腔去除体积与手算一致（各面留 0.3、竖角留刀具圆角）", "en": "5-axis rest roughing program: removed volume of top layer + side pocket matches hand calculation (0.3 left on faces, tool radius in corners)"},
+  "source": "ADR-0258"
  }
  ]
 }

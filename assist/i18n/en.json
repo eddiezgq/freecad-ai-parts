@@ -4913,7 +4913,6 @@
 "三维开粗：刀具库里没有平底立铣刀": "3D roughing: no flat end mill in the tool library",
 "三维残料开粗": "3D rest roughing",
 "三维残料开粗：刀具库里没有比 Ø{} 小的平底立铣刀": "3D rest roughing: no flat end mill smaller than Ø{} in the tool library",
-"三维开粗、残料开粗还不支持倾斜面（3+2）；先用三轴": "3D roughing and rest roughing do not support tilted planes (3+2) yet; use 3-axis for now",
 "未知：副主轴没写夹紧时间（clamp_s），节拍没计入这一项，循环节拍 {} s 是下限，不是实际节拍": "Unknown: the sub-spindle has no clamp time (clamp_s); it is not in the cycle time, so the {} s cycle is a lower bound, not the actual cycle time",
 "未知：副主轴没写同步时间（sync_s），节拍没计入这一项，循环节拍 {} s 是下限，不是实际节拍": "Unknown: the sub-spindle has no synchronisation time (sync_s); it is not in the cycle time, so the {} s cycle is a lower bound, not the actual cycle time",
 "未知：副主轴没写送料时间（bar_feed_s），节拍没计入这一项，循环节拍 {} s 是下限，不是实际节拍": "Unknown: the sub-spindle has no bar-feed time (bar_feed_s); it is not in the cycle time, so the {} s cycle is a lower bound, not the actual cycle time",
@@ -7389,5 +7388,17 @@
 "走心机送料段（切断后 T{} 在 X{} Z{} 当挡块、主夹头松开、主轴箱后退到 Z{}、夹紧）不进材料仿真、不计节拍；每件用料 = 零件 {} + 切断刀宽 {} + 端面余量 {} mm；首件确认送料机推力、挡块位置（ADR-0257）": "Swiss bar feed (after cut-off T{} stops the bar at X{} Z{}, main collet opens, headstock retracts to Z{}, collet closes) is not in the material simulation or the cycle time; bar per part = part {} + cut-off width {} + face allowance {} mm; check bar feeder force and stop position on the first part (ADR-0257)",
 "走心机（机床 swiss，ADR-0257）要切断（作业写 parting）：送料段以切断刀为挡块": "Swiss-type (machine swiss, ADR-0257) needs a cut-off (write parting in the job): the bar feed uses the cut-off tool as the stop",
 "{}：走心机送料段只做了 FANUC、广数、华中、西门子的写法（ADR-0257），程序不出": "{}: the Swiss bar feed is only done for FANUC, GSK, HNC and Siemens (ADR-0257); no program",
-"后处理配置 swiss 没写 {}（走心机主夹头松开、夹紧的 M 代码各家不同，按机床说明书填，ADR-0257），走心机程序不出": "Post config swiss is missing {} (main collet open/close M codes differ by builder; fill them from the machine manual, ADR-0257); no Swiss program"
+"后处理配置 swiss 没写 {}（走心机主夹头松开、夹紧的 M 代码各家不同，按机床说明书填，ADR-0257），走心机程序不出": "Post config swiss is missing {} (main collet open/close M codes differ by builder; fill them from the machine manual, ADR-0257); no Swiss program",
+"残料方向 {}（{}）": "Rest direction {} ({})",
+"按残料建装夹只用于铣削作业": "Setups by rest material are for milling jobs only",
+"先加一道三维开粗（顶面方向），再按残料建装夹：残料开粗的刀具、参数取它的": "Add a 3D roughing operation (from the top) first, then create setups by rest material: the rest roughing takes its tool and parameters",
+"作业没有毛坯数据，算不了残料": "The job has no stock data, so rest material cannot be computed",
+"已有工序走完后没有离零件超过余量的残料，不用加方向": "After the existing operations no material is left farther from the part than the stock to leave; no direction needed",
+"按残料建装夹": "Setups by Rest Material",
+"已有工序走完后顶面铣不到的残料（侧面型腔、倒扣下面）按方向归组，机床够得着的方向各建一个倾斜面装夹（3+2），加三维残料开粗": "Rest material the top cannot reach after the existing operations (side pockets, under overhangs) is grouped by direction; one tilted-plane setup (3+2) per direction the machine can reach, with a 3D rest roughing operation",
+"先给这个零件建铣削作业，再按残料建装夹": "Create a milling job for this part first, then create setups by rest material",
+"残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）": "Rest roughing needs another milling operation before it (it only cuts what earlier operations left)",
+"{}：这个方向上已经没有料了": "{}: there is no material left in this direction",
+"按残料自动定向（ADR-0258）：这个方向铣得到 {} / {} 个残料点": "Auto orientation by rest material (ADR-0258): this direction reaches {} / {} rest points",
+"未知：还有 {} / {} 个残料点（间距 {} mm）哪个够得着的方向都铣不到（倒扣更深、或机床回转轴够不着）：要换装夹或五轴联动": "Unknown: {} / {} rest points (spacing {} mm) cannot be reached from any reachable direction (deeper undercut, or out of the rotary axes' range): another setup or simultaneous 5-axis is needed"
 }

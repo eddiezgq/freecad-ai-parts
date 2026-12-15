@@ -387,11 +387,13 @@ def dilate(mask: np.ndarray, g: Grid, r: float) -> np.ndarray:
 
 def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float = 0.3, axial: float | None = None,
          tol: float = 0.1, fine: float | None = None, flat_detect: bool = True, rest_ops=None, ignore: float | None = None,
-         z_bottom: float | None = None) -> dict:
+         z_bottom: float | None = None, stock_top=None) -> dict:
     """三维开粗（rest_ops=None）或残料开粗（rest_ops=前面工序 [(刀具 spec, 动作表)]）的分层计划：
     {"grid", "cl", "levels": [{"z", "reach": 格子, "stock": 格子, "to_cut": 这一层要铣掉的格子, "region": [多边形], "stock_poly": [多边形]}]}。
     region 是“刀扫过的范围”（刀尖能到的格子膨胀一个刀具半径，交给 Adaptive2d 做内侧清料时它再收回一个半径），
-    stock_poly 是这一层有料的地方。格子大小 h = tol / √2：格子带来的多留料不超过 tol。"""
+    stock_poly 是这一层有料的地方。格子大小 h = tol / √2：格子带来的多留料不超过 tol。
+    stock_top：料顶函数 fn(Grid) → 每格料顶（ADR-0258：斜放毛坯、跨方向工序之后的料，rest5x.top_fn）；给了就按料顶判有没有料，
+    同残料开粗（rest_ops 照样再从上面减）。"""
     axial = radial if axial is None else axial
     ignore = axial if ignore is None else ignore
     tri = np.asarray(tri, float)
@@ -408,8 +410,10 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     in_stock = ((xs[:, None] >= stock_lo[0]) & (xs[:, None] <= stock_hi[0])
                 & (ys[None, :] >= stock_lo[1]) & (ys[None, :] <= stock_hi[1]))
     st = None
-    if rest_ops:
-        st = stock_top_after(rest_ops, g, np.where(in_stock, float(stock_hi[2]), -np.inf))
+    if rest_ops or stock_top is not None:
+        st = stock_top(g) if stock_top is not None else np.where(in_stock, float(stock_hi[2]), -np.inf)
+        if rest_ops:
+            st = stock_top_after(rest_ops, g, st)
         # 残料按“这把刀放在这格会碰到的料”判（ADR-0183）：刀心正下方没料、刀身旁边有料（大刀在竖角里留的月牙、墙根的一条）也算，
         # 这样上面各层就把它一层层铣掉；原来只看刀心下方，上面各层跳过，到下面一层侧刃一次刮 12 mm。刀径收一个 tol，墙上同样余量的一层不算
         st = cutter_map(st, g, spec, -tol, 0.0, tol=tol)

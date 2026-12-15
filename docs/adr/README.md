@@ -48,3 +48,4 @@
 | 0254 | [0254-cam-dnc-transfer.md](0254-cam-dnc-transfer.md) | 问渠CAM DNC 传输：按数控系统出文件、送前检查、串口 / FTP / 网络盘、读回按 SHA-256 核对（对标清单 G7） |
 | 0255 | [0255-cam-prime-turning.md](0255-cam-prime-turning.md) | 问渠CAM 高效车削：全向反向纵车（f = hex ÷ sin κ）、粗车变切深（对标清单 D6） |
 | 0257 | [0257-cam-swiss-type.md](0257-cam-swiss-type.md) | 问渠CAM 走心机：导套、主轴箱行程、送料段（对标清单 D12） |
+| 0258 | [0258-cam-indexed-rest-roughing.md](0258-cam-indexed-rest-roughing.md) | 问渠CAM 五轴残料开粗：3+2 定向开粗、跨方向残料（dexel 料顶）、按残料自动定向（对标清单 C7） |
