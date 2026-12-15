@@ -14,43 +14,43 @@
     "force_n": [
      0.0,
      0.0,
-     -19.50514
+     -19.47944
     ],
     "moment_nm": [
-     -0.000368,
-     5.592956,
+     -0.000417,
+     5.586965,
      0.0
     ],
-    "mass_kg": 1.8513,
+    "mass_kg": 1.8489,
     "gravity_m_s2": [
      0.0,
      0.0,
-     -10.53592
+     -10.53569
     ]
    },
-   "vm_max_mpa": 7.81,
-   "u_max_mm": 0.003747,
+   "fingerprint": "08ead774b15ed45aacb1315425777e8200ecd3ac5921019fcd621a39697c9f68",
+   "vm_max_mpa": 6.53,
+   "u_max_mm": 0.003731,
    "trust": "pass",
-   "safety_yield": 35.33,
-   "safety_fatigue": 12.35,
+   "safety_yield": 42.254,
+   "safety_fatigue": 14.77,
    "balance": {
     "available": true,
     "applied_n": [
      -0.0,
      -0.0,
-     -20.02061
+     -19.994898
     ],
     "reaction_n": [
-     0.000378,
-     -0.001573,
-     20.020641
+     0.000171,
+     -0.001409,
+     19.995707
     ],
-    "force_error_ratio": 8.080203839993074e-05,
-    "moment_error_ratio": 2.9781590564469463e-05
+    "force_error_ratio": 8.172039795169288e-05,
+    "moment_error_ratio": 1.6250011673560957e-05
    },
    "status": "pass",
-   "note": "最大当量应力 7.8 MPa；对屈服 35.3、对弯曲疲劳 12.3，要求 ≥ 1.2",
-   "fingerprint": "546d7cfe815908c8c6ed224dbdd04e9635beddd0e600028506ce5e5ff60738ef"
+   "note": "最大当量应力 6.5 MPa；对屈服 42.3、对弯曲疲劳 14.8，要求 ≥ 1.2"
   },
   {
    "part": "j1 基座",
@@ -65,43 +65,43 @@
     "force_n": [
      0.0,
      0.0,
-     -21.76299
+     -21.73303
     ],
     "moment_nm": [
-     -0.000358,
-     6.653901,
+     -0.000417,
+     6.64645,
      0.0
     ],
-    "mass_kg": 2.0656,
+    "mass_kg": 2.0628,
     "gravity_m_s2": [
      0.0,
      0.0,
-     -10.53592
+     -10.53569
     ]
    },
-   "vm_max_mpa": 25.39,
-   "u_max_mm": 0.051012,
+   "fingerprint": "d1b83888b86fa638469bf5f49a4444d195c3eec13d95cdac43f40a7eeded01ba",
+   "vm_max_mpa": 25.37,
+   "u_max_mm": 0.05095,
    "trust": "pass",
-   "safety_yield": 10.868,
+   "safety_yield": 10.879,
    "safety_fatigue": 3.8,
    "balance": {
     "available": true,
     "applied_n": [
      -0.0,
      -0.0,
-     -25.410777
+     -25.380737
     ],
     "reaction_n": [
-     -8.9e-05,
-     0.000279,
-     25.41077
+     -0.000383,
+     -0.000184,
+     25.380441
     ],
-    "force_error_ratio": 1.1527014955122944e-05,
-    "moment_error_ratio": 2.070503483169046e-06
+    "force_error_ratio": 2.0400475407175108e-05,
+    "moment_error_ratio": 7.336287576072633e-06
    },
    "status": "pass",
-   "note": "最大当量应力 25.4 MPa；对屈服 10.9、对弯曲疲劳 3.8，要求 ≥ 1.2",
-   "fingerprint": "c4423e2b1d203defa32a3eac5aea0352dbbfe7125c87a73da6030c2b20b8c5fe"
+   "note": "最大当量应力 25.4 MPa；对屈服 10.9、对弯曲疲劳 3.8，要求 ≥ 1.2"
   },
   {
    "part": "j2 U 形支架",
@@ -114,45 +114,45 @@
      221.8
     ],
     "force_n": [
-     15.9097,
+     15.8904,
      0.0,
-     -0.13643
+     -0.13626
     ],
     "moment_nm": [
      -2e-06,
-     4.574819,
-     -0.000249
+     4.570224,
+     -0.000278
     ],
-    "mass_kg": 1.5101,
+    "mass_kg": 1.5083,
     "gravity_m_s2": [
-     10.53553,
+     10.5353,
      0.0,
      -0.09034
     ]
    },
+   "fingerprint": "ba7823f6a52dc968dcca46f241eea49bd392132173b1884f52ca8a522eff35f6",
    "vm_max_mpa": 12.73,
-   "u_max_mm": 0.017772,
+   "u_max_mm": 0.017748,
    "trust": "pass",
-   "safety_yield": 21.684,
+   "safety_yield": 21.673,
    "safety_fatigue": 7.58,
    "balance": {
     "available": true,
     "applied_n": [
-     16.866249,
-     0.0,
-     -0.144632
+     16.846928,
+     -0.0,
+     -0.144462
     ],
     "reaction_n": [
-     -16.866196,
-     -3.2e-05,
-     0.144458
+     -16.84693,
+     -1e-06,
+     0.144461
     ],
-    "force_error_ratio": 1.0931328402215733e-05,
-    "moment_error_ratio": 2.813521261041969e-06
+    "force_error_ratio": 1.424352826216121e-07,
+    "moment_error_ratio": 4.125213099564043e-08
    },
    "status": "pass",
-   "note": "最大当量应力 12.7 MPa；对屈服 21.7、对弯曲疲劳 7.6，要求 ≥ 1.2",
-   "fingerprint": "e93c1ea1675e53d70f6a339604f7467e7ab380879427078a767354d750051f7e"
+   "note": "最大当量应力 12.7 MPa；对屈服 21.7、对弯曲疲劳 7.6，要求 ≥ 1.2"
   },
   {
    "part": "j2 壳体底座",
@@ -167,43 +167,43 @@
     "force_n": [
      0.0,
      0.0,
-     -18.60959
+     -18.58601
     ],
     "moment_nm": [
-     -0.000368,
-     5.592956,
+     -0.000417,
+     5.586965,
      0.0
     ],
-    "mass_kg": 1.7663,
+    "mass_kg": 1.7641,
     "gravity_m_s2": [
      0.0,
      0.0,
-     -10.53592
+     -10.53569
     ]
    },
-   "vm_max_mpa": 2.56,
-   "u_max_mm": 0.000989,
+   "fingerprint": "61d5c7ef2d4873b57519b4cb2ac9f29ac70b04f9259dd6993c433f5ee4c5219b",
+   "vm_max_mpa": 2.57,
+   "u_max_mm": 0.000988,
    "trust": "pass",
-   "safety_yield": 107.939,
-   "safety_fatigue": 37.74,
+   "safety_yield": 107.226,
+   "safety_fatigue": 37.49,
    "balance": {
     "available": true,
     "applied_n": [
-     0.0,
-     0.0,
-     -19.243216
+     -0.0,
+     -0.0,
+     -19.219623
     ],
     "reaction_n": [
-     0.00373,
-     -0.000252,
-     19.243133
+     0.000416,
+     -0.000729,
+     19.21784
     ],
-    "force_error_ratio": 0.00019431017467914837,
-    "moment_error_ratio": 8.092607360724765e-05
+    "force_error_ratio": 0.00010250217286234612,
+    "moment_error_ratio": 1.7786053119421146e-05
    },
    "status": "pass",
-   "note": "最大当量应力 2.6 MPa；对屈服 107.9、对弯曲疲劳 37.7，要求 ≥ 1.2",
-   "fingerprint": "076a184657e30d2b97f21350408d4b68aebb02be638d6e519090fdd8d185552f"
+   "note": "最大当量应力 2.6 MPa；对屈服 107.2、对弯曲疲劳 37.5，要求 ≥ 1.2"
   },
   {
    "part": "j3 U 形支架",
@@ -216,45 +216,45 @@
      371.8
     ],
     "force_n": [
-     12.28917,
+     12.27627,
      0.0,
-     0.15472
+     0.15455
     ],
     "moment_nm": [
      2e-06,
-     2.431554,
-     -0.000129
+     2.429537,
+     -0.000139
     ],
-    "mass_kg": 1.1665,
+    "mass_kg": 1.1653,
     "gravity_m_s2": [
-     10.53508,
+     10.53486,
      0.0,
      0.13263
     ]
    },
-   "vm_max_mpa": 6.99,
-   "u_max_mm": 0.009724,
+   "fingerprint": "33cc0171d2ca4460833904df4b908c5752f87c56ca01df53bdb15cc2013af979",
+   "vm_max_mpa": 6.92,
+   "u_max_mm": 0.009721,
    "trust": "pass",
-   "safety_yield": 39.508,
-   "safety_fatigue": 13.81,
+   "safety_yield": 39.856,
+   "safety_fatigue": 13.94,
    "balance": {
     "available": true,
     "applied_n": [
-     13.245678,
+     13.232758,
      0.0,
-     0.166762
+     0.166592
     ],
     "reaction_n": [
-     -13.245634,
-     3.3e-05,
-     -0.166684
+     -13.232761,
+     1e-06,
+     -0.166581
     ],
-    "force_error_ratio": 7.1874492636459715e-06,
-    "moment_error_ratio": 2.612943424381492e-06
+    "force_error_ratio": 8.524725232313665e-07,
+    "moment_error_ratio": 1.1437386411767191e-07
    },
    "status": "pass",
-   "note": "最大当量应力 7.0 MPa；对屈服 39.5、对弯曲疲劳 13.8，要求 ≥ 1.2",
-   "fingerprint": "27c8293c312745dcf0f461787bfc2bee7fae9949ad90a42e7fdb6f263c2d0005"
+   "note": "最大当量应力 6.9 MPa；对屈服 39.9、对弯曲疲劳 13.9，要求 ≥ 1.2"
   },
   {
    "part": "j3 壳体底座",
@@ -267,45 +267,45 @@
      263.75
     ],
     "force_n": [
-     14.9889,
+     14.97172,
      0.0,
-     -0.12853
+     -0.12838
     ],
     "moment_nm": [
      -2e-06,
-     3.919177,
-     -0.000249
+     3.915366,
+     -0.000278
     ],
-    "mass_kg": 1.4227,
+    "mass_kg": 1.4211,
     "gravity_m_s2": [
-     10.53553,
+     10.5353,
      0.0,
      -0.09034
     ]
    },
-   "vm_max_mpa": 1.72,
+   "fingerprint": "78293470a1fbd141ad3294b6c67e2bca74f9722c01b1139e3caa4dfa13869ac9",
+   "vm_max_mpa": 1.74,
    "u_max_mm": 0.000684,
    "trust": "pass",
-   "safety_yield": 160.279,
-   "safety_fatigue": 56.04,
+   "safety_yield": 159.078,
+   "safety_fatigue": 55.62,
    "balance": {
     "available": true,
     "applied_n": [
-     15.622503,
+     15.605309,
      -0.0,
-     -0.133963
+     -0.133813
     ],
     "reaction_n": [
-     -15.622135,
-     0.000939,
-     0.132345
+     -15.602282,
+     -0.001166,
+     0.135561
     ],
-    "force_error_ratio": 0.00012202401181683002,
-    "moment_error_ratio": 3.304183384523677e-05
+    "force_error_ratio": 0.00023612164840900338,
+    "moment_error_ratio": 0.00010632098498921558
    },
    "status": "pass",
-   "note": "最大当量应力 1.7 MPa；对屈服 160.3、对弯曲疲劳 56.0，要求 ≥ 1.2",
-   "fingerprint": "2b78a7c33da2c873dce95871360ff33f6f4172f561ed78a5a94640ac2ea30650"
+   "note": "最大当量应力 1.7 MPa；对屈服 159.1、对弯曲疲劳 55.6，要求 ≥ 1.2"
   },
   {
    "part": "j4 U 形支架",
@@ -318,45 +318,45 @@
      521.8
     ],
     "force_n": [
-     7.38766,
+     7.38212,
      0.0,
-     -4.53778
+     -4.53437
     ],
     "moment_nm": [
-     -5e-06,
-     0.91569,
-     -8e-06
-    ],
-    "mass_kg": 0.8229,
-    "gravity_m_s2": [
-     8.9776,
      0.0,
-     -5.51437
+     0.915202,
+     0.0
+    ],
+    "mass_kg": 0.8223,
+    "gravity_m_s2": [
+     8.9774,
+     0.0,
+     -5.51426
     ]
    },
-   "vm_max_mpa": 2.79,
-   "u_max_mm": 0.004041,
+   "fingerprint": "1b9cc4d8d69e8a940c4f0a9d676a5fe4ab5335dc50f0a871aa2b0e933df2ba5a",
+   "vm_max_mpa": 2.83,
+   "u_max_mm": 0.004039,
    "trust": "pass",
-   "safety_yield": 98.889,
-   "safety_fatigue": 34.58,
+   "safety_yield": 97.423,
+   "safety_fatigue": 34.06,
    "balance": {
     "available": true,
     "applied_n": [
-     8.20276,
+     8.197202,
      0.0,
-     -5.038444
+     -5.035024
     ],
     "reaction_n": [
-     -8.202712,
-     1.3e-05,
-     5.038451
+     -8.197204,
+     -0.0,
+     5.035021
     ],
-    "force_error_ratio": 5.2662101622869e-06,
-    "moment_error_ratio": 4.634778291461319e-06
+    "force_error_ratio": 4.203508552649387e-07,
+    "moment_error_ratio": 2.220982060831225e-07
    },
    "status": "pass",
-   "note": "最大当量应力 2.8 MPa；对屈服 98.9、对弯曲疲劳 34.6，要求 ≥ 1.2",
-   "fingerprint": "e577214eba23318432b2dbb66a8ed02eb87296f87e1d4621219ce69d55cee7e8"
+   "note": "最大当量应力 2.8 MPa；对屈服 97.4、对弯曲疲劳 34.1，要求 ≥ 1.2"
   },
   {
    "part": "j4 壳体底座",
@@ -369,45 +369,45 @@
      413.75
     ],
     "force_n": [
-     11.36841,
+     11.35763,
      0.0,
-     0.14313
+     0.14299
     ],
     "moment_nm": [
      2e-06,
-     1.92779,
-     -0.000129
+     1.926289,
+     -0.000139
     ],
-    "mass_kg": 1.0791,
+    "mass_kg": 1.0781,
     "gravity_m_s2": [
-     10.53508,
+     10.53486,
      0.0,
      0.13263
     ]
    },
-   "vm_max_mpa": 0.86,
+   "fingerprint": "841dff67c0388698492e35d5daa925728d178e05aeff7ec9fd13ae4cbe48a6d9",
+   "vm_max_mpa": 0.87,
    "u_max_mm": 0.00034,
    "trust": "pass",
-   "safety_yield": 320.93,
-   "safety_fatigue": 112.21,
+   "safety_yield": 316.151,
+   "safety_fatigue": 110.54,
    "balance": {
     "available": true,
     "applied_n": [
-     12.001986,
+     11.991193,
      0.0,
-     0.151106
+     0.150966
     ],
     "reaction_n": [
-     -12.001857,
-     -0.000377,
-     -0.151622
+     -11.990429,
+     -0.000441,
+     -0.150828
     ],
-    "force_error_ratio": 5.4300613751876814e-05,
-    "moment_error_ratio": 2.388248023980784e-05
+    "force_error_ratio": 7.441437701240549e-05,
+    "moment_error_ratio": 5.261164248317311e-05
    },
    "status": "pass",
-   "note": "最大当量应力 0.9 MPa；对屈服 320.9、对弯曲疲劳 112.2，要求 ≥ 1.2",
-   "fingerprint": "afa119d9cdae3350aeabda95b8f65a9def7f049fa0b70e9f9046e8822649f2cf"
+   "note": "最大当量应力 0.9 MPa；对屈服 316.2、对弯曲疲劳 110.5，要求 ≥ 1.2"
   },
   {
    "part": "j5 舵盘法兰",
@@ -420,45 +420,45 @@
      615.0
     ],
     "force_n": [
-     4.71593,
+     4.71583,
      0.0,
-     -2.8967
+     -2.89664
     ],
     "moment_nm": [
      0.0,
-     0.150998,
+     0.150994,
      0.0
     ],
     "mass_kg": 0.5253,
     "gravity_m_s2": [
-     8.9776,
+     8.9774,
      0.0,
-     -5.51437
+     -5.51426
     ]
    },
-   "vm_max_mpa": 0.27,
+   "fingerprint": "1a20c13b096cc5fcc2ee0ac83035df078921c3ba382fc5dbffcad4873d6093a6",
+   "vm_max_mpa": 0.28,
    "u_max_mm": 0.000118,
    "trust": "pass",
-   "safety_yield": 1010.989,
-   "safety_fatigue": 353.48,
+   "safety_yield": 1003.636,
+   "safety_fatigue": 350.91,
    "balance": {
     "available": true,
     "applied_n": [
-     5.092366,
+     5.092258,
      -0.0,
-     -3.127921
+     -3.127856
     ],
     "reaction_n": [
-     -5.092366,
-     -2.9e-05,
-     3.127929
+     -5.092252,
+     -6e-06,
+     3.127891
     ],
-    "force_error_ratio": 5.031360768230802e-06,
-    "moment_error_ratio": 5.313816569800069e-06
+    "force_error_ratio": 6.072858258948918e-06,
+    "moment_error_ratio": 1.3097115167664915e-06
    },
    "status": "pass",
-   "note": "最大当量应力 0.3 MPa；对屈服 1011.0、对弯曲疲劳 353.5，要求 ≥ 1.2",
-   "fingerprint": "19dae2a6693384ea86f561ce26ee186cf0bd4010091d5e1861667e3ff01c225d"
+   "note": "最大当量应力 0.3 MPa；对屈服 1003.6、对弯曲疲劳 350.9，要求 ≥ 1.2"
   },
   {
    "part": "j5 壳体底座",
@@ -471,45 +471,45 @@
      568.75
     ],
     "force_n": [
-     6.57699,
+     6.57325,
      0.0,
-     -4.03983
+     -4.03754
     ],
     "moment_nm": [
-     -5e-06,
-     0.580277,
-     -8e-06
-    ],
-    "mass_kg": 0.7326,
-    "gravity_m_s2": [
-     8.9776,
      0.0,
-     -5.51437
+     0.580028,
+     0.0
+    ],
+    "mass_kg": 0.7322,
+    "gravity_m_s2": [
+     8.9774,
+     0.0,
+     -5.51426
     ]
    },
-   "vm_max_mpa": 0.29,
+   "fingerprint": "8943c9be2183bd3dd7064c1a0eb567d43b507759bdb7ad6aabd3777825d75d7f",
+   "vm_max_mpa": 0.28,
    "u_max_mm": 0.000113,
    "trust": "pass",
-   "safety_yield": 955.017,
-   "safety_fatigue": 333.91,
+   "safety_yield": 968.421,
+   "safety_fatigue": 338.6,
    "balance": {
     "available": true,
     "applied_n": [
-     7.1169,
-     -0.0,
-     -4.371462
+     7.113148,
+     0.0,
+     -4.369166
     ],
     "reaction_n": [
-     -7.116836,
-     0.000142,
-     4.371459
+     -7.112976,
+     -0.000122,
+     4.369315
     ],
-    "force_error_ratio": 1.8614182861898385e-05,
-    "moment_error_ratio": 1.9089364209970413e-05
+    "force_error_ratio": 3.0897111374497325e-05,
+    "moment_error_ratio": 2.5668068224977668e-05
    },
    "status": "pass",
-   "note": "最大当量应力 0.3 MPa；对屈服 955.0、对弯曲疲劳 333.9，要求 ≥ 1.2",
-   "fingerprint": "f42f2b5910cd2f24fdd64709f738c6734bc0a1d0b095d5bc616cb945f693a01e"
+   "note": "最大当量应力 0.3 MPa；对屈服 968.4、对弯曲疲劳 338.6，要求 ≥ 1.2"
   }
  ],
  "dynamic_factor": 1.074,

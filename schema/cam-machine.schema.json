@@ -639,6 +639,43 @@
    ],
    "additionalProperties": false
   },
+  "swiss": {
+   "type": "object",
+   "description": "走心机（纵切自动车床，ADR-0257）：主轴箱带棒料走 Z，刀在导套前切削",
+   "properties": {
+    "guide_bushing": {
+     "type": "boolean",
+     "description": "有导套（true），或无导套模式（false）"
+    },
+    "z_stroke_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "主轴箱 Z 行程：一次夹持能走的长度（样本“主轴箱行程”或“最大加工长度 / 1 次夹持”）"
+    },
+    "gb_gap_mm": {
+     "type": "number",
+     "minimum": 0,
+     "description": "刀尖到导套端面的距离（guide_bushing 为 true 时必填）"
+    }
+   },
+   "required": [
+    "guide_bushing",
+    "z_stroke_mm"
+   ],
+   "if": {
+    "properties": {
+     "guide_bushing": {
+      "const": true
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "gb_gap_mm"
+    ]
+   },
+   "additionalProperties": false
+  },
   "channels": {
    "type": "array",
    "description": "多通道（ADR-0123）：每个刀架一个通道；不写就是单通道",

@@ -164,6 +164,7 @@ def zero_freq_item(n_rigid: int, chk: dict) -> dict:
 # ---- F1-1：有显著压应力的线性静力，附带一次线性屈曲 ----
 COMPRESSION_RATIO = 0.2     # 最小主应力 < −0.2 × 最大 von Mises 算“有显著压应力”
 BUCKLE_MARGIN = 3.0         # 屈曲系数 < 3：裕量不足
+BUCKLE_MARGIN_COARSE = 3.3  # ADR-0253：内存不够按放大网格算的屈曲系数，粗网格偏刚，通过线从严一成
 
 
 def principal_min(stress: dict, ids) -> np.ndarray:
@@ -182,24 +183,37 @@ def compressive(stats: dict) -> bool:
     return s3 is not None and bool(vm) and s3 < -COMPRESSION_RATIO * vm
 
 
-def buckling_item(factors: list | None, err: str | None = None) -> dict:
-    """屈曲系数 λ（参考载荷 = 这一步的载荷）：λ < 1 不通过；1–3 未知；≥ 3 通过。只看正的系数（负的是反向载荷才屈曲）"""
+def buckling_item(factors: list | None, err: str | None = None, coarse: dict | None = None) -> dict:
+    """屈曲系数 λ（参考载荷 = 这一步的载荷）：λ < 1 不通过；1–3 未知；≥ 3 通过。只看正的系数（负的是反向载荷才屈曲）。
+    coarse（ADR-0253）：{"scale": 网格放大倍数, "nodes": 节点数}——内存不够时按放大的粗网格算的；粗网格偏刚、系数偏高，
+    通过线从严到 BUCKLE_MARGIN_COARSE，3 到它之间判未知"""
     if err:
         return trust.item("屈曲", trust.UNKNOWN, f"零件有明显压应力，但附带的屈曲核查没有做成（{err}）：请另做屈曲分析", "请另做屈曲分析")
+    how = ""
+    extra = {}
+    if coarse:
+        nodes = f"，约 {coarse['nodes']} 个节点" if coarse.get("nodes") else ""
+        how = f"（内存不够按静力网格算，按网格整体放大 {coarse['scale']:.3g} 倍{nodes}算；粗网格偏刚，屈曲系数偏高）"
+        extra = {"buckling_mesh_scale": coarse["scale"]}
     pos = sorted(f for f in factors or [] if f > 0)
     if not pos:
-        return trust.item("屈曲", trust.PASS, "零件有明显压应力；附带的线性屈曲在算出的几阶里没有正的屈曲系数（这一载荷方向不会失稳）",
-                          load_factors=factors)
+        return trust.item("屈曲", trust.PASS, f"零件有明显压应力；附带的线性屈曲在算出的几阶里没有正的屈曲系数（这一载荷方向不会失稳）{how}",
+                          load_factors=factors, **extra)
     lam = pos[0]
     if lam < 1:
         return trust.item("屈曲", trust.FAIL,
-                          f"这个载荷下会失稳：线性屈曲系数 {lam:.3g} < 1（屈曲载荷只有所加载荷的 {lam:.0%}），静力结果不可用",
-                          "加大受压截面、缩短无支承长度或增加支承，使屈曲系数 ≥ 3", buckling_factor=lam)
+                          f"这个载荷下会失稳：线性屈曲系数 {lam:.3g} < 1（屈曲载荷只有所加载荷的 {lam:.0%}），静力结果不可用{how}",
+                          "加大受压截面、缩短无支承长度或增加支承，使屈曲系数 ≥ 3", buckling_factor=lam, **extra)
     if lam < BUCKLE_MARGIN:
         return trust.item("屈曲", trust.UNKNOWN,
-                          f"屈曲裕量不足 3 倍：线性屈曲系数 {lam:.3g}（实际结构有初始缺陷，屈曲载荷可能更低），请按屈曲设计",
-                          "请按屈曲设计", buckling_factor=lam)
-    return trust.item("屈曲", trust.PASS, f"零件有明显压应力；线性屈曲系数 {lam:.3g} ≥ 3", buckling_factor=lam)
+                          f"屈曲裕量不足 3 倍：线性屈曲系数 {lam:.3g}（实际结构有初始缺陷，屈曲载荷可能更低），请按屈曲设计{how}",
+                          "请按屈曲设计", buckling_factor=lam, **extra)
+    if coarse and lam < BUCKLE_MARGIN_COARSE:
+        return trust.item("屈曲", trust.UNKNOWN,
+                          f"线性屈曲系数 {lam:.3g}{how}，粗网格下要 ≥ {BUCKLE_MARGIN_COARSE:g} 才判通过：请用细网格（内存更大的机器）另做屈曲分析",
+                          "请用细网格另做屈曲分析", buckling_factor=lam, **extra)
+    line = BUCKLE_MARGIN_COARSE if coarse else BUCKLE_MARGIN
+    return trust.item("屈曲", trust.PASS, f"零件有明显压应力；线性屈曲系数 {lam:.3g} ≥ {line:g}{how}", buckling_factor=lam, **extra)
 
 
 # ---- F1-2：小变形假设是否成立 ----
