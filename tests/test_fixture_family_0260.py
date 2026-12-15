@@ -54,7 +54,7 @@ def test_table_values_used_by_code():
     assert {c["id"] for c in fam["capacities"]} == {"strap_clamp_force", "strap_bolt_tension", "strap_bending"}
     assert FM._strap_value("strap_clamp_force", "μG") == 0.16 and FM._strap_value("strap_clamp_force", "μK") == 0.16
     assert FM._strap_value("strap_bolt_tension", "μmin") == 0.08
-    assert FM._strap_value("strap_bending", "ReH") == FM.REH_THIN_MPA == 355
+    assert FM._strap_value("strap_bending", "ReH") == 355 and FM._strap_value("strap_bending", "ReH,16–40") == 345
     assert FM.family("v_block_grid")["capacities"] == []        # 承载没有出处，不写能力
 
 
@@ -75,6 +75,13 @@ def test_hand_calculation_preload_torque_and_checks():
     thin = {c.id: c for c in FM.strap_checks(d=12, torque_nm=65.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0, width_mm=40.0,
                                              slot_mm=14.0, t_mm=25.0)}
     assert thin["strap_bending"].status == FAIL and "431.4 MPa" in thin["strap_bending"].text
+    # 16 < t ≤ 40 用表里的 ReH 345：t = 27.8 时 σ = 6 × 1168324/(26 × 27.8²) = 348.9，按 355 会过、按 345 不行
+    mid = {c.id: c for c in FM.strap_checks(d=12, torque_nm=65.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0, width_mm=40.0,
+                                            slot_mm=14.0, t_mm=27.8)}
+    assert mid["strap_bending"].status == FAIL and "348.9 MPa，ReH = 345 MPa" in mid["strap_bending"].text
+    thin16 = {c.id: c for c in FM.strap_checks(d=12, torque_nm=65.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0, width_mm=40.0,
+                                               slot_mm=14.0, t_mm=16.0)}
+    assert "ReH = 355 MPa（S355J2，t ≤ 16）" in thin16["strap_bending"].text
     hard = {c.id: c for c in FM.strap_checks(d=12, torque_nm=84.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0, width_mm=40.0,
                                              slot_mm=14.0, t_mm=30.0, need_force_n=10000.0)}
     assert hard["strap_bolt_tension"].status == FAIL                        # 84 N·m 按 μ 0.08 预紧力超过保证载荷
@@ -105,6 +112,11 @@ def test_ftc09_strap(lib):
     assert port["spec"]["positions_mm"] == [[0.0, 0.0], [-50.0, 0.0]]      # 第二个是支承钉的孔
     assert "台阶高 3.04" in c["note"] or "阶梯脚高 3.04" in c["note"]
     assert "脚底长 38" in c["note"]                                        # 105 − 40 − (50 − 11 − 12) = 38 ≥ 22 + 12
+    env = c["envelope"]["parts"]                                          # 板体在压紧点高 13.04 到 43.04，不从 0 起
+    assert len(env) == 1 and env[0]["z_start_mm"] == 13.04 and env[0]["length_mm"]["value"] == 30.0
+    assert (env[0]["width_mm"]["value"], env[0]["height_mm"]["value"]) == (105.0, 40.0)
+    assert m.foot == ((-52.5, -20.0, 10.0), (-14.5, 20.0, 13.04))         # 阶梯脚：后端 38 长，从支承钉顶 10 到板底 13.04
+    assert FM.strap_foot_box(105.0, 40.0, 10.0, 10.0, 38.0) is None       # 台阶高 0：没有脚
     st = _ids(m)
     assert st["strap_bolt_tension"].status == UNKNOWN and st["strap_bending"].status == UNKNOWN
     assert FM.clamp_strap(13.04, 36.69, plate, comps).comp["id"] == c["id"]   # 同样的需求同一件
@@ -123,6 +135,9 @@ def test_force_need_moves_the_heel_back(lib):
     assert m.comp["ports"][0]["spec"]["positions_mm"][1] == [-100.0, 0.0]
     assert p["clamping_force_n"] == pytest.approx(23825.9 * 89 / 129, abs=0.2)
     assert _ids(m)["strap_clamp_force"].status == PASS
+    bend = _ids(m)["strap_bending"]
+    assert bend.status == UNKNOWN and "48361.0×40×111/(40 + 111)" in bend.text
+    assert "267.9 MPa，ReH = 345 MPa（S355J2，t > 16）" in bend.text
     no = FM.clamp_strap(13.04, 36.69, plate, comps, force_need_n=30000.0)   # 超过 FM,min，再长也不够
     assert no.comp is None and "第 3 个孔都不行" in no.why
 

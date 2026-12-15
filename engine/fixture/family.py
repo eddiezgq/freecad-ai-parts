@@ -520,7 +520,6 @@ def _r1(v: float) -> float:
 STRAP_FAMILY = "clamp_strap_heel"
 STRAP_K_MAX = 3                                  # R4：后端最多数到第 3 个孔
 STRAP_T_MIN_MM, STRAP_T_MAX_MM = 10.0, 40.0      # R6
-REH_THIN_MPA = 355.0                             # arvedi-en10025-2：S355J2 t ≤ 16 mm（族表 strap_bending 的 ReH）
 
 
 def _strap_cap(cid: str) -> Mapping:
@@ -601,7 +600,7 @@ def strap_checks(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: 
     bh = b_mm + pad_mm / 2.0
     m = fm_max * a_mm * bh / (a_mm + bh)
     sigma = 6.0 * m / ((width_mm - slot_mm) * t_mm ** 2)
-    reh = REH_THIN_MPA if t_mm <= 16 else REH_THICK_MPA
+    reh = _strap_value("strap_bending", "ReH" if t_mm <= 16 else "ReH,16–40")      # 族表输入（arvedi-en10025-2）
     calc = (f"M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = {fm_max:.1f}×{a_mm:g}×{bh:g}/({a_mm:g} + {bh:g}) = {m:.0f} N·mm；"
             f"σ = 6·M/((B − B1)·t²) = 6×{m:.0f}/(({width_mm:g} − {slot_mm:g})×{t_mm:g}²) = {sigma:.1f} MPa，ReH = {reh:g} MPa"
             f"（S355J2，t {'≤' if t_mm <= 16 else '>'} 16）")
@@ -618,6 +617,7 @@ class StrapMade:
     why: str
     checks: tuple[Check, ...] = ()
     pad: str | None = None                      # 后端用的支承钉（库里件 id）
+    foot: tuple | None = None                   # 阶梯脚（元件坐标长方体 (lo, hi)，strap_foot_box），包络格式放不下偏心的块
 
 
 def _plate_thread(plate: Mapping) -> tuple[A.Plate, str | None, int | None]:
@@ -736,11 +736,30 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
              f"压紧螺钉 M{d} 8.8 级内六角圆柱头，头下不加垫圈，螺纹和头下上油，按 {torque:g} N·m 上紧")
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
             "model": model, "status": "design", "license": "open", "params": params, "ports": [port],
-            "envelope": E._envelope(length, width, t),
-            "note": (f"问渠自研设计件（ADR-0260 S4，族 {fid}），未经实物验证：{steps}。拼装器只按螺钉处立柱 + 螺钉到压紧点的压臂查干涉，"
+            "envelope": strap_envelope(length, width, t, z),
+            "note": (f"问渠自研设计件（ADR-0260 S4，族 {fid}），未经实物验证：{steps}。包络只写板体（离底板 {z:.4g} 到 {z + t:.4g} mm）；"
+                     f"阶梯脚（元件坐标 x {-length / 2:g} 到 {-length / 2 + foot:.4g}、z {hs:g} 到 {z:.4g}）偏在后端，包络格式不能偏心，"
+                     f"生成结果 StrapMade.foot 另给。拼装器只按螺钉处立柱 + 螺钉到压紧点的压臂查干涉，"
                      f"后端和支承钉没进干涉检查（支承钉的孔记在安装孔里）。能力（{fid} capacities）：{ck_text}")}
     return StrapMade(comp, f"按族 {fid} 生成 {model}：压板 {length:g}×{width:g}×{t:g}，a {a:g}、b {b:g}（第 {k} 孔），后端支承钉 "
-                           f"{pad.rsplit('.', 1)[-1]} + 台阶 {step:.4g}，T {torque:g} N·m；{ck_text}", tuple(cks), pad)
+                           f"{pad.rsplit('.', 1)[-1]} + 台阶 {step:.4g}，T {torque:g} N·m；{ck_text}", tuple(cks), pad,
+                     strap_foot_box(length, width, z, hs, foot))
+
+
+def strap_envelope(length: float, width: float, t: float, z: float) -> dict:
+    """压板板体的包络：底面在压紧点高 z（离底板顶面），向上 t（R3：板水平，板体底面就是压紧面）。
+    写法同 elements._envelope（length_mm 是 z 向厚，width_mm、height_mm 是长、宽），只是 z 起点按真实高度"""
+    return {"parts": [{"shape": "box", "z_start_mm": _r1(z), "length_mm": E._pv(_r1(t), "= 板厚（clamp_strap_heel R6）"),
+                       "width_mm": E._pv(_r1(length), "= 长（R4）"), "height_mm": E._pv(_r1(width), "= 宽（R2）"),
+                       "label": "body"}]}
+
+
+def strap_foot_box(length: float, width: float, z: float, hs: float, foot: float):
+    """压板后端向下突出的阶梯脚（R3）：元件坐标（原点在元件中心，z 从底板顶面量起）的长方体 (lo, hi)，
+    x 从后端端面 −L/2 起长 foot，z 从支承钉顶面 Hs 到板体底面 z；台阶高为 0 时 None"""
+    if z - hs <= 1e-9:
+        return None
+    return (_r1(-length / 2.0), _r1(-width / 2.0), _r1(hs)), (_r1(-length / 2.0 + foot), _r1(width / 2.0), _r1(z))
 
 
 def clamp_strap_for_need(need, plate: Mapping, pads, force_need_n: float | None = None) -> StrapMade:
