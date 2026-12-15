@@ -90,7 +90,7 @@ For contact use FEM's own "Contact" constraint (one face on each side, friction 
 
 After a run with contact, the analysis node holds an extra **contact results** pipeline; pick the field to display: contact status (0 open, 1 sticking / closed, 2 sliding), contact pressure, penetration, slip, shown on the slave faces. The properties of the static result object include the contact report (for each pair: the share of slave-face area that is open / sticking / sliding, max pressure, normal force, max penetration, max slip, max gap where open) and the connection forces (force, moment, relative translation and rotation of each connection, in its local axes). The report has the same "Contact and connections" section.
 
-![Contact results: contact status](img/en-contact.png)
+![Contact results: a block pressed onto a base and pushed sideways, contact pressure (high at the edges)](img/en-contact.png)
 
 # Way 2: draft from one sentence (Pro)
 
