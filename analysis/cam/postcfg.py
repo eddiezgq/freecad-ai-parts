@@ -345,6 +345,9 @@ def check_codes(text: str, cfg: dict) -> None:
     body = "\n".join(re.sub(r"\([^)]*\)", "", ln) for ln in text.split("\n"))
     have_g = {_code_norm(x) for x in codes["g"]}
     have_m = {_code_norm(x) for x in codes["m"]}
+    own = " ".join(ln for k in ("collet_open", "collet_close") for ln in (cfg.get("swiss") or {}).get(k) or [])
+    have_g |= {_code_norm(g) for g in re.findall(r"\bG(\d+(?:\.\d)?)", own)}   # 走心机夹头代码是机床厂的，按配置认（ADR-0257）
+    have_m |= {_code_norm(m) for m in re.findall(r"\bM(\d+)", own)}
     bad_g = sorted({_code_norm(g) for g in re.findall(r"\bG(\d+(?:\.\d)?)", body)} - have_g, key=float)
     bad_m = sorted({_code_norm(m) for m in re.findall(r"\bM(\d+)", body)} - have_m, key=float)
     if bad_g or bad_m:

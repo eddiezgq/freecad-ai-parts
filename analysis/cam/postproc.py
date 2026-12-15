@@ -261,6 +261,9 @@ def _lathe(prog, machine, sim_res, post, dialect):
         if op.get("twin"):                          # 双主轴交接（ADR-0106 C4b、ADR-0121）：程序行按后处理配置 twin
             L += _twin_lines(op, sie)
             continue
+        if op.get("swiss"):                         # 走心机送料段（ADR-0257）
+            L += _swiss_lines(op, sie)
+            continue
         if op.get("interp"):                        # 车铣的铣削工序（ADR-0106 C2b、ADR-0110）：开 / 关动力刀、C 轴的程序行按后处理配置
             mt = _fmt().get("millturn")
             if not mt:
@@ -463,6 +466,40 @@ def _twin_lines(op, sie):
     return [*tw["sub_unclamp"], *tw["main_select"]]
 
 
+SWISS_KEYS = ("collet_open", "collet_close")
+SWISS_MARK, SWISS_END = "SWISS BAR FEED", "SWISS BAR FEED END"
+
+
+def _swiss_lines(op, sie):
+    """走心机送料段（ADR-0257）：切断刀先回到切断位置 Z 的退刀 X，再下到挡块位置（X = stop_x），主夹头松开，主轴箱后退到 Z = 端面余量 + 切断刀宽，
+    夹紧，X 退出。夹头的程序行按后处理配置 swiss（机床说明书）"""
+    sw = _fmt().get("swiss") or {}
+    miss = [k for k in SWISS_KEYS if not sw.get(k)]
+    if miss:
+        raise ReleaseError(f"后处理配置 swiss 没写 {'、'.join(miss)}（走心机主夹头松开、夹紧的 M 代码各家不同，按机床说明书填，ADR-0257），"
+                           "走心机程序不出")
+    cm = _semi if sie else _paren
+    g0 = "G0" if sie else "G00"
+    return [cm(SWISS_MARK), f"{g0} X{num(op['x_out'])} Z{num(op['z_part'])}", f"{g0} X{num(op['x_stop'])}", *sw["collet_open"],
+            f"{g0} Z{num(op['z_back'])}",
+            *sw["collet_close"], f"{g0} X{num(op['x_out'])}", cm(SWISS_END)]
+
+
+def strip_swiss(text: str) -> str:
+    """回读前剥掉送料段（ADR-0257 第 3 条：夹头松开时棒料跟着刀走，不是刀走过工件，不与仿真刀路比）"""
+    out, skip = [], False
+    for ln in text.split("\n"):
+        if SWISS_END in ln:
+            skip = False
+            continue
+        if SWISS_MARK in ln:
+            skip = True
+            continue
+        if not skip:
+            out.append(ln)
+    return "\n".join(out)
+
+
 def render_twin(prog_r: dict, prog_l: dict, twin: dict, machine: dict, controller: str, sim_res: dict | None) -> dict:
     """双主轴一个程序（ADR-0106 C4b）：右端各工序 → 接料 → 切断 → 副主轴退回 → 切到副主轴 → 左端各工序（Z 反向、不用固定循环） → 卸件、切回主主轴。
     twin：{axis, approach, grip, home, f, z0}（副主轴移动轴的位置）。后处理配置 twin 缺一项、或不是 FANUC / 西门子 → ReleaseError"""
@@ -483,15 +520,16 @@ def render_twin(prog_r: dict, prog_l: dict, twin: dict, machine: dict, controlle
     if phase is not None and not tw.get("phase_sync"):
         raise ReleaseError("作业写了交接相位（sub_spindle.phase_deg），后处理配置 twin 没写 phase_sync（带相位的主副主轴同步，"
                            "各家写法不同，按机床说明书填，{deg} 处填相位差；ADR-0188），双主轴程序不出")
-    ops_r = [op for op in prog_r["ops"] if not op.get("part")]
+    ops_r = [op for op in prog_r["ops"] if not op.get("part") and not op.get("swiss")]
     part = [op for op in prog_r["ops"] if op.get("part")]
+    feed = [op for op in prog_r["ops"] if op.get("swiss")]      # 走心机送料段：副主轴退回之后（ADR-0257 第 4 条）
     home = machine.get("home") or (machine.get("model") or machine).get("lathe_home_mm")
     common = {"axis": twin["axis"], "home": twin["home"]}
     s = twin.get("sub_c_sign")
     ops_l = [{**op, "home_xz": (home[0], -home[1]), "moves": [{**mv, "z": -mv["z"]} if "z" in mv else mv for mv in op["moves"]]}
              for op in sub_live_ops(prog_l["ops"], s, phase or 0.0)]
     ops = [*ops_r, {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"], "phase": phase}, *part,
-           {"twin": "out", **common}, {"twin": "sub", **common, "z0": twin["z0"]}, *ops_l, {"twin": "main", **common}]
+           {"twin": "out", **common}, *feed, {"twin": "sub", **common, "z0": twin["z0"]}, *ops_l, {"twin": "main", **common}]
     return render({**prog_r, "ops": ops, "cycles": prog_r.get("cycles")}, machine, controller, sim_res)
 
 
@@ -617,8 +655,9 @@ def render_channels(prog_r: dict, prog_l: dict, twin: dict, mach1: dict, mach2: 
     def head(i):
         return [{"twin": "head", "lines": heads[i]}] if i < len(heads) and heads[i] else []
 
-    ops_r = [op for op in prog_r["ops"] if not op.get("part")]
+    ops_r = [op for op in prog_r["ops"] if not op.get("part") and not op.get("swiss")]
     part = [op for op in prog_r["ops"] if op.get("part")]
+    feed = [op for op in prog_r["ops"] if op.get("swiss")]      # 走心机送料段：通道 1 副主轴退回之后、等待点之前（ADR-0257 第 4 条）
     home2 = mach2.get("home") or (mach2.get("model") or mach2).get("lathe_home_mm")
     common = {"axis": twin["axis"], "home": twin["home"]}
     phase = twin.get("phase_deg")
@@ -632,7 +671,7 @@ def render_channels(prog_r: dict, prog_l: dict, twin: dict, mach1: dict, mach2: 
              for op in lops]
     ops1 = [*head(0), *ops_r, wait(w), {"twin": "in", **common, "approach": twin["approach"], "grip": twin["grip"], "f": twin["f"],
                                         "phase": phase},
-            *part, {"twin": "out", **common}, wait(w + 1)]
+            *part, {"twin": "out", **common}, *feed, wait(w + 1)]
     ops2 = [*head(1), {"twin": "sub2", "ch": 2, **common, "z0": twin["z0"]}, wait(w), wait(w + 1), *ops_l, {"twin": "eject", **common}]
     return [render({**prog_r, "ops": ops1, "cycles": prog_r.get("cycles")}, mach1, controller, sim_res),
             render({**prog_l, "ops": ops2, "cycles": False}, mach2, controller, sim_res)]
@@ -1246,11 +1285,14 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
-                    "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "tap": (cfg.get("dialect") or {}).get("tap"),
+                    "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "swiss": cfg.get("swiss"), "tap": (cfg.get("dialect") or {}).get("tap"),
                     "g76_mm": (cfg.get("dialect") or {}).get("turn_cycles") == "two_block_g76_mm"})
     if any(op.get("probe") for op in prog.get("ops") or []) and fam not in _PR.FAMILIES:
         _FMT.reset(tok)
         raise ReleaseError(f"{post['name']}：本系统的测头循环还没做（ADR-0245 第 4 条），有测头工序的程序不出")
+    if any(op.get("swiss") for op in prog.get("ops") or []) and fam not in (*postcfg.ISO, "siemens"):
+        _FMT.reset(tok)
+        raise ReleaseError(f"{post['name']}：走心机送料段只做了 FANUC、广数、华中、西门子的写法（ADR-0257），程序不出")
     if fam == "gsk" and any(op.get("simul5") for op in prog.get("ops") or []):
         _FMT.reset(tok)
         raise ReleaseError("广数系统没有刀尖跟随（RTCP），五轴联动程序不输出（ADR-0106 C3a）")
