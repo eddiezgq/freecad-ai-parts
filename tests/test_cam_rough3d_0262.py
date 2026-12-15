@@ -37,19 +37,11 @@ def test_disc_max_coarse_is_upper_bound_and_close():
     top = rng.normal(size=(300, 260)).cumsum(0).cumsum(1) * 0.01
     rad = 75.0
     old = R3.COARSE_CELLS
-    try:
-        R3.COARSE_CELLS = 10_000
-        exact = R3._disc_max(top, rad)
-    finally:
-        R3.COARSE_CELLS = old
-    fast = R3._disc_max(top, rad)
+    exact = R3._disc_max(top, rad)
+    fast = R3._disc_max(top, rad, coarse=True)
     assert (fast >= exact - 1e-12).all()                               # 只偏高（多留料）
     # 偏高不超过“半径多出 (√2 + 1) 个粗格 ≈ 7 格”处的最大值
-    R3.COARSE_CELLS = 10_000
-    try:
-        loose = R3._disc_max(top, rad + 7 * math.ceil(rad / (old / 2)))
-    finally:
-        R3.COARSE_CELLS = old
+    loose = R3._disc_max(top, rad + 7 * math.ceil(rad / (old / 2)))
     assert (fast <= loose + 1e-12).all()
 
 

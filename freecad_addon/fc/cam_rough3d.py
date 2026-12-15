@@ -36,14 +36,16 @@ HOLDER_CLEAR_MM = 1.0    # 刀杆、刀柄离零件的间隙（Fusion 的 Shaft 
 
 
 def holder_parts(t: dict) -> list[tuple[float, float, float]]:
-    """刀具 → 刀杆、刀柄的圆柱段 [(离刀尖的起高, 半径, 间隙)]（ADR-0262）。刃长以上是刀杆（没写刃长按 2 倍直径），
+    """刀具 → 刀杆、刀柄的圆柱段 [(离刀尖的起高, 半径, 间隙)]（ADR-0262）。刃长以上是刀杆（没写刃长按 2 倍直径；比刀刃粗才查），
     伸出长以上是刀柄外形（各段按大端半径）；没写伸出长就不查刀杆以上，没写刀柄外形就不查刀柄"""
     d = float(t["diameter_mm"])
     out = []
     flute = float(t.get("flute_length_mm") or 2 * d)
     stick = t.get("stickout_mm")
     shank_r = float(t.get("shank_diameter_mm") or d) / 2
-    if stick and float(stick) > flute:
+    if stick and float(stick) > flute and shank_r > d / 2 + 1e-9:
+        # 刀杆不比刀刃粗就不查：刀位图本来就把刀刃当成往上无限长的圆柱，刀杆在它里面；
+        # 加 1 mm 间隙去查只会让刀贴不了比刃长还深的直壁（ADR-0258 侧面方腔，原来能铣到的墙根少铣 0.3 mm）
         out.append((flute, shank_r, HOLDER_CLEAR_MM))
     prof = (t.get("holder") or {}).get("profile_mm") or []
     for (r0, z0), (r1, z1) in itertools.pairwise(prof):

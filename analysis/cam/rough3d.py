@@ -111,17 +111,18 @@ def _run_max(a: np.ndarray, w: int, axis: int = 0) -> np.ndarray:
     return np.moveaxis(out, 0, axis)
 
 
-def _disc_max(top: np.ndarray, rad_cells: float) -> np.ndarray:
+def _disc_max(top: np.ndarray, rad_cells: float, coarse: bool = False) -> np.ndarray:
     """每格取“格心距离不超过 rad_cells 格”的所有格子里的最大值：按行拆成若干段一维滑动最大。
-    半径超过 COARSE_CELLS 格（刀杆、刀柄，ADR-0262）先按 k × k 块取最大缩小网格再算，半径加一个粗格，结果只会偏高（多留料）"""
-    if rad_cells > COARSE_CELLS:
+    coarse=True 且半径超过 COARSE_CELLS 格（只给刀杆、刀柄用，ADR-0262）先按 k × k 块取最大缩小网格再算，半径加 √2 个粗格，
+    结果只会偏高（多留料）。刀刃的刀位图不用：刀位区域边界成了粗格台阶，Adaptive2d 的区域多边形化简后刀心会出界、自查报过切"""
+    if coarse and rad_cells > COARSE_CELLS:
         k = math.ceil(rad_cells / (COARSE_CELLS / 2))
         nx, ny = top.shape
         px, py = -(-nx // k) * k, -(-ny // k) * k
         pad = np.full((px, py), -np.inf)
         pad[:nx, :ny] = top
         crs = pad.reshape(px // k, k, py // k, k).max(axis=(1, 3))
-        c = _disc_max(crs, rad_cells / k + math.sqrt(2.0))
+        c = _disc_max(crs, rad_cells / k + math.sqrt(2.0), coarse=True)
         return np.repeat(np.repeat(c, k, 0), k, 1)[:nx, :ny]
     R = math.floor(rad_cells)
     out = np.full_like(top, -np.inf)
@@ -196,7 +197,7 @@ def holder_map(top: np.ndarray, g: Grid, parts) -> np.ndarray:
     m = math.sqrt(2.0) * g.h
     out = np.full_like(top, -np.inf)
     for z0, r, clr in parts:
-        np.maximum(out, _disc_max(top, (float(r) + float(clr) + m) / g.h) - float(z0), out=out)
+        np.maximum(out, _disc_max(top, (float(r) + float(clr) + m) / g.h, coarse=True) - float(z0), out=out)
     return out
 
 
