@@ -43,6 +43,8 @@ def _header(prog, machine, lines):
     lines.append(comment("机床 " + machine["name"]))
     lines.append(comment(prog.get("generator") or "FreeCAD AI Parts 数控编程"))
     for op in prog["ops"]:
+        if op.get("swiss"):                       # 走心机送料段（ADR-0257）不进仿真程序
+            continue
         t = op["tool"]
         lines.append(comment(f"T{t['n']:02d} {t.get('name', '')}" + (f" D{num(t['d'])}" if t.get("d") else "")))
     if wear_comp(prog):                         # 磨损模式刀补（ADR-0223）
@@ -61,6 +63,8 @@ def post_lathe(prog, machine):
     lines.append("G21 G18 G40 G97 G99")
     hx, hz = machine["home"]
     for op in prog["ops"]:
+        if op.get("swiss"):                        # 走心机送料段（ADR-0257）不进仿真程序
+            continue
         t, sp = op["tool"], op["spindle"]
         if op.get("interp"):                       # 车铣：动力刀铣削工序（ADR-0106 C2b），仿真用的写法
             lines += millturn_lines(op, (hx, hz), None)
