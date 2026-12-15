@@ -3752,6 +3752,34 @@
   "category": "must",
   "title": {"zh": "测头程序（雷尼绍宏、西门子 CYCLE977 / 978、海德汉 TCH PROBE）回读后与仿真用的测针路径逐段一致", "en": "Probing programs (Renishaw macros, Siemens CYCLE977 / 978, HEIDENHAIN TCH PROBE) read back to the same stylus path as the simulation"},
   "source": "ADR-0245"
+ },
+ {
+  "id": "CAM-422",
+  "test": "tests/test_cam_swiss_0257.py::test_bar_feed_block_by_hand",
+  "category": "post",
+  "title": {"zh": "走心机：送料段（切断刀挡料、松夹头、主轴箱后退、夹紧）位置与手算一致，回读剥掉送料段后与仿真逐段一致", "en": "Swiss-type: bar feed block (parting tool as stop, collet open, headstock back, collet close) matches hand calculation; read-back without it matches the simulation"},
+  "source": "ADR-0257"
+ },
+ {
+  "id": "CAM-423",
+  "test": "tests/test_cam_swiss_0257.py::test_guide_bushing_reentry_by_hand",
+  "category": "geom",
+  "title": {"zh": "走心机：车过的外圆退回导套的长度 23.2 mm 与手算（2 − 1 + 22.2）一致", "en": "Swiss-type: turned-diameter re-entry into the guide bushing of 23.2 mm matches hand calculation (2 - 1 + 22.2)"},
+  "source": "ADR-0257"
+ },
+ {
+  "id": "CAM-424",
+  "test": "tests/test_cam_swiss_0257.py::test_stroke_too_short_blocks_program",
+  "category": "must",
+  "title": {"zh": "走心机：主轴箱行程 20 mm 不够走 25.2 mm，报错误、不出程序", "en": "Swiss-type: a 20 mm headstock stroke cannot cover 25.2 mm; error, no program"},
+  "source": "ADR-0257"
+ },
+ {
+  "id": "CAM-425",
+  "test": "tests/test_cam_swiss_0257.py::test_twin_swiss_feed_after_sub_retract",
+  "category": "post",
+  "title": {"zh": "走心机双主轴：送料段在副主轴退回之后、下一件开始之前", "en": "Swiss-type twin spindle: bar feed after the sub-spindle retracts and before the next part starts"},
+  "source": "ADR-0257"
  }
  ]
 }

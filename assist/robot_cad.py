@@ -256,7 +256,24 @@ def _prism(sec: Mapping, p0: np.ndarray, axis: np.ndarray, length: float, xdir: 
 
 
 def _place(tag: int, A: np.ndarray) -> None:
-    _occ().affineTransform([(3, tag)], list(A[:3, :].reshape(-1)))
+    """把模组坐标系里建的零件放到整机位置。A 是刚体变换（转动 + 平移），用 rotate + translate：
+    曲面保持平面、圆柱、圆环等解析面（ADR-0203）。affineTransform 走一般仿射变换，会把每个面都变成 B 样条，
+    OCCT 缺省的固定阶数积分在 B 样条面上体积偏大最多约 0.8 %（j1 舵盘法兰 18268.7 对准值 18120.3）"""
+    R, t = np.asarray(A, float)[:3, :3], np.asarray(A, float)[:3, 3]
+    if abs(np.linalg.det(R) - 1.0) > 1e-9 or np.abs(R.T @ R - np.eye(3)).max() > 1e-9:
+        raise CadError("零件放置不是刚体变换")
+    c = max(-1.0, min(1.0, (np.trace(R) - 1.0) / 2.0))
+    ang = math.acos(c)
+    if ang > 1e-12:
+        if math.pi - ang > 1e-6:
+            ax = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+        else:                                                   # 转 180°：轴取 (R + I) 最大的一列
+            M = R + np.eye(3)
+            ax = M[:, int(np.argmax(np.linalg.norm(M, axis=0)))]
+        ax = ax / np.linalg.norm(ax)
+        _occ().rotate([(3, tag)], 0.0, 0.0, 0.0, float(ax[0]), float(ax[1]), float(ax[2]), ang)
+    if np.abs(t).max() > 0.0:
+        _occ().translate([(3, tag)], float(t[0]), float(t[1]), float(t[2]))
 
 
 def _horn_holes(z0: float, z1: float, cb_top: bool = False) -> list[int]:

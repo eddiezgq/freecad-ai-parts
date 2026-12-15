@@ -334,6 +334,29 @@
    },
    "additionalProperties": false
   },
+  "swiss": {
+   "type": "object",
+   "description": "走心机送料段的程序行（ADR-0257；按机床说明书填，缺一项则走心机程序不出）",
+   "properties": {
+    "collet_open": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Z0-9 .=+\\-()\\[\\],]*$"
+     },
+     "description": "主夹头松开（送料：主轴箱后退前）"
+    },
+    "collet_close": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Z0-9 .=+\\-()\\[\\],]*$"
+     },
+     "description": "主夹头夹紧（送料：主轴箱退到位后）"
+    }
+   },
+   "additionalProperties": false
+  },
   "channels": {
    "type": "object",
    "description": "多通道等待指令（ADR-0123；按机床说明书填，不写则不出多通道程序）",

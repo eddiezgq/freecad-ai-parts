@@ -21,12 +21,14 @@ from analysis.fea import trust
 from engine.fixture.f9 import deformation_findings
 
 
-def _one(study: dict, ccx: str, mu, clamp_loads, size: float | None):
+def _one(study: dict, ccx: str, mu, clamp_loads, size: float | None, checkpoint_dir=None):
     st = copy.deepcopy(study)
     if size is not None:
         st.setdefault("mesh", {})["size_mm"] = float(size)
-    clamp = FC.solve(st, ccx, mu, clamp_loads, only_loads=set(clamp_loads))
-    full = FC.solve(st, ccx, mu, clamp_loads, start=clamp if clamp.get("status") == "ok" else None)  # 先夹紧、再切削
+    ck = (lambda k: None) if checkpoint_dir is None else (lambda k: f"{checkpoint_dir}/f9_ckpt_{size}_{k}.json")
+    clamp = FC.solve(st, ccx, mu, clamp_loads, only_loads=set(clamp_loads), checkpoint=ck("clamp"))
+    full = FC.solve(st, ccx, mu, clamp_loads, start=clamp if clamp.get("status") == "ok" else None,  # 先夹紧、再切削
+                    checkpoint=ck("full"))
     return clamp, full
 
 
@@ -36,12 +38,14 @@ def _ok(r: dict) -> bool:
 
 def evaluate(study: dict, ccx: str, machined: list[dict], *, mu: dict[str, float] | None = None,
              clamp_loads=frozenset(), locating_mm: dict[str, float | None] | None = None,
-             mesh_sizes: list[float] | None = None, conv_tol: float = 0.05, keep_surfaces: bool = False) -> dict:
+             mesh_sizes: list[float] | None = None, conv_tol: float = 0.05, keep_surfaces: bool = False,
+             checkpoint_dir=None) -> dict:
     """machined：[{name, faces: [STEP 面号], normal: 加工面外法向, tol_mm, cut_applies?}]（只适用于平面）；cut_applies 假：
     算例里的切削力不是加工这个面时的力，这个面只算回弹、让刀当缺；locating_mm：{name: F7 定位误差}；
     切削力只放在算例给的一个位置：刀走到别处（如筋端部）让刀可能更大——要判最坏，把几个位置分别算（结果里注明）；
     mesh_sizes：从粗到细的网格尺寸（≥ 3 层才判网格收敛），不给就用算例里的一层。返回各层原始结果摘要、每个加工面的数和判定；
-    keep_surfaces：再返回最后算成的一层的表面结果（"clamp" 只夹紧、"cut" 切削增量），出图用"""
+    keep_surfaces：再返回最后算成的一层的表面结果（"clamp" 只夹紧、"cut" 切削增量），出图用；
+    checkpoint_dir：每轮接触状态写在这里，长算被打断后重跑从上次算到的地方接着算（ADR-0218 S16）"""
     sizes = list(mesh_sizes) if mesh_sizes else [None]
     if len(sizes) > 1 and any(b >= a for a, b in itertools.pairwise(sizes)):
         raise ValueError("mesh_sizes 要从粗到细")
@@ -53,7 +57,7 @@ def evaluate(study: dict, ccx: str, machined: list[dict], *, mu: dict[str, float
     locating_mm = locating_mm or {}
     levels, values, surfaces = [], {m["name"]: {"cut": [], "spring": []} for m in machined}, None
     for h in sizes:
-        clamp, full = _one(study, ccx, mu, clamp_loads, h)
+        clamp, full = _one(study, ccx, mu, clamp_loads, h, checkpoint_dir)
         lv = {"mesh_size_mm": h if h is not None else (study.get("mesh") or {}).get("size_mm"),
               "clamp": _summary(clamp), "full": _summary(full), "ok": _ok(clamp) and _ok(full)}
         levels.append(lv)

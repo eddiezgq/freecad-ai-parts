@@ -32,6 +32,7 @@
 | 0184 | [0184-f9-stiffness-schema.md](0184-f9-stiffness-schema.md) | F9 刚度与变形数据格式 |
 | 0191 | [0191-process-plan-schema.md](0191-process-plan-schema.md) | 工序数据格式 process-plan/1 |
 | 0191 | [0191-siemens-program-sections.md](0191-siemens-program-sections.md) | 西门子子程序（REPEAT） |
+| 0203 | [0203-robot-cad-rigid-placement.md](0203-robot-cad-rigid-placement.md) | 整机装配刚体放置（体积算准） |
 | 0204 | [0204-mbd-force-reference-body.md](0204-mbd-force-reference-body.md) | 力、力矩的参考零件 ref_body |
 | 0230 | [0230-mbd-machinery-elements.md](0230-mbd-machinery-elements.md) | Machinery 五种力元（皮带、链、轴承、电机、绳索） |
 | 0231 | [0231-spiral-radial-finish.md](0231-spiral-radial-finish.md) | 螺旋精加工与放射精加工（原与 0230 撞号，后合并方改号） |
@@ -43,5 +44,8 @@
 | 0250 | [0250-flex-undamped-residual-hint.md](0250-flex-undamped-residual-hint.md) | 柔性零件没有阻尼时，提示整机固有频率附近不衰减的振动（接近驱动倍频说可能共振） |
 | 0251 | [0251-cam-tool-life.md](0251-cam-tool-life.md) | 问渠CAM 刀具寿命（每刃件数、批量备刃数；刀具库加 life） |
 | 0252 | [0252-fea-connection-elements.md](0252-fea-connection-elements.md) | 有限元算例加弹簧、衬套、轴承、关节四种连接（零件对零件，不写 b = 接地；刚度不估） |
+| 0253 | [0253-buckling-coarse-mesh.md](0253-buckling-coarse-mesh.md) | 附带屈曲核查内存不够时整体放大网格（≤ 2 倍）重算，粗网格判据 ≥ 3.3 |
 | 0254 | [0254-cam-dnc-transfer.md](0254-cam-dnc-transfer.md) | 问渠CAM DNC 传输：按数控系统出文件、送前检查、串口 / FTP / 网络盘、读回按 SHA-256 核对（对标清单 G7） |
+| 0255 | [0255-cam-prime-turning.md](0255-cam-prime-turning.md) | 问渠CAM 高效车削：全向反向纵车（f = hex ÷ sin κ）、粗车变切深（对标清单 D6） |
 | 0256 | [0256-part-topology-families-fast-plan.md](0256-part-topology-families-fast-plan.md) | 零件拓扑（面邻接图、特征和装夹候选识别）、按装夹码分族、快速出方案流水线、AI 只提候选讲道理 |
+| 0257 | [0257-cam-swiss-type.md](0257-cam-swiss-type.md) | 问渠CAM 走心机：导套、主轴箱行程、送料段（对标清单 D12） |
