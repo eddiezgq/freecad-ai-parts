@@ -76,6 +76,7 @@ NAMES = {"step": "取哪个工步的切削力", "kienzle": "单位切削力表�
          "thread_friction": "螺纹摩擦系数", "feature": "算变形的加工面", "tol_mm": "平面度公差 mm",
          "elastic_modulus_mpa": "弹性模量 MPa", "poisson_ratio": "泊松比", "density_kg_m3": "密度 kg/m³",
          "contact_diameter_mm": "接触直径 mm", "friction": "接触摩擦系数", "mesh_sizes_mm": "有限元网格 mm",
+         "aux_stiffness_n_per_mm": "辅助支承锁紧后刚度 N/mm", "aux_preload_n": "辅助支承弹簧推力 N", "aux_faces": "辅助支承所在曲面的面号",
          "edges": "刃数", "force_n": "轴向力 N", "direction": "力的方向", "pull_force_n": "拉紧件每点夹紧力 N", "side_push_force_n": "侧推缸每个推力 N",
          "spindle": "主轴方向", "margin_mm": "定位板外沿离销心 mm", "gap_mm": "板面比零件底面低 mm", "engage_mm": "销伸进孔 mm"}
 
@@ -282,9 +283,15 @@ def deform(r: dict, job_path: Path, key: str, sha: str, fp: str | None = None) -
             # 可信度没过（如只算了一层、没判网格收敛）：照写算出的数，只作量级，不进判定（ADR-0218 S15）
             fs.append([WARN, (f"有限元算出的量级（{m['name']}，{m.get('why_not_trusted') or '可信度没过'}，不进判定）：让刀 {m['cutting_mm']:.3g} mm、"
                               f"夹紧回弹 {m['springback_mm']:.3g} mm，公差 {m['tol_mm']:g} mm")])
+    aux = dict(d["info"].get("aux", []))             # 辅助支承（ADR-0218 S16）单列，用工序数据的名字
+    off_aux = {k: [aux[n] for n in v if n in aux] for k, v in off.items()}
+    off = {k: [n for n in v if n not in aux] for k, v in off.items()}
     if off.get("clamp") or off.get("full"):
         fs.append([WARN, (f"有限元里受拉离开的支承点（只推不拉、去掉后重算）：只夹紧时 {'、'.join(off['clamp']) or '无'}；"
                           f"加切削后 {'、'.join(off['full']) or '无'}——这些点没压住零件，夹紧力的方向、位置要人看")])
+    if off_aux.get("full"):
+        fs.append([WARN, (f"加切削后离开零件的辅助支承：{'、'.join(off_aux['full'])}——切削力把零件从它上面拉开，"
+                          "这一工步它不起作用，位置、撑的方向要人看")])
     if d.get("friction"):
         # 全粘着偏刚、变形偏小：算出的“通过”不可信，降成提醒；“不通过”在偏小的前提下仍成立
         fs = [[WARN if st == PASS else st, m] for st, m in fs]
