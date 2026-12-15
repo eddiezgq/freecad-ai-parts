@@ -1,0 +1,73 @@
+{
+ "part": "nist_ftc_11",
+ "geometry": "examples/fixtures/parts/nist_ftc_11_geometry.json",
+ "step_sha256": "a5abfea460499dc31bc812aca68917948a117565fea4f5a080e36eb32f39650d",
+ "code": {
+  "family": "disc-CH-1-0",
+  "shape_class": "disc",
+  "shape_name": "盘套",
+  "why": [
+   "有向外包 62.9 × 62.8 × 3.0 mm，实心度 0.43，平均壁厚 1.9 mm（最短边的 0.63）",
+   "两条边相等（62.9、62.8），第三条边 3.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套"
+  ],
+  "modes": [
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤100",
+  "max_edge_mm": 62.857,
+  "preferred": "hole+face",
+  "text": "盘套｜短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤100 mm"
+ },
+ "skeleton": {
+  "mode": "hole+face",
+  "name": "孔加端面（心轴、定位销）",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "与孔相邻、法向沿孔轴的端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "mandrel",
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "孔（长孔用心轴，短孔用定位销）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "auto": {
+  "ok": false,
+  "mode": "hole+face",
+  "why": [
+   "首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ]
+ },
+ "seconds": {
+  "识别": 0.0,
+  "装夹码": 0.0,
+  "写装夹": 0.0
+ },
+ "runs": {},
+ "verdict": "unknown",
+ "stuck": "首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+}

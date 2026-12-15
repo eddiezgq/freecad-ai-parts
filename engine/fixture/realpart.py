@@ -136,6 +136,8 @@ class Result:
     machined: list[int] = field(default_factory=list)
     rotation: tuple | None = None
     assembly: A.Assembly | None = None
+    press_needs: list = field(default_factory=list)    # 压板缺口（ADR-0256 T3）：每个压紧区要多高、伸多远
+    press_catalog: dict = field(default_factory=dict)  # 目录里够得着的压板 → 能压的压紧区
     checks: dict[str, CheckResult] = field(default_factory=dict)
     items: dict[str, CheckResult] = field(default_factory=dict)      # 可行性五项
     notes: list[str] = field(default_factory=list)
@@ -327,7 +329,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     others = [x for x in locs if x not in pins and x not in planes]
     if pins and not others:                             # 一面两销（ADR-0218 S9）
         from engine.fixture import realpins
-        return realpins.run(geom, setup, feats, job, plates, stock, comps, settings, cond, res, faces_of, solver)
+        return realpins.run(geom, setup, feats, job, plates, stock, comps, settings, cond, res, faces_of, solver, candidates)
     if pins:
         st.findings.append(Finding(UNKNOWN, f"一面两销（{'、'.join(x['id'] for x in pins)}）和别的定位方式混用，这一版不拼"))
     if others:
