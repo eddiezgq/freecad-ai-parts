@@ -84,12 +84,12 @@
   "why": []
  },
  "seconds": {
-  "识别": 0.037,
+  "识别": 0.048,
   "装夹码": 0.0,
   "写装夹": 0.03,
-  "拼装校核（real）": 0.383,
-  "拼装校核（test）": 0.337,
-  "合计": 0.787
+  "拼装校核（real）": 0.509,
+  "拼装校核（test）": 0.539,
+  "合计": 1.127
  },
  "runs": {
   "real": {
@@ -334,7 +334,169 @@
      "source": "底板（库存没登记件数）"
     }
    ],
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [
+     {
+      "name": "L1.1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       226.833333,
+       76.5,
+       15.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       113.5,
+       -79.333333,
+       15.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       113.5,
+       79.33333300000001,
+       15.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L2-1",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       144.3,
+       -69.2,
+       19.0
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L2-2",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       144.3,
+       -69.2,
+       19.0
+      ],
+      "normal": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L3",
+      "role": "locate",
+      "contact": "diamond_pin",
+      "point": [
+       200.7,
+       69.19999999999999,
+       19.0
+      ],
+      "normal": [
+       0.9260577192302727,
+       -0.37738190292331913,
+       0.0
+      ],
+      "element": "L3",
+      "kind": "locating_pin_diamond",
+      "in_rank": true,
+      "unilateral": false
+     }
+    ],
+    "links": [
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21640060",
+      "b": "定位板",
+      "how": "bolt",
+      "where": "底板孔位"
+     },
+     {
+      "a": "定位板",
+      "b": "L2",
+      "how": "press_fit",
+      "where": ""
+     },
+     {
+      "a": "定位板",
+      "b": "L3",
+      "how": "press_fit",
+      "where": ""
+     }
+    ],
+    "nodes": [
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21640060",
+     "定位板",
+     "L2",
+     "L3"
+    ],
+    "notes": [],
+    "part": {
+     "faces": 675,
+     "edges": 1594
+    },
+    "family": "box-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "pass",
+     "rank": 6,
+     "count": 6,
+     "free": [],
+     "error_gain": 1.40304405012196,
+     "robustness": "unknown",
+     "text": [
+      "完全定位：6 个点约束了全部 6 个自由度"
+     ]
+    }
+   }
   },
   "test": {
    "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
@@ -578,7 +740,169 @@
      "source": "底板（库存没登记件数）"
     }
    ],
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [
+     {
+      "name": "L1.1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       226.833333,
+       76.5,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       113.5,
+       -79.333333,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       113.5,
+       79.33333300000001,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L2-1",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       144.3,
+       -69.2,
+       14.0
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L2-2",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       144.3,
+       -69.2,
+       14.0
+      ],
+      "normal": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L3",
+      "role": "locate",
+      "contact": "diamond_pin",
+      "point": [
+       200.7,
+       69.19999999999999,
+       14.0
+      ],
+      "normal": [
+       0.9260577192302727,
+       -0.37738190292331913,
+       0.0
+      ],
+      "element": "L3",
+      "kind": "locating_pin_diamond",
+      "in_rank": true,
+      "unilateral": false
+     }
+    ],
+    "links": [
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "定位板",
+      "how": "bolt",
+      "where": "底板孔位"
+     },
+     {
+      "a": "定位板",
+      "b": "L2",
+      "how": "press_fit",
+      "where": ""
+     },
+     {
+      "a": "定位板",
+      "b": "L3",
+      "how": "press_fit",
+      "where": ""
+     }
+    ],
+    "nodes": [
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "定位板",
+     "L2",
+     "L3"
+    ],
+    "notes": [],
+    "part": {
+     "faces": 675,
+     "edges": 1594
+    },
+    "family": "box-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "pass",
+     "rank": 6,
+     "count": 6,
+     "free": [],
+     "error_gain": 1.40304405012196,
+     "robustness": "unknown",
+     "text": [
+      "完全定位：6 个点约束了全部 6 个自由度"
+     ]
+    }
+   }
   }
  },
  "setup": {

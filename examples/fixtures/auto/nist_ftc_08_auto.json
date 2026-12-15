@@ -84,12 +84,12 @@
   "why": []
  },
  "seconds": {
-  "识别": 0.017,
+  "识别": 0.022,
   "装夹码": 0.0,
-  "写装夹": 0.005,
-  "拼装校核（real）": 0.167,
-  "拼装校核（test）": 0.589,
-  "合计": 0.778
+  "写装夹": 0.007,
+  "拼装校核（real）": 0.181,
+  "拼装校核（test）": 0.61,
+  "合计": 0.82
  },
  "runs": {
   "real": {
@@ -250,7 +250,32 @@
     "contacts": [],
     "columns": []
    },
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 270,
+     "edges": 685
+    },
+    "family": "plate-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
   },
   "test": {
    "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
@@ -575,7 +600,221 @@
      "source": "底板（库存没登记件数）"
     }
    ],
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [
+     {
+      "name": "L1.1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       148.90130799999997,
+       105.001308,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       148.90130799999997,
+       -107.9216,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -152.30670800000001,
+       -107.9216,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L2-1",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       -144.577700001,
+       -99.577700001,
+       13.403500000000001
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L2-2",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       -144.577700001,
+       -99.577700001,
+       13.403500000000001
+      ],
+      "normal": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L3",
+      "role": "locate",
+      "contact": "diamond_pin",
+      "point": [
+       141.1723,
+       97.2723,
+       13.403500000000001
+      ],
+      "normal": [
+       0.5673052362521042,
+       -0.8235076010098173,
+       0.0
+      ],
+      "element": "L3",
+      "kind": "locating_pin_diamond",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "压紧 F1@(2, 2)",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -125.0,
+       -75.0,
+       58.26
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "element": "fixture_element.fap-generated.cs-80x30x30-6db4f5",
+      "kind": "clamp_strap",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "压紧 F1@(9, 5)",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       125.0,
+       75.0,
+       58.26
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "element": "fixture_element.fap-generated.cs-80x30x30-6db4f5",
+      "kind": "clamp_strap",
+      "in_rank": false,
+      "unilateral": true
+     }
+    ],
+    "links": [
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "fixture_element.fap-generated.cs-80x30x30-6db4f5@(2, 2)#0",
+      "how": "bolt",
+      "where": "底板第 (2, 2) 孔"
+     },
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "fixture_element.fap-generated.cs-80x30x30-6db4f5@(9, 5)#0",
+      "how": "bolt",
+      "where": "底板第 (9, 5) 孔"
+     },
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "定位板",
+      "how": "bolt",
+      "where": "底板孔位"
+     },
+     {
+      "a": "定位板",
+      "b": "L2",
+      "how": "press_fit",
+      "where": ""
+     },
+     {
+      "a": "定位板",
+      "b": "L3",
+      "how": "press_fit",
+      "where": ""
+     }
+    ],
+    "nodes": [
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "fixture_element.fap-generated.cs-80x30x30-6db4f5@(2, 2)#0",
+     "fixture_element.fap-generated.cs-80x30x30-6db4f5@(9, 5)#0",
+     "定位板",
+     "L2",
+     "L3"
+    ],
+    "notes": [],
+    "part": {
+     "faces": 270,
+     "edges": 685
+    },
+    "family": "plate-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "pass",
+     "rank": 6,
+     "count": 6,
+     "free": [],
+     "error_gain": 1.4928490530388718,
+     "robustness": "unknown",
+     "text": [
+      "完全定位：6 个点约束了全部 6 个自由度"
+     ]
+    }
+   }
   }
  },
  "setup": {

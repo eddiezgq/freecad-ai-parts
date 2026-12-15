@@ -92,12 +92,12 @@
   ]
  },
  "seconds": {
-  "识别": 0.009,
+  "识别": 0.006,
   "装夹码": 0.0,
-  "写装夹": 0.009,
-  "拼装校核（real）": 0.154,
-  "拼装校核（test）": 0.807,
-  "合计": 0.979
+  "写装夹": 0.008,
+  "拼装校核（real）": 0.098,
+  "拼装校核（test）": 0.704,
+  "合计": 0.816
  },
  "runs": {
   "real": {
@@ -265,7 +265,32 @@
    "notes": [
     "基准面 F113 不是零件在该方向的最外面（差 16.480 mm），外包长方体没在它那里截平"
    ],
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 214,
+     "edges": 439
+    },
+    "family": "block-T",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
   },
   "test": {
    "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
@@ -478,7 +503,32 @@
     "contacts": [],
     "columns": []
    },
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 214,
+     "edges": 439
+    },
+    "family": "block-T",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
   }
  },
  "setup": {

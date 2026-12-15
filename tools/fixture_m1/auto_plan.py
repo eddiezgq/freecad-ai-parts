@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine.fixture import autoplan as AP
 from engine.fixture import clampcode as C
+from engine.fixture import matrices as M
 from engine.fixture import realpart as R
 from engine.fixture import topology as T
 from tools.fixture_m1 import run_job as J
@@ -70,6 +71,16 @@ def one(gpath: str, cfg: dict, real_plates, real_comps) -> dict:
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
+        sysm = M.system_of(res, g)                     # 三矩阵（ADR-0260 S2）：C、A_f 照拼好的夹具，A_p 照零件几何
+        fam = M.family_for_class(cc["shape_class"])
+        same = fam is not None and fam["mode"] == b["mode"]  # 用的不是本族骨架（如盘套按一面两销装）：族的豁免不用
+        loc = M.locating(sysm, fam if same else None)    # 轴线 S5 接（V 形块、孔加端面的拼装还没有）：本族要豁免时现在判 unknown
+        out["runs"][key]["system"] = {**sysm.to_json(), "family": fam["id"] if fam else None, "family_mode_used": same,
+                                      "locating": {"status": loc.result.status, "rank": loc.rank, "count": loc.count,
+                                                   "free": [m.describe() for m in loc.free],
+                                                   "error_gain": loc.error_gain,
+                                                   "robustness": None if loc.robustness is None else loc.robustness.status,
+                                                   "text": [f.message for f in loc.result.findings]}}
         out["seconds"][f"拼装校核（{key}）"] = round(dt, 3)
     out["seconds"]["合计"] = round(t[3] - t[0] + tot, 3)
     return out
