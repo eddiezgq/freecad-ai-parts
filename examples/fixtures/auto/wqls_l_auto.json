@@ -1,0 +1,852 @@
+{
+ "part": "wqls_l",
+ "geometry": "examples/fixtures/m1/wqls_l_geometry.json",
+ "step_sha256": "edd111a354b353be6940f4d08114c73d9aafc35180004e5562b25e9c98e3f8b4",
+ "code": {
+  "family": "box-PTCH-3-3",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 518.1 × 194.2 × 64.9 mm，实心度 0.18，平均壁厚 5.6 mm（最短边的 0.09）",
+   "平均壁厚是最短边的 0.09（中空）→ 箱体"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤1000",
+  "max_edge_mm": 518.103,
+  "preferred": "plane+2holes",
+  "text": "箱体｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤1000 mm"
+ },
+ "skeleton": {
+  "mode": "plane+2holes",
+  "name": "一面两销",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "主基准面（候选里的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "两孔之一"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_diamond"
+    ],
+    "count": 1,
+    "where": "另一孔，削边方向垂直于两孔连线"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在主基准面的对面、正对支承"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "mode": "plane+2holes",
+  "candidate": {
+   "kind": "plane+2holes",
+   "plane": "plane81",
+   "holes": [
+    "hole36",
+    "hole45"
+   ],
+   "diameters_mm": [
+    10.0,
+    10.0
+   ],
+   "hole_distance_mm": 507.8559,
+   "area_mm2": 22408.0227
+  },
+  "why": []
+ },
+ "seconds": {
+  "识别": 0.026,
+  "装夹码": 0.0,
+  "写装夹": 0.0,
+  "拼装校核（real）": 0.113,
+  "拼装校核（test）": 0.113,
+  "合计": 0.253
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F278"
+    ],
+    [
+     "L2",
+     "F234"
+    ],
+    [
+     "L3",
+     "F305"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      508.383333,
+      169.383333,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      508.383333,
+      5.666667,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      8.616667,
+      5.666667,
+      0.0
+     ]
+    ]
+   ],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；两销装在按孔位做的定位板上（ADR-0218 S9）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "fail",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F278 内，离边 7.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "fail",
+       "F2：L1.2 落在面 F278 外面（或落在孔里）"
+      ],
+      [
+       "fail",
+       "F2：L1.3 落在面 F278 外面（或落在孔里）"
+      ],
+      [
+       "pass",
+       "一面两销：主基准 L1 = F278；圆柱销 L2 = F234、菱形销 L3 = F305（孔 Ø10、相距 507.9 mm）；支承点 3 个"
+      ],
+      [
+       "pass",
+       "一面两销定位支承板 549×148×8 mm：两销 Ø10（圆柱销、菱形销按孔配做）相距 507.9 mm，板面比零件底面低 2 mm，销伸进孔 4.02 mm；板下罩住底板孔 33 个；支承 L1.2、L1.3 改成板上的支承垫（高 2 mm，原来的元件柱去掉）；与元件柱、零件不干涉"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹紧部位 F276 不是主基准面上的螺孔：一面两销这一版只配拉紧（ADR-0218 S9）"
+      ],
+      [
+       "unknown",
+       "压紧没拼（缺夹紧部位或压紧点数、余量），夹不夹得住判不了"
+      ],
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "unknown",
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "零件有限元没算（tools/fixture_m1/f9_job.py 已接一面两销、拉紧，ADR-0218 S11）：要跑 f9_job.py，记录接回来才判得了"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：3 件（含底板）"
+      ],
+      [
+       "unknown",
+       "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "pose": [
+     0,
+     -260.0,
+     -97.5,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 1,
+     "MADE-PIN-PLATE-35e90b95": 1
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
+     "一面两销定位支承板 549×148×8（自研设计件，带 2 个支承垫）装在底板上（底板孔 [[0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 2], [2, 3], [2, 4], [3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 4], [5, 2], [5, 3], [5, 4], [6, 2], [6, 3], [6, 4], [7, 2], [7, 3], [7, 4], [8, 2], [8, 3], [8, 4], [9, 2], [9, 3], [9, 4], [10, 2], [10, 3], [10, 4]]），两销 Ø10（圆柱销、菱形销）压装在板上",
+     "L1.1：在底板第 (10, 5) 孔装 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110，逆时针转 0°，拧紧力矩不超过 60 N·m（厂商给的最大值）。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，。"
+    ],
+    "stuck": {},
+    "notes": [],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       235.9025835128495,
+       73.54684008266733,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       233.9265489299122,
+       -81.426097198291,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       -266.04334366621765,
+       -81.38406675392076,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L1.1",
+      "cell": [
+       10,
+       5
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+        "kind": "rest_pad",
+        "dims": [
+         25.2,
+         25.2,
+         10.0
+        ],
+        "origin": [
+         225.0,
+         75.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       235.9025835128495,
+       73.54684008266733,
+       10.0
+      ]
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "MADE-PIN-PLATE-35e90b95",
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "keepout": []
+  },
+  "test": {
+   "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F278"
+    ],
+    [
+     "L2",
+     "F234"
+    ],
+    [
+     "L3",
+     "F305"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      508.383333,
+      169.383333,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      508.383333,
+      5.666667,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      8.616667,
+      5.666667,
+      0.0
+     ]
+    ]
+   ],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；两销装在按孔位做的定位板上（ADR-0218 S9）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "fail",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F278 内，离边 5.5 mm（要求不小于 3 mm）"
+      ],
+      [
+       "fail",
+       "F2：L1.2 落在面 F278 外面（或落在孔里）"
+      ],
+      [
+       "fail",
+       "F2：L1.3 落在面 F278 外面（或落在孔里）"
+      ],
+      [
+       "pass",
+       "一面两销：主基准 L1 = F278；圆柱销 L2 = F234、菱形销 L3 = F305（孔 Ø10、相距 507.9 mm）；支承点 3 个"
+      ],
+      [
+       "pass",
+       "一面两销定位支承板 526×180×8 mm：两销 Ø10（圆柱销、菱形销按孔配做）相距 507.9 mm，板面比零件底面低 2 mm，销伸进孔 4.02 mm；板下罩住底板孔 40 个；支承 L1.1 改成板上的支承垫（高 2 mm，原来的元件柱去掉）；与元件柱、零件不干涉"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹紧部位 F276 不是主基准面上的螺孔：一面两销这一版只配拉紧（ADR-0218 S9）"
+      ],
+      [
+       "unknown",
+       "压紧没拼（缺夹紧部位或压紧点数、余量），夹不夹得住判不了"
+      ],
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "unknown",
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "零件有限元没算（tools/fixture_m1/f9_job.py 已接一面两销、拉紧，ADR-0218 S11）：要跑 f9_job.py，记录接回来才判得了"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：4 件（含底板）"
+      ],
+      [
+       "unknown",
+       "压紧没拼（夹紧部位用不了或没给），库里的压紧件够不够判不了"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "pose": [
+     0,
+     -260.0,
+     -97.5,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6": 2,
+     "MADE-PIN-PLATE-82003307": 1
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
+     "一面两销定位支承板 526×180×8（自研设计件，带 1 个支承垫）装在底板上（底板孔 [[1, 2], [1, 3], [1, 4], [1, 5], [2, 2], [2, 3], [2, 4], [2, 5], [3, 2], [3, 3], [3, 4], [3, 5], [4, 2], [4, 3], [4, 4], [4, 5], [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4], [6, 5], [7, 2], [7, 3], [7, 4], [7, 5], [8, 2], [8, 3], [8, 4], [8, 5], [9, 2], [9, 3], [9, 4], [9, 5], [10, 2], [10, 3], [10, 4], [10, 5]]），两销 Ø10（圆柱销、菱形销）压装在板上",
+     "L1.2：在底板第 (10, 1) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.3：在底板第 (0, 1) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，。"
+    ],
+    "stuck": {},
+    "notes": [],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       248.383333,
+       71.883333,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       248.383333,
+       -100.001,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       -251.383333,
+       -100.001,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "L1.2",
+      "cell": [
+       10,
+       1
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         225.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       248.383333,
+       -100.001,
+       10.0
+      ]
+     },
+     {
+      "target": "L1.3",
+      "cell": [
+       0,
+       1
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         -275.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 0
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       -251.383333,
+       -100.001,
+       10.0
+      ]
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+     "count": 2,
+     "source": "库存现有"
+    },
+    {
+     "id": "MADE-PIN-PLATE-82003307",
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "keepout": []
+  }
+ },
+ "setup": {
+  "id": "AUTO",
+  "locating": [
+   {
+    "id": "L1",
+    "method": "plane",
+    "features": [
+     "datum"
+    ],
+    "dof": 3
+   },
+   {
+    "id": "L2",
+    "method": "round_pin",
+    "features": [
+     "pin1"
+    ],
+    "dof": 2
+   },
+   {
+    "id": "L3",
+    "method": "diamond_pin",
+    "features": [
+     "pin2"
+    ],
+    "dof": 1
+   }
+  ],
+  "clamping": [
+   {
+    "method": "压在主基准的对面（方案骨架）",
+    "at": [
+     "press"
+    ]
+   }
+  ],
+  "steps": [],
+  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
+ },
+ "feats": {
+  "datum": {
+   "id": "datum",
+   "kind": "plane",
+   "name": "主基准（平面组 plane81）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      171.21188179380258,
+      27.014019945873336,
+      -62.0
+     ],
+     "area_mm2": 22408.02269930251,
+     "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+     ],
+     "point": [
+      171.21188179380258,
+      27.014019945873336,
+      -62.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin1": {
+   "id": "pin1",
+   "kind": "hole",
+   "name": "销孔 hole36 Ø10",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      -94.4,
+      -30.000000000000004,
+      -58.99999999999999
+     ],
+     "area_mm2": 188.4955592153876,
+     "axis_point": [
+      -94.4,
+      -30.0,
+      -63.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin2": {
+   "id": "pin2",
+   "kind": "hole",
+   "name": "销孔 hole45 Ø10",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      401.4,
+      80.0,
+      -58.99999999999999
+     ],
+     "area_mm2": 188.4955592153876,
+     "axis_point": [
+      401.4,
+      80.0,
+      -63.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "press": {
+   "id": "press",
+   "kind": "plane",
+   "name": "压紧面（平面组 plane79）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      156.54910736183098,
+      29.48161839258437,
+      7.047287766757003e-16
+     ],
+     "area_mm2": 79627.51774806627,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      156.54910736183098,
+      29.48161839258437,
+      7.047287766757003e-16
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ }
+}

@@ -1,0 +1,679 @@
+{
+ "format": "fixture-auto-summary/1",
+ "parts": [
+  {
+   "part": "wqls_l",
+   "class": "箱体",
+   "family": "box-PTCH-3-3",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.026,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.113,
+    "拼装校核（test）": 0.113,
+    "合计": 0.253
+   }
+  },
+  {
+   "part": "wqls_u",
+   "class": "箱体",
+   "family": "box-PTCH-3-3",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.038,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.317,
+    "拼装校核（test）": 0.307,
+    "合计": 0.663
+   }
+  },
+  {
+   "part": "nist_ctc_01",
+   "class": "板",
+   "family": "plate-PTCH-3-4",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.006,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.403,
+    "拼装校核（test）": 0.407,
+    "合计": 0.816
+   }
+  },
+  {
+   "part": "nist_ctc_02",
+   "class": "箱体",
+   "family": "box-PTCH-4-3",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.059,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.016,
+    "拼装校核（test）": 0.012,
+    "合计": 0.087
+   }
+  },
+  {
+   "part": "nist_ctc_03",
+   "class": "薄壁",
+   "family": "sheet-PTCH-3-3",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.006,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.047,
+    "拼装校核（test）": 0.073,
+    "合计": 0.126
+   }
+  },
+  {
+   "part": "nist_ctc_04",
+   "class": "板",
+   "family": "plate-PTCH-2-3",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.031,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.009,
+    "拼装校核（test）": 0.009,
+    "合计": 0.05
+   }
+  },
+  {
+   "part": "nist_ctc_05",
+   "class": "箱体",
+   "family": "box-PCH-2-3",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.01,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.002,
+    "拼装校核（test）": 0.002,
+    "合计": 0.014
+   }
+  },
+  {
+   "part": "nist_ftc_06",
+   "class": "块",
+   "family": "block-PTCH-3-2",
+   "preferred": "3-2-1",
+   "mode": "3-2-1",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "pass",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "pass",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.005,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.282,
+    "拼装校核（test）": 3.211,
+    "合计": 3.499
+   }
+  },
+  {
+   "part": "nist_ftc_07",
+   "class": "箱体",
+   "family": "box-PH-5-2",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "pass",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.008,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.199,
+    "拼装校核（test）": 0.191,
+    "合计": 0.399
+   }
+  },
+  {
+   "part": "nist_ftc_08",
+   "class": "板",
+   "family": "plate-PTCH-3-2",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.019,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.002,
+    "拼装校核（test）": 0.002,
+    "合计": 0.022
+   }
+  },
+  {
+   "part": "nist_ftc_09",
+   "class": "板",
+   "family": "plate-PCH-1-2",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.022,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.759,
+    "拼装校核（test）": 0.793,
+    "合计": 1.575
+   }
+  },
+  {
+   "part": "nist_ftc_10",
+   "class": "块",
+   "family": "block-PTH-3-1",
+   "preferred": "3-2-1",
+   "mode": "3-2-1",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "pass",
+     "装得上": "unknown",
+     "夹得住": "fail",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "fail"
+    },
+    "test": {
+     "面向成组夹具的设计": "pass",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "fail"
+    }
+   },
+   "seconds": {
+    "识别": 0.006,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.1,
+    "拼装校核（test）": 0.614,
+    "合计": 0.72
+   }
+  },
+  {
+   "part": "nist_ftc_11",
+   "class": "盘套",
+   "family": "disc-CH-1-0",
+   "preferred": "hole+face",
+   "mode": "hole+face",
+   "ok": false,
+   "why": [
+    "首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+   ],
+   "items": {},
+   "seconds": {
+    "识别": 0.0,
+    "装夹码": 0.0,
+    "写装夹": 0.0
+   }
+  },
+  {
+   "part": "wq_sh301b",
+   "class": "轴",
+   "family": "shaft-TVC-2-1",
+   "preferred": "v-block",
+   "mode": "3-2-1",
+   "ok": true,
+   "why": [
+    "首选定位方式“v-block”现有拼装器还不会拼，改用3-2-1"
+   ],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "fail",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "fail",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.001,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.039,
+    "拼装校核（test）": 0.109,
+    "合计": 0.149
+   }
+  },
+  {
+   "part": "wq_gr302",
+   "class": "盘套",
+   "family": "disc-TCH-2-1",
+   "preferred": "hole+face",
+   "mode": "3-2-1",
+   "ok": true,
+   "why": [
+    "首选定位方式“hole+face”现有拼装器还不会拼，改用3-2-1"
+   ],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "fail",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "fail",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 4.526,
+    "装夹码": 0.004,
+    "写装夹": 0.003,
+    "拼装校核（real）": 2.452,
+    "拼装校核（test）": 2.6,
+    "合计": 9.584
+   }
+  },
+  {
+   "part": "wq_gr203",
+   "class": "盘套",
+   "family": "disc-TH-2-0",
+   "preferred": "hole+face",
+   "mode": "3-2-1",
+   "ok": true,
+   "why": [
+    "首选定位方式“hole+face”现有拼装器还不会拼，改用3-2-1"
+   ],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "fail",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "fail",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.516,
+    "装夹码": 0.001,
+    "写装夹": 0.001,
+    "拼装校核（real）": 0.146,
+    "拼装校核（test）": 0.239,
+    "合计": 0.904
+   }
+  },
+  {
+   "part": "wq_bodyts",
+   "class": "盘套",
+   "family": "disc-PTCH-3-0",
+   "preferred": "hole+face",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [
+    "首选定位方式“hole+face”现有拼装器还不会拼，改用plane+2holes"
+   ],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.007,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.389,
+    "拼装校核（test）": 0.4,
+    "合计": 0.796
+   }
+  },
+  {
+   "part": "wq_lowershaft",
+   "class": "轴",
+   "family": "shaft-TV-1-2",
+   "preferred": "v-block",
+   "mode": "3-2-1",
+   "ok": true,
+   "why": [
+    "首选定位方式“v-block”现有拼装器还不会拼，改用3-2-1"
+   ],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "unknown",
+     "装得上": "unknown",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.022,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.002,
+    "拼装校核（test）": 0.002,
+    "合计": 0.026
+   }
+  },
+  {
+   "part": "wq_takeuplever",
+   "class": "叉架",
+   "family": "fork-PCH-1-0",
+   "preferred": "plane+2holes",
+   "mode": "plane+2holes",
+   "ok": true,
+   "why": [],
+   "items": {
+    "real": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    },
+    "test": {
+     "面向成组夹具的设计": "warn",
+     "装得上": "fail",
+     "夹得住": "unknown",
+     "刀够得着不碰": "unknown",
+     "变形可接受": "unknown",
+     "库里的件够不够拼": "unknown"
+    }
+   },
+   "seconds": {
+    "识别": 0.001,
+    "装夹码": 0.0,
+    "写装夹": 0.0,
+    "拼装校核（real）": 0.027,
+    "拼装校核（test）": 0.038,
+    "合计": 0.066
+   }
+  },
+  {
+   "part": "wq_takeuplink",
+   "class": "叉架",
+   "family": "fork-C-1-0",
+   "preferred": "short-cylinder+face",
+   "mode": "short-cylinder+face",
+   "ok": false,
+   "why": [
+    "首选定位方式“short-cylinder+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+   ],
+   "items": {},
+   "seconds": {
+    "识别": 0.0,
+    "装夹码": 0.0,
+    "写装夹": 0.0
+   }
+  }
+ ]
+}
