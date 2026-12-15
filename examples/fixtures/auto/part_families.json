@@ -1,5 +1,10 @@
 {
  "format": "fixture-part-families/1",
+ "topology_nn_vs_eyeball": {
+  "same": 5,
+  "of": 17,
+  "meaning": "有看图大类的零件里，只看拓扑指纹的最近邻与它的看图大类相同的个数（最近邻没标的算不同）"
+ },
  "note": "ADR-0260 S3：零件族 = 装夹码键（大类、首选定位方式）里面邻接矩阵指纹相似度 ≥ 0.9 的连通分量；指纹是 WL 3 轮、各轮余弦取平均",
  "parts": [
   {
@@ -580,7 +585,8 @@
    "members": [
     "nist_ftc_06"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "block",
@@ -588,7 +594,8 @@
    "members": [
     "nist_ftc_10"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "box",
@@ -596,7 +603,8 @@
    "members": [
     "nist_ctc_02"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "box",
@@ -604,7 +612,8 @@
    "members": [
     "nist_ctc_05"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "box",
@@ -612,7 +621,8 @@
    "members": [
     "nist_ftc_07"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "box",
@@ -620,7 +630,8 @@
    "members": [
     "wqls_l"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "box",
@@ -628,7 +639,8 @@
    "members": [
     "wqls_u"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "disc",
@@ -636,7 +648,8 @@
    "members": [
     "nist_ftc_11"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "disc",
@@ -644,7 +657,8 @@
    "members": [
     "wq_bodyts"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "disc",
@@ -652,7 +666,8 @@
    "members": [
     "wq_gr203"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "disc",
@@ -660,7 +675,8 @@
    "members": [
     "wq_gr302"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "fork",
@@ -668,7 +684,8 @@
    "members": [
     "wq_takeuplever"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "fork",
@@ -676,7 +693,8 @@
    "members": [
     "wq_takeuplink"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "plate",
@@ -684,7 +702,8 @@
    "members": [
     "nist_ctc_01"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "plate",
@@ -692,7 +711,8 @@
    "members": [
     "nist_ctc_04"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "plate",
@@ -700,7 +720,8 @@
    "members": [
     "nist_ftc_08"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "plate",
@@ -708,7 +729,8 @@
    "members": [
     "nist_ftc_09"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "shaft",
@@ -716,7 +738,8 @@
    "members": [
     "wq_lowershaft"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "shaft",
@@ -724,7 +747,8 @@
    "members": [
     "wq_sh301b"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   },
   {
    "class": "sheet",
@@ -732,7 +756,8 @@
    "members": [
     "nist_ctc_03"
    ],
-   "min_link": null
+   "min_link": null,
+   "min_pair": null
   }
  ],
  "names": [

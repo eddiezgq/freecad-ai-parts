@@ -35,7 +35,15 @@ def main() -> None:
         eyeball[name] = eye
     names = list(parts)
     fams = PF.families(parts)
+    sim = PF.similarity_matrix(names, {n: parts[n][1] for n in names})
+    labeled = [i for i, n in enumerate(names) if eyeball[n]]
+    hit = 0
+    for i in labeled:                                   # 只看拓扑的最近邻（不含自己）是否与看图判的大类一致
+        j = max((k for k in range(len(names)) if k != i), key=lambda k: (sim[i][k], -k))
+        hit += eyeball[names[j]] == eyeball[names[i]]
     out = {"format": "fixture-part-families/1",
+           "topology_nn_vs_eyeball": {"same": hit, "of": len(labeled),
+                                      "meaning": "有看图大类的零件里，只看拓扑指纹的最近邻与它的看图大类相同的个数（最近邻没标的算不同）"},
            "note": "ADR-0260 S3：零件族 = 装夹码键（大类、首选定位方式）里面邻接矩阵指纹相似度 ≥ "
                    f"{PF.LINK} 的连通分量；指纹是 WL {PF.ROUNDS} 轮、各轮余弦取平均",
            "parts": [{"part": n, "class": parts[n][0]["shape_class"], "preferred": parts[n][0].get("preferred"),
@@ -44,7 +52,7 @@ def main() -> None:
            "groups": PF.groups({n: parts[n][0] for n in names}),
            "families": fams,
            "names": names,
-           "similarity": PF.similarity_matrix(names, {n: parts[n][1] for n in names})}
+           "similarity": sim}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(len(out["groups"]), "组；", len(fams), "个拓扑族，其中多成员", sum(1 for f in fams if len(f["members"]) > 1))
 

@@ -6,9 +6,9 @@
   各轮的标签计数（标签前面带轮号 r0:、r1:……）合在一起就是指纹。摘要用 SHA-1 取前 12 位，跨机器、跨进程都一样。
 - **相似度**：各轮计数向量分别求余弦、再取平均（归一化的 WL 核），0–1；只看拓扑，与尺寸无关（大小由装夹码的尺寸档管）。
   同一零件按比例放大缩小、只改尺寸不改拓扑的变型，相似度是 1。
-- **零件族**：先按装夹码分（大类、首选定位方式相同才可能同族：本仓库 20 个零件上只看拓扑的最近邻与看图判的大类一致的只有
-  6/18，说明大类要靠装夹码的比例判据，指纹只在一个装夹码键里用）；同一键里相似度 ≥ LINK 的连成一族（连通分量）——
-  拓扑几乎一样，同一套方案模板、同一组参数映射可以直接套用。
+- **零件族**：先按装夹码分（大类、首选定位方式相同才可能同族：在本仓库语料上，只看拓扑的最近邻多数与看图判的大类不一致——
+  数由 tools/fixture_m1/part_families.py 算出、写进结果——拓扑指纹区分大类的能力弱，大类按装夹码的比例判据，指纹只在一个装夹码键里用）；
+  同一键里相似度 ≥ LINK 的连成一族（连通分量）——拓扑几乎一样，同一套方案模板、同一组参数映射可以直接套用。
 """
 
 from __future__ import annotations
@@ -20,8 +20,9 @@ from collections.abc import Mapping, Sequence
 
 from engine.fixture.matrices import PartMatrix
 
-ROUNDS = 3        # WL 轮数：3 轮看到三层邻居，够分辨孔、台阶、槽这类特征的组合（Shervashidze 等 2011 实验用 2–4 轮）
-LINK = 0.90       # 连成一族的相似度下限：“拓扑几乎一样”（尺寸变型是 1）；不是按语料调的，语料里还没有同族的变型件（ADR-0260 S3）
+ROUNDS = 3        # WL 轮数：看到三层邻居，够分辨孔、台阶、槽这类特征的组合；经验默认值，没有按语料调
+LINK = 0.90       # 连成一族的相似度下限：“拓扑几乎一样”的主观上限（同构、尺寸变型是 1）；不是按语料调的——语料里还没有同族的变型件，
+                  # 最相近的两个零件只有 0.52（ADR-0260 S3）
 
 
 def _h(s: str) -> str:
@@ -74,8 +75,9 @@ def _finder(parent: dict[str, str]):
 
 
 def families(parts: Mapping[str, tuple[Mapping, Mapping[str, int]]], link: float = LINK) -> list[dict]:
-    """{零件名: (装夹码结果, 指纹)} → 零件族列表。每族：key（大类、首选定位方式）、members、
-    min_link（族里连边的最小相似度；单个零件为 None）。按 key、首个成员排序，结果确定"""
+    """{零件名: (装夹码结果, 指纹)} → 零件族列表。每族：class、mode、members、
+    min_link（族里已连上的边（≥ link）里最小的相似度，不是成员两两的最小值——链式连通时不相邻的两个成员可能低于 link；单个零件为 None）、
+    min_pair（成员两两相似度的最小值；单个零件为 None）。按 key、首个成员排序，结果确定"""
     groups: dict[tuple, list[str]] = {}
     for name, (code, _) in parts.items():
         groups.setdefault((code["shape_class"], code.get("preferred")), []).append(name)
@@ -96,8 +98,10 @@ def families(parts: Mapping[str, tuple[Mapping, Mapping[str, int]]], link: float
             comp.setdefault(find(n), []).append(n)
         for members in sorted(comp.values()):
             inner = [s for (a, b), s in edges.items() if a in members and b in members]
+            pairs = [similarity(parts[a][1], parts[b][1]) for i, a in enumerate(members) for b in members[i + 1:]]
             out.append({"class": key[0], "mode": key[1], "members": members,
-                        "min_link": round(min(inner), 4) if inner else None})
+                        "min_link": round(min(inner), 4) if inner else None,
+                        "min_pair": round(min(pairs), 4) if pairs else None})
     return out
 
 
