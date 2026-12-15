@@ -152,8 +152,8 @@ ALLOW, R_T = 0.3, 3.0            # 余量、Ø6 平底刀半径
 @pytest.mark.freecad
 def test_rest_setups_side_pocket_program():
     """50 × 40 × 30 的块、毛坯高出 2 mm：顶面三维开粗（Ø6）只铣掉顶上一层；按残料建装夹选出 +X（EX-5AX-AC 够得着），
-    +X 装夹里三维残料开粗铣方腔；出 G68.2 程序，不过切。手算去除体积 = 顶层 50 × 40 × (2 − 0.3) + 方腔（各面留 0.3、
-    四个竖角留刀具圆角 R²(1 − π/4)）"""
+    +X 装夹里三维残料开粗铣方腔；出 G68.2 程序，不过切。手算去除体积：顶层 50 × 40 × (2 − 0.3)；方腔各面留 0.3
+    （区域按格子取，墙面最多多留一个余量）、四个竖角留刀具圆角 R²(1 − π/4)"""
     import FreeCAD as App
     import Part
 
@@ -192,11 +192,43 @@ def test_rest_setups_side_pocket_program():
         assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
         assert p["release"]["text"].count("G68.2") == 1
         assert not any("过切" in c["text"] for c in p["checks"] if c["level"] == "error")
-        y, z = PK[1] - 2 * ALLOW, PK[2] - 2 * ALLOW
-        exact = 50 * 40 * (2.0 - ALLOW) + (y * z - 4 * R_T ** 2 * (1 - math.pi / 4)) * (PK[0] - ALLOW)
-        rem = p["sim"]["removed_mm3"]
-        record(("五轴残料开粗去除体积（顶层 + 侧面方腔）", "5-axis rest roughing removed volume (top layer + side pocket)"), rem, exact, tol=0.03,
-               unit="mm³", formula="50·40·1.7 + ((20−0.6)(14−0.6) − 4R²(1−π/4))·(15−0.3)")
-        assert rem == pytest.approx(exact, rel=0.03)
+        from analysis.cam import dexel as DX
+
+        dx = DX.Dexel.box((0, 0, -30), (50, 40, 2), 0.25)             # 每道工序去掉多少：工件坐标里按各自刀轴减（0.25 mm 射线）
+        got = []
+        for o in CO._done_ops(job, [op, rest]):
+            Rp, orig = X.frame_of(o["frame"])
+            seg = X.segments(o["moves"])
+            v0 = dx.volume()
+            dx.cut_union(DX.Tool.from_spec(o["tool"]), seg[:, 0] @ Rp.T + orig, seg[:, 1] @ Rp.T + orig, Rp[:, 2])
+            got.append(v0 - dx.volume())
+
+        def pocket(a):                                                # 方腔里铣掉的：各面留 a、四个竖角留刀具圆角
+            return ((PK[1] - 2 * a) * (PK[2] - 2 * a) - 4 * R_T ** 2 * (1 - math.pi / 4)) * (PK[0] - ALLOW)
+
+        assert got[0] == pytest.approx(50 * 40 * (2.0 - ALLOW), rel=0.03)
+        assert pocket(2 * ALLOW) <= got[1] <= pocket(ALLOW) * 1.01      # 墙面按格子取区域，多留不超过一个余量
+        record(("五轴残料开粗：+X 方向铣侧面方腔的去除体积", "5-axis rest roughing: removed volume of the side pocket from +X"), got[1], pocket(ALLOW),
+               tol=0.08, unit="mm³", formula="((20 − 2a)(14 − 2a) − 4R²(1 − π/4))·(15 − 0.3)，a = 0.3（墙面最多多留 0.3）")
     finally:
         App.closeDocument(doc.Name)
+
+
+def test_union_cut_in_batches_same_result(monkeypatch):
+    """倾斜刀轴的并集减料分批算（内存有上限）与一次算逐射线相同（差在浮点舍入 1e-9 以内）"""
+    from analysis.cam import dexel as DX
+
+    rng = np.random.default_rng(3)
+    A = rng.uniform([2, 2, -6], [28, 18, -1], (40, 3))
+    B = A + rng.uniform(-6, 6, (40, 3)) * [1, 1, 0.2]
+    tool = DX.Tool.from_spec({"kind": "bullnose", "d": 6.0, "corner_r": 1.0, "L": 12.0})
+    w = (0.3, -0.2, 0.93)
+    one = DX.Dexel.box((0, 0, -10), (30, 20, 0), 0.5)
+    one.cut_union(tool, A, B, w)
+    monkeypatch.setattr(DX, "PLAN_PAIRS", 3000)
+    many = DX.Dexel.box((0, 0, -10), (30, 20, 0), 0.5)
+    assert len(many.batches(A, B - A, *DX._bbox_many(tool, A, DX._unit(w)), 2, many.h)) > 5
+    many.cut_union(tool, A, B, w)
+    for k in range(3):
+        np.testing.assert_allclose(one.S[k], many.S[k], rtol=0, atol=1e-9)
+        np.testing.assert_allclose(one.E[k], many.E[k], rtol=0, atol=1e-9)

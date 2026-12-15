@@ -85,12 +85,15 @@ def _cut_z(dx: DX.Dexel, tool: DX.Tool, A, B, w) -> None:
     lo0, hi0 = DX._bbox_many(tool, A, w0)
     exact = DX._round_vertical(tool) and w0[0] == 0.0 and w0[1] == 0.0 and w0[2] == 1.0
     if exact:
-        plan = dx._plan_exact(tool, A, M, lo0, hi0, 2)
+        plans = [dx._plan_exact(tool, A, M, lo0, hi0, 2)]
     else:
-        plan = dx._plan_many(tool, A, M, w0, lo0, hi0, 2, dx.h, [float(np.linalg.norm(m)) for m in M])
-    if plan is not None:
-        _segr, loc, tin, tout = plan
-        dx._subtract_union(2, loc, tin, tout)
+        mn = np.linalg.norm(M, axis=1)
+        plans = (dx._plan_many(tool, A[b], M[b], w0, lo0[b], hi0[b], 2, dx.h, [float(x) for x in mn[b]])
+                 for b in dx.batches(A, M, lo0, hi0, 2, dx.h))
+    for plan in plans:
+        if plan is not None:
+            _segr, loc, tin, tout = plan
+            dx._subtract_union(2, loc, tin, tout)
 
 
 def cut_ops(dx: DX.Dexel, ops, R: np.ndarray, o: np.ndarray) -> None:

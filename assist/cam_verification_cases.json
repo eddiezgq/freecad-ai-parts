@@ -3806,7 +3806,7 @@
   "id": "CAM-429",
   "test": "tests/test_cam_rest5x_0258.py::test_rest_setups_side_pocket_program",
   "category": "geom",
-  "title": {"zh": "五轴残料开粗出程序：顶层 + 侧面方腔去除体积与手算一致（各面留 0.3、竖角留刀具圆角）", "en": "5-axis rest roughing program: removed volume of top layer + side pocket matches hand calculation (0.3 left on faces, tool radius in corners)"},
+  "title": {"zh": "五轴残料开粗：按残料建装夹选出 +X，侧面方腔去除体积与手算一致（各面留 0.3 ~ 0.6、竖角留刀具圆角），出 G68.2 程序不过切", "en": "5-axis rest roughing: setups by rest material pick +X; side pocket removed volume matches hand calculation (0.3 to 0.6 left on faces, tool radius in corners); G68.2 program without gouges"},
   "source": "ADR-0258"
  }
  ]
