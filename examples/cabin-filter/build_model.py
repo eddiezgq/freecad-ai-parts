@@ -1,9 +1,10 @@
 """汽车空调滤芯参数化模型（ADR-0259 第④步，M52）：框架（含底边防潮挡水带）+ 褶包（粗效无纺布、椰壳活性炭、H13 熔喷
-三层各一个实体）+ 褶包两端热熔胶封边 + 上游密封条，出 STEP。
+三层各一个实体）+ 褶包两端热熔胶封边 + 褶沟里的打褶胶线 + 上游密封条，出 STEP。
 
 尺寸单位 mm。缺省尺寸是特斯拉 Model 3 / Model Y 座舱滤芯（OE 1107681-00-A）的安装尺寸
 244 × 143 × 32（MANN-FILTER FP 25 015 目录，2026-12-15 查）；最终尺寸由代工厂测绘后改参数。
-褶数缺省 35：ADR-0259 第③步用公开滤材数据扫褶数，35 褶接近滤材厚度允许的上限、压降最低。
+褶数缺省 35：ADR-0259 第③步用公开滤材数据扫褶数（三层总厚 1.28 mm，12-15 重算），20→35 褶压降单调下降，35 褶 250 m³/h 时约 261 Pa。
+滤材厚度：粗效 PP 纺粘 0.25（三井化学 PS-104，20 g/m²）、椰壳炭层 0.73（Ahlstrom SafeCabin 80 HC）、H13 驻极熔喷 0.30（概念值）。
 
 坐标：x 沿 244 宽（褶在 x 方向排列）、y 沿 143 高（褶的折线方向）、z 沿气流（z = 0 是上游面）。
 防潮挡水带：装车后在下的那条边（y = 0）框壁加厚成实心挡水带，褶包整体抬高，让滤材离开积水区；
@@ -22,8 +23,9 @@ from pathlib import Path
 DEFAULT = {
     "width_mm": 244.0, "height_mm": 143.0, "depth_mm": 32.0,
     "frame_wall_mm": 2.0,
-    "pleats": 35, "pleat_height_mm": 30.0, "media_thickness_mm": 1.18,
-    "prefilter_thickness_mm": 0.15, "carbon_thickness_mm": 0.73, "end_glue_mm": 1.5,
+    "pleats": 35, "pleat_height_mm": 30.0, "media_thickness_mm": 1.28,
+    "prefilter_thickness_mm": 0.25, "carbon_thickness_mm": 0.73, "end_glue_mm": 1.5,
+    "bead_rows": 3, "bead_width_mm": 1.5,
     "seal_width_mm": 5.0, "seal_height_mm": 2.0,
     "bottom_band_mm": 6.0,
 }
@@ -98,6 +100,21 @@ def _build(gmsh, p, out_step, W, H, D, t, n, hp, T, wi, hi, pitch, sh, Df, bb):
     pre = layer(-T / 2, -T / 2 + Tp)                             # 迎风面：粗效无纺布
     carbon = layer(-T / 2 + Tp, -T / 2 + Tp + Tc)                # 中间：椰壳颗粒活性炭
     hepa = layer(-T / 2 + Tp + Tc, T / 2)                        # 背风面：H13 驻极熔喷
+    beads = []                                                    # 打褶胶线：每面 bead_rows 条热熔胶线，打褶后在褶沟里粘成隔条，保持褶距
+    nb, bw = int(p["bead_rows"]), p["bead_width_mm"]
+    if nb:
+        from shapely.geometry import box as sbox
+
+        gaps = sbox(t, z0 + 0.05, t + wi, z0 + hp - 0.05).difference(mid.buffer(T / 2, quad_segs=4))
+        polys = [g for g in getattr(gaps, "geoms", [gaps]) if g.area > 0.2]
+        for k in range(1, nb + 1):
+            yk = bb + hi * k / (nb + 1) - bw / 2
+            for g in polys:
+                ring = list(g.exterior.coords)[:-1]
+                tags = [occ.addPoint(x, yk, z) for x, z in ring]
+                lines = [occ.addLine(tags[j], tags[(j + 1) % len(tags)]) for j in range(len(tags))]
+                surf = occ.addPlaneSurface([occ.addCurveLoop(lines)])
+                beads += [e for e in occ.extrude([(2, surf)], 0, bw, 0) if e[0] == 3]
     zg0 = sh + (Df - hp) / 2
     glue = [(3, occ.addBox(t, bb, zg0, wi, gl, hp)), (3, occ.addBox(t, bb + hi - gl, zg0, wi, gl, hp))]   # 褶包两端热熔胶封边
     seal_parts = []
@@ -108,7 +125,7 @@ def _build(gmsh, p, out_step, W, H, D, t, n, hp, T, wi, hi, pitch, sh, Df, bb):
     seal_parts += seal
     occ.synchronize()
     groups = {"frame": frame, "prefilter_layer": pre, "carbon_layer": carbon, "hepa_layer": hepa, "end_glue": glue,
-              "seal": seal_parts}
+              "glue_beads": beads, "seal": seal_parts}
     if p.get("only"):                                             # 只导出某个零件（出零件 STEP / 渲染用）
         keep = {e for name in p["only"] for e in groups[name]}
         gmsh.model.occ.remove([e for ents in groups.values() for e in ents if e not in keep], recursive=True)
