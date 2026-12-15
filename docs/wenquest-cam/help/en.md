@@ -278,6 +278,15 @@ On five-axis machines "Draft" does this automatically, and these operations appe
 flat first) are listed in the notes, never dropped silently; three-axis machines still report "not along Z". Add tapping or thread milling yourself after
 confirming the thread. You can also click the wall of one hole and press "New tilted-plane setup" to get a plane along that hole.
 
+**Five-axis rest roughing** (ADR-0258): 3D roughing and 3D rest roughing also work in tilted-plane (3+2) setups; the stock is treated as a tilted block.
+When rest roughing works out what was already cut, it counts the operations of **all earlier setups** of the job, so material removed from other
+directions is subtracted too (with a different tool axis the stock top is computed on a tri-dexel: it can only overestimate material, adding a little air
+cutting, never treat material as empty; material closer to the part than stock-to-leave plus ignore-thinner-than is the allowance left by earlier operations
+and is not rest). For material the top cannot reach (side pockets, under overhangs), select the part and press "Setups by Rest Material": the rest left by
+the existing operations is grouped by direction, and for every direction the machine's rotary axes can reach a "Rest direction N" setup is created with a
+3D rest roughing operation (tool, step-down, speed and feed from the last 3D roughing / rest roughing in the job), status "to confirm"; rest no reachable
+direction can cut is listed in the notes. Roughing with the tool axis changing continuously within a level is not available yet.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously

@@ -70,9 +70,10 @@ def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0
     return [{"HelixCenterPoint": r.HelixCenterPoint, "StartPoint": r.StartPoint, "AdaptivePaths": r.AdaptivePaths} for r in res]
 
 
-def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=()) -> tuple[list[dict], dict]:
+def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), stock_top=None) -> tuple[list[dict], dict]:
     """三维开粗（spec["type"] == "rough3d"）或残料开粗（"rest3d"，prev_ops = 前面工序 [(rough3d 刀具 spec, 动作表)]）
-    → (动作表, 摘要 {"levels", "cells"})。出刀路后逐点查过切，有就报错不出程序。"""
+    → (动作表, 摘要 {"levels", "cells"})。出刀路后逐点查过切，有就报错不出程序。
+    stock_top：料顶函数（ADR-0258：倾斜面里斜放的毛坯、别的方向的工序铣过之后的料，analysis.cam.rest5x.top_fn），前面的工序已经算在里面"""
     t = spec["tool"]
     ts = tool_spec(t)
     tol = float(spec.get("tolerance_mm", 0.1))
@@ -80,11 +81,11 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=()) -> 
     axial = float(spec.get("stock_to_leave_axial", spec.get("allow_floor", radial)))
     tri = triangles(shape, top, min(tol / 2, 0.05))
     rest = spec["type"] == "rest3d"
-    if rest and not prev_ops:
+    if rest and not prev_ops and stock_top is None:
         raise Rough3dError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
     pl = R3.plan(tri, stock_lo, stock_hi, ts, stepdown=float(spec["step_down_mm"]), radial=radial, axial=axial, tol=tol,
                  fine=spec.get("fine_step_mm"), flat_detect=bool(spec.get("flat_detect", True)),
-                 rest_ops=list(prev_ops) if rest else None, ignore=spec.get("ignore_mm"))
+                 rest_ops=list(prev_ops) if rest and prev_ops else None, ignore=spec.get("ignore_mm"), stock_top=stock_top)
     safe = float(stock_hi[2]) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
@@ -94,6 +95,8 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=()) -> 
         if not L["region"] or not L["stock_poly"]:
             continue
         res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)))
+        if stock_top is not None:                 # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
+            res = [r for r in res if r["AdaptivePaths"]]
         if res:
             out += [{"t": "comment", "text": f"三维{'残料' if rest else ''}开粗 Z{L['z']:.3f}"}]
             out += R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
