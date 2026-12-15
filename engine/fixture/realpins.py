@@ -20,6 +20,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 
 from engine.fixture import assemble as A
+from engine.fixture import gap as G
 from engine.fixture import plan as P
 from engine.fixture import realpart as R
 from engine.result import FAIL, PASS, UNKNOWN, WARN, CheckResult, Finding
@@ -376,7 +377,7 @@ def _footprint(c: A.Column) -> tuple[tuple[float, float], tuple[float, float]]:
 
 
 def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, stock, comps, settings: P.Settings,
-        cond: R.Conditions, res: R.Result, faces_of: Callable, solver: str) -> R.Result:
+        cond: R.Conditions, res: R.Result, faces_of: Callable, solver: str, candidates: Mapping | None = None) -> R.Result:
     from dataclasses import replace
 
     st = res.checks["结构"]
@@ -507,7 +508,15 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
             elif abs(f.normal[2] - 1.0) > 1e-6:
                 st.findings.append(Finding(FAIL, f"夹紧部位 F{i} 转完朝 {R._dir(f.normal)}，不朝上：压板从上往下压不到它"))
             else:
-                ok.append(f)
+                ztop = max(b.hi[2] for b in boxes)
+                if f.origin[2] >= ztop - geom.cover_mm - 1e-3:
+                    # 压紧面是零件最高的面：外包长方体在它那里截平（同 realpart 在基准面截平），压板压上去不算碰外包多出的那层
+                    boxes = R._clip(boxes, 2, f.origin[2], True)
+                    ok.append(f)
+                else:
+                    # 不是最高的面：外包长方体（只多不少）比真实表面高出一层，压板伸进去一定碰它，拼装搜索白搜（ADR-0256 T3 第四轮）
+                    st.findings.append(Finding(FAIL, f"夹紧部位 {f.id} 不是零件最高的面（零件还有 {ztop - f.origin[2]:.4g} mm 在它上面）："
+                                                     "压板伸进去会碰零件，这一版只压最高的面；要压它得按零件真实形状查干涉"))
         if ok and not kinds & set(A.CLAMPS):
             st.findings.append(Finding(FAIL, "元件库里没有压紧件（压板、快速夹钳、液压 / 气动压紧）：压紧拼不了，定位照样拼"))
         elif ok and (job.clamp_count is None or job.clamp_margin_mm is None):
@@ -517,18 +526,41 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 if k:
                     zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm))
             st.findings.append(Finding(PASS, f"压紧：压板从上往下压在 {'、'.join(f.id for f in ok)}（主基准的对面），共 {job.clamp_count} 点"))
-    prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, zones, dict(stock), dict(comps), keepout=keep, solver=solver)
-    res.assembly = a = A.search(plates, prob)
-    if zones and a.status != "ok" and set(a.stuck) <= {z.name for z in zones}:
-        # 只卡在压紧上：先把定位拼出来（照实报压紧拼不出、卡在哪），不让“压不上”把“装得上”也拖成判不了
-        stuck = dict(a.stuck)
-        loc = A.search(plates, A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, [], dict(stock), dict(comps), keepout=keep,
-                                         solver=solver))
+    part = A.Part(geom.name, boxes, geom.cover_mm)
+    prob = A.Problem(part, lps, zones, dict(stock), dict(comps), keepout=keep, solver=solver)
+    if zones:
+        # 压紧（ADR-0256 T3 第四轮）：先只拼定位（快），在它的位姿上算每个压紧区要多高、伸多远的压板；
+        # 库存里没有一种够得着就不进压紧搜索（压不上时搜索要把位置都试完才认输，慢），直接报缺口和目录里够得着的
+        loc = A.search(plates, replace(prob, zones=[]))
         if loc.status == "ok":
+            pinfo = A.plate_info(next(p for p in plates if p["id"] == loc.plate))
+            needs = G.press_needs(loc, pinfo, zones, part)
+            fit = G.straps_that_fit(needs, pinfo, prob)
+            for nd in needs:
+                st.findings.append(Finding(PASS if any(nd.zone in z for z in fit.values()) else UNKNOWN,
+                                           f"{nd.zone}：压紧点离底板面 {nd.height_mm:.4g} mm，压板螺栓离压紧点至少 "
+                                           + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
+            if not fit:
+                pool = {c: v for c, v in (candidates or {}).items() if c not in stock}
+                cat = G.straps_that_fit(needs, pinfo, replace(prob, stock={**dict(stock), **{c: 4 for c in pool}},
+                                                              comps={**dict(comps), **pool})) if pool else {}
+                cat = {c: z for c, z in cat.items() if c in pool}
+                st.findings.append(Finding(FAIL, "库存里的压板（连同能垫在下面的支承）没有一种够得着（压紧高度、伸出量），压紧没拼、定位照样拼出来了"
+                                           + (f"；目录里够得着的：{'、'.join(c.rsplit('.', 1)[-1] for c in cat)}" if cat else
+                                              "；公开库目录里也没有，要补件（按需要的高度、伸出量设计压板，见上）")))
+                res.press_needs, res.press_catalog = needs, cat
+                res.assembly = a = loc
+                zones = []
+    if zones:
+        res.assembly = a = A.search(plates, prob)
+        if a.status != "ok" and set(a.stuck) <= {z.name for z in zones} and loc.status == "ok":
+            # 库存里有够得着的压板，但拼的时候摆不下（碰零件、碰定位件）：定位照样拼，照实报压紧卡在哪
+            for nm, why in a.stuck.items():
+                st.findings.append(Finding(FAIL, f"{nm}：{why}——压紧没拼上，定位照样拼出来了"))
             res.assembly = a = loc
-            for nm, why in stuck.items():
-                st.findings.append(Finding(FAIL, f"{nm}：{why}——库里的压紧件够不着（零件高、压紧面离边远），定位照样拼出来了，压紧要补件"))
             zones = []
+    else:
+        res.assembly = a = res.assembly if res.assembly is not None and res.assembly.status == "ok" else A.search(plates, prob)
     res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(pulls) + len(zones)
     dfm = CheckResult("面向成组夹具的设计")
     dfm.findings.append(Finding(WARN, "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；"
