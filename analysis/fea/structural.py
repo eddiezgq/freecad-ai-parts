@@ -42,6 +42,9 @@ def _section(sec: dict) -> tuple[str, list[float], list[float] | None]:
         # PIPE(r, r) 挠度与应力都与梁理论相差 < 0.5 %（对照题核实，见 ADR-0095 施工记录）
         r = float(sec["diameter_mm"]) / 2
         return "PIPE", [r, r], None
+    if sec["shape"] == "box":                                         # 箱形（ADR-0260）：a、b、四块壁厚
+        t = float(sec["wall_mm"])
+        return "BOX", [float(sec["width_mm"]), float(sec["height_mm"]), t, t, t, t], [float(x) for x in sec["orientation"]]
     ro = float(sec["outer_diameter_mm"]) / 2
     return "PIPE", [ro, float(sec["wall_mm"])], None
 
@@ -54,6 +57,10 @@ def section_props(sec: dict) -> dict:
     if sec["shape"] == "circle":
         d = float(sec["diameter_mm"])
         return {"area_mm2": math.pi * d ** 2 / 4, "i1_mm4": math.pi * d ** 4 / 64, "i2_mm4": math.pi * d ** 4 / 64}
+    if sec["shape"] == "box":
+        from analysis.fea import frame
+        c = frame.section(sec, 0.3)                                  # 面积、惯性矩与泊松比无关
+        return {"area_mm2": c["A"], "i1_mm4": c["Iy"], "i2_mm4": c["Iz"]}
     do = float(sec["outer_diameter_mm"])
     di = do - 2 * float(sec["wall_mm"])
     i = math.pi * (do ** 4 - di ** 4) / 64
@@ -249,7 +256,7 @@ def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, e
             w.write(f"*SHELL SECTION, ELSET=EALL, MATERIAL=M\n{float(body['thickness_mm']):.9g}\n")
         else:
             name, dims, ori = _section(body["section"])
-            w.write(f"*BEAM SECTION, ELSET=EALL, MATERIAL=M, SECTION={name}\n{dims[0]:.9g},{dims[1]:.9g}\n")
+            w.write(f"*BEAM SECTION, ELSET=EALL, MATERIAL=M, SECTION={name}\n" + ",".join(f"{d:.9g}" for d in dims) + "\n")
             w.write("{:.9g},{:.9g},{:.9g}\n".format(*(ori or _any_normal(P, allel))))
         sup_nodes = sorted({n for nodes, _ in sups for n in nodes} | {n for terms in eqs for n, _d, _c in terms})
         w.write("*NSET, NSET=NSUP\n" + "".join(f"{n},\n" for n in sup_nodes))
@@ -271,6 +278,8 @@ def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, e
                             w.write(f"{n},{d + 1},{f[d]:.9g}\n")
             if not buckle:
                 w.write("*NODE PRINT, NSET=NSUP\nRF\n")
+        if kind == "beam" and not frequency and not buckle:   # 梁轴线上的位移（梁节点，CalculiX 由展开截面算回）
+            w.write("*NSET, NSET=NBEAM\n" + "".join(f"{n},\n" for n in sorted(P)) + "*NODE PRINT, NSET=NBEAM\nU\n")
         w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
 
 
@@ -330,6 +339,8 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
         gmsh.option.setNumber("General.Terminal", 0)
         load_step(gmsh, body["step_path"], tmp, require_solid=False)
         P, elems = _mesh(gmsh, kind, size_mm, quad=kind == "shell" and body.get("shell_element") == "S8R")
+        if kind == "beam":
+            _check_orientation(body, P, elems)
         sups, eqs, trans = [], [], []
         for x in supports:
             nodes = _bc_nodes(gmsh, x)
@@ -440,7 +451,8 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
         bal = {"available": bool(rf), "applied_n": [round(float(v), 6) for v in applied],
                "reaction_n": [round(float(v), 6) for v in R], "force_error_ratio": float(np.linalg.norm(applied + R) / scale)}
         layers = _shell_layers(P, elems, PX, vm, float(body["thickness_mm"])) if kind == "shell" else None
-        return {**({"shell_layers": layers} if layers else {}),
+        beam = _beam_review(body, mat, P, elems, sups, forces, dat) if kind == "beam" else None
+        return {**({"shell_layers": layers} if layers else {}), **({"beam": beam} if beam else {}),
                 "u_max_mm": round(un[nu], 6), "u_max_at": [round(float(v), 4) for v in PX.get(nu, np.zeros(3))],
                 "vm_max_mpa": round(vm[nv], 4), "vm_max_at": [round(float(v), 4) for v in PX.get(nv, np.zeros(3))],
                 "nodes": len(P), "elements": n_el, "mesh_size_mm": round(size_mm, 4), "balance": bal, "mesh_quality": quality,
@@ -485,6 +497,121 @@ def _shell_layers(P, elems, PX, vm, t) -> dict | None:
     return res
 
 
+ORI_MIN_DEG = 5.0          # 截面方向与梁轴线的夹角下限（线索 #10）
+TORSION_RATIO = 0.5        # 矩形截面：扭转剪应力 > 弯曲正应力的一半算“以扭转为主”（线索 #52）
+REVIEW_TOL = 0.01          # 独立 Timoshenko 复核与 CalculiX 轴线最大位移之差（线索 #8）
+
+
+def _beam_ori(body, P, elems):
+    allel = [(e, nd) for lst in elems.values() for e, nd in lst]
+    _n, _d, ori = _section(body["section"])
+    return ori or _any_normal(P, allel)
+
+
+def _check_orientation(body, P, elems):
+    """矩形、箱形截面的局部 1 轴与梁轴线夹角 < 5°：算前报错（线索 #10）"""
+    if body["section"]["shape"] not in ("rect", "box"):
+        return
+    o = np.asarray(body["section"]["orientation"], float)
+    o = o / np.linalg.norm(o)
+    for lst in elems.values():
+        for _e, (a, b, _m) in lst:
+            t = P[b] - P[a]
+            c = abs(float(np.dot(t, o))) / float(np.linalg.norm(t))
+            if c > math.cos(math.radians(ORI_MIN_DEG)):
+                raise ValueError(f"截面方向（orientation，宽度所沿的局部 1 轴）和梁轴线几乎平行（夹角 {math.degrees(math.acos(min(c, 1.0))):.1f}°）："
+                                 "请改成和梁轴线垂直的方向，例如梁沿 x 时写 [0, 1, 0] 或 [0, 0, 1]")
+
+
+def _read_axis_u(dat) -> dict[int, np.ndarray]:
+    out, on = {}, False
+    with open(dat, errors="replace") as f:
+        for line in f:
+            if "displacements (vx,vy,vz) for set NBEAM" in line:
+                on, out = True, {}
+                continue
+            if on:
+                p = line.split()
+                if len(p) == 4 and p[0].isdigit():
+                    out[int(p[0])] = np.array([float(v) for v in p[1:]])
+                elif out and not p:
+                    on = False
+    return out
+
+
+def _beam_review(body, mat, P, elems, sups, forces, dat) -> dict:
+    """梁：CalculiX 的轴线位移 + 独立 Timoshenko 框架程序（frame.py）复核；截面内力、转角取自框架程序（细则-F5 决定 7、偏差 4）"""
+    from analysis.fea import frame
+    E, nu = float(mat["elastic_modulus_mpa"]), float(mat["poisson_ratio"])
+    two = [[a, m] for lst in elems.values() for _e, (a, b, m) in lst] + [[m, b] for lst in elems.values() for _e, (a, b, m) in lst]
+    fr = frame.solve(P, two, body["section"], E, nu, _beam_ori(body, P, elems), sups, forces)
+    ax = _read_axis_u(dat)
+    ucx = {n: float(np.linalg.norm(v)) for n, v in ax.items()}
+    ufr = {n: float(np.linalg.norm(v[:3])) for n, v in fr["u"].items()}
+    ncx = max(ucx, key=ucx.get) if ucx else None
+    nfr = max(ufr, key=ufr.get)
+    diff = abs(ucx[ncx] - ufr[nfr]) / max(ufr[nfr], 1e-30) if ncx is not None else None
+    names = ("N", "Vy", "Vz", "T", "My", "Mz")
+    peak = {k: (0.0, None) for k in names}
+    diagram = []
+    sec, s = body["section"], fr["section"]
+    cy = cz = None
+    if sec["shape"] in ("rect", "box"):
+        cy, cz = float(sec["width_mm"]) / 2, float(sec["height_mm"]) / 2
+    else:
+        cy = cz = float(sec.get("diameter_mm") or sec.get("outer_diameter_mm")) / 2
+    sig_b = tau_t = 0.0
+    tors_at = None
+    for a, b, _R3, f in fr["end_forces"]:
+        for n, row in ((a, f[:6]), (b, f[6:])):
+            for k, v in zip(names, row):
+                if abs(v) > abs(peak[k][0]):
+                    peak[k] = (float(v), [round(float(x), 4) for x in P[n]])
+            sb = abs(row[4]) * cz / s["Iy"] + abs(row[5]) * cy / s["Iz"]
+            if sec["shape"] == "rect":                      # Roark：τmax = T (3a + 1.8b) / (a² b²)，a ≥ b
+                lo, hi = min(2 * cy, 2 * cz), max(2 * cy, 2 * cz)
+                tt = abs(row[3]) * (3 * hi + 1.8 * lo) / (hi * hi * lo * lo)
+            elif sec["shape"] == "box":                     # Bredt：τ = T / (2 A_m t)
+                t = float(sec["wall_mm"])
+                tt = abs(row[3]) / (2 * (2 * cy - t) * (2 * cz - t) * t)
+            else:
+                tt = abs(row[3]) * cy / s["J"]
+            sig_b, tau_t = max(sig_b, sb), max(tau_t, tt)
+            if sec["shape"] == "rect" and tt > TORSION_RATIO * sb and tt > 1e-9 * max(sb, 1.0) and tors_at is None:
+                tors_at = [round(float(x), 4) for x in P[n]]    # 同一截面上扭转剪应力 > 弯曲正应力的一半
+        diagram.append({"a_mm": [round(float(x), 4) for x in P[a]], "b_mm": [round(float(x), 4) for x in P[b]],
+                        **{f"{k}_a": round(float(v), 4) for k, v in zip(names, f[:6])},
+                        **{f"{k}_b": round(float(v), 4) for k, v in zip(names, f[6:])}})
+    rot = max(float(np.linalg.norm(v[3:])) for v in fr["u"].values())
+    return {"axis_u_max_mm": round(ucx[ncx], 6) if ncx is not None else None,
+            "axis_u_max_at": [round(float(x), 4) for x in P[ncx]] if ncx is not None else None,
+            "review_u_max_mm": round(ufr[nfr], 6), "review_diff_ratio": round(diff, 6) if diff is not None else None,
+            "rotation_max_rad": round(rot, 8),
+            "section_forces_max": {k: {"value": round(v, 4), "at_mm": at} for k, (v, at) in peak.items()},
+            "bending_stress_max_mpa": round(sig_b, 4), "torsion_shear_max_mpa": round(tau_t, 4),
+            "torsion_dominant": tors_at is not None, **({"torsion_dominant_at": tors_at} if tors_at else {}),
+            "diagram": diagram, "torsion_constant_mm4": round(s["J"], 4)}
+
+
+def beam_items(beam: dict) -> list[dict]:
+    """梁的两项核查：独立 Timoshenko 复核（线索 #8）、矩形截面以扭转为主（线索 #52）"""
+    out = []
+    d = beam.get("review_diff_ratio")
+    if d is None:
+        out.append(trust.item("梁复核", trust.UNKNOWN, "没有读到 CalculiX 的轴线位移，独立梁程序没法对照", "检查结果文件，重算"))
+    elif d <= REVIEW_TOL:
+        out.append(trust.item("梁复核", trust.PASS, f"独立 Timoshenko 梁程序与 CalculiX 的轴线最大位移相差 {d:.2%}，截面内力取自独立程序",
+                              review_diff_ratio=d))
+    else:
+        out.append(trust.item("梁复核", trust.UNKNOWN, f"独立 Timoshenko 梁程序与 CalculiX 的轴线最大位移相差 {d:.2%}（超过 1 %）："
+                              "CalculiX 的梁单元收敛慢，多半是网格太粗；截面内力不可信", "把网格尺寸调小（每段梁至少十几个单元）后重算",
+                              review_diff_ratio=d))
+    if beam.get("torsion_dominant"):
+        out.append(trust.item("矩形截面扭转", trust.UNKNOWN, "这根矩形截面梁以扭转为主：CalculiX 的 B32R 矩形截面扭转偏刚约 19 %，"
+                              "扭转角和扭转剪应力偏小", "要准请改用实体单元（STEP 给实体、按实体算）"))
+    return out
+
+
 def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple[dict, list[str]]:
     """壳 / 梁算例：静力（带三层网格核查）与模态"""
     body = study["bodies"][0]
@@ -520,6 +647,8 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
             items.append(trust.mesh_quality(s["mesh_quality"]))
         else:
             items.append(trust.item("网格质量", trust.PASS, "梁单元是线段，没有形状质量问题（不适用）"))
+        if s.get("beam"):
+            items += beam_items(s["beam"])
         if levels > 1:
             tol = float(checks.get("tolerance_ratio", 0.05))
             hs = [x["mesh_size_mm"] for x in runs]

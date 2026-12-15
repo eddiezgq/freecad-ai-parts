@@ -7452,7 +7452,6 @@
 "按残料自动定向（ADR-0258）：这个方向铣得到 {} / {} 个残料点": "Auto orientation by rest material (ADR-0258): this direction reaches {} / {} rest points",
 "未知：还有 {} / {} 个残料点（间距 {} mm）哪个够得着的方向都铣不到（倒扣更深、或机床回转轴够不着）：要换装夹或五轴联动": "Unknown: {} / {} rest points (spacing {} mm) cannot be reached from any reachable direction (deeper undercut, or out of the rotary axes' range): another setup or simultaneous 5-axis is needed",
 "{}处有 {} 个单元的边改成了直边（升二阶后太扭曲，曲面按弦近似）": "{}: {} elements nearby had their edges straightened (too distorted after going quadratic; the curved surface is approximated by chords)",
-"实体 {}：箱形截面（ADR-0267）这一版还没接上求解": "Body {}: box sections (ADR-0267) are not wired to the solver in this version yet",
 "按曲率加密会让网格超限，面 {}（{}，约 {} mm）没有细分：那里的应力会被算小，真正的最大应力可能就在那里，所以不能据此下结论；离它远的地方的结果不受影响": "Refining by curvature would exceed the mesh limit, so face {} ({}, about {} mm) was not refined: stress there is underestimated and the true maximum may be there, so no conclusion can rest on it; results away from it are not affected",
 "没有翻转单元，形状很差的单元很少；{} 个单元升二阶后太扭曲，只把这几个单元的边改成了直边（位置见 straightened_at），其余单元保持曲边": "No inverted elements and very few badly shaped ones; {} elements were too distorted after going quadratic, so only their edges were straightened (positions in straightened_at); all other elements keep curved edges",
 "要这里的应力，就在这个面附近单独加密（加密球），或把全局网格放粗、留出单元数": "If you need the stress here, refine around this face (a refinement ball), or coarsen the global mesh to leave room for elements",
@@ -7482,5 +7481,16 @@
 "梁本版只做静力与模态": "Beams in this version take static and modal only",
 "很扭曲的四边形（缩放雅可比 < 0.1）占 {}，可能影响结果": "Badly distorted quadrilaterals (scaled Jacobian < 0.1) make up {}; results may be affected",
 "把网格尺寸调小，或改用 S6 三角形壳": "Reduce the mesh size, or use S6 triangular shells",
-"没有翻转单元，很扭曲的四边形很少": "No inverted elements and very few badly distorted quadrilaterals"
+"没有翻转单元，很扭曲的四边形很少": "No inverted elements and very few badly distorted quadrilaterals",
+"截面方向与梁轴线平行": "The section orientation is parallel to the beam axis",
+"截面方向（orientation，宽度所沿的局部 1 轴）和梁轴线几乎平行（夹角 {}°）：请改成和梁轴线垂直的方向，例如梁沿 x 时写 [0, 1, 0] 或 [0, 0, 1]": "The section orientation (local axis 1, along the width) is almost parallel to the beam axis (angle {}°): make it perpendicular to the axis, e.g. [0, 1, 0] or [0, 0, 1] for a beam along x",
+"把网格尺寸调小（每段梁至少十几个单元）后重算": "Reduce the mesh size (at least a dozen or so elements per member) and solve again",
+"梁复核": "Beam cross-check",
+"检查结果文件，重算": "Check the result files and solve again",
+"没有读到 CalculiX 的轴线位移，独立梁程序没法对照": "CalculiX axis displacements were not read, so the independent beam program cannot be compared",
+"独立 Timoshenko 梁程序与 CalculiX 的轴线最大位移相差 {}（超过 1 %）：CalculiX 的梁单元收敛慢，多半是网格太粗；截面内力不可信": "The independent Timoshenko beam program and CalculiX differ by {} in the maximum axis displacement (more than 1 %): CalculiX beam elements converge slowly, so the mesh is probably too coarse; the section forces cannot be trusted",
+"独立 Timoshenko 梁程序与 CalculiX 的轴线最大位移相差 {}，截面内力取自独立程序": "The independent Timoshenko beam program and CalculiX differ by {} in the maximum axis displacement; section forces come from the independent program",
+"矩形截面扭转": "Rectangular-section torsion",
+"要准请改用实体单元（STEP 给实体、按实体算）": "For accurate results use solid elements (give a solid STEP and analyse it as a solid)",
+"这根矩形截面梁以扭转为主：CalculiX 的 B32R 矩形截面扭转偏刚约 19 %，扭转角和扭转剪应力偏小": "This rectangular-section beam is mainly in torsion: CalculiX B32R rectangular sections are about 19 % too stiff in torsion, so twist angles and torsional shear stresses come out low"
 }
