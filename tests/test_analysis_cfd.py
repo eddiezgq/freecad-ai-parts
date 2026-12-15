@@ -1,7 +1,7 @@
 """流体分析（ADR-0059，M11 第三步）：标准题。不联网。CI 中装 OpenFOAM 必须跑；本机没装时跳过。
 
 门槛：平行平板层流压降（Poiseuille，< 3%）、平板层流换热（Pohlhausen，< 5%）、湍流平板通道摩擦与换热（Blasius、
-Dittus–Boelter，< 10%）、绕圆柱 Re = 40 阻力系数在 1.52–1.57 附近（< 5%）；任意零件进虚拟风洞全流程。
+Dittus–Boelter，< 10%）、多孔介质单层与两层串联压降（Darcy-Forchheimer，< 2%，ADR-0259）、绕圆柱 Re = 40 阻力系数在 1.52–1.57 附近（< 5%）；任意零件进虚拟风洞全流程。
 """
 
 from __future__ import annotations
@@ -45,6 +45,23 @@ def test_bench_laminar(tmp_path):
     assert out["status"] == "ok", out["messages"]
     err = {c["name"]: c["relative_error_ratio"] for c in out["checks"]}
     assert err["平行平板层流压降"] < 0.03 and err["平板层流强制对流平均 Nu"] < 0.05, err
+    assert err["多孔介质平板压降"] < 0.02 and err["2 层多孔介质串联压降"] < 0.02, err
+
+
+def test_porous_coeffs_from_media():
+    """滤材实测点换算 Darcy-Forchheimer 系数，再用解析压降反算回去（纯计算，不要 OpenFOAM）"""
+    from analysis.cfd import porous as P
+
+    mu, rho, t = 1.849e-5, 1.184, 0.0005
+    d, f = 2e9, 3e4
+    dp1 = P.layer_dp(d, f, t, 0.05, mu, rho)
+    dp2 = P.layer_dp(d, f, t, 0.20, mu, rho)
+    c = P.coeffs_from_media(dp1, 0.05, t, mu, rho, dp2_pa=dp2, v2_ms=0.20)
+    assert abs(c["d_1_m2"] / d - 1) < 1e-9 and abs(c["f_1_m"] / f - 1) < 1e-9
+    c1 = P.coeffs_from_media(10.0, 0.053, t, mu, rho)
+    assert c1["f_1_m"] == 0.0 and abs(P.layer_dp(c1["d_1_m2"], 0, t, 0.053, mu, rho) - 10.0) < 1e-9
+    with pytest.raises(ValueError):
+        P.coeffs_from_media(10.0, 0.05, t, mu, rho, dp2_pa=5.0, v2_ms=0.20)
 
 
 def test_turbulent_channel_friction_and_heat(tmp_path):

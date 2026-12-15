@@ -2,7 +2,7 @@
 散热量与平均散热系数。搬自问渠数字工厂第 16 轮。OpenFOAM 不随 FreeCAD 安装，需另装（见 MODULE["install"]）。
 
 设置：
-  analysis: "tunnel"（缺省）| "bench"（标准题核对：平行平板层流压降、平板层流换热，约半分钟）
+  analysis: "tunnel"（缺省）| "bench"（标准题核对：平行平板层流压降、平板层流换热、多孔介质单层与两层串联压降（ADR-0259），约一分钟）
   tunnel：step_path（零件 STEP，mm）；flow: {"velocity_ms"（0.01–60）, "direction": "+x" | "-x" | "+y" | "-y" | "+z" | "-z",
           "air_t_c"（缺省 25）}；heat: {"wall_t_c"}（可选：零件表面定温）；domain: {"ground": true}（零件放在地面上）；
           mesh: {"cells_target"（缺省 120000）, "level"（表面加密级别，缺省 3）}；solver: {"iterations"（缺省 800）}；
@@ -36,7 +36,8 @@ def _bench(setup):
     from analysis.cfd import bench as B
 
     with tempfile.TemporaryDirectory(prefix="fap-cfd-bench-") as tmp:
-        cases = [B.poiseuille(str(Path(tmp) / "poiseuille")), B.plate(str(Path(tmp) / "plate"))]
+        cases = [B.poiseuille(str(Path(tmp) / "poiseuille")), B.plate(str(Path(tmp) / "plate")),
+                 B.porous(str(Path(tmp) / "porous")), B.porous_series(str(Path(tmp) / "porous2"))]
     checks = [result.check(c["name"], c["value"], c["theory"], c["formula"]) for c in cases]
     return {"cases": [{k: c[k] for k in ("name", "value", "theory", "unit", "formula", "error")} for c in cases]}, checks
 

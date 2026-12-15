@@ -5,6 +5,7 @@
 ③ 平板层流强制对流：平均 Nu = 0.664·Re^½·Pr^⅓（Pohlhausen）
 ④ 平行平板间湍流（k-ω SST + 壁面函数）：摩擦系数按水力直径用 Blasius 公式 C_f = 0.079·Re_Dh^(−¼)；
    换热 Nu_Dh = 0.023·Re^0.8·Pr^0.4（Dittus–Boelter）
+⑤ 多孔介质平板（ADR-0259，M52）：Δp = (μ·d·U + ½·ρ·f·U²)·L；两层串联压降相加
 二维题用一层网格（前后为 empty）；圆柱用薄层三维网格、前后滑移。
 """
 
@@ -17,6 +18,7 @@ import numpy as np
 
 from analysis.cfd import foam as F
 from analysis.cfd import heat as CH
+from analysis.cfd import porous as P
 from analysis.cfd import solver as C
 
 NU = C.AIR["mu"] / C.AIR["rho"]
@@ -175,8 +177,46 @@ boundary ( inlet {{ type patch; faces ((0 4 7 3)); }} outlet {{ type patch; face
              "error": Nu / nu_th - 1, "Re": Re}]
 
 
+def porous(case, layers=((0.04, 0.02, 1e8, 1e4),), U=0.5, L=0.1, h=0.01, nx=500):
+    """一维多孔平板：滑移壁直通道里放一层或几层多孔区（x0、厚度 m、d 1/m²、f 1/m），比进出口压降与解析解。
+    阻力在区界面突变，界面单元有一阶误差（12-15 实测：20 mm 层 20 / 40 / 80 个单元误差 −3.0 / −1.3 / −0.5 %），
+    所以缺省网格取 0.2 mm，薄层题取 0.025 mm（ADR-0259 第 4 条）。"""
+    _fresh(case)
+    F.write(case, "system/blockMeshDict", f"""convertToMeters 1;
+vertices ( (0 0 0) ({L} 0 0) ({L} {h} 0) (0 {h} 0) (0 0 0.001) ({L} 0 0.001) ({L} {h} 0.001) (0 {h} 0.001) );
+blocks ( hex (0 1 2 3 4 5 6 7) ({nx} 1 1) simpleGrading (1 1 1) );
+boundary ( inlet {{ type patch; faces ((0 4 7 3)); }} outlet {{ type patch; faces ((1 2 6 5)); }}
+ sides {{ type patch; faces ((0 1 5 4) (3 7 6 2)); }} frontBack {{ type empty; faces ((0 3 2 1) (4 5 6 7)); }} );
+""")
+    F.run(case, "blockMesh")
+    zones = [{"name": f"layer{i}", "box": ((x0, -1, -1), (x0 + t, 1, 1)), "d_1_m2": d, "f_1_m": f}
+             for i, (x0, t, d, f) in enumerate(layers)]
+    P.write_zones(case, zones)
+    C.flow_case(case, (U, 0, 0), [], "laminar", nu=NU, end=3000, inlet="inlet", outlet="outlet", slips=("sides",))
+    _set_tight(case)
+    _empty(case)
+    F.run(case, "simpleFoam")
+    m = F.Mesh(case)
+    p, _ = F.read_field(case, F.latest_time(case), "p", m)
+    x = m.C[:, 0]
+    x_in = min(lay[0] for lay in layers) / 2
+    x_out = (max(lay[0] + lay[1] for lay in layers) + L) / 2
+    dx = L / nx
+    dp = (p[np.abs(x - x_in) < dx].mean() - p[np.abs(x - x_out) < dx].mean()) * C.AIR["rho"]
+    theory = sum(P.layer_dp(d, f, t, U, C.AIR["mu"], C.AIR["rho"]) for _, t, d, f in layers)
+    name = "多孔介质平板压降" if len(layers) == 1 else f"{len(layers)} 层多孔介质串联压降"
+    return {"name": name, "value": dp, "theory": theory, "unit": "Pa",
+            "formula": "Δp = Σ (μ·d·U + ½·ρ·f·U²)·L", "error": dp / theory - 1}
+
+
+def porous_series(case):
+    """两层串联（模拟活性炭层 + HEPA 层，系数是题设值、不是滤材数据）"""
+    return porous(case, layers=((0.02, 0.004, 2e7, 5e3), (0.024, 0.0005, 2e9, 0.0)), L=0.05, nx=2000)
+
+
 def all_cases(root):
     out = [poiseuille(os.path.join(root, "poiseuille")), plate(os.path.join(root, "plate"))]
     out += duct(os.path.join(root, "duct"))
     out.append(cylinder(os.path.join(root, "cylinder")))
+    out += [porous(os.path.join(root, "porous")), porous_series(os.path.join(root, "porous2"))]
     return out
