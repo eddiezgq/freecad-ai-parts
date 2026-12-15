@@ -112,7 +112,7 @@ def cell(case, pitch_m, height_m, u_face, md, band_cells=20, iterations=1500):
             txt = f.read()
         with open(pth, "w") as f:
             f.write(txt.replace("boundaryField {\n", "boundaryField {\n  frontBack { type empty; }\n"))
-    F.run(case, "simpleFoam", timeout=1800)
+    log = F.run(case, "simpleFoam", timeout=1800)
     m = F.Mesh(case)
     x = m.C[:, 0]
     first, last = x <= x.min() + 1e-12, x >= x.max() - 1e-12
@@ -122,7 +122,8 @@ def cell(case, pitch_m, height_m, u_face, md, band_cells=20, iterations=1500):
         pr, _ = F.read_field(case, t, "p", m)
         hist.append((pr[first].mean() - pr[last].mean()) * C.AIR["rho"])
     dp = hist[-1]
-    steady = len(hist) == 2 and abs(hist[1] - hist[0]) <= 0.005 * abs(hist[1])
+    steady = ("SIMPLE solution converged" in (log or "")                # 残差先到收敛标准就提前停、只写一次
+              or (len(hist) == 2 and abs(hist[1] - hist[0]) <= 0.005 * abs(hist[1])))
     r = (h + p - 2 * T) / p
     um = u_face / r
     return {"dp_pa": float(dp), "area_ratio": r, "u_media_ms": um, "dp_media_pa": media_dp(md, um),
