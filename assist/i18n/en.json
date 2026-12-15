@@ -7323,7 +7323,6 @@
 "接触{}": "Contact {}",
 "加了稳定弹簧，但读不到总载荷，弹簧分走多少力没法判": "Stabilizing springs were added, but the total load could not be read, so their share of the force cannot be judged",
 "检查载荷与支承": "Check the loads and supports",
-"连接类型 {}（{}）暂不支持：细则-F4 PR ③ 实现后可用": "Connection type {} ({}) is not supported yet; it becomes available with PR ③ of the F4 plan",
 "BEGIN PGM {} 与 END PGM {} 名字不同": "BEGIN PGM {} and END PGM {} have different names",
 "chunk 要 ≥ 1，stall_s 要 > 0": "chunk must be ≥ 1 and stall_s > 0",
 "memory_bytes 要正整数（字节）": "memory_bytes must be a positive integer (bytes)",
@@ -7368,5 +7367,18 @@
 "全向反向纵车：刀片朝 +Z 走刀那条刃的主偏角（度，照刀具样本填；选 prime 必填）": "Reverse longitudinal turning: entering angle of the insert edge that cuts towards +Z (degrees, from the tool catalog; required for prime)",
 "全向反向纵车：最大切屑厚度 hex mm（0 = 不用，进给按 Feed；大于 0 时进给 = hex ÷ sin κ）": "Reverse longitudinal turning: maximum chip thickness hex mm (0 = not used, feed from Feed; above 0, feed = hex ÷ sin κ)",
 "变切深比例（0 ~ 0.5；0 = 每层同一切深；大于 0 时各层切深轮流取 ap、ap ×（1 − 比例），分散沟槽磨损，ADR-0255）": "Varying depth-of-cut ratio (0 to 0.5; 0 = same depth every layer; above 0, layers alternate ap and ap × (1 − ratio) to spread notch wear, ADR-0255)",
-"粗车方式：空 = 常规分层（往 −Z 车）；prime = 全向反向纵车（从轴肩切入、往 +Z 车出，ADR-0255）": "Roughing strategy: empty = conventional layers (towards −Z); prime = reverse longitudinal turning (enter at the shoulder, cut out towards +Z, ADR-0255)"
+"粗车方式：空 = 常规分层（往 −Z 车）；prime = 全向反向纵车（从轴肩切入、往 +Z 车出，ADR-0255）": "Roughing strategy: empty = conventional layers (towards −Z); prime = reverse longitudinal turning (enter at the shoulder, cut out towards +Z, ADR-0255)",
+"ref_dir 与 axis_dir 平行，定不出局部 x 方向": "ref_dir is parallel to axis_dir, so the local x direction is undefined",
+"{} 个连接；锁住方向的残余相对位移都 ≤ 网格尺寸的 1 %（按罚刚度处理）": "{} connection(s); the residual relative motion in every locked direction is ≤ 1 % of the mesh size (penalty stiffness)",
+"不认识的连接类型 {}": "Unknown connection type {}",
+"弹簧 {} 接地，没有另一端，预载方向不定：请改成力载荷": "Spring {} is grounded and has no other end, so the preload direction is undefined: use a force load instead",
+"方向向量是零向量": "The direction vector is zero",
+"检查连接面是否太小、或者两侧零件之间的力是否大得不合理（载荷单位）": "Check whether the connection faces are too small, or whether the force between the parts is unreasonably large (load units)",
+"轴承 {} 没给径向刚度，按理想刚性算（真实轴承有游隙和弹性，轴的挠度会偏小）": "Bearing {} has no radial stiffness and is treated as ideally rigid (real bearings have clearance and elasticity, so shaft deflection is underestimated)",
+"连接 {} 锁住的方向还有 {} mm 的相对位移（要 ≤ 网格尺寸的 1 %，{} mm）：罚刚度不够，连接偏软": "Connection {} still has {} mm of relative motion in a locked direction (must be ≤ 1 % of the mesh size, {} mm): the penalty stiffness is too low and the connection is too soft",
+"连接单元": "Connection elements",
+"连接面退化成一条线，定不出转角：换成一个面": "The connection face degenerates to a line, so its rotation is undefined: use a face",
+"连接面面积为 0": "The connection face has zero area",
+"连接 {} 的面和圆柱面支承 / 斜对称面共用节点（那些节点用局部坐标）：请把连接面和支承面分开": "Connection {} shares nodes with a cylindrical support or an oblique symmetry plane (those nodes use local coordinates): keep connection faces and support faces apart",
+"连接{}": "Connection {}"
 }
