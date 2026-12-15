@@ -83,7 +83,7 @@ def _check_input(study: dict) -> dict:
 
 
 def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads: set[str] | frozenset = frozenset(),
-          only_loads: set[str] | None = None, start: dict | None = None) -> dict:
+          only_loads: set[str] | None = None, start: dict | None = None, checkpoint=None) -> dict:
     """study：只有一个实体、只有线弹性小变形静力步的算例；mu：{点名: 摩擦系数}，没给的点切向弹簧照挂、不核摩擦；
     clamp_loads：锁住前就有的片上的力（夹紧力）的名字；only_loads：只加这几个片上的力（网格照旧，用来算“只夹紧”的状态，
     与全部载荷的结果用 difference 相减得切削引起的增量）；start：从上一个结果（同一算例的点）的去点、滑移量接着算——
@@ -105,6 +105,10 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
     slip: dict[str, np.ndarray] = {n: np.asarray(v, float) for n, v in (start.get("slip") or {}).items()
                                    if n in pts} if start else {}  # 各点的滑移量 s（切平面内，mm）
     removed &= set(pts)
+    ck_key = _ck_key(study, mu, clamp_loads, only_loads) if checkpoint else None
+    resumed = _ck_read(checkpoint, ck_key, pts) if checkpoint else None
+    if resumed is not None:                                         # 续算：上次算到哪一轮的接触状态（ADR-0218 S16）
+        removed, slip = resumed
     hist: list[dict] = []
     seen: dict = {}
     prev = ()
@@ -130,6 +134,8 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
             acc.reset()
         hist.append({"round": rnd + 1, "removed": sorted(removed), "sliding": sliding,
                      "slip_change_n": round(info.get("slip_change_n", 0.0), 6)})
+        if checkpoint:
+            _ck_write(checkpoint, ck_key, removed, slip)
         if not changed:
             break
         key = tuple(sorted(removed))
@@ -230,7 +236,14 @@ def _update(pts, totals, surf, removed, slip, mu, scale: float = 1.0, info: dict
         return True
     for n in sorted(removed):                                       # 被去掉的点压进了支承、挂回弹簧会受压超过门槛：加回来
         a = np.asarray(pts[n]["direction"], float)
-        if -float(_patch_u(surf, pts[n]) @ a) * float(pts[n]["normal_stiffness_n_per_mm"]) > tol:
+        k = float(pts[n]["normal_stiffness_n_per_mm"])
+        if pts[n].get("preload_n") and "u_late" in surf:
+            # 带预载的点（锁住的压紧件、液压支撑）：弹簧从锁住时量起，挂回来的力 = 预载 + k × 锁住后压进的量；
+            # 用总位移会把锁住前（夹紧那一步）的移动也算进去，误加回、再受拉去掉，来回变（ADR-0218 S16）
+            f = float(pts[n]["preload_n"]) - float(_patch_u(dict(surf, u=surf["u_late"]), pts[n]) @ a) * k
+        else:
+            f = -float(_patch_u(surf, pts[n]) @ a) * k
+        if f > tol:
             removed.discard(n)
             if info is not None:
                 info["contact"] = True
@@ -309,18 +322,56 @@ def _variant(base: dict, pts: dict, *, removed, slip, as_force: set, loads_filte
     return st
 
 
+def _ck_key(study: dict, mu, clamp_loads, only_loads) -> str:
+    import hashlib
+    import json
+    blob = json.dumps({"study": study, "mu": mu, "clamp": sorted(clamp_loads),
+                       "only": None if only_loads is None else sorted(only_loads)}, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _ck_read(path, key: str, pts: dict):
+    """续算点：同一算例、同一载荷组合（key 对得上）才用；对不上、读不了当没有"""
+    import json
+    from pathlib import Path
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if d.get("key") != key:
+        return None
+    return set(d["removed"]) & set(pts), {n: np.asarray(v, float) for n, v in d["slip"].items() if n in pts}
+
+
+def _ck_write(path, key: str, removed: set, slip: dict) -> None:
+    """每轮把下一轮要用的接触状态（去掉的点、滑移量）写下；长算被打断后从这里接着算，结果与不打断相同
+    （迭代只靠这两样往下走；“来回变”的计数从续算起重数）"""
+    import json
+    import os
+    from pathlib import Path
+    p = Path(path)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text(json.dumps({"key": key, "removed": sorted(removed),
+                               "slip": {n: [float(x) for x in v] for n, v in slip.items()}}), encoding="utf-8")
+    os.replace(tmp, p)
+
+
 def _zero() -> dict:
     return {"normal_n": 0.0, "tangential_n": np.zeros(3), "coarse": False, "offset": False}
 
 
 def _two_steps(base, ccx, mats, pts, pre, removed, slip, clamp_loads):
     active_pre = pre - removed
-    if active_pre:
+    if pre:                                                      # 有预载点就总分两步（全被去掉也分）：加回判据要第二步的位移
         s1 = _variant(base, pts, removed=removed, slip=slip, as_force=active_pre,
                       loads_filter=lambda x: x.get("name") in clamp_loads, add_friction=False)
-        s2 = _variant(base, pts, removed=removed, slip=slip, as_force=set(),
+        # 只有夹紧力（“只夹紧”那次）：第二步只剩摩擦的滑移修正，它属于锁住以前，带预载的点这时还没锁、不当弹簧
+        clamp_only = not any(x.get("name") not in clamp_loads for x in base.get("loads", []))
+        s2 = _variant(base, pts, removed=removed | pre if clamp_only else removed, slip=slip, as_force=set(),
                       loads_filter=lambda x: x.get("name") not in clamp_loads, add_friction=True)
-        runs = [_run(s1, ccx, mats)] + ([_run(s2, ccx, mats)] if s2["loads"] else [])
+        r1 = _run(s1, ccx, mats) if s1["loads"] or not s2["loads"] else None
+        r2 = _run(s2, ccx, mats) if s2["loads"] else None
+        runs = [r for r in (r1, r2) if r is not None]
     else:
         s = _variant(base, pts, removed=removed, slip=slip, as_force=set(),
                      loads_filter=lambda x: True, add_friction=True)
@@ -348,6 +399,8 @@ def _two_steps(base, ccx, mats, pts, pre, removed, slip, clamp_loads):
             if s_["positions"].shape != surf["positions"].shape or not np.allclose(s_["positions"], surf["positions"]):
                 raise MeshMismatch("两步的网格不一致，位移不能相加")
             surf["u"] = surf["u"] + s_["u"]
+    if pre and surf is not None:                                 # 锁住以后的位移（只第二步）：带预载的点的弹簧从锁住时量起
+        surf["u_late"] = np.asarray(r2[1]["u"], float) if r2 is not None else np.zeros_like(np.asarray(surf["u"], float))
     for t in totals.values():
         t["normal_n"] = round(float(t["normal_n"]), 6)
         t["tangential_n"] = [round(float(x), 6) for x in t["tangential_n"]]
