@@ -195,7 +195,7 @@ def action_reaction_item(pairs: list[dict]) -> dict | None:
         return trust.item("接触力作用—反作用", trust.FAIL,
                           f"接触对 {worst['id']} 两侧受的接触力不相等（一侧 {np.linalg.norm(fa):.4g} N、另一侧 {np.linalg.norm(fb):.4g} N，"
                           f"差 {m:.1%}）：求解器的接触力不对，结果不能用",
-                          "换 CalculiX 2.21 或 2.24 重算；仍不平衡请把算例发给我们", pair=worst["id"], mismatch=m)
+                          "换一份过了接触自检的 CalculiX 重算（Windows 可用 MSYS2 的 2.23）；仍不平衡请把算例发给我们", pair=worst["id"], mismatch=m)
     return trust.item("接触力作用—反作用", trust.PASS,
                       f"{len(done)} 个接触对两侧的接触力等大反向（最大差 {m:.2%}）", mismatch=m)
 
