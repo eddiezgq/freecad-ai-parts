@@ -23,6 +23,7 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "live_face": ("flat_endmill",), "live_keyway": ("flat_endmill",), "live_flat": ("flat_endmill",),
               "live_incl_hole": ("drill", "flat_endmill"),
               "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
+              "impeller5": ("ball_endmill",),
               "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",)}
 _LAST = None                  # 最近打开的面板（测试用）
 
@@ -356,6 +357,7 @@ class JobPanel:
 
 
 # ---------------------------------------------------------------- 工序
+IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
 AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
@@ -491,6 +493,8 @@ class OpPanel:
             self._probe_tab(spin)
         if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0244）
             self._axis_tab(spin)
+        if op.OpKind == "impeller5":                      # 叶轮流道（ADR-0261）
+            self._impeller_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -690,6 +694,42 @@ class OpPanel:
         self._axis_mode_changed()
         self.tabs.addTab(w, T("刀轴"))
 
+    def _impeller_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.imp_mode = QtWidgets.QComboBox()
+        for k, label in IMP_MODES:
+            self.imp_mode.addItem(T(label), k)
+        self.imp_mode.setCurrentIndex(max(self.imp_mode.findData((getattr(op, "ImpMode", "") or "hub").strip()), 0))
+        f.addRow(T("加工方式"), self.imp_mode)
+        self.imp_n = QtWidgets.QSpinBox()
+        self.imp_n.setRange(0, 200)
+        self.imp_n.setValue(int(getattr(op, "BladeCount", 0) or 0))
+        f.addRow(T("叶片数（0 = 自动找）"), self.imp_n)
+        self.imp_all = QtWidgets.QCheckBox(T("所有流道都加工"))
+        self.imp_all.setChecked(bool(getattr(op, "ImpAll", True)))
+        f.addRow("", self.imp_all)
+        self.imp_allow = spin(float(getattr(op, "Allowance5", 0.0) or 0.0), 0, 10, 3)
+        f.addRow(T("轮毂、叶片余量 mm"), self.imp_allow)
+        self.imp_ap = spin(float(getattr(op, "StepDown5", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("开粗每层高度 mm（0 = 刀具半径）"), self.imp_ap)
+        self.imp_lean = spin(float(op.Tilt or 0.0), 0, 45, 2)
+        f.addRow(T("叶片精加工刀轴往外倒 °"), self.imp_lean)
+        self.imp_pole = spin(float(op.PoleMin or 0.0), 0, 30, 2)
+        f.addRow(T("离回转轴至少 °（让开奇异点，0 = 不让）"), self.imp_pole)
+        hint = QtWidgets.QLabel(T("点的面依次是：轮毂面、流道一侧的叶片面、另一侧的叶片面；刀轴在两侧叶片的展向之间插值"))
+        hint.setWordWrap(True)
+        f.addRow("", hint)
+        self.tabs.addTab(w, T("叶轮流道"))
+
+    def impeller_settings(self) -> dict:
+        return {"ImpMode": self.imp_mode.currentData() or "hub", "BladeCount": self.imp_n.value(), "ImpAll": self.imp_all.isChecked(),
+                "Allowance5": self.imp_allow.value(), "StepDown5": self.imp_ap.value(), "Tilt": self.imp_lean.value(),
+                "PoleMin": self.imp_pole.value()}
+
     def _axis_mode_changed(self, *_):
         k = self.ax_mode.currentData() or ""
         self.ax_ref.setEnabled(bool(k))
@@ -718,6 +758,12 @@ class OpPanel:
         if op.OpKind in ("surface5", "curve5"):
             a = self.axis_settings()
             if not hasattr(op, "TiltMax"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "impeller5":
+            a = self.impeller_settings()
+            if not hasattr(op, "ImpMode"):                # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
@@ -962,7 +1008,8 @@ class FiveOpCommand:
     def GetResources(self):
         tip = {"swarf5": "点一个或几个直纹面（圆锥、斜面、直纹曲面）：平底刀侧刃贴着面，刀轴沿直纹线（五轴联动）",
                "surface5": "点一个曲面：球头刀按曲面法向加前倾、侧倾精加工（五轴联动）",
-               "curve5": "点一条或几条边：球头刀沿边走，刀轴取边旁边朝上那个面的法向（五轴联动）"}[self.kind]
+               "curve5": "点一条或几条边：球头刀沿边走，刀轴取边旁边朝上那个面的法向（五轴联动）",
+               "impeller5": "依次点轮毂面、流道两侧的两个叶片面：流道开粗、轮毂精加工、叶片精加工，按叶片数复制到所有流道（五轴联动）"}[self.kind]
         return {"MenuText": T(CO.FIVE_KINDS[self.kind]), "ToolTip": T(tip)}
 
     def IsActive(self):
