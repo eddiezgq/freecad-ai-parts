@@ -442,7 +442,7 @@
    "source": "液压拉缸每点夹紧力：库里没有拉缸、厂商数据没录，取 M10 拉杆常见量级；补上选型的缸径、油压重跑"
   },
   "deform": {
-   "note": "ADR-0218 S11、S16：一面两销夹具的零件有限元（tools/fixture_m1/f9_job.py）：评工步 4 粗铣面板口端面的回弹（夹紧下的平面度）和让刀；辅助支承拉紧时只有弹簧推力、锁紧后加切削时当只受压的弹簧（S16）",
+   "note": "ADR-0218 S11：一面两销夹具的零件有限元（tools/fixture_m1/f9_job.py）：评工步 4 粗铣面板口端面的回弹（夹紧下的平面度）和让刀；辅助支承不进（偏保守）",
    "feature": {
     "value": "p:panel",
     "tier": "出处",
@@ -496,23 +496,6 @@
     "value": 3,
     "tier": "示意值",
     "source": "切削力作用的片半径，按刀刃接触一小段取；只影响受力点附近的局部应力，对面形影响小"
-   },
-   "aux_stiffness_n_per_mm": {
-    "value": 60000,
-    "tier": "示意值",
-    "source": "问渠 42a09ee tools/wqls/g5_precision.py fixture_upper：k_sup = 60 N/μm“液压浮动支承锁紧后的刚度（柱塞 Ø16，产品样本量级 50–80 N/μm）”；没选定型号，选型后按样本刚度重跑"
-   },
-   "aux_preload_n": {
-    "value": 10,
-    "tier": "示意值",
-    "source": "本作业工序数据辅助支承“弹簧推力 ≤ 10 N”（问渠 42a09ee g5_precision.py spring_N = 10）；取上限"
-   },
-   "aux_faces": {
-    "value": {
-     "3": 258
-    },
-    "tier": "出处",
-    "source": "在零件 STEP（指纹 409e24f1…）上量：辅助支承 3 的点 (−20, 70, 190) 到 F258 距离 0，F258 是拉伸面，该点外法向 (0, 1, 0)，与 aux_push 第 3 个方向 (0, −1, 0) 正对（ADR-0218 S16）"
    }
   },
   "side_push_force_n": {
