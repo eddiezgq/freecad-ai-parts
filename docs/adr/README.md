@@ -51,6 +51,7 @@
 | 0257 | [0257-cam-swiss-type.md](0257-cam-swiss-type.md) | 问渠CAM 走心机：导套、主轴箱行程、送料段（对标清单 D12） |
 | 0258 | [0258-cam-indexed-rest-roughing.md](0258-cam-indexed-rest-roughing.md) | 问渠CAM 五轴残料开粗：3+2 定向开粗、跨方向残料（dexel 料顶）、按残料自动定向（对标清单 C7） |
 | 0259 | [0259-cam-barrel-cutter.md](0259-cam-barrel-cutter.md) | 问渠CAM 圆弧段刀具（桶形刀）：锥形桶 / 切线形 / 透镜形定义、仿真、五轴曲面精加工切平面接触（对标清单 C9） |
+| 0263 | [0263-cam-parallel-finishing.md](0263-cam-parallel-finishing.md) | 问渠CAM 平行精加工改用问渠精确刀位：角度、坡度范围、单向 / 往复、交叉行（对标清单 B3） |
 | 0260 | [0260-three-families-matrices-typical-parts.md](0260-three-families-matrices-typical-parts.md) | 三族三矩阵：零件族、方案族、元件族，面邻接矩阵、接触矩阵、夹具连接矩阵，约束旋量判定位完全和力封闭；七类典型零件各一个案例跑通 |
 | 0261 | [0261-cam-impeller-passage.md](0261-cam-impeller-passage.md) | 问渠CAM 叶轮流道五轴加工：流道开粗、轮毂精加工、叶片精加工、按叶片数复制（对标清单 C10） |
 | 0262 | [0262-cam-3d-roughing-parity.md](0262-cam-3d-roughing-parity.md) | 问渠CAM 三维开粗对标补全：细分层只铣台阶、刀杆刀柄避让（对标清单 B1） |

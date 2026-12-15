@@ -287,6 +287,9 @@ the existing operations is grouped by direction, and for every direction the mac
 3D rest roughing operation (tool, step-down, speed and feed from the last 3D roughing / rest roughing in the job), status "to confirm"; rest no reachable
 direction can cut is listed in the notes. Roughing with the tool axis changing continuously within a level is not available yet.
 
+**Parallel finishing** (a new 3D finishing operation that replaces FreeCAD's surface parallel finishing): 问渠 computes exact tool positions itself, so the toolpath takes seconds. On the "Parallel finishing" page you can change the pass direction (along the long side of the part by default),
+machine only a slope range (for example 0° to 30° for shallow areas, leaving steep walls to waterline), choose one-way climb or both ways, and add a second set of passes at 90°. Without a stepover, it is computed from a 0.005 mm scallop.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously

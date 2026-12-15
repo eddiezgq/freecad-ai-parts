@@ -73,3 +73,62 @@ def test_flat_plane_scallop_by_formula():
     c = F.Cutter.from_spec(BALL)
     s = F.cusp_stepover(c, 0.005)
     assert 3.0 - math.sqrt(9.0 - s * s / 4) == pytest.approx(0.005, abs=1e-9)
+
+
+@pytest.mark.freecad
+def test_parallel_op_end_to_end_fast_and_like_ocl():
+    """碗形型腔 + 锥台（ADR-0167 的零件），球头 Ø6、行距 0.6：问渠平行精加工几秒出刀路（FreeCAD Surface / OCL 要 2–3 分钟），
+    材料去除仿真的高度图与 OCL 版平均差不到 0.01 mm；界面函数加工序、改角度和坡度范围、重算"""
+    import json
+    import time
+
+    import FreeCAD as App
+    import Part
+
+    from analysis.cam import sim as SM
+    from analysis.cam import tools as TL
+    from freecad_addon.fc import cam_fc
+    from freecad_addon.fc import cam_objects as CO
+
+    blk = Part.makeBox(100, 80, 30)
+    bowl = blk.cut(Part.makeSphere(45, App.Vector(50, 40, 60)))
+    shape = bowl.fuse(Part.makeCone(10, 3, 12, App.Vector(50, 40, 14))).removeSplitter()
+    bn = TL.get(TL.load(), "BN6")
+    base = {"tool": bn, "number": 1, "rpm": 8000, "feed_mm_min": 2000, "plunge_mm_min": 600}
+
+    def run(sp):
+        t0 = time.time()
+        prog, _ = cam_fc.program(shape, [{**base, **sp}])
+        dt = time.time() - t0
+        segs, p = [], None
+        for m in prog["ops"][0]["moves"]:
+            if "x" in m:
+                q = [m["x"], m["y"], m["z"]]
+                if p is not None and m["t"] != "rapid":
+                    segs.append({"t": "feed", "tool": 1, "a": p, "b": q, "line": 1, "f": 2000.0})
+                p = q
+        H = SM.simulate_mill({"moves": segs}, {"box": (0, 0, 100, 80), "top": 0.0}, {1: {"kind": "ballend", "d": 6.0}}, h=0.4)["H"]
+        return dt, H
+
+    t_new, H_new = run({"type": "parallel", "step_over_mm": 0.6, "angle_deg": 0.0, "tolerance_mm": 0.01})
+    t_ocl, H_ocl = run({"type": "surface", "step_over_pct": 10.0, "step_down_mm": 1.0})
+    d = (H_new - H_ocl)[8:-8, 8:-8]
+    record(("平行精加工算刀路时间 / FreeCAD Surface（OCL）", "parallel finishing calculation time / FreeCAD Surface (OCL)"),
+           t_new / t_ocl, 0.0, tol=0.2, rel=False, unit="1", formula="≤ 0.2")
+    assert t_new < 0.2 * t_ocl
+    assert abs(float(d.mean())) < 0.01 and float(np.percentile(np.abs(d), 99)) < 0.1
+
+    doc = App.newDocument("par0263")
+    try:
+        m = doc.addObject("Part::Feature", "Bowl")
+        m.Shape = shape
+        doc.recompute()
+        job = CO.new_job(doc, m, "mill", machine="EX-VMC", post="fanuc")
+        op = CO.add_op(CO.setups(job)[0], "parallel")
+        assert op.ToolId == "BN6" and json.loads(op.Moves)
+        op.PassAngle, op.SlopeTo, op.PassDir = 45.0, 30.0, "one_way"
+        CO.regenerate(op)
+        fd = [x for x in json.loads(op.Moves) if x["t"] == "feed"]
+        assert fd
+    finally:
+        App.closeDocument(doc.Name)
