@@ -590,14 +590,12 @@ def row_2_2():
     if ro:                                           # 端面上各节点的 z 向位移（FreeCAD 结果对象，界面里看到的就是它）
         dz = [abs(d.z) for p, d in nodal(ro, "DisplacementVectors") if abs(p.x - 100) < 1e-6]
         tip = max(dz) if dz else None
-    hexa = 0
-    for o in doc.Objects:
-        if o.TypeId == "Fem::FemMeshObject" and hasattr(o, "FemMesh"):
-            hexa = max(hexa, int(getattr(o.FemMesh, "HexaCount", 0)))
+    fm = ro.Mesh.FemMesh if ro else None              # 结果对象引用的网格（界面上看到的云图就画在它上面）
+    hexa, vols = (int(fm.HexaCount), int(fm.VolumeCount)) if fm else (0, 0)
     checks = [check("端部挠度（界面结果）", tip, ref, 0.01, "mm"),
               fact("扫掠成功、写明方向和层数", bool(info) and "not_sweepable" not in info and info.get("layers", 0) >= 2,
                    json.dumps(info, ensure_ascii=False)),
-              fact("结果网格是六面体", hexa > 0, f"六面体 {hexa} 个"),
+              fact("结果网格是六面体", hexa > 0 and hexa == vols, f"六面体 {hexa} 个 / 体单元 {vols} 个"),
               fact("网格质量判据按六面体（长宽比）", (st[0].get("mesh_quality") or {}).get("element_kind") == "hex", "")]
     return row("2.2", "扫掠六面体（C3D20R）", checks, pngs)
 
