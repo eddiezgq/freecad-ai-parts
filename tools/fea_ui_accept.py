@@ -716,6 +716,13 @@ def show_contact(doc, field: str, name: str):
     return pl, shot(name)
 
 
+def meta_ccx() -> str:
+    from analysis.common.solvers import ccx_version, find_ccx
+
+    c = find_ccx()
+    return f"{c} {ccx_version(c) if c else ''}"
+
+
 def row_6_2():
     """接触对：压块 40×20×10 压在底座上（10 MPa），压块顶面横推 0.2 mm、μ = 0.3 → 全部滑动、滑移 0.2 mm（2 %）、法向合力 8000 N（2 %）；
     接触结果管线显示接触状态，结果对象上有接触报告"""
@@ -728,8 +735,16 @@ def row_6_2():
     pressure(doc, an, [(blk, plane_at(blk, 2, 20))], 10)
     contact(doc, an, (blk, plane_at(blk, 2, 10)), (base, plane_at(base, 2, 10)), mu=0.3)
     pngs = [setup_panel(an, {"Base": "45-QT", "Block": "45-QT"}, ["static|"], mesh_size=4)]
-    out = run(an)
+    # 压块棱边压在底座上是尖角，应力随网格一直长，收敛核查会加到第 4 层（服务器 12-15 实测 30 分钟还没完）。本行验接触，
+    # 收敛核查加密层的算前估计答“否”（界面支持的做法：保留第 1 层，收敛核查记“没做”）
+    n0 = len(ESTIMATES)
+    ANSWER["seq"] = [False]
+    try:
+        out = run(an)
+    finally:
+        ANSWER["seq"] = []
     pngs.append(out["box"]["png"])
+    pngs += [e["png"] for e in ESTIMATES[n0:]]
     st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
     pr = ((st.get("contact") or {}).get("pairs") or [{}])[0]
     _pl, png = show_contact(doc, "接触状态（0 开，1 粘着 / 合，2 滑动）", "r62-contact-status")
@@ -741,6 +756,8 @@ def row_6_2():
               check("法向合力", pr.get("normal_force_n"), 8000, 0.02, "N"),
               fact("滑动占从面面积 ≥ 95 %", (pr.get("slide_fraction") or 0) >= 0.95, str(pr.get("slide_fraction"))),
               fact("接触结果管线", png is not None and png2 is not None),
+              fact("求解器接触自检通过", any(i.get("name") == "求解器接触自检" and i.get("verdict") == "pass"
+                                        for i in (st.get("trust") or {}).get("items") or []), meta_ccx()),
               fact("结果对象上的接触报告", res_o is not None and "FapContact" in res_o.PropertiesList,
                    getattr(res_o, "FapContact", "")[:200] if res_o else "")]
     return row("6.2", "接触对（状态、压力、滑移）", checks, pngs)
