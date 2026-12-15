@@ -104,12 +104,14 @@ def test_penetration_and_stabilizer_thresholds():
     {"type": "spring", "a": {"body": "b1", "faces": [1]}, "direction": [0, 0, 1], "stiffness_n_per_mm": 10},
     {"type": "joint", "kind": "spherical", "a": {"body": "b1", "faces": [1]}},
 ])
-def test_connection_elements_refused_until_implemented(conn):
+def test_connection_elements_accepted_after_pr3(conn):
+    """PR ② 时这四种连接一律拒收（防止被当成接触对悄悄算错）；PR ③ 实现后接受，接地（不写 b）也可以。求解见 test_fea_links_f4.py"""
     st = {"format": "fea-study/1", "name": "x", "bodies": [{"id": "b1", "step_path": "a.step", "material": STEEL}],
-          "supports": [{"type": "fixed", "body": "b1", "faces": [1]}], "loads": [],
+          "supports": [{"type": "fixed", "body": "b1", "faces": [1]}],
+          "loads": [{"type": "force", "body": "b1", "faces": [2], "vector_n": [0, 0, -1]}],
           "steps": [{"id": "s1", "type": "static"}], "connections": [conn]}
-    with pytest.raises(S.StudyInvalid, match="暂不支持"):
-        S.validate(st)
+    S.validate(st)
+    assert S._inner(st, {"b1": {}})["links"][0]["b_body"] is None
 
 
 # ---------- 求解器算例（CalculiX） ----------

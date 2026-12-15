@@ -18,13 +18,14 @@ import numpy as np
 from analysis.common import materials
 from analysis.fea import contact_diag as CD
 from analysis.fea import geometry, safety, trust
+from analysis.fea import links as LK
 from analysis.fea.ccx_selftest import contact_selftest
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
 
 
-NOT_YET = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节"}
+LINKS = ("spring", "bushing", "bearing", "joint")      # 连接单元（ADR-0252，细则-F4 PR ③）：b 可缺省 = 接地
 
 
 class StudyInvalid(ValueError):
@@ -42,8 +43,13 @@ def validate(study: dict) -> None:
         raise StudyInvalid("实体的 id 重复")
     refs = [x["body"] for x in study["supports"] + study.get("loads", [])]
     for c in study.get("connections") or []:
-        if c["type"] in NOT_YET:                    # ADR-0252：schema 已收，求解器写法在细则-F4 PR ③
-            raise StudyInvalid(f"连接类型 {c['type']}（{NOT_YET[c['type']]}）暂不支持：细则-F4 PR ③ 实现后可用")
+        if c["type"] in LINKS:
+            refs += [c["a"]["body"]] + ([c["b"]["body"]] if c.get("b") else [])
+            if c.get("b") and c["a"]["body"] == c["b"]["body"]:
+                raise StudyInvalid("连接的两侧要在不同的实体上")
+            if c["type"] == "spring" and c.get("preload_n") and not c.get("b"):
+                raise StudyInvalid(f"弹簧 {c.get('id') or ''} 接地，没有另一端，预载方向不定：请改成力载荷")
+            continue
         refs += [c["body"]] if c["type"] == "bolt_preload" else [c["a"]["body"], c["b"]["body"]]
         if c["type"] != "bolt_preload" and c["a"]["body"] == c["b"]["body"]:
             raise StudyInvalid("连接的两侧要在不同的实体上")
@@ -301,16 +307,21 @@ def _inner(study: dict, mats: dict) -> dict:
         bodies.append({"id": b["id"], "step_path": b["step_path"], "material": mats[b["id"]], "plastic": _plastic(b, mats[b["id"]]),
                        "loads": [ld for ld, o in zip(loads, owner) if o == b["id"]],
                        "refine_faces": list(m.get("refine_faces") or []) if len(ids) == 1 else []})
-    conns, bolts = [], []
+    conns, bolts, links = [], [], []
     for c in study.get("connections") or []:
-        if c["type"] == "bolt_preload":
+        if c["type"] in LINKS:
+            lk = {k: v for k, v in c.items() if k not in ("a", "b")}
+            lk.update(a_body=ids.index(c["a"]["body"]), a_faces=list(c["a"]["faces"]),
+                      b_body=ids.index(c["b"]["body"]) if c.get("b") else None, b_faces=list(c["b"]["faces"]) if c.get("b") else [])
+            links.append(lk)
+        elif c["type"] == "bolt_preload":
             bolts.append({"id": c.get("id"), "body": ids.index(c["body"]), "point_mm": list(c["point_mm"]),
                           "axis_dir": list(c["axis_dir"]), "force_n": float(c["force_n"])})
         else:
             conns.append({"type": c["type"], "id": c.get("id"), "a_body": ids.index(c["a"]["body"]), "a_faces": list(c["a"]["faces"]),
                           "b_body": ids.index(c["b"]["body"]), "b_faces": list(c["b"]["faces"]),
                           "mu": float(c.get("friction_coefficient") or 0), "tolerance_mm": c.get("tolerance_mm")})
-    inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "mesh": {"size_mm": m.get("size_mm")},
+    inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "links": links, "mesh": {"size_mm": m.get("size_mm")},
              # 单个实体时模态分析仍用旧的单体接口
              "material": bodies[0]["material"], "loads": bodies[0]["loads"]}
     if m.get("refine_faces") and len(ids) == 1:
@@ -587,6 +598,11 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         notes += cs.get("notes") or []
         if (cs.get("stabilized") or {}).get("share") is None and cs.get("stabilized"):
             items.append(trust.item("稳定弹簧", trust.UNKNOWN, "加了稳定弹簧，但读不到总载荷，弹簧分走多少力没法判", "检查载荷与支承"))
+    if stats.get("links"):                               # 细则-F4 PR ③：锁住方向的罚刚度够不够；没给刚度的轴承按理想刚性
+        it_l = LK.link_item(stats["links"], float(stats.get("mesh_size_mm") or 0))
+        if it_l:
+            items.append(it_l)
+        notes += LK.notes(inner.get("links") or [])
     if pre_note:
         notes.insert(0, pre_note)
     tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
