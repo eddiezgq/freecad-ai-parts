@@ -72,6 +72,7 @@ To change the analysis type or use any of the following without AI, click **Anal
 - **Parts**: the analysis may reference several parts (for example two parts joined with FEM's "Tie"); for each part choose a library material and a material model: linear elastic, perfectly plastic (yield strength from the library), or an elastoplastic curve (true stress:plastic strain points, with a source).
 - **Load cases and combinations**: create named load cases and assign each load to one; write combinations as "case=factor", with a source for the factors (standard and clause, or "user specified") — the program does not choose factors for you. Combinations are a Pro feature.
 - **Steps**: static (optionally large deformation, or for one combination), modal, buckling, harmonic, transient. Write parameters as "name=value" separated by semicolons, e.g. for harmonic "Min frequency Hz=10; Max frequency Hz=2000; Damping ratio=0.02". Damping ratio, frequency range and times have no defaults; you fill them in.
+- **Connections** (F4): spring, bushing, bearing, joint (fixed, revolute, cylindrical, translational, spherical). Click "Add connection" and choose the type; in the 3D view select one or more faces on one part and click "Selected faces → side A"; take side B the same way, or click "Side B to ground". Write parameters as "name=value", e.g. for a spring "direction=0, 0, 1; Stiffness N/mm=1000", for a bearing "Axis direction=1, 0, 0; Radial stiffness N/mm=50000; Axial fixed=yes". Stiffnesses have no defaults; a bearing without a radial stiffness is treated as ideally rigid (the report says so). A connection ties the overall motion of the two face groups without stiffening the faces; locked directions use a very large (penalty) stiffness, and the "Connection elements" check reports the residual relative motion.
 - The panel says what is wrong (for example, an elastoplastic material cannot be used for a harmonic step) and leaves the analysis unchanged.
 
 **Material library** (30 materials; the list is grouped: steel, stainless steel, cast iron, aluminum, titanium, plastics):
@@ -85,7 +86,11 @@ When you add several filters to an FEM result pipeline — a probe (value at a p
 
 Harmonic and transient results are curves and do not go into FEM post-processing: after solving, click **Result curves** to see displacement amplitude and stress amplitude against frequency (peaks marked), or displacement against time for transient probes. The chart is also saved in the result folder.
 
-Bolt preload, contact, elastic supports and so on still need drafting from one sentence (Pro).
+For contact use FEM's own "Contact" constraint (one face on each side, friction coefficient optional). Bolt preload, elastic supports and so on still need drafting from one sentence (Pro).
+
+After a run with contact, the analysis node holds an extra **contact results** pipeline; pick the field to display: contact status (0 open, 1 sticking / closed, 2 sliding), contact pressure, penetration, slip, shown on the slave faces. The properties of the static result object include the contact report (for each pair: the share of slave-face area that is open / sticking / sliding, max pressure, normal force, max penetration, max slip, max gap where open) and the connection forces (force, moment, relative translation and rotation of each connection, in its local axes). The report has the same "Contact and connections" section.
+
+![Contact results: a block pressed onto a base and pushed sideways, contact pressure (high at the edges)](img/en-contact.png)
 
 # Way 2: draft from one sentence (Pro)
 
@@ -146,7 +151,13 @@ Wording and evaluation (ADR-0249):
 
 Contact (ADR-0249): when a curved face (sphere, cylinder) presses on a plane, the Hertz contact radius is estimated and compared with the element size at the contact (at least 3 elements across). If the mesh is too coarse the verdict is **unknown** — forces and displacements are usable, contact stresses are not — and the run is repeated once with the mesh near the contact refined to 1/5 of the contact radius; a peak contact pressure above yield is flagged as local yielding.
 
-Note: with CalculiX 2.22 (shipped with FreeCAD and with the WenQuest CAD v0.19 installer), surface-to-surface contact forces do not balance (action and reaction differ), so the reaction-balance check fails for contact analyses. Use CalculiX 2.21 for contact; see docs/wenquest-fea/调查-CalculiX-2.22-接触.md.
+Contact checks (F4):
+
+- **Solver contact self-test**: before a run with contact, a small test model is solved with the current CalculiX to see whether contact forces come out equal and opposite. Some builds (the CalculiX 2.22 shipped with FreeCAD and with the WenQuest CAD v0.19 installer, among others) do not balance surface-to-surface contact forces; if the self-test fails the overall verdict is **fail**, with advice to switch to a CalculiX that passes it (on Windows, the MSYS2 build 2.23). The problem follows the build, not the version number; see docs/wenquest-fea/调查-CalculiX-2.22-接触.md.
+- **Action–reaction**: when the two parts are connected only by that contact pair, the contact forces from each part's own equilibrium must be equal and opposite; a mismatch above 1 % is a **fail**.
+- **Penetration**: if the max penetration exceeds 10 % of the element size at the contact, the penalty stiffness is raised tenfold and the run repeated once; still too large is **unknown**.
+- **Initial gap**: the distance between the two faces is measured before solving; no touching anywhere, or what looks like unintended interference, is reported.
+- **Stabilizing springs**: a part held only by contact (a block resting on a base with no other support, say) gets very soft springs to ground so it cannot drift away; the share of the total load they carry is reported, and above 1 % the verdict is **unknown**.
 
 Temperatures and supports:
 

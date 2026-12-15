@@ -1,0 +1,98 @@
+[
+ {
+  "element": "诺瑞勒孔系底板 01126-21240060",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+  "library": "真实底板 + 测试元件",
+  "parts": 7,
+  "pieces": 7,
+  "used_by": "wqls_l、wqls_u、nist_ctc_03、nist_ftc_07、nist_ftc_08、nist_ftc_09、wq_bodyts"
+ },
+ {
+  "element": "压板 80x30x30（测试元件）",
+  "id": "fixture_element.fap-generated.cs-80x30x30-6db4f5",
+  "library": "真实底板 + 测试元件",
+  "parts": 3,
+  "pieces": 5,
+  "used_by": "wqls_l、nist_ftc_08、wq_bodyts"
+ },
+ {
+  "element": "压板 120x30x30（测试元件）",
+  "id": "fixture_element.fap-generated.cs-120x30x30-519ec2",
+  "library": "真实底板 + 测试元件",
+  "parts": 2,
+  "pieces": 3,
+  "used_by": "wqls_l、nist_ftc_07"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-97bf897b",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wqls_u"
+ },
+ {
+  "element": "诺瑞勒孔系底板 01126-21640060",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21640060",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wqls_u"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-26f59e30",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_08"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-2d6cec7a",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_03"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-3d05c155",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_09"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-5a87044c",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wq_bodyts"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-8592503d",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wqls_l"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-c45de083",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_07"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-d33633aa",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wqls_u"
+ }
+]
