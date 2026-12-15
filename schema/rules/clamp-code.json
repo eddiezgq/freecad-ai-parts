@@ -1,0 +1,87 @@
+{
+  "table": "clamp-code",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0256 T2（2026-12-14）：判据和档位由 Claude 按 20 个零件（两个机壳件、NIST 测试件 11 个、问渠零件 7 个）的有向外包和体积试出来，能把它们按人眼看的类别分开；骨架是夹具设计常规做法。都没有经过有机械设计经验的人逐项确认（verified: false）。",
+  "sources": [
+    {"id": "engineering-judgment", "title": "工程判断（ADR-0256 T2 起草）", "kind": "engineering_judgment",
+     "note": "思路借鉴成组技术的形状码（Opitz 码第一位按长径比、边长比分回转件和非回转件），数不照抄"},
+    {"id": "fixture-practice", "title": "夹具设计常规做法：一面两销、3-2-1、V 形块、短圆柱加端面的元件搭法", "kind": "engineering_judgment",
+     "note": "教材通用内容；元件种类名照 schema/rules/fixture-kind-functions.json"}
+  ],
+  "params": {
+    "equal_tol": {"value": 0.02, "meaning": "有向外包两边“相等”（回转件的两条径向边）：相差不超过大的那边的 2%",
+                  "reason": "回转件的有向外包两条径向边理论上相等，2% 留给齿形、凸耳等不圆的地方", "source": "engineering-judgment", "verified": false},
+    "shaft_ld": {"value": 2.0, "meaning": "轴：长度 ≥ 2 倍直径", "reason": "短于它的回转件按盘套装（端面定位为主），长的按轴装（V 形块、顶尖）",
+                 "source": "engineering-judgment", "verified": false},
+    "shaft_d_frac": {"value": 0.9, "meaning": "轴：沿最长边的外圆直径不小于径向边的 90%", "reason": "外圆就是零件的外轮廓，才是轴（不是带个小凸台的长块）",
+                     "source": "engineering-judgment", "verified": false},
+    "disc_ld": {"value": 2.0, "meaning": "盘套：轴向长度不超过直径的 2 倍", "reason": "与轴的界限相同", "source": "engineering-judgment", "verified": false},
+    "fork_lm": {"value": 2.5, "meaning": "叉架：有向外包最长边 ≥ 2.5 倍中边", "reason": "杆件细长；20 个零件里杆件是 4.3–5.4，机壳下件 2.67 靠下一条（实心度）区分",
+                "source": "engineering-judgment", "verified": false},
+    "fork_fill": {"value": 0.4, "meaning": "叉架：实体体积不少于有向外包的 40%", "reason": "杆、拨叉是实心的；中空的长件（机壳下件 0.18）不是杆",
+                  "source": "engineering-judgment", "verified": false},
+    "fork_end_frac": {"value": 0.25, "meaning": "叉架：两端的孔或外圆落在长度方向两头各 25% 以内", "reason": "杆件两头各有一个孔（铰接、装轴）",
+                      "source": "engineering-judgment", "verified": false},
+    "plate_sm": {"value": 0.3, "meaning": "板：最短边不超过中边的 30%", "reason": "20 个零件里板件 0.02–0.26，箱体、块 0.33 以上",
+                 "source": "engineering-judgment", "verified": false},
+    "sheet_ts": {"value": 0.02, "meaning": "薄壁（钣金）：平均壁厚（2 × 体积 ÷ 表面积）不超过最短边的 2%", "reason": "钣金件壁厚处处相同、远小于外形；CTC-03 是 0.01，最薄的机壳上件 0.03",
+                 "source": "engineering-judgment", "verified": false},
+    "box_ts": {"value": 0.15, "meaning": "箱体：平均壁厚不超过最短边的 15%", "reason": "中空件壁薄；20 个零件里箱体 0.03–0.10，实心块 0.21 以上",
+               "source": "engineering-judgment", "verified": false}
+  },
+  "shape_classes": [
+    {"id": "shaft", "name": "轴", "rule": "shaft", "uses": ["equal_tol", "shaft_ld", "shaft_d_frac"],
+     "text": "有向外包两条短边相等，有一组外圆轴线沿最长边、直径不小于短边的 90%，长度 ≥ 2 倍直径", "source": "engineering-judgment", "verified": false},
+    {"id": "disc", "name": "盘套", "rule": "disc", "uses": ["equal_tol", "disc_ld"],
+     "text": "有向外包有两条边相等（径向），第三条边（轴向）不超过它们的 2 倍，并且有沿轴向的孔或外圆（齿轮的外圆是齿形，按外包判）", "source": "engineering-judgment", "verified": false},
+    {"id": "fork", "name": "叉架", "rule": "fork", "uses": ["fork_lm", "fork_fill", "fork_end_frac"],
+     "text": "细长（最长边 ≥ 2.5 倍中边）、实心（体积 ≥ 外包的 40%），两头各有一个轴线平行的孔或外圆", "source": "engineering-judgment", "verified": false},
+    {"id": "plate", "name": "板", "rule": "plate", "uses": ["plate_sm"],
+     "text": "最短边不超过中边的 30%", "source": "engineering-judgment", "verified": false},
+    {"id": "sheet", "name": "薄壁", "rule": "sheet", "uses": ["sheet_ts"],
+     "text": "平均壁厚不超过最短边的 2%（钣金件）", "source": "engineering-judgment", "verified": false},
+    {"id": "box", "name": "箱体", "rule": "box", "uses": ["box_ts"],
+     "text": "平均壁厚不超过最短边的 15%（中空）", "source": "engineering-judgment", "verified": false},
+    {"id": "block", "name": "块", "rule": "otherwise", "uses": [],
+     "text": "其余（实心块）", "source": "engineering-judgment", "verified": false}
+  ],
+  "locating_modes": [
+    {"candidate": "plane+2holes", "code": "P", "name": "一面两销"},
+    {"candidate": "3-2-1", "code": "T", "name": "3-2-1"},
+    {"candidate": "v-block", "code": "V", "name": "V 形块"},
+    {"candidate": "short-cylinder+face", "code": "C", "name": "短圆柱加端面"}
+  ],
+  "size_bins_mm": [100, 250, 500, 1000],
+  "size_bins_source": "engineering-judgment：按常见组合夹具底板、托盘的规格量级分档（小件、虎钳级、一块底板、大底板、超大）",
+  "preferred_modes": {
+    "shaft": ["v-block", "short-cylinder+face", "3-2-1"],
+    "disc": ["short-cylinder+face", "plane+2holes", "3-2-1"],
+    "fork": ["plane+2holes", "3-2-1", "short-cylinder+face"],
+    "plate": ["plane+2holes", "3-2-1"],
+    "sheet": ["plane+2holes", "3-2-1"],
+    "box": ["plane+2holes", "3-2-1"],
+    "block": ["3-2-1", "plane+2holes"]
+  },
+  "skeletons": [
+    {"mode": "plane+2holes", "name": "一面两销", "source": "fixture-practice", "verified": false, "elements": [
+      {"role": "support", "kinds": ["rest_pad", "support_block"], "count": 3, "where": "主基准面（候选里的平面组）"},
+      {"role": "locate", "kinds": ["locating_pin_round"], "count": 1, "where": "两孔之一"},
+      {"role": "locate", "kinds": ["locating_pin_diamond"], "count": 1, "where": "另一孔，削边方向垂直于两孔连线"},
+      {"role": "clamp", "kinds": ["clamp_strap", "hydraulic_swing_clamp"], "count": 2, "where": "压在主基准面的对面、正对支承"}]},
+    {"mode": "3-2-1", "name": "3-2-1", "source": "fixture-practice", "verified": false, "elements": [
+      {"role": "support", "kinds": ["rest_pad", "support_block"], "count": 3, "where": "第一基准面（最大的平面组）"},
+      {"role": "locate", "kinds": ["stop"], "count": 2, "where": "第二基准面"},
+      {"role": "locate", "kinds": ["stop"], "count": 1, "where": "第三基准面"},
+      {"role": "clamp", "kinds": ["clamp_strap", "hydraulic_swing_clamp"], "count": 2, "where": "压在第一基准面的对面"},
+      {"role": "clamp", "kinds": ["side_clamp"], "count": 1, "where": "把零件推向第二基准"}]},
+    {"mode": "v-block", "name": "V 形块", "source": "fixture-practice", "verified": false, "elements": [
+      {"role": "locate", "kinds": ["v_block"], "count": 2, "where": "长外圆两头"},
+      {"role": "locate", "kinds": ["stop"], "count": 1, "where": "轴端面（轴向）"},
+      {"role": "clamp", "kinds": ["clamp_strap"], "count": 1, "where": "压在两个 V 形块之间的外圆上"}]},
+    {"mode": "short-cylinder+face", "name": "短圆柱加端面", "source": "fixture-practice", "verified": false, "elements": [
+      {"role": "support", "kinds": ["rest_pad", "locating_disc"], "count": 3, "where": "端面"},
+      {"role": "locate", "kinds": ["locating_bush", "v_block"], "count": 1, "where": "短外圆（或孔用定位盘、心轴）"},
+      {"role": "clamp", "kinds": ["clamp_strap", "hydraulic_swing_clamp"], "count": 2, "where": "轴向压在端面的对面"}]}
+  ]
+}
