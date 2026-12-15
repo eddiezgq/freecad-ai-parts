@@ -172,6 +172,16 @@ Large models (F3):
 - **In parallel**: levels 2 and 3 of the convergence check and the accompanying buckling check do not depend on each other; with two or more cores and enough memory they run at the same time, with results bit-for-bit identical to running them in sequence.
 - **For reference**: on a 4-core, 16 GB server, level 1 of a 435,000-node hollow shaft takes about 3.5 minutes; level 1 of a 1.16-million-element housing takes about 21 minutes and 6 GB, and the full three-level convergence check about 82 minutes.
 
+Meshes and elements (F5):
+
+- **Swept hexahedra**: next to "Mesh size", "Elements" can be set to "Swept hexahedra (quadratic, C3D20R)" or "(linear incompatible-mode, C3D8I)". Only for parts that are one cross-section extruded along a straight line (plates, profiles, shaft sections, keys): the end faces are found automatically and the part is meshed in layers through its thickness or length, all hexahedra; for the same accuracy far fewer elements than tetrahedra (thick-walled cylinder: 1,400 vs 17,000, displacement within 0.007 %). Parts that cannot be swept still use tetrahedra, and the result and report say why. This version takes hexahedra for linear static, modal and buckling; plasticity, contact, bonded, connection elements and dynamics say they are not supported.
+- **Sizing by wall thickness**: where a wall is thin (three times its thickness is still below the mesh size) elements are reduced to at most three times the wall thickness, so quadratic elements do not invert.
+- **Only bad elements straightened**: if a few elements are too distorted after going quadratic, only their edges are straightened (count and positions in the result), instead of the whole mesh.
+- **Small fillets over the limit**: when an element limit is set and curvature refinement on a small fillet would exceed it, the minimum size is raised and the mesh redone so the solve completes; that face is not refined and "Mesh quality" is **unknown** (stress there is underestimated).
+- **Where bad elements are**: badly shaped elements are listed with their centroid and distance to the max-stress point.
+- **Shells**: S8R can be chosen (quadratic quads; four-sided faces get a structured mesh); results give top surface, mid-surface (membrane) and bottom surface; linear buckling is available; symmetry is given on shell edges.
+- **Beams**: results add beam-axis displacement, section rotation and section forces (axial, shear, torque, bending; maximum and location). Section forces come from an independent Timoshenko beam program and are a conclusion only when it agrees with the CalculiX axis displacement within 1 % ("Beam cross-check"), otherwise **unknown** with a hint to refine. Box sections added; rectangular sections mainly in torsion get a note that CalculiX is about 19 % too stiff in torsion; a section orientation almost parallel to the beam axis is refused before solving.
+
 Before solving it also checks the supports (one vibration run with supports only, on a coarse mesh):
 
 - if the loads can move the part (for example a torque with only a radial support), it **does not solve** and names the missing constraint (such as "rotation about X"); add a support or symmetry plane and run again;
