@@ -229,7 +229,7 @@ def _joint_case(tmp_path, kind, bushing=None, moment=None, axis=(1, 0, 0)):
     A, fix, top, fb, B = _rod_block(tmp_path, (5, 5, 12, 20, 20, 10))
     loads = [{"type": "force", "body": "B", "faces": [_plane(fb, 2, 22)], "vector_n": F_B}]
     if moment:
-        loads.append({"type": "moment", "body": "B", "faces": [_plane(fb, 2, 22)], "vector_nmm": moment})
+        loads.append({"type": "moment", "body": "B", "faces": [_plane(fb, 2, 22)], "vector_nm": [x / 1000 for x in moment]})
     bottom = {"body": "B", "faces": [_plane(fb, 2, 12)]}
     j = {"type": "joint", "kind": kind, "id": "j", "a": bottom, "b": {"body": "A", "faces": [top]}}
     if kind in ("revolute", "cylindrical", "translational"):
