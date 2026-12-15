@@ -168,3 +168,42 @@ def test_missing_files_and_failed_result_are_explained(doc, tmp_path):
     out = R.results_to_fem(an, fake, tmp_path / "none")
     assert not out["results"] and any("没有留下结果文件" in x for x in out["skipped"]) and any("h1" in x for x in out["skipped"])
     assert R.results_to_fem(an, {"status": "failed"}, tmp_path)["skipped"] == ["结果没算成，不读"]
+
+
+def test_contact_fields_pipeline_and_tables(doc, tmp_path):
+    """细则-F4 PR ④：有接触对的静力步另建“接触结果”管线（状态、压力、穿透、滑移四个量），结果对象上记接触报告表与连接力。
+    FreeCAD 自带的 CalculiX 2.22 算接触不对（细则-F4 第七节）而且很慢，这里不现算接触：用 RJ-201 的静力结果文件，
+    旁边放一份接触结果场（从面三角形 + 四个量），验读进来的管线与结果对象上的表"""
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_results as R
+
+    study = json.loads((FIX / "rj201-torque.study.json").read_text(encoding="utf-8"))
+    study["checks"] = {"convergence": False}
+    res = _run(study, tmp_path)
+    fields = {"points_mm": [[0, 0, 80], [10, 0, 80], [0, 10, 80], [10, 10, 80]], "triangles": [[0, 1, 2], [1, 3, 2]],
+              "status": [0, 1, 2, 1], "pressure_mpa": [0, 3.5, 4, 5], "penetration_mm": [0, 1e-4, 2e-4, 0],
+              "slip_mm": [0, 0, 0.2, 0], "frictional": True}
+    (tmp_path / "keep" / "s1" / "contact_fields.json").write_text(json.dumps(fields), encoding="utf-8")
+    st = res["data"]["steps"][0]
+    st["contact"] = {"pairs": [{"id": "c1", "open_fraction": 0.25, "stick_fraction": 0.5, "slide_fraction": 0.25,
+                                "max_pressure_mpa": 5, "normal_force_n": 100, "max_penetration_mm": 2e-4, "max_slip_mm": 0.2,
+                                "max_gap_mm": 0}]}
+    st["links"] = [{"id": "brg1", "type": "bearing", "grounded": True, "force_n": [0, 250, 0], "moment_nmm": [0, 0, 0],
+                    "relative_translation_mm": [0, 0, 0.01], "relative_rotation_rad": [0, 0.001, 0]}]
+    an = B.study_to_fem(doc, study)
+    out = R.results_to_fem(an, res, tmp_path / "keep")
+    pl = doc.getObject("s1_Contact")
+    assert pl is not None and pl.Name in out["pipelines"] and pl in an.Group
+    pl.writeVTK(str(tmp_path / "back.vtu"))
+    back = (tmp_path / "back.vtu").read_text(encoding="utf-8", errors="replace")
+    for _k, name in R.FIELDS:
+        assert f'Name="{R.T(name)}"' in back
+    o = doc.getObject(out["results"][0])
+    assert "c1" in o.FapContact and "brg1" in o.FapLinks
+    if pl.ViewObject is not None:                       # 有界面时：“显示的量”下拉里有这四个量（服务器 12-15 实测缺了 touch 时只有 None）
+        import FreeCADGui
+
+        doc.recompute()
+        FreeCADGui.updateGui()
+        enum = pl.ViewObject.getEnumerationsOfProperty("Field")
+        assert all(R.T(name) in enum for _k, name in R.FIELDS), enum
