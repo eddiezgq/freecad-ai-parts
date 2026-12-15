@@ -875,6 +875,19 @@ def _prep_body(gmsh, body, setup, tmp):
         # 切向面力 τ = T·r⊥ / J，J = ∫ r⊥² dA：合力矩正好是 T（右手定则绕 d）
         J = sum(float(np.dot(r, r)) * wj for _k, _N, x, _n, wj in pts for r in [(x - o) - d * np.dot(x - o, d)])
         return lambda x, n: T / J * np.cross(d, (x - o) - d * np.dot(x - o, d))
+
+    def rigid_moment_traction(pts, c, M):
+        # 力矩载荷（含远端载荷搬来的力矩）：面力 t = ω × r，r 从面形心 c 量起，ω = K⁻¹M，K = ∫(|r|²I − rrᵀ)dA。
+        # 合力 = ω × ∫r dA = 0，合力矩 = Kω = M——任意方向都精确（细则-F4 第七节第 6 条：旧做法“绕力矩方向的扭矩”
+        # 只在力矩沿面法向或面的惯性主轴时对，斜向时合力矩偏了，例：20×20 面加 (1000, 0, 500) 得到 (833, 0, 833)）
+        K = np.zeros((3, 3))
+        for _k, _N, x, _n, wj in pts:
+            r = x - c
+            K += wj * (float(np.dot(r, r)) * np.eye(3) - np.outer(r, r))
+        if np.linalg.cond(K) > 1e12:
+            raise ValueError("加力矩的面太窄，传不了这个方向的力矩：换一个更宽的面")
+        w = np.linalg.solve(K, M)
+        return lambda x, n: np.cross(w, x - c)
     for l in loads:
         t = l["type"]
         if t in BODY_LOADS:
@@ -1006,15 +1019,15 @@ def _prep_body(gmsh, body, setup, tmp):
             add(consistent_loads(tris, P, lambda x, n, p=p: -p * n, pts))
         elif t in ("torque", "moment"):
             if t == "moment":
-                # 问渠第 66 轮：任意方向的力矩 = 绕“过面形心、沿力矩方向”的轴的“扭矩”。面力 = (M/J)·d × r⊥：对端面加弯矩时
-                # d 在面内，d × r⊥ 垂直于面、与到中性轴的距离成正比——正好是梁弯曲的线性正应力分布
+                # 问渠第 66 轮起：对端面加弯矩时面力垂直于面、与到中性轴的距离成正比（梁弯曲的线性正应力分布），
+                # 加扭矩时面力在面内、与半径成正比；细则-F4 起斜向（弯 + 扭）也按 ω × r 精确合成
                 mv = np.array(l["vector_nmm"], float)
                 if not np.linalg.norm(mv):
                     raise ValueError("力矩的大小是 0")
-                o, d, T = cen, mv / np.linalg.norm(mv), float(np.linalg.norm(mv))
+                add(consistent_loads(tris, P, rigid_moment_traction(pts, cen, mv), pts))
             else:
                 (o, d), T = _axis(l), float(l["value_nmm"])
-            add(consistent_loads(tris, P, moment_traction(pts, o, d, T), pts))
+                add(consistent_loads(tris, P, moment_traction(pts, o, d, T), pts))
         elif t == "remote_load":
             # 远端载荷（RBE3 式的静力等效分配，不增加刚度）：搬到面形心 C：F 不变，M' = M + (Q − C) × F
             F = np.array(l.get("vector_n") or [0, 0, 0], float)
@@ -1022,7 +1035,7 @@ def _prep_body(gmsh, body, setup, tmp):
             if np.linalg.norm(F):
                 add(consistent_loads(tris, P, lambda x, n, v=F, A=area: v / A, pts))
             if np.linalg.norm(M):
-                add(consistent_loads(tris, P, moment_traction(pts, cen, M / np.linalg.norm(M), float(np.linalg.norm(M))), pts))
+                add(consistent_loads(tris, P, rigid_moment_traction(pts, cen, M), pts))
         elif t == "bearing_load":
             # 轴承载荷：受压的半圈上 p = p0·cosθ（θ 为“指向面内的法向”与力方向的夹角），p0 由合力 = |F| 定
             o, d = _axis(l)
