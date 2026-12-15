@@ -339,6 +339,16 @@ The bed, trunnion and platter shapes are not published, so the machine view draw
 
 ![Machines window: enter the Haas UMC-750 rotary centres from the control](img/en-machine-umc.png)
 
+**Barrel cutters (circle-segment cutters)** (ADR-0259): in the tool library choose the kind "Circle-segment cutter (barrel)" and the form
+tapered barrel, tangent form or lens, and fill in the diameter, small radius (tip ball for tapered and tangent forms, corner radius for the lens),
+segment radius and flute length from the tool catalogue, plus the taper angle for a tapered barrel. They are used only in 5-axis surface finishing:
+tapered and tangent forms finish steep walls in Z-level contours, the tool axis tilting sideways so the middle of the large arc lies on the wall with
+the shank pointing up, the contact moving down the arc near the wall bottom so the tip stays above it; the lens finishes shallow faces along parallel
+top-view lines with a lead angle. The stepover is still "stepover × diameter"; the reason column gives the theoretical scallop at that stepover and the
+ball end mill's for comparison — with a segment radius of tens to hundreds of millimetres several times the stepover still leaves a tiny scallop. A tool
+axis strategy is honoured, but the angle between axis and surface normal must fall on the cutting edge or an error is raised. Barrel cutters skip
+automatic collision tilting and singularity avoidance (check shank and holder in the machine simulation); other operations do not accept them.
+
 # Mill-turn
 
 On mill-turn centres (such as the example EX-MT-CY: X, Y, Z, C axes, live tools) one program can hold turning operations and live-tool milling:

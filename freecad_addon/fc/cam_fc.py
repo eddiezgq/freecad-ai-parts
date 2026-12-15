@@ -134,6 +134,11 @@ def sim_tool(t: dict, n: int) -> dict:
             out["L"] = float(t["flute_length_mm"])
         if t.get("corner_radius_mm"):
             out["corner_r"] = float(t["corner_radius_mm"])
+    if t["kind"] == "barrel_endmill":                                    # 圆弧段刀具（ADR-0259）
+        out.update(kind="barrel", form=t["barrel_form"], seg_r=float(t["segment_radius_mm"]), corner_r=float(t["corner_radius_mm"]),
+                   L=float(t["flute_length_mm"]))
+        if t.get("barrel_taper_deg"):
+            out["taper"] = float(t["barrel_taper_deg"])
     if kind == "chamfer":
         out["angle"] = float(t["tip_angle_deg"])
         out["tip_d"] = float(t.get("tip_diameter_mm", 0.0))
