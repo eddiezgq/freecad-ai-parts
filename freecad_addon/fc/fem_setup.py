@@ -192,7 +192,17 @@ def current(analysis) -> dict:
             steps = [{"id": "s1", "type": "static"}]
     return {"parts": parts, "loads": loads, "links": _links_now(analysis), "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
-            "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm")}
+            "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm"), "mesh_element": _mesh_element(rest.get("mesh") or {})}
+
+
+MESH_ELEMENTS = {"tet": "四面体（二次，C3D10）", "hex": "扫掠六面体（二次，C3D20R）", "hex8": "扫掠六面体（一次非协调，C3D8I）"}
+
+
+def _mesh_element(mesh: dict) -> str:
+    """算例的 mesh.element / hex_type → 界面上的三选一（ADR-0260，细则-F5）"""
+    if mesh.get("element") != "hex":
+        return "tet"
+    return "hex8" if mesh.get("hex_type") == "C3D8I" else "hex"
 
 
 LINKS = ("spring", "bushing", "bearing", "joint")
@@ -260,6 +270,8 @@ def _check(cfg: dict) -> None:
     ms = cfg.get("mesh_size_mm")
     if ms is not None and not (isinstance(ms, (int, float)) and ms > 0):
         raise SetupError("网格尺寸要是正数（mm），或留空 = 自动")
+    if cfg.get("mesh_element", "tet") not in MESH_ELEMENTS:
+        raise SetupError(f"网格单元 {cfg.get('mesh_element')} 不认")
     if not cfg.get("steps"):
         raise SetupError("至少要一个分析步")
     ids = [s.get("id") for s in cfg["steps"]]
@@ -345,10 +357,16 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             bodies.append(b)
         rest["bodies"] = bodies
         rest["steps"] = copy.deepcopy(cfg["steps"])
-        if "mesh_size_mm" in cfg:                    # 细则-F3：大模型在界面里调网格（空 = 自动：包络对角线 / 30）
-            mesh = {k: v for k, v in (rest.get("mesh") or {}).items() if k != "size_mm"}
-            if cfg["mesh_size_mm"]:
+        if "mesh_size_mm" in cfg or "mesh_element" in cfg:   # 细则-F3：大模型在界面里调网格（空 = 自动：包络对角线 / 30）
+            keep = {"size_mm"} if "mesh_size_mm" in cfg else set()
+            keep |= {"element", "hex_type"} if "mesh_element" in cfg else set()
+            mesh = {k: v for k, v in (rest.get("mesh") or {}).items() if k not in keep}
+            if cfg.get("mesh_size_mm"):
                 mesh["size_mm"] = float(cfg["mesh_size_mm"])
+            if cfg.get("mesh_element") in ("hex", "hex8"):        # 扫掠六面体（细则-F5 决定 1）；不能扫掠的零件求解时照旧四面体并说明
+                mesh["element"] = "hex"
+                if cfg["mesh_element"] == "hex8":
+                    mesh["hex_type"] = "C3D8I"
             if mesh:
                 rest["mesh"] = mesh
             else:
