@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/clamp-code.schema.json",
+  "title": "装夹码与方案骨架",
+  "description": "ADR-0256 T2：零件按“怎么装夹”编码分族。外形大类按 shape_classes 的顺序判，先中先定（判据只用零件几何的有向外包、体积、面积和面邻接图认出的特征）；定位方式是 T1 认出的装夹候选种类；可对夹方向数是大平面候选里法向相反的平行平面对数；尺寸档按外包最长边分。方案骨架按“外形大类 + 首选定位方式”查，写元件种类（fixture-kind-functions 的 kind）。判据、档位、骨架都是工程判断，verified 为 false 的要有机械设计经验的人逐项确认。",
+  "type": "object",
+  "properties": {
+    "table": {"const": "clamp-code"},
+    "version": {"type": "string"},
+    "status": {"enum": ["draft", "verified"]},
+    "verification": {"type": "string"},
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "kind": {"enum": ["engineering_judgment", "textbook", "standard", "dataset"]},
+          "note": {"type": "string"}
+        },
+        "required": ["id", "title", "kind"],
+        "additionalProperties": false
+      }
+    },
+    "params": {
+      "description": "判据里用到的数：每个写值、含义、理由、出处、是否核实",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "value": {"type": "number"},
+          "meaning": {"type": "string"},
+          "reason": {"type": "string"},
+          "source": {"type": "string"},
+          "verified": {"type": "boolean"}
+        },
+        "required": ["value", "meaning", "reason", "source", "verified"],
+        "additionalProperties": false
+      }
+    },
+    "shape_classes": {
+      "description": "外形大类，按数组顺序判，第一个满足的就是；最后一个应当没有条件（其余都归它）",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z_]+$"},
+          "name": {"type": "string"},
+          "rule": {"enum": ["shaft", "disc", "fork", "plate", "sheet", "box", "otherwise"]},
+          "uses": {"type": "array", "items": {"type": "string"}},
+          "text": {"type": "string"},
+          "source": {"type": "string"},
+          "verified": {"type": "boolean"}
+        },
+        "required": ["id", "name", "rule", "uses", "text", "source", "verified"],
+        "additionalProperties": false
+      }
+    },
+    "locating_modes": {
+      "description": "定位方式（T1 装夹候选种类）：编码时按这个顺序写",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "candidate": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face", "hole+face"]},
+          "code": {"type": "string", "pattern": "^[A-Z]$"},
+          "name": {"type": "string"}
+        },
+        "required": ["candidate", "code", "name"],
+        "additionalProperties": false
+      }
+    },
+    "size_bins_mm": {
+      "description": "外包最长边的档位上限（从小到大）；超过最后一个为最后一档之外",
+      "type": "array",
+      "items": {"type": "number", "exclusiveMinimum": 0},
+      "minItems": 1
+    },
+    "size_bins_source": {"type": "string"},
+    "preferred_modes": {
+      "description": "各外形大类的首选定位方式顺序：零件有的第一种就是首选",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face", "hole+face"]}
+      }
+    },
+    "skeletons": {
+      "description": "方案骨架：按首选定位方式（不分大类，同一种定位方式的元件搭法相同）",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "mode": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face", "hole+face"]},
+          "name": {"type": "string"},
+          "elements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {"enum": ["support", "locate", "clamp"]},
+                "kinds": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+                "count": {"type": "integer", "minimum": 1},
+                "where": {"type": "string"}
+              },
+              "required": ["role", "kinds", "count", "where"],
+              "additionalProperties": false
+            }
+          },
+          "source": {"type": "string"},
+          "verified": {"type": "boolean"}
+        },
+        "required": ["mode", "name", "elements", "source", "verified"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["table", "version", "status", "verification", "sources", "params", "shape_classes", "locating_modes",
+               "size_bins_mm", "size_bins_source", "preferred_modes", "skeletons"],
+  "additionalProperties": false
+}
