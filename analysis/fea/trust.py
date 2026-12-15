@@ -80,6 +80,14 @@ def mesh_quality(q: dict) -> dict:
     if q.get("straight_sided"):
         return item("网格质量", UNKNOWN, "曲面上的二阶单元升阶后太扭曲，改用了直边二阶单元（曲面按弦近似），曲面附近的应力可能偏差较大："
                     "把网格尺寸调小（曲面上至少要有几层单元）", "把网格尺寸调小（曲面上至少要有几层单元）", **q)
+    cf = q.get("coarse_face")
+    if cf:                                                     # 小圆角没细分（细则-F5 决定 3）：那里的应力被低估，可能才是真正的最大处
+        return item("网格质量", UNKNOWN, f"按曲率加密会让网格超限，面 {cf['face']}（{cf['kind']}，约 {cf['feature_size_mm']:.3g} mm）没有细分："
+                    "那里的应力会被算小，真正的最大应力可能就在那里，所以不能据此下结论；离它远的地方的结果不受影响",
+                    "要这里的应力，就在这个面附近单独加密（加密球），或把全局网格放粗、留出单元数", **q)
+    if q.get("straightened"):
+        return item("网格质量", PASS, f"没有翻转单元，形状很差的单元很少；{q['straightened']} 个单元升二阶后太扭曲，只把这几个单元的边改成了直边"
+                    "（位置见 straightened_at），其余单元保持曲边", **q)
     return item("网格质量", PASS, "没有翻转单元，形状很差的单元很少", **q)
 
 

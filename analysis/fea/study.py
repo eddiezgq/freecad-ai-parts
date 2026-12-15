@@ -63,6 +63,7 @@ def validate(study: dict) -> None:
             if eps[0] != 0 or any(b2 <= a2 for a2, b2 in itertools.pairwise(eps)):
                 raise StudyInvalid(f"实体 {b['id']} 的塑性曲线：第一个点的塑性应变要为 0，之后递增")
     kinds = {s["type"] for s in study["steps"]}
+    _not_yet_f5(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -799,6 +800,17 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
     res.update({"nodes": m["nodes"], "elements": m["elements"], "n_modes_used": len(m["freqs_hz"]),
                 "mode_freqs_hz": [round(float(x), 4) for x in m["freqs_hz"]], "damping_ratio": z})
     return res, {"verdict": trust.verdict(items), "items": items}
+
+
+def _not_yet_f5(study: dict) -> None:
+    """ADR-0260 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
+    if (study.get("mesh") or {}).get("element") == "hex":
+        raise StudyInvalid("六面体网格（mesh.element = hex，ADR-0260）这一版还没接上求解，请先用四面体（不写 element）")
+    for b in study["bodies"]:
+        if b.get("shell_element") == "S8R":
+            raise StudyInvalid(f"实体 {b['id']}：S8R 壳单元（ADR-0260）这一版还没接上求解，请先用 S6（不写 shell_element）")
+        if (b.get("section") or {}).get("shape") == "box":
+            raise StudyInvalid(f"实体 {b['id']}：箱形截面（ADR-0260）这一版还没接上求解")
 
 
 SHELL_BEAM_SUPPORTS = ("fixed", "displacement")
