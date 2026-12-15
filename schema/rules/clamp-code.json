@@ -2,7 +2,7 @@
   "table": "clamp-code",
   "version": "1",
   "status": "draft",
-  "verification": "ADR-0256 T2（2026-12-14）：判据和档位由 Claude 按 20 个零件（两个机壳件、NIST 测试件 11 个、问渠零件 7 个）的有向外包和体积试出来，能把它们按人眼看的类别分开；骨架是夹具设计常规做法。都没有经过有机械设计经验的人逐项确认（verified: false）。",
+  "verification": "ADR-0256 T2（2026-12-14）：判据和档位由 Claude 按 20 个零件（两个机壳件、NIST 测试件 11 个、问渠零件 7 个）调出来，回代这 20 个零件与看图判的一致——是拟合，没有做留出验证；看图判的类别也是 Claude 判的。骨架是夹具设计常规做法。整张表都没有经过有机械设计经验的人确认（status: draft，各项 verified: false）。",
   "sources": [
     {
       "id": "engineering-judgment",
@@ -87,6 +87,13 @@
       "reason": "中空件壁薄；20 个零件里箱体 0.03–0.10，实心块 0.21 以上",
       "source": "engineering-judgment",
       "verified": false
+    },
+    "disc_side_frac": {
+      "value": 0.5,
+      "meaning": "盘套：法向垂直于轴线的平面里，没有一块面积超过“外包边长 × 轴向长”的一半",
+      "reason": "圆盘的侧面是圆柱、齿形（每块齿面都小）；方板、方块的侧面是整块大平面，L≈M 也不是盘（审查发现：没有这一条时带一个孔的方板会判成盘套）",
+      "source": "engineering-judgment",
+      "verified": false
     }
   },
   "shape_classes": [
@@ -109,9 +116,10 @@
       "rule": "disc",
       "uses": [
         "equal_tol",
-        "disc_ld"
+        "disc_ld",
+        "disc_side_frac"
       ],
-      "text": "有向外包有两条边相等（径向），第三条边（轴向）不超过它们的 2 倍，并且有沿轴向的孔或外圆（齿轮的外圆是齿形，按外包判）",
+      "text": "有向外包有两条边相等（径向），第三条边（轴向）不超过它们的 2 倍，有沿轴向的孔或外圆，并且侧面不是整块大平面（齿轮的外圆是齿形，按外包判）",
       "source": "engineering-judgment",
       "verified": false
     },
