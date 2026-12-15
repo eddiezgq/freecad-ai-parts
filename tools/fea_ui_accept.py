@@ -707,8 +707,11 @@ def show_contact(doc, field: str, name: str):
     if pl is None:
         return None, None
     pl.ViewObject.Visibility = True
-    pl.ViewObject.Field = tr(field)
     pl.ViewObject.DisplayMode = "Surface"
+    pl.touch()
+    doc.recompute()
+    FreeCADGui.updateGui()
+    pl.ViewObject.Field = tr(field)
     doc.recompute()
     v = FreeCADGui.activeDocument().activeView()
     v.viewIsometric()

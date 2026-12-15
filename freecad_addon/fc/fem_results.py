@@ -62,6 +62,9 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
             pl.read(str(vtu))
             pl.Label = T(f"{st['id']} 接触结果（状态、压力、穿透、滑移）")
             analysis.addObject(pl)
+            if getattr(pl, "ViewObject", None) is not None:   # 同 FreeCAD 的 VTK 导入：不这样“显示的量”下拉里只有 None
+                pl.ViewObject.DisplayMode = "Surface"
+            pl.touch()
             out["pipelines"].append(pl.Name)
     doc.recompute()
     return out

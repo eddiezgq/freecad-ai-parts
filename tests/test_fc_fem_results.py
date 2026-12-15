@@ -200,3 +200,10 @@ def test_contact_fields_pipeline_and_tables(doc, tmp_path):
         assert f'Name="{R.T(name)}"' in back
     o = doc.getObject(out["results"][0])
     assert "c1" in o.FapContact and "brg1" in o.FapLinks
+    if pl.ViewObject is not None:                       # 有界面时：“显示的量”下拉里有这四个量（服务器 12-15 实测缺了 touch 时只有 None）
+        import FreeCADGui
+
+        doc.recompute()
+        FreeCADGui.updateGui()
+        enum = pl.ViewObject.getEnumerationsOfProperty("Field")
+        assert all(R.T(name) in enum for _k, name in R.FIELDS), enum
