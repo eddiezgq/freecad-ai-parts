@@ -248,6 +248,15 @@ def test_mesh_size(doc, tmp_path):
     cur["mesh_size_mm"] = None
     study = S.apply(an, cur, tmp_path / "parts")
     assert "size_mm" not in (study.get("mesh") or {})
+    cur["mesh_element"] = "hex8"                      # 细则-F5：分析设置里选扫掠六面体
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert study["mesh"] == {"element": "hex", "hex_type": "C3D8I"} and S.current(an)["mesh_element"] == "hex8"
+    cur["mesh_element"] = "tet"
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert "element" not in (study.get("mesh") or {}) and S.current(an)["mesh_element"] == "tet"
+    cur["mesh_element"] = "pyramid"
+    with pytest.raises(S.SetupError, match="网格单元"):
+        S.apply(an, cur, tmp_path / "parts")
 
 
 def _end_face(an):
