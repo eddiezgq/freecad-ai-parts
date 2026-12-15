@@ -1,4 +1,5 @@
-"""汽车空调滤芯参数化模型（ADR-0259 第④步，M52）：框架 + 褶包 + 上游密封条 + 底边防潮挡水带，出 STEP。
+"""汽车空调滤芯参数化模型（ADR-0259 第④步，M52）：框架（含底边防潮挡水带）+ 褶包（粗效无纺布、椰壳活性炭、H13 熔喷
+三层各一个实体）+ 褶包两端热熔胶封边 + 上游密封条，出 STEP。
 
 尺寸单位 mm。缺省尺寸是特斯拉 Model 3 / Model Y 座舱滤芯（OE 1107681-00-A）的安装尺寸
 244 × 143 × 32（MANN-FILTER FP 25 015 目录，2026-12-15 查）；最终尺寸由代工厂测绘后改参数。
@@ -21,7 +22,8 @@ from pathlib import Path
 DEFAULT = {
     "width_mm": 244.0, "height_mm": 143.0, "depth_mm": 32.0,
     "frame_wall_mm": 2.0,
-    "pleats": 35, "pleat_height_mm": 30.0, "media_thickness_mm": 1.03,
+    "pleats": 35, "pleat_height_mm": 30.0, "media_thickness_mm": 1.18,
+    "prefilter_thickness_mm": 0.15, "carbon_thickness_mm": 0.73, "end_glue_mm": 1.5,
     "seal_width_mm": 5.0, "seal_height_mm": 2.0,
     "bottom_band_mm": 6.0,
 }
@@ -62,18 +64,42 @@ def _build(gmsh, p, out_step, W, H, D, t, n, hp, T, wi, hi, pitch, sh, Df, bb):
     frame, _ = occ.cut([(3, outer)], [(3, inner)])
     z0 = sh + (Df - hp) / 2
     flank_len = math.hypot(pitch / 2, hp)
-    ang = math.atan2(hp, pitch / 2)
-    flanks = []
-    for i in range(n):
-        x0 = t + i * pitch
-        for xa, za, rot in ((x0, z0, -ang), (x0 + pitch / 2, z0 + hp, ang)):   # 上升侧、下降侧
-            b = occ.addBox(0, 0, -T / 2, flank_len + T, hi, T)
-            occ.rotate([(3, b)], 0, 0, 0, 0, 1, 0, rot)
-            occ.translate([(3, b)], xa, bb, za)
-            flanks.append((3, b))
-    pack, _ = occ.fuse(flanks[:1], flanks[1:])
-    clip = occ.addBox(t, bb, sh, wi, hi, Df)                     # 褶包裁到框内，不与框壁干涉
-    pack, _ = occ.intersect(pack, [(3, clip)])
+    Tp, Tc, gl = p["prefilter_thickness_mm"], p["carbon_thickness_mm"], p["end_glue_mm"]
+    if not (0 < Tp and 0 < Tc and Tp + Tc < T):
+        raise ValueError("粗效层、炭层厚度要大于 0，两者之和小于滤材总厚（余下是 H13 层）")
+    if not 0 < gl < hi / 4:
+        raise ValueError("端部封边胶厚度不合理")
+
+    from shapely.geometry import LineString
+
+    zv, zp = z0 + T / 2, z0 + hp - T / 2                         # 褶的中线：谷在迎风侧、峰在背风侧，滤材外缘正好是褶高 hp
+    pts = [(t - pitch / 2, zp)]
+    for i in range(n + 1):
+        pts.append((t + i * pitch, zv))
+        if i < n:
+            pts.append((t + i * pitch + pitch / 2, zp))
+    pts.append((t + n * pitch + pitch / 2, zp))
+    mid = LineString(pts)
+
+    def layer(d_lo, d_hi):
+        """中线法向偏置 [d_lo, d_hi] 之间的一层滤材（负 = 迎风侧），折角为圆角（实物折痕是圆的），沿 y 拉伸后裁到框内"""
+        c1 = list(mid.offset_curve(d_lo, quad_segs=4, join_style="round").coords)
+        c2 = list(mid.offset_curve(d_hi, quad_segs=4, join_style="round").coords)
+        ring = c1 + c2[::-1]
+        tags = [occ.addPoint(x, bb, z) for x, z in ring]
+        lines = [occ.addLine(tags[k], tags[(k + 1) % len(tags)]) for k in range(len(tags))]
+        surf = occ.addPlaneSurface([occ.addCurveLoop(lines)])
+        occ.translate([(2, surf)], 0, gl, 0)
+        ext = occ.extrude([(2, surf)], 0, hi - 2 * gl, 0)       # 两端留给封边胶
+        vol = [e for e in ext if e[0] == 3]
+        clip = occ.addBox(t, bb, sh, wi, hi, Df)                 # 裁到框内，不与框壁干涉
+        out, _ = occ.intersect(vol, [(3, clip)])
+        return out
+    pre = layer(-T / 2, -T / 2 + Tp)                             # 迎风面：粗效无纺布
+    carbon = layer(-T / 2 + Tp, -T / 2 + Tp + Tc)                # 中间：椰壳颗粒活性炭
+    hepa = layer(-T / 2 + Tp + Tc, T / 2)                        # 背风面：H13 驻极熔喷
+    zg0 = sh + (Df - hp) / 2
+    glue = [(3, occ.addBox(t, bb, zg0, wi, gl, hp)), (3, occ.addBox(t, bb + hi - gl, zg0, wi, gl, hp))]   # 褶包两端热熔胶封边
     seal_parts = []
     sw = p["seal_width_mm"]
     so = occ.addBox(0, 0, 0, W, H, sh)
@@ -81,7 +107,13 @@ def _build(gmsh, p, out_step, W, H, D, t, n, hp, T, wi, hi, pitch, sh, Df, bb):
     seal, _ = occ.cut([(3, so)], [(3, si)])
     seal_parts += seal
     occ.synchronize()
-    groups = {"frame": frame, "pleat_pack": pack, "seal": seal_parts}
+    groups = {"frame": frame, "prefilter_layer": pre, "carbon_layer": carbon, "hepa_layer": hepa, "end_glue": glue,
+              "seal": seal_parts}
+    if p.get("only"):                                             # 只导出某个零件（出零件 STEP / 渲染用）
+        keep = {e for name in p["only"] for e in groups[name]}
+        gmsh.model.occ.remove([e for ents in groups.values() for e in ents if e not in keep], recursive=True)
+        gmsh.model.occ.synchronize()
+        groups = {k: v for k, v in groups.items() if k in p["only"]}
     for name, ents in groups.items():
         g = gmsh.model.addPhysicalGroup(3, [e[1] for e in ents])
         gmsh.model.setPhysicalName(3, g, name)

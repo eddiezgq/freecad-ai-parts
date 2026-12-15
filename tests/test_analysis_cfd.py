@@ -113,7 +113,7 @@ def test_pleat_wide_cell(tmp_path):
 
 
 def test_cabin_filter_model(tmp_path):
-    """ADR-0259 第④步：滤芯参数化模型出 STEP，外形不超安装尺寸，褶包一个实体、在框内"""
+    """ADR-0259 第④步：滤芯参数化模型出 STEP，外形不超安装尺寸，褶包三层各一个实体、两端封边胶，都在框内"""
     import importlib.util
     from pathlib import Path
 
@@ -124,7 +124,8 @@ def test_cabin_filter_model(tmp_path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     out = mod.build(tmp_path / "f.step")
-    assert out["volumes"] == {"frame": 1, "pleat_pack": 1, "seal": 1} and 8 < out["area_ratio"] < 10
+    assert out["volumes"] == {"frame": 1, "prefilter_layer": 1, "carbon_layer": 1, "hepa_layer": 1,
+                              "end_glue": 2, "seal": 1} and 8 < out["area_ratio"] < 10
     with _LOCK:
         gmsh = _gmsh()
         gmsh.clear()
