@@ -1,5 +1,5 @@
 {
- "status": "unknown",
+ "status": "pass",
  "items": [
   {
    "part": "j1 舵盘法兰",
@@ -133,8 +133,8 @@
    "fingerprint": "ba7823f6a52dc968dcca46f241eea49bd392132173b1884f52ca8a522eff35f6",
    "vm_max_mpa": 12.73,
    "u_max_mm": 0.017748,
-   "trust": "unknown",
-   "safety_yield": null,
+   "trust": "pass",
+   "safety_yield": 21.673,
    "safety_fatigue": 7.58,
    "balance": {
     "available": true,
@@ -151,8 +151,8 @@
     "force_error_ratio": 1.424352826216121e-07,
     "moment_error_ratio": 4.125213099564043e-08
    },
-   "status": "unknown",
-   "note": "有限元可信度 unknown：屈曲：零件有明显压应力，但附带的屈曲核查没有做成（320365 个节点估计要 22207 MB 内存，本机可用 13729 MB：请把网格尺寸调大，或换内存更大的机器）：请另做屈曲分析"
+   "status": "pass",
+   "note": "最大当量应力 12.7 MPa；对屈服 21.7、对弯曲疲劳 7.6，要求 ≥ 1.2"
   },
   {
    "part": "j2 壳体底座",
@@ -235,8 +235,8 @@
    "fingerprint": "33cc0171d2ca4460833904df4b908c5752f87c56ca01df53bdb15cc2013af979",
    "vm_max_mpa": 6.92,
    "u_max_mm": 0.009721,
-   "trust": "unknown",
-   "safety_yield": null,
+   "trust": "pass",
+   "safety_yield": 39.856,
    "safety_fatigue": 13.94,
    "balance": {
     "available": true,
@@ -253,8 +253,8 @@
     "force_error_ratio": 8.524725232313665e-07,
     "moment_error_ratio": 1.1437386411767191e-07
    },
-   "status": "unknown",
-   "note": "有限元可信度 unknown：屈曲：零件有明显压应力，但附带的屈曲核查没有做成（319366 个节点估计要 22113 MB 内存，本机可用 13667 MB：请把网格尺寸调大，或换内存更大的机器）：请另做屈曲分析"
+   "status": "pass",
+   "note": "最大当量应力 6.9 MPa；对屈服 39.9、对弯曲疲劳 13.9，要求 ≥ 1.2"
   },
   {
    "part": "j3 壳体底座",
@@ -337,8 +337,8 @@
    "fingerprint": "1b9cc4d8d69e8a940c4f0a9d676a5fe4ab5335dc50f0a871aa2b0e933df2ba5a",
    "vm_max_mpa": 2.83,
    "u_max_mm": 0.004039,
-   "trust": "unknown",
-   "safety_yield": null,
+   "trust": "pass",
+   "safety_yield": 97.423,
    "safety_fatigue": 34.06,
    "balance": {
     "available": true,
@@ -355,8 +355,8 @@
     "force_error_ratio": 4.203508552649387e-07,
     "moment_error_ratio": 2.220982060831225e-07
    },
-   "status": "unknown",
-   "note": "有限元可信度 unknown：屈曲：零件有明显压应力，但附带的屈曲核查没有做成（319809 个节点估计要 22155 MB 内存，本机可用 13628 MB：请把网格尺寸调大，或换内存更大的机器）：请另做屈曲分析"
+   "status": "pass",
+   "note": "最大当量应力 2.8 MPa；对屈服 97.4、对弯曲疲劳 34.1，要求 ≥ 1.2"
   },
   {
    "part": "j4 壳体底座",
