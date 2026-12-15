@@ -119,7 +119,7 @@ def main() -> None:
            Patch(color=COL["press"], label="压紧（测试元件包络）"), Patch(color=COL["other"], label="定位板、销等"),
            Patch(color=COL["part"], label="零件")]
     fig.legend(handles=leg, loc="lower center", ncol=5, frameon=False, fontsize=11)
-    fig.suptitle("自动出方案：读模型 → 编装夹码 → 自动写定位、夹紧 → 拼装、校核（每个零件不到 2 秒，没有人填数据）", fontsize=14, y=0.995)
+    fig.suptitle("自动出方案：读模型 → 编装夹码 → 自动写定位、夹紧 → 拼装、校核（20 个零件合计 44 秒，没有人填数据）", fontsize=14, y=0.995)
     fig.tight_layout(rect=(0, 0.04, 1, 0.97))
     fig.savefig(out, dpi=80)
 
