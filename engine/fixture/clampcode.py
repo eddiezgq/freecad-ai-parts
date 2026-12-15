@@ -16,7 +16,8 @@ from pathlib import Path
 from engine.fixture import topology as T
 
 ROOT = Path(__file__).resolve().parents[2]
-AXIS_COS = 0.99          # 轴线“沿”有向外包某条边：夹角不超过约 8°（最优有向外包按三角网格求，与零件的真轴差零点几度）
+AXIS_COS = 0.99          # 轴线“沿”有向外包某条边：夹角不超过约 8°（最优有向外包按三角网格求，与零件的真轴差零点几度）；
+                         # 数值容差、不是分类判据，所以留在代码里（判据都在规则表）
 
 
 @cache
@@ -32,7 +33,7 @@ def _along(d, a) -> bool:
     return abs(sum(x * y for x, y in zip(d, a))) >= AXIS_COS
 
 
-def measures(geom: Mapping, rec: Mapping) -> dict:
+def measures(geom: Mapping, rec: Mapping | None = None) -> dict:
     """判大类用到的量：有向外包三边、边长比、实心度、平均壁厚（2V / A）"""
     if "obb" not in geom:
         raise ValueError("零件几何没有有向外包（obb）：用 extract_part_occ.py --edges 补")
@@ -66,8 +67,9 @@ def shape_class(geom: Mapping, rec: Mapping, tab: Mapping | None = None) -> tupl
         elif r == "disc":
             for k, (a, b, h) in enumerate(((L, M, S), (M, S, L), (L, S, M))):
                 axis = ax[(2, 0, 1)[k]]
-                if abs(a - b) <= eq * a and h <= _p(tab, "disc_ld") * a and any(_along(f["axis_dir"], axis) for f in rounds):
-                    return c["id"], why + [f"两条边相等（{a:.1f}、{b:.1f}），第三条边 {h:.1f}，有沿它的孔或外圆 → {c['name']}"]
+                if abs(a - b) <= eq * a and h <= _p(tab, "disc_ld") * a and any(_along(f["axis_dir"], axis) for f in rounds) \
+                        and _round_sides(geom, axis, a, h, _p(tab, "disc_side_frac")):
+                    return c["id"], why + [f"两条边相等（{a:.1f}、{b:.1f}），第三条边 {h:.1f}，有沿它的孔或外圆，侧面不是整块平面 → {c['name']}"]
         elif r == "fork":
             if m["lm"] >= _p(tab, "fork_lm") and m["fill"] >= _p(tab, "fork_fill") and _two_ends(geom, rounds, ax, _p(tab, "fork_end_frac")):
                 return c["id"], why + [f"细长（{m['lm']:.2f} 倍）、实心，两头各有轴线平行的孔或外圆 → {c['name']}"]
@@ -83,6 +85,13 @@ def shape_class(geom: Mapping, rec: Mapping, tab: Mapping | None = None) -> tupl
         elif r == "otherwise":
             return c["id"], why + [f"以上都不是 → {c['name']}"]
     raise ValueError("规则表的外形大类最后一项要是 otherwise")
+
+
+def _round_sides(geom: Mapping, axis, a: float, h: float, frac: float) -> bool:
+    """侧面不是整块大平面：法向垂直于轴线的平面，没有一块面积超过 frac × 边长 × 轴向长（方板、方块的四个侧面会超过）"""
+    lim = frac * a * h
+    return not any(f["surface"] == "plane" and abs(sum(x * y for x, y in zip(f["normal"], axis))) < 1 - AXIS_COS
+                   and f["area_mm2"] > lim for f in geom["faces"])
 
 
 def _two_ends(geom: Mapping, rounds, ax, frac: float) -> bool:
@@ -101,7 +110,8 @@ def _two_ends(geom: Mapping, rounds, ax, frac: float) -> bool:
 
 
 def opposite_pairs(rec: Mapping) -> int:
-    """大平面候选里法向相反、互相平行的平面对（按方向数，最多 3 个方向）"""
+    """可对夹方向数：大平面候选（topology 只列面积够大的前 TOP_N 个平面组）里法向相反、互相平行的平面对，按方向数；
+    数的是候选，不是零件上所有平面；斜面多的零件可以超过 3"""
     feats = {f["id"]: f for f in rec["features"]}
     ns = [feats[c["plane"]]["normal"] for c in rec["clamp_candidates"] if c["kind"] == "plane"]
     dirs = []
@@ -127,6 +137,8 @@ def code(geom: Mapping, rec: Mapping | None = None, tab: Mapping | None = None) 
     size = f"≤{bins[k]:g}" if k < len(bins) else f">{bins[-1]:g}"
     pref = next((m for m in tab["preferred_modes"][cls] if m in have), None)
     skel = next((s for s in tab["skeletons"] if s["mode"] == pref), None)
+    if pref is None:                                 # 首选顺序里的定位方式一种都没有：判不了怎么装，交人定（T3 报“没有现成定位方式”）
+        why = why + [f"{names[cls]}的首选定位方式（{'、'.join(tab['preferred_modes'][cls])}）一种都没认出来，没有方案骨架"]
     key = f"{cls}-{''.join(m['code'] for m in modes) or '0'}-{pairs}-{k}"
     return {"family": key, "shape_class": cls, "shape_name": names[cls], "why": why,
             "modes": [m["candidate"] for m in modes], "opposite_pairs": pairs, "size_bin": size, "max_edge_mm": round(L, 3),
@@ -146,5 +158,5 @@ def same_family_rank(a: Mapping, b: Mapping) -> int:
     """两个零件的装夹码接近程度（相似零件排序用，越小越近）：大类不同 2，大类同但首选定位方式不同 1，都同 0"""
     if a["shape_class"] != b["shape_class"]:
         return 2
-    return 0 if a["preferred"] == b["preferred"] else 1
+    return 0 if a["preferred"] is not None and a["preferred"] == b["preferred"] else 1
 

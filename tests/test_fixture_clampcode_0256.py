@@ -116,3 +116,33 @@ def test_nist_zip_fingerprint_matches_the_registry():
     src = next(s for s in reg["sources"] if s["id"] == "nist-mbe-pmi")
     doc = next(d for d in src["documents"] if d["id"] == "src-nist-pmi-step-files")
     assert hashlib.sha256((RAW / "nist" / "NIST-PMI-STEP-Files.zip").read_bytes()).hexdigest() == doc["sha256"]
+
+
+def _box_part(L, M, S, hole_axis=None):
+    """合成的长方块几何（只有判大类用到的字段）：六个平面，可选一个沿某轴的孔"""
+    faces = []
+    for n, a in (((1, 0, 0), M * S), ((-1, 0, 0), M * S), ((0, 1, 0), L * S), ((0, -1, 0), L * S), ((0, 0, 1), L * M), ((0, 0, -1), L * M)):
+        faces.append({"surface": "plane", "normal": list(n), "area_mm2": a})
+    feats = []
+    if hole_axis:
+        feats.append({"id": "hole1", "kind": "hole", "axis_dir": list(hole_axis), "axis_point": [0, 0, 0], "diameters_mm": [8.0],
+                      "lengths_mm": [S], "length_mm": S, "faces": []})
+    g = {"obb": {"center": [0, 0, 0], "size_mm": [L, M, S], "axes": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]},
+         "faces": faces, "volume_mm3": L * M * S * 0.95}
+    rec = {"features": feats, "clamp_candidates": []}
+    return g, rec
+
+
+def test_square_plate_or_cube_with_a_hole_is_not_a_disc():
+    """审查发现：L≈M 时带一个孔的方板、方块原来会判成盘套"""
+    g, rec = _box_part(100, 100, 10, (0, 0, 1))
+    assert C.shape_class(g, rec)[0] == "plate"
+    g, rec = _box_part(100, 98, 95, (0, 0, 1))
+    assert C.shape_class(g, rec)[0] == "block"
+
+
+def test_no_preferred_mode_gives_no_skeleton_and_is_not_same_family():
+    g, rec = _box_part(100, 60, 40)
+    c = C.code(g, rec)
+    assert c["preferred"] is None and c["skeleton"] is None and "一种都没认出来" in c["why"][-1]
+    assert C.same_family_rank(c, dict(c)) == 1

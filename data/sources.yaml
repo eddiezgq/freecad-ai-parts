@@ -455,7 +455,7 @@ sources:
     license: open
     terms_checked: true
     terms_note: >-
-      同一作者自己的设计（问渠工厂案例 factory/cases、本仓库 examples/wenquest-mbd），不涉及第三方条款；
+      作者本人（张国庆）所有的设计（问渠工厂案例 factory/cases、本仓库 examples/wenquest-mbd），不涉及第三方条款；
       引用时写问渠仓库提交号（42a09ee）或本仓库路径。
   - id: mujoco-menagerie
     vendor: Google DeepMind（MuJoCo Menagerie）
