@@ -44,4 +44,4 @@
 | 0251 | [0251-cam-tool-life.md](0251-cam-tool-life.md) | 问渠CAM 刀具寿命（每刃件数、批量备刃数；刀具库加 life） |
 | 0252 | [0252-fea-connection-elements.md](0252-fea-connection-elements.md) | 有限元算例加弹簧、衬套、轴承、关节四种连接（零件对零件，不写 b = 接地；刚度不估） |
 | 0254 | [0254-cam-dnc-transfer.md](0254-cam-dnc-transfer.md) | 问渠CAM DNC 传输：按数控系统出文件、送前检查、串口 / FTP / 网络盘、读回按 SHA-256 核对（对标清单 G7） |
-| 0256 | [0256-part-topology-families-fast-plan.md](0256-part-topology-families-fast-plan.md) | 零件拓扑（面邻接图、特征和装夹候选识别）、按装夹码分族、快速出方案流水线、AI 只提候选讲道理（提议） |
+| 0256 | [0256-part-topology-families-fast-plan.md](0256-part-topology-families-fast-plan.md) | 零件拓扑（面邻接图、特征和装夹候选识别）、按装夹码分族、快速出方案流水线、AI 只提候选讲道理 |
