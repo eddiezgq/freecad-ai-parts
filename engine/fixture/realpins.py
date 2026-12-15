@@ -424,8 +424,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 else:
                     other.append(f"F{i}")
     res.clamp_faces = [i for _, i, _ in pulls]
-    if other:
-        st.findings.append(Finding(UNKNOWN, f"夹紧部位 {'、'.join(other)} 不是主基准面上的螺孔：一面两销这一版只配拉紧（ADR-0218 S9）"))
+    press = [int(x[1:]) for x in other]                # 不是螺孔的夹紧部位：转好以后朝上的，压板从上往下压（ADR-0256 T3）
     margin = job.edge_margin_mm
     if pulls:
         spts = [(f"{pl['id']}.{k + 1}", q) for k, (_, _, q) in enumerate(pulls)]
@@ -496,9 +495,41 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         bt = by[big.id]
         lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), min(slide, max(0.0, (R._room(bt, T(q)) - margin) / math.sqrt(2))))
                for nm, q in spts]
-    prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, [], dict(stock), dict(comps), keepout=keep, solver=solver)
+    zones = []
+    if press:
+        ok = []
+        for i in press:
+            f = by.get(f"F{i}")
+            if f is None:
+                st.findings.append(Finding(UNKNOWN, f"夹紧部位 F{i} 不是平面，压板压不了"))
+            elif f.machined:
+                st.findings.append(Finding(FAIL, f"夹紧部位 F{i} 是这次要加工的面"))
+            elif abs(f.normal[2] - 1.0) > 1e-6:
+                st.findings.append(Finding(FAIL, f"夹紧部位 F{i} 转完朝 {R._dir(f.normal)}，不朝上：压板从上往下压不到它"))
+            else:
+                ok.append(f)
+        if ok and not kinds & set(A.CLAMPS):
+            st.findings.append(Finding(FAIL, "元件库里没有压紧件（压板、快速夹钳、液压 / 气动压紧）：压紧拼不了，定位照样拼"))
+        elif ok and (job.clamp_count is None or job.clamp_margin_mm is None):
+            st.findings.append(Finding(UNKNOWN, "压紧点数或压紧点离边余量没给，拼不了压紧"))
+        elif ok:
+            for f, k in zip(ok, R._split(job.clamp_count, [R._poly_area(f) for f in ok]), strict=True):
+                if k:
+                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm))
+            st.findings.append(Finding(PASS, f"压紧：压板从上往下压在 {'、'.join(f.id for f in ok)}（主基准的对面），共 {job.clamp_count} 点"))
+    prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, zones, dict(stock), dict(comps), keepout=keep, solver=solver)
     res.assembly = a = A.search(plates, prob)
-    res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(pulls)
+    if zones and a.status != "ok" and set(a.stuck) <= {z.name for z in zones}:
+        # 只卡在压紧上：先把定位拼出来（照实报压紧拼不出、卡在哪），不让“压不上”把“装得上”也拖成判不了
+        stuck = dict(a.stuck)
+        loc = A.search(plates, A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, [], dict(stock), dict(comps), keepout=keep,
+                                         solver=solver))
+        if loc.status == "ok":
+            res.assembly = a = loc
+            for nm, why in stuck.items():
+                st.findings.append(Finding(FAIL, f"{nm}：{why}——库里的压紧件够不着（零件高、压紧面离边远），定位照样拼出来了，压紧要补件"))
+            zones = []
+    res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(pulls) + len(zones)
     dfm = CheckResult("面向成组夹具的设计")
     dfm.findings.append(Finding(WARN, "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；"
                                       "两销装在按孔位做的定位板上（ADR-0218 S9）"))
