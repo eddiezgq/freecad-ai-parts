@@ -1299,6 +1299,11 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         for name, nodes in sup_sets:                               # 非线性：各支承每个增量的反力合力（载荷—位移历程）
             _nset(w, name, nodes)
         out += "".join(f"*NODE PRINT, NSET={name}, TOTALS=ONLY\nRF\n" for name, _n in sup_sets)
+        if links and not buckle:
+            # 连接单元的辅助节点直接打印（.dat）：锁住方向的相对运动只有 1e-9 量级，乘罚刚度才是力；从 .frd 的节点位移（6 位有效数字）
+            # 按方程重算会被舍入误差淹没（细则-F4 第七节偏差 2）
+            _nset(w, "LKAUX", {n for L in links for n in (L["dt"], L["dr"])})
+            out += "*NODE PRINT, NSET=LKAUX\nU\n"
         if bolts:
             out += "".join(f"*SECTION PRINT, SURFACE=BS{bl['k']}, NAME=SP{bl['k']}\nSOF\n" for bl in bolts)
 
@@ -1428,6 +1433,30 @@ def _read_dat_totals(path, sets):
                     out.append({"load_fraction": cur[1], "totals": {}})
                 out[-1]["totals"][cur[0]] = v
                 cur, want = None, False
+    return out
+
+
+def _read_dat_nodes(path, name):
+    """.dat 里 *NODE PRINT 的某个节点集合的位移，取最后一个增量：{节点: [ux, uy, uz]}"""
+    out, cur = {}, None
+    if not os.path.exists(path):
+        return out
+    with open(path, errors="replace") as f:
+        for line in f:
+            low = line.strip().lower()
+            if low.startswith("displacements (vx,vy,vz) for set"):
+                if line.split("for set")[1].split()[0].upper() == name:
+                    cur = {}
+                    out = cur
+                else:
+                    cur = None
+                continue
+            if cur is not None:
+                parts = line.split()
+                if len(parts) == 4 and parts[0].isdigit():
+                    cur[int(parts[0])] = [float(x) for x in parts[1:]]
+                elif low and not parts[0].isdigit():
+                    cur = None
     return out
 
 
@@ -1810,6 +1839,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         disp, stress, forc = blocks.get("DISP", {}), blocks.get("STRESS", {}), blocks.get("FORC", {})
         peeq = {n: v[0] for n, v in (blocks.get("PE") or {}).items()}
         bolt_sof = _read_dat_sof(dat, {f"BS{bl['k']}" for bl in bolts})
+        aux = _read_dat_nodes(dat, "LKAUX") if links else {}
     P = {}
     for B in Bs:
         P.update(B["P"])
@@ -1924,7 +1954,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     if links:                                              # 连接单元：给两组面的力并进“弹簧力”（接地的就是反力，两侧的互相抵消）
         stats["links"] = []
         for L in links:
-            res = LK.result(L, disp)
+            res = LK.result(L, disp, aux)
             for n, f in res["nodal"].items():
                 cur = spring_r.setdefault(int(n), [0.0, 0.0, 0.0])
                 spring_r[int(n)] = [cur[i] + float(f[i]) for i in range(3)]

@@ -166,10 +166,16 @@ def equation_lines(L: dict, dt: int, dr: int) -> list[str]:
     return out
 
 
-def result(L: dict, disp: dict) -> dict:
-    """算完：局部坐标下的相对运动、弹簧力（锁住的方向是约束反力），以及作用在 a 组面节点上的力（b 组面上的反向）"""
+def result(L: dict, disp: dict, aux: dict | None = None) -> dict:
+    """算完：局部坐标下的相对运动、弹簧力（锁住的方向是约束反力），以及作用在 a 组面节点上的力（b 组面上的反向）。
+    aux：求解器直接打印的辅助节点位移。挂了弹簧的方向用它（锁住方向的相对运动只有 1e-9 量级，按节点位移重算会被
+    结果文件 6 位有效数字的舍入淹没），放开的方向没有弹簧、按节点位移算"""
     u = np.concatenate([np.asarray(disp.get(int(n), [0, 0, 0])[:3], float) for n in L["nodes"]])
     rel = L["G"] @ u
+    for j, k in enumerate(L["k"]):
+        node, dof = (L["dt"], j) if j < 3 else (L["dr"], j - 3)
+        if k and aux and node in aux:
+            rel[j] = aux[node][dof]
     k = np.array([x or 0.0 for x in L["k"]])
     gen = -k * rel                                        # 连接给 a 侧的广义力（局部坐标：力 N、力矩 N·mm）
     nodal = L["G"].T @ gen                                # 虚功等效的节点力（a 侧为正、b 侧为负）
