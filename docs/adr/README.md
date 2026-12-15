@@ -46,3 +46,4 @@
 | 0253 | [0253-buckling-coarse-mesh.md](0253-buckling-coarse-mesh.md) | 附带屈曲核查内存不够时整体放大网格（≤ 2 倍）重算，粗网格判据 ≥ 3.3 |
 | 0254 | [0254-cam-dnc-transfer.md](0254-cam-dnc-transfer.md) | 问渠CAM DNC 传输：按数控系统出文件、送前检查、串口 / FTP / 网络盘、读回按 SHA-256 核对（对标清单 G7） |
 | 0255 | [0255-cam-prime-turning.md](0255-cam-prime-turning.md) | 问渠CAM 高效车削：全向反向纵车（f = hex ÷ sin κ）、粗车变切深（对标清单 D6） |
+| 0257 | [0257-cam-swiss-type.md](0257-cam-swiss-type.md) | 问渠CAM 走心机：导套、主轴箱行程、送料段（对标清单 D12） |
