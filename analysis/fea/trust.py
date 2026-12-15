@@ -80,6 +80,12 @@ def mesh_quality(q: dict) -> dict:
                         "把网格尺寸调小，或把扫掠方向的分层加密", **q)
         if q.get("element_kind") == "hex":
             return item("网格质量", PASS, "扫掠六面体网格：没有翻转单元，长宽比大于 20 的单元很少", **q)
+    if q.get("element_kind") == "quad":                          # S8R 壳（细则-F5）：四边形用缩放雅可比
+        fq = q.get("sj_below_0_1", 0) / max(q["elements"], 1)
+        if fq > GAMMA_BAD_FRACTION:
+            return item("网格质量", UNKNOWN, f"很扭曲的四边形（缩放雅可比 < 0.1）占 {fq:.2%}，可能影响结果",
+                        "把网格尺寸调小，或改用 S6 三角形壳", **q)
+        return item("网格质量", PASS, "没有翻转单元，很扭曲的四边形很少", **q)
     frac = q.get("gamma_below_0_1", 0) / max(q.get("tet_elements") or q["elements"], 1)
     if frac > GAMMA_BAD_FRACTION:
         return item("网格质量", UNKNOWN, f"形状很差的单元（gamma < {GAMMA_BAD}）占 {frac:.2%}，可能影响结果",

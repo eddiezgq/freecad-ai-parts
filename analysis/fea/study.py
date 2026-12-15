@@ -807,7 +807,7 @@ HEX_STEPS = {"static", "modal", "buckling"}
 
 
 def _not_yet_f5(study: dict) -> None:
-    """ADR-0267 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
+    """ADR-0260 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
     if (study.get("mesh") or {}).get("element") == "hex":       # 扫掠六面体（细则-F5 决定 1）：先接线性静力、模态、屈曲
         bad = sorted({s["type"] for s in study["steps"]} - HEX_STEPS)
         if bad:
@@ -820,10 +820,8 @@ def _not_yet_f5(study: dict) -> None:
         if kinds:
             raise StudyInvalid(f"六面体网格这一版不接绑定、接触、螺栓、连接单元（{'、'.join(kinds)}）：请先用四面体（不写 element）")
     for b in study["bodies"]:
-        if b.get("shell_element") == "S8R":
-            raise StudyInvalid(f"实体 {b['id']}：S8R 壳单元（ADR-0267）这一版还没接上求解，请先用 S6（不写 shell_element）")
         if (b.get("section") or {}).get("shape") == "box":
-            raise StudyInvalid(f"实体 {b['id']}：箱形截面（ADR-0267）这一版还没接上求解")
+            raise StudyInvalid(f"实体 {b['id']}：箱形截面（ADR-0260）这一版还没接上求解")
 
 
 SHELL_BEAM_SUPPORTS = ("fixed", "displacement")
@@ -835,6 +833,9 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
     sb = [b for b in study["bodies"] if b.get("kind") in ("shell", "beam")]
     items = study["supports"] + study.get("loads", [])
     if not sb:
+        for x in study["supports"]:
+            if x["type"] == "symmetry" and x.get("edges"):
+                raise StudyInvalid("实体的对称面写在面上（边只用于壳的对称面）")
         for x in items:
             if x.get("vertices"):
                 raise StudyInvalid("实体单元的支承、载荷不能作用在顶点上（顶点只用于梁，ADR-0095）")
@@ -846,15 +847,19 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
         raise StudyInvalid("壳、梁本版只能单独一个实体，不与其他实体混算（ADR-0095）")
     if study.get("connections"):
         raise StudyInvalid("壳、梁本版不带接触、绑定、螺栓")
-    if kinds - {"static", "modal"}:
-        raise StudyInvalid("壳、梁本版只做静力与模态")
+    if kinds - ({"static", "modal", "buckling"} if b["kind"] == "shell" else {"static", "modal"}):
+        raise StudyInvalid("壳本版做静力、模态、屈曲，梁做静力、模态" if b["kind"] == "shell" else "梁本版只做静力与模态")
     if any(s.get("large_deformation") for s in study["steps"]):
         raise StudyInvalid("壳、梁本版只做小变形")
     if study.get("load_cases") or any(s.get("combination") for s in study["steps"]):
         raise StudyInvalid("壳、梁本版不做工况组合")
     for x in study["supports"]:
+        if b["kind"] == "shell" and x["type"] == "symmetry":           # 壳的对称面写在边上（ADR-0260）
+            if not x.get("edges"):
+                raise StudyInvalid("壳的对称面写在边上（壳的边落在对称面里）")
+            continue
         if x["type"] not in SHELL_BEAM_SUPPORTS:
-            raise StudyInvalid(f"壳、梁的支承本版只有固定（夹紧）与强制位移，不认 {x['type']}")
+            raise StudyInvalid(f"壳、梁的支承本版只有固定（夹紧）与强制位移（壳另有对称面），不认 {x['type']}")
     for x in study.get("loads", []):
         if x["type"] not in SHELL_BEAM_LOADS:
             raise StudyInvalid(f"壳、梁的载荷本版只有力、压力、重力，不认 {x['type']}")
