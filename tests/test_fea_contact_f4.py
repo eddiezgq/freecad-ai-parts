@@ -82,6 +82,21 @@ def test_pair_status_area_fractions():
     assert st0["closed_fraction"] == 0.5 and "stick_fraction" not in st0
 
 
+def test_node_fields_for_ui():
+    """界面云图用的接触场（PR ④）：只含从面三角形的角点；状态 0 开 / 1 粘（无摩擦为“合”）/ 2 滑；压力、穿透、滑移逐点"""
+    X = {n: np.array([float(n), 0, 0]) for n in range(1, 8)}
+    mu, p = 0.3, 10.0
+    cont = {1: [-1e-4, 0.2, 0, p, mu * p, 0], 2: [-2e-4, 0.0, 0.01, p, 0.1 * p, 0], 3: [0, 0, 0, 0, 0, 0]}
+    tri6 = np.array([[1, 2, 3, 5, 6, 7]])                     # 二次三角形：中点 5、6、7 不进云图
+    f = CD.node_fields([(tri6, mu)], X, cont)
+    assert f["triangles"] == [[0, 1, 2]] and len(f["points_mm"]) == 3
+    assert f["status"] == [CD.SLIDE, CD.STICK, CD.OPEN]
+    assert f["pressure_mpa"] == [p, p, 0.0] and f["penetration_mm"] == [1e-4, 2e-4, 0.0]
+    assert f["slip_mm"][0] == pytest.approx(0.2) and f["frictional"]
+    assert CD.node_fields([(tri6, 0.0)], X, cont)["status"] == [CD.STICK, CD.STICK, CD.OPEN]
+    assert CD.node_fields([], X, cont) == {}
+
+
 def test_action_reaction_catches_ccx_222():
     bad = CD.action_reaction(np.array([0, 0, 1548.6]), np.array([0, 0, -499.2]))
     it = CD.action_reaction_item([{"id": "c1", "action_reaction": bad}])
@@ -197,6 +212,33 @@ def test_sliding_reports_slip(tmp_path):
     assert pr["slide_fraction"] >= 0.95, pr
     assert pr["max_slip_mm"] == pytest.approx(0.2, rel=0.02)
     assert "stabilized" not in s["contact"]
+
+
+def test_keep_dir_writes_contact_fields(tmp_path):
+    """界面里算（留结果文件）时另写 contact_fields.json：滑动题从面上的节点全是“滑”，滑移 ≈ 给定的 0.2 mm"""
+    import json
+
+    from analysis.fea import run_study
+
+    _need_fea()
+    base = _write(tmp_path / "base.step", lambda o: o.addBox(0, 0, 0, 60, 40, 10))
+    blk = _write(tmp_path / "blk.step", lambda o: o.addBox(10, 10, 10, 40, 20, 10))
+    fb, fk = _faces(base), _faces(blk)
+    st = {"format": "fea-study/1", "name": "f4c",
+          "bodies": [{"id": "base", "step_path": base, "material": STEEL}, {"id": "blk", "step_path": blk, "material": STEEL}],
+          "supports": [{"type": "fixed", "body": "base", "faces": [_plane(fb, 2, 0)]},
+                       {"type": "displacement", "body": "blk", "faces": [_plane(fk, 2, 20)], "ux_mm": 0.2, "uy_mm": 0}],
+          "loads": [{"type": "pressure", "body": "blk", "faces": [_plane(fk, 2, 20)], "value_mpa": 10.0}],
+          "connections": [{"type": "contact", "id": "c1", "a": {"body": "blk", "faces": [_plane(fk, 2, 10)]},
+                           "b": {"body": "base", "faces": [_plane(fb, 2, 10)]}, "friction_coefficient": 0.3}],
+          "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 4.0}, "checks": {"convergence": False}}
+    r = run_study(st, keep_dir=str(tmp_path / "keep"))
+    assert r["status"] == "ok", r["messages"]
+    f = json.loads((tmp_path / "keep" / "s1" / "contact_fields.json").read_text(encoding="utf-8"))
+    assert all(abs(p[2] - 10) < 1e-6 for p in f["points_mm"])         # 只有压块底面（从面）
+    assert sum(1 for x in f["status"] if x == CD.SLIDE) >= 0.9 * len(f["status"])
+    assert max(f["slip_mm"]) == pytest.approx(0.2, rel=0.02)
+    assert max(f["pressure_mpa"]) > 0
 
 
 def test_soft_contact_raises_penalty_once(tmp_path, monkeypatch):

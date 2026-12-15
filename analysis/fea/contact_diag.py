@@ -122,6 +122,20 @@ def initial_notes(pair_id: str, ini: dict, local_h: float, interference_expected
     return out
 
 
+OPEN, STICK, SLIDE = 0, 1, 2   # 节点接触状态（无摩擦时压紧的都记 STICK，界面上叫“合”）
+
+
+def node_state(v, mu: float) -> tuple[int, float, float, float]:
+    """一个从面节点的 CONTACT 6 个数 → (状态, 接触压力 MPa, 穿透 mm, 累计滑移 mm)"""
+    p = float(v[3]) if v is not None and len(v) > 3 else 0.0
+    if p <= 1e-9:
+        return OPEN, 0.0, 0.0, 0.0
+    pen = max(0.0, -float(v[0]))
+    slip = math.hypot(float(v[1]), float(v[2]))
+    tau = math.hypot(float(v[4]), float(v[5])) if len(v) > 5 else 0.0
+    return (SLIDE if mu > 0 and tau >= STICK_RATIO * mu * p else STICK), p, pen, slip
+
+
 def pair_status(slave_tris: np.ndarray, X: dict, cont: dict, mu: float, areas: dict) -> dict:
     """算后状态：按从面节点的分摊面积统计 开 / 粘着 / 滑动；最大穿透、最大滑移"""
     nodes = [int(n) for n in np.unique(np.asarray(slave_tris).ravel())]
@@ -130,15 +144,12 @@ def pair_status(slave_tris: np.ndarray, X: dict, cont: dict, mu: float, areas: d
     pen, slip = 0.0, 0.0
     for n in nodes:
         a = areas.get(n, 0.0)
-        v = cont.get(n)
-        p = float(v[3]) if v and len(v) > 3 else 0.0
-        if p <= 1e-9:
+        st, _p, pn, sl = node_state(cont.get(n), mu)
+        if st == OPEN:
             a_open += a
             continue
-        pen = max(pen, -float(v[0]))
-        slip = max(slip, math.hypot(float(v[1]), float(v[2])))
-        tau = math.hypot(float(v[4]), float(v[5])) if len(v) > 5 else 0.0
-        if mu > 0 and tau >= STICK_RATIO * mu * p:
+        pen, slip = max(pen, pn), max(slip, sl)
+        if st == SLIDE:
             a_slide += a
         else:
             a_stick += a
@@ -148,6 +159,33 @@ def pair_status(slave_tris: np.ndarray, X: dict, cont: dict, mu: float, areas: d
     else:
         out["closed_fraction"] = round((a_stick + a_slide) / tot, 4)
     return out
+
+
+def node_fields(pairs: list[tuple[np.ndarray, float]], X: dict, cont: dict) -> dict:
+    """界面上的接触结果场（细则-F4 PR ④）：各接触对从面三角形 [(三角形, μ)] → 只含从面的表面网格与节点上的
+    状态、接触压力、穿透、滑移。三角形只取角点（二次三角形的中点不单独成片）"""
+    tris, mus = [], {}
+    for t, mu in pairs:
+        t = np.asarray(t)[:, :3].astype(int)
+        tris.append(t)
+        for n in np.unique(t.ravel()):
+            mus[int(n)] = float(mu)
+    if not tris:
+        return {}
+    T = np.concatenate(tris)
+    nodes = [int(n) for n in np.unique(T.ravel())]
+    idx = {n: i for i, n in enumerate(nodes)}
+    st, pr, pe, sl = [], [], [], []
+    for n in nodes:
+        a, b, c, d = node_state(cont.get(n), mus[n])
+        st.append(a)
+        pr.append(round(b, 6))
+        pe.append(round(c, 9))
+        sl.append(round(d, 9))
+    return {"points_mm": [[round(float(x), 6) for x in X[n]] for n in nodes],
+            "triangles": [[idx[int(n)] for n in t] for t in T],
+            "status": st, "pressure_mpa": pr, "penetration_mm": pe, "slip_mm": sl,
+            "frictional": any(m > 0 for m in mus.values())}
 
 
 def open_gap(slave_tris: np.ndarray, master_tris: np.ndarray, X: dict, disp: dict, cont: dict) -> float:

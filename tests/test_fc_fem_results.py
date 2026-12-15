@@ -168,3 +168,33 @@ def test_missing_files_and_failed_result_are_explained(doc, tmp_path):
     out = R.results_to_fem(an, fake, tmp_path / "none")
     assert not out["results"] and any("没有留下结果文件" in x for x in out["skipped"]) and any("h1" in x for x in out["skipped"])
     assert R.results_to_fem(an, {"status": "failed"}, tmp_path)["skipped"] == ["结果没算成，不读"]
+
+
+def test_contact_fields_pipeline_and_tables(doc, tmp_path):
+    """细则-F4 PR ④：有接触对的静力步另建“接触结果”管线（状态、压力、穿透、滑移四个量），结果对象上记接触报告表"""
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_results as R
+    from tests.test_fea_bench import _faces, _plane, _write
+
+    base = _write(tmp_path / "base.step", lambda o: o.addBox(0, 0, 0, 60, 40, 10))
+    blk = _write(tmp_path / "blk.step", lambda o: o.addBox(10, 10, 10, 40, 20, 10))
+    fb, fk = _faces(base), _faces(blk)
+    study = {"format": "fea-study/1", "name": "f4ui",
+             "bodies": [{"id": "base", "step_path": base, "material": "45-QT"}, {"id": "blk", "step_path": blk, "material": "45-QT"}],
+             "supports": [{"type": "fixed", "body": "base", "faces": [_plane(fb, 2, 0)]},
+                          {"type": "displacement", "body": "blk", "faces": [_plane(fk, 2, 20)], "ux_mm": 0.2, "uy_mm": 0}],
+             "loads": [{"type": "pressure", "body": "blk", "faces": [_plane(fk, 2, 20)], "value_mpa": 10.0}],
+             "connections": [{"type": "contact", "id": "c1", "a": {"body": "blk", "faces": [_plane(fk, 2, 10)]},
+                              "b": {"body": "base", "faces": [_plane(fb, 2, 10)]}, "friction_coefficient": 0.3}],
+             "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 5.0}, "checks": {"convergence": False}}
+    res = _run(study, tmp_path)
+    an = B.study_to_fem(doc, study)
+    out = R.results_to_fem(an, res, tmp_path / "keep")
+    pl = doc.getObject("s1_Contact")
+    assert pl is not None and pl.Name in out["pipelines"] and pl in an.Group
+    pl.writeVTK(str(tmp_path / "back.vtu"))
+    back = (tmp_path / "back.vtu").read_text(encoding="utf-8", errors="replace")
+    for _k, name in R.FIELDS:
+        assert f'Name="{R.T(name)}"' in back
+    o = doc.getObject(out["results"][0])
+    assert "接触 c1" in o.FapContact or "contact c1" in o.FapContact.lower()

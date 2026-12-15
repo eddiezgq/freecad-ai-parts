@@ -54,6 +54,15 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
                 out["results"].append(o.Name)
             elif o.TypeId == "Fem::FemPostPipeline":
                 out["pipelines"].append(o.Name)
+        cf = Path(keep_dir) / st["id"] / "contact_fields.json"
+        if st["type"] == "static" and cf.is_file():       # 细则-F4 PR ④：FreeCAD 读结果文件不认接触块，另建一条接触结果管线
+            vtu = cf.with_suffix(".vtu")
+            vtu.write_text(contact_vtu(json.loads(cf.read_text(encoding="utf-8"))), encoding="utf-8")
+            pl = doc.addObject("Fem::FemPostPipeline", f"{st['id']}_Contact")
+            pl.read(str(vtu))
+            pl.Label = T(f"{st['id']} 接触结果（状态、压力、穿透、滑移）")
+            analysis.addObject(pl)
+            out["pipelines"].append(pl.Name)
     doc.recompute()
     return out
 
@@ -78,5 +87,72 @@ def _annotate(o, st: dict) -> None:
             _prop(o, "FapSafetyFactor", T("不给：") + T(str(st.get("safety_factor_withheld") or "没有算出")))
         if v != "pass":
             o.Label = T(o.Label + f"（可信度{VERDICT.get(v)}）")
+        if st.get("contact", {}).get("pairs"):
+            _prop(o, "FapContact", "\n".join(contact_lines(st)))
+        if st.get("links"):
+            _prop(o, "FapLinks", "\n".join(link_lines(st)))
     else:
         _prop(o, "FapTrust", T("模态：频率见报告；振型可在此查看"))
+
+
+# ---------------------------------------------------------------- 接触与连接（细则-F4 PR ④）
+
+FIELDS = (("status", "接触状态（0 开，1 粘着 / 合，2 滑动）"), ("pressure_mpa", "接触压力（MPa）"),
+          ("penetration_mm", "穿透（mm）"), ("slip_mm", "滑移（mm）"))
+
+
+def contact_vtu(f: dict) -> str:
+    """接触结果场 → VTK 非结构网格（XML，ASCII）：从面三角形，节点上四个量；量名按界面语言。不需要 FreeCAD"""
+    from xml.sax.saxutils import quoteattr
+
+    pts = " ".join(f"{x:.9g} {y:.9g} {z:.9g}" for x, y, z in f["points_mm"])
+    con = " ".join(str(i) for t in f["triangles"] for i in t)
+    off = " ".join(str(3 * (k + 1)) for k in range(len(f["triangles"])))
+    arrays = "".join(f'<DataArray type="Float64" Name={quoteattr(T(name))} format="ascii">'
+                     + " ".join(f"{v:.9g}" for v in f[key]) + "</DataArray>\n" for key, name in FIELDS)
+    return ('<?xml version="1.0"?>\n<VTKFile type="UnstructuredGrid" version="0.1" byte_order="LittleEndian">\n'
+            f'<UnstructuredGrid><Piece NumberOfPoints="{len(f["points_mm"])}" NumberOfCells="{len(f["triangles"])}">\n'
+            f'<Points><DataArray type="Float64" NumberOfComponents="3" format="ascii">{pts}</DataArray></Points>\n'
+            f'<Cells><DataArray type="Int64" Name="connectivity" format="ascii">{con}</DataArray>\n'
+            f'<DataArray type="Int64" Name="offsets" format="ascii">{off}</DataArray>\n'
+            f'<DataArray type="UInt8" Name="types" format="ascii">{" ".join(["5"] * len(f["triangles"]))}</DataArray></Cells>\n'
+            f"<PointData>{arrays}</PointData>\n</Piece></UnstructuredGrid></VTKFile>\n")
+
+
+def _pct(x) -> str:
+    return f"{100 * x:.1f} %" if isinstance(x, (int, float)) else "—"
+
+
+def contact_lines(st: dict) -> list[str]:
+    """接触报告表（每对一行）：状态面积占比、最大压力、法向合力、最大穿透、滑移、开着处最大间隙、作用—反作用"""
+    out = []
+    for p in st["contact"]["pairs"]:
+        if "stick_fraction" in p:
+            state = T(f"开 {_pct(p.get('open_fraction'))}、粘着 {_pct(p.get('stick_fraction'))}、滑动 {_pct(p.get('slide_fraction'))}")
+        else:
+            state = T(f"开 {_pct(p.get('open_fraction'))}、合 {_pct(p.get('closed_fraction'))}")
+        ar = p.get("action_reaction")
+        arx = T(f"；作用—反作用差 {_pct(ar['mismatch'])}") if ar else ""
+        out.append(T(f"接触 {p.get('id') or ''}：{state}；最大压力 {p.get('max_pressure_mpa')} MPa；法向合力 {p.get('normal_force_n')} N；"
+                     f"最大穿透 {p.get('max_penetration_mm')} mm；最大滑移 {p.get('max_slip_mm')} mm；"
+                     f"开着处最大间隙 {p.get('max_gap_mm')} mm") + arx)
+    stab = st["contact"].get("stabilized")
+    if stab:
+        out.append(T(f"稳定弹簧（零件 {'、'.join(stab.get('bodies') or [])} 只靠接触挂着）分走总载荷的 {_pct(stab.get('share'))}"))
+    return out
+
+
+LINK_ZH = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节"}
+
+
+def link_lines(st: dict) -> list[str]:
+    """连接力（每个连接一行，局部坐标）：力、力矩、相对位移、相对转角；接地的注明"""
+    def v(x):
+        return "(" + ", ".join(f"{float(c):.4g}" for c in x) + ")" if x is not None else "—"
+    out = []
+    for k in st["links"]:
+        name = T(LINK_ZH.get(k.get("type"), k.get("type") or ""))
+        ground = T("（接地）") if k.get("grounded") else ""
+        out.append(T(f"{name} {k.get('id') or ''}{ground}：力 {v(k.get('force_n'))} N，力矩 {v(k.get('moment_nmm'))} N·mm（局部坐标）；"
+                     f"相对位移 {v(k.get('relative_translation_mm'))} mm，相对转角 {v(k.get('relative_rotation_rad'))} rad"))
+    return out
