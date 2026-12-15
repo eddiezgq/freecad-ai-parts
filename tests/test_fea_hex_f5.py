@@ -87,7 +87,7 @@ def test_cantilever_tip_deflection_swept_hex(tmp_path):
     E, nu, _rho = _mat()
     I, A = 10 * 10 ** 3 / 12, 100.0
     ref = 100 * 100 ** 3 / (3 * E * I) + 100 * 100 / (5 / 6 * A * E / (2 * (1 + nu)))
-    assert s["sweep"]["b1"]["direction"] in ([1, 0, 0], [-1, 0, 0])
+    assert "not_sweepable" not in s["sweep"]["b1"]
     assert s["u_max_mm"] == pytest.approx(ref, rel=0.01)
 
 

@@ -60,8 +60,9 @@ def find_direction(gmsh):
             cands.append((i, j, -d, L))
     if not cands:
         raise NotSweepable("找不到一对平行、形状相同、其余面都与之垂直的端面（零件不是一个截面直线拉伸出来的）")
-    # 多个方向都能扫（如长方体）：取拉伸最长的方向——截面最小、分层最多，四边形划分最简单
-    return max(cands, key=lambda c: c[3])
+    # 多个方向都能扫（如长方体、平板）：取端面最大的方向——平板就是沿厚度扫（面内四边形、厚度方向分层），
+    # 不会出现“沿长度扫、厚度方向只有一层”的情况（细则-F5 线索 #26 的固支薄板实测：沿长度扫差 1.9 %）
+    return max(cands, key=lambda c: (round(gmsh.model.occ.getMass(2, c[0]), 6), c[3]))
 
 
 def _signature(gmsh, dim, tag):
@@ -114,10 +115,10 @@ def _layers(L: float, h: float, x0, d, balls):
     pos = [0.0]
     while pos[-1] < L - 1e-9:
         pos.append(min(L, pos[-1] + size_at(pos[-1])))
-    if len(pos) < 3:
-        pos = [0.0, L / 2, L]
-    elif L - pos[-2] < 0.3 * (pos[-2] - pos[-3]):              # 最后一层太薄：并到前一层
+    if len(pos) >= 4 and L - pos[-2] < 0.3 * (pos[-2] - pos[-3]):   # 最后一层太薄：并到前一层
         pos.pop(-2)
+    if len(pos) < 3:                                           # 至少两层（二次单元厚度方向两层，弯曲才准）
+        pos = [0.0, L / 2, L]
     return [p / L for p in pos[1:]]
 
 
