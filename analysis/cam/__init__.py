@@ -459,7 +459,7 @@ def _release(setup, mach, prog, out):
     prog["measured_tools"] = out.get("measured_tools") or []        # 按实测刀径出的程序：程序头写明（ADR-0162 T9）
     try:
         rel = postproc.render(prog, mach, ctl, out.get("machine_sim"))
-        back = postproc.to_fanuc(rel["text"], ctl, _lathe(mach), noses=postproc.noses_of(prog), probes=postproc.probes_of(prog))
+        back = postproc.to_fanuc(postproc.strip_swiss(rel["text"]), ctl, _lathe(mach), noses=postproc.noses_of(prog), probes=postproc.probes_of(prog))
         fam_ = (postproc.posts().get(ctl) or {}).get("family", ctl)
         if out.get("gcode") and not _same_path(out["gcode"], back, mach, iso=fam_ in postcfg.ISO, wear=post.wear_comp(prog)):
             raise postproc.ReleaseError("后处理出的程序回读后与整机仿真用的刀路不一致，不输出")
@@ -881,7 +881,13 @@ def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, 
         checks.append({"line": None, "level": "error", "text": f"这次装夹夹不住：没车的部分只剩 {max(free + 2.0, 0):.1f} mm"})
         return setup
     jl = min(float(ch["jaw_len"]), free)
-    checks += _grip_checks(setup, stock_len, jl, stock_d if d_grip is None else d_grip)
+    sw = MM.swiss((mach or {}).get("model") or {})
+    if sw and sw.get("guide_bushing"):        # 走心机有导套：工件由导套支撑，悬伸是刀尖到导套的距离，不按卡盘悬伸估（ADR-0257）
+        checks += _grip_checks({**setup, "tailstock": True}, stock_len, jl, stock_d if d_grip is None else d_grip)
+        checks.append({"line": None, "level": "warn",
+                       "text": f"走心机有导套：工件在导套里支撑，切削处悬伸约 {float(sw['gb_gap_mm']):g} mm（刀尖到导套），卡盘悬伸比、悬伸让刀不估（ADR-0257）"})
+    else:
+        checks += _grip_checks(setup, stock_len, jl, stock_d if d_grip is None else d_grip)
     if side == "left":                        # 调头夹的是第一次装夹车好的右端：夹在外螺纹上会压伤牙形（书 1 章④、31 章⑥）
         for th in setup.get("threads") or []:
             if not th.get("internal") and float(th["z_start"]) > -jl + 1e-9:
@@ -1536,7 +1542,7 @@ def _twin_transfer_checks(setup, mach, twin, prog_r, parsed, setup_r, out):
         return
     raw = _raw(mach)
     home = mach.get("home") or mach["model"].get("lathe_home_mm")
-    ops = [op for op in prog_r["ops"] if not op.get("twin")]
+    ops = [op for op in prog_r["ops"] if not op.get("twin") and not op.get("swiss")]
     part_n = next((op["tool"]["n"] for op in ops if op.get("part")), None)
     before = [op["tool"]["n"] for op in ops if not op.get("part")]
     found: list = []
@@ -1730,7 +1736,7 @@ def _twin_finish(setup, mach, twin, progs_in, outs):
                                         "fingerprint": "+".join(x["fingerprint"] for x in st)}
     try:
         rel = postproc.render_twin(pr, pl, twin, mach, ctl, sim_res)
-        back = [m for m in sim.parse(postproc.to_fanuc(rel["text"], ctl, True, noses={**postproc.noses_of(pr), **postproc.noses_of(pl)}), mach)["moves"] if not m.get("home")]
+        back = [m for m in sim.parse(postproc.to_fanuc(postproc.strip_swiss(rel["text"]), ctl, True, noses={**postproc.noses_of(pr), **postproc.noses_of(pl)}), mach)["moves"] if not m.get("home")]
         want = [m for g in (r["gcode"], _mirror_z(_sub_side_gcode(setup, mach, twin, pl, lf))) for m in sim.parse(g, mach)["moves"] if not m.get("home")]
         if len(back) != len(want) or any(x["t"] != y["t"] or max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) >= 1e-3
                                           for x, y in zip(back, want, strict=True)):
@@ -1842,7 +1848,7 @@ def _channels_finish(setup, mach, mach2, twin, ctx, progs_in, outs, parsed_lr):
         rels = postproc.render_channels(pr, pl, twin, mach, mach2, ctl, sim_res)
         g2 = _mirror_z(_sub_side_gcode(setup, mach2, twin, pl, lf, lower=True))     # 下刀架的动力刀按同一换算（ADR-0193）
         for rel, g, m_, what in ((rels[0], r["gcode"], mach, "通道 1"), (rels[1], g2, mach2, "通道 2")):
-            back = [x for x in sim.parse(postproc.to_fanuc(postproc.strip_waits(rel["text"], ctl), ctl, True,
+            back = [x for x in sim.parse(postproc.to_fanuc(postproc.strip_swiss(postproc.strip_waits(rel["text"], ctl)), ctl, True,
                                                      noses={**postproc.noses_of(pr), **postproc.noses_of(pl)}), m_)["moves"] if not x.get("home")]
             want = [x for x in sim.parse(g, m_)["moves"] if not x.get("home")]
             if len(back) != len(want) or any(x["t"] != y["t"] or max(abs(u - v) for u, v in zip(x["b"], y["b"], strict=True)) >= 1e-3
@@ -1855,6 +1861,62 @@ def _channels_finish(setup, mach, mach2, twin, ctx, progs_in, outs, parsed_lr):
     r["release"], lf["release"] = rels
     if not rels[0]["verified"]:
         r["checks"].append({"line": None, "level": "warn", "text": f"{rels[0]['post']} 后处理还没在实机上验证过：首件空运行、单段试切确认"})
+
+
+SWISS_OD_KINDS = ("turn", "groove", "thread")
+
+
+def swiss_feed_op(setup, prog, stock_d, e, w) -> dict:
+    """走心机送料段（ADR-0257 第 3 条）：切断刀回到切断位置 Z、X = 毛坯直径一半（作业 swiss.stop_x_mm 可改）当挡块，
+    主夹头松开，主轴箱后退到 Z = 端面余量 + 切断刀宽，夹紧，X 退到切断后的退刀位置"""
+    part = next(op for op in prog["ops"] if op.get("part"))
+    rap = [m for m in part["moves"] if m["t"] == "rapid"]
+    sx = (setup.get("swiss") or {}).get("stop_x_mm")
+    if sx is not None and (isinstance(sx, bool) or not isinstance(sx, (int, float)) or not 0 <= float(sx) < float(stock_d)):
+        raise SetupError(f"swiss.stop_x_mm（切断刀当挡块的 X，直径）要在 0 ~ 毛坯直径 Ø{stock_d:g} 之间：{sx!r}")
+    return {"swiss": "feed", "x_stop": float(stock_d) / 2 if sx is None else float(sx), "z_part": float(rap[0]["z"]),
+            "z_back": float(e) + float(w), "x_out": float(rap[-1]["x"]), "tool_n": part["tool"]["n"]}
+
+
+def swiss_checks(sw: dict, parsed: dict, tools_sim: dict, stock_d: float, feed: dict | None, titles: dict, home=None) -> list[dict]:
+    """走心机（ADR-0257 第 3 条）：① 主轴箱行程 = 刀相对工件的 Z 范围（含送料段终点），超过 z_stroke_mm 报错误；
+    ② 有导套：车过的外圆（外圆刀、切槽刀、外螺纹刀的进给段，直径小于毛坯、Z < 0）退回导套里——刀回到 Z > 车过的最左 Z + gb_gap_mm——
+    每把刀报一条提示，写最多退进去多少 mm"""
+    out = []
+    def at_home(m):                              # 回换刀点（排刀换刀，主轴箱不为它走 Z）
+        return home is not None and abs(m["b"][0] - float(home[0])) < 1e-6 and abs(m["b"][2] - float(home[1])) < 1e-6
+    mv = [m for m in parsed["moves"] if not m.get("home") and not at_home(m)]
+    if not mv:
+        return out
+    zs = [m["b"][2] for m in mv]                 # 终点：第一段的起点是换刀点（排刀换刀不走 Z）
+    hi, lo = max(zs), min(zs)
+    if feed is not None:
+        hi = max(hi, feed["z_back"])
+    need, stroke = hi - lo, float(sw["z_stroke_mm"])
+    if need > stroke + 1e-6:
+        out.append({"line": None, "level": "error",
+                    "text": f"走心机主轴箱行程不够：这件要走 {need:.3f} mm（Z{lo:.3f} ~ Z{hi:.3f}，含送料），机床 swiss.z_stroke_mm 只有 {stroke:g} mm；"
+                            "要中途换夹（副主轴夹住、主轴箱后拉再夹紧），问渠还没做（ADR-0257），改短零件或分两段做"})
+    if sw.get("guide_bushing"):
+        gap = float(sw["gb_gap_mm"])
+        part_n = feed["tool_n"] if feed else None
+        zmin, worst = None, {}
+        for m in mv:
+            n = m["tool"]
+            if zmin is not None:
+                d = m["b"][2] - gap - zmin
+                if d > 0.01:
+                    worst[n] = max(worst.get(n, 0.0), d)
+            kind = (tools_sim.get(n) or {}).get("kind")
+            if m["t"] != "rapid" and kind in SWISS_OD_KINDS and n != part_n and min(m["a"][0], m["b"][0]) < stock_d - 1e-6:
+                z_cut = min(m["a"][2], m["b"][2])
+                if z_cut < -1e-6:
+                    zmin = z_cut if zmin is None else min(zmin, z_cut)
+        for n, d in worst.items():
+            out.append({"line": None, "level": "warn",
+                        "text": f"导套：T{n}（{titles.get(n, '')}）把车过的外圆退回导套里最多 {d:.2f} mm（刀尖到导套 {gap:g} mm）："
+                                "外圆失去导向、刮伤，切屑带进导套；一刀车到尺寸、分段车或改无导套模式（ADR-0257）"})
+    return out
 
 
 def _turn(setup, mach):
@@ -1887,6 +1949,9 @@ def _turn(setup, mach):
             ctx["sides"][1]["title"] = f"左端（副主轴背面加工，通道 {c_sub}）"
             ctx["sides"][0]["title"] = "右端（主主轴，通道 1）"
     mach0 = mach
+    sw = MM.swiss(mach["model"])
+    if sw and not setup.get("parting"):
+        raise SetupError("走心机（机床 swiss，ADR-0257）要切断（作业写 parting）：送料段以切断刀为挡块")
     for sc in ctx["sides"]:
         side, k, tgt, reach, title = sc["side"], sc["k"], sc["tgt"], sc["reach"], sc["title"]
         mach = mach2 if (mach2 is not None and side == "left") else mach0      # 两个刀架：背面按通道 2 的刀架算
@@ -2010,6 +2075,21 @@ def _turn(setup, mach):
         ck_checks, ck_detail = _chuck_clamp(setup, mach, ctx, sc, prog, [it for it in items if it[0] in ("粗车", "精车")],
                                             twin and side == "left")
         checks += ck_checks
+        feed = None
+        if sw and side == "right":                # 走心机（ADR-0257）：送料段、主轴箱行程、导套回退
+            feed = swiss_feed_op(setup, prog, stock_d, e, part_w)
+            checks += swiss_checks(sw, parsed, tools_sim, stock_d, feed, {op["tool"]["n"]: op.get("title", "") for op in prog["ops"]},
+                                   home=mach.get("home") or mach["model"].get("lathe_home_mm"))
+            checks.append({"line": None, "level": "warn",
+                           "text": f"走心机送料段（切断后 T{feed['tool_n']} 在 X{feed['x_stop']:g} Z{feed['z_part']:g} 当挡块、主夹头松开、主轴箱后退到 "
+                                   f"Z{feed['z_back']:g}、夹紧）不进材料仿真、不计节拍；每件用料 = 零件 {total:g} + 切断刀宽 {part_w:g} + 端面余量 {e:g} mm；"
+                                   "首件确认送料机推力、挡块位置（ADR-0257）"})
+            if live and not twin:
+                checks.append({"line": None, "level": "warn",
+                               "text": "走心机带动力刀工序（单主轴）：送料段还没接进车铣程序（ADR-0257），正式程序里没有送料，要手动加"})
+                feed = None
+            elif feed:
+                prog["ops"].append(feed)
         out = {"title": title, "side": side, "number": prog["number"], "gcode": g, "time": tm, "checks": checks,
                "sim": {"dev_min_mm": round(s.get("dev_min", 0.0), 4), "dev_max_mm": round(s.get("dev_max", 0.0), 4),
                        "under_mm": round(s.get("under_mm", 0.0), 4), "ap_max_mm": {"rough": round(ap[1], 3), "finish": round(ap[2], 3)},
@@ -2920,7 +3000,8 @@ def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
 
 def _with_live(ops, live):
     """车削工序 + 动力刀工序：铣削排在切断之前（切断了工件就掉了），其余车削工序之后"""
-    return [*[o for o in ops if not o.get("part")], *live, *[o for o in ops if o.get("part")]]
+    return [*[o for o in ops if not o.get("part") and not o.get("swiss")], *live, *[o for o in ops if o.get("part")],
+            *[o for o in ops if o.get("swiss")]]                      # 走心机送料段在切断之后（ADR-0257）
 
 
 def _live_join(setup, mach, prog, live, stock, tools_sim, chuck_setup, out):

@@ -757,6 +757,7 @@
      "peak_settled": 95.33385733628357,
      "speed_max": 2503.691896191887,
      "unit_speed": "mm/s",
+     "speed_max_raw": 2503.691896191887,
      "power_peak_w": 260.1212619715811,
      "power_mean_w": -0.046419333005550685,
      "inertia_max_kgm2": 7.6106
@@ -770,6 +771,7 @@
      "peak_settled": 39.18755090263607,
      "speed_max": 696.5675103585626,
      "unit_speed": "mm/s",
+     "speed_max_raw": 696.5675103585626,
      "power_peak_w": 28.20506652778562,
      "power_mean_w": -0.0048118598959850075,
      "inertia_max_kgm2": 1.8726
@@ -986,8 +988,8 @@
       -2.3e-05,
       478.181865
      ],
-     "force_error_ratio": 3.325345130862002e-07,
-     "moment_error_ratio": 6.081127441701517e-07
+     "force_error_ratio": 3.325344646039132e-07,
+     "moment_error_ratio": 6.08112670327097e-07
     },
     "freqs_hz": [
      32.1963,
@@ -1143,8 +1145,8 @@
       -2.1e-05,
       478.18212
      ],
-     "force_error_ratio": 2.0610194860357373e-07,
-     "moment_error_ratio": 5.866122881470336e-07
+     "force_error_ratio": 2.061020499193826e-07,
+     "moment_error_ratio": 5.866124632791098e-07
     },
     "freqs_hz": [
      32.0696,
@@ -1301,8 +1303,8 @@
      -2.1e-05,
      478.18212
     ],
-    "force_error_ratio": 2.0610194860357373e-07,
-    "moment_error_ratio": 5.866122881470336e-07
+    "force_error_ratio": 2.061020499193826e-07,
+    "moment_error_ratio": 5.866124632791098e-07
    },
    "freqs_hz": [
     32.0696,

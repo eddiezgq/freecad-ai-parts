@@ -430,6 +430,33 @@ sources:
       - id: src-fap-fixture-families
         title: 自研夹具元件族表 schema/rules/fixture-families.json（设计规则 + 能力公式）
         version: 随仓库版本
+  # ADR-0256 T2：分族、出方案用的零件模型。只存由 STEP 算出的零件几何（examples/fixtures/parts），STEP 不入 git，按 SHA-256 核对。
+  - id: nist-mbe-pmi
+    vendor: 美国国家标准与技术研究院（NIST）MBE PMI Validation and Conformance Testing Project
+    url: https://www.nist.gov/el/systems-integration-division-73400/mbe-pmi-validation-and-conformance-testing/download-free-cad
+    terms_url: https://www.nist.gov/el/systems-integration-division-73400/mbe-pmi-validation-and-conformance-testing/download-free-cad
+    categories: [workpiece_model]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      2026-12-14 核实下载页原文：“The test cases, CAD models, and STEP files can be used without any restrictions.”；
+      “We would appreciate acknowledgement if any of the test cases, CAD models, STEP files, or screenshots of the models are used”；
+      不得在宣传材料里用 NIST 标志。用到的图都注明出自 NIST MBE PMI 测试件；不用 NIST 标志。
+    documents:
+      - id: src-nist-pmi-step-files
+        title: NIST-PMI-STEP-Files.zip（CTC-01～05、FTC-06～11 的 AP203 几何 STEP 与 PDF 图纸）
+        version: 2024-06-19 版，以 SHA-256 标识（2026-12-14 从 nist.gov 下载，原件放 data/raw/nist/，不入 git）
+        url: https://www.nist.gov/document/nist-pmi-step-files
+        sha256: "8fa78429e6d8d9b0d7681d223b6aa9ec98c3772185c55b1a0e3679b21c181911"
+  - id: wenquest-parts
+    vendor: 问渠（张国庆的 wenquest 仓库与本仓库的示例零件）
+    url: https://github.com/eddiezgq/WenQuest
+    categories: [workpiece_model]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      作者本人（张国庆）所有的设计（问渠工厂案例 factory/cases、本仓库 examples/wenquest-mbd），不涉及第三方条款；
+      引用时写问渠仓库提交号（42a09ee）或本仓库路径。
   - id: mujoco-menagerie
     vendor: Google DeepMind（MuJoCo Menagerie）
     url: https://github.com/google-deepmind/mujoco_menagerie

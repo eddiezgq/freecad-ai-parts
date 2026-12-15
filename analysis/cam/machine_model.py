@@ -120,6 +120,11 @@ def sub_spindle(model: dict) -> dict | None:
     return model.get("sub_spindle")
 
 
+def swiss(model: dict) -> dict | None:
+    """走心机（ADR-0257）：{guide_bushing, z_stroke_mm, gb_gap_mm}；不是走心机返回 None"""
+    return model.get("swiss")
+
+
 def sub_axes(model: dict) -> set:
     """只带副主轴一侧的轴（副主轴移动轴、副主轴 C 轴）：主主轴上的加工不看它们"""
     sp = model.get("sub_spindle")

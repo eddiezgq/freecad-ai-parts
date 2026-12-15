@@ -25,8 +25,8 @@
    "name": "j1 舵盘法兰",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0493,
-   "mass_source": "三维模型体积 18268.7 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0489,
+   "mass_source": "三维模型体积 18120.3 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -35,7 +35,7 @@
    "qty": 1,
    "material": "6061-T6",
    "mass_kg": 0.3462,
-   "mass_source": "三维模型体积 128234 mm³ × 6061-T6 密度"
+   "mass_source": "三维模型体积 128231 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -43,8 +43,8 @@
    "name": "j2 U 形支架",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0912,
-   "mass_source": "三维模型体积 33791.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0908,
+   "mass_source": "三维模型体积 33626.9 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -52,8 +52,8 @@
    "name": "j2 壳体底座",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0603,
-   "mass_source": "三维模型体积 22333.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0601,
+   "mass_source": "三维模型体积 22273.9 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -61,8 +61,8 @@
    "name": "j3 U 形支架",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0912,
-   "mass_source": "三维模型体积 33791.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0908,
+   "mass_source": "三维模型体积 33626.9 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -70,8 +70,8 @@
    "name": "j3 壳体底座",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0603,
-   "mass_source": "三维模型体积 22333.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0601,
+   "mass_source": "三维模型体积 22273.9 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -79,8 +79,8 @@
    "name": "j4 U 形支架",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0912,
-   "mass_source": "三维模型体积 33791.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0908,
+   "mass_source": "三维模型体积 33626.9 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -88,8 +88,8 @@
    "name": "j4 壳体底座",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0603,
-   "mass_source": "三维模型体积 22333.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0601,
+   "mass_source": "三维模型体积 22273.9 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -97,8 +97,8 @@
    "name": "j5 舵盘法兰",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0423,
-   "mass_source": "三维模型体积 15657.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0419,
+   "mass_source": "三维模型体积 15529.8 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -106,8 +106,8 @@
    "name": "j5 壳体底座",
    "qty": 1,
    "material": "6061-T6",
-   "mass_kg": 0.0603,
-   "mass_source": "三维模型体积 22333.4 mm³ × 6061-T6 密度"
+   "mass_kg": 0.0601,
+   "mass_source": "三维模型体积 22273.9 mm³ × 6061-T6 密度"
   },
   {
    "kind": "made",
@@ -189,8 +189,8 @@
   "一体化关节模组还要一个总线控制器（如 U2D2 一类的总线转接）与直流电源；库里没有这两类，未列入"
  ],
  "purchased_mass_kg": 0.825,
- "made_mass_kg": 1.0868,
- "total_mass_kg": 1.9118,
- "assembly_mass_kg": 1.9118,
+ "made_mass_kg": 1.084,
+ "total_mass_kg": 1.909,
+ "assembly_mass_kg": 1.909,
  "fastener_mass": "未计（螺钉长度待定）"
 }
