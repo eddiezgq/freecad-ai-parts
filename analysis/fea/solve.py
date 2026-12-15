@@ -280,33 +280,41 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
     T, e1, e2, nrm, ln = T[keep], e1[keep], e2[keep], nrm[keep], ln[keep]
     nrm = nrm / ln[:, None]
     C = T.mean(axis=1)
-    reach = h / WALL_RATIO + min(h, float(np.max(np.linalg.norm(np.concatenate([e1, e2]), axis=1))))   # 对面三角形的形心可能比打中点远一个边长
-    pairs = cKDTree(C).query_pairs(reach, output_type="ndarray")
-    if not len(pairs):
-        return []
-    I = np.concatenate([pairs[:, 0], pairs[:, 1]])                # 双向：i 打 j
-    J = np.concatenate([pairs[:, 1], pairs[:, 0]])
-    par = np.abs(np.einsum("ij,ij->i", nrm[I], nrm[J])) > 0.7
-    I, J = I[par], J[par]
+    rad = np.max(np.linalg.norm(T - C[:, None, :], axis=2), axis=1)   # 每个三角形的外接半径（到形心的最大距离）
     eps = 1e-6 * h
     best = np.full(len(C), np.inf)
     side = np.zeros(len(C))
-    for sgn in (1.0, -1.0):                                       # Möller–Trumbore，射线 C[i] + s·d，d = ±n_i
-        d = sgn * nrm[I]
-        p = np.cross(d, e2[J])
-        det = np.einsum("ij,ij->i", e1[J], p)
-        ok = np.abs(det) > 1e-14
-        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
-        tv = C[I] - T[J, 0]
-        u = np.einsum("ij,ij->i", tv, p) * inv
-        q = np.cross(tv, e1[J])
-        v = np.einsum("ij,ij->i", q, d) * inv
-        sd = np.einsum("ij,ij->i", e2[J], q) * inv
-        hit = ok & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (sd > eps) & (sd < h / WALL_RATIO)
-        cur = np.full(len(C), np.inf)
-        np.minimum.at(cur, I[hit], sd[hit])
-        better = cur < best
-        best[better], side[better] = cur[better], sgn
+    # 打中三角形 j 的点离 C[i] 不超过 h/3，所以 j 的形心离 C[i] 不超过 h/3 + R_j。按 R_j 分组各建一棵树，大三角形少、搜得远，
+    # 小三角形多、搜得近——加密球里成千上万个小三角形时点对数不会爆
+    grp = np.floor(np.log2(np.maximum(rad, 1e-12) / h)).astype(int)
+    groups = [(np.nonzero(grp == g)[0], float(rad[grp == g].max())) for g in np.unique(grp)]
+    trees = [(ix, cKDTree(C[ix]), r) for ix, r in groups]
+    for c0 in range(0, len(C), 2000):                             # 分块
+        idx = np.arange(c0, min(c0 + 2000, len(C)))
+        Is, Js = [], []
+        for ix, tr, r in trees:
+            nb = tr.query_ball_point(C[idx], h / WALL_RATIO + r)
+            Is.append(np.repeat(idx, [len(x) for x in nb]))
+            Js.append(ix[np.fromiter((j for x in nb for j in x), np.int64, count=sum(len(x) for x in nb))])
+        I, J = np.concatenate(Is), np.concatenate(Js)
+        keep = (I != J) & (np.abs(np.einsum("ij,ij->i", nrm[I], nrm[J])) > 0.7)
+        I, J = I[keep], J[keep]
+        for sgn in (1.0, -1.0):                                   # Möller–Trumbore，射线 C[i] + s·d，d = ±n_i
+            d = sgn * nrm[I]
+            p = np.cross(d, e2[J])
+            det = np.einsum("ij,ij->i", e1[J], p)
+            ok = np.abs(det) > 1e-14
+            inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+            tv = C[I] - T[J, 0]
+            u = np.einsum("ij,ij->i", tv, p) * inv
+            q = np.cross(tv, e1[J])
+            v = np.einsum("ij,ij->i", q, d) * inv
+            sd = np.einsum("ij,ij->i", e2[J], q) * inv
+            hit = ok & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (sd > eps) & (sd < h / WALL_RATIO)
+            cur = np.full(len(C), np.inf)
+            np.minimum.at(cur, I[hit], sd[hit])
+            better = cur < best
+            best[better], side[better] = cur[better], sgn
     vols = [v_ for _, v_ in gmsh.model.getEntities(3)]
     out = []
     for i in np.nonzero(np.isfinite(best))[0]:                     # 中点在零件里面，才是壁厚（不是两块之间的空隙）
@@ -334,6 +342,11 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
     gmsh.option.setNumber("Mesh.HighOrderOptimize", 0)
     gmsh.option.setNumber("Mesh.Algorithm3D", 10)        # HXT，快
     gmsh.option.setNumber("Mesh.MaxNumThreads3D", int(os.environ.get("FAP_MESH_THREADS", "1")))  # 1：网格每次相同，数字可复现
+    # 壁厚在加尺寸场之前、按全局尺寸划的面网格上量（细则-F5 决定 2）：加密球里成千上万个小三角形不参与，各层收敛网格用同一份
+    gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
+    gmsh.model.mesh.generate(2)
+    thin = _wall_thickness(gmsh, h)
+    gmsh.model.mesh.clear()
     fields = []
     f = gmsh.model.mesh.field
     if fine_faces:                                        # 载荷、圆角处加密
@@ -390,19 +403,16 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
             for tag in bad:
                 gmsh.model.mesh.setAlgorithm(2, tag, 1)
             gmsh.model.mesh.generate(2)
-        thin = _wall_thickness(gmsh, h)
         if thin:                                              # 薄壁处单元尺寸 ≤ WALL_RATIO × 壁厚：升二阶时不翻转（偏差见细则-F5 第七节）
             from scipy.spatial import cKDTree
             tp = np.array([p for p, _ in thin], float)
-            ts = np.array([WALL_RATIO * t for _, t in thin], float)
+            ts = np.maximum([WALL_RATIO * t for _, t in thin], smin_now)   # 刀口（斜孔出口、尖楔）壁厚趋于 0：不低于最小尺寸
             tt = cKDTree(tp)
             rad = float(h)
 
             def _thin_size(dim, tag, x, y, z, lc):
                 d, j = tt.query((x, y, z))
                 return float(min(lc, ts[j])) if d <= rad else lc
-            smin2 = min(smin_now, float(ts.min()))
-            gmsh.option.setNumber("Mesh.MeshSizeMin", smin2)
             gmsh.model.mesh.clear()
             gmsh.model.mesh.setSizeCallback(_thin_size)
             try:
@@ -480,13 +490,37 @@ def quality(gmsh):
             "bad_elements": [{"at_mm": cen(int(i)), "gamma": round(float(gam[i]), 4), "min_sj": round(float(sj[i]), 4)} for i in order]}
 
 
+FACE_WIDTH = {9: 6, 16: 8, 3: 4}                         # gmsh 面单元类型 → 节点数：6 节点三角形、8 节点四边形、4 节点四边形
+
+
 def face_tris(gmsh, tag):
-    """某个面上的二阶三角形（6 节点：3 角点 + 3 边中点）"""
+    """某个面上的面单元：四面体网格是二阶三角形（6 节点：3 角点 + 3 边中点）；扫掠六面体网格是四边形
+    （C3D20R：8 节点 = 4 角点 + 4 边中点；C3D8I：4 节点）。一个面上只有一种"""
     et, _, en = gmsh.model.mesh.getElements(2, tag)
     for t, n in zip(et, en):
-        if t == 9:                                        # 6 节点三角形
-            return np.asarray(n, np.int64).reshape(-1, 6)
+        if t in FACE_WIDTH:
+            return np.asarray(n, np.int64).reshape(-1, FACE_WIDTH[t])
     return np.zeros((0, 6), np.int64)
+
+
+def face_corners(tris) -> int:
+    """面单元的角点数：三角形 3，四边形 4"""
+    return 3 if np.asarray(tris).shape[1] in (3, 6) else 4
+
+
+def surf_rows(tris) -> np.ndarray:
+    """面单元 → 6 列的“表面行”（前三列是一个三角形的角点；表面显示、找节点在哪个面上用）：四边形拆成两个三角形，
+    后三列放这个四边形的其余节点（只用于“这个节点在不在这一行里”）"""
+    tris = np.asarray(tris, np.int64)
+    if tris.shape[1] == 6:
+        return tris
+    if tris.shape[1] == 8:
+        a = tris[:, [0, 1, 2, 4, 5, 6]]
+        b = tris[:, [0, 2, 3, 6, 7, 4]]
+    else:
+        a = tris[:, [0, 1, 2, 0, 1, 3]]
+        b = tris[:, [0, 2, 3, 0, 2, 1]]
+    return np.concatenate([a, b]) if len(tris) else np.zeros((0, 6), np.int64)
 
 
 # 二阶三角形（6 节点：角点 0 1 2，边中点 3 = 0–1、4 = 1–2、5 = 2–0）上的 7 点高斯积分（5 阶，Radon）。
@@ -533,6 +567,45 @@ def _subdivided(rule, levels):
 _T6_TAB_FINE = [(*_t6(x, y), w) for x, y, w in _subdivided(_T6_GAUSS, 2)]
 
 
+def _q8(xi, eta):
+    """8 节点四边形（gmsh 次序：角点 (−1,−1)(1,−1)(1,1)(−1,1)，边中点 (0,−1)(1,0)(0,1)(−1,0)）的形函数与导数"""
+    c = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    N, dx, de = np.zeros(8), np.zeros(8), np.zeros(8)
+    for i, (a, b) in enumerate(c):
+        N[i] = 0.25 * (1 + a * xi) * (1 + b * eta) * (a * xi + b * eta - 1)
+        dx[i] = 0.25 * a * (1 + b * eta) * (2 * a * xi + b * eta)
+        de[i] = 0.25 * b * (1 + a * xi) * (a * xi + 2 * b * eta)
+    for i, (a, b) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0)), 4):
+        if a == 0:
+            N[i] = 0.5 * (1 - xi * xi) * (1 + b * eta)
+            dx[i] = -xi * (1 + b * eta)
+            de[i] = 0.5 * b * (1 - xi * xi)
+        else:
+            N[i] = 0.5 * (1 + a * xi) * (1 - eta * eta)
+            dx[i] = 0.5 * a * (1 - eta * eta)
+            de[i] = -eta * (1 + a * xi)
+    return N, dx, de
+
+
+def _q4(xi, eta):
+    c = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    N = np.array([0.25 * (1 + a * xi) * (1 + b * eta) for a, b in c])
+    dx = np.array([0.25 * a * (1 + b * eta) for a, b in c])
+    de = np.array([0.25 * b * (1 + a * xi) for a, b in c])
+    return N, dx, de
+
+
+def _gauss_square(n):
+    g, w = np.polynomial.legendre.leggauss(n)
+    return [(float(x), float(y), float(wx * wy)) for x, wx in zip(g, w) for y, wy in zip(g, w)]
+
+
+_Q8_TAB = [(*_q8(x, y), w) for x, y, w in _gauss_square(3)]
+_Q8_TAB_FINE = [(*_q8(x, y), w) for x, y, w in _gauss_square(8)]
+_Q4_TAB = [(*_q4(x, y), w) for x, y, w in _gauss_square(2)]
+_Q4_TAB_FINE = [(*_q4(x, y), w) for x, y, w in _gauss_square(8)]
+
+
 def _section(tris, P) -> dict | None:
     """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0249 F2-8）"""
     pts = tri_points(tris, P)
@@ -550,7 +623,7 @@ def _section(tris, P) -> dict | None:
     e2 = np.cross(n, e1)
     y = np.array([[(q[2] - c) @ e1, (q[2] - c) @ e2] for q in pts])
     w = np.array([q[4] for q in pts])
-    corners = np.array([[(P[int(k)] - c) @ e1, (P[int(k)] - c) @ e2] for k in np.unique(np.asarray(tris)[:, :3])])
+    corners = np.array([[(P[int(k)] - c) @ e1, (P[int(k)] - c) @ e2] for k in np.unique(np.asarray(tris)[:, :face_corners(tris)])])
     return {"area_mm2": float(A), "centroid": c, "n": n, "e1": e1, "e2": e2,
             "I11": float(w @ y[:, 0] ** 2), "I22": float(w @ y[:, 1] ** 2), "I12": float(w @ (y[:, 0] * y[:, 1])), "y": corners}
 
@@ -569,9 +642,17 @@ def section_stress(sec: dict, R, M) -> dict:
 
 
 def tri_points(tris, P, tab=None):
-    """每个高斯点：(三角形下标, 形函数值, 位置, 单位法向, 面积权 w·|J|)。法向的朝向同角点 (b − a) × (c − a)"""
+    """每个高斯点：(三角形下标, 形函数值, 位置, 单位法向, 面积权 w·|J|)。法向的朝向同角点 (b − a) × (c − a)。
+    四边形面单元（扫掠六面体，细则-F5）按列数自动换 8 / 4 节点四边形的形函数与 3×3 / 2×2 高斯点"""
     out = []
-    tab = _T6_TAB if tab is None else tab
+    width = np.asarray(tris).shape[1] if len(tris) else 6
+    fine = tab is _T6_TAB_FINE
+    if width == 8:
+        tab = _Q8_TAB_FINE if fine else _Q8_TAB
+    elif width == 4:
+        tab = _Q4_TAB_FINE if fine else _Q4_TAB
+    else:
+        tab = _T6_TAB if tab is None else tab
     for k, tri in enumerate(tris):
         X = np.array([P[int(n)] for n in tri])
         for N, dxi, deta, w in tab:
@@ -686,14 +767,16 @@ def edge_nodes(gmsh, tag):
 def body_nodal(gmsh, rho, accel=None, omega2=0.0, o=None, d=None):
     """体力（重力 / 离心）的等效节点力 f_i = ∫ N_i ρ b dV，与 CalculiX C3D10 一样用 4 点积分。只用于核对反力平衡：
     CalculiX 报的 RF 含受约束节点上的体力份额，要减掉；载荷本身由 CalculiX 的 *DLOAD 加。返回 {节点: 力}"""
-    lc, w = gmsh.model.mesh.getIntegrationPoints(11, "Gauss2")
+    et3 = [int(t) for t in gmsh.model.mesh.getElementTypes(3)]
+    etype = next((t for t in (11, 17, 5) if t in et3), 11)          # 二阶四面体；扫掠六面体（20 / 8 节点，细则-F5）
+    lc, w = gmsh.model.mesh.getIntegrationPoints(etype, "Gauss2" if etype == 11 else "Gauss3")
     ng = len(w)
-    _jac, dets, xyz = gmsh.model.mesh.getJacobians(11, lc)
+    _jac, dets, xyz = gmsh.model.mesh.getJacobians(etype, lc)
     dets = np.asarray(dets, float).reshape(-1, ng)
     xyz = np.asarray(xyz, float).reshape(-1, ng, 3)
-    _nc, N, _no = gmsh.model.mesh.getBasisFunctions(11, lc, "Lagrange")
+    _nc, N, _no = gmsh.model.mesh.getBasisFunctions(etype, lc, "Lagrange")
     N = np.asarray(N, float).reshape(ng, -1)                       # 每个积分点 10 个形函数（gmsh 节点次序）
-    _et, enodes = gmsh.model.mesh.getElementsByType(11)
+    _et, enodes = gmsh.model.mesh.getElementsByType(etype)
     enodes = np.asarray(enodes, np.int64).reshape(len(dets), -1)
     dv = rho * dets * np.asarray(w, float)[None, :]                 # (单元, 积分点)
     b = np.zeros(xyz.shape)
@@ -942,7 +1025,7 @@ BODY_LOADS = ("gravity", "centrifugal", "temperature")
 
 def _mean_edge(tris, P) -> float:
     """面三角形（角点前三列）的平均边长 mm"""
-    T = np.asarray(tris)[:, :3]
+    T = np.asarray(tris)[:, :face_corners(tris)]
     if not len(T):
         return math.inf
     X = np.array([[P[int(n)] for n in t] for t in T], float)
@@ -1023,9 +1106,29 @@ def _prep_body(gmsh, body, setup, tmp):
         div = div / sc
         refine = dict(refine, size_mm=refine["size_mm"] * sc) if refine else None
         balls = [dict(b, size_mm=b["size_mm"] * sc) for b in balls] if balls else balls
-    ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div)
+    msh = setup.get("mesh") or {}
+    hexes, sweep_info = None, None
+    if msh.get("element") == "hex" and not setup.get("rigid_check"):    # 扫掠六面体（细则-F5 决定 1，ADR-0260）
+        from analysis.fea import sweep
+        bb = gmsh.model.getBoundingBox(-1, -1)
+        hh = size or math.dist(bb[:3], bb[3:]) / div
+        try:
+            ntags, xyz, hexes, sweep_info = sweep.mesh(gmsh, hh, msh.get("hex_type", "C3D20R"),
+                                                       refine=refine, balls=balls)
+        except sweep.NotSweepable as e:
+            sweep_info = {"not_sweepable": str(e)}
+            gmsh.model.mesh.clear()
+            load_step(gmsh, body["step_path"], tmp)                  # 扫掠试过、改过模型：重新读，退回四面体
+    if hexes is None:
+        ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div)
+        qual = quality(gmsh)
+    else:
+        from analysis.fea import sweep
+        tets = np.zeros((0, 10), np.int64)
+        qual = sweep.quality(gmsh)
+        if setup.get("max_elements") and len(hexes) > setup["max_elements"]:
+            raise TooBig(f"网格 {len(hexes)} 个单元，超过上限 {setup['max_elements']}：请把网格尺寸调大")
     h = float(gmsh.option.getNumber("Mesh.MeshSizeMax"))
-    qual = quality(gmsh)
     P = {int(t): p for t, p in zip(ntags, xyz)}
     fixed, cyl, forces, constrained = set(), [], {}, set()
     dsp, rect, springs, dload = [], [], [], []
@@ -1214,14 +1317,16 @@ def _prep_body(gmsh, body, setup, tmp):
         raise ValueError("附加质量不能与离心载荷用在同一个实体上（ADR-0093 补充十）")
     if masses and np.any(acc_total):                   # 附加质量的重量按节点加在外载里（t × mm/s² = N）
         add({n: m * acc_total for n, m in masses.items()})
-    surf = np.concatenate([face_tris(gmsh, f) for f in all_faces])
-    face_of = np.concatenate([np.full(len(face_tris(gmsh, f)), f) for f in all_faces])
+    surf = np.concatenate([surf_rows(face_tris(gmsh, f)) for f in all_faces])
+    face_of = np.concatenate([np.full(len(surf_rows(face_tris(gmsh, f))), f) for f in all_faces])
     conn = {f: face_tris(gmsh, f) for f in conn_faces}
     return {"id": body["id"], "mat": mat, "plastic": body.get("plastic"), "ntags": np.asarray(ntags, np.int64), "xyz": xyz, "tets": np.asarray(tets, np.int64),
             "P": P, "fixed": fixed, "cyl": cyl, "dsp": dsp, "rect": rect, "springs": springs, "forces": forces,
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t,
-            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections}
+            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections,
+            "hexes": None if hexes is None else np.asarray(hexes, np.int64), "hex_type": msh.get("hex_type", "C3D20R"),
+            "sweep": sweep_info}
 
 
 def _shift(B, off):
@@ -1231,6 +1336,8 @@ def _shift(B, off):
     m = lambda ns: {int(n) + off for n in ns}
     B["ntags"] = B["ntags"] + off
     B["tets"] = B["tets"] + off
+    if B.get("hexes") is not None:
+        B["hexes"] = B["hexes"] + off
     B["P"] = {n + off: p for n, p in B["P"].items()}
     B["fixed"] = m(B["fixed"])
     B["constrained"] = m(B["constrained"])
@@ -1343,8 +1450,18 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *L["point"]) for n in (L["dt"], L["dr"]))
         eid = 0
         for k, B in enumerate(Bs, 1):
-            w.write(f"*ELEMENT, TYPE=C3D10, ELSET=B{k}\n")
             B["eid0"] = eid
+            if B.get("hexes") is not None:                          # 扫掠六面体（细则-F5）
+                from analysis.fea import sweep
+                hx = B["hexes"]
+                w.write(f"*ELEMENT, TYPE={B['hex_type']}, ELSET=B{k}\n")
+                order = sweep.GMSH2CCX_HEX20 if hx.shape[1] == 20 else list(range(8))
+                B["ccx"] = [[int(e[j]) for j in order] for e in hx]
+                w.writelines("{},{},\n{}\n".format(eid + i, ",".join(map(str, e[:15])), ",".join(map(str, e[15:])))   # 一行最多 16 个数
+                             if len(e) > 15 else "{},{}\n".format(eid + i, ",".join(map(str, e))) for i, e in enumerate(B["ccx"], 1))
+                eid += len(hx)
+                continue
+            w.write(f"*ELEMENT, TYPE=C3D10, ELSET=B{k}\n")
             B["ccx"] = [[int(e[j]) for j in GMSH2CCX_TET10] for e in B["tets"]]
             w.writelines("{},{}\n".format(eid + i, ",".join(map(str, e))) for i, e in enumerate(B["ccx"], 1))
             eid += len(B["tets"])
@@ -1916,7 +2033,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         contact = any(c["type"] == "contact" for c in conns)
         stab = _contact_prep(Bs, conns, bolts, pressed_expected=bool(setup.get("interference_expected")),
                              links=links) if contact else None
-        n_el = sum(len(B["tets"]) for B in Bs)
+        n_el = sum(len(B["tets"]) + (len(B["hexes"]) if B.get("hexes") is not None else 0) for B in Bs)
         n_nodes = sum(len(B["ntags"]) for B in Bs)
         nlgeom = bool(setup.get("nlgeom"))
         buckle = int(setup.get("buckle") or 0)
@@ -2063,7 +2180,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         hit = [int(face_of[k]) for k in np.nonzero((surf == nid).any(axis=1))[0]]
         return sorted(set(hit)) or None
 
-    tets_all = np.concatenate([B["tets"] for B in Bs])
+    tets_all = np.concatenate([B["tets"] if B.get("hexes") is None else _proxy_tets(B["hexes"]) for B in Bs])
     stats = {"nodes": n_nodes, "elements": n_el, "mesh_size_mm": round(h, 3), "seconds": round(time.time() - t0, 1),
              "vm_max_mpa": round(float(allvm[ie]), 3), "vm_max_at": [round(float(x), 3) for x in allp[ie]],
              "vm_max_faces": face_at(int(allid[ie])),
@@ -2115,6 +2232,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     for b in mq.get("bad_elements", []):                             # 坏单元离最大应力点多远（线索 #32）
         b["to_vm_max_mm"] = round(float(np.linalg.norm(np.asarray(b["at_mm"]) - np.asarray(allp[ie], float))), 3)
     stats["mesh_quality"] = mq
+    sw = {B["id"]: B["sweep"] for B in Bs if B.get("sweep")}
+    if sw:                                                          # 扫掠六面体（细则-F5）：扫了的方向、层数；没扫成的原因
+        stats["sweep"] = sw
     spring_r = {int(n): [-k * x for x in disp.get(int(n), [0, 0, 0])[:3]] for n, k in springs}
     points = {}
     for B in Bs:                                           # 点弹簧（ADR-0184）：弹簧推零件的力 = −k (u·a) a
@@ -2374,17 +2494,50 @@ def _contact_couple(c, Bs, P, disp, cst):
     return out
 
 
+_HEX_TETS = ((0, 1, 3, 4), (1, 2, 3, 6), (1, 4, 5, 6), (3, 4, 6, 7), (1, 3, 4, 6))     # 六面体角点剖成 5 个四面体
+
+
+def _proxy_tets(hexes) -> np.ndarray:
+    """扫掠六面体 → 10 列的“代用四面体”行（前 4 列是剖出来的四面体角点），给按四面体写的转角、局部尺寸、局部质量核查用；
+    后 6 列放这个六面体的边中点（20 节点时），让“节点在哪些单元里”也能找到边中点"""
+    hexes = np.asarray(hexes, np.int64)
+    rows = []
+    for k, t in enumerate(_HEX_TETS):
+        c = hexes[:, list(t)]
+        if hexes.shape[1] == 20 and k < 2:
+            pad = hexes[:, 8 + 6 * k: 14 + 6 * k]
+        else:
+            pad = c[:, [0, 1, 2, 3, 0, 1]]
+        rows.append(np.concatenate([c, pad], axis=1))
+    return np.concatenate(rows) if len(hexes) else np.zeros((0, 10), np.int64)
+
+
 def _merge_quality(qs):
+    """多个实体的网格质量合起来。四面体与扫掠六面体的指标不同（六面体没有 gamma，有长宽比），各取有的"""
     if len(qs) == 1:
         return qs[0]
-    n = sum(q["elements"] for q in qs)
-    return {"elements": n, "straight_sided": any(q["straight_sided"] for q in qs), "min_sj_min": min(q["min_sj_min"] for q in qs),
-            "inverted": sum(q["inverted"] for q in qs), "gamma_min": min(q["gamma_min"] for q in qs),
-            "gamma_p01": min(q["gamma_p01"] for q in qs), "gamma_below_0_1": sum(q["gamma_below_0_1"] for q in qs),
-            **({"coarse_face": cfs[0]} if (cfs := [q["coarse_face"] for q in qs if q.get("coarse_face")]) else {}),
-            "straightened": sum(q.get("straightened", 0) for q in qs),
-            "straightened_at": [a for q in qs for a in q.get("straightened_at", [])][:BAD_LIST_MAX],
-            "bad_elements": sorted((b for q in qs for b in q.get("bad_elements", [])), key=lambda b: b["gamma"])[:BAD_LIST_MAX]}
+
+    def mn(k):
+        v = [q[k] for q in qs if q.get(k) is not None]
+        return min(v) if v else None
+
+    def sm(k):
+        return sum(q.get(k, 0) for q in qs)
+    out = {"elements": sm("elements"), "straight_sided": any(q.get("straight_sided") for q in qs), "min_sj_min": mn("min_sj_min"),
+           "inverted": sm("inverted"), "gamma_below_0_1": sm("gamma_below_0_1"), "tet_elements": sum(q["elements"] for q in qs
+                                                                                                     if q.get("element_kind") != "hex"),
+           **({"coarse_face": cfs[0]} if (cfs := [q["coarse_face"] for q in qs if q.get("coarse_face")]) else {}),
+           "straightened": sm("straightened"),
+           "straightened_at": [a for q in qs for a in q.get("straightened_at", [])][:BAD_LIST_MAX],
+           "bad_elements": sorted((b for q in qs for b in q.get("bad_elements", [])), key=lambda b: b.get("gamma", 1.0))[:BAD_LIST_MAX]}
+    for k in ("gamma_min", "gamma_p01"):
+        if mn(k) is not None:
+            out[k] = mn(k)
+    if any(q.get("element_kind") == "hex" for q in qs):
+        out["hex_elements"] = sum(q["elements"] for q in qs if q.get("element_kind") == "hex")
+        out["aspect_max"] = max(q["aspect_max"] for q in qs if q.get("element_kind") == "hex")
+        out["aspect_above_20"] = sm("aspect_above_20")
+    return out
 
 
 def _constrained_rf(sup_dofs, forc, ext):

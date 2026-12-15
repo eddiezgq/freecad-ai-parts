@@ -73,7 +73,14 @@ def mesh_quality(q: dict) -> dict:
     if q["inverted"] > 0:
         return item("网格质量", FAIL, f"有 {q['inverted']} 个翻转单元（雅可比 ≤ 0），结果不能用",
                     "把网格尺寸调小，或修改几何（去掉细小面、尖角）后重新划分", **q)
-    frac = q["gamma_below_0_1"] / max(q["elements"], 1)
+    if q.get("element_kind") == "hex" or q.get("hex_elements"):  # 扫掠六面体（细则-F5）：长宽比 > 20 的单元
+        fa = q.get("aspect_above_20", 0) / max(q.get("hex_elements") or q["elements"], 1)
+        if fa > GAMMA_BAD_FRACTION:
+            return item("网格质量", UNKNOWN, f"长宽比大于 20 的六面体占 {fa:.2%}，可能影响结果",
+                        "把网格尺寸调小，或把扫掠方向的分层加密", **q)
+        if q.get("element_kind") == "hex":
+            return item("网格质量", PASS, "扫掠六面体网格：没有翻转单元，长宽比大于 20 的单元很少", **q)
+    frac = q.get("gamma_below_0_1", 0) / max(q.get("tet_elements") or q["elements"], 1)
     if frac > GAMMA_BAD_FRACTION:
         return item("网格质量", UNKNOWN, f"形状很差的单元（gamma < {GAMMA_BAD}）占 {frac:.2%}，可能影响结果",
                     "把网格尺寸调小，或修改几何（去掉细小面、尖角）后重新划分", **q)

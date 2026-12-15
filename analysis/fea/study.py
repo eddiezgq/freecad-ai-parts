@@ -282,7 +282,7 @@ def from_setup(setup: dict) -> dict:
                                                            "material": setup.get("material", "")}],
           "supports": sup, "loads": lds, "steps": [step], "checks": {"convergence": False}}
     if setup.get("mesh"):
-        st["mesh"] = {k: v for k, v in setup["mesh"].items() if k in ("size_mm",)}
+        st["mesh"] = {k: v for k, v in setup["mesh"].items() if k in ("size_mm", "element", "hex_type")}
     return st
 
 
@@ -322,7 +322,8 @@ def _inner(study: dict, mats: dict) -> dict:
             conns.append({"type": c["type"], "id": c.get("id"), "a_body": ids.index(c["a"]["body"]), "a_faces": list(c["a"]["faces"]),
                           "b_body": ids.index(c["b"]["body"]), "b_faces": list(c["b"]["faces"]),
                           "mu": float(c.get("friction_coefficient") or 0), "tolerance_mm": c.get("tolerance_mm")})
-    inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "links": links, "mesh": {"size_mm": m.get("size_mm")},
+    inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "links": links, "mesh": {"size_mm": m.get("size_mm"),
+                                                                                       **{k: m[k] for k in ("element", "hex_type") if k in m}},
              # 单个实体时模态分析仍用旧的单体接口
              "material": bodies[0]["material"], "loads": bodies[0]["loads"]}
     if m.get("refine_faces") and len(ids) == 1:
@@ -802,10 +803,22 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
     return res, {"verdict": trust.verdict(items), "items": items}
 
 
+HEX_STEPS = {"static", "modal", "buckling"}
+
+
 def _not_yet_f5(study: dict) -> None:
     """ADR-0260 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
-    if (study.get("mesh") or {}).get("element") == "hex":
-        raise StudyInvalid("六面体网格（mesh.element = hex，ADR-0260）这一版还没接上求解，请先用四面体（不写 element）")
+    if (study.get("mesh") or {}).get("element") == "hex":       # 扫掠六面体（细则-F5 决定 1）：先接线性静力、模态、屈曲
+        bad = sorted({s["type"] for s in study["steps"]} - HEX_STEPS)
+        if bad:
+            raise StudyInvalid(f"六面体网格这一版只接线性静力、模态、屈曲，不接 {'、'.join(bad)}：请先用四面体（不写 element）")
+        if any(b.get("kind") in ("shell", "beam") for b in study["bodies"]):
+            raise StudyInvalid("六面体网格只用于实体；壳、梁不写 element")
+        if any(b.get("plasticity") for b in study["bodies"]) or any(s.get("large_deformation") for s in study["steps"]):
+            raise StudyInvalid("六面体网格这一版只接线弹性、小变形：请先用四面体（不写 element）")
+        kinds = sorted({c["type"] for c in study.get("connections") or []})
+        if kinds:
+            raise StudyInvalid(f"六面体网格这一版不接绑定、接触、螺栓、连接单元（{'、'.join(kinds)}）：请先用四面体（不写 element）")
     for b in study["bodies"]:
         if b.get("shell_element") == "S8R":
             raise StudyInvalid(f"实体 {b['id']}：S8R 壳单元（ADR-0260）这一版还没接上求解，请先用 S6（不写 shell_element）")

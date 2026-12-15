@@ -183,11 +183,7 @@ def _base():
 
 
 def test_adr0260_not_yet_solved_says_so():
-    """ADR-0260 格式先合进来、求解还没接上：明说，不悄悄按四面体 / S6 算"""
-    st = _base()
-    st["mesh"] = {"element": "hex"}
-    with pytest.raises(study.StudyInvalid, match="六面体"):
-        study.validate(st)
+    """ADR-0260 格式先合进来、求解还没接上的（S8R 壳、箱形截面）：明说，不悄悄按 S6 / 老截面算"""
     st = _base()
     st["bodies"][0].update({"kind": "shell", "thickness_mm": 2, "shell_element": "S8R"})
     with pytest.raises(study.StudyInvalid, match="S8R"):
