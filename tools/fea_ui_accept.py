@@ -38,6 +38,8 @@ SKIP_REAL = bool(os.environ.get("FAP_ACCEPT_NO_REAL"))     # 本机调试：不�
 ROWS = ("4.3", "5.2", "5.5", "6.1", "7.5", "7.9", "7.10", "8.3", "9.1")
 ROWS_F6A = ("4.1",)              # 细则-F6a 第五节第 4 步（材料库）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F3 = ("8.1", "2.6")          # 细则-F3 第三节（估计、迭代法、停止；百万单元）：只在 FAP_ACCEPT_ROWS 点名时跑
+ROWS_F4 = ("6.2", "6.4")          # 细则-F4 第三节“界面”（接触对、轴承连接）：只在 FAP_ACCEPT_ROWS 点名时跑；
+#                                   服务器上要配一份过了接触自检的 CalculiX（accept-fea.yml 的 ccx_from=msys2）
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -314,7 +316,7 @@ def tie(doc, an, ref_a, ref_b):
 
 
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
-                mesh_size: float | None = None):
+                mesh_size: float | None = None, links=None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”"""
     import FreeCADGui
 
@@ -352,6 +354,17 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p.steps.item(i, 2).setText(text)
     if mesh_size is not None:                         # 细则-F3：网格尺寸在分析设置里手填
         p.mesh_size.setText(f"{mesh_size:g}")
+    for lk in links or []:                            # 细则-F4：加连接——三维视图里选面、点“取选中的面”、写参数
+        p._add_link({"kind": lk["kind"]})
+        r = p.links.rowCount() - 1
+        for col, side in ((1, lk.get("a")), (2, lk.get("b"))):
+            if side:
+                FreeCADGui.Selection.clearSelection()
+                for sub in side[1]:
+                    FreeCADGui.Selection.addSelection(side[0], sub)
+                p.links.setCurrentCell(r, 3)
+                p._pick(col)
+        p.links.item(r, 3).setText(lk["params"])
     pump(0.5)
     png = shot("panel-" + an.Document.Name)
     ok = p.apply()
@@ -656,6 +669,110 @@ def row_6_1():
     setup_panel(an2, {"RJ201": "45-QT", "Hub": "45-QT"}, ["static|"])
     sc = scale_run("轴 + 套在花键段上的轮毂（绑定），轮毂侧向力 10 kN", run(an2))
     return row("6.1", "绑定连接（两个零件）", checks, pngs, scale=sc)
+
+
+def contact(doc, an, ref_a, ref_b, mu=None):
+    import ObjectsFem
+
+    c = ObjectsFem.makeConstraintContact(doc, "Contact")
+    c.References = [ref_a, ref_b]
+    if mu is not None:
+        c.Friction = True
+        c.FrictionCoefficient = mu
+    an.addObject(c)
+    return c
+
+
+def pressure(doc, an, refs, mpa: float):
+    import FreeCAD
+    import ObjectsFem
+
+    c = ObjectsFem.makeConstraintPressure(doc, "Pressure")
+    c.References = refs
+    c.Pressure = FreeCAD.Units.Quantity(f"{mpa} MPa")
+    an.addObject(c)
+    return c
+
+
+def show_contact(doc, field: str, name: str):
+    """接触结果管线（细则-F4 PR ④）：选显示的量、截图"""
+    import FreeCADGui
+
+    from assist.i18n import tr
+
+    for o in doc.Objects:
+        if o.ViewObject and o.TypeId in ("Part::Feature", "Fem::FemPostPipeline"):
+            o.ViewObject.Visibility = False
+    pl = next((o for o in doc.Objects if o.TypeId == "Fem::FemPostPipeline" and o.Name.endswith("_Contact")), None)
+    if pl is None:
+        return None, None
+    pl.ViewObject.Visibility = True
+    pl.ViewObject.Field = tr(field)
+    pl.ViewObject.DisplayMode = "Surface"
+    doc.recompute()
+    v = FreeCADGui.activeDocument().activeView()
+    v.viewIsometric()
+    v.fitAll()
+    return pl, shot(name)
+
+
+def row_6_2():
+    """接触对：压块 40×20×10 压在底座上（10 MPa），压块顶面横推 0.2 mm、μ = 0.3 → 全部滑动、滑移 0.2 mm（2 %）、法向合力 8000 N（2 %）；
+    接触结果管线显示接触状态，结果对象上有接触报告"""
+    doc = new_doc("r62")
+    base = box(doc, "Base", 60, 40, 10)
+    blk = box(doc, "Block", 40, 20, 10, (10, 10, 10))
+    an = analysis(doc)
+    fixed(doc, an, [(base, plane_at(base, 2, 0))])
+    displacement(doc, an, [(blk, plane_at(blk, 2, 20))], x=0.2, y=0)
+    pressure(doc, an, [(blk, plane_at(blk, 2, 20))], 10)
+    contact(doc, an, (blk, plane_at(blk, 2, 10)), (base, plane_at(base, 2, 10)), mu=0.3)
+    pngs = [setup_panel(an, {"Base": "45-QT", "Block": "45-QT"}, ["static|"], mesh_size=4)]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    pr = ((st.get("contact") or {}).get("pairs") or [{}])[0]
+    _pl, png = show_contact(doc, "接触状态（0 开，1 粘着 / 合，2 滑动）", "r62-contact-status")
+    pngs.append(png)
+    _pl, png2 = show_contact(doc, "接触压力（MPa）", "r62-contact-pressure")
+    pngs.append(png2)
+    res_o = result_object(doc, "s1")
+    checks = [check("最大滑移", pr.get("max_slip_mm"), 0.2, 0.02, "mm"),
+              check("法向合力", pr.get("normal_force_n"), 8000, 0.02, "N"),
+              fact("滑动占从面面积 ≥ 95 %", (pr.get("slide_fraction") or 0) >= 0.95, str(pr.get("slide_fraction"))),
+              fact("接触结果管线", png is not None and png2 is not None),
+              fact("结果对象上的接触报告", res_o is not None and "FapContact" in res_o.PropertiesList,
+                   getattr(res_o, "FapContact", "")[:200] if res_o else "")]
+    return row("6.2", "接触对（状态、压力、滑移）", checks, pngs)
+
+
+def row_6_4():
+    """轴承连接：悬臂方梁 100×10×10 端面（受 100 N，-z）加一个接地轴承（轴向 x，径向刚度 = 梁端刚度 3EI/L³）→ 挠度减半、
+    轴承受力 50 N（3 %）；“分析设置”面板里选面、写参数加上；结果对象上有连接力"""
+    m = material("45-QT")
+    kb = 3 * m["elastic_modulus_mpa"] * (10 * 10 ** 3 / 12) / 100 ** 3
+    doc = new_doc("r64")
+    beam = box(doc, "Beam", 100, 10, 10)
+    an = analysis(doc)
+    fixed(doc, an, [(beam, plane_at(beam, 0, 0))])
+    force(doc, an, [(beam, plane_at(beam, 0, 100))], 100, (0, 0, -1))
+    from assist.i18n import tr
+
+    params = tr("轴向方向") + "=1, 0, 0" + tr("；") + tr("径向刚度 N/mm") + f"={kb:.6g}"
+    pngs = [setup_panel(an, {"Beam": "45-QT"}, ["static|"], mesh_size=4,
+                        links=[{"kind": "bearing", "a": (beam, [plane_at(beam, 0, 100)]), "params": params}])]
+    out = run(an)
+    _p, png = show_results(doc, field="Displacement Magnitude", name="r64-result")
+    pngs += [out["box"]["png"], png]
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    lk = (st.get("links") or [{}])[0]
+    f = lk.get("force_n") or [None, None, None]
+    res_o = result_object(doc, "s1")
+    checks = [check("端部挠度（梁与轴承并联）", st.get("u_max_mm"), 100 / kb / 2, 0.03, "mm"),
+              check("轴承径向力 |F|", math.hypot(*(x or 0 for x in f)) if f[0] is not None else None, 50, 0.03, "N"),
+              fact("结果对象上的连接力", res_o is not None and "FapLinks" in res_o.PropertiesList,
+                   getattr(res_o, "FapLinks", "")[:200] if res_o else "")]
+    return row("6.4", "轴承连接（分析设置里加）", checks, pngs)
 
 
 def row_7_5():
@@ -1080,7 +1197,7 @@ def row_2_6():
 
 
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
-         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1}
+         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4}
 
 
 def _close_leftovers(mw) -> None:
