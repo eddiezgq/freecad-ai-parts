@@ -112,6 +112,32 @@ def test_pleat_wide_cell(tmp_path):
                  "flow_m3_h": 300, "pleat_counts": [200]}, str(tmp_path / "s"))
 
 
+def test_cabin_filter_model(tmp_path):
+    """ADR-0259 第④步：滤芯参数化模型出 STEP，外形不超安装尺寸，褶包一个实体、在框内"""
+    import importlib.util
+    from pathlib import Path
+
+    from analysis.fea.geometry import _LOCK, _gmsh
+
+    path = Path(__file__).resolve().parents[1] / "examples" / "cabin-filter" / "build_model.py"
+    spec = importlib.util.spec_from_file_location("cabin_filter_model", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out = mod.build(tmp_path / "f.step")
+    assert out["volumes"] == {"frame": 1, "pleat_pack": 1, "seal": 1} and 8 < out["area_ratio"] < 10
+    with _LOCK:
+        gmsh = _gmsh()
+        gmsh.clear()
+        gmsh.open(str(tmp_path / "f.step"))
+        boxes = [gmsh.model.getBoundingBox(3, tg) for _, tg in gmsh.model.getEntities(3)]
+        gmsh.clear()
+    lo = [min(b[i] for b in boxes) for i in range(3)]
+    hi = [max(b[i + 3] for b in boxes) for i in range(3)]
+    assert all(abs(v) < 1e-6 for v in lo) and [round(v, 6) for v in hi] == [244.0, 143.0, 32.0]
+    with pytest.raises(ValueError):
+        mod.build(tmp_path / "g.step", {"pleats": 200})
+
+
 def test_cylinder_re40_drag(tmp_path):
     _need_foam()
     from analysis.cfd import bench as B
