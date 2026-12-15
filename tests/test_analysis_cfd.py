@@ -99,6 +99,19 @@ def test_duct_needs_media_data():
         D.equivalent_block({"depth_mm": 32, "layers": [{"name": "炭", "thickness_mm": 2}]}, 244, 143)
 
 
+def test_pleat_wide_cell(tmp_path):
+    """ADR-0259 第③步：宽褶单元压降略高于滤材按面积比折算的压降（通道损失小），< 3 %；褶太密的点跳过不崩"""
+    _need_foam()
+    from analysis.cfd import pleat as PL
+
+    r = PL.bench_case(str(tmp_path / "w"))
+    assert 0 <= r["error"] < 0.03, r
+    with pytest.raises(ValueError):
+        PL.scan({"filter": {"width_mm": 244, "height_mm": 143, "depth_mm": 30,
+                            "layers": [{"name": "题设层", "thickness_mm": 0.5, "d_1_m2": 4e9}]},
+                 "flow_m3_h": 300, "pleat_counts": [200]}, str(tmp_path / "s"))
+
+
 def test_cylinder_re40_drag(tmp_path):
     _need_foam()
     from analysis.cfd import bench as B
