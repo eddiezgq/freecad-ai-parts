@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/scheme-families.schema.json",
+  "title": "scheme-families",
+  "description": "ADR-0260 第一、三节：方案族——每族一个拓扑骨架（指向 clamp-code 规则表的定位方式），适用的零件大类，以及跑通验收用的案例零件。参数映射（零件尺寸 → 元件位置与尺寸）在 S5 按需要加。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "table": {
+      "const": "scheme-families"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "literature",
+              "engineering_judgment",
+              "textbook"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind"
+        ]
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z]+-[A-Z]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "classes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "description": "clamp-code 规则表 locating_modes 的 candidate（测试核对同源，不在这里再写一份）"
+          },
+          "case": {
+            "type": "string",
+            "description": "验收案例零件，examples/fixtures/parts/<case>_geometry.json"
+          },
+          "note": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          },
+          "source": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "exempt_dof": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dof": {
+                  "enum": [
+                    "rot_about_axis"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unless": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "dof",
+                "name",
+                "reason",
+                "unless"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "classes",
+          "mode",
+          "case",
+          "source",
+          "verified"
+        ]
+      }
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "entries"
+  ]
+}

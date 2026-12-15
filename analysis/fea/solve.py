@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
@@ -2065,6 +2066,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         cnotes = [x for c in conns for x in c.get("notes") or []]
         if cnotes:
             stats["contact"]["notes"] = cnotes
+        if setup.get("keep_dir") and not partial:        # 细则-F4 PR ④：界面上的接触状态 / 压力 / 穿透 / 滑移云图
+            fl = CD.node_fields([(np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]]), float(c.get("mu") or 0.0))
+                                 for c in conns if c["type"] == "contact"], P, cont)
+            if fl:
+                with open(os.path.join(setup["keep_dir"], "contact_fields.json"), "w", encoding="utf-8") as fh:
+                    json.dump(fl, fh)
     surface = {"positions": np.round(pos, 4), "triangles": tri_idx.astype(np.int32),
                "face_of_triangle": face_of.astype(np.int32), "vm": np.round(VM, 4), "u": np.round(U, 7)}
     if len(Bs) > 1:
