@@ -112,6 +112,63 @@ def test_aux_supports_stay_out_and_are_written_down(part, lib):  # noqa: F811
     assert not any("辅助" in s["name"] for s in st["supports"])
 
 
+def _aux_deform(**extra):
+    d = deform()
+    tag = lambda v: {"value": v, "tier": "测试", "source": "测试"}
+    d["conditions"]["deform"].update({k: tag(v) for k, v in extra.items()})
+    return d
+
+
+def test_aux_supports_enter_as_preloaded_compression_springs(part, lib):  # noqa: F811
+    """ADR-0218 S16：给了刚度和推力，每个辅助支承一个点弹簧——带预载（拉紧时只有弹簧推力）、法向刚度、没有切向、只推不拉"""
+    from tests.test_fixture_pins_0218 import setup
+    g, feats = part
+    res = go(part, lib, s=setup(aux=[(150.0, 80.0, 60.0)]))
+    st, _machined, mu, _clamps, info = F.study(_aux_deform(aux_stiffness_n_per_mm=60000, aux_preload_n=10), g, feats,
+                                               R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    aux = [s for s in st["supports"] if s["name"].startswith("aux")]
+    assert [s["name"] for s in aux] == ["aux1"]
+    a = aux[0]
+    assert a["preload_n"] == 10.0 and a["normal_stiffness_n_per_mm"] == 60000.0
+    assert "tangential_stiffness_n_per_mm" not in a and a.get("compression_only", True)
+    assert math.dist(a["point_mm"], F.frames(g, res)[0](res.fea_pins["aux"][0][1])) < 1e-6
+    assert "aux1" not in mu                                       # 浮动支承只撑法向，不核摩擦
+    assert info["aux"] == [["aux1", res.fea_pins["aux"][0][0]]] and "aux_not_in_fea" not in info
+    assert "示意值" in info["note"]
+
+
+def test_aux_supports_need_both_numbers(part, lib):  # noqa: F811
+    from tests.test_fixture_pins_0218 import setup
+    g, feats = part
+    res = go(part, lib, s=setup(aux=[(150.0, 80.0, 60.0)]))
+    st, *_rest, info = F.study(_aux_deform(aux_stiffness_n_per_mm=60000), g, feats, R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    assert not any(s["name"].startswith("aux") for s in st["supports"])
+    assert info["aux_not_in_fea"] and "aux_preload_n" in info["note"]
+
+
+def test_aux_on_curved_face_uses_the_job_face_number(part, lib, monkeypatch):  # noqa: F811
+    """点不在平面、圆柱面上（零件几何里曲面只有面心）：用作业 aux_faces 给的面号；没给就拒算"""
+    from tests.test_fixture_pins_0218 import setup
+    g, feats = part
+    res = go(part, lib, s=setup(aux=[(150.0, 80.0, 60.0)]))
+
+    at = F.frames(g, res)[0](res.fea_pins["aux"][0][1])
+    face_of = F.face_of
+
+    def nope(*_a, **_k):
+        raise ValueError("测试：不在平面上")
+
+    def face_of_but_aux(geom, p, outward):
+        return nope() if math.dist(p, at) < 1e-9 else face_of(geom, p, outward)
+    monkeypatch.setattr(F, "face_of", face_of_but_aux)
+    monkeypatch.setattr(F, "near_face", nope)
+    with pytest.raises(ValueError, match="aux_faces"):
+        F.study(_aux_deform(aux_stiffness_n_per_mm=6e4, aux_preload_n=10), g, feats, R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    st, *_ = F.study(_aux_deform(aux_stiffness_n_per_mm=6e4, aux_preload_n=10, aux_faces={"1": 7}), g, feats,
+                     R.Conditions(cuts=(MILL,)), res, "x.step", 30.0)
+    assert next(s for s in st["supports"] if s["name"] == "aux1")["faces"] == [8]
+
+
 needs_fea = pytest.mark.skipif(shutil.which("ccx") is None, reason="要 CalculiX")
 
 
@@ -312,3 +369,109 @@ def test_deform_reports_failed_level_and_downgrades_pass_for_stick(tmp_path):
     assert [UNKNOWN, "有限元网格 24 mm 那层只夹紧没算成（no_converge）：pin2b 来回变"] in fs
     assert all(st != PASS for st, _ in fs) and any(st == WARN and "平面度通过" in m for st, m in fs)
     assert any("不缩放" in m and "工步 4 走刀2" in m for _, m in fs) and r["items"]["变形可接受"]["status"] == UNKNOWN
+
+
+def test_preloaded_aux_is_only_a_force_in_clamp_only_solve(monkeypatch):
+    """ADR-0218 S16 靠 fixture_contact 的预载两步：只加夹紧力时只算第一步，辅助支承只是预载的力、不加刚度；
+    加切削时第二步它才是弹簧（求解换成桩，只看两步各带什么）"""
+    import numpy as np
+
+    from analysis.fea import fixture_contact as FC
+    runs = []
+
+    def fake_run(st, _ccx, _mats):
+        runs.append(st)
+        return {"point_springs": {}}, {"positions": np.zeros((1, 3)), "u": np.zeros((1, 3))}
+    monkeypatch.setattr(FC, "_run", fake_run)
+    spring = lambda n, **k: {"type": "point_spring", "body": "b", "faces": [1], "name": n, "point_mm": [0, 0, 0],
+                             "direction": [0, 0, 1], "radius_mm": 5, "normal_stiffness_n_per_mm": 1e4, **k}
+    base = {"supports": [spring("S1", tangential_stiffness_n_per_mm=1e3), spring("aux1", preload_n=10.0)],
+            "loads": [{"type": "patch_force", "name": "pull", "faces": [1], "point_mm": [0, 0, 0], "radius_mm": 5, "vector_n": [0, 0, -100]},
+                      {"type": "patch_force", "name": "Fc1", "faces": [1], "point_mm": [0, 0, 0], "radius_mm": 5, "vector_n": [10, 0, 0]}]}
+    pts = {x["name"]: x for x in base["supports"]}
+    clamp_only = dict(base, loads=base["loads"][:1])
+    tot, *_ = FC._two_steps(clamp_only, "ccx", {}, pts, {"aux1"}, set(), {}, {"pull"})
+    assert len(runs) == 1
+    assert [x["name"] for x in runs[0]["supports"]] == ["S1"]
+    assert any(x["name"] == "aux1·预载" and x["vector_n"] == [0.0, 0.0, 10.0] for x in runs[0]["loads"])
+    assert tot["aux1"]["normal_n"] == 10.0
+    runs.clear()
+    FC._two_steps(base, "ccx", {}, pts, {"aux1"}, set(), {}, {"pull"})
+    assert len(runs) == 2
+    s2 = next(x for x in runs[1]["supports"] if x["name"] == "aux1")
+    assert "preload_n" not in s2 and [x["name"] for x in runs[1]["loads"]] == ["Fc1"]
+
+
+def test_removed_preloaded_point_is_readded_by_motion_after_locking():
+    """带预载的点（锁住后才是弹簧）去掉后要不要加回：按锁住后的位移（第二步）加预载判，不按总位移——
+    夹紧那一步压向它的移动它没受过（ADR-0218 S16，审查发现的来回变）"""
+    import numpy as np
+
+    from analysis.fea import fixture_contact as FC
+    pt = {"name": "aux1", "faces": [1], "point_mm": [0, 0, 0], "direction": [0, 0, 1], "radius_mm": 5,
+          "normal_stiffness_n_per_mm": 1e4, "preload_n": 10.0}
+    surf = {"triangles": np.array([[0, 0, 0]]), "face_of_triangle": np.array([1]), "positions": np.zeros((1, 3)),
+            "u": np.array([[0.0, 0.0, -1.0]]),            # 总位移：压向支承 1 mm（夹紧那一步造成的）
+            "u_late": np.array([[0.0, 0.0, 0.01]])}       # 锁住后：离开支承 0.01 mm → 10 − 1e4 × 0.01 < 0，不加回
+    removed = {"aux1"}
+    assert FC._update({"aux1": pt}, {"aux1": FC._zero()}, surf, removed, {}, {}) is False and removed == {"aux1"}
+    surf["u_late"] = np.array([[0.0, 0.0, -0.001]])       # 锁住后压进 0.001 mm → 10 + 10 > 0，加回
+    assert FC._update({"aux1": pt}, {"aux1": FC._zero()}, surf, removed, {}, {}) is True and not removed
+    plain = {k: v for k, v in pt.items() if k != "preload_n"}   # 不带预载的点照旧按总位移
+    removed = {"aux1"}
+    assert FC._update({"aux1": plain}, {"aux1": FC._zero()}, dict(surf, u_late=np.zeros((1, 3))), removed, {}, {}) is True
+
+
+def test_clamp_only_friction_step_has_no_locked_springs(monkeypatch):
+    """只夹紧那次若有摩擦滑移修正（第二步只有滑移的片上的力），带预载的点还没锁，不进第二步（审查建议 1）"""
+    import numpy as np
+
+    from analysis.fea import fixture_contact as FC
+    runs = []
+    monkeypatch.setattr(FC, "_run", lambda st, *_a: (runs.append(st) or ({"point_springs": {}},
+                                                                         {"positions": np.zeros((1, 3)), "u": np.zeros((1, 3))})))
+    spring = lambda n, **k: {"type": "point_spring", "body": "b", "faces": [1], "name": n, "point_mm": [0, 0, 0],
+                             "direction": [0, 0, 1], "radius_mm": 5, "normal_stiffness_n_per_mm": 1e4, **k}
+    base = {"supports": [spring("S1", tangential_stiffness_n_per_mm=1e3), spring("aux1", preload_n=10.0)],
+            "loads": [{"type": "patch_force", "name": "pull", "faces": [1], "point_mm": [0, 0, 0], "radius_mm": 5, "vector_n": [0, 0, -100]}]}
+    pts = {x["name"]: x for x in base["supports"]}
+    FC._two_steps(base, "ccx", {}, pts, {"aux1"}, set(), {"S1": np.array([0.001, 0, 0])}, {"pull"})
+    assert len(runs) == 2 and [x["name"] for x in runs[1]["supports"]] == ["S1"]
+
+
+def test_contact_solve_resumes_from_checkpoint(monkeypatch, tmp_path):
+    """长算被打断（ADR-0218 S16）：每轮把接触状态写进续算点，重跑同一算例从那里接着算；算例改了续算点不用"""
+    import json
+
+    import numpy as np
+
+    from analysis.fea import fixture_contact as FC
+    seen = []
+
+    def fake_two_steps(base, ccx, mats, pts, pre, removed, slip, clamp):
+        seen.append(sorted(removed))
+        tot = {n: dict(FC._zero(), normal_n=(-5.0 if n == "B" and "B" not in removed else 5.0)) for n in pts}
+        surf = {"triangles": np.array([[0, 0, 0]]), "face_of_triangle": np.array([9]), "positions": np.zeros((1, 3)),
+                "u": np.zeros((1, 3))}
+        return tot, surf, [{"balance": None, "mesh_quality": None}]
+    monkeypatch.setattr(FC, "_two_steps", fake_two_steps)
+    monkeypatch.setattr(FC, "_mats", lambda st: {})
+    monkeypatch.setattr(FC.trust, "balance", lambda b: {"verdict": FC.trust.PASS})
+    monkeypatch.setattr(FC.trust, "mesh_quality", lambda q: {"verdict": FC.trust.PASS})
+    monkeypatch.setattr(FC, "_patch_u", lambda surf, pt: np.zeros(3))
+    sp = lambda n: {"type": "point_spring", "body": "b", "faces": [1], "name": n, "point_mm": [0, 0, 0], "direction": [0, 0, 1],
+                    "radius_mm": 5, "normal_stiffness_n_per_mm": 1e4}
+    study = {"format": "fea-study/1", "bodies": [{"id": "b", "step_path": "x.step", "material": "m"}],
+             "supports": [sp("A"), sp("B")], "loads": [{"type": "patch_force", "name": "P", "faces": [1], "point_mm": [0, 0, 0],
+                                                        "radius_mm": 5, "vector_n": [0, 0, -1]}], "steps": [{"id": "s", "type": "static"}]}
+    monkeypatch.setattr(FC, "_check_input", lambda st: {x["name"]: x for x in st["supports"]})
+    ck = tmp_path / "ck.json"
+    r = FC.solve(study, "ccx", checkpoint=ck)
+    assert r["status"] == "ok" and r["removed"] == ["B"] and seen == [[], ["B"]]
+    assert json.loads(ck.read_text())["removed"] == ["B"]
+    seen.clear()
+    FC.solve(study, "ccx", checkpoint=ck)                      # 续算：直接从去掉 B 的状态起，一轮就收
+    assert seen == [["B"]]
+    seen.clear()
+    FC.solve(dict(study, name="改了"), "ccx", checkpoint=ck)    # 算例变了：续算点作废，从头算
+    assert seen == [[], ["B"]]

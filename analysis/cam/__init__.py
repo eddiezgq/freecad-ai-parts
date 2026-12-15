@@ -981,8 +981,21 @@ def turn_build_op(ctx, sc, spec, c):
     if k == "rough":
         e = ctx["e"]
         hz = _heights(c)
+        strat, vary = c.get("strategy") or "layers", c.get("ap_vary") or 0.0
+        if strat not in ("layers", "prime"):
+            raise SetupError(f"粗车 strategy 只能是 layers（常规分层）或 prime（全向反向纵车，ADR-0255）：{strat!r}")
+        fixed = ("铸锻件毛坯的仿形粗车" if sc.get("stock") else "CYCLE95" if c.get("cycle95") else "G71 固定循环" if c.get("cycles") else None)
+        if fixed and strat == "prime":
+            raise SetupError(f"全向反向纵车（ADR-0255）不能与{fixed}一起用：反向纵车只做棒料毛坯、展开成直线段")
+        if fixed and vary:
+            raise SetupError(f"变切深 ap_vary（ADR-0255）不能与{fixed}一起用：{fixed}按固定切深分层")
+        if strat == "prime":
+            if c.get("kappa_deg") is None:
+                raise SetupError("全向反向纵车（ADR-0255）要写 kappa_deg：刀片朝 +Z 走刀那条刃的主偏角（度，照刀具样本填，不设缺省）")
+            c["f"], prime_note = P.prime_feed(c["kappa_deg"], c.get("f"), c.get("hex"))
+        f_face = c["f"] * math.sin(math.radians(c["kappa_deg"])) if strat == "prime" else c["f"]   # 反向纵车放大的 f 不用于车端面（ADR-0255）
         mv = ([dict(m, face=True) for m in
-               P.turn_face(stock_d, e, max(min(c["ap"], 2.0), 0.2), c["f"], nose_r=c.get("nose_r", 0.0), clear=hz["clear"])]
+               P.turn_face(stock_d, e, max(min(c["ap"], 2.0), 0.2), f_face, nose_r=c.get("nose_r", 0.0), clear=hz["clear"])]
               if e > 1e-3 else [])                     # face：车端面这几步（B 轴车削可另转一个 B，书 5 章①）
         op = {"tool": {"n": 1, "name": "外圆粗车刀"}, "spindle": {"css": c["vc"], "max_rpm": max_rpm}, "moves": mv, "title": "粗车"}
         if sc.get("stock"):                        # 铸锻件毛坯：仿形粗车（ADR-0239），展开成直线段（不出 G73 循环）
@@ -1006,9 +1019,15 @@ def turn_build_op(ctx, sc, spec, c):
             op["cycles"] = [{"type": "G71", "i0": i0, "i1": len(mv), "x0": stock_d, "z0": hz["clear"], "d": c["ap"],
                              "e": hz["retract"], "u": 2 * allow_r, "w": allow_z, "f": c["f"], "blocks": blocks,
                              "f_fin": c.get("finish_f", c["f"])}]
+        elif strat == "prime":                     # 全向反向纵车（ADR-0255）：从轴肩切入、往 +Z 车出
+            mv += P.turn_prime(tgt, stock_d, c["ap"], c["f"], c["kappa_deg"], f_plunge=c.get("f_plunge"),
+                               allow_r=c.get("allow_r", ctx["allow"]), allow_z=c.get("allow_z", 0.1),
+                               nose_r=c.get("nose_r", 0.0), ap_vary=vary, note=prime_note, **hz)
+            return {"op": op, "tools": {1: {"kind": "turn", "nose_r": c.get("nose_r", 0.0), "trail_deg": float(c["kappa_deg"]),
+                                            "prime": True}}, "target": {}}
         else:
             mv += P.turn_rough(tgt, stock_d, c["ap"], c["f"], c.get("allow_r", ctx["allow"]), c.get("allow_z", 0.1),
-                               nose_r=c.get("nose_r", 0.0), **hz)
+                               nose_r=c.get("nose_r", 0.0), ap_vary=vary, **hz)
         return {"op": op, "tools": {1: {"kind": "turn", "nose_r": c.get("nose_r", 0.0)}}, "target": {}}
     if k == "finish":
         hz = _heights(c)
@@ -1464,7 +1483,10 @@ def turn_power_items(setup, ctx, sc, built, ap_sim):
     for spec, c, op in built:
         k, title = spec["kind"], op["title"]
         if k == "rough":
-            items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": max(ap_sim.get(1, 0.0), 1e-3), "d": stock_d, **kr(1)}))
+            if c.get("strategy") == "prime":       # 反向纵车（ADR-0255）：按 +Z 那一刀算——切深取设定 ap、主偏角取 kappa_deg
+                items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": float(c["ap"]), "d": stock_d, "kr_deg": float(c["kappa_deg"])}))
+            else:
+                items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": max(ap_sim.get(1, 0.0), 1e-3), "d": stock_d, **kr(1)}))
         elif k == "finish":
             items.append((title, "turn", {"vc": c["vc"], "f": c["f"], "ap": max(ap_sim.get(2, 0.0), 1e-3),
                                           "d": max(d for _z, d in tgt), **kr(2)}))
@@ -1948,7 +1970,7 @@ def _turn(setup, mach):
                        **({"turn_b_face_deg": {str(n): v for n, v in fb.items()}} if fb else {})}
         for n_, tr in trail_angles(setup_b).items():      # 外圆刀的副偏角：仿真里刀尖右边的刀体按它抬起来（ADR-0106 C4a）
             n_ = nmap.get(n_, n_)
-            if n_ in tools_sim and tools_sim[n_].get("kind") == "turn":
+            if n_ in tools_sim and tools_sim[n_].get("kind") == "turn" and not tools_sim[n_].get("prime"):   # 反向纵车按 kappa_deg（ADR-0255）
                 tools_sim[n_] = {**tools_sim[n_], "trail_deg": tr}
         part_w = float((sc.get("parting") or {}).get("tool_w") or 0.0)
         slen = _bar_len(setup, total, e) if part_w else total + e   # 棒料切断：卡爪、卡盘按棒料伸出的长度放

@@ -16,10 +16,15 @@ from pathlib import Path
 import numpy as np
 
 from analysis.common import materials
+from analysis.fea import contact_diag as CD
 from analysis.fea import geometry, safety, trust
+from analysis.fea.ccx_selftest import contact_selftest
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
+
+
+NOT_YET = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节"}
 
 
 class StudyInvalid(ValueError):
@@ -37,6 +42,8 @@ def validate(study: dict) -> None:
         raise StudyInvalid("实体的 id 重复")
     refs = [x["body"] for x in study["supports"] + study.get("loads", [])]
     for c in study.get("connections") or []:
+        if c["type"] in NOT_YET:                    # ADR-0252：schema 已收，求解器写法在细则-F4 PR ③
+            raise StudyInvalid(f"连接类型 {c['type']}（{NOT_YET[c['type']]}）暂不支持：细则-F4 PR ③ 实现后可用")
         refs += [c["body"]] if c["type"] == "bolt_preload" else [c["a"]["body"], c["b"]["body"]]
         if c["type"] != "bolt_preload" and c["a"]["body"] == c["b"]["body"]:
             raise StudyInvalid("连接的两侧要在不同的实体上")
@@ -570,6 +577,16 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                  "应力、位移、接触压力都取加密后的结果；上面的网格收敛核查是加密前做的")
         if it_c:
             items.append(it_c)
+    if stats.get("contact"):                             # 细则-F4：求解器接触自检、作用—反作用、穿透、稳定弹簧
+        cs = stats["contact"]
+        for it in (CD.ccx_item(contact_selftest(ccx), True), CD.action_reaction_item(cs.get("pairs") or []),
+                   CD.penetration_item(cs.get("pairs") or [], bool(cs.get("penalty_raised"))),
+                   CD.stab_item((cs.get("stabilized") or {}).get("share"), (cs.get("stabilized") or {}).get("bodies") or [])):
+            if it:
+                items.append(it)
+        notes += cs.get("notes") or []
+        if (cs.get("stabilized") or {}).get("share") is None and cs.get("stabilized"):
+            items.append(trust.item("稳定弹簧", trust.UNKNOWN, "加了稳定弹簧，但读不到总载荷，弹簧分走多少力没法判", "检查载荷与支承"))
     if pre_note:
         notes.insert(0, pre_note)
     tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
@@ -839,9 +856,55 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
         res, _ = run_buckling(lv, ccx, 3)
     except solve.Cancelled:
         raise
+    except solve.TooBig as e:               # ADR-0253：静力网格放不下直接法，整体放大网格（≤ 2 倍）重算一次
+        return _coarse_buckling(lv, ccx, str(e))
     except Exception as e:  # noqa: BLE001  网格划不出（Gmsh 抛 Exception）、求解失败：如实说没做成
         return safety.buckling_item(None, str(e))
     return safety.buckling_item(res.get("load_factors"))
+
+
+COARSE_MAX = 2.0           # ADR-0253：粗网格最多放大 2 倍（静力网格板厚两层，放大 2 倍还有一层二阶单元）
+COARSE_MARGIN = 0.9        # 直接法估计 ≤ 可用内存九成（pick_solver 的门槛）之外再留一成
+
+
+def _coarse_scale(n_nodes: int, avail_mb: float | None, scale_now: float = 1.0) -> float | None:
+    """按直接法内存公式求网格放大倍数：使估计 ≤ 可用内存 × MEM_DIRECT_SHARE × COARSE_MARGIN；节点数按放大倍数的三次方减少。
+    可用内存不知道时返回 None"""
+    from analysis.fea import solve
+
+    if not avail_mb:
+        return None
+    budget = solve.MEM_DIRECT_SHARE * COARSE_MARGIN * avail_mb
+    a, b = solve.MEM_SPOOLES
+    n_target = 1e4 * (budget / a) ** (1 / b)
+    return scale_now * max(n_nodes / n_target, 1.0) ** (1 / 3) * 1.02
+
+
+def _coarse_buckling(lv: dict, ccx: str, why: str) -> dict:
+    """ADR-0253：附带屈曲核查放不下时，整体放大网格（probe_scale，与试算网格同一机制）重算；放大到 2 倍还放不下照旧判待确认。
+    粗网格偏刚、屈曲系数偏高，判据从严（safety.buckling_item 的 coarse）"""
+    from analysis.fea import solve
+
+    sc = 1.0
+    for _ in range(3):
+        n = solve.solve_bodies(lv["bodies"], {**lv, "dry": True, "probe_scale": sc}, ccx)["nodes"]
+        new = _coarse_scale(n, solve.available_mb(), sc)
+        if new is None:
+            return safety.buckling_item(None, why)
+        if new > COARSE_MAX:
+            return safety.buckling_item(None, f"{why}；网格整体放大到 {COARSE_MAX:g} 倍也放不下（约要放大 {new:.2g} 倍）")
+        sc = new
+        solve.stage(f"附带屈曲核查（网格放大 {sc:.2g} 倍）")
+        try:
+            res, _ = run_buckling({**lv, "probe_scale": sc}, ccx, 3)
+        except solve.Cancelled:
+            raise
+        except solve.TooBig:
+            continue                         # 节点数没按三次方减少（局部加密等）：按实际节点数再放大一次
+        except Exception as e:  # noqa: BLE001  同上：如实说没做成
+            return safety.buckling_item(None, f"{why}；放大 {sc:.2g} 倍的粗网格也没算成：{e}")
+        return safety.buckling_item(res.get("load_factors"), coarse={"scale": round(sc, 3), "nodes": res.get("nodes")})
+    return safety.buckling_item(None, f"{why}；网格放大 {sc:.2g} 倍仍放不下")
 
 
 def _temperature_items(study: dict, mats: dict) -> list[dict]:

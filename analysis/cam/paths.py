@@ -352,20 +352,42 @@ def _follow(prof, f, stock_d, clear=CLEAR, comp=None):
     return mv
 
 
-def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=True, nose_r=0.0, clear=CLEAR, retract=0.5):
+def ap_vary_check(v) -> float:
+    """变切深比例（ADR-0255 第 4 条）：0 ≤ v ≤ 0.5"""
+    if not isinstance(v, numbers.Real) or isinstance(v, bool) or not math.isfinite(v) or not 0.0 <= v <= 0.5:
+        raise CamError(f"变切深比例 ap_vary 要在 0 ~ 0.5 之间：{v!r}")
+    return float(v)
+
+
+def _layer_aps(ap, vary):
+    """各层切深（ADR-0255 第 4 条）：轮流取 ap、ap × (1 − vary)；vary = 0 每层都是 ap"""
+    k = 0
+    while True:
+        yield ap * (1.0 - vary) if k % 2 else ap
+        k += 1
+
+
+def _vary_note(vary, ap):
+    return f"，变切深 ap / {ap * (1 - vary):g} 轮流（分散沟槽磨损）" if vary > 0 else ""
+
+
+def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=True, nose_r=0.0, clear=CLEAR, retract=0.5, ap_vary=0.0):
     """分层粗车（相当于 FANUC G71，展开成直线段）：每层直径减 2×ap，车到碰到留余量的轮廓为止；
-    最后（profile_pass）沿留余量的轮廓走一刀，去掉分层留下的台阶（刀尖圆弧 nose_r 补偿）。"""
+    最后（profile_pass）沿留余量的轮廓走一刀，去掉分层留下的台阶（刀尖圆弧 nose_r 补偿）。
+    ap_vary > 0：各层切深轮流取 ap、ap × (1 − ap_vary)（ADR-0255）"""
     ap = _step("粗车切深 ap", ap)
+    vary = ap_vary_check(ap_vary)
     z_monotone_check(profile)
     tgt = with_allowance(profile, allow_r, allow_z)
     dmin = min(d for _, d in tgt)
-    _passes("分层粗车", math.ceil(max(0.0, stock_d - dmin) / (2 * ap)))
+    _passes("分层粗车", math.ceil(max(0.0, stock_d - dmin) / (2 * ap * (1 - vary / 2))))
     if profile_type(tgt) == 2:
-        return _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract)
-    mv = [{"t": "comment", "text": f"分层粗车（每层 ap={ap:g}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
+        return _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract, vary)
+    mv = [{"t": "comment", "text": f"分层粗车（每层 ap={ap:g}{_vary_note(vary, ap)}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
     d = stock_d
+    aps = _layer_aps(ap, vary)
     while d > dmin + 1e-6:
-        d_new = max(d - 2 * ap, dmin)
+        d_new = max(d - 2 * next(aps), dmin)
         zstop = z_reach(tgt, d_new + 1e-6)
         if zstop < -1e-6:
             mv += [{"t": "rapid", "x": d_new, "z": clear}, {"t": "feed", "x": d_new, "z": zstop, "f": f},
@@ -376,6 +398,52 @@ def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=T
         return mv
     mv.append({"t": "comment", "text": "沿留余量的轮廓走一刀"})
     return mv + _follow(nose_comp(tgt, nose_r), f, stock_d, clear=clear)
+
+
+def prime_feed(kappa_deg, f=None, hex_mm=None):
+    """全向反向纵车的进给（ADR-0255 第 3 条）：写了 hex（最大切屑厚度）→ f = hex ÷ sin κ；没写用 f。返回 (f, 说明)"""
+    if not isinstance(kappa_deg, numbers.Real) or isinstance(kappa_deg, bool) or not 0.0 < kappa_deg < 90.0:
+        raise CamError(f"全向反向纵车要写朝 +Z 走刀那条刃的主偏角 kappa_deg（0 ~ 90°，照刀具样本，不设缺省）：{kappa_deg!r}")
+    s = math.sin(math.radians(kappa_deg))
+    if hex_mm is not None:
+        h = _step("最大切屑厚度 hex", hex_mm)
+        return h / s, f"进给 f = hex ÷ sin κ = {h:g} ÷ sin {kappa_deg:g}° = {h / s:.4g} mm/r"
+    return _step("进给 f", f), f"进给 f = {f:g} mm/r（切屑厚度 hex = f × sin κ = {f * s:.4g} mm）"
+
+
+def turn_prime(profile, stock_d, ap, f, kappa_deg, f_plunge=None, allow_r=0.3, allow_z=0.1, nose_r=0.0, clear=CLEAR, retract=0.5,
+               ap_vary=0.0, note=""):
+    """全向反向纵车（山特维克 PrimeTurning 式，ADR-0255 第 2 条）：一型轮廓、棒料毛坯。每层直径减 2×ap，
+    在这层要车到的左端（留余量轮廓碰到这层直径处）上方 retract 进给切入，沿 +Z 车出端面以外 clear，抬到下一层上方再来；
+    最后沿留余量的轮廓走一刀（同常规分层，往 −Z 用另一条刃，进给取切入进给）。切入进给 f_plunge 没写取 f × sin κ（切屑厚度不超过 hex）"""
+    ap = _step("粗车切深 ap", ap)
+    vary = ap_vary_check(ap_vary)
+    z_monotone_check(profile)
+    tgt = with_allowance(profile, allow_r, allow_z)
+    if profile_type(tgt) == 2:
+        raise CamError(f"全向反向纵车只做一型轮廓：这次装夹的外圆轮廓有凹槽（Z{pocket_z(tgt):.2f} 处往左变小），改用常规分层粗车")
+    fp = f * math.sin(math.radians(kappa_deg)) if f_plunge is None else _step("切入进给 f_plunge", f_plunge)
+    dmin = min(d for _, d in tgt)
+    _passes("全向反向纵车", math.ceil(max(0.0, stock_d - dmin) / (2 * ap * (1 - vary / 2))))
+    mv = [{"t": "comment", "text": f"全向反向纵车（从轴肩切入、往 +Z 车出；κ {kappa_deg:g}°，{note or f'f {f:g}'}，切入 f {fp:.4g}；"
+                                    f"每层 ap={ap:g}{_vary_note(vary, ap)}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
+    d = stock_d
+    aps = _layer_aps(ap, vary)
+    up = None                                         # 上一层车完抬到的高度（直径）
+    while d > dmin + 1e-6:
+        d_new = max(d - 2 * next(aps), dmin)
+        zstop = z_reach(tgt, d_new + 1e-6)
+        if zstop < -1e-6:
+            x_in = d + 2 * retract
+            if up is None or abs(up - x_in) > 1e-9:
+                mv.append({"t": "rapid", "x": x_in, "z": clear})
+            mv += [{"t": "rapid", "x": x_in, "z": zstop}, {"t": "feed", "x": d_new, "z": zstop, "f": fp},
+                   {"t": "feed", "x": d_new, "z": clear, "f": f}]
+            up = d_new + 2 * retract
+            mv.append({"t": "rapid", "x": up, "z": clear})
+        d = d_new
+    mv.append({"t": "comment", "text": f"沿留余量的轮廓走一刀（往 −Z，进给取切入进给 {fp:.4g}：任何主偏角下切屑厚度都不超过 hex）"})
+    return mv + _follow(nose_comp(tgt, nose_r), fp, stock_d, clear=clear)
 
 
 def offset_profile(profile, delta, step=0.05):
@@ -467,18 +535,19 @@ def _cut_levels(poly, levels):
     return out
 
 
-def _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract):
+def _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract, vary=0.0):
     """二型轮廓（有凹槽）的分层粗车（书命题 6.5.2，M49 P1 包 B）：每层只车“上一层高度以下还有料”的那几段，
     刀尖沿 max(这一层高度, 补偿后的留余量轮廓) 走——凹槽里也一层一层下，每刀切深不超过 ap；
     在槽右边上方快移过去、进给下刀；一段车完先斜退（不超过这一段宽度的一半），再往右上快移到右边走过的最高处 + 退刀量，
     快移回安全距离。每层都贴着轮廓走过，不再另走“沿轮廓一刀”"""
     T = nose_comp(tgt, nose_r)
     dmin = min(d for _, d in T)
-    mv = [{"t": "comment", "text": f"分层粗车（二型轮廓：凹槽也分层，每层 ap={ap:g}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
+    mv = [{"t": "comment", "text": f"分层粗车（二型轮廓：凹槽也分层，每层 ap={ap:g}{_vary_note(vary, ap)}，留余量 径向 {allow_r:g} 轴向 {allow_z:g}）"}]
     xo = max(stock_d, max(d for _, d in T)) + 2 * clear
     d = stock_d
+    aps = _layer_aps(ap, vary)
     while d > dmin + 1e-6:
-        d_new = max(d - 2 * ap, dmin)
+        d_new = max(d - 2 * next(aps), dmin)
         Q = _cut_levels(T, [d, d_new])
         runs, cur = [], None
         for k in range(len(Q) - 1):
