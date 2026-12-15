@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from analysis.cam import rough3d as R3
@@ -28,6 +30,26 @@ def tool_spec(t: dict) -> dict:
     if k in ("flat_endmill", "face_mill"):
         return {"kind": "endmill", "d": d}
     raise Rough3dError(f"三维开粗要用平底、牛鼻或球头铣刀，{t.get('name', t.get('id'))} 是 {k}")
+
+
+HOLDER_CLEAR_MM = 1.0    # 刀杆、刀柄离零件的间隙（Fusion 的 Shaft / Holder Clearance，ADR-0262）
+
+
+def holder_parts(t: dict) -> list[tuple[float, float, float]]:
+    """刀具 → 刀杆、刀柄的圆柱段 [(离刀尖的起高, 半径, 间隙)]（ADR-0262）。刃长以上是刀杆（没写刃长按 2 倍直径），
+    伸出长以上是刀柄外形（各段按大端半径）；没写伸出长就不查刀杆以上，没写刀柄外形就不查刀柄"""
+    d = float(t["diameter_mm"])
+    out = []
+    flute = float(t.get("flute_length_mm") or 2 * d)
+    stick = t.get("stickout_mm")
+    shank_r = float(t.get("shank_diameter_mm") or d) / 2
+    if stick and float(stick) > flute:
+        out.append((flute, shank_r, HOLDER_CLEAR_MM))
+    prof = (t.get("holder") or {}).get("profile_mm") or []
+    for (r0, z0), (r1, z1) in itertools.pairwise(prof):
+        if z1 > z0:
+            out.append((float(z0), float(max(r0, r1)), HOLDER_CLEAR_MM))
+    return out
 
 
 def R3_spec(prog_op: dict) -> dict:
@@ -85,13 +107,17 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
         raise Rough3dError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
     pl = R3.plan(tri, stock_lo, stock_hi, ts, stepdown=float(spec["step_down_mm"]), radial=radial, axial=axial, tol=tol,
                  fine=spec.get("fine_step_mm"), flat_detect=bool(spec.get("flat_detect", True)),
-                 rest_ops=list(prev_ops) if rest and prev_ops else None, ignore=spec.get("ignore_mm"), stock_top=stock_top)
+                 rest_ops=list(prev_ops) if rest and prev_ops else None, ignore=spec.get("ignore_mm"), stock_top=stock_top,
+                 parts=holder_parts(t))
     safe = float(stock_hi[2]) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
     out: list[dict] = []
-    z_above = float(stock_hi[2])
+    bl = pl.get("blocked") or {}
+    if bl.get("cells"):                           # 刀杆、刀柄挡着、刀下不去的地方（ADR-0262）：写进程序注释和工序说明
+        out.append({"t": "comment", "text": f"刀杆刀柄避让：约 {bl['area_mm2']:.0f} mm² 刀下不到位，最多少铣 {bl['max_mm']:.2f} mm（换伸出更长的刀或另开工序）"})
     for L in pl["levels"]:
+        z_above = float(L.get("above", stock_hi[2]))
         if not L["region"] or not L["stock_poly"]:
             continue
         res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)))
@@ -102,7 +128,6 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
             out += R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
                                   helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp,
                                   cl=pl["cl"], grid=pl["grid"])
-        z_above = L["z"]
     bad = R3.check_moves([m for m in out if m["t"] != "comment"], pl["cl"], pl["grid"])
     if bad:
         raise Rough3dError("三维开粗刀路自查有过切，不出程序：" + "；".join(bad))

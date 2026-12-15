@@ -7452,5 +7452,6 @@
 "残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）": "Rest roughing needs another milling operation before it (it only cuts what earlier operations left)",
 "{}：这个方向上已经没有料了": "{}: there is no material left in this direction",
 "按残料自动定向（ADR-0258）：这个方向铣得到 {} / {} 个残料点": "Auto orientation by rest material (ADR-0258): this direction reaches {} / {} rest points",
-"未知：还有 {} / {} 个残料点（间距 {} mm）哪个够得着的方向都铣不到（倒扣更深、或机床回转轴够不着）：要换装夹或五轴联动": "Unknown: {} / {} rest points (spacing {} mm) cannot be reached from any reachable direction (deeper undercut, or out of the rotary axes' range): another setup or simultaneous 5-axis is needed"
+"未知：还有 {} / {} 个残料点（间距 {} mm）哪个够得着的方向都铣不到（倒扣更深、或机床回转轴够不着）：要换装夹或五轴联动": "Unknown: {} / {} rest points (spacing {} mm) cannot be reached from any reachable direction (deeper undercut, or out of the rotary axes' range): another setup or simultaneous 5-axis is needed",
+ "刀杆刀柄避让": "Shaft and holder avoidance"
 }
