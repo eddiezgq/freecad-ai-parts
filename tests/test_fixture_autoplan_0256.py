@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from engine.fixture import autoplan as AP
 from engine.fixture import clampcode as C
 from engine.fixture import connect
@@ -51,11 +53,29 @@ def test_negative_quarter_turn_is_normalised():
     assert connect._rot(1.0, 2.0, -90) == connect._rot(1.0, 2.0, 270)
 
 
-def test_the_box_part_that_already_assembles():
-    """FTC-07：一面两销自动写出来，装得上通过（第一轮里唯一走通的；以后修好的零件往这里加）"""
+ASSEMBLES = ["examples/fixtures/m1/wqls_l_geometry.json", "examples/fixtures/m1/wqls_u_geometry.json",
+             "examples/fixtures/parts/nist_ctc_03_geometry.json", "examples/fixtures/parts/nist_ftc_07_geometry.json",
+             "examples/fixtures/parts/nist_ftc_08_geometry.json", "examples/fixtures/parts/nist_ftc_09_geometry.json",
+             "examples/fixtures/parts/wq_bodyts_geometry.json"]
+
+
+@pytest.mark.parametrize("path", ASSEMBLES, ids=lambda p: Path(p).stem)
+def test_parts_that_assemble_after_round_two(path):
+    """第二轮修好以后一面两销自动写出来、装得上通过的 7 个（以后修好的零件往这里加）"""
     from tools.fixture_m1 import auto_plan as AU
     from tools.fixture_m1 import run_job as J
     rp, rc = J.real_library()
-    r = AU.one("examples/fixtures/parts/nist_ftc_07_geometry.json", AU.settings(), rp, rc)
-    assert r["runs"]["test"]["items"]["装得上"]["status"] == "pass"
+    r = AU.one(path, AU.settings(), rp, rc)
+    assert r["runs"]["test"]["items"]["装得上"]["status"] == "pass", r["runs"]["test"]["items"]["装得上"]["findings"]
     assert r["seconds"]["合计"] < 60
+
+
+def test_half_cylinder_pin_holes_are_merged():
+    """CTC-04 的孔导出成两个半圆柱：销孔特征带两块面，拼装器合成一段孔"""
+    from engine.fixture import realpins as RP
+    g, _rec, b = _plan("examples/fixtures/parts/nist_ctc_04_geometry.json")
+    mf = [R.ModelFace.from_dict(f) for f in g["faces"]]
+    got, _ = R.feature_faces(b["feats"]["pin1"], mf)
+    assert len(got) == 2
+    m = RP._merge_cyl([g["faces"][i] for i in got])
+    assert m is not None and abs(m["area_mm2"] - sum(g["faces"][i]["area_mm2"] for i in got)) < 1e-9

@@ -70,6 +70,22 @@ def _hole_center(fd: Mapping, p0, n) -> tuple[float, float, float] | None:
     return _on_plane(fd["axis_point"], p0, n)
 
 
+def _merge_cyl(fds: Sequence[Mapping]) -> dict | None:
+    """同一段孔被切成几块圆柱面（很多 CAD 导出的孔是两个半圆柱）：同轴同半径的合成一个面摘要（面积相加、面心取轴上的面积加权），
+    不是同一段孔返回 None（ADR-0256 T3）"""
+    if not fds or any(f.get("surface") != "cylinder" or f.get("inner") is not True for f in fds):
+        return None
+    a0, p0_, r0 = _unit(fds[0]["axis_dir"]), tuple(map(float, fds[0]["axis_point"])), float(fds[0]["radius_mm"])
+    for f in fds[1:]:
+        if abs(abs(dot(_unit(f["axis_dir"]), a0)) - 1.0) > 1e-6 or abs(float(f["radius_mm"]) - r0) > 1e-6 or \
+                norm(cross(sub(tuple(map(float, f["axis_point"])), p0_), a0)) > 1e-3:
+            return None
+    area = sum(float(f["area_mm2"]) for f in fds)
+    c = tuple(sum(_on_axis(f)[k] * float(f["area_mm2"]) for f in fds) / area for k in range(3))
+    return {"surface": "cylinder", "inner": True, "axis_dir": list(a0), "axis_point": list(p0_), "radius_mm": r0,
+            "area_mm2": area, "center": list(c)}
+
+
 def _on_axis(fd: Mapping) -> tuple[float, float, float]:
     """圆柱面的面心投到轴线上（不是整圈的孔面，面心不在轴线上）"""
     a = _unit(fd["axis_dir"])
@@ -385,7 +401,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     pins = []
     for x in (rp[0], dp[0]):
         hi = [i for ref in x["features"] for i in faces_of(ref)]
-        c = _hole_center(geom.faces[hi[0]], p0, n) if len(hi) == 1 else None
+        fd = geom.faces[hi[0]] if len(hi) == 1 else _merge_cyl([geom.faces[i] for i in hi]) if hi else None
+        c = _hole_center(fd, p0, n) if fd is not None else None
         if c is None:
             st.findings.append(Finding(FAIL, f"定位销 {x['id']}（{'、'.join(x['features'])}）要对上一个与主基准面垂直的孔"))
             return R._report(res, settings)
@@ -472,7 +489,13 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         res.part_boxes, res.keepout = boxes, keep
         return R._report(res, settings)
     slide = 0.0 if pulls else job.slide_mm
-    lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), slide) for nm, q in spts]
+    if pulls:
+        lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), slide) for nm, q in spts]
+    else:
+        # 不靠拉紧取点时支承点可以挪去对孔网，但不许挪出面：每个点最多挪到离边还剩余量（同 realpart 的 3-2-1）
+        bt = by[big.id]
+        lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), min(slide, max(0.0, (R._room(bt, T(q)) - margin) / math.sqrt(2))))
+               for nm, q in spts]
     prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, [], dict(stock), dict(comps), keepout=keep, solver=solver)
     res.assembly = a = A.search(plates, prob)
     res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(pulls)
@@ -695,7 +718,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         res.checks["F2"] = CheckResult("F2 落点", [Finding(PASS, f"支承点 {len(on)} 个取在主基准面的拉紧孔上（支承件带穿杆孔，"
                                                                "接触面是孔外一圈，孔边到面边的距离照模型）")])
     else:
-        res.checks["F2"] = check_placement([replace(p, face=prim[0].id) for p in on], tfaces, margin)
+        # 支承点是在面积最大的那块面上取的（主基准平面组可能有几块面）：按那块查落点
+        res.checks["F2"] = check_placement([replace(p, face=big.id) for p in on], tfaces, margin)
     for nm in ("要做：辅助支承专用支架",) * bool(aux) + ("要做：侧推缸支架",) * bool(pushes):
         res.notes.append(nm)
     res.bom_lines = R.bom_lines(a.bom, prob.stock, made_now, {p["id"] for p in plates})
