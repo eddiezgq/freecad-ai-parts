@@ -1005,6 +1005,7 @@ def timing(parsed, m):
                     planned[k] = base[k] * (bt / 1000.0) / tot
         model = (model or "") + f"；每段至少 {bt:g} ms（程序段处理时间）"
 
+    by_tool: dict = {}                               # 按刀号的切削进给用量（ADR-0251 第 2 条）
     for k, mv in enumerate(parsed["moves"]):
         t = naive[k] if planned is None else planned[k]
         a, b = mv["a"], mv["b"]
@@ -1018,11 +1019,29 @@ def timing(parsed, m):
         else:
             cut += t
             Lc += L
+            u = by_tool.setdefault(int(mv.get("tool") or 0), {"cut_s": 0.0, "cut_len_mm": 0.0, "holes": set(), "rpm": 0.0, "vc": 0.0})
+            u["cut_s"] += t
+            u["cut_len_mm"] += L
+            if lathe and not mv.get("pieces"):     # 车削：主轴转速随直径变（G96），切削速度按两端直径取大
+                for x in (a[0], b[0]):
+                    r_ = _rpm(mv, x, m)
+                    u["rpm"] = max(u["rpm"], r_)
+                    u["vc"] = max(u["vc"], math.pi * abs(x) * r_ / 1000.0)
+            else:
+                u["rpm"] = max(u["rpm"], min(float(mv.get("rpm") or 0.0), m["max_rpm"]))
+            if mv.get("cycle"):                   # 钻孔循环：一个孔位记一次（同一行 G91 K 重复的孔位置不同）
+                u["holes"].add((mv["line"], round(a[0], 4), round(a[1], 4)))
         mv["dt"] = t
     tc = len(parsed["tool_changes"]) * m["tool_change_s"]
     dw = float(parsed.get("dwell_s") or 0.0)         # G04、G82 / G89 孔底暂停（M49）
     out = {"cut_s": cut, "rapid_s": rap, "tool_s": tc, "total_s": cut + rap + tc + dw, "cut_len_mm": Lc, "rapid_len_mm": Lr,
            "tool_changes": len(parsed["tool_changes"]), "time_model": model}
+    if by_tool:
+        out["by_tool"] = {str(k): {"cut_s": round(v["cut_s"], 3), "cut_len_mm": round(v["cut_len_mm"], 3),
+                                   **({"holes": len(v["holes"])} if v["holes"] else {}),
+                                   **({"rpm_max": round(v["rpm"], 3)} if v["rpm"] > 0 else {}),
+                                   **({"vc_work_max_m_min": round(v["vc"], 3)} if v["vc"] > 0 else {})}
+                          for k, v in sorted(by_tool.items())}
     if notes:
         out["time_notes"] = notes
     if dw:
