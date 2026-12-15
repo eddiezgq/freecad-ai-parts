@@ -65,7 +65,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "candidate": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face"]},
+          "candidate": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face", "hole+face"]},
           "code": {"type": "string", "pattern": "^[A-Z]$"},
           "name": {"type": "string"}
         },
@@ -85,7 +85,7 @@
       "type": "object",
       "additionalProperties": {
         "type": "array",
-        "items": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face"]}
+        "items": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face", "hole+face"]}
       }
     },
     "skeletons": {
@@ -94,7 +94,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "mode": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face"]},
+          "mode": {"enum": ["plane+2holes", "3-2-1", "v-block", "short-cylinder+face", "hole+face"]},
           "name": {"type": "string"},
           "elements": {
             "type": "array",
