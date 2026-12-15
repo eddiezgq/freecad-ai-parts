@@ -114,7 +114,7 @@ AI 只做提议和解释：新零件归哪个族、没有模板时提议骨架�
 
 - **S1 格式**：规则表 `schema/rules/contact-wrench.json`（第二节的接触签名）和 `schema/rules/scheme-families.json`（方案族模板：骨架、接触类型与个数、落在哪类面、用哪些元件族、参数映射），各带 schema 和表的测试。七个模板先写进表，`verified: false`。
 - **S2a 格式**：示意切削载荷规则表（教材切削力公式、教学缺省值、出处），单独成 PR。
-- **S2 矩阵与判定**：`engine/fixture/matrices.py`——A_p、C、A_f 的生成，分块矩阵，旋量秩（纯 Python 高斯消元，带容差）、力封闭（小线性规划；有 OR-Tools 用 OR-Tools，没有用自带的单纯形）。标准题：教材里的 3-2-1、一面两销、V 形块定位自由度对照（书上的结论），力封闭对照手算平衡。
+- **S2 矩阵与判定**：`engine/fixture/matrices.py`——A_p、C、A_f 的生成。定位秩、力封闭不重写：仓库已有 F1（`engine/workholding/locating.py`，旋量秩、零空间说出没限住的运动、允许不约束的运动）和 F3（`engine/workholding/clamping.py`，摩擦锥、线性规划求最大载荷倍数 s*），矩阵层把 C 的接触按接触签名表交给它们，方案族豁免作为“允许不约束的运动”传给 F1。标准题：教材里的 3-2-1、一面两销、两个短 V 形块 + 端面、短销 + 端面的定位自由度对照。
 - **S3 零件族**：`engine/fixture/partfamily.py`——WL 指纹、族归并、复合零件；20 个零件的分族和人工判断对照（ADR-0256 T2 的眼看分类）。
 - **S4 补砖**：第四节第 1、2 项的目录录入（`ingest/norelem_cat2022.py` 扩展），第 4 项的自研族；每批录完跑数据完整性检查。
 - **S5 方案族**：`engine/fixture/scheme.py`——模板套用（代参数、选件）、搭法补齐（V 形块、孔定心 + 端面、3-2-1 侧压、叉架凸台），把现在 `realpins` / `assemble` 的拼装接上；套不上回落到从头搜索。
@@ -133,3 +133,9 @@ AI 只做提议和解释：新零件归哪个族、没有模板时提议骨架�
 - R. C. Brost, K. Y. Goldberg, “A complete algorithm for designing planar fixtures using modular components,” IEEE Transactions on Robotics and Automation, 1996.
 - N. Shervashidze 等, “Weisfeiler–Lehman graph kernels,” Journal of Machine Learning Research, 2011.
 - 成组技术与成组夹具（复合零件法）：按通用教材的说法引用，不引条款号。
+
+## 施工记录
+
+- **S1**（PR #1246）：ADR 与两张规则表；独立审查必须修 5 项、应修 4 项已改。
+- **S2**（2026-12-15）：`engine/fixture/matrices.py`（A_p 稀疏、C、A_f、定位判断）；`tools/fixture_m1/auto_plan.py` 每次拼装后把三矩阵和定位结论写进结果（`runs.*.system`）。只有零件实际用的定位方式是本族骨架时才用族的豁免（例如传感器壳体是盘套类、但按一面两销装，不豁免）。20 个零件重跑：拼出来的 7 个零件、8 套夹具（机壳上件真件库、测试库各一套）定位秩都是 6；标准题 15 项全过（含审查后补的两项：没登记的支承种类不进秩、平行偏移的轴不算豁免）。轴线还没接进流水线（V 形块、孔加端面的拼装 S5 才有）：本族要豁免的夹具现在判“判不了”，S5 接上轴线。支承柱的元件种类不在接触签名表里时只记、不进定位秩。结果里另记定位误差放大倍数（error_gain），免得把“定位确定”读成“定位稳健”。
+

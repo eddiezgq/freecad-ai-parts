@@ -86,12 +86,12 @@
   ]
  },
  "seconds": {
-  "识别": 0.037,
+  "识别": 0.03,
   "装夹码": 0.0,
-  "写装夹": 0.037,
-  "拼装校核（real）": 0.015,
-  "拼装校核（test）": 0.012,
-  "合计": 0.101
+  "写装夹": 0.034,
+  "拼装校核（real）": 0.011,
+  "拼装校核（test）": 0.011,
+  "合计": 0.086
  },
  "runs": {
   "real": {
@@ -172,7 +172,32 @@
     }
    },
    "notes": [],
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 518,
+     "edges": 1092
+    },
+    "family": "plate-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
   },
   "test": {
    "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
@@ -252,7 +277,32 @@
     }
    },
    "notes": [],
-   "keepout": []
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 518,
+     "edges": 1092
+    },
+    "family": "plate-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
   }
  },
  "setup": {
