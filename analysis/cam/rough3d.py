@@ -518,7 +518,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
             sp = open_holes(have)                           # 从每个洞开一条缝通到外面，洞就成了“已铣空”的地方（ADR-0262）
             # 刀心区域不收窄：收到“离台阶料一个刀具半径以内”时有的细分层 Adaptive2d 找不到下刀处、整层不出（实测漏 0.88 mm）
         out.append({"z": z, "reach": ctr, "stock": have, "to_cut": raw, "main": info["main"], "above": info["above"],
-                    "region": polygons(dilate(ctr, g, R - g.h), g), "stock_poly": polygons(sp, g)})
+                    "region": polygons(dilate(ctr, g, R - (g.h if info["main"] else 2 * g.h)), g), "stock_poly": polygons(sp, g)})
     return {"grid": g, "cl": cl, "levels": out, "blocked": blocked}
 
 
