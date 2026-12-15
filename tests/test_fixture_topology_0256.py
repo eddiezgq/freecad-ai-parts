@@ -85,7 +85,9 @@ def test_holes_bosses_fillets_on_the_synthetic_block(syn):
     sc = [c for c in r["clamp_candidates"] if c["kind"] == "short-cylinder+face"]
     assert len(sc) == 1 and len(sc[0]["end_planes"]) == 2
     tri = [c for c in r["clamp_candidates"] if c["kind"] == "3-2-1"]
-    assert tri                                                                   # 块的三个外侧面两两垂直
+    feats = {f["id"]: f for f in r["features"]}
+    n0 = [feats[p]["normal"] for p in tri[0]["planes"]]
+    assert [abs(round(x)) for v in n0 for x in v] == [0, 0, 1, 0, 1, 0, 1, 0, 0]  # 面积最大的一组：底面、前（后）侧面、端面
 
 
 @pytest.mark.parametrize("w,req", [("l", "wqls_hsg_l.json"), ("u", "wqls_hsg_u.json")])
@@ -135,7 +137,10 @@ def test_upper_process_holes_are_a_blind_pattern_on_the_joint_plane():
     assert len(pat) == 1 and pat[0]["count"] == 2
     feats = {f["id"]: f for f in r["features"]}
     assert all(feats[h]["lengths_mm"] == [12.0] and feats[h]["through"] is False for h in pat[0]["holes"])
-    assert feats[pat[0]["on_plane"]]["faces"] == sorted(feats[pat[0]["on_plane"]]["faces"])
+    mf = [R.ModelFace.from_dict(f) for f in _geom("u")["faces"]]
+    req = json.loads((ROOT / "examples/partreq/wqls_hsg_u.json").read_text(encoding="utf-8"))
+    joint, _ = R.feature_faces(next(f for f in req["features"] if f["id"] == "joint"), mf)
+    assert set(joint) <= set(feats[pat[0]["on_plane"]]["faces"])                 # 开在接合面上
 
 
 def test_counts_cover_every_face():
@@ -144,6 +149,7 @@ def test_counts_cover_every_face():
         r = T.recognize(g)
         faces = set(r["unclassified"])
         for f in r["features"]:
+            assert len(f["faces"]) == len(set(f["faces"])), f["id"]             # 特征里没有重复的面
             if f["kind"] != "pattern":
                 assert not faces & set(f["faces"]), f["id"]                      # 一个面只归一个特征
                 faces |= set(f["faces"])
@@ -168,3 +174,69 @@ def test_add_edges_checks_the_step_fingerprint(tmp_path):
     gp.write_text(json.dumps({"step_sha256": "0" * 64, "faces": []}))
     with pytest.raises(ValueError, match="指纹"):
         X.add_edges(str(step), str(gp))
+
+
+def _plate():
+    """120×80×20 的板：两个 Ø8 通孔（孔距 100）、一个 Ø6 带 118° 钻尖的盲孔、一个 Ø10 深 12 底角 R2 的盲孔；
+    另一个实体：Ø20 × 100 的轴"""
+    pytest.importorskip("OCP")
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
+    from OCP.TopoDS import TopoDS
+
+    from tools.fixture_m1 import extract_part_occ as X
+    down = gp_Dir(0, 0, -1)
+    s = BRepPrimAPI_MakeBox(120, 80, 20).Shape()
+    for x in (10, 110):
+        s = BRepAlgoAPI_Cut(s, BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, 40, 21), down), 4, 22).Shape()).Shape()
+    tip = 3 / math.tan(math.radians(59))
+    drill = BRepAlgoAPI_Fuse(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(40, 20, 21), down), 3, 11).Shape(),
+                             BRepPrimAPI_MakeCone(gp_Ax2(gp_Pnt(40, 20, 10), down), 3, 0, tip).Shape()).Shape()
+    s = BRepAlgoAPI_Cut(s, drill).Shape()
+    s = BRepAlgoAPI_Cut(s, BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(80, 20, 21), down), 5, 13).Shape()).Shape()
+    mk = BRepFilletAPI_MakeFillet(s)
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    for e in X._items(s, TopAbs_EDGE):                       # Ø10 盲孔底的圆棱（z = 8，绕 (80, 20)）
+        g = GProp_GProps()
+        BRepGProp.LinearProperties_s(e, g)
+        c = g.CentreOfMass()
+        if abs(c.Z() - 8) < 1e-6 and math.hypot(c.X() - 80, c.Y() - 20) < 1e-6 and g.Mass() > 30:
+            mk.Add(2.0, TopoDS.Edge_s(e))
+    s = mk.Shape()
+    shaft = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0, 200, 10), gp_Dir(1, 0, 0)), 10, 100).Shape()
+    out = []
+    for sh in (s, shaft):
+        fs = [TopoDS.Face_s(f) for f in X._items(sh, TopAbs_FACE)]
+        out.append({"faces": [X.face_summary(i, f) for i, f in enumerate(fs)], "edges": X.adjacency(sh, fs)})
+    return out
+
+
+@pytest.fixture(scope="module")
+def plate():
+    return _plate()
+
+
+def test_blind_holes_with_drill_point_or_bottom_fillet(plate):
+    """审查发现：钻尖、底角圆角的盲孔原来认成通孔"""
+    r = T.recognize(plate[0])
+    holes = {tuple(f["diameters_mm"]): f for f in r["features"] if f["kind"] == "hole"}
+    assert holes[(6.0,)]["through"] is False                                     # 钻尖
+    assert holes[(10.0,)]["through"] is False                                    # 平底带 R2 底角
+    assert holes[(8.0,)]["through"] is True
+    for f in r["features"]:
+        assert len(f["faces"]) == len(set(f["faces"]))
+
+
+def test_plate_pattern_and_pin_candidate_and_shaft_v_block(plate):
+    r = T.recognize(plate[0])
+    pats = [f for f in r["features"] if f["kind"] == "pattern"]
+    assert [(p["diameters_mm"], p["count"]) for p in pats] == [([8.0], 2)]      # 通孔开在顶、底两面：只留一个孔组
+    pin = next(c for c in r["clamp_candidates"] if c["kind"] == "plane+2holes")
+    assert pin["diameters_mm"] == [8.0, 8.0] and abs(pin["hole_distance_mm"] - 100.0) < 1e-6
+    rs = T.recognize(plate[1])
+    vb = [c for c in rs["clamp_candidates"] if c["kind"] == "v-block"]
+    assert len(vb) == 1 and vb[0]["diameter_mm"] == 20.0 and abs(vb[0]["length_mm"] - 100.0) < 1e-6

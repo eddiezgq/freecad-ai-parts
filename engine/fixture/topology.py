@@ -5,6 +5,7 @@
 凹凸（convex / concave / smooth）、二面角、棱长。这里只用固定规则，每条规则认一种图案，认不出的面照实列为“未归类”：
 
 - **圆角**：圆柱、圆环面与别的面相切光滑相接（不是同轴同半径的另一块圆柱）——铸造圆角、倒圆、腰形槽的圆头；
+  整圈的孔壁（有一条整圆棱）接底角圆环不算（带底角圆角的盲孔）；
 - **孔**：朝里的圆柱（外法向指向轴线）按“相邻且同轴”合成一组，连上同轴的圆锥（倒角、沉头、钻尖）、
   两段直径之间的环形平面（台阶）和封底的平面（盲孔底）；直径、各段长度（圆柱面积 ÷ 周长）、通孔还是盲孔；
 - **外圆**：朝外的圆柱按同轴合组（凸台、轴颈），长度同上；
@@ -116,9 +117,19 @@ def recognize(geom: Mapping) -> dict:
         return (a["surface"] == b["surface"] == "cylinder" and _coaxial(a, b)
                 and abs(a["radius_mm"] - b["radius_mm"]) <= POS_TOL_MM)
 
+    full = set()                                 # 整圈的圆柱：有一条棱正好是整圆（周长 2πr）——孔壁、外圆，不是圆角
+    for e in geom.get("edges", []):
+        for i in e["faces"]:
+            f = faces[i]
+            if f["surface"] == "cylinder" and abs(e["length_mm"] - 2 * math.pi * f["radius_mm"]) <= 1e-3 * f["radius_mm"]:
+                full.add(i)
+
+    def tangent(i, j):                           # 整圈的孔壁接底角圆环（带底角圆角的盲孔）不算圆角
+        return not same_cyl(i, j) and not (i in full and faces[j].get("surface_type") == "Toroid")
+
     fillets = sorted(i for i, f in enumerate(faces)
-                     if (f["surface"] == "cylinder" or f.get("surface_type") == "Toroid")
-                     and any(k == "smooth" and not same_cyl(i, j) for j, k in nb[i]))
+                     if (f["surface"] == "cylinder" and any(k == "smooth" and tangent(i, j) for j, k in nb[i]))
+                     or (f.get("surface_type") == "Toroid" and any(k == "smooth" for _j, k in nb[i])))
     if fillets:
         feats.append({"id": "fillets", "kind": "fillet", "faces": fillets, "count": len(fillets)})
         used |= set(fillets)
@@ -149,27 +160,48 @@ def recognize(geom: Mapping) -> dict:
             for i in grp:
                 r = faces[i]["radius_mm"]
                 seg[round(r, 4)] += faces[i]["area_mm2"] / (2 * math.pi * r)
-            extra, bottom = [], []
+            # 第一遍：同轴的圆锥（倒角、沉头、钻尖）、两段之间的台阶面——与邻面的先后无关
+            gs = set(grp)
+            extra = []
             for i in grp:
-                for j, k in nb[i]:
-                    if j in grp or j in used or j in extra:
+                for j, _k in nb[i]:
+                    if j in gs or j in used or j in extra:
                         continue
                     f = faces[j]
                     if f["surface"] == "cone" and _coaxial(f, ax):
                         extra.append(j)
-                    elif f["surface"] == "plane" and _parallel(f["normal"], ax["axis_dir"]):
-                        others = {x for x, _ in nb[j]} - set(grp)
-                        if inner and _ring_between(j, grp, faces, nb):
-                            extra.append(j)                           # 两段之间的台阶面
-                        elif inner and k == "concave" and not others - set(extra):
-                            bottom.append(j)                          # 只和孔自己相邻：盲孔底
-            d = {"id": f"{kind}{n + 1}", "kind": kind, "faces": sorted(grp + extra + bottom),
+                    elif inner and f["surface"] == "plane" and _parallel(f["normal"], ax["axis_dir"]) and _ring_between(j, grp, faces, nb):
+                        extra.append(j)                               # 两段之间的台阶面
+            # 第二遍：孔底（盲孔）——只认朝里的孔
+            body = gs | set(extra)
+            rmax = max(faces[i]["radius_mm"] for i in grp)
+            bottom = set()
+            if inner:
+                for j in extra:                                       # 钻尖：同轴圆锥只和孔自己相邻（尖端封死）
+                    if faces[j]["surface"] == "cone" and {x for x, _ in nb[j]} <= body:
+                        bottom.add(j)
+                near = [(j, k) for i in grp for j, k in nb[i]]
+                near += [(j2, "concave") for i in grp for j, k in nb[i] if k == "smooth"      # 隔着底角圆环的孔底
+                         and faces[j].get("surface_type") == "Toroid" for j2, _k2 in nb[j]]
+                for j, k in near:
+                    if j in body or j in bottom or j in used:
+                        continue
+                    f = faces[j]
+                    if f["surface"] == "plane" and k == "concave" and _parallel(f["normal"], ax["axis_dir"]) \
+                            and f["area_mm2"] <= math.pi * rmax * rmax * (1 + 1e-6):
+                        bottom.add(j)                                 # 平底：法向沿轴、凹棱（或隔着底角圆环）、不比孔大
+                    elif f.get("surface_type") == "Sphere" and k == "smooth":
+                        bottom.add(j)                                 # 球底
+            faces_all = sorted(body | bottom)
+            d = {"id": f"{kind}{n + 1}", "kind": kind, "faces": faces_all,
                  "axis_point": ax["axis_point"], "axis_dir": ax["axis_dir"],
                  "diameters_mm": [round(2 * r, 4) for r in sorted(seg)],
                  "lengths_mm": [round(seg[r], 4) for r in sorted(seg)],
                  "length_mm": round(sum(seg.values()), 4)}
             if inner:
                 d["through"] = not bottom
+                if bottom:
+                    d["bottom_faces"] = sorted(bottom)
             feats.append(d)
             used |= set(d["faces"])
 
@@ -223,6 +255,12 @@ def recognize(geom: Mapping) -> dict:
                       "diameters_mm": hd[grp[0]]["diameters_mm"], "count": len(grp),
                       "faces": sorted(i for h in grp for i in hd[h]["faces"])})
 
+    # 一个通孔开在两个平面组上会进两个桶：孔组是另一个同直径孔组的子集的去掉，留大的
+    pats = [f for f in feats if f["kind"] == "pattern" and not f.get("coaxial")]
+    drop = {p["id"] for p in pats for q in pats
+            if p is not q and p["diameters_mm"] == q["diameters_mm"] and set(p["holes"]) < set(q["holes"])}
+    feats = [f for f in feats if f["id"] not in drop]
+
     unclassified = sorted(set(range(len(faces))) - used)
     cands = clamp_candidates(feats, opens)
     counts = defaultdict(int)
@@ -251,7 +289,8 @@ def _opens_on(h: Mapping, pgroups: Sequence[Mapping], nb) -> list[str]:
 
 
 def clamp_candidates(feats: Sequence[Mapping], opens: Mapping[str, list[str]] | None = None) -> list[dict]:
-    """装夹候选（只看几何条件）：大平面、3-2-1、一面两销、V 形块、短圆柱加端面。每类按“越大越好”排，最多 TOP_N 个"""
+    """装夹候选（只看几何条件）：大平面、3-2-1、一面两销、V 形块、短圆柱加端面。每类按“越大越好”排，最多 TOP_N 个。
+    只看几何：不分朝外的面还是型腔底面，不分螺孔底孔还是精孔（要读公差，ADR-0256 T2、T4）；门槛是工程判断、可调"""
     opens = opens or {}
     pl = sorted((f for f in feats if f["kind"] == "plane"), key=lambda f: -f["area_mm2"])
     out: list[dict] = []

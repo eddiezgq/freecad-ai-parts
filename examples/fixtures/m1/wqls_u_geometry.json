@@ -41764,7 +41764,7 @@
     44
    ],
    "kind": "concave",
-   "dihedral_deg": 269.8802,
+   "dihedral_deg": 269.8805,
    "length_mm": 4.1342,
    "mid": [
     170.0056,
@@ -42170,7 +42170,7 @@
     59
    ],
    "kind": "convex",
-   "dihedral_deg": 47.0946,
+   "dihedral_deg": 47.0948,
    "length_mm": 0.5634,
    "mid": [
     43.2419,
@@ -45810,7 +45810,7 @@
     157
    ],
    "kind": "convex",
-   "dihedral_deg": 49.1744,
+   "dihedral_deg": 49.0906,
    "length_mm": 0.8516,
    "mid": [
     35.2076,
@@ -46090,7 +46090,7 @@
     169
    ],
    "kind": "convex",
-   "dihedral_deg": 47.0917,
+   "dihedral_deg": 47.0918,
    "length_mm": 0.5728,
    "mid": [
     43.2439,
@@ -46916,7 +46916,7 @@
     184
    ],
    "kind": "convex",
-   "dihedral_deg": 89.2252,
+   "dihedral_deg": 89.2433,
    "length_mm": 1.3217,
    "mid": [
     162.9641,
@@ -47756,7 +47756,7 @@
     228
    ],
    "kind": "concave",
-   "dihedral_deg": 182.8588,
+   "dihedral_deg": 182.8511,
    "length_mm": 22.7965,
    "mid": [
     31.9027,
@@ -47826,7 +47826,7 @@
     231
    ],
    "kind": "concave",
-   "dihedral_deg": 182.7995,
+   "dihedral_deg": 182.7816,
    "length_mm": 22.7963,
    "mid": [
     -28.9598,
@@ -47910,7 +47910,7 @@
     127
    ],
    "kind": "convex",
-   "dihedral_deg": 89.8677,
+   "dihedral_deg": 89.8686,
    "length_mm": 0.131,
    "mid": [
     -41.9339,
@@ -48498,7 +48498,7 @@
     143
    ],
    "kind": "convex",
-   "dihedral_deg": 128.2313,
+   "dihedral_deg": 128.2114,
    "length_mm": 0.1323,
    "mid": [
     -46.0,
@@ -48736,7 +48736,7 @@
     148
    ],
    "kind": "convex",
-   "dihedral_deg": 25.2096,
+   "dihedral_deg": 25.2136,
    "length_mm": 20.7917,
    "mid": [
     -48.3637,
@@ -48806,7 +48806,7 @@
     257
    ],
    "kind": "convex",
-   "dihedral_deg": 25.2097,
+   "dihedral_deg": 25.2121,
    "length_mm": 20.7799,
    "mid": [
     -48.3626,
@@ -49744,7 +49744,7 @@
     278
    ],
    "kind": "convex",
-   "dihedral_deg": 49.1652,
+   "dihedral_deg": 49.1644,
    "length_mm": 0.8554,
    "mid": [
     35.2068,
@@ -52040,7 +52040,7 @@
     241
    ],
    "kind": "convex",
-   "dihedral_deg": 91.5793,
+   "dihedral_deg": 91.6251,
    "length_mm": 0.508,
    "mid": [
     -61.9907,
@@ -52390,7 +52390,7 @@
     357
    ],
    "kind": "convex",
-   "dihedral_deg": 91.5793,
+   "dihedral_deg": 91.6251,
    "length_mm": 0.508,
    "mid": [
     -61.9907,
@@ -52992,7 +52992,7 @@
     365
    ],
    "kind": "concave",
-   "dihedral_deg": 182.5919,
+   "dihedral_deg": 182.574,
    "length_mm": 22.7964,
    "mid": [
     -35.8911,
@@ -53902,7 +53902,7 @@
     389
    ],
    "kind": "concave",
-   "dihedral_deg": 269.1506,
+   "dihedral_deg": 269.1497,
    "length_mm": 9.7256,
    "mid": [
     182.5811,
@@ -53930,7 +53930,7 @@
     391
    ],
    "kind": "concave",
-   "dihedral_deg": 269.431,
+   "dihedral_deg": 269.4309,
    "length_mm": 19.799,
    "mid": [
     228.2517,
@@ -54280,7 +54280,7 @@
     407
    ],
    "kind": "concave",
-   "dihedral_deg": 196.4266,
+   "dihedral_deg": 196.4283,
    "length_mm": 0.2209,
    "mid": [
     314.1103,
@@ -56506,7 +56506,7 @@
     441
    ],
    "kind": "concave",
-   "dihedral_deg": 271.0647,
+   "dihedral_deg": 271.0641,
    "length_mm": 1.5204,
    "mid": [
     342.4758,
@@ -56576,7 +56576,7 @@
     446
    ],
    "kind": "concave",
-   "dihedral_deg": 271.0647,
+   "dihedral_deg": 271.0641,
    "length_mm": 1.5204,
    "mid": [
     361.5242,
@@ -57164,7 +57164,7 @@
     425
    ],
    "kind": "concave",
-   "dihedral_deg": 196.4257,
+   "dihedral_deg": 196.4283,
    "length_mm": 0.2209,
    "mid": [
     300.0,
@@ -58242,7 +58242,7 @@
     491
    ],
    "kind": "convex",
-   "dihedral_deg": 89.8224,
+   "dihedral_deg": 89.8246,
    "length_mm": 1.027,
    "mid": [
     344.6485,
@@ -58256,7 +58256,7 @@
     444
    ],
    "kind": "concave",
-   "dihedral_deg": 275.4568,
+   "dihedral_deg": 275.4563,
    "length_mm": 1.9756,
    "mid": [
     290.0,
@@ -58284,7 +58284,7 @@
     461
    ],
    "kind": "concave",
-   "dihedral_deg": 272.8181,
+   "dihedral_deg": 272.8177,
    "length_mm": 1.0145,
    "mid": [
     290.0,
@@ -58438,7 +58438,7 @@
     491
    ],
    "kind": "convex",
-   "dihedral_deg": 89.8224,
+   "dihedral_deg": 89.8246,
    "length_mm": 1.027,
    "mid": [
     359.3515,
@@ -58648,7 +58648,7 @@
     500
    ],
    "kind": "convex",
-   "dihedral_deg": 98.3487,
+   "dihedral_deg": 98.3448,
    "length_mm": 1.7773,
    "mid": [
     386.7524,
@@ -58956,7 +58956,7 @@
     506
    ],
    "kind": "convex",
-   "dihedral_deg": 98.3487,
+   "dihedral_deg": 98.3448,
    "length_mm": 1.7773,
    "mid": [
     386.7524,
@@ -59096,7 +59096,7 @@
     493
    ],
    "kind": "concave",
-   "dihedral_deg": 274.3601,
+   "dihedral_deg": 274.3589,
    "length_mm": 1.2017,
    "mid": [
     290.6089,
@@ -62708,7 +62708,7 @@
     634
    ],
    "kind": "convex",
-   "dihedral_deg": 74.1914,
+   "dihedral_deg": 73.7505,
    "length_mm": 0.9699,
    "mid": [
     389.0913,
@@ -62764,7 +62764,7 @@
     634
    ],
    "kind": "concave",
-   "dihedral_deg": 184.3114,
+   "dihedral_deg": 183.6572,
    "length_mm": 1.8659,
    "mid": [
     389.2148,
@@ -63226,7 +63226,7 @@
     635
    ],
    "kind": "concave",
-   "dihedral_deg": 194.0684,
+   "dihedral_deg": 193.2486,
    "length_mm": 3.5786,
    "mid": [
     389.1931,
@@ -63814,7 +63814,7 @@
     609
    ],
    "kind": "convex",
-   "dihedral_deg": 169.713,
+   "dihedral_deg": 169.7133,
    "length_mm": 7.4743,
    "mid": [
     389.1313,
@@ -63968,7 +63968,7 @@
     613
    ],
    "kind": "convex",
-   "dihedral_deg": 168.9259,
+   "dihedral_deg": 168.926,
    "length_mm": 7.4864,
    "mid": [
     387.5337,
@@ -64178,7 +64178,7 @@
     634
    ],
    "kind": "convex",
-   "dihedral_deg": 83.1563,
+   "dihedral_deg": 86.5287,
    "length_mm": 0.8886,
    "mid": [
     390.1852,
@@ -64850,7 +64850,7 @@
     671
    ],
    "kind": "concave",
-   "dihedral_deg": 183.5149,
+   "dihedral_deg": 183.5147,
    "length_mm": 1.5713,
    "mid": [
     389.9072,
@@ -64906,7 +64906,7 @@
     672
    ],
    "kind": "concave",
-   "dihedral_deg": 183.5155,
+   "dihedral_deg": 183.5153,
    "length_mm": 1.5713,
    "mid": [
     389.9072,
@@ -64934,7 +64934,7 @@
     672
    ],
    "kind": "convex",
-   "dihedral_deg": 174.4,
+   "dihedral_deg": 174.4225,
    "length_mm": 5.1192,
    "mid": [
     389.3213,
@@ -65004,7 +65004,7 @@
     671
    ],
    "kind": "convex",
-   "dihedral_deg": 174.4016,
+   "dihedral_deg": 174.4241,
    "length_mm": 5.1192,
    "mid": [
     389.3213,

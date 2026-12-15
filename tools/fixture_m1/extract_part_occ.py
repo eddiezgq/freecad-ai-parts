@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 
 from OCP.Bnd import Bnd_Box
 from OCP.BRep import BRep_Tool
-from OCP.BRepAdaptor import BRepAdaptor_CompCurve, BRepAdaptor_Curve
+from OCP.BRepAdaptor import BRepAdaptor_CompCurve, BRepAdaptor_Curve, BRepAdaptor_Curve2d
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
@@ -173,9 +173,21 @@ def mesh_whole(shape, faces, deflection_mm: float):
 SMOOTH_DEG = 1.0          # 两面法向夹角小于它算相切光滑（圆角接平面）；B-rep 里相切的面法向理论上相同，留 1° 给数值误差
 
 
-def _face_normal_at(face, p):
-    """面上离 p 最近的点的外法向（已按面的朝向翻转）"""
+def _face_normal_at(face, p, edge=None, t=None):
+    """面在棱上一点的外法向（已按面的朝向翻转）。先用棱在这个面上的参数曲线取 (u, v)（准，不会落到曲面别的地方）；
+    取不到再把点投影到曲面上"""
+    if edge is not None:
+        try:
+            c2 = BRepAdaptor_Curve2d(edge, face)
+            uv = c2.Value(t)
+            _, n = _normal(face, uv.X(), uv.Y())
+            if n.Magnitude() > 1e-12:
+                return n
+        except Exception:  # noqa: BLE001, S110  参数曲线取不到（个别 STEP 没写），退回投影
+            pass
     pr = GeomAPI_ProjectPointOnSurf(p, BRep_Tool.Surface_s(face))
+    if pr.NbPoints() == 0:
+        raise ValueError("棱上的点投影不到邻面上")
     u, v = pr.LowerDistanceParameters()
     _, n = _normal(face, u, v)
     return n
@@ -219,10 +231,11 @@ def adjacency(shape, faces_: list) -> list[dict]:
         c = BRepAdaptor_Curve(edge)
         t0, t1 = c.FirstParameter(), c.LastParameter()
         p, d = gp_Pnt(), gp_Vec()
-        c.D1(0.5 * (t0 + t1), p, d)
+        tm = 0.5 * (t0 + t1)
+        c.D1(tm, p, d)
         if _orient_in(edge, fa) == TopAbs_REVERSED:
             d = d.Reversed()
-        na, nb = _face_normal_at(fa, p), _face_normal_at(fb, p)
+        na, nb = _face_normal_at(fa, p, edge, tm), _face_normal_at(fb, p, edge, tm)
         na.Normalize()
         nb.Normalize()
         ang = math.degrees(na.Angle(nb))
