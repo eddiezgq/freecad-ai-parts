@@ -16,10 +16,15 @@ from pathlib import Path
 import numpy as np
 
 from analysis.common import materials
+from analysis.fea import contact_diag as CD
 from analysis.fea import geometry, safety, trust
+from analysis.fea.ccx_selftest import contact_selftest
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
+
+
+NOT_YET = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节"}
 
 
 class StudyInvalid(ValueError):
@@ -37,6 +42,8 @@ def validate(study: dict) -> None:
         raise StudyInvalid("实体的 id 重复")
     refs = [x["body"] for x in study["supports"] + study.get("loads", [])]
     for c in study.get("connections") or []:
+        if c["type"] in NOT_YET:                    # ADR-0252：schema 已收，求解器写法在细则-F4 PR ③
+            raise StudyInvalid(f"连接类型 {c['type']}（{NOT_YET[c['type']]}）暂不支持：细则-F4 PR ③ 实现后可用")
         refs += [c["body"]] if c["type"] == "bolt_preload" else [c["a"]["body"], c["b"]["body"]]
         if c["type"] != "bolt_preload" and c["a"]["body"] == c["b"]["body"]:
             raise StudyInvalid("连接的两侧要在不同的实体上")
@@ -570,6 +577,16 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                  "应力、位移、接触压力都取加密后的结果；上面的网格收敛核查是加密前做的")
         if it_c:
             items.append(it_c)
+    if stats.get("contact"):                             # 细则-F4：求解器接触自检、作用—反作用、穿透、稳定弹簧
+        cs = stats["contact"]
+        for it in (CD.ccx_item(contact_selftest(ccx), True), CD.action_reaction_item(cs.get("pairs") or []),
+                   CD.penetration_item(cs.get("pairs") or [], bool(cs.get("penalty_raised"))),
+                   CD.stab_item((cs.get("stabilized") or {}).get("share"), (cs.get("stabilized") or {}).get("bodies") or [])):
+            if it:
+                items.append(it)
+        notes += cs.get("notes") or []
+        if (cs.get("stabilized") or {}).get("share") is None and cs.get("stabilized"):
+            items.append(trust.item("稳定弹簧", trust.UNKNOWN, "加了稳定弹簧，但读不到总载荷，弹簧分走多少力没法判", "检查载荷与支承"))
     if pre_note:
         notes.insert(0, pre_note)
     tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
