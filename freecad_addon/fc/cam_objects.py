@@ -33,12 +33,12 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "engrave": "刻字 / 刻线",
+              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "engrave": "刻字 / 刻线",
               "probe": "测头测量"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
-FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")   # 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
+FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel")   # 平行 ADR-0263； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
-                    "spiral", "radial")             # 铣：可留侧壁 / 底面余量
+                    "spiral", "radial", "parallel")             # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -266,6 +266,12 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "ImpAll", "叶轮流道：所有流道都加工（不勾只加工点的这一个流道）", True)
         _add(obj, "App::PropertyFloat", "Allowance5", "叶轮流道：轮毂、叶片面留的余量（mm）")
         _add(obj, "App::PropertyFloat", "StepDown5", "叶轮流道开粗：每层离轮毂的高度差（mm，0 = 刀具半径）")
+        # 平行精加工（ADR-0263）：只对 parallel 有用
+        _add(obj, "App::PropertyFloat", "PassAngle", "平行精加工：行的方向（度，从 +X 量起；小于 0 = 沿零件长边）", -1.0)
+        _add(obj, "App::PropertyFloat", "SlopeFrom", "平行精加工：只铣坡度从这个角度起的面（度，0 = 水平）", 0.0)
+        _add(obj, "App::PropertyFloat", "SlopeTo", "平行精加工：只铣坡度到这个角度为止的面（度，90 = 竖直）", 90.0)
+        _add(obj, "App::PropertyString", "PassDir", "平行精加工：both = 往复，one_way = 都沿行的方向（顺铣），other_way = 都反过来", "both")
+        _add(obj, "App::PropertyBool", "CrossPass", "平行精加工：再加一组转 90° 的行（减小残留）", False)
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
         # 测头测量（ADR-0245）：只对 probe 有用
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
@@ -751,6 +757,14 @@ def _mill_spec(job, op):
         spec["step_down_mm"] = op.Ap or round(dz_t, 3)
     if op.OpKind in FINISH3D_KINDS and op.StepOver > 0:   # 三维精加工（ADR-0168）：填了行距就按行距，不填按残留高度
         spec["step_over_mm"] = op.StepOver * d
+    if op.OpKind == "parallel":                   # 平行精加工（ADR-0263）
+        ang = float(getattr(op, "PassAngle", -1.0))
+        if ang >= 0:
+            spec["angle_deg"] = ang
+        spec["slope_from_deg"] = float(getattr(op, "SlopeFrom", 0.0))
+        spec["slope_to_deg"] = float(getattr(op, "SlopeTo", 90.0))
+        spec["direction"] = (getattr(op, "PassDir", "") or "both").strip()
+        spec["cross"] = bool(getattr(op, "CrossPass", False))
     if op.OpKind in ("steep_shallow", "rest_finish") and float(op.Ap or 0) > 0:
         spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
     if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
@@ -2683,7 +2697,8 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         from freecad_addon.fc import cam_doc
 
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
-                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")}
+                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial",
+                                        "parallel")}
         flags["holes"] = kind in HOLE_KINDS
         flags["drill"] = kind in ("drill", "helix")         # 螺旋铣孔在钻孔规划里出（没有同径钻头的孔）；原来单加“螺旋铣孔”找不到孔（ADR-0248 例子 11 查出）
         flags["taps"] = kind == "tap"
