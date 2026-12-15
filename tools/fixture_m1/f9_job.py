@@ -490,14 +490,14 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, work
                 out["friction"] = "全粘着（直接按全粘着算、没先试摩擦：零件大、摩擦回映要几十小时；全粘着偏刚，回弹、让刀偏小）"
                 out["result"] = FD.evaluate(st, ccx, machined, mu={}, clamp_loads=clamps,
                                             locating_mm={m["name"]: 0.0 for m in machined},
-                                            mesh_sizes=sizes if len(sizes) > 1 else None)
+                                            mesh_sizes=sizes if len(sizes) > 1 else None, checkpoint_dir=workdir)
                 return out
             if reusable(prev, out):
                 out["result"] = prev.get("friction_stuck_result") or prev["result"]     # 同一输入上次摩擦没收住：不重算那一次（约 100 分钟）
             else:
                 out["result"] = FD.evaluate(st, ccx, machined, mu=mu, clamp_loads=clamps,
                                             locating_mm={m["name"]: 0.0 for m in machined},
-                                            mesh_sizes=sizes if len(sizes) > 1 else None)
+                                            mesh_sizes=sizes if len(sizes) > 1 else None, checkpoint_dir=workdir)
             if friction_stuck(out["result"]):
                 # 摩擦回映 40 轮没收住（ADR-0218 S10）：改按全粘着（切向弹簧不设 μN 上限、不滑）再算，结论只作近似、至少提醒；
                 # 加工面的回弹、让刀主要沿法向，切向按粘着算对它们影响小。原来那次照实留在 friction_stuck_result 里
@@ -505,7 +505,7 @@ def run(job_path: Path, step: Path, key: str, sizes: list[float], ccx: str, work
                 out["friction"] = "全粘着（摩擦回映没收住，见 friction_stuck_result；全粘着偏刚，回弹、让刀偏小）"
                 out["result"] = FD.evaluate(st, ccx, machined, mu={}, clamp_loads=clamps,
                                             locating_mm={m["name"]: 0.0 for m in machined},
-                                            mesh_sizes=sizes if len(sizes) > 1 else None)
+                                            mesh_sizes=sizes if len(sizes) > 1 else None, checkpoint_dir=workdir)
         except Exception as e:                       # 网格划不出（零件模型有自相交、重叠的面）等：照实记下，交给人修模型
             if not any(w in str(e) for w in ("3D mesh failed", "Invalid boundary mesh", "overlapping facets")):
                 raise

@@ -83,7 +83,7 @@ def _check_input(study: dict) -> dict:
 
 
 def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads: set[str] | frozenset = frozenset(),
-          only_loads: set[str] | None = None, start: dict | None = None) -> dict:
+          only_loads: set[str] | None = None, start: dict | None = None, checkpoint=None) -> dict:
     """study：只有一个实体、只有线弹性小变形静力步的算例；mu：{点名: 摩擦系数}，没给的点切向弹簧照挂、不核摩擦；
     clamp_loads：锁住前就有的片上的力（夹紧力）的名字；only_loads：只加这几个片上的力（网格照旧，用来算“只夹紧”的状态，
     与全部载荷的结果用 difference 相减得切削引起的增量）；start：从上一个结果（同一算例的点）的去点、滑移量接着算——
@@ -105,6 +105,10 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
     slip: dict[str, np.ndarray] = {n: np.asarray(v, float) for n, v in (start.get("slip") or {}).items()
                                    if n in pts} if start else {}  # 各点的滑移量 s（切平面内，mm）
     removed &= set(pts)
+    ck_key = _ck_key(study, mu, clamp_loads, only_loads) if checkpoint else None
+    resumed = _ck_read(checkpoint, ck_key, pts) if checkpoint else None
+    if resumed is not None:                                         # 续算：上次算到哪一轮的接触状态（ADR-0218 S16）
+        removed, slip = resumed
     hist: list[dict] = []
     seen: dict = {}
     prev = ()
@@ -130,6 +134,8 @@ def solve(study: dict, ccx: str, mu: dict[str, float] | None = None, clamp_loads
             acc.reset()
         hist.append({"round": rnd + 1, "removed": sorted(removed), "sliding": sliding,
                      "slip_change_n": round(info.get("slip_change_n", 0.0), 6)})
+        if checkpoint:
+            _ck_write(checkpoint, ck_key, removed, slip)
         if not changed:
             break
         key = tuple(sorted(removed))
@@ -314,6 +320,40 @@ def _variant(base: dict, pts: dict, *, removed, slip, as_force: set, loads_filte
     st["supports"] = sup
     st["loads"] = [x for x in st.get("loads", []) if loads_filter(x)] + extra
     return st
+
+
+def _ck_key(study: dict, mu, clamp_loads, only_loads) -> str:
+    import hashlib
+    import json
+    blob = json.dumps({"study": study, "mu": mu, "clamp": sorted(clamp_loads),
+                       "only": None if only_loads is None else sorted(only_loads)}, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _ck_read(path, key: str, pts: dict):
+    """续算点：同一算例、同一载荷组合（key 对得上）才用；对不上、读不了当没有"""
+    import json
+    from pathlib import Path
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if d.get("key") != key:
+        return None
+    return set(d["removed"]) & set(pts), {n: np.asarray(v, float) for n, v in d["slip"].items() if n in pts}
+
+
+def _ck_write(path, key: str, removed: set, slip: dict) -> None:
+    """每轮把下一轮要用的接触状态（去掉的点、滑移量）写下；长算被打断后从这里接着算，结果与不打断相同
+    （迭代只靠这两样往下走；“来回变”的计数从续算起重数）"""
+    import json
+    import os
+    from pathlib import Path
+    p = Path(path)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text(json.dumps({"key": key, "removed": sorted(removed),
+                               "slip": {n: [float(x) for x in v] for n, v in slip.items()}}), encoding="utf-8")
+    os.replace(tmp, p)
 
 
 def _zero() -> dict:

@@ -437,3 +437,41 @@ def test_clamp_only_friction_step_has_no_locked_springs(monkeypatch):
     pts = {x["name"]: x for x in base["supports"]}
     FC._two_steps(base, "ccx", {}, pts, {"aux1"}, set(), {"S1": np.array([0.001, 0, 0])}, {"pull"})
     assert len(runs) == 2 and [x["name"] for x in runs[1]["supports"]] == ["S1"]
+
+
+def test_contact_solve_resumes_from_checkpoint(monkeypatch, tmp_path):
+    """长算被打断（ADR-0218 S16）：每轮把接触状态写进续算点，重跑同一算例从那里接着算；算例改了续算点不用"""
+    import json
+
+    import numpy as np
+
+    from analysis.fea import fixture_contact as FC
+    seen = []
+
+    def fake_two_steps(base, ccx, mats, pts, pre, removed, slip, clamp):
+        seen.append(sorted(removed))
+        tot = {n: dict(FC._zero(), normal_n=(-5.0 if n == "B" and "B" not in removed else 5.0)) for n in pts}
+        surf = {"triangles": np.array([[0, 0, 0]]), "face_of_triangle": np.array([9]), "positions": np.zeros((1, 3)),
+                "u": np.zeros((1, 3))}
+        return tot, surf, [{"balance": None, "mesh_quality": None}]
+    monkeypatch.setattr(FC, "_two_steps", fake_two_steps)
+    monkeypatch.setattr(FC, "_mats", lambda st: {})
+    monkeypatch.setattr(FC.trust, "balance", lambda b: {"verdict": FC.trust.PASS})
+    monkeypatch.setattr(FC.trust, "mesh_quality", lambda q: {"verdict": FC.trust.PASS})
+    monkeypatch.setattr(FC, "_patch_u", lambda surf, pt: np.zeros(3))
+    sp = lambda n: {"type": "point_spring", "body": "b", "faces": [1], "name": n, "point_mm": [0, 0, 0], "direction": [0, 0, 1],
+                    "radius_mm": 5, "normal_stiffness_n_per_mm": 1e4}
+    study = {"format": "fea-study/1", "bodies": [{"id": "b", "step_path": "x.step", "material": "m"}],
+             "supports": [sp("A"), sp("B")], "loads": [{"type": "patch_force", "name": "P", "faces": [1], "point_mm": [0, 0, 0],
+                                                        "radius_mm": 5, "vector_n": [0, 0, -1]}], "steps": [{"id": "s", "type": "static"}]}
+    monkeypatch.setattr(FC, "_check_input", lambda st: {x["name"]: x for x in st["supports"]})
+    ck = tmp_path / "ck.json"
+    r = FC.solve(study, "ccx", checkpoint=ck)
+    assert r["status"] == "ok" and r["removed"] == ["B"] and seen == [[], ["B"]]
+    assert json.loads(ck.read_text())["removed"] == ["B"]
+    seen.clear()
+    FC.solve(study, "ccx", checkpoint=ck)                      # 续算：直接从去掉 B 的状态起，一轮就收
+    assert seen == [["B"]]
+    seen.clear()
+    FC.solve(dict(study, name="改了"), "ccx", checkpoint=ck)    # 算例变了：续算点作废，从头算
+    assert seen == [[], ["B"]]
