@@ -219,4 +219,7 @@ def all_cases(root):
     out += duct(os.path.join(root, "duct"))
     out.append(cylinder(os.path.join(root, "cylinder")))
     out += [porous(os.path.join(root, "porous")), porous_series(os.path.join(root, "porous2"))]
+    from analysis.cfd import duct as D
+
+    out.append(D.bench_case(os.path.join(root, "duct_filter")))
     return out

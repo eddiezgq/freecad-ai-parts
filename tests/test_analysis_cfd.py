@@ -73,6 +73,32 @@ def test_turbulent_channel_friction_and_heat(tmp_path):
     assert abs(nu["error"]) < 0.10, nu
 
 
+def test_duct_filter_block(tmp_path):
+    """ADR-0259 第②步：风道里一片滤芯（等效多孔块），滤芯段压降对解析值 < 2 %；模块接口出压降—风量拟合"""
+    _need_foam()
+    from analysis.cfd import duct as D
+
+    r = D.bench_case(str(tmp_path / "b"))
+    assert abs(r["error"]) < 0.02, r
+    out = analysis.run("cfd", {"analysis": "duct", "duct": {"width_mm": 244, "height_mm": 143, "upstream_mm": 150,
+                                                             "downstream_mm": 200},
+                               "filter": {"depth_mm": 32, "pleats": {"count": 30, "height_mm": 30},
+                                          "layers": [{"name": "题设层", "thickness_mm": 0.5, "d_1_m2": 2e9, "f_1_m": 3e4}]},
+                               "flows_m3_h": [200, 400], "mesh": {"cross_cells": [12, 8]}})
+    assert out["status"] == "ok", out["messages"]
+    d = out["data"]
+    assert d["block"]["area_ratio"] > 7 and d["fit"]["a_pa_per_m3h"] > 0
+    assert all(0.9 < p["uniformity_gamma"] <= 1 for p in d["points"])
+
+
+def test_duct_needs_media_data():
+    """滤材层没有 d 就报错，不编参数"""
+    from analysis.cfd import duct as D
+
+    with pytest.raises(ValueError):
+        D.equivalent_block({"depth_mm": 32, "layers": [{"name": "炭", "thickness_mm": 2}]}, 244, 143)
+
+
 def test_cylinder_re40_drag(tmp_path):
     _need_foam()
     from analysis.cfd import bench as B

@@ -2,7 +2,10 @@
 散热量与平均散热系数。搬自问渠数字工厂第 16 轮。OpenFOAM 不随 FreeCAD 安装，需另装（见 MODULE["install"]）。
 
 设置：
-  analysis: "tunnel"（缺省）| "bench"（标准题核对：平行平板层流压降、平板层流换热、多孔介质单层与两层串联压降（ADR-0259），约一分钟）
+  analysis: "tunnel"（缺省）| "duct"（风道里一片滤芯，ADR-0259：duct {width_mm, height_mm, upstream_mm, downstream_mm}；
+          filter {depth_mm, layers: [{name, thickness_mm, d_1_m2, f_1_m}], media_area_ratio 或 pleats {count, height_mm, across}}；
+          flows_m3_h: [...]；mesh {filter_cells（≥ 20，缺省 40）, cross_cells}；结果 points（每个风量的滤芯压降、总压降、
+          出风均匀度 γ）、fit（Δp = a·Q + b·Q²））| "bench"（标准题核对：平行平板层流压降、平板层流换热、多孔介质单层与两层串联压降（ADR-0259），约一分钟）
   tunnel：step_path（零件 STEP，mm）；flow: {"velocity_ms"（0.01–60）, "direction": "+x" | "-x" | "+y" | "-y" | "+z" | "-z",
           "air_t_c"（缺省 25）}；heat: {"wall_t_c"}（可选：零件表面定温）；domain: {"ground": true}（零件放在地面上）；
           mesh: {"cells_target"（缺省 120000）, "level"（表面加密级别，缺省 3）}；solver: {"iterations"（缺省 800）}；
@@ -30,6 +33,8 @@ MODULE = {
 LIMITS = ["不可压定常（马赫数 < 0.2）；湍流按 k-ω SST + 壁面函数，层流 / 湍流按雷诺数 2000 自动选",
           "换热为强制对流：零件表面定温，空气常物性（25 ℃），不计浮力与辐射",
           "网格按目标单元数自动定；阻力、散热系数对网格敏感，重要结论宜加密网格复核"]
+DUCT_LIMITS = [("风道（ADR-0259 第②步）：矩形风道、进口均匀来流；滤芯按等效多孔块，褶间通道局部损失不计，压降偏低，"
+                "逐褶几何见第③步"), "滤材系数 d、f 只来自滤材数据（porous.coeffs_from_media），模块不带缺省值"]
 
 
 def _bench(setup):
@@ -53,8 +58,17 @@ def run(setup: dict) -> dict:
             data, checks = _bench(setup)
             return result.make("cfd", MODULE["version"], setup, data, checks=checks, limitations=LIMITS,
                                solver={"name": "OpenFOAM"}, elapsed_s=time.time() - t0)
+        if kind == "duct":
+            from analysis.cfd import duct as D
+
+            with tempfile.TemporaryDirectory(prefix="fap-cfd-duct-") as tmp:
+                data = D.solve(setup, tmp)
+            msgs = [f"{pt['flow_m3_h']:g} m³/h 在给定步数内残差没降到收敛标准，结果供参考"
+                    for pt in data["points"] if not pt["converged"]]
+            return result.make("cfd", MODULE["version"], setup, data, limitations=LIMITS + DUCT_LIMITS, messages=msgs,
+                               solver={"name": "OpenFOAM"}, elapsed_s=time.time() - t0)
         if kind != "tunnel":
-            raise ValueError(f"analysis 要是 tunnel 或 bench：{kind!r}")
+            raise ValueError(f"analysis 要是 tunnel、duct 或 bench：{kind!r}")
         step = setup.get("step_path")
         if not step or not Path(step).is_file():
             raise ValueError("没有零件 STEP（step_path）")
