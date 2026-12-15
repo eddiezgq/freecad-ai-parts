@@ -1157,21 +1157,27 @@
     "symmetry": {
       "allOf": [
         {
-          "$ref": "#/$defs/where"
+          "$ref": "#/$defs/where_any"
         }
       ],
-      "description": "对称面：面必须是平面，限制法向位移",
+      "description": "对称面：实体写面（面必须是平面，限制法向位移）；壳写边（边要落在一个平面上：限制垂直于对称面的位移和对称面内沿边方向的转角，绕壳法线的转角放开，ADR-0260）",
       "properties": {
         "type": {
           "const": "symmetry"
         },
         "body": true,
-        "faces": true
+        "faces": true,
+        "edges": true
       },
       "required": [
         "type"
       ],
-      "unevaluatedProperties": false
+      "unevaluatedProperties": false,
+      "not": {
+        "required": [
+          "vertices"
+        ]
+      }
     },
     "elastic_support": {
       "allOf": [

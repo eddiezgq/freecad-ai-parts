@@ -19,8 +19,11 @@
 | `mesh` | `hex_type` | `C3D20R`（缺省）/ `C3D8I` | 六面体单元类型；只能和 `element: hex` 一起写 |
 | `bodies[]` | `shell_element` | `S6`（缺省）/ `S8R` | 壳单元；只用于 `kind: shell` |
 | `bodies[].section` | `shape: box` | `width_mm`、`height_mm`、`wall_mm`、`orientation` | 箱形截面（四边壁厚相同），CalculiX `BOX` |
+| `supports[]`（`symmetry`） | `edges` | 边编号 | 壳的对称面写在边上（边要落在一个平面上）；实体仍写面。不认顶点 |
 
 壳可以做屈曲不改 schema（限制在实现里，`analysis/fea/study.py`），实现 PR 放开。
+
+壳的对称面约束（细则-F5 决定 6）：限制垂直于对称面的位移、以及沿边方向的转角；绕壳法线的转角放开——CalculiX 的壳对称面若把三个转角里含绕壳法线那个也锁上会过刚（书第 15.6 节）。
 
 ## 理由
 
