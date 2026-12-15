@@ -14,6 +14,8 @@ import copy
 import json
 from pathlib import Path
 
+from assist.i18n import tr as T
+
 
 def _mods():
     from freecad_addon.fc import fem_bridge as B
@@ -45,14 +47,35 @@ PARAMS = {
 }
 YES, NO = ("是", "yes", "true", "1"), ("否", "no", "false", "0", "")
 
+# 连接单元（细则-F4 PR ④）：类型下拉里关节按种类分开；参数照分析步的写法“名字=值；…”。刚度没有缺省值，由人填
+LINK_KINDS = ("spring", "bushing", "bearing", "joint:fixed", "joint:revolute", "joint:cylindrical", "joint:translational",
+              "joint:spherical")
+LINK_NAMES = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint:fixed": "关节（固定）", "joint:revolute": "关节（转动）",
+              "joint:cylindrical": "关节（圆柱）", "joint:translational": "关节（移动）", "joint:spherical": "关节（球铰）"}
+_AXIS, _POINT = ("axis_dir", "轴向方向", "vec3"), ("point_mm", "位置 mm", "vec3")
+LINK_PARAMS = {
+    "spring": (("direction", "方向", "vec3"), ("stiffness_n_per_mm", "刚度 N/mm", "float"), ("preload_n", "预载 N", "float")),
+    "bushing": (("translational_stiffness_n_per_mm", "移动刚度 N/mm", "vec3"),
+                ("rotational_stiffness_nmm_per_rad", "转动刚度 N·mm/rad", "vec3"), _AXIS, ("ref_dir", "参考方向", "vec3")),
+    "bearing": (_AXIS, ("radial_stiffness_n_per_mm", "径向刚度 N/mm", "float"), ("axial", "轴向固定", "axial"),
+                ("axial_stiffness_n_per_mm", "轴向刚度 N/mm", "float")),
+    **{f"joint:{k}": ((_AXIS, _POINT) if k in ("revolute", "cylindrical", "translational") else (_POINT,))
+       for k in ("fixed", "revolute", "cylindrical", "translational", "spherical")},
+}
 
-def format_params(step: dict) -> str:
-    """分析步 → 界面上的参数文字，如“最低频率 Hz=10；最高频率 Hz=2000；阻尼比=0.02”（英文界面用英文名、“; ”）"""
+
+def link_kind(it: dict) -> str:
+    return f"joint:{it['kind']}" if it["type"] == "joint" else it["type"]
+
+
+def format_params(step: dict, table: dict | None = None, kind_key: str | None = None) -> str:
+    """分析步 → 界面上的参数文字，如“最低频率 Hz=10；最高频率 Hz=2000；阻尼比=0.02”（英文界面用英文名、“; ”）。
+    table / kind_key：连接用 LINK_PARAMS 与 link_kind(…)（细则-F4 PR ④）"""
     from assist import i18n
 
     en = i18n.lang() == "en"
     out = []
-    for key, label, kind in PARAMS.get(step.get("type"), ()):
+    for key, label, kind in (table or PARAMS).get(kind_key or step.get("type"), ()):
         if key not in step:
             continue
         v = step[key]
@@ -60,18 +83,23 @@ def format_params(step: dict) -> str:
             v = ("yes" if v else "no") if en else ("是" if v else "否")
         elif kind == "amp":
             v = ", ".join(f"{p['time_s']:g}:{p['factor']:g}" for p in v)
+        elif kind == "vec3":
+            v = ", ".join(f"{float(x):g}" for x in v)
+        elif kind == "axial":
+            v = ("yes" if v == "fixed" else "no") if en else ("是" if v == "fixed" else "否")
         elif isinstance(v, float):
             v = f"{v:g}"
         out.append(f"{i18n.t(label) if en else label}={v}")
     return ("; " if en else "；").join(out)
 
 
-def parse_params(kind: str, text: str) -> dict:
+def parse_params(kind: str, text: str, table: dict | None = None, names: dict | None = None) -> dict:
     """界面上的参数文字 → 分析步的键值。名字认中文、英文和 schema 键名；认不得的名字、写错的数直接报错，不猜"""
     from assist import i18n
 
+    table, names = table or PARAMS, names or STEP_NAMES
     spec = {}
-    for key, label, t in PARAMS.get(kind, ()):
+    for key, label, t in table.get(kind, ()):
         for name in (label, i18n.t(label), key):
             spec[name] = (key, t)
     out: dict = {}
@@ -80,7 +108,7 @@ def parse_params(kind: str, text: str) -> dict:
             raise SetupError(f"参数“{part}”要写成 名字=值")
         name, val = (x.strip() for x in part.split("=", 1))
         if name not in spec:
-            raise SetupError(f"{STEP_NAMES.get(kind, kind)}没有参数“{name}”（可写：{'、'.join(x[1] for x in PARAMS.get(kind, ()))}）")
+            raise SetupError(f"{names.get(kind, kind)}没有参数“{name}”（可写：{'、'.join(x[1] for x in table.get(kind, ()))}）")
         key, t = spec[name]
         try:
             if t == "bool":
@@ -95,6 +123,15 @@ def parse_params(kind: str, text: str) -> dict:
                 out[key] = int(val)
             elif t == "float":
                 out[key] = float(val)
+            elif t == "vec3":
+                v = [float(x) for x in val.replace("，", ",").split(",") if x.strip()]
+                if len(v) != 3:
+                    raise ValueError
+                out[key] = v
+            elif t == "axial":
+                if val.lower() not in YES + NO:
+                    raise ValueError
+                out[key] = "fixed" if val.lower() in YES else "free"
             else:
                 pts = []
                 for pair in [x.strip() for x in val.replace("，", ",").split(",") if x.strip()]:
@@ -153,9 +190,54 @@ def current(analysis) -> dict:
             steps = F._fem_steps(analysis)
         except F.FlowError:
             steps = [{"id": "s1", "type": "static"}]
-    return {"parts": parts, "loads": loads, "load_cases": copy.deepcopy(rest.get("load_cases") or []),
+    return {"parts": parts, "loads": loads, "links": _links_now(analysis), "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
             "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm")}
+
+
+LINKS = ("spring", "bushing", "bearing", "joint")
+
+
+def _link_objects(analysis) -> list:
+    out = []
+    for o in analysis.Group:
+        if "FapItem" in o.PropertiesList and getattr(o, "FapKey", "").startswith("connections/"):
+            it = json.loads(o.FapItem)
+            if it.get("type") in LINKS:
+                out.append((o, it))
+    return out
+
+
+def _face_maps(analysis) -> dict:
+    """零件名 → {STEP 面号: FreeCAD 面序号}（已接管的零件）"""
+    B, _F = _mods()
+    out = {}
+    for p in _parts(analysis):
+        b = B._jget(p, "FapBody")
+        if b:
+            out[p.Name] = (b["id"], B.face_map(p.Shape, B.face_table(B._abs(b["step_path"], analysis.Document))))
+    return out
+
+
+def _links_now(analysis) -> list:
+    """已有的连接（弹簧、衬套、轴承、关节）→ 面板行：两侧写成 零件 + FreeCAD 面名，参数写成文字"""
+    rows = []
+    objs = _link_objects(analysis)
+    if not objs:
+        return rows
+    maps = _face_maps(analysis)
+    by_body = {bid: (name, fm) for name, (bid, fm) in maps.items()}
+
+    def side(sd):
+        if not sd:
+            return None
+        name, fm = by_body[sd["body"]]
+        return {"part": name, "faces": [f"Face{fm[int(f)]}" for f in sd["faces"]]}
+    for o, it in objs:
+        k = link_kind(it)
+        rows.append({"name": o.Name, "id": it.get("id"), "kind": k, "a": side(it["a"]), "b": side(it.get("b")),
+                     "params": {key: it[key] for key, _l, _t in LINK_PARAMS[k] if key in it}})
+    return rows
 
 
 def _check(cfg: dict) -> None:
@@ -197,6 +279,11 @@ def _check(cfg: dict) -> None:
             raise SetupError(f"组合 {c.get('id')} 用到了没有的工况：{'、'.join(bad)}")
         if not str(c.get("basis") or "").strip():
             raise SetupError(f"组合 {c.get('id')} 的系数要写出处（标准与条款，或“用户指定”）：程序不替人定系数")
+    for j, lk in enumerate(cfg.get("links") or [], 1):
+        if lk.get("kind") not in LINK_KINDS:
+            raise SetupError(f"第 {j} 个连接的类型 {lk.get('kind')} 不认")
+        if not (lk.get("a") or {}).get("faces"):
+            raise SetupError(f"第 {j} 个连接（{LINK_NAMES[lk['kind']]}）还没选一侧的面：在三维视图里选面，再点“取选中的面”")
     if cases:
         miss = [x.get("label") or x["name"] for x in cfg.get("loads") or [] if x.get("case") not in cases]
         if miss:
@@ -228,6 +315,7 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                 for o in [analysis, *doc.Objects]}
     snapshot[analysis.Name]["FapStudy"] = getattr(analysis, "FapStudy", None)
     made: list[str] = []
+    dropped: list = []                 # 面板里删掉的连接：先移出分析，成功后再删；出错就放回去
     try:
         used = {b["id"] for b in old_bodies.values()}
         bodies = []
@@ -270,8 +358,10 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                 rest[k] = copy.deepcopy(cfg[k])
             else:
                 rest.pop(k, None)
+        links_changed = "links" in cfg and _norm_links(cfg["links"]) != _norm_links(_links_now(analysis))
         pv = rest.get("provenance")
-        if pv and old_rest and any(old_rest.get(k) != rest.get(k) for k in ("bodies", "steps", "load_cases", "combinations", "mesh")):
+        if pv and old_rest and (links_changed or any(old_rest.get(k) != rest.get(k)
+                                                     for k in ("bodies", "steps", "load_cases", "combinations", "mesh"))):
             basis = [x for x in pv.get("basis") or [] if x.get("target") != "/steps"]
             basis.append({"target": "/steps", "source": "human", "note": "在“分析设置”里改过"})
             pv["basis"] = basis
@@ -280,6 +370,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                 pv.pop("confirmed_by", None)
                 pv.pop("confirmed_at", None)
         B._prop(analysis, "FapStudy", json.dumps(rest, ensure_ascii=False))
+        if "links" in cfg:
+            dropped += _write_links(analysis, cfg["links"], made)
         doc.recompute()
         study, note = B.fem_to_study(analysis)
         if note["unsupported"]:
@@ -301,9 +393,13 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
         except StudyInvalid as e:
             raise SetupError(str(e)) from e
         B.commit(analysis, study, note["objects"])
+        for o in dropped:
+            doc.removeObject(o.Name)
         doc.recompute()
         return study
     except Exception:
+        for o in dropped:
+            analysis.addObject(o)
         for name in made:
             if doc.getObject(name):
                 doc.removeObject(name)
@@ -318,3 +414,53 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                     setattr(o, k, props[k])
         doc.recompute()
         raise
+
+
+def _norm_links(rows: list[dict]) -> list:
+    return [{k: r.get(k) for k in ("name", "id", "kind", "a", "b", "params")} for r in rows or []]
+
+
+def _write_links(analysis, rows: list[dict], made: list[str]) -> list:
+    """面板里的连接行 → 分析里的连接对象（FapItem 记 fea-study/1 的条目，面换成 STEP 面号）。返回被删掉的旧对象"""
+    B, _F = _mods()
+    doc = analysis.Document
+    maps = _face_maps(analysis)
+    old = {o.Name: (o, it) for o, it in _link_objects(analysis)}
+    keep = {r.get("name") for r in rows if r.get("name")}
+    dropped = []
+    for name, (o, _it) in old.items():
+        if name not in keep:
+            analysis.removeObject(o)
+            dropped.append(o)
+    base = max([int(o.FapKey.split("/")[1]) for o in analysis.Group if getattr(o, "FapKey", "").startswith("connections/")]
+               + [-1]) + 1
+    for j, r in enumerate(rows):
+        def side(sd):
+            if not sd or not sd.get("faces"):
+                return None
+            if sd["part"] not in maps:
+                raise SetupError(f"零件 {sd['part']} 不在这个分析里")
+            bid, fm = maps[sd["part"]]
+            rev = {v: k for k, v in fm.items()}
+            try:
+                return {"body": bid, "faces": [rev[int(f.removeprefix("Face"))] for f in sd["faces"]]}
+            except (KeyError, ValueError):
+                raise SetupError(f"连接引用了 {sd['part']} 上没有的面：{'、'.join(sd['faces'])}") from None
+        kind = r["kind"]
+        it = {"type": "joint", "kind": kind.split(":")[1]} if kind.startswith("joint:") else {"type": kind}
+        if r.get("id"):
+            it["id"] = r["id"]
+        it["a"] = side(r["a"])
+        b = side(r.get("b"))
+        if b:
+            it["b"] = b
+        it.update(r.get("params") or {})
+        o = old[r["name"]][0] if r.get("name") in old else None
+        if o is None:
+            o = B._fap_object(doc, analysis, f"Fap_connections_link{j}")
+            made.append(o.Name)
+            B._prop(o, "FapKey", f"connections/{base + j}")
+        o.Label = T(f"{LINK_NAMES[kind]}（零件库）")
+        o.References = [(doc.getObject(sd["part"]), tuple(sd["faces"])) for sd in (r["a"], r.get("b")) if sd and sd.get("faces")]
+        B._prop(o, "FapItem", json.dumps(it, ensure_ascii=False))
+    return dropped
