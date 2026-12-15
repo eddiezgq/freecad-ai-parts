@@ -585,9 +585,37 @@ def _reload_draft_for_gui() -> None:
     _RELOADED = True
 
 
+def _prog_frame(frame: dict | None, top: float) -> dict | None:
+    """倾斜面装夹的平面（原点在工件坐标）→ 这个装夹里工序的 Frame（程序 Z0 在零件沿法向的最高处 top，同 cam_objects.regenerate_mill）"""
+    if not frame:
+        return None
+    from analysis.cam import tilt
+
+    R = tilt.matrix(frame)
+    o = tilt.to_work(frame, [0.0, 0.0, top])
+    return {"origin": [float(v) for v in o], "x": [float(v) for v in R[:, 0]], "z": [float(v) for v in R[:, 2]]}
+
+
+def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict):
+    """本装夹程序坐标里的料顶函数（ADR-0258）：工件坐标的毛坯减去前面的工序，三向 dexel，只多不少；
+    离零件不到“余量 + 忽略薄于”的料不算（前面工序留的余量层）"""
+    from analysis.cam import rest5x
+
+    from . import cam_rough3d
+
+    R, o = rest5x.frame_of(_prog_frame(frame, top))
+    lo, hi = stock_work
+    radial = float(spec.get("stock_to_leave", spec.get("allow_side", 0.3)))
+    axial = float(spec.get("stock_to_leave_axial", spec.get("allow_floor", radial)))
+    ignore = float(spec.get("ignore_mm") or axial)
+    return rest5x.stock_top(lo, hi, R, o, ops, part_tri=cam_rough3d.triangles(shape, top, 0.1), gap=radial + ignore)
+
+
 def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴铣（FreeCAD CAM 刀路）", stock_top: float = 0.0,
-            stock_box: dict | None = None) -> dict:
-    """零件（Part.Shape，Z 向上）+ 工序 → (中间格式程序, 毛坯)。毛坯取零件包围盒，顶面为程序 Z0"""
+            stock_box: dict | None = None, frame: dict | None = None, rest_from=(), stock_work=None) -> dict:
+    """零件（Part.Shape，Z 向上）+ 工序 → (中间格式程序, 毛坯)。毛坯取零件包围盒，顶面为程序 Z0。
+    三维开粗、残料开粗（ADR-0258）：frame = 倾斜面装夹的平面（工件坐标，shape 已转到平面坐标），stock_work = 工件坐标的毛坯
+    (lo, hi)，rest_from = 前面装夹的工序 [{"tool": sim_tool, "moves", "frame": 工序的 Frame 或 None}]"""
 
     _reload_draft_for_gui()
     from freecad_addon.fc import tempdoc
@@ -614,14 +642,24 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     raise CamFcError(str(e)) from e
                 spec, label = spec0, spec0.get("title", cam_finish3d.TITLES[spec0["type"]])
             elif spec0["type"] in cam_rough3d.KINDS:      # 三维开粗、残料开粗（ADR-0167）：问渠自己分层，每层用 Adaptive2d 清料
-                if stock_box:
-                    raise CamFcError("三维开粗、残料开粗还不支持倾斜面（3+2）；先用三轴")
                 bb0 = exact_bbox(shape)
                 lo = (bb0.XMin, bb0.YMin, bb0.ZMin - top)
                 hi = (bb0.XMax, bb0.YMax, float(stock_top))
                 prev = [(cam_rough3d.R3_spec(o), o["moves"]) for o in prog_ops]
+                rest = spec0["type"] == "rest3d"
+                fn = None
+                if frame or (rest and rest_from):         # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
+                    fn = _rest5x_top(frame, top, stock_work or ((bb0.XMin, bb0.YMin, bb0.ZMin - top), hi),
+                                     ([{"tool": o["tool"], "moves": o["moves"], "frame": _prog_frame(frame, top)} for o in prog_ops]
+                                      + list(rest_from)) if rest else [], m.Shape, spec0)
+                    if rest and not prog_ops and not rest_from:
+                        raise CamFcError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
+                    if not math.isfinite(fn.z_max):
+                        raise CamFcError("{}：这个方向上已经没有料了".format(spec0.get("title", "三维开粗")))
+                    hi = (bb0.XMax, bb0.YMax, max(fn.z_max, bb0.ZMax - top))
+                    prev = []
                 try:
-                    mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev)
+                    mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev, stock_top=fn)
                 except cam_rough3d.Rough3dError as e:
                     raise CamFcError(str(e)) from e
                 spec, label = spec0, spec0.get("title", "三维残料开粗" if spec0["type"] == "rest3d" else "三维开粗")

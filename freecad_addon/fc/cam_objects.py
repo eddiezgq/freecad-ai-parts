@@ -806,21 +806,70 @@ def regenerate_mill(op) -> None:
         if prev:
             specs[-1]["ref_tool"] = _mill_spec(job, prev[-1])["tool"]
     fr = _js(setup_of(op), "Frame", None) if setup_of(op) is not None else None
+    r5 = _rest5x_args(job, op, fr) if op.OpKind in ("rough3d", "rest3d") else {}
     if fr:                                        # 倾斜面（ADR-0106 C2a）：零件转到平面坐标里算刀路，平面 Z0 取零件沿法向的最高处
         shape = plane_shape(job, fr)
-        prog, _stock = cam_fc.program(shape, specs, stock_top=plane_stock_top(job, fr), stock_box=plane_stock(job, fr))
+        prog, _stock = cam_fc.program(shape, specs, stock_top=plane_stock_top(job, fr), stock_box=plane_stock(job, fr), **r5)
         top = cam_fc.exact_bbox(shape).ZMax
         from analysis.cam import tilt
 
         origin = tilt.to_work(fr, [0.0, 0.0, top])
         op.Frame = json.dumps({"origin": [float(v) for v in origin], "x": fr.get("x"), "z": fr["z"]})
     else:
-        prog, _stock = cam_fc.program(job.Model.Shape, specs, stock_top=float(getattr(job, "StockTop", 0.0)))
+        prog, _stock = cam_fc.program(job.Model.Shape, specs, stock_top=float(getattr(job, "StockTop", 0.0)), **r5)
         if getattr(op, "Frame", ""):
             op.Frame = ""
     o = prog["ops"][-1]
     op.Moves = json.dumps(o["moves"])
     op.Spindle = json.dumps(o["spindle"])
+
+
+def stock_work(job):
+    """作业的毛坯（工件坐标的长方体：底面在零件底面，顶面高出零件 StockTop，同整机仿真的毛坯）→ (lo, hi)；没有毛坯数据为 None"""
+    st = _js(job, "PartData", {}).get("stock")
+    if not st:
+        return None
+    top = float(getattr(job, "StockTop", 0.0))
+    x0, y0, x1, y1 = st["box"]
+    return (x0, y0, -float(st["height"])), (x1, y1, top)
+
+
+def _earlier_ops(job, op) -> list:
+    """作业里排在这道工序前面的工序（前面的装夹全部 + 本装夹里排在前面的），按加工树顺序"""
+    out = []
+    for s in setups(job):
+        os_ = ops(s)
+        if op in os_:
+            return out + os_[:os_.index(op)]
+        out += os_
+    return out
+
+
+def _done_ops(job, objs) -> list[dict]:
+    """已算出刀路的工序 → rest5x 的前面工序 [{"tool": 仿真用的刀, "moves", "frame"}]（ADR-0258）"""
+    from analysis.cam import tools as TL
+    from freecad_addon.fc import cam_fc
+
+    out = []
+    lib = _lib(job)
+    have = {t["id"] for t in lib["tools"]}
+    for o in objs:
+        mv = _js(o, "Moves", None)
+        if not mv or o.ToolId not in have:       # 没算出刀路、刀具库里没有这把刀：算不了它铣掉的料，只会多留料
+            continue
+        out.append({"tool": cam_fc.sim_tool(TL.get(lib, o.ToolId), int(o.ToolNumber)), "moves": mv,
+                    "frame": _js(o, "Frame", None) if getattr(o, "Frame", "") else None})
+    return out
+
+
+def _rest5x_args(job, op, fr) -> dict:
+    """三维开粗、残料开粗（ADR-0258）：倾斜面装夹的平面、工件坐标的毛坯；残料开粗另带前面装夹已算出刀路的工序"""
+    sw = stock_work(job)
+    out = {"frame": fr, **({"stock_work": sw} if sw else {})}
+    if op.OpKind == "rest3d":
+        mine = set(ops(setup_of(op))) if setup_of(op) is not None else set()
+        out["rest_from"] = _done_ops(job, [o for o in _earlier_ops(job, op) if o not in mine])
+    return out
 
 
 def plane_shape(job, fr):
@@ -1041,6 +1090,67 @@ def hole_setups(job) -> dict:
             card.append({**row, "id": f"h{len(card) + 1}"})
     job.Document.recompute()
     return {"setups": made_s, "ops": made_o, "notes": list(dict.fromkeys(notes)), "card": card}
+
+
+REST_SOURCE_KINDS = ("rough3d", "rest3d")
+
+
+@_undo_step("按残料建装夹")
+def rest_setups(job) -> dict:
+    """按残料自动定向（ADR-0258，对标清单 C7）：作业里已有的工序走完后，顶面往下铣不到的残料（侧面型腔、倒扣下面）按方向归组，
+    机床回转轴够得着的方向各建一个倾斜面装夹（已有同方向的装夹就加在那里），加一道三维残料开粗，刀具与参数取作业里最后一道
+    三维开粗 / 残料开粗，状态“待确认”。→ {"setups", "ops", "notes", "dirs": [{"z", "points"}], "total", "left"}"""
+    from analysis.cam import rest5x, tilt
+    from freecad_addon.fc import cam_rough3d
+
+    if job.Kind != "mill":
+        raise CamObjError("按残料建装夹只用于铣削作业")
+    all_ops = [o for s in setups(job) for o in ops(s)]
+    src = [o for o in all_ops if o.OpKind in REST_SOURCE_KINDS]
+    if not src:
+        raise CamObjError("先加一道三维开粗（顶面方向），再按残料建装夹：残料开粗的刀具、参数取它的")
+    src = src[-1]
+    sw = stock_work(job)
+    if sw is None:
+        raise CamObjError("作业没有毛坯数据，算不了残料")
+    lib = _lib(job)
+    from analysis.cam import tools as TL
+
+    spec = cam_rough3d.tool_spec(TL.get(lib, src.ToolId))
+    allow = float(src.AllowRadial or 0.0) or 0.3
+    gap = allow + max(float(src.AllowAxial or 0.0), allow) + rest5x.AUTO_H
+    z_top = _js(job, "PartData", {}).get("z_top", 0.0)
+    tri = cam_rough3d.triangles(job.Model.Shape, z_top, 0.1)
+    P = rest5x.leftover_points(*sw, tri, _done_ops(job, all_ops), gap=gap)
+    mm = _machine_model(job)
+    have = [tilt._key(_js(s, "Frame", {})["z"]) for s in setups(job) if getattr(s, "Frame", "")]
+    r = rest5x.directions(P, tri, spec, allow, reachable=lambda k: tilt.reach(mm, k) is not None,
+                          skip=[(0.0, 0.0, 1.0), *have], gap=gap)
+    made_s, made_o, notes = [], [], []
+    bb = job.Model.Shape.BoundBox
+    for d in r["dirs"]:
+        z = d["z"]
+        s = next((x for x in setups(job) if getattr(x, "Frame", "") and tilt._key(_js(x, "Frame", {})["z"]) == tilt._key(z)), None)
+        if s is None:
+            R = tilt.matrix({"origin": [0.0, 0.0, 0.0], "z": z})
+            fr = {"origin": [bb.Center.x, bb.Center.y, bb.Center.z - z_top], "x": [float(v) for v in R[:, 0]], "z": [float(v) for v in R[:, 2]]}
+            s = _add_tilt_setup(job, fr, "残料方向 {}（{}）", _vec_text(z))
+            made_s.append(s)
+        if any(o.OpKind == "rest3d" and o.ToolId == src.ToolId for o in ops(s)):
+            continue                                  # 再按一次：装夹里已有同一把刀的残料开粗，不重复加
+        op = new_op(s, "rest3d", tool_id=src.ToolId, tool_n=src.ToolNumber, vc=src.Vc, feed=src.Feed, ap=src.Ap, stepover=src.StepOver,
+                    reason=f"按残料自动定向（ADR-0258）：这个方向铣得到 {d['points']} / {r['total']} 个残料点")
+        op.AllowRadial, op.AllowAxial = float(src.AllowRadial or 0.0), float(src.AllowAxial or 0.0)
+        op.Label = f"{T('三维残料开粗')}（{s.Label}）"
+        op.Check = "待确认"
+        made_o.append(op)
+    if r["left"]:
+        notes.append(f"未知：还有 {r['left']} / {r['total']} 个残料点（间距 {rest5x.AUTO_H:g} mm）哪个够得着的方向都铣不到"
+                     "（倒扣更深、或机床回转轴够不着）：要换装夹或五轴联动")
+    if not r["total"]:
+        notes.append("已有工序走完后没有离零件超过余量的残料，不用加方向")
+    job.Document.recompute()
+    return {"setups": made_s, "ops": made_o, "notes": notes, **r}
 
 
 def _op_targets(op):

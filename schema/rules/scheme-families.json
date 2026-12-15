@@ -1,0 +1,116 @@
+{
+  "table": "scheme-families",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S1（2026-12-15）：七个方案族按夹具设计常规做法起草，每族指向装夹码规则表（clamp-code）的一个骨架，案例零件是 ADR-0260 第三节选的；没有经过有机械设计经验的人确认（各项 verified: false）。参数映射在 S5 按需要加，加时写理由。 轴和盘套两族豁免绕轴转动的写法按 ADR-0260 第三节第 3 条。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "夹具设计常规做法：各定位元件限制的自由度（短销 2、菱形销 1、短 V 形块 2、两个短 V 形块合 4、心轴 4、平面 3、支承钉 1）",
+      "kind": "engineering_judgment",
+      "note": "教材通用内容；辅助支承不起定位作用"
+    }
+  ],
+  "entries": [
+    {
+      "id": "box-P",
+      "name": "箱体：一面两销 + 顶面压板",
+      "classes": [
+        "box"
+      ],
+      "mode": "plane+2holes",
+      "case": "wqls_l",
+      "source": "fixture-practice",
+      "note": "主基准面朝下三点支承，两个工艺孔插圆柱销、菱形销，压板压在最高面、正对支承",
+      "verified": false
+    },
+    {
+      "id": "plate-P",
+      "name": "板：一面两销 + 低压板",
+      "classes": [
+        "plate"
+      ],
+      "mode": "plane+2holes",
+      "case": "nist_ftc_09",
+      "source": "fixture-practice",
+      "note": "板薄，压紧点低；目录压板够不着时按元件族生成低压板",
+      "verified": false
+    },
+    {
+      "id": "sheet-P",
+      "name": "薄壁：一面两销 + 多点压紧",
+      "classes": [
+        "sheet"
+      ],
+      "mode": "plane+2holes",
+      "case": "nist_ctc_03",
+      "source": "fixture-practice",
+      "note": "压紧点多于两个、正对支承，防止薄壁变形",
+      "verified": false
+    },
+    {
+      "id": "block-T",
+      "name": "块：3-2-1 + 侧压",
+      "classes": [
+        "block"
+      ],
+      "mode": "3-2-1",
+      "case": "nist_ftc_06",
+      "source": "fixture-practice",
+      "note": "底面三点、侧面两点、端面一点挡块；侧压把零件推向侧面挡块，顶面压板压向底面",
+      "verified": false
+    },
+    {
+      "id": "disc-H",
+      "name": "盘套：孔定心 + 端面",
+      "classes": [
+        "disc"
+      ],
+      "mode": "hole+face",
+      "case": "nist_ftc_11",
+      "source": "fixture-practice",
+      "note": "短销或心轴插中心孔，端面三点支承，轴向压紧端面",
+      "verified": false,
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕孔轴线转动",
+          "reason": "回转件只车、钻中心孔或铣对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（铣键槽、钻偏心孔）时必须加防转接触（键、平面挡销），这一项不再豁免"
+        }
+      ]
+    },
+    {
+      "id": "shaft-V",
+      "name": "轴：两个 V 形块 + 端面挡块",
+      "classes": [
+        "shaft"
+      ],
+      "mode": "v-block",
+      "case": "wq_lowershaft",
+      "source": "fixture-practice",
+      "note": "两个短 V 形块托外圆（合起来限 4 个自由度），端面一个挡块，第 6 个自由度（绕轴转）靠压紧摩擦或键槽、平面挡销",
+      "verified": false,
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "回转件只车、钻中心孔或铣对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（铣键槽、钻偏心孔）时必须加防转接触（键、平面挡销），这一项不再豁免"
+        }
+      ]
+    },
+    {
+      "id": "fork-P",
+      "name": "叉架：一面两销（凸台、孔）+ 凸台压紧",
+      "classes": [
+        "fork"
+      ],
+      "mode": "plane+2holes",
+      "case": "wq_takeuplever",
+      "source": "fixture-practice",
+      "note": "两端凸台端面作主基准，两个孔插圆柱销、菱形销，压在凸台上",
+      "verified": false
+    }
+  ]
+}
