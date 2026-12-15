@@ -47,3 +47,4 @@
 | 0254 | [0254-cam-dnc-transfer.md](0254-cam-dnc-transfer.md) | 问渠CAM DNC 传输：按数控系统出文件、送前检查、串口 / FTP / 网络盘、读回按 SHA-256 核对（对标清单 G7） |
 | 0255 | [0255-cam-prime-turning.md](0255-cam-prime-turning.md) | 问渠CAM 高效车削：全向反向纵车（f = hex ÷ sin κ）、粗车变切深（对标清单 D6） |
 | 0256 | [0256-part-topology-families-fast-plan.md](0256-part-topology-families-fast-plan.md) | 零件拓扑（面邻接图、特征和装夹候选识别）、按装夹码分族、快速出方案流水线、AI 只提候选讲道理 |
+| 0257 | [0257-cam-swiss-type.md](0257-cam-swiss-type.md) | 问渠CAM 走心机：导套、主轴箱行程、送料段（对标清单 D12） |
