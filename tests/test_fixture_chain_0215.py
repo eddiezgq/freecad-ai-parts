@@ -39,6 +39,9 @@ def _new_group(comp):
     return g
 
 
+NEW_SINCE_G2 = {"side_clamp": "sidepush"}               # ADR-0222 C2b：侧压器推压面
+
+
 def _comps():
     out = [json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "data/library/fixture_element").glob("*.json")]
     from assist import (
@@ -50,16 +53,17 @@ def _comps():
 
 @pytest.mark.parametrize("comp", _comps(), ids=lambda c: c["id"])
 def test_new_grouping_matches_old_library(comp):
-    assert _new_group(comp) == _old_group(comp)
+    kind = comp["params"]["element_kind"]["value"]
+    if kind in NEW_SINCE_G2:                             # G2 之后新加分组的种类（库里有真实件了）：照新定的组核，不和旧代码比
+        assert _new_group(comp) == NEW_SINCE_G2[kind]
+    else:
+        assert _new_group(comp) == _old_group(comp)
     assert chain.stackable(comp) == (comp["params"]["element_kind"]["value"] in A.RIGID)
 
 
 def test_compared_enough():
     kinds = {c["params"]["element_kind"]["value"] for c in _comps()}
     assert len(_comps()) >= 200 and len(kinds) >= 5
-
-
-NEW_SINCE_G2 = {"side_clamp": "sidepush"}               # ADR-0222 C2b：侧压器推压面
 
 
 def test_every_kind_grouping_matches_old():
