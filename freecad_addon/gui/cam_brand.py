@@ -20,9 +20,9 @@ WORKBENCH = "WenQuestCamWorkbench"
 PARAMS = fea_brand.PARAMS
 MENU = "WenQuest CAM"
 ADD_MENU = "New operation"
-TOOLBAR = ["FAP_CamNewTurnJob", "FAP_CamNewMillJob", "FAP_CamTiltSetup", "FAP_CamHoleSetups", "FAP_CamNewOp", "FAP_CamJob", "FAP_CamReplay", "Separator",
+TOOLBAR = ["FAP_CamNewTurnJob", "FAP_CamNewMillJob", "FAP_CamTiltSetup", "FAP_CamHoleSetups", "FAP_CamRestSetups", "FAP_CamNewOp", "FAP_CamJob", "FAP_CamReplay", "Separator",
            "FAP_CamOpRegen", "FAP_CamOpConfirm", "FAP_CamOpUp", "FAP_CamOpDown"]
-CMDS = ("FAP_CamNewTurnJob", "FAP_CamNewMillJob", "FAP_CamTiltSetup", "FAP_CamHoleSetups", "FAP_CamJob", "FAP_CamReplay", "Separator", "FAP_CamOpRegen", "FAP_CamOpConfirm",
+CMDS = ("FAP_CamNewTurnJob", "FAP_CamNewMillJob", "FAP_CamTiltSetup", "FAP_CamHoleSetups", "FAP_CamRestSetups", "FAP_CamJob", "FAP_CamReplay", "Separator", "FAP_CamOpRegen", "FAP_CamOpConfirm",
         "FAP_CamOpCopy", "FAP_CamOpUp", "FAP_CamOpDown", "FAP_CamOpHide", "Separator", "FAP_CamOp_reverse", "FAP_CamOp_reorder", "FAP_CamOp_drop", "FAP_CamOp_split", "FAP_CamOp_clear", "Separator", "FAP_CamTools", "FAP_CamMachines", "FAP_CamPosts", "Separator",
         "FAP_CamCheck", "FAP_CamExamples", "Separator",
         "FAP_CamLicense", "FAP_CamSetup", "FAP_CamFeedback", "FAP_CamAbout")
