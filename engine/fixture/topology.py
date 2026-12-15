@@ -17,6 +17,7 @@
 - 大平面：平面组按面积排；
 - 3-2-1：两两垂直的三个平面组；
 - 一面两销：平面组加两个开在它上面、轴线垂直于它的孔（孔距越大越好）；
+- 孔加端面（ADR-0256 T2）：孔加与它相邻、法向沿孔轴的平面组（盘套套心轴、端面贴支承）；
 - V 形块：长外圆（长 ≥ 1.5 倍直径）；短圆柱加端面：短外圆加一个法向沿轴线、与它相邻的平面组。
 """
 
@@ -271,9 +272,12 @@ def recognize(geom: Mapping) -> dict:
 
 
 def _ring_between(j: int, grp: Sequence[int], faces, nb) -> bool:
-    """平面 j 是不是同一组里两段不同直径圆柱之间的台阶面：它同时挨着组里两个不同半径的圆柱"""
+    """平面 j 是不是同一组里两段不同直径圆柱之间的台阶面：它同时挨着组里两个不同半径的圆柱，
+    而且除了组里的圆柱和同轴的圆锥（倒角）不挨别的面——挨着别的孔、外圆的是零件的端面，不是台阶"""
+    ax = faces[grp[0]]
     rs = {round(faces[x]["radius_mm"], 4) for x, _ in nb[j] if x in grp}
-    return len(rs) >= 2
+    others = {x for x, _ in nb[j] if x not in grp and not (faces[x]["surface"] == "cone" and _coaxial(faces[x], ax))}
+    return len(rs) >= 2 and not others
 
 
 def _opens_on(h: Mapping, pgroups: Sequence[Mapping], nb) -> list[str]:
@@ -289,7 +293,7 @@ def _opens_on(h: Mapping, pgroups: Sequence[Mapping], nb) -> list[str]:
 
 
 def clamp_candidates(feats: Sequence[Mapping], opens: Mapping[str, list[str]] | None = None) -> list[dict]:
-    """装夹候选（只看几何条件）：大平面、3-2-1、一面两销、V 形块、短圆柱加端面。每类按“越大越好”排，最多 TOP_N 个。
+    """装夹候选（只看几何条件）：大平面、3-2-1、一面两销、孔加端面、V 形块、短圆柱加端面。每类按“越大越好”排，最多 TOP_N 个。
     只看几何：不分朝外的面还是型腔底面，不分螺孔底孔还是精孔（要读公差，ADR-0256 T2、T4）；门槛是工程判断、可调"""
     opens = opens or {}
     pl = sorted((f for f in feats if f["kind"] == "plane"), key=lambda f: -f["area_mm2"])
@@ -316,6 +320,17 @@ def clamp_candidates(feats: Sequence[Mapping], opens: Mapping[str, list[str]] | 
                              "hole_distance_mm": round(dist, 4), "area_mm2": p["area_mm2"]})
         pins.sort(key=lambda c: (-c["hole_distance_mm"], -c["area_mm2"]))
         out += pins[:TOP_N]
+    # 孔加端面（ADR-0256 T2）：孔（套心轴、定位销）加与它相邻、法向沿孔轴的平面组（端面贴支承）；通孔先，再按孔径从大到小
+    hf = []
+    planes = {p["id"]: p for p in pl}
+    for h in (f for f in feats if f["kind"] == "hole"):
+        ends = [planes[p] for p in opens.get(h["id"], []) if p in planes]
+        if ends:
+            e = max(ends, key=lambda p: p["area_mm2"])
+            hf.append({"kind": "hole+face", "hole": h["id"], "diameter_mm": min(h["diameters_mm"]), "length_mm": h["length_mm"],
+                       "through": h.get("through"), "plane": e["id"], "area_mm2": e["area_mm2"]})
+    hf.sort(key=lambda c: (not c["through"], -c["diameter_mm"], -c["area_mm2"]))   # 通孔先（心轴穿得过；盲的环形槽不算孔）
+    out += hf[:TOP_N]
     bosses = [f for f in feats if f["kind"] == "boss"]
     for b in sorted(bosses, key=lambda f: -f["length_mm"]):
         d = max(b["diameters_mm"])

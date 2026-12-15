@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from OCP.Bnd import Bnd_Box
+from OCP.Bnd import Bnd_Box, Bnd_OBB
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_CompCurve, BRepAdaptor_Curve, BRepAdaptor_Curve2d
 from OCP.BRepBndLib import BRepBndLib
@@ -252,6 +252,19 @@ def adjacency(shape, faces_: list) -> list[dict]:
     return out
 
 
+def obb(shape) -> dict:
+    """有向外包（ADR-0256 T2）：OpenCascade 的最优有向外包（BRepBndLib::AddOBB，按三角网格），三条边从长到短，
+    轴向是单位向量（符号不定，只表示方向）"""
+    o = Bnd_OBB()
+    BRepBndLib.AddOBB_s(shape, o, True, True, False)
+    axes = [(2 * o.XHSize(), o.XDirection()), (2 * o.YHSize(), o.YDirection()), (2 * o.ZHSize(), o.ZDirection())]
+    axes.sort(key=lambda a: -a[0])
+    c = o.Center()
+    return {"center": [round(float(c.X()), 4), round(float(c.Y()), 4), round(float(c.Z()), 4)],
+            "size_mm": [round(float(a[0]), 4) for a in axes],
+            "axes": [[round(float(a[1].X()), 9), round(float(a[1].Y()), 9), round(float(a[1].Z()), 9)] for a in axes]}
+
+
 def extract(step: str, note: str = "") -> dict:
     shape = load_step(step)
     faces_ = [TopoDS.Face_s(f) for f in _items(shape, TopAbs_FACE)]
@@ -274,12 +287,12 @@ def extract(step: str, note: str = "") -> dict:
     boxes = meshgeom.box_cover(V, T, CELL_MM, pad)
     return {"format": "fixture-part-geometry/1", "note": note, "step": Path(step).name, "step_sha256": sha256_file(step),
             "bbox_mm": [_v(lo), _v(hi)], "volume_mm3": float(g.Mass()),
-            "faces": faces, "edges": adjacency(shape, faces_), "cover": {"cell_mm": CELL_MM, "deflection_mm": DEFLECTION_MM, "pad_mm": pad,
+            "obb": obb(shape), "faces": faces, "edges": adjacency(shape, faces_), "cover": {"cell_mm": CELL_MM, "deflection_mm": DEFLECTION_MM, "pad_mm": pad,
                                       "boxes": [[[round(x, 4) for x in b[0]], [round(x, 4) for x in b[1]]] for b in boxes]}}
 
 
 def add_edges(step: str, geom_path: str) -> dict:
-    """已有的几何文件补面邻接图：STEP 指纹要对得上，面数要一样，别的字段不动"""
+    """已有的几何文件补面邻接图和有向外包：STEP 指纹要对得上，面数要一样，别的字段不动"""
     g = json.loads(Path(geom_path).read_text(encoding="utf-8"))
     if sha256_file(step) != g["step_sha256"]:
         raise ValueError("STEP 指纹与几何文件对不上")
@@ -288,7 +301,11 @@ def add_edges(step: str, geom_path: str) -> dict:
     if len(faces_) != len(g["faces"]):
         raise ValueError(f"面数对不上：STEP {len(faces_)}，几何文件 {len(g['faces'])}")
     out = {}
-    for k, v in g.items():                                 # edges 放在 faces 后面，同 extract 的顺序
+    for k, v in g.items():                                 # obb 放在 faces 前面、edges 放在 faces 后面，同 extract 的顺序
+        if k in ("obb", "edges"):
+            continue
+        if k == "faces":
+            out["obb"] = obb(shape)
         out[k] = v
         if k == "faces":
             out["edges"] = adjacency(shape, faces_)
