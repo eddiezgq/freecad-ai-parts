@@ -879,6 +879,39 @@ class HoleSetupsCommand:
         QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
 
 
+class RestSetupsCommand(HoleSetupsCommand):
+    """五轴残料开粗（ADR-0258）：选中零件 → 顶面往下铣不到的残料按方向归组，机床够得着的方向各建一个倾斜面装夹，加三维残料开粗"""
+
+    def GetResources(self):
+        return {"MenuText": T("按残料建装夹"),
+                "ToolTip": T("已有工序走完后顶面铣不到的残料（侧面型腔、倒扣下面）按方向归组，机床够得着的方向各建一个倾斜面装夹（3+2），"
+                             "加三维残料开粗")}
+
+    def run(self, obj):
+        """选中的零件 → rest_setups 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业，再按残料建装夹")
+        return CO.rest_setups(jobs[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            r = _busy("按残料建装夹", self.run, sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        msg = T("建了 {} 个装夹、{} 道工序").format(len(r["setups"]), len(r["ops"]))
+        if r["notes"]:
+            msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
+
+
 class LiveOpCommand:
     """车铣中心的动力刀工序（ADR-0106 C2b）：在三维视图里点槽底 / 型腔底 → 车削作业对应的装夹（右端或调头）加一道端面铣或圆柱面键槽"""
 
@@ -1168,6 +1201,7 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamOpUp": OpCommand("up"), "FAP_CamOpDown": OpCommand("down"), "FAP_CamOpCopy": OpEditCommand("copy"),
             "FAP_CamOpHide": OpEditCommand("hide"), **{f"FAP_CamOp_{a}": OpEditCommand(a) for a in ("reverse", "reorder", "drop", "split", "clear")}, **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
             "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
+            "FAP_CamRestSetups": RestSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
 

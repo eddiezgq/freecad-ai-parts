@@ -1,0 +1,470 @@
+{
+ "part": "wq_sh301b",
+ "geometry": "examples/fixtures/parts/wq_sh301b_geometry.json",
+ "step_sha256": "02b64ca5cd67c441a3ddc7ef38c2fde865a10d214e5082d40f93d2eca57b4d2d",
+ "code": {
+  "family": "shaft-TVC-2-1",
+  "shape_class": "shaft",
+  "shape_name": "轴",
+  "why": [
+   "有向外包 240.0 × 48.0 × 47.9 mm，实心度 0.43，平均壁厚 15.5 mm（最短边的 0.32）",
+   "两条短边相等、长径比 5.01，有沿长边的外圆 → 轴"
+  ],
+  "modes": [
+   "3-2-1",
+   "v-block",
+   "short-cylinder+face"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤250",
+  "max_edge_mm": 240.0,
+  "preferred": "v-block",
+  "text": "轴｜3-2-1、V 形块、短圆柱加端面｜对夹方向 2｜最长边 ≤250 mm"
+ },
+ "skeleton": {
+  "mode": "v-block",
+  "name": "V 形块",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "locate",
+    "kinds": [
+     "v_block"
+    ],
+    "count": 2,
+    "where": "长外圆两头"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "stop"
+    ],
+    "count": 1,
+    "where": "轴端面（轴向）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap"
+    ],
+    "count": 1,
+    "where": "压在两个 V 形块之间的外圆上"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "mode": "3-2-1",
+  "candidate": {
+   "kind": "3-2-1",
+   "planes": [
+    "plane13",
+    "plane12",
+    "plane1"
+   ],
+   "areas_mm2": [
+    804.2477,
+    509.0973,
+    202.7826
+   ]
+  },
+  "why": [
+   "首选定位方式“v-block”现有拼装器还不会拼，改用3-2-1",
+   "3-2-1 候选里没有三个面都对齐坐标轴、都在零件最外侧的，按面积最大的那组试"
+  ]
+ },
+ "seconds": {
+  "识别": 0.001,
+  "装夹码": 0.0,
+  "写装夹": 0.013,
+  "拼装校核（real）": 0.05,
+  "拼装校核（test）": 0.135,
+  "合计": 0.2
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F29"
+    ],
+    [
+     "L2",
+     "F26"
+    ],
+    [
+     "L3",
+     "F3"
+    ]
+   ],
+   "points": [],
+   "clamp_faces": [
+    "F7"
+   ],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "底面 F29 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 30,
+     "edges": 47
+    },
+    "family": "shaft-V",
+    "family_mode_used": false,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
+  },
+  "test": {
+   "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F29"
+    ],
+    [
+     "L2",
+     "F26"
+    ],
+    [
+     "L3",
+     "F3"
+    ]
+   ],
+   "points": [],
+   "clamp_faces": [
+    "F7"
+   ],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "底面 F29 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 30,
+     "edges": 47
+    },
+    "family": "shaft-V",
+    "family_mode_used": false,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
+  }
+ },
+ "setup": {
+  "id": "AUTO",
+  "locating": [
+   {
+    "id": "L1",
+    "method": "point_supports",
+    "features": [
+     "d1"
+    ],
+    "dof": 3
+   },
+   {
+    "id": "L2",
+    "method": "point_supports",
+    "features": [
+     "d2"
+    ],
+    "dof": 2
+   },
+   {
+    "id": "L3",
+    "method": "point_supports",
+    "features": [
+     "d3"
+    ],
+    "dof": 1
+   }
+  ],
+  "clamping": [
+   {
+    "method": "压在第一基准的对面（方案骨架）",
+    "at": [
+     "press"
+    ]
+   }
+  ],
+  "steps": [],
+  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
+ },
+ "feats": {
+  "d1": {
+   "id": "d1",
+   "kind": "plane",
+   "name": "第 1 基准（平面组 plane13）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      0.0,
+      -1.5890067039947557e-15,
+      0.0
+     ],
+     "area_mm2": 804.2477193189867,
+     "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+     ],
+     "point": [
+      0.0,
+      -1.5890067039947557e-15,
+      0.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "d2": {
+   "id": "d2",
+   "kind": "plane",
+   "name": "第 2 基准（平面组 plane12）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -2.34735258020534e-16,
+      15.0,
+      62.5
+     ],
+     "area_mm2": 509.09733552923245,
+     "normal": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "point": [
+      -2.34735258020534e-16,
+      15.0,
+      62.5
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "d3": {
+   "id": "d3",
+   "kind": "plane",
+   "name": "第 3 基准（平面组 plane1）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      4.0,
+      12.72144437467643,
+      210.33260282599022
+     ],
+     "area_mm2": 202.78259480781347,
+     "normal": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "point": [
+      4.0,
+      12.72144437467643,
+      210.33260282599022
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "press": {
+   "id": "press",
+   "kind": "plane",
+   "name": "压紧面（平面组 plane3）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -4.440892098500626e-16,
+      -0.4036160633188395,
+      240.00000000000003
+     ],
+     "area_mm2": 554.1569996683071,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      -4.440892098500626e-16,
+      -0.4036160633188395,
+      240.00000000000003
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ }
+}
