@@ -1,0 +1,41 @@
+# 临时：#1070 在 16 GB 服务器上重出案例结果（重算附带屈曲核查，ADR-0253 粗网格）。拿到结果后下一个提交删除本文件。
+name: regen-1070
+on:
+  push:
+    branches: [m48/robot-bom-volume]
+    paths: [.github/workflows/regen-1070.yml]
+jobs:
+  regen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-wqy-zenhei calculix-ccx libglu1-mesa libxcursor1 libxft2 libxinerama1 libgomp1
+      - run: pip install -e ".[dev,mbd,fea,report,occ]"
+      - run: free -m && nproc
+      - name: 教学臂：三维装配、支架有限元、报告
+        run: |
+          o=examples/robots/teaching-arm/out
+          python -m assist.robot_cad $o/concept-result.json $o/build-result.json -o $o/cad --plates examples/robots/teaching-arm/plates.json
+          python -m assist.robot_fea $o -o $o/fea-result.json
+          python -m assist.robot_report $o
+      - name: 案例 B 裁片上下料：三维装配、门架有限元、报告
+        run: |
+          e=examples/robots/sewing-loader/out
+          python -m assist.gantry_cad $e/concept-result.json $e/build-result.json -o $e
+          python -m assist.gantry_report $e
+      - run: git status --short && git diff --stat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regen-1070
+          path: |
+            examples/robots/teaching-arm/out/*.json
+            examples/robots/teaching-arm/out/*.md
+            examples/robots/teaching-arm/out/*.csv
+            examples/robots/teaching-arm/out/cad/cad-result.json
+            examples/robots/sewing-loader/out/*.json
+            examples/robots/sewing-loader/out/*.md
+            examples/robots/sewing-loader/out/*.csv
