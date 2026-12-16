@@ -29,7 +29,7 @@ def test_add_cuts_keep_surface_spacing_within_stepover():
     M = F.Mesh(hemisphere())
     c = F.Cutter.from_spec(BALL)
     plain = F.contour_finish(M, c, LO, HI, floor=0.0, stepover=1.0, add_cuts=False, flats=False)
-    e0, g0 = _contact_gaps(plain["paths"])
+    _e0, g0 = _contact_gaps(plain["paths"])
     assert g0.max() > 2.0
     res = F.contour_finish(M, c, LO, HI, floor=0.0, stepover=1.0)
     assert res["added"] and res["flat_deg"] == pytest.approx(math.degrees(math.asin(1 / 16)))
@@ -93,12 +93,12 @@ def test_flat_level_detected():
 
 
 @pytest.mark.freecad
-def test_zlevel_op_end_to_end_vs_freecad_waterline():
-    """碗形型腔 + 锥台（ADR-0167 的零件），球头 Ø6：问渠等高精加工（加层 + 补刀）与 FreeCAD Waterline 同层深 0.6 比，
-    以密行距（0.15、交叉）平行精加工的仿真高度图为基准：问渠的残留 99 % 分位不到 FreeCAD Waterline 的一半，算刀路更快；
+def test_zlevel_op_end_to_end_vs_plain_levels():
+    """碗形型腔 + 锥台（ADR-0167 的零件），球头 Ø6、行距 0.6：以密行距（0.15、交叉）平行精加工的仿真高度图为基准，
+    问渠等高精加工（加层 + 补刀）残留 99 % 分位不到 0.15 mm、不比基准多切；同一工序关掉加层和补刀（= FreeCAD Waterline 的做法，
+    固定层深）99 % 分位是它的 3 倍以上。与 FreeCAD Waterline 本身的对照（算 28 分钟）一次性测过，数写在 ADR-0264；
     界面函数加工序、改坡度范围和方向、重算"""
     import json
-    import time
 
     import FreeCAD as App
     import Part
@@ -115,9 +115,7 @@ def test_zlevel_op_end_to_end_vs_freecad_waterline():
     base = {"tool": bn, "number": 1, "rpm": 8000, "feed_mm_min": 2000, "plunge_mm_min": 600}
 
     def run(sp):
-        t0 = time.time()
         prog, _ = cam_fc.program(shape, [{**base, **sp}])
-        dt = time.time() - t0
         segs, p = [], None
         for m in prog["ops"][0]["moves"]:
             if "x" in m:
@@ -125,19 +123,18 @@ def test_zlevel_op_end_to_end_vs_freecad_waterline():
                 if p is not None and m["t"] != "rapid":
                     segs.append({"t": "feed", "tool": 1, "a": p, "b": q, "line": 1, "f": 2000.0})
                 p = q
-        H = SM.simulate_mill({"moves": segs}, {"box": (0, 0, 100, 80), "top": 0.0}, {1: {"kind": "ballend", "d": 6.0}}, h=0.4)["H"]
-        return dt, H
+        return SM.simulate_mill({"moves": segs}, {"box": (0, 0, 100, 80), "top": 0.0}, {1: {"kind": "ballend", "d": 6.0}}, h=0.4)["H"]
 
-    _t, H_ref = run({"type": "parallel", "step_over_mm": 0.15, "tolerance_mm": 0.005, "cross": True})
-    t_new, H_new = run({"type": "zlevel", "step_over_mm": 0.6, "tolerance_mm": 0.01})
-    t_fc, H_fc = run({"type": "waterline", "step_over_pct": 10.0, "step_down_mm": 0.6})
-    d_new, d_fc = (H_new - H_ref)[8:-8, 8:-8], (H_fc - H_ref)[8:-8, 8:-8]
-    p_new, p_fc = float(np.percentile(d_new, 99)), float(np.percentile(d_fc, 99))
-    record(("等高精加工残留 99 % 分位 / FreeCAD Waterline", "contour finishing 99th-percentile leftover / FreeCAD Waterline"),
-           p_new / p_fc, 0.0, tol=0.5, rel=False, unit="1", formula="≤ 0.5（同层深 0.6，基准为行距 0.15 交叉平行精加工）")
-    assert p_new < 0.5 * p_fc
+    H_ref = run({"type": "parallel", "step_over_mm": 0.15, "tolerance_mm": 0.005, "cross": True})
+    H_new = run({"type": "zlevel", "step_over_mm": 0.6, "tolerance_mm": 0.01})
+    H_plain = run({"type": "zlevel", "step_over_mm": 0.6, "tolerance_mm": 0.01, "add_cuts": False, "flats": False})
+    d_new, d_plain = (H_new - H_ref)[8:-8, 8:-8], (H_plain - H_ref)[8:-8, 8:-8]
+    p_new, p_plain = float(np.percentile(d_new, 99)), float(np.percentile(d_plain, 99))
+    record(("等高精加工（加层 + 补刀）残留 99 % 分位", "contour finishing (shallow cuts + fill) 99th-percentile leftover"),
+           p_new, 0.075, tol=0.075, rel=False, unit="mm", formula="0 ~ 0.15（基准为行距 0.15 交叉平行精加工，仿真格 0.4）")
+    assert p_new < 0.15
+    assert p_plain > 3.0 * p_new
     assert float(d_new.min()) > -0.05                    # 不比基准多切（仿真格 0.4 mm 的离散误差以内）
-    assert t_new < t_fc
 
     doc = App.newDocument("zl0264")
     try:

@@ -3853,9 +3853,9 @@
  },
  {
   "id": "CAM-436",
-  "test": "tests/test_cam_zlevel_0264.py::test_zlevel_op_end_to_end_vs_freecad_waterline",
+  "test": "tests/test_cam_zlevel_0264.py::test_zlevel_op_end_to_end_vs_plain_levels",
   "category": "geom",
-  "title": {"zh": "等高精加工：残留 99 % 分位不到 FreeCAD Waterline 的一半，算刀路更快", "en": "Contour finishing: 99th-percentile leftover under half of FreeCAD Waterline, faster calculation"},
+  "title": {"zh": "等高精加工：加层 + 补刀后残留 99 % 分位不到 0.15 mm，固定层深的 3 倍以上", "en": "Contour finishing: 99th-percentile leftover under 0.15 mm with shallow cuts and fill, over 3 times that with fixed levels"},
   "source": "ADR-0264"
  }
  ]

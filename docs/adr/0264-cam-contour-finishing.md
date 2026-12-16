@@ -28,7 +28,40 @@ ADR-0168 已有自己的等高（`finish3d.waterlines`，精确刀位、陡缓�
 
 ## 对标验收（ADR-0166 三条）
 
-（结果数据在端到端测试跑完后补）
+- **行为对照**（Fusion Contour 参数）：
+
+  | Fusion 参数 | 问渠CAM | 说明 |
+  |---|---|---|
+  | Maximum Stepdown | 有；缺省 = 行距，不超过规则切深 | |
+  | Machine Shallow Areas / Minimum Shallow Stepdown / Maximum Shallow Stepover | 有（`AddCuts` / `MinStepDown` / 行距） | 加层只留在需要的地方 |
+  | Flat Area Detection | 有（平面高度加层） | 另加平缓处平行补刀（Fusion 要另开一道平行或平坦区工序） |
+  | Slope From / To | 有 | |
+  | Direction：Climb / Conventional | 有 | |
+  | Tolerance、Stock to Leave | 有 | |
+  | Order by Depth / Bottom-Up / by Islands | 只有从上往下按层 | |
+  | Machining Boundary、Tool Containment | 毛坯侧面自动判（ADR-0173）；自画边界属 B11 | |
+  | Contact Point Boundary、Contact Only | 没有 | B11 一起做 |
+  | Rest Machining | 三维残料精加工（B8）做 | |
+  | Minimum Cutting Radius、Fillets、Thin Wall、Repeat Finishing Pass、Multi-Axis Tilting | 没有 | |
+  | Smoothing、Feed Optimization | 圆弧拟合（ADR-0180）、按去除量优化进给（ADR-0232） | 拐角降速没有 |
+
+- **结果对照**（拿不到主流软件的实际输出，用 FreeCAD Waterline / OCL 作对照：同一零件、同一刀、同一层深）：碗形型腔 + 锥台（ADR-0167 的零件），球头 Ø6、行距 / 层深 0.6；
+  残留以行距 0.15、交叉的平行精加工仿真高度图为基准（仿真格 0.4 mm，去掉外圈 8 格）：
+
+  | | FreeCAD Waterline（OCL） | 本 ADR 关掉加层、补刀 | 本 ADR 缺省 |
+  |---|---|---|---|
+  | 算刀路 | 1 703 s | 22 s | 57 s（1/30） |
+  | 切削路程（2000 mm/min） | 4 975 mm（2.5 min） | 4 656 mm | 19 119 mm（9.6 min） |
+  | 残留平均 / 99 % 分位 / 最大 | 0.024 / 0.275 / 4.0 mm | 0.026 / 0.600 / 4.0 mm | 0.004 / 0.117 / 0.157 mm |
+  | 残留超过 0.05 mm 的格子 | 12.4 % | 8.7 % | 2.0 % |
+  | 比基准多切 | 0.002 mm | 0.006 mm | 0.007 mm（仿真离散误差） |
+
+  FreeCAD Waterline 碗底、平面上留 4 mm 不铣（最大残留 4.0），本 ADR 加层 + 补刀后都铣到；路程长是因为缓处真的铣了。
+  测试固定：半球上相邻两层沿面距离不超过行距（解析解，CAM-435）；碗形零件上缺省 99 % 分位 < 0.15 mm、不多切、关掉加层补刀后是它的 3 倍以上（CAM-436）。
+  FreeCAD Waterline 一道要 28 分钟，不放进测试，对照数一次性测、记在本表。
+- **界面对照**：Fusion“选刀 → 设层深、缓处加层 → 确定”三步；我们“加工序（自动选刀）→ 需要时在‘等高精加工’页改坡度、顺逆铣、加层”同样三步以内。
+
+B4 仍是 ◐：边界控制、Contact Only、按岛 / 自下而上排序、最小切削半径、薄壁没做；结果对照用的是 FreeCAD Waterline 而不是主流软件同件输出。
 
 ## 出处
 
