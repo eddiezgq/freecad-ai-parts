@@ -1,0 +1,62 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "d695a5f149bbe912c6f2b60d050006aa44a93fbf9f151795522aaa6625063d8f",
+  "response": {
+    "id": "msg_011Ci5RcLvP8j62MDzSUPZAy",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 100 mm",
+              "unit": "mm",
+              "value": 100
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 50 mm、高 100 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 50 mm",
+              "unit": "mm",
+              "value": 50
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "x = 300 的节点受集中力，方向 -z",
+          "type": "force"
+        }
+      ],
+      "name": "BM-STEP continuous beam",
+      "questions": [
+        "x = 300 处节点集中力的大小是多少（含单位）？给出后才能写静力分析步。"
+      ]
+    }
+  }
+}

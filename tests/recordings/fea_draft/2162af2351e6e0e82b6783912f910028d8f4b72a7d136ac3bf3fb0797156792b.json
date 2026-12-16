@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "2162af2351e6e0e82b6783912f910028d8f4b72a7d136ac3bf3fb0797156792b",
+  "response": {
+    "id": "msg_011Ci5RdZxV1ALB6fktSEZ2f",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶",
+            "value": 6
+          },
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-HOLLOW torque and modal",
+      "questions": [
+        "扭矩的转向（绕 +z 还是 -z，右手定则）原话没说，请确认；程序只按 F1 的轴线施加扭矩。"
+      ]
+    }
+  }
+}
