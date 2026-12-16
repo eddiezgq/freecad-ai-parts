@@ -939,8 +939,15 @@ def write_library_snapshot(path: Path = LIBRARY_SNAPSHOT) -> int:
     return len(keep)
 
 
+def _batch(h) -> str | None:
+    """样例的留出批次：true = 第一批（提示词 fea-draft/3 之后写的），字符串 = 写在那个提示词版本之后（F9b）"""
+    if not h:
+        return None
+    return "fea-draft/3" if h is True else str(h)
+
+
 def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None, library: list[dict] | None = None) -> dict:
-    """跑全部样例逐项打分（F9-1）。门槛：全部项、留出样例（holdout，改提示词之后才写的）各自的错误率单侧 95 % 上界
+    """跑全部样例逐项打分（F9-1）。门槛：全部项、当前留出批次（holdout = 当前提示词版本，改提示词之后才写的）各自的错误率单侧 95 % 上界
     都 ≤ 10 %，并且没有漏项、数错、方向错，
     该问的都问到，分析步对，起草（不含 LLM）< 60 s。零件库用快照。model 缺省用客户端的"""
     model = model or getattr(client, "model", None) or DEFAULT_MODEL
@@ -951,20 +958,27 @@ def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None, 
         part_files |= set(s["parts"])
         r = draft(s["statement"], [str(ROOT / p) for p in s["parts"]], client, model=model, library=library)
         sc = score(r, s["answer"])
-        rows.append({"id": s["id"], "holdout": bool(s.get("holdout")), **sc, "rejected": len(r["rejected"]), "flags": len(r["flags"]),
+        rows.append({"id": s["id"], "holdout": _batch(s.get("holdout")), **sc, "rejected": len(r["rejected"]), "flags": len(r["flags"]),
                      "elapsed_s": r["elapsed_s"], "simulated": r["simulated"]})
     n = sum(x["expected"] for x in rows) or 1
     wrong = sum(x["wrong_face"] for x in rows)
     errors = sum(x["errors"] for x in rows)
     q_exp = sum(x["questions_expected"] for x in rows)
     ub = upper_bound(errors, n)
-    held = [x for x in rows if x["holdout"]]
+    held = [x for x in rows if x["holdout"] == PROMPT_VERSION]     # 当前提示词之后才写的那批（F9b：每改一次提示词另写一批）
     h_n, h_err = sum(x["expected"] for x in held), sum(x["errors"] for x in held)
     h_ub = upper_bound(h_err, h_n) if held else None
+    batches = {}
+    for b in sorted({x["holdout"] for x in rows if x["holdout"]}):
+        bx = [x for x in rows if x["holdout"] == b]
+        bn, be = sum(x["expected"] for x in bx), sum(x["errors"] for x in bx)
+        batches[b] = {"samples": len(bx), "items": bn, "errors": be, "error_upper_95": upper_bound(be, bn),
+                      "unseen": b == PROMPT_VERSION}
     max_s = max(x["elapsed_s"]["features"] + x["elapsed_s"]["check"] for x in rows)
     return {"samples": rows, "n_samples": len(rows), "n_parts": len(part_files), "items": n,
             "errors": errors, "error_rate": errors / n, "error_upper_95": ub,
-            "holdout": {"samples": len(held), "items": h_n, "errors": h_err, "error_upper_95": h_ub},
+            "holdout": {"batch": PROMPT_VERSION, "samples": len(held), "items": h_n, "errors": h_err, "error_upper_95": h_ub},
+            "holdout_batches": batches,
             "face_error_rate": wrong / n, "flags": sum(x["flags"] for x in rows),
             "question_hit_rate": (sum(x["questions_hit"] for x in rows) / q_exp) if q_exp else None,
             "max_local_s": max_s,

@@ -67,7 +67,10 @@ jobs:
                 f"错误率单侧 95 % 上界 {r['error_upper_95']:.1%}（门槛 ≤ 10 %，ADR-0212 F9-1）")
           h = r["holdout"]
           if h["samples"]:
-              print(f"- 留出样例（改提示词后才写的 {h['samples']} 个）：错 {h['errors']} / {h['items']} 项，上界 {h['error_upper_95']:.1%}")
+              print(f"- 当前留出批次（{h['batch']} 之后才写的 {h['samples']} 个，门槛 ≤ 10 %）：错 {h['errors']} / {h['items']} 项，上界 {h['error_upper_95']:.1%}")
+          for b, x in (r.get("holdout_batches") or {}).items():
+              if b != h.get("batch"):
+                  print(f"- 早先的留出批次 {b}（{x['samples']} 个，已不算没见过）：错 {x['errors']} / {x['items']} 项，上界 {x['error_upper_95']:.1%}")
           print(f"- 面选错率：{r['face_error_rate']:.0%}；补充核对追问 {r['flags']} 条")
           q = r["question_hit_rate"]
           print(f"- 该问的问到：{'—' if q is None else f'{q:.0%}'}")
