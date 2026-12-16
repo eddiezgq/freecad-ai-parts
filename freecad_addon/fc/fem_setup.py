@@ -199,7 +199,7 @@ MESH_ELEMENTS = {"tet": "四面体（二次，C3D10）", "hex": "扫掠六面体
 
 
 def _mesh_element(mesh: dict) -> str:
-    """算例的 mesh.element / hex_type → 界面上的三选一（ADR-0260，细则-F5）"""
+    """算例的 mesh.element / hex_type → 界面上的三选一（ADR-0267，细则-F5）"""
     if mesh.get("element") != "hex":
         return "tet"
     return "hex8" if mesh.get("hex_type") == "C3D8I" else "hex"

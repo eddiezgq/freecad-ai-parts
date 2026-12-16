@@ -42,7 +42,7 @@ def _section(sec: dict) -> tuple[str, list[float], list[float] | None]:
         # PIPE(r, r) 挠度与应力都与梁理论相差 < 0.5 %（对照题核实，见 ADR-0095 施工记录）
         r = float(sec["diameter_mm"]) / 2
         return "PIPE", [r, r], None
-    if sec["shape"] == "box":                                         # 箱形（ADR-0260）：a、b、四块壁厚
+    if sec["shape"] == "box":                                         # 箱形（ADR-0267）：a、b、四块壁厚
         t = float(sec["wall_mm"])
         return "BOX", [float(sec["width_mm"]), float(sec["height_mm"]), t, t, t, t], [float(x) for x in sec["orientation"]]
     ro = float(sec["outer_diameter_mm"]) / 2
