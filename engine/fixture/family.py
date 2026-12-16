@@ -514,3 +514,317 @@ def side_clamp_for_point(catalog: Mapping, plate: Mapping, contact: tuple[float,
 
 def _r1(v: float) -> float:
     return round(float(v), 6)
+
+
+# ---- 压板，后端搁支承钉（族 clamp_strap_heel，ADR-0260 S4 第 4 项）----
+STRAP_FAMILY = "clamp_strap_heel"
+STRAP_K_MAX = 3                                  # R4：后端最多数到第 3 个孔
+STRAP_T_MIN_MM, STRAP_T_MAX_MM = 10.0, 40.0      # R6
+
+
+def _strap_cap(cid: str) -> Mapping:
+    return next(c for c in family(STRAP_FAMILY)["capacities"] if c["id"] == cid)
+
+
+def _strap_value(cid: str, symbol: str) -> float:
+    return float(next(i["value"] for i in _strap_cap(cid)["inputs"] if i["symbol"] == symbol))
+
+
+def screw_preload(torque_nm: float, d: float, pitch: float, mu: float, r_bearing_mm: float) -> tuple[float, str]:
+    """VDI 2230 拧紧力矩关系（vdi2230-torque）：FM[N] = 1000·T/(0.16·P + 0.58·d2·μG + rK·μK)，μG = μK = mu，
+    rK = DKm/2（头下摩擦半径），d2 = d − 0.649519·P（ISO 68-1）。返回 (FM, 带全部输入的算式)"""
+    if not all(math.isfinite(v) and v > 0 for v in (torque_nm, d, pitch, r_bearing_mm)) or not (math.isfinite(mu) and 0 <= mu < 2):
+        raise ValueError("拧紧力矩、公称直径、螺距、头下摩擦半径要为正，摩擦系数要在 [0, 2) 里")
+    d2 = d - 0.649519 * pitch
+    den = 0.16 * pitch + 0.58 * d2 * mu + r_bearing_mm * mu
+    f = 1000.0 * torque_nm / den
+    return f, (f"FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×{torque_nm:g}/(0.16×{pitch:g} + 0.58×{d2:.4f}×{mu:g} + "
+               f"{r_bearing_mm:g}×{mu:g}) = {f:.1f} N")
+
+
+def strap_torque(d: int, slot_mm: float) -> tuple[float, str]:
+    """R5：T = Fp·(0.16·P + 0.58·d2·μmin + B1/2·μmin)/1000 向下取整到 1 N·m（最大预紧力不超过 8.8 级保证载荷）"""
+    p, mu = ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin")
+    d2 = d - 0.649519 * p
+    den = 0.16 * p + 0.58 * d2 * mu + slot_mm / 2.0 * mu
+    exact = PROOF_LOAD_N[d] * den / 1000.0
+    t = float(math.floor(exact + 1e-9))
+    return t, (f"T = Fp·(0.16·P + 0.58·d2·μmin + B1/2·μmin)/1000 = {PROOF_LOAD_N[d]:g}×(0.16×{p:g} + 0.58×{d2:.4f}×{mu:g} + "
+               f"{slot_mm / 2:g}×{mu:g})/1000 = {exact:.2f} → {t:g} N·m（向下取整，{STRAP_FAMILY} R5）")
+
+
+def strap_force_min(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: float) -> tuple[float, str]:
+    """族表 strap_clamp_force：Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2)，FM,min 按 μG = μK = 0.16、头下摩擦半径 = 头径/2"""
+    mu_hi = _strap_value("strap_clamp_force", "μG")
+    dk = SHCS_HEAD_MM[d][0]
+    fm_min, fm_text = screw_preload(torque_nm, d, ISO261_COARSE[d], mu_hi, dk / 2.0)
+    bl = b_mm - pad_mm / 2.0
+    f_min = fm_min * bl / (a_mm + bl)
+    return f_min, (f"Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = {fm_min:.1f}×{bl:g}/({a_mm:g} + {bl:g}) = {f_min:.1f} N；"
+                   f"FM,min：{fm_text}（μG = μK = {mu_hi:g}，B 级上端；头下摩擦半径取头径一半 {dk / 2:g}）")
+
+
+def strap_checks(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: float, width_mm: float, slot_mm: float,
+                 t_mm: float, need_force_n: float | None = None) -> list[Check]:
+    """族 clamp_strap_heel 的三项（公式照族表 capacities 原文）。d：螺钉公称直径；a：螺钉到鼻端端面；b：螺钉到支承钉轴线；
+    pad_mm：支承钉工作面直径 Dp；width_mm、slot_mm：板宽 B、槽宽 B1；t_mm：板厚；need_force_n：需求的夹紧力下限（没给就不判够不够）"""
+    from engine.result import FAIL, PASS, UNKNOWN
+    if d not in PROOF_LOAD_N or d not in ISO261_COARSE or d not in SHCS_HEAD_MM:
+        raise ValueError(f"M{d} 不在出处表（M8–M16）里")
+    if not all(math.isfinite(v) and v > 0 for v in (torque_nm, a_mm, b_mm, pad_mm, width_mm, slot_mm, t_mm)):
+        raise ValueError("力矩、尺寸要为正")
+    if not (b_mm - pad_mm / 2 > 0 and width_mm > slot_mm):
+        raise ValueError("支承钉工作面要在螺钉后面（b > Dp/2），板宽要大于槽宽")
+    p = ISO261_COARSE[d]
+    out = []
+    # 压在零件上的力（下限）
+    f_min, text = strap_force_min(d=d, torque_nm=torque_nm, a_mm=a_mm, b_mm=b_mm, pad_mm=pad_mm)
+    if need_force_n is None:
+        out.append(Check("strap_clamp_force", UNKNOWN, f"压在零件上的力下限 {f_min:.0f} N（按 T = {torque_nm:g} N·m）；需求没给夹紧力下限，够不够判不了；{text}"))
+    elif f_min >= need_force_n:
+        out.append(Check("strap_clamp_force", PASS, f"压在零件上的力可以：下限 {f_min:.1f} N ≥ 需求 {need_force_n:g} N；{text}"))
+    else:
+        out.append(Check("strap_clamp_force", UNKNOWN, f"压在零件上的力判不了：下限 {f_min:.1f} N < 需求 {need_force_n:g} N（真实的力可能更大，"
+                                                      f"但没有更紧的出处）；{text}"))
+    # 螺钉拉伸
+    mu_lo = _strap_value("strap_bolt_tension", "μmin")
+    fm_max, fx_text = screw_preload(torque_nm, d, p, mu_lo, slot_mm / 2.0)
+    fp = PROOF_LOAD_N[d]
+    tail = f"FM,max：{fx_text}（μ = {mu_lo:g}，B 级下端；头下摩擦半径取槽宽一半 {slot_mm / 2:g}）"
+    if fm_max > fp:
+        out.append(Check("strap_bolt_tension", FAIL, f"螺钉拉伸不行：FM,max = {fm_max:.1f} N > 保证载荷 Fp = {fp:g} N（M{d} 8.8 级）；{tail}"))
+    else:
+        out.append(Check("strap_bolt_tension", UNKNOWN, f"螺钉拉伸判不了：FM,max = {fm_max:.1f} N ≤ Fp = {fp:g} N，但拧紧扭转留在螺钉里的应力"
+                                                        f"没有原文出处可算；{tail}"))
+    # 压板弯曲
+    bh = b_mm + pad_mm / 2.0
+    m = fm_max * a_mm * bh / (a_mm + bh)
+    sigma = 6.0 * m / ((width_mm - slot_mm) * t_mm ** 2)
+    reh = _strap_value("strap_bending", "ReH" if t_mm <= 16 else "ReH,16–40")      # 族表输入（arvedi-en10025-2）
+    calc = (f"M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = {fm_max:.1f}×{a_mm:g}×{bh:g}/({a_mm:g} + {bh:g}) = {m:.0f} N·mm；"
+            f"σ = 6·M/((B − B1)·t²) = 6×{m:.0f}/(({width_mm:g} − {slot_mm:g})×{t_mm:g}²) = {sigma:.1f} MPa，ReH = {reh:g} MPa"
+            f"（S355J2，t {'≤' if t_mm <= 16 else '>'} 16）")
+    if sigma > reh:
+        out.append(Check("strap_bending", FAIL, f"压板弯曲不行：{calc}"))
+    else:
+        out.append(Check("strap_bending", UNKNOWN, f"压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：{calc}"))
+    return out
+
+
+@dataclass(frozen=True)
+class StrapMade:
+    comp: dict | None
+    why: str
+    checks: tuple[Check, ...] = ()
+    pad: str | None = None                      # 后端用的支承钉（库里件 id）
+    foot: tuple | None = None                   # 阶梯脚（元件坐标长方体 (lo, hi)，strap_foot_box），包络格式放不下偏心的块
+
+
+def _plate_thread(plate: Mapping) -> tuple[A.Plate, str | None, int | None]:
+    pl = A.plate_info(plate)
+    th = pl.port["spec"].get("thread", {}).get("value") if isinstance(pl.port["spec"].get("thread"), Mapping) else None
+    return pl, th, (thread_d(th) if th else None)
+
+
+def heel_pads(pads, thread: str) -> list[tuple[float, float, str]]:
+    """R3：库里能拧进孔网的平面支承钉 → [(高 Hs, 工作面直径 Dp, id)]，按高从高到低、同高按 id"""
+    out = []
+    for c in (pads.values() if isinstance(pads, Mapping) else pads):
+        p = c.get("params", {})
+        if _num_param(c, "element_kind") != "rest_pad" or _num_param(c, "contact_shape") != "flat":
+            continue
+        mount = next((q for q in c.get("ports", []) if q.get("id") == "mount"), None)
+        mth = mount["spec"].get("thread", {}).get("value") if mount and isinstance(mount["spec"].get("thread"), Mapping) else None
+        h, dp = A._num(c, "height_mm") if "height_mm" in p else None, _num_param(c, "contact_diameter_mm")
+        if mth != thread or not isinstance(h, (int, float)) or not isinstance(dp, (int, float)) or not (h > 0 and dp > 0):
+            continue
+        out.append((float(h), float(dp), c["id"]))
+    return sorted(out, key=lambda r: (-r[0], r[2]))
+
+
+def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None) -> StrapMade:
+    """按需求生成一件压板（族 clamp_strap_heel）。height_mm：压紧点离底板顶面；reach_mm：螺钉离压紧点至少多远（缺口反推的
+    reach，None = 底板上没有空孔）；plate：底板（取孔系螺纹、孔距）；pads：库里的元件（挑后端支承钉，R3）；
+    force_need_n：需求的夹紧力下限（没有就不比）。元件 +x 指向鼻端，安装孔第一个是压紧螺钉、第二个是支承钉"""
+    from engine.result import FAIL, PASS
+    fid = STRAP_FAMILY
+    pl, th, d = _plate_thread(plate)
+    if d is None or d not in PROOF_LOAD_N or d not in ISO261_COARSE:
+        return StrapMade(None, f"底板孔系螺纹 {th} 不在出处表（M8–M16）里，生成不了")
+    if abs(pl.px - pl.py) > 1e-9:
+        return StrapMade(None, f"底板孔距 x {pl.px:g}、y {pl.py:g} 不等，本族这一版不生成（转过 90° 支承钉孔对不上）")
+    pitch = pl.px
+    if reach_mm is None:
+        return StrapMade(None, "需求没给螺钉到压紧点的距离（底板上零件外面没有空孔，R1），生成不了")
+    z = round(float(height_mm), 6)                                               # 不粗圆整：搜索按 1e-9 比高度
+    if not (math.isfinite(z) and z > 0 and math.isfinite(reach_mm) and reach_mm > 0):
+        return StrapMade(None, f"压紧点高度 {height_mm}、螺钉到压紧点距离 {reach_mm} 要为正，生成不了")
+    slot = d + 2.0                                                               # R2
+    e2 = float(d)                                                                # R2
+    width = _ceil5(slot + 2.0 * d)                                               # R2
+    a = _ceil5(max(float(reach_mm), e2 + slot / 2.0 + d))                        # R1
+    cands = [r for r in heel_pads(pads, th) if r[0] <= z + 1e-9]                 # R3
+    if not cands:
+        return StrapMade(None, f"库里没有高不超过压紧点高度 {z:g} mm、螺纹 {th}、平面工作面且给了工作面直径的支承钉（R3），生成不了")
+    hs, dp, pad = cands[0]
+    step = round(z - hs, 6)
+    if step > STRAP_T_MAX_MM + 1e-9:                                             # R3：台阶不高于板厚，板厚不超过上限（R6）
+        return StrapMade(None, f"库里最高的支承钉 {pad.rsplit('.', 1)[-1]} 高 {hs:g} mm，台阶要 {step:.4g} mm，超过板厚上限 "
+                               f"{STRAP_T_MAX_MM:g} mm（R3、R6），生成不了：要更高的支承")
+    torque, t_text = strap_torque(d, slot)                                       # R5
+    why_k = []
+    for k in range(1, STRAP_K_MAX + 1):                                          # R4
+        b = k * pitch
+        if b - dp / 2.0 - e2 < slot / 2.0 - 1e-9:
+            why_k.append(f"k = {k}：脚的前端离螺钉 {b - dp / 2 - e2:g} mm < B1/2 = {slot / 2:g}")
+            continue
+        length = _ceil5(a + b + dp / 2.0)
+        t = max(STRAP_T_MIN_MM, _ceil5(step))                                    # R6、R3：t ≥ 台阶高
+        while t <= STRAP_T_MAX_MM + 1e-9:
+            cks = strap_checks(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, width_mm=width, slot_mm=slot, t_mm=t,
+                               need_force_n=force_need_n)
+            if not any(c.status == FAIL for c in cks):
+                break
+            t += 5.0
+        else:
+            why_k.append(f"k = {k}：板厚到 {STRAP_T_MAX_MM:g} mm 弯曲仍不行（R6）")
+            continue
+        if force_need_n is not None and cks[0].status != PASS:
+            why_k.append(f"k = {k}：{cks[0].text.split('；')[0]}")
+            continue
+        break
+    else:
+        return StrapMade(None, f"后端数到第 {STRAP_K_MAX} 个孔都不行（R4），生成不了：" + "；".join(why_k))
+    if step > t + 1e-9:                                                          # R3（t 已取不小于台阶高，这里只是保险）
+        return StrapMade(None, f"台阶高 {step:g} mm 大于板厚 {t:g} mm（R3），生成不了")
+    foot = length - a - (b - dp / 2.0 - e2)                                      # 脚底长：后端端面到脚的前端
+    xb = length / 2.0 - a                                                        # 螺钉轴线离元件中心（+x 指向鼻端）
+    fmin, ftext = strap_force_min(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp)
+    params = {
+        "element_kind": _given("clamp_strap", f"{fid}：种类压板（种类功能表 clamp_strap 基本行）"),
+        "layer": _given("holding", "按种类定（ADR-0177 第 2 条）：压紧件，夹持层"),
+        "material": _design("steel", fid, "R7"),
+        "thread": _given(th, f"{fid}：照底板孔系螺纹（{plate['id'].rsplit('.', 1)[-1]}），压紧螺钉和支承钉"),
+        "clamp_height_range_mm": _design([z, z], fid, "R3"),
+        "clamp_reach_mm": _design(a, fid, "R1"),
+        "width_mm": _design(width, fid, "R2"),
+        "length_mm": _design(length, fid, "R4"),
+        "height_mm": _design(t, fid, "R6"),
+        "strength_class": _design("8.8", fid, "R5"),
+        "max_tightening_torque_nm": _design(torque, fid, "R5"),
+    }
+    params["max_tightening_torque_nm"]["source"]["note"] += f"；{t_text}"
+    params["max_tightening_torque_nm"]["condition"] = (f"M{d} 8.8 级内六角圆柱头螺钉，螺纹和头下上油（摩擦 B 级），头下不加垫圈；"
+                                                       "超过它最大预紧力可能超过保证载荷")
+    params["clamping_force_n"] = dict(_computed(round(fmin, 1), ftext + f"（{fid} strap_clamp_force；计算值、未经实物试验）"),
+                                      condition=f"按 {torque:g} N·m 上紧时的下限；螺纹和头下上油（B 级），螺钉头直接压在压板上",
+                                      when={"tightening_torque_nm": torque})
+    key = json.dumps({"pad": pad, **{k: v["value"] for k, v in sorted(params.items())}}, sort_keys=True, ensure_ascii=False)
+    fp = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
+    model = f"CSH-M{d}-{length:g}x{width:g}x{t:g}-A{a:g}-Z{z:.4g}-{fp}"
+    port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+            "frame": {"origin_mm": [_r1(xb), 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
+            "spec": {"role": _given("mount", "压紧螺钉处：螺钉穿过槽拧进孔网；第二个位置是后端支承钉拧的孔"),
+                     "mount_kind": _given("screw", f"{fid} R5：一颗内六角螺钉穿过压板的槽拧进孔网；支承钉外螺纹拧进后面第 {k} 个孔（R3、R4）"),
+                     "thread": _given(th, f"{fid}：照底板孔系螺纹"),
+                     "positions_mm": [[0.0, 0.0], [_r1(-b), 0.0]]}}
+    ck_text = "；".join(c.text for c in cks)
+    steps = (f"压板 S355J2，长 {length:g} × 宽 {width:g} × 厚 {t:g} mm；槽宽 {slot:g}、两半圆圆心距 {e2:g}（夹紧时螺钉在槽靠后端一头，"
+             f"松开后可往后退 {e2:g} mm），螺钉轴线到鼻端端面 {a:g} mm，压紧点取鼻端端面、离底板 {z:.4g} mm；"
+             f"后端搁库里支承钉 {pad.rsplit('.', 1)[-1]}（高 {hs:g}、工作面直径 {dp:g}，另领一件），拧在螺钉所在孔同一排往后第 {k} 个孔"
+             f"（离螺钉 {b:g} mm）；后端底面阶梯脚高 {step:.4g} mm、脚底长 {foot:g} mm（从后端端面起），压板水平；"
+             f"压紧螺钉 M{d} 8.8 级内六角圆柱头，头下不加垫圈，螺纹和头下上油，按 {torque:g} N·m 上紧")
+    comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
+            "model": model, "status": "design", "license": "open", "params": params, "ports": [port],
+            "envelope": strap_envelope(length, width, t, z),
+            "note": (f"问渠自研设计件（ADR-0260 S4，族 {fid}），未经实物验证：{steps}。包络只写板体（离底板 {z:.4g} 到 {z + t:.4g} mm）；"
+                     f"阶梯脚（元件坐标 x {-length / 2:g} 到 {-length / 2 + foot:.4g}、z {hs:g} 到 {z:.4g}）偏在后端，包络格式不能偏心，"
+                     f"生成结果 StrapMade.foot 另给。拼装器只按螺钉处立柱 + 螺钉到压紧点的压臂查干涉，"
+                     f"后端和支承钉没进干涉检查（支承钉的孔记在安装孔里）。能力（{fid} capacities）：{ck_text}")}
+    return StrapMade(comp, f"按族 {fid} 生成 {model}：压板 {length:g}×{width:g}×{t:g}，a {a:g}、b {b:g}（第 {k} 孔），后端支承钉 "
+                           f"{pad.rsplit('.', 1)[-1]} + 台阶 {step:.4g}，T {torque:g} N·m；{ck_text}", tuple(cks), pad,
+                     strap_foot_box(length, width, z, hs, foot))
+
+
+def strap_envelope(length: float, width: float, t: float, z: float) -> dict:
+    """压板板体的包络：底面在压紧点高 z（离底板顶面），向上 t（R3：板水平，板体底面就是压紧面）。
+    写法同 elements._envelope（length_mm 是 z 向厚，width_mm、height_mm 是长、宽），只是 z 起点按真实高度"""
+    return {"parts": [{"shape": "box", "z_start_mm": _r1(z), "length_mm": E._pv(_r1(t), "= 板厚（clamp_strap_heel R6）"),
+                       "width_mm": E._pv(_r1(length), "= 长（R4）"), "height_mm": E._pv(_r1(width), "= 宽（R2）"),
+                       "label": "body"}]}
+
+
+def strap_foot_box(length: float, width: float, z: float, hs: float, foot: float):
+    """压板后端向下突出的阶梯脚（R3）：元件坐标（原点在元件中心，z 从底板顶面量起）的长方体 (lo, hi)，
+    x 从后端端面 −L/2 起长 foot，z 从支承钉顶面 Hs 到板体底面 z；台阶高为 0 时 None"""
+    if z - hs <= 1e-9:
+        return None
+    return (_r1(-length / 2.0), _r1(-width / 2.0), _r1(hs)), (_r1(-length / 2.0 + foot), _r1(width / 2.0), _r1(z))
+
+
+def clamp_strap_for_need(need, plate: Mapping, pads, force_need_n: float | None = None) -> StrapMade:
+    """按缺口反推的一个压紧区需求（有 height_mm、reach_mm 两个属性，如 gap.PressNeed）生成压板"""
+    return clamp_strap(need.height_mm, need.reach_mm, plate, pads, force_need_n)
+
+
+# ---- V 形块，孔系装（族 v_block_grid，ADR-0260 S4 第 4 项）----
+VBLOCK_FAMILY = "v_block_grid"
+
+
+def v_block(d_min_mm: float, d_max_mm: float, plate: Mapping) -> Made:
+    """按要托的外圆直径范围 [d_min, d_max] 生成一件 90° V 形块（族 v_block_grid）。V 沿元件 x，两颗螺钉沿 x 相距一个孔距"""
+    fid = VBLOCK_FAMILY
+    pl, th, d = _plate_thread(plate)
+    if d is None or d not in SHCS_HEAD_MM:
+        return Made(None, f"底板孔系螺纹 {th} 不在螺钉头尺寸表（M8–M16）里，生成不了")
+    pitch = pl.px
+    lo, hi = float(d_min_mm), float(d_max_mm)
+    if not (math.isfinite(lo) and math.isfinite(hi) and 0 < lo <= hi):
+        return Made(None, f"直径范围 {d_min_mm}–{d_max_mm} 要 0 < 最小 ≤ 最大，生成不了")
+    dk, kh = SHCS_HEAD_MM[d]
+    cb_depth, dcb = kh + 0.5, dk + 2.0                                          # R3
+    v = _ceil5(hi)                                                               # R2
+    need_lo = max(v / 2.0, math.sqrt(2.0) * dcb)
+    if lo < need_lo - 1e-9:
+        why = (f"最小直径 {lo:g} < V 口宽一半 {v / 2:g}（接触点会落进让空槽，R2）" if lo < v / 2.0 - 1e-9 else
+               f"最小直径 {lo:g} < √2 × 沉孔径 {dcb:g} = {math.sqrt(2) * dcb:.2f}（接触线被螺钉沉孔切断，R2）")
+        return Made(None, f"V 口宽 {v:g} mm（Dmax {hi:g} 向上圆整）：{why}，生成不了；直径范围要分几块，或另想装法")
+    groove = 0.2 * v                                                             # R2
+    tg = _ceil5(max(cb_depth + 0.5 * d, 10.0))                                   # R3
+    H = tg + v / 2.0                                                             # R3
+    L = _ceil5(pitch + 4.0 * d)                                                  # R4
+    W = _ceil5(v + 2.0 * d)                                                      # R4
+    z_lo, z_hi = tg + lo / math.sqrt(2.0), tg + hi / math.sqrt(2.0)
+    params = {
+        "element_kind": _given("v_block", f"{fid}：种类 V 形块（种类功能表 v_block 基本行）"),
+        "layer": _given("contact", "按种类定（ADR-0177 第 2 条）：V 形块直接碰零件，接触层"),
+        "material": _design("steel", fid, "R5"),
+        "thread": _given(th, f"{fid}：照底板孔系螺纹（{plate['id'].rsplit('.', 1)[-1]}），两颗装块螺钉"),
+        "v_angle_deg": _design(90.0, fid, "R1"),
+        "v_width_mm": _design(v, fid, "R2"),
+        "height_mm": _design(H, fid, "R3"),
+        "length_mm": _design(L, fid, "R4"),
+        "width_mm": _design(W, fid, "R4"),
+    }
+    key = json.dumps({"d_range": [lo, hi], **{k: v_["value"] for k, v_ in sorted(params.items())}}, sort_keys=True,
+                     ensure_ascii=False)
+    fp = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
+    model = f"VB-M{d}-V{v:g}-{L:g}x{W:g}x{H:g}-{fp}"
+    port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+            "frame": {"origin_mm": [_r1(-pitch / 2.0), 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
+            "spec": {"role": _given("mount", "V 块底面，压在孔系底板顶面上"),
+                     "mount_kind": _given("screw", f"{fid} R3：两颗内六角螺钉从 V 底沉孔拧进孔网"),
+                     "thread": _given(th, f"{fid}：照底板孔系螺纹"),
+                     "positions_mm": [[0.0, 0.0], [_r1(pitch), 0.0]]}}
+    text = (f"90° V 沿长度方向，V 口宽 {v:g}、让空槽宽 {groove:g}（槽底在理论尖点、离底面 {tg:g} mm）；"
+            f"两颗 M{d} 内六角螺钉沿长度方向相距 {pitch:g}，沉孔深 {cb_depth:g}、沉孔径 {dcb:g}、通孔 {d + 1:g} mm；"
+            f"适用外圆直径 {lo:g}–{hi:g} mm（元件格式里没有这个参数，写在这里），外圆轴线离 V 块底面 "
+            + (f"{z_lo:.2f}" if abs(hi - lo) < 1e-9 else f"{z_lo:.2f}–{z_hi:.2f}")
+            + " mm（tg + D/√2），接触线离底面 " + (f"{tg + lo / (2 * math.sqrt(2)):.2f}" if abs(hi - lo) < 1e-9 else
+                                              f"{tg + lo / (2 * math.sqrt(2)):.2f}–{tg + hi / (2 * math.sqrt(2)):.2f}")
+            + " mm；承载没有出处，不算")
+    comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
+            "model": model, "status": "design", "license": "open", "params": params, "ports": [port],
+            "envelope": E._envelope(L, W, H),          # 外包方块，V 槽不扣（偏安全）
+            "note": f"问渠自研设计件（ADR-0260 S4，族 {fid}），未经实物验证：长 {L:g} × 宽 {W:g} × 高 {H:g} mm，{text}"}
+    return Made(comp, f"按族 {fid} 生成 {model}：{L:g}×{W:g}×{H:g}，{text}")
