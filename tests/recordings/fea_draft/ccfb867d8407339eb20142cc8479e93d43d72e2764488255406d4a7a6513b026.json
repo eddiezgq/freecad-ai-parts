@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "ccfb867d8407339eb20142cc8479e93d43d72e2764488255406d4a7a6513b026",
+  "response": {
+    "id": "msg_011Ci5gEebPdwNAM8CEZQxhV",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "200 N",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L static",
+      "questions": [
+        "钣金壳的厚度是多少（mm）？原话没给，需要补充。",
+        "200 N 的力是作用在立板顶边（F8，整条边）上的总力吗？这里按整条边的总力理解，请确认。"
+      ]
+    }
+  }
+}
