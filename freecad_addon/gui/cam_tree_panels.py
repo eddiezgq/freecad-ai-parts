@@ -158,7 +158,10 @@ class JobPanel:
         self.diff = QtWidgets.QPushButton(T("程序对比…"))
         self.diff.setToolTip(T("两版程序差在哪：刀具、转速、进给、哪几行刀路不同、时间差（顺序号、注释、写法不同不算差别）"))
         self.diff.clicked.connect(self.compare_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save):
+        self.push = QtWidgets.QPushButton(T("推送质量服务器…"))
+        self.push.setToolTip(T("把放行的程序发到问渠质量：质量人员批准后才算受控版本，上机前可在质量平台核对（ADR-0265）"))
+        self.push.clicked.connect(self.push_dialog)
+        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push):
             row.addWidget(b)
         lay.addLayout(row)
         self.summary = QtWidgets.QLabel("")
@@ -256,6 +259,7 @@ class JobPanel:
             self.checks.addItem(it)
         self.ack.setEnabled(bool(pend))
         self.save.setEnabled(bool(json.loads(self.job.Programs or "{}")))
+        self.push.setEnabled(self.result is not None and bool(json.loads(self.job.Programs or "{}")))
         self.replay.setEnabled(bool(json.loads(getattr(self.job, "Replay", "") or "[]")))
 
     def do_acknowledge(self):
@@ -294,6 +298,64 @@ class JobPanel:
         if card and self.result is not None:
             files += [f for f in S.save(self.result, out, draft_doc=CO.card_doc(self.job), lang=lang) if f.suffix != ".nc"]
         return files
+
+    def quality_messages(self):
+        """每个程序的放行报文与缺项（ADR-0265 65a）：[(第几个, 报文或 None, 缺项)]"""
+        from analysis.cam import quality_link as Q
+
+        if self.result is None:
+            raise CO.CamObjError("先“计算并检查”，出了正式程序再推送")
+        n = len((self.result.get("data") or {}).get("programs") or [])
+        return [(k, *Q.program(self.result, k)) for k in range(n)]
+
+    def push_to_quality(self, *, opener=None) -> list[str]:
+        """把能发的程序发到质量服务器；返回每个程序一行结果（发了 / 没发及原因）。日志写在文档旁。"""
+        from pathlib import Path
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        doc_file = getattr(self.job.Document, "FileName", "") or ""
+        log = Path(doc_file).with_name(Path(doc_file).stem + f".{self.job.Name}.cam-quality.jsonl") if doc_file else None
+        out = []
+        for k, msg, miss in self.quality_messages():
+            if msg is None:
+                out.append(T("第 {n} 个程序没发：").format(n=k + 1) + "；".join(T(m) for m in miss))
+                continue
+            ans = C.send_program(msg, log=log, opener=opener)
+            state = T("已有同一版本，没有重复加") if ans.get("duplicate") else T("已发，等质量人员批准")
+            out.append(f"{Q.summary(msg)}：{state}")
+        return out
+
+    def push_dialog(self):
+        from PySide import QtWidgets
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        try:
+            rows = self.quality_messages()
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
+            return None
+        ready = [Q.summary(m) for _, m, _ in rows if m is not None]
+        blocked = [T("第 {n} 个程序：").format(n=k + 1) + "；".join(T(x) for x in miss) for k, m, miss in rows if m is None]
+        if not ready:
+            QtWidgets.QMessageBox.information(self.form, T("推送质量服务器"), "\n".join(blocked))
+            return None
+        url, _ = C.server()
+        text = T("发到 {url}：").format(url=url or T("（没填质量服务器）")) + "\n" + "\n".join(ready)
+        if blocked:
+            text += "\n\n" + T("这些不发：") + "\n" + "\n".join(blocked)
+        if QtWidgets.QMessageBox.question(self.form, T("推送质量服务器"), text) != QtWidgets.QMessageBox.Yes:
+            return None
+        try:
+            lines = self.push_to_quality()
+        except C.QualityError as exc:
+            QtWidgets.QMessageBox.warning(self.form, T("推送质量服务器"), T(str(exc)))
+            return None
+        self.status.setText("\n".join(lines))
+        return lines
 
     def compare_files(self, path_a, path_b) -> str:
         """两版程序（按本作业的机床读）→ 对比报告（Markdown，界面语言）"""
