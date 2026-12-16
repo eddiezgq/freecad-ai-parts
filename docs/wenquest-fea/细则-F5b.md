@@ -88,4 +88,14 @@ ANSYS 的对应物：Mesh Metrics 的单元定位（Show Elements）、Surface B
 
 ## 七、验收结果
 
-（施工后填）
+**PR ①（2.3、2.4）——12-16 服务器验收全过**：wenquest-cad `accept-fea`，Windows 服务器装 v0.20.0-beta 安装包（FreeCAD 1.1.4、CalculiX 2.23），AI 工作台换成 m51/f5b-ui 96e56249，叠最新问渠界面层；中文 run 49891832766、英文 run 49891836466。
+
+| 行 | 判据 | 结果（中英相同） |
+| --- | --- | --- |
+| 2.3 | 径向位移对 Lamé ≤ 1 % | 0.008963 mm 对 0.008963 mm（0.0 %） |
+| 2.3 | 按壁厚放细、改直 0、面板写明 | 最薄处 0.7312 mm，1304 个尺寸点；翻转 0、改直 0；面板中英都写“按壁厚放细”（“Refined by wall thickness”） |
+| 2.4 | 模型树“坏单元”组、点数与结果一致 | 1 组 14 点（结果里改直 14 个） |
+| 2.4 | 位置在孔边、点得到 | 14 / 14 在零件里、离孔壁 6 mm 内；画得出来；面板点一行选中那个点 |
+| 2.4 | 报告同样的列表 | Word 报告“只改直边的单元”表 5 行（前 5 个） |
+
+本机测试：ruff 通过；`tests/test_fem_mesh_f5b.py`、`test_i18n.py`、`test_assist_fea_report.py` 60 过 3 跳过；FreeCAD 测试（`test_fem_mesh_f5b.py`、`test_fc_fem_setup.py`）8 过。截图与数值存 `docs/wenquest-fea/accept/f5b/`。对标表 2.3、2.4 改“有”（2.3 的边界层照旧写“缺”）。
