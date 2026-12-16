@@ -34,7 +34,7 @@ import numpy as np
 from assist import fea_draft_checks as checks
 from ingest.units import UnitError, to_standard
 
-PROMPT_VERSION = "fea-draft/3"
+PROMPT_VERSION = "fea-draft/4"                  # F9b：第 13 条加反例（方向说不清时不写静力步）
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "propose_fea_study"
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,7 +99,10 @@ SYSTEM_PROMPT = """你是机械工程师的助手，把工程师的一句话起�
     要包含说形状的词，如“矩形”“实心圆”“圆钢”“钢管”“圆管”）。
     支承、载荷选杆件（边）或端点、节点（顶点）。只能用 fixed、pinned、force、gravity。
 12. 原话说“简支 / 铰支 / pinned”的用 pinned（只限平动、不限转动）；说“固定 / 固支 / 夹紧”的用 fixed。
-13. 静力分析步（static）只在至少有一项载荷给全了（大小、方向都在原话里）时写；载荷都还缺数时不写，等工程师补上。
+13. 静力分析步（static）只在至少有一项载荷给全了（大小、方向都在原话里，方向能落到 ±x、±y、±z 之一）时写；
+    载荷都还缺数或方向说不清时不写，只提问，等工程师补上。原话没说做哪种分析时也照这条办。
+    反例：原话“受 600 N 的力，方向向下”，而零件坐标看不出“向下”是哪个轴——这项载荷没给全，方向要提问；
+    没有别的给全的载荷，就不写 static。
 """
 TOOL_INSTRUCTION = "\n必须调用一次工具 {name} 提交起草结果。"
 
