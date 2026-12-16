@@ -2732,7 +2732,9 @@ def _program(setup, mach):
                 if op.get("simul5") or op.get("frame"):
                     raise SetupError(f"第 {k} 道工序：五轴联动、倾斜面上的刀补还没做（ADR-0225）")
         tools[int(t["n"])] = {"kind": t.get("kind", "endmill"), "d": float(t["d"]),
-                              **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d", "half_angle", "corner_r", "L") if t.get(k) is not None},
+                              **{k: float(t[k]) for k in ("pitch", "tip_d", "angle", "core_d", "half_angle", "corner_r", "L", "seg_r", "taper")
+                                 if t.get(k) is not None},
+                              **({"form": str(t["form"])} if t.get("form") else {}),           # 圆弧段刀具形状（ADR-0259）
                               **({"tip_angle": float(t["tip_angle_deg"])} if t.get("kind") == "drill" and t.get("tip_angle_deg") else {})}
         tnames.setdefault(int(t["n"]), {k: t[k] for k in ("name", "flutes", "tip_angle_deg") if t.get(k) is not None})
     if st_info:
@@ -2960,7 +2962,7 @@ def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
     lo, hi = [box[0], box[1], top - h_st], [box[2], box[3], top]
     h = max(0.5, max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 200.0)
     kinds = {"endmill": "endmill", "ballend": "ballend", "drill": "drill", "chamfer": "chamfer", "tap": "tap",
-             "bullnose": "bullnose", "taper": "taper", "probe": "ballend"}
+             "bullnose": "bullnose", "taper": "taper", "barrel": "barrel", "probe": "ballend"}
     specs = {}
     for t, v in tools.items():
         sp = {"kind": kinds.get(v.get("kind", "endmill"), "endmill"), "d": v["d"]}
@@ -2968,7 +2970,7 @@ def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
             sp["probe"] = True
         if sp["kind"] == "bullnose" and not v.get("corner_r"):
             sp["kind"] = "endmill"
-        for k in ("tip_d", "angle", "half_angle", "corner_r", "L"):     # 锥度刀（ADR-0188）：半锥角、刃长、刀尖圆角
+        for k in ("tip_d", "angle", "half_angle", "corner_r", "L", "form", "seg_r", "taper"):     # 锥度刀（ADR-0188）：半锥角、刃长、刀尖圆角
             if v.get(k) is not None:
                 sp[k] = v[k]
         specs[t] = sp

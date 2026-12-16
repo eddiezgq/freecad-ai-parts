@@ -5,6 +5,7 @@
 - `surface_rows(face, stepover, step)`：曲面上一行一行的接触点和法向（沿较长的参数方向走，行距按弧长取），面的修剪区外的点去掉。
 - `raster_rows(face, stepover, step)`：俯视平行线（沿 X，行距按 Y）投到曲面上的接触点和法向——曲面精加工用这个：按参数线走在球极这种地方行会缩成小圈，
   回转轴一圈圈猛转。
+- `contour_rows(face, stepover, step)`：等高线行（陡壁用桶形刀，ADR-0259）。
 - `edge_points(edge, face, step)`：边上的点和所在面的法向（沿曲线加工）。
 长度 mm；需要 FreeCAD。
 """
@@ -182,6 +183,40 @@ def raster_rows(face, stepover: float, step: float) -> list[tuple[np.ndarray, np
             rows.append((np.array(pts), np.array(nrm)))
     if not rows:
         raise Cam5AxisError("这个面上取不出刀路点（俯视看不到、面太小或修剪区为空）")
+    return rows
+
+
+def contour_rows(face, stepover: float, step: float) -> list[tuple[np.ndarray, np.ndarray]]:
+    """等高线行（陡壁用，ADR-0259 桶形刀）：从面的最高处往下，每层用水平面截面，截线上每 step 取一点与面的外法向；
+    层距按上一层法向的水平分量换算，使沿面的行距约等于 stepover（竖壁层距 = 行距）。[(点 k×3, 外法向 k×3), …]"""
+    import FreeCAD as App
+
+    bb = face.BoundBox
+    z = bb.ZMax - min(stepover / 2, (bb.ZMax - bb.ZMin) / 2)
+    rows = []
+    while z > bb.ZMin + 1e-6:
+        wires = face.slice(App.Vector(0, 0, 1), float(z))
+        horiz = []
+        for w in wires:
+            for e in w.Edges:
+                pts = e.discretize(Distance=float(step))
+                if len(pts) < 2:
+                    continue
+                P, N = [], []
+                for q in pts:
+                    u, v = face.Surface.parameter(q)
+                    if not face.isInside(q, 1e-4, True):
+                        continue
+                    n = _v(face.normalAt(u, v))
+                    P.append(_v(q))
+                    N.append(n)
+                if len(P) >= 2:
+                    rows.append((np.array(P), np.array(N)))
+                    horiz.extend(np.hypot(np.array(N)[:, 0], np.array(N)[:, 1]))
+        k = float(np.mean(horiz)) if horiz else 1.0
+        z -= stepover * max(k, 0.05)
+    if not rows:
+        raise Cam5AxisError("这个面上取不出等高线（面是平的或太小）")
     return rows
 
 

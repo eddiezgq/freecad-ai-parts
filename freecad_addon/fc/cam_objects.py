@@ -33,12 +33,12 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "engrave": "刻字 / 刻线",
+              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "engrave": "刻字 / 刻线",
               "probe": "测头测量"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
-FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")   # 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
+FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
-                    "spiral", "radial")             # 铣：可留侧壁 / 底面余量
+                    "spiral", "radial", "parallel", "zlevel")             # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -266,6 +266,17 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "ImpAll", "叶轮流道：所有流道都加工（不勾只加工点的这一个流道）", True)
         _add(obj, "App::PropertyFloat", "Allowance5", "叶轮流道：轮毂、叶片面留的余量（mm）")
         _add(obj, "App::PropertyFloat", "StepDown5", "叶轮流道开粗：每层离轮毂的高度差（mm，0 = 刀具半径）")
+        # 平行精加工（ADR-0263）：只对 parallel 有用
+        _add(obj, "App::PropertyFloat", "PassAngle", "平行精加工：行的方向（度，从 +X 量起；小于 0 = 沿零件长边）", -1.0)
+        _add(obj, "App::PropertyFloat", "SlopeFrom", "平行 / 等高精加工：只铣坡度从这个角度起的面（度，0 = 水平）", 0.0)
+        _add(obj, "App::PropertyFloat", "SlopeTo", "平行 / 等高精加工：只铣坡度到这个角度为止的面（度，90 = 竖直）", 90.0)
+        _add(obj, "App::PropertyString", "PassDir", "平行精加工：both = 往复，one_way = 都沿行的方向（顺铣），other_way = 都反过来", "both")
+        _add(obj, "App::PropertyBool", "CrossPass", "平行精加工：再加一组转 90° 的行（减小残留）", False)
+        # 等高精加工（ADR-0264）：只对 contour 有用
+        _add(obj, "App::PropertyBool", "AddCuts", "等高精加工：缓处两层沿面距离超过行距的地方加层", True)
+        _add(obj, "App::PropertyBool", "FlatCuts", "等高精加工：加层也不够的平缓处、平面用平行往复补刀", True)
+        _add(obj, "App::PropertyString", "CutDir", "等高精加工：climb = 顺铣，conventional = 逆铣", "climb")
+        _add(obj, "App::PropertyFloat", "MinStepDown", "等高精加工：缓处加层最小层深（mm；0 = 层深的 1/16）", 0.0)
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
         # 测头测量（ADR-0245）：只对 probe 有用
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
@@ -697,6 +708,8 @@ def _mill_spec(job, op):
     from analysis.cam import tools as TL
 
     tool = TL.get(_lib(job), op.ToolId)
+    if tool["kind"] == "barrel_endmill":           # 圆弧段刀具只用于五轴曲面精加工（ADR-0259 第 6 条）
+        raise CamObjError(f"{op.Label}：这道工序不用桶形刀（圆弧段刀具只用于五轴曲面精加工），换别的刀")
     d = float(tool["diameter_mm"])
     rpm = min(1000.0 * op.Vc / (math.pi * d), float(machines.get(job.Machine)["max_rpm"]))
     faces = [sub for (_o, subs) in op.Geometry for sub in subs] if op.Geometry else []
@@ -751,7 +764,23 @@ def _mill_spec(job, op):
         spec["step_down_mm"] = op.Ap or round(dz_t, 3)
     if op.OpKind in FINISH3D_KINDS and op.StepOver > 0:   # 三维精加工（ADR-0168）：填了行距就按行距，不填按残留高度
         spec["step_over_mm"] = op.StepOver * d
-    if op.OpKind in ("steep_shallow", "rest_finish") and float(op.Ap or 0) > 0:
+    if op.OpKind == "parallel":                   # 平行精加工（ADR-0263）
+        ang = float(getattr(op, "PassAngle", -1.0))
+        if ang >= 0:
+            spec["angle_deg"] = ang
+        spec["slope_from_deg"] = float(getattr(op, "SlopeFrom", 0.0))
+        spec["slope_to_deg"] = float(getattr(op, "SlopeTo", 90.0))
+        spec["direction"] = (getattr(op, "PassDir", "") or "both").strip()
+        spec["cross"] = bool(getattr(op, "CrossPass", False))
+    if op.OpKind == "zlevel":                    # 等高精加工（ADR-0264）
+        spec["slope_from_deg"] = float(getattr(op, "SlopeFrom", 0.0))
+        spec["slope_to_deg"] = float(getattr(op, "SlopeTo", 90.0))
+        spec["add_cuts"] = bool(getattr(op, "AddCuts", True))
+        spec["flats"] = bool(getattr(op, "FlatCuts", True))
+        spec["cut_dir"] = (getattr(op, "CutDir", "") or "climb").strip()
+        if float(getattr(op, "MinStepDown", 0.0)) > 0:
+            spec["min_stepdown_mm"] = float(op.MinStepDown)
+    if op.OpKind in ("steep_shallow", "rest_finish", "zlevel") and float(op.Ap or 0) > 0:
         spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
     if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
         spec["flat_deg"] = FLAT_DEG               # 同一装夹有平坦区工序：平坦处让给它（ADR-0188）
@@ -2140,6 +2169,77 @@ def _impeller5(op, t, shape, subs, shift, z_top):
     return groups, note, clear
 
 
+def _barrel_surface5(op, bar, shape, subs, shift, d, lead_dir, z_top, lim_st):
+    """五轴曲面精加工用圆弧段刀具（ADR-0259 第 4 条）：刀轴自动让大圆弧中点接触（或按刀轴策略），刀尖按接触圆弧算；
+    锥形桶、切线形去掉刀尖球碰旁边的面的刀位。返回 (segs, 原因栏补充)"""
+    from analysis.cam import barrel as BR
+    from analysis.cam import fiveaxis as FA
+    from freecad_addon.fc import cam_5axis as C5
+
+    face = shape.getElement(subs[0])
+    step = max(0.05, (op.StepOver or 0.1) * d)
+    if bar.form == "lens":                       # 透镜形精加工平缓的面：俯视平行线；锥形桶、切线形精加工陡壁：等高线（ADR-0259）
+        rows = C5.raster_rows(face, step, max(0.2, d / 6))
+        if lead_dir is not None:
+            rows = FA.zigzag(rows)
+    else:
+        rows = C5.contour_rows(face, step, max(0.2, d / 6))
+    dist = _part_distance(shape, z_top) if bar.form != "lens" else None
+    z_floor = float(face.BoundBox.ZMin) + float(shift[2])
+    segs, cut, re_min, low, root = [], False, math.inf, 0, False
+    for pts, nrm in rows:
+        P = np.asarray(pts, float) + shift
+        N = np.array([FA._unit(n) for n in nrm])
+        dirs = FA._feed_dirs(P)
+        ax = _strategy_axes(op, P + bar.rt * N)
+        keep = np.ones(len(P), bool)
+        if ax is None and bar.form == "lens":
+            ax = np.array([BR.axis(bar, n, f_, lead_dir) for n, f_ in zip(N, dirs)])
+        elif ax is None:                         # 锥形桶、切线形：刀尖不低于壁底，近壁底接触点沿大圆弧下移（ADR-0259 实现补记）
+            ax = np.zeros_like(P)
+            for k, (p, n, f_) in enumerate(zip(P, N, dirs)):
+                ph = BR.floor_phi(bar, p, n, f_, z_floor)
+                keep[k] = ph is not None
+                if ph is not None and ph < bar.auto_phi() - 1e-9:
+                    low += 1
+                ax[k] = BR.axis(bar, n, f_, phi=bar.auto_phi() if ph is None else ph)
+        ax = _limit_axes(op, ax, N, lim_st)
+        tips = []
+        for p, n, w, f_ in zip(P, N, ax, dirs):
+            tp = BR.contact_tip(bar, p, n, w)
+            if tp is None:
+                ang = math.degrees(math.acos(float(np.clip(np.dot(n, w), -1.0, 1.0))))
+                raise CamObjError(f"{op.Label}：刀轴与曲面法向夹角 {ang:.1f}° 落在桶形刀刀刃以外"
+                                  f"（刃长以内刀刃 0 ~ {math.degrees(bar.cut_hi(bar.arcs[-1])):.1f}°），改刀轴策略或倾角范围")
+            tips.append(tp)
+            t_ = f_ - float(np.dot(f_, n)) * n
+            if np.linalg.norm(t_) > 1e-12:
+                re_min = min(re_min, BR.side_radius(bar, n, w, np.cross(n, t_)))
+        tips = np.array(tips)
+        ok = keep.copy() if dist is None else keep & (np.asarray(dist(tips + bar.rt * ax)) >= bar.rt - 0.005)
+        root = root or not keep.all()
+        cur: list = []
+        for k in range(len(tips) + 1):
+            if k < len(tips) and ok[k]:
+                cur.append(k)
+                continue
+            if len(cur) >= 2:
+                segs.append((tips[cur], ax[cur]))
+            cur = []
+        cut = cut or not (ok | ~keep).all()
+    if not segs:
+        raise CamObjError(f"{op.Label}：桶形刀刀尖球在这个面上处处会切进旁边的面")
+    note = (f"；桶形刀 R{bar.Rs:g} 大圆弧接触，行距 {step:.2f} mm 理论残留高度 {BR.scallop(re_min, step):.4f} mm"
+            f"（同直径球头刀 {BR.scallop(d / 2, step):.4f} mm；按平面算，曲面弯曲时有出入）")
+    if low:
+        note += f"；靠近壁底 {low} 个刀位接触点沿大圆弧下移（刀尖不低于壁底）"
+    if root:
+        note += "；壁根接触点移到大圆弧下端刀尖仍低于壁底，那一段没走刀（留给清根）"
+    if cut:
+        note += "；刀尖球会切进旁边的面的地方没走刀"
+    return segs, note
+
+
 def regenerate_five(op) -> None:
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
@@ -2156,6 +2256,19 @@ def regenerate_five(op) -> None:
         raise CamObjError(f"{op.Label}：vc、fz 要大于 0，刀具要写刃数")
     mach = machines.get(job.Machine)
     d_rpm, rpm_note = d, ""
+    barrel = t.get("kind") == "barrel_endmill"
+    if barrel and op.OpKind != "surface5":
+        raise CamObjError(f"{op.Label}：这道工序不用桶形刀（圆弧段刀具只用于五轴曲面精加工）")
+    if barrel:                                   # 转速按大圆弧接触处的直径定（ADR-0259）
+        from analysis.cam import barrel as BR
+
+        try:
+            bar = BR.from_tool(t)
+        except BR.BarrelError as e:
+            raise CamObjError(f"{op.Label}：刀具 {t['id']}：{e}") from e
+        sa = bar.segment
+        d_rpm = 2 * (sa.a + sa.rho * math.sin(bar.auto_phi()))
+        rpm_note = f"；转速按大圆弧接触处直径 Ø{d_rpm:.2f} 定"
     if op.OpKind in ("surface5", "curve5") and str(t.get("kind") or "").startswith("ball"):
         # 球头前倾 / 侧倾时参与切削的最大直径小于名义直径（书 22 章⑤，命题 5.5.2）：转速按有效直径定
         given = op.OpKind == "curve5" and float(op.Depth5 or 0.0) > 0
@@ -2206,6 +2319,11 @@ def regenerate_five(op) -> None:
             segs.append((tips, axes))
         if left >= 0.01:
             note += f"；面是扭曲的直纹面，圆柱侧刃贴不严：刀位已推出不过切，那里最多剩料 {left:.2f} mm（留给后面清根或换球头多轴精加工）"
+    elif op.OpKind == "surface5" and barrel:
+        segs, n2 = _barrel_surface5(op, bar, shape, subs, shift, d, lead_dir, z_top, lim_st)
+        note += n2
+        if op.AvoidCollision:
+            note += "；桶形刀不自动倒刀轴避碰（会让接触点离开大圆弧），刀杆、刀柄碰撞看整机仿真"
     elif op.OpKind == "surface5":
         face = shape.getElement(subs[0])
         rows = C5.raster_rows(face, max(0.05, (op.StepOver or 0.1) * d), max(0.2, d / 6))
@@ -2278,7 +2396,9 @@ def regenerate_five(op) -> None:
                 tips, axes = ctr - R * na, na
             segs.append((tips, axes))
     note += FA.limit_text(lim_st)
-    if op.PoleMin > 0 and op.OpKind != "swarf5":                 # 侧刃铣的刀轴由曲面定，改了形状就变，不让
+    if op.PoleMin > 0 and barrel:
+        note += "；桶形刀不让开奇异点（按球心不动改刀轴会让接触点离开大圆弧），看回转轴速度检查"
+    if op.PoleMin > 0 and op.OpKind != "swarf5" and not barrel:  # 侧刃铣的刀轴由曲面定，改了形状就变，不让
         pz = FA.pole(mach["model"])
         if pz is not None:
             # 让开角度按进给与极点那根回转轴的最高速度算（书式 (19.6.1)），PoleMin 是下限；机床没写速度只按 PoleMin（M49 P1 包 D）
@@ -2683,7 +2803,8 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         from freecad_addon.fc import cam_doc
 
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
-                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")}
+                                        "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial",
+                                        "parallel", "zlevel")}
         flags["holes"] = kind in HOLE_KINDS
         flags["drill"] = kind in ("drill", "helix")         # 螺旋铣孔在钻孔规划里出（没有同径钻头的孔）；原来单加“螺旋铣孔”找不到孔（ADR-0248 例子 11 查出）
         flags["taps"] = kind == "tap"

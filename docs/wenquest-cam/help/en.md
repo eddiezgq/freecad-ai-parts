@@ -287,6 +287,13 @@ the existing operations is grouped by direction, and for every direction the mac
 3D rest roughing operation (tool, step-down, speed and feed from the last 3D roughing / rest roughing in the job), status "to confirm"; rest no reachable
 direction can cut is listed in the notes. Roughing with the tool axis changing continuously within a level is not available yet.
 
+**Parallel finishing** (a new 3D finishing operation that replaces FreeCAD's surface parallel finishing): 问渠 computes exact tool positions itself, so the toolpath takes seconds. On the "Parallel finishing" page you can change the pass direction (along the long side of the part by default),
+machine only a slope range (for example 0° to 30° for shallow areas, leaving steep walls to waterline), choose one-way climb or both ways, and add a second set of passes at 90°. Without a stepover, it is computed from a 0.005 mm scallop.
+
+**Contour finishing** (a new 3D finishing operation that replaces FreeCAD's waterline finishing): 问渠 computes the Z-level contours itself and follows the part level by level from the top down. On shallow slopes the surface distance between two levels exceeds the stepover;
+"Machine shallow areas" adds half levels there automatically (only where needed, down to 1/16 of the stepdown). A level is added at the height of every flat area, and even shallower areas and flats are filled with parallel passes.
+On the "Contour finishing" page you can set a slope range (for example 30° to 90° for steep walls only), climb or conventional milling and the minimum shallow stepdown, or turn the extra levels or the fill off.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously
@@ -335,6 +342,16 @@ The makers' documents do not state the positive rotary directions, so the ISO co
 The bed, trunnion and platter shapes are not published, so the machine view draws only the tool and workpiece and collisions are checked only between tool, holder, workpiece and fixtures (the checklist says so).
 
 ![Machines window: enter the Haas UMC-750 rotary centres from the control](img/en-machine-umc.png)
+
+**Barrel cutters (circle-segment cutters)** (ADR-0259): in the tool library choose the kind "Circle-segment cutter (barrel)" and the form
+tapered barrel, tangent form or lens, and fill in the diameter, small radius (tip ball for tapered and tangent forms, corner radius for the lens),
+segment radius and flute length from the tool catalogue, plus the taper angle for a tapered barrel. They are used only in 5-axis surface finishing:
+tapered and tangent forms finish steep walls in Z-level contours, the tool axis tilting sideways so the middle of the large arc lies on the wall with
+the shank pointing up, the contact moving down the arc near the wall bottom so the tip stays above it; the lens finishes shallow faces along parallel
+top-view lines with a lead angle. The stepover is still "stepover × diameter"; the reason column gives the theoretical scallop at that stepover and the
+ball end mill's for comparison — with a segment radius of tens to hundreds of millimetres several times the stepover still leaves a tiny scallop. A tool
+axis strategy is honoured, but the angle between axis and surface normal must fall on the cutting edge or an error is raised. Barrel cutters skip
+automatic collision tilting and singularity avoidance (check shank and holder in the machine simulation); other operations do not accept them.
 
 # Mill-turn
 
