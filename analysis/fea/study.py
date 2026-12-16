@@ -807,7 +807,7 @@ HEX_STEPS = {"static", "modal", "buckling"}
 
 
 def _not_yet_f5(study: dict) -> None:
-    """ADR-0260 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
+    """ADR-0267 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
     if (study.get("mesh") or {}).get("element") == "hex":       # 扫掠六面体（细则-F5 决定 1）：先接线性静力、模态、屈曲
         bad = sorted({s["type"] for s in study["steps"]} - HEX_STEPS)
         if bad:
@@ -821,7 +821,7 @@ def _not_yet_f5(study: dict) -> None:
             raise StudyInvalid(f"六面体网格这一版不接绑定、接触、螺栓、连接单元（{'、'.join(kinds)}）：请先用四面体（不写 element）")
     for b in study["bodies"]:
         if (b.get("section") or {}).get("shape") == "box":
-            raise StudyInvalid(f"实体 {b['id']}：箱形截面（ADR-0260）这一版还没接上求解")
+            raise StudyInvalid(f"实体 {b['id']}：箱形截面（ADR-0267）这一版还没接上求解")
 
 
 SHELL_BEAM_SUPPORTS = ("fixed", "displacement")
@@ -854,7 +854,7 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
     if study.get("load_cases") or any(s.get("combination") for s in study["steps"]):
         raise StudyInvalid("壳、梁本版不做工况组合")
     for x in study["supports"]:
-        if b["kind"] == "shell" and x["type"] == "symmetry":           # 壳的对称面写在边上（ADR-0260）
+        if b["kind"] == "shell" and x["type"] == "symmetry":           # 壳的对称面写在边上（ADR-0267）
             if not x.get("edges"):
                 raise StudyInvalid("壳的对称面写在边上（壳的边落在对称面里）")
             continue
