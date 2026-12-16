@@ -683,10 +683,12 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 elif design:
                     # 不是最高的面（ADR-0260 S5）：按零件真实形状（各面的范围）把压紧面高度以上没有零件的地方让出来，
                     # 压板能不能从侧面伸进去交给拼装搜索查碰撞（压臂、立柱照样和截过的外包查）
-                    cut, why_cut = R.open_above(geom, T, boxes, f.origin[2])
+                    approx: list[str] = []
+                    cut, why_cut = R.open_above(geom, T, boxes, f.origin[2], approx)
                     if why_cut is None:
                         boxes = cut
                         ok.append(f)
+                        st.findings += [Finding(WARN, f"夹紧部位 {f.id}：{t}") for t in approx]
                         st.findings.append(Finding(WARN, f"夹紧部位 {f.id} 不是零件最高的面（零件还有 {ztop - f.origin[2]:.4g} mm 在它上面）："
                                                          "按零件真实形状（平面外轮廓、圆柱面轴线范围）把压紧面高度以上没有零件的地方让出来，"
                                                          "压板能不能从侧面伸进去由拼装搜索查碰撞"))

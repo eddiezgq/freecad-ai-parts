@@ -131,3 +131,27 @@ def test_pin_plate_notch_gives_way_to_a_clamp_column():
     assert not any(A._overlap(b, A.Box((-30, -10, 0), (30, 90, 8))) for b in env2[:-2])
     bad, _, why3 = RPN.pin_plate(a, [plate], pins, 10.0, 6.0, pp, notches=[((-110.0, -70.0), (-90.0, -50.0))])
     assert bad is None and "销" in why3
+
+
+def test_open_above_warns_when_a_curved_face_extent_is_approximate():
+    """审查意见：平面、圆柱面以外的曲面范围按边线估（鼓出边线的量没算），落在被截的外包上方时要记一条近似说明"""
+    g = _step_geom()
+    g.faces.append({"index": 2, "surface": "sphere", "center": [20, 20, 3], "area_mm2": 10.0})
+    g.edges.append({"faces": [0, 2], "kind": "concave", "length_mm": 2.0, "mid": [20.0, 20.0, 3.0]})
+    notes: list[str] = []
+    _, why = R.open_above(g, lambda v: tuple(float(x) for x in v), g.boxes, 10.0, notes)
+    assert why is None and len(notes) == 1 and "F2" in notes[0] and "近似" in notes[0]
+    plain: list[str] = []
+    R.open_above(_step_geom(), lambda v: tuple(float(x) for x in v), _step_geom().boxes, 10.0, plain)
+    assert plain == []
+
+
+def test_off_center_strap_press_is_flagged_in_f5():
+    """审查意见：自研压板压紧点离了板宽中线，弯曲、夹紧力仍按中线算，F5 里要写一条 WARN"""
+    col = A.Column("Z1", (0, 0), 0, [], frozenset(), press=(1.0, 2.0, 3.0))
+    col.off_center_mm = 4.0
+    a = A.Assembly(status="ok", plate="P", columns=[col], bom={"P": 1})
+    fs = A.off_center_findings(a)
+    assert len(fs) == 1 and fs[0].status == "warn" and "4 mm" in fs[0].message and "扭转" in fs[0].message
+    col.off_center_mm = 0.0
+    assert A.off_center_findings(a) == []

@@ -8,7 +8,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 3.09,
+  "seconds": 4.564,
   "stuck": "F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -20,7 +20,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "不通过",
-  "seconds": 35.517,
+  "seconds": 46.741,
   "stuck": "压紧 F39：压紧点落不到区域里（够到的 0 个，要 1 个）——压紧没拼上，定位照样拼出来了"
  },
  {
@@ -32,7 +32,7 @@
   "scheme": "",
   "fit": "不通过",
   "hold": "判不了",
-  "seconds": 6.496,
+  "seconds": 7.573,
   "stuck": "只拼定位也拼不上：L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、20、30、40、50、60、70、80、90、100、110、120）"
  },
  {
@@ -44,7 +44,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 2.33,
+  "seconds": 2.746,
   "stuck": "主基准面不是零件最低的面（零件还有 40.000 mm 在它下面），一面两销这一版不拼"
  },
  {
@@ -56,7 +56,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 33.332,
+  "seconds": 33.123,
   "stuck": "F8 条件：压紧 F7@(2, 3) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z88.11-98a0d279c5：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
  },
  {
@@ -68,7 +68,7 @@
   "scheme": "",
   "fit": "不通过",
   "hold": "判不了",
-  "seconds": 0.12,
+  "seconds": 0.119,
   "stuck": "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
  },
  {
@@ -80,7 +80,7 @@
   "scheme": "",
   "fit": "不通过",
   "hold": "不通过",
-  "seconds": 7.308,
+  "seconds": 7.401,
   "stuck": "一面两销定位板放不下：定位板（-237.9…276.9 × -250…267，底板坐标）伸出底板外"
  },
  {
@@ -92,7 +92,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 18.989,
+  "seconds": 12.934,
   "stuck": "F8 条件：压紧 F6@(8, 0) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -104,7 +104,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 4.125,
+  "seconds": 3.337,
   "stuck": "F8 条件：压紧 F86@(3, 0) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -116,7 +116,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 2.271,
+  "seconds": 1.938,
   "stuck": "F8 条件：压紧 F1@(4, 0) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -128,7 +128,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 2.716,
+  "seconds": 2.072,
   "stuck": "F8 条件：压紧 F3@(2, 2) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-c69e602c49：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
  },
  {
@@ -140,7 +140,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 1.126,
+  "seconds": 1.077,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -152,7 +152,7 @@
   "scheme": "disc-H",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 0.005,
+  "seconds": 0.006,
   "stuck": ""
  },
  {
@@ -164,7 +164,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 0.263,
+  "seconds": 0.27,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -176,7 +176,7 @@
   "scheme": "disc-H",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 18.698,
+  "seconds": 10.906,
   "stuck": ""
  },
  {
@@ -188,7 +188,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 2.505,
+  "seconds": 1.163,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -200,7 +200,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 2.241,
+  "seconds": 1.168,
   "stuck": "F8 条件：压紧 F2@(4, 3) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -212,7 +212,7 @@
   "scheme": "shaft-V",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 0.856,
+  "seconds": 0.541,
   "stuck": ""
  },
  {
@@ -224,7 +224,7 @@
   "scheme": "",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 39.165,
+  "seconds": 31.524,
   "stuck": ""
  },
  {

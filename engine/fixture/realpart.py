@@ -310,16 +310,19 @@ def face_extent(geom: Geometry, i: int, by_face: Mapping[int, list] | None = Non
 OPEN_TOL_MM = 1e-3          # 面上的点比压紧面高出不到它不算“在上面”（同一平面的舍入）
 
 
-def open_above(geom: Geometry, T: Callable, boxes: Sequence[A.Box], zf: float) -> tuple[list[A.Box], str | None]:
+def open_above(geom: Geometry, T: Callable, boxes: Sequence[A.Box], zf: float,
+               notes: list | None = None) -> tuple[list[A.Box], str | None]:
     """压紧面（转好后朝上、高 zf）不是零件最高的面时，按零件真实形状把压紧面高度以上没有零件的地方让出来（ADR-0260 S5）：
     外包长方体（只多不少）跨过 zf 的，在“没有一块面有点高过 zf”的那些竖直柱里截到 zf——零件在某个竖直柱里高过 zf，
     那里一定有一块面高过 zf；面的范围按 face_extent 只多不少取，所以截掉的地方一定没有零件。
-    boxes 已是转好的坐标（T）。返回 (截过的外包, 取不到范围的面的说明或 None)"""
+    boxes 已是转好的坐标（T）。返回 (截过的外包, 取不到范围的面的说明或 None)。
+    notes：给了就把“范围是近似取的”（平面、圆柱面以外的曲面按边线估、凹坑按凹在下面算）又落在被截的外包上方的面记进去，
+    这些面鼓出边线的量没算，截掉的地方不保证一定没有零件（审查意见，ADR-0260 S5）"""
     by: dict[int, list] = {}
     for e in geom.edges:
         for j in e.get("faces", ()):
             by.setdefault(j, []).append(e)
-    rises, lost = [], []
+    rises, lost, approx = [], [], []
     o = T((0.0, 0.0, 0.0))
 
     def up_plane_below(j: int) -> bool:                 # 面 j 是转好后朝上、不高过 zf 的平面
@@ -335,6 +338,9 @@ def open_above(geom: Geometry, T: Callable, boxes: Sequence[A.Box], zf: float) -
                 e.get("kind") == "convex" and any(j != i and up_plane_below(j) for j in e.get("faces", ())) for e in es):
             # 别的曲面（如球面凹坑）范围取不准：它的边全是和“朝上、不高过 zf 的平面”之间的凸边（在边上往下离开平面），面心又低于 zf，
             # 按凹在平面下面算、不算高过 zf（近似：一块曲面先往下再翻上来高过平面的这一版不认，ADR-0260 S5）
+            ext = face_extent(geom, i, by)
+            if ext is not None:
+                approx.append((f"F{i}", ext))
             continue
         ext = face_extent(geom, i, by)
         if ext is None:
@@ -343,8 +349,21 @@ def open_above(geom: Geometry, T: Callable, boxes: Sequence[A.Box], zf: float) -
         cs = [T((x, y, z)) for x in (ext[0][0], ext[1][0]) for y in (ext[0][1], ext[1][1]) for z in (ext[0][2], ext[1][2])]
         if max(c[2] for c in cs) > zf + OPEN_TOL_MM:
             rises.append(((min(c[0] for c in cs), min(c[1] for c in cs)), (max(c[0] for c in cs), max(c[1] for c in cs))))
+        elif f.get("surface") not in ("plane", "cylinder"):
+            approx.append((f"F{i}", ext))
     if lost:
         return list(boxes), f"面 {'、'.join(lost[:5])}{'等' if len(lost) > 5 else ''} 的范围取不到（没有边摘要），没按真实形状截"
+    if notes is not None:
+        hit = []
+        for name, ext in approx:
+            cs = [T((x, y, z)) for x in (ext[0][0], ext[1][0]) for y in (ext[0][1], ext[1][1]) for z in (ext[0][2], ext[1][2])]
+            lo_, hi_ = (min(c[0] for c in cs), min(c[1] for c in cs)), (max(c[0] for c in cs), max(c[1] for c in cs))
+            if any(b.lo[2] < zf - OPEN_TOL_MM and b.hi[2] > zf + OPEN_TOL_MM and lo_[0] < b.hi[0] and b.lo[0] < hi_[0]
+                   and lo_[1] < b.hi[1] and b.lo[1] < hi_[1] for b in boxes):
+                hit.append(name)
+        if hit:
+            notes.append(f"面 {'、'.join(hit[:5])}{'等' if len(hit) > 5 else ''} 是平面、圆柱面以外的曲面，范围按边线近似取（鼓出边线的量没算），"
+                         "它上方截掉的外包不保证一定没有零件，压板在那里不碰是近似结论")
     out: list[A.Box] = []
     for b in boxes:
         if not (b.lo[2] < zf - OPEN_TOL_MM and b.hi[2] > zf + OPEN_TOL_MM):
@@ -691,9 +710,11 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     if design and zones:
         # 压紧面高度以上按零件真实形状让出来（ADR-0260 S5）：外包长方体比真实表面高出一层，不截的话压板伸进去一定碰它
         for z in zones:
-            cut, why_cut = open_above(geom, T, boxes, z.z)
+            approx: list[str] = []
+            cut, why_cut = open_above(geom, T, boxes, z.z, approx)
             if why_cut is None:
                 boxes = cut
+                st.findings += [Finding(WARN, f"{z.name}：{t}") for t in approx]
             else:
                 res.notes.append(f"{z.name}：{why_cut}")
         hi_z = max(b.hi[2] for b in boxes)

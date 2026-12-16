@@ -356,6 +356,7 @@ class Column:
     press_dir: tuple[float, float, float] = (0.0, 0.0, -1.0)   # 夹紧力方向（指向零件）：压板往下压，侧压水平推（ADR-0215）
     tip: Box | None = None     # 侧压顶丝端头碰面的那一段：只和“不含夹紧点”的零件外包长方体查碰（含夹紧点的那几块是端头要顶的面本身）
     tip_more: tuple[Box, ...] = ()   # 合成件本体前面那一层按每块本体分别切出来的（ADR-0222 C4），和 tip 同样查
+    off_center_mm: float = 0.0   # 自研压板压紧点离板宽中线的距离（ADR-0260 S5）：压板弯曲、夹紧力仍按中线算，偏心扭转没校核
 
     def tips(self) -> tuple[Box, ...]:
         return (() if self.tip is None else (self.tip,)) + self.tip_more
@@ -964,7 +965,10 @@ class _Search:
                     continue
             if any(not _on_plate(pl, b) for p in parts for b in p.solid()):
                 continue                                         # 元件伸出底板边
-            out.append(Column(name, cell, sh.rot, parts, holes, q, c))
+            col = Column(name, cell, sh.rot, parts, holes, q, c)
+            if press is not None and tip is not None:
+                col.off_center_mm = math.hypot(press[0] - tip[0], press[1] - tip[1])
+            out.append(col)
         return out
 
     def columns_for_support(self, name, P, slide=0.0):
@@ -1975,6 +1979,13 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
 
 
 # ---------------------------------------------------------------- 校核
+def off_center_findings(a: Assembly) -> list:
+    """自研压板压紧点离了板宽中线的压紧柱各记一条 WARN：压板弯曲和夹紧力仍按中线算，偏心扭转没校核（ADR-0260 S5 审查意见）"""
+    from engine.result import WARN, Finding
+    return [Finding(WARN, f"{c.target}：自研压板压紧点离板宽中线 {c.off_center_mm:.4g} mm，压板弯曲和夹紧力仍按中线算，"
+                          "偏心带来的扭转没校核（ADR-0260 S5）") for c in a.columns if c.off_center_mm > 1e-9]
+
+
 def checks(a: Assembly, friction=None, cases=(), required_safety: float | None = None,
            pressures: Mapping[str, float] | None = None, torque: Mapping[str, float] | None = None,
            self_lock: Mapping[str, Mapping] | None = None, materials: Mapping[str, Mapping] | None = None,
@@ -2016,6 +2027,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
         out["F5"] = f5
         return out
     f5.findings.append(Finding(PASS, f"拼得出来：{sum(a.bom.values())} 件（含底板）"))
+    f5.findings += off_center_findings(a)
     out["F5"] = f5
     f4 = CheckResult("F4 可达与不碰")
     f4.findings.append(Finding(PASS, "元件之间、元件与零件按长方体包络查过，不干涉"))
