@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "d7c6770122eea18b29070d03e02fd5b05001ea6ad1b129b2449dd4c9983806a2",
+  "response": {
+    "id": "msg_011Ci5eHuf7PL6VowoPKAU2d",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "800 N",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "x = 300 的节点受 800 N 的力，方向朝下",
+          "type": "force"
+        }
+      ],
+      "name": "BM-STEP three-span beam",
+      "questions": [
+        "“朝下”对应零件坐标的哪个方向（-y 还是 -z，或其他）？梁沿 x 轴，坐标里看不出“下”是哪个轴。确认方向后才能写静力分析步。"
+      ]
+    }
+  }
+}

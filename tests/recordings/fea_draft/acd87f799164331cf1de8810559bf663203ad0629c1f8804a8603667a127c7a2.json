@@ -1,0 +1,67 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "acd87f799164331cf1de8810559bf663203ad0629c1f8804a8603667a127c7a2",
+  "response": {
+    "id": "msg_011Ci5eRGtzPnaJihaxZp64t",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "80 mm high",
+              "unit": "mm",
+              "value": 80
+            },
+            "orientation": "+y",
+            "orientation_quote": "width along +y",
+            "section_quote": "solid rectangular section 40 mm wide and 80 mm high, width along +y",
+            "shape": "rect",
+            "width": {
+              "quote": "40 mm wide",
+              "unit": "mm",
+              "value": 40
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The base vertex at z = 0 is fixed",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "in the -z direction",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "the tip node at x = 800, z = 1200 carries a force of 2 kN in the -z direction",
+          "type": "force"
+        },
+        {
+          "quote": "carries a force of 2 kN in the -z direction",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L L-frame",
+      "questions": []
+    }
+  }
+}

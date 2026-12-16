@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "65c413694795b0d14f104b307ae8685beb35bee9c0620dc71ee9068116048d12",
+  "response": {
+    "id": "msg_011Ci5eH4kGqc6hdMVfYbbjy",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "torque"
+        },
+        {
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 stepped shaft torque",
+      "questions": [
+        "原话没说扭矩的转向（绕轴正向还是反向）。若转向会影响结果，请说明；否则按默认处理。",
+        "-z 端面（F5）固定，同时 Ø20 轴颈（F3）又是仅径向支承，两者在该端有重叠，请确认这是你想要的约束。"
+      ]
+    }
+  }
+}

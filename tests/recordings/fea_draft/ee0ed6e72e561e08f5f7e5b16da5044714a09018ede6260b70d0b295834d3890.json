@@ -1,0 +1,40 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "ee0ed6e72e561e08f5f7e5b16da5044714a09018ede6260b70d0b295834d3890",
+  "response": {
+    "id": "msg_011Ci5eGsgGjxKB9nC6m5M21",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "n_modes": {
+            "quote": "前 5 阶",
+            "value": 5
+          },
+          "quote": "只算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL modal",
+      "questions": []
+    }
+  }
+}

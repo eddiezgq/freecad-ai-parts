@@ -1,0 +1,83 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "07cfefa2ae8c30f6b1c3936322bdc9fb86089205122a93e0550ebb9414c47333",
+  "response": {
+    "id": "msg_011Ci5eKS21YBPc5jBD9ii8K",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "钢管，外径 89 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两个柱脚（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "10 kN",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中间节点（x = 1500，z = 1500）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "左上角节点（x = 0，z = 1500）受 2 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "受 10 kN 的力",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2",
+      "questions": [
+        "原话没有明确写分析类型，我按两个节点载荷都已给全，起草了静力分析，请确认。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "a87eaa73bb1cd7499bdaa83f639b4ebc4eb038c4e0d4c8715e943acf95ddff09",
+  "response": {
+    "id": "msg_011Ci5eLjaDcPj4LGQia8qWk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 3 mm",
+            "unit": "mm",
+            "value": 3
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "200 N 的力",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 250 那条边受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PL-STRIP cantilever",
+      "questions": []
+    }
+  }
+}

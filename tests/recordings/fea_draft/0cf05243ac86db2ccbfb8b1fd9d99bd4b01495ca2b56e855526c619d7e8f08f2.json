@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "0cf05243ac86db2ccbfb8b1fd9d99bd4b01495ca2b56e855526c619d7e8f08f2",
+  "response": {
+    "id": "msg_011Ci5dzyY3w6vwZuASEiZrV",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定在机座上",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F1"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Ø110 减速器座受减速器传来的径向力",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "J2-HSG_housing",
+      "questions": [
+        "径向力的大小是多少（原话说还在算）？请给出数值和单位。",
+        "径向力的方向是哪个？请按零件坐标给出 ±x 或 ±y（孔轴线沿 z，径向力在 xy 平面内）。",
+        "大小和方向补全后才能加静力分析步；目前未写 static。"
+      ]
+    }
+  }
+}

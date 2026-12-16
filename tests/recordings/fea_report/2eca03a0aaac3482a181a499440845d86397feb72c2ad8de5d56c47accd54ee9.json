@@ -1,0 +1,60 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-explain/4",
+  "request_key": "2eca03a0aaac3482a181a499440845d86397feb72c2ad8de5d56c47accd54ee9",
+  "response": {
+    "id": "msg_011Ci5eXeNVNbhQq9tNWKCPu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "claims": [
+        {
+          "keys": [
+            "s1.conv3.level0",
+            "s1.conv3.level1",
+            "s1.conv3.level2"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "s1.conv2.level0",
+            "s1.conv2.level1",
+            "s1.conv2.level2"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "m1.f1_hz",
+            "m1.f2_hz"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "s1.vm_max_mpa"
+          ],
+          "rel": "less",
+          "than": "s1.strength_mpa"
+        }
+      ],
+      "paragraphs": [
+        "Overall reliability of the results is unknown. The reaction balance check passed, since the applied load is balanced by the support reactions. The mesh quality check is unknown: the higher-order elements on curved surfaces became too distorted after promotion, so straight-edged higher-order elements were used and the curved surfaces are approximated by chords. Stress near curved surfaces may therefore deviate noticeably.",
+        "In the static step s1, the maximum von Mises stress, evaluated away from the constrained faces, is {{s1.vm_max_mpa}}, and the maximum displacement is {{s1.u_max_mm}}. The material yield strength is {{s1.strength_mpa}}. This is reported for reference only and is not a judgement of the design.",
+        "The mesh convergence check on maximum stress passed, with values moving back and forth within the tolerance as the mesh was refined: {{s1.conv2.level0}}, {{s1.conv2.level1}} and {{s1.conv2.level2}} for the successive mesh levels. The mesh convergence check on maximum displacement also passed: {{s1.conv3.level0}}, {{s1.conv3.level1}} and {{s1.conv3.level2}}. These passes do not override the unknown mesh quality result, so overall reliability remains unknown.",
+        "No safety factor is given, because the reliability checks did not pass (conclusion: unknown), so no safety factor is given.",
+        "In the modal step m1, the natural frequencies are {{m1.f1_hz}} ({{m1.f1_rpm}}), {{m1.f2_hz}} ({{m1.f2_rpm}}), {{m1.f3_hz}} ({{m1.f3_rpm}}) and {{m1.f4_hz}} ({{m1.f4_rpm}}) for successive modes. The model includes only the mass and stiffness of the part itself and assumes ideal supports, so real bearing stiffness would give lower frequencies.",
+        "Stress at sharp corners increases with mesh refinement because of a theoretical singularity, so it should not be used directly as a design basis. Stresses near constrained and loaded faces come from idealized boundary conditions and were excluded from the maximum stress. The analysis is linear elastic with small deformation, without contact, residual stress or surface hardening."
+      ],
+      "suggestions": [
+        "Reduce the mesh size on the curved surfaces so that several element layers span them, then rerun and recheck the mesh quality.",
+        "Have an engineer review the sharp corners in the model and treat the stress there as a mesh-dependent value rather than a design basis.",
+        "Provide the actual bearing stiffness and any attached masses, and rerun the modal step to see how the natural frequencies change.",
+        "Have an engineer check the operating speed range against the natural frequencies and their equivalent speeds, since resonance is not assessed here.",
+        "Have an engineer confirm where the maximum stress occurs on the structure, as the location is not part of the supplied results."
+      ]
+    }
+  }
+}

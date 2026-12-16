@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "2ed964d20f8ce408b6d7a00bc87b426a5028f2e9827eb75fc0b9ff3e21b2d913",
+  "response": {
+    "id": "msg_011Ci5eNCr5PyBARbNAeRnAM",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT250",
+          "material_quote": "HT250",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "-z 底面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "+z 顶面受压力 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "+z 顶面受压力 5 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "4 阶",
+            "value": 4
+          },
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL static + modal",
+      "questions": []
+    }
+  }
+}

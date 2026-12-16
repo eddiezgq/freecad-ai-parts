@@ -1,0 +1,61 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "4a63bd0eb4b295453ccb29a683fe300543dfd94810e88f3182f1f5168610d601",
+  "response": {
+    "id": "msg_011Ci5eP9dshotbyVYk8Ph3h",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 torque",
+      "questions": []
+    }
+  }
+}
