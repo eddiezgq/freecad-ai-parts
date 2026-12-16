@@ -1,0 +1,210 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 16.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 16.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 16.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03108-16",
+  "license": "params-only",
+  "model": "03108-16",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_vblocks.py）；03108 Locating pins with ball-end；B（圆）球形头定位销，工具钢款；头 A 16（g6），销柄 B 12（n6）压装进孔系底板的 Ø12 定位孔，销柄长 D 12，头长 E 16（含球形头）；同尺寸不锈钢款 03108-516 这批没收（material 枚举没有不锈钢）；目录不给质量、允许载荷、压入力",
+  "params": {
+    "coaxiality_mm": {
+      "condition": "头对销柄 B 的同轴度（“◎ Ø0,01 A”）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“第 293 页图：A 注 g6，B 注 n6，“◎ Ø0,01 A”，D 为销柄长、E 为头长（含球形头）”",
+        "page": 293
+      },
+      "value": 0.01
+    },
+    "element_kind": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“03108 Locating pins with ball-end”",
+        "page": 293
+      },
+      "value": "locating_pin_round"
+    },
+    "height_mm": {
+      "condition": "E（板面以上的头长，含球形头）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“03108-16 03108-516 16 12 16 12 16 4 M5 10 R4”",
+        "page": 293
+      },
+      "value": 16.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）：定心销直接碰零件，接触层"
+      },
+      "value": "contact"
+    },
+    "length_mm": {
+      "condition": "外形 = 头径",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“03108-16 03108-516 16 12 16 12 16 4 M5 10 R4”",
+        "page": 293
+      },
+      "value": 16.0
+    },
+    "material": {
+      "condition": "工具钢款",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“Material: Tool steel or 1.4305 stainless steel. Version: Steel hardened and ground.”",
+        "page": 293
+      },
+      "value": "steel"
+    },
+    "pin_diameter_mm": {
+      "confidence": 1.0,
+      "method": "manual",
+      "nominal": 16.0,
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“03108-16 03108-516 16 12 16 12 16 4 M5 10 R4”；头 A 公差带 g6（第 293 页图：A 注 g6，B 注 n6，“◎ Ø0,01 A”，D 为销柄长、E 为头长（含球形头）），上下偏差按 ISO 286-2 查",
+        "page": 293
+      },
+      "tol_lower": -0.017,
+      "tol_upper": -0.006
+    },
+    "width_mm": {
+      "condition": "外形 = 头径",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“03108-16 03108-516 16 12 16 12 16 4 M5 10 R4”",
+        "page": 293
+      },
+      "value": 16.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "locating_bore_diameter_mm": {
+          "confidence": 1.0,
+          "method": "manual",
+          "nominal": 12.0,
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“03108-16 03108-516 16 12 16 12 16 4 M5 10 R4”；销柄 公差带 n6（第 293 页图：A 注 g6，B 注 n6，“◎ Ø0,01 A”，D 为销柄长、E 为头长（含球形头）），上下偏差按 ISO 286-2 查",
+            "page": 293
+          },
+          "tol_lower": 0.012,
+          "tol_upper": 0.023
+        },
+        "locating_fit": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 293 页原文“第 293 页图：A 注 g6，B 注 n6，“◎ Ø0,01 A”，D 为销柄长、E 为头长（含球形头）”",
+            "page": 293
+          },
+          "value": "n6"
+        },
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "销柄压装进孔系底板的定位孔（n6）"
+          },
+          "value": "pin"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "销柄压装进孔系底板的定位孔（n6）"
+          },
+          "value": "mount"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

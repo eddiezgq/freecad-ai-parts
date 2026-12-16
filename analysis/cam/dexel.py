@@ -26,6 +26,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 
 import numpy as np
@@ -34,6 +35,7 @@ from analysis.common import progress as _PG
 
 AIR = np.nan
 _EPS = 1e-9
+PLAN_PAIRS = 4_000_000   # 一批走刀“刀位 × 射线”对的上限（ADR-0258：倾斜刀轴的大工序一次铺开要几 GB 内存）
 
 
 # ---------------------------------------------------------------- 刀具
@@ -513,11 +515,27 @@ class Dexel:
         mnorm = [float(np.linalg.norm(M[i])) for i in range(len(A))]
         exact = _round_vertical(tool) and w0[0] == 0.0 and w0[1] == 0.0 and w0[2] == 1.0
         for k in range(3):
-            plan = (self._plan_exact(tool, A, M, lo0, hi0, k) if exact
-                    else self._plan_many(tool, A, M, w0, lo0, hi0, k, step, mnorm))
-            if plan is not None:
-                _segr, loc, tin, tout = plan
-                self._subtract_union(k, loc, tin, tout)
+            if exact:
+                plans = [self._plan_exact(tool, A, M, lo0, hi0, k)]
+            else:                                     # 分批算（结果相同：减并集与先后无关），免得一次铺开内存不够
+                plans = (self._plan_many(tool, A[b], M[b], w0, lo0[b], hi0[b], k, step, [mnorm[i] for i in b])
+                         for b in self.batches(A, M, lo0, hi0, k, step))
+            for plan in plans:
+                if plan is not None:
+                    _segr, loc, tin, tout = plan
+                    self._subtract_union(k, loc, tin, tout)
+
+    def batches(self, A, M, lo0, hi0, k, step, pairs: int | None = None) -> list[np.ndarray]:
+        """第 k 组射线按“刀位 × 射线”对的估计数把走刀分批（每批不超过 pairs，一段超过的单独一批），返回各批的段下标"""
+        pairs = PLAN_PAIRS if pairs is None else pairs
+        u, v = [i for i in range(3) if i != k]
+        h = self.h
+        nr = ((hi0[:, u] - lo0[:, u]) / h + 2) * ((hi0[:, v] - lo0[:, v]) / h + 2)
+        m = np.maximum(2, np.ceil(np.hypot(M[:, u], M[:, v]) / step))
+        cost = np.cumsum((m + 1) * nr)
+        cut = np.searchsorted(cost, np.arange(pairs, cost[-1] if len(cost) else 0, pairs), side="right")
+        edges = np.unique(np.concatenate([[0], cut, [len(A)]]))
+        return [np.arange(a, b) for a, b in itertools.pairwise(edges.tolist()) if b > a]
 
     def _subtract_union(self, k, loc, tin, tout) -> None:
         """第 k 组：各射线上的区间先合并成并集，再按“每根射线一次一个”分几轮减（ADR-0247）"""

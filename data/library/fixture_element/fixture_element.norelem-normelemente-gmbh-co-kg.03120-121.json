@@ -1,0 +1,208 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 20.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 8.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 20.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03120-121",
+  "license": "params-only",
+  "model": "03120-121",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_vblocks.py）；03120 Positioning pins cylindrical, ground；头 D1 20（g6）插进零件的中心孔定心，销柄 D2 12（p6）压装进孔系底板的 Ø12 定位孔，销柄长 L2 14，头顶倒角 L3 3；目录不给质量、允许载荷、压入力",
+  "params": {
+    "coaxiality_mm": {
+      "condition": "D1 对 D2 的同轴度（“◎ 0,02 A”）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“第 296 页图：D1 注 g6，D2 注 p6，“◎ 0,02 A”（D1 对 D2 的同轴度），L3 为头顶 15° 倒角”",
+        "page": 296
+      },
+      "value": 0.02
+    },
+    "element_kind": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“03120 Positioning pins cylindrical, ground”",
+        "page": 296
+      },
+      "value": "locating_pin_round"
+    },
+    "height_mm": {
+      "condition": "L1（板面以上的头高；有效定位长度要扣头顶倒角 L3）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“03120-121 20 12 8 14 3”",
+        "page": 296
+      },
+      "value": 8.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）：定心销直接碰零件，接触层"
+      },
+      "value": "contact"
+    },
+    "length_mm": {
+      "condition": "外形 = 头径",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“03120-121 20 12 8 14 3”",
+        "page": 296
+      },
+      "value": 20.0
+    },
+    "material": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“Material: Tool steel. Version: Hardened and ground.”",
+        "page": 296
+      },
+      "value": "steel"
+    },
+    "pin_diameter_mm": {
+      "confidence": 1.0,
+      "method": "manual",
+      "nominal": 20.0,
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“03120-121 20 12 8 14 3”；头 D1 公差带 g6（第 296 页图：D1 注 g6，D2 注 p6，“◎ 0,02 A”（D1 对 D2 的同轴度），L3 为头顶 15° 倒角），上下偏差按 ISO 286-2 查",
+        "page": 296
+      },
+      "tol_lower": -0.02,
+      "tol_upper": -0.007
+    },
+    "width_mm": {
+      "condition": "外形 = 头径",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“03120-121 20 12 8 14 3”",
+        "page": 296
+      },
+      "value": 20.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "locating_bore_diameter_mm": {
+          "condition": "p6（本仓库的 ISO 286 表没有该公差带，上下偏差不写）",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“03120-121 20 12 8 14 3”；销柄 公差带 p6（第 296 页图：D1 注 g6，D2 注 p6，“◎ 0,02 A”（D1 对 D2 的同轴度），L3 为头顶 15° 倒角）",
+            "page": 296
+          },
+          "value": 12.0
+        },
+        "locating_fit": {
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 296 页原文“第 296 页图：D1 注 g6，D2 注 p6，“◎ 0,02 A”（D1 对 D2 的同轴度），L3 为头顶 15° 倒角”",
+            "page": 296
+          },
+          "value": "p6"
+        },
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "销柄压装进孔系底板的定位孔（p6）"
+          },
+          "value": "pin"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "销柄压装进孔系底板的定位孔（p6）"
+          },
+          "value": "mount"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

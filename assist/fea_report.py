@@ -39,8 +39,10 @@ LABELS = ("SHA-256",)          # 模板里固定带数字的字样（不是数�
 TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对称面", "displacement": "强制位移", "elastic_support": "弹性支承",
            "force": "力", "pressure": "压力", "torque": "扭矩", "moment": "力矩", "bearing_load": "轴承载荷", "gravity": "重力",
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "mass": "附加质量", "bonded": "绑定",
-           "contact": "接触", "bolt_preload": "螺栓预紧", "static": "静力", "modal": "模态", "buckling": "线性屈曲",
+           "contact": "接触", "bolt_preload": "螺栓预紧", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
+           "static": "静力", "modal": "模态", "buckling": "线性屈曲",
            "harmonic": "谐响应", "random": "随机振动", "transient": "瞬态"}
+JOINT_ZH = {"fixed": "固定", "revolute": "转动", "cylindrical": "圆柱", "translational": "移动", "spherical": "球铰"}
 SOURCE_ZH = {"statement": "原话", "feature": "零件特征", "default": "缺省", "human": "人工"}
 
 
@@ -809,9 +811,10 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     if study.get("connections"):
         h("连接", 2)
         table(["类型", "一侧", "另一侧", "依据"], [
-            [TYPE_ZH.get(c["type"], c["type"]),
+            [TYPE_ZH.get(c["type"], c["type"]) + (f"（{JOINT_ZH.get(c['kind'], c['kind'])}）" if c.get("kind") else ""),
              f"{L.txt('study', f'/connections/{i}/a/body')} 面 {L.ints('study', f'/connections/{i}/a/faces')}",
-             f"{L.txt('study', f'/connections/{i}/b/body')} 面 {L.ints('study', f'/connections/{i}/b/faces')}",
+             (f"{L.txt('study', f'/connections/{i}/b/body')} 面 {L.ints('study', f'/connections/{i}/b/faces')}"
+              if c.get("b") else "接地"),                    # 细则-F4：弹簧、衬套、轴承、关节不写 b = 接地
              basis_of(f"/connections/{i}")] for i, c in enumerate(study["connections"])])
     if study.get("load_cases"):
         h("工况与组合", 2)
@@ -849,6 +852,38 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             h(f"分析步 {L.txt('result', b + '/id')}", 2)
             p(f"节点 {L.num('result', b + '/nodes')}，单元 {L.num('result', b + '/elements')}。")
 
+    def contact_and_links(s, b):
+        """细则-F4 PR ④：接触报告表（每对：状态面积占比、压力、合力、穿透、滑移、间隙）与连接力（局部坐标）"""
+        h(f"分析步 {L.txt('result', b + '/id')}：接触与连接", 2)
+        pairs = (s.get("contact") or {}).get("pairs") or []
+        if pairs:
+            rows = []
+            for k, pr in enumerate(pairs):
+                c = f"{b}/contact/pairs/{k}"
+
+                def frac(key, c=c):
+                    return L.num("result", f"{c}/{key}")
+                state = (f"开 {frac('open_fraction')}、粘着 {frac('stick_fraction')}、滑动 {frac('slide_fraction')}"
+                         if "stick_fraction" in pr else f"开 {frac('open_fraction')}、合 {frac('closed_fraction')}")
+                rows.append([L.txt("result", f"{c}/id") if pr.get("id") else str(k + 1), state,
+                             L.num("result", f"{c}/max_pressure_mpa"), L.num("result", f"{c}/normal_force_n"),
+                             L.num("result", f"{c}/max_penetration_mm"), L.num("result", f"{c}/max_slip_mm"),
+                             L.num("result", f"{c}/max_gap_mm") if isinstance(pr.get("max_gap_mm"), (int, float)) else "—"])
+            table(["接触对", "状态（占从面面积的比例）", "最大压力（MPa）", "法向合力（N）", "最大穿透（mm）", "最大滑移（mm）",
+                   "开着处最大间隙（mm）"], rows)
+            if (s.get("contact") or {}).get("stabilized", {}).get("share") is not None:
+                p(f"零件只靠接触挂着，加了很软的稳定弹簧：分走总载荷的比例 {L.num('result', b + '/contact/stabilized/share')}"
+                  "（超过百分之一时结果判“未知”）。")
+        if s.get("links"):
+            table(["连接", "类型", "另一侧", "力（N，局部坐标）", "力矩（N·mm，局部坐标）", "相对位移（mm）", "相对转角（rad）"], [
+                [L.txt("result", f"{b}/links/{k}/id") if lk.get("id") else str(k + 1), TYPE_ZH.get(lk.get("type"), lk.get("type")),
+                 "接地" if lk.get("grounded") else "零件",
+                 L.vec("result", f"{b}/links/{k}/force_n"), L.vec("result", f"{b}/links/{k}/moment_nmm"),
+                 L.vec("result", f"{b}/links/{k}/relative_translation_mm"),
+                 L.vec("result", f"{b}/links/{k}/relative_rotation_rad")] for k, lk in enumerate(s["links"])])
+            p("局部坐标：z 沿连接的轴向（弹簧为弹簧方向），x 为参考方向在垂直面上的投影；没给轴向的按全局坐标。"
+              "锁住的方向按罚刚度处理，残余相对位移见可信度核查“连接单元”一项。")
+
     # 四、结果
     h("四、结果")
     tmp = Path(tempfile.mkdtemp(prefix="fea-report-"))
@@ -866,6 +901,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                     [TYPE_ZH.get(r["type"], r["type"]), L.ints("result", f"{b}/support_reactions/{k}/faces"),
                      L.vec("result", f"{b}/support_reactions/{k}/force_n"), L.vec("result", f"{b}/support_reactions/{k}/moment_nmm")]
                     for k, r in enumerate(s["support_reactions"])])
+            if s.get("contact", {}).get("pairs") or s.get("links"):
+                contact_and_links(s, b)
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}：固有频率", 2)
             table(["阶次", "频率（Hz）", "转速（rpm）"], [[L.num("result", f"{b}/freqs/{j}/mode"), L.num("result", f"{b}/freqs/{j}/hz"),
