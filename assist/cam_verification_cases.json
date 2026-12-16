@@ -3836,6 +3836,13 @@
   "category": "geom",
   "title": {"zh": "平行精加工：算刀路时间不到 FreeCAD Surface（OCL）的 1/5，仿真高度图平均差不到 0.01 mm", "en": "Parallel finishing: under 1/5 of the FreeCAD Surface (OCL) calculation time, simulated height map mean difference under 0.01 mm"},
   "source": "ADR-0263"
+ },
+ {
+  "id": "CAM-430",
+  "test": "tests/test_cam_barrel_0259.py::test_scallop_on_plane_by_dexel",
+  "category": "geom",
+  "title": {"zh": "桶形刀（锥形桶、透镜形）平面上相邻两行切出的残留高度与法曲率公式一致", "en": "Barrel cutter (tapered, lens): scallop between two passes on a plane matches the normal-curvature formula"},
+  "source": "ADR-0259"
  }
  ]
 }
