@@ -612,7 +612,9 @@ def strap_checks(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: 
 
 
 # 紧固件（族表 sources 的标题手工录入，代码与标题的一致由测试核对）
-ISO4762_LENGTHS = {                                                   # engineersedge-iso4762：内六角圆柱头螺钉长度系列
+# engineersedge-iso4762：内六角圆柱头螺钉长度系列。所用二手表 M12 上限 120（ISO 4762 原文 M12 可能有更长规格，没核对原文，
+# 按表上限偏保守）
+ISO4762_LENGTHS = {
     8: (12, 16, *range(20, 71, 5), 80), 10: (16, *range(20, 71, 5), 80, 90, 100),
     12: (*range(20, 71, 5), *range(80, 121, 10)), 16: (*range(25, 71, 5), *range(80, 161, 10))}
 DIN6379_STUDS = {                                                     # norelem-07030：双头螺柱 (L, B1, B2)
@@ -651,16 +653,17 @@ def strap_fastener(d: int, grip_mm: float) -> tuple[Fastener | None, str]:
                         f"长取系列里不小于 g + 1.0d = {need:.4g} 的最短一档，拧进底板 {ls - grip_mm:.4g} mm（R5）"), ""
     nut = ISO4032_NUT.get(d)
     if nut is None or d not in DIN6379_STUDS:
-        return None, f"夹持长度 {grip_mm:.4g} mm 要 M{d} 螺钉长不小于 {need:.4g}，ISO 4762 长度系列里没有，螺柱、螺母表里也没有 M{d}（R5）"
+        return None, (f"夹持长度 {grip_mm:.4g} mm 要 M{d} 螺钉长不小于 {need:.4g}，超过所用 ISO 4762 二手表的上限（原文未核对，偏保守），"
+                      f"螺柱、螺母表里也没有 M{d}（R5）")
     m = nut[1]
     for L, b1, b2 in DIN6379_STUDS[d]:
         if L - b1 >= grip_mm + m - 1e-9 and L - b1 - b2 < grip_mm - 1e-9:
             return Fastener("stud", float(L), float(b1), DIN6379_CLASS[d],
-                            f"M{d}×{L:g} 双头螺柱（DIN 6379，诺瑞勒 07030，目录 {DIN6379_CLASS[d]} 级）+ ISO 4032 六角螺母（对边 {nut[0]:g}、高 {m:g}，不加垫圈）："
+                            f"M{d}×{L:g} 双头螺柱（DIN 6379，诺瑞勒 07030，目录 {DIN6379_CLASS[d]} 级）+ ISO 4032 六角螺母（对边 {nut[0]:g}、高 {m:g}，不低于 8 级，不加垫圈）："
                             f"短螺纹端 B1 = {b1:g} 拧进底板；L − B1 = {L - b1:g} ≥ g + m = {grip_mm:.4g} + {m:g}，"
-                            f"螺纹从 L − B1 − B2 = {L - b1 - b2:g} 起、低于压板顶面 {grip_mm:.4g}（R5）"), ""
+                            f"螺纹从 L − B1 − B2 = {L - b1 - b2:g} 起、低于压板顶面 {grip_mm:.4g}；力矩与拉伸按 8.8 级保证载荷算（螺柱 {DIN6379_CLASS[d]} 偏保守）（R5）"), ""
     longest = max(L - b1 for L, b1, _ in DIN6379_STUDS[d])
-    return None, (f"夹持长度 g = z + t = {grip_mm:.4g} mm：ISO 4762 螺钉最长 {max(ISO4762_LENGTHS.get(d, (0,))):g}，"
+    return None, (f"夹持长度 g = z + t = {grip_mm:.4g} mm：ISO 4762 螺钉按所用二手表最长 {max(ISO4762_LENGTHS.get(d, (0,))):g}，"
                   f"DIN 6379 螺柱伸出底板最长 {longest:g} < g + 螺母高 {grip_mm + m:.4g}（R5），生成不了")
 
 
@@ -670,13 +673,14 @@ RISER_H_MAX_MM = 200.0
 
 
 def riser_min_height(d: int) -> float:
-    """riser_block_grid R2：max(tb + 头高 + 0.5, 20) 向上圆整到 5，tb = d"""
-    return _ceil5(max(d + SHCS_HEAD_MM[d][1] + 0.5, 20.0))
+    """riser_block_grid R2：max(tb + 头高 + 0.5, 2d, 20) 向上圆整到 5，tb = d（顶面螺纹孔深 2d 要放得下；
+    中间孔与两头沉孔相距一个孔距，不干涉，不另加条件）"""
+    return _ceil5(max(d + SHCS_HEAD_MM[d][1] + 0.5, 2.0 * d, 20.0))
 
 
 def riser_block(height_mm: float, plate: Mapping) -> Made:
-    """按要垫的高度生成一块等高支承（族 riser_block_grid）。元件 x 方向三个孔位：两头装块螺钉，中间顶面一个孔（照底板孔系做，
-    1 × 1 的 grid_top）。安装孔原点在第一颗螺钉，第二颗在 +2·孔距"""
+    """按要垫的高度生成一块等高支承（族 riser_block_grid）。元件 x 方向三个孔位：两头装块螺钉，中间顶面一个螺纹孔（不做定位孔；
+    元件格式要求 grid_top 写定位孔直径，照底板写只为合格式）。安装孔原点在第一颗螺钉，第二颗在 +2·孔距"""
     fid = RISER_FAMILY
     pl, th, d = _plate_thread(plate)
     if d is None or d not in SHCS_HEAD_MM or d not in ISO4762_LENGTHS:
@@ -695,7 +699,7 @@ def riser_block(height_mm: float, plate: Mapping) -> Made:
         return Made(None, f"M{d} 螺钉长度系列里没有不小于 {tb + d:g} 的（R1），生成不了")
     L = _ceil5(2.0 * pitch + 4.0 * d)                                            # R1
     W = _ceil5(4.0 * d)                                                          # R1
-    tap = 2.0 * d                                                                # R2：定位孔下攻 2d
+    tap = 2.0 * d                                                                # R2：顶面攻 2d
     params = {
         "element_kind": _given("support_block", f"{fid}：种类支承块（种类功能表 support_block 基本行），顶面一个孔位可再装件"),
         "layer": _given("base", "按种类定（ADR-0177 第 2 条）：支承块，基础层"),
@@ -717,22 +721,24 @@ def riser_block(height_mm: float, plate: Mapping) -> Made:
     gspec = pl.port["spec"]
     if not all(isinstance(gspec.get(k), Mapping) for k in ("locating_bore_diameter_mm", "thread")):
         return Made(None, "底板孔网端口没写定位孔直径或螺纹，顶面孔照不了底板（R2），生成不了")
-    copied = {k: json.loads(json.dumps(gspec[k], ensure_ascii=False)) for k in ("locating_bore_diameter_mm", "locating_fit", "thread")
-              if isinstance(gspec.get(k), Mapping)}
-    for v in copied.values():                                                     # 照底板孔网，出处照抄并写明
+    copied = {k: json.loads(json.dumps(gspec[k], ensure_ascii=False)) for k in ("locating_bore_diameter_mm", "thread")}
+    for k, v in copied.items():                                                   # 照底板孔网，出处照抄并写明
         src = v.setdefault("source", {})
         if isinstance(src, dict):
-            add = f"{fid} R2：等高支承顶面孔照底板 {plate['id'].rsplit('.', 1)[-1]} 的孔网做"
+            add = (f"{fid} R2：元件格式要求孔网写定位孔直径，照底板 {plate['id'].rsplit('.', 1)[-1]} 写只为合格式；"
+                   "这个孔只有螺纹、没有定位孔，不能插定位销" if k == "locating_bore_diameter_mm" else
+                   f"{fid} R2：顶面螺纹孔照底板 {plate['id'].rsplit('.', 1)[-1]} 的螺纹")
             src["note"] = f"{src['note']}；{add}" if src.get("note") else add
+    copied["locating_bore_diameter_mm"]["condition"] = "只为合元件格式：孔里没有定位孔，只能装靠螺纹拧进去的件"
     top = {"id": "grid_top", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
            "frame": {"origin_mm": [0.0, 0.0, _r1(H)], "axis": [0.0, 0.0, 1.0]},
-           "spec": {"role": _given("grid", f"{fid} R2：顶面中间一个孔，照底板孔系做，正对底板的孔"),
+           "spec": {"role": _given("grid", f"{fid} R2：顶面中间一个螺纹孔，正对底板的孔"),
                     "pitch_x_mm": _given(pitch, f"{fid}：照底板孔距"), "pitch_y_mm": _given(pitch, f"{fid}：照底板孔距"),
                     "count_x": _given(1, f"{fid} R2：一个孔"), "count_y": _given(1, f"{fid} R2：一个孔"), **copied}}
-    bore = gspec["locating_bore_diameter_mm"].get("value")
     text = (f"钢块 S355J2，长 {L:g} × 宽 {W:g} × 高 {H:g} mm；两颗 M{d} 内六角螺钉沿长度相距 {2 * pitch:g}，"
             f"沉孔径 {dk + 2:g} 从顶面开到离底面 {tb:g}，通孔 {d + 1:g}，螺钉 M{d}×{ls:g}（ISO 4762 8.8 级，拧进底板 {ls - tb:g} mm）；"
-            f"顶面中间一个孔照底板孔系做（定位孔 Ø{bore:g}，孔深照底板实物、出图核对），定位孔下攻 M{d} 深 {tap:g}、再下接 {d + 1:g} 通孔；"
+            f"顶面中间一个 M{d} 螺纹孔（不做定位孔，只装靠螺纹拧进去的件，如 02040 支承钉，不能插定位销），攻深 {tap:g}、再下接 {d + 1:g} 通孔"
+            f"{'（螺纹通到底）' if H <= tap + 1e-9 else ''}；"
             "受压承载、装块螺钉拉力没有出处，不算")
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
             "model": model, "status": "design", "license": "open", "params": params, "ports": [mount, top],
@@ -881,7 +887,8 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         "strength_class": _design(fas.strength_class, fid, "R5"),
         "max_tightening_torque_nm": _design(torque, fid, "R5"),
     }
-    params["strength_class"]["source"]["note"] += f"；{fas.text}"
+    params["strength_class"]["source"]["note"] += (f"；{fas.text}"
+                                                   + (f"；螺母不低于 8 级；力矩与拉伸按 8.8 级保证载荷算（螺柱 {fas.strength_class} 偏保守）" if fas.kind == "stud" else ""))
     params["max_tightening_torque_nm"]["source"]["note"] += f"；{t_text}"
     params["max_tightening_torque_nm"]["condition"] = (f"M{d} {'8.8 级内六角圆柱头螺钉' if fas.kind == 'screw' else '双头螺柱 + 六角螺母（按 8.8 级的保证载荷算）'}，"
                                                        f"螺纹和{bolt}下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷")
