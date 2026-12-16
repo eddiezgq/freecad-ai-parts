@@ -795,6 +795,41 @@ def parallel(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float
     return out
 
 
+def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float | None = None, tol: float = 0.01,
+                    floor: float | None = None, keep=None, slope_from: float = 0.0, slope_to: float = 90.0,
+                    direction: str = "both", cross: bool = False) -> list[np.ndarray]:
+    """平行精加工（ADR-0263，对标清单 B3，对照 Fusion Parallel）：问渠自己的精确刀位（drop），不用 OCL。
+    - angle_deg：行的方向（Pass Direction，缺省沿 XY 范围的长边）；
+    - slope_from / slope_to：只铣接触点处面坡度在这个范围里的地方（Slope，0° 水平、90° 竖直），段在范围外的地方断开；
+    - direction：both = 往复（Both Ways），one_way = 都沿行的方向（One Way），other_way = 都反过来（Other Way）；
+    - cross：再加一组转 90° 的行（Add Perpendicular Passes）。"""
+    if not 0.0 <= slope_from < slope_to <= 90.0:
+        raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
+    if direction not in ("both", "one_way", "other_way"):
+        raise ValueError(f"走刀方向只有 both、one_way、other_way，不是 {direction}")
+    lo2, hi2 = np.asarray(lo, float)[:2], np.asarray(hi, float)[:2]
+    if angle_deg is None:
+        angle_deg = 0.0 if hi2[0] - lo2[0] >= hi2[1] - lo2[1] else 90.0
+    out: list[np.ndarray] = []
+    for ang in ([float(angle_deg)] + ([float(angle_deg) + 90.0] if cross else [])):
+        d = np.array([math.cos(math.radians(ang)), math.sin(math.radians(ang))])
+        paths = parallel(mesh, c, lo, hi, stepover=stepover, angle_deg=ang, tol=tol, floor=floor, keep=keep)
+        if slope_from > 0.0 or slope_to < 90.0:
+            cut = []
+            for P in paths:
+                dr = drop(mesh, c, P[:, :2])
+                sl, hit = slope_deg(dr["normal"]), dr["kind"] > 0
+                ok = ~hit | ((sl >= slope_from - 1e-9) & (sl <= slope_to + 1e-9))
+                ok &= hit if slope_from > 0.0 else True             # 起始坡度大于 0：刀下没零件的地方（平地外）也不走
+                cut += _split_by(P, ok, False)
+            paths = cut
+        if direction != "both":
+            want = 1.0 if direction == "one_way" else -1.0
+            paths = [P if float((P[-1, :2] - P[0, :2]) @ d) * want >= 0 else P[::-1] for P in paths]
+        out += paths
+    return out
+
+
 # ---------------------------------------------------------------- 螺旋、放射（ADR-0231，对标清单 B9）
 SPIRAL_MAX_DEG = 10.0      # 螺旋靠中心处每段转角上限
 
