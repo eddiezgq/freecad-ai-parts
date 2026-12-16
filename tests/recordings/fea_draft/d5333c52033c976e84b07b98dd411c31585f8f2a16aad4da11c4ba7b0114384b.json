@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "d5333c52033c976e84b07b98dd411c31585f8f2a16aad4da11c4ba7b0114384b",
+  "response": {
+    "id": "4480ff98-2439-4043-b72b-91115b4c15c5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE pin radial load",
+      "questions": [
+        "Ø20 孔（F1）的轴线是 z 向，径向力取 +x，指从孔轴线向 +x 一侧压孔壁吗？请确认受载的半侧。",
+        "是否还需要考虑孔面受销的轴向定位或其他载荷？如无则按单侧径向力处理。"
+      ]
+    }
+  }
+}

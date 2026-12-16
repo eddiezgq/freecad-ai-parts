@@ -1,0 +1,36 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "67721b8eebb2f4119808e22ce88a1920f8d43b284ab443a5904dc897a6cf61ac",
+  "response": {
+    "id": "94da26e7-77db-48e9-ae5b-4aedb5d5c655",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face",
+          "type": "fixed"
+        }
+      ],
+      "name": "SH-PIN axial pressure",
+      "questions": [
+        "+z 端面（F2）上的轴向压力数值目前仍未测量（\"whose value is still to be measured\"），请给出压力值与单位（如 MPa）；数值给出前不写入 static 分析步。",
+        "确认该压力作用在 F2（端面，朝 +z，面积 201 mm²）上，且方向为沿 -z 压向端面（法向压力），请确认。",
+        "材料按原话对应材料库 40Cr-QT（40Cr 调质），请确认。"
+      ]
+    }
+  }
+}

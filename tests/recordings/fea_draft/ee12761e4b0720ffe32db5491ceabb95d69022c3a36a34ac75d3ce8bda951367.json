@@ -1,0 +1,86 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "ee12761e4b0720ffe32db5491ceabb95d69022c3a36a34ac75d3ce8bda951367",
+  "response": {
+    "id": "29a000a8-0b1d-4018-bb95-3ed0fe9626f0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 30 mm、高 60 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 30 mm",
+              "unit": "mm",
+              "value": 30
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1 kN 的力",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 1 kN 的力，方向 +y",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z；自由端（x = 800）受 1 kN 的力，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "BM-CANT2 cantilever beam",
+      "questions": [
+        "原话未说明做静力分析还是别的分析类型；当前按两个载荷都给全（大小、方向）起草了一个静力分析步，如需要模态/屈曲分析请说明。",
+        "自重是否需要计入？原话未提及。"
+      ]
+    }
+  }
+}

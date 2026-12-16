@@ -1,0 +1,91 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "bfc873870a0464d4d1add867bd90d25b7f53a6f1c1f0c5e98ecf7c213afa1d6b",
+  "response": {
+    "id": "40006014-343e-4d80-8bfb-cc2df0ff0241",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "Q235 钢管，外径 89 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两个柱脚（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两个柱脚（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受 10 kN 的力",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中间节点（x = 1500，z = 1500）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受 2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "左上角节点（x = 0，z = 1500）受 2 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "横梁中间节点（x = 1500，z = 1500）受 10 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2_frame",
+      "questions": [
+        "原话未说明做哪种分析，这里按静力（static）起草；若需模态/屈曲分析请说明。",
+        "原话未给重力等其它载荷，是否需要考虑自重？"
+      ]
+    }
+  }
+}

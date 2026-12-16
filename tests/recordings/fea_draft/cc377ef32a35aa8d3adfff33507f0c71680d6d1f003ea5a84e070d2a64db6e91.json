@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "cc377ef32a35aa8d3adfff33507f0c71680d6d1f003ea5a84e070d2a64db6e91",
+  "response": {
+    "id": "3d6de127-20ac-4fa1-9c61-1f9a796887eb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "solid rectangular section 40 mm wide and 80 mm high",
+              "unit": "mm",
+              "value": 80
+            },
+            "orientation": "+y",
+            "orientation_quote": "width along +y",
+            "section_quote": "solid rectangular section 40 mm wide and 80 mm high",
+            "shape": "rect",
+            "width": {
+              "quote": "solid rectangular section 40 mm wide and 80 mm high",
+              "unit": "mm",
+              "value": 40
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The base vertex at z = 0 is fixed",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "in the -z direction",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "a force of 2 kN in the -z direction",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "the tip node at x = 800, z = 1200 carries a force of 2 kN in the -z direction",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "the tip node at x = 800, z = 1200 carries a force of 2 kN in the -z direction",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L static cantilever",
+      "questions": []
+    }
+  }
+}

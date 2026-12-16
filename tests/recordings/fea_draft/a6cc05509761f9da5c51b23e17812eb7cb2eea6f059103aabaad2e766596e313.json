@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "a6cc05509761f9da5c51b23e17812eb7cb2eea6f059103aabaad2e766596e313",
+  "response": {
+    "id": "e03d29de-6854-4cff-9d08-a99e947d89ca",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "径向力 2.5 kN",
+            "unit": "kN",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "Ø45 凸台外圆受径向力 2.5 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø25 孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 端面固定，Ø45 凸台外圆受径向力 2.5 kN，方向 +x；Ø25 孔受内压 3 MPa。",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_endcap_static",
+      "questions": [
+        "Ø45 凸台外圆（F2）用 bearing_load 施加，载荷施加在哪个相位（沿 +x 侧的半圆柱面）由程序按轴线自动定；若工程师本意是载荷均匀分布于整个外圆，请改口。",
+        "该径向力是静载还是循环载荷？若需疲劳或动载，请补充。"
+      ]
+    }
+  }
+}

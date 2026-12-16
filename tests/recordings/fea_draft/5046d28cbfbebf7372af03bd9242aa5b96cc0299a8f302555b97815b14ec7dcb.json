@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "5046d28cbfbebf7372af03bd9242aa5b96cc0299a8f302555b97815b14ec7dcb",
+  "response": {
+    "id": "43991f5a-b75e-4e46-b475-e375718118c5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6 铝",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 5 mm",
+            "unit": "mm",
+            "value": 5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PLATE-400_SS_pressure",
+      "questions": [
+        "“板面受均布压力 0.01 MPa”未说明压力作用在壳面的哪一侧（法向 +z 还是 -z），请确认方向；若按正压力指向板内，是否即 -z。",
+        "请确认是否做静力线性分析（static）即可，还是需要其他分析类型（如屈曲、模态）？"
+      ]
+    }
+  }
+}

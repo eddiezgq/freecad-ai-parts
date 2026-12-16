@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "106e5278e696114d42bb89c18c60cdfbdcd6960b62871b366628f161d8046679",
+  "response": {
+    "id": "cc1a98b4-b96a-4b30-968f-9ba720228acc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "fix the end face at z = 135",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "torque of 60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "torque"
+        },
+        {
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR shaft torque",
+      "questions": [
+        "扭矩 60 N·m 的作用方向（绕轴 +z 还是 -z）原话未说明，请确认。",
+        "固定端面是否只有 z = 135 处的 F6 一个端面？F5（z = 0 端面）不约束吗？",
+        "两处 Ø35 轴颈 F2、F3 的径向支承是否都不限制轴向与转动（仅 radial）？请确认。",
+        "是否需要做静力分析之外的模态/固有频率分析？原话未提。"
+      ]
+    }
+  }
+}

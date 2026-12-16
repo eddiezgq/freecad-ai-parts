@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "09738f7a2e79dd91d7a0a6900fe43df3e439f64a27a1505cb0f2511a4a4486bd",
+  "response": {
+    "id": "276a0220-3a93-483a-a366-970c8e94f52f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "钣金 L 形支架 BRKT-L，Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "受 200 N 的力",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L shell static bending",
+      "questions": [
+        "零件清单标为壳（STEP 是中面），原话没有给钣金厚度（板厚），请补充厚度及单位。",
+        "200 N 的力是作用在立板顶边（z = 60）整条边上作为合力（我按 F8 边集中合力处理），还是作为线载荷分布？",
+        "原话未说明分析类型，我按静力（静载）起草，请确认是否还要模态/固有频率等其他分析。"
+      ]
+    }
+  }
+}

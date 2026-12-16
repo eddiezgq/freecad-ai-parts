@@ -1,0 +1,87 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "80dee37fddfd849957cea4243803fe4e8e5d1e16a777d9509e6994613ea09dce",
+  "response": {
+    "id": "a67cb5d8-587c-45eb-9763-fe28d5ee8afb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "材料 45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1"
+          ],
+          "part": 1,
+          "quote": "两处 Ø12 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两处 Ø12 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "电机端（z = 297 的端面）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 2.82 N·m",
+            "unit": "N·m",
+            "value": 2.82
+          },
+          "part": 1,
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "LS-101_upper_shaft_static_modal",
+      "questions": [
+        "Ø12 轴承位有两个候选面：F1（z 22…32）和 F4（z 247…257）。你说“两处 Ø12 轴承位”，是否就是 F1 与 F4 这两处，还是只在其中一处（或另含 Ø16 的 F2）？",
+        "电机端 F7 固定：是 F7 端面整体的固定约束，还是同时约束外圆 F5 与 F7？固定是否包含轴向（z 向）平动与转动，还是只固定平动？",
+        "2.82 N·m 扭矩的旋向（绕 +z 还是 -z，右手定则）原话未说，请补充。",
+        "峰值扭矩 2.82 N·m 是否作为静态分析步的载荷？若是峰值/冲击性质，是否要按工况分开计算（原话未提其他工况）。",
+        "“只限制径向”是只限径向平动（radial），还是径向+无约束切向/轴向的其它组合？请确认 dofs 仅为 radial。",
+        "模态分析是否在有约束（保持上述轴承位与 F7 固定）状态下做前 4 阶固有频率？若需自由-自由模态或加预应力，请说明。"
+      ]
+    }
+  }
+}

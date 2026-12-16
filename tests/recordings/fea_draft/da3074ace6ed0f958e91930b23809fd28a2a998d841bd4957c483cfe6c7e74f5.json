@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "da3074ace6ed0f958e91930b23809fd28a2a998d841bd4957c483cfe6c7e74f5",
+  "response": {
+    "id": "41ce8a54-6d20-4277-b624-666578376e6e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "section_quote": "实心圆截面，直径 40 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": "方向向下",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 600 N 的力",
+            "unit": "N",
+            "value": 600
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 600 N 的力，方向向下",
+          "type": "force"
+        }
+      ],
+      "name": "BM-CANT2_cantilever",
+      "questions": [
+        "力“方向向下”对应零件坐标的哪个轴？零件轴线为 +x，包围盒 y 和 z 范围都为 0，无法判断“向下”是 -y 还是 -z，请指明（如 -z）。",
+        "原话未说明分析类型；是否只做静力分析？待方向确认后才写 static 分析步。"
+      ]
+    }
+  }
+}

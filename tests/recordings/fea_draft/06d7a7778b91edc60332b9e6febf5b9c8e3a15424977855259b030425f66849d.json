@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "06d7a7778b91edc60332b9e6febf5b9c8e3a15424977855259b030425f66849d",
+  "response": {
+    "id": "febcc42a-d193-47f3-9dd2-9a7351344260",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢，直径 30 mm",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "圆钢，直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "Q235 圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "左下节点（x = 0，z = 0）和右下节点（x = 1000，z = 0）铰支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "左下节点（x = 0，z = 0）和右下节点（x = 1000，z = 0）铰支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受 6 kN 的力",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "顶部节点（x = 500，z = 800）受 6 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "顶部节点（x = 500，z = 800）受 6 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-TRI truss static",
+      "questions": [
+        "圆钢直径 30 mm 已写在截面里；截面尺寸是直径，按实心圆（circle）处理，是否确认用实心圆而不是钢管/圆管？",
+        "固定了两个铰支点（x=0,z=0 和 x=1000,z=0）与顶部节点（x=500,z=800）共 6 个平动自由度，静定，无过约束；分析为线弹性静力分析，是否确认？"
+      ]
+    }
+  }
+}

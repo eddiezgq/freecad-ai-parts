@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "cfd57ac8a5d357592fc26934a0e22b1df5d1aadfa60d88db005fd0b9928ead03",
+  "response": {
+    "id": "4024f4cb-6b15-4e03-bdfa-270bd280978c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受压力 2 MPa",
+            "unit": "MPa",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "+x 端面受压力 2 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x；+x 端面受压力 2 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE static pin load",
+      "questions": [
+        "Ø20 孔（F1）的轴线为 z 向，孔内销传来的径向力取 +x 方向，是按销压在孔壁的某一侧径向施加（bearing_load）处理，请确认。",
+        "底面（-z 面）固定取 F6 整面全约束，是否按全固定（UX=UY=UZ=0）处理？",
+        "压力 2 MPa 按面法向压入 F7（+x 端面）施加，请确认。"
+      ]
+    }
+  }
+}

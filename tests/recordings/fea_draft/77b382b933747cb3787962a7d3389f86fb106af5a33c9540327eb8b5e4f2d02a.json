@@ -1,0 +1,88 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "77b382b933747cb3787962a7d3389f86fb106af5a33c9540327eb8b5e4f2d02a",
+  "response": {
+    "id": "268749e0-a996-4f41-bab0-f38e64982f1f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴段上加扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 6 阶固有频率",
+            "unit": "",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG_input_shaft",
+      "questions": [
+        "扭矩 120 N·m 的转向（绕轴线的 +z 还是 -z，即从 +z 端看是顺时针还是逆时针）？",
+        "扭矩施加的 Ø40 轴段：清单中 Ø40 外圆为 F1（z 25～105，与 6008 孔配合）。是否就取 F1 整段外圆面？若不是，请指出范围。",
+        "「两处 Ø30 轴承位」分别对应 F2（z 105～130）与 F3（z 0～25）两个 Ø30 轴段，是否确认？",
+        "「Ø24 轴伸端面（z = 170）固定」取 F6（面 9，朝 +z）整面固定，是否确认？",
+        "模态分析时支座条件是否与静力一致（F2、F3 径向约束 + F6 固定），还是另给自由-自由等条件？"
+      ]
+    }
+  }
+}

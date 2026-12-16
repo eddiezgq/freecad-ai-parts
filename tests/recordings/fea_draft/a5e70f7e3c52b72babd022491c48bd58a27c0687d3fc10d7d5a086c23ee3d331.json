@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "a5e70f7e3c52b72babd022491c48bd58a27c0687d3fc10d7d5a086c23ee3d331",
+  "response": {
+    "id": "0ecbf1e1-be75-47fc-bbdd-2385dd611c38",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "7075-T6",
+          "material_quote": "7075-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed.",
+          "type": "fixed"
+        },
+        {
+          "n_modes": {
+            "quote": "first 8 natural frequencies",
+            "unit": "阶",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Only a modal analysis is needed: compute the first 8 natural frequencies.",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80_modal",
+      "questions": [
+        "材料 7075-T6 已按材料库 id 填写，请确认即材料库中的 7075-T6 铝合金。",
+        "分析为模态分析，未给载荷，不做静力分析步；如需施加预载/预应力请补充。"
+      ]
+    }
+  }
+}

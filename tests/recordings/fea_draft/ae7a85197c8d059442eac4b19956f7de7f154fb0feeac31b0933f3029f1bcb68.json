@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "ae7a85197c8d059442eac4b19956f7de7f154fb0feeac31b0933f3029f1bcb68",
+  "response": {
+    "id": "ce33054c-5225-4cf9-b28a-d525e5533458",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT300",
+          "material_quote": "Pillow block PB-40, HT300",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "The -z base face is fixed.",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "in the -z direction",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a radial bearing load of 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "The Ø40 bore carries a radial bearing load of 6 kN in the -z direction",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "a pressure of 1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "the +x end face carries a pressure of 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "The -z base face is fixed.",
+          "type": "static"
+        }
+      ],
+      "name": "PB40_pillow_block_static",
+      "questions": [
+        "轴承径向载荷 6 kN 的方向原话是“-z”。Ø40 孔的轴线为 y 向（F1），径向载荷应垂直于轴线；程序将按 -z 方向施加、作用在孔面 F1 上（只压一侧）。请确认“-z”指的是全局坐标 -z，而非孔面某局部方向的记号。"
+      ]
+    }
+  }
+}

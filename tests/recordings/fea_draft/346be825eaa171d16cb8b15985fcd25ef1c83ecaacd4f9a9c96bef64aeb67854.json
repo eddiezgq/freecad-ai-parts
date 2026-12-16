@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "346be825eaa171d16cb8b15985fcd25ef1c83ecaacd4f9a9c96bef64aeb67854",
+  "response": {
+    "id": "6ab432d0-9d7f-4d5e-87d5-bddf50c5cabc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face of the Ø50 flange.",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "A torque acts on the Ø38.5 spline; its magnitude is not known yet.",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-SPLINE torque",
+      "questions": [
+        "扭矩的大小（数值和单位）是多少？原话只说 magnitude is not known yet，需要补上后才好计算。",
+        "扭矩绕哪个轴（按零件坐标是 +z 还是 -z 方向，即转向）？原话未说明转向。",
+        "是否按静力分析步（static）计算？原话未明确分析类型。",
+        "Ø50 法兰处是否还有轴承载荷或其他配合载荷？原话未提及。"
+      ]
+    }
+  }
+}
