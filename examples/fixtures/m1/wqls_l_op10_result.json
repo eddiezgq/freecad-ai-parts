@@ -184,7 +184,11 @@
       ],
       [
        "warn",
-       "问渠写的夹紧部位用不了，库里没有往下压的压紧件：按规则改侧压——从定位面对面用可调挡块的顶丝把零件推向挡块（对工艺的修改建议）；C2.1 推向 −y；C2.2 推向 −y；C3.1 推向 +x"
+       "问渠写的夹紧部位用不了，按规则改压朝上、不加工、上方没有零件挡着的面（对工艺的修改建议）：F80（275 mm²）、F73（275 mm²）"
+      ],
+      [
+       "warn",
+       "压朝上的面拼不出（压紧 F80：压紧面高 54 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用；压紧 F73：压紧面高 54 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用），按规则改侧压——从定位面对面用可调挡块的顶丝把零件推向挡块（对工艺的修改建议）；C2.1 推向 −y；C2.2 推向 −y；C3.1 推向 +x"
       ],
       [
        "warn",
@@ -293,7 +297,15 @@
      "底板 01126-21240060（600×400，孔网跨 550×350）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
      "底板 01126-21640060（600×400，孔网跨 550×350）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
      "底板 01126-21250060（600×500，孔网跨 550×450）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
-     "底板 01126-21650060（600×500，孔网跨 550×450）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试"
+     "底板 01126-21650060（600×500，孔网跨 550×450）放不下：两侧元件最少要占 598.7×251.8 mm、两侧安装孔最少跨 562.7×215.8 mm（转 0°，侧面点 L2.1、L2.2、L3.1、C2.1、C2.2、C3.1 的元件按最小的算），没在这块底板上试",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
     ],
     "contacts": [
      [
@@ -999,6 +1011,22 @@
       [
        "warn",
        "补件决策：选自研——现有件、目录件都不行，按元件族自研 sc-m12-h19-k70-c37e928b72，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）"
       ],
       [
        "warn",
@@ -1790,7 +1818,32 @@
      },
      "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×31 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 19 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）"
     },
-    "plated": [],
+    "plated": [
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+      false,
+      "04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+      false,
+      "04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+      false,
+      "04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
+      false,
+      "04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）",
+      []
+     ]
+    ],
     "decision": {
      "choice": {
       "route": "自研",
@@ -1816,6 +1869,34 @@
       [
        "目录件",
        "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
        false,
        0,
        0
@@ -2089,6 +2170,22 @@
       [
        "warn",
        "补件决策：选自研——现有件、目录件都不行，按元件族自研 sc-m12-h39.5-k70-e9a2698db1，做 3 件（自研设计件，未经实物验证）；拼得上不等于夹得住：夹紧力和 F3 另看"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）"
       ],
       [
        "warn",
@@ -2895,7 +2992,32 @@
      },
      "note": "问渠自研设计件（ADR-0218 S2，族 side_clamp_screw），未经实物验证：方块本体 36×36×51.5 mm，顶丝 M12 长 70 mm，顶丝孔中心离底面 39.5 mm；螺纹要上油（摩擦系数 B 级的条件）；顶丝用平端（ISO 4026），端头直径不大于 d——夹紧力公式的适用条件；夹紧力 8741 N（拧紧力矩 20 N·m）"
     },
-    "plated": [],
+    "plated": [
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+      false,
+      "04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+      false,
+      "04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+      false,
+      "04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
+      false,
+      "04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）",
+      []
+     ]
+    ],
     "decision": {
      "choice": {
       "route": "自研",
@@ -2921,6 +3043,34 @@
       [
        "目录件",
        "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
        false,
        0,
        0
@@ -3916,6 +4066,22 @@
       ],
       [
        "warn",
+       "目录件加转接板：04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
        "采用补件决策（目录件加转接板）：最终夹具拼装 11 件；清单库存现有 7 件，要买（目录件） 3 件，要做（自研设计件） 3 件，底板（库存没登记件数） 1 件（转接板和装在上面的目录件拼装时算一件，清单里分开算）；可行性各项按这套重算（原库只拼了定位、没有夹紧，那套照实留在记录里）"
       ]
      ]
@@ -4739,6 +4905,30 @@
        "fixture_element.fap-design.scp-m12-135x150x25-ad6741d3a9",
        "fixture_element.fap-design.scp-m12-145x150x25-949f7955ac"
       ]
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+      false,
+      "04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+      false,
+      "04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+      false,
+      "04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
+      false,
+      "04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）",
+      []
      ]
     ],
     "decision": {
@@ -4773,6 +4963,34 @@
       [
        "目录件",
        "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
        false,
        0,
        0
@@ -5050,6 +5268,22 @@
       [
        "warn",
        "目录件加转接板：side-clamp-catalog-30x40x20 加转接板拼不上：底板 01126-21260120：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21250100：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21260060：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）"
+      ],
+      [
+       "warn",
+       "目录件加转接板：04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）"
       ],
       [
        "warn",
@@ -5847,6 +6081,30 @@
       false,
       "side-clamp-catalog-30x40x20 加转接板拼不上：底板 01126-21260120：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21250100：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）；底板 01126-21260060：生成了 3 块转接板，在定位拼好的位姿上加不上（碰零件、碰定位件或进了刀具扫掠区）",
       []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+      false,
+      "04460-114 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+      false,
+      "04460-118 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+      false,
+      "04460-214 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214 缺装法螺纹或推压面高度范围）",
+      []
+     ],
+     [
+      "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
+      false,
+      "04460-218 加转接板拼不上：底板 01126-21260120：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21250100：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）；底板 01126-21260060：够得着的高度算不出（目录件 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218 缺装法螺纹或推压面高度范围）",
+      []
      ]
     ],
     "decision": {
@@ -5881,6 +6139,34 @@
       [
        "目录件加转接板",
        "fixture_element.fap-test.side-clamp-catalog-30x40x20",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-114",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-118",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-214",
+       false,
+       0,
+       0
+      ],
+      [
+       "目录件加转接板",
+       "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
        false,
        0,
        0
