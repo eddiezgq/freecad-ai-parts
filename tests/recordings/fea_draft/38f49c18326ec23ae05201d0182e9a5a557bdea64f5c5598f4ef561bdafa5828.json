@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "38f49c18326ec23ae05201d0182e9a5a557bdea64f5c5598f4ef561bdafa5828",
+  "response": {
+    "id": "5587de52-7167-4fff-8129-aa07f28cec99",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 3 mm",
+            "unit": "mm",
+            "value": 3
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都固定",
+          "type": "fixed"
+        },
+        {
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        }
+      ],
+      "name": "PL300_cover_plate_pressure",
+      "questions": [
+        "压力 0.02 MPa 的加载方向请确认：按 +z（沿壳面法向向内压）还是 -z？程序默认按壳面法向（+z）施加。"
+      ]
+    }
+  }
+}

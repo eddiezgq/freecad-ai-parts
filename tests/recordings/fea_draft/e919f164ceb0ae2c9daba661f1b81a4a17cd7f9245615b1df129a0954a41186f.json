@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "e919f164ceb0ae2c9daba661f1b81a4a17cd7f9245615b1df129a0954a41186f",
+  "response": {
+    "id": "5bb8172b-3cf3-4812-979e-b583ee7a6729",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "20 N 的力",
+            "unit": "N",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 250 那条边受 20 N 的力",
+          "type": "static"
+        }
+      ],
+      "name": "PL-STRIP cantilever tip load",
+      "questions": [
+        "原话未说明分析类型（静力 / 模态），已按静力分析步起草，是否正确？",
+        "20 N 的力作用在 x = 250 那条边（F3）上，是均布在该边上的总力吗？还是另有作用点或分布方式？"
+      ]
+    }
+  }
+}

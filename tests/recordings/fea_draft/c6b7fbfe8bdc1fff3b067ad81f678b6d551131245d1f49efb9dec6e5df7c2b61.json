@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "c6b7fbfe8bdc1fff3b067ad81f678b6d551131245d1f49efb9dec6e5df7c2b61",
+  "response": {
+    "id": "27e1bc93-a296-4bc8-b793-c89b731357f3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "轴承座 PB-40，QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "bearing_load"
+        },
+        {
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 bearing housing static",
+      "questions": [
+        "Ø40 轴承孔（F1）的轴线方向为 [0,1,0]，即沿 y 轴；径向力方向写成 -z 是否准确？请确认径向力是沿 -z 还是垂直于轴线的其他方向（如 -x）。",
+        "径向力 5 kN 是经轴承配合件传来的单侧径向载荷，已按 bearing_load 处理在孔面 F1 上；请确认是集中径向载荷还是沿孔宽 y 方向 40 mm 分布的线载荷/分布载荷。",
+        "Ø40 指的是孔径还是标称直径（清单中 F1 标注 Ø40、深 40.0）？确认后不需换算，但若实际接触面仅为孔的部分圆弧，请说明。"
+      ]
+    }
+  }
+}

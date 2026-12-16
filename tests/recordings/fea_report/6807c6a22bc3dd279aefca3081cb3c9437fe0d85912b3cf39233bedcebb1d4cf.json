@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-explain/3",
+  "request_key": "6807c6a22bc3dd279aefca3081cb3c9437fe0d85912b3cf39233bedcebb1d4cf",
+  "response": {
+    "id": "c6647ff3-b606-4946-9a86-a3222dd0bc55",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "claims": [
+        {
+          "keys": [
+            "s_combo1.conv2.level0",
+            "s_combo1.conv2.level1",
+            "s_combo1.conv2.level2"
+          ],
+          "rel": "increasing"
+        },
+        {
+          "keys": [
+            "s_combo1.conv3.level0",
+            "s_combo1.conv3.level1",
+            "s_combo1.conv3.level2"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "s_combo1.vm_max_mpa"
+          ],
+          "rel": "less",
+          "than": "s_combo1.strength_mpa"
+        }
+      ],
+      "paragraphs": [
+        "分析步 s_combo1 按组合 combo1 作静力计算，整体可信度结论为不通过。其中反力平衡核查通过，外载与支承反力相抵；网格收敛（最大位移）核查通过，各层相差很小；网格收敛（最大应力）核查不通过，最大应力随网格加密持续增大、不收敛，疑似存在应力奇异点，该点应力不能作为设计依据；网格质量核查为未知，曲面上采用直边二阶单元作弦近似，曲面附近应力可能偏差较大。因可信度核查未通过，本次不给出安全系数。",
+        "在现有结果中，最大位移为 {{s_combo1.u_max_mm}}，最大 von Mises 应力（避开约束面）为 {{s_combo1.vm_max_mpa}}，材料屈服强度为 {{s_combo1.strength_mpa}}。由于应力收敛核查未通过，{{s_combo1.vm_max_mpa}} 受网格加密趋势影响，建议结合上述核查结论审慎解读，并请工程师核对最大值所在部位的几何与加载细节（是否存在尖角或点载荷一类特征）。",
+        "本报告结果基于线弹性、小变形假设，不计接触、残余应力与表面硬化；约束面与加载面附近的应力来自理想化边界条件，评估最大应力时已避开这些区域。"
+      ],
+      "suggestions": [
+        "请工程师核对最大 von Mises 应力所在部位的几何（是否存在尖角、凹角）与载荷施加方式（是否等效为点载荷），确认应力奇异点的成因。",
+        "在曲面区域加密网格，使曲面上有更充分的单元层数，并复核曲面附近应力的变化；若仍需用直边二阶单元作弦近似，请评估其对曲面附近应力的影响。",
+        "针对存在疑似的尖角或点载荷部位，考虑改为圆角过渡或将点载荷改为分布载荷后重新计算，再判断最大应力是否随网格收敛。",
+        "在应力收敛核查通过前，请勿将 {{s_combo1.vm_max_mpa}} 作为设计依据；可在复核后用可信的应力结果重新评估安全裕度。",
+        "请工程师核对约束面与加载面附近的应力结果是否需要单独处理（如检查避开范围是否足够），并在报告中补充说明。"
+      ]
+    }
+  }
+}

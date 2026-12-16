@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "06be999b665c1299387e1cab37c7daf6d0eec7801dc70d965310c708747822c2",
+  "response": {
+    "id": "18664d38-c3cc-4033-8396-0767baee57a2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端端面都固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "SH-PIN radial load static",
+      "questions": [
+        "径向力 1.5 kN 沿轴向的作用位置未给定：默认按整个 Ø16 轴段（F1）均布，还是指定某一段 / 某一点（请给 z 位置）？",
+        "径向力作用在轴段上，已按 bearing_load（只压一侧的分布式载荷）处理，若要求集中力请说明。",
+        "未提分析类型，已按静力（static）起草；是否需要模态 / 疲劳等其他分析？"
+      ]
+    }
+  }
+}

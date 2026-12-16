@@ -1,0 +1,74 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "7feeca8978ac304e006843b0a8873219699b4280221039939251d318f8066426",
+  "response": {
+    "id": "e742a322-5092-4210-ac89-19c1f8c97be9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "fix the end face at z = 135",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "type": "torque"
+        },
+        {
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR_torsion",
+      "questions": [
+        "“Both Ø35 bearing journals are radial supports only”是否就是“仅径向约束、不约束轴向和切向”，并且除这两个支承外，扭矩方向是否绕轴（±z）作用于 F1 中心？请确认支承方式（是否允许轴向自由）与约束位置。",
+        "扭矩 60 N·m 是施加在 Ø45 齿轮座（F1）上，但作用方式（沿整个轴段分布还是集中到端面/节点）及转向（+z 或 -z）原话未说明，请确认。",
+        "固定“z = 135 的端面”按清单是面 F6，请确认没有其他面（例如轴肩）被误识别。"
+      ]
+    }
+  }
+}

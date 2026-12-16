@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "d02fb6cf5267699b1af8b880571081b6cc8843f7c2f1ee522eddcf25ac618eca",
+  "response": {
+    "id": "22d8047a-79b7-401f-96b1-127298496e5a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "轴承座 PB-40，QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴承孔受径向力 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 8 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "顶面（+z 面）受压力 1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "顶面（+z 面）受压力 1 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40_bearing_housing",
+      "questions": [
+        "径向力 8 kN 是只压轴承孔一侧的轴承径向载荷，按 bearing_load 施加在 F1（Ø40 孔）上；若实际是轴与孔整圈接触的分布载荷，请说明。",
+        "顶面压力 1 MPa 作用在 F4（+z 面，面积 4800 mm²），是否只压该面？",
+        "是否只需要静力分析，还是也要看固有频率（原话未提模态）？",
+        "底面固定按 F6（-z 面）整体全约束，是否还有其他安装面也要约束？"
+      ]
+    }
+  }
+}

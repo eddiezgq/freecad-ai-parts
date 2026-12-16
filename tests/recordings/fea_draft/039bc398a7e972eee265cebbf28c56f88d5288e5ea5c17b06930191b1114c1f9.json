@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "039bc398a7e972eee265cebbf28c56f88d5288e5ea5c17b06930191b1114c1f9",
+  "response": {
+    "id": "c7fcdac9-9446-43d2-bcfc-e444f877d434",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 6 mm",
+            "unit": "mm",
+            "value": 6
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        }
+      ],
+      "name": "PL-SQ_pressure_plate",
+      "questions": [
+        "原话未说明压力方向：是沿壳面法向（-z，指向 +z 法向的壳面一侧受压）还是 +z？请确认压力作用方向。",
+        "以下按静力分析（static）起草，原话未明说分析类型，请确认。"
+      ]
+    }
+  }
+}

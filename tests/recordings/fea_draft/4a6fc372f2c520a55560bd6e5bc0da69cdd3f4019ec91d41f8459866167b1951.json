@@ -1,0 +1,87 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "4a6fc372f2c520a55560bd6e5bc0da69cdd3f4019ec91d41f8459866167b1951",
+  "response": {
+    "id": "4c321828-b423-47dd-afed-c6191b028700",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q235 圆管，外径 60 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受 5 kN 的力",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        },
+        {
+          "part": 1,
+          "quote": "横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FRAME-2000-portal-frame",
+      "questions": [
+        "原话只说“横梁中点（x = 1000 的节点）”，清单里顶点 3 (1000, 0, 1000) 是两根横梁杆件 F2、F3 的交点，按 F7 取；若“横梁”指的是别的杆件请指明。",
+        "模态分析是否需要同时施加静力载荷（预应力模态）？原话未说明，这里按自由模态、仅加边界条件处理。"
+      ]
+    }
+  }
+}

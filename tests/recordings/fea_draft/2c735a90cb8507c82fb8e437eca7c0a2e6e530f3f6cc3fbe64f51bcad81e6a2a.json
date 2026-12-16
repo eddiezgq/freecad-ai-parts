@@ -1,0 +1,72 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "2c735a90cb8507c82fb8e437eca7c0a2e6e530f3f6cc3fbe64f51bcad81e6a2a",
+  "response": {
+    "id": "3b82c46e-946b-4eae-a7fb-6fcc9c95031a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 80 mm",
+              "unit": "mm",
+              "value": 80
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 40 mm、高 80 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 40 mm",
+              "unit": "mm",
+              "value": 40
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "立柱底端（z = 0 的端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "4 kN 的力",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "横臂末端（x = 800 的端点）受 4 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "立柱底端（z = 0 的端点）固定，横臂末端（x = 800 的端点）受 4 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L bracket static",
+      "questions": [
+        "原话未说明分析类型，我按静力分析（static）起草，请确认是否只做静力。",
+        "原话未给出其他约束或载荷（如自重、转角节点处的连接处理），是否需要补充？",
+        "角点 F4（x=0, z=1200）为两杆件相交的节点，程序按刚接处理，是否需要改为铰接？"
+      ]
+    }
+  }
+}

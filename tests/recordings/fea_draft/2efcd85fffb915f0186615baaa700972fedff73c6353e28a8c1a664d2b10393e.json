@@ -1,0 +1,65 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "2efcd85fffb915f0186615baaa700972fedff73c6353e28a8c1a664d2b10393e",
+  "response": {
+    "id": "b43e1cf7-8401-4885-aac6-a370941a191d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "End cover FLG-80, QT500-7.",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "2.5 MPa",
+            "unit": "MPa",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_end_cover_static",
+      "questions": [
+        "Ø25 孔上的 2.5 MPa 内压是否同时作用在孔壁 F3 与孔底 F6（z=10.0 台阶面）？清单中 F6 为 Ø25 孔底的台阶面，请确认内压施加面范围。",
+        "Ø45 凸台 +z 端面 F5 的 1.5 MPa 压力方向是沿 -z 压向端面（即外压）吗？请确认。"
+      ]
+    }
+  }
+}
