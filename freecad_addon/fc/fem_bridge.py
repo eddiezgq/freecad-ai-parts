@@ -343,6 +343,9 @@ def _element_geometry(doc, analysis, part, b: dict):
         o = ObjectsFem.makeElementGeometry1D(doc, name=f"FapBeam_{part.Name}")
         if sec["shape"] == "rect":
             o.SectionType, o.RectWidth, o.RectHeight = "Rectangular", f"{sec['width_mm']!r} mm", f"{sec['height_mm']!r} mm"
+        elif sec["shape"] == "box":                    # FEM 没有箱形：外廓按矩形显示，箱形本身记在 FapSection（细则-F5b 决定 2）
+            o.SectionType, o.RectWidth, o.RectHeight = "Rectangular", f"{sec['width_mm']!r} mm", f"{sec['height_mm']!r} mm"
+            _prop(o, "FapSection", json.dumps(sec, ensure_ascii=False))
         elif sec["shape"] == "circle":
             o.SectionType, o.CircDiameter = "Circular", f"{sec['diameter_mm']!r} mm"
         else:
@@ -361,16 +364,67 @@ def _geometry_back(o, b: dict) -> dict:
         bb["thickness_mm"] = _keep(b["thickness_mm"], _q(o.Thickness, "mm"))
         return bb
     sec = dict(b["section"])
-    st = {"Rectangular": "rect", "Circular": "circle", "Pipe": "pipe"}[o.SectionType]
-    if st == "rect":
-        new = {"shape": "rect", "width_mm": _q(o.RectWidth, "mm"), "height_mm": _q(o.RectHeight, "mm"),
-               "orientation": sec.get("orientation") or [0.0, 0.0, 1.0]}
-    elif st == "circle":
-        new = {"shape": "circle", "diameter_mm": _q(o.CircDiameter, "mm")}
-    else:
-        new = {"shape": "pipe", "outer_diameter_mm": _q(o.PipeDiameter, "mm"), "wall_mm": _q(o.PipeThickness, "mm")}
+    new = section_of(o, sec.get("orientation") or [0.0, 0.0, 1.0])
     bb["section"] = sec if _same(new, sec) else new
     return bb
+
+
+def geo_kind(o) -> str | None:
+    """FEM 工作台的壳厚度（ElementGeometry2D）→ "shell"，梁截面（ElementGeometry1D）→ "beam"，别的 None"""
+    t = getattr(getattr(o, "Proxy", None), "Type", "")
+    return {"Fem::ElementGeometry2D": "shell", "Fem::ElementGeometry1D": "beam"}.get(t)
+
+
+def section_of(o, orientation=None) -> dict | None:
+    """梁截面对象 → 算例的 section。FEM 没有箱形、也没有矩形截面的方向：这两样由“分析设置”写在对象的 FapSection 上
+    （细则-F5b 决定 2）。矩形没有方向时返回的 section 不带 orientation，由调用方报“要填截面方向”"""
+    extra = _jget(o, "FapSection") or {}
+    if extra.get("shape") == "box":
+        return dict(extra)
+    st = {"Rectangular": "rect", "Circular": "circle", "Pipe": "pipe"}.get(o.SectionType)
+    if st == "rect":
+        ori = extra.get("orientation") or orientation
+        return {"shape": "rect", "width_mm": _q(o.RectWidth, "mm"), "height_mm": _q(o.RectHeight, "mm"),
+                **({"orientation": [float(x) for x in ori]} if ori else {})}
+    if st == "circle":
+        return {"shape": "circle", "diameter_mm": _q(o.CircDiameter, "mm")}
+    if st == "pipe":
+        return {"shape": "pipe", "outer_diameter_mm": _q(o.PipeDiameter, "mm"), "wall_mm": _q(o.PipeThickness, "mm")}
+    raise BridgeError(f"梁截面“{o.Label}”的截面类型 {o.SectionType} 本仓库不算（只认矩形、圆、管，箱形在“分析设置”里填）")
+
+
+def native_geometry(analysis, part) -> tuple[dict, Any]:
+    """手建分析里零件的类型（细则-F5b 决定 1、2）：有实体 → 实体；只有面、分析里有引用它的“壳厚度” → 壳；
+    只有边、有引用它的“梁截面” → 梁。返回（{kind, thickness_mm / section}, 壳厚度或梁截面对象）"""
+    want, o = geometry_object(analysis, part)
+    if want == "solid":
+        return {"kind": "solid"}, None
+    if want == "shell":
+        return {"kind": "shell", "thickness_mm": _q(o.Thickness, "mm")}, o
+    sec = section_of(o)
+    if sec["shape"] in ("rect", "box") and not sec.get("orientation"):
+        raise BridgeError(f"梁截面“{o.Label}”是{'矩形' if sec['shape'] == 'rect' else '箱形'}：要在“分析设置”的截面一栏填方向"
+                          "（宽度所沿的方向，与梁轴线垂直，例如梁沿 x 时填 0,1,0）")
+    return {"kind": "beam", "section": sec}, o
+
+
+def geometry_object(analysis, part) -> tuple[str, Any]:
+    """（"solid" / "shell" / "beam"，壳厚度或梁截面对象；实体为 None）"""
+    sh = part.Shape
+    if sh.Solids:
+        return "solid", None
+    want = "shell" if sh.Faces else "beam" if sh.Edges else None
+    if want is None:
+        raise BridgeError(f"{part.Label} 没有实体、面或边，不能做有限元")
+    geos = [o for o in analysis.Group if geo_kind(o) == want and any(r[0] is part for r in (o.References or []))]
+    if not geos:
+        geos = [o for o in analysis.Group if geo_kind(o) == want and not o.References]     # 不引用对象 = 用于全部
+    if not geos:
+        raise BridgeError(f"{part.Label} 是{'面' if want == 'shell' else '线'}，要当{'壳' if want == 'shell' else '梁'}算："
+                          f"先用 FEM 工作台的“{'壳厚度' if want == 'shell' else '梁截面'}”加在它上面")
+    if len(geos) > 1:
+        raise BridgeError(f"{part.Label} 上有 {len(geos)} 个{'壳厚度' if want == 'shell' else '梁截面'}：只留一个")
+    return want, geos[0]
 
 
 def _keep(old: float, new: float) -> float:
@@ -392,7 +446,10 @@ def _material(doc, analysis, part, mid: str):
     if "density_kg_m3" in m:
         card["Density"] = f"{m['density_kg_m3']} kg/m^3"
     o.Material = card
-    o.References = [(part, "Solid1")]
+    sh = part.Shape                                   # 壳、梁（细则-F5b）：材料引用面 / 边
+    o.References = [(part, "Solid1")] if sh.Solids else \
+        [(part, tuple(f"Face{i}" for i in range(1, len(sh.Faces) + 1)))] if sh.Faces else \
+        [(part, tuple(f"Edge{i}" for i in range(1, len(sh.Edges) + 1)))]
     o.Label = T(f"材料：{mid}（零件库材料库，出处见报告）")
     _prop(o, "FapMaterialId", mid)
     analysis.addObject(o)

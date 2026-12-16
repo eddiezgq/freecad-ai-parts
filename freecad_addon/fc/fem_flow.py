@@ -54,9 +54,27 @@ def _ref_parts(analysis) -> list:
         if getattr(o, "Shape", None) is not None and o.TypeId.startswith("Fem::FemMesh"):
             objs.append(o.Shape)
         for x in objs:
-            if x is not None and hasattr(x, "Shape") and x.Shape.Solids and x not in out:
-                out.append(x)
+            sh = getattr(x, "Shape", None) if x is not None else None
+            if sh is not None and not sh.isNull() and (sh.Solids or sh.Faces or sh.Edges) and x not in out:
+                out.append(x)                          # 壳（面）、梁（线）也算零件（细则-F5b）
     return out
+
+
+def body_geometry(analysis, part) -> dict:
+    """零件当实体、壳还是梁算：{"kind": …, "thickness_mm" / "section"}，并在壳厚度 / 梁截面对象上记下属于哪个实体（FapGeomOf
+    由调用方写）。说不清的报 FlowError（细则-F5b）"""
+    try:
+        geo, _o = B.native_geometry(analysis, part)
+    except B.BridgeError as e:
+        raise FlowError(str(e)) from None
+    return geo
+
+
+def mark_geometry(analysis, part, body_id: str) -> None:
+    """把零件上的壳厚度 / 梁截面对象记成这个实体的（读回算例时据此取厚度、截面）"""
+    _geo, o = B.native_geometry(analysis, part)
+    if o is not None:
+        B._prop(o, "FapGeomOf", body_id)
 
 
 def _fem_steps(analysis) -> list[dict]:
@@ -93,10 +111,12 @@ def adopt(analysis, material_id: str, step_dir: Path | None = None) -> dict:
         raise FlowError("手建的分析现在只接管单个零件（引用到了 {}）；多个零件请用一句话起草".format(
             "、".join(p.Label for p in parts)))
     part = parts[0]
-    if len(part.Shape.Solids) != 1:
+    if len(part.Shape.Solids) > 1:
         raise FlowError(f"{part.Label} 有 {len(part.Shape.Solids)} 个实体：手建的分析只接管单个实体")
+    geo = body_geometry(analysis, part)
     step = part_step(part, step_dir or work_dir(analysis) / "parts")
-    body = {"id": "b1", "step_path": step, "material": material_id}
+    body = {"id": "b1", "step_path": step, "material": material_id, **({} if geo["kind"] == "solid" else geo)}
+    mark_geometry(analysis, part, "b1")
     study = {"format": "fea-study/1", "name": analysis.Label, "bodies": [body], "steps": _fem_steps(analysis)}
     B._prop(part, "FapBody", json.dumps(body, ensure_ascii=False))
     B._prop(analysis, "FapStudy", json.dumps(study, ensure_ascii=False))
