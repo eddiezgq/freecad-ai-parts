@@ -79,12 +79,12 @@
   ]
  },
  "seconds": {
-  "识别": 0.008,
+  "识别": 0.009,
   "装夹码": 0.0,
   "写装夹": 0.004,
-  "拼装校核（real）": 0.613,
-  "拼装校核（test）": 0.541,
-  "合计": 1.166
+  "拼装校核（real）": 0.88,
+  "拼装校核（test）": 0.882,
+  "合计": 1.776
  },
  "runs": {
   "real": {
@@ -167,6 +167,10 @@
        "一面两销：主基准 L1 = F1；圆柱销 L2 = F53、菱形销 L3 = F9（孔 Ø5.5、相距 79 mm）；支承点 3 个"
       ],
       [
+       "warn",
+       "库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位板上的支承垫（要做）"
+      ],
+      [
        "unknown",
        "夹具没拼出来，装不装得上判不了"
       ]
@@ -178,6 +182,14 @@
       [
        "pass",
        "压紧：压板从上往下压在 F2（主基准的对面），共 2 点"
+      ],
+      [
+       "unknown",
+       "压紧 F2：压紧点离底板面 24 mm，压板螺栓离压紧点至少 35.96 mm"
+      ],
+      [
+       "warn",
+       "压紧 F2：库存压板够不着，按自研压板族生成 csh-m12-105x40x30-a40-z24-bce97fa12e（要做，2 件；后端支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115）：按族 clamp_strap_heel 生成 CSH-M12-105x40x30-A40-Z24-bce97fa12e：压板 105×40×30，a 40、b 50（第 1 孔），后端支承钉 02040-115 + 台阶 9，T 65 N·m；压在零件上的力下限 11762 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(40 + 39) = 11762.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×40×61/(40 + 61) = 1168324 N·mm；σ = 6·M/((B − B1)·t²) = 6×1168324/((40 − 14)×30²) = 299.6 MPa，ReH = 345 MPa（S355J2，t > 16）"
       ],
       [
        "unknown",
@@ -212,7 +224,7 @@
      "findings": [
       [
        "fail",
-       "F5：压紧 F2：压紧面高 24 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+       "F5：组合：每个点单独都有元件柱，但互相干涉、孔位冲突或库存不够，组合不出来"
       ]
      ]
     }
@@ -225,7 +237,7 @@
     "bom": {},
     "steps": [],
     "stuck": {
-     "压紧 F2": "压紧面高 24 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+     "组合": "每个点单独都有元件柱，但互相干涉、孔位冲突或库存不够，组合不出来"
     },
     "notes": [
      "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",

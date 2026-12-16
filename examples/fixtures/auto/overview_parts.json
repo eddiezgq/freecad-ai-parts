@@ -7,7 +7,7 @@
   "mode": "plane+2holes",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 1.661,
+  "seconds": 2.097,
   "stuck": "F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -18,7 +18,7 @@
   "mode": "plane+2holes",
   "fit": "通过",
   "hold": "不通过",
-  "seconds": 0.976,
+  "seconds": 1.227,
   "stuck": "夹紧部位 F39 不是零件最高的面（零件还有 139.6 mm 在它上面）：压板伸进去会碰零件，这一版只压最高的面；要压它得按零件真实形状查干涉"
  },
  {
@@ -27,10 +27,10 @@
   "family": "plate-PTCH-3-4",
   "preferred": "plane+2holes",
   "mode": "plane+2holes",
-  "fit": "判不了",
+  "fit": "不通过",
   "hold": "判不了",
-  "seconds": 5.979,
-  "stuck": "夹具没拼出来，装不装得上判不了"
+  "seconds": 18.516,
+  "stuck": "只拼定位也拼不上：L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、20、30、40、50、60、70、80、90、100、110、120）"
  },
  {
   "part": "nist_ctc_02",
@@ -40,7 +40,7 @@
   "mode": "plane+2holes",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 2.567,
+  "seconds": 3.028,
   "stuck": "主基准面不是零件最低的面（零件还有 40.000 mm 在它下面），一面两销这一版不拼"
  },
  {
@@ -51,7 +51,7 @@
   "mode": "plane+2holes",
   "fit": "通过",
   "hold": "不通过",
-  "seconds": 0.269,
+  "seconds": 0.31,
   "stuck": "夹紧部位 F7 不是零件最高的面（零件还有 87.29 mm 在它上面）：压板伸进去会碰零件，这一版只压最高的面；要压它得按零件真实形状查干涉"
  },
  {
@@ -62,7 +62,7 @@
   "mode": "plane+2holes",
   "fit": "不通过",
   "hold": "判不了",
-  "seconds": 0.134,
+  "seconds": 0.182,
   "stuck": "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
  },
  {
@@ -71,10 +71,10 @@
   "family": "box-PCH-2-3",
   "preferred": "plane+2holes",
   "mode": "plane+2holes",
-  "fit": "判不了",
-  "hold": "判不了",
-  "seconds": 7.791,
-  "stuck": "夹具没拼出来，装不装得上判不了"
+  "fit": "不通过",
+  "hold": "不通过",
+  "seconds": 16.833,
+  "stuck": "一面两销定位板放不下：定位板（-237.9…276.9 × -250…267，底板坐标）伸出底板外"
  },
  {
   "part": "nist_ftc_06",
@@ -84,7 +84,7 @@
   "mode": "3-2-1",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 16.619,
+  "seconds": 19.342,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -95,7 +95,7 @@
   "mode": "plane+2holes",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 3.375,
+  "seconds": 3.853,
   "stuck": "F8 条件：压紧 F86@(3, 0) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -106,7 +106,7 @@
   "mode": "plane+2holes",
   "fit": "通过",
   "hold": "不通过",
-  "seconds": 0.963,
+  "seconds": 1.111,
   "stuck": "一面两销定位支承板 356×300×8 mm：两销 Ø6.0325（圆柱销、菱形销按孔配做）相距 347 mm，板面比零件底面低 2 mm，销伸进孔 6.807 mm；板下罩住底板孔 42 个；支承 L1.3、L1.1、L1.2 改成板上的支承垫（高 2 mm，原来的元件柱去掉）；碰压紧 F1 的元件柱（定位板要改形状"
  },
  {
@@ -116,9 +116,9 @@
   "preferred": "plane+2holes",
   "mode": "plane+2holes",
   "fit": "通过",
-  "hold": "不通过",
-  "seconds": 2.134,
-  "stuck": "库存里的压板（连同能垫在下面的支承）没有一种够得着（压紧高度、伸出量），压紧没拼、定位照样拼出来了；公开库目录里也没有，要补件（按需要的高度、伸出量设计压板，见上）"
+  "hold": "判不了",
+  "seconds": 2.48,
+  "stuck": "F8 条件：压紧 F3@(2, 3) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-c69e602c49：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
  },
  {
   "part": "nist_ftc_10",
@@ -128,7 +128,7 @@
   "mode": "3-2-1",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 0.935,
+  "seconds": 1.054,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -150,7 +150,7 @@
   "mode": "3-2-1",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 0.208,
+  "seconds": 0.236,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -161,7 +161,7 @@
   "mode": "3-2-1",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 11.228,
+  "seconds": 12.611,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -172,7 +172,7 @@
   "mode": "3-2-1",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 1.055,
+  "seconds": 1.191,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -183,7 +183,7 @@
   "mode": "plane+2holes",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 1.166,
+  "seconds": 1.563,
   "stuck": "F8 条件：压紧 F2@(4, 3) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -194,7 +194,7 @@
   "mode": "3-2-1",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 0.231,
+  "seconds": 0.265,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -203,10 +203,10 @@
   "family": "fork-PCH-1-0",
   "preferred": "plane+2holes",
   "mode": "plane+2holes",
-  "fit": "判不了",
-  "hold": "判不了",
-  "seconds": 2.401,
-  "stuck": "夹具没拼出来，装不装得上判不了"
+  "fit": "warn",
+  "hold": "不通过",
+  "seconds": 6.428,
+  "stuck": ""
  },
  {
   "part": "wq_takeuplink",

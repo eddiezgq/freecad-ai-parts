@@ -107,7 +107,41 @@ def test_press_needs_reported_when_no_strap_reaches():
     from tools.fixture_m1 import auto_plan as AU
     from tools.fixture_m1 import run_job as J
     rp, rc = J.real_library()
-    r = AU.one("examples/fixtures/parts/nist_ftc_09_geometry.json", AU.settings(), rp, rc)
+    r = AU.one("examples/fixtures/parts/nist_ftc_09_geometry.json", AU.settings(), rp, rc, design=False)
     f = [x[1] for x in r["runs"]["test"]["items"]["夹得住"]["findings"]]
     assert any("离底板面 13.04 mm" in x for x in f) and any("没有一种够得着" in x for x in f)
     assert r["seconds"]["合计"] < 10
+
+
+def test_designed_strap_closes_the_ftc09_gap():
+    """ADR-0260 S5：库存、目录都没有够得着 13 mm 的压板时按自研压板族生成——真件库也拼出定位（支承改成定位板上的垫）和两个压紧点，
+    清单里压板写“要做”、后端支承钉单列"""
+    from tools.fixture_m1 import auto_plan as AU
+    from tools.fixture_m1 import run_job as J
+    rp, rc = J.real_library()
+    r = AU.one("examples/fixtures/parts/nist_ftc_09_geometry.json", AU.settings(), rp, rc)
+    for k in ("real", "test"):
+        v = r["runs"][k]
+        assert v["assembly"]["status"] == "ok" and v["system"]["locating"]["status"] == "pass"
+        assert sum(1 for x in v["system"]["rows"] if x["role"] == "clamp") == 2
+        src = {b["id"]: b["source"] for b in v["bom_lines"]}
+        strap = next(i for i in src if "csh-m12-105x40x30" in i)
+        assert src[strap] == "要做（自研设计件）" and any(i.endswith("02040-110") for i in src)
+
+
+def test_same_size_zones_design_one_strap():
+    """两个压紧区要的高度、伸出一样：生成同一件，只记一次（清单里后端支承钉不重复加）"""
+    from engine.fixture import assemble as A
+    from engine.fixture import gap as G
+    from engine.fixture import realpart as R
+    from engine.fixture import realpins as RPN
+    from engine.result import CheckResult
+    from tools.fixture_m1 import run_job as J
+    rp, rc = J.real_library()
+    plate = next(p for p in rp if p["id"].endswith("01126-21240060"))
+    zones = [A.ClampZone(f"压紧 F{k}", ((0, 0), (10, 0), (10, 10)), 13.0, 1, 2.0) for k in (1, 2)]
+    needs = [G.PressNeed(z.name, (0.0, 0.0, 13.04), 13.04, 36.69) for z in zones]
+    res, st = R.Result("T"), CheckResult("结构")
+    made = RPN.design_straps(needs, zones, plate, rc, res, st)
+    assert len(made) == 1 and len(res.designed) == 1
+    assert sum("按自研压板族生成" in f.message for f in st.findings) == 1

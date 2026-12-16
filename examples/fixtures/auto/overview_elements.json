@@ -3,9 +3,17 @@
   "element": "诺瑞勒孔系底板 01126-21240060",
   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
   "library": "真实底板 + 测试元件",
-  "parts": 7,
-  "pieces": 7,
-  "used_by": "wqls_l、wqls_u、nist_ctc_03、nist_ftc_07、nist_ftc_08、nist_ftc_09、wq_bodyts"
+  "parts": 8,
+  "pieces": 8,
+  "used_by": "wqls_l、wqls_u、nist_ctc_03、nist_ftc_07、nist_ftc_08、nist_ftc_09、wq_bodyts、wq_takeuplever"
+ },
+ {
+  "element": "诺瑞勒孔系底板 01126-21240060",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+  "library": "公开库真实件",
+  "parts": 5,
+  "pieces": 5,
+  "used_by": "wqls_l、nist_ftc_07、nist_ftc_08、nist_ftc_09、wq_takeuplever"
  },
  {
   "element": "压板 80x30x30（测试元件）",
@@ -25,11 +33,91 @@
  },
  {
   "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-5848bbc1",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wqls_l"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-75e321b3",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_01"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
   "id": "MADE-PIN-PLATE-97bf897b",
   "library": "公开库真实件",
   "parts": 1,
   "pieces": 1,
   "used_by": "wqls_u"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-9d688d82",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_05"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-a683870b",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_09"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-c49c6099",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_07"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-ca6e5d97",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wq_takeuplever"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-cea99476",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_08"
+ },
+ {
+  "element": "04-c69e602c49",
+  "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-c69e602c49",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 2,
+  "used_by": "nist_ftc_09"
+ },
+ {
+  "element": "诺瑞勒孔系底板 01126-21250100",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250100",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_01"
+ },
+ {
+  "element": "诺瑞勒孔系底板 01126-21260060",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_05"
  },
  {
   "element": "诺瑞勒孔系底板 01126-21640060",
@@ -73,6 +161,14 @@
  },
  {
   "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-665f8c0a",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wq_takeuplever"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
   "id": "MADE-PIN-PLATE-8592503d",
   "library": "真实底板 + 测试元件",
   "parts": 1,
@@ -94,5 +190,29 @@
   "parts": 1,
   "pieces": 1,
   "used_by": "wqls_u"
+ },
+ {
+  "element": "04-c69e602c49",
+  "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-c69e602c49",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 2,
+  "used_by": "nist_ftc_09"
+ },
+ {
+  "element": "sp-50x50x10-33d7a6",
+  "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 3,
+  "used_by": "nist_ctc_05"
+ },
+ {
+  "element": "诺瑞勒孔系底板 01126-21250060",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_05"
  }
 ]

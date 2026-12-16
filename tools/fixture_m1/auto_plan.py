@@ -36,7 +36,7 @@ def settings() -> dict:
     return json.loads((OUT / "settings.json").read_text(encoding="utf-8"))
 
 
-def one(gpath: str, cfg: dict, real_plates, real_comps) -> dict:
+def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> dict:
     t = [time.perf_counter()]
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
     rec = T.recognize(g)
@@ -67,7 +67,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps) -> dict:
     for key, lib in cfg["libraries"].items():
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, candidates=cands)
+        res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, candidates=cands, design=design)  # 够不着就按自研族生成（ADR-0260 S5）
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
