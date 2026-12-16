@@ -1,0 +1,1227 @@
+{
+ "format": "fixture-part-families/1",
+ "topology_nn_vs_eyeball": {
+  "same": 5,
+  "of": 17,
+  "meaning": "有看图大类的零件里，只看拓扑指纹的最近邻与它的看图大类相同的个数（最近邻没标的算不同）"
+ },
+ "note": "ADR-0260 S3：零件族 = 装夹码键（大类、首选定位方式）里面邻接矩阵指纹相似度 ≥ 0.9 的连通分量；指纹是 WL 3 轮、各轮余弦取平均",
+ "parts": [
+  {
+   "part": "nist_ctc_01",
+   "class": "plate",
+   "preferred": "plane+2holes",
+   "code": "plate-PTCH-3-4",
+   "eyeball_class": "plate",
+   "labels": 198,
+   "nearest": [
+    [
+     "nist_ftc_09",
+     0,
+     0.3211
+    ],
+    [
+     "nist_ftc_08",
+     0,
+     0.2802
+    ],
+    [
+     "nist_ctc_04",
+     0,
+     0.2177
+    ]
+   ]
+  },
+  {
+   "part": "nist_ctc_02",
+   "class": "box",
+   "preferred": "plane+2holes",
+   "code": "box-PTCH-4-3",
+   "eyeball_class": "box",
+   "labels": 346,
+   "nearest": [
+    [
+     "nist_ctc_05",
+     0,
+     0.5213
+    ],
+    [
+     "nist_ftc_07",
+     0,
+     0.2862
+    ],
+    [
+     "wqls_l",
+     0,
+     0.2104
+    ]
+   ]
+  },
+  {
+   "part": "nist_ctc_03",
+   "class": "sheet",
+   "preferred": "plane+2holes",
+   "code": "sheet-PTCH-3-3",
+   "eyeball_class": "sheet",
+   "labels": 212,
+   "nearest": [
+    [
+     "nist_ctc_01",
+     2,
+     0.438
+    ],
+    [
+     "wqls_l",
+     2,
+     0.3714
+    ],
+    [
+     "nist_ftc_06",
+     2,
+     0.3697
+    ]
+   ]
+  },
+  {
+   "part": "nist_ctc_04",
+   "class": "plate",
+   "preferred": "plane+2holes",
+   "code": "plate-PTCH-2-3",
+   "eyeball_class": "plate",
+   "labels": 253,
+   "nearest": [
+    [
+     "nist_ftc_08",
+     0,
+     0.3522
+    ],
+    [
+     "nist_ftc_09",
+     0,
+     0.2826
+    ],
+    [
+     "nist_ctc_01",
+     0,
+     0.2177
+    ]
+   ]
+  },
+  {
+   "part": "nist_ctc_05",
+   "class": "box",
+   "preferred": "plane+2holes",
+   "code": "box-PCH-2-3",
+   "eyeball_class": null,
+   "labels": 270,
+   "nearest": [
+    [
+     "nist_ctc_02",
+     0,
+     0.5213
+    ],
+    [
+     "nist_ftc_07",
+     0,
+     0.2434
+    ],
+    [
+     "wqls_l",
+     0,
+     0.2402
+    ]
+   ]
+  },
+  {
+   "part": "nist_ftc_06",
+   "class": "block",
+   "preferred": "3-2-1",
+   "code": "block-PTCH-3-2",
+   "eyeball_class": "block",
+   "labels": 217,
+   "nearest": [
+    [
+     "nist_ftc_10",
+     0,
+     0.3248
+    ],
+    [
+     "wqls_l",
+     2,
+     0.4054
+    ],
+    [
+     "nist_ctc_01",
+     2,
+     0.3698
+    ]
+   ]
+  },
+  {
+   "part": "nist_ftc_07",
+   "class": "box",
+   "preferred": "plane+2holes",
+   "code": "box-PH-5-2",
+   "eyeball_class": "box",
+   "labels": 266,
+   "nearest": [
+    [
+     "wqls_l",
+     0,
+     0.2915
+    ],
+    [
+     "nist_ctc_02",
+     0,
+     0.2862
+    ],
+    [
+     "wqls_u",
+     0,
+     0.2561
+    ]
+   ]
+  },
+  {
+   "part": "nist_ftc_08",
+   "class": "plate",
+   "preferred": "plane+2holes",
+   "code": "plate-PTCH-3-2",
+   "eyeball_class": "plate",
+   "labels": 198,
+   "nearest": [
+    [
+     "nist_ftc_09",
+     0,
+     0.3892
+    ],
+    [
+     "nist_ctc_04",
+     0,
+     0.3522
+    ],
+    [
+     "nist_ctc_01",
+     0,
+     0.2802
+    ]
+   ]
+  },
+  {
+   "part": "nist_ftc_09",
+   "class": "plate",
+   "preferred": "plane+2holes",
+   "code": "plate-PCH-1-2",
+   "eyeball_class": "plate",
+   "labels": 123,
+   "nearest": [
+    [
+     "nist_ftc_08",
+     0,
+     0.3892
+    ],
+    [
+     "nist_ctc_01",
+     0,
+     0.3211
+    ],
+    [
+     "nist_ctc_04",
+     0,
+     0.2826
+    ]
+   ]
+  },
+  {
+   "part": "nist_ftc_10",
+   "class": "block",
+   "preferred": "3-2-1",
+   "code": "block-PTH-3-1",
+   "eyeball_class": "block",
+   "labels": 272,
+   "nearest": [
+    [
+     "nist_ftc_06",
+     0,
+     0.3248
+    ],
+    [
+     "nist_ftc_07",
+     2,
+     0.4367
+    ],
+    [
+     "nist_ftc_08",
+     2,
+     0.3791
+    ]
+   ]
+  },
+  {
+   "part": "nist_ftc_11",
+   "class": "disc",
+   "preferred": "hole+face",
+   "code": "disc-CH-1-0",
+   "eyeball_class": "disc",
+   "labels": 15,
+   "nearest": [
+    [
+     "wq_bodyts",
+     0,
+     0.1908
+    ],
+    [
+     "wq_gr302",
+     0,
+     0.1445
+    ],
+    [
+     "wq_gr203",
+     0,
+     0.1444
+    ]
+   ]
+  },
+  {
+   "part": "wq_sh301b",
+   "class": "shaft",
+   "preferred": "v-block",
+   "code": "shaft-TVC-2-1",
+   "eyeball_class": "shaft",
+   "labels": 67,
+   "nearest": [
+    [
+     "wq_lowershaft",
+     0,
+     0.2274
+    ],
+    [
+     "nist_ftc_06",
+     2,
+     0.2824
+    ],
+    [
+     "nist_ftc_11",
+     2,
+     0.2658
+    ]
+   ]
+  },
+  {
+   "part": "wq_gr302",
+   "class": "disc",
+   "preferred": "hole+face",
+   "code": "disc-TCH-2-1",
+   "eyeball_class": "disc",
+   "labels": 83,
+   "nearest": [
+    [
+     "wq_gr203",
+     0,
+     0.4217
+    ],
+    [
+     "wq_bodyts",
+     0,
+     0.2282
+    ],
+    [
+     "nist_ftc_11",
+     0,
+     0.1445
+    ]
+   ]
+  },
+  {
+   "part": "wq_gr203",
+   "class": "disc",
+   "preferred": "hole+face",
+   "code": "disc-TH-2-0",
+   "eyeball_class": "disc",
+   "labels": 51,
+   "nearest": [
+    [
+     "wq_gr302",
+     0,
+     0.4217
+    ],
+    [
+     "wq_bodyts",
+     0,
+     0.2282
+    ],
+    [
+     "nist_ftc_11",
+     0,
+     0.1444
+    ]
+   ]
+  },
+  {
+   "part": "wq_bodyts",
+   "class": "disc",
+   "preferred": "hole+face",
+   "code": "disc-PTCH-3-0",
+   "eyeball_class": "disc",
+   "labels": 20,
+   "nearest": [
+    [
+     "wq_gr302",
+     0,
+     0.2282
+    ],
+    [
+     "wq_gr203",
+     0,
+     0.2282
+    ],
+    [
+     "nist_ftc_11",
+     0,
+     0.1908
+    ]
+   ]
+  },
+  {
+   "part": "wq_lowershaft",
+   "class": "shaft",
+   "preferred": "v-block",
+   "code": "shaft-TV-1-2",
+   "eyeball_class": "shaft",
+   "labels": 40,
+   "nearest": [
+    [
+     "wq_sh301b",
+     0,
+     0.2274
+    ],
+    [
+     "wq_takeuplever",
+     2,
+     0.4625
+    ],
+    [
+     "wq_bodyts",
+     2,
+     0.3495
+    ]
+   ]
+  },
+  {
+   "part": "wq_takeuplever",
+   "class": "fork",
+   "preferred": "plane+2holes",
+   "code": "fork-PCH-1-0",
+   "eyeball_class": "fork",
+   "labels": 39,
+   "nearest": [
+    [
+     "wq_takeuplink",
+     1,
+     0.3387
+    ],
+    [
+     "wq_lowershaft",
+     2,
+     0.4625
+    ],
+    [
+     "wq_bodyts",
+     2,
+     0.3719
+    ]
+   ]
+  },
+  {
+   "part": "wq_takeuplink",
+   "class": "fork",
+   "preferred": "short-cylinder+face",
+   "code": "fork-C-1-0",
+   "eyeball_class": "fork",
+   "labels": 11,
+   "nearest": [
+    [
+     "wq_takeuplever",
+     1,
+     0.3387
+    ],
+    [
+     "wq_lowershaft",
+     2,
+     0.3071
+    ],
+    [
+     "wq_bodyts",
+     2,
+     0.2775
+    ]
+   ]
+  },
+  {
+   "part": "wqls_l",
+   "class": "box",
+   "preferred": "plane+2holes",
+   "code": "box-PTCH-3-3",
+   "eyeball_class": null,
+   "labels": 448,
+   "nearest": [
+    [
+     "nist_ftc_07",
+     0,
+     0.2915
+    ],
+    [
+     "wqls_u",
+     0,
+     0.2859
+    ],
+    [
+     "nist_ctc_05",
+     0,
+     0.2402
+    ]
+   ]
+  },
+  {
+   "part": "wqls_u",
+   "class": "box",
+   "preferred": "plane+2holes",
+   "code": "box-PTCH-3-3",
+   "eyeball_class": null,
+   "labels": 1331,
+   "nearest": [
+    [
+     "wqls_l",
+     0,
+     0.2859
+    ],
+    [
+     "nist_ftc_07",
+     0,
+     0.2561
+    ],
+    [
+     "nist_ctc_05",
+     0,
+     0.198
+    ]
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "class": "block",
+   "mode": "3-2-1",
+   "members": [
+    "nist_ftc_06",
+    "nist_ftc_10"
+   ]
+  },
+  {
+   "class": "box",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_02",
+    "nist_ctc_05",
+    "nist_ftc_07",
+    "wqls_l",
+    "wqls_u"
+   ]
+  },
+  {
+   "class": "disc",
+   "mode": "hole+face",
+   "members": [
+    "nist_ftc_11",
+    "wq_bodyts",
+    "wq_gr203",
+    "wq_gr302"
+   ]
+  },
+  {
+   "class": "fork",
+   "mode": "plane+2holes",
+   "members": [
+    "wq_takeuplever"
+   ]
+  },
+  {
+   "class": "fork",
+   "mode": "short-cylinder+face",
+   "members": [
+    "wq_takeuplink"
+   ]
+  },
+  {
+   "class": "plate",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_01",
+    "nist_ctc_04",
+    "nist_ftc_08",
+    "nist_ftc_09"
+   ]
+  },
+  {
+   "class": "shaft",
+   "mode": "v-block",
+   "members": [
+    "wq_lowershaft",
+    "wq_sh301b"
+   ]
+  },
+  {
+   "class": "sheet",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_03"
+   ]
+  }
+ ],
+ "families": [
+  {
+   "class": "block",
+   "mode": "3-2-1",
+   "members": [
+    "nist_ftc_06"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "block",
+   "mode": "3-2-1",
+   "members": [
+    "nist_ftc_10"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "box",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_02"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "box",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_05"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "box",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ftc_07"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "box",
+   "mode": "plane+2holes",
+   "members": [
+    "wqls_l"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "box",
+   "mode": "plane+2holes",
+   "members": [
+    "wqls_u"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "disc",
+   "mode": "hole+face",
+   "members": [
+    "nist_ftc_11"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "disc",
+   "mode": "hole+face",
+   "members": [
+    "wq_bodyts"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "disc",
+   "mode": "hole+face",
+   "members": [
+    "wq_gr203"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "disc",
+   "mode": "hole+face",
+   "members": [
+    "wq_gr302"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "fork",
+   "mode": "plane+2holes",
+   "members": [
+    "wq_takeuplever"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "fork",
+   "mode": "short-cylinder+face",
+   "members": [
+    "wq_takeuplink"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "plate",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_01"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "plate",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_04"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "plate",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ftc_08"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "plate",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ftc_09"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "shaft",
+   "mode": "v-block",
+   "members": [
+    "wq_lowershaft"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "shaft",
+   "mode": "v-block",
+   "members": [
+    "wq_sh301b"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "sheet",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_03"
+   ],
+   "min_link": null,
+   "min_pair": null
+  }
+ ],
+ "names": [
+  "nist_ctc_01",
+  "nist_ctc_02",
+  "nist_ctc_03",
+  "nist_ctc_04",
+  "nist_ctc_05",
+  "nist_ftc_06",
+  "nist_ftc_07",
+  "nist_ftc_08",
+  "nist_ftc_09",
+  "nist_ftc_10",
+  "nist_ftc_11",
+  "wq_sh301b",
+  "wq_gr302",
+  "wq_gr203",
+  "wq_bodyts",
+  "wq_lowershaft",
+  "wq_takeuplever",
+  "wq_takeuplink",
+  "wqls_l",
+  "wqls_u"
+ ],
+ "similarity": [
+  [
+   1.0,
+   0.2107,
+   0.438,
+   0.2177,
+   0.2431,
+   0.3698,
+   0.226,
+   0.2802,
+   0.3211,
+   0.2203,
+   0.2013,
+   0.2419,
+   0.2203,
+   0.2493,
+   0.2935,
+   0.2636,
+   0.288,
+   0.2469,
+   0.3275,
+   0.1829
+  ],
+  [
+   0.2107,
+   1.0,
+   0.1955,
+   0.4894,
+   0.5213,
+   0.2248,
+   0.2862,
+   0.2961,
+   0.2536,
+   0.2779,
+   0.1909,
+   0.2063,
+   0.0879,
+   0.0879,
+   0.1668,
+   0.1506,
+   0.1735,
+   0.1689,
+   0.2104,
+   0.1745
+  ],
+  [
+   0.438,
+   0.1955,
+   1.0,
+   0.2118,
+   0.2353,
+   0.3697,
+   0.229,
+   0.2737,
+   0.3144,
+   0.2126,
+   0.1986,
+   0.2457,
+   0.2421,
+   0.2756,
+   0.3155,
+   0.271,
+   0.3133,
+   0.249,
+   0.3714,
+   0.1891
+  ],
+  [
+   0.2177,
+   0.4894,
+   0.2118,
+   1.0,
+   0.404,
+   0.2362,
+   0.3413,
+   0.3522,
+   0.2826,
+   0.3342,
+   0.1985,
+   0.214,
+   0.1013,
+   0.1014,
+   0.1786,
+   0.1601,
+   0.1818,
+   0.1774,
+   0.2333,
+   0.1857
+  ],
+  [
+   0.2431,
+   0.5213,
+   0.2353,
+   0.404,
+   1.0,
+   0.2635,
+   0.2434,
+   0.316,
+   0.3558,
+   0.2503,
+   0.2153,
+   0.23,
+   0.1418,
+   0.1422,
+   0.2216,
+   0.1901,
+   0.2104,
+   0.206,
+   0.2402,
+   0.198
+  ],
+  [
+   0.3698,
+   0.2248,
+   0.3697,
+   0.2362,
+   0.2635,
+   1.0,
+   0.2899,
+   0.298,
+   0.285,
+   0.3248,
+   0.2306,
+   0.2824,
+   0.2327,
+   0.2551,
+   0.3164,
+   0.2593,
+   0.2981,
+   0.2419,
+   0.4054,
+   0.2634
+  ],
+  [
+   0.226,
+   0.2862,
+   0.229,
+   0.3413,
+   0.2434,
+   0.2899,
+   1.0,
+   0.3823,
+   0.224,
+   0.4367,
+   0.2389,
+   0.2393,
+   0.1284,
+   0.1295,
+   0.2095,
+   0.1821,
+   0.2205,
+   0.1935,
+   0.2915,
+   0.2561
+  ],
+  [
+   0.2802,
+   0.2961,
+   0.2737,
+   0.3522,
+   0.316,
+   0.298,
+   0.3823,
+   1.0,
+   0.3892,
+   0.3791,
+   0.2171,
+   0.2173,
+   0.1211,
+   0.1213,
+   0.2052,
+   0.1805,
+   0.2034,
+   0.1987,
+   0.2715,
+   0.2083
+  ],
+  [
+   0.3211,
+   0.2536,
+   0.3144,
+   0.2826,
+   0.3558,
+   0.285,
+   0.224,
+   0.3892,
+   1.0,
+   0.2295,
+   0.2006,
+   0.2234,
+   0.1549,
+   0.183,
+   0.231,
+   0.2256,
+   0.2428,
+   0.2196,
+   0.2605,
+   0.1734
+  ],
+  [
+   0.2203,
+   0.2779,
+   0.2126,
+   0.3342,
+   0.2503,
+   0.3248,
+   0.4367,
+   0.3791,
+   0.2295,
+   1.0,
+   0.2352,
+   0.224,
+   0.123,
+   0.1269,
+   0.1877,
+   0.1749,
+   0.2019,
+   0.1848,
+   0.2909,
+   0.2757
+  ],
+  [
+   0.2013,
+   0.1909,
+   0.1986,
+   0.1985,
+   0.2153,
+   0.2306,
+   0.2389,
+   0.2171,
+   0.2006,
+   0.2352,
+   1.0,
+   0.2658,
+   0.1445,
+   0.1444,
+   0.1908,
+   0.1849,
+   0.1955,
+   0.1936,
+   0.222,
+   0.2643
+  ],
+  [
+   0.2419,
+   0.2063,
+   0.2457,
+   0.214,
+   0.23,
+   0.2824,
+   0.2393,
+   0.2173,
+   0.2234,
+   0.224,
+   0.2658,
+   1.0,
+   0.193,
+   0.1929,
+   0.2424,
+   0.2274,
+   0.2432,
+   0.2322,
+   0.2539,
+   0.2185
+  ],
+  [
+   0.2203,
+   0.0879,
+   0.2421,
+   0.1013,
+   0.1418,
+   0.2327,
+   0.1284,
+   0.1211,
+   0.1549,
+   0.123,
+   0.1445,
+   0.193,
+   1.0,
+   0.4217,
+   0.2282,
+   0.2365,
+   0.2231,
+   0.2237,
+   0.235,
+   0.1442
+  ],
+  [
+   0.2493,
+   0.0879,
+   0.2756,
+   0.1014,
+   0.1422,
+   0.2551,
+   0.1295,
+   0.1213,
+   0.183,
+   0.1269,
+   0.1444,
+   0.1929,
+   0.4217,
+   1.0,
+   0.2282,
+   0.291,
+   0.2733,
+   0.2237,
+   0.2385,
+   0.1448
+  ],
+  [
+   0.2935,
+   0.1668,
+   0.3155,
+   0.1786,
+   0.2216,
+   0.3164,
+   0.2095,
+   0.2052,
+   0.231,
+   0.1877,
+   0.1908,
+   0.2424,
+   0.2282,
+   0.2282,
+   1.0,
+   0.3495,
+   0.3719,
+   0.2775,
+   0.3298,
+   0.1795
+  ],
+  [
+   0.2636,
+   0.1506,
+   0.271,
+   0.1601,
+   0.1901,
+   0.2593,
+   0.1821,
+   0.1805,
+   0.2256,
+   0.1749,
+   0.1849,
+   0.2274,
+   0.2365,
+   0.291,
+   0.3495,
+   1.0,
+   0.4625,
+   0.3071,
+   0.2674,
+   0.1641
+  ],
+  [
+   0.288,
+   0.1735,
+   0.3133,
+   0.1818,
+   0.2104,
+   0.2981,
+   0.2205,
+   0.2034,
+   0.2428,
+   0.2019,
+   0.1955,
+   0.2432,
+   0.2231,
+   0.2733,
+   0.3719,
+   0.4625,
+   1.0,
+   0.3387,
+   0.3386,
+   0.1863
+  ],
+  [
+   0.2469,
+   0.1689,
+   0.249,
+   0.1774,
+   0.206,
+   0.2419,
+   0.1935,
+   0.1987,
+   0.2196,
+   0.1848,
+   0.1936,
+   0.2322,
+   0.2237,
+   0.2237,
+   0.2775,
+   0.3071,
+   0.3387,
+   1.0,
+   0.255,
+   0.1704
+  ],
+  [
+   0.3275,
+   0.2104,
+   0.3714,
+   0.2333,
+   0.2402,
+   0.4054,
+   0.2915,
+   0.2715,
+   0.2605,
+   0.2909,
+   0.222,
+   0.2539,
+   0.235,
+   0.2385,
+   0.3298,
+   0.2674,
+   0.3386,
+   0.255,
+   1.0,
+   0.2859
+  ],
+  [
+   0.1829,
+   0.1745,
+   0.1891,
+   0.1857,
+   0.198,
+   0.2634,
+   0.2561,
+   0.2083,
+   0.1734,
+   0.2757,
+   0.2643,
+   0.2185,
+   0.1442,
+   0.1448,
+   0.1795,
+   0.1641,
+   0.1863,
+   0.1704,
+   0.2859,
+   1.0
+  ]
+ ]
+}

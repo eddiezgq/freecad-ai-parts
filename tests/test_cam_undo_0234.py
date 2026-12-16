@@ -46,7 +46,7 @@ def test_undoable_nesting_and_abort():
 
 def test_mutators_are_undo_steps():
     """改加工树的函数都是一个撤销步骤"""
-    for fn in ("new_job", "sync_machine", "new_op", "new_tilt_setup", "hole_setups", "regenerate", "add_live_op", "add_five_op",
+    for fn in ("new_job", "sync_machine", "new_op", "new_tilt_setup", "hole_setups", "rest_setups", "regenerate", "add_live_op", "add_five_op",
                "draft", "confirm", "add_op", "copy_op", "move", "calculate", "acknowledge_unknowns"):
         assert hasattr(getattr(CO, fn), "__wrapped__"), fn
 

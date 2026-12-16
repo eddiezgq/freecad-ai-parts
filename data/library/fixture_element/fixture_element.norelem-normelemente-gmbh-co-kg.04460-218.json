@@ -1,0 +1,198 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 68.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 47.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 90.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.04460-218",
+  "license": "params-only",
+  "model": "04460-218",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_sideclamps.py）；04460 Side clamps，Form B: with prism jaw；用一颗 M16 螺钉穿过本体孔 D1 = 16.5 mm 拧进孔系底板的 M16 螺纹孔（螺钉目录没写随不随货、没写长度，另配）；外形长 L、宽 B、高 H，端口在螺钉轴线上，包络取以螺钉轴线为中心、长 2·max(L1, L−L1) = 90 mm 的方块（偏保守）；钳口行程 S1 = 7 mm（暂无对应参数名，没写）；推压面高度范围、推压面宽、可用行程、松开退让位置目录没标，没写，所以侧压器拼装搜索暂不用这个元件",
+  "params": {
+    "clamping_force_n": {
+      "condition": "目录列 Clamping force N；目录没写对应的拧紧力矩",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“04460-118 04460-218 18 68 M16 16,5 47 35 13 86 41 7 21500 20”",
+        "page": 524
+      },
+      "value": 21500.0
+    },
+    "element_kind": {
+      "condition": "只夹紧、不定位；钳口沿俯视长度方向推",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“04460 Side clamps”",
+        "page": 524
+      },
+      "value": "side_clamp"
+    },
+    "height_mm": {
+      "condition": "H（本体高：底面到钳口顶）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“04460-118 04460-218 18 68 M16 16,5 47 35 13 86 41 7 21500 20”",
+        "page": 524
+      },
+      "value": 47.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定：压紧件是夹持层（ADR-0177 第 2 条）"
+      },
+      "value": "holding"
+    },
+    "length_mm": {
+      "condition": "L（俯视长，沿推的方向）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“04460-118 04460-218 18 68 M16 16,5 47 35 13 86 41 7 21500 20”",
+        "page": 524
+      },
+      "value": 86.0
+    },
+    "material": {
+      "condition": "本体",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“Material: Steel. Version: Case-hardened and black oxidised.”",
+        "page": 524
+      },
+      "value": "steel"
+    },
+    "max_tightening_torque_nm": {
+      "condition": "Tightening torque max. Nm（列名；目录没写是哪颗螺钉）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“04460-118 04460-218 18 68 M16 16,5 47 35 13 86 41 7 21500 20”",
+        "page": 524
+      },
+      "value": 20.0
+    },
+    "width_mm": {
+      "condition": "B（俯视宽）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“04460-118 04460-218 18 68 M16 16,5 47 35 13 86 41 7 21500 20”",
+        "page": 524
+      },
+      "value": 68.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "一颗螺钉穿过本体孔拧进孔网，没有定位孔"
+          },
+          "value": "screw"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "本体底面，压在孔系底板顶面上"
+          },
+          "value": "mount"
+        },
+        "thread": {
+          "condition": "D（螺钉螺纹）",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 524 页原文“04460-118 04460-218 18 68 M16 16,5 47 35 13 86 41 7 21500 20”",
+            "page": 524
+          },
+          "value": "M16"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}
