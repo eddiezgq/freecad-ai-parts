@@ -359,6 +359,7 @@ class JobPanel:
 # ---------------------------------------------------------------- 工序
 IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
 PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
+CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
 AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
@@ -498,6 +499,8 @@ class OpPanel:
             self._impeller_tab(spin)
         if op.OpKind == "parallel":                       # 平行精加工（ADR-0263）
             self._parallel_tab(spin)
+        if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
+            self._zlevel_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -758,6 +761,37 @@ class OpPanel:
         f.addRow("", self.par_cross)
         self.tabs.addTab(w, T("平行精加工"))
 
+    def _zlevel_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.zl_from = spin(float(getattr(op, "SlopeFrom", 0.0)), 0, 90, 2)
+        self.zl_to = spin(float(getattr(op, "SlopeTo", 90.0)), 0, 90, 2)
+        f.addRow(T("只铣坡度从 °"), self.zl_from)
+        f.addRow(T("到 °"), self.zl_to)
+        self.zl_add = QtWidgets.QCheckBox(T("缓处加层（两层沿面距离超过行距的地方）"))
+        self.zl_add.setChecked(bool(getattr(op, "AddCuts", True)))
+        f.addRow("", self.zl_add)
+        self.zl_min = spin(float(getattr(op, "MinStepDown", 0.0)), 0, 10, 3)
+        f.addRow(T("加层最小层深 mm（0 = 层深的 1/16）"), self.zl_min)
+        self.zl_flat = QtWidgets.QCheckBox(T("平缓处、平面用平行往复补刀"))
+        self.zl_flat.setChecked(bool(getattr(op, "FlatCuts", True)))
+        f.addRow("", self.zl_flat)
+        self.zl_dir = QtWidgets.QComboBox()
+        for k, label in CUT_DIRS:
+            self.zl_dir.addItem(T(label), k)
+        self.zl_dir.setCurrentIndex(max(self.zl_dir.findData((getattr(op, "CutDir", "") or "climb").strip()), 0))
+        f.addRow(T("走刀方向"), self.zl_dir)
+        self.tabs.addTab(w, T("等高精加工"))
+
+    def zlevel_settings(self) -> dict:
+        if self.zl_from.value() >= self.zl_to.value():
+            raise CO.CamObjError(T("坡度范围的起要小于止"))
+        return {"SlopeFrom": self.zl_from.value(), "SlopeTo": self.zl_to.value(), "AddCuts": self.zl_add.isChecked(),
+                "FlatCuts": self.zl_flat.isChecked(), "CutDir": self.zl_dir.currentData() or "climb", "MinStepDown": self.zl_min.value()}
+
     def parallel_settings(self) -> dict:
         if self.par_from.value() >= self.par_to.value():
             raise CO.CamObjError(T("坡度范围的起要小于止"))
@@ -804,6 +838,12 @@ class OpPanel:
         if op.OpKind == "parallel":
             a = self.parallel_settings()
             if not hasattr(op, "PassAngle"):              # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "zlevel":
+            a = self.zlevel_settings()
+            if not hasattr(op, "AddCuts"):                # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
