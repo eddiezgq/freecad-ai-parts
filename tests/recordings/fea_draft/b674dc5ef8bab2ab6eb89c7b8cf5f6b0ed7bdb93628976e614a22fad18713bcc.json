@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "b674dc5ef8bab2ab6eb89c7b8cf5f6b0ed7bdb93628976e614a22fad18713bcc",
+  "response": {
+    "id": "d883a80e-c439-4b09-aca8-aed95473e5be",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "Pin SH-PIN, 40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": "pushing sideways",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "a force of 2 kN acts on the +z end face",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "a force of 2 kN acts on the +z end face, pushing sideways",
+          "type": "force"
+        }
+      ],
+      "name": "SH-PIN lateral push",
+      "questions": [
+        "“pushing sideways”（侧向推）没有指明是哪个方向：是 +x、-x、+y 还是 -y？请明确作用在 F2 上的 2 kN 力的方向（未定之前不能写静力分析步）。",
+        "是否需要补充其他载荷（如自重）或工况？原话未提及，默认只这一项。"
+      ]
+    }
+  }
+}

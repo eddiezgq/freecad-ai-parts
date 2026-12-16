@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "76dc90f72efd9bd2315db13a4936ace847277086890594ad847b62bd779de6bf",
+  "response": {
+    "id": "9cef11fd-a6e0-4956-8cf9-e585665b4834",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "2.5 MPa",
+            "unit": "MPa",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "The -z face is fixed; the Ø25 bore carries an internal pressure of 2.5 MPa, and the +z face of the Ø45 boss carries a pressure of 1.5 MPa.",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_end_cover_pressure",
+      "questions": [
+        "端盖的 Ø25 孔用“内压 2.5 MPa”，但零件几何是 Ø25 深 30 的盲孔（孔底在 z=0）；请确认该压力是否只加在孔壁 F3 上，还是也要包含孔底（若孔底存在，清单中未见独立特征）。",
+        "请确认“Ø45 boss 的 +z 面”指 F5（z=30.0，朝 +z，面积 1100 mm²）这一点。",
+        "原话未说明分析类型与是否需要模态/固有频率分析；目前按静力（pressure 载荷给全）起草，若需模态请补充阶数。"
+      ]
+    }
+  }
+}

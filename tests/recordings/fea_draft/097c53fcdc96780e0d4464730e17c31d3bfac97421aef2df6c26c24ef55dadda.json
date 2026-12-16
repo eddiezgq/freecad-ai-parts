@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "097c53fcdc96780e0d4464730e17c31d3bfac97421aef2df6c26c24ef55dadda",
+  "response": {
+    "id": "0950ebd1-f5e7-427d-877f-c1de2bb86669",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "Sheet-metal channel SHT-U, 6061-T6.",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix both bottom edges at y = 0 and y = 300",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a uniform pressure of 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "the bottom plate carries a uniform pressure of 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "the bottom plate carries a uniform pressure of 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-U_6061T6_pressure",
+      "questions": [
+        "板厚尚未确定（\"The sheet thickness is not decided yet.\"），请给出厚度值和单位，才能建壳厚度。",
+        "压力 0.02 MPa 作用在 F1（底面，法向 +z）上，请确认加载面是 F1 底面，以及压力是否沿 -z（压向板面）作用；原话未说明方向，程序按面法向加载还是需指定？",
+        "\"both bottom edges at y = 0 and y = 300\" 我理解为底面上位于 y=0 的边（F4）和 y=300 的边（F6）固定，请确认。",
+        "是否只做静力分析？另是否需要模态/固有频率分析？"
+      ]
+    }
+  }
+}

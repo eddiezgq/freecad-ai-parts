@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "b268777d7f5e82fa0bbe2d455ca218e5a683bce7f4fb7548a5d9d372d36e3149",
+  "response": {
+    "id": "efa5474c-4994-4d08-9b6b-e5b7292d3def",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "z = 0 的端面固定，Ø25 轴段上加扭矩 30 N·m。",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 shaft torsion 30 N·m",
+      "questions": [
+        "扭矩方向（绕轴 +z 还是 -z）原话未说明，请确认。",
+        "扭矩作用在 F1（Ø25 轴段外圆，z 30…90）上，是否就是整个 Ø25 轴段？若是施加到轴端面或某个特定截面，请指出。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "82a4c75f48341475c62df657e99630ce05693fd3388cde7a0495cacb660c6fca",
+  "response": {
+    "id": "5e38dba9-c597-4d7f-8184-ce8cd013b8b9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆管，外径 89 mm、壁厚 5 mm",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "Q235 圆管，外径 89 mm、壁厚 5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 5 mm",
+              "unit": "mm",
+              "value": 5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "左柱顶（x = 0，z = 1500 的节点）受 3 kN 的力，方向 +x",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "左柱顶（x = 0，z = 1500 的节点）受 3 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2-portal-frame-static",
+      "questions": [
+        "原话未说明工况划分与组合系数，也未提模态/固有频率分析，因此只起草了一个静力分析步（10 kN、3 kN 两个力同时作用）；如需要分工况或模态分析请补充。"
+      ]
+    }
+  }
+}

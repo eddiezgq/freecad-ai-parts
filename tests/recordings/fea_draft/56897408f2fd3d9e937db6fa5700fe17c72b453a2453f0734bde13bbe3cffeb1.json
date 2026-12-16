@@ -1,0 +1,89 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "56897408f2fd3d9e937db6fa5700fe17c72b453a2453f0734bde13bbe3cffeb1",
+  "response": {
+    "id": "57d8a4d7-d72d-4301-ab02-f9aeedd583ff",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR_static",
+      "questions": [
+        "扭矩 85 N·m 绕轴线的转向（正 / 负，即绕 +z 还是 -z）原话没有给出，请确认；程序按 Ø28 轴伸（F4）的轴线定扭轴，大小 85 N·m 已按原话填。",
+        "Ø45 齿轮段的径向力 4 kN 已按 bearing_load（仅压一侧）施加在 F1 上，若实际是齿轮啮合传来的单一方向的力、希望按 force 施加在同一侧，请说明。"
+      ]
+    }
+  }
+}

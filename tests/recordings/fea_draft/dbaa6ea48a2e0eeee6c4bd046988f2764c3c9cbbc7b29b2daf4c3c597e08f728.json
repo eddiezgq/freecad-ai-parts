@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "dbaa6ea48a2e0eeee6c4bd046988f2764c3c9cbbc7b29b2daf4c3c597e08f728",
+  "response": {
+    "id": "adb96f85-a1ce-410b-9e65-69dc76215c2f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 shaft torsion",
+      "questions": [
+        "扭矩方向：原话没有说扭矩绕 z 轴的转向（+z 还是 -z），请确认 30 N·m 的旋向。",
+        "z = 0 的端面固定：清单中有两处 z = 0 相关的面——F5（端面，z = -0.0）和 F7（台阶面，z = 30.0 的轴肩）。这里按 F5 端面取；若指的是台阶面请指出。",
+        "“两端 Ø20 轴段只限制径向”按圆柱支承 radial 写（对应 F2、F3）；是否还需要限制轴向或切向，请确认。",
+        "分析类型未明说，按静力写；若需要模态/固有频率请说明。"
+      ]
+    }
+  }
+}

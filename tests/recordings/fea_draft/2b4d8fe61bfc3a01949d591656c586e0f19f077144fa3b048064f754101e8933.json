@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "2b4d8fe61bfc3a01949d591656c586e0f19f077144fa3b048064f754101e8933",
+  "response": {
+    "id": "e34a9d69-aa70-46b2-ac15-67dc609a97c3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "20 N 的力",
+            "unit": "N",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PL-STRIP_cantilever",
+      "questions": [
+        "20 N 的力是否均匀分布在整个 x = 250 边上（取边 2，即 F3）？",
+        "只做静力分析（static）一步，还是还需要模态 / 固有频率分析？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "77b382b933747cb3787962a7d3389f86fb106af5a33c9540327eb8b5e4f2d02a",
+  "response": {
+    "id": "b57d3216-fb29-45df-9035-caacc21c0e13",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴段上加扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG shaft static + modal",
+      "questions": [
+        "扭矩 120 N·m 的转向绕轴线是哪一侧（+z 还是 -z）？原话未给转向。",
+        "Ø40 轴段（F1）上的扭矩是沿整个轴段均为布还是按锥度施加？原话只说“上加扭矩”，未说明施加范围/分布方式。",
+        "两处 Ø30 轴承位是否都只约束径向（radial），不约束切向和轴向？请确认。",
+        "模态分析是否与静力同一约束条件（两处轴承位径向约束 + Ø24 端面固定）？"
+      ]
+    }
+  }
+}

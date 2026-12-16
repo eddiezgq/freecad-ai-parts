@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "106e5278e696114d42bb89c18c60cdfbdcd6960b62871b366628f161d8046679",
+  "response": {
+    "id": "f2710674-a220-4a8c-97ac-0fd6b41de850",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "fix the end face at z = 135",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "torque"
+        },
+        {
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "static"
+        }
+      ],
+      "name": "SH-1",
+      "questions": [
+        "两个 Ø35 径向支承对应 F2（z 70…90）和 F3（z 0…20），符合清单里“Ø35 轴颈”的描述，请确认。",
+        "z = 135 的端面取 F6（朝 +z，z = 135）；是整面固定（全约束），还是只约束部分自由度？",
+        "60 N·m 扭矩作用在 Ø45 齿轮座 F1 上，但绕轴线（z）的转向（+z 右旋 还是 -z 右旋）原话没说，请给出正负方向；是否按整面加载？",
+        "原话只说“两处 Ø35 轴颈只作径向支承”，是否两个支承都不限转动和轴向自由度（即仅 radial）？",
+        "是否只做静力分析（static），还是另有模态/频率要求？",
+        "原话未给扭矩的转向与轴承载荷大小，是否需要我按径向力或反力单独提问补充？"
+      ]
+    }
+  }
+}

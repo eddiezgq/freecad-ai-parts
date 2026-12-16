@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "eef2aacdc4496dbc1bfeca25c72ab9ff384ead053d03e3a4a6e4c4fedbc2af37",
+  "response": {
+    "id": "38554ac5-0581-4fee-aa10-085414162d93",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受均布压力 20 MPa",
+            "unit": "MPa",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "受内压 5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø30 内孔受内压 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 端面固定，+z 端面受均布压力 20 MPa，Ø30 内孔受内压 5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW_pressure",
+      "questions": [
+        "是否只做这一个静力工况（固定 -z 端面 + 端面压力 + 内孔内压），还是还需要模态/固有频率分析？",
+        "端面均布压力 20 MPa 是全部施加在 +z 端面 F3 的环形端面上，还是也作用在其他端面？",
+        "内压 5 MPa 的“Ø30 内孔”是否就是清单中的 F2（Ø30 孔面，深 120 mm）？",
+        "是否需要开启大变形/小变形设置、网格尺寸等参数？原话未给。"
+      ]
+    }
+  }
+}

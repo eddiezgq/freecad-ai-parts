@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "c66fef6f000b0f327e54c8e0666271b65ab1900502c7537881209be84e8931cc",
+  "response": {
+    "id": "77cbf020-ba9c-4bad-aab4-db6d89de9be6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "立板受均布压力 0.05 MPa",
+            "unit": "MPa",
+            "value": 0.05
+          },
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定，立板受均布压力 0.05 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2_bracket_static",
+      "questions": [
+        "“立板”按面特征清单理解为 x = 120 的中面 F2（法向 -x）；若立板不是 F2，请指明对应特征编号。",
+        "“底板 x = 0 那条边固定”按 F6（x = 0 的边界边，长 80）取；若应取整个底板区域或其他边，请确认。",
+        "板厚 1.5 mm 已按 304 不锈钢壳取；是否需要按实际 r / 折弯角建模（清单中折边 F4 仅作面交线处理）？"
+      ]
+    }
+  }
+}

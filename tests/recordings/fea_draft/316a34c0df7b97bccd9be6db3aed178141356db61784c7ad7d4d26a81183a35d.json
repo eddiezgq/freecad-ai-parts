@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "316a34c0df7b97bccd9be6db3aed178141356db61784c7ad7d4d26a81183a35d",
+  "response": {
+    "id": "913b57a1-5a91-4324-b8fd-1b1bef4f95bd",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "底面（-z 面）固定",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 bearing housing",
+      "questions": [
+        "原话“Direction -z”这里是径向载荷方向；确认这是否为沿 -z 的单向径向轴承载荷。",
+        "未给出重力载荷、安全系数或其它工况，如果不需要，请忽略。",
+        "未给出网格尺寸、单元类型或求解精度要求。"
+      ]
+    }
+  }
+}

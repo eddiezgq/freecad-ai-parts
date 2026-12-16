@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "116e9ecec7660692dae8eb12dab4e4cf827c2a6f6bb9428a330b68636ca68f82",
+  "response": {
+    "id": "b5ee088f-3763-4a98-9e30-ecbd4f52a4e5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "法兰 FLG-120，QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "受径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "加扭矩 300 N·m",
+            "unit": "N·m",
+            "value": 300
+          },
+          "part": 1,
+          "quote": "Ø40 孔上加扭矩 300 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-120 static",
+      "questions": [
+        "扭矩 300 N·m 未说明绕轴的正负方向（+z 还是 -z），请确认方向。"
+      ]
+    }
+  }
+}
