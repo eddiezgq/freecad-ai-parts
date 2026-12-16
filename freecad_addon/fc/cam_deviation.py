@@ -28,7 +28,7 @@ def model_triangles(shape, z_shift: float, tol: float = TESS) -> np.ndarray:
     return P[F] if len(F) else np.zeros((0, 3, 3))
 
 
-KINDS = {"endmill": "endmill", "ballend": "ballend", "chamfer": "chamfer", "bullnose": "bullnose", "taper": "taper"}
+KINDS = {"endmill": "endmill", "ballend": "ballend", "chamfer": "chamfer", "bullnose": "bullnose", "taper": "taper", "barrel": "barrel"}
 
 
 def engrave_part(part, engrave) -> None:
@@ -36,7 +36,7 @@ def engrave_part(part, engrave) -> None:
     for e in engrave or []:
         t = e["tool"]
         sp = {"kind": KINDS.get(t.get("kind", "endmill"), "endmill"), "d": float(t["d"])}
-        for k in ("tip_d", "angle", "half_angle", "corner_r", "L"):
+        for k in ("tip_d", "angle", "half_angle", "corner_r", "L", "form", "seg_r", "taper"):
             if t.get(k) is not None:
                 sp[k] = t[k]
         tool = DX.Tool.from_spec(sp)

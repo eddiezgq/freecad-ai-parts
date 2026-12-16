@@ -136,6 +136,9 @@ class Result:
     machined: list[int] = field(default_factory=list)
     rotation: tuple | None = None
     assembly: A.Assembly | None = None
+    designed: list = field(default_factory=list)       # 按自研族生成、这次用上的件 [(元件, StrapMade)]（ADR-0260 S5，design=True 时）
+    press_needs: list = field(default_factory=list)    # 压板缺口（ADR-0256 T3）：每个压紧区要多高、伸多远
+    press_catalog: dict = field(default_factory=dict)  # 目录里够得着的压板 → 能压的压紧区
     checks: dict[str, CheckResult] = field(default_factory=dict)
     items: dict[str, CheckResult] = field(default_factory=dict)      # 可行性五项
     notes: list[str] = field(default_factory=list)
@@ -292,7 +295,7 @@ def _clip(boxes: Sequence[A.Box], axis: int, at: float, upper: bool) -> list[A.B
 def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, plates: Sequence[Mapping],
         stock: Mapping[str, int], comps: Mapping[str, Mapping], settings: P.Settings | None = None,
         candidates: Mapping[str, Mapping] | None = None, solver: str = "bnb", adopt: bool = True,
-        cond: Conditions | None = None) -> Result:
+        cond: Conditions | None = None, design: bool = False) -> Result:
     """一道工序的一次装夹：取点、转向、拼装、校核、可行性五项。settings 给了 F3、F8、F9 要的数（摩擦、载荷、材料）时一并算。
     candidates：库存以外可以补进来的元件（例如公开库全部元件）；夹紧拼不出时缺口反推（ADR-0218 S1）拿它们验证需求。
     cond：工况数据（切削力、侧压器拧紧力矩等，ADR-0218 S7），给了就按最终夹具的位姿算 F3 的载荷工况。
@@ -327,7 +330,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     others = [x for x in locs if x not in pins and x not in planes]
     if pins and not others:                             # 一面两销（ADR-0218 S9）
         from engine.fixture import realpins
-        return realpins.run(geom, setup, feats, job, plates, stock, comps, settings, cond, res, faces_of, solver)
+        return realpins.run(geom, setup, feats, job, plates, stock, comps, settings, cond, res, faces_of, solver, candidates,
+                            design=design)
     if pins:
         st.findings.append(Finding(UNKNOWN, f"一面两销（{'、'.join(x['id'] for x in pins)}）和别的定位方式混用，这一版不拼"))
     if others:

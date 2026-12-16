@@ -233,7 +233,8 @@ class CamWorkbench(FreeCADGui.Workbench):
 
         self.appendMenu([MENU, ADD_MENU], list(cam_tree_panels.ADD_OPS) + ["Separator", "FAP_CamLive_live_face", "FAP_CamLive_live_keyway", "FAP_CamLive_live_flat",
                                                                        "FAP_CamLive_live_incl_hole",
-                                                                       "Separator", "FAP_CamFive_swarf5", "FAP_CamFive_surface5", "FAP_CamFive_curve5"])
+                                                                       "Separator", "FAP_CamFive_swarf5", "FAP_CamFive_surface5", "FAP_CamFive_curve5",
+                                                                       "FAP_CamFive_impeller5"])
 
     def ContextMenu(self, recipient):
         from freecad_addon.fc import cam_objects as CO
