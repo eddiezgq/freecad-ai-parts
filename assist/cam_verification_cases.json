@@ -3815,6 +3815,13 @@
   "category": "geom",
   "title": {"zh": "三维开粗细分层只铣台阶：碗形型腔切削时间不到每 0.5 mm 整层的一半，剩料多出不超过一个细分层", "en": "3D roughing fine steps on terraces only: bowl cavity cutting time under half of full 0.5 mm levels, leftover at most one fine step more"},
   "source": "ADR-0262"
+ },
+ {
+  "id": "CAM-431",
+  "test": "tests/test_cam_impeller_0261.py::test_feasible_range_plate_passage_vs_arcsin",
+  "category": "geom",
+  "title": {"zh": "叶轮流道：径向平板叶片之间球头能放的转角边界，二分结果对照 arcsin(R/r)", "en": "Impeller passage: ball-fit angle boundary between radial flat blades by bisection vs arcsin(R/r)"},
+  "source": "ADR-0261"
  }
  ]
 }

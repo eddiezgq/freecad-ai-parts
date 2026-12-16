@@ -44,7 +44,8 @@ TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "b
 AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
 LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）",
               "live_incl_hole": "斜孔（B 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
-FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线"}           # 五轴联动（ADR-0106 C3d）
+FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线",
+              "impeller5": "叶轮流道（五轴）"}           # 五轴联动（ADR-0106 C3d）
 
 
 PROBE_FEED = 3000.0          # 测头保护定位进给缺省（雷尼绍 Inspection Plus 手册示例 G65P9810Z10.F3000，ADR-0245）
@@ -259,6 +260,12 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "Depth5", "五轴沿曲线：往面里进给的深度（mm）")
         _add(obj, "App::PropertyFloat", "PoleMin", "五轴：刀轴离回转轴至少几度（让开奇异点；0 = 不让）")
         _add(obj, "App::PropertyBool", "AvoidCollision", "五轴：刀杆、刀柄碰零件时自动加大倾角")
+        # 叶轮流道（ADR-0261）：只对 impeller5 有用
+        _add(obj, "App::PropertyString", "ImpMode", "叶轮流道：rough = 流道开粗，hub = 轮毂精加工，blade = 叶片精加工（两侧叶片面）", "hub")
+        _add(obj, "App::PropertyInteger", "BladeCount", "叶轮流道：叶片数（0 = 按零件的回转对称自动找）", 0)
+        _add(obj, "App::PropertyBool", "ImpAll", "叶轮流道：所有流道都加工（不勾只加工点的这一个流道）", True)
+        _add(obj, "App::PropertyFloat", "Allowance5", "叶轮流道：轮毂、叶片面留的余量（mm）")
+        _add(obj, "App::PropertyFloat", "StepDown5", "叶轮流道开粗：每层离轮毂的高度差（mm，0 = 刀具半径）")
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
         # 测头测量（ADR-0245）：只对 probe 有用
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
@@ -1657,6 +1664,11 @@ def _five_tool(job, kind: str, need_len: float = 0.0):
              and float(t.get("flute_length_mm") or 0.0) >= need_len - 1e-9]
         if not c:
             raise CamObjError(f"刀具库里没有刃长不小于 {need_len:.1f} mm 的平底立铣刀（侧刃铣要刃长盖住整条直纹线）")
+    elif kind == "impeller5":                     # 叶轮流道（ADR-0261）：球头刀直径不超过流道在轮毂处最窄处的 0.8 倍
+        c = [t for t in lib["tools"] if t.get("kind") == "ball_endmill" and t.get("diameter_mm")
+             and float(t["diameter_mm"]) <= min(10.0, 0.8 * need_len) + 1e-9]
+        if not c:
+            raise CamObjError(f"刀具库里没有不超过 Ø{min(10.0, 0.8 * need_len):.1f} 的球头刀（流道在轮毂处最窄 {need_len:.1f} mm）")
     else:
         c = [t for t in lib["tools"] if t.get("kind") == "ball_endmill" and t.get("diameter_mm") and float(t["diameter_mm"]) <= 10 + 1e-9]
         if not c:
@@ -1693,6 +1705,13 @@ def add_five_op(setup, kind: str, subs: list[str]):
         for s_ in subs:
             b, t, _n = C5.ruled_rails(shape.getElement(s_), 8)
             need = max(need, float(max(np.linalg.norm(t - b, axis=1))))
+    if kind == "impeller5":
+        from analysis.cam import impeller as IMP
+
+        try:
+            need = _impeller_width(shape, subs)
+        except IMP.ImpellerError as e:
+            raise CamObjError(str(e)) from e
     t = _five_tool(job, kind, need)
     cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
     mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
@@ -1708,6 +1727,10 @@ def add_five_op(setup, kind: str, subs: list[str]):
     op.Depth5 = 0.2 if kind == "curve5" else 0.0
     op.PoleMin = 3.0
     op.AvoidCollision = kind == "surface5"
+    if kind == "impeller5":                          # 叶片精加工刀轴往外倒 3°（刀杆离开叶片面），其余按 ImpMode 的缺省
+        op.Tilt = 3.0
+        op.ImpMode = "hub"
+        op.StepOver = 0.1
     if vc and fz:
         regenerate(op)
     op.Check = "待确认"
@@ -1827,6 +1850,296 @@ def _limit_axes(op, axes, normals, acc: dict):
     return out
 
 
+IMP_TOL = 0.005         # 叶轮流道：刀头离零件比余量少这么多以内不算过切（数值误差）
+
+
+def _pieces(c, ax, ok, flag=False) -> list:
+    """一行刀位按 ok 断开成几段 [(球心, 刀轴, 前后要退刀)]：断开过的段前后都退刀（不能直接连过去，中间可能是叶片）"""
+    out, cur = [], []
+    split = flag or not bool(np.all(ok))
+    for k in range(len(c)):
+        if ok[k]:
+            cur.append(k)
+        else:
+            if len(cur) >= 2:
+                out.append((c[cur], ax[cur], split))
+            cur = []
+    if len(cur) >= 2:
+        out.append((c[cur], ax[cur], split))
+    return out
+
+
+def _impeller_geom(shape, subs, shift, n_st: int | None = None, step: float = 1.0):
+    """叶轮流道的几何：轮毂面、两侧叶片网格（工件坐标，左侧转角小、绕轴正向到右侧），叶轮轴（工件坐标）"""
+    from analysis.cam import impeller as IMP
+    from freecad_addon.fc import cam_impeller as CI
+
+    if len(subs) != 3 or any(not s_.startswith("Face") for s_ in subs):
+        raise IMP.ImpellerError("先点轮毂面，再点流道两侧的两个叶片面（一共 3 个面）")
+    hub, wa, wb = (shape.getElement(s_) for s_ in subs)
+    fr0 = CI.hub_frame(hub)
+    fr = IMP.Frame(fr0.o + shift, fr0.k, fr0.e1, fr0.e2)
+    PA, NA = CI.wall_grid(wa, hub)
+    PB, NB = CI.wall_grid(wb, hub)
+    PA, PB = PA + shift, PB + shift
+    mid = lambda W: W[len(W) // 2, 0]
+    ta, tb = IMP.to_cyl(mid(PA)[None], fr)[1][0], IMP.to_cyl(mid(PB)[None], fr)[1][0]
+    if ((tb - ta + np.pi) % (2 * np.pi) - np.pi) < 0:
+        PA, NA, PB, NB = PB, NB, PA, NA
+    if n_st is None:
+        *_r, m = IMP.match_walls(PA, NA, PB, NB, fr, 2)
+        n_st = int(min(400, max(9, np.ceil((m[-1] - m[0]) / step) + 1)))
+    PL, NL, PR, NR, _m = IMP.match_walls(PA, NA, PB, NB, fr, n_st)
+    # 法向朝流道：左侧叶片的法向应指向右侧叶片
+    if float(np.mean(((PR[:, :1] - PL) * NL).sum(-1))) < 0:
+        NL = -NL
+    if float(np.mean(((PL[:, :1] - PR) * NR).sum(-1))) < 0:
+        NR = -NR
+    return hub, fr, PL, NL, PR, NR
+
+
+def _impeller_width(shape, subs) -> float:
+    """流道在轮毂处最窄的地方（两侧叶根点的距离，选刀用）"""
+    _hub, _fr, PL, _nl, PR, _nr = _impeller_geom(shape, subs, np.zeros(3), n_st=21)
+    return float(np.min(np.linalg.norm(PL[:, 0] - PR[:, 0], axis=1)))
+
+
+def _impeller5(op, t, shape, subs, shift, z_top):
+    """叶轮流道（ADR-0261）：→ ([一组一组的刀位段：[(刀尖, 刀轴, 前后要退刀), …], …], 说明, 成批碰撞判据 clear(球心, 刀轴))。
+    每组内之字形直接连，组间退刀"""
+    from analysis.cam import impeller as IMP
+    from freecad_addon.fc import cam_impeller as CI
+
+    d = float(t["diameter_mm"])
+    R = d / 2
+    if t.get("kind") != "ball_endmill":
+        raise CamObjError(f"{op.Label}：叶轮流道现在只用球头刀（锥度球头刀、圆鼻刀还没做）")
+    mode = (op.ImpMode or "hub").strip()
+    if mode not in ("rough", "hub", "blade"):
+        raise CamObjError(f"{op.Label}：叶轮流道的加工方式只有 rough（流道开粗）、hub（轮毂精加工）、blade（叶片精加工），不是 {mode}")
+    allow = max(0.0, float(op.Allowance5 or 0.0))
+    step = max(0.2, d / 6)
+    try:
+        hub, fr, PL, NL, PR, NR = _impeller_geom(shape, subs, shift, step=step)
+    except IMP.ImpellerError as e:
+        raise CamObjError(f"{op.Label}：{e}") from e
+    v_, f_ = shape.tessellate(PART_TESS)
+    V_ = np.array([[p.x, p.y, p.z - z_top] for p in v_])
+    dist = IMP.MeshDist(V_[np.array(f_)])           # KD 树加速的距离（叶轮三角形多、刀位多）
+    parts, pnote = _tool_parts(t, R)
+    hs, req = [], []                              # 刃部侧面、刀杆、刀柄沿刀轴的取样高度（离球心）与要求的最小距离（同 shank_clear 的间隙）
+    for pt in parts:
+        z0, z1, r = pt[:3]
+        clr = pt[3] if len(pt) > 3 else 0.5
+        n_ = max(2, int(np.ceil((z1 - z0) / max(r / 2, 0.5))) + 1)
+        hs += list(np.linspace(z0, z1, n_))
+        req += [r + clr + 0.02] * n_
+    hs, req = np.array(hs), np.array(req)
+    note = pnote
+    sL, sR = IMP.span_dirs(PL), IMP.span_dirs(PR)
+    n_st = len(PL)
+
+    def hub_pose(i, ts):                         # 轮毂上的接触：球心 = 投影点 + (R + 余量)·法向，刀轴在两侧展向间插值
+        P0 = IMP.lerp_cyl(np.repeat(PL[i:i + 1, 0], len(ts), 0), np.repeat(PR[i:i + 1, 0], len(ts), 0), ts, fr)
+        Q, Nn, ok = CI.hub_project(hub, P0 - shift)
+        Q = Q + shift
+        up = (sL[i] + sR[i])
+        Nn = np.where(((Nn * up).sum(1) < 0)[:, None], -Nn, Nn)
+        ax = IMP.axis_between(np.repeat(sL[i:i + 1], len(ts), 0), np.repeat(sR[i:i + 1], len(ts), 0), ts)
+        c = Q + (R + allow) * Nn
+        return c, ax, ok
+
+    def clear(c, ax):                            # 球头离零件不少于余量；刃部侧面、刀杆、刀柄按 shank_clear 的间隙（放刀区间就按这个收窄）
+        c = np.atleast_2d(c)
+        ok = dist(c) - R >= allow - IMP_TOL
+        if ax is not None and len(hs):
+            ax = np.atleast_2d(ax)
+            pts = (c[:, None, :] + hs[None, :, None] * ax[:, None, :]).reshape(-1, 3)
+            ok &= (dist(pts).reshape(len(c), len(hs)) >= req[None, :]).all(1)
+        return ok
+
+    def hub_rows(n_rows_min=2, sover=None):
+        rng = []
+        for i in range(n_st):
+            def ok(ts, i=i):
+                c, ax, inside = hub_pose(i, np.asarray(ts, float))
+                return inside & clear(c, ax)
+            rng.append(IMP.feasible_range(ok))
+        good = [i for i in range(n_st) if rng[i] is not None]
+        if not good:
+            raise CamObjError(f"{op.Label}：球头刀 Ø{d:g} 在这个流道的轮毂上处处会碰叶片，换小一点的刀")
+        width = 0.0
+        for i in good:
+            a, b = rng[i]
+            ca, _x, _o = hub_pose(i, np.array([a, b]))
+            width = max(width, float(np.linalg.norm(ca[1] - ca[0])))
+        so = sover if sover is not None else max(0.05, (op.StepOver or 0.1) * d)
+        n_rows = max(n_rows_min, int(np.ceil(width / so)) + 1)
+        rows = []
+        for k in range(n_rows):
+            cs, axs, ok_ = [], [], []
+            for i in range(n_st):
+                if rng[i] is None:
+                    cs.append(np.full(3, np.nan))
+                    axs.append(np.full(3, np.nan))
+                    ok_.append(False)
+                    continue
+                a, b = rng[i]
+                c, ax, _o = hub_pose(i, np.array([a + (b - a) * k / max(n_rows - 1, 1)]))
+                cs.append(c[0])
+                axs.append(ax[0])
+                ok_.append(True)
+            rows += _pieces(np.array(cs), np.array(axs), np.array(ok_))
+        return rows, width / max(n_rows - 1, 1), len(good)
+
+    groups = []
+    hit = 0
+    if mode == "hub":
+        rows, s_act, ng = hub_rows()
+        groups.append(rows)
+        note += (f"；轮毂精加工：流道里 {len(rows)} 行，行距 {s_act:.3f} mm，理论残留高度 {IMP.scallop(R, s_act):.4f} mm"
+                 f"（按平面算）；刀轴在两侧叶片的展向之间插值")
+        if ng < n_st:
+            note += f"；{n_st - ng} 个流向站位刀放不进去（流道太窄），没走刀"
+    elif mode == "blade":
+        lean_deg = float(op.Tilt or 0.0)
+        so = max(0.05, (op.StepOver or 0.1) * d)
+        for W, Nw, s_dir in ((PL, NL, sL), (PR, NR, sR)):
+            Ls = IMP.span_lengths(W)
+            levels = list(np.arange(float(Ls.max()), 0.0, -so))
+            rows = []
+
+            def pose(dv, W=W, Nw=Nw, s_dir=s_dir):
+                P, n_ = IMP.span_point(W, Nw, dv)
+                c = P + (R + allow) * n_
+                ax = IMP.lean(s_dir, n_, lean_deg)
+                return c, ax
+
+            low = np.full(n_st, np.nan)               # 每个站位刀能下到离叶根多近（球头不碰轮毂）
+            for i in range(n_st):
+                def ok(ds, i=i, W=W, Nw=Nw, s_dir=s_dir):
+                    out = []
+                    for dv in np.atleast_1d(ds):
+                        P, n_ = IMP.span_point(W[i:i + 1], Nw[i:i + 1], dv)
+                        c = P + (R + allow) * n_
+                        out.append(bool(np.isfinite(c).all() and clear(c, None)[0]))
+                    return np.array(out)
+                r_ = IMP.feasible_range(ok, 0.0, float(Ls[i]))
+                if r_ is not None:
+                    low[i] = r_[0]
+            for dv in levels:
+                dd = np.where(np.isfinite(low) & (dv >= low), np.minimum(dv, Ls), np.nan)
+                rows.append(pose(dd))
+            if np.isfinite(low).any():
+                rows.append(pose(low))                 # 叶根那一行：每个站位贴着轮毂能下到的最低处
+            seg_rows = []
+            for c, ax in rows:
+                ok_ = np.isfinite(c).all(1)
+                fin = ok_.copy()
+                ok_[ok_] &= clear(c[ok_], ax[ok_])
+                hit += int((fin & ~ok_).sum())
+                seg_rows += _pieces(c, ax, ok_)
+            if seg_rows:
+                groups.append(seg_rows)
+        if not groups:
+            raise CamObjError(f"{op.Label}：球头刀 Ø{d:g} 在两侧叶片上处处会碰，换小一点的刀")
+        note += (f"；叶片精加工：两侧叶片面各从叶尖往下，行距 {so:.3f} mm，理论残留高度 {IMP.scallop(R, so):.4f} mm（按平面算）；"
+                 f"刀轴沿叶片展向、往外倒 {lean_deg:g}°；最下面一行贴着轮毂（叶根圆角留给清根）")
+    else:                                            # 流道开粗：从叶尖往下一层层，每层在两侧叶片之间来回走
+        ap = float(op.StepDown5 or 0.0) or R
+        so = max(0.05, (op.StepOver or 0.4) * d)
+        LL, LR = IMP.span_lengths(PL), IMP.span_lengths(PR)
+        Lmin = np.minimum(LL, LR)
+        dv = float(Lmin.max()) - ap
+        while dv > 0:
+            rng, pts = [], []
+            for i in range(n_st):
+                if dv > Lmin[i]:
+                    rng.append(None)
+                    continue
+                A, _na = IMP.span_point(PL[i:i + 1], NL[i:i + 1], dv)
+                B, _nb = IMP.span_point(PR[i:i + 1], NR[i:i + 1], dv)
+
+                def lay(ts, A=A, B=B, i=i):
+                    ts = np.asarray(ts, float)
+                    Q = IMP.lerp_cyl(np.repeat(A, len(ts), 0), np.repeat(B, len(ts), 0), ts, fr)
+                    ax = IMP.axis_between(np.repeat(sL[i:i + 1], len(ts), 0), np.repeat(sR[i:i + 1], len(ts), 0), ts)
+                    return Q + R * ax, ax
+                rng.append(IMP.feasible_range(lambda ts, lay=lay: clear(*lay(ts))))
+                pts.append((i, lay))
+            lays = dict(pts)
+            good = [i for i in range(n_st) if rng[i] is not None]
+            if good:
+                width = max(float(np.linalg.norm(np.diff(lays[i](np.array(rng[i]))[0], axis=0))) for i in good)
+                n_rows = max(1, int(np.ceil(width / so)) + 1)
+                rows = []
+                for k in range(n_rows):
+                    cs, axs, ok_ = [], [], []
+                    for i in range(n_st):
+                        if rng[i] is None:
+                            cs.append(np.full(3, np.nan))
+                            axs.append(np.full(3, np.nan))
+                            ok_.append(False)
+                            continue
+                        a, b = rng[i]
+                        tt = 0.5 * (a + b) if n_rows == 1 else a + (b - a) * k / (n_rows - 1)
+                        c, ax = lays[i](np.array([tt]))
+                        cs.append(c[0])
+                        axs.append(ax[0])
+                        ok_.append(True)
+                    rows += _pieces(np.array(cs), np.array(axs), np.array(ok_))
+                if rows:
+                    groups.append(rows)
+            dv -= ap
+        hub_r, _s, _ng = hub_rows(sover=so)
+        groups.append(hub_r)
+        note += (f"；流道开粗：从叶尖往下每层 {ap:g} mm、{len(groups) - 1} 层，行距 {so:.2f} mm，最后一层贴着轮毂；"
+                 f"轮毂、叶片留余量 {allow:g} mm；叶尖以上的料要先车掉（按车好的叶尖包络开粗）")
+    # 刀杆、刀柄（刃长以上）碰零件的刀位去掉，行在那里断开
+    out = []
+    for g in groups:
+        ng_ = []
+        for c, ax, fl in g:
+            okk = clear(c, ax)                   # 放刀区间是按同一个判据二分出来的，这里兜底（区间内插值的点）
+            hit += int((~okk).sum())
+            ng_ += _pieces(c, ax, okk, fl)
+        if ng_:                                      # 之字形：奇数段反过来走
+            out.append([(c, ax, fl) if i % 2 == 0 else (c[::-1], ax[::-1], fl) for i, (c, ax, fl) in enumerate(ng_)])
+    if not out:
+        raise CamObjError(f"{op.Label}：刀头、刀杆或刀柄处处碰零件，换小一点、伸出长更短、刀柄更细的刀")
+    if hit:
+        note += f"；每个流道有 {hit} 个刀位刀头、刀杆或刀柄会碰零件，那里没走刀（叶片精加工可加大外倒角）"
+    # 刀位：球心 → 刀尖
+    groups = [[(c - R * ax, ax, fl) for c, ax, fl in g] for g in out]
+    n_bl = int(op.BladeCount or 0)
+    if n_bl <= 0:
+        sig = None
+        try:
+            from freecad_addon.fc import cam_impeller as CI2
+
+            fr_m = IMP.Frame(fr.o - shift, fr.k, fr.e1, fr.e2)
+            wa = shape.getElement(subs[1])
+            c0 = np.array([wa.CenterOfMass.x, wa.CenterOfMass.y, wa.CenterOfMass.z])
+            r0, t0, z0 = (float(x[0]) for x in IMP.to_cyl(c0[None], fr_m))
+            sig = IMP.blade_count((r0, t0, z0, float(wa.Area)), CI2.face_signatures(shape, fr_m))
+        except Exception:                            # noqa: BLE001 —— 认不出就按 1 个流道
+            sig = None
+        n_bl = sig or 0
+        if n_bl:
+            note += f"；叶片数按回转对称自动找到 {n_bl} 片"
+    if op.ImpAll and n_bl >= 2:
+        allg = []
+        for k in range(n_bl):
+            ang = 2 * np.pi * k / n_bl
+            for g in groups:
+                allg.append([(IMP.rotate(tp, fr, ang), IMP.rotate(ax, fr, ang, vector=True), fl) for tp, ax, fl in g])
+        groups = allg
+        note += f"；{n_bl} 个流道都加工（绕叶轮轴每次转 {360 / n_bl:.4g}°）"
+    elif op.ImpAll:
+        note += "；没找到叶片数（零件不回转对称或叶片数没填），只加工点的这一个流道"
+    return groups, note, clear
+
+
 def regenerate_five(op) -> None:
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
@@ -1865,7 +2178,15 @@ def regenerate_five(op) -> None:
     segs, note = [], rpm_note
     parts, dist = [], None                       # 曲面多轴精加工开了避碰才有（让开奇异点后再查一遍，书 22 章②）
     lim_st: dict = {}                            # 刀轴限定统计（ADR-0244）
-    if op.OpKind == "swarf5":
+    sizes = None                                 # 叶轮流道：各组的段数（组内直接连、组间退刀）
+    imp_clear = None                             # 叶轮流道：成批查刀头、刀杆碰不碰（让开奇异点后再查）
+    if op.OpKind == "impeller5":
+        groups, n2, imp_clear = _impeller5(op, t, shape, subs, shift, z_top)
+        note += n2
+        segs = [(sg[0], sg[1]) for g in groups for sg in g]
+        flags = [bool(sg[2]) for g in groups for sg in g]
+        sizes = [len(g) for g in groups]
+    elif op.OpKind == "swarf5":
         left = 0.0
         for s_ in subs:
             fc_ = shape.getElement(s_)
@@ -1968,7 +2289,8 @@ def regenerate_five(op) -> None:
                 eps = FA.pole_eps_deg(tips, axes, f, float(pax["rapid"])) if pax is not None and pax.get("rapid") else None
                 na, _ = FA.avoid_pole(axes, pz, op.PoleMin, eps)
                 nt = FA.ball_reaxis(tips, axes, na, R)                       # 球头刀：球心不动
-                if parts and any(FA.shank_clear(nt[k] + R * na[k], na[k], parts, dist, 1.0) < 0 for k in range(len(na))):
+                if (imp_clear is not None and not bool(np.all(imp_clear(nt + R * na, na)))) or \
+                        (parts and any(FA.shank_clear(nt[k] + R * na[k], na[k], parts, dist, 1.0) < 0 for k in range(len(na)))):
                     blocked += 1                                             # 让开后刀杆、刀柄会碰（书 22 章②）：这一段不让，照避碰后的走
                     new.append((tips, axes))
                     continue
@@ -1977,10 +2299,32 @@ def regenerate_five(op) -> None:
             if blocked:
                 note += f"；有 {blocked} 段刀路让开奇异点后刀杆或刀柄会碰零件，这几段没让（看回转轴速度检查）"
     clear = 5.0 + float(getattr(job, "StockTop", 0.0))          # 退到毛坯顶以上 5 mm 再快移
-    segs, cuts = FA.rewind_splits(mach["model"], segs)           # 行程不够处自动退刀、快移里转回（书 19 章⑤）
-    if cuts:
-        note += f"；回转轴行程不够，{cuts} 处自动退刀、转回后再下刀"
-    mv = FA.link_moves(segs, f, link="direct" if (op.OpKind == "surface5" and lead_dir is not None) else "lift", clear_z=clear)
+    if sizes is not None:                        # 叶轮流道：一组（一层 / 一个流道的一面）里之字形直接连，组间退刀
+        mv, cuts, k0 = [], 0, 0
+        for nseg in sizes:                       # 组内：断开过的段单独退刀，其余之字形直接连
+            runs, cur = [], []
+            for k in range(k0, k0 + nseg):
+                if flags[k]:
+                    if cur:
+                        runs.append(cur)
+                    runs.append([segs[k]])
+                    cur = []
+                else:
+                    cur.append(segs[k])
+            if cur:
+                runs.append(cur)
+            k0 += nseg
+            for run in runs:
+                gs, c_ = FA.rewind_splits(mach["model"], run)
+                cuts += c_
+                mv += FA.link_moves(gs, f, link="direct", clear_z=clear)
+        if cuts:
+            note += f"；回转轴行程不够，{cuts} 处自动退刀、转回后再下刀"
+    else:
+        segs, cuts = FA.rewind_splits(mach["model"], segs)           # 行程不够处自动退刀、快移里转回（书 19 章⑤）
+        if cuts:
+            note += f"；回转轴行程不够，{cuts} 处自动退刀、转回后再下刀"
+        mv = FA.link_moves(segs, f, link="direct" if (op.OpKind == "surface5" and lead_dir is not None) else "lift", clear_z=clear)
     op.Moves = json.dumps(mv)
     op.Spindle = json.dumps({"rpm": round(rpm)})
     if note:
