@@ -39,6 +39,79 @@ def charts(result: dict) -> list[dict]:
     return out
 
 
+AXIS_NAMES = (("N", "轴力", "N"), ("Vy", "剪力", "N"), ("Vz", "剪力", "N"), ("T", "扭矩", "N·mm"),
+              ("My", "弯矩", "N·mm"), ("Mz", "弯矩", "N·mm"))
+AXIS_TOL = 0.01                       # 独立 Timoshenko 复核与 CalculiX 差多少以内才画（细则-F5b 决定 2）
+
+
+def _chain(diagram: list[dict]) -> list[tuple[dict, bool]] | None:
+    """梁单元首尾相连排成一条线（(单元, 是否反向)）；有分叉、断开就返回 None"""
+    def key(p):
+        return tuple(round(float(x), 6) for x in p)
+    ends: dict = {}
+    for i, e in enumerate(diagram):
+        for k in ("a_mm", "b_mm"):
+            ends.setdefault(key(e[k]), []).append(i)
+    if any(len(v) > 2 for v in ends.values()):
+        return None
+    tips = [p for p, v in ends.items() if len(v) == 1]
+    if len(tips) != 2:
+        return None
+    start = min(tips)
+    out, used, here = [], set(), start
+    while len(out) < len(diagram):
+        nxt = [i for i in ends[here] if i not in used]
+        if not nxt:
+            return None
+        i = nxt[0]
+        used.add(i)
+        rev = key(diagram[i]["a_mm"]) != here
+        out.append((diagram[i], rev))
+        here = key(diagram[i]["a_mm"] if rev else diagram[i]["b_mm"])
+    return out
+
+
+def axis_charts(st: dict) -> tuple[list[dict], str | None]:
+    """梁的“沿轴线”：轴力、两向剪力、扭矩、两向弯矩随弧长（细则-F5b 决定 2）。数取自独立 Timoshenko 复核的单元端力
+    （截面内力 = −a 端力、+b 端力）；复核与 CalculiX 差 > 1 % 时不画，返回说明（结果判未知）"""
+    bm = st.get("beam") or {}
+    if not bm.get("diagram"):
+        return [], None
+    d = bm.get("review_diff_ratio")
+    if d is None or d > AXIS_TOL:
+        sid = st.get("id")
+        if d is None:
+            return [], T(f"分析步 {sid}：截面内力未知——没读到 CalculiX 的轴线位移，不画沿轴线的曲线")
+        return [], T(f"分析步 {sid}：截面内力未知——独立 Timoshenko 梁程序与 CalculiX 差 {d:.2%}（超过 1 %），不画沿轴线的曲线。"
+                     "把网格调细（每段梁十几个单元以上）后重算")
+    seq = _chain(bm["diagram"])
+    if seq is None:
+        return [], T(f"分析步 {st.get('id')}：梁有分叉或断开，沿轴线的曲线这一版只画一根连续的梁；截面内力最大值见报告")
+    s, xs, ys = 0.0, [], {k: [] for k, _t, _u in AXIS_NAMES}
+    for e, rev in seq:
+        a, b = (e["b_mm"], e["a_mm"]) if rev else (e["a_mm"], e["b_mm"])
+        L = sum((float(p) - float(q)) ** 2 for p, q in zip(a, b, strict=True)) ** 0.5
+        xs += [s, s + L]
+        for k, _t, _u in AXIS_NAMES:
+            ia, ib = -float(e[f"{k}_a"]), float(e[f"{k}_b"])        # 截面内力（单元局部坐标）：a 端取负、b 端取正
+            ys[k] += [ib, ia] if rev else [ia, ib]
+        s += L
+    sid = st.get("id")
+    out = []
+    for k, t, u in AXIS_NAMES:
+        name = f"{T(t)} {k}"
+        out.append({"step": sid, "title": T(f"分析步 {sid}：沿轴线 {name}"), "x_label": T("弧长 mm"), "y_label": f"{name} ({u})",
+                    "x": xs, "y": ys[k], "log_y": False, "mark": None})
+    return out, None
+
+
+def shell_surface(st: dict, which: str) -> dict | None:
+    """壳的“表面”三选一（细则-F5b 决定 1）：上 / 中 / 下表面的最大 von Mises 与位置"""
+    lay = st.get("shell_layers") or {}
+    v = lay.get(f"vm_{which}_max_mpa")
+    return None if v is None else {"vm_max_mpa": v, "at_mm": lay.get(f"vm_{which}_max_at"), "max_surface": lay.get("max_surface")}
+
+
 def thermal_charts(result: dict) -> list[dict]:
     d = result.get("data") or {}
     series = (d.get("stats") or d).get("series") if isinstance(d, dict) else None

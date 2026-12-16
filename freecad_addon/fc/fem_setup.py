@@ -41,16 +41,26 @@ _SEC_KEYS = (("width_mm", "宽"), ("height_mm", "高"), ("wall_mm", "壁厚"))
 
 
 def format_section(sec: dict | None) -> str:
-    """梁截面 → 面板“截面”一栏的文字。只写 FEM 的梁截面对象表达不了的：箱形整套、矩形的方向（细则-F5b 决定 2）"""
+    """梁截面 → 面板“截面”一栏的文字（按界面语言）。只写 FEM 的梁截面对象表达不了的：箱形整套、矩形的方向（细则-F5b 决定 2）"""
     if not sec:
         return ""
     ori = sec.get("orientation")
-    o = f"方向={','.join(f'{float(x):g}' for x in ori)}" if ori else ""
+    o = f"{T('方向')}={','.join(f'{float(x):g}' for x in ori)}" if ori else ""
     if sec.get("shape") == "box":
-        return "; ".join(["箱形", *(f"{t}={float(sec[k]):g}" for k, t in _SEC_KEYS), *([o] if o else [])])
+        return "; ".join([T("箱形"), *(f"{T(t)}={float(sec[k]):g}" for k, t in _SEC_KEYS), *([o] if o else [])])
     if sec.get("shape") == "rect":
         return o
     return ""
+
+
+def _sec_names() -> dict:
+    """“截面”一栏认的名字：中文、英文都认"""
+    from assist import i18n
+
+    out = {}
+    for k, t in (*_SEC_KEYS, ("orientation", "方向")):
+        out[t] = out[i18n.t(t, "en").lower()] = k
+    return out
 
 
 def parse_section(text: str) -> dict:
@@ -60,14 +70,15 @@ def parse_section(text: str) -> dict:
         return {}
     parts = [x.strip() for x in t.split(";") if x.strip()]
     out: dict = {}
-    if parts and parts[0] in ("箱形", "box"):
+    if parts and parts[0].lower() in ("箱形", "box"):
         out["shape"] = "box"
         parts = parts[1:]
-    names = {t: k for k, t in _SEC_KEYS} | {"方向": "orientation"}
+    names = _sec_names()
     for x in parts:
         if "=" not in x:
             raise SetupError(f"截面“{x}”要写成 名字=值（宽、高、壁厚、方向）")
         k, v = (y.strip() for y in x.split("=", 1))
+        k = k if k in names else k.lower()
         if k not in names:
             raise SetupError(f"截面没有“{k}”（可写：宽、高、壁厚、方向）")
         try:

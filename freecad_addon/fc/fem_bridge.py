@@ -390,7 +390,7 @@ def section_of(o, orientation=None) -> dict | None:
         return {"shape": "circle", "diameter_mm": _q(o.CircDiameter, "mm")}
     if st == "pipe":
         return {"shape": "pipe", "outer_diameter_mm": _q(o.PipeDiameter, "mm"), "wall_mm": _q(o.PipeThickness, "mm")}
-    raise BridgeError(f"梁截面“{o.Label}”的截面类型 {o.SectionType} 本仓库不算（只认矩形、圆、管，箱形在“分析设置”里填）")
+    raise BridgeError(T(f"梁截面“{o.Label}”的截面类型 {o.SectionType} 本仓库不算（只认矩形、圆、管，箱形在“分析设置”里填）"))
 
 
 def native_geometry(analysis, part) -> tuple[dict, Any]:
@@ -403,8 +403,7 @@ def native_geometry(analysis, part) -> tuple[dict, Any]:
         return {"kind": "shell", "thickness_mm": _q(o.Thickness, "mm")}, o
     sec = section_of(o)
     if sec["shape"] in ("rect", "box") and not sec.get("orientation"):
-        raise BridgeError(f"梁截面“{o.Label}”是{'矩形' if sec['shape'] == 'rect' else '箱形'}：要在“分析设置”的截面一栏填方向"
-                          "（宽度所沿的方向，与梁轴线垂直，例如梁沿 x 时填 0,1,0）")
+        raise BridgeError(T(f"梁截面“{o.Label}”要在“分析设置”的截面一栏填方向（宽度所沿的方向，与梁轴线垂直，例如梁沿 x 时填 0,1,0）"))
     return {"kind": "beam", "section": sec}, o
 
 
@@ -415,15 +414,16 @@ def geometry_object(analysis, part) -> tuple[str, Any]:
         return "solid", None
     want = "shell" if sh.Faces else "beam" if sh.Edges else None
     if want is None:
-        raise BridgeError(f"{part.Label} 没有实体、面或边，不能做有限元")
+        raise BridgeError(T(f"{part.Label} 没有实体、面或边，不能做有限元"))
     geos = [o for o in analysis.Group if geo_kind(o) == want and any(r[0] is part for r in (o.References or []))]
     if not geos:
         geos = [o for o in analysis.Group if geo_kind(o) == want and not o.References]     # 不引用对象 = 用于全部
     if not geos:
-        raise BridgeError(f"{part.Label} 是{'面' if want == 'shell' else '线'}，要当{'壳' if want == 'shell' else '梁'}算："
-                          f"先用 FEM 工作台的“{'壳厚度' if want == 'shell' else '梁截面'}”加在它上面")
+        raise BridgeError(T(f"{part.Label} 是面，要当壳算：先用 FEM 工作台的“壳厚度”加在它上面") if want == "shell" else
+                          T(f"{part.Label} 是线，要当梁算：先用 FEM 工作台的“梁截面”加在它上面"))
     if len(geos) > 1:
-        raise BridgeError(f"{part.Label} 上有 {len(geos)} 个{'壳厚度' if want == 'shell' else '梁截面'}：只留一个")
+        raise BridgeError(T(f"{part.Label} 上有 {len(geos)} 个壳厚度：只留一个") if want == "shell" else
+                          T(f"{part.Label} 上有 {len(geos)} 个梁截面：只留一个"))
     return want, geos[0]
 
 

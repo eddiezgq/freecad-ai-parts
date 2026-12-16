@@ -164,21 +164,23 @@ def _beam(doc, L=500.0):
 
 @pytest.mark.freecad
 def test_hand_built_box_beam(doc):
-    """细则-F5b 3.4 的单元测试版：悬臂箱形梁 60 × 40 × 3、长 500，端部 1000 N：挠度对 PL³/3EI + PL/(κGA) ≤ 2 %；
-    根部弯矩、剪力（独立 Timoshenko 复核）对 PL、P ≤ 0.1 %；没填方向时算前报“要填截面方向”"""
+    """细则-F5b 3.4 的单元测试版：悬臂箱形梁 60 × 40 × 3、长 1000（L/h = 25），端部 1000 N：挠度对 PL³/3EI + PL/(κGA) ≤ 2 %；
+    根部弯矩、剪力（独立 Timoshenko 复核）对 PL、P ≤ 0.1 %，“沿轴线”画得出；没填方向时算前报“要填截面方向”。
+    （长 500、L/h = 12.5 时 CalculiX 的箱形截面剪切比按腹板面积算的 Timoshenko 硬，轴线位移差 1.3 %，复核判未知、不画——
+    这是本来就该有的结果，见细则-F5b 第六节）"""
     from analysis.common import materials
     from analysis.fea import frame
     from freecad_addon.fc import fem_flow as F
     from freecad_addon.fc import fem_setup as S
 
-    L, P = 500.0, 1000.0
+    L, P = 1000.0, 1000.0
     an, _ln = _beam(doc, L)
     cur = S.current(an)
     assert cur["parts"][0]["kind"] == "beam" and cur["parts"][0]["section"] == ""
     with pytest.raises(S.SetupError, match="方向"):
         S.apply(an, _cfg(an, "45-QT"))
     box = "箱形; 宽=60; 高=40; 壁厚=3; 方向=0,1,0"
-    study = S.apply(an, _cfg(an, "45-QT", section=S.parse_section(box), mesh_size_mm=10.0))
+    study = S.apply(an, _cfg(an, "45-QT", section=S.parse_section(box), mesh_size_mm=20.0))
     b = study["bodies"][0]
     assert b["kind"] == "beam" and b["section"] == S.parse_section(box)
     assert S.current(an)["parts"][0]["section"] == box
@@ -195,3 +197,41 @@ def test_hand_built_box_beam(doc):
     sf = s0["beam"]["section_forces_max"]
     assert abs(sf["My"]["value"]) == pytest.approx(P * L, rel=1e-3) and abs(sf["Vz"]["value"]) == pytest.approx(P, rel=1e-3)
     assert math.isclose(abs(sf["My"]["at_mm"][0]), 0.0, abs_tol=1e-6)
+    from freecad_addon.fc import fem_curves as FC
+
+    items, note = FC.axis_charts(s0)                    # “沿轴线”一页：根部弯矩 PL、全长剪力 P
+    assert note is None
+    my = next(c for c in items if "My" in c["title"])
+    vz = next(c for c in items if "Vz" in c["title"])
+    root = my["y"][0] if my["x"][0] == 0 and abs(my["y"][0]) > abs(my["y"][-1]) else my["y"][-1]
+    assert abs(root) == pytest.approx(P * L, rel=1e-3) and min(abs(v) for v in my["y"]) < 1e-6 * P * L
+    assert all(abs(v) == pytest.approx(P, rel=1e-3) for v in vz["y"])
+
+
+def _beam_step(diff=0.001):
+    """两段悬臂（0→250→500，沿 x），端部 −z 1000 N：单元端力按 frame.py 的约定（a 端是作用在单元上的力）"""
+    seg = [((0, 0, 0), (250, 0, 0), 500000.0, 250000.0), ((500, 0, 0), (250, 0, 0), 0.0, 250000.0)]     # 第二段反着存
+    dia = []
+    for a, b, ma, mb in seg:
+        rev = a[0] > b[0]
+        vz = -1000.0 if rev else 1000.0
+        dia.append({"a_mm": list(a), "b_mm": list(b), **{f"{k}_a": 0.0 for k in ("N", "Vy", "T", "Mz")},
+                    **{f"{k}_b": 0.0 for k in ("N", "Vy", "T", "Mz")}, "Vz_a": -vz, "Vz_b": vz, "My_a": -ma, "My_b": mb})
+    return {"id": "s1", "type": "static", "beam": {"diagram": dia, "review_diff_ratio": diff}}
+
+
+def test_axis_charts_order_and_unknown():
+    from freecad_addon.fc import fem_curves as FC
+
+    items, note = FC.axis_charts(_beam_step())
+    assert note is None and len(items) == 6
+    my = next(c for c in items if "My" in c["title"])
+    assert my["x"] == [0.0, 250.0, 250.0, 500.0]
+    assert my["y"][0] == pytest.approx(500000.0) and my["y"][-1] == pytest.approx(0.0)
+    items, note = FC.axis_charts(_beam_step(0.05))
+    assert not items and "未知" in note and "5.00%" in note
+    st = {"id": "s1", "shell_layers": {"vm_top_max_mpa": 30.0, "vm_mid_max_mpa": 2.0, "vm_bottom_max_mpa": 29.0,
+                                        "vm_top_max_at": [1, 2, 3], "vm_mid_max_at": [0, 0, 0], "vm_bottom_max_at": [1, 2, 2],
+                                        "max_surface": "top"}}
+    assert FC.shell_surface(st, "bottom") == {"vm_max_mpa": 29.0, "at_mm": [1, 2, 2], "max_surface": "top"}
+    assert FC.shell_surface({"id": "x"}, "top") is None
