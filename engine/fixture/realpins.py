@@ -377,7 +377,11 @@ def _footprint(c: A.Column) -> tuple[tuple[float, float], tuple[float, float]]:
 
 
 
-def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Result, st: CheckResult) -> dict[str, dict]:
+STRAP_REACH_TRY_MM = 60   # 自研压板伸出量最多加长多少再试（设计选择：再长压板弯曲就要加厚、紧固件变长，交给族规则去判）
+
+
+def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Result, st: CheckResult,
+                  extra_reach_mm: float = 0.0) -> dict[str, dict]:
     """库存压板够不着时，按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件（ADR-0260 S5）。
     两个区要的高度、伸出一样时生成同一件（id 相同），只记一次；件数由调用方按所有区点数备。返回 {id: 元件}，生成的记进 res.designed"""
     from engine.fixture import family as F
@@ -385,7 +389,7 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
     made: dict[str, dict] = {}
     for nd in needs:
         z = zmap[nd.zone]
-        sm = F.clamp_strap_for_need(nd, plate_json, pool)
+        sm = F.clamp_strap(nd.height_mm, nd.reach_mm + extra_reach_mm, plate_json, pool)
         if sm.comp is None:
             st.findings.append(Finding(UNKNOWN, f"{nd.zone}：库存压板够不着，自研压板族也生成不了：{sm.why}"))
             continue
@@ -393,8 +397,10 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
             continue
         made[sm.comp["id"]] = sm.comp
         res.designed.append((sm.comp["id"], sm))
+        back = f"等高支承 {sm.riser['id'].rsplit('.', 1)[-1]}（要做）+ 支承钉 {sm.pad}" if sm.riser else f"支承钉 {sm.pad}"
+        fast = f"；{sm.fastener.text}" if sm.fastener is not None and getattr(sm.fastener, "text", None) else ""
         st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].rsplit('.', 1)[-1]}"
-                                         f"（要做，{z.count} 件；后端支承钉 {sm.pad}）：{sm.why}"))
+                                         f"（要做，{z.count} 件；后端 {back}{fast}）：{sm.why}"))
     return made
 
 def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, stock, comps, settings: P.Settings,
@@ -576,12 +582,27 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                                            + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
             if not fit and design:
                 # 库存里没有够得着的压板：按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件再拼（ADR-0260 S5）
-                made = design_straps(needs, zones, next(p for p in plates if p["id"] == loc.plate),
-                                     {**dict(candidates or {}), **dict(comps)}, res, st)
+                plate_json = next(p for p in plates if p["id"] == loc.plate)
+                pool_all = {**dict(candidates or {}), **dict(comps)}
+                # 缺口反推的伸出量是斜向直线距离、没扣定位板盖住的孔，偏短：生成后拼不上就按 5 mm 一档加长再生成，
+                # 到压板生成不了或加到 STRAP_REACH_TRY_MM 为止（ADR-0260 S5）
+                for extra in range(0, STRAP_REACH_TRY_MM + 1, 5):
+                    trial_res, trial_st = replace(res, designed=[]), CheckResult(st.check)
+                    made = design_straps(needs, zones, plate_json, pool_all, trial_res, trial_st, float(extra))
+                    if not made:
+                        break
+                    p2 = replace(prob, stock={**dict(stock), **{c: sum(z.count for z in zones) for c in made}},
+                                 comps={**dict(comps), **made})
+                    if A.search(plates, p2).status == "ok" or extra == STRAP_REACH_TRY_MM:
+                        break
                 if made:
-                    cnt = {c: sum(z.count for z in zones) for c in made}
-                    prob = replace(prob, stock={**dict(stock), **cnt}, comps={**dict(comps), **made})
-                    fit = G.straps_that_fit(needs, pinfo, prob)
+                    res.designed.extend(trial_res.designed)
+                    st.findings.extend(trial_st.findings)
+                    if extra:
+                        st.findings.append(Finding(WARN, f"自研压板按缺口反推的伸出量拼不上，伸出量加长 {extra} mm 后再生成"))
+                    prob, fit = p2, G.straps_that_fit(needs, pinfo, p2)
+                else:
+                    st.findings.extend(trial_st.findings)
             if not fit:
                 pool = {c: v for c, v in (candidates or {}).items() if c not in stock}
                 cat = G.straps_that_fit(needs, pinfo, replace(prob, stock={**dict(stock), **{c: 4 for c in pool}},
@@ -828,10 +849,12 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     for nm in ("要做：辅助支承专用支架",) * bool(aux) + ("要做：侧推缸支架",) * bool(pushes):
         res.notes.append(nm)
     bom = dict(a.bom)
-    for cid, sm in res.designed:                        # 自研压板后端的支承钉：拼装时记在压板的第二个安装孔上，清单里单列
-        if cid in bom and sm.pad:
-            bom[sm.pad] = bom.get(sm.pad, 0) + bom[cid]
-    res.bom_lines = R.bom_lines(bom, prob.stock, set(made_now) | {cid for cid, _ in res.designed}, {p["id"] for p in plates})
+    for cid, sm in res.designed:                        # 自研压板后端的支承钉、等高支承：拼装时记在压板的安装孔上，清单里单列
+        if cid in bom:
+            for pid, n in sm.extra_parts().items():
+                bom[pid] = bom.get(pid, 0) + n * bom[cid]
+    made_ids = set(made_now) | {cid for cid, _ in res.designed} | {sm.riser["id"] for _, sm in res.designed if sm.riser}
+    res.bom_lines = R.bom_lines(bom, prob.stock, made_ids, {p["id"] for p in plates})
     if pulls:
         res.bom_lines.append({"id": "液压拉缸（目录件，型号待选）", "count": len(pulls), "source": R.SOURCES[2],
                               "note": "拉杆拧进零件螺孔、从支承中间穿过；夹紧力见工况数据"})
