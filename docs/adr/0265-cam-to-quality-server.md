@@ -14,7 +14,7 @@
 ### 1. 分层
 
 - **组包**（纯函数，不联网）：新模块 `analysis/cam/quality_link.py`，从已有的结果组出五种报文：`program()`、`operations()`、`offset()`、`first_piece()`、`probe_results()`。输入是问渠 CAM 已经算出的东西（`result["data"]["programs"][i]["release"]`、`cam_study.routing()`、`govern.check()` 的六条结果、`cam-record/1`），不另编数。
-- **发送**（联网）：放在 `freecad_addon/gui/`，用问渠 CAD 已有的“质量服务器”设置（参数组 `User parameter:BaseApp/Preferences/Mod/WenQuest` 的 `QualityServer`、`QualityToken`，环境变量 `WQO_TOKEN` 优先），同一个令牌需要带 `cam:send` 范围。没填就提示去填，不发。
+- **发送**（联网）：`freecad_addon/core/quality_client.py` 发请求、记日志，`freecad_addon/gui/` 的按钮给人看要发什么、人确认后发；用问渠 CAD 已有的“质量服务器”设置（参数组 `User parameter:BaseApp/Preferences/Mod/WenQuest` 的 `QualityServer`、`QualityToken`，环境变量 `WQO_TOKEN` 优先），同一个令牌需要带 `cam:send` 范围。没填就提示去填，不发。
 - 不改 `schema/`：报文格式由 wenquest-ops 定，本仓库只组包；组包时按对方文档的必填项自查，缺了就不发并说缺什么。
 
 ### 2. 五项内容与做的顺序
