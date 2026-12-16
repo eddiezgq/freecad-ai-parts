@@ -377,7 +377,8 @@ def _footprint(c: A.Column) -> tuple[tuple[float, float], tuple[float, float]]:
 
 
 def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, stock, comps, settings: P.Settings,
-        cond: R.Conditions, res: R.Result, faces_of: Callable, solver: str, candidates: Mapping | None = None) -> R.Result:
+        cond: R.Conditions, res: R.Result, faces_of: Callable, solver: str, candidates: Mapping | None = None,
+        design: bool = False) -> R.Result:
     from dataclasses import replace
 
     st = res.checks["结构"]
@@ -528,10 +529,22 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
             st.findings.append(Finding(PASS, f"压紧：压板从上往下压在 {'、'.join(f.id for f in ok)}（主基准的对面），共 {job.clamp_count} 点"))
     part = A.Part(geom.name, boxes, geom.cover_mm)
     prob = A.Problem(part, lps, zones, dict(stock), dict(comps), keepout=keep, solver=solver)
+    pads_on_board = False
     if zones:
         # 压紧（ADR-0256 T3 第四轮）：先只拼定位（快），在它的位姿上算每个压紧区要多高、伸多远的压板；
         # 库存里没有一种够得着就不进压紧搜索（压不上时搜索要把位置都试完才认输，慢），直接报缺口和目录里够得着的
         loc = A.search(plates, replace(prob, zones=[]))
+        if loc.status != "ok" and design and job.slide_mm > 0:
+            # 库里的支承落不到支承点上（孔网对不上、顶面盖不住）：支承在面内挪着拼，只为定底板、位姿和高度，拼上后支承全部做成
+            # 定位板上的支承垫（要做）——一面两销本来就有一块要做的定位板（同 ADR-0218 S9 的做法，ADR-0260 S5 扩到不拉紧的一面两销）
+            slid = [replace(p, slide_mm=job.slide_mm) for p in lps]
+            loc2 = A.search(plates, replace(prob, points=slid, zones=[]))
+            if loc2.status == "ok":
+                stuck = "；".join(f"{k}：{v}" for k, v in loc.stuck.items())
+                st.findings.append(Finding(WARN, f"库里的支承落不到支承点上（{stuck}）：支承全部改成定位板上的支承垫（要做）"))
+                prob, loc, pads_on_board = replace(prob, points=slid), loc2, True
+        if loc.status != "ok" and design:
+            st.findings.append(Finding(FAIL, "只拼定位也拼不上：" + "；".join(f"{k}：{v}" for k, v in loc.stuck.items())))
         if loc.status == "ok":
             pinfo = A.plate_info(next(p for p in plates if p["id"] == loc.plate))
             needs = G.press_needs(loc, pinfo, zones, part)
@@ -540,6 +553,27 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 st.findings.append(Finding(PASS if any(nd.zone in z for z in fit.values()) else UNKNOWN,
                                            f"{nd.zone}：压紧点离底板面 {nd.height_mm:.4g} mm，压板螺栓离压紧点至少 "
                                            + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
+            if not fit and design:
+                # 库存里没有够得着的压板：按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件再拼（ADR-0260 S5）
+                from engine.fixture import family as F
+                plate_json = next(p for p in plates if p["id"] == loc.plate)
+                pool_all = {**dict(candidates or {}), **dict(comps)}
+                made: dict[str, dict] = {}
+                zmap = {z.name: z for z in zones}
+                for nd in needs:
+                    z = zmap[nd.zone]
+                    sm = F.clamp_strap_for_need(nd, plate_json, pool_all)
+                    if sm.comp is None:
+                        st.findings.append(Finding(UNKNOWN, f"{nd.zone}：库存压板够不着，自研压板族也生成不了：{sm.why}"))
+                        continue
+                    made[sm.comp["id"]] = sm.comp
+                    res.designed.append((sm.comp["id"], sm))
+                    st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].rsplit('.', 1)[-1]}"
+                                                     f"（要做，{z.count} 件；后端支承钉 {sm.pad}）：{sm.why}"))
+                if made:
+                    cnt = {c: sum(z.count for z in zones) for c in made}
+                    prob = replace(prob, stock={**dict(stock), **cnt}, comps={**dict(comps), **made})
+                    fit = G.straps_that_fit(needs, pinfo, prob)
             if not fit:
                 pool = {c: v for c, v in (candidates or {}).items() if c not in stock}
                 cat = G.straps_that_fit(needs, pinfo, replace(prob, stock={**dict(stock), **{c: 4 for c in pool}},
@@ -568,7 +602,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     res.checks["面向成组夹具的设计"] = dfm
     res.deform_why = ("零件有限元没算（tools/fixture_m1/f9_job.py 已接一面两销、拉紧，ADR-0218 S11）：要跑 f9_job.py，"
                       "记录接回来才判得了")
-    merge_all = False
+    merge_all = pads_on_board and a.status == "ok"
     if a.status != "ok" and pulls and job.slide_mm > 0:
         # 库里的支承放不到拉紧孔正下方（支承点不能挪）：让支承在面内挪着拼，只为定底板、位姿和高度；
         # 拼上了就把支承全部做成定位支承板上的支承垫（要做），垫在拉紧孔正下方（ADR-0218 S9）
@@ -785,7 +819,11 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         res.checks["F2"] = check_placement([replace(p, face=big.id) for p in on], tfaces, margin)
     for nm in ("要做：辅助支承专用支架",) * bool(aux) + ("要做：侧推缸支架",) * bool(pushes):
         res.notes.append(nm)
-    res.bom_lines = R.bom_lines(a.bom, prob.stock, made_now, {p["id"] for p in plates})
+    bom = dict(a.bom)
+    for cid, sm in res.designed:                        # 自研压板后端的支承钉：拼装时记在压板的第二个安装孔上，清单里单列
+        if cid in bom and sm.pad:
+            bom[sm.pad] = bom.get(sm.pad, 0) + bom[cid]
+    res.bom_lines = R.bom_lines(bom, prob.stock, set(made_now) | {cid for cid, _ in res.designed}, {p["id"] for p in plates})
     if pulls:
         res.bom_lines.append({"id": "液压拉缸（目录件，型号待选）", "count": len(pulls), "source": R.SOURCES[2],
                               "note": "拉杆拧进零件螺孔、从支承中间穿过；夹紧力见工况数据"})
