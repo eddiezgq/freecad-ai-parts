@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "f7d274a15d572109daf3a47ff3508f1e3dcfc78cf19291ea96fe1e035995805c",
+  "response": {
+    "id": "7a1b4d62-2a6c-4f76-bf23-3ccd0ab5d558",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "法兰台阶面（z = 10）固定，+z 端面受均布压力 1.5 MPa。",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80 pressure study",
+      "questions": [
+        "请确认“+z 端面”是否就是特征 F5（朝 +z 的端面，z = 30，面积 1100 mm²）——按清单取的是 F5。",
+        "请确认“法兰台阶面（z = 10）”是否就是特征 F6（z = 10 的台阶面），固定约束取其整个面。",
+        "压力 1.5 MPa 按面法向还是按 +z 方向施加？按面法向作用于 F5 时即沿 +z 压入；如另有规定请说明。",
+        "请确认只做静力分析，不需模态 / 固有频率？"
+      ]
+    }
+  }
+}

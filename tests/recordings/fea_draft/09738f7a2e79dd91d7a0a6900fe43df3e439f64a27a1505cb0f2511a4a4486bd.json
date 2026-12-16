@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "09738f7a2e79dd91d7a0a6900fe43df3e439f64a27a1505cb0f2511a4a4486bd",
+  "response": {
+    "id": "4ed76c45-fd3a-4b4d-b34b-aaab135f843b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "钣金 L 形支架 BRKT-L，Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "受 200 N 的力",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L static 200N",
+      "questions": [
+        "原话未给钣金厚度，请补厚度（数与单位）。",
+        "原话未说做静力分析还是其它分析，此例按静力（static）起草，请确认。",
+        "“底板 x = 0 那条边”按清单理解为零件 1 的 F6（边 4，x = 0，y 0…80，z = 0）；“立板顶边（z = 60）”理解为 F8（边 6，x = 100，y 0…80，z = 60），请确认。",
+        "载荷 200 N 是集中力还是沿顶边分布（线载荷）？现按集中力作用于 F8 起草。"
+      ]
+    }
+  }
+}

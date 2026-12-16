@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "f2db26c70bd43181c03935b20ceb5dd814165f75a18ac83e97a4b16f1dc1da87",
+  "response": {
+    "id": "f3c55c24-4972-4983-bf6d-5f8b7c6ddae2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "方向朝外",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "Ø45 凸台的 +z 端面上受 2 kN 的力，方向朝外",
+          "type": "force"
+        },
+        {
+          "quote": "受 2 kN 的力，方向朝外",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80 end cap static",
+      "questions": [
+        "确认“方向朝外”：按 Ø45 凸台 +z 端面的外法向，取为 +z 是否正确？",
+        "是否还需要做模态分析step或输出其他结果（原话未提）？"
+      ]
+    }
+  }
+}

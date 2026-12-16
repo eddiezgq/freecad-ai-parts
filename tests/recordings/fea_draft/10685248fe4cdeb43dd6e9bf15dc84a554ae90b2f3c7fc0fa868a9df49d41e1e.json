@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "10685248fe4cdeb43dd6e9bf15dc84a554ae90b2f3c7fc0fa868a9df49d41e1e",
+  "response": {
+    "id": "d56c13fb-78e3-41cf-83b0-379535948fe5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 8 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø40 轴承孔受径向力 8 kN，方向 +x，顶面（+z 面）受压力 1 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PB40_bearing_load",
+      "questions": [
+        "径向力 8 kN 有两个符号相反的分量方向（沿载荷方向压向孔壁一侧，另一侧不受压）；请确认轴承通过轴承与座孔的接触方式是否只压一侧（当前按 bearing_load 只压 +x 侧处理）。",
+        "顶面压力 1 MPa：请确认是按 -z 方向垂直作用于顶面（朝零件内部）施加。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "4e1df96c6cdda58bce5d53863acfda6d59d7bfcc81f9879b139a328d2d64d486",
+  "response": {
+    "id": "aef51bd8-7e5e-4451-899a-dc74befa6f5e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 800 N 的力",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "x = 300 的节点受 800 N 的力",
+          "type": "force"
+        }
+      ],
+      "name": "BM_beam_simply_supported",
+      "questions": [
+        "力的方向“朝下”对应哪个坐标轴？梁沿 +x 布置，y、z 均为 0，无法从几何判断“下”是 -y 还是 -z，请明确（-y 或 -z）。在方向确认前未提交静力分析步。",
+        "800 N 的力只作用在 x = 300 的节点（F5，顶点 2）一处吗？还是三个节点或整根梁上都有分布？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "38ae1c48e5e1d5724f3e893a054e2499e843437c245ed023a232fc089eb30edf",
+  "response": {
+    "id": "7b558969-8c72-48d0-a732-fe24d954771a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2 mm",
+            "unit": "mm",
+            "value": 2
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "受 150 N 的力",
+            "unit": "N",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定，立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2 bracket static",
+      "questions": [
+        "原话未指明分析类型，按静力分析（static）起草；如需模态或其他分析请说明。",
+        "“立板顶边（z = 50）”按特征清单取为 F8（边 6，x=120，z=50，长 80 mm 的壳边界边），请确认是否就是这条边。",
+        "“底板 x = 0 那条边”按特征清单取为 F6（边 4，x=0，z=0，长 80 mm 的壳边界边），请确认。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "33b938a6fdf6322d935d87231dda6e6792c5c89b6aa4f71bcb763c834302ca5f",
+  "response": {
+    "id": "c148e443-d58c-4685-8033-43f6bfe0b9f3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end.",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat; the magnitude is still being calculated.",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201 hollow shaft radial bearing load",
+      "questions": [
+        "轴承径向载荷的大小是多少（原话说明仍在计算中）？请给出数值和单位。",
+        "该径向载荷的方向（+x/-x/+y/-y/+z/-z，垂直于轴线、只压一侧）是哪个？",
+        "要做的分析类型：是静力分析（static），还是需要模态/固有频率等其他分析？若为静力分析，需待载荷大小与方向补齐后才能提交算例。",
+        "Ø70 法兰端端面 — 已按 F6（z = 0 端面，Ø70 侧朝 -z）取固定；若指 F7 或其它面请说明。"
+      ]
+    }
+  }
+}

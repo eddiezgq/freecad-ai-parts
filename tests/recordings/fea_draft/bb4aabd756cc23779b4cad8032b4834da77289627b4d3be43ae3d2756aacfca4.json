@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "bb4aabd756cc23779b4cad8032b4834da77289627b4d3be43ae3d2756aacfca4",
+  "response": {
+    "id": "db8b44be-f698-45e1-afb0-e38781b1d50f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 矩形截面宽 50 mm、高 100 mm",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 100 mm",
+              "unit": "mm",
+              "value": 100
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 50 mm、高 100 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "矩形截面宽 50 mm",
+              "unit": "mm",
+              "value": 50
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "x = 300 的节点受集中力，方向 -z，大小还没定",
+          "type": "force"
+        }
+      ],
+      "name": "continuous_beam_BM",
+      "questions": [
+        "x = 300 节点（F5）上的集中力大小是多少？原话只说“大小还没定”，未给数值。",
+        "集中力只说是“集中力”，是否按集中力（force，单位 N）输入？请确认单位。"
+      ]
+    }
+  }
+}

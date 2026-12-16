@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "25b66fdf5e12a2c9685d685fa45c6224b8682a8b13765a8ac8ecad072b87d84b",
+  "response": {
+    "id": "902c7179-73fc-41b6-b4d0-a917fc013cf7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "大臂 ARM-UPPER，6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "j3 峰值扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "ARM-UPPER_j3_torque",
+      "questions": [
+        "肩部 Ø138 减速器座固定：清单中 Ø138 孔/座为 F6（Ø138 孔，CSF-32-100-2UH 配合面），已按 F6 选；若实际要约束的是 Ø138 座的端面（如 F13 或 F12 台阶面）而非整个孔面，请指明。另：固定是否约束全部平动与转动（fixed），还是仅约束某个装配关系？",
+        "肘部 Ø107 减速器座：清单中 Ø107 为 F4（孔/座 Ø107，CSF-25-100-2UH 配合面），已按 F4 选；如果实际是 F3（外圆 Ø119）或 F8 端面，请指明。",
+        "j3 峰值扭矩 46.4 N·m 的转动方向：原话未给出正/负方向，请确认绕肘部轴线的方向（按 F4 轴线 [0,-1,0]，即绕 -y 轴正向还是相反）。",
+        "该载荷是静载峰值工况一次加载，还是需要按工况/组合系数分析？原话未分工况，暂按单一静力工况处理。"
+      ]
+    }
+  }
+}

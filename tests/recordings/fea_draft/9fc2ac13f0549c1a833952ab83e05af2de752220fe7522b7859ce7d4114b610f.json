@@ -1,0 +1,90 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "9fc2ac13f0549c1a833952ab83e05af2de752220fe7522b7859ce7d4114b610f",
+  "response": {
+    "id": "87170365-58e8-49e0-8b87-c8cb6df89350",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F8"
+          ],
+          "part": 1,
+          "quote": "z = 25 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴段受径向力 3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "加扭矩 80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø24 轴段加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-BRG stepped shaft static",
+      "questions": [
+        "Ø40 轴段（F1）的径向力 3 kN 写成轴承载荷（只在 +y 一侧压），是否合适？若应按均布/集中力加在整圈外圆上，请说明。",
+        "Ø24 轴段（F4）上的扭矩 80 N·m 是否以绕轴线的扭矩施加在 F4 外圆上？旋转方向（±z 正方向）原话未说明，请确认按右手定则绕 +z 为正，还是反向。",
+        "“两处 Ø30 轴颈只限制径向”的两个轴颈取 F2（z 105…130）和 F3（z 0…25）是否正确？是只约束径向（径向 + 切向）而轴向自由，还是径向/切向/轴向三者均限？"
+      ]
+    }
+  }
+}

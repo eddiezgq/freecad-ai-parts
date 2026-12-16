@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "bf637d16f6fedcf473a8514fe2ad441551210063708dec479a9d817bf242278e",
+  "response": {
+    "id": "c474f34f-878a-49f0-8ac4-a35f2b3feb26",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端端面都固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø16 外圆受径向力 1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-PIN radial load static",
+      "questions": [
+        "径向力 1.5 kN 是否沿整段 Ø16 外圆（F1）全长分布？原话只说“Ø16 外圆”，若实际是集中作用在某一局部位置（如中点某宽度），请给出作用范围。",
+        "力的径向方向原话写作 -x，已按 -x 处理；如实际沿 -y 或相对轴线的某个周向角度，请更正。",
+        "是否需要在 F1 外圆上加轴承载荷按径向分布（只压一侧）而不是均匀压力？已按 bearing_load 处理。"
+      ]
+    }
+  }
+}

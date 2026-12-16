@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "346be825eaa171d16cb8b15985fcd25ef1c83ecaacd4f9a9c96bef64aeb67854",
+  "response": {
+    "id": "3f98bb40-078f-4cb4-9072-50ac57472a2e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face of the Ø50 flange",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "A torque acts on the Ø38.5 spline; its magnitude is not known yet",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-SPLINE torsional statics",
+      "questions": [
+        "扭矩的大小没有给出（“its magnitude is not known yet”），请补充数值和单位。",
+        "扭矩绕哪个轴、哪个旋向（沿轴线的 +z 还是 -z，按右手定则为 +z / -z）？原话只说作用在 Ø38.5 花键上，未给方向。",
+        "扭矩是否作用在整个 Ø38.5 花键段（F4，z 55…85）的外圆面上，还是只作用在其中某一段 / 端面 F6？"
+      ]
+    }
+  }
+}

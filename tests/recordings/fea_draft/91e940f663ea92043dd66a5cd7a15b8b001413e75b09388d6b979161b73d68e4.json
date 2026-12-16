@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "91e940f663ea92043dd66a5cd7a15b8b001413e75b09388d6b979161b73d68e4",
+  "response": {
+    "id": "2e4b5ffb-7ba1-49e7-b1b8-3c8fa67943c9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "-z 端面受压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "-z 端面受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆受径向轴承载荷 7 kN",
+            "unit": "kN",
+            "value": 7
+          },
+          "part": 1,
+          "quote": "Ø60 外圆受径向轴承载荷 7 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "-z 端面受压力 4 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW static",
+      "questions": [
+        "轴承载荷 7 kN 方向 +x 是整圈径向轴承的合力方向吗？程序按 bearing_load 只作用在 F1 朝向 +x 的一侧，请确认。",
+        "压力 4 MPa 作用在 -z 端面（F4）的整个环面（含 Ø30 孔区域）上，是否正确？",
+        "静力分析未提及其他工况，是否只做这个单一工况、无需组合系数？",
+        "未说明其余自由度约束外的端面 F3 是否还需限制转动（固定即为全约束），请确认。"
+      ]
+    }
+  }
+}
