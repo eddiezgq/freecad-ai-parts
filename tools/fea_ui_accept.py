@@ -729,7 +729,9 @@ def row_3_4():
     m = material("45-QT")
     E, nu = m["elastic_modulus_mpa"], m["poisson_ratio"]
     L, P, w = 1000.0, 1000.0, 2.0
-    sec_text = "箱形; 宽=60; 高=40; 壁厚=3; 方向=0,1,0"
+    from freecad_addon.fc.fem_setup import format_section, parse_section
+
+    sec_text = format_section(parse_section("箱形; 宽=60; 高=40; 壁厚=3; 方向=0,1,0"))   # 按界面语言写（英文界面写 Box; Width=…）
     doc = new_doc("r34")
     an = analysis(doc)
     sk, v = sketch_beam(doc, an, L)
@@ -739,7 +741,6 @@ def row_3_4():
     out = run(an)
     pngs.append(out["box"]["png"])
     st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
-    from freecad_addon.fc.fem_setup import parse_section
     c = frame.section(parse_section(sec_text), nu)
     G = E / (2 * (1 + nu))
     ref = P * L ** 3 / (3 * E * c["Iy"]) + P * L / (c["kz"] * G * c["A"])
@@ -790,7 +791,7 @@ def row_3_4():
     fixed(doc3, an3, [(sk3, v3[0])])
     force(doc3, an3, [(sk3, v3[round(L)])], P, (0, 0, -1))
     pngs.append(setup_panel(an3, {"Sketch": "45-QT"}, ["static|"], mesh_size=20.0,
-                            sections={"Sketch": "箱形; 宽=60; 高=40; 壁厚=3; 方向=1,0,0"}))
+                            sections={"Sketch": format_section(parse_section("箱形; 宽=60; 高=40; 壁厚=3; 方向=1,0,0"))}))
     out3 = run(an3)
     pngs.append(out3["box"]["png"])
     txt = out3["box"]["text"]

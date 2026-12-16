@@ -93,6 +93,10 @@ class SetupPanel:
                             "与梁轴线垂直）；圆、管不用填。矩形、圆、管的尺寸在 FEM 的“梁截面”对象里改"))
             self.parts.setItem(r, 6, it)
         self.parts.setColumnWidth(1, 260)                     # 材料名带类别前缀，默认列宽只露出“工程塑料”（细则-F6a 验收截图）
+        beams = [r for r in range(self.parts.rowCount()) if self.parts.item(r, 5).data(256) == "beam"]
+        if beams:                                             # 细则-F5b：有梁时把“截面”一栏拉宽并滚到眼前，不用人去找
+            self.parts.setColumnWidth(6, 320)
+            self.parts.scrollToItem(self.parts.item(beams[0], 6))
         lay.addWidget(self.parts)
 
         lay.addWidget(_label("工况（没有就留空）：每个载荷指定属于哪个工况"))
