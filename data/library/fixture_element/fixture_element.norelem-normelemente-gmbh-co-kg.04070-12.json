@@ -1,0 +1,199 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 40.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 20.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 100.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.04070-12",
+  "license": "params-only",
+  "model": "04070-12",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_straps.py）；04070 Clamp straps stepped-heel, steel or aluminium；外形长 L、宽 B2、厚 A；长孔宽 B1 = 14、鼻端宽 B3 = 14、E1 = 21、E2 = 40（元件格式里没有这几个参数名，写在这里）；一颗 M12/M14 螺栓（按 M12 用，不随压板供货、另配）穿过长孔拧进孔网，螺栓在长孔中点；压紧点取鼻端端面（约定，目录没说压在鼻端哪里）；脚端要另配支承，目录没给压紧高度范围、夹紧力（表里的 F kN 没说是什么力）、质量",
+  "params": {
+    "clamp_reach_mm": {
+      "condition": "螺栓轴线到压板鼻端端面的距离；螺栓在长孔里可停在离鼻端 28 到 54 mm 之间（图：E1 量到长孔左端外缘，E2 是长孔外缘全长），取长孔中点 E1 + E2/2 = 41 mm 为约定的安装位置；螺栓挪到两端时，螺栓到鼻端的距离在 28–54 mm 内变",
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "formula": "clamp_reach_mm = E1 + E2/2（螺栓轴线取长孔中点，压紧点取鼻端端面）；螺栓轴线离元件中心 L/2 − (E1 + E2/2) = 9 mm（端口坐标系原点偏移）",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），用到目录第 424 页原文“04070-12 04070-212 100 20 14 40 14 21 40 20,2 M12/M14”的各列",
+        "page": 424
+      },
+      "value": 41.0
+    },
+    "element_kind": {
+      "condition": "压板",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 424 页原文“04070 Clamp straps stepped-heel, steel or aluminium”",
+        "page": 424
+      },
+      "value": "clamp_strap"
+    },
+    "height_mm": {
+      "condition": "A（厚；04070 脚端最厚处）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 424 页原文“04070-12 04070-212 100 20 14 40 14 21 40 20,2 M12/M14”",
+        "page": 424
+      },
+      "value": 20.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）：压紧件，夹持层"
+      },
+      "value": "holding"
+    },
+    "length_mm": {
+      "condition": "L（总长）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 424 页原文“04070-12 04070-212 100 20 14 40 14 21 40 20,2 M12/M14”",
+        "page": 424
+      },
+      "value": 100.0
+    },
+    "material": {
+      "condition": "高碳钢（Order No. high carbon steel 列）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 424 页原文“Material: Carbon steel or EN AW-7022. Version: Steel painted. Aluminium bright.”",
+        "page": 424
+      },
+      "value": "steel"
+    },
+    "thread": {
+      "condition": "for screw 列写 M12/M14，按 M12 用（孔网螺纹 M12）；螺栓另配",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 424 页原文“04070-12 04070-212 100 20 14 40 14 21 40 20,2 M12/M14”",
+        "page": 424
+      },
+      "value": "M12"
+    },
+    "width_mm": {
+      "condition": "B2（总宽）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 424 页原文“04070-12 04070-212 100 20 14 40 14 21 40 20,2 M12/M14”",
+        "page": 424
+      },
+      "value": 40.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          9.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "螺栓穿过长孔拧进孔网的螺纹孔，没有定位孔（ADR-0207 的单螺钉装法）"
+          },
+          "value": "screw"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "压板底面，一颗螺栓穿过长孔拧进孔网"
+          },
+          "value": "mount"
+        },
+        "thread": {
+          "condition": "for screw 列 M12/M14，按 M12 用",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 424 页原文“04070-12 04070-212 100 20 14 40 14 21 40 20,2 M12/M14”",
+            "page": 424
+          },
+          "value": "M12"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

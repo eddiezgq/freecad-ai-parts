@@ -1,0 +1,772 @@
+{
+ "part": "nist_ftc_06",
+ "geometry": "examples/fixtures/parts/nist_ftc_06_geometry.json",
+ "step_sha256": "5e30f0903f9470c14a98e70395ca005fe90bcd3fb704c381a80a69958838f169",
+ "code": {
+  "family": "block-PTCH-3-2",
+  "shape_class": "block",
+  "shape_name": "块",
+  "why": [
+   "有向外包 304.8 × 247.7 × 106.7 mm，实心度 0.41，平均壁厚 23.5 mm（最短边的 0.22）",
+   "以上都不是 → 块"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤500",
+  "max_edge_mm": 304.8,
+  "preferred": "3-2-1",
+  "text": "块｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤500 mm"
+ },
+ "skeleton": {
+  "mode": "3-2-1",
+  "name": "3-2-1",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "第一基准面（最大的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "stop"
+    ],
+    "count": 2,
+    "where": "第二基准面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "stop"
+    ],
+    "count": 1,
+    "where": "第三基准面"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在第一基准面的对面"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "side_clamp"
+    ],
+    "count": 1,
+    "where": "把零件推向第二基准"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "mode": "3-2-1",
+  "candidate": {
+   "kind": "3-2-1",
+   "planes": [
+    "plane5",
+    "plane8",
+    "plane9"
+   ],
+   "areas_mm2": [
+    71263.6892,
+    27315.0924,
+    9641.4041
+   ]
+  },
+  "why": []
+ },
+ "seconds": {
+  "识别": 0.013,
+  "装夹码": 0.0,
+  "写装夹": 0.13,
+  "拼装校核（real）": 0.844,
+  "拼装校核（test）": 22.029,
+  "合计": 23.016
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F10"
+    ],
+    [
+     "L2",
+     "F14"
+    ],
+    [
+     "L3",
+     "F15"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -145.0,
+      0.0,
+      -230.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      105.0,
+      0.0,
+      -230.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      105.0,
+      0.0,
+      -30.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -145.0,
+      22.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      105.0,
+      22.0,
+      0.0
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      152.4,
+      22.0,
+      -30.0
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F6",
+    "F8",
+    "F13"
+   ],
+   "machined": [],
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ],
+    [
+     0,
+     1,
+     0
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、20 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 22 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F2：L1.1 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F10 内，离边 30.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F14 内，离边 7.4 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F14 内，离边 22.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F15 内，离边 10.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F10、L2 = F14、L3 = F15；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F5：压紧 F6：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+      ],
+      [
+       "fail",
+       "F5：压紧 F8：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "stuck",
+    "plate": null,
+    "pose": null,
+    "bom": {},
+    "steps": [],
+    "stuck": {
+     "压紧 F6": "压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+     "压紧 F8": "压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+    },
+    "notes": [
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用"
+    ],
+    "contacts": [],
+    "columns": []
+   },
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 144,
+     "edges": 310
+    },
+    "family": "block-T",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
+  },
+  "test": {
+   "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F10"
+    ],
+    [
+     "L2",
+     "F14"
+    ],
+    [
+     "L3",
+     "F15"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      -145.0,
+      0.0,
+      -230.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      105.0,
+      0.0,
+      -230.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      105.0,
+      0.0,
+      -30.0
+     ]
+    ],
+    [
+     "L2.1",
+     [
+      -145.0,
+      6.0,
+      0.0
+     ]
+    ],
+    [
+     "L2.2",
+     [
+      105.0,
+      6.0,
+      0.0
+     ]
+    ],
+    [
+     "L3.1",
+     [
+      152.4,
+      6.0,
+      -180.0
+     ]
+    ]
+   ],
+   "clamp_faces": [
+    "F6",
+    "F8",
+    "F13"
+   ],
+   "machined": [],
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ],
+    [
+     0,
+     1,
+     0
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "定位点按孔距 50 取在同一张网格上（偏置 5、20 mm）：底面点对上孔时，侧面点也在孔排线上"
+      ],
+      [
+       "pass",
+       "侧面点离零件底面 6 mm，在库里元件顶得到的高度上（底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 10 mm）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F2：L1.1 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F10 内，离边 30.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F14 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F14 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F15 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F10、L2 = F14、L3 = F15；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
+      ],
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "F5：压紧 F6：压紧点落不到区域里（够到的 0 个，要 1 个）"
+      ],
+      [
+       "fail",
+       "F5：压紧 F8：压紧点落不到区域里（够到的 0 个，要 1 个）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "stuck",
+    "plate": null,
+    "pose": null,
+    "bom": {},
+    "steps": [],
+    "stuck": {
+     "压紧 F6": "压紧点落不到区域里（够到的 0 个，要 1 个）",
+     "压紧 F8": "压紧点落不到区域里（够到的 0 个，要 1 个）"
+    },
+    "notes": [
+     "一共试了 300 个零件位置后停止：拼不出是在这些位置里拼不出",
+     "每个高度、每个转角只试了离底板中心最近的 30 个零件位置：拼不出是在这些位置里拼不出"
+    ],
+    "contacts": [],
+    "columns": []
+   },
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 144,
+     "edges": 310
+    },
+    "family": "block-T",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
+  }
+ },
+ "setup": {
+  "id": "AUTO",
+  "locating": [
+   {
+    "id": "L1",
+    "method": "point_supports",
+    "features": [
+     "d1"
+    ],
+    "dof": 3
+   },
+   {
+    "id": "L2",
+    "method": "point_supports",
+    "features": [
+     "d2"
+    ],
+    "dof": 2
+   },
+   {
+    "id": "L3",
+    "method": "point_supports",
+    "features": [
+     "d3"
+    ],
+    "dof": 1
+   }
+  ],
+  "clamping": [
+   {
+    "method": "压在第一基准的对面（方案骨架）",
+    "at": [
+     "press"
+    ]
+   }
+  ],
+  "steps": [],
+  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
+ },
+ "feats": {
+  "d1": {
+   "id": "d1",
+   "kind": "plane",
+   "name": "第 1 基准（平面组 plane5）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      1.7904958298101946e-14,
+      9.783053708465118e-15,
+      -117.45944790402896
+     ],
+     "area_mm2": 71263.68921764972,
+     "normal": [
+      -0.0,
+      -1.0,
+      8.32667268468868e-17
+     ],
+     "point": [
+      1.7904958298101946e-14,
+      9.783053708465118e-15,
+      -117.45944790402896
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "d2": {
+   "id": "d2",
+   "kind": "plane",
+   "name": "第 2 基准（平面组 plane8）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      1.887379141862766e-15,
+      46.00244099463708,
+      0.0
+     ],
+     "area_mm2": 27315.092385634605,
+     "normal": [
+      -0.0,
+      -0.0,
+      1.0
+     ],
+     "point": [
+      1.887379141862766e-15,
+      46.00244099463708,
+      0.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "d3": {
+   "id": "d3",
+   "kind": "plane",
+   "name": "第 3 基准（平面组 plane9）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      152.39999999999998,
+      24.63035582192702,
+      -104.88835246549955
+     ],
+     "area_mm2": 9641.40414127819,
+     "normal": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "point": [
+      152.39999999999998,
+      24.63035582192702,
+      -104.88835246549955
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "press": {
+   "id": "press",
+   "kind": "plane",
+   "name": "压紧面（平面组 plane4）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      121.7026340732106,
+      97.78999999999999,
+      -15.875
+     ],
+     "area_mm2": 1142.832736351125,
+     "normal": [
+      -0.0,
+      1.0,
+      -0.0
+     ],
+     "point": [
+      121.7026340732106,
+      97.78999999999999,
+      -15.875
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      2.7320166218412116e-15,
+      97.79,
+      -15.875
+     ],
+     "area_mm2": 3391.8579936047527,
+     "normal": [
+      -0.0,
+      1.0,
+      -0.0
+     ],
+     "point": [
+      2.7320166218412116e-15,
+      97.79,
+      -15.875
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      -121.7026340732106,
+      97.78999999999999,
+      -15.875
+     ],
+     "area_mm2": 1142.832736351125,
+     "normal": [
+      -0.0,
+      1.0,
+      -0.0
+     ],
+     "point": [
+      -121.7026340732106,
+      97.78999999999999,
+      -15.875
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ }
+}

@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "schema" / "cam-tool.schema.json"
 EXAMPLE = Path(__file__).resolve().parent / "tools_example.json"
 BUILTIN = Path(__file__).resolve().parent / "libraries"          # 厂商样本刀具库（只读，ADR-0106 Q4b）
-MILLING = {"flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "drill", "center_drill", "chamfer_mill", "face_mill", "tap", "reamer"}
+MILLING = {"flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "barrel_endmill", "drill", "center_drill", "chamfer_mill", "face_mill", "tap", "reamer"}
 TURNING = {"turn", "groove", "thread_turn", "bore"}
 
 
@@ -66,7 +66,7 @@ def load(path: str | Path = EXAMPLE) -> dict:
 
 
 # ---------------- 刀具库窗口用（ADR-0106 Q4a）----------------
-TOOL_KINDS = ("flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "drill", "center_drill", "chamfer_mill", "face_mill", "tap", "reamer",
+TOOL_KINDS = ("flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "barrel_endmill", "drill", "center_drill", "chamfer_mill", "face_mill", "tap", "reamer",
               "thread_mill", "turn", "groove", "thread_turn", "bore", "probe")       # probe：测头（ADR-0245）
 
 
@@ -152,7 +152,7 @@ def get(lib: dict, tool_id: str) -> dict:
 
 # ---------------- 样本参数的工况（ADR-0162 T1）----------------
 OPERATIONS = ("side", "slot", "face", "general")
-MILL_CUT_KINDS = {"flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "face_mill", "chamfer_mill", "thread_mill"}
+MILL_CUT_KINDS = {"flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "barrel_endmill", "face_mill", "chamfer_mill", "thread_mill"}
 OP_NAME = {"side": "侧铣", "slot": "铣槽", "face": "面铣", "general": "通用"}
 _OP_OF_KIND = {"slot": "slot", "face": "face", "pocket": "side", "contour": "side", "adaptive": "side", "rest": "side",
                "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side", "engrave": "side"}

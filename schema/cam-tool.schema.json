@@ -71,6 +71,7 @@
       "ball_endmill",
       "bull_endmill",
       "taper_endmill",
+      "barrel_endmill",
       "drill",
       "center_drill",
       "chamfer_mill",
@@ -589,6 +590,25 @@
      "exclusiveMinimum": 0,
      "exclusiveMaximum": 45,
      "description": "ADR-0188（书 21 章⑤）：锥度立铣刀的半锥角 °；diameter_mm 是刀尖（小头）直径，可带 corner_radius_mm"
+    },
+    "barrel_form": {
+     "enum": [
+      "tapered",
+      "tangent",
+      "lens"
+     ],
+     "description": "ADR-0259：圆弧段刀具形状：tapered 锥形桶、tangent 切线形、lens 透镜形"
+    },
+    "segment_radius_mm": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "ADR-0259：圆弧段刀具的大圆弧半径"
+    },
+    "barrel_taper_deg": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "exclusiveMaximum": 90,
+     "description": "ADR-0259：锥形桶刀尖小球头与大圆弧相接处刀刃母线与刀轴的夹角 °"
     }
    },
    "required": [
@@ -607,6 +627,7 @@
          "ball_endmill",
          "bull_endmill",
          "taper_endmill",
+         "barrel_endmill",
          "drill",
          "center_drill",
          "chamfer_mill",
@@ -727,7 +748,8 @@
           "flat_endmill",
           "ball_endmill",
           "bull_endmill",
-          "taper_endmill"
+          "taper_endmill",
+          "barrel_endmill"
          ]
         }
        },
@@ -817,6 +839,103 @@
       }
      },
      "description": "测头（ADR-0245）：diameter_mm = 测针球直径，stickout_mm = 测头装上后从刀柄端面到球心的长度（刀长），shank_diameter_mm = 测针杆直径，holder = 测头本体外形；不切削，不写切削参数、刀片和寿命"
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "barrel_endmill"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "required": [
+       "diameter_mm",
+       "corner_radius_mm",
+       "flute_length_mm",
+       "barrel_form",
+       "segment_radius_mm"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "barrel_endmill"
+       },
+       "barrel_form": {
+        "const": "tapered"
+       }
+      },
+      "required": [
+       "kind",
+       "barrel_form"
+      ]
+     },
+     "then": {
+      "required": [
+       "barrel_taper_deg"
+      ]
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "properties": {
+        "kind": {
+         "const": "barrel_endmill"
+        },
+        "barrel_form": {
+         "const": "tapered"
+        }
+       },
+       "required": [
+        "kind",
+        "barrel_form"
+       ]
+      }
+     },
+     "then": {
+      "not": {
+       "required": [
+        "barrel_taper_deg"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "properties": {
+        "kind": {
+         "const": "barrel_endmill"
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "barrel_form"
+         ]
+        },
+        {
+         "required": [
+          "segment_radius_mm"
+         ]
+        }
+       ]
+      }
+     }
     }
    ]
   },

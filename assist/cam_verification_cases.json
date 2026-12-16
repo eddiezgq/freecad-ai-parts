@@ -3808,6 +3808,55 @@
   "category": "geom",
   "title": {"zh": "五轴残料开粗：按残料建装夹选出 +X，侧面方腔去除体积与手算一致（各面留 0.3 ~ 0.6、竖角留刀具圆角），出 G68.2 程序不过切", "en": "5-axis rest roughing: setups by rest material pick +X; side pocket removed volume matches hand calculation (0.3 to 0.6 left on faces, tool radius in corners); G68.2 program without gouges"},
   "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-432",
+  "test": "tests/test_cam_rough3d_0262.py::test_rough3d_fine_terraces_time_and_leftover",
+  "category": "geom",
+  "title": {"zh": "三维开粗细分层只铣台阶：碗形型腔切削时间不到每 0.5 mm 整层的一半，剩料多出不超过一个细分层", "en": "3D roughing fine steps on terraces only: bowl cavity cutting time under half of full 0.5 mm levels, leftover at most one fine step more"},
+  "source": "ADR-0262"
+ },
+ {
+  "id": "CAM-431",
+  "test": "tests/test_cam_impeller_0261.py::test_feasible_range_plate_passage_vs_arcsin",
+  "category": "geom",
+  "title": {"zh": "叶轮流道：径向平板叶片之间球头能放的转角边界，二分结果对照 arcsin(R/r)", "en": "Impeller passage: ball-fit angle boundary between radial flat blades by bisection vs arcsin(R/r)"},
+  "source": "ADR-0261"
+ },
+ {
+  "id": "CAM-433",
+  "test": "tests/test_cam_parallel_0263.py::test_slope_range_on_hemisphere_vs_analytic",
+  "category": "geom",
+  "title": {"zh": "平行精加工坡度范围：半球上刀心水平半径对照 (ρ + R)·sin θ", "en": "Parallel finishing slope range: tool radius on a hemisphere vs (ρ + R)·sin θ"},
+  "source": "ADR-0263"
+ },
+ {
+  "id": "CAM-434",
+  "test": "tests/test_cam_parallel_0263.py::test_parallel_op_end_to_end_fast_and_like_ocl",
+  "category": "geom",
+  "title": {"zh": "平行精加工：算刀路时间不到 FreeCAD Surface（OCL）的 1/5，仿真高度图平均差不到 0.01 mm", "en": "Parallel finishing: under 1/5 of the FreeCAD Surface (OCL) calculation time, simulated height map mean difference under 0.01 mm"},
+  "source": "ADR-0263"
+ },
+ {
+  "id": "CAM-430",
+  "test": "tests/test_cam_barrel_0259.py::test_scallop_on_plane_by_dexel",
+  "category": "geom",
+  "title": {"zh": "桶形刀（锥形桶、透镜形）平面上相邻两行切出的残留高度与法曲率公式一致", "en": "Barrel cutter (tapered, lens): scallop between two passes on a plane matches the normal-curvature formula"},
+  "source": "ADR-0259"
+ },
+ {
+  "id": "CAM-435",
+  "test": "tests/test_cam_zlevel_0264.py::test_add_cuts_keep_surface_spacing_within_stepover",
+  "category": "geom",
+  "title": {"zh": "等高精加工缓处加层：半球上相邻两层沿面距离不超过行距（解析解 20·Δe）", "en": "Contour finishing shallow cuts: surface spacing between adjacent levels on a hemisphere stays within the stepover (analytic 20·Δe)"},
+  "source": "ADR-0264"
+ },
+ {
+  "id": "CAM-436",
+  "test": "tests/test_cam_zlevel_0264.py::test_zlevel_op_end_to_end_vs_plain_levels",
+  "category": "geom",
+  "title": {"zh": "等高精加工：加层 + 补刀后残留 99 % 分位不到 0.15 mm，固定层深的 3 倍以上", "en": "Contour finishing: 99th-percentile leftover under 0.15 mm with shallow cuts and fill, over 3 times that with fixed levels"},
+  "source": "ADR-0264"
  }
  ]
 }

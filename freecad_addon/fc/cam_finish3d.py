@@ -9,11 +9,13 @@ from __future__ import annotations
 
 from analysis.cam import finish3d as F3
 
-KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial")
+KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")
 TITLES = {"steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-          "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工"}
+          "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工",
+          "zlevel": "等高精加工"}
 # 三维残料精加工的参考刀：前面这些工序里最后一把（ADR-0168 第 2 节 6）
-FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "surface", "waterline")
+FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "surface",
+                "waterline")
 
 
 class Finish3dError(ValueError):
@@ -111,6 +113,35 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             raw = (F3.spiral(mesh, c, lo[:2], hi[:2], inward=bool(spec.get("inward")), **kw) if kind == "spiral"
                    else F3.radial(mesh, c, lo[:2], hi[:2], **kw))
             info = {"passes": len(raw)}
+        elif kind == "parallel":                      # 平行精加工（ADR-0263）：问渠自己的精确刀位，角度、坡度范围、方向、交叉行
+            so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
+            keep = None
+            if region is not None:
+                g = F3.NodeGrid.cover(lo[:2], hi[:2], 0.5, c.R + 0.5)
+                rm = region(g)
+                keep = lambda P: F3.lookup(rm, g, P)
+            raw = F3.parallel_finish(mesh, c, lo, hi, stepover=so_, angle_deg=spec.get("angle_deg"), tol=tol, floor=floor, keep=keep,
+                                     slope_from=float(spec.get("slope_from_deg", 0.0)), slope_to=float(spec.get("slope_to_deg", 90.0)),
+                                     direction=str(spec.get("direction", "both")), cross=bool(spec.get("cross")))
+            if spec.get("direction", "both") == "both" and spec.get("cross"):
+                raw = F3.order_paths(raw)             # 往复加交叉行：按最近邻排；单向不排（最近邻会把行反过来，顺铣变逆铣）
+            info = {"passes": len(raw)}
+        elif kind == "zlevel":                       # 等高精加工（ADR-0264）：问渠自己的等高，坡度范围、缓处加层、平缓处补刀、顺逆铣
+            dz = spec.get("step_down_fixed_mm")
+            if dz is None and spec.get("step_down_max_mm"):   # 层深不超过规则切深（刀具样本，同陡缓分区 ADR-0184）
+                so_c = so if so is not None else F3.cusp_stepover(c, cusp)
+                dz = min(float(so_c), float(spec["step_down_max_mm"])) if so_c else float(spec["step_down_max_mm"])
+            res = F3.contour_finish(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, stepdown=dz,
+                                    floor=floor, slope_from=float(spec.get("slope_from_deg", 0.0)),
+                                    slope_to=float(spec.get("slope_to_deg", 90.0)), add_cuts=bool(spec.get("add_cuts", True)),
+                                    flats=bool(spec.get("flats", True)), direction=str(spec.get("cut_dir", "climb")), contain=region,
+                                    min_stepdown=spec.get("min_stepdown_mm"))
+            raw = list(res["paths"])                  # 等高从上往下，不重排（重排会把下层挪到上层前面）
+            if res["flat"]:
+                raw += F3.order_paths(res["flat"], start=raw[-1][-1] if raw else None)
+            so_ = res["stepover"]
+            info = {"levels": len(res["levels"]), "added": len(res["added"]), "flat": len(res["flat"]),
+                    "flat_deg": round(res["flat_deg"], 2)}
         elif kind == "scallop":
             res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor)
             raw = list(res["paths"])
