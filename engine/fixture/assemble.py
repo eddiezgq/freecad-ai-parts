@@ -504,6 +504,13 @@ class Problem:
     align_holes: bool = False                           # 定位点按孔距模数取过（ADR-0210）：平移优先让底面点正对孔位
     side_clamps: list[LocPoint] = field(default_factory=list)   # 侧压点（ADR-0215）：法向是推力方向（指向零件、水平）
     solver: str = "bnb"                                 # 选柱：bnb 分支限界（原来的）；cpsat 约束求解（ADR-0218 S4，OR-Tools 没装时退回 bnb）
+    strap_tip: bool = False                             # 自研压板（DESIGN_PREFIX）的压臂包络只到压紧点（鼻端端面，_clamp_envelope）
+    clamp_block: list[Box] = field(default_factory=list)   # 压紧柱不许进的地方（零件坐标）：自研定位板占的地方（ADR-0260 S5）
+    extra_solids: dict[str, tuple] = field(default_factory=dict)   # 元件 id → 包络以外还要查碰撞的长方体（元件坐标 ((lo), (hi))，
+    #                                                     z 从元件底量起）：自研压板的阶梯脚、等高支承（ADR-0260 S5）
+    heights: tuple[float, ...] | None = None            # 只试这几个零件高度（自研压紧件按只拼定位定下的高度拼，ADR-0260 S5）
+    zone_fit: bool = False                              # 零件位置不受支承柱限制（支承做成定位板上的垫，ADR-0260 S5）：居中的位置压不上时，
+    #                                                     再按压紧点对孔网挪零件（_zone_poses）
 
 
 @dataclass(frozen=True)
@@ -588,16 +595,34 @@ def _top_contact(top: Placed, P) -> tuple[float, float, float]:
     return (_clip(P[0], b.lo[0], b.hi[0]), _clip(P[1], b.lo[1], b.hi[1]), P[2])
 
 
-def _clamp_envelope(top: Placed, q) -> tuple[Box, ...]:
+def _clamp_envelope(top: Placed, q, to_tip: bool = False, tip=None) -> tuple[Box, ...]:
     """压紧件包络：安装孔处的立柱（脚印取元件宽 × 宽，从元件底到压紧高度再加元件高）+ 压臂（安装孔到压紧点，
-    宽取元件宽，高从压紧高度到再加元件高）。压臂坐在零件顶面上，与零件只接触不重叠"""
+    宽取元件宽，高从压紧高度到再加元件高）。压臂坐在零件顶面上，与零件只接触不重叠。
+    to_tip：压紧点就在鼻端端面（自研压板 clamp_strap_heel，“压紧点取鼻端端面”）——压臂沿伸出方向只到压紧点，
+    不再往前多算半个宽（ADR-0260 S5）；横向照旧 ± 半宽"""
     e, o = top.elem, top.origin
     mx, my = _rot(e.mount[0], e.mount[1], top.rot)
     hx, hy = o[0] + mx, o[1] + my
     w = e.W / 2
     post = Box((hx - w, hy - w, o[2]), (hx + w, hy + w, q[2] + e.H))
-    arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, q[2]), (max(hx, q[0]) + w, max(hy, q[1]) + w, q[2] + e.H))
+    end = (q[0], q[1]) if tip is None else tip           # tip：压紧点离了板宽中线时，鼻端端面中点
+    if to_tip and (abs(end[0] - hx) < 1e-9 or abs(end[1] - hy) < 1e-9):
+        wx, wy = (w, 0.0) if abs(end[0] - hx) < 1e-9 else (0.0, w)
+        arm = Box((min(hx, end[0]) - wx, min(hy, end[1]) - wy, q[2]), (max(hx, end[0]) + wx, max(hy, end[1]) + wy, q[2] + e.H))
+    else:
+        arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, q[2]), (max(hx, q[0]) + w, max(hy, q[1]) + w, q[2] + e.H))
     return (post, arm)
+
+
+def _extra_boxes(top: Placed, boxes) -> list[Box]:
+    """元件坐标的长方体（Problem.extra_solids）→ 底板坐标（转角 90° 的倍数）"""
+    out = []
+    o = top.origin
+    for (x0, y0, z0), (x1, y1, z1) in boxes:
+        pts = [_rot(x, y, top.rot) for x in (x0, x1) for y in (y0, y1)]
+        out.append(Box((min(p[0] for p in pts) + o[0], min(p[1] for p in pts) + o[1], o[2] + z0),
+                       (max(p[0] for p in pts) + o[0], max(p[1] for p in pts) + o[1], o[2] + z1)))
+    return out
 
 
 def _prim_box(top: Placed, q: Mapping) -> Box:
@@ -909,7 +934,7 @@ class _Search:
     def base_heights(self) -> list[float]:
         return sorted({round(sum(e.H for e in b), 6) for b in self.bases})
 
-    def _cols(self, name, sh: Shape, cells, press=None, contact=None, P=None, slide=0.0):
+    def _cols(self, name, sh: Shape, cells, press=None, contact=None, P=None, slide=0.0, tip=None):
         """contact(工作元件) → 实际接触点；接触点要在给定点 P 的挪动范围内。压紧柱的压紧件包络换成
         “立柱（安装孔处，从底到压紧高度再加元件高）+ 压臂（安装孔到压紧点，压紧高度以上）”，与零件照样查干涉"""
         out = []
@@ -929,7 +954,10 @@ class _Search:
                     env, sw = _powered_envelope(parts[-1], q)
                     parts[-1] = replace(parts[-1], envelope=env, sweep=sw)
                 else:
-                    parts[-1] = replace(parts[-1], envelope=_clamp_envelope(parts[-1], q))
+                    top = parts[-1]
+                    env = _clamp_envelope(top, q, self.prob.strap_tip and top.elem.comp_id.startswith(DESIGN_PREFIX),
+                                          None if tip is None else (tip[0] + hx, tip[1] + hy))
+                    parts[-1] = replace(top, envelope=(*env, *_extra_boxes(top, self.prob.extra_solids.get(top.elem.comp_id, ()))))
             if contact is not None:
                 c = contact(parts[-1])
                 if P is not None and any(abs(u - v) > slide + 1e-9 for u, v in zip(c, P, strict=True)):
@@ -1191,14 +1219,26 @@ class _Search:
             box_cells = itertools.product(
                 _range(min(xs) - max(c[0] for c in ends), max(xs) - min(c[0] for c in ends), pl.x0, pl.px, pl.nx),
                 _range(min(ys) - max(c[1] for c in ends), max(ys) - min(c[1] for c in ends), pl.y0, pl.py, pl.ny))
+            # 自研压板（strap_tip）：压紧点取鼻端端面上的一点，可以离板宽中线 s，|s| ≤ 半宽 − 余量（压紧点离压板侧边也留压紧区的余量）；
+            # 先试中线（s = 0），再按 |s| 从小到大，每 ZONE_FIT_STEP_MM 一档（只是搜索的细度，ADR-0260 S5）
+            band = (self.prob.strap_tip and e.comp_id.startswith(DESIGN_PREFIX) and e.kind not in SWING)
+            smax = max(0.0, e.W / 2 - zone.margin_mm) if band else 0.0
+            offs = [0.0] + [k * ZONE_FIT_STEP_MM * sg for k in range(1, math.floor(smax / ZONE_FIT_STEP_MM + 1e-9) + 1) for sg in (1, -1)]
+            vx, vy = -uy, ux
+            if band:                                     # 横向挪了，搜孔的范围也放宽
+                box_cells = itertools.product(
+                    _range(min(xs) - max(c[0] for c in ends) - smax, max(xs) - min(c[0] for c in ends) + smax, pl.x0, pl.px, pl.nx),
+                    _range(min(ys) - max(c[1] for c in ends) - smax, max(ys) - min(c[1] for c in ends) + smax, pl.y0, pl.py, pl.ny))
             for cell in box_cells:
                 hx, hy = pl.hole(*cell)
-                r = next((r for r in arms if self._in_zone((hx + hx0 + r * ux, hy + hy0 + r * uy), poly_w,
-                                                            zone.margin_mm)), None)
-                if r is None:
+                rs_ = next(((r, so) for so in offs for r in arms
+                            if self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), poly_w, zone.margin_mm)), None)
+                if rs_ is None:
                     continue
+                r, so = rs_
                 sh2 = sh if r == e.reach else replace(sh, parts=(*sh.parts[:-1], replace(sh.top, elem=replace(e, reach=r))))
-                out += self._cols(zone.name, sh2, [cell], (hx0 + r * ux, hy0 + r * uy, z_w))
+                out += self._cols(zone.name, sh2, [cell], (hx0 + r * ux + so * vx, hy0 + r * uy + so * vy, z_w),
+                                  tip=(hx0 + r * ux, hy0 + r * uy) if so else None)
         return self._prune(out)
 
     def columns_for_work(self, zone: WorkZone, poly_w, z_w):
@@ -1222,6 +1262,26 @@ class _Search:
         return self._prune(out)
 
 
+class _Index(list):
+    """零件外包长方体按 xy 网格分桶：查一个长方体可能碰哪些（只是加速，结果与逐个查相同）"""
+    CELL = 50.0
+
+    def __init__(self, boxes):
+        super().__init__(boxes)
+        self.grid: dict = {}
+        for k, b in enumerate(self):
+            for i in range(math.floor(b.lo[0] / self.CELL), math.floor(b.hi[0] / self.CELL) + 1):
+                for j in range(math.floor(b.lo[1] / self.CELL), math.floor(b.hi[1] / self.CELL) + 1):
+                    self.grid.setdefault((i, j), []).append(k)
+
+    def near(self, x: Box) -> list[Box]:
+        ks: set[int] = set()
+        for i in range(math.floor(x.lo[0] / self.CELL), math.floor(x.hi[0] / self.CELL) + 1):
+            for j in range(math.floor(x.lo[1] / self.CELL), math.floor(x.hi[1] / self.CELL) + 1):
+                ks.update(self.grid.get((i, j), ()))
+        return [self[k] for k in sorted(ks)]
+
+
 def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], stock, used: Counter,
               keep: Sequence[Box] = ()) -> bool:
     for c in chosen:
@@ -1230,7 +1290,7 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
         if _overlap(col.bbox(), c.bbox()) and _columns_clash(col, c):
             return True
     for a in col.parts:
-        if any(_overlap(x, pb) for x in a.boxes() for pb in part_boxes):
+        if any(_overlap(x, pb) for x in a.boxes() for pb in (part_boxes.near(x) if isinstance(part_boxes, _Index) else part_boxes)):
             return True
         if any(_overlap(x, kb) for x in a.solid() for kb in keep):     # 刀具扫掠区（加工时压臂在压紧位置，不算装卸扫掠区）
             return True
@@ -1268,8 +1328,9 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
             out.append(Box(tuple(min(a, b_) for a, b_ in zip(c1, c2, strict=True)),
                            tuple(max(a, b_) for a, b_ in zip(c1, c2, strict=True))))
         return out
-    part_boxes = posed(prob.part.boxes)
+    part_boxes = _Index(posed(prob.part.boxes))
     keep = posed(prob.keepout)
+    block = posed(prob.clamp_block)
     slots: list[tuple[str, list[Column], int]] = []          # (名, 候选, 要选几个)
     stuck: dict[str, str] = {}
     free = Counter()
@@ -1306,7 +1367,8 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         slots.append((p.name, cands, 1))
     for z in prob.zones:
         poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
-        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)]
+        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)
+                 and not any(_overlap(x, bb) for p_ in c.parts for x in p_.solid() for bb in block)]
         if len(cands) < z.count:
             stuck[z.name] = ((f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个；进了刀具扫掠区的不算）" if keep
                               else f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个）")
@@ -1501,7 +1563,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                     far = (0, why, None)
                 if len(pairs) > POSES_PER_TURN:
                     limited = True
-                for tx, ty in pairs[:POSES_PER_TURN]:
+                for tx, ty in _lazy(pairs[:POSES_PER_TURN], lambda s=s, rot=rot, z0=z0, pairs=pairs: _zone_shift(s, prob, rot, z0, pairs)):
                     tried += 1
                     if tried > POSES_TOTAL:
                         break
@@ -1661,6 +1723,8 @@ def _spread(cols) -> float:
 def _heights_to_try(s: _Search, prob: Problem) -> list[float]:
     """零件底面离底板顶面的高度 z0 的候选：对每个支承点，z0 = 能叠出的刚性高度（含柱顶的支承钉）− 该点高度，
     或 = 垫底高度 + 可调支承调节范围的两端 − 该点高度；只留正的"""
+    if prob.heights is not None:
+        return sorted(prob.heights)
     tops = {round(sh.top.origin[2] + sh.top.elem.H, 6) for sh in s.shapes["rigid"] + s.shapes["pad"]}
     ends = {round(sh.height + a, 6) for sh in s.shapes["adjust"] for a in sh.top.elem.adjust}
     zs = [p.point[2] for p in prob.points if tuple(p.normal) == (0, 0, 1)] or [0.0]
@@ -1714,6 +1778,90 @@ def _translations(s: _Search, prob: Problem, rot: int, z0: float):
     pairs.sort(key=lambda t: ((t[0] not in lats[0]) + (t[1] not in lats[1]),
                               (t[0] not in firsts[0]) + (t[1] not in firsts[1]), math.hypot(t[0] + center[0], t[1] + center[1])))
     return pairs, why
+
+
+def _lazy(first, more):
+    """先给 first 里的；都给完了（调用方没 break）再算 more() 接着给"""
+    yield from first
+    yield from more()
+
+
+def _zone_shift(s: _Search, prob: Problem, rot: int, z0: float, tried) -> list[tuple[float, float]]:
+    """没有侧面定位点（一面两销）时零件只放居中：压紧件的压紧点落在孔网上（孔位 + 伸出量），压紧区小于孔距时居中的位置
+    常常一个点都落不进。零件位置不受支承柱限制时（zone_fit），居中的位置拼不上再试按压紧点对孔网挪过的位置（ADR-0260 S5）"""
+    pl = s.plate
+    # 压紧区两个方向都比“一个孔距 + 两倍余量”宽：居中的位置孔网上一定有点落得进，拼不上不是因为落不进，挪零件没用（只是剪枝）
+    small = [z for z in prob.zones if min(max(q[k] for q in z.polygon) - min(q[k] for q in z.polygon) - (pl.px, pl.py)[k] - 2 * z.margin_mm
+                                          for k in (0, 1)) < 0]
+    if not (prob.zone_fit and small) or any(abs(_pose_dir(p.normal, rot)[k]) == 1 and _pose_dir(p.normal, rot)[2] == 0
+                                                for p in prob.points for k in (0, 1)):
+        return []
+    corners = [_rot(x, y, rot) for b in prob.part.boxes for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1])]
+    center = [(min(c[k] for c in corners) + max(c[k] for c in corners)) / 2 for k in (0, 1)]
+    return [t for t in _zone_poses(s, prob, rot, z0, (-center[0], -center[1])) if t not in tried]
+
+
+def _greedy_fit(cols: Sequence[Column], k: int) -> bool:
+    """从每一根起贪心地挑互相不碰、各占不同孔的柱子，有一次挑够 k 根就算够（只作筛位置用，逐位姿搜索另判）"""
+    for i in range(len(cols)):
+        pick = [cols[i]]
+        for c in cols[i + 1:] + cols[:i]:
+            if len(pick) >= k:
+                break
+            if all(not (c.holes & d.holes) and not (_overlap(c.bbox(), d.bbox()) and _columns_clash(c, d)) for d in pick):
+                pick.append(c)
+        if len(pick) >= k:
+            return True
+    return False
+
+
+DESIGN_PREFIX = "fixture_element.fap-design.csh-"   # 自研阶梯脚压板（family.clamp_strap）的 id 前缀
+ZONE_FIT_STEP_MM = 1.0      # 自研压板压紧点离板宽中线的挪动按多少一档试（只是搜索的细度，不是工程数值）
+ZONE_POSE_STEP_MM = 2.5     # 按压紧点对孔网挪零件时，一个孔距里每隔多少试一个位置（只是搜索的细度；压紧点能横挪 ±(半宽 − 余量)，不用更细）
+
+
+def _zone_poses(s: _Search, prob: Problem, rot: int, z0: float, t0) -> list[tuple[float, float]]:
+    """居中位置 t0 附近（各方向不超过半个孔距）的零件平移里，每个压紧区都有不少于要的个数、不碰零件、互相不碰、各占不同孔的
+    压紧柱的那些（碰不碰定位件交给逐位姿搜索）；按离居中位置从近到远，最多 POSES_PER_TURN 个"""
+    key = (rot, round(z0, 6), round(t0[0], 6), round(t0[1], 6))
+    memo = s.__dict__.setdefault("_zone_poses", {})
+    if key in memo:
+        return memo[key]
+    pl = s.plate
+    st_ = ZONE_POSE_STEP_MM
+    nx_, ny_ = round(pl.px / st_), round(pl.py / st_)
+    offs = sorted(((i * st_, j * st_) for i in range(-(nx_ // 2) + 1, nx_ // 2 + 1)
+                   for j in range(-(ny_ // 2) + 1, ny_ // 2 + 1) if (i, j) != (0, 0)), key=lambda d: (math.hypot(*d), d))
+    # 零件外包只转不平移建一次索引；查某个平移下的压紧柱碰不碰零件时，把柱子反平移回来查（不必每个平移都把外包重摆一遍）
+    rb = []
+    for b in prob.part.boxes:
+        c1, c2 = _pose_point(b.lo, rot, (0.0, 0.0, 0.0)), _pose_point(b.hi, rot, (0.0, 0.0, 0.0))
+        rb.append(Box(tuple(min(a, b_) for a, b_ in zip(c1, c2, strict=True)), tuple(max(a, b_) for a, b_ in zip(c1, c2, strict=True))))
+    idx = _Index(rb)
+
+    def hits_part(c: Column, t) -> bool:
+        for p_ in c.parts:
+            for x in p_.boxes():
+                y = Box((x.lo[0] - t[0], x.lo[1] - t[1], x.lo[2] - t[2]), (x.hi[0] - t[0], x.hi[1] - t[1], x.hi[2] - t[2]))
+                if any(_overlap(y, pb) for pb in idx.near(y)):
+                    return True
+        return False
+    out = []
+    for dx, dy in offs:
+        t = (round(t0[0] + dx, 6), round(t0[1] + dy, 6), z0)
+        ok = True
+        for z in prob.zones:
+            poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
+            cols = [c for c in s.columns_for_clamp(z, poly, z.z + z0) if not hits_part(c, t)]
+            if not _greedy_fit(cols, z.count):
+                ok = False
+                break
+        if ok:
+            out.append(t[:2])
+            if len(out) >= POSES_PER_TURN:
+                break
+    memo[key] = out
+    return out
 
 
 def _pad_aligned(s: _Search, prob: Problem, rot: int, axis: int) -> tuple[set[float], set[float]]:

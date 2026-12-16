@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from engine.fixture import assemble as A
@@ -54,6 +54,7 @@ class Geometry:
     bbox: tuple[tuple[float, float, float], tuple[float, float, float]]
     step_sha256: str = ""
     cover_mm: float = 0.0                   # 外包长方体最多比真实表面多出多少（单元边长 + 外扩）
+    edges: list[dict] = field(default_factory=list)   # 边摘要（两侧面号、中点、长）：曲面的范围从它取（open_above）
 
     @staticmethod
     def from_dict(d: Mapping, name: str = "") -> Geometry:
@@ -62,7 +63,7 @@ class Geometry:
         cv = d["cover"]
         extra = float(cv["cell_mm"]) + float(cv["pad_mm"]) if "cell_mm" in cv and "pad_mm" in cv else 0.0
         return Geometry(name or d.get("step", ""), list(d["faces"]), boxes, (tuple(map(float, bb[0])), tuple(map(float, bb[1]))),
-                        d.get("step_sha256", ""), extra)
+                        d.get("step_sha256", ""), extra, list(d.get("edges", [])))
 
     def model_faces(self) -> list[ModelFace]:
         return [ModelFace.from_dict(f) for f in self.faces]
@@ -277,6 +278,131 @@ def pick(face: Face, n: int, margin: float, along=None) -> list[tuple[float, flo
 
 
 # ---------------------------------------------------------------- 主流程
+def face_extent(geom: Geometry, i: int, by_face: Mapping[int, list] | None = None):
+    """面 i 在模型坐标里的外包 (lo, hi)，只多不少：平面取外轮廓的点；圆柱面取轴线上它那几条边投影的范围、四周加半径
+    （圆柱面在离轴线 r 的地方，沿轴线不出它的边）；别的曲面取各条边的范围（中点 ± 半长）再四周加外包多出的量 cover_mm
+    （曲面鼓出边线的量这一版没算，按外包的精度取，写在 ADR-0260 S5）。取不到返回 None"""
+    f = geom.faces[i]
+    if f.get("surface") == "plane" and f.get("outline"):
+        pts = [tuple(map(float, p)) for p in f["outline"]]
+        return tuple(min(p[k] for p in pts) for k in range(3)), tuple(max(p[k] for p in pts) for k in range(3))
+    es = (by_face or {}).get(i) if by_face is not None else [e for e in geom.edges if i in e.get("faces", ())]
+    if not es:
+        return None
+    if f.get("surface") == "cylinder" and f.get("axis_dir") and f.get("radius_mm") is not None:
+        a = tuple(map(float, f["axis_dir"]))
+        n = math.sqrt(sum(x * x for x in a))
+        a = tuple(x / n for x in a)
+        p0 = tuple(map(float, f["axis_point"]))
+        ts = []
+        for e in es:
+            t = sum((float(e["mid"][k]) - p0[k]) * a[k] for k in range(3))
+            ts += [t - float(e["length_mm"]) / 2, t + float(e["length_mm"]) / 2]
+        r = float(f["radius_mm"])
+        ends = [tuple(p0[k] + t * a[k] for k in range(3)) for t in (min(ts), max(ts))]
+        grow = [r * math.sqrt(max(0.0, 1 - a[k] ** 2)) for k in range(3)]
+        return (tuple(min(e[k] for e in ends) - grow[k] for k in range(3)), tuple(max(e[k] for e in ends) + grow[k] for k in range(3)))
+    lo = [min(float(e["mid"][k]) - float(e["length_mm"]) / 2 for e in es) - geom.cover_mm for k in range(3)]
+    hi = [max(float(e["mid"][k]) + float(e["length_mm"]) / 2 for e in es) + geom.cover_mm for k in range(3)]
+    return tuple(lo), tuple(hi)
+
+
+OPEN_TOL_MM = 1e-3          # 面上的点比压紧面高出不到它不算“在上面”（同一平面的舍入）
+
+
+def open_above(geom: Geometry, T: Callable, boxes: Sequence[A.Box], zf: float) -> tuple[list[A.Box], str | None]:
+    """压紧面（转好后朝上、高 zf）不是零件最高的面时，按零件真实形状把压紧面高度以上没有零件的地方让出来（ADR-0260 S5）：
+    外包长方体（只多不少）跨过 zf 的，在“没有一块面有点高过 zf”的那些竖直柱里截到 zf——零件在某个竖直柱里高过 zf，
+    那里一定有一块面高过 zf；面的范围按 face_extent 只多不少取，所以截掉的地方一定没有零件。
+    boxes 已是转好的坐标（T）。返回 (截过的外包, 取不到范围的面的说明或 None)"""
+    by: dict[int, list] = {}
+    for e in geom.edges:
+        for j in e.get("faces", ()):
+            by.setdefault(j, []).append(e)
+    rises, lost = [], []
+    o = T((0.0, 0.0, 0.0))
+
+    def up_plane_below(j: int) -> bool:                 # 面 j 是转好后朝上、不高过 zf 的平面
+        f = geom.faces[j]
+        if f.get("surface") != "plane" or not f.get("normal"):
+            return False
+        nz = T(tuple(f["normal"]))[2] - o[2]
+        return nz > 1 - 1e-6 and T(tuple(f.get("point") or f["center"]))[2] <= zf + OPEN_TOL_MM
+    for i in range(len(geom.faces)):
+        f = geom.faces[i]
+        es = by.get(i, [])
+        if f.get("surface") not in ("plane", "cylinder") and es and T(tuple(f["center"]))[2] < zf - OPEN_TOL_MM and all(
+                e.get("kind") == "convex" and any(j != i and up_plane_below(j) for j in e.get("faces", ())) for e in es):
+            # 别的曲面（如球面凹坑）范围取不准：它的边全是和“朝上、不高过 zf 的平面”之间的凸边（在边上往下离开平面），面心又低于 zf，
+            # 按凹在平面下面算、不算高过 zf（近似：一块曲面先往下再翻上来高过平面的这一版不认，ADR-0260 S5）
+            continue
+        ext = face_extent(geom, i, by)
+        if ext is None:
+            lost.append(f"F{i}")
+            continue
+        cs = [T((x, y, z)) for x in (ext[0][0], ext[1][0]) for y in (ext[0][1], ext[1][1]) for z in (ext[0][2], ext[1][2])]
+        if max(c[2] for c in cs) > zf + OPEN_TOL_MM:
+            rises.append(((min(c[0] for c in cs), min(c[1] for c in cs)), (max(c[0] for c in cs), max(c[1] for c in cs))))
+    if lost:
+        return list(boxes), f"面 {'、'.join(lost[:5])}{'等' if len(lost) > 5 else ''} 的范围取不到（没有边摘要），没按真实形状截"
+    out: list[A.Box] = []
+    for b in boxes:
+        if not (b.lo[2] < zf - OPEN_TOL_MM and b.hi[2] > zf + OPEN_TOL_MM):
+            out.append(b)
+            continue
+        rs = [r for r in rises if r[0][0] < b.hi[0] and b.lo[0] < r[1][0] and r[0][1] < b.hi[1] and b.lo[1] < r[1][1]]
+        xs = sorted({b.lo[0], b.hi[0], *(min(max(v, b.lo[0]), b.hi[0]) for r in rs for v in (r[0][0], r[1][0]))})
+        ys = sorted({b.lo[1], b.hi[1], *(min(max(v, b.lo[1]), b.hi[1]) for r in rs for v in (r[0][1], r[1][1]))})
+        for y0, y1 in itertools.pairwise(ys):
+            if y1 - y0 < EPS:
+                continue
+            run = None                                  # (x0, x1, 高)
+            for x0, x1 in itertools.pairwise(xs):
+                if x1 - x0 < EPS:
+                    continue
+                m = ((x0 + x1) / 2, (y0 + y1) / 2)
+                top = b.hi[2] if any(r[0][0] < m[0] < r[1][0] and r[0][1] < m[1] < r[1][1] for r in rs) else zf
+                if run is not None and abs(run[2] - top) < EPS:
+                    run = (run[0], x1, top)
+                else:
+                    if run is not None:
+                        out.append(A.Box((run[0], y0, b.lo[2]), (run[1], y1, run[2])))
+                    run = (x0, x1, top)
+            if run is not None:
+                out.append(A.Box((run[0], y0, b.lo[2]), (run[1], y1, run[2])))
+    return _merge_rows(out), None
+
+
+def _merge_rows(boxes: list[A.Box]) -> list[A.Box]:
+    """x 范围、z 范围都相同、y 方向首尾相接的长方体合成一块（截过的外包块数少些，拼装查碰撞快些）"""
+    groups: dict = {}
+    for b in boxes:
+        groups.setdefault((b.lo[0], b.hi[0], b.lo[2], b.hi[2]), []).append(b)
+    out = []
+    for (x0, x1, z0, z1), bs in groups.items():
+        bs.sort(key=lambda b: b.lo[1])
+        cur = None
+        for b in bs:
+            if cur is not None and abs(b.lo[1] - cur[1]) < EPS:
+                cur = (cur[0], max(cur[1], b.hi[1]))
+            else:
+                if cur is not None:
+                    out.append(A.Box((x0, cur[0], z0), (x1, cur[1], z1)))
+                cur = (b.lo[1], b.hi[1])
+        out.append(A.Box((x0, cur[0], z0), (x1, cur[1], z1)))
+    return out
+
+
+def _poly_area_xy(poly) -> float:
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, [*poly[1:], poly[0]], strict=True))) / 2
+
+
+def _snap(n) -> tuple[float, float, float]:
+    """法向的舍入尾数（模型法向带 1e-16 量级的尾数，如 FTC-06 的 (−0, 8.3e-17, 1)）抹掉：离 0、±1 不到 1e-9 的分量取整，
+    拼装搜索按 (0, 0, 1) 精确比较认底面支承（同 plan.py 的 1e-9，ADR-0260 S5）"""
+    return tuple(float(round(x)) + 0.0 if abs(x - round(x)) < 1e-9 else x for x in n)
+
+
 def _clip(boxes: Sequence[A.Box], axis: int, at: float, upper: bool) -> list[A.Box]:
     """基准面是零件在该方向的最外面时，外包长方体在它所在平面截平：零件没有东西在它外面，定位元件正好贴着它。
     upper：基准面朝正方向（在最大处）"""
@@ -560,11 +686,60 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     lps = []
     for p in tpts:
         room = max(0.0, (_room(by[p.face], p.point) - margin) / math.sqrt(2))
-        lps.append(A.LocPoint(p.name, p.point, tuple(-x for x in by[p.face].normal), min(job.slide_mm, room)))
+        lps.append(A.LocPoint(p.name, p.point, _snap(tuple(-x for x in by[p.face].normal)), min(job.slide_mm, room)))
     side = [A.LocPoint(p.name, p.point, p.normal, min(job.slide_mm, p.slide_mm)) for p in side]
+    if design and zones:
+        # 压紧面高度以上按零件真实形状让出来（ADR-0260 S5）：外包长方体比真实表面高出一层，不截的话压板伸进去一定碰它
+        for z in zones:
+            cut, why_cut = open_above(geom, T, boxes, z.z)
+            if why_cut is None:
+                boxes = cut
+            else:
+                res.notes.append(f"{z.name}：{why_cut}")
+        hi_z = max(b.hi[2] for b in boxes)
+        low = [z.name for z in zones if z.z < hi_z - geom.cover_mm - 1e-3]
+        if low:
+            st.findings.append(Finding(WARN, f"{'、'.join(low)} 不是零件最高的面：按零件真实形状（平面外轮廓、圆柱面轴线范围）把压紧面高度以上"
+                                             "没有零件的地方让出来，压板能不能从侧面伸进去由拼装搜索查碰撞"))
     prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, zones, dict(stock), dict(comps), keepout=keep, align_holes=pitch is not None,
-                     side_clamps=side, solver=solver)
+                     side_clamps=side, solver=solver, strap_tip=design)
     res.assembly = A.search(plates, prob)
+    if design and zones and res.assembly.status != "ok" and set(res.assembly.stuck) <= {z.name for z in zones}:
+        # 3-2-1 也接上自研压板（ADR-0260 S5，同一面两销 realpins.strap_design）：先只拼定位，按它的位姿算压紧缺口，生成压板再拼。
+        # 压紧点按面积分到几块面上拼不上时，再试全部压在面积最大的那块面上（点数不变；3-2-1 的挡块常常正好在某块小压紧面下面）
+        from engine.fixture import realpins as RPN
+        loc = A.search(plates, replace(prob, zones=[]))
+        if loc.status == "ok":
+            pinfo = A.plate_info(next(p for p in plates if p["id"] == loc.plate))
+            one_plate = list(plates)                                    # 压紧按只拼定位定下的零件高度拼（同 realpins）
+            fixed = replace(prob, heights=(loc.pose[3],))
+            big = max(zones, key=lambda z: _poly_area_xy(z.polygon))
+            tries = [zones] + ([[replace(big, count=sum(z.count for z in zones))]] if len(zones) > 1 else [])
+            last: dict = {}
+            for k, zs in enumerate(tries):
+                sub_res, sub_st = replace(res, designed=[]), CheckResult(st.check)
+                needs = G.press_needs(loc, pinfo, zs, prob.part)
+                for nd in needs:
+                    sub_st.findings.append(Finding(UNKNOWN, f"{nd.zone}：压紧点离底板面 {nd.height_mm:.4g} mm，压板螺栓离压紧点至少 "
+                                                            + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
+                pz = replace(fixed, zones=zs)
+                p2 = RPN.strap_design(one_plate, pz, loc, needs, zs, stock, comps, candidates, sub_res, sub_st)
+                a2 = A.search(one_plate, p2) if p2 is not None else None
+                if a2 is not None and a2.status == "ok":
+                    if k:
+                        sub_st.findings.append(Finding(WARN, f"压紧点按面积分到 {'、'.join(z.name for z in zones)} 拼不上（"
+                                                             + "；".join(f"{n}：{v}" for n, v in last.items())[:300]
+                                                             + f"），改成 {sum(z.count for z in zones)} 个点全压在面积最大的 {big.name} 上"))
+                    st.findings.extend(sub_st.findings)
+                    res.designed.extend(sub_res.designed)
+                    prob, res.assembly, zones = p2, a2, zs
+                    comps = p2.comps
+                    break
+                last = a2.stuck if a2 is not None else {"自研压板": "生成不了"}
+                if k == len(tries) - 1:
+                    st.findings.extend(sub_st.findings)
+        else:
+            st.findings.append(Finding(UNKNOWN, "只拼定位也拼不上，自研压板没生成：" + "；".join(f"{k}：{v}" for k, v in loc.stuck.items())))
     auto = auto_top or bool(side)               # 夹紧点是按规则推出的（人写的部位能用时不走这里）
     if res.assembly.status != "ok" and auto and (zones or side):
         # 按规则推出的夹紧点拼不出：顶面压 → 侧压 → 先不夹（只拼定位，夹得住判不通过），每一步都写明（ADR-0215 第 4 节）
@@ -679,7 +854,13 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     res.checks["F2"] = check_placement(pts, tfaces, margin)
     res.part_boxes, res.keepout, res.clamp_zones = boxes, keep, len(zones) + len(side)
     if res.assembly.status == "ok":
-        res.bom_lines = bom_lines(res.assembly.bom, prob.stock, made_now, {p["id"] for p in plates}, carries)
+        bom = dict(res.assembly.bom)
+        for cid, sm in res.designed:                    # 自研压板后端的支承钉、等高支承：清单里单列（同 realpins）
+            if cid in bom:
+                for pid, n in sm.extra_parts().items():
+                    bom[pid] = bom.get(pid, 0) + n * bom[cid]
+        made_now = set(made_now) | {cid for cid, _ in res.designed} | {sm.riser["id"] for _, sm in res.designed if sm.riser}
+        res.bom_lines = bom_lines(bom, prob.stock, made_now, {p["id"] for p in plates}, carries)
     return _report(res, settings)
 
 
