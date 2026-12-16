@@ -71,6 +71,10 @@ jobs:
           for b, x in (r.get("holdout_batches") or {}).items():
               if b != h.get("batch"):
                   print(f"- 早先的留出批次 {b}（{x['samples']} 个，已不算没见过）：错 {x['errors']} / {x['items']} 项，上界 {x['error_upper_95']:.1%}")
+          fp = r.get("first_pass") or {}
+          if fp:
+              print(f"- 第一次就对（不算程序兜底）：错 {fp['errors']} / {r['items']} 项、上界 {fp['error_upper_95']:.1%}，"
+                    f"分析步不对 {fp['steps_wrong']} 个；带理由改过一次的样例 {fp['repaired']} 个")
           print(f"- 面选错率：{r['face_error_rate']:.0%}；补充核对追问 {r['flags']} 条")
           q = r["question_hit_rate"]
           print(f"- 该问的问到：{'—' if q is None else f'{q:.0%}'}")
@@ -95,7 +99,9 @@ jobs:
           import json, os
           r = json.load(open("explain.json"))
           print(f"\n## 报告解释验收（{os.environ['LANG_']}）\n")
-          print(f"- 结论：{'达标' if r['passed'] else '未达标'}（每份都有采用的段落、用了占位符、没有退回的段落或断言）\n")
+          print(f"- 结论：{'达标' if r['passed'] else '未达标'}（每份都有采用的段落、用了占位符、没有退回的段落或断言）")
+          print(f"- 第一次就没被退回的：{sum(not x.get('first_rejected') for x in r['samples'])} / {len(r['samples'])} 份；"
+                f"第一次退回的段落合计 {sum(x.get('first_rejected', 0) for x in r['samples'])} 段（带理由改过一次）\n")
           print("| 结果 | 采用段落 | 占位符 | 断言 | 已核对句 | 须核对句 | 退回 |")
           print("|---|---|---|---|---|---|---|")
           for x in r["samples"]:

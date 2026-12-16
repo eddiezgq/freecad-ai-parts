@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-PROMPT_VERSION = "fea-explain/3"                  # ADR-0212 F9-4～F9-6；F9b：核查说明里的数不照抄、断言键不带花括号
+PROMPT_VERSION = "fea-explain/4"                  # ADR-0212 F9-4～F9-6；F9b：核查说明里的数不照抄、断言键不带花括号；/4 起退回的段落带理由改一次
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "write_fea_explanation"
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_report"
@@ -505,9 +505,32 @@ def mark_text(m: dict, lang: str = "zh") -> str:
     return i18n.t("〔须核对：{}〕", lang).replace("{}", sep.join(i18n.t(w, lang) for w in m.get("why") or []))
 
 
+REPAIR_NOTE = {"zh": ("\n\n——\n你上一次提交的（JSON）：\n{prev}\n\n程序核对时退回了下面几段（理由附后）：\n{why}\n\n"
+                      "请按理由改写这几段：数值一律用占位符、不写任何数量词；核查结论照事实清单写，没通过的不说通过；"
+                      "不下合格与否的判断；断言的键原样出自事实清单。没被退回的照旧保留。重新提交完整的解释与建议。"),
+               "en": ("\n\n——\nYour previous submission (JSON):\n{prev}\n\nThe program rejected these parts (reasons attached):\n{why}\n\n"
+                      "Rewrite them following the reasons: every number as a placeholder and no number words; state each check exactly as the "
+                      "fact list does, never call a failed check passed or converged; no pass/fail or compliance judgement; claim keys copied "
+                      "exactly from the fact list. Keep everything that was not rejected. Submit the complete explanation and suggestions again.")}
+
+
+def repair_request(request: dict, prev: Any, rejected: list[dict], lang: str = "zh") -> dict:
+    """第二次请求：原样的系统提示与事实，后面附上一次的输出和退回理由（F9b 第九节 2）"""
+    why = "\n".join(f"- {r['part']}：{r['reason']}" for r in rejected)
+    return {**request, "user": request["user"] + REPAIR_NOTE[lang].format(prev=json.dumps(prev, ensure_ascii=False), why=why)}
+
+
 def explain(result: dict, client, *, model: str = DEFAULT_MODEL, lang: str = "zh") -> dict:
-    resp = client.complete(build_request(result, model=model, lang=lang))
+    request = build_request(result, model=model, lang=lang)
+    resp = client.complete(request)
     out = verify_explanation(resp.get("tool_input"), result, lang)
+    first = out["rejected"]
+    if first:                                            # 退回的段落带着理由让模型改一次；第二次还不过照旧退回、不给用户看
+        resp2 = client.complete(repair_request(request, resp.get("tool_input"), first, lang))
+        out = verify_explanation(resp2.get("tool_input"), result, lang)
+        resp = {**resp2, "simulated": resp.get("simulated") or resp2.get("simulated"), "first_id": resp.get("id", "")}
+    out["first_rejected"] = first
+    out["repaired"] = bool(first)
     model = resp.get("model") or model                   # 网关换了另一家时，报告写实际回答的模型（ADR-0096 第 2 步）
     out.update(lang=lang, model=model, response_id=resp.get("id", ""), prompt_version=PROMPT_VERSION, simulated=bool(resp.get("simulated")))
     return out
@@ -1121,6 +1144,7 @@ def evaluate(client, *, model: str | None = None, lang: str = "zh") -> dict:
         used = sum(len(PLACE.findall(t)) for t in e["paragraphs"] + e["suggestions"] + e["claims"])
         ms = [m for part in ("paragraphs", "suggestions") for para in e["marks"][part] for m in para]
         rows.append({"id": n, "kept": len(e["paragraphs"]) + len(e["suggestions"]), "rejected": e["rejected"],
+                     "first_rejected": len(e["first_rejected"]),
                      "placeholders": used, "simulated": e["simulated"], "claims": len(e["claims"]),
                      "checked": sum(m["mark"] == "已核对" for m in ms), "to_verify": sum(m["mark"] == "须核对" for m in ms)})
     return {"samples": rows, "passed": all(not x["rejected"] and x["kept"] and x["placeholders"] for x in rows)}

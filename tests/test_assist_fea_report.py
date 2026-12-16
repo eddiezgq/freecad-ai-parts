@@ -426,3 +426,30 @@ def test_saying_checks_failed_when_all_passed_is_rejected():
     _s, r = R.load_fixture("rj201-torque")
     assert R.check_text("可信度核查没有通过。", R.facts(r), True, r) is not None
     assert R.check_text("可信度核查全部通过之前不要用这个结果。", R.facts(r), True, r) is None
+
+
+class _SeqClient:
+    def __init__(self, *inputs):
+        self.inputs, self.requests = list(inputs), []
+
+    def complete(self, request):
+        self.requests.append(request)
+        return {"id": f"seq{len(self.requests)}", "tool_input": copy.deepcopy(self.inputs[min(len(self.requests), len(self.inputs)) - 1]),
+                "simulated": True}
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_rejected_paragraphs_get_one_repair(lang):
+    """F9b 第九节 2：退回的段落带理由让模型改一次；改对了就收，第二次还错照旧退回、不再问第三次"""
+    _s, r = R.load_fixture("rj201-torque")
+    bad = {**GOOD, "paragraphs": ["最大应力约为 30 MPa。"] + GOOD["paragraphs"]}
+    c = _SeqClient(bad, GOOD)
+    e = R.explain(r, c, lang=lang)
+    assert len(c.requests) == 2 and ("退回" in c.requests[1]["user"] or "rejected" in c.requests[1]["user"])
+    assert e["repaired"] and e["first_rejected"] and not e["rejected"] and len(e["paragraphs"]) == 2
+    c = _SeqClient(bad, bad)
+    e = R.explain(r, c, lang=lang)
+    assert len(c.requests) == 2 and e["rejected"] and len(e["paragraphs"]) == 2
+    c = _SeqClient(GOOD)
+    e = R.explain(r, c, lang=lang)
+    assert len(c.requests) == 1 and not e["repaired"]

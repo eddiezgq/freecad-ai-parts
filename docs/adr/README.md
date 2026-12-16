@@ -54,3 +54,4 @@
 | 0260 | [0260-three-families-matrices-typical-parts.md](0260-three-families-matrices-typical-parts.md) | 三族三矩阵：零件族、方案族、元件族，面邻接矩阵、接触矩阵、夹具连接矩阵，约束旋量判定位完全和力封闭；七类典型零件各一个案例跑通 |
 | 0261 | [0261-cam-impeller-passage.md](0261-cam-impeller-passage.md) | 问渠CAM 叶轮流道五轴加工：流道开粗、轮毂精加工、叶片精加工、按叶片数复制（对标清单 C10） |
 | 0262 | [0262-cam-3d-roughing-parity.md](0262-cam-3d-roughing-parity.md) | 问渠CAM 三维开粗对标补全：细分层只铣台阶、刀杆刀柄避让（对标清单 B1） |
+| 0266 | [0266-fea-ai-deterministic-fallback.md](0266-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |
