@@ -52,6 +52,10 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
             if o.TypeId == "Fem::FemResultObjectPython":
                 _annotate(o, st)
                 out["results"].append(o.Name)
+        if st["type"] == "static":                       # 细则-F5b 决定 3：坏单元、局部改直的单元在模型树里标出来
+            g = markers(analysis, st)
+            if g:
+                out.setdefault("markers", []).append(g)
             elif o.TypeId == "Fem::FemPostPipeline":
                 out["pipelines"].append(o.Name)
         cf = Path(keep_dir) / st["id"] / "contact_fields.json"
@@ -94,6 +98,8 @@ def _annotate(o, st: dict) -> None:
             _prop(o, "FapContact", "\n".join(contact_lines(st)))
         if st.get("links"):
             _prop(o, "FapLinks", "\n".join(link_lines(st)))
+        if st.get("mesh_quality"):                       # 细则-F5b 决定 4：按壁厚放细、小圆角、坏单元，界面上看得见
+            _prop(o, "FapMesh", "\n".join(mesh_lines(st)))
     else:
         _prop(o, "FapTrust", T("模态：频率见报告；振型可在此查看"))
 
@@ -159,3 +165,83 @@ def link_lines(st: dict) -> list[str]:
         out.append(T(f"{name} {k.get('id') or ''}{ground}：力 {v(k.get('force_n'))} N，力矩 {v(k.get('moment_nmm'))} N·mm（局部坐标）；"
                      f"相对位移 {v(k.get('relative_translation_mm'))} mm，相对转角 {v(k.get('relative_rotation_rad'))} rad"))
     return out
+
+
+# ---------------------------------------------------------------- 网格与坏单元（细则-F5b 决定 3、4）
+
+MARK = "FapBad"                     # 坏单元标记组的对象名前缀（重算时整组删掉重建）
+RED, ORANGE = (0.89, 0.2, 0.12), (0.95, 0.6, 0.1)
+
+
+def bad_list(st: dict) -> list[dict]:
+    """坏单元与局部改直的单元：[{kind, at_mm, to_vm_max_mm?, gamma?, min_sj?}]。kind：inverted（翻转）/ distorted（扭曲）/ straightened（局部改直）"""
+    mq = st.get("mesh_quality") or {}
+    out = []
+    for b in mq.get("bad_elements") or []:
+        k = "inverted" if (b.get("min_sj") is not None and b["min_sj"] <= 0) else "distorted"
+        out.append({"kind": k, **{x: b[x] for x in ("at_mm", "to_vm_max_mm", "gamma", "min_sj") if x in b}})
+    for a in mq.get("straightened_at") or []:
+        out.append({"kind": "straightened", "at_mm": a})
+    return out
+
+
+def _fmt_at(a) -> str:
+    return "(" + ", ".join(f"{float(x):.4g}" for x in a) + ")"
+
+
+def bad_line(b: dict) -> str:
+    s = {"inverted": T("翻转："), "distorted": T("扭曲："), "straightened": T("改直：")}[b["kind"]] + _fmt_at(b["at_mm"]) + " mm"
+    if b.get("to_vm_max_mm") is not None:
+        s += T(f"，离最大应力点 {b['to_vm_max_mm']:.4g} mm")
+    if b.get("gamma") is not None and b["kind"] != "straightened":
+        s += T(f"（gamma {b['gamma']:.3g}）")
+    return s
+
+
+def mesh_lines(st: dict) -> list[str]:
+    """网格信息（结果对象的 FapMesh、“网格与坏单元”面板、算完的提示共用）"""
+    mq = st.get("mesh_quality") or {}
+    lines = [T(f"单元 {mq.get('elements', st.get('elements', '?'))} 个，网格尺寸 {st.get('mesh_size_mm', '?')} mm")]
+    tw = mq.get("thin_wall")
+    if tw:
+        lines.append(T(f"按壁厚放细：最薄处 {tw['min_mm']:.4g} mm，在 {_fmt_at(tw['at_mm'])} mm，单元不超过局部壁厚的 3 倍"))
+    cf = mq.get("coarse_face")
+    if cf:
+        lines.append(T(f"面 {cf['face']}（{cf['kind']}，{cf['feature_size_mm']:.4g} mm）没按曲率加密："
+                       f"最小单元抬到 {cf['min_size_mm']:.4g} mm，那里的结果判未知"))
+    if mq.get("straight_sided"):
+        lines.append(T("整个网格退回直边（局部改直不够）"))
+    elif mq.get("straightened"):
+        lines.append(T(f"局部改直 {mq['straightened']} 个单元（翻转或很扭曲的，其他单元保持曲边）"))
+    nb = len(mq.get("bad_elements") or [])
+    lines.append(T(f"坏单元 {nb} 个") + (T("（模型树“坏单元”组里标成红点）") if nb else ""))
+    return lines
+
+
+def markers(analysis, st: dict) -> str | None:
+    """在文档里建一组点（Part::Vertex）：坏单元红色、局部改直的橙色；没有就不建。返回组名"""
+    items = bad_list(st)
+    if not items:
+        return None
+    doc = analysis.Document
+    g = doc.addObject("App::DocumentObjectGroup", f"{MARK}_{st['id']}")
+    g.Label = T(f"坏单元（{st['id']}）")
+    _prop(g, "FapStep", st["id"])
+    for i, b in enumerate(items, 1):
+        v = doc.addObject("Part::Vertex", f"{MARK}_{st['id']}_{i}")
+        v.X, v.Y, v.Z = (float(x) for x in b["at_mm"])
+        v.Label = T(f"{i}. ") + bad_line(b)
+        g.addObject(v)
+        vo = getattr(v, "ViewObject", None)
+        if vo is not None:
+            vo.PointColor = RED if b["kind"] != "straightened" else ORANGE
+            vo.PointSize = 9
+    analysis.addObject(g)
+    doc.recompute()                                       # Part::Vertex 的形状在重算时才生成，不重算视图里看不见
+    return g.Name
+
+
+def clear_markers(doc) -> None:
+    for o in [o for o in doc.Objects if o.Name.startswith(MARK)]:
+        if doc.getObject(o.Name):
+            doc.removeObject(o.Name)

@@ -39,6 +39,7 @@ ROWS = ("4.3", "5.2", "5.5", "6.1", "7.5", "7.9", "7.10", "8.3", "9.1")
 ROWS_F6A = ("4.1",)              # 细则-F6a 第五节第 4 步（材料库）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F3 = ("8.1", "2.6")          # 细则-F3 第三节（估计、迭代法、停止；百万单元）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F5 = ("2.2",)                # 细则-F5 第三节“界面”（扫掠六面体）：只在 FAP_ACCEPT_ROWS 点名时跑
+ROWS_F5B = ("2.3", "2.4")         # 细则-F5b 第三节（按壁厚放细、坏单元标出来）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F4 = ("6.2", "6.4")          # 细则-F4 第三节“界面”（接触对、轴承连接）：只在 FAP_ACCEPT_ROWS 点名时跑；
 #                                   服务器上要配一份过了接触自检的 CalculiX（accept-fea.yml 的 ccx_from=msys2）
 
@@ -598,6 +599,129 @@ def row_2_2():
               fact("结果网格是六面体", hexa > 0 and hexa == vols, f"六面体 {hexa} 个 / 体单元 {vols} 个"),
               fact("网格质量判据按六面体（长宽比）", (st[0].get("mesh_quality") or {}).get("element_kind") == "hex", "")]
     return row("2.2", "扫掠六面体（C3D20R）", checks, pngs)
+
+
+def mesh_panel(name: str):
+    """点“网格与坏单元”，返回面板和截图"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_commands
+
+    FreeCADGui.runCommand("FAP_FemMesh")
+    pump(0.8)
+    p = fem_commands._LAST_MESH_PANEL
+    png = shot(name, p.form if p else None)
+    return p, png
+
+
+def tube(doc, name, r_in, r_out, length):
+    import Part
+
+    o = doc.addObject("Part::Feature", name)
+    o.Shape = Part.makeCylinder(r_out, length).cut(Part.makeCylinder(r_in, length))
+    doc.recompute()
+    return o
+
+
+def row_2_3():
+    """按壁厚放细（细则-F5b）：薄壁管 外半径 20、内半径 19、长 120（45-QT），z = 0 端面固定、内壁 5 MPa，“分析设置”网格尺寸手填 7.5 mm。
+    远离固定端（z = 90）的内壁径向位移对 Lamé 开口厚壁筒（平面应力）1 %；“网格与坏单元”面板写明按壁厚放细、没有改直"""
+    m = material("45-QT")
+    a, b, p_mpa = 19.0, 20.0, 5.0
+    doc = new_doc("r23")
+    tb = tube(doc, "Tube", a, b, 120.0)
+    an = analysis(doc)
+    fixed(doc, an, [(tb, plane_at(tb, 2, 0.0))])
+    pressure(doc, an, [(tb, cyl(tb, a))], p_mpa)
+    pngs = [setup_panel(an, {"Tube": "45-QT"}, ["static|"], mesh_size=7.5)]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    E, nu = m["elastic_modulus_mpa"], m["poisson_ratio"]
+    ref = p_mpa * a * a / (E * (b * b - a * a)) * ((1 - nu) * a + (1 + nu) * b * b / a)
+    ro = result_object(doc)
+    ur = None
+    if ro:
+        import math
+        pts = [(q, d) for q, d in nodal(ro, "DisplacementVectors") if abs(q.z - 90) < 8 and abs(math.hypot(q.x, q.y) - a) < 1e-3]
+        ur = sum((d.x * q.x + d.y * q.y) / a for q, d in pts) / len(pts) if pts else None
+    st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
+    mq = st[0].get("mesh_quality") or {}
+    p, png = mesh_panel("r23-mesh")
+    pngs.append(png)
+    from PySide import QtWidgets
+    text = p.form.findChildren(QtWidgets.QLabel)[0].text() if p else ""
+    checks = [check("内壁径向位移（z = 90，界面结果）", ur, ref, 0.01, "mm"),
+              fact("按壁厚放细（结果）", bool(mq.get("thin_wall")) and mq["thin_wall"]["min_mm"] < 1.05, json.dumps(mq.get("thin_wall"))),
+              fact("没有翻转、没有改直", mq.get("inverted") == 0 and mq.get("straightened") == 0 and not mq.get("straight_sided"),
+                   f"翻转 {mq.get('inverted')}，改直 {mq.get('straightened')}"),
+              fact("面板写明按壁厚放细", "按壁厚放细" in text or "Refined by wall thickness" in text, text[:300])]
+    return row("2.3", "按壁厚放细（薄壁管内压）", checks, pngs)
+
+
+def row_2_4():
+    """坏单元标出来（细则-F5b）：带孔板 100 × 40 × 5、孔 Ø16（45-QT），一端固定、另一端拉 2000 N。
+    网格本身很好，同单元测试一样临时把“坏”的门槛抬到缩放雅可比 < 0.9（这块板最差的单元约 0.80），让一批单元被当成坏单元来改直——验的是标出来的这条路：
+    模型树“坏单元”组有点、点的位置在零件里、面板逐个列出、点一行选中那个点"""
+    import FreeCAD
+    import FreeCADGui
+    import Part
+
+    from analysis.fea import solve
+
+    old = solve.SJ_BAD
+    solve.SJ_BAD = 0.9
+    try:
+        doc = new_doc("r24")
+        pl = doc.addObject("Part::Feature", "Plate")
+        pl.Shape = Part.makeBox(100, 40, 5).cut(Part.makeCylinder(8, 5, FreeCAD.Vector(50, 20, 0)))
+        doc.recompute()
+        an = analysis(doc)
+        fixed(doc, an, [(pl, plane_at(pl, 0, 0.0))])
+        force(doc, an, [(pl, plane_at(pl, 0, 100.0))], 2000.0, (1, 0, 0))
+        pngs = [setup_panel(an, {"Plate": "45-QT"}, ["static|"], mesh_size=6.0)]
+        out = run(an)
+    finally:
+        solve.SJ_BAD = old
+    pngs.append(out["box"]["png"])
+    groups = [o for o in doc.Objects if o.Name.startswith("FapBad_") and o.TypeId == "App::DocumentObjectGroup"]
+    pts = [o for g in groups for o in g.Group if o.TypeId == "Part::Vertex"]
+    inside = [o for o in pts if pl.Shape.isInside(FreeCAD.Vector(o.X, o.Y, o.Z), 1e-3, True)]
+    p, png = mesh_panel("r24-mesh")
+    ok_go = bool(p) and p.list.count() == len(pts) and p.go(0) and FreeCADGui.Selection.getSelection()[:1] == pts[:1]
+    v = FreeCADGui.activeDocument().activeView()
+    v.viewIsometric()
+    for o in doc.Objects:                              # 只看零件和标记点（分析本身是组，藏了它会连标记点一起藏）
+        if o.TypeId.startswith("Fem::") and not o.TypeId.startswith("Fem::FemAnalysis") and getattr(o, "ViewObject", None):
+            o.ViewObject.Visibility = False
+    pl.ViewObject.Transparency = 70
+    v.fitAll()
+    pngs += [png, shot("r24-markers")]
+    st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
+    mq = st[0].get("mesh_quality") or {}
+    near = [o for o in pts if abs(math.hypot(o.X.Value - 50.0, o.Y.Value - 20.0) - 8.0) <= 6.0]    # 孔 Ø16，中心 (50, 20)：离孔壁 6 mm 以内
+    rep_rows = rep_err = None
+    try:                                               # 报告里同一张单（细则-F5b 三：报告有同样的列表）
+        from docx import Document
+
+        from assist import fea_report
+        wd = Path(an.FapWorkDir)
+        rp = fea_report.build(json.loads((wd / "study.json").read_text(encoding="utf-8")), out["result"],
+                              wd / "r24-report.docx", base_dir=wd, study_path=wd / "study.json")
+        head = "只改直边的单元（形心，mm）"
+        rep_rows = sum(len(t.rows) - 1 for t in Document(str(rp["docx"])).tables if t.rows and t.rows[0].cells[0].text.strip() == head)
+    except Exception as e:                             # noqa: BLE001 — 出不了报告就判这一条没过，原因写进 detail
+        rep_err = f"{type(e).__name__}: {e}"
+    checks = [fact("模型树有“坏单元”组、点数与结果一致", bool(groups) and len(pts) == len(mq.get("bad_elements") or []) + len(mq.get("straightened_at") or []),
+                   f"组 {len(groups)} 个，点 {len(pts)} 个"),
+              fact("标记点都在零件里", bool(pts) and len(inside) == len(pts), f"{len(inside)} / {len(pts)}"),
+              fact("标记点在视图里画得出来（有形状、可见）", bool(pts) and all(len(o.Shape.Vertexes) == 1 and o.ViewObject.Visibility for o in pts),
+                   f"有形状 {sum(len(o.Shape.Vertexes) == 1 for o in pts)}，可见 {sum(bool(o.ViewObject.Visibility) for o in pts)}"),
+              fact("标记点在孔边（离孔壁 6 mm 以内）", bool(pts) and len(near) == len(pts), f"{len(near)} / {len(pts)}"),
+              fact("面板逐个列出，点一行选中那个点", ok_go, ""),
+              fact("报告有同样的列表（前 5 个）", rep_rows == min(5, len(mq.get("straightened_at") or [])) and rep_rows > 0,
+                   rep_err or f"报告 {rep_rows} 行"),
+              fact("结果对象写了网格信息", bool(result_object(doc)) and "FapMesh" in result_object(doc).PropertiesList, "")]
+    return row("2.4", "坏单元标出来（带孔板）", checks, pngs)
 
 
 def row_4_1():
@@ -1258,7 +1382,7 @@ def row_2_6():
     return row("2.6", "百万单元", checks, pngs, scale=sc)
 
 
-FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
+FUNCS = {"2.3": row_2_3, "2.4": row_2_4, "4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2}
 
 
@@ -1319,7 +1443,7 @@ def main() -> int:
             FreeCAD.closeDocument(name)
         _close_leftovers(mw)
     bad = [r["row"] for r in rows if r["verdict"] != "pass"]
-    print("没过：" + "、".join(bad) if bad else "九行全过", flush=True)
+    print("没过：" + "、".join(bad) if bad else "全过", flush=True)
     return 1 if bad else 0
 
 

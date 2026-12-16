@@ -249,6 +249,7 @@ def finish_run(analysis, result: dict, wd: Path) -> dict:
     for o in old + [m for m in meshes if m not in old]:
         if doc.getObject(o.Name):
             doc.removeObject(o.Name)
+    fem_results.clear_markers(doc)                  # 细则-F5b：上一次的坏单元标记
     out = fem_results.results_to_fem(analysis, result, wd / "solver")
     B._prop(analysis, "FapWorkDir", str(wd))
     return out

@@ -19,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemSetup", "FAP_FemRun", "FAP_FemReport", "FAP_FemCurves")
+CMDS = ("FAP_FemDraft", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemReport", "FAP_FemCurves")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -299,8 +299,12 @@ class FemRunCommand:
 
             used = [materials._table()[b["material"]] for b in study["bodies"] if b.get("material") in materials._table()]
             mat = [n.split("；出处：")[0] for n in materials.notes(used)]     # 强度依据与塑料提示；出处在报告里（细则-F6a）
+            from freecad_addon.fc import fem_results
+
+            st0 = next((s for s in res["data"].get("steps") or [] if s.get("mesh_quality")), None)
+            mesh = ("\n".join(fem_results.mesh_lines(st0)) + "\n" + T("（点“网格与坏单元”看详情）") + "\n") if st0 else ""
             _say("计算并核查", f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n"
-                 + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
+                 + mesh + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
 
         _in_background(lambda: F.compute(study, wd), done)
 
@@ -418,6 +422,84 @@ class FemCurvesCommand:
         show_png(png, T("结果曲线"), _mw())
 
 
+class MeshPanel:
+    """网格与坏单元（细则-F5b 决定 3、4）：网格信息，坏单元 / 局部改直的单元逐个列出；点一行选中那个点、视图转过去"""
+
+    def __init__(self, analysis, result: dict):
+        from PySide import QtWidgets
+
+        from freecad_addon.fc import fem_results as FR
+
+        self.an, self.rows = analysis, []
+        self.form = QtWidgets.QWidget()
+        self.form.setWindowTitle(T("网格与坏单元"))
+        lay = QtWidgets.QVBoxLayout(self.form)
+        steps = [s for s in result.get("data", {}).get("steps") or [] if s.get("mesh_quality")]
+        doc = analysis.Document
+        for st in steps:
+            lab = QtWidgets.QLabel(T(f"分析步 {st['id']}") + "\n" + "\n".join(FR.mesh_lines(st)))
+            lab.setWordWrap(True)
+            lay.addWidget(lab)
+            for i, b in enumerate(FR.bad_list(st), 1):
+                self.rows.append((doc.getObject(f"{FR.MARK}_{st['id']}_{i}"), f"{i}. " + FR.bad_line(b)))
+        self.list = QtWidgets.QListWidget()
+        for _o, text in self.rows:
+            self.list.addItem(text)
+        if not self.rows:
+            self.list.addItem(T("没有坏单元，也没有局部改直的单元"))
+        self.list.currentRowChanged.connect(self.go)
+        lay.addWidget(self.list)
+
+    def go(self, i: int) -> bool:
+        """选中第 i 个标记点并把视图转过去（适应选中）"""
+        if not 0 <= i < len(self.rows) or self.rows[i][0] is None:
+            return False
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(self.rows[i][0])
+        try:
+            FreeCADGui.SendMsgToActiveView("ViewSelection")
+        except Exception as exc:  # noqa: BLE001 —— 没有三维视图（无界面测试）时只选中
+            FreeCAD.Console.PrintLog(f"ViewSelection: {exc}\n")
+        return True
+
+    def accept(self):
+        FreeCADGui.Control.closeDialog()
+        return True
+
+    def reject(self):
+        return self.accept()
+
+    def getStandardButtons(self):
+        from PySide import QtWidgets
+
+        return int(QtWidgets.QDialogButtonBox.Close)
+
+
+class FemMeshCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_mesh.svg"), "MenuText": T("网格与坏单元"),
+                "ToolTip": T("这次计算的网格：按壁厚放细、没按曲率加密的小特征、局部改直、坏单元在哪（点一行视图转过去）")}
+
+    def IsActive(self):
+        an = _analysis()
+        return an is not None and "FapWorkDir" in an.PropertiesList
+
+    def Activated(self):
+        import json
+
+        global _LAST_MESH_PANEL
+        an = _analysis()
+        rp = Path(an.FapWorkDir) / "result.json"
+        if not rp.is_file():
+            _say("网格与坏单元", "还没有计算结果：先点“计算并核查”", warn=True)
+            return
+        _LAST_MESH_PANEL = MeshPanel(an, json.loads(rp.read_text(encoding="utf-8")))
+        FreeCADGui.Control.showDialog(_LAST_MESH_PANEL)
+
+
+_LAST_MESH_PANEL = None
+
+
 class FemManipulator:
     """把三个按钮插到 FEM 工作台“运行求解器”前面（工具栏与菜单）；extra 只进菜单（问渠有限元版的热分析 · 疲劳）"""
 
@@ -437,6 +519,7 @@ def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
     FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
+    FreeCADGui.addCommand("FAP_FemMesh", FemMeshCommand())
     if not hasattr(FreeCADGui, "_fap_fem_manipulator"):
         FreeCADGui._fap_fem_manipulator = FemManipulator(extra_menu)
         FreeCADGui.addWorkbenchManipulator(FreeCADGui._fap_fem_manipulator)
