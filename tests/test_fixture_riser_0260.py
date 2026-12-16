@@ -1,8 +1,8 @@
 """ADR-0260 S5：自研等高支承（族 riser_block_grid）与压板后端垫高、紧固件长度（族 clamp_strap_heel R3、R5）。不联网、不需要 FreeCAD。
 
 手算对照题（底板诺瑞勒 01126，M12、孔距 50；支承钉 02040-115 高 15、工作面直径 22）：
-- 等高支承最小高（R2）：max(tb + 头高 + 0.5, 20) = max(12 + 12 + 0.5, 20) = 24.5 → 25；装块螺钉（R1）：ISO 4762 M12 里不小于
-  tb + 1.0d = 24 的最短一档 25，拧进底板 13；外形 L = ceil5(100 + 48) = 150，W = ceil5(48) = 50；顶面孔照底板孔系（定位孔 12 F7、M12），定位孔下攻 2d = 24
+- 等高支承最小高（R2）：max(tb + 头高 + 0.5, 2d, 20) = max(12 + 12 + 0.5, 24, 20) = 24.5 → 25（中间螺纹孔与沉孔孔边相距 50 − 10 − 6.5 = 33.5，不干涉）；装块螺钉（R1）：ISO 4762 M12 里不小于
+  tb + 1.0d = 24 的最短一档 25，拧进底板 13；外形 L = ceil5(100 + 48) = 150，W = ceil5(48) = 50；顶面只做 M12 螺纹孔，攻深 2d = 24，下接通孔；H = 25 时螺纹孔下还有 1 mm 通孔
 - 机壳下件（压紧点 72、螺钉离压紧点至少 24.67）：R3 不加垫高台阶 72 − 15 = 57 > 10 → 等高支承 hr = 5·floor(57/5) = 55，台阶 2；
   R1 a = ceil5(max(24.67, 12 + 7 + 12)) = 35；R4 b = 50，L = ceil5(35 + 50 + 11) = 100；
   弯曲 M = 48361.0 × 35 × 61/96 = 1075528 N·mm，t = 25 时 σ = 6M/(26 × 625) = 397.1 > 345 不行，t = 30 时 275.8 → 30；
@@ -72,13 +72,15 @@ def test_riser_block(lib):
     p = {k: v["value"] for k, v in c["params"].items()}
     assert p["element_kind"] == "support_block" and (p["length_mm"], p["width_mm"], p["height_mm"]) == (150.0, 50.0, 55.0)
     assert c["ports"][0]["frame"]["origin_mm"] == [-50.0, 0.0, 0.0] and c["ports"][0]["spec"]["positions_mm"] == [[0.0, 0.0], [100.0, 0.0]]
-    assert "M12×25" in c["note"] and "拧进底板 13 mm" in c["note"] and "攻 M12 深 24" in c["note"] and "定位孔 Ø12" in c["note"]
+    assert "M12×25" in c["note"] and "拧进底板 13 mm" in c["note"] and "M12 螺纹孔（不做定位孔" in c["note"] and "攻深 24" in c["note"]
     for k in ("length_mm", "width_mm", "height_mm", "material"):
         assert c["params"][k]["method"] == "design" and "riser_block_grid R" in c["params"][k]["source"]["note"]
     assert "max_load_n" not in c["params"]
-    g = next(q for q in c["ports"] if q["id"] == "grid_top")               # 顶面孔照底板孔系：定位孔 12 F7、M12，1 × 1
-    assert {k: g["spec"][k]["value"] for k in ("locating_bore_diameter_mm", "locating_fit", "thread", "count_x", "count_y")} == \
-        {"locating_bore_diameter_mm": 12.0, "locating_fit": "F7", "thread": "M12", "count_x": 1, "count_y": 1}
+    g = next(q for q in c["ports"] if q["id"] == "grid_top")               # 顶面只有 M12 螺纹孔，1 × 1；定位孔径只为合格式
+    assert {k: g["spec"][k]["value"] for k in ("locating_bore_diameter_mm", "thread", "count_x", "count_y")} == \
+        {"locating_bore_diameter_mm": 12.0, "thread": "M12", "count_x": 1, "count_y": 1}
+    assert "locating_fit" not in g["spec"] and "只为合元件格式" in g["spec"]["locating_bore_diameter_mm"]["condition"]
+    assert "不能插定位销" in g["spec"]["locating_bore_diameter_mm"]["source"]["note"]
     assert g["frame"]["origin_mm"] == [0.0, 0.0, 55.0]
     e = A.elem_info(c)
     assert e.mount_pos == ((0.0, 0.0), (100.0, 0.0)) and e.H == 55.0 and e.top == (0.0, 0.0, 1, 1) and e.top_thread == "M12"
@@ -138,3 +140,28 @@ def test_low_heights_unchanged(lib):
     assert m.riser is None and m.foot[0][2] == 15.0
     m, _ = _case(lib, 60.0, 40.0)                                        # 60 − 15 = 45 → hr 45，台阶 0、没有脚
     assert m.riser["params"]["height_mm"]["value"] == 45.0 and m.foot is None
+
+
+@pytest.mark.parametrize("h", [25.0, 30.0])
+def test_riser_lowest_heights(lib, h):
+    """最低两档：螺钉头沉得进（12 + 12 + 0.5 ≤ H）、顶面螺纹孔 24 放得下（≤ H），都能生成；不再要求定位孔深"""
+    plate, _ = lib
+    c = FM.riser_block(h, plate).comp
+    assert c is not None and not list(_validator("component.schema.json").iter_errors(c))
+    assert c["params"]["height_mm"]["value"] == h and "攻深 24" in c["note"]
+    assert 12.0 + 12.0 + 0.5 <= h and 24.0 <= h
+    assert FM.riser_min_height(12) == 25.0 and FM.riser_min_height(16) == _ceil5(max(16 + 16 + 0.5, 32, 20))
+
+
+def _ceil5(v):
+    import math
+    return 5.0 * math.ceil(v / 5.0 - 1e-9)
+
+
+def test_stud_notes_nut_class(lib):
+    m, _ = _case(lib, 143.3, 28.53)
+    note = m.comp["params"]["strength_class"]["source"]["note"]
+    assert "螺母不低于 8 级" in note and "按 8.8 级保证载荷算（螺柱 10.9 偏保守）" in note
+    assert "不低于 8 级" in m.fastener.text
+    f, why = FM.strap_fastener(12, 175.0)
+    assert f is None and "二手表" in why
