@@ -3808,6 +3808,13 @@
   "category": "geom",
   "title": {"zh": "五轴残料开粗：按残料建装夹选出 +X，侧面方腔去除体积与手算一致（各面留 0.3 ~ 0.6、竖角留刀具圆角），出 G68.2 程序不过切", "en": "5-axis rest roughing: setups by rest material pick +X; side pocket removed volume matches hand calculation (0.3 to 0.6 left on faces, tool radius in corners); G68.2 program without gouges"},
   "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-432",
+  "test": "tests/test_cam_rough3d_0262.py::test_rough3d_fine_terraces_time_and_leftover",
+  "category": "geom",
+  "title": {"zh": "三维开粗细分层只铣台阶：碗形型腔切削时间不到每 0.5 mm 整层的一半，剩料多出不超过一个细分层", "en": "3D roughing fine steps on terraces only: bowl cavity cutting time under half of full 0.5 mm levels, leftover at most one fine step more"},
+  "source": "ADR-0262"
  }
  ]
 }

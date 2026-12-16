@@ -822,6 +822,9 @@ def regenerate_mill(op) -> None:
     o = prog["ops"][-1]
     op.Moves = json.dumps(o["moves"])
     op.Spindle = json.dumps(o["spindle"])
+    hold = next((m["text"] for m in o["moves"] if m.get("t") == "comment" and str(m.get("text", "")).startswith("刀杆刀柄避让")), None)
+    if hold and hold not in (op.Reason or ""):                # 三维开粗刀杆、刀柄挡着刀下不去（ADR-0262）
+        op.Reason = (op.Reason or "") + "；" + hold
 
 
 def stock_work(job):
