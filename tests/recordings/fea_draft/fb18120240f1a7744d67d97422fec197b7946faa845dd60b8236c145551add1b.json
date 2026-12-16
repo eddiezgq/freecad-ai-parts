@@ -1,0 +1,72 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "fb18120240f1a7744d67d97422fec197b7946faa845dd60b8236c145551add1b",
+  "response": {
+    "id": "2109866d-a54a-41a5-a8d8-533f20ee015b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 实心圆截面",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 50 mm",
+              "unit": "mm",
+              "value": 50
+            },
+            "section_quote": "实心圆截面，直径 50 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS_simply_supported_beam",
+      "questions": [
+        "两端简支的约束是否放在梁的两个端点顶点 F3（x=0）和 F5（x=3000），即约束径向两个平动、放开轴向与转动？",
+        "3 kN 的力作用在节点 F4（x=1500）上，-z 方向，我按此处理是否正确？",
+        "是否需要模态分析？"
+      ]
+    }
+  }
+}

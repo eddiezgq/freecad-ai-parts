@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "bcc7ae8ea883ef7ee3e67ecb80301166a52612c768003c08f62df7da7b95d75d",
+  "response": {
+    "id": "3eb69dbc-6205-4a6d-b9bc-a1aaabc8cfa4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "大臂 ARM-UPPER，6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "j3 峰值扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "ARM-UPPER j3 torque",
+      "questions": [
+        "“肩部 Ø138 减速器座固定”：清单里 Ø138 的 F6 是孔/座（孔内表面）。固定是约束整个 F6 孔面（固支），还是约束肩部端面（F7 / F13 等安装面）？",
+        "“肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m”：扭矩施加在 F4（Ø107 孔面）上，还是施加在肘部端面（F8 等安装面）上？",
+        "扭矩绕哪根轴、哪个旋转方向？（清单中 F4 轴线方向为 [0,-1,0]，是否沿该轴加载，正负方向请确认）",
+        "“j3 峰值扭矩”是否就是静力分析中的一个载荷工况（峰值工况）？是否还需其他工况或其他载荷（如重力、j1/j2 扭矩）？",
+        "是否只考虑峰值扭矩的静力分析？是否需要自振频率/模态分析？"
+      ]
+    }
+  }
+}

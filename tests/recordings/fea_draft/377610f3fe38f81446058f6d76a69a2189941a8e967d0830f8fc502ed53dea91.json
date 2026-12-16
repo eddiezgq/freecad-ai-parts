@@ -1,0 +1,83 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "377610f3fe38f81446058f6d76a69a2189941a8e967d0830f8fc502ed53dea91",
+  "response": {
+    "id": "b191d45a-e4db-42cd-8c45-f8b476717354",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "Q235 圆管，外径 89 mm、壁厚 5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 5 mm",
+              "unit": "mm",
+              "value": 5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "10 kN 的力",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "3 kN 的力",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "左柱顶（x = 0，z = 1500 的节点）受 3 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2-portal-frame",
+      "questions": [
+        "圆管为空心截面（外径 89 mm、壁厚 5 mm），梁的截面数据只用原话里的外径与壁厚；截面与轴线是否需按纯圆管（pipe）处理、内径不另给？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "39761b7cd55d3a10266a8ae9386fad703a8117f132c8fac55f84764a7d037435",
+  "response": {
+    "id": "ebd0421b-4ec4-42ad-a214-2dd3689a2d22",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 矩形截面宽 50 mm、高 100 mm",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "矩形截面宽 50 mm、高 100 mm",
+              "unit": "mm",
+              "value": 100
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "Q235 矩形截面宽 50 mm、高 100 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "矩形截面宽 50 mm、高 100 mm",
+              "unit": "mm",
+              "value": 50
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端（x = 0、x = 900）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "x = 300 的节点受集中力，方向 -z，大小还没定",
+          "type": "force"
+        }
+      ],
+      "name": "BM-STEP continuous beam",
+      "questions": [
+        "x = 300 节点（F5）上的集中力大小还没定，请给出数值和单位；在此之前静力分析步不写入。"
+      ]
+    }
+  }
+}

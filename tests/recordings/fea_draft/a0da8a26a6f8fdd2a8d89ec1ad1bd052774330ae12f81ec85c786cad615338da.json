@@ -1,0 +1,79 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "a0da8a26a6f8fdd2a8d89ec1ad1bd052774330ae12f81ec85c786cad615338da",
+  "response": {
+    "id": "bc91806b-24ce-42fb-b2de-1d667427a30b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "z = 30 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.8 kN",
+            "unit": "kN",
+            "value": 1.8
+          },
+          "part": 1,
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH30_shaft_static",
+      "questions": [
+        "“Ø25 轴段受径向力 1.8 kN，方向 -x”：Ø25 段（F1）全长 60 mm，1.8 kN 是作用在哪一段（整段分布、或局部某处）？请确认载荷作用范围。",
+        "“两处 Ø20 轴段只限制径向”是否指两段都只约束径向平动、允许轴向与转动（即 cylindrical 支承 radial 方向），无需其他约束？",
+        "z = 30 的台阶面（F7）固定是指该面全部自由度固定吗？",
+        "是否需要模态分析步（原话未提，本稿未写）；如需请给出阶数。",
+        "是否有工况划分与组合系数（原话未提，本稿未写）；如需请说明。"
+      ]
+    }
+  }
+}

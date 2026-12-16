@@ -1,0 +1,84 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "1ad15b0c5719a0bf57bbd5f4fed09b7bbe280a8b27217b36ef495c78ce207223",
+  "response": {
+    "id": "8e87b5ba-a982-44e5-aaf3-65ceb393f5b2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG_static_modal",
+      "questions": [
+        "Ø40 轴段上的扭矩 120 N·m：转向（绕 +z 还是 -z 为正）未说明，请确认施加方向。",
+        "“Ø24 轴伸端面（z=170）固定”按清单对应 F6（端面，z=170），是否就是整个端面固定？"
+      ]
+    }
+  }
+}

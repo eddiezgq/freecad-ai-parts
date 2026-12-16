@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "df8f001abdeb609af4b9b049e79a18ffb2947ce6068695c9e3fd56e2e350dbd3",
+  "response": {
+    "id": "55811f6f-6e54-419a-889b-4103ba0ed998",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "受 200 N 的力",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "底板 x = 0 那条边固定，立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L static",
+      "questions": [
+        "零件清单未给出板厚，请确认壳单元的厚度（mm）及依据（例如从 STEP 实体量取）。",
+        "力的作用范围：是整条立板顶边 F8（边 6，z = 60）均布施加，还是仅某一点/某一区域受 200 N？当前按整条顶边 F8 施加。",
+        "固定 F6 是底板 x = 0 的整条边（边 4，长度 80 mm）全约束（fixed）吗？"
+      ]
+    }
+  }
+}

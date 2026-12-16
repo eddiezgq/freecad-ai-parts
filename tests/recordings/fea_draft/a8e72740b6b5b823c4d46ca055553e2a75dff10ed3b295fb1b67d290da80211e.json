@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "a8e72740b6b5b823c4d46ca055553e2a75dff10ed3b295fb1b67d290da80211e",
+  "response": {
+    "id": "8330eb6b-a01a-4efb-b533-9611b7b9cc61",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 210 N·m",
+            "unit": "N·m",
+            "value": 210
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+          "type": "torque"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø40 轴承位受径向力 1.2 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø50 法兰的 -z 端面固定，Ø38.5 花键段上加峰值扭矩 210 N·m；Ø40 轴承位受径向力 1.2 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE static torque radial",
+      "questions": [
+        "扭矩 210 N·m 的施加方向（绕轴线的转向，+z 或 -z 右手定则）原话未说明，请确认是否按 +z（自 +z 端看逆时针）?",
+        "扭矩是加在 Ø38.5 花键段 F4 的整个外圆面上，还是只加在花键槽/特定配合面上?",
+        "Ø40 轴承位 F2 的径向力 1.2 kN 是经轴承传来的，用单侧 bearing_load 施加；若实际是沿整个圆周的压力或分布载荷，请说明。",
+        "原话称扭矩为“峰值扭矩”，是否还要另加工况或组合系数?"
+      ]
+    }
+  }
+}

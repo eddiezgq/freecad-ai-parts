@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-explain/2",
+  "request_key": "0c0289c966297944627c8f0adb43de0555161791c1021f78c7e88b70345b4e80",
+  "response": {
+    "id": "7450e28c-ca6e-4e80-87b6-2c29e4f94f83",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "claims": [
+        {
+          "keys": [
+            "s1.conv2.level0",
+            "s1.conv2.level1",
+            "s1.conv2.level2"
+          ],
+          "rel": "increasing"
+        },
+        {
+          "keys": [
+            "s1.conv3.level0",
+            "s1.conv3.level1",
+            "s1.conv3.level2"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "s1.vm_max_mpa"
+          ],
+          "rel": "less",
+          "than": "s1.strength_mpa"
+        }
+      ],
+      "paragraphs": [
+        "Step s1 is a static analysis. The overall credibility check for this step did not pass, so no safety factor is reported for it: a safety factor is withheld when the credibility checks do not pass.",
+        "The reaction balance check passed, with applied loads balanced by support reactions, and the mesh quality check passed, with no inverted elements and only rare poorly shaped elements. The mesh convergence check on maximum stress did not pass: the maximum stress rises as the mesh is refined and does not converge, which points to a suspected stress singularity such as a sharp corner or a point load; the stress at that location cannot be used as a design basis.",
+        "The mesh convergence check on maximum displacement passed: the maximum displacement at the coarse grid level is {{s1.conv3.level0}}, at the intermediate grid level is {{s1.conv3.level1}}, and at the fine grid level is {{s1.conv3.level2}}.",
+        "The reported maximum von Mises stress, away from constraint surfaces, is {{s1.vm_max_mpa}}, and the reported maximum displacement is {{s1.u_max_mm}}. The material yield strength is {{s1.strength_mpa}}. These figures belong to the step flagged as not passing the credibility checks, so they are presented for review rather than as a design basis.",
+        "The scope is limited to linear elasticity and small deformation, with no contact, no residual stress, and no surface hardening. Stresses near constraint and loading surfaces reflect idealized boundary conditions and were already excluded when assessing the maximum stress. Stresses at sharp corners grow with mesh refinement (a theoretical singularity) and are not suitable for direct use as a design basis."
+      ],
+      "suggestions": [
+        "Locate the element that carries {{s1.vm_max_mpa}} and confirm the geometry detail at that location (sharp corner, re-entrant fillet, or point load application) with the design engineer.",
+        "Replace the point load or sharp corner at that location with a realistic fillet, a distributed load patch, or a small rigid boss in the model, and rerun the analysis to obtain a non-singular stress value.",
+        "Rerun the mesh convergence study with a refined grid at the singular location, or evaluate the stress along a path at a specified distance from the corner, and re-check whether the maximum stress converges.",
+        "Add a submodel of the region around the singularity with realistic local geometry and boundary conditions to obtain a stress value that is not singularity driven.",
+        "Record the justification for excluding constraint-surface and loading-surface stresses in the report, and state which regions the reported {{s1.vm_max_mpa}} covers.",
+        "Report the missing credibility items (stress convergence) as open items and confirm with the reviewer whether a safety factor is to be withheld until convergence is demonstrated.",
+        "Check with the design engineer whether the report should also cover contact, residual stress, and surface hardening effects that are outside the current model scope."
+      ]
+    }
+  }
+}

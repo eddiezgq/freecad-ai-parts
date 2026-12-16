@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "8f6a53828259e5cb7d151758043efeb65994a4678e79733e403c299d09b50816",
+  "response": {
+    "id": "bbe0377a-a16a-4df6-9092-08bd20a3cf40",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face of the Ø50 flange.",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "A torque acts on the Ø38.5 spline; its magnitude is not known yet.",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-SPLINE torque",
+      "questions": [
+        "扭矩大小是多少（单位和数值）？原话只说 magnitude is not known yet，缺失，所以未写静力分析步。",
+        "扭矩绕轴线的方向（正负，即绕 +z 还是 -z）未说明，请确认；轴线按 F4（Ø38.5 花键外圆）轴线确定。",
+        "“-z end face of the Ø50 flange” 按清单取 F5（Ø50 法兰朝 -z 的端面），请确认。"
+      ]
+    }
+  }
+}

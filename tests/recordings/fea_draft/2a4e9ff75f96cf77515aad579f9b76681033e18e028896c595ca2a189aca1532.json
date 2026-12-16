@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "2a4e9ff75f96cf77515aad579f9b76681033e18e028896c595ca2a189aca1532",
+  "response": {
+    "id": "5ff0f328-ce44-4fe2-a8c4-e857d9200db9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "20 N 的力",
+            "unit": "N",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PL-STRIP_cantilever",
+      "questions": [
+        "20 N 的力加在 x = 250 那条边（F3，边 2，长 40 mm）上，是按面上/边上的总力 20 N 平均施加吗？",
+        "固定约束按原话“固定”取 fixed（全约束平动与转动），请确认。"
+      ]
+    }
+  }
+}

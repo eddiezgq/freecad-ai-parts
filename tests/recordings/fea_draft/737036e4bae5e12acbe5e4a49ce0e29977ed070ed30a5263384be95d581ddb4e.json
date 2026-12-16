@@ -1,0 +1,49 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "737036e4bae5e12acbe5e4a49ce0e29977ed070ed30a5263384be95d581ddb4e",
+  "response": {
+    "id": "abe88605-2106-4aec-b514-5946638413d3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30_sha_niuju",
+      "questions": [
+        "Ø25 轴段：清单里只有零件 1 的 F1（外圆 Ø25，z 30…90）是 Ø25，是否就是它？",
+        "扭矩 30 N·m 的旋转方向（绕 +z 还是 -z）原话没有说，请给出。",
+        "扭矩 30 N·m 是静力载荷吗（是否只做静力分析）？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "1a5a8740a93756b336b97a6ee6f787a8ad27ff3d48a4719e974342bf742a69ed",
+  "response": {
+    "id": "17ced270-cd68-4db6-9f13-7496ab80396a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 92.5 N·m",
+            "unit": "N·m",
+            "value": 92.5
+          },
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "RJ-201_torsion_peak",
+      "questions": [
+        "“峰值扭矩”是否按静力分析取 92.5 N·m 单向加载，还是需要按交变/疲劳另算？（拟按静力加扭矩 92.5 N·m 处理）",
+        "花键齿形在 STEP 中未体现（RF4 为 Ø42.75 圆柱面），扭矩直接加在 F4 圆柱面上是否可接受？",
+        "是否还需要考虑其它工况（如径向力、装配预紧、重力）或模态/固有频率分析？"
+      ]
+    }
+  }
+}

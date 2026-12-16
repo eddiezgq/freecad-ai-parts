@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "e7c5ff6d84ba7043fc54f8de39ef191563ceb5b7aa621dafd672b9df1c202cc2",
+  "response": {
+    "id": "1bd0bc14-6433-4815-a728-5b743143e7f9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 实心圆截面",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "section_quote": "实心圆截面",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 600 N 的力",
+            "unit": "N",
+            "value": 600
+          },
+          "part": 1,
+          "quote": "受 600 N 的力，方向向下",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "x = 0 的端点固定，自由端（x = 800）受 600 N 的力，方向向下",
+          "type": "static"
+        }
+      ],
+      "name": "BM-CANT2 statics",
+      "questions": [
+        "“方向向下”用的是哪个全局坐标轴？梁轴线沿 +x，围盒 y、z 均为 0，不能判断“向下”对应 -y 还是 -z，请指明。",
+        "自由端的力是集中作用于端点（顶点 F5），还是作用在整个自由端截面上？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "cb690cc7df8c11a33f6b4fab6edca117be048f57de7b1974989b0efd1dec781f",
+  "response": {
+    "id": "b0feda72-8263-4899-9534-93bab7de86ba",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "端盖 FLG-80，QT500-7。",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "Ø45 凸台外圆受径向力 2.5 kN",
+            "unit": "kN",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "Ø45 凸台外圆受径向力 2.5 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø25 孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 端面固定，Ø45 凸台外圆受径向力 2.5 kN，方向 +x；Ø25 孔受内压 3 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_endcap",
+      "questions": [
+        "径向力 2.5 kN 的施加范围：是沿 Ø45 凸台（F2）全长均布，还是集中在某一点/某一段？原话未说明，本次按整个 F2 面均布处理，请确认。",
+        "Ø25 孔（F3）内压 3 MPa 是否作用在孔的全部深度 30 mm 上？若是孔内另有密封，请说明受压段。",
+        "2.5 kN 的受力件（如轴承 NSK 6009）不在本清单中，本次只按径向力施加在 F2 上，未建配合件模型，请确认。"
+      ]
+    }
+  }
+}

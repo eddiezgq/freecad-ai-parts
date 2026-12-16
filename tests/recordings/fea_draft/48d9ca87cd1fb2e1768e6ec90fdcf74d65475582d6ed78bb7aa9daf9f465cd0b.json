@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "48d9ca87cd1fb2e1768e6ec90fdcf74d65475582d6ed78bb7aa9daf9f465cd0b",
+  "response": {
+    "id": "76daa8b7-e67f-4f2a-b177-7b6330fe1ae3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受均布压力 1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "法兰台阶面（z = 10）固定，+z 端面受均布压力 1.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_pressure",
+      "questions": [
+        "“+z 端面”按清单理解为 F5（朝 +z 的端面，z = 30，面积 1100 mm²），是否就是受压面？还是 Ø45 外圆 F2 的 +z 端环面也应受压（若压力作用于整个朝 +z 的表面，需说明 Ø45 与 Ø25 之间的环形端面如何处理）？",
+        "被压的孔 —— 压力是否也作用在孔 / 座 Ø25（F3）的内壁上（即压力腔包含孔壁），若只作用于端面请确认。",
+        "其余孔面 F3 是否需施加什么约束（例如孔内配合件的支承），原话未提，是否需要？"
+      ]
+    }
+  }
+}

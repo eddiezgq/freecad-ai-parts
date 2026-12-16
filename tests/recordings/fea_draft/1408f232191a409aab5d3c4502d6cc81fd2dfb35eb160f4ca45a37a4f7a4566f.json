@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "1408f232191a409aab5d3c4502d6cc81fd2dfb35eb160f4ca45a37a4f7a4566f",
+  "response": {
+    "id": "c1545de4-9677-466e-875f-1a917ac9c4f3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受径向力 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 8 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø40 轴承孔受径向力 8 kN，方向 +x，顶面（+z 面）受压力 1 MPa。",
+          "type": "static"
+        }
+      ],
+      "name": "PB40_bearing_seat_static",
+      "questions": []
+    }
+  }
+}

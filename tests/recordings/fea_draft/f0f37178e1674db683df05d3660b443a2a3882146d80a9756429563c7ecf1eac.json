@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "f0f37178e1674db683df05d3660b443a2a3882146d80a9756429563c7ecf1eac",
+  "response": {
+    "id": "2176ccbe-9aba-4174-ae64-16e2f82dd0b2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "底面（-z 面）固定",
+          "type": "static"
+        }
+      ],
+      "name": "blk-hole_pin_radial_load",
+      "questions": [
+        "径向力方向的 +x 是指全局坐标 +x 吗？请确认全局坐标与零件坐标一致（零件包围盒 x 0…100、y 0…60、z 0…20）。"
+      ]
+    }
+  }
+}

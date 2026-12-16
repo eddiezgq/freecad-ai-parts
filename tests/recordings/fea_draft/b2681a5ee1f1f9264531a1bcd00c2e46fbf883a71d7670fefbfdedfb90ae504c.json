@@ -1,0 +1,92 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "b2681a5ee1f1f9264531a1bcd00c2e46fbf883a71d7670fefbfdedfb90ae504c",
+  "response": {
+    "id": "a73fe520-05ab-4f18-bf45-38ebb95b148a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y，Ø28 轴伸上加扭矩 85 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR shaft static",
+      "questions": [
+        "扭矩 85 N·m 的旋向（绕 +z 还是 -z）原话未说明，请确认。",
+        "Ø45 齿轮段径向力 4 kN 按 bearing_load（只压一侧，作用线由 F1 轴线定）处理；若希望用普通 force 施加，请确认。",
+        "轴承位只限制径向：是否只需约束径向（radial），周向/轴向不约束？",
+        "z = 0 端面固定取 F5（面 7，朝 -z，z = -0.0）；若指其他端面请指出。",
+        "两处 Ø35 轴承位分别对应 F2（z 70…90）和 F3（z 0…20），请确认。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "fe886783545ac09924791ced6fdcd89b9a267aa4d4fc7734c0a028e781c001fa",
+  "response": {
+    "id": "d0488227-0265-43ef-af50-d9b7df71d1a4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        },
+        {
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW_torque_modal",
+      "questions": [
+        "扭矩绕轴线的旋转方向（+z 还是 -z，右手法则）原话未说明，请确认扭矩方向。",
+        "模态分析是否在固定 +z 端面、不加扭矩的边界条件下计算；扭矩工况与模态是否分开两个分析步？"
+      ]
+    }
+  }
+}

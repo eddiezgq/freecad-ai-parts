@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "59c7bda126af1aaf3b6ab7f9768440d90422327cca08ca82cf57f52dc0459746",
+  "response": {
+    "id": "9bfef970-bb1a-4e9c-b55e-fe15d9747484",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end.",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat; the magnitude is still being calculated.",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201_bearing_load",
+      "questions": [
+        "径向轴承载荷的大小未给出（原话“the magnitude is still being calculated”）——请补充数值与单位。",
+        "径向载荷的作用方向未给出——请说明 +x/-x/+y/-y 中的哪一个。",
+        "载荷是否属于某个工况（如正常工作载荷/检验载荷）？如需工况与组合系数请说明。",
+        "Ø70 法兰端端面按 F6（面 3，朝 -z，z=0 的整面）取固定，请确认是否就是该端面。"
+      ]
+    }
+  }
+}

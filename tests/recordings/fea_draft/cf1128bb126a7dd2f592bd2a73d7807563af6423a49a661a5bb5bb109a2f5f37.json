@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "cf1128bb126a7dd2f592bd2a73d7807563af6423a49a661a5bb5bb109a2f5f37",
+  "response": {
+    "id": "52df58a6-6086-4aae-b089-0b12cdeb4288",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 灰铸铁",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "顶面（+z 面）受压力 8 MPa",
+            "unit": "MPa",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL_static_modal",
+      "questions": [
+        "压力 8 MPa 取为 F4 顶面的法向正压，作用方向垂直顶面向内（即 -z 方向）；如需要另行指定压力方向或作用面，请确认。",
+        "底面 F6 是否整体全约束（三向平动+转动全固定）？",
+        "模态分析是否在 8 MPa 预压（预应力）状态下计算，还是单独的无载荷自由模态？",
+        "零件 1 的 F1 Ø10 通孔在固定面上留下了一个空洞，底面是否仍按整个 F6 面（含孔口）固定？"
+      ]
+    }
+  }
+}

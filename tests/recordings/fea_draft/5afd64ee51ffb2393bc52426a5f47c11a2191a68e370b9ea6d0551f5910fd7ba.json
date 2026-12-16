@@ -1,0 +1,97 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "5afd64ee51ffb2393bc52426a5f47c11a2191a68e370b9ea6d0551f5910fd7ba",
+  "response": {
+    "id": "b5e22c78-fb7b-4939-9ca1-2d5357b5d46e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "combinations": [
+        {
+          "factors": [
+            {
+              "case": "dead",
+              "value": 1.35
+            },
+            {
+              "case": "operating",
+              "value": 1.5
+            }
+          ],
+          "id": "COMB1",
+          "name": "1.35×自重 + 1.5×工作",
+          "quote": "按 1.35 × 自重 + 1.5 × 工作 组合校核"
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "case": "dead",
+          "direction": "-z",
+          "direction_quote": "重力竖直向下",
+          "part": 1,
+          "quote": "自重（重力竖直向下）",
+          "type": "gravity"
+        },
+        {
+          "case": "operating",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "分两个工况",
+          "type": "static"
+        }
+      ],
+      "load_cases": [
+        {
+          "id": "dead",
+          "kind": "dead",
+          "name": "自重",
+          "quote": "自重（重力竖直向下）"
+        },
+        {
+          "id": "operating",
+          "kind": "operating",
+          "name": "工作载荷",
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m"
+        }
+      ],
+      "name": "ARM-UPPER-static",
+      "questions": [
+        "“重力竖直向下”按坐标系记为 -z（零件包围盒 z 87.5…237.5，-z 为竖直向下方向），请确认坐标系 z 轴竖直向上。",
+        "扭矩 46.4 N·m 的施加方向（绕 Ø107 座轴线 F4，即 y 轴；+y 或 -y）原话未给，请确认转向。",
+        "Ø107 减速器座上的扭矩是加在孔/座面 F4 上，还是加在端面 F8（朝 +y 的安装面）上？当前草案选 F4。",
+        "肩部 Ø138 减速器座固定：草案约束孔/座面 F6 全部自由度；是否也要约束 Ø138 座的端面（F12/F13）？",
+        "自重工况按重力加速度施加（g 未在原话给出，程序按材料密度与 g 计算），请确认是否需要指定 g 值。",
+        "组合校核只做静力（自重 + 扭矩）吗？是否需要刚度/强度评定准则或安全系数？",
+        "工作工况下是否还需单独考虑自重（即 operating 工况是否只施加扭矩）？"
+      ]
+    }
+  }
+}

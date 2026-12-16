@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "69eca4bd4a8fcba94990f349c1e065611904edd642089d80dda23a4edecba4ca",
+  "response": {
+    "id": "beea811e-61a6-432f-85f0-aa80e8f82886",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "受压力 4 MPa",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "立板顶面（z = 70）受压力 4 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80_pressure_modal",
+      "questions": [
+        "压力载荷的方向：原话只说“受压力 4 MPa”，未说明是沿 -z 压向立板顶面（F6，朝 +z 的外法向压力），请确认 4 MPa 是以面压力形式作用在 F6 顶面上、方向指向板内（-z）。",
+        "立板顶面按清单为 F6（z = 70，x 0…10，面积 500 mm²），请确认压力作用的就是这个面。"
+      ]
+    }
+  }
+}

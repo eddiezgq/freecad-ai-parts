@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "4321c4dfd940bd3e671fc980165182ab34aa01ead2d48c2eb9143f3829f6efe1",
+  "response": {
+    "id": "c61e4ca5-2185-44d5-9265-81331af47c8f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.005 MPa",
+            "unit": "MPa",
+            "value": 0.005
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.005 MPa",
+          "type": "pressure"
+        }
+      ],
+      "name": "PL-SQ_plate_simply_supported",
+      "questions": [
+        "板厚：原话说“板厚还没定”，请给出厚度（数值和单位）。",
+        "压力方向：原话只说“板面受均布压力 0.005 MPa”，没有说明朝 +z 还是 -z，请确认（壳面法向为 +z）。",
+        "原话未提是否需模态/固有频率分析，静力分析步是否足够？"
+      ]
+    }
+  }
+}

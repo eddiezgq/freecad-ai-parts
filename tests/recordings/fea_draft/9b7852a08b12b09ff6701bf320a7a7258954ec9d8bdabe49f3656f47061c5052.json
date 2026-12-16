@@ -1,0 +1,65 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "9b7852a08b12b09ff6701bf320a7a7258954ec9d8bdabe49f3656f47061c5052",
+  "response": {
+    "id": "a218b788-0e85-4966-9ddd-a1829689b942",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 grey cast iron",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the bottom face (-z face)",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "radial load of 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "carries a radial load of 5 kN, direction -z",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "the first 3 natural frequencies",
+            "unit": "",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Also compute the first 3 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "PB-40 pillow block bearing load + modal",
+      "questions": [
+        "轴承孔 Ø40 承受的径向载荷方向写的是 -z，而孔轴线为 y 向：请确认该载荷确实是整体坐标 -z 向（垂直于轴线），还是指径向某方向？",
+        "模态分析是否需要施加预载荷/预应力（有载模态）？本草案按无载自由模态处理，仅保留底部固定约束。",
+        "静力载荷 5 kN 全部分布在 Ø40 孔面并沿 -z 单侧作用，请确认是否还需要考虑载荷沿孔宽的分布方式（如轴承载荷理想化为单侧压半周）。"
+      ]
+    }
+  }
+}

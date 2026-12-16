@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "39f75a623a256352cd66774626a718b7bcb5d95aec5c968035a7f34e9e956914",
+  "response": {
+    "id": "ef3bb79d-4482-4509-b36d-7b2faca312ee",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "Ø40 孔上加扭矩 300 N·m",
+            "unit": "N·m",
+            "value": 300
+          },
+          "part": 1,
+          "quote": "Ø40 孔上加扭矩 300 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-120_static",
+      "questions": [
+        "Ø40 孔上的扭矩 300 N·m 只说“加扭矩”，未说明绕哪个轴、朝哪个方向：请确认是否绕孔轴线（零件 Z 轴）并给出转向（如 +z 或 -z 右手）。",
+        "Ø60 凸台外圆受径向力 6 kN：原话“受径向力”按经配合件传来的径向载荷处理为 bearing_load（只压一侧）。请确认 -y 方向就是载荷指向 -y（向轴心压入该侧）的含义。",
+        "力 6 kN 与扭矩 300 N·m 是否属于同一个工况（同时施加）？原话未分工况，默认同时施加。"
+      ]
+    }
+  }
+}

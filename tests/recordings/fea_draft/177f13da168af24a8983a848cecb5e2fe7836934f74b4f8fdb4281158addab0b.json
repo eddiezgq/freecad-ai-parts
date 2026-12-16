@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "177f13da168af24a8983a848cecb5e2fe7836934f74b4f8fdb4281158addab0b",
+  "response": {
+    "id": "e78ed658-6bba-4120-9bcf-03b3480863ba",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.05 MPa",
+            "unit": "MPa",
+            "value": 0.05
+          },
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底板 x = 0 那条边固定，立板受均布压力 0.05 MPa。",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2 bracket static",
+      "questions": [
+        "“立板”按清单取 x = 120 的竖向壳面 F2（法向 -x、面积 4000 mm²）；若立板指的是别的面请指出。",
+        "“受压力”我按法向压入 F2 处理（压力沿 -x 方向作用于该面）；若工程师希望压力朝 +x（从背后推）请说明。",
+        "“底板 x = 0 那条边”取 F6（边 4，x = 0 处沿 y 的 80 mm 边界边）；若应取别的边请指出。",
+        "是否需要给重力或其它载荷、以及是否需要模态分析，原话未提，暂不加入。"
+      ]
+    }
+  }
+}

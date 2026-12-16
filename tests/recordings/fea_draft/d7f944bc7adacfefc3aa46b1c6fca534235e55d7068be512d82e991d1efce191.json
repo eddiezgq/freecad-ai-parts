@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "d7f944bc7adacfefc3aa46b1c6fca534235e55d7068be512d82e991d1efce191",
+  "response": {
+    "id": "7b4b4e63-39ad-4cf1-9698-9823e9466907",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "4 mm thick",
+            "unit": "mm",
+            "value": 4
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "All four edges are simply supported",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "uniform pressure of 0.015 MPa",
+            "unit": "MPa",
+            "value": 0.015
+          },
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "static"
+        }
+      ],
+      "name": "PL300_cover_plate_pressure",
+      "questions": [
+        "压力 0.015 MPa 的方向：原话只说“on the plate face”，未说压向哪一侧。默认按压力作用在壳面 F1 上、沿法向 +z 的反方向（即 -z 压向中面）施加，请确认。",
+        "是否还需要同时给出该算例的后处理关注项（如最大挠度、最大应力位置），或只做静力压力工况？"
+      ]
+    }
+  }
+}

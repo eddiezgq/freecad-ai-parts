@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "9b3f6bbf4b0c190780b0605a337290a3b5f0402f1bc8482a24d93cb4a98575ca",
+  "response": {
+    "id": "4a4e8548-1d05-4457-bf3e-5042766467f4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 3 mm",
+            "unit": "mm",
+            "value": 3
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "板面受均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL-300_cover_pressure",
+      "questions": [
+        "均布压力 0.02 MPa 未说明是作用在哪一侧、指向哪个方向（沿 -z 压向板面，还是 +z？），请确认压力方向；壳面 F1 法向为 +z。"
+      ]
+    }
+  }
+}

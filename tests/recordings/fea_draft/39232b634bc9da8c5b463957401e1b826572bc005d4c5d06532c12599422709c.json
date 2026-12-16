@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "39232b634bc9da8c5b463957401e1b826572bc005d4c5d06532c12599422709c",
+  "response": {
+    "id": "446fd9dc-a270-431f-9896-2bcd5d201dd6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "材料 45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1",
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两处 Ø12 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "电机端（z = 297 的端面）固定",
+          "type": "fixed"
+        },
+        {
+          "case": "peak",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+            "unit": "N·m",
+            "value": 2.82
+          },
+          "part": 1,
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "LS-101 shaft static+modal",
+      "questions": [
+        "“两处 Ø12 轴承位”对应 F1（z 22–32）和 F4（z 247–257）两个 Ø12 轴段，是否就是这两处？",
+        "F1、F4 均只限制径向（radial），切向和轴向自由——请确认无轴向定位；若有轴向限位（如台阶面/后端面）请说明。",
+        "扭矩 2.82 N·m 直接加在 F3（Ø10、长 22，z 0–22 轴段）上，绕轴线作用、方向按软件默认（对手确定）——是否确认？",
+        "“峰值扭矩”是否需要作为单独工况（peak）并与其他载荷组合？原话未给组合系数，暂按单工况（仅含该扭矩）计算。",
+        "F7（z = 297 端面）整体固定，是否包含全部 6 个自由度？"
+      ]
+    }
+  }
+}

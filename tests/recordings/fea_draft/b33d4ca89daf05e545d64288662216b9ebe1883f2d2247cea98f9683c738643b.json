@@ -1,0 +1,85 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "b33d4ca89daf05e545d64288662216b9ebe1883f2d2247cea98f9683c738643b",
+  "response": {
+    "id": "8b87b53a-e1eb-4c94-b870-4f0df5cb4c2a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 30 mm、高 60 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 30 mm",
+              "unit": "mm",
+              "value": 30
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1 kN 的力",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 1 kN 的力，方向 +y",
+          "type": "force"
+        },
+        {
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-CANT2 cantilever beam",
+      "questions": [
+        "两处力均作用在梁节点/端点上，是否按集中力处理（不做分布/偏心）？",
+        "固定端只约束平动还是约束全部 6 个自由度？按 fixed 处理是否确认？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "8dbf8ac143f61a89d474ed883d9a45bd7dbc6d98445b983960a486cb7e83ae1d",
+  "response": {
+    "id": "eeba1255-ef38-43b2-9746-e8062e90742a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2 mm",
+            "unit": "mm",
+            "value": 2
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "150 N",
+            "unit": "N",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2_bracket_static",
+      "questions": [
+        "“底板”和“立板”是从清单推断的：底板（z = 0 的中面 F1）x = 0 的边取为 F6（边 4，x = 0，z = 0），立板顶边（z = 50）取为 F8（边 6，x = 120，z = 50）——请确认这两条边是否正确。"
+      ]
+    }
+  }
+}

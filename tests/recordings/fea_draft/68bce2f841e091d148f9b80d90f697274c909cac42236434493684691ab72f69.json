@@ -1,0 +1,65 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "68bce2f841e091d148f9b80d90f697274c909cac42236434493684691ab72f69",
+  "response": {
+    "id": "37c2b73e-1424-474d-8859-2a3b3cdc5426",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "20 MPa",
+            "unit": "MPa",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø30 内孔受内压 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 端面固定，+z 端面受均布压力 20 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW axial+internal pressure",
+      "questions": [
+        "+z 端面压力 20 MPa 是否作用在 F3 整个环形端面（Ø60 外圆到 Ø30 内孔之间的环面）上，而非仅按 2121 mm² 的整圆面积？",
+        "Ø30 内孔内压 5 MPa 是否按 F2 全孔长 120 mm 均布（含到两端端面）？"
+      ]
+    }
+  }
+}

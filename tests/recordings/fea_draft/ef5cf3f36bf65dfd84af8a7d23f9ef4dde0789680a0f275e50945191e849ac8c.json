@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "ef5cf3f36bf65dfd84af8a7d23f9ef4dde0789680a0f275e50945191e849ac8c",
+  "response": {
+    "id": "07899c62-1259-478e-a52b-46d641182f78",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE_pin_radial",
+      "questions": [
+        "端面固定是整面全固定（6 个自由度）吗？",
+        "径向力 1.2 kN 是全部施加在 Ø20 孔面上，还是按销接触角范围分布？",
+        "孔轴线为 z 向，径向力 -y 与孔轴线正交——请确认 -y 是全局坐标方向。"
+      ]
+    }
+  }
+}

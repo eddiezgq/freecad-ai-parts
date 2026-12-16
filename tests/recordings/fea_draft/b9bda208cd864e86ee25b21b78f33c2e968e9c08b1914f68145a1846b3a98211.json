@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "b9bda208cd864e86ee25b21b78f33c2e968e9c08b1914f68145a1846b3a98211",
+  "response": {
+    "id": "c19781e4-0b88-4587-8d72-8a297245ffb3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端端面都固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受径向力 1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-PIN_static",
+      "questions": [
+        "径向力 1.5 kN 是整根销轴外圆 Ø16 上的合力，还是按单位面积的压力（若为压力请给数值）？",
+        "径向力沿轴线方向（z 向 0–80）的分布是均布在整个外圆长度上，还是作用在某一段/某一点？"
+      ]
+    }
+  }
+}

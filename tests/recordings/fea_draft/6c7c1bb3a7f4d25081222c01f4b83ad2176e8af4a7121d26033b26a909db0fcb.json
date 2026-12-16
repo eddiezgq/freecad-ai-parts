@@ -1,0 +1,74 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/3",
+  "request_key": "6c7c1bb3a7f4d25081222c01f4b83ad2176e8af4a7121d26033b26a909db0fcb",
+  "response": {
+    "id": "624cb98d-6648-4d79-982c-4af810d42204",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "钣金槽 SHT-U，Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2.5 mm",
+            "unit": "mm",
+            "value": 2.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "底板受均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "底板受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 5 阶固有频率",
+            "unit": "阶",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "另算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SHT-U_shell_static_modal",
+      "questions": [
+        "“底板”我按特征清单里法向 +z 的壳面 F1（面 1，z = 0，面积 30000 mm²）理解，对吗？",
+        "压力 0.01 MPa 是否就是作用在底板上的压力方向（即沿壳面法向 +z、压向板面）？原话只说“均布压力”，请确认方向（是否沿 +z 压向板面）。",
+        "“两端的底边”我按边 F4（y = 0，z = 0，x 0…100）和边 F6（y = 300，z = 0，x 0…100）取，固定是指整条边全约束（平动+转动）吗？是否另有侧壁底边（F7、F5）也要固定？",
+        "“前 5 阶固有频率”是自由模态还是固定（上述边界）下的模态？目前按与静力相同的固定边界计算。",
+        "压力算例的静力分析步我暂未写入（压力方向待确认）；确认方向后我再补上 static 分析步。"
+      ]
+    }
+  }
+}
