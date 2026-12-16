@@ -1108,7 +1108,7 @@ def _prep_body(gmsh, body, setup, tmp):
         balls = [dict(b, size_mm=b["size_mm"] * sc) for b in balls] if balls else balls
     msh = setup.get("mesh") or {}
     hexes, sweep_info = None, None
-    if msh.get("element") == "hex" and not setup.get("rigid_check"):    # 扫掠六面体（细则-F5 决定 1，ADR-0260）
+    if msh.get("element") == "hex" and not setup.get("rigid_check"):    # 扫掠六面体（细则-F5 决定 1，ADR-0267）
         from analysis.fea import sweep
         bb = gmsh.model.getBoundingBox(-1, -1)
         hh = size or math.dist(bb[:3], bb[3:]) / div
