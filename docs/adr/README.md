@@ -50,4 +50,4 @@
 | 0256 | [0256-part-topology-families-fast-plan.md](0256-part-topology-families-fast-plan.md) | 零件拓扑（面邻接图、特征和装夹候选识别）、按装夹码分族、快速出方案流水线、AI 只提候选讲道理 |
 | 0257 | [0257-cam-swiss-type.md](0257-cam-swiss-type.md) | 问渠CAM 走心机：导套、主轴箱行程、送料段（对标清单 D12） |
 | 0258 | [0258-cam-indexed-rest-roughing.md](0258-cam-indexed-rest-roughing.md) | 问渠CAM 五轴残料开粗：3+2 定向开粗、跨方向残料（dexel 料顶）、按残料自动定向（对标清单 C7） |
-| 0260 | [0260-fea-hex-sweep-shell-beam.md](0260-fea-hex-sweep-shell-beam.md) | 有限元网格可选扫掠六面体（C3D20R / C3D8I），壳可选 S8R，梁加箱形截面（细则-F5） |
+| 0267 | [0267-fea-hex-sweep-shell-beam.md](0267-fea-hex-sweep-shell-beam.md) | 有限元网格可选扫掠六面体（C3D20R / C3D8I），壳可选 S8R，梁加箱形截面（细则-F5） |
