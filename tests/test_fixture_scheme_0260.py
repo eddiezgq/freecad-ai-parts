@@ -153,7 +153,7 @@ def test_clash_detection():
 # ---------------------------------------------------------------- 下轴（shaft-V）
 def test_lowershaft_placement(shaft):
     _g, (p, _loc) = shaft
-    assert p.ok and p.plate.endswith("01126-21240060") and not p.clashes
+    assert p.ok and p.plate.endswith("01126-21240060") and p.part_segs and p.clashes == []   # 最终复核算过、没碰
     names = [x.name for x in p.pieces]
     assert names[:3] == ["V1", "V2", "端面挡块"]
     v1, v2, stop = p.pieces[:3]
@@ -264,10 +264,8 @@ def test_ftc11_picks_library_pin_when_it_fits(lib):
     """库里有头径等于孔径的圆柱定位销就用它（假设孔是 Ø25：02020-x25 头径 25）"""
     plates, comps = lib
     g, rec = _geom("nist_ftc_11")
-    rec = json.loads(json.dumps(rec))
-    for f in rec["features"]:
-        if f["id"] == "hole1":
-            f["diameters_mm"] = [25.0]
+    g = json.loads(json.dumps(g))
+    g["faces"][0]["radius_mm"] = 12.5                                     # 开在端面上那段孔壁改成 Ø25
     p, _loc = S.run("disc-H", g, rec, plates, {k: 4 for k in comps}, comps, {}, 3.0, PIN_PLATE)
     assert p.ok and not p.missing
     pin = next(x for x in p.pieces if x.role == "pin")
@@ -299,3 +297,71 @@ def test_auto_records_use_scheme():
         for run in d["runs"].values():
             assert run["assembly"]["status"] == "ok" and run["items"]["装得上"]["status"] in (PASS, WARN)
             assert run["system"]["locating"]["status"] == PASS and run["system"]["locating"]["rank"] == 5
+
+
+def test_ftc11_no_clash_recheck(disc):
+    """独立复核 FTC-11：最终件两两不碰（同组除外）、和零件剖面盒不碰（定心销除外），run 里的 clashes 为空且确实算过"""
+    import itertools
+    _g, (p, _) = disc
+    assert p.part_segs and p.clashes == []
+    for a, b in itertools.combinations(p.pieces, 2):
+        if a.group != b.group:
+            assert not any(A._overlap(x, y) for x in a.boxes for y in b.boxes), (a.name, b.name)
+    for x in p.pieces:
+        for k, bx in enumerate(x.boxes):
+            if k in x.part_free:
+                continue
+            assert not any(A._overlap(bx, pb) for pb in p.part_boxes), (x.name, k)
+
+
+def test_moved_piece_onto_part_is_reported(disc, lib):
+    """反例：把压板往下挪进零件、把定位板抬到零件里，最终复核一定报碰（run 里的复核用的是同一个函数）"""
+    _g, (p, _) = disc
+    pl = A.plate_info(next(x for x in lib[0] if x["id"] == p.plate))
+
+    def moved(piece, dz):
+        return S.Piece(piece.name, piece.comp_id, piece.kind, piece.role, piece.holes, piece.origin, piece.rot,
+                       tuple(A.Box((b.lo[0], b.lo[1], b.lo[2] + dz), (b.hi[0], b.hi[1], b.hi[2] + dz)) for b in piece.boxes),
+                       piece.group, piece.made)
+    strap = next(x for x in p.pieces if x.name == "压板1")
+    board = next(x for x in p.pieces if x.role == "board")
+    assert not S._clash_pairs([strap], p.part_segs, pl)
+    assert any("压板1 和零件" in t for t in S._clash_pairs([moved(strap, -2.0)], p.part_segs, pl))
+    assert any("定位板 和零件" in t for t in S._clash_pairs([moved(board, 3.0)], p.part_segs, pl))
+
+
+def test_ftc11_press_points_checked(disc):
+    _g, (p, _) = disc
+    assert any("前提（已核）" in t and "回转盘" in t for t in p.notes)
+    assert any("压点在支承圆外" in t and "悬臂约 6.28" in t and "外缘厚 1.5" in t for t in p.steps)
+    assert "悬臂约 6.28" in p.items["变形可接受"].findings[0].message
+    assert any("settings pin_plate" in t for t in p.steps)
+    assert "名义相等，配合出图定" in p.by_geometry[0]
+    g, _rec = _geom("nist_ftc_11")
+    m = S._frame((0.0, 0.0, -1.0), 2, -1.0)
+    hole = next(f for f in _rec["features"] if f["id"] == "hole1")
+    assert S._non_revolved_above(g, m, hole, -1.5) == []                  # 端面以上全是回转面
+    g2 = json.loads(json.dumps(g))
+    g2["faces"][4] = {**g2["faces"][4], "center": [10.0, 0.0, 1.0]}        # 外缘圆环面挪离轴线：不再是回转面
+    assert S._non_revolved_above(g2, m, hole, -1.5) == ["F4"]
+
+
+def test_ftc11_refuses_non_revolved_rim(lib):
+    plates, comps = lib
+    g, rec = _geom("nist_ftc_11")
+    g = json.loads(json.dumps(g))
+    g["faces"][4] = {**g["faces"][4], "center": [10.0, 0.0, 1.0]}
+    p, loc = S.run("disc-H", g, rec, plates, {k: 4 for k in comps}, comps, {}, 3.0, PIN_PLATE)
+    assert not p.ok and loc is None and any("不绕孔轴线回转" in t for t in p.why)
+
+
+def test_ftc11_pin_diameter_from_datum_side_bore(lib):
+    """定心销直径取开在端面上的那段孔壁（不取识别结果里的最小直径）"""
+    plates, comps = lib
+    g, rec = _geom("nist_ftc_11")
+    rec = json.loads(json.dumps(rec))
+    for f in rec["features"]:
+        if f["id"] == "hole1":
+            f["diameters_mm"] = [10.0, 32.0]                               # 识别结果里另有一段小直径：不能拿它当销径
+    p, _ = S.run("disc-H", g, rec, plates, {k: 4 for k in comps}, comps, {}, 3.0, PIN_PLATE)
+    assert p.ok and next(x for x in p.pieces if x.role == "pin").comp_id == "MADE-CENTER-PIN-D32"

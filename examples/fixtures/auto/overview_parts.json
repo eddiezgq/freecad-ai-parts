@@ -164,7 +164,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 0.188,
+  "seconds": 0.194,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -176,7 +176,7 @@
   "scheme": "disc-H",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 9.951,
+  "seconds": 11.404,
   "stuck": ""
  },
  {
@@ -188,7 +188,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 0.845,
+  "seconds": 1.189,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -212,7 +212,7 @@
   "scheme": "shaft-V",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 0.532,
+  "seconds": 0.517,
   "stuck": ""
  },
  {

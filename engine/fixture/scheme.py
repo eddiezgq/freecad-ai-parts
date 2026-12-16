@@ -22,6 +22,7 @@ from engine.fixture import assemble as A
 from engine.fixture import autoplan as AP
 from engine.fixture import family as F
 from engine.fixture import matrices as M
+from engine.fixture import topology as T
 from engine.result import FAIL, PASS, UNKNOWN, WARN, CheckResult, Finding, worst
 
 FAMILIES = ("shaft-V", "disc-H")
@@ -87,6 +88,8 @@ class Placement:
     steps: list[str] = field(default_factory=list)
     why: list[str] = field(default_factory=list)            # 放不下的原因
     clamp_force: list[str] = field(default_factory=list)
+    part_segs: list = field(default_factory=list)          # [(底板坐标长方体, 剖面段)]：最终复核碰撞用
+    skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
 
 
 # ---------------------------------------------------------------- 坐标
@@ -536,6 +539,7 @@ def _shaft_try(out, geom, m, off, P0, dax, sl, pb0, seg, D, k, za, vcomp, dims, 
         out.ok, out.plate = True, plate_json["id"]
         out.rotation, out.offset = m, off
         out.part_boxes = [b for b, _ in part]
+        out.part_segs, out.skip_part = part, skip
         out.pieces = [*vs, stop, *[x_ for s_ in straps for x_ in s_]]
         out.designed = {vcomp["id"]: vcomp, **designed}
         out.axis = ((0.0, Y, za), (1.0, 0.0, 0.0))
@@ -600,9 +604,25 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
     if zd - pb0.lo[2] > 1e-3:
         out.why.append(f"端面不是零件最低的面（还有 {zd - pb0.lo[2]:.3f} mm 在它下面），这一版不放")
         return out
-    dh = min(hole["diameters_mm"])
+    # 定心销插的那一段：开在端面上（与端面相邻）的那段孔壁圆柱；它的直径、长度定销径和伸进量（不取孔里最小直径）
+    nb = T.neighbors(geom)
+    dset = set(datum["faces"])
+    bore = [i for i in hole["faces"] if geom["faces"][i]["surface"] == "cylinder" and any(j in dset for j, _ in nb[i])]
+    if not bore:
+        out.why.append(f"孔 {hole['id']} 没有开在端面上的孔壁圆柱：定心销插哪一段定不了，这一版不放")
+        return out
+    rb = geom["faces"][bore[0]]["radius_mm"]
+    if any(abs(geom["faces"][i]["radius_mm"] - rb) > 1e-6 for i in bore):
+        out.why.append(f"孔 {hole['id']} 开在端面上的孔壁有几种直径，定心销插哪一段定不了，这一版不放")
+        return out
+    seg_faces = AP._segment(geom, hole, bore[0])
+    dh = round(2 * rb, 6)
+    seg_len = sum(geom["faces"][i]["area_mm2"] for i in seg_faces) / (2 * math.pi * rb)
     gap, mg = float(pin_plate["gap_mm"]), float(pin_plate["margin_mm"])
-    eng_set = min(float(pin_plate["engage_max_mm"]), float(pin_plate["engage_ratio"]) * float(hole["length_mm"]))
+    eng_set = min(float(pin_plate["engage_max_mm"]), float(pin_plate["engage_ratio"]) * seg_len)
+    if eng_set <= 0:
+        out.why.append(f"孔 {hole['id']} 端面一侧那段 Ø{dh:g} 长 {seg_len:.3g}，销伸不进去")
+        return out
     # 端面：取平面组里最大的一块面，求它在孔轴线周围的环带
     big = max(datum["faces"], key=lambda i: geom["faces"][i]["area_mm2"])
     off0 = (-pa[0], -pa[1], -zd)                         # 先把孔轴线放到原点、端面放到 z = 0
@@ -627,31 +647,47 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
     ztop = pb0.hi[2] - zd
     r_out = max((r for _, _, r in slabs(geom, hole["axis_point"], hole["axis_dir"]) if r is not None), default=None)
     R = r_out if r_out is not None else min(pb0.hi[0] - pa[0], pa[0] - pb0.lo[0], pb0.hi[1] - pa[1], pa[1] - pb0.lo[1])
+    press_pts = ((-1.0, 0.0), (1.0, 0.0))                # 两个压紧点在孔轴线两侧、沿底板 x（压板从两边伸进来）
     if opp is not None:
         oi = max(opp["faces"], key=lambda i: geom["faces"][i]["area_mm2"])
-        oro, ori = _radial(_face_poly(geom, oi, m, off0, 2), (0.0, 0.0))
+        opoly = _face_poly(geom, oi, m, off0, 2)
+        oro, ori = _radial(opoly, (0.0, 0.0))
         zo = _rot(m, geom["faces"][oi]["point"])[2] - zd
         if zo >= ztop - 1e-3:                            # 按模型外包顶判（autoplan._outermost 的外包容差太粗，差 1 mm 的边缘凸起认不出）
             rp, zp = (oro + ori) / 2, zo
-            press_txt = f"压对面平面组 {opp['id']}（零件最高面）环带中间 r = {rp:.4g}"
+            polys = [pp for i in opp["faces"] if (pp := _face_poly(geom, i, m, off0, 2)) is not None]
+            bad = [(sx * rp, sy * rp) for sx, sy in press_pts if not any(_inside((sx * rp, sy * rp), pp, margin) for pp in polys)]
+            if bad:
+                out.why.append(f"压紧点 r = {rp:.4g}（沿孔轴线两侧）落不进对面平面组 {opp['id']}（离边 ≥ {margin:g}），这一版不放")
+                return out
+            press_txt = f"压对面平面组 {opp['id']}（零件最高面）环带中间 r = {rp:.4g}，两个压紧点都核过在面内、离边 ≥ {margin:g}"
         else:
+            nonrev = _non_revolved_above(geom, m, hole, zo + zd)
+            if nonrev:
+                out.why.append(f"对面平面组 {opp['id']} 不是零件最高处，它上面还有不绕孔轴线回转的面（{'、'.join(nonrev[:6])}）："
+                               "压板平底先碰哪里、多高定不准，这一版不放")
+                return out
+            if R - oro <= 1e-6:
+                out.why.append(f"对面平面组 {opp['id']} 外侧没有更高的环带（外圆半径 {R:.4g} ≤ 平面外沿 {oro:.4g}），压紧点定不了")
+                return out
             rp, zp = (oro + R) / 2, ztop
             press_txt = (f"对面平面组 {opp['id']}（高 {zo:.4g}）不是零件最高处，压板平底先碰最高处：压在它外侧 r {oro:.4g}–{R:.4g} 的环带中间 "
-                         f"r = {rp:.4g}、高取零件外包顶 {ztop:.4g}（那一圈面在模型里没有参数，接触点半径误差不超过半个环带宽 {(R - oro) / 2:.3g} mm）")
+                         f"r = {rp:.4g}、高取零件外包顶 {ztop:.4g}。前提（已核）：对面平面以上的面全是绕孔轴线的回转面，最高处是一整圈、"
+                         f"落在这一环带里；那一圈面在模型里没有参数，所以接触点半径误差不超过半个环带宽 {(R - oro) / 2:.3g} mm"
+                         "（这个误差界只对回转盘成立）")
     else:
+        nonrev = _non_revolved_above(geom, m, hole, zd)
+        if nonrev:
+            out.why.append(f"没有正对端面的平面，零件上又有不绕孔轴线回转的面（{'、'.join(nonrev[:6])}）：压紧点定不准，这一版不放")
+            return out
         rp, zp = (ri + R) / 2, ztop
-        press_txt = f"没有正对端面的平面：压零件最高处，取端面环带外圈到外圆的中间 r = {rp:.4g}、高取外包顶 {ztop:.4g}"
-    # 高度：零件端面离底板 = 库里最矮的平面支承钉高（同 realpins 挪着拼定高度），定位板厚 = 端面高 − 支承垫高（gap）
-    th = A.plate_info(plates[0]).port["spec"].get("thread", {}).get("value") if plates else None
-    hp = F.heel_pads(pool, th) if th else []
-    if not hp:
-        out.why.append("库里没有能拧进孔网、平面工作面的支承钉，端面高度定不了")
-        return out
-    zb = hp[-1][0]
-    tb = zb - gap
-    if tb <= 0:
-        out.why.append(f"支承钉高 {zb:g} 减支承垫高 {gap:g} 放不下定位板")
-        return out
+        press_txt = (f"没有正对端面的平面：压零件最高处，取端面环带外圈到外圆的中间 r = {rp:.4g}、高取外包顶 {ztop:.4g}"
+                     "（前提已核：零件全是绕孔轴线的回转面）")
+    # 压点和支承圆：压点在支承圆外时薄件会局部下弯（变形没核）
+    t_rim = next((b - a for a, b, r in slabs(geom, hole["axis_point"], hole["axis_dir"]) if r is not None and abs(r - R) < 1e-6), None)
+    overhang = (f"压点在支承圆外：压点 r = {rp:.4g}、支承圆 r = {rs:.4g}，悬臂约 {rp - rs:.3g} mm"
+                + (f"、外缘厚 {t_rim:.3g} mm" if t_rim is not None else "") + "，薄件会局部下弯，变形未核"
+                if rp > rs + 1e-6 else f"压点在支承圆内（压点 r = {rp:.4g}、支承圆 r = {rs:.4g}），变形未核")
     # 定心销：库里圆柱定位销按孔径选（头径名义值 = 孔径）；没有报缺件，按孔配做
     pins = sorted(((cid, c) for cid, c in pool.items() if _kind(c) == "locating_pin_round"
                    and (_num(c, "pin_diameter_mm") is not None and abs(_num(c, "pin_diameter_mm") - dh) < 1e-6)),
@@ -661,7 +697,7 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
         H = _num(c, "height_mm")
         if H is None or H <= gap + 1e-9:
             continue
-        if not hole.get("through") and H - gap > float(hole["length_mm"]) + 1e-9:
+        if not hole.get("through") and H - gap > seg_len + 1e-9:
             continue
         pin_lib = (cid, c, float(H))
         break
@@ -680,6 +716,18 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
     why: list[str] = []
     for plate_json in sorted(plates, key=lambda p: (A.plate_info(p).L * A.plate_info(p).W, p["id"])):
         pl = A.plate_info(plate_json)
+        # 高度：零件端面离底板 = 库里能拧进这块底板孔网的最矮平面支承钉高（同 realpins 挪着拼定高度）——压板后端搁的支承钉
+        # 不能高于压紧点（clamp_strap_heel R3），端面取最低、压紧点也最低，后端最容易垫；定位板厚 = 端面高 − 支承垫高（gap）
+        th = pl.port["spec"].get("thread", {}).get("value") if isinstance(pl.port["spec"].get("thread"), Mapping) else None
+        hp = F.heel_pads(pool, th) if th else []
+        if not hp:
+            why.append(f"底板 {short(plate_json['id'])}：库里没有能拧进它孔网（{th}）、平面工作面的支承钉，端面高度定不了")
+            continue
+        zb = hp[-1][0]
+        tb = zb - gap
+        if tb <= 0:
+            why.append(f"支承钉高 {zb:g} 减支承垫高 {gap:g} 放不下定位板")
+            continue
         rows = sorted(range(pl.ny), key=lambda j: (abs(pl.hole(0, j)[1]), j))
         cols = sorted(range(pl.nx - 1), key=lambda i: (abs(pl.hole(i, 0)[0] + pl.px / 2), i))
         for j in rows:
@@ -691,9 +739,44 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
                 if got:
                     out.notes.append(press_txt)
                     out.notes.append(f"支承：端面环带 r {ri:.4g}–{ro:.4g}，三点在 r = {rs:.4g} 上 120° 均分；端面离底板 {zb:g} mm"
-                                     f"（库里最矮的平面支承钉 {short(hp[-1][2])} 的高，同 realpins 挪着拼定高度）")
+                                     f"（库里最矮的平面支承钉 {short(hp[-1][2])} 的高，同 realpins 挪着拼定高度；压板后端搁的支承钉不能高于压紧点，"
+                                     "端面取最低、后端最容易垫）")
+                    out.notes.append(overhang)
+                    out.steps.append(overhang)
                     return out
     out.why += list(dict.fromkeys(why))[:12]
+    return out
+
+
+def _non_revolved_above(geom: Mapping, m, hole: Mapping, z0: float) -> list[str]:
+    """零件坐标转好（端面朝下）后，高于 z0 的面里不绕孔轴线回转的：同轴圆柱、圆锥，面心在轴线上的圆环面、球面，
+    外轮廓和内孔都是同心圆的平面算回转面；其余（偏心圆柱、斜面、普通平面等）列出面号"""
+    pa, da = hole["axis_point"], hole["axis_dir"]
+
+    def on_axis(q) -> bool:
+        r_ = [q[k] - pa[k] for k in range(3)]
+        t = sum(r_[k] * da[k] for k in range(3))
+        return math.dist([r_[k] - t * da[k] for k in range(3)], (0, 0, 0)) <= AXIS_TOL_MM
+
+    def circle(loop) -> bool:
+        rs = [math.dist([q[k] - pa[k] - sum((q[j] - pa[j]) * da[j] for j in range(3)) * da[k] for k in range(3)], (0, 0, 0))
+              for q in loop]
+        return max(rs) - min(rs) <= 1e-2 * max(max(rs), 1.0)
+    out = []
+    for i, f in enumerate(geom["faces"]):
+        if _rot(m, f["center"])[2] <= z0 + 1e-3:
+            continue
+        srf = f["surface"]
+        ok = False
+        if srf in ("cylinder", "cone") and "axis_dir" in f:
+            ok = abs(abs(sum(a * b for a, b in zip(f["axis_dir"], da))) - 1) <= 1e-6 and on_axis(f["axis_point"])
+        elif f.get("surface_type") in ("Toroid", "Sphere"):
+            ok = on_axis(f["center"])
+        elif srf == "plane" and "outline" in f:
+            ok = (abs(abs(sum(a * b for a, b in zip(f["normal"], da))) - 1) <= 1e-6 and circle(f["outline"])
+                  and all(circle(h) for h in f.get("holes", [])))
+        if not ok:
+            out.append(f"F{i}")
     return out
 
 
@@ -723,12 +806,14 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
     board = Piece("定位板", bid, "locating_plate", "board", tuple(holes), ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.0), 0,
                   (board_box,), "定位板", True,
                   f"盘套定位支承板 {L_b:.0f}×{W_b:.0f}×{tb:g}（自研设计件）：{len(holes)} 颗螺钉装在底板孔 {holes}；板上 3 个支承垫高 "
-                  f"{zb - tb:g}（板面比端面低 {zb - tb:g}），中心压装定心销")
+                  f"{zb - tb:g}（板面比端面低 {zb - tb:g}），中心压装定心销；板面间隙、板外沿离销和支承垫的余量取示意值（settings pin_plate）")
     pin_box = A.Box((X - dh / 2, Y - dh / 2, tb), (X + dh / 2, Y + dh / 2, tb + pin_h))
     pin = Piece("定心销", pin_lib[0] if pin_lib else f"MADE-CENTER-PIN-D{dh:g}", "locating_pin_round", "pin", (), (X, Y, tb), 0,
                 (pin_box,), "定位板", pin_lib is None,
-                (f"库里定位销 {short(pin_lib[0])}（头径 Ø{dh:g}，板面以上 {pin_h:g}）压装在定位板中心" if pin_lib else
-                 f"按孔配做的定心销 Ø{dh:g}（要做），板面以上 {pin_h:g}，伸进孔 {engage:.3g}"), part_free=(0,))
+                (f"库里定位销 {short(pin_lib[0])}（头径 Ø{dh:g}，板面以上 {pin_h:g}）压装在定位板中心，伸进孔 {engage:.3g}"
+                 "（伸进量上限取示意值 settings pin_plate）" if pin_lib else
+                 f"按孔配做的定心销 Ø{dh:g}（要做），板面以上 {pin_h:g}，伸进孔 {engage:.3g}"
+                 "（销高、伸进量按示意值 settings pin_plate 的板面间隙、伸进比例和上限算）"), part_free=(0,))
     pieces = [board, pin]
     if _clash_pairs(pieces, part, pl):
         why.append("定位板或定心销和零件相碰、伸出底板")
@@ -761,6 +846,7 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
     out.ok, out.plate = True, plate_json["id"]
     out.rotation, out.offset = m, off
     out.part_boxes = [b for b, _ in part]
+    out.part_segs = part
     out.pieces = [*pieces, *[x for s in straps for x in s]]
     out.designed = {}
     for sm, _ in sms:
@@ -768,7 +854,7 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
         if sm.riser is not None:
             out.designed[sm.riser["id"]] = sm.riser
     out.axis = ((X, Y, zb), (0.0, 0.0, 1.0))
-    out.by_geometry = [f"定心销 Ø{dh:g} 与孔 Ø{dh:g}：销径不大于孔径、伸进孔 {engage:.3g} mm"
+    out.by_geometry = [f"定心销 Ø{dh:g} 与孔端面一侧那段 Ø{dh:g}：名义相等，配合出图定；伸进孔 {engage:.3g} mm"
                        + ("（通孔）" if hole.get("through") else f"（盲孔深 {hole['length_mm']:g}）") + "，不按包络查"]
     rows = [M.Row(f"支承{k + 1}", "support", M.contact_of("rest_pad"), (X + x, Y + y, zb), (0.0, 0.0, 1.0), bid, "rest_pad", True, True)
             for k, (x, y) in enumerate(pads)]
@@ -851,6 +937,11 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
         p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate)
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES}）")
+    if p.ok:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）
+        p.clashes = _clash_pairs(p.pieces, p.part_segs, A.plate_info(next(x for x in plates if x["id"] == p.plate)),
+                                 p.skip_part)
+        p.notes.append("已知风险：零件按回转体剖面查碰撞，同一轴段里有整圈外圆面就按它的半径算，不核同段里伸出的非圆凸起"
+                       "（凸耳、键等），这类零件要按真实形状另查")
     fam = M.scheme_family(family_id)
     items = {k: CheckResult(k) for k in ITEMS}
     items["面向成组夹具的设计"].findings.append(Finding(WARN, f"方案族 {family_id}（{fam['name']}）模板直接放件（ADR-0260 S5）："
@@ -862,18 +953,20 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             items[k].findings.append(Finding(UNKNOWN, "夹具没放出来"))
         p.items = items
         return p, None
-    if p.clashes:
-        items["装得上"].findings.append(Finding(FAIL, "；".join(p.clashes)))
     made = {x.comp_id for x in p.pieces if x.made}
-    items["装得上"].findings.append(Finding(WARN if made else PASS,
-                                            f"{len(p.pieces)} 件落在底板 {short(p.plate)} 的孔上，元件之间、元件与零件的包络不相交、"
-                                            "不伸出底板、不占同一个孔" + (f"；其中 {len(made)} 种是自研件（要做）" if made else "")))
+    if p.clashes:
+        items["装得上"].findings.append(Finding(FAIL, "最终复核相碰：" + "；".join(p.clashes)))
+    else:
+        items["装得上"].findings.append(Finding(WARN if made else PASS,
+                                                f"{len(p.pieces)} 件落在底板 {short(p.plate)} 的孔上，最终复核：元件之间、元件与零件的包络不相交、"
+                                                "不伸出底板、不占同一个孔" + (f"；其中 {len(made)} 种是自研件（要做）" if made else "")))
     for t in p.by_geometry:
         items["装得上"].findings.append(Finding(PASS, t))
     items["夹得住"].findings.append(Finding(UNKNOWN, "没有工序的切削载荷（示意切削载荷规则表 ADR-0260 S2a 还没有）：力封闭判不了；"
                                                       + "；".join(p.clamp_force)))
     items["刀够得着不碰"].findings.append(Finding(UNKNOWN, "没有工序数据，加工面不知道，刀具通道没查"))
-    items["变形可接受"].findings.append(Finding(UNKNOWN, "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"))
+    items["变形可接受"].findings.append(Finding(UNKNOWN, "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"
+                                                       + "".join(f"；{t}" for t in p.notes if t.startswith("压点在支承圆"))))
     lib_txt = []
     if made:
         lib_txt.append("要做：" + "、".join(sorted({x.name + '（' + short(x.comp_id) + '）' for x in p.pieces if x.made})))
