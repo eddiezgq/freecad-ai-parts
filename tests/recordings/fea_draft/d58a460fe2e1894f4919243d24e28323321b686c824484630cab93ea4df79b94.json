@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "d58a460fe2e1894f4919243d24e28323321b686c824484630cab93ea4df79b94",
+  "response": {
+    "id": "msg_011Ci5gSV7U4w245HpRTQvEx",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "4 mm thick",
+            "unit": "mm",
+            "value": 4
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "All four edges are simply supported",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "0.015 MPa",
+            "unit": "MPa",
+            "value": 0.015
+          },
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "pressure"
+        },
+        {
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "static"
+        }
+      ],
+      "name": "PL-300_cover_plate_pressure",
+      "questions": [
+        "压力作用方向未说明（壳面法向为 +z，是沿 +z 还是 -z 方向压向板面）？请确认。"
+      ]
+    }
+  }
+}
