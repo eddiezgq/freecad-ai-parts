@@ -73,7 +73,7 @@ def _chain(diagram: list[dict]) -> list[tuple[dict, bool]] | None:
 
 def axis_charts(st: dict) -> tuple[list[dict], str | None]:
     """梁的“沿轴线”：轴力、两向剪力、扭矩、两向弯矩随弧长（细则-F5b 决定 2）。数取自独立 Timoshenko 复核的单元端力
-    （截面内力 = −a 端力、+b 端力）；复核与 CalculiX 差 > 1 % 时不画，返回说明（结果判未知）"""
+    （frame.py 已换成两端的截面内力）；复核与 CalculiX 差 > 1 % 时不画，返回说明（结果判未知）"""
     bm = st.get("beam") or {}
     if not bm.get("diagram"):
         return [], None
@@ -93,7 +93,7 @@ def axis_charts(st: dict) -> tuple[list[dict], str | None]:
         L = sum((float(p) - float(q)) ** 2 for p, q in zip(a, b, strict=True)) ** 0.5
         xs += [s, s + L]
         for k, _t, _u in AXIS_NAMES:
-            ia, ib = -float(e[f"{k}_a"]), float(e[f"{k}_b"])        # 截面内力（单元局部坐标）：a 端取负、b 端取正
+            ia, ib = float(e[f"{k}_a"]), float(e[f"{k}_b"])         # 复核程序记的已是两端的截面内力（frame.py：a 端已取负）
             ys[k] += [ib, ia] if rev else [ia, ib]
         s += L
     sid = st.get("id")

@@ -205,18 +205,16 @@ def test_hand_built_box_beam(doc):
     vz = next(c for c in items if "Vz" in c["title"])
     root = my["y"][0] if my["x"][0] == 0 and abs(my["y"][0]) > abs(my["y"][-1]) else my["y"][-1]
     assert abs(root) == pytest.approx(P * L, rel=1e-3) and min(abs(v) for v in my["y"]) < 1e-6 * P * L
-    assert all(abs(v) == pytest.approx(P, rel=1e-3) for v in vz["y"])
+    assert all(v == pytest.approx(vz["y"][0], rel=1e-3) and abs(v) == pytest.approx(P, rel=1e-3) for v in vz["y"])   # 同号、不来回跳
 
 
 def _beam_step(diff=0.001):
-    """两段悬臂（0→250→500，沿 x），端部 −z 1000 N：单元端力按 frame.py 的约定（a 端是作用在单元上的力）"""
-    seg = [((0, 0, 0), (250, 0, 0), 500000.0, 250000.0), ((500, 0, 0), (250, 0, 0), 0.0, 250000.0)]     # 第二段反着存
+    """两段悬臂（0→250→500，沿 x），端部 −z 1000 N：两端记的是截面内力（frame.py 的 end_forces），第二段反着存"""
+    seg = [((0, 0, 0), (250, 0, 0), -500000.0, -250000.0), ((500, 0, 0), (250, 0, 0), 0.0, -250000.0)]
     dia = []
     for a, b, ma, mb in seg:
-        rev = a[0] > b[0]
-        vz = -1000.0 if rev else 1000.0
         dia.append({"a_mm": list(a), "b_mm": list(b), **{f"{k}_a": 0.0 for k in ("N", "Vy", "T", "Mz")},
-                    **{f"{k}_b": 0.0 for k in ("N", "Vy", "T", "Mz")}, "Vz_a": -vz, "Vz_b": vz, "My_a": -ma, "My_b": mb})
+                    **{f"{k}_b": 0.0 for k in ("N", "Vy", "T", "Mz")}, "Vz_a": -1000.0, "Vz_b": -1000.0, "My_a": ma, "My_b": mb})
     return {"id": "s1", "type": "static", "beam": {"diagram": dia, "review_diff_ratio": diff}}
 
 
@@ -227,7 +225,7 @@ def test_axis_charts_order_and_unknown():
     assert note is None and len(items) == 6
     my = next(c for c in items if "My" in c["title"])
     assert my["x"] == [0.0, 250.0, 250.0, 500.0]
-    assert my["y"][0] == pytest.approx(500000.0) and my["y"][-1] == pytest.approx(0.0)
+    assert my["y"] == pytest.approx([-500000.0, -250000.0, -250000.0, 0.0])     # 连续，不来回跳
     items, note = FC.axis_charts(_beam_step(0.05))
     assert not items and "未知" in note and "5.00%" in note
     st = {"id": "s1", "shell_layers": {"vm_top_max_mpa": 30.0, "vm_mid_max_mpa": 2.0, "vm_bottom_max_mpa": 29.0,
