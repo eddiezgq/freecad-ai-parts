@@ -757,13 +757,18 @@ def draft(statement: str, step_paths: list[str], client, *, model: str = DEFAULT
     resp = client.complete(request)
     model = resp.get("model") or model                   # 网关换了另一家时，记实际回答的模型（ADR-0096 第 2 步）
     out = verify(resp["tool_input"], statement, parts, response_id=resp.get("id", ""), model=model)
+    bad_json = [{"item": None, "type": "output", "reason": f"输出不是合法的 JSON（{resp['invalid_json'][:200]}）", "fixable": True}] \
+        if resp.get("invalid_json") else []
+    out["rejected"] = bad_json + out["rejected"]
     first = {"study": out["study"], "questions": out["questions"], "rejected": out["rejected"]}
     fixable = [r for r in out["rejected"] if r.get("fixable")]
     repair = None
     if fixable:                                          # 写错的项带着理由让模型改一次（F9b 第九节 2）；第二次还不过照旧退回
-        resp2 = client.complete(repair_request(request, resp["tool_input"], fixable))
+        resp2 = client.complete(repair_request(request, resp.get("invalid_json") or resp["tool_input"], fixable))
         model = resp2.get("model") or model
         out = verify(resp2["tool_input"], statement, parts, response_id=resp2.get("id", ""), model=model)
+        if resp2.get("invalid_json"):
+            out["rejected"].insert(0, {"item": None, "type": "output", "reason": "改过一次的输出仍不是合法的 JSON", "fixable": True})
         repair = {"first_rejected": fixable, "first_response_id": resp.get("id", ""), "response_id": resp2.get("id", ""),
                   "still_rejected": [r for r in out["rejected"] if r.get("fixable")]}
         out["study"]["provenance"]["note"] += f"；第一次提议有 {len(fixable)} 项写错，带理由让 AI 改过一次（第一次的响应 {resp.get('id', '') or '未记录'}）"

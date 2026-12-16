@@ -51,9 +51,10 @@ class GatewayClient:
         actual = last.get("provider", self.provider)
         model = next((b.model for b in self.gateway.backends if b.name == actual), request["model"])
         resp = {"id": r.get("id") or "", "tool_input": uses[0].get("input") or {}, "simulated": False,
-                "provider": actual, "model": model, **({"fallback_from": last["fallback_from"]} if "fallback_from" in last else {})}
+                "provider": actual, "model": model, **({"fallback_from": last["fallback_from"]} if "fallback_from" in last else {}),
+                **({"invalid_json": uses[0]["invalid_json"]} if uses[0].get("invalid_json") else {})}
         if self.record_dir is not None and model == request["model"]:
             from ingest.llm_extract import write_recording
 
-            write_recording(Path(self.record_dir), request, {k: resp[k] for k in ("id", "tool_input", "simulated", "provider", "model")})
+            write_recording(Path(self.record_dir), request, {k: resp[k] for k in ("id", "tool_input", "simulated", "provider", "model", "invalid_json") if k in resp})
         return resp

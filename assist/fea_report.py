@@ -524,10 +524,14 @@ def explain(result: dict, client, *, model: str = DEFAULT_MODEL, lang: str = "zh
     request = build_request(result, model=model, lang=lang)
     resp = client.complete(request)
     out = verify_explanation(resp.get("tool_input"), result, lang)
+    if resp.get("invalid_json"):                         # 工具参数不是合法 JSON：整份退回，带原文让模型重写
+        out["rejected"].insert(0, {"part": "全部", "reason": f"输出不是合法的 JSON（{resp['invalid_json'][:200]}）"})
     first = out["rejected"]
     if first:                                            # 退回的段落带着理由让模型改一次；第二次还不过照旧退回、不给用户看
-        resp2 = client.complete(repair_request(request, resp.get("tool_input"), first, lang))
+        resp2 = client.complete(repair_request(request, resp.get("invalid_json") or resp.get("tool_input"), first, lang))
         out = verify_explanation(resp2.get("tool_input"), result, lang)
+        if resp2.get("invalid_json"):
+            out["rejected"].insert(0, {"part": "全部", "reason": "改过一次的输出仍不是合法的 JSON"})
         resp = {**resp2, "simulated": resp.get("simulated") or resp2.get("simulated"), "first_id": resp.get("id", "")}
     out["first_rejected"] = first
     out["repaired"] = bool(first)

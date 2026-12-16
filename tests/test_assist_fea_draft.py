@@ -513,3 +513,27 @@ def test_repair_request_does_not_depend_on_key_order():
     b = {"bodies": [], "items": [{"quote": "q", "type": "force"}]}
     why = [{"item": 0, "type": "force", "reason": "r", "fixable": True}]
     assert D.repair_request(req, a, why) == D.repair_request(req, b, why)
+
+
+def test_invalid_tool_json_is_repaired_not_crashed(parts):
+    """DeepSeek 偶尔给出不合法的工具参数 JSON（12-16 录制整轮因此中断）：网关不崩，当“写错”带原文让模型重写一次"""
+    from llm_gateway import from_openai
+
+    body = {"id": "x", "choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [
+        {"id": "t", "function": {"name": "f", "arguments": '{"items": [{"type": "fixed" "part": 1}]}'}}]}}]}
+    blk = from_openai(body)["content"][0]
+    assert blk["input"] == {} and "invalid_json" in blk
+    sid = "S1-RJ201-torque"
+    s = SAMPLES[sid]
+
+    class C(_SeqClient):
+        def complete(self, request):
+            r = super().complete(request)
+            if len(self.requests) == 1:
+                r.update(tool_input={}, invalid_json="Expecting ',' delimiter：" + json.dumps(GOOD[sid])[:50])
+            return r
+
+    c = C(GOOD[sid], GOOD[sid])
+    r = D.draft(s["statement"], [str(ROOT / p) for p in s["parts"]], c, model="fake")
+    assert len(c.requests) == 2 and "JSON" in c.requests[1]["user"]
+    assert r["repair"] and D.score(r, s["answer"])["errors"] == 0

@@ -171,8 +171,12 @@ def from_openai(body: dict) -> dict:
     m = ch["message"]
     blocks: list[dict] = [{"type": "text", "text": m["content"]}] if m.get("content") else []
     for tc in m.get("tool_calls") or []:
-        blocks.append({"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"],
-                       "input": json.loads(tc["function"].get("arguments") or "{}")})
+        raw = tc["function"].get("arguments") or "{}"
+        try:
+            blocks.append({"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"], "input": json.loads(raw)})
+        except json.JSONDecodeError as e:                # 工具参数不是合法 JSON（DeepSeek 12-16 录制见过）：不当答案用，原文交给调用方去要求重写
+            blocks.append({"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"], "input": {},
+                           "invalid_json": f"{e}：{raw[:4000]}"})
     stop = "tool_use" if m.get("tool_calls") else ("max_tokens" if ch.get("finish_reason") == "length" else "end_turn")
     return {"id": body.get("id"), "stop_reason": stop, "content": blocks}
 
