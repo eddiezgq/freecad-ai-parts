@@ -86,12 +86,12 @@
   ]
  },
  "seconds": {
-  "识别": 0.01,
+  "识别": 0.008,
   "装夹码": 0.0,
-  "写装夹": 0.039,
-  "拼装校核（real）": 0.671,
-  "拼装校核（test）": 2.64,
-  "合计": 3.36
+  "写装夹": 0.045,
+  "拼装校核（real）": 0.558,
+  "拼装校核（test）": 5.367,
+  "合计": 5.979
  },
  "runs": {
   "real": {
@@ -180,11 +180,11 @@
      ]
     },
     "夹得住": {
-     "status": "fail",
+     "status": "unknown",
      "findings": [
       [
-       "fail",
-       "夹紧部位 F3 不是零件最高的面（零件还有 55.4 mm 在它上面）：压板伸进去会碰零件，这一版只压最高的面；要压它得按零件真实形状查干涉"
+       "pass",
+       "压紧：压板从上往下压在 F67（主基准的对面），共 2 点"
       ],
       [
        "unknown",
@@ -219,15 +219,7 @@
      "findings": [
       [
        "fail",
-       "F5：L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）"
-      ],
-      [
-       "fail",
-       "F5：L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）"
-      ],
-      [
-       "fail",
-       "F5：L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）"
+       "F5：压紧 F67：压紧面高 160 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
       ]
      ]
     }
@@ -240,11 +232,20 @@
     "bom": {},
     "steps": [],
     "stuck": {
-     "L1.1": "叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）",
-     "L1.2": "叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）",
-     "L1.3": "叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）"
+     "压紧 F67": "压紧面高 160 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
     },
-    "notes": [],
+    "notes": [
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用"
+    ],
     "contacts": [],
     "columns": []
    },
@@ -361,11 +362,11 @@
      ]
     },
     "夹得住": {
-     "status": "fail",
+     "status": "unknown",
      "findings": [
       [
-       "fail",
-       "夹紧部位 F3 不是零件最高的面（零件还有 55.4 mm 在它上面）：压板伸进去会碰零件，这一版只压最高的面；要压它得按零件真实形状查干涉"
+       "pass",
+       "压紧：压板从上往下压在 F67（主基准的对面），共 2 点"
       ],
       [
        "unknown",
@@ -401,6 +402,10 @@
       [
        "fail",
        "F5：L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、20、30、40、50、60、70、80、90、100、110、120）"
+      ],
+      [
+       "fail",
+       "F5：压紧 F67：压紧点落不到区域里（够到的 0 个，要 2 个）"
       ]
      ]
     }
@@ -413,7 +418,8 @@
     "bom": {},
     "steps": [],
     "stuck": {
-     "L1.3": "叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、20、30、40、50、60、70、80、90、100、110、120）"
+     "L1.3": "叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、20、30、40、50、60、70、80、90、100、110、120）",
+     "压紧 F67": "压紧点落不到区域里（够到的 0 个，要 2 个）"
     },
     "notes": [
      "一共试了 300 个零件位置后停止：拼不出是在这些位置里拼不出"
@@ -641,25 +647,25 @@
   "press": {
    "id": "press",
    "kind": "plane",
-   "name": "压紧面（平面组 plane2）",
+   "name": "压紧面（平面组 plane33）",
    "faces": [
     {
      "surface": "plane",
      "center": [
-      -1.7983443600396587,
-      -1.4065279680444478,
-      0.0
+      1.6334296386823533e-15,
+      1.0386573735482325e-14,
+      49.99999999999999
      ],
-     "area_mm2": 222955.38236920134,
+     "area_mm2": 7014.805770653947,
      "normal": [
-      -0.0,
-      -0.0,
+      0.0,
+      0.0,
       1.0
      ],
      "point": [
-      -1.7983443600396587,
-      -1.4065279680444478,
-      0.0
+      1.6334296386823533e-15,
+      1.0386573735482325e-14,
+      49.99999999999999
      ]
     }
    ],

@@ -84,12 +84,12 @@
   "why": []
  },
  "seconds": {
-  "识别": 0.006,
+  "识别": 0.007,
   "装夹码": 0.0,
-  "写装夹": 0.003,
-  "拼装校核（real）": 0.14,
-  "拼装校核（test）": 0.057,
-  "合计": 0.206
+  "写装夹": 0.009,
+  "拼装校核（real）": 0.188,
+  "拼装校核（test）": 0.064,
+  "合计": 0.269
  },
  "runs": {
   "real": {
@@ -237,7 +237,18 @@
      "L1.2": "叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20）",
      "L1.3": "叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20）"
     },
-    "notes": [],
+    "notes": [
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用"
+    ],
     "contacts": [],
     "columns": []
    },

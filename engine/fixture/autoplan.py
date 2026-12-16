@@ -55,11 +55,15 @@ def _axis_aligned(n) -> bool:
     return max(abs(x) for x in n) >= 1 - 1e-6
 
 
-def _opposite(feats: Mapping[str, Mapping], plane: Mapping) -> Mapping | None:
-    """与平面组法向相反、面积最大的平面组（压紧面）"""
+def _opposite(feats: Mapping[str, Mapping], plane: Mapping, geom: Mapping | None = None) -> Mapping | None:
+    """与平面组法向相反的平面组（压紧面）：先取零件最外侧的（零件放好后是最高的面，压板从上面伸进来不碰零件，
+    ADR-0260 S5），同一档里面积最大；没有在最外侧的再取面积最大的"""
     n = plane["normal"]
     opp = [f for f in feats.values() if f["kind"] == "plane" and sum(a * b for a, b in zip(f["normal"], n)) <= -1 + 1e-6]
-    return max(opp, key=lambda f: f["area_mm2"]) if opp else None
+    if not opp:
+        return None
+    top = [f for f in opp if geom is not None and _outermost(geom, f)]
+    return max(top or opp, key=lambda f: f["area_mm2"])
 
 
 def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | None = None) -> dict:
@@ -96,7 +100,7 @@ def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | 
         loc = [{"id": "L1", "method": "plane", "features": ["datum"], "dof": 3},
                {"id": "L2", "method": "round_pin", "features": ["pin1"], "dof": 2},
                {"id": "L3", "method": "diamond_pin", "features": ["pin2"], "dof": 1}]
-        opp = _opposite(feats, p)
+        opp = _opposite(feats, p, geom)
         clamp = [{"method": "压在主基准的对面（方案骨架）", "at": ["press"]}] if opp else []
         if opp:
             out_feats["press"] = _feat(geom, "press", "plane", opp["faces"], f"压紧面（平面组 {opp['id']}）")
@@ -113,7 +117,7 @@ def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | 
                 fs = [max(fs, key=lambda i: geom["faces"][i]["area_mm2"])]
             out_feats[f"d{k + 1}"] = _feat(geom, f"d{k + 1}", "plane", fs, f"第 {k + 1} 基准（平面组 {pid}）")
             loc.append({"id": f"L{k + 1}", "method": "point_supports", "features": [f"d{k + 1}"], "dof": dof})
-        opp = _opposite(feats, feats[c["planes"][0]])
+        opp = _opposite(feats, feats[c["planes"][0]], geom)
         clamp = [{"method": "压在第一基准的对面（方案骨架）", "at": ["press"]}] if opp else []
         if opp:
             out_feats["press"] = _feat(geom, "press", "plane", opp["faces"], f"压紧面（平面组 {opp['id']}）")

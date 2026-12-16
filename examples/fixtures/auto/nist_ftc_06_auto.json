@@ -91,12 +91,12 @@
   "why": []
  },
  "seconds": {
-  "识别": 0.008,
+  "识别": 0.006,
   "装夹码": 0.0,
-  "写装夹": 0.041,
-  "拼装校核（real）": 0.291,
-  "拼装校核（test）": 4.021,
-  "合计": 4.361
+  "写装夹": 0.06,
+  "拼装校核（real）": 0.45,
+  "拼装校核（test）": 16.103,
+  "合计": 16.619
  },
  "runs": {
   "real": {
@@ -167,10 +167,28 @@
     ]
    ],
    "clamp_faces": [
-    "F12"
+    "F6",
+    "F8",
+    "F13"
    ],
    "machined": [],
-   "rotation": null,
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ],
+    [
+     0,
+     1,
+     0
+    ]
+   ],
    "items": {
     "面向成组夹具的设计": {
      "status": "pass",
@@ -186,11 +204,35 @@
      ]
     },
     "装得上": {
-     "status": "fail",
+     "status": "unknown",
      "findings": [
       [
-       "fail",
-       "第一、第二基准面要互相垂直，且都垂直于坐标轴（拼装搜索只会底面支承、侧面挡块）"
+       "pass",
+       "F2：L1.1 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F10 内，离边 30.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F14 内，离边 7.4 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F14 内，离边 22.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F15 内，离边 10.7 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F10、L2 = F14、L3 = F15；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
       ],
       [
        "unknown",
@@ -230,16 +272,45 @@
      ]
     },
     "库里的件够不够拼": {
-     "status": "unknown",
+     "status": "fail",
      "findings": [
       [
-       "unknown",
-       "没有算（前面的步骤没走到）"
+       "fail",
+       "F5：压紧 F6：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+      ],
+      [
+       "fail",
+       "F5：压紧 F8：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
       ]
      ]
     }
    },
    "notes": [],
+   "assembly": {
+    "status": "stuck",
+    "plate": null,
+    "pose": null,
+    "bom": {},
+    "steps": [],
+    "stuck": {
+     "压紧 F6": "压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+     "压紧 F8": "压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+    },
+    "notes": [
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用"
+    ],
+    "contacts": [],
+    "columns": []
+   },
    "keepout": [],
    "system": {
     "rows": [],
@@ -335,10 +406,28 @@
     ]
    ],
    "clamp_faces": [
-    "F12"
+    "F6",
+    "F8",
+    "F13"
    ],
    "machined": [],
-   "rotation": null,
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ],
+    [
+     0,
+     1,
+     0
+    ]
+   ],
    "items": {
     "面向成组夹具的设计": {
      "status": "pass",
@@ -354,11 +443,35 @@
      ]
     },
     "装得上": {
-     "status": "fail",
+     "status": "unknown",
      "findings": [
       [
-       "fail",
-       "第一、第二基准面要互相垂直，且都垂直于坐标轴（拼装搜索只会底面支承、侧面挡块）"
+       "pass",
+       "F2：L1.1 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F10 内，离边 4.9 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F10 内，离边 30.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.1 在面 F14 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L2.2 在面 F14 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L3.1 在面 F15 内，离边 6.0 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "定位面对上模型：L1 = F10、L2 = F14、L3 = F15；按 3-2-1 取点 6 个（离边 ≥ 3 mm）"
       ],
       [
        "unknown",
@@ -398,16 +511,37 @@
      ]
     },
     "库里的件够不够拼": {
-     "status": "unknown",
+     "status": "fail",
      "findings": [
       [
-       "unknown",
-       "没有算（前面的步骤没走到）"
+       "fail",
+       "F5：压紧 F6：压紧点落不到区域里（够到的 0 个，要 1 个）"
+      ],
+      [
+       "fail",
+       "F5：压紧 F8：压紧点落不到区域里（够到的 0 个，要 1 个）"
       ]
      ]
     }
    },
    "notes": [],
+   "assembly": {
+    "status": "stuck",
+    "plate": null,
+    "pose": null,
+    "bom": {},
+    "steps": [],
+    "stuck": {
+     "压紧 F6": "压紧点落不到区域里（够到的 0 个，要 1 个）",
+     "压紧 F8": "压紧点落不到区域里（够到的 0 个，要 1 个）"
+    },
+    "notes": [
+     "一共试了 300 个零件位置后停止：拼不出是在这些位置里拼不出",
+     "每个高度、每个转角只试了离底板中心最近的 30 个零件位置：拼不出是在这些位置里拼不出"
+    ],
+    "contacts": [],
+    "columns": []
+   },
    "keepout": [],
    "system": {
     "rows": [],
@@ -569,25 +703,63 @@
   "press": {
    "id": "press",
    "kind": "plane",
-   "name": "压紧面（平面组 plane7）",
+   "name": "压紧面（平面组 plane4）",
    "faces": [
     {
      "surface": "plane",
      "center": [
-      -1.6238873451076721e-12,
-      31.749999999999982,
-      -121.60937085511044
+      121.7026340732106,
+      97.78999999999999,
+      -15.875
      ],
-     "area_mm2": 44620.004625757894,
+     "area_mm2": 1142.832736351125,
      "normal": [
       -0.0,
       1.0,
-      1.95131999547447e-16
+      -0.0
      ],
      "point": [
-      -1.6238873451076721e-12,
-      31.749999999999982,
-      -121.60937085511044
+      121.7026340732106,
+      97.78999999999999,
+      -15.875
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      2.7320166218412116e-15,
+      97.79,
+      -15.875
+     ],
+     "area_mm2": 3391.8579936047527,
+     "normal": [
+      -0.0,
+      1.0,
+      -0.0
+     ],
+     "point": [
+      2.7320166218412116e-15,
+      97.79,
+      -15.875
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      -121.7026340732106,
+      97.78999999999999,
+      -15.875
+     ],
+     "area_mm2": 1142.832736351125,
+     "normal": [
+      -0.0,
+      1.0,
+      -0.0
+     ],
+     "point": [
+      -121.7026340732106,
+      97.78999999999999,
+      -15.875
      ]
     }
    ],
