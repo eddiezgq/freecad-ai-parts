@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "663164a19cbc24e81014cf9b82d226c5515b7e80b23ffdb4bc35efbc6ad59679",
+  "response": {
+    "id": "be353014-c82d-4d12-b5b5-dedd83ae77e8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_endcap_pressure",
+      "questions": [
+        "“+z 端面”我按 F5（面 6，朝 +z，z = 30.0，面积 1100 mm²）取；是否还包含 F6 台阶面朝向 +z 的部分？若含，需另行说明。",
+        "“均布压力 1.5 MPa”按面压力（压向零件表面，即沿 -z 压入）处理，请确认。"
+      ]
+    }
+  }
+}

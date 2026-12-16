@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "6cae0673f2997dbe535d85f4c6393453113c9b6296f3540ce3200e94c4840022",
+  "response": {
+    "id": "55a41849-801e-48bb-ad8c-a5146503d400",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "direction": null,
+          "direction_quote": "方向朝下",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "800 N",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "x = 300 的节点受 800 N 的力，方向朝下",
+          "type": "force"
+        }
+      ],
+      "name": "beam_3span_simply_supported",
+      "questions": [
+        "梁轴线沿 +x 方向，y、z 都是常数，零件坐标里看不出“朝下”是 -y 还是 -z，请明确。",
+        "原话没有说明分析类型（静力 / 模态），且 800 N 力的方向还没落到坐标轴上，暂未写分析步；方向确认后按静力分析。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "37c8cd6d7fb0f1e2d657b6f73ecb0b5ff36e422f2b083eb4e72aa84317b6af8f",
+  "response": {
+    "id": "ba70bdad-39ae-4e3c-a116-163acc3876a3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 20 mm、高 40 mm，宽度方向沿 +y",
+            "shape": "rect",
+            "width": {
+              "quote": "矩形截面宽 20 mm",
+              "unit": "mm",
+              "value": 20
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受 1 kN 的力",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端受 1 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "自由端受 1 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "CANT500_cantilever_beam",
+      "questions": []
+    }
+  }
+}

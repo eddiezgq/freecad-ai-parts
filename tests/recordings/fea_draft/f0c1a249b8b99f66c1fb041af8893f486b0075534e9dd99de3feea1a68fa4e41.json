@@ -1,0 +1,39 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "f0c1a249b8b99f66c1fb041af8893f486b0075534e9dd99de3feea1a68fa4e41",
+  "response": {
+    "id": "b52d31cf-fda3-44f2-8cd7-f9b76d7704da",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        }
+      ],
+      "name": "PL-SQ_shell_pressure",
+      "questions": [
+        "板厚还没定：请给出板厚（数值与单位），写入 bodies 的 thickness。",
+        "均布压力 0.005 MPa 所作用的面：清单中只有 F1 壳面（中面，法向 +z）。压力是否作用在 F1 上？方向按法向 +z 施加（依 F1 壳面法向 +z）——请确认压力方向（+z 还是 -z）。",
+        "0.005 MPa 的压力数值原话已给出、引用清晰；但请确认该模型仅做静力分析（static），不做模态。"
+      ]
+    }
+  }
+}

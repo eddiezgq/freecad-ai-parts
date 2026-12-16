@@ -1,0 +1,84 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "d6d792cded8057950f27ec9e3146686dd87e875ef6d3c5219726547df8663f5e",
+  "response": {
+    "id": "357aff34-f810-40ca-b4c5-0e25a17c75e0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "Q235 钢管，外径 89 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两个柱脚（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "10 kN 的力",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中间节点（x = 1500，z = 1500）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "左上角节点（x = 0，z = 1500）受 2 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "受 10 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2-portal-frame",
+      "questions": [
+        "原话未指明分析类型（静力/模态等），我按载荷齐全默认做了静力分析步，如需模态分析请说明。",
+        "原话未提重力/自重是否计入，当前未加 gravity，请确认是否需要。"
+      ]
+    }
+  }
+}

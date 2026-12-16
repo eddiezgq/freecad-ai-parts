@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "e41093a0f9de5b71dda8c5dc6fa1c8f0f5bddd568871cf71689513e2124ba847",
+  "response": {
+    "id": "285b39ce-0159-4a62-8996-2ec39cd5f081",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 面固定；立板顶面（z = 70）受压力 4 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80 static + modal",
+      "questions": [
+        "“立板顶面（z = 70）”按清单对应 F6（朝 +z，z = 70，面积 500 mm²，范围 x 0…10），是否就是这块面？",
+        "压力 4 MPa 是垂直作用在 F6 面上的法向压力（-z 方向）吗？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "e6ad282395679b69101a15fde43eed74621b8a0aad3b0cfc92f5f491705c1c5a",
+  "response": {
+    "id": "4e922103-94a3-4dce-bec5-384c93f799f6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢，直径 30 mm",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "左下节点（x = 0，z = 0）和右下节点（x = 1000，z = 0）铰支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受 6 kN 的力",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "顶部节点（x = 500，z = 800）受 6 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "顶部节点（x = 500，z = 800）受 6 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-TRI_Truss_Static",
+      "questions": [
+        "原话只写了“铰支”，未说明是否允许绕杆件轴线转动；这里按 pinned（仅约束平动）处理，若需约束平面外自由度请确认。"
+      ]
+    }
+  }
+}

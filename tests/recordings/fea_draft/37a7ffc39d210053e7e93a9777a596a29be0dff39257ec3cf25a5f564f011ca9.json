@@ -1,0 +1,72 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "37a7ffc39d210053e7e93a9777a596a29be0dff39257ec3cf25a5f564f011ca9",
+  "response": {
+    "id": "66430942-b503-4214-9e40-230503120b4b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 50 mm",
+              "unit": "mm",
+              "value": 50
+            },
+            "section_quote": "实心圆截面，直径 50 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受 3 kN 的力",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "简支梁 BM-SS",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS_simply_supported_beam",
+      "questions": [
+        "“受 3 kN 的力”是集中力还是压到某个面上的分布载荷？按原话理解为作用在 x = 1500 节点（F4）的集中力，请确认。",
+        "“两端简支”是否指两个端点（F3 与 F5）均为铰支（pinned，只约束平动）？请确认。",
+        "本算例只做静力线性分析（static），原话未提模态/屈曲等，请确认。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "2d4fce3c6920dc22911ca5c0737721ec15a77665cf925f3be75e882c3fa9772d",
+  "response": {
+    "id": "4b58a4c9-94a4-427c-8b58-9b360da76e06",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345 steel pipe",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "outer diameter 48 mm",
+              "unit": "mm",
+              "value": 48
+            },
+            "section_quote": "Q345 steel pipe, outer diameter 48 mm, wall 3.5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "wall 3.5 mm",
+              "unit": "mm",
+              "value": 3.5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Both bottom nodes (x = 0 and x = 1000) are pinned",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Both bottom nodes (x = 0 and x = 1000) are pinned",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "a force of 5 kN acts at the apex node (x = 500, z = 800)",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "a force of 5 kN acts at the apex node (x = 500, z = 800), direction -z",
+          "type": "force"
+        },
+        {
+          "quote": "a force of 5 kN acts at the apex node (x = 500, z = 800), direction -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-TRI_truss",
+      "questions": [
+        "原话只给了力（5 kN、-z）和简支支承，没有明确说明做静力分析；我按有给全的载荷起草了一个静力分析步，请确认是否只做静力分析，是否还需要模态等其他分析步。"
+      ]
+    }
+  }
+}
