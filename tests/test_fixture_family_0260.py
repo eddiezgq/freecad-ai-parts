@@ -148,8 +148,10 @@ def test_strap_refusals(lib):
     low = FM.clamp_strap(8.0, 40.0, plate, comps)                           # 库里最矮的 M12 支承钉 10 mm
     assert low.comp is None and "支承钉" in low.why
     assert FM.clamp_strap(13.04, 36.69, plate, {}).comp is None
-    tall = FM.clamp_strap(60.0, 40.0, plate, comps)                         # 支承钉 15，台阶 45 > 板厚上限 40
-    assert tall.comp is None and "R6" in tall.why
+    tall = FM.clamp_strap(230.0, 30.0, plate, comps)                        # 等高支承最高 200 + 支承钉 15 也垫不到
+    assert tall.comp is None and "R3、R6" in tall.why
+    long = FM.clamp_strap(215.0, 30.0, plate, comps)                        # 垫得到，但 g = 245：螺钉最长 120、螺柱伸出最长 185
+    assert long.comp is None and "螺柱伸出底板最长 185" in long.why
 
 
 def test_v_block_lowershaft(lib):
