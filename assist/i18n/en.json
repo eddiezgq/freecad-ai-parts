@@ -7487,5 +7487,6 @@
  "流道开粗": "Passage roughing",
  "点的面依次是：轮毂面、流道一侧的叶片面、另一侧的叶片面；刀轴在两侧叶片的展向之间插值": "Faces in order: hub face, blade face on one side of the passage, blade face on the other side; the tool axis is interpolated between the span directions of the two blades",
  "轮毂、叶片余量 mm": "Hub and blade stock mm",
- "轮毂精加工": "Hub finishing"
+ "轮毂精加工": "Hub finishing",
+"{}：自研压板压紧点离板宽中线 {} mm，压板弯曲和夹紧力仍按中线算，偏心带来的扭转没校核（ADR-0260 S5）": "{}: the self-designed strap presses {} mm off the strap-width centre line; strap bending and clamping force are still computed on the centre line, the torsion from the offset is not checked (ADR-0260 S5)"
 }
