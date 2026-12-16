@@ -55,4 +55,5 @@
 | 0261 | [0261-cam-impeller-passage.md](0261-cam-impeller-passage.md) | 问渠CAM 叶轮流道五轴加工：流道开粗、轮毂精加工、叶片精加工、按叶片数复制（对标清单 C10） |
 | 0262 | [0262-cam-3d-roughing-parity.md](0262-cam-3d-roughing-parity.md) | 问渠CAM 三维开粗对标补全：细分层只铣台阶、刀杆刀柄避让（对标清单 B1） |
 | 0263 | [0263-cam-parallel-finishing.md](0263-cam-parallel-finishing.md) | 问渠CAM 平行精加工改用问渠精确刀位：角度、坡度范围、单向 / 往复、交叉行（对标清单 B3） |
+| 0264 | [0264-cam-contour-finishing.md](0264-cam-contour-finishing.md) | 问渠CAM 等高精加工改用问渠精确刀位：缓处加层、平面高度加层、平缓处补刀、坡度范围、顺逆铣（对标清单 B4） |
 | 0265 | [0265-cam-to-quality-server.md](0265-cam-to-quality-server.md) | 问渠CAM 推送质量服务器：放行程序、工序表与特性对应、刀补提议与首件、在机测量（质量 + CAM 的 CAM 一侧，对 wenquest-ops ADR-0043） |

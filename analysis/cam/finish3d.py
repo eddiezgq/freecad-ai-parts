@@ -830,6 +830,99 @@ def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg
     return out
 
 
+def contour_finish(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
+                   stepdown: float | None = None, floor: float | None = None, slope_from: float = 0.0, slope_to: float = 90.0,
+                   add_cuts: bool = True, flats: bool = True, flat_levels: bool = True, min_stepdown: float | None = None,
+                   direction: str = "climb", region=None, contain=None) -> dict:
+    """等高精加工（ADR-0264，对标清单 B4，对照 Fusion Contour、Mastercam Waterline 的 Add cuts、NX 深度轮廓的“在层间切削”）：
+    问渠自己的等高（`waterlines`，精确刀位），不用 OCL。
+    - stepdown：层深（缺省 = 行距，行距按残留高度 `cusp_stepover`）；
+    - slope_from / slope_to：只铣接触点处面坡度在这个范围里的地方（0° 水平、90° 竖直），环在范围外断开；
+    - add_cuts：缓处加层（Fusion 的 Machine Shallow Areas）——相邻两层沿面的距离 ≈ 层深 / sin θ，超过行距的地方在两层中间
+      加半层（只留在需要的地方），最多加到层深 / 16（或 min_stepdown，Fusion 的 Minimum Shallow Stepdown）；
+    - flat_levels：平面高度上加一层（Fusion 的 Flat Area Detection），等高贴着平面边走；
+    - flats：平缓处补刀——比“加层也加不够”的坡度（arcsin(最小层深 / 行距)）还缓的地方（含真平面）用平行往复补，行距按残留高度；
+      不加层时只补真平面（坡度 < 0.1°）；
+    - direction：climb = 顺铣（零件在刀路右手边），conventional = 逆铣。
+    返回 {"paths": [从上往下的等高环 / 段], "flat": [补刀行], "levels", "added": 加层的高度, "stepdown", "stepover",
+          "flat_deg": 补刀坡度上限, "grid", "cl"}"""
+    if not 0.0 <= slope_from < slope_to <= 90.0:
+        raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
+    if direction not in ("climb", "conventional"):
+        raise ValueError(f"走刀方向只有 climb、conventional，不是 {direction}")
+    fl = mesh.zmin if floor is None else float(floor)
+    so = stepover if stepover is not None else cusp_stepover(c, cusp)
+    if so is None:
+        raise ValueError("平底刀没有圆角，残留高度定不了行距：请填行距")
+    dz = float(stepdown) if stepdown is not None else float(so)
+    dz_min = float(min_stepdown) if min_stepdown is not None else dz / 16.0
+    h = waterline_grid_step(c, tol, cap=min(0.5, so))
+    g = NodeGrid.cover(lo, hi, h, c.R + h)
+    cl = cl_grid(mesh, c, g)
+    on = cl["kind"] != 0
+    if region is not None:
+        on &= np.asarray(region(g), bool)
+    cm = None if contain is None else np.asarray(contain(g), bool)
+    if cm is not None:
+        on &= cm
+    sl = slope_deg(cl["normal"])
+    inr = on & (sl >= slope_from - 1e-9) & (sl <= slope_to + 1e-9)
+    keep = dilate_mask(inr, 1.5)
+    if cm is not None:
+        keep &= cm
+    levels: list[float] = []
+    added: list[float] = []
+    if inr.any():
+        zs = cl["z"][inr]
+        z_top, z_bot = float(zs.max()), max(float(zs.min()), fl)
+        n = max(1, math.ceil((z_top - z_bot) / dz - 1e-9))
+        levels = [float(z) for z in np.linspace(z_top, z_bot, n + 1)]
+        if flat_levels:                                   # 平面高度上加一层（Fusion 的 Flat Area Detection）：等高贴着平面边走一圈
+            fz = cl["z"][on & (cl["kind"] == 1) & (sl < 0.1)]
+            for z in np.unique(np.round(fz, 3)):
+                if z_bot - 1e-9 <= z <= z_top + 1e-9 and min(abs(z - q) for q in levels) > max(tol, 0.01):
+                    levels.append(float(z))
+            levels.sort(reverse=True)
+    need = so * np.sin(np.radians(sl))                    # 每个结点要的层深（沿面距离 ≈ 层深 / sin θ ≤ 行距）
+    extra: list[tuple[float, np.ndarray]] = []            # 加的层：(高度, 哪些结点要)
+    if add_cuts and len(levels) > 1:
+        Z = cl["z"]
+
+        def split(z1, z0):
+            if z1 - z0 < 2.0 * dz_min - 1e-9:
+                return
+            band = inr & (Z <= z1 + 1e-9) & (Z >= z0 - 1e-9) & (need < z1 - z0 - 1e-9)
+            if not band.any():
+                return
+            zm = 0.5 * (z1 + z0)
+            extra.append((zm, dilate_mask(band, 2.0) & keep))
+            split(z1, zm)
+            split(zm, z0)
+        for z1, z0 in itertools.pairwise(levels):
+            split(z1, z0)
+    zs_all = levels + [z for z, _m in extra]
+    masks = [keep] * len(levels) + [m for _z, m in extra]
+    rings = waterlines(mesh, c, cl, g, zs_all, tol)
+    out: list[tuple[float, np.ndarray]] = []
+    for z, m, loops in zip(zs_all, masks, rings, strict=True):
+        for ring in loops:
+            closed = bool(np.allclose(ring[0], ring[-1]))
+            for P in _split_by(ring, lookup(m, g, ring[:, :2]), closed=closed):
+                out.append((z, P if direction == "climb" else P[::-1]))
+    out.sort(key=lambda t: -t[0])                         # 从上往下
+    added = sorted({round(z, 6) for z, _m in extra}, reverse=True)
+    flat_paths: list[np.ndarray] = []
+    flat_deg = math.degrees(math.asin(min(1.0, dz_min / so))) if add_cuts else 0.1   # 不加层：只补真平面（同 flat_finish 缺省）
+    if flats and slope_from <= 1e-9:
+        fr = flat_finish(mesh, c, lo, hi, max_deg=flat_deg, tol=tol, cusp=cusp, stepover=stepover, floor=fl, contain=contain)
+        flat_paths = fr["paths"]
+        if region is not None:
+            rm = np.asarray(region(fr["grid"]), bool)
+            flat_paths = [q for P in flat_paths for q in _split_by(P, lookup(rm, fr["grid"], P[:, :2]), False)]
+    return {"paths": [P for _z, P in out], "flat": flat_paths, "levels": levels, "added": added, "stepdown": dz, "stepover": so,
+            "flat_deg": flat_deg, "grid": g, "cl": cl}
+
+
 # ---------------------------------------------------------------- 螺旋、放射（ADR-0231，对标清单 B9）
 SPIRAL_MAX_DEG = 10.0      # 螺旋靠中心处每段转角上限
 

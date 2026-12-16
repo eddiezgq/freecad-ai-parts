@@ -3843,6 +3843,20 @@
   "category": "geom",
   "title": {"zh": "桶形刀（锥形桶、透镜形）平面上相邻两行切出的残留高度与法曲率公式一致", "en": "Barrel cutter (tapered, lens): scallop between two passes on a plane matches the normal-curvature formula"},
   "source": "ADR-0259"
+ },
+ {
+  "id": "CAM-435",
+  "test": "tests/test_cam_zlevel_0264.py::test_add_cuts_keep_surface_spacing_within_stepover",
+  "category": "geom",
+  "title": {"zh": "等高精加工缓处加层：半球上相邻两层沿面距离不超过行距（解析解 20·Δe）", "en": "Contour finishing shallow cuts: surface spacing between adjacent levels on a hemisphere stays within the stepover (analytic 20·Δe)"},
+  "source": "ADR-0264"
+ },
+ {
+  "id": "CAM-436",
+  "test": "tests/test_cam_zlevel_0264.py::test_zlevel_op_end_to_end_vs_freecad_waterline",
+  "category": "geom",
+  "title": {"zh": "等高精加工：残留 99 % 分位不到 FreeCAD Waterline 的一半，算刀路更快", "en": "Contour finishing: 99th-percentile leftover under half of FreeCAD Waterline, faster calculation"},
+  "source": "ADR-0264"
  }
  ]
 }
