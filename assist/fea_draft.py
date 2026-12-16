@@ -746,7 +746,7 @@ def repair_request(request: dict, prev: Any, rejected: list[dict]) -> dict:
     """第二次请求：原样的系统提示与原话，后面附上一次的提议和退回理由（F9b 第九节 2）"""
     why = "\n".join(f"- {'第 ' + str(r['item'] + 1) + ' 项' if r.get('item') is not None else '实体'}（{r.get('type')}）：{r['reason']}"
                     for r in rejected)
-    return {**request, "user": request["user"] + REPAIR_NOTE.format(prev=json.dumps(prev, ensure_ascii=False), why=why)}
+    return {**request, "user": request["user"] + REPAIR_NOTE.format(prev=json.dumps(prev, ensure_ascii=False, sort_keys=True), why=why)}
 
 
 def draft(statement: str, step_paths: list[str], client, *, model: str = DEFAULT_MODEL, library=None) -> dict:

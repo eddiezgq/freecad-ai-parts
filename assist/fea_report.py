@@ -517,7 +517,7 @@ REPAIR_NOTE = {"zh": ("\n\n——\n你上一次提交的（JSON）：\n{prev}\n\
 def repair_request(request: dict, prev: Any, rejected: list[dict], lang: str = "zh") -> dict:
     """第二次请求：原样的系统提示与事实，后面附上一次的输出和退回理由（F9b 第九节 2）"""
     why = "\n".join(f"- {r['part']}：{r['reason']}" for r in rejected)
-    return {**request, "user": request["user"] + REPAIR_NOTE[lang].format(prev=json.dumps(prev, ensure_ascii=False), why=why)}
+    return {**request, "user": request["user"] + REPAIR_NOTE[lang].format(prev=json.dumps(prev, ensure_ascii=False, sort_keys=True), why=why)}
 
 
 def explain(result: dict, client, *, model: str = DEFAULT_MODEL, lang: str = "zh") -> dict:

@@ -504,3 +504,12 @@ def test_missing_facts_are_asked_not_repaired(parts):
     c = _SeqClient(GOOD[sid])
     r = D.draft(s["statement"], [str(ROOT / p) for p in s["parts"]], c, model="fake")
     assert len(c.requests) == 1 and r["repair"] is None and r["questions"]
+
+
+def test_repair_request_does_not_depend_on_key_order():
+    """录制按请求存、回放时提议的键是排过序的：第二次请求里附的上一次提议要与键的顺序无关，否则回放对不上（12-16 录制踩过）"""
+    req = {"model": "m", "prompt_version": D.PROMPT_VERSION, "system": "s", "user": "u"}
+    a = {"items": [{"type": "force", "quote": "q"}], "bodies": []}
+    b = {"bodies": [], "items": [{"quote": "q", "type": "force"}]}
+    why = [{"item": 0, "type": "force", "reason": "r", "fixable": True}]
+    assert D.repair_request(req, a, why) == D.repair_request(req, b, why)

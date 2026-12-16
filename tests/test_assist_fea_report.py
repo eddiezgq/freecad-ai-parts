@@ -453,3 +453,9 @@ def test_rejected_paragraphs_get_one_repair(lang):
     c = _SeqClient(GOOD)
     e = R.explain(r, c, lang=lang)
     assert len(c.requests) == 1 and not e["repaired"]
+
+
+def test_explain_repair_request_does_not_depend_on_key_order():
+    req = {"model": "m", "prompt_version": R.PROMPT_VERSION, "system": "s", "user": "u"}
+    why = [{"part": "解释第 1 段", "reason": "r"}]
+    assert R.repair_request(req, {"paragraphs": [], "suggestions": []}, why) == R.repair_request(req, {"suggestions": [], "paragraphs": []}, why)
