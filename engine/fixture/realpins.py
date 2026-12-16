@@ -376,6 +376,27 @@ def _footprint(c: A.Column) -> tuple[tuple[float, float], tuple[float, float]]:
     return (min(b.lo[0] for b in bs), min(b.lo[1] for b in bs)), (max(b.hi[0] for b in bs), max(b.hi[1] for b in bs))
 
 
+
+def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Result, st: CheckResult) -> dict[str, dict]:
+    """库存压板够不着时，按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件（ADR-0260 S5）。
+    两个区要的高度、伸出一样时生成同一件（id 相同），只记一次；件数由调用方按所有区点数备。返回 {id: 元件}，生成的记进 res.designed"""
+    from engine.fixture import family as F
+    zmap = {z.name: z for z in zones}
+    made: dict[str, dict] = {}
+    for nd in needs:
+        z = zmap[nd.zone]
+        sm = F.clamp_strap_for_need(nd, plate_json, pool)
+        if sm.comp is None:
+            st.findings.append(Finding(UNKNOWN, f"{nd.zone}：库存压板够不着，自研压板族也生成不了：{sm.why}"))
+            continue
+        if sm.comp["id"] in made:
+            continue
+        made[sm.comp["id"]] = sm.comp
+        res.designed.append((sm.comp["id"], sm))
+        st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].rsplit('.', 1)[-1]}"
+                                         f"（要做，{z.count} 件；后端支承钉 {sm.pad}）：{sm.why}"))
+    return made
+
 def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, stock, comps, settings: P.Settings,
         cond: R.Conditions, res: R.Result, faces_of: Callable, solver: str, candidates: Mapping | None = None,
         design: bool = False) -> R.Result:
@@ -555,21 +576,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                                            + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
             if not fit and design:
                 # 库存里没有够得着的压板：按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件再拼（ADR-0260 S5）
-                from engine.fixture import family as F
-                plate_json = next(p for p in plates if p["id"] == loc.plate)
-                pool_all = {**dict(candidates or {}), **dict(comps)}
-                made: dict[str, dict] = {}
-                zmap = {z.name: z for z in zones}
-                for nd in needs:
-                    z = zmap[nd.zone]
-                    sm = F.clamp_strap_for_need(nd, plate_json, pool_all)
-                    if sm.comp is None:
-                        st.findings.append(Finding(UNKNOWN, f"{nd.zone}：库存压板够不着，自研压板族也生成不了：{sm.why}"))
-                        continue
-                    made[sm.comp["id"]] = sm.comp
-                    res.designed.append((sm.comp["id"], sm))
-                    st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].rsplit('.', 1)[-1]}"
-                                                     f"（要做，{z.count} 件；后端支承钉 {sm.pad}）：{sm.why}"))
+                made = design_straps(needs, zones, next(p for p in plates if p["id"] == loc.plate),
+                                     {**dict(candidates or {}), **dict(comps)}, res, st)
                 if made:
                     cnt = {c: sum(z.count for z in zones) for c in made}
                     prob = replace(prob, stock={**dict(stock), **cnt}, comps={**dict(comps), **made})
