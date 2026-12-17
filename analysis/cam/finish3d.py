@@ -1086,13 +1086,18 @@ def _split_by(path: np.ndarray, ok: np.ndarray, closed: bool) -> list[np.ndarray
 def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
                   stepdown: float | None = None, stepdown_max: float | None = None, threshold_deg: float = 45.0, overlap: float | None = None,
                   wall_clearance: float = 0.0, angle_deg=None, floor: float | None = None,
-                  region=None, contain=None, flat_deg: float | None = None) -> dict:
+                  region=None, contain=None, flat_deg: float | None = None, shallow_type: str = "parallel",
+                  continuous: bool = False) -> dict:
     """陡缓分区精加工（ADR-0168 第 2 节 3）：陡处（零件面与水平面夹角 ≥ 分界角）走等高，缓处走平行；
     两区各向外扩“重叠距离”，接缝不留台阶。lo / hi：XY 加工范围（零件外形）。
     层深：给了 stepdown 就固定；否则按残留高度——两层之间陡区里最缓处要求的层深（行距 × sin 坡度）不够就在中间加层。
     contain：刀心不出的范围（g → mask，毛坯侧面那几边，ADR-0173），与 region 不同，两区往外扩重叠距离时也不出它。
     angle_deg = "slope"：缓区的平行刀路沿缓区的等高线方向（与主坡向垂直，ADR-0188）；flat_deg：坡度小于它的地方让给平坦区工序（`flat_finish`）。
-    返回 {"steep": [闭环或折线 (M,3)，从上往下], "shallow": [折线]（往复）, "stepover", "levels", "grid", "cl"}。"""
+    shallow_type = "scallop"：缓区走等残高（从缓区外形往里一圈圈偏置，ADR-0269）；continuous：陡区相邻两层一一对应的闭环接成螺旋（ADR-0269）。
+    返回 {"steep": [闭环或折线 (M,3)，从上往下], "shallow": [折线]（往复）, "stepover", "levels", "grid", "cl",
+    "steep_level": 每条陡区刀路所在的层号（螺旋取起点那层）, "steep_group": 每条陡区刀路属于第几面墙（陡区外扩带的连通区）}。"""
+    if shallow_type not in ("parallel", "scallop"):
+        raise ValueError(f"缓区刀路只能是 parallel / scallop：{shallow_type}")
     fl = mesh.zmin if floor is None else float(floor)
     so = stepover if stepover is not None else cusp_stepover(c, cusp)
     if so is None:
@@ -1153,13 +1158,148 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
             for z1, z0 in itertools.pairwise(base):
                 levels += split(z1, z0, 0)
     steep_paths: list[np.ndarray] = []
-    for loops in waterlines(mesh, c, cl, g, levels, tol):
+    steep_lv: list[int] = []
+    full: list[bool] = []                                # 整圈都在陡区里的闭环（连续螺旋只接这种）
+    for k, loops in enumerate(waterlines(mesh, c, cl, g, levels, tol)):
         for ring in loops:
-            steep_paths += _split_by(ring, lookup(steep_k, g, ring[:, :2]), closed=True)
-    shallow_paths = parallel(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), stepover=so,
-                             angle_deg=angle_deg, tol=tol, floor=fl, keep=lambda P: lookup(shallow_k, g, P)) if shallow.any() else []
+            segs = _split_by(ring, lookup(steep_k, g, ring[:, :2]), closed=True)
+            steep_paths += segs
+            steep_lv += [k] * len(segs)
+            full += [len(segs) == 1 and segs[0] is ring] * len(segs)
+    if continuous and steep_paths:
+        gap = 2.0 * so + (max(-np.diff(levels).max(), 0.0) if len(levels) > 1 else 0.0) / math.tan(math.radians(max(threshold_deg, 5.0)))
+        steep_paths, steep_lv = spiralize(mesh, c, steep_paths, steep_lv, full, levels, gap, floor=fl, step=h)   # 点距同等高环（弦高不超过公差）
+    lab, _n = _label(steep_k)
+    steep_grp = []
+    for P in steep_paths:                                # 一条刀路属于它多数点所在的连通区
+        la = _lab_at(lab, g, P[:, :2])
+        steep_grp.append(int(np.bincount(la[la > 0]).argmax()) if (la > 0).any() else 0)
+    if not shallow.any():
+        shallow_paths = []
+    elif shallow_type == "scallop":                      # 等残高（ADR-0269）：区域 = 缓区外扩重叠距离（同平行）
+        shallow_paths = scallop(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), tol=tol, cusp=cusp, stepover=so,
+                                region=lambda g2: lookup(shallow_k, g, g2.nodes()).reshape(g2.ny, g2.nx), floor=fl)["paths"]
+    else:
+        shallow_paths = parallel(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), stepover=so,
+                                 angle_deg=angle_deg, tol=tol, floor=fl, keep=lambda P: lookup(shallow_k, g, P))
     return {"steep": steep_paths, "shallow": shallow_paths, "stepover": so, "levels": levels, "grid": g, "cl": cl,
-            "steep_mask": steep, "shallow_mask": shallow, "angle_deg": angle_deg}
+            "steep_mask": steep, "shallow_mask": shallow, "angle_deg": angle_deg, "steep_level": steep_lv, "steep_group": steep_grp}
+
+
+def _label(mask):
+    """布尔图的连通区（8 邻接）：(标号图, 个数)，0 = 不在区里"""
+    from scipy import ndimage
+
+    return ndimage.label(np.asarray(mask, bool), structure=np.ones((3, 3), int))
+
+
+def _lab_at(lab, g: NodeGrid, xy) -> np.ndarray:
+    P = np.asarray(xy, float).reshape(-1, 2)
+    j = np.clip(np.rint((P[:, 0] - g.x0) / g.h).astype(np.int64), 0, g.nx - 1)
+    i = np.clip(np.rint((P[:, 1] - g.y0) / g.h).astype(np.int64), 0, g.ny - 1)
+    return lab[i, j]
+
+
+def _resample_closed(ring: np.ndarray, n: int, start_xy=None) -> np.ndarray:
+    """闭环（首尾相同）按弧长等分成 n 点（不重复首点）；给了 start_xy 就从离它最近的点开始"""
+    P = np.asarray(ring, float)
+    if not np.allclose(P[0], P[-1]):
+        P = np.vstack([P, P[:1]])
+    if start_xy is not None:
+        k = int(np.argmin(np.hypot(*(P[:-1, :2] - np.asarray(start_xy)[:2]).T)))
+        P = np.vstack([np.roll(P[:-1], -k, axis=0), P[k:k + 1]])
+    seg = np.hypot(*np.diff(P[:, :2], axis=0).T)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    t = np.linspace(0.0, s[-1], n, endpoint=False)
+    return np.column_stack([np.interp(t, s, P[:, 0]), np.interp(t, s, P[:, 1]), np.interp(t, s, P[:, 2])])
+
+
+def spiralize(mesh: Mesh, c: Cutter, paths, lv, full, levels, gap: float, *, floor: float | None = None, step: float = 0.5):
+    """陡区连续螺旋（ADR-0269 决策 2）：相邻两层各一个整圈闭环、一一对应（下层环每点离上层环不超过 gap，两边都只有这一个候选）时接成螺旋。
+    螺旋上第 k 点（共 N 点）的 XY = 两环第 k 点按 t = k/N 插值，Z = 上层 + t ×（下层 − 上层），再与精确刀位取大（只抬、不过切）；
+    一串接完，最后一层整圈再走一遍。对不上的环、断开的段原样留着。返回 (paths, 层号)。"""
+    fl = mesh.zmin if floor is None else float(floor)
+    idx = [i for i, f in enumerate(full) if f]
+    by_lv: dict[int, list[int]] = {}
+    for i in idx:
+        by_lv.setdefault(lv[i], []).append(i)
+
+    def near(a, b) -> bool:                              # 环 b 的每点离环 a 不超过 gap
+        A, B = paths[a][:, :2], paths[b][:, :2]
+        sa = A[:: max(1, len(A) // 400)]
+        d = np.sqrt(((B[:, None, :] - sa[None, :, :]) ** 2).sum(-1)).min(1) if len(B) * len(sa) < 4e6 else None
+        if d is None:
+            return False
+        step_a = float(np.hypot(*np.diff(sa, axis=0).T).max()) if len(sa) > 1 else 0.0
+        return float(d.max()) <= gap + step_a
+
+    nxt: dict[int, int] = {}
+    for k in sorted(by_lv):
+        below = by_lv.get(k + 1, [])
+        for a in by_lv[k]:
+            cand = [b for b in below if near(a, b) and near(b, a)]
+            if len(cand) == 1:
+                back = [a2 for a2 in by_lv[k] if near(a2, cand[0]) and near(cand[0], a2)]
+                if back == [a]:
+                    nxt[a] = cand[0]
+    has_prev = set(nxt.values())
+    used: set[int] = set()
+    out, out_lv = [], []
+    for a in sorted(nxt, key=lambda i: (lv[i], i)):
+        if a in has_prev or a in used:
+            continue
+        chain = [a]
+        while chain[-1] in nxt:
+            chain.append(nxt[chain[-1]])
+        used.update(chain)
+        pts = []
+        cur = None
+        for u, v in itertools.pairwise(chain):
+            L = float(np.hypot(*np.diff(paths[u][:, :2], axis=0).T).sum())
+            n = max(16, math.ceil(L / step))
+            A = _resample_closed(paths[u], n, cur)
+            B = _resample_closed(paths[v], n, A[0, :2])
+            t = np.arange(n) / n
+            xy = A[:, :2] + t[:, None] * (B[:, :2] - A[:, :2])
+            z = levels[lv[u]] + t * (levels[lv[v]] - levels[lv[u]])
+            z = np.maximum(z, np.maximum(drop(mesh, c, xy)["z"], fl))
+            pts.append(np.column_stack([xy, z]))
+            cur = B[0, :2]
+        last = _resample_closed(paths[chain[-1]], max(16, len(paths[chain[-1]])), cur)
+        last = np.vstack([last, last[:1]])
+        last[:, 2] = np.maximum(last[:, 2], np.maximum(drop(mesh, c, last[:, :2])["z"], fl))   # 重新取点后弦上的点也按精确刀位抬
+        pts.append(last)
+        out.append(np.vstack(pts))
+        out_lv.append(lv[chain[0]])
+    rest = [i for i in range(len(paths)) if i not in used]
+    return [paths[i] for i in rest] + out, [lv[i] for i in rest] + out_lv
+
+
+def steep_order(paths, lv, grp, mode: str = "level", start=None) -> list[np.ndarray]:
+    """陡区刀路的顺序（ADR-0269 决策 4）：level = 按最近邻（原来的做法）；region = 一面墙（陡区外扩带的连通区）铣到底再换下一面，
+    墙内从上往下、同一层按最近邻，墙与墙按最近邻接"""
+    if mode == "level":
+        return order_paths(paths, start=start)
+    if mode != "region":
+        raise ValueError(f"陡区顺序只能是 level / region：{mode}")
+    groups: dict[int, list[int]] = {}
+    for i, gi in enumerate(grp):
+        groups.setdefault(gi, []).append(i)
+    out: list[np.ndarray] = []
+    cur = None if start is None else np.asarray(start, float)
+    todo = set(groups)
+    while todo:
+        if cur is None:
+            gi = min(todo, key=lambda q: (min(lv[i] for i in groups[q]), q))
+        else:
+            gi = min(todo, key=lambda q: min(float(np.hypot(*(paths[i][0, :2] - cur[:2]))) for i in groups[q]))
+        todo.discard(gi)
+        for k in sorted({lv[i] for i in groups[gi]}):
+            seg = order_paths([paths[i] for i in groups[gi] if lv[i] == k], start=cur)
+            out += seg
+            if seg:
+                cur = seg[-1][-1]
+    return out
 
 
 # ---------------------------------------------------------------- 平坦区、主坡向（ADR-0188，书 15 章⑤）

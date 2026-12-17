@@ -628,6 +628,9 @@ CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工
 BOUNDARY_MODES = (("none", "不加"), ("box", "零件外形框"), ("silhouette", "零件影子（俯视）"), ("curves", "选中的草图"))   # 加工边界（ADR-0268）
 CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"), ("outside", "刀刃可压到边界外"))
 SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
+STEP_MODES = (("cusp", "按坡度恒残高"), ("fixed", "固定层深"))   # 陡缓分区（ADR-0269）
+SHALLOW_TYPES = (("parallel", "平行"), ("scallop", "等残高"))
+STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
 AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
@@ -771,6 +774,8 @@ class OpPanel:
             self._zlevel_tab(spin)
         if op.OpKind == "rest3d":                         # 三维残料开粗的残料来源（ADR-0266）
             self._rest_tab(spin)
+        if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
+            self._steep_tab(spin)
         if op.OpKind in CO.FINISH3D_KINDS:                # 三维精加工的加工边界（ADR-0268）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -1070,6 +1075,58 @@ class OpPanel:
         return {"PassAngle": -1.0 if self.par_auto.isChecked() else self.par_angle.value(), "SlopeFrom": self.par_from.value(),
                 "SlopeTo": self.par_to.value(), "PassDir": self.par_dir.currentData() or "both", "CrossPass": self.par_cross.isChecked()}
 
+    def _steep_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.ss_thr = spin(float(getattr(op, "Threshold", 45.0)), 0, 90, 2)
+        f.addRow(T("分界角 °（坡度不小于它的算陡区）"), self.ss_thr)
+        self.ss_ov = spin(float(getattr(op, "OverlapDist", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("重叠距离 mm（0 = 行距）"), self.ss_ov)
+        self.ss_mode = combo(STEP_MODES, getattr(op, "StepDownMode", "cusp"))
+        f.addRow(T("陡区层深"), self.ss_mode)
+        self.ss_fix = spin(float(getattr(op, "StepDownFix", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("固定层深 mm"), self.ss_fix)
+        self.ss_type = combo(SHALLOW_TYPES, getattr(op, "ShallowType", "parallel"))
+        f.addRow(T("缓区刀路"), self.ss_type)
+        self.ss_wall = spin(float(getattr(op, "WallClear", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("缓区离陡壁 mm（平行时）"), self.ss_wall)
+        self.ss_cont = QtWidgets.QCheckBox(T("陡区相邻两层接成螺旋（少抬刀）"))
+        self.ss_cont.setChecked(bool(getattr(op, "Continuous", False)))
+        f.addRow("", self.ss_cont)
+        self.ss_first = QtWidgets.QCheckBox(T("先铣陡区再铣缓区"))
+        self.ss_first.setChecked(bool(getattr(op, "SteepFirst", True)))
+        f.addRow("", self.ss_first)
+        self.ss_order = combo(STEEP_ORDERS, getattr(op, "SteepOrder", "level"))
+        f.addRow(T("陡区顺序"), self.ss_order)
+
+        def sync(*_a):
+            self.ss_fix.setEnabled(self.ss_mode.currentData() == "fixed")
+            self.ss_wall.setEnabled(self.ss_type.currentData() == "parallel")
+
+        self.ss_mode.currentIndexChanged.connect(sync)
+        self.ss_type.currentIndexChanged.connect(sync)
+        sync()
+        self.tabs.addTab(w, T("陡缓分区"))
+
+    def steep_settings(self) -> dict:
+        if self.ss_mode.currentData() == "fixed" and self.ss_fix.value() <= 0:
+            raise CO.CamObjError(T("陡区层深选了固定层深，但层深没填"))
+        return {"Threshold": self.ss_thr.value(), "OverlapDist": self.ss_ov.value(), "StepDownMode": self.ss_mode.currentData() or "cusp",
+                "StepDownFix": self.ss_fix.value(), "ShallowType": self.ss_type.currentData() or "parallel",
+                "WallClear": self.ss_wall.value(), "Continuous": self.ss_cont.isChecked(), "SteepFirst": self.ss_first.isChecked(),
+                "SteepOrder": self.ss_order.currentData() or "level"}
+
     def _rest_tab(self, spin):
         from PySide import QtWidgets
 
@@ -1248,6 +1305,12 @@ class OpPanel:
         if op.OpKind == "rest3d":
             a = self.rest_settings()
             if not hasattr(op, "RestSource"):             # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind in ("steep_shallow", "rest_finish"):
+            a = self.steep_settings()
+            if not hasattr(op, "Threshold"):              # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

@@ -69,6 +69,20 @@ def face_triangles(shape, top: float, deflection: float, names) -> tuple:
     return np.concatenate(allt), np.concatenate(sel)
 
 
+def _ss_order(res: dict, spec: dict) -> list:
+    """陡缓分区 / 三维残料精加工的刀路顺序（ADR-0269 决策 3、4）：陡区按层（最近邻）或按墙；先陡后缓（缺省）或先缓后陡；
+    缓处按最近邻排（残料区里碎段多，ADR-0169）"""
+    st, sh = res["steep"], res["shallow"]
+    lv = res.get("steep_level") or [0] * len(st)
+    gp = res.get("steep_group") or [0] * len(st)
+    mode = str(spec.get("steep_order", "level"))
+    if spec.get("steep_first", True):
+        raw = F3.steep_order(st, lv, gp, mode)
+        return raw + F3.order_paths(sh, start=raw[-1][-1] if raw else None)
+    raw = F3.order_paths(sh)
+    return raw + F3.steep_order(st, lv, gp, mode, start=raw[-1][-1] if raw else None)
+
+
 def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> tuple[list[dict], dict]:
     """三维精加工 → (动作表, 摘要)。出刀路后逐点查过切，有就报错不出程序。
 
@@ -81,6 +95,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
     boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
     offset_mm、contact_point、avoid_polys、surf_faces ["FaceN"] + surf_mode touch / avoid、avoid_clear_mm、contact_only）、
+    shallow_type（parallel / scallop）、continuous（陡区连续螺旋）、steep_first（缺省 True）、steep_order（level / region）——陡缓分区、三维残料精加工（ADR-0269）、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
     auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
     from . import cam_rough3d
@@ -120,12 +135,13 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     ss_kw = {"cusp": cusp, "stepover": so, "stepdown": spec.get("step_down_fixed_mm"), "stepdown_max": spec.get("step_down_max_mm"),
              "threshold_deg": float(spec.get("threshold_deg", 45.0)), "overlap": spec.get("overlap_mm"),
              "wall_clearance": float(spec.get("wall_clearance_mm", 0.0)), "angle_deg": spec.get("angle_deg"),
-             "flat_deg": spec.get("flat_deg")}
+             "flat_deg": spec.get("flat_deg"), "shallow_type": str(spec.get("shallow_type", "parallel")),
+             "continuous": bool(spec.get("continuous"))}
     info: dict = {}
     try:
         if kind == "steep_shallow":
             res = F3.steep_shallow(mesh, c, lo[:2], hi[:2], tol=tol, floor=floor, contain=region, **ss_kw)
-            raw = F3.order_paths(res["steep"]); raw += F3.order_paths(res["shallow"], start=raw[-1][-1] if raw else None)   # 缓处也按最近邻排（残料区里碎段多，ADR-0169）
+            raw = _ss_order(res, spec)
             so_ = res["stepover"]
             info = {"levels": len(res["levels"]), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
         elif kind == "flat":                          # 平坦区（ADR-0188，书 15 章⑤）：圆鼻刀，行距按区域里实际最陡的面算
@@ -195,7 +211,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
                 ref = F3.Cutter.from_spec(prev[-1], radial=radial)
             res = F3.rest_finish(mesh, ref, c, lo[:2], hi[:2], tol=tol, floor=floor,
                                  thickness=spec.get("rest_thickness_mm"), **ss_kw)
-            raw = F3.order_paths(res["steep"]); raw += F3.order_paths(res["shallow"], start=raw[-1][-1] if raw else None)   # 缓处也按最近邻排（残料区里碎段多，ADR-0169）
+            raw = _ss_order(res, spec)
             so_ = res["stepover"]
             info = {"rest_cells": int(res["rest_mask"].sum()), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
         else:
