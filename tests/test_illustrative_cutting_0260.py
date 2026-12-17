@@ -27,8 +27,16 @@ def test_safety_factor_options_exist():
     for k in ("K0", "K1", "K3", "K4", "K5", "K6"):
         assert v[k] in opts[k], k
     assert v["K2"]["row"] in {r["id"] for r in SF["k2_table"]}
-    groups = {KIENZLE[m["kienzle"]]["iso_group"] for m in [T["material"]["default"], *T["material"]["parts"].values()]}
-    assert groups <= set(T["safety_factor"]["k2_material"])       # 用到的材料组都有 K2 的材料档
+
+
+def test_k2_material_matches_kienzle_group_and_resolves():
+    """每种材料的 K2 档和它的 Kienzle 行同类（K 组铸铁，P、M 组钢），并且能在表 3-2 里选出唯一一档"""
+    from engine.workholding.clamp_factors import _k2
+    row = T["safety_factor"]["value"]["K2"]["row"]
+    for m in [T["material"]["default"], *T["material"]["parts"].values()]:
+        grp = KIENZLE[m["kienzle"]]["iso_group"]
+        assert m["k2"]["material"] == ("cast_iron" if grp == "K" else "steel"), m
+        _k2({"row": row, **m["k2"]})                              # 钢有两档时没写条件会报错
 
 
 def test_teaching_defaults_are_marked_illustrative():
@@ -43,3 +51,4 @@ def test_teaching_defaults_are_marked_illustrative():
 def test_load_face_is_not_a_machined_face_and_verdict_is_labelled():
     assert T["operation"]["machined"] is False
     assert T["verdict"]["label"] == "示意通过" and "示意" in T["verdict"]["text"]
+    assert T["verdict"]["fail_label"] == "示意不通过"
