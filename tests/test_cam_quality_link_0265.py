@@ -216,3 +216,149 @@ def test_send_operations_posts_and_logs_summary(tmp_path, monkeypatch):
     assert seen["url"] == "http://q.test/api/integration/v1/operations" and seen["body"] == doc
     rec = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
     assert rec["what"] == "operations" and rec["operations"] == ["30", "40"] and rec["characteristics"] == 1
+
+
+# ---------------- 65c 刀补提议与首件 ----------------
+
+def _gov(kind="good"):
+    from tests.test_cam_record_0163 import _case
+
+    return _case(kind)
+
+
+def _offset(kind="good", **kw):
+    p, ctx = _gov(kind)
+    p = {**p, "by": "rule"}
+    args = {"item_code": "HSG-LS-U", "operation": "40", "characteristic": "3", "reason": "三件平均偏大"} | kw
+    return Q.offset(p, ctx, **args)
+
+
+def test_offset_matches_the_offset_format_and_carries_six_checks():
+    doc, miss = _offset()
+    assert miss == []
+    assert doc["format"] == "wqo-cam-offset/1" and doc["item_code"] == "HSG-LS-U" and doc["operation"] == "40"
+    assert doc["machine"] == "LATHE-01" and doc["tool"] == "T0101-CNMG120408"      # 缺省取检查上下文里的机床与刀
+    assert doc["register"] == "T0101" and doc["axis"] == "X" and doc["drafted_by"] == "rule"
+    assert [c["no"] for c in doc["checks"]] == [1, 2, 3, 4, 5, 6]
+    assert {c["result"] for c in doc["checks"]} == {"pass"} and doc["characteristic"] == "3"
+
+
+def test_failed_checks_are_sent_as_fail_not_withheld():
+    """检查没过也照发，由质量一侧拦：方向反了 → 第 4 条 fail；累计超了 → 第 6 条 fail"""
+    for kind, no in (("sign", 4), ("total", 6), ("wrong_reg", 1), ("stale_edge", 2)):
+        doc, miss = _offset(kind)
+        assert miss == [], kind
+        res = {c["no"]: c["result"] for c in doc["checks"]}
+        assert res[no] == "fail" and doc["checks"][no - 1]["text"] != "通过", kind
+
+
+def test_unknowns_stay_unknown_and_uncomputed_checks_are_said():
+    p, ctx = _gov()
+    ctx["limits"] = {}                                   # 企业没配：3、5、6 条未知，不当通过
+    doc, _ = Q.offset({**p, "by": "person"}, ctx, item_code="X")
+    res = {c["no"]: c["result"] for c in doc["checks"]}
+    assert res[3] == res[5] == res[6] == "unknown" and res[1] == res[4] == "pass"
+    doc, _ = _offset("stale_edge")                       # 依据全是旧刃口：没往下算，3–6 写 unknown 并说明
+    assert all(c["result"] == "unknown" and "没算" in c["text"] for c in doc["checks"][2:])
+
+
+def test_offset_blocks_only_on_format():
+    p, ctx = _gov()
+    _, miss = Q.offset({**p, "by": "ai"}, ctx, item_code="")
+    assert any("零件号空" in m for m in miss)
+    _, miss = Q.offset({**p, "by": "AI 起草"}, ctx, item_code="X")
+    assert any("起草者要写" in m for m in miss)
+    _, miss = Q.offset({**p, "by": "rule", "delta_mm": 0}, ctx, item_code="X")
+    assert any("不为 0" in m for m in miss)
+    _, miss = _offset("nan")
+    assert miss
+
+
+def test_offset_is_accepted_by_the_quality_side_rules():
+    """对方 cam_offsets.receive 的入口条件逐条核对（对方代码要数据库，这里按它的规则写）"""
+    doc, _ = _offset("gain15")
+    assert doc["format"] == "wqo-cam-offset/1"
+    for k in ("item_code", "machine", "tool", "register", "axis"):
+        assert doc[k] and len(doc[k]) <= 80
+    assert doc["delta_mm"] != 0 and abs(doc["delta_mm"]) < 100 and doc["drafted_by"] in ("rule", "ai", "person")
+    assert all(c["result"] in ("pass", "fail", "unknown") for c in doc["checks"])
+    assert {c["no"] for c in doc["checks"]} == set(range(1, 7))
+
+
+def test_rule_delta_from_quality_measurements():
+    vals = [{"value": 40.0 - 0.0125 + 0.008, "min": 39.975, "max": 40.0} for _ in range(3)]   # 直径偏大 8 μm
+    d, why = Q.rule_delta(vals, reg_mode="diameter", meas_mode="diameter")
+    assert d == -0.008 and "+8.0 μm" in why
+    d, _ = Q.rule_delta(vals, reg_mode="radius", meas_mode="diameter")
+    assert d == -0.004                                   # 半径寄存器补一半
+    d, why = Q.rule_delta([{"value": 40.0 - 0.0125 + 0.0004, "min": 39.975, "max": 40.0}], reg_mode="diameter",
+                          meas_mode="diameter")
+    assert d is None and "不用补" in why
+    assert Q.rule_delta(vals, reg_mode=None, meas_mode="diameter")[0] is None
+    assert Q.rule_delta([{"value": 1.0}], reg_mode="diameter", meas_mode="diameter")[0] is None
+    d, _ = Q.rule_delta([{"value": 40.0 - 0.0125 + 0.0087, "min": 39.975, "max": 40.0}], reg_mode="diameter",
+                        meas_mode="diameter")
+    assert d == -0.008                                   # 往小取整，不多补
+
+
+def test_first_piece_and_changes():
+    doc, miss = Q.first_piece("HSG-LS-U", "40", "VMC-01", "tool_change", "T2 换了刀片")
+    assert miss == [] and doc == {"item_code": "HSG-LS-U", "operation": "40", "machine": "VMC-01",
+                                  "kind": "tool_change", "detail": "T2 换了刀片"}
+    assert Q.first_piece("", "40", "", "tool_change")[1] and Q.first_piece("X", "40", "", "swap")[1]
+    before = {"30": {"sha256": "a" * 64, "tools": {"T1": "drill-6"}, "fixture": "40, 60"},
+              "40": {"sha256": "b" * 64, "tools": {"T2": "em-10"}, "fixture": "40, 60"}}
+    after = copy.deepcopy(before)
+    assert Q.changes({}, after) == [] and Q.changes(before, after) == []
+    after["30"]["tools"]["T1"] = "drill-6.2"
+    after["40"]["sha256"] = "c" * 64
+    after["40"]["fixture"] = "45, 60"
+    kinds = [(no, k) for no, k, _ in Q.changes(before, after)]
+    assert kinds == [("30", "tool_change"), ("40", "program_change"), ("40", "fixture_change")]
+
+
+def test_snapshot_from_sent_docs():
+    r = _ok()
+    ops, _ = Q.operations(r, _plan(r), {})
+    progs = [Q.program(r, k)[0] for k in range(len(ops["operations"]))]
+    snap = Q.snapshot(ops, progs, {"T1": "a"}, "40, 60")
+    assert list(snap) == ["30", "40"] and snap["30"]["sha256"] == progs[0]["program_sha256"]
+    assert all(v["fixture"] == "40, 60" for v in snap.values())
+
+
+def test_send_offset_measurements_applied_first_piece(tmp_path, monkeypatch):
+    import json
+
+    from freecad_addon.core import quality_client as C
+
+    monkeypatch.setenv("WQO_URL", "http://q.test")
+    monkeypatch.setenv("WQO_TOKEN", "tok-1")
+    seen = []
+    answers = iter([b'{"item_code": "HSG-LS-U", "characteristic": "3", "values": []}',
+                    b'{"id": 5, "status": "pending", "failed": [], "unknown": [3]}',
+                    b'{"offsets": [{"id": 5}]}',
+                    b'{"id": 5, "status": "applied", "applied_record": "lathe01-000240"}',
+                    b'{"id": 9, "status": "open", "duplicate": false}'])
+
+    def opener(req, timeout):
+        seen.append((req.method, req.full_url, json.loads(req.data.decode("utf-8")) if req.data else None))
+        return _Resp(next(answers))
+
+    log = tmp_path / "job.cam-quality.jsonl"
+    assert C.measurements("HSG-LS-U", "3", opener=opener)["values"] == []
+    doc, _ = _offset()
+    assert C.send_offset(doc, log=log, opener=opener)["id"] == 5
+    assert C.approved_offsets("LATHE-01", opener=opener) == [{"id": 5}]
+    assert C.offset_applied(5, "lathe01-000240", log=log, opener=opener)["status"] == "applied"
+    fp, _ = Q.first_piece("HSG-LS-U", "40", "LATHE-01", "program_change", "O0040")
+    assert C.send_first_piece(fp, log=log, opener=opener)["id"] == 9
+    assert [s[:2] for s in seen] == [
+        ("GET", "http://q.test/api/integration/v1/measurements?item=HSG-LS-U&characteristic=3"),
+        ("POST", "http://q.test/api/integration/v1/offsets"),
+        ("GET", "http://q.test/api/integration/v1/offsets?machine_id=LATHE-01"),
+        ("POST", "http://q.test/api/integration/v1/offsets/5/applied"),
+        ("POST", "http://q.test/api/integration/v1/first-piece")]
+    assert seen[1][2] == doc and seen[3][2] == {"record_id": "lathe01-000240"} and seen[4][2] == fp
+    recs = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
+    assert [r["what"] for r in recs] == ["offset", "offset_applied", "first_piece"]
+    assert recs[0]["checks"] == {str(n): "pass" for n in range(1, 7)} and recs[0]["answer"]["unknown"] == [3]

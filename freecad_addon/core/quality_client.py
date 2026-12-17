@@ -11,6 +11,7 @@ import datetime as dt
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -76,4 +77,43 @@ def send_operations(doc: dict, *, log: Path | None = None, opener=None) -> dict:
     _log(log, {"what": "operations", "item_code": doc.get("item_code"),
                "operations": [o["operation"] for o in doc.get("operations") or []],
                "characteristics": len(doc.get("characteristics") or []), "answer": ans})
+    return ans
+
+
+# ---------------------------------------------------------------- 65c 刀补提议与首件
+
+def measurements(item_code: str, characteristic: str, *, opener=None) -> dict:
+    """质量服务器记下的这个特性的实测值（GET /api/integration/v1/measurements）：values = [record, date, value, min, max]。"""
+    q = urllib.parse.urlencode({"item": item_code, "characteristic": characteristic})
+    return call("GET", "/api/integration/v1/measurements?" + q, opener=opener)
+
+
+def send_offset(doc: dict, *, log: Path | None = None, opener=None) -> dict:
+    """刀补提议（wqo-cam-offset/1）→ POST /api/integration/v1/offsets；回答是质量一侧记下的提议（id、status、failed、unknown）。"""
+    ans = call("POST", "/api/integration/v1/offsets", doc, opener=opener)
+    _log(log, {"what": "offset", "item_code": doc.get("item_code"), "machine": doc.get("machine"), "tool": doc.get("tool"),
+               "register": doc.get("register"), "axis": doc.get("axis"), "delta_mm": doc.get("delta_mm"),
+               "drafted_by": doc.get("drafted_by"), "checks": {c["no"]: c["result"] for c in doc.get("checks") or []},
+               "answer": {k: ans.get(k) for k in ("id", "status", "failed", "unknown")}})
+    return ans
+
+
+def approved_offsets(machine: str, *, opener=None) -> list[dict]:
+    """批准了、还没上机床的提议（GET /api/integration/v1/offsets?machine_id=…）；没批的不会在这里。"""
+    q = urllib.parse.urlencode({"machine_id": machine})
+    return call("GET", "/api/integration/v1/offsets?" + q, opener=opener).get("offsets") or []
+
+
+def offset_applied(offset_id: int, record_id: str, *, log: Path | None = None, opener=None) -> dict:
+    """人在机床上改完刀补后，回报写下的加工记录号（cam-record/1 的 id）。问渠 CAM 自己不写机床。"""
+    ans = call("POST", f"/api/integration/v1/offsets/{int(offset_id)}/applied", {"record_id": record_id}, opener=opener)
+    _log(log, {"what": "offset_applied", "offset_id": int(offset_id), "record_id": record_id,
+               "answer": {k: ans.get(k) for k in ("id", "status", "applied_record")}})
+    return ans
+
+
+def send_first_piece(doc: dict, *, log: Path | None = None, opener=None) -> dict:
+    """首件（换刀、换程序、换夹具）→ POST /api/integration/v1/first-piece；同一变更已开着的不会重复开（duplicate）。"""
+    ans = call("POST", "/api/integration/v1/first-piece", doc, opener=opener)
+    _log(log, {"what": "first_piece", **doc, "answer": {k: ans.get(k) for k in ("id", "status", "duplicate")}})
     return ans

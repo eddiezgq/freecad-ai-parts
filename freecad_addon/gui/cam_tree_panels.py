@@ -161,7 +161,13 @@ class JobPanel:
         self.push = QtWidgets.QPushButton(T("推送质量服务器…"))
         self.push.setToolTip(T("把放行的程序发到问渠质量：质量人员批准后才算受控版本，上机前可在质量平台核对（ADR-0265）"))
         self.push.clicked.connect(self.push_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push):
+        self.offset = QtWidgets.QPushButton(T("刀补提议…"))
+        self.offset.setToolTip(T("按质量服务器的实测值起草刀补提议，六条检查一起发给质量人员批准；问渠 CAM 不写机床（ADR-0265 65c）"))
+        self.offset.clicked.connect(self.offset_dialog)
+        self.applied = QtWidgets.QPushButton(T("已批准刀补…"))
+        self.applied.setToolTip(T("质量批准了、还没上机床的刀补；在机床上改完后在这里回报加工记录号"))
+        self.applied.clicked.connect(self.applied_dialog)
+        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset, self.applied):
             row.addWidget(b)
         lay.addLayout(row)
         self.summary = QtWidgets.QLabel("")
@@ -327,13 +333,14 @@ class JobPanel:
 
         doc_file = getattr(self.job.Document, "FileName", "") or ""
         log = Path(doc_file).with_name(Path(doc_file).stem + f".{self.job.Name}.cam-quality.jsonl") if doc_file else None
-        out, all_sent = [], True
+        out, all_sent, sent = [], True, []
         for k, msg, miss in self.quality_messages():
             if msg is None:
                 all_sent = False
                 out.append(T("第 {n} 个程序没发：").format(n=k + 1) + "；".join(T(m) for m in miss))
                 continue
             ans = C.send_program(msg, log=log, opener=opener)
+            sent.append(msg)
             state = T("已有同一版本，没有重复加") if ans.get("duplicate") else T("已发，等质量人员批准")
             out.append(f"{Q.summary(msg)}：{state}")
         table, miss = self.quality_table()
@@ -344,6 +351,40 @@ class JobPanel:
         ans = C.send_operations(table, log=log, opener=opener)
         state = T("和上次一样，没有重复加") if ans.get("duplicate") else T("已发")
         out.append(f"{Q.ops_summary(table)}：{state}")
+        return out + self.send_first_pieces(table, sent, log=log, opener=opener)
+
+    def first_piece_changes(self, table, progs):
+        """和上次发出时比，哪些工序换了刀、程序或夹具（ADR-0265 65c）：(变更 [(工序号, 种类, 说明)], 这次的状态)"""
+        import json
+
+        from analysis.cam import quality_link as Q
+
+        now = Q.snapshot(table, progs, CO.tool_ids(self.job), self.job.Fixture)
+        try:
+            before = json.loads(getattr(self.job, "QualitySent", "") or "{}")
+        except ValueError:
+            before = {}
+        return Q.changes(before, now), now
+
+    def send_first_pieces(self, table, progs, *, log=None, opener=None) -> list[str]:
+        """换刀、换程序、换夹具的工序开首件：质量放行首件前不收这道工序的合格品。全部发出去才记下这次的状态。"""
+        import json
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        changes, now = self.first_piece_changes(table, progs)
+        machine = table["operations"][0]["machine"] if table["operations"] else ""
+        out = []
+        for no, kind, detail in changes:
+            doc, miss = Q.first_piece(table["item_code"], no, machine, kind, detail)
+            if doc is None:
+                out.append(T("首件没开：") + "；".join(T(m) for m in miss))
+                return out
+            ans = C.send_first_piece(doc, log=log, opener=opener)
+            state = T("已开着，没有重复开") if ans.get("duplicate") else T("已开，质量放行首件前不收合格品")
+            out.append(T("工序 {no} 首件（{detail}）：").format(no=no, detail=T(detail)) + state)
+        self.job.QualitySent = json.dumps(now, ensure_ascii=False, sort_keys=True)
         return out
 
     def push_dialog(self):
@@ -362,6 +403,8 @@ class JobPanel:
         blocked = [T("第 {n} 个程序：").format(n=k + 1) + "；".join(T(x) for x in miss) for k, m, miss in rows if m is None]
         if table is not None and not blocked:
             ready.append(Q.ops_summary(table))
+            changes, _ = self.first_piece_changes(table, [m for _, m, _ in rows])
+            ready += [T("工序 {no} 要开首件：").format(no=no) + T(detail) for no, _, detail in changes]
         else:
             blocked.append(T("工序表：") + "；".join(T(x) for x in (tmiss or [T("程序没全发出去，工序表不发")])))
         if not ready:
@@ -380,6 +423,141 @@ class JobPanel:
             return None
         self.status.setText("\n".join(lines))
         return lines
+
+    def offset_proposal(self, k: int, tool_no: int, register: str, axis: str, meas_mode: str, delta_mm: float, by: str, *,
+                        characteristic: str = "", reason: str = "", feature: str | None = None):
+        """刀补提议报文与缺项（ADR-0265 65c）：依据 = 这台机床、这个程序、这把刀最近的加工记录；六条检查原样带上。"""
+        from analysis.cam import quality_link as Q
+
+        if self.result is None:
+            raise CO.CamObjError("先“计算并检查”，出了正式程序再推送")
+        ctx = CO.offset_context(self.job, self.result, k, tool_no, register, axis, meas_mode, feature)
+        prop = {"register": register, "axis": axis, "delta_mm": delta_mm, "basis": ctx.pop("basis_ids"), "by": by}
+        plan, _, _ = CO.quality_plan(self.job, self.result)
+        operation = plan[k]["operation"] if k < len(plan) else ""
+        return Q.offset(prop, ctx, item_code=(self.result.get("setup") or {}).get("item") or self.job.Item,
+                        operation=operation, characteristic=characteristic, reason=reason)
+
+    def _log_path(self):
+        from pathlib import Path
+
+        doc_file = getattr(self.job.Document, "FileName", "") or ""
+        return Path(doc_file).with_name(Path(doc_file).stem + f".{self.job.Name}.cam-quality.jsonl") if doc_file else None
+
+    def offset_dialog(self):
+        from PySide import QtWidgets
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        if self.result is None:
+            self.status.setText(T("先“计算并检查”，出了正式程序再推送"))
+            return None
+        progs = (self.result.get("data") or {}).get("programs") or []
+        dlg = QtWidgets.QDialog(self.form)
+        dlg.setWindowTitle(T("刀补提议"))
+        form = QtWidgets.QFormLayout(dlg)
+        prog = QtWidgets.QComboBox()
+        for i, p in enumerate(progs):
+            prog.addItem(f"{i + 1}. {p.get('title', '')}", i)
+        tno = QtWidgets.QSpinBox()
+        tno.setRange(1, 999)
+        reg = QtWidgets.QLineEdit()
+        reg.setPlaceholderText(T("寄存器，如 T0101、D15、H15"))
+        axis = QtWidgets.QComboBox()
+        axis.addItems(["X", "Z"] if self.job.Kind == "turn" else ["R", "Z"])
+        mmode = QtWidgets.QComboBox()
+        mmode.addItem(T("测得值是直径"), "diameter")
+        mmode.addItem(T("测得值是半径或单边"), "radius")
+        char = QtWidgets.QLineEdit()
+        char.setPlaceholderText(T("图纸特性的气泡号"))
+        delta = QtWidgets.QDoubleSpinBox()
+        delta.setDecimals(4)
+        delta.setRange(-99.0, 99.0)
+        delta.setSingleStep(0.001)
+        reason = QtWidgets.QLineEdit()
+        note = QtWidgets.QLabel("")
+        note.setWordWrap(True)
+        drafted = {"by": "person", "value": None}
+        draft = QtWidgets.QPushButton(T("取实测值，按规则起草"))
+
+        def do_draft():
+            try:
+                vals = C.measurements(self.result.get("setup", {}).get("item") or self.job.Item, char.text().strip())
+            except C.QualityError as exc:
+                note.setText(T(str(exc)))
+                return
+            mode = CO.offset_context(self.job, self.result, prog.currentData(), tno.value(), reg.text().strip(),
+                                     axis.currentText(), mmode.currentData())["registers"][reg.text().strip()]["mode"]
+            d, why = Q.rule_delta(vals.get("values") or [], reg_mode=mode, meas_mode=mmode.currentData())
+            note.setText(T(why))
+            if d is not None:
+                delta.setValue(d)
+                drafted.update(by="rule", value=d)
+                reason.setText(T(why))
+
+        draft.clicked.connect(do_draft)
+        for label, w in ((T("程序"), prog), (T("刀号 T"), tno), (T("寄存器"), reg), (T("轴"), axis), (T("测量"), mmode),
+                         (T("特性"), char), ("", draft), (T("改动 mm"), delta), (T("理由"), reason), ("", note)):
+            form.addRow(label, w)
+        box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        box.accepted.connect(dlg.accept)
+        box.rejected.connect(dlg.reject)
+        form.addRow(box)
+        if dlg.exec() != QtWidgets.QDialog.Accepted:
+            return None
+        by = "rule" if drafted["value"] is not None and abs(delta.value() - drafted["value"]) < 1e-9 else "person"
+        try:
+            doc, miss = self.offset_proposal(prog.currentData(), tno.value(), reg.text().strip(), axis.currentText(),
+                                             mmode.currentData(), delta.value(), by, characteristic=char.text().strip(),
+                                             reason=reason.text().strip())
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
+            return None
+        if doc is None:
+            QtWidgets.QMessageBox.information(self.form, T("刀补提议"), T("不发：") + "\n" + "\n".join(T(m) for m in miss))
+            return None
+        word = {"pass": T("通过"), "fail": T("没过"), "unknown": T("未知")}
+        text = (f"{doc['machine']} {doc['tool']} {doc['register']} {doc['axis']} {doc['delta_mm']:+.4f} mm\n"
+                + "\n".join(f"{c['no']}. {word[c['result']]}：{T(c['text'])}" for c in doc["checks"])
+                + "\n\n" + T("没过的质量人员批不了；未知的要批准人写理由。发出去吗？"))
+        if QtWidgets.QMessageBox.question(self.form, T("刀补提议"), text) != QtWidgets.QMessageBox.Yes:
+            return None
+        try:
+            ans = C.send_offset(doc, log=self._log_path())
+        except C.QualityError as exc:
+            QtWidgets.QMessageBox.warning(self.form, T("刀补提议"), T(str(exc)))
+            return None
+        self.status.setText(T("刀补提议已发（第 {id} 号），等质量人员批准").format(id=ans.get("id")))
+        return ans
+
+    def applied_dialog(self):
+        from PySide import QtWidgets
+
+        from freecad_addon.core import quality_client as C
+
+        try:
+            rows = C.approved_offsets(self.job.Machine)
+        except C.QualityError as exc:
+            QtWidgets.QMessageBox.warning(self.form, T("已批准刀补"), T(str(exc)))
+            return None
+        if not rows:
+            QtWidgets.QMessageBox.information(self.form, T("已批准刀补"), T("这台机床没有批准了、待上机床的刀补"))
+            return None
+        names = [f"{r['id']}: {r['tool']} {r['register']} {r['axis']} {r['delta_mm']:+.4f} mm（{r.get('decided_by', '')}）" for r in rows]
+        pick, ok = QtWidgets.QInputDialog.getItem(self.form, T("已批准刀补"), T("在机床上改好的是哪一条"), names, 0, False)
+        if not ok:
+            return None
+        rec, ok = QtWidgets.QInputDialog.getText(self.form, T("已批准刀补"), T("改完写下的加工记录号（cam-record）"))
+        if not ok or not rec.strip():
+            return None
+        try:
+            ans = C.offset_applied(rows[names.index(pick)]["id"], rec.strip(), log=self._log_path())
+        except C.QualityError as exc:
+            QtWidgets.QMessageBox.warning(self.form, T("已批准刀补"), T(str(exc)))
+            return None
+        self.status.setText(T("已回报：第 {id} 号刀补上了机床，加工记录 {rec}").format(id=ans.get("id"), rec=rec.strip()))
+        return ans
 
     def compare_files(self, path_a, path_b) -> str:
         """两版程序（按本作业的机床读）→ 对比报告（Markdown，界面语言）"""
