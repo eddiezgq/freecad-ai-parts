@@ -583,6 +583,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
 
     # 夹紧：主基准面上的孔 → 拉紧（支承点取在孔的位置）；别的部位这一版不拼
     pulls, other = [], []
+    unverified = any(c.get("thread_unverified") for c in setup.get("clamping", []))
     for c in setup.get("clamping", []):
         for ref in c.get("at", []):
             for i in faces_of(ref):
@@ -594,9 +595,28 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     res.clamp_faces = [i for _, i, _ in pulls]
     press = [int(x[1:]) for x in other]                # 不是螺孔的夹紧部位：转好以后朝上的，压板从上往下压（ADR-0256 T3）
     margin = job.edge_margin_mm
+    extra = 0
     if pulls:
-        spts = [(f"{pl['id']}.{k + 1}", q) for k, (_, _, q) in enumerate(pulls)]
-        st.findings.append(Finding(PASS, f"拉紧：{len(pulls)} 个螺孔在主基准面上，支承点取在孔的位置（拉杆从支承中间穿上来）"))
+        pts3 = [q for _, _, q in pulls]
+        if len(pts3) < 3 and margin is not None:
+            # 拉紧孔不到 3 个：在主基准面上补支承点（离边 ≥ 余量），补的点让支承三角形面积最大（ADR-0260 S5 第六步）
+            cand = [R.to_3d(f, q) for f in prim for q in R.candidate_points(f, margin)]
+            while len(pts3) < 3 and cand:
+                def score(q):
+                    if len(pts3) == 1:
+                        return math.dist(q, pts3[0])
+                    return norm(cross(sub(pts3[1], pts3[0]), sub(q, pts3[0])))
+                best = max(cand, key=lambda q: (round(score(q), 6), -q[0], -q[1]))
+                if score(best) < EPS:
+                    break
+                pts3.append(best)
+                extra += 1
+        spts = [(f"{pl['id']}.{k + 1}", q) for k, q in enumerate(pts3)]
+        st.findings.append(Finding(WARN if unverified else PASS,
+                                   f"拉紧：{len(pulls)} 个{'孔（按螺孔用；STEP 不带螺纹，是不是螺孔、什么规格要按图纸核）' if unverified else '螺孔'}"
+                                   "在主基准面上，支承点取在孔的位置（拉杆从支承中间穿上来）"
+                                         + (f"；拉紧孔不到 3 个，在主基准面上另补 {extra} 个支承点（离边 ≥ {margin:g} mm，"
+                                            "支承三角形面积最大）" if extra else "")))
     else:
         if margin is None:
             st.findings.append(Finding(UNKNOWN, "定位点离面边的余量没给，取不了点"))
@@ -795,6 +815,18 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     if a.status != "ok":
         res.checks.update(A.checks(a))                  # F5 写明卡在哪
         return R._report(res, settings)
+    shifted = False
+    if pulls and merge_all and job.pin_plate is not None and all(c.press is None and c.target in {nm for nm, _ in spts} for c in a.columns):
+        # 拉紧、支承全部并进定位支承板：底板上没有元件柱定死零件位置，搜索给的位姿只用来定转角和高度。
+        # 把定位支承板（两销 + 各支承点）挪到底板中间，免得板伸出底板；原来的支承柱都去掉，板只按支承点罩（ADR-0260 S5 第六步）
+        rot, tx, ty, tz = a.pose
+        place = functools.partial(_posed, rot=rot, t=(tx, ty, tz))
+        xy = [place(T(c))[:2] for _, _, c, _ in pins] + [place(T(q))[:2] for _, q in spts]
+        cx = (min(x for x, _ in xy) + max(x for x, _ in xy)) / 2
+        cy = (min(y for _, y in xy) + max(y for _, y in xy)) / 2
+        a.pose = (rot, round(tx - cx, 6), round(ty - cy, 6), tz)
+        shifted = True
+
     res.notes += below(made, geom, m, T, job, a, boxes)
 
     # 两销：定位板（要做）、接触
@@ -817,7 +849,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         contact_of = {n: q for n, q, _ in a.contacts}
         if merge_all:
             merged = [c for c in a.columns if c.press is None and c.target in contact_of]
-            pads = [(c.target, _footprint(c), contact_of[c.target][:2]) for c in merged]
+            pads = [(c.target, (contact_of[c.target][:2],) * 2 if shifted else _footprint(c), contact_of[c.target][:2]) for c in merged]
         heel = (lambda c: _heel_solids(c, res.designed)) if design else None
         while True:                                         # 碰到支承柱：把它并进板里做支承垫，再查（最多并完所有支承）
             rest = [c for c in a.columns if c not in merged]
@@ -1024,8 +1056,9 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         pts.append(Contact.make(nm, (x, y, q[2] - tz), (dx, dy, dd[2]), None))
     on = [p for p in pts if p.name.startswith(pl["id"] + ".")]
     if pulls:
-        res.checks["F2"] = CheckResult("F2 落点", [Finding(PASS, f"支承点 {len(on)} 个取在主基准面的拉紧孔上（支承件带穿杆孔，"
-                                                               "接触面是孔外一圈，孔边到面边的距离照模型）")])
+        res.checks["F2"] = CheckResult("F2 落点", [Finding(PASS, f"支承点 {len(on) - extra} 个取在主基准面的拉紧孔上（支承件带穿杆孔，"
+                                                               "接触面是孔外一圈，孔边到面边的距离照模型）"
+                                                               + (f"；另 {extra} 个是补的，取点时已离边 ≥ {margin:g} mm" if extra else ""))])
     else:
         # 支承点是在面积最大的那块面上取的（主基准平面组可能有几块面）：按那块查落点
         res.checks["F2"] = check_placement([replace(p, face=big.id) for p in on], tfaces, margin)

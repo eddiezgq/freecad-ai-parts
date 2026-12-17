@@ -155,3 +155,46 @@ def test_off_center_strap_press_is_flagged_in_f5():
     assert len(fs) == 1 and fs[0].status == "warn" and "4 mm" in fs[0].message and "扭转" in fs[0].message
     col.off_center_mm = 0.0
     assert A.off_center_findings(a) == []
+
+
+def test_upper_housing_pulls_on_its_mounting_holes():
+    """S5 第六步：机壳上件压紧面在零件中段（不在最外侧），改拉紧和销孔同组的另两个安装孔"""
+    from engine.fixture import autoplan as AP
+    from engine.fixture import clampcode as C
+    from engine.fixture import topology as T
+
+    g = json.loads((ROOT / "examples/fixtures/m1/wqls_u_geometry.json").read_text(encoding="utf-8"))
+    rec = T.recognize(g)
+    b = AP.build(g, rec, C.code(g, rec))
+    assert b["ok"] and b["mode"] == "plane+2holes"
+    assert b["candidate"]["holes"] == ["hole50", "hole57"]
+    assert b["setup"]["clamping"][0]["at"] == ["pull1", "pull2"]
+    assert "press" not in b["feats"]
+    assert any("按图纸核" in w for w in b["why"])                       # 螺纹看不出来，照实写
+
+
+def test_lower_housing_still_presses_its_top_face():
+    """压紧面在零件最外侧的照旧压上面（规则只改压不进去的）"""
+    from engine.fixture import autoplan as AP
+    from engine.fixture import clampcode as C
+    from engine.fixture import topology as T
+
+    g = json.loads((ROOT / "examples/fixtures/m1/wqls_l_geometry.json").read_text(encoding="utf-8"))
+    rec = T.recognize(g)
+    b = AP.build(g, rec, C.code(g, rec))
+    assert b["setup"]["clamping"][0]["at"] == ["press"]
+
+
+@pytest.mark.parametrize("lib", ["real", "test"])
+def test_upper_housing_assembles_with_pull_clamping(lib):
+    """记录（auto_plan 重跑后）：两套库都装得上，三个支承点（两个在拉紧孔、补一个），定位秩 6，夹得住只差拉紧力出处"""
+    r = json.loads((AUTO / "wqls_u_auto.json").read_text(encoding="utf-8"))
+    v = r["runs"][lib]
+    assert v["assembly"]["status"] == "ok"
+    assert v["items"]["装得上"]["status"] in ("pass", "warn")
+    assert len(v["points"]) == 3
+    assert v["system"]["locating"]["status"] == "pass" and v["system"]["locating"]["rank"] == 6
+    hold = v["items"]["夹得住"]
+    assert hold["status"] == "unknown"
+    assert any("拉紧件的夹紧力没给" in m for _, m in hold["findings"])
+    assert not any(s == "fail" for s, _ in hold["findings"])

@@ -27,11 +27,15 @@ def _bore_face(geom: Mapping, hole: Mapping, datum_faces=(), nb=None) -> int:
     """孔里装销的那一段：开在主基准面上的那段圆柱（与主基准面相邻；销从主基准那边插进来）；
     没有相邻的就取直径最小的圆柱里面积最大的一块（倒角、台阶面不算）"""
     cyl = [i for i in hole["faces"] if geom["faces"][i]["surface"] == "cylinder"]
+    r = min(hole["diameters_mm"]) / 2
+    seg = dict(zip(hole["diameters_mm"], hole.get("lengths_mm", [])))
     if nb is not None and datum_faces:
         on = [i for i in cyl if any(j in datum_faces for j, _ in nb[i])]
+        # 孔口那段比最细那段粗、又比它短（沉台、倒角圆柱）：销靠的是里面最细那段（ADR-0260 S5 第六步）
+        on = [i for i in on if abs(geom["faces"][i]["radius_mm"] - r) < 1e-3
+              or seg.get(round(2 * geom["faces"][i]["radius_mm"], 4), 0.0) >= seg.get(2 * r, 0.0)]
         if on:
             return max(on, key=lambda i: geom["faces"][i]["area_mm2"])
-    r = min(hole["diameters_mm"]) / 2
     cyl = [i for i in cyl if abs(geom["faces"][i]["radius_mm"] - r) < 1e-3]
     return max(cyl, key=lambda i: geom["faces"][i]["area_mm2"])
 
@@ -64,6 +68,25 @@ def _opposite(feats: Mapping[str, Mapping], plane: Mapping, geom: Mapping | None
         return None
     top = [f for f in opp if geom is not None and _outermost(geom, f)]
     return max(top or opp, key=lambda f: f["area_mm2"])
+
+
+def _pull_holes(geom: Mapping, feats: Mapping[str, Mapping], plane: Mapping, cand: Mapping, nb) -> list[str]:
+    """拉紧孔（ADR-0260 S5 第六步）：主基准面上开口、轴线沿主基准法向、不通、直径和两个销孔相同（同一组安装孔）的孔，
+    两个销孔除外。按孔号排"""
+    pf = set(plane["faces"])
+    n = plane["normal"]
+    dia = {min(feats[h]["diameters_mm"]) for h in cand["holes"]}
+    if len(dia) != 1:
+        return []
+    out = []
+    for f in feats.values():
+        if f["kind"] != "hole" or f["id"] in cand["holes"] or f.get("through") is not False:
+            continue
+        if abs(abs(sum(a * b for a, b in zip(f["axis_dir"], n))) - 1) > 1e-6 or abs(min(f["diameters_mm"]) - next(iter(dia))) > 1e-6:
+            continue
+        if any(j in pf for i in f["faces"] for j, _ in nb[i]):
+            out.append(f["id"])
+    return sorted(out, key=lambda h: (len(h), h))
 
 
 def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | None = None) -> dict:
@@ -101,9 +124,24 @@ def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | 
                {"id": "L2", "method": "round_pin", "features": ["pin1"], "dof": 2},
                {"id": "L3", "method": "diamond_pin", "features": ["pin2"], "dof": 1}]
         opp = _opposite(feats, p, geom)
-        clamp = [{"method": "压在主基准的对面（方案骨架）", "at": ["press"]}] if opp else []
-        if opp:
-            out_feats["press"] = _feat(geom, "press", "plane", opp["faces"], f"压紧面（平面组 {opp['id']}）")
+        pulls = _pull_holes(geom, feats, p, c, nb)
+        if pulls and (opp is None or not _outermost(geom, opp)):
+            # 压紧面不在最外侧（压板要伸进零件里）：改拉紧，用和销孔同组的安装孔从下面拉（ADR-0260 S5 第六步）
+            at = []
+            for k, h in enumerate(pulls):
+                fid = f"pull{k + 1}"
+                out_feats[fid] = _feat(geom, fid, "hole", _segment(geom, feats[h], _bore_face(geom, feats[h], set(p["faces"]), nb)),
+                                       f"拉紧孔 {h} Ø{min(feats[h]['diameters_mm']):g}")
+                at.append(fid)
+            clamp = [{"method": "拉紧主基准面上和销孔同组的安装孔（方案骨架；STEP 不带螺纹，按螺孔用，要按图纸核）", "at": at,
+                      "thread_unverified": True}]
+            why.append(f"压紧面{'没有' if opp is None else '不在零件最外侧（压板要伸进零件里）'}，改拉紧 {'、'.join(pulls)}"
+                       "（和销孔同组的盲孔；STEP 不带螺纹，是不是螺孔、什么规格要按图纸核；这组孔若都是螺孔，"
+                       "销不能插螺孔，销孔要另找工艺孔）")
+        else:
+            clamp = [{"method": "压在主基准的对面（方案骨架）", "at": ["press"]}] if opp else []
+            if opp:
+                out_feats["press"] = _feat(geom, "press", "plane", opp["faces"], f"压紧面（平面组 {opp['id']}）")
     else:
         # 现有拼装器的 3-2-1 只会“底面支承、侧面挡块”：三个面都要对齐坐标轴、在零件最外侧
         good = [c for c in cands if all(_axis_aligned(feats[p]["normal"]) and _outermost(geom, feats[p]) for p in c["planes"])]
