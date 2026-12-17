@@ -652,12 +652,13 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 hi = (bb0.XMax, bb0.YMax, float(stock_top))
                 prev = [(cam_rough3d.R3_spec(o), o["moves"]) for o in prog_ops]
                 rest = spec0["type"] == "rest3d"
+                by_ops = rest and not spec0.get("rest_ref")   # 残料来源 = 参考刀（ADR-0266）：不看前面的工序
                 fn = None
-                if frame or (rest and rest_from):         # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
+                if frame or (by_ops and rest_from):       # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
                     fn = _rest5x_top(frame, top, stock_work or ((bb0.XMin, bb0.YMin, bb0.ZMin - top), hi),
                                      ([{"tool": o["tool"], "moves": o["moves"], "frame": _prog_frame(frame, top)} for o in prog_ops]
-                                      + list(rest_from)) if rest else [], m.Shape, spec0)
-                    if rest and not prog_ops and not rest_from:
+                                      + list(rest_from)) if by_ops else [], m.Shape, spec0)
+                    if by_ops and not prog_ops and not rest_from:
                         raise CamFcError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
                     if not math.isfinite(fn.z_max):
                         raise CamFcError("{}：这个方向上已经没有料了".format(spec0.get("title", "三维开粗")))

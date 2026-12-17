@@ -57,4 +57,5 @@
 | 0263 | [0263-cam-parallel-finishing.md](0263-cam-parallel-finishing.md) | 问渠CAM 平行精加工改用问渠精确刀位：角度、坡度范围、单向 / 往复、交叉行（对标清单 B3） |
 | 0264 | [0264-cam-contour-finishing.md](0264-cam-contour-finishing.md) | 问渠CAM 等高精加工改用问渠精确刀位：缓处加层、平面高度加层、平缓处补刀、坡度范围、顺逆铣（对标清单 B4） |
 | 0265 | [0265-cam-to-quality-server.md](0265-cam-to-quality-server.md) | 问渠CAM 推送质量服务器：放行程序、工序表与特性对应、刀补提议与首件、在机测量（质量 + CAM 的 CAM 一侧，对 wenquest-ops ADR-0043） |
+| 0266 | [0266-cam-rest-roughing-parity.md](0266-cam-rest-roughing-parity.md) | 问渠CAM 三维残料开粗对标补全：残料来源可选“参考刀”（直径、刀尖圆角）；台阶残料不再整层重铣、墙上余量层不当残料（对标清单 B2） |
 | 0267 | [0267-fea-hex-sweep-shell-beam.md](0267-fea-hex-sweep-shell-beam.md) | 有限元网格可选扫掠六面体（C3D20R / C3D8I），壳可选 S8R，梁加箱形截面（细则-F5） |

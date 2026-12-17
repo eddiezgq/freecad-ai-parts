@@ -358,6 +358,7 @@ class JobPanel:
 
 # ---------------------------------------------------------------- 工序
 IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
+REST_SOURCES = (("ops", "前面的工序"), ("ref", "参考刀"))   # 三维残料开粗的残料来源（ADR-0266）
 PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
 CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
@@ -501,6 +502,8 @@ class OpPanel:
             self._parallel_tab(spin)
         if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
             self._zlevel_tab(spin)
+        if op.OpKind == "rest3d":                         # 三维残料开粗的残料来源（ADR-0266）
+            self._rest_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -798,6 +801,42 @@ class OpPanel:
         return {"PassAngle": -1.0 if self.par_auto.isChecked() else self.par_angle.value(), "SlopeFrom": self.par_from.value(),
                 "SlopeTo": self.par_to.value(), "PassDir": self.par_dir.currentData() or "both", "CrossPass": self.par_cross.isChecked()}
 
+    def _rest_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.rest_src = QtWidgets.QComboBox()
+        for k, label in REST_SOURCES:
+            self.rest_src.addItem(T(label), k)
+        self.rest_src.setCurrentIndex(max(self.rest_src.findData((getattr(op, "RestSource", "") or "ops").strip()), 0))
+        f.addRow(T("残料来源"), self.rest_src)
+        self.rest_d = spin(float(getattr(op, "RefDiameter", 0.0) or 0.0), 0, 200, 3)
+        self.rest_rc = spin(float(getattr(op, "RefCornerR", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("参考刀直径 mm"), self.rest_d)
+        f.addRow(T("参考刀刀尖圆角 mm（0 = 平底）"), self.rest_rc)
+        hint = QtWidgets.QLabel(T("参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料"))
+        hint.setWordWrap(True)
+        f.addRow(hint)
+        self.rest_src.currentIndexChanged.connect(self._rest_src_changed)
+        self._rest_src_changed()
+        self.tabs.addTab(w, T("残料来源"))
+
+    def _rest_src_changed(self, *_):
+        ref = (self.rest_src.currentData() or "ops") == "ref"
+        self.rest_d.setEnabled(ref)
+        self.rest_rc.setEnabled(ref)
+
+    def rest_settings(self) -> dict:
+        k = self.rest_src.currentData() or "ops"
+        if k == "ref":
+            if self.rest_d.value() <= 0:
+                raise CO.CamObjError(T("残料来源是参考刀，要填参考刀直径"))
+            if self.rest_rc.value() > self.rest_d.value() / 2:
+                raise CO.CamObjError(T("参考刀圆角不能大于半径"))
+        return {"RestSource": k, "RefDiameter": self.rest_d.value(), "RefCornerR": self.rest_rc.value()}
+
     def _axis_mode_changed(self, *_):
         k = self.ax_mode.currentData() or ""
         self.ax_ref.setEnabled(bool(k))
@@ -844,6 +883,12 @@ class OpPanel:
         if op.OpKind == "zlevel":
             a = self.zlevel_settings()
             if not hasattr(op, "AddCuts"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "rest3d":
+            a = self.rest_settings()
+            if not hasattr(op, "RestSource"):             # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

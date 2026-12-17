@@ -7543,5 +7543,17 @@
  "平缓处、平面用平行往复补刀": "Fill shallow and flat areas with parallel passes",
  "顺铣": "Climb",
  "逆铣": "Conventional",
- "走刀方向只有 climb、conventional，不是 {}": "The cut direction must be climb or conventional, not {}"
+ "走刀方向只有 climb、conventional，不是 {}": "The cut direction must be climb or conventional, not {}",
+"{}：残料来源是参考刀，但没填参考刀直径": "{}: the rest source is a reference tool, but no reference tool diameter is given",
+"三维残料开粗：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）": "3D rest roughing: reference tool corner radius (mm; 0 = flat end, equal to the radius = ball end)",
+"三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）": "3D rest roughing: reference tool diameter (mm; used when the rest source is a reference tool)",
+"三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）": "3D rest roughing: how rest material is computed (ops = previous operations, ref = reference tool)",
+"前面的工序": "Previous operations",
+"参考刀": "Reference tool",
+"参考刀刀尖圆角 mm（0 = 平底）": "Reference tool corner radius mm (0 = flat end)",
+"参考刀圆角不能大于半径": "The reference tool corner radius cannot exceed its radius",
+"参考刀直径 mm": "Reference tool diameter mm",
+"参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料": "Reference tool: rest material is what this tool, with the same stock to leave, could not reach after roughing the part fully; previous operations are not used (for parts roughed elsewhere). Steps left between roughing levels are not counted as rest material",
+"残料来源": "Rest source",
+"残料来源是参考刀，要填参考刀直径": "The rest source is a reference tool; enter the reference tool diameter"
 }
