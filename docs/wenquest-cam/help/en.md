@@ -294,6 +294,15 @@ machine only a slope range (for example 0° to 30° for shallow areas, leaving s
 "Machine shallow areas" adds half levels there automatically (only where needed, down to 1/16 of the stepdown). A level is added at the height of every flat area, and even shallower areas and flats are filled with parallel passes.
 On the "Contour finishing" page you can set a slope range (for example 30° to 90° for steep walls only), climb or conventional milling and the minimum shallow stepdown, or turn the extra levels or the fill off.
 
+**Rest source** (the "Rest source" page of 3D rest roughing, ADR-0266): by default rest material is computed from the previous operations. When the part was
+roughed on another machine or in another program, so the earlier operation is not in this program, choose "Reference tool" and enter the diameter and corner
+radius of the roughing tool (0 = flat end, equal to the radius = ball end): rest material is what that tool, with the same stock to leave, could not reach after
+roughing the part fully; previous operations are not used. It also saves re-scanning long earlier toolpaths. Steps left between roughing levels are not counted
+as rest material and are left for finishing. The reference tool must be larger than this operation's tool. A new operation takes the tool of the 3D roughing
+before it in the setup as the default reference tool.
+Rest roughing only moves near the rest material (ADR-0266): the rings of steps left by roughing are no longer re-cut level by level, and a layer on walls about as
+thick as the stock allowance (within about 0.6 mm) is not treated as rest material and is left for finishing.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously

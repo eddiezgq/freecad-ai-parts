@@ -3857,6 +3857,20 @@
   "category": "geom",
   "title": {"zh": "等高精加工：加层 + 补刀后残留 99 % 分位不到 0.15 mm，固定层深的 3 倍以上", "en": "Contour finishing: 99th-percentile leftover under 0.15 mm with shallow cuts and fill, over 3 times that with fixed levels"},
   "source": "ADR-0264"
+ },
+ {
+  "id": "CAM-437",
+  "test": "tests/test_cam_rest3d_0266.py::test_rest3d_terraces_not_whole_level",
+  "category": "time",
+  "title": {"zh": "三维残料开粗（台阶残料）：切削时间不到小刀整件开粗的 70 %，剩料不比它多出一层残料层深", "en": "3D rest roughing (terrace rest): cutting time under 70 % of full roughing with the small tool, leftover within one rest step-down of it"},
+  "source": "ADR-0266"
+ },
+ {
+  "id": "CAM-438",
+  "test": "tests/test_cam_rest3d_0266.py::test_rest3d_ref_tool_same_as_previous_ops_on_pocket",
+  "category": "time",
+  "title": {"zh": "三维残料开粗按参考刀算残料：方腔竖角残料与按前面工序算的一致，切削时间不到小刀整件开粗的 30 %", "en": "3D rest roughing from a reference tool: corner rest in a pocket matches rest from previous operations; cutting time under 30 % of full roughing with the small tool"},
+  "source": "ADR-0266"
  }
  ]
 }
