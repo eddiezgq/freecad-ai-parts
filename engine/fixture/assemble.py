@@ -1181,7 +1181,17 @@ class _Search:
         out = []
         pl = self.plate
         xs, ys = [q[0] for q in poly_w], [q[1] for q in poly_w]
-        for sh in self.shapes["clamp"]:
+        # 只为快（ADR-0260 S5，结果与逐个算相同）：柱子按 _prune 的排序（件数、垫块占地）先算，同一 _prune 组已留够 KEEP_BASES 根、
+        # 已经删过（self.pruned）、且组里已有原顺序更靠前的柱子时，后面的垫法不再生成；落点查找按 (安装孔位置, 方向, 臂长, 横移, 孔位) 记下来复用。
+        # 生成完按原来的顺序（柱子种类、孔位）排回去再 _prune，保留的柱子和顺序都不变
+        shapes = self.shapes["clamp"]
+        order = sorted(range(len(shapes)), key=lambda i: (len(shapes[i].parts), sum(p.elem.L * p.elem.W for p in shapes[i].parts[:-1])))
+        kept: Counter = Counter()
+        first: dict = {}                                  # 每组已生成的柱子里原顺序最靠前的 (柱子种类, 孔位)：_prune 的组按它排先后
+        fit_memo: dict = {}
+        tagged: list = []
+        for si in order:
+            sh = shapes[si]
             e = sh.top.elem
             if not (e.clamp_h[0] - TOL <= z_w - sh.height <= e.clamp_h[1] + TOL):
                 continue
@@ -1233,16 +1243,35 @@ class _Search:
                 box_cells = itertools.product(
                     _range(min(xs) - max(c[0] for c in ends) - smax, max(xs) - min(c[0] for c in ends) + smax, pl.x0, pl.px, pl.nx),
                     _range(min(ys) - max(c[1] for c in ends) - smax, max(ys) - min(c[1] for c in ends) + smax, pl.y0, pl.py, pl.ny))
-            for cell in box_cells:
-                hx, hy = pl.hole(*cell)
-                rs_ = next(((r, so) for so in offs for r in arms
-                            if self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), poly_w, zone.margin_mm)), None)
+            fkey = (round(hx0, 6), round(hy0, 6), round(ux, 9), round(uy, 9), tuple(arms), tuple(offs))
+            for ci, cell in enumerate(box_cells):
+                mk = (fkey, cell)
+                if mk in fit_memo:
+                    rs_ = fit_memo[mk]
+                else:
+                    hx, hy = pl.hole(*cell)
+                    rs_ = fit_memo[mk] = next(((r, so) for so in offs for r in arms
+                                               if self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), poly_w, zone.margin_mm)), None)
                 if rs_ is None:
                     continue
                 r, so = rs_
+                hx, hy = pl.hole(*cell)
+                press = (hx0 + r * ux + so * vx, hy0 + r * uy + so * vy, z_w)
+                top_o = sh.top.origin
+                gkey = (cell, sh.rot, e.comp_id, (round(top_o[0] + hx, 3), round(top_o[1] + hy, 3), round(top_o[2], 3)),
+                        (press[0] + hx, press[1] + hy, press[2]))
+                if self.pruned and kept[gkey] >= KEEP_BASES and first[gkey] < (si, ci):
+                    continue                             # 这一组已留够、垫法更多的反正会被 _prune 删掉；组里已有原顺序更靠前的，不影响组的先后
                 sh2 = sh if r == e.reach else replace(sh, parts=(*sh.parts[:-1], replace(sh.top, elem=replace(e, reach=r))))
-                out += self._cols(zone.name, sh2, [cell], (hx0 + r * ux + so * vx, hy0 + r * uy + so * vy, z_w),
-                                  tip=(hx0 + r * ux, hy0 + r * uy) if so else None)
+                got = self._cols(zone.name, sh2, [cell], press, tip=(hx0 + r * ux, hy0 + r * uy) if so else None)
+                if got:
+                    kept[gkey] += 1
+                    first[gkey] = min(first.get(gkey, (si, ci)), (si, ci))
+                    if kept[gkey] > KEEP_BASES:
+                        self.pruned = True
+                    tagged += [((si, ci), c) for c in got]
+        tagged.sort(key=lambda t: t[0])
+        out = [c for _, c in tagged]
         return self._prune(out)
 
     def columns_for_work(self, zone: WorkZone, poly_w, z_w):
