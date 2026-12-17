@@ -308,8 +308,18 @@ class JobPanel:
         n = len((self.result.get("data") or {}).get("programs") or [])
         return [(k, *Q.program(self.result, k)) for k in range(n)]
 
+    def quality_table(self):
+        """工序表与特性对应报文与缺项（ADR-0265 65b）：(报文或 None, 缺项)"""
+        from analysis.cam import quality_link as Q
+
+        if self.result is None:
+            raise CO.CamObjError("先“计算并检查”，出了正式程序再推送")
+        plan, chars, errs = CO.quality_plan(self.job, self.result)
+        doc, miss = Q.operations(self.result, plan, chars)
+        return (None, errs + miss) if errs else (doc, miss)
+
     def push_to_quality(self, *, opener=None) -> list[str]:
-        """把能发的程序发到质量服务器；返回每个程序一行结果（发了 / 没发及原因）。日志写在文档旁。"""
+        """把能发的程序发到质量服务器，程序都发了再发工序表；返回每项一行结果（发了 / 没发及原因）。日志写在文档旁。"""
         from pathlib import Path
 
         from analysis.cam import quality_link as Q
@@ -317,14 +327,23 @@ class JobPanel:
 
         doc_file = getattr(self.job.Document, "FileName", "") or ""
         log = Path(doc_file).with_name(Path(doc_file).stem + f".{self.job.Name}.cam-quality.jsonl") if doc_file else None
-        out = []
+        out, all_sent = [], True
         for k, msg, miss in self.quality_messages():
             if msg is None:
+                all_sent = False
                 out.append(T("第 {n} 个程序没发：").format(n=k + 1) + "；".join(T(m) for m in miss))
                 continue
             ans = C.send_program(msg, log=log, opener=opener)
             state = T("已有同一版本，没有重复加") if ans.get("duplicate") else T("已发，等质量人员批准")
             out.append(f"{Q.summary(msg)}：{state}")
+        table, miss = self.quality_table()
+        if table is None or not all_sent:
+            why = miss if table is None else [T("程序没全发出去，工序表不发")]
+            out.append(T("工序表没发：") + "；".join(T(m) for m in why))
+            return out
+        ans = C.send_operations(table, log=log, opener=opener)
+        state = T("和上次一样，没有重复加") if ans.get("duplicate") else T("已发")
+        out.append(f"{Q.ops_summary(table)}：{state}")
         return out
 
     def push_dialog(self):
@@ -335,11 +354,16 @@ class JobPanel:
 
         try:
             rows = self.quality_messages()
+            table, tmiss = self.quality_table()
         except CO.CamObjError as exc:
             self.status.setText(T(str(exc)))
             return None
         ready = [Q.summary(m) for _, m, _ in rows if m is not None]
         blocked = [T("第 {n} 个程序：").format(n=k + 1) + "；".join(T(x) for x in miss) for k, m, miss in rows if m is None]
+        if table is not None and not blocked:
+            ready.append(Q.ops_summary(table))
+        else:
+            blocked.append(T("工序表：") + "；".join(T(x) for x in (tmiss or [T("程序没全发出去，工序表不发")])))
         if not ready:
             QtWidgets.QMessageBox.information(self.form, T("推送质量服务器"), "\n".join(blocked))
             return None
