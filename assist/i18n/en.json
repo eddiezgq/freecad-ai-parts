@@ -7555,5 +7555,6 @@
 "参考刀直径 mm": "Reference tool diameter mm",
 "参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料": "Reference tool: rest material is what this tool, with the same stock to leave, could not reach after roughing the part fully; previous operations are not used (for parts roughed elsewhere). Steps left between roughing levels are not counted as rest material",
 "残料来源": "Rest source",
-"残料来源是参考刀，要填参考刀直径": "The rest source is a reference tool; enter the reference tool diameter"
+"残料来源是参考刀，要填参考刀直径": "The rest source is a reference tool; enter the reference tool diameter",
+"{}：自研压板压紧点离板宽中线 {} mm，压板弯曲和夹紧力仍按中线算，偏心带来的扭转没校核（ADR-0260 S5）": "{}: the self-designed strap presses {} mm off the strap-width centre line; strap bending and clamping force are still computed on the centre line, the torsion from the offset is not checked (ADR-0260 S5)"
 }
