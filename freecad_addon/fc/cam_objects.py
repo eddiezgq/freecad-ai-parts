@@ -277,6 +277,10 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "FlatCuts", "等高精加工：加层也不够的平缓处、平面用平行往复补刀", True)
         _add(obj, "App::PropertyString", "CutDir", "等高精加工：climb = 顺铣，conventional = 逆铣", "climb")
         _add(obj, "App::PropertyFloat", "MinStepDown", "等高精加工：缓处加层最小层深（mm；0 = 层深的 1/16）", 0.0)
+        # 三维残料开粗的残料来源（ADR-0266）：只对 rest3d 有用
+        _add(obj, "App::PropertyString", "RestSource", "三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
+        _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）")
+        _add(obj, "App::PropertyFloat", "RefCornerR", "三维残料开粗：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）")
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
         # 测头测量（ADR-0245）：只对 probe 有用
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
@@ -569,7 +573,28 @@ def new_op(setup, kind: str, *, index: int = -1, tool_id: str = "", tool_n: int 
     names = {**TURN_KINDS, **LIVE_KINDS} if job.Kind == "turn" else {**MILL_KINDS, **FIVE_KINDS}
     op.Label = T(names.get(kind, kind)) + (f" {index + 1}" if index >= 0 and kind in FEATURE_KINDS else "")
     setup.addObject(op)
+    if kind == "rest3d":
+        _ref_default(job, setup, op)
     return op
+
+
+def _ref_default(job, setup, op) -> None:
+    """三维残料开粗的参考刀缺省（ADR-0266）：本装夹里排在前面的三维开粗刀的直径、圆角；没有就取本刀直径的 2 倍、平底。
+    只是可改的缺省，残料来源仍是“前面的工序”"""
+    from analysis.cam import tools as TL
+
+    lib = _lib(job)
+    try:
+        prev = [o for o in ops(setup) if o is not op and o.OpKind == "rough3d" and o.ToolId]
+        if prev:
+            t = TL.get(lib, prev[-1].ToolId)
+            op.RefDiameter = float(t["diameter_mm"])
+            op.RefCornerR = (float(t["diameter_mm"]) / 2 if t.get("kind") == "ball_endmill"
+                             else float(t.get("corner_radius_mm") or 0.0))
+        elif op.ToolId:
+            op.RefDiameter = 2 * float(TL.get(lib, op.ToolId)["diameter_mm"])
+    except (KeyError, ValueError):
+        pass
 
 
 # ---------------------------------------------------------------- 车削：零件数据 → analysis.cam 的设置
@@ -788,6 +813,11 @@ def _mill_spec(job, op):
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
             spec["floor_z"] = fz
+    if op.OpKind == "rest3d" and (getattr(op, "RestSource", "") or "ops").strip() == "ref":   # 残料来源 = 参考刀（ADR-0266）
+        rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
+        if rd <= 0:
+            raise CamObjError(f"{op.Label}：残料来源是参考刀，但没填参考刀直径")
+        spec["rest_ref"] = {"d": rd, "corner_r": float(getattr(op, "RefCornerR", 0.0) or 0.0)}
     if op.OpKind == "rough3d":
         # 层与层之间补细分层（Fusion 的 Fine Stepdown），曲面上留下的台阶不超过 0.5 mm，加上 0.3 mm 余量也在球头刀样本切深 1 mm 以内
         # （ADR-0173：原来开粗层深 10 mm，精加工一刀吃 4.6 mm，切深检查报错）。开粗在前、精加工后加，所以不看后面有没有精加工
