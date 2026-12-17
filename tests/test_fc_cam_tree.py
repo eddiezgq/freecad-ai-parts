@@ -258,7 +258,18 @@ def test_panels_edit_confirm_calculate_save(gui, tmp_path):
         assert rows and all(m is None and any("占位" in x for x in miss) for _, m, miss in rows)
         sent = []
         lines = jp.push_to_quality(opener=lambda req, timeout: sent.append(req))
-        assert not sent and len(lines) == len(rows) and "没发" in lines[0]
+        assert not sent and len(lines) == len(rows) + 1 and "没发" in lines[0]
+        # 工序表（65b）：程序没全发出去就不发；工步 = 树里的工序，刀号、特征由人写
+        assert "工序表没发" in lines[-1]
+        job.QualityOps = "30, 40"
+        job.QualityChars = ["3: d20"]
+        first = next(o for s in CO.setups(job) for o in CO.ops(s))
+        first.QualityFeatures = "d20, 端面"
+        plan, chars, errs = CO.quality_plan(job, jp.result)
+        assert not errs and chars == {"3": ["d20"]} and [p["operation"] for p in plan] == ["30", "40"]
+        assert {"tool": int(first.ToolNumber), "content": first.Label, "features": ["d20", "端面"]} in plan[0]["steps"] + plan[1]["steps"]
+        table, tmiss = jp.quality_table()
+        assert table is None and any("占位" in m for m in tmiss)
         names = {f.name for f in files}
         ncs = sorted(n for n in names if n.endswith(".nc"))
         assert [n.split("_O", 1)[1][:10] for n in ncs] == ["1001_fanuc", "1002_fanuc"] and "工艺卡与程序单.docx" in names

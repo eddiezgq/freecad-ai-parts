@@ -163,6 +163,8 @@ class JobProxy:
         _add(obj, "App::PropertyString", "Replay", "回放数据（JSON：每个程序的仿真程序、毛坯、刀具、带行号的检查）", hidden=True)
         _add(obj, "App::PropertyBool", "Cycles", "车削正式程序用固定循环（G71 / G70 / G76；FANUC、广数）", False)
         _add(obj, "App::PropertyString", "TurnMode", "上次同步装夹时的干法（single / twin；ADR-0106 C4d）", "single", hidden=True)
+        _add(obj, "App::PropertyString", "QualityOps", "质量：工厂的工序号，每个程序（每次装夹）一个，逗号分隔，按程序顺序（推送质量服务器用，ADR-0265 65b）", "")
+        _add(obj, "App::PropertyStringList", "QualityChars", "质量：特性对应，一行一个“气泡号: 特征名, 特征名”——由人指定，不猜（ADR-0265 65b）")
         _add(obj, "App::PropertyString", "DraftInfo", "起草者与 AI 记录（JSON：by、source_kind、总说明、AI 记录路径与最后一条哈希；ADR-0163 第 1、3 节）",
              "", hidden=True)
 
@@ -219,6 +221,7 @@ class OpProxy:
         if not obj.getEnumerationsOfProperty("Status"):
             obj.Status = STATUS
         _add(obj, "App::PropertyString", "Reason", "起草理由")
+        _add(obj, "App::PropertyString", "QualityFeatures", "质量：这道工序加工零件上的哪些特征（特征名，逗号分隔；与作业的特性对应用同一套名字，ADR-0265 65b）", "")
         _add(obj, "App::PropertyString", "Check", "参数核对结论")
         _add(obj, "App::PropertyString", "Edits", "刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0236）", "[]", readonly=True)
         _add(obj, "App::PropertyString", "ParamSrc", "起草时每个数与出处（JSON：vc / feed / ap / stepover → [值, rule|teach|ai|learned|human]；ADR-0163 第 2 节）",
@@ -3299,3 +3302,21 @@ def card_doc(job) -> dict:
         shape = job.Model.Shape
         out["figures"] = {"part_views": FF.part_views(shape, -cam_fc_exact_top(shape))}
     return out
+
+
+def quality_plan(job, result: dict) -> tuple[list[dict], dict, list[str]]:
+    """加工树 → 质量工序表的组包输入（ADR-0265 65b）：每个程序一道工序，工步 = 树里的工序（刀号、名称、人写的特征），
+    特性对应取作业的 QualityChars。返回 (plan, chars, 解析错误)。车：按装夹的端（Side）分程序；铣：所有工序一个程序。"""
+    from analysis.cam import quality_link as Q
+
+    progs = (result.get("data") or {}).get("programs") or []
+    nos = [x.strip() for x in str(getattr(job, "QualityOps", "") or "").replace("，", ",").split(",")]
+    plan = []
+    for k, p in enumerate(progs):
+        side = p.get("side")
+        objs = [o for s in setups(job) if not side or getattr(s, "Side", None) == side for o in ops(s)]
+        plan.append({"operation": nos[k] if k < len(nos) else "", "name": p.get("title", ""),
+                     "steps": [{"tool": int(o.ToolNumber), "content": o.Label,
+                                "features": Q.names(getattr(o, "QualityFeatures", ""))} for o in objs]})
+    chars, errs = Q.parse_chars("\n".join(getattr(job, "QualityChars", None) or []))
+    return plan, chars, errs

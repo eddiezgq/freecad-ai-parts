@@ -53,14 +53,27 @@ def call(method: str, path: str, body: dict | None = None, *, opener=None, url: 
         raise QualityError(f"连不上质量服务器 {url}：{e.reason}") from e
 
 
+def _log(log: Path | None, entry: dict) -> None:
+    if log is None:
+        return
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"time": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), **entry}, ensure_ascii=False) + "\n")
+
+
 def send_program(doc: dict, *, log: Path | None = None, opener=None) -> dict:
     """放行程序（wqo-cam-program/1）→ POST /api/integration/v1/programs；回答含 program_id、status、duplicate。"""
     ans = call("POST", "/api/integration/v1/programs", doc, opener=opener)
-    if log is not None:
-        entry = {"time": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "what": "program",
-                 "item_code": doc.get("item_code"), "program_no": doc.get("program_no"),
-                 "program_sha256": doc.get("program_sha256"), "answer": ans}
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    _log(log, {"what": "program", "item_code": doc.get("item_code"), "program_no": doc.get("program_no"),
+               "program_sha256": doc.get("program_sha256"), "answer": ans})
+    return ans
+
+
+def send_operations(doc: dict, *, log: Path | None = None, opener=None) -> dict:
+    """工序表与特性对应（wqo-cam-operations/1）→ POST /api/integration/v1/operations；
+    回答含 table_id、duplicate、每个特性的对应、counts、list_check。"""
+    ans = call("POST", "/api/integration/v1/operations", doc, opener=opener)
+    _log(log, {"what": "operations", "item_code": doc.get("item_code"),
+               "operations": [o["operation"] for o in doc.get("operations") or []],
+               "characteristics": len(doc.get("characteristics") or []), "answer": ans})
     return ans
