@@ -183,11 +183,7 @@ def _base():
 
 
 def test_adr0260_not_yet_solved_says_so():
-    """ADR-0267 格式先合进来、求解还没接上的（S8R 壳、箱形截面）：明说，不悄悄按 S6 / 老截面算"""
-    st = _base()
-    st["bodies"][0].update({"kind": "shell", "thickness_mm": 2, "shell_element": "S8R"})
-    with pytest.raises(study.StudyInvalid, match="S8R"):
-        study.validate(st)
+    """ADR-0267 格式先合进来、求解还没接上的（箱形截面）：明说，不悄悄按老截面算"""
     st = _base()
     st["bodies"][0].update({"kind": "beam", "section": {"shape": "box", "width_mm": 40, "height_mm": 60, "wall_mm": 3,
                                                          "orientation": [0, 0, 1]}})
