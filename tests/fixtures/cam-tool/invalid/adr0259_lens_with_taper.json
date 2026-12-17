@@ -1,0 +1,24 @@
+{
+ "why": "ADR-0259：只有锥形桶写锥角",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-BL10",
+    "kind": "barrel_endmill",
+    "barrel_form": "lens",
+    "diameter_mm": 10,
+    "corner_radius_mm": 1,
+    "segment_radius_mm": 40,
+    "flute_length_mm": 15,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0259 测试用虚构刀具"
+    },
+    "barrel_taper_deg": 10
+   }
+  ]
+ }
+}

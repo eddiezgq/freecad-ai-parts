@@ -1,0 +1,102 @@
+"""ADR-0260 S1：接触签名表（contact-wrench）和方案族表（scheme-families）内部一致。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+RULES = Path(__file__).resolve().parents[1] / "schema" / "rules"
+EX = Path(__file__).resolve().parents[1] / "examples" / "fixtures"
+CW = json.loads((RULES / "contact-wrench.json").read_text(encoding="utf-8"))
+SF = json.loads((RULES / "scheme-families.json").read_text(encoding="utf-8"))
+KF = json.loads((RULES / "fixture-kind-functions.json").read_text(encoding="utf-8"))["entries"]
+KINDS = {e["kind"] for e in KF}
+CC = json.loads((RULES / "clamp-code.json").read_text(encoding="utf-8"))
+INDEX = json.loads((Path(__file__).resolve().parents[1] / "examples" / "fixtures" / "parts" / "index.json").read_text(encoding="utf-8"))
+
+
+def test_contact_dof_equals_point_count_and_ids_unique():
+    ids = [e["id"] for e in CW["entries"]]
+    assert len(ids) == len(set(ids))
+    for e in CW["entries"]:
+        assert e["dof"] == len(e["points"]), e["id"]
+
+
+def test_textbook_dof_values():
+    dof = {e["id"]: e["dof"] for e in CW["entries"]}
+    assert dof == {"point": 1, "line": 2, "plane": 3, "short_pin": 2, "diamond_pin": 1, "long_pin": 4,
+                   "short_bore": 2, "short_v": 2, "clamp_point": 1}
+
+
+def test_only_clamp_contact_is_active_and_it_stays_out_of_the_rank():
+    assert [e["id"] for e in CW["entries"] if e.get("active")] == ["clamp_point"]
+    for e in CW["entries"]:
+        assert e["in_locating_rank"] is (not e.get("active", False)), e["id"]
+
+
+def test_pin_contacts_two_sided_seats_one_sided():
+    two = {e["id"] for e in CW["entries"] if not e["unilateral"]}
+    assert two == {"short_pin", "diamond_pin", "long_pin", "short_bore"}
+
+
+def test_every_kind_that_touches_the_part_has_a_contact():
+    mapped = {m["kind"] for m in CW["kind_contact"]}
+    covered = mapped | set(CW["auxiliary_kinds"]) | set(CW["non_contact_kinds"])
+    for e in KF:
+        can = {r for f in e["faces"] for r in f.get("can", [])}
+        if can & {"support", "locate", "clamp"}:
+            assert e["kind"] in covered, e["kind"]
+        if "aux_support" in can:
+            assert e["kind"] in CW["auxiliary_kinds"], e["kind"]
+
+
+def test_kind_contact_refers_to_known_kinds_and_contacts():
+    contacts = {e["id"] for e in CW["entries"]}
+    kinds = [m["kind"] for m in CW["kind_contact"]]
+    assert len(kinds) == len(set(kinds))
+    for m in CW["kind_contact"]:
+        assert m["kind"] in KINDS, m["kind"]
+        assert m["contact"] in contacts, m
+    assert set(CW["auxiliary_kinds"]) <= KINDS
+    assert not set(CW["auxiliary_kinds"]) & set(kinds)
+
+
+def test_sources_declared():
+    for tab in (CW, SF):
+        srcs = {s["id"] for s in tab["sources"]}
+        assert all(e["source"] in srcs for e in tab["entries"])
+
+
+def test_scheme_families_match_clamp_code():
+    classes = {c["id"] for c in CC["shape_classes"]}
+    modes = {m["candidate"] for m in CC["locating_modes"]}
+    skeletons = {k["mode"] for k in CC["skeletons"]}
+    eyeball = {p["id"]: p.get("eyeball_class") for p in INDEX["parts"]}
+    for e in SF["entries"]:
+        assert set(e["classes"]) <= classes, e["id"]
+        assert e["mode"] in modes and e["mode"] in skeletons, e["id"]
+        for c in e["classes"]:
+            assert e["mode"] in CC["preferred_modes"][c], (e["id"], c)
+        if e["case"] in eyeball:
+            assert eyeball[e["case"]] in e["classes"], (e["id"], e["case"])
+
+
+def test_exemptions_only_for_axisymmetric_families():
+    for e in SF["entries"]:
+        if e.get("exempt_dof"):
+            assert set(e["classes"]) <= {"shaft", "disc"}, e["id"]
+
+
+def test_seven_typical_classes_one_case_each():
+    classes = [c for e in SF["entries"] for c in e["classes"]]
+    assert sorted(classes) == sorted(["box", "plate", "sheet", "block", "disc", "shaft", "fork"])
+    for e in SF["entries"]:
+        assert any((EX / d / f"{e['case']}_geometry.json").exists() for d in ("parts", "m1")), e["case"]
+    ids = [e["id"] for e in SF["entries"]]
+    assert len(ids) == len(set(ids))
+
+
+def test_draft_until_a_person_checks():
+    for tab in (CW, SF):
+        assert tab["status"] == "draft"
+        assert not any(e["verified"] for e in tab["entries"])

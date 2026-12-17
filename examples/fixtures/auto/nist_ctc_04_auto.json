@@ -1,0 +1,511 @@
+{
+ "part": "nist_ctc_04",
+ "geometry": "examples/fixtures/parts/nist_ctc_04_geometry.json",
+ "step_sha256": "cdb59a085a3364941b881f96b511265a7cb5f6e94180c4426bdc3025481f405a",
+ "code": {
+  "family": "plate-PTCH-2-3",
+  "shape_class": "plate",
+  "shape_name": "板",
+  "why": [
+   "有向外包 780.0 × 500.0 × 130.6 mm，实心度 0.34，平均壁厚 34.2 mm（最短边的 0.26）",
+   "最短边是中边的 0.26 → 板"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤1000",
+  "max_edge_mm": 780.0,
+  "preferred": "plane+2holes",
+  "text": "板｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤1000 mm"
+ },
+ "skeleton": {
+  "mode": "plane+2holes",
+  "name": "一面两销",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "主基准面（候选里的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "两孔之一"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_diamond"
+    ],
+    "count": 1,
+    "where": "另一孔，削边方向垂直于两孔连线"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在主基准面的对面、正对支承"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "mode": "plane+2holes",
+  "candidate": {
+   "kind": "plane+2holes",
+   "plane": "plane38",
+   "holes": [
+    "hole18",
+    "hole4"
+   ],
+   "diameters_mm": [
+    14.0,
+    14.0
+   ],
+   "hole_distance_mm": 796.6335,
+   "area_mm2": 197597.8991
+  },
+  "why": [
+   "主基准选零件最外侧的平面组 plane38（孔距最大的那组 plane10 不在最外侧）"
+  ]
+ },
+ "seconds": {
+  "识别": 0.03,
+  "装夹码": 0.0,
+  "写装夹": 0.057,
+  "拼装校核（real）": 0.011,
+  "拼装校核（test）": 0.01,
+  "合计": 0.109
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F381"
+    ]
+   ],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有查（前面的步骤没走到）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
+      ],
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 518,
+     "edges": 1092
+    },
+    "family": "plate-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
+  },
+  "test": {
+   "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F381"
+    ]
+   ],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有查（前面的步骤没走到）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
+      ],
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "keepout": [],
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 518,
+     "edges": 1092
+    },
+    "family": "plate-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   }
+  }
+ },
+ "setup": {
+  "id": "AUTO",
+  "locating": [
+   {
+    "id": "L1",
+    "method": "plane",
+    "features": [
+     "datum"
+    ],
+    "dof": 3
+   },
+   {
+    "id": "L2",
+    "method": "round_pin",
+    "features": [
+     "pin1"
+    ],
+    "dof": 2
+   },
+   {
+    "id": "L3",
+    "method": "diamond_pin",
+    "features": [
+     "pin2"
+    ],
+    "dof": 1
+   }
+  ],
+  "clamping": [
+   {
+    "method": "压在主基准的对面（方案骨架）",
+    "at": [
+     "press"
+    ]
+   }
+  ],
+  "steps": [],
+  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
+ },
+ "feats": {
+  "datum": {
+   "id": "datum",
+   "kind": "plane",
+   "name": "主基准（平面组 plane38）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      5.007797350475187e-15,
+      366.2253424953366,
+      30.0
+     ],
+     "area_mm2": 197597.89909131406,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      5.007797350475187e-15,
+      366.2253424953366,
+      30.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin1": {
+   "id": "pin1",
+   "kind": "hole",
+   "name": "销孔 hole18 Ø14",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      -107.86351755925996,
+      763.9108048754886,
+      13.500000000000002
+     ],
+     "area_mm2": 593.761011530899,
+     "axis_point": [
+      -110.0,
+      760.0,
+      29.9
+     ],
+     "axis_dir": [
+      0.0,
+      -0.0,
+      -1.0
+     ],
+     "radius_mm": 7.0
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      -112.1364824407575,
+      756.0891951244794,
+      13.500000000000002
+     ],
+     "area_mm2": 593.7610115260427,
+     "axis_point": [
+      -110.0,
+      760.0,
+      29.9
+     ],
+     "axis_dir": [
+      0.0,
+      -0.0,
+      -1.0
+     ],
+     "radius_mm": 7.0
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin2": {
+   "id": "pin2",
+   "kind": "hole",
+   "name": "销孔 hole4 Ø14",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      187.13648244080616,
+      23.910804875493017,
+      13.500000000000002
+     ],
+     "area_mm2": 593.761011526157,
+     "axis_point": [
+      185.0,
+      20.0,
+      29.9
+     ],
+     "axis_dir": [
+      0.0,
+      -0.0,
+      -1.0
+     ],
+     "radius_mm": 7.0
+    },
+    {
+     "surface": "cylinder",
+     "center": [
+      182.8635175592105,
+      16.089195124537465,
+      13.500000000000002
+     ],
+     "area_mm2": 593.7610115307849,
+     "axis_point": [
+      185.0,
+      20.0,
+      29.9
+     ],
+     "axis_dir": [
+      0.0,
+      -0.0,
+      -1.0
+     ],
+     "radius_mm": 7.0
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "press": {
+   "id": "press",
+   "kind": "plane",
+   "name": "压紧面（平面组 plane61）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -1.0060408269902385e-12,
+      374.14311544402267,
+      -40.0
+     ],
+     "area_mm2": 133073.7446327057,
+     "normal": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "point": [
+      -1.0060408269902385e-12,
+      374.14311544402267,
+      -40.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ }
+}
