@@ -54,4 +54,9 @@
 | 0260 | [0260-three-families-matrices-typical-parts.md](0260-three-families-matrices-typical-parts.md) | 三族三矩阵：零件族、方案族、元件族，面邻接矩阵、接触矩阵、夹具连接矩阵，约束旋量判定位完全和力封闭；七类典型零件各一个案例跑通 |
 | 0261 | [0261-cam-impeller-passage.md](0261-cam-impeller-passage.md) | 问渠CAM 叶轮流道五轴加工：流道开粗、轮毂精加工、叶片精加工、按叶片数复制（对标清单 C10） |
 | 0262 | [0262-cam-3d-roughing-parity.md](0262-cam-3d-roughing-parity.md) | 问渠CAM 三维开粗对标补全：细分层只铣台阶、刀杆刀柄避让（对标清单 B1） |
+| 0263 | [0263-cam-parallel-finishing.md](0263-cam-parallel-finishing.md) | 问渠CAM 平行精加工改用问渠精确刀位：角度、坡度范围、单向 / 往复、交叉行（对标清单 B3） |
+| 0264 | [0264-cam-contour-finishing.md](0264-cam-contour-finishing.md) | 问渠CAM 等高精加工改用问渠精确刀位：缓处加层、平面高度加层、平缓处补刀、坡度范围、顺逆铣（对标清单 B4） |
+| 0265 | [0265-cam-to-quality-server.md](0265-cam-to-quality-server.md) | 问渠CAM 推送质量服务器：放行程序、工序表与特性对应、刀补提议与首件、在机测量（质量 + CAM 的 CAM 一侧，对 wenquest-ops ADR-0043） |
+| 0266 | [0266-cam-rest-roughing-parity.md](0266-cam-rest-roughing-parity.md) | 问渠CAM 三维残料开粗对标补全：残料来源可选“参考刀”（直径、刀尖圆角）；台阶残料不再整层重铣、墙上余量层不当残料（对标清单 B2） |
+| 0267 | [0267-fea-hex-sweep-shell-beam.md](0267-fea-hex-sweep-shell-beam.md) | 有限元网格可选扫掠六面体（C3D20R / C3D8I），壳可选 S8R，梁加箱形截面（细则-F5） |
 | 0268 | [0268-fea-ai-deterministic-fallback.md](0268-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |

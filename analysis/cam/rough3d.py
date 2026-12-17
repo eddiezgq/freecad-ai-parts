@@ -441,6 +441,37 @@ def stock_top_after(ops, g: Grid, top0: np.ndarray) -> np.ndarray:
     return top
 
 
+def ref_stock_top(cl_ref: np.ndarray, g: Grid, spec: dict, tol: float | None = None) -> np.ndarray:
+    """参考刀把零件开粗到位后每格的料顶上界（ADR-0266，Fusion 2D 残料的 Tool Diameter / Corner Radius）。
+    cl_ref：参考刀刀尖在每格最低能放多高（cutter_map，同本工序的余量）。参考刀在格心 p 放到 cl_ref(p)，离它 |d| 处的料顶
+    不高于 cl_ref(p) + 外形(|d|)。按外形分环：第 k 环外半径 r_k，取“格心距离 r_k 以内 cl_ref 的最小值 + 外形(r_k)”，各环取最小。
+    cl_ref 对格子里任何一点放刀都成立（cutter_map），刀放在格 p 里与“格 x 里那一点”同样的偏移处，两点距离就是格心距离，
+    所以这一格里每一点的料顶都不超过它；外形取环的外半径，只会算高（多留料）"""
+    R, prof = tool_profile(spec)
+    h = g.h
+    tol = h if tol is None else float(tol)
+    rs = [0.0]
+    r = 0.0
+    while r < R - 1e-12 and len(rs) < 25:          # 相邻两环外形高差不超过 tol，最多 24 环
+        nxt = R
+        if prof(R) - prof(r) > tol:
+            lo, hi = r, R
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if prof(mid) - prof(r) <= tol else (lo, mid)
+            nxt = max(lo, r + h)
+        r = min(nxt, R)
+        rs.append(r)
+    out = cl_ref.copy()
+    neg = -cl_ref
+    for rk in rs[1:]:
+        rad = rk / h
+        if rad < 1:
+            continue
+        np.minimum(out, -_disc_max(neg, rad) + prof(rk), out=out)
+    return out
+
+
 def rest_mask(stock_top: np.ndarray, cl: np.ndarray, z: float, ignore: float) -> np.ndarray:
     """这一层要铣的残料：刀尖能下到 z、这一格的料顶高于 z，且料比刀尖能到的最低处厚出 ignore 以上"""
     return (cl <= z + 1e-9) & (stock_top > z + 1e-9) & (stock_top - np.maximum(cl, z) > ignore)
@@ -455,13 +486,14 @@ def dilate(mask: np.ndarray, g: Grid, r: float) -> np.ndarray:
 
 def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float = 0.3, axial: float | None = None,
          tol: float = 0.1, fine: float | None = None, flat_detect: bool = True, rest_ops=None, ignore: float | None = None,
-         z_bottom: float | None = None, stock_top=None, parts=None) -> dict:
+         z_bottom: float | None = None, stock_top=None, parts=None, ref_tool: dict | None = None) -> dict:
     """三维开粗（rest_ops=None）或残料开粗（rest_ops=前面工序 [(刀具 spec, 动作表)]）的分层计划：
     {"grid", "cl", "levels": [{"z", "reach": 格子, "stock": 格子, "to_cut": 这一层要铣掉的格子, "region": [多边形], "stock_poly": [多边形]}]}。
     region 是“刀扫过的范围”（刀尖能到的格子膨胀一个刀具半径，交给 Adaptive2d 做内侧清料时它再收回一个半径），
     stock_poly 是这一层有料的地方。格子大小 h = tol / √2：格子带来的多留料不超过 tol。
     stock_top：料顶函数 fn(Grid) → 每格料顶（ADR-0258：斜放毛坯、跨方向工序之后的料，rest5x.top_fn）；给了就按料顶判有没有料，
-    同残料开粗（rest_ops 照样再从上面减）。"""
+    同残料开粗（rest_ops 照样再从上面减）。
+    ref_tool：残料来源 = 参考刀（ADR-0266，刀具外形 spec）：料顶再与“参考刀同余量开粗到位”的料顶取小。"""
     axial = radial if axial is None else axial
     ignore = axial if ignore is None else ignore
     tri = np.asarray(tri, float)
@@ -490,13 +522,18 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     in_stock = ((xs[:, None] >= stock_lo[0]) & (xs[:, None] <= stock_hi[0])
                 & (ys[None, :] >= stock_lo[1]) & (ys[None, :] <= stock_hi[1]))
     st = None
-    if rest_ops or stock_top is not None:
+    if rest_ops or stock_top is not None or ref_tool:
         st = stock_top(g) if stock_top is not None else np.where(in_stock, float(stock_hi[2]), -np.inf)
         if rest_ops:
             st = stock_top_after(rest_ops, g, st)
+        if ref_tool:                                        # 参考刀（ADR-0266）：同本工序余量，处处到底
+            cl_ref = np.maximum(cutter_map(top, g, ref_tool, radial, axial, tol=tol), zb)
+            st = np.minimum(st, ref_stock_top(cl_ref, g, ref_tool, tol=tol))
         # 残料按“这把刀放在这格会碰到的料”判（ADR-0183）：刀心正下方没料、刀身旁边有料（大刀在竖角里留的月牙、墙根的一条）也算，
         # 这样上面各层就把它一层层铣掉；原来只看刀心下方，上面各层跳过，到下面一层侧刃一次刮 12 mm。刀径收一个 tol，墙上同样余量的一层不算
-        st = cutter_map(st, g, spec, -tol, 0.0, tol=tol)
+        # 再收 2√2·h（ADR-0266）：前面工序的料顶按“刀径收一格”算、刀位图按“刀径加 √2 格”算，两头都偏保守，墙上同样余量的一层
+        # 会多出半毫米左右被当成残料，方腔残料开粗沿四面墙每层都走一圈（用时是小刀整件开粗的 95 %）
+        st = cutter_map(st, g, spec, -(tol + 2 * math.sqrt(2.0) * g.h), 0.0, tol=tol)
     out = []
     swept: dict = {}                                       # 主层刀扫过的范围（细分层按它扣掉已铣到更低的地方）
     for kz, z in enumerate(zs):
@@ -511,10 +548,15 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
         if not ((reach if info["main"] else dilate(reach, g, R - g.h)) & have).any():   # 细分层：刀心在斜面带外、料在刀扫过的范围里
             continue
         raw = reach & have
-        if st is not None:                                  # 残料：只在有残料的地方附近铣（残料膨胀一个刀径以内）
-            have = dilate(have, g, R)
         sp, ctr = have, reach
-        if not info["main"] and st is None:                 # 细分层：Adaptive2d 不认料多边形里的洞（洞会当成有料，整层再走一遍），
+        if st is not None:
+            # 残料：刀心只放在“碰得到残料的刀心”两个刀具半径以内（ADR-0266）。原来刀心区域是整层，料多边形是残料膨胀一个刀具半径——
+            # 残料多是一圈台阶，料多边形中间有洞，Adaptive2d 不认料多边形的洞（ADR-0262），把洞里已铣空的地方整片再铣一遍：
+            # 碗形型腔残料开粗用了小刀整件开粗 92 % 的时间。刀心区域多边形的洞它是认的。只放宽一个半径时，窄处 Adaptive2d 找不到
+            # 下刀处、整片不铣（碗形漏 2.3 mm、方腔竖角整角漏掉），两个半径不漏
+            ctr = reach & dilate(raw, g, 2 * R)
+            have = sp = dilate(have, g, R)
+        elif not info["main"]:                              # 细分层：Adaptive2d 不认料多边形里的洞（洞会当成有料，整层再走一遍），
             sp = open_holes(have)                           # 从每个洞开一条缝通到外面，洞就成了“已铣空”的地方（ADR-0262）
             # 刀心区域不收窄：收到“离台阶料一个刀具半径以内”时有的细分层 Adaptive2d 找不到下刀处、整层不出（实测漏 0.88 mm）
         out.append({"z": z, "reach": ctr, "stock": have, "to_cut": raw, "main": info["main"], "above": info["above"],

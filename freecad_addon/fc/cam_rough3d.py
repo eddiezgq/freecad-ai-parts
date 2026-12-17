@@ -32,6 +32,20 @@ def tool_spec(t: dict) -> dict:
     raise Rough3dError(f"三维开粗要用平底、牛鼻或球头铣刀，{t.get('name', t.get('id'))} 是 {k}")
 
 
+def ref_tool(spec: dict) -> dict | None:
+    """残料来源 = 参考刀（ADR-0266）：spec["rest_ref"] = {"d": 直径, "corner_r": 刀尖圆角} → rough3d 刀具外形；来源是前面工序时 None"""
+    ref = spec.get("rest_ref")
+    if not ref:
+        return None
+    d = float(ref["d"])
+    rc = min(max(float(ref.get("corner_r") or 0.0), 0.0), d / 2)
+    if rc <= 1e-9:
+        return {"kind": "endmill", "d": d}
+    if rc >= d / 2 - 1e-9:
+        return {"kind": "ballend", "d": d}
+    return {"kind": "bullnose", "d": d, "corner_r": rc}
+
+
 HOLDER_CLEAR_MM = 1.0    # 刀杆、刀柄离零件的间隙（Fusion 的 Shaft / Holder Clearance，ADR-0262）
 
 
@@ -105,12 +119,15 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
     axial = float(spec.get("stock_to_leave_axial", spec.get("allow_floor", radial)))
     tri = triangles(shape, top, min(tol / 2, 0.05))
     rest = spec["type"] == "rest3d"
-    if rest and not prev_ops and stock_top is None:
-        raise Rough3dError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
+    ref = ref_tool(spec) if rest else None
+    if ref and ref["d"] <= ts["d"] + 1e-9:
+        raise Rough3dError(f"残料开粗的参考刀（φ{ref['d']:g}）要比本工序的刀（φ{ts['d']:g}）大，不然没有残料")
+    if rest and not ref and not prev_ops and stock_top is None:
+        raise Rough3dError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）；零件在别处开过粗的，残料来源选“参考刀”")
     pl = R3.plan(tri, stock_lo, stock_hi, ts, stepdown=float(spec["step_down_mm"]), radial=radial, axial=axial, tol=tol,
                  fine=spec.get("fine_step_mm"), flat_detect=bool(spec.get("flat_detect", True)),
-                 rest_ops=list(prev_ops) if rest and prev_ops else None, ignore=spec.get("ignore_mm"), stock_top=stock_top,
-                 parts=holder_parts(t))
+                 rest_ops=list(prev_ops) if rest and prev_ops and not ref else None, ignore=spec.get("ignore_mm"),
+                 stock_top=stock_top, parts=holder_parts(t), ref_tool=ref)
     safe = float(stock_hi[2]) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))

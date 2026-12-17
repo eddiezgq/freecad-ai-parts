@@ -76,3 +76,12 @@ hyperMILL（MAXX Machining 精加工）、Mastercam（Accelerated Finishing）�
 - 没做：对称桶形、三圆弧（3 Radii）刀；按残留高度自动算行距；陡峭 / 浅滩自动分区；避碰；三轴精加工用透镜刀；侧刃铣用桶形刀。
 - 出处：Autodesk Fusion 博客 “Reduce Cycle Time with Circle Segment Cutters”；Cimatron 帮助 “Cutter Technology: Circle Segment Cutters”
   （四种形状、刀轴与面法向夹角范围）；OPEN MIND hyperMILL MAXX Machining 精加工说明。
+
+## 实现补记（2026-12-15）
+
+- **走刀行**：锥形桶、切线形精加工陡壁按等高线一层层走（层距按上一层法向的水平分量换算，使沿面的行距约等于“行距 × 刀径”）；
+  透镜形照俯视平行线。陡壁用俯视平行线时一行在壁上只占几个点，不能用。
+- **近壁底接触点下移**：大圆弧中点接触时刀尖离接触点有十几毫米（Ø10 R250 锥角 10° 的刀约 17 mm），壁底几层刀尖会扎进底面、
+  夹具或工作台（FreeCAD 端到端测试第一次就查出撞钳口、撞回转台）。自动刀轴时在大圆弧 [φ₁, φ*] 里取最大的 φ 使刀尖不低于这个面的最低处；
+  φ₁ 也不行的刀位不走（原因栏写“留给清根”）。这就是 Fusion 的“最低接触点”、hyperMILL 的接触点控制的简化版。
+- 用圆弧段刀具时前倾、侧倾两个数不用（刀轴按第 4 条自动定，或按刀轴策略），原因栏不另提示。

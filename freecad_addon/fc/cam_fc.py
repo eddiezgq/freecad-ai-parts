@@ -134,6 +134,11 @@ def sim_tool(t: dict, n: int) -> dict:
             out["L"] = float(t["flute_length_mm"])
         if t.get("corner_radius_mm"):
             out["corner_r"] = float(t["corner_radius_mm"])
+    if t["kind"] == "barrel_endmill":                                    # 圆弧段刀具（ADR-0259）
+        out.update(kind="barrel", form=t["barrel_form"], seg_r=float(t["segment_radius_mm"]), corner_r=float(t["corner_radius_mm"]),
+                   L=float(t["flute_length_mm"]))
+        if t.get("barrel_taper_deg"):
+            out["taper"] = float(t["barrel_taper_deg"])
     if kind == "chamfer":
         out["angle"] = float(t["tip_angle_deg"])
         out["tip_d"] = float(t.get("tip_diameter_mm", 0.0))
@@ -647,12 +652,13 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 hi = (bb0.XMax, bb0.YMax, float(stock_top))
                 prev = [(cam_rough3d.R3_spec(o), o["moves"]) for o in prog_ops]
                 rest = spec0["type"] == "rest3d"
+                by_ops = rest and not spec0.get("rest_ref")   # 残料来源 = 参考刀（ADR-0266）：不看前面的工序
                 fn = None
-                if frame or (rest and rest_from):         # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
+                if frame or (by_ops and rest_from):       # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
                     fn = _rest5x_top(frame, top, stock_work or ((bb0.XMin, bb0.YMin, bb0.ZMin - top), hi),
                                      ([{"tool": o["tool"], "moves": o["moves"], "frame": _prog_frame(frame, top)} for o in prog_ops]
-                                      + list(rest_from)) if rest else [], m.Shape, spec0)
-                    if rest and not prog_ops and not rest_from:
+                                      + list(rest_from)) if by_ops else [], m.Shape, spec0)
+                    if by_ops and not prog_ops and not rest_from:
                         raise CamFcError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
                     if not math.isfinite(fn.z_max):
                         raise CamFcError("{}：这个方向上已经没有料了".format(spec0.get("title", "三维开粗")))

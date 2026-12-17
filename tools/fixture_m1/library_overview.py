@@ -32,11 +32,17 @@ def _first(items: dict, key: str) -> str:
 def _name(cid: str) -> str:
     if cid.startswith("MADE-PIN-PLATE"):
         return "一面两销定位板（要做，自研）"
+    if cid.startswith("MADE-DISC-PLATE"):
+        return "盘套定位支承板（要做，自研）"
+    if cid.startswith("MADE-CENTER-PIN"):
+        return "定心销（要做，按孔配做）"
+    if ".fap-design." in cid:                           # 自研族生成件：型号里有小数点，取整个型号
+        return f"{cid.split('.fap-design.', 1)[1]}（要做，自研）"
     tail = cid.rsplit(".", 1)[-1]
     if ".fap-generated.cs-" in cid:
         return f"压板 {tail.split('-')[1]}（测试元件）"
     if "norelem" in cid:
-        return f"诺瑞勒孔系底板 {tail}"
+        return f"诺瑞勒孔系底板 {tail}" if tail.startswith("01126") else f"诺瑞勒 {tail}"
     return tail
 
 
@@ -51,6 +57,7 @@ def build() -> tuple[list[dict], list[dict]]:
         stuck = "；".join(d["auto"].get("why", [])) if not d["auto"]["ok"] else (_first(it, "装得上") if fit != "pass" else _first(it, "夹得住"))
         parts.append({"part": r["part"], "class": d["code"]["shape_name"], "family": d["code"]["family"],
                       "preferred": d["code"].get("preferred") or "", "mode": d["auto"].get("mode") or "",
+                      "scheme": d["auto"].get("scheme_family") if d["auto"].get("scheme_used") else "",
                       "fit": WORD.get(fit, fit), "hold": WORD.get(hold, hold), "seconds": d["seconds"].get("合计"),
                       "stuck": stuck[:160]})
         for lib, rr in d["runs"].items():

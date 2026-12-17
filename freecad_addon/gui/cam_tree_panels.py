@@ -358,6 +358,9 @@ class JobPanel:
 
 # ---------------------------------------------------------------- 工序
 IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
+REST_SOURCES = (("ops", "前面的工序"), ("ref", "参考刀"))   # 三维残料开粗的残料来源（ADR-0266）
+PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
+CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
 AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
@@ -495,6 +498,12 @@ class OpPanel:
             self._axis_tab(spin)
         if op.OpKind == "impeller5":                      # 叶轮流道（ADR-0261）
             self._impeller_tab(spin)
+        if op.OpKind == "parallel":                       # 平行精加工（ADR-0263）
+            self._parallel_tab(spin)
+        if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
+            self._zlevel_tab(spin)
+        if op.OpKind == "rest3d":                         # 三维残料开粗的残料来源（ADR-0266）
+            self._rest_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -730,6 +739,104 @@ class OpPanel:
                 "Allowance5": self.imp_allow.value(), "StepDown5": self.imp_ap.value(), "Tilt": self.imp_lean.value(),
                 "PoleMin": self.imp_pole.value()}
 
+    def _parallel_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.par_auto = QtWidgets.QCheckBox(T("行的方向沿零件长边"))
+        self.par_auto.setChecked(float(getattr(op, "PassAngle", -1.0)) < 0)
+        f.addRow("", self.par_auto)
+        self.par_angle = spin(max(0.0, float(getattr(op, "PassAngle", -1.0))), 0, 180, 2)
+        f.addRow(T("行的方向 °（从 +X 量起）"), self.par_angle)
+        self.par_from = spin(float(getattr(op, "SlopeFrom", 0.0)), 0, 90, 2)
+        self.par_to = spin(float(getattr(op, "SlopeTo", 90.0)), 0, 90, 2)
+        f.addRow(T("只铣坡度从 °"), self.par_from)
+        f.addRow(T("到 °"), self.par_to)
+        self.par_dir = QtWidgets.QComboBox()
+        for k, label in PASS_DIRS:
+            self.par_dir.addItem(T(label), k)
+        self.par_dir.setCurrentIndex(max(self.par_dir.findData((getattr(op, "PassDir", "") or "both").strip()), 0))
+        f.addRow(T("走刀方向"), self.par_dir)
+        self.par_cross = QtWidgets.QCheckBox(T("再加一组转 90° 的行"))
+        self.par_cross.setChecked(bool(getattr(op, "CrossPass", False)))
+        f.addRow("", self.par_cross)
+        self.tabs.addTab(w, T("平行精加工"))
+
+    def _zlevel_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.zl_from = spin(float(getattr(op, "SlopeFrom", 0.0)), 0, 90, 2)
+        self.zl_to = spin(float(getattr(op, "SlopeTo", 90.0)), 0, 90, 2)
+        f.addRow(T("只铣坡度从 °"), self.zl_from)
+        f.addRow(T("到 °"), self.zl_to)
+        self.zl_add = QtWidgets.QCheckBox(T("缓处加层（两层沿面距离超过行距的地方）"))
+        self.zl_add.setChecked(bool(getattr(op, "AddCuts", True)))
+        f.addRow("", self.zl_add)
+        self.zl_min = spin(float(getattr(op, "MinStepDown", 0.0)), 0, 10, 3)
+        f.addRow(T("加层最小层深 mm（0 = 层深的 1/16）"), self.zl_min)
+        self.zl_flat = QtWidgets.QCheckBox(T("平缓处、平面用平行往复补刀"))
+        self.zl_flat.setChecked(bool(getattr(op, "FlatCuts", True)))
+        f.addRow("", self.zl_flat)
+        self.zl_dir = QtWidgets.QComboBox()
+        for k, label in CUT_DIRS:
+            self.zl_dir.addItem(T(label), k)
+        self.zl_dir.setCurrentIndex(max(self.zl_dir.findData((getattr(op, "CutDir", "") or "climb").strip()), 0))
+        f.addRow(T("走刀方向"), self.zl_dir)
+        self.tabs.addTab(w, T("等高精加工"))
+
+    def zlevel_settings(self) -> dict:
+        if self.zl_from.value() >= self.zl_to.value():
+            raise CO.CamObjError(T("坡度范围的起要小于止"))
+        return {"SlopeFrom": self.zl_from.value(), "SlopeTo": self.zl_to.value(), "AddCuts": self.zl_add.isChecked(),
+                "FlatCuts": self.zl_flat.isChecked(), "CutDir": self.zl_dir.currentData() or "climb", "MinStepDown": self.zl_min.value()}
+
+    def parallel_settings(self) -> dict:
+        if self.par_from.value() >= self.par_to.value():
+            raise CO.CamObjError(T("坡度范围的起要小于止"))
+        return {"PassAngle": -1.0 if self.par_auto.isChecked() else self.par_angle.value(), "SlopeFrom": self.par_from.value(),
+                "SlopeTo": self.par_to.value(), "PassDir": self.par_dir.currentData() or "both", "CrossPass": self.par_cross.isChecked()}
+
+    def _rest_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.rest_src = QtWidgets.QComboBox()
+        for k, label in REST_SOURCES:
+            self.rest_src.addItem(T(label), k)
+        self.rest_src.setCurrentIndex(max(self.rest_src.findData((getattr(op, "RestSource", "") or "ops").strip()), 0))
+        f.addRow(T("残料来源"), self.rest_src)
+        self.rest_d = spin(float(getattr(op, "RefDiameter", 0.0) or 0.0), 0, 200, 3)
+        self.rest_rc = spin(float(getattr(op, "RefCornerR", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("参考刀直径 mm"), self.rest_d)
+        f.addRow(T("参考刀刀尖圆角 mm（0 = 平底）"), self.rest_rc)
+        hint = QtWidgets.QLabel(T("参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料"))
+        hint.setWordWrap(True)
+        f.addRow(hint)
+        self.rest_src.currentIndexChanged.connect(self._rest_src_changed)
+        self._rest_src_changed()
+        self.tabs.addTab(w, T("残料来源"))
+
+    def _rest_src_changed(self, *_):
+        ref = (self.rest_src.currentData() or "ops") == "ref"
+        self.rest_d.setEnabled(ref)
+        self.rest_rc.setEnabled(ref)
+
+    def rest_settings(self) -> dict:
+        k = self.rest_src.currentData() or "ops"
+        if k == "ref":
+            if self.rest_d.value() <= 0:
+                raise CO.CamObjError(T("残料来源是参考刀，要填参考刀直径"))
+            if self.rest_rc.value() > self.rest_d.value() / 2:
+                raise CO.CamObjError(T("参考刀圆角不能大于半径"))
+        return {"RestSource": k, "RefDiameter": self.rest_d.value(), "RefCornerR": self.rest_rc.value()}
+
     def _axis_mode_changed(self, *_):
         k = self.ax_mode.currentData() or ""
         self.ax_ref.setEnabled(bool(k))
@@ -764,6 +871,24 @@ class OpPanel:
         if op.OpKind == "impeller5":
             a = self.impeller_settings()
             if not hasattr(op, "ImpMode"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "parallel":
+            a = self.parallel_settings()
+            if not hasattr(op, "PassAngle"):              # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "zlevel":
+            a = self.zlevel_settings()
+            if not hasattr(op, "AddCuts"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "rest3d":
+            a = self.rest_settings()
+            if not hasattr(op, "RestSource"):             # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

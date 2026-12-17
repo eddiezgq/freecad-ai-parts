@@ -20,6 +20,7 @@ from engine.fixture import autoplan as AP
 from engine.fixture import clampcode as C
 from engine.fixture import matrices as M
 from engine.fixture import realpart as R
+from engine.fixture import scheme as S
 from engine.fixture import topology as T
 from tools.fixture_m1 import run_job as J
 
@@ -49,7 +50,11 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
     out = {"part": name, "geometry": gpath, "step_sha256": g["step_sha256"], "code": {k: v for k, v in cc.items() if k != "skeleton"},
            "skeleton": cc["skeleton"], "auto": {k: v for k, v in b.items() if k not in ("setup", "feats")},
            "seconds": {"识别": round(t[1] - t[0], 3), "装夹码": round(t[2] - t[1], 3), "写装夹": round(t[3] - t[2], 3)}, "runs": {}}
+    fam = M.family_for_class(cc["shape_class"])
+    tpl = fam is not None and fam["id"] in S.FAMILIES      # 轴、盘套：原拼装器拼不了时按方案族模板直接放件（ADR-0260 S5）
     if not b["ok"]:
+        if tpl:
+            return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, list(cfg["libraries"]))
         out["verdict"] = "unknown"
         out["stuck"] = "；".join(b["why"])
         return out
@@ -72,7 +77,6 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
         sysm = M.system_of(res, g)                     # 三矩阵（ADR-0260 S2）：C、A_f 照拼好的夹具，A_p 照零件几何
-        fam = M.family_for_class(cc["shape_class"])
         same = fam is not None and fam["mode"] == b["mode"]  # 用的不是本族骨架（如盘套按一面两销装）：族的豁免不用
         loc = M.locating(sysm, fam if same else None)    # 轴线 S5 接（V 形块、孔加端面的拼装还没有）：本族要豁免时现在判 unknown
         out["runs"][key]["system"] = {**sysm.to_json(), "family": fam["id"] if fam else None, "family_mode_used": same,
@@ -83,6 +87,48 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
                                                    "text": [f.message for f in loc.result.findings]}}
         out["seconds"][f"拼装校核（{key}）"] = round(dt, 3)
     out["seconds"]["合计"] = round(t[3] - t[0] + tot, 3)
+    stuck = [k for k, v in out["runs"].items() if (v.get("assembly") or {}).get("status") != "ok"]
+    if tpl and stuck:
+        return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, stuck)
+    return out
+
+
+def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str]) -> dict:
+    """方案族模板直接放件（ADR-0260 S5）：keys 里的几套库原拼装器没拼出来（或首选定位方式拼装器不会），按模板放；
+    放得下就用它的结果顶替（原来卡在哪写进 notes），放不下且原来有结果的留原结果、另记 scheme_try"""
+    pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
+    used = []
+    for key in keys:
+        lib = cfg["libraries"][key]
+        plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
+        t0 = time.perf_counter()
+        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp)
+        out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
+        old = out["runs"].get(key)
+        run = S.to_run(p, loc, lib["text"])
+        if old is not None:
+            fit = (old.get("items") or {}).get("装得上") or {}
+            was = ("；".join(f"{k}：{v}" for k, v in ((old.get("assembly") or {}).get("stuck") or {}).items())
+                   or next((m_ for st_, m_ in fit.get("findings", []) if st_ in ("fail", "unknown")), "拼装没拼出来"))
+            if not p.ok:
+                old["scheme_try"] = run["scheme"]
+                continue
+            run["notes"].insert(0, f"原拼装器（{out['auto'].get('mode')}）没拼出来（{was}），按方案族模板 {fam['id']} 直接放件")
+        out["runs"][key] = run
+        if p.ok:
+            used.append(key)
+    out["auto"]["scheme_family"] = fam["id"]
+    if used:
+        out["auto"]["scheme_used"] = used
+        out["auto"]["why"] = [*out["auto"].get("why", []), f"原拼装器拼不了：按方案族模板 {fam['id']}（{fam['name']}）直接放件（ADR-0260 S5）"]
+        out["auto"]["ok"], out["auto"]["mode"] = True, fam["mode"]
+        out.pop("verdict", None)
+        out.pop("stuck", None)
+    elif not out["auto"]["ok"]:
+        out["verdict"] = "unknown"
+        out["stuck"] = "；".join([*out["auto"]["why"], *(f"模板放件（{k}）：{'；'.join(v['scheme']['why'])}"
+                                                         for k, v in out["runs"].items() if "scheme" in v)])
+    out["seconds"]["合计"] = round(sum(v for k, v in out["seconds"].items() if k != "合计"), 3)
     return out
 
 
