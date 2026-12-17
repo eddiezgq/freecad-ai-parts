@@ -165,6 +165,8 @@ class JobProxy:
         _add(obj, "App::PropertyString", "TurnMode", "上次同步装夹时的干法（single / twin；ADR-0106 C4d）", "single", hidden=True)
         _add(obj, "App::PropertyString", "QualityOps", "质量：工厂的工序号，每个程序（每次装夹）一个，逗号分隔，按程序顺序（推送质量服务器用，ADR-0265 65b）", "")
         _add(obj, "App::PropertyStringList", "QualityChars", "质量：特性对应，一行一个“气泡号: 特征名, 特征名”——由人指定，不猜（ADR-0265 65b）")
+        _add(obj, "App::PropertyString", "QualitySent", "质量：上次发出时每道工序的程序哈希、刀、夹具（JSON；比出换刀、换程序、换夹具就开首件，ADR-0265 65c）",
+             "", hidden=True)
         _add(obj, "App::PropertyString", "DraftInfo", "起草者与 AI 记录（JSON：by、source_kind、总说明、AI 记录路径与最后一条哈希；ADR-0163 第 1、3 节）",
              "", hidden=True)
 
@@ -3320,3 +3322,40 @@ def quality_plan(job, result: dict) -> tuple[list[dict], dict, list[str]]:
                                 "features": Q.names(getattr(o, "QualityFeatures", ""))} for o in objs]})
     chars, errs = Q.parse_chars("\n".join(getattr(job, "QualityChars", None) or []))
     return plan, chars, errs
+
+
+def tool_ids(job) -> dict[str, str]:
+    """T号 → 刀具 id（加工树里各工序选的刀；同一个号选了不同的刀时记成“a / b”，换刀照样比得出来）"""
+    out: dict[str, list[str]] = {}
+    for s in setups(job):
+        for o in ops(s):
+            out.setdefault(f"T{int(o.ToolNumber)}", [])
+            if o.ToolId and o.ToolId not in out[f"T{int(o.ToolNumber)}"]:
+                out[f"T{int(o.ToolNumber)}"].append(o.ToolId)
+    return {t: " / ".join(v) for t, v in out.items()}
+
+
+def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis: str, meas_mode: str,
+                   feature: str | None = None) -> dict:
+    """刀补提议的检查上下文（govern.check，ADR-0163 第 6 节）：第 k 个程序、T 号 tool_no。
+    依据是企业目录里这台机床的加工记录（cam-record/1）；刃口取这把刀最近一条记录的刃口。
+    企业没配的（显著性系数、单步与累计上限、过程标准差、当前累计值）不填：对应几条报未知，由人带理由判。"""
+    from analysis.cam import fixture as FX
+    from analysis.cam import machines, postproc
+    from analysis.cam import record as RC
+
+    rel = (((result.get("data") or {}).get("programs") or [])[k]).get("release") or {}
+    tid = tool_ids(job).get(f"T{int(tool_no)}", "")
+    recs = _records(job)
+    mine = [r for r in recs if RC.get(r, "tool.id") == tid]
+    if axis == "X" and job.Kind == "turn":
+        try:
+            mode = FX.lathe_x_wear(machines.get(job.Machine))
+        except (OSError, ValueError, KeyError):
+            mode = None
+    else:
+        mode = "radius"                               # 铣刀半径补偿 D、长度补偿 Z、车床 Z：单边量
+    return {"records": {r["id"]: r for r in recs}, "program_sha256": postproc.program_sha256(rel.get("text") or ""),
+            "tool_id": tid, "machine_id": job.Machine, "edge": RC.get(mine[-1], "tool.edge") if mine else None,
+            "registers": {register: {"axis": axis, "mode": mode}}, "meas_mode": meas_mode, "feature": feature,
+            "basis_ids": [r["id"] for r in mine if RC.get(r, "program.sha256") == postproc.program_sha256(rel.get("text") or "")][-10:]}
