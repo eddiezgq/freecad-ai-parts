@@ -92,6 +92,7 @@ class Cutting:
     radial_ratio: float
     axial_ratio: float
     text: str
+    faces: tuple[int, ...] | None = None    # 刀心放在哪些面上（ADR-0260 S2a 示意载荷：零件最高的朝上平面，不当加工面）；None 按这次加工的面
 
 
 @dataclass(frozen=True)
@@ -847,7 +848,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         st.findings = [Finding(WARN, f.message + fixed) if f.status == FAIL and "夹紧部位" in f.message
                        else f for f in st.findings]
     if cond.cutting is not None and res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
-        settings = replace(settings, cases=tuple(_milling_cases(cond.cutting, res.assembly, res.machined, by)))
+        settings = replace(settings, cases=tuple(_milling_cases(
+            cond.cutting, res.assembly, res.machined if cond.cutting.faces is None else cond.cutting.faces, by)))
         res.cases = settings.cases
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,

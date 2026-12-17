@@ -73,17 +73,20 @@
    "首选定位方式“v-block”现有拼装器还不会拼，改用3-2-1",
    "3-2-1 候选里没有三个面都对齐坐标轴、都在零件最外侧的，按面积最大的那组试"
   ],
+  "load_faces": [
+   7
+  ],
   "scheme_family": "shaft-V"
  },
  "seconds": {
   "识别": 0.002,
   "装夹码": 0.0,
-  "写装夹": 0.018,
-  "拼装校核（real）": 0.088,
-  "拼装校核（test）": 0.173,
-  "合计": 0.292,
+  "写装夹": 0.021,
+  "拼装校核（real）": 0.091,
+  "拼装校核（test）": 0.238,
+  "合计": 0.362,
   "模板放件（real）": 0.005,
-  "模板放件（test）": 0.006
+  "模板放件（test）": 0.005
  },
  "runs": {
   "real": {
@@ -519,6 +522,138 @@
    "source": {
     "kind": "auto",
     "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "load": {
+   "id": "load",
+   "kind": "plane",
+   "name": "示意载荷面（平面组 plane3，ADR-0260 S2a）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -4.440892098500626e-16,
+      -0.4036160633188395,
+      240.00000000000003
+     ],
+     "area_mm2": 554.1569996683071,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      -4.440892098500626e-16,
+      -0.4036160633188395,
+      240.00000000000003
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ },
+ "illustrative_load": {
+  "table": "schema/rules/illustrative-cutting.json",
+  "operation": "粗铣零件放好后最高的朝上平面（面铣）；刀心放在这块面的四角和形心，每处按 engine/workholding/cutting.py 取 24 个方向 × 切向两向 × 轴向两向",
+  "material": {
+   "kienzle": "C45E",
+   "k2": {
+    "material": "steel",
+    "condition": "含碳量大于 0.3%"
+   },
+   "tier": "示意值",
+   "source": "零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档"
+  },
+  "verdict": {
+   "label": "示意通过",
+   "text": "示意通过（示意值，实际按工艺改）",
+   "fail_label": "示意不通过",
+   "rule": "F3 的载荷里只要有一个数的等级是“示意值”，结论就按示意记：算通过记“示意通过”，算不通过记“示意不通过”，都不进正式通过、不通过的统计；示意值逐项列在结论旁边。载荷全部有出处时照常记通过、不通过"
+  },
+  "conditions": {
+   "safety_factor": {
+    "value": {
+     "K0": "base",
+     "K1": "rough",
+     "K2": {
+      "row": "face_mill_fc",
+      "material": "steel",
+      "condition": "含碳量大于 0.3%"
+     },
+     "K3": "interrupted",
+     "K4": "manual",
+     "K5": "handle_convenient",
+     "K6": "contact_definite"
+    },
+    "tier": "工艺选定",
+    "source": "吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）：粗铣、端面铣主切削力、断续切削（示意工况不知道面是否连续，取断续偏安全）、手动夹紧、操作方便、接触点确定；K2 的材料档跟着零件材料行走（material 里的 k2），取区间上端（engine/workholding/clamp_factors.py 本来就取上端）"
+   },
+   "friction_by_rule": {
+    "value": true,
+    "tier": "出处",
+    "source": "吴拓手册第 78 页的表（schema/rules/clamp-friction.json，ADR-0222）"
+   },
+   "tightening_torque_nm": {
+    "value": {
+     "*": "rated"
+    },
+    "tier": "理论计算",
+    "source": "压板按元件自己写的额定拧紧力矩拧（自研压板族 R5 按螺钉强度算出的 max_tightening_torque_nm）；元件没写的不补，F8 照旧判不了"
+   },
+   "thread_friction": {
+    "value": "family",
+    "tier": "出处",
+    "source": "族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）"
+   },
+   "cutting": {
+    "kienzle": {
+     "value": "C45E",
+     "tier": "示意值",
+     "source": "零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档"
+    },
+    "d_mm": {
+     "value": 50,
+     "tier": "示意值",
+     "source": "教学缺省：中等尺寸可转位面铣刀直径，没有出处"
+    },
+    "teeth": {
+     "value": 4,
+     "tier": "示意值",
+     "source": "教学缺省：Ø50 面铣刀齿数，没有出处"
+    },
+    "feed_per_rev_mm": {
+     "value": 0.6,
+     "tier": "示意值",
+     "source": "每齿进给 0.15 × 齿数 4（教学缺省：粗铣每齿进给，没有出处）"
+    },
+    "ap_mm": {
+     "value": 2,
+     "tier": "示意值",
+     "source": "教学缺省：粗铣切深，没有出处"
+    },
+    "ae_mm": {
+     "value": 50,
+     "tier": "理论计算",
+     "source": "切宽取等于刀径（满刀宽，同时切削齿数最多，偏安全）"
+    },
+    "kappa_deg": {
+     "value": 45,
+     "tier": "示意值",
+     "source": "教学缺省：可转位面铣刀常用 45° 主偏角，没有出处"
+    },
+    "radial_ratio": {
+     "value": 0.5,
+     "tier": "示意值",
+     "source": "径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业）"
+    },
+    "axial_ratio": {
+     "value": 0.5,
+     "tier": "示意值",
+     "source": "轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业）"
+    }
    }
   }
  }

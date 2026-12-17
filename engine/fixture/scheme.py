@@ -962,7 +962,7 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
                                                 "不伸出底板、不占同一个孔" + (f"；其中 {len(made)} 种是自研件（要做）" if made else "")))
     for t in p.by_geometry:
         items["装得上"].findings.append(Finding(PASS, t))
-    items["夹得住"].findings.append(Finding(UNKNOWN, "没有工序的切削载荷（示意切削载荷规则表 ADR-0260 S2a 还没有）：力封闭判不了；"
+    items["夹得住"].findings.append(Finding(UNKNOWN, "没有工序的切削载荷；示意切削载荷（ADR-0260 S2a）还没接到方案族模板放件这条路：力封闭判不了；"
                                                       + "；".join(p.clamp_force)))
     items["刀够得着不碰"].findings.append(Finding(UNKNOWN, "没有工序数据，加工面不知道，刀具通道没查"))
     items["变形可接受"].findings.append(Finding(UNKNOWN, "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"

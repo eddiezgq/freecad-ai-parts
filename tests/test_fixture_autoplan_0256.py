@@ -94,7 +94,8 @@ PRESSED = ["examples/fixtures/m1/wqls_l_geometry.json", "examples/fixtures/parts
 
 @pytest.mark.parametrize("path", PRESSED, ids=lambda p: Path(p).stem)
 def test_press_clamps_assembled_on_the_top_face(path):
-    """第四轮：压紧面是零件最高的面时外包在那里截平，测试库的压板压得上（2 点）；没有切削工况，夹得住照实判不了"""
+    """第四轮：压紧面是零件最高的面时外包在那里截平，测试库的压板压得上（2 点）。
+    ADR-0260 S2a 起没有工序数据时用示意切削载荷算 F3：夹得住记“示意通过 / 示意不通过”（原来没有载荷，照实判不了）"""
     from tools.fixture_m1 import auto_plan as AU
     from tools.fixture_m1 import run_job as J
     rp, rc = J.real_library()
@@ -103,7 +104,10 @@ def test_press_clamps_assembled_on_the_top_face(path):
     straps = sum(n for cid, n in run["assembly"]["bom"].items() if ".cs-" in cid)
     assert straps == 2, run["assembly"]["bom"]
     hold = run["items"]["夹得住"]
-    assert hold["status"] == "unknown" and any("离底板面" in f[1] and f[0] == "pass" for f in hold["findings"])
+    assert any("离底板面" in f[1] and f[0] == "pass" for f in hold["findings"])
+    assert hold.get("label") in ("示意通过", "示意不通过")                       # F3 真算了，而且记成示意结论
+    assert any(f[1].startswith("F3：") for f in hold["findings"])
+    assert any(f[1].startswith("用了示意值") for f in hold["findings"])
 
 
 def test_press_needs_reported_when_no_strap_reaches():

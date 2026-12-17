@@ -330,6 +330,10 @@ def to_dict(res: R.Result, text: str) -> dict:
          "machined": [f"F{i}" for i in res.machined], "rotation": res.rotation,
          "items": {k: {"status": r.status, "findings": [[f.status, f.message] for f in r.findings]} for k, r in res.items.items()},
          "notes": res.notes}
+    hold = d["items"].get("夹得住")
+    if hold is not None and res.cases and any(k == "夹得住" for k, *_ in res.illustrative) and hold["status"] in ("pass", "fail"):
+        # F3 的载荷用到示意值（ADR-0260 S2a）：结论记“示意通过 / 示意不通过”，不进正式通过、不通过的统计
+        hold["label"] = "示意通过" if hold["status"] == "pass" else "示意不通过"
     if a is not None:
         d["assembly"] = {"status": a.status, "plate": a.plate, "pose": a.pose, "bom": a.bom, "steps": a.steps, "stuck": a.stuck,
                          "notes": a.notes, "contacts": [[n, list(p), list(q)] for n, p, q in a.contacts],

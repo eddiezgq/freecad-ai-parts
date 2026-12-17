@@ -110,7 +110,13 @@ def test_s5_cases_pressed_on_the_real_library(part):
     assert sum(1 for x in v["system"]["rows"] if x["role"] == "clamp") >= 2
     msgs = [m for _, m in v["items"]["夹得住"]["findings"]]
     assert not any("碰压紧" in m for m in msgs)
-    assert not any(s == "fail" for s, _ in v["items"]["夹得住"]["findings"])
+    # ADR-0260 S2a 起 F3 按示意切削载荷算（Eddie 2026-12-17 同意改这条）：F3 的结论记成示意结论；
+    # F3 以外的夹紧发现仍不许不通过，并且 F3 必须真算过、用的示意值必须列出来
+    hold = v["items"]["夹得住"]
+    assert not any(s == "fail" and not m.startswith("F3") for s, m in hold["findings"])
+    assert hold.get("label") in ("示意通过", "示意不通过")
+    assert any(m.startswith("F3：") for _, m in hold["findings"])
+    assert any(m.startswith("用了示意值") for _, m in hold["findings"])
 
 
 def test_pin_plate_notch_gives_way_to_a_clamp_column():
