@@ -3885,6 +3885,20 @@
   "category": "geom",
   "title": {"zh": "只铣 / 避开选中面：台阶零件只铣低面从台阶 + R 开始，避开高面带间隙 d 从台阶 + R + d 开始", "en": "Machine only / avoid selected faces: on a step, machining only the lower face starts at step + R; avoiding the upper face with clearance d starts at step + R + d"},
   "source": "ADR-0268"
+ },
+ {
+  "id": "CAM-441",
+  "test": "tests/test_cam_steep_shallow_0269.py::test_continuous_spiral_on_cone",
+  "category": "geom",
+  "title": {"zh": "陡区连续螺旋：65° 锥面上相邻层环接成一条螺旋，Z 一路下降，不低于精确刀位、离它不超过 0.05 mm", "en": "Continuous steep spiral: on a 65° cone adjacent level rings join into one spiral going down, never below the exact cutter location and within 0.05 mm of it"},
+  "source": "ADR-0269"
+ },
+ {
+  "id": "CAM-442",
+  "test": "tests/test_cam_steep_shallow_0269.py::test_shallow_scallop_ring_spacing",
+  "category": "geom",
+  "title": {"zh": "缓区等残高：平顶和 20° 缓坡上相邻环半径差在 行距 × cos20° 到 行距 之间（± 5 %）", "en": "Shallow scallop passes: on the flat top and 20° slope the ring radius step is between stepover × cos20° and the stepover (± 5 %)"},
+  "source": "ADR-0269"
  }
  ]
 }

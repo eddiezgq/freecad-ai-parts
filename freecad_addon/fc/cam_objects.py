@@ -277,6 +277,16 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "FlatCuts", "等高精加工：加层也不够的平缓处、平面用平行往复补刀", True)
         _add(obj, "App::PropertyString", "CutDir", "等高精加工：climb = 顺铣，conventional = 逆铣", "climb")
         _add(obj, "App::PropertyFloat", "MinStepDown", "等高精加工：缓处加层最小层深（mm；0 = 层深的 1/16）", 0.0)
+        # 陡缓分区（ADR-0269）：只对 steep_shallow、rest_finish 有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyFloat", "Threshold", "陡缓分区：分界角（度，坡度不小于它的地方算陡区）", 45.0)
+        _add(obj, "App::PropertyFloat", "OverlapDist", "陡缓分区：陡区、缓区各往外扩的重叠距离（mm，0 = 行距）", 0.0)
+        _add(obj, "App::PropertyFloat", "WallClear", "陡缓分区：缓区平行刀路离陡壁的距离（mm）", 0.0)
+        _add(obj, "App::PropertyString", "StepDownMode", "陡缓分区：陡区层深（cusp = 按坡度恒残高，fixed = 固定层深）", "cusp")
+        _add(obj, "App::PropertyFloat", "StepDownFix", "陡缓分区：固定层深（mm）", 0.0)
+        _add(obj, "App::PropertyString", "ShallowType", "陡缓分区：缓区刀路（parallel = 平行，scallop = 等残高）", "parallel")
+        _add(obj, "App::PropertyBool", "Continuous", "陡缓分区：陡区相邻两层接成螺旋（少抬刀）", False)
+        _add(obj, "App::PropertyBool", "SteepFirst", "陡缓分区：先铣陡区再铣缓区（不勾 = 先缓后陡）", True)
+        _add(obj, "App::PropertyString", "SteepOrder", "陡缓分区：陡区顺序（level = 按层，region = 一面墙铣到底再换下一面）", "level")
         # 三维残料开粗的残料来源（ADR-0266）：只对 rest3d 有用
         _add(obj, "App::PropertyString", "RestSource", "三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）")
@@ -816,6 +826,8 @@ def _mill_spec(job, op):
         spec["cut_dir"] = (getattr(op, "CutDir", "") or "climb").strip()
         if float(getattr(op, "MinStepDown", 0.0)) > 0:
             spec["min_stepdown_mm"] = float(op.MinStepDown)
+    if op.OpKind in ("steep_shallow", "rest_finish"):   # 陡缓分区参数（ADR-0269）
+        spec.update(steep_shallow_spec(op))
     if op.OpKind in ("steep_shallow", "rest_finish", "zlevel") and float(op.Ap or 0) > 0:
         spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
     if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
@@ -837,6 +849,29 @@ def _mill_spec(job, op):
         # （ADR-0173：原来开粗层深 10 mm，精加工一刀吃 4.6 mm，切深检查报错）。开粗在前、精加工后加，所以不看后面有没有精加工
         spec["fine_step_mm"] = round(min(FINE_STEP_MM, 0.25 * spec["step_down_mm"]), 3)
     return {**spec, **_mill_heights(op)}
+
+
+STEEP_SHALLOW_PROPS = ("Threshold", "OverlapDist", "WallClear", "StepDownMode", "StepDownFix", "ShallowType", "Continuous",
+                       "SteepFirst", "SteepOrder")
+
+
+def steep_shallow_spec(op) -> dict:
+    """陡缓分区、三维残料精加工的参数（ADR-0269）→ cam_finish3d 的 spec 字段；旧文档没有这些属性时取缺省（= 原来的做法）"""
+    g = lambda k, d: getattr(op, k, d)
+    out = {"threshold_deg": float(g("Threshold", 45.0)), "wall_clearance_mm": float(g("WallClear", 0.0) or 0.0),
+           "shallow_type": (g("ShallowType", "") or "parallel").strip(), "continuous": bool(g("Continuous", False)),
+           "steep_first": bool(g("SteepFirst", True)), "steep_order": (g("SteepOrder", "") or "level").strip()}
+    if not 0.0 <= out["threshold_deg"] <= 90.0:
+        raise CamObjError(f"{op.Label}：分界角要在 0–90° 之间")
+    if out["shallow_type"] not in ("parallel", "scallop") or out["steep_order"] not in ("level", "region"):
+        raise CamObjError(f"{op.Label}：缓区刀路只能是 parallel / scallop，陡区顺序只能是 level / region")
+    if float(g("OverlapDist", 0.0) or 0.0) > 0:
+        out["overlap_mm"] = float(op.OverlapDist)
+    if (g("StepDownMode", "") or "cusp").strip() == "fixed":
+        if float(g("StepDownFix", 0.0) or 0.0) <= 0:
+            raise CamObjError(f"{op.Label}：陡区层深选了固定层深，但层深没填")
+        out["step_down_fixed_mm"] = float(op.StepDownFix)
+    return out
 
 
 BOUNDARY_PROPS = ("BoundaryMode", "BoundarySketches", "Containment", "BoundaryOffset", "ContactPoint", "AvoidSketches", "SurfFaces",
@@ -2982,7 +3017,7 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
-    for k in BOUNDARY_PROPS:                       # 加工边界跟着复制（ADR-0268）
+    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS:  # 加工边界（ADR-0268）、陡缓分区参数（ADR-0269）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):
