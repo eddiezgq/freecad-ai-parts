@@ -364,8 +364,9 @@ def tet_shape(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return gamma, dmax
 
 
-def local_quality(tets: np.ndarray, P: dict, at, radius: float) -> dict | None:
-    """at 点 radius 之内（有角点在内）的单元：最小 gamma、最大二面角及其位置"""
+def local_quality(tets: np.ndarray, P: dict, at, radius: float, straightened_at=()) -> dict | None:
+    """at 点 radius 之内（有角点在内）的单元：最小 gamma、最大二面角及其位置；
+    straightened_at：局部改成直边的单元形心（细则-F5 决定 4），数一数有几个在这个范围里"""
     C = np.asarray(tets)[:, :4]
     X = np.array([[P[int(n)] for n in row] for row in C], float)
     near = (np.linalg.norm(X - np.asarray(at, float)[None, None, :], axis=2) <= radius).any(axis=1)
@@ -376,7 +377,9 @@ def local_quality(tets: np.ndarray, P: dict, at, radius: float) -> dict | None:
     cen = X[near].mean(axis=1)
     return {"elements": int(near.sum()), "gamma_min": round(float(g[ig]), 4), "gamma_min_at": [round(float(x), 3) for x in cen[ig]],
             "dihedral_max_deg": round(float(dm[idd]), 2), "dihedral_max_at": [round(float(x), 3) for x in cen[idd]],
-            "radius_mm": round(float(radius), 4)}
+            "radius_mm": round(float(radius), 4),
+            "straightened_near": int(sum(np.linalg.norm(np.asarray(c, float) - np.asarray(at, float)) <= radius
+                                         for c in straightened_at))}
 
 
 def local_quality_item(lq: dict | None) -> dict | None:
@@ -389,6 +392,8 @@ def local_quality_item(lq: dict | None) -> dict | None:
             bad.append(f"{what}处 {q['gamma_min_at']} 有形状很差的单元（gamma {q['gamma_min']:.3g} < {LOCAL_GAMMA_MIN}）")
         if q["dihedral_max_deg"] > LOCAL_DIHEDRAL_MAX_DEG:
             bad.append(f"{what}处 {q['dihedral_max_at']} 有扁平单元（最大二面角 {q['dihedral_max_deg']:.1f}° > {LOCAL_DIHEDRAL_MAX_DEG:.0f}°）")
+        if q.get("straightened_near"):
+            bad.append(f"{what}处有 {q['straightened_near']} 个单元的边改成了直边（升二阶后太扭曲，曲面按弦近似）")
     if not bad:
         return None
     more = f"；另有 {len(bad) - 1} 处，见 local_quality" if len(bad) > 1 else ""      # 整句一个模板，英文才翻得出

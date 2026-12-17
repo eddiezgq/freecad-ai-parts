@@ -1,4 +1,24 @@
 {
+"{}处有 {} 个单元的边改成了直边（升二阶后太扭曲，曲面按弦近似）": "{}: {} elements nearby had their edges straightened (too distorted after going quadratic; the curved surface is approximated by chords)",
+"实体 {}：S8R 壳单元（ADR-0267）这一版还没接上求解，请先用 S6（不写 shell_element）": "Body {}: S8R shell elements (ADR-0267) are not wired to the solver in this version yet; use S6 for now (leave shell_element out)",
+"实体 {}：箱形截面（ADR-0267）这一版还没接上求解": "Body {}: box sections (ADR-0267) are not wired to the solver in this version yet",
+"按曲率加密会让网格超限，面 {}（{}，约 {} mm）没有细分：那里的应力会被算小，真正的最大应力可能就在那里，所以不能据此下结论；离它远的地方的结果不受影响": "Refining by curvature would exceed the mesh limit, so face {} ({}, about {} mm) was not refined: stress there is underestimated and the true maximum may be there, so no conclusion can rest on it; results away from it are not affected",
+"没有翻转单元，形状很差的单元很少；{} 个单元升二阶后太扭曲，只把这几个单元的边改成了直边（位置见 straightened_at），其余单元保持曲边": "No inverted elements and very few badly shaped ones; {} elements were too distorted after going quadratic, so only their edges were straightened (positions in straightened_at); all other elements keep curved edges",
+"要这里的应力，就在这个面附近单独加密（加密球），或把全局网格放粗、留出单元数": "If you need the stress here, refine around this face (a refinement ball), or coarsen the global mesh to leave room for elements",
+"六面体网格只用于实体；壳、梁不写 element": "Hexahedral meshing is for solids only; leave element out for shells and beams",
+"六面体网格这一版不接绑定、接触、螺栓、连接单元（{}）：请先用四面体（不写 element）": "Hexahedral meshing does not yet take bonded contact, contact, bolts or connection elements ({}): use tetrahedra for now (leave element out)",
+"六面体网格这一版只接线弹性、小变形：请先用四面体（不写 element）": "Hexahedral meshing only takes linear elastic, small-deformation analyses for now: use tetrahedra (leave element out)",
+"六面体网格这一版只接线性静力、模态、屈曲，不接 {}：请先用四面体（不写 element）": "Hexahedral meshing only takes linear static, modal and buckling for now, not {}: use tetrahedra (leave element out)",
+"扫掠网格升阶后单元类型不对": "The swept mesh has the wrong element type after raising the order",
+"扫掠重建后的几何元素个数和原来不同（维数 {}：{} 对 {}）": "After the sweep rebuild the number of geometric entities differs from the original (dimension {}: {} vs {})",
+"扫掠重建后几何元素的对应不唯一（维数 {}）": "After the sweep rebuild the entity mapping is not unique (dimension {})",
+"扫掠重建后有几何元素对不回原来的编号（维数 {}）": "After the sweep rebuild some entities cannot be matched to the original numbering (dimension {})",
+"找不到一对平行、形状相同、其余面都与之垂直的端面（零件不是一个截面直线拉伸出来的）": "No pair of parallel, identical end faces with all other faces perpendicular to them (the part is not one cross-section extruded along a straight line)",
+"端面划不成全四边形（会出现楔形单元）": "The end face cannot be meshed with quadrilaterals only (wedge elements would appear)",
+"零件有 {} 个实体，扫掠只认单个实体": "The part has {} solids; sweeping only takes a single solid",
+"扫掠六面体网格：没有翻转单元，长宽比大于 20 的单元很少": "Swept hexahedral mesh: no inverted elements, very few with aspect ratio above 20",
+"把网格尺寸调小，或把扫掠方向的分层加密": "Reduce the mesh size, or use more layers along the sweep direction",
+"长宽比大于 20 的六面体占 {}，可能影响结果": "Hexahedra with aspect ratio above 20 make up {}; results may be affected",
 "G65 P9811 要写且只写 X、Y、Z 中的一个": "G65 P9811 needs exactly one of X, Y, Z",
 "G65 P9812 要写且只写 X、Y 中的一个（宽度）": "G65 P9812 needs exactly one of X, Y (the width)",
 "G65 P9812：槽比测针球还窄": "G65 P9812: the slot is narrower than the stylus ball",
@@ -7555,5 +7575,6 @@
 "参考刀直径 mm": "Reference tool diameter mm",
 "参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料": "Reference tool: rest material is what this tool, with the same stock to leave, could not reach after roughing the part fully; previous operations are not used (for parts roughed elsewhere). Steps left between roughing levels are not counted as rest material",
 "残料来源": "Rest source",
-"残料来源是参考刀，要填参考刀直径": "The rest source is a reference tool; enter the reference tool diameter"
+"残料来源是参考刀，要填参考刀直径": "The rest source is a reference tool; enter the reference tool diameter",
+"{}：自研压板压紧点离板宽中线 {} mm，压板弯曲和夹紧力仍按中线算，偏心带来的扭转没校核（ADR-0260 S5）": "{}: the self-designed strap presses {} mm off the strap-width centre line; strap bending and clamping force are still computed on the centre line, the torsion from the offset is not checked (ADR-0260 S5)"
 }
