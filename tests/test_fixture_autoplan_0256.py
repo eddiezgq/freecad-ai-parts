@@ -70,7 +70,11 @@ def test_parts_that_assemble_after_round_two(path):
     # 第四轮：先只拼定位、查压板够不够得着、只压最高的面，压不上不再白搜（第三轮最慢约 90 秒）
     assert r["seconds"]["合计"] < 60
     hold = r["runs"]["test"]["items"]["夹得住"]
-    assert hold["status"] in ("fail", "unknown") and any("压紧" in f[1] for f in hold["findings"])   # 压紧拼了，结果照实写
+    # 压紧拼了，结果照实写；机壳上件改拉紧（ADR-0260 S5 第六步）：查拉紧拼了、只差拉紧力出处，没有一条判不通过
+    kw = "拉紧" if "wqls_u" in path else "压紧"
+    assert hold["status"] in ("fail", "unknown") and any(kw in f[1] for f in hold["findings"])
+    if kw == "拉紧":
+        assert hold["status"] == "unknown" and not any(f[0] == "fail" for f in hold["findings"])
 
 
 def test_half_cylinder_pin_holes_are_merged():
