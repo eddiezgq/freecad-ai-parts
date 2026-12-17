@@ -57,3 +57,18 @@ def test_load_face_is_not_a_machined_face_and_verdict_is_labelled():
 def test_safety_factor_choice_is_illustrative_without_process_data():
     """没有工序数据时安全系数各档是假定的，记示意值（会列在结论旁边）"""
     assert T["safety_factor"]["tier"] == "示意值"
+
+
+def test_hold_label_only_for_f3_under_illustrative_load():
+    """示意标签只给 F3 自己的结论；F3 以外有不通过的发现时照常记不通过（ADR-0260 S2a，审查意见）"""
+    from tools.fixture_m1.run_job import hold_label
+    f3_fail = {"status": "fail", "findings": [["fail", "F3：夹不住"], ["warn", "用了示意值：…"]]}
+    f3_pass = {"status": "pass", "findings": [["pass", "F3：夹得住"]]}
+    other = {"status": "fail", "findings": [["pass", "F3：夹得住"], ["fail", "压紧 F1：压板碰零件"]]}
+    both = {"status": "fail", "findings": [["fail", "F3：夹不住"], ["fail", "F8：拧紧力矩超过许用"]]}
+    assert hold_label(f3_fail, True, True) == "示意不通过"
+    assert hold_label(f3_pass, True, True) == "示意通过"
+    assert hold_label(other, True, True) is None
+    assert hold_label(both, True, True) is None
+    assert hold_label(f3_fail, True, False) is None                  # 载荷全有出处：照常记
+    assert hold_label(f3_fail, False, True) is None                  # F3 没算

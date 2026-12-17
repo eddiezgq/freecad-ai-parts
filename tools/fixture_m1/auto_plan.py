@@ -66,6 +66,9 @@ def illustrative(part: str, mode: str, load_faces: list[int]):
     else:
         cond["cutting"] = cut
     st, c = J.conditions({"conditions": cond})
+    if t["safety_factor"]["tier"] == "示意值":           # 安全系数档是假定的：和切削用量一样列在结论旁边（审查意见）
+        txt = f"安全系数档 {json.dumps(sf, ensure_ascii=False)}（{t['safety_factor']['source']}）"
+        c = replace(c, illustrative=(*c.illustrative, ("夹得住", txt)))
     if c.cutting is not None:
         c = replace(c, cutting=replace(c.cutting, faces=tuple(load_faces)))
     rec = {"table": "schema/rules/illustrative-cutting.json", "operation": t["operation"]["text"], "material": mat,

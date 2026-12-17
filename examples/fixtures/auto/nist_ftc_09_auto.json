@@ -86,12 +86,12 @@
   ]
  },
  "seconds": {
-  "识别": 0.063,
+  "识别": 0.079,
   "装夹码": 0.0,
   "写装夹": 0.002,
-  "拼装校核（real）": 10.449,
-  "拼装校核（test）": 10.326,
-  "合计": 20.84
+  "拼装校核（real）": 10.189,
+  "拼装校核（test）": 10.267,
+  "合计": 20.537
  },
  "runs": {
   "real": {
@@ -277,6 +277,10 @@
       [
        "warn",
        "用了示意值：示意粗铣 轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业））（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））（补上真实数据重跑，就是正式结论）"
       ]
      ],
      "label": "示意不通过"
@@ -891,6 +895,10 @@
       [
        "warn",
        "用了示意值：示意粗铣 轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业））（补上真实数据重跑，就是正式结论）"
+      ],
+      [
+       "warn",
+       "用了示意值：安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））（补上真实数据重跑，就是正式结论）"
       ]
      ],
      "label": "示意不通过"
@@ -1584,8 +1592,8 @@
      "K5": "handle_convenient",
      "K6": "contact_definite"
     },
-    "tier": "工艺选定",
-    "source": "吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）：粗铣、端面铣主切削力、断续切削（示意工况不知道面是否连续，取断续偏安全）、手动夹紧、操作方便、接触点确定；K2 的材料档跟着零件材料行走（material 里的 k2），取区间上端（engine/workholding/clamp_factors.py 本来就取上端）"
+    "tier": "示意值",
+    "source": "吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端）"
    },
    "friction_by_rule": {
     "value": true,
