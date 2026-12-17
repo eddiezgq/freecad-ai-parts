@@ -302,6 +302,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
         _add(obj, "App::PropertyFloat", "ProbeTol", "测头：只测量时的尺寸公差（mm，雷尼绍 H）")
         _add(obj, "App::PropertyFloat", "ProbeFeed", "测头：保护定位进给（mm/min）", PROBE_FEED)
+        _add(obj, "App::PropertyString", "ProbeChars", "测头：只测量时各测量项对应的图纸特性气泡号，逗号分隔，按测量项顺序（写了的结果打印出来回传质量，ADR-0265 65d）", "")
         _add(obj, "App::PropertyString", "ProbeData", "测头：测量项（JSON，程序坐标；重算时按点选的面定）", hidden=True)
 
     def onDocumentRestored(self, obj):
@@ -1338,8 +1339,11 @@ def regenerate_probe(op) -> None:
     except cam_fc.CamFcError as exc:
         raise CamObjError(str(exc)) from exc
     act = (getattr(op, "ProbeAction", "") or "set_wcs").strip()
-    for it in items:
+    chars = [c.strip() for c in str(getattr(op, "ProbeChars", "") or "").replace("，", ",").split(",")]
+    for i, it in enumerate(items):
         it["action"] = act
+        if act == "inspect" and i < len(chars) and chars[i]:
+            it["char"] = chars[i]                     # 气泡号由人写，按测量项顺序（ADR-0265 65d）
         it["feed"] = float(getattr(op, "ProbeFeed", 0.0) or PROBE_FEED)
         if act == "inspect":
             it["tol"] = float(getattr(op, "ProbeTol", 0.0) or 0.0)

@@ -167,7 +167,11 @@ class JobPanel:
         self.applied = QtWidgets.QPushButton(T("已批准刀补…"))
         self.applied.setToolTip(T("质量批准了、还没上机床的刀补；在机床上改完后在这里回报加工记录号"))
         self.applied.clicked.connect(self.applied_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset, self.applied):
+        self.probe_in = QtWidgets.QPushButton(T("读入测头结果…"))
+        self.probe_in.setToolTip(T("读入机床打印出来的测头测量结果（雷尼绍打印宏），按程序里写的气泡号发给质量确认（ADR-0265 65d）"))
+        self.probe_in.clicked.connect(self.probe_dialog)
+        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset, self.applied,
+                  self.probe_in):
             row.addWidget(b)
         lay.addLayout(row)
         self.summary = QtWidgets.QLabel("")
@@ -559,6 +563,71 @@ class JobPanel:
         self.status.setText(T("已回报：第 {id} 号刀补上了机床，加工记录 {rec}").format(id=ans.get("id"), rec=rec.strip()))
         return ans
 
+    def probe_docs(self, text: str, *, lot_no: str = "") -> list[tuple]:
+        """打印输出 → 每件的测头结果报文：[(报文或 None, 缺项, 提示)]。用哪个程序：正式程序里有要打印的测量项的那个
+        （只有一个时直接用；不止一个时按打印的特征对得上的那个，都对得上就不猜，报缺项）。"""
+        from analysis.cam import quality_link as Q
+
+        if self.result is None:
+            raise CO.CamObjError("先“计算并检查”，出了正式程序再推送")
+        comps = Q.parse_printout(text)
+        if not comps:
+            return [(None, ["文件里没有雷尼绍打印宏的输出（“COMPONENT NO … FEATURE NO …”）"], [])]
+        progs = (self.result.get("data") or {}).get("programs") or []
+        ks = [k for k, p in enumerate(progs) if Q.print_plan((p.get("release") or {}).get("text"))]
+        plan, _, _ = CO.quality_plan(self.job, self.result)
+        out = []
+        for c in comps:
+            fit = [k for k in ks if set(c["features"]) <= {x["feature"] for x in Q.print_plan(progs[k]["release"]["text"])}]
+            if len(fit) != 1:
+                why = "没有哪个程序要打印这些特征" if not fit else "不止一个程序对得上，分不清是哪个程序打的"
+                out.append((None, [T("件号 {c}：").format(c=c["component"]) + T(why)], []))
+                continue
+            k = fit[0]
+            op = plan[k]["operation"] if k < len(plan) else ""
+            out.append(Q.probe_results(self.result, k, c, operation=op, lot_no=lot_no))
+        return out
+
+    def probe_dialog(self):
+        from pathlib import Path
+
+        from PySide import QtWidgets
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        fn, _ = QtWidgets.QFileDialog.getOpenFileName(self.form, T("测头结果文件"), "", T("文本 (*.txt *.prn *.lst *.out);;所有文件 (*)"))
+        if not fn:
+            return None
+        lot, ok = QtWidgets.QInputDialog.getText(self.form, T("读入测头结果"), T("批号（可不填）"))
+        if not ok:
+            return None
+        try:
+            rows = self.probe_docs(Path(fn).read_text(encoding="utf-8", errors="replace"), lot_no=lot.strip())
+        except (CO.CamObjError, OSError) as exc:
+            self.status.setText(T(str(exc)))
+            return None
+        ready = [d for d, _, _ in rows if d is not None]
+        text = "\n".join(Q.probe_summary(d) for d in ready)
+        notes = [T(n) for _, _, ns in rows for n in ns] + [T(m) for d, ms, _ in rows if d is None for m in ms]
+        if notes:
+            text += "\n\n" + "\n".join(notes)
+        if not ready:
+            QtWidgets.QMessageBox.information(self.form, T("读入测头结果"), text)
+            return None
+        if QtWidgets.QMessageBox.question(self.form, T("读入测头结果"), text + "\n\n" + T("发给质量确认吗？")) != QtWidgets.QMessageBox.Yes:
+            return None
+        lines = []
+        for d in ready:
+            try:
+                ans = C.send_probe_results(d, log=self._log_path())
+            except C.QualityError as exc:
+                lines.append(T(str(exc)))
+                break
+            lines.append(Q.probe_summary(d) + "：" + T("已发（第 {id} 号），等质量人员确认").format(id=ans.get("id")))
+        self.status.setText("\n".join(lines))
+        return lines
+
     def compare_files(self, path_a, path_b) -> str:
         """两版程序（按本作业的机床读）→ 对比报告（Markdown，界面语言）"""
         from pathlib import Path
@@ -909,6 +978,9 @@ class OpPanel:
         f.addRow(T("尺寸公差 mm（只测量时必填）"), self.pr_tol)
         self.pr_feed = spin(float(getattr(op, "ProbeFeed", 0.0) or CO.PROBE_FEED), 1, 20000, 0)
         f.addRow(T("保护定位进给 mm/min"), self.pr_feed)
+        self.pr_chars = QtWidgets.QLineEdit(getattr(op, "ProbeChars", "") or "")
+        self.pr_chars.setPlaceholderText(T("如 3, 7A（按测量项顺序；写了的结果打印出来回传质量）"))
+        f.addRow(T("气泡号（只测量时）"), self.pr_chars)
         f.addRow("", QtWidgets.QLabel(T("测量进给在宏程序 / 测量循环里，按测头标定值走")))
         self.tabs.addTab(w, T("测量"))
 
@@ -930,7 +1002,8 @@ class OpPanel:
         act = self.pr_action.currentData() or "set_wcs"
         if act == "inspect" and self.pr_tol.value() <= 0:
             raise CO.CamObjError(T("只测量要填尺寸公差（mm，大于 0）"))
-        return {"ProbeAction": act, "ProbeTol": self.pr_tol.value(), "ProbeFeed": self.pr_feed.value()}
+        return {"ProbeAction": act, "ProbeTol": self.pr_tol.value(), "ProbeFeed": self.pr_feed.value(),
+                "ProbeChars": self.pr_chars.text().strip()}
 
     def _axis_tab(self, spin):
         from PySide import QtWidgets

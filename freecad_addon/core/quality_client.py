@@ -117,3 +117,15 @@ def send_first_piece(doc: dict, *, log: Path | None = None, opener=None) -> dict
     ans = call("POST", "/api/integration/v1/first-piece", doc, opener=opener)
     _log(log, {"what": "first_piece", **doc, "answer": {k: ans.get(k) for k in ("id", "status", "duplicate")}})
     return ans
+
+
+# ---------------------------------------------------------------- 65d 在机测量结果
+
+def send_probe_results(doc: dict, *, log: Path | None = None, opener=None) -> dict:
+    """一件的测头结果（wqo-probe-results/1）→ POST /api/integration/v1/probe-results；质量人员确认后才算数。"""
+    ans = call("POST", "/api/integration/v1/probe-results", doc, opener=opener)
+    _log(log, {"what": "probe_results", "item_code": doc.get("item_code"), "operation": doc.get("operation"),
+               "part_serial": doc.get("part_serial"), "program_sha256": doc.get("program_sha256"),
+               "results": {r["characteristic"]: r["value"] for r in doc.get("results") or []},
+               "answer": {k: ans.get(k) for k in ("id", "status")}})
+    return ans
