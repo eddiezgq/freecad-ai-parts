@@ -795,6 +795,134 @@ def parallel(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float
     return out
 
 
+def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float | None = None, tol: float = 0.01,
+                    floor: float | None = None, keep=None, slope_from: float = 0.0, slope_to: float = 90.0,
+                    direction: str = "both", cross: bool = False) -> list[np.ndarray]:
+    """平行精加工（ADR-0263，对标清单 B3，对照 Fusion Parallel）：问渠自己的精确刀位（drop），不用 OCL。
+    - angle_deg：行的方向（Pass Direction，缺省沿 XY 范围的长边）；
+    - slope_from / slope_to：只铣接触点处面坡度在这个范围里的地方（Slope，0° 水平、90° 竖直），段在范围外的地方断开；
+    - direction：both = 往复（Both Ways），one_way = 都沿行的方向（One Way），other_way = 都反过来（Other Way）；
+    - cross：再加一组转 90° 的行（Add Perpendicular Passes）。"""
+    if not 0.0 <= slope_from < slope_to <= 90.0:
+        raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
+    if direction not in ("both", "one_way", "other_way"):
+        raise ValueError(f"走刀方向只有 both、one_way、other_way，不是 {direction}")
+    lo2, hi2 = np.asarray(lo, float)[:2], np.asarray(hi, float)[:2]
+    if angle_deg is None:
+        angle_deg = 0.0 if hi2[0] - lo2[0] >= hi2[1] - lo2[1] else 90.0
+    out: list[np.ndarray] = []
+    for ang in ([float(angle_deg)] + ([float(angle_deg) + 90.0] if cross else [])):
+        d = np.array([math.cos(math.radians(ang)), math.sin(math.radians(ang))])
+        paths = parallel(mesh, c, lo, hi, stepover=stepover, angle_deg=ang, tol=tol, floor=floor, keep=keep)
+        if slope_from > 0.0 or slope_to < 90.0:
+            cut = []
+            for P in paths:
+                dr = drop(mesh, c, P[:, :2])
+                sl, hit = slope_deg(dr["normal"]), dr["kind"] > 0
+                ok = ~hit | ((sl >= slope_from - 1e-9) & (sl <= slope_to + 1e-9))
+                ok &= hit if slope_from > 0.0 else True             # 起始坡度大于 0：刀下没零件的地方（平地外）也不走
+                cut += _split_by(P, ok, False)
+            paths = cut
+        if direction != "both":
+            want = 1.0 if direction == "one_way" else -1.0
+            paths = [P if float((P[-1, :2] - P[0, :2]) @ d) * want >= 0 else P[::-1] for P in paths]
+        out += paths
+    return out
+
+
+def contour_finish(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
+                   stepdown: float | None = None, floor: float | None = None, slope_from: float = 0.0, slope_to: float = 90.0,
+                   add_cuts: bool = True, flats: bool = True, flat_levels: bool = True, min_stepdown: float | None = None,
+                   direction: str = "climb", region=None, contain=None) -> dict:
+    """等高精加工（ADR-0264，对标清单 B4，对照 Fusion Contour、Mastercam Waterline 的 Add cuts、NX 深度轮廓的“在层间切削”）：
+    问渠自己的等高（`waterlines`，精确刀位），不用 OCL。
+    - stepdown：层深（缺省 = 行距，行距按残留高度 `cusp_stepover`）；
+    - slope_from / slope_to：只铣接触点处面坡度在这个范围里的地方（0° 水平、90° 竖直），环在范围外断开；
+    - add_cuts：缓处加层（Fusion 的 Machine Shallow Areas）——相邻两层沿面的距离 ≈ 层深 / sin θ，超过行距的地方在两层中间
+      加半层（只留在需要的地方），最多加到层深 / 16（或 min_stepdown，Fusion 的 Minimum Shallow Stepdown）；
+    - flat_levels：平面高度上加一层（Fusion 的 Flat Area Detection），等高贴着平面边走；
+    - flats：平缓处补刀——比“加层也加不够”的坡度（arcsin(最小层深 / 行距)）还缓的地方（含真平面）用平行往复补，行距按残留高度；
+      不加层时只补真平面（坡度 < 0.1°）；
+    - direction：climb = 顺铣（零件在刀路右手边），conventional = 逆铣。
+    返回 {"paths": [从上往下的等高环 / 段], "flat": [补刀行], "levels", "added": 加层的高度, "stepdown", "stepover",
+          "flat_deg": 补刀坡度上限, "grid", "cl"}"""
+    if not 0.0 <= slope_from < slope_to <= 90.0:
+        raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
+    if direction not in ("climb", "conventional"):
+        raise ValueError(f"走刀方向只有 climb、conventional，不是 {direction}")
+    fl = mesh.zmin if floor is None else float(floor)
+    so = stepover if stepover is not None else cusp_stepover(c, cusp)
+    if so is None:
+        raise ValueError("平底刀没有圆角，残留高度定不了行距：请填行距")
+    dz = float(stepdown) if stepdown is not None else float(so)
+    dz_min = float(min_stepdown) if min_stepdown is not None else dz / 16.0
+    h = waterline_grid_step(c, tol, cap=min(0.5, so))
+    g = NodeGrid.cover(lo, hi, h, c.R + h)
+    cl = cl_grid(mesh, c, g)
+    on = cl["kind"] != 0
+    if region is not None:
+        on &= np.asarray(region(g), bool)
+    cm = None if contain is None else np.asarray(contain(g), bool)
+    if cm is not None:
+        on &= cm
+    sl = slope_deg(cl["normal"])
+    inr = on & (sl >= slope_from - 1e-9) & (sl <= slope_to + 1e-9)
+    keep = dilate_mask(inr, 1.5)
+    if cm is not None:
+        keep &= cm
+    levels: list[float] = []
+    added: list[float] = []
+    if inr.any():
+        zs = cl["z"][inr]
+        z_top, z_bot = float(zs.max()), max(float(zs.min()), fl)
+        n = max(1, math.ceil((z_top - z_bot) / dz - 1e-9))
+        levels = [float(z) for z in np.linspace(z_top, z_bot, n + 1)]
+        if flat_levels:                                   # 平面高度上加一层（Fusion 的 Flat Area Detection）：等高贴着平面边走一圈
+            fz = cl["z"][on & (cl["kind"] == 1) & (sl < 0.1)]
+            for z in np.unique(np.round(fz, 3)):
+                if z_bot - 1e-9 <= z <= z_top + 1e-9 and min(abs(z - q) for q in levels) > max(tol, 0.01):
+                    levels.append(float(z))
+            levels.sort(reverse=True)
+    need = so * np.sin(np.radians(sl))                    # 每个结点要的层深（沿面距离 ≈ 层深 / sin θ ≤ 行距）
+    extra: list[tuple[float, np.ndarray]] = []            # 加的层：(高度, 哪些结点要)
+    if add_cuts and len(levels) > 1:
+        Z = cl["z"]
+
+        def split(z1, z0):
+            if z1 - z0 < 2.0 * dz_min - 1e-9:
+                return
+            band = inr & (Z <= z1 + 1e-9) & (Z >= z0 - 1e-9) & (need < z1 - z0 - 1e-9)
+            if not band.any():
+                return
+            zm = 0.5 * (z1 + z0)
+            extra.append((zm, dilate_mask(band, 2.0) & keep))
+            split(z1, zm)
+            split(zm, z0)
+        for z1, z0 in itertools.pairwise(levels):
+            split(z1, z0)
+    zs_all = levels + [z for z, _m in extra]
+    masks = [keep] * len(levels) + [m for _z, m in extra]
+    rings = waterlines(mesh, c, cl, g, zs_all, tol)
+    out: list[tuple[float, np.ndarray]] = []
+    for z, m, loops in zip(zs_all, masks, rings, strict=True):
+        for ring in loops:
+            closed = bool(np.allclose(ring[0], ring[-1]))
+            for P in _split_by(ring, lookup(m, g, ring[:, :2]), closed=closed):
+                out.append((z, P if direction == "climb" else P[::-1]))
+    out.sort(key=lambda t: -t[0])                         # 从上往下
+    added = sorted({round(z, 6) for z, _m in extra}, reverse=True)
+    flat_paths: list[np.ndarray] = []
+    flat_deg = math.degrees(math.asin(min(1.0, dz_min / so))) if add_cuts else 0.1   # 不加层：只补真平面（同 flat_finish 缺省）
+    if flats and slope_from <= 1e-9:
+        fr = flat_finish(mesh, c, lo, hi, max_deg=flat_deg, tol=tol, cusp=cusp, stepover=stepover, floor=fl, contain=contain)
+        flat_paths = fr["paths"]
+        if region is not None:
+            rm = np.asarray(region(fr["grid"]), bool)
+            flat_paths = [q for P in flat_paths for q in _split_by(P, lookup(rm, fr["grid"], P[:, :2]), False)]
+    return {"paths": [P for _z, P in out], "flat": flat_paths, "levels": levels, "added": added, "stepdown": dz, "stepover": so,
+            "flat_deg": flat_deg, "grid": g, "cl": cl}
+
+
 # ---------------------------------------------------------------- 螺旋、放射（ADR-0231，对标清单 B9）
 SPIRAL_MAX_DEG = 10.0      # 螺旋靠中心处每段转角上限
 
@@ -1149,14 +1277,20 @@ def _lead(mesh: Mesh, c: Cutter, p: np.ndarray, d: np.ndarray, r: float, floor: 
 
 def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge: float, link_max: float,
                lead_r: float = 0.0, floor: float = -np.inf, comment: str | None = None,
-               feed_plane: float = -np.inf, stay_down: float = 0.0, tol: float = 0.01) -> list[dict]:
+               feed_plane: float = -np.inf, stay_down: float = 0.0, tol: float = 0.01, link_ok=None) -> list[dict]:
     """刀路折线（各自 (M,3)）→ 中间格式动作：第一条从安全高度下刀；相邻两条首尾距离不超过 link_max 且直线连过去不碰零件，
     就贴着零件走过去（不抬刀）；否则退到安全高度再过去。进退刀用竖直面内的四分之一圆弧（半径 lead_r，碰零件就改直上直下）。
     下刀：快移只到“进给高度”= max(进刀点 + 1, feed_plane)，再按下刀进给下去。零件上面还有前道工序留的料（开粗的台阶、余量），
     零件网格看不见它们，调用方要把 feed_plane 设在毛坯顶面以上，免得快移切料。
     stay_down（ADR-0169）：直线连不过去、但首尾距离不超过它时，沿零件表面走过去（刀位按 tol 加密），不抬刀——
-    残料区、分区边上的短刀路很多，每段都抬刀会满屏快移。"""
+    残料区、分区边上的短刀路很多，每段都抬刀会满屏快移。
+    link_ok（ADR-0268）：给了就是 XY 点列 → 能不能走（避让区域、避开的面）；贴着零件连过去、进退刀圆弧经过的点都要能走，否则抬刀 / 直上直下。"""
     out: list[dict] = []
+    ok_ = (lambda q: True) if link_ok is None else (lambda q: bool(link_ok(np.asarray(q, float)[:, :2])))
+
+    def lead(*a, **k):
+        arc = _lead(*a, **k)
+        return arc if not arc or ok_(np.array(arc)) else []
     if comment:
         out.append({"t": "comment", "text": comment})
     cur = prev_in = None
@@ -1171,22 +1305,23 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             tt = np.linspace(0, 1, k)[:, None]
             L = cur[None] + tt * (s - cur)[None]
             cz = np.maximum(drop(mesh, c, L[:, :2])["z"], floor)
-            if (cz <= L[:, 2] + 1e-9).all():
+            if (cz <= L[:, 2] + 1e-9).all() and ok_(L):
                 out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": float(s[2]), "f": f})
                 linked = True
         if not linked and cur is not None and float(np.hypot(*(s[:2] - cur[:2]))) <= stay_down:
             Lf = refine_many(mesh, c, [np.array([cur[:2], s[:2]])], tol, floor=floor)[0]
-            for q in Lf[1:]:
-                out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
-            out[-1]["z"] = float(s[2])
-            linked = True
+            if ok_(Lf):
+                for q in Lf[1:]:
+                    out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
+                out[-1]["z"] = float(s[2])
+                linked = True
         if not linked:
             if cur is not None:
-                lo_ = _lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
+                lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
                 for q in lo_[1:]:
                     out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
                 out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
-            li = _lead(mesh, c, s, P[1] - s, lead_r, floor, out=False)
+            li = lead(mesh, c, s, P[1] - s, lead_r, floor, out=False)
             first = li[0] if li else s
             out.append({"t": "rapid", "x": float(first[0]), "y": float(first[1]), "z": safe})
             zf = min(safe, max(float(first[2]) + 1.0, feed_plane))
@@ -1200,7 +1335,7 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
         cur = P[-1]
         prev_in = P[-2]
     if cur is not None:
-        lo_ = _lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
+        lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
         for q in lo_[1:]:
             out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})

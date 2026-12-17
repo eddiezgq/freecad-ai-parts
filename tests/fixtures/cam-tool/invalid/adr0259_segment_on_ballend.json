@@ -1,0 +1,20 @@
+{
+ "why": "ADR-0259：别的刀不写大圆弧半径",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "B6",
+    "kind": "ball_endmill",
+    "diameter_mm": 6,
+    "segment_radius_mm": 100,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0259 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}

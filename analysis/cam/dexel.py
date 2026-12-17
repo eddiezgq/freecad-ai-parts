@@ -93,6 +93,11 @@ class Tool:
             z1, r1 = fr[-1][1], fr[-1][3]
             fr.append((z1, max(L, z1 + _EPS), r1, r1 + (max(L, z1 + _EPS) - z1) * ta))
             return cls(fr)
+        if kind == "barrel":                     # 圆弧段刀具（ADR-0259）：刀尖精确球 + 圆弧按弦高 0.001 分成截圆锥
+            from analysis.cam import barrel as BR
+
+            fr, sph = BR.from_spec(spec).frusta()
+            return cls(fr, sphere=sph)
         if kind == "chamfer":                    # 倒角刀：刀尖小端直径 tip_d、锥角 angle，锥面到刀径 d 为止，再往上是圆柱
             r0 = float(spec.get("tip_d") or 0.0) / 2
             hc = (R - r0) / math.tan(math.radians(float(spec.get("angle") or 90.0)) / 2)

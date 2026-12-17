@@ -123,8 +123,10 @@ def _apply(m, v) -> tuple[float, float, float]:
 
 def _orientation(n1, n2):
     """把第一基准面外法向转到 −z、第二基准面外法向转到 −y 的旋转；做不到（两面不垂直于坐标轴或互相平行）时 None"""
+    def near(u, v):                      # 模型读出的法向带 1e-16 量级的舍入尾数（OpenCascade）：按 1e-9 认相等（ADR-0260 S5）
+        return all(abs(x - y) <= 1e-9 for x, y in zip(u, v, strict=True))
     for m in ROTS:
-        if _apply(m, n1) == (0.0, 0.0, -1.0) and _apply(m, n2) == (0.0, -1.0, 0.0):
+        if near(_apply(m, n1), (0.0, 0.0, -1.0)) and near(_apply(m, n2), (0.0, -1.0, 0.0)):
             return m
     return None
 

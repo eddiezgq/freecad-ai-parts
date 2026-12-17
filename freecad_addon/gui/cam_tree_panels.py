@@ -23,6 +23,7 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "live_face": ("flat_endmill",), "live_keyway": ("flat_endmill",), "live_flat": ("flat_endmill",),
               "live_incl_hole": ("drill", "flat_endmill"),
               "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
+              "impeller5": ("ball_endmill",),
               "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",)}
 _LAST = None                  # 最近打开的面板（测试用）
 
@@ -157,7 +158,10 @@ class JobPanel:
         self.diff = QtWidgets.QPushButton(T("程序对比…"))
         self.diff.setToolTip(T("两版程序差在哪：刀具、转速、进给、哪几行刀路不同、时间差（顺序号、注释、写法不同不算差别）"))
         self.diff.clicked.connect(self.compare_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save):
+        self.push = QtWidgets.QPushButton(T("推送质量服务器…"))
+        self.push.setToolTip(T("把放行的程序发到问渠质量：质量人员批准后才算受控版本，上机前可在质量平台核对（ADR-0265）"))
+        self.push.clicked.connect(self.push_dialog)
+        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push):
             row.addWidget(b)
         lay.addLayout(row)
         self.summary = QtWidgets.QLabel("")
@@ -255,6 +259,7 @@ class JobPanel:
             self.checks.addItem(it)
         self.ack.setEnabled(bool(pend))
         self.save.setEnabled(bool(json.loads(self.job.Programs or "{}")))
+        self.push.setEnabled(self.result is not None and bool(json.loads(self.job.Programs or "{}")))
         self.replay.setEnabled(bool(json.loads(getattr(self.job, "Replay", "") or "[]")))
 
     def do_acknowledge(self):
@@ -293,6 +298,64 @@ class JobPanel:
         if card and self.result is not None:
             files += [f for f in S.save(self.result, out, draft_doc=CO.card_doc(self.job), lang=lang) if f.suffix != ".nc"]
         return files
+
+    def quality_messages(self):
+        """每个程序的放行报文与缺项（ADR-0265 65a）：[(第几个, 报文或 None, 缺项)]"""
+        from analysis.cam import quality_link as Q
+
+        if self.result is None:
+            raise CO.CamObjError("先“计算并检查”，出了正式程序再推送")
+        n = len((self.result.get("data") or {}).get("programs") or [])
+        return [(k, *Q.program(self.result, k)) for k in range(n)]
+
+    def push_to_quality(self, *, opener=None) -> list[str]:
+        """把能发的程序发到质量服务器；返回每个程序一行结果（发了 / 没发及原因）。日志写在文档旁。"""
+        from pathlib import Path
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        doc_file = getattr(self.job.Document, "FileName", "") or ""
+        log = Path(doc_file).with_name(Path(doc_file).stem + f".{self.job.Name}.cam-quality.jsonl") if doc_file else None
+        out = []
+        for k, msg, miss in self.quality_messages():
+            if msg is None:
+                out.append(T("第 {n} 个程序没发：").format(n=k + 1) + "；".join(T(m) for m in miss))
+                continue
+            ans = C.send_program(msg, log=log, opener=opener)
+            state = T("已有同一版本，没有重复加") if ans.get("duplicate") else T("已发，等质量人员批准")
+            out.append(f"{Q.summary(msg)}：{state}")
+        return out
+
+    def push_dialog(self):
+        from PySide import QtWidgets
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        try:
+            rows = self.quality_messages()
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
+            return None
+        ready = [Q.summary(m) for _, m, _ in rows if m is not None]
+        blocked = [T("第 {n} 个程序：").format(n=k + 1) + "；".join(T(x) for x in miss) for k, m, miss in rows if m is None]
+        if not ready:
+            QtWidgets.QMessageBox.information(self.form, T("推送质量服务器"), "\n".join(blocked))
+            return None
+        url, _ = C.server()
+        text = T("发到 {url}：").format(url=url or T("（没填质量服务器）")) + "\n" + "\n".join(ready)
+        if blocked:
+            text += "\n\n" + T("这些不发：") + "\n" + "\n".join(blocked)
+        if QtWidgets.QMessageBox.question(self.form, T("推送质量服务器"), text) != QtWidgets.QMessageBox.Yes:
+            return None
+        try:
+            lines = self.push_to_quality()
+        except C.QualityError as exc:
+            QtWidgets.QMessageBox.warning(self.form, T("推送质量服务器"), T(str(exc)))
+            return None
+        self.status.setText("\n".join(lines))
+        return lines
 
     def compare_files(self, path_a, path_b) -> str:
         """两版程序（按本作业的机床读）→ 对比报告（Markdown，界面语言）"""
@@ -356,6 +419,13 @@ class JobPanel:
 
 
 # ---------------------------------------------------------------- 工序
+IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
+REST_SOURCES = (("ops", "前面的工序"), ("ref", "参考刀"))   # 三维残料开粗的残料来源（ADR-0266）
+PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
+CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
+BOUNDARY_MODES = (("none", "不加"), ("box", "零件外形框"), ("silhouette", "零件影子（俯视）"), ("curves", "选中的草图"))   # 加工边界（ADR-0268）
+CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"), ("outside", "刀刃可压到边界外"))
+SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
 AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
@@ -491,6 +561,16 @@ class OpPanel:
             self._probe_tab(spin)
         if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0244）
             self._axis_tab(spin)
+        if op.OpKind == "impeller5":                      # 叶轮流道（ADR-0261）
+            self._impeller_tab(spin)
+        if op.OpKind == "parallel":                       # 平行精加工（ADR-0263）
+            self._parallel_tab(spin)
+        if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
+            self._zlevel_tab(spin)
+        if op.OpKind == "rest3d":                         # 三维残料开粗的残料来源（ADR-0266）
+            self._rest_tab(spin)
+        if op.OpKind in CO.FINISH3D_KINDS:                # 三维精加工的加工边界（ADR-0268）
+            self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -690,6 +770,230 @@ class OpPanel:
         self._axis_mode_changed()
         self.tabs.addTab(w, T("刀轴"))
 
+    def _impeller_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.imp_mode = QtWidgets.QComboBox()
+        for k, label in IMP_MODES:
+            self.imp_mode.addItem(T(label), k)
+        self.imp_mode.setCurrentIndex(max(self.imp_mode.findData((getattr(op, "ImpMode", "") or "hub").strip()), 0))
+        f.addRow(T("加工方式"), self.imp_mode)
+        self.imp_n = QtWidgets.QSpinBox()
+        self.imp_n.setRange(0, 200)
+        self.imp_n.setValue(int(getattr(op, "BladeCount", 0) or 0))
+        f.addRow(T("叶片数（0 = 自动找）"), self.imp_n)
+        self.imp_all = QtWidgets.QCheckBox(T("所有流道都加工"))
+        self.imp_all.setChecked(bool(getattr(op, "ImpAll", True)))
+        f.addRow("", self.imp_all)
+        self.imp_allow = spin(float(getattr(op, "Allowance5", 0.0) or 0.0), 0, 10, 3)
+        f.addRow(T("轮毂、叶片余量 mm"), self.imp_allow)
+        self.imp_ap = spin(float(getattr(op, "StepDown5", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("开粗每层高度 mm（0 = 刀具半径）"), self.imp_ap)
+        self.imp_lean = spin(float(op.Tilt or 0.0), 0, 45, 2)
+        f.addRow(T("叶片精加工刀轴往外倒 °"), self.imp_lean)
+        self.imp_pole = spin(float(op.PoleMin or 0.0), 0, 30, 2)
+        f.addRow(T("离回转轴至少 °（让开奇异点，0 = 不让）"), self.imp_pole)
+        hint = QtWidgets.QLabel(T("点的面依次是：轮毂面、流道一侧的叶片面、另一侧的叶片面；刀轴在两侧叶片的展向之间插值"))
+        hint.setWordWrap(True)
+        f.addRow("", hint)
+        self.tabs.addTab(w, T("叶轮流道"))
+
+    def impeller_settings(self) -> dict:
+        return {"ImpMode": self.imp_mode.currentData() or "hub", "BladeCount": self.imp_n.value(), "ImpAll": self.imp_all.isChecked(),
+                "Allowance5": self.imp_allow.value(), "StepDown5": self.imp_ap.value(), "Tilt": self.imp_lean.value(),
+                "PoleMin": self.imp_pole.value()}
+
+    def _parallel_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.par_auto = QtWidgets.QCheckBox(T("行的方向沿零件长边"))
+        self.par_auto.setChecked(float(getattr(op, "PassAngle", -1.0)) < 0)
+        f.addRow("", self.par_auto)
+        self.par_angle = spin(max(0.0, float(getattr(op, "PassAngle", -1.0))), 0, 180, 2)
+        f.addRow(T("行的方向 °（从 +X 量起）"), self.par_angle)
+        self.par_from = spin(float(getattr(op, "SlopeFrom", 0.0)), 0, 90, 2)
+        self.par_to = spin(float(getattr(op, "SlopeTo", 90.0)), 0, 90, 2)
+        f.addRow(T("只铣坡度从 °"), self.par_from)
+        f.addRow(T("到 °"), self.par_to)
+        self.par_dir = QtWidgets.QComboBox()
+        for k, label in PASS_DIRS:
+            self.par_dir.addItem(T(label), k)
+        self.par_dir.setCurrentIndex(max(self.par_dir.findData((getattr(op, "PassDir", "") or "both").strip()), 0))
+        f.addRow(T("走刀方向"), self.par_dir)
+        self.par_cross = QtWidgets.QCheckBox(T("再加一组转 90° 的行"))
+        self.par_cross.setChecked(bool(getattr(op, "CrossPass", False)))
+        f.addRow("", self.par_cross)
+        self.tabs.addTab(w, T("平行精加工"))
+
+    def _zlevel_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.zl_from = spin(float(getattr(op, "SlopeFrom", 0.0)), 0, 90, 2)
+        self.zl_to = spin(float(getattr(op, "SlopeTo", 90.0)), 0, 90, 2)
+        f.addRow(T("只铣坡度从 °"), self.zl_from)
+        f.addRow(T("到 °"), self.zl_to)
+        self.zl_add = QtWidgets.QCheckBox(T("缓处加层（两层沿面距离超过行距的地方）"))
+        self.zl_add.setChecked(bool(getattr(op, "AddCuts", True)))
+        f.addRow("", self.zl_add)
+        self.zl_min = spin(float(getattr(op, "MinStepDown", 0.0)), 0, 10, 3)
+        f.addRow(T("加层最小层深 mm（0 = 层深的 1/16）"), self.zl_min)
+        self.zl_flat = QtWidgets.QCheckBox(T("平缓处、平面用平行往复补刀"))
+        self.zl_flat.setChecked(bool(getattr(op, "FlatCuts", True)))
+        f.addRow("", self.zl_flat)
+        self.zl_dir = QtWidgets.QComboBox()
+        for k, label in CUT_DIRS:
+            self.zl_dir.addItem(T(label), k)
+        self.zl_dir.setCurrentIndex(max(self.zl_dir.findData((getattr(op, "CutDir", "") or "climb").strip()), 0))
+        f.addRow(T("走刀方向"), self.zl_dir)
+        self.tabs.addTab(w, T("等高精加工"))
+
+    def zlevel_settings(self) -> dict:
+        if self.zl_from.value() >= self.zl_to.value():
+            raise CO.CamObjError(T("坡度范围的起要小于止"))
+        return {"SlopeFrom": self.zl_from.value(), "SlopeTo": self.zl_to.value(), "AddCuts": self.zl_add.isChecked(),
+                "FlatCuts": self.zl_flat.isChecked(), "CutDir": self.zl_dir.currentData() or "climb", "MinStepDown": self.zl_min.value()}
+
+    def parallel_settings(self) -> dict:
+        if self.par_from.value() >= self.par_to.value():
+            raise CO.CamObjError(T("坡度范围的起要小于止"))
+        return {"PassAngle": -1.0 if self.par_auto.isChecked() else self.par_angle.value(), "SlopeFrom": self.par_from.value(),
+                "SlopeTo": self.par_to.value(), "PassDir": self.par_dir.currentData() or "both", "CrossPass": self.par_cross.isChecked()}
+
+    def _rest_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.rest_src = QtWidgets.QComboBox()
+        for k, label in REST_SOURCES:
+            self.rest_src.addItem(T(label), k)
+        self.rest_src.setCurrentIndex(max(self.rest_src.findData((getattr(op, "RestSource", "") or "ops").strip()), 0))
+        f.addRow(T("残料来源"), self.rest_src)
+        self.rest_d = spin(float(getattr(op, "RefDiameter", 0.0) or 0.0), 0, 200, 3)
+        self.rest_rc = spin(float(getattr(op, "RefCornerR", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("参考刀直径 mm"), self.rest_d)
+        f.addRow(T("参考刀刀尖圆角 mm（0 = 平底）"), self.rest_rc)
+        hint = QtWidgets.QLabel(T("参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料"))
+        hint.setWordWrap(True)
+        f.addRow(hint)
+        self.rest_src.currentIndexChanged.connect(self._rest_src_changed)
+        self._rest_src_changed()
+        self.tabs.addTab(w, T("残料来源"))
+
+    def _rest_src_changed(self, *_):
+        ref = (self.rest_src.currentData() or "ops") == "ref"
+        self.rest_d.setEnabled(ref)
+        self.rest_rc.setEnabled(ref)
+
+    def rest_settings(self) -> dict:
+        k = self.rest_src.currentData() or "ops"
+        if k == "ref":
+            if self.rest_d.value() <= 0:
+                raise CO.CamObjError(T("残料来源是参考刀，要填参考刀直径"))
+            if self.rest_rc.value() > self.rest_d.value() / 2:
+                raise CO.CamObjError(T("参考刀圆角不能大于半径"))
+        return {"RestSource": k, "RefDiameter": self.rest_d.value(), "RefCornerR": self.rest_rc.value()}
+
+    def _boundary_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.bd_mode = combo(BOUNDARY_MODES, getattr(op, "BoundaryMode", "none"))
+        f.addRow(T("加工边界"), self.bd_mode)
+        self.bd_sk = list(getattr(op, "BoundarySketches", None) or [])
+        self.bd_av = list(getattr(op, "AvoidSketches", None) or [])
+        self.bd_faces = list(getattr(op, "SurfFaces", None) or [])
+        self.bd_sk_lab = QtWidgets.QLabel("")
+        b1 = QtWidgets.QPushButton(T("用选中的草图做边界"))
+        b1.clicked.connect(lambda: self._pick_sketches("bd_sk"))
+        f.addRow(b1, self.bd_sk_lab)
+        self.bd_contain = combo(CONTAINS, getattr(op, "Containment", "center"))
+        f.addRow(T("刀具位置"), self.bd_contain)
+        self.bd_off = spin(float(getattr(op, "BoundaryOffset", 0.0) or 0.0), -100, 100, 3)
+        f.addRow(T("附加偏置 mm（正 = 往外，刀在里时往里）"), self.bd_off)
+        self.bd_cp = QtWidgets.QCheckBox(T("按刀与零件的接触点判边界（不按刀心）"))
+        self.bd_cp.setChecked(bool(getattr(op, "ContactPoint", False)))
+        f.addRow("", self.bd_cp)
+        self.bd_av_lab = QtWidgets.QLabel("")
+        b2 = QtWidgets.QPushButton(T("用选中的草图做避让区域"))
+        b2.clicked.connect(lambda: self._pick_sketches("bd_av"))
+        f.addRow(b2, self.bd_av_lab)
+        self.bd_surf = combo(SURF_MODES, getattr(op, "SurfMode", "none"))
+        f.addRow(T("选中面"), self.bd_surf)
+        self.bd_faces_lab = QtWidgets.QLabel("")
+        b3 = QtWidgets.QPushButton(T("用选中的面"))
+        b3.clicked.connect(self._pick_surf_faces)
+        f.addRow(b3, self.bd_faces_lab)
+        self.bd_clear = spin(float(getattr(op, "AvoidClear", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("避让间隙 mm"), self.bd_clear)
+        self.bd_co = QtWidgets.QCheckBox(T("只在刀接触零件的地方走刀"))
+        self.bd_co.setChecked(bool(getattr(op, "ContactOnly", False)))
+        f.addRow("", self.bd_co)
+        self.bd_mode.currentIndexChanged.connect(self._boundary_changed)
+        self.bd_cp.toggled.connect(self._boundary_changed)
+        self._boundary_changed()
+        self.tabs.addTab(w, T("加工边界"))
+
+    def _boundary_changed(self, *_):
+        mode = self.bd_mode.currentData() or "none"
+        self.bd_contain.setEnabled(mode != "none" and not self.bd_cp.isChecked())
+        self.bd_off.setEnabled(mode != "none")
+        self.bd_cp.setEnabled(mode != "none")
+        self.bd_sk_lab.setText(T("{} 个").format(len(self.bd_sk)))
+        self.bd_av_lab.setText(T("{} 个").format(len(self.bd_av)))
+        self.bd_faces_lab.setText(T("{} 个面").format(sum(len(ss) if isinstance(ss, (list, tuple)) else 1 for _o, ss in self.bd_faces)))
+
+    def _pick_sketches(self, attr):
+        import FreeCADGui
+
+        objs = [o for o in FreeCADGui.Selection.getSelection()
+                if getattr(o, "Shape", None) is not None and not o.Shape.isNull() and any(w.isClosed() for w in o.Shape.Wires)]
+        setattr(self, attr, objs)
+        self._boundary_changed()
+        if not objs:
+            self.status.setText(T("先在三维视图或树里选含封闭线的草图（选空就是清掉）"))
+
+    def _pick_surf_faces(self):
+        import FreeCADGui
+
+        subs = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model
+                for n in x.SubElementNames if n.startswith("Face")]
+        self.bd_faces = [(self.job.Model, subs)] if subs else []
+        self._boundary_changed()
+        if not subs:
+            self.status.setText(T("先在零件上点选面（选空就是清掉）"))
+
+    def boundary_settings(self) -> dict:
+        mode = self.bd_mode.currentData() or "none"
+        if mode == "curves" and not self.bd_sk:
+            raise CO.CamObjError(T("加工边界选了草图，要先选草图再点“用选中的草图做边界”"))
+        sm = self.bd_surf.currentData() or "none"
+        if sm != "none" and not self.bd_faces:
+            raise CO.CamObjError(T("选中面设成了只铣 / 避开，要先点选面再点“用选中的面”"))
+        return {"BoundaryMode": mode, "BoundarySketches": self.bd_sk, "Containment": self.bd_contain.currentData() or "center",
+                "BoundaryOffset": self.bd_off.value(), "ContactPoint": self.bd_cp.isChecked(), "AvoidSketches": self.bd_av,
+                "SurfFaces": self.bd_faces, "SurfMode": sm, "AvoidClear": self.bd_clear.value(), "ContactOnly": self.bd_co.isChecked()}
+
     def _axis_mode_changed(self, *_):
         k = self.ax_mode.currentData() or ""
         self.ax_ref.setEnabled(bool(k))
@@ -718,6 +1022,36 @@ class OpPanel:
         if op.OpKind in ("surface5", "curve5"):
             a = self.axis_settings()
             if not hasattr(op, "TiltMax"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "impeller5":
+            a = self.impeller_settings()
+            if not hasattr(op, "ImpMode"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "parallel":
+            a = self.parallel_settings()
+            if not hasattr(op, "PassAngle"):              # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "zlevel":
+            a = self.zlevel_settings()
+            if not hasattr(op, "AddCuts"):                # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "rest3d":
+            a = self.rest_settings()
+            if not hasattr(op, "RestSource"):             # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind in CO.FINISH3D_KINDS:
+            a = self.boundary_settings()
+            if not hasattr(op, "BoundaryMode"):           # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
@@ -962,7 +1296,8 @@ class FiveOpCommand:
     def GetResources(self):
         tip = {"swarf5": "点一个或几个直纹面（圆锥、斜面、直纹曲面）：平底刀侧刃贴着面，刀轴沿直纹线（五轴联动）",
                "surface5": "点一个曲面：球头刀按曲面法向加前倾、侧倾精加工（五轴联动）",
-               "curve5": "点一条或几条边：球头刀沿边走，刀轴取边旁边朝上那个面的法向（五轴联动）"}[self.kind]
+               "curve5": "点一条或几条边：球头刀沿边走，刀轴取边旁边朝上那个面的法向（五轴联动）",
+               "impeller5": "依次点轮毂面、流道两侧的两个叶片面：流道开粗、轮毂精加工、叶片精加工，按叶片数复制到所有流道（五轴联动）"}[self.kind]
         return {"MenuText": T(CO.FIVE_KINDS[self.kind]), "ToolTip": T(tip)}
 
     def IsActive(self):

@@ -252,6 +252,13 @@ def test_panels_edit_confirm_calculate_save(gui, tmp_path):
             jp.do_acknowledge()
         assert jp.save.isEnabled(), jp.status.text()
         files = jp.save_to(tmp_path)
+        # 推送质量服务器（ADR-0265 65a）：按钮可点；程序号是占位（O1001），不发并说为什么，一次请求都不发
+        assert jp.push.isEnabled()
+        rows = jp.quality_messages()
+        assert rows and all(m is None and any("占位" in x for x in miss) for _, m, miss in rows)
+        sent = []
+        lines = jp.push_to_quality(opener=lambda req, timeout: sent.append(req))
+        assert not sent and len(lines) == len(rows) and "没发" in lines[0]
         names = {f.name for f in files}
         ncs = sorted(n for n in names if n.endswith(".nc"))
         assert [n.split("_O", 1)[1][:10] for n in ncs] == ["1001_fanuc", "1002_fanuc"] and "工艺卡与程序单.docx" in names

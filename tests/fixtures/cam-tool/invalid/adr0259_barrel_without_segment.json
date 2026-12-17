@@ -1,0 +1,22 @@
+{
+ "why": "ADR-0259：圆弧段刀具要写大圆弧半径",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-BG10",
+    "kind": "barrel_endmill",
+    "barrel_form": "tangent",
+    "diameter_mm": 10,
+    "corner_radius_mm": 1.5,
+    "flute_length_mm": 20,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0259 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}
