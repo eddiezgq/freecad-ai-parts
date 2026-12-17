@@ -1087,7 +1087,7 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
                   stepdown: float | None = None, stepdown_max: float | None = None, threshold_deg: float = 45.0, overlap: float | None = None,
                   wall_clearance: float = 0.0, angle_deg=None, floor: float | None = None,
                   region=None, contain=None, flat_deg: float | None = None, shallow_type: str = "parallel",
-                  continuous: bool = False) -> dict:
+                  continuous: bool = False, smooth: float = 0.0, junction: bool = False) -> dict:
     """陡缓分区精加工（ADR-0168 第 2 节 3）：陡处（零件面与水平面夹角 ≥ 分界角）走等高，缓处走平行；
     两区各向外扩“重叠距离”，接缝不留台阶。lo / hi：XY 加工范围（零件外形）。
     层深：给了 stepdown 就固定；否则按残留高度——两层之间陡区里最缓处要求的层深（行距 × sin 坡度）不够就在中间加层。
@@ -1178,7 +1178,8 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
         shallow_paths = []
     elif shallow_type == "scallop":                      # 等残高（ADR-0269）：区域 = 缓区外扩重叠距离（同平行）
         shallow_paths = scallop(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), tol=tol, cusp=cusp, stepover=so,
-                                region=lambda g2: lookup(shallow_k, g, g2.nodes()).reshape(g2.ny, g2.nx), floor=fl)["paths"]
+                                region=lambda g2: lookup(shallow_k, g, g2.nodes()).reshape(g2.ny, g2.nx), floor=fl,
+                                smooth=smooth, junction=junction)["paths"]       # 偏置倒圆、交汇处补刀（ADR-0270 第 7 条）
     else:
         shallow_paths = parallel(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), stepover=so,
                                  angle_deg=angle_deg, tol=tol, floor=fl, keep=lambda P: lookup(shallow_k, g, P))
@@ -1843,11 +1844,24 @@ def _scallop_correct(mesh: Mesh, c: Cutter, loops, sa, sb, target: float, band: 
 
 
 def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
-            region=None, floor: float | None = None, max_passes: int = 2000) -> dict:
+            region=None, floor: float | None = None, max_passes: int = 2000, order: str = "outside_in", direction: str = "any",
+            max_levels: int = 0, slope_from: float = 0.0, slope_to: float = 90.0, smooth: float = 0.0,
+            junction: bool = False) -> dict:
     """等残高（ADR-0168 第 2 节 4）：从区域边界往里一圈圈偏置，相邻两圈沿刀位面的距离 = 行距（残留高度处处相等）。
     距离按“一步一个行距”往里推：每一步算网格结点到上一圈的三维距离（刀位面上的直线距离，一步很短，近似曲面距离），
     取“已走距离 + 这一步距离”的等值线作下一圈。region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。
-    返回 {"paths": [闭环 (M,3)，从外往里], "stepover", "grid", "dist"}。"""
+    对标参数（ADR-0270，缺省 = 原来的做法）：order 里外顺序（outside_in / inside_out / shortest）；direction 走刀方向（any / climb /
+    conventional / both，顺铣 = 没铣的一侧在右边）；max_levels 只出离边界最近的几层（0 = 不限）；slope_from / slope_to 只铣接触点坡度在范围里的地方；
+    smooth 偏置倒圆距离（mm，每点离原圈不超过它）；junction 交汇处补刀（铺满时在“最后一层 + 半个行距”处再出一层）。
+    返回 {"paths": [闭环 (M,3)，按 order 排好], "level": [每条刀路的层号，0 起], "stepover", "grid", "dist", "levels"}。"""
+    if order not in ("outside_in", "inside_out", "shortest"):
+        raise ValueError(f"等残高里外顺序只能是 outside_in / inside_out / shortest，现在是 {order}")
+    if direction not in ("any", "climb", "conventional", "both"):
+        raise ValueError(f"等残高走刀方向只能是 any / climb / conventional / both，现在是 {direction}")
+    if not 0.0 <= slope_from < slope_to <= 90.0:
+        raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
+    if max_levels < 0 or smooth < 0:
+        raise ValueError("限圈数、偏置倒圆距离不能小于 0")
     fl = mesh.zmin if floor is None else float(floor)
     so = stepover if stepover is not None else cusp_stepover(c, cusp)
     if so is None:
@@ -1861,6 +1875,12 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
     reg = (cl["kind"] != 0) & box
     if region is not None:
         reg &= np.asarray(region(g), bool)
+    if slope_from > 0.0 or slope_to < 90.0:            # 坡度范围（ADR-0270 第 4 条）：区域再与接触点坡度在范围里求交
+        sl, hit = slope_deg(cl["normal"]), cl["kind"] > 0
+        ok = (sl >= slope_from - 1e-9) & (sl <= slope_to + 1e-9) & hit
+        if slope_from <= 0.0:
+            ok |= ~hit
+        reg &= ok
     Zc = np.where(np.isfinite(cl["z"]), cl["z"], fl)
     P3 = np.stack([X, Y, Zc], -1)
     D = np.where(reg, np.inf, -1.0)                       # 区域外 -1（等值线都闭在区域里）
@@ -1909,12 +1929,93 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
         levels.append(nxt_level)
         rings.append([L[:, :2] for L in cur])
         base = nxt_level
+        if max_levels and len(rings) >= max_levels:
+            break
+    else:
+        cur = []
+    if junction and not max_levels and cur and rings:   # 交汇处补刀（ADR-0270 第 6 条）：还有结点离最后一层超过半个行距
+        sa = np.vstack([C[:-1] for C in cur])
+        sb = np.vstack([C[1:] for C in cur])
+        left = reg & (D > base + 0.5 * step) & np.isfinite(D)
+        if left.any():
+            Df = np.where(np.isinf(D), 1e9, D)
+            loops = [L for L in contours(Df, g, base + 0.5 * step) if len(L) >= 4]
+            if loops:
+                extra = _scallop_correct(mesh, c, loops, sa, sb, 0.5 * step, band, fl, h)
+                levels.append(base + 0.5 * step)
+                rings.append([L[:, :2] for L in extra])
     # 刀路：每一圈（不含区域边界那一圈本身，就是推进时算出来、磨过的那一圈），按 tol 加密
     paths: list[np.ndarray] = []
     xy = [L for loops in rings for L in loops]
+    lv = [k for k, loops in enumerate(rings) for _ in loops]
+    if xy and smooth > 0:                              # 偏置倒圆（ADR-0270 第 5 条）：只改出刀路的圈，下一圈仍按原圈推
+        xy = [smooth_ring(L, smooth) for L in xy]
     if xy:
         paths = refine_many(mesh, c, xy, tol, floor=fl)
-    return {"paths": paths, "stepover": so, "grid": g, "dist": D, "levels": levels}
+    paths, lv = _scallop_arrange(paths, lv, order, direction)
+    return {"paths": paths, "level": lv, "stepover": so, "grid": g, "dist": D, "levels": levels}
+
+
+def smooth_ring(L, dist: float, iters: int = 200) -> np.ndarray:
+    """闭环 XY 拉普拉斯光顺（ADR-0270 第 5 条）：每次每点往两邻点中点挪一半，总位移超过 dist 的点拉回到离原位置 dist 处。
+    先按 dist / 4 加密，尖角才倒得圆。首尾相同的闭环进、闭环出。"""
+    L = np.asarray(L, float)[:, :2]
+    closed = len(L) > 2 and np.allclose(L[0], L[-1])
+    P = L[:-1] if closed else L
+    if len(P) < 3 or dist <= 0:
+        return L.copy()
+    seg = np.diff(np.vstack([P, P[:1]] if closed else P), axis=0)
+    n = np.maximum(np.ceil(np.hypot(*seg.T) / max(dist / 4, 1e-6)).astype(int), 1)
+    pts = [P[i] + seg[i] * (k / n[i]) for i in range(len(seg)) for k in range(n[i])]
+    if not closed:
+        pts.append(P[-1])
+    Q0 = np.array(pts)
+    Q = Q0.copy()
+    for _ in range(iters):
+        if closed:
+            mid = 0.5 * (np.roll(Q, 1, 0) + np.roll(Q, -1, 0))
+            Q = Q + 0.5 * (mid - Q)
+        else:
+            mid = 0.5 * (Q[:-2] + Q[2:])
+            Q[1:-1] += 0.5 * (mid - Q[1:-1])
+        d = Q - Q0
+        r = np.hypot(*d.T)
+        far = r > dist
+        Q[far] = Q0[far] + d[far] * (dist / r[far])[:, None]
+    return np.vstack([Q, Q[:1]]) if closed else Q
+
+
+def _ring_area(P) -> float:
+    x, y = np.asarray(P)[:, 0], np.asarray(P)[:, 1]
+    return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+def _scallop_arrange(paths, lv, order: str, direction: str):
+    """等残高圈的顺序与走向（ADR-0270 第 1、2 条）。顺铣 = 没铣的一侧在右边：从外往里（没铣的在圈里）顺时针，从里往外逆时针。"""
+    if not paths:
+        return paths, lv
+    idx = list(range(len(paths)))
+    if order == "inside_out":
+        idx = idx[::-1]
+    paths = [paths[i] for i in idx]
+    lv = [lv[i] for i in idx]
+    if direction != "any":
+        inward = order != "inside_out"
+        out = []
+        for k, P in enumerate(paths):
+            cw_want = inward                                   # 顺铣时要顺时针的情形
+            if direction == "conventional" or (direction == "both" and k % 2 == 1):
+                cw_want = not cw_want
+            closed = len(P) > 2 and np.allclose(P[0], P[-1])
+            is_cw = _ring_area(P[:-1] if closed else P) < 0
+            out.append(P[::-1].copy() if is_cw != cw_want else P)
+        paths = out
+    if order == "shortest":
+        key = {id(P): k for P, k in zip(paths, lv)}
+        ordered = order_paths(paths)
+        lv = [key.get(id(P), -1) for P in ordered]
+        paths = ordered
+    return paths, lv
 
 
 # ---------------------------------------------------------------- 三维残料精加工（B8）

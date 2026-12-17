@@ -96,6 +96,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
     offset_mm、contact_point、avoid_polys、surf_faces ["FaceN"] + surf_mode touch / avoid、avoid_clear_mm、contact_only）、
     shallow_type（parallel / scallop）、continuous（陡区连续螺旋）、steep_first（缺省 True）、steep_order（level / region）——陡缓分区、三维残料精加工（ADR-0269）、
+    scallop_order（outside_in / inside_out / shortest）、scallop_dir（any / climb / conventional / both）、scallop_passes（0 = 不限）、
+    smooth_mm（偏置倒圆）、junction（交汇处补刀）——等残高（ADR-0270；后两项陡缓分区的缓区等残高也用）、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
     auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
     from . import cam_rough3d
@@ -136,7 +138,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
              "threshold_deg": float(spec.get("threshold_deg", 45.0)), "overlap": spec.get("overlap_mm"),
              "wall_clearance": float(spec.get("wall_clearance_mm", 0.0)), "angle_deg": spec.get("angle_deg"),
              "flat_deg": spec.get("flat_deg"), "shallow_type": str(spec.get("shallow_type", "parallel")),
-             "continuous": bool(spec.get("continuous"))}
+             "continuous": bool(spec.get("continuous")), "smooth": float(spec.get("smooth_mm", 0.0)),
+             "junction": bool(spec.get("junction"))}
     info: dict = {}
     try:
         if kind == "steep_shallow":
@@ -192,7 +195,11 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             info = {"levels": len(res["levels"]), "added": len(res["added"]), "flat": len(res["flat"]),
                     "flat_deg": round(res["flat_deg"], 2)}
         elif kind == "scallop":
-            res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor)
+            res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor,   # 对标参数（ADR-0270）
+                             order=str(spec.get("scallop_order", "outside_in")), direction=str(spec.get("scallop_dir", "any")),
+                             max_levels=int(spec.get("scallop_passes", 0)), slope_from=float(spec.get("slope_from_deg", 0.0)),
+                             slope_to=float(spec.get("slope_to_deg", 90.0)), smooth=float(spec.get("smooth_mm", 0.0)),
+                             junction=bool(spec.get("junction")))
             raw = list(res["paths"])
             so_ = res["stepover"]
             info = {"passes": len(raw)}

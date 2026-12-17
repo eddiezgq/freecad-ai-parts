@@ -630,6 +630,8 @@ CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"
 SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
 STEP_MODES = (("cusp", "按坡度恒残高"), ("fixed", "固定层深"))   # 陡缓分区（ADR-0269）
 SHALLOW_TYPES = (("parallel", "平行"), ("scallop", "等残高"))
+SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外"), ("shortest", "最短路程"))
+SCALLOP_DIRS = (("any", "不限"), ("climb", "顺铣"), ("conventional", "逆铣"), ("both", "往复"))
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
@@ -776,6 +778,8 @@ class OpPanel:
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
             self._steep_tab(spin)
+        if op.OpKind == "scallop":                        # 等残高参数（ADR-0270）
+            self._scallop_tab(spin)
         if op.OpKind in CO.FINISH3D_KINDS:                # 三维精加工的加工边界（ADR-0268）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -1109,10 +1113,17 @@ class OpPanel:
         f.addRow("", self.ss_first)
         self.ss_order = combo(STEEP_ORDERS, getattr(op, "SteepOrder", "level"))
         f.addRow(T("陡区顺序"), self.ss_order)
+        self.ss_smooth = spin(float(getattr(op, "SmoothDist", 0.0) or 0.0), 0, 10, 3)      # 缓区等残高（ADR-0270 第 7 条）
+        f.addRow(T("偏置倒圆 mm（缓区等残高时；0 = 不倒）"), self.ss_smooth)
+        self.ss_junc = QtWidgets.QCheckBox(T("交汇处补刀（缓区等残高时）"))
+        self.ss_junc.setChecked(bool(getattr(op, "ScallopJunction", False)))
+        f.addRow("", self.ss_junc)
 
         def sync(*_a):
             self.ss_fix.setEnabled(self.ss_mode.currentData() == "fixed")
             self.ss_wall.setEnabled(self.ss_type.currentData() == "parallel")
+            self.ss_smooth.setEnabled(self.ss_type.currentData() == "scallop")
+            self.ss_junc.setEnabled(self.ss_type.currentData() == "scallop")
 
         self.ss_mode.currentIndexChanged.connect(sync)
         self.ss_type.currentIndexChanged.connect(sync)
@@ -1125,7 +1136,50 @@ class OpPanel:
         return {"Threshold": self.ss_thr.value(), "OverlapDist": self.ss_ov.value(), "StepDownMode": self.ss_mode.currentData() or "cusp",
                 "StepDownFix": self.ss_fix.value(), "ShallowType": self.ss_type.currentData() or "parallel",
                 "WallClear": self.ss_wall.value(), "Continuous": self.ss_cont.isChecked(), "SteepFirst": self.ss_first.isChecked(),
-                "SteepOrder": self.ss_order.currentData() or "level"}
+                "SteepOrder": self.ss_order.currentData() or "level", "SmoothDist": self.ss_smooth.value(),
+                "ScallopJunction": self.ss_junc.isChecked()}
+
+    def _scallop_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.sc_order = combo(SCALLOP_ORDERS, getattr(op, "ScallopOrder", "outside_in"))
+        f.addRow(T("里外顺序"), self.sc_order)
+        self.sc_dir = combo(SCALLOP_DIRS, getattr(op, "ScallopDir", "any"))
+        f.addRow(T("走刀方向"), self.sc_dir)
+        self.sc_passes = QtWidgets.QSpinBox()
+        self.sc_passes.setRange(0, 1000)
+        self.sc_passes.setValue(int(getattr(op, "ScallopPasses", 0) or 0))
+        f.addRow(T("只沿边界走几圈（0 = 不限）"), self.sc_passes)
+        self.sc_from = spin(float(getattr(op, "SlopeFrom", 0.0)), 0, 90, 2)
+        self.sc_to = spin(float(getattr(op, "SlopeTo", 90.0)), 0, 90, 2)
+        f.addRow(T("只铣坡度从 °"), self.sc_from)
+        f.addRow(T("到 °"), self.sc_to)
+        self.sc_smooth = spin(float(getattr(op, "SmoothDist", 0.0) or 0.0), 0, 10, 3)
+        f.addRow(T("偏置倒圆 mm（0 = 不倒）"), self.sc_smooth)
+        self.sc_junc = QtWidgets.QCheckBox(T("交汇处补刀"))
+        self.sc_junc.setChecked(bool(getattr(op, "ScallopJunction", False)))
+        f.addRow("", self.sc_junc)
+        self.sc_passes.valueChanged.connect(lambda v: self.sc_junc.setEnabled(v == 0))
+        self.sc_junc.setEnabled(self.sc_passes.value() == 0)
+        self.tabs.addTab(w, T("等残高"))
+
+    def scallop_settings(self) -> dict:
+        if self.sc_from.value() >= self.sc_to.value():
+            raise CO.CamObjError(T("坡度范围的起要小于止"))
+        return {"ScallopOrder": self.sc_order.currentData() or "outside_in", "ScallopDir": self.sc_dir.currentData() or "any",
+                "ScallopPasses": self.sc_passes.value(), "SlopeFrom": self.sc_from.value(), "SlopeTo": self.sc_to.value(),
+                "SmoothDist": self.sc_smooth.value(), "ScallopJunction": self.sc_junc.isChecked()}
 
     def _rest_tab(self, spin):
         from PySide import QtWidgets
@@ -1310,7 +1364,13 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in ("steep_shallow", "rest_finish"):
             a = self.steep_settings()
-            if not hasattr(op, "Threshold"):              # 旧文档：补上新属性
+            if not hasattr(op, "ScallopJunction"):        # 旧文档：补上新属性（ADR-0269、ADR-0270）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "scallop":
+            a = self.scallop_settings()
+            if not hasattr(op, "ScallopOrder"):           # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
