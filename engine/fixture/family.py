@@ -807,10 +807,12 @@ def heel_support(z: float, pads: list, d: int) -> tuple[tuple | None, str]:
                   f"{z:.4g} mm 下 5 mm 以内，台阶 {z - hs:.4g} mm 超过板厚上限 {STRAP_T_MAX_MM:g}（R3、R6）")
 
 
-def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None) -> StrapMade:
+def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None,
+                k_min: int = 1) -> StrapMade:
     """按需求生成一件压板（族 clamp_strap_heel）。height_mm：压紧点离底板顶面；reach_mm：螺钉离压紧点至少多远（缺口反推的
     reach，None = 底板上没有空孔）；plate：底板（取孔系螺纹、孔距）；pads：库里的元件（挑后端支承钉，R3）；
-    force_need_n：需求的夹紧力下限（没有就不比）。元件 +x 指向鼻端；安装孔第一个是压紧螺钉、第二个是支承钉（或其下等高支承的中间孔），
+    force_need_n：需求的夹紧力下限（没有就不比）。k_min：后端支承从第几个孔数起（R4 允许 1 到 STRAP_K_MAX；默认 1，
+    拼装时两件压板的后端等高支承挨得太近，可以让一件往后数，ADR-0260 S5）。元件 +x 指向鼻端；安装孔第一个是压紧螺钉、第二个是支承钉（或其下等高支承的中间孔），
     有等高支承时再加它的两颗装块螺钉的孔（垂直于压板方向各一个孔距）。等高支承、支承钉另列（StrapMade.extra_parts）"""
     from engine.result import FAIL, PASS
     fid = STRAP_FAMILY
@@ -842,7 +844,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     step = round(z - hr - hs, 6)
     torque, t_text = strap_torque(d, slot)                                       # R5
     why_k = []
-    for k in range(1, STRAP_K_MAX + 1):                                          # R4
+    for k in range(max(1, int(k_min)), STRAP_K_MAX + 1):                         # R4
         b = k * pitch
         if b - dp / 2.0 - e2 < slot / 2.0 - 1e-9:
             why_k.append(f"k = {k}：脚的前端离螺钉 {b - dp / 2 - e2:g} mm < B1/2 = {slot / 2:g}")
