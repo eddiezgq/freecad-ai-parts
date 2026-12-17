@@ -52,3 +52,8 @@ def test_load_face_is_not_a_machined_face_and_verdict_is_labelled():
     assert T["operation"]["machined"] is False
     assert T["verdict"]["label"] == "示意通过" and "示意" in T["verdict"]["text"]
     assert T["verdict"]["fail_label"] == "示意不通过"
+
+
+def test_safety_factor_choice_is_illustrative_without_process_data():
+    """没有工序数据时安全系数各档是假定的，记示意值（会列在结论旁边）"""
+    assert T["safety_factor"]["tier"] == "示意值"
