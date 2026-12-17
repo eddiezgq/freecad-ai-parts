@@ -281,6 +281,17 @@ class OpProxy:
         _add(obj, "App::PropertyString", "RestSource", "三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）")
         _add(obj, "App::PropertyFloat", "RefCornerR", "三维残料开粗：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）")
+        # 三维精加工的加工边界（ADR-0268）：只对九道三维精加工有用
+        _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
+        _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
+        _add(obj, "App::PropertyString", "Containment", "加工边界：center = 刀心在边界上，inside = 整把刀在边界里，outside = 刀刃可压到边界外", "center")
+        _add(obj, "App::PropertyFloat", "BoundaryOffset", "加工边界：附加偏置（mm；正 = 往外推，刀在边界里时往里推）", 0.0)
+        _add(obj, "App::PropertyBool", "ContactPoint", "加工边界：按刀与零件的接触点判边界（不按刀心）", False)
+        _add(obj, "App::PropertyLinkList", "AvoidSketches", "加工边界：避让区域（这些草图的封闭线围成的地方整把刀不进去）")
+        _add(obj, "App::PropertyLinkSubList", "SurfFaces", "加工边界：选中的面")
+        _add(obj, "App::PropertyString", "SurfMode", "加工边界：选中面怎么用（none = 不用，touch = 只铣选中面，avoid = 避开选中面）", "none")
+        _add(obj, "App::PropertyFloat", "AvoidClear", "加工边界：避让间隙（mm，避让区域、避开的面）", 0.0)
+        _add(obj, "App::PropertyBool", "ContactOnly", "加工边界：只在刀接触零件的地方走刀", False)
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
         # 测头测量（ADR-0245）：只对 probe 有用
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
@@ -810,6 +821,9 @@ def _mill_spec(job, op):
     if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
         spec["flat_deg"] = FLAT_DEG               # 同一装夹有平坦区工序：平坦处让给它（ADR-0188）
     if op.OpKind in FINISH3D_KINDS:
+        b = boundary_spec(op)
+        if b:
+            spec["boundary"] = b
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
             spec["floor_z"] = fz
@@ -823,6 +837,54 @@ def _mill_spec(job, op):
         # （ADR-0173：原来开粗层深 10 mm，精加工一刀吃 4.6 mm，切深检查报错）。开粗在前、精加工后加，所以不看后面有没有精加工
         spec["fine_step_mm"] = round(min(FINE_STEP_MM, 0.25 * spec["step_down_mm"]), 3)
     return {**spec, **_mill_heights(op)}
+
+
+BOUNDARY_PROPS = ("BoundaryMode", "BoundarySketches", "Containment", "BoundaryOffset", "ContactPoint", "AvoidSketches", "SurfFaces",
+                  "SurfMode", "AvoidClear", "ContactOnly")
+
+
+def sketch_polys(objs, deflection: float = 0.01) -> list:
+    """草图里的封闭线 → XY 多边形 [[x, y], …]（全局坐标，按弦高离散；开口的线不算，ADR-0268）"""
+    out = []
+    for o in objs or []:
+        sh = getattr(o, "Shape", None)
+        if sh is None or sh.isNull():
+            continue
+        for w in sh.Wires:
+            if not w.isClosed():
+                continue
+            pts = w.discretize(Deflection=deflection)
+            if len(pts) >= 4:
+                out.append([[float(p.x), float(p.y)] for p in pts])
+    return out
+
+
+def boundary_spec(op) -> dict:
+    """工序的加工边界属性 → spec["boundary"]（ADR-0268）；什么都没设返回 {}"""
+    mode = (getattr(op, "BoundaryMode", "") or "none").strip()
+    sm = (getattr(op, "SurfMode", "") or "none").strip()
+    faces = [sub for (_o, subs) in getattr(op, "SurfFaces", None) or [] for sub in (subs if isinstance(subs, (list, tuple)) else [subs])]
+    avoid = sketch_polys(getattr(op, "AvoidSketches", None))
+    b: dict = {}
+    if mode != "none":
+        b.update(mode=mode, contain=(getattr(op, "Containment", "") or "center").strip(),
+                 offset_mm=float(getattr(op, "BoundaryOffset", 0.0) or 0.0), contact_point=bool(getattr(op, "ContactPoint", False)))
+        if mode == "curves":
+            polys = sketch_polys(getattr(op, "BoundarySketches", None))
+            if not polys:
+                raise CamObjError(f"{op.Label}：加工边界选了草图，但没选草图或草图里没有封闭的线")
+            b["polys"] = polys
+    if avoid:
+        b["avoid_polys"] = avoid
+    if sm in ("touch", "avoid"):
+        if not faces:
+            raise CamObjError(f"{op.Label}：选中面设成了只铣 / 避开，但没选面")
+        b.update(surf_mode=sm, surf_faces=faces)
+    if b and float(getattr(op, "AvoidClear", 0.0) or 0.0) > 0:
+        b["avoid_clear_mm"] = float(op.AvoidClear)
+    if getattr(op, "ContactOnly", False):
+        b["contact_only"] = True
+    return b
 
 
 FINE_STEP_MM = 0.5    # 三维开粗细分层的上限（ADR-0173）
@@ -2920,6 +2982,9 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
+    for k in BOUNDARY_PROPS:                       # 加工边界跟着复制（ADR-0268）
+        if hasattr(op, k) and hasattr(c, k):
+            setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):
         c.HoleData = op.HoleData
     c.Label = op.Label + T("（副本）")

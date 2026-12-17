@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from analysis.cam import boundary as BD
 from analysis.cam import finish3d as F3
 
 KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")
@@ -45,6 +46,29 @@ def stock_sides(shape, min_area: float = 1.0) -> tuple:
     return tuple(out)
 
 
+def face_triangles(shape, top: float, deflection: float, names) -> tuple:
+    """整件三角网格按面逐个取（先整件三角化，各面沿用同一套三角形，面与面之间不留缝）→ (整件, 选中面)（ADR-0268）"""
+    import numpy as np
+
+    shape.tessellate(deflection)
+    want = set(names)
+    bad = [n for n in want if not n.startswith("Face") or not n[4:].isdigit() or not 1 <= int(n[4:]) <= len(shape.Faces)]
+    if bad:
+        raise Finish3dError(f"选中的面不在零件上：{'、'.join(sorted(bad))}")
+    allt, sel = [], []
+    for i, f in enumerate(shape.Faces, 1):
+        pts, facets = f.tessellate(deflection)
+        if not facets:
+            continue
+        P = np.array([[p.x, p.y, p.z - top] for p in pts], float)[np.array(facets, int)]
+        allt.append(P)
+        if f"Face{i}" in want:
+            sel.append(P)
+    if not sel:
+        raise Finish3dError("选中的面三角化后是空的")
+    return np.concatenate(allt), np.concatenate(sel)
+
+
 def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> tuple[list[dict], dict]:
     """三维精加工 → (动作表, 摘要)。出刀路后逐点查过切，有就报错不出程序。
 
@@ -55,6 +79,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
+    boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
+    offset_mm、contact_point、avoid_polys、surf_faces ["FaceN"] + surf_mode touch / avoid、avoid_clear_mm、contact_only）、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
     auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
     from . import cam_rough3d
@@ -69,7 +95,14 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     radial = float(spec.get("allow_side", 0.0))
     axial = float(spec.get("allow_floor", radial))
     c = F3.Cutter.from_spec(ts, radial=radial)
-    tri = cam_rough3d.triangles(shape, top, max(tol / 2, 0.002))
+    bspec = spec.get("boundary") or {}
+    sm = str(bspec.get("surf_mode") or "none")
+    touch = avoid = None
+    if bspec.get("surf_faces") and sm in ("touch", "avoid"):     # 只铣 / 避开选中面（ADR-0268）：整件与选中面用同一批三角形
+        tri, tri_sel = face_triangles(shape, top, max(tol / 2, 0.002), bspec["surf_faces"])
+        touch, avoid = (F3.Mesh(tri_sel), None) if sm == "touch" else (None, F3.Mesh(tri_sel))
+    else:
+        tri = cam_rough3d.triangles(shape, top, max(tol / 2, 0.002))
     mesh = F3.Mesh(tri)
     lo, hi = mesh.bounds()
     floor = float(lo[2])
@@ -173,6 +206,15 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
         raise Finish3dError(str(e)) from e
     if not raw:
         raise Finish3dError(f"{title}没有刀路（零件上没有要铣的地方）")
+    try:
+        bnd = BD.from_spec(bspec, R=float(ts["d"]) / 2, lo=lo, hi=hi, c=c, touch=touch, avoid=avoid)
+    except ValueError as e:
+        raise Finish3dError(f"{title}：{e}") from e
+    if bnd.active:                                     # 边界控制（ADR-0268）：去点之前裁，分界点二分到公差 / 4
+        raw = BD.clip(mesh, c, raw, bnd, tol=tol, floor=floor)
+        if not raw:
+            raise Finish3dError(f"{title}在加工边界里没有刀路（看看边界、刀具位置、选中面）")
+        info["boundary"] = bspec.get("mode", "none")
     raw = F3.thin_paths(raw, tol)                      # 按公差去掉多余的点（ADR-0247）：离真刀位仍不超过 tol，点数少一个数量级
     off = axial                                        # 放大的刀（加径向余量）刀尖比真刀尖低 radial；真刀尖按轴向余量抬：刀位 + axial
     safe = float(stock_hi_z) + float(spec.get("safe_mm", 5.0))
@@ -181,7 +223,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=2 * so_, lead_r=so_,
                        floor=floor, comment=f"{title} 行距 {so_:.3f}",
                        feed_plane=float(stock_hi_z) + 1.0 - off,     # 前道工序留的料零件网格看不见：快移只到毛坯顶面以上 1 mm
-                       stay_down=4 * c.R, tol=tol)                    # 4 倍刀半径以内的刀路之间沿表面走过去，不抬刀（ADR-0169）
+                       stay_down=4 * c.R, tol=tol,                    # 4 倍刀半径以内的刀路之间沿表面走过去，不抬刀（ADR-0169）
+                       link_ok=(lambda q: bnd.links_ok(mesh, c, q, floor)) if bnd.guards_links else None)   # 连刀躲避让区（ADR-0268）
     bad = F3.moves_check(mesh, c, mv, tol, floor=floor)
     if bad:
         raise Finish3dError(f"{title}刀路自查有过切，不出程序：" + "；".join(bad))
