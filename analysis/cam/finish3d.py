@@ -1277,14 +1277,20 @@ def _lead(mesh: Mesh, c: Cutter, p: np.ndarray, d: np.ndarray, r: float, floor: 
 
 def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge: float, link_max: float,
                lead_r: float = 0.0, floor: float = -np.inf, comment: str | None = None,
-               feed_plane: float = -np.inf, stay_down: float = 0.0, tol: float = 0.01) -> list[dict]:
+               feed_plane: float = -np.inf, stay_down: float = 0.0, tol: float = 0.01, link_ok=None) -> list[dict]:
     """刀路折线（各自 (M,3)）→ 中间格式动作：第一条从安全高度下刀；相邻两条首尾距离不超过 link_max 且直线连过去不碰零件，
     就贴着零件走过去（不抬刀）；否则退到安全高度再过去。进退刀用竖直面内的四分之一圆弧（半径 lead_r，碰零件就改直上直下）。
     下刀：快移只到“进给高度”= max(进刀点 + 1, feed_plane)，再按下刀进给下去。零件上面还有前道工序留的料（开粗的台阶、余量），
     零件网格看不见它们，调用方要把 feed_plane 设在毛坯顶面以上，免得快移切料。
     stay_down（ADR-0169）：直线连不过去、但首尾距离不超过它时，沿零件表面走过去（刀位按 tol 加密），不抬刀——
-    残料区、分区边上的短刀路很多，每段都抬刀会满屏快移。"""
+    残料区、分区边上的短刀路很多，每段都抬刀会满屏快移。
+    link_ok（ADR-0268）：给了就是 XY 点列 → 能不能走（避让区域、避开的面）；贴着零件连过去、进退刀圆弧经过的点都要能走，否则抬刀 / 直上直下。"""
     out: list[dict] = []
+    ok_ = (lambda q: True) if link_ok is None else (lambda q: bool(link_ok(np.asarray(q, float)[:, :2])))
+
+    def lead(*a, **k):
+        arc = _lead(*a, **k)
+        return arc if not arc or ok_(np.array(arc)) else []
     if comment:
         out.append({"t": "comment", "text": comment})
     cur = prev_in = None
@@ -1299,22 +1305,23 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             tt = np.linspace(0, 1, k)[:, None]
             L = cur[None] + tt * (s - cur)[None]
             cz = np.maximum(drop(mesh, c, L[:, :2])["z"], floor)
-            if (cz <= L[:, 2] + 1e-9).all():
+            if (cz <= L[:, 2] + 1e-9).all() and ok_(L):
                 out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": float(s[2]), "f": f})
                 linked = True
         if not linked and cur is not None and float(np.hypot(*(s[:2] - cur[:2]))) <= stay_down:
             Lf = refine_many(mesh, c, [np.array([cur[:2], s[:2]])], tol, floor=floor)[0]
-            for q in Lf[1:]:
-                out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
-            out[-1]["z"] = float(s[2])
-            linked = True
+            if ok_(Lf):
+                for q in Lf[1:]:
+                    out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
+                out[-1]["z"] = float(s[2])
+                linked = True
         if not linked:
             if cur is not None:
-                lo_ = _lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
+                lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
                 for q in lo_[1:]:
                     out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
                 out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
-            li = _lead(mesh, c, s, P[1] - s, lead_r, floor, out=False)
+            li = lead(mesh, c, s, P[1] - s, lead_r, floor, out=False)
             first = li[0] if li else s
             out.append({"t": "rapid", "x": float(first[0]), "y": float(first[1]), "z": safe})
             zf = min(safe, max(float(first[2]) + 1.0, feed_plane))
@@ -1328,7 +1335,7 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
         cur = P[-1]
         prev_in = P[-2]
     if cur is not None:
-        lo_ = _lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
+        lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
         for q in lo_[1:]:
             out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})

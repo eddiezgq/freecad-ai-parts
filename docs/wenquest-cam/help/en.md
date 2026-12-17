@@ -303,6 +303,14 @@ before it in the setup as the default reference tool.
 Rest roughing only moves near the rest material (ADR-0266): the rings of steps left by roughing are no longer re-cut level by level, and a layer on walls about as
 thick as the stock allowance (within about 0.6 mm) is not treated as rest material and is left for finishing.
 
+**Machining boundary** (the "Machining boundary" page of the nine 3D finishing operations, ADR-0268): the boundary can be the part bounding box, the part
+silhouette (top view) or selected sketches (their closed curves; several, nested curves make holes). "Tool containment" is tool center on the boundary /
+whole tool inside the boundary / tool edge may go past it; a positive "Additional offset" moves the boundary outward (inward when the whole tool is inside).
+With "Limit the contact point" the boundary limits where the tool touches the part, so slopes at the edge are neither left nor overcut. The whole tool stays
+out of areas set with "Use selected sketches as avoid regions". Selected faces can be "Machine only selected faces" or "Avoid selected faces" (with an avoid
+clearance): the toolpath runs only where the tool rests on the selected faces, or nowhere within the clearance of them. "Cut only where the tool contacts the
+part" removes passes in the air or on the lowest level. With avoid regions or avoided faces, links and leads between passes keep clear of them too.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously

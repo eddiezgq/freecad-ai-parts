@@ -361,6 +361,9 @@ IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶�
 REST_SOURCES = (("ops", "前面的工序"), ("ref", "参考刀"))   # 三维残料开粗的残料来源（ADR-0266）
 PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
 CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
+BOUNDARY_MODES = (("none", "不加"), ("box", "零件外形框"), ("silhouette", "零件影子（俯视）"), ("curves", "选中的草图"))   # 加工边界（ADR-0268）
+CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"), ("outside", "刀刃可压到边界外"))
+SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
 AXIS_HINTS = {"": "", "toward_point": "[x, y, z]", "away_point": "[x, y, z]",
@@ -504,6 +507,8 @@ class OpPanel:
             self._zlevel_tab(spin)
         if op.OpKind == "rest3d":                         # 三维残料开粗的残料来源（ADR-0266）
             self._rest_tab(spin)
+        if op.OpKind in CO.FINISH3D_KINDS:                # 三维精加工的加工边界（ADR-0268）
+            self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
@@ -837,6 +842,96 @@ class OpPanel:
                 raise CO.CamObjError(T("参考刀圆角不能大于半径"))
         return {"RestSource": k, "RefDiameter": self.rest_d.value(), "RefCornerR": self.rest_rc.value()}
 
+    def _boundary_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.bd_mode = combo(BOUNDARY_MODES, getattr(op, "BoundaryMode", "none"))
+        f.addRow(T("加工边界"), self.bd_mode)
+        self.bd_sk = list(getattr(op, "BoundarySketches", None) or [])
+        self.bd_av = list(getattr(op, "AvoidSketches", None) or [])
+        self.bd_faces = list(getattr(op, "SurfFaces", None) or [])
+        self.bd_sk_lab = QtWidgets.QLabel("")
+        b1 = QtWidgets.QPushButton(T("用选中的草图做边界"))
+        b1.clicked.connect(lambda: self._pick_sketches("bd_sk"))
+        f.addRow(b1, self.bd_sk_lab)
+        self.bd_contain = combo(CONTAINS, getattr(op, "Containment", "center"))
+        f.addRow(T("刀具位置"), self.bd_contain)
+        self.bd_off = spin(float(getattr(op, "BoundaryOffset", 0.0) or 0.0), -100, 100, 3)
+        f.addRow(T("附加偏置 mm（正 = 往外，刀在里时往里）"), self.bd_off)
+        self.bd_cp = QtWidgets.QCheckBox(T("按刀与零件的接触点判边界（不按刀心）"))
+        self.bd_cp.setChecked(bool(getattr(op, "ContactPoint", False)))
+        f.addRow("", self.bd_cp)
+        self.bd_av_lab = QtWidgets.QLabel("")
+        b2 = QtWidgets.QPushButton(T("用选中的草图做避让区域"))
+        b2.clicked.connect(lambda: self._pick_sketches("bd_av"))
+        f.addRow(b2, self.bd_av_lab)
+        self.bd_surf = combo(SURF_MODES, getattr(op, "SurfMode", "none"))
+        f.addRow(T("选中面"), self.bd_surf)
+        self.bd_faces_lab = QtWidgets.QLabel("")
+        b3 = QtWidgets.QPushButton(T("用选中的面"))
+        b3.clicked.connect(self._pick_surf_faces)
+        f.addRow(b3, self.bd_faces_lab)
+        self.bd_clear = spin(float(getattr(op, "AvoidClear", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("避让间隙 mm"), self.bd_clear)
+        self.bd_co = QtWidgets.QCheckBox(T("只在刀接触零件的地方走刀"))
+        self.bd_co.setChecked(bool(getattr(op, "ContactOnly", False)))
+        f.addRow("", self.bd_co)
+        self.bd_mode.currentIndexChanged.connect(self._boundary_changed)
+        self.bd_cp.toggled.connect(self._boundary_changed)
+        self._boundary_changed()
+        self.tabs.addTab(w, T("加工边界"))
+
+    def _boundary_changed(self, *_):
+        mode = self.bd_mode.currentData() or "none"
+        self.bd_contain.setEnabled(mode != "none" and not self.bd_cp.isChecked())
+        self.bd_off.setEnabled(mode != "none")
+        self.bd_cp.setEnabled(mode != "none")
+        self.bd_sk_lab.setText(T("{} 个").format(len(self.bd_sk)))
+        self.bd_av_lab.setText(T("{} 个").format(len(self.bd_av)))
+        self.bd_faces_lab.setText(T("{} 个面").format(sum(len(ss) if isinstance(ss, (list, tuple)) else 1 for _o, ss in self.bd_faces)))
+
+    def _pick_sketches(self, attr):
+        import FreeCADGui
+
+        objs = [o for o in FreeCADGui.Selection.getSelection()
+                if getattr(o, "Shape", None) is not None and not o.Shape.isNull() and any(w.isClosed() for w in o.Shape.Wires)]
+        setattr(self, attr, objs)
+        self._boundary_changed()
+        if not objs:
+            self.status.setText(T("先在三维视图或树里选含封闭线的草图（选空就是清掉）"))
+
+    def _pick_surf_faces(self):
+        import FreeCADGui
+
+        subs = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model
+                for n in x.SubElementNames if n.startswith("Face")]
+        self.bd_faces = [(self.job.Model, subs)] if subs else []
+        self._boundary_changed()
+        if not subs:
+            self.status.setText(T("先在零件上点选面（选空就是清掉）"))
+
+    def boundary_settings(self) -> dict:
+        mode = self.bd_mode.currentData() or "none"
+        if mode == "curves" and not self.bd_sk:
+            raise CO.CamObjError(T("加工边界选了草图，要先选草图再点“用选中的草图做边界”"))
+        sm = self.bd_surf.currentData() or "none"
+        if sm != "none" and not self.bd_faces:
+            raise CO.CamObjError(T("选中面设成了只铣 / 避开，要先点选面再点“用选中的面”"))
+        return {"BoundaryMode": mode, "BoundarySketches": self.bd_sk, "Containment": self.bd_contain.currentData() or "center",
+                "BoundaryOffset": self.bd_off.value(), "ContactPoint": self.bd_cp.isChecked(), "AvoidSketches": self.bd_av,
+                "SurfFaces": self.bd_faces, "SurfMode": sm, "AvoidClear": self.bd_clear.value(), "ContactOnly": self.bd_co.isChecked()}
+
     def _axis_mode_changed(self, *_):
         k = self.ax_mode.currentData() or ""
         self.ax_ref.setEnabled(bool(k))
@@ -889,6 +984,12 @@ class OpPanel:
         if op.OpKind == "rest3d":
             a = self.rest_settings()
             if not hasattr(op, "RestSource"):             # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind in CO.FINISH3D_KINDS:
+            a = self.boundary_settings()
+            if not hasattr(op, "BoundaryMode"):           # 旧文档：补上新属性
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
