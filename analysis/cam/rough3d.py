@@ -484,9 +484,118 @@ def dilate(mask: np.ndarray, g: Grid, r: float) -> np.ndarray:
     return _disc_max(np.where(mask, 1.0, -np.inf), r / g.h) > 0
 
 
+BOUNDARY_MODES = ("none", "box", "silhouette", "curves")
+CONTAINS = ("center", "inside", "outside")
+ORDERS = ("depth", "area")
+
+
+def boundary_allow(top: np.ndarray, g: Grid, b: dict, R: float) -> np.ndarray:
+    """三维开粗的加工边界（ADR-0273）：每格“刀心能不能放在这里”。b 同三维精加工的 spec["boundary"]（ADR-0268）：
+    mode none / box / silhouette / curves、polys、contain center / inside / outside、offset_mm、avoid_polys、avoid_clear_mm。
+    门槛与 ADR-0268 相同：刀心到边界的有符号距离（里面为正）≥ −偏置（刀心在边界上）/ R + 偏置（刀在里）/ −R − 偏置（刀在外）；
+    避让区域整把刀不进：到避让区域的有符号距离 ≤ −(R + 避让间隙)。"""
+    from analysis.cam.boundary import poly_sd
+
+    mode = str(b.get("mode") or "none")
+    contain = str(b.get("contain") or "center")
+    if mode not in BOUNDARY_MODES:
+        raise ValueError(f"没有这种加工边界：{mode}")
+    if contain not in CONTAINS:
+        raise ValueError(f"没有这种刀具位置：{contain}")
+    off = float(b.get("offset_mm") or 0.0)
+    clear = float(b.get("avoid_clear_mm") or 0.0)
+    if clear < 0:
+        raise ValueError("避让间隙不能是负的")
+    xs, ys = g.centers()
+    X, Y = np.meshgrid(xs, ys, indexing="ij")
+    xy = np.column_stack([X.ravel(), Y.ravel()])
+    ok = np.ones(top.shape, bool)
+    if mode != "none":
+        t = {"center": -off, "inside": R + off, "outside": -R - off}[contain]
+        if mode == "silhouette":
+            from scipy.ndimage import distance_transform_edt
+
+            part = top > NO_PART
+            sd = np.where(part, distance_transform_edt(part), -distance_transform_edt(~part)) * g.h
+        else:
+            if mode == "box":
+                part = top > NO_PART
+                if not part.any():
+                    raise ValueError("零件外形框：网格上没有零件")
+                ii, jj = np.nonzero(part)
+                x0, x1 = xs[ii.min()] - g.h / 2, xs[ii.max()] + g.h / 2
+                y0, y1 = ys[jj.min()] - g.h / 2, ys[jj.max()] + g.h / 2
+                polys = [np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], float)]
+            else:
+                polys = [np.asarray(p, float) for p in b.get("polys") or []]
+                if not polys:
+                    raise ValueError("加工边界选了草图，但没有封闭的线")
+            sd = poly_sd(polys, xy).reshape(top.shape)
+        ok &= sd >= t - 1e-12
+    av = [np.asarray(p, float) for p in b.get("avoid_polys") or []]
+    if av:
+        ok &= poly_sd(av, xy).reshape(top.shape) <= -(R + clear) + 1e-12
+    return ok
+
+
+def _label(mask: np.ndarray):
+    from scipy.ndimage import label
+
+    lab, n = label(mask, structure=np.ones((3, 3), int))
+    return lab, n
+
+
+def area_order(levels: list[dict], g: Grid, R: float) -> list[dict]:
+    """按区域排序（ADR-0273，Fusion Order by Area）：每层要铣的格子（刀扫过的范围）分连通块，每块接到前一项里与它重叠最多的块底下，
+    先序遍历：上面整块铣完、往下分成几个型腔时一个型腔铣到底再去下一个。前一项没有重叠的往更前面找，都没有就是根。
+    每块各出一个层（reach / stock 只留块里的格子，region 只取这块）。"""
+    nodes = []                                     # (层序号, 块掩码, 父节点序号)
+    groups: list[list[int]] = []
+    for k, L in enumerate(levels):
+        m = dilate(L["reach"], g, R)
+        lab, n = _label(m)
+        ids = []
+        for c in range(1, n + 1):
+            blk = lab == c
+            parent = -1
+            for grp in reversed(groups):
+                best, ov = -1, 0
+                for q in grp:
+                    s = int((nodes[q][1] & blk).sum())
+                    if s > ov:
+                        best, ov = q, s
+                if best >= 0:
+                    parent = best
+                    break
+            nodes.append((k, blk, parent))
+            ids.append(len(nodes) - 1)
+        groups.append(ids)
+    kids: dict[int, list[int]] = {}
+    roots = []
+    for q, (_k, _b, p) in enumerate(nodes):
+        (kids.setdefault(p, []) if p >= 0 else roots).append(q)
+    order: list[int] = []
+    stack = list(reversed(roots))
+    while stack:
+        q = stack.pop()
+        order.append(q)
+        stack.extend(reversed(kids.get(q, [])))
+    out = []
+    for q in order:
+        k, blk, _p = nodes[q]
+        L = levels[k]
+        reach = L["reach"] & blk
+        if not reach.any():
+            continue
+        out.append({**L, "reach": reach, "to_cut": L["to_cut"] & blk, "block": blk,
+                    "region": polygons(dilate(reach, g, R - (g.h if L["main"] else 2 * g.h)), g)})
+    return out
+
+
 def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float = 0.3, axial: float | None = None,
          tol: float = 0.1, fine: float | None = None, flat_detect: bool = True, rest_ops=None, ignore: float | None = None,
-         z_bottom: float | None = None, stock_top=None, parts=None, ref_tool: dict | None = None) -> dict:
+         z_bottom: float | None = None, stock_top=None, parts=None, ref_tool: dict | None = None,
+         boundary: dict | None = None, order: str = "depth") -> dict:
     """三维开粗（rest_ops=None）或残料开粗（rest_ops=前面工序 [(刀具 spec, 动作表)]）的分层计划：
     {"grid", "cl", "levels": [{"z", "reach": 格子, "stock": 格子, "to_cut": 这一层要铣掉的格子, "region": [多边形], "stock_poly": [多边形]}]}。
     region 是“刀扫过的范围”（刀尖能到的格子膨胀一个刀具半径，交给 Adaptive2d 做内侧清料时它再收回一个半径），
@@ -515,9 +624,12 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
         blocked = {"cells": int(bad.sum()), "max_mm": float(diff.max(initial=0.0)) if bad.any() else 0.0,
                    "area_mm2": float(bad.sum()) * g.h * g.h}
         cl = cl2
+    if order not in ORDERS:
+        raise ValueError(f"没有这种排序：{order}")
+    allow = boundary_allow(top, g, boundary, R) if boundary else None     # 加工边界（ADR-0273）：刀心能放的格子
     flats = flat_heights(tri) if flat_detect else ()
-    order = level_order(float(stock_hi[2]), zb, stepdown, flats=flats, axial=axial, fine=fine)
-    zs = [L["z"] for L in order]
+    lv_order = level_order(float(stock_hi[2]), zb, stepdown, flats=flats, axial=axial, fine=fine)
+    zs = [L["z"] for L in lv_order]
     xs, ys = g.centers()
     in_stock = ((xs[:, None] >= stock_lo[0]) & (xs[:, None] <= stock_hi[0])
                 & (ys[None, :] >= stock_lo[1]) & (ys[None, :] <= stock_hi[1]))
@@ -539,8 +651,10 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     for kz, z in enumerate(zs):
         _PG.tick(kz, len(zs))                          # 进度、中断（ADR-0235）
         reach = level_mask(cl, z)
+        if allow is not None:
+            reach &= allow
         have = in_stock if st is None else rest_mask(st, cl, z, ignore)
-        info = order[kz]
+        info = lv_order[kz]
         if not info["main"]:                                # 细分层只铣台阶：下面那个主层刀扫过的地方已经铣到更低（ADR-0262）
             if info["below"] not in swept:
                 swept[info["below"]] = dilate(level_mask(cl, info["below"]), g, max(R - 2 * g.h, 0.0))
@@ -561,6 +675,8 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
             # 刀心区域不收窄：收到“离台阶料一个刀具半径以内”时有的细分层 Adaptive2d 找不到下刀处、整层不出（实测漏 0.88 mm）
         out.append({"z": z, "reach": ctr, "stock": have, "to_cut": raw, "main": info["main"], "above": info["above"],
                     "region": polygons(dilate(ctr, g, R - (g.h if info["main"] else 2 * g.h)), g), "stock_poly": polygons(sp, g)})
+    if order == "area":
+        out = area_order(out, g, R)
     return {"grid": g, "cl": cl, "levels": out, "blocked": blocked}
 
 
@@ -579,20 +695,26 @@ def _seg_below(cl, g, a, b, z: float, tol: float = 1e-6) -> bool:
     return bool((cl[i, j] - z > tol).any())
 
 
+RAMPS = ("helix", "plunge")
+
+
 def level_moves(results, z: float, z_above: float, *, safe: float, lift: float = 0.5, helix_deg: float = 2.0,
-                f: float, f_plunge: float, cl=None, grid=None) -> list[dict]:
+                f: float, f_plunge: float, cl=None, grid=None, ramp: str = "helix", ramp_clear: float = 0.5) -> list[dict]:
     """一层的 Adaptive2d 结果（[{"HelixCenterPoint", "StartPoint", "AdaptivePaths": [(运动类型, [(x, y), …])]}]）
     → 中间格式动作。每个区域：快移到安全高度 → 螺旋下刀（从上一层高度 + 0.5 mm 起，螺旋角 helix_deg，与 Fusion 的
     Ramping Angle 同义）→ 切削；已清区域内的连接抬 lift，跨未清区域的连接回安全高度。
-    给了刀尖最低高度图 cl（和格子 grid）时，抬 lift 的连接途中会碰到零件（残料开粗绕过凸台时常见）就改回安全高度（ADR-0182）。"""
+    给了刀尖最低高度图 cl（和格子 grid）时，抬 lift 的连接途中会碰到零件（残料开粗绕过凸台时常见）就改回安全高度（ADR-0182）。
+    ramp（ADR-0273）：helix 螺旋下刀 / plunge 在起点直插；ramp_clear：从上一层上方多高开始下刀（Fusion Ramp Clearance Height）。"""
+    if ramp not in RAMPS:
+        raise ValueError(f"没有这种下刀方式：{ramp}")
     out: list[dict] = []
     for reg in results:
         c = reg["HelixCenterPoint"]
         s = reg["StartPoint"]
         r = math.hypot(s[0] - c[0], s[1] - c[1])
-        z0 = z_above + 0.5
+        z0 = z_above + ramp_clear
         out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": safe})
-        if r > 0.01:
+        if r > 0.01 and ramp == "helix":
             a0 = math.atan2(s[1] - c[1], s[0] - c[0])
             per_turn = 2 * math.pi * r * math.tan(math.radians(helix_deg))
             turns = max((z0 - z) / per_turn, 1e-9)
@@ -628,6 +750,59 @@ def level_moves(results, z: float, z_above: float, *, safe: float, lift: float =
                         cz = tz
                     out.append({"t": "rapid", "x": x, "y": y, "z": tz})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
+    return out
+
+
+def corner_feed(moves: list[dict], f: float, *, max_deg: float = 10.0, dist: float = 2.0, f_red: float, chord: float = 0.2) -> list[dict]:
+    """拐角降速（ADR-0273，Fusion Feed Optimization）：切削动作（进给 = f 的 feed）连成的每一段里，每个点前后各取不短于 chord 的弦，
+    两弦方向夹角超过 max_deg 就是拐角；拐角之前沿路径 dist 以内（终点落在这段里的动作整段算）进给降到 f_red，拐过以后恢复。
+    下刀等其它进给不动。返回新的动作表（不改原表）。"""
+    out = [dict(m) for m in moves]
+    n = len(out)
+    cos_t = math.cos(math.radians(max_deg))
+    k = 0
+    while k < n:
+        if not (out[k]["t"] == "feed" and out[k].get("f") == f):
+            k += 1
+            continue
+        a = k
+        while k < n and out[k]["t"] == "feed" and out[k].get("f") == f:
+            k += 1
+        b = k                                            # 切削段 out[a:b]，起点是 out[a-1] 的终点
+        if a == 0 or "x" not in out[a - 1]:
+            continue
+        P = np.array([[out[i]["x"], out[i]["y"], out[i]["z"]] for i in range(a - 1, b)], float)
+        seg = np.linalg.norm(np.diff(P, axis=0), axis=1)
+        s = np.concatenate([[0.0], np.cumsum(seg)])
+        corners = []
+        for i in range(1, len(P) - 1):
+            ib = np.searchsorted(s, s[i] - chord, side="right") - 1
+            ia = np.searchsorted(s, s[i] + chord, side="left")
+            if ib < 0 or ia >= len(P):
+                continue
+            u, v = P[i] - P[ib], P[ia] - P[i]
+            nu, nv = np.linalg.norm(u), np.linalg.norm(v)
+            if nu < 1e-12 or nv < 1e-12:
+                continue
+            cu = float(u @ v) / (nu * nv)
+            if cu < cos_t:
+                corners.append((s[i], cu))
+        if not corners:
+            continue
+        cs = []                                          # 弦长以内连着的几个候选点是同一个拐角，取转得最急的那点
+        for sc, cu in corners:
+            if cs and sc - cs[-1][2] <= chord + 1e-9:
+                if cu < cs[-1][1]:
+                    cs[-1] = (sc, cu, sc)
+                else:
+                    cs[-1] = (cs[-1][0], cs[-1][1], sc)
+            else:
+                cs.append((sc, cu, sc))
+        cs = np.array([c[0] for c in cs])
+        for j in range(1, len(P)):                       # 动作 out[a + j - 1] 的终点是 P[j]
+            ahead = cs[cs >= s[j] - 1e-9]
+            if len(ahead) and ahead[0] - s[j] <= dist + 1e-9:
+                out[a + j - 1]["f"] = f_red
     return out
 
 

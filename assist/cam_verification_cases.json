@@ -3941,6 +3941,20 @@
   "category": "geom",
   "title": {"zh": "三维残料精加工顺角 / 横角覆盖：残料区里本刀够得着的结点离刀路不超过半个行距 + 网格步长", "en": "3D rest finishing along / across coverage: every rest node reachable by the current tool is within half a stepover + grid step of a pass"},
   "source": "ADR-0272"
+ },
+ {
+  "id": "CAM-449",
+  "test": "tests/test_cam_rough3d_bench_0273.py::test_boundary_allow_containment",
+  "category": "geom",
+  "title": {"zh": "三维开粗加工边界：刀心在边界上 / 刀在里 / 刀在外时刀心最远到 边界 / 边界 − R / 边界 + R（± 格宽），偏置方向与三维精加工相同", "en": "3D roughing boundary: tool centre reaches boundary / boundary − R / boundary + R (± cell) for centre / inside / outside containment, offsets as in 3D finishing"},
+  "source": "ADR-0273"
+ },
+ {
+  "id": "CAM-450",
+  "test": "tests/test_cam_rough3d_bench_0273.py::test_corner_feed_square_and_arc",
+  "category": "kin",
+  "title": {"zh": "三维开粗拐角降速：正方形路径四个 90° 拐角前 2 mm 内进给 = 50 %、其余 100 %，半径 50 的大圆弧不降", "en": "3D roughing feed optimization: 50 % feed within 2 mm before each 90° corner of a square, 100 % elsewhere, no reduction on an R50 arc"},
+  "source": "ADR-0273"
  }
  ]
 }
