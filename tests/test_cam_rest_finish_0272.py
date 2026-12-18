@@ -126,11 +126,12 @@ def test_freecad_rest_finish_options_end_to_end():
     from freecad_addon.fc.cam_finish3d import Finish3dError
 
     shape = Part.makeBox(60, 60, 5).fuse(Part.makeBox(20, 20, 10, App.Vector(20, 20, 5))).removeSplitter()
-    lib = TL.load()
-    b6 = TL.get(lib, "BN6")
-    small = [t for t in lib["tools"] if t["kind"] == "ball_endmill" and float(t["diameter_mm"]) < 6]
-    small.sort(key=lambda t: -float(t["diameter_mm"]))
-    b2 = small[0]
+    from pathlib import Path
+
+    libp = str(Path(__file__).resolve().parents[1] / "analysis" / "cam" / "libraries" / "zcc-ct.json")
+    lib = TL.load(libp)
+    b6 = TL.get(lib, "GM-2B-R3.0")
+    b2 = TL.get(lib, "GM-2B-R1.0")
     first = {"type": "pencil", "tool": b6, "number": 1, "rpm": 8000, "feed_mm_min": 2000, "plunge_mm_min": 600, "tolerance_mm": 0.01}
     base = {"type": "rest_finish", "tool": b2, "number": 2, "rpm": 12000, "feed_mm_min": 1500, "plunge_mm_min": 500,
             "step_over_mm": 0.3, "tolerance_mm": 0.01}
@@ -143,7 +144,7 @@ def test_freecad_rest_finish_options_end_to_end():
     assert any(m["t"] == "feed" for m in m0)
     assert m0 == run(rest_pattern="steep_shallow")
     assert m0 == run(prev=False, rest_ref={"d": 6.0, "corner_r": 3.0})
-    with pytest.raises(Finish3dError):
+    with pytest.raises((Finish3dError, cam_fc.CamFcError), match="要比本刀大"):
         run(prev=False, rest_ref={"d": float(b2["diameter_mm"]), "corner_r": float(b2["diameter_mm"]) / 2})
     for kw in ({"rest_pattern": "along"}, {"rest_pattern": "across", "bitangency_deg": 25.0}):
         assert any(m["t"] == "feed" for m in run(**kw)), kw
@@ -153,8 +154,10 @@ def test_freecad_rest_finish_options_end_to_end():
         part = doc.addObject("Part::Feature", "Part")
         part.Shape = shape
         doc.recompute()
-        job = CO.new_job(doc, part, "mill", machine="EX-VMC", post="fanuc")
+        job = CO.new_job(doc, part, "mill", machine="EX-VMC", post="fanuc", tool_library=libp)
+        CO.add_op(CO.setups(job)[0], "pencil")          # 前面要有一道精加工（新建残料精加工时按它起草）
         op = CO.add_op(CO.setups(job)[0], "rest_finish")
+        op.ToolId = "GM-2B-R1.0"
         op.RestSource, op.RefDiameter, op.RefCornerR, op.RestPattern = "ref", 6.0, 3.0, "along"
         CO.regenerate(op)
         assert any(x["t"] == "feed" for x in json.loads(op.Moves))
