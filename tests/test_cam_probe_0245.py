@@ -418,8 +418,53 @@ def test_fc_panel_probe_tab(tmp_path):
         assert panel.apply()
         assert op.ProbeAction == "inspect" and abs(op.ProbeTol - 0.02) < 1e-12
         assert CO._js(op, "ProbeData", {})["items"][0]["tol"] == 0.02
+        panel.pr_chars.setText("3")                                  # 气泡号：结果打印出来回传质量（ADR-0265 65d）
+        assert panel.apply()
+        assert op.ProbeChars == "3" and CO._js(op, "ProbeData", {})["items"][0]["char"] == "3"
     finally:
         App.closeDocument(doc.Name)
 
 
 from tests.test_cam_post_q5 import posts_dir  # noqa: F401  (pytest 夹具)
+
+
+# ---------------------------------------------------------------- 测量结果打印回传质量（ADR-0265 65d）
+def _printing_items():
+    return [{**ALL[0], "action": "inspect", "tol": 0.02, "char": "3"}, {**ALL[4], "action": "inspect", "tol": 0.05, "char": "7A"},
+            {**ALL[1], "action": "inspect", "tol": 0.02}]                       # 没写气泡号的不打印
+
+
+@pytest.mark.parametrize("ctl", ["fanuc", "haas-mill", "mitsubishi-m800-mill", "mazak-smooth-mill", "knd-fi-mill", "syntec-mill"])
+def test_print_words_and_char_tags_read_back(ctl):
+    """手册第 7 章 O9811 / O9812 / O9814 的可选输入 W：第一个 W2.（新的一件），其余 W1.；前一行注释写气泡号；回读刀路不变"""
+    from analysis.cam import quality_link as Q
+
+    mach = _mach()
+    prog = {"number": 1, "title": "t", "ops": [_probe_op(_printing_items())]}
+    g = post.post(prog, mach)
+    rel = postproc.render(prog, mach, ctl, SIM_OK)
+    assert cam._same_path(g, postproc.to_fanuc(rel["text"], ctl, False, probes=postproc.probes_of(prog)), mach)
+    ws = [ln for ln in rel["text"].splitlines() if " W1." in ln or " W2." in ln]
+    assert len(ws) == 2 and ws[0].rstrip().endswith("W2.") and ws[1].rstrip().endswith("W1.")
+    assert "O9730" in rel["text"]                                               # 程序头：要装打印宏
+    plan = Q.print_plan(rel["text"])
+    assert [(p["feature"], p["char"], p["what"], p["axis"]) for p in plan] == [(1, "3", "SIZE", None), (2, "7A", "POSN", "X")]
+    assert "W1." not in post.post(prog, mach) and "(CHAR" not in post.post(prog, mach)   # 内部仿真程序不打印
+
+
+def test_siemens_does_not_print_yet_and_bad_char_refused():
+    mach = _mach()
+    prog = {"number": 1, "title": "t", "ops": [_probe_op(_printing_items())]}
+    txt = postproc.render(prog, mach, "siemens", SIM_OK)["text"]
+    assert "(CHAR" not in txt and "W2" not in txt
+    bad = {"number": 1, "title": "t", "ops": [_probe_op([{**ALL[0], "action": "inspect", "tol": 0.02, "char": "3 (x)"}])]}
+    with pytest.raises(postproc.ReleaseError, match="气泡号"):
+        postproc.render(bad, mach, "fanuc", SIM_OK)
+
+
+def test_printing_program_runs_through_checks():
+    """整条流水线（仿真、独立解释器核对）不因 W 与注释报错"""
+    p = _run([_hole_op(), _probe_op([{"kind": "bore", "x": 50, "y": 30, "z": -10, "d": 20, "action": "inspect", "tol": 0.02,
+                                      "char": "3"}])], post_id="fanuc")
+    assert not _errs(p), _errs(p)
+    assert p["release"] and "(CHAR 3)" in p["release"]["text"] and "W2." in p["release"]["text"]

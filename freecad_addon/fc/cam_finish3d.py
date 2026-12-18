@@ -91,11 +91,15 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     step_down_fixed_mm（固定层深）、threshold_deg（分界角，缺省 45）、overlap_mm（重叠距离，缺省 = 行距）、
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
+    pencil_overthick_mm（清根加厚）、pencil_order（shortest / inside_out / outside_in）、pencil_dir（any / climb / conventional / both）、
+    pencil_updown（both / down / up）——清根（ADR-0271）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
     boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
     offset_mm、contact_point、avoid_polys、surf_faces ["FaceN"] + surf_mode touch / avoid、avoid_clear_mm、contact_only）、
     shallow_type（parallel / scallop）、continuous（陡区连续螺旋）、steep_first（缺省 True）、steep_order（level / region）——陡缓分区、三维残料精加工（ADR-0269）、
+    scallop_order（outside_in / inside_out / shortest）、scallop_dir（any / climb / conventional / both）、scallop_passes（0 = 不限）、
+    smooth_mm（偏置倒圆）、junction（交汇处补刀）——等残高（ADR-0270；后两项陡缓分区的缓区等残高也用）、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
     auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
     from . import cam_rough3d
@@ -136,7 +140,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
              "threshold_deg": float(spec.get("threshold_deg", 45.0)), "overlap": spec.get("overlap_mm"),
              "wall_clearance": float(spec.get("wall_clearance_mm", 0.0)), "angle_deg": spec.get("angle_deg"),
              "flat_deg": spec.get("flat_deg"), "shallow_type": str(spec.get("shallow_type", "parallel")),
-             "continuous": bool(spec.get("continuous"))}
+             "continuous": bool(spec.get("continuous")), "smooth": float(spec.get("smooth_mm", 0.0)),
+             "junction": bool(spec.get("junction"))}
     info: dict = {}
     try:
         if kind == "steep_shallow":
@@ -192,14 +197,25 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             info = {"levels": len(res["levels"]), "added": len(res["added"]), "flat": len(res["flat"]),
                     "flat_deg": round(res["flat_deg"], 2)}
         elif kind == "scallop":
-            res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor)
+            res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor,   # 对标参数（ADR-0270）
+                             order=str(spec.get("scallop_order", "outside_in")), direction=str(spec.get("scallop_dir", "any")),
+                             max_levels=int(spec.get("scallop_passes", 0)), slope_from=float(spec.get("slope_from_deg", 0.0)),
+                             slope_to=float(spec.get("slope_to_deg", 90.0)), smooth=float(spec.get("smooth_mm", 0.0)),
+                             junction=bool(spec.get("junction")))
             raw = list(res["paths"])
             so_ = res["stepover"]
             info = {"passes": len(raw)}
         elif kind == "pencil":
             so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
-            raw = F3.order_paths(F3.pencil(mesh, c, lo[:2], hi[:2], tol=tol, bitangency_deg=float(spec.get("bitangency_deg", 20.0)),
-                                           n_offsets=int(spec.get("pencil_offsets", 0)), stepover=so_, floor=floor, region=region))
+            p_ord, p_dir, p_ud = (str(spec.get("pencil_order", "shortest")), str(spec.get("pencil_dir", "any")),
+                                  str(spec.get("pencil_updown", "both")))
+            plain = p_ord == "shortest" and p_dir == "any" and p_ud == "both"     # 缺省 = 原来的做法（最近邻、可反走）
+            raw = F3.pencil(mesh, c, lo[:2], hi[:2], tol=tol, bitangency_deg=float(spec.get("bitangency_deg", 20.0)),
+                            n_offsets=int(spec.get("pencil_offsets", 0)), stepover=so_, floor=floor, region=region,
+                            overthickness=float(spec.get("pencil_overthick_mm", 0.0)),   # 对标参数（ADR-0271）
+                            order=None if plain else p_ord, direction=p_dir, updown=p_ud)
+            if plain:
+                raw = F3.order_paths(raw)
             info = {"lines": len(raw)}
         elif kind == "rest_finish":
             if spec.get("ref_tool"):

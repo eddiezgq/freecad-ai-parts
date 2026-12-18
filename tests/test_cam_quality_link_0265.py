@@ -362,3 +362,100 @@ def test_send_offset_measurements_applied_first_piece(tmp_path, monkeypatch):
     recs = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
     assert [r["what"] for r in recs] == ["offset", "offset_applied", "first_piece"]
     assert recs[0]["checks"] == {str(n): "pass" for n in range(1, 7)} and recs[0]["answer"]["unknown"] == [3]
+
+
+# ---------------- 65d 在机测量结果 ----------------
+
+# 雷尼绍打印宏输出的格式（《Inspection Plus Programming Manual》H-2000-6222 附录 G 的样子；数是本测试编的）
+PRINTOUT = """---------------------------------------------------------------------
+COMPONENT NO 12                     FEATURE NO 1
+---------------------------------------------------------------------
+SIZE D20.0000  ACTUAL 20.0090  TOL 0.0200  DEV 0.0090
+POSN X30.0000  ACTUAL 30.0012  DEV 0.0012
+POSN Y30.0000  ACTUAL 29.9990  DEV -0.0010
+---------------------------------------------------------------------
+COMPONENT NO 12                     FEATURE NO 2
+---------------------------------------------------------------------
+POSN X-50.0000  ACTUAL -49.9810  TOL 0.0500  DEV 0.0190
+---------------------------------------------------------------------
+COMPONENT NO 13                     FEATURE NO 1
+---------------------------------------------------------------------
+SIZE D20.0000  ACTUAL 20.0310  TOL 0.0200  DEV 0.0310
+  +++++OUT OF TOL+++++ ERROR 0.0110
+"""
+
+
+def _probe_result(item="HSG-LS-U"):
+    from tests.test_cam_probe_0245 import SIM_OK, _mach, _printing_items, _probe_op
+
+    prog = {"number": 1, "title": "t", "ops": [_probe_op(_printing_items())]}
+    rel = P.render(prog, _mach(), "fanuc", SIM_OK)
+    return {"setup": {"item": item}, "data": {"machine": {"id": "VMC-01"}, "programs": [{"release": {"text": rel["text"]}}]}}
+
+
+def test_printout_parsed_per_component():
+    comps = Q.parse_printout(PRINTOUT)
+    assert [c["component"] for c in comps] == ["12", "13"]
+    assert sorted(comps[0]["features"]) == [1, 2] and comps[0]["features"][1][0].startswith("SIZE D20")
+    assert "COMPONENT NO 13" in comps[1]["raw"] and "OUT OF TOL" in comps[1]["raw"] and "COMPONENT NO 12" not in comps[1]["raw"]
+
+
+def test_probe_results_map_features_to_balloons():
+    r = _probe_result()
+    comps = Q.parse_printout(PRINTOUT)
+    doc, miss, note = Q.probe_results(r, 0, comps[0], operation="40", lot_no="P-8")
+    assert miss == [] and note == []
+    assert doc["format"] == "wqo-probe-results/1" and doc["item_code"] == "HSG-LS-U" and doc["machine"] == "VMC-01"
+    assert doc["results"] == [{"characteristic": "3", "value": 20.009, "unit": "mm"},
+                              {"characteristic": "7A", "value": -49.981, "unit": "mm"}]
+    assert "U_mm" not in doc["results"][0]                           # 测头不确定度没给就不写
+    assert doc["part_serial"] == "12" and doc["lot_no"] == "P-8" and doc["operation"] == "40"
+    assert doc["program_sha256"] == P.program_sha256(r["data"]["programs"][0]["release"]["text"])
+    assert doc["raw"] == comps[0]["raw"]
+    doc, miss, note = Q.probe_results(r, 0, comps[1])               # 第 13 件只打印了特征 1：特征 2 不报、不编
+    assert [x["characteristic"] for x in doc["results"]] == ["3"] and note and "7A" in note[0]
+    assert Q.probe_summary(doc).startswith("HSG-LS-U 工序 — 件号 13")
+
+
+def test_probe_results_refuse_what_does_not_match():
+    r = _probe_result()
+    extra = Q.parse_printout(PRINTOUT.replace("FEATURE NO 2", "FEATURE NO 5"))[0]
+    _, miss, _ = Q.probe_results(r, 0, extra)
+    assert any("特征 5" in m for m in miss)                          # 程序和打印对不上就不发
+    _, miss, _ = Q.probe_results(_probe_result(item=""), 0, Q.parse_printout(PRINTOUT)[0])
+    assert any("零件号空" in m for m in miss)
+    empty = {"setup": {"item": "X"}, "data": {"programs": [{"release": {"text": "%\nO0001\nG00 X0\n%\n"}}]}}
+    _, miss, _ = Q.probe_results(empty, 0, Q.parse_printout(PRINTOUT)[0])
+    assert any("没有要打印的测量项" in m for m in miss)
+
+
+def test_probe_results_pass_the_quality_side_rules():
+    """对方 probe.receive 的入口条件逐条核对（对方要数据库，这里按它的规则写）"""
+    import re
+
+    doc, _, _ = Q.probe_results(_probe_result(), 0, Q.parse_printout(PRINTOUT)[0])
+    assert doc["format"] == "wqo-probe-results/1" and doc["item_code"]
+    assert 1 <= len(doc["results"]) and all(isinstance(x["value"], float) and x["unit"] == "mm" for x in doc["results"])
+    assert all(x["characteristic"] and len(x["characteristic"]) <= 20 for x in doc["results"])
+    assert re.fullmatch(r"[0-9a-f]{64}", doc["program_sha256"]) and len(doc["raw"]) <= 200_000
+
+
+def test_send_probe_results(tmp_path, monkeypatch):
+    import json
+
+    from freecad_addon.core import quality_client as C
+
+    monkeypatch.setenv("WQO_URL", "http://q.test")
+    monkeypatch.setenv("WQO_TOKEN", "tok-1")
+    doc, _, _ = Q.probe_results(_probe_result(), 0, Q.parse_printout(PRINTOUT)[0])
+    seen = {}
+
+    def opener(req, timeout):
+        seen.update(url=req.full_url, body=json.loads(req.data.decode("utf-8")))
+        return _Resp(b'{"id": 3, "status": "pending", "results": [{"characteristic": "3", "verdict": "pass"}]}')
+
+    log = tmp_path / "job.cam-quality.jsonl"
+    assert C.send_probe_results(doc, log=log, opener=opener)["id"] == 3
+    assert seen["url"] == "http://q.test/api/integration/v1/probe-results" and seen["body"] == doc
+    rec = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+    assert rec["what"] == "probe_results" and rec["results"] == {"3": 20.009, "7A": -49.981} and "raw" not in rec

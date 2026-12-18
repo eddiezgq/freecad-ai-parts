@@ -273,8 +273,8 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "StepDown5", "叶轮流道开粗：每层离轮毂的高度差（mm，0 = 刀具半径）")
         # 平行精加工（ADR-0263）：只对 parallel 有用
         _add(obj, "App::PropertyFloat", "PassAngle", "平行精加工：行的方向（度，从 +X 量起；小于 0 = 沿零件长边）", -1.0)
-        _add(obj, "App::PropertyFloat", "SlopeFrom", "平行 / 等高精加工：只铣坡度从这个角度起的面（度，0 = 水平）", 0.0)
-        _add(obj, "App::PropertyFloat", "SlopeTo", "平行 / 等高精加工：只铣坡度到这个角度为止的面（度，90 = 竖直）", 90.0)
+        _add(obj, "App::PropertyFloat", "SlopeFrom", "平行 / 等高 / 等残高精加工：只铣坡度从这个角度起的面（度，0 = 水平）", 0.0)
+        _add(obj, "App::PropertyFloat", "SlopeTo", "平行 / 等高 / 等残高精加工：只铣坡度到这个角度为止的面（度，90 = 竖直）", 90.0)
         _add(obj, "App::PropertyString", "PassDir", "平行精加工：both = 往复，one_way = 都沿行的方向（顺铣），other_way = 都反过来", "both")
         _add(obj, "App::PropertyBool", "CrossPass", "平行精加工：再加一组转 90° 的行（减小残留）", False)
         # 等高精加工（ADR-0264）：只对 contour 有用
@@ -292,6 +292,19 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "Continuous", "陡缓分区：陡区相邻两层接成螺旋（少抬刀）", False)
         _add(obj, "App::PropertyBool", "SteepFirst", "陡缓分区：先铣陡区再铣缓区（不勾 = 先缓后陡）", True)
         _add(obj, "App::PropertyString", "SteepOrder", "陡缓分区：陡区顺序（level = 按层，region = 一面墙铣到底再换下一面）", "level")
+        # 等残高（ADR-0270）：前三项只对 scallop 有用，后两项也对陡缓分区、三维残料精加工的缓区等残高有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyString", "ScallopOrder", "等残高：里外顺序（outside_in = 从外往里，inside_out = 从里往外，shortest = 最短路程）", "outside_in")
+        _add(obj, "App::PropertyString", "ScallopDir", "等残高：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
+        _add(obj, "App::PropertyInteger", "ScallopPasses", "等残高：只沿边界走几圈（0 = 不限，铺满）", 0)
+        _add(obj, "App::PropertyFloat", "SmoothDist", "等残高：偏置倒圆距离（mm，每点离原圈不超过它；0 = 不倒圆）", 0.0)
+        _add(obj, "App::PropertyBool", "ScallopJunction", "等残高：交汇处补刀（几股偏置碰头处再出一层，残留高度不超过设定值）", False)
+        # 清根（ADR-0271）：只对 pencil 有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyFloat", "PencilAngle", "清根：双切角（度，刀两个接触点法向夹角超过它算折痕）", 20.0)
+        _add(obj, "App::PropertyFloat", "PencilOverthick", "清根：加厚（mm，找折痕时刀加厚，用来找比刀尖圆角大的内圆角）", 0.0)
+        _add(obj, "App::PropertyInteger", "PencilOffsets", "清根：两侧各偏置几条（间距 = 行距）", 0)
+        _add(obj, "App::PropertyString", "PencilOrder", "清根：里外顺序（shortest = 最短路程，inside_out = 从中线往外，outside_in = 从外往中线）", "shortest")
+        _add(obj, "App::PropertyString", "PencilDir", "清根：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
+        _add(obj, "App::PropertyString", "PencilUpDown", "清根：只下坡/只上坡（both = 都切，down = 只往下切，up = 只往上切）", "both")
         # 三维残料开粗的残料来源（ADR-0266）：只对 rest3d 有用
         _add(obj, "App::PropertyString", "RestSource", "三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）")
@@ -312,6 +325,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
         _add(obj, "App::PropertyFloat", "ProbeTol", "测头：只测量时的尺寸公差（mm，雷尼绍 H）")
         _add(obj, "App::PropertyFloat", "ProbeFeed", "测头：保护定位进给（mm/min）", PROBE_FEED)
+        _add(obj, "App::PropertyString", "ProbeChars", "测头：只测量时各测量项对应的图纸特性气泡号，逗号分隔，按测量项顺序（写了的结果打印出来回传质量，ADR-0265 65d）", "")
         _add(obj, "App::PropertyString", "ProbeData", "测头：测量项（JSON，程序坐标；重算时按点选的面定）", hidden=True)
 
     def onDocumentRestored(self, obj):
@@ -833,6 +847,10 @@ def _mill_spec(job, op):
             spec["min_stepdown_mm"] = float(op.MinStepDown)
     if op.OpKind in ("steep_shallow", "rest_finish"):   # 陡缓分区参数（ADR-0269）
         spec.update(steep_shallow_spec(op))
+    if op.OpKind == "scallop":                          # 等残高参数（ADR-0270）
+        spec.update(scallop_spec(op))
+    if op.OpKind == "pencil":                           # 清根参数（ADR-0271）
+        spec.update(pencil_spec(op))
     if op.OpKind in ("steep_shallow", "rest_finish", "zlevel") and float(op.Ap or 0) > 0:
         spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
     if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
@@ -876,6 +894,81 @@ def steep_shallow_spec(op) -> dict:
         if float(g("StepDownFix", 0.0) or 0.0) <= 0:
             raise CamObjError(f"{op.Label}：陡区层深选了固定层深，但层深没填")
         out["step_down_fixed_mm"] = float(op.StepDownFix)
+    if out["shallow_type"] == "scallop":               # 缓区等残高的偏置倒圆、交汇处补刀（ADR-0270 第 7 条）
+        out.update(_scallop_smooth(op))
+    return out
+
+
+SCALLOP_PROPS = ("ScallopOrder", "ScallopDir", "ScallopPasses", "SmoothDist", "ScallopJunction")
+
+
+def _scallop_smooth(op) -> dict:
+    sm = float(getattr(op, "SmoothDist", 0.0) or 0.0)
+    if sm < 0:
+        raise CamObjError(f"{op.Label}：偏置倒圆距离不能小于 0")
+    out = {}
+    if sm > 0:
+        out["smooth_mm"] = sm
+    if bool(getattr(op, "ScallopJunction", False)):
+        out["junction"] = True
+    return out
+
+
+def scallop_spec(op) -> dict:
+    """等残高的参数（ADR-0270）→ cam_finish3d 的 spec 字段；旧文档没有这些属性时取缺省（= 原来的做法）"""
+    g = lambda k, d: getattr(op, k, d)
+    out = {"scallop_order": (g("ScallopOrder", "") or "outside_in").strip(), "scallop_dir": (g("ScallopDir", "") or "any").strip(),
+           "scallop_passes": int(g("ScallopPasses", 0) or 0),
+           "slope_from_deg": float(g("SlopeFrom", 0.0)), "slope_to_deg": float(g("SlopeTo", 90.0))}
+    if out["scallop_order"] not in ("outside_in", "inside_out", "shortest"):
+        raise CamObjError(f"{op.Label}：等残高里外顺序只能是 outside_in / inside_out / shortest")
+    if out["scallop_dir"] not in ("any", "climb", "conventional", "both"):
+        raise CamObjError(f"{op.Label}：等残高走刀方向只能是 any / climb / conventional / both")
+    if out["scallop_passes"] < 0:
+        raise CamObjError(f"{op.Label}：限圈数不能小于 0")
+    if not 0.0 <= out["slope_from_deg"] < out["slope_to_deg"] <= 90.0:
+        raise CamObjError(f"{op.Label}：坡度范围要 0° ≤ 起 < 止 ≤ 90°")
+    out.update(_scallop_smooth(op))
+    return out
+
+
+PENCIL_PROPS = ("PencilAngle", "PencilOverthick", "PencilOffsets", "PencilOrder", "PencilDir", "PencilUpDown")
+
+
+def pencil_spec(op) -> dict:
+    """清根的参数（ADR-0271）→ cam_finish3d 的 spec 字段；只写和缺省不同的（旧文档没有这些属性时 = 原来的做法）"""
+    g = lambda k, d: getattr(op, k, d)
+    ang = float(g("PencilAngle", 20.0))
+    ot = float(g("PencilOverthick", 0.0) or 0.0)
+    n = int(g("PencilOffsets", 0) or 0)
+    od = (g("PencilOrder", "") or "shortest").strip()
+    dr = (g("PencilDir", "") or "any").strip()
+    ud = (g("PencilUpDown", "") or "both").strip()
+    if not 0.0 < ang < 90.0:
+        raise CamObjError(f"{op.Label}：双切角要在 0° 到 90° 之间")
+    if ot < 0:
+        raise CamObjError(f"{op.Label}：清根加厚不能小于 0")
+    if n < 0:
+        raise CamObjError(f"{op.Label}：清根偏置次数不能小于 0")
+    if od not in ("shortest", "inside_out", "outside_in"):
+        raise CamObjError(f"{op.Label}：清根里外顺序只能是 shortest / inside_out / outside_in")
+    if dr not in ("any", "climb", "conventional", "both"):
+        raise CamObjError(f"{op.Label}：清根走刀方向只能是 any / climb / conventional / both")
+    if ud not in ("both", "down", "up"):
+        raise CamObjError(f"{op.Label}：只下坡/只上坡只能是 both / down / up")
+    out = {}
+    if ang != 20.0:
+        out["bitangency_deg"] = ang
+    if ot > 0:
+        out["pencil_overthick_mm"] = ot
+    if n > 0:
+        out["pencil_offsets"] = n
+    if od != "shortest":
+        out["pencil_order"] = od
+    if dr != "any":
+        out["pencil_dir"] = dr
+    if ud != "both":
+        out["pencil_updown"] = ud
     return out
 
 
@@ -1373,8 +1466,11 @@ def regenerate_probe(op) -> None:
     except cam_fc.CamFcError as exc:
         raise CamObjError(str(exc)) from exc
     act = (getattr(op, "ProbeAction", "") or "set_wcs").strip()
-    for it in items:
+    chars = [c.strip() for c in str(getattr(op, "ProbeChars", "") or "").replace("，", ",").split(",")]
+    for i, it in enumerate(items):
         it["action"] = act
+        if act == "inspect" and i < len(chars) and chars[i]:
+            it["char"] = chars[i]                     # 气泡号由人写，按测量项顺序（ADR-0265 65d）
         it["feed"] = float(getattr(op, "ProbeFeed", 0.0) or PROBE_FEED)
         if act == "inspect":
             it["tol"] = float(getattr(op, "ProbeTol", 0.0) or 0.0)
@@ -3022,7 +3118,7 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
-    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS:  # 加工边界（ADR-0268）、陡缓分区参数（ADR-0269）跟着复制
+    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + ("SlopeFrom", "SlopeTo"):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):

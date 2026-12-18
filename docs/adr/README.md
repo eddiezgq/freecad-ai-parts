@@ -61,4 +61,6 @@
 | 0267 | [0267-fea-hex-sweep-shell-beam.md](0267-fea-hex-sweep-shell-beam.md) | 有限元网格可选扫掠六面体（C3D20R / C3D8I），壳可选 S8R，梁加箱形截面（细则-F5） |
 | 0268 | [0268-cam-3d-boundary-control.md](0268-cam-3d-boundary-control.md) | 问渠CAM 三维精加工边界控制：加工边界（外形框 / 影子 / 草图）、刀具位置、附加偏置、接触点边界、避让区域、只铣 / 避开选中面、只在接触零件处走刀（对标清单 B11） |
 | 0269 | [0269-cam-steep-shallow-bench.md](0269-cam-steep-shallow-bench.md) | 问渠CAM 陡缓分区精加工对标补全：缓区等残高、陡区连续螺旋、先陡后缓 / 先缓后陡、陡区按墙加工、参数面板（对标清单 B5） |
-| 0271 | [0271-fea-ai-deterministic-fallback.md](0271-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |
+| 0270 | [0270-cam-scallop-bench.md](0270-cam-scallop-bench.md) | 问渠CAM 等残高精加工对标补全：里外顺序、顺逆铣、限圈数、坡度范围、偏置倒圆、交汇处补刀、参数面板（对标清单 B6） |
+| 0271 | [0271-cam-pencil-bench.md](0271-cam-pencil-bench.md) | 问渠CAM 清根对标补全：双切角与偏置上面板、加厚找圆角、里外顺序、顺逆铣、只下坡/只上坡（对标清单 B7） |
+| 0280 | [0280-fea-ai-deterministic-fallback.md](0280-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |

@@ -167,7 +167,11 @@ class JobPanel:
         self.applied = QtWidgets.QPushButton(T("已批准刀补…"))
         self.applied.setToolTip(T("质量批准了、还没上机床的刀补；在机床上改完后在这里回报加工记录号"))
         self.applied.clicked.connect(self.applied_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset, self.applied):
+        self.probe_in = QtWidgets.QPushButton(T("读入测头结果…"))
+        self.probe_in.setToolTip(T("读入机床打印出来的测头测量结果（雷尼绍打印宏），按程序里写的气泡号发给质量确认（ADR-0265 65d）"))
+        self.probe_in.clicked.connect(self.probe_dialog)
+        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset, self.applied,
+                  self.probe_in):
             row.addWidget(b)
         lay.addLayout(row)
         self.summary = QtWidgets.QLabel("")
@@ -559,6 +563,71 @@ class JobPanel:
         self.status.setText(T("已回报：第 {id} 号刀补上了机床，加工记录 {rec}").format(id=ans.get("id"), rec=rec.strip()))
         return ans
 
+    def probe_docs(self, text: str, *, lot_no: str = "") -> list[tuple]:
+        """打印输出 → 每件的测头结果报文：[(报文或 None, 缺项, 提示)]。用哪个程序：正式程序里有要打印的测量项的那个
+        （只有一个时直接用；不止一个时按打印的特征对得上的那个，都对得上就不猜，报缺项）。"""
+        from analysis.cam import quality_link as Q
+
+        if self.result is None:
+            raise CO.CamObjError("先“计算并检查”，出了正式程序再推送")
+        comps = Q.parse_printout(text)
+        if not comps:
+            return [(None, ["文件里没有雷尼绍打印宏的输出（“COMPONENT NO … FEATURE NO …”）"], [])]
+        progs = (self.result.get("data") or {}).get("programs") or []
+        ks = [k for k, p in enumerate(progs) if Q.print_plan((p.get("release") or {}).get("text"))]
+        plan, _, _ = CO.quality_plan(self.job, self.result)
+        out = []
+        for c in comps:
+            fit = [k for k in ks if set(c["features"]) <= {x["feature"] for x in Q.print_plan(progs[k]["release"]["text"])}]
+            if len(fit) != 1:
+                why = "没有哪个程序要打印这些特征" if not fit else "不止一个程序对得上，分不清是哪个程序打的"
+                out.append((None, [T("件号 {c}：").format(c=c["component"]) + T(why)], []))
+                continue
+            k = fit[0]
+            op = plan[k]["operation"] if k < len(plan) else ""
+            out.append(Q.probe_results(self.result, k, c, operation=op, lot_no=lot_no))
+        return out
+
+    def probe_dialog(self):
+        from pathlib import Path
+
+        from PySide import QtWidgets
+
+        from analysis.cam import quality_link as Q
+        from freecad_addon.core import quality_client as C
+
+        fn, _ = QtWidgets.QFileDialog.getOpenFileName(self.form, T("测头结果文件"), "", T("文本 (*.txt *.prn *.lst *.out);;所有文件 (*)"))
+        if not fn:
+            return None
+        lot, ok = QtWidgets.QInputDialog.getText(self.form, T("读入测头结果"), T("批号（可不填）"))
+        if not ok:
+            return None
+        try:
+            rows = self.probe_docs(Path(fn).read_text(encoding="utf-8", errors="replace"), lot_no=lot.strip())
+        except (CO.CamObjError, OSError) as exc:
+            self.status.setText(T(str(exc)))
+            return None
+        ready = [d for d, _, _ in rows if d is not None]
+        text = "\n".join(Q.probe_summary(d) for d in ready)
+        notes = [T(n) for _, _, ns in rows for n in ns] + [T(m) for d, ms, _ in rows if d is None for m in ms]
+        if notes:
+            text += "\n\n" + "\n".join(notes)
+        if not ready:
+            QtWidgets.QMessageBox.information(self.form, T("读入测头结果"), text)
+            return None
+        if QtWidgets.QMessageBox.question(self.form, T("读入测头结果"), text + "\n\n" + T("发给质量确认吗？")) != QtWidgets.QMessageBox.Yes:
+            return None
+        lines = []
+        for d in ready:
+            try:
+                ans = C.send_probe_results(d, log=self._log_path())
+            except C.QualityError as exc:
+                lines.append(T(str(exc)))
+                break
+            lines.append(Q.probe_summary(d) + "：" + T("已发（第 {id} 号），等质量人员确认").format(id=ans.get("id")))
+        self.status.setText("\n".join(lines))
+        return lines
+
     def compare_files(self, path_a, path_b) -> str:
         """两版程序（按本作业的机床读）→ 对比报告（Markdown，界面语言）"""
         from pathlib import Path
@@ -630,6 +699,10 @@ CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"
 SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
 STEP_MODES = (("cusp", "按坡度恒残高"), ("fixed", "固定层深"))   # 陡缓分区（ADR-0269）
 SHALLOW_TYPES = (("parallel", "平行"), ("scallop", "等残高"))
+SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外"), ("shortest", "最短路程"))
+SCALLOP_DIRS = (("any", "不限"), ("climb", "顺铣"), ("conventional", "逆铣"), ("both", "往复"))
+PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外"), ("outside_in", "从外往中线"))
+PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
@@ -776,6 +849,10 @@ class OpPanel:
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
             self._steep_tab(spin)
+        if op.OpKind == "scallop":                        # 等残高参数（ADR-0270）
+            self._scallop_tab(spin)
+        if op.OpKind == "pencil":                         # 清根参数（ADR-0271）
+            self._pencil_tab(spin)
         if op.OpKind in CO.FINISH3D_KINDS:                # 三维精加工的加工边界（ADR-0268）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -914,6 +991,9 @@ class OpPanel:
         f.addRow(T("尺寸公差 mm（只测量时必填）"), self.pr_tol)
         self.pr_feed = spin(float(getattr(op, "ProbeFeed", 0.0) or CO.PROBE_FEED), 1, 20000, 0)
         f.addRow(T("保护定位进给 mm/min"), self.pr_feed)
+        self.pr_chars = QtWidgets.QLineEdit(getattr(op, "ProbeChars", "") or "")
+        self.pr_chars.setPlaceholderText(T("如 3, 7A（按测量项顺序；写了的结果打印出来回传质量）"))
+        f.addRow(T("气泡号（只测量时）"), self.pr_chars)
         f.addRow("", QtWidgets.QLabel(T("测量进给在宏程序 / 测量循环里，按测头标定值走")))
         self.tabs.addTab(w, T("测量"))
 
@@ -935,7 +1015,8 @@ class OpPanel:
         act = self.pr_action.currentData() or "set_wcs"
         if act == "inspect" and self.pr_tol.value() <= 0:
             raise CO.CamObjError(T("只测量要填尺寸公差（mm，大于 0）"))
-        return {"ProbeAction": act, "ProbeTol": self.pr_tol.value(), "ProbeFeed": self.pr_feed.value()}
+        return {"ProbeAction": act, "ProbeTol": self.pr_tol.value(), "ProbeFeed": self.pr_feed.value(),
+                "ProbeChars": self.pr_chars.text().strip()}
 
     def _axis_tab(self, spin):
         from PySide import QtWidgets
@@ -1109,10 +1190,17 @@ class OpPanel:
         f.addRow("", self.ss_first)
         self.ss_order = combo(STEEP_ORDERS, getattr(op, "SteepOrder", "level"))
         f.addRow(T("陡区顺序"), self.ss_order)
+        self.ss_smooth = spin(float(getattr(op, "SmoothDist", 0.0) or 0.0), 0, 10, 3)      # 缓区等残高（ADR-0270 第 7 条）
+        f.addRow(T("偏置倒圆 mm（缓区等残高时；0 = 不倒）"), self.ss_smooth)
+        self.ss_junc = QtWidgets.QCheckBox(T("交汇处补刀（缓区等残高时）"))
+        self.ss_junc.setChecked(bool(getattr(op, "ScallopJunction", False)))
+        f.addRow("", self.ss_junc)
 
         def sync(*_a):
             self.ss_fix.setEnabled(self.ss_mode.currentData() == "fixed")
             self.ss_wall.setEnabled(self.ss_type.currentData() == "parallel")
+            self.ss_smooth.setEnabled(self.ss_type.currentData() == "scallop")
+            self.ss_junc.setEnabled(self.ss_type.currentData() == "scallop")
 
         self.ss_mode.currentIndexChanged.connect(sync)
         self.ss_type.currentIndexChanged.connect(sync)
@@ -1125,7 +1213,85 @@ class OpPanel:
         return {"Threshold": self.ss_thr.value(), "OverlapDist": self.ss_ov.value(), "StepDownMode": self.ss_mode.currentData() or "cusp",
                 "StepDownFix": self.ss_fix.value(), "ShallowType": self.ss_type.currentData() or "parallel",
                 "WallClear": self.ss_wall.value(), "Continuous": self.ss_cont.isChecked(), "SteepFirst": self.ss_first.isChecked(),
-                "SteepOrder": self.ss_order.currentData() or "level"}
+                "SteepOrder": self.ss_order.currentData() or "level", "SmoothDist": self.ss_smooth.value(),
+                "ScallopJunction": self.ss_junc.isChecked()}
+
+    def _scallop_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.sc_order = combo(SCALLOP_ORDERS, getattr(op, "ScallopOrder", "outside_in"))
+        f.addRow(T("里外顺序"), self.sc_order)
+        self.sc_dir = combo(SCALLOP_DIRS, getattr(op, "ScallopDir", "any"))
+        f.addRow(T("走刀方向"), self.sc_dir)
+        self.sc_passes = QtWidgets.QSpinBox()
+        self.sc_passes.setRange(0, 1000)
+        self.sc_passes.setValue(int(getattr(op, "ScallopPasses", 0) or 0))
+        f.addRow(T("只沿边界走几圈（0 = 不限）"), self.sc_passes)
+        self.sc_from = spin(float(getattr(op, "SlopeFrom", 0.0)), 0, 90, 2)
+        self.sc_to = spin(float(getattr(op, "SlopeTo", 90.0)), 0, 90, 2)
+        f.addRow(T("只铣坡度从 °"), self.sc_from)
+        f.addRow(T("到 °"), self.sc_to)
+        self.sc_smooth = spin(float(getattr(op, "SmoothDist", 0.0) or 0.0), 0, 10, 3)
+        f.addRow(T("偏置倒圆 mm（0 = 不倒）"), self.sc_smooth)
+        self.sc_junc = QtWidgets.QCheckBox(T("交汇处补刀"))
+        self.sc_junc.setChecked(bool(getattr(op, "ScallopJunction", False)))
+        f.addRow("", self.sc_junc)
+        self.sc_passes.valueChanged.connect(lambda v: self.sc_junc.setEnabled(v == 0))
+        self.sc_junc.setEnabled(self.sc_passes.value() == 0)
+        self.tabs.addTab(w, T("等残高"))
+
+    def scallop_settings(self) -> dict:
+        if self.sc_from.value() >= self.sc_to.value():
+            raise CO.CamObjError(T("坡度范围的起要小于止"))
+        return {"ScallopOrder": self.sc_order.currentData() or "outside_in", "ScallopDir": self.sc_dir.currentData() or "any",
+                "ScallopPasses": self.sc_passes.value(), "SlopeFrom": self.sc_from.value(), "SlopeTo": self.sc_to.value(),
+                "SmoothDist": self.sc_smooth.value(), "ScallopJunction": self.sc_junc.isChecked()}
+
+    def _pencil_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.pc_angle = spin(float(getattr(op, "PencilAngle", 20.0)), 1, 89, 1)
+        f.addRow(T("双切角 °"), self.pc_angle)
+        self.pc_ot = spin(float(getattr(op, "PencilOverthick", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("加厚 mm（找比刀尖圆角大的内圆角）"), self.pc_ot)
+        self.pc_n = QtWidgets.QSpinBox()
+        self.pc_n.setRange(0, 100)
+        self.pc_n.setValue(int(getattr(op, "PencilOffsets", 0) or 0))
+        f.addRow(T("两侧各偏置几条（间距 = 行距）"), self.pc_n)
+        self.pc_order = combo(PENCIL_ORDERS, getattr(op, "PencilOrder", "shortest"))
+        f.addRow(T("里外顺序"), self.pc_order)
+        self.pc_dir = combo(SCALLOP_DIRS, getattr(op, "PencilDir", "any"))
+        f.addRow(T("走刀方向"), self.pc_dir)
+        self.pc_ud = combo(PENCIL_UPDOWN, getattr(op, "PencilUpDown", "both"))
+        f.addRow(T("只下坡/只上坡"), self.pc_ud)
+        self.tabs.addTab(w, T("清根"))
+
+    def pencil_settings(self) -> dict:
+        return {"PencilAngle": self.pc_angle.value(), "PencilOverthick": self.pc_ot.value(), "PencilOffsets": self.pc_n.value(),
+                "PencilOrder": self.pc_order.currentData() or "shortest", "PencilDir": self.pc_dir.currentData() or "any",
+                "PencilUpDown": self.pc_ud.currentData() or "both"}
 
     def _rest_tab(self, spin):
         from PySide import QtWidgets
@@ -1310,7 +1476,19 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in ("steep_shallow", "rest_finish"):
             a = self.steep_settings()
-            if not hasattr(op, "Threshold"):              # 旧文档：补上新属性
+            if not hasattr(op, "ScallopJunction"):        # 旧文档：补上新属性（ADR-0269、ADR-0270）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "scallop":
+            a = self.scallop_settings()
+            if not hasattr(op, "ScallopOrder"):           # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "pencil":
+            a = self.pencil_settings()
+            if not hasattr(op, "PencilOrder"):            # 旧文档：补上新属性（ADR-0271）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
