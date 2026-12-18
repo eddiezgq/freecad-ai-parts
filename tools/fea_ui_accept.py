@@ -38,6 +38,7 @@ SKIP_REAL = bool(os.environ.get("FAP_ACCEPT_NO_REAL"))     # 本机调试：不�
 ROWS = ("4.3", "5.2", "5.5", "6.1", "7.5", "7.9", "7.10", "8.3", "9.1")
 ROWS_F6A = ("4.1",)              # 细则-F6a 第五节第 4 步（材料库）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F3 = ("8.1", "2.6")          # 细则-F3 第三节（估计、迭代法、停止；百万单元）：只在 FAP_ACCEPT_ROWS 点名时跑
+ROWS_F5 = ("2.2",)                # 细则-F5 第三节“界面”（扫掠六面体）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F4 = ("6.2", "6.4")          # 细则-F4 第三节“界面”（接触对、轴承连接）：只在 FAP_ACCEPT_ROWS 点名时跑；
 #                                   服务器上要配一份过了接触自检的 CalculiX（accept-fea.yml 的 ccx_from=msys2）
 
@@ -316,7 +317,7 @@ def tie(doc, an, ref_a, ref_b):
 
 
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
-                mesh_size: float | None = None, links=None):
+                mesh_size: float | None = None, links=None, mesh_element: str | None = None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”"""
     import FreeCADGui
 
@@ -354,6 +355,8 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p.steps.item(i, 2).setText(text)
     if mesh_size is not None:                         # 细则-F3：网格尺寸在分析设置里手填
         p.mesh_size.setText(f"{mesh_size:g}")
+    if mesh_element:                                  # 细则-F5：单元选扫掠六面体
+        p.mesh_element.setCurrentIndex(p.mesh_element.findData(mesh_element))
     for lk in links or []:                            # 细则-F4：加连接——三维视图里选面、点“取选中的面”、写参数
         p._add_link({"kind": lk["kind"]})
         r = p.links.rowCount() - 1
@@ -561,6 +564,40 @@ def _beam_theory(p_n, length, b, h, e):
 
 
 F6A_CASES = ("PA66-GF30-cond", "HT250", "Ti-6Al-4V", "PEEK", "A356-T6")   # 脆性塑料、区间下限模量、钛、未增强塑料、铸铝
+
+
+def row_2_2():
+    """扫掠六面体（细则-F5）：悬臂方梁 100 × 10 × 10（45-QT），根部固定、端部 −z 100 N，“分析设置”单元选扫掠六面体（C3D20R）。
+    端部挠度对 Timoshenko 梁理论 FL³/(3EI) + FL/(κGA)（1 %）；结果里写明扫掠方向、层数，FreeCAD 结果网格是六面体"""
+    m = material("45-QT")
+    doc = new_doc("r22")
+    b = box(doc, "Beam", 100, 10, 10)
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    force(doc, an, [(b, plane_at(b, 0, 100))], 100.0, (0, 0, -1))
+    pngs = [setup_panel(an, {"Beam": "45-QT"}, ["static|"], mesh_size=5.0, mesh_element="hex")]
+    out = run(an)
+    _p, png = show_results(doc, field="Displacement Magnitude", name="r22-result")
+    pngs += [out["box"]["png"], png]
+    E, nu = m["elastic_modulus_mpa"], m["poisson_ratio"]
+    I, A = 10 * 10 ** 3 / 12, 100.0
+    ref = 100 * 100 ** 3 / (3 * E * I) + 100 * 100 / (5 / 6 * A * E / (2 * (1 + nu)))
+    st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
+    sw = (st[0].get("sweep") or {})
+    info = next(iter(sw.values()), {}) if sw else {}
+    ro = result_object(doc)
+    tip = None
+    if ro:                                           # 端面上各节点的 z 向位移（FreeCAD 结果对象，界面里看到的就是它）
+        dz = [abs(d.z) for p, d in nodal(ro, "DisplacementVectors") if abs(p.x - 100) < 1e-6]
+        tip = max(dz) if dz else None
+    fm = ro.Mesh.FemMesh if ro else None              # 结果对象引用的网格（界面上看到的云图就画在它上面）
+    hexa, vols = (int(fm.HexaCount), int(fm.VolumeCount)) if fm else (0, 0)
+    checks = [check("端部挠度（界面结果）", tip, ref, 0.01, "mm"),
+              fact("扫掠成功、写明方向和层数", bool(info) and "not_sweepable" not in info and info.get("layers", 0) >= 2,
+                   json.dumps(info, ensure_ascii=False)),
+              fact("结果网格是六面体", hexa > 0 and hexa == vols, f"六面体 {hexa} 个 / 体单元 {vols} 个"),
+              fact("网格质量判据按六面体（长宽比）", (st[0].get("mesh_quality") or {}).get("element_kind") == "hex", "")]
+    return row("2.2", "扫掠六面体（C3D20R）", checks, pngs)
 
 
 def row_4_1():
@@ -1222,7 +1259,7 @@ def row_2_6():
 
 
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
-         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4}
+         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2}
 
 
 def _close_leftovers(mw) -> None:

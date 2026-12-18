@@ -252,6 +252,37 @@ def test_panels_edit_confirm_calculate_save(gui, tmp_path):
             jp.do_acknowledge()
         assert jp.save.isEnabled(), jp.status.text()
         files = jp.save_to(tmp_path)
+        # 推送质量服务器（ADR-0265 65a）：按钮可点；程序号是占位（O1001），不发并说为什么，一次请求都不发
+        assert jp.push.isEnabled()
+        rows = jp.quality_messages()
+        assert rows and all(m is None and any("占位" in x for x in miss) for _, m, miss in rows)
+        sent = []
+        lines = jp.push_to_quality(opener=lambda req, timeout: sent.append(req))
+        assert not sent and len(lines) == len(rows) + 1 and "没发" in lines[0]
+        # 工序表（65b）：程序没全发出去就不发；工步 = 树里的工序，刀号、特征由人写
+        assert "工序表没发" in lines[-1]
+        job.QualityOps = "30, 40"
+        job.QualityChars = ["3: d20"]
+        first = next(o for s in CO.setups(job) for o in CO.ops(s))
+        first.QualityFeatures = "d20, 端面"
+        plan, chars, errs = CO.quality_plan(job, jp.result)
+        assert not errs and chars == {"3": ["d20"]} and [p["operation"] for p in plan] == ["30", "40"]
+        assert {"tool": int(first.ToolNumber), "content": first.Label, "features": ["d20", "端面"]} in plan[0]["steps"] + plan[1]["steps"]
+        table, tmiss = jp.quality_table()
+        assert table is None and any("占位" in m for m in tmiss)
+        # 刀补提议与首件（65c）：刀号 → 刀具 id；没有加工记录作依据就不发；换刀、换夹具比得出来
+        tids = CO.tool_ids(job)
+        assert tids[f"T{int(first.ToolNumber)}"] == first.ToolId
+        odoc, omiss = jp.offset_proposal(0, int(first.ToolNumber), "D1", "R", "diameter", -0.004, "person")
+        assert odoc is None and omiss
+        fake = {"item_code": "X", "operations": [{"operation": "30", "machine": job.Machine,
+                                                    "steps": [{"tool": f"T{int(first.ToolNumber)}"}]}]}
+        progs = [{"program_sha256": "a" * 64}]
+        assert jp.first_piece_changes(fake, progs)[0] == []
+        jp.send_first_pieces(fake, progs, opener=lambda req, timeout: sent.append(req))
+        assert not sent and "30" in json.loads(job.QualitySent)
+        job.Fixture = (job.Fixture or "") + " 改"
+        assert [c[1] for c in jp.first_piece_changes(fake, progs)[0]] == ["fixture_change"]
         names = {f.name for f in files}
         ncs = sorted(n for n in names if n.endswith(".nc"))
         assert [n.split("_O", 1)[1][:10] for n in ncs] == ["1001_fanuc", "1002_fanuc"] and "工艺卡与程序单.docx" in names

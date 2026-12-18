@@ -163,6 +163,10 @@ class JobProxy:
         _add(obj, "App::PropertyString", "Replay", "回放数据（JSON：每个程序的仿真程序、毛坯、刀具、带行号的检查）", hidden=True)
         _add(obj, "App::PropertyBool", "Cycles", "车削正式程序用固定循环（G71 / G70 / G76；FANUC、广数）", False)
         _add(obj, "App::PropertyString", "TurnMode", "上次同步装夹时的干法（single / twin；ADR-0106 C4d）", "single", hidden=True)
+        _add(obj, "App::PropertyString", "QualityOps", "质量：工厂的工序号，每个程序（每次装夹）一个，逗号分隔，按程序顺序（推送质量服务器用，ADR-0265 65b）", "")
+        _add(obj, "App::PropertyStringList", "QualityChars", "质量：特性对应，一行一个“气泡号: 特征名, 特征名”——由人指定，不猜（ADR-0265 65b）")
+        _add(obj, "App::PropertyString", "QualitySent", "质量：上次发出时每道工序的程序哈希、刀、夹具（JSON；比出换刀、换程序、换夹具就开首件，ADR-0265 65c）",
+             "", hidden=True)
         _add(obj, "App::PropertyString", "DraftInfo", "起草者与 AI 记录（JSON：by、source_kind、总说明、AI 记录路径与最后一条哈希；ADR-0163 第 1、3 节）",
              "", hidden=True)
 
@@ -219,6 +223,7 @@ class OpProxy:
         if not obj.getEnumerationsOfProperty("Status"):
             obj.Status = STATUS
         _add(obj, "App::PropertyString", "Reason", "起草理由")
+        _add(obj, "App::PropertyString", "QualityFeatures", "质量：这道工序加工零件上的哪些特征（特征名，逗号分隔；与作业的特性对应用同一套名字，ADR-0265 65b）", "")
         _add(obj, "App::PropertyString", "Check", "参数核对结论")
         _add(obj, "App::PropertyString", "Edits", "刀路编辑（JSON：反向、重排、删段、截取；每次重算刀路后按顺序重新套用，ADR-0236）", "[]", readonly=True)
         _add(obj, "App::PropertyString", "ParamSrc", "起草时每个数与出处（JSON：vc / feed / ap / stepover → [值, rule|teach|ai|learned|human]；ADR-0163 第 2 节）",
@@ -277,10 +282,31 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "FlatCuts", "等高精加工：加层也不够的平缓处、平面用平行往复补刀", True)
         _add(obj, "App::PropertyString", "CutDir", "等高精加工：climb = 顺铣，conventional = 逆铣", "climb")
         _add(obj, "App::PropertyFloat", "MinStepDown", "等高精加工：缓处加层最小层深（mm；0 = 层深的 1/16）", 0.0)
+        # 陡缓分区（ADR-0269）：只对 steep_shallow、rest_finish 有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyFloat", "Threshold", "陡缓分区：分界角（度，坡度不小于它的地方算陡区）", 45.0)
+        _add(obj, "App::PropertyFloat", "OverlapDist", "陡缓分区：陡区、缓区各往外扩的重叠距离（mm，0 = 行距）", 0.0)
+        _add(obj, "App::PropertyFloat", "WallClear", "陡缓分区：缓区平行刀路离陡壁的距离（mm）", 0.0)
+        _add(obj, "App::PropertyString", "StepDownMode", "陡缓分区：陡区层深（cusp = 按坡度恒残高，fixed = 固定层深）", "cusp")
+        _add(obj, "App::PropertyFloat", "StepDownFix", "陡缓分区：固定层深（mm）", 0.0)
+        _add(obj, "App::PropertyString", "ShallowType", "陡缓分区：缓区刀路（parallel = 平行，scallop = 等残高）", "parallel")
+        _add(obj, "App::PropertyBool", "Continuous", "陡缓分区：陡区相邻两层接成螺旋（少抬刀）", False)
+        _add(obj, "App::PropertyBool", "SteepFirst", "陡缓分区：先铣陡区再铣缓区（不勾 = 先缓后陡）", True)
+        _add(obj, "App::PropertyString", "SteepOrder", "陡缓分区：陡区顺序（level = 按层，region = 一面墙铣到底再换下一面）", "level")
         # 三维残料开粗的残料来源（ADR-0266）：只对 rest3d 有用
         _add(obj, "App::PropertyString", "RestSource", "三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）")
         _add(obj, "App::PropertyFloat", "RefCornerR", "三维残料开粗：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）")
+        # 三维精加工的加工边界（ADR-0268）：只对九道三维精加工有用
+        _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
+        _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
+        _add(obj, "App::PropertyString", "Containment", "加工边界：center = 刀心在边界上，inside = 整把刀在边界里，outside = 刀刃可压到边界外", "center")
+        _add(obj, "App::PropertyFloat", "BoundaryOffset", "加工边界：附加偏置（mm；正 = 往外推，刀在边界里时往里推）", 0.0)
+        _add(obj, "App::PropertyBool", "ContactPoint", "加工边界：按刀与零件的接触点判边界（不按刀心）", False)
+        _add(obj, "App::PropertyLinkList", "AvoidSketches", "加工边界：避让区域（这些草图的封闭线围成的地方整把刀不进去）")
+        _add(obj, "App::PropertyLinkSubList", "SurfFaces", "加工边界：选中的面")
+        _add(obj, "App::PropertyString", "SurfMode", "加工边界：选中面怎么用（none = 不用，touch = 只铣选中面，avoid = 避开选中面）", "none")
+        _add(obj, "App::PropertyFloat", "AvoidClear", "加工边界：避让间隙（mm，避让区域、避开的面）", 0.0)
+        _add(obj, "App::PropertyBool", "ContactOnly", "加工边界：只在刀接触零件的地方走刀", False)
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
         # 测头测量（ADR-0245）：只对 probe 有用
         _add(obj, "App::PropertyString", "ProbeAction", "测头：测完做什么（set_wcs = 改本工位的工件零点，inspect = 只测量）", "set_wcs")
@@ -805,11 +831,16 @@ def _mill_spec(job, op):
         spec["cut_dir"] = (getattr(op, "CutDir", "") or "climb").strip()
         if float(getattr(op, "MinStepDown", 0.0)) > 0:
             spec["min_stepdown_mm"] = float(op.MinStepDown)
+    if op.OpKind in ("steep_shallow", "rest_finish"):   # 陡缓分区参数（ADR-0269）
+        spec.update(steep_shallow_spec(op))
     if op.OpKind in ("steep_shallow", "rest_finish", "zlevel") and float(op.Ap or 0) > 0:
         spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
     if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
         spec["flat_deg"] = FLAT_DEG               # 同一装夹有平坦区工序：平坦处让给它（ADR-0188）
     if op.OpKind in FINISH3D_KINDS:
+        b = boundary_spec(op)
+        if b:
+            spec["boundary"] = b
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
             spec["floor_z"] = fz
@@ -823,6 +854,77 @@ def _mill_spec(job, op):
         # （ADR-0173：原来开粗层深 10 mm，精加工一刀吃 4.6 mm，切深检查报错）。开粗在前、精加工后加，所以不看后面有没有精加工
         spec["fine_step_mm"] = round(min(FINE_STEP_MM, 0.25 * spec["step_down_mm"]), 3)
     return {**spec, **_mill_heights(op)}
+
+
+STEEP_SHALLOW_PROPS = ("Threshold", "OverlapDist", "WallClear", "StepDownMode", "StepDownFix", "ShallowType", "Continuous",
+                       "SteepFirst", "SteepOrder")
+
+
+def steep_shallow_spec(op) -> dict:
+    """陡缓分区、三维残料精加工的参数（ADR-0269）→ cam_finish3d 的 spec 字段；旧文档没有这些属性时取缺省（= 原来的做法）"""
+    g = lambda k, d: getattr(op, k, d)
+    out = {"threshold_deg": float(g("Threshold", 45.0)), "wall_clearance_mm": float(g("WallClear", 0.0) or 0.0),
+           "shallow_type": (g("ShallowType", "") or "parallel").strip(), "continuous": bool(g("Continuous", False)),
+           "steep_first": bool(g("SteepFirst", True)), "steep_order": (g("SteepOrder", "") or "level").strip()}
+    if not 0.0 <= out["threshold_deg"] <= 90.0:
+        raise CamObjError(f"{op.Label}：分界角要在 0–90° 之间")
+    if out["shallow_type"] not in ("parallel", "scallop") or out["steep_order"] not in ("level", "region"):
+        raise CamObjError(f"{op.Label}：缓区刀路只能是 parallel / scallop，陡区顺序只能是 level / region")
+    if float(g("OverlapDist", 0.0) or 0.0) > 0:
+        out["overlap_mm"] = float(op.OverlapDist)
+    if (g("StepDownMode", "") or "cusp").strip() == "fixed":
+        if float(g("StepDownFix", 0.0) or 0.0) <= 0:
+            raise CamObjError(f"{op.Label}：陡区层深选了固定层深，但层深没填")
+        out["step_down_fixed_mm"] = float(op.StepDownFix)
+    return out
+
+
+BOUNDARY_PROPS = ("BoundaryMode", "BoundarySketches", "Containment", "BoundaryOffset", "ContactPoint", "AvoidSketches", "SurfFaces",
+                  "SurfMode", "AvoidClear", "ContactOnly")
+
+
+def sketch_polys(objs, deflection: float = 0.01) -> list:
+    """草图里的封闭线 → XY 多边形 [[x, y], …]（全局坐标，按弦高离散；开口的线不算，ADR-0268）"""
+    out = []
+    for o in objs or []:
+        sh = getattr(o, "Shape", None)
+        if sh is None or sh.isNull():
+            continue
+        for w in sh.Wires:
+            if not w.isClosed():
+                continue
+            pts = w.discretize(Deflection=deflection)
+            if len(pts) >= 4:
+                out.append([[float(p.x), float(p.y)] for p in pts])
+    return out
+
+
+def boundary_spec(op) -> dict:
+    """工序的加工边界属性 → spec["boundary"]（ADR-0268）；什么都没设返回 {}"""
+    mode = (getattr(op, "BoundaryMode", "") or "none").strip()
+    sm = (getattr(op, "SurfMode", "") or "none").strip()
+    faces = [sub for (_o, subs) in getattr(op, "SurfFaces", None) or [] for sub in (subs if isinstance(subs, (list, tuple)) else [subs])]
+    avoid = sketch_polys(getattr(op, "AvoidSketches", None))
+    b: dict = {}
+    if mode != "none":
+        b.update(mode=mode, contain=(getattr(op, "Containment", "") or "center").strip(),
+                 offset_mm=float(getattr(op, "BoundaryOffset", 0.0) or 0.0), contact_point=bool(getattr(op, "ContactPoint", False)))
+        if mode == "curves":
+            polys = sketch_polys(getattr(op, "BoundarySketches", None))
+            if not polys:
+                raise CamObjError(f"{op.Label}：加工边界选了草图，但没选草图或草图里没有封闭的线")
+            b["polys"] = polys
+    if avoid:
+        b["avoid_polys"] = avoid
+    if sm in ("touch", "avoid"):
+        if not faces:
+            raise CamObjError(f"{op.Label}：选中面设成了只铣 / 避开，但没选面")
+        b.update(surf_mode=sm, surf_faces=faces)
+    if b and float(getattr(op, "AvoidClear", 0.0) or 0.0) > 0:
+        b["avoid_clear_mm"] = float(op.AvoidClear)
+    if getattr(op, "ContactOnly", False):
+        b["contact_only"] = True
+    return b
 
 
 FINE_STEP_MM = 0.5    # 三维开粗细分层的上限（ADR-0173）
@@ -2920,6 +3022,9 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
+    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS:  # 加工边界（ADR-0268）、陡缓分区参数（ADR-0269）跟着复制
+        if hasattr(op, k) and hasattr(c, k):
+            setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):
         c.HoleData = op.HoleData
     c.Label = op.Label + T("（副本）")
@@ -3234,3 +3339,58 @@ def card_doc(job) -> dict:
         shape = job.Model.Shape
         out["figures"] = {"part_views": FF.part_views(shape, -cam_fc_exact_top(shape))}
     return out
+
+
+def quality_plan(job, result: dict) -> tuple[list[dict], dict, list[str]]:
+    """加工树 → 质量工序表的组包输入（ADR-0265 65b）：每个程序一道工序，工步 = 树里的工序（刀号、名称、人写的特征），
+    特性对应取作业的 QualityChars。返回 (plan, chars, 解析错误)。车：按装夹的端（Side）分程序；铣：所有工序一个程序。"""
+    from analysis.cam import quality_link as Q
+
+    progs = (result.get("data") or {}).get("programs") or []
+    nos = [x.strip() for x in str(getattr(job, "QualityOps", "") or "").replace("，", ",").split(",")]
+    plan = []
+    for k, p in enumerate(progs):
+        side = p.get("side")
+        objs = [o for s in setups(job) if not side or getattr(s, "Side", None) == side for o in ops(s)]
+        plan.append({"operation": nos[k] if k < len(nos) else "", "name": p.get("title", ""),
+                     "steps": [{"tool": int(o.ToolNumber), "content": o.Label,
+                                "features": Q.names(getattr(o, "QualityFeatures", ""))} for o in objs]})
+    chars, errs = Q.parse_chars("\n".join(getattr(job, "QualityChars", None) or []))
+    return plan, chars, errs
+
+
+def tool_ids(job) -> dict[str, str]:
+    """T号 → 刀具 id（加工树里各工序选的刀；同一个号选了不同的刀时记成“a / b”，换刀照样比得出来）"""
+    out: dict[str, list[str]] = {}
+    for s in setups(job):
+        for o in ops(s):
+            out.setdefault(f"T{int(o.ToolNumber)}", [])
+            if o.ToolId and o.ToolId not in out[f"T{int(o.ToolNumber)}"]:
+                out[f"T{int(o.ToolNumber)}"].append(o.ToolId)
+    return {t: " / ".join(v) for t, v in out.items()}
+
+
+def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis: str, meas_mode: str,
+                   feature: str | None = None) -> dict:
+    """刀补提议的检查上下文（govern.check，ADR-0163 第 6 节）：第 k 个程序、T 号 tool_no。
+    依据是企业目录里这台机床的加工记录（cam-record/1）；刃口取这把刀最近一条记录的刃口。
+    企业没配的（显著性系数、单步与累计上限、过程标准差、当前累计值）不填：对应几条报未知，由人带理由判。"""
+    from analysis.cam import fixture as FX
+    from analysis.cam import machines, postproc
+    from analysis.cam import record as RC
+
+    rel = (((result.get("data") or {}).get("programs") or [])[k]).get("release") or {}
+    tid = tool_ids(job).get(f"T{int(tool_no)}", "")
+    recs = _records(job)
+    mine = [r for r in recs if RC.get(r, "tool.id") == tid]
+    if axis == "X" and job.Kind == "turn":
+        try:
+            mode = FX.lathe_x_wear(machines.get(job.Machine))
+        except (OSError, ValueError, KeyError):
+            mode = None
+    else:
+        mode = "radius"                               # 铣刀半径补偿 D、长度补偿 Z、车床 Z：单边量
+    return {"records": {r["id"]: r for r in recs}, "program_sha256": postproc.program_sha256(rel.get("text") or ""),
+            "tool_id": tid, "machine_id": job.Machine, "edge": RC.get(mine[-1], "tool.edge") if mine else None,
+            "registers": {register: {"axis": axis, "mode": mode}}, "meas_mode": meas_mode, "feature": feature,
+            "basis_ids": [r["id"] for r in mine if RC.get(r, "program.sha256") == postproc.program_sha256(rel.get("text") or "")][-10:]}

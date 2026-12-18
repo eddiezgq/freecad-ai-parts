@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import itertools
 import math
@@ -311,12 +312,57 @@ def _plate_holes(plate: A.Plate, pose_box: A.Box) -> list[tuple[int, int]]:
     return out
 
 
+def _minus(lo, hi, cuts) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """长方形 (lo, hi) 减去几个长方形缺口 → 剩下的分成几块长方形（按缺口边线切格子，同一行相邻的格子合并）"""
+    xs = sorted({lo[0], hi[0], *(min(max(v, lo[0]), hi[0]) for c in cuts for v in (c[0][0], c[1][0]))})
+    ys = sorted({lo[1], hi[1], *(min(max(v, lo[1]), hi[1]) for c in cuts for v in (c[0][1], c[1][1]))})
+    out = []
+    for y0, y1 in itertools.pairwise(ys):
+        if y1 - y0 < EPS:
+            continue
+        run = None
+        for x0, x1 in itertools.pairwise(xs):
+            if x1 - x0 < EPS:
+                continue
+            m = ((x0 + x1) / 2, (y0 + y1) / 2)
+            cut = any(c[0][0] < m[0] < c[1][0] and c[0][1] < m[1] < c[1][1] for c in cuts)
+            if cut:
+                if run:
+                    out.append(run)
+                run = None
+            else:
+                run = ((run[0][0], y0), (x1, y1)) if run else ((x0, y0), (x1, y1))
+        if run:
+            out.append(run)
+    return out
+
+
+def _connected(rects) -> bool:
+    """几块长方形连成一片（边贴边，重叠长度大于 0）"""
+    if not rects:
+        return False
+    seen, todo = {0}, [0]
+    while todo:
+        i = todo.pop()
+        a = rects[i]
+        for j, b in enumerate(rects):
+            if j in seen:
+                continue
+            ox = min(a[1][0], b[1][0]) - max(a[0][0], b[0][0])
+            oy = min(a[1][1], b[1][1]) - max(a[0][1], b[0][1])
+            if (ox > EPS and oy > -EPS) or (oy > EPS and ox > -EPS):
+                seen.add(j)
+                todo.append(j)
+    return len(seen) == len(rects)
+
+
 def pin_plate(a: A.Assembly, plates: Sequence[Mapping], pins_xy, z_bottom: float, d_pin: float,
-              pp: Mapping, pads: Sequence = ()) -> tuple[dict | None, list[A.Box], str]:
+              pp: Mapping, pads: Sequence = (), notches: Sequence = ()) -> tuple[dict | None, list[A.Box], str]:
     """一面两销定位板（自研设计件）：按两销位置开孔，板面比零件底面低 gap_mm，板外沿离销心 margin_mm；
-    板下至少罩住 2 个底板孔（不够就往最近的孔扩）。pads：并进板里的支承 [(点名, 原来那根元件柱占的长方形 (lo, hi), 支承点 xy)]——
+    板下至少罩住 2 个底板孔（不够就往最近的孔扩）。notches：板上开的通透让位缺口 [((x0, y0), (x1, y1))]（底板坐标，ADR-0260 S5：
+    压紧件柱落在板里时给它让位）——缺口里不许有销、支承垫，剩下的板要连成一片，缺口里的底板孔不算罩住。pads：并进板里的支承 [(点名, 原来那根元件柱占的长方形 (lo, hi), 支承点 xy)]——
     板扩到罩住它们，支承点上做高 gap_mm 的支承垫（ADR-0218 S9：定位板碰支承时合成一块定位支承板）。
-    返回 (元件字典, 包络 [板, 销 …], 说明)；放不下时元件为 None"""
+    返回 (元件字典, 包络 [板（有缺口时几块）…, 两个销], 说明)；放不下时元件为 None"""
     pc = next(p for p in plates if p["id"] == a.plate)
     plate = A.plate_info(pc)
     mg, gap, eng = float(pp["margin_mm"]), float(pp["gap_mm"]), float(pp["engage_mm"])
@@ -339,9 +385,21 @@ def pin_plate(a: A.Assembly, plates: Sequence[Mapping], pins_xy, z_bottom: float
         holes = _plate_holes(plate, A.Box((lo[0], lo[1], 0), (hi[0], hi[1], top)))
     if not A._on_plate(plate, A.Box((lo[0], lo[1], 0.0), (hi[0], hi[1], top))):
         return None, [], f"定位板（{lo[0]:.4g}…{hi[0]:.4g} × {lo[1]:.4g}…{hi[1]:.4g}，底板坐标）伸出底板外"
-    body = A.Box((lo[0], lo[1], 0.0), (hi[0], hi[1], top))
     if not all(lo[0] < q[0] < hi[0] and lo[1] < q[1] < hi[1] for _, _, q in pads):
         return None, [], "支承点落到板外"
+    cuts = [((max(c[0][0], lo[0]), max(c[0][1], lo[1])), (min(c[1][0], hi[0]), min(c[1][1], hi[1]))) for c in notches]
+    cuts = [c for c in cuts if c[1][0] - c[0][0] > EPS and c[1][1] - c[0][1] > EPS]
+    rects = _minus(lo, hi, cuts) if cuts else [(tuple(lo), tuple(hi))]
+    if cuts:
+        keep_out = [((x - d_pin / 2 - mg / 2, y - d_pin / 2 - mg / 2), (x + d_pin / 2 + mg / 2, y + d_pin / 2 + mg / 2)) for x, y in pins_xy]
+        keep_out += [((q[0] - mg / 2, q[1] - mg / 2), (q[0] + mg / 2, q[1] + mg / 2)) for _, _, q in pads]
+        if any(min(k[1][0], c[1][0]) > max(k[0][0], c[0][0]) and min(k[1][1], c[1][1]) > max(k[0][1], c[0][1]) for k in keep_out for c in cuts):
+            return None, [], "让位缺口要切到销或支承垫（四周各留板外沿余量的一半），开不了"
+        if not _connected(rects):
+            return None, [], "开了让位缺口以后定位板断成几块，开不了"
+        holes = [h for h in holes if not any(c[0][0] - EPS <= plate.hole(*h)[0] <= c[1][0] + EPS
+                                              and c[0][1] - EPS <= plate.hole(*h)[1] <= c[1][1] + EPS for c in cuts)]
+    bodies = [A.Box((r[0][0], r[0][1], 0.0), (r[1][0], r[1][1], top)) for r in rects]
     pins = [A.Box((x - d_pin / 2, y - d_pin / 2, top), (x + d_pin / 2, y + d_pin / 2, z_bottom + eng)) for x, y in pins_xy]
     L, W = hi[0] - lo[0], hi[1] - lo[1]
     key = hashlib.sha256(f"{L:.3f}|{W:.3f}|{top:.3f}|{pins_xy}".encode()).hexdigest()[:8]
@@ -355,20 +413,55 @@ def pin_plate(a: A.Assembly, plates: Sequence[Mapping], pins_xy, z_bottom: float
         comp["name"] = f"一面两销定位支承板 {L:.0f}×{W:.0f}×{top:.0f}（自研设计件，带 {len(pads)} 个支承垫）"
         comp["params"]["pads_xy_mm"] = {"value": [[round(q[0] - lo[0], 3), round(q[1] - lo[1], 3)] for _, _, q in pads]}
         comp["params"]["pad_height_mm"] = {"value": gap}
+    if cuts:
+        comp["name"] = comp["name"].replace("）", f"，开 {len(cuts)} 个让位缺口）", 1)
+        comp["params"]["notches_xy_mm"] = {"value": [[round(c[0][0] - lo[0], 3), round(c[0][1] - lo[1], 3),
+                                                       round(c[1][0] - lo[0], 3), round(c[1][1] - lo[1], 3)] for c in cuts]}
     what = "一面两销定位支承板" if pads else "一面两销定位板"
     why = (f"{what} {L:.0f}×{W:.0f}×{top:.0f} mm：两销 Ø{d_pin:g}（圆柱销、菱形销按孔配做）相距 {math.dist(*pins_xy):.4g} mm，"
            f"板面比零件底面低 {gap:g} mm，销伸进孔 {eng:g} mm；板下罩住底板孔 {len(holes)} 个"
            + (f"；支承 {'、'.join(n for n, _, _ in pads)} 改成板上的支承垫（高 {gap:g} mm，原来的元件柱去掉）" if pads else "")
+           + (f"；给压紧件柱开通透让位缺口 {len(cuts)} 个（柱的占地四周各让出板外沿余量的一半，缺口里的底板孔不算）" if cuts else "")
            + ("" if len(holes) >= 2 else "（不够 2 个，固定不住）"))
     if len(holes) < 2:
         return None, [], why
-    return comp, [body, *pins], why
+    return comp, [*bodies, *pins], why
 
 
-def _clash(boxes: Sequence[A.Box], cols: Sequence[A.Column], part: Sequence[A.Box]) -> tuple[list[A.Column], bool]:
-    """(碰到的元件柱, 板体碰不碰零件)"""
-    hit = [c for c in cols if any(A._overlap(b, x) for b in boxes for p in c.parts for x in p.solid())]
-    return hit, any(A._overlap(boxes[0], x) for x in part)
+def _clash(boxes: Sequence[A.Box], cols: Sequence[A.Column], part: Sequence[A.Box], extra=None) -> tuple[list[A.Column], bool]:
+    """(碰到的元件柱, 板体碰不碰零件)；boxes 是 pin_plate 的包络：板（一块或几块）在前，最后两个是销；
+    extra(柱) 给柱子包络以外还要查的长方体（自研压板的后端）"""
+    hit = [c for c in cols if any(A._overlap(b, x) for b in boxes
+                                  for x in [*(y for p in c.parts for y in p.solid()), *(extra(c) if extra else ())])]
+    return hit, any(A._overlap(b, x) for b in boxes[:-2] for x in part)
+
+
+def _posed(p, rot, t):
+    return A._pose_point(p, rot, t)
+
+
+def _heels(designed) -> dict[str, tuple]:
+    """自研压板后端的阶梯脚、等高支承（元件坐标）→ Problem.extra_solids，拼装时一起查碰撞（ADR-0260 S5）"""
+    return {cid: tuple(b for b in (sm.foot, sm.riser_box) if b is not None) for cid, sm in designed}
+
+
+def _heel_solids(c: A.Column, designed) -> list[A.Box]:
+    """自研压板柱的后端（阶梯脚、等高支承，StrapMade.foot、riser_box，元件坐标）→ 底板坐标的长方体。
+    拼装器的压紧件包络只有螺钉处立柱 + 压臂，后端不在里面；定位板和它查碰撞时补上（ADR-0260 S5）"""
+    sm = dict(designed).get(c.parts[-1].elem.comp_id) if c.parts else None
+    if sm is None:
+        return []
+    top = c.parts[-1]
+    out = []
+    for bx in (sm.foot, sm.riser_box):
+        if bx is None:
+            continue
+        (x0, y0, z0), (x1, y1, z1) = bx
+        pts = [A._rot(x, y, top.rot) for x in (x0, x1) for y in (y0, y1)]
+        o = top.origin
+        out.append(A.Box((min(p[0] for p in pts) + o[0], min(p[1] for p in pts) + o[1], o[2] + z0),
+                         (max(p[0] for p in pts) + o[0], max(p[1] for p in pts) + o[1], o[2] + z1)))
+    return out
 
 
 def _footprint(c: A.Column) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -381,7 +474,7 @@ STRAP_REACH_TRY_MM = 60   # 自研压板伸出量最多加长多少再试（设�
 
 
 def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Result, st: CheckResult,
-                  extra_reach_mm: float = 0.0) -> dict[str, dict]:
+                  extra_reach_mm: float = 0.0, k_min: int = 1) -> dict[str, dict]:
     """库存压板够不着时，按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件（ADR-0260 S5）。
     两个区要的高度、伸出一样时生成同一件（id 相同），只记一次；件数由调用方按所有区点数备。返回 {id: 元件}，生成的记进 res.designed"""
     from engine.fixture import family as F
@@ -389,7 +482,7 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
     made: dict[str, dict] = {}
     for nd in needs:
         z = zmap[nd.zone]
-        sm = F.clamp_strap(nd.height_mm, nd.reach_mm + extra_reach_mm, plate_json, pool)
+        sm = F.clamp_strap(nd.height_mm, nd.reach_mm + extra_reach_mm, plate_json, pool, k_min=k_min)
         if sm.comp is None:
             st.findings.append(Finding(UNKNOWN, f"{nd.zone}：库存压板够不着，自研压板族也生成不了：{sm.why}"))
             continue
@@ -402,6 +495,52 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
         st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].rsplit('.', 1)[-1]}"
                                          f"（要做，{z.count} 件；后端 {back}{fast}）：{sm.why}"))
     return made
+
+def strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, comps, candidates, res: R.Result,
+                 st: CheckResult) -> A.Problem | None:
+    """按自研压板族生成压板、加进库存（ADR-0260 S5）；一面两销和 3-2-1（realpart）共用。返回加了压板的拼装问题，生成不了 None。
+    缺口反推的伸出量是斜向直线距离、没扣定位板盖住的孔，偏短；压紧区小时压紧点要落在“孔位 + 伸出量”上，一种伸出量常常
+    只落得进一个点。先按反推的伸出量生成拼一次；拼不上再把伸出量每 5 mm 一档加长（本族 R1 按 5 mm 圆整）到 STRAP_REACH_TRY_MM、
+    后端支承从第 1、2、3 个孔起（R4）的各档一起生成、一起放进库存拼一次，搜索自己挑用哪几档（各压紧点可以用不同的档）"""
+    from dataclasses import replace
+
+    from engine.fixture import family as F
+    plate_json = next(p for p in plates if p["id"] == loc.plate)
+    pool_all = {**dict(candidates or {}), **dict(comps)}
+    n = sum(z.count for z in zones)
+    trial_res, trial_st = replace(res, designed=[]), CheckResult(st.check)
+    made = design_straps(needs, zones, plate_json, pool_all, trial_res, trial_st, 0.0)
+    p2 = None
+    if made:
+        p2 = replace(prob, stock={**dict(stock), **dict.fromkeys(made, n)}, comps={**dict(comps), **made},
+                     extra_solids=_heels(trial_res.designed))
+        if A.search(plates, p2).status != "ok":
+            more_res, more_st = replace(res, designed=[]), CheckResult(st.check)
+            more: dict[str, dict] = {}
+            for k_min in range(1, F.STRAP_K_MAX + 1):  # 后端从第 1–3 个孔起（R4）：两件压板的后端等高支承可以前后错开
+                for extra in range(0, STRAP_REACH_TRY_MM + 1, 5):
+                    more.update(design_straps(needs, zones, plate_json, pool_all, more_res, more_st, float(extra), k_min))
+            if len(more) > len(made):
+                p3 = replace(prob, stock={**dict(stock), **dict.fromkeys(more, n)}, comps={**dict(comps), **more},
+                             extra_solids=_heels(more_res.designed))
+                a3 = A.search(plates, p3)
+                if a3.status == "ok":
+                    used = {c for c in more if a3.bom.get(c)}
+                    made = {c: v for c, v in more.items() if c in used}
+                    trial_res.designed = [(c, sm) for c, sm in more_res.designed if c in used]
+                    keep_f = ([f for f in trial_st.findings if f.status != WARN]      # 加长、往后数的各档生成不了的不列，只列用上的
+                              + [f for f in more_st.findings if f.status == WARN and any(c.rsplit(".", 1)[-1] in f.message for c in used)])
+                    trial_st = CheckResult(st.check, list({f.message: f for f in keep_f}.values()))
+                    trial_st.findings.append(Finding(WARN, f"按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–{STRAP_REACH_TRY_MM} mm"
+                                                           f"（每 5 mm 一档）、后端从第 1–{F.STRAP_K_MAX} 个孔起各生成一件一起拼，用了 {len(used)} 种"))
+                    p2 = replace(prob, stock={**dict(stock), **dict.fromkeys(made, n)}, comps={**dict(comps), **made},
+                                 extra_solids=_heels(trial_res.designed))
+    st.findings.extend(trial_st.findings)
+    if not made:
+        return None
+    res.designed.extend(trial_res.designed)
+    return p2
+
 
 def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, stock, comps, settings: P.Settings,
         cond: R.Conditions, res: R.Result, faces_of: Callable, solver: str, candidates: Mapping | None = None,
@@ -444,6 +583,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
 
     # 夹紧：主基准面上的孔 → 拉紧（支承点取在孔的位置）；别的部位这一版不拼
     pulls, other = [], []
+    unverified = any(c.get("thread_unverified") for c in setup.get("clamping", []))
     for c in setup.get("clamping", []):
         for ref in c.get("at", []):
             for i in faces_of(ref):
@@ -455,9 +595,28 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     res.clamp_faces = [i for _, i, _ in pulls]
     press = [int(x[1:]) for x in other]                # 不是螺孔的夹紧部位：转好以后朝上的，压板从上往下压（ADR-0256 T3）
     margin = job.edge_margin_mm
+    extra = 0
     if pulls:
-        spts = [(f"{pl['id']}.{k + 1}", q) for k, (_, _, q) in enumerate(pulls)]
-        st.findings.append(Finding(PASS, f"拉紧：{len(pulls)} 个螺孔在主基准面上，支承点取在孔的位置（拉杆从支承中间穿上来）"))
+        pts3 = [q for _, _, q in pulls]
+        if len(pts3) < 3 and margin is not None:
+            # 拉紧孔不到 3 个：在主基准面上补支承点（离边 ≥ 余量），补的点让支承三角形面积最大（ADR-0260 S5 第六步）
+            cand = [R.to_3d(f, q) for f in prim for q in R.candidate_points(f, margin)]
+            while len(pts3) < 3 and cand:
+                def score(q):
+                    if len(pts3) == 1:
+                        return math.dist(q, pts3[0])
+                    return norm(cross(sub(pts3[1], pts3[0]), sub(q, pts3[0])))
+                best = max(cand, key=lambda q: (round(score(q), 6), -q[0], -q[1]))
+                if score(best) < EPS:
+                    break
+                pts3.append(best)
+                extra += 1
+        spts = [(f"{pl['id']}.{k + 1}", q) for k, q in enumerate(pts3)]
+        st.findings.append(Finding(WARN if unverified else PASS,
+                                   f"拉紧：{len(pulls)} 个{'孔（按螺孔用；STEP 不带螺纹，是不是螺孔、什么规格要按图纸核）' if unverified else '螺孔'}"
+                                   "在主基准面上，支承点取在孔的位置（拉杆从支承中间穿上来）"
+                                         + (f"；拉紧孔不到 3 个，在主基准面上另补 {extra} 个支承点（离边 ≥ {margin:g} mm，"
+                                            "支承三角形面积最大）" if extra else "")))
     else:
         if margin is None:
             st.findings.append(Finding(UNKNOWN, "定位点离面边的余量没给，取不了点"))
@@ -541,6 +700,20 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                     # 压紧面是零件最高的面：外包长方体在它那里截平（同 realpart 在基准面截平），压板压上去不算碰外包多出的那层
                     boxes = R._clip(boxes, 2, f.origin[2], True)
                     ok.append(f)
+                elif design:
+                    # 不是最高的面（ADR-0260 S5）：按零件真实形状（各面的范围）把压紧面高度以上没有零件的地方让出来，
+                    # 压板能不能从侧面伸进去交给拼装搜索查碰撞（压臂、立柱照样和截过的外包查）
+                    approx: list[str] = []
+                    cut, why_cut = R.open_above(geom, T, boxes, f.origin[2], approx)
+                    if why_cut is None:
+                        boxes = cut
+                        ok.append(f)
+                        st.findings += [Finding(WARN, f"夹紧部位 {f.id}：{t}") for t in approx]
+                        st.findings.append(Finding(WARN, f"夹紧部位 {f.id} 不是零件最高的面（零件还有 {ztop - f.origin[2]:.4g} mm 在它上面）："
+                                                         "按零件真实形状（平面外轮廓、圆柱面轴线范围）把压紧面高度以上没有零件的地方让出来，"
+                                                         "压板能不能从侧面伸进去由拼装搜索查碰撞"))
+                    else:
+                        st.findings.append(Finding(FAIL, f"夹紧部位 {f.id} 不是零件最高的面，{why_cut}：压板伸进去会不会碰零件查不了"))
                 else:
                     # 不是最高的面：外包长方体（只多不少）比真实表面高出一层，压板伸进去一定碰它，拼装搜索白搜（ADR-0256 T3 第四轮）
                     st.findings.append(Finding(FAIL, f"夹紧部位 {f.id} 不是零件最高的面（零件还有 {ztop - f.origin[2]:.4g} mm 在它上面）："
@@ -555,7 +728,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                     zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm))
             st.findings.append(Finding(PASS, f"压紧：压板从上往下压在 {'、'.join(f.id for f in ok)}（主基准的对面），共 {job.clamp_count} 点"))
     part = A.Part(geom.name, boxes, geom.cover_mm)
-    prob = A.Problem(part, lps, zones, dict(stock), dict(comps), keepout=keep, solver=solver)
+    # design：居中的位置压不上时再按压紧点对孔网挪零件（一面两销没有侧面挡块，零件位置只受支承限制，ADR-0260 S5）
+    prob = A.Problem(part, lps, zones, dict(stock), dict(comps), keepout=keep, solver=solver, zone_fit=design, strap_tip=design)
     pads_on_board = False
     if zones:
         # 压紧（ADR-0256 T3 第四轮）：先只拼定位（快），在它的位姿上算每个压紧区要多高、伸多远的压板；
@@ -575,6 +749,10 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         if loc.status == "ok":
             pinfo = A.plate_info(next(p for p in plates if p["id"] == loc.plate))
             needs = G.press_needs(loc, pinfo, zones, part)
+            if design:
+                # 压紧按只拼定位定下的零件高度拼（ADR-0260 S5）：不再换高度把位置都试一遍（压不上时白搜很慢）；
+                # 底板照旧从小到大试（大零件的压紧件要底板在零件外面留出孔）
+                prob = replace(prob, heights=(loc.pose[3],))
             fit = G.straps_that_fit(needs, pinfo, prob)
             for nd in needs:
                 st.findings.append(Finding(PASS if any(nd.zone in z for z in fit.values()) else UNKNOWN,
@@ -582,27 +760,9 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                                            + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
             if not fit and design:
                 # 库存里没有够得着的压板：按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件再拼（ADR-0260 S5）
-                plate_json = next(p for p in plates if p["id"] == loc.plate)
-                pool_all = {**dict(candidates or {}), **dict(comps)}
-                # 缺口反推的伸出量是斜向直线距离、没扣定位板盖住的孔，偏短：生成后拼不上就按 5 mm 一档加长再生成，
-                # 到压板生成不了或加到 STRAP_REACH_TRY_MM 为止（ADR-0260 S5）
-                for extra in range(0, STRAP_REACH_TRY_MM + 1, 5):
-                    trial_res, trial_st = replace(res, designed=[]), CheckResult(st.check)
-                    made = design_straps(needs, zones, plate_json, pool_all, trial_res, trial_st, float(extra))
-                    if not made:
-                        break
-                    p2 = replace(prob, stock={**dict(stock), **{c: sum(z.count for z in zones) for c in made}},
-                                 comps={**dict(comps), **made})
-                    if A.search(plates, p2).status == "ok" or extra == STRAP_REACH_TRY_MM:
-                        break
-                if made:
-                    res.designed.extend(trial_res.designed)
-                    st.findings.extend(trial_st.findings)
-                    if extra:
-                        st.findings.append(Finding(WARN, f"自研压板按缺口反推的伸出量拼不上，伸出量加长 {extra} mm 后再生成"))
+                p2 = strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, res, st)
+                if p2 is not None:
                     prob, fit = p2, G.straps_that_fit(needs, pinfo, p2)
-                else:
-                    st.findings.extend(trial_st.findings)
             if not fit:
                 pool = {c: v for c, v in (candidates or {}).items() if c not in stock}
                 cat = G.straps_that_fit(needs, pinfo, replace(prob, stock={**dict(stock), **{c: 4 for c in pool}},
@@ -616,6 +776,17 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 zones = []
     if zones:
         res.assembly = a = A.search(plates, prob)
+        if (design and not res.designed and a.status != "ok" and set(a.stuck) <= {z.name for z in zones} and loc.status == "ok"):
+            # 库存里有够得着的压板，但摆不下（压紧点落不到孔位上、碰零件）：再按自研压板族生成试一次（ADR-0260 S5）
+            sub_res, sub_st = replace(res, designed=[]), CheckResult(st.check)
+            p2 = strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, sub_res, sub_st)
+            a2 = A.search(plates, p2) if p2 is not None else None
+            if a2 is not None and a2.status == "ok":
+                sub_st.findings.append(Finding(WARN, "库存压板够得着但摆不下（" + "；".join(f"{k}：{v}" for k, v in a.stuck.items())[:200]
+                                                     + "），改用按自研压板族生成的压板"))
+                st.findings.extend(sub_st.findings)
+                res.designed.extend(sub_res.designed)
+                prob, res.assembly, a = p2, a2, a2
         if a.status != "ok" and set(a.stuck) <= {z.name for z in zones} and loc.status == "ok":
             # 库存里有够得着的压板，但拼的时候摆不下（碰零件、碰定位件）：定位照样拼，照实报压紧卡在哪
             for nm, why in a.stuck.items():
@@ -644,39 +815,83 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
     if a.status != "ok":
         res.checks.update(A.checks(a))                  # F5 写明卡在哪
         return R._report(res, settings)
+    shifted = False
+    if pulls and merge_all and job.pin_plate is not None and all(c.press is None and c.target in {nm for nm, _ in spts} for c in a.columns):
+        # 拉紧、支承全部并进定位支承板：底板上没有元件柱定死零件位置，搜索给的位姿只用来定转角和高度。
+        # 把定位支承板（两销 + 各支承点）挪到底板中间，免得板伸出底板；原来的支承柱都去掉，板只按支承点罩（ADR-0260 S5 第六步）
+        rot, tx, ty, tz = a.pose
+        place = functools.partial(_posed, rot=rot, t=(tx, ty, tz))
+        xy = [place(T(c))[:2] for _, _, c, _ in pins] + [place(T(q))[:2] for _, q in spts]
+        cx = (min(x for x, _ in xy) + max(x for x, _ in xy)) / 2
+        cy = (min(y for _, y in xy) + max(y for _, y in xy)) / 2
+        a.pose = (rot, round(tx - cx, 6), round(ty - cy, 6), tz)
+        shifted = True
+
     res.notes += below(made, geom, m, T, job, a, boxes)
 
     # 两销：定位板（要做）、接触
-    rot, tx, ty, tz = a.pose
-    place = lambda p: A._pose_point(p, rot, (tx, ty, tz))
-    pxy = [place(T(c))[:2] for _, _, c, _ in pins]
-    if job.pin_plate is None:
-        st.findings.append(Finding(UNKNOWN, "一面两销定位板的设计数（板外沿余量、板面间隙、销伸进孔的长）没给：定位板没设计"))
-        return R._report(res, settings)
-    pbox = []
-    for b in boxes:
-        x0, x1 = place(b.lo), place(b.hi)
-        pbox.append(A.Box(tuple(min(x0[k], x1[k]) for k in range(3)), tuple(max(x0[k], x1[k]) for k in range(3))))
-    pads: list = []
-    merged: list[A.Column] = []
-    if merge_all:                                       # 支承点回到拉紧孔正下方（挪着拼只为定位姿）
-        true = {nm: place(T(q)) for nm, q in spts}
-        a.contacts = [(nm, (*true[nm][:2], q[2]) if nm in true else q, d_) for nm, q, d_ in a.contacts]
-    contact_of = {n: q for n, q, _ in a.contacts}
-    if merge_all:
-        merged = [c for c in a.columns if c.press is None and c.target in contact_of]
-        pads = [(c.target, _footprint(c), contact_of[c.target][:2]) for c in merged]
-    while True:                                         # 碰到支承柱：把它并进板里做支承垫，再查（最多并完所有支承）
-        rest = [c for c in a.columns if c not in merged]
-        comp, env, why = pin_plate(a, plates, pxy, tz, pins[0][3], job.pin_plate, pads)
-        if comp is None:
+    for attempt in range(2):
+        rot, tx, ty, tz = a.pose
+        place = functools.partial(_posed, rot=rot, t=(tx, ty, tz))
+        pxy = [place(T(c))[:2] for _, _, c, _ in pins]
+        if job.pin_plate is None:
+            st.findings.append(Finding(UNKNOWN, "一面两销定位板的设计数（板外沿余量、板面间隙、销伸进孔的长）没给：定位板没设计"))
+            return R._report(res, settings)
+        pbox = []
+        for b in boxes:
+            x0, x1 = place(b.lo), place(b.hi)
+            pbox.append(A.Box(tuple(min(x0[k], x1[k]) for k in range(3)), tuple(max(x0[k], x1[k]) for k in range(3))))
+        pads: list = []
+        merged: list[A.Column] = []
+        if merge_all:                                       # 支承点回到拉紧孔正下方（挪着拼只为定位姿）
+            true = {nm: place(T(q)) for nm, q in spts}
+            a.contacts = [(nm, (*true[nm][:2], q[2]) if nm in true else q, d_) for nm, q, d_ in a.contacts]
+        contact_of = {n: q for n, q, _ in a.contacts}
+        if merge_all:
+            merged = [c for c in a.columns if c.press is None and c.target in contact_of]
+            pads = [(c.target, (contact_of[c.target][:2],) * 2 if shifted else _footprint(c), contact_of[c.target][:2]) for c in merged]
+        heel = (lambda c: _heel_solids(c, res.designed)) if design else None
+        while True:                                         # 碰到支承柱：把它并进板里做支承垫，再查（最多并完所有支承）
+            rest = [c for c in a.columns if c not in merged]
+            comp, env, why = pin_plate(a, plates, pxy, tz, pins[0][3], job.pin_plate, pads)
+            if comp is None:
+                break
+            hit, on_part = _clash(env, rest, pbox, heel)
+            sup = [c for c in hit if c.press is None and c.target in contact_of]
+            if not sup or len(sup) < len(hit) or on_part:
+                break
+            merged += sup
+            pads += [(c.target, _footprint(c), contact_of[c.target][:2]) for c in sup]
+        env_plain = env
+        if design and comp is not None and hit and not on_part and all(c.press is not None for c in hit):
+            # 碰的是压紧件柱（压紧位置由压紧点定，挪不得）：定位板是自研件，给它们开通透让位缺口（ADR-0260 S5）——
+            # 缺口取柱的占地四周各让出板外沿余量的一半（同支承垫四周留的量）；切到销、支承垫或把板切断就不开，照旧报碰
+            h_ = float(job.pin_plate["margin_mm"]) / 2
+            cuts = [((b.lo[0] - h_, b.lo[1] - h_), (b.hi[0] + h_, b.hi[1] + h_))
+                    for c in hit for b in [*(x for p in c.parts for x in p.solid()), *_heel_solids(c, res.designed)]
+                    if b.lo[2] < tz - float(job.pin_plate["gap_mm"]) - EPS]          # 只给伸到板面以下的部分开缺口（压臂在零件上面）
+            comp2, env2, why2 = pin_plate(a, plates, pxy, tz, pins[0][3], job.pin_plate, pads, cuts)
+            if comp2 is not None:
+                hit2, on2 = _clash(env2, rest, pbox, heel)
+                if not hit2 and not on2:
+                    comp, env, why, hit, on_part = comp2, env2, why2, hit2, on2
+            else:
+                why += f"（试过开让位缺口：{why2}）"
+        if not (design and attempt == 0 and comp is not None and hit and not on_part and all(c.press is not None for c in hit)):
             break
-        hit, on_part = _clash(env, rest, pbox)
-        sup = [c for c in hit if c.press is None and c.target in contact_of]
-        if not sup or len(sup) < len(hit) or on_part:
+        # 开缺口也让不开（缺口要切到销、支承垫或把板切断）：压紧件挪位——把定位板占的地方（零件坐标）设成压紧柱不许进的地方，
+        # 再拼一次；拼上了按新的拼装重新设计定位板（ADR-0260 S5）
+        blk = []
+        for b in env_plain[:-2]:
+            c1, c2 = (A._rot(v[0] - tx, v[1] - ty, -rot) for v in (b.lo, b.hi))
+            blk.append(A.Box((min(c1[0], c2[0]), min(c1[1], c2[1]), b.lo[2] - tz), (max(c1[0], c2[0]), max(c1[1], c2[1]), b.hi[2] - tz)))
+        moved = A.search(plates, replace(prob, clamp_block=blk))
+        if moved.status != "ok":
+            why += "（压紧件避开定位板再拼也拼不上：" + "；".join(f"{k}：{v}" for k, v in moved.stuck.items())[:200] + "）"
             break
-        merged += sup
-        pads += [(c.target, _footprint(c), contact_of[c.target][:2]) for c in sup]
+        st.findings.append(Finding(WARN, "定位板与压紧件柱相碰、开让位缺口也让不开：压紧件避开定位板占的地方重新拼（压紧件挪位）"))
+        res.assembly = a = moved
+
     made_now: set[str] = set()
     if comp is None:
         st.findings.append(Finding(FAIL, f"一面两销定位板放不下：{why}"))
@@ -695,7 +910,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 if a.bom[p.elem.comp_id] <= 0:
                     del a.bom[p.elem.comp_id]
         a.bom[comp["id"]] = a.bom.get(comp["id"], 0) + 1
-        res.shown = [("定位板", env[0]), *(("定位销", b) for b in env[1:])]
+        res.shown = [*(("定位板", b) for b in env[:-2]), *(("定位销", b) for b in env[-2:])]
         at = next((k + 1 for k, t in enumerate(a.steps) if t.startswith("底板")), 0)
         a.steps.insert(at, f"{comp['name']}装在底板上（底板孔 {comp['params']['mount_holes']['value']}），"
                            f"两销 Ø{pins[0][3]:g}（圆柱销、菱形销）压装在板上")
@@ -841,8 +1056,9 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         pts.append(Contact.make(nm, (x, y, q[2] - tz), (dx, dy, dd[2]), None))
     on = [p for p in pts if p.name.startswith(pl["id"] + ".")]
     if pulls:
-        res.checks["F2"] = CheckResult("F2 落点", [Finding(PASS, f"支承点 {len(on)} 个取在主基准面的拉紧孔上（支承件带穿杆孔，"
-                                                               "接触面是孔外一圈，孔边到面边的距离照模型）")])
+        res.checks["F2"] = CheckResult("F2 落点", [Finding(PASS, f"支承点 {len(on) - extra} 个取在主基准面的拉紧孔上（支承件带穿杆孔，"
+                                                               "接触面是孔外一圈，孔边到面边的距离照模型）"
+                                                               + (f"；另 {extra} 个是补的，取点时已离边 ≥ {margin:g} mm" if extra else ""))])
     else:
         # 支承点是在面积最大的那块面上取的（主基准平面组可能有几块面）：按那块查落点
         res.checks["F2"] = check_placement([replace(p, face=big.id) for p in on], tfaces, margin)

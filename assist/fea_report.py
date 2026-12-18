@@ -861,6 +861,30 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                                    + (f"前 {L.num('study', f'/steps/{i}/n_modes')} 阶" if "n_modes" in s else "")]
                                   for i, s in enumerate(study["steps"])])
 
+    def mesh_notes(s, b):
+        """网格怎么划的（细则-F5）：扫掠六面体 / 不能扫掠的原因、按壁厚细分、局部改直边、没细分的小圆角、坏单元位置"""
+        for bid, sw in (s.get("sweep") or {}).items():
+            pb = f"{b}/sweep/{_esc(bid)}"
+            if sw.get("not_sweepable"):
+                p(f"实体 {bid}：选了扫掠六面体，但不能扫掠，用了四面体。原因：{L.txt('result', pb + '/not_sweepable', True)}")
+            else:
+                p(f"实体 {bid}：扫掠六面体，沿 {L.vec('result', pb + '/direction')} 方向拉伸 {L.num('result', pb + '/length_mm', 'mm')}，"
+                  f"分 {L.num('result', pb + '/layers')} 层。")
+        q = s.get("mesh_quality") or {}
+        qb = f"{b}/mesh_quality"
+        if q.get("thin_wall"):
+            p(f"按壁厚细分：最薄处约 {L.num('result', qb + '/thin_wall/min_mm', 'mm')}（{L.vec('result', qb + '/thin_wall/at_mm')}），"
+              "那里的单元尺寸不超过壁厚的三倍。")
+        if q.get("straightened"):
+            p(f"升二阶后太扭曲、只把边改直的单元：{L.num('result', qb + '/straightened')} 个，其余单元保持曲边。")
+        if q.get("coarse_face"):
+            p(f"面 {L.num('result', qb + '/coarse_face/face')} 按曲率加密会让网格超限，没有细分：那里的应力只作参考。")
+        if q.get("bad_elements"):
+            table(["形状很差的单元（形心，mm）", "gamma", "离最大应力点（mm）"], [
+                [L.vec("result", f"{qb}/bad_elements/{k}/at_mm"), L.num("result", f"{qb}/bad_elements/{k}/gamma"),
+                 L.num("result", f"{qb}/bad_elements/{k}/to_vm_max_mm") if "to_vm_max_mm" in e else "—"]
+                for k, e in enumerate(q["bad_elements"][:5])])
+
     # 三、网格与可信度核查
     h("三、网格与可信度核查")
     for i, s in enumerate(d.get("steps") or []):
@@ -875,6 +899,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                         if all(k in x for x in lv)]                # 实体与壳、梁（ADR-0095）各层记的项不同：有哪项列哪项
                 table(["网格层"] + [t for _k, t in cols], [
                     [f"第{_cn(j)}层" if lang == "zh" else L.label(f"Level {j + 1}")] + [L.num("result", f"{b}/trust/levels/{j}/{k}") for k, _t in cols] for j in range(len(lv))])
+            mesh_notes(s, b)
             table(["核查项", "结论", "原因", "改法"], [[L.txt("result", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]),
                                                   L.txt("result", f"{b}/trust/items/{k}/text", True),
                                                   L.txt("result", f"{b}/trust/items/{k}/fix", True) if it.get("fix") else "—"]
@@ -920,6 +945,22 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     tmp = Path(tempfile.mkdtemp(prefix="fea-report-"))
     for i, s in enumerate(d.get("steps") or []):
         b = f"/data/steps/{i}"
+        if s["type"] == "static" and (s.get("shell_layers") or s.get("beam")):
+            h(f"分析步 {L.txt('result', b + '/id')}：壳、梁的截面结果", 2)
+            if s.get("shell_layers"):                        # 壳：上、中、下表面（细则-F5 决定 6）
+                lb = f"{b}/shell_layers"
+                table(["壳的表面", "最大 von Mises（MPa）", "位置（mm）"], [
+                    [nm, L.num("result", f"{lb}/vm_{k}_max_mpa"), L.vec("result", f"{lb}/vm_{k}_max_at")]
+                    for k, nm in (("top", "上表面（法向正侧）"), ("mid", "中面（薄膜）"), ("bottom", "下表面"))])
+            if s.get("beam"):                                 # 梁：截面内力（独立 Timoshenko 程序，细则-F5 决定 7）
+                bb = f"{b}/beam"
+                p(f"梁轴线最大位移 {L.num('result', bb + '/axis_u_max_mm', 'mm')}（CalculiX），独立 Timoshenko 梁程序 "
+                  f"{L.num('result', bb + '/review_u_max_mm', 'mm')}；截面转角最大 {L.num('result', bb + '/rotation_max_rad', 'rad')}。")
+                table(["截面内力（局部坐标）", "最大值", "位置（mm）"], [
+                    [nm, L.num("result", f"{bb}/section_forces_max/{k}/value", u), L.vec("result", f"{bb}/section_forces_max/{k}/at_mm")]
+                    for k, nm, u in (("N", "轴力", "N"), ("Vy", "剪力 Vy", "N"), ("Vz", "剪力 Vz", "N"), ("T", "扭矩", "N·mm"),
+                                     ("My", "弯矩 My", "N·mm"), ("Mz", "弯矩 Mz", "N·mm"))
+                    if s["beam"]["section_forces_max"][k]["at_mm"] is not None])
         if s["type"] == "static" and s.get("surface"):
             h(f"分析步 {L.txt('result', b + '/id')}：应力与位移", 2)
             for field, label, cap in (("vm", "von Mises (MPa)", "von Mises 应力云图，× 为评估用的最大应力处"), ("u", "displacement (mm)", "位移云图，× 为最大位移处")):

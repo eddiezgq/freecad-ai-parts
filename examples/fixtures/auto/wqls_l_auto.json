@@ -84,12 +84,12 @@
   "why": []
  },
  "seconds": {
-  "识别": 0.052,
+  "识别": 0.031,
   "装夹码": 0.001,
-  "写装夹": 0.048,
-  "拼装校核（real）": 2.918,
-  "拼装校核（test）": 1.691,
-  "合计": 4.71
+  "写装夹": 0.027,
+  "拼装校核（real）": 3.112,
+  "拼装校核（test）": 0.778,
+  "合计": 3.948
  },
  "runs": {
   "real": {
@@ -214,11 +214,11 @@
       ],
       [
        "unknown",
-       "F8 条件：压紧 F276@(10, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
+       "F8 条件：压紧 F276@(10, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F276@(10, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：夹紧力是拧紧力矩 65 N·m 时的值，没给实际拧紧力矩"
+       "F8 条件：压紧 F276@(10, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：夹紧力是拧紧力矩 65 N·m 时的值，没给实际拧紧力矩"
       ],
       [
        "unknown",
@@ -226,7 +226,7 @@
       ],
       [
        "unknown",
-       "F8 自锁：压紧 F276@(10, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：没给螺纹的摩擦系数（设置 self_lock_friction.thread），自锁判不了"
+       "F8 自锁：压紧 F276@(10, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：没给螺纹的摩擦系数（设置 self_lock_friction.thread），自锁判不了"
       ],
       [
        "pass",
@@ -242,7 +242,11 @@
       ],
       [
        "warn",
-       "自研压板按缺口反推的伸出量拼不上，伸出量加长 15 mm 后再生成"
+       "压紧 F276：库存压板够不着，按自研压板族生成 csh-m12-120x40x35-a55-z72-6259cb2409（要做，2 件；后端 等高支承 rb-m12-150x50x55-7b923e33f2（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×120 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 107，长取系列里不小于 g + 1.0d = 119 的最短一档，拧进底板 13 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-120x40x35-A55-Z72-6259cb2409：压板 120×40×35，a 55、b 50（第 1 孔），后端等高支承 55 + 支承钉 02040-115 + 台阶 2，screw M12×120，T 65 N·m；压在零件上的力下限 9885 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(55 + 39) = 9885.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×55×61/(55 + 61) = 1398716 N·mm；σ = 6·M/((B − B1)·t²) = 6×1398716/((40 − 14)×35²) = 263.5 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      ],
+      [
+       "warn",
+       "按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种"
       ],
       [
        "unknown",
@@ -298,14 +302,15 @@
     ],
     "bom": {
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20": 2,
+     "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20": 1,
+     "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409": 1,
      "MADE-PIN-PLATE-5848bbc1": 1
     },
     "steps": [
      "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
      "一面两销定位支承板 549×187×8（自研设计件，带 3 个支承垫）装在底板上（底板孔 [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 2], [2, 3], [2, 4], [2, 5], [3, 2], [3, 3], [3, 4], [3, 5], [4, 2], [4, 3], [4, 4], [4, 5], [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4], [6, 5], [7, 2], [7, 3], [7, 4], [7, 5], [8, 2], [8, 3], [8, 4], [8, 5], [9, 2], [9, 3], [9, 4], [9, 5], [10, 2], [10, 3], [10, 4], [10, 5]]），两销 Ø10（圆柱销、菱形销）压装在板上",
      "压紧 F276：在底板第 (1, 1) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20，逆时针转 90°。",
-     "压紧 F276：在底板第 (10, 1) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20，逆时针转 90°。",
+     "压紧 F276：在底板第 (10, 6) 孔装 压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409，逆时针转 270°。",
      "零件转 0° 放上，底面离底板顶面 10 mm，。"
     ],
     "stuck": {},
@@ -401,29 +406,29 @@
       "target": "压紧 F276",
       "cell": [
        10,
-       1
+       6
       ],
-      "rot": 90,
+      "rot": 270,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
+        "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         120.0,
          40.0,
-         30.0
+         35.0
         ],
         "origin": [
          225.0,
-         -137.5,
+         130.0,
          0.0
         ],
-        "rot": 90
+        "rot": 270
        }
       ],
       "press": [
        225.0,
-       -85.0,
+       70.0,
        72.0
       ],
       "press_dir": [
@@ -448,7 +453,12 @@
     },
     {
      "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
-     "count": 2,
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
+     "count": 1,
      "source": "要做（自研设计件）"
     },
     {
@@ -599,12 +609,12 @@
       "unilateral": true
      },
      {
-      "name": "压紧 F276@(10, 1)",
+      "name": "压紧 F276@(10, 6)",
       "role": "clamp",
       "contact": "clamp_point",
       "point": [
        225.0,
-       -85.0,
+       70.0,
        72.0
       ],
       "normal": [
@@ -612,7 +622,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
+      "element": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -627,9 +637,9 @@
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20@(10, 1)#0",
+      "b": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409@(10, 6)#0",
       "how": "bolt",
-      "where": "底板第 (10, 1) 孔"
+      "where": "底板第 (10, 6) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
@@ -653,7 +663,7 @@
     "nodes": [
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
      "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20@(1, 1)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20@(10, 1)#0",
+     "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409@(10, 6)#0",
      "定位板",
      "L2",
      "L3"
