@@ -6,11 +6,13 @@
 65b 工序表与特性对应 `wqo-cam-operations/1`（POST /api/integration/v1/operations）。
 65c 刀补提议 `wqo-cam-offset/1`（POST /api/integration/v1/offsets，六条检查用 govern.check 原样带上）；
     首件 `first-piece`（POST /api/integration/v1/first-piece：换刀、换程序、换夹具时）。
+65d 在机测量结果 `wqo-probe-results/1`（POST /api/integration/v1/probe-results）：读雷尼绍打印宏的输出，按程序里写的气泡号对应。
 """
 
 from __future__ import annotations
 
 import math
+import re
 
 from analysis.cam import govern, postproc
 from analysis.cam import progsheet as PS
@@ -330,3 +332,113 @@ def changes(before: dict, after: dict) -> list[tuple[str, str, str]]:
         if a["fixture"] != b["fixture"]:
             out.append((no, "fixture_change", f"夹具换了：{b['fixture'] or '（空）'} → {a['fixture'] or '（空）'}"))
     return out
+
+
+# ---------------------------------------------------------------- 65d 在机测量结果
+
+PROBE_FORMAT = "wqo-probe-results/1"
+MAX_RAW = 200_000             # 原文 raw 上限（对方 MAX_RAW 以内，留余量）
+_NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)"
+
+
+def print_plan(text: str) -> list[dict]:
+    """正式程序里要打印的测量项，按打印出来的特征号排：[{feature, char, what, axis}]。
+    问渠写法（ADR-0265 65d）：测量宏前一行 “(CHAR 气泡号)”，宏带 W1. / W2.；W2. 是新的一件，特征号从 1 起。
+    what：SIZE（孔、外圆、槽、凸台的尺寸）/ POSN（单面的位置，axis = X / Y / Z）"""
+    out, char = [], None
+    for raw in str(text or "").splitlines():
+        line = raw.strip()
+        mc = re.fullmatch(r"\(CHAR ([0-9A-Za-z.\-]{1,20})\)", line)
+        if mc:
+            char = mc.group(1)
+            continue
+        mw = re.match(r"(?:N\d+\s*)?G65\s*P(98\d\d)\b(.*)\bW([12])\.", line)
+        if mw and char is not None:
+            p, words = int(mw.group(1)), mw.group(2)
+            if p == 9811:
+                ax = re.search(r"\b([XYZ])" + _NUM, words)
+                out.append({"feature": len(out) + 1, "char": char, "what": "POSN", "axis": ax.group(1) if ax else None})
+            else:
+                out.append({"feature": len(out) + 1, "char": char, "what": "SIZE", "axis": None})
+        char = None if not line.startswith("(") else char
+    return out
+
+
+def parse_printout(text: str) -> list[dict]:
+    """雷尼绍打印宏 O9730 的输出（《Inspection Plus Programming Manual》H-2000-6222 附录 G 的格式）→ 每件一项：
+    {component, features: {特征号: [行]}, raw}。只认 “COMPONENT NO n … FEATURE NO m” 表头下面的行，原文原样留在 raw。"""
+    comps: list[dict] = []
+    cur = None
+    for raw in str(text or "").splitlines():
+        m = re.search(r"COMPONENT NO\s*(\d+)\s+FEATURE NO\s*(\d+)", raw)
+        if m:
+            comp, feat = m.group(1), int(m.group(2))
+            if not comps or comps[-1]["component"] != comp:
+                comps.append({"component": comp, "features": {}, "raw": []})
+            cur = comps[-1]["features"].setdefault(feat, [])
+            comps[-1]["raw"].append(raw)
+            continue
+        if comps:
+            comps[-1]["raw"].append(raw)
+        if cur is not None and raw.strip() and not set(raw.strip()) <= {"-"}:
+            cur.append(raw.strip())
+    for c in comps:
+        c["raw"] = "\n".join(c["raw"]).strip("\n") + "\n"
+    return comps
+
+
+def _actual(lines: list[str], what: str, axis: str | None) -> float | None:
+    for ln in lines:
+        if what == "SIZE":
+            m = re.match(r"SIZE\s+\S+\s+ACTUAL\s+(" + _NUM + r")", ln)
+        else:
+            m = re.match(r"POSN\s+" + (axis or "[XYZ]") + _NUM + r"\s+ACTUAL\s+(" + _NUM + r")", ln)
+        if m:
+            return float(m.group(1))
+    return None
+
+
+def probe_results(result: dict, k: int, comp: dict, *, operation: str = "", lot_no: str = "",
+                  measured_at: str = "") -> tuple[dict | None, list[str], list[str]]:
+    """一件的测头结果报文（ADR-0265 65d）：第 k 个程序的正式程序定特征号 → 气泡号，打印输出里取实测值（mm）。
+    返回 (报文, 缺项, 提示)。缺项不空不发（对不上就不发，不猜）；提示是程序里有、打印里没有的特征（不报，不编）。
+    测头不确定度没给就不写 U_mm（质量一侧按极限判并注明）；part_serial 是打印宏的件号（不是零件序列号，ADR-0265 65d）。"""
+    setup = result.get("setup") or {}
+    progs = (result.get("data") or {}).get("programs") or []
+    if not 0 <= k < len(progs) or not (progs[k].get("release") or {}).get("text"):
+        return None, ["这个程序没出正式程序"], []
+    text = progs[k]["release"]["text"]
+    plan = {p["feature"]: p for p in print_plan(text)}
+    miss, note, rows = [], [], []
+    if not plan:
+        miss.append("这个程序里没有要打印的测量项（测头工序选“只测量”并写气泡号）")
+    for no, lines in sorted(comp["features"].items()):
+        p = plan.get(no)
+        if p is None:
+            miss.append(f"打印里有特征 {no}，程序里没有：程序和打印对不上，不发")
+            continue
+        v = _actual(lines, p["what"], p["axis"])
+        if v is None:
+            miss.append(f"特征 {no}（气泡号 {p['char']}）的打印里找不到实测值")
+            continue
+        rows.append({"characteristic": p["char"], "value": v, "unit": "mm"})
+    note += [f"特征 {n}（气泡号 {p['char']}）打印里没有，不报" for n, p in plan.items() if n not in comp["features"]]
+    item = _s(setup.get("item"))
+    if not item:
+        miss.append("零件号空：在作业设置里填零件号（质量服务器按零件号管程序）")
+    if len(comp.get("raw") or "") > MAX_RAW:
+        miss.append(f"打印原文超过 {MAX_RAW} 个字")
+    if miss or not rows:
+        return None, list(dict.fromkeys(miss or ["没有实测值"])), note
+    doc = {"format": PROBE_FORMAT, "item_code": item, "operation": _s(operation)[:40],
+           "machine": _s(((result.get("data") or {}).get("machine") or {}).get("id"))[:80], "lot_no": _s(lot_no)[:80],
+           "part_serial": _s(comp["component"])[:80], "program_sha256": postproc.program_sha256(text),
+           "results": rows, "raw": comp["raw"]}
+    if _s(measured_at):
+        doc["measured_at"] = _s(measured_at)
+    return doc, [], note
+
+
+def probe_summary(doc: dict) -> str:
+    return (f"{doc['item_code']} 工序 {doc['operation'] or '—'} 件号 {doc['part_serial']} · "
+            + "，".join(f"{r['characteristic']}={r['value']:g}" for r in doc["results"]))

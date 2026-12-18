@@ -35,6 +35,10 @@ FAMILIES = ("fanuc", "siemens", "heidenhain")
 P_ON, P_OFF, P_MOVE, P_SURF, P_WEB, P_BORE = 9832, 9833, 9810, 9811, 9812, 9814
 MACROS = (P_ON, P_OFF, P_MOVE, P_SURF, P_WEB, P_BORE)
 NOTE_ISO_EN = "RENISHAW INSPECTION PLUS MACROS O9810-O9833 REQUIRED, PROBE CALIBRATED"
+# 同手册第 3 章 3-3 页、第 7 章 O9811 / O9812 / O9814 的可选输入 W（Print data）：W2. 件号加一、特征号重置，W1. 特征号加一；
+# 打印宏 O9730（第 2 章第 4 步“不用打印就删掉 O9730”），输出格式见附录 G（ADR-0265 65d）
+W_FIRST, W_NEXT = 2, 1
+NOTE_PRINT_EN = "RENISHAW PRINT MACRO O9730 AND PRINT OUTPUT DEVICE REQUIRED"
 
 
 class ProbeError(ValueError):
@@ -55,6 +59,8 @@ def validate(m: dict, r: float) -> None:
         raise ProbeError(f"测头测量：不认识的测量类型 {k!r}（只有 {' / '.join(KINDS)}）")
     if m.get("action", "set_wcs") not in ACTIONS:
         raise ProbeError(f"测头测量：测完做什么只能是 {' / '.join(ACTIONS)}")
+    if m.get("char") is not None and not re.fullmatch(r"[0-9A-Za-z.\-]{1,20}", str(m["char"])):
+        raise ProbeError(f"测头测量：气泡号 {m['char']!r} 只能是字母、数字、点、减号（最多 20 个字，要写进程序注释）")
     if m.get("action") == "inspect" and not (float(m.get("tol") or 0) > 0):
         raise ProbeError("测头测量：只测量要给尺寸公差（mm，大于 0）")
     if not 54 <= int(m.get("wcs", 54)) <= 59:
@@ -108,15 +114,48 @@ def iso_cycle(m: dict, num) -> str:
     """雷尼绍 Inspection Plus 测量宏一行（手册第 5–7 章的写法；Q、R 用宏的缺省值，不写）"""
     k, act = m["kind"], _act(m, num)
     if k == "bore":
-        return f"G65 P{P_BORE} D{num(float(m['d']))} {act}"
+        return f"G65 P{P_BORE} D{num(float(m['d']))} {act}" + _w(m)
     if k == "boss":
-        return f"G65 P{P_BORE} D{num(float(m['d']))} Z{num(float(m['z']))} {act}"
+        return f"G65 P{P_BORE} D{num(float(m['d']))} Z{num(float(m['z']))} {act}" + _w(m)
     if k == "pocket":
-        return f"G65 P{P_WEB} {m['axis'].upper()}{num(float(m['w']))} {act}"
+        return f"G65 P{P_WEB} {m['axis'].upper()}{num(float(m['w']))} {act}" + _w(m)
     if k == "web":
-        return f"G65 P{P_WEB} {m['axis'].upper()}{num(float(m['w']))} Z{num(float(m['z']))} {act}"
+        return f"G65 P{P_WEB} {m['axis'].upper()}{num(float(m['w']))} Z{num(float(m['z']))} {act}" + _w(m)
     a = m["axis"]
-    return f"G65 P{P_SURF} {a.upper()}{num(float(m[a]))} {act}"
+    return f"G65 P{P_SURF} {a.upper()}{num(float(m[a]))} {act}" + _w(m)
+
+
+def _w(m: dict) -> str:
+    """打印测量结果（ADR-0265 65d）：只测量、写了气泡号的测量项带 W；W2. 是这一件的第一个特征"""
+    return f" W{int(m['print_w'])}." if m.get("print_w") in (W_FIRST, W_NEXT) else ""
+
+
+def printed(m: dict) -> bool:
+    """这个测量项的结果要打印出来回传质量（只测量、写了气泡号）"""
+    return m.get("action") == "inspect" and bool(str(m.get("char") or "").strip())
+
+
+def mark_prints(ops: list[dict]) -> list[dict]:
+    """给一个程序里要打印的测量项编 W：第一个 W2.（新的一件），其余 W1.。返回新的工序列表，不改原来的。
+    打印出来的特征号 = 程序里要打印的测量项的顺序（1、2、3…），读回时按它对气泡号"""
+    first, out = True, []
+    for op in ops:
+        if not op.get("probe"):
+            out.append(op)
+            continue
+        items = []
+        for m in op["probe"]:
+            if printed(m):
+                m = {**m, "print_w": W_FIRST if first else W_NEXT}
+                first = False
+            items.append(m)
+        out.append({**op, "probe": items})
+    return out
+
+
+def print_order(ops: list[dict]) -> list[dict]:
+    """要打印的测量项，按打印出来的特征号排（第 1 个是特征 1）"""
+    return [m for op in ops if op.get("probe") for m in op["probe"] if printed(m)]
 
 
 def lines(m: dict, r: float, safe: float, fam: str, num, fnum, h=None) -> list[str]:
@@ -126,7 +165,8 @@ def lines(m: dict, r: float, safe: float, fam: str, num, fnum, h=None) -> list[s
     sx, sy, sz = start(m, r)
     f = float(m.get("feed") or PROTECTED_FEED_MM_MIN)
     if fam == "fanuc":
-        return [f"G00 X{num(sx)} Y{num(sy)}", f"G65 P{P_MOVE} Z{num(sz)} F{fnum(f, 1)}", iso_cycle(m, num), f"G00 Z{num(safe)}"]
+        tag = [f"(CHAR {m['char']})"] if m.get("print_w") else []      # 打印的特征对哪个气泡号：写在测量宏前（ADR-0265 65d）
+        return [f"G00 X{num(sx)} Y{num(sy)}", f"G65 P{P_MOVE} Z{num(sz)} F{fnum(f, 1)}", *tag, iso_cycle(m, num), f"G00 Z{num(safe)}"]
     if fam == "siemens":
         return [f"G0 X{num(sx)} Y{num(sy)}", f"G1 Z{num(sz)} F{fnum(f, 1)}", sie_cycle(m, r, num), f"G0 Z{num(safe)}"]
     if fam == "heidenhain":
