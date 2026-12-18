@@ -304,6 +304,35 @@ def test_panels_edit_confirm_calculate_save(gui, tmp_path):
         App.closeDocument(doc.Name)
 
 
+def test_mill_job_panel_calculates(gui):
+    """铣削作业面板“计算并检查”：工件顶面离工作台（self.offset）照常写进作业，刀补提议按钮不能把它盖掉（65c 回归）"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_tree_panels as P
+
+    B = _ex()
+    doc = App.newDocument("cammillpanel")
+    try:
+        m = doc.addObject("Part::Feature", "Block")
+        m.Shape = B.block()
+        doc.recompute()
+        job = CO.new_job(doc, m, "mill")
+        job.ToolLengths = json.dumps({"EM10": 120, "DR8.5": 140})
+        CO.draft(job)
+        for o in CO.ops(CO.setups(job)[0]):
+            CO.confirm(o)
+        jp = P.edit(job)
+        assert jp.offset is not jp.offset_btn and jp.offset_btn.text()
+        jp.offset.setValue(123.0)
+        jp.do_calculate()
+        assert jp.result is not None, jp.status.text()
+        assert abs(job.WorkOffsetZ - 123.0) < 1e-9
+        P._close()
+    finally:
+        App.closeDocument(doc.Name)
+
+
 def test_cam_workbench_has_tree_commands(gui, monkeypatch):
     import FreeCADGui
 
