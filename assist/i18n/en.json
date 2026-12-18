@@ -1,6 +1,4 @@
 {
-"壳、梁本版只做静力与模态": "In this version shells and beams support static and modal analysis only",
-"壳、梁的支承本版只有固定（夹紧）与强制位移，不认 {}": "In this version shell and beam supports are only fixed (clamped) and prescribed displacement; {} is not supported",
 "改过一次的输出仍不是合法的 JSON": "The output after one correction is still not valid JSON",
 "没有一项给全的载荷，先不做静力分析；载荷补全后再加": "No load is complete, so no static analysis yet; add it once the loads are complete",
 "程序调整：{}：{}": "Adjusted by the program: {}: {}",
