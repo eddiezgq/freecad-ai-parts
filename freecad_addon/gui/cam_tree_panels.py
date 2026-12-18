@@ -34,6 +34,17 @@ def _busy(title, fn, *a, **kw):
 
 
 
+def _en() -> bool:
+    """英文界面：推送质量服务器的摘要和随首件发出的说明用英文（ADR-0265）"""
+    from assist.i18n import lang
+
+    return lang() == "en"
+
+
+def _line(what: str, state: str) -> str:
+    return f"{what}: {state}" if _en() else f"{what}：{state}"
+
+
 def _close():
     FreeCADGui.Control.closeDialog()
 
@@ -346,7 +357,7 @@ class JobPanel:
             ans = C.send_program(msg, log=log, opener=opener)
             sent.append(msg)
             state = T("已有同一版本，没有重复加") if ans.get("duplicate") else T("已发，等质量人员批准")
-            out.append(f"{Q.summary(msg)}：{state}")
+            out.append(_line(Q.summary(msg, _en()), state))
         table, miss = self.quality_table()
         if table is None or not all_sent:
             why = miss if table is None else [T("程序没全发出去，工序表不发")]
@@ -354,7 +365,7 @@ class JobPanel:
             return out
         ans = C.send_operations(table, log=log, opener=opener)
         state = T("和上次一样，没有重复加") if ans.get("duplicate") else T("已发")
-        out.append(f"{Q.ops_summary(table)}：{state}")
+        out.append(_line(Q.ops_summary(table, _en()), state))
         return out + self.send_first_pieces(table, sent, log=log, opener=opener)
 
     def first_piece_changes(self, table, progs):
@@ -368,7 +379,7 @@ class JobPanel:
             before = json.loads(getattr(self.job, "QualitySent", "") or "{}")
         except ValueError:
             before = {}
-        return Q.changes(before, now), now
+        return Q.changes(before, now, _en()), now
 
     def send_first_pieces(self, table, progs, *, log=None, opener=None) -> list[str]:
         """换刀、换程序、换夹具的工序开首件：质量放行首件前不收这道工序的合格品。全部发出去才记下这次的状态。"""
@@ -403,10 +414,10 @@ class JobPanel:
         except CO.CamObjError as exc:
             self.status.setText(T(str(exc)))
             return None
-        ready = [Q.summary(m) for _, m, _ in rows if m is not None]
+        ready = [Q.summary(m, _en()) for _, m, _ in rows if m is not None]
         blocked = [T("第 {n} 个程序：").format(n=k + 1) + "；".join(T(x) for x in miss) for k, m, miss in rows if m is None]
         if table is not None and not blocked:
-            ready.append(Q.ops_summary(table))
+            ready.append(Q.ops_summary(table, _en()))
             changes, _ = self.first_piece_changes(table, [m for _, m, _ in rows])
             ready += [T("工序 {no} 要开首件：").format(no=no) + T(detail) for no, _, detail in changes]
         else:
@@ -608,7 +619,7 @@ class JobPanel:
             self.status.setText(T(str(exc)))
             return None
         ready = [d for d, _, _ in rows if d is not None]
-        text = "\n".join(Q.probe_summary(d) for d in ready)
+        text = "\n".join(Q.probe_summary(d, _en()) for d in ready)
         notes = [T(n) for _, _, ns in rows for n in ns] + [T(m) for d, ms, _ in rows if d is None for m in ms]
         if notes:
             text += "\n\n" + "\n".join(notes)
@@ -624,7 +635,7 @@ class JobPanel:
             except C.QualityError as exc:
                 lines.append(T(str(exc)))
                 break
-            lines.append(Q.probe_summary(d) + "：" + T("已发（第 {id} 号），等质量人员确认").format(id=ans.get("id")))
+            lines.append(_line(Q.probe_summary(d, _en()), T("已发（第 {id} 号），等质量人员确认").format(id=ans.get("id"))))
         self.status.setText("\n".join(lines))
         return lines
 

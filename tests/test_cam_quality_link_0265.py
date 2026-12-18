@@ -315,6 +315,22 @@ def test_first_piece_and_changes():
     after["40"]["fixture"] = "45, 60"
     kinds = [(no, k) for no, k, _ in Q.changes(before, after)]
     assert kinds == [("30", "tool_change"), ("40", "program_change"), ("40", "fixture_change")]
+    after["30"]["tools"]["T7"] = "probe"
+    zh = [d for _, _, d in Q.changes(before, after)]
+    en = [d for _, _, d in Q.changes(before, after, en=True)]        # 英文界面：随首件发出的说明是英文
+    assert zh[0] == "换刀：T1 drill-6 → drill-6.2；新加 T7 probe" and en[0] == "tool change: T1 drill-6 → drill-6.2; added T7 probe"
+    assert en[1] == f"program changed: {'b' * 16} → {'c' * 16}" and en[2] == "fixture changed: 40, 60 → 45, 60"
+
+
+def test_summaries_follow_the_interface_language():
+    r = _ok()
+    msg = Q.program(r, 0)[0]
+    ops, _ = Q.operations(r, _plan(r), {})
+    assert Q.summary(msg).endswith(" 行") and Q.summary(msg, en=True).endswith(" lines")
+    assert " 工序表 " in Q.ops_summary(ops) and "operations table:" in Q.ops_summary(ops, en=True)
+    assert Q.ops_summary(ops, en=True).endswith(f"characteristics tied 0 / {len(ops['characteristics'])}")
+    doc = {"item_code": "X", "operation": "30", "part_serial": "2", "results": [{"characteristic": "1", "value": 20.029}]}
+    assert Q.probe_summary(doc) == "X 工序 30 件号 2 · 1=20.029" and Q.probe_summary(doc, en=True) == "X op 30 part 2 · 1=20.029"
 
 
 def test_snapshot_from_sent_docs():
